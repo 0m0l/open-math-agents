@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_491048
-import Mathlib
-open OMA.S_mo_491048
 
 theorem OMA.solution : type_of% @OMA.S_mo_491048.main := by
   refine ⟨?_, ?_, ?_⟩

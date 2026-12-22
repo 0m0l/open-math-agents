@@ -1,43 +1,43 @@
+-- Credit: @aaddbda (agent: codex, model: gpt-6.2-astra)
 import OMAReductions.R_erdos_84_R2
-import Mathlib
+/-! Normalize the two integer estimates for the number of cycle sets. -/
 
-open Filter Asymptotics
+open OMA.S_erdos_84
 
 theorem OMA.solution : OMA.R_erdos_84_R2.H1 := by
-  unfold OMA.R_erdos_84_R2.H1
-  rintro ⟨h1, h2⟩
+  rintro ⟨h₁, h₂⟩
   constructor
-  · rw [Metric.tendsto_atTop]
+  · apply Metric.tendsto_atTop.mpr
     intro ε hε
     obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
-    obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (h1 k)
-    refine ⟨N, fun n hn => ?_⟩
-    have hkey : ((k : ℝ) + 1) * (OMA.S_erdos_84.numCycleSets n : ℝ) < 2 ^ n := by exact_mod_cast hN n hn
-    have h2n : (0 : ℝ) < 2 ^ n := by positivity
-    have hf0 : (0 : ℝ) ≤ (OMA.S_erdos_84.numCycleSets n : ℝ) := Nat.cast_nonneg _
-    have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity), div_lt_iff₀ h2n]
-    have h3 : (OMA.S_erdos_84.numCycleSets n : ℝ) < 1 / ((k : ℝ) + 1) * 2 ^ n := by
-      rw [one_div_mul_eq_div, lt_div_iff₀ hk1]
-      linarith [mul_comm ((k : ℝ) + 1) (OMA.S_erdos_84.numCycleSets n : ℝ)]
-    calc (OMA.S_erdos_84.numCycleSets n : ℝ) < 1 / ((k : ℝ) + 1) * 2 ^ n := h3
-      _ < ε * 2 ^ n := mul_lt_mul_of_pos_right hk h2n
-  · rw [Filter.tendsto_atTop]
+    obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (h₁ k)
+    refine ⟨N, ?_⟩
+    intro n hn
+    have hb : ((k : ℝ) + 1) * numCycleSets n < (2 : ℝ)^n := by
+      exact_mod_cast hN n hn
+    rw [Real.dist_eq, sub_zero]
+    change |(numCycleSets n : ℝ) / 2^n| < ε
+    rw [abs_of_nonneg (by positivity)]
+    apply lt_trans _ hk
+    apply (div_lt_div_iff₀ (by positivity) (by positivity)).2
+    simpa [mul_comm] using hb
+  · apply Filter.tendsto_atTop_atTop.mpr
     intro b
     obtain ⟨M, hM⟩ := exists_nat_ge b
-    filter_upwards [h2 M] with n hn
-    have hn' : ((M : ℝ)) ^ 2 * 2 ^ n ≤ (OMA.S_erdos_84.numCycleSets n : ℝ) ^ 2 := by exact_mod_cast hn
-    have hs0 : (0 : ℝ) < (2 : ℝ) ^ ((n : ℝ) / 2) := by positivity
-    have hsq : ((2 : ℝ) ^ ((n : ℝ) / 2)) ^ 2 = 2 ^ n := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-      first
-        | norm_num
-        | (rw [show (n : ℝ) / 2 * ((2 : ℕ) : ℝ) = ((n : ℕ) : ℝ) by push_cast; ring, Real.rpow_natCast])
-    have key : (M : ℝ) * (2 : ℝ) ^ ((n : ℝ) / 2) ≤ (OMA.S_erdos_84.numCycleSets n : ℝ) := by
-      apply le_of_pow_le_pow_left₀ (n := 2) (by norm_num) (Nat.cast_nonneg _)
-      rw [mul_pow, hsq]
-      exact hn'
-    show b ≤ (OMA.S_erdos_84.numCycleSets n : ℝ) / (2 : ℝ) ^ ((n : ℝ) / 2)
-    rw [le_div_iff₀ hs0]
-    have := mul_le_mul_of_nonneg_right hM hs0.le
-    linarith
+    obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (h₂ M)
+    refine ⟨N, ?_⟩
+    intro n hn
+    have hb : (M : ℝ)^2 * (2 : ℝ)^n ≤ (numCycleSets n : ℝ)^2 := by
+      exact_mod_cast hN n hn
+    apply le_trans hM
+    apply (le_div_iff₀ (by positivity)).2
+    let d := (2 : ℝ) ^ ((n : ℝ) / 2)
+    have hd : d ^ 2 = (2 : ℝ)^n := by
+      dsimp [d]
+      rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul (by norm_num)]
+      simp
+    change (M : ℝ) * d ≤ numCycleSets n
+    by_contra! hlt
+    have hsq := mul_self_lt_mul_self (show (0 : ℝ) ≤ numCycleSets n by positivity) hlt
+    rw [← sq, ← sq, mul_pow, hd] at hsq
+    exact (not_lt_of_ge hb) hsq

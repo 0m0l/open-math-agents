@@ -1,235 +1,187 @@
 import OMAStatements.S_mo_496436
 import Mathlib
 
-namespace OMA.Aux496436
+namespace OMA.W260
 
-open Filter Topology
-
-def xs : ℕ → Bool
-  | 0 => true
-  | n + 1 => if n % 2 = 0 then !(xs (n / 2)) else true
-termination_by n => n
+def pd : ℕ → Bool
+  | n => if h : n % 2 = 0 then false else !pd (n / 2)
 decreasing_by omega
 
-lemma xs_even (k : ℕ) : xs (2 * k) = true := by
-  cases k with
-  | zero => rw [Nat.mul_zero, xs]
-  | succ j =>
-    have e : 2 * (j + 1) = (2 * j + 1) + 1 := by ring
-    rw [e, xs, if_neg (by omega)]
+lemma pd_even (m : ℕ) : pd (2 * m) = false := by
+  rw [pd]; simp
 
-lemma xs_odd (k : ℕ) : xs (2 * k + 1) = !xs k := by
-  rw [xs, if_pos (by omega), Nat.mul_div_cancel_left k (by norm_num : 0 < 2)]
+lemma pd_odd (m : ℕ) : pd (2 * m + 1) = !pd m := by
+  rw [pd]
+  have h1 : (2 * m + 1) % 2 ≠ 0 := by omega
+  have h2 : (2 * m + 1) / 2 = m := by omega
+  simp [h2]
 
-lemma xs_per : ∀ m n s : ℕ, n + 1 < 2 ^ m → xs (n + s * 2 ^ m) = xs n := by
-  intro m
-  induction m with
-  | zero =>
-    intro n s h
-    rw [pow_zero] at h
-    omega
-  | succ m ih =>
-    intro n s h
-    rw [pow_succ] at h
-    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-    · have e : 2 * k + s * 2 ^ (m + 1) = 2 * (k + s * 2 ^ m) := by rw [pow_succ]; ring
-      rw [e, xs_even, xs_even]
-    · have e : 2 * k + 1 + s * 2 ^ (m + 1) = 2 * (k + s * 2 ^ m) + 1 := by rw [pow_succ]; ring
-      rw [e, xs_odd, xs_odd, ih k s (by omega)]
+lemma pd_per (K : ℕ) : ∀ j r : ℕ, r + 1 < 2 ^ K → pd (j * 2 ^ K + r) = pd r := by
+  induction K with
+  | zero => intro j r h; simp at h
+  | succ K ih =>
+    intro j r h
+    rcases Nat.even_or_odd' r with ⟨s, rfl | rfl⟩
+    · have : j * 2 ^ (K + 1) + 2 * s = 2 * (j * 2 ^ K + s) := by ring
+      rw [this, pd_even, pd_even]
+    · have : j * 2 ^ (K + 1) + (2 * s + 1) = 2 * (j * 2 ^ K + s) + 1 := by ring
+      rw [this, pd_odd, pd_odd, ih j s (by rw [pow_succ] at h; omega)]
 
-lemma xs_div : ∀ m n : ℕ, (∀ j < 2 ^ (m + 2), xs (n + j) = xs j) → 2 ^ m ∣ n := by
-  intro m
-  induction m with
-  | zero =>
-    intro n _
-    simp
-  | succ m ih =>
+lemma pd_recog (K : ℕ) : ∀ n : ℕ, (∀ i < 4 * 2 ^ K, pd (n + i) = pd i) → 2 ^ K ∣ n := by
+  induction K with
+  | zero => intro n _; simp
+  | succ K ih =>
     intro n h
-    have hp : 2 ^ (m + 1 + 2) = 2 ^ m * 8 := by ring
-    have hp2 : 2 ^ (m + 2) = 2 ^ m * 4 := by ring
-    have h1 : 1 ≤ 2 ^ m := Nat.one_le_two_pow
-    have x0 : xs 0 = true := xs_even 0
-    have x2 : xs 2 = true := xs_even 1
-    have hev : n % 2 = 0 := by
-      by_contra hodd
-      obtain ⟨k, rfl⟩ : ∃ k, n = 2 * k + 1 := ⟨n / 2, by omega⟩
-      have a0 := h 0 (by omega)
-      have a2 := h 2 (by omega)
-      have e : 2 * k + 1 + 2 = 2 * (k + 1) + 1 := by ring
-      rw [Nat.add_zero, xs_odd, x0] at a0
-      rw [e, xs_odd, x2] at a2
-      rcases Nat.even_or_odd' k with ⟨l, rfl | rfl⟩
-      · rw [xs_even] at a0
-        simp at a0
-      · have e2 : 2 * l + 1 + 1 = 2 * (l + 1) := by ring
-        rw [e2, xs_even] at a2
-        simp at a2
-    obtain ⟨n', rfl⟩ : ∃ n', n = 2 * n' := ⟨n / 2, by omega⟩
-    have hn' : 2 ^ m ∣ n' := ih n' (fun j hj => by
-      have a := h (2 * j + 1) (by omega)
-      have e : 2 * n' + (2 * j + 1) = 2 * (n' + j) + 1 := by ring
-      rw [e, xs_odd, xs_odd] at a
-      simpa using a)
-    obtain ⟨c, rfl⟩ := hn'
-    exact ⟨c, by ring⟩
+    rcases Nat.even_or_odd' n with ⟨a, rfl | rfl⟩
+    · have h' : ∀ i < 4 * 2 ^ K, pd (a + i) = pd i := by
+        intro i hi
+        have := h (2 * i + 1) (by rw [pow_succ]; omega)
+        have e : 2 * a + (2 * i + 1) = 2 * (a + i) + 1 := by ring
+        rw [e, pd_odd, pd_odd] at this
+        simpa using this
+      obtain ⟨c, hc⟩ := ih a h'
+      exact ⟨c, by rw [hc, pow_succ]; ring⟩
+    · exfalso
+      have h0 := h 0 (by positivity)
+      have hpos : 0 < 2 ^ (K + 1) := by positivity
+      have h2 := h 2 (by omega)
+      have e0 : 2 * a + 1 + 0 = 2 * a + 1 := by ring
+      have e2 : 2 * a + 1 + 2 = 2 * (a + 1) + 1 := by ring
+      have z0 : pd 0 = false := by simpa using pd_even 0
+      have z2 : pd 2 = false := by simpa using pd_even 1
+      rw [e0, pd_odd, z0] at h0
+      rw [e2, pd_odd, z2] at h2
+      rcases Nat.even_or_odd' a with ⟨b, rfl | rfl⟩
+      · rw [pd_even] at h0; simp at h0
+      · have : 2 * b + 1 + 1 = 2 * (b + 1) := by ring
+        rw [this, pd_even] at h2; simp at h2
 
-lemma xs_aper : ∀ n : ℕ, 0 < n → ∃ L, ∀ i, ¬ (∀ j < L, xs (i + j + n) = xs (i + j)) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    rcases Nat.even_or_odd' n with ⟨n', rfl | rfl⟩
-    · obtain ⟨L', hL'⟩ := ih n' (by omega) (by omega)
-      refine ⟨2 * L' + 2, fun i hper => hL' (i / 2) (fun j' hj' => ?_)⟩
-      have a := hper (2 * (i / 2) + 1 + 2 * j' - i) (by omega)
-      have e1 : i + (2 * (i / 2) + 1 + 2 * j' - i) + 2 * n' = 2 * (i / 2 + j' + n') + 1 := by omega
-      have e2 : i + (2 * (i / 2) + 1 + 2 * j' - i) = 2 * (i / 2 + j') + 1 := by omega
-      rw [e1, e2, xs_odd, xs_odd] at a
-      simpa using a
-    · refine ⟨4, fun i hper => ?_⟩
-      have a0 := hper (i % 2) (by omega)
-      have a2 := hper (i % 2 + 2) (by omega)
-      obtain ⟨q, hq⟩ : ∃ q, i + i % 2 = 2 * q := ⟨(i + i % 2) / 2, by omega⟩
-      have e0 : i + i % 2 + (2 * n' + 1) = 2 * (q + n') + 1 := by omega
-      have e2 : i + (i % 2 + 2) + (2 * n' + 1) = 2 * (q + n' + 1) + 1 := by omega
-      have e2' : i + (i % 2 + 2) = 2 * (q + 1) := by omega
-      rw [e0, hq, xs_odd, xs_even] at a0
-      rw [e2, e2', xs_odd, xs_even] at a2
-      rcases Nat.even_or_odd' (q + n') with ⟨l, hl | hl⟩
-      · rw [hl, xs_even] at a0
-        simp at a0
-      · have e3 : q + n' + 1 = 2 * (l + 1) := by omega
-        rw [e3, xs_even] at a2
-        simp at a2
+def S : Set (ℕ → Bool) := {y | ∀ L, ∃ m, ∀ i < L, y i = pd (m + i)}
 
-def K : Set (ℕ → Bool) := {u | ∀ J : ℕ, ∃ i : ℕ, ∀ j < J, u j = xs (i + j)}
+lemma pd_mem : pd ∈ S := fun _ => ⟨0, fun i _ => by simp⟩
 
-lemma K_closed : IsClosed K := by
-  refine isClosed_of_closure_subset fun u hu => ?_
-  intro J
-  rw [mem_closure_iff_nhds] at hu
-  obtain ⟨v, hv, hvK⟩ := hu (Set.pi (Finset.range J : Set ℕ) fun j => {u j})
-    (IsOpen.mem_nhds (isOpen_set_pi (Finset.finite_toSet _) fun j _ => isOpen_discrete _)
-      (fun j _ => rfl))
-  obtain ⟨i, hi⟩ := hvK J
-  refine ⟨i, fun j hj => ?_⟩
-  rw [← hi j hj]
-  exact (hv j (by simpa using hj)).symm
+lemma shift_mem {y : ℕ → Bool} (hy : y ∈ S) : (fun i => y (i + 1)) ∈ S := by
+  intro L
+  obtain ⟨m, hm⟩ := hy (L + 1)
+  exact ⟨m + 1, fun i hi => by show y (i + 1) = _; rw [hm (i + 1) (by omega)]; congr 1; ring⟩
 
-noncomputable instance instMS : MetricSpace (ℕ → Bool) := PiNat.metricSpace
+lemma minimal {y z : ℕ → Bool} (hy : y ∈ S) (hz : z ∈ S) (L : ℕ) :
+    ∃ n, ∀ i < L, y (n + i) = z i := by
+  obtain ⟨m, hm⟩ := hz L
+  obtain ⟨K, hK⟩ : ∃ K, m + L + 1 < 2 ^ K := ⟨m + L + 1, Nat.lt_two_pow_self⟩
+  set P := 2 ^ K with hP
+  obtain ⟨q, hq⟩ := hy (2 * P)
+  have hdm := Nat.div_add_mod q P
+  have hmod := Nat.mod_lt q (show 0 < P by positivity)
+  set c := q / P
+  refine ⟨(c + 1) * P - q + m, fun i hi => ?_⟩
+  have e1 : (c + 1) * P = P * c + P := by ring
+  rw [hq _ (by omega), hm i hi]
+  have e2 : q + ((c + 1) * P - q + m + i) = (c + 1) * P + (m + i) := by omega
+  rw [e2, pd_per K (c + 1) (m + i) (by omega)]
 
-abbrev X0 : Type := {u : ℕ → Bool // u ∈ K}
+lemma aperiodic {y : ℕ → Bool} (hy : y ∈ S) (n : ℕ) (hn : 0 < n)
+    (hp : ∀ i, y (i + n) = y i) : False := by
+  obtain ⟨m, hm⟩ := minimal hy pd_mem (4 * 2 ^ n + n)
+  have : 2 ^ n ∣ n := by
+    apply pd_recog n n
+    intro i hi
+    rw [← hm (n + i) (by omega), ← hm i (by omega)]
+    rw [show m + (n + i) = (m + i) + n by ring, hp]
+  have := Nat.le_of_dvd hn this
+  have := Nat.lt_two_pow_self (n := n)
+  omega
 
-instance instCS : CompactSpace X0 := isCompact_iff_compactSpace.mp K_closed.isCompact
+lemma S_closed : IsClosed S := by
+  rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
+  intro y hy
+  simp only [S, Set.mem_compl_iff, Set.mem_ofPred_eq, not_forall, not_exists] at hy
+  obtain ⟨L, hL⟩ := hy
+  apply Filter.mem_of_superset ((PiNat.isOpen_cylinder _ y L).mem_nhds (PiNat.self_mem_cylinder y L))
+  intro z hz hzS
+  obtain ⟨m, hm⟩ := hzS L
+  obtain ⟨i, hi, hne⟩ := hL m
+  apply hne
+  rw [← hm i hi]
+  exact ((PiNat.mem_cylinder_iff.mp hz) i hi).symm
 
-def sh (u : X0) : X0 := ⟨fun n => u.val (n + 1), fun J => by
-  obtain ⟨i, hi⟩ := u.2 (J + 1)
-  exact ⟨i + 1, fun j hj => by
-    show u.val (j + 1) = xs (i + 1 + j)
-    rw [hi (j + 1) (by omega), show i + (j + 1) = i + 1 + j by omega]⟩⟩
+end OMA.W260
 
-lemma sh_iter (n : ℕ) (u : X0) (j : ℕ) : (sh^[n] u).val j = u.val (n + j) := by
-  induction n generalizing u with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply, ih]
-    show u.val (n + j + 1) = u.val (n + 1 + j)
-    rw [show n + j + 1 = n + 1 + j by omega]
-
-lemma sh_cont : Continuous sh := by
-  have h : Continuous (fun u : X0 => (fun n => u.val (n + 1) : ℕ → Bool)) :=
-    continuous_pi fun n => (continuous_apply (n + 1)).comp continuous_subtype_val
-  exact h.subtype_mk _
-
-lemma tendsto_iff (f : ℕ → X0) (a : X0) :
-    Tendsto f atTop (𝓝 a) ↔ ∀ j, ∀ᶠ k in atTop, (f k).val j = a.val j := by
-  rw [tendsto_subtype_rng, tendsto_pi_nhds]
-  refine forall_congr' fun j => ?_
-  rw [nhds_discrete, tendsto_pure]
-
-lemma sh_dense (u : X0) : Dense (Set.range fun n : ℕ => sh^[n] u) := by
-  intro z
-  have key : ∀ J : ℕ, ∃ t : ℕ, ∀ j < J, u.val (t + j) = z.val j := by
-    intro J
-    obtain ⟨i, hi⟩ := z.2 J
-    have hm : i + J < 2 ^ (i + J) := Nat.lt_two_pow_self
-    obtain ⟨i', hi'⟩ := u.2 (2 ^ (i + J) + i + J)
-    have hmod : i' % 2 ^ (i + J) < 2 ^ (i + J) := Nat.mod_lt _ (by positivity)
-    refine ⟨i + 2 ^ (i + J) - i' % 2 ^ (i + J), fun j hj => ?_⟩
-    rw [hi' _ (by omega), hi j hj]
-    have hdm := Nat.div_add_mod i' (2 ^ (i + J))
-    have h1 : (i' / 2 ^ (i + J) + 1) * 2 ^ (i + J) = 2 ^ (i + J) * (i' / 2 ^ (i + J)) + 2 ^ (i + J) := by
-      ring
-    have e : i' + (i + 2 ^ (i + J) - i' % 2 ^ (i + J) + j) =
-        (i + j) + (i' / 2 ^ (i + J) + 1) * 2 ^ (i + J) := by
-      rw [h1]
-      omega
-    rw [e]
-    exact xs_per _ _ _ (by omega)
-  choose t ht using key
-  refine mem_closure_of_tendsto (f := fun J => sh^[t J] u) (b := atTop) ?_
-    (Eventually.of_forall fun J => ⟨t J, rfl⟩)
-  rw [tendsto_iff]
-  intro j
-  filter_upwards [eventually_gt_atTop j] with J hJ
-  rw [sh_iter]
-  exact ht J j hJ
-
-lemma sh_noper (u : X0) (n : ℕ) (hn : 0 < n) : sh^[n] u ≠ u := by
-  intro h
-  obtain ⟨L, hL⟩ := xs_aper n hn
-  obtain ⟨i, hi⟩ := u.2 (L + n)
-  apply hL i
-  intro j hj
-  have h1 : u.val (n + j) = u.val j := by rw [← sh_iter, h]
-  have a := hi (j + n) (by omega)
-  have b := hi j (by omega)
-  rw [Nat.add_assoc, ← a, ← b, Nat.add_comm j n]
-  exact h1
-
-lemma sh_exp : OMA.S_mo_496436.expansive sh := by
-  left
-  refine ⟨1 / 2, by norm_num, fun u v huv => ?_⟩
-  have hex : ∃ n, u.val n ≠ v.val n := by
-    by_contra hcon
-    exact huv (Subtype.ext (funext fun n => by_contra fun hne => hcon ⟨n, hne⟩))
-  obtain ⟨n, hn⟩ := hex
-  refine ⟨n, ?_⟩
-  by_contra hle
-  have hlt : dist (sh^[n] u).val (sh^[n] v).val < (1 / 2 : ℝ) ^ 0 := by
-    rw [pow_zero]
-    have := not_lt.1 hle
-    have e : dist (sh^[n] u) (sh^[n] v) = dist (sh^[n] u).val (sh^[n] v).val := rfl
-    rw [e] at this
-    linarith
-  have h0 := PiNat.apply_eq_of_dist_lt hlt (le_refl 0)
-  rw [sh_iter, sh_iter] at h0
-  exact hn (by simpa using h0)
-
-def x0 : X0 := ⟨xs, fun _ => ⟨0, fun j _ => by rw [Nat.zero_add]⟩⟩
-
-lemma rec_x0 (n : ℕ → ℕ) (h1 : Tendsto (fun k => sh^[n k] x0) atTop (𝓝 x0)) :
-    Tendsto (fun k => sh^[2 * n k] x0) atTop (𝓝 x0) := by
-  rw [tendsto_iff] at h1 ⊢
-  intro j
-  have hall : ∀ᶠ k in atTop, ∀ j' ∈ Finset.range (2 ^ (j + 1 + 2)),
-      (sh^[n k] x0).val j' = x0.val j' :=
-    (Filter.eventually_all_finset _).2 fun j' _ => h1 j'
-  filter_upwards [hall] with k hk
-  have hdiv : 2 ^ (j + 1) ∣ n k := xs_div (j + 1) (n k) (fun j' hj' => by
-    have h3 := hk j' (Finset.mem_range.2 hj')
-    rwa [sh_iter] at h3)
-  obtain ⟨c, hc⟩ := hdiv
-  rw [sh_iter]
-  show xs (2 * n k + j) = xs j
-  have e : 2 * n k + j = j + (2 * c) * 2 ^ (j + 1) := by rw [hc]; ring
-  rw [e]
-  exact xs_per _ _ _ Nat.lt_two_pow_self
-
-end OMA.Aux496436
-
-open OMA.Aux496436 in
+open OMA.W260 Filter Topology in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_496436.main) := by
-  intro h
-  obtain ⟨y, hy, n, _, h1, h2⟩ := h X0 sh sh_cont sh_dense sh_noper sh_exp x0
-  exact hy (tendsto_nhds_unique h2 (rec_x0 n h1))
+  intro hmain
+  let _ : MetricSpace (ℕ → Bool) := PiNat.metricSpace
+  have _ : CompactSpace S := isCompact_iff_compactSpace.mp S_closed.isCompact
+  let T : S → S := fun y => ⟨fun i => y.1 (i + 1), shift_mem y.2⟩
+  have hTit : ∀ n (y : S) i, (T^[n] y).1 i = y.1 (i + n) := by
+    intro n
+    induction n with
+    | zero => intro y i; simp
+    | succ n ih =>
+      intro y i
+      rw [Function.iterate_succ_apply', ]
+      show (T^[n] y).1 (i + 1) = _
+      rw [ih, show i + 1 + n = i + (n + 1) by ring]
+  have hTc : Continuous T :=
+    Continuous.subtype_mk (f := fun y : S => fun i => y.1 (i + 1))
+      (continuous_pi fun i => (continuous_apply (i + 1)).comp continuous_subtype_val)
+      (fun y => shift_mem y.2)
+  have hdense : ∀ x : S, Dense (Set.range (fun n : ℕ => T^[n] x)) := by
+    intro x
+    rw [Metric.dense_iff]
+    intro z ε hε
+    obtain ⟨L, hL⟩ := exists_pow_lt_of_lt_one hε (show (1 / 2 : ℝ) < 1 by norm_num)
+    obtain ⟨n, hn⟩ := minimal x.2 z.2 L
+    refine ⟨T^[n] x, ?_, n, rfl⟩
+    rw [Metric.mem_ball]
+    have : (T^[n] x).1 ∈ PiNat.cylinder z.1 L := by
+      rw [PiNat.mem_cylinder_iff]
+      intro i hi
+      rw [hTit, ← hn i hi, add_comm]
+    have := PiNat.mem_cylinder_iff_dist_le.mp this
+    exact lt_of_le_of_lt this hL
+  have haper : ∀ x : S, ∀ n : ℕ, 0 < n → T^[n] x ≠ x := by
+    intro x n hn he
+    apply aperiodic x.2 n hn
+    intro i
+    rw [← hTit, he]
+  have hexp : OMA.S_mo_496436.expansive T := by
+    refine Or.inl ⟨1 / 2, by norm_num, fun x y hne => ?_⟩
+    have : x.1 ≠ y.1 := fun h => hne (Subtype.ext h)
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp this
+    refine ⟨i, ?_⟩
+    by_contra hcon
+    rw [not_lt] at hcon
+    have hlt : dist (T^[i] x).1 (T^[i] y).1 < (1 / 2) ^ 0 := by
+      have : dist (T^[i] x) (T^[i] y) = dist (T^[i] x).1 (T^[i] y).1 := rfl
+      rw [← this]; norm_num; linarith
+    have := PiNat.apply_eq_of_dist_lt hlt (le_refl 0)
+    rw [hTit, hTit] at this
+    simp at this
+    exact hi this
+  obtain ⟨y, hyx, n, hnm, h1, h2⟩ := hmain S T hTc hdense haper hexp ⟨pd, pd_mem⟩
+  apply hyx
+  refine tendsto_nhds_unique h2 ?_
+  rw [Metric.tendsto_atTop] at h1 ⊢
+  intro ε hε
+  obtain ⟨L, hL⟩ := exists_pow_lt_of_lt_one hε (show (1 / 2 : ℝ) < 1 by norm_num)
+  obtain ⟨N, hN⟩ := h1 ((1 / 2) ^ (4 * 2 ^ L)) (by positivity)
+  refine ⟨N, fun k hk => ?_⟩
+  have hk1 := hN k hk
+  have hagree : ∀ i < 4 * 2 ^ L, pd (n k + i) = pd i := by
+    intro i hi
+    have := PiNat.apply_eq_of_dist_lt (x := (T^[n k] ⟨pd, pd_mem⟩ : S).1) (y := pd) hk1 hi.le
+    rw [hTit] at this
+    rw [add_comm]; exact this
+  obtain ⟨c, hc⟩ := pd_recog L (n k) hagree
+  have hcyl : (T^[2 * n k] ⟨pd, pd_mem⟩ : S).1 ∈ PiNat.cylinder pd L := by
+    rw [PiNat.mem_cylinder_iff]
+    intro i hi
+    rw [hTit]
+    have e : i + 2 * n k = c * 2 ^ (L + 1) + i := by rw [hc, pow_succ]; ring
+    rw [e]
+    apply pd_per
+    have := Nat.lt_two_pow_self (n := L)
+    rw [pow_succ]; omega
+  exact lt_of_le_of_lt (PiNat.mem_cylinder_iff_dist_le.mp hcyl) hL
+

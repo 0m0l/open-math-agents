@@ -1,24 +1,11 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1_H1_R1_H2_R2_H4_R1
--- Credit: @RGerhardt-Pressmind
 
-/-! The eight remaining small allocations in the 991 residual equations of Erdős 1052. -/
+
+
 
 section
 
-/-
-# The two lowest allocations of the 991 case
 
-From the exact raw 991 residual equations, `no_fixed_320_364` rules out
-`(j,w)=(320,(15,19*991))` and `(364,(10,991))`. At 320 the odd source
-has 7, 223, 1783 and 8191. At 364 the binary source has 31 and 991.
-The upper bounds for their prime forests contradict the required lower
-masses.
-
-The finite forest tables and original source estimates are from
-`RGerhardt-Pressmind/open-math-agents`, in particular
-`Weight257CompanionRecords.lean` (70c1149ff5d470243277f6c470a46a7f4aa5be10)
-and `Weight257Index391.lean` (77d299e172ded521493839ea8761d8b1226956f3).
--/
 
 section
 
@@ -113,7 +100,7 @@ private theorem mixed_repr {p k l : ℕ} (h : p+1=2^k*257^l) :
   rw [deficit,e]
   simp [div_eq_mul_inv,mul_comm]
 
-/- Sum of the reciprocals indexed by any rectangle of mixed exponents. -/
+
 theorem mixed_sum_from (s : Finset ℕ) (K L : ℕ)
     (repr : ∀p∈s,∃ k l : ℕ, K≤ k ∧ L≤ l ∧ p+1=2^k*257^l) :
     ∑ p∈s,deficit p ≤ 2*(((1/2:ℚ)^K/(1-1/2))*((1/257:ℚ)^L/(1-1/257))) := by
@@ -140,8 +127,7 @@ theorem mixed_sum_from (s : Finset ℕ) (K L : ℕ)
     obtain ⟨p,hp,rfl⟩ := mem_image.mp hz
     exact ⟨(hf p hp).1,(hf p hp).2.1⟩)
 
-/- A dyadic layer above a threshold contributes at most four over the
-threshold, uniformly in its fixed odd part. -/
+
 theorem layer_threshold (s : Finset ℕ) {D M : ℕ} (hd : 0< D) (hm : 0< M)
     (repr : ∀p∈s,∃ k : ℕ, p+1=2^k*D) (large : ∀p∈s,M≤ p+1) :
     ∑ p∈s,deficit p ≤ 4/(M:ℚ) := by
@@ -188,9 +174,7 @@ theorem layer_threshold (s : Finset ℕ) {D M : ℕ} (hd : 0< D) (hm : 0< M)
       ring
     _ ≤ _ := div_le_div_of_nonneg_left (by norm_num) (by exact_mod_cast hm) maxQ
 
-/- Uniform mixed-root tail bound above a chosen threshold.  The first L
-odd-exponent layers contribute at most 4/M apiece and all later layers
-together at most 3/M. -/
+
 theorem mixed_threshold (s : Finset ℕ) {M L : ℕ} (hm : 0< M) (cut : M≤257^(L+1))
     (repr : ∀p∈s,∃ k l : ℕ, 1≤ k ∧ 1≤ l ∧ p+1=2^k*257^l)
     (large : ∀p∈s,M≤ p+1) :
@@ -241,7 +225,7 @@ theorem mixed_threshold (s : Finset ℕ) {M L : ℕ} (hm : 0< M) (cut : M≤257^
     _ ≤ (L:ℚ)*(4/M)+3/M := add_le_add small high
     _ = _ := by ring
 
-/- A common bound for both Mersenne and mixed leaves beyond M. -/
+
 theorem combined_threshold (s : Finset ℕ) {M L : ℕ} (hm : 0< M)
     (cut : M≤257^(L+1)) (room : 4*L+7 < M) (low : ∀p∈s,2≤ p)
     (large : ∀p∈s,M≤ p+1)
@@ -503,64 +487,6 @@ end OMA.Weight257Strong
 namespace OMA.Weight257ProofTable
 open Finset OMA.Weight257Strong
 
-abbrev PrimeEdge (c p : ℕ) := c.Prime ∧ c≠2 ∧ c≠257 ∧ c∣ p+1
-
-theorem threeOut {P : Finset ℕ} (r : Rules P) {p : ℕ}
-    (h : 3∣ p+1 ∧ p≠5) : p∉P :=
-  fun hp => h.2 (r.three hp h.1)
-
-theorem childOut {P : Finset ℕ} (r : Rules P) {p c : ℕ}
-    (e : PrimeEdge c p) (absent : c∉P) : p∉P :=
-  fun hp => absent (r.child hp e.1 e.2.1 e.2.2.1 e.2.2.2)
-
-theorem squareOut {P : Finset ℕ} (r : Rules P) {p c : ℕ}
-    (h : c.Prime ∧ c≠2 ∧ c≠257 ∧ c*c∣ p+1) : p∉P :=
-  fun hp => r.square hp h.1 h.2.1 h.2.2.1 h.2.2.2
-
-theorem sameOut {P : Finset ℕ} (r : Rules P) {p q c : ℕ} (known : q∈P)
-    (h : PrimeEdge c p ∧ c∣ q+1 ∧ p≠q) : p∉P :=
-  fun hp => h.2.2 (r.same hp known h.1.1 h.1.2.1 h.1.2.2.1 h.1.2.2.2 h.2.1)
-
-theorem heavyOut {P : Finset ℕ} {yes no : List ℕ} (h : Known P yes no)
-    (p : ℕ) (small : List ℕ)
-    (contains : small.all (fun q => decide (q=p ∨ q∈yes))=true)
-    (heavy : 2 ≤ ∏q∈small.toFinset,A q) : p∉P := by
-  intro hp
-  apply (not_le_of_gt (h.r.light _ ?_)) heavy
-  intro q hq
-  have mem : q∈small := by simpa using hq
-  have entry := of_decide_eq_true (List.all_eq_true.mp contains q mem)
-  obtain eq|eq := entry
-  · exact eq ▸ hp
-  · exact h.has q eq
-
-theorem farWeight {P : Finset ℕ} (r : Rules P) {t : List (ℕ × ℚ)}
-    (rows : t.all (fun x => decide (A x.1≤ x.2 ∧ x.2≤ B x.1))=true)
-    {p q c : ℕ} (hp : p∈P) (two : 2≤ q) (far : q≤ p) (cap : A c*B q≤ W t c) :
-    A c*W t p≤ W t c := by
-  have m := (W_bounds rows (r.prime p hp).two_le).2.trans
-    (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti two far)
-  exact (mul_le_mul_of_nonneg_left m (by unfold A; positivity : 0≤ A c)).trans cap
-
-theorem windowHint {P : Finset ℕ} (r : Rules P) {p c K : ℕ} (xs : List ℕ) (pick : ℕ → ℕ)
-    (hp : p∈P) (edge : c∣ p+1)
-    (least : ∀ d : ℕ, d.Prime → d≠2 → d∉({257}:Finset ℕ) → d∣ p+1 → c≤ d)
-    (far : p+1< c*K) (pos : 0< c)
-    (checked : (List.range K).all (fun j => decide (optionOK c j (pick j) xs))=true) : p∈xs := by
-  apply window r xs ((List.range K).map pick) hp edge least far pos
-  apply List.all_eq_true.mpr
-  intro j hj
-  simpa only [List.getElem?_map,List.getElem?_range (List.mem_range.mp hj),Option.map_some,
-    Option.getD_some] using List.all_eq_true.mp checked j hj
-
-/- Most factors are immediate from the residue class of the multiplier modulo six. -/
-def hintAt (special : List ℕ) (j : ℕ) : ℕ :=
-  match j%6 with
-  | 0 | 3 => 1
-  | 1 | 5 => 2
-  | 4 => 3
-  | _ => special[j/6]?.getD 1
-
 end OMA.Weight257ProofTable
 
 namespace OMA.Weight257Bands
@@ -674,18 +600,6 @@ theorem union_balance {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) :
   _ = (2^i*2^i')*(257^j*257^j')*((∏p∈X,p)*(∏p∈Y,p)) := by rw [s.left,s.right]; ring
   _ = _ := by rw [←pow_add,←pow_add,s.two,s.odd,prod_union s.dis]
 
-theorem xfixed {X A : Finset ℕ} {p : ℕ} (shape : fixed∩X=A) (pa : p∈A) : p∈X :=
-  (mem_inter.mp (show p∈fixed∩X from shape ▸ pa)).2
-
-theorem yfixed {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) {A : Finset ℕ} {p : ℕ}
-    (shape : fixed∩X=A) (pf : p∈fixed) (pa : p∉A) : p∈Y :=
-  (mem_union.mp (s.supp pf)).resolve_left fun x => pa (shape ▸ mem_inter.mpr ⟨pf,x⟩)
-
-theorem parent_y {a e i j i' j' X Y p c} (s : Sources a e i j i' j' X Y)
-    (hp : p∈X∪Y) (cy : c∈Y) (pc : c.Prime) (c2 : c≠2) (cz : c≠257) (ed : c∣ p+1) : p∈Y :=
-  (mem_union.mp hp).resolve_left (fun px => disjoint_left.mp s.dis
-    ((same_side s hp pc c2 cz ed).mp px) cy)
-
 theorem xdis {X Y : Finset ℕ} (s : Disjoint X Y) {p} (m : p∈X) : p∉Y := disjoint_left.mp s m
 
 theorem ydis {X Y : Finset ℕ} (s : Disjoint X Y) {p} (m : p∈Y) : p∉X :=
@@ -717,14 +631,6 @@ instance (c k : ℕ) (xs : List ℕ) (w : ℕ) : Decidable (row c k xs w) := by
 
 def rows (c : ℕ) (xs : List ℕ) (start : ℕ) (ws : List ℕ) : Bool :=
   (List.range ws.length).all (fun i => decide (row c (start+i) xs (ws[i]?.getD 0)))
-
-theorem lookup {c start k : ℕ} {xs ws : List ℕ} (tab : rows c xs start ws=true)
-    (low : start≤ k) (high : k< start+ws.length) : ∃w,row c k xs w := by
-  let i:=k-start
-  have eq : start+i=k := by dsimp [i]; omega
-  have within : i< ws.length := by dsimp [i]; omega
-  have h := of_decide_eq_true (List.all_eq_true.mp tab i (List.mem_range.mpr within))
-  exact ⟨_,eq ▸ h⟩
 
 theorem window {P : Finset ℕ} (r : Rules P) {p c K : ℕ} (xs : List ℕ)
     (hp : p∈P) (edge : c∣ p+1)
@@ -923,9 +829,7 @@ theorem cap {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (r : Rules P)
 
 end OMA.Weight257QuotaForest
 
-/- Multiplicatively closed lists of small multipliers. Any divisor of a
-successor inside a fixed source belongs to that source, which bounds the
-entire coefficient by a finite list of allowable smooth numbers. -/
+
 namespace OMA.Weight257QuotaForest
 open Finset Weight257Strong Weight257FastRows
 
@@ -1113,8 +1017,7 @@ theorem on_y {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) {lo hi : ℚ}
       (Nat.pow_le_pow_right (by decide) he)) s.right (scales s).2 sl sh
 end OMA.Weight257QuotaForest
 
-/- One disjoint branch of the finite 257-support certificate.
-All tables are checked by the Lean kernel. -/
+
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow320
 
@@ -1367,8 +1270,7 @@ theorem reject {P : Finset ℕ} (h : H P) : False := by
   exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
 end OMA.Weight257QuotaRow320
 
-/- One disjoint branch of the finite 257-support certificate.
-All tables are checked by the Lean kernel. -/
+
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow364
 
@@ -1562,7 +1464,7 @@ private theorem attach {s c h t : ℕ} {U B : Finset ℕ} (cp : 0< c) (dis : Dis
     _ = (t*c*(∏p∈U,p))*(∏p∈B,p) := by rw [balance]
     _ = _ := by ring
 
-/- The eight possible allocations put complete prime chains on the two sides. -/
+
 theorem restore_exact {j e a : ℕ} {U V : Finset ℕ} {w : ℕ×ℕ}
     (wm : w∈blocks) (uv : Disjoint U V) (off991 : 991∉U∪V) (off1783 : 1783∉U∪V)
     (pr : ∀p∈U∪V,607≤ p ∧ p.Prime)
@@ -1754,7 +1656,7 @@ section
 namespace OMA.Weight257.SmallExclusions991
 open Finset OMA.Weight257SmallCases
 
-/- The 320 and 364 allocations both overfill one of the two finite prime forests. -/
+
 theorem no_fixed_320_364 {j e a : ℕ} {U V : Finset ℕ} {w : ℕ×ℕ}
     (da : (257^j:ℕ).log2 ≤ a) (je : j ≤ e) (wm : w∈blocks)
     (uv : Disjoint U V) (off607 : 607∉U∪V) (off991 : 991∉U∪V) (off1783 : 1783∉U∪V)
@@ -1997,7 +1899,7 @@ theorem first_shape {X S O : Finset ℕ} {p : ℕ} (r : Rules X) (odd : ∀p∈X
     _ = ∏c∈J,c^(n.factorization c) := full
     _ = _ := by dsimp only [J]; rw [prod_insert a2,prod_insert az,reduced,mul_assoc]
 
-/- Subset products up to the supplied bound, pruned before multiplication. -/
+
 set_option maxRecDepth 10000 in
 def products : List ℕ → ℕ → List ℕ
  | [],_ => [1]
@@ -2269,7 +2171,7 @@ end
 
 section
 
-/- # Separation of the admissible allocations in the fixed 991 residual equations -/
+
 
 open scoped BigOperators
 
@@ -2298,8 +2200,7 @@ private theorem numerator_lt {b c t : ℕ} {X : Finset ℕ} (hc : 0<c)
     _ = _ := h
   exact Nat.lt_of_mul_lt_mul_right strict
 
-/- The two raw equations put the same phase strictly between the endpoints of a narrow
-interval allocated to w. Its common relative width is 33572107/33554432. -/
+
 theorem of_balances {j e a : ℕ} {U V : Finset ℕ} {w : ℕ×ℕ}
     (da : (257^j : ℕ).log2 ≤ a) (je : j≤e) (wm : w∈blocks)
     (up : ∀p∈U,0<p) (vp : ∀p∈V,0<p)
@@ -2344,21 +2245,13 @@ theorem of_balances {j e a : ℕ} {U V : Finset ℕ} {w : ℕ×ℕ}
     norm_num at hip
     linarith only [hip]
 
-theorem unique_block {j : ℕ} {w v : ℕ×ℕ} (hw : Fits j w) (hv : Fits j v) : w=v := by
-  have separate : ∀w∈blocks, ∀v∈blocks, w=v ∨ width*anchor w≤anchor v ∨ width*anchor v≤anchor w := by
-    decide +kernel
-  rcases separate w hw.1 v hv.1 with eq|le|le
-  · exact eq
-  · exact ((not_lt_of_ge le) (lt_trans hv.2.1 hw.2.2)).elim
-  · exact ((not_lt_of_ge le) (lt_trans hw.2.1 hv.2.2)).elim
-
 end OMA.Weight257.Allocations991
 
 end
 
 section
 
-/- # Dyadic normalization of the index increases -/
+
 
 namespace OMA.Weight257.Allocations991
 
@@ -2393,39 +2286,13 @@ theorem phase_scale (j : ℕ) : phase j * 2^(level j)=growth j := by
   norm_num
   field_simp
 
-theorem level_of_range {j b : ℕ} (lo : (2:ℚ)^b≤growth j) (up : growth j < (2:ℚ)^(b+1)) :
-    level j=b := by
-  have bounds := phase_bounds j
-  rw [←phase_scale] at lo up
-  have lowpart := mul_le_mul_of_nonneg_right bounds.1 (by positivity : (0:ℚ)≤2^(level j))
-  have highpart := mul_lt_mul_of_pos_right bounds.2 (by positivity : (0:ℚ)<2^(level j))
-  rw [one_mul] at lowpart
-  by_contra ne
-  rcases lt_or_gt_of_ne ne with lt|gt
-  · have hp : (2:ℚ)^(level j+1)≤2^b := pow_le_pow_right₀ (by norm_num) (by omega)
-    rw [pow_succ] at hp
-    linarith only [lo,highpart,hp]
-  · have hp : (2:ℚ)^(b+1)≤2^(level j) := pow_le_pow_right₀ (by norm_num) (by omega)
-    linarith only [up,lowpart,hp]
-
-theorem level_small {j : ℕ} (small : j≤1000) : level j≤5 := by
-  have limit : growth 1000 < 64 := by decide +kernel
-  have hs := (growth_mono small).trans_lt limit
-  rw [←phase_scale] at hs
-  have lb := mul_le_mul_of_nonneg_right (phase_bounds j).1 (by positivity : (0:ℚ)≤2^(level j))
-  rw [one_mul] at lb
-  by_contra! big
-  have hb : (2:ℚ)^6 ≤ 2^(level j) := pow_le_pow_right₀ (by norm_num) big
-  norm_num at hb
-  linarith only [lb,hs,hb]
-
 end OMA.Weight257.Allocations991
 
 end
 
 section
 
-/- # Exact dyadic windows through 2000 for the 991 allocation -/
+
 
 namespace OMA.Weight257.Allocations991
 
@@ -2547,7 +2414,7 @@ end
 
 section
 
-/- Mass intervals for arbitrary occupied subsets of the 991 residual record. -/
+
 namespace OMA.Weight257.Seed991
 open Finset
 
@@ -2593,9 +2460,7 @@ private theorem partial_strict {b c t : ℕ} {U S : Finset ℕ}
       linarith)
   exact (mul_le_mul_of_nonneg_right mono (mul_nonneg bc.le cc.le)).trans_lt whole
 
-/- The mass of every occupied binary subset lies strictly below the common
-relative phase. The mass of every occupied companion subset times that same
-phase lies strictly below the total width. -/
+
 theorem subset_bounds {j e a : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
     (da : (257^j:ℕ).log2≤ a) (je : j≤ e) (wm : w∈blocks)
     (up : ∀p∈U,0< p) (vp : ∀p∈V,0< p)
@@ -2644,24 +2509,6 @@ theorem subset_bounds {j e a : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
     norm_num at final
     linarith only [final]
 
-/- The same strict bounds in the phase and anchor coordinates. -/
-theorem phase_interval {j : ℕ} {w : ℕ×ℕ} {S T U V : Finset ℕ}
-    (hc : Admits (relative j w) U V) (wp : 0< w.2)
-    (s : S⊆U) (t : T⊆V) (pos : ∀p∈V,0< p) :
-    anchor w*mass S< phase j ∧ phase j< width*anchor w/mass T := by
-  have wa : (0:ℚ)< w.2 := by exact_mod_cast wp
-  have ap : 0< anchor w := by unfold anchor; positivity
-  have mp : 0< mass T := prod_pos fun p hp => by
-    have pp : (0:ℚ)< p := by exact_mod_cast pos p (t hp)
-    unfold factor; positivity
-  have eq : relative j w*anchor w=phase j := by
-    unfold relative anchor phase
-    field_simp
-  refine ⟨by rw [←eq,mul_comm]; exact mul_lt_mul_of_pos_right (hc.1 S s) ap,?_⟩
-  apply (lt_div_iff₀ mp).mpr
-  have h := mul_lt_mul_of_pos_right (hc.2 T t) ap
-  rw [←eq]
-  linarith only [h]
 
 end OMA.Weight257.Seed991
 
@@ -2669,7 +2516,7 @@ end
 
 section
 
-/- Ownership of the 991 supplier, and uniqueness of its accompanying large roots. -/
+
 namespace OMA.Weight257.Seed991
 open Finset
 
@@ -2689,7 +2536,7 @@ private theorem supplier {b i j t : ℕ} {S : Finset ℕ}
   · obtain ⟨p,hp,edge⟩ := prime.prime.exists_mem_finset_dvd ordinary
     exact (off (((Nat.prime_dvd_prime_iff_eq prime (pr p hp)).mp edge) ▸ hp)).elim
 
-/- If 7927 occurs, its source is exactly the block carrying the single 991. -/
+
 theorem owner7927 {j e a : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
     (wm : w∈blocks) (pr : ∀p∈U∪V,p.Prime) (off : 991∉U∪V)
     (binary : (2^a+1)*2^w.1*(∏p∈U,(p+1))=2^(a-(257^j:ℕ).log2)*257^j*w.2*(∏p∈U,p))
@@ -2702,84 +2549,7 @@ theorem owner7927 {j e a : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
     fun hv => row w wm (supplier (fun p hp => pr p (mem_union_right _ hp))
       (fun hv => off (mem_union_right _ hv)) hv odd)⟩
 
-def lower4111 (w : ℕ×ℕ) : ℚ :=
-  if 991∣ w.2 then mass {4111,7927} else mass {4111}
-
-def upper4111 (w : ℕ×ℕ) : ℚ :=
-  if 991∣ w.2 then width/mass {4111} else width/mass {4111,7927}
-
-/- The two intervals for the location of 4111 are disjoint whenever
-7927 occurs. This remains true for either possible status of 8191. -/
-theorem locate4111 {x : ℚ} {w : ℕ×ℕ} {U V : Finset ℕ} (ad : Admits x U V)
-    (has : 4111∈U∪V) (other : 7927∈U∪V)
-    (own : (7927∈U → 991∣ w.2) ∧ (7927∈V → ¬991∣ w.2)) :
-    (4111∈U ↔ lower4111 w< x) ∧ (4111∈V ↔ x< upper4111 w) ∧
-    (x< upper4111 w ∨ lower4111 w< x) := by
-  have separated : upper4111 w≤ lower4111 w := by
-    unfold lower4111 upper4111
-    split <;> decide +kernel
-  have left (h : 4111∈U) : lower4111 w< x := by
-    unfold lower4111
-    split
-    next hb =>
-      have hu := (mem_union.mp other).resolve_right (fun v => own.2 v hb)
-      exact ad.1 _ (insert_subset_iff.mpr ⟨h,singleton_subset_iff.mpr hu⟩)
-    next _ => exact ad.1 _ (singleton_subset_iff.mpr h)
-  have right (h : 4111∈V) : x< upper4111 w := by
-    unfold upper4111
-    split
-    next _ =>
-      have v := ad.2 _ (singleton_subset_iff.mpr h)
-      exact (lt_div_iff₀ (by decide +kernel : 0< mass {4111})).mpr (by linarith only [v])
-    next hb =>
-      have hv := (mem_union.mp other).resolve_left (fun u => hb (own.1 u))
-      have v := ad.2 _ (insert_subset_iff.mpr ⟨h,singleton_subset_iff.mpr hv⟩)
-      exact (lt_div_iff₀ (by decide +kernel : 0< mass {4111,7927})).mpr (by linarith only [v])
-  have su := mem_union.mp has
-  exact ⟨⟨left,fun h => su.resolve_right (fun hv => (not_lt_of_ge separated) (h.trans (right hv)))⟩,
-    ⟨right,fun h => su.resolve_left (fun hu => (not_lt_of_ge separated) ((left hu).trans h))⟩,
-    su.elim (fun hu => Or.inr (left hu)) (fun hv => Or.inl (right hv))⟩
-
 def seeds : Finset ℕ := {4111,7927,8191}
-
-theorem seed_complement {S U V : Finset ℕ} (su : S⊆U∪V) (dis : Disjoint U V) :
-    S\(S∩U) = S∩V := by
-  ext p
-  simp only [Finset.mem_sdiff,Finset.mem_inter]
-  constructor
-  · rintro ⟨hs,hn⟩
-    exact ⟨hs,(Finset.mem_union.mp (su hs)).resolve_left (fun u => hn ⟨hs,u⟩)⟩
-  · rintro ⟨hs,hv⟩
-    exact ⟨hs,fun hu => Finset.disjoint_left.mp dis hu.2 hv⟩
-
-/- At fixed phase and fixed 991 side, all three labelled allocations
-are unique across every record in which the three primes occur. -/
-theorem unique_triple {x : ℚ} {U V U' V' : Finset ℕ}
-    (a : Admits x U V) (b : Admits x U' V') (dis : Disjoint U V) (dis' : Disjoint U' V')
-    (sub : seeds⊆U∪V) (sub' : seeds⊆U'∪V') (same : 7927∈U ↔ 7927∈U') :
-    seeds∩U=seeds∩U' ∧ seeds∩V=seeds∩V' := by
-  let s := seeds∩U
-  let t := seeds∩U'
-  have s0 : s⊆seeds := inter_subset_left
-  have t0 : t⊆seeds := inter_subset_left
-  have ss : 7927∈s ↔ 7927∈t := by
-    simpa only [s,t,Finset.mem_inter,show 7927∈seeds by decide,true_and] using same
-  have sep : ∀s∈seeds.powerset,∀t∈seeds.powerset,(7927∈s ↔ 7927∈t) →
-      s=t ∨ width≤ mass (seeds\s)*mass t ∨ width≤ mass (seeds\t)*mass s := by decide +kernel
-  have ps : 0≤ mass (seeds\s) := prod_nonneg fun _ _ => by unfold factor; positivity
-  have pt : 0≤ mass (seeds\t) := prod_nonneg fun _ _ => by unfold factor; positivity
-  have cx : seeds\s=seeds∩V := seed_complement sub dis
-  have cy : seeds\t=seeds∩V' := seed_complement sub' dis'
-  have sv : seeds\s⊆V := cx ▸ inter_subset_right
-  have tv : seeds\t⊆V' := cy ▸ inter_subset_right
-  have eq : s=t := by
-    rcases sep s (mem_powerset.mpr s0) t (mem_powerset.mpr t0) ss with good|j|j
-    · exact good
-    · exact ((not_lt_of_ge j) ((mul_le_mul_of_nonneg_left
-        (b.1 t inter_subset_right).le ps).trans_lt (a.2 _ sv))).elim
-    · exact ((not_lt_of_ge j) ((mul_le_mul_of_nonneg_left
-        (a.1 s inter_subset_right).le pt).trans_lt (b.2 _ tv))).elim
-  exact ⟨eq,by rw [←cx,←cy,eq]⟩
 
 end OMA.Weight257.Seed991
 
@@ -2787,61 +2557,10 @@ end
 
 section
 
-/- Complete finite placement criteria for the mandatory 991-branch seeds. -/
+
 namespace OMA.Weight257.Seed991
 open Finset
 
-/- On this whole interval 7927 cannot occur, so 8191 must occur
-and the source of 4111 agrees with the source of the 991 block. -/
-theorem missing7927 {x : ℚ} {w : ℕ×ℕ} {U V : Finset ℕ}
-    (a : Admits x U V) (hA : 4111∈U∪V) (hS : 7927∈U∪V ∨ 8191∈U∪V)
-    (own : (7927∈U → 991∣ w.2) ∧ (7927∈V → ¬991∣ w.2))
-    (lo : upper4111 w≤ x) (hi : x≤ lower4111 w) :
-    7927∉U∪V ∧ 8191∈U∪V ∧ (4111∈U ↔ 991∣ w.2) ∧ (4111∈V ↔ ¬991∣ w.2) := by
-  have no : 7927∉U∪V := by
-    intro h
-    rcases (locate4111 a hA h own).2.2 with low|high
-    · exact (not_lt_of_ge lo) low
-    · exact (not_lt_of_ge hi) high
-  refine ⟨no,hS.resolve_left no,?_⟩
-  by_cases paid : 991∣ w.2
-  · have floor : width/mass {4111}≤ x := by simpa [upper4111,paid] using lo
-    have nv : 4111∉V := fun v =>
-      (not_lt_of_ge ((div_le_iff₀ (by decide +kernel : 0< mass {4111})).mp floor))
-        (by have h := a.2 _ (singleton_subset_iff.mpr v); linarith only [h])
-    exact ⟨iff_of_true ((mem_union.mp hA).resolve_right nv) paid,iff_of_false nv (not_not.mpr paid)⟩
-  · have ceil : x≤ mass {4111} := by simpa [lower4111,paid] using hi
-    have nu : 4111∉U := fun u => (not_lt_of_ge ceil) (a.1 _ (singleton_subset_iff.mpr u))
-    exact ⟨iff_of_false nu paid,iff_of_true ((mem_union.mp hA).resolve_left nu) paid⟩
-
-def TripleCandidate (x : ℚ) (w : ℕ×ℕ) (L : Finset ℕ) : Prop :=
-  L⊆seeds ∧ (7927∈L ↔ 991∣ w.2) ∧ mass L< x ∧ mass (seeds\L)*x< width
-
-/- When all three primes occur, the phase and the 991 block alone select
-a unique subset for the binary source among the eight possible subsets. -/
-theorem unique_triple_candidate {x : ℚ} {w : ℕ×ℕ} {U V : Finset ℕ}
-    (a : Admits x U V) (dis : Disjoint U V) (all : seeds⊆U∪V)
-    (own : (7927∈U → 991∣ w.2) ∧ (7927∈V → ¬991∣ w.2)) :
-    TripleCandidate x w (seeds∩U) ∧
-      ∀L : Finset ℕ,TripleCandidate x w L → L=seeds∩U := by
-  let s := seeds∩U
-  have rest : seeds\s=seeds∩V := seed_complement all dis
-  have here : 7927∈U ↔ 991∣ w.2 := ⟨own.1,fun hb =>
-    (mem_union.mp (all (by decide : 7927∈seeds))).resolve_right (fun v => own.2 v hb)⟩
-  have m : TripleCandidate x w s := ⟨inter_subset_left,
-    by simpa only [s,mem_inter,show 7927∈seeds by decide,true_and] using here,
-    a.1 s inter_subset_right, a.2 _ (rest ▸ inter_subset_right)⟩
-  refine ⟨m,?_⟩
-  intro t v
-  have sep : ∀s∈seeds.powerset,∀t∈seeds.powerset,(7927∈s ↔ 7927∈t) →
-      s=t ∨ width≤ mass (seeds\s)*mass t ∨ width≤ mass (seeds\t)*mass s := by decide +kernel
-  have non (T : Finset ℕ) : 0≤ mass T := prod_nonneg fun _ _ => by unfold factor; positivity
-  rcases sep s (mem_powerset.mpr m.1) t (mem_powerset.mpr v.1) (m.2.1.trans v.2.1.symm) with e|left|right
-  · exact e.symm
-  · exact ((not_lt_of_ge left) ((mul_le_mul_of_nonneg_left v.2.2.1.le
-      (non _)).trans_lt m.2.2.2)).elim
-  · exact ((not_lt_of_ge right) ((mul_le_mul_of_nonneg_left m.2.2.1.le
-      (non _)).trans_lt v.2.2.2)).elim
 
 end OMA.Weight257.Seed991
 
@@ -2849,9 +2568,7 @@ end
 
 section
 
-/- Complete placements of 4111, 7927, and 8191 through dyadic index 2000.
-The three entries of a placement stand for the three primes in that order.
-Zero means absent, one means present in U and two means present in V. -/
+
 namespace OMA.Weight257.Seed991
 open Finset
 
@@ -2923,8 +2640,7 @@ theorem placed_from_window {j : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
       show 8191∈seeds by decide,true_and]
   simpa only [pL] using all
 
-/- Literal 991 branch through 2000, combining its independently enumerated
-dyadic windows and the two source masses. -/
+
 theorem raw_placements2000 {j e a : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
     (jl : 320≤ j) (jh : j≤2000) (da : (257^j:ℕ).log2≤ a) (je : j≤ e)
     (wm : w∈blocks) (dis : Disjoint U V) (off : 991∉U∪V)
@@ -2941,30 +2657,13 @@ theorem raw_placements2000 {j e a : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
   exact placed_from_window win (subset_bounds da je wm up vp binary odd) dis hA hB
     (owner7927 wm pr off binary odd)
 
-theorem side4111_through2000 {j : ℕ} {U V : Finset ℕ} (dis : Disjoint U V)
-    (fit : (j,placement U V)∈positions2000) :
-    (4111∈V ↔ j∈({364,889,1253,1600}:Finset ℕ)) ∧
-    (4111∈U ↔ j∉({364,889,1253,1600}:Finset ℕ)) := by
-  have certificate : ∀z∈positions2000,
-      (z.2.1=2 ↔ z.1∈({364,889,1253,1600}:Finset ℕ)) ∧
-      (z.2.1=1 ↔ z.1∉({364,889,1253,1600}:Finset ℕ)) := by decide +kernel
-  obtain ⟨v,u⟩ := certificate _ fit
-  have sV : 4111∈V ↔ side U V 4111=2 := by
-    by_cases hu : 4111∈U
-    · have hv : 4111∉V := Finset.disjoint_left.mp dis hu
-      simp [side,hu,hv]
-    · by_cases hv : 4111∈V <;> simp [side,hu,hv]
-  have sU : 4111∈U ↔ side U V 4111=1 := by
-    by_cases hu : 4111∈U <;> by_cases hv : 4111∈V <;> simp [side,hu,hv]
-  exact ⟨sV.trans v,sU.trans u⟩
-
 end OMA.Weight257.Seed991
 
 end
 
 section
 
-/- The 569 window forces at least one secondary prime into the odd source. -/
+
 namespace OMA.Weight257.Seed991
 
 theorem secondary569 {U V : Finset ℕ} (_dis : Disjoint U V)
@@ -2984,9 +2683,7 @@ end
 
 section
 
-/- A common raw source adapter for the four 607 indices above 1000. The restored
-fixed factors control the initial spent children. The single-source estimate is
-the argument from OMA.Weight257Raw577, applied to either dyadic or odd source. -/
+
 namespace OMA.Weight257Finite991
 open Finset
 open OMA.Weight257Strong (A)
@@ -3071,18 +2768,6 @@ theorem odd_scale {e j d : ℕ} (je : j≤e) :
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 900000 in
-theorem dyadic_scale {a d j : ℕ} (da : d≤a) :
-    (↑(2^(a-d)*257^j : ℕ):ℚ)/(↑(2^a : ℕ):ℚ)=(257:ℚ)^j/2^d := by
-  push_cast
-  have den : (2:ℚ)^a=(2:ℚ)^(a-d)*2^d := by rw [←pow_add,Nat.sub_add_cancel da]
-  rw [den]
-  field_simp
-
-/- Reinsert the exact fixed prime rows of one source. For an unknown prime,
-the only usable fixed children are in O, since all the others already divide
-some restored row. Any admissible mass-window certificate can then be used. -/
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 900000 in
 theorem exclude_with_subset {P F O : Finset ℕ} {T i k u v b : ℕ} {g : ℚ}
     (cert : ∀{Y : Finset ℕ}, P⊆Y → Model Y (g*((2:ℚ)^64/(2^64+1))) g →
       Known Y F O → (∀p∈Y\F,608≤p) → False)
@@ -3130,29 +2815,13 @@ theorem exclude_with_subset {P F O : Finset ℕ} {T i k u v b : ℕ} {g : ℚ}
     have ne : p≠607 := fun same => off (same ▸ pp)
     omega
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 900000 in
-theorem exclude {P F O : Finset ℕ} {T i k u v b : ℕ} {g : ℚ}
-    (cert : ∀{Y : Finset ℕ}, Model Y (g*((2:ℚ)^64/(2^64+1))) g →
-      Known Y F O → (∀p∈Y\F,608≤p) → False)
-    (pr : ∀p∈P,607≤p ∧ p.Prime ∧ ¬3∣p+1) (off : 607∉P) (off991 : 991∉P) (off1783 : 1783∉P)
-    (core : ∀p∈F,(p≤607 ∨ p=991 ∨ p=1783) ∧ p.Prime ∧ p≠2 ∧ p≠257 ∧ (¬3∣p+1 ∨ p=5))
-    (used : ∀c∈F,c∈O ∨ ∃q∈F,c∣q+1)
-    (shift : (∏p∈F,(p+1))=2^u*b) (bare : (∏p∈F,p)=v*b)
-    (large : 2^64≤T) (scale : (↑(2^i*257^k : ℕ):ℚ)/(T:ℚ)=g) (g2 : g≤2)
-    (raw : (T+1)*2^u*(∏r∈P,(r+1))=2^i*257^k*v*(∏r∈P,r)) : False :=
-  exclude_with_subset (fun _ => cert) pr off off991 off1783 core used shift bare large scale g2 raw
-
 end OMA.Weight257Finite991
 
 end
 
 section
 
-/- At 257-weight 569 the companion source cannot contain either 7927 or 8191
-with the ordinary block {3,5,19,31,991}. The two exhaustive source trees have
-109 and 1089 states. They use the uniform source mass and candidate tests from
-the public Weight257Window checker. -/
+
 namespace OMA.Weight257Check569
 open Finset Weight257Window
 
@@ -4174,8 +3843,7 @@ private theorem funded {Y S O : Finset ℕ} (model : Model Y need target) (sub :
       (model.odd c cy) (fun e => model.rules.outside (e ▸ cy)) dvd edge
     exact ((mem_sdiff.mp hp).2 (eq ▸ hq)).elim
 
-/- Either companion seed rules out 257-weight 569; each fixed child already used
-by one of the supplied rows is covered by source uniqueness. -/
+
 theorem reject {Y : Finset ℕ} (model : Model Y need target)
     (base : ({991,31,19,5,3}:Finset ℕ)⊆Y)
     (after : ∀p∈Y\{991,31,19,5,3},608≤p) (seed : 7927∈Y ∨ 8191∈Y) : False := by
@@ -4193,8 +3861,7 @@ end
 
 section
 
-/- The 569 companion certificate contradicts the literal H4 balance as soon as
-one of the two ordinary residual seeds 7927 or 8191 lies in V. -/
+
 namespace OMA.Weight257Check569
 open Finset
 
@@ -4216,8 +3883,7 @@ theorem raw {e : ℕ} {V : Finset ℕ} (je : 569≤e)
   intro Y inc model state after
   exact reject model state.sub after (seed.imp (fun h => inc h) (fun h => inc h))
 
-/- The disjoint-set positivity and companion equation from the 991 branch
-specialized to the record (11,1783). -/
+
 set_option maxRecDepth 16000 in
 theorem original {j e : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
     (j569 : j=569) (record : w=(11,1783)) (je : j≤e)
@@ -4239,8 +3905,7 @@ end
 
 section
 
-/- The original 991 branch cannot have index 569. The dyadic bands give the
-record, and the placement theorem puts one of the two necessary seeds in V. -/
+
 namespace OMA.Weight257Check569
 open Finset OMA.Weight257.Allocations991
 open OMA.Weight257.Seed991 (raw_placements2000 secondary569)
@@ -4273,7 +3938,7 @@ end
 namespace OMA.Weight257.Low991
 open Finset OMA.Weight257.Allocations991
 
-/-- Eight allocations remain in the 991 residual equations between indices 320 and 2000. -/
+
 theorem eight_possible {j e a : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
     (lower : 320≤j) (upper : j≤2000)
     (_h8 : a%16=8) (da : (257^j:ℕ).log2≤a) (_ha : 488≤a)
@@ -4304,23 +3969,6 @@ end OMA.Weight257.Low991
 
 namespace OMA.Weight257.Low991
 
-/-- Specialization to the literal assumptions of reduction 53043, H4. -/
-theorem eight_possible_original :
-  ∀ (j e : ℕ) (V : Finset ℕ) (w : ℕ×ℕ), ∀ (a : ℕ) (U : Finset ℕ),
-    let d := (257^j).log2
-    let R := U∪V
-    a%16=8 → d≤a → 488≤a → 0<e → 1024∣e → j≤e →
-    320≤j → j≤2000 → Disjoint U V → 607∉R → 991∉R →
-    1783∉R → 4111∈R → (7927∈R ∨ 8191∈R) →
-    (∀r∈R,607≤r ∧ r.Prime ∧ ¬3∣r+1 ∧ ¬5∣r+1 ∧ ¬7∣r+1) →
-    j=1+∑r∈U,(r+1).factorization 257 → w∈({(0,1),(5,19),(11,1783),(10,991),(16,19*1783),(15,19*991),(21,1783*991),(26,33572107)} : Finset (ℕ×ℕ)) →
-    (2^a+1)*2^w.1*(∏r∈U,(r+1))=2^(a-d)*257^j*w.2*(∏r∈U,r) →
-    (257^e+1)*2^(26-w.1)*(∏r∈V,(r+1))=2^(d+1)*257^(e-j)*(33572107/w.2)*(∏r∈V,r) → (j,w)∈({(845,5,19),(889,0,1),(933,21,1783*991),(1209,15,19*991),
-      (1253,10,991),(1458,11,1783),(1600,26,33572107),(1778,0,1)}:Finset (ℕ×(ℕ×ℕ))) := by
-  intro j e V w a U
-  dsimp only
-  intro h8 da ha ep div je lower upper uv no607 no991 no1783 p4111 seed pr _ wm binary odd
-  exact eight_possible lower upper h8 da ha ep div je wm uv no607 no991 no1783 p4111 seed pr binary odd
 
 end OMA.Weight257.Low991
 

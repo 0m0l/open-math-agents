@@ -1,56 +1,42 @@
 import OMAStatements.S_mse_2822876
 
-/-! The existing finite prime-avoidance argument, with the polynomial conversion
-handled directly by the total-degree characterization of units. -/
-open UniqueFactorizationMonoid
+/- The prime-avoidance argument is due to Will Sawin and tj_, formalized by
+lucasfreund2-cmd and shortened by sbassibot and rodolfoquint. Taking a
+normalized factor of the common divisor lets us use it in the finite cover
+directly: divisibility gives inclusion of the multisets of factors. -/
+open UniqueFactorizationMonoid MvPolynomial
 
-theorem common_divisor_of_pairwise {R : Type*} [CommRing R] [IsDomain R]
-    [UniqueFactorizationMonoid R] (I : Ideal R)
-    (hpair : ∀ a ∈ I, ∀ b ∈ I,
-      ∃ d : R, d ≠ 0 ∧ ¬IsUnit d ∧ d ∣ a ∧ d ∣ b) :
-    ∃ d : R, d ≠ 0 ∧ ¬IsUnit d ∧ ∀ a ∈ I, d ∣ a := by
-  classical
-  by_cases hz : ∀ a ∈ I, a = 0
-  · obtain ⟨d, hd0, hdu, _, _⟩ := hpair 0 I.zero_mem 0 I.zero_mem
-    refine ⟨d, hd0, hdu, ?_⟩
-    intro a ha
-    rw [hz a ha]
-    exact dvd_zero d
-  · push Not at hz
-    obtain ⟨a, ha, ha0⟩ := hz
-    let : StrongNormalizationMonoid R := UniqueFactorizationMonoid.strongNormalizationMonoid
-    let S : Finset R := (normalizedFactors a).toFinset
-    have hprime : ∀ p ∈ S, Prime p := by
-      intro p hp
-      have hp' : p ∈ normalizedFactors a := Multiset.mem_toFinset.mp hp
-      exact prime_of_normalized_factor p hp'
-    have hcover : (I : Set R) ⊆
-        ⋃ p ∈ (↑S : Set R), (Ideal.span ({p} : Set R) : Set R) := by
-      intro b hb
-      obtain ⟨d, hd0, hdu, hda, hdb⟩ := hpair a ha b hb
-      obtain ⟨p, hp, hpd⟩ := WfDvdMonoid.exists_irreducible_factor hdu hd0
-      obtain ⟨q, hq, hpq⟩ := exists_mem_normalizedFactors_of_dvd ha0 hp (hpd.trans hda)
-      refine Set.mem_iUnion.mpr ⟨q, Set.mem_iUnion.mpr ⟨?_, ?_⟩⟩
-      · exact Multiset.mem_toFinset.mpr hq
-      · exact Ideal.mem_span_singleton.mpr
-          (hpq.dvd_iff_dvd_left.mp (hpd.trans hdb))
-    obtain ⟨p, hp, hI⟩ :=
-      (Ideal.subset_union_prime (s := S) (f := fun p => Ideal.span ({p} : Set R)) 0 0
-        (fun p hp _ _ => Ideal.isPrime_span_singleton_of_prime (hprime p hp))).mp hcover
-    refine ⟨p, (hprime p hp).ne_zero, (hprime p hp).not_isUnit, ?_⟩
-    intro b hb
-    exact Ideal.mem_span_singleton.mp (hI hb)
-
-private lemma positive_degree {K σ : Type*} [Field K] (p : MvPolynomial σ K) :
-    0 < p.totalDegree ↔ p ≠ 0 ∧ ¬IsUnit p := by
+private theorem nonconstant {σ : Type*} (p : MvPolynomial σ ℂ) :
+    0 < p.totalDegree ↔ p ≠ 0 ∧ ¬ IsUnit p := by
   by_cases h : p.totalDegree = 0
-  · rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp h]
+  · rw [totalDegree_eq_zero_iff_eq_C.mp h]
     simp [isUnit_iff_ne_zero]
   · have hp : p ≠ 0 := by rintro rfl; simp at h
-    simp [Nat.pos_iff_ne_zero, h, hp, MvPolynomial.isUnit_iff_totalDegree_of_isReduced]
+    simp [Nat.pos_iff_ne_zero, h, hp, isUnit_iff_totalDegree_of_isReduced]
 
 theorem OMA.solution : type_of% @OMA.S_mse_2822876.main := by
-  intro n I hpair
-  have h := common_divisor_of_pairwise I (by
-    simpa only [positive_degree, and_assoc] using hpair)
-  simpa only [positive_degree, and_assoc] using h
+  classical
+  intro n I pair
+  by_cases zero : I = ⊥
+  · subst I
+    obtain ⟨d, hd, _, _⟩ := pair 0 (by simp) 0 (by simp)
+    exact ⟨d, hd, by simp⟩
+  obtain ⟨a, ha, ha0⟩ := I.ne_bot_iff.mp zero
+  let : StrongNormalizationMonoid (MvPolynomial (Fin n) ℂ) :=
+    UniqueFactorizationMonoid.strongNormalizationMonoid
+  let S := (normalizedFactors a).toFinset
+  have prime (p) (hp : p ∈ S) := prime_of_normalized_factor p (Multiset.mem_toFinset.mp hp)
+  suffices cover : (I : Set (MvPolynomial (Fin n) ℂ)) ⊆
+      ⋃ p ∈ (S : Set _), (Ideal.span ({p} : Set (MvPolynomial (Fin n) ℂ)) : Set _) by
+    obtain ⟨p, hp, hI⟩ := (Ideal.subset_union_prime 0 0
+      (fun p hp _ _ => Ideal.isPrime_span_singleton_of_prime (prime p hp))).mp cover
+    exact ⟨p, (nonconstant p).2 ⟨(prime p hp).ne_zero, (prime p hp).not_isUnit⟩,
+      fun _ hb => Ideal.mem_span_singleton.mp (hI hb)⟩
+  intro b hb
+  obtain ⟨d, hd, hda, hdb⟩ := pair a ha b hb
+  obtain ⟨hd0, hdu⟩ := (nonconstant d).1 hd
+  obtain ⟨p, hp⟩ := exists_mem_normalizedFactors hd0 hdu
+  have inc := (dvd_iff_normalizedFactors_le_normalizedFactors hd0 ha0).1 hda
+  simp only [Set.mem_iUnion, Finset.mem_coe]
+  exact ⟨p, Multiset.mem_toFinset.mpr (Multiset.mem_of_le inc hp),
+    Ideal.mem_span_singleton.mpr ((dvd_of_mem_normalizedFactors hp).trans hdb)⟩

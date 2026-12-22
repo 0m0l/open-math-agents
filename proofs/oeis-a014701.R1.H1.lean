@@ -8,11 +8,8 @@ lemma chain_map : ∀ s : List ℕ, stepChain s → stepChain (s.map (2 * ·))
   | [_], _ => trivial
   | u :: v :: r, h => by
     obtain ⟨h1, h2⟩ := h
-    have ih := chain_map (v :: r) h2
-    refine ⟨?_, ih⟩
-    rcases h1 with h1 | h1
-    · left; show 2 * v = 2 * u; omega
-    · right; show 2 * v = 2 * (2 * u); omega
+    refine ⟨?_, chain_map (v :: r) h2⟩
+    rcases h1 with h1 | h1 <;> simp [h1]
 
 lemma sum_map (s : List ℕ) : (s.map (2 * ·)).sum = 2 * s.sum := by
   induction s with
@@ -23,14 +20,11 @@ lemma valid_one (s : List ℕ) (h : validSteps s) : validSteps (1 :: s.map (2 * 
   match s, h with
   | [], _ => exact ⟨rfl, trivial⟩
   | x :: xs, h =>
-    obtain ⟨hx, hc⟩ := h
-    subst hx
-    refine ⟨rfl, Or.inr rfl, ?_⟩
-    exact chain_map (1 :: xs) hc
+    obtain ⟨rfl, hc⟩ := h
+    exact ⟨rfl, Or.inr rfl, chain_map (1 :: xs) hc⟩
 
-lemma valid_two (s : List ℕ) (h : validSteps s) : validSteps (1 :: 1 :: s.map (2 * ·)) := by
-  have := valid_one s h
-  exact ⟨rfl, Or.inl rfl, this.2⟩
+lemma valid_two (s : List ℕ) (h : validSteps s) : validSteps (1 :: 1 :: s.map (2 * ·)) :=
+  ⟨rfl, Or.inl rfl, (valid_one s h).2⟩
 
 end OMA.W2A014701
 
@@ -57,3 +51,4 @@ theorem OMA.solution : OMA.R_oeis_a014701_R1.H1 := by
         · have e : (n + 1) / 2 = k + 1 := by omega
           rw [chandah, if_neg (by omega), if_pos (by omega), e]
           simp [hlen]
+

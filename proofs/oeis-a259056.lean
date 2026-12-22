@@ -1,10 +1,19 @@
 import OMAStatements.S_oeis_a259056
 import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Rev
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.Ring
+
+/-!
+This proof retains the determinant decomposition and kernel-factorization argument
+by @AShahver, from
+https://github.com/lefttosolve2/open-math-agents/blob/610b2cd2bb755c568d06a9f5c1929bb8a893a8c5/proofs/oeis-a259056.lean.
+The change-of-basis determinant is now evaluated exactly by the Schur complement,
+in place of the original Gram-matrix nonvanishing argument.
+-/
 
 open OMA.S_oeis_a259056
 open Matrix Finset
@@ -71,10 +80,8 @@ private theorem near_entry (p i j : ℕ) (hi : i ≤ p) (hj : j ≤ p) :
     unfold radius
     apply min_eq_left
     apply le_min
-    · have hm := min_le_left (i : ℤ) (j : ℤ)
-      omega
-    · have hm := min_le_right (i : ℤ) (j : ℤ)
-      omega
+    · omega
+    · omega
   unfold entry near
   rw [hrad]
   by_cases hij : i ≤ j
@@ -92,9 +99,7 @@ private theorem far_entry (p i j : ℕ) (hi : i ≤ p) (hj : j ≤ p) :
     entry (2 * (p : ℤ) + 1) i (2 * (p : ℤ) - j) = far p i j := by
   have hrad : radius (2 * (p : ℤ) + 1) i (2 * (p : ℤ) - j) = min (i : ℤ) (j : ℤ) := by
     unfold radius
-    rw [min_eq_left (by omega : (i : ℤ) ≤ 2 * (p : ℤ) - j),
-      show 2 * (p : ℤ) + 1 - 1 - (2 * (p : ℤ) - j) = j by ring,
-      min_eq_right (by omega : (j : ℤ) ≤ 2 * (p : ℤ) + 1 - 1 - i)]
+    omega
   unfold entry far
   rw [hrad, abs_of_nonpos (by omega)]
   by_cases hij : i ≤ j
@@ -108,7 +113,7 @@ private theorem far_entry (p i j : ℕ) (hi : i ≤ p) (hj : j ≤ p) :
 
 private theorem entry_transpose (n i j : ℤ) : entry n i j = entry n j i := by
   unfold entry radius
-  rw [min_comm i j, min_comm (n - 1 - i) (n - 1 - j), abs_sub_comm]
+  grind
 
 private theorem entry_rev (n i j : ℤ) :
     entry n (n - 1 - i) (n - 1 - j) = entry n i j := by
@@ -121,8 +126,7 @@ private theorem entry_rev (n i j : ℤ) :
 private def index (p : ℕ) : Fin p ⊕ Fin (p + 1) ≃ Fin (2 * (p + 1) - 1) :=
   ((Equiv.sumCongr (Equiv.refl _) Fin.revPerm).trans finSumFinEquiv).trans (finCongr (by omega))
 
-private theorem index_left (p : ℕ) (i : Fin p) : (index p (Sum.inl i)).val = i.val := by
-  simp [index, finSumFinEquiv_apply_left]
+private theorem index_left (p : ℕ) (i : Fin p) : (index p (Sum.inl i)).val = i.val := by rfl
 
 private theorem index_right (p : ℕ) (i : Fin (p + 1)) :
     ((index p (Sum.inr i)).val : ℤ) = 2 * (p : ℤ) - i.val := by
@@ -181,20 +185,13 @@ private theorem mul_E {p : ℕ} {I : Type*} (M : Matrix I (Fin p) ℤ) :
   simp only [mul_apply, E, mul_ite, mul_one, mul_zero, Matrix.of_apply]
   split
   · rename_i h
-    have he (k : Fin p) : k.castSucc = j ↔ k = ⟨j.val, h⟩ := by
-      constructor
-      · intro e
-        exact Fin.ext (congrArg (fun a : Fin (p + 1) => a.val) e)
-      · intro e
-        exact Fin.ext (congrArg (fun a : Fin p => a.val) e)
+    have he (k : Fin p) : k.castSucc = j ↔ k = ⟨j.val, h⟩ := by grind
     simp_rw [he]
     simp
   · rename_i h
     apply sum_eq_zero
     intro k _
-    have hk : k.castSucc ≠ j := by
-      intro he
-      exact h (he ▸ (show k.castSucc.val < p from k.isLt))
+    have hk : k.castSucc ≠ j := by grind
     simp [hk]
 
 private theorem ET_mul {p : ℕ} {I : Type*} (M : Matrix (Fin p) I ℤ) :
@@ -203,20 +200,13 @@ private theorem ET_mul {p : ℕ} {I : Type*} (M : Matrix (Fin p) I ℤ) :
   simp only [mul_apply, transpose_apply, E, ite_mul, one_mul, zero_mul, Matrix.of_apply]
   split
   · rename_i h
-    have he (k : Fin p) : k.castSucc = i ↔ k = ⟨i.val, h⟩ := by
-      constructor
-      · intro e
-        exact Fin.ext (congrArg (fun a : Fin (p + 1) => a.val) e)
-      · intro e
-        exact Fin.ext (congrArg (fun a : Fin p => a.val) e)
+    have he (k : Fin p) : k.castSucc = i ↔ k = ⟨i.val, h⟩ := by grind
     simp_rw [he]
     simp
   · rename_i h
     apply sum_eq_zero
     intro k _
-    have hk : k.castSucc ≠ i := by
-      intro he
-      exact h (he ▸ (show k.castSucc.val < p from k.isLt))
+    have hk : k.castSucc ≠ i := by grind
     simp [hk]
 
 private def changeBasis (p : ℕ) : Matrix (Fin p ⊕ Fin (p + 1)) (Fin p ⊕ Fin (p + 1)) ℤ :=
@@ -270,46 +260,22 @@ private theorem basis_change (p : ℕ) :
       have hcast : (i.val : ℤ) ≤ p := by exact_mod_cast hi
       simp [hj, nearMatrix, farMatrix, near, far, columnScale, max_eq_right hcast]
 
-private theorem changeBasis_det (p : ℕ) : (changeBasis p).det ≠ 0 := by
+private theorem changeBasis_det (p : ℕ) : (changeBasis p).det = 2 ^ p := by
   have hE : E p * (E p)ᵀ = (1 : Matrix (Fin p) (Fin p) ℤ) := by
     rw [mul_ET]
     ext i j
     simp [E, Matrix.one_apply]
-  have hET : (E p)ᵀ * E p + 1 = diagonal (columnScale p) := by
-    rw [ET_mul]
-    ext i j
-    simp only [Matrix.add_apply, Matrix.one_apply, diagonal_apply, Matrix.of_apply]
-    by_cases hi : i.val < p
-    · rw [dif_pos hi]
-      have he : (⟨i.val, hi⟩ : Fin p).castSucc = i := Fin.ext rfl
-      by_cases hij : i = j
-      · subst j
-        simp [E, he, columnScale, hi]
-      · simp [E, he, hij]
-    · rw [dif_neg hi]
-      by_cases hij : i = j
-      · subst j
-        simp [columnScale, hi]
-      · simp [hij]
-  have hGram : changeBasis p * (changeBasis p)ᵀ =
-      fromBlocks ((1 : Matrix (Fin p) (Fin p) ℤ) + 1) 0 0 (diagonal (columnScale p)) := by
-    simp [changeBasis, fromBlocks_transpose, fromBlocks_multiply, hE, hET]
   have h2 : (1 : Matrix (Fin p) (Fin p) ℤ) + 1 = diagonal (fun _ => (2 : ℤ)) := by
     ext i j
     by_cases h : i = j <;> simp [h]
-  intro hd
-  have he := congrArg Matrix.det hGram
-  rw [det_mul, hd, zero_mul, h2, det_fromBlocks_zero₂₁, det_diagonal, det_diagonal] at he
-  exact (mul_ne_zero (Finset.prod_ne_zero_iff.mpr (by simp)) (Finset.prod_ne_zero_iff.mpr (by
-    intro i _
-    unfold columnScale
-    split <;> decide))) he.symm
+  simp only [changeBasis, det_fromBlocks_one₂₂, Matrix.mul_neg, sub_neg_eq_add, hE, h2]
+  simp
 
 private theorem det_split (p : ℕ) :
     (B (2 * (p + 1) - 1)).det = (antisymmetricPart p).det * (symmetricPart p).det := by
   have h := congrArg Matrix.det (basis_change p)
   rw [det_mul, det_mul, det_fromBlocks_zero₂₁, mul_comm (changeBasis p).det] at h
-  have h' := mul_right_cancel₀ (changeBasis_det p) h
+  have h' := mul_right_cancel₀ (by rw [changeBasis_det]; positivity) h
   rw [← reordered_eq, det_submatrix_equiv_self] at h'
   exact h'
 
@@ -321,10 +287,8 @@ private theorem reversed_anti (p : ℕ) :
   have hi := i.isLt
   have hj := j.isLt
   by_cases h : i.val ≤ j.val
-  · rw [max_eq_left (by omega), min_eq_left h]
-    omega
-  · rw [max_eq_right (by omega), min_eq_right (by omega)]
-    omega
+  · omega
+  · omega
 
 private theorem det_anti (p : ℕ) : (antisymmetricPart p).det = (-2 : ℤ) ^ p := by
   rw [← Matrix.det_submatrix_equiv_self Fin.revPerm, reversed_anti, kernel_det]
@@ -344,12 +308,7 @@ private theorem det_min (p : ℕ) :
   rw [Finset.prod_mul_distrib]
   have hprod : (∏ i : Fin p, ((p : ℤ) - i.val)) = (p.factorial : ℤ) := by
     calc
-      _ = ∏ i : Fin p, ((i.rev.val : ℤ) + 1) := by
-        apply Finset.prod_congr rfl
-        intro i _
-        have := i.isLt
-        simp only [Fin.val_rev]
-        omega
+      _ = ∏ i : Fin p, ((i.rev.val : ℤ) + 1) := by grind
       _ = ∏ i : Fin p, ((i.val : ℤ) + 1) := by
         simpa only [Fin.revPerm_apply] using Equiv.prod_comp Fin.revPerm (fun i : Fin p => (i.val : ℤ) + 1)
       _ = _ := by

@@ -1,5 +1,25 @@
 import OMAStatements.S_arxiv_2110_07115
 import Mathlib
+open Algebra renaming algebraMap_eq_smul_one → 𝕆,left_comm → 𝕻,smul_def → 𝖀,linearMap → ė
+open Bool renaming false_eq_true → 𝔤
+open Complex renaming exp_nat_mul → 𝔓,conj_ofReal → 𝔔,exp_add → 𝔯,ofReal_pow → 𝕀,exp → 𝕊,exp_pi_mul_I → 𝕨,conj_mul' → 𝕺,exp_zero → 𝕾,exp_conj → 𝕿,conj_I → 𝖆,star_def → Ď,ofReal_zero → ď,ofReal_one → Đ,ofReal_add → đ,norm_natCast → Ē,continuous_ofReal → ē,coe_algebraMap → Ĕ,I_mul_I → Ė
+open Filter renaming eventually_gt_atTop → 𝕞,Tendsto → 𝖌,atTop → 𝖑,tendsto_id → œ,tendsto_atTop_mono → Ŕ,eventually_ge_atTop → ŕ
+open Filter.Eventually renaming of_forall → 𝓦
+open Finite renaming injective_iff_bijective → 𝓨
+open Finset renaming mem_filter → 𝒞,univ → 𝒢,mem_univ → 𝒥,sum_congr → 𝒦,range → 𝒪,mem_range → 𝒬,card_filter_add_card_filter_not → 𝒯,mem_singleton → 𝒵,mem_insert → 𝒶,card_le_card → 𝒷,mem_image → 𝒻,sum_eq_single → 𝓀,card_univ → 𝓁,mul_sum → 𝓅,sum_ite_eq' → 𝓆,sum_eq_zero → 𝓊,sum_comm → 𝓏,sum_add_distrib → 𝓒,filter_eq_empty_iff → 𝓙,card_eq_zero → 𝓧,card_insert_of_notMem → 𝓬,mem_union_left → 𝓭,sum_apply → 𝓯,mem_erase → 𝓰,card_pair → 𝓱,prod_eq_zero → 𝓵,card_bij → 𝓹,mem_product → 𝓻,card_le_one → 𝓼,sum_le_sum → 𝔂,sum_filter → 𝔃,mem_union → 𝔉,add_sum_erase → 𝔏,card_pos → 𝔒,prod_congr → 𝔧,coe_filter → 𝔨,mem_image_of_mem → 𝔬,sum_sub_distrib → 𝔰,mem_union_right → 𝔱,sum_mul → 𝔶,mem_map → 𝔷,prod_univ_sum → 𝔸,disjoint_left → 𝔹,sum_mul_sum → 𝕂,card_filter → 𝕃,coe_range → 𝕏,card_union_of_disjoint → 𝕓,ssubset_iff_subset_ne → 𝕘,card_le_card_of_injOn → 𝕙,mem_coe → 𝕜,card_image_of_injOn → 𝕝,card_erase_of_mem → 𝕠,prod_mul_distrib → 𝕣,single_le_sum → 𝕭,filter_congr → 𝕯,card_product → 𝕰,card_lt_card → 𝕱,card_le_two → 𝕹,sum_ite_eq → 𝕽,sum_const → 𝖃,card_map → 𝖅,sum_bij → 𝖋,univ_sigma_univ → Ĳ,univ_eq_empty → ĳ,sum_singleton → Ĵ,sum_range_succ' → ĵ,sum_product' → Ķ,sum_product → ķ,sum_le_sum_of_subset → ĸ,sum_insert → Ĺ,sum_image → ĺ,sum_filter_add_sum_filter_not → Ļ,sum_eq_zero_iff_of_nonneg → ļ,sum_empty → Ľ,sum_biUnion → ľ,prod_sigma → Ŀ,prod_le_one → ŀ,prod_empty → Ł,prod_const_one → ł,prod_const → Ń,notMem_erase → ń,ne_of_mem_erase → Ņ,mem_sdiff → ņ,mem_of_mem_erase → Ň,filter_true_of_mem → ň,filter_false_of_mem → ŉ,eq_univ_of_forall → Ŋ,card_sdiff_add_card_eq_card → ŋ,card_le_univ → Ō,card_le_three → ō,card_image_le → Ŏ,card_image_iff → ŏ,card_eq_sum_ones → Ő,card_eq_sum_card_fiberwise → ő,card_empty → Œ
+open Fintype renaming card → 𝒜,equivFin → 𝒱,card_subtype → 𝒸,card_fin → 𝒿,card_prod → 𝓎,sum_prod_type → 𝓘,card_congr → 𝓪,card_fun → 𝓮,card_eq_zero_iff → 𝓷,card_sum → 𝔅,card_le_of_surjective → 𝔊,card_sigma → 𝔙,card_pos_iff → 𝔵,card_le_of_injective → 𝕒,card_bool → 𝕸,sum_equiv → Ă,sum_eq_single → ă,prod_subtype_mul_prod_subtype → Ą,prod_equiv → ą,piFinset_univ → Ć,linearIndependent_iff → ć,card_subtype_le → Ĉ,card_subtype_compl → ĉ,card_pi → Ċ,card_perm → ċ,card_lt_of_surjective_not_injective → Č,card_coe → č
+open Function renaming Injective → 𝒾,comp_apply → 𝓌,Involutive → 𝓐,update_of_ne → 𝓫,update → 𝕎,update_self → 𝖞,onFun → 𝖟,comp_def → Ā,Surjective → ā
+open Function.Embedding renaming coeFn_mk → 𝓣,nonempty_of_card_le → 𝔟
+open Function.Involutive renaming coe_toPerm → 𝔭,toPerm → 𝖇
+open List renaming length_cons → 𝒩,cons_append → 𝓇,map_cons → 𝓉,ofFn → 𝓍,map_append → 𝓑,length_append → 𝓜,map_nil → 𝓡,getElem?_eq_getElem → 𝓥,mem_cons_of_mem → 𝓲,exists_cons_of_ne_nil → 𝓳,length_drop → 𝓴,append_nil → 𝓽,mem_cons_self → 𝓾,length_eq_zero_iff → 𝓿,getElem?_cons_zero → 𝔀,map_ofFn → 𝔑,nil_append → 𝔗,length_pos_iff → 𝔘,IsChain → 𝔚,prod_cons → 𝔡,getElem?_take → 𝔢,getElem?_drop → 𝔣,count_append → 𝔪,append_assoc → 𝔫,length_take → 𝔮,mem_append → 𝔳,head?_cons → 𝔴,get_eq_getElem → 𝕁,prod_nil → 𝕄,reverseRecOn → 𝕍,count → 𝕟,getElem?_eq_some_iff → 𝕡,count_singleton_self → 𝕢,map_map → 𝕩,isChain_cons_cons → 𝕫,getElem_cons_succ → 𝕬,length → 𝕴,mem_append_left → 𝕶,count_singleton → 𝕷,mem_singleton → 𝖂,cons_ne_nil → 𝖊,foldl_cons → 𝖎,tail_cons → 𝖐,mem_cons → 𝖒,mem_map → 𝖓,take_zero → Ś,take_succ_cons → ś,prod_replicate → Ŝ,prod_append → ŝ,ofFn_zero → Ş,ofFn_succ → ş
+open Matrix renaming smul_mul → 𝒰,mul_apply → 𝒲,of_apply → 𝒳,mul_smul → 𝒴,single → 𝒹,conjTranspose_apply → 𝓂,conjTranspose_smul → 𝓃,trace → 𝓈,one_apply → 𝓓,one_mul → 𝓔,mul_add → 𝓖,add_mul → 𝓗,smul_apply → 𝓠,conjTranspose_one → 𝓢,conjTranspose_add → 𝓸,mul_sub → 𝔁,nonsing_inv_mul → 𝔄,of → 𝔇,mul_assoc → 𝔈,diag → 𝔎,single_apply → 𝔖,sub_mul → 𝔜,mul_one → 𝔞,one_apply_ne → 𝔾,add_apply → 𝕌,diagonal_conjTranspose → 𝕐,diagonal → 𝕕,isUnit_iff_isUnit_det → 𝕖,diagonal_mul_diagonal → 𝕗,transpose_apply → 𝕤,submatrix_apply → 𝕥,inv_eq_left_inv → 𝕦,trace_mul_comm → 𝕧,transpose_mul → 𝕪,diagonal_one → 𝕮,sub_apply → 𝖁,det_one → 𝖉,mulVec → 𝖍,unitaryGroup → ę,transpose_transpose → Ě,transpose → ě,trace_smul → Ĝ,trace_one → ĝ,trace_add → Ğ,sum_apply → ğ,star_eq_conjTranspose → Ġ,one_mulVec → ġ,one_apply_eq → Ģ,nonsing_inv_mul_cancel_left → ģ,neg_apply → Ĥ,mul_diagonal → ĥ,mulVec_sub → Ħ,mulVec_mulVec → ħ,mulVec_injective_iff_isUnit → Ĩ,mem_unitaryGroup_iff → ĩ,map_one → Ī,map_mul → ī,map_apply → Ĭ,inv_submatrix_equiv → ĭ,diagonal_mul → Į,det_smul → į,conjTranspose_sub → İ,conjTranspose_mul → ı
+open Nat renaming pow_le_pow_right → 𝒽,add_sub_cancel → 𝓋,cast_ne_zero → 𝓚,sub_add_cancel → 𝔥,eq_zero_or_pos → 𝔦,strong_induction_on → 𝔲,le_zero → 𝕛,le_mul_self → 𝖏,lt_or_ge → 𝖔,zero_le → 𝖖
+open Option renaming mem_def → 𝔛,mem_map_of_mem → Ę
+open Option.some renaming injEq → 𝓛
+open Real renaming norm_eq_abs → 𝕔,sin → 𝕲,cos → 𝕳,hasDerivAt_sin → ŗ,hasDerivAt_cos → Ř,cos_sq_add_sin_sq → ř
+open Set renaming mem_setOf_eq → 𝓶,range → 𝔐,mem_singleton_iff → 𝕵,mem_Iio → 𝕼,mem_ofPred_eq → 𝖈
+open Set.Finite renaming mem_toFinset → 𝕚,coe_toFinset → 𝖘
+
 
 -- arxiv-2110.07115 (realigned Haar unitaries are asymptotically free), handle muhuuh.
 -- Built by workers wCW (Weingarten box model, genus bound, (C2)/(C3), R1), wCZ (limit side and
@@ -11,7 +31,7 @@ open MeasureTheory
 open scoped Matrix
 noncomputable section
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι]
-def toMat (v : ι × ι → ℂ) : Matrix ι ι ℂ := Matrix.of fun i j => v (i, j)
+def toMat (v : ι × ι → ℂ) : Matrix ι ι ℂ := 𝔇         fun i j => v (i, j)
 @[simp] lemma toMat_apply (v : ι × ι → ℂ) (i j : ι) : toMat v i j = v (i, j) := rfl
 lemma toMat_add (v w : ι × ι → ℂ) : toMat (v + w) = toMat v + toMat w := by
   ext i j; simp
@@ -21,30 +41,30 @@ def commutant (G : Set (Matrix ι ι ℂ)) : Submodule ℂ (ι × ι → ℂ) wh
   carrier := {v | ∀ g ∈ G, g * toMat v = toMat v * g}
   add_mem' := by
     intro v w hv hw g hg
-    simp only [Set.mem_setOf_eq] at hv hw ⊢
-    rw [toMat_add, Matrix.mul_add, Matrix.add_mul, hv g hg, hw g hg]
+    simp only [𝓶               ] at hv hw ⊢
+    rw [toMat_add, 𝓖             , 𝓗             , hv g hg, hw g hg]
   zero_mem' := by
     intro g _
     have : toMat (0 : ι × ι → ℂ) = 0 := by ext i j; simp
     simp [this]
   smul_mem' := by
     intro c v hv g hg
-    simp only [Set.mem_setOf_eq] at hv ⊢
-    rw [toMat_smul, Matrix.mul_smul, Matrix.smul_mul, hv g hg]
+    simp only [𝓶               ] at hv ⊢
+    rw [toMat_smul, 𝒴              , 𝒰              , hv g hg]
 lemma norm_entry_le_one {g : Matrix ι ι ℂ} (hg : gᴴ * g = 1) (i j : ι) : ‖g i j‖ ≤ 1 := by
   have h := congrFun (congrFun hg j) j
-  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply_eq] at h
+  simp only [𝒲               , 𝓂                         , Ģ                  ] at h
   have h2 : (∑ k, ‖g k j‖ ^ 2 : ℝ) = 1 := by
     have : (∑ k, ((‖g k j‖ ^ 2 : ℝ) : ℂ)) = 1 := by
       rw [← h]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [Complex.ofReal_pow, ← Complex.conj_mul']
+      refine 𝒦                rfl fun k _ => ?_
+      rw [𝕀                 , ← 𝕺                ]
       rfl
     exact_mod_cast this
   have h3 : ‖g i j‖ ^ 2 ≤ 1 := by
     rw [← h2]
-    exact Finset.single_le_sum (f := fun k => ‖g k j‖ ^ 2) (fun k _ => by positivity)
-      (Finset.mem_univ i)
+    exact 𝕭                    (f := fun k => ‖g k j‖ ^ 2) (fun k _ => by positivity)
+      (𝒥               i)
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h3
 structure HaarData (μ : Measure Ω) (M : Ω → Matrix ι ι ℂ) (G : Set (Matrix ι ι ℂ)) : Prop where
   prob : IsProbabilityMeasure μ
@@ -71,8 +91,8 @@ lemma HaarData.integrable_entry (h : HaarData μ M G) (i k j l : ι) (c : ℂ) :
     _ = ‖c‖ := by ring
 lemma conj_entry (A X : Matrix ι ι ℂ) (i j : ι) :
     (A * X * Aᴴ) i j = ∑ k, ∑ l, A i k * X k l * star (A j l) := by
-  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Finset.sum_mul]
-  rw [Finset.sum_comm]
+  simp only [𝒲               , 𝓂                         , 𝔶             ]
+  rw [𝓏              ]
 lemma HaarData.integrable_conj (h : HaarData μ M G) (X : Matrix ι ι ℂ) (i j : ι) :
     Integrable (fun ω => (M ω * X * (M ω)ᴴ) i j) μ := by
   simp_rw [conj_entry]
@@ -82,11 +102,11 @@ def avg (h : HaarData μ M G) : (ι × ι → ℂ) →ₗ[ℂ] (ι × ι → ℂ
   toFun v p := ∫ ω, (M ω * toMat v * (M ω)ᴴ) p.1 p.2 ∂μ
   map_add' v w := by
     funext p
-    simp only [Pi.add_apply, toMat_add, Matrix.mul_add, Matrix.add_mul, Matrix.add_apply]
+    simp only [Pi.add_apply, toMat_add, 𝓖             , 𝓗             , 𝕌               ]
     exact integral_add (h.integrable_conj _ _ _) (h.integrable_conj _ _ _)
   map_smul' c v := by
     funext p
-    simp only [Pi.smul_apply, toMat_smul, Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_apply,
+    simp only [Pi.smul_apply, toMat_smul, 𝒴              , 𝒰              , 𝓠                ,
       smul_eq_mul, RingHom.id_apply]
     exact integral_const_mul c _
 lemma avg_apply (h : HaarData μ M G) (v : ι × ι → ℂ) (p : ι × ι) :
@@ -104,24 +124,24 @@ lemma avg_conj (h : HaarData μ M G) (v : ι × ι → ℂ) {g : Matrix ι ι �
   have hexp : ∀ ω, ((g * M ω) * toMat v * (g * M ω)ᴴ) i j =
       ∑ k, ∑ l, g i k * (M ω * toMat v * (M ω)ᴴ) k l * star (g j l) := by
     intro ω
-    rw [Matrix.conjTranspose_mul, ← conj_entry]
-    simp only [Matrix.mul_assoc]
+    rw [ı                       , ← conj_entry]
+    simp only [𝔈               ]
   simp_rw [hexp]
   have hint : ∀ k l, Integrable
       (fun ω => g i k * (M ω * toMat v * (M ω)ᴴ) k l * star (g j l)) μ :=
     fun k l => ((h.integrable_conj _ k l).const_mul _).mul_const _
   rw [integral_finset_sum _ fun k _ => integrable_finset_sum _ fun l _ => hint k l]
-  refine Finset.sum_congr rfl fun k _ => ?_
+  refine 𝒦                rfl fun k _ => ?_
   rw [integral_finset_sum _ fun l _ => hint k l]
-  refine Finset.sum_congr rfl fun l _ => ?_
+  refine 𝒦                rfl fun l _ => ?_
   simp only [toMat_apply, avg_apply]
   rw [integral_mul_const, integral_const_mul]
 lemma avg_mem (h : HaarData μ M G) (v : ι × ι → ℂ) : avg h v ∈ commutant G := by
   intro g hg
   have h1 := avg_conj h v hg
   have hu := (h.unit g hg).1
-  calc g * toMat (avg h v) = g * toMat (avg h v) * (gᴴ * g) := by rw [hu, Matrix.mul_one]
-    _ = (g * toMat (avg h v) * gᴴ) * g := by simp only [Matrix.mul_assoc]
+  calc g * toMat (avg h v) = g * toMat (avg h v) * (gᴴ * g) := by rw [hu, 𝔞             ]
+    _ = (g * toMat (avg h v) * gᴴ) * g := by simp only [𝔈               ]
     _ = toMat (avg h v) * g := by rw [h1]
 lemma avg_fix (h : HaarData μ M G) (v : ι × ι → ℂ) (hv : v ∈ commutant G) : avg h v = v := by
   have := h.prob
@@ -129,7 +149,7 @@ lemma avg_fix (h : HaarData μ M G) (v : ι × ι → ℂ) (hv : v ∈ commutant
   rw [avg_apply]
   have hae : ∀ᵐ ω ∂μ, (M ω * toMat v * (M ω)ᴴ) p.1 p.2 = v p := by
     filter_upwards [h.mem] with ω hω
-    rw [hv _ hω, Matrix.mul_assoc, (h.unit _ hω).2, Matrix.mul_one, toMat_apply]
+    rw [hv _ hω, 𝔈               , (h.unit _ hω).2, 𝔞             , toMat_apply]
   rw [integral_congr_ae hae]
   simp
 lemma avg_isProj (h : HaarData μ M G) : LinearMap.IsProj (commutant G) (avg h) :=
@@ -137,20 +157,20 @@ lemma avg_isProj (h : HaarData μ M G) : LinearMap.IsProj (commutant G) (avg h) 
 lemma trace_avg (h : HaarData μ M G) :
     LinearMap.trace ℂ _ (avg h) = ∫ ω, (M ω).trace * star (M ω).trace ∂μ := by
   rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (ι × ι)), LinearMap.toMatrix_eq_toMatrix',
-    Matrix.trace]
-  simp only [Matrix.diag, LinearMap.toMatrix'_apply, avg_apply]
+    𝓈           ]
+  simp only [𝔎          , LinearMap.toMatrix'_apply, avg_apply]
   have hentry : ∀ (p : ι × ι) ω, (M ω * toMat (Pi.single p 1) * (M ω)ᴴ) p.1 p.2 =
       M ω p.1 p.1 * star (M ω p.2 p.2) := by
     intro p ω
     rw [conj_entry]
     simp only [toMat_apply, Pi.single_apply, Prod.ext_iff]
-    simp [ite_and, Finset.sum_ite_eq']
+    simp [ite_and, 𝓆                 ]
   simp_rw [hentry]
   rw [← integral_finset_sum _ fun p _ => by simpa using h.integrable_entry p.1 p.1 p.2 p.2 1]
   congr 1
   funext ω
-  rw [Fintype.sum_prod_type]
-  simp only [Matrix.trace, Matrix.diag, star_sum, Finset.sum_mul_sum]
+  rw [𝓘                    ]
+  simp only [𝓈           , 𝔎          , star_sum, 𝕂                 ]
 theorem integral_trace_mul_star (h : HaarData μ M G) :
     ∫ ω, (M ω).trace * star (M ω).trace ∂μ = (Module.finrank ℂ (commutant G) : ℂ) := by
   rw [← trace_avg h, (avg_isProj h).trace]
@@ -163,30 +183,30 @@ noncomputable section
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 def unitaries (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (Matrix ι ι ℂ) :=
   {g | gᴴ * g = 1 ∧ g * gᴴ = 1}
-def signAt (a : ι) : Matrix ι ι ℂ := Matrix.diagonal fun i => if i = a then -1 else 1
+def signAt (a : ι) : Matrix ι ι ℂ := 𝕕               fun i => if i = a then -1 else 1
 lemma signAt_mem (a : ι) : signAt a ∈ unitaries ι := by
-  have key : Matrix.diagonal (fun i => star (if i = a then (-1 : ℂ) else 1) *
+  have key : 𝕕               (fun i => star (if i = a then (-1 : ℂ) else 1) *
       (if i = a then (-1 : ℂ) else 1)) = 1 := by
-    rw [← Matrix.diagonal_one]
+    rw [← 𝕮                  ]
     congr 1
     funext i
     by_cases hi : i = a <;> simp [hi]
-  have key' : Matrix.diagonal (fun i => (if i = a then (-1 : ℂ) else 1) *
+  have key' : 𝕕               (fun i => (if i = a then (-1 : ℂ) else 1) *
       star (if i = a then (-1 : ℂ) else 1)) = 1 := by
-    rw [← Matrix.diagonal_one]
+    rw [← 𝕮                  ]
     congr 1
     funext i
     by_cases hi : i = a <;> simp [hi]
   refine ⟨?_, ?_⟩
-  · rw [signAt, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+  · rw [signAt, 𝕐                            , 𝕗                           ]
     exact key
-  · rw [signAt, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+  · rw [signAt, 𝕐                            , 𝕗                           ]
     exact key'
-def permMat (σ : Equiv.Perm ι) : Matrix ι ι ℂ := Matrix.of fun i j => if i = σ j then 1 else 0
+def permMat (σ : Equiv.Perm ι) : Matrix ι ι ℂ := 𝔇         fun i j => if i = σ j then 1 else 0
 lemma permMat_mul_apply (σ : Equiv.Perm ι) (X : Matrix ι ι ℂ) (i j : ι) :
     (permMat σ * X) i j = X (σ.symm i) j := by
-  simp only [Matrix.mul_apply, permMat, Matrix.of_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (σ.symm i)]
+  simp only [𝒲               , permMat, 𝒳              , ite_mul, one_mul, zero_mul]
+  rw [𝓀                    (σ.symm i)]
   · simp
   · intro k _ hk
     have : i ≠ σ k := fun h => hk (by rw [h]; simp)
@@ -194,23 +214,23 @@ lemma permMat_mul_apply (σ : Equiv.Perm ι) (X : Matrix ι ι ℂ) (i j : ι) :
   · simp
 lemma mul_permMat_apply (σ : Equiv.Perm ι) (X : Matrix ι ι ℂ) (i j : ι) :
     (X * permMat σ) i j = X i (σ j) := by
-  simp only [Matrix.mul_apply, permMat, Matrix.of_apply, mul_ite, mul_one, mul_zero]
-  rw [Finset.sum_ite_eq']
+  simp only [𝒲               , permMat, 𝒳              , mul_ite, mul_one, mul_zero]
+  rw [𝓆                 ]
   simp
 lemma permMat_mem (σ : Equiv.Perm ι) : permMat σ ∈ unitaries ι := by
   constructor
   · ext j k
-    simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, permMat, Matrix.of_apply,
-      Matrix.one_apply]
-    rw [Finset.sum_eq_single (σ j)]
+    simp only [𝒲               , 𝓂                         , permMat, 𝒳              ,
+      𝓓               ]
+    rw [𝓀                    (σ j)]
     · simp [σ.injective.eq_iff]
     · intro i _ hi
       simp [hi]
     · simp
   · ext j k
-    simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, permMat, Matrix.of_apply,
-      Matrix.one_apply]
-    rw [Finset.sum_eq_single (σ.symm j)]
+    simp only [𝒲               , 𝓂                         , permMat, 𝒳              ,
+      𝓓               ]
+    rw [𝓀                    (σ.symm j)]
     · by_cases hjk : j = k
       · simp [hjk]
       · simp [hjk, Ne.symm hjk]
@@ -220,14 +240,14 @@ lemma permMat_mem (σ : Equiv.Perm ι) : permMat σ ∈ unitaries ι := by
     · simp
 def oneVec (ι : Type*) [DecidableEq ι] : ι × ι → ℂ := fun p => if p.1 = p.2 then 1 else 0
 lemma toMat_oneVec : toMat (oneVec ι) = 1 := by
-  ext i j; simp [oneVec, Matrix.one_apply]
+  ext i j; simp [oneVec, 𝓓               ]
 lemma commutant_unitaries : commutant (unitaries ι) = Submodule.span ℂ {oneVec ι} := by
   apply le_antisymm
   · intro v hv
     have hoff : ∀ a b, a ≠ b → v (a, b) = 0 := by
       intro a b hab
       have h := congrFun (congrFun (hv (signAt a) (signAt_mem a)) a) b
-      simp only [signAt, Matrix.diagonal_mul, Matrix.mul_diagonal, toMat_apply] at h
+      simp only [signAt, Į                  , ĥ                  , toMat_apply] at h
       rw [if_neg (Ne.symm hab), if_pos trivial] at h
       have : (2 : ℂ) * v (a, b) = 0 := by linear_combination -h
       simpa using this
@@ -289,36 +309,36 @@ lemma HaarData.map (h : HaarData μ M G) (Φ : Matrix ι ι ℂ →* Matrix κ �
     have := h.inv g hg (fun A => F (Φ A)) (hF.comp hΦ)
     simpa only [map_mul] using this
 def kpow (k : ℕ) (A : Matrix ι ι ℂ) : Matrix (Fin k → ι) (Fin k → ι) ℂ :=
-  Matrix.of fun I J => ∏ a, A (I a) (J a)
+  𝔇         fun I J => ∏ a, A (I a) (J a)
 lemma kpow_mul (k : ℕ) (A B : Matrix ι ι ℂ) : kpow k (A * B) = kpow k A * kpow k B := by
   ext I J
-  simp only [kpow, Matrix.of_apply, Matrix.mul_apply]
-  rw [Finset.prod_univ_sum]
-  simp only [Fintype.piFinset_univ, ← Finset.prod_mul_distrib]
+  simp only [kpow, 𝒳              , 𝒲               ]
+  rw [𝔸                   ]
+  simp only [Ć                    , ← 𝕣                      ]
 lemma kpow_one (k : ℕ) : kpow k (1 : Matrix ι ι ℂ) = 1 := by
   ext I J
-  simp only [kpow, Matrix.of_apply, Matrix.one_apply]
+  simp only [kpow, 𝒳              , 𝓓               ]
   by_cases hIJ : I = J
   · subst hIJ; simp
   · rw [if_neg hIJ]
     obtain ⟨a, ha⟩ : ∃ a, I a ≠ J a := by
       by_contra hc
       exact hIJ (funext fun a => not_not.mp fun h => hc ⟨a, h⟩)
-    exact Finset.prod_eq_zero (Finset.mem_univ a) (by simp [ha])
+    exact 𝓵                   (𝒥               a) (by simp [ha])
 def kpowHom (k : ℕ) : Matrix ι ι ℂ →* Matrix (Fin k → ι) (Fin k → ι) ℂ where
   toFun := kpow k
   map_one' := kpow_one k
   map_mul' := kpow_mul k
 lemma kpow_conjTranspose (k : ℕ) (A : Matrix ι ι ℂ) : kpow k Aᴴ = (kpow k A)ᴴ := by
   ext I J
-  simp [kpow, Matrix.conjTranspose_apply, star_prod]
+  simp [kpow, 𝓂                         , star_prod]
 lemma continuous_kpow (k : ℕ) : Continuous (kpow (ι := ι) k) := by
   refine continuous_pi fun I => continuous_pi fun J => ?_
-  simp only [kpow, Matrix.of_apply]
+  simp only [kpow, 𝒳              ]
   exact continuous_finset_prod _ fun a _ => continuous_apply_apply (I a) (J a)
 lemma trace_kpow (k : ℕ) (A : Matrix ι ι ℂ) : (kpow k A).trace = A.trace ^ k := by
-  simp only [Matrix.trace, Matrix.diag, kpow, Matrix.of_apply]
-  rw [← Fin.prod_const, Finset.prod_univ_sum]
+  simp only [𝓈           , 𝔎          , kpow, 𝒳              ]
+  rw [← Fin.prod_const, 𝔸                   ]
   simp
 lemma kpow_unitary (k : ℕ) {g : Matrix ι ι ℂ} (hg : gᴴ * g = 1 ∧ g * gᴴ = 1) :
     (kpow k g)ᴴ * kpow k g = 1 ∧ kpow k g * (kpow k g)ᴴ = 1 := by
@@ -343,7 +363,7 @@ namespace OMA.HaarProj
 noncomputable section
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
 def permOp (σ : Equiv.Perm (Fin p)) : Matrix (Fin p → ι) (Fin p → ι) ℂ :=
-  Matrix.of fun I J => if I = J ∘ σ then 1 else 0
+  𝔇         fun I J => if I = J ∘ σ then 1 else 0
 def permVec (σ : Equiv.Perm (Fin p)) : (Fin p → ι) × (Fin p → ι) → ℂ :=
   fun q => if q.1 = q.2 ∘ σ then 1 else 0
 lemma toMat_permVec (σ : Equiv.Perm (Fin p)) : toMat (permVec (ι := ι) σ) = permOp σ := by
@@ -355,31 +375,31 @@ lemma comp_symm_iff (σ : Equiv.Perm (Fin p)) (I K : Fin p → ι) : I = K ∘ �
 lemma kpow_mul_permOp (A : Matrix ι ι ℂ) (σ : Equiv.Perm (Fin p)) :
     kpow p A * permOp σ = permOp σ * kpow p A := by
   ext I J
-  simp only [Matrix.mul_apply, kpow, permOp, Matrix.of_apply, mul_ite, mul_one, mul_zero, ite_mul,
+  simp only [𝒲               , kpow, permOp, 𝒳              , mul_ite, mul_one, mul_zero, ite_mul,
     one_mul, zero_mul]
   simp_rw [comp_symm_iff σ I]
-  rw [Finset.sum_ite_eq', Finset.sum_ite_eq']
-  simp only [Finset.mem_univ, if_true, Function.comp_apply]
-  exact Fintype.prod_equiv σ _ _ (fun s => by simp)
+  rw [𝓆                 , 𝓆                 ]
+  simp only [𝒥              , if_true, 𝓌                  ]
+  exact ą                  σ _ _ (fun s => by simp)
 lemma permVec_mem (σ : Equiv.Perm (Fin p)) :
     permVec σ ∈ commutant (kpowHom p '' unitaries ι) := by
   rintro _ ⟨W, _, rfl⟩
   rw [toMat_permVec]
   exact kpow_mul_permOp W σ
 def drho (p : ℕ) (G : Matrix ι ι ℂ) : Matrix (Fin p → ι) (Fin p → ι) ℂ :=
-  Matrix.of fun I J => ∑ s, (∏ t ∈ Finset.univ.erase s, (1 : Matrix ι ι ℂ) (I t) (J t)) * G (I s) (J s)
+  𝔇         fun I J => ∑ s, (∏ t ∈ 𝒢.erase           s, (1 : Matrix ι ι ℂ) (I t) (J t)) * G (I s) (J s)
 def curve (G Q : Matrix ι ι ℂ) (θ : ℝ) : Matrix ι ι ℂ :=
-  1 + (Real.sin θ : ℂ) • G + ((Real.cos θ : ℂ) - 1) • Q
+  1 + (𝕲        θ : ℂ) • G + ((𝕳        θ : ℂ) - 1) • Q
 lemma hasDerivAt_curve_entry (G Q : Matrix ι ι ℂ) (x y : ι) :
     HasDerivAt (fun θ : ℝ => curve G Q θ x y) (G x y) 0 := by
-  have h1 : HasDerivAt (fun θ : ℝ => (Real.sin θ : ℂ)) 1 0 := by
-    simpa using (Real.hasDerivAt_sin 0).ofReal_comp
-  have h2 : HasDerivAt (fun θ : ℝ => (Real.cos θ : ℂ) - 1) 0 0 := by
-    simpa using ((Real.hasDerivAt_cos 0).ofReal_comp).sub_const 1
+  have h1 : HasDerivAt (fun θ : ℝ => (𝕲        θ : ℂ)) 1 0 := by
+    simpa using (ŗ                   0).ofReal_comp
+  have h2 : HasDerivAt (fun θ : ℝ => (𝕳        θ : ℂ) - 1) 0 0 := by
+    simpa using ((Ř                   0).ofReal_comp).sub_const 1
   have e : (fun θ : ℝ => curve G Q θ x y) = fun θ : ℝ => (1 : Matrix ι ι ℂ) x y +
-      ((Real.sin θ : ℂ) * G x y + ((Real.cos θ : ℂ) - 1) * Q x y) := by
+      ((𝕲        θ : ℂ) * G x y + ((𝕳        θ : ℂ) - 1) * Q x y) := by
     funext θ
-    simp only [curve, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+    simp only [curve, 𝕌               , 𝓠                , smul_eq_mul]
     ring
   rw [e]
   have := ((h1.mul_const (G x y)).add (h2.mul_const (Q x y))).const_add ((1 : Matrix ι ι ℂ) x y)
@@ -388,7 +408,7 @@ lemma curve_zero (G Q : Matrix ι ι ℂ) : curve G Q 0 = 1 := by
   simp [curve]
 lemma hasDerivAt_kpow_curve (G Q : Matrix ι ι ℂ) (I J : Fin p → ι) :
     HasDerivAt (fun θ : ℝ => kpow p (curve G Q θ) I J) (drho p G I J) 0 := by
-  have h := HasDerivAt.fun_finsetProd (u := Finset.univ)
+  have h := HasDerivAt.fun_finsetProd (u := 𝒢          )
     (f := fun s θ => curve G Q θ (I s) (J s)) (f' := fun s => G (I s) (J s))
     (fun s _ => hasDerivAt_curve_entry G Q (I s) (J s))
   simp only [curve_zero, smul_eq_mul] at h
@@ -399,42 +419,42 @@ lemma comm_drho {X : Matrix (Fin p → ι) (Fin p → ι) ℂ}
     drho p G * X = X * drho p G := by
   ext I J
   have d1 : HasDerivAt (fun θ => (kpow p (curve G Q θ) * X) I J) ((drho p G * X) I J) 0 := by
-    simp only [Matrix.mul_apply]
+    simp only [𝒲               ]
     exact HasDerivAt.fun_sum fun K _ => (hasDerivAt_kpow_curve G Q I K).mul_const (X K J)
   have d2 : HasDerivAt (fun θ => (X * kpow p (curve G Q θ)) I J) ((X * drho p G) I J) 0 := by
-    simp only [Matrix.mul_apply]
+    simp only [𝒲               ]
     exact HasDerivAt.fun_sum fun K _ => (hasDerivAt_kpow_curve G Q K J).const_mul (X I K)
   have d4 : HasDerivAt (fun _ : ℝ => (0 : ℂ)) ((drho p G * X) I J - (X * drho p G) I J) 0 :=
-    (d1.sub d2).congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ =>
+    (d1.sub d2).congr_of_eventuallyEq (𝓦                           fun θ =>
       (by rw [hX _ (hW θ), sub_self] :
         (kpow p (curve G Q θ) * X) I J - (X * kpow p (curve G Q θ)) I J = 0).symm)
   exact sub_eq_zero.mp (d4.unique (hasDerivAt_const 0 0))
 lemma curve_mem (G Q : Matrix ι ι ℂ) (hG : Gᴴ = -G) (hQ : Qᴴ = Q) (hQQ : Q * Q = Q)
     (hGQ : G * Q = G) (hQG : Q * G = G) (hGG : G * G = -Q) (θ : ℝ) :
     curve G Q θ ∈ unitaries ι := by
-  set s : ℂ := (Real.sin θ : ℂ) with hs
-  set d : ℂ := (Real.cos θ : ℂ) - 1 with hd
-  have hss : star s = s := by rw [hs]; exact Complex.conj_ofReal _
-  have hds : star d = d := by rw [hd, star_sub, star_one, Complex.star_def, Complex.conj_ofReal]
+  set s : ℂ := (𝕲        θ : ℂ) with hs
+  set d : ℂ := (𝕳        θ : ℂ) - 1 with hd
+  have hss : star s = s := by rw [hs]; exact 𝔔                   _
+  have hds : star d = d := by rw [hd, star_sub, star_one, Ď               , 𝔔                  ]
   have key : 2 * d + s ^ 2 + d ^ 2 = 0 := by
-    have h := congrArg (fun x : ℝ => (x : ℂ)) (Real.cos_sq_add_sin_sq θ)
-    simp only [Complex.ofReal_add, Complex.ofReal_pow, Complex.ofReal_one] at h
+    have h := congrArg (fun x : ℝ => (x : ℂ)) (ř                      θ)
+    simp only [đ                 , 𝕀                 , Đ                 ] at h
     rw [hd, hs]
     linear_combination h
   have hct : (curve G Q θ)ᴴ = 1 - s • G + d • Q := by
-    simp only [curve, Matrix.conjTranspose_add, Matrix.conjTranspose_smul, Matrix.conjTranspose_one,
+    simp only [curve, 𝓸                       , 𝓃                        , 𝓢                       ,
       hG, hQ, ← hs, ← hd, hss, hds, smul_neg]
     abel
   have e1 : (curve G Q θ)ᴴ * curve G Q θ = 1 + (2 * d + s ^ 2 + d ^ 2) • Q := by
     rw [hct]
-    simp only [curve, ← hs, ← hd, Matrix.add_mul, Matrix.mul_add, Matrix.sub_mul, Matrix.mul_sub,
-      Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, hGG, hGQ, hQG, hQQ, smul_neg,
+    simp only [curve, ← hs, ← hd, 𝓗             , 𝓖             , 𝔜             , 𝔁             ,
+      𝒰              , 𝒴              , 𝓔             , 𝔞             , hGG, hGQ, hQG, hQQ, smul_neg,
       smul_smul]
     module
   have e2 : curve G Q θ * (curve G Q θ)ᴴ = 1 + (2 * d + s ^ 2 + d ^ 2) • Q := by
     rw [hct]
-    simp only [curve, ← hs, ← hd, Matrix.add_mul, Matrix.mul_add, Matrix.sub_mul, Matrix.mul_sub,
-      Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, hGG, hGQ, hQG, hQQ, smul_neg,
+    simp only [curve, ← hs, ← hd, 𝓗             , 𝓖             , 𝔜             , 𝔁             ,
+      𝒰              , 𝒴              , 𝓔             , 𝔞             , hGG, hGQ, hQG, hQQ, smul_neg,
       smul_smul]
     module
   refine ⟨?_, ?_⟩
@@ -442,122 +462,122 @@ lemma curve_mem (G Q : Matrix ι ι ℂ) (hG : Gᴴ = -G) (hQ : Qᴴ = Q) (hQQ :
   · rw [e2, key, zero_smul, add_zero]
 open Matrix in
 lemma drho_add (G H : Matrix ι ι ℂ) : drho p (G + H) = drho p G + drho p H := by
-  ext I J; simp [drho, mul_add, Finset.sum_add_distrib]
+  ext I J; simp [drho, mul_add, 𝓒                     ]
 open Matrix in
 lemma drho_smul (c : ℂ) (G : Matrix ι ι ℂ) : drho p (c • G) = c • drho p G := by
-  ext I J; simp [drho, Finset.mul_sum, mul_left_comm]
+  ext I J; simp [drho, 𝓅             , mul_left_comm]
 lemma drho_sub (G H : Matrix ι ι ℂ) : drho p (G - H) = drho p G - drho p H := by
   rw [sub_eq_add_neg, drho_add, ← neg_one_smul ℂ H, drho_smul, neg_one_smul, ← sub_eq_add_neg]
-lemma single_neg' (a b : ι) (c : ℂ) : Matrix.single a b (-c) = -Matrix.single a b c := by
+lemma single_neg' (a b : ι) (c : ℂ) : 𝒹             a b (-c) = -𝒹             a b c := by
   ext x y
-  simp only [Matrix.single_apply, Matrix.neg_apply]
+  simp only [𝔖                  , Ĥ               ]
   split_ifs <;> simp
 lemma comm_drho_single {X : Matrix (Fin p → ι) (Fin p → ι) ℂ}
     (hX : ∀ W ∈ unitaries ι, kpow p W * X = X * kpow p W) (a b : ι) :
-    drho p (Matrix.single a b 1) * X = X * drho p (Matrix.single a b 1) := by
+    drho p (𝒹             a b 1) * X = X * drho p (𝒹             a b 1) := by
   by_cases hab : a = b
   · subst hab
-    have h := comm_drho hX (Complex.I • Matrix.single a a 1) (Matrix.single a a 1)
-      (curve_mem _ _ (by simp [Matrix.conjTranspose_smul, single_neg']) (by simp) (by simp)
-        (by simp [Matrix.smul_mul]) (by simp [Matrix.mul_smul])
-        (by simp [Matrix.smul_mul, Matrix.mul_smul, smul_smul, single_neg']))
-    rw [drho_smul, Matrix.smul_mul, Matrix.mul_smul] at h
+    have h := comm_drho hX (Complex.I • 𝒹             a a 1) (𝒹             a a 1)
+      (curve_mem _ _ (by simp [𝓃                        , single_neg']) (by simp) (by simp)
+        (by simp [𝒰              ]) (by simp [𝒴              ])
+        (by simp [𝒰              , 𝒴              , smul_smul, single_neg']))
+    rw [drho_smul, 𝒰              , 𝒴              ] at h
     exact smul_right_injective _ Complex.I_ne_zero h
   · have hba : b ≠ a := Ne.symm hab
-    set Q : Matrix ι ι ℂ := Matrix.single a a 1 + Matrix.single b b 1 with hQ
+    set Q : Matrix ι ι ℂ := 𝒹             a a 1 + 𝒹             b b 1 with hQ
     have hQQ : Q * Q = Q := by
-      simp [hQ, Matrix.add_mul, Matrix.mul_add, hab, hba]
-    have h1 := comm_drho hX (Matrix.single b a 1 - Matrix.single a b 1) Q
-      (curve_mem _ _ (by simp [Matrix.conjTranspose_sub, sub_eq_add_neg])
-        (by simp [hQ, Matrix.conjTranspose_add]) hQQ
-        (by simp [hQ, Matrix.sub_mul, Matrix.mul_add, hab, hba] <;> abel)
-        (by simp [hQ, Matrix.add_mul, Matrix.mul_sub, hab, hba] <;> abel)
-        (by simp [hQ, Matrix.sub_mul, Matrix.mul_sub, hab, hba] <;> abel))
-    have h2 := comm_drho hX (Complex.I • (Matrix.single a b 1 + Matrix.single b a 1)) Q
-      (curve_mem _ _ (by simp [Matrix.conjTranspose_smul, Matrix.conjTranspose_add, single_neg'] <;> abel)
-        (by simp [hQ, Matrix.conjTranspose_add]) hQQ
-        (by simp [hQ, Matrix.smul_mul, Matrix.add_mul, Matrix.mul_add, hab, hba] <;> abel)
-        (by simp [hQ, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add, hab, hba] <;> abel)
-        (by simp [hQ, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.add_mul, Matrix.mul_add,
+      simp [hQ, 𝓗             , 𝓖             , hab, hba]
+    have h1 := comm_drho hX (𝒹             b a 1 - 𝒹             a b 1) Q
+      (curve_mem _ _ (by simp [İ                       , sub_eq_add_neg])
+        (by simp [hQ, 𝓸                       ]) hQQ
+        (by simp [hQ, 𝔜             , 𝓖             , hab, hba] <;> abel)
+        (by simp [hQ, 𝓗             , 𝔁             , hab, hba] <;> abel)
+        (by simp [hQ, 𝔜             , 𝔁             , hab, hba] <;> abel))
+    have h2 := comm_drho hX (Complex.I • (𝒹             a b 1 + 𝒹             b a 1)) Q
+      (curve_mem _ _ (by simp [𝓃                        , 𝓸                       , single_neg'] <;> abel)
+        (by simp [hQ, 𝓸                       ]) hQQ
+        (by simp [hQ, 𝒰              , 𝓗             , 𝓖             , hab, hba] <;> abel)
+        (by simp [hQ, 𝒴              , 𝓗             , 𝓖             , hab, hba] <;> abel)
+        (by simp [hQ, 𝒰              , 𝒴              , smul_smul, 𝓗             , 𝓖             ,
           hab, hba, single_neg'] <;> abel))
-    have e : Matrix.single a b (1 : ℂ) = ((1 / 2 : ℂ) • ((Complex.I * -1) • (Complex.I •
-        (Matrix.single a b 1 + Matrix.single b a 1)) - (Matrix.single b a 1 - Matrix.single a b 1))) := by
-      have : Complex.I * -1 * Complex.I = 1 := by rw [mul_comm, ← mul_assoc, Complex.I_mul_I]; ring
+    have e : 𝒹             a b (1 : ℂ) = ((1 / 2 : ℂ) • ((Complex.I * -1) • (Complex.I •
+        (𝒹             a b 1 + 𝒹             b a 1)) - (𝒹             b a 1 - 𝒹             a b 1))) := by
+      have : Complex.I * -1 * Complex.I = 1 := by rw [mul_comm, ← mul_assoc, Ė              ]; ring
       rw [smul_smul, this, one_smul]
       module
-    rw [e, drho_smul, drho_sub, drho_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.sub_mul,
-      Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, h1, h2]
+    rw [e, drho_smul, drho_sub, drho_smul, 𝒰              , 𝒴              , 𝔜             ,
+      𝔁             , 𝒰              , 𝒴              , h1, h2]
 lemma drho_single_diag (a : ι) (I J : Fin p → ι) :
-    drho p (Matrix.single a a 1) I J =
-      if I = J then ((Finset.univ.filter fun s => I s = a).card : ℂ) else 0 := by
-  simp only [drho, Matrix.of_apply, Matrix.single_apply, Matrix.one_apply]
+    drho p (𝒹             a a 1) I J =
+      if I = J then ((𝒢.filter           fun s => I s = a).card : ℂ) else 0 := by
+  simp only [drho, 𝒳              , 𝔖                  , 𝓓               ]
   split_ifs with hIJ
   · subst hIJ
-    simp only [if_true, Finset.prod_const_one, one_mul, and_self]
-    rw [Finset.card_filter]
+    simp only [if_true, ł                    , one_mul, and_self]
+    rw [𝕃                 ]
     push_cast
-    refine Finset.sum_congr rfl fun s _ => ?_
+    refine 𝒦                rfl fun s _ => ?_
     by_cases h : a = I s <;> simp [h, eq_comm]
-  · refine Finset.sum_eq_zero fun s _ => ?_
+  · refine 𝓊                  fun s _ => ?_
     by_cases h : a = I s ∧ a = J s
     · obtain ⟨h1, h2⟩ := h
-      have : ∃ t ∈ Finset.univ.erase s, I t ≠ J t := by
+      have : ∃ t ∈ 𝒢.erase           s, I t ≠ J t := by
         by_contra hc
         push Not at hc
         apply hIJ
         funext t
         by_cases hts : t = s
         · subst hts; rw [← h1, ← h2]
-        · exact hc t (Finset.mem_erase.mpr ⟨hts, Finset.mem_univ t⟩)
+        · exact hc t (𝓰.mpr                ⟨hts, 𝒥               t⟩)
       obtain ⟨t, ht, hne⟩ := this
-      rw [Finset.prod_eq_zero ht (by simp [hne])]
+      rw [𝓵                   ht (by simp [hne])]
       simp
     · simp [h]
 lemma count_eq_of_comm {X : Matrix (Fin p → ι) (Fin p → ι) ℂ}
     (hX : ∀ W ∈ unitaries ι, kpow p W * X = X * kpow p W) (I J : Fin p → ι) (hIJ : X I J ≠ 0)
-    (a : ι) : (Finset.univ.filter fun s => I s = a).card = (Finset.univ.filter fun s => J s = a).card := by
+    (a : ι) : (𝒢.filter           fun s => I s = a).card = (𝒢.filter           fun s => J s = a).card := by
   have h := congrFun (congrFun (comm_drho_single hX a a) I) J
-  simp only [Matrix.mul_apply, drho_single_diag, ite_mul, zero_mul, mul_ite, mul_zero] at h
-  rw [Finset.sum_ite_eq, Finset.sum_ite_eq'] at h
-  simp only [Finset.mem_univ, if_true] at h
-  have h2 : (((Finset.univ.filter fun s => I s = a).card : ℂ) - (Finset.univ.filter fun s => J s = a).card)
+  simp only [𝒲               , drho_single_diag, ite_mul, zero_mul, mul_ite, mul_zero] at h
+  rw [𝕽                , 𝓆                 ] at h
+  simp only [𝒥              , if_true] at h
+  have h2 : (((𝒢.filter           fun s => I s = a).card : ℂ) - (𝒢.filter           fun s => J s = a).card)
       * X I J = 0 := by rw [sub_mul]; rw [h]; ring
   rcases mul_eq_zero.mp h2 with h3 | h3
   · exact_mod_cast sub_eq_zero.mp h3
   · exact absurd h3 hIJ
-lemma exists_perm_of_count {v : Fin p → ι} (hv : Function.Injective v) (K : Fin p → ι)
-    (hc : ∀ a, (Finset.univ.filter fun s => K s = a).card = (Finset.univ.filter fun s => v s = a).card) :
+lemma exists_perm_of_count {v : Fin p → ι} (hv : 𝒾                  v) (K : Fin p → ι)
+    (hc : ∀ a, (𝒢.filter           fun s => K s = a).card = (𝒢.filter           fun s => v s = a).card) :
     ∃ σ : Equiv.Perm (Fin p), K = v ∘ σ := by
   have hmem : ∀ s, ∃ t, v t = K s := by
     intro s
     have h := hc (K s)
-    have hpos : 0 < (Finset.univ.filter fun t => K t = K s).card :=
-      Finset.card_pos.mpr ⟨s, by simp⟩
+    have hpos : 0 < (𝒢.filter           fun t => K t = K s).card :=
+      𝔒.mpr               ⟨s, by simp⟩
     rw [h] at hpos
-    obtain ⟨t, ht⟩ := Finset.card_pos.mp hpos
-    exact ⟨t, (Finset.mem_filter.mp ht).2⟩
+    obtain ⟨t, ht⟩ := 𝔒.mp               hpos
+    exact ⟨t, (𝒞.mp                 ht).2⟩
   choose f hf using hmem
   have hK : ∀ s s', K s = K s' → s = s' := by
     intro s s' hss
     by_contra hne
     have h := hc (K s)
-    have h1 : (Finset.univ.filter fun t => v t = K s).card ≤ 1 := by
-      rw [Finset.card_le_one]
+    have h1 : (𝒢.filter           fun t => v t = K s).card ≤ 1 := by
+      rw [𝓼                 ]
       intro x hx y hy
-      exact hv ((Finset.mem_filter.mp hx).2.trans (Finset.mem_filter.mp hy).2.symm)
-    have h2 : 2 ≤ (Finset.univ.filter fun t => K t = K s).card := by
-      have : ({s, s'} : Finset (Fin p)) ⊆ Finset.univ.filter fun t => K t = K s := by
+      exact hv ((𝒞.mp                 hx).2.trans (𝒞.mp                 hy).2.symm)
+    have h2 : 2 ≤ (𝒢.filter           fun t => K t = K s).card := by
+      have : ({s, s'} : Finset (Fin p)) ⊆ 𝒢.filter           fun t => K t = K s := by
         intro x hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        simp only [𝒶                , 𝒵                   ] at hx
         rcases hx with rfl | rfl <;> simp [hss]
-      calc 2 = ({s, s'} : Finset (Fin p)).card := (Finset.card_pair hne).symm
-        _ ≤ _ := Finset.card_le_card this
+      calc 2 = ({s, s'} : Finset (Fin p)).card := (𝓱                hne).symm
+        _ ≤ _ := 𝒷                   this
     omega
-  have finj : Function.Injective f := by
+  have finj : 𝒾                  f := by
     intro s s' h
     apply hK
     rw [← hf s, ← hf s', h]
-  refine ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.mp finj), ?_⟩
+  refine ⟨Equiv.ofBijective f (𝓨.mp                              finj), ?_⟩
   funext s
   simp [hf]
 lemma comm_of_mem {v : (Fin p → ι) × (Fin p → ι) → ℂ}
@@ -566,45 +586,45 @@ lemma comm_of_mem {v : (Fin p → ι) × (Fin p → ι) → ℂ}
   fun W hW => hv _ ⟨W, hW, rfl⟩
 lemma kpow_permMat_apply (π : Equiv.Perm ι) (I J : Fin p → ι) :
     kpow p (permMat π) I J = if I = π ∘ J then 1 else 0 := by
-  simp only [kpow, permMat, Matrix.of_apply]
+  simp only [kpow, permMat, 𝒳              ]
   split_ifs with h
   · subst h; simp
   · obtain ⟨s, hs⟩ : ∃ s, I s ≠ π (J s) := by
       by_contra hc; push Not at hc; exact h (funext hc)
-    exact Finset.prod_eq_zero (Finset.mem_univ s) (by simp [hs])
+    exact 𝓵                   (𝒥               s) (by simp [hs])
 lemma col_perm {X : Matrix (Fin p → ι) (Fin p → ι) ℂ}
     (hX : ∀ W ∈ unitaries ι, kpow p W * X = X * kpow p W) (π : Equiv.Perm ι) (K J : Fin p → ι) :
     X K (π ∘ J) = X (π.symm ∘ K) J := by
   have h := congrFun (congrFun (hX (permMat π) (permMat_mem π)) K) J
-  simp only [Matrix.mul_apply, kpow_permMat_apply, ite_mul, one_mul, zero_mul, mul_ite, mul_one,
+  simp only [𝒲               , kpow_permMat_apply, ite_mul, one_mul, zero_mul, mul_ite, mul_one,
     mul_zero] at h
   have e1 : ∀ L : Fin p → ι, (K = π ∘ L) ↔ (L = π.symm ∘ K) := by
     intro L; constructor
     · rintro rfl; funext s; simp
     · rintro rfl; funext s; simp
   simp_rw [e1] at h
-  rw [Finset.sum_ite_eq', Finset.sum_ite_eq'] at h
-  simp only [Finset.mem_univ, if_true] at h
+  rw [𝓆                 , 𝓆                 ] at h
+  simp only [𝒥              , if_true] at h
   exact h.symm
-lemma exists_perm_comp {v J : Fin p → ι} (hv : Function.Injective v) (hJ : Function.Injective J) :
+lemma exists_perm_comp {v J : Fin p → ι} (hv : 𝒾                  v) (hJ : 𝒾                  J) :
     ∃ π : Equiv.Perm ι, J = π ∘ v := by
   classical
-  let e : {x // x ∈ Set.range v} ≃ {x // x ∈ Set.range J} :=
+  let e : {x // x ∈ 𝔐         v} ≃ {x // x ∈ 𝔐         J} :=
     (Equiv.ofInjective v hv).symm.trans (Equiv.ofInjective J hJ)
   refine ⟨e.extendSubtype, ?_⟩
   funext s
-  simp only [Function.comp_apply]
+  simp only [𝓌                  ]
   rw [Equiv.extendSubtype_apply_of_mem e (v s) ⟨s, rfl⟩]
   simp [e]
 lemma drho_single_col {J : Fin p → ι} {s0 : Fin p} {b : ι} (hb : ∀ t, J t ≠ b) (L : Fin p → ι) :
-    drho p (Matrix.single (J s0) b 1) L (Function.update J s0 b) = if L = J then 1 else 0 := by
-  simp only [drho, Matrix.of_apply]
-  rw [Finset.sum_eq_single s0]
-  · simp only [Function.update_self, Matrix.single_apply, and_true]
-    have hprod : (∏ t ∈ Finset.univ.erase s0, (1 : Matrix ι ι ℂ) (L t) (Function.update J s0 b t)) =
-        ∏ t ∈ Finset.univ.erase s0, (if L t = J t then (1 : ℂ) else 0) := by
-      refine Finset.prod_congr rfl fun t ht => ?_
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase ht), Matrix.one_apply]
+    drho p (𝒹             (J s0) b 1) L (𝕎               J s0 b) = if L = J then 1 else 0 := by
+  simp only [drho, 𝒳              ]
+  rw [𝓀                    s0]
+  · simp only [𝖞                   , 𝔖                  , and_true]
+    have hprod : (∏ t ∈ 𝒢.erase           s0, (1 : Matrix ι ι ℂ) (L t) (𝕎               J s0 b t)) =
+        ∏ t ∈ 𝒢.erase           s0, (if L t = J t then (1 : ℂ) else 0) := by
+      refine 𝔧                 rfl fun t ht => ?_
+      rw [𝓫                     (Ņ                      ht), 𝓓               ]
     rw [hprod]
     by_cases hLJ : L = J
     · subst hLJ; simp
@@ -613,24 +633,24 @@ lemma drho_single_col {J : Fin p → ι} {s0 : Fin p} {b : ι} (hb : ∀ t, J t 
         by_contra hc; push Not at hc; exact hLJ (funext hc)
       by_cases hus : u = s0
       · subst hus; simp [Ne.symm hu]
-      · rw [Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hus, Finset.mem_univ u⟩) (by simp [hu]),
+      · rw [𝓵                   (𝓰.mpr                ⟨hus, 𝒥               u⟩) (by simp [hu]),
           zero_mul]
   · intro s _ hs
-    rw [Function.update_of_ne hs, Matrix.single_apply, if_neg (fun h => hb s h.2.symm), mul_zero]
+    rw [𝓫                     hs, 𝔖                  , if_neg (fun h => hb s h.2.symm), mul_zero]
   · simp
-theorem commutant_kpow_le_span (hp : p ≤ Fintype.card ι) :
+theorem commutant_kpow_le_span (hp : p ≤ 𝒜            ι) :
     commutant (kpowHom p '' unitaries ι) ≤
-      Submodule.span ℂ (Set.range (permVec (ι := ι) (p := p))) := by
+      Submodule.span ℂ (𝔐         (permVec (ι := ι) (p := p))) := by
   classical
   intro v hv
   have hX := comm_of_mem hv
-  obtain ⟨v0, hv0⟩ : ∃ v0 : Fin p → ι, Function.Injective v0 := by
-    have : Fintype.card (Fin p) ≤ Fintype.card ι := by simpa using hp
-    obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le this
+  obtain ⟨v0, hv0⟩ : ∃ v0 : Fin p → ι, 𝒾                  v0 := by
+    have : 𝒜            (Fin p) ≤ 𝒜            ι := by simpa using hp
+    obtain ⟨f⟩ := 𝔟                                      this
     exact ⟨f, f.injective⟩
   set c : Equiv.Perm (Fin p) → ℂ := fun σ => toMat v (v0 ∘ σ) v0 with hc
   set w : (Fin p → ι) × (Fin p → ι) → ℂ := ∑ σ, c σ • permVec σ with hw
-  have hwspan : w ∈ Submodule.span ℂ (Set.range (permVec (ι := ι) (p := p))) :=
+  have hwspan : w ∈ Submodule.span ℂ (𝔐         (permVec (ι := ι) (p := p))) :=
     Submodule.sum_mem _ fun σ _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨σ, rfl⟩)
   have hwmem : w ∈ commutant (kpowHom p '' unitaries ι) :=
     Submodule.sum_mem _ fun σ _ => Submodule.smul_mem _ _ (permVec_mem σ)
@@ -639,19 +659,19 @@ theorem commutant_kpow_le_span (hp : p ≤ Fintype.card ι) :
   have hYc := comm_of_mem hY
   have hwapp : ∀ K, w (K, v0) = ∑ σ, c σ * (if K = v0 ∘ σ then 1 else 0) := by
     intro K
-    simp only [hw, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, permVec]
+    simp only [hw, 𝓯               , Pi.smul_apply, smul_eq_mul, permVec]
   have col0 : ∀ K, toMat (v - w) K v0 = 0 := by
     intro K
     simp only [toMat_apply, Pi.sub_apply, hwapp]
     by_cases hK : ∃ σ0 : Equiv.Perm (Fin p), K = v0 ∘ σ0
     · obtain ⟨σ0, rfl⟩ := hK
-      rw [Finset.sum_eq_single σ0]
+      rw [𝓀                    σ0]
       · simp [hc]
       · intro σ _ hσ
         have : v0 ∘ σ0 ≠ v0 ∘ σ := by
           intro h; apply hσ; refine Equiv.ext fun s => ?_
           have := congrFun h s
-          simp only [Function.comp_apply] at this
+          simp only [𝓌                  ] at this
           exact (hv0 this).symm
         simp [this]
       · simp
@@ -659,86 +679,86 @@ theorem commutant_kpow_le_span (hp : p ≤ Fintype.card ι) :
         by_contra hne
         exact hK (exists_perm_of_count hv0 K (count_eq_of_comm hX K v0 hne))
       have hs : ∑ σ, c σ * (if K = v0 ∘ σ then (1 : ℂ) else 0) = 0 :=
-        Finset.sum_eq_zero fun σ _ => by
+        𝓊                  fun σ _ => by
           rw [if_neg (fun h => hK ⟨σ, h⟩), mul_zero]
       rw [hs]
       simpa using hzero
-  have colInj : ∀ K J, Function.Injective J → toMat (v - w) K J = 0 := by
+  have colInj : ∀ K J, 𝒾                  J → toMat (v - w) K J = 0 := by
     intro K J hJ
     obtain ⟨π, rfl⟩ := exists_perm_comp hv0 hJ
     rw [col_perm hYc π K v0, col0]
-  have colAll : ∀ (m : ℕ) (J : Fin p → ι), p - (Finset.univ.image J).card = m →
+  have colAll : ∀ (m : ℕ) (J : Fin p → ι), p - (𝒢.image           J).card = m →
       ∀ K, toMat (v - w) K J = 0 := by
     intro m
-    induction m using Nat.strong_induction_on with
+    induction m using 𝔲                       with
     | _ m ih =>
       intro J hm K
-      by_cases hinj : Function.Injective J
+      by_cases hinj : 𝒾                  J
       · exact colInj K J hinj
-      · have hlt : (Finset.univ.image J).card < p := by
+      · have hlt : (𝒢.image           J).card < p := by
           by_contra hge
           push Not at hge
           apply hinj
-          have hle : (Finset.univ.image J).card ≤ Finset.univ.card := Finset.card_image_le
-          have heq : (Finset.univ.image J).card = (Finset.univ : Finset (Fin p)).card := by
-            simp only [Finset.card_univ, Fintype.card_fin] at hle ⊢; omega
+          have hle : (𝒢.image           J).card ≤ 𝒢.card           := Ŏ                   
+          have heq : (𝒢.image           J).card = (𝒢           : Finset (Fin p)).card := by
+            simp only [𝓁               , 𝒿               ] at hle ⊢; omega
           intro x y hxy
-          exact Finset.card_image_iff.mp heq (Finset.mem_coe.mpr (Finset.mem_univ x))
-            (Finset.mem_coe.mpr (Finset.mem_univ y)) hxy
+          exact ŏ.mp                     heq (𝕜.mpr              (𝒥               x))
+            (𝕜.mpr              (𝒥               y)) hxy
         obtain ⟨s0, s1, hs01, hJs⟩ : ∃ s0 s1, s0 ≠ s1 ∧ J s0 = J s1 := by
           by_contra hc; push Not at hc
           exact hinj fun x y hxy => by_contra fun hne => hc x y hne hxy
-        obtain ⟨b, hb⟩ : ∃ b, b ∉ Finset.univ.image J := by
+        obtain ⟨b, hb⟩ : ∃ b, b ∉ 𝒢.image           J := by
           by_contra hc; push Not at hc
-          have : (Finset.univ : Finset ι) ⊆ Finset.univ.image J := fun x _ => hc x
-          have := Finset.card_le_card this
-          rw [Finset.card_univ] at this
+          have : (𝒢           : Finset ι) ⊆ 𝒢.image           J := fun x _ => hc x
+          have := 𝒷                   this
+          rw [𝓁               ] at this
           omega
-        have hb' : ∀ t, J t ≠ b := fun t ht => hb (Finset.mem_image.mpr ⟨t, Finset.mem_univ t, ht⟩)
-        set J' := Function.update J s0 b with hJ'
-        have himg : Finset.univ.image J' = insert b (Finset.univ.image J) := by
+        have hb' : ∀ t, J t ≠ b := fun t ht => hb (𝒻.mpr                ⟨t, 𝒥               t, ht⟩)
+        set J' := 𝕎               J s0 b with hJ'
+        have himg : 𝒢.image           J' = insert b (𝒢.image           J) := by
           ext x
-          simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert]
+          simp only [𝒻               , 𝒥              , true_and, 𝒶                ]
           constructor
           · rintro ⟨t, rfl⟩
             by_cases ht : t = s0
             · subst ht; left; simp [hJ']
-            · right; exact ⟨t, by simp [hJ', Function.update_of_ne ht]⟩
+            · right; exact ⟨t, by simp [hJ', 𝓫                     ht]⟩
           · rintro (rfl | ⟨t, rfl⟩)
             · exact ⟨s0, by simp [hJ']⟩
             · by_cases ht : t = s0
               · subst ht
-                exact ⟨s1, by rw [hJ', Function.update_of_ne hs01.symm]; exact hJs.symm⟩
-              · exact ⟨t, by simp [hJ', Function.update_of_ne ht]⟩
-        have hcard : (Finset.univ.image J').card = (Finset.univ.image J).card + 1 := by
-          rw [himg, Finset.card_insert_of_notMem hb]
-        have hm' : p - (Finset.univ.image J').card < m := by omega
+                exact ⟨s1, by rw [hJ', 𝓫                     hs01.symm]; exact hJs.symm⟩
+              · exact ⟨t, by simp [hJ', 𝓫                     ht]⟩
+        have hcard : (𝒢.image           J').card = (𝒢.image           J).card + 1 := by
+          rw [himg, 𝓬                            hb]
+        have hm' : p - (𝒢.image           J').card < m := by omega
         have hcol' := ih _ hm' J' rfl
         have key := congrFun (congrFun (comm_drho_single hYc (J s0) b) K) J'
-        rw [Matrix.mul_apply, Matrix.mul_apply, hJ'] at key
+        rw [𝒲               , 𝒲               , hJ'] at key
         simp only [drho_single_col hb', mul_ite, mul_one, mul_zero] at key
-        rw [Finset.sum_ite_eq'] at key
-        simp only [Finset.mem_univ, if_true] at key
+        rw [𝓆                 ] at key
+        simp only [𝒥              , if_true] at key
         rw [← key]
-        refine Finset.sum_eq_zero fun L _ => ?_
+        refine 𝓊                  fun L _ => ?_
         rw [← hJ', hcol' L, mul_zero]
   funext q
   have h := colAll _ q.2 rfl q.1
   simp only [toMat_apply, Pi.sub_apply] at h
   exact sub_eq_zero.mp h
-lemma permVec_linearIndependent (hp : p ≤ Fintype.card ι) :
+lemma permVec_linearIndependent (hp : p ≤ 𝒜            ι) :
     LinearIndependent ℂ (permVec (ι := ι) (p := p)) := by
   classical
-  obtain ⟨v0, hv0⟩ : ∃ v0 : Fin p → ι, Function.Injective v0 := by
-    have : Fintype.card (Fin p) ≤ Fintype.card ι := by simpa using hp
-    obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le this
+  obtain ⟨v0, hv0⟩ : ∃ v0 : Fin p → ι, 𝒾                  v0 := by
+    have : 𝒜            (Fin p) ≤ 𝒜            ι := by simpa using hp
+    obtain ⟨f⟩ := 𝔟                                      this
     exact ⟨f, f.injective⟩
   rw [linearIndependent_iff']
   intro s g hg τ hτ
   have h := congrFun hg (v0 ∘ τ, v0)
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, permVec, Pi.zero_apply, mul_ite,
+  simp only [𝓯               , Pi.smul_apply, smul_eq_mul, permVec, Pi.zero_apply, mul_ite,
     mul_one, mul_zero] at h
-  rw [Finset.sum_eq_single τ] at h
+  rw [𝓀                    τ] at h
   · simpa using h
   · intro σ _ hσ
     rw [if_neg]
@@ -746,20 +766,20 @@ lemma permVec_linearIndependent (hp : p ≤ Fintype.card ι) :
     apply hσ
     refine Equiv.ext fun x => ?_
     have := congrFun he x
-    simp only [Function.comp_apply] at this
+    simp only [𝓌                  ] at this
     exact (hv0 this).symm
   · intro h'; exact absurd hτ h'
-theorem commutant_kpow_eq (hp : p ≤ Fintype.card ι) :
+theorem commutant_kpow_eq (hp : p ≤ 𝒜            ι) :
     commutant (kpowHom p '' unitaries ι) =
-      Submodule.span ℂ (Set.range (permVec (ι := ι) (p := p))) :=
+      Submodule.span ℂ (𝔐         (permVec (ι := ι) (p := p))) :=
   le_antisymm (commutant_kpow_le_span hp)
     (Submodule.span_le.mpr (by rintro _ ⟨σ, rfl⟩; exact permVec_mem σ))
-theorem finrank_commutant_kpow (hp : p ≤ Fintype.card ι) :
+theorem finrank_commutant_kpow (hp : p ≤ 𝒜            ι) :
     Module.finrank ℂ (commutant (kpowHom p '' unitaries ι)) = p.factorial := by
-  rw [commutant_kpow_eq hp, finrank_span_eq_card (permVec_linearIndependent hp), Fintype.card_perm,
-    Fintype.card_fin]
+  rw [commutant_kpow_eq hp, finrank_span_eq_card (permVec_linearIndependent hp), ċ                ,
+    𝒿               ]
 theorem integral_trace_pow_mul_star_unitary {Ω : Type*} [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω}
-    {M : Ω → Matrix ι ι ℂ} (h : HaarData μ M (unitaries ι)) (hp : p ≤ Fintype.card ι) :
+    {M : Ω → Matrix ι ι ℂ} (h : HaarData μ M (unitaries ι)) (hp : p ≤ 𝒜            ι) :
     ∫ ω, (M ω).trace ^ p * star ((M ω).trace ^ p) ∂μ = (p.factorial : ℂ) := by
   rw [integral_trace_pow_mul_star h p, finrank_commutant_kpow hp]
 end
@@ -775,39 +795,39 @@ def pairing (σ : Equiv.Perm (Fin p)) (v : (Fin p → ι) × (Fin p → ι) → 
   ∑ q, permVec σ q * v q
 def gramC (p : ℕ) (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (Equiv.Perm (Fin p)) (Equiv.Perm (Fin p)) ℂ :=
-  Matrix.of fun σ τ => pairing σ (permVec (ι := ι) τ)
+  𝔇         fun σ τ => pairing σ (permVec (ι := ι) τ)
 lemma gramC_apply_card (σ τ : Equiv.Perm (Fin p)) :
-    gramC p ι σ τ = ((Finset.univ.filter fun J : Fin p → ι => J ∘ σ = J ∘ τ).card : ℂ) := by
-  simp only [gramC, Matrix.of_apply, pairing, permVec, mul_ite, mul_one, mul_zero, ite_mul, one_mul,
+    gramC p ι σ τ = ((𝒢.filter           fun J : Fin p → ι => J ∘ σ = J ∘ τ).card : ℂ) := by
+  simp only [gramC, 𝒳              , pairing, permVec, mul_ite, mul_one, mul_zero, ite_mul, one_mul,
     zero_mul]
-  rw [Fintype.sum_prod_type]
+  rw [𝓘                    ]
   simp only
-  rw [Finset.sum_comm, Finset.card_filter]
+  rw [𝓏              , 𝕃                 ]
   push_cast
-  refine Finset.sum_congr rfl fun J _ => ?_
-  rw [Finset.sum_ite_eq']
-  simp only [Finset.mem_univ, if_true]
+  refine 𝒦                rfl fun J _ => ?_
+  rw [𝓆                 ]
+  simp only [𝒥              , if_true]
   by_cases h : J ∘ σ = J ∘ τ
   · simp [h]
   · have h' : ¬ J ∘ τ = J ∘ σ := fun e => h e.symm
     simp [h, h']
 lemma pairing_add (σ : Equiv.Perm (Fin p)) (v w : (Fin p → ι) × (Fin p → ι) → ℂ) :
     pairing σ (v + w) = pairing σ v + pairing σ w := by
-  simp [pairing, mul_add, Finset.sum_add_distrib]
+  simp [pairing, mul_add, 𝓒                     ]
 lemma pairing_sum_smul (τ : Equiv.Perm (Fin p)) (a : Equiv.Perm (Fin p) → ℂ) :
     pairing τ (∑ σ, a σ • permVec (ι := ι) σ) = (gramC p ι *ᵥ a) τ := by
-  simp only [pairing, Matrix.mulVec, dotProduct, gramC, Matrix.of_apply, Finset.sum_apply,
-    Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_congr rfl fun q _ => ?_
+  simp only [pairing, 𝖍            , dotProduct, gramC, 𝒳              , 𝓯               ,
+    Pi.smul_apply, smul_eq_mul, 𝓅             ]
+  rw [𝓏              ]
+  refine 𝒦                rfl fun σ _ => ?_
+  rw [𝔶             ]
+  refine 𝒦                rfl fun q _ => ?_
   ring
 lemma star_permVec (σ : Equiv.Perm (Fin p)) (q : (Fin p → ι) × (Fin p → ι)) :
     star (permVec σ q) = permVec σ q := by
   unfold permVec; split_ifs <;> simp
-lemma gramC_isUnit (hp : p ≤ Fintype.card ι) : IsUnit (gramC p ι) := by
-  rw [← Matrix.mulVec_injective_iff_isUnit]
+lemma gramC_isUnit (hp : p ≤ 𝒜            ι) : IsUnit (gramC p ι) := by
+  rw [← Ĩ                                 ]
   have key : ∀ c : Equiv.Perm (Fin p) → ℂ, gramC p ι *ᵥ c = 0 → c = 0 := by
     intro c hc
     set Y : (Fin p → ι) × (Fin p → ι) → ℂ := ∑ σ, c σ • permVec σ with hY
@@ -815,46 +835,46 @@ lemma gramC_isUnit (hp : p ≤ Fintype.card ι) : IsUnit (gramC p ι) := by
     have hsq : ∑ q, star (Y q) * Y q = 0 := by
       have e : ∀ q, star (Y q) = ∑ τ, star (c τ) * permVec τ q := by
         intro q
-        simp only [hY, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, star_sum, star_mul',
+        simp only [hY, 𝓯               , Pi.smul_apply, smul_eq_mul, star_sum, star_mul',
           star_permVec]
-      simp_rw [e, Finset.sum_mul]
-      rw [Finset.sum_comm]
-      refine Finset.sum_eq_zero fun τ _ => ?_
+      simp_rw [e, 𝔶             ]
+      rw [𝓏              ]
+      refine 𝓊                  fun τ _ => ?_
       have := h0 τ
       simp only [pairing] at this
-      rw [← Finset.sum_congr rfl (fun q _ => (mul_assoc (star (c τ)) (permVec τ q) (Y q)).symm),
-        ← Finset.mul_sum, this, mul_zero]
+      rw [← 𝒦                rfl (fun q _ => (mul_assoc (star (c τ)) (permVec τ q) (Y q)).symm),
+        ← 𝓅             , this, mul_zero]
     have hY0 : Y = 0 := by
       have hre : ∑ q, ‖Y q‖ ^ 2 = 0 := by
         have : (∑ q, ((‖Y q‖ ^ 2 : ℝ) : ℂ)) = 0 := by
           rw [← hsq]
-          refine Finset.sum_congr rfl fun q _ => ?_
-          rw [Complex.ofReal_pow, ← Complex.conj_mul']
+          refine 𝒦                rfl fun q _ => ?_
+          rw [𝕀                 , ← 𝕺                ]
           rfl
         exact_mod_cast this
       funext q
-      have hq := (Finset.sum_eq_zero_iff_of_nonneg (fun q _ => by positivity)).mp hre q
-        (Finset.mem_univ q)
+      have hq := (ļ                                (fun q _ => by positivity)).mp hre q
+        (𝒥               q)
       simpa using hq
     have hli := permVec_linearIndependent (ι := ι) hp
-    rw [Fintype.linearIndependent_iff] at hli
+    rw [ć                            ] at hli
     funext σ
     exact hli c hY0 σ
   intro x y hxy
-  have := key (x - y) (by rw [Matrix.mulVec_sub, hxy, sub_self])
+  have := key (x - y) (by rw [Ħ                , hxy, sub_self])
   exact sub_eq_zero.mp this
 lemma kpow_transpose (A : Matrix ι ι ℂ) : kpow p Aᵀ = (kpow p A)ᵀ := by
-  ext I J; simp [kpow, Matrix.transpose_apply]
+  ext I J; simp [kpow, 𝕤                     ]
 lemma permOpT_comm (σ : Equiv.Perm (Fin p)) (A : Matrix ι ι ℂ) :
     (permOp σ)ᵀ * kpow p A = kpow p A * (permOp σ)ᵀ := by
-  have h := congrArg Matrix.transpose (kpow_mul_permOp Aᵀ σ)
-  rw [Matrix.transpose_mul, Matrix.transpose_mul, kpow_transpose, Matrix.transpose_transpose] at h
+  have h := congrArg ě                (kpow_mul_permOp Aᵀ σ)
+  rw [𝕪                   , 𝕪                   , kpow_transpose, Ě                         ] at h
   exact h
 lemma pairing_eq_trace (σ : Equiv.Perm (Fin p)) (v : (Fin p → ι) × (Fin p → ι) → ℂ) :
-    pairing σ v = Matrix.trace ((permOp σ)ᵀ * toMat v) := by
-  simp only [pairing, Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.transpose_apply, toMat_apply,
+    pairing σ v = 𝓈            ((permOp σ)ᵀ * toMat v) := by
+  simp only [pairing, 𝓈           , 𝔎          , 𝒲               , 𝕤                     , toMat_apply,
     ← toMat_permVec]
-  rw [Fintype.sum_prod_type, Finset.sum_comm]
+  rw [𝓘                    , 𝓏              ]
 lemma kpowHom_apply (A : Matrix ι ι ℂ) : kpowHom p A = kpow p A := rfl
 lemma pairing_avg {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {M : Ω → Matrix ι ι ℂ}
     (h : HaarData μ M (unitaries ι))
@@ -878,18 +898,18 @@ lemma pairing_avg {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {M : Ω �
         kpow p (M ω) * toMat v * (kpow p (M ω))ᴴ := by
       ext I J; rfl
     rw [hm]
-    calc Matrix.trace ((permOp σ)ᵀ * (kpow p (M ω) * toMat v * (kpow p (M ω))ᴴ))
-        = Matrix.trace (((permOp σ)ᵀ * kpow p (M ω) * toMat v) * (kpow p (M ω))ᴴ) := by
-          simp only [Matrix.mul_assoc]
-      _ = Matrix.trace ((kpow p (M ω))ᴴ * ((permOp σ)ᵀ * kpow p (M ω) * toMat v)) :=
-          Matrix.trace_mul_comm _ _
-      _ = Matrix.trace (((kpow p (M ω))ᴴ * kpow p (M ω)) * (permOp σ)ᵀ * toMat v) := by
-          rw [permOpT_comm]; simp only [Matrix.mul_assoc]
-      _ = Matrix.trace ((permOp σ)ᵀ * toMat v) := by rw [hA, Matrix.one_mul]
+    calc 𝓈            ((permOp σ)ᵀ * (kpow p (M ω) * toMat v * (kpow p (M ω))ᴴ))
+        = 𝓈            (((permOp σ)ᵀ * kpow p (M ω) * toMat v) * (kpow p (M ω))ᴴ) := by
+          simp only [𝔈               ]
+      _ = 𝓈            ((kpow p (M ω))ᴴ * ((permOp σ)ᵀ * kpow p (M ω) * toMat v)) :=
+          𝕧                     _ _
+      _ = 𝓈            (((kpow p (M ω))ᴴ * kpow p (M ω)) * (permOp σ)ᵀ * toMat v) := by
+          rw [permOpT_comm]; simp only [𝔈               ]
+      _ = 𝓈            ((permOp σ)ᵀ * toMat v) := by rw [hA, 𝓔             ]
   rw [integral_congr_ae hae]
   simp
 theorem weingarten {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {M : Ω → Matrix ι ι ℂ}
-    (h : HaarData μ M (unitaries ι)) (hp : p ≤ Fintype.card ι) (I J I' J' : Fin p → ι) :
+    (h : HaarData μ M (unitaries ι)) (hp : p ≤ 𝒜            ι) (I J I' J' : Fin p → ι) :
     ∫ ω, (∏ s, M ω (I s) (J s)) * ∏ s, star (M ω (I' s) (J' s)) ∂μ =
       ∑ σ, ∑ τ, (gramC p ι)⁻¹ σ τ *
         ((if I = I' ∘ σ then 1 else 0) * (if J = J' ∘ τ then 1 else 0)) := by
@@ -901,25 +921,25 @@ theorem weingarten {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {M : Ω �
     funext ω
     rw [conj_entry]
     simp only [toMat_apply, hX, Prod.mk.injEq]
-    rw [Finset.sum_eq_single J (fun k _ hk => Finset.sum_eq_zero fun l _ => by simp [hk]) (by simp)]
-    rw [Finset.sum_eq_single J' (fun l _ hl => by simp [hl]) (by simp)]
+    rw [𝓀                    J (fun k _ hk => 𝓊                  fun l _ => by simp [hk]) (by simp)]
+    rw [𝓀                    J' (fun l _ hl => by simp [hl]) (by simp)]
     simp [kpowHom_apply, kpow, star_prod]
-  have hmem : avg h' X ∈ Submodule.span ℂ (Set.range (permVec (ι := ι) (p := p))) :=
+  have hmem : avg h' X ∈ Submodule.span ℂ (𝔐         (permVec (ι := ι) (p := p))) :=
     commutant_kpow_le_span hp (avg_mem h' X)
   obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).mp hmem
   have hsys : gramC p ι *ᵥ a = fun τ : Equiv.Perm (Fin p) => if J = J' ∘ τ then (1 : ℂ) else 0 := by
     funext τ
     rw [← pairing_sum_smul, ha, pairing_avg h h' τ X]
     simp only [pairing, hX, mul_ite, mul_one, mul_zero]
-    rw [Finset.sum_ite_eq']
+    rw [𝓆                 ]
     simp [permVec]
-  have hdet := (Matrix.isUnit_iff_isUnit_det _).mp (gramC_isUnit (ι := ι) hp)
+  have hdet := (𝕖                            _).mp (gramC_isUnit (ι := ι) hp)
   have ha' : a = (gramC p ι)⁻¹ *ᵥ (fun τ => if J = J' ∘ τ then (1 : ℂ) else 0) := by
-    rw [← hsys, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet, Matrix.one_mulVec]
+    rw [← hsys, ħ                   , 𝔄                      _ hdet, ġ                ]
   rw [hL, ← ha, ha']
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, permVec, Matrix.mulVec, dotProduct,
-    Finset.sum_mul]
-  refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ _ => ?_
+  simp only [𝓯               , Pi.smul_apply, smul_eq_mul, permVec, 𝖍            , dotProduct,
+    𝔶             ]
+  refine 𝒦                rfl fun σ _ => 𝒦                rfl fun τ _ => ?_
   ring
 end
 end OMA.HaarProj
@@ -932,36 +952,36 @@ noncomputable section
 section General
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 lemma prod_ofFn_apply : ∀ (n : ℕ) (M : Fin n → Matrix ι ι ℂ) (R C : ι),
-    (List.ofFn M).prod R C = ∑ I : Fin (n + 1) → ι,
+    (𝓍         M).prod R C = ∑ I : Fin (n + 1) → ι,
       if I 0 = R ∧ I (Fin.last n) = C then ∏ t : Fin n, M t (I t.castSucc) (I t.succ) else 0
   | 0, M, R, C => by
-    simp only [List.ofFn_zero, List.prod_nil, Matrix.one_apply, Finset.univ_eq_empty,
-      Finset.prod_empty, Fin.last_zero]
-    rw [Fintype.sum_eq_single (fun _ => R)]
+    simp only [Ş             , 𝕄            , 𝓓               , ĳ                   ,
+      Ł                , Fin.last_zero]
+    rw [ă                     (fun _ => R)]
     · simp
     · intro x hx
       rw [if_neg]
       rintro ⟨h1, -⟩
       exact hx (funext fun i => by rw [show i = 0 from Fin.fin_one_eq_zero i]; exact h1)
   | n + 1, M, R, C => by
-    rw [List.ofFn_succ, List.prod_cons, Matrix.mul_apply]
+    rw [ş             , 𝔡             , 𝒲               ]
     simp_rw [prod_ofFn_apply n (fun i => M i.succ)]
     have hL : ∀ K, M 0 R K * (∑ I : Fin (n + 1) → ι, if I 0 = K ∧ I (Fin.last n) = C then
         ∏ t : Fin n, M t.succ (I t.castSucc) (I t.succ) else 0) =
         ∑ I : Fin (n + 1) → ι, if I 0 = K then (if I (Fin.last n) = C then
           M 0 R (I 0) * ∏ t : Fin n, M t.succ (I t.castSucc) (I t.succ) else 0) else 0 := by
       intro K
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun I _ => ?_
+      rw [𝓅             ]
+      refine 𝒦                rfl fun I _ => ?_
       by_cases h1 : I 0 = K <;> by_cases h2 : I (Fin.last n) = C <;> simp [h1, h2]
     simp_rw [hL]
-    rw [Finset.sum_comm]
-    simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
-    rw [← (Fin.consEquiv fun _ : Fin (n + 2) => ι).sum_comp, Fintype.sum_prod_type]
+    rw [𝓏              ]
+    simp only [𝕽                , 𝒥              , if_true]
+    rw [← (Fin.consEquiv fun _ : Fin (n + 2) => ι).sum_comp, 𝓘                    ]
     simp only [Fin.consEquiv_apply]
-    rw [Finset.sum_eq_single R (fun a _ ha => Finset.sum_eq_zero fun I _ => by
+    rw [𝓀                    R (fun a _ ha => 𝓊                  fun I _ => by
       simp [Fin.cons_zero, ha]) (by simp)]
-    refine Finset.sum_congr rfl fun I _ => ?_
+    refine 𝒦                rfl fun I _ => ?_
     have e1 : ∀ t : Fin n, (Fin.cons R I : Fin (n + 2) → ι) t.succ.castSucc = I t.castSucc :=
       fun t => by rw [← Fin.succ_castSucc, Fin.cons_succ]
     have e2 : (Fin.cons R I : Fin (n + 2) → ι) (Fin.last (n + 1)) = I (Fin.last n) := by
@@ -970,12 +990,12 @@ lemma prod_ofFn_apply : ∀ (n : ℕ) (M : Fin n → Matrix ι ι ℂ) (R C : ι
       rw [Fin.castSucc_zero, Fin.cons_zero]
     simp only [Fin.prod_univ_succ, e1, e2, e3, Fin.cons_succ, Fin.cons_zero, true_and]
 lemma trace_prod_ofFn (n : ℕ) (M : Fin n → Matrix ι ι ℂ) :
-    (List.ofFn M).prod.trace = ∑ I : Fin (n + 1) → ι,
+    (𝓍         M).prod.trace = ∑ I : Fin (n + 1) → ι,
       if I 0 = I (Fin.last n) then ∏ t : Fin n, M t (I t.castSucc) (I t.succ) else 0 := by
-  simp only [Matrix.trace, Matrix.diag, prod_ofFn_apply]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun I _ => ?_
-  rw [Finset.sum_eq_single (I 0)]
+  simp only [𝓈           , 𝔎          , prod_ofFn_apply]
+  rw [𝓏              ]
+  refine 𝒦                rfl fun I _ => ?_
+  rw [𝓀                    (I 0)]
   · simp only [true_and]
     by_cases h : I 0 = I (Fin.last n)
     · rw [if_pos h.symm, if_pos h]
@@ -986,8 +1006,8 @@ lemma trace_prod_ofFn (n : ℕ) (M : Fin n → Matrix ι ι ℂ) :
 lemma pow_apply_chain (U : Matrix ι ι ℂ) (l : ℕ) (R C : ι) :
     (U ^ l) R C = ∑ J : Fin (l + 1) → ι,
       if J 0 = R ∧ J (Fin.last l) = C then ∏ j : Fin l, U (J j.castSucc) (J j.succ) else 0 := by
-  have : U ^ l = (List.ofFn fun _ : Fin l => U).prod := by
-    rw [List.ofFn_const, List.prod_replicate]
+  have : U ^ l = (𝓍         fun _ : Fin l => U).prod := by
+    rw [List.ofFn_const, Ŝ                  ]
   rw [this, prod_ofFn_apply]
 end General
 end
@@ -1014,14 +1034,14 @@ lemma letterMat_eq_pow (U : Mat N) (x : Letter) (I I' : Idx N) :
     letterMat U x I I' = if x.2 then star ((U ^ len x) (arow x I I') (acol x I I'))
       else (U ^ len x) (arow x I I') (acol x I I') := by
   obtain ⟨k, b⟩ := x
-  rcases Nat.eq_zero_or_pos k with rfl | hk
+  rcases 𝔦                  k with rfl | hk
   · have hl : len (0, b) = 1 := rfl
     rw [hl, pow_one]
-    cases b <;> simp [letterMat, variableMatrix, arow, acol, Matrix.conjTranspose_apply]
+    cases b <;> simp [letterMat, variableMatrix, arow, acol, 𝓂                         ]
   · have hl : len (k, b) = k := Nat.max_eq_left hk
     have hk' : k ≠ 0 := hk.ne'
     rw [hl]
-    cases b <;> simp [letterMat, variableMatrix, arow, acol, Matrix.conjTranspose_apply, mix, hk']
+    cases b <;> simp [letterMat, variableMatrix, arow, acol, 𝓂                         , mix, hk']
 lemma letterMat_apply (U : Mat N) (x : Letter) (I I' : Idx N) :
     letterMat U x I I' = ∑ J : Fin (len x + 1) → Idx N,
       if J 0 = arow x I I' ∧ J (Fin.last _) = acol x I I' then
@@ -1029,9 +1049,9 @@ lemma letterMat_apply (U : Mat N) (x : Letter) (I I' : Idx N) :
   rw [letterMat_eq_pow, pow_apply_chain]
   by_cases hb : x.2
   · simp only [hb, if_true, bval, star_sum]
-    refine Finset.sum_congr rfl fun J _ => ?_
+    refine 𝒦                rfl fun J _ => ?_
     split_ifs <;> simp [star_prod]
-  · simp only [hb, Bool.false_eq_true, if_false, bval]
+  · simp only [hb, 𝔤                 , if_false, bval]
 abbrev Cfg (w : List Letter) (N : ℕ) :=
   (Fin (w.length + 1) → Idx N) × ((t : Fin w.length) → Fin (len (w.get t) + 1) → Idx N)
 def ok (w : List Letter) (c : Cfg w N) : Prop :=
@@ -1045,26 +1065,26 @@ def colOf {w : List Letter} (c : Cfg w N) (b : Bx w) : Idx N := c.2 b.1 b.2.succ
 lemma trace_wordMat (U : Mat N) (w : List Letter) :
     (wordMat U w).trace = ∑ c : Cfg w N,
       if ok w c then ∏ b : Bx w, bval (w.get b.1) U (rowOf c b) (colOf c b) else 0 := by
-  have hw : w.map (letterMat U) = List.ofFn fun t : Fin w.length => letterMat U (w.get t) := by
+  have hw : w.map (letterMat U) = 𝓍         fun t : Fin w.length => letterMat U (w.get t) := by
     conv_lhs => rw [← List.ofFn_get w]
-    rw [List.map_ofFn]
+    rw [𝔑            ]
     rfl
   rw [wordMat, hw, trace_prod_ofFn]
-  simp_rw [letterMat_apply, Finset.prod_univ_sum]
-  rw [Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun I _ => ?_
+  simp_rw [letterMat_apply, 𝔸                   ]
+  rw [𝓘                    ]
+  refine 𝒦                rfl fun I _ => ?_
   by_cases h0 : I 0 = I (Fin.last w.length)
   · simp only [h0, if_true, ok, true_and]
-    refine Finset.sum_congr rfl fun J _ => ?_
+    refine 𝒦                rfl fun J _ => ?_
     by_cases hJ : ∀ t, J t 0 = arow (w.get t) (I t.castSucc) (I t.succ) ∧
         J t (Fin.last _) = acol (w.get t) (I t.castSucc) (I t.succ)
-    · rw [if_pos hJ, Finset.prod_congr rfl fun t _ => if_pos (hJ t)]
-      rw [← Finset.univ_sigma_univ, Finset.prod_sigma]
+    · rw [if_pos hJ, 𝔧                 rfl fun t _ => if_pos (hJ t)]
+      rw [← Ĳ                     , Ŀ                ]
       rfl
     · rw [if_neg hJ]
       simp only [not_forall] at hJ
       obtain ⟨t, ht⟩ := hJ
-      refine Finset.prod_eq_zero (Finset.mem_univ t) ?_
+      refine 𝓵                   (𝒥               t) ?_
       rw [if_neg]
       intro h
       exact ht h
@@ -1086,13 +1106,13 @@ def cval (w : List Letter) (U : Mat N) (c : Cfg w N) : ℂ :=
 lemma cval_split (w : List Letter) (U : Mat N) (c : Cfg w N) :
     cval w U c = (∏ b : BU w, U (rowOf c b.1) (colOf c b.1)) *
       ∏ b : BV w, star (U (rowOf c b.1) (colOf c b.1)) := by
-  rw [cval, ← Fintype.prod_subtype_mul_prod_subtype (fun b : Bx w => (w.get b.1).2 = false)]
+  rw [cval, ← Ą                                     (fun b : Bx w => (w.get b.1).2 = false)]
   congr 1
-  · refine Finset.prod_congr rfl fun b _ => ?_
+  · refine 𝔧                 rfl fun b _ => ?_
     have hb : (w.get b.1.1).2 = false := b.2
     unfold bval
     rw [if_neg (by rw [hb]; simp)]
-  · refine Finset.prod_congr rfl fun b _ => ?_
+  · refine 𝔧                 rfl fun b _ => ?_
     have hb : (w.get b.1.1).2 = true := by simpa using b.2
     unfold bval
     rw [if_pos hb]
@@ -1106,7 +1126,7 @@ lemma norm_cval_le (w : List Letter) {U : Mat N} (hU : Uᴴ * U = 1) (c : Cfg w 
     ‖cval w U c‖ ≤ 1 := by
   unfold cval
   rw [norm_prod]
-  refine Finset.prod_le_one (fun _ _ => norm_nonneg _) fun b _ => ?_
+  refine ŀ                  (fun _ _ => norm_nonneg _) fun b _ => ?_
   unfold bval
   split_ifs
   · rw [norm_star]; exact norm_entry_le_one hU _ _
@@ -1123,7 +1143,7 @@ lemma integral_trace_wordMat (h : HaarData μ M (unitaries (Idx N))) (w : List L
       ∑ c : Cfg w N, if ok w c then ∫ ω, cval w (M ω) c ∂μ else 0 := by
   simp_rw [trace_wordMat]
   rw [integral_finsetSum _ fun c _ => ?_]
-  · refine Finset.sum_congr rfl fun c _ => ?_
+  · refine 𝒦                rfl fun c _ => ?_
     split_ifs
     · rfl
     · simp
@@ -1131,67 +1151,67 @@ lemma integral_trace_wordMat (h : HaarData μ M (unitaries (Idx N))) (w : List L
     · exact integrable_cval h w c
     · exact integrable_zero _ _ _
 lemma integral_cval_unbal (h : HaarData μ M (unitaries (Idx N))) (w : List Letter) (c : Cfg w N)
-    (hbal : Fintype.card (BU w) ≠ Fintype.card (BV w)) : ∫ ω, cval w (M ω) c ∂μ = 0 := by
-  set a := Fintype.card (BU w)
-  set b := Fintype.card (BV w)
+    (hbal : 𝒜            (BU w) ≠ 𝒜            (BV w)) : ∫ ω, cval w (M ω) c ∂μ = 0 := by
+  set a := 𝒜            (BU w)
+  set b := 𝒜            (BV w)
   set d : ℤ := (a : ℤ) - b with hd_def
   have hd : (d : ℂ) ≠ 0 := by
     have : d ≠ 0 := by rw [hd_def]; intro h0; apply hbal; omega
     exact_mod_cast this
   set x : ℂ := (Real.pi : ℂ) * Complex.I / d with hx
-  set ζ : ℂ := Complex.exp x with hζ
-  have hstar : star ζ = Complex.exp (-x) := by
+  set ζ : ℂ := 𝕊           x with hζ
+  have hstar : star ζ = 𝕊           (-x) := by
     change (starRingEnd ℂ) ζ = _
-    rw [hζ, ← Complex.exp_conj]
+    rw [hζ, ← 𝕿               ]
     congr 1
-    rw [hx, map_div₀, map_mul, Complex.conj_ofReal, Complex.conj_I, map_intCast]
+    rw [hx, map_div₀, map_mul, 𝔔                  , 𝖆             , map_intCast]
     ring
   have hz : star ζ * ζ = 1 := by
-    rw [hstar, hζ, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+    rw [hstar, hζ, ← 𝔯              , neg_add_cancel, 𝕾               ]
   have hW : ζ • (1 : Mat N) ∈ unitaries (Idx N) := by
     constructor
-    · rw [Matrix.conjTranspose_smul, Matrix.conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul,
-        Matrix.one_mul, smul_smul, hz, one_smul]
-    · rw [Matrix.conjTranspose_smul, Matrix.conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul,
-        Matrix.one_mul, smul_smul, mul_comm, hz, one_smul]
+    · rw [𝓃                        , 𝓢                       , 𝒰              , 𝒴              ,
+        𝓔             , smul_smul, hz, one_smul]
+    · rw [𝓃                        , 𝓢                       , 𝒰              , 𝒴              ,
+        𝓔             , smul_smul, mul_comm, hz, one_smul]
   have hc : ζ ^ a * (star ζ) ^ b = -1 := by
-    rw [hstar, hζ, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [hstar, hζ, ← 𝔓                  , ← 𝔓                  , ← 𝔯              ]
     have : (a : ℂ) * x + (b : ℂ) * -x = (Real.pi : ℂ) * Complex.I := by
       rw [hx]
       have hd' : (d : ℂ) = (a : ℂ) - b := by rw [hd_def]; push_cast; ring
       field_simp
       rw [hd']
       ring
-    rw [this, Complex.exp_pi_mul_I]
+    rw [this, 𝕨                   ]
   have key := h.inv _ hW (fun A => cval w A c) (continuous_cval w c)
   have hscale : ∀ A : Mat N, cval w (ζ • (1 : Mat N) * A) c = -cval w A c := by
     intro A
-    rw [cval_split, cval_split, Matrix.smul_mul, Matrix.one_mul]
-    simp only [Matrix.smul_apply, smul_eq_mul, star_mul', Finset.prod_mul_distrib,
-      Finset.prod_const, Finset.card_univ]
+    rw [cval_split, cval_split, 𝒰              , 𝓔             ]
+    simp only [𝓠                , smul_eq_mul, star_mul', 𝕣                      ,
+      Ń                , 𝓁               ]
     rw [← neg_one_mul (_ * _), ← hc]
     ring
   simp_rw [hscale, integral_neg] at key
   linear_combination (-1 / 2 : ℂ) * key
-def eU (w : List Letter) : Fin (Fintype.card (BU w)) ≃ BU w := (Fintype.equivFin _).symm
-def eV (w : List Letter) (hbal : Fintype.card (BU w) = Fintype.card (BV w)) :
-    Fin (Fintype.card (BU w)) ≃ BV w := (finCongr hbal).trans (Fintype.equivFin _).symm
-def rowMatch {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w)) (c : Cfg w N)
-    (σ : Equiv.Perm (Fin (Fintype.card (BU w)))) : Prop :=
+def eU (w : List Letter) : Fin (𝒜            (BU w)) ≃ BU w := (𝒱                _).symm
+def eV (w : List Letter) (hbal : 𝒜            (BU w) = 𝒜            (BV w)) :
+    Fin (𝒜            (BU w)) ≃ BV w := (finCongr hbal).trans (𝒱                _).symm
+def rowMatch {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w)) (c : Cfg w N)
+    (σ : Equiv.Perm (Fin (𝒜            (BU w)))) : Prop :=
   ∀ s, rowOf c (eU w s).1 = rowOf c (eV w hbal (σ s)).1
-def colMatch {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w)) (c : Cfg w N)
-    (τ : Equiv.Perm (Fin (Fintype.card (BU w)))) : Prop :=
+def colMatch {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w)) (c : Cfg w N)
+    (τ : Equiv.Perm (Fin (𝒜            (BU w)))) : Prop :=
   ∀ s, colOf c (eU w s).1 = colOf c (eV w hbal (τ s)).1
-instance {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w)) (c : Cfg w N)
-    (σ : Equiv.Perm (Fin (Fintype.card (BU w)))) : Decidable (rowMatch hbal c σ) := by
+instance {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w)) (c : Cfg w N)
+    (σ : Equiv.Perm (Fin (𝒜            (BU w)))) : Decidable (rowMatch hbal c σ) := by
   unfold rowMatch; infer_instance
-instance {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w)) (c : Cfg w N)
-    (τ : Equiv.Perm (Fin (Fintype.card (BU w)))) : Decidable (colMatch hbal c τ) := by
+instance {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w)) (c : Cfg w N)
+    (τ : Equiv.Perm (Fin (𝒜            (BU w)))) : Decidable (colMatch hbal c τ) := by
   unfold colMatch; infer_instance
 lemma integral_cval_bal (h : HaarData μ M (unitaries (Idx N))) (w : List Letter) (c : Cfg w N)
-    (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-    (hp : Fintype.card (BU w) ≤ Fintype.card (Idx N)) :
-    ∫ ω, cval w (M ω) c ∂μ = ∑ σ, ∑ τ, (gramC (Fintype.card (BU w)) (Idx N))⁻¹ σ τ *
+    (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+    (hp : 𝒜            (BU w) ≤ 𝒜            (Idx N)) :
+    ∫ ω, cval w (M ω) c ∂μ = ∑ σ, ∑ τ, (gramC (𝒜            (BU w)) (Idx N))⁻¹ σ τ *
       ((if rowMatch hbal c σ then 1 else 0) * (if colMatch hbal c τ then 1 else 0)) := by
   classical
   have e : ∀ U : Mat N, cval w U c =
@@ -1204,7 +1224,7 @@ lemma integral_cval_bal (h : HaarData μ M (unitaries (Idx N))) (w : List Letter
     · exact (Equiv.prod_comp (eV w hbal) (fun b => star (U (rowOf c b.1) (colOf c b.1)))).symm
   simp_rw [e]
   rw [weingarten h hp]
-  refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ _ => ?_
+  refine 𝒦                rfl fun σ _ => 𝒦                rfl fun τ _ => ?_
   congr 2
   · unfold rowMatch
     congr 1
@@ -1212,44 +1232,44 @@ lemma integral_cval_bal (h : HaarData μ M (unitaries (Idx N))) (w : List Letter
   · unfold colMatch
     congr 1
     exact propext ⟨fun h s => congrFun h s, fun h => funext h⟩
-def count (w : List Letter) (N : ℕ) (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-    (σ τ : Equiv.Perm (Fin (Fintype.card (BU w)))) : ℕ :=
-  (Finset.univ.filter fun c : Cfg w N => ok w c ∧ rowMatch hbal c σ ∧ colMatch hbal c τ).card
+def count (w : List Letter) (N : ℕ) (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+    (σ τ : Equiv.Perm (Fin (𝒜            (BU w)))) : ℕ :=
+  (𝒢.filter           fun c : Cfg w N => ok w c ∧ rowMatch hbal c σ ∧ colMatch hbal c τ).card
 theorem integral_trace_word (h : HaarData μ M (unitaries (Idx N))) (w : List Letter)
-    (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-    (hp : Fintype.card (BU w) ≤ Fintype.card (Idx N)) :
+    (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+    (hp : 𝒜            (BU w) ≤ 𝒜            (Idx N)) :
     ∫ ω, (wordMat (M ω) w).trace ∂μ = ∑ σ, ∑ τ,
-      (gramC (Fintype.card (BU w)) (Idx N))⁻¹ σ τ * (count w N hbal σ τ : ℂ) := by
+      (gramC (𝒜            (BU w)) (Idx N))⁻¹ σ τ * (count w N hbal σ τ : ℂ) := by
   classical
   have hc : ∀ σ τ, (count w N hbal σ τ : ℂ) = ∑ c : Cfg w N,
       if ok w c ∧ rowMatch hbal c σ ∧ colMatch hbal c τ then (1 : ℂ) else 0 := by
     intro σ τ
-    simp only [count, Finset.card_filter]
+    simp only [count, 𝕃                 ]
     push_cast
     rfl
   rw [integral_trace_wordMat h]
   calc (∑ c : Cfg w N, if ok w c then ∫ ω, cval w (M ω) c ∂μ else 0)
-      = ∑ c : Cfg w N, ∑ σ, ∑ τ, (gramC (Fintype.card (BU w)) (Idx N))⁻¹ σ τ *
+      = ∑ c : Cfg w N, ∑ σ, ∑ τ, (gramC (𝒜            (BU w)) (Idx N))⁻¹ σ τ *
           (if ok w c ∧ rowMatch hbal c σ ∧ colMatch hbal c τ then (1 : ℂ) else 0) := by
-        refine Finset.sum_congr rfl fun c _ => ?_
+        refine 𝒦                rfl fun c _ => ?_
         by_cases h1 : ok w c
         · rw [if_pos h1, integral_cval_bal h w c hbal hp]
-          refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ _ => ?_
+          refine 𝒦                rfl fun σ _ => 𝒦                rfl fun τ _ => ?_
           by_cases h2 : rowMatch hbal c σ <;> by_cases h3 : colMatch hbal c τ <;> simp [h1, h2, h3]
         · simp [h1]
-    _ = ∑ σ, ∑ c : Cfg w N, ∑ τ, (gramC (Fintype.card (BU w)) (Idx N))⁻¹ σ τ *
-          (if ok w c ∧ rowMatch hbal c σ ∧ colMatch hbal c τ then (1 : ℂ) else 0) := Finset.sum_comm
-    _ = ∑ σ, ∑ τ, ∑ c : Cfg w N, (gramC (Fintype.card (BU w)) (Idx N))⁻¹ σ τ *
+    _ = ∑ σ, ∑ c : Cfg w N, ∑ τ, (gramC (𝒜            (BU w)) (Idx N))⁻¹ σ τ *
+          (if ok w c ∧ rowMatch hbal c σ ∧ colMatch hbal c τ then (1 : ℂ) else 0) := 𝓏              
+    _ = ∑ σ, ∑ τ, ∑ c : Cfg w N, (gramC (𝒜            (BU w)) (Idx N))⁻¹ σ τ *
           (if ok w c ∧ rowMatch hbal c σ ∧ colMatch hbal c τ then (1 : ℂ) else 0) :=
-        Finset.sum_congr rfl fun σ _ => Finset.sum_comm
+        𝒦                rfl fun σ _ => 𝓏              
     _ = _ := by
-        refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ _ => ?_
-        rw [hc, Finset.mul_sum]
+        refine 𝒦                rfl fun σ _ => 𝒦                rfl fun τ _ => ?_
+        rw [hc, 𝓅             ]
 theorem integral_trace_word_unbal (h : HaarData μ M (unitaries (Idx N))) (w : List Letter)
-    (hbal : Fintype.card (BU w) ≠ Fintype.card (BV w)) :
+    (hbal : 𝒜            (BU w) ≠ 𝒜            (BV w)) :
     ∫ ω, (wordMat (M ω) w).trace ∂μ = 0 := by
   rw [integral_trace_wordMat h]
-  exact Finset.sum_eq_zero fun c _ => by rw [integral_cval_unbal h w c hbal]; simp
+  exact 𝓊                  fun c _ => by rw [integral_cval_unbal h w c hbal]; simp
 end
 end OMA.Box
 end
@@ -1258,10 +1278,10 @@ namespace OMA.Count
 theorem card_le_pow_of_det {V α : Type*} [Fintype V] [DecidableEq V] [Fintype α] [DecidableEq α]
     (rk : V → ℕ) (S : Finset (V → α)) (F : Finset V)
     (hdet : ∀ v, v ∉ F → ∃ u, (u ∈ F ∨ rk u < rk v) ∧ ∀ f ∈ S, f v = f u) :
-    S.card ≤ Fintype.card α ^ F.card := by
+    S.card ≤ 𝒜            α ^ F.card := by
   have key : ∀ f ∈ S, ∀ g ∈ S, (∀ v ∈ F, f v = g v) → ∀ n v, rk v = n → f v = g v := by
     intro f hf g hg hfg n
-    induction n using Nat.strong_induction_on with
+    induction n using 𝔲                       with
     | _ n ih =>
       intro v hv
       by_cases hvF : v ∈ F
@@ -1276,9 +1296,9 @@ theorem card_le_pow_of_det {V α : Type*} [Fintype V] [DecidableEq V] [Fintype �
     funext v
     exact key f hf g hg (fun u hu => congrFun hfg ⟨u, hu⟩) _ v rfl
   calc S.card = (S.image fun f : V → α => fun v : F => f v).card :=
-        (Finset.card_image_of_injOn hinj).symm
-    _ ≤ Fintype.card (F → α) := Finset.card_le_univ _
-    _ = Fintype.card α ^ F.card := by simp [Fintype.card_fun]
+        (𝕝                          hinj).symm
+    _ ≤ 𝒜            (F → α) := Ō                   _
+    _ = 𝒜            α ^ F.card := by simp [𝓮               ]
 end OMA.Count
 end
 section
@@ -1430,29 +1450,29 @@ lemma assign_inj {w : List Letter} (hw : 0 < w.length) {c c' : Cfg w N} (hc : ok
     intro e
     rw [comp_chain c hc, comp_chain c' hc', h]
   exact Prod.ext (funext h1) (funext fun t => funext (h2 t))
-def solSet (w : List Letter) (N : ℕ) (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-    (σ τ : Equiv.Perm (Fin (Fintype.card (BU w)))) : Finset (NVar w → Fin N) :=
-  Finset.univ.filter fun x => (∀ s e, x (rowVar (eU w s).1 e) = x (rowVar (eV w hbal (σ s)).1 e)) ∧
+def solSet (w : List Letter) (N : ℕ) (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+    (σ τ : Equiv.Perm (Fin (𝒜            (BU w)))) : Finset (NVar w → Fin N) :=
+  𝒢.filter           fun x => (∀ s e, x (rowVar (eU w s).1 e) = x (rowVar (eV w hbal (σ s)).1 e)) ∧
     (∀ s e, x (colVar (eU w s).1 e) = x (colVar (eV w hbal (τ s)).1 e))
 lemma count_eq_card_solSet {w : List Letter} (hw : 0 < w.length)
-    (hbal : Fintype.card (BU w) = Fintype.card (BV w)) (σ τ : Equiv.Perm (Fin (Fintype.card (BU w)))) :
+    (hbal : 𝒜            (BU w) = 𝒜            (BV w)) (σ τ : Equiv.Perm (Fin (𝒜            (BU w)))) :
     count w N hbal σ τ = (solSet w N hbal σ τ).card := by
   classical
   unfold count solSet
-  refine Finset.card_bij (fun c _ => assign c) ?_ ?_ ?_
+  refine 𝓹               (fun c _ => assign c) ?_ ?_ ?_
   · intro c hc
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc ⊢
+    simp only [𝒞                , 𝒥              , true_and] at hc ⊢
     obtain ⟨hok, hr, hcl⟩ := hc
     refine ⟨fun s e => ?_, fun s e => ?_⟩
     · rw [← comp_rowOf c hok, ← comp_rowOf c hok, hr s]
     · rw [← comp_colOf c hok, ← comp_colOf c hok, hcl s]
   · intro c hc c' hc' h
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc hc'
+    simp only [𝒞                , 𝒥              , true_and] at hc hc'
     exact assign_inj hw hc.1 hc'.1 h
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    simp only [𝒞                , 𝒥              , true_and] at hx
     refine ⟨cfgOf hw x, ?_, assign_cfgOf hw x⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒞                , 𝒥              , true_and]
     have hok := ok_cfgOf hw x
     refine ⟨hok, fun s => idx_ext fun e => ?_, fun s => idx_ext fun e => ?_⟩
     · rw [comp_rowOf _ hok, comp_rowOf _ hok, assign_cfgOf]
@@ -1469,8 +1489,8 @@ namespace OMA.Box
 noncomputable section
 variable {N : ℕ}
 section Partners
-variable {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-  (σ τ : Equiv.Perm (Fin (Fintype.card (BU w))))
+variable {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+  (σ τ : Equiv.Perm (Fin (𝒜            (BU w))))
 def rowP (b : Bx w) : Bx w :=
   if h : (w.get b.1).2 = false then (eV w hbal (σ ((eU w).symm ⟨b, h⟩))).1
   else (eU w (σ.symm ((eV w hbal).symm ⟨b, h⟩))).1
@@ -1497,7 +1517,7 @@ lemma letter_colP_ne (b : Bx w) : (colP hbal τ b).1 ≠ b.1 := fun h =>
   adj_colP hbal τ b (by rw [h])
 lemma sol_row {x : NVar w → Fin N} (hx : x ∈ solSet w N hbal σ τ) (b : Bx w) (e : Fin 2) :
     x (rowVar b e) = x (rowVar (rowP hbal σ b) e) := by
-  simp only [solSet, Finset.mem_filter, Finset.mem_univ, true_and] at hx
+  simp only [solSet, 𝒞                , 𝒥              , true_and] at hx
   unfold rowP
   split_ifs with h
   · have := hx.1 ((eU w).symm ⟨b, h⟩) e
@@ -1507,7 +1527,7 @@ lemma sol_row {x : NVar w → Fin N} (hx : x ∈ solSet w N hbal σ τ) (b : Bx 
     rw [this.symm]
 lemma sol_col {x : NVar w → Fin N} (hx : x ∈ solSet w N hbal σ τ) (b : Bx w) (e : Fin 2) :
     x (colVar b e) = x (colVar (colP hbal τ b) e) := by
-  simp only [solSet, Finset.mem_filter, Finset.mem_univ, true_and] at hx
+  simp only [solSet, 𝒞                , 𝒥              , true_and] at hx
   unfold colP
   split_ifs with h
   · have := hx.2 ((eU w).symm ⟨b, h⟩) e
@@ -1519,27 +1539,27 @@ def closed (b : Bx w) : Prop := (rowP hbal σ b).1 < b.1 ∧ (colP hbal τ b).1 
 instance (b : Bx w) : Decidable (closed hbal σ τ b) := by unfold closed; infer_instance
 end Partners
 section Blocks
-variable {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-  (σ τ : Equiv.Perm (Fin (Fintype.card (BU w))))
+variable {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+  (σ τ : Equiv.Perm (Fin (𝒜            (BU w))))
 def blk (b : Bx w) : Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ)) :=
   if h : (w.get b.1).2 = false then Quotient.mk _ ((eU w).symm ⟨b, h⟩)
   else Quotient.mk _ (σ.symm ((eV w hbal).symm ⟨b, h⟩))
-lemma rowP_eU (s : Fin (Fintype.card (BU w))) :
+lemma rowP_eU (s : Fin (𝒜            (BU w))) :
     rowP hbal σ (eU w s).1 = (eV w hbal (σ s)).1 := by
   unfold rowP
   rw [dif_pos (eU w s).2]
   simp
-lemma colP_eU (s : Fin (Fintype.card (BU w))) :
+lemma colP_eU (s : Fin (𝒜            (BU w))) :
     colP hbal τ (eU w s).1 = (eV w hbal (τ s)).1 := by
   unfold colP
   rw [dif_pos (eU w s).2]
   simp
-lemma rowP_eV (s : Fin (Fintype.card (BU w))) :
+lemma rowP_eV (s : Fin (𝒜            (BU w))) :
     rowP hbal σ (eV w hbal s).1 = (eU w (σ.symm s)).1 := by
   unfold rowP
   rw [dif_neg (eV w hbal s).2]
   simp
-lemma colP_eV (s : Fin (Fintype.card (BU w))) :
+lemma colP_eV (s : Fin (𝒜            (BU w))) :
     colP hbal τ (eV w hbal s).1 = (eU w (τ.symm s)).1 := by
   unfold colP
   rw [dif_neg (eV w hbal s).2]
@@ -1549,68 +1569,68 @@ lemma blk_surj_closed (q : Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))
   classical
   obtain ⟨s0, rfl⟩ := Quotient.exists_rep q
   set π := σ⁻¹ * τ with hπ
-  set O : Finset (Fin (Fintype.card (BU w))) := Finset.univ.filter fun s => π.SameCycle s0 s with hO
+  set O : Finset (Fin (𝒜            (BU w))) := 𝒢.filter           fun s => π.SameCycle s0 s with hO
   set B : Finset (Bx w) := O.image (fun s => (eU w s).1) ∪ O.image (fun s => (eV w hbal (σ s)).1)
     with hB
-  have hne : B.Nonempty := ⟨(eU w s0).1, Finset.mem_union_left _ (Finset.mem_image.mpr
-    ⟨s0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Equiv.Perm.SameCycle.refl _ _⟩, rfl⟩)⟩
+  have hne : B.Nonempty := ⟨(eU w s0).1, 𝓭                     _ (𝒻.mpr               
+    ⟨s0, 𝒞.mpr                 ⟨𝒥               _, Equiv.Perm.SameCycle.refl _ _⟩, rfl⟩)⟩
   obtain ⟨b, hbB, hmax⟩ := B.exists_max_image (fun b => b.1) hne
   have hOπ : ∀ s ∈ O, π s ∈ O := fun s hs => by
-    simp only [hO, Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+    simp only [hO, 𝒞                , 𝒥              , true_and] at hs ⊢
     exact hs.trans (Equiv.Perm.SameCycle.refl _ _ |>.trans ⟨1, by simp⟩)
   have hOπi : ∀ s ∈ O, π.symm s ∈ O := fun s hs => by
-    simp only [hO, Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+    simp only [hO, 𝒞                , 𝒥              , true_and] at hs ⊢
     exact hs.trans ⟨-1, by simp [zpow_neg, zpow_one]⟩
   refine ⟨b, ?_, ?_⟩
-  · rcases Finset.mem_union.mp hbB with h | h
-    · obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp h
+  · rcases 𝔉.mp                hbB with h | h
+    · obtain ⟨s, hs, rfl⟩ := 𝒻.mp                h
       have h1 : (rowP hbal σ (eU w s).1) ∈ B := by
-        rw [rowP_eU]; exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨s, hs, rfl⟩)
+        rw [rowP_eU]; exact 𝔱                      _ (𝒻.mpr                ⟨s, hs, rfl⟩)
       have h2 : (colP hbal τ (eU w s).1) ∈ B := by
         rw [colP_eU]
-        refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨π s, hOπ s hs, ?_⟩)
+        refine 𝔱                      _ (𝒻.mpr                ⟨π s, hOπ s hs, ?_⟩)
         simp [hπ]
       exact ⟨lt_of_le_of_ne (hmax _ h1) (letter_rowP_ne hbal σ _),
         lt_of_le_of_ne (hmax _ h2) (letter_colP_ne hbal τ _)⟩
-    · obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp h
+    · obtain ⟨s, hs, rfl⟩ := 𝒻.mp                h
       have h1 : (rowP hbal σ (eV w hbal (σ s)).1) ∈ B := by
         rw [rowP_eV]; simp only [Equiv.symm_apply_apply]
-        exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨s, hs, rfl⟩)
+        exact 𝓭                     _ (𝒻.mpr                ⟨s, hs, rfl⟩)
       have h2 : (colP hbal τ (eV w hbal (σ s)).1) ∈ B := by
         rw [colP_eV]
-        refine Finset.mem_union_left _ (Finset.mem_image.mpr ⟨π.symm s, hOπi s hs, ?_⟩)
+        refine 𝓭                     _ (𝒻.mpr                ⟨π.symm s, hOπi s hs, ?_⟩)
         have : π.symm s = τ.symm (σ s) := by
           rw [hπ]; simp [Equiv.Perm.mul_def, Equiv.Perm.inv_def]
         simp only [this]
       exact ⟨lt_of_le_of_ne (hmax _ h1) (letter_rowP_ne hbal σ _),
         lt_of_le_of_ne (hmax _ h2) (letter_colP_ne hbal τ _)⟩
-  · rcases Finset.mem_union.mp hbB with h | h
-    · obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp h
+  · rcases 𝔉.mp                hbB with h | h
+    · obtain ⟨s, hs, rfl⟩ := 𝒻.mp                h
       unfold blk
       rw [dif_pos (eU w s).2]
       simp only [Subtype.coe_eta, Equiv.symm_apply_apply]
       apply Quotient.sound
-      simp only [hO, Finset.mem_filter, Finset.mem_univ, true_and] at hs
+      simp only [hO, 𝒞                , 𝒥              , true_and] at hs
       exact hs.symm
-    · obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp h
+    · obtain ⟨s, hs, rfl⟩ := 𝒻.mp                h
       unfold blk
       rw [dif_neg (eV w hbal (σ s)).2]
       simp only [Subtype.coe_eta, Equiv.symm_apply_apply]
       apply Quotient.sound
-      simp only [hO, Finset.mem_filter, Finset.mem_univ, true_and] at hs
+      simp only [hO, 𝒞                , 𝒥              , true_and] at hs
       exact hs.symm
 instance instFintypeCycles {n : ℕ} (π : Equiv.Perm (Fin n)) :
     Fintype (Quotient (Equiv.Perm.SameCycle.setoid π)) := by
   classical exact Quotient.fintype _
 lemma card_cycles_le_closed :
-    Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) ≤
-      (Finset.univ.filter fun b : Bx w => closed hbal σ τ b).card := by
+    𝒜            (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) ≤
+      (𝒢.filter           fun b : Bx w => closed hbal σ τ b).card := by
   classical
-  have := Fintype.card_le_of_surjective
+  have := 𝔊                            
     (fun b : {b : Bx w // closed hbal σ τ b} => blk hbal σ τ b.1) (fun q => by
       obtain ⟨b, hb, rfl⟩ := blk_surj_closed hbal σ τ q
       exact ⟨⟨b, hb⟩, rfl⟩)
-  simpa [Fintype.card_subtype] using this
+  simpa [𝒸                   ] using this
 end Blocks
 end
 end OMA.Box
@@ -1650,7 +1670,7 @@ variable {G} (P : Pairing G)
 lemma rowP_letter_ne (b : Bx G) : (P.rowP b).1 ≠ b.1 := fun h => P.rowP_adj b (by rw [h])
 lemma colP_letter_ne (b : Bx G) : (P.colP b).1 ≠ b.1 := fun h => P.colP_adj b (by rw [h])
 def sol (N : ℕ) : Finset (V G → Fin N) :=
-  Finset.univ.filter fun f => (∀ x, f (Sum.inr x) = f (Sum.inr (G.gl x))) ∧
+  𝒢.filter           fun f => (∀ x, f (Sum.inr x) = f (Sum.inr (G.gl x))) ∧
     (∀ b e, f (rowV G b e) = f (rowV G (P.rowP b) e)) ∧
     (∀ b e, f (colV G b e) = f (colV G (P.colP b) e))
 def rel (b b' : Bx G) : Prop := b' = P.rowP b ∨ b' = P.colP b
@@ -1661,38 +1681,38 @@ instance (b : Bx G) : Decidable (closed P b) := by unfold closed; infer_instance
 lemma exists_closed (q : Blk P) : ∃ b, closed P b ∧ (Quotient.mk _ b : Blk P) = q := by
   classical
   obtain ⟨b0, rfl⟩ := Quotient.exists_rep q
-  set B : Finset (Bx G) := Finset.univ.filter fun b => EqvGen (rel P) b0 b with hB
+  set B : Finset (Bx G) := 𝒢.filter           fun b => EqvGen (rel P) b0 b with hB
   have hne : B.Nonempty := ⟨b0, by simp [hB, EqvGen.refl]⟩
   obtain ⟨b, hbB, hmax⟩ := B.exists_max_image (fun b => G.o b.1) hne
   have hb : EqvGen (rel P) b0 b := by simpa [hB] using hbB
   have h1 : P.rowP b ∈ B := by
-    simp only [hB, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [hB, 𝒞                , 𝒥              , true_and]
     exact hb.trans _ _ _ (EqvGen.rel _ _ (Or.inl rfl))
   have h2 : P.colP b ∈ B := by
-    simp only [hB, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [hB, 𝒞                , 𝒥              , true_and]
     exact hb.trans _ _ _ (EqvGen.rel _ _ (Or.inr rfl))
   refine ⟨b, ⟨lt_of_le_of_ne (hmax _ h1) (fun h => rowP_letter_ne P b (G.o.injective h)),
     lt_of_le_of_ne (hmax _ h2) (fun h => colP_letter_ne P b (G.o.injective h))⟩, ?_⟩
   exact Quotient.sound (EqvGen.symm _ _ hb)
-lemma card_blk_le_closed : Fintype.card (Blk P) ≤
-    (Finset.univ.filter fun b : Bx G => closed P b).card := by
+lemma card_blk_le_closed : 𝒜            (Blk P) ≤
+    (𝒢.filter           fun b : Bx G => closed P b).card := by
   classical
-  have := Fintype.card_le_of_surjective
+  have := 𝔊                            
     (fun b : {b : Bx G // closed P b} => (Quotient.mk _ b.1 : Blk P)) (fun q => by
       obtain ⟨b, hb, h⟩ := exists_closed P q
       exact ⟨⟨b, hb⟩, h⟩)
-  simpa [Fintype.card_subtype] using this
+  simpa [𝒸                   ] using this
 lemma sol_row {N : ℕ} {f : V G → Fin N} (hf : f ∈ sol P N) (b : Bx G) (e : Fin 2) :
     f (rowV G b e) = f (rowV G (P.rowP b) e) := by
-  simp only [sol, Finset.mem_filter, Finset.mem_univ, true_and] at hf
+  simp only [sol, 𝒞                , 𝒥              , true_and] at hf
   exact hf.2.1 b e
 lemma sol_col {N : ℕ} {f : V G → Fin N} (hf : f ∈ sol P N) (b : Bx G) (e : Fin 2) :
     f (colV G b e) = f (colV G (P.colP b) e) := by
-  simp only [sol, Finset.mem_filter, Finset.mem_univ, true_and] at hf
+  simp only [sol, 𝒞                , 𝒥              , true_and] at hf
   exact hf.2.2 b e
 lemma sol_gl {N : ℕ} {f : V G → Fin N} (hf : f ∈ sol P N) (x : OS G) :
     f (Sum.inr x) = f (Sum.inr (G.gl x)) := by
-  simp only [sol, Finset.mem_filter, Finset.mem_univ, true_and] at hf
+  simp only [sol, 𝒞                , 𝒥              , true_and] at hf
   exact hf.1 x
 end
 end OMA.Net
@@ -1701,21 +1721,21 @@ section
 namespace OMA.Net
 noncomputable section
 variable {G : Net} (P : Pairing G)
-def start (G : Net) (t : Fin G.n) : ℕ := ∑ t' ∈ Finset.univ.filter (fun t' => G.o t' < G.o t), G.len t'
+def start (G : Net) (t : Fin G.n) : ℕ := ∑ t' ∈ 𝒢.filter           (fun t' => G.o t' < G.o t), G.len t'
 lemma start_add_le {t t' : Fin G.n} (h : G.o t' < G.o t) : start G t' + G.len t' ≤ start G t := by
   unfold start
-  have hsub : insert t' (Finset.univ.filter (fun x => G.o x < G.o t')) ⊆
-      Finset.univ.filter (fun x => G.o x < G.o t) := by
+  have hsub : insert t' (𝒢.filter           (fun x => G.o x < G.o t')) ⊆
+      𝒢.filter           (fun x => G.o x < G.o t) := by
     intro x hx
-    simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+    simp only [𝒶                , 𝒞                , 𝒥              , true_and] at hx ⊢
     rcases hx with rfl | hx
     · exact h
     · exact hx.trans h
-  have hnot : t' ∉ Finset.univ.filter (fun x => G.o x < G.o t') := by simp
-  calc ∑ x ∈ Finset.univ.filter (fun x => G.o x < G.o t'), G.len x + G.len t'
-      = ∑ x ∈ insert t' (Finset.univ.filter (fun x => G.o x < G.o t')), G.len x := by
-        rw [Finset.sum_insert hnot, add_comm]
-    _ ≤ _ := Finset.sum_le_sum_of_subset hsub
+  have hnot : t' ∉ 𝒢.filter           (fun x => G.o x < G.o t') := by simp
+  calc ∑ x ∈ 𝒢.filter           (fun x => G.o x < G.o t'), G.len x + G.len t'
+      = ∑ x ∈ insert t' (𝒢.filter           (fun x => G.o x < G.o t')), G.len x := by
+        rw [Ĺ                 hnot, add_comm]
+    _ ≤ _ := ĸ                           hsub
 def rk : V G → ℕ
   | Sum.inr (t, false, e) => 4 * start G t + e
   | Sum.inl (⟨t, j⟩, e) => 4 * (start G t + j + 1) + e
@@ -1816,7 +1836,7 @@ lemma det_lt (v : V G) (hv : forced P v ∨ ∃ x, v = Sum.inr x ∧ ¬ isNew x)
       · set b : Bx G := ⟨t, ⟨j + 1, hi⟩⟩
         have hb : rowV G b e = Sum.inl (⟨t, j⟩, e) := by
           simp only [rowV, b]; rw [dif_neg (by show ¬ (j.val + 1 = 0); omega)]
-          exact congrArg (fun x => (Sum.inl (⟨t, x⟩, e) : V G)) (Fin.ext (Nat.add_sub_cancel _ _))
+          exact congrArg (fun x => (Sum.inl (⟨t, x⟩, e) : V G)) (Fin.ext (𝓋                  _ _))
         refine ⟨rowV G (P.rowP b) e, ?_, fun f hf => by rw [← hb]; exact sol_row P hf b e⟩
         have h1 := rk_rowV_lt (G := G) hcl.1 e
         have h2 := (rk_lo t (Sum.inl (⟨t, j⟩, e)) (Or.inr (Or.inr (Or.inr (Or.inr ⟨j, e, rfl⟩))))).1
@@ -1850,9 +1870,9 @@ instance (v : V G) : Decidable (free P v) := by
   · exact decidable_of_iff (¬ forced P (Sum.inl v)) (by simp)
   · exact decidable_of_iff (¬ forced P (Sum.inr x) ∧ isNew x) (by simp)
 theorem card_sol_le_free {N : ℕ} :
-    (sol P N).card ≤ N ^ (Finset.univ.filter fun v => free P v).card := by
+    (sol P N).card ≤ N ^ (𝒢.filter           fun v => free P v).card := by
   classical
-  have h := OMA.Count.card_le_pow_of_det rk (sol P N) (Finset.univ.filter fun v => free P v)
+  have h := OMA.Count.card_le_pow_of_det rk (sol P N) (𝒢.filter           fun v => free P v)
     (fun v hv => by
       have hv' : ¬ free P v := by simpa using hv
       obtain ⟨u, hu, h⟩ := det_lt P v (by
@@ -1864,25 +1884,25 @@ theorem card_sol_le_free {N : ℕ} :
   simpa using h
 theorem card_sol_le_free_sub {N : ℕ} (v u : V G) (hv : free P v) (huv : u ≠ v)
     (hu : free P u ∨ rk u < rk v) (heq : ∀ f ∈ sol P N, f v = f u) :
-    (sol P N).card ≤ N ^ ((Finset.univ.filter fun v => free P v).card - 1) := by
+    (sol P N).card ≤ N ^ ((𝒢.filter           fun v => free P v).card - 1) := by
   classical
-  set F := Finset.univ.filter fun v => free P v with hF
+  set F := 𝒢.filter           fun v => free P v with hF
   have hvF : v ∈ F := by simp [hF, hv]
   have h := OMA.Count.card_le_pow_of_det rk (sol P N) (F.erase v) (fun y hy => by
     by_cases hyv : y = v
     · subst hyv
       refine ⟨u, ?_, heq⟩
       rcases hu with hu | hu
-      · exact Or.inl (Finset.mem_erase.mpr ⟨huv, by simp [hF, hu]⟩)
+      · exact Or.inl (𝓰.mpr                ⟨huv, by simp [hF, hu]⟩)
       · exact Or.inr hu
-    · have hy' : ¬ free P y := fun hc => hy (Finset.mem_erase.mpr ⟨hyv, by simp [hF, hc]⟩)
+    · have hy' : ¬ free P y := fun hc => hy (𝓰.mpr                ⟨hyv, by simp [hF, hc]⟩)
       obtain ⟨z, hz, h⟩ := det_lt P y (by
         unfold free at hy'
         by_contra hc
         push Not at hc
         exact hy' ⟨hc.1, hc.2⟩)
       exact ⟨z, Or.inr hz, h⟩)
-  rw [Fintype.card_fin, Finset.card_erase_of_mem hvF] at h
+  rw [𝒿               , 𝕠                        hvF] at h
   exact h
 end
 end OMA.Net
@@ -1890,66 +1910,66 @@ namespace OMA.Net
 noncomputable section
 variable {G : Net} (P : Pairing G)
 def newOuter (G : Net) (t : Fin G.n) : ℕ :=
-  (Finset.univ.filter fun se : Bool × Fin 2 => isNew (G := G) (t, se.1, se.2)).card
+  (𝒢.filter           fun se : Bool × Fin 2 => isNew (G := G) (t, se.1, se.2)).card
 def loss (G : Net) : ℕ := ∑ t, (2 - newOuter G t)
 lemma path_facts (L : ℕ) (P : Finset ℕ) (hP : ∀ i ∈ P, i < L) :
-    P.card ≤ ((Finset.range (L - 1)).filter (fun j => j ∈ P ∨ j + 1 ∈ P)).card +
+    P.card ≤ ((𝒪            (L - 1)).filter (fun j => j ∈ P ∨ j + 1 ∈ P)).card +
       (if L - 1 ∈ P then 1 else 0) ∧
-    P.card ≤ ((Finset.range (L - 1)).filter (fun j => j ∈ P ∨ j + 1 ∈ P)).card +
+    P.card ≤ ((𝒪            (L - 1)).filter (fun j => j ∈ P ∨ j + 1 ∈ P)).card +
       (if 0 ∈ P then 1 else 0) := by
-  set A := (Finset.range (L - 1)).filter (fun j => j ∈ P ∨ j + 1 ∈ P) with hA
-  have h1 : (P.filter (· < L - 1)).card ≤ A.card := Finset.card_le_card (by
+  set A := (𝒪            (L - 1)).filter (fun j => j ∈ P ∨ j + 1 ∈ P) with hA
+  have h1 : (P.filter (· < L - 1)).card ≤ A.card := 𝒷                   (by
     intro j hj
-    simp only [Finset.mem_filter, Finset.mem_range, hA] at hj ⊢
+    simp only [𝒞                , 𝒬               , hA] at hj ⊢
     exact ⟨hj.2, Or.inl hj.1⟩)
   have h2 : (P.filter (1 ≤ ·)).card ≤ A.card := by
-    refine Finset.card_le_card_of_injOn (fun j => j - 1) ?_ ?_
+    refine 𝕙                            (fun j => j - 1) ?_ ?_
     · intro j hj
-      simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_coe, Finset.mem_filter,
-        Finset.mem_range, hA] at hj ⊢
+      simp only [𝔨                , 𝓶               , 𝕜             , 𝒞                ,
+        𝒬               , hA] at hj ⊢
       have := hP j hj.1
       refine ⟨by omega, Or.inr ?_⟩
-      rw [Nat.sub_add_cancel hj.2]
+      rw [𝔥                  hj.2]
       exact hj.1
     · intro a ha b hb hab
-      simp only [Finset.coe_filter, Set.mem_setOf_eq] at ha hb
+      simp only [𝔨                , 𝓶               ] at ha hb
       simp only at hab
       omega
   have h3 : P.card ≤ (P.filter (· < L - 1)).card + (if L - 1 ∈ P then 1 else 0) := by
-    have := Finset.card_filter_add_card_filter_not (s := P) (fun i => i < L - 1)
+    have := 𝒯                                      (s := P) (fun i => i < L - 1)
     have h4 : (P.filter (fun i => ¬ i < L - 1)).card ≤ (if L - 1 ∈ P then 1 else 0) := by
       split_ifs with hL
-      · refine Finset.card_le_one.mpr fun a ha b hb => ?_
-        simp only [Finset.mem_filter] at ha hb
+      · refine 𝓼.mpr                  fun a ha b hb => ?_
+        simp only [𝒞                ] at ha hb
         have := hP a ha.1; have := hP b hb.1; omega
-      · refine le_of_eq (Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun i hi => ?_))
+      · refine le_of_eq (𝓧.mpr                   (𝓙.mpr                          fun i hi => ?_))
         have := hP i hi
         intro h
         have : i = L - 1 := by omega
         exact hL (this ▸ hi)
     omega
   have h5 : P.card ≤ (P.filter (1 ≤ ·)).card + (if 0 ∈ P then 1 else 0) := by
-    have := Finset.card_filter_add_card_filter_not (s := P) (fun i => 1 ≤ i)
+    have := 𝒯                                      (s := P) (fun i => 1 ≤ i)
     have h4 : (P.filter (fun i => ¬ 1 ≤ i)).card ≤ (if 0 ∈ P then 1 else 0) := by
       split_ifs with h0
-      · refine Finset.card_le_one.mpr fun a ha b hb => ?_
-        simp only [Finset.mem_filter] at ha hb; omega
-      · refine le_of_eq (Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun i hi => ?_))
+      · refine 𝓼.mpr                  fun a ha b hb => ?_
+        simp only [𝒞                ] at ha hb; omega
+      · refine le_of_eq (𝓧.mpr                   (𝓙.mpr                          fun i hi => ?_))
         intro h
         have : i = 0 := by omega
         exact h0 (this ▸ hi)
     omega
   exact ⟨h3.trans (by omega), h5.trans (by omega)⟩
 lemma card_fin_filter_val' (n : ℕ) (p : ℕ → Prop) [DecidablePred p] :
-    Fintype.card {j : Fin n // p j.val} = ((Finset.range n).filter p).card := by
-  rw [Fintype.card_subtype]
-  refine Finset.card_bij (fun j _ => j.val) ?_ ?_ ?_
+    𝒜            {j : Fin n // p j.val} = ((𝒪            n).filter p).card := by
+  rw [𝒸                   ]
+  refine 𝓹               (fun j _ => j.val) ?_ ?_ ?_
   · intro j hj
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
+    simp only [𝒞                , 𝒥              , true_and] at hj
     simp [hj, j.isLt]
   · intro a _ b _ h; exact Fin.ext h
   · intro m hm
-    simp only [Finset.mem_filter, Finset.mem_range] at hm
+    simp only [𝒞                , 𝒬               ] at hm
     exact ⟨⟨m, hm.1⟩, by simp [hm.2], rfl⟩
 abbrev FIdx := Σ t : Fin G.n,
   ({j : Fin (G.len t - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} × Fin 2) ⊕
@@ -1958,7 +1978,7 @@ def fmap : FIdx P → {v : V G // forced P v}
   | ⟨t, Sum.inl ⟨j, e⟩⟩ => ⟨Sum.inl (⟨t, j.1⟩, e), j.2⟩
   | ⟨t, Sum.inr ⟨(false, e), h⟩⟩ => ⟨Sum.inr (t, false, e), h.2, h.1⟩
   | ⟨t, Sum.inr ⟨(true, e), h⟩⟩ => ⟨Sum.inr (t, true, e), h.2, h.1⟩
-lemma fmap_inj : Function.Injective (fmap P) := by
+lemma fmap_inj : 𝒾                  (fmap P) := by
   rintro ⟨t, ⟨⟨j, hj⟩, e⟩ | ⟨⟨s, e⟩, hs⟩⟩ ⟨t', ⟨⟨j', hj'⟩, e'⟩ | ⟨⟨s', e'⟩, hs'⟩⟩ h
   · have h' := congrArg Subtype.val h
     simp only [fmap, Sum.inl.injEq, Prod.mk.injEq] at h'
@@ -1978,23 +1998,23 @@ namespace OMA.Net
 noncomputable section
 variable {G : Net} (P : Pairing G)
 lemma letter_ineq (t : Fin G.n) :
-    2 * ((Finset.range (G.len t)).filter (closedN P t)).card ≤
-      2 * Fintype.card {j : Fin (G.len t - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} +
-      Fintype.card {se : Bool × Fin 2 //
+    2 * ((𝒪            (G.len t)).filter (closedN P t)).card ≤
+      2 * 𝒜            {j : Fin (G.len t - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} +
+      𝒜            {se : Bool × Fin 2 //
         isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)} +
       (2 - newOuter G t) := by
   classical
   set L := G.len t
-  set Pt := (Finset.range L).filter (closedN P t) with hPt
+  set Pt := (𝒪            L).filter (closedN P t) with hPt
   have hL := G.len_pos t
   obtain ⟨f1, f2⟩ := path_facts L Pt (fun i hi => by simp [hPt] at hi; exact hi.1)
-  have hA : Fintype.card {j : Fin (L - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} =
-      ((Finset.range (L - 1)).filter (fun j => j ∈ Pt ∨ j + 1 ∈ Pt)).card := by
+  have hA : 𝒜            {j : Fin (L - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} =
+      ((𝒪            (L - 1)).filter (fun j => j ∈ Pt ∨ j + 1 ∈ Pt)).card := by
     rw [card_fin_filter_val' (L - 1) (fun j => closedN P t j ∨ closedN P t (j + 1))]
     congr 1
-    refine Finset.filter_congr fun j hj => ?_
-    simp only [Finset.mem_range] at hj
-    simp only [hPt, Finset.mem_filter, Finset.mem_range]
+    refine 𝕯                   fun j hj => ?_
+    simp only [𝒬               ] at hj
+    simp only [hPt, 𝒞                , 𝒬               ]
     constructor
     · rintro (h | h)
       · exact Or.inl ⟨by omega, h⟩
@@ -2006,13 +2026,13 @@ lemma letter_ineq (t : Fin G.n) :
   by_cases h0 : (0 ∈ Pt)
   · by_cases hl : (L - 1 ∈ Pt)
     · rw [if_pos hl] at f1
-      have hc0 : closedN P t 0 := (Finset.mem_filter.mp h0).2
-      have hcl : closedN P t (L - 1) := (Finset.mem_filter.mp hl).2
-      have hc : newOuter G t ≤ Fintype.card {se : Bool × Fin 2 //
+      have hc0 : closedN P t 0 := (𝒞.mp                 h0).2
+      have hcl : closedN P t (L - 1) := (𝒞.mp                 hl).2
+      have hc : newOuter G t ≤ 𝒜            {se : Bool × Fin 2 //
           isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then L - 1 else 0)} := by
-        rw [Fintype.card_subtype]
-        refine Finset.card_le_card fun se hse => ?_
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hse ⊢
+        rw [𝒸                   ]
+        refine 𝒷                   fun se hse => ?_
+        simp only [𝒞                , 𝒥              , true_and] at hse ⊢
         refine ⟨hse, ?_⟩
         split_ifs
         · exact hcl
@@ -2022,91 +2042,91 @@ lemma letter_ineq (t : Fin G.n) :
       omega
   · rw [if_neg h0] at f2
     omega
-lemma card_not_new : (Finset.univ.filter fun x : OS G => ¬ isNew x).card = 2 * G.n := by
+lemma card_not_new : (𝒢.filter           fun x : OS G => ¬ isNew x).card = 2 * G.n := by
   classical
-  have hsum := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (OS G)))
+  have hsum := 𝒯                                      (s := (𝒢           : Finset (OS G)))
     (fun x => isNew x)
-  have heq : (Finset.univ.filter fun x : OS G => isNew x).card =
-      (Finset.univ.filter fun x : OS G => ¬ isNew x).card := by
-    refine Finset.card_bij (fun x _ => G.gl x) ?_ ?_ ?_
+  have heq : (𝒢.filter           fun x : OS G => isNew x).card =
+      (𝒢.filter           fun x : OS G => ¬ isNew x).card := by
+    refine 𝓹               (fun x _ => G.gl x) ?_ ?_ ?_
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      simp only [𝒞                , 𝒥              , true_and] at hx ⊢
       rw [isNew_gl_iff]; exact not_not.mpr hx
     · intro x _ y _ h
       have := congrArg G.gl h
       rwa [G.gl_gl, G.gl_gl] at this
     · intro y hy
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
+      simp only [𝒞                , 𝒥              , true_and] at hy
       refine ⟨G.gl y, ?_, G.gl_gl y⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [𝒞                , 𝒥              , true_and]
       rw [isNew_gl_iff]; exact hy
-  have hcard : Fintype.card (OS G) = 4 * G.n := by
-    simp [OS, Fintype.card_prod, Fintype.card_bool, Fintype.card_fin]; ring
-  rw [Finset.card_univ, hcard] at hsum
+  have hcard : 𝒜            (OS G) = 4 * G.n := by
+    simp [OS, 𝓎                , 𝕸                , 𝒿               ]; ring
+  rw [𝓁               , hcard] at hsum
   omega
-lemma card_V : Fintype.card (V G) + 2 * G.n = 2 * Fintype.card (Bx G) + 4 * G.n := by
-  simp only [V, IV, OS, Bx, Fintype.card_sum, Fintype.card_prod, Fintype.card_sigma,
-    Fintype.card_fin, Fintype.card_bool]
+lemma card_V : 𝒜            (V G) + 2 * G.n = 2 * 𝒜            (Bx G) + 4 * G.n := by
+  simp only [V, IV, OS, Bx, 𝔅               , 𝓎                , 𝔙                 ,
+    𝒿               , 𝕸                ]
   have h1 : ∀ t : Fin G.n, G.len t - 1 + 1 = G.len t := fun t => by
     have := G.len_pos t; omega
   have : ∑ t : Fin G.n, (G.len t - 1) + G.n = ∑ t : Fin G.n, G.len t := by
     calc ∑ t : Fin G.n, (G.len t - 1) + G.n = ∑ t : Fin G.n, (G.len t - 1) + ∑ _t : Fin G.n, 1 := by
           simp
-      _ = ∑ t : Fin G.n, (G.len t - 1 + 1) := by rw [Finset.sum_add_distrib]
-      _ = ∑ t : Fin G.n, G.len t := Finset.sum_congr rfl fun t _ => h1 t
+      _ = ∑ t : Fin G.n, (G.len t - 1 + 1) := by rw [𝓒                     ]
+      _ = ∑ t : Fin G.n, G.len t := 𝒦                rfl fun t _ => h1 t
   omega
-lemma card_closed_sum : (Finset.univ.filter fun b : Bx G => closed P b).card =
-    ∑ t : Fin G.n, ((Finset.range (G.len t)).filter (closedN P t)).card := by
+lemma card_closed_sum : (𝒢.filter           fun b : Bx G => closed P b).card =
+    ∑ t : Fin G.n, ((𝒪            (G.len t)).filter (closedN P t)).card := by
   classical
   have e : {b : Bx G // closed P b} ≃ Σ t : Fin G.n, {i : Fin (G.len t) // closed P ⟨t, i⟩} :=
     { toFun := fun b => ⟨b.1.1, ⟨b.1.2, b.2⟩⟩
       invFun := fun x => ⟨⟨x.1, x.2.1⟩, x.2.2⟩
       left_inv := fun b => rfl
       right_inv := fun x => rfl }
-  rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_sigma]
-  refine Finset.sum_congr rfl fun t _ => ?_
+  rw [← 𝒸                   , 𝓪                  e, 𝔙                 ]
+  refine 𝒦                rfl fun t _ => ?_
   rw [← card_fin_filter_val']
-  exact Fintype.card_congr (Equiv.subtypeEquivRight fun i => by simp [closedN, i.isLt])
-theorem card_free_le : (Finset.univ.filter fun v => free P v).card + 2 * (Finset.univ.filter
-    fun b : Bx G => closed P b).card ≤ loss G + 2 * Fintype.card (Bx G) := by
+  exact 𝓪                  (Equiv.subtypeEquivRight fun i => by simp [closedN, i.isLt])
+theorem card_free_le : (𝒢.filter           fun v => free P v).card + 2 * (𝒢.filter          
+    fun b : Bx G => closed P b).card ≤ loss G + 2 * 𝒜            (Bx G) := by
   classical
-  have hforced : Fintype.card (FIdx P) ≤ (Finset.univ.filter fun v => forced P v).card := by
-    rw [← Fintype.card_subtype]
-    exact Fintype.card_le_of_injective _ (fmap_inj P)
-  have hFI : Fintype.card (FIdx P) = ∑ t : Fin G.n,
-      (2 * Fintype.card {j : Fin (G.len t - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} +
-        Fintype.card {se : Bool × Fin 2 //
+  have hforced : 𝒜            (FIdx P) ≤ (𝒢.filter           fun v => forced P v).card := by
+    rw [← 𝒸                   ]
+    exact 𝕒                            _ (fmap_inj P)
+  have hFI : 𝒜            (FIdx P) = ∑ t : Fin G.n,
+      (2 * 𝒜            {j : Fin (G.len t - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} +
+        𝒜            {se : Bool × Fin 2 //
           isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)}) := by
-    simp only [FIdx, Fintype.card_sigma, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-    refine Finset.sum_congr rfl fun t _ => ?_
+    simp only [FIdx, 𝔙                 , 𝔅               , 𝓎                , 𝒿               ]
+    refine 𝒦                rfl fun t _ => ?_
     ring
-  have hsum := Finset.sum_le_sum fun t (_ : t ∈ Finset.univ) => letter_ineq P t
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
+  have hsum := 𝔂                 fun t (_ : t ∈ 𝒢          ) => letter_ineq P t
+  simp only [𝓒                     , ← 𝓅             ] at hsum
   rw [← card_closed_sum] at hsum
-  have hpart : (Finset.univ.filter fun v => free P v).card +
-      ((Finset.univ.filter fun v => forced P v).card +
-        (Finset.univ.filter fun x : OS G => ¬ isNew x).card) = Fintype.card (V G) := by
-    have h1 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (V G)))
+  have hpart : (𝒢.filter           fun v => free P v).card +
+      ((𝒢.filter           fun v => forced P v).card +
+        (𝒢.filter           fun x : OS G => ¬ isNew x).card) = 𝒜            (V G) := by
+    have h1 := 𝒯                                      (s := (𝒢           : Finset (V G)))
       (fun v => free P v)
-    rw [Finset.card_univ] at h1
+    rw [𝓁               ] at h1
     rw [← h1]
     congr 1
-    have hdisj : Disjoint (Finset.univ.filter fun v => forced P v)
-        ((Finset.univ.filter fun x : OS G => ¬ isNew x).map ⟨Sum.inr, Sum.inr_injective⟩) := by
-      rw [Finset.disjoint_left]
+    have hdisj : Disjoint (𝒢.filter           fun v => forced P v)
+        ((𝒢.filter           fun x : OS G => ¬ isNew x).map ⟨Sum.inr, Sum.inr_injective⟩) := by
+      rw [𝔹                   ]
       intro v hv hv'
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
-        Function.Embedding.coeFn_mk] at hv hv'
+      simp only [𝒞                , 𝒥              , true_and, 𝔷             ,
+        𝓣                          ] at hv hv'
       obtain ⟨x, hx, rfl⟩ := hv'
       obtain ⟨t, s, e⟩ := x
       cases s
       · exact hx hv.2
       · exact hx hv.2
-    rw [← Finset.card_map (⟨Sum.inr, Sum.inr_injective⟩ : OS G ↪ V G), ← Finset.card_union_of_disjoint hdisj]
+    rw [← 𝖅               (⟨Sum.inr, Sum.inr_injective⟩ : OS G ↪ V G), ← 𝕓                             hdisj]
     congr 1
     ext v
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Finset.mem_map,
-      Function.Embedding.coeFn_mk]
+    simp only [𝒞                , 𝒥              , true_and, 𝔉               , 𝔷             ,
+      𝓣                          ]
     unfold free
     constructor
     · rintro (hf | ⟨x, hx, rfl⟩)
@@ -2123,19 +2143,19 @@ theorem card_free_le : (Finset.univ.filter fun v => free P v).card + 2 * (Finset
   have hV := card_V (G := G)
   have hnn := card_not_new (G := G)
   rw [hFI] at hforced
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at hforced
+  simp only [𝓒                     , ← 𝓅             ] at hforced
   unfold loss
   omega
 theorem net_bound {N : ℕ} (hN : 1 ≤ N) :
-    (sol P N).card ≤ N ^ (loss G + 2 * Fintype.card (Bx G) - 2 * Fintype.card (Blk P)) := by
-  refine (card_sol_le_free P).trans (Nat.pow_le_pow_right hN ?_)
+    (sol P N).card ≤ N ^ (loss G + 2 * 𝒜            (Bx G) - 2 * 𝒜            (Blk P)) := by
+  refine (card_sol_le_free P).trans (𝒽                    hN ?_)
   have h1 := card_free_le P
   have h2 := card_blk_le_closed P
   omega
 theorem net_bound_sub {N : ℕ} (hN : 1 ≤ N) (v u : V G) (hv : free P v) (huv : u ≠ v)
     (hu : free P u ∨ rk u < rk v) (heq : ∀ f ∈ sol P N, f v = f u) :
-    (sol P N).card ≤ N ^ (loss G + 2 * Fintype.card (Bx G) - 2 * Fintype.card (Blk P) - 1) := by
-  refine (card_sol_le_free_sub P v u hv huv hu heq).trans (Nat.pow_le_pow_right hN ?_)
+    (sol P N).card ≤ N ^ (loss G + 2 * 𝒜            (Bx G) - 2 * 𝒜            (Blk P) - 1) := by
+  refine (card_sol_le_free_sub P v u hv huv hu heq).trans (𝒽                    hN ?_)
   have h1 := card_free_le P
   have h2 := card_blk_le_closed P
   omega
@@ -2145,44 +2165,44 @@ namespace OMA.Net
 noncomputable section
 variable {G : Net} (P : Pairing G)
 abbrev fcount (t : Fin G.n) : ℕ :=
-  2 * Fintype.card {j : Fin (G.len t - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} +
-    Fintype.card {se : Bool × Fin 2 //
+  2 * 𝒜            {j : Fin (G.len t - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} +
+    𝒜            {se : Bool × Fin 2 //
       isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)}
-lemma card_parts : (Finset.univ.filter fun v => free P v).card + ∑ t, fcount P t + 2 * G.n ≤
-    Fintype.card (V G) := by
+lemma card_parts : (𝒢.filter           fun v => free P v).card + ∑ t, fcount P t + 2 * G.n ≤
+    𝒜            (V G) := by
   classical
-  have hforced : Fintype.card (FIdx P) ≤ (Finset.univ.filter fun v => forced P v).card := by
-    rw [← Fintype.card_subtype]
-    exact Fintype.card_le_of_injective _ (fmap_inj P)
-  have hFI : Fintype.card (FIdx P) = ∑ t, fcount P t := by
-    simp only [FIdx, fcount, Fintype.card_sigma, Fintype.card_sum, Fintype.card_prod,
-      Fintype.card_fin]
-    refine Finset.sum_congr rfl fun t _ => ?_
+  have hforced : 𝒜            (FIdx P) ≤ (𝒢.filter           fun v => forced P v).card := by
+    rw [← 𝒸                   ]
+    exact 𝕒                            _ (fmap_inj P)
+  have hFI : 𝒜            (FIdx P) = ∑ t, fcount P t := by
+    simp only [FIdx, fcount, 𝔙                 , 𝔅               , 𝓎                ,
+      𝒿               ]
+    refine 𝒦                rfl fun t _ => ?_
     ring
-  have hpart : (Finset.univ.filter fun v => free P v).card +
-      ((Finset.univ.filter fun v => forced P v).card +
-        (Finset.univ.filter fun x : OS G => ¬ isNew x).card) = Fintype.card (V G) := by
-    have h1 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (V G)))
+  have hpart : (𝒢.filter           fun v => free P v).card +
+      ((𝒢.filter           fun v => forced P v).card +
+        (𝒢.filter           fun x : OS G => ¬ isNew x).card) = 𝒜            (V G) := by
+    have h1 := 𝒯                                      (s := (𝒢           : Finset (V G)))
       (fun v => free P v)
-    rw [Finset.card_univ] at h1
+    rw [𝓁               ] at h1
     rw [← h1]
     congr 1
-    have hdisj : Disjoint (Finset.univ.filter fun v => forced P v)
-        ((Finset.univ.filter fun x : OS G => ¬ isNew x).map ⟨Sum.inr, Sum.inr_injective⟩) := by
-      rw [Finset.disjoint_left]
+    have hdisj : Disjoint (𝒢.filter           fun v => forced P v)
+        ((𝒢.filter           fun x : OS G => ¬ isNew x).map ⟨Sum.inr, Sum.inr_injective⟩) := by
+      rw [𝔹                   ]
       intro v hv hv'
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
-        Function.Embedding.coeFn_mk] at hv hv'
+      simp only [𝒞                , 𝒥              , true_and, 𝔷             ,
+        𝓣                          ] at hv hv'
       obtain ⟨x, hx, rfl⟩ := hv'
       obtain ⟨t, s, e⟩ := x
       cases s
       · exact hx hv.2
       · exact hx hv.2
-    rw [← Finset.card_map (⟨Sum.inr, Sum.inr_injective⟩ : OS G ↪ V G), ← Finset.card_union_of_disjoint hdisj]
+    rw [← 𝖅               (⟨Sum.inr, Sum.inr_injective⟩ : OS G ↪ V G), ← 𝕓                             hdisj]
     congr 1
     ext v
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Finset.mem_map,
-      Function.Embedding.coeFn_mk]
+    simp only [𝒞                , 𝒥              , true_and, 𝔉               , 𝔷             ,
+      𝓣                          ]
     unfold free
     constructor
     · rintro (hf | ⟨x, hx, rfl⟩)
@@ -2199,44 +2219,44 @@ lemma card_parts : (Finset.univ.filter fun v => free P v).card + ∑ t, fcount P
   have hnn := card_not_new (G := G)
   omega
 theorem card_free_le_strict (t0 : Fin G.n)
-    (hs : 2 * ((Finset.range (G.len t0)).filter (closedN P t0)).card + 1 ≤
+    (hs : 2 * ((𝒪            (G.len t0)).filter (closedN P t0)).card + 1 ≤
       fcount P t0 + (2 - newOuter G t0)) :
-    (Finset.univ.filter fun v => free P v).card +
-      2 * (Finset.univ.filter fun b : Bx G => closed P b).card + 1 ≤
-      loss G + 2 * Fintype.card (Bx G) := by
+    (𝒢.filter           fun v => free P v).card +
+      2 * (𝒢.filter           fun b : Bx G => closed P b).card + 1 ≤
+      loss G + 2 * 𝒜            (Bx G) := by
   classical
   have hp := card_parts P
   have hV := card_V (G := G)
-  have hle : ∀ t, 2 * ((Finset.range (G.len t)).filter (closedN P t)).card ≤
+  have hle : ∀ t, 2 * ((𝒪            (G.len t)).filter (closedN P t)).card ≤
       fcount P t + (2 - newOuter G t) := fun t => by
     have := letter_ineq P t; simp only [fcount]; omega
-  have hsum : ∑ t, 2 * ((Finset.range (G.len t)).filter (closedN P t)).card + 1 ≤
+  have hsum : ∑ t, 2 * ((𝒪            (G.len t)).filter (closedN P t)).card + 1 ≤
       ∑ t, (fcount P t + (2 - newOuter G t)) := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ t0),
-      ← Finset.add_sum_erase _ _ (Finset.mem_univ t0)]
-    have := Finset.sum_le_sum fun t (_ : t ∈ Finset.univ.erase t0) => hle t
+    rw [← 𝔏                    _ _ (𝒥               t0),
+      ← 𝔏                    _ _ (𝒥               t0)]
+    have := 𝔂                 fun t (_ : t ∈ 𝒢.erase           t0) => hle t
     omega
-  rw [← Finset.mul_sum, ← card_closed_sum, Finset.sum_add_distrib] at hsum
+  rw [← 𝓅             , ← card_closed_sum, 𝓒                     ] at hsum
   unfold loss
   omega
 theorem net_bound_strict {N : ℕ} (hN : 1 ≤ N) (t0 : Fin G.n)
-    (hs : 2 * ((Finset.range (G.len t0)).filter (closedN P t0)).card + 1 ≤
+    (hs : 2 * ((𝒪            (G.len t0)).filter (closedN P t0)).card + 1 ≤
       fcount P t0 + (2 - newOuter G t0)) :
-    (sol P N).card ≤ N ^ (loss G + 2 * Fintype.card (Bx G) - 2 * Fintype.card (Blk P) - 1) := by
-  refine (card_sol_le_free P).trans (Nat.pow_le_pow_right hN ?_)
+    (sol P N).card ≤ N ^ (loss G + 2 * 𝒜            (Bx G) - 2 * 𝒜            (Blk P) - 1) := by
+  refine (card_sol_le_free P).trans (𝒽                    hN ?_)
   have h1 := card_free_le_strict P t0 hs
   have h2 := card_blk_le_closed P
   omega
 lemma card_A_eq (t : Fin G.n) :
-    Fintype.card {j : Fin (G.len t - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} =
-      ((Finset.range (G.len t - 1)).filter (fun j =>
-        j ∈ (Finset.range (G.len t)).filter (closedN P t) ∨
-          j + 1 ∈ (Finset.range (G.len t)).filter (closedN P t))).card := by
+    𝒜            {j : Fin (G.len t - 1) // closedN P t j.val ∨ closedN P t (j.val + 1)} =
+      ((𝒪            (G.len t - 1)).filter (fun j =>
+        j ∈ (𝒪            (G.len t)).filter (closedN P t) ∨
+          j + 1 ∈ (𝒪            (G.len t)).filter (closedN P t))).card := by
   rw [card_fin_filter_val' (G.len t - 1) (fun j => closedN P t j ∨ closedN P t (j + 1))]
   congr 1
-  refine Finset.filter_congr fun j hj => ?_
-  simp only [Finset.mem_range] at hj
-  simp only [Finset.mem_filter, Finset.mem_range]
+  refine 𝕯                   fun j hj => ?_
+  simp only [𝒬               ] at hj
+  simp only [𝒞                , 𝒬               ]
   constructor
   · rintro (h | h)
     · exact Or.inl ⟨by omega, h⟩
@@ -2246,16 +2266,16 @@ lemma card_A_eq (t : Fin G.n) :
     · exact Or.inr h.2
 lemma strict_of_last (t : Fin G.n) (h0 : ¬ closedN P t 0) (e : Fin 2) (he : isNew (t, true, e))
     (hL : closedN P t (G.len t - 1)) :
-    2 * ((Finset.range (G.len t)).filter (closedN P t)).card + 1 ≤
+    2 * ((𝒪            (G.len t)).filter (closedN P t)).card + 1 ≤
       fcount P t + (2 - newOuter G t) := by
   classical
-  set Pt := (Finset.range (G.len t)).filter (closedN P t) with hPt
-  obtain ⟨-, f2⟩ := path_facts (G.len t) Pt (fun i hi => (Finset.mem_range.mp (Finset.mem_filter.mp hi).1))
-  have h0' : 0 ∉ Pt := fun h => h0 (Finset.mem_filter.mp h).2
+  set Pt := (𝒪            (G.len t)).filter (closedN P t) with hPt
+  obtain ⟨-, f2⟩ := path_facts (G.len t) Pt (fun i hi => (𝒬.mp                (𝒞.mp                 hi).1))
+  have h0' : 0 ∉ Pt := fun h => h0 (𝒞.mp                 h).2
   rw [if_neg h0'] at f2
-  have hc : 1 ≤ Fintype.card {se : Bool × Fin 2 //
+  have hc : 1 ≤ 𝒜            {se : Bool × Fin 2 //
       isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)} :=
-    Fintype.card_pos_iff.mpr ⟨⟨(true, e), he, by simpa using hL⟩⟩
+    𝔵.mpr                    ⟨⟨(true, e), he, by simpa using hL⟩⟩
   have hA := card_A_eq P t
   rw [← hPt] at hA
   simp only [fcount]
@@ -2263,16 +2283,16 @@ lemma strict_of_last (t : Fin G.n) (h0 : ¬ closedN P t 0) (e : Fin 2) (he : isN
   omega
 lemma strict_of_first (t : Fin G.n) (hL : ¬ closedN P t (G.len t - 1)) (e : Fin 2)
     (he : isNew (t, false, e)) (h0 : closedN P t 0) :
-    2 * ((Finset.range (G.len t)).filter (closedN P t)).card + 1 ≤
+    2 * ((𝒪            (G.len t)).filter (closedN P t)).card + 1 ≤
       fcount P t + (2 - newOuter G t) := by
   classical
-  set Pt := (Finset.range (G.len t)).filter (closedN P t) with hPt
-  obtain ⟨f1, -⟩ := path_facts (G.len t) Pt (fun i hi => (Finset.mem_range.mp (Finset.mem_filter.mp hi).1))
-  have hL' : G.len t - 1 ∉ Pt := fun h => hL (Finset.mem_filter.mp h).2
+  set Pt := (𝒪            (G.len t)).filter (closedN P t) with hPt
+  obtain ⟨f1, -⟩ := path_facts (G.len t) Pt (fun i hi => (𝒬.mp                (𝒞.mp                 hi).1))
+  have hL' : G.len t - 1 ∉ Pt := fun h => hL (𝒞.mp                 h).2
   rw [if_neg hL'] at f1
-  have hc : 1 ≤ Fintype.card {se : Bool × Fin 2 //
+  have hc : 1 ≤ 𝒜            {se : Bool × Fin 2 //
       isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)} :=
-    Fintype.card_pos_iff.mpr ⟨⟨(false, e), he, by simpa using h0⟩⟩
+    𝔵.mpr                    ⟨⟨(false, e), he, by simpa using h0⟩⟩
   have hA := card_A_eq P t
   rw [← hPt] at hA
   simp only [fcount]
@@ -2373,8 +2393,8 @@ end OMA.Box
 namespace OMA.Box
 noncomputable section
 open OMA.Net
-variable {N : ℕ} {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-  (σ τ : Equiv.Perm (Fin (Fintype.card (BU w))))
+variable {N : ℕ} {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+  (σ τ : Equiv.Perm (Fin (𝒜            (BU w))))
 lemma rowP_rowP (b : Bx w) : rowP hbal σ (rowP hbal σ b) = b := by
   by_cases h : (w.get b.1).2 = false
   · obtain ⟨s, rfl⟩ : ∃ s, (eU w s).1 = b := ⟨(eU w).symm ⟨b, h⟩, by simp⟩
@@ -2401,7 +2421,7 @@ lemma toNet_rowV (x : NVar w → Fin N) (b : Bx w) (e : Fin 2) :
     toNet x (rowV (wnet w) b e) = x (rowVar b e) := by
   unfold rowV rowVar
   split_ifs with h
-  · simp only [toNet, varAt, Bool.false_eq_true, if_false]
+  · simp only [toNet, varAt, 𝔤                 , if_false]
     congr 1
     rw [show b.2.castSucc = 0 from Fin.ext (by simp [h])]
     exact (chainVar_zero w b.1 e).symm
@@ -2448,9 +2468,9 @@ lemma ofNet_toNet (x : NVar w → Fin N) : ofNet (toNet x) = x := by
 theorem card_solSet_eq_sol :
     (solSet w N hbal σ τ).card = (sol (wpair hbal σ τ) N).card := by
   classical
-  refine Finset.card_bij (fun x _ => toNet x) ?_ ?_ ?_
+  refine 𝓹               (fun x _ => toNet x) ?_ ?_ ?_
   · intro x hx
-    simp only [sol, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [sol, 𝒞                , 𝒥              , true_and]
     refine ⟨fun y => ?_, fun b e => ?_, fun b e => ?_⟩
     · simp only [toNet]
       exact congrArg x (varAt_wgl y).symm
@@ -2462,9 +2482,9 @@ theorem card_solSet_eq_sol :
     have := congrArg ofNet h
     rwa [ofNet_toNet, ofNet_toNet] at this
   · intro f hf
-    simp only [sol, Finset.mem_filter, Finset.mem_univ, true_and] at hf
+    simp only [sol, 𝒞                , 𝒥              , true_and] at hf
     refine ⟨ofNet f, ?_, toNet_ofNet hf.1⟩
-    simp only [solSet, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [solSet, 𝒞                , 𝒥              , true_and]
     have hT := toNet_ofNet hf.1
     refine ⟨fun s e => ?_, fun s e => ?_⟩
     · have h1 := hf.2.1 (eU w s).1 e
@@ -2489,7 +2509,7 @@ open OMA.Net
 def rotFun {r : ℕ} (m : Fin r) (t : Fin r) : Fin r :=
   ⟨if m.val ≤ t.val then t.val - m.val else t.val + r - m.val, by
     have := t.isLt; have := m.isLt; split_ifs <;> omega⟩
-lemma rotFun_inj {r : ℕ} (m : Fin r) : Function.Injective (rotFun m) := by
+lemma rotFun_inj {r : ℕ} (m : Fin r) : 𝒾                  (rotFun m) := by
   intro a b h
   have h' := congrArg Fin.val h
   simp only [rotFun] at h'
@@ -2497,11 +2517,11 @@ lemma rotFun_inj {r : ℕ} (m : Fin r) : Function.Injective (rotFun m) := by
   apply Fin.ext
   split_ifs at h' <;> omega
 def rotO {r : ℕ} (m : Fin r) : Equiv.Perm (Fin r) :=
-  Equiv.ofBijective (rotFun m) (Finite.injective_iff_bijective.mp (rotFun_inj m))
+  Equiv.ofBijective (rotFun m) (𝓨.mp                              (rotFun_inj m))
 lemma rotO_val {r : ℕ} (m t : Fin r) :
     (rotO m t).val = if m.val ≤ t.val then t.val - m.val else t.val + r - m.val := rfl
-variable {N : ℕ} {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-  (σ τ : Equiv.Perm (Fin (Fintype.card (BU w))))
+variable {N : ℕ} {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+  (σ τ : Equiv.Perm (Fin (𝒜            (BU w))))
 def wnetR (w : List Letter) (m : Fin w.length) : Net := { wnet w with o := rotO m }
 def wpairR (m : Fin w.length) : Pairing (wnetR w m) where
   rowP := rowP hbal σ
@@ -2541,8 +2561,8 @@ lemma blk_colP (b : Bx w) : blk hbal σ τ (colP hbal τ b) = blk hbal σ τ b :
     apply Quotient.sound
     exact ⟨1, by simp [Equiv.Perm.mul_def, Equiv.Perm.inv_def]⟩
 lemma card_cycles_le_blk :
-    Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) ≤
-      Fintype.card (Blk (wpair hbal σ τ)) := by
+    𝒜            (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) ≤
+      𝒜            (Blk (wpair hbal σ τ)) := by
   classical
   have hcompat : ∀ a b : Bx w, Relation.EqvGen (rel (wpair hbal σ τ)) a b →
       blk hbal σ τ a = blk hbal σ τ b := by
@@ -2557,7 +2577,7 @@ lemma card_cycles_le_blk :
     | trans x y z _ _ ih1 ih2 => exact ih1.trans ih2
   let g : Blk (wpair hbal σ τ) → Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ)) :=
     Quotient.lift (blk hbal σ τ) hcompat
-  refine Fintype.card_le_of_surjective g fun q => ?_
+  refine 𝔊                             g fun q => ?_
   obtain ⟨s, rfl⟩ := Quotient.exists_rep q
   refine ⟨Quotient.mk _ (eU w s).1, ?_⟩
   show blk hbal σ τ (eU w s).1 = _
@@ -2587,10 +2607,10 @@ lemma newOuter_ge (m t : Fin w.length) (hr : 2 ≤ w.length) (h : nxt t ≠ m) :
   classical
   unfold newOuter
   have hsub : ({(rslot w t 0).2, (rslot w t 1).2} : Finset (Bool × Fin 2)) ⊆
-      Finset.univ.filter fun se : Bool × Fin 2 => isNew (G := wnetR w m) (t, se.1, se.2) := by
+      𝒢.filter           fun se : Bool × Fin 2 => isNew (G := wnetR w m) (t, se.1, se.2) := by
     intro se hse
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hse
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒶                , 𝒵                   ] at hse
+    simp only [𝒞                , 𝒥              , true_and]
     rcases hse with rfl | rfl
     · have := rslot_new m t hr h 0
       have e0 : ((t, (rslot w t 0).2.1, (rslot w t 0).2.2) : OS (wnetR w m)) = rslot w t 0 :=
@@ -2604,13 +2624,13 @@ lemma newOuter_ge (m t : Fin w.length) (hr : 2 ≤ w.length) (h : nxt t ≠ m) :
     intro he
     apply rslot_inj (w := w) t
     exact Prod.ext ((rslot_fst t 0).trans (rslot_fst t 1).symm) he
-  have := Finset.card_le_card hsub
-  rw [Finset.card_pair hne] at this
+  have := 𝒷                   hsub
+  rw [𝓱                hne] at this
   exact this
 lemma loss_le (m : Fin w.length) (hr : 2 ≤ w.length) : loss (wnetR w m) ≤ 2 := by
   classical
   unfold loss
-  rw [Finset.sum_eq_single (prv m : Fin (wnetR w m).n)]
+  rw [𝓀                    (prv m : Fin (wnetR w m).n)]
   · omega
   · intro t _ ht
     have h : nxt t ≠ m := fun e => ht (by rw [← e]; exact (prv_nxt _).symm)
@@ -2619,22 +2639,22 @@ lemma loss_le (m : Fin w.length) (hr : 2 ≤ w.length) : loss (wnetR w m) ≤ 2 
     omega
   · simp
 include hbal in
-lemma card_Bx_eq : Fintype.card (Bx w) = 2 * Fintype.card (BU w) := by
-  have := Fintype.card_subtype_compl (fun b : Bx w => (w.get b.1).2 = false)
-  have h2 : Fintype.card {b : Bx w // ¬ (w.get b.1).2 = false} = Fintype.card (BV w) := rfl
-  have h3 : Fintype.card {b : Bx w // (w.get b.1).2 = false} ≤ Fintype.card (Bx w) :=
-    Fintype.card_subtype_le _
-  have h4 : Fintype.card {b : Bx w // (w.get b.1).2 = false} = Fintype.card (BU w) := rfl
+lemma card_Bx_eq : 𝒜            (Bx w) = 2 * 𝒜            (BU w) := by
+  have := ĉ                          (fun b : Bx w => (w.get b.1).2 = false)
+  have h2 : 𝒜            {b : Bx w // ¬ (w.get b.1).2 = false} = 𝒜            (BV w) := rfl
+  have h3 : 𝒜            {b : Bx w // (w.get b.1).2 = false} ≤ 𝒜            (Bx w) :=
+    Ĉ                       _
+  have h4 : 𝒜            {b : Bx w // (w.get b.1).2 = false} = 𝒜            (BU w) := rfl
   rw [h2] at this
   omega
 theorem word_bound (m : Fin w.length) (hr : 2 ≤ w.length) (hN : 1 ≤ N) :
-    (sol (wpairR hbal σ τ m) N).card ≤ N ^ (2 + 4 * Fintype.card (BU w) -
-      2 * Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ)))) := by
-  refine (net_bound (wpairR hbal σ τ m) hN).trans (Nat.pow_le_pow_right hN ?_)
+    (sol (wpairR hbal σ τ m) N).card ≤ N ^ (2 + 4 * 𝒜            (BU w) -
+      2 * 𝒜            (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ)))) := by
+  refine (net_bound (wpairR hbal σ τ m) hN).trans (𝒽                    hN ?_)
   have h1 := loss_le m hr
-  have h2 : Fintype.card (Net.Bx (wnetR w m)) = 2 * Fintype.card (BU w) := card_Bx_eq hbal
+  have h2 : 𝒜            (Net.Bx (wnetR w m)) = 2 * 𝒜            (BU w) := card_Bx_eq hbal
   have h3 := card_cycles_le_blk hbal σ τ
-  have h4 : Fintype.card (Blk (wpairR hbal σ τ m)) = Fintype.card (Blk (wpair hbal σ τ)) := rfl
+  have h4 : 𝒜            (Blk (wpairR hbal σ τ m)) = 𝒜            (Blk (wpair hbal σ τ)) := rfl
   omega
 end
 end OMA.Box
@@ -2651,53 +2671,53 @@ lemma path_const (L : ℕ) (Pt : Finset ℕ) (h : ∀ j, j + 1 < L → (j ∈ Pt
   | succ i ih => intro hi; rw [← h i hi]; exact ih (by omega)
 lemma path_strict (L : ℕ) (Pt : Finset ℕ) (hP : ∀ i ∈ Pt, i < L) (i : ℕ) (hi : i ∈ Pt)
     (i' : ℕ) (hi' : i' < L) (hni : i' ∉ Pt) :
-    2 * Pt.card + 1 ≤ 2 * ((Finset.range (L - 1)).filter (fun j => j ∈ Pt ∨ j + 1 ∈ Pt)).card +
+    2 * Pt.card + 1 ≤ 2 * ((𝒪            (L - 1)).filter (fun j => j ∈ Pt ∨ j + 1 ∈ Pt)).card +
       ((if 0 ∈ Pt then 1 else 0) + (if L - 1 ∈ Pt then 1 else 0)) := by
   classical
-  set A := (Finset.range (L - 1)).filter (fun j => j ∈ Pt ∨ j + 1 ∈ Pt) with hA
+  set A := (𝒪            (L - 1)).filter (fun j => j ∈ Pt ∨ j + 1 ∈ Pt) with hA
   set P1 := Pt.filter (· < L - 1) with hP1
   set P2 := (Pt.filter (1 ≤ ·)).image (· - 1) with hP2
   have s1 : P1 ⊆ A := by
     intro j hj
-    simp only [hP1, Finset.mem_filter] at hj
-    simp only [hA, Finset.mem_filter, Finset.mem_range]
+    simp only [hP1, 𝒞                ] at hj
+    simp only [hA, 𝒞                , 𝒬               ]
     exact ⟨hj.2, Or.inl hj.1⟩
   have s2 : P2 ⊆ A := by
     intro j hj
-    simp only [hP2, Finset.mem_image, Finset.mem_filter] at hj
+    simp only [hP2, 𝒻               , 𝒞                ] at hj
     obtain ⟨m, ⟨hm, hm1⟩, rfl⟩ := hj
     have := hP m hm
-    simp only [hA, Finset.mem_filter, Finset.mem_range]
+    simp only [hA, 𝒞                , 𝒬               ]
     refine ⟨by omega, Or.inr ?_⟩
-    rw [Nat.sub_add_cancel hm1]; exact hm
+    rw [𝔥                  hm1]; exact hm
   have c2 : P2.card = (Pt.filter (1 ≤ ·)).card := by
     rw [hP2]
-    refine Finset.card_image_of_injOn ?_
+    refine 𝕝                          ?_
     intro a ha b hb hab
-    simp only [Finset.coe_filter, Set.mem_setOf_eq] at ha hb
+    simp only [𝔨                , 𝓶               ] at ha hb
     simp only at hab
     omega
   have h3 : Pt.card ≤ P1.card + (if L - 1 ∈ Pt then 1 else 0) := by
-    have := Finset.card_filter_add_card_filter_not (s := Pt) (fun i => i < L - 1)
+    have := 𝒯                                      (s := Pt) (fun i => i < L - 1)
     rw [← hP1] at this
     have h4 : (Pt.filter (fun i => ¬ i < L - 1)).card ≤ (if L - 1 ∈ Pt then 1 else 0) := by
       split_ifs with hL
-      · refine Finset.card_le_one.mpr fun a ha b hb => ?_
-        simp only [Finset.mem_filter] at ha hb
+      · refine 𝓼.mpr                  fun a ha b hb => ?_
+        simp only [𝒞                ] at ha hb
         have := hP a ha.1; have := hP b hb.1; omega
-      · refine le_of_eq (Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun i hi => ?_))
+      · refine le_of_eq (𝓧.mpr                   (𝓙.mpr                          fun i hi => ?_))
         have := hP i hi
         intro h
         have : i = L - 1 := by omega
         exact hL (this ▸ hi)
     omega
   have h5 : Pt.card ≤ (Pt.filter (1 ≤ ·)).card + (if 0 ∈ Pt then 1 else 0) := by
-    have := Finset.card_filter_add_card_filter_not (s := Pt) (fun i => 1 ≤ i)
+    have := 𝒯                                      (s := Pt) (fun i => 1 ≤ i)
     have h4 : (Pt.filter (fun i => ¬ 1 ≤ i)).card ≤ (if 0 ∈ Pt then 1 else 0) := by
       split_ifs with h0
-      · refine Finset.card_le_one.mpr fun a ha b hb => ?_
-        simp only [Finset.mem_filter] at ha hb; omega
-      · refine le_of_eq (Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun i hi => ?_))
+      · refine 𝓼.mpr                  fun a ha b hb => ?_
+        simp only [𝒞                ] at ha hb; omega
+      · refine le_of_eq (𝓧.mpr                   (𝓙.mpr                          fun i hi => ?_))
         intro h
         have : i = 0 := by omega
         exact h0 (this ▸ hi)
@@ -2707,7 +2727,7 @@ lemma path_strict (L : ℕ) (Pt : Finset ℕ) (hP : ∀ i ∈ Pt, i < L) (i : �
     apply hni
     have hc := path_const L Pt (fun j hj => by
       have hj' : j ∈ P1 ↔ j ∈ P2 := by rw [heq]
-      simp only [hP1, hP2, Finset.mem_filter, Finset.mem_image] at hj'
+      simp only [hP1, hP2, 𝒞                , 𝒻               ] at hj'
       constructor
       · intro hjP
         obtain ⟨m, ⟨hm, hm1⟩, hmj⟩ := hj'.mp ⟨hjP, by omega⟩
@@ -2719,101 +2739,101 @@ lemma path_strict (L : ℕ) (Pt : Finset ℕ) (hP : ∀ i ∈ Pt, i < L) (i : �
     exact (hc i' hi').mpr ((hc i this).mp hi)
   have hlt : P1.card + P2.card < 2 * A.card := by
     by_cases h1 : P1 = A
-    · have hs : P2 ⊂ A := Finset.ssubset_iff_subset_ne.mpr ⟨s2, fun h => hne (h1.trans h.symm)⟩
-      have := Finset.card_lt_card hs
-      have := Finset.card_le_card s1
+    · have hs : P2 ⊂ A := 𝕘.mpr                            ⟨s2, fun h => hne (h1.trans h.symm)⟩
+      have := 𝕱                   hs
+      have := 𝒷                   s1
       omega
-    · have hs : P1 ⊂ A := Finset.ssubset_iff_subset_ne.mpr ⟨s1, h1⟩
-      have := Finset.card_lt_card hs
-      have := Finset.card_le_card s2
+    · have hs : P1 ⊂ A := 𝕘.mpr                            ⟨s1, h1⟩
+      have := 𝕱                   hs
+      have := 𝒷                   s2
       omega
   omega
 lemma strict_of_partial (t : Fin G.n) (e0 e1 : Fin 2) (he0 : isNew (t, false, e0))
     (he1 : isNew (t, true, e1)) (i : ℕ) (hi : closedN P t i) (i' : ℕ) (hi' : i' < G.len t)
     (hni : ¬ closedN P t i') :
-    2 * ((Finset.range (G.len t)).filter (closedN P t)).card + 1 ≤
+    2 * ((𝒪            (G.len t)).filter (closedN P t)).card + 1 ≤
       fcount P t + (2 - newOuter G t) := by
   classical
-  have hmem : ∀ j, j ∈ (Finset.range (G.len t)).filter (closedN P t) ↔ closedN P t j := fun j => by
-    simp only [Finset.mem_filter, Finset.mem_range]
+  have hmem : ∀ j, j ∈ (𝒪            (G.len t)).filter (closedN P t) ↔ closedN P t j := fun j => by
+    simp only [𝒞                , 𝒬               ]
     exact ⟨fun h => h.2, fun h => ⟨by obtain ⟨h', -⟩ := h; exact h', h⟩⟩
-  have key := path_strict (G.len t) ((Finset.range (G.len t)).filter (closedN P t))
-    (fun j hj => Finset.mem_range.mp (Finset.mem_filter.mp hj).1) i ((hmem i).mpr hi) i' hi'
+  have key := path_strict (G.len t) ((𝒪            (G.len t)).filter (closedN P t))
+    (fun j hj => 𝒬.mp                (𝒞.mp                 hj).1) i ((hmem i).mpr hi) i' hi'
     (fun h => hni ((hmem i').mp h))
   have hA := card_A_eq P t
-  have hc : (if 0 ∈ (Finset.range (G.len t)).filter (closedN P t) then 1 else 0) +
-      (if G.len t - 1 ∈ (Finset.range (G.len t)).filter (closedN P t) then 1 else 0) ≤
-      Fintype.card {se : Bool × Fin 2 //
+  have hc : (if 0 ∈ (𝒪            (G.len t)).filter (closedN P t) then 1 else 0) +
+      (if G.len t - 1 ∈ (𝒪            (G.len t)).filter (closedN P t) then 1 else 0) ≤
+      𝒜            {se : Bool × Fin 2 //
         isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)} := by
-    rw [Fintype.card_subtype]
-    have m0 : 0 ∈ (Finset.range (G.len t)).filter (closedN P t) →
-        (false, e0) ∈ (Finset.univ.filter fun se : Bool × Fin 2 =>
+    rw [𝒸                   ]
+    have m0 : 0 ∈ (𝒪            (G.len t)).filter (closedN P t) →
+        (false, e0) ∈ (𝒢.filter           fun se : Bool × Fin 2 =>
           isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)) := fun h => by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [𝒞                , 𝒥              , true_and]
       exact ⟨he0, by simpa using (hmem 0).mp h⟩
-    have m1 : G.len t - 1 ∈ (Finset.range (G.len t)).filter (closedN P t) →
-        (true, e1) ∈ (Finset.univ.filter fun se : Bool × Fin 2 =>
+    have m1 : G.len t - 1 ∈ (𝒪            (G.len t)).filter (closedN P t) →
+        (true, e1) ∈ (𝒢.filter           fun se : Bool × Fin 2 =>
           isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)) := fun h => by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [𝒞                , 𝒥              , true_and]
       exact ⟨he1, by simpa using (hmem _).mp h⟩
     split_ifs with h0 h1 h1
-    · have hsub : ({(false, e0), (true, e1)} : Finset (Bool × Fin 2)) ⊆ (Finset.univ.filter
+    · have hsub : ({(false, e0), (true, e1)} : Finset (Bool × Fin 2)) ⊆ (𝒢.filter          
           fun se : Bool × Fin 2 =>
             isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)) := by
         intro x hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        simp only [𝒶                , 𝒵                   ] at hx
         rcases hx with rfl | rfl
         · exact m0 h0
         · exact m1 h1
-      have := Finset.card_le_card hsub
-      rw [Finset.card_pair (by simp)] at this
+      have := 𝒷                   hsub
+      rw [𝓱                (by simp)] at this
       exact this
-    · exact Finset.card_pos.mpr ⟨_, m0 h0⟩
-    · exact Finset.card_pos.mpr ⟨_, m1 h1⟩
-    · exact Nat.zero_le _
+    · exact 𝔒.mpr               ⟨_, m0 h0⟩
+    · exact 𝔒.mpr               ⟨_, m1 h1⟩
+    · exact 𝖖           _
   simp only [fcount]
   rw [hA]
   omega
 lemma strict_of_four (t : Fin G.n) (hnew : ∀ s e, isNew (t, s, e)) (i : ℕ) (hi : closedN P t i) :
-    2 * ((Finset.range (G.len t)).filter (closedN P t)).card + 1 ≤
+    2 * ((𝒪            (G.len t)).filter (closedN P t)).card + 1 ≤
       fcount P t + (2 - newOuter G t) := by
   classical
-  have hmem : ∀ j, j ∈ (Finset.range (G.len t)).filter (closedN P t) ↔ closedN P t j := fun j => by
-    simp only [Finset.mem_filter, Finset.mem_range]
+  have hmem : ∀ j, j ∈ (𝒪            (G.len t)).filter (closedN P t) ↔ closedN P t j := fun j => by
+    simp only [𝒞                , 𝒬               ]
     exact ⟨fun h => h.2, fun h => ⟨by obtain ⟨h', -⟩ := h; exact h', h⟩⟩
   have hA := card_A_eq P t
-  obtain ⟨f1, f2⟩ := path_facts (G.len t) ((Finset.range (G.len t)).filter (closedN P t))
-    (fun j hj => Finset.mem_range.mp (Finset.mem_filter.mp hj).1)
+  obtain ⟨f1, f2⟩ := path_facts (G.len t) ((𝒪            (G.len t)).filter (closedN P t))
+    (fun j hj => 𝒬.mp                (𝒞.mp                 hj).1)
   have hset : ∀ s : Bool, closedN P t (if s then G.len t - 1 else 0) →
-      2 ≤ Fintype.card {se : Bool × Fin 2 //
+      2 ≤ 𝒜            {se : Bool × Fin 2 //
         isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)} := by
     intro s hs
-    rw [Fintype.card_subtype]
-    have hsub : ({(s, 0), (s, 1)} : Finset (Bool × Fin 2)) ⊆ (Finset.univ.filter fun se :
+    rw [𝒸                   ]
+    have hsub : ({(s, 0), (s, 1)} : Finset (Bool × Fin 2)) ⊆ (𝒢.filter           fun se :
         Bool × Fin 2 => isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)) := by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [𝒶                , 𝒵                   ] at hx
+      simp only [𝒞                , 𝒥              , true_and]
       rcases hx with rfl | rfl
       · exact ⟨hnew _ _, hs⟩
       · exact ⟨hnew _ _, hs⟩
-    have := Finset.card_le_card hsub
-    rw [Finset.card_pair (by simp)] at this
+    have := 𝒷                   hsub
+    rw [𝓱                (by simp)] at this
     exact this
   have hset2 : closedN P t 0 → closedN P t (G.len t - 1) →
-      4 ≤ Fintype.card {se : Bool × Fin 2 //
+      4 ≤ 𝒜            {se : Bool × Fin 2 //
         isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)} := by
     intro h0 h1
-    rw [Fintype.card_subtype]
-    have : (Finset.univ.filter fun se : Bool × Fin 2 =>
-        isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)) = Finset.univ := by
+    rw [𝒸                   ]
+    have : (𝒢.filter           fun se : Bool × Fin 2 =>
+        isNew (t, se.1, se.2) ∧ closedN P t (if se.1 then G.len t - 1 else 0)) = 𝒢           := by
       ext ⟨s, e⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+      simp only [𝒞                , 𝒥              , true_and, iff_true]
       refine ⟨hnew _ _, ?_⟩
       cases s
       · simpa using h0
       · simpa using h1
-    rw [this, Finset.card_univ]
+    rw [this, 𝓁               ]
     simp
   simp only [fcount]
   rw [hA]
@@ -2830,65 +2850,65 @@ lemma strict_of_four (t : Fin G.n) (hnew : ∀ s e, isNew (t, s, e)) (i : ℕ) (
       rw [if_neg (fun h => h0 ((hmem 0).mp h))] at f2
       omega
     · have hil : i < G.len t := by obtain ⟨h', -⟩ := hi; exact h'
-      have key := path_strict (G.len t) ((Finset.range (G.len t)).filter (closedN P t))
-        (fun j hj => Finset.mem_range.mp (Finset.mem_filter.mp hj).1) i ((hmem i).mpr hi) 0
+      have key := path_strict (G.len t) ((𝒪            (G.len t)).filter (closedN P t))
+        (fun j hj => 𝒬.mp                (𝒞.mp                 hj).1) i ((hmem i).mpr hi) 0
         (by omega) (fun h => h0 ((hmem 0).mp h))
       rw [if_neg (fun h => h0 ((hmem 0).mp h)), if_neg (fun h => h1 ((hmem _).mp h))] at key
       omega
 lemma blk_lt_closed (b1 b2 : Bx G) (hne : b1 ≠ b2) (h1 : closed P b1) (h2 : closed P b2)
     (hq : (Quotient.mk _ b1 : Blk P) = Quotient.mk _ b2) :
-    Fintype.card (Blk P) + 1 ≤ (Finset.univ.filter fun b : Bx G => closed P b).card := by
+    𝒜            (Blk P) + 1 ≤ (𝒢.filter           fun b : Bx G => closed P b).card := by
   classical
-  have : Fintype.card (Blk P) < Fintype.card {b : Bx G // closed P b} :=
-    Fintype.card_lt_of_surjective_not_injective
+  have : 𝒜            (Blk P) < 𝒜            {b : Bx G // closed P b} :=
+    Č                                          
     (fun b : {b : Bx G // closed P b} => (Quotient.mk _ b.1 : Blk P)) (fun q => by
       obtain ⟨b, hb, h⟩ := exists_closed P q
       exact ⟨⟨b, hb⟩, h⟩)
     (fun hinj => hne (congrArg Subtype.val (hinj (a₁ := ⟨b1, h1⟩) (a₂ := ⟨b2, h2⟩) hq)))
-  rw [Fintype.card_subtype] at this
+  rw [𝒸                   ] at this
   omega
 theorem net_bound_two_closed {N : ℕ} (hN : 1 ≤ N) (b1 b2 : Bx G) (hne : b1 ≠ b2)
     (h1 : closed P b1) (h2 : closed P b2)
     (hq : (Quotient.mk _ b1 : Blk P) = Quotient.mk _ b2) :
-    (sol P N).card ≤ N ^ (loss G + 2 * Fintype.card (Bx G) - 2 * Fintype.card (Blk P) - 1) := by
-  refine (card_sol_le_free P).trans (Nat.pow_le_pow_right hN ?_)
+    (sol P N).card ≤ N ^ (loss G + 2 * 𝒜            (Bx G) - 2 * 𝒜            (Blk P) - 1) := by
+  refine (card_sol_le_free P).trans (𝒽                    hN ?_)
   have hf := card_free_le P
   have hb := blk_lt_closed P b1 b2 hne h1 h2 hq
   omega
 theorem card_le_gain {N : ℕ} (S : Finset (V G → Fin N)) (hS : S ⊆ sol P N) (D : Finset (V G))
     (hD : ∀ v ∈ D, free P v ∧ ∃ u, rk u < rk v ∧ ∀ f ∈ S, f v = f u) :
-    S.card ≤ N ^ ((Finset.univ.filter fun v => free P v).card - D.card) := by
+    S.card ≤ N ^ ((𝒢.filter           fun v => free P v).card - D.card) := by
   classical
-  set F := Finset.univ.filter fun v => free P v with hF
+  set F := 𝒢.filter           fun v => free P v with hF
   have hDF : D ⊆ F := fun v hv => by simp [hF, (hD v hv).1]
   have h := OMA.Count.card_le_pow_of_det rk S (F \ D) (fun y hy => by
     by_cases hyD : y ∈ D
     · obtain ⟨-, u, hu, h⟩ := hD y hyD
       exact ⟨u, Or.inr hu, h⟩
-    · have hy' : ¬ free P y := fun hc => hy (Finset.mem_sdiff.mpr ⟨by simp [hF, hc], hyD⟩)
+    · have hy' : ¬ free P y := fun hc => hy (ņ.mpr                ⟨by simp [hF, hc], hyD⟩)
       obtain ⟨z, hz, h⟩ := det_lt P y (by
         unfold free at hy'
         by_contra hc
         push Not at hc
         exact hy' ⟨hc.1, hc.2⟩)
       exact ⟨z, Or.inr hz, fun f hf => h f (hS hf)⟩)
-  have hc := Finset.card_sdiff_add_card_eq_card hDF
-  rw [Fintype.card_fin, show (F \ D).card = F.card - D.card by omega] at h
+  have hc := ŋ                                  hDF
+  rw [𝒿               , show (F \ D).card = F.card - D.card by omega] at h
   exact h
 theorem net_bound_gain {N : ℕ} (hN : 1 ≤ N) (S : Finset (V G → Fin N)) (hS : S ⊆ sol P N)
     (D : Finset (V G)) (hD : ∀ v ∈ D, free P v ∧ ∃ u, rk u < rk v ∧ ∀ f ∈ S, f v = f u) :
-    S.card ≤ N ^ (loss G + 2 * Fintype.card (Bx G) - 2 * Fintype.card (Blk P) - D.card) := by
-  refine (card_le_gain P S hS D hD).trans (Nat.pow_le_pow_right hN ?_)
+    S.card ≤ N ^ (loss G + 2 * 𝒜            (Bx G) - 2 * 𝒜            (Blk P) - D.card) := by
+  refine (card_le_gain P S hS D hD).trans (𝒽                    hN ?_)
   have h1 := card_free_le P
   have h2 := card_blk_le_closed P
   omega
 theorem net_bound_gain_strict {N : ℕ} (hN : 1 ≤ N) (S : Finset (V G → Fin N)) (hS : S ⊆ sol P N)
     (D : Finset (V G)) (hD : ∀ v ∈ D, free P v ∧ ∃ u, rk u < rk v ∧ ∀ f ∈ S, f v = f u)
     (t0 : Fin G.n)
-    (hs : 2 * ((Finset.range (G.len t0)).filter (closedN P t0)).card + 1 ≤
+    (hs : 2 * ((𝒪            (G.len t0)).filter (closedN P t0)).card + 1 ≤
       fcount P t0 + (2 - newOuter G t0)) :
-    S.card ≤ N ^ (loss G + 2 * Fintype.card (Bx G) - 2 * Fintype.card (Blk P) - D.card - 1) := by
-  refine (card_le_gain P S hS D hD).trans (Nat.pow_le_pow_right hN ?_)
+    S.card ≤ N ^ (loss G + 2 * 𝒜            (Bx G) - 2 * 𝒜            (Blk P) - D.card - 1) := by
+  refine (card_le_gain P S hS D hD).trans (𝒽                    hN ?_)
   have h1 := card_free_le_strict P t0 hs
   have h2 := card_blk_le_closed P
   omega
@@ -2976,14 +2996,14 @@ section
 namespace OMA.Box
 noncomputable section
 open OMA.Net
-abbrev emax (w : List Letter) (σ τ : Equiv.Perm (Fin (Fintype.card (BU w)))) : ℕ :=
-  2 + 4 * Fintype.card (BU w) - 2 * Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ)))
-abbrev small (N : ℕ) (w : List Letter) (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-    (σ τ : Equiv.Perm (Fin (Fintype.card (BU w)))) : Prop :=
+abbrev emax (w : List Letter) (σ τ : Equiv.Perm (Fin (𝒜            (BU w)))) : ℕ :=
+  2 + 4 * 𝒜            (BU w) - 2 * 𝒜            (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ)))
+abbrev small (N : ℕ) (w : List Letter) (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+    (σ τ : Equiv.Perm (Fin (𝒜            (BU w)))) : Prop :=
   (sol (wpair hbal σ τ) N).card ≤ N ^ (emax w σ τ - 1)
 lemma chain_id (k : ℕ) (pos : ℕ → ℕ) (hsurj : ∀ j < k, ∃ i < k, pos i = j)
     (hstep : ∀ a < k, ∀ c < k, pos a + 1 = pos c → a + 1 = c) : ∀ i < k, pos i = i := by
-  rcases Nat.eq_zero_or_pos k with hk | hk
+  rcases 𝔦                  k with hk | hk
   · intro i hi; omega
   obtain ⟨i0, hi0, h0⟩ := hsurj 0 hk
   have claim : ∀ j < k, i0 + j < k ∧ pos (i0 + j) = j := by
@@ -3041,24 +3061,24 @@ lemma rotO_nxt_last {r : ℕ} (t u : Fin r) (h : u ≠ t) :
   have := t.isLt
   rw [rotO_val, rotO_val, nxt_val]
   split_ifs <;> omega
-variable {N : ℕ} {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-  (σ τ : Equiv.Perm (Fin (Fintype.card (BU w))))
+variable {N : ℕ} {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+  (σ τ : Equiv.Perm (Fin (𝒜            (BU w))))
 lemma exp_le (m : Fin w.length) (hr : 2 ≤ w.length) :
-    loss (wnetR w m) + 2 * Fintype.card (Net.Bx (wnetR w m)) -
-      2 * Fintype.card (Blk (wpairR hbal σ τ m)) - 1 ≤ emax w σ τ - 1 := by
+    loss (wnetR w m) + 2 * 𝒜            (Net.Bx (wnetR w m)) -
+      2 * 𝒜            (Blk (wpairR hbal σ τ m)) - 1 ≤ emax w σ τ - 1 := by
   have h1 := loss_le m hr
-  have h2 : Fintype.card (Net.Bx (wnetR w m)) = 2 * Fintype.card (BU w) := card_Bx_eq hbal
+  have h2 : 𝒜            (Net.Bx (wnetR w m)) = 2 * 𝒜            (BU w) := card_Bx_eq hbal
   have h3 := card_cycles_le_blk hbal σ τ
-  have h4 : Fintype.card (Blk (wpairR hbal σ τ m)) = Fintype.card (Blk (wpair hbal σ τ)) := rfl
+  have h4 : 𝒜            (Blk (wpairR hbal σ τ m)) = 𝒜            (Blk (wpair hbal σ τ)) := rfl
   rw [h2, h4]
-  show _ ≤ 2 + 4 * Fintype.card (BU w) -
-    2 * Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) - 1
+  show _ ≤ 2 + 4 * 𝒜            (BU w) -
+    2 * 𝒜            (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) - 1
   omega
 lemma small_of (m : Fin w.length) (hr : 2 ≤ w.length) (hN : 1 ≤ N)
     (h : (sol (wpairR hbal σ τ m) N).card ≤ N ^ (loss (wnetR w m) +
-      2 * Fintype.card (Net.Bx (wnetR w m)) - 2 * Fintype.card (Blk (wpairR hbal σ τ m)) - 1)) :
+      2 * 𝒜            (Net.Bx (wnetR w m)) - 2 * 𝒜            (Blk (wpairR hbal σ τ m)) - 1)) :
     small N w hbal σ τ :=
-  h.trans (Nat.pow_le_pow_right hN (exp_le hbal σ τ m hr))
+  h.trans (𝒽                    hN (exp_le hbal σ τ m hr))
 lemma closed_R (m t : Fin w.length) (i : Fin (len (w.get t))) :
     Net.closed (wpairR hbal σ τ m) ⟨t, i⟩ ↔
       (rotO m (rowP hbal σ ⟨t, i⟩).1).val < (rotO m t).val ∧
@@ -3102,16 +3122,16 @@ theorem step1 (hr : 2 ≤ w.length) (hN : 1 ≤ N) (hk : (w.get ⟨0, h0⟩).1 �
   classical
   have hlen := len_pos (w.get ⟨0, h0⟩)
   set S0 : Finset (Fin w.length) :=
-    (Finset.univ.image fun i : Fin (len (w.get ⟨0, h0⟩)) => (rowP hbal σ ⟨⟨0, h0⟩, i⟩).1) ∪
-      (Finset.univ.image fun i : Fin (len (w.get ⟨0, h0⟩)) => (colP hbal τ ⟨⟨0, h0⟩, i⟩).1)
+    (𝒢.image           fun i : Fin (len (w.get ⟨0, h0⟩)) => (rowP hbal σ ⟨⟨0, h0⟩, i⟩).1) ∪
+      (𝒢.image           fun i : Fin (len (w.get ⟨0, h0⟩)) => (colP hbal τ ⟨⟨0, h0⟩, i⟩).1)
     with hS0
-  have hne : S0.Nonempty := ⟨_, Finset.mem_union_left _
-    (Finset.mem_image_of_mem _ (Finset.mem_univ ⟨0, hlen⟩))⟩
+  have hne : S0.Nonempty := ⟨_, 𝓭                     _
+    (𝔬                       _ (𝒥               ⟨0, hlen⟩))⟩
   obtain ⟨Z, hZS, hmax⟩ := S0.exists_max_image (fun t => t.val) hne
   have hR : ∀ i, (rowP hbal σ ⟨⟨0, h0⟩, i⟩).1.val ≤ Z.val := fun i =>
-    hmax _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
+    hmax _ (𝓭                     _ (𝔬                       _ (𝒥               i)))
   have hC : ∀ i, (colP hbal τ ⟨⟨0, h0⟩, i⟩).1.val ≤ Z.val := fun i =>
-    hmax _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
+    hmax _ (𝔱                      _ (𝔬                       _ (𝒥               i)))
   have hR0 : ∀ i, (rowP hbal σ ⟨⟨0, h0⟩, i⟩).1.val ≠ 0 := fun i h =>
     letter_rowP_ne hbal σ ⟨⟨0, h0⟩, i⟩ (Fin.ext h)
   have hC0 : ∀ i, (colP hbal τ ⟨⟨0, h0⟩, i⟩).1.val ≠ 0 := fun i h =>
@@ -3173,7 +3193,7 @@ theorem step1 (hr : 2 ≤ w.length) (hN : 1 ≤ N) (hk : (w.get ⟨0, h0⟩).1 �
       obtain ⟨hlt, hc⟩ := hj
       exact hsome _ hc
     rw [hS0] at hZS
-    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and] at hZS
+    simp only [𝔉               , 𝒻               , 𝒥              , true_and] at hZS
     rcases hZS with ⟨i, hi⟩ | ⟨i, hi⟩
     · have hlt : Net.rk (rowV (wnetR w Z) (rowP hbal σ ⟨⟨0, h0⟩, i⟩) e) <
           Net.rk (rowV (wnetR w Z) ⟨⟨0, h0⟩, i⟩ e) := by
@@ -3339,13 +3359,13 @@ theorem step4 (hr : 2 ≤ w.length) (hN : 1 ≤ N) (Z : Fin w.length)
   by_cases hstep : ∀ a < k, ∀ c < k, pos a + 1 = pos c → a + 1 = c
   · left
     have hkZ : k ≤ len (w.get Z) := by
-      have := Finset.card_le_card_of_injOn (s := Finset.range k) (t := Finset.range (len (w.get Z)))
+      have := 𝕙                            (s := 𝒪            k) (t := 𝒪            (len (w.get Z)))
         pos (fun ⦃i⦄ hi => by
-          simp only [Finset.coe_range, Set.mem_Iio] at hi ⊢
+          simp only [𝕏               , 𝕼          ] at hi ⊢
           rw [hpos i hi]
           exact pos_lt _ _ (hZ ⟨i, hi⟩))
         (fun ⦃a⦄ ha ⦃c⦄ hc hac => by
-          simp only [Finset.coe_range, Set.mem_Iio] at ha hc
+          simp only [𝕏               , 𝕼          ] at ha hc
           rw [hpos a ha, hpos c hc] at hac
           have h1 := bx_ext ((hZ ⟨a, ha⟩).trans (hZ ⟨c, hc⟩).symm) hac
           have h2 := congrArg (rowP hbal σ) h1
@@ -3407,7 +3427,7 @@ lemma mem_sol {Q : Pairing G} {N : ℕ} {f : V G → Fin N} : f ∈ sol Q N ↔
     (∀ x, f (Sum.inr x) = f (Sum.inr (G.gl x))) ∧
       (∀ b e, f (rowV G b e) = f (rowV G (Q.rowP b) e)) ∧
       (∀ b e, f (colV G b e) = f (colV G (Q.colP b) e)) := by
-  simp only [sol, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [sol, 𝒞                , 𝒥              , true_and]
 lemma free_outer2 (x : OS G) (t : Fin G.n) (hx : x.1 = t) (hnc : ∀ j, ¬ Net.closedN P t j)
     (hn : isNew x) : free P (Sum.inr x) := by
   subst hx
@@ -3473,8 +3493,8 @@ def wnetV (w : List Letter) (ν o : Equiv.Perm (Fin w.length)) : Net where
   gl_gl := wglV_wglV ν
   gl_ne := wglV_ne ν
   o := o
-variable {N : ℕ} {w : List Letter} (hbal : Fintype.card (BU w) = Fintype.card (BV w))
-  (σ τ : Equiv.Perm (Fin (Fintype.card (BU w))))
+variable {N : ℕ} {w : List Letter} (hbal : 𝒜            (BU w) = 𝒜            (BV w))
+  (σ τ : Equiv.Perm (Fin (𝒜            (BU w))))
 def wpairV (ν o : Equiv.Perm (Fin w.length)) : Pairing (wnetV w ν o) where
   rowP := rowP hbal σ
   colP := colP hbal τ
@@ -3522,24 +3542,24 @@ lemma newOuter_geV (ν o : Equiv.Perm (Fin w.length)) (u : Fin w.length)
     · exact lslot_ne_rslot _ _ _ _ hx
     · exact lslot_inj u hx
   have hsub : ({x0.2, x1.2} : Finset (Bool × Fin 2)) ⊆
-      Finset.univ.filter fun se : Bool × Fin 2 => isNew (G := wnetV w ν o) (u, se.1, se.2) := by
+      𝒢.filter           fun se : Bool × Fin 2 => isNew (G := wnetV w ν o) (u, se.1, se.2) := by
     intro se hse
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hse
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒶                , 𝒵                   ] at hse
+    simp only [𝒞                , 𝒥              , true_and]
     rcases hse with rfl | rfl
     · have e0 : ((u, x0.2.1, x0.2.2) : OS (wnetV w ν o)) = x0 := Prod.ext f0.symm rfl
       rw [e0]; exact n0
     · have e1 : ((u, x1.2.1, x1.2.2) : OS (wnetV w ν o)) = x1 := Prod.ext f1.symm rfl
       rw [e1]; exact n1
-  have := Finset.card_le_card hsub
-  rw [Finset.card_pair hne] at this
+  have := 𝒷                   hsub
+  rw [𝓱                hne] at this
   exact this
 lemma loss_leV (ν o : Equiv.Perm (Fin w.length)) :
-    loss (wnetV w ν o) ≤ 2 * (Finset.univ.filter fun u : Fin w.length => ¬ (ν u = u ∨ o u < o (ν u))).card := by
+    loss (wnetV w ν o) ≤ 2 * (𝒢.filter           fun u : Fin w.length => ¬ (ν u = u ∨ o u < o (ν u))).card := by
   classical
   unfold loss
-  rw [Finset.card_eq_sum_ones, Finset.mul_sum, Finset.sum_filter]
-  refine Finset.sum_le_sum fun u _ => ?_
+  rw [Ő                      , 𝓅             , 𝔃                ]
+  refine 𝔂                 fun u _ => ?_
   split_ifs with h
   · have := newOuter_geV ν o u h
     omega
@@ -3666,13 +3686,13 @@ lemma nxt_of_val {r : ℕ} (t u : Fin r) (h : (if t.val + 1 = r then 0 else t.va
 def nuS {r : ℕ} (hr : 2 ≤ r) (Z : Fin r) (u : Fin r) : Fin r :=
   ⟨nuN r Z.val u.val, nuN_lt hr Z.isLt u.isLt⟩
 def nuP {r : ℕ} (hr : 2 ≤ r) (Z : Fin r) (hZ0 : Z.val ≠ 0) : Equiv.Perm (Fin r) :=
-  Equiv.ofBijective (nuS hr Z) (Finite.injective_iff_bijective.mp (fun a b h =>
+  Equiv.ofBijective (nuS hr Z) (𝓨.mp                              (fun a b h =>
     Fin.ext (nuN_inj hZ0 Z.isLt a.isLt b.isLt (congrArg Fin.val h))))
 lemma nuP_val {r : ℕ} (hr : 2 ≤ r) (Z : Fin r) (hZ0 : Z.val ≠ 0) (u : Fin r) :
     (nuP hr Z hZ0 u).val = nuN r Z.val u.val := rfl
 def oP {r : ℕ} (Z tb : Fin r) (hZ1 : 1 ≤ Z.val) (htb : Z.val < tb.val) : Equiv.Perm (Fin r) :=
   Equiv.ofBijective (fun u => ⟨oN r Z.val tb.val u.val, oN_lt hZ1 htb tb.isLt u.isLt⟩)
-    (Finite.injective_iff_bijective.mp (fun a b h =>
+    (𝓨.mp                              (fun a b h =>
       Fin.ext (oN_inj hZ1 htb tb.isLt a.isLt b.isLt (congrArg Fin.val h))))
 lemma oP_val {r : ℕ} (Z tb : Fin r) (hZ1 : 1 ≤ Z.val) (htb : Z.val < tb.val) (u : Fin r) :
     (oP Z tb hZ1 htb u).val = oN r Z.val tb.val u.val := rfl
@@ -3885,12 +3905,12 @@ theorem step6 (hr : 2 ≤ w.length) (hN : 1 ≤ N) (Z : Fin w.length)
       (Sum.inr (lslot w ⟨0, h0⟩ 0) : V (wnetV w (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB))),
       (Sum.inr (lslot w ⟨0, h0⟩ 1) : V (wnetV w (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)))} with hD
   have hDc : D.card = 4 := by
-    rw [hD, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair]
+    rw [hD, 𝓬                           , 𝓬                           , 𝓱               ]
     · intro h; exact lslot_inj _ (Sum.inr_injective h)
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    · simp only [𝒶                , 𝒵                   , not_or]
       exact ⟨fun h => lslot_ne_rslot _ _ _ _ (Sum.inr_injective h).symm,
         fun h => lslot_ne_rslot _ _ _ _ (Sum.inr_injective h).symm⟩
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    · simp only [𝒶                , 𝒵                   , not_or]
       exact ⟨fun h => rslot_inj _ (Sum.inr_injective h),
         fun h => lslot_ne_rslot _ _ _ _ (Sum.inr_injective h).symm,
         fun h => lslot_ne_rslot _ _ _ _ (Sum.inr_injective h).symm⟩
@@ -3898,7 +3918,7 @@ theorem step6 (hr : 2 ≤ w.length) (hN : 1 ≤ N) (Z : Fin w.length)
       ∃ u : V (wnetV w (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)), Net.rk u < Net.rk v ∧ ∀ f ∈ sol (wpair hbal σ τ) N, f v = f u := by
     intro v hv
     rw [hD] at hv
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hv
+    simp only [𝒶                , 𝒵                   ] at hv
     have gR : ∀ l, free (wpairV hbal σ τ (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB))
         (Sum.inr (rslot w ⟨0, h0⟩ l)) ∧ ∃ u : V (wnetV w (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)), Net.rk u < Net.rk (Sum.inr (rslot w ⟨0, h0⟩ l) :
           V (wnetV w (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB))) ∧
@@ -3928,24 +3948,24 @@ theorem step6 (hr : 2 ≤ w.length) (hN : 1 ≤ N) (Z : Fin w.length)
     · exact gR 1
     · exact gL 0
     · exact gL 1
-  have hU : ∀ u ∈ Finset.univ.filter (fun u : Fin w.length =>
+  have hU : ∀ u ∈ 𝒢.filter           (fun u : Fin w.length =>
       ¬ (nuP hr Z hZ0 u = u ∨ oP Z b.1 hZ1 hbB u < oP Z b.1 hZ1 hbB (nuP hr Z hZ0 u))),
       u.val = Z.val ∨ (u.val + 1 = Z.val ∧ 3 ≤ Z.val) ∨
         (u.val = (if b.1.val = Z.val + 1 then w.length - 1 else b.1.val - 1) ∧ Z.val + 3 ≤ w.length) := by
     intro u hu
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
+    simp only [𝒞                , 𝒥              , true_and] at hu
     refine U_cases hZ1 hbB b.1.isLt u.isLt (fun h => hu ?_)
     rcases h with h | h
     · exact Or.inl (Fin.ext h)
     · exact Or.inr h
-  set U := Finset.univ.filter (fun u : Fin w.length =>
+  set U := 𝒢.filter           (fun u : Fin w.length =>
       ¬ (nuP hr Z hZ0 u = u ∨ oP Z b.1 hZ1 hbB u < oP Z b.1 hZ1 hbB (nuP hr Z hZ0 u))) with hUdef
   have hloss := loss_leV (w := w) (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)
   rw [← hUdef] at hloss
-  have hBx : Fintype.card (Net.Bx (wnetV w (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB))) =
-      2 * Fintype.card (BU w) := card_Bx_eq hbal
-  have hBlk : Fintype.card (Blk (wpairV hbal σ τ (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB))) =
-      Fintype.card (Blk (wpair hbal σ τ)) := rfl
+  have hBx : 𝒜            (Net.Bx (wnetV w (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB))) =
+      2 * 𝒜            (BU w) := card_Bx_eq hbal
+  have hBlk : 𝒜            (Blk (wpairV hbal σ τ (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB))) =
+      𝒜            (Blk (wpair hbal σ τ)) := rfl
   have hcyc := card_cycles_le_blk hbal σ τ
   set aL : Fin w.length := ⟨Z.val - 1, by omega⟩ with haL
   set bL : Fin w.length := ⟨if b.1.val = Z.val + 1 then w.length - 1 else b.1.val - 1,
@@ -3955,12 +3975,12 @@ theorem step6 (hr : 2 ≤ w.length) (hN : 1 ≤ N) (Z : Fin w.length)
     have hU3 : U.card ≤ 3 := by
       have hsub : U ⊆ {Z, aL, bL} := by
         intro u hu
-        simp only [Finset.mem_insert, Finset.mem_singleton]
+        simp only [𝒶                , 𝒵                   ]
         rcases hU u hu with h | ⟨h, -⟩ | ⟨h, -⟩
         · exact Or.inl (Fin.ext h)
         · exact Or.inr (Or.inl (Fin.ext (by simp only [haL]; omega)))
         · exact Or.inr (Or.inr (Fin.ext (by simp only [hbL]; exact h)))
-      exact (Finset.card_le_card hsub).trans Finset.card_le_three
+      exact (𝒷                   hsub).trans ō                   
     have hb1 : oP Z b.1 hZ1 hbB b.1 < oP Z b.1 hZ1 hbB (nuP hr Z hZ0 b.1) := by
       rw [Fin.lt_def, oP_val, oP_val, nuP_val]
       exact hb1N hZ1 hbB hbr hbig.2
@@ -3975,16 +3995,16 @@ theorem step6 (hr : 2 ≤ w.length) (hN : 1 ≤ N) (Z : Fin w.length)
     · obtain ⟨i, hi⟩ := hcl
       have h := net_bound_gain_strict (wpairV hbal σ τ (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)) hN _ hS
         D hDg b.1 (strict_of_four (wpairV hbal σ τ (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)) b.1 hbnew i hi)
-      refine h.trans (Nat.pow_le_pow_right hN ?_)
+      refine h.trans (𝒽                    hN ?_)
       rw [hDc]
-      show _ ≤ 2 + 4 * Fintype.card (BU w) -
-        2 * Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) - 1
+      show _ ≤ 2 + 4 * 𝒜            (BU w) -
+        2 * 𝒜            (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) - 1
       omega
     · push Not at hcl
       have hlo0 : ∀ v ∈ D, 4 * Net.start (wnetV w (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)) ⟨0, h0⟩ ≤ Net.rk v := by
         intro v hv
         rw [hD] at hv
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hv
+        simp only [𝒶                , 𝒵                   ] at hv
         rcases hv with rfl | rfl | rfl | rfl
         · exact (rk_lo_outer _ ⟨0, h0⟩ (rslot_fst _ _)).1
         · exact (rk_lo_outer _ ⟨0, h0⟩ (rslot_fst _ _)).1
@@ -4031,39 +4051,39 @@ theorem step6 (hr : 2 ≤ w.length) (hN : 1 ≤ N) (Z : Fin w.length)
       have hD5 : ∀ v ∈ insert v5 D, free (wpairV hbal σ τ (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)) v ∧
           ∃ u : V (wnetV w (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)), Net.rk u < Net.rk v ∧ ∀ f ∈ sol (wpair hbal σ τ) N, f v = f u := by
         intro v hv
-        rcases Finset.mem_insert.mp hv with rfl | hv
+        rcases 𝒶.mp                 hv with rfl | hv
         · exact ⟨hv5f, u5, hu5, heq5⟩
         · exact hDg v hv
       have h := net_bound_gain (wpairV hbal σ τ (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)) hN _ hS
         (insert v5 D) hD5
-      rw [Finset.card_insert_of_notMem hv5D, hDc] at h
-      refine h.trans (Nat.pow_le_pow_right hN ?_)
-      show _ ≤ 2 + 4 * Fintype.card (BU w) -
-        2 * Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) - 1
+      rw [𝓬                            hv5D, hDc] at h
+      refine h.trans (𝒽                    hN ?_)
+      show _ ≤ 2 + 4 * 𝒜            (BU w) -
+        2 * 𝒜            (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) - 1
       omega
   · have hU2 : U.card ≤ 2 := by
       by_cases h3 : 3 ≤ Z.val
       · have hsub : U ⊆ {Z, aL} := by
           intro u hu
-          simp only [Finset.mem_insert, Finset.mem_singleton]
+          simp only [𝒶                , 𝒵                   ]
           rcases hU u hu with h | ⟨h, -⟩ | ⟨-, h⟩
           · exact Or.inl (Fin.ext h)
           · exact Or.inr (Fin.ext (by simp only [haL]; omega))
           · exact absurd ⟨h3, h⟩ hbig
-        exact (Finset.card_le_card hsub).trans Finset.card_le_two
+        exact (𝒷                   hsub).trans 𝕹                 
       · have hsub : U ⊆ {Z, bL} := by
           intro u hu
-          simp only [Finset.mem_insert, Finset.mem_singleton]
+          simp only [𝒶                , 𝒵                   ]
           rcases hU u hu with h | ⟨-, h⟩ | ⟨h, -⟩
           · exact Or.inl (Fin.ext h)
           · exact absurd h h3
           · exact Or.inr (Fin.ext (by simp only [hbL]; exact h))
-        exact (Finset.card_le_card hsub).trans Finset.card_le_two
+        exact (𝒷                   hsub).trans 𝕹                 
     have h := net_bound_gain (wpairV hbal σ τ (nuP hr Z hZ0) (oP Z b.1 hZ1 hbB)) hN _ hS D hDg
     rw [hDc] at h
-    refine h.trans (Nat.pow_le_pow_right hN ?_)
-    show _ ≤ 2 + 4 * Fintype.card (BU w) -
-      2 * Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) - 1
+    refine h.trans (𝒽                    hN ?_)
+    show _ ≤ 2 + 4 * 𝒜            (BU w) -
+      2 * 𝒜            (Quotient (Equiv.Perm.SameCycle.setoid (σ⁻¹ * τ))) - 1
     omega
 end First
 end
@@ -4088,7 +4108,7 @@ lemma len_eq (s : Fin u.length) : len (u.get s) = len (w.get (S.letter s)) := by
 def box (b : Bx u) : Bx w := ⟨S.letter b.1, Fin.cast (S.len_eq b.1) b.2⟩
 lemma box_fst (b : Bx u) : (S.box b).1 = S.letter b.1 := rfl
 lemma box_snd (b : Bx u) : (S.box b).2.val = b.2.val := rfl
-lemma box_inj : Function.Injective S.box := by
+lemma box_inj : 𝒾                  S.box := by
   rintro ⟨s, i⟩ ⟨s', i'⟩ h
   have h1 : s = s' := Fin.ext (by
     have := congrArg (fun b : Bx w => b.1.val) h
@@ -4214,30 +4234,30 @@ lemma ivx_ext {u : List Letter} {a b : Σ s : Fin (wnet u).n, Fin ((wnet u).len 
   exact congrArg (Sigma.mk s) (Fin.ext h2)
 lemma not_ne_self (a : Bool) : (!a) ≠ a := by cases a <;> decide
 lemma len_take (rest : List Letter) (t : ℕ) (ht : t < rest.length) : (rest.take t).length = t := by
-  simp only [List.length_take]; omega
+  simp only [𝔮               ]; omega
 lemma len_drop (rest : List Letter) (t : ℕ) : (rest.drop (t + 1)).length = rest.length - (t + 1) := by
-  simp only [List.length_drop]
+  simp only [𝓴               ]
 def subA (x : Letter) (rest : List Letter) (t : ℕ) : Sub (rest.take t) (x :: rest) where
   c := 1
-  hlen := by simp only [List.length_take, List.length_cons]; omega
+  hlen := by simp only [𝔮               , 𝒩               ]; omega
   hget s := by
     have := s.isLt
-    simp only [List.get_eq_getElem, List.getElem_take, List.getElem_cons_succ]
+    simp only [𝕁                  , List.getElem_take, 𝕬                     ]
 def subB (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length) :
     Sub (rest.drop (t + 1)) (x :: rest) where
   c := t + 2
-  hlen := by simp only [List.length_drop, List.length_cons]; omega
+  hlen := by simp only [𝓴               , 𝒩               ]; omega
   hget s := by
     have := s.isLt
-    simp only [List.get_eq_getElem, List.getElem_drop]
-    simp only [show s.val + (t + 2) = (t + 1 + s.val) + 1 by omega, List.getElem_cons_succ]
+    simp only [𝕁                  , List.getElem_drop]
+    simp only [show s.val + (t + 2) = (t + 1 + s.val) + 1 by omega, 𝕬                     ]
 lemma subA_letter (x : Letter) (rest : List Letter) (t : ℕ) (s : Fin (rest.take t).length) :
     ((subA x rest t).letter s).val = s.val + 1 := rfl
 lemma subB_letter (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length)
     (s : Fin (rest.drop (t + 1)).length) : ((subB x rest t ht).letter s).val = s.val + (t + 2) := rfl
 def z0 (x : Letter) (rest : List Letter) : Fin (x :: rest).length := ⟨0, by simp⟩
 def zZ (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length) : Fin (x :: rest).length :=
-  ⟨t + 1, by simp only [List.length_cons]; omega⟩
+  ⟨t + 1, by simp only [𝒩               ]; omega⟩
 section Glue
 variable (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length)
   (hZx : rest.get ⟨t, ht⟩ = (x.1, !x.2))
@@ -4254,7 +4274,7 @@ lemma box_cases (b : Bx (x :: rest)) :
     (b.1 = z0 x rest) ∨ (b.1 = zZ x rest t ht) ∨
       (∃ b', b = (subA x rest t).box b') ∨ (∃ b', b = (subB x rest t ht).box b') := by
   have hb := b.1.isLt
-  simp only [List.length_cons] at hb
+  simp only [𝒩               ] at hb
   by_cases h0 : b.1.val = 0
   · exact Or.inl (Fin.ext h0)
   by_cases hZ : b.1.val = t + 1
@@ -4286,7 +4306,7 @@ def glueF (FA : Bx (rest.take t) → Bx (rest.take t))
       (by
         show b.1.val < t + 2 + (rest.drop (t + 1)).length
         have := b.1.isLt
-        simp only [List.length_drop, List.length_cons] at this ⊢
+        simp only [𝓴               , 𝒩               ] at this ⊢
         omega)))
 variable (FA : Bx (rest.take t) → Bx (rest.take t))
   (FB : Bx (rest.drop (t + 1)) → Bx (rest.drop (t + 1)))
@@ -4349,11 +4369,11 @@ def glueP (PA : Pairing (wnet (rest.take t))) (PB : Pairing (wnet (rest.drop (t 
 end Glue
 def solA {u : List Letter} (P : Pairing (wnet u)) (N : ℕ) :
     Finset ((V (wnet u) → Fin N) × (Fin 2 → Fin N)) :=
-  Finset.univ.filter fun fg => fg.1 ∈ Net.sol P N ∧
+  𝒢.filter           fun fg => fg.1 ∈ Net.sol P N ∧
     ∀ h : 0 < u.length, ∀ l, fg.2 l = fg.1 (Sum.inr (lslot u ⟨0, h⟩ l))
 lemma sol_of_empty {u : List Letter} (hu : u.length = 0) (P : Pairing (wnet u)) {N : ℕ}
     (f : V (wnet u) → Fin N) : f ∈ Net.sol P N := by
-  simp only [Net.sol, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [Net.sol, 𝒞                , 𝒥              , true_and]
   refine ⟨fun y => absurd y.1.isLt (by show ¬ y.1.val < u.length; omega),
     fun b _ => absurd b.1.isLt (by show ¬ b.1.val < u.length; omega),
     fun b _ => absurd b.1.isLt (by show ¬ b.1.val < u.length; omega)⟩
@@ -4387,11 +4407,11 @@ def gI (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length)
   else
     y.2.2.1 (Sum.inl (⟨⟨u.val - (t + 2), by
       show u.val - (t + 2) < (rest.drop (t + 1)).length
-      have := u.isLt; simp only [List.length_cons] at this; have := len_drop rest t; omega⟩, ⟨j, by
+      have := u.isLt; simp only [𝒩               ] at this; have := len_drop rest t; omega⟩, ⟨j, by
       show j < len ((rest.drop (t + 1)).get ⟨u.val - (t + 2), by
-        have := u.isLt; simp only [List.length_cons] at this; have := len_drop rest t; omega⟩) - 1
+        have := u.isLt; simp only [𝒩               ] at this; have := len_drop rest t; omega⟩) - 1
       rw [(subB x rest t ht).len_eq, show (subB x rest t ht).letter ⟨u.val - (t + 2), by
-        have := u.isLt; simp only [List.length_cons] at this; have := len_drop rest t; omega⟩ = u from
+        have := u.isLt; simp only [𝒩               ] at this; have := len_drop rest t; omega⟩ = u from
         Fin.ext (by show u.val - (t + 2) + (t + 2) = u.val; omega)]
       exact hj⟩⟩, e))
 def gO (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length) (N : ℕ)
@@ -4406,7 +4426,7 @@ def gO (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length) (N : �
   else
     y.2.2.1 (Sum.inr (⟨v.1.val - (t + 2), by
       show v.1.val - (t + 2) < (rest.drop (t + 1)).length
-      have := v.1.isLt; simp only [List.length_cons] at this; have := len_drop rest t; omega⟩,
+      have := v.1.isLt; simp only [𝒩               ] at this; have := len_drop rest t; omega⟩,
         v.2.1, v.2.2))
 def gV (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length)
     (hZx : rest.get ⟨t, ht⟩ = (x.1, !x.2)) (N : ℕ) (y : GData x rest t N) :
@@ -4578,33 +4598,33 @@ end Sub
 lemma card_solA_pos {u : List Letter} (hu : 0 < u.length) (P : Pairing (wnet u)) (N : ℕ) :
     (solA P N).card = (sol P N).card := by
   classical
-  refine Finset.card_bij (fun fg _ => fg.1) ?_ ?_ ?_
+  refine 𝓹               (fun fg _ => fg.1) ?_ ?_ ?_
   · intro fg h
-    simp only [solA, Finset.mem_filter, Finset.mem_univ, true_and] at h
+    simp only [solA, 𝒞                , 𝒥              , true_and] at h
     exact h.1
   · intro a ha b hb hab
-    simp only [solA, Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
+    simp only [solA, 𝒞                , 𝒥              , true_and] at ha hb
     refine Prod.ext hab (funext fun l => ?_)
     rw [ha.2 hu l, hb.2 hu l, hab]
   · intro f hf
     refine ⟨(f, fun l => f (Sum.inr (lslot u ⟨0, hu⟩ l))), ?_, rfl⟩
-    simp only [solA, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [solA, 𝒞                , 𝒥              , true_and]
     exact ⟨hf, by intros; trivial⟩
 lemma card_solA_nil {u : List Letter} (hu : u.length = 0) (P : Pairing (wnet u)) (N : ℕ) :
     (solA P N).card = N ^ 2 := by
   classical
-  have hV : Fintype.card (V (wnet u)) = 0 := by
-    rw [Fintype.card_eq_zero_iff]
+  have hV : 𝒜            (V (wnet u)) = 0 := by
+    rw [𝓷                       ]
     refine ⟨fun v => ?_⟩
     rcases v with ⟨⟨s, _⟩, _⟩ | ⟨s, _, _⟩
     · exact absurd s.isLt (by show ¬ s.val < u.length; omega)
     · exact absurd s.isLt (by show ¬ s.val < u.length; omega)
-  have h : solA P N = Finset.univ := by
-    apply Finset.eq_univ_of_forall
+  have h : solA P N = 𝒢           := by
+    apply Ŋ                       
     intro fg
-    simp only [solA, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [solA, 𝒞                , 𝒥              , true_and]
     exact ⟨sol_of_empty hu P fg.1, fun h => absurd h (by omega)⟩
-  rw [h, Finset.card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_fun, hV]
+  rw [h, 𝓁               , 𝓎                , 𝓮               , 𝓮               , hV]
   simp
 section Fact2
 variable (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length)
@@ -4612,9 +4632,9 @@ variable (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.length)
   (PA : Pairing (wnet (rest.take t))) (PB : Pairing (wnet (rest.drop (t + 1))))
 lemma hW : (x :: rest).length = rest.length + 1 := rfl
 include ht in
-lemma nxt_z0 : nxt (z0 x rest) = ⟨1, by simp only [List.length_cons]; omega⟩ :=
+lemma nxt_z0 : nxt (z0 x rest) = ⟨1, by simp only [𝒩               ]; omega⟩ :=
   nxt_eq_of _ _ rfl
-lemma nxt_t : nxt (⟨t, by simp only [List.length_cons]; omega⟩ : Fin (x :: rest).length) =
+lemma nxt_t : nxt (⟨t, by simp only [𝒩               ]; omega⟩ : Fin (x :: rest).length) =
     zZ x rest t ht :=
   nxt_eq_of _ _ rfl
 lemma nxt_last : nxt (⟨rest.length, by simp⟩ : Fin (x :: rest).length) = z0 x rest :=
@@ -4695,11 +4715,11 @@ lemma sol_wgl {w : List Letter} (P : Pairing (wnet w)) {f : V (wnet w) → Fin N
   have := sol_gl P hf (rslot w u l)
   rwa [show (wnet w).gl (rslot w u l) = lslot w (nxt u) l from wgl_rslot u l] at this
 def valid : Finset (GData x rest t N) :=
-  (Finset.univ : Finset (Fin (len x - 1) × Fin 2 → Fin N)) ×ˢ (solA PA N ×ˢ solA PB N)
+  (𝒢           : Finset (Fin (len x - 1) × Fin 2 → Fin N)) ×ˢ (solA PA N ×ˢ solA PB N)
 lemma card_valid : (valid x rest t N PA PB).card =
     N ^ ((len x - 1) * 2) * ((solA PA N).card * (solA PB N).card) := by
-  rw [valid, Finset.card_product, Finset.card_product, Finset.card_univ, Fintype.card_fun,
-    Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, Fintype.card_fin]
+  rw [valid, 𝕰                  , 𝕰                  , 𝓁               , 𝓮               ,
+    𝓎                , 𝒿               , 𝒿               , 𝒿               ]
 include hk in
 lemma gV_mirror (y : GData x rest t N) (b b' : Bx (x :: rest)) (hb : b.1 = z0 x rest)
     (hb' : b'.1 = zZ x rest t ht) (hv : b.2.val = b'.2.val) (e : Fin 2) :
@@ -4739,9 +4759,9 @@ include hk in
 theorem gV_mem (y : GData x rest t N) (hy : y ∈ valid x rest t N PA PB) :
     gV x rest t ht hZx N y ∈ sol (glueP x rest t ht hZx PA PB) N := by
   classical
-  simp only [valid, Finset.mem_product, Finset.mem_univ, true_and] at hy
+  simp only [valid, 𝓻                 , 𝒥              , true_and] at hy
   obtain ⟨hA, hB⟩ := hy
-  simp only [solA, Finset.mem_filter, Finset.mem_univ, true_and] at hA hB
+  simp only [solA, 𝒞                , 𝒥              , true_and] at hA hB
   obtain ⟨hA1, hA2⟩ := hA
   obtain ⟨hB1, hB2⟩ := hB
   set g := gV x rest t ht hZx N y with hg
@@ -4786,11 +4806,11 @@ theorem gV_mem (y : GData x rest t N) (hy : y ∈ valid x rest t N PA PB) :
     · obtain rfl : u = z0 x rest := Fin.ext c0
       erw [hg, gV_rslot0, nxt_z0 x rest t ht]
       by_cases ht0 : t = 0
-      · have : (⟨1, by simp only [List.length_cons]; omega⟩ : Fin (x :: rest).length) =
+      · have : (⟨1, by simp only [𝒩               ]; omega⟩ : Fin (x :: rest).length) =
             zZ x rest t ht := Fin.ext (by show 1 = t + 1; omega)
         erw [this, gV_lslotZ]
       · have h0 : 0 < (rest.take t).length := by omega
-        have : (⟨1, by simp only [List.length_cons]; omega⟩ : Fin (x :: rest).length) =
+        have : (⟨1, by simp only [𝒩               ]; omega⟩ : Fin (x :: rest).length) =
             (subA x rest t).letter ⟨0, h0⟩ := Fin.ext rfl
         erw [this, ← Sub.var_lslot (subA x rest t) ⟨0, h0⟩ l, gV_A, hA2 h0]
     by_cases cZ : u.val = t + 1
@@ -4858,13 +4878,13 @@ theorem enc_valid {f : V (wnet (x :: rest)) → Fin N}
   have hlA := len_take rest t ht
   have hlB := len_drop rest t
   have hWl := hW x rest
-  simp only [valid, Finset.mem_product, Finset.mem_univ, true_and, enc, solA, Finset.mem_filter]
+  simp only [valid, 𝓻                 , 𝒥              , true_and, enc, solA, 𝒞                ]
   refine ⟨⟨?_, fun h l => ?_⟩, ⟨?_, fun h l => ?_⟩⟩
   · by_cases hA0 : 0 < (rest.take t).length
     · refine Sub.sol_restrict (subA x rest t) hA0 PA _ (fun b => glueF_A x rest t ht hZx _ _ b)
         (fun b => glueF_A x rest t ht hZx _ _ b) (fun s hs => nxt_eq_of _ _ rfl) hf (fun l => ?_)
       have e1 : (subA x rest t).letter ⟨(rest.take t).length - 1, by omega⟩ =
-          ⟨t, by simp only [List.length_cons]; omega⟩ :=
+          ⟨t, by simp only [𝒩               ]; omega⟩ :=
         Fin.ext (by show (rest.take t).length - 1 + 1 = t; omega)
       have e2 : (subA x rest t).letter ⟨0, hA0⟩ = nxt (z0 x rest) := by
         erw [nxt_z0 x rest t ht]; exact Fin.ext rfl
@@ -4957,7 +4977,7 @@ theorem card_sol_glue : (sol (glueP x rest t ht hZx PA PB) N).card =
   classical
   rw [← card_valid]
   symm
-  refine Finset.card_bij (fun y _ => gV x rest t ht hZx N y)
+  refine 𝓹               (fun y _ => gV x rest t ht hZx N y)
     (fun y hy => gV_mem x rest t ht hZx N hk PA PB y hy) ?_ ?_
   · intro y1 _ y2 _ h
     have hI : y1.1 = y2.1 := funext fun je => by
@@ -4998,13 +5018,13 @@ namespace OMA.Box
 noncomputable section
 open OMA.Net
 section ToPerm
-variable {u : List Letter} (hbal : Fintype.card (BU u) = Fintype.card (BV u))
+variable {u : List Letter} (hbal : 𝒜            (BU u) = 𝒜            (BV u))
 lemma bool_ne_false {a c : Bool} (h : a ≠ c) (hc : c = false) : ¬ a = false := by
   subst hc; simpa using h
 lemma bool_eq_false {a c : Bool} (h : a ≠ c) (hc : ¬ c = false) : a = false := by
   cases a <;> cases c <;> simp_all
 def permOf (F : Bx u → Bx u) (hF : ∀ b, (u.get (F b).1).2 ≠ (u.get b.1).2)
-    (hFF : ∀ b, F (F b) = b) : Equiv.Perm (Fin (Fintype.card (BU u))) where
+    (hFF : ∀ b, F (F b) = b) : Equiv.Perm (Fin (𝒜            (BU u))) where
   toFun s := (eV u hbal).symm ⟨F (eU u s).1, bool_ne_false (hF _) (eU u s).2⟩
   invFun v := (eU u).symm ⟨F (eV u hbal v).1, bool_eq_false (hF _) (eV u hbal v).2⟩
   left_inv s := by
@@ -5020,7 +5040,7 @@ def permOf (F : Bx u → Bx u) (hF : ∀ b, (u.get (F b).1).2 ≠ (u.get b.1).2)
     rw [Equiv.apply_symm_apply]
     exact hFF _
 def toPerm (P : Pairing (wnet u)) :
-    Equiv.Perm (Fin (Fintype.card (BU u))) × Equiv.Perm (Fin (Fintype.card (BU u))) :=
+    Equiv.Perm (Fin (𝒜            (BU u))) × Equiv.Perm (Fin (𝒜            (BU u))) :=
   (permOf hbal P.rowP P.rowP_adj P.rowP_rowP, permOf hbal P.colP P.colP_adj P.colP_colP)
 lemma wpair_toPerm (P : Pairing (wnet u)) :
     wpair hbal (toPerm hbal P).1 (toPerm hbal P).2 = P := by
@@ -5035,7 +5055,7 @@ lemma wpair_toPerm (P : Pairing (wnet u)) :
     split_ifs with h
     · simp [permOf] <;> rfl
     · simp [permOf] <;> rfl
-lemma toPerm_wpair (σ τ : Equiv.Perm (Fin (Fintype.card (BU u)))) :
+lemma toPerm_wpair (σ τ : Equiv.Perm (Fin (𝒜            (BU u)))) :
     toPerm hbal (wpair hbal σ τ) = (σ, τ) := by
   refine Prod.ext (Equiv.ext fun s => ?_) (Equiv.ext fun s => ?_)
   · show (eV u hbal).symm ⟨rowP hbal σ (eU u s).1, _⟩ = σ s
@@ -5044,14 +5064,14 @@ lemma toPerm_wpair (σ τ : Equiv.Perm (Fin (Fintype.card (BU u)))) :
   · show (eV u hbal).symm ⟨colP hbal τ (eU u s).1, _⟩ = τ s
     rw [Equiv.symm_apply_eq]
     exact Subtype.ext (colP_eU hbal τ s)
-lemma wpair_inj {q q' : Equiv.Perm (Fin (Fintype.card (BU u))) × Equiv.Perm (Fin (Fintype.card (BU u)))}
+lemma wpair_inj {q q' : Equiv.Perm (Fin (𝒜            (BU u))) × Equiv.Perm (Fin (𝒜            (BU u)))}
     (h : wpair hbal q.1 q.2 = wpair hbal q'.1 q'.2) : q = q' := by
   have := congrArg (toPerm hbal) h
   rwa [toPerm_wpair, toPerm_wpair] at this
 end ToPerm
 lemma bal_of_pairing {u : List Letter} (P : Pairing (wnet u)) :
-    Fintype.card (BU u) = Fintype.card (BV u) :=
-  Fintype.card_congr
+    𝒜            (BU u) = 𝒜            (BV u) :=
+  𝓪                 
     { toFun := fun b => ⟨P.rowP b.1, bool_ne_false (P.rowP_adj b.1) b.2⟩
       invFun := fun c => ⟨P.rowP c.1, bool_eq_false (P.rowP_adj c.1) c.2⟩
       left_inv := fun b => Subtype.ext (P.rowP_rowP b.1)
@@ -5128,12 +5148,12 @@ theorem glue_res (x : Letter) (rest : List Letter) (t : ℕ) (ht : t < rest.leng
         (Sub.box_unbox (subB x rest t ht) (P.colP ((subB x rest t ht).box b')) (hCB b').1 (hCB b').2)
 lemma len_eq_of {a c : Letter} (ha : a.1 ≠ 0) (hc : c.1 ≠ 0) (h : len a = len c) : a.1 = c.1 := by
   unfold len at h
-  rcases Nat.lt_or_ge a.1 1 with h1 | h1 <;> rcases Nat.lt_or_ge c.1 1 with h2 | h2
+  rcases 𝖔            a.1 1 with h1 | h1 <;> rcases 𝖔            c.1 1 with h2 | h2
   all_goals first | omega | (rw [max_eq_left h1, max_eq_left h2] at h; exact h)
 theorem classify (x : Letter) (hk : x.1 ≠ 0) (rest : List Letter)
-    (hbal : Fintype.card (BU (x :: rest)) = Fintype.card (BV (x :: rest)))
+    (hbal : 𝒜            (BU (x :: rest)) = 𝒜            (BV (x :: rest)))
     (hr : 2 ≤ (x :: rest).length) (hN : 1 ≤ N)
-    (σ τ : Equiv.Perm (Fin (Fintype.card (BU (x :: rest))))) :
+    (σ τ : Equiv.Perm (Fin (𝒜            (BU (x :: rest))))) :
     small N (x :: rest) hbal σ τ ∨ ∃ t, ∃ ht : t < rest.length,
       ∃ hZx : rest.get ⟨t, ht⟩ = (x.1, !x.2), ∃ PA : Pairing (wnet (rest.take t)),
         ∃ PB : Pairing (wnet (rest.drop (t + 1))),
@@ -5172,7 +5192,7 @@ theorem classify (x : Letter) (hk : x.1 ≠ 0) (rest : List Letter)
     have := adj_rowP hbal σ ⟨⟨0, h0⟩, ⟨0, hlen⟩⟩
     rwa [hZr ⟨0, hlen⟩] at this
   set t := Z.val - 1 with htdef
-  have ht : t < rest.length := by have := Z.isLt; simp only [List.length_cons] at this; omega
+  have ht : t < rest.length := by have := Z.isLt; simp only [𝒩               ] at this; omega
   have hZeq : Z = zZ x rest t ht := Fin.ext (by simp only [zZ]; omega)
   have hget : (x :: rest).get Z = rest.get ⟨t, ht⟩ := by
     rw [hZeq]; rfl
@@ -5294,19 +5314,19 @@ section
 open Filter Topology Finset
 namespace OMA.Wg
 def cyc {p} (π : Equiv.Perm (Fin p)) : ℕ :=
-  π.cycleType.card + (Finset.univ.filter fun x => π x = x).card
+  π.cycleType.card + (𝒢.filter           fun x => π x = x).card
 noncomputable def gram (p D : ℕ) : Matrix (Equiv.Perm (Fin p)) (Equiv.Perm (Fin p)) ℝ :=
-  Matrix.of fun σ τ => (D:ℝ) ^ cyc (σ⁻¹ * τ)
+  𝔇         fun σ τ => (D:ℝ) ^ cyc (σ⁻¹ * τ)
 noncomputable def wg (p D : ℕ) := (gram p D)⁻¹
 section Count
 variable {p : ℕ}
 theorem card_fix_add (π : Equiv.Perm (Fin p)) :
-    (Finset.univ.filter fun x => π x = x).card + π.support.card = p := by
-  have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin p)))
+    (𝒢.filter           fun x => π x = x).card + π.support.card = p := by
+  have h := 𝒯                                      (s := (𝒢           : Finset (Fin p)))
     (fun x => π x = x)
-  have hs : π.support = Finset.univ.filter fun x => ¬ π x = x := by
+  have hs : π.support = 𝒢.filter           fun x => ¬ π x = x := by
     ext x; simp
-  rw [hs, h, Finset.card_univ, Fintype.card_fin]
+  rw [hs, h, 𝓁               , 𝒿               ]
 theorem two_mul_card_le (π : Equiv.Perm (Fin p)) : 2 * π.cycleType.card ≤ π.support.card := by
   rw [← Equiv.Perm.sum_cycleType, mul_comm, ← smul_eq_mul]
   exact Multiset.card_nsmul_le_sum (fun x hx => Equiv.Perm.two_le_of_mem_cycleType hx)
@@ -5319,7 +5339,7 @@ theorem cyc_eq_iff (π : Equiv.Perm (Fin p)) : cyc π = p ↔ π = 1 := by
   · intro h
     have h1 := cyc_add π; have h2 := two_mul_card_le π
     have h3 : π.support.card = 0 := by omega
-    exact Equiv.Perm.support_eq_empty_iff.mp (Finset.card_eq_zero.mp h3)
+    exact Equiv.Perm.support_eq_empty_iff.mp (𝓧.mp                   h3)
   · rintro rfl; simp [cyc]
 theorem cyc_lt (π : Equiv.Perm (Fin p)) (h : π ≠ 1) : cyc π < p :=
   lt_of_le_of_ne (cyc_le π) (fun h' => h ((cyc_eq_iff π).mp h'))
@@ -5335,12 +5355,12 @@ def Fx (π : Equiv.Perm (Fin p)) : Submodule ℝ (Fin p → ℝ) where
   carrier := {f | ∀ x, f (π x) = f x}
   add_mem' := by
     intro f g hf hg x
-    simp only [Set.mem_ofPred_eq] at *
+    simp only [𝖈                ] at *
     simp [hf x, hg x]
   zero_mem' := by intro x; simp
   smul_mem' := by
     intro c f hf x
-    simp only [Set.mem_ofPred_eq] at *
+    simp only [𝖈                ] at *
     simp [hf x]
 theorem mem_Fx {π : Equiv.Perm (Fin p)} {f : Fin p → ℝ} : f ∈ Fx π ↔ ∀ x, f (π x) = f x :=
   Iff.rfl
@@ -5372,7 +5392,7 @@ theorem finrank_Fx_cycle {σ : Equiv.Perm (Fin p)} (hσ : σ.IsCycle) :
         intro y hy
         by_cases hyx : y = x0
         · rw [hyx]
-        · have := congrFun hf ⟨y, Finset.mem_erase.mpr ⟨hyx, hy⟩⟩
+        · have := congrFun hf ⟨y, 𝓰.mpr                ⟨hyx, hy⟩⟩
           simp only [L, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply] at this
           linarith
       intro x
@@ -5385,23 +5405,23 @@ theorem finrank_Fx_cycle {σ : Equiv.Perm (Fin p)} (hσ : σ.IsCycle) :
         | zero => intro x; simp
         | succ n ih => intro x; rw [pow_succ', Equiv.Perm.mul_apply, hf, ih]
       ext ⟨y, hy⟩
-      have hy' : y ∈ σ.support := Finset.mem_of_mem_erase hy
+      have hy' : y ∈ σ.support := Ň                       hy
       obtain ⟨n, -, hn⟩ := (hsc (Equiv.Perm.mem_support.mp hy')).exists_pow_eq'
       subst hn
       simp only [L, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply]
       rw [hpow, sub_self]
-  have hsurj : Function.Surjective L := by
+  have hsurj : ā                   L := by
     intro g
     refine ⟨fun y => if h : y ∈ S then g ⟨y, h⟩ else 0, ?_⟩
     ext ⟨y, hy⟩
-    have hx0S : x0 ∉ S := Finset.notMem_erase x0 _
+    have hx0S : x0 ∉ S := ń                   x0 _
     simp [L, hy, hx0S]
   have hrk := LinearMap.finrank_range_add_finrank_ker L
   rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, hker, Module.finrank_fintype_fun_eq_card,
     Module.finrank_fin_fun] at hrk
-  have hcard : Fintype.card S = σ.support.card - 1 := by
-    rw [Fintype.card_coe, hS, Finset.card_erase_of_mem hx0s]
-  have hpos : 1 ≤ σ.support.card := Finset.card_pos.mpr ⟨x0, hx0s⟩
+  have hcard : 𝒜            S = σ.support.card - 1 := by
+    rw [č               , hS, 𝕠                        hx0s]
+  have hpos : 1 ≤ σ.support.card := 𝔒.mpr               ⟨x0, hx0s⟩
   omega
 theorem Fx_mul_of_disjoint {σ τ : Equiv.Perm (Fin p)} (h : σ.Disjoint τ) :
     Fx (σ * τ) = Fx σ ⊓ Fx τ := by
@@ -5443,7 +5463,7 @@ theorem finrank_Fx (π : Equiv.Perm (Fin p)) : Module.finrank ℝ (Fx π) = cyc 
     have := cyc_add π; omega
   induction π using Equiv.Perm.cycle_induction_on with
   | base_one =>
-    simp only [Equiv.Perm.support_one, Equiv.Perm.cycleType_one, Finset.card_empty,
+    simp only [Equiv.Perm.support_one, Equiv.Perm.cycleType_one, Œ                ,
       Multiset.card_zero, add_zero]
     exact finrank_Fx_one
   | base_cycles σ hσ =>
@@ -5535,10 +5555,10 @@ theorem lead_mul (hM : Lead M f) (hN : Lead N g) : Lead (fun D => M D * N D) (co
   have hconv : conv f g (σ⁻¹ * τ) = ∑ ρ, if Geo (σ⁻¹ * ρ) (σ⁻¹ * τ) then
       f (σ⁻¹ * ρ) * g (ρ⁻¹ * τ) else 0 := by
     unfold conv
-    refine Fintype.sum_equiv (Equiv.mulLeft σ) _ _ (fun α => ?_)
+    refine Ă                 (Equiv.mulLeft σ) _ _ (fun α => ?_)
     simp only [Equiv.coe_mulLeft, inv_mul_cancel_left, mul_inv_rev, mul_assoc]
   rw [hconv]
-  simp only [Matrix.mul_apply, Finset.mul_sum]
+  simp only [𝒲               , 𝓅             ]
   refine tendsto_finsetSum _ (fun ρ _ => ?_)
   by_cases hg : Geo (σ⁻¹ * ρ) (σ⁻¹ * τ)
   · rw [if_pos hg]
@@ -5554,7 +5574,7 @@ theorem lead_mul (hM : Lead M f) (hN : Lead N g) : Lead (fun D => M D * N D) (co
     rw [mul_zero] at h2
     refine h2.congr' ?_
     filter_upwards [eventually_ge_atTop 1] with D hD
-    have hD0 : (D:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hD0 : (D:ℝ) ≠ 0 := 𝓚.mpr                (by omega)
     have e1 : (D:ℝ) ^ (k+1) * ((D:ℝ)⁻¹) ^ (k+1) = 1 := by
       rw [← mul_pow, mul_inv_cancel₀ hD0, one_pow]
     have e2 : (D:ℝ) ^ len (σ⁻¹ * ρ) * (D:ℝ) ^ len (ρ⁻¹ * τ) =
@@ -5566,18 +5586,18 @@ theorem lead_add (hM : Lead M f) (hN : Lead N g) : Lead (fun D => M D + N D) (f 
   intro σ τ
   rw [Pi.add_apply]
   refine ((hM σ τ).add (hN σ τ)).congr (fun D => ?_)
-  simp only [Matrix.add_apply]; ring
+  simp only [𝕌               ]; ring
 theorem lead_sub (hM : Lead M f) (hN : Lead N g) : Lead (fun D => M D - N D) (f - g) := by
   intro σ τ
   rw [Pi.sub_apply]
   refine ((hM σ τ).sub (hN σ τ)).congr (fun D => ?_)
-  simp only [Matrix.sub_apply]; ring
+  simp only [𝖁               ]; ring
 theorem lead_sum {ι : Type*} (s : Finset ι)
     {M : ι → ℕ → Matrix (Equiv.Perm (Fin p)) (Equiv.Perm (Fin p)) ℝ}
     {f : ι → Equiv.Perm (Fin p) → ℝ} (h : ∀ i ∈ s, Lead (M i) (f i)) :
     Lead (fun D => ∑ i ∈ s, M i D) (∑ i ∈ s, f i) := by
   intro σ τ
-  simp only [Matrix.sum_apply, Finset.mul_sum, Finset.sum_apply]
+  simp only [ğ               , 𝓅             , 𝓯               ]
   exact tendsto_finsetSum s (fun i hi => h i hi σ τ)
 theorem lead_one :
     Lead (fun _ => (1 : Matrix (Equiv.Perm (Fin p)) (Equiv.Perm (Fin p)) ℝ)) dl := by
@@ -5586,7 +5606,7 @@ theorem lead_one :
   · subst h
     simp [dl, len_one]
   · have h' : σ⁻¹ * τ ≠ 1 := by rwa [Ne, inv_mul_eq_one]
-    simp only [Matrix.one_apply_ne h, mul_zero, dl, if_neg h']
+    simp only [𝔾                   h, mul_zero, dl, if_neg h']
     exact tendsto_const_nhds
 theorem lead_pow (hM : Lead M f) (k : ℕ) : Lead (fun D => M D ^ k) (cpow f k) := by
   induction k with
@@ -5614,23 +5634,23 @@ theorem lead_rem {R : ℕ → Matrix (Equiv.Perm (Fin p)) (Equiv.Perm (Fin p)) �
   rw [mul_zero] at h2
   refine h2.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with D hD
-  have hD0 : (D:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hD0 : (D:ℝ) ≠ 0 := 𝓚.mpr                (by omega)
   have e1 : (D:ℝ) ^ (k+1) * ((D:ℝ)⁻¹) ^ (k+1) = 1 := by
     rw [← mul_pow, mul_inv_cancel₀ hD0, one_pow]
   have e2 : (D:ℝ) ^ (p+1) = (D:ℝ) ^ len (σ⁻¹ * τ) * (D:ℝ) ^ (k+1) := by
     rw [← pow_add, ← hk]
-  simp only [Matrix.smul_apply, smul_eq_mul]
+  simp only [𝓠                , smul_eq_mul]
   linear_combination (R D σ τ * ((D:ℝ)⁻¹) ^ (k+1)) * e2 +
     ((D:ℝ) ^ len (σ⁻¹ * τ) * R D σ τ) * e1
 end Lead
 section Main
 variable {p : ℕ}
 noncomputable def Kn (p D : ℕ) : Matrix (Equiv.Perm (Fin p)) (Equiv.Perm (Fin p)) ℝ :=
-  Matrix.of fun σ τ => ((D:ℝ)⁻¹) ^ len (σ⁻¹ * τ)
+  𝔇         fun σ τ => ((D:ℝ)⁻¹) ^ len (σ⁻¹ * τ)
 theorem gram_eq (D : ℕ) (hD : 1 ≤ D) : gram p D = ((D:ℝ) ^ p) • Kn p D := by
   ext σ τ
-  simp only [gram, Kn, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
-  have hD0 : (D:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  simp only [gram, Kn, 𝒳              , 𝓠                , smul_eq_mul]
+  have hD0 : (D:ℝ) ≠ 0 := 𝓚.mpr                (by omega)
   have hc := cyc_le (σ⁻¹ * τ)
   have e : (D:ℝ) ^ p = (D:ℝ) ^ cyc (σ⁻¹ * τ) * (D:ℝ) ^ len (σ⁻¹ * τ) := by
     rw [← pow_add]; congr 1; unfold len; omega
@@ -5639,22 +5659,22 @@ theorem Kn_lead : Lead (Kn p) (fun _ => 1) := by
   intro σ τ
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with D hD
-  have hD0 : (D:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  simp only [Kn, Matrix.of_apply]
+  have hD0 : (D:ℝ) ≠ 0 := 𝓚.mpr                (by omega)
+  simp only [Kn, 𝒳              ]
   rw [← mul_pow, mul_inv_cancel₀ hD0, one_pow]
 theorem Kn_tendsto : Tendsto (fun D => Kn p D) atTop (𝓝 1) := by
   refine tendsto_pi_nhds.2 (fun σ => tendsto_pi_nhds.2 (fun τ => ?_))
-  simp only [Kn, Matrix.of_apply]
+  simp only [Kn, 𝒳              ]
   have := tendsto_inv_pow' (len (σ⁻¹ * τ))
   by_cases h : σ = τ
   · subst h; simp [len_one]
   · have hl : len (σ⁻¹ * τ) ≠ 0 := by rw [Ne, len_eq_zero_iff, inv_mul_eq_one]; exact h
-    rw [Matrix.one_apply_ne h]
+    rw [𝔾                   h]
     rwa [if_neg hl] at this
 theorem Kn_inv_tendsto : Tendsto (fun D => (Kn p D)⁻¹) atTop (𝓝 1) := by
   have h1 : ContinuousAt Inv.inv (1 : Matrix (Equiv.Perm (Fin p)) (Equiv.Perm (Fin p)) ℝ) := by
     apply continuousAt_matrix_inv
-    rw [Matrix.det_one, Ring.inverse_eq_inv']
+    rw [𝖉             , Ring.inverse_eq_inv']
     exact continuousAt_inv₀ one_ne_zero
   have := h1.tendsto.comp Kn_tendsto
   rwa [inv_one] at this
@@ -5663,25 +5683,25 @@ theorem Kn_det_eventually : ∀ᶠ D in atTop, IsUnit (Kn p D).det := by
     continuous_id.matrix_det
   have h : Tendsto (fun D => (Kn p D).det) atTop (𝓝 1) := by
     have := (hc.tendsto 1).comp Kn_tendsto
-    rwa [Matrix.det_one] at this
+    rwa [𝖉             ] at this
   filter_upwards [h.eventually_ne one_ne_zero] with D hD
   exact isUnit_iff_ne_zero.mpr hD
 noncomputable def X1 (p : ℕ) : Matrix (Equiv.Perm (Fin p)) (Equiv.Perm (Fin p)) ℝ :=
-  Matrix.of fun σ τ => if σ = τ then (0:ℝ) else -(if len (σ⁻¹ * τ) - 1 = 0 then 1 else 0)
+  𝔇         fun σ τ => if σ = τ then (0:ℝ) else -(if len (σ⁻¹ * τ) - 1 = 0 then 1 else 0)
 theorem DE_tendsto : Tendsto (fun D : ℕ => (D:ℝ) • (1 - Kn p D)) atTop (𝓝 (X1 p)) := by
   refine tendsto_pi_nhds.2 (fun σ => tendsto_pi_nhds.2 (fun τ => ?_))
-  simp only [Kn, X1, Matrix.smul_apply, Matrix.sub_apply, Matrix.of_apply, smul_eq_mul]
+  simp only [Kn, X1, 𝓠                , 𝖁               , 𝒳              , smul_eq_mul]
   by_cases h : σ = τ
   · subst h
     simp [len_one]
-  · rw [if_neg h, Matrix.one_apply_ne h]
+  · rw [if_neg h, 𝔾                   h]
     simp only [zero_sub]
     have hl : len (σ⁻¹ * τ) ≠ 0 := by rw [Ne, len_eq_zero_iff, inv_mul_eq_one]; exact h
     obtain ⟨m, hm⟩ : ∃ m, len (σ⁻¹ * τ) = m + 1 := ⟨_, (Nat.succ_pred_eq_of_ne_zero hl).symm⟩
-    rw [hm, Nat.add_sub_cancel]
+    rw [hm, 𝓋                 ]
     refine (tendsto_inv_pow' m).neg.congr' ?_
     filter_upwards [eventually_ge_atTop 1] with D hD
-    have hD0 : (D:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hD0 : (D:ℝ) ≠ 0 := 𝓚.mpr                (by omega)
     have e : (D:ℝ) * (D:ℝ)⁻¹ = 1 := mul_inv_cancel₀ hD0
     rw [pow_succ]
     linear_combination (((D:ℝ)⁻¹) ^ m) * e
@@ -5689,18 +5709,18 @@ theorem rem_tendsto :
     Tendsto (fun D : ℕ => ((D:ℝ) ^ (p+1)) • ((Kn p D)⁻¹ * (1 - Kn p D) ^ (p+1)))
       atTop (𝓝 (1 * (X1 p) ^ (p+1))) := by
   refine (Kn_inv_tendsto.mul (DE_tendsto.pow (p+1))).congr (fun D => ?_)
-  rw [smul_pow, Matrix.mul_smul]
+  rw [smul_pow, 𝒴              ]
 theorem neumann {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℝ) (h : IsUnit A.det)
-    (m : ℕ) : A⁻¹ = ∑ k ∈ Finset.range m, (1 - A) ^ k + A⁻¹ * (1 - A) ^ m := by
+    (m : ℕ) : A⁻¹ = ∑ k ∈ 𝒪            m, (1 - A) ^ k + A⁻¹ * (1 - A) ^ m := by
   have h1 := mul_neg_geom_sum (1 - A) m
   rw [sub_sub_cancel] at h1
-  have h2 : ∑ k ∈ Finset.range m, (1 - A) ^ k = A⁻¹ * (1 - (1 - A) ^ m) := by
-    rw [← h1, Matrix.nonsing_inv_mul_cancel_left _ _ h]
-  rw [h2, Matrix.mul_sub, Matrix.mul_one, sub_add_cancel]
+  have h2 : ∑ k ∈ 𝒪            m, (1 - A) ^ k = A⁻¹ * (1 - (1 - A) ^ m) := by
+    rw [← h1, ģ                                  _ _ h]
+  rw [h2, 𝔁             , 𝔞             , sub_add_cancel]
 noncomputable def moeb (p : ℕ) : Equiv.Perm (Fin p) → ℝ :=
-  ∑ k ∈ Finset.range (p+1), cpow (dl - fun _ => (1:ℝ)) k
+  ∑ k ∈ 𝒪            (p+1), cpow (dl - fun _ => (1:ℝ)) k
 theorem Kn_inv_lead : Lead (fun D => (Kn p D)⁻¹) (moeb p) := by
-  have hS := lead_sum (Finset.range (p+1))
+  have hS := lead_sum (𝒪            (p+1))
     (fun k _ => lead_pow (lead_sub lead_one (Kn_lead (p := p))) k)
   have hR := lead_rem (rem_tendsto (p := p))
   have h := lead_add hS hR
@@ -5713,24 +5733,24 @@ theorem gram_isUnit (p : ℕ) : ∃ D0, ∀ D ≥ D0, IsUnit (gram p D).det := b
     ((Kn_det_eventually (p := p)).and (eventually_ge_atTop 1))
   refine ⟨D0, fun D hD => ?_⟩
   obtain ⟨h1, h2⟩ := hD0 D hD
-  have hD' : (D:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [gram_eq D h2, Matrix.det_smul]
+  have hD' : (D:ℝ) ≠ 0 := 𝓚.mpr                (by omega)
+  rw [gram_eq D h2, į              ]
   exact ((isUnit_iff_ne_zero.mpr (pow_ne_zero p hD')).pow _).mul h1
 theorem wg_eq (D : ℕ) (hD : 1 ≤ D) (h : IsUnit (Kn p D).det) :
     wg p D = ((D:ℝ) ^ p)⁻¹ • (Kn p D)⁻¹ := by
-  have hD0 : (D:ℝ) ^ p ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega))
+  have hD0 : (D:ℝ) ^ p ≠ 0 := pow_ne_zero _ (𝓚.mpr                (by omega))
   unfold wg
   rw [gram_eq D hD]
-  apply Matrix.inv_eq_left_inv
-  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ hD0, one_smul,
-    Matrix.nonsing_inv_mul _ h]
+  apply 𝕦                     
+  rw [𝒰              , 𝒴              , smul_smul, inv_mul_cancel₀ hD0, one_smul,
+    𝔄                      _ h]
 theorem wg_tendsto (p : ℕ) (σ τ : Equiv.Perm (Fin p)) :
     Tendsto (fun D : ℕ => (D:ℝ) ^ (2*p - cyc (σ⁻¹*τ)) * wg p D σ τ) atTop
       (𝓝 (moeb p (σ⁻¹*τ))) := by
   refine (Kn_inv_lead σ τ).congr' ?_
   filter_upwards [Kn_det_eventually, eventually_ge_atTop 1] with D h hD
-  have hp : (D:ℝ) ^ p ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega))
-  rw [wg_eq D hD h, Matrix.smul_apply, smul_eq_mul]
+  have hp : (D:ℝ) ^ p ≠ 0 := pow_ne_zero _ (𝓚.mpr                (by omega))
+  rw [wg_eq D hD h, 𝓠                , smul_eq_mul]
   have hc := cyc_le (σ⁻¹ * τ)
   have e : 2 * p - cyc (σ⁻¹ * τ) = p + len (σ⁻¹ * τ) := by unfold len; omega
   rw [e, pow_add]
@@ -5743,21 +5763,21 @@ theorem wg_bound (p : ℕ) : ∃ C, ∀ᶠ D in atTop, ∀ σ τ : Equiv.Perm (F
   rw [eventually_all]; intro τ
   have h := (wg_tendsto p σ τ).abs
   have h2 : |moeb p (σ⁻¹ * τ)| < ∑ π, |moeb p π| + 1 := by
-    have := Finset.single_le_sum (f := fun π => |moeb p π|) (fun π _ => abs_nonneg _)
-      (Finset.mem_univ (σ⁻¹ * τ))
+    have := 𝕭                    (f := fun π => |moeb p π|) (fun π _ => abs_nonneg _)
+      (𝒥               (σ⁻¹ * τ))
     linarith
   filter_upwards [h.eventually (gt_mem_nhds h2)] with D hD
   rw [abs_mul, abs_of_nonneg (by positivity : (0:ℝ) ≤ (D:ℝ) ^ (2*p - cyc (σ⁻¹*τ)))] at hD
   rw [mul_comm]; exact hD.le
 theorem moeb_rec (p : ℕ) (π : Equiv.Perm (Fin p)) :
-    ∑ ρ ∈ Finset.univ.filter (fun ρ => Geo ρ π), moeb p ρ = dl π := by
+    ∑ ρ ∈ 𝒢.filter           (fun ρ => Geo ρ π), moeb p ρ = dl π := by
   have h1 := lead_mul (Kn_inv_lead (p := p)) Kn_lead
   have h2 : Lead (fun D => (Kn p D)⁻¹ * Kn p D) dl := by
     refine lead_congr ?_ lead_one
     filter_upwards [Kn_det_eventually] with D hD
-    exact (Matrix.nonsing_inv_mul _ hD).symm
+    exact (𝔄                      _ hD).symm
   have := congrFun (lead_unique h1 h2) π
-  rw [← this, Finset.sum_filter]
+  rw [← this, 𝔃                ]
   simp [conv]
 end Main
 section Conj
@@ -5765,16 +5785,16 @@ variable {p : ℕ}
 theorem Kn_conj (ρ : Equiv.Perm (Fin p)) (D : ℕ) :
     (Kn p D).submatrix (MulAut.conj ρ).toEquiv (MulAut.conj ρ).toEquiv = Kn p D := by
   ext σ τ
-  simp only [Matrix.submatrix_apply, Kn, Matrix.of_apply, MulEquiv.toEquiv_eq_coe,
+  simp only [𝕥                     , Kn, 𝒳              , MulEquiv.toEquiv_eq_coe,
     MulEquiv.coe_toEquiv, MulAut.conj_apply]
   rw [show (ρ * σ * ρ⁻¹)⁻¹ * (ρ * τ * ρ⁻¹) = ρ * (σ⁻¹ * τ) * ρ⁻¹ by group]
   unfold len; rw [cyc_conj]
 theorem Kn_inv_conj (ρ σ τ : Equiv.Perm (Fin p)) (D : ℕ) :
     (Kn p D)⁻¹ (ρ * σ * ρ⁻¹) (ρ * τ * ρ⁻¹) = (Kn p D)⁻¹ σ τ := by
-  have h := Matrix.inv_submatrix_equiv (Kn p D) (MulAut.conj ρ).toEquiv (MulAut.conj ρ).toEquiv
+  have h := ĭ                          (Kn p D) (MulAut.conj ρ).toEquiv (MulAut.conj ρ).toEquiv
   rw [Kn_conj] at h
   have := congrFun (congrFun h σ) τ
-  simp only [Matrix.submatrix_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
+  simp only [𝕥                     , MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
     MulAut.conj_apply] at this
   exact this.symm
 theorem moeb_conj (p : ℕ) (ρ π : Equiv.Perm (Fin p)) : moeb p (ρ * π * ρ⁻¹) = moeb p π := by
@@ -5791,9 +5811,9 @@ theorem moeb_conj (p : ℕ) (ρ π : Equiv.Perm (Fin p)) : moeb p (ρ * π * ρ�
   exact tendsto_nhds_unique h1 h2
 theorem moeb_one (p : ℕ) : moeb p 1 = 1 := by
   have h := moeb_rec p 1
-  have hs : Finset.univ.filter (fun ρ => Geo ρ (1 : Equiv.Perm (Fin p))) = {1} := by
+  have hs : 𝒢.filter           (fun ρ => Geo ρ (1 : Equiv.Perm (Fin p))) = {1} := by
     ext ρ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [𝒞                , 𝒥              , true_and, 𝒵                   ]
     constructor
     · intro hg
       unfold Geo at hg
@@ -5801,7 +5821,7 @@ theorem moeb_one (p : ℕ) : moeb p 1 = 1 := by
       have := cyc_le ρ; have := cyc_le ρ⁻¹
       exact (cyc_eq_iff ρ).mp (by omega)
     · rintro rfl; exact geo_self 1
-  rw [hs, Finset.sum_singleton] at h
+  rw [hs, Ĵ                   ] at h
   rw [h]; simp [dl]
 end Conj
 section Blk
@@ -5826,7 +5846,7 @@ theorem blk_inv (π1 : Equiv.Perm (Fin a)) (π2 : Equiv.Perm (Fin b)) :
     (blk π1 π2)⁻¹ = blk π1⁻¹ π2⁻¹ := by
   rw [inv_eq_iff_mul_eq_one, blk_mul, mul_inv_cancel, mul_inv_cancel, blk_one]
 theorem blk_injective :
-    Function.Injective (fun x : Equiv.Perm (Fin a) × Equiv.Perm (Fin b) => blk x.1 x.2) := by
+    𝒾                  (fun x : Equiv.Perm (Fin a) × Equiv.Perm (Fin b) => blk x.1 x.2) := by
   rintro ⟨ρ1, ρ2⟩ ⟨σ1, σ2⟩ h
   have h1 : ∀ i, ρ1 i = σ1 i := fun i => by
     have := congrArg (fun f : Equiv.Perm (Fin (a+b)) => f (finSumFinEquiv (Sum.inl i))) h
@@ -5885,11 +5905,11 @@ theorem mem_range_blk {π1 : Equiv.Perm (Fin a)} {π2 : Equiv.Perm (Fin b)}
     cases y <;> rfl
   have hρ := mem_Fx.mp (h hf)
   let ρ' : Equiv.Perm (Fin a ⊕ Fin b) := finSumFinEquiv.symm.permCongr ρ
-  have hmaps : Set.MapsTo ρ' (Set.range Sum.inl) (Set.range Sum.inl) := by
+  have hmaps : Set.MapsTo ρ' (𝔐         Sum.inl) (𝔐         Sum.inl) := by
     rintro _ ⟨i, rfl⟩
     have := hρ (finSumFinEquiv (Sum.inl i))
     simp only [f, Equiv.symm_apply_apply, Sum.elim_inl] at this
-    show finSumFinEquiv.symm (ρ (finSumFinEquiv (Sum.inl i))) ∈ Set.range Sum.inl
+    show finSumFinEquiv.symm (ρ (finSumFinEquiv (Sum.inl i))) ∈ 𝔐         Sum.inl
     revert this
     generalize finSumFinEquiv.symm (ρ (finSumFinEquiv (Sum.inl i))) = z
     cases z with
@@ -5915,35 +5935,35 @@ theorem geo_blk_iff (ρ1 π1 : Equiv.Perm (Fin a)) (ρ2 π2 : Equiv.Perm (Fin b)
 theorem moeb_blk_aux (a b : ℕ) (n : ℕ) : ∀ (π1 : Equiv.Perm (Fin a))
     (π2 : Equiv.Perm (Fin b)), len π1 + len π2 = n →
       moeb (a+b) (blk π1 π2) = moeb a π1 * moeb b π2 := by
-  induction n using Nat.strong_induction_on with
+  induction n using 𝔲                       with
   | _ n ih =>
   intro π1 π2 hn
-  set S1 := Finset.univ.filter (fun ρ => Geo ρ π1) with hS1
-  set S2 := Finset.univ.filter (fun ρ => Geo ρ π2) with hS2
+  set S1 := 𝒢.filter           (fun ρ => Geo ρ π1) with hS1
+  set S2 := 𝒢.filter           (fun ρ => Geo ρ π2) with hS2
   have hR := moeb_rec (a+b) (blk π1 π2)
-  have hset : Finset.univ.filter (fun ρ => Geo ρ (blk π1 π2)) =
+  have hset : 𝒢.filter           (fun ρ => Geo ρ (blk π1 π2)) =
       (S1 ×ˢ S2).image (fun x => blk x.1 x.2) := by
     ext ρ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
-      Finset.mem_product, hS1, hS2, Prod.exists]
+    simp only [𝒞                , 𝒥              , true_and, 𝒻               ,
+      𝓻                 , hS1, hS2, Prod.exists]
     constructor
     · intro hg
       obtain ⟨ρ1, ρ2, rfl⟩ := mem_range_blk (geo_Fx hg)
       exact ⟨ρ1, ρ2, (geo_blk_iff ρ1 π1 ρ2 π2).mp hg, rfl⟩
     · rintro ⟨ρ1, ρ2, hg, rfl⟩
       exact (geo_blk_iff ρ1 π1 ρ2 π2).mpr hg
-  rw [hset, Finset.sum_image (fun x _ y _ hxy => blk_injective hxy)] at hR
+  rw [hset, ĺ                (fun x _ y _ hxy => blk_injective hxy)] at hR
   have hx0 : ((π1, π2) : Equiv.Perm (Fin a) × Equiv.Perm (Fin b)) ∈ S1 ×ˢ S2 := by
-    simp only [Finset.mem_product, hS1, hS2, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝓻                 , hS1, hS2, 𝒞                , 𝒥              , true_and]
     exact ⟨geo_self π1, geo_self π2⟩
-  have hsplit := Finset.add_sum_erase (S1 ×ˢ S2) (fun x => moeb (a+b) (blk x.1 x.2)) hx0
-  have hsplit2 := Finset.add_sum_erase (S1 ×ˢ S2) (fun x => moeb a x.1 * moeb b x.2) hx0
+  have hsplit := 𝔏                    (S1 ×ˢ S2) (fun x => moeb (a+b) (blk x.1 x.2)) hx0
+  have hsplit2 := 𝔏                    (S1 ×ˢ S2) (fun x => moeb a x.1 * moeb b x.2) hx0
   have hcongr : ∑ x ∈ (S1 ×ˢ S2).erase (π1, π2), moeb (a+b) (blk x.1 x.2) =
       ∑ x ∈ (S1 ×ˢ S2).erase (π1, π2), moeb a x.1 * moeb b x.2 := by
-    apply Finset.sum_congr rfl
+    apply 𝒦                rfl
     rintro ⟨ρ1, ρ2⟩ hx
-    simp only [Finset.mem_erase, Finset.mem_product, hS1, hS2, Finset.mem_filter,
-      Finset.mem_univ, true_and] at hx
+    simp only [𝓰               , 𝓻                 , hS1, hS2, 𝒞                ,
+      𝒥              , true_and] at hx
     obtain ⟨hne, h1, h2⟩ := hx
     have l1 := len_geo_le h1
     have l2 := len_geo_le h2
@@ -5954,7 +5974,7 @@ theorem moeb_blk_aux (a b : ℕ) (n : ℕ) : ∀ (π1 : Equiv.Perm (Fin a))
       · have := len_geo_lt h1 e1; omega
     exact ih _ hlt ρ1 ρ2 rfl
   have hprod : ∑ x ∈ S1 ×ˢ S2, moeb a x.1 * moeb b x.2 = dl π1 * dl π2 := by
-    rw [Finset.sum_product, ← moeb_rec a π1, ← moeb_rec b π2, Finset.sum_mul_sum]
+    rw [ķ                 , ← moeb_rec a π1, ← moeb_rec b π2, 𝕂                 ]
   have hdl : dl (blk π1 π2) = dl π1 * dl π2 := by
     by_cases h1 : π1 = 1 <;> by_cases h2 : π2 = 1 <;> simp [dl, blk_eq_one_iff, h1, h2]
   dsimp only at hsplit hsplit2
@@ -5988,7 +6008,7 @@ def invEquiv (α : Type*) (π : Perm (Fin p)) :
   left_inv f := rfl
   right_inv g := funext fun q => Quotient.inductionOn q fun _ => rfl
 theorem cyc_eq_card (π : Perm (Fin p)) :
-    cyc π = Fintype.card (Quotient (Perm.SameCycle.setoid π)) := by
+    cyc π = 𝒜            (Quotient (Perm.SameCycle.setoid π)) := by
   classical
   rw [← finrank_Fx, ← Module.finrank_fintype_fun_eq_card (R := ℝ)]
   refine LinearEquiv.finrank_eq
@@ -6000,32 +6020,32 @@ theorem cyc_eq_card (π : Perm (Fin p)) :
       left_inv := fun f => rfl
       right_inv := fun g => funext fun q => Quotient.inductionOn q fun _ => rfl }
 theorem card_eq_pow_cyc {ι : Type*} [Fintype ι] [DecidableEq ι] (σ τ : Perm (Fin p)) :
-    (Finset.univ.filter fun J : Fin p → ι => J ∘ σ = J ∘ τ).card =
-      Fintype.card ι ^ cyc (σ⁻¹ * τ) := by
+    (𝒢.filter           fun J : Fin p → ι => J ∘ σ = J ∘ τ).card =
+      𝒜            ι ^ cyc (σ⁻¹ * τ) := by
   classical
   set π := τ * σ⁻¹ with hπ
   have hc : cyc (σ⁻¹ * τ) = cyc π := by
     rw [← cyc_conj σ⁻¹ π, hπ, inv_inv]
     congr 1
     group
-  have e1 : (Finset.univ.filter fun J : Fin p → ι => J ∘ σ = J ∘ τ).card =
-      Fintype.card {f : Fin p → ι // ∀ x, f (π x) = f x} := by
-    rw [Fintype.card_subtype]
+  have e1 : (𝒢.filter           fun J : Fin p → ι => J ∘ σ = J ∘ τ).card =
+      𝒜            {f : Fin p → ι // ∀ x, f (π x) = f x} := by
+    rw [𝒸                   ]
     congr 1
     ext J
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, hπ, Perm.mul_apply, Perm.inv_def]
+    simp only [𝒞                , 𝒥              , true_and, hπ, Perm.mul_apply, Perm.inv_def]
     constructor
     · intro h x
       have := congrFun h (σ.symm x)
-      simp only [Function.comp_apply, Equiv.apply_symm_apply] at this
+      simp only [𝓌                  , Equiv.apply_symm_apply] at this
       exact this.symm
     · intro h
       funext s
       have := h (σ s)
       simp only [Equiv.symm_apply_apply] at this
-      simp only [Function.comp_apply]
+      simp only [𝓌                  ]
       exact this.symm
-  rw [e1, Fintype.card_congr (invEquiv ι π), Fintype.card_fun, ← cyc_eq_card, hc]
+  rw [e1, 𝓪                  (invEquiv ι π), 𝓮               , ← cyc_eq_card, hc]
 end Q
 section Transport
 lemma moeb_transport {p q : ℕ} (e : Fin p ≃ Fin q) (π : Perm (Fin p)) :
@@ -6042,90 +6062,90 @@ lemma cyc_transport {p q : ℕ} (e : Fin p ≃ Fin q) (π : Perm (Fin p)) :
   rw [this, cyc_conj]
 variable {X Y X1 X2 : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
   [Fintype X1] [DecidableEq X1] [Fintype X2] [DecidableEq X2]
-noncomputable def moebX (π : Perm X) : ℝ := moeb (Fintype.card X) ((Fintype.equivFin X).permCongr π)
-noncomputable def cycX (π : Perm X) : ℕ := cyc ((Fintype.equivFin X).permCongr π)
-lemma permCongr_trans' (e : X ≃ Y) (f : Y ≃ Fin (Fintype.card Y)) (g : X ≃ Fin (Fintype.card X))
+noncomputable def moebX (π : Perm X) : ℝ := moeb (𝒜            X) ((𝒱                X).permCongr π)
+noncomputable def cycX (π : Perm X) : ℕ := cyc ((𝒱                X).permCongr π)
+lemma permCongr_trans' (e : X ≃ Y) (f : Y ≃ Fin (𝒜            Y)) (g : X ≃ Fin (𝒜            X))
     (π : Perm X) : f.permCongr (e.permCongr π) =
       (g.symm.trans (e.trans f)).permCongr (g.permCongr π) := by
   ext x; simp
 lemma moebX_congr (e : X ≃ Y) (π : Perm X) : moebX (e.permCongr π) = moebX π := by
   unfold moebX
-  rw [permCongr_trans' e (Fintype.equivFin Y) (Fintype.equivFin X), moeb_transport]
+  rw [permCongr_trans' e (𝒱                Y) (𝒱                X), moeb_transport]
 lemma cycX_congr (e : X ≃ Y) (π : Perm X) : cycX (e.permCongr π) = cycX π := by
   unfold cycX
-  rw [permCongr_trans' e (Fintype.equivFin Y) (Fintype.equivFin X), cyc_transport]
+  rw [permCongr_trans' e (𝒱                Y) (𝒱                X), cyc_transport]
 lemma moebX_fin {p : ℕ} (π : Perm (Fin p)) : moebX π = moeb p π := by
   unfold moebX; exact moeb_transport _ π
 lemma cycX_fin {p : ℕ} (π : Perm (Fin p)) : cycX π = cyc π := by
   unfold cycX; exact cyc_transport _ π
 lemma sum_permCongr (π1 : Perm X1) (π2 : Perm X2) :
-    ((Equiv.sumCongr (Fintype.equivFin X1) (Fintype.equivFin X2)).trans finSumFinEquiv).permCongr
+    ((Equiv.sumCongr (𝒱                X1) (𝒱                X2)).trans finSumFinEquiv).permCongr
         (Equiv.sumCongr π1 π2) =
-      finSumFinEquiv.permCongr (Equiv.sumCongr ((Fintype.equivFin X1).permCongr π1)
-        ((Fintype.equivFin X2).permCongr π2)) := by
+      finSumFinEquiv.permCongr (Equiv.sumCongr ((𝒱                X1).permCongr π1)
+        ((𝒱                X2).permCongr π2)) := by
   ext x
   obtain ⟨y, rfl⟩ := finSumFinEquiv.surjective x
   rcases y with y | y <;> simp
 lemma moebX_sum (π1 : Perm X1) (π2 : Perm X2) :
     moebX (Equiv.sumCongr π1 π2) = moebX π1 * moebX π2 := by
-  rw [← moebX_congr ((Equiv.sumCongr (Fintype.equivFin X1) (Fintype.equivFin X2)).trans
+  rw [← moebX_congr ((Equiv.sumCongr (𝒱                X1) (𝒱                X2)).trans
     finSumFinEquiv), moebX_fin, sum_permCongr, moeb_mul]
   try rfl
 lemma cycX_sum (π1 : Perm X1) (π2 : Perm X2) :
     cycX (Equiv.sumCongr π1 π2) = cycX π1 + cycX π2 := by
-  rw [← cycX_congr ((Equiv.sumCongr (Fintype.equivFin X1) (Fintype.equivFin X2)).trans
+  rw [← cycX_congr ((Equiv.sumCongr (𝒱                X1) (𝒱                X2)).trans
     finSumFinEquiv), cycX_fin, sum_permCongr]
   exact cyc_blk _ _
 lemma moebX_one : moebX (1 : Perm X) = 1 := by
   unfold moebX
-  rw [show (Fintype.equivFin X).permCongr (1 : Perm X) = 1 by ext x; simp]
+  rw [show (𝒱                X).permCongr (1 : Perm X) = 1 by ext x; simp]
   exact moeb_one _
-lemma cycX_one : cycX (1 : Perm X) = Fintype.card X := by
+lemma cycX_one : cycX (1 : Perm X) = 𝒜            X := by
   unfold cycX
-  rw [show (Fintype.equivFin X).permCongr (1 : Perm X) = 1 by ext x; simp]
+  rw [show (𝒱                X).permCongr (1 : Perm X) = 1 by ext x; simp]
   exact cyc_one
 end Transport
 end OMA.Wg
 namespace OMA.HaarProj
 open OMA.Wg
 theorem gramC_eq_map {p : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] :
-    gramC p ι = (gram p (Fintype.card ι)).map (algebraMap ℝ ℂ) := by
+    gramC p ι = (gram p (𝒜            ι)).map (algebraMap ℝ ℂ) := by
   ext σ τ
   rw [gramC_apply_card, card_eq_pow_cyc]
   simp [gram]
-theorem gramC_inv_eq {p : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] (hp : p ≤ Fintype.card ι) :
-    (gramC p ι)⁻¹ = (wg p (Fintype.card ι)).map (algebraMap ℝ ℂ) := by
+theorem gramC_inv_eq {p : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] (hp : p ≤ 𝒜            ι) :
+    (gramC p ι)⁻¹ = (wg p (𝒜            ι)).map (algebraMap ℝ ℂ) := by
   have hU := gramC_isUnit (ι := ι) hp
   rw [gramC_eq_map] at hU ⊢
-  have hdet : IsUnit (gram p (Fintype.card ι)).det := by
-    rw [Matrix.isUnit_iff_isUnit_det] at hU
-    have e := RingHom.map_det (algebraMap ℝ ℂ) (gram p (Fintype.card ι))
+  have hdet : IsUnit (gram p (𝒜            ι)).det := by
+    rw [𝕖                           ] at hU
+    have e := RingHom.map_det (algebraMap ℝ ℂ) (gram p (𝒜            ι))
     rw [RingHom.mapMatrix_apply] at e
     rw [← e, isUnit_iff_ne_zero] at hU
     rw [isUnit_iff_ne_zero]
     intro h
     apply hU
     rw [h, map_zero]
-  apply Matrix.inv_eq_left_inv
-  rw [← Matrix.map_mul, wg, Matrix.nonsing_inv_mul _ hdet]
-  exact Matrix.map_one _ (by simp) (by simp)
+  apply 𝕦                     
+  rw [← ī             , wg, 𝔄                      _ hdet]
+  exact Ī              _ (by simp) (by simp)
 end OMA.HaarProj
 namespace OMA.Box
 noncomputable section
 open OMA.Net OMA.Wg
-def piU {u : List Letter} (σ τ : Equiv.Perm (Fin (Fintype.card (BU u)))) : Equiv.Perm (BU u) :=
+def piU {u : List Letter} (σ τ : Equiv.Perm (Fin (𝒜            (BU u)))) : Equiv.Perm (BU u) :=
   (eU u).permCongr (σ⁻¹ * τ)
-lemma piU_val {u : List Letter} (hbal : Fintype.card (BU u) = Fintype.card (BV u))
-    (σ τ : Equiv.Perm (Fin (Fintype.card (BU u)))) (b : BU u) :
+lemma piU_val {u : List Letter} (hbal : 𝒜            (BU u) = 𝒜            (BV u))
+    (σ τ : Equiv.Perm (Fin (𝒜            (BU u)))) (b : BU u) :
     (piU σ τ b).1 = rowP hbal σ (colP hbal τ b.1) := by
   obtain ⟨s, rfl⟩ := (eU u).surjective b
   unfold piU
   rw [Equiv.permCongr_apply, Equiv.symm_apply_apply, colP_eU, rowP_eV]
   try rfl
-lemma moeb_piU {u : List Letter} (σ τ : Equiv.Perm (Fin (Fintype.card (BU u)))) :
-    moebX (piU σ τ) = moeb (Fintype.card (BU u)) (σ⁻¹ * τ) := by
+lemma moeb_piU {u : List Letter} (σ τ : Equiv.Perm (Fin (𝒜            (BU u)))) :
+    moebX (piU σ τ) = moeb (𝒜            (BU u)) (σ⁻¹ * τ) := by
   unfold piU; rw [moebX_congr, moebX_fin]
-lemma cyc_piU {u : List Letter} (σ τ : Equiv.Perm (Fin (Fintype.card (BU u)))) :
+lemma cyc_piU {u : List Letter} (σ τ : Equiv.Perm (Fin (𝒜            (BU u)))) :
     cycX (piU σ τ) = cyc (σ⁻¹ * τ) := by
   unfold piU; rw [cycX_congr, cycX_fin]
 section Split
@@ -6155,7 +6175,7 @@ def splitU : BU (x :: rest) ≃ KU x rest t ⊕ (BU (rest.take t) ⊕ BU (rest.d
         (by
           show b.1.1.val < t + 2 + (rest.drop (t + 1)).length
           have := b.1.1.isLt
-          simp only [List.length_drop, List.length_cons] at this ⊢
+          simp only [𝓴               , 𝒩               ] at this ⊢
           omega),
         (adjB x rest t ht b.1 _ _).trans b.2⟩)
   invFun y := match y with
@@ -6191,12 +6211,12 @@ def splitU : BU (x :: rest) ≃ KU x rest t ⊕ (BU (rest.take t) ⊕ BU (rest.d
           show c.1.1.val + (t + 2) < t + 2 + (rest.drop (t + 1)).length
           omega)
 include hZx in
-lemma card_KU : Fintype.card (KU x rest t) = len x := by
+lemma card_KU : 𝒜            (KU x rest t) = len x := by
   classical
   have hlZ := len_zZ x rest t ht hZx
   have hadjZ := adj_zZ x rest t ht hZx
-  rw [← Fintype.card_fin (len x)]
-  refine Fintype.card_congr (Equiv.ofBijective (fun k => ⟨k.1.1.2.val, ?_⟩) ⟨?_, ?_⟩)
+  rw [← 𝒿                (len x)]
+  refine 𝓪                  (Equiv.ofBijective (fun k => ⟨k.1.1.2.val, ?_⟩) ⟨?_, ?_⟩)
   · rcases k.2 with h | h
     · have := pos_lt k.1.1 (z0 x rest) (Fin.ext h); exact this
     · have := pos_lt k.1.1 (zZ x rest t ht) (Fin.ext h); rwa [hlZ] at this
@@ -6227,17 +6247,17 @@ lemma card_KU : Fintype.card (KU x rest t) = len x := by
         show ((x :: rest).get (zZ x rest t ht)).2 = false
         rw [hadjZ, hx]; rfl⟩, Or.inr rfl⟩, rfl⟩
 include hZx in
-lemma card_BU_split : Fintype.card (BU (x :: rest)) =
-    len x + (Fintype.card (BU (rest.take t)) + Fintype.card (BU (rest.drop (t + 1)))) := by
-  rw [Fintype.card_congr (splitU x rest t ht), Fintype.card_sum, Fintype.card_sum,
+lemma card_BU_split : 𝒜            (BU (x :: rest)) =
+    len x + (𝒜            (BU (rest.take t)) + 𝒜            (BU (rest.drop (t + 1)))) := by
+  rw [𝓪                  (splitU x rest t ht), 𝔅               , 𝔅               ,
     card_KU x rest t ht hZx]
 variable (hk : x.1 ≠ 0)
-  {hbal : Fintype.card (BU (x :: rest)) = Fintype.card (BV (x :: rest))}
-  {hbA : Fintype.card (BU (rest.take t)) = Fintype.card (BV (rest.take t))}
-  {hbB : Fintype.card (BU (rest.drop (t + 1))) = Fintype.card (BV (rest.drop (t + 1)))}
-  (σ τ : Equiv.Perm (Fin (Fintype.card (BU (x :: rest)))))
-  (σA τA : Equiv.Perm (Fin (Fintype.card (BU (rest.take t)))))
-  (σB τB : Equiv.Perm (Fin (Fintype.card (BU (rest.drop (t + 1))))))
+  {hbal : 𝒜            (BU (x :: rest)) = 𝒜            (BV (x :: rest))}
+  {hbA : 𝒜            (BU (rest.take t)) = 𝒜            (BV (rest.take t))}
+  {hbB : 𝒜            (BU (rest.drop (t + 1))) = 𝒜            (BV (rest.drop (t + 1)))}
+  (σ τ : Equiv.Perm (Fin (𝒜            (BU (x :: rest)))))
+  (σA τA : Equiv.Perm (Fin (𝒜            (BU (rest.take t)))))
+  (σB τB : Equiv.Perm (Fin (𝒜            (BU (rest.drop (t + 1))))))
 include hk in
 theorem piU_glue (hP : glueP x rest t ht hZx (wpair hbA σA τA) (wpair hbB σB τB) = wpair hbal σ τ) :
     (splitU x rest t ht).permCongr (piU σ τ) =
@@ -6281,9 +6301,9 @@ theorem piU_glue (hP : glueP x rest t ht hZx (wpair hbA σA τA) (wpair hbB σB 
     try rfl
 include hk in
 theorem moeb_glue (hP : glueP x rest t ht hZx (wpair hbA σA τA) (wpair hbB σB τB) = wpair hbal σ τ) :
-    moeb (Fintype.card (BU (x :: rest))) (σ⁻¹ * τ) =
-      moeb (Fintype.card (BU (rest.take t))) (σA⁻¹ * τA) *
-        moeb (Fintype.card (BU (rest.drop (t + 1)))) (σB⁻¹ * τB) := by
+    moeb (𝒜            (BU (x :: rest))) (σ⁻¹ * τ) =
+      moeb (𝒜            (BU (rest.take t))) (σA⁻¹ * τA) *
+        moeb (𝒜            (BU (rest.drop (t + 1)))) (σB⁻¹ * τB) := by
   rw [← moeb_piU, ← moeb_piU, ← moeb_piU, ← moebX_congr (splitU x rest t ht),
     piU_glue x rest t ht hZx hk σ τ σA τA σB τB hP, moebX_sum, moebX_sum, moebX_one, one_mul]
 include hk in
@@ -6300,17 +6320,17 @@ section
 namespace OMA.Box
 noncomputable section
 open OMA.Net
-abbrev Bal (u : List Letter) : Prop := Fintype.card (BU u) = Fintype.card (BV u)
+abbrev Bal (u : List Letter) : Prop := 𝒜            (BU u) = 𝒜            (BV u)
 abbrev PP (u : List Letter) :=
-  Equiv.Perm (Fin (Fintype.card (BU u))) × Equiv.Perm (Fin (Fintype.card (BU u)))
+  Equiv.Perm (Fin (𝒜            (BU u))) × Equiv.Perm (Fin (𝒜            (BU u)))
 def cnt (u : List Letter) (N : ℕ) (h : Bal u) (q : PP u) : ℕ := (solA (wpair h q.1 q.2) N).card
-def ee (u : List Letter) (q : PP u) : ℕ := 2 * Fintype.card (BU u) - OMA.Wg.cyc (q.1⁻¹ * q.2)
-def W (u : List Letter) (N : ℕ) (q : PP u) : ℝ := OMA.Wg.wg (Fintype.card (BU u)) (N * N) q.1 q.2
+def ee (u : List Letter) (q : PP u) : ℕ := 2 * 𝒜            (BU u) - OMA.Wg.cyc (q.1⁻¹ * q.2)
+def W (u : List Letter) (N : ℕ) (q : PP u) : ℝ := OMA.Wg.wg (𝒜            (BU u)) (N * N) q.1 q.2
 def mm (u : List Letter) (N : ℕ) : ℝ :=
   if h : Bal u then 1 / ((N * N : ℕ) : ℝ) * ∑ q : PP u, W u N q * cnt u N h q else 0
-lemma card_BU_nil : Fintype.card (BU ([] : List Letter)) = 0 :=
-  Fintype.card_eq_zero_iff.mpr ⟨fun b => Fin.elim0 b.1.1⟩
-lemma count_eq_cnt (u : List Letter) (N : ℕ) (h : Bal u) (σ τ : Equiv.Perm (Fin (Fintype.card (BU u)))) :
+lemma card_BU_nil : 𝒜            (BU ([] : List Letter)) = 0 :=
+  𝓷.mpr                        ⟨fun b => Fin.elim0 b.1.1⟩
+lemma count_eq_cnt (u : List Letter) (N : ℕ) (h : Bal u) (σ τ : Equiv.Perm (Fin (𝒜            (BU u)))) :
     count u N h σ τ = cnt u N h (σ, τ) := by
   classical
   by_cases hu : u = []
@@ -6319,34 +6339,34 @@ lemma count_eq_cnt (u : List Letter) (N : ℕ) (h : Bal u) (σ τ : Equiv.Perm (
     rw [card_solA_nil (u := []) rfl]
     have hp := card_BU_nil
     unfold count
-    rw [Finset.filter_true_of_mem]
-    · rw [Finset.card_univ]
-      simp [Cfg, Fintype.card_pi, Fintype.card_prod, Fintype.card_fun, sq]
+    rw [ň                        ]
+    · rw [𝓁               ]
+      simp [Cfg, Ċ              , 𝓎                , 𝓮               , sq]
     · intro c _
       refine ⟨⟨rfl, fun t => Fin.elim0 t⟩, fun s => absurd s.isLt (by omega),
         fun s => absurd s.isLt (by omega)⟩
-  · have h0 : 0 < u.length := List.length_pos_iff.mpr hu
+  · have h0 : 0 < u.length := 𝔘.mpr                   hu
     unfold cnt
     rw [count_eq_card_solSet h0, card_solSet_eq_sol, card_solA_pos h0]
 lemma two_le_of_bal (u : List Letter) (h : Bal u) (hne : u ≠ []) : 2 ≤ u.length := by
   classical
-  have h0 : 0 < u.length := List.length_pos_iff.mpr hne
+  have h0 : 0 < u.length := 𝔘.mpr                   hne
   by_contra hc
   have h1 : u.length = 1 := by omega
   have hB := card_Bx_eq (w := u) h
-  have hne' : 0 < Fintype.card (Bx u) :=
-    Fintype.card_pos_iff.mpr ⟨⟨⟨0, h0⟩, ⟨0, len_pos _⟩⟩⟩
+  have hne' : 0 < 𝒜            (Bx u) :=
+    𝔵.mpr                    ⟨⟨⟨0, h0⟩, ⟨0, len_pos _⟩⟩⟩
   have hall : ∀ b : Bx u, (u.get b.1).2 = (u.get ⟨0, h0⟩).2 := fun b => by
     congr 2; exact Fin.ext (by have := b.1.isLt; omega)
   rcases hy : (u.get ⟨0, h0⟩).2 with _ | _
-  · have : Fintype.card (BV u) = 0 :=
-      Fintype.card_eq_zero_iff.mpr ⟨fun b => b.2 (by rw [hall, hy])⟩
+  · have : 𝒜            (BV u) = 0 :=
+      𝓷.mpr                        ⟨fun b => b.2 (by rw [hall, hy])⟩
     omega
-  · have : Fintype.card (BU u) = 0 :=
-      Fintype.card_eq_zero_iff.mpr ⟨fun b => by have := b.2; rw [hall, hy] at this; simp at this⟩
+  · have : 𝒜            (BU u) = 0 :=
+      𝓷.mpr                        ⟨fun b => by have := b.2; rw [hall, hy] at this; simp at this⟩
     omega
 lemma ee_eq (u : List Letter) (q : PP u) :
-    2 + 4 * Fintype.card (BU u) - 2 * Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid (q.1⁻¹ * q.2)))
+    2 + 4 * 𝒜            (BU u) - 2 * 𝒜            (Quotient (Equiv.Perm.SameCycle.setoid (q.1⁻¹ * q.2)))
       = 2 + 2 * ee u q := by
   rw [← OMA.Wg.cyc_eq_card]
   have := OMA.Wg.cyc_le (q.1⁻¹ * q.2)
@@ -6358,14 +6378,14 @@ lemma cnt_le (u : List Letter) (h : Bal u) (q : PP u) (N : ℕ) (hN : 1 ≤ N) :
   · subst hu
     unfold cnt
     rw [card_solA_nil (u := []) rfl]
-    exact Nat.pow_le_pow_right hN (by omega)
-  · have h0 : 0 < u.length := List.length_pos_iff.mpr hu
+    exact 𝒽                    hN (by omega)
+  · have h0 : 0 < u.length := 𝔘.mpr                   hu
     unfold cnt
     rw [card_solA_pos h0, ← ee_eq]
     exact word_bound h q.1 q.2 ⟨0, h0⟩ (two_le_of_bal u h hu) hN
 lemma cnt_small {u : List Letter} (hu : u ≠ []) (h : Bal u) (q : PP u) (N : ℕ)
     (hs : small N u h q.1 q.2) : cnt u N h q ≤ N ^ (1 + 2 * ee u q) := by
-  have h0 : 0 < u.length := List.length_pos_iff.mpr hu
+  have h0 : 0 < u.length := 𝔘.mpr                   hu
   unfold cnt
   rw [card_solA_pos h0]
   refine hs.trans (le_of_eq ?_)
@@ -6406,29 +6426,29 @@ lemma mirror_of_good (hbal : Bal (x :: rest)) (t : IT x rest) (q : PP (x :: rest
   exact congrArg Fin.val h2
 open Classical in
 theorem sum_split (hbal : Bal (x :: rest)) (G : PP (x :: rest) → ℝ) :
-    ∑ q, G q = ∑ t : IT x rest, ∑ q ∈ Finset.univ.filter (isGoodT x rest hbal t), G q +
-      ∑ q ∈ Finset.univ.filter (fun q => ∀ t, ¬ isGoodT x rest hbal t q), G q := by
+    ∑ q, G q = ∑ t : IT x rest, ∑ q ∈ 𝒢.filter           (isGoodT x rest hbal t), G q +
+      ∑ q ∈ 𝒢.filter           (fun q => ∀ t, ¬ isGoodT x rest hbal t q), G q := by
   classical
-  have hdisj : (↑(Finset.univ : Finset (IT x rest)) : Set (IT x rest)).PairwiseDisjoint
-      (fun t => Finset.univ.filter (isGoodT x rest hbal t)) := by
+  have hdisj : (↑(𝒢           : Finset (IT x rest)) : Set (IT x rest)).PairwiseDisjoint
+      (fun t => 𝒢.filter           (isGoodT x rest hbal t)) := by
     intro t1 _ t2 _ hne
-    simp only [Function.onFun]
-    rw [Finset.disjoint_left]
+    simp only [𝖟             ]
+    rw [𝔹                   ]
     intro q h1 h2
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+    simp only [𝒞                , 𝒥              , true_and] at h1 h2
     apply hne
     have e1 := mirror_of_good x rest hbal t1 q h1
     have e2 := mirror_of_good x rest hbal t2 q h2
     exact Subtype.ext (Fin.ext (by omega))
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun q => ∃ t, isGoodT x rest hbal t q),
-    ← Finset.sum_biUnion hdisj]
-  have e1 : Finset.univ.filter (fun q => ∃ t, isGoodT x rest hbal t q) =
-      Finset.univ.biUnion (fun t => Finset.univ.filter (isGoodT x rest hbal t)) := by
+  rw [← Ļ                                    𝒢           (fun q => ∃ t, isGoodT x rest hbal t q),
+    ← ľ                  hdisj]
+  have e1 : 𝒢.filter           (fun q => ∃ t, isGoodT x rest hbal t q) =
+      𝒢.biUnion           (fun t => 𝒢.filter           (isGoodT x rest hbal t)) := by
     ext q; simp
-  have e2 : Finset.univ.filter (fun q => ¬ ∃ t, isGoodT x rest hbal t q) =
-      Finset.univ.filter (fun q => ∀ t, ¬ isGoodT x rest hbal t q) := by
+  have e2 : 𝒢.filter           (fun q => ¬ ∃ t, isGoodT x rest hbal t q) =
+      𝒢.filter           (fun q => ∀ t, ¬ isGoodT x rest hbal t q) := by
     ext q; simp
-  rw [Finset.sum_congr e1 (fun _ _ => rfl), Finset.sum_congr e2 (fun _ _ => rfl)]
+  rw [𝒦                e1 (fun _ _ => rfl), 𝒦                e2 (fun _ _ => rfl)]
 def gl (hbal : Bal (x :: rest)) (t : IT x rest) (hA : Bal (rest.take t.1.val))
     (hB : Bal (rest.drop (t.1.val + 1))) (qA : PP (rest.take t.1.val))
     (qB : PP (rest.drop (t.1.val + 1))) : PP (x :: rest) :=
@@ -6442,15 +6462,15 @@ lemma wpair_gl (hbal : Bal (x :: rest)) (t : IT x rest) (hA : Bal (rest.take t.1
 open Classical in
 theorem sum_goodT (hbal : Bal (x :: rest)) (t : IT x rest) (hA : Bal (rest.take t.1.val))
     (hB : Bal (rest.drop (t.1.val + 1))) (G : PP (x :: rest) → ℝ) :
-    ∑ q ∈ Finset.univ.filter (isGoodT x rest hbal t), G q =
+    ∑ q ∈ 𝒢.filter           (isGoodT x rest hbal t), G q =
       ∑ qA : PP (rest.take t.1.val), ∑ qB : PP (rest.drop (t.1.val + 1)),
         G (gl x rest hbal t hA hB qA qB) := by
   classical
-  rw [← Finset.sum_product']
+  rw [← Ķ                  ]
   symm
-  refine Finset.sum_bij (fun ab _ => gl x rest hbal t hA hB ab.1 ab.2) ?_ ?_ ?_ (fun _ _ => rfl)
+  refine 𝖋              (fun ab _ => gl x rest hbal t hA hB ab.1 ab.2) ?_ ?_ ?_ (fun _ _ => rfl)
   · intro ab _
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒞                , 𝒥              , true_and]
     exact ⟨_, _, wpair_gl x rest hbal t hA hB ab.1 ab.2⟩
   · intro a _ b _ hab
     have h1 := (wpair_gl x rest hbal t hA hB a.1 a.2).trans
@@ -6459,7 +6479,7 @@ theorem sum_goodT (hbal : Bal (x :: rest)) (t : IT x rest) (hA : Bal (rest.take 
     obtain ⟨e1, e2⟩ := glueP_inj x rest t.1.val t.1.isLt t.2 h1
     exact Prod.ext (wpair_inj hA e1) (wpair_inj hB e2)
   · intro q hq
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+    simp only [𝒞                , 𝒥              , true_and] at hq
     obtain ⟨PA, PB, hP⟩ := hq
     refine ⟨(toPerm hA PA, toPerm hB PB), by simp, ?_⟩
     show toPerm hbal (glueP x rest t.1.val t.1.isLt t.2 (wpair hA (toPerm hA PA).1 (toPerm hA PA).2)
@@ -6468,14 +6488,14 @@ theorem sum_goodT (hbal : Bal (x :: rest)) (t : IT x rest) (hA : Bal (rest.take 
 open Classical in
 theorem goodT_empty (hbal : Bal (x :: rest)) (t : IT x rest)
     (h : ¬ (Bal (rest.take t.1.val) ∧ Bal (rest.drop (t.1.val + 1)))) :
-    Finset.univ.filter (isGoodT x rest hbal t) = ∅ := by
+    𝒢.filter           (isGoodT x rest hbal t) = ∅ := by
   classical
-  apply Finset.filter_false_of_mem
+  apply ŉ                         
   rintro q - ⟨PA, PB, -⟩
   exact h ⟨bal_of_pairing PA, bal_of_pairing PB⟩
 theorem bad_small (hk : x.1 ≠ 0) (hbal : Bal (x :: rest)) {N : ℕ} (hN : 1 ≤ N) (q : PP (x :: rest))
     (hq : ∀ t, ¬ isGoodT x rest hbal t q) : small N (x :: rest) hbal q.1 q.2 := by
-  rcases classify x hk rest hbal (two_le_of_bal _ hbal (List.cons_ne_nil _ _)) hN q.1 q.2 with h | h
+  rcases classify x hk rest hbal (two_le_of_bal _ hbal (𝖊                _ _)) hN q.1 q.2 with h | h
   · exact h
   · exfalso
     obtain ⟨t, ht, hZx, PA, PB, hP⟩ := h
@@ -6507,10 +6527,10 @@ theorem moeb_gl (hk : x.1 ≠ 0) (hbal : Bal (x :: rest)) (t : IT x rest) (hA : 
   moeb_glue x rest t.1.val t.1.isLt t.2 hk _ _ qA.1 qA.2 qB.1 qB.2 (wpair_gl x rest hbal t hA hB qA qB)
 end Dec
 lemma W_lim (u : List Letter) (q : PP u) :
-    Filter.Tendsto (fun N : ℕ => ((N * N : ℕ) : ℝ) ^ ee u q * W u N q) Filter.atTop
+    𝖌              (fun N : ℕ => ((N * N : ℕ) : ℝ) ^ ee u q * W u N q) 𝖑           
       (nhds (OMA.Wg.moeb _ (q.1⁻¹ * q.2))) :=
   (OMA.Wg.wg_tendsto _ q.1 q.2).comp
-    (Filter.tendsto_atTop_mono (fun N => Nat.le_mul_self N) Filter.tendsto_id)
+    (Ŕ                         (fun N => 𝖏               N) œ                )
 end
 end OMA.Box
 end
@@ -6526,18 +6546,18 @@ def g : List Letter → ℤ → ℚ
   | [], d => if d = 0 then 1 else 0
   | x :: rest, d =>
     if x.1 = 0 then g rest (d + sg x)
-    else ∑ t ∈ Finset.range rest.length,
+    else ∑ t ∈ 𝒪            rest.length,
       if rest[t]? = some (bar x) then g (rest.take t) 0 * g (rest.drop (t + 1)) d else 0
 termination_by w _ => w.length
 decreasing_by
   all_goals simp_wf
-  all_goals (try simp only [List.length_take, List.length_drop])
+  all_goals (try simp only [𝔮               , 𝓴               ])
   all_goals omega
 def phi (w : List Letter) : ℚ := g w 0
 lemma g_nil (d : ℤ) : g [] d = if d = 0 then 1 else 0 := by rw [g]
 lemma g_cons (x : Letter) (rest : List Letter) (d : ℤ) :
     g (x :: rest) d = if x.1 = 0 then g rest (d + sg x)
-      else ∑ t ∈ Finset.range rest.length,
+      else ∑ t ∈ 𝒪            rest.length,
         if rest[t]? = some (bar x) then g (rest.take t) 0 * g (rest.drop (t + 1)) d else 0 := by
   rw [g]
 lemma phi_nil : phi [] = 1 := by simp [phi, g_nil]
@@ -6548,15 +6568,15 @@ def spl (y : Letter) : (List Letter → List Letter → ℚ) → List Letter →
 lemma spl_cons (y : Letter) (f : List Letter → List Letter → ℚ) (z : Letter) (r : List Letter) :
     spl y f (z :: r) = (if z = y then f [] r else 0) + spl y (fun a b => f (z :: a) b) r := rfl
 lemma spl_eq (y : Letter) (f : List Letter → List Letter → ℚ) (r : List Letter) :
-    spl y f r = ∑ t ∈ Finset.range r.length,
+    spl y f r = ∑ t ∈ 𝒪            r.length,
       if r[t]? = some y then f (r.take t) (r.drop (t + 1)) else 0 := by
   induction r generalizing f with
   | nil => simp
   | cons z r ih =>
-    rw [spl_cons, ih, List.length_cons, Finset.sum_range_succ']
-    simp only [List.getElem?_cons_succ, List.take_succ_cons, List.drop_succ_cons,
-      List.getElem?_cons_zero, List.take_zero, List.drop_zero, Option.some.injEq, zero_add,
-      List.drop_one, List.tail_cons]
+    rw [spl_cons, ih, 𝒩               , ĵ                     ]
+    simp only [List.getElem?_cons_succ, ś                  , List.drop_succ_cons,
+      𝔀                      , Ś             , List.drop_zero, 𝓛                , zero_add,
+      List.drop_one, 𝖐             ]
     ring
 lemma g_cons_circ (x : Letter) (hx : x.1 ≠ 0) (rest : List Letter) (d : ℤ) :
     g (x :: rest) d = spl (bar x) (fun a b => g a 0 * g b d) rest := by
@@ -6617,7 +6637,7 @@ lemma spl_append (y : Letter) (f : List Letter → List Letter → ℚ) (r s : L
   induction r generalizing f with
   | nil => simp
   | cons z r ih =>
-    simp only [List.cons_append, spl_cons]
+    simp only [𝓇               , spl_cons]
     rw [ih (fun a b => f (z :: a) b)]
     ring
 lemma spl_spl (y1 y2 : Letter) (F : List Letter → List Letter → List Letter → ℚ) (w : List Letter) :
@@ -6633,30 +6653,30 @@ lemma g_snoc_zero (x : Letter) (hx : x.1 = 0) :
   induction n with
   | zero =>
     intro w hw d
-    rw [List.length_eq_zero_iff.mp (Nat.le_zero.mp hw)]
+    rw [𝓿.mp                       (𝕛.mp           hw)]
     simp [g_cons_zero x hx, g_nil]
   | succ n ih =>
     intro w hw d
     cases w with
     | nil => simp [g_cons_zero x hx, g_nil]
     | cons y w =>
-      simp only [List.length_cons] at hw
+      simp only [𝒩               ] at hw
       by_cases hy : y.1 = 0
-      · rw [List.cons_append, g_cons_zero y hy, g_cons_zero y hy, ih w (by omega)]
+      · rw [𝓇               , g_cons_zero y hy, g_cons_zero y hy, ih w (by omega)]
         congr 1; ring
-      · rw [List.cons_append, g_cons_circ y hy, g_cons_circ y hy, spl_append]
+      · rw [𝓇               , g_cons_circ y hy, g_cons_circ y hy, spl_append]
         rw [spl_zero (bar y) _ [x] ?_, add_zero]
         · apply spl_congr
           intro a b hab
           rw [ih b ?_]
-          have := congrArg List.length hab
-          simp only [List.length_append, List.length_cons] at this
+          have := congrArg 𝕴           hab
+          simp only [𝓜                 , 𝒩               ] at this
           omega
         · intro a b hab
           exfalso
           cases a with
           | nil =>
-            simp only [List.nil_append, List.cons.injEq] at hab
+            simp only [𝔗              , List.cons.injEq] at hab
             have h1 := congrArg Prod.fst hab.1
             simp only [bar] at h1
             omega
@@ -6668,28 +6688,28 @@ lemma g_snoc_circ (x : Letter) (hx : x.1 ≠ 0) :
   induction n with
   | zero =>
     intro w hw d
-    rw [List.length_eq_zero_iff.mp (Nat.le_zero.mp hw)]
+    rw [𝓿.mp                       (𝕛.mp           hw)]
     simp [g_cons_circ x hx]
   | succ n ih =>
     intro w hw d
     cases w with
     | nil => simp [g_cons_circ x hx]
     | cons y w =>
-      simp only [List.length_cons] at hw
+      simp only [𝒩               ] at hw
       by_cases hy : y.1 = 0
-      · rw [List.cons_append, g_cons_zero y hy, ih w (by omega), spl_cons]
+      · rw [𝓇               , g_cons_zero y hy, ih w (by omega), spl_cons]
         have hne : y ≠ bar x := by
           intro h; apply hx; rw [← hy, h]; rfl
         rw [if_neg hne, zero_add]
         apply spl_congr; intro a b _
         rw [g_cons_zero y hy]
-      · rw [List.cons_append, g_cons_circ y hy, spl_append, spl_cons (bar x) _ y w]
+      · rw [𝓇               , g_cons_circ y hy, spl_append, spl_cons (bar x) _ y w]
         have h1 : spl (bar y) (fun a b => g a 0 * g (b ++ [x]) d) w
             = spl (bar y) (fun a b => spl (bar x) (fun c e => g a 0 * (g c d * g e 0)) b) w := by
           apply spl_congr
           intro a b hab
-          have hl := congrArg List.length hab
-          simp only [List.length_append, List.length_cons] at hl
+          have hl := congrArg 𝕴           hab
+          simp only [𝓜                 , 𝒩               ] at hl
           rw [ih b (by omega) d, spl_mul_left]
         have h2 : spl (bar x) (fun a b => g (y :: a) d * g b 0) w
             = spl (bar x) (fun a b => spl (bar y) (fun c e => g c 0 * (g e d * g b 0)) a) w := by
@@ -6700,7 +6720,7 @@ lemma g_snoc_circ (x : Letter) (hx : x.1 ≠ 0) :
           intro c e _
           ring
         rw [h1, spl_spl (bar y) (bar x) (fun a c e => g a 0 * (g c d * g e 0)) w, h2]
-        simp only [spl_cons, spl_nil, add_zero, List.append_nil]
+        simp only [spl_cons, spl_nil, add_zero, 𝓽              ]
         by_cases hxy : x = bar y
         · rw [if_pos hxy, if_pos ((eq_bar_comm x y).mp hxy)]; ring
         · rw [if_neg hxy, if_neg (fun h => hxy ((eq_bar_comm x y).mpr h))]; ring
@@ -6713,8 +6733,8 @@ theorem E2 (u v : List Letter) : phi (u ++ v) = phi (v ++ u) := by
   induction u generalizing v with
   | nil => simp
   | cons x u ih =>
-    rw [List.cons_append, phi_rot, List.append_assoc, ih]
-    simp [List.append_assoc]
+    rw [𝓇               , phi_rot, 𝔫                , ih]
+    simp [𝔫                ]
 lemma g_allzero (w : List Letter) (h : ∀ x ∈ w, x.1 = 0) (d : ℤ) :
     g w d = if d + (((w.map Prod.snd).count true : ℤ) - ((w.map Prod.snd).count false : ℤ)) = 0
       then 1 else 0 := by
@@ -6736,14 +6756,14 @@ theorem E0' (w : List Bool) :
     phi (w.map fun b => ((0 : ℕ), b)) = if w.count true = w.count false then 1 else 0 := by
   rw [E0 _ (by
     intro x hx
-    simp only [List.mem_map] at hx
+    simp only [𝖓           ] at hx
     obtain ⟨b, _, rfl⟩ := hx
     rfl)]
-  simp [List.map_map, Function.comp_def]
+  simp [𝕩           , Ā                ]
 theorem E1 (x : Letter) (hx : 1 ≤ x.1) (rest : List Letter) :
-    phi (x :: rest) = ∑ t ∈ (Finset.range rest.length).filter (fun t => rest[t]? = some (x.1, !x.2)),
+    phi (x :: rest) = ∑ t ∈ (𝒪            rest.length).filter (fun t => rest[t]? = some (x.1, !x.2)),
       phi (rest.take t) * phi (rest.drop (t + 1)) := by
-  rw [Finset.sum_filter, phi, g_cons, if_neg (by omega)]
+  rw [𝔃                , phi, g_cons, if_neg (by omega)]
   rfl
 lemma phi_cons_circ (x : Letter) (hx : x.1 ≠ 0) (rest : List Letter) :
     phi (x :: rest) = spl (bar x) (fun a b => phi a * phi b) rest :=
@@ -6766,27 +6786,27 @@ lemma T_cons (B : List Letter) (Bs : List (List Letter)) (pre suf : List Letter)
 lemma T_cyc (Bs : List (List Letter)) (pre suf : List Letter) :
     T Bs pre suf = T Bs (suf ++ pre) [] := by
   induction Bs generalizing pre with
-  | nil => rw [T_nil, T_nil, List.append_nil]; exact E2 pre suf
-  | cons B Bs ih => rw [T_cons, T_cons, ih (pre ++ B), ih pre, List.append_assoc]
+  | nil => rw [T_nil, T_nil, 𝓽              ]; exact E2 pre suf
+  | cons B Bs ih => rw [T_cons, T_cons, ih (pre ++ B), ih pre, 𝔫                ]
 lemma T_snoc (Bs : List (List Letter)) (B pre suf : List Letter) :
     T (Bs ++ [B]) pre suf = T Bs pre (B ++ suf) - phi B * T Bs pre suf := by
   induction Bs generalizing pre with
-  | nil => simp only [List.nil_append, T_cons, T_nil, List.append_assoc]
-  | cons C Bs ih => rw [List.cons_append, T_cons, ih (pre ++ C), ih pre, T_cons, T_cons]; ring
+  | nil => simp only [𝔗              , T_cons, T_nil, 𝔫                ]
+  | cons C Bs ih => rw [𝓇               , T_cons, ih (pre ++ C), ih pre, T_cons, T_cons]; ring
 lemma E_cons (B : List Letter) (Bs : List (List Letter)) :
     E (B :: Bs) = T Bs B [] - phi B * E Bs := by
-  simp only [E, T_cons, List.nil_append]
+  simp only [E, T_cons, 𝔗              ]
 lemma E_snoc (Bs : List (List Letter)) (B : List Letter) :
     E (Bs ++ [B]) = T Bs [] B - phi B * E Bs := by
-  simp only [E, T_snoc, List.append_nil]
+  simp only [E, T_snoc, 𝓽              ]
 lemma T_eq_E (L : List (List Letter)) (C : List Letter) : T L C [] = E (C :: L) + phi C * E L := by
   rw [E_cons]; ring
 lemma E_rot (B : List Letter) (Bs : List (List Letter)) : E (B :: Bs) = E (Bs ++ [B]) := by
-  rw [E_cons, E_snoc, T_cyc Bs [] B, List.append_nil]
+  rw [E_cons, E_snoc, T_cyc Bs [] B, 𝓽              ]
 lemma E_head_nil (Bs : List (List Letter)) : E ([] :: Bs) = 0 := by
   rw [E_cons, phi_nil, E]; ring
 lemma E_single (B : List Letter) : E [B] = 0 := by
-  rw [E_cons, T_nil, List.append_nil, E, T_nil, List.append_nil, phi_nil]; ring
+  rw [E_cons, T_nil, 𝓽              , E, T_nil, 𝓽              , phi_nil]; ring
 def bspl (y : Letter) :
     (List (List Letter) → List Letter → List Letter → List (List Letter) → ℚ) →
       List (List Letter) → ℚ
@@ -6835,10 +6855,10 @@ lemma T_first (x : Letter) (hx : x.1 ≠ 0) (Bs : List (List Letter)) (pre suf :
       + spl (bar x) (fun p q => T Bs pre p * phi q) suf := by
   induction Bs generalizing pre with
   | nil =>
-    rw [T_nil, List.cons_append, phi_cons_circ x hx, spl_append, bspl_nil, add_zero]
+    rw [T_nil, 𝓇               , phi_cons_circ x hx, spl_append, bspl_nil, add_zero]
     rfl
   | cons B Bs ih =>
-    rw [T_cons, List.cons_append, ih (pre ++ B), ih pre, spl_append, bspl_cons]
+    rw [T_cons, 𝓇               , ih (pre ++ B), ih pre, spl_append, bspl_cons]
     have e1 : spl (bar x) (fun u v => phi u * T (B :: Bs) v suf) pre
         = spl (bar x) (fun u v => phi u * T Bs (v ++ B) suf) pre
           - phi B * spl (bar x) (fun u v => phi u * T Bs v suf) pre := by
@@ -6869,20 +6889,20 @@ lemma size_append (L1 L2 : List (List Letter × ℕ)) : size (L1 ++ L2) = size L
   simp [size]
 lemma size_nil : size [] = 0 := rfl
 lemma head_label {a : ℕ} {LL : List (List Letter × ℕ)}
-    (h : List.IsChain (· ≠ ·) (a :: LL.map Prod.snd)) : ∀ P ∈ LL.head?, P.2 ≠ a := by
+    (h : 𝔚            (· ≠ ·) (a :: LL.map Prod.snd)) : ∀ P ∈ LL.head?, P.2 ≠ a := by
   intro P hP e
-  have h1 := (List.isChain_cons.mp h).1 P.2 (by rw [List.head?_map]; exact Option.mem_map_of_mem _ hP)
+  have h1 := (List.isChain_cons.mp h).1 P.2 (by rw [List.head?_map]; exact Ę                     _ hP)
   exact h1 e.symm
 lemma lemA (N : ℕ) (IH : ∀ LL, Good LL → LL ≠ [] → size LL < N → E (LL.map Prod.fst) = 0)
     (x : Letter) (w1 : List Letter) (a : ℕ) (LL' : List (List Letter × ℕ))
     (hG : Good ((x :: w1, a) :: LL')) (ha : a ≠ 0) (hs : size ((x :: w1, a) :: LL') ≤ N) :
     E ((x :: w1) :: LL'.map Prod.fst) = 0 := by
-  have hlet : ∀ y ∈ x :: w1, y.1 = a := hG.1 _ List.mem_cons_self
-  have hx : x.1 ≠ 0 := by rw [hlet x List.mem_cons_self]; exact ha
-  have hLL' : ∀ P ∈ LL', ∀ y ∈ P.1, y.1 = P.2 := fun P hP => hG.1 P (List.mem_cons_of_mem _ hP)
-  have hC : List.IsChain (· ≠ ·) (a :: LL'.map Prod.snd) := hG.2
+  have hlet : ∀ y ∈ x :: w1, y.1 = a := hG.1 _ 𝓾                 
+  have hx : x.1 ≠ 0 := by rw [hlet x 𝓾                 ]; exact ha
+  have hLL' : ∀ P ∈ LL', ∀ y ∈ P.1, y.1 = P.2 := fun P hP => hG.1 P (𝓲                    _ hP)
+  have hC : 𝔚            (· ≠ ·) (a :: LL'.map Prod.snd) := hG.2
   rw [size_cons] at hs
-  simp only [List.length_cons] at hs
+  simp only [𝒩               ] at hs
   rw [E_cons, T_first x hx _ w1 [], spl_nil, add_zero, phi_cons_circ x hx]
   have hint : spl (bar x) (fun u v => phi u * T (LL'.map Prod.fst) v []) w1
       - E (LL'.map Prod.fst) * spl (bar x) (fun u v => phi u * phi v) w1 = 0 := by
@@ -6890,14 +6910,14 @@ lemma lemA (N : ℕ) (IH : ∀ LL, Good LL → LL ≠ [] → size LL < N → E (
     apply spl_zero
     intro u v huv
     beta_reduce
-    have hl := congrArg List.length huv
-    simp only [List.length_append, List.length_cons] at hl
+    have hl := congrArg 𝕴           huv
+    simp only [𝓜                 , 𝒩               ] at hl
     have hv : E (((v, a) :: LL').map Prod.fst) = 0 := by
       apply IH
       · refine ⟨?_, hC⟩
         intro P hP y hy
-        rcases List.mem_cons.mp hP with rfl | hP
-        · exact hlet y (List.mem_cons_of_mem _ (by rw [← huv]; simp [hy]))
+        rcases 𝖒.mp             hP with rfl | hP
+        · exact hlet y (𝓲                    _ (by rw [← huv]; simp [hy]))
         · exact hLL' P hP y hy
       · simp
       · rw [size_cons]; dsimp only; omega
@@ -6914,33 +6934,33 @@ lemma lemA (N : ℕ) (IH : ∀ LL, Good LL → LL ≠ [] → size LL < N → E (
     have hLm : ∀ P ∈ L1, ∀ y ∈ P.1, y.1 = P.2 := fun P hP => hLL' P (by simp [hP])
     have ha' : a' = a := by
       have h1 := hLL' (B', a') (by simp) (bar x) (by rw [hB]; simp)
-      have h2 := hlet x List.mem_cons_self
+      have h2 := hlet x 𝓾                 
       simp only [bar] at h1
       omega
-    have hC2 : List.IsChain (· ≠ ·)
+    have hC2 : 𝔚            (· ≠ ·)
         ((a :: L1.map Prod.snd) ++ ((B', a') :: R').map Prod.snd) := by
-      rw [List.cons_append, ← List.map_append]; exact hC
+      rw [𝓇               , ← 𝓑              ]; exact hC
     have hL1ne : L1 ≠ [] := by
       rintro rfl
-      rw [List.nil_append, List.map_cons, List.isChain_cons_cons] at hC
+      rw [𝔗              , 𝓉            , 𝕫                     ] at hC
       exact hC.1 ha'.symm
     have hsz : size (L1 ++ (B', a') :: R') = size L1 + (B'.length + size R') := by
       rw [size_append, size_cons]
     have hBl : B'.length = p.length + 1 + q.length := by
-      rw [hB, List.length_append, List.length_cons]; omega
+      rw [hB, 𝓜                 , 𝒩               ]; omega
     have hT : T L w1 p = 0 := by
       rw [T_cyc, T_eq_E, ← hL1]
       have e1 : E (((p ++ w1, a) :: L1).map Prod.fst) = 0 := by
         apply IH
         · refine ⟨?_, hC2.left_of_append⟩
           intro P hP y hy
-          rcases List.mem_cons.mp hP with rfl | hP
-          · rcases List.mem_append.mp hy with hy | hy
+          rcases 𝖒.mp             hP with rfl | hP
+          · rcases 𝔳.mp               hy with hy | hy
             · rw [← ha']; exact hLL' (B', a') (by simp) y (by rw [hB]; simp [hy])
-            · exact hlet y (List.mem_cons_of_mem _ hy)
+            · exact hlet y (𝓲                    _ hy)
           · exact hLm P hP y hy
         · simp
-        · rw [size_cons]; dsimp only; rw [List.length_append]; omega
+        · rw [size_cons]; dsimp only; rw [𝓜                 ]; omega
       have e2 : E (L1.map Prod.fst) = 0 := by
         apply IH
         · exact ⟨hLm, hC2.left_of_append.tail⟩
@@ -6953,7 +6973,7 @@ lemma lemA (N : ℕ) (IH : ∀ LL, Good LL → LL ≠ [] → size LL < N → E (
 lemma lemB (N : ℕ) (IH : ∀ LL, Good LL → LL ≠ [] → size LL < N → E (LL.map Prod.fst) = 0)
     (LL : List (List Letter × ℕ)) (hG : Good LL) (hne : LL ≠ []) (hhd : ∀ P ∈ LL.head?, P.2 ≠ 0)
     (hs : size LL ≤ N) : E (LL.map Prod.fst) = 0 := by
-  obtain ⟨⟨B, a⟩, LL', rfl⟩ := List.exists_cons_of_ne_nil hne
+  obtain ⟨⟨B, a⟩, LL', rfl⟩ := 𝓳                          hne
   have ha : a ≠ 0 := hhd (B, a) (by simp)
   cases B with
   | nil => exact E_head_nil _
@@ -6962,9 +6982,9 @@ lemma lemB_app (N : ℕ) (IH : ∀ LL, Good LL → LL ≠ [] → size LL < N →
     (LL X : List (List Letter × ℕ)) (hne : LL ≠ []) (hhd : ∀ P ∈ LL.head?, P.2 ≠ 0)
     (hG : Good (LL ++ X)) (hs : size (LL ++ X) ≤ N) : E ((LL ++ X).map Prod.fst) = 0 := by
   apply lemB N IH _ hG (by simp [hne]) _ hs
-  obtain ⟨Q, LL2, rfl⟩ := List.exists_cons_of_ne_nil hne
+  obtain ⟨Q, LL2, rfl⟩ := 𝓳                          hne
   intro P hP
-  simp only [List.cons_append, List.head?_cons, Option.mem_def, Option.some.injEq] at hP
+  simp only [𝓇               , 𝔴              , 𝔛             , 𝓛                ] at hP
   subst hP
   exact hhd Q (by simp)
 theorem E_alt : ∀ N LL, Good LL → LL ≠ [] → size LL < N → E (LL.map Prod.fst) = 0 := by
@@ -6974,16 +6994,16 @@ theorem E_alt : ∀ N LL, Good LL → LL ≠ [] → size LL < N → E (LL.map Pr
   | succ N IH =>
     intro LL hG hne hs
     have hsN : size LL ≤ N := by omega
-    obtain ⟨⟨B1, a1⟩, LL', rfl⟩ := List.exists_cons_of_ne_nil hne
+    obtain ⟨⟨B1, a1⟩, LL', rfl⟩ := 𝓳                          hne
     by_cases ha1 : a1 = 0
     swap
     · refine lemB N IH _ hG hne (fun P hP => ?_) hsN
-      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hP
+      simp only [𝔴              , 𝔛             , 𝓛                ] at hP
       rw [← hP]; exact ha1
     subst ha1
-    have hC : List.IsChain (· ≠ ·) (0 :: LL'.map Prod.snd) := hG.2
-    have hlet1 : ∀ y ∈ B1, y.1 = 0 := hG.1 _ List.mem_cons_self
-    have hLL' : ∀ P ∈ LL', ∀ y ∈ P.1, y.1 = P.2 := fun P hP => hG.1 P (List.mem_cons_of_mem _ hP)
+    have hC : 𝔚            (· ≠ ·) (0 :: LL'.map Prod.snd) := hG.2
+    have hlet1 : ∀ y ∈ B1, y.1 = 0 := hG.1 _ 𝓾                 
+    have hLL' : ∀ P ∈ LL', ∀ y ∈ P.1, y.1 = P.2 := fun P hP => hG.1 P (𝓲                    _ hP)
     rw [size_cons] at hsN
     cases B1 with
     | nil => exact E_head_nil _
@@ -6993,14 +7013,14 @@ theorem E_alt : ∀ N LL, Good LL → LL ≠ [] → size LL < N → E (LL.map Pr
     rw [List.concat_eq_append] at hcat
     subst hcat
     have hhd' := head_label hC
-    have hCt : List.IsChain (· ≠ ·) (LL''.map Prod.snd ++ [ar]) := by
-      have := hC.tail; simpa only [List.tail_cons, List.map_append, List.map_cons, List.map_nil] using this
+    have hCt : 𝔚            (· ≠ ·) (LL''.map Prod.snd ++ [ar]) := by
+      have := hC.tail; simpa only [𝖐             , 𝓑              , 𝓉            , 𝓡           ] using this
     rw [size_append, size_cons, size_nil] at hsN
     dsimp only at hsN
-    simp only [List.length_cons] at hsN
+    simp only [𝒩               ] at hsN
     have hrot : E (((x1 :: w1, 0) :: (LL'' ++ [(Br, ar)])).map Prod.fst)
         = E (((LL'' ++ [(Br, ar)]) ++ [(x1 :: w1, 0)]).map Prod.fst) := by
-      simp only [List.map_cons, List.map_append, List.map_nil]
+      simp only [𝓉            , 𝓑              , 𝓡           ]
       rw [E_rot]
     rw [hrot]
     by_cases har : ar = 0
@@ -7008,60 +7028,60 @@ theorem E_alt : ∀ N LL, Good LL → LL ≠ [] → size LL < N → E (LL.map Pr
     · apply lemB_app N IH _ _ (by simp) hhd'
       · refine ⟨?_, ?_⟩
         · intro P hP y hy
-          rcases List.mem_append.mp hP with hP | hP
+          rcases 𝔳.mp               hP with hP | hP
           · exact hLL' P hP y hy
-          · simp only [List.mem_singleton] at hP; subst hP; exact hlet1 y hy
-        · rw [List.map_append, List.map_append]
-          refine List.IsChain.append hCt (List.isChain_singleton _) ?_
+          · simp only [𝖂                 ] at hP; subst hP; exact hlet1 y hy
+        · rw [𝓑              , 𝓑              ]
+          refine 𝔚.append            hCt (List.isChain_singleton _) ?_
           intro u hu v hv
-          simp only [List.getLast?_append, List.getLast?_singleton, Option.mem_def] at hu
-          simp only [List.map_cons, List.map_nil, List.head?_cons, Option.mem_def,
-            Option.some.injEq] at hv
+          simp only [List.getLast?_append, List.getLast?_singleton, 𝔛             ] at hu
+          simp only [𝓉            , 𝓡           , 𝔴              , 𝔛             ,
+            𝓛                ] at hv
           simp at hu
           rw [← hu, ← hv]; exact har
       · rw [size_append, size_append, size_cons, size_cons, size_nil]; dsimp only
-        simp only [List.length_cons]; omega
+        simp only [𝒩               ]; omega
     subst har
     have hne'' : LL'' ≠ [] := by
       rintro rfl
-      simp only [List.nil_append, List.map_cons, List.map_nil, List.isChain_cons_cons] at hC
+      simp only [𝔗              , 𝓉            , 𝓡           , 𝕫                     ] at hC
       exact hC.1 rfl
     have hhd'' : ∀ P ∈ LL''.head?, P.2 ≠ 0 := by
-      obtain ⟨Q, L3, rfl⟩ := List.exists_cons_of_ne_nil hne''
+      obtain ⟨Q, L3, rfl⟩ := 𝓳                          hne''
       intro P hP
-      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hP
+      simp only [𝔴              , 𝔛             , 𝓛                ] at hP
       subst hP
       exact hhd' Q (by simp)
     have hW : ∀ W : List Letter, (∀ y ∈ W, y.1 = 0) → size LL'' + W.length ≤ N →
         E (LL''.map Prod.fst ++ [W]) = 0 := by
       intro W hWl hWs
       have := lemB_app N IH LL'' [(W, 0)] hne'' hhd'' ?_ ?_
-      · simpa only [List.map_append, List.map_cons, List.map_nil] using this
+      · simpa only [𝓑              , 𝓉            , 𝓡           ] using this
       · refine ⟨?_, ?_⟩
         · intro P hP y hy
-          rcases List.mem_append.mp hP with hP | hP
-          · exact hLL' P (List.mem_append_left _ hP) y hy
-          · simp only [List.mem_singleton] at hP; subst hP; exact hWl y hy
-        · simpa only [List.map_append, List.map_cons, List.map_nil] using hCt
+          rcases 𝔳.mp               hP with hP | hP
+          · exact hLL' P (𝕶                    _ hP) y hy
+          · simp only [𝖂                 ] at hP; subst hP; exact hWl y hy
+        · simpa only [𝓑              , 𝓉            , 𝓡           ] using hCt
       · rw [size_append, size_cons, size_nil]; dsimp only; omega
     have hBr : ∀ y ∈ Br, y.1 = 0 := hLL' (Br, 0) (by simp)
     have h1 := hW (Br ++ x1 :: w1) (by
-      intro y hy; rcases List.mem_append.mp hy with hy | hy
+      intro y hy; rcases 𝔳.mp               hy with hy | hy
       · exact hBr y hy
-      · exact hlet1 y hy) (by simp only [List.length_append, List.length_cons]; omega)
-    have h2 := hW (x1 :: w1) hlet1 (by simp only [List.length_cons]; omega)
+      · exact hlet1 y hy) (by simp only [𝓜                 , 𝒩               ]; omega)
+    have h2 := hW (x1 :: w1) hlet1 (by simp only [𝒩               ]; omega)
     have h3 := hW Br hBr (by omega)
-    have h4 : E (LL''.map Prod.fst) = 0 := IH LL'' ⟨fun P hP => hLL' P (List.mem_append_left _ hP),
+    have h4 : E (LL''.map Prod.fst) = 0 := IH LL'' ⟨fun P hP => hLL' P (𝕶                    _ hP),
       by have := hCt; exact this.left_of_append⟩ hne'' (by omega)
     rw [E_snoc] at h1 h2 h3
-    simp only [List.map_append, List.map_cons, List.map_nil]
+    simp only [𝓑              , 𝓉            , 𝓡           ]
     rw [E_snoc, T_snoc, E_snoc (LL''.map Prod.fst) Br]
     linear_combination h1 - phi Br * h2 - phi (x1 :: w1) * h3
       + (phi (Br ++ x1 :: w1) - phi Br * phi (x1 :: w1)) * h4
 end OMA.Lim
 namespace OMA.Lim
 noncomputable def circularMoment (w : List Bool) : ℂ :=
-  ({p : Equiv.Perm (Fin w.length) | Function.Involutive p ∧
+  ({p : Equiv.Perm (Fin w.length) | 𝓐                   p ∧
     (∀ i, p i ≠ i ∧ w.get (p i) ≠ w.get i) ∧
     ∀ i j, i < j → j < p i → ¬ p i < p j}.ncard : ℂ)
 def NCF (w : List Bool) : Set (ℕ → ℕ) :=
@@ -7073,23 +7093,23 @@ lemma extP_fin {n : ℕ} (p : Equiv.Perm (Fin n)) (x : Fin n) : extP p x = p x :
   simp [extP, x.2]
 lemma extP_out {n : ℕ} (p : Equiv.Perm (Fin n)) (i : ℕ) (h : n ≤ i) : extP p i = i := by
   simp [extP, show ¬ i < n by omega]
-lemma extP_injective {n : ℕ} : Function.Injective (@extP n) := by
+lemma extP_injective {n : ℕ} : 𝒾                  (@extP n) := by
   intro p q h
   apply Equiv.ext; intro x; apply Fin.ext
   have := congrFun h x
   rwa [extP_fin, extP_fin] at this
 lemma ncf_eq_image (w : List Bool) :
-    NCF w = extP '' {p : Equiv.Perm (Fin w.length) | Function.Involutive p ∧
+    NCF w = extP '' {p : Equiv.Perm (Fin w.length) | 𝓐                   p ∧
       (∀ i, p i ≠ i ∧ w.get (p i) ≠ w.get i) ∧ ∀ i j, i < j → j < p i → ¬ p i < p j} := by
   ext f
   constructor
   · rintro ⟨ho, hp, hnc⟩
     let g : Fin w.length → Fin w.length := fun x => ⟨f x, (hp x x.2).1⟩
-    have hg : Function.Involutive g := fun x => Fin.ext (by simp [g, (hp x x.2).2.1])
-    refine ⟨Function.Involutive.toPerm g hg, ⟨?_, ?_, ?_⟩, ?_⟩
+    have hg : 𝓐                   g := fun x => Fin.ext (by simp [g, (hp x x.2).2.1])
+    refine ⟨𝖇                          g hg, ⟨?_, ?_, ?_⟩, ?_⟩
     · intro x; simp [hg x]
     · intro x
-      simp only [Function.Involutive.coe_toPerm]
+      simp only [𝔭                             ]
       constructor
       · intro h
         have := congrArg Fin.val h
@@ -7097,9 +7117,9 @@ lemma ncf_eq_image (w : List Bool) :
       · intro h
         apply (hp x x.2).2.2.2
         have h' : w[f x]'(hp x x.2).1 = w[(x : ℕ)] := by simpa [g] using h
-        simp only [List.getElem?_eq_getElem (hp x x.2).1, List.getElem?_eq_getElem x.2, h']
+        simp only [𝓥                        (hp x x.2).1, 𝓥                        x.2, h']
     · intro x y hxy hy
-      simp only [Function.Involutive.coe_toPerm] at hy ⊢
+      simp only [𝔭                             ] at hy ⊢
       rw [Fin.lt_def] at hxy hy ⊢
       exact hnc x y hxy hy
     · funext i
@@ -7113,10 +7133,10 @@ lemma ncf_eq_image (w : List Bool) :
       refine ⟨by rw [e1]; exact (p ⟨i, hi⟩).2, ?_, ?_, ?_⟩
       · rw [e1, extP_fin, hinv]
       · rw [e1]; intro h; apply (hp ⟨i, hi⟩).1; exact Fin.ext h
-      · rw [e1, List.getElem?_eq_getElem (p ⟨i, hi⟩).2, List.getElem?_eq_getElem hi]
+      · rw [e1, 𝓥                        (p ⟨i, hi⟩).2, 𝓥                        hi]
         intro h
         apply (hp ⟨i, hi⟩).2
-        simp only [List.get_eq_getElem]
+        simp only [𝕁                  ]
         simpa using h
     · intro i j hij hj
       by_cases hi : i < w.length
@@ -7131,16 +7151,16 @@ lemma ncf_eq_image (w : List Bool) :
 lemma ncf_finite (w : List Bool) : (NCF w).Finite := by
   rw [ncf_eq_image]; exact (Set.toFinite _).image _
 lemma ncf_ncard (w : List Bool) :
-    (NCF w).ncard = ({p : Equiv.Perm (Fin w.length) | Function.Involutive p ∧
+    (NCF w).ncard = ({p : Equiv.Perm (Fin w.length) | 𝓐                   p ∧
       (∀ i, p i ≠ i ∧ w.get (p i) ≠ w.get i) ∧ ∀ i j, i < j → j < p i → ¬ p i < p j}).ncard := by
   rw [ncf_eq_image, Set.ncard_image_of_injective _ extP_injective]
 lemma ncf_nil : NCF [] = {fun i => i} := by
   ext f
   constructor
   · rintro ⟨h0, -, -⟩
-    rw [Set.mem_singleton_iff]; funext i; exact h0 i (Nat.zero_le _)
+    rw [𝕵                    ]; funext i; exact h0 i (𝖖           _)
   · intro hf
-    rw [Set.mem_singleton_iff] at hf
+    rw [𝕵                    ] at hf
     subst hf
     refine ⟨fun _ _ => rfl, fun i hi => absurd hi (Nat.not_lt_zero _), fun i j hij hj => ?_⟩
     simp only at hj; omega
@@ -7158,7 +7178,7 @@ lemma fib_struct (b : Bool) (w : List Bool) (t : ℕ) (f : ℕ → ℕ) (hf : f 
     f (t + 1) = 0 ∧ (∀ i, 1 ≤ i → i ≤ t → 1 ≤ f i ∧ f i ≤ t) ∧
       (∀ i, t + 2 ≤ i → i < w.length + 1 → t + 2 ≤ f i ∧ f i < w.length + 1) := by
   obtain ⟨_, hp, hnc⟩ := hf
-  simp only [List.length_cons] at hp
+  simp only [𝒩               ] at hp
   have hp0 := hp 0 (by omega)
   have S0 : f (t + 1) = 0 := by rw [← h0]; exact hp0.2.1
   have S1 : ∀ i, 1 ≤ i → i ≤ t → 1 ≤ f i ∧ f i ≤ t := by
@@ -7193,7 +7213,7 @@ lemma fwd_mem (b : Bool) (w : List Bool) (t : ℕ) (ht : t < w.length) (f : ℕ 
     fwd1 t f ∈ NCF (w.take t) ∧ fwd2 w.length t f ∈ NCF (w.drop (t + 1)) := by
   obtain ⟨S0, S1, S2⟩ := fib_struct b w t f hf h0
   obtain ⟨ho, hp, hnc⟩ := hf
-  simp only [List.length_cons] at hp ho
+  simp only [𝒩               ] at hp ho
   have hl1 : (w.take t).length = t := by simp; omega
   have hl2 : (w.drop (t + 1)).length = w.length - (t + 1) := by simp
   constructor
@@ -7206,10 +7226,10 @@ lemma fwd_mem (b : Bool) (w : List Bool) (t : ℕ) (ht : t < w.length) (f : ℕ 
       have e1 : fwd1 t f i = f (i + 1) - 1 := by simp [fwd1, hi]
       have e2 : fwd1 t f (f (i + 1) - 1) = f (f (i + 1)) - 1 := by
         simp only [fwd1, show f (i + 1) - 1 < t by omega, if_true]
-        rw [Nat.sub_add_cancel hs.1]
+        rw [𝔥                  hs.1]
       rw [e1, e2, hpi.2.1]
       refine ⟨by omega, by omega, by omega, ?_⟩
-      rw [List.getElem?_take, List.getElem?_take, if_pos (by omega), if_pos hi]
+      rw [𝔢                 , 𝔢                 , if_pos (by omega), if_pos hi]
       have hl := hpi.2.2.2
       rw [getc b w _ hs.1, getc b w _ (by omega)] at hl
       simpa using hl
@@ -7238,7 +7258,7 @@ lemma fwd_mem (b : Bool) (w : List Bool) (t : ℕ) (ht : t < w.length) (f : ℕ 
         congr 2; omega
       rw [e1, e2, hpi.2.1]
       refine ⟨by omega, by omega, by omega, ?_⟩
-      rw [List.getElem?_drop, List.getElem?_drop]
+      rw [𝔣                 , 𝔣                 ]
       have hl := hpi.2.2.2
       rw [getc b w _ (by omega), getc b w _ (by omega)] at hl
       have q1 : f (j + t + 2) - 1 = t + 1 + (f (j + t + 2) - (t + 2)) := by omega
@@ -7263,14 +7283,14 @@ lemma bwd_fwd (b : Bool) (w : List Bool) (t : ℕ) (ht : t < w.length) (f : ℕ 
     bwd w.length t (fwd1 t f) (fwd2 w.length t f) = f := by
   obtain ⟨S0, S1, S2⟩ := fib_struct b w t f hf h0
   obtain ⟨ho, -, -⟩ := hf
-  simp only [List.length_cons] at ho
+  simp only [𝒩               ] at ho
   funext i
   simp only [bwd]
   split_ifs with h1 h2 h3 h4
   · subst h1; exact h0.symm
   · have := S1 i (by omega) h2
     simp only [fwd1, show i - 1 < t by omega, if_true]
-    rw [Nat.sub_add_cancel (by omega : 1 ≤ i)]; omega
+    rw [𝔥                  (by omega : 1 ≤ i)]; omega
   · subst h3; exact S0.symm
   · have := S2 i (by omega) h4
     simp only [fwd2, show i - (t + 2) < w.length - (t + 1) by omega, if_true]
@@ -7299,45 +7319,45 @@ lemma bwd_mem (b : Bool) (w : List Bool) (t : ℕ) (ht : t < w.length) (hwt : w[
     intro i hi; simp only [hF, bwd]
     rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
   refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
-  · intro i hi; simp only [List.length_cons] at hi; exact Fout i (by omega)
+  · intro i hi; simp only [𝒩               ] at hi; exact Fout i (by omega)
   · intro i hi
-    simp only [List.length_cons] at hi ⊢
-    rcases Nat.eq_zero_or_pos i with rfl | hipos
+    simp only [𝒩               ] at hi ⊢
+    rcases 𝔦                  i with rfl | hipos
     · rw [F0, Fmid]
       refine ⟨by omega, rfl, by omega, ?_⟩
       rw [getc b w _ (by omega)]
-      simp only [Nat.add_sub_cancel, hwt, List.getElem?_cons_zero, ne_eq, Option.some.injEq]
+      simp only [𝓋                 , hwt, 𝔀                      , ne_eq, 𝓛                ]
       cases b <;> simp
     by_cases hit : i ≤ t
     · have hq := p1 (i - 1) (by omega)
       rw [Flow i (by omega) hit, Flow (f1 (i - 1) + 1) (by omega) (by omega)]
-      simp only [Nat.add_sub_cancel]
+      simp only [𝓋                 ]
       rw [hq.2.1]
       refine ⟨by omega, by omega, by omega, ?_⟩
-      rw [getc b w _ (by omega), getc b w _ (by omega), Nat.add_sub_cancel]
+      rw [getc b w _ (by omega), getc b w _ (by omega), 𝓋                 ]
       have hl := hq.2.2.2
-      rw [List.getElem?_take, List.getElem?_take, if_pos hq.1, if_pos (by omega)] at hl
+      rw [𝔢                 , 𝔢                 , if_pos hq.1, if_pos (by omega)] at hl
       exact hl
     by_cases hit1 : i = t + 1
     · subst hit1
       rw [Fmid, F0]
       refine ⟨by omega, rfl, by omega, ?_⟩
       rw [getc b w (t + 1) (by omega)]
-      simp only [Nat.add_sub_cancel, hwt, List.getElem?_cons_zero, ne_eq, Option.some.injEq]
+      simp only [𝓋                 , hwt, 𝔀                      , ne_eq, 𝓛                ]
       cases b <;> simp
     · have hq := p2 (i - (t + 2)) (by omega)
       rw [Fhigh i (by omega) hi, Fhigh (f2 (i - (t + 2)) + (t + 2)) (by omega) (by omega)]
-      simp only [Nat.add_sub_cancel]
+      simp only [𝓋                 ]
       rw [hq.2.1, show i - (t + 2) + (t + 2) = i by omega]
       refine ⟨by omega, rfl, by omega, ?_⟩
       rw [getc b w _ (by omega), getc b w _ (by omega)]
       have hl := hq.2.2.2
-      rw [List.getElem?_drop, List.getElem?_drop] at hl
+      rw [𝔣                 , 𝔣                 ] at hl
       rw [show f2 (i - (t + 2)) + (t + 2) - 1 = t + 1 + f2 (i - (t + 2)) by omega,
         show i - 1 = t + 1 + (i - (t + 2)) by omega]
       exact hl
   · intro i j hij hj
-    rcases Nat.eq_zero_or_pos i with rfl | hipos
+    rcases 𝔦                  i with rfl | hipos
     · rw [F0] at hj ⊢
       rw [Flow j (by omega) (by omega)]
       have := (p1 (j - 1) (by omega)).1
@@ -7369,29 +7389,29 @@ lemma bwd_mem (b : Bool) (w : List Bool) (t : ℕ) (ht : t < w.length) (hwt : w[
       rw [show j + t + 2 - (t + 2) = j by omega]; simp
     · exact (o2 j (by omega)).symm
 theorem ncf_cons (b : Bool) (w : List Bool) :
-    (NCF (b :: w)).ncard = ∑ t ∈ (Finset.range w.length).filter (fun t => w[t]? = some (!b)),
+    (NCF (b :: w)).ncard = ∑ t ∈ (𝒪            w.length).filter (fun t => w[t]? = some (!b)),
       (NCF (w.take t)).ncard * (NCF (w.drop (t + 1))).ncard := by
   have hfin := ncf_finite (b :: w)
   rw [Set.ncard_eq_toFinset_card _ hfin]
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun f => f 0 - 1) (t := Finset.range w.length)]
+  rw [ő                                 (f := fun f => f 0 - 1) (t := 𝒪            w.length)]
   swap
   · intro f hf
-    simp only [Finset.coe_range, Set.mem_Iio]
-    simp only [Set.Finite.coe_toFinset] at hf
+    simp only [𝕏               , 𝕼          ]
+    simp only [𝖘                      ] at hf
     obtain ⟨-, hp, -⟩ := hf
     have := hp 0 (by simp)
-    simp only [List.length_cons] at this
+    simp only [𝒩               ] at this
     omega
-  rw [Finset.sum_filter]
-  apply Finset.sum_congr rfl
+  rw [𝔃                ]
+  apply 𝒦                rfl
   intro t ht
-  rw [Finset.mem_range] at ht
+  rw [𝒬               ] at ht
   split_ifs with hwt
   · rw [← Set.ncard_prod, ← Set.ncard_coe_finset]
     have hmem : ∀ f, f ∈ (↑({a ∈ hfin.toFinset | a 0 - 1 = t} : Finset (ℕ → ℕ)) : Set (ℕ → ℕ)) ↔
         f ∈ NCF (b :: w) ∧ f 0 = t + 1 := by
       intro f
-      simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_setOf_eq]
+      simp only [𝔨                , 𝕚                      , 𝓶               ]
       constructor
       · rintro ⟨hf, h⟩
         refine ⟨hf, ?_⟩
@@ -7411,16 +7431,16 @@ theorem ncf_cons (b : Bool) (w : List Bool) :
       refine ⟨bwd w.length t f1 f2, ?_, ?_⟩
       · rw [hmem]; exact ⟨hm, by simp [bwd]⟩
       · rw [e1, e2]
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [𝓧                  , 𝓙                         ]
     intro f hf hft
-    simp only [Set.Finite.mem_toFinset] at hf
+    simp only [𝕚                      ] at hf
     have hp0 := hf.2.1 0 (by simp)
-    simp only [List.length_cons] at hp0
+    simp only [𝒩               ] at hp0
     have e : f 0 = t + 1 := by omega
     have hl := hp0.2.2.2
     rw [e, getc b w _ (by omega)] at hl
-    simp only [Nat.add_sub_cancel, List.getElem?_cons_zero] at hl
-    rw [List.getElem?_eq_getElem ht] at hl hwt
+    simp only [𝓋                 , 𝔀                      ] at hl
+    rw [𝓥                        ht] at hl hwt
     apply hwt
     cases hb : b <;> cases hw : w[t] <;> simp_all
 theorem phi_map_eq (k : ℕ) (hk : 1 ≤ k) : ∀ n (w : List Bool), w.length ≤ n →
@@ -7429,19 +7449,19 @@ theorem phi_map_eq (k : ℕ) (hk : 1 ≤ k) : ∀ n (w : List Bool), w.length �
   induction n with
   | zero =>
     intro w hw
-    rw [List.length_eq_zero_iff.mp (Nat.le_zero.mp hw)]
+    rw [𝓿.mp                       (𝕛.mp           hw)]
     simp [phi_nil, ncf_nil]
   | succ n ih =>
     intro w hw
     cases w with
     | nil => simp [phi_nil, ncf_nil]
     | cons b w =>
-      simp only [List.length_cons] at hw
-      rw [List.map_cons, phi_cons_circ (k, b) (by simp; omega), spl_eq, ncf_cons, Nat.cast_sum,
-        Finset.sum_filter, List.length_map]
-      apply Finset.sum_congr rfl
+      simp only [𝒩               ] at hw
+      rw [𝓉            , phi_cons_circ (k, b) (by simp; omega), spl_eq, ncf_cons, Nat.cast_sum,
+        𝔃                , List.length_map]
+      apply 𝒦                rfl
       intro t ht
-      rw [Finset.mem_range] at ht
+      rw [𝒬               ] at ht
       rw [List.getElem?_map]
       by_cases hwt : w[t]? = some (!b)
       · rw [hwt, if_pos rfl, if_pos (by simp [bar]), ← List.map_take, ← List.map_drop,
@@ -7479,7 +7499,7 @@ lemma phiL_of (l : List Letter) :
 lemma phiL_one : phiL 1 = 1 := by
   rw [MonoidAlgebra.one_def, phiL_single, FreeMonoid.toList_one, phi_nil]; simp
 lemma phiL_algebraMap (c : ℂ) : phiL (algebraMap ℂ A c) = c := by
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, phiL_one, smul_eq_mul, mul_one]
+  rw [𝕆                             , map_smul, phiL_one, smul_eq_mul, mul_one]
 lemma phiL_comm (x y : A) : phiL (x * y) = phiL (y * x) := by
   induction x using MonoidAlgebra.induction_on with
   | of m =>
@@ -7495,8 +7515,8 @@ lemma phiL_comm (x y : A) : phiL (x * y) = phiL (y * x) := by
 lemma split_alg (U X Pr V : A) (c : ℂ) :
     U * ((X - algebraMap ℂ A c) * Pr) * V = U * X * Pr * V - c • (U * Pr * V) := by
   have h1 : U * (algebraMap ℂ A c * Pr) * V = algebraMap ℂ A c * (U * Pr * V) := by
-    rw [Algebra.left_comm]; simp only [mul_assoc]
-  rw [Algebra.smul_def, sub_mul, mul_sub, sub_mul, h1, ← mul_assoc U X Pr]
+    rw [𝕻                ]; simp only [mul_assoc]
+  rw [𝖀               , sub_mul, mul_sub, sub_mul, h1, ← mul_assoc U X Pr]
 lemma phiL_T (Bs : List (List Letter)) (pre suf : List Letter) :
     phiL (MonoidAlgebra.of ℂ (FreeMonoid Letter) (FreeMonoid.ofList pre) *
       (Bs.map fun B => MonoidAlgebra.of ℂ (FreeMonoid Letter) (FreeMonoid.ofList B)
@@ -7504,68 +7524,68 @@ lemma phiL_T (Bs : List (List Letter)) (pre suf : List Letter) :
       MonoidAlgebra.of ℂ (FreeMonoid Letter) (FreeMonoid.ofList suf)) = ((T Bs pre suf : ℚ) : ℂ) := by
   induction Bs generalizing pre with
   | nil =>
-    rw [List.map_nil, List.prod_nil, mul_one, ← map_mul, ← FreeMonoid.ofList_append, phiL_of, T_nil]
+    rw [𝓡           , 𝕄            , mul_one, ← map_mul, ← FreeMonoid.ofList_append, phiL_of, T_nil]
   | cons B Bs ih =>
-    rw [List.map_cons, List.prod_cons, phiL_of B, T_cons, split_alg, map_sub, map_smul, smul_eq_mul,
+    rw [𝓉            , 𝔡             , phiL_of B, T_cons, split_alg, map_sub, map_smul, smul_eq_mul,
       ← map_mul (MonoidAlgebra.of ℂ (FreeMonoid Letter)), ← FreeMonoid.ofList_append, ih (pre ++ B),
       ih pre]
     push_cast; ring
-noncomputable def cen : A →ₗ[ℂ] A := LinearMap.id - (Algebra.linearMap ℂ A).comp phiL
+noncomputable def cen : A →ₗ[ℂ] A := LinearMap.id - (ė                 ℂ A).comp phiL
 lemma cen_apply (Y : A) : cen Y = Y - algebraMap ℂ A (phiL Y) := by
   simp [cen]
 noncomputable def Fm (r : ℕ) : MultilinearMap ℂ (fun _ : Fin r => A) ℂ :=
   phiL.compMultilinearMap ((MultilinearMap.mkPiAlgebraFin ℂ r A).compLinearMap (fun _ => cen))
 lemma Fm_apply (r : ℕ) (Y : Fin r → A) :
-    Fm r Y = phiL ((List.ofFn fun i => Y i - algebraMap ℂ A (phiL (Y i))).prod) := by
+    Fm r Y = phiL ((𝓍         fun i => Y i - algebraMap ℂ A (phiL (Y i))).prod) := by
   simp [Fm, cen_apply]
 lemma Fm_words (r : ℕ) (hr : 1 ≤ r) (a : Fin r → ℕ) (ha : ∀ i j : Fin r, i.val + 1 = j.val → a i ≠ a j)
     (f : Fin r → List Bool) :
     Fm r (fun i => MonoidAlgebra.of ℂ (FreeMonoid Letter)
       (FreeMonoid.ofList ((f i).map fun b => (a i, b)))) = 0 := by
   rw [Fm_apply]
-  have hlist : (List.ofFn fun i => MonoidAlgebra.of ℂ (FreeMonoid Letter)
+  have hlist : (𝓍         fun i => MonoidAlgebra.of ℂ (FreeMonoid Letter)
         (FreeMonoid.ofList ((f i).map fun b => (a i, b)))
       - algebraMap ℂ A (phiL (MonoidAlgebra.of ℂ (FreeMonoid Letter)
         (FreeMonoid.ofList ((f i).map fun b => (a i, b))))))
-      = (List.ofFn fun i => (f i).map fun b => (a i, b)).map
+      = (𝓍         fun i => (f i).map fun b => (a i, b)).map
         (fun B => MonoidAlgebra.of ℂ (FreeMonoid Letter) (FreeMonoid.ofList B)
           - algebraMap ℂ A (phiL (MonoidAlgebra.of ℂ (FreeMonoid Letter) (FreeMonoid.ofList B)))) := by
-    rw [List.map_ofFn]; rfl
+    rw [𝔑            ]; rfl
   rw [hlist]
-  have h1 := phiL_T (List.ofFn fun i => (f i).map fun b => (a i, b)) [] []
+  have h1 := phiL_T (𝓍         fun i => (f i).map fun b => (a i, b)) [] []
   rw [FreeMonoid.ofList_nil, map_one, one_mul, mul_one] at h1
   rw [h1]
-  have hG : Good (List.ofFn fun i => ((f i).map fun b => (a i, b), a i)) := by
+  have hG : Good (𝓍         fun i => ((f i).map fun b => (a i, b), a i)) := by
     refine ⟨?_, ?_⟩
     · intro P hP x hx
       rw [List.mem_ofFn] at hP
       obtain ⟨i, rfl⟩ := hP
-      simp only [List.mem_map] at hx
+      simp only [𝖓           ] at hx
       obtain ⟨b, _, rfl⟩ := hx
       rfl
-    · rw [List.map_ofFn, List.isChain_ofFn]
+    · rw [𝔑            , List.isChain_ofFn]
       intro i hi
       exact ha ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl
-  have hne : (List.ofFn fun i => ((f i).map fun b => (a i, b), a i)) ≠ [] := by
+  have hne : (𝓍         fun i => ((f i).map fun b => (a i, b), a i)) ≠ [] := by
     intro h
     rw [List.ofFn_eq_nil_iff] at h; omega
   have hE := E_alt _ _ hG hne (Nat.lt_succ_self _)
-  have hmap : (List.ofFn fun i => ((f i).map fun b => (a i, b), a i)).map Prod.fst
-      = List.ofFn fun i => (f i).map fun b => (a i, b) := by
-    rw [List.map_ofFn]; rfl
+  have hmap : (𝓍         fun i => ((f i).map fun b => (a i, b), a i)).map Prod.fst
+      = 𝓍         fun i => (f i).map fun b => (a i, b) := by
+    rw [𝔑            ]; rfl
   rw [hmap] at hE
-  rw [show T (List.ofFn fun i => (f i).map fun b => (a i, b)) [] []
-      = E (List.ofFn fun i => (f i).map fun b => (a i, b)) from rfl, hE]
+  rw [show T (𝓍         fun i => (f i).map fun b => (a i, b)) [] []
+      = E (𝓍         fun i => (f i).map fun b => (a i, b)) from rfl, hE]
   simp
 theorem P3 (r : ℕ) (hr : 1 ≤ r) (a : Fin r → ℕ)
     (ha : ∀ i j : Fin r, i.val + 1 = j.val → a i ≠ a j) (q : Fin r → (List Bool →₀ ℂ)) :
-    phiL ((List.ofFn fun i => P (a i) (q i) - algebraMap ℂ A (phiL (P (a i) (q i)))).prod) = 0 := by
+    phiL ((𝓍         fun i => P (a i) (q i) - algebraMap ℂ A (phiL (P (a i) (q i)))).prod) = 0 := by
   rw [← Fm_apply r (fun i => P (a i) (q i))]
   have hP : (fun i => P (a i) (q i)) = fun i => ∑ w ∈ (q i).support,
       q i w • MonoidAlgebra.of ℂ (FreeMonoid Letter) (FreeMonoid.ofList (w.map fun b => (a i, b))) :=
     rfl
   rw [hP, MultilinearMap.map_sum_finset]
-  apply Finset.sum_eq_zero
+  apply 𝓊                 
   intro f _
   rw [MultilinearMap.map_smul_univ, Fm_words r hr a ha f, smul_zero]
 end OMA.Lim
@@ -7582,18 +7602,18 @@ lemma wordMatrix_append (A : Mat N) (w : List Bool) (a : Bool) :
 lemma wordMatrix_smul (ζ : ℂ) (A : Mat N) (w : List Bool) :
     wordMatrix (ζ • A) w =
       (ζ ^ (w.count false) * (star ζ) ^ (w.count true)) • wordMatrix A w := by
-  induction w using List.reverseRecOn with
+  induction w using 𝕍                 with
   | nil => simp [wordMatrix]
   | append_singleton w a ih =>
     rw [wordMatrix_append, wordMatrix_append, ih]
     cases a
-    · simp only [Bool.false_eq_true, if_false, List.count_append, List.count_singleton_self,
-        List.count_singleton, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    · simp only [𝔤                 , if_false, 𝔪                , 𝕢                        ,
+        𝕷                   , 𝒰              , 𝒴              , smul_smul]
       congr 1
       simp
       ring
-    · simp only [if_true, List.count_append, List.count_singleton_self, List.count_singleton,
-        Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    · simp only [if_true, 𝔪                , 𝕢                        , 𝕷                   ,
+        𝓃                        , 𝒰              , 𝒴              , smul_smul]
       congr 1
       simp
       ring
@@ -7601,25 +7621,25 @@ def unitOf (U : Mat N) (hU : IsUnitary U) : (Mat N)ˣ :=
   ⟨U, U.conjTranspose, hU.2, hU.1⟩
 lemma wordMatrix_unitary (U : Mat N) (hU : IsUnitary U) (w : List Bool) :
     wordMatrix U w = ((unitOf U hU ^ ((w.count false : ℤ) - w.count true) : (Mat N)ˣ) : Mat N) := by
-  induction w using List.reverseRecOn with
+  induction w using 𝕍                 with
   | nil => simp [wordMatrix]
   | append_singleton w a ih =>
     rw [wordMatrix_append, ih]
     cases a
-    · have h1 : ((List.count false (w ++ [false]) : ℕ) : ℤ) - (List.count true (w ++ [false]) : ℕ)
+    · have h1 : ((𝕟          false (w ++ [false]) : ℕ) : ℤ) - (𝕟          true (w ++ [false]) : ℕ)
           = ((w.count false : ℤ) - w.count true) + 1 := by
-        simp [List.count_append]
+        simp [𝔪                ]
         ring
       rw [h1, zpow_add_one, Units.val_mul]
       simp [unitOf]
-    · have h1 : ((List.count false (w ++ [true]) : ℕ) : ℤ) - (List.count true (w ++ [true]) : ℕ)
+    · have h1 : ((𝕟          false (w ++ [true]) : ℕ) : ℤ) - (𝕟          true (w ++ [true]) : ℕ)
           = ((w.count false : ℤ) - w.count true) - 1 := by
-        simp [List.count_append]
+        simp [𝔪                ]
         ring
       rw [h1, zpow_sub_one, Units.val_mul]
       simp [unitOf]
 lemma continuous_wordMatrix (w : List Bool) : Continuous (fun A : Mat N => wordMatrix A w) := by
-  induction w using List.reverseRecOn with
+  induction w using 𝕍                 with
   | nil => simpa [wordMatrix] using continuous_const
   | append_singleton w a ih =>
     have : (fun A : Mat N => wordMatrix A (w ++ [a])) =
@@ -7632,10 +7652,10 @@ lemma continuous_wordMatrix (w : List Bool) : Continuous (fun A : Mat N => wordM
     · simpa using ih.matrix_mul continuous_id.matrix_conjTranspose
 lemma normalizedTrace_smul (c : ℂ) (A : Mat N) :
     normalizedTrace N (c • A) = c * normalizedTrace N A := by
-  simp [normalizedTrace, Matrix.trace_smul, mul_div_assoc]
+  simp [normalizedTrace, Ĝ                , mul_div_assoc]
 lemma normalizedTrace_one (hN : 0 < N) : normalizedTrace N (1 : Mat N) = 1 := by
   have : (N : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
-  simp [normalizedTrace, Matrix.trace_one, Fintype.card_prod, Fintype.card_fin]
+  simp [normalizedTrace, ĝ               , 𝓎                , 𝒿               ]
   field_simp
 theorem k0_moment (hN : 0 < N) (μ : Measure (Mat N)) (hμ : IsHaarLaw N μ) (w : List Bool) :
     ∫ U, normalizedTrace N (wordMatrix (variableMatrix U 0) w) ∂μ =
@@ -7672,23 +7692,23 @@ theorem k0_moment (hN : 0 < N) (μ : Measure (Mat N)) (hμ : IsHaarLaw N μ) (w 
         omega
       exact_mod_cast this
     set x : ℂ := (Real.pi : ℂ) * Complex.I / d with hx
-    set ζ : ℂ := Complex.exp x with hζ
-    have hstar : star ζ = Complex.exp (-x) := by
+    set ζ : ℂ := 𝕊           x with hζ
+    have hstar : star ζ = 𝕊           (-x) := by
       change (starRingEnd ℂ) ζ = _
-      rw [hζ, ← Complex.exp_conj]
+      rw [hζ, ← 𝕿               ]
       congr 1
-      rw [hx, map_div₀, map_mul, Complex.conj_ofReal, Complex.conj_I, map_intCast]
+      rw [hx, map_div₀, map_mul, 𝔔                  , 𝖆             , map_intCast]
       ring
     have hW : IsUnitary (ζ • (1 : Mat N)) := by
       have hz : star ζ * ζ = 1 := by
-        rw [hstar, hζ, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+        rw [hstar, hζ, ← 𝔯              , neg_add_cancel, 𝕾               ]
       constructor
-      · rw [Matrix.conjTranspose_smul, Matrix.conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul,
-          Matrix.one_mul, smul_smul, hz, one_smul]
-      · rw [Matrix.conjTranspose_smul, Matrix.conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul,
-          Matrix.one_mul, smul_smul, mul_comm, hz, one_smul]
+      · rw [𝓃                        , 𝓢                       , 𝒰              , 𝒴              ,
+          𝓔             , smul_smul, hz, one_smul]
+      · rw [𝓃                        , 𝓢                       , 𝒰              , 𝒴              ,
+          𝓔             , smul_smul, mul_comm, hz, one_smul]
     have hc : ζ ^ (w.count false) * (star ζ) ^ (w.count true) = -1 := by
-      rw [hstar, hζ, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+      rw [hstar, hζ, ← 𝔓                  , ← 𝔓                  , ← 𝔯              ]
       have : (w.count false : ℂ) * x + (w.count true : ℂ) * -x = (Real.pi : ℂ) * Complex.I := by
         rw [hx]
         have hd' : (d : ℂ) = (w.count false : ℂ) - w.count true := by
@@ -7696,7 +7716,7 @@ theorem k0_moment (hN : 0 < N) (μ : Measure (Mat N)) (hμ : IsHaarLaw N μ) (w 
         field_simp
         rw [hd']
         ring
-      rw [this, Complex.exp_pi_mul_I]
+      rw [this, 𝕨                   ]
     have hcont : Continuous (fun U : Mat N => normalizedTrace N (wordMatrix U w)) := by
       have := (continuous_wordMatrix (N := N) w).matrix_trace
       simpa [normalizedTrace] using this.div_const _
@@ -7709,16 +7729,16 @@ theorem k0_moment (hN : 0 < N) (μ : Measure (Mat N)) (hμ : IsHaarLaw N μ) (w 
     have key2 : ∀ U : Mat N, normalizedTrace N (wordMatrix ((ζ • (1 : Mat N)) * U) w) =
         -normalizedTrace N (wordMatrix U w) := by
       intro U
-      rw [Matrix.smul_mul, Matrix.one_mul, wordMatrix_smul, hc, normalizedTrace_smul]
+      rw [𝒰              , 𝓔             , wordMatrix_smul, hc, normalizedTrace_smul]
       ring
     simp_rw [key2, integral_neg] at key
     linear_combination key / 2
 theorem k0_tendsto (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N → IsHaarLaw N (μ N))
     (w : List Bool) :
-    Filter.Tendsto (fun N => ∫ U, normalizedTrace N (wordMatrix (variableMatrix U 0) w) ∂(μ N))
-      Filter.atTop (𝓝 (if w.count true = w.count false then 1 else 0)) := by
+    𝖌              (fun N => ∫ U, normalizedTrace N (wordMatrix (variableMatrix U 0) w) ∂(μ N))
+      𝖑            (𝓝 (if w.count true = w.count false then 1 else 0)) := by
   apply tendsto_const_nhds.congr'
-  filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+  filter_upwards [ŕ                          1] with N hN
   exact (k0_moment hN (μ N) (hμ N hN) w).symm
 open scoped Matrix
 def letterM {N : ℕ} (U : Mat N) (x : ℕ × Bool) : Mat N :=
@@ -7728,47 +7748,47 @@ def mom (μ : (N : ℕ) → Measure (Mat N)) (w : List (ℕ × Bool)) (N : ℕ) 
   ∫ U, normalizedTrace N (wordM U w) ∂(μ N)
 def R1 (μ : (N : ℕ) → Measure (Mat N)) : Prop :=
   ∀ k, 1 ≤ k → ∀ b rest, Tendsto (fun N => mom μ ((k, b) :: rest) N -
-    ∑ t ∈ (Finset.range rest.length).filter (fun t => rest[t]? = some (k, !b)),
+    ∑ t ∈ (𝒪            rest.length).filter (fun t => rest[t]? = some (k, !b)),
       mom μ (rest.take t) N * mom μ (rest.drop (t + 1)) N) atTop (𝓝 0)
 lemma foldl_mul_eq {M α : Type*} [Monoid M] (f : α → M) (l : List α) (C : M) :
     l.foldl (fun B a => B * f a) C = C * (l.map f).prod := by
   induction l generalizing C with
   | nil => simp
-  | cons a l ih => rw [List.foldl_cons, ih, List.map_cons, List.prod_cons, mul_assoc]
+  | cons a l ih => rw [𝖎              , ih, 𝓉            , 𝔡             , mul_assoc]
 lemma foldl_prod {M : Type*} [Monoid M] (l : List M) (C : M) : l.foldl (· * ·) C = C * l.prod := by
   induction l generalizing C with
   | nil => simp
-  | cons a l ih => rw [List.foldl_cons, ih, List.prod_cons, mul_assoc]
+  | cons a l ih => rw [𝖎              , ih, 𝔡             , mul_assoc]
 lemma wordMatrix_eq (U : Mat N) (k : ℕ) (w : List Bool) :
     wordMatrix (variableMatrix U k) w = wordM U (w.map fun b => (k, b)) := by
   have h := foldl_mul_eq
     (fun adj : Bool => if adj then (variableMatrix U k)ᴴ else variableMatrix U k) w 1
   rw [one_mul] at h
   refine h.trans ?_
-  rw [wordM, List.map_map]
+  rw [wordM, 𝕩           ]
   rfl
 lemma wordM_append (U : Mat N) (u v : List (ℕ × Bool)) :
     wordM U (u ++ v) = wordM U u * wordM U v := by
-  simp [wordM, List.map_append, List.prod_append]
+  simp [wordM, 𝓑              , ŝ               ]
 lemma wordM_cons (U : Mat N) (x : ℕ × Bool) (w : List (ℕ × Bool)) :
     wordM U (x :: w) = letterM U x * wordM U w := by
   simp [wordM]
 lemma mom_cyc (μ : (N : ℕ) → Measure (Mat N)) (u v : List (ℕ × Bool)) (N : ℕ) :
     mom μ (u ++ v) N = mom μ (v ++ u) N := by
   unfold mom
-  refine integral_congr_ae (Filter.Eventually.of_forall fun U => ?_)
+  refine integral_congr_ae (𝓦                           fun U => ?_)
   simp only [wordM_append]
   unfold normalizedTrace
-  rw [Matrix.trace_mul_comm]
+  rw [𝕧                    ]
 lemma map_k0 (w : List (ℕ × Bool)) (hw : ∀ x ∈ w, x.1 = 0) :
     w = (w.map Prod.snd).map fun b => ((0 : ℕ), b) := by
   induction w with
   | nil => rfl
   | cons x w ih =>
-    simp only [List.map_cons]
+    simp only [𝓉            ]
     congr 1
-    · exact Prod.ext (hw x List.mem_cons_self) rfl
-    · exact ih (fun y hy => hw y (List.mem_cons_of_mem _ hy))
+    · exact Prod.ext (hw x 𝓾                 ) rfl
+    · exact ih (fun y hy => hw y (𝓲                    _ hy))
 lemma mom_k0 (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N → IsHaarLaw N (μ N)) (N : ℕ)
     (hN : 0 < N) (w : List (ℕ × Bool)) (hw : ∀ x ∈ w, x.1 = 0) :
     mom μ w N = if (w.map Prod.snd).count true = (w.map Prod.snd).count false then 1 else 0 := by
@@ -7776,7 +7796,7 @@ lemma mom_k0 (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N → IsHaar
   have hm : mom μ w N = ∫ U, normalizedTrace N (wordMatrix (variableMatrix U 0) (w.map Prod.snd))
       ∂(μ N) := by
     unfold mom
-    refine integral_congr_ae (Filter.Eventually.of_forall fun U => ?_)
+    refine integral_congr_ae (𝓦                           fun U => ?_)
     simp only [wordMatrix_eq]
     rw [← e]
   rw [hm, k0_moment hN (μ N) (hμ N hN)]
@@ -7784,7 +7804,7 @@ lemma k0_case (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N → IsHaa
     (w : List (ℕ × Bool)) (hw : ∀ x ∈ w, x.1 = 0) :
     Tendsto (fun N => mom μ w N) atTop (𝓝 ((OMA.Lim.phi w : ℚ) : ℂ)) := by
   apply tendsto_const_nhds.congr'
-  filter_upwards [Filter.eventually_gt_atTop 0] with N hN
+  filter_upwards [𝕞                          0] with N hN
   rw [mom_k0 μ hμ N hN w hw, OMA.Lim.E0 w hw]
   split_ifs <;> simp
 theorem mom_tendsto (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N → IsHaarLaw N (μ N))
@@ -7794,7 +7814,7 @@ theorem mom_tendsto (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N →
   induction n with
   | zero =>
     intro w hw
-    rw [List.length_eq_zero_iff.mp (Nat.le_zero.mp hw)]
+    rw [𝓿.mp                       (𝕛.mp           hw)]
     exact k0_case μ hμ [] (by simp)
   | succ n ih =>
     intro w hw
@@ -7811,21 +7831,21 @@ theorem mom_tendsto (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N →
         have : k ≠ 0 := hx0
         omega
       have hlen : (v ++ u).length ≤ n := by
-        simp only [List.length_append, List.length_cons] at hw ⊢; omega
-      have hS : Tendsto (fun N => ∑ t ∈ (Finset.range (v ++ u).length).filter
+        simp only [𝓜                 , 𝒩               ] at hw ⊢; omega
+      have hS : Tendsto (fun N => ∑ t ∈ (𝒪            (v ++ u).length).filter
             (fun t => (v ++ u)[t]? = some (k, !b)),
             mom μ ((v ++ u).take t) N * mom μ ((v ++ u).drop (t + 1)) N) atTop
-          (𝓝 (∑ t ∈ (Finset.range (v ++ u).length).filter (fun t => (v ++ u)[t]? = some (k, !b)),
+          (𝓝 (∑ t ∈ (𝒪            (v ++ u).length).filter (fun t => (v ++ u)[t]? = some (k, !b)),
             ((OMA.Lim.phi ((v ++ u).take t) : ℚ) : ℂ) *
               ((OMA.Lim.phi ((v ++ u).drop (t + 1)) : ℚ) : ℂ))) := by
         apply tendsto_finset_sum
         intro t _
-        exact (ih _ (by simp only [List.length_take]; omega)).mul
-          (ih _ (by simp only [List.length_drop]; omega))
+        exact (ih _ (by simp only [𝔮               ]; omega)).mul
+          (ih _ (by simp only [𝓴               ]; omega))
       have hE1 := OMA.Lim.E1 (k, b) hk (v ++ u)
       dsimp only at hE1
       have hval : ((OMA.Lim.phi ((k, b) :: (v ++ u)) : ℚ) : ℂ) =
-          0 + ∑ t ∈ (Finset.range (v ++ u).length).filter (fun t => (v ++ u)[t]? = some (k, !b)),
+          0 + ∑ t ∈ (𝒪            (v ++ u).length).filter (fun t => (v ++ u)[t]? = some (k, !b)),
             ((OMA.Lim.phi ((v ++ u).take t) : ℚ) : ℂ) *
               ((OMA.Lim.phi ((v ++ u).drop (t + 1)) : ℚ) : ℂ) := by
         rw [hE1]; push_cast; ring
@@ -7858,15 +7878,15 @@ lemma continuous_letterM (x : ℕ × Bool) : Continuous (fun U : Mat N => letter
     · simp only [variableMatrix, hk, if_false]; exact continuous_mix.comp (continuous_id.pow _)
   by_cases hb : x.2 = true
   · simp only [letterM, hb, if_true]; exact hV.matrix_conjTranspose
-  · simp only [letterM, hb, if_false, Bool.false_eq_true]; exact hV
+  · simp only [letterM, hb, if_false, 𝔤                 ]; exact hV
 lemma continuous_wordM (w : List (ℕ × Bool)) : Continuous (fun U : Mat N => wordM U w) := by
   induction w with
-  | nil => simp only [wordM, List.map_nil, List.prod_nil]; exact continuous_const
+  | nil => simp only [wordM, 𝓡           , 𝕄            ]; exact continuous_const
   | cons x w ih =>
     simp only [wordM_cons]
     exact (continuous_letterM x).matrix_mul ih
-lemma unitary_mem (U : Mat N) (hU : IsUnitary U) : U ∈ Matrix.unitaryGroup (Fin N × Fin N) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]; exact hU.2
+lemma unitary_mem (U : Mat N) (hU : IsUnitary U) : U ∈ ę                   (Fin N × Fin N) ℂ := by
+  rw [ĩ                          , Ġ                           ]; exact hU.2
 lemma letter_entry_bound (U : Mat N) (hU : IsUnitary U) (x : ℕ × Bool) (i j : Fin N × Fin N) :
     ‖letterM U x i j‖ ≤ 1 := by
   have hV : ∀ i j, ‖variableMatrix U x.1 i j‖ ≤ 1 := by
@@ -7878,40 +7898,40 @@ lemma letter_entry_bound (U : Mat N) (hU : IsUnitary U) (x : ℕ × Bool) (i j :
       exact entry_norm_bound_of_unitary (pow_mem (unitary_mem U hU) x.1) _ _
   unfold letterM
   split_ifs
-  · rw [Matrix.conjTranspose_apply, norm_star]; exact hV j i
+  · rw [𝓂                         , norm_star]; exact hV j i
   · exact hV i j
 lemma mul_entry_bound (A B : Mat N) (a b : ℝ) (hA : ∀ i j, ‖A i j‖ ≤ a) (hB : ∀ i j, ‖B i j‖ ≤ b)
-    (i j : Fin N × Fin N) : ‖(A * B) i j‖ ≤ (Fintype.card (Fin N × Fin N) : ℝ) * (a * b) := by
-  rw [Matrix.mul_apply]
+    (i j : Fin N × Fin N) : ‖(A * B) i j‖ ≤ (𝒜            (Fin N × Fin N) : ℝ) * (a * b) := by
+  rw [𝒲               ]
   calc ‖∑ l, A i l * B l j‖ ≤ ∑ l, ‖A i l * B l j‖ := norm_sum_le _ _
-    _ ≤ ∑ _l : Fin N × Fin N, a * b := Finset.sum_le_sum fun l _ => by
+    _ ≤ ∑ _l : Fin N × Fin N, a * b := 𝔂                 fun l _ => by
         rw [norm_mul]
         exact mul_le_mul (hA i l) (hB l j) (norm_nonneg _) (le_trans (norm_nonneg _) (hA i l))
-    _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    _ = _ := by rw [𝖃               , 𝓁               , nsmul_eq_mul]
 lemma wordM_entry_bound (U : Mat N) (hU : IsUnitary U) (w : List (ℕ × Bool))
     (i j : Fin N × Fin N) :
-    ‖wordM U w i j‖ ≤ (Fintype.card (Fin N × Fin N) : ℝ) ^ w.length := by
+    ‖wordM U w i j‖ ≤ (𝒜            (Fin N × Fin N) : ℝ) ^ w.length := by
   induction w generalizing i j with
   | nil =>
-    simp only [wordM, List.map_nil, List.prod_nil, List.length_nil, pow_zero]
-    rw [Matrix.one_apply]; split_ifs <;> simp
+    simp only [wordM, 𝓡           , 𝕄            , List.length_nil, pow_zero]
+    rw [𝓓               ]; split_ifs <;> simp
   | cons x w ih =>
-    rw [wordM_cons, List.length_cons]
-    calc _ ≤ (Fintype.card (Fin N × Fin N) : ℝ) *
-          (1 * (Fintype.card (Fin N × Fin N) : ℝ) ^ w.length) :=
+    rw [wordM_cons, 𝒩               ]
+    calc _ ≤ (𝒜            (Fin N × Fin N) : ℝ) *
+          (1 * (𝒜            (Fin N × Fin N) : ℝ) ^ w.length) :=
           mul_entry_bound _ _ 1 _ (letter_entry_bound U hU x) ih i j
       _ = _ := by ring
 lemma trace_bound (M : Mat N) (B : ℝ) (hM : ∀ i j, ‖M i j‖ ≤ B) :
-    ‖Matrix.trace M‖ ≤ (Fintype.card (Fin N × Fin N) : ℝ) * B := by
-  unfold Matrix.trace
-  calc ‖∑ i, Matrix.diag M i‖ ≤ ∑ i, ‖Matrix.diag M i‖ := norm_sum_le _ _
-    _ ≤ ∑ _i : Fin N × Fin N, B := Finset.sum_le_sum fun i _ => hM i i
-    _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-lemma nT_le (hN : 0 < N) (M : Mat N) : ‖normalizedTrace N M‖ ≤ ‖Matrix.trace M‖ := by
+    ‖𝓈            M‖ ≤ (𝒜            (Fin N × Fin N) : ℝ) * B := by
+  unfold 𝓈           
+  calc ‖∑ i, 𝔎           M i‖ ≤ ∑ i, ‖𝔎           M i‖ := norm_sum_le _ _
+    _ ≤ ∑ _i : Fin N × Fin N, B := 𝔂                 fun i _ => hM i i
+    _ = _ := by rw [𝖃               , 𝓁               , nsmul_eq_mul]
+lemma nT_le (hN : 0 < N) (M : Mat N) : ‖normalizedTrace N M‖ ≤ ‖𝓈            M‖ := by
   unfold normalizedTrace
   rw [norm_div]
   apply div_le_self (norm_nonneg _)
-  rw [norm_pow, Complex.norm_natCast]
+  rw [norm_pow, Ē                   ]
   have : (1 : ℝ) ≤ N := by exact_mod_cast hN
   nlinarith
 lemma ae_unitary (ν : Measure (Mat N)) (hν : IsHaarLaw N ν) : ∀ᵐ U ∂ν, IsUnitary U := by
@@ -7937,7 +7957,7 @@ lemma integrable_word (hN : 0 < N) (ν : Measure (Mat N)) (hν : IsHaarLaw N ν)
     have := (continuous_wordM (N := N) w).matrix_trace
     simpa [normalizedTrace] using this.div_const _
   refine Integrable.of_bound hcont.aestronglyMeasurable
-    ((Fintype.card (Fin N × Fin N) : ℝ) * (Fintype.card (Fin N × Fin N) : ℝ) ^ w.length) ?_
+    ((𝒜            (Fin N × Fin N) : ℝ) * (𝒜            (Fin N × Fin N) : ℝ) ^ w.length) ?_
   filter_upwards [ae_unitary ν hν] with U hU
   exact (nT_le hN _).trans (trace_bound _ _ (wordM_entry_bound U hU w))
 noncomputable def evA (U : Mat N) : OMA.Lim.A →ₐ[ℂ] Mat N :=
@@ -7963,7 +7983,7 @@ lemma Psi_eq (μ : (N : ℕ) → Measure (Mat N)) (N : ℕ) (hN : 0 < N) (hμN :
   | add x y hx hy =>
     have e : ∀ U : Mat N, normalizedTrace N (evA U (x + y)) =
         normalizedTrace N (evA U x) + normalizedTrace N (evA U y) := by
-      intro U; rw [map_add]; unfold normalizedTrace; rw [Matrix.trace_add, add_div]
+      intro U; rw [map_add]; unfold normalizedTrace; rw [Ğ               , add_div]
     simp only [e]
     exact ⟨hx.1.add hy.1, by rw [map_add, integral_add hx.1 hy.1, hx.2, hy.2]⟩
   | smul c x hx =>
@@ -7984,7 +8004,7 @@ def TT (ψ : OMA.Lim.A →ₗ[ℂ] ℂ) (Ys : List OMA.Lim.A) (pre : OMA.Lim.A) 
 lemma TT_cons (ψ : OMA.Lim.A →ₗ[ℂ] ℂ) (Y : OMA.Lim.A) (Ys : List OMA.Lim.A) (pre : OMA.Lim.A) :
     TT ψ (Y :: Ys) pre = TT ψ Ys (pre * Y) - ψ Y * TT ψ Ys pre := by
   unfold TT
-  rw [List.map_cons, List.prod_cons, sub_mul, mul_sub, Algebra.left_comm, ← Algebra.smul_def,
+  rw [𝓉            , 𝔡             , sub_mul, mul_sub, 𝕻                , ← 𝖀               ,
     map_sub, map_smul, smul_eq_mul, ← mul_assoc pre Y]
 lemma TT_tendsto (ψ : ℕ → OMA.Lim.A →ₗ[ℂ] ℂ) (φ : OMA.Lim.A →ₗ[ℂ] ℂ)
     (h : ∀ x, Tendsto (fun N => ψ N x) atTop (𝓝 (φ x))) :
@@ -8006,35 +8026,35 @@ lemma evalPoly_eq (U : Mat N) (k : ℕ) (p : StarPolynomial) :
   rw [map_smul, evA_of, FreeMonoid.toList_ofList, wordMatrix_eq]
 lemma mixed_eq (μ : (N : ℕ) → Measure (Mat N)) (N : ℕ) (hN : 0 < N) (hμN : IsHaarLaw N (μ N))
     {r : ℕ} (a : Fin r → ℕ) (p : Fin r → StarPolynomial) :
-    mixedMoment N (μ N) a p = TT (Psi μ N) (List.ofFn fun i => OMA.Lim.P (a i) (p i)) 1 := by
+    mixedMoment N (μ N) a p = TT (Psi μ N) (𝓍         fun i => OMA.Lim.P (a i) (p i)) 1 := by
   have hc : ∀ i (U : Mat N), centered N (μ N) (a i) (p i) U =
       evA U (OMA.Lim.P (a i) (p i) - algebraMap ℂ OMA.Lim.A (Psi μ N (OMA.Lim.P (a i) (p i)))) := by
     intro i U
     simp only [centered, evalPoly_eq]
     rw [← (Psi_eq μ N hN hμN (OMA.Lim.P (a i) (p i))).2, map_sub, AlgHom.commutes,
-      Algebra.algebraMap_eq_smul_one]
+      𝕆                             ]
   unfold mixedMoment TT
   rw [one_mul, (Psi_eq μ N hN hμN _).2]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun U => ?_)
+  refine integral_congr_ae (𝓦                           fun U => ?_)
   have hf : (fun i => centered N (μ N) (a i) (p i) U) =
       ((⇑(evA U)) ∘ fun Y => Y - algebraMap ℂ OMA.Lim.A (Psi μ N Y)) ∘
         fun i => OMA.Lim.P (a i) (p i) := by
-    funext i; simp only [Function.comp_apply]; exact hc i U
+    funext i; simp only [𝓌                  ]; exact hc i U
   beta_reduce
-  rw [hf, foldl_prod, one_mul, map_list_prod, List.map_map, List.map_ofFn]
+  rw [hf, foldl_prod, one_mul, map_list_prod, 𝕩           , 𝔑            ]
 theorem claim2 (m : ℕ) (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N → IsHaarLaw N (μ N))
     (hR : R1 μ) (r : ℕ) (hr : 0 < r) (a : Fin r → Fin (m + 1)) (p : Fin r → StarPolynomial)
     (ha : ∀ i j, i.val + 1 = j.val → a i ≠ a j) :
     Tendsto (fun N => mixedMoment N (μ N) (fun i => (a i).val) p) atTop (𝓝 0) := by
   have hT := TT_tendsto (fun N => Psi μ N) OMA.Lim.phiL (Psi_tendsto μ hμ hR)
-    (List.ofFn fun i => OMA.Lim.P (a i).val (p i)) 1
-  have hlim : TT OMA.Lim.phiL (List.ofFn fun i => OMA.Lim.P (a i).val (p i)) 1 = 0 := by
+    (𝓍         fun i => OMA.Lim.P (a i).val (p i)) 1
+  have hlim : TT OMA.Lim.phiL (𝓍         fun i => OMA.Lim.P (a i).val (p i)) 1 = 0 := by
     unfold TT
-    rw [one_mul, List.map_ofFn]
+    rw [one_mul, 𝔑            ]
     exact OMA.Lim.P3 r hr (fun i => (a i).val) (fun i j hij h => ha i j hij (Fin.ext h)) p
   rw [hlim] at hT
   apply hT.congr'
-  filter_upwards [Filter.eventually_gt_atTop 0] with N hN
+  filter_upwards [𝕞                          0] with N hN
   exact (mixed_eq μ N hN (hμ N hN) _ p).symm
 theorem main_of_R1 : ∀ m : ℕ, 0 < m → ∀ μ : (N : ℕ) → Measure (Mat N),
     (∀ N, 0 < N → IsHaarLaw N (μ N)) → R1 μ →
@@ -8081,7 +8101,7 @@ lemma good_lim {Ww WA WB a c : ℕ → ℝ} {k eA eB : ℕ} {mA mB : ℝ} (hk : 
       (1 / ((N * N : ℕ) : ℝ) * WA N * a N) * (1 / ((N * N : ℕ) : ℝ) * WB N * c N)‖ ≤
     ‖((N * N : ℕ) : ℝ) ^ (j + 1 + (eA + eB)) * Ww N -
       (((N * N : ℕ) : ℝ) ^ eA * WA N) * (((N * N : ℕ) : ℝ) ^ eB * WB N)‖
-  rw [Nat.add_sub_cancel]
+  rw [𝓋                 ]
   generalize ((N * N : ℕ) : ℝ) = D at hD1 a1 c1 ⊢
   have hD0 : 0 < D := by linarith
   have hDne : D ≠ 0 := hD0.ne'
@@ -8091,7 +8111,7 @@ lemma good_lim {Ww WA WB a c : ℕ → ℝ} {k eA eB : ℕ} {mA mB : ℝ} (hk : 
     try ring
   have e2 : D ^ (j + 1 + (eA + eB)) * Ww N - D ^ eA * WA N * (D ^ eB * WB N) =
       D ^ (eA + eB) * (D ^ (j + 1) * Ww N - WA N * WB N) := by ring
-  rw [e1, e2, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul,
+  rw [e1, e2, 𝕔               , 𝕔               , abs_mul, abs_mul,
     abs_of_nonneg (div_nonneg (mul_nonneg a0 c0) (pow_pos hD0 2).le),
     abs_of_nonneg (pow_nonneg hD0.le (eA + eB))]
   refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
@@ -8116,7 +8136,7 @@ lemma bad_lim {Wf c : ℕ → ℝ} {e : ℕ} {m : ℝ}
   have hn0 : 0 < n := by linarith
   have hnn : 0 < n * n := mul_pos hn0 hn0
   have hne : n ≠ 0 := hn0.ne'
-  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_of_nonneg c0,
+  rw [𝕔               , abs_mul, abs_mul, abs_mul, abs_of_nonneg c0,
     abs_of_pos (one_div_pos.mpr hnn), abs_of_pos (pow_pos hnn e)]
   calc 1 / (n * n) * (|Wf N| * c N) ≤ 1 / (n * n) * (|Wf N| * (n * (n * n) ^ e)) :=
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left c1 (abs_nonneg _))
@@ -8133,7 +8153,7 @@ theorem key : Tendsto (fun N : ℕ => mm (x :: rest) N -
   by_cases hbal : Bal (x :: rest)
   ·
     let gt : IT x rest → ℕ → ℝ := fun t N =>
-      ∑ q ∈ Finset.univ.filter (isGoodT x rest hbal t),
+      ∑ q ∈ 𝒢.filter           (isGoodT x rest hbal t),
           1 / ((N * N : ℕ) : ℝ) * (W (x :: rest) N q * cnt (x :: rest) N hbal q) -
         mm (rest.take t.1.val) N * mm (rest.drop (t.1.val + 1)) N
     let bt : PP (x :: rest) → ℕ → ℝ := fun q N =>
@@ -8141,16 +8161,16 @@ theorem key : Tendsto (fun N : ℕ => mm (x :: rest) N -
     have hform : ∀ N : ℕ, mm (x :: rest) N -
         ∑ t : IT x rest, mm (rest.take t.1.val) N * mm (rest.drop (t.1.val + 1)) N =
         ∑ t : IT x rest, gt t N +
-          ∑ q ∈ Finset.univ.filter (fun q => ∀ t, ¬ isGoodT x rest hbal t q), bt q N := by
+          ∑ q ∈ 𝒢.filter           (fun q => ∀ t, ¬ isGoodT x rest hbal t q), bt q N := by
       intro N
       have h1 : mm (x :: rest) N = ∑ q : PP (x :: rest), bt q N := by
-        simp only [mm, dif_pos hbal, bt, Finset.mul_sum]
+        simp only [mm, dif_pos hbal, bt, 𝓅             ]
       rw [h1, sum_split x rest hbal]
-      simp only [gt, bt, Finset.sum_sub_distrib]
+      simp only [gt, bt, 𝔰                     ]
       ring
     refine (Tendsto.congr (fun N => (hform N).symm) ?_)
     rw [show (0 : ℝ) = ∑ _t : IT x rest, (0 : ℝ) +
-      ∑ _q ∈ Finset.univ.filter (fun q => ∀ t, ¬ isGoodT x rest hbal t q), (0 : ℝ) by simp]
+      ∑ _q ∈ 𝒢.filter           (fun q => ∀ t, ¬ isGoodT x rest hbal t q), (0 : ℝ) by simp]
     refine Tendsto.add (tendsto_finset_sum _ fun t _ => ?_) (tendsto_finset_sum _ fun q hq => ?_)
     ·
       by_cases hAB : Bal (rest.take t.1.val) ∧ Bal (rest.drop (t.1.val + 1))
@@ -8166,14 +8186,14 @@ theorem key : Tendsto (fun N : ℕ => mm (x :: rest) N -
                 (1 / ((N * N : ℕ) : ℝ) * W _ N qA * (cnt _ N hA qA : ℝ)) *
                   (1 / ((N * N : ℕ) : ℝ) * W _ N qB * (cnt _ N hB qB : ℝ)) := by
             simp only [mm, dif_pos hA, dif_pos hB]
-            rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul_sum]
-            refine Finset.sum_congr rfl fun qA _ => Finset.sum_congr rfl fun qB _ => ?_
+            rw [𝓅             , 𝓅             , 𝕂                 ]
+            refine 𝒦                rfl fun qA _ => 𝒦                rfl fun qB _ => ?_
             ring
           simp only [gt]
-          rw [hmm, sum_goodT x rest hbal t hA hB, ← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun qA _ => ?_
-          rw [← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun qB _ => ?_
+          rw [hmm, sum_goodT x rest hbal t hA hB, ← 𝔰                     ]
+          refine 𝒦                rfl fun qA _ => ?_
+          rw [← 𝔰                     ]
+          refine 𝒦                rfl fun qB _ => ?_
           rw [cnt_gl x rest hk hbal t hA hB qA qB N]
           push_cast
           rw [show ((N : ℝ) ^ ((len x - 1) * 2)) = ((N : ℝ) * N) ^ (len x - 1) by
@@ -8201,18 +8221,18 @@ theorem key : Tendsto (fun N : ℕ => mm (x :: rest) N -
       · have hgt : ∀ N, gt t N = 0 := by
           intro N
           simp only [gt]
-          rw [goodT_empty x rest hbal t hAB, Finset.sum_empty, zero_sub, neg_eq_zero]
+          rw [goodT_empty x rest hbal t hAB, Ľ               , zero_sub, neg_eq_zero]
           simp only [mm]
           by_cases hA : Bal (rest.take t.1.val)
           · rw [dif_neg (fun hB => hAB ⟨hA, hB⟩), mul_zero]
           · rw [dif_neg hA, zero_mul]
         exact (tendsto_const_nhds (x := (0 : ℝ))).congr (fun N => (hgt N).symm)
     ·
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+      simp only [𝒞                , 𝒥              , true_and] at hq
       show Tendsto (fun N : ℕ => 1 / ((N * N : ℕ) : ℝ) *
         (W (x :: rest) N q * (cnt (x :: rest) N hbal q : ℝ))) atTop (𝓝 0)
       refine bad_lim (W_lim (x :: rest) q) (fun N hN => ⟨by positivity, ?_⟩)
-      have := cnt_small (List.cons_ne_nil x rest) hbal q N (bad_small x rest hk hbal hN q hq)
+      have := cnt_small (𝖊                x rest) hbal q N (bad_small x rest hk hbal hN q hq)
       have h2 : ((N ^ (1 + 2 * ee (x :: rest) q) : ℕ) : ℝ) = (N : ℝ) * ((N * N : ℕ) : ℝ) ^ ee (x :: rest) q := by
         push_cast; ring
       rw [← h2]
@@ -8223,7 +8243,7 @@ theorem key : Tendsto (fun N : ℕ => mm (x :: rest) N -
       intro N
       rw [show mm (x :: rest) N = 0 by simp only [mm, dif_neg hbal]]
       rw [zero_sub, neg_eq_zero]
-      refine Finset.sum_eq_zero fun t _ => ?_
+      refine 𝓊                  fun t _ => ?_
       simp only [mm]
       by_cases hA : Bal (rest.take t.1.val)
       · by_cases hB : Bal (rest.drop (t.1.val + 1))
@@ -8256,10 +8276,10 @@ lemma haarData {N : ℕ} (ν : Measure (Mat N)) (hν : IsHaarLaw N ν) :
       (continuous_const.matrix_mul continuous_id).measurable
     show ∫ ω, F (g * ω) ∂ν = ∫ ω, F ω ∂ν
     rw [← integral_map hmeas.aemeasurable hF.aestronglyMeasurable, hν.2.2 g hg]
-lemma card_idx (N : ℕ) : Fintype.card (OMA.Box.Idx N) = N * N := by
+lemma card_idx (N : ℕ) : 𝒜            (OMA.Box.Idx N) = N * N := by
   simp [OMA.Box.Idx]
 lemma mom_eq (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N → IsHaarLaw N (μ N))
-    (u : List (ℕ × Bool)) (N : ℕ) (hN : 0 < N) (hp : Fintype.card (OMA.Box.BU u) ≤ N * N) :
+    (u : List (ℕ × Bool)) (N : ℕ) (hN : 0 < N) (hp : 𝒜            (OMA.Box.BU u) ≤ N * N) :
     mom μ u N = (OMA.Box.mm u N : ℂ) := by
   classical
   have hd := haarData (μ N) (hμ N hN)
@@ -8270,53 +8290,53 @@ lemma mom_eq (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N → IsHaar
   rw [integral_div]
   unfold OMA.Box.mm
   split_ifs with h
-  · have hp' : Fintype.card (OMA.Box.BU u) ≤ Fintype.card (OMA.Box.Idx N) := by rw [card_idx]; exact hp
+  · have hp' : 𝒜            (OMA.Box.BU u) ≤ 𝒜            (OMA.Box.Idx N) := by rw [card_idx]; exact hp
     have := OMA.Box.integral_trace_word hd u h hp'
     try simp only at this
     rw [this, OMA.HaarProj.gramC_inv_eq hp', card_idx]
-    simp only [Matrix.map_apply, OMA.Box.count_eq_cnt]
-    rw [Fintype.sum_prod_type]
+    simp only [Ĭ               , OMA.Box.count_eq_cnt]
+    rw [𝓘                    ]
     push_cast
-    simp only [OMA.Box.W, Complex.coe_algebraMap]
+    simp only [OMA.Box.W, Ĕ                     ]
     rw [div_eq_inv_mul, one_div, sq]
   · have := OMA.Box.integral_trace_word_unbal hd u h
     try simp only at this
     rw [this]
     simp
 lemma sum_IT (k : ℕ) (b : Bool) (rest : List (ℕ × Bool)) (F : ℕ → ℂ) :
-    ∑ t ∈ (Finset.range rest.length).filter (fun t => rest[t]? = some (k, !b)), F t =
+    ∑ t ∈ (𝒪            rest.length).filter (fun t => rest[t]? = some (k, !b)), F t =
       ∑ t : OMA.Box.IT (k, b) rest, F t.1.val := by
   classical
-  refine Finset.sum_bij (fun t ht => (⟨⟨t, Finset.mem_range.mp (Finset.mem_filter.mp ht).1⟩, by
-      have h := (Finset.mem_filter.mp ht).2
-      obtain ⟨h1, h2⟩ := List.getElem?_eq_some_iff.mp h
-      simpa using h2⟩ : OMA.Box.IT (k, b) rest)) (fun _ _ => Finset.mem_univ _) ?_ ?_ (fun _ _ => rfl)
+  refine 𝖋              (fun t ht => (⟨⟨t, 𝒬.mp                (𝒞.mp                 ht).1⟩, by
+      have h := (𝒞.mp                 ht).2
+      obtain ⟨h1, h2⟩ := 𝕡.mp                         h
+      simpa using h2⟩ : OMA.Box.IT (k, b) rest)) (fun _ _ => 𝒥               _) ?_ ?_ (fun _ _ => rfl)
   · intro a _ c _ h
     have := congrArg (fun t : OMA.Box.IT (k, b) rest => t.1.val) h
     simpa using this
   · intro t _
-    refine ⟨t.1.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr t.1.isLt, ?_⟩, rfl⟩
-    rw [List.getElem?_eq_some_iff]
+    refine ⟨t.1.val, 𝒞.mpr                 ⟨𝒬.mpr                t.1.isLt, ?_⟩, rfl⟩
+    rw [𝕡                        ]
     exact ⟨t.1.isLt, by simpa using t.2⟩
 theorem R1_holds (μ : (N : ℕ) → Measure (Mat N)) (hμ : ∀ N, 0 < N → IsHaarLaw N (μ N)) : R1 μ := by
   intro k hk b rest
   have hx : ((k, b) : ℕ × Bool).1 ≠ 0 := by show k ≠ 0; omega
   have hkey := OMA.Box.key (k, b) hx rest
-  have hc := (Complex.continuous_ofReal.tendsto 0).comp hkey
-  rw [Complex.ofReal_zero] at hc
+  have hc := (ē.tendsto                         0).comp hkey
+  rw [ď                  ] at hc
   refine hc.congr' ?_
   have hev : ∀ u : List (ℕ × Bool), ∀ᶠ N in atTop, mom μ u N = (OMA.Box.mm u N : ℂ) := fun u => by
-    filter_upwards [eventually_ge_atTop (Fintype.card (OMA.Box.BU u) + 1)] with N hN
-    exact mom_eq μ hμ u N (by omega) (le_trans (by omega) (Nat.le_mul_self N))
+    filter_upwards [eventually_ge_atTop (𝒜            (OMA.Box.BU u) + 1)] with N hN
+    exact mom_eq μ hμ u N (by omega) (le_trans (by omega) (𝖏               N))
   filter_upwards [hev ((k, b) :: rest),
     eventually_all.mpr (fun t : OMA.Box.IT (k, b) rest => hev (rest.take t.1.val)),
     eventually_all.mpr (fun t : OMA.Box.IT (k, b) rest => hev (rest.drop (t.1.val + 1)))]
     with N h1 h2 h3
-  simp only [Function.comp_apply]
+  simp only [𝓌                  ]
   rw [h1]
   simp only [sum_IT k b rest]
   push_cast
-  refine congrArg₂ (· - ·) rfl (Finset.sum_congr rfl fun t _ => ?_)
+  refine congrArg₂ (· - ·) rfl (𝒦                rfl fun t _ => ?_)
   rw [h2 t, h3 t]
 end
 end OMA.P_arxiv_2110_07115

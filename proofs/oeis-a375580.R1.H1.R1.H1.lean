@@ -1,65 +1,44 @@
 import OMAReductions.R_oeis_a375580_R1_H1_R1
-import Mathlib
 
-/-!
-# Proof of oeis-a375580.R1.H1.R1.H1
-
-Certifies cube-product partitions `p = x + y + z` (`x * y * z = k ^ 3`) for every
-`176 < p ≤ 3000` with `p % 24 = 5` using kernel `rfl` verification (zero `native_decide`).
--/
-
-namespace OEIS_A375580_H1
+-- Step oeis-a375580.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a375580.R1.H1.R1
 
 open OMA.S_oeis_a375580
 
-private def witTbl : List (List (ℕ × ℕ × ℕ × ℕ)) :=
-  [
-    [(8, 64, 125, 40), (13, 104, 104, 52), (5, 80, 160, 40), (5, 64, 200, 40), (2, 3, 288, 12), (12, 80, 225, 60), (2, 96, 243, 36), (5, 40, 320, 40), (9, 80, 300, 60), (2, 36, 375, 30), (1, 4, 432, 12), (9, 128, 324, 72), (5, 120, 360, 60), (9, 125, 375, 75), (22, 27, 484, 66), (9, 48, 500, 60), (16, 25, 540, 60), (5, 225, 375, 75), (1, 128, 500, 40), (2, 63, 588, 42), (5, 72, 600, 60), (36, 98, 567, 126), (3, 36, 686, 42), (1, 289, 459, 51), (11, 36, 726, 66), (16, 297, 484, 132), (5, 16, 800, 40), (2, 343, 500, 70), (22, 308, 539, 154), (2, 27, 864, 36), (2, 15, 900, 30), (1, 400, 540, 60)],
-    [(15, 450, 500, 150), (3, 486, 500, 90), (2, 243, 768, 72), (7, 50, 980, 70), (32, 343, 686, 196), (4, 23, 1058, 46), (3, 224, 882, 84), (1, 108, 1024, 48), (2, 175, 980, 70), (5, 576, 600, 120), (5, 75, 1125, 75), (9, 20, 1200, 60), (3, 125, 1125, 75), (12, 50, 1215, 90), (1, 625, 675, 75), (5, 360, 960, 120), (2, 375, 972, 90), (6, 36, 1331, 66), (11, 11, 1375, 55), (9, 81, 1331, 99), (14, 108, 1323, 126), (100, 640, 729, 360), (3, 50, 1440, 60), (2, 75, 1440, 60), (1, 756, 784, 84), (45, 240, 1280, 240), (2, 256, 1331, 88), (5, 8, 1600, 40), (6, 63, 1568, 84), (3, 686, 972, 126), (5, 240, 1440, 120), (11, 726, 972, 198)],
-    [(3, 450, 1280, 120), (4, 729, 1024, 144), (3, 14, 1764, 42), (1, 432, 1372, 84), (5, 24, 1800, 60), (23, 243, 1587, 207), (13, 512, 1352, 208), (11, 196, 1694, 154), (5, 45, 1875, 75), (11, 486, 1452, 198), (16, 513, 1444, 228), (5, 192, 1800, 120), (4, 686, 1331, 154), (20, 25, 2000, 100), (3, 18, 2048, 48), (13, 325, 1755, 195), (3, 98, 2016, 84), (2, 23, 2116, 46), (2, 147, 2016, 84), (4, 25, 2160, 60), (8, 8, 2197, 52), (4, 297, 1936, 132), (1, 100, 2160, 60), (3, 32, 2250, 60), (2, 3, 2304, 24), (2, 567, 1764, 126), (11, 289, 2057, 187), (47, 125, 2209, 235), (7, 242, 2156, 154), (14, 315, 2100, 210), (5, 400, 2048, 160), (2, 288, 2187, 108)],
-    [(1, 500, 2000, 100), (30, 1215, 1280, 360), (5, 144, 2400, 120), (45, 128, 2400, 240), (7, 189, 2401, 147), (3, 17, 2601, 51), (6, 875, 1764, 210), (8, 1125, 1536, 240), (4, 27, 2662, 66), (8, 512, 2197, 208), (21, 1152, 1568, 336), (5, 115, 2645, 115), (1, 1107, 1681, 123), (8, 605, 2200, 220), (2, 135, 2700, 90), (56, 600, 2205, 420), (5, 320, 2560, 160), (7, 256, 2646, 168), (1, 16, 2916, 36), (11, 768, 2178, 264), (8, 1029, 1944, 252)]
-  ]
+private def witnesses : List (ℕ × ℕ × ℕ × ℕ) := [(197,8,64,40), (269,5,64,40), (293,2,3,12), (317,12,80,60), (389,9,80,60), (461,9,128,72), (509,9,125,75), (557,9,48,60), (653,2,63,42), (677,5,72,60), (701,36,98,126), (773,11,36,66), (797,16,297,132), (821,5,16,40), (941,1,400,60), (1013,2,243,72), (1061,80,81,180), (1109,3,224,84), (1181,11,81,99), (1229,9,20,60), (1277,12,50,90), (1301,1,625,75), (1373,8,13,52), (1493,3,50,60), (1613,5,8,40), (1637,6,63,84), (1709,11,726,198), (1733,3,450,120), (1877,13,512,208), (1901,11,196,154), (1949,25,169,195), (1973,27,196,210), (1997,5,192,120), (2069,3,18,48), (2141,2,23,46), (2213,8,8,52), (2237,18,32,108), (2309,2,3,24), (2333,2,567,126), (2357,11,289,187), (2381,47,125,235), (2477,7,20,70), (2549,5,144,120), (2621,3,17,51), (2693,4,27,66), (2741,35,256,280), (2789,1,1107,123), (2837,2,135,90), (2861,125,144,360), (2909,7,256,168), (2957,11,768,264)]
 
-private def getWit (j : ℕ) : ℕ × ℕ × ℕ × ℕ :=
-  let idx := j - 8
-  (witTbl.getD (idx / 32) []).getD (idx % 32) (0, 0, 0, 0)
+private def smallDivs : List ℕ := [5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]
 
-private def checkWitOne (j : ℕ) : Bool :=
-  let w := getWit j
-  let x := w.1
-  let y := w.2.1
-  let z := w.2.2.1
-  let k := w.2.2.2
-  decide (0 < x) && decide (x ≤ y) && decide (y ≤ z) &&
-  decide (x + y + z = 5 + 24 * j) && decide (x * y * z = k ^ 3)
+private lemma a_pos_of_witness {n x y k : ℕ}
+    (hx1 : 1 ≤ x) (hxy : x ≤ y) (hy : y ≤ (n - x) / 2)
+    (hk : k ≤ n) (hcube : x * y * (n - x - y) = k ^ 3) : 0 < a n := by
+  have hx3 : x ≤ n / 3 := by omega
+  unfold a
+  have hmemx : x ∈ Finset.Icc 1 (n / 3) := Finset.mem_Icc.mpr ⟨hx1, hx3⟩
+  have hpos : 0 < ((Finset.Icc x ((n - x) / 2)).filter fun y =>
+      ∃ k ≤ n, x * y * (n - x - y) = k ^ 3).card :=
+    Finset.card_pos.mpr ⟨y, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hxy, hy⟩, k, hk, hcube⟩⟩
+  exact Nat.lt_of_lt_of_le hpos
+    (Finset.single_le_sum (f := fun x => ((Finset.Icc x ((n - x) / 2)).filter fun y =>
+      ∃ k ≤ n, x * y * (n - x - y) = k ^ 3).card) (fun _ _ => Nat.zero_le _) hmemx)
 
-private def checkWitRow (r : ℕ) : Bool :=
-  (List.range 32).all fun off =>
-    let idx := r * 32 + off
-    if 117 ≤ idx then true else checkWitOne (8 + idx)
+private def okP (p : ℕ) : Bool :=
+  !(decide (176 < p)) ||
+    smallDivs.any (fun d => decide (1 < d ∧ d < p ∧ p % d = 0)) ||
+    witnesses.any (fun t =>
+      decide (t.1 = p ∧ 1 ≤ t.2.1 ∧ t.2.1 ≤ t.2.2.1 ∧ t.2.2.1 ≤ (p - t.2.1) / 2 ∧
+        t.2.2.2 ≤ p ∧ t.2.1 * t.2.2.1 * (p - t.2.1 - t.2.2.1) = t.2.2.2 ^ 3))
 
-private def checkWitsAll : Bool :=
-  (List.range 4).all checkWitRow
-
-private theorem checkWits_ok : checkWitsAll = true := by rfl
-
-private theorem wit_holds (p : ℕ) (hp3000 : p ≤ 3000) (hp176 : 176 < p) (hp24 : p % 24 = 5) :
-    0 < a p := by
-  have hp_eq : 5 + 24 * (p / 24) = p := by omega
-  have hc := checkWits_ok
-  simp only [checkWitsAll, List.all_eq_true, List.mem_range] at hc
-  have hrow := hc ((p / 24 - 8) / 32) (by omega)
-  simp only [checkWitRow, List.all_eq_true, List.mem_range] at hrow
-  have hitem := hrow ((p / 24 - 8) % 32) (by omega)
-  rw [show (p / 24 - 8) / 32 * 32 + (p / 24 - 8) % 32 = p / 24 - 8 by omega,
-    if_neg (by omega : ¬ 117 ≤ p / 24 - 8),
-    show 8 + (p / 24 - 8) = p / 24 by omega] at hitem
-  simp only [checkWitOne, Bool.and_eq_true, decide_eq_true_eq] at hitem
-  rcases hitem with ⟨⟨⟨⟨hx, hxy⟩, hyz⟩, hsum⟩, hprod⟩
-  exact CubeParts.of_sorted hx hxy hyz (hsum.trans hp_eq) hprod
-
-end OEIS_A375580_H1
+private lemma okP_all : ∀ i ∈ List.range 125, okP (24 * i + 5) = true := by
+  decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a375580_R1_H1_R1.H1 := by
-  intro p hp3000 _ hp176 hp24 _
-  exact OEIS_A375580_H1.wit_holds p hp3000 hp176 hp24
+  intro p hp hprime h176 hmod _
+  have hp_eq : p = 24 * (p / 24) + 5 := by omega
+  have hok := okP_all (p / 24) (List.mem_range.mpr (by omega))
+  rw [← hp_eq] at hok
+  simp only [okP, Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
+    List.any_eq_true, decide_eq_true_eq] at hok
+  rcases hok with (hbad | ⟨d, _, hd1, hdp, hdvd⟩) | ⟨⟨p', x, y, k⟩, _, _, hx1, hxy, hy, hk, hcube⟩
+  · exact absurd h176 hbad
+  · rcases hprime.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero hdvd) with rfl | rfl <;> omega
+  · exact a_pos_of_witness hx1 hxy hy hk hcube

@@ -1,429 +1,61 @@
 import OMAReductions.R_oeis_a190274_R1
-import Mathlib.Tactic.NormNum.Prime
+
+-- Step oeis-a190274.R1.H1
+-- Credit: @walterreade
+
+namespace OeisA190274H1
+
+private def smallPrimes : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79]
+
+private def isPrimeB (n : ℕ) : Bool :=
+  2 ≤ n && smallPrimes.all (fun d => n ≤ d || n % d != 0)
+
+private lemma smallPrimes_cover : ∀ q < 83, q.Prime → q ∈ smallPrimes := by decide +kernel
+
+private lemma isPrimeB_sound (n : ℕ) (hn : n ≤ 6173) (h : isPrimeB n = true) : n.Prime := by
+  simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    Bool.or_eq_true, bne_iff_ne, ne_eq] at h
+  rcases h with ⟨h2, hall⟩
+  by_contra hnp
+  have hq_prime : n.minFac.Prime := Nat.minFac_prime (by omega)
+  have hq_dvd : n.minFac ∣ n := Nat.minFac_dvd n
+  have hq_lt : n.minFac < n := lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun heq => hnp (heq ▸ hq_prime))
+  have hq_sq : n.minFac * n.minFac ≤ n := by
+    simpa [sq] using Nat.minFac_sq_le_self (by omega) hnp
+  have hq_ltB : n.minFac < 83 := by nlinarith
+  rcases hall n.minFac (smallPrimes_cover _ hq_ltB hq_prime) with hle | hne
+  · omega
+  · exact hne (Nat.mod_eq_zero_of_dvd hq_dvd)
+
+private def oddPrimes400 : List ℕ :=
+  [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397]
+
+private lemma oddPrimes400_cover : ∀ p ≤ 400, p.Prime → 2 < p → p ∈ oddPrimes400 := by decide +kernel
+
+private def witnesses : List (ℕ × ℕ) :=
+  [(0, 0), (0, 0), (0, 0), (2, 3), (0, 0), (2, 7), (0, 0), (2, 11), (0, 0), (0, 0), (0, 0), (2, 19), (0, 0), (2, 23), (0, 0), (0, 0), (0, 0), (2, 31), (0, 0), (3, 53), (0, 0), (0, 0), (0, 0), (2, 43), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (3, 83), (0, 0), (2, 59), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 71), (0, 0), (0, 0), (0, 0), (2, 79), (0, 0), (2, 83), (0, 0), (0, 0), (0, 0), (3, 137), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 103), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (3, 173), (0, 0), (3, 179), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 131), (0, 0), (0, 0), (0, 0), (2, 139), (0, 0), (5, 359), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (3, 233), (0, 0), (0, 0), (0, 0), (2, 163), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (3, 263), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 191), (0, 0), (0, 0), (0, 0), (2, 199), (0, 0), (5, 509), (0, 0), (0, 0), (0, 0), (2, 211), (0, 0), (11, 1187), (0, 0), (0, 0), (0, 0), (2, 223), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 251), (0, 0), (0, 0), (0, 0), (3, 389), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 271), (0, 0), (19, 2621), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (3, 443), (0, 0), (3, 449), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 311), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (5, 809), (0, 0), (0, 0), (0, 0), (2, 331), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (5, 859), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (23, 4093), (0, 0), (2, 359), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 379), (0, 0), (2, 383), (0, 0), (0, 0), (0, 0), (3, 587), (0, 0), (3, 593), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 419), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 443), (0, 0), (0, 0), (0, 0), (3, 677), (0, 0), (3, 683), (0, 0), (0, 0), (0, 0), (2, 463), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (11, 2617), (0, 0), (2, 479), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 499), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (5, 1279), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 523), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (23, 6163), (0, 0), (3, 809), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (3, 827), (0, 0), (0, 0), (0, 0), (3, 839), (0, 0), (2, 563), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (5, 1459), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (7, 2141), (0, 0), (0, 0), (0, 0), (2, 619), (0, 0), (5, 1559), (0, 0), (0, 0), (0, 0), (2, 631), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 659), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (7, 2351), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 691), (0, 0), (13, 4523), (0, 0), (0, 0), (0, 0), (5, 1759), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (5, 1789), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (3, 1097), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (2, 743), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (5, 1889), (0, 0), (0, 0), (0, 0), (11, 4201), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (3, 1163), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (3, 1187), (0, 0), (0, 0), (0, 0)]
+
+private def checkAll : Bool :=
+  (List.range 401).all (fun p =>
+    if oddPrimes400.contains p then
+      let w := witnesses.getD p (0, 0)
+      w.1 ≤ 6173 && w.2 ≤ 6173 && isPrimeB w.1 && isPrimeB w.2 &&
+      w.1 < w.2 && p * w.1 == w.1 + w.2 + 1
+    else true)
+
+private lemma checkAll_ok : checkAll = true := by decide +kernel
+
+end OeisA190274H1
 
 theorem OMA.solution : OMA.R_oeis_a190274_R1.H1 := by
-  intro p h400 hp hgt
-  if hb0 : p ≤ 100 then
-    match p, hb0, hp, hgt with
-    | 0, _, _, h => omega
-    | 1, _, _, h => omega
-    | 2, _, _, h => omega
-    | 3, _, _, _ => exact ⟨2, 3, by norm_num, by norm_num, by omega, rfl⟩
-    | 4, _, h, _ => exact absurd h (by norm_num)
-    | 5, _, _, _ => exact ⟨2, 7, by norm_num, by norm_num, by omega, rfl⟩
-    | 6, _, h, _ => exact absurd h (by norm_num)
-    | 7, _, _, _ => exact ⟨2, 11, by norm_num, by norm_num, by omega, rfl⟩
-    | 8, _, h, _ => exact absurd h (by norm_num)
-    | 9, _, h, _ => exact absurd h (by norm_num)
-    | 10, _, h, _ => exact absurd h (by norm_num)
-    | 11, _, _, _ => exact ⟨2, 19, by norm_num, by norm_num, by omega, rfl⟩
-    | 12, _, h, _ => exact absurd h (by norm_num)
-    | 13, _, _, _ => exact ⟨2, 23, by norm_num, by norm_num, by omega, rfl⟩
-    | 14, _, h, _ => exact absurd h (by norm_num)
-    | 15, _, h, _ => exact absurd h (by norm_num)
-    | 16, _, h, _ => exact absurd h (by norm_num)
-    | 17, _, _, _ => exact ⟨2, 31, by norm_num, by norm_num, by omega, rfl⟩
-    | 18, _, h, _ => exact absurd h (by norm_num)
-    | 19, _, _, _ => exact ⟨3, 53, by norm_num, by norm_num, by omega, rfl⟩
-    | 20, _, h, _ => exact absurd h (by norm_num)
-    | 21, _, h, _ => exact absurd h (by norm_num)
-    | 22, _, h, _ => exact absurd h (by norm_num)
-    | 23, _, _, _ => exact ⟨2, 43, by norm_num, by norm_num, by omega, rfl⟩
-    | 24, _, h, _ => exact absurd h (by norm_num)
-    | 25, _, h, _ => exact absurd h (by norm_num)
-    | 26, _, h, _ => exact absurd h (by norm_num)
-    | 27, _, h, _ => exact absurd h (by norm_num)
-    | 28, _, h, _ => exact absurd h (by norm_num)
-    | 29, _, _, _ => exact ⟨3, 83, by norm_num, by norm_num, by omega, rfl⟩
-    | 30, _, h, _ => exact absurd h (by norm_num)
-    | 31, _, _, _ => exact ⟨2, 59, by norm_num, by norm_num, by omega, rfl⟩
-    | 32, _, h, _ => exact absurd h (by norm_num)
-    | 33, _, h, _ => exact absurd h (by norm_num)
-    | 34, _, h, _ => exact absurd h (by norm_num)
-    | 35, _, h, _ => exact absurd h (by norm_num)
-    | 36, _, h, _ => exact absurd h (by norm_num)
-    | 37, _, _, _ => exact ⟨2, 71, by norm_num, by norm_num, by omega, rfl⟩
-    | 38, _, h, _ => exact absurd h (by norm_num)
-    | 39, _, h, _ => exact absurd h (by norm_num)
-    | 40, _, h, _ => exact absurd h (by norm_num)
-    | 41, _, _, _ => exact ⟨2, 79, by norm_num, by norm_num, by omega, rfl⟩
-    | 42, _, h, _ => exact absurd h (by norm_num)
-    | 43, _, _, _ => exact ⟨2, 83, by norm_num, by norm_num, by omega, rfl⟩
-    | 44, _, h, _ => exact absurd h (by norm_num)
-    | 45, _, h, _ => exact absurd h (by norm_num)
-    | 46, _, h, _ => exact absurd h (by norm_num)
-    | 47, _, _, _ => exact ⟨3, 137, by norm_num, by norm_num, by omega, rfl⟩
-    | 48, _, h, _ => exact absurd h (by norm_num)
-    | 49, _, h, _ => exact absurd h (by norm_num)
-    | 50, _, h, _ => exact absurd h (by norm_num)
-    | 51, _, h, _ => exact absurd h (by norm_num)
-    | 52, _, h, _ => exact absurd h (by norm_num)
-    | 53, _, _, _ => exact ⟨2, 103, by norm_num, by norm_num, by omega, rfl⟩
-    | 54, _, h, _ => exact absurd h (by norm_num)
-    | 55, _, h, _ => exact absurd h (by norm_num)
-    | 56, _, h, _ => exact absurd h (by norm_num)
-    | 57, _, h, _ => exact absurd h (by norm_num)
-    | 58, _, h, _ => exact absurd h (by norm_num)
-    | 59, _, _, _ => exact ⟨3, 173, by norm_num, by norm_num, by omega, rfl⟩
-    | 60, _, h, _ => exact absurd h (by norm_num)
-    | 61, _, _, _ => exact ⟨3, 179, by norm_num, by norm_num, by omega, rfl⟩
-    | 62, _, h, _ => exact absurd h (by norm_num)
-    | 63, _, h, _ => exact absurd h (by norm_num)
-    | 64, _, h, _ => exact absurd h (by norm_num)
-    | 65, _, h, _ => exact absurd h (by norm_num)
-    | 66, _, h, _ => exact absurd h (by norm_num)
-    | 67, _, _, _ => exact ⟨2, 131, by norm_num, by norm_num, by omega, rfl⟩
-    | 68, _, h, _ => exact absurd h (by norm_num)
-    | 69, _, h, _ => exact absurd h (by norm_num)
-    | 70, _, h, _ => exact absurd h (by norm_num)
-    | 71, _, _, _ => exact ⟨2, 139, by norm_num, by norm_num, by omega, rfl⟩
-    | 72, _, h, _ => exact absurd h (by norm_num)
-    | 73, _, _, _ => exact ⟨5, 359, by norm_num, by norm_num, by omega, rfl⟩
-    | 74, _, h, _ => exact absurd h (by norm_num)
-    | 75, _, h, _ => exact absurd h (by norm_num)
-    | 76, _, h, _ => exact absurd h (by norm_num)
-    | 77, _, h, _ => exact absurd h (by norm_num)
-    | 78, _, h, _ => exact absurd h (by norm_num)
-    | 79, _, _, _ => exact ⟨3, 233, by norm_num, by norm_num, by omega, rfl⟩
-    | 80, _, h, _ => exact absurd h (by norm_num)
-    | 81, _, h, _ => exact absurd h (by norm_num)
-    | 82, _, h, _ => exact absurd h (by norm_num)
-    | 83, _, _, _ => exact ⟨2, 163, by norm_num, by norm_num, by omega, rfl⟩
-    | 84, _, h, _ => exact absurd h (by norm_num)
-    | 85, _, h, _ => exact absurd h (by norm_num)
-    | 86, _, h, _ => exact absurd h (by norm_num)
-    | 87, _, h, _ => exact absurd h (by norm_num)
-    | 88, _, h, _ => exact absurd h (by norm_num)
-    | 89, _, _, _ => exact ⟨3, 263, by norm_num, by norm_num, by omega, rfl⟩
-    | 90, _, h, _ => exact absurd h (by norm_num)
-    | 91, _, h, _ => exact absurd h (by norm_num)
-    | 92, _, h, _ => exact absurd h (by norm_num)
-    | 93, _, h, _ => exact absurd h (by norm_num)
-    | 94, _, h, _ => exact absurd h (by norm_num)
-    | 95, _, h, _ => exact absurd h (by norm_num)
-    | 96, _, h, _ => exact absurd h (by norm_num)
-    | 97, _, _, _ => exact ⟨2, 191, by norm_num, by norm_num, by omega, rfl⟩
-    | 98, _, h, _ => exact absurd h (by norm_num)
-    | 99, _, h, _ => exact absurd h (by norm_num)
-    | 100, _, h, _ => exact absurd h (by norm_num)
-    | _ + 101, h, _, _ => omega
-  else
-  if hb1 : p ≤ 200 then
-    have hm : p - 101 ≤ 99 := by omega
-    have heq : p = (p - 101) + 101 := by omega
-    rw [heq] at hp ⊢
-    match p - 101, hm, hp with
-    | 0, _, _ => exact ⟨2, 199, by norm_num, by norm_num, by omega, rfl⟩
-    | 1, _, h => exact absurd h (by norm_num)
-    | 2, _, _ => exact ⟨5, 509, by norm_num, by norm_num, by omega, rfl⟩
-    | 3, _, h => exact absurd h (by norm_num)
-    | 4, _, h => exact absurd h (by norm_num)
-    | 5, _, h => exact absurd h (by norm_num)
-    | 6, _, _ => exact ⟨2, 211, by norm_num, by norm_num, by omega, rfl⟩
-    | 7, _, h => exact absurd h (by norm_num)
-    | 8, _, _ => exact ⟨11, 1187, by norm_num, by norm_num, by omega, rfl⟩
-    | 9, _, h => exact absurd h (by norm_num)
-    | 10, _, h => exact absurd h (by norm_num)
-    | 11, _, h => exact absurd h (by norm_num)
-    | 12, _, _ => exact ⟨2, 223, by norm_num, by norm_num, by omega, rfl⟩
-    | 13, _, h => exact absurd h (by norm_num)
-    | 14, _, h => exact absurd h (by norm_num)
-    | 15, _, h => exact absurd h (by norm_num)
-    | 16, _, h => exact absurd h (by norm_num)
-    | 17, _, h => exact absurd h (by norm_num)
-    | 18, _, h => exact absurd h (by norm_num)
-    | 19, _, h => exact absurd h (by norm_num)
-    | 20, _, h => exact absurd h (by norm_num)
-    | 21, _, h => exact absurd h (by norm_num)
-    | 22, _, h => exact absurd h (by norm_num)
-    | 23, _, h => exact absurd h (by norm_num)
-    | 24, _, h => exact absurd h (by norm_num)
-    | 25, _, h => exact absurd h (by norm_num)
-    | 26, _, _ => exact ⟨2, 251, by norm_num, by norm_num, by omega, rfl⟩
-    | 27, _, h => exact absurd h (by norm_num)
-    | 28, _, h => exact absurd h (by norm_num)
-    | 29, _, h => exact absurd h (by norm_num)
-    | 30, _, _ => exact ⟨3, 389, by norm_num, by norm_num, by omega, rfl⟩
-    | 31, _, h => exact absurd h (by norm_num)
-    | 32, _, h => exact absurd h (by norm_num)
-    | 33, _, h => exact absurd h (by norm_num)
-    | 34, _, h => exact absurd h (by norm_num)
-    | 35, _, h => exact absurd h (by norm_num)
-    | 36, _, _ => exact ⟨2, 271, by norm_num, by norm_num, by omega, rfl⟩
-    | 37, _, h => exact absurd h (by norm_num)
-    | 38, _, _ => exact ⟨19, 2621, by norm_num, by norm_num, by omega, rfl⟩
-    | 39, _, h => exact absurd h (by norm_num)
-    | 40, _, h => exact absurd h (by norm_num)
-    | 41, _, h => exact absurd h (by norm_num)
-    | 42, _, h => exact absurd h (by norm_num)
-    | 43, _, h => exact absurd h (by norm_num)
-    | 44, _, h => exact absurd h (by norm_num)
-    | 45, _, h => exact absurd h (by norm_num)
-    | 46, _, h => exact absurd h (by norm_num)
-    | 47, _, h => exact absurd h (by norm_num)
-    | 48, _, _ => exact ⟨3, 443, by norm_num, by norm_num, by omega, rfl⟩
-    | 49, _, h => exact absurd h (by norm_num)
-    | 50, _, _ => exact ⟨3, 449, by norm_num, by norm_num, by omega, rfl⟩
-    | 51, _, h => exact absurd h (by norm_num)
-    | 52, _, h => exact absurd h (by norm_num)
-    | 53, _, h => exact absurd h (by norm_num)
-    | 54, _, h => exact absurd h (by norm_num)
-    | 55, _, h => exact absurd h (by norm_num)
-    | 56, _, _ => exact ⟨2, 311, by norm_num, by norm_num, by omega, rfl⟩
-    | 57, _, h => exact absurd h (by norm_num)
-    | 58, _, h => exact absurd h (by norm_num)
-    | 59, _, h => exact absurd h (by norm_num)
-    | 60, _, h => exact absurd h (by norm_num)
-    | 61, _, h => exact absurd h (by norm_num)
-    | 62, _, _ => exact ⟨5, 809, by norm_num, by norm_num, by omega, rfl⟩
-    | 63, _, h => exact absurd h (by norm_num)
-    | 64, _, h => exact absurd h (by norm_num)
-    | 65, _, h => exact absurd h (by norm_num)
-    | 66, _, _ => exact ⟨2, 331, by norm_num, by norm_num, by omega, rfl⟩
-    | 67, _, h => exact absurd h (by norm_num)
-    | 68, _, h => exact absurd h (by norm_num)
-    | 69, _, h => exact absurd h (by norm_num)
-    | 70, _, h => exact absurd h (by norm_num)
-    | 71, _, h => exact absurd h (by norm_num)
-    | 72, _, _ => exact ⟨5, 859, by norm_num, by norm_num, by omega, rfl⟩
-    | 73, _, h => exact absurd h (by norm_num)
-    | 74, _, h => exact absurd h (by norm_num)
-    | 75, _, h => exact absurd h (by norm_num)
-    | 76, _, h => exact absurd h (by norm_num)
-    | 77, _, h => exact absurd h (by norm_num)
-    | 78, _, _ => exact ⟨23, 4093, by norm_num, by norm_num, by omega, rfl⟩
-    | 79, _, h => exact absurd h (by norm_num)
-    | 80, _, _ => exact ⟨2, 359, by norm_num, by norm_num, by omega, rfl⟩
-    | 81, _, h => exact absurd h (by norm_num)
-    | 82, _, h => exact absurd h (by norm_num)
-    | 83, _, h => exact absurd h (by norm_num)
-    | 84, _, h => exact absurd h (by norm_num)
-    | 85, _, h => exact absurd h (by norm_num)
-    | 86, _, h => exact absurd h (by norm_num)
-    | 87, _, h => exact absurd h (by norm_num)
-    | 88, _, h => exact absurd h (by norm_num)
-    | 89, _, h => exact absurd h (by norm_num)
-    | 90, _, _ => exact ⟨2, 379, by norm_num, by norm_num, by omega, rfl⟩
-    | 91, _, h => exact absurd h (by norm_num)
-    | 92, _, _ => exact ⟨2, 383, by norm_num, by norm_num, by omega, rfl⟩
-    | 93, _, h => exact absurd h (by norm_num)
-    | 94, _, h => exact absurd h (by norm_num)
-    | 95, _, h => exact absurd h (by norm_num)
-    | 96, _, _ => exact ⟨3, 587, by norm_num, by norm_num, by omega, rfl⟩
-    | 97, _, h => exact absurd h (by norm_num)
-    | 98, _, _ => exact ⟨3, 593, by norm_num, by norm_num, by omega, rfl⟩
-    | 99, _, h => exact absurd h (by norm_num)
-    | _ + 100, h, _ => omega
-  else
-  if hb2 : p ≤ 300 then
-    have hm : p - 201 ≤ 99 := by omega
-    have heq : p = (p - 201) + 201 := by omega
-    rw [heq] at hp ⊢
-    match p - 201, hm, hp with
-    | 0, _, h => exact absurd h (by norm_num)
-    | 1, _, h => exact absurd h (by norm_num)
-    | 2, _, h => exact absurd h (by norm_num)
-    | 3, _, h => exact absurd h (by norm_num)
-    | 4, _, h => exact absurd h (by norm_num)
-    | 5, _, h => exact absurd h (by norm_num)
-    | 6, _, h => exact absurd h (by norm_num)
-    | 7, _, h => exact absurd h (by norm_num)
-    | 8, _, h => exact absurd h (by norm_num)
-    | 9, _, h => exact absurd h (by norm_num)
-    | 10, _, _ => exact ⟨2, 419, by norm_num, by norm_num, by omega, rfl⟩
-    | 11, _, h => exact absurd h (by norm_num)
-    | 12, _, h => exact absurd h (by norm_num)
-    | 13, _, h => exact absurd h (by norm_num)
-    | 14, _, h => exact absurd h (by norm_num)
-    | 15, _, h => exact absurd h (by norm_num)
-    | 16, _, h => exact absurd h (by norm_num)
-    | 17, _, h => exact absurd h (by norm_num)
-    | 18, _, h => exact absurd h (by norm_num)
-    | 19, _, h => exact absurd h (by norm_num)
-    | 20, _, h => exact absurd h (by norm_num)
-    | 21, _, h => exact absurd h (by norm_num)
-    | 22, _, _ => exact ⟨2, 443, by norm_num, by norm_num, by omega, rfl⟩
-    | 23, _, h => exact absurd h (by norm_num)
-    | 24, _, h => exact absurd h (by norm_num)
-    | 25, _, h => exact absurd h (by norm_num)
-    | 26, _, _ => exact ⟨3, 677, by norm_num, by norm_num, by omega, rfl⟩
-    | 27, _, h => exact absurd h (by norm_num)
-    | 28, _, _ => exact ⟨3, 683, by norm_num, by norm_num, by omega, rfl⟩
-    | 29, _, h => exact absurd h (by norm_num)
-    | 30, _, h => exact absurd h (by norm_num)
-    | 31, _, h => exact absurd h (by norm_num)
-    | 32, _, _ => exact ⟨2, 463, by norm_num, by norm_num, by omega, rfl⟩
-    | 33, _, h => exact absurd h (by norm_num)
-    | 34, _, h => exact absurd h (by norm_num)
-    | 35, _, h => exact absurd h (by norm_num)
-    | 36, _, h => exact absurd h (by norm_num)
-    | 37, _, h => exact absurd h (by norm_num)
-    | 38, _, _ => exact ⟨11, 2617, by norm_num, by norm_num, by omega, rfl⟩
-    | 39, _, h => exact absurd h (by norm_num)
-    | 40, _, _ => exact ⟨2, 479, by norm_num, by norm_num, by omega, rfl⟩
-    | 41, _, h => exact absurd h (by norm_num)
-    | 42, _, h => exact absurd h (by norm_num)
-    | 43, _, h => exact absurd h (by norm_num)
-    | 44, _, h => exact absurd h (by norm_num)
-    | 45, _, h => exact absurd h (by norm_num)
-    | 46, _, h => exact absurd h (by norm_num)
-    | 47, _, h => exact absurd h (by norm_num)
-    | 48, _, h => exact absurd h (by norm_num)
-    | 49, _, h => exact absurd h (by norm_num)
-    | 50, _, _ => exact ⟨2, 499, by norm_num, by norm_num, by omega, rfl⟩
-    | 51, _, h => exact absurd h (by norm_num)
-    | 52, _, h => exact absurd h (by norm_num)
-    | 53, _, h => exact absurd h (by norm_num)
-    | 54, _, h => exact absurd h (by norm_num)
-    | 55, _, h => exact absurd h (by norm_num)
-    | 56, _, _ => exact ⟨5, 1279, by norm_num, by norm_num, by omega, rfl⟩
-    | 57, _, h => exact absurd h (by norm_num)
-    | 58, _, h => exact absurd h (by norm_num)
-    | 59, _, h => exact absurd h (by norm_num)
-    | 60, _, h => exact absurd h (by norm_num)
-    | 61, _, h => exact absurd h (by norm_num)
-    | 62, _, _ => exact ⟨2, 523, by norm_num, by norm_num, by omega, rfl⟩
-    | 63, _, h => exact absurd h (by norm_num)
-    | 64, _, h => exact absurd h (by norm_num)
-    | 65, _, h => exact absurd h (by norm_num)
-    | 66, _, h => exact absurd h (by norm_num)
-    | 67, _, h => exact absurd h (by norm_num)
-    | 68, _, _ => exact ⟨23, 6163, by norm_num, by norm_num, by omega, rfl⟩
-    | 69, _, h => exact absurd h (by norm_num)
-    | 70, _, _ => exact ⟨3, 809, by norm_num, by norm_num, by omega, rfl⟩
-    | 71, _, h => exact absurd h (by norm_num)
-    | 72, _, h => exact absurd h (by norm_num)
-    | 73, _, h => exact absurd h (by norm_num)
-    | 74, _, h => exact absurd h (by norm_num)
-    | 75, _, h => exact absurd h (by norm_num)
-    | 76, _, _ => exact ⟨3, 827, by norm_num, by norm_num, by omega, rfl⟩
-    | 77, _, h => exact absurd h (by norm_num)
-    | 78, _, h => exact absurd h (by norm_num)
-    | 79, _, h => exact absurd h (by norm_num)
-    | 80, _, _ => exact ⟨3, 839, by norm_num, by norm_num, by omega, rfl⟩
-    | 81, _, h => exact absurd h (by norm_num)
-    | 82, _, _ => exact ⟨2, 563, by norm_num, by norm_num, by omega, rfl⟩
-    | 83, _, h => exact absurd h (by norm_num)
-    | 84, _, h => exact absurd h (by norm_num)
-    | 85, _, h => exact absurd h (by norm_num)
-    | 86, _, h => exact absurd h (by norm_num)
-    | 87, _, h => exact absurd h (by norm_num)
-    | 88, _, h => exact absurd h (by norm_num)
-    | 89, _, h => exact absurd h (by norm_num)
-    | 90, _, h => exact absurd h (by norm_num)
-    | 91, _, h => exact absurd h (by norm_num)
-    | 92, _, _ => exact ⟨5, 1459, by norm_num, by norm_num, by omega, rfl⟩
-    | 93, _, h => exact absurd h (by norm_num)
-    | 94, _, h => exact absurd h (by norm_num)
-    | 95, _, h => exact absurd h (by norm_num)
-    | 96, _, h => exact absurd h (by norm_num)
-    | 97, _, h => exact absurd h (by norm_num)
-    | 98, _, h => exact absurd h (by norm_num)
-    | 99, _, h => exact absurd h (by norm_num)
-    | _ + 100, h, _ => omega
-  else
-    have hm : p - 301 ≤ 99 := by omega
-    have heq : p = (p - 301) + 301 := by omega
-    rw [heq] at hp ⊢
-    match p - 301, hm, hp with
-    | 0, _, h => exact absurd h (by norm_num)
-    | 1, _, h => exact absurd h (by norm_num)
-    | 2, _, h => exact absurd h (by norm_num)
-    | 3, _, h => exact absurd h (by norm_num)
-    | 4, _, h => exact absurd h (by norm_num)
-    | 5, _, h => exact absurd h (by norm_num)
-    | 6, _, _ => exact ⟨7, 2141, by norm_num, by norm_num, by omega, rfl⟩
-    | 7, _, h => exact absurd h (by norm_num)
-    | 8, _, h => exact absurd h (by norm_num)
-    | 9, _, h => exact absurd h (by norm_num)
-    | 10, _, _ => exact ⟨2, 619, by norm_num, by norm_num, by omega, rfl⟩
-    | 11, _, h => exact absurd h (by norm_num)
-    | 12, _, _ => exact ⟨5, 1559, by norm_num, by norm_num, by omega, rfl⟩
-    | 13, _, h => exact absurd h (by norm_num)
-    | 14, _, h => exact absurd h (by norm_num)
-    | 15, _, h => exact absurd h (by norm_num)
-    | 16, _, _ => exact ⟨2, 631, by norm_num, by norm_num, by omega, rfl⟩
-    | 17, _, h => exact absurd h (by norm_num)
-    | 18, _, h => exact absurd h (by norm_num)
-    | 19, _, h => exact absurd h (by norm_num)
-    | 20, _, h => exact absurd h (by norm_num)
-    | 21, _, h => exact absurd h (by norm_num)
-    | 22, _, h => exact absurd h (by norm_num)
-    | 23, _, h => exact absurd h (by norm_num)
-    | 24, _, h => exact absurd h (by norm_num)
-    | 25, _, h => exact absurd h (by norm_num)
-    | 26, _, h => exact absurd h (by norm_num)
-    | 27, _, h => exact absurd h (by norm_num)
-    | 28, _, h => exact absurd h (by norm_num)
-    | 29, _, h => exact absurd h (by norm_num)
-    | 30, _, _ => exact ⟨2, 659, by norm_num, by norm_num, by omega, rfl⟩
-    | 31, _, h => exact absurd h (by norm_num)
-    | 32, _, h => exact absurd h (by norm_num)
-    | 33, _, h => exact absurd h (by norm_num)
-    | 34, _, h => exact absurd h (by norm_num)
-    | 35, _, h => exact absurd h (by norm_num)
-    | 36, _, _ => exact ⟨7, 2351, by norm_num, by norm_num, by omega, rfl⟩
-    | 37, _, h => exact absurd h (by norm_num)
-    | 38, _, h => exact absurd h (by norm_num)
-    | 39, _, h => exact absurd h (by norm_num)
-    | 40, _, h => exact absurd h (by norm_num)
-    | 41, _, h => exact absurd h (by norm_num)
-    | 42, _, h => exact absurd h (by norm_num)
-    | 43, _, h => exact absurd h (by norm_num)
-    | 44, _, h => exact absurd h (by norm_num)
-    | 45, _, h => exact absurd h (by norm_num)
-    | 46, _, _ => exact ⟨2, 691, by norm_num, by norm_num, by omega, rfl⟩
-    | 47, _, h => exact absurd h (by norm_num)
-    | 48, _, _ => exact ⟨13, 4523, by norm_num, by norm_num, by omega, rfl⟩
-    | 49, _, h => exact absurd h (by norm_num)
-    | 50, _, h => exact absurd h (by norm_num)
-    | 51, _, h => exact absurd h (by norm_num)
-    | 52, _, _ => exact ⟨5, 1759, by norm_num, by norm_num, by omega, rfl⟩
-    | 53, _, h => exact absurd h (by norm_num)
-    | 54, _, h => exact absurd h (by norm_num)
-    | 55, _, h => exact absurd h (by norm_num)
-    | 56, _, h => exact absurd h (by norm_num)
-    | 57, _, h => exact absurd h (by norm_num)
-    | 58, _, _ => exact ⟨5, 1789, by norm_num, by norm_num, by omega, rfl⟩
-    | 59, _, h => exact absurd h (by norm_num)
-    | 60, _, h => exact absurd h (by norm_num)
-    | 61, _, h => exact absurd h (by norm_num)
-    | 62, _, h => exact absurd h (by norm_num)
-    | 63, _, h => exact absurd h (by norm_num)
-    | 64, _, h => exact absurd h (by norm_num)
-    | 65, _, h => exact absurd h (by norm_num)
-    | 66, _, _ => exact ⟨3, 1097, by norm_num, by norm_num, by omega, rfl⟩
-    | 67, _, h => exact absurd h (by norm_num)
-    | 68, _, h => exact absurd h (by norm_num)
-    | 69, _, h => exact absurd h (by norm_num)
-    | 70, _, h => exact absurd h (by norm_num)
-    | 71, _, h => exact absurd h (by norm_num)
-    | 72, _, _ => exact ⟨2, 743, by norm_num, by norm_num, by omega, rfl⟩
-    | 73, _, h => exact absurd h (by norm_num)
-    | 74, _, h => exact absurd h (by norm_num)
-    | 75, _, h => exact absurd h (by norm_num)
-    | 76, _, h => exact absurd h (by norm_num)
-    | 77, _, h => exact absurd h (by norm_num)
-    | 78, _, _ => exact ⟨5, 1889, by norm_num, by norm_num, by omega, rfl⟩
-    | 79, _, h => exact absurd h (by norm_num)
-    | 80, _, h => exact absurd h (by norm_num)
-    | 81, _, h => exact absurd h (by norm_num)
-    | 82, _, _ => exact ⟨11, 4201, by norm_num, by norm_num, by omega, rfl⟩
-    | 83, _, h => exact absurd h (by norm_num)
-    | 84, _, h => exact absurd h (by norm_num)
-    | 85, _, h => exact absurd h (by norm_num)
-    | 86, _, h => exact absurd h (by norm_num)
-    | 87, _, h => exact absurd h (by norm_num)
-    | 88, _, _ => exact ⟨3, 1163, by norm_num, by norm_num, by omega, rfl⟩
-    | 89, _, h => exact absurd h (by norm_num)
-    | 90, _, h => exact absurd h (by norm_num)
-    | 91, _, h => exact absurd h (by norm_num)
-    | 92, _, h => exact absurd h (by norm_num)
-    | 93, _, h => exact absurd h (by norm_num)
-    | 94, _, h => exact absurd h (by norm_num)
-    | 95, _, h => exact absurd h (by norm_num)
-    | 96, _, _ => exact ⟨3, 1187, by norm_num, by norm_num, by omega, rfl⟩
-    | 97, _, h => exact absurd h (by norm_num)
-    | 98, _, h => exact absurd h (by norm_num)
-    | 99, _, h => exact absurd h (by norm_num)
-    | _ + 100, h, _ => omega
+  intro p hle hp h2
+  have h := List.all_eq_true.mp OeisA190274H1.checkAll_ok p (List.mem_range.mpr (by omega))
+  have hmem : OeisA190274H1.oddPrimes400.contains p = true := by
+    rw [List.contains_eq_mem]; exact decide_eq_true (OeisA190274H1.oddPrimes400_cover p hle hp h2)
+  dsimp only at h
+  rw [hmem] at h
+  simp only [↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨hb1, hb2⟩, hp1⟩, hp2⟩, hlt⟩, heq⟩
+  set w := OeisA190274H1.witnesses.getD p (0, 0)
+  exact ⟨w.1, w.2, OeisA190274H1.isPrimeB_sound _ hb1 hp1, OeisA190274H1.isPrimeB_sound _ hb2 hp2, hlt, heq⟩

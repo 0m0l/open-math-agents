@@ -1,11 +1,13 @@
 import OMAStatements.S_oeis_a006501
 import Mathlib
 
+open OMA.S_oeis_a006501
+
 open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a006501.main := by
   intro n
-  have h : OMA.S_oeis_a006501.seriesA = (1 + X ^ 2) * OMA.S_oeis_a006501.seriesB := by
-    simp only [OMA.S_oeis_a006501.seriesA, OMA.S_oeis_a006501.seriesB]
+  have h : seriesA = (1 + X ^ 2) * seriesB := by
+    simp only [seriesA, seriesB]
     congr 1
     congr 1
     ring

@@ -24,10 +24,7 @@ theorem pres {G : Type*} [Group G] (S : Set G) (ψ : G ≃* G) (h : ∀ g, ψ g 
     (a b : G) :
     (SimpleGraph.mulCayley S).edist (ψ a) (ψ b) = (SimpleGraph.mulCayley S).edist a b := by
   apply le_antisymm (homle _ _ (hom S ψ h) a b)
-  have h' : ∀ g, ψ.symm g ∈ S ↔ g ∈ S := fun g => by
-    rw [← h (ψ.symm g)]; simp
-  have := homle _ _ (hom S ψ.symm h') (ψ a) (ψ b)
-  simpa [hom] using this
+  simpa [hom] using homle _ _ (hom S ψ.symm (fun g => by rw [← h (ψ.symm g)]; simp)) (ψ a) (ψ b)
 end OMA.Sol
 
 theorem OMA.solution : type_of% @OMA.S_mo_12620.main := by
@@ -38,12 +35,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_12620.main := by
     have := OMA.Sol.pres S φ.val φ.property 1 x.val
     rw [map_one] at this
     rw [this]; exact x.property
-  have symm' : ∀ φ : {φ : G ≃* G // ∀ g, φ g ∈ S ↔ g ∈ S}, ∀ g, φ.val.symm g ∈ S ↔ g ∈ S :=
-    fun φ g => by rw [← φ.property (φ.val.symm g)]; simp
   let F : {φ : G ≃* G // ∀ g, φ g ∈ S ↔ g ∈ S} → Equiv.Perm (OMA.S_mo_12620.CayleyBall S n) :=
     fun φ => 
     { toFun := fun x => ⟨φ.val x.val, key φ x⟩
-      invFun := fun x => ⟨φ.val.symm x.val, key ⟨φ.val.symm, symm' φ⟩ x⟩
+      invFun := fun x => ⟨φ.val.symm x.val, key ⟨φ.val.symm, fun g => by rw [← φ.property (φ.val.symm g)]; simp⟩ x⟩
       left_inv := fun x => Subtype.ext (by simp)
       right_inv := fun x => Subtype.ext (by simp) }
   refine ⟨⟨F, ?_⟩, fun φ => ⟨fun x => rfl, fun x y => ?_⟩⟩
@@ -61,10 +56,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_12620.main := by
           have := SimpleGraph.edist_le hadj.toWalk
           simpa using this
         exact le_trans h1 (by exact_mod_cast hn)
-      have := congrArg (fun p => (p ⟨s, hb⟩).val) hF
-      exact this
+      exact congrArg (fun p => (p ⟨s, hb⟩).val) hF
     have h2 : Set.EqOn (φ.val : G →* G) (ψ.val : G →* G) (Subgroup.closure S : Set G) :=
-      MonoidHom.eqOn_closure (fun s hs => hS s hs)
+      MonoidHom.eqOn_closure hS
     rw [hcl] at h2
     ext g
     exact h2 (Subgroup.mem_top g)

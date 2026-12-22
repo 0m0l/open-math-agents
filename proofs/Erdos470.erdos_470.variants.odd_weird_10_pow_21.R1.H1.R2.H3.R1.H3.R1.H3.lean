@@ -7,6 +7,11 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Tauto
+set_option maxHeartbeats 400000000 in
+section
+set_option maxRecDepth 1024 in
+section
+
 
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H3.R1.H3: hypothesis H3 of reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H3.R1
@@ -1430,7 +1435,6 @@ lemma checkLast_sound {holes : List ℕ} {n m p lo : ℕ} {done : Bool} (P : Pro
       simp [not_lt.mpr hlo, not_le.mpr htail, not_le.mpr hsz, isPrimeB_of_prime ht.prime] at hpow
       exact checkPowers_sound ht P.size h2 hpow
 
-set_option maxHeartbeats 1000000 in
 lemma checkTail_sound {holes : List ℕ} {n : ℕ} (P : Problem n) :
     ∀ {ps m lo done}, Rest n m ps → 2 ≤ lo → (∀ p ∈ ps, lo ≤ p) → Dense m →
       (done = true → ExcessAdmissible holes n) →
@@ -1556,7 +1560,6 @@ lemma initialRest {n r s : ℕ} {ps : List ℕ} (P : Problem n) (ho : Odd n)
       List.prod_toFinset _ (Finset.sort_nodup n.primeFactors (· ≤ ·)), hs] at he
     exact he
 
-set_option maxHeartbeats 800000 in
 lemma firstDense {n r s k : ℕ} {ps : List ℕ}
     (h : Rest n (3 ^ n.factorization 3) (11 :: r :: s :: ps))
     (hr : r ≤ 43) (hs : s ≤ 43) (h3 : minThree r s ≤ n.factorization 3)
@@ -1613,7 +1616,6 @@ lemma smallPseudo {n r s : ℕ} (P : Problem n) (hc : checkHoles r s = true)
   exact Nat.mem_properDivisors.mpr ⟨(Nat.dvd_of_mod_eq_zero hxx.1).trans hd,
     hxx.2.trans_le (Nat.le_of_dvd P.abundant.pos hd)⟩
 
-set_option maxHeartbeats 1000000 in
 lemma checkCore_sound {n r s k : ℕ} {ps : List ℕ} (P : Problem n)
     (h : Rest n (3 ^ n.factorization 3) (11 :: r :: s :: ps))
     (hlen : ps.length = 4) (hr : r ≤ 43) (hs : s ≤ 43)
@@ -1689,441 +1691,202 @@ lemma holes_17_29 : checkHoles 17 29 = true := by decide +kernel
 lemma holes_19_23 : checkHoles 19 23 = true := by decide +kernel
 lemma holes_19_29 : checkHoles 19 29 = true := by decide +kernel
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_13_17_upper : (List.range' 12 14).all (fun a => checkCore 13 17 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_13_17 {a : ℕ} (ha : 2 ≤ a) (hhi : a ≤ 25) : checkCore 13 17 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_13_17_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_13_19_upper : (List.range' 12 14).all (fun a => checkCore 13 19 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_13_19 {a : ℕ} (ha : 2 ≤ a) (hhi : a ≤ 25) : checkCore 13 19 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_13_19_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_13_23_upper : (List.range' 12 14).all (fun a => checkCore 13 23 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_13_23 {a : ℕ} (ha : 2 ≤ a) (hhi : a ≤ 25) : checkCore 13 23 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_13_23_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_13_29_upper : (List.range' 12 14).all (fun a => checkCore 13 29 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_13_29 {a : ℕ} (ha : 3 ≤ a) (hhi : a ≤ 25) : checkCore 13 29 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_13_29_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_13_31_upper : (List.range' 12 14).all (fun a => checkCore 13 31 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_13_31 {a : ℕ} (ha : 3 ≤ a) (hhi : a ≤ 25) : checkCore 13 31 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_13_31_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_13_37_upper : (List.range' 12 14).all (fun a => checkCore 13 37 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_13_37 {a : ℕ} (ha : 3 ≤ a) (hhi : a ≤ 25) : checkCore 13 37 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_13_37_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_17_19_upper : (List.range' 12 14).all (fun a => checkCore 17 19 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_17_19 {a : ℕ} (ha : 2 ≤ a) (hhi : a ≤ 25) : checkCore 17 19 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_17_19_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_17_23_upper : (List.range' 12 14).all (fun a => checkCore 17 23 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_17_23 {a : ℕ} (ha : 3 ≤ a) (hhi : a ≤ 25) : checkCore 17 23 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_17_23_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_17_29_upper : (List.range' 12 14).all (fun a => checkCore 17 29 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_17_29 {a : ℕ} (ha : 3 ≤ a) (hhi : a ≤ 25) : checkCore 17 29 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_17_29_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_19_23_upper : (List.range' 12 14).all (fun a => checkCore 19 23 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_19_23 {a : ℕ} (ha : 3 ≤ a) (hhi : a ≤ 25) : checkCore 19 23 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
   · have hm : a ∈ List.range' 12 14 := by simp only [List.mem_range'_1]; omega
     exact (List.all_eq_true.mp checked_19_23_upper) a hm
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 30000000 in
 lemma checked_19_29_upper : (List.range' 12 14).all (fun a => checkCore 19 29 a) = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_19_29 {a : ℕ} (ha : 3 ≤ a) (hhi : a ≤ 25) : checkCore 19 29 a = true := by
   by_cases h : a < 12
   · interval_cases a <;> decide +kernel
@@ -2168,3 +1931,5 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
   have h43s : s ≤ 43 := by split at hscap <;> omega
   exact checkCore_sound P h hlen h43r h43s h3 (by omega) hbase hsum (hchecked _ h3 h25)
 
+end
+end

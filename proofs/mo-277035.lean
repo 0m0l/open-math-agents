@@ -1,1545 +1,815 @@
 import OMAStatements.S_mo_277035
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 
-namespace OMA.S_mo_277035.Proof
+/-!
+Proof of the conditional expected triangle area formula for three independent
+uniform side lengths on `[1, n]`.
+-/
 
-open Filter Topology Set MeasureTheory
-open OMA.S_mo_277035
+namespace OMA.S_mo_277035_Proof
 
-private lemma heron_symm_bc (a b c : ℝ) : heron a b c = heron a c b := by
-  unfold heron; congr 2; ring
+open OMA.S_mo_277035 MeasureTheory Set Filter Topology intervalIntegral
 
-private lemma heron_symm_ab (a b c : ℝ) : heron a b c = heron b a c := by
-  unfold heron; congr 2; ring
+section Helpers
 
-private lemma heron_homog {lam : ℝ} (_hlam : 0 ≤ lam) (a b c : ℝ) :
-    heron (lam * a) (lam * b) (lam * c) = lam ^ 2 * heron a b c := by
-  unfold heron
-  have h1 : (lam * a + lam * b + lam * c) * (-(lam * a) + lam * b + lam * c) *
-      (lam * a - lam * b + lam * c) * (lam * a + lam * b - lam * c) =
-      (lam ^ 2) ^ 2 * ((a + b + c) * (-a + b + c) * (a - b + c) * (a + b - c)) := by ring
-  rw [h1, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (sq_nonneg _)]
+lemma intervalIntegral_swap_of_integrable {a b c d : ℝ} (hab : a ≤ b) (hcd : c ≤ d)
+    {f : ℝ → ℝ → ℝ}
+    (hf : Integrable (Function.uncurry f)
+      ((volume.restrict (Ioc a b)).prod (volume.restrict (Ioc c d)))) :
+    ∫ x in a..b, ∫ y in c..d, f x y = ∫ y in c..d, ∫ x in a..b, f x y := by
+  simp only [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hcd]
+  exact MeasureTheory.integral_integral_swap hf
+
+lemma intervalIntegral_swap_continuous {a b c d : ℝ} (hab : a ≤ b) (hcd : c ≤ d)
+    {f : ℝ → ℝ → ℝ} (hf : Continuous (Function.uncurry f)) :
+    ∫ x in a..b, ∫ y in c..d, f x y = ∫ y in c..d, ∫ x in a..b, f x y := by
+  apply intervalIntegral_swap_of_integrable hab hcd
+  rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
+  have hcompact : IsCompact (Icc a b ×ˢ Icc c d) := isCompact_Icc.prod isCompact_Icc
+  have hint : IntegrableOn (Function.uncurry f) (Icc a b ×ˢ Icc c d) :=
+    hf.continuousOn.integrableOn_compact hcompact
+  exact hint.mono_set (Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
+
+lemma continuous_intervalIntegral_var {α : Type*} [TopologicalSpace α]
+    {f : α → ℝ → ℝ} (hf : Continuous f.uncurry) {lo hi : α → ℝ}
+    (hlo : Continuous lo) (hhi : Continuous hi) :
+    Continuous fun p => ∫ x in lo p..hi p, f p x := by
+  have h1 : Continuous fun p => ∫ x in (0 : ℝ)..hi p, f p x :=
+    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous hf hhi
+  have h2 : Continuous fun p => ∫ x in (0 : ℝ)..lo p, f p x :=
+    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous hf hlo
+  have heq : (fun p => ∫ x in lo p..hi p, f p x) =
+      (fun p => (∫ x in (0 : ℝ)..hi p, f p x) - ∫ x in (0 : ℝ)..lo p, f p x) := by
+    ext p
+    have hfp : Continuous (f p) := hf.comp (continuous_const.prodMk continuous_id)
+    have hi1 : IntervalIntegrable (f p) volume 0 (lo p) := hfp.intervalIntegrable 0 (lo p)
+    have hi2 : IntervalIntegrable (f p) volume (lo p) (hi p) := hfp.intervalIntegrable (lo p) (hi p)
+    have hadj := intervalIntegral.integral_add_adjacent_intervals hi1 hi2
+    linarith
+  rw [heq]
+  exact h1.sub h2
+
+end Helpers
+
+section TriangleMass
+
+lemma integral_max_sub_pow {p q c : ℝ} (hpq : p ≤ q) (hcq : c ≤ q) {k : ℕ} (hk : k ≠ 0) :
+    ∫ x in p..q, (max 0 (c - x)) ^ k = (max 0 (c - p)) ^ (k + 1) / (k + 1) := by
+  by_cases hcp : c ≤ p
+  · have hzero : EqOn (fun x => (max 0 (c - x)) ^ k) (fun _ => 0) (uIcc p q) := by
+      intro x hx
+      rw [uIcc_of_le hpq] at hx
+      have hle : c - x ≤ 0 := by linarith [hx.1]
+      simp [max_eq_left hle, zero_pow hk]
+    rw [intervalIntegral.integral_congr hzero, intervalIntegral.integral_zero]
+    have hle : c - p ≤ 0 := sub_nonpos.mpr hcp
+    simp [max_eq_left hle]
+  · push Not at hcp
+    have hcont : Continuous (fun x => (max 0 (c - x)) ^ k) := by fun_prop
+    have hsplit := intervalIntegral.integral_add_adjacent_intervals
+      (hcont.intervalIntegrable (μ := volume) p c) (hcont.intervalIntegrable (μ := volume) c q)
+    rw [← hsplit]
+    have h1 : ∫ x in p..c, (max 0 (c - x)) ^ k = ∫ x in p..c, (c - x) ^ k := by
+      apply intervalIntegral.integral_congr
+      intro x hx
+      rw [uIcc_of_le hcp.le] at hx
+      have hge : 0 ≤ c - x := by linarith [hx.2]
+      simp [max_eq_right hge]
+    have h2 : ∫ x in c..q, (max 0 (c - x)) ^ k = 0 := by
+      rw [← intervalIntegral.integral_zero (a := c) (b := q)]
+      apply intervalIntegral.integral_congr
+      intro x hx
+      rw [uIcc_of_le hcq] at hx
+      have hle : c - x ≤ 0 := by linarith [hx.1]
+      simp [max_eq_left hle, zero_pow hk]
+    rw [h1, h2, add_zero]
+    rw [intervalIntegral.integral_comp_sub_left (fun y => y ^ k) c]
+    simp only [sub_self, integral_pow, zero_pow (Nat.succ_ne_zero k), sub_zero]
+    have hge : 0 ≤ c - p := sub_nonneg.mpr hcp.le
+    rw [max_eq_right hge]
+
+lemma integral_sub_max_pow {p q c : ℝ} (hpq : p ≤ q) (hpc : p ≤ c) {k : ℕ} (hk : k ≠ 0) :
+    ∫ x in p..q, (max 0 (x - c)) ^ k = (max 0 (q - c)) ^ (k + 1) / (k + 1) := by
+  by_cases hqc : q ≤ c
+  · have hzero : EqOn (fun x => (max 0 (x - c)) ^ k) (fun _ => 0) (uIcc p q) := by
+      intro x hx
+      rw [uIcc_of_le hpq] at hx
+      have hle : x - c ≤ 0 := by linarith [hx.2]
+      simp [max_eq_left hle, zero_pow hk]
+    rw [intervalIntegral.integral_congr hzero, intervalIntegral.integral_zero]
+    have hle : q - c ≤ 0 := sub_nonpos.mpr hqc
+    simp [max_eq_left hle]
+  · push Not at hqc
+    have hcont : Continuous (fun x => (max 0 (x - c)) ^ k) := by fun_prop
+    have hsplit := intervalIntegral.integral_add_adjacent_intervals
+      (hcont.intervalIntegrable (μ := volume) p c) (hcont.intervalIntegrable (μ := volume) c q)
+    rw [← hsplit]
+    have h1 : ∫ x in p..c, (max 0 (x - c)) ^ k = 0 := by
+      rw [← intervalIntegral.integral_zero (a := p) (b := c)]
+      apply intervalIntegral.integral_congr
+      intro x hx
+      rw [uIcc_of_le hpc] at hx
+      have hle : x - c ≤ 0 := by linarith [hx.2]
+      simp [max_eq_left hle, zero_pow hk]
+    have h2 : ∫ x in c..q, (max 0 (x - c)) ^ k = ∫ x in c..q, (x - c) ^ k := by
+      apply intervalIntegral.integral_congr
+      intro x hx
+      rw [uIcc_of_le hqc.le] at hx
+      have hge : 0 ≤ x - c := by linarith [hx.1]
+      simp [max_eq_right hge]
+    rw [h1, h2, zero_add]
+    rw [intervalIntegral.integral_comp_sub_right (fun y => y ^ k) c]
+    simp only [sub_self, integral_pow, zero_pow (Nat.succ_ne_zero k), sub_zero]
+    have hge : 0 ≤ q - c := sub_nonneg.mpr hqc.le
+    rw [max_eq_right hge]
+
+lemma inner_triangleMass_c {n a b : ℝ} (hn : 1 ≤ n) (ha : a ∈ Icc 1 n) (hb : b ∈ Icc 1 n) :
+    ∫ c in (1 : ℝ)..n, (if a + b > c ∧ b + c > a ∧ c + a > b then (1 : ℝ) else 0) =
+      min n (a + b) - max 1 |a - b| := by
+  rw [intervalIntegral.integral_of_le hn]
+  have hind : (fun c => if a + b > c ∧ b + c > a ∧ c + a > b then (1 : ℝ) else 0) =
+      (Ioo |a - b| (a + b)).indicator (fun _ => (1 : ℝ)) := by
+    ext c
+    simp only [Set.indicator, Set.mem_Ioo]
+    have hiff : (a + b > c ∧ b + c > a ∧ c + a > b) ↔ (|a - b| < c ∧ c < a + b) := by
+      rw [abs_lt]
+      exact ⟨fun ⟨h1, h2, h3⟩ => ⟨⟨by linarith, by linarith⟩, by linarith⟩,
+        fun ⟨⟨h1, h2⟩, h3⟩ => ⟨by linarith, by linarith, by linarith⟩⟩
+    by_cases hc : a + b > c ∧ b + c > a ∧ c + a > b
+    · have hc' := hiff.mp hc
+      simp [hc, hc']
+    · have hc' : ¬ (|a - b| < c ∧ c < a + b) := fun h => hc (hiff.mpr h)
+      simp [hc, hc']
+  rw [hind, MeasureTheory.setIntegral_indicator measurableSet_Ioo]
+  set L := max 1 |a - b|
+  set U := min n (a + b)
+  have hLU : L ≤ U := by
+    have h1 : (1 : ℝ) ≤ n := hn
+    have h2 : (1 : ℝ) ≤ a + b := by linarith [ha.1, hb.1]
+    have h3 : |a - b| ≤ n := abs_le.mpr ⟨by linarith [ha.1, ha.2, hb.1, hb.2], by linarith [ha.1, ha.2, hb.1, hb.2]⟩
+    have h4 : |a - b| ≤ a + b := abs_le.mpr ⟨by linarith [ha.1, hb.1], by linarith [ha.1, hb.1]⟩
+    exact max_le (le_min h1 h2) (le_min h3 h4)
+  have hsub1 : Ioo L U ⊆ Ioc 1 n ∩ Ioo |a - b| (a + b) := by
+    intro c hc
+    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+    · exact lt_of_le_of_lt (le_max_left 1 |a - b|) hc.1
+    · exact le_trans hc.2.le (min_le_left n (a + b))
+    · exact lt_of_le_of_lt (le_max_right 1 |a - b|) hc.1
+    · exact lt_of_lt_of_le hc.2 (min_le_right n (a + b))
+  have hsub2 : Ioc 1 n ∩ Ioo |a - b| (a + b) ⊆ Icc L U := by
+    intro c hc
+    refine ⟨max_le_iff.mpr ⟨hc.1.1.le, hc.2.1.le⟩, le_min_iff.mpr ⟨hc.1.2, hc.2.2.le⟩⟩
+  have hae : ((Ioc (1 : ℝ) n ∩ Ioo |a - b| (a + b) : Set ℝ)) =ᵐ[volume] Ioc L U := by
+    have h1 : (Ioo L U : Set ℝ) ≤ᵐ[volume] (Ioc 1 n ∩ Ioo |a - b| (a + b) : Set ℝ) :=
+      LE.le.eventuallyLE hsub1
+    have h2 : (Ioc 1 n ∩ Ioo |a - b| (a + b) : Set ℝ) ≤ᵐ[volume] Icc L U :=
+      LE.le.eventuallyLE hsub2
+    exact ((Ioo_ae_eq_Ioc.symm.le.trans h1).antisymm (h2.trans Ioc_ae_eq_Icc.symm.le)).symm
+  rw [setIntegral_congr_set hae, setIntegral_const, smul_eq_mul, mul_one,
+    Real.volume_real_Ioc_of_le hLU]
+
+lemma min_sub_max_abs_eq (n a b : ℝ) :
+    min n (a + b) - max 1 |a - b| =
+      (n - 1) - max 0 (n - a - b) - max 0 (a - 1 - b) - max 0 (b - (a + 1)) := by
+  rcases abs_cases (a - b) with ⟨habs, _⟩ | ⟨habs, _⟩ <;>
+    rw [habs] <;>
+    simp only [min_def, max_def] <;>
+    split_ifs <;>
+    linarith
+
+lemma triangleMass_eq_massFormula {n : ℝ} (hn : 1 ≤ n) :
+    triangleMass n = massFormula n := by
+  unfold triangleMass massFormula
+  have hinner_a : ∀ a ∈ uIcc (1 : ℝ) n,
+      (∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n,
+        if a + b > c ∧ b + c > a ∧ c + a > b then (1 : ℝ) else 0) =
+      (n - 1) ^ 2 - (max 0 (n - 1 - a)) ^ 2 / 2 - (max 0 (a - 2)) ^ 2 / 2 -
+        (max 0 (n - 1 - a)) ^ 2 / 2 := by
+    intro a ha
+    rw [uIcc_of_le hn] at ha
+    have hinner_b : EqOn
+        (fun b => ∫ c in (1 : ℝ)..n,
+          if a + b > c ∧ b + c > a ∧ c + a > b then (1 : ℝ) else 0)
+        (fun b => (n - 1) - max 0 ((n - a) - b) - max 0 ((a - 1) - b) -
+          max 0 (b - (a + 1))) (uIcc (1 : ℝ) n) := by
+      intro b hb
+      rw [uIcc_of_le hn] at hb
+      dsimp only
+      rw [inner_triangleMass_c hn ha hb, min_sub_max_abs_eq]
+    rw [intervalIntegral.integral_congr hinner_b]
+    have hc0 : IntervalIntegrable (fun _ : ℝ => n - 1) volume 1 n := continuous_const.intervalIntegrable 1 n
+    have hc1 : IntervalIntegrable (fun b => max 0 ((n - a) - b)) volume 1 n :=
+      Continuous.intervalIntegrable (by fun_prop) 1 n
+    have hc2 : IntervalIntegrable (fun b => max 0 ((a - 1) - b)) volume 1 n :=
+      Continuous.intervalIntegrable (by fun_prop) 1 n
+    have hc3 : IntervalIntegrable (fun b => max 0 (b - (a + 1))) volume 1 n :=
+      Continuous.intervalIntegrable (by fun_prop) 1 n
+    rw [intervalIntegral.integral_sub ((hc0.sub hc1).sub hc2) hc3,
+        intervalIntegral.integral_sub (hc0.sub hc1) hc2,
+        intervalIntegral.integral_sub hc0 hc1]
+    simp only [intervalIntegral.integral_const, smul_eq_mul]
+    have i1 := integral_max_sub_pow hn (by linarith [ha.1] : n - a ≤ n) (one_ne_zero : (1 : ℕ) ≠ 0)
+    have i2 := integral_max_sub_pow hn (by linarith [ha.2] : a - 1 ≤ n) (one_ne_zero : (1 : ℕ) ≠ 0)
+    have i3 := integral_sub_max_pow hn (by linarith [ha.1] : (1 : ℝ) ≤ a + 1) (one_ne_zero : (1 : ℕ) ≠ 0)
+    simp only [pow_one] at i1 i2 i3
+    rw [i1, i2, i3]
+    have hring : (n - (1 : ℝ)) * (n - 1) = (n - 1) ^ 2 := by ring
+    have heq1 : (max 0 (n - a - 1)) = max 0 (n - 1 - a) := by ring_nf
+    have heq2 : (max 0 (a - 1 - 1)) = max 0 (a - 2) := by ring_nf
+    have heq3 : (max 0 (n - (a + 1))) = max 0 (n - 1 - a) := by ring_nf
+    rw [hring, heq1, heq2, heq3]
+    norm_num
+  rw [intervalIntegral.integral_congr hinner_a]
+  have hd0 : IntervalIntegrable (fun _ : ℝ => (n - 1) ^ 2) volume 1 n :=
+    continuous_const.intervalIntegrable 1 n
+  have hd1 : IntervalIntegrable (fun a => (max 0 (n - 1 - a)) ^ 2 / 2) volume 1 n :=
+    Continuous.intervalIntegrable (by fun_prop) 1 n
+  have hd2 : IntervalIntegrable (fun a => (max 0 (a - 2)) ^ 2 / 2) volume 1 n :=
+    Continuous.intervalIntegrable (by fun_prop) 1 n
+  rw [intervalIntegral.integral_sub ((hd0.sub hd1).sub hd2) hd1,
+      intervalIntegral.integral_sub (hd0.sub hd1) hd2,
+      intervalIntegral.integral_sub hd0 hd1]
+  simp only [intervalIntegral.integral_const, smul_eq_mul, intervalIntegral.integral_div]
+  have j1 := integral_max_sub_pow hn (by linarith : n - 1 ≤ n) (by norm_num : (2 : ℕ) ≠ 0)
+  have j2 := integral_sub_max_pow hn (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (2 : ℕ) ≠ 0)
+  rw [j1, j2]
+  have h1 : n - 1 - 1 = n - 2 := by ring
+  rw [h1]
+  norm_num
   ring
 
-private lemma continuous_heron : Continuous (fun p : ℝ × ℝ × ℝ => heron p.1 p.2.1 p.2.2) := by
+end TriangleMass
+
+section FaceFormula
+
+lemma heron_eq_mul {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (z : ℝ) :
+    heron a b z = Real.sqrt ((a + b) ^ 2 - z ^ 2) * Real.sqrt (z ^ 2 - (a - b) ^ 2) / 4 := by
+  unfold heron
+  have hpoly : (a + b + z) * (-a + b + z) * (a - b + z) * (a + b - z) =
+      ((a + b) ^ 2 - z ^ 2) * (z ^ 2 - (a - b) ^ 2) := by ring
+  rw [hpoly]
+  have hle : (a - b) ^ 2 ≤ (a + b) ^ 2 := by nlinarith
+  by_cases h1 : 0 ≤ (a + b) ^ 2 - z ^ 2
+  · rw [Real.sqrt_mul h1]
+  · push Not at h1
+    have h2 : 0 ≤ z ^ 2 - (a - b) ^ 2 := by linarith
+    rw [Real.sqrt_mul' _ h2]
+
+lemma chordPrimitive_neg (z k : ℝ) :
+    chordPrimitive z (-k) = - chordPrimitive z k := by
+  unfold chordPrimitive
+  rw [neg_sq, neg_div, Real.arcsin_neg]
+  ring
+
+lemma hasDerivAt_chordPrimitive {z x : ℝ} (hz : 0 < z) (hx : x ∈ Ioo (-z) z) :
+    HasDerivAt (fun t => chordPrimitive z t / 2) (Real.sqrt (z ^ 2 - x ^ 2)) x := by
+  have hpos : 0 < z ^ 2 - x ^ 2 := by nlinarith [hx.1, hx.2]
+  have hne : z ^ 2 - x ^ 2 ≠ 0 := hpos.ne'
+  have h1 : x / z ≠ -1 := by
+    intro h
+    have : x = -z := by field_simp [hz.ne'] at h; linarith
+    linarith [hx.1]
+  have h2 : x / z ≠ 1 := by
+    intro h
+    have : x = z := by field_simp [hz.ne'] at h; linarith
+    linarith [hx.2]
+  have d_sub : HasDerivAt (fun t => z ^ 2 - t ^ 2) (- (2 * x)) x := by
+    have h := (hasDerivAt_const x (z ^ 2)).fun_sub ((hasDerivAt_id x).pow 2)
+    simpa [show (0 : ℝ) - 2 * x ^ (2 - 1) * 1 = -(2 * x) by ring] using h
+  have d_sqrt : HasDerivAt (fun t => Real.sqrt (z ^ 2 - t ^ 2))
+      ((1 / (2 * Real.sqrt (z ^ 2 - x ^ 2))) * (- (2 * x))) x :=
+    (Real.hasDerivAt_sqrt hne).comp x d_sub
+  have d_prod : HasDerivAt (fun t => t * Real.sqrt (z ^ 2 - t ^ 2))
+      (1 * Real.sqrt (z ^ 2 - x ^ 2) + x * ((1 / (2 * Real.sqrt (z ^ 2 - x ^ 2))) * (- (2 * x)))) x :=
+    (hasDerivAt_id x).mul d_sqrt
+  have d_div : HasDerivAt (fun t => t / z) (1 / z) x := (hasDerivAt_id x).div_const z
+  have d_arcsin : HasDerivAt (fun t => Real.arcsin (t / z))
+      ((1 / Real.sqrt (1 - (x / z) ^ 2)) * (1 / z)) x :=
+    (HasDerivAt.comp x (Real.hasDerivAt_arcsin h1 h2) d_div).congr_of_eventuallyEq
+      (Eventually.of_forall fun _ => rfl)
+  have d_sum := ((d_prod.add (d_arcsin.const_mul (z ^ 2))).div_const 2).congr_of_eventuallyEq
+    (Eventually.of_forall fun _ => rfl)
+  have hsqrt_div : Real.sqrt (1 - (x / z) ^ 2) = Real.sqrt (z ^ 2 - x ^ 2) / z := by
+    have hrewrite : 1 - (x / z) ^ 2 = (z ^ 2 - x ^ 2) / z ^ 2 := by field_simp [hz.ne']
+    rw [hrewrite, Real.sqrt_div hpos.le, Real.sqrt_sq hz.le]
+  have hval :
+      (1 * Real.sqrt (z ^ 2 - x ^ 2) + x * ((1 / (2 * Real.sqrt (z ^ 2 - x ^ 2))) * (- (2 * x))) +
+        z ^ 2 * ((1 / Real.sqrt (1 - (x / z) ^ 2)) * (1 / z))) / 2 =
+      Real.sqrt (z ^ 2 - x ^ 2) := by
+    rw [hsqrt_div]
+    have hsq_pos : 0 < Real.sqrt (z ^ 2 - x ^ 2) := Real.sqrt_pos.mpr hpos
+    have hsq_ne : Real.sqrt (z ^ 2 - x ^ 2) ≠ 0 := hsq_pos.ne'
+    have hsq2 : Real.sqrt (z ^ 2 - x ^ 2) ^ 2 = z ^ 2 - x ^ 2 := Real.sq_sqrt hpos.le
+    field_simp [hz.ne', hsq_ne]
+    nlinarith [hsq2]
+  rw [← hval]
+  exact d_sum
+
+lemma integral_sqrt_sq_sub_sq {z k : ℝ} (hz : 0 < z) (hk0 : 0 ≤ k) (hkz : k ≤ z) :
+    ∫ d in (-k)..k, Real.sqrt (z ^ 2 - d ^ 2) = chordPrimitive z k := by
+  have hcont : ContinuousOn (fun t => chordPrimitive z t / 2) (Icc (-k) k) := by
+    unfold chordPrimitive
+    fun_prop
+  have hderiv : ∀ x ∈ Ioo (-k) k,
+      HasDerivAt (fun t => chordPrimitive z t / 2) (Real.sqrt (z ^ 2 - x ^ 2)) x := by
+    intro x hx
+    exact hasDerivAt_chordPrimitive hz ⟨by linarith [hx.1, hkz], by linarith [hx.2, hkz]⟩
+  have hint : IntervalIntegrable (fun d => Real.sqrt (z ^ 2 - d ^ 2)) volume (-k) k :=
+    (Continuous.intervalIntegrable (by fun_prop) (-k) k)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (by linarith) hcont hderiv hint]
+  rw [chordPrimitive_neg]
+  ring
+
+lemma integral_sqrt_sq_sub_sq_truncate {z M : ℝ} (hz : 0 < z) (hM : 0 ≤ M) :
+    ∫ d in (-M)..M, Real.sqrt (z ^ 2 - d ^ 2) = chordPrimitive z (min z M) := by
+  by_cases hMz : M ≤ z
+  · rw [min_eq_right hMz]
+    exact integral_sqrt_sq_sub_sq hz hM hMz
+  · push Not at hMz
+    rw [min_eq_left hMz.le]
+    have hcont : Continuous (fun d : ℝ => Real.sqrt (z ^ 2 - d ^ 2)) := by fun_prop
+    have h1 := intervalIntegral.integral_add_adjacent_intervals
+      (hcont.intervalIntegrable (μ := volume) (-M) (-z))
+      (hcont.intervalIntegrable (μ := volume) (-z) M)
+    have h2 := intervalIntegral.integral_add_adjacent_intervals
+      (hcont.intervalIntegrable (μ := volume) (-z) z)
+      (hcont.intervalIntegrable (μ := volume) z M)
+    rw [← h1, ← h2]
+    have hleft : ∫ d in (-M)..(-z), Real.sqrt (z ^ 2 - d ^ 2) = 0 := by
+      rw [← intervalIntegral.integral_zero (a := -M) (b := -z)]
+      apply intervalIntegral.integral_congr
+      intro d hd
+      rw [uIcc_of_le (by linarith)] at hd
+      have hle : z ^ 2 - d ^ 2 ≤ 0 := by nlinarith [hd.2, hz]
+      simp [Real.sqrt_eq_zero'.mpr hle]
+    have hright : ∫ d in z..M, Real.sqrt (z ^ 2 - d ^ 2) = 0 := by
+      rw [← intervalIntegral.integral_zero (a := z) (b := M)]
+      apply intervalIntegral.integral_congr
+      intro d hd
+      rw [uIcc_of_le hMz.le] at hd
+      have hle : z ^ 2 - d ^ 2 ≤ 0 := by nlinarith [hd.1, hz]
+      simp [Real.sqrt_eq_zero'.mpr hle]
+    rw [hleft, hright, zero_add, add_zero]
+    exact integral_sqrt_sq_sub_sq hz hz.le le_rfl
+
+lemma face_eq_double_integral {n z : ℝ} (hz1 : 1 ≤ z) (hzn : z ≤ n) :
+    ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b z = face n z := by
+  have hn : 1 ≤ n := le_trans hz1 hzn
+  have hz0 : 0 < z := lt_of_lt_of_le zero_lt_one hz1
+  let g : ℝ → ℝ → ℝ := fun a s =>
+    Real.sqrt (s ^ 2 - z ^ 2) * Real.sqrt (z ^ 2 - (2 * a - s) ^ 2) / 4
+  have hinner_a : EqOn
+      (fun a => ∫ b in (1 : ℝ)..n, heron a b z)
+      (fun a => ∫ s in (a + 1)..(a + n), g a s) (uIcc (1 : ℝ) n) := by
+    intro a ha
+    rw [uIcc_of_le hn] at ha
+    dsimp only
+    have hheron : EqOn (fun b => heron a b z)
+        (fun b => Real.sqrt ((a + b) ^ 2 - z ^ 2) * Real.sqrt (z ^ 2 - (a - b) ^ 2) / 4)
+        (uIcc (1 : ℝ) n) := by
+      intro b hb
+      rw [uIcc_of_le hn] at hb
+      exact heron_eq_mul (by linarith [ha.1]) (by linarith [hb.1]) z
+    rw [intervalIntegral.integral_congr hheron]
+    rw [← intervalIntegral.integral_comp_add_left (fun s => g a s) a]
+    apply intervalIntegral.integral_congr
+    intro b _
+    dsimp only [g]
+    have hsub : 2 * a - (a + b) = a - b := by ring
+    rw [hsub]
+  rw [intervalIntegral.integral_congr hinner_a]
+  rw [intervalIntegral.integral_of_le hn]
+  let S : Set (ℝ × ℝ) := {p : ℝ × ℝ | p.1 + 1 ≤ p.2 ∧ p.2 ≤ p.1 + n}
+  have hS_closed : IsClosed S :=
+    (isClosed_le (continuous_fst.add continuous_const) continuous_snd).inter
+      (isClosed_le continuous_snd (continuous_fst.add continuous_const))
+  have hS_meas : MeasurableSet S := hS_closed.measurableSet
+  have hrewrite1 : (∫ a in Ioc (1 : ℝ) n, ∫ s in (a + 1)..(a + n), g a s) =
+      ∫ a in Ioc (1 : ℝ) n, ∫ s in Ioc (2 : ℝ) (2 * n), S.indicator (Function.uncurry g) (a, s) := by
+    apply setIntegral_congr_fun measurableSet_Ioc
+    intro a ha
+    dsimp only
+    rw [intervalIntegral.integral_of_le (by linarith : a + 1 ≤ a + n)]
+    rw [← integral_Icc_eq_integral_Ioc]
+    have hind : (fun s => S.indicator (Function.uncurry g) (a, s)) =
+        (Icc (a + 1) (a + n)).indicator (fun s => g a s) := by
+      ext s
+      simp only [Set.indicator, Set.mem_ofPred_eq, Set.mem_Icc, S]
+      split_ifs <;> rfl
+    rw [hind, MeasureTheory.setIntegral_indicator measurableSet_Icc]
+    have hsub : Icc (a + 1) (a + n) ⊆ Ioc 2 (2 * n) := by
+      intro s hs
+      exact ⟨by linarith [ha.1, hs.1], by linarith [ha.2, hs.2]⟩
+    rw [inter_eq_right.mpr hsub]
+  rw [hrewrite1]
+  have hg_cont : Continuous (Function.uncurry g) := by
+    change Continuous (fun p : ℝ × ℝ =>
+      Real.sqrt (p.2 ^ 2 - z ^ 2) * Real.sqrt (z ^ 2 - (2 * p.1 - p.2) ^ 2) / 4)
+    fun_prop
+  have hint_prod : Integrable (Function.uncurry (fun a s => S.indicator (Function.uncurry g) (a, s)))
+      ((volume.restrict (Ioc 1 n)).prod (volume.restrict (Ioc 2 (2 * n)))) := by
+    rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
+    have hcompact : IsCompact (Icc (1 : ℝ) n ×ˢ Icc (2 : ℝ) (2 * n)) :=
+      isCompact_Icc.prod isCompact_Icc
+    have hint_g : IntegrableOn (Function.uncurry g) (Icc (1 : ℝ) n ×ˢ Icc (2 : ℝ) (2 * n)) :=
+      hg_cont.continuousOn.integrableOn_compact hcompact
+    have hint_ioc : IntegrableOn (Function.uncurry g) (Ioc (1 : ℝ) n ×ˢ Ioc (2 : ℝ) (2 * n)) :=
+      hint_g.mono_set (Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
+    have hind_eq : Function.uncurry (fun a s => S.indicator (Function.uncurry g) (a, s)) =
+        S.indicator (Function.uncurry g) := rfl
+    rw [hind_eq]
+    exact hint_ioc.indicator hS_meas
+  rw [MeasureTheory.integral_integral_swap hint_prod]
+  have hrewrite2 : (∫ s in Ioc (2 : ℝ) (2 * n), ∫ a in Ioc (1 : ℝ) n,
+        S.indicator (Function.uncurry g) (a, s)) =
+      ∫ s in Ioc (2 : ℝ) (2 * n),
+        Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8 := by
+    apply setIntegral_congr_fun measurableSet_Ioc
+    intro s hs
+    have hs2 : 2 ≤ s := hs.1.le
+    have hs2n : s ≤ 2 * n := hs.2
+    have hind_a : (fun a => S.indicator (Function.uncurry g) (a, s)) =
+        (Icc (s - n) (s - 1)).indicator (fun a => g a s) := by
+      ext a
+      simp only [Set.indicator, Set.mem_ofPred_eq, Set.mem_Icc, S]
+      split_ifs with h1 h2 h2
+      · rfl
+      · exfalso; exact h2 ⟨by linarith [h1.1, h1.2], by linarith [h1.1, h1.2]⟩
+      · exfalso; exact h1 ⟨by linarith [h2.1, h2.2], by linarith [h2.1, h2.2]⟩
+      · rfl
+    dsimp only
+    rw [hind_a, MeasureTheory.setIntegral_indicator measurableSet_Icc]
+    set L := max (1 : ℝ) (s - n)
+    set U := min n (s - 1)
+    have hLU : L ≤ U := by
+      refine max_le (le_min hn (by linarith)) (le_min (by linarith) (by linarith))
+    have hsub1 : Ioo L U ⊆ Ioc 1 n ∩ Icc (s - n) (s - 1) := by
+      intro a ha
+      refine ⟨⟨lt_of_le_of_lt (le_max_left 1 (s - n)) ha.1,
+        le_trans ha.2.le (min_le_left n (s - 1))⟩,
+        ⟨le_trans (le_max_right 1 (s - n)) ha.1.le,
+        le_trans ha.2.le (min_le_right n (s - 1))⟩⟩
+    have hsub2 : Ioc 1 n ∩ Icc (s - n) (s - 1) ⊆ Icc L U := by
+      intro a ha
+      exact ⟨max_le_iff.mpr ⟨ha.1.1.le, ha.2.1⟩, le_min_iff.mpr ⟨ha.1.2, ha.2.2⟩⟩
+    have hae : (Ioc (1 : ℝ) n ∩ Icc (s - n) (s - 1) : Set ℝ) =ᵐ[volume] Ioc L U := by
+      have h1 : (Ioo L U : Set ℝ) ≤ᵐ[volume] (Ioc 1 n ∩ Icc (s - n) (s - 1) : Set ℝ) :=
+        LE.le.eventuallyLE hsub1
+      have h2 : (Ioc 1 n ∩ Icc (s - n) (s - 1) : Set ℝ) ≤ᵐ[volume] Icc L U :=
+        LE.le.eventuallyLE hsub2
+      exact ((Ioo_ae_eq_Ioc.symm.le.trans h1).antisymm (h2.trans Ioc_ae_eq_Icc.symm.le)).symm
+    rw [setIntegral_congr_set hae, ← intervalIntegral.integral_of_le hLU]
+    dsimp only [g]
+    simp only [intervalIntegral.integral_div, intervalIntegral.integral_const_mul]
+    rw [intervalIntegral.integral_comp_mul_sub (fun d => Real.sqrt (z ^ 2 - d ^ 2))
+      (by norm_num : (2 : ℝ) ≠ 0) s]
+    set M := min (s - 2) (2 * n - s)
+    have hM0 : 0 ≤ M := le_min (by linarith) (by linarith)
+    have hU : 2 * U - s = M := by
+      dsimp only [U, M]
+      simp only [min_def]
+      split_ifs <;> linarith
+    have hL : 2 * L - s = -M := by
+      dsimp only [L, M]
+      simp only [max_def, min_def]
+      split_ifs <;> linarith
+    rw [hL, hU, integral_sqrt_sq_sub_sq_truncate hz0 hM0]
+    have hspan : min z M = spanAt n z s := by rfl
+    rw [hspan, smul_eq_mul]
+    ring
+  rw [hrewrite2, ← intervalIntegral.integral_of_le (by linarith : (2 : ℝ) ≤ 2 * n)]
+  unfold face
+  have hcont_f : Continuous (fun s => Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s)) := by
+    unfold chordPrimitive spanAt
+    fun_prop
+  have hm1 : (2 : ℝ) ≤ max z 2 := le_max_right z 2
+  have hm2 : max z 2 ≤ 2 * n := max_le (by linarith) (by linarith)
+  have hsplit := intervalIntegral.integral_add_adjacent_intervals
+    (hcont_f.intervalIntegrable (μ := volume) 2 (max z 2))
+    (hcont_f.intervalIntegrable (μ := volume) (max z 2) (2 * n))
+  have hzero : ∫ s in (2 : ℝ)..(max z 2),
+      Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) = 0 := by
+    by_cases hz2 : z ≤ 2
+    · rw [max_eq_right hz2, intervalIntegral.integral_same]
+    · push Not at hz2
+      rw [max_eq_left hz2.le, ← intervalIntegral.integral_zero (a := 2) (b := z)]
+      apply intervalIntegral.integral_congr
+      intro s hs
+      rw [uIcc_of_le hz2.le] at hs
+      have hle : s ^ 2 - z ^ 2 ≤ 0 := by nlinarith [hs.1, hs.2]
+      simp [Real.sqrt_eq_zero'.mpr hle]
+  have hdiv : (∫ s in (2 : ℝ)..(2 * n), Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8) =
+      (∫ s in (2 : ℝ)..(2 * n), Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s)) / 8 := by
+    rw [intervalIntegral.integral_div]
+  rw [hdiv, ← hsplit, hzero, zero_add]
+
+end FaceFormula
+
+section EulerScaling
+
+lemma heron_smul (t a b c : ℝ) :
+    heron (t * a) (t * b) (t * c) = t ^ 2 * heron a b c := by
+  unfold heron
+  have h : (t * a + t * b + t * c) * (-(t * a) + t * b + t * c) *
+      (t * a - t * b + t * c) * (t * a + t * b - t * c) =
+      (t ^ 2) ^ 2 * ((a + b + c) * (-a + b + c) * (a - b + c) * (a + b - c)) := by ring
+  rw [h, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (sq_nonneg _)]
+  ring
+
+lemma heron_continuous :
+    Continuous (fun p : ℝ × ℝ × ℝ => heron p.1 p.2.1 p.2.2) := by
   unfold heron
   fun_prop
 
--- Part 1: triangleMass n = massFormula n for 1 ≤ n
-private lemma inner_triangleMass {n a b : ℝ} (ha1 : 1 ≤ a) (han : a ≤ n)
-    (hb1 : 1 ≤ b) (hbn : b ≤ n) :
-    (∫ c in (1 : ℝ)..n, if a + b > c ∧ b + c > a ∧ c + a > b then (1 : ℝ) else 0) =
-      min n (a + b) - max 1 |a - b| := by
-  set lo : ℝ := max 1 |a - b|
-  set hi : ℝ := min n (a + b)
-  have h1n : 1 ≤ n := le_trans ha1 han
-  have hlo1 : 1 ≤ lo := le_max_left _ _
-  have hhin : hi ≤ n := min_le_left _ _
-  have hlohi : lo ≤ hi := by
-    refine max_le (le_min h1n (by linarith)) (le_min ?_ ?_)
-    · rw [abs_le]; constructor <;> linarith
-    · rw [abs_le]; constructor <;> linarith
-  let ind : ℝ → ℝ := fun c => if a + b > c ∧ b + c > a ∧ c + a > b then 1 else 0
-  have hind_int : ∀ u v : ℝ, IntervalIntegrable ind volume u v := by
-    intro u v
-    have hmeas : Measurable ind := by
-      refine Measurable.ite ?_ measurable_const measurable_const
-      exact (measurableSet_lt measurable_id measurable_const).inter
-        ((measurableSet_lt measurable_const (measurable_const.add measurable_id)).inter
-          (measurableSet_lt measurable_const (measurable_id.add measurable_const)))
-    refine IntervalIntegrable.mono_fun' (intervalIntegrable_const (c := (1 : ℝ))) hmeas.aestronglyMeasurable
-      (Eventually.of_forall fun c => ?_)
-    dsimp only [ind]; split_ifs <;> norm_num
-  have hsplit : ∫ c in (1 : ℝ)..n, ind c =
-      (∫ c in (1 : ℝ)..lo, ind c) + (∫ c in lo..hi, ind c) + ∫ c in hi..n, ind c := by
-    rw [intervalIntegral.integral_add_adjacent_intervals (hind_int 1 lo) (hind_int lo hi),
-      intervalIntegral.integral_add_adjacent_intervals (hind_int 1 hi) (hind_int hi n)]
-  have hleft : ∫ c in (1 : ℝ)..lo, ind c = 0 := by
-    rw [intervalIntegral.integral_of_le hlo1]
-    have hae : ∀ᵐ c ∂volume.restrict (Ioc 1 lo), ind c = 0 := by
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with c hc
-      dsimp only [ind]
-      rw [if_neg]
-      rintro ⟨_, h2, h3⟩
-      have hlt : |a - b| < c := by rw [abs_lt]; constructor <;> linarith
-      have hle : lo ≤ |a - b| := by
-        rcases le_or_gt 1 |a - b| with h | h
-        · exact (max_eq_right h).le
-        · exfalso; have : lo = 1 := max_eq_left h.le; linarith [hc.1, hc.2]
-      linarith [hc.2]
-    rw [integral_congr_ae hae, integral_zero]
-  have hright : ∫ c in hi..n, ind c = 0 := by
-    rw [intervalIntegral.integral_of_le hhin]
-    have hae : ∀ᵐ c ∂volume.restrict (Ioc hi n), ind c = 0 := by
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with c hc
-      dsimp only [ind]
-      rw [if_neg]
-      rintro ⟨h1, _, _⟩
-      have hle : a + b ≤ hi := by
-        rcases le_or_gt n (a + b) with h | h
-        · exfalso; have : hi = n := min_eq_left h; linarith [hc.1, hc.2]
-        · exact (min_eq_right h.le).ge
-      linarith [hc.1]
-    rw [integral_congr_ae hae, integral_zero]
-  have hmid : ∫ c in lo..hi, ind c = hi - lo := by
-    rw [intervalIntegral.integral_of_le hlohi]
-    have hIoo : ∫ c in Ioc lo hi, ind c = ∫ c in Ioo lo hi, ind c :=
-      integral_Ioc_eq_integral_Ioo
-    rw [hIoo]
-    have hae : ∀ᵐ c ∂volume.restrict (Ioo lo hi), ind c = 1 := by
-      filter_upwards [ae_restrict_mem measurableSet_Ioo] with c hc
-      dsimp only [ind]
-      rw [if_pos]
-      have h1 : c < a + b := lt_of_lt_of_le hc.2 (min_le_right _ _)
-      have h2 : |a - b| < c := lt_of_le_of_lt (le_max_right _ _) hc.1
-      rw [abs_lt] at h2
-      exact ⟨h1, by linarith, by linarith⟩
-    rw [integral_congr_ae hae, setIntegral_const, smul_eq_mul, mul_one,
-      Real.volume_real_Ioo_of_le hlohi]
-  change ∫ c in (1 : ℝ)..n, ind c = hi - lo
-  rw [hsplit, hleft, hright, hmid, zero_add, add_zero]
+lemma continuous_heron_comp {β : Type*} [TopologicalSpace β] {f1 f2 f3 : β → ℝ}
+    (h1 : Continuous f1) (h2 : Continuous f2) (h3 : Continuous f3) :
+    Continuous (fun x => heron (f1 x) (f2 x) (f3 x)) := by
+  unfold heron
+  fun_prop
 
-private lemma integral_max_zero_linear (u v c : ℝ) (_huv : u ≤ v) (hcu : u ≤ c) (hcv : c ≤ v) :
-    ∫ x in u..v, max 0 (c - x) = (c - u) ^ 2 / 2 := by
-  have hcont : Continuous (fun x : ℝ => max 0 (c - x)) := by fun_prop
-  rw [← intervalIntegral.integral_add_adjacent_intervals
-    (hcont.intervalIntegrable u c) (hcont.intervalIntegrable c v)]
-  have hleft : ∫ x in u..c, max 0 (c - x) = (c - u) ^ 2 / 2 := by
-    have hcongr : ∫ x in u..c, max 0 (c - x) = ∫ x in u..c, (c - x) := by
-      apply intervalIntegral.integral_congr
-      intro x hx
-      rw [Set.uIcc_of_le hcu] at hx
-      exact max_eq_right (by linarith [hx.2])
-    rw [hcongr, intervalIntegral.integral_sub intervalIntegrable_const
-      ((by fun_prop : Continuous fun x : ℝ => x).intervalIntegrable u c),
-      intervalIntegral.integral_const, smul_eq_mul, integral_id]
-    ring
-  have hright : ∫ x in c..v, max 0 (c - x) = 0 := by
-    have hcongr : ∫ x in c..v, max 0 (c - x) = ∫ _x in c..v, (0 : ℝ) := by
-      apply intervalIntegral.integral_congr
-      intro x hx
-      rw [Set.uIcc_of_le hcv] at hx
-      exact max_eq_left (by linarith [hx.1])
-    rw [hcongr, intervalIntegral.integral_zero]
-  rw [hleft, hright, add_zero]
+lemma heron_perm12 (a b c : ℝ) : heron a b c = heron b a c := by
+  unfold heron; congr 2; ring
 
-private lemma integral_max_zero_sub (u v c : ℝ) (hcu : u ≤ c) (hcv : c ≤ v) :
-    ∫ x in u..v, max 0 (x - c) = (v - c) ^ 2 / 2 := by
-  have hcont : Continuous (fun x : ℝ => max 0 (x - c)) := by fun_prop
-  rw [← intervalIntegral.integral_add_adjacent_intervals
-    (hcont.intervalIntegrable u c) (hcont.intervalIntegrable c v)]
-  have hleft : ∫ x in u..c, max 0 (x - c) = 0 := by
-    have hcongr : ∫ x in u..c, max 0 (x - c) = ∫ _x in u..c, (0 : ℝ) := by
-      apply intervalIntegral.integral_congr
-      intro x hx
-      rw [Set.uIcc_of_le hcu] at hx
-      exact max_eq_left (by linarith [hx.2])
-    rw [hcongr, intervalIntegral.integral_zero]
-  have hright : ∫ x in c..v, max 0 (x - c) = (v - c) ^ 2 / 2 := by
-    have hcongr : ∫ x in c..v, max 0 (x - c) = ∫ x in c..v, (x - c) := by
-      apply intervalIntegral.integral_congr
-      intro x hx
-      rw [Set.uIcc_of_le hcv] at hx
-      exact max_eq_right (by linarith [hx.1])
-    rw [hcongr, intervalIntegral.integral_sub
-      ((by fun_prop : Continuous fun x : ℝ => x).intervalIntegrable c v) intervalIntegrable_const,
-      intervalIntegral.integral_const, smul_eq_mul, integral_id]
-    ring
-  rw [hleft, hright, zero_add]
+lemma heron_perm13 (a b c : ℝ) : heron a b c = heron c b a := by
+  unfold heron; congr 2; ring
 
-private lemma triangleMass_eq_massFormula {n : ℝ} (hn : 1 ≤ n) :
-    triangleMass n = massFormula n := by
-  unfold triangleMass massFormula
-  have h1 : (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n,
-      if a + b > c ∧ b + c > a ∧ c + a > b then (1 : ℝ) else 0) =
-      ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, (min n (a + b) - max 1 |a - b|) := by
-    apply intervalIntegral.integral_congr
-    intro a ha
-    rw [Set.uIcc_of_le hn] at ha
-    apply intervalIntegral.integral_congr
-    intro b hb
-    rw [Set.uIcc_of_le hn] at hb
-    exact inner_triangleMass ha.1 ha.2 hb.1 hb.2
-  rw [h1]
-  have hdecomp : ∀ a b : ℝ, min n (a + b) - max 1 |a - b| =
-      (n - 1) - max 0 (n - a - b) - max 0 (a - b - 1) - max 0 (b - a - 1) := by
-    intro a b
-    have hmin : min n (a + b) = n - max 0 (n - a - b) := by
-      rcases le_total n (a + b) with h | h
-      · rw [min_eq_left h, max_eq_left (by linarith), sub_zero]
-      · rw [min_eq_right h, max_eq_right (by linarith)]; ring
-    have hmax : max 1 |a - b| = 1 + max 0 (a - b - 1) + max 0 (b - a - 1) := by
-      rcases le_total a b with h | h
-      · rw [abs_of_nonpos (by linarith), max_eq_left (by linarith : a - b - 1 ≤ 0), add_zero]
-        have hba : -(a - b) = b - a := by ring
-        rw [hba]
-        rcases le_total 1 (b - a) with h2 | h2
-        · rw [max_eq_right h2, max_eq_right (by linarith)]; ring
-        · rw [max_eq_left h2, max_eq_left (by linarith)]; ring
-      · rw [abs_of_nonneg (by linarith), max_eq_left (by linarith : b - a - 1 ≤ 0), add_zero]
-        rcases le_total 1 (a - b) with h2 | h2
-        · rw [max_eq_right h2, max_eq_right (by linarith)]; ring
-        · rw [max_eq_left h2, max_eq_left (by linarith)]; ring
-    linarith
-  simp_rw [hdecomp]
-  have hinner_split : ∀ a : ℝ,
-      (∫ b in (1 : ℝ)..n, ((n - 1) - max 0 (n - a - b) - max 0 (a - b - 1) - max 0 (b - a - 1))) =
-      (n - 1) ^ 2 - (∫ b in (1 : ℝ)..n, max 0 (n - a - b)) -
-        (∫ b in (1 : ℝ)..n, max 0 (a - b - 1)) - (∫ b in (1 : ℝ)..n, max 0 (b - a - 1)) := by
-    intro a
-    have hc1 : Continuous (fun b : ℝ => max 0 (n - a - b)) := by fun_prop
-    have hc2 : Continuous (fun b : ℝ => max 0 (a - b - 1)) := by fun_prop
-    have hc3 : Continuous (fun b : ℝ => max 0 (b - a - 1)) := by fun_prop
-    have hsub1 := intervalIntegral.integral_sub
-      (((intervalIntegrable_const (μ := volume) (c := n - 1)).sub (hc1.intervalIntegrable 1 n)).sub
-        (hc2.intervalIntegrable 1 n))
-      (hc3.intervalIntegrable 1 n)
-    have hsub2 := intervalIntegral.integral_sub
-      ((intervalIntegrable_const (μ := volume) (c := n - 1)).sub (hc1.intervalIntegrable 1 n))
-      (hc2.intervalIntegrable 1 n)
-    have hsub3 := intervalIntegral.integral_sub
-      (intervalIntegrable_const (μ := volume) (c := n - 1)) (hc1.intervalIntegrable 1 n)
-    rw [hsub1, hsub2, hsub3, intervalIntegral.integral_const, smul_eq_mul]
-    ring
-  simp_rw [hinner_split]
-  by_cases hn2 : n ≤ 2
-  · have hmax0 : max 0 (n - 2) = 0 := max_eq_left (by linarith)
-    rw [hmax0]
-    have hcongr : ∫ a in (1 : ℝ)..n, ((n - 1) ^ 2 - (∫ b in (1 : ℝ)..n, max 0 (n - a - b)) -
-        (∫ b in (1 : ℝ)..n, max 0 (a - b - 1)) - (∫ b in (1 : ℝ)..n, max 0 (b - a - 1))) =
-        ∫ _a in (1 : ℝ)..n, (n - 1) ^ 2 := by
-      apply intervalIntegral.integral_congr
-      intro a ha
-      rw [Set.uIcc_of_le hn] at ha
-      have hz1 : ∫ b in (1 : ℝ)..n, max 0 (n - a - b) = 0 := by
-        have hc : (∫ b in (1 : ℝ)..n, max 0 (n - a - b)) = ∫ _b in (1 : ℝ)..n, (0 : ℝ) :=
-          intervalIntegral.integral_congr fun b hb => by
-            rw [Set.uIcc_of_le hn] at hb; exact max_eq_left (by linarith [ha.1, hb.1])
-        rw [hc, intervalIntegral.integral_zero]
-      have hz2 : ∫ b in (1 : ℝ)..n, max 0 (a - b - 1) = 0 := by
-        have hc : (∫ b in (1 : ℝ)..n, max 0 (a - b - 1)) = ∫ _b in (1 : ℝ)..n, (0 : ℝ) :=
-          intervalIntegral.integral_congr fun b hb => by
-            rw [Set.uIcc_of_le hn] at hb; exact max_eq_left (by linarith [ha.2, hb.1])
-        rw [hc, intervalIntegral.integral_zero]
-      have hz3 : ∫ b in (1 : ℝ)..n, max 0 (b - a - 1) = 0 := by
-        have hc : (∫ b in (1 : ℝ)..n, max 0 (b - a - 1)) = ∫ _b in (1 : ℝ)..n, (0 : ℝ) :=
-          intervalIntegral.integral_congr fun b hb => by
-            rw [Set.uIcc_of_le hn] at hb; exact max_eq_left (by linarith [ha.1, hb.2])
-        rw [hc, intervalIntegral.integral_zero]
+lemma heron_perm23 (a b c : ℝ) : heron a b c = heron a c b := by
+  unfold heron; congr 2; ring
+
+lemma integral_mul_limits {f : ℝ → ℝ} {t a b : ℝ} (ht : t ≠ 0) :
+    ∫ x in (t * a)..(t * b), f x = t * ∫ x in a..b, f (t * x) := by
+  rw [intervalIntegral.integral_comp_mul_left f ht, smul_eq_mul, ← mul_assoc,
+    mul_inv_cancel₀ ht, one_mul]
+
+lemma integral_mul_limits_one {f : ℝ → ℝ} {t n : ℝ} (ht : t ≠ 0) :
+    ∫ x in t..(t * n), f x = t * ∫ x in (1 : ℝ)..n, f (t * x) := by
+  have h := integral_mul_limits (f := f) (t := t) (a := 1) (b := n) ht
+  simpa only [mul_one] using h
+
+noncomputable def K (n t1 t2 t3 : ℝ) : ℝ :=
+  ∫ a in t1..(t1 * n), ∫ b in t2..(t2 * n), ∫ c in t3..(t3 * n), heron a b c
+
+lemma K_scale {n t : ℝ} (ht : 0 < t) :
+    K n t t t = t ^ 5 * K n 1 1 1 := by
+  unfold K
+  rw [integral_mul_limits_one ht.ne']
+  have h2 : EqOn (fun a => ∫ b in t..(t * n), ∫ c in t..(t * n), heron (t * a) b c)
+      (fun a => t ^ 4 * ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a b c) (uIcc (1 : ℝ) n) := by
+    intro a _
+    dsimp only
+    rw [integral_mul_limits_one ht.ne']
+    have h3 : EqOn (fun b => ∫ c in t..(t * n), heron (t * a) (t * b) c)
+        (fun b => t ^ 3 * ∫ c in (1 : ℝ)..n, heron a b c) (uIcc (1 : ℝ) n) := by
+      intro b _
       dsimp only
-      rw [hz1, hz2, hz3]
+      rw [integral_mul_limits_one ht.ne']
+      simp_rw [heron_smul]
+      rw [intervalIntegral.integral_const_mul]
       ring
-    rw [hcongr, intervalIntegral.integral_const, smul_eq_mul]
+    rw [intervalIntegral.integral_congr h3, intervalIntegral.integral_const_mul]
     ring
-  · push Not at hn2
-    have hmax_pos : max 0 (n - 2) = n - 2 := max_eq_right (by linarith)
-    rw [hmax_pos]
-    have hI1 : ∀ a ∈ Set.Icc (1 : ℝ) n,
-        ∫ b in (1 : ℝ)..n, max 0 (n - a - b) = (max 0 (n - 1 - a)) ^ 2 / 2 := by
-      intro a ha
-      by_cases hle : a ≤ n - 1
-      · rw [max_eq_right (by linarith)]
-        rw [integral_max_zero_linear 1 n (n - a) hn (by linarith [ha.2]) (by linarith [ha.1])]
-        ring
-      · rw [max_eq_left (by linarith)]
-        have hc : (∫ b in (1 : ℝ)..n, max 0 (n - a - b)) = ∫ _b in (1 : ℝ)..n, (0 : ℝ) :=
-          intervalIntegral.integral_congr fun b hb => by
-            rw [Set.uIcc_of_le hn] at hb; exact max_eq_left (by linarith [hb.1])
-        rw [hc, intervalIntegral.integral_zero]
-        norm_num
-    have hI2 : ∀ a ∈ Set.Icc (1 : ℝ) n,
-        ∫ b in (1 : ℝ)..n, max 0 (a - b - 1) = (max 0 (a - 2)) ^ 2 / 2 := by
-      intro a ha
-      have heq : (fun b : ℝ => max 0 (a - b - 1)) = fun b => max 0 ((a - 1) - b) := by
-        ext b; congr 1; ring
-      rw [heq]
-      by_cases hle : 2 ≤ a
-      · rw [max_eq_right (by linarith)]
-        rw [integral_max_zero_linear 1 n (a - 1) hn (by linarith) (by linarith [ha.2])]
-        ring
-      · rw [max_eq_left (by linarith)]
-        have hc : (∫ b in (1 : ℝ)..n, max 0 ((a - 1) - b)) = ∫ _b in (1 : ℝ)..n, (0 : ℝ) :=
-          intervalIntegral.integral_congr fun b hb => by
-            rw [Set.uIcc_of_le hn] at hb; exact max_eq_left (by linarith [hb.1])
-        rw [hc, intervalIntegral.integral_zero]
-        norm_num
-    have hI3 : ∀ a ∈ Set.Icc (1 : ℝ) n,
-        ∫ b in (1 : ℝ)..n, max 0 (b - a - 1) = (max 0 (n - 1 - a)) ^ 2 / 2 := by
-      intro a ha
-      have heq : (fun b : ℝ => max 0 (b - a - 1)) = fun b => max 0 (b - (a + 1)) := by
-        ext b; congr 1; ring
-      rw [heq]
-      by_cases hle : a ≤ n - 1
-      · rw [max_eq_right (by linarith)]
-        have h := integral_max_zero_sub 1 n (a + 1) (by linarith [ha.1]) (by linarith)
-        rw [h]; ring
-      · rw [max_eq_left (by linarith)]
-        have hc : (∫ b in (1 : ℝ)..n, max 0 (b - (a + 1))) = ∫ _b in (1 : ℝ)..n, (0 : ℝ) :=
-          intervalIntegral.integral_congr fun b hb => by
-            rw [Set.uIcc_of_le hn] at hb; exact max_eq_left (by linarith [hb.2])
-        rw [hc, intervalIntegral.integral_zero]
-        norm_num
-    have houter : ∫ a in (1 : ℝ)..n, ((n - 1) ^ 2 - (∫ b in (1 : ℝ)..n, max 0 (n - a - b)) -
-        (∫ b in (1 : ℝ)..n, max 0 (a - b - 1)) - (∫ b in (1 : ℝ)..n, max 0 (b - a - 1))) =
-        ∫ a in (1 : ℝ)..n, ((n - 1) ^ 2 - (max 0 (n - 1 - a)) ^ 2 - (max 0 (a - 2)) ^ 2 / 2) := by
-      apply intervalIntegral.integral_congr
-      intro a ha
-      rw [Set.uIcc_of_le hn] at ha
-      dsimp only
-      rw [hI1 a ha, hI2 a ha, hI3 a ha]
-      ring
-    rw [houter]
-    have hcA : Continuous (fun a : ℝ => (max 0 (n - 1 - a)) ^ 2) := by fun_prop
-    have hcB : Continuous (fun a : ℝ => (max 0 (a - 2)) ^ 2 / 2) := by fun_prop
-    rw [intervalIntegral.integral_sub (intervalIntegrable_const.sub (hcA.intervalIntegrable 1 n))
-        (hcB.intervalIntegrable 1 n),
-      intervalIntegral.integral_sub intervalIntegrable_const (hcA.intervalIntegrable 1 n),
-      intervalIntegral.integral_const, smul_eq_mul]
-    have hA_val : ∫ a in (1 : ℝ)..n, (max 0 (n - 1 - a)) ^ 2 = (n - 2) ^ 3 / 3 := by
-      rw [← intervalIntegral.integral_add_adjacent_intervals
-        (hcA.intervalIntegrable 1 (n - 1)) (hcA.intervalIntegrable (n - 1) n)]
-      have hL : ∫ a in (1 : ℝ)..(n - 1), (max 0 (n - 1 - a)) ^ 2 = (n - 2) ^ 3 / 3 := by
-        have hcongr : ∫ a in (1 : ℝ)..(n - 1), (max 0 (n - 1 - a)) ^ 2 =
-            ∫ a in (1 : ℝ)..(n - 1), ((n - 1 - a) ^ 2) := by
-          apply intervalIntegral.integral_congr
-          intro a ha
-          rw [Set.uIcc_of_le (by linarith)] at ha
-          dsimp only
-          rw [max_eq_right (by linarith [ha.2])]
-        rw [hcongr, intervalIntegral.integral_comp_sub_left (fun x => x ^ 2) (n - 1),
-          integral_pow]
-        ring
-      have hR : ∫ a in (n - 1)..n, (max 0 (n - 1 - a)) ^ 2 = 0 := by
-        have hcongr : ∫ a in (n - 1)..n, (max 0 (n - 1 - a)) ^ 2 = ∫ _a in (n - 1)..n, (0 : ℝ) := by
-          apply intervalIntegral.integral_congr
-          intro a ha
-          rw [Set.uIcc_of_le (by linarith)] at ha
-          dsimp only
-          rw [max_eq_left (by linarith [ha.1]), zero_pow (by norm_num)]
-        rw [hcongr, intervalIntegral.integral_zero]
-      rw [hL, hR, add_zero]
-    have hB_val : ∫ a in (1 : ℝ)..n, (max 0 (a - 2)) ^ 2 / 2 = (n - 2) ^ 3 / 6 := by
-      rw [intervalIntegral.integral_div,
-        ← intervalIntegral.integral_add_adjacent_intervals
-          ((by fun_prop : Continuous fun a : ℝ => (max 0 (a - 2)) ^ 2).intervalIntegrable 1 2)
-          ((by fun_prop : Continuous fun a : ℝ => (max 0 (a - 2)) ^ 2).intervalIntegrable 2 n)]
-      have hL : ∫ a in (1 : ℝ)..2, (max 0 (a - 2)) ^ 2 = 0 := by
-        have hcongr : ∫ a in (1 : ℝ)..2, (max 0 (a - 2)) ^ 2 = ∫ _a in (1 : ℝ)..2, (0 : ℝ) := by
-          apply intervalIntegral.integral_congr
-          intro a ha
-          rw [Set.uIcc_of_le (by norm_num : (1 : ℝ) ≤ 2)] at ha
-          dsimp only
-          rw [max_eq_left (by linarith [ha.2]), zero_pow (by norm_num)]
-        rw [hcongr, intervalIntegral.integral_zero]
-      have hR : ∫ a in (2 : ℝ)..n, (max 0 (a - 2)) ^ 2 = (n - 2) ^ 3 / 3 := by
-        have hcongr : ∫ a in (2 : ℝ)..n, (max 0 (a - 2)) ^ 2 = ∫ a in (2 : ℝ)..n, ((a - 2) ^ 2) := by
-          apply intervalIntegral.integral_congr
-          intro a ha
-          rw [Set.uIcc_of_le hn2.le] at ha
-          dsimp only
-          rw [max_eq_right (by linarith [ha.1])]
-        rw [hcongr, intervalIntegral.integral_comp_sub_right (fun x => x ^ 2) 2, integral_pow]
-        ring
-      rw [hL, hR, zero_add]
-      ring
-    rw [hA_val, hB_val]
-    ring
-
--- Part 2: chordPrimitive z k = ∫ d in (-k)..k, √(z² - d²)
-private lemma chordPrimitive_eq_integral {z k : ℝ} (hz : 0 < z) (hk0 : 0 ≤ k) (hkz : k ≤ z) :
-    chordPrimitive z k = ∫ d in (-k)..k, Real.sqrt (z ^ 2 - d ^ 2) := by
-  let F : ℝ → ℝ := fun d => (d * Real.sqrt (z ^ 2 - d ^ 2) + z ^ 2 * Real.arcsin (d / z)) / 2
-  have hcont : ContinuousOn F (Set.Icc (-k) k) := by
-    refine Continuous.continuousOn ?_
-    unfold F
-    fun_prop
-  have hderiv : ∀ d ∈ Set.Ioo (-k) k, HasDerivAt F (Real.sqrt (z ^ 2 - d ^ 2)) d := by
-    intro d hd
-    have hd_abs : |d| < z := lt_of_lt_of_le (abs_lt.mpr hd) hkz
-    have hrad_pos : 0 < z ^ 2 - d ^ 2 := by
-      have : d ^ 2 < z ^ 2 := by
-        rw [← sq_abs d]
-        exact sq_lt_sq' (by linarith [abs_nonneg d]) hd_abs
-      linarith
-    have h1 : HasDerivAt (fun x : ℝ => z ^ 2 - x ^ 2) (-2 * d) d := by
-      have hsq : HasDerivAt (fun x : ℝ => x ^ 2) (2 * d) d := by
-        have := (hasDerivAt_id d).pow 2
-        have hval : (2 : ℕ) * d ^ (2 - 1) * 1 = 2 * d := by norm_num
-        rw [← hval]
-        exact this
-      have hsub := (hasDerivAt_const d (z ^ 2)).sub hsq
-      have hval : (0 : ℝ) - 2 * d = -2 * d := by ring
-      rw [← hval]
-      exact hsub
-    have hsqrt : HasDerivAt (fun x : ℝ => Real.sqrt (z ^ 2 - x ^ 2))
-        (-2 * d / (2 * Real.sqrt (z ^ 2 - d ^ 2))) d :=
-      h1.sqrt hrad_pos.ne'
-    have hmul : HasDerivAt (fun x : ℝ => x * Real.sqrt (z ^ 2 - x ^ 2))
-        (1 * Real.sqrt (z ^ 2 - d ^ 2) + d * (-2 * d / (2 * Real.sqrt (z ^ 2 - d ^ 2)))) d :=
-      (hasDerivAt_id d).mul hsqrt
-    have hdiv : HasDerivAt (fun x : ℝ => x / z) (1 / z) d :=
-      (hasDerivAt_id d).div_const z
-    have hdz1 : d / z ≠ -1 := by
-      intro h; have : d = -z := by field_simp [hz.ne'] at h; linarith
-      linarith [(abs_lt.mp hd_abs).1]
-    have hdz2 : d / z ≠ 1 := by
-      intro h; have : d = z := by field_simp [hz.ne'] at h; linarith
-      linarith [(abs_lt.mp hd_abs).2]
-    have harcsin : HasDerivAt (fun x : ℝ => Real.arcsin (x / z))
-        ((1 / Real.sqrt (1 - (d / z) ^ 2)) * (1 / z)) d := by
-      simpa only [Function.comp_def] using (Real.hasDerivAt_arcsin hdz1 hdz2).comp d hdiv
-    have hsum := (hmul.add (harcsin.const_mul (z ^ 2))).div_const 2
-    have hsqrt_div : Real.sqrt (1 - (d / z) ^ 2) = Real.sqrt (z ^ 2 - d ^ 2) / z := by
-      have heq : 1 - (d / z) ^ 2 = (z ^ 2 - d ^ 2) / z ^ 2 := by
-        field_simp [hz.ne']
-      rw [heq, Real.sqrt_div hrad_pos.le, Real.sqrt_sq hz.le]
-    have hval : (1 * Real.sqrt (z ^ 2 - d ^ 2) + d * (-2 * d / (2 * Real.sqrt (z ^ 2 - d ^ 2))) +
-        z ^ 2 * (1 / Real.sqrt (1 - (d / z) ^ 2) * (1 / z))) / 2 = Real.sqrt (z ^ 2 - d ^ 2) := by
-      rw [hsqrt_div]
-      set s := Real.sqrt (z ^ 2 - d ^ 2)
-      have hsq : s ^ 2 = z ^ 2 - d ^ 2 := Real.sq_sqrt hrad_pos.le
-      have hne : s ≠ 0 := (Real.sqrt_pos.mpr hrad_pos).ne'
-      have hterm1 : d * (-2 * d / (2 * s)) = -(d ^ 2) / s := by
-        rw [mul_div_assoc']; apply (div_eq_div_iff (mul_ne_zero two_ne_zero hne) hne).mpr; ring
-      have hterm2 : z ^ 2 * (1 / (s / z) * (1 / z)) = z ^ 2 / s := by
-        rw [one_div_div, mul_one_div, div_div, mul_comm s z, ← mul_div_assoc,
-          div_eq_div_iff (mul_ne_zero hz.ne' hne) hne]; ring
-      rw [one_mul, hterm1, hterm2]
-      apply (div_eq_iff two_ne_zero).mpr
-      apply (mul_right_cancel₀ hne)
-      have hlhs : (s + -(d ^ 2) / s + z ^ 2 / s) * s = s ^ 2 - d ^ 2 + z ^ 2 := by
-        rw [add_mul, add_mul, div_mul_cancel₀ _ hne, div_mul_cancel₀ _ hne]; ring
-      rw [hlhs]
-      linarith [hsq]
-    rw [← hval]
-    exact hsum
-  have hint : IntervalIntegrable (fun d => Real.sqrt (z ^ 2 - d ^ 2)) volume (-k) k :=
-    (by fun_prop : Continuous fun d : ℝ => Real.sqrt (z ^ 2 - d ^ 2)).intervalIntegrable _ _
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (by linarith : -k ≤ k) hcont hderiv hint
-  rw [hftc]
-  dsimp only [F, chordPrimitive]
-  rw [neg_div, Real.arcsin_neg, neg_sq]
+  rw [intervalIntegral.integral_congr h2, intervalIntegral.integral_const_mul]
   ring
 
--- Part 3: ∫_1^n ∫_1^n heron a b z = face n z for 1 ≤ z ≤ n
-private lemma face_eq_double_integral {n z : ℝ} (hz1 : 1 ≤ z) (hzn : z ≤ n) :
-    (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b z) = face n z := by
-  have hn1 : 1 ≤ n := le_trans hz1 hzn
-  have hz_pos : 0 < z := lt_of_lt_of_le zero_lt_one hz1
-  let G : ℝ → ℝ → ℝ := fun a s => if a + 1 ≤ s ∧ s ≤ a + n then heron a (s - a) z else 0
-  have hinner : ∀ a ∈ Set.Icc (1 : ℝ) n,
-      (∫ b in (1 : ℝ)..n, heron a b z) = ∫ s in (2 : ℝ)..(2 * n), G a s := by
-    intro a ha
-    have hshift : (∫ b in (1 : ℝ)..n, heron a b z) = ∫ s in (a + 1)..(a + n), heron a (s - a) z := by
-      have h := intervalIntegral.integral_comp_sub_right (fun b => heron a b z) a (a := a + 1) (b := a + n)
-      simpa [add_sub_cancel_left] using h.symm
-    rw [hshift]
-    have hG_int : ∀ u v : ℝ, IntervalIntegrable (G a) volume u v := by
-      intro u v
-      have hcont : Continuous (fun s => heron a (s - a) z) :=
-        continuous_heron.comp (continuous_const.prodMk ((continuous_id.sub continuous_const).prodMk continuous_const))
-      have hmeas : Measurable (G a) :=
-        Measurable.ite ((measurableSet_le measurable_const measurable_id).inter
-          (measurableSet_le measurable_id measurable_const)) hcont.measurable measurable_const
-      refine (hcont.intervalIntegrable u v).mono_fun' hmeas.aestronglyMeasurable
-        (Eventually.of_forall fun s => ?_)
-      dsimp only [G]; split_ifs
-      · rw [Real.norm_eq_abs, abs_of_nonneg (by unfold heron; positivity)]
-      · rw [norm_zero]; unfold heron; positivity
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hG_int 2 (a + 1)) (hG_int (a + 1) (2 * n)),
-      ← intervalIntegral.integral_add_adjacent_intervals (hG_int (a + 1) (a + n)) (hG_int (a + n) (2 * n))]
-    have hL : ∫ s in (2 : ℝ)..(a + 1), G a s = 0 := by
-      rw [intervalIntegral.integral_of_le (by linarith [ha.1]), integral_Ioc_eq_integral_Ioo]
-      have hae : ∀ᵐ s ∂volume.restrict (Ioo 2 (a + 1)), G a s = 0 := by
-        filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-        dsimp only [G]; rw [if_neg]; rintro ⟨h1, _⟩; linarith [hs.2]
-      rw [integral_congr_ae hae, integral_zero]
-    have hR : ∫ s in (a + n)..(2 * n), G a s = 0 := by
-      rw [intervalIntegral.integral_of_le (by linarith [ha.2]), integral_Ioc_eq_integral_Ioo]
-      have hae : ∀ᵐ s ∂volume.restrict (Ioo (a + n) (2 * n)), G a s = 0 := by
-        filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-        dsimp only [G]; rw [if_neg]; rintro ⟨_, h2⟩; linarith [hs.1]
-      rw [integral_congr_ae hae, integral_zero]
-    have hM : ∫ s in (a + 1)..(a + n), G a s = ∫ s in (a + 1)..(a + n), heron a (s - a) z := by
-      apply intervalIntegral.integral_congr
-      intro s hs
-      rw [Set.uIcc_of_le (by linarith)] at hs
-      dsimp only [G]; rw [if_pos ⟨hs.1, hs.2⟩]
-    rw [hL, hR, hM, zero_add, add_zero]
-  have hstep1 : (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b z) =
-      ∫ a in (1 : ℝ)..n, ∫ s in (2 : ℝ)..(2 * n), G a s := by
-    apply intervalIntegral.integral_congr
-    intro a ha
-    rw [Set.uIcc_of_le hn1] at ha
-    exact hinner a ha
-  rw [hstep1]
-  -- Swap integrals over [1, n] and [2, 2n]
-  have hswap : (∫ a in (1 : ℝ)..n, ∫ s in (2 : ℝ)..(2 * n), G a s) =
-      ∫ s in (2 : ℝ)..(2 * n), ∫ a in (1 : ℝ)..n, G a s := by
-    rw [intervalIntegral.integral_of_le hn1, intervalIntegral.integral_of_le (by linarith)]
-    simp_rw [intervalIntegral.integral_of_le (by linarith : (2 : ℝ) ≤ 2 * n),
-      intervalIntegral.integral_of_le hn1]
-    have hint_prod : Integrable (Function.uncurry G) ((volume.restrict (Ioc 1 n)).prod (volume.restrict (Ioc 2 (2 * n)))) := by
-      have hcont : Continuous (fun p : ℝ × ℝ => heron p.1 (p.2 - p.1) z) :=
-        continuous_heron.comp (continuous_fst.prodMk ((continuous_snd.sub continuous_fst).prodMk continuous_const))
-      have hmeas : Measurable (Function.uncurry G) :=
-        Measurable.ite ((measurableSet_le (measurable_fst.add measurable_const) measurable_snd).inter
-          (measurableSet_le measurable_snd (measurable_fst.add measurable_const))) hcont.measurable measurable_const
-      obtain ⟨M, hM⟩ := (isCompact_Icc.prod isCompact_Icc).exists_bound_of_continuousOn
-        (s := Set.Icc (1 : ℝ) n ×ˢ Set.Icc (2 : ℝ) (2 * n)) hcont.continuousOn
-      have hfin : IsFiniteMeasure ((volume.restrict (Ioc 1 n)).prod (volume.restrict (Ioc 2 (2 * n)))) := by
-        have : Fact (volume (Ioc (1 : ℝ) n) < ⊤) := ⟨by rw [Real.volume_Ioc]; exact ENNReal.ofReal_lt_top⟩
-        have : Fact (volume (Ioc (2 : ℝ) (2 * n)) < ⊤) := ⟨by rw [Real.volume_Ioc]; exact ENNReal.ofReal_lt_top⟩
-        infer_instance
-      refine Integrable.mono' (integrable_const (max M 0)) hmeas.aestronglyMeasurable ?_
-      rw [Measure.prod_restrict]
-      filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with p hp
-      dsimp only [Function.uncurry, G]
-      split_ifs
-      · exact (hM p ⟨⟨hp.1.1.le, hp.1.2⟩, ⟨hp.2.1.le, hp.2.2⟩⟩).trans (le_max_left _ _)
-      · rw [norm_zero]; exact le_max_right _ _
-    exact MeasureTheory.integral_integral_swap hint_prod
-  rw [hswap]
-  -- Evaluate inner integral for each s ∈ [2, 2n]
-  have hinner_s : ∀ s ∈ Set.Icc (2 : ℝ) (2 * n),
-      (∫ a in (1 : ℝ)..n, G a s) =
-        if s < max z 2 then 0 else
-          Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8 := by
-    intro s hs
-    by_cases hsz : s < max z 2
-    · rw [if_pos hsz]
-      have hsz' : s < z := by
-        rcases le_or_gt z 2 with h | h
-        · rw [max_eq_right h] at hsz; linarith [hs.1]
-        · rw [max_eq_left h.le] at hsz; exact hsz
-      have hzero : ∫ a in (1 : ℝ)..n, G a s = ∫ _a in (1 : ℝ)..n, (0 : ℝ) := by
-        apply intervalIntegral.integral_congr
-        intro a ha
-        rw [Set.uIcc_of_le hn1] at ha
-        dsimp only [G]
-        split_ifs with hcond
-        · unfold heron
-          have hrad : (a + (s - a) + z) * (-a + (s - a) + z) * (a - (s - a) + z) * (a + (s - a) - z) ≤ 0 := by
-            have h1 : 0 < a + (s - a) + z := by linarith [hs.1]
-            have h2 : 0 < -a + (s - a) + z := by linarith [hcond.1]
-            have h3 : 0 < a - (s - a) + z := by linarith [ha.1]
-            have h4 : a + (s - a) - z < 0 := by linarith
-            nlinarith [mul_pos (mul_pos h1 h2) h3]
-          rw [Real.sqrt_eq_zero_of_nonpos hrad, zero_div]
-        · rfl
-      rw [hzero, intervalIntegral.integral_zero]
-    · rw [if_neg hsz]
-      push Not at hsz
-      have hzs : z ≤ s := le_trans (le_max_left _ _) hsz
-      set lo : ℝ := max 1 (s - n)
-      set hi : ℝ := min n (s - 1)
-      have hlo1 : 1 ≤ lo := le_max_left _ _
-      have hhin : hi ≤ n := min_le_left _ _
-      have hlohi : lo ≤ hi := max_le (le_min hn1 (by linarith [hs.1])) (le_min (by linarith [hs.2]) (by linarith [hn1]))
-      have hG_int : ∀ u v : ℝ, IntervalIntegrable (fun a => G a s) volume u v := by
-        intro u v
-        have hcont : Continuous (fun a => heron a (s - a) z) :=
-          continuous_heron.comp (continuous_id.prodMk ((continuous_const.sub continuous_id).prodMk continuous_const))
-        have hmeas : Measurable (fun a => G a s) :=
-          Measurable.ite ((measurableSet_le (measurable_id.add measurable_const) measurable_const).inter
-            (measurableSet_le measurable_const (measurable_id.add measurable_const))) hcont.measurable measurable_const
-        refine (hcont.intervalIntegrable u v).mono_fun' hmeas.aestronglyMeasurable
-          (Eventually.of_forall fun a => ?_)
-        dsimp only [G]; split_ifs
-        · rw [Real.norm_eq_abs, abs_of_nonneg (by unfold heron; positivity)]
-        · rw [norm_zero]; unfold heron; positivity
-      have hsplit : ∫ a in (1 : ℝ)..n, G a s =
-          (∫ a in (1 : ℝ)..lo, G a s) + (∫ a in lo..hi, G a s) + ∫ a in hi..n, G a s := by
-        rw [intervalIntegral.integral_add_adjacent_intervals (hG_int 1 lo) (hG_int lo hi),
-          intervalIntegral.integral_add_adjacent_intervals (hG_int 1 hi) (hG_int hi n)]
-      have hL : ∫ a in (1 : ℝ)..lo, G a s = 0 := by
-        rw [intervalIntegral.integral_of_le hlo1, integral_Ioc_eq_integral_Ioo]
-        have hae : ∀ᵐ a ∂volume.restrict (Ioo 1 lo), G a s = 0 := by
-          filter_upwards [ae_restrict_mem measurableSet_Ioo] with a ha
-          dsimp only [G]; rw [if_neg]; rintro ⟨_, h2⟩
-          rcases le_or_gt 1 (s - n) with h | h
-          · have : lo = s - n := max_eq_right h; linarith [ha.2]
-          · have : lo = 1 := max_eq_left h.le; linarith [ha.1, ha.2]
-        rw [integral_congr_ae hae, integral_zero]
-      have hR : ∫ a in hi..n, G a s = 0 := by
-        rw [intervalIntegral.integral_of_le hhin, integral_Ioc_eq_integral_Ioo]
-        have hae : ∀ᵐ a ∂volume.restrict (Ioo hi n), G a s = 0 := by
-          filter_upwards [ae_restrict_mem measurableSet_Ioo] with a ha
-          dsimp only [G]; rw [if_neg]; rintro ⟨h1, _⟩
-          rcases le_or_gt n (s - 1) with h | h
-          · have : hi = n := min_eq_left h; linarith [ha.1, ha.2]
-          · have : hi = s - 1 := min_eq_right h.le; linarith [ha.1]
-        rw [integral_congr_ae hae, integral_zero]
-      have hM : ∫ a in lo..hi, G a s = ∫ a in lo..hi, heron a (s - a) z := by
-        apply intervalIntegral.integral_congr
-        intro a ha
-        rw [Set.uIcc_of_le hlohi] at ha
-        dsimp only [G]
-        rw [if_pos ⟨by linarith [ha.2, min_le_right n (s - 1)], by linarith [ha.1, le_max_right 1 (s - n)]⟩]
-      rw [hsplit, hL, hR, hM, zero_add, add_zero]
-      -- Substitute d = 2 * a - s
-      set K : ℝ := min (s - 2) (2 * n - s)
-      have hK0 : 0 ≤ K := le_min (by linarith [hs.1]) (by linarith [hs.2])
-      have h2lo : 2 * lo - s = -K := by
-        dsimp only [lo, K]
-        rcases le_total 1 (s - n) with h | h
-        · rw [max_eq_right h, min_eq_right (by linarith)]; ring
-        · rw [max_eq_left h, min_eq_left (by linarith)]; ring
-      have h2hi : 2 * hi - s = K := by
-        dsimp only [hi, K]
-        rcases le_total n (s - 1) with h | h
-        · rw [min_eq_left h, min_eq_right (by linarith)]
-        · rw [min_eq_right h, min_eq_left (by linarith)]; ring
-      have hsub_d : ∫ a in lo..hi, heron a (s - a) z =
-          (1 / 2 : ℝ) * ∫ d in (-K)..K, heron ((d + s) / 2) ((s - d) / 2) z := by
-        have h := intervalIntegral.integral_comp_mul_sub
-          (fun d => heron ((d + s) / 2) ((s - d) / 2) z) (a := lo) (b := hi) (c := (2 : ℝ)) (by norm_num) s
-        rw [h2lo, h2hi, smul_eq_mul] at h
-        have hcongr : ∫ a in lo..hi, heron ((2 * a - s + s) / 2) ((s - (2 * a - s)) / 2) z =
-            ∫ a in lo..hi, heron a (s - a) z := by
-          apply intervalIntegral.integral_congr
-          intro a _; dsimp only; rw [show (2 * a - s + s) / 2 = a by ring, show (s - (2 * a - s)) / 2 = s - a by ring]
-        rw [hcongr] at h
-        rw [h]; ring
-      rw [hsub_d]
-      -- Simplify heron ((d + s) / 2) ((s - d) / 2) z = √((s² - z²)(z² - d²)) / 4
-      have hheron_d : ∀ d : ℝ, heron ((d + s) / 2) ((s - d) / 2) z =
-          Real.sqrt ((s ^ 2 - z ^ 2) * (z ^ 2 - d ^ 2)) / 4 := by
-        intro d; unfold heron; congr 2; ring
-      simp_rw [hheron_d]
-      set k : ℝ := spanAt n z s
-      have hk_eq : k = min z K := rfl
-      have hk0 : 0 ≤ k := le_min hz_pos.le hK0
-      have hkz : k ≤ z := min_le_left _ _
-      have hkK : k ≤ K := min_le_right _ _
-      have hcont_d : Continuous (fun d : ℝ => Real.sqrt ((s ^ 2 - z ^ 2) * (z ^ 2 - d ^ 2)) / 4) := by fun_prop
-      rw [← intervalIntegral.integral_add_adjacent_intervals (hcont_d.intervalIntegrable (-K) (-k))
-          (hcont_d.intervalIntegrable (-k) K),
-        ← intervalIntegral.integral_add_adjacent_intervals (hcont_d.intervalIntegrable (-k) k)
-          (hcont_d.intervalIntegrable k K)]
-      have hs2_ge : 0 ≤ s ^ 2 - z ^ 2 := by nlinarith
-      have hd_left : ∫ d in (-K)..(-k), Real.sqrt ((s ^ 2 - z ^ 2) * (z ^ 2 - d ^ 2)) / 4 = 0 := by
-        rcases le_or_gt z K with h | h
-        · have hk_z : k = z := min_eq_left h
-          have hcongr : ∫ d in (-K)..(-k), Real.sqrt ((s ^ 2 - z ^ 2) * (z ^ 2 - d ^ 2)) / 4 =
-              ∫ _d in (-K)..(-k), (0 : ℝ) := by
-            apply intervalIntegral.integral_congr
-            intro d hd
-            rw [Set.uIcc_of_le (by linarith)] at hd
-            have hzd : z ^ 2 - d ^ 2 ≤ 0 := by nlinarith [hd.2, hk_z]
-            dsimp only
-            rw [Real.sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hs2_ge hzd), zero_div]
-          rw [hcongr, intervalIntegral.integral_zero]
-        · have hk_K : k = K := min_eq_right h.le
-          rw [hk_K, intervalIntegral.integral_same]
-      have hd_right : ∫ d in k..K, Real.sqrt ((s ^ 2 - z ^ 2) * (z ^ 2 - d ^ 2)) / 4 = 0 := by
-        rcases le_or_gt z K with h | h
-        · have hk_z : k = z := min_eq_left h
-          have hcongr : ∫ d in k..K, Real.sqrt ((s ^ 2 - z ^ 2) * (z ^ 2 - d ^ 2)) / 4 =
-              ∫ _d in k..K, (0 : ℝ) := by
-            apply intervalIntegral.integral_congr
-            intro d hd
-            rw [Set.uIcc_of_le hkK] at hd
-            have hzd : z ^ 2 - d ^ 2 ≤ 0 := by nlinarith [hd.1, hk_z]
-            dsimp only
-            rw [Real.sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hs2_ge hzd), zero_div]
-          rw [hcongr, intervalIntegral.integral_zero]
-        · have hk_K : k = K := min_eq_right h.le
-          rw [hk_K, intervalIntegral.integral_same]
-      rw [hd_left, hd_right, zero_add, add_zero]
-      have hd_mid : ∫ d in (-k)..k, Real.sqrt ((s ^ 2 - z ^ 2) * (z ^ 2 - d ^ 2)) / 4 =
-          Real.sqrt (s ^ 2 - z ^ 2) * (∫ d in (-k)..k, Real.sqrt (z ^ 2 - d ^ 2)) / 4 := by
-        rw [intervalIntegral.integral_div, ← intervalIntegral.integral_const_mul]
-        congr 1
-        apply intervalIntegral.integral_congr
-        intro d _
-        exact Real.sqrt_mul hs2_ge _
-      rw [hd_mid, ← chordPrimitive_eq_integral hz_pos hk0 hkz]
-      ring
-  have hstep2 : ∫ s in (2 : ℝ)..(2 * n), ∫ a in (1 : ℝ)..n, G a s =
-      ∫ s in (2 : ℝ)..(2 * n), if s < max z 2 then 0 else
-        Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8 := by
-    apply intervalIntegral.integral_congr
-    intro s hs
-    rw [Set.uIcc_of_le (by linarith)] at hs
-    exact hinner_s s hs
-  rw [hstep2]
-  have hcont_face : Continuous (fun s => Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8) := by
-    unfold chordPrimitive spanAt; fun_prop
-  have hint_ite : ∀ u v : ℝ, IntervalIntegrable
-      (fun s => if s < max z 2 then 0 else Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8)
-      volume u v := by
-    intro u v
-    have hmeas : Measurable (fun s => if s < max z 2 then 0 else
-        Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8) :=
-      Measurable.ite (measurableSet_lt measurable_id measurable_const) measurable_const hcont_face.measurable
-    refine (hcont_face.norm.intervalIntegrable u v).mono_fun' hmeas.aestronglyMeasurable
-      (Eventually.of_forall fun s => ?_)
-    dsimp only
-    split_ifs
-    · rw [norm_zero]; exact norm_nonneg _
-    · exact le_rfl
-  rw [← intervalIntegral.integral_add_adjacent_intervals
-    (hint_ite 2 (max z 2)) (hint_ite (max z 2) (2 * n))]
-  have hL : ∫ s in (2 : ℝ)..(max z 2), (if s < max z 2 then 0 else
-      Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8) = 0 := by
-    rw [intervalIntegral.integral_of_le (le_max_right z 2), integral_Ioc_eq_integral_Ioo]
-    have hae : ∀ᵐ s ∂volume.restrict (Ioo 2 (max z 2)),
-        (if s < max z 2 then 0 else Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8) = 0 := by
-      filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-      rw [if_pos hs.2]
-    rw [integral_congr_ae hae, integral_zero]
-  have hR : ∫ s in (max z 2)..(2 * n), (if s < max z 2 then 0 else
-      Real.sqrt (s ^ 2 - z ^ 2) * chordPrimitive z (spanAt n z s) / 8) = face n z := by
-    unfold face
-    rw [← intervalIntegral.integral_div]
-    apply intervalIntegral.integral_congr
-    intro s hs
-    rw [Set.uIcc_of_le (max_le (by linarith) (by linarith))] at hs
-    dsimp only
-    rw [if_neg (not_lt.mpr hs.1)]
-  rw [hL, hR, zero_add]
+lemma tendsto_slope_K_left (n : ℝ) :
+    Tendsto (fun t => (t - 1)⁻¹ * (K n t t t - K n 1 1 1)) (𝓝[≠] 1) (𝓝 (5 * K n 1 1 1)) := by
+  have hd0 : HasDerivAt (fun t : ℝ => t ^ 5 * K n 1 1 1) (5 * K n 1 1 1) 1 := by
+    have h := ((hasDerivAt_id (1 : ℝ)).pow 5).mul_const (K n 1 1 1)
+    simpa using h
+  have hd : HasDerivAt (fun t => K n t t t) (5 * K n 1 1 1) 1 := by
+    apply hd0.congr_of_eventuallyEq
+    exact Filter.eventually_of_mem (Ioi_mem_nhds zero_lt_one) (fun t ht => K_scale ht)
+  have hslope := hasDerivAt_iff_tendsto_slope.mp hd
+  have hslope_eq : slope (fun t => K n t t t) 1 =
+      fun t => (t - 1)⁻¹ * (K n t t t - K n 1 1 1) := by
+    ext t
+    rw [slope_def_module, smul_eq_mul]
+  rwa [hslope_eq] at hslope
 
--- Part 4: Euler homogeneity identity 5 * ∫∫∫ heron = 3 * (n * face n n - face n 1)
-private lemma integral_heron_swap {p₁ q₁ p₂ q₂ : ℝ} (F : ℝ → ℝ → ℝ)
-    (hF : Continuous (Function.uncurry F)) :
-    (∫ a in p₁..q₁, ∫ b in p₂..q₂, F a b) = ∫ b in p₂..q₂, ∫ a in p₁..q₁, F a b := by
-  have hle_swap : ∀ (a₁ b₁ a₂ b₂ : ℝ), a₁ ≤ b₁ → a₂ ≤ b₂ →
-      (∫ a in a₁..b₁, ∫ b in a₂..b₂, F a b) = ∫ b in a₂..b₂, ∫ a in a₁..b₁, F a b := by
-    intro a₁ b₁ a₂ b₂ h1 h2
-    rw [intervalIntegral.integral_of_le h1, intervalIntegral.integral_of_le h2]
-    simp_rw [intervalIntegral.integral_of_le h2, intervalIntegral.integral_of_le h1]
-    have hint : Integrable (Function.uncurry F)
-        ((volume.restrict (Ioc a₁ b₁)).prod (volume.restrict (Ioc a₂ b₂))) := by
-      have hfin : IsFiniteMeasure ((volume.restrict (Ioc a₁ b₁)).prod (volume.restrict (Ioc a₂ b₂))) := by
-        have : Fact (volume (Ioc a₁ b₁) < ⊤) := ⟨by rw [Real.volume_Ioc]; exact ENNReal.ofReal_lt_top⟩
-        have : Fact (volume (Ioc a₂ b₂) < ⊤) := ⟨by rw [Real.volume_Ioc]; exact ENNReal.ofReal_lt_top⟩
-        infer_instance
-      obtain ⟨M, hM⟩ := (isCompact_Icc.prod isCompact_Icc).exists_bound_of_continuousOn
-        (s := Set.Icc a₁ b₁ ×ˢ Set.Icc a₂ b₂) hF.continuousOn
-      refine Integrable.mono' (integrable_const (max M 0)) hF.measurable.aestronglyMeasurable ?_
-      rw [Measure.prod_restrict]
-      filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with p hp
-      exact (hM p ⟨Set.Ioc_subset_Icc_self hp.1, Set.Ioc_subset_Icc_self hp.2⟩).trans (le_max_left _ _)
-    exact MeasureTheory.integral_integral_swap hint
-  rcases le_total p₁ q₁ with h1 | h1 <;> rcases le_total p₂ q₂ with h2 | h2
-  · exact hle_swap p₁ q₁ p₂ q₂ h1 h2
-  · rw [intervalIntegral.integral_symm q₂ p₂]
-    simp_rw [intervalIntegral.integral_symm q₂ p₂, intervalIntegral.integral_neg]
-    congr 1
-    exact hle_swap p₁ q₁ q₂ p₂ h1 h2
-  · rw [intervalIntegral.integral_symm q₁ p₁]
-    simp_rw [intervalIntegral.integral_symm q₁ p₁, intervalIntegral.integral_neg]
-    congr 1
-    exact hle_swap q₁ p₁ p₂ q₂ h1 h2
-  · rw [intervalIntegral.integral_symm q₁ p₁, intervalIntegral.integral_symm q₂ p₂]
-    simp_rw [intervalIntegral.integral_symm q₂ p₂, intervalIntegral.integral_symm q₁ p₁,
-      intervalIntegral.integral_neg, neg_neg]
-    exact hle_swap q₁ p₁ q₂ p₂ h1 h2
-
-private lemma continuous_double_heron (p q : ℝ) :
-    Continuous (fun c : ℝ => ∫ a in p..q, ∫ b in p..q, heron a b c) := by
-  rw [continuous_iff_continuousAt]
-  intro c₀
-  rw [Metric.continuousAt_iff]
-  intro ε hε
-  have hcomp : IsCompact (uIcc p q ×ˢ (uIcc p q ×ˢ Set.Icc (c₀ - 1) (c₀ + 1))) :=
-    isCompact_uIcc.prod (isCompact_uIcc.prod isCompact_Icc)
-  have huc := hcomp.uniformContinuousOn_of_continuous continuous_heron.continuousOn
-  rw [Metric.uniformContinuousOn_iff] at huc
-  set L : ℝ := |q - p| ^ 2 + 1
-  have hL : 0 < L := by positivity
-  obtain ⟨δ, hδ, hδ_uc⟩ := huc (ε / L) (div_pos hε hL)
-  refine ⟨min 1 δ, lt_min zero_lt_one hδ, fun c hc => ?_⟩
-  rw [Real.dist_eq] at hc ⊢
-  have hc1 : |c - c₀| < 1 := lt_of_lt_of_le hc (min_le_left _ _)
-  have hcδ : |c - c₀| < δ := lt_of_lt_of_le hc (min_le_right _ _)
-  have hint_b : ∀ a c', IntervalIntegrable (fun b => heron a b c') volume p q :=
-    fun a c' => (continuous_heron.comp (continuous_const.prodMk (continuous_id.prodMk continuous_const))).intervalIntegrable p q
-  have hint_a : ∀ c', IntervalIntegrable (fun a => ∫ b in p..q, heron a b c') volume p q := by
-    intro c'
-    have hcont_a : Continuous (fun a => ∫ b in p..q, heron a b c') := by
-      -- Continuous on compact via parametric bound
-      rw [continuous_iff_continuousAt]
-      intro a₀
-      rw [Metric.continuousAt_iff]
-      intro η hη
-      have hcomp' : IsCompact (Set.Icc (a₀ - 1) (a₀ + 1) ×ˢ (uIcc p q ×ˢ Set.Icc c' c')) :=
-        isCompact_Icc.prod (isCompact_uIcc.prod isCompact_Icc)
-      have huc' := hcomp'.uniformContinuousOn_of_continuous continuous_heron.continuousOn
-      rw [Metric.uniformContinuousOn_iff] at huc'
-      set L' : ℝ := |q - p| + 1
-      have hL' : 0 < L' := by positivity
-      obtain ⟨δ', hδ', hδ'_uc⟩ := huc' (η / L') (div_pos hη hL')
-      refine ⟨min 1 δ', lt_min zero_lt_one hδ', fun a ha => ?_⟩
-      rw [Real.dist_eq] at ha ⊢
-      rw [← intervalIntegral.integral_sub (hint_b a c') (hint_b a₀ c')]
-      have hbd : ‖∫ b in p..q, (heron a b c' - heron a₀ b c')‖ ≤ (η / L') * |q - p| := by
-        apply intervalIntegral.norm_integral_le_of_norm_le_const
-        intro b hb
-        rw [Real.norm_eq_abs, ← Real.dist_eq]
-        refine (hδ'_uc (a, b, c') ⟨⟨by linarith [(abs_lt.mp (lt_of_lt_of_le ha (min_le_left _ _))).1],
-            by linarith [(abs_lt.mp (lt_of_lt_of_le ha (min_le_left _ _))).2]⟩,
-            Set.Ioc_subset_Icc_self hb, ⟨le_rfl, le_rfl⟩⟩
-          (a₀, b, c') ⟨⟨by linarith, by linarith⟩, Set.Ioc_subset_Icc_self hb, ⟨le_rfl, le_rfl⟩⟩ ?_).le
-        rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_self, max_self, max_eq_left dist_nonneg, Real.dist_eq]
-        exact lt_of_lt_of_le ha (min_le_right _ _)
-      rw [Real.norm_eq_abs] at hbd
-      have hmul : (η / L') * |q - p| < η := by
-        rw [div_mul_eq_mul_div, div_lt_iff₀ hL']
-        nlinarith [abs_nonneg (q - p)]
-      linarith
-    exact hcont_a.intervalIntegrable p q
-  rw [← intervalIntegral.integral_sub (hint_a c) (hint_a c₀)]
-  have hbd : ‖∫ a in p..q, ((∫ b in p..q, heron a b c) - (∫ b in p..q, heron a b c₀))‖ ≤
-      ((ε / L) * |q - p|) * |q - p| := by
-    apply intervalIntegral.norm_integral_le_of_norm_le_const
-    intro a ha
-    rw [← intervalIntegral.integral_sub (hint_b a c) (hint_b a c₀)]
-    apply intervalIntegral.norm_integral_le_of_norm_le_const
-    intro b hb
-    rw [Real.norm_eq_abs, ← Real.dist_eq]
-    refine (hδ_uc (a, b, c) ⟨Set.Ioc_subset_Icc_self ha, Set.Ioc_subset_Icc_self hb,
-        ⟨by linarith [(abs_lt.mp hc1).1], by linarith [(abs_lt.mp hc1).2]⟩⟩
-      (a, b, c₀) ⟨Set.Ioc_subset_Icc_self ha, Set.Ioc_subset_Icc_self hb,
-        ⟨by linarith, by linarith⟩⟩ ?_).le
-    rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_self, max_eq_right dist_nonneg,
-      max_eq_right dist_nonneg, Real.dist_eq]
-    exact hcδ
-  rw [Real.norm_eq_abs] at hbd
-  have hmul : (ε / L) * |q - p| * |q - p| < ε := by
-    have h1 : (ε / L) * |q - p| * |q - p| = ε * |q - p| ^ 2 / L := by ring
-    rw [h1, div_lt_iff₀ hL]
-    nlinarith [sq_nonneg |q - p|]
-  linarith
-
-private lemma hasDerivAt_scaled_integral {n : ℝ} (_hn : 1 ≤ n)
-    (G : ℝ → ℝ) (hG : Continuous G) :
-    HasDerivAt (fun lam : ℝ => ∫ x in lam..(lam * n), G x) (n * G n - G 1) 1 := by
-  have h1 : HasDerivAt (fun lam : ℝ => ∫ x in (0 : ℝ)..(lam * n), G x) (G (1 * n) * n) 1 := by
-    have hftc := intervalIntegral.integral_hasDerivAt_right (hG.intervalIntegrable 0 (1 * n))
-      (hG.stronglyMeasurableAtFilter volume (𝓝 (1 * n))) hG.continuousAt
-    have hlin : HasDerivAt (fun lam : ℝ => lam * n) n 1 := by
-      simpa using (hasDerivAt_id (1 : ℝ)).mul_const n
-    exact hftc.comp 1 hlin
-  have h2 : HasDerivAt (fun lam : ℝ => ∫ x in (0 : ℝ)..lam, G x) (G 1) 1 :=
-    intervalIntegral.integral_hasDerivAt_right (hG.intervalIntegrable 0 1)
-      (hG.stronglyMeasurableAtFilter volume (𝓝 1)) hG.continuousAt
-  have hsub := h1.sub h2
-  have hsub' : HasDerivAt (fun lam : ℝ => ∫ x in lam..(lam * n), G x) (G (1 * n) * n - G 1) 1 :=
-    hsub.congr_of_eventuallyEq (Eventually.of_forall fun lam =>
-      (intervalIntegral.integral_interval_sub_left (hG.intervalIntegrable 0 (lam * n))
-        (hG.intervalIntegrable 0 lam)).symm)
-  have hval : G (1 * n) * n - G 1 = n * G n - G 1 := by rw [one_mul, mul_comm]
-  rw [hval] at hsub'
-  exact hsub'
-
-private lemma continuous_param_int {α : Type*} [MetricSpace α] [ProperSpace α]
-    (p q : ℝ) (F : α → ℝ → ℝ) (hF : Continuous (Function.uncurry F)) :
-    Continuous (fun a : α => ∫ b in p..q, F a b) := by
-  rw [continuous_iff_continuousAt]
-  intro a₀
-  rw [Metric.continuousAt_iff]
-  intro ε hε
-  have hcomp : IsCompact (Metric.closedBall a₀ 1 ×ˢ uIcc p q) :=
-    (isCompact_closedBall a₀ 1).prod isCompact_uIcc
-  have huc := hcomp.uniformContinuousOn_of_continuous hF.continuousOn
-  rw [Metric.uniformContinuousOn_iff] at huc
-  set L : ℝ := |q - p| + 1
-  have hL : 0 < L := by positivity
-  obtain ⟨δ, hδ, hδ_uc⟩ := huc (ε / L) (div_pos hε hL)
-  refine ⟨min 1 δ, lt_min zero_lt_one hδ, fun a ha => ?_⟩
-  rw [Real.dist_eq]
-  have hint : ∀ a', IntervalIntegrable (F a') volume p q :=
-    fun a' => (hF.comp (continuous_const.prodMk continuous_id)).intervalIntegrable p q
-  rw [← intervalIntegral.integral_sub (hint a) (hint a₀)]
-  have hbd : ‖∫ b in p..q, (F a b - F a₀ b)‖ ≤ (ε / L) * |q - p| := by
-    apply intervalIntegral.norm_integral_le_of_norm_le_const
-    intro b hb
-    rw [Real.norm_eq_abs, ← Real.dist_eq]
-    refine (hδ_uc (a, b) ⟨Metric.mem_closedBall.mpr (lt_of_lt_of_le ha (min_le_left _ _)).le,
-        Set.Ioc_subset_Icc_self hb⟩
-      (a₀, b) ⟨Metric.mem_closedBall_self zero_le_one, Set.Ioc_subset_Icc_self hb⟩ ?_).le
-    rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg]
-    exact lt_of_lt_of_le ha (min_le_right _ _)
-  rw [Real.norm_eq_abs] at hbd
-  have hmul : (ε / L) * |q - p| < ε := by
-    rw [div_mul_eq_mul_div, div_lt_iff₀ hL]
-    nlinarith [abs_nonneg (q - p)]
-  linarith
-
-private noncomputable def heronJ (n u v w : ℝ) : ℝ :=
-  ∫ a in u..(u * n), ∫ b in v..(v * n), ∫ c in w..(w * n), heron a b c
-
-private lemma heron_piece_half2 {n ε M M' u0 v0 : ℝ} (hn : 1 ≤ n) (hε : 0 < ε) (hM' : 0 < M')
-    (hM_ge : max M 0 ≤ M')
-    (hM : ∀ x ∈ Set.Icc (0 : ℝ) (2 * n) ×ˢ (Set.Icc (0 : ℝ) (2 * n) ×ˢ Set.Icc (0 : ℝ) (2 * n)),
-      ‖heron x.1 x.2.1 x.2.2‖ ≤ M)
-    (hu_pos : 0 < u0) (hu_le2 : u0 ≤ 2) (hv_pos : 0 < v0) (hv_le2 : v0 ≤ 2)
-    (hu_eps : |u0 - 1| < ε / (8 * (n + 1) ^ 2 * M' * (2 * n)))
-    (hv_eps : |v0 - 1| < ε / (8 * (n + 1) ^ 2 * M' * (2 * n))) :
-    |(∫ a in u0..(u0 * n), ∫ b in v0..(v0 * n), (n * heron a b n - heron a b 1)) -
-      (n * (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b n) -
-       (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b 1))| < ε / 2 := by
-  let F : ℝ → ℝ := fun z => ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b z
-  let midVal : ℝ := ∫ a in u0..(u0 * n), ∫ b in v0..(v0 * n), (n * heron a b n - heron a b 1)
-  have hu_le_un : u0 ≤ u0 * n := le_mul_of_one_le_right hu_pos.le hn
-  have hun_le : u0 * n ≤ 2 * n := mul_le_mul_of_nonneg_right hu_le2 (by linarith)
-  have hvn_le : v0 * n ≤ 2 * n := mul_le_mul_of_nonneg_right hv_le2 (by linarith)
-  have hvn_nn : 0 ≤ v0 * n := mul_nonneg hv_pos.le (by linarith)
-  have hun_nn : 0 ≤ u0 * n := mul_nonneg hu_pos.le (by linarith)
-  change |midVal - (n * F n - F 1)| < ε / 2
-  let H : ℝ → ℝ → ℝ := fun a b => n * heron a b n - heron a b 1
-  have hH_cont : Continuous (Function.uncurry H) :=
-    (continuous_const.mul (continuous_heron.comp (continuous_fst.prodMk (continuous_snd.prodMk continuous_const)))).sub
-      (continuous_heron.comp (continuous_fst.prodMk (continuous_snd.prodMk continuous_const)))
-  have hH_bd : ∀ a ∈ Set.Icc (0 : ℝ) (2 * n), ∀ b ∈ Set.Icc (0 : ℝ) (2 * n), |H a b| ≤ (n + 1) * M' := by
-    intro a ha b hb
-    dsimp only [H]
-    have h1 : |heron a b n| ≤ M' := by
-      have := hM (a, b, n) ⟨ha, hb, ⟨by linarith, by linarith⟩⟩
-      rw [Real.norm_eq_abs] at this; linarith [le_max_left M 0, hM_ge]
-    have h2 : |heron a b 1| ≤ M' := by
-      have := hM (a, b, 1) ⟨ha, hb, ⟨by linarith, by linarith⟩⟩
-      rw [Real.norm_eq_abs] at this; linarith [le_max_left M 0, hM_ge]
-    calc |n * heron a b n - heron a b 1|
-        ≤ |n * heron a b n| + |heron a b 1| := abs_sub _ _
-      _ = n * |heron a b n| + |heron a b 1| := by rw [abs_mul, abs_of_pos (by linarith : 0 < n)]
-      _ ≤ n * M' + M' := by
-        have : n * |heron a b n| ≤ n * M' := mul_le_mul_of_nonneg_left h1 (by linarith)
-        linarith
-      _ = (n + 1) * M' := by ring
-  have hF_eq : n * F n - F 1 = ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, H a b := by
-    dsimp only [F, H]
-    have hint_b : ∀ a z, IntervalIntegrable (fun b => heron a b z) volume 1 n :=
-      fun a z => (continuous_heron.comp (continuous_const.prodMk (continuous_id.prodMk continuous_const))).intervalIntegrable _ _
-    have hint_a : ∀ z, IntervalIntegrable (fun a => ∫ b in (1 : ℝ)..n, heron a b z) volume 1 n :=
-      fun z => (continuous_param_int 1 n (fun a b => heron a b z)
-        (continuous_heron.comp (continuous_fst.prodMk (continuous_snd.prodMk continuous_const)))).intervalIntegrable _ _
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub ((hint_a n).const_mul n) (hint_a 1)]
-    refine intervalIntegral.integral_congr fun a _ => ?_
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub ((hint_b a n).const_mul n) (hint_b a 1)]
-  rw [hF_eq]
-  dsimp only [midVal]
-  have hHb : ∀ a p q, IntervalIntegrable (H a) volume p q :=
-    fun a p q => (hH_cont.comp (continuous_const.prodMk continuous_id)).intervalIntegrable _ _
-  have hHa : ∀ p q r s, IntervalIntegrable (fun a => ∫ b in r..s, H a b) volume p q :=
-    fun p q r s => (continuous_param_int r s H hH_cont).intervalIntegrable p q
-  -- Split into changing b-limits then changing a-limits
-  have htri : (∫ a in (u0)..(u0 * n), ∫ b in (v0)..(v0 * n), H a b) -
-      (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, H a b) =
-      ((∫ a in (u0)..(u0 * n), ∫ b in (v0)..(v0 * n), H a b) -
-       (∫ a in (u0)..(u0 * n), ∫ b in (1 : ℝ)..n, H a b)) +
-      ((∫ a in (u0)..(u0 * n), ∫ b in (1 : ℝ)..n, H a b) -
-       (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, H a b)) := by ring
-  rw [htri]
-  have htermB : |(∫ a in (u0)..(u0 * n), ∫ b in (v0)..(v0 * n), H a b) -
-      (∫ a in (u0)..(u0 * n), ∫ b in (1 : ℝ)..n, H a b)| ≤
-      (2 * n) * ((n + 1) ^ 2 * M' * |v0 - 1|) := by
-    rw [← intervalIntegral.integral_sub (hHa _ _ _ _) (hHa _ _ _ _), ← Real.norm_eq_abs]
-    have hbd_a : ‖∫ a in (u0)..(u0 * n),
-        ((∫ b in (v0)..(v0 * n), H a b) - (∫ b in (1 : ℝ)..n, H a b))‖ ≤
-        ((n + 1) ^ 2 * M' * |v0 - 1|) * |u0 * n - u0| := by
-      apply intervalIntegral.norm_integral_le_of_norm_le_const; intro a ha
-      have ha_box : a ∈ Set.Icc (0 : ℝ) (2 * n) := by
-        rw [Set.uIoc_of_le hu_le_un] at ha; exact ⟨by linarith [ha.1], by linarith [ha.2]⟩
-      have hsub : (∫ b in (v0)..(v0 * n), H a b) - (∫ b in (1 : ℝ)..n, H a b) =
-          (∫ b in n..(v0 * n), H a b) - (∫ b in (1 : ℝ)..(v0), H a b) := by
-        have h1 := intervalIntegral.integral_add_adjacent_intervals (hHb a 1 (v0)) (hHb a (v0) (v0 * n))
-        have h2 := intervalIntegral.integral_add_adjacent_intervals (hHb a 1 n) (hHb a n (v0 * n))
-        linarith
-      rw [hsub, Real.norm_eq_abs]
-      have h1 : |∫ b in n..(v0 * n), H a b| ≤ (n + 1) * M' * |v0 * n - n| := by
-        rw [← Real.norm_eq_abs]
-        apply intervalIntegral.norm_integral_le_of_norm_le_const; intro b hb
-        rw [Real.norm_eq_abs]
-        have hb' := Set.Ioc_subset_Icc_self hb
-        have hb_box : b ∈ Set.Icc (0 : ℝ) (2 * n) :=
-          ⟨le_trans (le_min (by linarith) hvn_nn) hb'.1, le_trans hb'.2 (max_le (by linarith) hvn_le)⟩
-        exact hH_bd a ha_box b hb_box
-      have h2 : |∫ b in (1 : ℝ)..(v0), H a b| ≤ (n + 1) * M' * |v0 - 1| := by
-        rw [← Real.norm_eq_abs]
-        apply intervalIntegral.norm_integral_le_of_norm_le_const; intro b hb
-        rw [Real.norm_eq_abs]
-        have hb' := Set.Ioc_subset_Icc_self hb
-        have hb_box : b ∈ Set.Icc (0 : ℝ) (2 * n) :=
-          ⟨le_trans (le_min zero_le_one hv_pos.le) hb'.1, le_trans hb'.2 (max_le (by linarith) (by linarith))⟩
-        exact hH_bd a ha_box b hb_box
-      have hvn : |v0 * n - n| = n * |v0 - 1| := by
-        rw [show v0 * n - n = n * (v0 - 1) by ring, abs_mul, abs_of_pos (by linarith : 0 < n)]
-      rw [hvn] at h1
-      exact (abs_sub _ _).trans (by
-        have hadd : (n + 1) * M' * (n * |v0 - 1|) + (n + 1) * M' * |v0 - 1| = (n + 1) ^ 2 * M' * |v0 - 1| := by ring
-        linarith)
-    have hu_len : |u0 * n - u0| ≤ 2 * n := by rw [abs_of_nonneg (by linarith)]; linarith
-    calc ‖∫ a in (u0)..(u0 * n), ((∫ b in (v0)..(v0 * n), H a b) - (∫ b in (1 : ℝ)..n, H a b))‖
-        ≤ ((n + 1) ^ 2 * M' * |v0 - 1|) * |u0 * n - u0| := hbd_a
-      _ ≤ ((n + 1) ^ 2 * M' * |v0 - 1|) * (2 * n) :=
-        mul_le_mul_of_nonneg_left hu_len (by positivity)
-      _ = (2 * n) * ((n + 1) ^ 2 * M' * |v0 - 1|) := by ring
-  have htermA : |(∫ a in (u0)..(u0 * n), ∫ b in (1 : ℝ)..n, H a b) -
-      (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, H a b)| ≤
-      (2 * n) * ((n + 1) ^ 2 * M' * |u0 - 1|) := by
-    have hsub : (∫ a in (u0)..(u0 * n), ∫ b in (1 : ℝ)..n, H a b) -
-        (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, H a b) =
-        (∫ a in n..(u0 * n), ∫ b in (1 : ℝ)..n, H a b) -
-        (∫ a in (1 : ℝ)..(u0), ∫ b in (1 : ℝ)..n, H a b) := by
-      have h1 := intervalIntegral.integral_add_adjacent_intervals (hHa 1 (u0) 1 n) (hHa (u0) (u0 * n) 1 n)
-      have h2 := intervalIntegral.integral_add_adjacent_intervals (hHa 1 n 1 n) (hHa n (u0 * n) 1 n)
-      linarith
-    rw [hsub]
-    have hinner_bd : ∀ a ∈ Set.Icc (0 : ℝ) (2 * n), |∫ b in (1 : ℝ)..n, H a b| ≤ (2 * n) * ((n + 1) * M') := by
-      intro a ha
-      rw [← Real.norm_eq_abs]
-      have hbd : ‖∫ b in (1 : ℝ)..n, H a b‖ ≤ ((n + 1) * M') * |n - 1| := by
-        apply intervalIntegral.norm_integral_le_of_norm_le_const; intro b hb
-        rw [Set.uIoc_of_le hn] at hb; rw [Real.norm_eq_abs]
-        exact hH_bd a ha b ⟨by linarith [hb.1], by linarith [hb.2]⟩
-      calc ‖∫ b in (1 : ℝ)..n, H a b‖ ≤ ((n + 1) * M') * |n - 1| := hbd
-        _ ≤ ((n + 1) * M') * (2 * n) := mul_le_mul_of_nonneg_left (by rw [abs_of_nonneg (by linarith)]; linarith) (by positivity)
-        _ = (2 * n) * ((n + 1) * M') := by ring
-    have h1 : |∫ a in n..(u0 * n), ∫ b in (1 : ℝ)..n, H a b| ≤
-        (2 * n) * ((n + 1) * M') * (n * |u0 - 1|) := by
-      rw [← Real.norm_eq_abs]
-      have hbd : ‖∫ a in n..(u0 * n), ∫ b in (1 : ℝ)..n, H a b‖ ≤
-          ((2 * n) * ((n + 1) * M')) * |u0 * n - n| := by
-        apply intervalIntegral.norm_integral_le_of_norm_le_const; intro a ha
-        have ha' := Set.Ioc_subset_Icc_self ha
-        have ha_box : a ∈ Set.Icc (0 : ℝ) (2 * n) :=
-          ⟨le_trans (le_min (by linarith) hun_nn) ha'.1, le_trans ha'.2 (max_le (by linarith) hun_le)⟩
-        rw [Real.norm_eq_abs]; exact hinner_bd a ha_box
-      rw [show u0 * n - n = n * (u0 - 1) by ring, abs_mul, abs_of_pos (by linarith : 0 < n)] at hbd
-      exact hbd
-    have h2 : |∫ a in (1 : ℝ)..(u0), ∫ b in (1 : ℝ)..n, H a b| ≤
-        (2 * n) * ((n + 1) * M') * |u0 - 1| := by
-      rw [← Real.norm_eq_abs]
-      apply intervalIntegral.norm_integral_le_of_norm_le_const; intro a ha
-      have ha' := Set.Ioc_subset_Icc_self ha
-      have ha_box : a ∈ Set.Icc (0 : ℝ) (2 * n) :=
-        ⟨le_trans (le_min zero_le_one hu_pos.le) ha'.1, le_trans ha'.2 (max_le (by linarith) (by linarith))⟩
-      rw [Real.norm_eq_abs]; exact hinner_bd a ha_box
-    exact (abs_sub _ _).trans (by
-      have hadd : (2 * n) * ((n + 1) * M') * (n * |u0 - 1|) + (2 * n) * ((n + 1) * M') * |u0 - 1| =
-          (2 * n) * ((n + 1) ^ 2 * M' * |u0 - 1|) := by ring
-      linarith)
-  have hA_lt : (2 * n) * ((n + 1) ^ 2 * M' * |u0 - 1|) < ε / 4 := by
-    have h := (lt_div_iff₀ (by positivity : (0 : ℝ) < 8 * (n + 1) ^ 2 * M' * (2 * n))).mp hu_eps
-    linarith
-  have hB_lt : (2 * n) * ((n + 1) ^ 2 * M' * |v0 - 1|) < ε / 4 := by
-    have h := (lt_div_iff₀ (by positivity : (0 : ℝ) < 8 * (n + 1) ^ 2 * M' * (2 * n))).mp hv_eps
-    linarith
-  exact (abs_add_le _ _).trans_lt (by linarith)
-
-private lemma heron_piece_gen {n : ℝ} (hn : 1 ≤ n) (u v : ℝ → ℝ)
-    (hu : Tendsto u (𝓝[≠] 1) (𝓝 1)) (hv : Tendsto v (𝓝[≠] 1) (𝓝 1)) :
-    Tendsto (fun lam : ℝ => (heronJ n (u lam) (v lam) lam - heronJ n (u lam) (v lam) 1) / (lam - 1))
-      (𝓝[≠] 1) (𝓝 (n * (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b n) -
-        (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b 1))) := by
-  let J : ℝ → ℝ → ℝ → ℝ := heronJ n
-  let F : ℝ → ℝ := fun z => ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b z
-  change Tendsto (fun lam : ℝ => (J (u lam) (v lam) lam - J (u lam) (v lam) 1) / (lam - 1))
-    (𝓝[≠] 1) (𝓝 (n * F n - F 1))
-  -- where G(u, v, z) = ∫ a in u..(u*n), ∫ b in v..(v*n), heron a b z → F z!
+lemma tendsto_slope_integral_endpoint {G : ℝ → ℝ → ℝ} (hG : Continuous (Function.uncurry G))
+    (c : ℝ) :
+    Tendsto (fun t => (t - 1)⁻¹ * ∫ x in c..(t * c), G t x) (𝓝[≠] 1) (𝓝 (c * G 1 c)) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
-  have hcomp : IsCompact (Set.Icc (0 : ℝ) (2 * n) ×ˢ (Set.Icc (0 : ℝ) (2 * n) ×ˢ Set.Icc (0 : ℝ) (2 * n))) :=
-    isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)
-  have huc := hcomp.uniformContinuousOn_of_continuous continuous_heron.continuousOn
-  rw [Metric.uniformContinuousOn_iff] at huc
-  set K : ℝ := (2 * n) ^ 2 * (n + 1) + 1
-  have hK : 0 < K := by positivity
-  obtain ⟨δ₁, hδ₁, hδ₁_uc⟩ := huc (ε / (2 * K)) (div_pos hε (by positivity))
-  obtain ⟨M, hM⟩ := hcomp.exists_bound_of_continuousOn continuous_heron.continuousOn
-  set M' : ℝ := max M 0 + 1
-  have hM' : 0 < M' := by positivity
-  have hδ₂_pos : 0 < min (1 / 2) (min (δ₁ / (2 * n)) (ε / (8 * (n + 1) ^ 2 * M' * (2 * n)))) := by
-    positivity
-  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (1 : ℝ) hδ₂_pos),
-    hu.eventually (Metric.ball_mem_nhds (1 : ℝ) hδ₂_pos),
-    hv.eventually (Metric.ball_mem_nhds (1 : ℝ) hδ₂_pos),
-    self_mem_nhdsWithin] with lam hlam_b hu_b hv_b hlam_ne
-  simp only [Metric.mem_ball, Real.dist_eq] at hlam_b hu_b hv_b
-  rw [Set.mem_compl_iff, Set.mem_singleton_iff] at hlam_ne
-  have hlam_sub_ne : lam - 1 ≠ 0 := sub_ne_zero.mpr hlam_ne
-  have hlam_half : |lam - 1| < 1 / 2 := lt_of_lt_of_le hlam_b (min_le_left _ _)
-  have hu_half : |u lam - 1| < 1 / 2 := lt_of_lt_of_le hu_b (min_le_left _ _)
-  have hv_half : |v lam - 1| < 1 / 2 := lt_of_lt_of_le hv_b (min_le_left _ _)
-  have hlam_δ : |lam - 1| < δ₁ / (2 * n) := lt_of_lt_of_le hlam_b ((min_le_right _ _).trans (min_le_left _ _))
-  have hu_eps : |u lam - 1| < ε / (8 * (n + 1) ^ 2 * M' * (2 * n)) :=
-    lt_of_lt_of_le hu_b ((min_le_right _ _).trans (min_le_right _ _))
-  have hv_eps : |v lam - 1| < ε / (8 * (n + 1) ^ 2 * M' * (2 * n)) :=
-    lt_of_lt_of_le hv_b ((min_le_right _ _).trans (min_le_right _ _))
-  have hu_pos : 0 < u lam := by linarith [(abs_lt.mp hu_half).1]
-  have hu_le2 : u lam ≤ 2 := by linarith [(abs_lt.mp hu_half).2]
-  have hv_pos : 0 < v lam := by linarith [(abs_lt.mp hv_half).1]
-  have hv_le2 : v lam ≤ 2 := by linarith [(abs_lt.mp hv_half).2]
-  have hlam_pos : 0 < lam := by linarith [(abs_lt.mp hlam_half).1]
-  have hlam_le2 : lam ≤ 2 := by linarith [(abs_lt.mp hlam_half).2]
-  -- Rewrite (J (u lam) (v lam) lam - J (u lam) (v lam) 1) / (lam - 1)
-  have hJdiff : (J (u lam) (v lam) lam - J (u lam) (v lam) 1) / (lam - 1) =
-      ∫ a in (u lam)..(u lam * n), ∫ b in (v lam)..(v lam * n),
-        ((∫ c in n..(lam * n), heron a b c) - (∫ c in (1 : ℝ)..lam, heron a b c)) / (lam - 1) := by
-    dsimp only [J, heronJ]
-    rw [one_mul]
-    have hint_c : ∀ a b p q, IntervalIntegrable (fun c => heron a b c) volume p q :=
-      fun a b p q => (continuous_heron.comp (continuous_const.prodMk (continuous_const.prodMk continuous_id))).intervalIntegrable _ _
-    have hint_b : ∀ a p q, IntervalIntegrable (fun b => ∫ c in p..q, heron a b c) volume (v lam) (v lam * n) := by
-      intro a p q
-      have hcont : Continuous (fun b => ∫ c in p..q, heron a b c) := by
-        rw [continuous_iff_continuousAt]
-        intro b₀
-        rw [Metric.continuousAt_iff]
-        intro η hη
-        have hcp : IsCompact (Set.Icc a a ×ˢ (Set.Icc (b₀ - 1) (b₀ + 1) ×ˢ uIcc p q)) :=
-          isCompact_Icc.prod (isCompact_Icc.prod isCompact_uIcc)
-        have huc' := hcp.uniformContinuousOn_of_continuous continuous_heron.continuousOn
-        rw [Metric.uniformContinuousOn_iff] at huc'
-        set L' : ℝ := |q - p| + 1
-        obtain ⟨δ', hδ', hδ'_uc⟩ := huc' (η / L') (div_pos hη (by positivity))
-        refine ⟨min 1 δ', lt_min zero_lt_one hδ', fun b hb => ?_⟩
-        rw [Real.dist_eq] at hb ⊢
-        rw [← intervalIntegral.integral_sub (hint_c a b p q) (hint_c a b₀ p q)]
-        have hbd : ‖∫ c in p..q, (heron a b c - heron a b₀ c)‖ ≤ (η / L') * |q - p| := by
-          apply intervalIntegral.norm_integral_le_of_norm_le_const
-          intro c hc
-          rw [Real.norm_eq_abs, ← Real.dist_eq]
-          refine (hδ'_uc (a, b, c) ⟨⟨le_rfl, le_rfl⟩, ⟨by linarith [(abs_lt.mp (lt_of_lt_of_le hb (min_le_left _ _))).1],
-              by linarith [(abs_lt.mp (lt_of_lt_of_le hb (min_le_left _ _))).2]⟩, Set.Ioc_subset_Icc_self hc⟩
-            (a, b₀, c) ⟨⟨le_rfl, le_rfl⟩, ⟨by linarith, by linarith⟩, Set.Ioc_subset_Icc_self hc⟩ ?_).le
-          rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_self, max_eq_left dist_nonneg,
-            max_eq_right dist_nonneg, Real.dist_eq]
-          exact lt_of_lt_of_le hb (min_le_right _ _)
-        rw [Real.norm_eq_abs] at hbd
-        have : (η / L') * |q - p| < η := by
-          rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity : 0 < L')]
-          nlinarith [abs_nonneg (q - p)]
-        linarith
-      exact hcont.intervalIntegrable _ _
-    have hint_a : ∀ p q, IntervalIntegrable
-        (fun a => ∫ b in (v lam)..(v lam * n), ∫ c in p..q, heron a b c) volume (u lam) (u lam * n) := by
-      intro p q
-      have hcont : Continuous (fun a => ∫ b in (v lam)..(v lam * n), ∫ c in p..q, heron a b c) := by
-        rw [continuous_iff_continuousAt]
-        intro a₀
-        rw [Metric.continuousAt_iff]
-        intro η hη
-        have hcp : IsCompact (Set.Icc (a₀ - 1) (a₀ + 1) ×ˢ (uIcc (v lam) (v lam * n) ×ˢ uIcc p q)) :=
-          isCompact_Icc.prod (isCompact_uIcc.prod isCompact_uIcc)
-        have huc' := hcp.uniformContinuousOn_of_continuous continuous_heron.continuousOn
-        rw [Metric.uniformContinuousOn_iff] at huc'
-        set L' : ℝ := |v lam * n - v lam| * |q - p| + 1
-        obtain ⟨δ', hδ', hδ'_uc⟩ := huc' (η / L') (div_pos hη (by positivity))
-        refine ⟨min 1 δ', lt_min zero_lt_one hδ', fun a ha => ?_⟩
-        rw [Real.dist_eq] at ha ⊢
-        rw [← intervalIntegral.integral_sub (hint_b a p q) (hint_b a₀ p q)]
-        have hbd : ‖∫ b in (v lam)..(v lam * n), ((∫ c in p..q, heron a b c) - (∫ c in p..q, heron a₀ b c))‖ ≤
-            ((η / L') * |q - p|) * |v lam * n - v lam| := by
-          apply intervalIntegral.norm_integral_le_of_norm_le_const
-          intro b hb
-          rw [← intervalIntegral.integral_sub (hint_c a b p q) (hint_c a₀ b p q)]
-          apply intervalIntegral.norm_integral_le_of_norm_le_const
-          intro c hc
-          rw [Real.norm_eq_abs, ← Real.dist_eq]
-          refine (hδ'_uc (a, b, c) ⟨⟨by linarith [(abs_lt.mp (lt_of_lt_of_le ha (min_le_left _ _))).1],
-              by linarith [(abs_lt.mp (lt_of_lt_of_le ha (min_le_left _ _))).2]⟩,
-              Set.Ioc_subset_Icc_self hb, Set.Ioc_subset_Icc_self hc⟩
-            (a₀, b, c) ⟨⟨by linarith, by linarith⟩, Set.Ioc_subset_Icc_self hb, Set.Ioc_subset_Icc_self hc⟩ ?_).le
-          rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_self, max_self, max_eq_left dist_nonneg, Real.dist_eq]
-          exact lt_of_lt_of_le ha (min_le_right _ _)
-        rw [Real.norm_eq_abs] at hbd
-        have : (η / L') * |q - p| * |v lam * n - v lam| < η := by
-          have h1 : (η / L') * |q - p| * |v lam * n - v lam| = η * (|v lam * n - v lam| * |q - p|) / L' := by ring
-          rw [h1, div_lt_iff₀ (by positivity : 0 < L')]
-          nlinarith [mul_nonneg (abs_nonneg (v lam * n - v lam)) (abs_nonneg (q - p))]
-        linarith
-      exact hcont.intervalIntegrable _ _
-    rw [← intervalIntegral.integral_sub (hint_a lam (lam * n)) (hint_a 1 n),
-      ← intervalIntegral.integral_div]
-    refine intervalIntegral.integral_congr fun a _ => ?_
-    rw [← intervalIntegral.integral_sub (hint_b a lam (lam * n)) (hint_b a 1 n),
-      ← intervalIntegral.integral_div]
-    refine intervalIntegral.integral_congr fun b _ => ?_
-    congr 1
-    have h1 := intervalIntegral.integral_add_adjacent_intervals (hint_c a b 1 lam) (hint_c a b lam (lam * n))
-    have h2 := intervalIntegral.integral_add_adjacent_intervals (hint_c a b 1 n) (hint_c a b n (lam * n))
-    linarith
-  -- Now bound distance to (n * F n - F 1) in two halves:
-  -- Half 1: replace ((∫_n^{lam*n} - ∫_1^lam)/(lam - 1)) by (n * heron a b n - heron a b 1)
-  let midVal : ℝ := ∫ a in (u lam)..(u lam * n), ∫ b in (v lam)..(v lam * n),
-    (n * heron a b n - heron a b 1)
-  have hu_le_un : u lam ≤ u lam * n := le_mul_of_one_le_right hu_pos.le hn
-  have hv_le_vn : v lam ≤ v lam * n := le_mul_of_one_le_right hv_pos.le hn
-  have hun_le : u lam * n ≤ 2 * n := mul_le_mul_of_nonneg_right hu_le2 (by linarith)
-  have hvn_le : v lam * n ≤ 2 * n := mul_le_mul_of_nonneg_right hv_le2 (by linarith)
-  have hlamn_le : lam * n ≤ 2 * n := mul_le_mul_of_nonneg_right hlam_le2 (by linarith)
-  have hlamn_nn : 0 ≤ lam * n := mul_nonneg hlam_pos.le (by linarith)
-  have hvn_nn : 0 ≤ v lam * n := mul_nonneg hv_pos.le (by linarith)
-  have hun_nn : 0 ≤ u lam * n := mul_nonneg hu_pos.le (by linarith)
-  have hhalf1 : |((J (u lam) (v lam) lam - J (u lam) (v lam) 1) / (lam - 1)) - midVal| ≤ ε / 2 := by
-    rw [hJdiff]
-    dsimp only [midVal]
-    have hpt : ∀ a ∈ uIcc (u lam) (u lam * n), ∀ b ∈ uIcc (v lam) (v lam * n),
-        |((∫ c in n..(lam * n), heron a b c) - (∫ c in (1 : ℝ)..lam, heron a b c)) / (lam - 1) -
-          (n * heron a b n - heron a b 1)| ≤ (n + 1) * (ε / (2 * K)) := by
-      intro a ha b hb
-      have ha_box : a ∈ Set.Icc (0 : ℝ) (2 * n) := by
-        rw [Set.uIcc_of_le hu_le_un] at ha
-        exact ⟨by linarith [ha.1], by linarith [ha.2]⟩
-      have hb_box : b ∈ Set.Icc (0 : ℝ) (2 * n) := by
-        rw [Set.uIcc_of_le hv_le_vn] at hb
-        exact ⟨by linarith [hb.1], by linarith [hb.2]⟩
-      have hint_c : ∀ p q, IntervalIntegrable (fun c => heron a b c) volume p q :=
-        fun p q => (continuous_heron.comp (continuous_const.prodMk (continuous_const.prodMk continuous_id))).intervalIntegrable _ _
-      have h1 : |(∫ c in n..(lam * n), heron a b c) / (lam - 1) - n * heron a b n| ≤ n * (ε / (2 * K)) := by
-        have hconst : n * heron a b n = (∫ _c in n..(lam * n), heron a b n) / (lam - 1) := by
-          rw [intervalIntegral.integral_const, smul_eq_mul]
-          have : lam * n - n = (lam - 1) * n := by ring
-          rw [this]
-          field_simp [hlam_sub_ne]
-        rw [hconst, ← sub_div, ← intervalIntegral.integral_sub (hint_c n (lam * n)) intervalIntegrable_const,
-          abs_div]
-        have hbd : ‖∫ c in n..(lam * n), (heron a b c - heron a b n)‖ ≤
-            (ε / (2 * K)) * |lam * n - n| := by
-          apply intervalIntegral.norm_integral_le_of_norm_le_const
-          intro c hc
-          have hc' : c ∈ uIcc n (lam * n) := Set.Ioc_subset_Icc_self hc
-          have hc_dist : |c - n| < δ₁ := by
-            have h1' : |c - n| ≤ |lam * n - n| := by
-              rw [Set.mem_uIcc] at hc'
-              rcases hc' with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [abs_le] <;> constructor <;>
-                (try linarith [le_abs_self (lam * n - n), neg_le_abs (lam * n - n)])
-            have h2' : |lam * n - n| = |lam - 1| * n := by
-              rw [show lam * n - n = (lam - 1) * n by ring, abs_mul, abs_of_pos (by linarith : 0 < n)]
-            have h3' : |lam - 1| * n < δ₁ / 2 := by
-              have := (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * n)).mp hlam_δ
-              linarith
-            linarith
-          have hc_box : c ∈ Set.Icc (0 : ℝ) (2 * n) := by
-            rw [Set.mem_uIcc] at hc'
-            rcases hc' with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> exact ⟨by linarith, by linarith⟩
-          rw [Real.norm_eq_abs, ← Real.dist_eq]
-          refine (hδ₁_uc (a, b, c) ⟨ha_box, hb_box, hc_box⟩ (a, b, n) ⟨ha_box, hb_box, ⟨by linarith, by linarith⟩⟩ ?_).le
-          rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_self, max_eq_right dist_nonneg,
-            max_eq_right dist_nonneg, Real.dist_eq]
-          exact hc_dist
-        rw [Real.norm_eq_abs, show lam * n - n = (lam - 1) * n by ring, abs_mul,
-          abs_of_pos (by linarith : 0 < n)] at hbd
-        rw [div_le_iff₀ (abs_pos.mpr hlam_sub_ne)]
-        linarith
-      have h2 : |(∫ c in (1 : ℝ)..lam, heron a b c) / (lam - 1) - heron a b 1| ≤ ε / (2 * K) := by
-        have hconst : heron a b 1 = (∫ _c in (1 : ℝ)..lam, heron a b 1) / (lam - 1) := by
-          rw [intervalIntegral.integral_const, smul_eq_mul]
-          field_simp [hlam_sub_ne]
-        rw [hconst, ← sub_div, ← intervalIntegral.integral_sub (hint_c 1 lam) intervalIntegrable_const,
-          abs_div]
-        have hbd : ‖∫ c in (1 : ℝ)..lam, (heron a b c - heron a b 1)‖ ≤
-            (ε / (2 * K)) * |lam - 1| := by
-          apply intervalIntegral.norm_integral_le_of_norm_le_const
-          intro c hc
-          have hc' : c ∈ uIcc 1 lam := Set.Ioc_subset_Icc_self hc
-          have hc_dist : |c - 1| < δ₁ := by
-            have h1' : |c - 1| ≤ |lam - 1| := by
-              rw [Set.mem_uIcc] at hc'
-              rcases hc' with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [abs_le] <;> constructor <;>
-                (try linarith [le_abs_self (lam - 1), neg_le_abs (lam - 1)])
-            have h2' : |lam - 1| < δ₁ := by
-              have := (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * n)).mp hlam_δ
-              have h2n : 1 ≤ 2 * n := by linarith
-              calc |lam - 1| ≤ |lam - 1| * (2 * n) := le_mul_of_one_le_right (abs_nonneg _) h2n
-                _ < δ₁ := this
-            linarith
-          have hc_box : c ∈ Set.Icc (0 : ℝ) (2 * n) := by
-            rw [Set.mem_uIcc] at hc'
-            rcases hc' with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> exact ⟨by linarith, by linarith⟩
-          rw [Real.norm_eq_abs, ← Real.dist_eq]
-          refine (hδ₁_uc (a, b, c) ⟨ha_box, hb_box, hc_box⟩ (a, b, 1) ⟨ha_box, hb_box, ⟨by linarith, by linarith⟩⟩ ?_).le
-          rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_self, max_eq_right dist_nonneg,
-            max_eq_right dist_nonneg, Real.dist_eq]
-          exact hc_dist
-        rw [Real.norm_eq_abs] at hbd
-        rw [div_le_iff₀ (abs_pos.mpr hlam_sub_ne)]
-        linarith
-      have htri : ((∫ c in n..(lam * n), heron a b c) - (∫ c in (1 : ℝ)..lam, heron a b c)) / (lam - 1) -
-          (n * heron a b n - heron a b 1) =
-          ((∫ c in n..(lam * n), heron a b c) / (lam - 1) - n * heron a b n) -
-          ((∫ c in (1 : ℝ)..lam, heron a b c) / (lam - 1) - heron a b 1) := by ring
-      rw [htri]
-      exact (abs_sub _ _).trans (by linarith)
-    -- Integrate the pointwise bound over a and b
-    have hcont_m : Continuous (fun p : ℝ × ℝ => n * heron p.1 p.2 n - heron p.1 p.2 1) :=
-      (continuous_const.mul (continuous_heron.comp (continuous_fst.prodMk (continuous_snd.prodMk continuous_const)))).sub
-        (continuous_heron.comp (continuous_fst.prodMk (continuous_snd.prodMk continuous_const)))
-    have hint_m_b : ∀ a, IntervalIntegrable (fun b => n * heron a b n - heron a b 1) volume (v lam) (v lam * n) :=
-      fun a => (hcont_m.comp (continuous_const.prodMk continuous_id)).intervalIntegrable _ _
-    have hint_m_a : IntervalIntegrable (fun a => ∫ b in (v lam)..(v lam * n), (n * heron a b n - heron a b 1))
-        volume (u lam) (u lam * n) :=
-      (continuous_param_int (v lam) (v lam * n) (fun a b => n * heron a b n - heron a b 1) hcont_m).intervalIntegrable _ _
-    have hcont_q2 : Continuous (Function.uncurry fun a b : ℝ =>
-        ((∫ c in n..(lam * n), heron a b c) - (∫ c in (1 : ℝ)..lam, heron a b c)) / (lam - 1)) := by
-      have hc1 : Continuous (fun p : ℝ × ℝ => ∫ c in n..(lam * n), heron p.1 p.2 c) :=
-        continuous_param_int n (lam * n) (fun (p : ℝ × ℝ) c => heron p.1 p.2 c)
-          (continuous_heron.comp ((continuous_fst.comp continuous_fst).prodMk
-            ((continuous_snd.comp continuous_fst).prodMk continuous_snd)))
-      have hc2 : Continuous (fun p : ℝ × ℝ => ∫ c in (1 : ℝ)..lam, heron p.1 p.2 c) :=
-        continuous_param_int 1 lam (fun (p : ℝ × ℝ) c => heron p.1 p.2 c)
-          (continuous_heron.comp ((continuous_fst.comp continuous_fst).prodMk
-            ((continuous_snd.comp continuous_fst).prodMk continuous_snd)))
-      exact (hc1.sub hc2).div_const _
-    have hint_q_b : ∀ a, IntervalIntegrable
-        (fun b => ((∫ c in n..(lam * n), heron a b c) - (∫ c in (1 : ℝ)..lam, heron a b c)) / (lam - 1))
-        volume (v lam) (v lam * n) :=
-      fun a => (hcont_q2.comp (continuous_const.prodMk continuous_id)).intervalIntegrable _ _
-    have hint_q_a : IntervalIntegrable
-        (fun a => ∫ b in (v lam)..(v lam * n),
-          ((∫ c in n..(lam * n), heron a b c) - (∫ c in (1 : ℝ)..lam, heron a b c)) / (lam - 1))
-        volume (u lam) (u lam * n) :=
-      (continuous_param_int (v lam) (v lam * n)
-        (fun a b => ((∫ c in n..(lam * n), heron a b c) - (∫ c in (1 : ℝ)..lam, heron a b c)) / (lam - 1))
-        hcont_q2).intervalIntegrable _ _
-    rw [← intervalIntegral.integral_sub hint_q_a hint_m_a, ← Real.norm_eq_abs]
-    have hbd : ‖∫ a in (u lam)..(u lam * n),
-        ((∫ b in (v lam)..(v lam * n),
-          ((∫ c in n..(lam * n), heron a b c) - (∫ c in (1 : ℝ)..lam, heron a b c)) / (lam - 1)) -
-         (∫ b in (v lam)..(v lam * n), (n * heron a b n - heron a b 1)))‖ ≤
-        (((n + 1) * (ε / (2 * K))) * |v lam * n - v lam|) * |u lam * n - u lam| := by
-      apply intervalIntegral.norm_integral_le_of_norm_le_const
-      intro a ha
-      rw [← intervalIntegral.integral_sub (hint_q_b a) (hint_m_b a)]
-      apply intervalIntegral.norm_integral_le_of_norm_le_const
-      intro b hb
-      rw [Real.norm_eq_abs]
-      exact hpt a (Set.Ioc_subset_Icc_self ha) b (Set.Ioc_subset_Icc_self hb)
-    have hu_len : |u lam * n - u lam| ≤ 2 * n := by
-      rw [abs_of_nonneg (by linarith)]; linarith
-    have hv_len : |v lam * n - v lam| ≤ 2 * n := by
-      rw [abs_of_nonneg (by linarith)]; linarith
-    have hprod_le : |v lam * n - v lam| * |u lam * n - u lam| ≤ (2 * n) ^ 2 := by
-      calc |v lam * n - v lam| * |u lam * n - u lam|
-          ≤ (2 * n) * (2 * n) := mul_le_mul hv_len hu_len (abs_nonneg _) (by linarith)
-        _ = (2 * n) ^ 2 := by ring
-    have hK_le : ((n + 1) * (ε / (2 * K))) * |v lam * n - v lam| * |u lam * n - u lam| ≤ ε / 2 := by
-      have h1 : ((n + 1) * (ε / (2 * K))) * |v lam * n - v lam| * |u lam * n - u lam| =
-          (ε / 2) * ((|v lam * n - v lam| * |u lam * n - u lam|) * (n + 1) / K) := by ring
-      rw [h1]
-      have h2 : (|v lam * n - v lam| * |u lam * n - u lam|) * (n + 1) / K ≤ 1 := by
-        rw [div_le_one hK]
-        have hm : (|v lam * n - v lam| * |u lam * n - u lam|) * (n + 1) ≤ (2 * n) ^ 2 * (n + 1) :=
-          mul_le_mul_of_nonneg_right hprod_le (by linarith)
-        dsimp only [K]; linarith
-      calc (ε / 2) * ((|v lam * n - v lam| * |u lam * n - u lam|) * (n + 1) / K)
-          ≤ (ε / 2) * 1 := mul_le_mul_of_nonneg_left h2 (by positivity)
-        _ = ε / 2 := mul_one _
-    linarith
-  have hhalf2 : |midVal - (n * F n - F 1)| < ε / 2 :=
-    heron_piece_half2 hn hε hM' (by dsimp only [M']; linarith) hM hu_pos hu_le2 hv_pos hv_le2 hu_eps hv_eps
-  rw [Real.dist_eq]
-  have htri : (J (u lam) (v lam) lam - J (u lam) (v lam) 1) / (lam - 1) - (n * F n - F 1) =
-      ((J (u lam) (v lam) lam - J (u lam) (v lam) 1) / (lam - 1) - midVal) +
-      (midVal - (n * F n - F 1)) := by ring
-  rw [htri]
-  exact (abs_add_le _ _).trans_lt (by linarith)
+  let ε' := ε / (|c| + 1)
+  have hε' : 0 < ε' := div_pos hε (by positivity)
+  have hcont_at : ContinuousAt (Function.uncurry G) (1, c) := hG.continuousAt
+  obtain ⟨δ, hδ, hdist⟩ := Metric.continuousAt_iff.mp hcont_at ε' hε'
+  let δ₁ := min δ (δ / (|c| + 1))
+  have hδ₁ : 0 < δ₁ := lt_min hδ (div_pos hδ (by positivity))
+  rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff]
+  refine ⟨δ₁, hδ₁, fun t ht hne => ?_⟩
+  have ht_abs : |t - 1| < δ₁ := by simpa [Real.dist_eq] using ht
+  have hne' : t - 1 ≠ 0 := sub_ne_zero.mpr hne
+  have hsub : (t - 1)⁻¹ * (∫ x in c..(t * c), G t x) - c * G 1 c =
+      (t - 1)⁻¹ * ∫ x in c..(t * c), (G t x - G 1 c) := by
+    have hGt : Continuous (G t) := hG.comp (continuous_const.prodMk continuous_id)
+    rw [intervalIntegral.integral_sub (hGt.intervalIntegrable c (t * c))
+      (continuous_const.intervalIntegrable c (t * c))]
+    simp only [intervalIntegral.integral_const, smul_eq_mul]
+    have hring : t * c - c = (t - 1) * c := by ring
+    rw [hring]
+    field_simp [hne']
+  rw [Real.dist_eq, hsub, abs_mul, abs_inv]
+  have hbound : ∀ x ∈ uIoc c (t * c), ‖G t x - G 1 c‖ ≤ ε' := by
+    intro x hx
+    have hx_ucc : x ∈ uIcc c (t * c) := uIoc_subset_uIcc hx
+    have hxc : |x - c| ≤ |t * c - c| := by
+      rcases le_total c (t * c) with hle | hle
+      · rw [uIcc_of_le hle] at hx_ucc
+        rw [abs_of_nonneg (sub_nonneg.mpr hx_ucc.1), abs_of_nonneg (sub_nonneg.mpr hle)]
+        linarith [hx_ucc.2]
+      · rw [uIcc_of_ge hle] at hx_ucc
+        rw [abs_of_nonpos (sub_nonpos.mpr hx_ucc.2), abs_of_nonpos (sub_nonpos.mpr hle)]
+        linarith [hx_ucc.1]
+    have ht1 : |t - 1| < δ := lt_of_lt_of_le ht_abs (min_le_left _ _)
+    have hxc_lt : |x - c| < δ := by
+      have h1 : |t - 1| < δ / (|c| + 1) := lt_of_lt_of_le ht_abs (min_le_right _ _)
+      have h2 : |t * c - c| = |t - 1| * |c| := by
+        rw [show t * c - c = (t - 1) * c by ring, abs_mul]
+      calc |x - c| ≤ |t * c - c| := hxc
+        _ = |t - 1| * |c| := h2
+        _ ≤ (δ / (|c| + 1)) * |c| := mul_le_mul_of_nonneg_right h1.le (abs_nonneg c)
+        _ < δ := by
+          rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity : (0 : ℝ) < |c| + 1)]
+          nlinarith [hδ, abs_nonneg c]
+    have hpair : dist (t, x) (1, c) < δ := by
+      rw [Prod.dist_eq, max_lt_iff]
+      exact ⟨by simpa [Real.dist_eq] using ht1, by simpa [Real.dist_eq] using hxc_lt⟩
+    exact (hdist hpair).le
+  have hint_norm : ‖∫ x in c..(t * c), (G t x - G 1 c)‖ ≤ ε' * |t * c - c| :=
+    intervalIntegral.norm_integral_le_of_norm_le_const hbound
+  rw [Real.norm_eq_abs] at hint_norm
+  calc |t - 1|⁻¹ * |∫ x in c..(t * c), (G t x - G 1 c)|
+    _ ≤ |t - 1|⁻¹ * (ε' * |t * c - c|) := by gcongr
+    _ = |t - 1|⁻¹ * (ε' * (|t - 1| * |c|)) := by
+      rw [show t * c - c = (t - 1) * c by ring, abs_mul]
+    _ = ε' * |c| := by
+      have hpos : |t - 1| ≠ 0 := abs_ne_zero.mpr hne'
+      field_simp [hpos]
+    _ < ε := by
+      dsimp only [ε']
+      rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity : (0 : ℝ) < |c| + 1)]
+      nlinarith [hε, abs_nonneg c]
 
-private lemma triple_heron_euler {n : ℝ} (hn : 1 ≤ n) :
-    5 * (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a b c) =
-      3 * (n * (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b n) -
-        (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b 1)) := by
-  let V : ℝ → ℝ := fun lam =>
-    ∫ a in lam..(lam * n), ∫ b in lam..(lam * n), ∫ c in lam..(lam * n), heron a b c
-  have hV_scale : ∀ lam : ℝ, 0 < lam → V lam = lam ^ 5 * V 1 := by
-    intro lam hlam
-    dsimp only [V]
-    have h1 : ∀ a b : ℝ, ∫ c in lam..(lam * n), heron a b c =
-        lam * ∫ c in (1 : ℝ)..n, heron a b (lam * c) := by
-      intro a b
-      have h := intervalIntegral.integral_comp_mul_left (fun c => heron a b c) hlam.ne' (a := (1 : ℝ)) (b := n)
-      rw [mul_one, smul_eq_mul] at h
-      have := congrArg (lam * ·) h
-      field_simp [hlam.ne'] at this ⊢
-      linarith
-    simp_rw [h1, intervalIntegral.integral_const_mul]
-    have h2 : ∀ a : ℝ, ∫ b in lam..(lam * n), ∫ c in (1 : ℝ)..n, heron a b (lam * c) =
-        lam * ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a (lam * b) (lam * c) := by
-      intro a
-      have h := intervalIntegral.integral_comp_mul_left
-        (fun b => ∫ c in (1 : ℝ)..n, heron a b (lam * c)) hlam.ne' (a := (1 : ℝ)) (b := n)
-      rw [mul_one, smul_eq_mul] at h
-      have := congrArg (lam * ·) h
-      field_simp [hlam.ne'] at this ⊢
-      linarith
-    simp_rw [h2, intervalIntegral.integral_const_mul]
-    have h3 := intervalIntegral.integral_comp_mul_left
-      (fun a => ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a (lam * b) (lam * c))
-      hlam.ne' (a := (1 : ℝ)) (b := n)
-    rw [mul_one, smul_eq_mul] at h3
-    have h3' : ∫ a in lam..(lam * n), ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a (lam * b) (lam * c) =
-        lam * ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron (lam * a) (lam * b) (lam * c) := by
-      have := congrArg (lam * ·) h3
-      field_simp [hlam.ne'] at this ⊢
-      linarith
-    rw [h3']
-    simp_rw [heron_homog hlam.le, intervalIntegral.integral_const_mul]
-    rw [one_mul]
-    ring
-  have hd_lhs : HasDerivAt V (5 * V 1) 1 := by
-    have hpow : HasDerivAt (fun lam : ℝ => lam ^ 5 * V 1) (5 * V 1) 1 := by
-      have h := ((hasDerivAt_id (1 : ℝ)).pow 5).mul_const (V 1)
-      have hval : (5 : ℕ) * (1 : ℝ) ^ (5 - 1) * 1 * V 1 = 5 * V 1 := by norm_num
-      rw [← hval]
-      exact h
-    refine hpow.congr_of_eventuallyEq ?_
-    filter_upwards [Ioi_mem_nhds zero_lt_one] with lam hlam
-    exact hV_scale lam hlam
-  -- Compute derivative via 3-way telescope at lam = 1
-  let F : ℝ → ℝ := fun z => ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b z
-  have hF_cont : Continuous F := continuous_double_heron 1 n
-  let J : ℝ → ℝ → ℝ → ℝ := heronJ n
-  have hJ_sym1 : ∀ u v w : ℝ, J u v w = J u w v := by
-    intro u v w
-    dsimp only [J, heronJ]
-    refine intervalIntegral.integral_congr fun a _ => ?_
-    rw [integral_heron_swap (fun b c => heron a b c)
-      (continuous_heron.comp (continuous_const.prodMk (continuous_fst.prodMk continuous_snd)))]
-    refine intervalIntegral.integral_congr fun c _ => intervalIntegral.integral_congr fun b _ => heron_symm_bc a b c
-  have hJ_sym2 : ∀ u v w : ℝ, J u v w = J v u w := by
-    intro u v w
-    dsimp only [J, heronJ]
-    have hcont : Continuous (Function.uncurry fun a b => ∫ c in w..(w * n), heron a b c) := by
-      rw [continuous_iff_continuousAt]
-      intro ⟨a₀, b₀⟩
-      rw [Metric.continuousAt_iff]
-      intro ε hε
-      have hcomp : IsCompact (Set.Icc (a₀ - 1) (a₀ + 1) ×ˢ (Set.Icc (b₀ - 1) (b₀ + 1) ×ˢ uIcc w (w * n))) :=
-        isCompact_Icc.prod (isCompact_Icc.prod isCompact_uIcc)
-      have huc := hcomp.uniformContinuousOn_of_continuous continuous_heron.continuousOn
-      rw [Metric.uniformContinuousOn_iff] at huc
-      set L : ℝ := |w * n - w| + 1
-      have hL : 0 < L := by positivity
-      obtain ⟨δ, hδ, hδ_uc⟩ := huc (ε / L) (div_pos hε hL)
-      refine ⟨min 1 δ, lt_min zero_lt_one hδ, fun ⟨a, b⟩ hab => ?_⟩
-      rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hab
-      rw [Real.dist_eq]
-      have ha1 : |a - a₀| < 1 := lt_of_le_of_lt (le_max_left _ _) (lt_of_lt_of_le hab (min_le_left _ _))
-      have hb1 : |b - b₀| < 1 := lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le hab (min_le_left _ _))
-      have haδ : |a - a₀| < δ := lt_of_le_of_lt (le_max_left _ _) (lt_of_lt_of_le hab (min_le_right _ _))
-      have hbδ : |b - b₀| < δ := lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le hab (min_le_right _ _))
-      have hint : ∀ a' b', IntervalIntegrable (fun c => heron a' b' c) volume w (w * n) :=
-        fun a' b' => (continuous_heron.comp (continuous_const.prodMk (continuous_const.prodMk continuous_id))).intervalIntegrable _ _
-      dsimp only [Function.uncurry]
-      rw [← intervalIntegral.integral_sub (hint a b) (hint a₀ b₀)]
-      have hbd : ‖∫ c in w..(w * n), (heron a b c - heron a₀ b₀ c)‖ ≤ (ε / L) * |w * n - w| := by
-        apply intervalIntegral.norm_integral_le_of_norm_le_const
-        intro c hc
-        rw [Real.norm_eq_abs, ← Real.dist_eq]
-        refine (hδ_uc (a, b, c) ⟨⟨by linarith [(abs_lt.mp ha1).1], by linarith [(abs_lt.mp ha1).2]⟩,
-            ⟨by linarith [(abs_lt.mp hb1).1], by linarith [(abs_lt.mp hb1).2]⟩, Set.Ioc_subset_Icc_self hc⟩
-          (a₀, b₀, c) ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩, Set.Ioc_subset_Icc_self hc⟩ ?_).le
-        rw [Prod.dist_eq, Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq, Real.dist_eq]
-        exact max_lt haδ hbδ
-      rw [Real.norm_eq_abs] at hbd
-      have hmul : (ε / L) * |w * n - w| < ε := by
-        rw [div_mul_eq_mul_div, div_lt_iff₀ hL]
-        nlinarith [abs_nonneg (w * n - w)]
-      linarith
-    rw [integral_heron_swap (fun a b => ∫ c in w..(w * n), heron a b c) hcont]
-    refine intervalIntegral.integral_congr fun b _ => intervalIntegral.integral_congr fun a _ =>
-      intervalIntegral.integral_congr fun c _ => heron_symm_ab a b c
-  have hpiece3 : Tendsto (fun lam : ℝ => (J lam 1 1 - J 1 1 1) / (lam - 1)) (𝓝[≠] 1) (𝓝 (n * F n - F 1)) := by
-    have hEq : ∀ lam : ℝ, J lam 1 1 = ∫ c in lam..(lam * n), F c := by
-      intro lam
-      rw [hJ_sym2 lam 1 1, hJ_sym1 1 lam 1]
-      dsimp only [J, heronJ, F]
-      rw [one_mul]
-      have hcont : Continuous (Function.uncurry fun a c => ∫ b in (1 : ℝ)..n, heron a b c) := by
-        -- swap c out using integral_heron_swap on (a, c)
-        rw [continuous_iff_continuousAt]
-        intro ⟨a₀, c₀⟩
-        rw [Metric.continuousAt_iff]
-        intro ε hε
-        have hcomp : IsCompact (Set.Icc (a₀ - 1) (a₀ + 1) ×ˢ (Set.Icc (1 : ℝ) n ×ˢ Set.Icc (c₀ - 1) (c₀ + 1))) :=
-          isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)
-        have huc := hcomp.uniformContinuousOn_of_continuous continuous_heron.continuousOn
-        rw [Metric.uniformContinuousOn_iff] at huc
-        set L : ℝ := |n - 1| + 1
-        have hL : 0 < L := by positivity
-        obtain ⟨δ, hδ, hδ_uc⟩ := huc (ε / L) (div_pos hε hL)
-        refine ⟨min 1 δ, lt_min zero_lt_one hδ, fun ⟨a, c⟩ hac => ?_⟩
-        rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hac
-        rw [Real.dist_eq]
-        have ha1 : |a - a₀| < 1 := lt_of_le_of_lt (le_max_left _ _) (lt_of_lt_of_le hac (min_le_left _ _))
-        have hc1 : |c - c₀| < 1 := lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le hac (min_le_left _ _))
-        have haδ : |a - a₀| < δ := lt_of_le_of_lt (le_max_left _ _) (lt_of_lt_of_le hac (min_le_right _ _))
-        have hcδ : |c - c₀| < δ := lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le hac (min_le_right _ _))
-        have hint : ∀ a' c', IntervalIntegrable (fun b => heron a' b c') volume 1 n :=
-          fun a' c' => (continuous_heron.comp (continuous_const.prodMk (continuous_id.prodMk continuous_const))).intervalIntegrable _ _
-        dsimp only [Function.uncurry]
-        rw [← intervalIntegral.integral_sub (hint a c) (hint a₀ c₀)]
-        have hbd : ‖∫ b in (1 : ℝ)..n, (heron a b c - heron a₀ b c₀)‖ ≤ (ε / L) * |n - 1| := by
-          apply intervalIntegral.norm_integral_le_of_norm_le_const
-          intro b hb
-          rw [Set.uIoc_of_le hn] at hb
-          rw [Real.norm_eq_abs, ← Real.dist_eq]
-          refine (hδ_uc (a, b, c) ⟨⟨by linarith [(abs_lt.mp ha1).1], by linarith [(abs_lt.mp ha1).2]⟩,
-              ⟨hb.1.le, hb.2⟩, ⟨by linarith [(abs_lt.mp hc1).1], by linarith [(abs_lt.mp hc1).2]⟩⟩
-            (a₀, b, c₀) ⟨⟨by linarith, by linarith⟩, ⟨hb.1.le, hb.2⟩, ⟨by linarith, by linarith⟩⟩ ?_).le
-          rw [Prod.dist_eq, Prod.dist_eq, dist_self, max_eq_right dist_nonneg, Real.dist_eq, Real.dist_eq]
-          exact max_lt haδ hcδ
-        rw [Real.norm_eq_abs] at hbd
-        have hmul : (ε / L) * |n - 1| < ε := by
-          rw [div_mul_eq_mul_div, div_lt_iff₀ hL]; nlinarith [abs_nonneg (n - 1)]
-        linarith
-      have hsw := integral_heron_swap (p₁ := 1) (q₁ := n) (p₂ := lam) (q₂ := lam * n)
-        (fun a c => ∫ b in (1 : ℝ)..n, heron a b c) hcont
-      have hinner_sw : ∀ a : ℝ, (∫ b in (1 : ℝ)..n, ∫ c in lam..(lam * n), heron a b c) =
-          ∫ c in lam..(lam * n), ∫ b in (1 : ℝ)..n, heron a b c :=
-        fun a => integral_heron_swap (fun b c => heron a b c)
-          (continuous_heron.comp (continuous_const.prodMk (continuous_fst.prodMk continuous_snd)))
-      simp_rw [hinner_sw]
-      exact hsw
-    have hd := hasDerivAt_scaled_integral hn F hF_cont
-    have hslope := hasDerivAt_iff_tendsto_slope.mp hd
-    refine hslope.congr fun lam => ?_
-    rw [slope_def_field, hEq lam, hEq 1]
-  have hpiece1 := heron_piece_gen hn (fun lam => lam) (fun lam => lam)
-    (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id) (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id)
-  have hpiece2 : Tendsto (fun lam : ℝ => (J lam lam 1 - J lam 1 1) / (lam - 1))
-      (𝓝[≠] 1) (𝓝 (n * F n - F 1)) := by
-    have h := heron_piece_gen hn (fun lam => lam) (fun _ => 1)
-      (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id) tendsto_const_nhds
-    refine h.congr fun lam => ?_
-    exact congrArg (fun x => (x - heronJ n lam 1 1) / (lam - 1)) (hJ_sym1 lam 1 lam)
-  have htotal : Tendsto (fun lam : ℝ => (V lam - V 1) / (lam - 1))
-      (𝓝[≠] 1) (𝓝 (3 * (n * F n - F 1))) := by
-    have hsum := (hpiece1.add hpiece2).add hpiece3
-    have hval : (n * F n - F 1) + (n * F n - F 1) + (n * F n - F 1) = 3 * (n * F n - F 1) := by ring
-    rw [hval] at hsum
-    refine hsum.congr fun lam => ?_
-    have hV_eq : V lam = J lam lam lam := rfl
-    have hV1_eq : V 1 = J 1 1 1 := rfl
-    rw [hV_eq, hV1_eq]
-    ring
-  have hd_rhs : HasDerivAt V (3 * (n * F n - F 1)) 1 := by
-    rw [hasDerivAt_iff_tendsto_slope]
-    refine htotal.congr fun lam => ?_
-    rw [slope_def_field]
-  have heq := hd_lhs.unique hd_rhs
-  dsimp only [V, F] at heq
-  simpa only [one_mul] using heq
+lemma tendsto_slope_integral_box {G : ℝ → ℝ → ℝ} (hG : Continuous (Function.uncurry G))
+    (n : ℝ) :
+    Tendsto (fun t => (t - 1)⁻¹ * ((∫ x in t..(t * n), G t x) - ∫ x in (1 : ℝ)..n, G t x))
+      (𝓝[≠] 1) (𝓝 (n * G 1 n - 1 * G 1 1)) := by
+  have h1 := tendsto_slope_integral_endpoint hG n
+  have h2 := tendsto_slope_integral_endpoint hG 1
+  have hdiff := h1.sub h2
+  apply hdiff.congr'
+  filter_upwards [self_mem_nhdsWithin] with t _
+  have hGt : Continuous (G t) := hG.comp (continuous_const.prodMk continuous_id)
+  have ha := intervalIntegral.integral_add_adjacent_intervals
+    (hGt.intervalIntegrable (μ := volume) t 1) (hGt.intervalIntegrable (μ := volume) 1 n)
+  have hb := intervalIntegral.integral_add_adjacent_intervals
+    (hGt.intervalIntegrable (μ := volume) t n) (hGt.intervalIntegrable (μ := volume) n (t * n))
+  have hc : ∫ x in (1 : ℝ)..(t * 1), G t x = - ∫ x in t..1, G t x := by
+    rw [mul_one, intervalIntegral.integral_symm]
+  have hcomb : (∫ x in n..(t * n), G t x) - ∫ x in (1 : ℝ)..(t * 1), G t x =
+      (∫ x in t..(t * n), G t x) - ∫ x in (1 : ℝ)..n, G t x := by
+    rw [hc]
+    linarith
+  rw [← mul_sub, hcomb]
 
-end OMA.S_mo_277035.Proof
+lemma heron_triple_integral {n : ℝ} (hn : 1 ≤ n) :
+    ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a b c =
+      3 * (n * face n n - face n 1) / 5 := by
+  let G1 : ℝ → ℝ → ℝ := fun t a => ∫ b in t..(t * n), ∫ c in t..(t * n), heron a b c
+  let G2 : ℝ → ℝ → ℝ := fun t b => ∫ a in (1 : ℝ)..n, ∫ c in t..(t * n), heron a b c
+  let G3 : ℝ → ℝ → ℝ := fun t c => ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b c
+  have hG1_cont : Continuous (Function.uncurry G1) := by
+    have hinner : Continuous (fun p : (ℝ × ℝ) × ℝ => ∫ c in p.1.1..(p.1.1 * n), heron p.1.2 p.2 c) := by
+      have hf : Continuous (Function.uncurry (fun (p : (ℝ × ℝ) × ℝ) c => heron p.1.2 p.2 c)) :=
+        continuous_heron_comp (by fun_prop) (by fun_prop) (by fun_prop)
+      exact continuous_intervalIntegral_var hf (by fun_prop) (by fun_prop)
+    exact continuous_intervalIntegral_var (f := fun (q : ℝ × ℝ) (b : ℝ) =>
+      ∫ c in q.1..(q.1 * n), heron q.2 b c) hinner (by fun_prop) (by fun_prop)
+  have hG2_cont : Continuous (Function.uncurry G2) := by
+    have hinner : Continuous (fun p : (ℝ × ℝ) × ℝ => ∫ c in p.1.1..(p.1.1 * n), heron p.2 p.1.2 c) := by
+      have hf : Continuous (Function.uncurry (fun (p : (ℝ × ℝ) × ℝ) c => heron p.2 p.1.2 c)) :=
+        continuous_heron_comp (by fun_prop) (by fun_prop) (by fun_prop)
+      exact continuous_intervalIntegral_var hf (by fun_prop) (by fun_prop)
+    exact continuous_intervalIntegral_var (f := fun (q : ℝ × ℝ) (a : ℝ) =>
+      ∫ c in q.1..(q.1 * n), heron a q.2 c) hinner continuous_const continuous_const
+  have hG3_cont : Continuous (Function.uncurry G3) := by
+    have hinner : Continuous (fun p : (ℝ × ℝ) × ℝ => ∫ b in (1 : ℝ)..n, heron p.2 b p.1.2) := by
+      have hf : Continuous (Function.uncurry (fun (p : (ℝ × ℝ) × ℝ) b => heron p.2 b p.1.2)) :=
+        continuous_heron_comp (by fun_prop) (by fun_prop) (by fun_prop)
+      exact continuous_intervalIntegral_var hf continuous_const continuous_const
+    exact continuous_intervalIntegral_var (f := fun (q : ℝ × ℝ) (a : ℝ) =>
+      ∫ b in (1 : ℝ)..n, heron a b q.2) hinner continuous_const continuous_const
+  have hG1_val : ∀ z : ℝ, 1 ≤ z → z ≤ n → G1 1 z = face n z := by
+    intro z hz1 hzn
+    dsimp only [G1]
+    rw [one_mul]
+    have hperm : (∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron z b c) =
+        ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron b c z := by
+      apply intervalIntegral.integral_congr
+      intro b _
+      apply intervalIntegral.integral_congr
+      intro c _
+      rw [heron_perm12, heron_perm23]
+    rw [hperm]
+    exact face_eq_double_integral hz1 hzn
+  have hG2_val : ∀ z : ℝ, 1 ≤ z → z ≤ n → G2 1 z = face n z := by
+    intro z hz1 hzn
+    dsimp only [G2]
+    rw [one_mul]
+    have hperm : (∫ a in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a z c) =
+        ∫ a in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a c z := by
+      apply intervalIntegral.integral_congr
+      intro a _
+      apply intervalIntegral.integral_congr
+      intro c _
+      exact heron_perm23 a z c
+    rw [hperm]
+    exact face_eq_double_integral hz1 hzn
+  have hG3_val : ∀ z : ℝ, 1 ≤ z → z ≤ n → G3 1 z = face n z := by
+    intro z hz1 hzn
+    exact face_eq_double_integral hz1 hzn
+  have ht1 := tendsto_slope_integral_box hG1_cont n
+  have ht2 := tendsto_slope_integral_box hG2_cont n
+  have ht3 := tendsto_slope_integral_box hG3_cont n
+  rw [hG1_val n hn le_rfl, hG1_val 1 le_rfl hn, one_mul] at ht1
+  rw [hG2_val n hn le_rfl, hG2_val 1 le_rfl hn, one_mul] at ht2
+  rw [hG3_val n hn le_rfl, hG3_val 1 le_rfl hn, one_mul] at ht3
+  have hsum := (ht1.add ht2).add ht3
+  have hright : Tendsto (fun t => (t - 1)⁻¹ * (K n t t t - K n 1 1 1))
+      (𝓝[≠] 1) (𝓝 (n * face n n - face n 1 + (n * face n n - face n 1) +
+        (n * face n n - face n 1))) := by
+    apply hsum.congr'
+    filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds zero_lt_one)] with t ht
+    have htn : t ≤ t * n := le_mul_of_one_le_right ht.le hn
+    have hk1 : K n t t t - K n 1 t t =
+        (∫ x in t..(t * n), G1 t x) - ∫ x in (1 : ℝ)..n, G1 t x := by
+      simp only [K, G1, one_mul]
+    have hk2 : K n 1 t t - K n 1 1 t =
+        (∫ x in t..(t * n), G2 t x) - ∫ x in (1 : ℝ)..n, G2 t x := by
+      simp only [K, G2, one_mul]
+      have hswap1 : (∫ a in (1 : ℝ)..n, ∫ b in t..(t * n), ∫ c in t..(t * n), heron a b c) =
+          ∫ b in t..(t * n), ∫ a in (1 : ℝ)..n, ∫ c in t..(t * n), heron a b c := by
+        apply intervalIntegral_swap_continuous hn htn
+        have hf : Continuous (Function.uncurry (fun (p : ℝ × ℝ) c => heron p.1 p.2 c)) :=
+          continuous_heron_comp (by fun_prop) (by fun_prop) (by fun_prop)
+        exact continuous_intervalIntegral_var (α := ℝ × ℝ) hf continuous_const continuous_const
+      have hswap2 : (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, ∫ c in t..(t * n), heron a b c) =
+          ∫ b in (1 : ℝ)..n, ∫ a in (1 : ℝ)..n, ∫ c in t..(t * n), heron a b c := by
+        apply intervalIntegral_swap_continuous hn hn
+        have hf : Continuous (Function.uncurry (fun (p : ℝ × ℝ) c => heron p.1 p.2 c)) :=
+          continuous_heron_comp (by fun_prop) (by fun_prop) (by fun_prop)
+        exact continuous_intervalIntegral_var (α := ℝ × ℝ) hf continuous_const continuous_const
+      rw [hswap1, hswap2]
+    have hk3 : K n 1 1 t - K n 1 1 1 =
+        (∫ x in t..(t * n), G3 t x) - ∫ x in (1 : ℝ)..n, G3 t x := by
+      simp only [K, G3, one_mul]
+      have hswap_bc : (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, ∫ c in t..(t * n), heron a b c) =
+          ∫ a in (1 : ℝ)..n, ∫ c in t..(t * n), ∫ b in (1 : ℝ)..n, heron a b c := by
+        apply intervalIntegral.integral_congr
+        intro a _
+        apply intervalIntegral_swap_continuous hn htn
+        exact continuous_heron_comp (by fun_prop) (by fun_prop) (by fun_prop)
+      have hswap_ac : (∫ a in (1 : ℝ)..n, ∫ c in t..(t * n), ∫ b in (1 : ℝ)..n, heron a b c) =
+          ∫ c in t..(t * n), ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b c := by
+        apply intervalIntegral_swap_continuous hn htn
+        have hf : Continuous (Function.uncurry (fun (p : ℝ × ℝ) b => heron p.1 b p.2)) :=
+          continuous_heron_comp (by fun_prop) (by fun_prop) (by fun_prop)
+        exact continuous_intervalIntegral_var (α := ℝ × ℝ) hf continuous_const continuous_const
+      have hswap_bc1 : (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a b c) =
+          ∫ a in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b c := by
+        apply intervalIntegral.integral_congr
+        intro a _
+        apply intervalIntegral_swap_continuous hn hn
+        exact continuous_heron_comp (by fun_prop) (by fun_prop) (by fun_prop)
+      have hswap_ac1 : (∫ a in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b c) =
+          ∫ c in (1 : ℝ)..n, ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, heron a b c := by
+        apply intervalIntegral_swap_continuous hn hn
+        have hf : Continuous (Function.uncurry (fun (p : ℝ × ℝ) b => heron p.1 b p.2)) :=
+          continuous_heron_comp (by fun_prop) (by fun_prop) (by fun_prop)
+        exact continuous_intervalIntegral_var (α := ℝ × ℝ) hf continuous_const continuous_const
+      rw [hswap_bc, hswap_ac, hswap_bc1, hswap_ac1]
+    rw [← hk1, ← hk2, ← hk3]
+    ring
+  have heq := tendsto_nhds_unique (tendsto_slope_K_left n) hright
+  have hK1 : K n 1 1 1 = ∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n, heron a b c := by
+    simp only [K, one_mul]
+  rw [← hK1]
+  linarith
+
+end EulerScaling
+
+end OMA.S_mo_277035_Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_277035.main := by
   intro n hn
-  unfold OMA.S_mo_277035.expected OMA.S_mo_277035.answer
-  split_ifs with h1
-  · unfold OMA.S_mo_277035.heron
+  by_cases h1 : n = 1
+  · subst h1
+    simp [OMA.S_mo_277035.expected, OMA.S_mo_277035.answer, OMA.S_mo_277035.heron]
     norm_num
-  · rw [OMA.S_mo_277035.Proof.triangleMass_eq_massFormula hn]
-    have heuler := OMA.S_mo_277035.Proof.triple_heron_euler hn
-    rw [OMA.S_mo_277035.Proof.face_eq_double_integral hn le_rfl,
-      OMA.S_mo_277035.Proof.face_eq_double_integral le_rfl hn] at heuler
-    have htriple : (∫ a in (1 : ℝ)..n, ∫ b in (1 : ℝ)..n, ∫ c in (1 : ℝ)..n,
-        OMA.S_mo_277035.heron a b c) =
-        3 * (n * OMA.S_mo_277035.face n n - OMA.S_mo_277035.face n 1) / 5 := by
-      linarith
-    rw [htriple, div_div]
+  · simp only [OMA.S_mo_277035.expected, OMA.S_mo_277035.answer, h1, ↓reduceIte]
+    rw [OMA.S_mo_277035_Proof.triangleMass_eq_massFormula hn,
+      OMA.S_mo_277035_Proof.heron_triple_integral hn, div_div, mul_comm 5]

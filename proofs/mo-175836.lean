@@ -1,80 +1,72 @@
 import OMAStatements.S_mo_175836
-import Mathlib
+import Mathlib.Tactic
 
-theorem rat_sep_222 (r x : ℚ) (h : r ≠ x) :
-    1 / ((r.den : ℚ) * x.den) ≤ |r - x| := by
-  have hr : (r.den : ℚ) ≠ 0 := by positivity
-  have hx : (x.den : ℚ) ≠ 0 := by positivity
-  have key : (r - x) * (r.den * x.den) = ((r.num * x.den - x.num * r.den : ℤ) : ℚ) := by
-    push_cast
-    have e1 : r * r.den = r.num := Rat.mul_den_eq_num r
-    have e2 : x * x.den = x.num := Rat.mul_den_eq_num x
-    linear_combination (x.den : ℚ) * e1 - (r.den : ℚ) * e2
-  have hne : (r.num * x.den - x.num * r.den : ℤ) ≠ 0 := by
-    intro h0
-    apply h
-    have : (r - x) * (r.den * x.den) = 0 := by rw [key, h0]; simp
-    rcases mul_eq_zero.mp this with h1 | h1
-    · linarith
-    · exact absurd h1 (mul_ne_zero hr hx)
-  have h1 : (1 : ℚ) ≤ |((r.num * x.den - x.num * r.den : ℤ) : ℚ)| := by
-    rw [← Int.cast_abs]
-    exact_mod_cast Int.one_le_abs hne
-  have hpos : (0 : ℚ) < r.den * x.den := by positivity
-  rw [div_le_iff₀ hpos]
-  calc (1 : ℚ) ≤ |((r.num * x.den - x.num * r.den : ℤ) : ℚ)| := h1
-    _ = |r - x| * (r.den * x.den) := by rw [← key, abs_mul, abs_of_pos hpos]
+/-! Recover the fractions from their left endpoints using Legendre's criterion.
+Two distinct fractions with denominators at most K cannot lie in the same interval.
+Credit: @RGerhardt-Pressmind. -/
+namespace DenominatorBounds
+private theorem separation {K D : ℕ} {a x y : ℚ} (hD : K^2 < D)
+    (hx : x.den ≤ K) (hy : y.den ≤ K) (lo : a ≤ x * D) (hi : y * D < a+1) :
+    ¬ x < y := by
+  intro hlt
+  have zpos := sub_pos.mpr hlt
+  have npos := Rat.num_pos.mpr zpos
+  have sn : (1 : ℚ) ≤ ((y-x).num : ℚ) := by exact_mod_cast (show (1 : ℤ) ≤ (y-x).num by omega)
+  have dn : (y-x).den < D :=
+    calc (y-x).den ≤ y.den * x.den :=
+          Nat.le_of_dvd (Nat.mul_pos y.den_pos x.den_pos) (Rat.sub_den_dvd _ _)
+         _ ≤ K ^ 2 := by simpa [pow_two] using Nat.mul_le_mul hy hx
+         _ < D := hD
+  have dq : ((y-x).den : ℚ) < D := by exact_mod_cast dn
+  have zm : (y-x) * ((y-x).den : ℚ) = ((y-x).num : ℚ) := by simp
+  have hm := mul_lt_mul_of_pos_left dq zpos
+  linarith
+end DenominatorBounds
 
 theorem OMA.solution : type_of% @OMA.S_mo_175836.main := by
-  intro n q K m x hq hK hx hN a ha
-  obtain ⟨N0, hN0, hN0K, hN0d⟩ := hN
-  have hqm : (0 : ℚ) < (q : ℚ) ^ m := by
-    have : (0 : ℚ) < q := by exact_mod_cast (by omega : 0 < q)
-    positivity
-  have hKq : (2 * (K : ℚ) ^ 2) < (q : ℚ) ^ m := by exact_mod_cast hK
-  have hdenK : ∀ i, (x i).den ≤ K := fun i =>
-    (Nat.le_of_dvd hN0 (hN0d i)).trans hN0K
-  have hbx : ∀ i, (a i : ℚ) / (q : ℚ) ^ m ≤ x i ∧ x i < (a i : ℚ) / (q : ℚ) ^ m + 1 / (q : ℚ) ^ m := by
-    intro i
-    rw [ha i]
+  intro n q K m x hq hprec _ promise a ha
+  obtain ⟨M,hpos,hK,hdiv⟩ := promise
+  let D := q^m
+  have ht : 2*K^2 < D := hprec
+  have hD : K^2 < D := by omega
+  have hd : (0:ℚ) < D := by exact_mod_cast (show 0<D by omega)
+  let b := fun i => (a i : ℚ)/(D:ℚ)
+  have casts : ((q:ℚ)^m) = (D:ℚ) := by simp [D]
+  simp only [casts]
+  constructor
+  · intro i
+    have xi := (Nat.le_of_dvd hpos (hdiv i)).trans hK
+    have lo : (a i : ℚ) ≤ (D:ℚ)*x i := by rw [ha i,←casts]; exact Int.floor_le _
+    have hi : (D:ℚ)*x i < (a i : ℚ)+1 := by rw [ha i,←casts]; exact Int.lt_floor_add_one _
+    have lb : b i ≤ x i := (div_le_iff₀ hd).mpr (by linarith)
+    have ub : x i < b i + 1/(D:ℚ) := by
+      dsimp [b]; rw [←add_div]; exact (lt_div_iff₀ hd).mpr (by linarith)
     constructor
-    · rw [div_le_iff₀ hqm, mul_comm]; exact Int.floor_le _
-    · rw [← add_div, lt_div_iff₀ hqm, mul_comm]; exact Int.lt_floor_add_one _
-  have hsmall : ∀ i, 1 / (q : ℚ) ^ m < 1 / (2 * ((x i).den : ℚ) ^ 2) := by
-    intro i
-    have hd : (1 : ℚ) ≤ (x i).den := by exact_mod_cast (x i).pos
-    have hdK : ((x i).den : ℚ) ≤ K := by exact_mod_cast hdenK i
-    apply one_div_lt_one_div_of_lt (by positivity)
-    nlinarith
-  refine ⟨fun i => ⟨?_, ?_⟩, ?_⟩
-  · obtain ⟨n0, hn0⟩ := Real.exists_rat_eq_convergent (ξ := (((a i : ℚ) / (q : ℚ) ^ m : ℚ) : ℝ))
-      (q := x i) (by
-        have h1 := hbx i
-        have h2 := hsmall i
-        have : |((a i : ℚ) / (q : ℚ) ^ m) - x i| < 1 / (2 * ((x i).den : ℚ) ^ 2) := by
-          rw [abs_sub_lt_iff]; constructor <;> linarith
-        have := (Rat.cast_lt (K := ℝ)).mpr this
-        push_cast at this ⊢
-        exact this)
-    exact ⟨n0, hn0.symm⟩
-  · intro r hr h1 h2
-    by_contra hne
-    have hs := rat_sep_222 r (x i) hne
-    have hbxi := hbx i
-    have hlt : |r - x i| < 1 / (q : ℚ) ^ m := by
-      rw [abs_sub_lt_iff]; constructor <;> linarith
-    have hK1 : (1 : ℚ) ≤ K := by exact_mod_cast (show 1 ≤ K by omega)
-    have hdK : ((x i).den : ℚ) ≤ K := by exact_mod_cast hdenK i
-    have hrK : (r.den : ℚ) ≤ K := by exact_mod_cast hr
-    have hrd : (1 : ℚ) ≤ r.den := by exact_mod_cast r.pos
-    have hxd : (1 : ℚ) ≤ (x i).den := by exact_mod_cast (x i).pos
-    have h3 : 1 / (q : ℚ) ^ m < 1 / ((r.den : ℚ) * (x i).den) := by
-      apply one_div_lt_one_div_of_lt (by positivity)
-      nlinarith [mul_le_mul hrK hdK (by linarith) (by linarith)]
-    linarith
-  · intro N
-    have hdvd : N ∣ N0 := Finset.lcm_dvd (fun i _ => hN0d i)
-    have hNpos : 0 < N := Nat.pos_of_ne_zero (fun h0 => by
-      rw [h0] at hdvd; exact absurd (Nat.eq_zero_of_zero_dvd hdvd) (by omega))
-    exact ⟨hNpos, (Nat.le_of_dvd hN0 hdvd).trans hN0K,
-      fun i => Finset.dvd_lcm (Finset.mem_univ i), fun M hM => Finset.lcm_dvd (fun i _ => hM i)⟩
+    · obtain ⟨j,hj⟩ := Real.exists_rat_eq_convergent (ξ := ((b i : ℚ):ℝ)) (q := x i) (by
+        have hdist : |b i-x i| < 1/(D:ℚ) := by rw [abs_of_nonpos (sub_nonpos.mpr lb)]; linarith
+        have hr : |((b i:ℚ):ℝ)-(x i:ℝ)| < 1/(D:ℝ) := by
+          have hh : ((|b i - x i| : ℚ) : ℝ) < ((1 / (D : ℚ) : ℚ) : ℝ) :=
+            Rat.cast_lt.mpr hdist
+          simpa only [Rat.cast_abs, Rat.cast_sub, Rat.cast_div, Rat.cast_one,
+            Rat.cast_natCast] using hh
+        apply hr.trans
+        apply one_div_lt_one_div_of_lt (by positivity)
+        exact_mod_cast (show 2*(x i).den^2 < D from (Nat.mul_le_mul_left 2 (Nat.pow_le_pow_left xi 2)).trans_lt ht))
+      exact ⟨j,hj.symm⟩
+    · intro y hy low high
+      change b i ≤ y at low
+      change y < b i + 1/(D:ℚ) at high
+      have l : (a i:ℚ) ≤ y*D := (div_le_iff₀ hd).mp low
+      have h : y*D < (a i:ℚ)+1 := by
+        dsimp [b] at high; rw [←add_div] at high
+        exact (lt_div_iff₀ hd).mp high
+      exact le_antisymm (le_of_not_gt (DenominatorBounds.separation hD xi hy (by linarith) h))
+        (le_of_not_gt (DenominatorBounds.separation hD hy xi l (by linarith)))
+  · let N := Finset.univ.lcm (fun i => (x i).den)
+    have divides : N ∣ M := Finset.lcm_dvd fun i _ => hdiv i
+    have nz : 0 < N := by
+      by_contra! h
+      have hz : N=0 := by omega
+      exact (Nat.ne_of_gt hpos) ((Nat.zero_dvd.mp (hz ▸ divides)))
+    exact ⟨nz,(Nat.le_of_dvd hpos divides).trans hK,fun i => Finset.dvd_lcm (Finset.mem_univ i),
+      fun z hz => Finset.lcm_dvd fun i _ => hz i⟩

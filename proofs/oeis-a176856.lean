@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a176856
-import Mathlib
 
 /-!
 Proof. `cv`: a (k + 2) = (sum over j of a j * a (k + 1 - j)) + (-1 k + (-2)), read off from the
@@ -10,7 +9,7 @@ eliminating S^2 gives a first order linear equation for S (S is not a zero divis
 F with polynomial coefficients; the recurrence is its coefficient of X^(m+5).
 -/
 
-open PowerSeries OMA.S_oeis_a176856
+open PowerSeries OMA.S_oeis_a176856 Finset
 
 theorem ll : ∀ n, (aList n).length = n + 1
   | 0 => rfl
@@ -31,16 +30,16 @@ theorem lc (n i : ℕ) (h : i ≤ n) : (aList n).getD i 0 = a i := by
     · rw [aList, List.getD_append _ _ _ _ (by rw [ll]; omega)]
       exact ih (by omega)
 
-theorem cv (k : ℕ) : a (k + 1 + 1) - ∑ j ∈ Finset.range (k + 1 + 1), a j * a (k + 1 - j) =
+theorem cv (k : ℕ) : a (k + 1 + 1) - ∑ j ∈ range (k + 1 + 1), a j * a (k + 1 - j) =
     -1 * (k : ℤ) + (-2) := by
-  have e : ∀ p ∈ Finset.range (k + 2), (aList (k + 1)).getD p 0 * (aList (k + 1)).getD (k + 1 - p) 0
+  have e : ∀ p ∈ range (k + 2), (aList (k + 1)).getD p 0 * (aList (k + 1)).getD (k + 1 - p) 0
       = a p * a (k + 1 - p) := fun p hp => by
-    rw [Finset.mem_range] at hp
+    rw [mem_range] at hp
     rw [lc _ _ (by omega), lc _ _ (by omega)]
   change (aList (k + 2)).getD (k + 2) 0 - _ = _
   rw [aList, List.getD_append_right _ _ _ _ (by rw [ll])]
   simp only [ll, Nat.sub_self, List.getD_cons_zero]
-  rw [Finset.sum_congr rfl e]
+  rw [sum_congr rfl e]
   ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a176856.main := by
@@ -49,20 +48,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a176856.main := by
   have z (k : ℕ) [k.AtLeastTwo] : derivative ℤ (OfNat.ofNat k : ℤ⟦X⟧) = 0 :=
     Derivation.map_natCast _ k
   set F : ℤ⟦X⟧ := mk a with hF
-  set B : ℤ⟦X⟧ := mk fun n => a (n + 1) - ∑ j ∈ Finset.range (n + 1), a j * a (n - j) with hB
+  set B : ℤ⟦X⟧ := mk fun n => a (n + 1) - ∑ j ∈ range (n + 1), a j * a (n - j) with hB
   have e1 : F = 1 + X * (F * F + B) := by
     ext (_ | n)
     · simp [hF, a, aList]
     · rw [map_add, coeff_succ_X_mul, map_add, coeff_mul,
-        Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+        Nat.sum_antidiagonal_eq_sum_range_succ_mk]
       simp [hF, hB]
   have e2 : (1 - X) * ((1 - X) * B) = 1 - 4 * X + 2 * X ^ 2 := by
     try simp only [← map_ofNat (C (R := ℤ))]
-    ext (_ | _ | _ | n)
-    · simp [sub_mul, hB, -eq_intCast]; decide
-    · simp [sub_mul, mul_sub, coeff_succ_X_mul, hB, -eq_intCast]; decide
-    · simp [sub_mul, mul_sub, coeff_succ_X_mul, hB, -eq_intCast]; decide
-    · simp [sub_mul, mul_sub, coeff_succ_X_mul, hB, cv, -eq_intCast]
+    ext (_ | _ | _ | n) <;> simp [sub_mul, mul_sub, coeff_succ_X_mul, hB, cv, -eq_intCast]
+    all_goals decide
   have hs : ((1 - X) * (1 - 2 * X * F)) ^ 2 = 1 - 6 * X + 5 * X ^ 2 + 12 * X ^ 3 - 8 * X ^ 4 := by
     linear_combination (-4 * X) * ((1 - X) ^ 2 * e1 + X * e2)
   have f (i : ℕ) : coeff i F = a i := by simp [hF]

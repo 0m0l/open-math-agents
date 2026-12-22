@@ -2,8 +2,8 @@ import OMAStatements.S_oeis_a367346
 import Mathlib
 
 /-!
-Proof of the characterization in OEIS A367346, due to Michael S. Branicky. This version
-builds on ishaanko's Lean proof in #63112.
+Proof of the characterization in OEIS A367346 (proved by Branicky in a linked file; this is
+an independent formal proof).
 
 Write `x = k + 10 (k mod 10)`, so the comma-children of `k` are the `m = x + j` with leading
 digit `j`. If `x + j₁ < x + j₂` both qualify, they lie in `[j 10^a, (j+1) 10^a)` and
@@ -18,19 +18,17 @@ namespace OMA.A367346Proof
 
 open OMA.S_oeis_a367346
 
-theorem lead_eq (y : ℕ) : lead y = y / 10 ^ Nat.log 10 y := by
-  rcases eq_or_ne y 0 with rfl | hy
-  · simp [lead]
-  rw [lead, List.getLastD_eq_getLast?, List.getLast?_eq_getElem?, ← List.getD_eq_getElem?_getD,
-    Nat.length_digits 10 y (by decide) hy, Nat.add_sub_cancel, Nat.getD_digits _ _ (by decide)]
-  apply Nat.mod_eq_of_lt
-  apply (Nat.div_lt_iff_lt_mul (by positivity)).mpr
-  simpa [pow_succ, mul_comm] using Nat.lt_pow_succ_log_self (b := 10) (by decide) y
+theorem lead_eq (y : ℕ) (hy : 0 < y) : lead y = y / 10 ^ Nat.log 10 y := by
+  have h := Nat.digits_ne_nil_iff_ne_zero (b := 10) |>.mpr hy.ne'
+  have hl := Nat.length_digits 10 y (by decide) hy.ne'
+  rw [Nat.self_div_pow_eq_ofDigits_drop _ _ (by decide : 2 ≤ 10),
+    show Nat.log 10 y = (Nat.digits 10 y).length - 1 by omega, List.drop_length_sub_one h]
+  simp [lead, List.getLast?_eq_some_getLast h, Nat.ofDigits]
 
 /-- A positive number with leading digit `j` lies in `[j 10^m, (j+1) 10^m)` for some `m`. -/
 theorem lead_bounds (y : ℕ) (hy : 0 < y) :
     1 ≤ lead y ∧ lead y ≤ 9 ∧ ∃ m, lead y * 10 ^ m ≤ y ∧ y < (lead y + 1) * 10 ^ m := by
-  rw [lead_eq]
+  rw [lead_eq y hy]
   set m := Nat.log 10 y
   have h1 : 10 ^ m ≤ y := Nat.pow_log_le_self 10 hy.ne'
   have h2 : y < 10 ^ (m + 1) := Nat.lt_pow_succ_log_self (by norm_num) y
@@ -44,17 +42,9 @@ theorem lead_bounds (y : ℕ) (hy : 0 < y) :
 
 theorem lead_of_bounds (y j m : ℕ) (hj : 1 ≤ j) (hj9 : j ≤ 9)
     (h1 : j * 10 ^ m ≤ y) (h2 : y < (j + 1) * 10 ^ m) : lead y = j := by
-  rw [lead_eq]
   have hp : 0 < 10 ^ m := by positivity
-  have hlog : Nat.log 10 y = m := by
-    have hy : y ≠ 0 := by
-      have := Nat.mul_le_mul_right (10 ^ m) hj
-      omega
-    rw [Nat.log_eq_iff (Or.inr ⟨by norm_num, hy⟩)]
-    constructor
-    · nlinarith
-    · rw [pow_succ]; nlinarith
-  rw [hlog]
+  have hlow : 10 ^ m ≤ y := le_trans (by simpa using Nat.mul_le_mul_right (10 ^ m) hj) h1
+  rw [lead_eq y (by omega), Nat.log_eq_of_pow_le_of_lt_pow hlow (by rw [pow_succ]; nlinarith)]
   exact Nat.div_eq_of_lt_le (by linarith) (by linarith)
 
 theorem ofDigits_rep9 (i : ℕ) : Nat.ofDigits 10 (List.replicate i 9) + 1 = 10 ^ i := by
@@ -136,55 +126,47 @@ theorem digits_family (d i : ℕ) (hd1 : 1 ≤ d) (hd8 : d ≤ 8) :
     simp
     omega
 
-/-- The integers immediately below and at a leading-digit boundary give both children. -/
-lemma children_iff_boundary (k : ℕ) (hk : 0 < k) :
-    (∃ y z, y ≠ z ∧ IsCommaChild k y ∧ IsCommaChild k z) ↔
-      ∃ d m, 1 ≤ d ∧ d ≤ 8 ∧ 1 ≤ m ∧ k + 10 * (k % 10) + d + 1 = (d + 1) * 10 ^ m := by
-  constructor
-  · rintro ⟨y, z, hne, hy, hz⟩
-    exact two_succ _ y z (by omega) hne hy hz
-  · rintro ⟨d, m, hd, hd8, _, h⟩
-    let B := (d + 1) * 10 ^ m
-    have step : B = d * 10 ^ m + 10 ^ m := by simp [B, Nat.add_mul]
-    have pos : 0 < 10 ^ m := by positivity
-    have left : lead (B - 1) = d :=
-      lead_of_bounds _ _ m hd (by omega) (by omega) (by change B - 1 < B; omega)
-    have right : lead B = d + 1 :=
-      lead_of_bounds _ _ m (by omega) (by omega) le_rfl
-        (Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self _) pos)
-    change _ = B at h
-    exact ⟨B - 1, B, by omega, by unfold IsCommaChild; omega, by unfold IsCommaChild; omega⟩
-
-/-- For a boundary ending in at least two zeros, the units digit determines k uniquely. -/
-lemma family_boundary (k d i : ℕ) (hd : d ≤ 8) :
-    k + 10 * (k % 10) + d + 1 = (d + 1) * 10 ^ (i + 2) ↔
-      k = Nat.ofDigits 10 ([9 - d, d] ++ List.replicate i 9 ++ [d]) := by
-  have value := ofDigits_family d i hd
-  rw [show (d + 1) * (100 * 10 ^ i) = 100 * ((d + 1) * 10 ^ i) by ring] at value
-  rw [show (d + 1) * 10 ^ (i + 2) = 100 * ((d + 1) * 10 ^ i) by rw [pow_add]; ring]
-  omega
-
 end OMA.A367346Proof
 
-open OMA.A367346Proof OMA.S_oeis_a367346 in
+open OMA.A367346Proof OMA.S_oeis_a367346
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a367346.main := by
   intro k hk
-  rw [children_iff_boundary k hk]
   constructor
-  · rintro ⟨d, m, hd, hd8, hm, h⟩
-    by_cases hm1 : m = 1
-    · subst m
-      simp only [pow_one] at h
+  · rintro ⟨y₁, y₂, hne, h1, h2⟩
+    obtain ⟨d, m, hd1, hd8, hm, hx⟩ := two_succ (k + 10 * (k % 10)) y₁ y₂ (by omega) hne h1 h2
+    rcases Nat.lt_or_ge m 2 with hm2 | hm2
+    · have : m = 1 := by omega
+      subst this
       unfold InFamily
       interval_cases d <;> omega
     · obtain ⟨i, rfl⟩ : ∃ i, m = i + 2 := ⟨m - 2, by omega⟩
-      have value := (family_boundary k d i hd8).mp h
-      exact Or.inr <| Or.inr <| Or.inr <| Or.inr
-        ⟨d, i, hd, hd8, by rw [value]; exact digits_family d i hd hd8⟩
-  · rintro (rfl | rfl | rfl | rfl | ⟨d, i, hd, hd8, digits⟩)
-    · exact ⟨5, 1, by decide⟩
-    · exact ⟨6, 1, by decide⟩
-    · exact ⟨7, 1, by decide⟩
-    · exact ⟨8, 1, by decide⟩
-    · exact ⟨d, i + 2, hd, hd8, by omega,
-        (family_boundary k d i hd8).mpr (by rw [← digits, Nat.ofDigits_digits])⟩
+      have hp : 10 ^ (i + 2) = 100 * 10 ^ i := by rw [pow_add]; ring
+      rw [hp] at hx
+      have hf := ofDigits_family d i hd8
+      have hkey : k = Nat.ofDigits 10 ([9 - d, d] ++ List.replicate i 9 ++ [d]) := by
+        set R := 10 ^ i
+        interval_cases d <;> omega
+      right; right; right; right
+      exact ⟨d, i, hd1, hd8, by rw [hkey]; exact digits_family d i hd1 hd8⟩
+  · intro h
+    unfold InFamily at h
+    rcases h with rfl | rfl | rfl | rfl | ⟨d, i, hd1, hd8, hdig⟩
+    · exact ⟨59, 60, by decide, rfl, rfl⟩
+    · exact ⟨69, 70, by decide, rfl, rfl⟩
+    · exact ⟨79, 80, by decide, rfl, rfl⟩
+    · exact ⟨89, 90, by decide, rfl, rfl⟩
+    · have h := ofDigits_family d i hd8
+      rw [← hdig, Nat.ofDigits_digits] at h
+      let b := (d + 1) * (100 * 10 ^ i)
+      have hp : 10 ^ (i + 2) = 100 * 10 ^ i := by rw [pow_add]; ring
+      have hR := Nat.one_le_pow i 10 (by decide)
+      have lo : lead (b - 1) = d := by
+        apply lead_of_bounds _ _ (i + 2) hd1 (by omega) <;> rw [hp] <;> dsimp [b] <;> interval_cases d <;> omega
+      have hi : lead b = d + 1 := by
+        apply lead_of_bounds _ _ (i + 2) (by omega) (by omega) <;> rw [hp]
+        dsimp [b]
+        nlinarith
+      have hb : 0 < b := by dsimp [b]; positivity
+      refine ⟨b - 1, b, by omega, ?_, ?_⟩ <;>
+        simp only [IsCommaChild, lo, hi] <;> dsimp only [b] <;> interval_cases d <;> omega
