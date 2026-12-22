@@ -1,62 +1,67 @@
 import OMAStatements.S_mo_408227
 import Mathlib
 
-open OMA.S_mo_408227
-
-namespace OMA.P_mo_408227
-
-lemma closure_absorbing {R : Type} [Ring R] {B : Set R}
-    (hB : ∀ r b : R, b ∈ B → r * b ∈ B ∧ b * r ∈ B) (r x : R)
-    (hx : x ∈ AddSubgroup.closure B) :
-    r * x ∈ AddSubgroup.closure B ∧ x * r ∈ AddSubgroup.closure B := by
-  induction hx using AddSubgroup.closure_induction with
-  | mem y hy =>
-    exact ⟨AddSubgroup.subset_closure (hB r y hy).1, AddSubgroup.subset_closure (hB r y hy).2⟩
-  | zero => simp
-  | add y z _ _ hy hz =>
-    rw [mul_add, add_mul]; exact ⟨add_mem hy.1 hz.1, add_mem hy.2 hz.2⟩
-  | neg y _ hy =>
-    rw [mul_neg, neg_mul]; exact ⟨neg_mem hy.1, neg_mem hy.2⟩
-
-end OMA.P_mo_408227
-
-open OMA.P_mo_408227 in
 theorem OMA.solution : type_of% @OMA.S_mo_408227.main := by
-  refine ⟨fun R _ B => ⟨⟨fun hB => ⟨B, ?_⟩, ?_⟩, closure_absorbing⟩, ?_, ?_⟩
-  · ext x
-    simp only [Set.mem_iUnion, multiples, Set.mem_setOf_eq]
-    constructor
-    · intro hx; exact ⟨x, hx, 1, 1, by simp⟩
-    · rintro ⟨b, hb, r, s, rfl⟩
-      exact (hB _ _ (hB r b hb).1).2
-  · rintro ⟨C, rfl⟩ r b hb
-    simp only [Set.mem_iUnion, multiples, Set.mem_setOf_eq] at hb ⊢
-    obtain ⟨c, hc, u, v, rfl⟩ := hb
-    exact ⟨⟨c, hc, r * u, v, by noncomm_ring⟩, ⟨c, hc, u, v * r, by noncomm_ring⟩⟩
+  have h1b : ∀ (R : Type) [Ring R] (B : Set R),
+      (∀ r b : R, b ∈ B → r * b ∈ B ∧ b * r ∈ B) →
+        ∀ r x : R, x ∈ AddSubgroup.closure B →
+          r * x ∈ AddSubgroup.closure B ∧ x * r ∈ AddSubgroup.closure B := by
+    intro R _ B hB r x hx
+    induction hx using AddSubgroup.closure_induction with
+    | mem b hb =>
+      exact ⟨AddSubgroup.subset_closure (hB r b hb).1,
+        AddSubgroup.subset_closure (hB r b hb).2⟩
+    | zero => simp
+    | add x y _ _ ihx ihy =>
+      rw [mul_add, add_mul]
+      exact ⟨add_mem ihx.1 ihy.1, add_mem ihx.2 ihy.2⟩
+    | neg x _ ih =>
+      rw [mul_neg, neg_mul]
+      exact ⟨neg_mem ih.1, neg_mem ih.2⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro R _ B
+    refine ⟨⟨?_, ?_⟩, h1b R B⟩
+    · intro hB
+      refine ⟨B, ?_⟩
+      ext x
+      simp only [Set.mem_iUnion, exists_prop]
+      constructor
+      · intro hx
+        exact ⟨x, hx, 1, 1, by simp⟩
+      · rintro ⟨b, hb, r, s, rfl⟩
+        exact (hB s (r * b) (hB r b hb).1).2
+    · rintro ⟨C, rfl⟩ r b hb
+      simp only [Set.mem_iUnion, exists_prop] at hb ⊢
+      obtain ⟨c, hc, r', s', rfl⟩ := hb
+      exact ⟨⟨c, hc, r * r', s', by simp [mul_assoc]⟩,
+        ⟨c, hc, r', s' * r, by simp [mul_assoc]⟩⟩
   · intro K R _ _ _ B hB
-    apply le_antisymm
-    · let M : Submodule K R :=
-        { carrier := AddSubgroup.closure B
-          add_mem' := fun ha hb => add_mem ha hb
-          zero_mem' := zero_mem _
-          smul_mem' := fun c x hx => by
-            rw [Algebra.smul_def]
-            exact (closure_absorbing hB _ x hx).1 }
-      have : Submodule.span K B ≤ M := Submodule.span_le.mpr AddSubgroup.subset_closure
-      exact this
-    · intro x hx
-      exact (AddSubgroup.closure_le (Submodule.span K B).toAddSubgroup).mpr
-        Submodule.subset_span hx
-  · refine ⟨{p | p.1 = 0 ∨ p.2 = 0}, ?_, ?_, ?_⟩
-    · rintro r b (hb | hb) <;> simp [hb]
+    ext x
+    simp only [SetLike.mem_coe]
+    constructor
+    · intro hx
+      induction hx using Submodule.span_induction with
+      | mem x hx => exact AddSubgroup.subset_closure hx
+      | zero => exact zero_mem _
+      | add x y _ _ ihx ihy => exact add_mem ihx ihy
+      | smul k x _ ih =>
+        rw [Algebra.smul_def]
+        exact (h1b R B hB _ x ih).1
+    · intro hx
+      have hle : AddSubgroup.closure B ≤ (Submodule.span K B).toAddSubgroup :=
+        (AddSubgroup.closure_le _).mpr Submodule.subset_span
+      exact hle hx
+  · refine ⟨{p : ℚ × ℚ | p.1 = 0 ∨ p.2 = 0}, ?_, ?_, ?_⟩
+    · rintro ⟨r1, r2⟩ ⟨b1, b2⟩ hb
+      simp only [Set.mem_setOf_eq, Prod.mk_mul_mk] at hb ⊢
+      rcases hb with h | h <;> simp [h]
     · rw [eq_top_iff]
-      intro p _
-      have h1 : ((p.1, 0) : ℚ × ℚ) ∈ Submodule.span ℚ {p : ℚ × ℚ | p.1 = 0 ∨ p.2 = 0} :=
-        Submodule.subset_span (Or.inr rfl)
-      have h2 : ((0, p.2) : ℚ × ℚ) ∈ Submodule.span ℚ {p : ℚ × ℚ | p.1 = 0 ∨ p.2 = 0} :=
-        Submodule.subset_span (Or.inl rfl)
-      have := add_mem h1 h2
-      simpa using this
+      rintro ⟨a, b⟩ -
+      have hab : ((a, b) : ℚ × ℚ) = (a, 0) + (0, b) := by simp
+      rw [hab]
+      exact Submodule.add_mem _ (Submodule.subset_span (by simp))
+        (Submodule.subset_span (by simp))
     · intro h
-      have : ((1, 1) : ℚ × ℚ) ∈ {p : ℚ × ℚ | p.1 = 0 ∨ p.2 = 0} := h ▸ Set.mem_univ _
-      simp at this
+      have h11 : ((1 : ℚ), (1 : ℚ)) ∈ {p : ℚ × ℚ | p.1 = 0 ∨ p.2 = 0} :=
+        h ▸ Set.mem_univ _
+      simp at h11

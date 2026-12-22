@@ -1,22 +1,25 @@
 import OMAStatements.S_mo_387001
-import Mathlib
 
-theorem OMA.solution : type_of% @OMA.S_mo_387001.main := by
-  have h1 : ∀ a b c : Fin 3 → ℝ,
-      (OMA.S_mo_387001.columns a b c).det = -(OMA.S_mo_387001.columns b a c).det := by
-    intro a b c
-    simp [OMA.S_mo_387001.columns, Matrix.det_fin_three]
-    ring
-  have h2 : ∀ a c : Fin 3 → ℝ, (OMA.S_mo_387001.columns a a c).det = 0 := by
-    intro a c
-    simp [OMA.S_mo_387001.columns, Matrix.det_fin_three]
+namespace OMA.P_mo_387001
+
+open OMA.S_mo_387001
+
+theorem solution : type_of% @OMA.S_mo_387001.main := by
   intro X Y Z
   constructor
-  · unfold OMA.S_mo_387001.F
+  · unfold F
     rw [← MeasureTheory.integral_neg]
-    congr 1
-    funext p
-    exact h1 _ _ _
-  · unfold OMA.S_mo_387001.F
-    simp only [h2]
-    simp
+    congr 1; ext p
+    simp [columns, Matrix.det_fin_three]
+    ring
+  · unfold F
+    have h0 : (fun p : V => (columns (X p) (X p) (Z p)).det) = fun _ => 0 := by
+      ext p
+      simp [columns, Matrix.det_fin_three]
+    rw [h0, MeasureTheory.integral_zero]
+
+
+end OMA.P_mo_387001
+
+theorem OMA.solution : type_of% @OMA.S_mo_387001.main :=
+  OMA.P_mo_387001.solution

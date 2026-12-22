@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a041243
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/ce9b04c0978e9495a1c9a96ac874e1ca5bec1d4a/proofs/oeis-a041243.lean
 open GenContFract OMA.S_oeis_a041243 Int
 
 def nxt (x : ℤ × ℤ) : ℤ × ℤ :=
@@ -11,28 +12,26 @@ def st : ℕ → ℤ × ℤ
 
 def pq (n : ℕ) : ℤ := ((st n).1 + 11) / (st n).2
 
-abbrev Good (x : ℤ × ℤ) : Prop :=
+noncomputable def v (x : ℤ × ℤ) : ℝ := (√133 + x.1) / x.2
+
+abbrev Good (x : ℤ × ℤ) :=
   0 < x.2 ∧ 0 < (nxt x).2 ∧ (nxt x).1 ≤ 11 ∧ 12 ≤ (nxt x).1 + x.2 ∧
     x.2 * (nxt x).2 = 133 - (nxt x).1 ^ 2
 
-theorem sp (n : ℕ) : st (n + 17) = st (n + 1) := by
-  induction n with
-  | zero => decide
-  | succ n ih => exact congrArg nxt ih
+theorem sp : ∀ n, st (n + 17) = st (n + 1)
+  | 0 => by decide
+  | n + 1 => congrArg nxt (sp n)
 
 theorem gs (n : ℕ) : Good (st n) := by
-  refine Nat.strong_induction_on n fun n ih => ?_
-  if h : n < 17 then interval_cases n <;> decide
-  else rw [show n = n - 17 + 17 by omega, sp]; exact ih _ (by omega)
+  if h : n < 17 then revert n; decide
+  else rw [show n = n - 17 + 17 by omega, sp]; exact gs _
 
-theorem R (x : ℤ × ℤ) : Good x → ⌊(√133 + x.1) / x.2⌋ = (x.1 + 11) / x.2 ∧
-    fract ((√133 + x.1) / x.2) ≠ 0 ∧
-    (fract ((√133 + x.1) / x.2))⁻¹ = (√133 + (nxt x).1) / (nxt x).2 := by
-  rintro ⟨h0, h1, h2, h3, h4⟩
-  simp only [nxt] at *
+theorem R (x : ℤ × ℤ) : Good x → ⌊v x⌋ = (x.1 + 11) / x.2 ∧ fract (v x) ≠ 0 ∧
+    (fract (v x))⁻¹ = v (nxt x) := by
+  rintro ⟨h0, h1, _, _, h4⟩
+  simp only [nxt, v] at *
   generalize (x.1 + 11) / x.2 = q at *
-  push_cast
-  rify at h0 h1 h2 h3 h4
+  rify at *
   have hs : √133 ^ 2 = 133 := by simp
   have : 11 < √133 := by nlinarith [Real.sqrt_nonneg 133]
   have : √133 < 12 := by nlinarith
@@ -42,36 +41,27 @@ theorem R (x : ℤ × ℤ) : Good x → ⌊(√133 + x.1) / x.2⌋ = (x.1 + 11) 
   rw [fract, hf, div_sub' h0.ne', inv_div, div_eq_div_iff ht.ne' h1.ne']
   exact ⟨rfl, (div_pos ht h0).ne', by linear_combination h4 - hs⟩
 
-theorem S (n k : ℕ) : (GenContFract.of ((√133 + (st k).1) / (st k).2)).s.get? n = some ⟨1, pq (k + n + 1)⟩ := by
-  induction n generalizing k with
-  | zero =>
-    exact (of_s_head (R _ (gs k)).2.1).trans
+theorem S : ∀ n k, (GenContFract.of (v (st k))).s.get? n = some ⟨1, pq (k + n + 1)⟩
+  | 0, k => (of_s_head (R _ (gs k)).2.1).trans
       (by rw [(R _ (gs k)).2.2, (R (nxt _) (gs (k + 1))).1]; rfl)
-  | succ n ih =>
-    rw [of_s_succ, (R _ (gs k)).2.2]; exact (ih (k + 1)).trans (by ring_nf)
+  | n + 1, k => by rw [of_s_succ, (R _ (gs k)).2.2]; exact (S n (k + 1)).trans (by ring_nf)
 
-theorem hs (n : ℕ) : (GenContFract.of √133).s.get? n = some ⟨1, pq (n + 1)⟩ := by simpa [st] using S n 0
+theorem hs (n : ℕ) : (GenContFract.of √133).s.get? n = some ⟨1, pq (n + 1)⟩ := by simpa [st, v] using S n 0
 
-def p : ℕ → ℤ × ℤ
-  | 0 => (1, pq 1)
-  | n + 1 => ((p n).2, pq (n + 2) * (p n).2 + (p n).1)
+def p : ℕ → ℤ
+  | 0 => 1
+  | 1 => pq 1
+  | n + 2 => pq (n + 2) * p (n + 1) + p n
 
-theorem ap (n : ℕ) : a n = (p n).1 ∧ a (n + 1) = (p n).2 := by
-  induction n with
-  | zero => simp [a, p, first_den_eq (hs 0)]
-  | succ n ih => exact ⟨ih.2, (dens_recurrence (hs (n + 1)) ih.1 ih.2).trans (by simp [p])⟩
+theorem ap : ∀ n, a n = p n ∧ a (n + 1) = p (n + 1)
+  | 0 => by simp [a, p, first_den_eq (hs 0)]
+  | n + 1 => ⟨(ap n).2, (dens_recurrence (hs (n + 1)) (ap n).1 (ap n).2).trans (by simp [p])⟩
 
-theorem Z (n : ℕ) : (p (n + 32)).1 = 5177198 * (p (n + 16)).1 - (p n).1 ∧
-    (p (n + 33)).1 = 5177198 * (p (n + 17)).1 - (p (n + 1)).1 := by
-  induction n with
-  | zero => set_option maxRecDepth 9999 in decide
-  | succ n ih =>
-    have r : ∀ m, (p (m + 2)).1 = pq (m + 2) * (p (m + 1)).1 + (p m).1 := fun _ => rfl
-    have h : ∀ m, pq (m + 17) = pq (m + 1) := fun m => by simp only [pq, sp]
-    have a : pq (n + 16 + 2) = pq (n + 2) := h (n + 1)
-    refine ⟨ih.2, ?_⟩
-    linear_combination r (n + 32) - 5177198 * r (n + 16) + r n + ih.1 + pq (n + 2) * ih.2 +
-      (p (n + 33)).1 * ((h (n + 17)).trans a) - 5177198 * (p (n + 17)).1 * a
+theorem Z : ∀ n, p (n + 32) = 5177198 * p (n + 16) - p n ∧
+    p (n + 33) = 5177198 * p (n + 17) - p (n + 1)
+  | 0 => by set_option maxRecDepth 9999 in decide
+  | n + 1 => ⟨(Z n).2, by
+    linear_combination (norm := skip) p.eq_3 (n + 32) - 5177198 * p.eq_3 (n + 16) + p.eq_3 n + (Z n).1 + pq (n + 2) * (Z n).2
+    simp only [pq, sp]; ring⟩
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a041243.main := fun n => by
-  rw [(ap _).1, (ap _).1, (ap n).1]; exact_mod_cast (Z n).1
+theorem OMA.solution : type_of% @OMA.S_oeis_a041243.main := fun n => by simp [ap, (Z n).1]

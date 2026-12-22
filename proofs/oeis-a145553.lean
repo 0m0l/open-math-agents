@@ -214,31 +214,6 @@ theorem preserve {p m : ℕ} (hp : Nat.Prime p) (h5 : 5 ≤ p) (h3 : p % 3 = 2)
     change (pairs (p^3 * u)).card = (pairs u).card
     rw [eq, Finset.card_image_of_injective _ (inject hp.pos)]
 
--- The first integer beyond the general bound already has a new pair.
-theorem sharp (p : ℕ) (h : 3 ≤ p) (odd : Odd p) :
-    ∃ m, 4 * m = p^6 + 3 ∧ r m < r (p^3 * m) := by
-  obtain ⟨a, ha⟩ := odd.pow (n := 3)
-  let m := a^2 + a + 1
-  have pos : 0 < p := by omega
-  have apos : 0 < a := by have := Nat.le_pow (a := p) (by decide : 0 < 3); omega
-  refine ⟨m, ?_, ?_⟩
-  · rw [show p^6 = (p^3)^2 by ring, ha]
-    dsimp [m]; ring
-  have inside : (a, a + 1) ∈ pairs (p^3 * m) := by
-    rw [mem, ha]
-    refine ⟨apos, by omega, ?_⟩
-    dsimp [m]; ring
-  have outside : (a, a + 1) ∉ (pairs m).image (scale p) := by
-    intro hi
-    obtain ⟨⟨x, y⟩, _, eq⟩ := Finset.mem_image.mp hi
-    simp only [scale, Prod.mk.injEq] at eq
-    have : x < y := by nlinarith [eq.1, eq.2]
-    nlinarith [eq.1, eq.2]
-  change (pairs m).card < (pairs (p^3 * m)).card
-  rw [← Finset.card_image_of_injective (pairs m) (inject pos)]
-  apply Finset.card_lt_card
-  exact lt_of_le_of_ne (subset pos m) (by intro e; rw [e] at outside; contradiction)
-
 end CubePairs
 
 open CubePairs

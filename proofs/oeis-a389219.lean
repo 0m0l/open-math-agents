@@ -1,7 +1,5 @@
 import OMAStatements.S_oeis_a389219
-import Mathlib
-
-open OMA.S_oeis_a389219 in
+open OMA.S_oeis_a389219
 theorem OMA.split_a389219 (n : ℕ) (P : ℕ → Prop) :
     divisorSum n P + divisorSum n (fun d => ¬ P d) = ∑ d ∈ n.divisors, d := by
   classical
@@ -10,7 +8,6 @@ theorem OMA.split_a389219 (n : ℕ) (P : ℕ → Prop) :
   refine Finset.sum_congr rfl fun d _ => ?_
   by_cases h : P d <;> simp [h]
 
-open OMA.S_oeis_a389219 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a389219.main := by
   intro H n ⟨he, hs⟩
   refine ⟨he, ?_⟩

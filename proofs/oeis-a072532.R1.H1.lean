@@ -1,734 +1,661 @@
 import OMAReductions.R_oeis_a072532_R1
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.NormNum.Prime
 
--- Step oeis-a072532.R1.H1: hypothesis H1 of reduction oeis-a072532.R1
--- Credit: @AaronChapman
--- H1 := ∀ n : ℕ, 3 ≤ n → n ≤ 20 → ∀ k : ℕ, a n = k * a (n - 1) - 1 → k < a (n - 1)
+/-!
+# OEIS A072532, step `R1.H1`: the multiplier is below the previous term for `3 ≤ n ≤ 20`
+
+`a 0 = 1` and `a (n + 1)` is the least prime of the form `k * a n - 1` with `k > 1`.
+
+* We pin down the exact values `a 1, ..., a 19` (lemmas `aN`) with `a_succ_of`: the claimed value
+  `p = k * a n - 1` is prime and every smaller multiplier `2 ≤ j < k` gives a non-prime
+  `j * a n - 1`.
+* Primality uses Pratt certificates. `chk` checks a list of entries `(p, w, factorization of p - 1)`
+  in order with the Lucas test (Mathlib's `lucas_primality`): `w ^ (p - 1) = 1` modulo `p` and
+  `w ^ ((p - 1) / q) ≠ 1` for every prime factor `q` of `p - 1`, each `q` certified earlier in the
+  list. Powers are computed by the structurally recursive binary exponentiation `pm`, proved
+  correct in `ZMod m` (`pm_spec`), so the whole check runs in the kernel by `decide +kernel`.
+* Non-primality of the smaller candidates uses explicit proper factors, checked by `compChk`.
+* `step_ok`: if `P = c * a m - 1` is prime with `1 < c < a m`, then `a (m + 1) ≤ P`, which forces
+  any `k` with `a (m + 1) = k * a m - 1` to satisfy `k < a m`. For `m ≤ 18` we take `P = a (m + 1)`;
+  for `m = 19` we take `P = 26 * a 19 - 1`, certified prime.
+-/
+
+namespace P3A072532
 
 open OMA.S_oeis_a072532
 
-namespace A072532
+/-! ### Fast modular exponentiation, evaluable by the kernel -/
 
-open Nat
+/-- `pm f b e m r` computes `r * b ^ e` modulo `m` by binary exponentiation, with fuel `f`. -/
+def pm : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, _, _, r => r
+  | f + 1, b, e, m, r =>
+    if e = 0 then r else pm f (b * b % m) (e / 2) m (if e % 2 = 1 then r * b % m else r)
 
-lemma not_prime_factor {m d : ℕ} (h1 : 1 < d) (h2 : d < m) (hd : d ∣ m) : ¬ m.Prime := by
-  intro hp
-  rcases (dvd_prime hp).mp hd with rfl | rfl
-  · omega
-  · omega
+theorem pm_spec (m : ℕ) : ∀ (f b e r : ℕ), e < 2 ^ f →
+    ((pm f b e m r : ℕ) : ZMod m) = (r : ZMod m) * (b : ZMod m) ^ e := by
+  intro f
+  induction f with
+  | zero =>
+    intro b e r h
+    have he : e = 0 := by simpa using h
+    subst he
+    simp [pm]
+  | succ f ih =>
+    intro b e r h
+    by_cases he : e = 0
+    · subst he
+      simp [pm]
+    · have h2 : e / 2 < 2 ^ f := by
+        rw [pow_succ] at h
+        omega
+      have key := ih (b * b % m) (e / 2) (if e % 2 = 1 then r * b % m else r) h2
+      simp only [pm, if_neg he]
+      rw [key]
+      have hb : ((b * b % m : ℕ) : ZMod m) = (b : ZMod m) * b := by
+        rw [ZMod.natCast_mod]
+        push_cast
+        ring
+      rw [hb]
+      conv_rhs => rw [← Nat.div_add_mod e 2]
+      by_cases ho : e % 2 = 1
+      · rw [if_pos ho, ho, ZMod.natCast_mod]
+        push_cast
+        ring
+      · have h0 : e % 2 = 0 := by omega
+        rw [if_neg ho, h0]
+        ring
 
-lemma square_trace (a m : ℕ) (xs : List Bool) (u v : ℕ)
-    (init : (a : ZMod m) ^ u = (v : ZMod m)) :
-    let z := xs.foldl (fun (z : ℕ × ℕ) b =>
-      (z.1 * 2 + b.toNat, (z.2 * z.2 * (if b then a else 1)) % m)) (u, v)
-    (a : ZMod m) ^ z.1 = (z.2 : ZMod m) := by
-  induction xs generalizing u v with
-  | nil => exact init
-  | cons b xs ih =>
-    apply ih
-    cases b <;> simp [pow_add, pow_mul, pow_two, init]
+theorem pm_lt (m : ℕ) : ∀ (f b e r : ℕ), r < m → pm f b e m r < m := by
+  intro f
+  induction f with
+  | zero =>
+    intro b e r h
+    simpa [pm] using h
+  | succ f ih =>
+    intro b e r h
+    simp only [pm]
+    split_ifs with h1 h2
+    · exact h
+    · exact ih _ _ _ (Nat.mod_lt _ (by omega))
+    · exact ih _ _ _ h
 
-lemma eval_power {a m e v : ℕ}
-    (cert : e.bits.reverse.foldl (fun (z : ℕ × ℕ) b =>
-      (z.1 * 2 + b.toNat, (z.2 * z.2 * (if b then a else 1)) % m)) (0, 1) = (e, v)) :
-    (a : ZMod m) ^ e = (v : ZMod m) := by
-  have h := square_trace a m e.bits.reverse 0 1 (by simp)
-  simpa only [cert] using h
+/-! ### Pratt certificates -/
 
-lemma prime_certificate (n a : ℕ) (L : List (ℕ × ℕ × ℕ))
-    (prod : (L.map (fun c => c.1 ^ c.2.1)).prod = n - 1)
-    (ps : ∀ c ∈ L, c.1.Prime) :
-    let run := fun e : ℕ => e.bits.reverse.foldl (fun (z : ℕ × ℕ) b =>
-      (z.1 * 2 + b.toNat, (z.2 * z.2 * (if b then a else 1)) % n)) (0, 1)
-    run (n - 1) = (n - 1, 1) → (∀ c ∈ L, run ((n - 1) / c.1) = ((n - 1) / c.1, c.2.2) ∧
-      c.2.2 % n ≠ 1 % n) → n.Prime := by
-  dsimp only
-  intro full every
-  apply lucas_primality n (a : ZMod n) (by simpa only [Nat.cast_one] using eval_power full)
-  intro q hq hd
-  rw [← prod] at hd
-  obtain ⟨y, hy, hdy⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  obtain ⟨c, hc, he⟩ := List.mem_map.mp hy
-  subst y
-  have eq := (Nat.prime_dvd_prime_iff_eq hq (ps c hc)).mp (hq.dvd_of_dvd_pow hdy)
-  subst q
-  obtain ⟨trace, diff⟩ := every c hc
-  rw [eval_power trace]
-  intro eq
-  apply diff
-  exact (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simpa using eq)
+/-- Product of `q ^ e` over a list of pairs `(q, e)`. -/
+def prodQE : List (ℕ × ℕ) → ℕ
+  | [] => 1
+  | x :: l => x.1 ^ x.2 * prodQE l
 
-set_option maxHeartbeats 8000000 in
-section
+theorem mem_of_dvd_prodQE (q : ℕ) (hq : q.Prime) : ∀ (fs : List (ℕ × ℕ)),
+    (∀ x ∈ fs, x.1.Prime) → q ∣ prodQE fs → ∃ x ∈ fs, x.1 = q := by
+  intro fs
+  induction fs with
+  | nil =>
+    intro _ h
+    simp only [prodQE, Nat.dvd_one] at h
+    exact (hq.ne_one h).elim
+  | cons x l ih =>
+    intro hall h
+    simp only [prodQE] at h
+    rcases (Nat.Prime.dvd_mul hq).1 h with h1 | h1
+    · refine ⟨x, by simp, ?_⟩
+      have h2 := hq.dvd_of_dvd_pow h1
+      exact ((Nat.prime_dvd_prime_iff_eq hq (hall x (by simp))).1 h2).symm
+    · obtain ⟨y, hy, hyq⟩ := ih (fun y hy => hall y (List.mem_cons_of_mem _ hy)) h1
+      exact ⟨y, List.mem_cons_of_mem _ hy, hyq⟩
 
-lemma prime_2 : Nat.Prime 2 := by norm_num
-lemma prime_3 : Nat.Prime 3 := by norm_num
-lemma prime_5 : Nat.Prime 5 := by norm_num
-lemma prime_7 : Nat.Prime 7 := by norm_num
-lemma prime_11 : Nat.Prime 11 := by norm_num
-lemma prime_17 : Nat.Prime 17 := by norm_num
-lemma prime_19 : Nat.Prime 19 := by norm_num
-lemma prime_37 : Nat.Prime 37 := by norm_num
-lemma prime_43 : Nat.Prime 43 := by norm_num
-lemma prime_47 : Nat.Prime 47 := by norm_num
-lemma prime_67 : Nat.Prime 67 := by norm_num
-lemma prime_73 : Nat.Prime 73 := by norm_num
-lemma prime_401 : Nat.Prime 401 := by norm_num
-lemma prime_467 : Nat.Prime 467 := by norm_num
-lemma prime_601 : Nat.Prime 601 := by norm_num
-lemma prime_653 : Nat.Prime 653 := by norm_num
-lemma prime_1021 : Nat.Prime 1021 := by norm_num
-lemma prime_1091 : Nat.Prime 1091 := by norm_num
-lemma prime_8167 : Nat.Prime 8167 := by norm_num
-lemma prime_13873 : Nat.Prime 13873 := by norm_num
-lemma prime_16333 : Nat.Prime 16333 := by norm_num
-lemma prime_19087 : Nat.Prime 19087 := by norm_num
-lemma prime_47869 : Nat.Prime 47869 := by norm_num
-lemma prime_48619 : Nat.Prime 48619 := by norm_num
-lemma prime_310187 : Nat.Prime 310187 := by norm_num
-lemma prime_326659 : Nat.Prime 326659 := by norm_num
-lemma prime_1352347 : Nat.Prime 1352347 := by norm_num
-lemma prime_3919907 : Nat.Prime 3919907 := by norm_num
-lemma prime_4803971 : Nat.Prime 4803971 := by norm_num
-lemma prime_11868809 : Nat.Prime 11868809 := by norm_num
-lemma prime_15649063 : Nat.Prime 15649063 := by norm_num
-lemma prime_1361 : Nat.Prime 1361 := by norm_num
-lemma prime_1571 : Nat.Prime 1571 := by norm_num
+/-- Boolean list membership. -/
+def memB (x : ℕ) : List ℕ → Bool
+  | [] => false
+  | y :: l => decide (x = y) || memB x l
 
-lemma prime_47038883 : Nat.Prime 47038883 := by
-  apply prime_certificate 47038883 2 [(2, 1, 47038882), (11, 1, 572980), (1361, 1, 45535901), (1571, 1, 9466173)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_11
-    · exact prime_1361
-    · exact prime_1571
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+theorem memB_spec (x : ℕ) : ∀ l, memB x l = true → x ∈ l := by
+  intro l
+  induction l with
+  | nil => simp [memB]
+  | cons y l ih =>
+    intro h
+    simp only [memB, Bool.or_eq_true, decide_eq_true_eq] at h
+    rcases h with h | h
+    · subst h
+      simp
+    · exact List.mem_cons_of_mem _ (ih h)
+
+/-- Every factor `q` is already certified and `w ^ ((p - 1) / q) ≠ 1` modulo `p`. -/
+def allQ (ver : List ℕ) (w p : ℕ) : List (ℕ × ℕ) → Bool
+  | [] => true
+  | x :: l => memB x.1 ver && decide (pm 64 w ((p - 1) / x.1) p 1 ≠ 1) && allQ ver w p l
+
+theorem allQ_spec (ver : List ℕ) (w p : ℕ) : ∀ fs, allQ ver w p fs = true →
+    ∀ x ∈ fs, x.1 ∈ ver ∧ pm 64 w ((p - 1) / x.1) p 1 ≠ 1 := by
+  intro fs
+  induction fs with
+  | nil => simp
+  | cons y l ih =>
+    intro h x hx
+    simp only [allQ, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨h1, h2⟩, h3⟩ := h
+    rcases List.mem_cons.1 hx with h | h
+    · subst h
+      exact ⟨memB_spec _ _ h1, h2⟩
+    · exact ih h3 x h
+
+/-- One Lucas step: `p` is prime, given primality of the numbers in `ver`. -/
+def chk1 (ver : List ℕ) (p w : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
+  decide (2 ≤ p) && decide (p < 2 ^ 64) && decide (prodQE fs = p - 1) &&
+    decide (pm 64 w (p - 1) p 1 = 1) && allQ ver w p fs
+
+theorem chk1_sound (ver : List ℕ) (hver : ∀ q ∈ ver, q.Prime) (p w : ℕ) (fs : List (ℕ × ℕ))
+    (h : chk1 ver p w fs = true) : p.Prime := by
+  simp only [chk1, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨h2, h64⟩, hprod⟩, hpow⟩, hall⟩ := h
+  have hall' := allQ_spec ver w p fs hall
+  have hp1 : (1 : ℕ) < p := by omega
+  apply lucas_primality p (w : ZMod p)
+  · have key := pm_spec p 64 w (p - 1) 1 (by omega)
+    rw [hpow] at key
+    simpa using key.symm
+  · intro q hq hdvd hcontra
+    rw [← hprod] at hdvd
+    obtain ⟨x, hx, hxq⟩ := mem_of_dvd_prodQE q hq fs (fun y hy => hver _ (hall' y hy).1) hdvd
+    have hne := (hall' x hx).2
+    rw [hxq] at hne
+    have hlt : (p - 1) / q < 2 ^ 64 := lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
+    have key := pm_spec p 64 w ((p - 1) / q) 1 hlt
+    rw [hcontra, mul_one, ZMod.natCast_eq_natCast_iff'] at key
+    have hl := pm_lt p 64 w ((p - 1) / q) 1 hp1
+    rw [Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt hp1] at key
+    exact hne key
+
+/-- Check a list of Pratt certificate entries `(p, w, factorization of p - 1)` in order. -/
+def chk : List ℕ → List (ℕ × ℕ × List (ℕ × ℕ)) → Bool
+  | _, [] => true
+  | ver, x :: rest => chk1 ver x.1 x.2.1 x.2.2 && chk (x.1 :: ver) rest
+
+theorem chk_sound : ∀ (L : List (ℕ × ℕ × List (ℕ × ℕ))) (ver : List ℕ),
+    (∀ q ∈ ver, q.Prime) → chk ver L = true → ∀ x ∈ L, x.1.Prime := by
+  intro L
+  induction L with
+  | nil =>
+    intro ver _ _ x hx
+    simp at hx
+  | cons y L ih =>
+    intro ver hver h x hx
+    simp only [chk, Bool.and_eq_true] at h
+    have hy : y.1.Prime := chk1_sound ver hver _ _ _ h.1
+    rcases List.mem_cons.1 hx with h' | h'
+    · subst h'
+      exact hy
+    · refine ih (y.1 :: ver) ?_ h.2 x h'
+      intro q hq
+      rcases List.mem_cons.1 hq with h'' | h''
+      · subst h''
+        exact hy
+      · exact hver q h''
+
+/-- The certificate list is valid and contains `P`. -/
+def chkP (P : ℕ) (L : List (ℕ × ℕ × List (ℕ × ℕ))) : Bool :=
+  chk [] L && memB P (L.map (fun x => x.1))
+
+theorem prime_of_chkP (P : ℕ) (L : List (ℕ × ℕ × List (ℕ × ℕ))) (h : chkP P L = true) :
+    P.Prime := by
+  simp only [chkP, Bool.and_eq_true] at h
+  have hm := memB_spec P _ h.2
+  rw [List.mem_map] at hm
+  obtain ⟨x, hx, rfl⟩ := hm
+  exact chk_sound L [] (by simp) h.1 x hx
+
+/-! ### Compositeness witnesses -/
+
+/-- For `j ≤ i < k`, the number `i * b - 1` is below `2` or has the listed proper factor. -/
+def compChk (b : ℕ) : ℕ → List ℕ → ℕ → Bool
+  | j, [], k => decide (j = k)
+  | j, d :: ds, k =>
+    (decide (j * b - 1 < 2) ||
+      (decide (1 < d) && decide (d < j * b - 1) && decide ((j * b - 1) % d = 0))) &&
+      compChk b (j + 1) ds k
+
+theorem compChk_sound (b : ℕ) : ∀ (ds : List ℕ) (j k : ℕ), compChk b j ds k = true →
+    ∀ i, j ≤ i → i < k → ¬ (i * b - 1).Prime := by
+  intro ds
+  induction ds with
+  | nil =>
+    intro j k h i h1 h2
+    simp only [compChk, decide_eq_true_eq] at h
+    omega
+  | cons d ds ih =>
+    intro j k h i h1 h2 hp
+    simp only [compChk, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+    obtain ⟨hc, hr⟩ := h
+    rcases Nat.eq_or_lt_of_le h1 with h1 | h1
+    · subst h1
+      rcases hc with hc | ⟨⟨hd1, hd2⟩, hd3⟩
+      · have := hp.two_le
+        omega
+      · have hdvd : d ∣ j * b - 1 := Nat.dvd_of_mod_eq_zero hd3
+        rcases hp.eq_one_or_self_of_dvd d hdvd with h | h <;> omega
+    · exact ih (j + 1) k hr i h1 h2 hp
+
+/-! ### The sequence -/
+
+theorem a_succ (n : ℕ) :
+    a (n + 1) = sInf { p : ℕ | Nat.Prime p ∧ ∃ k : ℕ, 1 < k ∧ p = k * a n - 1 } := by
+  rw [a]
+
+theorem a_le_of (n b p k : ℕ) (hb : a n = b) (hp : p.Prime) (hk : 1 < k) (hpk : p = k * b - 1) :
+    a (n + 1) ≤ p := by
+  rw [a_succ]
+  apply Nat.sInf_le
+  exact ⟨hp, k, hk, by rw [hb]; exact hpk⟩
+
+theorem a_succ_of (n b p k : ℕ) (hb : a n = b) (hp : p.Prime) (hk : 1 < k) (hpk : p = k * b - 1)
+    (hmin : ∀ j, 2 ≤ j → j < k → ¬ (j * b - 1).Prime) : a (n + 1) = p := by
+  rw [a_succ]
+  apply le_antisymm
+  · exact Nat.sInf_le ⟨hp, k, hk, by rw [hb]; exact hpk⟩
+  · apply le_csInf
+    · exact ⟨p, hp, k, hk, by rw [hb]; exact hpk⟩
+    · rintro q ⟨hq, j, hj, rfl⟩
+      rw [hb] at hq ⊢
+      by_cases hjk : j < k
+      · exact absurd hq (hmin j (by omega) hjk)
+      · have : k * b ≤ j * b := Nat.mul_le_mul_right b (by omega)
+        omega
+
+theorem step_ok (m b c P : ℕ) (hb : a m = b) (hP : P.Prime) (hc1 : 1 < c) (hcP : P = c * b - 1)
+    (hcb : c < b) : ∀ k, a (m + 1) = k * a m - 1 → k < a m := by
+  intro k hk
+  have hle := a_le_of m b P c hb hP hc1 hcP
+  rw [hb] at hk ⊢
+  rcases Nat.lt_or_ge k b with h | h
+  · exact h
+  · exfalso
+    have h1 : (c + 1) * b ≤ k * b := Nat.mul_le_mul_right b (by omega)
+    rw [add_mul, one_mul] at h1
+    omega
 
 
-lemma prime_188155531 : Nat.Prime 188155531 := by
-  apply prime_certificate 188155531 2 [(2, 1, 188155530), (3, 2, 29710018), (5, 1, 114616687), (43, 1, 156734601), (48619, 1, 66982492)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_3
-    · exact prime_5
-    · exact prime_43
-    · exact prime_48619
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+theorem a0 : a 0 = 1 := by
+  rw [a]
 
-lemma prime_2257866371 : Nat.Prime 2257866371 := by
-  apply prime_certificate 2257866371 2 [(2, 1, 2257866370), (5, 1, 119253397), (47, 1, 191216195), (4803971, 1, 1526530346)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_5
-    · exact prime_47
-    · exact prime_4803971
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+/-- Pratt certificate for `3`. -/
+def cert2 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)])]
 
-lemma prime_76767456613 : Nat.Prime 76767456613 := by
-  apply prime_certificate 76767456613 14 [(2, 2, 76767456612), (3, 1, 19732266924), (7, 2, 12105566596), (11, 1, 13461627295), (11868809, 1, 27570442277)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_3
-    · exact prime_7
-    · exact prime_11
-    · exact prime_11868809
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+theorem prime2 : Nat.Prime 3 :=
+  prime_of_chkP 3 cert2 (by decide +kernel)
 
-lemma prime_1535349132259 : Nat.Prime 1535349132259 := by
-  apply prime_certificate 1535349132259 2 [(2, 1, 1535349132258), (3, 1, 275452613820), (47, 1, 448623632088), (601, 1, 1410482275645), (653, 1, 1254680221458), (13873, 1, 554824198383)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_3
-    · exact prime_47
-    · exact prime_601
-    · exact prime_653
-    · exact prime_13873
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+/-- Pratt certificate for `5`. -/
+def cert3 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (5, 2, [(2, 2)])]
 
-lemma prime_12282793058071 : Nat.Prime 12282793058071 := by
-  apply prime_certificate 12282793058071 3 [(2, 1, 12282793058070), (3, 5, 1061899880584), (5, 1, 6155212056610), (17, 1, 3727266266901), (19, 1, 2025161081896), (15649063, 1, 340389449543)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_3
-    · exact prime_5
-    · exact prime_17
-    · exact prime_19
-    · exact prime_15649063
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+theorem prime3 : Nat.Prime 5 :=
+  prime_of_chkP 5 cert3 (by decide +kernel)
 
-lemma prime_2701989307 : Nat.Prime 2701989307 := by
-  apply prime_certificate 2701989307 5 [(2, 1, 2701989306), (3, 3, 1380984849), (37, 1, 1855978691), (1352347, 1, 1897053654)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_3
-    · exact prime_37
-    · exact prime_1352347
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+/-- Pratt certificate for `19`. -/
+def cert4 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (19, 2, [(2, 1), (3, 2)])]
 
-lemma prime_147393516696851 : Nat.Prime 147393516696851 := by
-  apply prime_certificate 147393516696851 2 [(2, 1, 147393516696850), (5, 2, 58011616626473), (1091, 1, 50249672190409), (2701989307, 1, 132050144692073)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_5
-    · exact prime_1091
-    · exact prime_2701989307
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+theorem prime4 : Nat.Prime 19 :=
+  prime_of_chkP 19 cert4 (by decide +kernel)
 
-lemma prime_11841078539 : Nat.Prime 11841078539 := by
-  apply prime_certificate 11841078539 2 [(2, 1, 11841078538), (19087, 1, 2384948139), (310187, 1, 11247656067)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_19087
-    · exact prime_310187
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+/-- Pratt certificate for `37`. -/
+def cert5 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (37, 2, [(2, 2), (3, 2)])]
 
-lemma prime_4127018467511827 : Nat.Prime 4127018467511827 := by
-  apply prime_certificate 4127018467511827 2 [(2, 1, 4127018467511826), (3, 2, 155478924815786), (17, 2, 3792500688909574), (67, 1, 763430325981271), (11841078539, 1, 2976322120349215)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_3
-    · exact prime_17
-    · exact prime_67
-    · exact prime_11841078539
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+theorem prime5 : Nat.Prime 37 :=
+  prime_of_chkP 37 cert5 (by decide +kernel)
 
-lemma prime_268257877 : Nat.Prime 268257877 := by
-  apply prime_certificate 268257877 2 [(2, 2, 268257876), (3, 1, 196040201), (467, 1, 93202351), (47869, 1, 98610955)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_3
-    · exact prime_467
-    · exact prime_47869
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+/-- Pratt certificate for `73`. -/
+def cert6 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (73, 5, [(2, 3), (3, 2)])]
 
-lemma prime_107302480155307501 : Nat.Prime 107302480155307501 := by
-  apply prime_certificate 107302480155307501 2 [(2, 2, 107302480155307500), (3, 1, 48282777816063948), (5, 4, 102222822675853253), (7, 1, 4399304156488819), (19, 1, 29451353427003671), (401, 1, 7314648456356559), (268257877, 1, 76861454267722928)] (by decide +kernel) ?_ (by decide +kernel) ?_
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact prime_2
-    · exact prime_3
-    · exact prime_5
-    · exact prime_7
-    · exact prime_19
-    · exact prime_401
-    · exact prime_268257877
-  · intro u hu
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+theorem prime6 : Nat.Prime 73 :=
+  prime_of_chkP 73 cert6 (by decide +kernel)
 
-lemma a_zero : a 0 = 1 := by
-  simp [a]
+/-- Pratt certificate for `1021`. -/
+def cert7 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (5, 2, [(2, 2)]),
+    (17, 3, [(2, 4)]),
+    (1021, 10, [(2, 2), (3, 1), (5, 1), (17, 1)])]
 
-lemma mul_eq_of_pred {k prev p : ℕ} (h : p = k * prev - 1) (hp : 0 < p) :
-    k * prev = p + 1 := by
-  have hle : 1 ≤ k * prev := by
-    cases hkmul : k * prev with
-    | zero =>
-      simp [hkmul] at h
-      omega
-    | succ _ =>
-      exact Nat.succ_le_succ (Nat.zero_le _)
-  exact (Nat.sub_eq_iff_eq_add hle).mp h.symm
+theorem prime7 : Nat.Prime 1021 :=
+  prime_of_chkP 1021 cert7 (by decide +kernel)
 
-lemma a_step {n prev p k : ℕ} (hprev : a n = prev) (hp : p.Prime) (hk : 1 < k)
-    (heq : p + 1 = k * prev)
-    (hfail : ∀ j, 2 ≤ j → j < k → ¬ (j * prev - 1).Prime) :
-    a (n + 1) = p := by
-  have hp_eq : p = k * prev - 1 := by
-    cases hmul : k * prev with
-    | zero =>
-      simp [hmul] at heq
-    | succ m =>
-      have : p = m := by omega
-      simp [hmul, this]
-  have hmem : p ∈ {q : ℕ | q.Prime ∧ ∃ j : ℕ, 1 < j ∧ q = j * a n - 1} := by
-    refine ⟨hp, k, hk, ?_⟩
-    rw [hprev, hp_eq]
-  have hlb : ∀ q ∈ {q : ℕ | q.Prime ∧ ∃ j : ℕ, 1 < j ∧ q = j * a n - 1}, p ≤ q := by
-    intro q hq
-    obtain ⟨hqP, j, hj, hqeq⟩ := hq
-    rw [hprev] at hqeq
-    have hj2 : 2 ≤ j := Nat.succ_le_of_lt hj
-    have hkj : k ≤ j := by
-      by_contra hlt
-      exact hfail j hj2 (Nat.lt_of_not_ge hlt) (hqeq ▸ hqP)
-    have hmul : k * prev ≤ j * prev := Nat.mul_le_mul_right prev hkj
-    have hsub : k * prev - 1 ≤ j * prev - 1 := Nat.sub_le_sub_right hmul 1
-    simpa [hp_eq, hqeq] using hsub
-  change sInf {q : ℕ | q.Prime ∧ ∃ j : ℕ, 1 < j ∧ q = j * a n - 1} = p
-  exact le_antisymm (csInf_le ⟨0, fun _ _ => Nat.zero_le _⟩ hmem) (le_csInf ⟨p, hmem⟩ hlb)
+/-- Pratt certificate for `8167`. -/
+def cert8 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (5, 2, [(2, 2)]),
+    (17, 3, [(2, 4)]),
+    (1361, 3, [(2, 4), (5, 1), (17, 1)]),
+    (8167, 3, [(2, 1), (3, 1), (1361, 1)])]
 
-lemma a_0 : a 0 = 1 := a_zero
-lemma a_1 : a 1 = 2 := by
-  refine a_step (n := 0) (prev := 1) (p := 2) (k := 3) a_0 prime_2 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · decide
+theorem prime8 : Nat.Prime 8167 :=
+  prime_of_chkP 8167 cert8 (by decide +kernel)
 
-lemma a_2 : a 2 = 3 := by
-  refine a_step (n := 1) (prev := 2) (p := 3) (k := 2) a_1 prime_3 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  omega
+/-- Pratt certificate for `16333`. -/
+def cert9 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (5, 2, [(2, 2)]),
+    (17, 3, [(2, 4)]),
+    (1361, 3, [(2, 4), (5, 1), (17, 1)]),
+    (16333, 2, [(2, 2), (3, 1), (1361, 1)])]
 
-lemma a_3 : a 3 = 5 := by
-  refine a_step (n := 2) (prev := 3) (p := 5) (k := 2) a_2 prime_5 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  omega
+theorem prime9 : Nat.Prime 16333 :=
+  prime_of_chkP 16333 cert9 (by decide +kernel)
 
-lemma a_4 : a 4 = 19 := by
-  refine a_step (n := 3) (prev := 5) (p := 19) (k := 4) a_3 prime_19 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 5 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 5 - 1) (d := 2) (by decide) (by decide) (by decide)
+/-- Pratt certificate for `326659`. -/
+def cert10 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (163, 2, [(2, 1), (3, 4)]),
+    (5, 2, [(2, 2)]),
+    (41, 6, [(2, 3), (5, 1)]),
+    (83, 2, [(2, 1), (41, 1)]),
+    (167, 5, [(2, 1), (83, 1)]),
+    (54443, 2, [(2, 1), (163, 1), (167, 1)]),
+    (326659, 2, [(2, 1), (3, 1), (54443, 1)])]
 
-lemma a_5 : a 5 = 37 := by
-  refine a_step (n := 4) (prev := 19) (p := 37) (k := 2) a_4 prime_37 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  omega
+theorem prime10 : Nat.Prime 326659 :=
+  prime_of_chkP 326659 cert10 (by decide +kernel)
 
-lemma a_6 : a 6 = 73 := by
-  refine a_step (n := 5) (prev := 37) (p := 73) (k := 2) a_5 prime_73 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  omega
+/-- Pratt certificate for `3919907`. -/
+def cert11 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (7, 3, [(2, 1), (3, 1)]),
+    (197, 2, [(2, 2), (7, 2)]),
+    (5, 2, [(2, 2)]),
+    (11, 2, [(2, 1), (5, 1)]),
+    (23, 5, [(2, 1), (11, 1)]),
+    (829, 2, [(2, 2), (3, 2), (23, 1)]),
+    (9949, 2, [(2, 2), (3, 1), (829, 1)]),
+    (3919907, 2, [(2, 1), (197, 1), (9949, 1)])]
 
-lemma a_7 : a 7 = 1021 := by
-  refine a_step (n := 6) (prev := 73) (p := 1021) (k := 14) a_6 prime_1021 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 73 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 73 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 73 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 73 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 73 - 1) (d := 19) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 73 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 73 - 1) (d := 11) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 73 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 73 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 73 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 12 * 73 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 13 * 73 - 1) (d := 2) (by decide) (by decide) (by decide)
+theorem prime11 : Nat.Prime 3919907 :=
+  prime_of_chkP 3919907 cert11 (by decide +kernel)
 
-lemma a_8 : a 8 = 8167 := by
-  refine a_step (n := 7) (prev := 1021) (p := 8167) (k := 8) a_7 prime_8167 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 1021 - 1) (d := 13) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 1021 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 1021 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 1021 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 1021 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 1021 - 1) (d := 2) (by decide) (by decide) (by decide)
+/-- Pratt certificate for `47038883`. -/
+def cert12 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (5, 2, [(2, 2)]),
+    (11, 2, [(2, 1), (5, 1)]),
+    (17, 3, [(2, 4)]),
+    (1361, 3, [(2, 4), (5, 1), (17, 1)]),
+    (3, 2, [(2, 1)]),
+    (13, 2, [(2, 2), (3, 1)]),
+    (157, 5, [(2, 2), (3, 1), (13, 1)]),
+    (1571, 2, [(2, 1), (5, 1), (157, 1)]),
+    (47038883, 2, [(2, 1), (11, 1), (1361, 1), (1571, 1)])]
 
-lemma a_9 : a 9 = 16333 := by
-  refine a_step (n := 8) (prev := 8167) (p := 16333) (k := 2) a_8 prime_16333 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  omega
+theorem prime12 : Nat.Prime 47038883 :=
+  prime_of_chkP 47038883 cert12 (by decide +kernel)
 
-lemma a_10 : a 10 = 326659 := by
-  refine a_step (n := 9) (prev := 16333) (p := 326659) (k := 20) a_9 prime_326659 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 16333 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 16333 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 16333 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 16333 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 16333 - 1) (d := 43) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 16333 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 16333 - 1) (d := 13) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 16333 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 16333 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 16333 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 12 * 16333 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 13 * 16333 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 14 * 16333 - 1) (d := 251) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 15 * 16333 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 16 * 16333 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 17 * 16333 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 18 * 16333 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 19 * 16333 - 1) (d := 2) (by decide) (by decide) (by decide)
+/-- Pratt certificate for `188155531`. -/
+def cert13 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (5, 2, [(2, 2)]),
+    (7, 3, [(2, 1), (3, 1)]),
+    (43, 3, [(2, 1), (3, 1), (7, 1)]),
+    (37, 2, [(2, 2), (3, 2)]),
+    (73, 5, [(2, 3), (3, 2)]),
+    (48619, 2, [(2, 1), (3, 2), (37, 1), (73, 1)]),
+    (188155531, 2, [(2, 1), (3, 2), (5, 1), (43, 1), (48619, 1)])]
 
-lemma a_11 : a 11 = 3919907 := by
-  refine a_step (n := 10) (prev := 326659) (p := 3919907) (k := 12) a_10 prime_3919907 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 326659 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 326659 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 326659 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 326659 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 326659 - 1) (d := 197) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 326659 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 326659 - 1) (d := 53) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 326659 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 326659 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 326659 - 1) (d := 2) (by decide) (by decide) (by decide)
+theorem prime13 : Nat.Prime 188155531 :=
+  prime_of_chkP 188155531 cert13 (by decide +kernel)
 
-lemma a_12 : a 12 = 47038883 := by
-  refine a_step (n := 11) (prev := 3919907) (p := 47038883) (k := 12) a_11 prime_47038883 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 3919907 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 3919907 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 3919907 - 1) (d := 17) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 3919907 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 3919907 - 1) (d := 11) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 3919907 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 3919907 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 3919907 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 3919907 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 3919907 - 1) (d := 2) (by decide) (by decide) (by decide)
+/-- Pratt certificate for `2257866371`. -/
+def cert14 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (5, 2, [(2, 2)]),
+    (11, 2, [(2, 1), (5, 1)]),
+    (23, 5, [(2, 1), (11, 1)]),
+    (47, 5, [(2, 1), (23, 1)]),
+    (41, 6, [(2, 3), (5, 1)]),
+    (3, 2, [(2, 1)]),
+    (7, 3, [(2, 1), (3, 1)]),
+    (29, 2, [(2, 2), (7, 1)]),
+    (101, 2, [(2, 2), (5, 2)]),
+    (11717, 2, [(2, 2), (29, 1), (101, 1)]),
+    (4803971, 6, [(2, 1), (5, 1), (41, 1), (11717, 1)]),
+    (2257866371, 2, [(2, 1), (5, 1), (47, 1), (4803971, 1)])]
 
-lemma a_13 : a 13 = 188155531 := by
-  refine a_step (n := 12) (prev := 47038883) (p := 188155531) (k := 4) a_12 prime_188155531 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 47038883 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 47038883 - 1) (d := 2) (by decide) (by decide) (by decide)
+theorem prime14 : Nat.Prime 2257866371 :=
+  prime_of_chkP 2257866371 cert14 (by decide +kernel)
 
-lemma a_14 : a 14 = 2257866371 := by
-  refine a_step (n := 13) (prev := 188155531) (p := 2257866371) (k := 12) a_13 prime_2257866371 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 188155531 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 188155531 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 188155531 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 188155531 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 188155531 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 188155531 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 188155531 - 1) (d := 13) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 188155531 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 188155531 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 188155531 - 1) (d := 2) (by decide) (by decide) (by decide)
+/-- Pratt certificate for `76767456613`. -/
+def cert15 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (7, 3, [(2, 1), (3, 1)]),
+    (5, 2, [(2, 2)]),
+    (11, 2, [(2, 1), (5, 1)]),
+    (883, 2, [(2, 1), (3, 2), (7, 2)]),
+    (10597, 5, [(2, 2), (3, 1), (883, 1)]),
+    (105971, 2, [(2, 1), (5, 1), (10597, 1)]),
+    (211943, 5, [(2, 1), (105971, 1)]),
+    (11868809, 3, [(2, 3), (7, 1), (211943, 1)]),
+    (76767456613, 14, [(2, 2), (3, 1), (7, 2), (11, 1), (11868809, 1)])]
 
-lemma a_15 : a 15 = 76767456613 := by
-  refine a_step (n := 14) (prev := 2257866371) (p := 76767456613) (k := 34) a_14 prime_76767456613 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 2257866371 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 2257866371 - 1) (d := 43) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 2257866371 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 2257866371 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 2257866371 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 12 * 2257866371 - 1) (d := 23) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 13 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 14 * 2257866371 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 15 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 16 * 2257866371 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 17 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 18 * 2257866371 - 1) (d := 557) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 19 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 20 * 2257866371 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 21 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 22 * 2257866371 - 1) (d := 4391) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 23 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 24 * 2257866371 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 25 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 26 * 2257866371 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 27 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 28 * 2257866371 - 1) (d := 11) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 29 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 30 * 2257866371 - 1) (d := 231599) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 31 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 32 * 2257866371 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 33 * 2257866371 - 1) (d := 2) (by decide) (by decide) (by decide)
+theorem prime15 : Nat.Prime 76767456613 :=
+  prime_of_chkP 76767456613 cert15 (by decide +kernel)
 
-lemma a_16 : a 16 = 1535349132259 := by
-  refine a_step (n := 15) (prev := 76767456613) (p := 1535349132259) (k := 20) a_15 prime_1535349132259 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 76767456613 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 76767456613 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 76767456613 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 76767456613 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 76767456613 - 1) (d := 523) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 76767456613 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 76767456613 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 76767456613 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 76767456613 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 76767456613 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 12 * 76767456613 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 13 * 76767456613 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 14 * 76767456613 - 1) (d := 463) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 15 * 76767456613 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 16 * 76767456613 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 17 * 76767456613 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 18 * 76767456613 - 1) (d := 31151) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 19 * 76767456613 - 1) (d := 2) (by decide) (by decide) (by decide)
+/-- Pratt certificate for `1535349132259`. -/
+def cert16 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (5, 2, [(2, 2)]),
+    (11, 2, [(2, 1), (5, 1)]),
+    (23, 5, [(2, 1), (11, 1)]),
+    (47, 5, [(2, 1), (23, 1)]),
+    (601, 7, [(2, 3), (3, 1), (5, 2)]),
+    (163, 2, [(2, 1), (3, 4)]),
+    (653, 2, [(2, 2), (163, 1)]),
+    (17, 3, [(2, 4)]),
+    (13873, 5, [(2, 4), (3, 1), (17, 2)]),
+    (1535349132259, 2, [(2, 1), (3, 1), (47, 1), (601, 1), (653, 1), (13873, 1)])]
 
-lemma a_17 : a 17 = 12282793058071 := by
-  refine a_step (n := 16) (prev := 1535349132259) (p := 12282793058071) (k := 8) a_16 prime_12282793058071 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 1535349132259 - 1) (d := 13) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 1535349132259 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 1535349132259 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 1535349132259 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 1535349132259 - 1) (d := 29) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 1535349132259 - 1) (d := 2) (by decide) (by decide) (by decide)
+theorem prime16 : Nat.Prime 1535349132259 :=
+  prime_of_chkP 1535349132259 cert16 (by decide +kernel)
 
-lemma a_18 : a 18 = 147393516696851 := by
-  refine a_step (n := 17) (prev := 12282793058071) (p := 147393516696851) (k := 12) a_17 prime_147393516696851 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 12282793058071 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 12282793058071 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 12282793058071 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 12282793058071 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 12282793058071 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 12282793058071 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 12282793058071 - 1) (d := 218479) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 12282793058071 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 12282793058071 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 12282793058071 - 1) (d := 2) (by decide) (by decide) (by decide)
+/-- Pratt certificate for `12282793058071`. -/
+def cert17 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (5, 2, [(2, 2)]),
+    (17, 3, [(2, 4)]),
+    (19, 2, [(2, 1), (3, 2)]),
+    (11, 2, [(2, 1), (5, 1)]),
+    (13, 2, [(2, 2), (3, 1)]),
+    (23, 5, [(2, 1), (11, 1)]),
+    (61, 2, [(2, 2), (3, 1), (5, 1)]),
+    (15649063, 5, [(2, 1), (3, 1), (11, 1), (13, 2), (23, 1), (61, 1)]),
+    (12282793058071, 3, [(2, 1), (3, 5), (5, 1), (17, 1), (19, 1), (15649063, 1)])]
 
-lemma a_19 : a 19 = 4127018467511827 := by
-  refine a_step (n := 18) (prev := 147393516696851) (p := 4127018467511827) (k := 28) a_18 prime_4127018467511827 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 147393516696851 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 147393516696851 - 1) (d := 4019) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 147393516696851 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 147393516696851 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 147393516696851 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 12 * 147393516696851 - 1) (d := 2887) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 13 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 14 * 147393516696851 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 15 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 16 * 147393516696851 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 17 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 18 * 147393516696851 - 1) (d := 26096449) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 19 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 20 * 147393516696851 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 21 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 22 * 147393516696851 - 1) (d := 19885763) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 23 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 24 * 147393516696851 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 25 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 26 * 147393516696851 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 27 * 147393516696851 - 1) (d := 2) (by decide) (by decide) (by decide)
+theorem prime17 : Nat.Prime 12282793058071 :=
+  prime_of_chkP 12282793058071 cert17 (by decide +kernel)
 
-lemma a_20 : a 20 = 107302480155307501 := by
-  refine a_step (n := 19) (prev := 4127018467511827) (p := 107302480155307501) (k := 26) a_19 prime_107302480155307501 (by decide) (by decide) ?_
-  intro j hj1 hj2
-  interval_cases j
-  · exact not_prime_factor (m := 2 * 4127018467511827 - 1) (d := 457) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 3 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 4 * 4127018467511827 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 5 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 6 * 4127018467511827 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 7 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 8 * 4127018467511827 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 9 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 10 * 4127018467511827 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 11 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 12 * 4127018467511827 - 1) (d := 41) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 13 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 14 * 4127018467511827 - 1) (d := 75833) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 15 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 16 * 4127018467511827 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 17 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 18 * 4127018467511827 - 1) (d := 5) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 19 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 20 * 4127018467511827 - 1) (d := 7) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 21 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 22 * 4127018467511827 - 1) (d := 3) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 23 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 24 * 4127018467511827 - 1) (d := 251) (by decide) (by decide) (by decide)
-  · exact not_prime_factor (m := 25 * 4127018467511827 - 1) (d := 2) (by decide) (by decide) (by decide)
+/-- Pratt certificate for `147393516696851`. -/
+def cert18 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (5, 2, [(2, 2)]),
+    (3, 2, [(2, 1)]),
+    (109, 6, [(2, 2), (3, 3)]),
+    (1091, 2, [(2, 1), (5, 1), (109, 1)]),
+    (37, 2, [(2, 2), (3, 2)]),
+    (13, 2, [(2, 2), (3, 1)]),
+    (131, 2, [(2, 1), (5, 1), (13, 1)]),
+    (263, 5, [(2, 1), (131, 1)]),
+    (53, 2, [(2, 2), (13, 1)]),
+    (107, 2, [(2, 1), (53, 1)]),
+    (857, 3, [(2, 3), (107, 1)]),
+    (1352347, 3, [(2, 1), (3, 1), (263, 1), (857, 1)]),
+    (2701989307, 5, [(2, 1), (3, 3), (37, 1), (1352347, 1)]),
+    (147393516696851, 2, [(2, 1), (5, 2), (1091, 1), (2701989307, 1)])]
 
-end
+theorem prime18 : Nat.Prime 147393516696851 :=
+  prime_of_chkP 147393516696851 cert18 (by decide +kernel)
 
-end A072532
+/-- Pratt certificate for `4127018467511827`. -/
+def cert19 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (17, 3, [(2, 4)]),
+    (5, 2, [(2, 2)]),
+    (11, 2, [(2, 1), (5, 1)]),
+    (67, 2, [(2, 1), (3, 1), (11, 1)]),
+    (13, 2, [(2, 2), (3, 1)]),
+    (53, 2, [(2, 2), (13, 1)]),
+    (3181, 7, [(2, 2), (3, 1), (5, 1), (53, 1)]),
+    (19087, 19, [(2, 1), (3, 1), (3181, 1)]),
+    (31, 3, [(2, 1), (3, 1), (5, 1)]),
+    (41, 6, [(2, 3), (5, 1)]),
+    (61, 2, [(2, 2), (3, 1), (5, 1)]),
+    (5003, 2, [(2, 1), (41, 1), (61, 1)]),
+    (310187, 2, [(2, 1), (31, 1), (5003, 1)]),
+    (11841078539, 2, [(2, 1), (19087, 1), (310187, 1)]),
+    (4127018467511827, 2, [(2, 1), (3, 2), (17, 2), (67, 1), (11841078539, 1)])]
 
-open A072532
+theorem prime19 : Nat.Prime 4127018467511827 :=
+  prime_of_chkP 4127018467511827 cert19 (by decide +kernel)
 
+/-- Pratt certificate for `107302480155307501`. -/
+def cert20 : List (ℕ × ℕ × List (ℕ × ℕ)) :=
+  [(2, 1, []),
+    (3, 2, [(2, 1)]),
+    (5, 2, [(2, 2)]),
+    (7, 3, [(2, 1), (3, 1)]),
+    (19, 2, [(2, 1), (3, 2)]),
+    (401, 3, [(2, 4), (5, 2)]),
+    (29, 2, [(2, 2), (7, 1)]),
+    (233, 3, [(2, 3), (29, 1)]),
+    (467, 2, [(2, 1), (233, 1)]),
+    (41, 6, [(2, 3), (5, 1)]),
+    (83, 2, [(2, 1), (41, 1)]),
+    (997, 7, [(2, 2), (3, 1), (83, 1)]),
+    (3989, 2, [(2, 2), (997, 1)]),
+    (47869, 2, [(2, 2), (3, 1), (3989, 1)]),
+    (268257877, 2, [(2, 2), (3, 1), (467, 1), (47869, 1)]),
+    (107302480155307501, 2, [(2, 2), (3, 1), (5, 4), (7, 1), (19, 1), (401, 1), (268257877, 1)])]
+
+theorem prime20 : Nat.Prime 107302480155307501 :=
+  prime_of_chkP 107302480155307501 cert20 (by decide +kernel)
+
+theorem a1 : a 1 = 2 :=
+  a_succ_of 0 1 2 3 a0 Nat.prime_two (by norm_num) (by norm_num)
+    (compChk_sound 1 [0] 2 3 (by decide +kernel))
+
+theorem a2 : a 2 = 3 :=
+  a_succ_of 1 2 3 2 a1 prime2 (by norm_num) (by norm_num)
+    (compChk_sound 2 [] 2 2 (by decide +kernel))
+
+theorem a3 : a 3 = 5 :=
+  a_succ_of 2 3 5 2 a2 prime3 (by norm_num) (by norm_num)
+    (compChk_sound 3 [] 2 2 (by decide +kernel))
+
+theorem a4 : a 4 = 19 :=
+  a_succ_of 3 5 19 4 a3 prime4 (by norm_num) (by norm_num)
+    (compChk_sound 5 [3, 2] 2 4 (by decide +kernel))
+
+theorem a5 : a 5 = 37 :=
+  a_succ_of 4 19 37 2 a4 prime5 (by norm_num) (by norm_num)
+    (compChk_sound 19 [] 2 2 (by decide +kernel))
+
+theorem a6 : a 6 = 73 :=
+  a_succ_of 5 37 73 2 a5 prime6 (by norm_num) (by norm_num)
+    (compChk_sound 37 [] 2 2 (by decide +kernel))
+
+theorem a7 : a 7 = 1021 :=
+  a_succ_of 6 73 1021 14 a6 prime7 (by norm_num) (by norm_num)
+    (compChk_sound 73 [5, 2, 3, 2, 19, 2, 11, 2, 3, 2, 5, 2] 2 14 (by decide +kernel))
+
+theorem a8 : a 8 = 8167 :=
+  a_succ_of 7 1021 8167 8 a7 prime8 (by norm_num) (by norm_num)
+    (compChk_sound 1021 [13, 2, 3, 2, 5, 2] 2 8 (by decide +kernel))
+
+theorem a9 : a 9 = 16333 :=
+  a_succ_of 8 8167 16333 2 a8 prime9 (by norm_num) (by norm_num)
+    (compChk_sound 8167 [] 2 2 (by decide +kernel))
+
+theorem a10 : a 10 = 326659 :=
+  a_succ_of 9 16333 326659 20 a9 prime10 (by norm_num) (by norm_num)
+    (compChk_sound 16333 [5, 2, 3, 2, 43, 2, 13, 2, 3, 2, 5, 2, 251, 2, 3, 2, 7, 2] 2 20 (by decide +kernel))
+
+theorem a11 : a 11 = 3919907 :=
+  a_succ_of 10 326659 3919907 12 a10 prime11 (by norm_num) (by norm_num)
+    (compChk_sound 326659 [7, 2, 3, 2, 197, 2, 53, 2, 3, 2] 2 12 (by decide +kernel))
+
+theorem a12 : a 12 = 47038883 :=
+  a_succ_of 11 3919907 47038883 12 a11 prime12 (by norm_num) (by norm_num)
+    (compChk_sound 3919907 [3, 2, 17, 2, 11, 2, 3, 2, 7, 2] 2 12 (by decide +kernel))
+
+theorem a13 : a 13 = 188155531 :=
+  a_succ_of 12 47038883 188155531 4 a12 prime13 (by norm_num) (by norm_num)
+    (compChk_sound 47038883 [3, 2] 2 4 (by decide +kernel))
+
+theorem a14 : a 14 = 2257866371 :=
+  a_succ_of 13 188155531 2257866371 12 a13 prime14 (by norm_num) (by norm_num)
+    (compChk_sound 188155531 [7, 2, 3, 2, 5, 2, 13, 2, 3, 2] 2 12 (by decide +kernel))
+
+theorem a15 : a 15 = 76767456613 :=
+  a_succ_of 14 2257866371 76767456613 34 a14 prime15 (by norm_num) (by norm_num)
+    (compChk_sound 2257866371 [3, 2, 43, 2, 5, 2, 3, 2, 7, 2, 23, 2, 3, 2, 5, 2, 557, 2, 3, 2, 4391, 2, 7, 2, 3, 2, 11, 2, 231599, 2, 3, 2] 2 34 (by decide +kernel))
+
+theorem a16 : a 16 = 1535349132259 :=
+  a_succ_of 15 76767456613 1535349132259 20 a15 prime16 (by norm_num) (by norm_num)
+    (compChk_sound 76767456613 [5, 2, 3, 2, 523, 2, 7, 2, 3, 2, 5, 2, 463, 2, 3, 2, 31151, 2] 2 20 (by decide +kernel))
+
+theorem a17 : a 17 = 12282793058071 :=
+  a_succ_of 16 1535349132259 12282793058071 8 a16 prime17 (by norm_num) (by norm_num)
+    (compChk_sound 1535349132259 [13, 2, 3, 2, 29, 2] 2 8 (by decide +kernel))
+
+theorem a18 : a 18 = 147393516696851 :=
+  a_succ_of 17 12282793058071 147393516696851 12 a17 prime18 (by norm_num) (by norm_num)
+    (compChk_sound 12282793058071 [7, 2, 3, 2, 5, 2, 218479, 2, 3, 2] 2 12 (by decide +kernel))
+
+theorem a19 : a 19 = 4127018467511827 :=
+  a_succ_of 18 147393516696851 4127018467511827 28 a18 prime19 (by norm_num) (by norm_num)
+    (compChk_sound 147393516696851 [3, 2, 4019, 2, 5, 2, 3, 2, 7, 2, 2887, 2, 3, 2, 5, 2, 26096449, 2, 3, 2, 19885763, 2, 7, 2, 3, 2] 2 28 (by decide +kernel))
+
+end P3A072532
+
+open P3A072532 in
 theorem OMA.solution : OMA.R_oeis_a072532_R1.H1 := by
-  intro n hn1 hn2 k hk
-  interval_cases n
-  · have hprev : a (3 - 1) = 3 := by simp [a_2]
-    rw [a_3, hprev] at hk
-    have hmul : k * 3 = 5 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (4 - 1) = 5 := by simp [a_3]
-    rw [a_4, hprev] at hk
-    have hmul : k * 5 = 19 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (5 - 1) = 19 := by simp [a_4]
-    rw [a_5, hprev] at hk
-    have hmul : k * 19 = 37 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (6 - 1) = 37 := by simp [a_5]
-    rw [a_6, hprev] at hk
-    have hmul : k * 37 = 73 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (7 - 1) = 73 := by simp [a_6]
-    rw [a_7, hprev] at hk
-    have hmul : k * 73 = 1021 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (8 - 1) = 1021 := by simp [a_7]
-    rw [a_8, hprev] at hk
-    have hmul : k * 1021 = 8167 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (9 - 1) = 8167 := by simp [a_8]
-    rw [a_9, hprev] at hk
-    have hmul : k * 8167 = 16333 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (10 - 1) = 16333 := by simp [a_9]
-    rw [a_10, hprev] at hk
-    have hmul : k * 16333 = 326659 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (11 - 1) = 326659 := by simp [a_10]
-    rw [a_11, hprev] at hk
-    have hmul : k * 326659 = 3919907 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (12 - 1) = 3919907 := by simp [a_11]
-    rw [a_12, hprev] at hk
-    have hmul : k * 3919907 = 47038883 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (13 - 1) = 47038883 := by simp [a_12]
-    rw [a_13, hprev] at hk
-    have hmul : k * 47038883 = 188155531 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (14 - 1) = 188155531 := by simp [a_13]
-    rw [a_14, hprev] at hk
-    have hmul : k * 188155531 = 2257866371 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (15 - 1) = 2257866371 := by simp [a_14]
-    rw [a_15, hprev] at hk
-    have hmul : k * 2257866371 = 76767456613 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (16 - 1) = 76767456613 := by simp [a_15]
-    rw [a_16, hprev] at hk
-    have hmul : k * 76767456613 = 1535349132259 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (17 - 1) = 1535349132259 := by simp [a_16]
-    rw [a_17, hprev] at hk
-    have hmul : k * 1535349132259 = 12282793058071 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (18 - 1) = 12282793058071 := by simp [a_17]
-    rw [a_18, hprev] at hk
-    have hmul : k * 12282793058071 = 147393516696851 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (19 - 1) = 147393516696851 := by simp [a_18]
-    rw [a_19, hprev] at hk
-    have hmul : k * 147393516696851 = 4127018467511827 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-  · have hprev : a (20 - 1) = 4127018467511827 := by simp [a_19]
-    rw [a_20, hprev] at hk
-    have hmul : k * 4127018467511827 = 107302480155307501 + 1 := mul_eq_of_pred hk (by decide)
-    omega
-
--- retrigger check-proof
+  intro n h3 h20
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  rw [Nat.add_sub_cancel]
+  have h2 : 2 ≤ m := by omega
+  have h19 : m ≤ 19 := by omega
+  interval_cases m
+  · exact step_ok 2 3 2 5 a2 prime3 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 3 5 4 19 a3 prime4 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 4 19 2 37 a4 prime5 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 5 37 2 73 a5 prime6 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 6 73 14 1021 a6 prime7 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 7 1021 8 8167 a7 prime8 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 8 8167 2 16333 a8 prime9 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 9 16333 20 326659 a9 prime10 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 10 326659 12 3919907 a10 prime11 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 11 3919907 12 47038883 a11 prime12 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 12 47038883 4 188155531 a12 prime13 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 13 188155531 12 2257866371 a13 prime14 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 14 2257866371 34 76767456613 a14 prime15 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 15 76767456613 20 1535349132259 a15 prime16 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 16 1535349132259 8 12282793058071 a16 prime17 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 17 12282793058071 12 147393516696851 a17 prime18 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 18 147393516696851 28 4127018467511827 a18 prime19 (by norm_num) (by norm_num) (by norm_num)
+  · exact step_ok 19 4127018467511827 26 107302480155307501 a19 prime20 (by norm_num) (by norm_num) (by norm_num)

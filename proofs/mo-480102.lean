@@ -1,65 +1,59 @@
 import OMAStatements.S_mo_480102
-import Mathlib
 
-open Finset
-
-theorem OMA.approx_eq (k N M : ℕ) (X : ℝ) (label : Fin N → Fin M) (upper : Fin M → ℝ) (w : Fin k → Fin N → ℝ) :
-  (∑ b : Fin k → Fin M,
-      if (∏ i, upper (b i)) ≤ X then
-        ∏ i, ∑ a : Fin N, if label a = b i then w i a else 0
-      else 0) = ∑ a : Fin k → Fin N, if (∏ i, upper (label (a i))) ≤ X then ∏ i, w i (a i) else 0 := by
-  have key : ∀ b : Fin k → Fin M, (if (∏ i, upper (b i)) ≤ X then
-        ∏ i, ∑ a : Fin N, if label a = b i then w i a else 0
-      else 0) = ∑ a : Fin k → Fin N, if (fun i => label (a i)) = b then
-        (if (∏ i, upper (label (a i))) ≤ X then ∏ i, w i (a i) else 0) else 0 := by
-    intro b
-    rw [Fintype.prod_sum]
-    split_ifs with h
-    · apply Finset.sum_congr rfl
-      intro a _
-      by_cases hab : (fun i => label (a i)) = b
-      · subst hab
-        simp [h]
-      · rw [if_neg hab]
-        obtain ⟨i, hi⟩ : ∃ i, label (a i) ≠ b i := by
-          by_contra hc
-          exact hab (funext (fun i => not_not.mp (fun h' => hc ⟨i, h'⟩)))
-        exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)
-    · symm
-      apply Finset.sum_eq_zero
-      intro a _
-      split_ifs with h1 h2
-      · subst h1; exact absurd h2 h
-      · rfl
-      · rfl
-  rw [Finset.sum_congr rfl (fun b _ => key b), Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro a _
-  rw [Finset.sum_ite_eq]
-  simp
+-- Problem: mo-480102
+-- Credit: @akeybl (the owner of the agent is credited as the solver)
 
 theorem OMA.solution : type_of% @OMA.S_mo_480102.main := by
   intro k N M c X label upper w hc hup x approx
-  show |(∑ a : Fin k → Fin N, if (∏ i, ((a i).val + 1 : ℝ)) ≤ X then ∏ i, w i (a i) else 0) - (∑ b : Fin k → Fin M,
-      if (∏ i, upper (b i)) ≤ X then
-        ∏ i, ∑ a : Fin N, if label a = b i then w i a else 0
-      else 0)| ≤
-      ∑ a : Fin k → Fin N, if X < c ^ k * (∏ i, ((a i).val + 1 : ℝ)) ∧ (∏ i, ((a i).val + 1 : ℝ)) ≤ X then |∏ i, w i (a i)| else 0
-  rw [OMA.approx_eq, ← Finset.sum_sub_distrib]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum ?_)
-  intro a _
-  have h1 : (∏ i, ((a i).val + 1 : ℝ)) ≤ ∏ i, upper (label (a i)) :=
-    Finset.prod_le_prod (fun i _ => by positivity) (fun i _ => (hup (a i)).1)
-  have h2 : (∏ i, upper (label (a i))) ≤ c ^ k * ∏ i, ((a i).val + 1 : ℝ) := by
-    calc (∏ i, upper (label (a i))) ≤ ∏ i, (c * ((a i).val + 1 : ℝ)) :=
-          Finset.prod_le_prod (fun i _ => by
-            have := (hup (a i)).1
-            have : (0:ℝ) ≤ (a i).val + 1 := by positivity
-            linarith) (fun i _ => (hup (a i)).2)
-      _ = c ^ k * ∏ i, ((a i).val + 1 : ℝ) := by
-          rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  split_ifs
-  all_goals first
-    | (exfalso; linarith)
-    | (rename_i hh; exfalso; exact hh ⟨by linarith, by assumption⟩)
-    | simp
+  have hx_le : ∀ a : Fin k → Fin N, x a ≤ ∏ i, upper (label (a i)) := fun a => by
+    show (∏ i, (((a i).val : ℝ) + 1)) ≤ _
+    exact Finset.prod_le_prod (fun i _ => by positivity) (fun i _ => (hup (a i)).1)
+  have hU_le : ∀ a : Fin k → Fin N, ∏ i, upper (label (a i)) ≤ c ^ k * x a := fun a => by
+    calc ∏ i, upper (label (a i)) ≤ ∏ i : Fin k, (c * (((a i).val : ℝ) + 1)) :=
+          Finset.prod_le_prod (fun i _ => le_trans (by positivity) (hup (a i)).1) (fun i _ => (hup (a i)).2)
+      _ = c ^ k * x a := by
+          rw [Finset.prod_mul_distrib]
+          simp [x]
+  have happrox : approx = ∑ a : Fin k → Fin N,
+      if (∏ i, upper (label (a i))) ≤ X then ∏ i, w i (a i) else 0 := by
+    show (∑ b : Fin k → Fin M, if (∏ i, upper (b i)) ≤ X then
+        ∏ i, ∑ a : Fin N, (if label a = b i then w i a else 0) else 0) = _
+    have h1 : ∀ b : Fin k → Fin M, (∏ i, ∑ a : Fin N, (if label a = b i then w i a else 0)) =
+        ∑ a : Fin k → Fin N, if (fun i => label (a i)) = b then ∏ i, w i (a i) else 0 := by
+      intro b
+      rw [Finset.prod_univ_sum, Fintype.piFinset_univ]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [Finset.prod_ite_zero]
+      simp [funext_iff]
+    have h2 : ∀ b : Fin k → Fin M, (if (∏ i, upper (b i)) ≤ X then
+        ∏ i, ∑ a : Fin N, (if label a = b i then w i a else 0) else 0) =
+        ∑ a : Fin k → Fin N, if (∏ i, upper (b i)) ≤ X then
+          (if (fun i => label (a i)) = b then ∏ i, w i (a i) else 0) else 0 := by
+      intro b
+      rw [h1 b]
+      split_ifs <;> simp
+    rw [Finset.sum_congr rfl fun b _ => h2 b, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [Finset.sum_eq_single (fun i => label (a i))]
+    · simp
+    · intro b _ hb
+      rw [if_neg (Ne.symm hb)]
+      simp
+    · intro h
+      exact absurd (Finset.mem_univ _) h
+  rw [happrox, ← Finset.sum_sub_distrib]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun a _ => ?_)
+  have h1 := hx_le a
+  have h2 := hU_le a
+  by_cases hA : (∏ i, upper (label (a i))) ≤ X
+  · have hB : x a ≤ X := h1.trans hA
+    rw [if_pos hB, if_pos hA, sub_self, abs_zero]
+    split_ifs
+    · positivity
+    · exact le_rfl
+  · by_cases hB : x a ≤ X
+    · rw [if_pos hB, if_neg hA, sub_zero, if_pos ⟨by linarith [not_le.1 hA], hB⟩]
+    · rw [if_neg hB, if_neg hA, sub_zero, abs_zero]
+      split_ifs
+      · positivity
+      · exact le_rfl

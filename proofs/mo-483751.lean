@@ -32,6 +32,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_483751.main := by
     apply hp
     refine ⟨a, hu, ?_⟩
     intro i j hi _
-    exact False.elim (hx (mem_iUnion.mpr ⟨⟨a,hat⟩, mem_iUnion.mpr ⟨i, hu, hi⟩⟩))
+    aesop
   refine ⟨hz, fun f => ?_⟩
   rw [Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hz)]

@@ -1,61 +1,59 @@
 import OMAStatements.S_arxiv_2609_18613
-import Mathlib
 
+-- Credit: @Oceanswave
+open Matrix Filter OMA.S_arxiv_2609_18613
+
+-- The three sites form a geometric progression. After scaling the two derivative
+-- rows, their determinant is the Vandermonde product (X-1)(Y-1)(Y-X).
 theorem OMA.solution : type_of% @OMA.S_arxiv_2609_18613.main := by
-  intro b1 b2 h1 h12
-  refine ⟨max 1 (max ((40:ℝ) ^ (b1 - 1)⁻¹) ((20:ℝ) ^ (b2 - b1)⁻¹)), le_max_left _ _, ?_⟩
+  intro b c hb hc
+  obtain ⟨R,hR⟩ := tendsto_atTop_atTop.mp (tendsto_rpow_atTop (by linarith : 0 < b-1)) 40
+  obtain ⟨S,hS⟩ := tendsto_atTop_atTop.mp (tendsto_rpow_atTop (by linarith : 0 < c-b)) 40
+  refine ⟨max 1 (max R S),le_max_left _ _,?_⟩
   intro N hN a ha
-  have hN1 : 1 ≤ N := le_trans (le_max_left _ _) hN
-  have hN0 : 0 < N := by linarith
-  have hx : 40 ≤ N ^ (b1 - 1) := by
-    have : (40:ℝ) ^ (b1 - 1)⁻¹ ≤ N :=
-      le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN
-    calc (40:ℝ) = ((40:ℝ) ^ (b1 - 1)⁻¹) ^ (b1 - 1) :=
-          (Real.rpow_inv_rpow (by norm_num) (by linarith)).symm
-      _ ≤ N ^ (b1 - 1) := Real.rpow_le_rpow (by positivity) this (by linarith)
-  have hz : 20 ≤ N ^ (b2 - b1) := by
-    have : (20:ℝ) ^ (b2 - b1)⁻¹ ≤ N :=
-      le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN
-    calc (20:ℝ) = ((20:ℝ) ^ (b2 - b1)⁻¹) ^ (b2 - b1) :=
-          (Real.rpow_inv_rpow (by norm_num) (by linarith)).symm
-      _ ≤ N ^ (b2 - b1) := Real.rpow_le_rpow (by positivity) this (by linarith)
-  have hy : N ^ (b2 - 1) = N ^ (b1 - 1) * N ^ (b2 - b1) := by
-    rw [← Real.rpow_add hN0]; ring_nf
-  have e1 : (N * a) ^ (b1 - 1) = N ^ (b1 - 1) * a ^ (b1 - 1) := Real.mul_rpow hN0.le ha.le
-  have e2 : (N * a) ^ (b2 - 1) = N ^ (b2 - 1) * a ^ (b2 - 1) := Real.mul_rpow hN0.le ha.le
-  have e3 : (N * N * a) ^ (b1 - 1) = N ^ (b1 - 1) * N ^ (b1 - 1) * a ^ (b1 - 1) := by
-    rw [Real.mul_rpow (by positivity) ha.le, Real.mul_rpow hN0.le hN0.le]
-  have e4 : (N * N * a) ^ (b2 - 1) = N ^ (b2 - 1) * N ^ (b2 - 1) * a ^ (b2 - 1) := by
-    rw [Real.mul_rpow (by positivity) ha.le, Real.mul_rpow hN0.le hN0.le]
-  have hA : 0 < a ^ (b1 - 1) := Real.rpow_pos_of_pos ha _
-  have hB : 0 < a ^ (b2 - 1) := Real.rpow_pos_of_pos ha _
-  rw [Matrix.det_fin_three]
-  simp only [OMA.S_arxiv_2609_18613.linearization, Matrix.of_apply, Matrix.cons_val',
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-    Matrix.tail_cons, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.head_fin_const]
-  rw [e1, e2, e3, e4]
-  generalize N ^ (b1 - 1) = x at *
-  generalize N ^ (b2 - b1) = z at *
-  rw [hy]
-  generalize a ^ (b1 - 1) = A at *
-  generalize a ^ (b2 - 1) = B at *
-  have hP : 0 ≤ b1 * b2 * A * B := by
-    have : 0 < b1 := by linarith
-    have : 0 < b2 := by linarith
+  have h1 : 1 ≤ N := (le_max_left _ _).trans hN
+  have hpos : 0 < N := by linarith
+  let X := N^(b-1)
+  let Y := N^(c-1)
+  have hx : 40 ≤ X := hR _ ((le_max_left _ _).trans ((le_max_right _ _).trans hN))
+  have hr : 40 ≤ N^(c-b) := hS _ ((le_max_right _ _).trans ((le_max_right _ _).trans hN))
+  have hx0 : 0 ≤ X := by linarith
+  have hxy : 40*X ≤ Y := by
+    have bound := mul_le_mul_of_nonneg_right hr hx0
+    change 40 * X ≤ N ^ (c-1)
+    calc
+      _ ≤ N ^ (c-b) * N ^ (b-1) := bound
+      _ = _ := by rw [← Real.rpow_add hpos]; ring_nf
+  have hy : 40 ≤ Y := by linarith
+  have x1 : (39/40:ℝ)*X ≤ X-1 := by linarith
+  have y1 : (39/40:ℝ)*Y ≤ Y-1 := by linarith
+  have yx : (39/40:ℝ)*Y ≤ Y-X := by linarith
+  have ysmall : 0 ≤ (39/40:ℝ)*Y := by linarith
+  have prod := mul_le_mul (mul_le_mul x1 y1 ysmall (by linarith)) yx ysmall
+    (mul_nonneg (by linarith : 0 ≤ X-1) (by linarith : 0 ≤ Y-1))
+  have vand : (9/10:ℝ)*X*Y^2 ≤ (X-1)*(Y-1)*(Y-X) := by
+    nlinarith only [prod,mul_nonneg hx0 (sq_nonneg Y)]
+  let t := b*c*a^(b-1)*a^(c-1)
+  have tpos : 0 ≤ t := by
+    dsimp [t]
+    have hb0 : 0 ≤ b := by linarith
+    have hc0 : 0 ≤ c := by linarith
     positivity
-  have key : x * x * (x * z) + (x * z) * (x * z) + x ≤ x * (x * z) * (x * z) / 10 := by
-    have hxz : 0 ≤ x * z := by positivity
-    have k1 : x * x * (x * z) * 20 ≤ x * (x * z) * (x * z) := by
-      have := mul_le_mul_of_nonneg_left hz (by positivity : 0 ≤ x * x * x)
-      nlinarith
-    have k2 : (x * z) * (x * z) * 40 ≤ x * (x * z) * (x * z) := by
-      have := mul_le_mul_of_nonneg_left hx (by positivity : 0 ≤ (x * z) * (x * z))
-      nlinarith
-    have k3 : x * 40 ≤ x * (x * z) * (x * z) := by
-      have h800 : 800 ≤ x * z := by nlinarith
-      have : 40 ≤ (x * z) * (x * z) := by nlinarith
-      nlinarith
-    nlinarith
-  have hK := mul_le_mul_of_nonneg_left key hP
-  have hpos := mul_nonneg hP (by positivity : 0 ≤ x * x + x * z)
-  nlinarith
+  have det : (linearization b c a (N*a) (N*N*a)).det = t*((X-1)*(Y-1)*(Y-X)) := by
+    rw [det_fin_three]
+    change 1 * (b*(N*a)^(b-1)) * (c*(N*N*a)^(c-1)) -
+        1 * (b*(N*N*a)^(b-1)) * (c*(N*a)^(c-1)) -
+        1 * (b*a^(b-1)) * (c*(N*N*a)^(c-1)) +
+        1 * (b*(N*N*a)^(b-1)) * (c*a^(c-1)) +
+        1 * (b*a^(b-1)) * (c*(N*a)^(c-1)) -
+        1 * (b*(N*a)^(b-1)) * (c*a^(c-1)) = _
+    simp only [Real.mul_rpow hpos.le ha.le,Real.mul_rpow (mul_nonneg hpos.le hpos.le) ha.le,
+      Real.mul_rpow hpos.le hpos.le,X,Y,t]
+    ring
+  rw [det]
+  calc
+    _ = t*((9/10:ℝ)*X*Y^2) := by
+      simp only [Real.mul_rpow hpos.le ha.le,Real.mul_rpow (mul_nonneg hpos.le hpos.le) ha.le,
+        Real.mul_rpow hpos.le hpos.le,X,Y,t]
+      ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left vand tpos

@@ -1,87 +1,144 @@
 import OMAStatements.S_mo_428655
+import Mathlib
 
-open OMA.S_mo_428655 Matrix in
-theorem OMA.solution : type_of% @OMA.S_mo_428655.main := by
-  have rdet {n} (B : Mat n) : (realify B).det = (B.det : ℝ) := by
-    simpa [realify] using ((Int.castRingHom ℝ).map_det B).symm
-  have dnz {n} {B : Mat n} (h : (realify B).PosDef) : B.det ≠ 0 := fun hd => by
-    have ⟨v, hv, hm⟩ := exists_mulVec_eq_zero_iff.2 (show (realify B).det = 0 by rw [rdet, hd, Int.cast_zero])
-    have hp := h.dotProduct_mulVec_pos hv; rw [hm, dotProduct_zero] at hp; exact lt_irrefl 0 hp
-  refine ⟨⟨!![-1, 0; 0, 0], by ext i j; fin_cases i <;> fin_cases j <;> rfl,
-    ⟨-1, by norm_num, ![1, 0], fun h => by simpa using congr_fun h 0, by ext i; fin_cases i <;> simp [realify, mulVec, dotProduct]⟩,
-    by simp [det_fin_two], fun _ _ ⟨hpd, hd⟩ => dnz hpd (by simpa [det_fin_two] using hd)⟩, ?_, fun n A hdet => ?_⟩
-  · intro m C L
-    let A0 : Mat 2 := !![1, 0; 0, -1]
-    have hA (k : ℤ) (hk : k ≠ 0) : (k • A0).IsSymm ∧ hasNegative (k • A0) ∧ hasNegative (-(k • A0)) ∧ (k • A0).det ≠ 0 :=
-      ⟨by ext i j; fin_cases i <;> fin_cases j <;> simp [A0],
-       (lt_or_gt_of_ne hk).elim
-         (fun h => ⟨k, Int.cast_lt_zero.2 h, ![1, 0], fun e => by simpa using congr_fun e 0, by ext i; fin_cases i <;> simp [A0, realify, mulVec, dotProduct]⟩)
-         (fun h => ⟨-k, neg_lt_zero.2 (Int.cast_pos.2 h), ![0, 1], fun e => by simpa using congr_fun e 1, by ext i; fin_cases i <;> simp [A0, realify, mulVec, dotProduct]⟩),
-       (lt_or_gt_of_ne hk).elim
-         (fun h => ⟨k, Int.cast_lt_zero.2 h, ![0, 1], fun e => by simpa using congr_fun e 1, by ext i; fin_cases i <;> simp [A0, realify, mulVec, dotProduct]⟩)
-         (fun h => ⟨-k, neg_lt_zero.2 (Int.cast_pos.2 h), ![1, 0], fun e => by simpa using congr_fun e 0, by ext i; fin_cases i <;> simp [A0, realify, mulVec, dotProduct]⟩),
-       by simp [A0, det_fin_two, hk]⟩
-    let M : Mat m := L A0
-    by_cases hM0 : M = 0
-    · let k : ℤ := (C.det.natAbs : ℤ) + 2
-      have ⟨s, n1, n2, d⟩ := hA k (by positivity)
-      refine ⟨k • A0, s, n1, n2, d, fun ⟨hpd, hd⟩ => ?_⟩
-      have e : C + L (k • A0) = C := by rw [L.map_smul, show L A0 = M from rfl, hM0, smul_zero, add_zero]
-      rw [e] at hpd hd
-      have hle : k.natAbs * k.natAbs ≤ C.det.natAbs :=
-        Nat.le_of_dvd (Int.natAbs_pos.2 (dnz hpd)) (by simpa [A0, det_fin_two, Int.natAbs_mul] using Int.natAbs_dvd_natAbs.2 hd)
-      have : k.natAbs = C.det.natAbs + 2 := by dsimp [k]; omega
-      rw [this] at hle; nlinarith
-    · by_cases hMs : M.IsSymm
-      · have ⟨v, hv, hqM⟩ : ∃ v : Fin m → ℤ, v ≠ 0 ∧ v ⬝ᵥ M *ᵥ v ≠ 0 := by
-          by_cases hd : ∃ i, M i i ≠ 0
-          · have ⟨i, hi⟩ := hd
-            exact ⟨Pi.single i 1, fun e => by simpa using congr_fun e i, by simp [dotProduct, mulVec, Pi.single_apply, hi]⟩
-          · push Not at hd
-            have ⟨i, j, hij⟩ : ∃ i j, M i j ≠ 0 := by by_contra h; push Not at h; exact hM0 (ext h)
-            have hne : i ≠ j := fun e => hij (e ▸ hd i)
-            refine ⟨Pi.single i 1 + Pi.single j 1, fun e => by have := congr_fun e i; simp [hne.symm] at this, ?_⟩
-            have hji : M j i = M i j := (congr_arg (fun X => X j i) hMs.eq).symm
-            have hval : (Pi.single i (1 : ℤ) + Pi.single j 1) ⬝ᵥ M *ᵥ (Pi.single i 1 + Pi.single j 1) = 2 * M i j := by
-              simp only [dotProduct_add, add_dotProduct, mulVec_add, mulVec_single]; simp [hd i, hd j, hji]; ring
-            rw [hval]; exact mul_ne_zero (by norm_num) hij
-        let qC := v ⬝ᵥ C *ᵥ v; let qM := v ⬝ᵥ M *ᵥ v
-        let k : ℤ := if 0 < qM then -((qC.natAbs : ℤ) + 1) else (qC.natAbs : ℤ) + 1
-        have hk : k ≠ 0 := by dsimp [k]; split_ifs <;> omega
-        have ⟨s, n1, n2, d⟩ := hA k hk
-        refine ⟨k • A0, s, n1, n2, d, fun ⟨hpd, _⟩ => ?_⟩
-        let vr : Fin m → ℝ := fun i => v i
-        have hpos := hpd.dotProduct_mulVec_pos (fun e => hv (funext fun i => Int.cast_injective (by simpa [vr] using congr_fun e i)))
-        have hCeq : realify (C + L (k • A0)) = realify C + (k : ℝ) • realify M := by
-          rw [L.map_smul]; ext i j
-          simp only [M, realify, map_apply, Matrix.add_apply, Matrix.smul_apply, Int.coe_castRingHom, smul_eq_mul, Int.cast_add, Int.cast_mul]
-        have vcd (X : Mat m) : vr ⬝ᵥ realify X *ᵥ vr = ((v ⬝ᵥ X *ᵥ v : ℤ) : ℝ) := by
-          simp only [dotProduct, mulVec, realify, map_apply, Int.coe_castRingHom, vr]; push_cast; rfl
-        rw [hCeq, star_trivial, add_mulVec, dotProduct_add, smul_mulVec, dotProduct_smul, vcd, vcd, smul_eq_mul] at hpos
-        have hlt : qC + k * qM < 0 := by
-          have : -(qC.natAbs : ℤ) ≤ qC ∧ qC ≤ (qC.natAbs : ℤ) := by rcases Int.natAbs_eq qC with h | h <;> omega
-          dsimp [k]; split_ifs with h
-          · nlinarith [show (1 : ℤ) ≤ qM by omega]
-          · nlinarith [show qM ≤ -1 by omega]
-        have hlt' : ((qC + k * qM : ℤ) : ℝ) < 0 := Int.cast_lt_zero.2 hlt
-        push_cast at hlt'; dsimp [qC, qM] at hlt'; linarith
-      · by_cases h1 : works ((1 : ℤ) • A0) (C + L ((1 : ℤ) • A0))
-        · have ⟨s, n1, n2, d⟩ := hA 2 (by norm_num)
-          refine ⟨(2 : ℤ) • A0, s, n1, n2, d, fun h2 => hMs (ext fun i j => ?_)⟩
-          have hs (c : ℤ) (hc : (realify (C + L (c • A0))).IsHermitian) : (C + c • M).IsSymm := by
-            rw [L.map_smul] at hc; ext a b
-            have := congr_arg (fun X => X a b) hc.eq
-            simp only [conjTranspose_apply, star_trivial, realify, map_apply, Int.coe_castRingHom] at this
-            exact Int.cast_injective this
-          have e1 := congr_arg (fun X => X i j) (hs 1 h1.1.1).eq
-          have e2 := congr_arg (fun X => X i j) (hs 2 h2.1.1).eq
-          simp only [transpose_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at e1 e2; change M j i = M i j; linarith
-        · have ⟨s, n1, n2, d⟩ := hA 1 (by norm_num); exact ⟨(1 : ℤ) • A0, s, n1, n2, d, h1⟩
-  · have hds : (Aᵀ * A).det = A.det ^ 2 := by simp [det_mul, det_transpose, sq]
-    refine ⟨⟨?_, hds ▸ dvd_pow_self A.det (by norm_num)⟩, hds⟩
-    have hr : realify (Aᵀ * A) = (realify A)ᵀ * realify A := by ext i j; simp [realify, mul_apply]
+namespace OMA.P428655
+open Matrix OMA.S_mo_428655
+
+lemma realify_det {m : ℕ} (B : Mat m) : (realify B).det = (B.det : ℝ) := by
+  unfold realify
+  exact (RingHom.map_det (Int.castRingHom ℝ) B).symm
+
+lemma realify_add {m : ℕ} (B C : Mat m) : realify (B + C) = realify B + realify C := by
+  unfold realify; ext i j; simp
+
+lemma realify_smul {m : ℕ} (k : ℤ) (B : Mat m) : realify (k • B) = (k : ℝ) • realify B := by
+  unfold realify; ext i j
+  rw [Matrix.smul_apply, Matrix.map_apply, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul,
+    smul_eq_mul]
+  simp
+
+lemma part1 : ∃ A : Mat 2, A.IsSymm ∧ hasNegative A ∧ A.det=0 ∧
+    ∀ (m : ℕ) (B : Mat m),¬ works A B := by
+  refine ⟨!![-1, 0; 0, 0], ?_, ?_, ?_, ?_⟩
+  · ext i j; fin_cases i <;> fin_cases j <;> rfl
+  · refine ⟨-1, by norm_num, ![1, 0], ?_, ?_⟩
+    · intro h
+      have := congrFun h 0
+      simp at this
+    · ext i; fin_cases i <;> simp [realify, mulVec, dotProduct, Fin.sum_univ_two]
+  · simp [Matrix.det_fin_two]
+  · intro m B ⟨hpd, hdvd⟩
+    have h0 : B.det = 0 := by
+      have : (!![-1, 0; 0, 0] : Mat 2).det = 0 := by simp [Matrix.det_fin_two]
+      rw [this] at hdvd
+      exact zero_dvd_iff.mp hdvd
+    have := hpd.det_pos
+    rw [realify_det, h0] at this
+    simp at this
+
+/-- The symmetric test matrix. -/
+def S (k : ℤ) : Mat 2 := !![0, k; k, 0]
+
+lemma S_eq (k : ℤ) : S k = k • S 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [S]
+
+lemma S_det (k : ℤ) : (S k).det = -k ^ 2 := by
+  simp [S, Matrix.det_fin_two]; ring
+
+lemma S_neg (k : ℤ) (hk : k ≠ 0) : hasNegative (S k) := by
+  rcases lt_or_gt_of_ne hk with h | h
+  · refine ⟨(k : ℝ), by exact_mod_cast h, ![1, 1], ?_, ?_⟩
+    · intro h'
+      have := congrFun h' 0
+      simp at this
+    · ext i; fin_cases i <;> simp [S, realify, mulVec, dotProduct, Fin.sum_univ_two]
+  · refine ⟨-(k : ℝ), by have : (0:ℝ) < k := by exact_mod_cast h
+                         linarith, ![1, -1], ?_, ?_⟩
+    · intro h'
+      have := congrFun h' 0
+      simp at this
+    · ext i; fin_cases i <;> simp [S, realify, mulVec, dotProduct, Fin.sum_univ_two]
+
+lemma S_negneg (k : ℤ) (hk : k ≠ 0) : hasNegative (-S k) := by
+  have : -S k = S (-k) := by ext i j; fin_cases i <;> fin_cases j <;> simp [S]
+  rw [this]; exact S_neg (-k) (neg_ne_zero.mpr hk)
+
+lemma S_symm (k : ℤ) : (S k).IsSymm := by
+  ext i j; fin_cases i <;> fin_cases j <;> rfl
+
+lemma det_mod {m : ℕ} (C M : Mat m) (k : ℤ) : k ∣ (C + k • M).det - C.det := by
+  have hk0 : ((k : ℤ) : ZMod k.natAbs) = 0 := by
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd]; simp
+  have key : ((Int.castRingHom (ZMod k.natAbs)).mapMatrix (C + k • M)) =
+      (Int.castRingHom (ZMod k.natAbs)).mapMatrix C := by
+    ext i j
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply,
+      smul_eq_mul, map_add, map_mul, eq_intCast, hk0, zero_mul, add_zero]
+  have h1 := RingHom.map_det (Int.castRingHom (ZMod k.natAbs)) (C + k • M)
+  have h2 := RingHom.map_det (Int.castRingHom (ZMod k.natAbs)) C
+  rw [key, ← h2] at h1
+  have h3 : (Int.castRingHom (ZMod k.natAbs)) ((C + k • M).det - C.det) = 0 := by
+    rw [map_sub, h1, sub_self]
+  rw [eq_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd] at h3
+  exact Int.natAbs_dvd.mp h3
+
+lemma part2 : ∀ (m : ℕ) (C : Mat m) (L : Mat 2 →ₗ[ℤ] Mat m),
+      ∃ A : Mat 2, A.IsSymm ∧ hasNegative A ∧ hasNegative (-A) ∧ A.det≠0 ∧
+        ¬ works A (C+L A) := by
+  intro m C L
+  by_contra hcon
+  push Not at hcon
+  set M := L (S 1) with hM
+  have hw : ∀ k : ℤ, k ≠ 0 → works (S k) (C + k • M) := by
+    intro k hk
+    have := hcon (S k) (S_symm k) (S_neg k hk) (S_negneg k hk)
+      (by rw [S_det]; exact neg_ne_zero.mpr (pow_ne_zero 2 hk))
+    rwa [S_eq k, map_zsmul, ← S_eq k] at this
+  -- det C = 0
+  have hdet : C.det = 0 := by
+    by_contra hne
+    have hk : 2 * C.det ≠ 0 := mul_ne_zero two_ne_zero hne
+    obtain ⟨_, hdvd⟩ := hw (2 * C.det) hk
+    rw [S_det] at hdvd
+    have h1 : 2 * C.det ∣ (C + (2 * C.det) • M).det :=
+      dvd_trans (⟨-(2 * C.det), by ring⟩ : 2 * C.det ∣ -(2 * C.det) ^ 2) hdvd
+    have h2 := det_mod C M (2 * C.det)
+    have h3 : 2 * C.det ∣ C.det := by
+      have := dvd_sub h1 h2
+      simpa using this
+    have h4 := Int.natAbs_le_of_dvd_ne_zero h3 hne
+    rw [Int.natAbs_mul] at h4
+    have : 0 < C.det.natAbs := Int.natAbs_pos.mpr hne
+    simp at h4
+    omega
+  have hdetR : (realify C).det = 0 := by rw [realify_det, hdet]; simp
+  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdetR
+  have p1 := ((hw 1 one_ne_zero).1).dotProduct_mulVec_pos hv0
+  have p2 := ((hw (-1) (by norm_num)).1).dotProduct_mulVec_pos hv0
+  rw [realify_add, realify_smul, add_mulVec, hv] at p1 p2
+  simp only [smul_mulVec, dotProduct_add, dotProduct_smul, dotProduct_zero] at p1 p2
+  push_cast at p1 p2
+  simp at p1 p2
+  linarith
+
+lemma part3 : ∀ (n : ℕ) (A : Mat n), A.det≠0 → works A (Aᵀ*A) ∧ (Aᵀ*A).det=A.det^2 := by
+  intro n A hA
+  have hd : (Aᵀ*A).det = A.det^2 := by rw [det_mul, det_transpose]; ring
+  refine ⟨⟨?_, ?_⟩, hd⟩
+  · have hr : realify (Aᵀ * A) = (realify A)ᴴ * realify A := by
+      unfold realify
+      rw [Matrix.map_mul, conjTranspose_eq_transpose_of_trivial, transpose_map]
     rw [hr]
-    refine PosDef.of_dotProduct_mulVec_pos (by ext i j; simp [conjTranspose_apply, mul_apply, mul_comm]) fun x hx => ?_
-    have hRx : realify A *ᵥ x ≠ 0 := fun hz => hx (eq_zero_of_mulVec_eq_zero (by rw [rdet]; exact Int.cast_ne_zero.2 hdet) hz)
-    rw [star_trivial, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
-    exact lt_of_le_of_ne (Finset.sum_nonneg fun _ _ => mul_self_nonneg _) (Ne.symm (mt dotProduct_self_eq_zero.1 hRx))
+    apply PosDef.conjTranspose_mul_self
+    have hdetR : (realify A).det ≠ 0 := by rw [realify_det]; exact_mod_cast hA
+    intro x y hxy
+    have hu : IsUnit (realify A) := (isUnit_iff_isUnit_det _).mpr (Ne.isUnit hdetR)
+    have := congrArg (fun z => (realify A)⁻¹ *ᵥ z) hxy
+    simp only [mulVec_mulVec, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp hu), one_mulVec] at this
+    exact this
+  · rw [hd]; exact ⟨A.det, by ring⟩
+
+end OMA.P428655
+
+theorem OMA.solution : type_of% @OMA.S_mo_428655.main :=
+  ⟨OMA.P428655.part1, OMA.P428655.part2, OMA.P428655.part3⟩

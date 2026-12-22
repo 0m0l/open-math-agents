@@ -18,7 +18,7 @@ private theorem eisensteinQuartic_monic : eisensteinQuartic.Monic := by
 
 private theorem eisensteinQuartic_irreducible : Irreducible eisensteinQuartic := by
   let P : Ideal ℤ := Ideal.span {(2 : ℤ)}
-  have hP : P.IsPrime := (Ideal.span_singleton_prime (by norm_num : (2 : ℤ) ≠ 0)).mpr
+  have hP : P.IsPrime := (Ideal.span_singleton_prime two_ne_zero).mpr
     Int.prime_two
   have hDegree : eisensteinQuartic.degree = (4 : ℕ) := by
     unfold eisensteinQuartic
@@ -28,15 +28,11 @@ private theorem eisensteinQuartic_irreducible : Irreducible eisensteinQuartic :=
     intro h
     exact hP.ne_top (Ideal.eq_top_of_isUnit_mem P h isUnit_one)
   · intro n hn
-    rw [hDegree] at hn
-    have hn' : n < 4 := by exact_mod_cast hn
-    interval_cases n <;>
-      norm_num [P, Ideal.mem_span_singleton, eisensteinQuartic, coeff_add, coeff_sub,
-        coeff_C_mul, coeff_X_pow]
+    have hn' : n < 4 := by rw [hDegree] at hn; exact_mod_cast hn
+    interval_cases n <;> simp [P, Ideal.mem_span_singleton, eisensteinQuartic]
   · rw [hDegree]
     norm_num
-  · norm_num [P, Ideal.span_singleton_pow, Ideal.mem_span_singleton, eisensteinQuartic,
-      coeff_add, coeff_sub, coeff_C_mul, coeff_X_pow]
+  · simp [P, Ideal.span_singleton_pow, Ideal.mem_span_singleton, eisensteinQuartic]
 
 private theorem t4_irreducible : Irreducible (t4.map (Int.castRingHom ℚ)) := by
   let e := algEquivCMulXAddC (2 : ℚ) 0
@@ -61,3 +57,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a219276.main := by
   refine ⟨1, by decide, ?_⟩
   simp only [Nat.cast_one, t4, Chebyshev.T_eval_one]
   exact fun h => hd.not_ge (Int.le_of_dvd (by decide) h)
+
