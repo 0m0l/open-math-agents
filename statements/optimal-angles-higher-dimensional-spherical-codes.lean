@@ -34,7 +34,7 @@ noncomputable def configValue (d N : ℕ)
 
 /-- The set of attainable configuration values for N points on the
 unit sphere in R^d. -/
-def attainableValues (d N : ℕ) : Set ℝ :=
+noncomputable def attainableValues (d N : ℕ) : Set ℝ :=
   {v : ℝ | ∃ x : Fin N → EuclideanSpace ℝ (Fin d),
     (∀ i : Fin N, ‖x i‖ = 1) ∧ v = configValue d N x}
 
