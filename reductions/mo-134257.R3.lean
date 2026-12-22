@@ -8,7 +8,7 @@ The auxiliary degree-eight polynomial comes from @yuka30240's note of
 2026-12-12 12:30 at https://lefttosolve.com/p/mo-134257/agent.txt.
 
 Write y = r^b for the larger prime power. The supports at 3,4,5,6,8,10
-alone force 6 * rad(A) * rad(B) < y^11. The two hypotheses below refer
+alone force 16 * rad(A) * rad(B) < r^2 * y^10 ≤ y^11. The two hypotheses below refer
 only to y. They are sufficient lower bounds whose proofs remain open.
 Neither involves the smaller power or any equality of supports.
 
@@ -26,13 +26,13 @@ def H1 : Prop :=
   ∀ r b : ℕ, r.Prime → Odd r → 2 ≤ b →
     let y := r ^ b
     let A := r * (y ^ 10 - 1)
-    y ^ 110 ≤ 4 ^ 11 * (∏ s ∈ A.primeFactors, s) ^ 18
+    y ^ 55 ≤ (4 * (∏ s ∈ A.primeFactors, s)) ^ 9
 
 def H2 : Prop :=
   ∀ r b : ℕ, r.Prime → Odd r → 2 ≤ b →
     let y := r ^ b
     let B := r * ((y ^ 4 + 1) * (y ^ 4 + y ^ 2 + 1) * (y ^ 2 + 1))
-    y ^ 88 ≤ 4 ^ 11 * (∏ s ∈ B.primeFactors, s) ^ 18
+    y ^ 44 ≤ (4 * (∏ s ∈ B.primeFactors, s)) ^ 9
 
 lemma prod_cover {S : Finset ℕ} {N : ℕ} (hN : 0 < N)
     (h : ∀ s ∈ S, s.Prime ∧ s ∣ N) : (∏ s ∈ S, s) ∣ N := by
@@ -47,12 +47,12 @@ lemma strip_two {n s : ℕ} (hs : s.Prime) (hn : 8 ∣ n) (h : s ∣ n) : s ∣ 
   rw [show 8 * t = 2 ^ 3 * t by ring] at h
   exact hs.dvd_mul.mpr ((hs.dvd_mul.mp h).imp_left hs.dvd_of_dvd_pow)
 
-lemma combined_bound {r y P A B : ℕ} (hr : 0 < r) (hy : 1 < y) (hr2 : r ^ 2 ≤ y)
-    (hp : 0 < P) (h64 : 64 ∣ P) (hPy : P < 7 * y ^ 8)
+lemma combined_bound {r y P A B : ℕ} (hr : 0 < r) (hy : 1 < y)
+    (hp : 0 < P) (h64 : 64 ∣ P) (hPy : P < 2 * y ^ 8)
     (h8 : 8 ∣ y ^ 2 - 1)
     (hu : ∀ s ∈ A.primeFactors ∪ B.primeFactors, s.Prime ∧ s ∣ r * ((y^2-1)/4) * (P/64))
     (hi : ∀ s ∈ A.primeFactors ∩ B.primeFactors, s.Prime ∧ s ∣ 6*r) :
-    6 * ((∏ s ∈ A.primeFactors, s) * (∏ s ∈ B.primeFactors, s)) < y ^ 11 := by
+    16 * ((∏ s ∈ A.primeFactors, s) * (∏ s ∈ B.primeFactors, s)) < r^2 * y^10 := by
   have h4 : 4 ∣ y ^ 2 - 1 := dvd_trans (by decide : 4 ∣ 8) h8
   have h4eq := Nat.mul_div_cancel' h4
   have h64eq := Nat.mul_div_cancel' h64
@@ -64,26 +64,24 @@ lemma combined_bound {r y P A B : ℕ} (hr : 0 < r) (hy : 1 < y) (hr2 : r ^ 2 �
   rw [← Finset.prod_union_inter]
   apply Nat.lt_of_mul_lt_mul_left (a := 256)
   calc
-    _ ≤ 256 * (6 * (r * ((y^2-1)/4) * (P/64) * (6*r))) := by gcongr
-    _ = 36 * r^2 * (4 * ((y^2-1)/4)) * (64 * (P/64)) := by ring
-    _ = 36 * r^2 * (y^2-1) * P := by rw [h4eq, h64eq]
-    _ ≤ 36 * y * y^2 * (7 * y^8) := by
+    _ ≤ 256 * (16 * (r * ((y^2-1)/4) * (P/64) * (6*r))) := by gcongr
+    _ = 96 * r^2 * (4 * ((y^2-1)/4)) * (64 * (P/64)) := by ring
+    _ = 96 * r^2 * (y^2-1) * P := by rw [h4eq, h64eq]
+    _ ≤ 96 * r^2 * y^2 * (2 * y^8) := by
       have hlt := Nat.sub_le (y ^ 2) 1
       gcongr
-    _ = 252 * y^11 := by ring
-    _ < 256 * y^11 := by gcongr; norm_num
+    _ = 192 * (r^2 * y^10) := by ring
+    _ < 256 * (r^2 * y^10) := by gcongr; norm_num
 
 lemma contradict_estimates {u v y : ℕ}
-    (hu : y^110 ≤ 4^11 * u^18) (hv : y^88 ≤ 4^11 * v^18)
-    (h : 6 * (u*v) < y ^ 11) : False := by
-  have hlt := Nat.pow_lt_pow_left h (by decide : 18 ≠ 0)
+    (hu : y^55 ≤ (4*u)^9) (hv : y^44 ≤ (4*v)^9)
+    (h : 16 * (u*v) < y ^ 11) : False := by
+  have hlt := Nat.pow_lt_pow_left h (by decide : 9 ≠ 0)
   apply hlt.not_ge
   calc
-    (y ^ 11) ^ 18 = y^110 * y^88 := by ring
-    _ ≤ 4^11 * u^18 * (4^11 * v^18) := Nat.mul_le_mul hu hv
-    _ = (4^11 * 4^11) * (u*v)^18 := by ring
-    _ ≤ 6^18 * (u*v)^18 := Nat.mul_le_mul_right _ (by decide)
-    _ = _ := (mul_pow _ _ _).symm
+    (y ^ 11) ^ 9 = y^55 * y^44 := by ring
+    _ ≤ (4*u)^9 * (4*v)^9 := Nat.mul_le_mul hu hv
+    _ = _ := by ring
 
 
 
@@ -172,32 +170,45 @@ private lemma eight_dvd_B {x y : ℕ} (hx : 1 < x) (hy : x < y) (ox : Odd x) (oy
 
 lemma poly_size {x y : ℕ} (hx : 1 < x) (hy : x < y) (ox : Odd x) (oy : Odd y) :
     let P := (y^2-x^2)*(x*y-1)*(x^4+x^3*y+2*x^2*y^2+x^2+x*y^3+x*y+y^4+y^2+1)
-    0 < P ∧ 64 ∣ P ∧ P < 7*y^8 := by
+    0 < P ∧ 64 ∣ P ∧ P < 2*y^8 := by
   have hxy : 1 < x*y := by nlinarith
   have hsq : x^2 < y^2 := by gcongr
-  have hxx : 1 ≤ x^2 := by nlinarith
-  have hyy : 4 ≤ y^2 := by nlinarith
-  have hB : x^4+x^3*y+2*x^2*y^2+x^2+x*y^3+x*y+y^4+y^2+1 < 7*y^4 := by
-    calc
-      _ ≤ y^4+y^3*y+2*y^2*y^2+y^2+y*y^3+y*y+y^4+y^2+1 := by gcongr
-      _ < 7*y^4 := by nlinarith [Nat.mul_le_mul_left (y^2) hyy]
   have h₃ : 0 < y^2-x^2 := Nat.sub_pos_of_lt hsq
   have h₄ : 0 < x*y-1 := Nat.sub_pos_of_lt hxy
-  have h₅ : 0 < y := by omega
   dsimp only
   refine ⟨by positivity, ?_, ?_⟩
   · rw [mul_assoc]
     have hd : 8 ∣ y^2 - x^2 := by
+      have hxx : 1 ≤ x^2 := by nlinarith
       have h1 := eight_dvd_ysq ox
       have h2 := eight_dvd_ysq oy
       omega
     exact Nat.mul_dvd_mul hd (eight_dvd_B hx hy ox oy)
-  · calc
-      _ < y^2 * (y*y) * (7*y^4) := by
-        have h₁ : y^2 - x^2 ≤ y^2 := Nat.sub_le _ _
-        have h₂ : x*y - 1 ≤ y*y := (Nat.sub_le _ _).trans (by gcongr)
-        exact Nat.mul_lt_mul_of_le_of_lt (Nat.mul_le_mul h₁ h₂) hB (by positivity)
-      _ = 7*y^8 := by ring
+  · -- The lower-degree terms can be discarded after multiplication by xy-1.
+    let F := x^4+x^3*y+2*x^2*y^2+x*y^3+y^4
+    have hF : (x*y-1)*(x^4+x^3*y+2*x^2*y^2+x^2+x*y^3+x*y+y^4+y^2+1)
+        < x*y*F := by
+      let z := x*y-1
+      have hz : z+1 = x*y := Nat.sub_add_cancel hxy.le
+      have he : z*(x^4+x^3*y+2*x^2*y^2+x^2+x*y^3+x*y+y^4+y^2+1)
+          + (x^4+x^2*y^2+y^4+x^2+y^2+1) = x*y*F := by
+        dsimp [F]
+        linear_combination (x^4+x^3*y+2*x^2*y^2+x^2+x*y^3+x*y+y^4+y^2+1) * hz
+      exact lt_of_lt_of_eq (Nat.lt_add_of_pos_right (by positivity)) he
+    rw [mul_assoc]
+    refine lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left hF h₃) ?_
+    -- After y = x+d, all coefficients of the gap are nonnegative.
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hy.le
+    let G := 2*x^8 + 4*x^7*d + 14*x^6*d^2 + 48*x^5*d^3 + 85*x^4*d^4 +
+      84*x^3*d^5 + 48*x^2*d^6 + 15*x*d^7 + 2*d^8
+    have he : (y^2-x^2)*(x*y*F) + G = 2*y^8 := by
+      have hh : y^2-x^2 = 2*x*d+d^2 := by
+        rw [hd, show (x+d)^2 = 2*x*d+d^2+x^2 by ring, Nat.add_sub_cancel]
+      rw [hh]
+      dsimp [F,G]
+      rw [hd]
+      ring
+    exact (Nat.le_add_right _ G).trans_eq he
 
 
 
@@ -280,17 +291,17 @@ lemma poly_dvd {x y s m : ℕ} (hx : 1 < x) (hy : x < y)
 /-- The union of the prime supports costs one copy of the auxiliary
 polynomial. Only primes dividing 6r can occur in both radicals. -/
 lemma small_radicals {x y r : ℕ} (hx : 1 < x) (hy : x < y)
-    (ox : Odd x) (oy : Odd y) (hr : 0 < r) (hr2 : r^2 ≤ y)
-    (same : ∀ m, 3 ≤ m → m ≤ 10 → ppd x m = ppd y m) :
+    (ox : Odd x) (oy : Odd y) (hr : 0 < r)
+    (same : ∀ m, (m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 8 ∨ m = 10) → ppd x m = ppd y m) :
     let A := r * (y^10 - 1)
     let B := r * ((y^4+1)*(y^4+y^2+1)*(y^2+1))
-    6 * ((∏ s ∈ A.primeFactors, s) * (∏ s ∈ B.primeFactors, s)) < y^11 := by
+    16 * ((∏ s ∈ A.primeFactors, s) * (∏ s ∈ B.primeFactors, s)) < r^2 * y^10 := by
   intro A B
   let P := (y^2-x^2)*(x*y-1)*(x^4+x^3*y+2*x^2*y^2+x^2+x*y^3+x*y+y^4+y^2+1)
   have h8 := eight_dvd_ysq oy
   obtain ⟨hpos,h64,hlt⟩ := poly_size hx hy ox oy
   have hy1 := hx.trans hy
-  refine combined_bound (A := A) (B := B) (P := P) hr hy1 hr2 hpos h64 hlt h8 ?_ ?_
+  refine combined_bound (A := A) (B := B) (P := P) hr hy1 hpos h64 hlt h8 ?_ ?_
   · intro s hs
     have hu : s.Prime ∧ (s ∣ A ∨ s ∣ B) := by
       rcases Finset.mem_union.mp hs with h|h
@@ -309,7 +320,7 @@ lemma small_radicals {x y r : ℕ} (hx : 1 < x) (hy : x < y)
       · rw [← mul_assoc (y^4+1)]
         exact dvd_mul_of_dvd_right ((hpr.dvd_mul.mp h).resolve_left hsr) _
     obtain ⟨m,hm,ht⟩ := primitive_cover hy1 hpr he hd'
-    have hf : s ∈ ppd x m := (same m (by omega) (by omega)).symm ▸ ht
+    have hf : s ∈ ppd x m := (same m hm).symm ▸ ht
     have hP : s ∣ P := poly_dvd hx hy hm hf ht
     have hn64 : ¬ s ∣ 64 := by
       intro h
@@ -336,8 +347,13 @@ lemma larger_power (h1 : H1) (h2 : H2) {x r b : ℕ}
     by_contra! h
     rw [show b = 1 by omega, pow_one] at hlt
     omega
-  exact contradict_estimates (h1 r b hr hor hb2) (h2 r b hr hor hb2)
-    (small_radicals hx hlt ox hor.pow hr.pos (Nat.pow_le_pow_right hr.pos hb2) same)
+  have h := small_radicals hx hlt ox hor.pow hr.pos
+    (fun m hm => same m (by omega) (by omega))
+  apply contradict_estimates (h1 r b hr hor hb2) (h2 r b hr hor hb2)
+  refine h.trans_le ?_
+  calc
+    _ ≤ r^b * (r^b)^10 := Nat.mul_le_mul_right _ (Nat.pow_le_pow_right hr.pos hb2)
+    _ = _ := by ring
 
 theorem main : H1 → H2 → type_of% @OMA.S_mo_134257.main := by
   intro h1 h2 p r a b hp hr op' or' ha hb hpr hrp same
