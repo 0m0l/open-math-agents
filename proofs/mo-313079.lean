@@ -35,7 +35,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_313079.main := by
   apply sum_congr rfl
   intro r hr
   have hr' := mem_range.mp hr
-  apply card_bij (fun x _ => x / (10 ^ k))
+  refine card_bij' (fun x _ => x / (10 ^ k)) (fun a _ => a * 10 ^ k + r) ?_ ?_ ?_ ?_
   · intro x hx
     simp only [mem_filter, mem_Icc] at hx
     obtain ⟨⟨⟨hx₀, hxN⟩, hxs⟩, hrx⟩ := hx
@@ -47,20 +47,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_313079.main := by
       simpa [Nat.pow_succ, Nat.mul_comm] using hlt
     · rw [he]
       exact ⟨hx₀, hxN, hrx ▸ (suffix_iff x k hlt).mp hxs⟩
-  · intro x hx y hy hxy
-    simp only [mem_filter] at hx hy
-    have ex := Nat.div_add_mod' x (10 ^ k)
-    have ey := Nat.div_add_mod' y (10 ^ k)
-    rw [hx.2] at ex
-    rw [hy.2] at ey
-    rw [← ex, ← ey, hxy]
   · intro a ha
     obtain ⟨_, hx₀, hxN, hdiv⟩ := mem_filter.mp ha
-    have hmod : (a * 10 ^ k + r) % (10 ^ k) = r := by
-      rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hr']
-    refine ⟨a * 10 ^ k + r, ?_, ?_⟩
-    · apply mem_filter.mpr
-      refine ⟨mem_filter.mpr ⟨mem_Icc.mpr ⟨hx₀, hxN⟩, ?_⟩, hmod⟩
-      apply (suffix_iff _ k (hxN.trans_lt hN)).mpr
-      rwa [hmod]
-    · rw [Nat.mul_comm a, Nat.mul_add_div hbase, Nat.div_eq_of_lt hr', Nat.add_zero]
+    simp only [mem_filter, mem_Icc, Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hr']
+    refine ⟨⟨⟨hx₀, hxN⟩, ?_⟩, trivial⟩
+    apply (suffix_iff _ k (hxN.trans_lt hN)).mpr
+    rwa [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hr']
+  · intro x hx
+    rw [← (mem_filter.mp hx).2, Nat.div_add_mod']
+  · intro a _
+    rw [Nat.mul_comm a, Nat.mul_add_div hbase, Nat.div_eq_of_lt hr', Nat.add_zero]
