@@ -859,11 +859,11 @@ private def firstCheck (lo hi e : ℕ) : Bool :=
 private def CheckedExponents (lo hi start stop : ℕ) : Prop :=
   ∀ e : ℕ, start ≤ e → e < stop → firstCheck lo hi e=true
 
-private theorem exponent_block (lo hi start count : ℕ)
-    (h : (List.range' start count).all (firstCheck lo hi)=true) :
-    CheckedExponents lo hi start (start+count) := by
+private theorem exponent_block {lo hi start stop : ℕ}
+    (h : (List.range' start (stop-start)).all (firstCheck lo hi)=true := by decide +kernel) :
+    CheckedExponents lo hi start stop := by
   intro e hlo hhi
-  exact List.all_eq_true.mp h e (List.mem_range'_1.mpr ⟨hlo,hhi⟩)
+  exact List.all_eq_true.mp h e (List.mem_range'_1.mpr ⟨hlo,by omega⟩)
 
 private theorem join_exponents {lo hi start mid stop : ℕ}
     (left : CheckedExponents lo hi start mid) (right : CheckedExponents lo hi mid stop) :
@@ -886,158 +886,118 @@ private theorem certified (lo hi : ℕ) (all_exponents : CheckedExponents lo hi 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e0_part1 : CheckedExponents 3440151 5014576 0 1 :=
-  exponent_block 3440151 5014576 0 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e1_part1 : CheckedExponents 3440151 5014576 1 2 :=
-  exponent_block 3440151 5014576 1 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e2_part1 : CheckedExponents 3440151 5014576 2 3 :=
-  exponent_block 3440151 5014576 2 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e3_part1 : CheckedExponents 3440151 5014576 3 4 :=
-  exponent_block 3440151 5014576 3 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
-private theorem check_e4_part1 : CheckedExponents 3440151 5014576 4 6 :=
-  exponent_block 3440151 5014576 4 2 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem check_e6_part1 : CheckedExponents 3440151 5014576 6 8 :=
-  exponent_block 3440151 5014576 6 2 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem check_e8_part1 : CheckedExponents 3440151 5014576 8 40 :=
-  exponent_block 3440151 5014576 8 32 (by decide +kernel)
+private theorem check_e4_part1 : CheckedExponents 3440151 5014576 4 40 :=
+  exponent_block
 
 private theorem all_exponents_part1 : CheckedExponents 3440151 5014576 0 40 :=
   join_exponents (join_exponents (join_exponents check_e0_part1 check_e1_part1) (join_exponents check_e2_part1 check_e3_part1))
-    (join_exponents (join_exponents check_e4_part1 check_e6_part1) check_e8_part1)
+    check_e4_part1
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e0_part2 : CheckedExponents 5014576 8357626 0 1 :=
-  exponent_block 5014576 8357626 0 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e1_part2 : CheckedExponents 5014576 8357626 1 2 :=
-  exponent_block 5014576 8357626 1 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e2_part2 : CheckedExponents 5014576 8357626 2 3 :=
-  exponent_block 5014576 8357626 2 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e3_part2 : CheckedExponents 5014576 8357626 3 4 :=
-  exponent_block 5014576 8357626 3 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
-private theorem check_e4_part2 : CheckedExponents 5014576 8357626 4 6 :=
-  exponent_block 5014576 8357626 4 2 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem check_e6_part2 : CheckedExponents 5014576 8357626 6 8 :=
-  exponent_block 5014576 8357626 6 2 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem check_e8_part2 : CheckedExponents 5014576 8357626 8 40 :=
-  exponent_block 5014576 8357626 8 32 (by decide +kernel)
+private theorem check_e4_part2 : CheckedExponents 5014576 8357626 4 40 :=
+  exponent_block
 
 private theorem all_exponents_part2 : CheckedExponents 5014576 8357626 0 40 :=
   join_exponents (join_exponents (join_exponents check_e0_part2 check_e1_part2) (join_exponents check_e2_part2 check_e3_part2))
-    (join_exponents (join_exponents check_e4_part2 check_e6_part2) check_e8_part2)
+    check_e4_part2
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e0_part3 : CheckedExponents 8357626 21396376 0 1 :=
-  exponent_block 8357626 21396376 0 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e1_part3 : CheckedExponents 8357626 21396376 1 2 :=
-  exponent_block 8357626 21396376 1 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e2_part3 : CheckedExponents 8357626 21396376 2 3 :=
-  exponent_block 8357626 21396376 2 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e3_part3 : CheckedExponents 8357626 21396376 3 4 :=
-  exponent_block 8357626 21396376 3 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
-private theorem check_e4_part3 : CheckedExponents 8357626 21396376 4 6 :=
-  exponent_block 8357626 21396376 4 2 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem check_e6_part3 : CheckedExponents 8357626 21396376 6 8 :=
-  exponent_block 8357626 21396376 6 2 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem check_e8_part3 : CheckedExponents 8357626 21396376 8 40 :=
-  exponent_block 8357626 21396376 8 32 (by decide +kernel)
+private theorem check_e4_part3 : CheckedExponents 8357626 21396376 4 40 :=
+  exponent_block
 
 private theorem all_exponents_part3 : CheckedExponents 8357626 21396376 0 40 :=
   join_exponents (join_exponents (join_exponents check_e0_part3 check_e1_part3) (join_exponents check_e2_part3 check_e3_part3))
-    (join_exponents (join_exponents check_e4_part3 check_e6_part3) check_e8_part3)
+    check_e4_part3
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e0_part4 : CheckedExponents 21396376 144247125 0 1 :=
-  exponent_block 21396376 144247125 0 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e1_part4 : CheckedExponents 21396376 144247125 1 2 :=
-  exponent_block 21396376 144247125 1 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e2_part4 : CheckedExponents 21396376 144247125 2 3 :=
-  exponent_block 21396376 144247125 2 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
 private theorem check_e3_part4 : CheckedExponents 21396376 144247125 3 4 :=
-  exponent_block 21396376 144247125 3 1 (by decide +kernel)
+  exponent_block
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 32768 in
-private theorem check_e4_part4 : CheckedExponents 21396376 144247125 4 6 :=
-  exponent_block 21396376 144247125 4 2 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem check_e6_part4 : CheckedExponents 21396376 144247125 6 8 :=
-  exponent_block 21396376 144247125 6 2 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem check_e8_part4 : CheckedExponents 21396376 144247125 8 40 :=
-  exponent_block 21396376 144247125 8 32 (by decide +kernel)
+private theorem check_e4_part4 : CheckedExponents 21396376 144247125 4 40 :=
+  exponent_block
 
 private theorem all_exponents_part4 : CheckedExponents 21396376 144247125 0 40 :=
   join_exponents (join_exponents (join_exponents check_e0_part4 check_e1_part4) (join_exponents check_e2_part4 check_e3_part4))
-    (join_exponents (join_exponents check_e4_part4 check_e6_part4) check_e8_part4)
+    check_e4_part4
 
 end FirstBin
 

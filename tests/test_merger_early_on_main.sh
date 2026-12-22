@@ -46,11 +46,12 @@ mkdir -p "$D/ws/base/.github" "$D/base/tools"; echo on > "$D/ws/base/.github/mer
 cat > "$D/base/tools/verify_writer_head.py" <<'PY'
 import os, sys
 assert sys.argv[1:] == ["--api-refs", "refs/heads/main"]
+open("api.log", "a").close()
 if not os.environ["ROW"]: sys.exit(1)
 print(os.environ["ROW"])
 PY
 recent() {  # as early, on the runner's recent main; prints EARLY_ON_MAIN, lint_main (R: unchanged), the ticket, ticks
-  ( cd "$D"; rm -f ticket.path gh.log; ticks=""
+  ( cd "$D"; rm -f ticket.path gh.log api.log; ticks=""
     tick() { ticks+=" $1"; }
     gh() { echo "$*" >> gh.log; [[ $2 == "repos/o/r/contents/$ENC?ref=$live" && -n $ANSWER ]] && printf '%s\n' "$ANSWER"; }
     export -f gh; source "$D/api.sh"
@@ -65,6 +66,8 @@ recent() {  # as early, on the runner's recent main; prints EARLY_ON_MAIN, lint_
     printf '%s %s %s%s\n' "$EARLY_ON_MAIN" "$lint_main" "$(cat ticket.path 2>/dev/null || echo -)" "$ticks" )
 }
 asked() { if [[ -s $D/gh.log ]]; then echo yes; else echo no; fi; }
+# A local listing at the live commit this review read wins before either remote lookup.
+[[ $(recent proofs/on.lean review_live_main="$main") == "1 R none earlylanded" && ! -e $D/api.log && $(asked) == no ]]
 [[ $(recent proofs/on.lean) == "1 $live none earlyliveonmain" ]]
 [[ $(recent proofs/on.lean ANSWER=) == "0 R -" && $(asked) == yes ]]                        # gone from the live main, or no answer
 [[ $(recent proofs/on.lean ANSWER="dir proofs/on.lean") == "0 R -" ]]

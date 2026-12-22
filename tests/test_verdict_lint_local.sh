@@ -70,10 +70,10 @@ livelocal() {  # $1 the main the API names; prints what was linted and whether o
   ( cd "$W"; export GITHUB_WORKSPACE=$WS LIVE=$1; FPATH=statements/A.lean PR=12 TICKS=""; lint_main_live=0; lint_base_ready=1; : > "$T/asked"
     timeout() { [[ " $* " != *" origin main "* ]] || { echo x >> "$T/asked"; return 128; }; command timeout "$@"; }
     trusted_lint() { echo "LINTED $(cat base/statements/A.lean) $(cat base/reductions/R.lean)"; return 0; }
-    lint_live_retry; echo "rc=$? live=$lint_main_live main=$lint_main$TICKS" ) 2>&1
+    lint_live_retry; echo "rc=$? live=$lint_main_live main=$lint_main review=$review_live_main$TICKS" ) 2>&1
 }
 out=$(livelocal "$SHA2")
-[[ $out == *"LINTED mine s2"* && $out == *"rc=0 live=1 main=$SHA2 lintlive lintlivelocal"* && ! -s $T/asked ]] &&
+[[ $out == *"LINTED mine s2"* && $out == *"rc=0 live=1 main=$SHA2 review=$SHA2 lintlive lintlivelocal"* && ! -s $T/asked ]] &&
   ok "live main on the runner's disk: linted there, no fetch" || bad "live local: $out"
 out=$(livelocal 0123456789012345678901234567890123456789)
 [[ $out == *"GitHub read failed or timed out"* && $out != *LINTED* && $(grep -c x "$T/asked") == 4 ]] &&

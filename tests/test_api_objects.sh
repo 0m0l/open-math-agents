@@ -93,11 +93,13 @@ PY
 
 # The REST side. The file "say" changes its answers: down (every call refused), low (few calls left), wrongtree (a
 # commit with another tree), short (one changed file is not listed), long (300 files listed), badblob (contents that are
-# not the blob's), flaky (the first call for each object is refused), move (main moves on GitHub while it is read), nohead:<commit> (that commit is refused).
+# not the blob's), flaky (the first call for each object is refused), move (main moves on GitHub while it is read), nohead:<commit> (that commit is refused),
+# otherblob:<path> (the path looked up at a commit gives another blob), wait:<seconds> (every call refused with that Retry-After), spent (every call
+# refused, no call left in the hour), nocompare:<commit> (GitHub does not compare that commit).
 mkdir -p "$fixture/bin"
 cat > "$fixture/bin/gh" <<'PY'
 #!/usr/bin/env python3
-import base64, json, os, re, subprocess, sys, urllib.parse
+import base64, json, os, re, subprocess, sys, time, urllib.parse
 root = os.environ["GH_STANDIN"]
 def git(*a, text=True): return subprocess.run(["git", "--git-dir", root + "/origin.git", *a], capture_output=True, check=True, text=text).stdout
 say = open(root + "/say").read().split() if os.path.exists(root + "/say") else []
@@ -114,7 +116,11 @@ assert path.startswith("repos/o/r/"), path
 path = path[len("repos/o/r/"):]
 asked = open(root + "/rest.log").read().split("\n")
 with open(root + "/rest.log", "a") as log: log.write(path + "\n")
-def refuse(): print("HTTP/2.0 429 Too Many Requests\r\n\r\n{}"); sys.exit(1)
+def refuse(more=""): print("HTTP/2.0 429 Too Many Requests\n" + more + "\r\n\r\n{}"); sys.exit(1)
+word = {w.partition(":")[0]: w.partition(":")[2] for w in say}
+if "wait" in word: refuse("Access-Control-Expose-Headers: ETag, Retry-After\nRetry-After: " + word["wait"])
+if "spent" in say: refuse("X-RateLimit-Remaining: 0\nX-RateLimit-Reset: %d" % (time.time() + 600))
+if "nocompare" in word and path.startswith("compare/" + word["nocompare"]): print("HTTP/2.0 404 Not Found\r\n\r\n{}"); sys.exit(1)
 if "down" in say or "flaky" in say and path not in asked or any(w.startswith("nohead:") and w[7:] in path for w in say): refuse()
 def commit(oid):
     raw = git("cat-file", "commit", oid); head, _, message = raw.partition("\n\n"); out = {"parents": []}
@@ -146,11 +152,13 @@ elif m := re.fullmatch(r"compare/([0-9a-f]{40})\.\.\.([0-9a-f]{40})\?per_page=1"
     answer = {"status": "ahead", "merge_base_commit": {"sha": git("merge-base", m[1], m[2]).strip()}, "files": rows}
     if "move" in say:
         os.unlink(root + "/say"); git("update-ref", "refs/heads/main", "refs/heads/moved")
+elif m := re.fullmatch(r"compare/main\.\.\.([0-9a-f]{40})\?per_page=1", path):
+    answer = {"status": "diverged", "files": files(git("merge-base", "main", m[1]).strip(), m[1])}
 elif m := re.fullmatch(r"git/blobs/([0-9a-f]{40})", path):
     data = git("cat-file", "blob", m[1], text=False)
     answer = {"sha": m[1], "encoding": "base64", "content": base64.encodebytes(data[1:] if "badblob" in say else data).decode()}
 elif m := re.fullmatch(r"contents/(.*)\?ref=([0-9a-f]{40})", path):
-    name = urllib.parse.unquote(m[1]); answer = {"type": "file", "path": name, "sha": git("rev-parse", m[2] + ":" + name).strip()}
+    name = urllib.parse.unquote(m[1]); answer = {"type": "file", "path": name, "sha": git("rev-parse", (m[2] + ":" + name) if word.get("otherblob") != name else "main:data/a.txt").strip()}
 else: refuse()
 print("HTTP/2.0 200 OK\nX-Ratelimit-Remaining: %d\r\n\r\n%s" % (100 if "low" in say else 9000, json.dumps(answer)))
 PY
@@ -267,8 +275,9 @@ landed "$three" 1 2 3 4 5 6; clean
 [[ $(history "$three") == "$wanted" ]] || die "the group is not the one that Git's reads give"
 grep -q 'group commit: 6 merges in one push .*builder=group main=rest heads=rest:6 thin negotiate=local' "$fixture/gm.err" || die "not one group of six: $(grep 'group commit' "$fixture/gm.err")"
 [[ $(count '^refused-whole' server.log) == 1 && $(count '^refused-thin' server.log) == 0 ]] || die "Git was asked again"
-# main: its commit, the comparison, three new files; six heads, one file that is not in a last commit, one that is not here
-rest_n=$(count . rest.log); (( rest_n == 13 )) || die "$rest_n REST calls: $(cat "$fixture/rest.log")"
+# main: its commit, the comparison, three new files; six heads, each file looked up at its head, one file that is not in
+# a last commit, one that is not here
+rest_n=$(count . rest.log); (( rest_n == 19 )) || die "$rest_n REST calls: $(cat "$fixture/rest.log")"
 [[ $(count "compare/$two" rest.log) == 1 ]] || die "main was not rebuilt from the newest one here"
 [[ -e $ws/git-refused-at ]] || die "the refusal is not noted"
 # The next group, less than five minutes later: REST first. Its heads are read by Git later, in the same slot.
@@ -318,9 +327,44 @@ clean; [[ -s $fixture/rest.log ]] || die "down: REST was not asked"
 # The switch off: Git only, as before.
 restart; refuse; echo off > "$ws/base/.github/merger-rest-objects"; rc=0; lead 1 "2 3" || rc=$?
 [[ $rc == 3 && ! -s $fixture/rest.log && ! -e $ws/git-refused-at ]] || die "REST was asked with the switch off"
-# One head that REST does not give: it alone stays out, and is not asked of Git again.
+# The switch is one exact line.
+echo off > "$ws/base/.github/merger-rest-objects"
+switch() { ( cd "$ws/work_2"; export GITHUB_WORKSPACE="$ws"; THIN=1; source "$here/tools/thin_heads.sh"; rest_on && echo "on$rest_query" || echo off ); }
+for what in 'on\n:on0' 'on:on0' 'query\n:on1' 'On\n:off' 'ON:off' ' on\n:off' 'on \n:off' 'on\r\n:off' 'on\noff\n:off' 'on\n\n:off' '\non\n:off' 'on # x\n:off' ':off' 'off\n:off'; do
+  printf "${what%:*}" > "$ws/base/.github/merger-rest-objects"
+  [[ $(switch) == "${what##*:}" ]] || die "the switch '${what%:*}' is read as $(switch)"
+done
+rm "$ws/base/.github/merger-rest-objects"; [[ $(switch) == off ]] || die "no switch, and yet on"
+# Two answers that name different blobs for a file: that request alone stays out.
+restart; refuse; echo "otherblob:$(path 2)" > "$fixture/say"; lead 1 "2 3" || die "one head with two different answers stopped the group"
+landed "$three" 1 3; clean
+restart; refuse; echo "otherblob:$(path 5)" > "$fixture/say"; lead 1 "5 3" || die "two different answers, not in the last commit"
+landed "$three" 1 3; clean
+# GitHub says to wait longer than there is time for: nothing more is asked, by this leader or by the next one.
+restart; refuse; echo wait:600 > "$fixture/say"; rc=0; lead 1 "2 3" || rc=$?
+[[ $rc == 3 && $(origin rev-parse main) == "$three" ]] || die "wait: exit $rc"
+(( $(count . rest.log) <= 8 )) || die "wait: $(count . rest.log) calls"
+[[ $(< "$ws/rest-wait") -gt $(( $(date +%s) + 500 )) ]] || die "the time to wait is not kept"
+grep -qE 'rest objects: GitHub says to wait 60[01] s$' "$ws/merger_out.txt" || die "the time to wait is not in the log"
+rm -f "$Q"/req/* "$fixture/say"; rc=0; lead 1 "2 3" || rc=$?; [[ $rc == 3 && ! -s $fixture/rest.log ]] || die "asked before the time that GitHub gave"
+echo $(( $(date +%s) - 1 )) > "$ws/rest-wait"; rm -f "$Q"/req/*; lead 1 "2 3" || die "the time to wait is over, and nothing lands"
+landed "$three" 1 2 3; clean
+# A refusal that says that no call is left: nothing more is asked.
+restart; refuse; echo spent > "$fixture/say"; rc=0; lead 1 "2 3" || rc=$?
+[[ $rc == 3 && $(count . rest.log) -le 2 ]] || die "spent: exit $rc, $(count . rest.log) calls"
+# GitHub does not compare the newest main here: the next one is tried.
+restart; refuse; echo "nocompare:$two" > "$fixture/say"; lead 1 "2 3" || die "one main that cannot be compared stopped the group"
+landed "$three" 1 2 3; clean; [[ $(count "compare/$one" rest.log) == 1 ]] || die "the next main was not tried"
+# The leader could not build its group, so its own request is merged alone: Git reads its head, trees and all.
+restart; echo 1 > "$fixture/refuse.whole"; printf 'rest_blob() { return 1; }\n' >> "$ws/base_2/tools/thin_heads.sh"
+lead 1 "2 3" || die "alone: exit $?: $(tail -n 1 "$fixture/gm.err")"
+landed "$three" 1; clean; [[ $(count '^commits/' rest.log) == 3 && $(count '^thin' server.log) == 1 ]] || die "alone: the head was not read by both"
+# One head that REST does not give: Git is asked for it, once.
+restart; echo 1 > "$fixture/refuse.whole"; echo "nohead:$(seed rev-parse pr2)" > "$fixture/say"; lead 1 "2 3" || die "one unread head stopped the group"
+landed "$three" 1 2 3; clean; [[ $(count '^thin' server.log) == 1 ]] || die "not one Git read for the unread head: $(cat "$fixture/server.log")"
+# Git does not give it either: it alone stays out.
 restart; refuse; echo "nohead:$(seed rev-parse pr2)" > "$fixture/say"; lead 1 "2 3" || die "one unread head stopped the group"
-landed "$three" 1 3; clean; [[ $(count '^refused-thin' server.log) == 0 ]] || die "the unread head was asked of Git again"
+landed "$three" 1 3; clean; [[ $(count '^refused-thin' server.log) == 1 ]] || die "the unread head was not asked of Git once"
 [[ $(cat "$Q"/res/*.2.* 2>/dev/null) != OK* ]] || die "the unread head was answered OK"
 # Contents that are not the blob's, for a file that is not here: that request alone.
 restart; refuse; git -C "$ws/base_2" fetch -q "$fixture/seed" "$three" --depth 1; echo badblob > "$fixture/say"; lead 1 3 6 || die "one wrong file stopped the group"
@@ -353,5 +397,13 @@ api = a.Api("o/r", 30, ask=lambda path, seconds: calls.append(path) or b"HTTP/2.
 assert api.get("x") == {}
 try: api.get("y"); raise AssertionError("asked below the floor")
 except a.NoAnswer: assert len(calls) == 1
+# A short time to wait is waited for, then the object is asked again; the words elsewhere in the headers say nothing.
+import subprocess, time
+def later(path, seconds):
+    calls.append(time.time())
+    if len(calls) == 1: raise subprocess.CalledProcessError(1, "gh", b"HTTP/2.0 403 Forbidden\r\nRetry-After: 2\r\nX-Ratelimit-Remaining: 5000\r\n\r\n{}")
+    return b"HTTP/2.0 200 OK\nAccess-Control-Expose-Headers: Retry-After\r\n\r\n{}"
+calls.clear(); api = a.Api("o/r", 30, ask=later)
+assert api.get("x") == {} and len(calls) == 2 and 2 <= calls[1] - calls[0] < 5, calls
 PY
 echo "test_api_objects: ok (six requests: $rest_n REST calls)"

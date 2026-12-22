@@ -99,14 +99,9 @@ def v (t : ℕ × ℕ × ℕ × ℕ) : ℕ := 2 ^ t.1 + 2 ^ t.2.1 + 2 ^ t.2.2.1 
 /-- Small factors used by the compositeness certificates. -/
 def Fs : List ℕ := [2, 5, 7, 11, 13, 17, 19, 23, 47, 67, 71, 79, 103, 131, 227, 449, 797, 1181, 1201, 2081, 2531, 3209]
 
-theorem mkP {n x y z w : ℕ} (h1 : x ^ 2 + y ^ 2 + z ^ 2 + 4 * w ^ 2 = 2 * n + 1) (h2 : x ≤ y)
-    (h3 : y ≤ z) (h4 : (2 ^ x + 2 ^ y + 2 ^ z + 1).Prime) : P n x y z w := by
-  unfold P
-  exact ⟨h1, h2, h3, h4⟩
-
 set_option maxRecDepth 8000 in
-theorem one_of (n : ℕ) (hn : n ≤ 435) (x0 y0 z0 w0 : ℕ) (hs : P n x0 y0 z0 w0)
-    (hc : ∀ t ∈ cand n, t = (x0, y0, z0, w0) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0) :
+theorem one_of (n x0 y0 z0 w0 : ℕ) (hn : n ≤ 435 := by norm_num) (hs : P n x0 y0 z0 w0 := by unfold OMA.S_oeis_a291150.P; norm_num)
+    (hc : ∀ t ∈ cand n, t = (x0, y0, z0, w0) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by decide +kernel) :
     a n = 1 := by
   unfold a
   rw [Set.ncard_eq_one]
@@ -130,60 +125,6 @@ theorem one_of (n : ℕ) (hn : n ≤ 435) (x0 y0 z0 w0 : ℕ) (hs : P n x0 y0 z0
     obtain ⟨rfl, rfl, rfl, rfl⟩ := h
     exact hs
 
-theorem c0 : ∀ t ∈ cand 0, t = (0, 0, 1, 0) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c1 : ∀ t ∈ cand 1, t = (1, 1, 1, 0) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c2 : ∀ t ∈ cand 2, t = (0, 0, 1, 1) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c3 : ∀ t ∈ cand 3, t = (1, 1, 1, 1) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c5 : ∀ t ∈ cand 5, t = (1, 1, 3, 0) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c7 : ∀ t ∈ cand 7, t = (1, 1, 3, 1) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c11 : ∀ t ∈ cand 11, t = (1, 3, 3, 1) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c14 : ∀ t ∈ cand 14, t = (2, 3, 4, 0) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c15 : ∀ t ∈ cand 15, t = (1, 1, 5, 1) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c21 : ∀ t ∈ cand 21, t = (1, 1, 5, 2) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c23 : ∀ t ∈ cand 23, t = (1, 1, 3, 3) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c35 : ∀ t ∈ cand 35, t = (1, 3, 5, 3) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c41 : ∀ t ∈ cand 41, t = (1, 3, 3, 4) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c43 : ∀ t ∈ cand 43, t = (1, 5, 5, 3) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c59 : ∀ t ∈ cand 59, t = (1, 3, 3, 5) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c71 : ∀ t ∈ cand 71, t = (1, 5, 9, 3) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c309 : ∀ t ∈ cand 309, t = (5, 13, 13, 8) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
-theorem c435 : ∀ t ∈ cand 435, t = (13, 13, 23, 1) ∨ ∃ q ∈ Fs, 1 < q ∧ q < v t ∧ v t % q = 0 := by
-  decide +kernel
-
 end OMA.P_oeis_a291150_R2_H1
 
 open OMA.P_oeis_a291150_R2_H1 in
@@ -191,39 +132,4 @@ theorem OMA.solution : OMA.R_oeis_a291150_R2.H1 := by
   intro n hn
   simp only [Finset.mem_insert, Finset.mem_singleton] at hn
   rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact one_of 0 (by norm_num) 0 0 1 0
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c0
-  · exact one_of 1 (by norm_num) 1 1 1 0
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c1
-  · exact one_of 2 (by norm_num) 0 0 1 1
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c2
-  · exact one_of 3 (by norm_num) 1 1 1 1
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c3
-  · exact one_of 5 (by norm_num) 1 1 3 0
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c5
-  · exact one_of 7 (by norm_num) 1 1 3 1
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c7
-  · exact one_of 11 (by norm_num) 1 3 3 1
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c11
-  · exact one_of 14 (by norm_num) 2 3 4 0
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c14
-  · exact one_of 15 (by norm_num) 1 1 5 1
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c15
-  · exact one_of 21 (by norm_num) 1 1 5 2
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c21
-  · exact one_of 23 (by norm_num) 1 1 3 3
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c23
-  · exact one_of 35 (by norm_num) 1 3 5 3
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c35
-  · exact one_of 41 (by norm_num) 1 3 3 4
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c41
-  · exact one_of 43 (by norm_num) 1 5 5 3
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c43
-  · exact one_of 59 (by norm_num) 1 3 3 5
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c59
-  · exact one_of 71 (by norm_num) 1 5 9 3
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c71
-  · exact one_of 309 (by norm_num) 5 13 13 8
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c309
-  · exact one_of 435 (by norm_num) 13 13 23 1
-      (mkP (by norm_num) (by norm_num) (by norm_num) (by norm_num)) c435
+  exacts [one_of 0 0 0 1 0, one_of 1 1 1 1 0, one_of 2 0 0 1 1, one_of 3 1 1 1 1, one_of 5 1 1 3 0, one_of 7 1 1 3 1, one_of 11 1 3 3 1, one_of 14 2 3 4 0, one_of 15 1 1 5 1, one_of 21 1 1 5 2, one_of 23 1 1 3 3, one_of 35 1 3 5 3, one_of 41 1 3 3 4, one_of 43 1 5 5 3, one_of 59 1 3 3 5, one_of 71 1 5 9 3, one_of 309 5 13 13 8, one_of 435 13 13 23 1]

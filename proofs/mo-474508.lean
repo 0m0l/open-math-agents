@@ -1,264 +1,187 @@
 import OMAStatements.S_mo_474508
 
-namespace OMA.S_mo_474508
+open OMA.S_mo_474508
+open CategoryTheory Limits Pretriangulated
 
-open CategoryTheory Category Limits Pretriangulated
+namespace OMA.P_mo_474508
 
-universe v
+universe u
+variable {R : Type u} [CommRing R]
 
-variable {R : Type v} [CommRing R]
+noncomputable abbrev s := HomologicalComplex.single (ModuleCat.{u} R) (ComplexShape.up ℤ) 0
+abbrev q := HomotopyCategory.quotient (ModuleCat.{u} R) (ComplexShape.up ℤ)
 
-private abbrev Cochains (R : Type v) [CommRing R] := CochainComplex (ModuleCat.{v} R) ℤ
+lemma singleBound (M : ModuleCat.{u} R) [Module.Finite R M] :
+    bounded R (q.obj (s.obj M)) := by
+  refine ⟨fun i => ?_, 0, 0, fun i hi => ?_⟩
+  · change Module.Finite R ((s.obj M).X i : Type u)
+    by_cases h : i = 0
+    · subst i
+      exact (Module.Finite.equiv_iff
+        (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 M).toLinearEquiv).2 inferInstance
+    · have : Subsingleton ((s.obj M).X i : Type u) :=
+        ModuleCat.isZero_iff_subsingleton.mp
+          (HomologicalComplex.isZero_single_obj_X (ComplexShape.up ℤ) 0 M i h)
+      infer_instance
+  · exact HomologicalComplex.isZero_single_obj_X (ComplexShape.up ℤ) 0 M i (by omega)
 
-private abbrev homotopyQuotient (R : Type v) [CommRing R] :=
-  HomotopyCategory.quotient (ModuleCat.{v} R) (ComplexShape.up ℤ)
-
-private lemma freeCover (M : ModuleCat.{v} R) (hM : Module.Finite R M) :
-    ∃ (n : ℕ) (p : (Fin n → R) →ₗ[R] M), Function.Surjective p ∧ (IsZero M → n = 0) := by
-  have := hM
-  by_cases h : IsZero M
-  · have := ModuleCat.isZero_iff_subsingleton.mp h
-    exact ⟨0, 0, fun x => ⟨0, Subsingleton.elim _ _⟩, fun _ => rfl⟩
-  · obtain ⟨n, p, hp⟩ := Module.Finite.exists_fin' R M
-    exact ⟨n, p, hp, fun hz => (h hz).elim⟩
-
-private noncomputable def diskD (F : ℤ → ModuleCat.{v} R) (i : ℤ) :
-    (F i ⊞ F (i - 1)) ⟶ (F (i + 1) ⊞ F ((i + 1) - 1)) :=
-  biprod.fst ≫ eqToHom (congrArg F (by omega)) ≫ biprod.inr
-
-private noncomputable def diskCover (F : ℤ → ModuleCat.{v} R) : Cochains R :=
-  CochainComplex.of (fun i => F i ⊞ F (i - 1)) (diskD F) (fun i => by simp [diskD])
-
-private noncomputable def diskCoverMap (K : Cochains R) (F : ℤ → ModuleCat.{v} R)
-    (p : ∀ i, F i ⟶ K.X i) : diskCover F ⟶ K :=
-  CochainComplex.ofHom (fun i => biprod.desc (p i) (p (i - 1) ≫ K.d (i - 1) i)) (by
-    intro i
-    change biprod.desc (p i) (p (i - 1) ≫ K.d (i - 1) i) ≫ K.d i (i + 1) =
-      CochainComplex.of.d _ (diskD F) i (i + 1) ≫
-        biprod.desc (p (i + 1)) (p ((i + 1) - 1) ≫ K.d ((i + 1) - 1) (i + 1))
-    rw [CochainComplex.of_d]
-    apply biprod.hom_ext'
-    · simp only [biprod.inl_desc_assoc, diskD, biprod.inl_fst_assoc, biprod.inr_desc, assoc]
-      have transport {j : ℤ} (h : i = j) :
-          p i ≫ K.d i (i + 1) = eqToHom (congrArg F h) ≫ p j ≫ K.d j (i + 1) := by
-        subst j
-        simp
-      exact transport (by omega)
-    · simp [diskD])
-
-private lemma diskCoverMap_epi (K : Cochains R) (F : ℤ → ModuleCat.{v} R)
-    (p : ∀ i, F i ⟶ K.X i) (hp : ∀ i, Epi (p i)) (i : ℤ) :
-    Epi ((diskCoverMap K F p).f i) := by
-  have h : biprod.inl ≫ (diskCoverMap K F p).f i = p i := by
-    change biprod.inl ≫ biprod.desc _ _ = _
-    simp
-  exact epi_of_epi_fac h
-
-private lemma finite_biprod (X Y : ModuleCat.{v} R) (hX : Module.Finite R X)
-    (hY : Module.Finite R Y) : Module.Finite R (X ⊞ Y : ModuleCat.{v} R) := by
-  have := hX
-  have := hY
-  exact Module.Finite.equiv (ModuleCat.biprodIsoProd X Y).toLinearEquiv.symm
-
-private lemma bounded_cone {K L : Cochains R} (f : K ⟶ L)
-    (hK : bounded R ((homotopyQuotient R).obj K))
-    (hL : bounded R ((homotopyQuotient R).obj L)) :
-    bounded R ((homotopyQuotient R).obj (CochainComplex.mappingCone f)) := by
-  rcases hK with ⟨hK, a, b, hab⟩
-  rcases hL with ⟨hL, c, d, hcd⟩
-  refine ⟨fun i => ?_, min (a - 1) c, max (b - 1) d, fun i hi => ?_⟩
-  · change Module.Finite R ((CochainComplex.mappingCone f).X i)
-    let e := HomologicalComplex.homotopyCofiber.XIsoBiprod f i (i + 1) rfl
-    exact (Module.Finite.equiv_iff e.toLinearEquiv).2
-      (finite_biprod (K.X (i + 1)) (L.X i) (hK (i + 1)) (hL i))
-  · change IsZero ((CochainComplex.mappingCone f).X i)
-    exact (CochainComplex.mappingCone.isZero_X_iff f i).2
-      ⟨hab _ (by omega), hcd _ (by omega)⟩
-
-private noncomputable def kernelComponent {K L : Cochains R} (f : K ⟶ L) (i : ℤ) :
-    (kernel f).X i ≅ ModuleCat.of R ((f.f i).hom.ker) :=
-  PreservesKernel.iso (HomologicalComplex.eval (ModuleCat.{v} R) (ComplexShape.up ℤ) i) f ≪≫
-    ModuleCat.kernelIsoKer (f.f i)
-
-private lemma bounded_kernel {K L : Cochains R} (f : K ⟶ L)
-    [IsNoetherianRing R] (h : bounded R ((homotopyQuotient R).obj K)) :
-    bounded R ((homotopyQuotient R).obj (kernel f)) := by
-  rcases h with ⟨hK, a, b, hab⟩
-  refine ⟨fun i => ?_, a, b, fun i hi => ?_⟩
-  · change Module.Finite R ((kernel f).X i)
-    have : Module.Finite R (K.X i) := hK i
-    exact (Module.Finite.equiv_iff (kernelComponent f i).toLinearEquiv).2
-      (inferInstanceAs (Module.Finite R ((f.f i).hom.ker : Type v)))
-  · change IsZero ((kernel f).X i)
-    have hsub := ModuleCat.isZero_iff_subsingleton.mp (hab i hi)
-    have hker : Subsingleton ((f.f i).hom.ker : Type v) :=
-      ⟨fun x y => Subtype.ext (hsub.elim x.val y.val)⟩
-    exact (ModuleCat.isZero_iff_subsingleton.mpr hker).of_iso (kernelComponent f i)
-
-private lemma kernel_projective {K L : Cochains R} (f : K ⟶ L)
-    [IsDomain R] [IsPrincipalIdealRing R]
-    (hfinite : ∀ i, Module.Finite R (K.X i))
-    (hfree : ∀ i, Module.Free R (K.X i)) :
-    termwiseProjective R ((homotopyQuotient R).obj (kernel f)) := by
+lemma singleProj (M : ModuleCat.{u} R) [Module.Projective R M] :
+    termwiseProjective R (q.obj (s.obj M)) := by
   intro i
-  change Module.Projective R ((kernel f).X i)
-  have := hfinite i
-  have := hfree i
-  have : Module.IsTorsionFree R ((f.f i).hom.ker : Type v) :=
-    Subtype.val_injective.moduleIsTorsionFree _ (fun _ _ => rfl)
-  have : Module.Free R ((kernel f).X i) :=
-    Module.Free.of_equiv (kernelComponent f i).toLinearEquiv.symm
-  infer_instance
-
-private lemma cone_acyclic {K L : Cochains R} (f : K ⟶ L) [QuasiIso f] :
-    acyclic R ((homotopyQuotient R).obj (CochainComplex.mappingCone f)) := by
-  have h : HomotopyCategory.quasiIso (ModuleCat R) (ComplexShape.up ℤ) ((homotopyQuotient R).map f) :=
-    (HomotopyCategory.quotient_map_mem_quasiIso_iff f).2
-      ((HomologicalComplex.mem_quasiIso_iff f).2 inferInstance)
-  rw [HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic] at h
-  exact ((acyclic R).trW_iff_of_distinguished _
-    (HomotopyCategory.mappingCone_triangleh_distinguished f)).mp h
-
-/-- A bounded complex of finitely generated modules over a PID has a short exact
-resolution by bounded complexes of finite free modules. -/
-private lemma bounded_killed [IsDomain R] [IsPrincipalIdealRing R]
-    (K : Cochains R) (hK : bounded R ((homotopyQuotient R).obj K)) :
-    killed R ((homotopyQuotient R).obj K) := by
-  intro P hP hIso hGen
-  classical
-  choose n p hp hz using fun i => freeCover (K.X i) (hK.1 i)
-  let F : ℤ → ModuleCat.{v} R := fun i => ModuleCat.of R (Fin (n i) → R)
-  let f : diskCover F ⟶ K := diskCoverMap K F (fun i => ModuleCat.ofHom (p i))
-  have hfree (i : ℤ) : Module.Free R ((diskCover F).X i) :=
-    Module.Free.of_equiv (ModuleCat.biprodIsoProd (F i) (F (i - 1))).toLinearEquiv.symm
-  have hfinite (i : ℤ) : Module.Finite R ((diskCover F).X i) :=
-    finite_biprod (F i) (F (i - 1)) inferInstance inferInstance
-  obtain ⟨a, b, hab⟩ := hK.2
-  have Fzero (i : ℤ) (h : i < a ∨ b < i) : IsZero (F i) := by
-    apply ModuleCat.isZero_iff_subsingleton.mpr
-    change Subsingleton (Fin (n i) → R)
-    rw [hz i (hab _ h)]
+  change Module.Projective R ((s.obj M).X i : Type u)
+  by_cases h : i = 0
+  · subst i
+    exact Module.Projective.of_equiv
+      (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 M).toLinearEquiv.symm
+  · have : Subsingleton ((s.obj M).X i : Type u) :=
+      ModuleCat.isZero_iff_subsingleton.mp
+        (HomologicalComplex.isZero_single_obj_X (ComplexShape.up ℤ) 0 M i h)
     infer_instance
-  have hBound : bounded R ((homotopyQuotient R).obj (diskCover F)) := by
-    refine ⟨hfinite, a, b + 1, fun i hi => ?_⟩
-    exact (biprod_isZero_iff (F i) (F (i - 1))).2
-      ⟨Fzero i (by omega), Fzero (i - 1) (by omega)⟩
-  have : Epi f := HomologicalComplex.epi_of_epi_f _ (fun i =>
-    diskCoverMap_epi K F _ (fun j => (ModuleCat.epi_iff_surjective _).2 (hp j)) i)
-  let S := ShortComplex.mk (kernel.ι f) f (kernel.condition f)
-  have hS : S.ShortExact := ⟨ShortComplex.exact_kernel f⟩
-  have hkerBound := bounded_kernel f hBound
-  have h₁ : P ((homotopyQuotient R).obj (kernel f)) := hGen _ ⟨hkerBound, Or.inr
-    (kernel_projective f hfinite hfree)⟩
-  have h₂ : P ((homotopyQuotient R).obj (diskCover F)) := hGen _ ⟨hBound, Or.inr (fun i => by
-    change Module.Projective R ((diskCover F).X i)
-    have := hfree i
-    exact Module.Projective.of_free)⟩
-  have h₃ : P ((homotopyQuotient R).obj (CochainComplex.mappingCone S.f)) :=
-    P.ext_of_isTriangulatedClosed₃ _ (HomotopyCategory.mappingCone_triangleh_distinguished S.f)
-      h₁ h₂
-  let g := CochainComplex.mappingCone.descShortComplex S
-  have : QuasiIso g := CochainComplex.mappingCone.quasiIso_descShortComplex hS
-  have h₄ : P ((homotopyQuotient R).obj (CochainComplex.mappingCone g)) := hGen _
-    ⟨bounded_cone g (bounded_cone S.f hkerBound hBound) hK, Or.inl (cone_acyclic g)⟩
-  exact P.ext_of_isTriangulatedClosed₂ _
-    (HomotopyCategory.mappingCone_triangleh_distinguished g) h₃ h₄
 
-private lemma inverted_pid [IsDomain R] [IsPrincipalIdealRing R]
-    {X Y : BoundedHomotopy R} (f : X ⟶ Y) : inverted R f := by
-  change (killed R).trW f.hom
-  obtain ⟨φ, hφ⟩ := (homotopyQuotient R).map_surjective f.hom
-  rw [← hφ]
-  exact ⟨_, _, _, HomotopyCategory.mappingCone_triangleh_distinguished φ,
-    bounded_killed _ (bounded_cone φ X.property Y.property)⟩
+lemma coneBound {K L : CochainComplex (ModuleCat.{u} R) ℤ} (f : K ⟶ L)
+    (hK : bounded R (q.obj K)) (hL : bounded R (q.obj L)) :
+    bounded R (q.obj (CochainComplex.mappingCone f)) := by
+  obtain ⟨hfK, a, b, hab⟩ := hK
+  obtain ⟨hfL, c, d, hcd⟩ := hL
+  refine ⟨fun i => ?_, min (a-1) c, max (b-1) d, fun i hi => ?_⟩
+  · change Module.Finite R ((CochainComplex.mappingCone f).X i : Type u)
+    letI : Module.Finite R (K.X (i+1) : Type u) := hfK (i+1)
+    letI : Module.Finite R (L.X i : Type u) := hfL i
+    apply (Module.Finite.equiv_iff
+      ((HomologicalComplex.homotopyCofiber.XIsoBiprod f i (i+1) rfl) ≪≫
+        ModuleCat.biprodIsoProd _ _).toLinearEquiv).2
+    change Module.Finite R ((K.X (i+1) : Type u) × (L.X i : Type u))
+    infer_instance
+  · change IsZero ((CochainComplex.mappingCone f).X i)
+    rw [CochainComplex.mappingCone.isZero_X_iff]
+    exact ⟨hab _ (by omega), hcd _ (by omega)⟩
 
-/-- Over a PID all arrows are inverted. Postcomposition by a zero arrow identifies
-the numerators of any two left fractions with a common denominator. -/
-private lemma hom_subsingleton_singularity [IsDomain R] [IsPrincipalIdealRing R]
-    (X Y : Singularity R) : Subsingleton (X ⟶ Y) := by
-  let W := inverted R
-  let Q := W.Q
-  have : W.HasLeftCalculusOfFractions :=
-    { id_mem := fun _ => inverted_pid _
-      comp_mem := fun _ _ _ _ => inverted_pid _
-      exists_leftFraction := fun {X Y} φ =>
-        ⟨MorphismProperty.LeftFraction.mk (Y' := Y) 0 0 (inverted_pid _), by simp⟩
-      ext := fun {_ _ Y} _ _ _ _ _ => ⟨Y, 0, inverted_pid _, by simp⟩ }
-  obtain ⟨X, ⟨eX⟩⟩ := (Localization.essSurj Q W).mem_essImage X
-  obtain ⟨Y, ⟨eY⟩⟩ := (Localization.essSurj Q W).mem_essImage Y
-  refine ⟨fun f g => ?_⟩
-  have eq : eX.hom ≫ f ≫ eY.inv = eX.hom ≫ g ≫ eY.inv := by
-    obtain ⟨φ, hf, hg⟩ := Localization.exists_leftFraction₂ Q W
-      (eX.hom ≫ f ≫ eY.inv) (eX.hom ≫ g ≫ eY.inv)
-    rw [hf, hg]
-    have hm : Q.map φ.f = Q.map φ.f' := by
-      have : IsIso (Q.map (0 : φ.Y' ⟶ φ.Y')) :=
-        Localization.inverts Q W _ (inverted_pid _)
-      apply (cancel_mono (Q.map (0 : φ.Y' ⟶ φ.Y'))).1
-      rw [← Q.map_comp, ← Q.map_comp, comp_zero, comp_zero]
-    change Q.map φ.f ≫ _ = Q.map φ.f' ≫ _
-    rw [hm]
-  exact (cancel_epi eX.hom).1 ((cancel_mono eY.inv).1 (by simpa only [assoc] using eq))
+lemma killedStalk {S : ShortComplex (ModuleCat.{u} R)} (hS : S.ShortExact)
+    [Module.Finite R S.X₁] [Module.Finite R S.X₂] [Module.Finite R S.X₃]
+    [Module.Projective R S.X₁] [Module.Projective R S.X₂] :
+    killed R (q.obj (s.obj S.X₃)) := by
+  let f := s.map S.f
+  let g := CochainComplex.mappingCone.descShortComplex (S.map s)
+  haveI : QuasiIso g := CochainComplex.mappingCone.quasiIso_descShortComplex (hS.map_of_exact s)
+  have hb := coneBound g (coneBound f (singleBound S.X₁) (singleBound S.X₂)) (singleBound S.X₃)
+  have ha : acyclic R (q.obj (CochainComplex.mappingCone g)) := by
+    apply ((acyclic R).trW_iff_of_distinguished _ (HomotopyCategory.mappingCone_triangleh_distinguished g)).mp
+    rw [← HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic]
+    exact (HomotopyCategory.quotient_map_mem_quasiIso_iff g).2 ‹QuasiIso g›
+  intro P hP hI hgen
+  have h₁ : P (q.obj (s.obj S.X₁)) := hgen _ ⟨singleBound _, Or.inr (singleProj _)⟩
+  have h₂ : P (q.obj (s.obj S.X₂)) := hgen _ ⟨singleBound _, Or.inr (singleProj _)⟩
+  have hc : P (q.obj (CochainComplex.mappingCone f)) :=
+    P.ext_of_isTriangulatedClosed₃ _ (HomotopyCategory.mappingCone_triangleh_distinguished f) h₁ h₂
+  exact P.ext_of_isTriangulatedClosed₂ _ (HomotopyCategory.mappingCone_triangleh_distinguished g)
+    hc (hgen _ ⟨hb, Or.inl ha⟩)
 
-private lemma projective_torsionFree [IsDomain R] (P : FGModuleCat R)
-    (hP : Module.Projective R P) : Module.IsTorsionFree R P := by
-  obtain ⟨s, hs⟩ := hP.out
-  exact (Function.LeftInverse.injective hs).moduleIsTorsionFree s (fun _ _ => map_smul _ _ _)
+lemma killedMap (M : FGModuleCat.{u} R) (h : killed R (q.obj (s.obj M.obj))) :
+    (stalkToSingularity R).map (𝟙 M) = (stalkToSingularity R).map (0 : M ⟶ M) := by
+  let F := stalkToSingularity R
+  let f : s.obj M.obj ⟶ s.obj M.obj := 0
+  have hc : killed R (q.obj (CochainComplex.mappingCone f)) := by
+    intro P hP hI hg
+    exact P.ext_of_isTriangulatedClosed₃ _ (HomotopyCategory.mappingCone_triangleh_distinguished f)
+      (h P hP hI hg) (h P hP hI hg)
+  have hinv : IsIso (F.map (0 : M ⟶ M)) := by
+    apply (inverted R).Q_inverts
+    change (killed R).trW (q.map (s.map ((ModuleCat.isFG R).ι.map (0 : M ⟶ M))))
+    rw [Functor.map_zero, Functor.map_zero]
+    exact ObjectProperty.trW.mk (killed R) (HomotopyCategory.mappingCone_triangleh_distinguished f) hc
+  apply (cancel_mono (F.map (0 : M ⟶ M))).mp
+  rw [← F.map_comp, ← F.map_comp, Category.id_comp, zero_comp]
 
-/-- Elements killed by a fixed scalar detect the residue module in the stable category. -/
-private def annihilated (r : R) : FGModuleCat.{v} R ⥤ Type v where
-  obj M := {x : M // r • x = 0}
-  map f := TypeCat.ofHom fun x =>
-    ⟨f.hom.hom x.val, by rw [← map_smul, x.property, map_zero]⟩
-  map_id _ := rfl
-  map_comp _ _ := rfl
+lemma proj_torsion [IsDomain R] (x : R) (hx : x ≠ 0) {P : Type u}
+    [AddCommGroup P] [Module R P] [Module.Projective R P] (p : P) (hp : x • p = 0) : p = 0 := by
+  obtain ⟨i, hi⟩ := (Module.projective_def (R := R) (P := P)).mp inferInstance
+  have hz : x • i p = 0 := by rw [← map_smul, hp, map_zero]
+  have hzero : i p = 0 := by
+    ext j
+    have hh := congrArg (fun z : P →₀ R => z j) hz
+    exact (mul_eq_zero.mp (show x * i p j = 0 from hh)).resolve_left hx
+  exact hi.injective (by simpa only [map_zero] using hzero)
 
-private lemma annihilated_respects [IsDomain R] {r : R} (hr : r ≠ 0)
-    (X Y : FGModuleCat R) (f g : X ⟶ Y) (h : stableRel R f g) :
-    (annihilated r).map f = (annihilated r).map g := by
-  obtain ⟨P, hP, a, b, hfg⟩ := h
-  have := projective_torsionFree P hP
-  apply ConcreteCategory.hom_ext
-  intro x
-  change {x : X // r • x = 0} at x
-  apply Subtype.ext
-  change f.hom.hom x.val = g.hom.hom x.val
-  have ha : a.hom.hom x.val = 0 := by
-    have hreg : IsRegular r := isRegular_iff_ne_zero.mpr hr
-    apply (hreg.isSMulRegular : IsSMulRegular P r)
-    change r • a.hom.hom x.val = r • (0 : P)
-    rw [← map_smul, x.property, map_zero, smul_zero]
-  have hz := congrArg (fun t : X ⟶ Y => t.hom.hom x.val) hfg
-  change f.hom.hom x.val - g.hom.hom x.val = b.hom.hom (a.hom.hom x.val) at hz
-  exact sub_eq_zero.mp (by simpa only [ha, map_zero] using hz)
+lemma distinguish [IsDomain R] (x : R) (hx : x ≠ 0) (M : FGModuleCat.{u} R)
+    (z : M) (hz : x • z = 0) (hn : z ≠ 0) :
+    (CategoryTheory.Quotient.functor (stableRel R)).map (𝟙 M) ≠
+      (CategoryTheory.Quotient.functor (stableRel R)).map (0 : M ⟶ M) := by
+  intro he
+  have hr := (CategoryTheory.Quotient.functor_homRel_eq_compClosure_eqvGen
+    (stableRel R) (𝟙 M) (0 : M ⟶ M)).mp he
+  have hh : ∀ (a b : M ⟶ M), Relation.EqvGen (@HomRel.CompClosure _ _ (stableRel R) M M) a b →
+      a.hom.hom z = b.hom.hom z := by
+    intro a b h
+    induction h with
+    | rel a b h =>
+      obtain ⟨U, V, l, f, g, r, P, hP, p, t, ht⟩ := h
+      have hp : (f.hom.hom - g.hom.hom) (l.hom.hom z) = 0 := by
+        have hpz : x • p.hom.hom (l.hom.hom z) = 0 := by
+          rw [← map_smul, ← map_smul, hz, map_zero, map_zero]
+        have hzero := proj_torsion x hx _ hpz
+        have hh := congrArg (fun k : U ⟶ V => k.hom.hom (l.hom.hom z)) ht
+        change (f.hom.hom - g.hom.hom) (l.hom.hom z) =
+          t.hom.hom (p.hom.hom (l.hom.hom z)) at hh
+        simpa only [hzero, map_zero] using hh
+      change r.hom.hom (f.hom.hom (l.hom.hom z)) =
+        r.hom.hom (g.hom.hom (l.hom.hom z))
+      exact congrArg r.hom.hom (sub_eq_zero.mp hp)
+    | refl => rfl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  exact hn (by simpa using hh _ _ hr)
 
-private lemma not_equivalent [IsDomain R] [IsPrincipalIdealRing R] {r : R}
-    (hr : r ≠ 0) (hunit : ¬ IsUnit r) :
-    ¬ Nonempty (Singularity R ≌ Stable R) := by
-  rintro ⟨e⟩
-  let I : Ideal R := Ideal.span {r}
-  have : Nontrivial (R ⧸ I) :=
-    Ideal.Quotient.nontrivial_iff.mpr (fun h => hunit (Ideal.span_singleton_eq_top.mp h))
-  let M := FGModuleCat.of R (R ⧸ I)
-  let F := CategoryTheory.Quotient.functor (stableRel R)
-  let G := CategoryTheory.Quotient.lift (stableRel R) (annihilated r) (annihilated_respects hr)
-  have hX : r • (1 : R ⧸ I) = 0 := by
-    rw [Algebra.smul_def, mul_one]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton r))
-  have h := (hom_subsingleton_singularity (e.inverse.obj (F.obj M)) _).elim
-    (e.inverse.map (F.map (𝟙 M))) (e.inverse.map (F.map (0 : M ⟶ M)))
-  have he := e.inverse.map_injective h
-  let x : {x : R ⧸ I // r • x = 0} := ⟨1, hX⟩
-  have he' := congrArg (fun t : F.obj M ⟶ F.obj M =>
-    (G.map t) (show G.obj (F.obj M) from x)) he
-  have hval : (1 : R ⧸ I) = 0 := congrArg Subtype.val he'
-  exact one_ne_zero hval
+end OMA.P_mo_474508
 
-end OMA.S_mo_474508
+open OMA.P_mo_474508
 
-open OMA.S_mo_474508 in
+universe u
+
+set_option maxHeartbeats 2000000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_474508.main) := by
-  intro h
-  let k := ULift (ZMod 2)
-  obtain ⟨e, _⟩ := h k (Polynomial k)
-  exact not_equivalent (Polynomial.X_ne_zero (R := k)) Polynomial.not_isUnit_X ⟨e.symm⟩
+  intro H
+  let k := ULift ℚ
+  let R := Polynomial k
+  let x : R := Polynomial.X
+  have hx : x ≠ 0 := Polynomial.X_ne_zero
+  let I : Ideal R := Ideal.span {x}
+  let M := FGModuleCat.of R (R ⧸ I)
+  let f : R →ₗ[R] R := (LinearMap.id).smulRight x
+  let g := (I : Submodule R R).mkQ
+  have hfg : g.comp f = 0 := by
+    apply LinearMap.ext
+    intro y
+    change g (y * x) = 0
+    exact (Submodule.Quotient.mk_eq_zero _).2 (Ideal.mem_span_singleton'.2 ⟨y, rfl⟩)
+  let S := ShortComplex.moduleCatMk f g hfg
+  have hS : S.ShortExact := by
+    refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
+    · apply (ShortComplex.moduleCat_exact_iff S).2
+      intro y hy
+      change g y = 0 at hy
+      change ∃ z : R, z * x = y
+      exact Ideal.mem_span_singleton'.1 ((Submodule.Quotient.mk_eq_zero (I : Submodule R R)).1 hy)
+    · apply (ModuleCat.mono_iff_injective _).2
+      change Function.Injective (fun z : R => z * x)
+      exact mul_left_injective₀ hx
+    · exact (ModuleCat.epi_iff_surjective _).2 (Submodule.mkQ_surjective _)
+  letI : Module.Finite R S.X₁ := by change Module.Finite R R; infer_instance
+  letI : Module.Finite R S.X₂ := by change Module.Finite R R; infer_instance
+  letI : Module.Finite R S.X₃ := by change Module.Finite R (R ⧸ I); infer_instance
+  letI : Module.Projective R S.X₁ := by change Module.Projective R R; infer_instance
+  letI : Module.Projective R S.X₂ := by change Module.Projective R R; infer_instance
+  have hk := killedStalk hS
+  have heq := killedMap M hk
+  obtain ⟨e, ⟨n⟩⟩ := H k R
+  have he : (CategoryTheory.Quotient.functor (stableRel R) ⋙ e.functor).map (𝟙 M) =
+      (CategoryTheory.Quotient.functor (stableRel R) ⋙ e.functor).map (0 : M ⟶ M) := by
+    apply (cancel_mono (n.hom.app M)).mp
+    rw [n.hom.naturality, n.hom.naturality, heq]
+  have hz : x • (g 1) = 0 := by
+    rw [← map_smul, smul_eq_mul, mul_one]
+    exact (Submodule.Quotient.mk_eq_zero _).2 (Ideal.mem_span_singleton_self _)
+  have hn : g 1 ≠ 0 := by
+    intro h
+    have hm := (Submodule.Quotient.mk_eq_zero _).1 h
+    exact Polynomial.not_isUnit_X (Ideal.span_singleton_eq_top.mp ((Ideal.eq_top_iff_one I).mpr hm))
+  exact distinguish x hx M (g 1) hz hn (e.functor.map_injective he)

@@ -1,100 +1,81 @@
 import OMAStatements.S_oeis_a141387
 import Mathlib
 
-namespace OMA.W225
-
 open OMA.S_oeis_a141387
 
-lemma cross (n : ℕ) (k j : Fin (n + 1)) : raising n k j * raising n j k = 0 := by
+private theorem Rsq (n : ℕ) (a b : Fin (n + 1)) :
+    (raising n a b) ^ 2 =
+      if a.val = b.val + 1 then (((n - b.val) * (b.val + 1) : ℕ) : ℂ) else 0 := by
   unfold raising
-  by_cases h : k.val = j.val + 1
-  · have : ¬ j.val = k.val + 1 := by omega
-    simp only [this, if_false, mul_zero]
-  · simp [h]
+  split_ifs with h
+  · rw [← Complex.ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
+    simp
+  · simp
 
-lemma sq_sqrt_c (x : ℕ) : ((Real.sqrt (x : ℝ) : ℂ)) * ((Real.sqrt (x : ℝ) : ℂ)) = (x : ℂ) := by
-  rw [← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _)]
-  simp
-
-lemma sumA (n : ℕ) (k : Fin (n + 1)) :
-    ∑ j, raising n k j * raising n k j = (((n - (k.val - 1)) * k.val : ℕ) : ℂ) := by
+private theorem cross (n : ℕ) (a b : Fin (n + 1)) : raising n a b * raising n b a = 0 := by
   unfold raising
-  rcases Nat.eq_zero_or_pos k.val with h0 | hpos
-  · simp [h0]
-  · obtain ⟨k', hk'⟩ : ∃ k', k.val = k' + 1 := ⟨k.val - 1, by omega⟩
-    have hk'lt : k' < n + 1 := by omega
-    rw [Finset.sum_eq_single (⟨k', hk'lt⟩ : Fin (n + 1))]
-    · simp only [hk', if_true]
-      rw [sq_sqrt_c]
-      simp
-    · intro b _ hb
-      have : ¬ k.val = b.val + 1 := by
-        intro h; apply hb; ext; simp; omega
-      simp [this]
-    · simp
+  by_cases h : a.val = b.val + 1
+  · rw [if_neg (by omega : ¬ b.val = a.val + 1)]; simp
+  · rw [if_neg h]; simp
 
-lemma sumB (n : ℕ) (k : Fin (n + 1)) :
-    ∑ j, raising n j k * raising n j k = (((n - k.val) * (k.val + 1) : ℕ) : ℂ) := by
-  unfold raising
-  by_cases hk : k.val < n
-  · rw [Finset.sum_eq_single (⟨k.val + 1, by omega⟩ : Fin (n + 1))]
-    · simp only [if_true]
-      rw [sq_sqrt_c]
-    · intro b _ hb
-      have : ¬ b.val = k.val + 1 := by
-        intro h; apply hb; ext; simp; omega
-      simp [this]
-    · simp
-  · have hkn : n - k.val = 0 := by omega
-    have hz : ∀ b : Fin (n + 1), ¬ b.val = k.val + 1 := fun b => by omega
-    simp [hkn, hz]
-
-lemma tri (n : ℕ) (k : Fin (n + 1)) :
-    (((n - (k.val - 1)) * k.val : ℕ) : ℂ) + (((n - k.val) * (k.val + 1) : ℕ) : ℂ)
-      = (triangle n k.val : ℂ) := by
-  rw [← Nat.cast_add]
-  congr 1
-  unfold triangle
+private theorem sumSq (n : ℕ) (k : Fin (n + 1)) :
+    ∑ j : Fin (n + 1), ((raising n k j) ^ 2 + (raising n j k) ^ 2) =
+      (OMA.S_oeis_a141387.triangle n k.val : ℂ) := by
+  simp only [Rsq, Finset.sum_add_distrib]
   have hk := k.isLt
-  rcases Nat.eq_zero_or_pos k.val with h0 | hpos
-  · rw [h0]; simp
-  · obtain ⟨k', hk'⟩ : ∃ k', k.val = k' + 1 := ⟨k.val - 1, by omega⟩
-    rw [hk']
-    obtain ⟨r, hr⟩ : ∃ r, n = k' + 1 + r := ⟨n - (k' + 1), by omega⟩
-    subst hr
-    have e1 : k' + 1 + r - (k' + 1 - 1) = r + 1 := by omega
-    have e2 : k' + 1 + r - (k' + 1) = r := by omega
-    rw [e1, e2]
-    ring
+  rw [Fin.sum_univ_eq_sum_range (fun j => if k.val = j + 1 then
+      (((n - j) * (j + 1) : ℕ) : ℂ) else 0) (n + 1),
+    Fin.sum_univ_eq_sum_range (fun j => if j = k.val + 1 then
+      (((n - k.val) * (k.val + 1) : ℕ) : ℂ) else 0) (n + 1)]
+  rw [Finset.sum_ite_eq' (Finset.range (n + 1)) (k.val + 1)]
+  unfold OMA.S_oeis_a141387.triangle
+  obtain ⟨kv, hkv⟩ := k
+  simp only at hk ⊢
+  rcases Nat.eq_zero_or_pos kv with h0 | hpos
+  · subst h0
+    have : ∀ j ∈ Finset.range (n + 1), (if (0:ℕ) = j + 1 then
+        (((n - j) * (j + 1) : ℕ) : ℂ) else 0) = 0 := by
+      intro j _; rw [if_neg (by omega)]
+    rw [Finset.sum_congr rfl this, Finset.sum_const_zero]
+    split_ifs with h3
+    · simp
+    · have : n = 0 := by simp at h3; omega
+      subst this; simp
+  · obtain ⟨m, rfl⟩ : ∃ m, kv = m + 1 := ⟨kv - 1, by omega⟩
+    have : ∀ j ∈ Finset.range (n + 1), (if m + 1 = j + 1 then
+        (((n - j) * (j + 1) : ℕ) : ℂ) else 0) =
+        if m = j then (((n - m) * (m + 1) : ℕ) : ℂ) else 0 := by
+      intro j _
+      by_cases hj : m = j
+      · subst hj; simp
+      · rw [if_neg (by omega), if_neg hj]
+    rw [Finset.sum_congr rfl this, Finset.sum_ite_eq (Finset.range (n + 1)) m,
+      if_pos (Finset.mem_range.mpr (by omega))]
+    split_ifs with h2
+    · have h2' : m + 2 ≤ n := by simp at h2; omega
+      obtain ⟨t, rfl⟩ : ∃ t, n = m + 1 + t := ⟨n - (m + 1), by omega⟩
+      rw [show m + 1 + t - m = t + 1 by omega, show m + 1 + t - (m + 1) = t by omega]
+      push_cast
+      ring
+    · have e1 : n = m + 1 := by simp at h2; omega
+      subst e1
+      rw [show m + 1 - m = 1 by omega, Nat.sub_self]
+      push_cast
+      ring
 
-theorem aux : ∀ (n : ℕ) (k : Fin (n + 1)),
-    (J₁ n * J₁ n) k k = (triangle n k.val : ℂ) / 4 ∧
-    (J₂ n * J₂ n) k k = (triangle n k.val : ℂ) / 4 := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a141387.main := by
   intro n k
-  have hA := sumA n k
-  have hB := sumB n k
-  have hT := tri n k
-  have hC : ∑ j, raising n k j * raising n j k = 0 :=
-    Finset.sum_eq_zero (fun j _ => cross n k j)
+  have key : ∀ j : Fin (n + 1),
+      raising n k j * raising n j k + raising n j k * raising n k j = 0 := by
+    intro j; rw [cross, mul_comm, cross, add_zero]
   constructor
-  · simp only [J₁, Matrix.mul_apply, Matrix.smul_apply, Matrix.add_apply,
-      Matrix.transpose_apply, smul_eq_mul]
-    have : ∀ j, 1 / 2 * (raising n k j + raising n j k) * (1 / 2 * (raising n j k + raising n k j))
-        = (1 / 4 : ℂ) * (raising n k j * raising n k j) + (1 / 4 : ℂ) * (raising n j k * raising n j k)
-          + (1 / 2 : ℂ) * (raising n k j * raising n j k) := by intro j; ring
-    simp only [this, Finset.sum_add_distrib, ← Finset.mul_sum, hA, hB, hC]
-    rw [← hT]; ring
-  · simp only [J₂, Matrix.mul_apply, Matrix.smul_apply, Matrix.sub_apply,
-      Matrix.transpose_apply, smul_eq_mul]
-    have : ∀ j, -Complex.I / 2 * (raising n k j - raising n j k) * (-Complex.I / 2 * (raising n j k - raising n k j))
-        = (1 / 4 : ℂ) * (raising n k j * raising n k j) + (1 / 4 : ℂ) * (raising n j k * raising n j k)
-          + (-1 / 2 : ℂ) * (raising n k j * raising n j k) := by
-      intro j
-      have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
-      linear_combination (1/4 : ℂ) * (raising n k j - raising n j k) * (raising n j k - raising n k j) * hI
-    simp only [this, Finset.sum_add_distrib, ← Finset.mul_sum, hA, hB, hC]
-    rw [← hT]; ring
-
-end OMA.W225
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a141387.main := OMA.W225.aux
+  · rw [Matrix.mul_apply, ← sumSq, Finset.sum_div]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [J₁, Matrix.smul_apply, Matrix.add_apply, Matrix.transpose_apply, smul_eq_mul]
+    linear_combination (1 / 4 : ℂ) * key j
+  · rw [Matrix.mul_apply, ← sumSq, Finset.sum_div]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [J₂, Matrix.smul_apply, Matrix.sub_apply, Matrix.transpose_apply, smul_eq_mul]
+    have hI : Complex.I ^ 2 = -1 := Complex.I_sq
+    linear_combination (-(1 / 4 : ℂ)) * key j +
+      (1 / 4 : ℂ) * (raising n k j - raising n j k) * (raising n j k - raising n k j) * hI

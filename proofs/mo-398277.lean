@@ -1,516 +1,340 @@
 import OMAStatements.S_mo_398277
 
-open OMA.S_mo_398277
-open Set Topology Filter MeasureTheory Matrix Metric
-open scoped NNReal ContDiff
+open OMA.S_mo_398277 Set Filter Topology MeasureTheory Module
+open scoped ContDiff
 
-namespace OMA.P_mo_398277
+noncomputable section
 
-private noncomputable def heightMap : Ambient →L[ℝ] Ambient →L[ℝ] ℝ :=
-  ∑ i : Fin 3, (ContinuousLinearMap.proj i : Ambient →L[ℝ] ℝ).smulRight
-    (ContinuousLinearMap.proj i : Ambient →L[ℝ] ℝ)
+namespace SurfacePerturbation
 
-private lemma height_apply (a b : Ambient) : heightMap a b = a ⬝ᵥ b := by
-  simp [heightMap, dotProduct, ContinuousLinearMap.sum_apply, smul_eq_mul]
+abbrev Cov (V : Type) [NormedAddCommGroup V] [NormedSpace ℝ V] := V →L[ℝ] ℝ
 
-private lemma height_self_ne_zero {a : Ambient} (ha : a ≠ 0) : heightMap a a ≠ 0 := by
-  rw [height_apply]
-  exact fun h => ha (dotProduct_self_eq_zero.mp h)
+variable {X P Y : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
+  [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y]
 
-private lemma heightMap_surjective : Function.Surjective heightMap := by
-  intro l
-  let v₀ : Ambient := ![1, 0, 0]
-  let v₁ : Ambient := ![0, 1, 0]
-  let v₂ : Ambient := ![0, 0, 1]
-  refine ⟨![l v₀, l v₁, l v₂], ?_⟩
-  ext b
-  have hb : b 0 • v₀ + b 1 • v₁ + b 2 • v₂ = b := by
-    funext i
-    fin_cases i <;> simp [v₀, v₁, v₂]
-  calc
-    heightMap ![l v₀, l v₁, l v₂] b = l (b 0 • v₀ + b 1 • v₁ + b 2 • v₂) := by
-      rw [height_apply]
-      simp [dotProduct, Fin.sum_univ_three, mul_comm]
-    _ = l b := congrArg l hb
+private lemma dim_cov : finrank ℝ (Cov X) = finrank ℝ X := by
+  rw [← (LinearMap.toContinuousLinearMap : (X →ₗ[ℝ] ℝ) ≃ₗ[ℝ] Cov X).finrank_eq]
+  exact Module.finrank_linearMap_self _ _ _
 
-private def firstTwo : Ambient →L[ℝ] Coordinates :=
-  ContinuousLinearMap.pi fun i => ContinuousLinearMap.proj i.castSucc
-
-private lemma firstTwo_vec (u : Coordinates) (s : ℝ) :
-    firstTwo ![u 0, u 1, s] = u := by
-  ext i
-  fin_cases i <;> rfl
-
-private theorem apply_columns (D : Coordinates →L[ℝ] Ambient) (v : Coordinates) :
-    D v = v 0 • D ![1, 0] + v 1 • D ![0, 1] := by
-  have hv : v = v 0 • (![1, 0] : Coordinates) + v 1 • ![0, 1] := by
-    ext i
-    fin_cases i <;> simp
-  conv_lhs => rw [hv]
-  simp only [map_add, map_smul]
-
-private noncomputable def normal (X : Coordinates → Ambient) (u : Coordinates) : Ambient :=
-  fderiv ℝ X u ![1, 0] ⨯₃ fderiv ℝ X u ![0, 1]
-
-private lemma normal_ne_zero {X : Coordinates → Ambient} {u : Coordinates}
-    (hi : Function.Injective (fderiv ℝ X u)) : normal X u ≠ 0 := by
-  apply crossProduct_ne_zero_iff_linearIndependent.mpr
-  apply LinearIndependent.pair_iff.mpr
-  intro a b hab
-  have h : fderiv ℝ X u ![a, b] = fderiv ℝ X u 0 := by
-    rw [map_zero, apply_columns (fderiv ℝ X u) ![a, b]]
-    simpa using hab
-  have hzero := hi h
-  exact ⟨congrFun hzero 0, congrFun hzero 1⟩
-
-private lemma normal_orthogonal (X : Coordinates → Ambient) (u w : Coordinates) (s : ℝ) :
-    heightMap (s • normal X u) (fderiv ℝ X u w) = 0 := by
-  rw [height_apply, dotProduct_comm, dotProduct_smul, apply_columns, add_dotProduct,
-    smul_dotProduct, smul_dotProduct]
-  simp [normal]
-
-private lemma height_critical_normal {X : Coordinates → Ambient} {u : Coordinates}
-    (hx : DifferentiableAt ℝ X u) (hi : Function.Injective (fderiv ℝ X u))
-    (a : Ambient) (ha : fderiv ℝ (fun z => heightMap a (X z)) u = 0) :
-    ∃ s : ℝ, a = s • normal X u := by
-  have hc : (heightMap a).comp (fderiv ℝ X u) = 0 := by
-    rwa [← ((heightMap a).hasFDerivAt.comp u hx.hasFDerivAt).fderiv]
-  have hov (v : Coordinates) : a ⬝ᵥ fderiv ℝ X u v = 0 := by
-    rw [← height_apply]
-    exact DFunLike.congr_fun hc v
-  by_contra hn
-  push Not at hn
-  have hli : LinearIndependent ℝ ![normal X u, a] :=
-    (LinearIndependent.pair_iff' (normal_ne_zero hi)).mpr fun s hs => hn s hs.symm
-  have hd : normal X u ⨯₃ a ≠ 0 := crossProduct_ne_zero_iff_linearIndependent.mpr hli
-  apply hd
-  simp [normal, cross_cross_eq_smul_sub_smul, dotProduct_comm _ a, hov]
-
-private noncomputable def normalParams (X : Coordinates → Ambient) (z : Ambient) : Ambient :=
-  z 2 • normal X (firstTwo z)
-
-private def normalDomain (U : Set Coordinates) : Set Ambient := firstTwo ⁻¹' U
-
-private lemma normalParams_diff {X : Coordinates → Ambient} {U : Set Coordinates}
-    (ho : IsOpen U) (hX : ContDiffOn ℝ ∞ X U) :
-    ContDiffOn ℝ ∞ (normalParams X) (normalDomain U) := by
-  have hd := hX.fderiv_of_isOpen ho (show ∞ + 1 ≤ (∞ : WithTop ℕ∞) by simp)
-  have hcol (v : Coordinates) :
-      ContDiffOn ℝ ∞ (fun u => fderiv ℝ X u v) U := by fun_prop
-  have hn : ContDiffOn ℝ ∞ (normal X) U := by
-    rw [contDiffOn_pi]
-    intro i
-    let A := fun u => fderiv ℝ X u ![1, 0]
-    let B := fun u => fderiv ℝ X u ![0, 1]
-    have hA : ContDiffOn ℝ ∞ A U := hcol _
-    have hB : ContDiffOn ℝ ∞ B U := hcol _
-    fin_cases i
-    · change ContDiffOn ℝ ∞ (fun u => A u 1 * B u 2 - A u 2 * B u 1) U
-      fun_prop
-    · change ContDiffOn ℝ ∞ (fun u => A u 2 * B u 0 - A u 0 * B u 2) U
-      fun_prop
-    · change ContDiffOn ℝ ∞ (fun u => A u 0 * B u 1 - A u 1 * B u 0) U
-      fun_prop
-  have hcomp : ContDiffOn ℝ ∞ (fun z => normal X (firstTwo z)) (normalDomain U) :=
-    hn.comp firstTwo.contDiff.contDiffOn (fun _ hz => hz)
-  have hcoord : ContDiff ℝ ∞ (fun z : Ambient => z 2) := by fun_prop
-  exact hcoord.contDiffOn.smul hcomp
-
-private lemma height_gradient {X : Coordinates → Ambient} {U : Set Coordinates}
-    (ho : IsOpen U) (hX : ContDiffOn ℝ ∞ X U) (a : Ambient) {u : Coordinates} (hu : u ∈ U) :
-    fderiv ℝ (fun z => heightMap a (X z)) u = (heightMap a).comp (fderiv ℝ X u) :=
-  ((heightMap a).hasFDerivAt.comp u
-    ((hX.contDiffAt (ho.mem_nhds hu)).differentiableAt (by simp)).hasFDerivAt).fderiv
-
-private lemma bad_height_singular {X : Coordinates → Ambient} {U : Set Coordinates}
-    (ho : IsOpen U) (hX : ContDiffOn ℝ ∞ X U)
-    (z : Ambient) (hz : z ∈ normalDomain U) {w : Coordinates}
-    (hw : w ≠ 0) (hi : Function.Injective (fderiv ℝ X (firstTwo z)))
-    (hess : ∀ v, fderiv ℝ (fderiv ℝ (fun u => heightMap (normalParams X z) (X u)))
-      (firstTwo z) v w = 0) :
-    (fderiv ℝ (normalParams X) z).det = 0 := by
-  let u := firstTwo z
-  let a := normalParams X z
-  let A := normalParams X
-  let D := fun y => fderiv ℝ X y w
-  let g := fun y => heightMap a (X y)
-  have hd := hX.fderiv_of_isOpen ho (show ∞ + 1 ≤ (∞ : WithTop ℕ∞) by simp)
-  have hDc : ContDiffOn ℝ ∞ D U := by unfold D; fun_prop
-  have hD : DifferentiableAt ℝ D u :=
-    (hDc.contDiffAt (ho.mem_nhds hz)).differentiableAt (by simp)
-  have ho' : IsOpen (normalDomain U) := ho.preimage firstTwo.continuous
-  have hA : DifferentiableAt ℝ A z :=
-    ((normalParams_diff ho hX).contDiffAt (ho'.mem_nhds hz)).differentiableAt (by simp)
-  have he : (fun y => fderiv ℝ g y w) =ᶠ[𝓝 u] (fun y => heightMap a (D y)) := by
-    filter_upwards [ho.mem_nhds hz] with y hy
-    exact DFunLike.congr_fun (height_gradient ho hX a hy) w
-  have hg : DifferentiableAt ℝ (fderiv ℝ g) u := by
-    have hgc : ContDiffAt ℝ ∞ g u :=
-      (heightMap a).contDiff.contDiffAt.comp u (hX.contDiffAt (ho.mem_nhds hz))
-    exact (hgc.fderiv_right (show (1 : WithTop ℕ∞) + 1 ≤ ∞ from WithTop.coe_le_coe.mpr le_top)).differentiableAt one_ne_zero
-  have hlinear (v : Coordinates) : heightMap a (fderiv ℝ D u v) = 0 := by
-    have hv := DFunLike.congr_fun
-      (((heightMap a).hasFDerivAt.comp u hD.hasFDerivAt).congr_of_eventuallyEq he).fderiv v
-    rw [(hg.hasFDerivAt.clm_apply (hasFDerivAt_const w u)).fderiv] at hv
-    simp only [ContinuousLinearMap.comp_zero, zero_add, ContinuousLinearMap.flip_apply,
-      ContinuousLinearMap.comp_apply] at hv
-    exact hv.symm.trans (hess v)
-  have hOrth : (fun y => heightMap (A y) (D (firstTwo y))) = fun _ : Ambient => (0 : ℝ) := by
-    funext y
-    exact normal_orthogonal X (firstTwo y) w (y 2)
-  have hDiff := ((heightMap.hasFDerivAt.comp z hA.hasFDerivAt).clm_apply
-    (hD.hasFDerivAt.comp z firstTwo.hasFDerivAt)).fderiv
-  have hNull (v : Ambient) : heightMap (fderiv ℝ A z v) (D u) = 0 := by
-    simp only [Function.comp_apply, hOrth, fderiv_const_apply] at hDiff
-    have hv := DFunLike.congr_fun hDiff.symm v
-    change heightMap a (fderiv ℝ D u (firstTwo v)) +
-      heightMap (fderiv ℝ A z v) (D u) = 0 at hv
-    simpa only [hlinear, zero_add] using hv
-  change (fderiv ℝ A z).toLinearMap.det = 0
-  rw [LinearMap.det_eq_zero_iff_ker_ne_bot]
-  intro hk
-  have hs := LinearMap.injective_iff_surjective.mp (LinearMap.ker_eq_bot.mp hk)
-  obtain ⟨v, hv⟩ := hs (D u)
-  have hne : D u ≠ 0 := fun heq => hw (hi (heq.trans (map_zero _).symm))
-  exact height_self_ne_zero hne (by
-    have hv' : fderiv ℝ A z v = D u := hv
-    simpa only [hv'] using hNull v)
-
-private lemma bad_height_null {X : Coordinates → Ambient} {U : Set Coordinates}
-    (ho : IsOpen U) (hX : ContDiffOn ℝ ∞ X U)
-    (hi : ∀ u ∈ U, Function.Injective (fderiv ℝ X u)) :
-    volume {a : Ambient | ∃ u ∈ U, ¬ MorseAt (fun y => heightMap a (X y)) u} = 0 := by
-  let A := normalParams X
-  let S := {z ∈ normalDomain U | (fderiv ℝ A z).det = 0}
-  have hs : volume (A '' S) = 0 :=
-    addHaar_image_eq_zero_of_det_fderivWithin_eq_zero volume (fun z hz =>
-      (((normalParams_diff ho hX).contDiffAt
-        ((ho.preimage firstTwo.continuous).mem_nhds hz.1)).differentiableAt
-          (by simp : (∞ : WithTop ℕ∞) ≠ 0)).hasFDerivAt.hasFDerivWithinAt)
-      (fun _ hz => hz.2)
-  refine measure_mono_null ?_ hs
-  rintro a ⟨u, hu, ha⟩
-  change ¬ (_ → ∀ w, (∀ v, _) → w = 0) at ha
-  push Not at ha
-  obtain ⟨hc, w, hess, hw⟩ := ha
-  obtain ⟨s, hsa⟩ := height_critical_normal
-    ((hX.contDiffAt (ho.mem_nhds hu)).differentiableAt (by simp)) (hi u hu) a hc
-  let z : Ambient := ![u 0, u 1, s]
-  have hzu : firstTwo z = u := firstTwo_vec u s
-  have hza : A z = a := by simpa [A, normalParams, hzu, z] using hsa.symm
-  have hz : z ∈ normalDomain U := by simpa [normalDomain, hzu] using hu
-  refine ⟨z, ⟨hz, bad_height_singular ho hX z hz hw (by simpa only [hzu] using hi u hu) ?_⟩, hza⟩
-  simpa only [← hzu, ← hza] using hess
-
-private lemma good_height {M : Type} [TopologicalSpace M] [CompactSpace M]
-    [ChartedSpace Coordinates M] (e : M → Ambient) (he : SurfaceEmbedding e)
-    {V : Set Ambient} (hV : IsOpen V) (hne : V.Nonempty) :
-    ∃ a ∈ V, ∀ p : M, ∃ q : M, p ∈ (chartAt Coordinates q).source ∧
-      MorseAt (fun y => heightMap a (e ((chartAt Coordinates q).symm y)))
-        (chartAt Coordinates q p) := by
-  classical
-  let c := chartAt Coordinates (M := M)
-  obtain ⟨T, hT⟩ := isCompact_univ.elim_finite_subcover (fun q => (c q).source)
-    (fun q => (c q).open_source) (fun p _ => mem_iUnion.mpr ⟨p, mem_chart_source Coordinates p⟩)
-  let bad (q : T) : Set Ambient :=
-    {a | ∃ u ∈ (c q).target, ¬ MorseAt (fun y => heightMap a (e ((c q).symm y))) u}
-  have hm : volume (⋃ q : T, bad q) = 0 := measure_iUnion_null fun q =>
-    bad_height_null (c q).open_target (he.2.1 q) (he.2.2 q)
-  obtain ⟨a, haV, ha⟩ : (V \ ⋃ q : T, bad q).Nonempty := by
-    by_contra hn
-    have hsub : V ⊆ ⋃ q : T, bad q := fun a ha => by
-      by_contra hab
-      exact hn ⟨a, ha, hab⟩
-    exact (hV.measure_pos volume hne).ne'
-      (measure_mono_null hsub hm)
-  refine ⟨a, haV, fun p => ?_⟩
-  obtain ⟨q, hq⟩ := mem_iUnion.mp (hT (mem_univ p))
-  obtain ⟨hqT, hp⟩ := mem_iUnion.mp hq
-  refine ⟨q, hp, ?_⟩
-  by_contra hbad
-  exact ha (mem_iUnion.mpr ⟨⟨q, hqT⟩, (c q p), (c q).map_source hp, hbad⟩)
-
-private lemma regular_point {h : Ambient → ℝ} (hh : AmbientMorse h) :
-    ∃ p, fderiv ℝ h p ≠ 0 := by
-  by_contra hn
-  push Not at hn
-  have hz : (fderiv ℝ h) = fun _ => 0 := funext hn
-  have he := hh.2 0 (hn 0) (1 : Ambient)
-  have hone : (1 : Ambient) ≠ 0 := by
-    intro heq
-    have hcoord : (1 : ℝ) = 0 := congrFun heq 0
-    exact one_ne_zero hcoord
-  apply hone (he fun _ => ?_)
-  simp [hz]
-
-private lemma flatten_at {h : Ambient → ℝ} (hh : ContDiff ℝ ∞ h)
-    (p b v : Ambient) (hb : heightMap b = fderiv ℝ h p) (hv : heightMap b v = 1) :
-    ∃ (g : Ambient → Ambient) (W : Set Ambient),
-      IsOpen W ∧ 0 ∈ W ∧ ContDiffOn ℝ ∞ g W ∧
-      HasFDerivAt g (ContinuousLinearMap.id ℝ Ambient) 0 ∧
-      ∀ y ∈ W, h (g y) = h p + heightMap b y := by
-  let k : Ambient → Ambient :=
-    fun y => y + (h (p + y) - h p - heightMap b y) • v
-  have hk : ContDiff ℝ ∞ k := by unfold k; fun_prop
-  have hk0 : k 0 = 0 := by simp [k]
-  let I := ContinuousLinearEquiv.refl ℝ Ambient
-  have hk' : HasFDerivAt k (I : Ambient →L[ℝ] Ambient) 0 := by
-    have ht : HasFDerivAt (fun y : Ambient => p + y) (ContinuousLinearMap.id ℝ Ambient) 0 :=
-      (hasFDerivAt_id (0 : Ambient)).const_add p
-    have hcomp : HasFDerivAt (fun y => h (p + y)) (heightMap b) 0 := by
-      have hh' := (hh.differentiable (by simp) (p + (0 : Ambient))).hasFDerivAt
-      rw [hb]
-      simpa only [Function.comp_def, add_zero, ContinuousLinearMap.comp_id] using hh'.comp 0 ht
-    simpa [k, I] using (hasFDerivAt_id (0 : Ambient)).add
-      (((hcomp.sub_const (h p)).sub (heightMap b).hasFDerivAt).smul_const v)
-  have hks := hk.contDiffAt.hasStrictFDerivAt' hk' (by simp : (∞ : WithTop ℕ∞) ≠ 0)
-  let z := hks.toOpenPartialHomeomorph k
-  have htarget : 0 ∈ z.target := by
-    simpa only [hk0] using hks.image_mem_toOpenPartialHomeomorph_target
-  have hz0 : z.symm 0 = 0 := by
-    have h0 : z.symm (k 0) = (0 : Ambient) :=
-      z.left_inv hks.mem_toOpenPartialHomeomorph_source
-    simpa only [hk0] using h0
-  let W := z.target ∩ z.symm ⁻¹' {y | ‖(1 : Ambient →L[ℝ] Ambient) - fderiv ℝ k y‖ < 1}
-  have hko : IsOpen {y | ‖(1 : Ambient →L[ℝ] Ambient) - fderiv ℝ k y‖ < 1} :=
-    isOpen_lt ((continuous_const.sub (hk.continuous_fderiv (by simp))).norm) continuous_const
-  have hWo : IsOpen W := z.continuousOn_invFun.isOpen_inter_preimage z.open_target hko
-  have hW0 : 0 ∈ W := by
-    refine ⟨htarget, ?_⟩
-    change ‖(1 : Ambient →L[ℝ] Ambient) - fderiv ℝ k (z.symm 0)‖ < 1
-    rw [hz0, hk'.fderiv]
-    simp [I, ContinuousLinearMap.one_def]
-  let g : Ambient → Ambient := fun y => p + z.symm y
-  have hWc : ContDiffOn ℝ ∞ g W := by
-    intro y hy
-    have hn : ‖(1 : Ambient →L[ℝ] Ambient) - fderiv ℝ k (z.symm y)‖ < 1 := hy.2
-    have hu : IsUnit (fderiv ℝ k (z.symm y)) := by
-      simpa using isUnit_one_sub_of_norm_lt_one hn
-    obtain ⟨D, hD⟩ := hu
-    have hkd : HasFDerivAt z (ContinuousLinearEquiv.ofUnit D : Ambient →L[ℝ] Ambient)
-        (z.symm y) := by
-      rw [show (ContinuousLinearEquiv.ofUnit D : Ambient →L[ℝ] Ambient) = ↑D from rfl, hD]
-      exact (hk.differentiable (by simp) (z.symm y)).hasFDerivAt
-    have hc := z.contDiffAt_symm hy.1 hkd (hk.contDiffAt (x := z.symm y))
-    exact (contDiffAt_const.add hc).contDiffWithinAt
-  have hzi : HasFDerivAt z.symm (ContinuousLinearMap.id ℝ Ambient) 0 := by
-    have hs := hks.to_localInverse.hasFDerivAt
-    rw [hks.localInverse_def, hk0] at hs
-    exact hs
-  refine ⟨g, W, hWo, hW0, hWc, hzi.const_add p, fun y hy => ?_⟩
-  have hzy : k (z.symm y) = y := z.right_inv hy.1
-  have he := congrArg (heightMap b) hzy
-  change heightMap b (z.symm y + (h (p + z.symm y) - h p - heightMap b (z.symm y)) • v) =
-    heightMap b y at he
-  simp only [map_add, map_smul, hv, smul_eq_mul, mul_one] at he
-  change h (p + z.symm y) = h p + heightMap b y
-  linarith
-
-private lemma morseAt_affine (f : Coordinates → ℝ) {u : Coordinates} {s : ℝ}
-    (hs : s ≠ 0) (c : ℝ) (hf : ∀ᶠ y in 𝓝 u, DifferentiableAt ℝ f y)
-    (hm : MorseAt f u) : MorseAt (fun y => c + s * f y) u := by
-  let g := fun y => c + s * f y
-  have hD : fderiv ℝ g =ᶠ[𝓝 u] fun y => s • fderiv ℝ f y := by
-    filter_upwards [hf] with y hy
-    simpa [g, smul_eq_mul] using ((hy.hasFDerivAt.const_smul s).const_add c).fderiv
-  have hDD : fderiv ℝ (fderiv ℝ g) u = s • fderiv ℝ (fderiv ℝ f) u := by
-    rw [hD.fderiv_eq]
-    exact congrFun (fderiv_const_smul_field (𝕜 := ℝ) (f := fderiv ℝ f) s) u
-  intro hc w hw
-  have hc' : s • fderiv ℝ f u = 0 := hD.eq_of_nhds.symm.trans hc
-  refine hm ((smul_eq_zero.mp hc').resolve_left hs) w fun v => ?_
-  have h : fderiv ℝ (fderiv ℝ g) u v w = 0 := hw v
-  rw [hDD] at h
-  exact (mul_eq_zero.mp h).resolve_left hs
-
-private noncomputable def heightChange (b v a : Ambient) : Ambient →L[ℝ] Ambient :=
-  ContinuousLinearMap.id ℝ Ambient + (heightMap (a - b)).smulRight v
-
-private lemma heightChange_continuous (b v : Ambient) : Continuous (heightChange b v) := by
-  have hc : Continuous (fun a => heightMap (a - b)) := by fun_prop
-  have hsm := ((ContinuousLinearMap.smulRightL ℝ Ambient Ambient).flip v).continuous.comp hc
-  exact continuous_const.add hsm
-
-private lemma heightChange_apply {b v a : Ambient} (hv : heightMap b v = 1) (y : Ambient) :
-    heightMap b (heightChange b v a y) = heightMap a y := by
-  simp [heightChange, hv]
-
-private lemma small_change_injective {s t : ℝ} (hs : 0 < s) (ht : t ∈ Icc (0 : ℝ) 1)
-    {d q : Ambient} (hq : ‖q‖ ≤ (s / 2) * ‖d‖)
-    (he : (1 - t + t * s) • d + t • q = 0) : d = 0 := by
-  have hcoeff : 0 ≤ 1 - t + t * s := by nlinarith [mul_nonneg ht.1 hs.le, ht.2]
-  have hpos : 0 < 1 - t + t * s / 2 := by
-    rcases eq_or_lt_of_le ht.1 with h | h
-    · simp [← h]
-    · have ht1 := ht.2
-      nlinarith [mul_pos h hs]
-  have hn : (1 - t + t * s) * ‖d‖ ≤ t * ((s / 2) * ‖d‖) := by
-    calc
-      (1 - t + t * s) * ‖d‖ = ‖(1 - t + t * s) • d‖ := by
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hcoeff]
-      _ = ‖t • q‖ := by rw [eq_neg_of_add_eq_zero_left he, norm_neg]
-      _ = t * ‖q‖ := by rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg ht.1]
-      _ ≤ _ := mul_le_mul_of_nonneg_left hq ht.1
-  by_contra hd
-  have hnd : 0 < ‖d‖ := norm_pos_iff.mpr hd
-  nlinarith [mul_pos hpos hnd]
-
-private lemma isotopy_in_ball {M : Type} [TopologicalSpace M] [CompactSpace M]
-    [ChartedSpace Coordinates M] (e : M → Ambient) (he : SurfaceEmbedding e)
-    (P : Ambient → Ambient) {r s : ℝ} (hs : 0 < s)
-    (hsr : ∀ p, s • e p ∈ ball (0 : Ambient) r)
-    (hP : ContDiffOn ℝ ∞ P (ball (0 : Ambient) r))
-    (hbound : ∀ y ∈ ball (0 : Ambient) r, ‖fderiv ℝ P y‖ ≤ 1 / 2) :
-    SmoothIsotopy e (fun t p => (1 - t + t * s) • e p + t • P (s • e p)) := by
-  let T : Set Ambient := (fun x : Ambient => s • x) ⁻¹' ball (0 : Ambient) r
-  let Pₛ : Ambient → Ambient := fun x => P (s • x)
-  let G : ℝ → Ambient → Ambient := fun t y => (1 - t + t * s) • y + t • Pₛ y
-  have hTo : IsOpen T := isOpen_ball.preimage (continuous_const_smul s)
-  have hPc : ContDiffOn ℝ ∞ Pₛ T :=
-    hP.comp (contDiff_id.const_smul s).contDiffOn (fun _ hy => hy)
-  have hG (t : ℝ) : ContDiffOn ℝ ∞ (G t) T := by unfold G; fun_prop
-  have hmem : MapsTo e univ T := fun p _ => hsr p
-  have hPd (y : Ambient) (hy : y ∈ ball (0 : Ambient) r) :
-      DifferentiableAt ℝ P y :=
-    (hP.contDiffAt (isOpen_ball.mem_nhds hy)).differentiableAt (by simp)
-  have hGi (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : InjOn (G t) T := by
-    intro x hx y hy hxy
-    have hb : ‖Pₛ x - Pₛ y‖ ≤ (s / 2) * ‖x - y‖ := by
-      calc
-        ‖Pₛ x - Pₛ y‖ ≤ (1 / 2) * ‖s • x - s • y‖ :=
-          Convex.norm_image_sub_le_of_norm_fderiv_le hPd hbound (convex_ball _ _) hy hx
-        _ = _ := by rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_of_pos hs]; ring
-    apply sub_eq_zero.mp (small_change_injective hs ht hb ?_)
-    have hd : G t x - G t y = 0 := sub_eq_zero.mpr hxy
-    simpa only [G, add_sub_add_comm, ← smul_sub] using hd
-  have hGdi (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (x : Ambient) (hx : x ∈ T) :
-      Function.Injective (fderiv ℝ (G t) x) := by
-    have hD := (((hPd _ hx).hasFDerivAt.comp x ((hasFDerivAt_id x).const_smul s)).const_smul t)
-    have hGD : HasFDerivAt (G t)
-        ((1 - t + t * s) • ContinuousLinearMap.id ℝ Ambient +
-          t • (fderiv ℝ P (s • x)).comp (s • ContinuousLinearMap.id ℝ Ambient)) x :=
-      ((hasFDerivAt_id x).const_smul (1 - t + t * s)).add hD
-    rw [hGD.fderiv]
+-- Complete a surjective differential by coordinates on its kernel.
+private lemma complete_map (A : X × P →L[ℝ] Y) (ha : Function.Surjective A)
+    (hd : finrank ℝ X = finrank ℝ Y) :
+    ∃ L : X × P →L[ℝ] P, ∃ e : (X × P) ≃L[ℝ] (Y × P), A.prod L = e.toContinuousLinearMap := by
+  let K := LinearMap.ker A.toLinearMap
+  have hk : finrank ℝ K = finrank ℝ P := by
+    have h := LinearMap.finrank_range_add_finrank_ker A.toLinearMap
+    rw [LinearMap.range_eq_top.mpr ha, finrank_top, finrank_prod, hd] at h
+    exact Nat.add_left_cancel h
+  let j : K ≃ₗ[ℝ] P := LinearEquiv.ofFinrankEq _ _ hk
+  obtain ⟨l, hl⟩ := j.toLinearMap.exists_extend
+  let L := l.toContinuousLinearMap
+  have hi : Function.Injective (A.prod L).toLinearMap := by
     apply (injective_iff_map_eq_zero _).mpr
-    intro d hd
-    change (1 - t + t * s) • d + t • fderiv ℝ P (s • x) (s • d) = 0 at hd
-    refine small_change_injective hs ht ?_ hd
-    calc
-      ‖fderiv ℝ P (s • x) (s • d)‖ ≤ ‖fderiv ℝ P (s • x)‖ * ‖s • d‖ :=
-        (fderiv ℝ P (s • x)).le_opNorm _
-      _ ≤ (1 / 2) * ‖s • d‖ := mul_le_mul_of_nonneg_right (hbound _ hx) (norm_nonneg _)
-      _ = _ := by rw [norm_smul, Real.norm_eq_abs, abs_of_pos hs]; ring
-  change SmoothIsotopy e (fun t => G t ∘ e)
-  refine ⟨?_, ?_, ?_⟩
-  · funext p
-    simp [G]
-  · intro t ht
-    have hcont : Continuous (G t ∘ e) :=
-      continuousOn_univ.mp ((hG t).continuousOn.comp he.1.continuous.continuousOn hmem)
-    have hinj : Function.Injective (G t ∘ e) :=
-      fun x y hxy => he.1.injective (hGi t ht (hsr x) (hsr y) hxy)
-    refine ⟨(hcont.isClosedEmbedding hinj).isEmbedding, ?_, ?_⟩
-    · intro q
-      exact (hG t).comp (he.2.1 q) (fun x _ => hsr ((chartAt Coordinates q).symm x))
-    · intro q x hx
-      let c := chartAt Coordinates q
-      let X := e ∘ c.symm
-      have hDX : DifferentiableAt ℝ X x :=
-        ((he.2.1 q).contDiffAt (c.open_target.mem_nhds hx)).differentiableAt (by simp)
-      have hDG : DifferentiableAt ℝ (G t) (X x) :=
-        ((hG t).contDiffAt (hTo.mem_nhds (hsr (c.symm x)))).differentiableAt (by simp)
-      change Function.Injective (fderiv ℝ (G t ∘ X) x)
-      rw [(hDG.hasFDerivAt.comp x hDX.hasFDerivAt).fderiv]
-      exact (hGdi t ht (X x) (hsr (c.symm x))).comp (he.2.2 q x hx)
-  · intro q
-    let c := chartAt Coordinates q
-    let S := Icc (0 : ℝ) 1 ×ˢ c.target
-    let X := fun z : ℝ × Coordinates => e (c.symm z.2)
-    have hX : ContDiffOn ℝ ∞ X S :=
-      (he.2.1 q).comp contDiff_snd.contDiffOn (fun _ hz => hz.2)
-    have hPX : ContDiffOn ℝ ∞ (fun z : ℝ × Coordinates => Pₛ (X z)) S :=
-      hPc.comp hX (fun y _ => hsr (c.symm y.2))
-    change ContDiffOn ℝ ∞
-      (fun z : ℝ × Coordinates => (1 - z.1 + z.1 * s) • X z + z.1 • Pₛ (X z)) S
-    have ht : ContDiffOn ℝ ∞ (fun z : ℝ × Coordinates => z.1) S := contDiff_fst.contDiffOn
-    have hc : ContDiffOn ℝ ∞ (fun z : ℝ × Coordinates => 1 - z.1 + z.1 * s) S := by
-      fun_prop
-    exact (hc.smul hX).add (ht.smul hPX)
+    intro v hv
+    change (A v, l v) = (0, 0) at hv
+    let k : K := ⟨v, congrArg Prod.fst hv⟩
+    have he : j k = 0 := by
+      change j.toLinearMap k = 0
+      rw [← hl]
+      exact congrArg Prod.snd hv
+    exact congrArg Subtype.val (j.injective (he.trans (map_zero j).symm))
+  have hb := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (by rw [finrank_prod, finrank_prod, hd]) (f := (A.prod L).toLinearMap)).mp hi
+  exact ⟨L, (LinearEquiv.ofBijective _ ⟨hi, hb⟩).toContinuousLinearEquiv, rfl⟩
 
-private theorem solve {M : Type} [TopologicalSpace M] [CompactSpace M]
-    [ChartedSpace Coordinates M] (e : M → Ambient) (he : SurfaceEmbedding e)
-    (h : Ambient → ℝ) (hh : AmbientMorse h) :
-    ∃ F : ℝ → M → Ambient, SmoothIsotopy e F ∧ SurfaceMorse (h ∘ F 1) := by
-  obtain ⟨p, hp⟩ := regular_point hh
-  obtain ⟨b, hb⟩ := heightMap_surjective (fderiv ℝ h p)
-  obtain ⟨w, hw⟩ : ∃ w : Ambient, heightMap b w ≠ 0 := by
-    by_contra hn
-    push Not at hn
-    exact hp (hb.symm.trans (ContinuousLinearMap.ext hn))
-  let v := (heightMap b w)⁻¹ • w
-  have hv : heightMap b v = 1 := by simp [v, hw]
-  obtain ⟨g, W, hW, hW0, hg, hg', hflat⟩ := flatten_at hh.1 p b v hb hv
-  let V := {a : Ambient | ‖heightChange b v a - ContinuousLinearMap.id ℝ Ambient‖ < 1 / 4}
-  have hVo : IsOpen V := isOpen_lt (((heightChange_continuous b v).sub continuous_const).norm)
-    continuous_const
-  have hbV : b ∈ V := by simp [V, heightChange]
-  obtain ⟨a, haV, ha⟩ := good_height e he hVo ⟨b, hbV⟩
-  let B := heightChange b v a
-  let U : Set Ambient := B ⁻¹' W
-  have hU : IsOpen U := hW.preimage B.continuous
-  have hU0 : 0 ∈ U := by simpa [U] using hW0
-  let P : Ambient → Ambient := fun y => g (B y) - y
-  have hP : ContDiffOn ℝ ∞ P U :=
-    (hg.comp B.contDiff.contDiffOn (fun _ hy => hy)).sub contDiff_id.contDiffOn
-  have hP0 : fderiv ℝ P 0 = B - ContinuousLinearMap.id ℝ Ambient := by
-    have hgc : HasFDerivAt g (ContinuousLinearMap.id ℝ Ambient) (B 0) := by simpa using hg'
-    have hd := ((hgc.comp 0 B.hasFDerivAt).sub (hasFDerivAt_id 0)).fderiv
-    change fderiv ℝ P 0 = (ContinuousLinearMap.id ℝ Ambient).comp B -
-      ContinuousLinearMap.id ℝ Ambient at hd
-    simpa only [ContinuousLinearMap.id_comp] using hd
-  have hsmall : {y | ‖fderiv ℝ P y‖ < (1 / 2 : ℝ)} ∈ 𝓝 (0 : Ambient) := by
-    have hc := (hP.contDiffAt (hU.mem_nhds hU0)).continuousAt_fderiv
-      (by simp : (∞ : WithTop ℕ∞) ≠ 0)
-    refine hc.norm (gt_mem_nhds ?_)
-    change ‖fderiv ℝ P 0‖ < 1 / 2
-    rw [hP0]
-    exact lt_trans haV (by norm_num)
-  obtain ⟨r, hr, hrsub⟩ := Metric.mem_nhds_iff.mp (inter_mem (hU.mem_nhds hU0) hsmall)
-  obtain ⟨R, hR, hRe⟩ := (isCompact_range he.1.continuous).isBounded.exists_pos_norm_lt
-  let s := r / R
-  have hs : 0 < s := div_pos hr hR
-  have hsr (x : M) : s • e x ∈ ball (0 : Ambient) r := by
-    have h := hRe (e x) (mem_range_self x)
-    rw [mem_ball, dist_zero_right, norm_smul, Real.norm_eq_abs, abs_of_pos hs]
-    calc
-      s * ‖e x‖ < s * R := mul_lt_mul_of_pos_left h hs
-      _ = r := div_mul_cancel₀ r hR.ne'
-  let F : ℝ → M → Ambient := fun t x => (1 - t + t * s) • e x + t • P (s • e x)
-  have hF : SmoothIsotopy e F :=
-    isotopy_in_ball e he P hs hsr (hP.mono fun y hy => (hrsub hy).1)
-      (fun y hy => (hrsub hy).2.le)
-  have hEnd (x : M) : h (F 1 x) = h p + s * heightMap a (e x) := by
-    have h1 : F 1 x = g (B (s • e x)) := by simp [F, P]
-    have hx : B (s • e x) ∈ W := (hrsub (hsr x)).1
-    rw [h1, hflat _ hx, heightChange_apply hv, map_smul, smul_eq_mul]
-  refine ⟨F, hF, ?_, ?_⟩
-  · intro q
-    exact hh.1.comp_contDiffOn ((hF.2.1 1 (by simp)).2.1 q)
-  · intro x
-    obtain ⟨q, hq, hm⟩ := ha x
-    refine ⟨q, hq, ?_⟩
-    let c := chartAt Coordinates q
-    have heq : (h ∘ F 1) ∘ c.symm =
-        fun y => h p + s * heightMap a (e (c.symm y)) := funext fun y => hEnd (c.symm y)
-    change MorseAt ((h ∘ F 1) ∘ c.symm) (c x)
-    rw [heq]
-    apply morseAt_affine _ hs.ne' _ _ hm
-    filter_upwards [c.open_target.mem_nhds (c.map_source hq)] with y hy
-    exact (heightMap a).differentiableAt.comp y
-      (((he.2.1 q).contDiffAt (c.open_target.mem_nhds hy)).differentiableAt (by simp))
+variable [MeasurableSpace P] [BorelSpace P] (μ : Measure P) [μ.IsAddHaarMeasure]
 
-end OMA.P_mo_398277
+-- In a level-set chart, a missing tangent direction forces the parameter
+-- projection to have zero determinant. Apply the equal-dimensional Sard lemma.
+omit [FiniteDimensional ℝ X] [FiniteDimensional ℝ Y] in
+private lemma critical_image (G : X × P → Y) (s : Set (X × P))
+    (hg : ∀ z ∈ s, DifferentiableAt ℝ G z)
+    (hb : ∀ z ∈ s, ∃ b : P, ∀ v : X, fderiv ℝ G z (v, b) ≠ 0)
+    (r : P → X × P) (t : Set P) (ht : ∀ p ∈ t, r p ∈ s ∧
+      DifferentiableAt ℝ r p ∧ (∀ᶠ q in 𝓝 p, G (r q) = 0)) :
+    μ ((Prod.snd ∘ r) '' t) = 0 := by
+  let B := ContinuousLinearMap.snd ℝ X P
+  refine addHaar_image_eq_zero_of_det_fderivWithin_eq_zero μ
+    (f' := fun p => B.comp (fderiv ℝ r p)) ?_ ?_
+  · intro p hp
+    exact (B.hasFDerivAt.comp p (ht p hp).2.1.hasFDerivAt).hasFDerivWithinAt
+  intro p hp
+  obtain ⟨hs, hr, he⟩ := ht p hp
+  have hz := ((hg _ hs).hasFDerivAt.comp p hr.hasFDerivAt).unique
+    ((hasFDerivAt_const (𝕜 := ℝ) (0 : Y) p).congr_of_eventuallyEq he)
+  obtain ⟨b, h⟩ := hb _ hs
+  by_contra hn
+  let T := (B.comp (fderiv ℝ r p)).toLinearMap
+  have hu : IsUnit T := (LinearMap.isUnit_iff_isUnit_det T).mpr (isUnit_iff_ne_zero.mpr hn)
+  obtain ⟨w, hw⟩ := ((Module.End.isUnit_iff T).mp hu).2 b
+  change (fderiv ℝ r p w).2 = b at hw
+  apply h (fderiv ℝ r p w).1
+  rw [← hw, Prod.mk.eta]
+  exact DFunLike.congr_fun hz w
+
+private lemma local_null (G : X × P → Y) (s : Set (X × P))
+    (hd : finrank ℝ X = finrank ℝ Y)
+    (hg : ∀ z ∈ s, ContDiffAt ℝ 1 G z)
+    (hz : ∀ z ∈ s, G z = 0)
+    (ha : ∀ z ∈ s, Function.Surjective (fderiv ℝ G z))
+    (hb : ∀ z ∈ s, ∃ b : P, ∀ v : X, fderiv ℝ G z (v, b) ≠ 0)
+    (z : X × P) (h : z ∈ s) :
+    ∃ u ∈ 𝓝 z, μ (Prod.snd '' (s ∩ u)) = 0 := by
+  let := FiniteDimensional.complete ℝ (X × P)
+  obtain ⟨L, e, he⟩ := complete_map _ (ha z h) hd
+  let H : X × P → Y × P := fun x => (G x, L x)
+  have hH : ContDiffAt ℝ 1 H z := (hg z h).prodMk L.contDiff.contDiffAt
+  have hD : HasFDerivAt H (e : X × P →L[ℝ] Y × P) z := by
+    rw [← he]
+    exact ((hg z h).differentiableAt one_ne_zero).hasFDerivAt.prodMk L.hasFDerivAt
+  have hs := hH.hasStrictFDerivAt' hD one_ne_zero
+  let r : P → X × P := fun p => hs.localInverse H e z (0, p)
+  have heq : H z = (0, L z) := Prod.ext (hz z h) rfl
+  have hc : ContinuousAt (fun p : P => ((0 : Y), p)) (L z) := by fun_prop
+  have hr : ContDiffAt ℝ 1 r (L z) := by
+    have hI := hH.to_localInverse hD one_ne_zero
+    rw [heq] at hI
+    exact hI.comp _ (contDiffAt_const.prodMk contDiffAt_id)
+  have hzero : ∀ᶠ p in 𝓝 (L z), G (r p) = 0 := by
+    have hR := hs.eventually_right_inverse
+    rw [heq] at hR
+    exact (hc.eventually hR).mono fun _ hp => congrArg Prod.fst hp
+  have hev : ∀ᶠ x in 𝓝 z, (x ∈ s → r (L x) = x) ∧ DifferentiableAt ℝ r (L x) ∧
+      (∀ᶠ q in 𝓝 (L x), G (r q) = 0) := by
+    filter_upwards [hs.eventually_left_inverse, L.continuous.continuousAt.eventually
+      ((hr.eventually (by simp)).and hzero.eventually_nhds)] with x hx hx'
+    refine ⟨fun hxs => ?_, hx'.1.differentiableAt one_ne_zero, hx'.2⟩
+    unfold r
+    rw [show (0, L x) = H x from Prod.ext (hz x hxs).symm rfl]
+    exact hx
+  obtain ⟨u, hu, hmem⟩ := eventually_iff_exists_mem.mp hev
+  refine ⟨u, hu, measure_mono_null ?_ (critical_image μ G s
+    (fun x hx => (hg x hx).differentiableAt one_ne_zero) hb r (L '' (s ∩ u)) ?_)⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨L x, mem_image_of_mem _ hx, congrArg Prod.snd ((hmem x hx.2).1 hx.1)⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨by rw [(hmem x hx.2).1 hx.1]; exact hx.1, (hmem x hx.2).2⟩
+
+private lemma projection_null (G : X × P → Y) (s : Set (X × P))
+    (hd : finrank ℝ X = finrank ℝ Y)
+    (hg : ∀ z ∈ s, ContDiffAt ℝ 1 G z)
+    (hz : ∀ z ∈ s, G z = 0)
+    (ha : ∀ z ∈ s, Function.Surjective (fderiv ℝ G z))
+    (hb : ∀ z ∈ s, ∃ b : P, ∀ v : X, fderiv ℝ G z (v, b) ≠ 0) :
+    μ (Prod.snd '' s) = 0 := by
+  let := FiniteDimensional.proper ℝ (X × P)
+  choose U hu hμ using fun z : s => local_null μ G s hd hg hz ha hb z z.property
+  obtain ⟨a, hac, hcov⟩ := (HereditarilyLindelofSpace.isLindelof s).elim_countable_subcover
+    (fun z => interior (U z)) (fun _ => isOpen_interior)
+    (fun x hx => mem_iUnion.mpr ⟨⟨x, hx⟩, mem_interior_iff_mem_nhds.mpr (hu ⟨x, hx⟩)⟩)
+  refine measure_mono_null (t := ⋃ i ∈ a, Prod.snd '' (s ∩ U i)) ?_
+    ((measure_biUnion_null_iff hac).mpr fun i _ => hμ i)
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp (hcov hx)
+  exact mem_iUnion₂.mpr ⟨i, hi, x, ⟨hx, interior_subset hxi⟩, rfl⟩
+
+-- A family of covectors spanning every direction fills the dual space.
+omit [MeasurableSpace P] [BorelSpace P] [FiniteDimensional ℝ P] in
+private lemma onto_cov (A : P →L[ℝ] Cov X)
+    (h : ∀ w : X, (∀ b, A b w = 0) → w = 0) : Function.Surjective A := by
+  let R := LinearMap.range A.toLinearMap
+  let J : X →L[ℝ] Cov R := (R.subtypeL : R →L[ℝ] Cov X).flip
+  have hi : Function.Injective J.toLinearMap := by
+    apply (injective_iff_map_eq_zero _).mpr
+    intro w hw
+    exact h w fun b => DFunLike.congr_fun hw (⟨A b, b, rfl⟩ : R)
+  have hd := LinearMap.finrank_le_finrank_of_injective hi
+  rw [dim_cov] at hd
+  apply (LinearMap.range_eq_top (f := A.toLinearMap)).mp
+  exact Submodule.eq_top_of_finrank_eq (le_antisymm R.finrank_le (dim_cov.trans_le hd))
+
+abbrev Param := (Ambient →L[ℝ] Ambient) × Ambient
+
+def lin (a : Param) : Ambient →L[ℝ] Ambient := ContinuousLinearMap.id ℝ Ambient + a.1
+def move (a : Param) (y : Ambient) : Ambient := lin a y + a.2
+
+private lemma lin_inj {a : Param} (ha : ‖a‖ < 1) : Function.Injective (lin a) := by
+  apply (injective_iff_map_eq_zero _).mpr
+  intro y hy
+  by_contra hn
+  have he : a.1 y = -y := eq_neg_of_add_eq_zero_right hy
+  have h := a.1.le_opNorm y
+  rw [he, norm_neg] at h
+  exact (not_lt.mpr h) (mul_lt_of_lt_one_left (norm_pos_iff.mpr hn)
+    ((norm_fst_le a).trans_lt ha))
+
+private lemma move_deriv (a : Param) (y : Ambient) :
+    HasFDerivAt (move a) (lin a) y := (lin a).hasFDerivAt.add_const _
+
+def grad (e : Coordinates → Ambient) (h : Ambient → ℝ)
+    (z : Coordinates × Param) : Cov Coordinates :=
+  (fderiv ℝ h (move z.2 (e z.1))).comp ((lin z.2).comp (fderiv ℝ e z.1))
+
+private lemma two_le_inf : (1 : ℕ∞ω) + 1 ≤ ∞ :=
+  add_le_add (show (1 : ℕ∞ω) ≤ ∞ by simp) (le_refl 1)
+
+private lemma grad_smooth {e : Coordinates → Ambient} {h : Ambient → ℝ}
+    (hh : AmbientMorse h) (z : Coordinates × Param) (he : ContDiffAt ℝ ∞ e z.1) :
+    ContDiffAt ℝ 1 (grad e h) z := by
+  have hL : ContDiffAt ℝ 1 (fun x : Coordinates × Param => lin x.2) z := by
+    unfold lin
+    fun_prop
+  have hy : ContDiffAt ℝ 1 (fun x : Coordinates × Param => move x.2 (e x.1)) z :=
+    (hL.clm_apply ((he.of_le (by simp)).comp z contDiffAt_fst)).add
+      (contDiffAt_snd.comp z contDiffAt_snd)
+  exact ((hh.1.contDiffAt.fderiv_right (m := 1) two_le_inf).comp z hy).clm_comp
+    (hL.clm_comp ((he.fderiv_right (m := 1) two_le_inf).comp z contDiffAt_fst))
+
+-- Vary the affine map while holding the chart point fixed.
+private lemma grad_param {e : Coordinates → Ambient} {h : Ambient → ℝ}
+    (hh : AmbientMorse h) (x : Coordinates) (he : ContDiffAt ℝ ∞ e x)
+    (a b : Param) (w : Coordinates) :
+    fderiv ℝ (grad e h) (x, a) (0, b) w =
+      fderiv ℝ h (move a (e x)) (b.1 (fderiv ℝ e x w)) +
+      fderiv ℝ (fderiv ℝ h) (move a (e x)) (b.1 (e x) + b.2)
+        (lin a (fderiv ℝ e x w)) := by
+  let B : Ambient → Param →L[ℝ] Ambient := fun y =>
+    (ContinuousLinearMap.apply ℝ Ambient y).comp
+      (ContinuousLinearMap.fst ℝ (Ambient →L[ℝ] Ambient) Ambient)
+  have hL (v : Ambient) : HasFDerivAt (fun p : Param => lin p v) (B v) a :=
+    (B v).hasFDerivAt.const_add v
+  have hy := (hL (e x)).add (hasFDerivAt_snd (𝕜 := ℝ) (p := a))
+  have hdh : DifferentiableAt ℝ (fderiv ℝ h) (move a (e x)) :=
+    (hh.1.contDiffAt.fderiv_right (m := 1) two_le_inf).differentiableAt one_ne_zero
+  have h₁ := (hdh.hasFDerivAt.comp a hy).clm_apply (hL (fderiv ℝ e x w))
+  have h₂ := (ContinuousLinearMap.apply ℝ ℝ w).hasFDerivAt.comp a
+    (((grad_smooth hh (x, a) he).differentiableAt one_ne_zero).hasFDerivAt.comp a
+      (hasFDerivAt_prodMk_right (𝕜 := ℝ) x a))
+  exact DFunLike.congr_fun (h₂.unique h₁) b
+
+private lemma grad_onto {e : Coordinates → Ambient} {h : Ambient → ℝ}
+    (hh : AmbientMorse h) (x : Coordinates) (he : ContDiffAt ℝ ∞ e x)
+    (hi : Function.Injective (fderiv ℝ e x)) (a : Param) (ha : ‖a‖ < 1) :
+    Function.Surjective ((fderiv ℝ (grad e h) (x, a)).comp
+      (ContinuousLinearMap.inr ℝ Coordinates Param)) := by
+  apply onto_cov
+  intro w hw
+  have hvar (b : Param) := (grad_param hh x he a b w).symm.trans (hw b)
+  apply hi
+  rw [map_zero]
+  by_cases hc : fderiv ℝ h (move a (e x)) = 0
+  · apply lin_inj ha
+    rw [map_zero]
+    apply hh.2 _ hc
+    intro v
+    simpa [hc] using hvar (0, v)
+  by_contra hn
+  obtain ⟨φ, hφ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hn
+  apply hc
+  ext v
+  let B := φ.smulRight v
+  simpa [B, hφ] using hvar (B, -B (e x))
+
+private lemma grad_eq {e : Coordinates → Ambient} {h : Ambient → ℝ}
+    (hh : AmbientMorse h) (x : Coordinates) (he : ContDiffAt ℝ ∞ e x) (a : Param) :
+    fderiv ℝ (h ∘ move a ∘ e) x = grad e h (x, a) :=
+  (((hh.1.differentiable (by simp)) _).hasFDerivAt.comp x
+    ((move_deriv a _).comp x (he.differentiableAt (by simp)).hasFDerivAt)).fderiv
+
+def bad (e : Coordinates → Ambient) (h : Ambient → ℝ) (U : Set Coordinates) :
+    Set (Coordinates × Param) :=
+  {z | z.1 ∈ U ∧ ‖z.2‖ < 1 ∧ ¬ MorseAt (h ∘ move z.2 ∘ e) z.1}
+
+private lemma chart_null (ν : Measure Param) [ν.IsAddHaarMeasure]
+    {e : Coordinates → Ambient} {h : Ambient → ℝ} {U : Set Coordinates}
+    (ho : IsOpen U) (he : ContDiffOn ℝ ∞ e U)
+    (hi : ∀ x ∈ U, Function.Injective (fderiv ℝ e x)) (hh : AmbientMorse h) :
+    ν (Prod.snd '' bad e h U) = 0 := by
+  have hs (x) (hx : x ∈ U) := he.contDiffAt (ho.mem_nhds hx)
+  refine projection_null ν (grad e h) _ dim_cov.symm ?_ ?_ ?_ ?_
+  · rintro ⟨x, a⟩ hx
+    exact grad_smooth hh _ (hs x hx.1)
+  · rintro ⟨x, a⟩ ⟨hx, _, hm⟩
+    rw [← grad_eq hh x (hs x hx)]
+    exact of_not_not fun hn => hm (fun hzero => (hn hzero).elim)
+  · rintro ⟨x, a⟩ ⟨hx, ha, _⟩ y
+    obtain ⟨b, hb⟩ := grad_onto hh x (hs x hx) (hi x hx) a ha y
+    exact ⟨(0, b), hb⟩
+  rintro ⟨x, a⟩ ⟨hx, ha, hm⟩
+  change ¬ MorseAt (h ∘ move a ∘ e) x at hm
+  unfold MorseAt at hm
+  push Not at hm
+  obtain ⟨_, w, hw, hn⟩ := hm
+  obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := ℝ) hn
+  obtain ⟨b, hb⟩ := grad_onto hh x (hs x hx) (hi x hx) a ha φ
+  have hder := ((grad_smooth hh (x, a) (hs x hx)).differentiableAt one_ne_zero).hasFDerivAt.comp x
+    (hasFDerivAt_prodMk_left (𝕜 := ℝ) x a)
+  have hd := (hder.congr_of_eventuallyEq (f₁ := fderiv ℝ (h ∘ move a ∘ e))
+    ((ho.eventually_mem hx).mono fun y hy => grad_eq hh y (hs y hy) a)).fderiv
+  refine ⟨b, fun v hv => hφ ?_⟩
+  have hvw := hw v
+  rw [hd] at hvw
+  let D := fderiv ℝ (grad e h) (x, a)
+  change D (v, 0) w = 0 at hvw
+  change D (0, b) = φ at hb
+  change D (v, b) = 0 at hv
+  rw [show (v, b) = (v, (0 : Param)) + (0, b) by simp, map_add, hb] at hv
+  have hval := DFunLike.congr_fun hv w
+  simpa [hvw] using hval
+
+end SurfacePerturbation
+
+open SurfacePerturbation
 
 theorem OMA.solution : type_of% @OMA.S_mo_398277.main := by
   intro M _ _ _ _ e he h hh
-  exact OMA.P_mo_398277.solve e he h hh
+  let ν : Measure Param := Measure.addHaar
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
+    (fun q : M => (chartAt Coordinates q).source) (fun q => (chartAt Coordinates q).open_source)
+    (fun x _ => mem_iUnion.mpr ⟨x, mem_chart_source Coordinates x⟩)
+  let B (q : M) := Prod.snd '' bad (e ∘ (chartAt Coordinates q).symm) h
+    (chartAt Coordinates q).target
+  have hB : ν (⋃ q ∈ (t : Set M), B q) = 0 :=
+    (measure_biUnion_null_iff t.countable_toSet).mpr fun q _ =>
+      chart_null ν (chartAt Coordinates q).open_target (he.2.1 q) (he.2.2 q) hh
+  obtain ⟨a, ha, hex⟩ : ∃ a : Param, ‖a‖ < 1 ∧ a ∉ ⋃ q ∈ (t : Set M), B q := by
+    by_contra! hsub
+    have hs : Metric.ball (0 : Param) 1 ⊆ ⋃ q ∈ (t : Set M), B q :=
+      fun p hp => hsub p (by simpa using hp)
+    exact (Metric.measure_ball_pos ν (0 : Param) one_pos).ne' (measure_mono_null hs hB)
+  let F : ℝ → M → Ambient := fun r => move (r • a) ∘ e
+  have hemb (r : ℝ) (hr : r ∈ Icc (0 : ℝ) 1) : SurfaceEmbedding (F r) := by
+    have har : ‖r • a‖ < 1 := by
+      rw [norm_smul, Real.norm_of_nonneg hr.1]
+      exact (mul_le_of_le_one_left (norm_nonneg a) hr.2).trans_lt ha
+    have hm : ContDiff ℝ ∞ (move (r • a)) := (lin (r • a)).contDiff.add contDiff_const
+    refine ⟨((hm.continuous.comp he.1.continuous).isClosedEmbedding ?_).isEmbedding,
+      fun q => hm.comp_contDiffOn (he.2.1 q), ?_⟩
+    · intro x y hxy
+      exact he.1.injective (lin_inj har (add_right_cancel hxy))
+    · intro q x hx
+      have hd := ((he.2.1 q).contDiffAt ((chartAt Coordinates q).open_target.mem_nhds hx))
+        |>.differentiableAt (by simp)
+      rw [show F r ∘ (chartAt Coordinates q).symm =
+        move (r • a) ∘ (e ∘ (chartAt Coordinates q).symm) from rfl,
+        ((move_deriv (r • a) _).comp x hd.hasFDerivAt).fderiv]
+      exact (lin_inj har).comp (he.2.2 q x hx)
+  refine ⟨F, ⟨?_, hemb, ?_⟩, fun q => hh.1.comp_contDiffOn
+    ((hemb 1 (right_mem_Icc.mpr zero_le_one)).2.1 q), ?_⟩
+  · ext x i
+    simp [F, move, lin]
+  · intro q
+    have hy : ContDiffOn ℝ ∞ (fun z : ℝ × Coordinates =>
+        e ((chartAt Coordinates q).symm z.2)) (Icc (0 : ℝ) 1 ×ˢ (chartAt Coordinates q).target) :=
+      (he.2.1 q).comp contDiffOn_snd (fun _ hx => hx.2)
+    have hl : ContDiff ℝ ∞ (fun z : ℝ × Coordinates => lin (z.1 • a)) := by
+      unfold lin
+      fun_prop
+    exact (hl.contDiffOn.clm_apply hy).add
+      (show ContDiff ℝ ∞ (fun z : ℝ × Coordinates => (z.1 • a).2) by fun_prop).contDiffOn
+  · intro p
+    obtain ⟨q, hq, hp⟩ := mem_iUnion₂.mp (ht (mem_univ p))
+    refine ⟨q, hp, ?_⟩
+    have hF : F 1 = move a ∘ e := by simp [F]
+    rw [hF]
+    intro hzero w hw
+    by_contra hn
+    apply hex
+    exact mem_iUnion₂.mpr ⟨q, hq, (chartAt Coordinates q p, a),
+      ⟨(chartAt Coordinates q).map_source hp, ha, fun hmor => hn (hmor hzero w hw)⟩, rfl⟩

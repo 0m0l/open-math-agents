@@ -320,6 +320,7 @@ build_open_paths() {
   if (( listed )); then
     { printf 'oma-nohead 1 %s\n' "$(date +%s)" && sort -un "$out.nohead"; } > "$kept/.nohead.tmp" 2>/dev/null &&
       mv -f "$kept/.nohead.tmp" "$kept/.nohead" 2>/dev/null || rm -f "$kept/.nohead.tmp" 2>/dev/null
+    _open_map_publish "$out" "$queue" "$t0_map"
   fi
   unset GIT_NO_LAZY_FETCH
   return 0
@@ -704,6 +705,56 @@ _open_heads_publish() {  # $1 the heads just listed for the queue ("<sha>\t<ref>
   if _sob_push "$c:refs/tags/oma-open-batches/heads/$at"; then echo "open batches map: the heads of $n batches shared (heads/$at)" >&2
   else echo "open batches map: the heads could not be shared: $SOB_ERR" >&2; fi
   return 0
+}
+
+# The map itself, shared (22 Dec; unless BATCH_MAP_SHARE=0): the merger's road for one-file
+# "[batch]" pull requests keeps the filing order (tools/verdict_one.sh one_file_batch_order) but reads no head, and the
+# shared list only knows the files a description names (4,289 of 13,478 open batches named none). A job that has just
+# built a map from a whole listing publishes it, when the newest one is over BATCH_MAP_SHARE_SECONDS (1800) old (one REST
+# read, at most once in that time for a job: .map-shared in its kept store) and at most BATCH_MAP_SHARE_MISSING (200) of
+# its batches were not read:
+#   refs/tags/oma-open-batches/map/<at>   files "files" ("<n>\t<path>"), "read" ("<n> <head sha>": the batches whose files
+#                                         are all in it), "nohead" (cannot land: "<n>") and "meta"
+#                                         ("map at <at> read <lines> nohead <lines> files <lines>")
+# <at>: when the map began. A batch of the list in neither file
+# was not read: its files are not known. No Git read; one push, 30 s at most in a site claim, 120 s elsewhere.
+_open_map_newest() {  # $1 the tags read, $2 now: the newest shared map's time (0: none)
+  local at
+  at=$(sed -nE 's#^[0-9a-f]{40}[[:space:]]+refs/tags/oma-open-batches/map/([1-9][0-9]{8,10})$#\1#p' <<< "$1" |
+    awk -v lim=$(( $2 + 60 )) '$1 <= lim' | sort -n | tail -1)
+  echo "${at:-0}"
+}
+_open_map_publish() {  # $1 the map just built, $2 its queue, $3 when it began. Best effort: always 0
+  local at=$3 b=() f k m tr c own refs every push=120 mark=${BATCH_MAP_KEEP:-$WS/.git/oma-open-map}/.map-shared
+  own=$(head -c 10 "$mark" 2>/dev/null); [[ $own =~ ^[1-9][0-9]{8,10}$ ]] && (( own <= at )) || own=0
+  every=$(_sob_n "${BATCH_MAP_SHARE_SECONDS:-}" 1800 60 86400)
+  [[ ${BATCH_MAP_SHARE:-1} == 1 && $at =~ ^[1-9][0-9]{8,10}$ ]] && (( at - own >= every )) || return 0
+  (( $(sort -u "$1.missing" | wc -l) <= $(_sob_n "${BATCH_MAP_SHARE_MISSING:-}" 200 0 100000) )) || return 0
+  refs=$(timeout -k 5 15 gh api "repos/$REPO/git/matching-refs/tags/oma-open-batches/map" --jq '.[] | "\(.object.sha)\t\(.ref)"' 2>/dev/null) || return 0
+  own=$(_open_map_newest "$refs" "$(date +%s)")
+  if (( at - own < every )); then printf '%s\n' "$own" > "$mark" 2>/dev/null || :; return 0; fi   # (another job's)
+  (( ${hdl:-0} > 0 )) && push=30   # (build_open_paths' own: a site claim, its lease running)
+  # (read: the queue's batches with a head, not among those not read or that cannot land)
+  sort -un "$1.nohead" > "$1.share.nohead" &&
+    awk 'FILENAME == ARGV[1] || FILENAME == ARGV[2] { out[$1] = 1; next }
+      FILENAME == ARGV[3] { n = $2; sub(/^refs\/pull\//, "", n); sub(/\/head$/, "", n); if ($1 ~ /^[0-9a-f]{40}$/) h[n] = $1; next }
+      ($1 in h) && !($1 in out) && !s[$1]++ { print $1, h[$1] }' "$1.missing" "$1.nohead" "$1.heads" "$2" > "$1.share.read" &&
+    awk -F'\t' 'FILENAME == ARGV[1] { split($0, f, " "); r[f[1]] = 1; next } ($2 in r) { print $2 "\t" $1 }' "$1.share.read" "$1" > "$1.share.files" &&
+    [[ -s $1.share.read ]] || { rm -f "$1".share.*; return 0; }
+  if (( $(stat -c %s "$1.share.files") > 40000000 )) || ! _sob_clock_ok; then
+    echo "open batches map: not shared (over 40 MB, or this clock is not within 30 s of GitHub's)" >&2; rm -f "$1".share.*; return 0
+  fi
+  for f in files nohead read; do k=$(git -C "$WS" hash-object -w "$1.share.$f") || { rm -f "$1".share.*; return 0; }; b+=("$k"); done
+  m=$(printf 'map at %s read %s nohead %s files %s\n' "$at" "$(wc -l < "$1.share.read")" "$(wc -l < "$1.share.nohead")" \
+      "$(wc -l < "$1.share.files")" | git -C "$WS" hash-object -w --stdin) &&
+    tr=$(printf '100644 blob %s\tfiles\n100644 blob %s\tmeta\n100644 blob %s\tnohead\n100644 blob %s\tread\n' \
+      "${b[0]}" "$m" "${b[1]}" "${b[2]}" | git -C "$WS" mktree) &&
+    c=$(git -C "$WS" -c user.name=batch -c user.email=batch@localhost commit-tree "$tr" -m "open batches' files at $at") ||
+    { echo "open batches map: the map could not be shared (git)" >&2; rm -f "$1".share.*; return 0; }
+  printf '%s\n' "$at" > "$mark" 2>/dev/null || :   # (a push that failed too: not tried again by every claim)
+  if SOB_PUSH_SECONDS=$push _sob_push "$c:refs/tags/oma-open-batches/map/$at"; then echo "open batches map: shared (map/$at, $(wc -l < "$1.share.read") batches)" >&2
+  else echo "open batches map: the map could not be shared: $SOB_ERR" >&2; fi
+  rm -f "$1".share.*; return 0
 }
 
 # open_blocker_first <map> <path> <n>...: of the batches <n> (the map's earlier open batches with <path>, in its order),
@@ -1171,7 +1222,7 @@ _sob_shrunk() {  # $1 a list just made: 0 (and a warning) when it is empty after
 _sob_push() {  # git push of the refspecs given, with the token, as batch_pr.sh's landings; SOB_ERR: the error's last lines
   local a=() o
   [[ -n ${GH_TOKEN:-} ]] && a=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
-  o=$(timeout -k 5 120 git -C "$WS" "${a[@]}" push -q origin "$@" 2>&1) && return 0
+  o=$(timeout -k 5 "${SOB_PUSH_SECONDS:-120}" git -C "$WS" "${a[@]}" push -q origin "$@" 2>&1) && return 0
   SOB_ERR=$(printf '%s' "$o" | grep -v 'negotiation' | tail -2 | tr '\n' ' ' | cut -c1-200); return 1
 }
 _sob_take() {  # $1 the lock's ref: 0 when this job created it
@@ -1275,7 +1326,7 @@ _sob_reconcile() {
 }
 _sob_prune() {  # the tags over BATCH_LIST_SHARE_KEEP old, but the newest list (and the newest shared heads,
   # _open_heads_publish): deleted (best effort, one push)
-  local keep s now refs newest newest_heads old=() ref t
+  local keep s now refs newest newest_heads newest_map old=() ref t
   keep=$(_sob_n "${BATCH_LIST_SHARE_KEEP:-}" 3600 600 604800); s=$(_sob_n "${BATCH_LIST_SHARE_SECONDS:-}" 600 60 86400)
   refs=$(_sob_ls 'refs/tags/oma-open-batches/*' 2>/dev/null) || return 0
   now=$(date +%s)
@@ -1283,8 +1334,10 @@ _sob_prune() {  # the tags over BATCH_LIST_SHARE_KEEP old, but the newest list (
     awk -v lim=$(( now + 60 )) '$1 <= lim' | sort -n | tail -1)
   newest_heads=$(sed -nE 's#^[0-9a-f]{40}[[:space:]]+refs/tags/oma-open-batches/heads/([1-9][0-9]{8,10})$#\1#p' <<< "$refs" |
     awk -v lim=$(( now + 60 )) '$1 <= lim' | sort -n | tail -1)
+  newest_map=$(_open_map_newest "$refs" "$now")
   while read -r _ ref; do
-    if [[ $ref =~ ^refs/tags/oma-open-batches/list/([1-9][0-9]*)$ ]]; then t=${BASH_REMATCH[1]}; [[ $t == "$newest" ]] && continue
+    if [[ $ref =~ ^refs/tags/oma-open-batches/map/([1-9][0-9]*)$ ]]; then t=${BASH_REMATCH[1]}; [[ $t == "$newest_map" ]] && continue
+    elif [[ $ref =~ ^refs/tags/oma-open-batches/list/([1-9][0-9]*)$ ]]; then t=${BASH_REMATCH[1]}; [[ $t == "$newest" ]] && continue
     elif [[ $ref =~ ^refs/tags/oma-open-batches/heads/([1-9][0-9]*)$ ]]; then t=${BASH_REMATCH[1]}; [[ $t == "$newest_heads" ]] && continue
     elif [[ $ref =~ ^refs/tags/oma-open-batches/lock/([0-9]{1,9})$ ]]; then t=$(( 10#${BASH_REMATCH[1]} * s ))
     else continue; fi

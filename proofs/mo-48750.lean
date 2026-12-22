@@ -1,200 +1,161 @@
 import OMAStatements.S_mo_48750
 
-noncomputable section
-
 open OMA.S_mo_48750
 open scoped BigOperators
 
-universe u v
+namespace OMA.P_mo_48750
 
-private def Base : Type u := ULift.{u} (ZMod 2)
-deriving Field, Finite, Fintype, CharP _ 2
+def v : Fin 6 → ℚ := ![1, 3, 2, -1, -3, -2]
 
-private def DegreeSix : Type v := ULift.{v} (FiniteField.Extension Base.{u} 2 6)
-deriving Field, Finite
+lemma v_inj : Function.Injective v := by
+  intro i j h
+  fin_cases i <;> fin_cases j <;> norm_num [v] at *
 
-local instance : Algebra Base.{u} DegreeSix.{u, v} :=
-  inferInstanceAs (Algebra Base.{u} (ULift.{v} (FiniteField.Extension Base.{u} 2 6)))
-
-local instance : FiniteDimensional Base.{u} DegreeSix.{u, v} :=
-  Module.Finite.of_finite
-
-private abbrev Emb := DegreeSix.{u, v} →ₐ[Base.{u}] DegreeSix.{u, v}
-
-private theorem ext_degree : Module.finrank Base.{u} DegreeSix.{u, v} = 6 := by
-  have hcard : Nat.card DegreeSix.{u, v} = Nat.card Base.{u} ^ 6 :=
-    (Nat.card_congr Equiv.ulift).trans (FiniteField.natCard_extension Base.{u} 2 6)
-  apply Nat.pow_right_injective (Finite.one_lt_card : 2 ≤ Nat.card Base.{u})
-  change Nat.card Base.{u} ^ Module.finrank Base.{u} DegreeSix.{u, v} = Nat.card Base.{u} ^ 6
-  have hpow : Nat.card DegreeSix.{u, v} = Nat.card Base.{u} ^ Module.finrank Base.{u} DegreeSix.{u, v} :=
-    Module.natCard_eq_pow_finrank
-  exact hpow.symm.trans hcard
-
-private noncomputable def frob : DegreeSix.{u, v} ≃ₐ[Base.{u}] DegreeSix.{u, v} :=
-  FiniteField.frobeniusAlgEquivOfAlgebraic _ _
-
-private theorem frob_order : orderOf frob.{u, v} = 6 :=
-  (FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic Base.{u} DegreeSix.{u, v}).trans ext_degree
-
-private theorem powers_bijective : Function.Bijective (fun i : Fin 6 => frob.{u, v} ^ (i : ℕ)) := by
-  have h (n : ℕ) (hn : Module.finrank Base.{u} DegreeSix.{u, v} = n) :
-      Function.Bijective (fun i : Fin n => frob.{u, v} ^ (i : ℕ)) := by
-    subst n
-    exact FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow Base.{u} DegreeSix.{u, v}
-  exact h 6 ext_degree
-
-/-- Label the six split coordinates by consecutive Frobenius powers. -/
-private noncomputable def label : Fin 6 ≃ Emb.{u, v} :=
-  (Equiv.ofBijective _ powers_bijective).trans
-    (Algebra.IsAlgebraic.algEquivEquivAlgHom Base.{u} DegreeSix.{u, v}).toEquiv
-
-private theorem label_apply (i : Fin 6) : label.{u, v} i = (frob.{u, v} ^ (i : ℕ)).toAlgHom :=
-  rfl
-
-private theorem label_shift (i j : Fin 6) :
-    (frob.{u, v} ^ (j : ℕ)).toAlgHom.comp (label.{u, v} i) = label.{u, v} (i + j) := by
-  have hpow : frob.{u, v} ^ ((i + j : Fin 6) : ℕ) = frob.{u, v} ^ ((j : ℕ) + (i : ℕ)) := by
-    change frob.{u, v} ^ (((i : ℕ) + (j : ℕ)) % 6) = _
-    calc
-      frob.{u, v} ^ (((i : ℕ) + (j : ℕ)) % 6) =
-          frob.{u, v} ^ (((i : ℕ) + (j : ℕ)) % orderOf frob.{u, v}) :=
-        congrArg (fun m : ℕ => frob.{u, v} ^ (((i : ℕ) + (j : ℕ)) % m)) frob_order.symm
-      _ = frob.{u, v} ^ ((i : ℕ) + (j : ℕ)) := pow_mod_orderOf _ _
-      _ = frob.{u, v} ^ ((j : ℕ) + (i : ℕ)) := congrArg (fun m : ℕ => frob.{u, v} ^ m) (Nat.add_comm _ _)
-  rw [label_apply, label_apply, hpow, pow_add]
-  rfl
-
-/-- The primitive sixth cyclotomic component of the rational permutation module. -/
-private noncomputable def plane : Submodule ℚ (Emb.{u, v} → ℚ) where
-  carrier := {x | ∀ i : Fin 6, x (label.{u, v} (i + 2)) = x (label.{u, v} (i + 1)) - x (label.{u, v} i)}
-  zero_mem' := by simp
-  add_mem' := by
-    intro x y hx hy i
-    change x (label.{u, v} (i + 2)) + y (label.{u, v} (i + 2)) =
-      x (label.{u, v} (i + 1)) + y (label.{u, v} (i + 1)) - (x (label.{u, v} i) + y (label.{u, v} i))
-    rw [hx i, hy i]
-    ring
-  smul_mem' := by
-    intro a x hx i
-    change a * x (label.{u, v} (i + 2)) = a * x (label.{u, v} (i + 1)) - a * x (label.{u, v} i)
-    rw [hx i, mul_sub]
-
-private theorem plane_stable : GaloisStable plane.{u, v} := by
-  intro g x hx
-  obtain ⟨j, rfl⟩ := powers_bijective.surjective g
-  change ∀ i : Fin 6, _ = _
+lemma v_rel : ∀ i : Fin 6, v (i + 2) = v (i + 1) - v i := by
   intro i
-  simp only [label_shift]
-  simpa only [add_right_comm] using hx (i + j)
+  fin_cases i <;> norm_num [v, Fin.add_def] <;> rfl
 
-private theorem plane_anisotropic : IsAnisotropic plane.{u, v} := by
-  intro x hx hfixed
-  have hconst (i : Fin 6) : x (label.{u, v} i) = x (label.{u, v} 0) := by
-    simpa only [label_shift, zero_add] using hfixed (frob.{u, v} ^ (i : ℕ)) (label.{u, v} 0)
-  have hz : x (label.{u, v} 0) = 0 := by
-    have h := hx 0
-    rw [hconst (0 + 2), hconst (0 + 1), sub_self] at h
-    exact h
-  funext σ
-  obtain ⟨i, rfl⟩ := label.{u, v}.surjective σ
-  exact (hconst i).trans hz
+lemma delta_rel (p q : Fin 6) (h : p ≠ q) :
+    ¬ ∀ i : Fin 6,
+      ((if i + 2 = p then 1 else 0) - (if i + 2 = q then 1 else 0) : ℚ) =
+      ((if i + 1 = p then 1 else 0) - (if i + 1 = q then 1 else 0)) -
+      ((if i = p then 1 else 0) - (if i = q then 1 else 0)) := by
+  intro hh
+  have h0 := hh 0
+  have h1 := hh 1
+  have h2 := hh 2
+  have h3 := hh 3
+  have h4 := hh 4
+  have h5 := hh 5
+  clear hh
+  fin_cases p <;> fin_cases q <;> norm_num [Fin.add_def, Fin.ext_iff] at *
 
-private def weights : Fin 6 → ℤ := ![1, 3, 2, -1, -3, -2]
 
-private theorem weights_recurrence :
-    ∀ i : Fin 6, weights (i + 2) = weights (i + 1) - weights i := by decide
+end OMA.P_mo_48750
 
-private theorem weights_injective : Function.Injective weights := by
-  have h : ∀ i j : Fin 6, weights i = weights j → i = j := by decide
-  intro i j hij
-  exact h i j hij
+open OMA.P_mo_48750
 
-private theorem plane_elliptic : IsElliptic plane.{u, v} := by
-  intro σ τ h
-  let x : Emb.{u, v} → ℚ := fun ρ => weights (label.{u, v}.symm ρ)
-  have hx : x ∈ plane.{u, v} := by
-    intro i
-    have hi := congrArg (fun a : ℤ => (a : ℚ)) (weights_recurrence i)
-    simpa only [x, Equiv.symm_apply_apply, Int.cast_sub] using hi
-  apply label.{u, v}.symm.injective
-  apply weights_injective
-  exact Int.cast_injective (α := ℚ) (h x hx)
-
-private theorem exists_same_restriction (L : IntermediateField Base.{u} DegreeSix.{u, v}) (hL : L ≠ ⊤) :
-    ∃ τ : Emb.{u, v}, τ ≠ label.{u, v} 0 ∧ τ.comp L.val = (label.{u, v} 0).comp L.val := by
-  have hcard : Nat.card (DegreeSix.{u, v} ≃ₐ[L] DegreeSix.{u, v}) = Module.finrank L DegreeSix.{u, v} :=
-    IsGalois.card_aut_eq_finrank L DegreeSix.{u, v}
-  have hnt : Nontrivial (DegreeSix.{u, v} ≃ₐ[L] DegreeSix.{u, v}) := by
-    apply Finite.one_lt_card_iff_nontrivial.mp
-    rw [hcard]
-    have hpos : 0 < Module.finrank L DegreeSix.{u, v} := Module.finrank_pos
-    have hne : Module.finrank L DegreeSix.{u, v} ≠ 1 :=
-      fun h => hL (IntermediateField.finrank_eq_one_iff_eq_top.mp h)
-    omega
-  obtain ⟨g, hg⟩ := exists_ne (1 : DegreeSix.{u, v} ≃ₐ[L] DegreeSix.{u, v})
-  refine ⟨(g.restrictScalars Base.{u}).toAlgHom, ?_, ?_⟩
-  · intro h
-    apply hg
-    ext x
-    simpa [label_apply] using DFunLike.congr_fun h x
-  · ext x
-    simpa [label_apply] using g.commutes x
-
-private def difference (j : Fin 6) (i : Fin 6) : ℤ :=
-  (if i = 0 then 1 else 0) - (if i = j then 1 else 0)
-
-private theorem difference_fails (j : Fin 6) (hj : j ≠ 0) :
-    ¬ ∀ i : Fin 6, difference j (i + 2) = difference j (i + 1) - difference j i := by
-  have h : ∀ k : Fin 6, k ≠ 0 →
-      ¬ ((difference k (0 + 2) = difference k (0 + 1) - difference k 0) ∧
-         (difference k (1 + 2) = difference k (1 + 1) - difference k 1)) := by decide
-  intro hr
-  exact h j hj ⟨hr 0, hr 1⟩
-
-private theorem plane_not_norm (L : IntermediateField Base.{u} DegreeSix.{u, v}) (hL : L ≠ ⊤) :
-    ¬ ∀ x, x ∈ plane.{u, v} ↔ NormZero L x := by
+set_option maxHeartbeats 1000000 in
+theorem OMA.P_mo_48750.counterexample (F E : Type*) [Field F] [Field E] [Algebra F E]
+    [Fintype F] [Finite E] [FiniteDimensional F E] (hr : Module.finrank F E = 6)
+    (H : ∀ S : Submodule ℚ ((E →ₐ[F] E) → ℚ), GaloisStable S → IsElliptic S →
+      IsAnisotropic S → ∃ L : IntermediateField F E, L ≠ ⊤ ∧ ∀ x, x ∈ S ↔ NormZero L x) :
+    False := by
   classical
-  obtain ⟨τ, hne, hres⟩ := exists_same_restriction L hL
-  obtain ⟨j, rfl⟩ := label.{u, v}.surjective τ
-  let x : Emb.{u, v} → ℚ := fun ρ =>
-    (if ρ = label.{u, v} 0 then 1 else 0) - (if ρ = label.{u, v} j then 1 else 0)
-  have hxnorm : NormZero L x := by
-    unfold NormZero
-    intro r
-    change (∑ ρ : Emb.{u, v}, if ρ.comp L.val = r then x ρ else 0) = 0
-    have hpick (a : Emb.{u, v}) :
-        (∑ ρ : Emb.{u, v}, if ρ.comp L.val = r then (if ρ = a then (1 : ℚ) else 0) else 0) =
-          if a.comp L.val = r then 1 else 0 := by
-      rw [Finset.sum_eq_single a]
-      · simp
-      · intro b hb hba
-        simp [hba]
-      · simp
+  let f : E →ₐ[F] E := FiniteField.frobeniusAlgHom F E
+  have ho : orderOf f = 6 := (FiniteField.orderOf_frobeniusAlgHom F E).trans hr
+  have hb : Function.Bijective (fun i : Fin 6 => f ^ i.val) := by
+    have h : (fun m : ℕ => Function.Bijective (fun i : Fin m => f ^ i.val)) (Module.finrank F E) :=
+      FiniteField.bijective_frobeniusAlgHom_pow F E
+    exact hr ▸ h
+  let e : Fin 6 ≃ (E →ₐ[F] E) := Equiv.ofBijective _ hb
+  have he (i j : Fin 6) : e i * e j = e (i + j) := by
+    change f ^ i.val * f ^ j.val = f ^ (i+j).val
+    rw [← pow_add]
     calc
-      _ = (∑ ρ : Emb.{u, v}, if ρ.comp L.val = r then (if ρ = label.{u, v} 0 then (1 : ℚ) else 0) else 0)
-          - (∑ ρ : Emb.{u, v}, if ρ.comp L.val = r then (if ρ = label.{u, v} j then (1 : ℚ) else 0) else 0) := by
-            rw [← Finset.sum_sub_distrib]
-            apply Finset.sum_congr rfl
-            intro ρ _
-            by_cases hr : ρ.comp L.val = r <;> simp [hr, x]
-      _ = 0 := by rw [hpick, hpick, hres, sub_self]
-  intro h
-  have hx := (h x).2 hxnorm
-  have hj : j ≠ 0 := fun he => hne (congrArg label.{u, v} he)
-  apply difference_fails j hj
-  have hcast (i : Fin 6) : x (label.{u, v} i) = (difference j i : ℚ) := by
-    simp only [x, label.{u, v}.injective.eq_iff, difference, Int.cast_sub]
-    by_cases h0 : i = 0 <;> by_cases hj' : i = j <;> simp [h0, hj']
+      f ^ (i.val + j.val) = f ^ ((i.val + j.val) % orderOf f) := (pow_mod_orderOf _ _).symm
+      _ = f ^ (i+j).val := congrArg (fun n : ℕ => f ^ n) (by rw [Fin.val_add, ho])
+  let S : Submodule ℚ ((E →ₐ[F] E) → ℚ) :=
+    { carrier := {x | ∀ i : Fin 6, x (e (i+2)) = x (e (i+1)) - x (e i)}
+      zero_mem' := by simp
+      add_mem' := by
+        intro x y hx hy i
+        change x (e (i+2)) + y (e (i+2)) =
+          x (e (i+1)) + y (e (i+1)) - (x (e i) + y (e i))
+        rw [hx i, hy i]
+        ring
+      smul_mem' := by
+        intro c x hx i
+        change c * x (e (i+2)) = c * x (e (i+1)) - c * x (e i)
+        rw [hx i]
+        ring }
+  have hstable : GaloisStable S := by
+    intro g x hx
+    obtain ⟨j,hj⟩ := e.surjective g.toAlgHom
+    intro i
+    change x (g.toAlgHom * e (i+2)) =
+      x (g.toAlgHom * e (i+1)) - x (g.toAlgHom * e i)
+    rw [← hj, he, he, he]
+    simpa only [add_assoc] using hx (j+i)
+  have hell : IsElliptic S := by
+    intro σ τ h
+    let w : (E →ₐ[F] E) → ℚ := fun a => v (e.symm a)
+    have hw : w ∈ S := by
+      intro i
+      simpa [w] using v_rel i
+    exact e.symm.injective (v_inj (h w hw))
+  have han : IsAnisotropic S := by
+    intro x hx h
+    have hc (i : Fin 6) : x (e i) = x (e 0) := by
+      let g := (Algebra.IsAlgebraic.algEquivEquivAlgHom F E).symm (e i)
+      have hg : g.toAlgHom = e i := (Algebra.IsAlgebraic.algEquivEquivAlgHom F E).apply_symm_apply _
+      have hh := h g (e 0)
+      change x (g.toAlgHom * e 0) = x (e 0) at hh
+      rwa [hg, he, add_zero] at hh
+    have hz : x (e 0) = 0 := by
+      have h0 := hx (0 : Fin 6)
+      rw [hc (0+2), hc (0+1)] at h0
+      linarith
+    funext σ
+    obtain ⟨i, rfl⟩ := e.surjective σ
+    exact (hc i).trans hz
+  obtain ⟨L, hL, hnorm⟩ := H S hstable hell han
+  have hninj : ¬ Function.Injective (fun i : Fin 6 => (e i).comp L.val) := by
+    intro hi
+    have hc := Nat.card_le_card_of_injective _ hi
+    have hd := card_algHom_le_finrank F L E
+    have hh : 6 ≤ Module.finrank F L := by simpa using hc.trans hd
+    apply hL
+    apply IntermediateField.eq_of_le_of_finrank_le le_top
+    simpa [hr] using hh
+  unfold Function.Injective at hninj
+  push_neg at hninj
+  obtain ⟨p,q,hpq,hne⟩ := hninj
+  let x : (E →ₐ[F] E) → ℚ := fun σ =>
+    (if σ = e p then 1 else 0) - (if σ = e q then 1 else 0)
+  have hx : NormZero L x := by
+    intro τ
+    change (∑ σ : E →ₐ[F] E, if σ.comp L.val = τ then
+      (if σ = e p then 1 else 0) - (if σ = e q then 1 else 0) else 0) = 0
+    have hs (r : Fin 6) :
+        (∑ σ : E →ₐ[F] E, if σ.comp L.val = τ then (if σ = e r then (1 : ℚ) else 0) else 0) =
+        if (e r).comp L.val = τ then 1 else 0 := by
+      rw [← Finset.sum_ite_eq_of_mem' Finset.univ (e r)
+        (fun σ => if σ.comp L.val = τ then (1 : ℚ) else 0) (Finset.mem_univ _)]
+      apply Finset.sum_congr rfl
+      intro σ hσ
+      by_cases h : σ = e r <;> simp [h]
+    simp_rw [show ∀ (b : Prop) [Decidable b] (a c : ℚ),
+      (if b then a-c else 0) = (if b then a else 0) - (if b then c else 0) by
+        intro b _ a c
+        split <;> simp_all]
+    rw [Finset.sum_sub_distrib, hs, hs, hpq, sub_self]
+  have hm := (hnorm x).2 hx
+  apply delta_rel p q hne
   intro i
-  have hi := hx i
-  rw [hcast (i + 2), hcast (i + 1), hcast i, ← Int.cast_sub] at hi
-  exact Int.cast_injective (α := ℚ) hi
+  simpa only [x, e.injective.eq_iff] using hm i
 
+set_option maxRecDepth 4000 in
+set_option maxHeartbeats 1000000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_48750.main) := by
-  intro h
-  obtain ⟨L, hL, heq⟩ :=
-    h Base DegreeSix 6 (by decide) ext_degree DegreeSix ⟨label 0⟩ plane plane_stable
-      plane_elliptic plane_anisotropic
-  exact plane_not_norm L hL heq
-
-end
+  classical
+  intro H
+  letI : Fact (Nat.Prime 2) := ⟨by decide⟩
+  let F := ULift.{_} (ZMod 2)
+  let E := ULift.{_} (GaloisField 2 6)
+  letI : Algebra F E := ULift.algebra' (ZMod 2) E
+  letI : Fintype E := Fintype.ofFinite E
+  letI : Fintype F := Fintype.ofFinite F
+  have hF : Fintype.card F = 2 := by
+    rw [← Nat.card_eq_fintype_card]
+    change Nat.card (ULift (ZMod 2)) = 2
+    rw [Nat.card_ulift, Nat.card_eq_fintype_card, ZMod.card]
+  have hE : Fintype.card E = 2 ^ 6 := by
+    rw [← Nat.card_eq_fintype_card]
+    change Nat.card (ULift (GaloisField 2 6)) = 2 ^ 6
+    rw [Nat.card_ulift, GaloisField.card 2 6 (by decide)]
+  have hr : Module.finrank F E = 6 := by
+    have h := Module.card_eq_pow_finrank (K := F) (V := E)
+    rw [hF, hE] at h
+    exact (Nat.pow_right_injective (by decide : 1 < 2) h).symm
+  exact OMA.P_mo_48750.counterexample F E hr (H F E 6 (by decide) hr E ⟨AlgHom.id F E⟩)
