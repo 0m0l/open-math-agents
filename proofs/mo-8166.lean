@@ -1,6 +1,9 @@
 import OMAStatements.S_mo_8166
 
-open OMA.S_mo_8166
+/- Running parity counterexample of @Aryan-Poonacha (#86962), following
+the shorter version in #248293. Use agreement on a residual set directly. -/
+
+open OMA.S_mo_8166 Filter
 
 /-- Running parity: `par o n` is the sum mod 2 of `o 0, ..., o n`. -/
 def OMA.par8166 (o : ℕ → Bool) : ℕ → Bool
@@ -165,24 +168,14 @@ theorem OMA.zeroOne8166 (U V : Set (ℕ → Bool)) (hU : MeasurableSet U) (hV : 
     exact ho.mp hmem
 
 /-- The sets on which the two embeddings disagree only on a meagre set form a sigma-algebra. -/
-def OMA.meagreSigma8166 : MeasurableSpace (ℕ → Bool) where
-  MeasurableSet' S := IsMeagre {o | ¬ (OMA.emb8166 false o ∈ S ↔ OMA.emb8166 true o ∈ S)}
-  measurableSet_empty := by
-    have h : {o : ℕ → Bool | ¬ (OMA.emb8166 false o ∈ (∅ : Set (ℕ → Bool)) ↔
-        OMA.emb8166 true o ∈ (∅ : Set (ℕ → Bool)))} = ∅ := by
-      ext o
-      simp
-    rw [h]
-    exact IsMeagre.empty
-  measurableSet_compl S hS := by grind
+abbrev OMA.meagreSigma8166 : MeasurableSpace (ℕ → Bool) where
+  MeasurableSet' S := ∀ᶠ o in residual (ℕ → Bool), OMA.emb8166 false o ∈ S ↔ OMA.emb8166 true o ∈ S
+  measurableSet_empty := Eventually.of_forall fun _ => Iff.rfl
+  measurableSet_compl S hS := hS.mono fun _ h => not_congr h
   measurableSet_iUnion f hf := by
-    refine (isMeagre_iUnion hf).mono (fun o ho => ?_)
-    rw [Set.mem_iUnion]
-    by_contra hcon
-    rw [not_exists] at hcon
-    apply ho
+    filter_upwards [eventually_countable_forall.mpr hf] with o ho
     simp only [Set.mem_iUnion]
-    simp_all
+    exact exists_congr ho
 
 theorem OMA.tailInv8166 (S : Set (ℕ → Bool)) (hS : @MeasurableSet _ tailSigma S) :
     MeasurableSet S ∧ ∀ x y : ℕ → Bool, {n | x n ≠ y n}.Finite → (x ∈ S ↔ y ∈ S) := by
@@ -213,13 +206,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_8166.main := by
   have hle : oddSigma ⊔ tailSigma ≤ OMA.meagreSigma8166 := by
     refine sup_le (iSup_le fun n => ?_) ?_
     · rintro S ⟨B, -, rfl⟩
-      have h : {o : ℕ → Bool | ¬ (OMA.emb8166 false o ∈ (fun x : ℕ → Bool => x (2 * n + 1)) ⁻¹' B ↔
-          OMA.emb8166 true o ∈ (fun x : ℕ → Bool => x (2 * n + 1)) ⁻¹' B)} = ∅ := by
-        ext o
-        simp [OMA.embOdd8166]
-      show IsMeagre _
-      rw [h]
-      exact IsMeagre.empty
+      exact Eventually.of_forall fun o => by simp [OMA.embOdd8166]
     · intro S hS
       obtain ⟨hSm, hSinv⟩ := OMA.tailInv8166 S hS
       have key : ∀ k o, OMA.emb8166 false (OMA.flip8166 k o) ∈ S ↔ OMA.emb8166 true o ∈ S :=
@@ -230,28 +217,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_8166.main := by
         (OMA.embMeas8166 true hSm) (OMA.embMeas8166 false hSm) (fun k o h => by
           have h1 := (key k (OMA.flip8166 k o)).mpr h
           rwa [OMA.flipFlip8166] at h1)
-      refine (m1.union m2).mono (fun o ho => ?_)
-      by_cases h0 : OMA.emb8166 false o ∈ S
-      · exact Or.inl ⟨h0, fun h1 => ho ⟨fun _ => h1, fun _ => h0⟩⟩
-      · by_cases h1 : OMA.emb8166 true o ∈ S
-        · exact Or.inr ⟨h1, h0⟩
-        · exact absurd ⟨fun h => absurd h h0, fun h => absurd h h1⟩ ho
-  have hmeagre : IsMeagre {o : ℕ → Bool | ¬ (OMA.emb8166 false o ∈ OMA.ctr8166 ↔
-      OMA.emb8166 true o ∈ OMA.ctr8166)} := hle _ hA
-  have huniv : {o : ℕ → Bool | ¬ (OMA.emb8166 false o ∈ OMA.ctr8166 ↔
-      OMA.emb8166 true o ∈ OMA.ctr8166)} = Set.univ := by
-    ext o
-    simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-    have hin : OMA.emb8166 false o ∈ OMA.ctr8166 := by
-      refine ⟨0, fun n _ => ?_⟩
-      simp only [OMA.embOdd8166, OMA.embEven8166]
-      exact Bool.false_xor _
-    have hout : OMA.emb8166 true o ∉ OMA.ctr8166 := by
-      rintro ⟨N, hN⟩
-      have h1 := hN N le_rfl
-      simp only [OMA.embOdd8166, OMA.embEven8166] at h1
-      revert h1
-      simp
-    exact fun h => hout (h.mp hin)
-  rw [huniv] at hmeagre
-  exact not_isMeagre_of_isOpen isOpen_univ Set.univ_nonempty hmeagre
+      show ∀ᶠ o in residual (ℕ → Bool), OMA.emb8166 false o ∈ S ↔ OMA.emb8166 true o ∈ S
+      filter_upwards [m1, m2] with o h₁ h₂
+      exact ⟨fun h => Classical.byContradiction fun hn => h₁ ⟨h, hn⟩,
+        fun h => Classical.byContradiction fun hn => h₂ ⟨h, hn⟩⟩
+  -- The two embeddings disagree everywhere on the parity event.
+  have hres : ∀ᶠ o in residual (ℕ → Bool),
+      OMA.emb8166 false o ∈ OMA.ctr8166 ↔ OMA.emb8166 true o ∈ OMA.ctr8166 := hle _ hA
+  obtain ⟨o, ho⟩ := (dense_of_mem_residual hres).nonempty
+  obtain ⟨N, hN⟩ := ho.mp ⟨0, fun n _ => by simp [OMA.embOdd8166, OMA.embEven8166]⟩
+  simpa [OMA.embOdd8166, OMA.embEven8166] using hN N le_rfl
