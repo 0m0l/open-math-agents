@@ -1,53 +1,42 @@
 import OMAStatements.S_mo_471946
+import Mathlib
 
-open OMA.S_mo_471946
-open MeasureTheory
-
+open MeasureTheory in
+open OMA.S_mo_471946 in
 theorem OMA.solution : type_of% @OMA.S_mo_471946.main := by
-  classical
   letI : TopologicalSpace Bool := observationTopology
   letI : MeasurableSpace Bool := borel Bool
-  letI : BorelSpace Bool := ⟨rfl⟩
-  have observation_partition (s : Set Bool) :
-      s = (if true ∈ s then {true} else ∅) ∪ (if false ∈ s then {false} else ∅) := by
-    ext b
-    cases b <;> by_cases ht : true ∈ s <;> by_cases hf : false ∈ s <;> simp [ht, hf]
-  have hOpen : IsOpen ({true} : Set Bool) := by
-    change false ∈ ({true} : Set Bool) → true ∈ ({true} : Set Bool)
-    simp
-  have hClosed : IsClosed ({false} : Set Bool) := by
-    constructor
-    change false ∈ (({false} : Set Bool)ᶜ) → true ∈ (({false} : Set Bool)ᶜ)
-    simp
-  have hTrue : MeasurableSet ({true} : Set Bool) := hOpen.measurableSet
-  have hFalse : MeasurableSet ({false} : Set Bool) := hClosed.measurableSet
-  refine ⟨?_, ⟨hClosed, by simp, ?_⟩, ?_⟩
-  · intro s
-    rw [observation_partition s]
-    apply MeasurableSet.union
-    · by_cases ht : true ∈ s <;> simp [ht, hTrue]
-    · by_cases hf : false ∈ s <;> simp [hf, hFalse]
+  have hT : MeasurableSet ({true} : Set Bool) :=
+    MeasurableSpace.measurableSet_generateFrom (show false ∈ ({true} : Set Bool) → true ∈ ({true} : Set Bool) from fun _ => rfl)
+  have hF : MeasurableSet ({false} : Set Bool) := by
+    have : ({false} : Set Bool) = {true}ᶜ := by ext b; cases b <;> simp
+    rw [this]; exact hT.compl
+  have hsing : ∀ b : Bool, MeasurableSet ({b} : Set Bool) := by
+    intro b; cases b
+    · exact hF
+    · exact hT
+  have hall : ∀ s : Set Bool, MeasurableSet s := by
+    intro s
+    have : s = ⋃ b ∈ s, ({b} : Set Bool) := by ext; simp
+    rw [this]
+    exact MeasurableSet.biUnion (Set.to_countable _) fun b _ => hsing b
+  refine ⟨hall, ⟨⟨show false ∈ ({false} : Set Bool)ᶜ → true ∈ ({false} : Set Bool)ᶜ from fun h => absurd rfl h⟩, by simp, ?_⟩, ?_⟩
   · intro f hf
     by_contra hne
-    have hopen := (isClosed_singleton (x := f true)).isOpen_compl.preimage hf
-    change false ∈ f ⁻¹' (({f true} : Set ℝ)ᶜ) →
-      true ∈ f ⁻¹' (({f true} : Set ℝ)ᶜ) at hopen
-    simpa using hopen (by simpa using hne)
-  · intro Ω m P hP E hdec hE
-    let X : Ω → Bool := fun ω => decide (ω ∈ E)
-    have hXt : X ⁻¹' ({true} : Set Bool) = E := by
-      ext ω
-      simp [X]
-    have hXf : X ⁻¹' ({false} : Set Bool) = Eᶜ := by
-      ext ω
-      simp [X]
+    have ho := hf.isOpen_preimage {r : ℝ | r ≠ f true} isOpen_ne
+    have : true ∈ f ⁻¹' {r : ℝ | r ≠ f true} := ho hne
+    exact this rfl
+  · intro Ω _ P _ E _ hE X
     have hX : Measurable X := by
-      intro s hs
-      rw [observation_partition s, Set.preimage_union]
-      apply MeasurableSet.union
-      · by_cases ht : true ∈ s <;> simp [ht, hXt, hE]
-      · by_cases hf : false ∈ s <;> simp [hf, hXf, hE.compl]
-    refine ⟨hX, ⟨?_⟩, ?_, ?_⟩
-    · rw [Measure.map_apply hX MeasurableSet.univ, Set.preimage_univ, measure_univ]
-    · rw [Measure.map_apply hX hTrue, hXt]
-    · rw [Measure.map_apply hX hFalse, hXf]
+      apply measurable_to_countable'
+      intro b
+      cases b
+      · have : X ⁻¹' {false} = Eᶜ := by ext ω; simp [X]
+        rw [this]; exact hE.compl
+      · have : X ⁻¹' {true} = E := by ext ω; simp [X]
+        rw [this]; exact hE
+    refine ⟨hX, MeasureTheory.Measure.isProbabilityMeasure_map hX.aemeasurable, ?_, ?_⟩
+    · rw [MeasureTheory.Measure.map_apply hX (hsing true)]
+      congr 1; ext ω; simp [X]
+    · rw [MeasureTheory.Measure.map_apply hX (hsing false)]
+      congr 1; ext ω; simp [X]

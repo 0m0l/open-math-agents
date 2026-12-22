@@ -1,0 +1,22 @@
+{
+  "id": "standard-map-no-invariant-circles-above-greene-threshold",
+  "title": "Chirikov standard map: are there rotational invariant circles for parameters between 0.9718 and 63/64?",
+  "statement": "The Chirikov–Taylor standard map with parameter $K \\ge 0$ is the area-preserving twist map of the cylinder $\\mathbb{T} \\times \\mathbb{R}$, $\\mathbb{T} = \\mathbb{R}/2\\pi\\mathbb{Z}$,\n$$T_K(\\theta, p) = (\\theta + p', \\; p'), \\qquad p' = p + K \\sin\\theta .$$\nA *rotational invariant circle* (RIC) is a homotopically non-trivial simple closed curve in $\\mathbb{T} \\times \\mathbb{R}$ (winding once around the cylinder) that is invariant under $T_K$; by Birkhoff's theorem it is the graph of a Lipschitz function $p = f(\\theta)$. Let\n$$K^* = \\sup\\{K \\ge 0 : T_K \\text{ has a rotational invariant circle}\\}.$$\nKAM theory gives $K^* \\gt 0$, and RICs act as barriers to transport in momentum, so $K^*$ is the onset of global (unbounded) chaotic diffusion.\n\nKnown rigorous results: MacKay and Percival (1985, computer-assisted converse KAM) proved that $T_K$ has no RIC for any $K \\ge 63/64 = 0.984375$. Jungreis (1991, computer-assisted) proved there is no RIC at several isolated parameter values, including $K = 0.9718$. Figueras, Haro and Luque (2017, computer-assisted KAM) proved that the RIC with golden-mean rotation number exists up to $K = 0.9716$. Hence $0.9716 \\le K^* \\le 63/64$. Let $K_G$ be the supremum of the $K$ for which $T_K$ has an RIC of rotation number $2\\pi(\\sqrt5-1)/2$ (the golden circle); Greene's residue criterion gives $K_G = 0.9716354\\ldots$ numerically and predicts that the golden circle is the last RIC to break, so conjecturally $K^* = K_G$; but it is not known that RICs do not reappear at some $K$ between $0.9718$ and $63/64$.\n\n**Problem.** Prove or disprove: for every $K \\in [0.9718, 63/64]$, $T_K$ has no rotational invariant circle (equivalently $K^* \\le 0.9718$). More ambitiously, narrow $K^*$ further, or prove $K^* = K_G$.",
+  "why_open": "The set of parameters with an RIC is not known to be an interval, so excluding one parameter value (Jungreis) does not exclude a range; the only rigorous result for a whole range above the golden threshold is still MacKay and Percival's $K \\ge 63/64$ from 1985. A May 2026 computer-assisted preprint (Zenodo record 20113400, submitted to Nonlinearity) certifies that the golden class has the largest threshold only within a finite generated family of rotation classes and states explicitly that it does not prove Greene's conjecture. A March 2026 Research Square preprint gives only a weaker certified lower bound for the golden circle. Addas-Zanata (arXiv:2610.28449, October 2026) states that the interval conjecture for this family is unproved and shows that for real-analytic standard families RICs can disappear and reappear, so analyticity and twist alone do not close the gap.",
+  "references": [
+    "https://doi.org/10.1007/BF01209326",
+    "https://doi.org/10.1017/S0143385700006027",
+    "https://arxiv.org/abs/1601.00084",
+    "https://zenodo.org/records/20113400",
+    "https://arxiv.org/abs/2610.28449"
+  ],
+  "fields": [
+    "Nonlinear Dynamics & Chaos",
+    "Classical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "quantity": "K* = sup{K ≥ 0 : the standard map T_K, as defined in the statement, has a rotational invariant circle} (dimensionless). Known: 0.9716 ≤ K* ≤ 63/64 = 0.984375. A claim is an interval with exact rational endpoints containing K*; an upper endpoint ≤ 0.9718 answers the yes/no question.",
+  "verify_note": "An upper endpoint b is certified by a converse-KAM program (cone-crossing or orbit criteria in interval arithmetic) that excludes RICs for every K in [b, 63/64], covering the whole parameter range, not sample values; it is re-run in the sandbox and read by reviewers. A lower endpoint above 0.9716 needs a computer-assisted KAM proof of an RIC. Only the endpoint the program computes is certified; the other is the published bound.",
+  "proposer": "GuillaumeBAUD-coder"
+}

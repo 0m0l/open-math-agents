@@ -23,19 +23,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_335264.main := by
     | [a] =>
       have ha : t < h a := hhi a (by simp)
       simp only [cut, List.singleton_append, minima, add_zero] at hmin_hi
-      split_ifs at hmin_hi with h1
-      · linarith
-      · omega
+      split_ifs at hmin_hi <;> linarith
     | [a, b] =>
       have ha : t < h a := hhi a (by simp)
       have hb : t < h b := hhi b (by simp)
       simp only [cut, List.cons_append, List.nil_append, minima, add_zero] at hmin_hi
-      split_ifs at hmin_hi with h1 h2 h2
-      · linarith
-      · linarith
-      · linarith
-      · omega
+      split_ifs at hmin_hi <;> linarith
     | _ :: _ :: _ :: _ => simp
-  rcases hpiece with rfl | rfl
-  · simp [cut]; omega
-  · simp [cut]; omega
+  rcases hpiece with rfl | rfl <;> simp [cut] <;> omega

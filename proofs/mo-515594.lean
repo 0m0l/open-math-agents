@@ -1,564 +1,347 @@
 import OMAStatements.S_mo_515594
 
-namespace OMA.S_mo_515594.Proof
+namespace OMA.S_mo_515594
 
-open scoped BigOperators
-open Real Filter Matrix
-
-private noncomputable def f345 (r : ℝ) : ℝ :=
-  (40 : ℝ) ^ r - 2 * (30 : ℝ) ^ r + (18 : ℝ) ^ r + (15 : ℝ) ^ r - (12 : ℝ) ^ r
-
-private lemma minor_345_eq (r : ℝ) : minor ![3, 4, 5] ![0, 1, 2] r = f345 r := by
-  unfold minor f345
-  rw [Matrix.det_fin_three]
-  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
-  norm_num [Nat.choose]
-  have h40 : (4 : ℝ) ^ r * (10 : ℝ) ^ r = (40 : ℝ) ^ r := by
-    rw [← Real.mul_rpow (by norm_num) (by norm_num)]; norm_num
-  have h30a : (6 : ℝ) ^ r * (5 : ℝ) ^ r = (30 : ℝ) ^ r := by
-    rw [← Real.mul_rpow (by norm_num) (by norm_num)]; norm_num
-  have h30b : (3 : ℝ) ^ r * (10 : ℝ) ^ r = (30 : ℝ) ^ r := by
-    rw [← Real.mul_rpow (by norm_num) (by norm_num)]; norm_num
-  have h18 : (3 : ℝ) ^ r * (6 : ℝ) ^ r = (18 : ℝ) ^ r := by
-    rw [← Real.mul_rpow (by norm_num) (by norm_num)]; norm_num
-  have h15 : (3 : ℝ) ^ r * (5 : ℝ) ^ r = (15 : ℝ) ^ r := by
-    rw [← Real.mul_rpow (by norm_num) (by norm_num)]; norm_num
-  have h12 : (3 : ℝ) ^ r * (4 : ℝ) ^ r = (12 : ℝ) ^ r := by
-    rw [← Real.mul_rpow (by norm_num) (by norm_num)]; norm_num
+private lemma witness_expansion (r : ℝ) :
+    minor ![3,4,5] ![0,1,2] r =
+      (40:ℝ)^r - 2*30^r+18^r+15^r-12^r := by
+  have hrow : (![3,4,5] : Fin 3 → ℕ) 2 = 5 := rfl
+  have hcol : (![0,1,2] : Fin 3 → ℕ) 2 = 2 := rfl
+  norm_num [minor,Matrix.det_fin_three,hrow,hcol,Nat.choose]
+  have h (a b : ℕ) : (a:ℝ)^r*(b:ℝ)^r=((a*b:ℕ):ℝ)^r := by
+    rw [Nat.cast_mul,Real.mul_rpow (by positivity) (by positivity)]
+  have hh₁ := h 4 10
+  have hh₂ := h 6 5
+  have hh₃ := h 3 10
+  have hh₄ := h 3 6
+  have hh₅ := h 3 5
+  have hh₆ := h 3 4
+  norm_num only [Nat.reduceMul,Nat.cast_ofNat] at hh₁ hh₂ hh₃ hh₄ hh₅ hh₆
   linarith
 
-private lemma rpow_inv_eight_lt {a q : ℝ} (ha : 0 ≤ a) (hq : 0 ≤ q) (h : a < q ^ (8 : ℕ)) :
-    a ^ (1 / 8 : ℝ) < q := by
-  have h1 : (a ^ (1 / 8 : ℝ)) ^ (8 : ℕ) = a := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul ha]; norm_num
-  by_contra hle
-  push Not at hle
-  have h2 : q ^ (8 : ℕ) ≤ (a ^ (1 / 8 : ℝ)) ^ (8 : ℕ) :=
-    pow_le_pow_left₀ hq hle 8
-  linarith
-
-private lemma lt_rpow_inv_eight {a q : ℝ} (ha : 0 ≤ a) (h : q ^ (8 : ℕ) < a) :
-    q < a ^ (1 / 8 : ℝ) := by
-  have h1 : (a ^ (1 / 8 : ℝ)) ^ (8 : ℕ) = a := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul ha]; norm_num
-  by_contra hle
-  push Not at hle
-  have h2 : (a ^ (1 / 8 : ℝ)) ^ (8 : ℕ) ≤ q ^ (8 : ℕ) :=
-    pow_le_pow_left₀ (Real.rpow_nonneg ha _) hle 8
-  linarith
-
-private lemma f345_inv_eight_neg : f345 (1 / 8 : ℝ) < 0 := by
-  unfold f345
-  have h40 : (40 : ℝ) ^ (1 / 8 : ℝ) < 1321 / 833 :=
-    rpow_inv_eight_lt (by norm_num) (by norm_num) (by norm_num)
-  have h30 : (667 / 436 : ℝ) < (30 : ℝ) ^ (1 / 8 : ℝ) :=
-    lt_rpow_inv_eight (by norm_num) (by norm_num)
-  have h18 : (18 : ℝ) ^ (1 / 8 : ℝ) < 1362 / 949 :=
-    rpow_inv_eight_lt (by norm_num) (by norm_num) (by norm_num)
-  have h15 : (15 : ℝ) ^ (1 / 8 : ℝ) < 787 / 561 :=
-    rpow_inv_eight_lt (by norm_num) (by norm_num) (by norm_num)
-  have h12 : (397 / 291 : ℝ) < (12 : ℝ) ^ (1 / 8 : ℝ) :=
-    lt_rpow_inv_eight (by norm_num) (by norm_num)
-  linarith
-
-private lemma continuous_const_rpow_of_pos {c : ℝ} (hc : 0 < c) :
-    Continuous (fun r : ℝ => c ^ r) := by
-  have h : (fun r : ℝ => c ^ r) = fun r : ℝ => Real.exp (Real.log c * r) := by
-    funext r; exact Real.rpow_def_of_pos hc r
-  rw [h]
-  fun_prop
-
-private lemma part2 :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ minor ![3, 4, 5] ![0, 1, 2] r < 0 ∧
-      ∃ s ∈ Set.Ioo r 1, minor ![3, 4, 5] ![0, 1, 2] s = 0 := by
-  refine ⟨1 / 8, by norm_num, by norm_num, ?_, ?_⟩
-  · rw [minor_345_eq]
-    exact f345_inv_eight_neg
-  · have hcont : Continuous f345 := by
-      unfold f345
-      exact ((((continuous_const_rpow_of_pos (by norm_num)).sub
-        ((continuous_const_rpow_of_pos (by norm_num)).const_mul 2)).add
-        (continuous_const_rpow_of_pos (by norm_num))).add
-        (continuous_const_rpow_of_pos (by norm_num))).sub
-        (continuous_const_rpow_of_pos (by norm_num))
-    have hf1 : f345 1 = 1 := by
-      unfold f345; norm_num
-    have h0mem : (0 : ℝ) ∈ Set.Ioo (f345 (1 / 8 : ℝ)) (f345 1) := by
-      refine ⟨f345_inv_eight_neg, ?_⟩
-      linarith
-    have hivt := intermediate_value_Ioo (by norm_num : (1 / 8 : ℝ) ≤ 1)
-      hcont.continuousOn h0mem
-    rcases hivt with ⟨s, hs, hfs⟩
-    exact ⟨s, hs, by rw [minor_345_eq, hfs]⟩
-
-private lemma part1 :
-    ¬ ∀ (k : ℕ) (a b : Fin k → ℕ), StrictMono a → StrictMono b →
-      (∀ i j, b j < a i) → ∀ r : ℝ, 0 < r → 0 < minor a b r := by
-  intro hall
-  rcases part2 with ⟨r, hr0, _, hneg, _⟩
-  have hpos := hall 3 ![3, 4, 5] ![0, 1, 2]
-    (by intro i j hij; fin_cases i <;> fin_cases j <;> simp_all)
-    (by intro i j hij; fin_cases i <;> fin_cases j <;> simp_all)
-    (by intro i j; fin_cases i <;> fin_cases j <;> simp)
-    r hr0
-  linarith
-
-private lemma choose_mul_factorial_eq_prod {n k₁ k₂ : ℕ} (h12 : k₁ ≤ k₂) (h2n : k₂ ≤ n) :
-    (n.choose k₂ : ℝ) * (k₂.factorial : ℝ) =
-      (n.choose k₁ : ℝ) * (k₁.factorial : ℝ) * ∏ c ∈ Finset.Ico k₁ k₂, ((n : ℝ) - (c : ℝ)) := by
-  induction k₂ with
-  | zero =>
-    have hk : k₁ = 0 := by omega
-    subst hk
-    simp
-  | succ k ih =>
-    by_cases h : k₁ = k + 1
-    · subst h; simp
-    · have hk1 : k₁ ≤ k := by omega
-      have hkn : k ≤ n := by omega
-      have hstep_nat : n.choose (k + 1) * (k + 1) = n.choose k * (n - k) := by
-        have h1 := Nat.choose_mul_factorial_mul_factorial h2n
-        have h2 := Nat.choose_mul_factorial_mul_factorial hkn
-        have h3 : (n - k).factorial = (n - k) * (n - (k + 1)).factorial := by
-          rw [show n - k = (n - (k + 1)) + 1 by omega, Nat.factorial_succ]
-        rw [Nat.factorial_succ] at h1
-        rw [h3] at h2
-        have hpos : 0 < k.factorial * (n - (k + 1)).factorial := by positivity
-        nlinarith
-      have hstep_fac : (n.choose (k + 1) : ℝ) * ((k + 1).factorial : ℝ) =
-          (n.choose k : ℝ) * (k.factorial : ℝ) * ((n : ℝ) - (k : ℝ)) := by
-        have hcast : ((n.choose (k + 1) * (k + 1) : ℕ) : ℝ) =
-            ((n.choose k * (n - k) : ℕ) : ℝ) := by exact_mod_cast hstep_nat
-        push_cast [Nat.cast_sub hkn] at hcast
-        rw [Nat.factorial_succ]
-        push_cast
-        linear_combination (k.factorial : ℝ) * hcast
-      rw [hstep_fac, ih hk1 hkn, Nat.Ico_succ_right_eq_insert_Ico hk1,
-        Finset.prod_insert (by simp)]
-      ring
-
-private lemma part3 :
-    ∀ a b : Fin 3 → ℕ, StrictMono a → StrictMono b → (∀ i j, b j < a i) →
-      ∀ r : ℝ, 1 ≤ r → 0 < minor a b r := by
-  intro a b ha hb hlt r hr
-  have hb01 : b 0 < b 1 := hb (by decide : (0 : Fin 3) < 1)
-  have hb12 : b 1 < b 2 := hb (by decide : (1 : Fin 3) < 2)
-  have hba0 : b 2 < a 0 := hlt 0 2
-  have ha01 : a 0 < a 1 := ha (by decide : (0 : Fin 3) < 1)
-  have ha12 : a 1 < a 2 := ha (by decide : (1 : Fin 3) < 2)
-  have hrpos : 0 < r := by linarith
-  let s₁ : Finset ℕ := Finset.Ico (b 0) (b 1)
-  let s₂ : Finset ℕ := Finset.Ico (b 1) (b 2)
-  have hs₁ : s₁.Nonempty := ⟨b 0, Finset.mem_Ico.mpr ⟨le_rfl, hb01⟩⟩
-  have hs₂ : s₂.Nonempty := ⟨b 1, Finset.mem_Ico.mpr ⟨le_rfl, hb12⟩⟩
-  let X : ℝ → ℝ := fun u => ∏ c ∈ s₁, (u - (c : ℝ))
-  let Y : ℝ → ℝ := fun u => ∏ c ∈ s₂, (u - (c : ℝ))
-  let X' : ℝ → ℝ := fun u => ∑ c ∈ s₁, ∏ d ∈ s₁.erase c, (u - (d : ℝ))
-  let Y' : ℝ → ℝ := fun u => ∑ c ∈ s₂, ∏ d ∈ s₂.erase c, (u - (d : ℝ))
-  let LX : ℝ → ℝ := fun u => ∑ c ∈ s₁, (u - (c : ℝ))⁻¹
-  let x : ℝ → ℝ := fun u => (X u) ^ r
-  let z : ℝ → ℝ := fun u => (X u * Y u) ^ r
-  let x' : ℝ → ℝ := fun u => r * (X u) ^ r * LX u
-  let z' : ℝ → ℝ := fun u => r * (X u) ^ r * (Y u) ^ (r - 1) * (LX u * Y u + Y' u)
-  have hsub₁ : ∀ u, (b 2 : ℝ) < u → ∀ c ∈ s₁, 0 < u - (c : ℝ) := by
-    intro u hu c hc
-    have hc' : (c : ℝ) < (b 2 : ℝ) := by
-      have : c < b 2 := lt_trans (Finset.mem_Ico.mp hc).2 hb12
-      exact_mod_cast this
+lemma witness : ∃ r : ℝ, 0<r ∧ r<1 ∧ minor ![3,4,5] ![0,1,2] r < 0 ∧
+    ∃ s ∈ Set.Ioo r 1, minor ![3,4,5] ![0,1,2] s=0 := by
+  let f := fun t : ℝ => minor ![3,4,5] ![0,1,2] t
+  have upper {a b : ℝ} (ha : 0≤a) (hb : 0≤b) (hp : a<b^(10:ℕ)) :
+      a^(10:ℝ)⁻¹<b := by
+    apply (Real.rpow_inv_lt_iff_of_pos ha hb (by norm_num)).mpr
+    exact_mod_cast hp
+  have lower {a b : ℝ} (ha : 0≤a) (hb : 0≤b) (hp : a^(10:ℕ)<b) :
+      a<b^(10:ℝ)⁻¹ := by
+    apply (Real.lt_rpow_inv_iff_of_pos ha hb (by norm_num)).mpr
+    exact_mod_cast hp
+  have hn : f ((10:ℝ)⁻¹)<0 := by
+    rw [show f ((10:ℝ)⁻¹)=_ from witness_expansion _]
+    have h40 : (40:ℝ)^(10:ℝ)⁻¹<1.446126 := upper (by norm_num) (by norm_num) (by norm_num)
+    have h30 : 1.405115<(30:ℝ)^(10:ℝ)⁻¹ := lower (by norm_num) (by norm_num) (by norm_num)
+    have h18 : (18:ℝ)^(10:ℝ)⁻¹<1.335142 := upper (by norm_num) (by norm_num) (by norm_num)
+    have h15 : (15:ℝ)^(10:ℝ)⁻¹<1.311020 := upper (by norm_num) (by norm_num) (by norm_num)
+    have h12 : 1.282088<(12:ℝ)^(10:ℝ)⁻¹ := lower (by norm_num) (by norm_num) (by norm_num)
     linarith
-  have hsub₂ : ∀ u, (b 2 : ℝ) < u → ∀ c ∈ s₂, 0 < u - (c : ℝ) := by
-    intro u hu c hc
-    have hc' : (c : ℝ) < (b 2 : ℝ) := by
-      have : c < b 2 := (Finset.mem_Ico.mp hc).2
-      exact_mod_cast this
+  have hp : f 1=1 := by rw [show f 1=_ from witness_expansion _]; norm_num
+  have hc : Continuous f := by
+    simp only [f, witness_expansion]
+    fun_prop (disch := norm_num)
+  refine ⟨(10:ℝ)⁻¹,by norm_num,by norm_num,hn,?_⟩
+  exact intermediate_value_Ioo (by norm_num : (10:ℝ)⁻¹≤1) hc.continuousOn
+    ⟨hn,by rw [hp]; norm_num⟩
+
+end OMA.S_mo_515594
+
+namespace OMA.S_mo_515594
+
+noncomputable def ratio (b c x : ℕ) : ℝ := (x.choose c : ℝ)/x.choose b
+
+lemma ratio_pos {b c x : ℕ} (hb : b ≤ c) (hc : c ≤ x) : 0 < ratio b c x :=
+  div_pos (Nat.cast_pos.mpr (Nat.choose_pos hc)) (Nat.cast_pos.mpr (Nat.choose_pos (hb.trans hc)))
+
+private lemma choose_prev {x k : ℕ} (h : k ≤ x) :
+    (x.choose k : ℝ) = ((x+1).choose k : ℝ)*((x:ℝ)+1-k)/((x:ℝ)+1) := by
+  apply (eq_div_iff (by positivity : (x:ℝ)+1 ≠ 0)).mpr
+  have he := congrArg (fun n : ℕ => (n:ℝ)) (Nat.choose_mul_succ_eq x k)
+  simpa only [Nat.cast_mul,Nat.cast_sub (by omega : k ≤ x+1),Nat.cast_add,Nat.cast_one] using he
+
+private lemma ratio_delta {b c x : ℕ} (hb : b ≤ c) (hc : c ≤ x) :
+    ratio b c (x+1)-ratio b c x =
+      ratio b c (x+1)*((c:ℝ)-b)/((x:ℝ)+1-b) := by
+  unfold ratio
+  rw [choose_prev hc,choose_prev (hb.trans hc)]
+  have hx : (x:ℝ)+1 ≠ 0 := by positivity
+  have hb' : (x:ℝ)+1-b ≠ 0 := by
+    have h : (b:ℝ) ≤ x := by exact_mod_cast hb.trans hc
     linarith
-  have hX_pos : ∀ u, (b 2 : ℝ) < u → 0 < X u := fun u hu =>
-    Finset.prod_pos (fun c hc => hsub₁ u hu c hc)
-  have hY_pos : ∀ u, (b 2 : ℝ) < u → 0 < Y u := fun u hu =>
-    Finset.prod_pos (fun c hc => hsub₂ u hu c hc)
-  have hLX_pos : ∀ u, (b 2 : ℝ) < u → 0 < LX u := fun u hu =>
-    Finset.sum_pos (fun c hc => inv_pos.mpr (hsub₁ u hu c hc)) hs₁
-  have hY'_pos : ∀ u, (b 2 : ℝ) < u → 0 < Y' u := fun u hu =>
-    Finset.sum_pos (fun c hc => Finset.prod_pos (fun d hd =>
-      hsub₂ u hu d (Finset.mem_of_mem_erase hd))) hs₂
-  have hX_deriv : ∀ u, HasDerivAt X (X' u) u := by
-    intro u
-    have hfun : X = ∏ c ∈ s₁, (fun t : ℝ => t - (c : ℝ)) := by
-      funext t; simp [X, Finset.prod_apply]
-    rw [hfun]
-    have hd := HasDerivAt.finsetProd (u := s₁) (f := fun c (t : ℝ) => t - (c : ℝ))
-      (f' := fun _ => (1 : ℝ)) (x := u) (fun c _ => (hasDerivAt_id u).sub_const (c : ℝ))
-    simpa [X'] using hd
-  have hY_deriv : ∀ u, HasDerivAt Y (Y' u) u := by
-    intro u
-    have hfun : Y = ∏ c ∈ s₂, (fun t : ℝ => t - (c : ℝ)) := by
-      funext t; simp [Y, Finset.prod_apply]
-    rw [hfun]
-    have hd := HasDerivAt.finsetProd (u := s₂) (f := fun c (t : ℝ) => t - (c : ℝ))
-      (f' := fun _ => (1 : ℝ)) (x := u) (fun c _ => (hasDerivAt_id u).sub_const (c : ℝ))
-    simpa [Y'] using hd
-  have hX'_eq : ∀ u, (b 2 : ℝ) < u → X' u = X u * LX u := by
-    intro u hu
-    simp only [X', LX, Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun c hc => ?_)
-    have huc : u - (c : ℝ) ≠ 0 := ne_of_gt (hsub₁ u hu c hc)
-    have hmul : (u - (c : ℝ)) * ∏ d ∈ s₁.erase c, (u - (d : ℝ)) = X u :=
-      Finset.mul_prod_erase s₁ (fun d => u - (d : ℝ)) hc
-    rw [← hmul]
-    field_simp [huc]
-  have hx_deriv : ∀ u, (b 2 : ℝ) < u → HasDerivAt x (x' u) u := by
-    intro u hu
-    have hXp := hX_pos u hu
-    have hd := (hX_deriv u).rpow_const (p := r) (Or.inl (ne_of_gt hXp))
-    have heq : X' u * r * (X u) ^ (r - 1) = x' u := by
-      rw [hX'_eq u hu]
-      have hpow : (X u) ^ (r - 1) * X u = (X u) ^ r := by
-        conv_lhs => rhs; rw [← Real.rpow_one (X u)]
-        rw [← Real.rpow_add hXp]
-        ring_nf
-      simp only [x']
-      calc X u * LX u * r * (X u) ^ (r - 1)
-          = r * ((X u) ^ (r - 1) * X u) * LX u := by ring
-        _ = r * (X u) ^ r * LX u := by rw [hpow]
-    simpa [x, heq] using hd
-  have hz_deriv : ∀ u, (b 2 : ℝ) < u → HasDerivAt z (z' u) u := by
-    intro u hu
-    have hXp := hX_pos u hu
-    have hYp := hY_pos u hu
-    have hXYp : 0 < X u * Y u := mul_pos hXp hYp
-    have hd := ((hX_deriv u).mul (hY_deriv u)).rpow_const (p := r) (Or.inl (ne_of_gt hXYp))
-    have heq : (X' u * Y u + X u * Y' u) * r * (X u * Y u) ^ (r - 1) = z' u := by
-      rw [Real.mul_rpow (le_of_lt hXp) (le_of_lt hYp), hX'_eq u hu]
-      have hpow : (X u) ^ (r - 1) * X u = (X u) ^ r := by
-        conv_lhs => rhs; rw [← Real.rpow_one (X u)]
-        rw [← Real.rpow_add hXp]
-        ring_nf
-      simp only [z']
-      calc (X u * LX u * Y u + X u * Y' u) * r * ((X u) ^ (r - 1) * (Y u) ^ (r - 1))
-          = r * ((X u) ^ (r - 1) * X u) * (Y u) ^ (r - 1) * (LX u * Y u + Y' u) := by ring
-        _ = r * (X u) ^ r * (Y u) ^ (r - 1) * (LX u * Y u + Y' u) := by rw [hpow]
-    simpa [z, heq] using hd
-  have hratio_lt : ∀ u v, (b 2 : ℝ) < u → u < v → z' u / x' u < z' v / x' v := by
-    intro u v hu huv
-    have hv : (b 2 : ℝ) < v := lt_trans hu huv
-    have hXu := hX_pos u hu
-    have hXv := hX_pos v hv
-    have hYu := hY_pos u hu
-    have hYv := hY_pos v hv
-    have hLXu := hLX_pos u hu
-    have hLXv := hLX_pos v hv
-    have hY'u := hY'_pos u hu
-    have hY'v := hY'_pos v hv
-    have hY_lt : Y u < Y v :=
-      Finset.prod_lt_prod_of_nonempty (fun c hc => hsub₂ u hu c hc)
-        (fun c _ => by linarith) hs₂
-    have hYpow_le : (Y u) ^ (r - 1) ≤ (Y v) ^ (r - 1) :=
-      Real.rpow_le_rpow (le_of_lt hYu) (le_of_lt hY_lt) (by linarith)
-    have hYpow_pos : 0 < (Y u) ^ (r - 1) := Real.rpow_pos_of_pos hYu _
-    have hY'_le : Y' u ≤ Y' v := by
-      refine Finset.sum_le_sum (fun c _ => ?_)
-      exact Finset.prod_le_prod
-        (fun d hd => le_of_lt (hsub₂ u hu d (Finset.mem_of_mem_erase hd)))
-        (fun d _ => by linarith)
-    have hLX_lt : LX v < LX u := by
-      refine Finset.sum_lt_sum_of_nonempty hs₁ (fun c hc => ?_)
-      exact inv_strictAnti₀ (hsub₁ u hu c hc) (by linarith)
-    have hdiv_lt : Y' u / LX u < Y' v / LX v := by
-      rw [div_lt_div_iff₀ hLXu hLXv]
+  have hz : ((x+1).choose b : ℝ) ≠ 0 :=
+    (Nat.cast_pos.mpr (Nat.choose_pos (by omega))).ne'
+  field_simp
+  ring
+
+lemma ratio_lt {b c x y : ℕ} (hb : b < c) (hc : c ≤ x) (hxy : x < y) :
+    ratio b c x < ratio b c y := by
+  have step (k : ℕ) (hk : c ≤ k) : ratio b c k < ratio b c (k+1) := by
+    apply sub_pos.mp
+    rw [ratio_delta hb.le hk]
+    apply div_pos (mul_pos (ratio_pos hb.le (by omega)) (sub_pos.mpr (by exact_mod_cast hb)))
+    have hbk : (b:ℝ) ≤ k := by exact_mod_cast hb.le.trans hk
+    linarith
+  induction y, hxy using Nat.le_induction with
+  | base => exact step x hc
+  | succ j hj ih => exact ih.trans (step _ (by omega))
+
+lemma ratio_div_ratio {b c d x : ℕ} (hb : b ≤ c) (hc : c ≤ d) (hd : d ≤ x) :
+    ratio b d x / ratio b c x = ratio c d x := by
+  unfold ratio
+  have hnb : (x.choose b : ℝ) ≠ 0 := (Nat.cast_pos.mpr (Nat.choose_pos (hb.trans (hc.trans hd)))).ne'
+  have hnc : (x.choose c : ℝ) ≠ 0 := (Nat.cast_pos.mpr (Nat.choose_pos (hc.trans hd))).ne'
+  field_simp
+
+private noncomputable def stepSlope (b c d x : ℕ) := ratio c d x * (((d:ℝ)-b)/((c:ℝ)-b))
+
+private lemma stepSlope_lt {b c d x y : ℕ} (hb : b < c) (hc : c < d) (hd : d ≤ x) (he : x < y) :
+    stepSlope b c d x < stepSlope b c d y := by
+  apply mul_lt_mul_of_pos_right (ratio_lt hc hd he)
+  exact div_pos (sub_pos.mpr (by exact_mod_cast hb.trans hc)) (sub_pos.mpr (by exact_mod_cast hb))
+
+private lemma delta_slope {b c d k : ℕ} (hb : b < c) (hc : c < d) (hd : d ≤ k) :
+    ratio b d (k+1)-ratio b d k =
+      stepSlope b c d (k+1)*(ratio b c (k+1)-ratio b c k) := by
+  rw [ratio_delta (hb.trans hc).le hd,ratio_delta hb.le (hc.le.trans hd),stepSlope,
+    ← ratio_div_ratio (x := k+1) hb.le hc.le (by omega)]
+  have hz := (ratio_pos (b := b) (c := c) (x := k+1) hb.le (by omega)).ne'
+  have hcb : (c:ℝ)-b ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hb.ne')
+  field_simp [hz,hcb]
+
+lemma secant_lt {b c d u v w : ℕ} (hb : b < c) (hc : c < d) (hd : d ≤ u)
+    (hu : u < v) (hv : v < w) :
+    (ratio b d v-ratio b d u)/(ratio b c v-ratio b c u) <
+      (ratio b d w-ratio b d v)/(ratio b c w-ratio b c v) := by
+  let y := ratio b c
+  let z := ratio b d
+  let s := stepSlope b c d
+  have bound (a b' : ℕ) (hab : a ≤ b') (ha : d ≤ a) (m : ℝ) (H : ∀ k, a ≤ k → k < b' → s (k+1) ≤ m) :
+      z b'-z a ≤ m*(y b'-y a) := by
+    induction b', hab using Nat.le_induction with
+    | base => simp
+    | succ k hk ih =>
+      have h1 := ih (fun j hj hj' => H j hj (by omega))
+      have h2 := mul_le_mul_of_nonneg_right (H k hk (by omega))
+        (sub_nonneg.mpr (ratio_lt hb (by omega : c ≤ k) (Nat.lt_succ_self k)).le)
+      have he := delta_slope hb hc (by omega : d ≤ k)
+      change z (k+1)-z k = s (k+1)*(y (k+1)-y k) at he
+      change s (k+1)*(y (k+1)-y k) ≤ m*(y (k+1)-y k) at h2
       nlinarith
-    have hru : z' u / x' u = (Y u) ^ (r - 1) * (Y u + Y' u / LX u) := by
-      have h1 : r * (X u) ^ r ≠ 0 := ne_of_gt (mul_pos hrpos (Real.rpow_pos_of_pos hXu r))
-      have h2 : LX u ≠ 0 := ne_of_gt hLXu
-      simp only [x', z']
-      field_simp [h1, h2]
-    have hrv : z' v / x' v = (Y v) ^ (r - 1) * (Y v + Y' v / LX v) := by
-      have h1 : r * (X v) ^ r ≠ 0 := ne_of_gt (mul_pos hrpos (Real.rpow_pos_of_pos hXv r))
-      have h2 : LX v ≠ 0 := ne_of_gt hLXv
-      simp only [x', z']
-      field_simp [h1, h2]
-    rw [hru, hrv]
-    have hinner : Y u + Y' u / LX u < Y v + Y' v / LX v := by linarith
-    have hinner_pos : 0 < Y u + Y' u / LX u := add_pos hYu (div_pos hY'u hLXu)
-    calc (Y u) ^ (r - 1) * (Y u + Y' u / LX u)
-        < (Y u) ^ (r - 1) * (Y v + Y' v / LX v) := mul_lt_mul_of_pos_left hinner hYpow_pos
-      _ ≤ (Y v) ^ (r - 1) * (Y v + Y' v / LX v) :=
-          mul_le_mul_of_nonneg_right hYpow_le (le_of_lt (lt_trans hinner_pos hinner))
-  have ha0_gt : (b 2 : ℝ) < (a 0 : ℝ) := by exact_mod_cast hba0
-  have ha01_r : (a 0 : ℝ) < (a 1 : ℝ) := by exact_mod_cast ha01
-  have ha12_r : (a 1 : ℝ) < (a 2 : ℝ) := by exact_mod_cast ha12
-  have hx_strict : ∀ u v, (b 2 : ℝ) < u → u < v → x u < x v := by
-    intro u v hu huv
-    have hX_lt : X u < X v :=
-      Finset.prod_lt_prod_of_nonempty (fun c hc => hsub₁ u hu c hc)
-        (fun c _ => by linarith) hs₁
-    exact Real.rpow_lt_rpow (le_of_lt (hX_pos u hu)) hX_lt hrpos
-  have hx01 : 0 < x (a 1 : ℝ) - x (a 0 : ℝ) := sub_pos.mpr (hx_strict _ _ ha0_gt ha01_r)
-  have hx12 : 0 < x (a 2 : ℝ) - x (a 1 : ℝ) :=
-    sub_pos.mpr (hx_strict _ _ (lt_trans ha0_gt ha01_r) ha12_r)
-  have hcont_x : ∀ p q : ℝ, (b 2 : ℝ) < p → ContinuousOn x (Set.Icc p q) := fun p q hp u hu =>
-    (hx_deriv u (lt_of_lt_of_le hp hu.1)).continuousAt.continuousWithinAt
-  have hcont_z : ∀ p q : ℝ, (b 2 : ℝ) < p → ContinuousOn z (Set.Icc p q) := fun p q hp u hu =>
-    (hz_deriv u (lt_of_lt_of_le hp hu.1)).continuousAt.continuousWithinAt
-  obtain ⟨ξ₁, hξ₁, hmv₁⟩ := exists_ratio_hasDerivAt_eq_ratio_slope x x' ha01_r
-    (hcont_x _ _ ha0_gt) (fun u hu => hx_deriv u (lt_trans ha0_gt hu.1))
-    z z' (hcont_z _ _ ha0_gt) (fun u hu => hz_deriv u (lt_trans ha0_gt hu.1))
-  obtain ⟨ξ₂, hξ₂, hmv₂⟩ := exists_ratio_hasDerivAt_eq_ratio_slope x x' ha12_r
-    (hcont_x _ _ (lt_trans ha0_gt ha01_r))
-    (fun u hu => hx_deriv u (lt_trans (lt_trans ha0_gt ha01_r) hu.1))
-    z z' (hcont_z _ _ (lt_trans ha0_gt ha01_r))
-    (fun u hu => hz_deriv u (lt_trans (lt_trans ha0_gt ha01_r) hu.1))
-  have hξ₁_gt : (b 2 : ℝ) < ξ₁ := lt_trans ha0_gt hξ₁.1
-  have hξ₁₂ : ξ₁ < ξ₂ := lt_trans hξ₁.2 hξ₂.1
-  have hx'₁ : 0 < x' ξ₁ :=
-    mul_pos (mul_pos hrpos (Real.rpow_pos_of_pos (hX_pos ξ₁ hξ₁_gt) r)) (hLX_pos ξ₁ hξ₁_gt)
-  have hx'₂ : 0 < x' ξ₂ :=
-    mul_pos (mul_pos hrpos (Real.rpow_pos_of_pos (hX_pos ξ₂ (lt_trans hξ₁_gt hξ₁₂)) r))
-      (hLX_pos ξ₂ (lt_trans hξ₁_gt hξ₁₂))
-  have hslope₁ : (z (a 1 : ℝ) - z (a 0 : ℝ)) / (x (a 1 : ℝ) - x (a 0 : ℝ)) = z' ξ₁ / x' ξ₁ := by
-    rw [div_eq_div_iff (ne_of_gt hx01) (ne_of_gt hx'₁)]
-    linarith
-  have hslope₂ : (z (a 2 : ℝ) - z (a 1 : ℝ)) / (x (a 2 : ℝ) - x (a 1 : ℝ)) = z' ξ₂ / x' ξ₂ := by
-    rw [div_eq_div_iff (ne_of_gt hx12) (ne_of_gt hx'₂)]
-    linarith
-  have hdet_pos : 0 < (x (a 1 : ℝ) - x (a 0 : ℝ)) * (z (a 2 : ℝ) - z (a 1 : ℝ)) -
-      (x (a 2 : ℝ) - x (a 1 : ℝ)) * (z (a 1 : ℝ) - z (a 0 : ℝ)) := by
-    have hlt_sl : (z (a 1 : ℝ) - z (a 0 : ℝ)) / (x (a 1 : ℝ) - x (a 0 : ℝ)) <
-        (z (a 2 : ℝ) - z (a 1 : ℝ)) / (x (a 2 : ℝ) - x (a 1 : ℝ)) := by
-      rw [hslope₁, hslope₂]
-      exact hratio_lt ξ₁ ξ₂ hξ₁_gt hξ₁₂
-    rw [div_lt_div_iff₀ hx01 hx12] at hlt_sl
-    linarith
-  let c₁ : ℝ := ((b 0).factorial / (b 1).factorial : ℝ) ^ r
-  let c₂ : ℝ := ((b 0).factorial / (b 2).factorial : ℝ) ^ r
-  let d : Fin 3 → ℝ := fun i => ((a i).choose (b 0) : ℝ) ^ r
-  have hc₁ : 0 < c₁ := Real.rpow_pos_of_pos (by positivity) r
-  have hc₂ : 0 < c₂ := Real.rpow_pos_of_pos (by positivity) r
-  have hd_pos : ∀ i : Fin 3, 0 < d i := fun i =>
-    Real.rpow_pos_of_pos (by exact_mod_cast Nat.choose_pos (le_of_lt (hlt i 0))) r
-  have hcol1 : ∀ i : Fin 3, ((a i).choose (b 1) : ℝ) ^ r = d i * c₁ * x (a i : ℝ) := by
-    intro i
-    have hai : (b 2 : ℝ) < (a i : ℝ) := by exact_mod_cast hlt i 2
-    have hch := choose_mul_factorial_eq_prod (le_of_lt hb01) (le_of_lt (hlt i 1))
-    have heq : ((a i).choose (b 1) : ℝ) =
-        ((a i).choose (b 0) : ℝ) * ((b 0).factorial / (b 1).factorial : ℝ) * X (a i : ℝ) := by
-      have hfac : ((b 1).factorial : ℝ) ≠ 0 := by positivity
-      field_simp [hfac]
-      simpa [X, s₁] using hch
-    rw [heq, Real.mul_rpow (by positivity) (le_of_lt (hX_pos _ hai)),
-      Real.mul_rpow (by positivity) (by positivity)]
-  have hcol2 : ∀ i : Fin 3, ((a i).choose (b 2) : ℝ) ^ r = d i * c₂ * z (a i : ℝ) := by
-    intro i
-    have hai : (b 2 : ℝ) < (a i : ℝ) := by exact_mod_cast hlt i 2
-    have hch1 := choose_mul_factorial_eq_prod (le_of_lt hb01) (le_of_lt (hlt i 1))
-    have hch2 := choose_mul_factorial_eq_prod (le_of_lt hb12) (le_of_lt (hlt i 2))
-    have heq : ((a i).choose (b 2) : ℝ) =
-        ((a i).choose (b 0) : ℝ) * ((b 0).factorial / (b 2).factorial : ℝ) *
-          (X (a i : ℝ) * Y (a i : ℝ)) := by
-      have hf1 : ((b 1).factorial : ℝ) ≠ 0 := by positivity
-      have hf2 : ((b 2).factorial : ℝ) ≠ 0 := by positivity
-      have hcomb : ((a i).choose (b 2) : ℝ) * ((b 2).factorial : ℝ) =
-          ((a i).choose (b 0) : ℝ) * ((b 0).factorial : ℝ) * (X (a i : ℝ) * Y (a i : ℝ)) := by
-        rw [hch2, hch1]
-        simp only [X, Y, s₁, s₂]
-        ring
-      field_simp [hf2]
-      linarith
-    rw [heq, Real.mul_rpow (by positivity) (le_of_lt (mul_pos (hX_pos _ hai) (hY_pos _ hai))),
-      Real.mul_rpow (by positivity) (by positivity)]
-  have hminor_eq : minor a b r =
-      (d 0 * d 1 * d 2 * c₁ * c₂) *
-        ((x (a 1 : ℝ) - x (a 0 : ℝ)) * (z (a 2 : ℝ) - z (a 1 : ℝ)) -
-          (x (a 2 : ℝ) - x (a 1 : ℝ)) * (z (a 1 : ℝ) - z (a 0 : ℝ))) := by
-    unfold minor
-    rw [Matrix.det_fin_three]
-    simp only [Matrix.of_apply, hcol1, hcol2]
-    change d 0 * (d 1 * c₁ * x (a 1 : ℝ)) * (d 2 * c₂ * z (a 2 : ℝ)) -
-        d 0 * (d 1 * c₂ * z (a 1 : ℝ)) * (d 2 * c₁ * x (a 2 : ℝ)) -
-        (d 0 * c₁ * x (a 0 : ℝ)) * d 1 * (d 2 * c₂ * z (a 2 : ℝ)) +
-        (d 0 * c₁ * x (a 0 : ℝ)) * (d 1 * c₂ * z (a 1 : ℝ)) * d 2 +
-        (d 0 * c₂ * z (a 0 : ℝ)) * d 1 * (d 2 * c₁ * x (a 2 : ℝ)) -
-        (d 0 * c₂ * z (a 0 : ℝ)) * (d 1 * c₁ * x (a 1 : ℝ)) * d 2 = _
-    ring
-  rw [hminor_eq]
-  exact mul_pos (mul_pos (mul_pos (mul_pos (mul_pos (hd_pos 0) (hd_pos 1)) (hd_pos 2)) hc₁) hc₂)
-    hdet_pos
+  have lower (a b' : ℕ) (hab : a ≤ b') (ha : d ≤ a) (m : ℝ) (H : ∀ k, a ≤ k → k < b' → m ≤ s (k+1)) :
+      m*(y b'-y a) ≤ z b'-z a := by
+    induction b', hab using Nat.le_induction with
+    | base => simp
+    | succ k hk ih =>
+      have h1 := ih (fun j hj hj' => H j hj (by omega))
+      have h2 := mul_le_mul_of_nonneg_right (H k hk (by omega))
+        (sub_nonneg.mpr (ratio_lt hb (by omega : c ≤ k) (Nat.lt_succ_self k)).le)
+      have he := delta_slope hb hc (by omega : d ≤ k)
+      change z (k+1)-z k = s (k+1)*(y (k+1)-y k) at he
+      change m*(y (k+1)-y k) ≤ s (k+1)*(y (k+1)-y k) at h2
+      nlinarith
+  have mono (a b' : ℕ) (ha : d ≤ a) (hab : a ≤ b') : s a ≤ s b' := by
+    rcases hab.eq_or_lt with rfl | hh
+    · rfl
+    · exact (stepSlope_lt hb hc ha hh).le
+  have hleft := bound u v hu.le hd (s v) (fun k hk hk' => mono _ _ (by omega) (by omega))
+  have hright := lower v w hv.le (by omega) (s (v+1)) (fun k hk _ => mono _ _ (by omega) (by omega))
+  exact ((div_le_iff₀ (sub_pos.mpr (ratio_lt hb (by omega) hu))).mpr hleft).trans_lt
+    ((stepSlope_lt hb hc (by omega : d ≤ v) (Nat.lt_succ_self v)).trans_le
+      ((le_div_iff₀ (sub_pos.mpr (ratio_lt hb (by omega) hv))).mpr hright))
 
-private lemma finset_prod_rpow {ι : Type*} (s : Finset ι) (g : ι → ℝ)
-    (hg : ∀ i ∈ s, 0 ≤ g i) (r : ℝ) :
-    (∏ i ∈ s, g i) ^ r = ∏ i ∈ s, (g i) ^ r := by
+end OMA.S_mo_515594
+
+namespace OMA.S_mo_515594
+
+private lemma power_secant (a b c d r : ℝ) (ha : 0<a) (hb : a<b) (hc : 0<c)
+    (hd : c<d) (hf : c/a ≤ d/b) (hr : 1≤r) :
+    ∃ u : ℝ, c/a ≤ u ∧ u ≤ d/b ∧ (d^r-c^r)/(b^r-a^r)=(d-c)/(b-a)*u^(r-1) := by
+  let Y (t : ℝ) := a+(b-a)*t
+  let Z (t : ℝ) := c+(d-c)*t
+  have hdy (t : ℝ) : HasDerivAt (fun t => Y t^r) (r*(Y t)^(r-1)*(b-a)) t := by
+    rw [show r*(Y t)^(r-1)*(b-a)=(b-a)*r*(Y t)^(r-1) by ring]
+    apply HasDerivAt.rpow_const _ (Or.inr hr)
+    simpa [Y] using (((hasDerivAt_id t).const_mul (b-a)).const_add a)
+  have hdz (t : ℝ) : HasDerivAt (fun t => Z t^r) (r*(Z t)^(r-1)*(d-c)) t := by
+    rw [show r*(Z t)^(r-1)*(d-c)=(d-c)*r*(Z t)^(r-1) by ring]
+    apply HasDerivAt.rpow_const _ (Or.inr hr)
+    simpa [Z] using (((hasDerivAt_id t).const_mul (d-c)).const_add c)
+  obtain ⟨t,ht,h⟩ := exists_ratio_hasDerivAt_eq_ratio_slope _ _ (show (0:ℝ)<1 by norm_num)
+    (continuous_iff_continuousAt.mpr (fun t => (hdz t).continuousAt)).continuousOn (fun t _ => hdz t)
+    _ _ (continuous_iff_continuousAt.mpr (fun t => (hdy t).continuousAt)).continuousOn (fun t _ => hdy t)
+  have hY : 0<Y t := by dsimp [Y];positivity [ht.1]
+  have hZ : 0<Z t := by dsimp [Z];positivity [ht.1]
+  have hb' := ha.trans hb
+  have hf' := (div_le_div_iff₀ ha hb').mp hf
+  refine ⟨Z t/Y t, (div_le_div_iff₀ ha hY).mpr ?_, (div_le_div_iff₀ hY hb').mpr ?_, ?_⟩
+  · dsimp [Y,Z];nlinarith [mul_nonneg (sub_nonneg.mpr hf') ht.1.le]
+  · dsimp [Y,Z];nlinarith [mul_nonneg (sub_nonneg.mpr hf') (sub_nonneg.mpr ht.2.le)]
+  · have hR : 0<r := by linarith
+    have hs : 0<b^r-a^r := sub_pos.mpr (Real.rpow_lt_rpow ha.le hb hR)
+    have htY : 0<(Y t)^(r-1) := Real.rpow_pos_of_pos hY _
+    change (Y 1^r-Y 0^r)*(r*(Z t)^(r-1)*(d-c))=(Z 1^r-Z 0^r)*(r*(Y t)^(r-1)*(b-a)) at h
+    simp only [Y,Z,mul_one,mul_zero,add_zero,add_sub_cancel] at h
+    rw [Real.div_rpow hZ.le hY.le]
+    field_simp [hs.ne', (sub_pos.mpr hb).ne', htY.ne']
+    apply mul_left_cancel₀ hR.ne'
+    dsimp only [Y,Z]
+    linear_combination -h
+
+lemma powered_slopes (y₀ y₁ y₂ z₀ z₁ z₂ r : ℝ)
+    (hy : 0<y₀) (hy₁ : y₀<y₁) (hy₂ : y₁<y₂) (hz : 0<z₀) (hz₁ : z₀<z₁) (hz₂ : z₁<z₂)
+    (h₁ : z₀/y₀ ≤ z₁/y₁) (h₂ : z₁/y₁ ≤ z₂/y₂)
+    (hs : (z₁-z₀)/(y₁-y₀) < (z₂-z₁)/(y₂-y₁)) (hr : 1≤r) :
+    (z₁^r-z₀^r)/(y₁^r-y₀^r) < (z₂^r-z₁^r)/(y₂^r-y₁^r) := by
+  obtain ⟨u,hu,hU,eU⟩ := power_secant y₀ y₁ z₀ z₁ r hy hy₁ hz hz₁ h₁ hr
+  obtain ⟨v,hv,_,eV⟩ := power_secant y₁ y₂ z₁ z₂ r (hy.trans hy₁) hy₂ (hz.trans hz₁) hz₂ h₂ hr
+  rw [eU,eV]
+  have hpos : 0 < u := lt_of_lt_of_le (div_pos hz hy) hu
+  calc _ < _ := mul_lt_mul_of_pos_right hs (Real.rpow_pos_of_pos hpos _)
+       _ ≤ _ := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hpos.le (hU.trans hv) (sub_nonneg.mpr hr))
+          (div_nonneg (sub_nonneg.mpr hz₂.le) (sub_nonneg.mpr hy₂.le))
+
+end OMA.S_mo_515594
+
+namespace OMA.S_mo_515594
+open Filter Finset Matrix
+open scoped Topology
+
+private lemma maximum_fixed {k : ℕ} (B : Matrix (Fin k) (Fin k) ℝ) (hp : ∀ i j, 0<B i j)
+    (h2 : ∀ i i₂ j j₂, i < i₂ → j < j₂ → B i j * B i₂ j₂ > B i j₂ * B i₂ j)
+    (σ : Equiv.Perm (Fin k))
+    (hm : ∀ τ : Equiv.Perm (Fin k), (∏ x, B (τ x) x) ≤ ∏ x, B (σ x) x) : σ=1 := by
+  apply Equiv.ext
+  suffices h : StrictMono σ from fun x => h.apply_eq
+  intro i j hij
+  by_contra! hn
+  have hji : σ j<σ i := hn.lt_of_ne (fun e => hij.ne (σ.injective e.symm))
+  let τ := σ * Equiv.swap i j
+  let S := (univ.erase i).erase j
+  let z := ∏ x ∈ S, B (σ x) x
+  have hz : 0<z := Finset.prod_pos fun x _ => hp _ _
+  have split (f : Fin k → ℝ) : (∏ x, f x)=f i*f j*∏ x ∈ S, f x := by
+    rw [← univ.mul_prod_erase f (mem_univ i),← (univ.erase i).mul_prod_erase f (mem_erase.mpr ⟨hij.ne',mem_univ _⟩)]
+    simp [S,mul_assoc]
+  have he : (∏ x ∈ S, B (τ x) x)=z := by
+    apply prod_congr rfl;intro x hx
+    obtain ⟨hxj,hxi⟩ := mem_erase.mp hx
+    simp [τ,Equiv.swap_apply_of_ne_of_ne (mem_erase.mp hxi).1 hxj]
+  have h := hm τ
+  rw [split (fun x => B (τ x) x),split (fun x => B (σ x) x),he] at h
+  change B (τ i) i*B (τ j) j*z ≤ B (σ i) i*B (σ j) j*z at h
+  simp only [τ,Equiv.Perm.mul_apply,Equiv.swap_apply_left,Equiv.swap_apply_right] at h
+  have hs := h2 (σ j) (σ i) i j hji hij
+  nlinarith [mul_pos (sub_pos.mpr hs) hz]
+
+lemma eventual_det_pos {k : ℕ} (B : Matrix (Fin k) (Fin k) ℝ) (hp : ∀ i j, 0<B i j)
+    (h2 : ∀ i i₂ j j₂, i < i₂ → j < j₂ → B i j * B i₂ j₂ > B i j₂ * B i₂ j) :
+    ∀ᶠ r : ℝ in atTop, 0 < (Matrix.of (fun i j => B i j ^ r)).det := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha,
-      Real.mul_rpow (hg a (Finset.mem_insert_self a s))
-        (Finset.prod_nonneg (fun i hi => hg i (Finset.mem_insert_of_mem hi))),
-      ih (fun i hi => hg i (Finset.mem_insert_of_mem hi))]
+  let w (σ : Equiv.Perm (Fin k)) := ∏ i, B (σ i) i
+  let s (σ : Equiv.Perm (Fin k)) : ℝ := ((Equiv.Perm.sign σ : ℤ) : ℝ)
+  have hpos σ : 0<w σ := Finset.prod_pos fun i _ => hp _ _
+  obtain ⟨σ,_,hmax⟩ := univ.exists_max_image w univ_nonempty
+  have eq := maximum_fixed B hp h2 σ (fun τ => hmax τ (mem_univ _))
+  subst σ
+  have hstrict (τ : Equiv.Perm (Fin k)) (hτ : τ ≠ 1) : w τ < w 1 := by
+    refine (hmax τ (mem_univ _)).lt_of_ne ?_
+    intro he
+    exact hτ (maximum_fixed B hp h2 τ (fun z => (hmax z (mem_univ _)).trans_eq he.symm))
+  have lim (τ : Equiv.Perm (Fin k)) : Tendsto (fun r : ℝ => s τ*(w τ/w 1)^r)
+      atTop (𝓝 (if τ=1 then 1 else 0)) := by
+    by_cases he : τ=1
+    · subst τ
+      simp [s,(hpos 1).ne']
+    · rw [if_neg he]
+      have h := tendsto_rpow_atTop_of_base_lt_one (w τ/w 1)
+        (by linarith [div_pos (hpos τ) (hpos 1)]) ((div_lt_one (hpos 1)).mpr (hstrict τ he))
+      simpa using h.const_mul (s τ)
+  have hlim := tendsto_finsetSum univ (fun τ _ => lim τ)
+  have hlim' : Tendsto (fun r : ℝ => ∑ τ, s τ*(w τ/w 1)^r) atTop (𝓝 1) := by simpa using hlim
+  filter_upwards [hlim'.eventually (lt_mem_nhds zero_lt_one)] with r hr
+  have eqr : (Matrix.of (fun i j => B i j ^ r)).det / (w 1)^r = ∑ τ, s τ*(w τ/w 1)^r := by
+    rw [det_apply',Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro τ _
+    simp only [of_apply,Real.finsetProd_rpow univ (fun i => B (τ i) i) (fun i _ => (hp _ _).le) r]
+    rw [Real.div_rpow (hpos τ).le (hpos 1).le]
+    change s τ * (w τ)^r / (w 1)^r=s τ*((w τ)^r/(w 1)^r)
+    ring
+  exact (div_pos_iff_of_pos_right (Real.rpow_pos_of_pos (hpos 1) r)).mp (eqr.symm ▸ hr)
 
-private lemma choose_two_by_two_gt {a₁ a₂ b₁ b₂ : ℕ}
-    (ha : a₁ < a₂) (hb : b₁ < b₂) (hba : b₂ < a₁) :
-    (a₁.choose b₂ : ℝ) * (a₂.choose b₁ : ℝ) < (a₁.choose b₁ : ℝ) * (a₂.choose b₂ : ℝ) := by
-  have h1 := choose_mul_factorial_eq_prod (le_of_lt hb) (le_of_lt hba)
-  have h2 := choose_mul_factorial_eq_prod (le_of_lt hb) (le_of_lt (lt_trans hba ha))
-  have hne : (Finset.Ico b₁ b₂).Nonempty := ⟨b₁, Finset.mem_Ico.mpr ⟨le_rfl, hb⟩⟩
-  have hprod : (∏ c ∈ Finset.Ico b₁ b₂, ((a₁ : ℝ) - (c : ℝ))) <
-      ∏ c ∈ Finset.Ico b₁ b₂, ((a₂ : ℝ) - (c : ℝ)) := by
-    refine Finset.prod_lt_prod_of_nonempty ?_ ?_ hne
-    · intro c hc
-      have : c < a₁ := lt_trans (Finset.mem_Ico.mp hc).2 hba
-      have : (c : ℝ) < (a₁ : ℝ) := by exact_mod_cast this
-      linarith
-    · intro c _
-      have : (a₁ : ℝ) < (a₂ : ℝ) := by exact_mod_cast ha
-      linarith
-  have hc1 : (0 : ℝ) < (a₁.choose b₁ : ℝ) := by
-    exact_mod_cast Nat.choose_pos (le_of_lt (lt_trans hb hba))
-  have hc2 : (0 : ℝ) < (a₂.choose b₁ : ℝ) := by
-    exact_mod_cast Nat.choose_pos (le_of_lt (lt_trans (lt_trans hb hba) ha))
-  have hf1 : (0 : ℝ) < (b₁.factorial : ℝ) := by positivity
-  have hf2 : (0 : ℝ) < (b₂.factorial : ℝ) := by positivity
-  have hmul : ((a₁.choose b₁ : ℝ) * (b₁.factorial : ℝ) *
-        ∏ c ∈ Finset.Ico b₁ b₂, ((a₁ : ℝ) - (c : ℝ))) * (a₂.choose b₁ : ℝ) <
-      ((a₂.choose b₁ : ℝ) * (b₁.factorial : ℝ) *
-        ∏ c ∈ Finset.Ico b₁ b₂, ((a₂ : ℝ) - (c : ℝ))) * (a₁.choose b₁ : ℝ) := by
-    have hcoeff : 0 < (a₁.choose b₁ : ℝ) * (a₂.choose b₁ : ℝ) * (b₁.factorial : ℝ) :=
-      mul_pos (mul_pos hc1 hc2) hf1
-    nlinarith
-  rw [← h1, ← h2] at hmul
-  nlinarith
+end OMA.S_mo_515594
 
-private lemma strictMono_perm_eq_one {k : ℕ} (σ : Equiv.Perm (Fin k)) (hσ : StrictMono σ) :
-    σ = 1 := by
-  have hle : ∀ (f : Fin k → Fin k), StrictMono f → ∀ i : Fin k, i ≤ f i := by
-    intro f hf
-    have hnat : ∀ m (hm : m < k), m ≤ (f ⟨m, hm⟩).val := by
-      intro m
-      induction m with
-      | zero => intro _; exact Nat.zero_le _
-      | succ m ih =>
-        intro hm
-        have hlt : f ⟨m, by omega⟩ < f ⟨m + 1, hm⟩ :=
-          hf (show (⟨m, by omega⟩ : Fin k) < ⟨m + 1, hm⟩ from Nat.lt_succ_self m)
-        have hm' := ih (by omega)
-        exact Nat.succ_le_of_lt (lt_of_le_of_lt hm' hlt)
-    intro i
-    exact hnat i.val i.isLt
-  have hsymm : StrictMono σ.symm := by
-    intro i j hij
-    by_contra h
-    push Not at h
-    have hle' := hσ.monotone h
-    simp only [Equiv.apply_symm_apply] at hle'
-    exact not_lt_of_ge hle' hij
-  ext i
-  exact le_antisymm (by simpa using hle σ.symm hsymm (σ i)) (hle σ hσ i)
+namespace OMA.S_mo_515594
 
-private lemma part4 :
-    ∀ (k : ℕ) (a b : Fin k → ℕ), StrictMono a → StrictMono b → (∀ i j, b j < a i) →
-      ∀ᶠ r : ℝ in Filter.atTop, 0 < minor a b r := by
-  intro k a b ha hb hlt
-  let P : Equiv.Perm (Fin k) → ℝ := fun σ => ∏ i : Fin k, ((a (σ i)).choose (b i) : ℝ)
-  have hP_pos : ∀ σ, 0 < P σ := fun σ =>
-    Finset.prod_pos (fun i _ => by exact_mod_cast Nat.choose_pos (le_of_lt (hlt (σ i) i)))
-  have hswap_inc : ∀ σ : Equiv.Perm (Fin k), ∀ i j : Fin k, i < j → σ j < σ i →
-      P σ < P (σ * Equiv.swap i j) := by
-    intro σ i j hij hσji
-    have hne : i ≠ j := ne_of_lt hij
-    have hfactor : ∀ τ : Equiv.Perm (Fin k),
-        P τ = ((a (τ i)).choose (b i) : ℝ) * ((a (τ j)).choose (b j) : ℝ) *
-          ∏ l ∈ (Finset.univ.erase i).erase j, ((a (τ l)).choose (b l) : ℝ) := by
-      intro τ
-      simp only [P]
-      rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
-      rw [← Finset.mul_prod_erase (Finset.univ.erase i) _
-        (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ j⟩)]
-      ring
-    rw [hfactor σ, hfactor (σ * Equiv.swap i j)]
-    have hrest : (∏ l ∈ (Finset.univ.erase i).erase j,
-        ((a ((σ * Equiv.swap i j) l)).choose (b l) : ℝ)) =
-        ∏ l ∈ (Finset.univ.erase i).erase j, ((a (σ l)).choose (b l) : ℝ) := by
-      refine Finset.prod_congr rfl (fun l hl => ?_)
-      have hlj : l ≠ j := (Finset.mem_erase.mp hl).1
-      have hli : l ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1
-      simp [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne hli hlj]
-    rw [hrest]
-    have hrest_pos : 0 < ∏ l ∈ (Finset.univ.erase i).erase j, ((a (σ l)).choose (b l) : ℝ) :=
-      Finset.prod_pos (fun l _ => by exact_mod_cast Nat.choose_pos (le_of_lt (hlt (σ l) l)))
-    have hti : (σ * Equiv.swap i j) i = σ j := by simp [Equiv.Perm.mul_apply]
-    have htj : (σ * Equiv.swap i j) j = σ i := by simp [Equiv.Perm.mul_apply]
-    rw [hti, htj]
-    have h22 := choose_two_by_two_gt (ha hσji) (hb hij) (hlt (σ j) j)
-    have h22' : ((a (σ i)).choose (b i) : ℝ) * ((a (σ j)).choose (b j) : ℝ) <
-        ((a (σ j)).choose (b i) : ℝ) * ((a (σ i)).choose (b j) : ℝ) := by linarith
-    exact mul_lt_mul_of_pos_right h22' hrest_pos
-  have hex_inv : ∀ σ : Equiv.Perm (Fin k), σ ≠ 1 → ∃ i j : Fin k, i < j ∧ σ j < σ i := by
-    intro σ hne
-    by_contra h
-    push Not at h
-    have hmono : StrictMono σ := fun i j hij =>
-      lt_of_le_of_ne (h i j hij) (fun heq => ne_of_lt hij (σ.injective heq))
-    exact hne (strictMono_perm_eq_one σ hmono)
-  obtain ⟨σ_max, _, hmax⟩ := Finset.exists_max_image Finset.univ P Finset.univ_nonempty
-  have hmax_eq : σ_max = 1 := by
-    by_contra hne
-    obtain ⟨i, j, hij, hji⟩ := hex_inv σ_max hne
-    have hlt' := hswap_inc σ_max i j hij hji
-    have hle' := hmax (σ_max * Equiv.swap i j) (Finset.mem_univ _)
-    linarith
-  have hP_lt_one : ∀ σ : Equiv.Perm (Fin k), σ ≠ 1 → P σ < P 1 := by
-    intro σ hne
-    obtain ⟨i, j, hij, hji⟩ := hex_inv σ hne
-    have hlt' := hswap_inc σ i j hij hji
-    have hle' : P (σ * Equiv.swap i j) ≤ P 1 := by
-      simpa [hmax_eq] using hmax (σ * Equiv.swap i j) (Finset.mem_univ _)
-    linarith
-  have hminor_div : ∀ r : ℝ, minor a b r / (P 1) ^ r =
-      1 + ∑ σ ∈ Finset.univ.erase (1 : Equiv.Perm (Fin k)),
-        ((Equiv.Perm.sign σ : ℤ) : ℝ) * (P σ / P 1) ^ r := by
-    intro r
-    have hdet : minor a b r = ∑ σ : Equiv.Perm (Fin k),
-        ((Equiv.Perm.sign σ : ℤ) : ℝ) * (P σ) ^ r := by
-      unfold minor
-      rw [Matrix.det_apply]
-      refine Finset.sum_congr rfl (fun σ _ => ?_)
-      simp only [Matrix.of_apply, Units.smul_def, zsmul_eq_mul]
-      rw [finset_prod_rpow Finset.univ _ (fun i _ => Nat.cast_nonneg _) r]
-    rw [hdet, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (1 : Equiv.Perm (Fin k)))]
-    simp only [map_one, Units.val_one, Int.cast_one, one_mul]
-    have hP1r : (P 1) ^ r ≠ 0 := ne_of_gt (Real.rpow_pos_of_pos (hP_pos 1) r)
-    rw [add_div, div_self hP1r, Finset.sum_div]
-    congr 1
-    refine Finset.sum_congr rfl (fun σ _ => ?_)
-    rw [mul_div_assoc, Real.div_rpow (le_of_lt (hP_pos σ)) (le_of_lt (hP_pos 1))]
-  have htend : Tendsto (fun r : ℝ => minor a b r / (P 1) ^ r) atTop (nhds 1) := by
-    have hfun : (fun r : ℝ => minor a b r / (P 1) ^ r) =
-        fun r : ℝ => 1 + ∑ σ ∈ Finset.univ.erase (1 : Equiv.Perm (Fin k)),
-          ((Equiv.Perm.sign σ : ℤ) : ℝ) * (P σ / P 1) ^ r := funext hminor_div
-    rw [hfun]
-    have hsum : Tendsto (fun r : ℝ => ∑ σ ∈ Finset.univ.erase (1 : Equiv.Perm (Fin k)),
-        ((Equiv.Perm.sign σ : ℤ) : ℝ) * (P σ / P 1) ^ r) atTop (nhds 0) := by
-      have h0 : Tendsto (fun r : ℝ => ∑ σ ∈ Finset.univ.erase (1 : Equiv.Perm (Fin k)),
-          ((Equiv.Perm.sign σ : ℤ) : ℝ) * (P σ / P 1) ^ r) atTop
-          (nhds (∑ _σ ∈ Finset.univ.erase (1 : Equiv.Perm (Fin k)), (0 : ℝ))) :=
-        tendsto_finsetSum _ (fun σ hσ => by
-          have hne : σ ≠ 1 := (Finset.mem_erase.mp hσ).1
-          have hratio_pos : 0 < P σ / P 1 := div_pos (hP_pos σ) (hP_pos 1)
-          have hratio_lt : P σ / P 1 < 1 := (div_lt_one (hP_pos 1)).mpr (hP_lt_one σ hne)
-          have ht := tendsto_rpow_atTop_of_base_lt_one (P σ / P 1) (by linarith) hratio_lt
-          simpa using ht.const_mul ((Equiv.Perm.sign σ : ℤ) : ℝ))
-      rwa [Finset.sum_const_zero] at h0
-    have hadd := (tendsto_const_nhds (x := (1 : ℝ))).add hsum
-    rwa [add_zero] at hadd
-  have hev : ∀ᶠ r : ℝ in atTop, 0 < minor a b r / (P 1) ^ r :=
-    (tendsto_order.mp htend).1 0 one_pos
-  exact hev.mono (fun r hr => by
-    have hP1r : 0 < (P 1) ^ r := Real.rpow_pos_of_pos (hP_pos 1) r
-    exact (div_pos_iff_of_pos_right hP1r).mp hr)
+lemma three_positive (a b : Fin 3 → ℕ) (ha : StrictMono a) (hb : StrictMono b)
+    (hsep : ∀ i j, b j < a i) (r : ℝ) (hr : 1 ≤ r) : 0 < minor a b r := by
+  let y (i : Fin 3) := ratio (b 0) (b 1) (a i)
+  let z (i : Fin 3) := ratio (b 0) (b 2) (a i)
+  have a01 : a 0 < a 1 := ha (by decide)
+  have a12 : a 1 < a 2 := ha (by decide)
+  have b01 : b 0 < b 1 := hb (by decide)
+  have b12 : b 1 < b 2 := hb (by decide)
+  have hy i : 0 < y i := ratio_pos b01.le (hsep i 1).le
+  have hz i : 0 < z i := ratio_pos (b01.trans b12).le (hsep i 2).le
+  have hy01 : y 0 < y 1 := ratio_lt b01 (hsep _ _).le a01
+  have hy12 : y 1 < y 2 := ratio_lt b01 (hsep _ _).le a12
+  have hz01 : z 0 < z 1 := ratio_lt (b01.trans b12) (hsep _ _).le a01
+  have hz12 : z 1 < z 2 := ratio_lt (b01.trans b12) (hsep _ _).le a12
+  have hquot i : z i / y i = ratio (b 1) (b 2) (a i) :=
+    ratio_div_ratio b01.le b12.le (hsep _ _).le
+  have hq01 : z 0 / y 0 ≤ z 1 / y 1 := by
+    rw [hquot,hquot]
+    exact (ratio_lt b12 (hsep _ _).le a01).le
+  have hq12 : z 1 / y 1 ≤ z 2 / y 2 := by
+    rw [hquot,hquot]
+    exact (ratio_lt b12 (hsep _ _).le a12).le
+  have hs := powered_slopes (y 0) (y 1) (y 2) (z 0) (z 1) (z 2) r (hy 0) hy01 hy12
+    (hz 0) hz01 hz12 hq01 hq12 (secant_lt b01 b12 (hsep 0 2).le a01 a12) hr
+  have hpow {i j : Fin 3} (h : y i < y j) : 0 < y j ^ r - y i ^ r :=
+    sub_pos.mpr (Real.rpow_lt_rpow (hy i).le h (by linarith))
+  have hd := (div_lt_div_iff₀ (hpow hy01) (hpow hy12)).mp hs
+  let B : Matrix (Fin 3) (Fin 3) ℝ := fun i => ![1, y i ^ r, z i ^ r]
+  have hdet : 0 < B.det := by
+    rw [Matrix.det_fin_three]
+    simp [B,Matrix.cons_val_zero,Matrix.cons_val_one]
+    nlinarith only [hd]
+  let c (i : Fin 3) := ((a i).choose (b 0) : ℝ)
+  have hc i : 0 < c i := Nat.cast_pos.mpr (Nat.choose_pos (hsep i 0).le)
+  have hm : Matrix.of (fun i j => ((a i).choose (b j):ℝ)^r) =
+      Matrix.of (fun i j => c i ^ r * B i j) := by
+    ext i j
+    fin_cases j
+    · simp [B,c]
+    · change _ = c i ^ r * (ratio (b 0) (b 1) (a i))^r
+      rw [ratio,Real.div_rpow (by positivity) (hc i).le]
+      exact (mul_div_cancel₀ _ (Real.rpow_pos_of_pos (hc i) r).ne').symm
+    · change _ = c i ^ r * (ratio (b 0) (b 2) (a i))^r
+      rw [ratio,Real.div_rpow (by positivity) (hc i).le]
+      exact (mul_div_cancel₀ _ (Real.rpow_pos_of_pos (hc i) r).ne').symm
+  rw [minor,hm,Matrix.det_mul_column]
+  exact mul_pos (Finset.prod_pos fun i _ => Real.rpow_pos_of_pos (hc i) r) hdet
 
-end OMA.S_mo_515594.Proof
+end OMA.S_mo_515594
 
-theorem OMA.solution : type_of% @OMA.S_mo_515594.main :=
-  ⟨OMA.S_mo_515594.Proof.part1,
-   OMA.S_mo_515594.Proof.part2,
-   OMA.S_mo_515594.Proof.part3,
-   OMA.S_mo_515594.Proof.part4⟩
+open OMA.S_mo_515594
+
+theorem OMA.solution : type_of% @OMA.S_mo_515594.main := by
+  refine ⟨?_,witness,three_positive,?_⟩
+  · intro hall
+    obtain ⟨r,hr,_,hneg,_⟩ := witness
+    have ha : StrictMono (![3,4,5] : Fin 3 → ℕ) := by decide
+    have hb : StrictMono (![0,1,2] : Fin 3 → ℕ) := by decide
+    have hsep : ∀ i j : Fin 3, (![0,1,2] : Fin 3 → ℕ) j < (![3,4,5] : Fin 3 → ℕ) i := by decide
+    exact (hall 3 _ _ ha hb hsep r hr).not_gt hneg
+  · intro k a b ha hb hsep
+    let B : Matrix (Fin k) (Fin k) ℝ := fun i j => (a i).choose (b j)
+    apply eventual_det_pos B
+    · intro i j
+      exact Nat.cast_pos.mpr (Nat.choose_pos (hsep i j).le)
+    · intro i i' j j' hi hj
+      have h := ratio_lt (hb hj) (hsep i j').le (ha hi)
+      have hp (u v : Fin k) : 0 < B u v := Nat.cast_pos.mpr (Nat.choose_pos (hsep u v).le)
+      have hq : B i j' / B i j < B i' j' / B i' j := h
+      simpa [mul_comm] using (div_lt_div_iff₀ (hp _ _) (hp _ _)).mp hq

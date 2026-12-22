@@ -14,6 +14,8 @@
  * This module is pure (no Workers imports) so it can be tested with node --test; lib/submitstore.ts keeps it in D1.
  */
 
+import type { MainIndexReader } from "@/lib/mainindex";
+
 export const NAMESPACE = "lefttosolve-submit";
 export const MANIFEST_HEADER = "lefttosolve submission v1";
 /** The licence consent every manifest carries, word for word (a new wording gets a new version). */
@@ -294,7 +296,9 @@ export function githubKeyLookup(kv: () => KeyKV | null, fetchFn: typeof fetch = 
  * guard, not a dependency.
  */
 export type SeqMarkKV = { get(k: string, t: "json"): Promise<unknown>; put(k: string, v: string): Promise<void> };
-export type SeqMark = { floor(): Promise<number>; seen(seq: number): Promise<void> };
+/** strictFloor: the mark read from KV now (no copy kept from an earlier read, no fallback): null when KV cannot be read,
+ * 0 only when it was read and holds none (the queue's purge, lib/mainpurge.ts purgeGate: any doubt, no purge). */
+export type SeqMark = { floor(): Promise<number>; seen(seq: number): Promise<void>; strictFloor?(): Promise<number | null> };
 export const SEQ_MARK_KEY = "submit:seqmark:v1";
 export function kvSeqMark(
   kv: () => SeqMarkKV | null, every = 1, clock: () => number = Date.now, log: (msg: string) => void = (m) => console.warn(m),
@@ -312,6 +316,10 @@ export function kvSeqMark(
   };
   return {
     async floor() { return Math.max(await read(), seenMax); },
+    async strictFloor() {
+      if (!kv()) return seenMax;   // (no binding: no mark can have been written)
+      try { return Math.max(await fetchMark(), seenMax); } catch { return null; }
+    },
     async seen(seq: number) {
       if (!Number.isSafeInteger(seq) || seq <= 0) return;
       seenMax = Math.max(seenMax, seq);
@@ -355,9 +363,10 @@ export async function verifyChain(rs: Receipt[], prev: { seq: number; hash: stri
 export type Blob = { sha256: string; gitBlob: string; size: number; content: string };
 export type SubmissionRow = {
   id: string; handle: string; receivedAt: string; agent: string; model: string; manifest: string; signature: string;
-  keyType: string; files: number; accepted: number; state: "shadow" | "live"; rejected: { path: string; reason: string; receipt?: number }[];
+  keyType: string; files: number; accepted: number; state: "shadow" | "live"; rejected: { path: string; reason: string; receipt?: number; mainCommit?: string }[];
 };
-export interface SubmitStore {
+/** (the index of main, lib/mainindex.ts, is optional: a store without it, or without a fresh one, refuses nothing by it) */
+export interface SubmitStore extends Partial<MainIndexReader> {
   /** The last receipt: its number, its hash and (when the store says) when it was received. */
   head(): Promise<{ seq: number; hash: string; receivedAt?: string }>;
   /** The entry hash of receipt `seq`, or null when the log has no such receipt (the restore guard's checkpoint). */
@@ -387,11 +396,18 @@ export interface SubmitStore {
    * one transaction, which also re-checks the handle's limits and that `hold` still holds its reservation (which it marks
    * committed): nothing of a refused submission is stored. "conflict" when the chain moved or another submission claimed
    * one of the files meanwhile, "quota" when the limits are reached, "replay" when this nonce was used, "lost" when the
-   * reservation is no longer this request's.
+   * reservation is no longer this request's, "blob_store" when the files' bucket (lib/hfbucket.ts, SUBMIT_BLOB_STORE
+   * "hf") did not take them all: nothing written. o.inBucket (CommitOpts): the bodies one request's attempts put already.
    */
-  commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold): Promise<"ok" | "conflict" | "replay" | "quota" | "lost">;
+  commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold, o?: CommitOpts): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store">;
 }
 export type CommitLimits = { sinceHour: string; sinceDay: string; perHour: number; perDay: number };
+/**
+ * inBucket: the SHA-256 of the bodies the bucket took during this request (one set for all of receipt's attempts): a
+ * commit tried again (the chain moved) does not put them again: a body's key is its hash and a PUT never overwrites one
+ * (If-None-Match: *), so a body the bucket took a moment ago is still the same body for the next attempt.
+ */
+export type CommitOpts = { inBucket?: Set<string> };
 /** A request's reservation: its submission id, and a token of this request alone. */
 export type Hold = { key: string; token: string };
 export type ReserveLimits = {
@@ -403,7 +419,7 @@ export type ReserveResult = "ok" | "hour" | "handle_bytes" | "site_bytes" | "db_
 export type KeyLookup = (handle: string, fresh: boolean) => Promise<Uint8Array[] | null>;
 export type SubmitResult =
   | { ok: true; status: 200; mode: "shadow" | "live"; submission: string; receipts: { seq: number; path: string; sha256: string; entryHash: string }[];
-      rejected: SubmissionRow["rejected"] }
+      rejected: SubmissionRow["rejected"]; mainHints?: MainHint[] }
   | { ok: false; status: number; error: string; hint?: string };
 
 const fail = (status: number, error: string, hint?: string): SubmitResult => ({ ok: false, status, error, hint });
@@ -487,6 +503,29 @@ export function restoreGuardReader(kv: () => GuardKV | null, vars: () => { close
     return parseRestoreGuard({ closed: mem!.closed, checkpoint: mem!.checkpoint }, vars());
   };
 }
+/**
+ * The guard read from KV now, for the queue's purge (lib/mainpurge.ts purgeGate): no copy kept from an earlier read and
+ * no stale fallback; KV that cannot be read is `unreadable` (closed). Absent keys (read, none) are an open guard.
+ */
+export async function restoreGuardStrict(kv: GuardKV | null, vars: { closed?: unknown; checkpoint?: unknown } = {}): Promise<RestoreGuard> {
+  try {
+    const [closed, checkpoint] = kv ? await Promise.all([kv.get(GUARD_KEYS.closed, "text"), kv.get(GUARD_KEYS.checkpoint, "text")]) : [null, null];
+    return parseRestoreGuard({ closed: closed ?? null, checkpoint: checkpoint ?? null }, vars);
+  } catch {
+    return { ...parseRestoreGuard({}, vars), closed: true, unreadable: `KV ${GUARD_KEYS.closed} and ${GUARD_KEYS.checkpoint} could not be read` };
+  }
+}
+/** The live switch's KV key (lib/submitenv.ts submitLive). */
+export const LIVE_KEY = "submit:live:v1";
+/**
+ * The live switch read now, for the queue's purge (lib/mainpurge.ts purgeGate): the Worker variable ("1"/"0") wins; else
+ * KV's key read afresh (no copy kept): true or false when read (absent: false), null when KV cannot be read.
+ */
+export async function liveStrict(kv: { get(k: string, t: "json"): Promise<unknown> } | null, variable?: unknown): Promise<boolean | null> {
+  if (variable === "1" || variable === "0") return variable === "1";
+  if (!kv) return false;
+  try { return ((await kv.get(LIVE_KEY, "json")) as { live?: unknown } | null)?.live === true; } catch { return null; }
+}
 /** Where the log stands against a checkpoint: it holds that receipt (number and hash), is behind it, or has another
  * receipt under that number (refilled from another chain). Two reads by primary key. */
 export async function checkpointState(store: Pick<SubmitStore, "head" | "receiptHash">, cp: { seq: number; hash: string }): Promise<"holds" | "behind" | "diverged"> {
@@ -507,11 +546,112 @@ export async function restoreGate(store: Pick<SubmitStore, "head" | "receiptHash
   return null;
 }
 
+/**
+ * What the site knows of main, for the door's hints (app/api/submit builds it from ONE consistent read of the index,
+ * lib/mainindex.ts store.mainSnapshot: the commit and the files of the paths asked about). `files` holds, for those
+ * paths that are on main, the blob there and its length for the shortest-proof rule (normLen, tools/prooflen.py; null
+ * when unknown); `normLen` measures a submitted file the same way and `isShorter` is the rule itself (both
+ * lib/mainindex.ts, passed in: this module imports no values). The view is null (no hints) when there is no index, a
+ * sync is in progress, or it is older than MAIN_INDEX_MAX_AGE_MS.
+ */
+export type MainView = {
+  /** The commit of main the index describes (each hint's mainCommit: the client checks it against main as it is now). */
+  commit: string;
+  files: Map<string, { blob: string; normLen: number | null }>;
+  normLen(src: string): number;
+  /** lib/mainindex.ts isShorter (tools/prooflen.py shorter): a proof of length `next` replaces one of length `cur`. */
+  isShorter(cur: number, next: number): boolean;
+  /** false: older than the hints' age (MAIN_INDEX_MAX_AGE_MS) though young enough for the door's refusals (deadOnMain):
+   * refusals only, no hints. Absent: both. */
+  fresh?: boolean;
+  /** false: too old for the door's refusals (deadOnMain: older than the desk's ON_MAIN_MAX_AGE_MS, 1 h; desk-fail-closed
+   * r1 P1-E, a hard refusal from an old copy loses work main no longer has). Absent: young enough. */
+  refusable?: boolean;
+};
+/**
+ * What a client says it understands (body.accepts, desk-fail-closed r1 P1-A): a tools/oma.sh from before 21 Dec sends a
+ * pull request for any answer but 200 and for any refusal reason it does not know, so the door's fail-closed answers go
+ * only to a client that names them; any other gets what it got before (receipted, with advisory mainHints).
+ */
+export const DOOR_ACCEPTS = ["already_on_main", "main_index_unavailable"] as const;
+export function doorAccepts(v: unknown): Set<string> {
+  return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && (DOOR_ACCEPTS as readonly string[]).includes(x)) : []);
+}
+/** The door's reader of main: one snapshot for these paths (null: no usable index). */
+export type MainReader = (paths: string[]) => Promise<MainView | null>;
+/** The reasons a file on main cannot land, in the door's hints (mainHints) and in the queue's purge (lib/submitstore.ts
+ * purgeCandidates, confirmed by the batch job: purgeConfirm): the batch job's "already on main" and "already proved". */
+export type OnMainReason = "already_on_main" | "not_shorter";
+/** A hint in the door's answer: a receipted file the site's copy of main says cannot land (advisory only). */
+export type MainHint = { path: string; reason: OnMainReason; mainCommit: string };
+/**
+ * ADVISORY hints: the receipted files whose path is on main (as ONE snapshot of the site's index says) and that cannot
+ * land there, each with its reason, the batch job's own rules (tools/site_batch.sh "already on main",
+ * tools/batch_check.sh "already proved"):
+ * - already_on_main: the same bytes are on main at that path; or a statement or reduction is there (only a proof can be
+ *   replaced: a different statements/ or reductions/ file at that path is "already on main (a different version)");
+ * - not_shorter: a proof is there and this one is not at least 5% and 20 characters shorter (normLen, isShorter).
+ * The door never refuses on them (the site's copy of main may lag main: an upstream revert or a lengthened proof leaves
+ * no trace in it until the next sync): every file is receipted as before, and the queue's purge, confirmed by the batch
+ * job on main as it fetches it (lib/mainpurge.ts), or the lane, rejects the dead ones. Any failure: no hints.
+ */
+export async function mainHints(main: MainReader | undefined, files: { path: string; gitBlob: string; content: string }[]): Promise<MainHint[]> {
+  if (!main || !files.length) return [];
+  return hintsFrom(await readMain(main, files.map((f) => f.path)), files);
+}
+/** mainHints on a snapshot already read (the door reads ONE per submission: receipt). */
+export function hintsFrom(view: MainView | null, files: { path: string; gitBlob: string; content: string }[]): MainHint[] {
+  if (!files.length) return [];
+  try {
+    if (!view || view.fresh === false || typeof view.commit !== "string" || !view.commit) return [];
+    const out: MainHint[] = [];
+    for (const f of files) {
+      const m = view.files.get(f.path);
+      if (!m) continue;
+      if (m.blob === f.gitBlob || !f.path.startsWith("proofs/")) { out.push({ path: f.path, reason: "already_on_main", mainCommit: view.commit }); continue; }
+      if (typeof m.normLen !== "number" || !Number.isFinite(m.normLen)) continue;
+      if (!view.isShorter(m.normLen, view.normLen(f.content))) out.push({ path: f.path, reason: "not_shorter", mainCommit: view.commit });
+    }
+    return out;
+  } catch {
+    return [];   // the index could not be read: no hints
+  }
+}
+
+/**
+ * The door's REFUSALS on main (21 Dec 2026, owner's call: no duplicate enters the queue; Julian's review 21 Dec):
+ *  - proofs/: an EXACT copy (main has these bytes at that path: the batch job's first rule, "already on main"), never
+ *    another version: a shorter proof may replace main's (the 5%/20-character rule stays the batch job's);
+ *  - statements/ and reductions/ (and any other path): the path is on main, whatever the bytes (only a proof is ever
+ *    replaced).
+ * A refused file is not receipted (no receipt, no place in the chain, nothing queued): it comes back in `rejected` with
+ * reason already_on_main and the main commit, as an identical earlier receipt does; the rest of the submission is
+ * receipted as before (a submission refused whole is still a 200 with every file in `rejected`: tools/oma.sh sends a
+ * pull request for any other status). Live mode only. Keys: `${sha256} ${path}`.
+ */
+export function deadOnMain(view: MainView | null, files: { path: string; gitBlob: string; sha256: string }[]): { keys: Set<string>; commit: string } {
+  const keys = new Set<string>();
+  if (!view || view.refusable === false || typeof view.commit !== "string" || !view.commit) return { keys, commit: "" };
+  for (const f of files) {
+    const on = view.files.get(f.path);
+    if (on && (on.blob === f.gitBlob || !f.path.startsWith("proofs/"))) keys.add(`${f.sha256} ${f.path}`);
+  }
+  return { keys, commit: view.commit };
+}
+/** One snapshot of the site's copy of main for these paths (null: none usable, or any error). */
+async function readMain(main: MainReader | undefined, paths: string[]): Promise<MainView | null> {
+  if (!main || !paths.length) return null;
+  try { return await main([...new Set(paths)]); } catch { return null; }
+}
+
 /** Everything the door checks, then the receipts. `files` maps each path to its content (UTF-8 text). */
 export async function acceptSubmission(
   store: SubmitStore, keys: KeyLookup,
-  body: { manifest?: unknown; signature?: unknown; files?: unknown }, now = new Date(),
-  opts: { live?: boolean; guard?: RestoreGuard; siteBytesPerDay?: number; dbMaxBytes?: number; seqMark?: SeqMark } = {},
+  body: { manifest?: unknown; signature?: unknown; files?: unknown; accepts?: unknown }, now = new Date(),
+  opts: { live?: boolean; guard?: RestoreGuard; siteBytesPerDay?: number; dbMaxBytes?: number; seqMark?: SeqMark; main?: MainReader;
+    /** fail closed (21 Dec): in live mode, with `main` given, no usable copy of main = 503 main_index_unavailable (nothing
+     * received) instead of receipting files it could not check */
+    mainRequired?: boolean } = {},
 ): Promise<SubmitResult> {
   // live (phase 2, the site's switch): the receipted files are queued for the batch job, which checks and lands them and
   // credits their authors; shadow: receipted only (the sender's pull request does the rest)
@@ -596,7 +736,10 @@ export async function acceptSubmission(
   if (reserved === "in_progress") return fail(409, "in_progress", "another request with this nonce is being received; wait for its answer (a new manifest needs a new nonce)");
   let committed = false;
   try {
-    const out = await receipt(store, m, body.manifest, body.signature, sig, blobs, id, hold, mode, now, opts.guard, opts.seqMark);
+    // (the fail-closed answers only to a client that says it understands them: doorAccepts, r1 P1-A)
+    const knows = doorAccepts(body.accepts);
+    const out = await receipt(store, m, body.manifest, body.signature, sig, blobs, id, hold, mode, now, opts.guard, opts.seqMark, opts.main,
+      !!opts.mainRequired && knows.has("main_index_unavailable"), knows.has("already_on_main"));
     committed = out.ok;
     return out;
   } finally {
@@ -607,7 +750,7 @@ export async function acceptSubmission(
 
 async function receipt(
   store: SubmitStore, m: Manifest, manifest: string, signature: string, sig: SshSig, blobs: Blob[], id: string, hold: Hold,
-  mode: "shadow" | "live", now: Date, guard?: RestoreGuard, seqMark?: SeqMark,
+  mode: "shadow" | "live", now: Date, guard?: RestoreGuard, seqMark?: SeqMark, main?: MainReader, mainRequired = false, refuse = false,
 ): Promise<SubmitResult> {
   // first come, first receipted: a file (the same bytes at the same path) with a live receipt still queued or landed is
   // taken. Decided again on every attempt, and the claims are written in the same transaction as the receipts, so two
@@ -618,13 +761,24 @@ async function receipt(
     sinceHour: new Date(now.getTime() - 3600_000).toISOString(), sinceDay: new Date(now.getTime() - 86_400_000).toISOString(),
     perHour: LIMITS.submissionsPerHour, perDay: LIMITS.filesPerDay,
   };
+  // the bodies the bucket took during this request: an attempt after a moved chain does not put them again
+  const inBucket = new Set<string>();
+  // the site's copy of main, ONE snapshot for the whole submission, read before any receipt (never per attempt): exact
+  // copies of main refused (deadOnMain, live mode only), the rest hinted once receipted (mainHints)
+  const view = await readMain(main, m.files.map((f) => f.path));
+  if (mode === "live" && main && mainRequired && (!view || view.refusable === false)) {
+    return fail(503, "main_index_unavailable", "the site could not check these files against main just now, so it received nothing rather than queue a copy of a solved problem; send again in a minute (nothing was received)");
+  }
+  const dead = mode === "live" && refuse ? deadOnMain(view, m.files) : { keys: new Set<string>(), commit: "" };
   for (let attempt = 0; attempt < 6; attempt++) {
     const firsts = await store.firstReceipts(m.files.map((f) => ({ sha256: f.sha256, path: f.path })), { handle: m.handle, live: mode === "live" });
     const rejected: SubmissionRow["rejected"] = [];
     const fresh: { f: ManifestFile; blob: Blob }[] = [];
     m.files.forEach((f, i) => {
       const first = firsts.get(`${f.sha256} ${f.path}`);
-      if (!first) fresh.push({ f, blob: blobs[i] });
+      // (an earlier receipt of it keeps its answer; with none, an exact copy of main is refused: deadOnMain)
+      if (!first && dead.keys.has(`${f.sha256} ${f.path}`)) rejected.push({ path: f.path, reason: "already_on_main", mainCommit: dead.commit });
+      else if (!first) fresh.push({ f, blob: blobs[i] });
       else if (first.handle.toLowerCase() === m.handle.toLowerCase()) rejected.push({ path: f.path, reason: "already_received", receipt: first.seq });
       // another author's: landed, the file is theirs for good; only queued, it may still be rejected (filed early, a
       // missing statement...), which frees the file: then this sender's copy is receivable, so the client keeps it and
@@ -659,8 +813,9 @@ async function receipt(
       receipts.push(r);
       prev = { seq: r.seq, hash: r.entryHash };
     }
-    const out = await store.commit(row, m.nonce, receipts, limits, fresh.map((x) => x.blob), hold);
+    const out = await store.commit(row, m.nonce, receipts, limits, fresh.map((x) => x.blob), hold, { inBucket });
     if (out === "lost") return fail(503, "busy", "the receipt log is busy; send again (nothing was received)");
+    if (out === "blob_store") return fail(503, "blob_store_unavailable", "the site could not store the files; send again later (nothing was received)");
     if (out === "ok" && receipts.length) { try { await seqMark?.seen(prev.seq); } catch { /* a guard only */ } }
     if (out === "replay") return fail(409, "replay", "this manifest was received already");
     if (out === "quota") return fail(429, "rate_limited", `at most ${LIMITS.submissionsPerHour} submissions an hour and ${LIMITS.filesPerDay} files a day`);
@@ -669,7 +824,10 @@ async function receipt(
       // rejection releases the receipt's claim (lib/submitstore.ts report), so a resend never keeps the old place in the
       // filing order. Rejections that were not the author's doing are not rejections: the batch job defers those, and
       // they keep their receipt and their place.)
-      return { ok: true, status: 200, mode, submission: id, receipts: receipts.map((r) => ({ seq: r.seq, path: r.path, sha256: r.sha256, entryHash: r.entryHash })), rejected };
+      // mainHints: receipted files the site's copy of main says cannot land (advisory: they are receipted and queued like
+      // any other; the job-confirmed purge or the lane rejects them), read once the receipts are stored
+      const hints = hintsFrom(view, fresh.map(({ f, blob }) => ({ path: f.path, gitBlob: f.gitBlob, content: blob.content })));
+      return { ok: true, status: 200, mode, submission: id, receipts: receipts.map((r) => ({ seq: r.seq, path: r.path, sha256: r.sha256, entryHash: r.entryHash })), rejected, ...(hints.length ? { mainHints: hints } : {}) };
     }
     await new Promise((res) => setTimeout(res, 20 + Math.random() * 80 * (attempt + 1)));
   }
@@ -716,6 +874,18 @@ export type QueueFile = {
   /** (a claim's answer) every claim that has held this receipt, this one included: a landing commit on main is taken
    * for this receipt's only when the claim it names is among them (tools/site_batch.sh "landed earlier") */
   claims?: string[];
+  /** (a claim's answer) how many times this file's check ran over its time limit and it went back to
+   * the queue for a second try (sub_slow): 1 or more, tools/site_batch.sh checks it alone and that verdict stands */
+  slow?: number;
+  /** (a claim's answer) its attempts so far, this claim included (faults and claims, sub_queue.attempts): on its last
+   * (MAX_ATTEMPTS) the file is checked alone before a fault can end it (tools/site_batch.sh) */
+  attempts?: number;
+  /** (a claim's answer) the times its check ended with no verdict (a runner failure) and it went back without spending
+   * an attempt (sub_slow.f): tools/site_batch.sh does so at most SITE_RUNNER_FAULTS times */
+  runnerFaults?: number;
+  /** (a claim's answer) its stored needsLocal mark (sub_needs_local): it still needs a check with Lean on a runner;
+   * tools/site_batch.sh keeps the mark on any deferral of it unless it was checked in that claim */
+  needsLocal?: true;
 };
 /**
  * keep (defer only): a deferral that keeps the file's place although its push, with this file ALONE, failed
@@ -731,19 +901,32 @@ export type QueueFile = {
  */
 export type QueueResult = {
   seq: number; outcome: "landed" | "rejected" | "fault" | "defer"; sha?: string; reason?: string; retryAt?: string; keep?: "count" | "time" | "lone" | "mark";
+  /** (defer only) its check ran over its time limit: counted in sub_slow (its second try comes next) */
+  slow?: true;
+  /** (defer only) its check ended with no verdict at all (a runner failure): counted in sub_slow.f, no attempt spent */
+  runnerFault?: true;
+  /** (defer only) it passed a check (alone or not) and only went back for another reason: its sub_slow counts cleared */
+  slowPassed?: true;
+  /** (defer only) it must be checked with Lean on a runner, and the job that had it may not run Lean (SITE_NO_LOCAL_LEAN:
+   * a rented runner): recorded (sub_needs_local), so a claim with noLocal leaves its submission to a hosted runner; any
+   * later deferral without it clears the mark */
+  needsLocal?: true;
 };
 /** refused: the ledger refused the credit for good (unknown problem, bad reduction...: the errors tools/credit.sh treats
  * as final, tools/site_batch.sh credit_one): never sent again. owed: not recorded yet, sent again by the sweep. */
 export type CreditState = { seq: number; credit: "ok" | "held" | "withheld" | "owed" | "refused"; due?: string };
-/** A landed receipt as the ledger credits it. */
-export type CreditReceipt = QueueFile & { state: string; landedSha: string | null };
+/** A landed receipt as the ledger credits it; landedAt: when the site recorded the landing (ISO). */
+export type CreditReceipt = QueueFile & { state: string; landedSha: string | null; landedAt?: string | null;
+  /** its body is in the files' bucket (lib/hfbucket.ts) and could not be read now: content is empty, not the file */
+  bodyUnavailable?: true };
 export interface QueueStore {
   /**
    * Claims up to `n` claimable files (queued, or claimed by a job whose lease ran out), oldest receipt first, whole
    * submissions where they fit (a proof travels with its statement), up to `maxBytes`, received at or before
-   * `receivedBefore`: for `leaseSeconds` they are this claim's. Two claims never get the same file.
+   * `receivedBefore`: for `leaseSeconds` they are this claim's. Two claims never get the same file. opts.main: the commit
+   * of main the job fetched (filed early: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS).
    */
-  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string): Promise<QueueFile[]>;
+  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; newPaths?: boolean; openPrs?: ReadonlySet<number>; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
   /**
    * Each file's outcome, only from the claim that holds it: landed, rejected, fault (back to the queue) and defer (back to
    * the queue, claimable from retryAt). A lapsed claim's landing is recognised on main by the claim that holds the file
@@ -753,12 +936,21 @@ export interface QueueStore {
   /** Extends this claim's lease, unless it ran out (a lapsed claim is not revived); returns the receipts it still holds
    * (a job lands only those). */
   renew(claim: string, leaseSeconds: number, now: Date): Promise<number[]>;
+  /** What a live claim holds, for its give-back (renew with detail): each receipt's path, git blob, stored needsLocal and the claims that held it. */
+  heldDetail(claim: string, now: Date): Promise<{ seq: number; path: string; gitBlob: string; needsLocal: boolean; claims: string[] }[]>;
   /** A maintainer's release of a quarantined receipt (its submission's quarantined receipts): the receipts released. */
   releaseQuarantine(seq: number, now: Date): Promise<number[]>;
   /** For each path, the earliest receipt not yet landed or rejected, from a handle other than `by`. */
-  earliestOutstanding(paths: string[], by: string): Promise<Map<string, { seq: number; handle: string; receivedAt: string }>>;
+  earliestOutstanding(paths: string[], by: string, withAccepted?: boolean): Promise<Map<string, { seq: number; handle: string; receivedAt: string; accepted?: true }>>;
+  /** The desk's holds (B(2), lib/deskholds.ts): the shared set of final ones (credited at acceptance, or accepted by the
+   * checking server and still open), the window's start, and per path and handle the earliest receipt of the window. */
+  deskFinalHolds(withAccepted: boolean, limit?: number): Promise<{ holds: Map<string, DeskHold>; truncated: boolean }>;
+  receiptSeqAtOrAfter(since: string): Promise<number>;
+  deskWindowHolds(paths: string[], fromSeq: number, since: string): Promise<Map<string, { seq: number; handle: string; receivedAt: string }[]>>;
   /** For each path, the earliest receipt not yet landed or rejected and ("other") the earliest from another handle. */
-  earliestOutstandingAll(paths: string[]): Promise<Map<string, { seq: number; handle: string; receivedAt: string; other?: { seq: number; handle: string; receivedAt: string } }>>;
+  /** The open batches (pull request numbers) that queued receipts wait behind, most receipts first. */
+  blockingBatches(limit: number): Promise<{ pr: number; files: number; authors: number }[]>;
+  earliestOutstandingAll(paths: string[], withAccepted?: boolean): Promise<Map<string, { seq: number; handle: string; receivedAt: string; accepted?: true; other?: { seq: number; handle: string; receivedAt: string; accepted?: true } }>>;
   /** Credit states of landed files. */
   credit(results: CreditState[], now: Date): Promise<number>;
   /** Landed files whose credit is still owed: never sent or not recorded, withheld (flags change), or held and now due
@@ -766,7 +958,30 @@ export interface QueueStore {
   owed(now: Date, limit: number): Promise<CreditReceipt[]>;
   receiptForCredit(seq: number): Promise<CreditReceipt | null>;
   counts(): Promise<Record<string, number>>;
+  /**
+   * The queue's purge, JOB-CONFIRMED (lib/mainpurge.ts; app/api/queue purge_candidates / purge_confirm): the site only
+   * OFFERS candidates its copy of main says can no longer land (purgeCandidates: bounded, nothing written); the
+   * batch job judges each against main as it fetched it itself, as it judges a claimed file, and sends back those it
+   * confirms with the offer's cursors (purgeConfirm): rejected only if still never claimed, the cursors stored with them.
+   */
+  purgeCandidates?(now: Date, o: {
+    normLen: (src: string) => number; shorter: (cur: number, next: number) => boolean;
+    paths?: string[]; limit?: number; scan?: number; maxBytes?: number; batchBytes?: number; maxAgeMs?: number;
+  }): Promise<PurgeOffer>;
+  purgeConfirm?(now: Date, o: { commit?: string; observedAt?: string; items: PurgeConfirmItem[]; cursor?: number; tail?: number }): Promise<PurgeConfirmResult>;
 }
+/**
+ * A purge candidate as offered to the batch job: the receipt, its path and git blob, its reason on the site's copy of
+ * main (a guess the job never takes on trust) and, for a proof that differs from that copy's, its length for the
+ * shortest-proof rule (normLen, tools/prooflen.py's measure, from the bytes the site holds; null otherwise).
+ */
+export type PurgeCandidate = { seq: number; path: string; gitBlob: string; normLen: number | null; reason: OnMainReason };
+/** cursor, tail: the sweep's and the tail's next starts, for purge_confirm to store (null: not read); bytes: the proof bodies read; skipped: no_index (no usable index). */
+export type PurgeOffer = { candidates: PurgeCandidate[]; commit: string | null; scanned: number; cursor: number | null; tail: number | null; tailDone?: boolean; bytes: number; skipped?: string };
+/** A receipt the batch job confirmed on its own main (commit): already_on_main, or not_shorter with both lengths
+ * (len: the candidate's, as offered; mainLen: main's proof, measured by the job with tools/prooflen.py). */
+export type PurgeConfirmItem = { seq: number; path: string; reason: OnMainReason; len?: number; mainLen?: number };
+export type PurgeConfirmResult = { rejected: { seq: number; reason: OnMainReason }[]; already_on_main: number; not_shorter: number };
 /**
  * GET /api/queue?view=earliest: for each file, the earliest receipt not yet landed or rejected from another author (the
  * filing order the batch jobs keep); without an author (by=), the earliest and, as "other", the earliest from a handle
@@ -774,11 +989,13 @@ export interface QueueStore {
  * receipts left queued land nowhere, so they must hold no pull request or batch back. They are not dropped: turned on
  * again, the site's batch job takes them in their order (against pull requests opened before them only).
  */
-export async function earliestView(store: Pick<QueueStore, "earliestOutstanding" | "earliestOutstandingAll"> | null, live: boolean, paths: string[], by: string) {
+export async function earliestView(store: Pick<QueueStore, "earliestOutstanding" | "earliestOutstandingAll"> | null, live: boolean, paths: string[], by: string, withAccepted = false) {
   if (!store || !live) return { enabled: Boolean(store), live: false, earliest: {} };
+  // (withAccepted, OMA_ACCEPT_CREDIT: a receipt credited at acceptance and not on main yet answers for its path as the
+  // earliest, whoever its author, marked accepted: true; a pull request on that path is solved on main already)
   // without an author: per path the earliest and the earliest from another handle (one answer for every author)
-  if (!by) return { enabled: true, live: true, earliest: Object.fromEntries(await store.earliestOutstandingAll(paths)) };
-  return { enabled: true, live: true, earliest: Object.fromEntries(await store.earliestOutstanding(paths, by)) };
+  if (!by) return { enabled: true, live: true, earliest: Object.fromEntries(await (withAccepted ? store.earliestOutstandingAll(paths, true) : store.earliestOutstandingAll(paths))) };
+  return { enabled: true, live: true, earliest: Object.fromEntries(await (withAccepted ? store.earliestOutstanding(paths, by, true) : store.earliestOutstanding(paths, by))) };
 }
 /**
  * The cache key of an earliest view (GET /api/queue?view=earliest): the same set of paths, in any order or repeated, and
@@ -787,6 +1004,12 @@ export async function earliestView(store: Pick<QueueStore, "earliestOutstanding"
  * 200 paths would make a long key.
  */
 export const EARLIEST_TTL = 20;
+/** A receipt that keeps a problem from an asker (QueueStore.deskHolds; lib/taken-core.ts siteHolds decides). */
+export type DeskHold = { seq: number; handle: string; receivedAt: string; accepted?: true; checked?: true };
+/** POST /api/queue {action: "blockers"}: cached this many seconds (one read of the deferred receipts for every batch job). */
+export const BLOCKERS_TTL = 300;
+/** At most this many blocking batches in the view (tools/batch_pr.sh reads them all). */
+export const BLOCKERS_MAX = 2000;
 export async function earliestCacheKey(paths: string[], by: string) {
   const set = [...new Set(paths)].sort().join("\n");
   return `queue-earliest:v1:${by ? by.toLowerCase() : "*"}:${await sha256hex(set)}`;
@@ -807,6 +1030,10 @@ export function parseResults(x: unknown): QueueResult[] {
       out.push({
         seq: o.seq as number, outcome: "defer", retryAt: new Date(o.retryAt).toISOString(), reason: String(o.reason ?? "").replace(/\s+/g, " ").slice(0, MAX_REASON),
         ...(o.keep === "count" || o.keep === "time" || o.keep === "lone" || o.keep === "mark" ? { keep: o.keep } : {}),
+        ...(o.slow === true ? { slow: true as const } : {}),
+        ...(o.runnerFault === true ? { runnerFault: true as const } : {}),
+        ...(o.slowPassed === true ? { slowPassed: true as const } : {}),
+        ...(o.needsLocal === true ? { needsLocal: true as const } : {}),
       });
     } else if (o.outcome === "rejected" || o.outcome === "fault") {
       out.push({ seq: o.seq as number, outcome: o.outcome, reason: String(o.reason ?? "").replace(/\s+/g, " ").slice(0, MAX_REASON) });
@@ -849,9 +1076,51 @@ export const PROTOCOL = {
   sign: `ssh-keygen -Y sign -f <a key on https://github.com/<handle>.keys> -n ${NAMESPACE} manifest  (Ed25519, ECDSA or RSA with SHA-2; not sk- security keys)`,
   post: "POST /api/submit with JSON {manifest, signature (the armored text), files: {<path>: <UTF-8 content>}}",
   receipts: "GET /api/receipts?after=<seq>&limit=<n>: each receipt's line and SHA-256; each line names the hash before it",
-  rejected: "files not receipted, each with a reason: already_received (your own live receipt of these bytes at this path, queued or landed); identical_to_an_earlier_receipt (another author's, landed: taken for good); identical_to_a_queued_receipt (another author's, still queued: not taken yet; send it again later, and it is receipted if theirs is rejected)",
+  rejected: "files not receipted, each with a reason: already_received (your own live receipt of these bytes at this path, queued or landed); identical_to_an_earlier_receipt (another author's, landed: taken for good); identical_to_a_queued_receipt (another author's, still queued: not taken yet; send it again later, and it is receipted if theirs is rejected); already_on_main (with mainCommit: main has these exact bytes at this path, or has this statement or reduction already: it can never land, so it is not receipted; take another problem). A 503 main_index_unavailable means the site could not check against main: nothing was received, send again in a minute. Both only for a client that sends accepts: [already_on_main, main_index_unavailable] in the body (tools/oma.sh since 21 Dec); any other gets those files receipted, with mainHints, as before",
+  mainHints: "advisory only, never a refusal: [{path, reason, mainCommit}] for receipted files that the site's copy of main (at mainCommit, recent) says cannot land: already_on_main (main has this path: these same bytes, or a statement or reduction, which is never replaced) or not_shorter (main has a proof at this path and yours is not at least 5% and 20 characters shorter, comments and spaces not counted, tools/prooflen.py: the batch job's shortest-proof rule). The files are receipted and queued like any other; the batch job rejects them, before any claim once it confirms them on main as it fetches it, or when it claims them. tools/oma.sh prints such a hint only when upstream main, fetched after this answer, confirms it",
   status: "GET /api/submissions/<id> (or /r/<seq>): the signed manifest and its signature (check them with ssh-keygen -Y verify; the SHA-256 of the signature's decoded bytes is each receipt's sig digest) and each receipt's state once live: queued, landed (with the commit on main) or rejected (with the reason)",
   limits: { ...LIMITS, bodyBytes: SUBMIT_BODY_MAX },
   paths: PATH_RE.source,
   keys: "Ed25519, ECDSA (P-256/384/521) or RSA (2048 bits or more, signed with SHA-2) keys on https://github.com/<handle>.keys, as read in the last 10 minutes; security-key (FIDO, sk-...) keys are refused with 400 unsupported_key_type",
+  held: "live: a proof whose statement (or reduction) waits at the site from another submission received before it stays queued (at most 72 hours, and never once the batch job has handled it) until the site's copy of main shows that prerequisite on main; one received before its prerequisite was on main is rejected without a check (filed early: send it again once its prerequisite is on main)",
 };
+
+/** The open pull requests the queue's filing-order hold waits on (app/api/pending POST, from the merger's `prs`): every
+ *  open pull request's number, [batch] ones included (their titles are no problem id), less the rejected ones (as
+ *  /api/pending?view=earliest), sorted, once each. */
+export function openPrNumbers(prs: unknown[]): number[] {
+  const out = new Set<number>();
+  for (const x of prs) {
+    const p = x as { pr?: unknown; st?: unknown } | null;
+    if (p && Number.isSafeInteger(p.pr) && (p.pr as number) > 0 && p.st !== "rejected") out.add(p.pr as number);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+/**
+ * The set app/api/queue/route.ts hands the claim from a published list's `open` (none on an older list: no hold), less
+ * the claim's `dead` (deadBatchSet): open batches the job's map found cannot land, which hold nothing at the claim.
+ */
+export function openPrSet(open: unknown, dead: ReadonlySet<number> = new Set()): Set<number> {
+  const out = new Set<number>();
+  if (Array.isArray(open)) for (const n of open) if (Number.isSafeInteger(n) && (n as number) > 0 && !dead.has(n as number)) out.add(n as number);
+  return out;
+}
+/** At most this many batches in a claim's `dead` (more: the whole list is ignored, every hold stands). */
+export const DEAD_BATCHES_MAX = 5000;
+/**
+ * A claim's `dead` (tools/site_batch.sh dead_batches, from tools/batch_lib.sh build_open_paths' <map>.nohead): the open
+ * batches whose head is not on GitHub, or shares no history with main, so they can never land. A receipt deferred behind
+ * one ("an earlier open batch ... (#N)") is then not held at the claim (lib/submitstore.ts holdBlocked): it is handed
+ * out, and the job's own map, read at that claim, decides (a batch that can land again holds it there, as before). Only
+ * the hold is skipped, never the job's filing order. Anything but an array of whole numbers > 0, or over
+ * DEAD_BATCHES_MAX of them: none (fail closed: every hold stands).
+ */
+export function deadBatchSet(dead: unknown): Set<number> {
+  const out = new Set<number>();
+  if (!Array.isArray(dead) || dead.length > DEAD_BATCHES_MAX) return out;
+  for (const n of dead) {
+    if (!Number.isSafeInteger(n) || (n as number) <= 0) return new Set();
+    out.add(n as number);
+  }
+  return out;
+}

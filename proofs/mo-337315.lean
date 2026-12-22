@@ -212,343 +212,79 @@ end
 end RectCertificate
 
 namespace RectCertificate
+section
+section
+
+def L0 : List (ℤ × ℤ) := [(64,-64), (64,-63), (64,-62), (64,-61), (64,-60), (64,-59), (64,-58), (64,-57), (64,-56), (64,-55), (64,-54), (64,-53), (64,-52), (64,-51), (128,-100), (128,-99), (128,-98), (128,-97), (64,-48), (128,-94), (128,-93)]
+
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c0 : ∀ c ∈ L0, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell0 : valid wt 100 (9501*256^2) 64 (-64) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell1 : valid wt 100 (9501*256^2) 64 (-63) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell2 : valid wt 100 (9501*256^2) 64 (-62) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell3 : valid wt 100 (9501*256^2) 64 (-61) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell4 : valid wt 100 (9501*256^2) 64 (-60) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell5 : valid wt 100 (9501*256^2) 64 (-59) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell6 : valid wt 100 (9501*256^2) 64 (-58) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell7 : valid wt 100 (9501*256^2) 64 (-57) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell8 : valid wt 100 (9501*256^2) 64 (-56) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell9 : valid wt 100 (9501*256^2) 64 (-55) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell10 : valid wt 100 (9501*256^2) 64 (-54) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell11 : valid wt 100 (9501*256^2) 64 (-53) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
+def L1 : List (ℤ × ℤ) := [(128,-92), (128,-91), (128,-90), (128,-89), (128,-88), (256,-174), (256,-173), (256,-172), (256,-171), (256,-170), (256,-169), (256,-168), (256,-167), (256,-166), (256,-165), (128,-82), (128,-81), (256,-160), (256,-159), (128,-79), (128,-78)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c1 : ∀ c ∈ L1, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell12 : valid wt 100 (9501*256^2) 64 (-52) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell13 : valid wt 100 (9501*256^2) 64 (-51) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell14 : valid wt 100 (9501*256^2) 128 (-100) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell15 : valid wt 100 (9501*256^2) 128 (-99) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell16 : valid wt 100 (9501*256^2) 128 (-98) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell17 : valid wt 100 (9501*256^2) 128 (-97) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell18 : valid wt 100 (9501*256^2) 64 (-48) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell19 : valid wt 100 (9501*256^2) 128 (-94) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell20 : valid wt 100 (9501*256^2) 128 (-93) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell21 : valid wt 100 (9501*256^2) 128 (-92) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell22 : valid wt 100 (9501*256^2) 128 (-91) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell23 : valid wt 100 (9501*256^2) 128 (-90) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
+def L2 : List (ℤ × ℤ) := [(128,-77), (128,-76), (128,-75), (128,-74), (128,-73), (128,-72), (128,-71), (128,-70), (128,-69), (128,-68), (128,-67), (128,-66), (128,-65), (128,-64), (128,-63), (128,-62), (128,-61), (128,-60), (128,-59), (128,-58), (128,-57)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c2 : ∀ c ∈ L2, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell24 : valid wt 100 (9501*256^2) 128 (-89) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell25 : valid wt 100 (9501*256^2) 128 (-88) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell26 : valid wt 100 (9501*256^2) 256 (-174) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell27 : valid wt 100 (9501*256^2) 256 (-173) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell28 : valid wt 100 (9501*256^2) 256 (-172) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell29 : valid wt 100 (9501*256^2) 256 (-171) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell30 : valid wt 100 (9501*256^2) 256 (-170) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell31 : valid wt 100 (9501*256^2) 256 (-169) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell32 : valid wt 100 (9501*256^2) 256 (-168) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell33 : valid wt 100 (9501*256^2) 256 (-167) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell34 : valid wt 100 (9501*256^2) 256 (-166) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell35 : valid wt 100 (9501*256^2) 256 (-165) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
+def L3 : List (ℤ × ℤ) := [(128,-56), (128,-55), (128,-54), (128,-53), (128,-52), (128,-51), (128,-50), (128,-49), (128,-48), (128,-47), (128,-46), (128,-45), (128,-44), (128,-43), (256,-84), (256,-83), (256,-82), (256,-81), (256,-80), (256,-79), (256,-78)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c3 : ∀ c ∈ L3, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell36 : valid wt 100 (9501*256^2) 128 (-82) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell37 : valid wt 100 (9501*256^2) 128 (-81) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell38 : valid wt 100 (9501*256^2) 256 (-160) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell39 : valid wt 100 (9501*256^2) 256 (-159) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell40 : valid wt 100 (9501*256^2) 128 (-79) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell41 : valid wt 100 (9501*256^2) 128 (-78) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell42 : valid wt 100 (9501*256^2) 128 (-77) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell43 : valid wt 100 (9501*256^2) 128 (-76) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell44 : valid wt 100 (9501*256^2) 128 (-75) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell45 : valid wt 100 (9501*256^2) 128 (-74) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell46 : valid wt 100 (9501*256^2) 128 (-73) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell47 : valid wt 100 (9501*256^2) 128 (-72) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
+def L4 : List (ℤ × ℤ) := [(256,-77), (256,-76), (256,-75), (256,-74), (256,-73), (256,-72), (256,-71), (256,-70), (256,-69), (128,-34), (128,-33), (128,-32), (128,-31), (64,-15), (64,-14), (64,-13), (32,-6), (32,-5), (32,-4), (32,-3), (32,-2)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c4 : ∀ c ∈ L4, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell48 : valid wt 100 (9501*256^2) 128 (-71) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell49 : valid wt 100 (9501*256^2) 128 (-70) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell50 : valid wt 100 (9501*256^2) 128 (-69) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell51 : valid wt 100 (9501*256^2) 128 (-68) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell52 : valid wt 100 (9501*256^2) 128 (-67) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell53 : valid wt 100 (9501*256^2) 128 (-66) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell54 : valid wt 100 (9501*256^2) 128 (-65) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell55 : valid wt 100 (9501*256^2) 128 (-64) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell56 : valid wt 100 (9501*256^2) 128 (-63) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell57 : valid wt 100 (9501*256^2) 128 (-62) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell58 : valid wt 100 (9501*256^2) 128 (-61) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell59 : valid wt 100 (9501*256^2) 128 (-60) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
+def L5 : List (ℤ × ℤ) := [(32,-1), (64,0), (64,1), (64,2), (64,3), (64,4), (128,10), (128,11), (256,24), (256,25), (256,26), (256,27), (128,14), (128,15), (64,8), (64,9), (32,5), (64,12), (64,13), (32,7), (32,8)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c5 : ∀ c ∈ L5, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell60 : valid wt 100 (9501*256^2) 128 (-59) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell61 : valid wt 100 (9501*256^2) 128 (-58) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell62 : valid wt 100 (9501*256^2) 128 (-57) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell63 : valid wt 100 (9501*256^2) 128 (-56) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell64 : valid wt 100 (9501*256^2) 128 (-55) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell65 : valid wt 100 (9501*256^2) 128 (-54) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell66 : valid wt 100 (9501*256^2) 128 (-53) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell67 : valid wt 100 (9501*256^2) 128 (-52) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell68 : valid wt 100 (9501*256^2) 128 (-51) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell69 : valid wt 100 (9501*256^2) 128 (-50) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell70 : valid wt 100 (9501*256^2) 128 (-49) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell71 : valid wt 100 (9501*256^2) 128 (-48) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
+def L6 : List (ℤ × ℤ) := [(32,9), (32,10), (32,11), (32,12), (32,13), (32,14), (32,15), (64,32), (64,33), (64,34), (64,35), (64,36), (64,37), (128,76), (128,77), (128,78), (128,79), (128,80), (128,81), (64,41), (64,42)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c6 : ∀ c ∈ L6, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell72 : valid wt 100 (9501*256^2) 128 (-47) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell73 : valid wt 100 (9501*256^2) 128 (-46) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell74 : valid wt 100 (9501*256^2) 128 (-45) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell75 : valid wt 100 (9501*256^2) 128 (-44) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell76 : valid wt 100 (9501*256^2) 128 (-43) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell77 : valid wt 100 (9501*256^2) 256 (-84) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell78 : valid wt 100 (9501*256^2) 256 (-83) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell79 : valid wt 100 (9501*256^2) 256 (-82) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell80 : valid wt 100 (9501*256^2) 256 (-81) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell81 : valid wt 100 (9501*256^2) 256 (-80) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell82 : valid wt 100 (9501*256^2) 256 (-79) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell83 : valid wt 100 (9501*256^2) 256 (-78) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
+def L7 : List (ℤ × ℤ) := [(64,43), (64,44), (64,45), (32,23), (64,48), (64,49), (64,50), (64,51), (32,26), (32,27), (32,28), (32,29), (32,30), (64,62), (64,63)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c7 : ∀ c ∈ L7, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell84 : valid wt 100 (9501*256^2) 256 (-77) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell85 : valid wt 100 (9501*256^2) 256 (-76) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell86 : valid wt 100 (9501*256^2) 256 (-75) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell87 : valid wt 100 (9501*256^2) 256 (-74) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell88 : valid wt 100 (9501*256^2) 256 (-73) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell89 : valid wt 100 (9501*256^2) 256 (-72) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell90 : valid wt 100 (9501*256^2) 256 (-71) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell91 : valid wt 100 (9501*256^2) 256 (-70) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell92 : valid wt 100 (9501*256^2) 256 (-69) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell93 : valid wt 100 (9501*256^2) 128 (-34) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell94 : valid wt 100 (9501*256^2) 128 (-33) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell95 : valid wt 100 (9501*256^2) 128 (-32) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
+def LL : List (ℤ × ℤ) := L0 ++ (L1 ++ (L2 ++ (L3 ++ (L4 ++ (L5 ++ (L6 ++ L7))))))
 
-end
+theorem cLL : ∀ c ∈ LL, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by
+  intro c hc
+  simp only [LL, List.mem_append] at hc
+  rcases hc with hc|hc|hc|hc|hc|hc|hc|hc
+  exacts [c0 _ hc, c1 _ hc, c2 _ hc, c3 _ hc, c4 _ hc, c5 _ hc, c6 _ hc, c7 _ hc]
 
-end RectCertificate
+def T : ℕ → ℤ → ℤ → Bool
+  | 0, d, k => decide ((d, k) ∈ LL)
+  | f + 1, d, k => decide ((d, k) ∈ LL) || (T f (2 * d) (2 * k) && T f (2 * d) (2 * k + 1))
 
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem T_sound : ∀ f d k, T f d k = true → valid wt 100 (9501*256^2) d k := by
+  intro f
+  induction f with
+  | zero =>
+    intro d k h
+    simp only [T, decide_eq_true_eq] at h
+    have := cLL _ h
+    exact leaf this.1 (by norm_num) (by norm_num) this.2
+  | succ f ih =>
+    intro d k h
+    simp only [T, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with h | ⟨h₁, h₂⟩
+    · have := cLL _ h
+      exact leaf this.1 (by norm_num) (by norm_num) this.2
+    · exact node (ih _ _ h₁) (ih _ _ h₂)
 
-theorem cell96 : valid wt 100 (9501*256^2) 128 (-31) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell97 : valid wt 100 (9501*256^2) 64 (-15) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell98 : valid wt 100 (9501*256^2) 64 (-14) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell99 : valid wt 100 (9501*256^2) 64 (-13) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell100 : valid wt 100 (9501*256^2) 32 (-6) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell101 : valid wt 100 (9501*256^2) 32 (-5) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell102 : valid wt 100 (9501*256^2) 32 (-4) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell103 : valid wt 100 (9501*256^2) 32 (-3) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell104 : valid wt 100 (9501*256^2) 32 (-2) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell105 : valid wt 100 (9501*256^2) 32 (-1) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell106 : valid wt 100 (9501*256^2) 64 (0) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell107 : valid wt 100 (9501*256^2) 64 (1) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell108 : valid wt 100 (9501*256^2) 64 (2) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell109 : valid wt 100 (9501*256^2) 64 (3) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell110 : valid wt 100 (9501*256^2) 64 (4) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell111 : valid wt 100 (9501*256^2) 128 (10) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell112 : valid wt 100 (9501*256^2) 128 (11) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell113 : valid wt 100 (9501*256^2) 256 (24) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell114 : valid wt 100 (9501*256^2) 256 (25) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell115 : valid wt 100 (9501*256^2) 256 (26) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell116 : valid wt 100 (9501*256^2) 256 (27) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell117 : valid wt 100 (9501*256^2) 128 (14) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell118 : valid wt 100 (9501*256^2) 128 (15) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell119 : valid wt 100 (9501*256^2) 64 (8) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell120 : valid wt 100 (9501*256^2) 64 (9) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell121 : valid wt 100 (9501*256^2) 32 (5) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell122 : valid wt 100 (9501*256^2) 64 (12) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell123 : valid wt 100 (9501*256^2) 64 (13) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell124 : valid wt 100 (9501*256^2) 32 (7) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell125 : valid wt 100 (9501*256^2) 32 (8) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell126 : valid wt 100 (9501*256^2) 32 (9) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell127 : valid wt 100 (9501*256^2) 32 (10) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell128 : valid wt 100 (9501*256^2) 32 (11) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell129 : valid wt 100 (9501*256^2) 32 (12) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell130 : valid wt 100 (9501*256^2) 32 (13) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell131 : valid wt 100 (9501*256^2) 32 (14) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell132 : valid wt 100 (9501*256^2) 32 (15) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell133 : valid wt 100 (9501*256^2) 64 (32) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell134 : valid wt 100 (9501*256^2) 64 (33) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell135 : valid wt 100 (9501*256^2) 64 (34) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell136 : valid wt 100 (9501*256^2) 64 (35) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell137 : valid wt 100 (9501*256^2) 64 (36) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell138 : valid wt 100 (9501*256^2) 64 (37) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell139 : valid wt 100 (9501*256^2) 128 (76) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell140 : valid wt 100 (9501*256^2) 128 (77) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell141 : valid wt 100 (9501*256^2) 128 (78) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell142 : valid wt 100 (9501*256^2) 128 (79) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell143 : valid wt 100 (9501*256^2) 128 (80) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell144 : valid wt 100 (9501*256^2) 128 (81) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell145 : valid wt 100 (9501*256^2) 64 (41) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell146 : valid wt 100 (9501*256^2) 64 (42) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell147 : valid wt 100 (9501*256^2) 64 (43) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell148 : valid wt 100 (9501*256^2) 64 (44) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell149 : valid wt 100 (9501*256^2) 64 (45) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell150 : valid wt 100 (9501*256^2) 32 (23) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell151 : valid wt 100 (9501*256^2) 64 (48) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell152 : valid wt 100 (9501*256^2) 64 (49) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell153 : valid wt 100 (9501*256^2) 64 (50) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell154 : valid wt 100 (9501*256^2) 64 (51) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell155 : valid wt 100 (9501*256^2) 32 (26) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell156 : valid wt 100 (9501*256^2) 32 (27) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell157 : valid wt 100 (9501*256^2) 32 (28) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell158 : valid wt 100 (9501*256^2) 32 (29) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell159 : valid wt 100 (9501*256^2) 32 (30) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell160 : valid wt 100 (9501*256^2) 64 (62) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell161 : valid wt 100 (9501*256^2) 64 (63) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem lowerNeg : valid wt 100 (9501*256^2) 1 (-1) := (@node wt 100 (9501*256^2) 1 (-1) (@node wt 100 (9501*256^2) 2 (-2) (@node wt 100 (9501*256^2) 4 (-4) (@node wt 100 (9501*256^2) 8 (-8) (@node wt 100 (9501*256^2) 16 (-16) (@node wt 100 (9501*256^2) 32 (-32) cell0 cell1) (@node wt 100 (9501*256^2) 32 (-31) cell2 cell3)) (@node wt 100 (9501*256^2) 16 (-15) (@node wt 100 (9501*256^2) 32 (-30) cell4 cell5) (@node wt 100 (9501*256^2) 32 (-29) cell6 cell7))) (@node wt 100 (9501*256^2) 8 (-7) (@node wt 100 (9501*256^2) 16 (-14) (@node wt 100 (9501*256^2) 32 (-28) cell8 cell9) (@node wt 100 (9501*256^2) 32 (-27) cell10 cell11)) (@node wt 100 (9501*256^2) 16 (-13) (@node wt 100 (9501*256^2) 32 (-26) cell12 cell13) (@node wt 100 (9501*256^2) 32 (-25) (@node wt 100 (9501*256^2) 64 (-50) cell14 cell15) (@node wt 100 (9501*256^2) 64 (-49) cell16 cell17))))) (@node wt 100 (9501*256^2) 4 (-3) (@node wt 100 (9501*256^2) 8 (-6) (@node wt 100 (9501*256^2) 16 (-12) (@node wt 100 (9501*256^2) 32 (-24) cell18 (@node wt 100 (9501*256^2) 64 (-47) cell19 cell20)) (@node wt 100 (9501*256^2) 32 (-23) (@node wt 100 (9501*256^2) 64 (-46) cell21 cell22) (@node wt 100 (9501*256^2) 64 (-45) cell23 cell24))) (@node wt 100 (9501*256^2) 16 (-11) (@node wt 100 (9501*256^2) 32 (-22) (@node wt 100 (9501*256^2) 64 (-44) cell25 (@node wt 100 (9501*256^2) 128 (-87) cell26 cell27)) (@node wt 100 (9501*256^2) 64 (-43) (@node wt 100 (9501*256^2) 128 (-86) cell28 cell29) (@node wt 100 (9501*256^2) 128 (-85) cell30 cell31))) (@node wt 100 (9501*256^2) 32 (-21) (@node wt 100 (9501*256^2) 64 (-42) (@node wt 100 (9501*256^2) 128 (-84) cell32 cell33) (@node wt 100 (9501*256^2) 128 (-83) cell34 cell35)) (@node wt 100 (9501*256^2) 64 (-41) cell36 cell37)))) (@node wt 100 (9501*256^2) 8 (-5) (@node wt 100 (9501*256^2) 16 (-10) (@node wt 100 (9501*256^2) 32 (-20) (@node wt 100 (9501*256^2) 64 (-40) (@node wt 100 (9501*256^2) 128 (-80) cell38 cell39) cell40) (@node wt 100 (9501*256^2) 64 (-39) cell41 cell42)) (@node wt 100 (9501*256^2) 32 (-19) (@node wt 100 (9501*256^2) 64 (-38) cell43 cell44) (@node wt 100 (9501*256^2) 64 (-37) cell45 cell46))) (@node wt 100 (9501*256^2) 16 (-9) (@node wt 100 (9501*256^2) 32 (-18) (@node wt 100 (9501*256^2) 64 (-36) cell47 cell48) (@node wt 100 (9501*256^2) 64 (-35) cell49 cell50)) (@node wt 100 (9501*256^2) 32 (-17) (@node wt 100 (9501*256^2) 64 (-34) cell51 cell52) (@node wt 100 (9501*256^2) 64 (-33) cell53 cell54)))))) (@node wt 100 (9501*256^2) 2 (-1) (@node wt 100 (9501*256^2) 4 (-2) (@node wt 100 (9501*256^2) 8 (-4) (@node wt 100 (9501*256^2) 16 (-8) (@node wt 100 (9501*256^2) 32 (-16) (@node wt 100 (9501*256^2) 64 (-32) cell55 cell56) (@node wt 100 (9501*256^2) 64 (-31) cell57 cell58)) (@node wt 100 (9501*256^2) 32 (-15) (@node wt 100 (9501*256^2) 64 (-30) cell59 cell60) (@node wt 100 (9501*256^2) 64 (-29) cell61 cell62))) (@node wt 100 (9501*256^2) 16 (-7) (@node wt 100 (9501*256^2) 32 (-14) (@node wt 100 (9501*256^2) 64 (-28) cell63 cell64) (@node wt 100 (9501*256^2) 64 (-27) cell65 cell66)) (@node wt 100 (9501*256^2) 32 (-13) (@node wt 100 (9501*256^2) 64 (-26) cell67 cell68) (@node wt 100 (9501*256^2) 64 (-25) cell69 cell70)))) (@node wt 100 (9501*256^2) 8 (-3) (@node wt 100 (9501*256^2) 16 (-6) (@node wt 100 (9501*256^2) 32 (-12) (@node wt 100 (9501*256^2) 64 (-24) cell71 cell72) (@node wt 100 (9501*256^2) 64 (-23) cell73 cell74)) (@node wt 100 (9501*256^2) 32 (-11) (@node wt 100 (9501*256^2) 64 (-22) cell75 cell76) (@node wt 100 (9501*256^2) 64 (-21) (@node wt 100 (9501*256^2) 128 (-42) cell77 cell78) (@node wt 100 (9501*256^2) 128 (-41) cell79 cell80)))) (@node wt 100 (9501*256^2) 16 (-5) (@node wt 100 (9501*256^2) 32 (-10) (@node wt 100 (9501*256^2) 64 (-20) (@node wt 100 (9501*256^2) 128 (-40) cell81 cell82) (@node wt 100 (9501*256^2) 128 (-39) cell83 cell84)) (@node wt 100 (9501*256^2) 64 (-19) (@node wt 100 (9501*256^2) 128 (-38) cell85 cell86) (@node wt 100 (9501*256^2) 128 (-37) cell87 cell88))) (@node wt 100 (9501*256^2) 32 (-9) (@node wt 100 (9501*256^2) 64 (-18) (@node wt 100 (9501*256^2) 128 (-36) cell89 cell90) (@node wt 100 (9501*256^2) 128 (-35) cell91 cell92)) (@node wt 100 (9501*256^2) 64 (-17) cell93 cell94))))) (@node wt 100 (9501*256^2) 4 (-1) (@node wt 100 (9501*256^2) 8 (-2) (@node wt 100 (9501*256^2) 16 (-4) (@node wt 100 (9501*256^2) 32 (-8) (@node wt 100 (9501*256^2) 64 (-16) cell95 cell96) cell97) (@node wt 100 (9501*256^2) 32 (-7) cell98 cell99)) (@node wt 100 (9501*256^2) 16 (-3) cell100 cell101)) (@node wt 100 (9501*256^2) 8 (-1) (@node wt 100 (9501*256^2) 16 (-2) cell102 cell103) (@node wt 100 (9501*256^2) 16 (-1) cell104 cell105)))))
-theorem lowerPos : valid wt 100 (9501*256^2) 1 0 := (@node wt 100 (9501*256^2) 1 (0) (@node wt 100 (9501*256^2) 2 (0) (@node wt 100 (9501*256^2) 4 (0) (@node wt 100 (9501*256^2) 8 (0) (@node wt 100 (9501*256^2) 16 (0) (@node wt 100 (9501*256^2) 32 (0) cell106 cell107) (@node wt 100 (9501*256^2) 32 (1) cell108 cell109)) (@node wt 100 (9501*256^2) 16 (1) (@node wt 100 (9501*256^2) 32 (2) cell110 (@node wt 100 (9501*256^2) 64 (5) cell111 cell112)) (@node wt 100 (9501*256^2) 32 (3) (@node wt 100 (9501*256^2) 64 (6) (@node wt 100 (9501*256^2) 128 (12) cell113 cell114) (@node wt 100 (9501*256^2) 128 (13) cell115 cell116)) (@node wt 100 (9501*256^2) 64 (7) cell117 cell118)))) (@node wt 100 (9501*256^2) 8 (1) (@node wt 100 (9501*256^2) 16 (2) (@node wt 100 (9501*256^2) 32 (4) cell119 cell120) cell121) (@node wt 100 (9501*256^2) 16 (3) (@node wt 100 (9501*256^2) 32 (6) cell122 cell123) cell124))) (@node wt 100 (9501*256^2) 4 (1) (@node wt 100 (9501*256^2) 8 (2) (@node wt 100 (9501*256^2) 16 (4) cell125 cell126) (@node wt 100 (9501*256^2) 16 (5) cell127 cell128)) (@node wt 100 (9501*256^2) 8 (3) (@node wt 100 (9501*256^2) 16 (6) cell129 cell130) (@node wt 100 (9501*256^2) 16 (7) cell131 cell132)))) (@node wt 100 (9501*256^2) 2 (1) (@node wt 100 (9501*256^2) 4 (2) (@node wt 100 (9501*256^2) 8 (4) (@node wt 100 (9501*256^2) 16 (8) (@node wt 100 (9501*256^2) 32 (16) cell133 cell134) (@node wt 100 (9501*256^2) 32 (17) cell135 cell136)) (@node wt 100 (9501*256^2) 16 (9) (@node wt 100 (9501*256^2) 32 (18) cell137 cell138) (@node wt 100 (9501*256^2) 32 (19) (@node wt 100 (9501*256^2) 64 (38) cell139 cell140) (@node wt 100 (9501*256^2) 64 (39) cell141 cell142)))) (@node wt 100 (9501*256^2) 8 (5) (@node wt 100 (9501*256^2) 16 (10) (@node wt 100 (9501*256^2) 32 (20) (@node wt 100 (9501*256^2) 64 (40) cell143 cell144) cell145) (@node wt 100 (9501*256^2) 32 (21) cell146 cell147)) (@node wt 100 (9501*256^2) 16 (11) (@node wt 100 (9501*256^2) 32 (22) cell148 cell149) cell150))) (@node wt 100 (9501*256^2) 4 (3) (@node wt 100 (9501*256^2) 8 (6) (@node wt 100 (9501*256^2) 16 (12) (@node wt 100 (9501*256^2) 32 (24) cell151 cell152) (@node wt 100 (9501*256^2) 32 (25) cell153 cell154)) (@node wt 100 (9501*256^2) 16 (13) cell155 cell156)) (@node wt 100 (9501*256^2) 8 (7) (@node wt 100 (9501*256^2) 16 (14) cell157 cell158) (@node wt 100 (9501*256^2) 16 (15) cell159 (@node wt 100 (9501*256^2) 32 (31) cell160 cell161))))))
+theorem lowerNeg : valid wt 100 (9501*256^2) 1 (-1) := T_sound 8 _ _ (by decide +kernel)
+theorem lowerPos : valid wt 100 (9501*256^2) 1 0 := T_sound 8 _ _ (by decide +kernel)
 
 theorem common_lower {A B : RB} (ha : good A) (hb : good B) {t : ℝ}
     (ht₀ : -1 ≤ t) (ht₁ : t ≤ 1)

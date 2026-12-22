@@ -1,105 +1,75 @@
 import OMAStatements.S_oeis_a201227
-import Mathlib
 
-namespace OMA.P_oeis_a201227
+/-! Closed formula from Colin Barker, OEIS A201227 (2016), shifted to start at index 1. -/
 
-open OMA.S_oeis_a201227 Filter Topology
+open OMA.S_oeis_a201227 Filter
 
-theorem rec3 (k : ℕ) : a (k + 4) = 19 * a (k + 3) - 19 * a (k + 2) + a (k + 1) := rfl
+private noncomputable def q : ℝ := 9 - 4 * Real.sqrt 5
+private noncomputable def r : ℝ := 9 + 4 * Real.sqrt 5
 
-theorem rec2 : ∀ k, a (k + 3) = 18 * a (k + 2) - a (k + 1) + 594000 := by
-  intro k
-  induction k with
-  | zero => norm_num [a]
-  | succ k ih =>
-    have h := rec3 k
-    show a (k + 4) = 18 * a (k + 3) - a (k + 2) + 594000
-    linarith
+private lemma roots : r*q = 1 ∧ 0 < q ∧ q < 1 := by
+  have hs := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)
+  have hp := Real.sqrt_nonneg (5 : ℝ)
+  dsimp [q, r]
+  constructor
+  · nlinarith
+  constructor <;> nlinarith
 
-noncomputable def r : ℝ := 9 + 4 * Real.sqrt 5
-noncomputable def s : ℝ := 9 - 4 * Real.sqrt 5
-noncomputable def A' : ℝ := ((4603500 : ℝ) - s * 256500) / (r - s)
-noncomputable def B' : ℝ := (r * 256500 - (4603500 : ℝ)) / (r - s)
+private noncomputable def F (n : ℕ) : ℝ :=
+  3375 * (-11 + (38-17*Real.sqrt 5) * q^n + (38+17*Real.sqrt 5) * r^n)
 
-theorem sq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+private lemma recurrence (n : ℕ) : F (n+3) = 19*F (n+2) - 19*F (n+1) + F n := by
+  have hs := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)
+  have hq : q^2 - 18*q + 1 = 0 := by dsimp [q]; nlinarith
+  have hr : r^2 - 18*r + 1 = 0 := by dsimp [r]; nlinarith
+  unfold F
+  simp only [pow_add, pow_one]
+  linear_combination 3375*(38-17*Real.sqrt 5)*q^n*(q-1)*hq +
+    3375*(38+17*Real.sqrt 5)*r^n*(r-1)*hr
 
-theorem s5_bounds : 2 < Real.sqrt 5 ∧ Real.sqrt 5 < 9 / 4 := by
-  have h0 : 0 ≤ Real.sqrt 5 := Real.sqrt_nonneg _
-  constructor <;> nlinarith [sq5]
-
-theorem r_sq : r ^ 2 = 18 * r - 1 := by unfold r; nlinarith [sq5]
-theorem s_sq : s ^ 2 = 18 * s - 1 := by unfold s; nlinarith [sq5]
-theorem rs_ne : r - s ≠ 0 := by
-  unfold r s; have := s5_bounds; intro h; linarith
-
-theorem closed : ∀ k : ℕ, ((a (k + 1) : ℝ) + 37125 = A' * r ^ k + B' * s ^ k) ∧
-    ((a (k + 2) : ℝ) + 37125 = A' * r ^ (k + 1) + B' * s ^ (k + 1)) := by
+private lemma closed_form (n : ℕ) : (a (n+1) : ℝ) = F n := by
+  have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hs3 : Real.sqrt 5 ^ 3 = 5 * Real.sqrt 5 := by rw [pow_succ, hs]
+  suffices h : ∀ k : ℕ, (a (k+1) : ℝ) = F k ∧ (a (k+2) : ℝ) = F (k+1) ∧
+      (a (k+3) : ℝ) = F (k+2) from (h n).1
   intro k
   induction k with
   | zero =>
-    have hne := rs_ne
-    constructor
-    · have : (a 1 : ℝ) = 219375 := by norm_num [a]
-      rw [this]; unfold A' B'; field_simp; ring
-    · have : (a 2 : ℝ) = 4566375 := by norm_num [a]
-      rw [this]; unfold A' B'; field_simp; ring
+    refine ⟨?_, ?_, ?_⟩ <;> norm_num [a, F, q, r] <;> ring_nf <;> (try rw [hs, hs3]) <;> (try rw [hs]) <;> (try rw [hs3]) <;> ring
   | succ k ih =>
-    refine ⟨ih.2, ?_⟩
-    have h := rec2 k
-    have hR : ((a (k + 3) : ℤ) : ℝ) = 18 * (a (k + 2) : ℝ) - (a (k + 1) : ℝ) + 594000 := by
-      rw [h]; push_cast; ring
-    show (a (k + 3) : ℝ) + 37125 = A' * r ^ (k + 2) + B' * s ^ (k + 2)
-    rw [hR]
-    have e1 : r ^ (k + 2) = 18 * r ^ (k + 1) - r ^ k := by
-      have := r_sq; rw [pow_succ, pow_succ, mul_assoc, ← sq, this]; ring
-    have e2 : s ^ (k + 2) = 18 * s ^ (k + 1) - s ^ k := by
-      have := s_sq; rw [pow_succ, pow_succ, mul_assoc, ← sq, this]; ring
-    rw [e1, e2]
-    linarith [ih.1, ih.2]
+    refine ⟨ih.2.1, ih.2.2, ?_⟩
+    change (a (k+4) : ℝ) = F (k+3)
+    rw [a, recurrence]
+    push_cast
+    rw [ih.1, ih.2.1, ih.2.2]
 
-end OMA.P_oeis_a201227
+private noncomputable def normalized (n : ℕ) : ℝ := (a (n+1) : ℝ) * q^n
 
-open OMA.S_oeis_a201227 OMA.P_oeis_a201227 Filter Topology in
+private lemma normalized_limit : Tendsto normalized atTop (nhds (3375*(38+17*Real.sqrt 5))) := by
+  have hg : Tendsto (fun n : ℕ => q^n) atTop (nhds 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one roots.2.1.le roots.2.2
+  have hn (n : ℕ) : normalized n =
+      3375 * (-11*q^n + (38-17*Real.sqrt 5)*(q^n*q^n) + (38+17*Real.sqrt 5)) := by
+    rw [normalized, closed_form, F]
+    have hp : r^n * q^n = 1 := by rw [← mul_pow, roots.1, one_pow]
+    linear_combination 3375*(38+17*Real.sqrt 5)*hp
+  simp_rw [show normalized = _ from funext hn]
+  simpa using (tendsto_const_nhds (x := (3375:ℝ))).mul
+    (((hg.const_mul (-11)).add ((hg.mul hg).const_mul (38-17*Real.sqrt 5))).add_const (38+17*Real.sqrt 5))
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a201227.main := by
-  have hb := s5_bounds
-  have hr1 : 1 < r := by unfold r; linarith
-  have hs0 : 0 < s := by unfold s; linarith
-  have hs1 : s < 1 := by unfold s; linarith
-  have hrs : 0 < r - s := by linarith
-  have hA : 0 < A' := by
-    unfold A'
-    apply div_pos _ hrs
-    nlinarith
-  rw [← Filter.tendsto_add_atTop_iff_nat 1]
-  have hq0 : 0 ≤ s / r := by positivity
-  have hq1 : s / r < 1 := by rw [div_lt_one (by linarith)]; linarith
-  have hi0 : 0 ≤ 1 / r := by positivity
-  have hi1 : 1 / r < 1 := by rw [div_lt_one (by linarith)]; linarith
-  have t1 := tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1
-  have t2 := tendsto_pow_atTop_nhds_zero_of_lt_one hi0 hi1
-  have hN : Tendsto (fun k : ℕ => A' * r + B' * s * (s / r) ^ k - 37125 * (1 / r) ^ k)
-      atTop (𝓝 (A' * r)) := by
-    have := ((t1.const_mul (B' * s)).sub (t2.const_mul 37125)).const_add (A' * r)
-    simpa [add_sub_assoc] using this
-  have hD : Tendsto (fun k : ℕ => A' + B' * (s / r) ^ k - 37125 * (1 / r) ^ k)
-      atTop (𝓝 A') := by
-    have := ((t1.const_mul B').sub (t2.const_mul 37125)).const_add A'
-    simpa [add_sub_assoc] using this
-  have hlim := hN.div hD hA.ne'
-  have hval : A' * r / A' = 9 + 4 * Real.sqrt 5 := by
-    rw [mul_div_cancel_left₀ _ hA.ne']; rfl
-  rw [hval] at hlim
-  refine hlim.congr fun k => ?_
-  have hrk : 0 < r ^ k := pow_pos (by linarith) k
-  have c1 := (closed k).1
-  have c2 := (closed k).2
-  have ea : (a (k + 1 + 1) : ℝ) = A' * r ^ (k + 1) + B' * s ^ (k + 1) - 37125 := by
-    linarith
-  have eb : (a (k + 1) : ℝ) = A' * r ^ k + B' * s ^ k - 37125 := by linarith
-  rw [ea, eb]
-  have hrk' : r ^ k ≠ 0 := hrk.ne'
-  have hr0 : r ≠ 0 := by linarith
-  simp only [Pi.div_apply]
-  rw [div_pow, div_pow, one_pow]
-  field_simp
-  ring
+  have hc : 3375*(38+17*Real.sqrt 5) ≠ 0 := by positivity
+  have hs := (normalized_limit.comp (tendsto_add_atTop_nat 1)).div normalized_limit hc
+  have hq := roots.2.1.ne'
+  have hrq := roots.1
+  apply (tendsto_add_atTop_iff_nat 1).mp
+  have he (n : ℕ) : (a (n+1+1) : ℝ) / (a (n+1) : ℝ) =
+      r * (normalized (n+1) / normalized n) := by
+    rw [normalized, normalized, pow_succ]
+    by_cases h : (a (n+1) : ℝ) = 0
+    · simp [h]
+    · field_simp [h, hq]
+      linear_combination -(a (n+1+1) : ℝ) * hrq
+  change Tendsto (fun n : ℕ => (a (n+1+1) : ℝ) / (a (n+1) : ℝ)) atTop (nhds r)
+  simp_rw [he]
+  simpa [hc, Function.comp_def] using hs.const_mul r

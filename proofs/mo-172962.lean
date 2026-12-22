@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_172962
 
+/-! Shortening of Alireza Karimi's merged proof at commit 0754056e25aa3b4004080e2337dc9d66c5547984. -/
+
 namespace OMA.S_mo_172962
 
 open Set MeasureTheory
@@ -37,38 +39,27 @@ private theorem admissible_compact (D T : ℝ) :
 private theorem feasible_closed {N : ℕ} (D T d : ℝ) (s : Finset (Fin N)) :
     IsClosed {x : Fin N → Point | feasible D T d x s} := by
   let Routes := {γ : Path D T | admissible γ}
+  let W := Routes × (↥s → Time T)
   have : CompactSpace Routes := isCompact_iff_compactSpace.mp (admissible_compact D T)
   have : CompactSpace (Time T) := isCompact_iff_compactSpace.mp isCompact_Icc
-  let Visit (i : Fin N) : Set ((Fin N → Point) × Routes) :=
-    Prod.fst '' {z : ((Fin N → Point) × Routes) × Time T |
-      dist (z.1.1 i) ((z.1.2.val z.2).val) ≤ d}
-  have hv (i : Fin N) : IsClosed (Visit i) := by
-    apply isClosedMap_fst_of_compactSpace
-    have hx : Continuous (fun z : ((Fin N → Point) × Routes) × Time T => z.1.1 i) :=
-      (continuous_apply i).comp (continuous_fst.comp continuous_fst)
-    have hγ : Continuous (fun z : ((Fin N → Point) × Routes) × Time T =>
-        (z.1.2.val z.2).val) :=
-      continuous_subtype_val.comp <| Continuous.eval
-        (continuous_subtype_val.comp (continuous_snd.comp continuous_fst)) continuous_snd
-    exact isClosed_le (hx.dist hγ) continuous_const
-  have he : {x : Fin N → Point | feasible D T d x s} =
-      Prod.fst '' (⋂ i ∈ s, Visit i) := by
+  have : CompactSpace W := by dsimp [W]; infer_instance
+  let K : Set ((Fin N → Point) × W) :=
+    ⋂ i : ↥s, {z | dist (z.1 i.val) (z.2.1.val (z.2.2 i)).val ≤ d}
+  have hc : IsClosed K := by
+    refine isClosed_iInter fun i => isClosed_le ?_ continuous_const
+    dsimp only [W, Routes]
+    fun_prop
+  have he : Prod.fst '' K = {x : Fin N → Point | feasible D T d x s} := by
     ext x
     constructor
+    · rintro ⟨p, hp, rfl⟩
+      exact ⟨p.2.1.val, p.2.1.property, fun i hi => ⟨p.2.2 ⟨i, hi⟩, mem_iInter.mp hp ⟨i, hi⟩⟩⟩
     · rintro ⟨γ, hγ, h⟩
-      refine ⟨(x, ⟨γ, hγ⟩), mem_iInter.2 fun i => mem_iInter.2 fun hi => ?_, rfl⟩
-      obtain ⟨t, ht⟩ := h i hi
-      exact ⟨((x, ⟨γ, hγ⟩), t), ht, rfl⟩
-    · rintro ⟨⟨y, γ⟩, hy, rfl⟩
-      refine ⟨γ.val, γ.property, fun i hi => ?_⟩
-      have hi' := mem_iInter.1 (mem_iInter.1 hy i) hi
-      change (y, γ) ∈ Visit i at hi'
-      rcases hi' with ⟨⟨⟨w, η⟩, t⟩, ht, hEq⟩
-      change (w, η) = (y, γ) at hEq
-      cases hEq
-      exact ⟨t, ht⟩
-  rw [he]
-  exact isClosedMap_fst_of_compactSpace _ (isClosed_iInter fun i => isClosed_iInter fun _ => hv i)
+      have hex (i : ↥s) := h i.val i.property
+      choose times ht using hex
+      exact ⟨(x, ⟨γ, hγ⟩, times), mem_iInter.mpr ht, rfl⟩
+  rw [← he]
+  exact isClosedMap_fst_of_compactSpace K hc
 
 private theorem optimal_measurable {N : ℕ} (D T d : ℝ) :
     Measurable (optimalCoverage (N := N) D T d) := by
@@ -95,10 +86,6 @@ private theorem optimal_le {N : ℕ} {D T d : ℝ} {x : Fin N → Point} {n : �
     · exact h s hs
     · exact Nat.zero_le _
 
-private theorem optimal_le_nodes {N : ℕ} (D T d : ℝ) (x : Fin N → Point) :
-    optimalCoverage D T d x ≤ N :=
-  optimal_le fun s _ => (Finset.card_le_univ s).trans_eq (Fintype.card_fin N)
-
 private theorem coordProbability (D : ℝ) (hD : 0 < D) :
     IsProbabilityMeasure (uniformCoord D) := by
   constructor
@@ -106,14 +93,11 @@ private theorem coordProbability (D : ℝ) (hD : 0 < D) :
     Real.volume_Icc, sub_zero]
   exact ENNReal.inv_mul_cancel (by simp [hD]) ENNReal.ofReal_ne_top
 
-private theorem toLp_measurable : Measurable (WithLp.toLp 2 : (Fin 2 → ℝ) → Point) :=
-  (PiLp.continuous_toLp 2 (fun _ : Fin 2 => ℝ)).measurable
-
 private theorem nodeProbability (D : ℝ) (hD : 0 < D) :
     IsProbabilityMeasure (uniformNode D) := by
   have := coordProbability D hD
   constructor
-  rw [uniformNode, Measure.map_apply toLp_measurable MeasurableSet.univ, preimage_univ,
+  rw [uniformNode, Measure.map_apply (WithLp.measurable_toLp 2 _) MeasurableSet.univ, preimage_univ,
     measure_univ]
 
 private def box {m : ℕ} (h r : ℝ) (g : Fin 2 → Fin (m + 1)) : Set Point :=
@@ -121,11 +105,7 @@ private def box {m : ℕ} (h r : ℝ) (g : Fin 2 → Fin (m + 1)) : Set Point :=
 
 private theorem box_measurable {m : ℕ} (h r : ℝ) (g : Fin 2 → Fin (m + 1)) :
     MeasurableSet (box h r g) := by
-  have he : box h r g = ⋂ i : Fin 2, (fun x : Point => x i) ⁻¹'
-      Icc ((g i : ℕ) * h - r) ((g i : ℕ) * h + r) := by
-    ext x
-    simp [box]
-  rw [he]
+  rw [box, ofPred_forall]
   exact MeasurableSet.iInter fun i => measurableSet_Icc.preimage (PiLp.continuous_apply 2 _ i).measurable
 
 private theorem box_probability {m : ℕ} (D h r : ℝ) (hD : 0 < D)
@@ -136,7 +116,7 @@ private theorem box_probability {m : ℕ} (D h r : ℝ) (hD : 0 < D)
   have he : (WithLp.toLp 2 : (Fin 2 → ℝ) → Point) ⁻¹' box h r g = Set.univ.pi I := by
     ext x
     simp only [mem_preimage, mem_univ_pi, box, mem_ofPred_eq, I]
-  rw [uniformNode, Measure.map_apply toLp_measurable (box_measurable h r g), he, Measure.pi_pi]
+  rw [uniformNode, Measure.map_apply (WithLp.measurable_toLp 2 _) (box_measurable h r g), he, Measure.pi_pi]
   calc
     _ ≤ ∏ _i : Fin 2, (ENNReal.ofReal (2 * r) / ENNReal.ofReal D) := by
       apply Finset.prod_le_prod'
@@ -162,12 +142,6 @@ private def overfull (N m k : ℕ) (h r : ℝ) : Set (Fin N → Point) :=
   ⋃ g : Fin 2 → Fin (m + 1),
     ⋃ s ∈ (Finset.univ : Finset (Fin N)).powersetCard (k + 1),
       (s : Set (Fin N)).pi (fun _ => box h r g)
-
-private theorem overfull_measurable (N m k : ℕ) (h r : ℝ) :
-    MeasurableSet (overfull N m k h r) := by
-  unfold overfull
-  refine MeasurableSet.iUnion fun g => Finset.measurableSet_biUnion _ fun s _ => ?_
-  exact MeasurableSet.pi (s : Set (Fin N)).to_countable fun _ _ => box_measurable h r g
 
 private theorem overfull_probability (N m k : ℕ) (D h r : ℝ) (hD : 0 < D) :
     placement N D (overfull N m k h r) ≤
@@ -285,11 +259,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_172962.main := by
   have : IsProbabilityMeasure μ := by
     dsimp [μ, placement]
     infer_instance
-  have hE : MeasurableSet E := overfull_measurable _ _ _ _ _
   let X (x : Fin N → Point) : ℝ≥0∞ := optimalCoverage D T d x
   have hX (x : Fin N → Point) : X x ≤ (N : ℝ≥0∞) := by
     dsimp [X]
-    exact_mod_cast optimal_le_nodes D T d x
+    exact_mod_cast (optimal_le fun s _ => (Finset.card_le_univ s).trans_eq (Fintype.card_fin N) :
+      optimalCoverage D T d x ≤ N)
   change Measurable (optimalCoverage (N := N) D T d) ∧
     (∫⁻ x, X x ∂μ) ≤ min (N : ℝ≥0∞)
       ((↑(K * k : ℕ) : ℝ≥0∞) + (N : ℝ≥0∞) *
@@ -314,9 +288,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_172962.main := by
       (∫⁻ x, X x ∂μ) ≤ ∫⁻ x, (↑(K * k : ℕ) : ℝ≥0∞) +
           E.indicator (fun _ => (N : ℝ≥0∞)) x ∂μ :=
         lintegral_mono hpoint
-      _ = (↑(K * k : ℕ) : ℝ≥0∞) + (N : ℝ≥0∞) * μ E := by
-        rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-          lintegral_indicator_const hE]
+      _ ≤ (↑(K * k : ℕ) : ℝ≥0∞) + (N : ℝ≥0∞) * μ E := by
+        rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
+        gcongr
+        exact lintegral_indicator_const_le E _
       _ ≤ _ := by
         gcongr
         exact le_min (by rw [← measure_univ (μ := μ)]; exact measure_mono (subset_univ E))

@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_348478
-import Mathlib
-open OMA.S_mo_348478
 theorem OMA.solution : type_of% @OMA.S_mo_348478.main := by
   constructor
   · intro L n

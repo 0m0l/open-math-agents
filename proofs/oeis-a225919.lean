@@ -172,86 +172,28 @@ private lemma err_bound (r : ℝ)
 private lemma log_ratio_bounds {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1 / 4) :
     2 * t < Real.log ((1 + t) / (1 - t)) ∧
       Real.log ((1 + t) / (1 - t)) ≤ 2 * t + 4 / 5 * t ^ 3 := by
-  have h1 : ∀ s ∈ Set.Icc (0 : ℝ) (1 / 4),
-      HasDerivAt (fun x => Real.log ((1 + x) / (1 - x)) - 2 * x)
-        (2 * s ^ 2 / (1 - s ^ 2)) s := by
-    intro s hs
-    have hs1 : 0 < 1 + s := by linarith [hs.1]
-    have hs2 : 0 < 1 - s := by linarith [hs.2]
-    have hlog1 : HasDerivAt (fun x => Real.log (1 + x)) (1 / (1 + s)) s := by
-      simpa using (hasDerivAt_id s |>.const_add 1).log (ne_of_gt hs1)
-    have hlog2 : HasDerivAt (fun x => Real.log (1 - x)) ((-1) / (1 - s)) s := by
-      simpa using ((hasDerivAt_const s (1 : ℝ)).sub (hasDerivAt_id s)).log (ne_of_gt hs2)
-    have heq : (fun x => Real.log ((1 + x) / (1 - x)) - 2 * x) =ᶠ[nhds s]
-        (fun x => Real.log (1 + x) - Real.log (1 - x) - 2 * x) := by
-      filter_upwards [eventually_lt_nhds (show s < 1 by linarith [hs.2]),
-        eventually_gt_nhds (show (-1 : ℝ) < s by linarith [hs.1])] with x hx1 hx2
-      rw [Real.log_div (by linarith) (by linarith)]
-    have hsub := (hlog1.sub hlog2).sub ((hasDerivAt_id s).const_mul 2)
-    have hval : 1 / (1 + s) - (-1) / (1 - s) - 2 * 1 = 2 * s ^ 2 / (1 - s ^ 2) := by
-      have h12 : 1 - s ^ 2 ≠ 0 := by nlinarith only [hs.1, hs.2]
-      field_simp [ne_of_gt hs1, ne_of_gt hs2, h12]
-      ring
-    rw [hval] at hsub
-    exact hsub.congr_of_eventuallyEq heq
-  have h2 : ∀ s ∈ Set.Icc (0 : ℝ) (1 / 4),
-      HasDerivAt (fun x => 2 * x + 4 / 5 * x ^ 3 - Real.log ((1 + x) / (1 - x)))
-        (s ^ 2 * (2 / 5 - 12 / 5 * s ^ 2) / (1 - s ^ 2)) s := by
-    intro s hs
-    have hd1 := h1 s hs
-    have hd_poly : HasDerivAt (fun x => 4 / 5 * x ^ 3) (12 / 5 * s ^ 2) s := by
-      have hp := (hasDerivAt_pow 3 s).const_mul (4 / 5 : ℝ)
-      have heq : (4 / 5 : ℝ) * (↑(3 : ℕ) * s ^ (3 - 1)) = 12 / 5 * s ^ 2 := by
-        norm_num; ring
-      rwa [heq] at hp
-    have hd := hd_poly.sub hd1
-    have hval : 12 / 5 * s ^ 2 - 2 * s ^ 2 / (1 - s ^ 2) =
-        s ^ 2 * (2 / 5 - 12 / 5 * s ^ 2) / (1 - s ^ 2) := by
-      have h12 : 1 - s ^ 2 ≠ 0 := by nlinarith only [hs.1, hs.2]
-      field_simp [h12]
-      ring
-    rw [hval] at hd
-    have heq : (fun x => 2 * x + 4 / 5 * x ^ 3 - Real.log ((1 + x) / (1 - x))) =
-        (fun x => 4 / 5 * x ^ 3 - (Real.log ((1 + x) / (1 - x)) - 2 * x)) := by
-      ext x; ring
-    rw [heq]
-    exact hd
+  have ht1' : t < 1 := by linarith
+  have hsum : (∑ i ∈ Finset.range 2, t ^ (2 * i + 1) / (2 * i + 1)) = t + t ^ 3 / 3 := by
+    norm_num [Finset.sum_range_succ]
+  have hlow := Real.sum_range_le_log_div ht0.le ht1' 2
+  have hup := abs_le.mp (Real.sum_range_sub_log_div_le (by rw [abs_of_pos ht0]; linarith) 2)
+  rw [hsum] at hlow hup
+  rw [show |t| ^ (2 * 2 + 1) = t ^ 5 by rw [abs_of_pos ht0]] at hup
+  have ht2 : t ^ 2 ≤ 1 / 16 := by nlinarith only [ht0, ht1]
+  have hden : 0 < 1 - t ^ 2 := by nlinarith only [ht0, ht2]
+  have ht5 : t ^ 5 ≤ t ^ 3 / 16 := by
+    have h := mul_le_mul_of_nonneg_left ht2 (by positivity : (0 : ℝ) ≤ t ^ 3)
+    calc t ^ 5 = t ^ 3 * t ^ 2 := by ring
+      _ ≤ t ^ 3 * (1 / 16) := h
+      _ = t ^ 3 / 16 := by ring
+  have hX : t ^ 5 / (1 - t ^ 2) ≤ t ^ 3 / 15 := by
+    rw [div_le_div_iff₀ hden (by norm_num)]
+    nlinarith only [ht5, ht2]
+  have hrem : 2 * (t ^ 5 / (1 - t ^ 2)) ≤ 2 / 15 * t ^ 3 := by linarith
   constructor
-  · have hstrict : StrictMonoOn (fun x => Real.log ((1 + x) / (1 - x)) - 2 * x)
-        (Set.Icc (0 : ℝ) (1 / 4)) := by
-      apply strictMonoOn_of_deriv_pos (convex_Icc 0 (1 / 4))
-      · intro s hs
-        exact (h1 s hs).continuousAt.continuousWithinAt
-      · intro s hs
-        rw [interior_Icc] at hs
-        rw [(h1 s ⟨le_of_lt hs.1, le_of_lt hs.2⟩).deriv]
-        have hs0 : 0 < s := hs.1
-        have hden : 0 < 1 - s ^ 2 := by nlinarith only [hs.1, hs.2]
-        have hnum : 0 < 2 * s ^ 2 := by positivity
-        exact div_pos hnum hden
-    have h0lt := hstrict ⟨le_refl 0, by norm_num⟩ ⟨le_of_lt ht0, ht1⟩ ht0
-    simp only [add_zero, sub_zero, div_one, Real.log_one, mul_zero] at h0lt
+  · have ht3 : (0 : ℝ) < t ^ 3 := by positivity
     linarith
-  · have hmono : MonotoneOn (fun x => 2 * x + 4 / 5 * x ^ 3 - Real.log ((1 + x) / (1 - x)))
-        (Set.Icc (0 : ℝ) (1 / 4)) := by
-      apply monotoneOn_of_deriv_nonneg (convex_Icc 0 (1 / 4))
-      · intro s hs
-        exact (h2 s hs).continuousAt.continuousWithinAt
-      · intro s hs
-        rw [interior_Icc] at hs
-        exact (h2 s ⟨le_of_lt hs.1, le_of_lt hs.2⟩).differentiableAt.differentiableWithinAt
-      · intro s hs
-        rw [interior_Icc] at hs
-        rw [(h2 s ⟨le_of_lt hs.1, le_of_lt hs.2⟩).deriv]
-        have hden : 0 < 1 - s ^ 2 := by nlinarith only [hs.1, hs.2]
-        have hnum : 0 ≤ s ^ 2 * (2 / 5 - 12 / 5 * s ^ 2) := by
-          have : 0 ≤ 2 / 5 - 12 / 5 * s ^ 2 := by nlinarith only [hs.1, hs.2]
-          positivity
-        exact div_nonneg hnum (le_of_lt hden)
-    have h0le := hmono ⟨le_refl 0, by norm_num⟩ ⟨le_of_lt ht0, ht1⟩ (le_of_lt ht0)
-    simp only [mul_zero, zero_pow (by norm_num : 3 ≠ 0), add_zero, sub_zero, div_one,
-      Real.log_one] at h0le
-    linarith
+  · linarith [hup.2, hrem]
 
 private lemma step_log_bound (k : ℕ) (hk : 2 ≤ k) :
     (1 : ℝ) / (k : ℝ) < Real.log (((k : ℝ) + 1 / 2) / ((k : ℝ) - 1 / 2)) ∧

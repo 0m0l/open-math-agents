@@ -50,21 +50,6 @@ lemma nest_add : ∀ (m N c : ℕ) (w w' : List ℕ → ℤ),
     intro x _
     exact nest_add m _ _ _ _
 
-lemma nest_smul : ∀ (m N c : ℕ) (r : ℤ) (w : List ℕ → ℤ),
-    nest m N c (fun l => r * w l) = r * nest m N c w
-  | 0, N, c, r, w => by unfold nest; split_ifs <;> simp
-  | m+1, N, c, r, w => by
-    unfold nest
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro x _
-    exact nest_smul m _ _ _ _
-
-lemma nest_sub (m N c : ℕ) (w w' : List ℕ → ℤ) :
-    nest m N c (fun l => w l - w' l) = nest m N c w - nest m N c w' := by
-  have e : (fun l => w l - w' l) = fun l => w l + (-1) * w' l := by funext l; ring
-  rw [e, nest_add, nest_smul]; ring
-
 lemma nest_vanish : ∀ (m N c : ℕ) (w : List ℕ → ℤ), 1 ≤ c → N < m → nest m N c w = 0
   | 0, N, c, w, _, h => by omega
   | m+1, N, c, w, hc, h => by
@@ -167,50 +152,13 @@ lemma nest_one (N c : ℕ) (w : List ℕ → ℤ) : nest 1 N c w = if c ≤ N th
 lemma nest_succ2 (m N c : ℕ) (w : List ℕ → ℤ) :
     nest (m+2) N c w = ∑ x ∈ Finset.Icc c (N / (m+2)), nest (m+1) (N - x) x (fun l => w (x :: l)) := rfl
 
-lemma nest_const (m N c : ℕ) (r : ℤ) : nest m N c (fun _ => r) = r * nest m N c (fun _ => 1) := by
-  have := nest_smul m N c r (fun _ => 1)
-  simpa using this
-
-def wO (l : List ℕ) : ℤ := (l.map (fun x => ((x % 2 : ℕ) : ℤ))).sum
 def wMin (l : List ℕ) : ℤ := ((l.headD 0 : ℕ) : ℤ)
 def wK (l : List ℕ) : ℤ := ((l.getD 1 0 : ℕ) : ℤ)
-def wKO (l : List ℕ) : ℤ := (((l.getD 1 0) % 2 : ℕ) : ℤ)
-def wSO (l : List ℕ) : ℤ := (((l.headD 0) % 2 : ℕ) : ℤ)
-def wT (l : List ℕ) : ℤ := ((l.sum : ℕ) : ℤ)
-
 def sP (m N : ℕ) : ℤ := nest m N 1 (fun _ => 1)
-def sO (m N : ℕ) : ℤ := nest m N 1 wO
 def sS (m N : ℕ) : ℤ := nest m N 1 wMin
 def sK (m N : ℕ) : ℤ := nest m N 1 wK
-def sKO (m N : ℕ) : ℤ := nest m N 1 wKO
-def sSO (m N : ℕ) : ℤ := nest m N 1 wSO
-def sT (m N : ℕ) : ℤ := nest m N 1 wT
-
 lemma sP_vanish (m N : ℕ) (h : N < m) : sP m N = 0 := nest_vanish m N 1 _ le_rfl h
 lemma sS_vanish (m N : ℕ) (h : N < m) : sS m N = 0 := nest_vanish m N 1 _ le_rfl h
-
-lemma wO_map_succ (l : List ℕ) : wO (l.map Nat.succ) = (l.length : ℤ) - wO l := by
-  induction l with
-  | nil => simp [wO]
-  | cons x l ih =>
-    simp only [wO, List.map_cons, List.sum_cons, List.length_cons] at ih ⊢
-    rw [ih]
-    have : ((Nat.succ x % 2 : ℕ) : ℤ) = 1 - ((x % 2 : ℕ) : ℤ) := by
-      rcases Nat.mod_two_eq_zero_or_one x with h | h
-      · simp [Nat.succ_eq_add_one, Nat.add_mod, h]
-      · simp [Nat.succ_eq_add_one, Nat.add_mod, h]
-    rw [this]; push_cast; ring
-
-lemma wT_map_succ (l : List ℕ) : wT (l.map Nat.succ) = wT l + (l.length : ℤ) := by
-  induction l with
-  | nil => simp [wT]
-  | cons x l ih =>
-    simp only [wT, List.map_cons, List.sum_cons, List.length_cons] at ih ⊢
-    simp only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one] at ih ⊢
-    rw [ih]; ring
-
-lemma wO_cons (x : ℕ) (l : List ℕ) : wO (x :: l) = ((x % 2 : ℕ) : ℤ) + wO l := by
-  simp [wO]
 
 lemma sP_succ (m N : ℕ) : sP (m+1) N =
     if m+1 ≤ N then sP (m+1) (N-(m+1)) + sP m (N-1) else 0 := by
@@ -278,10 +226,6 @@ lemma ps_ne_zero (D : ℤ⟦X⟧) (h : constantCoeff D = 1) : D ≠ 0 := by
 
 lemma mkP0 : mk (sP 0) = 1 := by
   ext n; simp only [coeff_mk, sP, nest_zero, coeff_one]
-
-lemma mkZ0 (w : List ℕ → ℤ) (hw : w [] = 0) : mk (fun N => nest 0 N 1 w) = 0 := by
-  ext n; simp only [coeff_mk, nest_zero, map_zero]
-  by_cases h : n = 0 <;> simp [h, hw]
 
 lemma rel_K5 : mk (sK 5) = X^5 * (((1:ℤ):ℤ⟦X⟧) * mk (sK 5) + ((1:ℤ):ℤ⟦X⟧) * mk (sP 5)) + X * (((1:ℤ):ℤ⟦X⟧) * mk (sS 4)) := by
   have h := ps_step (sK 5) (fun N => (1:ℤ) * sK 5 N + (1:ℤ) * sP 5 N) (fun N => (1:ℤ) * sS 4 N) 4

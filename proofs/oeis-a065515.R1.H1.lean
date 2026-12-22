@@ -20,8 +20,8 @@ theorem not_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 2 ≤ k) : ¬ (p ^ k).Pri
 
 theorem sq_ne_cube {p q : ℕ} (hp : p.Prime) (hq : q.Prime) : p ^ 2 ≠ q ^ 3 := by
   intro h
-  have : q ∣ p ^ 2 := by rw [h]; exact dvd_pow_self q (by norm_num)
-  have hqp := (Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow this)
+  have hqp : q = p := (Nat.prime_dvd_prime_iff_eq hq hp).mp
+    (hq.dvd_of_dvd_pow (h ▸ dvd_pow_self q (by norm_num)))
   subst hqp
   have h2 := hp.two_le
   have : q ^ 2 < q ^ 3 := Nat.pow_lt_pow_right (by omega) (by norm_num)
@@ -60,11 +60,9 @@ theorem OMA.solution : OMA.R_oeis_a065515_R1.H1 := by
     simp only [P1, P2, P3, mem_union, mem_filter, mem_image, mem_range] at h
     rcases h with (h | ⟨p, ⟨_, hp⟩, hp1⟩) | ⟨p, ⟨_, hp⟩, hp1⟩
     · exact Nat.not_prime_one h.2
-    · have := hp.two_le; have : 4 ≤ p ^ 2 := by nlinarith
+    · have := Nat.pow_le_pow_left hp.two_le 2
       omega
-    · have := hp.two_le; have : 8 ≤ p ^ 3 := by
-        calc 8 = 2 ^ 3 := by norm_num
-          _ ≤ p ^ 3 := Nat.pow_le_pow_left this 3
+    · have := Nat.pow_le_pow_left hp.two_le 3
       omega
   have hsub : P1 ∪ P2 ∪ P3 ∪ {1} ⊆ (Icc 1 n).filter fun m => m = 1 ∨ IsPrimePow m := by
     intro x hx
@@ -72,14 +70,13 @@ theorem OMA.solution : OMA.R_oeis_a065515_R1.H1 := by
       mem_singleton, mem_Icc] at hx ⊢
     rcases hx with ((h | ⟨p, ⟨hps, hp⟩, rfl⟩) | ⟨p, ⟨hps, hp⟩, rfl⟩) | rfl
     · exact ⟨⟨h.2.one_le, by omega⟩, Or.inr h.2.isPrimePow⟩
-    · refine ⟨⟨Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ hp.ne_zero), ?_⟩, Or.inr (hp.isPrimePow.pow (by norm_num))⟩
+    · refine ⟨⟨Nat.one_le_pow _ _ hp.pos, ?_⟩, Or.inr (hp.isPrimePow.pow (by norm_num))⟩
       exact le_trans (Nat.pow_le_pow_left (by omega) 2) hs
-    · refine ⟨⟨Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ hp.ne_zero), ?_⟩, Or.inr (hp.isPrimePow.pow (by norm_num))⟩
+    · refine ⟨⟨Nat.one_le_pow _ _ hp.pos, ?_⟩, Or.inr (hp.isPrimePow.pow (by norm_num))⟩
       exact le_trans (Nat.pow_le_pow_left (by omega) 3) hc
     · exact ⟨⟨le_rfl, hn⟩, Or.inl rfl⟩
   have := card_le_card hsub
   rw [card_union_of_disjoint d0, card_union_of_disjoint d123,
-    card_union_of_disjoint d12] at this
-  simp only [card_singleton] at this
+    card_union_of_disjoint d12, card_singleton] at this
   unfold OMA.S_oeis_a065515.a
   omega

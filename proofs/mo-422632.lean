@@ -10,19 +10,15 @@ private lemma positive {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E
   apply (hC _ _).mp
   by_contra h
   obtain ⟨L,hL,hneg⟩ := C.hyperplane_separation_point h
-  let A := L.comp (ContinuousLinearMap.inl ℝ E ℝ)
-  have hsplit (x : E) (t : ℝ) : L (x,t) = A x + t*L (0,1) := by
-    have he : (x,t) = ((x,0) : E×ℝ) + t • (0,1) := by ext <;> simp
-    rw [he,map_add,map_smul]
-    rfl
-  obtain ⟨hAi,hAv⟩ := hz A
+  have hsplit (x : E) (t : ℝ) : L (x,t) = L (x,0) + t*L (0,1) := by
+    rw [← smul_eq_mul, ← map_smul, ← map_add]; congr 1; ext <;> simp
+  obtain ⟨hAi,hAv⟩ := hz (L.comp (.inl ℝ E ℝ))
   have hn : 0 ≤ ∫ ω, L (X ω,g ω) ∂μ := integral_nonneg_of_ae
     (hdom.mono fun ω hω => hL _ ((hC _ _).mpr hω))
-  rw [hsplit] at hneg
-  have hcomp : (fun ω => L (X ω,g ω)) = (fun ω => A (X ω) + g ω * L (0,1)) :=
-    funext fun ω => hsplit _ _
-  rw [hcomp] at hn
-  rw [integral_add hAi (hg.mul_const _),integral_mul_const,←hAv] at hn
+  simp only [hsplit _ (g _)] at hn
+  rw [hsplit z] at hneg
+  simp at hAi hAv
+  rw [integral_add hAi (hg.mul_const _),integral_mul_const] at hn
   linarith
 
 private lemma bochner {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -39,22 +35,8 @@ private noncomputable def vector (n : ℕ) : H :=
 private def finiteTail : Submodule ℝ H where
   carrier := {x | ∀ᶠ j in atTop, x j = 0}
   zero_mem' := .of_forall fun _ => rfl
-  add_mem' := by
-    intro a b ha hb
-    filter_upwards [ha,hb] with j hj hk
-    change a j+b j=0
-    rw [hj,hk,add_zero]
-  smul_mem' := by
-    intro c a ha
-    filter_upwards [ha] with j hj
-    change c*a j=0
-    rw [hj,mul_zero]
-
-private lemma vector_mem (n : ℕ) : vector n ∈ finiteTail := by
-  filter_upwards [eventually_gt_atTop n] with j hj
-  by_cases hn : n=0
-  · simp [vector,hn]
-  · rw [vector,if_neg hn]; exact lp.single_apply_ne _ _ _ hj.ne'
+  add_mem' ha hb := (ha.and hb).mono fun j h => by simp [h]
+  smul_mem' c a ha := ha.mono fun j h => by simp [h]
 
 private lemma negative : ∃ (μ : Measure ℕ) (X : ℕ → H) (F : H →ₗ[ℝ] ℝ),
     ¬SigmaFinite μ ∧ Integrable X μ ∧ (∀ n, F (X n)=0) ∧
@@ -69,15 +51,8 @@ private lemma negative : ∃ (μ : Measure ℕ) (X : ℕ → H) (F : H →ₗ[�
     simp [vector]
   have hνi : Integrable vector ν := (integrable_congr hν).mpr (integrable_zero _ _ _)
   have hci : Integrable vector Measure.count := by
-    apply integrable_count_iff.mpr
-    apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (summable_geometric_of_lt_one
-      (by norm_num : 0 ≤ (1/2:ℝ)) (by norm_num))
-    intro n
-    by_cases hn : n=0
-    · simp [vector,hn]
-    · rw [vector,if_neg hn,lp.norm_single (by norm_num : (0:ℝ≥0∞)<2),Real.norm_eq_abs,
-        abs_of_nonneg (by positivity)]
-  have hx := hci.add_measure hνi
+    refine integrable_count_iff.mpr (.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => ?_) summable_geometric_two)
+    unfold vector; split_ifs <;> simp [lp.norm_single]
   have hev (j : ℕ) (hj : j≠0) : (∫ n, vector n ∂μ) j=(1/2:ℝ)^j := by
     rw [show μ=Measure.count+ν from rfl,integral_add_measure hci hνi,integral_congr_ae hν]
     simp only [Pi.zero_apply,integral_zero,add_zero]
@@ -95,23 +70,20 @@ private lemma negative : ∃ (μ : Measure ℕ) (X : ℕ → H) (F : H →ₗ[�
   have hnot : finiteTail.mkQ (∫ n, vector n ∂μ) ≠ 0 := by
     rw [Submodule.mkQ_apply,ne_eq, Submodule.Quotient.mk_eq_zero]
     intro hm
-    have he : ∀ᶠ j : ℕ in atTop, (∫ n,vector n ∂μ) j=0 := hm
-    obtain ⟨j,hj,hpos⟩ := (he.and (eventually_gt_atTop 0)).exists
+    obtain ⟨j,hj,hpos⟩ := (hm.and (eventually_gt_atTop 0)).exists
     rw [hev j hpos.ne'] at hj
     exact (ne_of_gt (by positivity : (0:ℝ)<(1/2:ℝ)^j)) hj
   obtain ⟨L,hL⟩ := Module.Projective.exists_dual_eq_one ℝ hnot
   let F := L.comp finiteTail.mkQ
   have hf (n : ℕ) : F (vector n)=0 := by
     change L (Submodule.Quotient.mk (vector n))=0
-    rw [(Submodule.Quotient.mk_eq_zero _).mpr (vector_mem n),map_zero]
-  refine ⟨μ,vector,F,?_,hx,hf,hL,?_⟩
-  · intro hs
-    let _ := hs
-    have he : μ {0}=∞ := by simp [μ,ν]
-    exact (measure_singleton_lt_top (μ:=μ) (a:=0)).ne he
-  · simp only [hf,integral_zero]
-    change 0 < L (finiteTail.mkQ _)
-    rw [hL]
-    norm_num
+    rw [(Submodule.Quotient.mk_eq_zero _).mpr _,map_zero]
+    filter_upwards [eventually_gt_atTop n] with j hj
+    unfold vector; split_ifs <;> simp [hj.ne']
+  refine ⟨μ,vector,F,fun hs => (measure_singleton_lt_top (μ:=μ) (a:=0)).ne (by simp [μ,ν]),hci.add_measure hνi,hf,hL,?_⟩
+  simp only [hf,integral_zero]
+  change 0 < L (finiteTail.mkQ _)
+  rw [hL]
+  norm_num
 end OMA.S_mo_422632
 theorem OMA.solution : type_of% @OMA.S_mo_422632.main := ⟨fun _ _ _ _ _ => OMA.S_mo_422632.positive, fun _ _ _ _ _ _ => OMA.S_mo_422632.bochner, OMA.S_mo_422632.negative⟩

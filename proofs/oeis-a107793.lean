@@ -1,17 +1,15 @@
 import OMAStatements.S_oeis_a107793
 
+/-!
+By @LRC07. Based on @jleguina's proof #24358 (Apache-2.0).
+The construction of N and the block decoding lemmas below are from that proof.
+We replace the periodicity argument by descent on both starting positions.
+The new conclusion excludes even an arbitrary pair of equal tails.
+-/
+
 namespace OMA.S_oeis_a107793
 
 /-! ### Definitions (as in the statement) -/
-
-
-
-
-
-
-
-
-
 
 /-! ### Generic facts about sums of block lengths -/
 
@@ -30,10 +28,6 @@ lemma bs_shift (h : ℕ → List ℕ) (Y : ℕ → ℕ) (j k : ℕ) :
 
 lemma bs_mono (h : ℕ → List ℕ) (Y : ℕ → ℕ) {k k' : ℕ} (hk : k ≤ k') : bs h Y k ≤ bs h Y k' :=
   Finset.sum_le_sum_of_subset (Finset.range_subset_range.mpr hk)
-
-lemma bs_congr (h : ℕ → List ℕ) {Y Y' : ℕ → ℕ} {k : ℕ} (hY : ∀ j < k, Y j = Y' j) :
-    bs h Y k = bs h Y' k :=
-  Finset.sum_congr rfl fun j hj => by rw [hY j (Finset.mem_range.mp hj)]
 
 /-- Every position lies in a block, when every block has at least one letter. -/
 lemma block_exists (h : ℕ → List ℕ) (Y : ℕ → ℕ) (hne : ∀ k, 1 ≤ (h (Y k)).length) (x : ℕ) :
@@ -141,13 +135,6 @@ lemma bs_ge {Y : ℕ → ℕ} (hY : ∀ k, Letter (Y k)) (k : ℕ) : 4 * k ≤ b
   | zero => simp [bs]
   | succ k ih => rw [bs_succ]; have := sigma_len (hY k); omega
 
-lemma bs_strict {Y : ℕ → ℕ} (hY : ∀ k, Letter (Y k)) {k k' : ℕ} (h : k < k') :
-    bs sigma Y k < bs sigma Y k' := by
-  have h1 := bs_mono sigma Y (show k + 1 ≤ k' by omega)
-  rw [bs_succ] at h1
-  have := sigma_len (hY k)
-  omega
-
 lemma three_iff {X Y : ℕ → ℕ} (h : Img X Y) (x : ℕ) : X x = 3 ↔ ∃ k, x = bs sigma Y k := by
   obtain ⟨k, hk1, hk2⟩ := block_exists sigma Y (fun k => by have := sigma_len (h.1 k); omega) x
   rw [bs_succ] at hk2
@@ -207,46 +194,6 @@ lemma img_inj {X X' Y Y' : ℕ → ℕ} (hX : ∀ i, X i = X' i) (h : Img X Y) (
         rw [hbs, hX] at a2
         exact a2 a1
   exact fun k => (key k).2
-
-/-- A sigma-image of itself is not eventually periodic. -/
-lemma aperiodic {X : ℕ → ℕ} (h : Img X X) :
-    ∀ p, 1 ≤ p → ¬ ∃ a, ∀ i, X (a + i) = X (a + p + i) := by
-  intro p
-  induction p using Nat.strong_induction_on with
-  | _ p ih =>
-    rintro hp ⟨a, ha⟩
-    set s := bs sigma X a with hs
-    have hsa : a ≤ s := by have := bs_ge h.1 a; omega
-    have h3 : X s = 3 := (three_iff h s).mpr ⟨a, rfl⟩
-    have h3' : X (s + p) = 3 := by
-      have := ha (s - a)
-      rw [show a + (s - a) = s by omega, show a + p + (s - a) = s + p by omega] at this
-      rw [← this, h3]
-    obtain ⟨j', hj'⟩ := (three_iff h (s + p)).mp h3'
-    have hj : a < j' := by
-      by_contra hle
-      push_neg at hle
-      have := bs_mono sigma X hle
-      omega
-    have i1 := img_shift h a
-    have i2 := img_shift h j'
-    have heq : ∀ i, X (bs sigma X a + i) = X (bs sigma X j' + i) := by
-      intro i
-      rw [← hs, ← hj']
-      have := ha (s - a + i)
-      rw [show a + (s - a + i) = s + i by omega, show a + p + (s - a + i) = s + p + i by omega]
-        at this
-      exact this
-    have hper := img_inj heq i1 i2
-    have hb := bs_ge h.1
-    have hdiff : 4 * (j' - a) ≤ p := by
-      have e := bs_shift sigma X a (j' - a)
-      rw [show a + (j' - a) = j' by omega] at e
-      have := bs_ge (fun k => h.1 (a + k)) (j' - a)
-      omega
-    exact ih (j' - a) (by omega) (by omega) ⟨a, fun i => by
-      have := hper i
-      rw [this, show a + (j' - a) + i = j' + i by omega]⟩
 
 /-! ### A275925 is a sigma-image of itself -/
 
@@ -476,10 +423,6 @@ lemma N_letter (j : ℕ) : Letter (N j) := by
 
 lemma N_zero : N 0 = 5 := rfl
 
-lemma N_one : N 1 = 6 := by
-  rw [← E_getD (K := 0) (by simp [E])]
-  rfl
-
 /-- N = 5 6 sigma(N). -/
 lemma img_N : Img (fun i => N (i + 2)) N := by
   refine ⟨N_letter, fun k r hr => ?_⟩
@@ -601,7 +544,7 @@ lemma u_one_iff (x : ℕ) : u x = 1 ↔ ∃ n, x = 2 + Q n := by
       (x - 2)
     have hnK : n < (E K).length := by
       by_contra hge
-      push_neg at hge
+      push Not at hge
       have := bs_mono R N hge
       unfold Q at hQbig
       omega
@@ -700,85 +643,52 @@ lemma M_eq (i : ℕ) : M i = N (i + 2) := by
     by omega]
   exact g_R (N_letter _)
 
-/-! ### The disproof -/
+-- Every tail meets a block boundary after at most six letters.
+lemma nextMarker (i : ℕ) :
+    ∃ a d : ℕ, i+d = bs sigma N a + 2 ∧ d ≤ 6 ∧ (i ≤ 2 → a = 0) := by
+  by_cases h : i ≤ 2
+  · exact ⟨0,2-i,by rw [bs_zero]; omega,by omega,fun _ => rfl⟩
+  obtain ⟨k,lo,hi⟩ := block_exists sigma N
+    (fun k => by have := sigma_len (N_letter k); omega) (i-3)
+  have cap : (sigma (N k)).length ≤ 7 := by
+    rcases N_letter k with e|e|e <;> rw [e] <;> decide
+  refine ⟨k+1,bs sigma N (k+1)+2-i,by omega,?_,by omega⟩
+  rw [bs_succ]; omega
 
-lemma N_two : N 2 = 3 := by
-  have := img_N.2 0 0 (by have := sigma_len (N_letter 0); omega)
-  simp only [bs_zero, add_zero, zero_add] at this
-  rw [this, sigma_zero (N_letter 0)]
-
-/-- Sloane's conjecture is false: no shift of A275925 (in either direction) is M. -/
-theorem disproof : ¬ ∃ s : ℤ, ∀ i j : ℕ, (j : ℤ) = (i : ℤ) + s → M i = t j := by
-  rintro ⟨s, hs⟩
-  have hX := img_N
-  have ht := img_t
-  rcases le_or_gt 0 s with hs0 | hs0
-  · obtain ⟨s0, rfl⟩ := Int.eq_ofNat_of_zero_le hs0
-    have hM : ∀ i, N (i + 2) = t (s0 + i) := by
-      intro i
-      rw [← M_eq]
-      exact hs i (s0 + i) (by push_cast; ring)
-    have h3 : t s0 = 3 := by
-      have := hM 0
-      rw [add_zero, zero_add, N_two] at this
-      exact this.symm
-    obtain ⟨j, hj⟩ := (three_iff ht s0).mp h3
-    have heq : ∀ i, N (i + 2) = t (bs sigma t j + i) := fun i => by rw [hM i, hj]
-    have hNt := img_inj heq hX (img_shift ht j)
-    have hper : ∀ i, t (j + 2 + i) = t (s0 + i) := by
-      intro i
-      rw [← hM i, hNt (i + 2)]
-      ring_nf
-    have hge := bs_ge ht.1 j
-    rcases lt_trichotomy s0 (j + 2) with hlt | heq2 | hgt
-    · exact aperiodic ht (j + 2 - s0) (by omega) ⟨s0, fun i => by
-        rw [← hper i, show s0 + (j + 2 - s0) + i = j + 2 + i by omega]⟩
-    · have hj0 : j = 0 := by omega
-      subst hj0
-      rw [bs_zero] at hj
+theorem separate (i j : ℕ) : ¬ ∀ k, N (i+k) = t (j+k) := by
+  generalize hn : i + j = n
+  induction n using Nat.strong_induction_on generalizing i j with
+  | _ n ih =>
+  intro h
+  obtain ⟨a,d,ea,hd,ha⟩ := nextMarker i
+  have marked : t (j+d) = 3 := by
+    rw [← h,ea]
+    exact (three_iff img_N _).mpr ⟨a,rfl⟩
+  obtain ⟨b,eb⟩ := (three_iff img_t _).mp marked
+  have eq : ∀ k, N (bs sigma N a+k+2) = t (bs sigma t b+k) := by
+    intro k
+    rw [show bs sigma N a+k+2 = i+(d+k) by omega,h,← eb,Nat.add_assoc]
+  have next := img_inj eq (img_shift img_N a) (img_shift img_t b)
+  have ge := bs_ge N_letter a
+  have ge' := bs_ge t_letter b
+  by_cases base : i+j = 0
+  · have e := h 0
+    rw [show i = 0 by omega,show j = 0 by omega,add_zero,N_zero] at e
+    exact (by decide : (5:ℕ) ≠ t 0) e
+  have small : a+b < i+j := by
+    by_cases hi : i ≤ 2
+    · have aa := ha hi
+      rw [aa,bs_zero] at ea
       omega
-    · exact aperiodic ht (s0 - (j + 2)) (by omega) ⟨j + 2, fun i => by
-        rw [hper i, show j + 2 + (s0 - (j + 2)) + i = s0 + i by omega]⟩
-  · obtain ⟨s1, hs1⟩ : ∃ s1 : ℕ, s = -((s1 : ℤ) + 1) := ⟨(-s - 1).toNat, by omega⟩
-    subst hs1
-    have hM : ∀ k, N (s1 + 1 + k + 2) = t k := by
-      intro k
-      rw [← M_eq]
-      exact hs (s1 + 1 + k) k (by push_cast; ring)
-    have h3 : N (s1 + 1 + 2) = 3 := by
-      have := hM 0
-      rw [add_zero] at this
-      rw [this]
-      have := ht.2 0 0 (by have := sigma_len (t_letter 0); omega)
-      simp only [bs_zero, add_zero] at this
-      rw [this, sigma_zero (t_letter 0)]
-    obtain ⟨j, hj⟩ := (three_iff hX (s1 + 1)).mp h3
-    have heq : ∀ k, N (bs sigma N j + k + 2) = t k := fun k => by rw [← hj]; exact hM k
-    have hNt := img_inj heq (img_shift hX j) ht
-    have hge := bs_ge hX.1 j
-    -- hNt : N (j + k) = t k
-    rcases Nat.lt_or_ge j 2 with hj2 | hj2
-    · interval_cases j
-      · have := hNt 0
-        rw [add_zero, N_zero] at this
-        have h0 := ht.2 0 0 (by have := sigma_len (t_letter 0); omega)
-        simp only [bs_zero, add_zero] at h0
-        rw [h0, sigma_zero (t_letter 0)] at this
-        omega
-      · have := hNt 0
-        rw [add_zero, N_one] at this
-        have h0 := ht.2 0 0 (by have := sigma_len (t_letter 0); omega)
-        simp only [bs_zero, add_zero] at h0
-        rw [h0, sigma_zero (t_letter 0)] at this
-        omega
-    · -- t k = N (j + k) = N (s1 + 3 + k), so t has period s1 + 3 - j
-      have hNN : ∀ k, N (j + k) = N (s1 + 3 + k) := by
-        intro k
-        rw [hNt k, ← hM k]
-        ring_nf
-      exact aperiodic ht (s1 + 3 - j) (by omega) ⟨0, fun i => by
-        rw [zero_add, zero_add, ← hNt i, ← hNt (s1 + 3 - j + i), hNN i,
-          show j + (s1 + 3 - j + i) = s1 + 3 + i by omega]⟩
+    · omega
+  exact ih (a+b) (by omega) a b rfl next
+
+theorem disproof : ¬ ∃ s : ℤ, ∀ i j : ℕ, (j : ℤ) = (i : ℤ) + s → M i = t j := by
+  rintro ⟨s,h⟩
+  apply separate ((-s).toNat+2) s.toNat
+  intro k
+  rw [show (-s).toNat+2+k = (-s).toNat+k+2 by omega,← M_eq]
+  exact h _ _ (by omega)
 
 end OMA.S_oeis_a107793
 

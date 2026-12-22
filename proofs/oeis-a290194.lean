@@ -1,94 +1,57 @@
 import OMAStatements.S_oeis_a290194
 
+/- Robert Price's Rule 705 sequence, with formulas of David A. Corneth and
+Chai Wah Wu. Statement #21558 and first Lean proof #27982. We retain the
+original coefficient argument. The light-cone calculation from A290198
+also detects a cycle of length two for this rule. -/
+
 namespace OMA.S_oeis_a290194
 
-private abbrev box (x y : ℤ) : Prop := -1 ≤ x ∧ x ≤ 1 ∧ -1 ≤ y ∧ y ≤ 1
-
-private def first (x y : ℤ) : Bool :=
-  decide (¬ (box x y ∧ (x = 0 ∨ y = 0)))
-
-private def second (x y : ℤ) : Bool :=
-  decide (¬ (box x y ∧ x ≠ 0 ∧ y ≠ 0))
-
-private def ringOfHoles (x y : ℤ) : Bool :=
-  decide (¬ (box x y ∧ (x ≠ 0 ∨ y ≠ 0)))
-
-private def squareOfHoles (x y : ℤ) : Bool :=
-  decide (¬ box x y)
-
-private theorem transitions (x y : ℤ) :
-    state 1 x y = first x y ∧
-    step first x y = second x y ∧
-    step second x y = ringOfHoles x y ∧
-    step ringOfHoles x y = squareOfHoles x y ∧
-    step squareOfHoles x y = ringOfHoles x y := by
-  by_cases hr : -2 ≤ x ∧ x ≤ 2 ∧ -2 ≤ y ∧ y ≤ 2
-  · obtain ⟨hx₁,hx₂,hy₁,hy₂⟩ := hr
-    interval_cases x <;> interval_cases y <;> decide +kernel
-  · have outside (u v : ℤ) (hu : x - 1 ≤ u ∧ u ≤ x + 1)
-        (hv : y - 1 ≤ v ∧ v ≤ y + 1) : ¬ box u v := by
-      unfold box
-      omega
-    have hz (u v : ℤ) (hu : x - 1 ≤ u ∧ u ≤ x + 1)
-        (hv : y - 1 ≤ v ∧ v ≤ y + 1) : ¬ (u = 0 ∧ v = 0) := by
-      have hh := outside u v hu hv
-      unfold box at hh
-      omega
-    unfold state step first second ringOfHoles squareOfHoles
-    simp only [state, outside x y (by omega) (by omega),
-      outside (x - 1) y (by omega) (by omega), outside (x + 1) y (by omega) (by omega),
-      outside x (y - 1) (by omega) (by omega), outside x (y + 1) (by omega) (by omega),
-      hz x y (by omega) (by omega), hz (x - 1) y (by omega) (by omega),
-      hz (x + 1) y (by omega) (by omega), hz x (y - 1) (by omega) (by omega),
-      hz x (y + 1) (by omega) (by omega), false_and, not_false_eq_true, decide_true,
-      decide_false]
-    decide
-
-private theorem after_three (m : ℕ) (x y : ℤ) :
-    state (m + 3) x y =
-      if m % 2 = 0 then ringOfHoles x y else squareOfHoles x y := by
-  induction m generalizing x y with
+private theorem outside (t : ℕ) (x y : ℤ) (h : t < x.natAbs + y.natAbs) :
+    state t x y = decide (0 < t) := by
+  induction t generalizing x y with
   | zero =>
-    change step (step (state 1)) x y = ringOfHoles x y
-    have h₁ : state 1 = first := by funext x y; exact (transitions x y).1
-    have h₂ : step first = second := by funext x y; exact (transitions x y).2.1
-    rw [h₁, h₂]
-    exact (transitions x y).2.2.1
-  | succ m ih =>
-    have hp : state (m + 3) =
-        if m % 2 = 0 then ringOfHoles else squareOfHoles := by
-      funext x y
-      by_cases hh : m % 2 = 0 <;> simpa only [hh, if_true, if_false] using ih x y
-    change step (state (m + 3)) x y = _
-    rw [hp]
-    by_cases hh : m % 2 = 0
-    · simp only [hh, if_true, if_neg (show (m + 1) % 2 ≠ 0 by omega)]
-      exact (transitions x y).2.2.2.1
-    · simp only [hh, if_false, if_pos (show (m + 1) % 2 = 0 by omega)]
-      exact (transitions x y).2.2.2.2
+    change decide (x = 0 ∧ y = 0) = false
+    exact decide_eq_false (by omega)
+  | succ t ih =>
+    rw [state, step, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega),
+      ih _ _ (by omega), ih _ _ (by omega)]
+    cases t <;> simp only [Nat.zero_lt_succ, decide_true] <;> rfl
 
+private theorem period (n : ℕ) : state (n + 5) = state (n + 3) := by
+  induction n with
+  | succ n ih => exact congrArg step ih
+  | zero =>
+    funext x y
+    change state 5 x y = state 3 x y
+    by_cases h : 5 < x.natAbs + y.natAbs
+    · rw [outside 5 x y h, outside 3 x y (by omega)]
+      rfl
+    have xl : -5 ≤ x := by omega
+    have xu : x ≤ 5 := by omega
+    have yl : -5 ≤ y := by omega
+    have yu : y ≤ 5 := by omega
+    interval_cases x <;> interval_cases y <;> rfl
+
+private theorem phase (m : ℕ) : state (m + 3) = state (m % 2 + 3) := by
+  induction m using Nat.twoStepInduction with
+  | zero => rfl
+  | one => rfl
+  | more m ih _ => exact (period m).trans (by simpa using ih)
 
 private theorem diagonal_cell (n k : ℕ) (hn : 3 ≤ n) :
     ((state n (-(k : ℤ)) (-(k : ℤ))).toNat : ℤ) * 2 ^ k =
       2 ^ k - (if k = 1 then 2 else 0) - (if k = 0 ∧ n % 2 = 0 then 1 else 0) := by
-  have hp := after_three (n - 3) (-(k : ℤ)) (-(k : ℤ))
-  rw [show n - 3 + 3 = n by omega] at hp
-  rw [hp]
-  by_cases h : n % 2 = 0
-  · have hh : (n - 3) % 2 ≠ 0 := by omega
-    rw [if_neg hh]
-    rcases k with _ | _ | k
-    · norm_num [squareOfHoles, box, h]
-    · norm_num [squareOfHoles, box]
-    · simp [squareOfHoles, box]
-      omega
-  · have hh : (n - 3) % 2 = 0 := by omega
-    rw [if_pos hh]
-    rcases k with _ | _ | k
-    · simp [ringOfHoles, box, h]
-    · norm_num [ringOfHoles, box]
-    · simp [ringOfHoles, box]
-      omega
+  have hs := phase (n - 3)
+  rw [Nat.sub_add_cancel hn] at hs
+  rw [hs]
+  rcases (by omega : (n - 3) % 2 = 0 ∧ n % 2 = 1 ∨ (n - 3) % 2 = 1 ∧ n % 2 = 0) with ⟨hr,hp⟩ | ⟨hr,hp⟩
+  all_goals
+    rw [hr, hp]
+    by_cases hk : k ≤ 2
+    · interval_cases k <;> decide
+    · rw [outside _ _ _ (by omega)]
+      simp [show k ≠ 1 by omega, show k ≠ 0 by omega]
 
 private theorem reversed (n : ℕ) :
     (a n : ℤ) = ∑ k ∈ Finset.range (n + 1),

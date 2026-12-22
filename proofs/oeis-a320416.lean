@@ -366,58 +366,6 @@ private lemma isIntegerSeries_of_euler_decomp (C M : ℕ → ℤ)
 
 
 
-/-- Binomial lifting: for any `b : ℤ`, prime `p`, `r ≥ 1`, `p^r ∣ (b^(p^r) - b^(p^(r-1)))`. -/
-private lemma pow_prime_pow_sub_dvd {p : ℕ} (hp : p.Prime) (b : ℤ) :
-    ∀ r : ℕ, 1 ≤ r → ((p ^ r : ℕ) : ℤ) ∣ (b ^ (p ^ r) - b ^ (p ^ (r - 1)))
-  | 0, h => by omega
-  | 1, _ => by
-      simp only [pow_one, Nat.sub_self, pow_zero]
-      have : Fact p.Prime := ⟨hp⟩
-      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-      simp [ZMod.pow_card]
-  | r + 2, _ => by
-      have ih := pow_prime_pow_sub_dvd hp b (r + 1) (by omega)
-      simp only [Nat.add_sub_cancel] at ih ⊢
-      obtain ⟨t, ht⟩ := ih
-      set u : ℤ := b ^ (p ^ r)
-      have hbu : b ^ (p ^ (r + 1)) = u + ((p ^ (r + 1) : ℕ) : ℤ) * t := by linarith
-      have hpow1 : b ^ (p ^ (r + 2)) = (b ^ (p ^ (r + 1))) ^ p := by
-        rw [← pow_mul, ← pow_succ]
-      have hpow2 : b ^ (p ^ (r + 1)) = u ^ p := by
-        simp only [u, ← pow_mul, ← pow_succ]
-      have hr2 : r + 2 - 1 = r + 1 := by omega
-      rw [hr2, hpow1]
-      nth_rw 1 [hbu]
-      rw [add_comm u, add_pow, sum_range_succ', Nat.sub_zero, ← hpow2]
-      simp only [pow_zero, Nat.choose_zero_right, Nat.cast_one, mul_one, one_mul,
-        add_sub_cancel_right]
-      refine dvd_sum fun j hj => ?_
-      have hjlt : j < p := mem_range.mp hj
-      by_cases hjp : j + 1 = p
-      · rw [hjp]
-        have hdvd : ((p ^ (r + 2) : ℕ) : ℤ) ∣ (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ p := by
-          rw [mul_pow, ← Nat.cast_pow, ← pow_mul]
-          refine dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr (Nat.pow_dvd_pow p ?_)) _
-          have hp2 : 2 ≤ p := hp.two_le
-          nlinarith
-        exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hdvd _) _
-      · have hch : p ∣ Nat.choose p (j + 1) := hp.dvd_choose_self (by omega) (by omega)
-        have hch_z : (p : ℤ) ∣ (Nat.choose p (j + 1) : ℤ) := Int.natCast_dvd_natCast.mpr hch
-        have hpow_z : ((p ^ (r + 1) : ℕ) : ℤ) ∣ (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) := by
-          conv_rhs => rw [pow_succ']
-          exact dvd_mul_of_dvd_left (dvd_mul_right _ t) _
-        have hprod : ((p ^ (r + 2) : ℕ) : ℤ) ∣
-            (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) * (Nat.choose p (j + 1) : ℤ) := by
-          rw [pow_succ, Nat.cast_mul]
-          exact mul_dvd_mul hpow_z hch_z
-        have hre : (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) * u ^ (p - (j + 1)) *
-            (Nat.choose p (j + 1) : ℤ) =
-            u ^ (p - (j + 1)) * ((((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) * (Nat.choose p (j + 1) : ℤ)) := by
-          ring
-        rw [hre]
-        exact dvd_mul_of_dvd_right hprod _
-
-
 /-- Divisibility of the Möbius convolution by `d` from Gauss congruences:
 if `C` satisfies Gauss congruences at all prime powers, then
 `d ∣ ∑_{k ∣ d} μ(d / k) * C(k)` for every `d ≥ 1`! -/

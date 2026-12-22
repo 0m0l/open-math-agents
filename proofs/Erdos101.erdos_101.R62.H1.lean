@@ -1,118 +1,99 @@
 import OMAReductions.R_Erdos101_erdos_101_R62
+import Mathlib
 
-private lemma r62_lineMap_mem_subspace {L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))}
-    {p q : EuclideanSpace ℝ (Fin 2)} (hp : p ∈ L) (hq : q ∈ L) (r : ℝ) :
-    AffineMap.lineMap p q r ∈ L := by
-  rw [AffineMap.lineMap_apply]
-  exact AffineSubspace.vadd_mem_of_mem_direction
-    (Submodule.smul_mem L.direction r (AffineSubspace.vsub_mem_direction hq hp)) hp
+/-!
+# Erdos101.erdos_101.R62.H1: angle bisectors, the incenter and the excenter cross-ratio
 
-private lemma r62_lineMap_coord (p q : EuclideanSpace ℝ (Fin 2)) (r : ℝ) (i : Fin 2) :
-    (AffineMap.lineMap p q r) i = (1 - r) * p i + r * q i := by
+With `a, b, c` the side lengths, `D_A = (b B + c C) / (b + c)` and
+`I = (a A + b B + c C) / (a + b + c)`, so the three cevian descriptions of `I` agree and the area
+splitting is a polynomial identity. The strict triangle inequality is Cauchy-Schwarz with a nonzero
+cross product. Distances along the line `A D_A` are `|t - s| * dist A D_A`.
+-/
+
+namespace OMA.R62H1Proof
+
+lemma lm (P Q : EuclideanSpace ℝ (Fin 2)) (t : ℝ) (i : Fin 2) :
+    (AffineMap.lineMap P Q t) i = P i + t * (Q i - P i) := by
   rw [AffineMap.lineMap_apply_module]
-  simp [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+  ring
 
-private lemma r62_dist_sq (X Y : EuclideanSpace ℝ (Fin 2)) :
-    dist X Y ^ 2 = (X 0 - Y 0) ^ 2 + (X 1 - Y 1) ^ 2 := by
-  rw [EuclideanSpace.dist_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_two]
-  simp only [Real.dist_eq, sq_abs]
+lemma pt_eq {X Y : EuclideanSpace ℝ (Fin 2)} (h0 : X 0 = Y 0) (h1 : X 1 = Y 1) : X = Y := by
+  ext i
+  fin_cases i
+  · exact h0
+  · exact h1
 
-private lemma r62_dist_lineMap_eq (A B : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
-    dist A (AffineMap.lineMap A B t) = |t| * dist A B := by
-  rw [dist_comm, AffineMap.lineMap_apply, dist_vadd_left, norm_smul, Real.norm_eq_abs,
-    dist_eq_norm_vsub']
+lemma dist2 (X Y : EuclideanSpace ℝ (Fin 2)) :
+    dist X Y = Real.sqrt ((X 0 - Y 0) ^ 2 + (X 1 - Y 1) ^ 2) := by
+  rw [EuclideanSpace.dist_eq]
+  simp [Fin.sum_univ_two, Real.dist_eq, sq_abs]
 
-private lemma r62_dist_lineMap_right_eq (A B : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
-    dist B (AffineMap.lineMap A B t) = |1 - t| * dist A B := by
-  have h : AffineMap.lineMap A B t = AffineMap.lineMap B A (1 - t) := by
-    ext i; simp only [r62_lineMap_coord]; ring
-  rw [h, r62_dist_lineMap_eq, dist_comm]
+lemma dsq (X Y : EuclideanSpace ℝ (Fin 2)) : dist X Y ^ 2 = (X 0 - Y 0) ^ 2 + (X 1 - Y 1) ^ 2 := by
+  rw [dist2, Real.sq_sqrt (by positivity)]
 
+end OMA.R62H1Proof
+
+open OMA.R62H1Proof in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R62.H1 := by
-  intro S B _ A B₀ C hΔ
-  set Δ := (B₀ 0 - A 0) * (C 1 - A 1) - (B₀ 1 - A 1) * (C 0 - A 0)
-  set a := dist B₀ C
-  set b := dist C A
-  set c := dist A B₀
-  have ha_sq : a ^ 2 = (B₀ 0 - C 0) ^ 2 + (B₀ 1 - C 1) ^ 2 := r62_dist_sq B₀ C
-  have hb_sq : b ^ 2 = (C 0 - A 0) ^ 2 + (C 1 - A 1) ^ 2 := r62_dist_sq C A
-  have hc_sq : c ^ 2 = (A 0 - B₀ 0) ^ 2 + (A 1 - B₀ 1) ^ 2 := r62_dist_sq A B₀
-  have hheron : 4 * Δ ^ 2 = 4 * b ^ 2 * c ^ 2 - (b ^ 2 + c ^ 2 - a ^ 2) ^ 2 := by
-    rw [ha_sq, hb_sq, hc_sq]; dsimp only [Δ]; ring
-  have ha_pos : 0 < a := by
-    by_contra hle; push_neg at hle
-    have ha0 : a = 0 := le_antisymm hle dist_nonneg
-    have hbc : B₀ = C := dist_eq_zero.mp ha0
-    apply hΔ; dsimp only [Δ]; subst hbc; ring
-  have hb_pos : 0 < b := by
-    by_contra hle; push_neg at hle
-    have hb0 : b = 0 := le_antisymm hle dist_nonneg
-    have hca : C = A := dist_eq_zero.mp hb0
-    apply hΔ; dsimp only [Δ]; subst hca; ring
-  have hc_pos : 0 < c := by
-    by_contra hle; push_neg at hle
-    have hc0 : c = 0 := le_antisymm hle dist_nonneg
-    have hab : A = B₀ := dist_eq_zero.mp hc0
-    apply hΔ; dsimp only [Δ]; subst hab; ring
-  have htri_a : a < b + c := by
-    have hle : a ≤ b + c := by
-      calc a = dist B₀ C := rfl
-        _ ≤ dist B₀ A + dist A C := dist_triangle B₀ A C
-        _ = b + c := by rw [dist_comm B₀ A, dist_comm A C]; ring
-    refine lt_of_le_of_ne hle fun heq => ?_
-    have h0 : 4 * Δ ^ 2 = 0 := by rw [hheron, heq]; ring
-    have hΔ0 : Δ = 0 := sq_eq_zero_iff.mp (by linarith)
-    exact hΔ hΔ0
+  intro S B hB A B₀ C hdet a b c D_A D_B D_C I I_A
+  have hBC : B₀ ≠ C := by intro h; apply hdet; rw [h]; ring
+  have hCA : C ≠ A := by intro h; apply hdet; rw [h]; ring
+  have hAB : A ≠ B₀ := by intro h; apply hdet; rw [h]; ring
+  have ha : 0 < a := dist_pos.mpr hBC
+  have hb : 0 < b := dist_pos.mpr hCA
+  have hc : 0 < c := dist_pos.mpr hAB
+  have ha2 : a ^ 2 = (B₀ 0 - C 0) ^ 2 + (B₀ 1 - C 1) ^ 2 := dsq B₀ C
+  have hb2 : b ^ 2 = (C 0 - A 0) ^ 2 + (C 1 - A 1) ^ 2 := dsq C A
+  have hc2 : c ^ 2 = (A 0 - B₀ 0) ^ 2 + (A 1 - B₀ 1) ^ 2 := dsq A B₀
+  have hlag : ((B₀ 0 - A 0) * (C 0 - A 0) + (B₀ 1 - A 1) * (C 1 - A 1)) ^ 2 +
+      ((B₀ 0 - A 0) * (C 1 - A 1) - (B₀ 1 - A 1) * (C 0 - A 0)) ^ 2 = (b * c) ^ 2 := by
+    rw [mul_pow, hb2, hc2]; ring
+  have hcr : 0 < ((B₀ 0 - A 0) * (C 1 - A 1) - (B₀ 1 - A 1) * (C 0 - A 0)) ^ 2 :=
+    lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 hdet))
+  have hdl := abs_lt_of_sq_lt_sq'
+    (by linarith : ((B₀ 0 - A 0) * (C 0 - A 0) + (B₀ 1 - A 1) * (C 1 - A 1)) ^ 2 < (b * c) ^ 2)
+    (mul_pos hb hc).le
+  have ha2' : a ^ 2 = b ^ 2 + c ^ 2 -
+      2 * ((B₀ 0 - A 0) * (C 0 - A 0) + (B₀ 1 - A 1) * (C 1 - A 1)) := by
+    rw [ha2, hb2, hc2]; ring
+  have h1 : a < b + c :=
+    (abs_lt_of_sq_lt_sq' (by nlinarith [hdl.1]) (by linarith)).2
   have hbc : b + c ≠ 0 := by linarith
   have hca : c + a ≠ 0 := by linarith
   have hab : a + b ≠ 0 := by linarith
-  have habc : a + b + c ≠ 0 := by linarith
-  have hbca : b + c - a ≠ 0 := by linarith
-  set D_A := AffineMap.lineMap B₀ C (c / (b + c))
-  set D_B := AffineMap.lineMap C A (a / (c + a))
-  set D_C := AffineMap.lineMap A B₀ (b / (a + b))
-  set I := AffineMap.lineMap A D_A ((b + c) / (a + b + c))
-  set I_A := AffineMap.lineMap A D_A ((b + c) / (b + c - a))
-  have hbis_dist : b * dist B₀ D_A = c * dist D_A C := by
-    rw [dist_comm D_A C]
-    simp only [D_A, r62_dist_lineMap_eq, r62_dist_lineMap_right_eq]
-    have h1 : 1 - c / (b + c) = b / (b + c) := by field_simp [hbc]; ring
-    rw [h1, abs_of_pos (div_pos hc_pos (by linarith)), abs_of_pos (div_pos hb_pos (by linarith))]
-    field_simp [hbc]
-  have hbis_dot : b * ((B₀ 0 - A 0) * (D_A 0 - A 0) + (B₀ 1 - A 1) * (D_A 1 - A 1)) =
-      c * ((C 0 - A 0) * (D_A 0 - A 0) + (C 1 - A 1) * (D_A 1 - A 1)) := by
-    have h0 : D_A 0 = (b * B₀ 0 + c * C 0) / (b + c) := by
-      simp only [D_A, r62_lineMap_coord]; field_simp [hbc]; ring
-    have h1 : D_A 1 = (b * B₀ 1 + c * C 1) / (b + c) := by
-      simp only [D_A, r62_lineMap_coord]; field_simp [hbc]; ring
-    rw [h0, h1]
-    field_simp [hbc]
-    linear_combination c ^ 2 * hb_sq - b ^ 2 * hc_sq
-  have hI_B : I = AffineMap.lineMap B₀ D_B ((c + a) / (a + b + c)) := by
-    ext i; simp only [I, D_A, D_B, r62_lineMap_coord]; field_simp [hbc, hca, habc]; ring
-  have hI_C : I = AffineMap.lineMap C D_C ((a + b) / (a + b + c)) := by
-    ext i; simp only [I, D_A, D_C, r62_lineMap_coord]; field_simp [hbc, hab, habc]; ring
-  have hareaA : (a + b + c) * ((B₀ 0 - I 0) * (C 1 - I 1) - (B₀ 1 - I 1) * (C 0 - I 0)) = a * Δ := by
-    simp only [I, D_A, Δ, r62_lineMap_coord]; field_simp [hbc, habc]; ring
-  have hareaB : (a + b + c) * ((C 0 - I 0) * (A 1 - I 1) - (C 1 - I 1) * (A 0 - I 0)) = b * Δ := by
-    simp only [I, D_A, Δ, r62_lineMap_coord]; field_simp [hbc, habc]; ring
-  have hareaC : (a + b + c) * ((A 0 - I 0) * (B₀ 1 - I 1) - (A 1 - I 1) * (B₀ 0 - I 0)) = c * Δ := by
-    simp only [I, D_A, Δ, r62_lineMap_coord]; field_simp [hbc, habc]; ring
-  have hharm : dist A I * dist D_A I_A = dist I D_A * dist A I_A := by
-    rw [dist_comm I D_A]
-    simp only [I, I_A, r62_dist_lineMap_eq, r62_dist_lineMap_right_eq]
-    have h1 : 1 - (b + c) / (b + c - a) = -a / (b + c - a) := by field_simp [hbca]; ring
-    have h2 : 1 - (b + c) / (a + b + c) = a / (a + b + c) := by field_simp [habc]; ring
-    rw [h1, h2]
-    have hpos1 : 0 < (b + c) / (a + b + c) := div_pos (by linarith) (by linarith)
-    have hpos2 : 0 < a / (b + c - a) := div_pos ha_pos (by linarith)
-    have hpos3 : 0 < a / (a + b + c) := div_pos ha_pos (by linarith)
-    have hpos4 : 0 < (b + c) / (b + c - a) := div_pos (by linarith) (by linarith)
-    rw [show -a / (b + c - a) = -(a / (b + c - a)) by ring, abs_neg,
-      abs_of_pos hpos1, abs_of_pos hpos2, abs_of_pos hpos3, abs_of_pos hpos4]
-    ring
-  refine ⟨htri_a, hbis_dist, hbis_dot, hI_B, hI_C, hareaA, hareaB, hareaC, hharm, ?_⟩
-  intro L₁ _ L₂ _ L₃ _ hA1 hDA1 hB2 hDB2 hC3 hDC3
-  refine ⟨r62_lineMap_mem_subspace hA1 hDA1 _, ?_, ?_, r62_lineMap_mem_subspace hA1 hDA1 _⟩
-  · change I ∈ L₂; rw [hI_B]; exact r62_lineMap_mem_subspace hB2 hDB2 _
-  · change I ∈ L₃; rw [hI_C]; exact r62_lineMap_mem_subspace hC3 hDC3 _
+  have hs : a + b + c ≠ 0 := by linarith
+  have hx : b + c - a ≠ 0 := by linarith
+  have e4 : I = AffineMap.lineMap B₀ D_B ((c + a) / (a + b + c)) := by
+    apply pt_eq <;> simp only [I, D_A, D_B, lm] <;> field_simp <;> ring
+  have e5 : I = AffineMap.lineMap C D_C ((a + b) / (a + b + c)) := by
+    apply pt_eq <;> simp only [I, D_A, D_C, lm] <;> field_simp <;> ring
+  refine ⟨h1, ?_, ?_, e4, e5, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [D_A]
+    rw [dist_left_lineMap, dist_lineMap_right, Real.norm_eq_abs, Real.norm_eq_abs,
+      abs_of_nonneg (div_nonneg hc.le (by linarith)),
+      show (1 : ℝ) - c / (b + c) = b / (b + c) by field_simp; ring,
+      abs_of_nonneg (div_nonneg hb.le (by linarith))]
+    field_simp
+  · simp only [D_A, lm]
+    generalize hkd : c / (b + c) = k
+    have hk : k * (b + c) = c := by rw [← hkd]; field_simp
+    linear_combination ((B₀ 0 - A 0) * (C 0 - A 0) + (B₀ 1 - A 1) * (C 1 - A 1) - b * c) * hk -
+      b * (1 - k) * hc2 + c * k * hb2
+  · simp only [I, D_A, lm]; field_simp; ring
+  · simp only [I, D_A, lm]; field_simp; ring
+  · simp only [I, D_A, lm]; field_simp; ring
+  · simp only [I, I_A]
+    rw [dist_left_lineMap, dist_right_lineMap, dist_lineMap_right, dist_left_lineMap]
+    simp only [Real.norm_eq_abs]
+    have key : (b + c) / (a + b + c) * (1 - (b + c) / (b + c - a)) =
+        -((1 - (b + c) / (a + b + c)) * ((b + c) / (b + c - a))) := by
+      field_simp; ring
+    have hh : |(b + c) / (a + b + c)| * |1 - (b + c) / (b + c - a)| =
+        |1 - (b + c) / (a + b + c)| * |(b + c) / (b + c - a)| := by
+      rw [← abs_mul, ← abs_mul, key, abs_neg]
+    linear_combination (dist A D_A) ^ 2 * hh
+  · intro L₁ _ L₂ _ L₃ _ hA1 hD1 hB2 hD2 hC3 hD3
+    refine ⟨AffineMap.lineMap_mem _ hA1 hD1, ?_, ?_, AffineMap.lineMap_mem _ hA1 hD1⟩
+    · rw [e4]; exact AffineMap.lineMap_mem _ hB2 hD2
+    · rw [e5]; exact AffineMap.lineMap_mem _ hC3 hD3

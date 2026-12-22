@@ -18,23 +18,14 @@ private theorem wy_shift (a n : ℕ) (hn : 8 ≤ n) : wy a (n+6) = wy a n + 6 :=
     Nat.add_mod_right, Nat.add_div_right _ (by decide : 0 < 6)]
   omega
 
-private theorem wy_upper (a n : ℕ) (ha : a ≤ 3) : wy a n ≤ n+6 := by
+private theorem wy_bounds (a n : ℕ) (ha : a ≤ 3) : wy a n ≤ n+6 ∧ n ≤ wy a n + 6 := by
   by_cases hn : n < 8
   · interval_cases a <;> interval_cases n <;> decide
   · have splitn : n = 8 + (n-8)%6 + 6*((n-8)/6) := by omega
     have hm := Nat.mod_lt (n-8) (by decide : 0 < 6)
     simp only [wy, if_neg hn]
     generalize heq : (n-8)%6 = r at *
-    interval_cases a <;> interval_cases r <;> norm_num [wyTable, List.getD] <;> omega
-
-private theorem wy_lower (a n : ℕ) (ha : a ≤ 3) : n ≤ wy a n + 6 := by
-  by_cases hn : n < 8
-  · interval_cases a <;> interval_cases n <;> decide
-  · have splitn : n = 8 + (n-8)%6 + 6*((n-8)/6) := by omega
-    have hm := Nat.mod_lt (n-8) (by decide : 0 < 6)
-    simp only [wy, if_neg hn]
-    generalize heq : (n-8)%6 = r at *
-    interval_cases a <;> interval_cases r <;> norm_num [wyTable, List.getD] <;> omega
+    interval_cases a <;> interval_cases r <;> (constructor <;> norm_num [wyTable, List.getD] <;> omega)
 end
 
 section
@@ -67,8 +58,7 @@ private lemma wyCheck_sound (a n : ℕ) (h : wyCheck a n = true) : wyMex a n := 
     List.all_eq_true, List.mem_range, List.contains_iff_mem] at h
   constructor
   · intro c d hmove heq
-    apply h.1
-    exact List.mem_map.mpr ⟨(c,d), (wy_mem_options a n c d).mpr hmove, heq⟩
+    exact h.1 (List.mem_map.mpr ⟨(c,d), (wy_mem_options a n c d).mpr hmove, heq⟩)
   · intro m hm
     obtain ⟨⟨c,d⟩, hcd, heq⟩ := List.mem_map.mp (h.2 m hm)
     exact ⟨c, d, (wy_mem_options a n c d).mp hcd, heq⟩
@@ -104,26 +94,25 @@ private lemma wy_move_retreat {a n c d : ℕ} (h : Move a n c d) (hd' : 6 ≤ d)
   · exact Or.inr (Or.inl ⟨hc, by omega⟩)
   · exact Or.inr (Or.inr ⟨t, ht, hc, by omega⟩)
 
-private theorem wy_lift (small : ∀ a m : ℕ, a ≤ 3 → m < 20 → ∃ d < 32, wy a d = m)
+private theorem wy_lift
     (a n : ℕ) (ha : a ≤ 3) (hn : 40 ≤ n) (ih : wyMex a (n-6)) : wyMex a n := by
   have step_n : wy a n = wy a (n-6) + 6 := by
     simpa [Nat.sub_add_cancel (show 6 ≤ n by omega)] using wy_shift a (n-6) (by omega)
   constructor
   · intro c d move equal
     have hc := (wy_move_row move).trans ha
-    have hlow := wy_lower a n ha
-    have hhigh := wy_upper c d hc
-    have hd : 8 ≤ d-6 := by omega
-    have step_d := wy_shift c (d-6) hd
+    have hlow := (wy_bounds a n ha).2
+    have hhigh := (wy_bounds c d hc).1
+    have step_d := wy_shift c (d-6) (by omega)
     rw [Nat.sub_add_cancel (by omega : 6 ≤ d)] at step_d
     exact ih.1 c (d-6) (wy_move_retreat move (by omega)) (by omega)
   · intro m hm
     by_cases low : m < 20
-    · obtain ⟨d, hd, hv⟩ := small a m ha low
+    · obtain ⟨d, hd, hv⟩ := wy_small_witness a m ha low
       exact ⟨a, d, Or.inr (Or.inl ⟨rfl, by omega⟩), hv⟩
     · obtain ⟨c, d, move, hv⟩ := ih.2 (m-6) (by omega)
       have hc := (wy_move_row move).trans ha
-      have bound := wy_upper c d hc
+      have bound := (wy_bounds c d hc).1
       have shift_d := wy_shift c d (by omega)
       have trans := wy_move_translate move
       rw [Nat.sub_add_cancel (by omega : 6 ≤ n)] at trans
@@ -148,10 +137,10 @@ private theorem wy_unique (mex : ∀ a n : ℕ, a ≤ 3 → wyMex a n)
     obtain ⟨skipW, hitW⟩ := mex a n ha
     rcases lt_trichotomy (g a n) (wy a n) with lt|eq|gt
     · obtain ⟨c,d,move,value⟩ := hitW _ lt
-      exact False.elim (skipG c d move ((prev c d move).trans value))
+      exact absurd ((prev c d move).trans value) (skipG c d move)
     · exact eq
     · obtain ⟨c,d,move,value⟩ := hitG _ gt
-      exact False.elim (skipW c d move ((prev c d move).symm.trans value))
+      exact absurd ((prev c d move).symm.trans value) (skipW c d move)
 end
 
 section
@@ -204,6 +193,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a004484.main := by
     | h n ih =>
       by_cases small : n < 40
       · exact wy_base a n ha small
-      · exact wy_lift wy_small_witness a n ha (by omega) (ih (n-6) (by omega))
+      · exact wy_lift a n ha (by omega) (ih (n-6) (by omega))
   intro g hg
   exact wy_conclusion g (fun n => wy_unique mex g hg 3 n (by decide))

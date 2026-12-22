@@ -1,869 +1,731 @@
 import OMAStatements.S_mo_279919
-import Mathlib.RingTheory.AdjoinRoot
-
-namespace OMA.Mo279919
 
 open scoped NumberField
-open Polynomial
 
-private lemma irreducible_of_natDegree_two {k : Type} [Field k] (f : k[X])
-    (hm : f.Monic) (hd : f.natDegree = 2) (hroot : ∀ x : k, f.eval x ≠ 0) :
-    Irreducible f := by
-  refine ⟨fun hu => ?_, fun a b hab => ?_⟩
-  · have hdeg0 : f.natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hu
-    omega
-  · by_contra hnot
-    push Not at hnot
-    obtain ⟨ha_nu, hb_nu⟩ := hnot
-    have ha0 : a ≠ 0 := fun ha => by subst ha; simp at hab; exact hm.ne_zero hab
-    have hb0 : b ≠ 0 := fun hb => by subst hb; simp at hab; exact hm.ne_zero hab
-    have ha_pos : 0 < a.natDegree := by
-      by_contra h0
-      have h0' : a.natDegree = 0 := by omega
-      rw [Polynomial.eq_C_of_natDegree_eq_zero h0'] at ha_nu ha0
-      exact ha_nu (isUnit_C.mpr (Ne.isUnit (by simpa using ha0)))
-    have hb_pos : 0 < b.natDegree := by
-      by_contra h0
-      have h0' : b.natDegree = 0 := by omega
-      rw [Polynomial.eq_C_of_natDegree_eq_zero h0'] at hb_nu hb0
-      exact hb_nu (isUnit_C.mpr (Ne.isUnit (by simpa using hb0)))
-    have hdeg_sum : a.natDegree + b.natDegree = 2 := by
-      rw [← Polynomial.natDegree_mul ha0 hb0, ← hab, hd]
-    have ha1 : a.natDegree = 1 := by omega
-    let r : k := -a.coeff 0 / a.coeff 1
-    have hlead : a.coeff 1 ≠ 0 := by
-      rw [← ha1]
-      exact Polynomial.leadingCoeff_ne_zero.mpr ha0
-    have ha_eval : a.eval r = 0 := by
-      have ha_eq := Polynomial.eq_X_add_C_of_natDegree_le_one (ha1.le)
-      have h1 : a.coeff 1 * r + a.coeff 0 = 0 := by
-        dsimp [r]
-        field_simp [hlead]
-        ring
-      conv_lhs => rw [ha_eq]
-      simp [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C, h1]
-    have hf_eval : f.eval r = 0 := by
-      rw [hab, Polynomial.eval_mul, ha_eval, zero_mul]
-    exact hroot r hf_eval
+namespace OMA.P_mo_279919
 
-private noncomputable def pL : ℚ[X] := X ^ 2 - C 15
+/-- Explicit model of the real quadratic field `ℚ(√15)`. -/
+private structure QSqrt15 where
+  re : ℚ
+  im : ℚ
+  deriving DecidableEq
 
-private lemma pL_monic : pL.Monic := Polynomial.monic_X_pow_sub_C 15 (by decide)
+private lemma QSqrt15.ext {x y : QSqrt15} (hre : x.re = y.re) (him : x.im = y.im) : x = y := by
+  cases x; cases y; congr
 
-private lemma pL_natDegree : pL.natDegree = 2 := by
-  dsimp [pL]
-  compute_degree!
+private instance : Zero QSqrt15 := ⟨⟨0, 0⟩⟩
+private instance : One QSqrt15 := ⟨⟨1, 0⟩⟩
+private instance : Add QSqrt15 := ⟨fun x y => ⟨x.re + y.re, x.im + y.im⟩⟩
+private instance : Neg QSqrt15 := ⟨fun x => ⟨-x.re, -x.im⟩⟩
+private instance : Sub QSqrt15 := ⟨fun x y => ⟨x.re - y.re, x.im - y.im⟩⟩
+private instance : Mul QSqrt15 :=
+  ⟨fun x y => ⟨x.re * y.re + 15 * x.im * y.im, x.re * y.im + x.im * y.re⟩⟩
 
-private lemma pL_no_root (r : ℚ) : pL.eval r ≠ 0 := by
-  dsimp [pL]
-  simp only [eval_sub, eval_pow, eval_X, eval_C]
-  intro hr
-  have hr2 : r ^ 2 = 15 := sub_eq_zero.mp hr
-  have hnum_eq : (r.num : ℤ) ^ 2 = 15 * (r.den : ℤ) ^ 2 := by
-    have hq : ((r.num : ℤ) : ℚ) / (r.den : ℕ) = r := by simpa using Rat.num_div_den r
-    have hden0q : ((r.den : ℕ) : ℚ) ^ 2 ≠ 0 := pow_ne_zero 2 (Nat.cast_ne_zero.mpr r.den_nz)
-    have hq2 : ((r.num : ℤ) : ℚ) ^ 2 = 15 * ((r.den : ℕ) : ℚ) ^ 2 := by
-      rw [← hq, div_pow] at hr2
-      field_simp [hden0q] at hr2
-      rw [hr2]; ring
-    exact_mod_cast hq2
-  have hcop : Nat.Coprime r.num.natAbs r.den := r.reduced
-  have hmod : ∀ z : ℤ, z ^ 2 % 4 = 0 ∨ z ^ 2 % 4 = 1 := by
-    intro z
-    have hzm := Int.emod_nonneg z (by decide : (4 : ℤ) ≠ 0)
-    have hzl := Int.emod_lt_of_pos z (by decide : (0 : ℤ) < 4)
-    have hsq : z ^ 2 % 4 = (z % 4) ^ 2 % 4 := by rw [sq, sq, Int.mul_emod]
-    rw [hsq]
-    interval_cases (z % 4) <;> decide
-  have h15_mod : (r.num : ℤ) ^ 2 % 4 = 15 * (r.den : ℤ) ^ 2 % 4 := congrArg (· % 4) hnum_eq
-  rw [Int.mul_emod, show (15 : ℤ) % 4 = 3 from rfl] at h15_mod
-  rcases hmod (r.den : ℤ) with hd0 | hd1
-  · have h2d : 2 ∣ r.den := by
-      have h2z : (2 : ℤ) ∣ (r.den : ℤ) ^ 2 := by omega
-      have h2n : 2 ∣ r.den ^ 2 := by exact_mod_cast h2z
-      exact Nat.Prime.dvd_of_dvd_pow Nat.prime_two h2n
-    have h2n : ¬ 2 ∣ r.num.natAbs := fun h =>
-      (Nat.not_coprime_of_dvd_of_dvd (by decide) h h2d) hcop
-    have hnum_odd : (r.num : ℤ) % 2 = 1 := by
-      have : r.num.natAbs % 2 = 1 :=
-        Nat.mod_two_ne_zero.mp (fun hm => h2n (Nat.dvd_of_mod_eq_zero hm))
-      omega
-    have hnum_sq4 : (r.num : ℤ) ^ 2 % 4 = 1 := by
-      have h1 : (r.num : ℤ) % 4 = 1 ∨ (r.num : ℤ) % 4 = 3 := by omega
-      have hsq : (r.num : ℤ) ^ 2 % 4 = ((r.num : ℤ) % 4) ^ 2 % 4 := by rw [sq, sq, Int.mul_emod]
-      rw [hsq]
-      rcases h1 with h | h <;> simp [h]
-    omega
-  · rcases hmod (r.num : ℤ) with hn0 | hn1 <;> omega
+@[simp] private lemma QSqrt15.zero_re : (0 : QSqrt15).re = 0 := rfl
+@[simp] private lemma QSqrt15.zero_im : (0 : QSqrt15).im = 0 := rfl
+@[simp] private lemma QSqrt15.one_re : (1 : QSqrt15).re = 1 := rfl
+@[simp] private lemma QSqrt15.one_im : (1 : QSqrt15).im = 0 := rfl
+@[simp] private lemma QSqrt15.add_re (x y : QSqrt15) : (x + y).re = x.re + y.re := rfl
+@[simp] private lemma QSqrt15.add_im (x y : QSqrt15) : (x + y).im = x.im + y.im := rfl
+@[simp] private lemma QSqrt15.neg_re (x : QSqrt15) : (-x).re = -x.re := rfl
+@[simp] private lemma QSqrt15.neg_im (x : QSqrt15) : (-x).im = -x.im := rfl
+@[simp] private lemma QSqrt15.sub_re (x y : QSqrt15) : (x - y).re = x.re - y.re := rfl
+@[simp] private lemma QSqrt15.sub_im (x y : QSqrt15) : (x - y).im = x.im - y.im := rfl
+@[simp] private lemma QSqrt15.mul_re (x y : QSqrt15) :
+    (x * y).re = x.re * y.re + 15 * x.im * y.im := rfl
+@[simp] private lemma QSqrt15.mul_im (x y : QSqrt15) :
+    (x * y).im = x.re * y.im + x.im * y.re := rfl
 
-private local instance pL_irred : Fact (Irreducible pL) :=
-  ⟨irreducible_of_natDegree_two pL pL_monic pL_natDegree pL_no_root⟩
+private instance : CommRing QSqrt15 where
+  add_assoc a b c := by apply QSqrt15.ext <;> simp <;> ring
+  zero_add a := by apply QSqrt15.ext <;> simp
+  add_zero a := by apply QSqrt15.ext <;> simp
+  add_comm a b := by apply QSqrt15.ext <;> simp <;> ring
+  neg_add_cancel a := by apply QSqrt15.ext <;> simp
+  sub_eq_add_neg a b := by apply QSqrt15.ext <;> simp <;> ring
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+  mul_assoc a b c := by apply QSqrt15.ext <;> simp <;> ring
+  one_mul a := by apply QSqrt15.ext <;> simp
+  mul_one a := by apply QSqrt15.ext <;> simp
+  mul_comm a b := by apply QSqrt15.ext <;> simp <;> ring
+  left_distrib a b c := by apply QSqrt15.ext <;> simp <;> ring
+  right_distrib a b c := by apply QSqrt15.ext <;> simp <;> ring
+  zero_mul a := by apply QSqrt15.ext <;> simp
+  mul_zero a := by apply QSqrt15.ext <;> simp
 
-private abbrev L0 : Type := AdjoinRoot pL
+private def normL (x : QSqrt15) : ℚ := x.re ^ 2 - 15 * x.im ^ 2
 
-private noncomputable def s0 : L0 := AdjoinRoot.root pL
-
-private lemma s0_sq : s0 ^ 2 = 15 := by
-  have h : AdjoinRoot.mk pL pL = 0 := @AdjoinRoot.mk_self ℚ _ pL
-  change AdjoinRoot.mk pL (X ^ 2 - C 15) = 0 at h
-  simp only [map_sub, map_pow, AdjoinRoot.mk_X, AdjoinRoot.mk_C] at h
-  change s0 ^ 2 - algebraMap ℚ L0 15 = 0 at h
-  rw [map_ofNat] at h
-  exact sub_eq_zero.mp h
-
-private noncomputable def pbL0 : PowerBasis ℚ L0 :=
-  AdjoinRoot.powerBasis pL_monic.ne_zero
-
-private lemma pbL0_dim : pbL0.dim = 2 := by
-  dsimp [pbL0]
-  rw [AdjoinRoot.powerBasis_dim, pL_natDegree]
-
-private lemma L0_decomp (x : L0) : ∃ u v : ℚ, x = algebraMap ℚ L0 u + algebraMap ℚ L0 v * s0 := by
-  have hrepr := pbL0.basis.sum_repr x
-  let e : Fin 2 ≃ Fin pbL0.dim := finCongr pbL0_dim.symm
-  rw [← e.sum_comp, Fin.sum_univ_two] at hrepr
-  have h0 : pbL0.basis (e 0) = 1 := by
-    rw [PowerBasis.basis_eq_pow]
-    change pbL0.gen ^ (0 : ℕ) = 1
-    exact pow_zero _
-  have h1 : pbL0.basis (e 1) = s0 := by
-    rw [PowerBasis.basis_eq_pow]
-    change pbL0.gen ^ (1 : ℕ) = s0
-    rw [pow_one]
-    rfl
-  refine ⟨pbL0.basis.repr x (e 0), pbL0.basis.repr x (e 1), ?_⟩
-  conv_lhs => rw [← hrepr]
-  rw [h0, h1, Algebra.smul_def, Algebra.smul_def, mul_one]
-  rfl
-
-private lemma L0_unique {u₁ v₁ u₂ v₂ : ℚ}
-    (h : algebraMap ℚ L0 u₁ + algebraMap ℚ L0 v₁ * s0 =
-      algebraMap ℚ L0 u₂ + algebraMap ℚ L0 v₂ * s0) :
-    u₁ = u₂ ∧ v₁ = v₂ := by
-  have h0 : algebraMap ℚ L0 (u₁ - u₂) + algebraMap ℚ L0 (v₁ - v₂) * s0 = 0 := by
-    simp only [map_sub]
-    linear_combination h
-  by_cases hv : v₁ - v₂ = 0
-  · have hu0 : algebraMap ℚ L0 (u₁ - u₂) = 0 := by simpa [hv] using h0
-    have hu : u₁ - u₂ = 0 := (algebraMap ℚ L0).injective (by simpa using hu0)
-    exact ⟨sub_eq_zero.mp hu, sub_eq_zero.mp hv⟩
-  · exfalso
-    have hs : s0 = algebraMap ℚ L0 (-(u₁ - u₂) / (v₁ - v₂)) := by
-      have hvL : algebraMap ℚ L0 (v₁ - v₂) ≠ 0 := by
-        simpa using (algebraMap ℚ L0).injective.ne hv
-      rw [map_div₀, map_neg]
-      field_simp [hvL]
-      linear_combination h0
-    have hrt : pL.eval (-(u₁ - u₂) / (v₁ - v₂)) = 0 := by
-      apply (algebraMap ℚ L0).injective
-      rw [map_zero]
-      dsimp [pL]
-      simp only [eval_sub, eval_pow, eval_X]
-      rw [eval_C, map_sub, map_pow, map_ofNat, ← hs, s0_sq, sub_self]
-    exact pL_no_root _ hrt
-
-private local instance : NumberField L0 where
-  to_charZero := charZero_of_injective_algebraMap (algebraMap ℚ L0).injective
-  to_finiteDimensional := pbL0.finite
-
-private lemma L0_totally_real : ∀ w : NumberField.InfinitePlace L0, w.IsReal := by
-  intro w
-  refine ⟨w.embedding, ?_, NumberField.InfinitePlace.mk_embedding w⟩
-  rw [NumberField.ComplexEmbedding.isReal_iff]
-  apply RingHom.ext
-  intro x
-  obtain ⟨u, v, rfl⟩ := L0_decomp x
-  have hs_sq : (w.embedding s0) ^ 2 = 15 := by
-    have h := congrArg w.embedding s0_sq
-    simpa [map_pow, map_ofNat] using h
-  have hs_im : (w.embedding s0).im = 0 := by
-    have him : (w.embedding s0 ^ 2).im = 0 := by rw [hs_sq]; simp
-    have hre : (w.embedding s0 ^ 2).re = 15 := by rw [hs_sq]; simp
-    rw [sq, Complex.mul_im] at him
-    rw [sq, Complex.mul_re] at hre
-    have hmul : (w.embedding s0).re * (w.embedding s0).im = 0 := by linarith
-    rcases mul_eq_zero.mp hmul with hre0 | him0
-    · exfalso
-      rw [hre0] at hre
-      nlinarith
-    · exact him0
-  have hs_conj : starRingEnd ℂ (w.embedding s0) = w.embedding s0 := by
-    apply Complex.ext <;> simp [hs_im]
-  simp only [NumberField.ComplexEmbedding.conjugate_coe_eq, map_add, map_mul]
-  have hrat : ∀ q : ℚ, starRingEnd ℂ (w.embedding (algebraMap ℚ L0 q)) =
-      w.embedding (algebraMap ℚ L0 q) := by
-    intro q
-    have hq : w.embedding (algebraMap ℚ L0 q) = (q : ℂ) := by
-      have heq : (w.embedding.comp (algebraMap ℚ L0)) q = q :=
-        map_ratCast (w.embedding.comp (algebraMap ℚ L0)) q
-      exact heq
-    rw [hq]
-    simp
-  rw [hrat u, hrat v, hs_conj]
-
-private noncomputable def pF : L0[X] := X ^ 2 + X + 1
-
-private lemma pF_monic : pF.Monic := by
-  dsimp [pF]
-  monicity!
-
-private lemma pF_natDegree : pF.natDegree = 2 := by
-  dsimp [pF]
-  compute_degree!
-
-private lemma pF_no_root (r : L0) : pF.eval r ≠ 0 := by
-  dsimp [pF]
-  simp only [eval_add, eval_pow, eval_X, eval_one]
-  intro hr
-  let w : NumberField.InfinitePlace L0 := Nonempty.some inferInstance
-  let φ : L0 →+* ℂ := (L0_totally_real w).choose
-  have hconj : NumberField.ComplexEmbedding.conjugate φ = φ :=
-    NumberField.ComplexEmbedding.isReal_iff.mp (L0_totally_real w).choose_spec.1
-  have him : (φ r).im = 0 := by
-    have h := congrArg Complex.im (congrFun (congrArg DFunLike.coe hconj) r)
-    simp only [NumberField.ComplexEmbedding.conjugate_coe_eq, Complex.conj_im] at h
-    linarith
-  have hre : (φ r).re ^ 2 + (φ r).re + 1 = 0 := by
-    have h := congrArg (fun z : L0 => (φ z).re) hr
-    simp only [map_add, map_pow, map_one, Complex.add_re, Complex.one_re, map_zero,
-      Complex.zero_re] at h
-    rw [sq, Complex.mul_re, him, mul_zero, sub_zero, ← sq] at h
-    exact h
-  nlinarith
-
-private local instance pF_irred : Fact (Irreducible pF) :=
-  ⟨irreducible_of_natDegree_two pF pF_monic pF_natDegree pF_no_root⟩
-
-private abbrev F0 : Type := AdjoinRoot pF
-
-private noncomputable def ω0 : F0 := AdjoinRoot.root pF
-
-private lemma ω0_sq : ω0 ^ 2 + ω0 + 1 = 0 := by
-  have h : AdjoinRoot.mk pF pF = 0 := @AdjoinRoot.mk_self L0 _ pF
-  change AdjoinRoot.mk pF (X ^ 2 + X + 1) = 0 at h
-  simp only [map_add, map_pow, AdjoinRoot.mk_X, map_one] at h
-  exact h
-
-private lemma ω0_cube : ω0 ^ 3 = 1 := by
-  have h : ω0 ^ 3 - 1 = (ω0 - 1) * (ω0 ^ 2 + ω0 + 1) := by ring
-  rw [ω0_sq, mul_zero] at h
-  exact sub_eq_zero.mp h
-
-private noncomputable def pbF0 : PowerBasis L0 F0 :=
-  AdjoinRoot.powerBasis pF_monic.ne_zero
-
-private local instance : NumberField F0 where
-  to_charZero := charZero_of_injective_algebraMap (algebraMap ℚ F0).injective
-  to_finiteDimensional :=
-    letI : Module.Finite L0 F0 := pbF0.finite
-    Module.Finite.trans L0 F0
-
-private lemma ω0_prim : IsPrimitiveRoot ω0 3 := by
-  rw [IsPrimitiveRoot.iff_def]
-  refine ⟨ω0_cube, fun l hl => ?_⟩
-  have hmod : l % 3 = 0 ∨ l % 3 = 1 ∨ l % 3 = 2 := by omega
-  rcases hmod with h0 | h1 | h2
-  · exact Nat.dvd_of_mod_eq_zero h0
-  · exfalso
-    have hl1 : ω0 ^ (l % 3) = 1 := by
-      have heq := congrArg (fun z : ℕ => ω0 ^ z) (Nat.div_add_mod l 3)
-      rw [pow_add, pow_mul, ω0_cube, one_pow, one_mul] at heq
-      rw [heq, hl]
-    rw [h1, pow_one] at hl1
-    have h3 : (3 : F0) = 0 := by
-      have hsq := ω0_sq
-      rw [hl1] at hsq
-      linear_combination hsq
-    exact (by norm_num : (3 : F0) ≠ 0) h3
-  · exfalso
-    have hl2 : ω0 ^ (l % 3) = 1 := by
-      have heq := congrArg (fun z : ℕ => ω0 ^ z) (Nat.div_add_mod l 3)
-      rw [pow_add, pow_mul, ω0_cube, one_pow, one_mul] at heq
-      rw [heq, hl]
-    rw [h2] at hl2
-    have hω : ω0 = -2 := by
-      have hsq := ω0_sq
-      rw [hl2] at hsq
-      linear_combination hsq
-    have h3 : (3 : F0) = 0 := by
-      have hsq := ω0_sq
-      rw [hω] at hsq
-      linear_combination hsq
-    exact (by norm_num : (3 : F0) ≠ 0) h3
-
-private lemma pbF0_dim : pbF0.dim = 2 := by
-  dsimp [pbF0]
-  rw [AdjoinRoot.powerBasis_dim, pF_natDegree]
-
-private lemma F0_adjoin : IntermediateField.adjoin L0 ({ω0} : Set F0) = ⊤ := by
-  rw [eq_top_iff]
-  intro y _
-  have hrepr := pbF0.basis.sum_repr y
-  let e : Fin 2 ≃ Fin pbF0.dim := finCongr pbF0_dim.symm
-  rw [← e.sum_comp, Fin.sum_univ_two] at hrepr
-  have h0 : pbF0.basis (e 0) = 1 := by
-    rw [PowerBasis.basis_eq_pow]
-    change pbF0.gen ^ (0 : ℕ) = 1
-    exact pow_zero _
-  have h1 : pbF0.basis (e 1) = ω0 := by
-    rw [PowerBasis.basis_eq_pow]
-    change pbF0.gen ^ (1 : ℕ) = ω0
-    rw [pow_one]
-    rfl
-  rw [← hrepr, Algebra.smul_def, Algebra.smul_def]
-  refine add_mem (mul_mem (IntermediateField.algebraMap_mem _ _) ?_)
-    (mul_mem (IntermediateField.algebraMap_mem _ _) ?_)
-  · rw [h0]; exact one_mem _
-  · rw [h1]; exact IntermediateField.subset_adjoin L0 {ω0} (Set.mem_singleton ω0)
-
-private lemma F0_decomp (y : F0) :
-    ∃ a b : L0, y = algebraMap L0 F0 a + algebraMap L0 F0 b * ω0 := by
-  have hrepr := pbF0.basis.sum_repr y
-  let e : Fin 2 ≃ Fin pbF0.dim := finCongr pbF0_dim.symm
-  rw [← e.sum_comp, Fin.sum_univ_two] at hrepr
-  have h0 : pbF0.basis (e 0) = 1 := by
-    rw [PowerBasis.basis_eq_pow]
-    change pbF0.gen ^ (0 : ℕ) = 1
-    exact pow_zero _
-  have h1 : pbF0.basis (e 1) = ω0 := by
-    rw [PowerBasis.basis_eq_pow]
-    change pbF0.gen ^ (1 : ℕ) = ω0
-    rw [pow_one]
-    rfl
-  refine ⟨pbF0.basis.repr y (e 0), pbF0.basis.repr y (e 1), ?_⟩
-  conv_lhs => rw [← hrepr]
-  rw [h0, h1, Algebra.smul_def, Algebra.smul_def, mul_one]
-
-private lemma F0_unique {a₁ b₁ a₂ b₂ : L0}
-    (h : algebraMap L0 F0 a₁ + algebraMap L0 F0 b₁ * ω0 =
-      algebraMap L0 F0 a₂ + algebraMap L0 F0 b₂ * ω0) :
-    a₁ = a₂ ∧ b₁ = b₂ := by
-  have h0 : algebraMap L0 F0 (a₁ - a₂) + algebraMap L0 F0 (b₁ - b₂) * ω0 = 0 := by
-    simp only [map_sub]
-    linear_combination h
-  by_cases hb : b₁ - b₂ = 0
-  · have ha0 : algebraMap L0 F0 (a₁ - a₂) = 0 := by simpa [hb] using h0
-    have ha : a₁ - a₂ = 0 := (algebraMap L0 F0).injective (by simpa using ha0)
-    exact ⟨sub_eq_zero.mp ha, sub_eq_zero.mp hb⟩
-  · exfalso
-    have hω : ω0 = algebraMap L0 F0 (-(a₁ - a₂) / (b₁ - b₂)) := by
-      have hbF : algebraMap L0 F0 (b₁ - b₂) ≠ 0 := by
-        simpa using (algebraMap L0 F0).injective.ne hb
-      rw [map_div₀, map_neg]
-      field_simp [hbF]
-      linear_combination h0
-    have hrt : pF.eval (-(a₁ - a₂) / (b₁ - b₂)) = 0 := by
-      apply (algebraMap L0 F0).injective
-      rw [map_zero]
-      dsimp [pF]
-      simp only [eval_add, eval_pow, eval_X, eval_one]
-      change algebraMap L0 F0 _ = 0
-      simp only [map_add, map_pow, map_one, ← hω, ω0_sq]
-    exact pF_no_root _ hrt
-
-private lemma ω0_real_sum : ∃ c : L0, algebraMap L0 F0 c = ω0 + ω0⁻¹ := by
-  refine ⟨-1, ?_⟩
-  have hinv : ω0⁻¹ = ω0 ^ 2 := by
-    rw [inv_eq_of_mul_eq_one_right]
-    rw [← pow_succ', ω0_cube]
-  rw [hinv, map_neg, map_one]
-  linear_combination -ω0_sq
-
-private noncomputable def conjL0 : L0 →ₐ[ℚ] L0 :=
-  AdjoinRoot.liftAlgHom pL (Algebra.ofId ℚ L0) (-s0) (by
-    dsimp [pL]
-    simp only [eval₂_sub, eval₂_X_pow, eval₂_C]
-    change (-s0) ^ 2 - algebraMap ℚ L0 15 = 0
-    rw [neg_sq, s0_sq, map_ofNat, sub_self])
-
-private lemma conjL0_s0 : conjL0 s0 = -s0 := AdjoinRoot.liftAlgHom_root ..
-
-private lemma conjL0_apply (u v : ℚ) :
-    conjL0 (algebraMap ℚ L0 u + algebraMap ℚ L0 v * s0) =
-      algebraMap ℚ L0 u - algebraMap ℚ L0 v * s0 := by
-  simp only [map_add, map_mul, AlgHom.commutes, conjL0_s0]
-  ring
-
-private lemma rat_isIntegral_int_iff (q : ℚ) : IsIntegral ℤ q ↔ ∃ m : ℤ, q = m := by
-  constructor
-  · intro hq
-    obtain ⟨m, hm⟩ := IsIntegrallyClosed.isIntegral_iff.mp hq
-    exact ⟨m, hm.symm⟩
-  · rintro ⟨m, rfl⟩
-    exact isIntegral_intCast m
-
-private lemma OL0_mem_iff (z : L0) :
-    IsIntegral ℤ z ↔ ∃ a b : ℤ, z = algebraMap ℚ L0 a + algebraMap ℚ L0 b * s0 := by
-  constructor
-  · intro hz
-    obtain ⟨u, v, rfl⟩ := L0_decomp z
-    have hconj : IsIntegral ℤ (conjL0 (algebraMap ℚ L0 u + algebraMap ℚ L0 v * s0)) :=
-      IsIntegral.map conjL0 hz
-    have htr : IsIntegral ℤ (algebraMap ℚ L0 (2 * u)) := by
-      have heq : algebraMap ℚ L0 (2 * u) =
-          (algebraMap ℚ L0 u + algebraMap ℚ L0 v * s0) +
-            conjL0 (algebraMap ℚ L0 u + algebraMap ℚ L0 v * s0) := by
-        rw [conjL0_apply, map_mul, map_ofNat]; ring
-      rw [heq]
-      exact hz.add hconj
-    have hnm : IsIntegral ℤ (algebraMap ℚ L0 (u ^ 2 - 15 * v ^ 2)) := by
-      have heq : algebraMap ℚ L0 (u ^ 2 - 15 * v ^ 2) =
-          (algebraMap ℚ L0 u + algebraMap ℚ L0 v * s0) *
-            conjL0 (algebraMap ℚ L0 u + algebraMap ℚ L0 v * s0) := by
-        rw [conjL0_apply, map_sub, map_pow, map_mul, map_pow, map_ofNat]
-        calc algebraMap ℚ L0 u ^ 2 - 15 * algebraMap ℚ L0 v ^ 2
-            = algebraMap ℚ L0 u ^ 2 - algebraMap ℚ L0 v ^ 2 * s0 ^ 2 := by rw [s0_sq]; ring
-          _ = _ := by ring
-      rw [heq]
-      exact hz.mul hconj
-    have htr_q : IsIntegral ℤ (2 * u) :=
-      (isIntegral_algebraMap_iff (algebraMap ℚ L0).injective).mp htr
-    have hnm_q : IsIntegral ℤ (u ^ 2 - 15 * v ^ 2) :=
-      (isIntegral_algebraMap_iff (algebraMap ℚ L0).injective).mp hnm
-    obtain ⟨a, ha⟩ := (rat_isIntegral_int_iff _).mp htr_q
-    obtain ⟨N, hN⟩ := (rat_isIntegral_int_iff _).mp hnm_q
-    have h15v : IsIntegral ℤ (15 * (2 * v) ^ 2) := by
-      have heq : 15 * (2 * v) ^ 2 = (2 * u) ^ 2 - 4 * (u ^ 2 - 15 * v ^ 2) := by ring
-      rw [heq, ha, hN]
-      exact (rat_isIntegral_int_iff _).mpr ⟨a ^ 2 - 4 * N, by push_cast; ring⟩
-    obtain ⟨M, hM⟩ := (rat_isIntegral_int_iff _).mp h15v
-    have h2v_int : ∃ b : ℤ, 2 * v = b := by
-      let r : ℚ := 2 * v
-      have hr : 15 * r ^ 2 = (M : ℚ) := hM
-      have hnum_eq : 15 * (r.num : ℤ) ^ 2 = M * (r.den : ℤ) ^ 2 := by
-        have hq : ((r.num : ℤ) : ℚ) / (r.den : ℕ) = r := by simpa using Rat.num_div_den r
-        have hden0q : ((r.den : ℕ) : ℚ) ^ 2 ≠ 0 :=
-          pow_ne_zero 2 (Nat.cast_ne_zero.mpr r.den_nz)
-        have hq2 : 15 * ((r.num : ℤ) : ℚ) ^ 2 = (M : ℚ) * ((r.den : ℕ) : ℚ) ^ 2 := by
-          rw [← hq, div_pow] at hr
-          field_simp [hden0q] at hr
-          rw [hr]; ring
-        exact_mod_cast hq2
-      have hcop : Nat.Coprime r.den r.num.natAbs := r.reduced.symm
-      have hdvd : r.den ^ 2 ∣ 15 := by
-        have hd1 : (r.den : ℤ) ^ 2 ∣ 15 * (r.num : ℤ) ^ 2 := ⟨M, by linarith⟩
-        rw [← Int.natAbs_sq r.num] at hd1
-        have hd2 : r.den ^ 2 ∣ 15 * r.num.natAbs ^ 2 := by exact_mod_cast hd1
-        exact (hcop.pow 2 2).dvd_of_dvd_mul_right hd2
-      have hden_le : r.den ≤ 3 := by
-        have : r.den ^ 2 ≤ 15 := Nat.le_of_dvd (by decide) hdvd
-        nlinarith
-      have hden1 : r.den = 1 := by
-        interval_cases h : r.den
-        · exact absurd h r.den_nz
-        · rfl
-        · norm_num at hdvd
-        · norm_num at hdvd
-      refine ⟨r.num, ?_⟩
-      change r = (r.num : ℚ)
-      rw [← Rat.num_div_den r, hden1]
-      simp
-    obtain ⟨b, hb⟩ := h2v_int
-    have hab_mod : a ^ 2 - 15 * b ^ 2 = 4 * N := by
-      have hq : ((a ^ 2 - 15 * b ^ 2 : ℤ) : ℚ) = ((4 * N : ℤ) : ℚ) := by
-        push_cast
-        rw [← ha, ← hb, ← hN]
-        ring
-      exact_mod_cast hq
-    have hmod4 : (a ^ 2 - 15 * b ^ 2) % 4 = 0 := by
-      rw [hab_mod, Int.mul_emod_right]
-    rw [Int.sub_emod, Int.mul_emod, show (15 : ℤ) % 4 = 3 from rfl] at hmod4
-    have hsq4 : ∀ z : ℤ, z ^ 2 % 4 = 0 ∨ z ^ 2 % 4 = 1 := by
-      intro z
-      have hsq : z ^ 2 % 4 = (z % 4) ^ 2 % 4 := by rw [sq, sq, Int.mul_emod]
-      rw [hsq]
-      have hz1 := Int.emod_nonneg z (by decide : (4 : ℤ) ≠ 0)
-      have hz2 := Int.emod_lt_of_pos z (by decide : (0 : ℤ) < 4)
-      interval_cases (z % 4) <;> decide
-    rcases hsq4 a with ha0 | ha1 <;> rcases hsq4 b with hb0 | hb1
-    · have ha2 : 2 ∣ a := by
-        have h0 : a % 2 = 0 := by
-          have : a ^ 2 % 4 = (a % 4) ^ 2 % 4 := by rw [sq, sq, Int.mul_emod]
-          rw [this] at ha0
-          have hz1 := Int.emod_nonneg a (by decide : (4 : ℤ) ≠ 0)
-          have hz2 := Int.emod_lt_of_pos a (by decide : (0 : ℤ) < 4)
-          interval_cases hm : (a % 4) <;> simp_all <;> omega
-        exact Int.dvd_of_emod_eq_zero h0
-      have hb2 : 2 ∣ b := by
-        have h0 : b % 2 = 0 := by
-          have : b ^ 2 % 4 = (b % 4) ^ 2 % 4 := by rw [sq, sq, Int.mul_emod]
-          rw [this] at hb0
-          have hz1 := Int.emod_nonneg b (by decide : (4 : ℤ) ≠ 0)
-          have hz2 := Int.emod_lt_of_pos b (by decide : (0 : ℤ) < 4)
-          interval_cases hm : (b % 4) <;> simp_all <;> omega
-        exact Int.dvd_of_emod_eq_zero h0
-      obtain ⟨a', rfl⟩ := ha2
-      obtain ⟨b', rfl⟩ := hb2
-      refine ⟨a', b', ?_⟩
-      have hu' : u = a' := by
-        have haq : (2 : ℚ) * u = 2 * (a' : ℚ) := by push_cast at ha ⊢; exact ha
-        linarith
-      have hv' : v = b' := by
-        have hbq : (2 : ℚ) * v = 2 * (b' : ℚ) := by push_cast at hb ⊢; exact hb
-        linarith
-      rw [hu', hv']
-    · rw [ha0, hb1] at hmod4; contradiction
-    · rw [ha1, hb0] at hmod4; contradiction
-    · rw [ha1, hb1] at hmod4; contradiction
-  · rintro ⟨a, b, rfl⟩
-    refine (isIntegral_intCast a).add ((isIntegral_intCast b).mul ?_)
-    refine ⟨X ^ 2 - C 15, monic_X_pow_sub_C _ (by decide), ?_⟩
-    simp [s0_sq]
-
-private lemma conjF0_root_eq : eval₂ (Algebra.ofId L0 F0) (-1 - ω0) pF = 0 := by
-  change eval₂ (algebraMap L0 F0) (-1 - ω0) (X ^ 2 + X + 1) = 0
-  rw [eval₂_add, eval₂_add, eval₂_X_pow, eval₂_X, eval₂_one]
-  linear_combination ω0_sq
-
-private noncomputable def conjF0 : F0 →ₐ[L0] F0 :=
-  AdjoinRoot.liftAlgHom pF (Algebra.ofId L0 F0) (-1 - ω0) conjF0_root_eq
-
-private lemma conjF0_ω0 : conjF0 ω0 = -1 - ω0 := AdjoinRoot.liftAlgHom_root ..
-
-private lemma conjF0_apply (a b : L0) :
-    conjF0 (algebraMap L0 F0 a + algebraMap L0 F0 b * ω0) =
-      algebraMap L0 F0 (a - b) - algebraMap L0 F0 b * ω0 := by
-  simp only [map_add, map_mul, AlgHom.commutes, conjF0_ω0, map_sub]
-  ring
-
-private lemma sub_conjF0_ω0 : ω0 - conjF0 ω0 = 2 * ω0 + 1 := by
-  rw [conjF0_ω0]; ring
-
-private lemma two_ω0_add_one_sq : (2 * ω0 + 1) ^ 2 = -3 := by
-  linear_combination 4 * ω0_sq
-
-private lemma two_ω0_add_one_ne_zero : (2 * ω0 + 1) ≠ 0 := by
+private lemma sq_ne_fifteen (q : ℚ) : q ^ 2 ≠ 15 := by
   intro h
-  have h2 : (2 * ω0 + 1) ^ 2 = 0 := by rw [h, zero_pow (by decide)]
-  rw [two_ω0_add_one_sq] at h2
-  exact (by norm_num : (-3 : F0) ≠ 0) h2
-
-private noncomputable def α0_F : F0 := (algebraMap L0 F0 s0 * (2 * ω0 + 1)) / 3
-
-private lemma α0_F_sq : α0_F ^ 2 = -5 := by
-  dsimp [α0_F]
-  rw [div_pow, mul_pow, ← map_pow, s0_sq, two_ω0_add_one_sq, map_ofNat]
-  norm_num
-
-private lemma α0_F_mem : IsIntegral ℤ α0_F := by
-  refine ⟨X ^ 2 + C 5, ?_, ?_⟩
-  · monicity!
-  · simp [α0_F_sq]
-
-private lemma α0_F_sub_conj :
-    α0_F - conjF0 α0_F = algebraMap L0 F0 (2 * s0 / 3) * (2 * ω0 + 1) := by
-  have hdecomp : α0_F = algebraMap L0 F0 (s0 / 3) + algebraMap L0 F0 (2 * s0 / 3) * ω0 := by
-    dsimp [α0_F]
-    simp only [map_div₀, map_mul, map_ofNat]
-    ring
-  rw [hdecomp, conjF0_apply]
-  simp only [map_sub, map_div₀, map_mul, map_ofNat]
-  ring
-
-private lemma ω0_mem : IsIntegral ℤ ω0 := by
-  refine ⟨X ^ 2 + X + 1, ?_, ?_⟩
-  · monicity!
-  · simp [ω0_sq]
-
-private lemma adjoin_sub_conj_dvd (α y : 𝓞 F0)
-    (hy : y ∈ Algebra.adjoin (𝓞 L0) ({α} : Set (𝓞 F0))) :
-    ∃ q : 𝓞 F0, (y : F0) - conjF0 (y : F0) = ((α : F0) - conjF0 (α : F0)) * (q : F0) := by
-  rw [Algebra.adjoin_singleton_eq_range_aeval] at hy
-  obtain ⟨P, rfl⟩ := hy
-  have h_eq : ∀ n : ℕ, ∃ q : 𝓞 F0,
-      ((α : F0) ^ n - conjF0 (α : F0) ^ n) = ((α : F0) - conjF0 (α : F0)) * (q : F0) := by
-    intro n
-    have hgeom := geom_sum₂_mul (α : F0) (conjF0 (α : F0)) n
-    have hconj_mem : IsIntegral ℤ (conjF0 (α : F0)) := IsIntegral.map conjF0 α.2
-    let αc : 𝓞 F0 := ⟨conjF0 (α : F0), hconj_mem⟩
-    refine ⟨∑ i ∈ Finset.range n, α ^ i * αc ^ (n - 1 - i), ?_⟩
-    have hcoe_sum :
-        ((∑ i ∈ Finset.range n, α ^ i * αc ^ (n - 1 - i) : 𝓞 F0) : F0) =
-          ∑ i ∈ Finset.range n, (α : F0) ^ i * conjF0 (α : F0) ^ (n - 1 - i) := by
-      rw [NumberField.RingOfIntegers.coe_eq_algebraMap, map_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [map_mul, map_pow, map_pow]
-      rfl
-    rw [hcoe_sum]
-    linear_combination -hgeom
-  choose qn hqn using h_eq
-  refine ⟨∑ i ∈ P.support, algebraMap (𝓞 L0) (𝓞 F0) (P.coeff i) * qn i, ?_⟩
-  have hP : ((Polynomial.aeval α P : 𝓞 F0) : F0) =
-      ∑ i ∈ P.support, algebraMap L0 F0 (P.coeff i : L0) * (α : F0) ^ i := by
-    conv_lhs => rw [P.as_sum_support_C_mul_X_pow]
-    simp only [map_sum, map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X]
-    change ∑ i ∈ P.support,
-        (algebraMap (𝓞 F0) F0 ((algebraMap (𝓞 L0) (𝓞 F0) (P.coeff i) * α ^ i : 𝓞 F0))) = _
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_mul, map_pow]
-    rfl
-  change ((Polynomial.aeval α P : 𝓞 F0) : F0) -
-      conjF0 ((Polynomial.aeval α P : 𝓞 F0) : F0) = _
-  rw [hP, map_sum]
-  simp only [map_mul, map_pow, AlgHom.commutes]
-  rw [← Finset.sum_sub_distrib]
-  have hrhs :
-      ((∑ i ∈ P.support, algebraMap (𝓞 L0) (𝓞 F0) (P.coeff i) * qn i : 𝓞 F0) : F0) =
-        ∑ i ∈ P.support, algebraMap L0 F0 (P.coeff i : L0) * (qn i : F0) := by
-    change algebraMap (𝓞 F0) F0 (∑ i ∈ P.support, algebraMap (𝓞 L0) (𝓞 F0) (P.coeff i) * qn i) = _
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_mul]
-    rfl
-  rw [hrhs, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [← mul_sub, hqn i]
-  ring
-
-private noncomputable def normL0 (u v : ℤ) : ℤ := u ^ 2 - 15 * v ^ 2
-
-private lemma normL0_mul (u₁ v₁ u₂ v₂ : ℤ) :
-    normL0 (u₁ * u₂ + 15 * v₁ * v₂) (u₁ * v₂ + v₁ * u₂) = normL0 u₁ v₁ * normL0 u₂ v₂ := by
-  dsimp [normL0]; ring
-
-private lemma L0_mul_coords (u₁ v₁ u₂ v₂ : ℤ) :
-    (algebraMap ℚ L0 u₁ + algebraMap ℚ L0 v₁ * s0) *
-        (algebraMap ℚ L0 u₂ + algebraMap ℚ L0 v₂ * s0) =
-      algebraMap ℚ L0 ((u₁ * u₂ + 15 * v₁ * v₂ : ℤ) : ℚ) +
-        algebraMap ℚ L0 ((u₁ * v₂ + v₁ * u₂ : ℤ) : ℚ) * s0 := by
-  push_cast
-  simp only [map_ofNat]
-  calc (algebraMap ℚ L0 u₁ + algebraMap ℚ L0 v₁ * s0) *
-        (algebraMap ℚ L0 u₂ + algebraMap ℚ L0 v₂ * s0)
-      = algebraMap ℚ L0 u₁ * algebraMap ℚ L0 u₂ +
-          algebraMap ℚ L0 v₁ * algebraMap ℚ L0 v₂ * s0 ^ 2 +
-          (algebraMap ℚ L0 u₁ * algebraMap ℚ L0 v₂ +
-            algebraMap ℚ L0 v₁ * algebraMap ℚ L0 u₂) * s0 := by ring
-    _ = _ := by rw [s0_sq]; ring
-
-private lemma normB_eq_nine {n : ℤ} (hn9 : n ∣ 9) (h3 : 3 ∣ n)
-    (hmod5 : n % 5 = 0 ∨ n % 5 = 1 ∨ n % 5 = 4) : n = 9 ∨ n = -9 := by
-  have hle : n.natAbs ∣ 9 := Int.natAbs_dvd_natAbs.mpr hn9
-  have h3nat : 3 ∣ n.natAbs := Int.natAbs_dvd_natAbs.mpr h3
-  have hle9 : n.natAbs ≤ 9 := Nat.le_of_dvd (by decide) hle
-  have h9 : n.natAbs = 9 := by
-    interval_cases h : n.natAbs
-    · simp_all
-    · omega
-    · omega
-    · have h3abs : n = 3 ∨ n = -3 := by omega
-      rcases h3abs with rfl | rfl <;> omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · rfl
+  have hden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt q.pos)
+  have h1 : (q.num : ℚ) ^ 2 = 15 * (q.den : ℚ) ^ 2 := by
+    have hq : q = (q.num : ℚ) / (q.den : ℚ) := (Rat.num_div_den q).symm
+    rw [hq, div_pow, div_eq_iff (pow_ne_zero 2 hden)] at h
+    exact h
+  have h2 : q.num ^ 2 = 15 * (q.den : ℤ) ^ 2 := by
+    exact_mod_cast h1
+  have h3 : (3 : ℤ) ∣ q.num ^ 2 := ⟨5 * (q.den : ℤ) ^ 2, by linarith⟩
+  have h3_dvd_of_sq : ∀ z : ℤ, (3 : ℤ) ∣ z ^ 2 → (3 : ℤ) ∣ z := by
+    intro z hz
+    rcases hz with ⟨c, hc⟩
+    have hz_eq : z = 3 * (z / 3) + z % 3 := by omega
+    have hrem : z % 3 = 0 ∨ z % 3 = 1 ∨ z % 3 = 2 := by omega
+    rcases hrem with h0 | h1 | h2
+    · exact ⟨z / 3, by omega⟩
+    · exfalso
+      have : (3 * (z / 3) + 1) ^ 2 = 3 * c := by rw [hz_eq, h1] at hc; exact hc
+      have : 3 * (3 * (z / 3) ^ 2 + 2 * (z / 3) - c) = -1 := by linarith
+      omega
+    · exfalso
+      have : (3 * (z / 3) + 2) ^ 2 = 3 * c := by rw [hz_eq, h2] at hc; exact hc
+      have : 3 * (3 * (z / 3) ^ 2 + 4 * (z / 3) + 1 - c) = -1 := by linarith
+      omega
+  have h3num : (3 : ℤ) ∣ q.num := h3_dvd_of_sq q.num h3
+  rcases h3num with ⟨k, hk⟩
+  have h4 : 3 * k ^ 2 = 5 * (q.den : ℤ) ^ 2 := by
+    rw [hk] at h2
+    linarith
+  have h3den2 : (3 : ℤ) ∣ (q.den : ℤ) ^ 2 := ⟨2 * (q.den : ℤ) ^ 2 - k ^ 2, by linarith⟩
+  have h3den : (3 : ℤ) ∣ (q.den : ℤ) := h3_dvd_of_sq (q.den : ℤ) h3den2
+  have hcop : Nat.Coprime q.num.natAbs q.den := q.reduced
+  have hd1 : 3 ∣ q.num.natAbs := ⟨k.natAbs, by omega⟩
+  have hd2 : 3 ∣ q.den := by
+    rcases h3den with ⟨m, hm⟩
+    exact ⟨m.natAbs, by omega⟩
+  have hd3 : 3 ∣ Nat.gcd q.num.natAbs q.den := Nat.dvd_gcd hd1 hd2
+  rw [hcop.gcd_eq_one] at hd3
   omega
 
-private theorem disproof_aux : ¬ (type_of% @OMA.S_mo_279919.main) := by
-  intro hmain
-  obtain ⟨α, hα⟩ := hmain 3 (by decide) (by decide) L0 L0_totally_real F0 ω0 ω0_prim
-    F0_adjoin ω0_real_sum
-  obtain ⟨a₀, b₀, hα_eq⟩ := F0_decomp (α : F0)
-  have hconj_mem : IsIntegral ℤ (conjF0 (α : F0)) := IsIntegral.map conjF0 α.2
-  have hα_sub : (α : F0) - conjF0 (α : F0) = algebraMap L0 F0 b₀ * (2 * ω0 + 1) := by
-    rw [hα_eq, conjF0_apply, map_sub]
-    ring
-  have ht_mem : IsIntegral ℤ (2 * a₀ - b₀) := by
-    have heq : algebraMap L0 F0 (2 * a₀ - b₀) = (α : F0) + conjF0 (α : F0) := by
-      rw [hα_eq, conjF0_apply, map_sub, map_sub, map_mul, map_ofNat]
-      ring
-    have hint : IsIntegral ℤ (algebraMap L0 F0 (2 * a₀ - b₀)) := by
-      rw [heq]; exact α.2.add hconj_mem
-    exact (isIntegral_algebraMap_iff (algebraMap L0 F0).injective).mp hint
-  have hn_mem : IsIntegral ℤ (a₀ ^ 2 - a₀ * b₀ + b₀ ^ 2) := by
-    have heq : algebraMap L0 F0 (a₀ ^ 2 - a₀ * b₀ + b₀ ^ 2) = (α : F0) * conjF0 (α : F0) := by
-      rw [hα_eq, conjF0_apply, map_add, map_sub, map_sub, map_pow, map_pow, map_mul]
-      have hω2 : ω0 ^ 2 = -ω0 - 1 := by linear_combination ω0_sq
-      calc algebraMap L0 F0 a₀ ^ 2 - algebraMap L0 F0 a₀ * algebraMap L0 F0 b₀ +
-            algebraMap L0 F0 b₀ ^ 2
-          = algebraMap L0 F0 a₀ ^ 2 +
-              algebraMap L0 F0 a₀ * algebraMap L0 F0 b₀ * (-1) +
-              algebraMap L0 F0 b₀ ^ 2 * (-ω0 - ω0 ^ 2) := by
-            rw [hω2]; ring
-        _ = _ := by ring
-    have hint : IsIntegral ℤ (algebraMap L0 F0 (a₀ ^ 2 - a₀ * b₀ + b₀ ^ 2)) := by
-      rw [heq]; exact α.2.mul hconj_mem
-    exact (isIntegral_algebraMap_iff (algebraMap L0 F0).injective).mp hint
-  have hB_mem : IsIntegral ℤ (3 * b₀) := by
-    have heq : algebraMap L0 F0 (-3 * b₀) =
-        ((α : F0) - conjF0 (α : F0)) * (2 * ω0 + 1) := by
-      rw [hα_sub, mul_assoc, ← sq, two_ω0_add_one_sq, map_mul, map_neg, map_ofNat]
-      ring
-    have h2ω1 : IsIntegral ℤ (2 * ω0 + 1) :=
-      ((isIntegral_natCast 2).mul ω0_mem).add (isIntegral_natCast 1)
-    have hint : IsIntegral ℤ (algebraMap L0 F0 (-3 * b₀)) := by
-      rw [heq]; exact (α.2.sub hconj_mem).mul h2ω1
-    have hint' : IsIntegral ℤ (-3 * b₀) :=
-      (isIntegral_algebraMap_iff (algebraMap L0 F0).injective).mp hint
-    have hneg : 3 * b₀ = -(-3 * b₀) := by ring
-    rw [hneg]
-    exact hint'.neg
-  let k_elem : L0 := 4 * (a₀ ^ 2 - a₀ * b₀ + b₀ ^ 2) - (2 * a₀ - b₀) ^ 2
-  have hk_mem : IsIntegral ℤ k_elem :=
-    ((isIntegral_natCast 4).mul hn_mem).sub (ht_mem.pow 2)
-  have hB_sq : (3 * b₀) ^ 2 = 3 * k_elem := by
-    dsimp [k_elem]; ring
-  let ω_int : 𝓞 F0 := ⟨ω0, ω0_mem⟩
-  let α₀_int : 𝓞 F0 := ⟨α0_F, α0_F_mem⟩
-  have hω_adj : ω_int ∈ Algebra.adjoin (𝓞 L0) ({α} : Set (𝓞 F0)) := by rw [hα]; trivial
-  have hα₀_adj : α₀_int ∈ Algebra.adjoin (𝓞 L0) ({α} : Set (𝓞 F0)) := by rw [hα]; trivial
-  obtain ⟨q₁, hq₁⟩ := adjoin_sub_conj_dvd α ω_int hω_adj
-  obtain ⟨q₂, hq₂⟩ := adjoin_sub_conj_dvd α α₀_int hα₀_adj
-  have hq₁_L : (q₁ : F0) ∈ Set.range (algebraMap L0 F0) := by
-    change ω0 - conjF0 ω0 = ((α : F0) - conjF0 (α : F0)) * (q₁ : F0) at hq₁
-    rw [sub_conjF0_ω0, hα_sub] at hq₁
-    have hb0 : algebraMap L0 F0 b₀ ≠ 0 := by
-      intro hb
-      rw [hb, zero_mul, zero_mul] at hq₁
-      exact two_ω0_add_one_ne_zero hq₁
-    have hmul : algebraMap L0 F0 b₀ * (q₁ : F0) = 1 := by
-      apply mul_right_cancel₀ two_ω0_add_one_ne_zero
-      linear_combination -hq₁
-    refine ⟨b₀⁻¹, ?_⟩
-    have hinv : algebraMap L0 F0 b₀⁻¹ = (algebraMap L0 F0 b₀)⁻¹ := map_inv₀ _ _
-    rw [hinv]
-    exact (eq_inv_of_mul_eq_one_right hmul).symm
-  obtain ⟨q₁_L, hq₁_eq⟩ := hq₁_L
-  have hq₁_mem : IsIntegral ℤ q₁_L := by
-    have hint : IsIntegral ℤ (algebraMap L0 F0 q₁_L) := by rw [hq₁_eq]; exact q₁.2
-    exact (isIntegral_algebraMap_iff (algebraMap L0 F0).injective).mp hint
-  have hBq₁ : (3 * b₀) * q₁_L = 3 := by
-    apply (algebraMap L0 F0).injective
-    apply mul_right_cancel₀ two_ω0_add_one_ne_zero
-    change ω0 - conjF0 ω0 = ((α : F0) - conjF0 (α : F0)) * (q₁ : F0) at hq₁
-    rw [sub_conjF0_ω0, hα_sub, ← hq₁_eq] at hq₁
-    simp only [map_mul, map_ofNat]
-    linear_combination -3 * hq₁
-  have hq₂_L : ∃ q₂_L : L0, algebraMap L0 F0 q₂_L = (q₂ : F0) := by
-    change α0_F - conjF0 α0_F = ((α : F0) - conjF0 (α : F0)) * (q₂ : F0) at hq₂
-    rw [α0_F_sub_conj, hα_sub] at hq₂
-    have hb0 : algebraMap L0 F0 b₀ ≠ 0 := by
-      intro hb
-      rw [hb, zero_mul, zero_mul] at hq₂
-      have hs0F : algebraMap L0 F0 (2 * s0 / 3) ≠ 0 := by
-        intro h
-        have hz : 2 * s0 / 3 = 0 := (algebraMap L0 F0).injective (by simpa using h)
-        have hs0z : s0 = 0 := by linear_combination (3 / 2) * hz
-        have h15 : (15 : L0) = 0 := by rw [← s0_sq, hs0z]; ring
-        exact (by norm_num : (15 : L0) ≠ 0) h15
-      exact mul_ne_zero hs0F two_ω0_add_one_ne_zero hq₂
-    have hmul : algebraMap L0 F0 b₀ * (q₂ : F0) = algebraMap L0 F0 (2 * s0 / 3) := by
-      apply mul_right_cancel₀ two_ω0_add_one_ne_zero
-      linear_combination -hq₂
-    refine ⟨(2 * s0 / 3) / b₀, ?_⟩
-    rw [map_div₀, div_eq_iff hb0]
-    linear_combination -hmul
-  obtain ⟨q₂_L, hq₂_eq⟩ := hq₂_L
-  have hq₂_mem : IsIntegral ℤ q₂_L := by
-    have hint : IsIntegral ℤ (algebraMap L0 F0 q₂_L) := by rw [hq₂_eq]; exact q₂.2
-    exact (isIntegral_algebraMap_iff (algebraMap L0 F0).injective).mp hint
-  have hBq₂ : (3 * b₀) * q₂_L = 2 * s0 := by
-    apply (algebraMap L0 F0).injective
-    apply mul_right_cancel₀ two_ω0_add_one_ne_zero
-    change α0_F - conjF0 α0_F = ((α : F0) - conjF0 (α : F0)) * (q₂ : F0) at hq₂
-    rw [α0_F_sub_conj, hα_sub, ← hq₂_eq] at hq₂
-    simp only [map_mul, map_ofNat]
-    have h3 : (3 : F0) * ((algebraMap L0 F0 (2 * s0 / 3)) * (2 * ω0 + 1)) =
-        (algebraMap L0 F0 (2 * s0)) * (2 * ω0 + 1) := by
-      simp only [map_div₀, map_mul, map_ofNat]
-      ring
-    simp only [map_mul, map_ofNat] at h3 ⊢
-    linear_combination -3 * hq₂ + h3
-  obtain ⟨uB, vB, huB⟩ := (OL0_mem_iff _).mp hB_mem
-  obtain ⟨uq1, vq1, huq1⟩ := (OL0_mem_iff _).mp hq₁_mem
-  obtain ⟨uq2, vq2, huq2⟩ := (OL0_mem_iff _).mp hq₂_mem
-  obtain ⟨uk, vk, huk⟩ := (OL0_mem_iff _).mp hk_mem
-  have hnorm_B_q1 : normL0 uB vB * normL0 uq1 vq1 = 9 := by
-    have hmulL := hBq₁
-    rw [huB, huq1, L0_mul_coords] at hmulL
-    have h3L : (3 : L0) = algebraMap ℚ L0 ((3 : ℤ) : ℚ) + algebraMap ℚ L0 ((0 : ℤ) : ℚ) * s0 := by
-      simp
-    rw [h3L] at hmulL
-    obtain ⟨hc1, hc2⟩ := L0_unique hmulL
-    have hc1z : uB * uq1 + 15 * vB * vq1 = 3 := by exact_mod_cast hc1
-    have hc2z : uB * vq1 + vB * uq1 = 0 := by exact_mod_cast hc2
-    rw [← normL0_mul, hc1z, hc2z]
-    dsimp [normL0]
-  have hnorm_B_sq : normL0 uB vB ^ 2 = 9 * normL0 uk vk := by
-    have hsqL := hB_sq
-    rw [sq, huB, huk, L0_mul_coords] at hsqL
-    have h3k : 3 * (algebraMap ℚ L0 (uk : ℚ) + algebraMap ℚ L0 (vk : ℚ) * s0) =
-        algebraMap ℚ L0 ((3 * uk : ℤ) : ℚ) + algebraMap ℚ L0 ((3 * vk : ℤ) : ℚ) * s0 := by
-      push_cast; simp only [map_ofNat]; ring
-    rw [h3k] at hsqL
-    obtain ⟨hc1, hc2⟩ := L0_unique hsqL
-    have hc1z : uB * uB + 15 * vB * vB = 3 * uk := by exact_mod_cast hc1
-    have hc2z : uB * vB + vB * uB = 3 * vk := by exact_mod_cast hc2
-    rw [sq, ← normL0_mul, hc1z, hc2z]
-    dsimp [normL0]; ring
-  have hmod5 : normL0 uB vB % 5 = 0 ∨ normL0 uB vB % 5 = 1 ∨ normL0 uB vB % 5 = 4 := by
-    dsimp [normL0]
-    have hsq5 : (uB ^ 2 - 15 * vB ^ 2) % 5 = (uB % 5) ^ 2 % 5 := by
-      rw [Int.sub_emod, Int.mul_emod, show (15 : ℤ) % 5 = 0 from rfl, zero_mul,
-        Int.zero_emod, sub_zero, Int.emod_emod, sq, sq, Int.mul_emod]
-    rw [hsq5]
-    have h1 := Int.emod_nonneg uB (by decide : (5 : ℤ) ≠ 0)
-    have h2 := Int.emod_lt_of_pos uB (by decide : (0 : ℤ) < 5)
-    interval_cases (uB % 5) <;> decide
-  have h3_dvd_normB : 3 ∣ normL0 uB vB := by
-    have h3sq : (3 : ℤ) ∣ normL0 uB vB ^ 2 := ⟨3 * normL0 uk vk, by rw [hnorm_B_sq]; ring⟩
-    have h3nat_sq : 3 ∣ (normL0 uB vB).natAbs ^ 2 := by
-      have h1 := Int.natAbs_dvd_natAbs.mpr h3sq
-      simpa [Int.natAbs_pow] using h1
-    exact Int.natCast_dvd.mpr (Nat.Prime.dvd_of_dvd_pow Nat.prime_three h3nat_sq)
-  have hdvd9 : normL0 uB vB ∣ 9 := ⟨normL0 uq1 vq1, hnorm_B_q1.symm⟩
-  have hB_abs9 : normL0 uB vB = 9 ∨ normL0 uB vB = -9 :=
-    normB_eq_nine hdvd9 h3_dvd_normB hmod5
-  have hq1_unit : normL0 uq1 vq1 = 1 ∨ normL0 uq1 vq1 = -1 := by
-    rcases hB_abs9 with h9 | hm9
-    · left; rw [h9] at hnorm_B_q1; linarith
-    · right; rw [hm9] at hnorm_B_q1; linarith
-  have h3q2 : (3 : L0) * q₂_L = 2 * s0 * q₁_L := by
-    calc (3 : L0) * q₂_L = ((3 * b₀) * q₁_L) * q₂_L := by rw [hBq₁]
-      _ = ((3 * b₀) * q₂_L) * q₁_L := by ring
-      _ = 2 * s0 * q₁_L := by rw [hBq₂]
-  let q1_conj : L0 := algebraMap ℚ L0 uq1 - algebraMap ℚ L0 vq1 * s0
-  have hq1_prod : q₁_L * q1_conj = algebraMap ℚ L0 (normL0 uq1 vq1 : ℚ) := by
-    rw [huq1]
-    dsimp [q1_conj, normL0]
+private lemma normL_ne_zero {x : QSqrt15} (hx : x ≠ 0) : normL x ≠ 0 := by
+  intro h
+  unfold normL at h
+  by_cases him : x.im = 0
+  · rw [him] at h
+    have hre : x.re = 0 := by nlinarith
+    exact hx (QSqrt15.ext hre him)
+  · apply sq_ne_fifteen (x.re / x.im)
+    rw [div_pow, div_eq_iff (pow_ne_zero 2 him)]
+    linarith
+
+private instance : Inv QSqrt15 := ⟨fun x => ⟨x.re / normL x, -x.im / normL x⟩⟩
+
+@[simp] private lemma QSqrt15.inv_re (x : QSqrt15) : x⁻¹.re = x.re / normL x := rfl
+@[simp] private lemma QSqrt15.inv_im (x : QSqrt15) : x⁻¹.im = -x.im / normL x := rfl
+
+private noncomputable instance : Field QSqrt15 where
+  exists_pair_ne := ⟨0, 1, by decide⟩
+  mul_inv_cancel a ha := by
+    have hn : normL a ≠ 0 := normL_ne_zero ha
+    apply QSqrt15.ext <;> simp [normL] at hn ⊢ <;> field_simp [hn] <;> ring
+  inv_zero := by apply QSqrt15.ext <;> simp [normL]
+  nnqsmul := _
+  qsmul := _
+
+private lemma natCast_QSqrt15 (n : ℕ) : (n : QSqrt15) = ⟨(n : ℚ), 0⟩ := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
     push_cast
-    calc (algebraMap ℚ L0 uq1 + algebraMap ℚ L0 vq1 * s0) *
-          (algebraMap ℚ L0 uq1 - algebraMap ℚ L0 vq1 * s0)
-        = algebraMap ℚ L0 uq1 ^ 2 - algebraMap ℚ L0 vq1 ^ 2 * s0 ^ 2 := by ring
-      _ = _ := by rw [s0_sq]; norm_num; ring
-  have h3_eq : (3 : L0) * (q₂_L * q1_conj) = algebraMap ℚ L0 (normL0 uq1 vq1 : ℚ) * (2 * s0) := by
-    calc (3 : L0) * (q₂_L * q1_conj) = ((3 : L0) * q₂_L) * q1_conj := by ring
-      _ = (2 * s0 * q₁_L) * q1_conj := by rw [h3q2]
-      _ = (q₁_L * q1_conj) * (2 * s0) := by ring
-      _ = algebraMap ℚ L0 (normL0 uq1 vq1 : ℚ) * (2 * s0) := by rw [hq1_prod]
-  have hprod_coords : q₂_L * q1_conj =
-      algebraMap ℚ L0 ((uq2 * uq1 - 15 * vq2 * vq1 : ℤ) : ℚ) +
-        algebraMap ℚ L0 ((vq2 * uq1 - uq2 * vq1 : ℤ) : ℚ) * s0 := by
-    rw [huq2]
-    dsimp [q1_conj]
-    have hq1c : algebraMap ℚ L0 uq1 - algebraMap ℚ L0 vq1 * s0 =
-        algebraMap ℚ L0 (uq1 : ℚ) + algebraMap ℚ L0 ((-vq1 : ℤ) : ℚ) * s0 := by
-      simp; ring
-    rw [hq1c, L0_mul_coords]
-    congr 1 <;> congr 1 <;> push_cast <;> ring
-  rw [hprod_coords] at h3_eq
-  have h_lhs : (3 : L0) * (algebraMap ℚ L0 ((uq2 * uq1 - 15 * vq2 * vq1 : ℤ) : ℚ) +
-        algebraMap ℚ L0 ((vq2 * uq1 - uq2 * vq1 : ℤ) : ℚ) * s0) =
-      algebraMap ℚ L0 ((3 * (uq2 * uq1 - 15 * vq2 * vq1) : ℤ) : ℚ) +
-        algebraMap ℚ L0 ((3 * (vq2 * uq1 - uq2 * vq1) : ℤ) : ℚ) * s0 := by
-    push_cast; simp only [map_ofNat]; ring
-  have h_rhs : algebraMap ℚ L0 (normL0 uq1 vq1 : ℚ) * (2 * s0) =
-      algebraMap ℚ L0 ((0 : ℤ) : ℚ) +
-        algebraMap ℚ L0 ((2 * normL0 uq1 vq1 : ℤ) : ℚ) * s0 := by
-    push_cast; simp only [map_ofNat]; ring
-  rw [h_lhs, h_rhs] at h3_eq
-  obtain ⟨_, hcoeff⟩ := L0_unique h3_eq
-  have hcz : 3 * (vq2 * uq1 - uq2 * vq1) = 2 * normL0 uq1 vq1 := by exact_mod_cast hcoeff
-  rcases hq1_unit with hu | hu <;> omega
+    rw [ih]
+    apply QSqrt15.ext <;> simp
 
-end OMA.Mo279919
+private instance : CharZero QSqrt15 := by
+  refine ⟨fun a b h => ?_⟩
+  rw [natCast_QSqrt15, natCast_QSqrt15] at h
+  have hre : (a : ℚ) = (b : ℚ) := congrArg QSqrt15.re h
+  exact Nat.cast_injective hre
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_279919.main) :=
-  OMA.Mo279919.disproof_aux
+private lemma ratCast_QSqrt15 (q : ℚ) : (q : QSqrt15) = ⟨q, 0⟩ := by
+  have h : (Rat.castHom QSqrt15 : ℚ →+* QSqrt15) =
+      { toFun := fun r => ⟨r, 0⟩
+        map_one' := rfl
+        map_mul' := fun a b => by apply QSqrt15.ext <;> simp
+        map_zero' := rfl
+        map_add' := fun a b => by apply QSqrt15.ext <;> simp } :=
+    Subsingleton.elim _ _
+  exact congrArg (fun f => f q) h
+
+private lemma intCast_QSqrt15 (n : ℤ) : (n : QSqrt15) = ⟨(n : ℚ), 0⟩ := by
+  rw [← Rat.cast_intCast, ratCast_QSqrt15]
+
+private lemma finiteDimensional_QSqrt15 : FiniteDimensional ℚ QSqrt15 := by
+  refine Module.Finite.of_fg_top ?_
+  refine ⟨{⟨1, 0⟩, ⟨0, 1⟩}, ?_⟩
+  rw [eq_top_iff]
+  intro x _
+  have hx : x = x.re • (⟨1, 0⟩ : QSqrt15) + x.im • (⟨0, 1⟩ : QSqrt15) := by
+    change x = (x.re : QSqrt15) * ⟨1, 0⟩ + (x.im : QSqrt15) * ⟨0, 1⟩
+    rw [ratCast_QSqrt15, ratCast_QSqrt15]
+    apply QSqrt15.ext <;> simp
+  rw [hx]
+  exact Submodule.add_mem _
+    (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+    (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+
+private instance : NumberField QSqrt15 where
+  to_charZero := inferInstance
+  to_finiteDimensional := finiteDimensional_QSqrt15
+
+private lemma all_places_real_QSqrt15 :
+    ∀ w : NumberField.InfinitePlace QSqrt15, w.IsReal := by
+  intro w
+  rw [NumberField.InfinitePlace.isReal_iff, NumberField.ComplexEmbedding.isReal_iff]
+  ext x
+  let f := w.embedding
+  have h15 : (f ⟨0, 1⟩) ^ 2 = 15 := by
+    have hsq : (⟨0, 1⟩ : QSqrt15) ^ 2 = ((15 : ℚ) : QSqrt15) := by
+      rw [ratCast_QSqrt15]
+      apply QSqrt15.ext <;> simp [pow_two]
+    rw [← map_pow, hsq, map_ratCast]
+    norm_num
+  have him : (f ⟨0, 1⟩).im = 0 := by
+    have hre_eq : (f ⟨0, 1⟩).re ^ 2 - (f ⟨0, 1⟩).im ^ 2 = 15 := by
+      have := congrArg Complex.re h15
+      simpa [pow_two, Complex.mul_re] using this
+    have him_eq : 2 * (f ⟨0, 1⟩).re * (f ⟨0, 1⟩).im = 0 := by
+      have h := congrArg Complex.im h15
+      simp [pow_two, Complex.mul_im] at h
+      linarith
+    by_contra hne
+    have hre0 : (f ⟨0, 1⟩).re = 0 := by
+      rcases mul_eq_zero.mp him_eq with h | h
+      · linarith
+      · exact (hne h).elim
+    nlinarith
+  have hx : x = (x.re : QSqrt15) + (x.im : QSqrt15) * ⟨0, 1⟩ := by
+    rw [ratCast_QSqrt15, ratCast_QSqrt15]
+    apply QSqrt15.ext <;> simp
+  change (starRingEnd ℂ) (f x) = f x
+  rw [hx, map_add, map_mul, map_ratCast, map_ratCast, map_add, map_mul,
+    map_ratCast, map_ratCast, Complex.conj_eq_iff_im.mpr him]
+
+/-- Explicit model of the CM field `F = QSqrt15(√(-3))`. -/
+private structure CMField where
+  re : QSqrt15
+  im : QSqrt15
+  deriving DecidableEq
+
+private lemma CMField.ext {x y : CMField} (hre : x.re = y.re) (him : x.im = y.im) : x = y := by
+  cases x; cases y; congr
+
+private instance : Zero CMField := ⟨⟨0, 0⟩⟩
+private instance : One CMField := ⟨⟨1, 0⟩⟩
+private instance : Add CMField := ⟨fun x y => ⟨x.re + y.re, x.im + y.im⟩⟩
+private instance : Neg CMField := ⟨fun x => ⟨-x.re, -x.im⟩⟩
+private instance : Sub CMField := ⟨fun x y => ⟨x.re - y.re, x.im - y.im⟩⟩
+private noncomputable instance : Mul CMField :=
+  ⟨fun x y => ⟨x.re * y.re - 3 * x.im * y.im, x.re * y.im + x.im * y.re⟩⟩
+
+@[simp] private lemma CMField.zero_re : (0 : CMField).re = 0 := rfl
+@[simp] private lemma CMField.zero_im : (0 : CMField).im = 0 := rfl
+@[simp] private lemma CMField.one_re : (1 : CMField).re = 1 := rfl
+@[simp] private lemma CMField.one_im : (1 : CMField).im = 0 := rfl
+@[simp] private lemma CMField.add_re (x y : CMField) : (x + y).re = x.re + y.re := rfl
+@[simp] private lemma CMField.add_im (x y : CMField) : (x + y).im = x.im + y.im := rfl
+@[simp] private lemma CMField.neg_re (x : CMField) : (-x).re = -x.re := rfl
+@[simp] private lemma CMField.neg_im (x : CMField) : (-x).im = -x.im := rfl
+@[simp] private lemma CMField.sub_re (x y : CMField) : (x - y).re = x.re - y.re := rfl
+@[simp] private lemma CMField.sub_im (x y : CMField) : (x - y).im = x.im - y.im := rfl
+@[simp] private lemma CMField.mul_re (x y : CMField) :
+    (x * y).re = x.re * y.re - 3 * x.im * y.im := rfl
+@[simp] private lemma CMField.mul_im (x y : CMField) :
+    (x * y).im = x.re * y.im + x.im * y.re := rfl
+
+private noncomputable instance : CommRing CMField where
+  add_assoc a b c := by apply CMField.ext <;> simp <;> ring
+  zero_add a := by apply CMField.ext <;> simp
+  add_zero a := by apply CMField.ext <;> simp
+  add_comm a b := by apply CMField.ext <;> simp <;> ring
+  neg_add_cancel a := by apply CMField.ext <;> simp
+  sub_eq_add_neg a b := by apply CMField.ext <;> simp <;> ring
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+  mul_assoc a b c := by apply CMField.ext <;> simp <;> ring
+  one_mul a := by apply CMField.ext <;> simp
+  mul_one a := by apply CMField.ext <;> simp
+  mul_comm a b := by apply CMField.ext <;> simp <;> ring
+  left_distrib a b c := by apply CMField.ext <;> simp <;> ring
+  right_distrib a b c := by apply CMField.ext <;> simp <;> ring
+  zero_mul a := by apply CMField.ext <;> simp
+  mul_zero a := by apply CMField.ext <;> simp
+
+private noncomputable def normF (z : CMField) : QSqrt15 := z.re ^ 2 + 3 * z.im ^ 2
+
+private lemma normF_ne_zero {z : CMField} (hz : z ≠ 0) : normF z ≠ 0 := by
+  intro h
+  have hre : (normF z).re = 0 := congrArg QSqrt15.re h
+  have h3 : (3 : QSqrt15) = ⟨3, 0⟩ := by simpa using intCast_QSqrt15 3
+  have hre' : (z.re.re ^ 2 + 15 * z.re.im ^ 2) + 3 * (z.im.re ^ 2 + 15 * z.im.im ^ 2) = 0 := by
+    rw [normF, h3] at hre
+    simp [pow_two] at hre
+    linarith
+  have h1 : z.re.re = 0 := by nlinarith
+  have h2 : z.re.im = 0 := by nlinarith
+  have h3' : z.im.re = 0 := by nlinarith
+  have h4 : z.im.im = 0 := by nlinarith
+  exact hz (CMField.ext (QSqrt15.ext h1 h2) (QSqrt15.ext h3' h4))
+
+private noncomputable instance : Inv CMField := ⟨fun z => ⟨z.re / normF z, -z.im / normF z⟩⟩
+
+@[simp] private lemma CMField.inv_re (z : CMField) : z⁻¹.re = z.re / normF z := rfl
+@[simp] private lemma CMField.inv_im (z : CMField) : z⁻¹.im = -z.im / normF z := rfl
+
+private noncomputable instance : Field CMField where
+  exists_pair_ne := ⟨0, 1, by decide⟩
+  mul_inv_cancel a ha := by
+    have hn : normF a ≠ 0 := normF_ne_zero ha
+    apply CMField.ext <;> simp [normF] at hn ⊢ <;> field_simp [hn] <;> ring
+  inv_zero := by apply CMField.ext <;> simp [normF]
+  nnqsmul := _
+  qsmul := _
+
+private noncomputable def embLF : QSqrt15 →+* CMField where
+  toFun a := ⟨a, 0⟩
+  map_one' := rfl
+  map_mul' a b := by apply CMField.ext <;> simp
+  map_zero' := rfl
+  map_add' a b := by apply CMField.ext <;> simp
+
+private noncomputable instance : Algebra QSqrt15 CMField := embLF.toAlgebra
+
+private lemma algebraMap_LF (a : QSqrt15) : algebraMap QSqrt15 CMField a = ⟨a, 0⟩ := rfl
+
+private instance : CharZero CMField := by
+  refine ⟨fun a b h => ?_⟩
+  have h1 : (a : CMField) = embLF (a : QSqrt15) := (map_natCast embLF a).symm
+  have h2 : (b : CMField) = embLF (b : QSqrt15) := (map_natCast embLF b).symm
+  rw [h1, h2] at h
+  exact Nat.cast_injective (congrArg CMField.re h)
+
+private lemma ratCast_CMField (q : ℚ) : (q : CMField) = ⟨⟨q, 0⟩, 0⟩ := by
+  have h : (q : CMField) = embLF (q : QSqrt15) := (map_ratCast embLF q).symm
+  rw [h, ratCast_QSqrt15]
+  rfl
+
+private lemma finiteDimensional_CMField : FiniteDimensional ℚ CMField := by
+  refine Module.Finite.of_fg_top ?_
+  refine ⟨{⟨⟨1, 0⟩, 0⟩, ⟨⟨0, 1⟩, 0⟩, ⟨0, ⟨1, 0⟩⟩, ⟨0, ⟨0, 1⟩⟩}, ?_⟩
+  rw [eq_top_iff]
+  intro z _
+  have hz : z = z.re.re • (⟨⟨1, 0⟩, 0⟩ : CMField) + z.re.im • (⟨⟨0, 1⟩, 0⟩ : CMField) +
+      z.im.re • (⟨0, ⟨1, 0⟩⟩ : CMField) + z.im.im • (⟨0, ⟨0, 1⟩⟩ : CMField) := by
+    change z = (z.re.re : CMField) * ⟨⟨1, 0⟩, 0⟩ + (z.re.im : CMField) * ⟨⟨0, 1⟩, 0⟩ +
+      (z.im.re : CMField) * ⟨0, ⟨1, 0⟩⟩ + (z.im.im : CMField) * ⟨0, ⟨0, 1⟩⟩
+    rw [ratCast_CMField, ratCast_CMField, ratCast_CMField, ratCast_CMField]
+    apply CMField.ext <;> apply QSqrt15.ext <;> simp
+  rw [hz]
+  refine Submodule.add_mem _ (Submodule.add_mem _ (Submodule.add_mem _ ?_ ?_) ?_) ?_ <;>
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
+
+private instance : NumberField CMField where
+  to_charZero := inferInstance
+  to_finiteDimensional := finiteDimensional_CMField
+
+private def zeta3 : CMField := ⟨⟨-1 / 2, 0⟩, ⟨1 / 2, 0⟩⟩
+
+private lemma isPrimitiveRoot_zeta3 : IsPrimitiveRoot zeta3 3 := by
+  rw [IsPrimitiveRoot.iff_def]
+  have h3q : (3 : QSqrt15) = ⟨3, 0⟩ := by simpa using intCast_QSqrt15 3
+  have h3 : zeta3 ^ 3 = 1 := by
+    apply CMField.ext <;> apply QSqrt15.ext <;> simp [zeta3, pow_succ, h3q] <;> norm_num
+  refine ⟨h3, ?_⟩
+  intro l hl
+  have hrem : zeta3 ^ (l % 3) = 1 := by
+    have hdiv := Nat.div_add_mod l 3
+    have : zeta3 ^ (3 * (l / 3) + l % 3) = 1 := by rwa [hdiv]
+    rw [pow_add, pow_mul, h3, one_pow, one_mul] at this
+    exact this
+  have hlt : l % 3 < 3 := Nat.mod_lt l (by decide)
+  have hmod0 : l % 3 = 0 := by
+    interval_cases l % 3
+    · rfl
+    · rw [pow_one] at hrem
+      have := congrArg (fun z : CMField => z.re.re) hrem
+      simp [zeta3] at this
+      norm_num at this
+    · have := congrArg (fun z : CMField => z.re.re) hrem
+      simp [zeta3, pow_two, h3q] at this
+      norm_num at this
+  exact Nat.dvd_of_mod_eq_zero hmod0
+
+private lemma adjoin_zeta3_eq_top :
+    IntermediateField.adjoin QSqrt15 ({zeta3} : Set CMField) = ⊤ := by
+  rw [eq_top_iff]
+  intro z _
+  have h2q : (2 : QSqrt15) = ⟨2, 0⟩ := by simpa using intCast_QSqrt15 2
+  have h3q : (3 : QSqrt15) = ⟨3, 0⟩ := by simpa using intCast_QSqrt15 3
+  have hz : z = algebraMap QSqrt15 CMField (z.re + z.im) +
+      algebraMap QSqrt15 CMField (2 * z.im) * zeta3 := by
+    rw [algebraMap_LF, algebraMap_LF]
+    apply CMField.ext <;> apply QSqrt15.ext <;> simp [zeta3, h2q, h3q] <;> ring
+  rw [hz]
+  exact add_mem (IntermediateField.algebraMap_mem _ _)
+    (mul_mem (IntermediateField.algebraMap_mem _ _)
+      (IntermediateField.subset_adjoin _ _ (Set.mem_singleton zeta3)))
+
+private lemma zeta3_add_inv_mem :
+    ∃ c : QSqrt15, algebraMap QSqrt15 CMField c = zeta3 + zeta3⁻¹ := by
+  refine ⟨-1, ?_⟩
+  have h3q : (3 : QSqrt15) = ⟨3, 0⟩ := by simpa using intCast_QSqrt15 3
+  have hinv : zeta3⁻¹ = ⟨⟨-1 / 2, 0⟩, ⟨-1 / 2, 0⟩⟩ := by
+    apply inv_eq_of_mul_eq_one_right
+    apply CMField.ext <;> apply QSqrt15.ext <;> simp [zeta3, h3q] <;> norm_num
+  rw [algebraMap_LF, hinv]
+  apply CMField.ext <;> apply QSqrt15.ext <;> (simp [zeta3]; try norm_num)
+
+private def conjL : QSqrt15 →+* QSqrt15 where
+  toFun x := ⟨x.re, -x.im⟩
+  map_one' := by apply QSqrt15.ext <;> simp
+  map_mul' a b := by apply QSqrt15.ext <;> (simp; try ring)
+  map_zero' := by apply QSqrt15.ext <;> simp
+  map_add' a b := by apply QSqrt15.ext <;> (simp; try ring)
+
+private noncomputable def conjF : CMField →+* CMField where
+  toFun z := ⟨z.re, -z.im⟩
+  map_one' := by apply CMField.ext <;> simp
+  map_mul' a b := by apply CMField.ext <;> (simp; try ring)
+  map_zero' := by apply CMField.ext <;> simp
+  map_add' a b := by apply CMField.ext <;> (simp; try ring)
+
+private lemma isIntegral_rat_of_QSqrt15 {q : ℚ} (hq : IsIntegral ℤ (⟨q, 0⟩ : QSqrt15)) :
+    ∃ n : ℤ, (n : ℚ) = q := by
+  have hq' : IsIntegral ℤ q := by
+    have hinj : Function.Injective (algebraMap ℚ QSqrt15) := (algebraMap ℚ QSqrt15).injective
+    have hmap : algebraMap ℚ QSqrt15 q = ⟨q, 0⟩ := ratCast_QSqrt15 q
+    rw [← hmap] at hq
+    rcases hq with ⟨p, hp_monic, hp_eval⟩
+    refine ⟨p, hp_monic, ?_⟩
+    apply hinj
+    rw [map_zero]
+    have hcomp : Polynomial.eval₂ (algebraMap ℤ QSqrt15) (algebraMap ℚ QSqrt15 q) p =
+        algebraMap ℚ QSqrt15 (Polynomial.eval₂ (algebraMap ℤ ℚ) q p) := by
+      rw [Polynomial.hom_eval₂]
+      congr 1
+      exact Subsingleton.elim _ _
+    rw [← hcomp]
+    exact hp_eval
+  exact IsIntegrallyClosed.isIntegral_iff.mp hq'
+
+private lemma isIntegral_QSqrt15_coords {x : QSqrt15} (hx : IsIntegral ℤ x) :
+    ∃ a b : ℤ, x = ⟨(a : ℚ), (b : ℚ)⟩ := by
+  have hconj : IsIntegral ℤ (conjL x) := hx.map conjL.toIntAlgHom
+  have htr : IsIntegral ℤ (x + conjL x) := hx.add hconj
+  have hnm : IsIntegral ℤ (x * conjL x) := hx.mul hconj
+  have htr_eq : x + conjL x = ⟨2 * x.re, 0⟩ := by apply QSqrt15.ext <;> (simp [conjL]; try ring)
+  have hnm_eq : x * conjL x = ⟨x.re ^ 2 - 15 * x.im ^ 2, 0⟩ := by
+    apply QSqrt15.ext <;> (simp [conjL]; try ring)
+  rw [htr_eq] at htr
+  rw [hnm_eq] at hnm
+  rcases isIntegral_rat_of_QSqrt15 htr with ⟨t, ht⟩
+  rcases isIntegral_rat_of_QSqrt15 hnm with ⟨n, hn⟩
+  let r : ℚ := 2 * x.im
+  have hr_sq : 15 * r ^ 2 = ((t ^ 2 - 4 * n : ℤ) : ℚ) := by
+    push_cast
+    rw [ht, hn]
+    dsimp [r]
+    ring
+  have hr_den1 : r.den = 1 := by
+    have hden : (r.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt r.pos)
+    have hr : r = (r.num : ℚ) / (r.den : ℚ) := (Rat.num_div_den r).symm
+    have h1 : 15 * (r.num : ℚ) ^ 2 = ((t ^ 2 - 4 * n : ℤ) : ℚ) * (r.den : ℚ) ^ 2 := by
+      rw [hr, div_pow, mul_div_assoc', div_eq_iff (pow_ne_zero 2 hden)] at hr_sq
+      exact hr_sq
+    have h2 : 15 * r.num ^ 2 = (t ^ 2 - 4 * n) * (r.den : ℤ) ^ 2 := by
+      exact_mod_cast h1
+    have h3 : (r.den : ℕ) ^ 2 ∣ 15 * r.num.natAbs ^ 2 := by
+      have : (r.den : ℤ) ^ 2 ∣ 15 * r.num ^ 2 := ⟨t ^ 2 - 4 * n, by linarith⟩
+      simpa [Int.natAbs_mul, Int.natAbs_pow] using Int.natAbs_dvd_natAbs.mpr this
+    have hcop : Nat.Coprime (r.den ^ 2) (r.num.natAbs ^ 2) :=
+      (r.reduced.symm).pow 2 2
+    have h4 : r.den ^ 2 ∣ 15 := hcop.dvd_of_dvd_mul_right h3
+    have hle : r.den ^ 2 ≤ 15 := Nat.le_of_dvd (by decide) h4
+    have hlt : r.den < 4 := by nlinarith
+    have hpos : 0 < r.den := r.pos
+    interval_cases h : r.den
+    · rfl
+    · omega
+    · omega
+  have hr_int : ∃ s : ℤ, (s : ℚ) = r := ⟨r.num, by
+    have hr := Rat.num_div_den r
+    rw [hr_den1] at hr
+    simpa using hr⟩
+  rcases hr_int with ⟨s, hs⟩
+  have hmod : t ^ 2 - 15 * s ^ 2 = 4 * n := by
+    have hq : ((t ^ 2 - 15 * s ^ 2 : ℤ) : ℚ) = ((4 * n : ℤ) : ℚ) := by
+      push_cast
+      rw [ht, hs, hn]
+      dsimp [r]
+      ring
+    exact_mod_cast hq
+  have hts_even : 2 ∣ t ∧ 2 ∣ s := by
+    have ht_eq : t = 2 * (t / 2) + t % 2 := by omega
+    have hs_eq : s = 2 * (s / 2) + s % 2 := by omega
+    have ht_cases : t % 2 = 0 ∨ t % 2 = 1 := by omega
+    have hs_cases : s % 2 = 0 ∨ s % 2 = 1 := by omega
+    rcases ht_cases with ht0 | ht1 <;> rcases hs_cases with hs0 | hs1
+    · exact ⟨⟨t / 2, by omega⟩, ⟨s / 2, by omega⟩⟩
+    · exfalso
+      have : (2 * (t / 2)) ^ 2 - 15 * (2 * (s / 2) + 1) ^ 2 = 4 * n := by
+        rw [ht_eq, hs_eq, ht0, hs1] at hmod
+        simpa using hmod
+      have h4 : 4 * ((t / 2) ^ 2 - 15 * (s / 2) ^ 2 - 15 * (s / 2) - n) = 15 := by linarith
+      omega
+    · exfalso
+      have : (2 * (t / 2) + 1) ^ 2 - 15 * (2 * (s / 2)) ^ 2 = 4 * n := by
+        rw [ht_eq, hs_eq, ht1, hs0] at hmod
+        simpa using hmod
+      have h4 : 4 * ((t / 2) ^ 2 + (t / 2) - 15 * (s / 2) ^ 2 - n) = -1 := by linarith
+      omega
+    · exfalso
+      have : (2 * (t / 2) + 1) ^ 2 - 15 * (2 * (s / 2) + 1) ^ 2 = 4 * n := by
+        rw [ht_eq, hs_eq, ht1, hs1] at hmod
+        simpa using hmod
+      have h4 : 4 * ((t / 2) ^ 2 + (t / 2) - 15 * (s / 2) ^ 2 - 15 * (s / 2) - n) = 14 := by linarith
+      omega
+  rcases hts_even with ⟨ht_even, hs_even⟩
+  rcases ht_even with ⟨a, ha⟩
+  rcases hs_even with ⟨b, hb⟩
+  refine ⟨a, b, ?_⟩
+  apply QSqrt15.ext
+  · have : (2 : ℚ) * x.re = 2 * (a : ℚ) := by rw [← ht, ha]; push_cast; ring
+    linarith
+  · have : (2 : ℚ) * x.im = 2 * (b : ℚ) := by change r = _; rw [← hs, hb]; push_cast; ring
+    linarith
+
+private lemma isIntegral_QSqrt15_of_CMField {a : QSqrt15}
+    (ha : IsIntegral ℤ (⟨a, 0⟩ : CMField)) : IsIntegral ℤ a := by
+  rcases ha with ⟨p, hp_monic, hp_eval⟩
+  refine ⟨p, hp_monic, ?_⟩
+  have hinj : Function.Injective embLF := fun x y h => congrArg CMField.re h
+  apply hinj
+  rw [map_zero]
+  have hcomp : Polynomial.eval₂ (algebraMap ℤ CMField) (embLF a) p =
+      embLF (Polynomial.eval₂ (algebraMap ℤ QSqrt15) a p) := by
+    rw [Polynomial.hom_eval₂]
+    congr 1
+    exact Subsingleton.elim _ _
+  rw [← hcomp]
+  exact hp_eval
+
+private lemma adjoin_linear_span (α : 𝓞 CMField)
+    (z : 𝓞 CMField) (hz : z ∈ Algebra.adjoin (𝓞 QSqrt15) ({α} : Set (𝓞 CMField))) :
+    ∃ u v : 𝓞 QSqrt15, z.val = ⟨u.val, 0⟩ + ⟨v.val, 0⟩ * α.val := by
+  have hα_int : IsIntegral ℤ α.val := α.prop
+  have hconj : IsIntegral ℤ (conjF α.val) := hα_int.map conjF.toIntAlgHom
+  have htr : IsIntegral ℤ (2 * α.val.re) := by
+    apply isIntegral_QSqrt15_of_CMField
+    have h := hα_int.add hconj
+    have heq : α.val + conjF α.val = ⟨2 * α.val.re, 0⟩ := by
+      apply CMField.ext <;> (simp [conjF]; try ring)
+    rwa [heq] at h
+  have hnm : IsIntegral ℤ (α.val.re ^ 2 + 3 * α.val.im ^ 2) := by
+    apply isIntegral_QSqrt15_of_CMField
+    have h := hα_int.mul hconj
+    have heq : α.val * conjF α.val = ⟨α.val.re ^ 2 + 3 * α.val.im ^ 2, 0⟩ := by
+      apply CMField.ext <;> (simp [conjF]; try ring)
+    rwa [heq] at h
+  let tL : 𝓞 QSqrt15 := ⟨2 * α.val.re, htr⟩
+  let nL : 𝓞 QSqrt15 := ⟨α.val.re ^ 2 + 3 * α.val.im ^ 2, hnm⟩
+  have hα_sq : α.val * α.val = ⟨tL.val, 0⟩ * α.val - ⟨nL.val, 0⟩ := by
+    change α.val * α.val = ⟨2 * α.val.re, 0⟩ * α.val - ⟨α.val.re ^ 2 + 3 * α.val.im ^ 2, 0⟩
+    apply CMField.ext <;> simp <;> ring
+  refine Algebra.adjoin_induction
+    (p := fun w _ => ∃ u v : 𝓞 QSqrt15, w.val = ⟨u.val, 0⟩ + ⟨v.val, 0⟩ * α.val)
+    ?_ ?_ ?_ ?_ hz
+  · intro x hx
+    rw [Set.mem_singleton_iff] at hx
+    subst hx
+    exact ⟨0, 1, by apply CMField.ext <;> simp⟩
+  · intro r
+    refine ⟨r, 0, ?_⟩
+    change algebraMap QSqrt15 CMField r.val = ⟨r.val, 0⟩ + ⟨0, 0⟩ * α.val
+    rw [algebraMap_LF]
+    apply CMField.ext <;> simp
+  · rintro x y _ _ ⟨u1, v1, h1⟩ ⟨u2, v2, h2⟩
+    refine ⟨u1 + u2, v1 + v2, ?_⟩
+    change x.val + y.val = ⟨u1.val + u2.val, 0⟩ + ⟨v1.val + v2.val, 0⟩ * α.val
+    rw [h1, h2]
+    apply CMField.ext <;> simp <;> ring
+  · rintro x y _ _ ⟨u1, v1, h1⟩ ⟨u2, v2, h2⟩
+    refine ⟨u1 * u2 - v1 * v2 * nL, u1 * v2 + v1 * u2 + v1 * v2 * tL, ?_⟩
+    change x.val * y.val = _
+    rw [h1, h2]
+    calc (⟨u1.val, 0⟩ + ⟨v1.val, 0⟩ * α.val) * (⟨u2.val, 0⟩ + ⟨v2.val, 0⟩ * α.val)
+        = ⟨u1.val * u2.val, 0⟩ + ⟨u1.val * v2.val + v1.val * u2.val, 0⟩ * α.val +
+            ⟨v1.val * v2.val, 0⟩ * (α.val * α.val) := by apply CMField.ext <;> simp <;> ring
+      _ = ⟨u1.val * u2.val, 0⟩ + ⟨u1.val * v2.val + v1.val * u2.val, 0⟩ * α.val +
+            ⟨v1.val * v2.val, 0⟩ * (⟨tL.val, 0⟩ * α.val - ⟨nL.val, 0⟩) := by rw [hα_sq]
+      _ = ⟨(u1 * u2 - v1 * v2 * nL).val, 0⟩ +
+            ⟨(u1 * v2 + v1 * u2 + v1 * v2 * tL).val, 0⟩ * α.val := by
+          change _ = ⟨u1.val * u2.val - v1.val * v2.val * nL.val, 0⟩ +
+            ⟨u1.val * v2.val + v1.val * u2.val + v1.val * v2.val * tL.val, 0⟩ * α.val
+          apply CMField.ext <;> simp <;> ring
+
+private lemma zeta3_isIntegral : IsIntegral ℤ zeta3 := by
+  have h3q : (3 : QSqrt15) = ⟨3, 0⟩ := by simpa using intCast_QSqrt15 3
+  refine ⟨Polynomial.X ^ 2 + Polynomial.X + 1, ?_, ?_⟩
+  · have hdeg : (Polynomial.X + (1 : Polynomial ℤ)).degree < (Polynomial.X ^ 2 : Polynomial ℤ).degree := by
+      refine lt_of_le_of_lt (Polynomial.degree_add_le _ _) ?_
+      rw [Polynomial.degree_X, Polynomial.degree_one, Polynomial.degree_X_pow]
+      exact max_lt (by decide) (by decide)
+    rw [add_assoc]
+    exact (Polynomial.monic_X_pow 2).add_of_left hdeg
+  · simp only [Polynomial.eval₂_add, Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_one]
+    apply CMField.ext <;> apply QSqrt15.ext <;> simp [zeta3, pow_two, h3q] <;> norm_num
+
+private def elemZ2 : CMField := ⟨⟨0, 1 / 2⟩, ⟨0, -1 / 6⟩⟩
+
+private lemma elemZ2_isIntegral : IsIntegral ℤ elemZ2 := by
+  have h3q : (3 : QSqrt15) = ⟨3, 0⟩ := by simpa using intCast_QSqrt15 3
+  have h5f : (algebraMap ℤ CMField 5) = ⟨⟨5, 0⟩, 0⟩ := by
+    have : (algebraMap ℤ CMField 5) = ((5 : ℚ) : CMField) := by norm_cast
+    rw [this, ratCast_CMField]
+  have h25f : (algebraMap ℤ CMField 25) = ⟨⟨25, 0⟩, 0⟩ := by
+    have : (algebraMap ℤ CMField 25) = ((25 : ℚ) : CMField) := by norm_cast
+    rw [this, ratCast_CMField]
+  refine ⟨Polynomial.X ^ 4 - Polynomial.C 5 * Polynomial.X ^ 2 + Polynomial.C 25, ?_, ?_⟩
+  · have h1 : (Polynomial.C (5 : ℤ) * Polynomial.X ^ 2).degree <
+        (Polynomial.X ^ 4 : Polynomial ℤ).degree := by
+      refine lt_of_le_of_lt (Polynomial.degree_mul_le _ _) ?_
+      have hc : (Polynomial.C (5 : ℤ)).degree ≤ 0 := Polynomial.degree_C_le
+      rw [Polynomial.degree_X_pow, Polynomial.degree_X_pow]
+      have hadd : (Polynomial.C (5 : ℤ)).degree + (2 : WithBot ℕ) ≤ 0 + (2 : WithBot ℕ) :=
+        add_le_add_left hc 2
+      exact lt_of_le_of_lt hadd (by decide)
+    have hmon : (Polynomial.X ^ 4 - Polynomial.C (5 : ℤ) * Polynomial.X ^ 2).Monic :=
+      (Polynomial.monic_X_pow 4).sub_of_left h1
+    have h2 : (Polynomial.C (25 : ℤ)).degree <
+        (Polynomial.X ^ 4 - Polynomial.C (5 : ℤ) * Polynomial.X ^ 2).degree := by
+      rw [Polynomial.degree_sub_eq_left_of_degree_lt h1, Polynomial.degree_X_pow]
+      exact lt_of_le_of_lt Polynomial.degree_C_le (by decide)
+    exact hmon.add_of_left h2
+  · simp only [Polynomial.eval₂_add, Polynomial.eval₂_sub, Polynomial.eval₂_mul,
+      Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C, h5f, h25f]
+    apply CMField.ext <;> apply QSqrt15.ext <;> simp [elemZ2, pow_succ, h3q] <;> norm_num
+
+private lemma not_monogenic_CMField :
+    ¬ ∃ α : 𝓞 CMField, Algebra.adjoin (𝓞 QSqrt15) ({α} : Set (𝓞 CMField)) = ⊤ := by
+  rintro ⟨α, hα⟩
+  have hz1 : (⟨zeta3, zeta3_isIntegral⟩ : 𝓞 CMField) ∈
+      Algebra.adjoin (𝓞 QSqrt15) ({α} : Set (𝓞 CMField)) := by rw [hα]; trivial
+  have hz2 : (⟨elemZ2, elemZ2_isIntegral⟩ : 𝓞 CMField) ∈
+      Algebra.adjoin (𝓞 QSqrt15) ({α} : Set (𝓞 CMField)) := by rw [hα]; trivial
+  rcases adjoin_linear_span α ⟨zeta3, zeta3_isIntegral⟩ hz1 with ⟨u1, v1, hv1⟩
+  rcases adjoin_linear_span α ⟨elemZ2, elemZ2_isIntegral⟩ hz2 with ⟨u2, v2, hv2⟩
+  have hb1 : (⟨1 / 2, 0⟩ : QSqrt15) = v1.val * α.val.im := by
+    have := congrArg CMField.im hv1
+    simpa [zeta3] using this
+  have hb2 : (⟨0, -1 / 6⟩ : QSqrt15) = v2.val * α.val.im := by
+    have := congrArg CMField.im hv2
+    simpa [elemZ2] using this
+  have hd_int : IsIntegral ℤ ((-12 : QSqrt15) * α.val.im ^ 2) := by
+    apply isIntegral_QSqrt15_of_CMField
+    have hdiff : IsIntegral ℤ (α.val - conjF α.val) := α.prop.sub (α.prop.map conjF.toIntAlgHom)
+    have hsq := hdiff.mul hdiff
+    have heq : (α.val - conjF α.val) * (α.val - conjF α.val) =
+        ⟨(-12 : QSqrt15) * α.val.im ^ 2, 0⟩ := by
+      apply CMField.ext <;> (simp [conjF, pow_two]; try ring)
+    rwa [heq] at hsq
+  let d : QSqrt15 := (-12 : QSqrt15) * α.val.im ^ 2
+  have h12 : (-12 : QSqrt15) = ⟨-12, 0⟩ := by simpa using intCast_QSqrt15 (-12)
+  have heq1 : v1.val ^ 2 * d = ⟨-3, 0⟩ := by
+    have hmul : v1.val ^ 2 * d = (-12 : QSqrt15) * (v1.val * α.val.im) ^ 2 := by
+      dsimp [d]; ring
+    rw [hmul, ← hb1, h12]
+    apply QSqrt15.ext <;> (simp [pow_two]; try norm_num)
+  have heq2 : v2.val ^ 2 * d = ⟨-5, 0⟩ := by
+    have hmul : v2.val ^ 2 * d = (-12 : QSqrt15) * (v2.val * α.val.im) ^ 2 := by
+      dsimp [d]; ring
+    rw [hmul, ← hb2, h12]
+    apply QSqrt15.ext <;> (simp [pow_two]; try norm_num)
+  rcases isIntegral_QSqrt15_coords v1.prop with ⟨x1, y1, hx1⟩
+  rcases isIntegral_QSqrt15_coords v2.prop with ⟨x2, y2, hx2⟩
+  rcases isIntegral_QSqrt15_coords hd_int with ⟨xd, yd, hxd⟩
+  have hnorm_mul : ∀ p q : QSqrt15, normL (p * q) = normL p * normL q := by
+    intro p q
+    simp [normL]
+    ring
+  have hN1_q : normL v1.val ^ 2 * normL d = 9 := by
+    have h := congrArg normL heq1
+    rw [hnorm_mul, pow_two, hnorm_mul, ← pow_two] at h
+    have h9 : normL ⟨-3, 0⟩ = 9 := by norm_num [normL]
+    linarith
+  have hN2_q : normL v2.val ^ 2 * normL d = 25 := by
+    have h := congrArg normL heq2
+    rw [hnorm_mul, pow_two, hnorm_mul, ← pow_two] at h
+    have h25 : normL ⟨-5, 0⟩ = 25 := by norm_num [normL]
+    linarith
+  let N1 : ℤ := x1 ^ 2 - 15 * y1 ^ 2
+  let N2 : ℤ := x2 ^ 2 - 15 * y2 ^ 2
+  let D : ℤ := xd ^ 2 - 15 * yd ^ 2
+  have hnv1 : normL v1.val = (N1 : ℚ) := by
+    have h1 : v1.val = ⟨(x1 : ℚ), (y1 : ℚ)⟩ := hx1
+    rw [h1]
+    simp [normL, N1]
+  have hnv2 : normL v2.val = (N2 : ℚ) := by
+    have h2 : v2.val = ⟨(x2 : ℚ), (y2 : ℚ)⟩ := hx2
+    rw [h2]
+    simp [normL, N2]
+  have hnd : normL d = (D : ℚ) := by
+    change normL ((-12 : QSqrt15) * α.val.im ^ 2) = (D : ℚ)
+    rw [hxd]
+    simp [normL, D]
+  have hN1 : N1 ^ 2 * D = 9 := by
+    have : ((N1 ^ 2 * D : ℤ) : ℚ) = (9 : ℚ) := by
+      push_cast
+      rw [← hnv1, ← hnd]
+      exact hN1_q
+    exact_mod_cast this
+  have hN2 : N2 ^ 2 * D = 25 := by
+    have : ((N2 ^ 2 * D : ℤ) : ℚ) = (25 : ℚ) := by
+      push_cast
+      rw [← hnv2, ← hnd]
+      exact hN2_q
+    exact_mod_cast this
+  have hD_dvd1 : D ∣ 1 := by
+    refine ⟨14 * N1 ^ 2 - 5 * N2 ^ 2, ?_⟩
+    linarith
+  have hD_pos : 0 < D := by nlinarith
+  have hD_eq1 : D = 1 := by
+    rcases hD_dvd1 with ⟨k, hk⟩
+    have hk_pos : 0 < k := by nlinarith
+    nlinarith
+  have hN1_sq : N1 ^ 2 = 9 := by rw [hD_eq1, mul_one] at hN1; exact hN1
+  have hN1_cases : x1 ^ 2 - 15 * y1 ^ 2 = 3 ∨ x1 ^ 2 - 15 * y1 ^ 2 = -3 := by
+    change N1 = 3 ∨ N1 = -3
+    have : (N1 - 3) * (N1 + 3) = 0 := by nlinarith
+    rcases mul_eq_zero.mp this with h | h <;> [left; right] <;> omega
+  have hmod5 : (x1 % 5) ^ 2 % 5 = 3 ∨ (x1 % 5) ^ 2 % 5 = 2 := by
+    have hxmod : x1 = 5 * (x1 / 5) + x1 % 5 := by omega
+    have hsq5 : x1 ^ 2 % 5 = (x1 % 5) ^ 2 % 5 := by
+      have : x1 ^ 2 = (x1 % 5) ^ 2 + 5 * (5 * (x1 / 5) ^ 2 + 2 * (x1 / 5) * (x1 % 5)) := by
+        calc x1 ^ 2 = (5 * (x1 / 5) + x1 % 5) ^ 2 := by rw [← hxmod]
+          _ = (x1 % 5) ^ 2 + 5 * (5 * (x1 / 5) ^ 2 + 2 * (x1 / 5) * (x1 % 5)) := by ring
+      rw [this, Int.add_mul_emod_self_left]
+    rcases hN1_cases with h | h
+    · left
+      rw [← hsq5]
+      have : x1 ^ 2 = 3 + 5 * (3 * y1 ^ 2) := by linarith
+      rw [this, Int.add_mul_emod_self_left]
+      decide
+    · right
+      rw [← hsq5]
+      have : x1 ^ 2 = -3 + 5 * (3 * y1 ^ 2) := by linarith
+      rw [this, Int.add_mul_emod_self_left]
+      decide
+  have hlt5_lo : 0 ≤ x1 % 5 := Int.emod_nonneg x1 (by decide)
+  have hlt5_hi : x1 % 5 < 5 := Int.emod_lt_of_pos x1 (by decide)
+  interval_cases x1 % 5 <;> simp at hmod5
+
+end OMA.P_mo_279919
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_279919.main) := by
+  intro hmain
+  have h := hmain 3 (by decide) (by decide)
+    OMA.P_mo_279919.QSqrt15 OMA.P_mo_279919.all_places_real_QSqrt15
+    OMA.P_mo_279919.CMField OMA.P_mo_279919.zeta3
+    OMA.P_mo_279919.isPrimitiveRoot_zeta3
+    OMA.P_mo_279919.adjoin_zeta3_eq_top
+    OMA.P_mo_279919.zeta3_add_inv_mem
+  exact OMA.P_mo_279919.not_monogenic_CMField h

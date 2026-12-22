@@ -1,50 +1,32 @@
 import OMAStatements.S_mo_242004
-open OMA.S_mo_242004
-
-lemma mo242004_card_le_sum (s : Multiset ℕ) (h : ∀ a ∈ s, 0 < a) :
-    s.card ≤ s.sum := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    have ha := h a (by simp)
-    have hs : ∀ b ∈ s, 0 < b := fun b hb => h b (by simp [hb])
-    have hcard := ih hs
-    simp only [Multiset.card_cons, Multiset.sum_cons]
-    omega
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_242004.main := by
-  intro g hg
-  let d := fun p : Nat.Partition (2*g-2) => 2*g+p.parts.card-1
-  change IsGreatest (Set.range d) (4*g-3) ∧ 4*g-3 < ∑ p, d p
-  let p : Nat.Partition (2*g-2) := ⟨Multiset.replicate (2*g-2) 1, by
-    intro i hi
-    have hi' : i = 1 := Multiset.eq_of_mem_replicate hi
-    omega, by simp⟩
-  have hp : p.parts.card = 2*g-2 := by simp [p]
-  have hdp : d p = 4*g-3 := by
-    dsimp only [d]
-    omega
-  constructor
-  · refine ⟨⟨p, hdp⟩, ?_⟩
-    rintro _ ⟨r, rfl⟩
-    have hc := mo242004_card_le_sum r.parts (fun _ hi => r.parts_pos hi)
-    rw [r.parts_sum] at hc
-    dsimp only [d]
-    omega
-  · have hn : 0 < 2*g-2 := by omega
-    let q : Nat.Partition (2*g-2) := ⟨{2*g-2}, by simp_all, by simp⟩
-    have hq : q.parts.card = 1 := by simp [q]
-    have hqp : q ≠ p := by
-      intro h
-      have hc := congrArg (fun r : Nat.Partition (2*g-2) => r.parts.card) h
-      change q.parts.card = p.parts.card at hc
-      omega
-    have hqmem : q ∈ (Finset.univ : Finset (Nat.Partition (2*g-2))).erase p :=
-      Finset.mem_erase.mpr ⟨hqp, Finset.mem_univ _⟩
-    have hle : d q ≤ ∑ r ∈ (Finset.univ : Finset (Nat.Partition (2*g-2))).erase p, d r :=
-      Finset.single_le_sum (fun _ _ => Nat.zero_le _) hqmem
-    have hpos : 0 < d q := by
-      dsimp only [d]
-      omega
-    have he := Finset.sum_erase_add (Finset.univ : Finset (Nat.Partition (2*g-2))) d (Finset.mem_univ p)
+  intro g hg d
+  let ones : Nat.Partition (2 * g - 2) :=
+    Nat.Partition.ofSums (2 * g - 2) (Multiset.replicate (2 * g - 2) 1) (by simp)
+  have hones : ones.parts.card = 2 * g - 2 := by
+    simp only [ones, Nat.Partition.ofSums]
+    rw [Multiset.filter_eq_self.mpr (fun x hx => by rw [Multiset.eq_of_mem_replicate hx]; decide)]
+    simp
+  have hind : (Nat.Partition.indiscrete (2 * g - 2)).parts.card = 1 := by
+    simp only [Nat.Partition.indiscrete, Nat.Partition.ofSums]
+    rw [Multiset.filter_singleton, if_pos (by omega)]
+    rfl
+  have hcard : ∀ p : Nat.Partition (2 * g - 2), p.parts.card ≤ 2 * g - 2 := by
+    intro p
+    have := Multiset.card_nsmul_le_sum (s := p.parts) (a := 1) (fun x hx => p.parts_pos hx)
+    rw [p.parts_sum] at this
+    simpa using this
+  have hne : ones ≠ Nat.Partition.indiscrete (2 * g - 2) := by
+    intro h; have := congrArg (fun p => p.parts.card) h; simp only [hones, hind] at this; omega
+  refine ⟨⟨⟨ones, by simp only [d, hones]; omega⟩, ?_⟩, ?_⟩
+  · rintro _ ⟨p, rfl⟩
+    have := hcard p
+    simp only [d]; omega
+  · have hsub := Finset.sum_le_sum_of_subset (f := d)
+      (Finset.subset_univ {ones, Nat.Partition.indiscrete (2 * g - 2)})
+    rw [Finset.sum_pair hne] at hsub
+    have h1 : d ones = 4 * g - 3 := by simp only [d, hones]; omega
+    have h2 : d (Nat.Partition.indiscrete (2 * g - 2)) = 2 * g := by simp only [d, hind]; omega
     omega

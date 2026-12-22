@@ -1,0 +1,19 @@
+{
+  "id": "fewest-vertices-homogeneous-mono-unstable-polyhedron",
+  "title": "Fewest vertices of a homogeneous mono-unstable convex polyhedron",
+  "statement": "Let $P\\subset\\mathbb R^3$ be a convex polyhedron of uniform density with centre of mass $G$ in its interior. A vertex $v$ of $P$ is an *unstable equilibrium* if $v$ is a strict local maximum of $x\\mapsto|x-G|$ on the boundary of $P$; for a polyhedron this means $(w-v)\\cdot(v-G)\\lt0$ for every vertex $w$ adjacent to $v$. (Unstable equilibria can only occur at vertices.) $P$ is *mono-unstable* if it has exactly one unstable equilibrium. Let $V_U$ be the smallest number of vertices of a homogeneous mono-unstable convex polyhedron.\n\nKnown: $7\\le V_U\\le18$. Mono-unstable homogeneous polyhedra with 18 vertices and 18 faces have been constructed, there is no mono-unstable tetrahedron, and Bozóki, Domokos, Papp and Regős (2024) proved at least 7 vertices.\n\n**Question.** Determine $V_U$ (and, as a separate quantity, the fewest faces).",
+  "why_open": "Bozóki, Domokos, Papp and Regős (The smallest mono-unstable, homogeneous convex polyhedron has at least 7 vertices, arXiv 2401.17906, v2 June 2024) give the first nontrivial lower bound, using semidefinite certificates for 5,943 systems, and recall that the smallest known examples have 18 vertices and 18 faces. With point masses instead of uniform density the minimum is settled (8 faces, 11 vertices; arXiv 2302.04252). A September 2026 paper (arXiv 2609.07827) constructs an explicit mono-monostatic polyhedron and does not address the mono-unstable minimum. This site already lists the fewest faces of homogeneous monostable and mono-monostatic polyhedra; the mono-unstable class (one unstable, any number of stable equilibria) is a different problem.",
+  "references": [
+    "https://arxiv.org/abs/2401.17906",
+    "https://arxiv.org/abs/2103.12769",
+    "https://arxiv.org/abs/2302.04252",
+    "https://arxiv.org/abs/2609.07827"
+  ],
+  "fields": [
+    "Classical Mechanics"
+  ],
+  "verify": "certified",
+  "quantity": "$V_U$, the minimum number of vertices of a homogeneous (uniform density) convex polyhedron with exactly one unstable equilibrium, as defined in the statement (an integer). Output an integer interval containing it; known $7\\le V_U\\le18$.",
+  "verify_note": "Upper end: an explicit polyhedron with rational vertex coordinates; run.py computes the centre of mass exactly (rational tetrahedral decomposition), checks convexity and counts unstable vertices exactly. Lower end: nonexistence for k vertices via rational sum-of-squares or LP certificates for all combinatorial types, checked in exact arithmetic, as Bozóki et al. did for 6 vertices.",
+  "proposer": "GuillaumeBAUD-coder"
+}

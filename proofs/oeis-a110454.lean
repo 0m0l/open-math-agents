@@ -13,25 +13,14 @@ namespace S02A110454
 
 open OMA.S_oeis_a110454
 
-theorem lt_ten_pow (x : ℕ) : x < 10 ^ x := by
-  induction x with
-  | zero => norm_num
-  | succ k ih =>
-    rw [pow_succ]
-    omega
-
-theorem len_le (x : ℕ) : (Nat.digits 10 x).length ≤ x :=
-  (Nat.digits_length_le_iff (by norm_num) x).mpr (lt_ten_pow x)
-
 theorem step_le (acc x : ℕ) :
     acc * 10 ^ (Nat.digits 10 x).length + x + 1 ≤ (acc + 1) * 10 ^ x := by
-  have h1 : x < 10 ^ (Nat.digits 10 x).length := Nat.lt_base_pow_length_digits (by norm_num)
-  have h2 : 10 ^ (Nat.digits 10 x).length ≤ 10 ^ x := Nat.pow_le_pow_right (by norm_num) (len_le x)
-  have h3 : (acc + 1) * 10 ^ (Nat.digits 10 x).length ≤ (acc + 1) * 10 ^ x :=
-    Nat.mul_le_mul (le_refl _) h2
-  have h4 : (acc + 1) * 10 ^ (Nat.digits 10 x).length
-      = acc * 10 ^ (Nat.digits 10 x).length + 10 ^ (Nat.digits 10 x).length := by ring
-  omega
+  have h : x < 10 ^ (Nat.digits 10 x).length := Nat.lt_base_pow_length_digits (by decide)
+  have hl : (Nat.digits 10 x).length ≤ x :=
+    (Nat.digits_length_le_iff (by decide) x).mpr (Nat.lt_pow_self (by decide))
+  calc
+    _ ≤ (acc + 1) * 10 ^ (Nat.digits 10 x).length := by rw [Nat.succ_mul]; omega
+    _ ≤ (acc + 1) * 10 ^ x := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) hl)
 
 theorem fold_lt (L : List ℕ) : ∀ acc : ℕ,
     L.foldl (fun acc x => acc * 10 ^ (Nat.digits 10 x).length + x) acc < (acc + 1) * 10 ^ L.sum := by
@@ -93,12 +82,10 @@ theorem none_in (n : ℕ) (h : n = 1 ∨ n = 2 ∨ n = 4) (m : ℕ) : m ∉ comp
     have hne : x ≠ y := (List.pairwise_cons.mp hnd).1 y (by simp)
     rw [List.sum_cons, List.sum_cons, List.sum_nil] at hsum
     obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : (x = 1 ∧ y = 3) ∨ (x = 3 ∧ y = 1) := by omega
-    · rw [cat_two 1 3 (by norm_num) (by norm_num)] at hcat
-      rw [← hcat] at hnp
-      exact hnp (by norm_num)
-    · rw [cat_two 3 1 (by norm_num) (by norm_num)] at hcat
-      rw [← hcat] at hnp
-      exact hnp (by norm_num)
+    all_goals
+      apply hnp
+      rw [← hcat]
+      decide
   · have hx : 0 < x := hpos x (by simp)
     have hy : 0 < y := hpos y (by simp)
     have hz : 0 < z := hpos z (by simp)

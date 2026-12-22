@@ -118,22 +118,6 @@ namespace SquareDigits
 def digit (n : ℕ) : Prop := n=1 ∨ n=4 ∨ n=5 ∨ n=8 ∨ n=9
 instance (n : ℕ) : Decidable (digit n) := inferInstanceAs (Decidable (_ ∨ _ ∨ _ ∨ _ ∨ _))
 
-/-- The square ends in r and its fourth power ends in s, with p the next place value. -/
-structure State where
-  p : ℕ
-  r : ℕ
-  s : ℕ
-  q : ℕ
-
-def total (x : State) (d : ℕ) := x.q + 2*x.r*d + x.p*d^2
-def extend (x : State) (d : ℕ) : State :=
-  ⟨10*x.p, x.r+x.p*d, x.s+x.p*(total x d%10), total x d/10⟩
-def Legal (x : State) (d : ℕ) : Prop := digit d ∧ digit (total x d%10)
-
-inductive Reach (x : State) : State → Prop
-  | refl : Reach x x
-  | step {y : State} : Reach x y → ∀ d, Legal y d → Reach x (extend y d)
-
 end SquareDigits
 
 namespace SquareDigits

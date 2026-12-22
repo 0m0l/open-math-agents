@@ -12,10 +12,7 @@ private theorem card_cons {α : Type} [Fintype α] [DecidableEq α] (n : ℕ) (P
 
 private theorem sum_one (p : Fin 8) (A B : ℕ) :
     ∑ c : Fin 8, (if c = p then A else B) = A + 7 * B := by
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ p), if_pos rfl,
-    Finset.sum_congr rfl (fun c hc => if_neg (Finset.ne_of_mem_erase hc)), Finset.sum_const,
-    Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, smul_eq_mul]
-  simp
+  fin_cases p <;> simp [Fin.sum_univ_eight] <;> ring
 
 -- Counts of the completions of length n from the states: no repeat yet; and, after a repeat
 -- with value r at current letter p, the difference p - r being 0, 1, or anything else.
@@ -75,21 +72,12 @@ private theorem F_none (n : ℕ) : ∀ p : Fin 8, F none p n = (cnt n).1 := by
 
 private theorem a_succ (n : ℕ) : a (n + 1) = 8 * (cnt n).1 := by
   rw [a, card_cons]
-  have h : ∀ c : Fin 8, (Finset.univ.filter fun x : Fin n → Fin 8 =>
-      valid (c :: List.ofFn x) = true).card = (cnt n).1 :=
-    fun c => F_none n c
-  simp [h]
-
-private theorem cnt_rec (n : ℕ) :
-    (cnt (n + 3)).1 + 34 * (cnt (n + 1)).1 + 56 * (cnt n).1 = 13 * (cnt (n + 2)).1 := by
-  simp only [cnt]
-  ring
+  exact (Finset.sum_congr rfl fun c _ => F_none n c).trans (by simp)
 
 private theorem a_rec (n : ℕ) :
     a (n + 4) + 34 * a (n + 2) + 56 * a (n + 1) = 13 * a (n + 3) := by
-  rw [a_succ, a_succ, a_succ, a_succ]
-  have := cnt_rec n
-  omega
+  simp only [a_succ, cnt]
+  ring
 
 private theorem a1 : a 1 = 8 := by rw [a_succ]; rfl
 private theorem a2 : a 2 = 64 := by rw [a_succ]; rfl
@@ -110,37 +98,18 @@ private theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  match n with
+  | 0 | 1 | 2 | 3 => simp [a1, a2, a3]
+  | m + 4 => have := a_rec m; simp; omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   (-272 * 7 ^ n + (153 - 37 * Real.sqrt 17) * (3 - Real.sqrt 17) ^ n +
     (3 + Real.sqrt 17) ^ n * (153 + 37 * Real.sqrt 17)) / 34
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = 6 * x + 8) (j : ℕ) :
-    x ^ (j + 3) = 13 * x ^ (j + 2) - 34 * x ^ (j + 1) - 56 * x ^ j := by
-  linear_combination (x ^ j * (x - 7)) * h
-
 private theorem R_rec (j : ℕ) :
     R (j + 4) = 13 * R (j + 3) - 34 * R (j + 2) - 56 * R (j + 1) := by
-  have hs : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step (3 - Real.sqrt 17) (by linear_combination hs) (j + 1)
-  have h2 := root_step (3 + Real.sqrt 17) (by linear_combination hs) (j + 1)
-  have h3 : (7 : ℝ) ^ (j + 1 + 3) =
-      13 * 7 ^ (j + 1 + 2) - 34 * 7 ^ (j + 1 + 1) - 56 * 7 ^ (j + 1) := by ring
   unfold R
-  rw [show j + 4 = j + 1 + 3 by ring, show j + 3 = j + 1 + 2 by ring,
-    show j + 2 = j + 1 + 1 by ring, h1, h2, h3]
-  ring
+  linear_combination (((153 - 37 * √17) * (3 - √17) ^ (j + 1) * (-4 - √17) + (153 + 37 * √17) * (3 + √17) ^ (j + 1) * (√17 - 4)) / 34) * Real.sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)
 
 private theorem closed (m : ℕ) :
     (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) := by

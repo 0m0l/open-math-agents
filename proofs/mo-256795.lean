@@ -16,14 +16,8 @@ inductive W
 instance : PartialOrder W where
   le x y := x = y ∨ y = W.r
   le_refl x := Or.inl rfl
-  le_trans x y z hxy hyz := by
-    rcases hxy with rfl | rfl <;> rcases hyz with rfl | rfl <;> simp
-  le_antisymm x y hxy hyx := by
-    rcases hxy with h | h
-    · exact h
-    · rcases hyx with h' | h'
-      · exact h'.symm
-      · rw [h, h']
+  le_trans := by aesop
+  le_antisymm := by aesop
 
 theorem le_iff (x y : W) : x ≤ y ↔ x = y ∨ y = W.r := Iff.rfl
 

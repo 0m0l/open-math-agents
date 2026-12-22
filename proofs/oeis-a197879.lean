@@ -27,7 +27,8 @@ lemma fr_step (x : ℝ) :
 lemma part1 (n : ℕ) : a n = if 1 / 2 < Int.fract (Real.sqrt 2 * n) then 1 else 0 := by
   unfold a
   have h8 : Real.sqrt 8 = 2 * Real.sqrt 2 := by
-    rw [show (8:ℝ) = 2^2 * 2 by norm_num, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
+    rw [show (8:ℝ) = 4*2 by norm_num, Real.sqrt_mul (by norm_num)]
+    norm_num
   have ht : 0 ≤ Real.sqrt 2 * n := by positivity
   set t := Real.sqrt 2 * n with htd
   have hn : (n : ℝ) * Real.sqrt 8 = 2 * t := by rw [h8, htd]; ring
@@ -38,17 +39,9 @@ lemma part1 (n : ℕ) : a n = if 1 / 2 < Int.fract (Real.sqrt 2 * n) then 1 else
   have h0 := Int.fract_nonneg t
   have h1 := Int.fract_lt_one t
   have hne : Int.fract t ≠ 1/2 := by
-    intro h
-    have : Real.sqrt 2 * n = (⌊t⌋₊ : ℝ) + 1/2 := by linarith
     rcases Nat.eq_zero_or_pos n with rfl | hn0
-    · simp at this; linarith [Nat.cast_nonneg (α := ℝ) ⌊t⌋₊]
-    · have hirr : Irrational (Real.sqrt 2) := irrational_sqrt_two
-      apply hirr
-      refine ⟨((2 * ⌊t⌋₊ + 1 : ℕ) : ℚ) / (2 * n), ?_⟩
-      have : (n:ℝ) ≠ 0 := by positivity
-      push_cast
-      field_simp
-      linarith
+    · simp [t]
+    · simpa only [Int.fract, Int.cast_ofNat, Int.cast_one] using ((irrational_sqrt_two.mul_natCast hn0.ne').sub_intCast ⌊t⌋).ne_rational 1 2
   split_ifs with h
   · have : ⌊2 * t⌋₊ = 2 * ⌊t⌋₊ + 1 := by
       rw [Nat.floor_eq_iff (by positivity)]

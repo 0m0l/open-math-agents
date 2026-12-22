@@ -2,7 +2,7 @@ import Link from "@/components/Link";
 
 /** tier sets the logo size: the bigger the contribution, the bigger the logo. */
 export type BandSponsor = { name: string; url?: string; logo: string; tier: "backer" | "supporter" | "sponsor" | "lead"; showName?: boolean; small?: boolean; referrer?: boolean;
-  /** an unofficial listing (shown, but not counted among the paying sponsors) */
+  /** an unofficial listing: shown after the others, and counted in its tier (owner, 6 Dec) */
   last?: boolean };
 
 const TIERS = [
@@ -37,7 +37,7 @@ export default function SponsorBand({ sponsors, slot }: { sponsors: BandSponsor[
     <section className="backed" aria-label="Sponsors">
       <div className="wrap backed-in">
         {blocks.map((b, i) => {
-          const n = b.list.filter((s) => !s.last).length;
+          const n = b.list.length;
           const big = b.id !== "backer";
           return (
             <div key={b.id} className={`wall-block${i ? " later" : ""}`}>

@@ -11,7 +11,7 @@ lemma unit_power {p m : ℕ} (hp : p.Prime) (hne : p ≠ 3) (hm : Even m) :
     (p : ZMod 3) ^ m = 1 := by
   have hp0 : (p : ZMod 3) ≠ 0 := by
     intro hz
-    exact hne ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).mp
+    exact hne ((Nat.prime_dvd_prime_iff_eq (by decide) hp).mp
       ((ZMod.natCast_eq_zero_iff p 3).mp hz)).symm
   have sq : ∀ x : ZMod 3, x ≠ 0 → x ^ 2 = 1 := by decide
   obtain ⟨e, rfl⟩ := hm
@@ -19,19 +19,18 @@ lemma unit_power {p m : ℕ} (hp : p.Prime) (hne : p ≠ 3) (hm : Even m) :
 
 lemma sum_residue (m : ℕ) (hpos : 0 < m) (he : Even m) (s : ℕ) :
     (primePowerSum m (s + 2) : ZMod 3) = (s : ZMod 3) + 1 := by
-  have hthree : (3 : ZMod 3) = 0 := by decide
   have htwo := unit_power Nat.prime_two (by decide) he
   induction s with
   | zero =>
-    simpa [primePowerSum, Finset.sum_range_succ, Nat.nth_prime_zero_eq_two,
-      Nat.nth_prime_one_eq_three, hthree, hpos.ne'] using htwo
+    simpa [primePowerSum, Finset.sum_range_succ, (by decide : (3 : ZMod 3) = 0),
+      hpos.ne'] using htwo
   | succ s ih =>
     let p := Nat.nth Nat.Prime (s + 2)
     have hp : p.Prime := Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime _
     have hlarge : 3 < p := by
       rw [← Nat.nth_prime_one_eq_three]
-      exact Nat.nth_strictMono Nat.infinite_setOfPred_prime (by omega : 1 < s + 2)
-    have hterm := unit_power hp (by omega : p ≠ 3) he
+      exact Nat.nth_strictMono Nat.infinite_setOfPred_prime (by omega)
+    have hterm := unit_power hp (by omega) he
     change ((∑ i ∈ Finset.range ((s + 2) + 1), (Nat.nth Nat.Prime i) ^ m : ℕ) : ZMod 3) = _
     rw [Finset.sum_range_succ, Nat.cast_add, Nat.cast_pow]
     change (primePowerSum m (s + 2) : ZMod 3) + (p : ZMod 3) ^ m = _
@@ -45,8 +44,7 @@ lemma not_three_dvd {m k : ℕ} (hpos : 0 < m) (he : Even m) (ht : IsTerm m k)
   have hk0 := (ZMod.natCast_eq_zero_iff _ 3).2 hd
   rw [sum_residue m hpos he s] at hsum
   push_cast at hk0
-  have impossible : (1 : ZMod 3) = 0 := by linear_combination hk0 - hsum
-  exact one_ne_zero impossible
+  exact one_ne_zero (by linear_combination hk0 - hsum)
 
 end OMA.A111441
 

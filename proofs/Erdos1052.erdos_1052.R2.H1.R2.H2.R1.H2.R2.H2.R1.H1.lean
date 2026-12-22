@@ -2,17 +2,8 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H2_R2_H2_R1
 
 -- Step Erdos1052.erdos_1052.R2.H1.R2.H2.R1.H2.R2.H2.R1.H1: an order dividing 2r but not r has 2-adic valuation v2(r)+1 and its odd part divides that of r; it divides the totient of p^k
 
-namespace OMA.P_Erdos1052_ordpk
-
 -- If d divides 2 r but not r then v2(d) = v2(r) + 1 and the odd part of d divides the odd part of r; the order of a unit divides the totient.
-theorem step : ∀ p k q r : ℕ, p.Prime → p ≠ 2 → q.Prime → q ≠ p → 1 ≤ k →
-    orderOf (q : ZMod (p ^ k)) ≠ 0 →
-    orderOf (q : ZMod (p ^ k)) ∣ 2 * r →
-    ¬ orderOf (q : ZMod (p ^ k)) ∣ r →
-    0 < r ∧
-    orderOf (q : ZMod (p ^ k)) ∣ p ^ (k - 1) * (p - 1) ∧
-    padicValNat 2 (orderOf (q : ZMod (p ^ k))) = padicValNat 2 r + 1 ∧
-    ordCompl[2] (orderOf (q : ZMod (p ^ k))) ∣ ordCompl[2] r := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H2_R2_H2_R1.H1 := by
   intro p k q r hp _ hq hqp hk ho0 hdvd hnd
   have hr : 0 < r := by
     rcases Nat.eq_zero_or_pos r with h | h
@@ -60,8 +51,3 @@ theorem step : ∀ p k q r : ℕ, p.Prime → p ≠ 2 → q.Prime → q ≠ p �
       exact h2
     rw [e, one_mul] at h1
     exact h1
-
-end OMA.P_Erdos1052_ordpk
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H2_R2_H2_R1.H1 :=
-  OMA.P_Erdos1052_ordpk.step

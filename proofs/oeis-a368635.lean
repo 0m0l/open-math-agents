@@ -17,10 +17,9 @@ private lemma sq_mod (a : Nat → Int) : ∀ n s : Nat,
         2 * (a s * a (s + (n + 2))) + squareCoeff a (s + 1) n := by
       unfold squareCoeff
       rw [List.range_succ, List.map_append, List.sum_append_int, List.range_succ_eq_map]
-      simp only [List.map_cons, List.map_map, Function.comp_def, List.sum_cons,
-        List.map_nil, List.sum_nil, Int.add_zero, Nat.add_zero, Nat.sub_zero, Nat.sub_self]
+      simp [Function.comp_def]
       have hmid : ((List.range (n + 1)).map fun i =>
-          a (s + (i + 1)) * a (s + (n + 2 - (i + 1)))).sum =
+          a (s + (i + 1)) * a (s + (n + 1 - i))).sum =
           ((List.range (n + 1)).map fun i =>
           a (s + 1 + i) * a (s + 1 + (n - i))).sum := by
         congr 1; apply List.map_congr_left; intro i hi

@@ -13,17 +13,14 @@ theorem finiteLengthDefect {A : Type*} [Ring A] {a : A}
   let S : Submodule A A := ⨆ i : s, (i : Submodule A A)
   have haS : a ∈ S := by
     simpa only [S, iSup_subtype'] using hmem
-  haveI (i : s) : IsSimpleModule A (i : Submodule A A) :=
+  have (i : s) : IsSimpleModule A (i : Submodule A A) :=
     isSimpleModule_iff_isAtom.mpr (hs i.property)
-  haveI (i : s) : IsNoetherian A (i : Submodule A A) := inferInstance
-  haveI (i : s) : IsArtinian A (i : Submodule A A) := inferInstance
-  haveI : IsNoetherian A S := isNoetherian_iSup
-  haveI : IsArtinian A S := isArtinian_iSup
+  have : IsNoetherian A S := isNoetherian_iSup
+  have : IsArtinian A S := isArtinian_iSup
   have hle : range (LinearMap.mulRight A a) ≤ S := by
     rintro _ ⟨b, rfl⟩
     exact S.smul_mem b haS
-  exact ⟨isNoetherian_of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle),
-    isArtinian_of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle)⟩
+  exact ⟨isNoetherian_of_le hle, isArtinian_of_le hle⟩
 
 section Module
 
@@ -43,18 +40,10 @@ theorem stabilizes (f : Module.End A M)
   let D := range (f * f - f)
   have hD : ∀ x ∈ D, f x ∈ D := by
     rintro _ ⟨y, rfl⟩
-    refine ⟨f y, ?_⟩
-    have h : (f * f - f) * f = f * (f * f - f) := by
-      rw [sub_mul, mul_sub, mul_assoc]
-    exact LinearMap.congr_fun h y
+    exact ⟨f y, by simp⟩
   let g : Module.End A D := f.restrict hD
   have hpow (n : ℕ) (y : D) : ((g ^ n) y : M) = (f ^ n) (y : M) := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      simp only [pow_succ', Module.End.mul_apply]
-      change f (((g ^ n) y : D) : M) = f ((f ^ n) (y : M))
-      rw [ih]
+    rw [Module.End.pow_restrict]; rfl
   obtain ⟨k, hk⟩ := monotone_stabilizes_iff_noetherian.mpr
     (show IsNoetherian A D from inferInstance) g.iterateKer
   obtain ⟨r, hr⟩ := IsArtinian.monotone_stabilizes g.iterateRange
@@ -203,17 +192,8 @@ theorem cleanRing {A : Type*} [Ring A] (a : A)
     ∃ u e : A, IsUnit u ∧ e * e = e ∧ a = u + e := by
   let f : Module.End A A := LinearMap.mulRight A a
   have hd : f * f - f = LinearMap.mulRight A (a * a - a) := by
-    apply LinearMap.ext
-    intro x
-    change x * a * a - x * a = x * (a * a - a)
-    rw [mul_sub, mul_assoc]
-  have hfin := finiteLengthDefect ha
-  haveI : IsNoetherian A (range (f * f - f)) := by
-    rw [hd]
-    exact hfin.1
-  haveI : IsArtinian A (range (f * f - f)) := by
-    rw [hd]
-    exact hfin.2
+    ext; simp [f, mul_sub]
+  obtain ⟨_, _⟩ := hd.symm ▸ finiteLengthDefect ha
   obtain ⟨e, he, hu⟩ := cleanEnd f
   let u : Module.End A A := f - e
   have ev (g : Module.End A A) (x : A) : g x = x * g 1 := by
@@ -223,8 +203,7 @@ theorem cleanRing {A : Type*} [Ring A] (a : A)
   have huv : u 1 * v = 1 := hu.1 (by rw [ev u (u 1 * v), mul_assoc, hv', mul_one])
   refine ⟨u 1, e 1, ⟨⟨u 1, v, huv, hv'⟩, rfl⟩, ?_, ?_⟩
   · exact (ev e (e 1)).symm.trans (LinearMap.congr_fun he 1)
-  · change a = (1 * a - e 1) + e 1
-    rw [one_mul, sub_add_cancel]
+  · simp [u, f]
 
 end MOSocleClean
 

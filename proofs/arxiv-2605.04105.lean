@@ -1144,16 +1144,7 @@ theorem no_alternating_right {C M t s} (ht : t.labeled M) (hi : Independent C t)
     or_false, forall_eq_or_imp, forall_eq] at hdec
   change Shattered t [a,c,e,g,f,d,b] at hp
   apply alternating_right C a b c d e f g <;> try tauto
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
+  all_goals exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
 
 theorem no_alternating_left {C M t s} (ht : t.labeled M) (hi : Independent C t)
     (hs : Spine t [false,true,false,true,false,true] s) : False := by
@@ -1176,27 +1167,7 @@ theorem no_alternating_left {C M t s} (ht : t.labeled M) (hi : Independent C t)
     or_false, forall_eq_or_imp, forall_eq] at hdec
   change Shattered t [b,d,f,g,e,c,a] at hp
   apply alternating_left C a b c d e f g <;> try tauto
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
-  · exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
+  all_goals exact hi _ _ _ (hp _ (by repeat' first | apply List.Sublist.cons_cons | apply List.Sublist.cons | exact List.nil_sublist _))
 
 /-- A subtree with six levels of branching supplies five prescribed directions.
 The branch above it completes one of the two forbidden alternating paths. -/

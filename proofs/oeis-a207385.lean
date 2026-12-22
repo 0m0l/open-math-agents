@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a207385
-import Mathlib
 
 -- The interval counting argument is retained from the merged proof.
 -- The logarithmic estimates use direct comparisons of adjacent ratios.
@@ -28,25 +27,15 @@ private theorem prime_span (n : ℕ) : primeTerms n + 2 ≤ primeTerms (n + 2) :
 
 private noncomputable def ratio (x : ℝ) : ℝ := x / Real.log x
 
-private theorem ratio_derivative {x : ℝ} (hx : 1 < x) :
-    HasDerivAt ratio ((Real.log x - 1) / Real.log x ^ 2) x := by
-  have h0 : x ≠ 0 := by linarith
-  have hd := (hasDerivAt_id x).div (Real.hasDerivAt_log h0) (Real.log_pos hx).ne'
-  change HasDerivAt ratio ((1 * Real.log x - x * x⁻¹) / Real.log x ^ 2) x at hd
-  rwa [one_mul, mul_inv_cancel₀ h0] at hd
-
-private theorem ratio_increasing : StrictMonoOn ratio (Ici 3) := by
-  apply strictMonoOn_of_deriv_pos (convex_Ici _)
-  · intro x hx
-    have : 3 ≤ x := hx
-    exact (ratio_derivative (by linarith : 1 < x)).continuousAt.continuousWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx
-    have h : (3 : ℝ) < x := hx
-    have hl := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h.le
-    have hlog : 1 < Real.log x := by linarith [Real.log_three_gt_d9]
-    rw [(ratio_derivative (by linarith : 1 < x)).deriv]
-    exact div_pos (by linarith) (pow_pos (by linarith) 2)
+private theorem ratio_increasing : MonotoneOn ratio (Ici 3) := by
+  intro x hx y hy hxy
+  have hx' : (3 : ℝ) ≤ x := hx
+  have hy' : (3 : ℝ) ≤ y := hy
+  have hex := Real.exp_one_lt_three.le
+  have h := Real.log_div_self_antitoneOn (hex.trans hx') (hex.trans hy') hxy
+  have hp : ∀ z : ℝ, 3 ≤ z → 0 < Real.log z / z := fun z hz =>
+    div_pos (Real.log_pos (by linarith)) (by linarith)
+  simpa [ratio, inv_div] using (inv_le_inv₀ (hp x hx') (hp y hy')).2 h
 
 private theorem log_mono_after {i j : ℕ} (hi : 2 ≤ i) (hij : i < j) :
     logTerms i < logTerms j := by
@@ -54,7 +43,7 @@ private theorem log_mono_after {i j : ℕ} (hi : 2 ≤ i) (hij : i < j) :
   have hij' : (i : ℝ) < j := by exact_mod_cast hij
   have h := ratio_increasing (show (i : ℝ)+1 ∈ Ici 3 from by change 3 ≤ (i : ℝ)+1; linarith)
     (show (j : ℝ)+1 ∈ Ici 3 from by change 3 ≤ (j : ℝ)+1; linarith)
-    (by linarith : (i : ℝ)+1 < (j : ℝ)+1)
+    (by linarith : (i : ℝ)+1 ≤ (j : ℝ)+1)
   unfold logTerms
   unfold ratio at h
   linarith
@@ -110,7 +99,7 @@ private theorem log_span {n : ℕ} (hn : 1 ≤ n) : logTerms n + 2 ≤ logTerms 
     have hm := ratio_increasing
       (show (n : ℝ) + 1 ∈ Ici (3 : ℝ) from by change 3 ≤ (n : ℝ) + 1; linarith)
       (show (n : ℝ) + 3 ∈ Ici (3 : ℝ) from by change 3 ≤ (n : ℝ) + 3; linarith)
-      (by linarith : (n : ℝ) + 1 < (n : ℝ) + 3)
+      (by linarith : (n : ℝ) + 1 ≤ (n : ℝ) + 3)
     unfold ratio at hm
     push_cast [logTerms]
     have heq : (n : ℝ) + 2 + 1 = (n : ℝ) + 3 := by ring

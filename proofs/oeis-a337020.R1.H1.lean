@@ -301,114 +301,74 @@ private def points56 : Array (ℤ × ℤ) := #[
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 4000000 in
+section
 private theorem at40 : Packable 40 31 :=
   realize 40 112098 points31 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at42 : Packable 42 33 :=
   realize 42 114866 points33 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at44 : Packable 44 34 :=
   realize 44 117569 points34 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at45 : Packable 45 35 :=
   realize 45 118898 points35 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at46 : Packable 46 36 :=
   realize 46 120211 points36 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at48 : Packable 48 38 :=
   realize 48 122797 points38 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at49 : Packable 49 39 :=
   realize 49 124069 points39 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at51 : Packable 51 40 :=
   realize 51 126576 points40 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at52 : Packable 52 41 :=
   realize 52 127811 points41 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at53 : Packable 53 42 :=
   realize 53 129034 points42 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at55 : Packable 55 43 :=
   realize 55 131446 points43 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at56 : Packable 56 44 :=
   realize 56 132636 points44 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at58 : Packable 58 46 :=
   realize 58 134984 points46 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at60 : Packable 60 47 :=
   realize 60 137291 points47 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at61 : Packable 61 48 :=
   realize 61 138431 points48 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at62 : Packable 62 49 :=
   realize 62 139561 points49 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at63 : Packable 63 50 :=
   realize 63 140682 points50 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at64 : Packable 64 52 :=
   realize 64 141794 points52 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at66 : Packable 66 53 :=
   realize 66 143992 points53 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at68 : Packable 68 54 :=
   realize 68 146158 points54 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at69 : Packable 69 55 :=
   realize 69 147228 points55 (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at70 : Packable 70 56 :=
   realize 70 148291 points56 (by decide +kernel) (by decide +kernel)
 
+end
 private theorem all_packings : OMA.R_oeis_a337020_R1.H1 := by
   intro n k h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h

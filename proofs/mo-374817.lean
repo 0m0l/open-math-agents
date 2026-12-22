@@ -44,7 +44,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_374817.main := by
       intro x; funext i
       obtain ⟨s,hs⟩ := hS (i+1) x
       have a := hk (i+1) (g x) (f s) (hg _ x s (fun j hj => (hs j hj).symm)) i (by omega)
-      simpa using a.trans (by simpa using hs i (by omega))
+      aesop
      right_inv := by
       intro x; funext i
       obtain ⟨t,ht⟩ := hT (i+1) x
@@ -55,10 +55,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_374817.main := by
    · ext x; constructor
      · rintro ⟨y,hy,rfl⟩
        change b y ∈ T
-       rw [onS ⟨y,hy⟩]; exact (f _).property
+       simp_all
      · intro hx
        obtain ⟨s,hs⟩ := f.surjective ⟨x,hx⟩
-       exact ⟨s.val,s.property,(onS s).trans (congrArg Subtype.val hs)⟩
+       aesop
    · intro n x
      obtain ⟨s,hs⟩ := hS n x
      have a := hg n x s (fun j hj => (hs j hj).symm)

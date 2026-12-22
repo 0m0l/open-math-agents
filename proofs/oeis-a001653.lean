@@ -1,18 +1,21 @@
 import OMAStatements.S_oeis_a001653
-
+-- Adapted from #179909, following #17116 and #170187 (statement #11634).
+-- Induct on the determinant against (1,5). Pulling the pair back replaces
+-- y - 5x by 5y - 29x, the determinant against (5,29), a drop of 4(6x-y).
 open OMA.S_oeis_a001653
 
--- Descent: for 1 < x < y a solution, (6x - y, x) is a smaller solution; strong induction on x.toNat.
 theorem OMA.solution : type_of% @OMA.S_oeis_a001653.main := by
-  intro x y hx hxy
+  intro x y p q
   constructor
-  · intro h
-    induction' hN : x.toNat using Nat.strongRecOn with N ih generalizing x y
-    obtain rfl | _ := (by omega : x = 1 ∨ 1 < x)
-    · exact ⟨0, rfl, by show y = 5; nlinarith⟩
-    have : 5 * x < y := by nlinarith
-    obtain ⟨j, _, rfl⟩ := ih _ (by omega) (6 * x - y) x (by nlinarith) (by omega) (by linarith) rfl
-    exact ⟨j + 1, rfl, by rw [a]; linarith⟩
+  · intro e
+    induction' h : (y - 5 * x).toNat using Nat.strongRecOn with k f generalizing x y
+    by_cases t : 6 * x - y < x
+    · have : 0 < 6 * x - y := by nlinarith
+      obtain ⟨i, _, rfl⟩ := f _ (by omega) (6 * x - y) x this t (by linarith) rfl
+      exact ⟨i + 1, rfl, by rw [a]; linarith⟩
+    use 0
+    simp [a]
+    constructor <;> nlinarith
   · rintro ⟨n, rfl, rfl⟩
-    clear hx hxy
+    clear p q
     induction n <;> simp_all [a]; linarith

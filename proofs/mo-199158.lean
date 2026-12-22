@@ -2,7 +2,8 @@ import OMAStatements.S_mo_199158
 import Mathlib
 
 /-!
-Proof of `OMA.S_mo_199158.main` (both questions of MathOverflow 199158).
+Adapted from @xor2k's proof in #93482 (both questions of MathOverflow 199158).
+The radial estimate uses the clipped norm and both time directions use the same bound.
 
 Question 1: in `c_0` the autonomous field `F(x)_n = 2 sqrt(|x_n| ||x||)` is continuous and
 satisfies `||F x|| <= 2 ||x||`, but from `x0 = (1/(n+1))_n` there is no solution: along a
@@ -19,8 +20,6 @@ open MeasureTheory Set Filter Topology Metric
 open scoped NNReal
 
 namespace OMA.P199158
-
-
 
 /-- The Banach space `c_0` of real sequences tending to zero, with the sup norm. -/
 abbrev c0 := ZeroAtInftyContinuousMap ℕ ℝ
@@ -193,17 +192,11 @@ lemma no_solution : ¬ ∃ x : ℝ → c0, x 0 = x0 ∧ ∀ t, HasDerivAt x (F (
   have := le_abs_self (x ε N)
   linarith
 
-
-
-
 section Retraction
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type} [NormedAddCommGroup E]
 
 /-- The scalar factor of the radial retraction onto the closed ball of radius `R`. -/
 noncomputable def sc (R : ℝ) (x : E) : ℝ := if ‖x‖ ≤ R then 1 else R / ‖x‖
-
-/-- The radial retraction onto the closed ball of radius `R`. -/
-noncomputable def retr (R : ℝ) (x : E) : E := sc R x • x
 
 lemma sc_nonneg {R : ℝ} (hR : 0 ≤ R) (x : E) : 0 ≤ sc R x := by
   unfold sc; split_ifs <;> positivity
@@ -214,54 +207,39 @@ lemma sc_le_one {R : ℝ} (hR : 0 ≤ R) (x : E) : sc R x ≤ 1 := by
   · rw [not_le] at h
     rw [div_le_one (by linarith)]; exact h.le
 
-lemma sc_mul_norm_le {R : ℝ} (hR : 0 ≤ R) (x : E) : sc R x * ‖x‖ ≤ R := by
-  unfold sc; split_ifs with h
-  · simpa using h
-  · rw [not_le] at h
-    rw [div_mul_cancel₀ _ (by linarith)]
+lemma sc_mul_norm {R : ℝ} (hR : 0 ≤ R) (x : E) : sc R x * ‖x‖ = min ‖x‖ R := by
+  unfold sc
+  split_ifs with h
+  · rw [one_mul, min_eq_left h]
+  · rw [div_mul_cancel₀ _ (hR.trans_lt (not_le.mp h)).ne', min_eq_right (not_le.mp h).le]
+
+variable [NormedSpace ℝ E]
+
+/-- The radial retraction onto the closed ball of radius `R`. -/
+noncomputable def retr (R : ℝ) (x : E) : E := sc R x • x
 
 lemma retr_of_le {R : ℝ} {x : E} (h : ‖x‖ ≤ R) : retr R x = x := by
   simp [retr, sc, h]
 
 lemma norm_retr_le {R : ℝ} (hR : 0 ≤ R) (x : E) : ‖retr R x‖ ≤ ‖x‖ ∧ ‖retr R x‖ ≤ R := by
-  have h0 := sc_nonneg hR x
-  have h1 := sc_le_one hR x
-  have h2 := sc_mul_norm_le hR x
-  rw [retr, norm_smul, Real.norm_of_nonneg h0]
-  refine ⟨?_, h2⟩
-  have := norm_nonneg x
-  nlinarith
+  rw [retr, norm_smul, Real.norm_of_nonneg (sc_nonneg hR x), sc_mul_norm hR]
+  exact ⟨min_le_left _ _, min_le_right _ _⟩
 
+omit [NormedSpace ℝ E] in
 lemma key_ineq {R : ℝ} (hR : 0 < R) {x y : E} (hxy : ‖y‖ ≤ ‖x‖) :
     |sc R x - sc R y| * ‖y‖ ≤ ‖x‖ - ‖y‖ := by
-  have hy0 := norm_nonneg y
-  unfold sc
-  by_cases hx : ‖x‖ ≤ R
-  · have hy : ‖y‖ ≤ R := hxy.trans hx
-    simp [hx, hy]; linarith
-  · rw [not_le] at hx
-    have hxpos : 0 < ‖x‖ := by linarith
+  have hsc : sc R x ≤ sc R y := by
     by_cases hy : ‖y‖ ≤ R
-    · simp only [hx.not_ge, hy, if_false, if_true]
-      have h1 : R / ‖x‖ ≤ 1 := by rw [div_le_one hxpos]; exact hx.le
-      have h2 : 0 ≤ R / ‖x‖ := by positivity
-      rw [abs_of_nonpos (by linarith)]
-      have : (1 - R / ‖x‖) * ‖y‖ ≤ (1 - R / ‖x‖) * ‖x‖ :=
-        mul_le_mul_of_nonneg_left hxy (by linarith)
-      have h3 : (1 - R / ‖x‖) * ‖x‖ = ‖x‖ - R := by field_simp
-      nlinarith
+    · rw [show sc R y = 1 by simp [sc, hy]]
+      exact sc_le_one hR.le _
     · rw [not_le] at hy
-      simp only [hx.not_ge, hy.not_ge, if_false]
-      have hypos : 0 < ‖y‖ := by linarith
-      have h4 : R / ‖x‖ - R / ‖y‖ = - (R * (‖x‖ - ‖y‖) / (‖x‖ * ‖y‖)) := by
-        field_simp; ring
-      have h5 : 0 ≤ R * (‖x‖ - ‖y‖) / (‖x‖ * ‖y‖) := by
-        apply div_nonneg _ (by positivity); nlinarith
-      rw [h4, abs_neg, abs_of_nonneg h5]
-      have h6 : R * (‖x‖ - ‖y‖) / (‖x‖ * ‖y‖) * ‖y‖ = R * (‖x‖ - ‖y‖) / ‖x‖ := by
-        field_simp
-      rw [h6, div_le_iff₀ hxpos]
-      nlinarith
+      simp only [sc, hy.not_ge, (hy.trans_le hxy).not_ge, if_false]
+      exact div_le_div_of_nonneg_left hR.le (hR.trans hy) hxy
+  have hmin : sc R y * ‖y‖ ≤ sc R x * ‖x‖ := by
+    rw [sc_mul_norm hR.le, sc_mul_norm hR.le]
+    exact min_le_min_right _ hxy
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hsc), sub_mul]
+  linarith [mul_le_of_le_one_left (sub_nonneg.mpr hxy) (sc_le_one hR.le x)]
 
 lemma retr_dist_le {R : ℝ} (hR : 0 < R) {x y : E} (hxy : ‖y‖ ≤ ‖x‖) :
     dist (retr R x) (retr R y) ≤ 2 * dist x y := by
@@ -329,60 +307,40 @@ lemma local_sol (A : ℝ → E →L[ℝ] E) (hA : Continuous A) (x₀ : E) (T : 
     calc ‖f t (y t)‖ ≤ ‖A t‖ * ‖retr (R : ℝ) (y t)‖ := (A t).le_opNorm _
       _ ≤ M * ‖y t‖ := mul_le_mul (hM t ht) (norm_retr_le hRpos.le _).1 (norm_nonneg _)
           (NNReal.coe_nonneg _)
-  -- forward Gronwall
-  have hfwd : ∀ t ∈ Icc 0 T, ‖y t‖ ≤ ‖x₀‖ * Real.exp (M * t) := by
-    have := norm_le_gronwallBound_of_norm_deriv_right_le (f := y) (f' := fun t => f t (y t))
+  -- Reparametrize by either direction to apply the same Gronwall estimate.
+  have bound (d : ℝ) (hd : |d| = 1) (t : ℝ) (ht : t ∈ Icc 0 T) : ‖y (d * t)‖ ≤ R := by
+    have maps : MapsTo (fun s => d * s) (Icc 0 T) (Icc (-T) T) := by
+      intro s hs
+      apply abs_le.mp
+      rw [abs_mul, hd, one_mul, abs_of_nonneg hs.1]
+      exact hs.2
+    have dy (s : ℝ) (hs : s ∈ Icc 0 T) :
+        HasDerivWithinAt (fun u => y (d * u)) (d • f (d * s) (y (d * s))) (Icc 0 T) s := by
+      have hdv : HasDerivAt (fun u => d * u) d s := by simpa using (hasDerivAt_id' s).const_mul d
+      exact (hy _ (maps hs)).scomp s hdv.hasDerivWithinAt maps
+    have hg := norm_le_gronwallBound_of_norm_deriv_right_le
+      (f := fun u => y (d * u)) (f' := fun u => d • f (d * u) (y (d * u)))
       (δ := ‖x₀‖) (K := M) (ε := 0) (a := 0) (b := T)
-      (fun t ht => (hy t ⟨by linarith [ht.1], ht.2⟩).continuousWithinAt.mono
-        (Icc_subset_Icc (by linarith) le_rfl))
-      (fun t ht => (hy t ⟨by linarith [ht.1], ht.2.le⟩).mono_of_mem_nhdsWithin
-        (Icc_mem_nhdsGE_of_mem ⟨by linarith [ht.1], ht.2⟩))
-      (by rw [hy0])
-      (fun t ht => by
-        have := hbound t ⟨by linarith [ht.1], ht.2.le⟩
-        linarith)
-    intro t ht
-    have h := this t ht
-    rwa [gronwallBound_ε0, sub_zero] at h
-  -- backward Gronwall
-  have hbwd : ∀ s ∈ Icc 0 T, ‖y (-s)‖ ≤ ‖x₀‖ * Real.exp (M * s) := by
-    have := norm_le_gronwallBound_of_norm_deriv_right_le (f := fun s => y (-s))
-      (f' := fun s => (-1 : ℝ) • f (-s) (y (-s)))
-      (δ := ‖x₀‖) (K := M) (ε := 0) (a := 0) (b := T)
-      (fun s hs => by
-        have hc : ContinuousOn y (Icc (-T) T) := fun t ht => (hy t ht).continuousWithinAt
-        refine (hc.comp continuousOn_neg ?_) s hs
-        intro u hu; exact ⟨by linarith [hu.2], by linarith [hu.1]⟩)
-      (fun s hs => by
-        have h1 : HasDerivWithinAt y (f (-s) (y (-s))) (Iic (-s)) (-s) :=
-          (hy (-s) ⟨by linarith [hs.2], by linarith [hs.1]⟩).mono_of_mem_nhdsWithin
-            (Icc_mem_nhdsLE_of_mem ⟨by linarith [hs.2], by linarith [hs.1]⟩)
-        have h2 : HasDerivWithinAt (fun s : ℝ => -s) (-1) (Ici s) s := (hasDerivAt_neg s).hasDerivWithinAt
-        have h3 := h1.scomp s h2 (fun u hu => by simp only [mem_Iic, neg_le_neg_iff]; exact hu)
-        exact h3)
+      (fun s hs => (dy s hs).continuousWithinAt)
+      (fun s hs => (dy s ⟨hs.1, hs.2.le⟩).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem hs))
       (by simp [hy0])
       (fun s hs => by
-        have := hbound (-s) ⟨by linarith [hs.2], by linarith [hs.1]⟩
-        rw [norm_smul]; simp only [norm_neg, norm_one, one_mul]
-        linarith)
-    intro s hs
-    have h := this s hs
-    rwa [gronwallBound_ε0, sub_zero] at h
-  have hin : ∀ t ∈ Icc (-T) T, ‖y t‖ ≤ R := by
-    intro t ht
-    have hx : ‖x₀‖ * Real.exp (M * |t|) ≤ ‖x₀‖ * Real.exp (M * T) := by
+        rw [norm_smul, Real.norm_eq_abs, hd, one_mul, add_zero]
+        exact hbound _ (maps ⟨hs.1, hs.2.le⟩)) t ht
+    rw [gronwallBound_ε0, sub_zero] at hg
+    exact hg.trans ((show ‖x₀‖ * Real.exp (M * t) ≤ ‖x₀‖ * Real.exp (M * T) by
       gcongr
-      exact abs_le.mpr ⟨by linarith [ht.1], ht.2⟩
-    have hR' : (R : ℝ) = ‖x₀‖ * Real.exp (M * T) + 1 := rfl
+      exact ht.2).trans (le_add_of_nonneg_right zero_le_one))
+  have hin (t : ℝ) (ht : t ∈ Icc (-T) T) : ‖y t‖ ≤ R := by
     rcases le_total 0 t with h | h
-    · have := hfwd t ⟨h, ht.2⟩; rw [abs_of_nonneg h] at hx; linarith
-    · have := hbwd (-t) ⟨by linarith, by linarith [ht.1]⟩
-      rw [neg_neg] at this; rw [abs_of_nonpos h] at hx; linarith
+    · simpa using bound 1 (by simp) t ⟨h, ht.2⟩
+    · simpa using bound (-1) (by simp) (-t) ⟨neg_nonneg.mpr h, by linarith [ht.1]⟩
   refine ⟨y, hy0, fun t ht => ?_⟩
   have := hy t ht
   simp only [f, retr_of_le (hin t ht)] at this
   exact this
 
+omit [CompleteSpace E] in
 lemma agree (A : ℝ → E →L[ℝ] E) (hA : Continuous A) {y z : ℝ → E} {a b : ℝ}
     (ha : 0 < a) (hab : a ≤ b) (h0 : y 0 = z 0)
     (hy : ∀ t ∈ Icc (-a) a, HasDerivWithinAt y (A t (y t)) (Icc (-a) a) t)
@@ -462,4 +420,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_199158.main :=
       MeasureTheory.locallyIntegrable_const 2,
       fun _ x => OMA.P199158.norm_F_le x,
       OMA.P199158.x0, OMA.P199158.no_solution⟩,
-    fun E _ _ _ A hA x₀ => OMA.P199158.global_sol A hA x₀⟩
+    fun _ _ _ _ A hA x₀ => OMA.P199158.global_sol A hA x₀⟩

@@ -601,63 +601,6 @@ end OMA.S_oeis_a160479
 
 namespace OMA.S_oeis_a160479
 
-private theorem composite_divisor (j : ℕ) (hj : 2≤j) (hc : ¬(2*j+1).Prime) :
-    2*j+1 ∣ (2*j).factorial := by
-  let m := 2*j+1
-  let a := m.minFac
-  let b := m/a
-  have hm : 0 < m := by dsimp [m]; omega
-  have hp : a.Prime := Nat.minFac_prime (by dsimp [m]; omega)
-  have div : a∣m := Nat.minFac_dvd m
-  have hab : a≤b := Nat.minFac_le_div hm hc
-  have ha : 3≤a := by
-    have := hp.two_le
-    by_contra! h
-    have e : a=2 := by omega
-    rw [e] at div; dsimp [m] at div; omega
-  have eq : a*b=m := Nat.mul_div_cancel' div
-  have ht : 2*b≤2*j := by dsimp [m] at eq; nlinarith
-  have h1 : a ∣ (2*b-1).factorial := Nat.dvd_factorial (by omega) (by omega)
-  have h2 : m ∣ (2*b).factorial := by
-    rw [show 2*b=2*b-1+1 by omega,Nat.factorial_succ,show 2*b-1+1=2*b by omega,←eq]
-    have := Nat.mul_dvd_mul (show b∣2*b by exact dvd_mul_left ..) h1
-    simpa only [Nat.mul_comm b a] using this
-  exact h2.trans (Nat.factorial_dvd_factorial ht)
-
-/-- The prime switch used by Meijer agrees with the reduced-numerator definition of A128060. -/
-theorem numerator_switch (j : ℕ) (hj : 2≤j) :
-    (a128060 (j+1):ℤ) = 2*((j:ℤ)+1) -
-      (((2*(j:ℚ)+1)^2)/(2*(((2*j+2).factorial:ℕ):ℚ))).num := by
-  let m := 2*j+1
-  let d := 2*(m+1)*(2*j).factorial
-  have dp : 0<d := by dsimp [d]; positivity
-  have e : ((2*(j:ℚ)+1)^2)/(2*(((2*j+2).factorial:ℕ):ℚ)) = (m:ℚ)/d := by
-    simp only [m,d,Nat.factorial_succ (2*j+1),Nat.factorial_succ (2*j),Nat.cast_mul,Nat.cast_add,
-      Nat.cast_one,Nat.cast_ofNat]
-    field_simp
-  rw [e,a128060,show 2*(j+1)-1=m by dsimp [m]; omega]
-  split_ifs with h
-  · have hcop : m.Coprime d := by
-      rw [h.coprime_iff_not_dvd]
-      intro dv
-      rcases h.dvd_mul.mp dv with d₁|d₂
-      · rcases h.dvd_mul.mp d₁ with d₃|d₄
-        · have := Nat.le_of_dvd (by decide : 0<2) d₃; dsimp [m] at this; omega
-        · have e : m=1 := by simpa using d₄
-          dsimp [m] at e; omega
-      · have := h.dvd_factorial.mp d₂; dsimp [m] at this; omega
-    have hr := Rat.num_div_eq_of_coprime (a:=(m:ℤ)) (b:=(d:ℤ)) (by exact_mod_cast dp)
-      (by simpa using hcop)
-    simp only [Int.cast_natCast] at hr
-    rw [hr]; dsimp [m]; ring
-  · have dv : m∣d := (composite_divisor j hj h).trans (dvd_mul_left ..)
-    obtain ⟨k,hk⟩ := dv
-    have kp : 0<k := by by_contra! hk0; rw [show k=0 by omega,Nat.mul_zero] at hk; omega
-    have mp : (m:ℚ)≠0 := by dsimp [m]; positivity
-    have t : (m:ℚ)/d=(1:ℤ)/(k:ℤ) := by rw [hk]; push_cast; field_simp
-    rw [t,Rat.num_div_eq_of_coprime (a:=1) (b:=(k:ℤ)) (by exact_mod_cast kp) (by simp)]
-    dsimp [m]; ring
-
 end OMA.S_oeis_a160479
 
 open OMA.S_oeis_a160479 in

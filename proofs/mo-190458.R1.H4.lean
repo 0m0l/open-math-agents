@@ -1,550 +1,421 @@
 import OMAReductions.R_mo_190458_R1
-import Mathlib
 
-namespace Mo190458H4
+open OMA.S_mo_190458 Filter
+open scoped Topology BigOperators
 
-open OMA.S_mo_190458 Filter Finset
-open scoped Topology
+namespace OMAH4
+noncomputable section
 
-private lemma prob_pos (j : ℕ) : 0 < prob j := by
-  unfold prob; positivity
+-- A first-order log estimate suffices when applied to adjacent masses.
+private theorem log_error {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    |Real.log (1 + x) - x| ≤ 2 * x ^ 2 := by
+  have hx' := abs_le.mp hx
+  have hpos : 0 < 1 + x := by linarith
+  have hupper := Real.log_le_sub_one_of_pos hpos
+  have hlower := Real.one_sub_inv_le_log_of_pos hpos
+  have heq : x - (1 - (1 + x)⁻¹) = x ^ 2 / (1 + x) := by
+    field_simp [hpos.ne']; ring
+  have hbound : x ^ 2 / (1 + x) ≤ 2 * x ^ 2 := by
+    apply (div_le_iff₀ hpos).2
+    nlinarith [mul_nonneg (sq_nonneg x) (show 0 ≤ 1 + 2 * x by linarith)]
+  exact abs_le.mpr ⟨by linarith, by nlinarith [sq_nonneg x]⟩
 
-private lemma prob_le_half (j : ℕ) : prob j ≤ 1 / 2 := by
-  unfold prob
-  calc (1 / 2 : ℝ) ^ (j + 1) = (1 / 2 : ℝ) ^ j * (1 / 2) := by rw [pow_succ]
-    _ ≤ 1 * (1 / 2) := mul_le_mul_of_nonneg_right (pow_le_one₀ (by norm_num) (by norm_num)) (by norm_num)
-    _ = 1 / 2 := one_mul _
-
-/-- Elementary bound `|log (1 + u) - u| ≤ 2 * u ^ 2` for `|u| ≤ 1 / 2`. -/
-private lemma abs_log_one_add_sub_le {u : ℝ} (hu : |u| ≤ 1 / 2) :
-    |Real.log (1 + u) - u| ≤ 2 * u ^ 2 := by
-  rw [abs_le] at hu ⊢
-  have h1u : 0 < 1 + u := by linarith
-  have hupper : Real.log (1 + u) ≤ u := by
-    have := Real.log_le_sub_one_of_pos h1u
-    linarith
-  have hlower : u - 2 * u ^ 2 ≤ Real.log (1 + u) := by
-    have hinv : Real.log ((1 + u)⁻¹) ≤ (1 + u)⁻¹ - 1 := Real.log_le_sub_one_of_pos (inv_pos.mpr h1u)
-    rw [Real.log_inv] at hinv
-    have h1 : 1 - (1 + u)⁻¹ = u / (1 + u) := by field_simp; ring
-    have h2 : u - 2 * u ^ 2 ≤ u / (1 + u) := by
-      rw [le_div_iff₀ h1u]
-      nlinarith
-    linarith
-  exact ⟨by linarith, by linarith⟩
-
-/-- Elementary bound `|exp x - 1| ≤ 2 * |x|` for `|x| ≤ 1 / 2`. -/
-private lemma abs_exp_sub_one_le {x : ℝ} (hx : |x| ≤ 1 / 2) :
-    |Real.exp x - 1| ≤ 2 * |x| := by
-  rw [abs_le] at hx
-  rcases le_total 0 x with hx0 | hx0
-  · rw [abs_of_nonneg hx0]
-    have h1 : 1 ≤ Real.exp x := Real.one_le_exp hx0
-    rw [abs_of_nonneg (by linarith)]
-    have h2 : 1 - x ≤ Real.exp (-x) := by linarith [Real.add_one_le_exp (-x)]
-    have h3 : 0 < 1 - x := by linarith
-    have h4 : Real.exp x ≤ (1 - x)⁻¹ := by
-      rw [← inv_inv (Real.exp x), ← Real.exp_neg]
-      exact inv_anti₀ h3 h2
-    have h5 : (1 - x)⁻¹ ≤ 1 + 2 * x := by
-      rw [inv_le_iff_one_le_mul₀ h3]
-      nlinarith
-    linarith
-  · rw [abs_of_nonpos hx0]
-    have h1 : Real.exp x ≤ 1 := Real.exp_le_one_iff.mpr hx0
-    have h2 : 1 + x ≤ Real.exp x := by linarith [Real.add_one_le_exp x]
-    rw [abs_of_nonpos (by linarith)]
-    linarith
-
-private lemma binMass_succ_mul (n : ℕ) (p : ℝ) (m : ℕ) (hm : m < n) :
-    ((m + 1 : ℕ) : ℝ) * (1 - p) * binMass n p (m + 1) =
-      ((n - m : ℕ) : ℝ) * p * binMass n p m := by
+private theorem bin_pos {n k : ℕ} {p : ℝ} (hp : 0 < p) (hq : p < 1)
+    (hk : k ≤ n) : 0 < binMass n p k := by
   unfold binMass
-  have hch : (m + 1) * n.choose (m + 1) = (n - m) * n.choose m := by
-    have := Nat.choose_succ_right_eq n m
-    linarith
-  have hch_r : ((m + 1 : ℕ) : ℝ) * (n.choose (m + 1) : ℝ) = ((n - m : ℕ) : ℝ) * (n.choose m : ℝ) := by
-    exact_mod_cast hch
-  have hsub : n - m = (n - (m + 1)) + 1 := by omega
-  have hpow : (1 - p) ^ (n - m) = (1 - p) ^ (n - (m + 1)) * (1 - p) := by
-    rw [← pow_succ, hsub]
-  rw [pow_succ p m, hpow]
-  linear_combination p ^ m * p * ((1 - p) ^ (n - (m + 1)) * (1 - p)) * hch_r
+  exact mul_pos (mul_pos (pow_pos hp _) (pow_pos (sub_pos.mpr hq) _))
+    (by exact_mod_cast Nat.choose_pos hk)
 
-private lemma binMass_pos_of_le (n : ℕ) (p : ℝ) (hp0 : 0 < p) (hp1 : p < 1) {r : ℕ} (hr : r ≤ n) :
-    0 < binMass n p r := by
+private theorem bin_succ {n i : ℕ} {p : ℝ} (hp : 0 < p) (hq : p < 1)
+    (hi : i < n) :
+    binMass n p (i + 1) / binMass n p i =
+      (p * ((n : ℝ) - i)) / ((1 - p) * ((i : ℝ) + 1)) := by
+  have hch : (n.choose (i + 1) : ℝ) * ((i : ℝ) + 1) =
+      (n.choose i : ℝ) * ((n : ℝ) - i) := by
+    have h := congrArg (fun a : ℕ => (a : ℝ)) (Nat.choose_succ_right_eq n i)
+    simpa only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_sub hi.le] using h
+  have hs : n - i = n - (i + 1) + 1 := by omega
+  apply (div_eq_div_iff (bin_pos hp hq hi.le).ne'
+    (mul_pos (sub_pos.mpr hq) (by positivity)).ne').2
   unfold binMass
-  have h1p : 0 < 1 - p := by linarith
-  have hch : 0 < (n.choose r : ℝ) := by exact_mod_cast Nat.choose_pos hr
+  conv_rhs => rw [hs, pow_succ (1 - p)]
+  rw [pow_succ p]
+  calc
+    _ = (p ^ i * (1 - p) ^ (n - (i + 1)) * p * (1 - p)) *
+        ((n.choose (i + 1) : ℝ) * ((i : ℝ) + 1)) := by ring
+    _ = _ := by rw [hch]; ring
+
+private def adjusted (n : ℕ) (p : ℝ) (i : ℕ) : ℝ :=
+  Real.log (binMass n p i) + ((i : ℝ) - n * p) ^ 2 / (2 * ((n : ℝ) * p * (1 - p)))
+
+private def stepConstant (B : ℝ) : ℝ := 4 * (B + 1) ^ 2 + 1
+
+private theorem scaled_error {B μ t d : ℝ} (hB : 1 ≤ B) (hμ : 0 < μ)
+    (hs : 2 * (B + 1) ≤ Real.sqrt μ) (hd : μ ≤ d)
+    (ht : |t| ≤ (B + 1) * Real.sqrt μ) :
+    |t / d| ≤ 1 / 2 ∧ (t / d) ^ 2 ≤ (B + 1) ^ 2 / μ := by
+  have hspos := Real.sqrt_pos.2 hμ
+  have hdpos := hμ.trans_le hd
+  have hsq := Real.sq_sqrt hμ.le
+  have hB' : 0 ≤ B + 1 := by linarith
+  have hz : |t / d| ≤ (B + 1) / Real.sqrt μ := by
+    rw [abs_div, abs_of_pos hdpos, div_le_iff₀ hdpos]
+    calc
+      |t| ≤ (B + 1) * Real.sqrt μ := ht
+      _ = (B + 1) / Real.sqrt μ * (Real.sqrt μ) ^ 2 := by
+        field_simp [hspos.ne']
+      _ = (B + 1) / Real.sqrt μ * μ := by rw [hsq]
+      _ ≤ (B + 1) / Real.sqrt μ * d :=
+        mul_le_mul_of_nonneg_left hd (div_nonneg hB' hspos.le)
+  refine ⟨hz.trans ((div_le_iff₀ hspos).2 (by linarith)), ?_⟩
+  have hh := pow_le_pow_left₀ (abs_nonneg (t / d)) hz 2
+  simpa only [sq_abs, div_pow, hsq] using hh
+
+private theorem adjusted_step {n i : ℕ} {p B : ℝ} (hp : 0 < p)
+    (hp2 : p ≤ 1 / 2) (hi : i < n) (hB : 1 ≤ B)
+    (hs : 2 * (B + 1) ≤ Real.sqrt ((n : ℝ) * p))
+    (hw : |(i : ℝ) - (n : ℝ) * p| ≤ B * Real.sqrt ((n : ℝ) * p)) :
+    |adjusted n p (i + 1) - adjusted n p i| ≤ stepConstant B / ((n : ℝ) * p) := by
+  let μ : ℝ := n * p
+  let ν : ℝ := n * (1 - p)
+  have hn : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
+  have hq : 0 < 1 - p := by linarith
+  have hμ : 0 < μ := mul_pos hn hp
+  have hν : 0 < ν := mul_pos hn hq
+  have hμν : μ ≤ ν := mul_le_mul_of_nonneg_left (by linarith) hn.le
+  let u : ℝ := (μ - i) / ν
+  let w : ℝ := ((i : ℝ) + 1 - μ) / μ
+  have huw := scaled_error hB hμ hs hμν (t := μ - (i : ℝ)) (by
+    rw [abs_sub_comm]
+    exact hw.trans (by nlinarith [Real.sqrt_nonneg μ]))
+  have hww := scaled_error hB hμ hs le_rfl (t := (i : ℝ) + 1 - μ) (by
+    rw [show (i : ℝ) + 1 - μ = ((i : ℝ) - μ) + 1 by ring]
+    calc
+      _ ≤ |(i : ℝ) - μ| + |(1 : ℝ)| := abs_add_le _ _
+      _ ≤ (B + 1) * Real.sqrt μ := by
+        rw [abs_one]
+        change |(i : ℝ) - μ| ≤ B * Real.sqrt μ at hw
+        change 2 * (B + 1) ≤ Real.sqrt μ at hs
+        nlinarith)
+  change |u| ≤ 1 / 2 ∧ u ^ 2 ≤ _ at huw
+  change |w| ≤ 1 / 2 ∧ w ^ 2 ≤ _ at hww
+  have hu0 : 0 < 1 + u := by linarith [(abs_le.mp huw.1).1]
+  have hw0 : 0 < 1 + w := by linarith [(abs_le.mp hww.1).1]
+  have hratio : binMass n p (i + 1) / binMass n p i = (1 + u) / (1 + w) := by
+    rw [bin_succ hp (by linarith) hi]
+    dsimp [u, w, μ, ν] at *
+    field_simp [hn.ne', hp.ne', hq.ne'] <;> ring
+  have hlog : Real.log (binMass n p (i + 1)) - Real.log (binMass n p i) =
+      Real.log (1 + u) - Real.log (1 + w) := by
+    rw [← Real.log_div (bin_pos hp (by linarith) (by omega : i + 1 ≤ n)).ne'
+      (bin_pos hp (by linarith) hi.le).ne', hratio, Real.log_div hu0.ne' hw0.ne']
+  let δ : ℝ := (((i : ℝ) + 1 - μ) ^ 2 - ((i : ℝ) - μ) ^ 2) / (2 * (μ * (1 - p)))
+  have hδ : u - w + δ = 1 / (2 * ν) - 1 / (2 * μ) := by
+    dsimp [u, w, δ, μ, ν]
+    field_simp [hn.ne', hp.ne', hq.ne'] <;> ring
+  have hcorr : |u - w + δ| ≤ 1 / μ := by
+    rw [hδ, abs_of_nonpos (sub_nonpos.mpr (one_div_le_one_div_of_le (by positivity)
+      (mul_le_mul_of_nonneg_left hμν (by norm_num))))]
+    have hhalf : 1 / (2 * μ) ≤ 1 / μ :=
+      one_div_le_one_div_of_le hμ (by linarith)
+    linarith [show 0 ≤ 1 / (2 * ν) by positivity]
+  have heq : adjusted n p (i + 1) - adjusted n p i =
+      (Real.log (1 + u) - u) - (Real.log (1 + w) - w) + (u - w + δ) := by
+    calc
+      _ = (Real.log (binMass n p (i + 1)) - Real.log (binMass n p i)) + δ := by
+        simp only [adjusted, Nat.cast_add, Nat.cast_one, δ, μ, sub_div]
+        ring
+      _ = _ := by rw [hlog]; ring
+  rw [heq]
+  calc
+    _ ≤ |Real.log (1 + u) - u| + |Real.log (1 + w) - w| + |u - w + δ| := by
+      refine (abs_add_le _ _).trans (add_le_add ?_ le_rfl)
+      simpa only [sub_eq_add_neg, abs_neg] using
+        (abs_add_le (Real.log (1 + u) - u) (-(Real.log (1 + w) - w)))
+    _ ≤ 2 * u ^ 2 + 2 * w ^ 2 + 1 / μ :=
+      add_le_add (add_le_add (log_error huw.1) (log_error hww.1)) hcorr
+    _ ≤ 2 * ((B + 1) ^ 2 / μ) + 2 * ((B + 1) ^ 2 / μ) + 1 / μ :=
+      add_le_add (add_le_add (mul_le_mul_of_nonneg_left huw.2 (by norm_num : 0 ≤ (2 : ℝ)))
+        (mul_le_mul_of_nonneg_left hww.2 (by norm_num : 0 ≤ (2 : ℝ)))) le_rfl
+    _ = _ := by unfold stepConstant; ring
+
+private def coordConstant (B : ℝ) : ℝ := 2 * B * stepConstant B
+
+-- Telescoping the adjacent estimate across a central window.
+private theorem adjusted_interval {n a b : ℕ} {p B : ℝ} (hp : 0 < p)
+    (hp2 : p ≤ 1 / 2) (hn : 0 < n) (hB : 1 ≤ B)
+    (hs : 2 * (B + 1) ≤ Real.sqrt ((n : ℝ) * p))
+    (ha : |(a : ℝ) - n * p| ≤ B * Real.sqrt ((n : ℝ) * p))
+    (hb : |(b : ℝ) - n * p| ≤ B * Real.sqrt ((n : ℝ) * p)) (hab : a ≤ b) :
+    |adjusted n p b - adjusted n p a| ≤ coordConstant B / Real.sqrt ((n : ℝ) * p) := by
+  let μ : ℝ := n * p
+  let s := Real.sqrt μ
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hμ : 0 < μ := mul_pos hn' hp
+  have hμn : μ ≤ (n : ℝ) / 2 := by
+    simpa only [μ, div_eq_mul_inv, one_mul] using mul_le_mul_of_nonneg_left hp2 hn'.le
+  have hs0 : 0 < s := Real.sqrt_pos.2 hμ
+  have hs2 : s ^ 2 = μ := Real.sq_sqrt hμ.le
+  change 2 * (B + 1) ≤ s at hs
+  change |(a : ℝ) - μ| ≤ B * s at ha
+  change |(b : ℝ) - μ| ≤ B * s at hb
+  have hwidth : B * s ≤ μ / 2 := by
+    nlinarith [mul_nonneg hs0.le (show 0 ≤ s / 2 - B by linarith)]
+  have hbn : b ≤ n := by
+    have hb' := (abs_le.mp hb).2
+    have : (b : ℝ) ≤ n := by linarith
+    exact_mod_cast this
+  have hD : 0 ≤ stepConstant B := by unfold stepConstant; positivity
+  have htot : ∑ i ∈ Finset.Ico a b, (adjusted n p (i + 1) - adjusted n p i) =
+      adjusted n p b - adjusted n p a := by
+    rw [Finset.sum_Ico_eq_sub _ hab, Finset.sum_range_sub, Finset.sum_range_sub]
+    ring
+  rw [← htot]
+  calc
+    _ ≤ ∑ i ∈ Finset.Ico a b, |adjusted n p (i + 1) - adjusted n p i| :=
+      Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _i ∈ Finset.Ico a b, stepConstant B / μ := by
+      apply Finset.sum_le_sum
+      intro i hi
+      obtain ⟨hai, hib⟩ := Finset.mem_Ico.mp hi
+      have hai' : (a : ℝ) ≤ i := by exact_mod_cast hai
+      have hib' : (i : ℝ) ≤ b := by exact_mod_cast hib.le
+      have hw : |(i : ℝ) - μ| ≤ B * s :=
+        abs_le.mpr ⟨by linarith [(abs_le.mp ha).1], by linarith [(abs_le.mp hb).2]⟩
+      exact adjusted_step hp hp2 (hib.trans_le hbn) hB hs hw
+    _ = ((b : ℝ) - a) * (stepConstant B / μ) := by
+      rw [Finset.sum_const, nsmul_eq_mul, Nat.card_Ico, Nat.cast_sub hab]
+    _ ≤ (2 * B * s) * (stepConstant B / μ) := by
+      apply mul_le_mul_of_nonneg_right _ (div_nonneg hD hμ.le)
+      linarith [(abs_le.mp hb).2, (abs_le.mp ha).1]
+    _ = coordConstant B / s := by
+      unfold coordConstant
+      rw [← hs2]
+      field_simp [hs0.ne']
+
+private theorem adjusted_bound {n a b : ℕ} {p B : ℝ} (hp : 0 < p)
+    (hp2 : p ≤ 1 / 2) (hn : 0 < n) (hB : 1 ≤ B)
+    (hs : 2 * (B + 1) ≤ Real.sqrt ((n : ℝ) * p))
+    (ha : |(a : ℝ) - n * p| ≤ B * Real.sqrt ((n : ℝ) * p))
+    (hb : |(b : ℝ) - n * p| ≤ B * Real.sqrt ((n : ℝ) * p)) :
+    |adjusted n p a - adjusted n p b| ≤ coordConstant B / Real.sqrt ((n : ℝ) * p) := by
+  rcases le_total a b with h | h
+  · rw [abs_sub_comm]
+    exact adjusted_interval hp hp2 hn hB hs ha hb h
+  · exact adjusted_interval hp hp2 hn hB hs hb ha h
+
+private theorem prob_eq (j : ℕ) : prob j = 1 / (2 : ℝ) ^ (j + 1) := by
+  rw [prob, div_pow, one_pow]
+
+private theorem prob_pos (j : ℕ) : 0 < prob j := by
+  rw [prob_eq]
   positivity
 
-private lemma single_step_log_error (n : ℕ) (p : ℝ) (hp0 : 0 < p) (hp1 : p ≤ 1 / 2)
-    (M : ℝ) (hM : 1 ≤ M) (r : ℕ) (hr : r < n)
-    (hv_ge : 4 * M ≤ Real.sqrt ((n : ℝ) * p * (1 - p)))
-    (ht_le : |(r : ℝ) - (n : ℝ) * p| ≤ M * Real.sqrt ((n : ℝ) * p * (1 - p))) :
-    let v := (n : ℝ) * p * (1 - p)
-    |Real.log (binMass n p (r + 1) / binMass n p r) -
-      (-((((r + 1 : ℕ) : ℝ) - (n : ℝ) * p) ^ 2 - ((r : ℝ) - (n : ℝ) * p) ^ 2) / (2 * v))| ≤
-      (11 * M ^ 2) / v := by
-  intro v
-  have h1p : (1 / 2 : ℝ) ≤ 1 - p := by linarith
-  have hsqv_pos : 0 < Real.sqrt v := by linarith
-  have hv_pos : 0 < v := by
-    have : 0 < Real.sqrt v ^ 2 := sq_pos_of_pos hsqv_pos
-    rwa [Real.sq_sqrt (by dsimp [v]; positivity)] at this
-  have hsqv_sq : Real.sqrt v ^ 2 = v := Real.sq_sqrt hv_pos.le
-  have hnp_pos : 0 < (n : ℝ) * p := by
-    have : v = (n : ℝ) * p * (1 - p) := rfl
-    nlinarith
-  have hn1p_pos : 0 < (n : ℝ) * (1 - p) := by
-    have : v = (n : ℝ) * (1 - p) * p := by dsimp [v]; ring
-    nlinarith
-  let t : ℝ := (r : ℝ) - (n : ℝ) * p
-  have hratio : binMass n p (r + 1) / binMass n p r =
-      (1 - t / ((n : ℝ) * (1 - p))) / (1 + (t + 1) / ((n : ℝ) * p)) := by
-    have hmul := binMass_succ_mul n p r hr
-    have hbm_pos : 0 < binMass n p r := binMass_pos_of_le n p hp0 (by linarith) hr.le
-    have hden_pos : 0 < ((r + 1 : ℕ) : ℝ) * (1 - p) := by positivity
-    have h1 : binMass n p (r + 1) / binMass n p r =
-        ((n - r : ℕ) : ℝ) * p / (((r + 1 : ℕ) : ℝ) * (1 - p)) := by
-      rw [div_eq_div_iff hbm_pos.ne' hden_pos.ne']
-      linarith
-    rw [h1]
-    have hsub : ((n - r : ℕ) : ℝ) = (n : ℝ) - (r : ℝ) := Nat.cast_sub hr.le
-    rw [hsub]
-    have hnum_eq : 1 - t / ((n : ℝ) * (1 - p)) = ((n : ℝ) - (r : ℝ)) / ((n : ℝ) * (1 - p)) := by
-      dsimp [t]
-      have hne : (n : ℝ) * (1 - p) ≠ 0 := hn1p_pos.ne'
-      rw [one_sub_div hne]; ring
-    have hden_eq : 1 + (t + 1) / ((n : ℝ) * p) = ((r + 1 : ℕ) : ℝ) / ((n : ℝ) * p) := by
-      dsimp [t]
-      have hne : (n : ℝ) * p ≠ 0 := hnp_pos.ne'
-      rw [one_add_div hne]; push_cast; ring
-    rw [hnum_eq, hden_eq, div_div_div_eq]
-    have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-    have h1p_ne : 1 - p ≠ 0 := by linarith
-    have hr1_ne : ((r + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    field_simp
-  have hu1 : |-t / ((n : ℝ) * (1 - p))| ≤ 1 / 2 := by
-    rw [abs_div, abs_neg, abs_of_pos hn1p_pos, div_le_iff₀ hn1p_pos]
-    have hv_le_n1p : v ≤ (n : ℝ) * (1 - p) := by
-      dsimp [v]; nlinarith
-    calc |t| ≤ M * Real.sqrt v := ht_le
-      _ ≤ (Real.sqrt v / 4) * Real.sqrt v := mul_le_mul_of_nonneg_right (by linarith) hsqv_pos.le
-      _ = v / 4 := by rw [div_mul_eq_mul_div, ← sq, hsqv_sq]
-      _ ≤ (1 / 2) * ((n : ℝ) * (1 - p)) := by linarith
-  have hu2 : |(t + 1) / ((n : ℝ) * p)| ≤ 1 / 2 := by
-    rw [abs_div, abs_of_pos hnp_pos, div_le_iff₀ hnp_pos]
-    have hv_le_np : v ≤ (n : ℝ) * p := by
-      dsimp [v]; nlinarith
-    have ht1 : |t + 1| ≤ (M + 1) * Real.sqrt v := by
-      have habs : |t + 1| ≤ |t| + 1 := by simpa using abs_add_le t 1
-      have h1_le : 1 ≤ Real.sqrt v := by linarith
-      linarith
-    calc |t + 1| ≤ (M + 1) * Real.sqrt v := ht1
-      _ ≤ (Real.sqrt v / 2) * Real.sqrt v := mul_le_mul_of_nonneg_right (by linarith) hsqv_pos.le
-      _ = v / 2 := by rw [div_mul_eq_mul_div, ← sq, hsqv_sq]
-      _ ≤ (1 / 2) * ((n : ℝ) * p) := by linarith
-  have h1u1 : 0 < 1 - t / ((n : ℝ) * (1 - p)) := by
-    have h1 := (abs_le.mp hu1).1
-    rw [neg_div] at h1; linarith
-  have h1u2 : 0 < 1 + (t + 1) / ((n : ℝ) * p) := by
-    have := (abs_le.mp hu2).1; linarith
-  rw [hratio, Real.log_div h1u1.ne' h1u2.ne']
-  have he1 := abs_log_one_add_sub_le hu1
-  have he2 := abs_log_one_add_sub_le hu2
-  have hlin_id : -t / ((n : ℝ) * (1 - p)) - (t + 1) / ((n : ℝ) * p) -
-      (-((((r + 1 : ℕ) : ℝ) - (n : ℝ) * p) ^ 2 - ((r : ℝ) - (n : ℝ) * p) ^ 2) / (2 * v)) =
-      (p - 1 / 2) / v := by
-    have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-    have h1p_ne : 1 - p ≠ 0 := by linarith
-    dsimp [t, v]; push_cast; field_simp; ring
-  have hsub_eq : Real.log (1 - t / ((n : ℝ) * (1 - p))) - Real.log (1 + (t + 1) / ((n : ℝ) * p)) -
-      (-((((r + 1 : ℕ) : ℝ) - (n : ℝ) * p) ^ 2 - ((r : ℝ) - (n : ℝ) * p) ^ 2) / (2 * v)) =
-      (Real.log (1 + (-t / ((n : ℝ) * (1 - p)))) - (-t / ((n : ℝ) * (1 - p)))) -
-      (Real.log (1 + (t + 1) / ((n : ℝ) * p)) - (t + 1) / ((n : ℝ) * p)) +
-      (p - 1 / 2) / v := by
-    rw [← hlin_id]; ring_nf
-  rw [hsub_eq]
-  have htri : |Real.log (1 + -t / ((n : ℝ) * (1 - p))) - -t / ((n : ℝ) * (1 - p)) -
-      (Real.log (1 + (t + 1) / ((n : ℝ) * p)) - (t + 1) / ((n : ℝ) * p)) + (p - 1 / 2) / v| ≤
-      2 * (-t / ((n : ℝ) * (1 - p))) ^ 2 + 2 * ((t + 1) / ((n : ℝ) * p)) ^ 2 + |(p - 1 / 2) / v| := by
-    have h1 := abs_add_le
-      (Real.log (1 + -t / ((n : ℝ) * (1 - p))) - -t / ((n : ℝ) * (1 - p)) -
-        (Real.log (1 + (t + 1) / ((n : ℝ) * p)) - (t + 1) / ((n : ℝ) * p)))
-      ((p - 1 / 2) / v)
-    have h2 := abs_sub
-      (Real.log (1 + -t / ((n : ℝ) * (1 - p))) - -t / ((n : ℝ) * (1 - p)))
-      (Real.log (1 + (t + 1) / ((n : ℝ) * p)) - (t + 1) / ((n : ℝ) * p))
+private theorem prob_half (j : ℕ) : prob j ≤ 1 / 2 := by
+  rw [prob_eq]
+  exact one_div_le_one_div_of_le (by norm_num) (by
+    simpa using (pow_le_pow_right₀ (show (1 : ℝ) ≤ 2 by norm_num) (show 1 ≤ j + 1 by omega)))
+
+private theorem mode_dist (n j : ℕ) : |(mode n j : ℝ) - n * prob j| ≤ 1 := by
+  let d : ℕ := 2 ^ (j + 1)
+  let m := mode n j
+  have hd : 0 < d := by dsimp [d]; positivity
+  have hd' : 0 < (d : ℝ) := by exact_mod_cast hd
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hu : m * d ≤ n + 1 := Nat.div_mul_le_self _ _
+  have hl : n + 1 < (m + 1) * d := by
+    have hre := Nat.mod_add_div (n + 1) d
+    have hrem := Nat.mod_lt (n + 1) hd
+    change (n + 1) % d + d * m = n + 1 at hre
+    rw [Nat.add_mul, Nat.one_mul, Nat.mul_comm m d]
+    omega
+  have hu' : (m : ℝ) * d ≤ (n : ℝ) + 1 := by exact_mod_cast hu
+  have hl' : (n : ℝ) + 1 < ((m : ℝ) + 1) * d := by exact_mod_cast hl
+  have he : prob j = 1 / (d : ℝ) := by rw [prob_eq]; norm_cast
+  rw [he, mul_one_div]
+  change |(m : ℝ) - (n : ℝ) / d| ≤ 1
+  apply abs_le.mpr
+  constructor
+  · have hh : (n : ℝ) / d ≤ (m : ℝ) + 1 := (div_le_iff₀ hd').2 (by linarith)
     linarith
-  have hq1 : 2 * (-t / ((n : ℝ) * (1 - p))) ^ 2 ≤ 2 * M ^ 2 / v := by
-    have hv_le : v ≤ (n : ℝ) * (1 - p) := by dsimp [v]; nlinarith
-    have htsq : t ^ 2 ≤ M ^ 2 * v := by
-      have h1 : t ^ 2 ≤ (M * Real.sqrt v) ^ 2 :=
-        sq_le_sq.mpr (by rw [abs_of_pos (by positivity : 0 < M * Real.sqrt v)]; exact ht_le)
-      rwa [mul_pow, hsqv_sq] at h1
-    have hvsq : v ^ 2 ≤ ((n : ℝ) * (1 - p)) ^ 2 :=
-      pow_le_pow_left₀ hv_pos.le hv_le 2
-    rw [neg_div, neg_sq, div_pow, mul_div_assoc', div_le_div_iff₀ (sq_pos_of_pos hn1p_pos) hv_pos]
-    calc 2 * t ^ 2 * v ≤ 2 * (M ^ 2 * v) * v :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left htsq (by norm_num)) hv_pos.le
-      _ = 2 * M ^ 2 * v ^ 2 := by ring
-      _ ≤ 2 * M ^ 2 * ((n : ℝ) * (1 - p)) ^ 2 := mul_le_mul_of_nonneg_left hvsq (by positivity)
-  have hq2 : 2 * ((t + 1) / ((n : ℝ) * p)) ^ 2 ≤ 8 * M ^ 2 / v := by
-    have hv_le : v ≤ (n : ℝ) * p := by
-      dsimp [v]
-      calc (n : ℝ) * p * (1 - p) ≤ (n : ℝ) * p * 1 := mul_le_mul_of_nonneg_left (by linarith) hnp_pos.le
-        _ = (n : ℝ) * p := mul_one _
-    have ht1 : |t + 1| ≤ 2 * M * Real.sqrt v := by
-      have habs : |t + 1| ≤ |t| + 1 := by simpa using abs_add_le t 1
-      have h1_le : 1 ≤ M * Real.sqrt v :=
-        one_le_mul_of_one_le_of_one_le hM (by linarith)
-      linarith
-    have ht1sq : (t + 1) ^ 2 ≤ 4 * M ^ 2 * v := by
-      have h1 : (t + 1) ^ 2 ≤ (2 * M * Real.sqrt v) ^ 2 :=
-        sq_le_sq.mpr (by rw [abs_of_pos (by positivity : 0 < 2 * M * Real.sqrt v)]; exact ht1)
-      rw [mul_pow, mul_pow, hsqv_sq] at h1
-      linarith
-    have hvsq : v ^ 2 ≤ ((n : ℝ) * p) ^ 2 :=
-      pow_le_pow_left₀ hv_pos.le hv_le 2
-    rw [div_pow, mul_div_assoc', div_le_div_iff₀ (sq_pos_of_pos hnp_pos) hv_pos]
-    calc 2 * (t + 1) ^ 2 * v ≤ 2 * (4 * M ^ 2 * v) * v :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ht1sq (by norm_num)) hv_pos.le
-      _ = 8 * M ^ 2 * v ^ 2 := by ring
-      _ ≤ 8 * M ^ 2 * ((n : ℝ) * p) ^ 2 := mul_le_mul_of_nonneg_left hvsq (by positivity)
-  have hq3 : |(p - 1 / 2) / v| ≤ M ^ 2 / v := by
-    rw [abs_div, abs_of_pos hv_pos]
-    apply div_le_div_of_nonneg_right _ hv_pos.le
-    rw [abs_le]
-    have : (1 : ℝ) ≤ M ^ 2 := by nlinarith
-    constructor <;> linarith
-  calc _ ≤ 2 * (-t / ((n : ℝ) * (1 - p))) ^ 2 + 2 * ((t + 1) / ((n : ℝ) * p)) ^ 2 + |(p - 1 / 2) / v| := htri
-    _ ≤ 2 * M ^ 2 / v + 8 * M ^ 2 / v + M ^ 2 / v := by linarith
-    _ = 11 * M ^ 2 / v := by ring
-
-private lemma coord_log_error (n j : ℕ) (M : ℝ) (hM : 1 ≤ M) (k₁ k₀ : ℕ)
-    (hv_ge : 4 * M ≤ Real.sqrt (variance n j))
-    (hk₁_le : |(k₁ : ℝ) - (n : ℝ) * prob j| ≤ M * Real.sqrt (variance n j))
-    (hk₀_le : |(k₀ : ℝ) - (n : ℝ) * prob j| ≤ M * Real.sqrt (variance n j)) :
-    0 < binMass n (prob j) k₁ ∧ 0 < binMass n (prob j) k₀ ∧
-    |Real.log (binMass n (prob j) k₁ / binMass n (prob j) k₀) -
-      (-(1 / 2 : ℝ) * ((((k₁ : ℝ) - (n : ℝ) * prob j) ^ 2 -
-        ((k₀ : ℝ) - (n : ℝ) * prob j) ^ 2) / variance n j))| ≤
-      22 * M ^ 3 / Real.sqrt (variance n j) := by
-  let p := prob j
-  let v := variance n j
-  have hp0 : 0 < p := prob_pos j
-  have hp1 : p ≤ 1 / 2 := prob_le_half j
-  have h1p_nn : 0 ≤ 1 - p := by linarith
-  have hsqv_pos : 0 < Real.sqrt v := by linarith
-  have hv_pos : 0 < v := by
-    have : 0 < Real.sqrt v ^ 2 := sq_pos_of_pos hsqv_pos
-    rwa [Real.sq_sqrt (by dsimp [v, variance]; positivity)] at this
-  have hsqv_sq : Real.sqrt v ^ 2 = v := Real.sq_sqrt hv_pos.le
-  -- Show any r between min k₀ k₁ and max k₀ k₁ satisfies r ≤ n (and < n if < max)
-  have hbound_n : ∀ r : ℕ, |(r : ℝ) - (n : ℝ) * p| ≤ M * Real.sqrt v → r < n := by
-    intro r hr
-    have h1 : (r : ℝ) ≤ (n : ℝ) * p + M * Real.sqrt v := by linarith [(abs_le.mp hr).2]
-    have h2 : M * Real.sqrt v ≤ v / 4 := by
-      have : M * Real.sqrt v ≤ (Real.sqrt v / 4) * Real.sqrt v :=
-        mul_le_mul_of_nonneg_right (by linarith) hsqv_pos.le
-      rwa [div_mul_eq_mul_div, ← sq, hsqv_sq] at this
-    have hv_le : v ≤ (n : ℝ) * (1 - p) := by
-      dsimp [v, variance]
-      have hn1p : 0 ≤ (n : ℝ) * (1 - p) := by positivity
-      calc (n : ℝ) * p * (1 - p) = (n : ℝ) * (1 - p) * p := by ring
-        _ ≤ (n : ℝ) * (1 - p) * 1 := mul_le_mul_of_nonneg_left (by linarith) hn1p
-        _ = (n : ℝ) * (1 - p) := mul_one _
-    have hlt : (r : ℝ) < (n : ℝ) := by
-      have : (n : ℝ) * p + (n : ℝ) * (1 - p) = (n : ℝ) := by ring
-      have hn1p : 0 < (n : ℝ) * (1 - p) := by linarith
-      linarith
-    exact_mod_cast hlt
-  have hk₁_lt : k₁ < n := hbound_n k₁ hk₁_le
-  have hk₀_lt : k₀ < n := hbound_n k₀ hk₀_le
-  have hpos1 : 0 < binMass n p k₁ := binMass_pos_of_le n p hp0 (by linarith) hk₁_lt.le
-  have hpos0 : 0 < binMass n p k₀ := binMass_pos_of_le n p hp0 (by linarith) hk₀_lt.le
-  refine ⟨hpos1, hpos0, ?_⟩
-  -- Helper for a ≤ b
-  have hordered : ∀ a b : ℕ, a ≤ b →
-      |(a : ℝ) - (n : ℝ) * p| ≤ M * Real.sqrt v →
-      |(b : ℝ) - (n : ℝ) * p| ≤ M * Real.sqrt v →
-      |Real.log (binMass n p b / binMass n p a) -
-        (-(1 / 2 : ℝ) * ((((b : ℝ) - (n : ℝ) * p) ^ 2 - ((a : ℝ) - (n : ℝ) * p) ^ 2) / v))| ≤
-        22 * M ^ 3 / Real.sqrt v := by
-    intro a b hab ha hb
-    have htel_log : Real.log (binMass n p b / binMass n p a) =
-        ∑ r ∈ Finset.Ico a b, Real.log (binMass n p (r + 1) / binMass n p r) := by
-      have hpos : ∀ r ∈ Finset.Icc a b, 0 < binMass n p r := by
-        intro r hr
-        have hrb : r ≤ b := (Finset.mem_Icc.mp hr).2
-        exact binMass_pos_of_le n p hp0 (by linarith) (hrb.trans (hbound_n b hb).le)
-      obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
-      clear hab hb
-      induction d with
-      | zero => simp [div_self (hpos a (by simp)).ne']
-      | succ d ih =>
-        have hIco : Finset.Ico a (a + (d + 1)) = insert (a + d) (Finset.Ico a (a + d)) := by
-          ext x; simp [Finset.mem_Ico]; omega
-        rw [hIco, Finset.sum_insert (by simp)]
-        have hpa : 0 < binMass n p a := hpos a (by simp only [Finset.mem_Icc]; omega)
-        have hpd : 0 < binMass n p (a + d) := hpos (a + d) (by simp only [Finset.mem_Icc]; omega)
-        have hpd1 : 0 < binMass n p (a + d + 1) := hpos (a + d + 1) (by simp only [Finset.mem_Icc]; omega)
-        have hih := ih (fun r hr => hpos r (by simp only [Finset.mem_Icc] at hr ⊢; omega))
-        rw [← hih, ← Real.log_mul (div_pos hpd1 hpd).ne' (div_pos hpd hpa).ne']
-        congr 1; rw [show a + (d + 1) = a + d + 1 by omega]; field_simp
-    have htel_quad : -(1 / 2 : ℝ) * ((((b : ℝ) - (n : ℝ) * p) ^ 2 - ((a : ℝ) - (n : ℝ) * p) ^ 2) / v) =
-        ∑ r ∈ Finset.Ico a b,
-          (-((((r + 1 : ℕ) : ℝ) - (n : ℝ) * p) ^ 2 - ((r : ℝ) - (n : ℝ) * p) ^ 2) / (2 * v)) := by
-      obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
-      clear hab hb htel_log
-      induction d with
-      | zero => simp
-      | succ d ih =>
-        have hIco : Finset.Ico a (a + (d + 1)) = insert (a + d) (Finset.Ico a (a + d)) := by
-          ext x; simp [Finset.mem_Ico]; omega
-        rw [hIco, Finset.sum_insert (by simp), ← ih]
-        push_cast; ring
-    rw [htel_log, htel_quad, ← Finset.sum_sub_distrib]
-    have hstep_sum : |∑ r ∈ Finset.Ico a b,
-        (Real.log (binMass n p (r + 1) / binMass n p r) -
-          (-((((r + 1 : ℕ) : ℝ) - (n : ℝ) * p) ^ 2 - ((r : ℝ) - (n : ℝ) * p) ^ 2) / (2 * v)))| ≤
-        ∑ _r ∈ Finset.Ico a b, (11 * M ^ 2 / v) := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun r hr => ?_)
-      have hra : a ≤ r := (Finset.mem_Ico.mp hr).1
-      have hrb : r < b := (Finset.mem_Ico.mp hr).2
-      have hrt : |(r : ℝ) - (n : ℝ) * p| ≤ M * Real.sqrt v := by
-        rw [abs_le] at ha hb ⊢
-        have hra' : (a : ℝ) ≤ (r : ℝ) := by exact_mod_cast hra
-        have hrb' : (r : ℝ) ≤ (b : ℝ) := by exact_mod_cast hrb.le
-        exact ⟨by linarith, by linarith⟩
-      exact single_step_log_error n p hp0 hp1 M hM r (hbound_n r hrt) hv_ge hrt
-    rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul] at hstep_sum
-    have hba : ((b - a : ℕ) : ℝ) ≤ 2 * M * Real.sqrt v := by
-      rw [Nat.cast_sub hab]
-      rw [abs_le] at ha hb
-      linarith
-    calc _ ≤ ((b - a : ℕ) : ℝ) * (11 * M ^ 2 / v) := hstep_sum
-      _ ≤ (2 * M * Real.sqrt v) * (11 * M ^ 2 / v) :=
-          mul_le_mul_of_nonneg_right hba (by positivity)
-      _ = 22 * M ^ 3 / Real.sqrt v := by
-          rw [mul_div_assoc', div_eq_div_iff hv_pos.ne' hsqv_pos.ne']
-          linear_combination (22 * M ^ 3) * hsqv_sq
-  rcases le_total k₀ k₁ with h01 | h10
-  · exact hordered k₀ k₁ h01 hk₀_le hk₁_le
-  · have h := hordered k₁ k₀ h10 hk₁_le hk₀_le
-    have hneg : Real.log (binMass n p k₁ / binMass n p k₀) -
-        (-(1 / 2 : ℝ) * ((((k₁ : ℝ) - (n : ℝ) * p) ^ 2 - ((k₀ : ℝ) - (n : ℝ) * p) ^ 2) / v)) =
-        -(Real.log (binMass n p k₀ / binMass n p k₁) -
-          (-(1 / 2 : ℝ) * ((((k₀ : ℝ) - (n : ℝ) * p) ^ 2 - ((k₁ : ℝ) - (n : ℝ) * p) ^ 2) / v))) := by
-      rw [Real.log_div hpos1.ne' hpos0.ne', Real.log_div hpos0.ne' hpos1.ne']
-      ring
-    rw [hneg, abs_neg]
-    exact h
-
-theorem central_ratio_bound (A : ℝ) (hA : 0 < A) :
-    ∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in atTop,
-      ∀ k : ℕ → ℕ, central n A k →
-        |(cylinder n prob k (dim n) / cylinder n prob (mode n) (dim n)) /
-          gaussRatio n k - 1| ≤ C / Real.sqrt (Real.sqrt (n : ℝ)) := by
-  let M : ℝ := max A 1
-  have hM1 : 1 ≤ M := le_max_right A 1
-  have hAM : A ≤ M := le_max_left A 1
-  let K : ℝ := 22 * M ^ 3 * 8
-  have hK_pos : 0 < K := by positivity
-  refine ⟨2 * K, by positivity, ?_⟩
-  -- Pick N₀ so that for n ≥ N₀:
-  -- 1) √(√n / 2) ≥ 4 * M (i.e. n ≥ 2 * (4 * M)^4)
-  -- 2) K / √√n ≤ 1 / 2 (i.e. n ≥ (2 * K)^4)
-  let N₀ : ℕ := max 16 (max (⌈4 * (4 * M) ^ 4⌉₊ + 1) (⌈(2 * K) ^ 4⌉₊ + 1))
-  filter_upwards [Filter.eventually_ge_atTop N₀] with n hn
-  have hn16 : 16 ≤ n := le_trans (le_max_left _ _) hn
-  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hsqn_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr hn_pos
-  have hqtn_pos : 0 < Real.sqrt (Real.sqrt (n : ℝ)) := Real.sqrt_pos.mpr hsqn_pos
-  have h4M : 4 * M ≤ Real.sqrt (Real.sqrt (n : ℝ) / 2) := by
-    have h1 : 4 * (4 * M) ^ 4 ≤ (n : ℝ) := by
-      have : ⌈4 * (4 * M) ^ 4⌉₊ ≤ n := le_trans (le_trans (by omega) (le_max_left _ _))
-        (le_trans (le_max_right _ _) hn)
-      exact (Nat.le_ceil _).trans (by exact_mod_cast this)
-    have h2 : (4 * M) ^ 2 ≤ Real.sqrt (n : ℝ) / 2 := by
-      have hsq : (2 * (4 * M) ^ 2) ^ 2 ≤ (n : ℝ) := by nlinarith
-      have hrt : 2 * (4 * M) ^ 2 ≤ Real.sqrt (n : ℝ) := by
-        calc 2 * (4 * M) ^ 2 = Real.sqrt ((2 * (4 * M) ^ 2) ^ 2) := (Real.sqrt_sq (by positivity)).symm
-          _ ≤ Real.sqrt (n : ℝ) := Real.sqrt_le_sqrt hsq
-      linarith
-    calc 4 * M = Real.sqrt ((4 * M) ^ 2) := (Real.sqrt_sq (by positivity)).symm
-      _ ≤ Real.sqrt (Real.sqrt (n : ℝ) / 2) := Real.sqrt_le_sqrt h2
-  have hK_half : K / Real.sqrt (Real.sqrt (n : ℝ)) ≤ 1 / 2 := by
-    have h1 : (2 * K) ^ 4 ≤ (n : ℝ) := by
-      have : ⌈(2 * K) ^ 4⌉₊ ≤ n := le_trans (le_trans (by omega) (le_max_right _ _))
-        (le_trans (le_max_right _ _) hn)
-      exact (Nat.le_ceil _).trans (by exact_mod_cast this)
-    have h2 : (2 * K) ^ 2 ≤ Real.sqrt (n : ℝ) := by
-      calc (2 * K) ^ 2 = Real.sqrt (((2 * K) ^ 2) ^ 2) := (Real.sqrt_sq (by positivity)).symm
-        _ ≤ Real.sqrt (n : ℝ) := Real.sqrt_le_sqrt (by linarith)
-    have h3 : 2 * K ≤ Real.sqrt (Real.sqrt (n : ℝ)) := by
-      calc 2 * K = Real.sqrt ((2 * K) ^ 2) := (Real.sqrt_sq (by positivity)).symm
-        _ ≤ Real.sqrt (Real.sqrt (n : ℝ)) := Real.sqrt_le_sqrt h2
-    rw [div_le_iff₀ hqtn_pos]
+  · have hh : (m : ℝ) ≤ ((n : ℝ) / d) + 1 := by
+      have hh : (m : ℝ) ≤ ((n : ℝ) + d) / d := (le_div_iff₀ hd').2 (by linarith)
+      rwa [add_div, div_self hd'.ne'] at hh
     linarith
-  have h2dim_le : (2 : ℝ) ^ (dim n) ≤ Real.sqrt (n : ℝ) := by
-    have h1 : 2 * dim n ≤ Nat.log 2 n := Nat.mul_div_le (Nat.log 2 n) 2
-    have h2 : 2 ^ (2 * dim n) ≤ n := (Nat.pow_le_pow_right (by norm_num) h1).trans (Nat.pow_log_le_self 2 (by omega))
-    have h2r : ((2 : ℝ) ^ dim n) ^ 2 ≤ (n : ℝ) := by
-      rw [← pow_mul, mul_comm]; exact_mod_cast h2
-    calc (2 : ℝ) ^ dim n = Real.sqrt (((2 : ℝ) ^ dim n) ^ 2) := (Real.sqrt_sq (by positivity)).symm
-      _ ≤ Real.sqrt (n : ℝ) := Real.sqrt_le_sqrt h2r
-  intro k hcent
-  have hvar_ge : ∀ j < dim n, Real.sqrt (n : ℝ) / 2 ≤ variance n j := by
-    intro j hj
-    have hpow : (2 : ℝ) ^ (j + 1) ≤ (2 : ℝ) ^ dim n :=
-      pow_le_pow_right₀ (by norm_num) (by omega)
-    have h2le : (2 : ℝ) ^ (j + 1) ≤ Real.sqrt (n : ℝ) := hpow.trans h2dim_le
-    have hnp : Real.sqrt (n : ℝ) ≤ (n : ℝ) * prob j := by
-      unfold prob
-      rw [one_div_pow, mul_one_div, le_div_iff₀ (by positivity)]
-      calc Real.sqrt (n : ℝ) * (2 : ℝ) ^ (j + 1)
-          ≤ Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ) := mul_le_mul_of_nonneg_left h2le hsqn_pos.le
-        _ = (n : ℝ) := Real.mul_self_sqrt hn_pos.le
-    unfold variance
-    have h1p : (1 / 2 : ℝ) ≤ 1 - prob j := by linarith [prob_le_half j]
-    nlinarith
-  have hcoord : ∀ j < dim n,
-      0 < binMass n (prob j) (k j) ∧ 0 < binMass n (prob j) (mode n j) ∧
-      |Real.log (binMass n (prob j) (k j) / binMass n (prob j) (mode n j)) -
-        (-(1 / 2 : ℝ) * ((((k j : ℝ) - (n : ℝ) * prob j) ^ 2 -
-          ((mode n j : ℝ) - (n : ℝ) * prob j) ^ 2) / variance n j))| ≤
-        22 * M ^ 3 / Real.sqrt (variance n j) := by
-    intro j hj
-    have hv_ge : 4 * M ≤ Real.sqrt (variance n j) :=
-      h4M.trans (Real.sqrt_le_sqrt (hvar_ge j hj))
-    have hk_le : |(k j : ℝ) - (n : ℝ) * prob j| ≤ M * Real.sqrt (variance n j) :=
-      (hcent j hj).trans (mul_le_mul_of_nonneg_right hAM (Real.sqrt_nonneg _))
-    have hmode_le : |(mode n j : ℝ) - (n : ℝ) * prob j| ≤ M * Real.sqrt (variance n j) := by
-      have h1 : |(mode n j : ℝ) - (n : ℝ) * prob j| ≤ 1 := by
-        have hlo : (mode n j : ℝ) * (2 : ℝ) ^ (j + 1) ≤ (n : ℝ) + 1 := by
-          exact_mod_cast Nat.div_mul_le_self (n + 1) (2 ^ (j + 1))
-        have hhi : (n : ℝ) + 1 < ((mode n j : ℝ) + 1) * (2 : ℝ) ^ (j + 1) := by
-          exact_mod_cast (Nat.div_lt_iff_lt_mul (by positivity)).mp (Nat.lt_succ_self (mode n j))
-        have hp2 : prob j * (2 : ℝ) ^ (j + 1) = 1 := by unfold prob; rw [← mul_pow]; norm_num
-        have h2pos : (0 : ℝ) < (2 : ℝ) ^ (j + 1) := by positivity
-        have h2ge1 : (1 : ℝ) ≤ (2 : ℝ) ^ (j + 1) := one_le_pow₀ (by norm_num)
-        rw [abs_le]
-        constructor <;> nlinarith
-      have hsq1 : (1 : ℝ) ≤ M * Real.sqrt (variance n j) := by nlinarith
+
+private theorem dim_pow {n : ℕ} (hn : 0 < n) : (2 : ℝ) ^ (dim n) ≤ Real.sqrt n := by
+  have h : 2 * dim n ≤ Nat.log 2 n := by unfold dim; omega
+  have hd : (2 : ℕ) ^ (2 * dim n) ≤ n :=
+    (Nat.pow_le_pow_right (by decide : 0 < (2 : ℕ)) h).trans
+      (Nat.pow_log_le_self 2 hn.ne')
+  apply (sq_le_sq₀ (by positivity) (Real.sqrt_nonneg _)).1
+  rw [Real.sq_sqrt (Nat.cast_nonneg n), ← pow_mul, Nat.mul_comm (dim n) 2]
+  exact_mod_cast hd
+
+private theorem mean_ge {n j : ℕ} (hn : 0 < n) (hj : j < dim n) :
+    Real.sqrt n ≤ (n : ℝ) * prob j := by
+  rw [prob_eq, mul_one_div]
+  apply (le_div_iff₀ (by positivity : 0 < (2 : ℝ) ^ (j + 1))).2
+  calc
+    _ ≤ Real.sqrt n * Real.sqrt n := mul_le_mul_of_nonneg_left
+      ((pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega : j + 1 ≤ dim n)).trans
+        (dim_pow hn)) (Real.sqrt_nonneg _)
+    _ = _ := Real.mul_self_sqrt (Nat.cast_nonneg n)
+
+private theorem geom_bound (d : ℕ) :
+    ∑ j ∈ Finset.range d, Real.sqrt 2 ^ (j + 1) ≤ 4 * Real.sqrt 2 ^ d := by
+  have hr0 : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg _
+  have hr2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hr : 4 / 3 ≤ Real.sqrt 2 := by
+    apply (sq_le_sq₀ (by norm_num) hr0).1
+    rw [hr2]
+    norm_num
+  induction d with
+  | zero => simp
+  | succ d ih =>
+      rw [Finset.sum_range_succ]
+      have hm := mul_le_mul_of_nonneg_right hr (pow_nonneg hr0 d)
+      rw [pow_succ (Real.sqrt 2) d]
       linarith
-    exact coord_log_error n j M hM1 (k j) (mode n j) hv_ge hk_le hmode_le
-  -- Express (cylinder k / cylinder mode) / gaussRatio = exp E
-  let E : ℝ := ∑ j ∈ Finset.range (dim n),
-    (Real.log (binMass n (prob j) (k j) / binMass n (prob j) (mode n j)) -
-      (-(1 / 2 : ℝ) * ((((k j : ℝ) - (n : ℝ) * prob j) ^ 2 -
-        ((mode n j : ℝ) - (n : ℝ) * prob j) ^ 2) / variance n j)))
-  have hexp_eq : (cylinder n prob k (dim n) / cylinder n prob (mode n) (dim n)) / gaussRatio n k =
-      Real.exp E := by
-    unfold cylinder gaussRatio
-    rw [← Finset.prod_div_distrib]
-    have hprod_pos : ∀ j ∈ Finset.range (dim n),
-        0 < binMass n (prob j) (k j) / binMass n (prob j) (mode n j) := by
-      intro j hj
-      exact div_pos (hcoord j (Finset.mem_range.mp hj)).1 (hcoord j (Finset.mem_range.mp hj)).2.1
-    have hprod_eq : ∏ j ∈ Finset.range (dim n), (binMass n (prob j) (k j) / binMass n (prob j) (mode n j)) =
-        Real.exp (∑ j ∈ Finset.range (dim n),
-          Real.log (binMass n (prob j) (k j) / binMass n (prob j) (mode n j))) := by
-      rw [Real.exp_sum]
-      apply Finset.prod_congr rfl
-      intro j hj
-      exact (Real.exp_log (hprod_pos j hj)).symm
-    rw [hprod_eq, ← Real.exp_sub]
-    congr 1
-    dsimp [E]
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
-  -- Bound |E| ≤ K / √√n
-  have hE_le : |E| ≤ K / Real.sqrt (Real.sqrt (n : ℝ)) := by
-    have h1 : |E| ≤ ∑ j ∈ Finset.range (dim n), (22 * M ^ 3 / Real.sqrt (variance n j)) :=
-      (Finset.abs_sum_le_sum_abs _ _).trans
-        (Finset.sum_le_sum fun j hj => (hcoord j (Finset.mem_range.mp hj)).2.2)
-    have hterm : ∀ j ∈ Finset.range (dim n),
-        22 * M ^ 3 / Real.sqrt (variance n j) ≤
-          (22 * M ^ 3 * Real.sqrt 2 / Real.sqrt (n : ℝ)) * (Real.sqrt 2) ^ (j + 1) := by
-      intro j hj
-      have hv_lo : (n : ℝ) / (2 * (2 : ℝ) ^ (j + 1)) ≤ variance n j := by
-        have h1p : (1 / 2 : ℝ) ≤ 1 - prob j := by linarith [prob_le_half j]
-        unfold variance
-        have hp_eq : prob j = ((2 : ℝ) ^ (j + 1))⁻¹ := by unfold prob; rw [one_div_pow, one_div]
-        rw [hp_eq] at h1p ⊢
-        have h2pos : (0 : ℝ) < (2 : ℝ) ^ (j + 1) := by positivity
-        rw [div_le_iff₀ (by positivity)]
-        have : (n : ℝ) * ((2 : ℝ) ^ (j + 1))⁻¹ * (1 - ((2 : ℝ) ^ (j + 1))⁻¹) * (2 * (2 : ℝ) ^ (j + 1)) =
-            2 * (n : ℝ) * (1 - ((2 : ℝ) ^ (j + 1))⁻¹) := by field_simp
-        rw [this]
-        nlinarith
-      have hsqv_lo : Real.sqrt (n : ℝ) / (Real.sqrt 2 * (Real.sqrt 2) ^ (j + 1)) ≤ Real.sqrt (variance n j) := by
-        have h2pow : ((Real.sqrt 2) ^ (j + 1)) ^ 2 = (2 : ℝ) ^ (j + 1) := by
-          rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt (by norm_num)]
-        have hden : Real.sqrt (2 * (2 : ℝ) ^ (j + 1)) = Real.sqrt 2 * (Real.sqrt 2) ^ (j + 1) := by
-          rw [Real.sqrt_mul (by norm_num), ← h2pow, Real.sqrt_sq (by positivity)]
-        rw [← hden, ← Real.sqrt_div hn_pos.le]
-        exact Real.sqrt_le_sqrt hv_lo
-      have hsqv_pos : 0 < Real.sqrt (variance n j) := by
-        have := hvar_ge j (Finset.mem_range.mp hj)
-        exact Real.sqrt_pos.mpr (by linarith)
-      have hlo_pos : 0 < Real.sqrt (n : ℝ) / (Real.sqrt 2 * (Real.sqrt 2) ^ (j + 1)) := by positivity
-      calc 22 * M ^ 3 / Real.sqrt (variance n j)
-          ≤ 22 * M ^ 3 / (Real.sqrt (n : ℝ) / (Real.sqrt 2 * (Real.sqrt 2) ^ (j + 1))) :=
-            div_le_div_of_nonneg_left (by positivity) hlo_pos hsqv_lo
-        _ = (22 * M ^ 3 * Real.sqrt 2 / Real.sqrt (n : ℝ)) * (Real.sqrt 2) ^ (j + 1) := by
-            field_simp
-    have h2 : |E| ≤ (22 * M ^ 3 * Real.sqrt 2 / Real.sqrt (n : ℝ)) *
-        ∑ j ∈ Finset.range (dim n), (Real.sqrt 2) ^ (j + 1) := by
-      calc |E| ≤ ∑ j ∈ Finset.range (dim n), (22 * M ^ 3 / Real.sqrt (variance n j)) := h1
-        _ ≤ ∑ j ∈ Finset.range (dim n), ((22 * M ^ 3 * Real.sqrt 2 / Real.sqrt (n : ℝ)) * (Real.sqrt 2) ^ (j + 1)) :=
-            Finset.sum_le_sum hterm
-        _ = _ := by rw [← Finset.mul_sum]
-    have hgeom : ∑ j ∈ Finset.range (dim n), (Real.sqrt 2) ^ (j + 1) ≤ 4 * Real.sqrt (Real.sqrt (n : ℝ)) := by
-      have hsum : (Real.sqrt 2 - 1) * ∑ j ∈ Finset.range (dim n), (Real.sqrt 2) ^ (j + 1) =
-          Real.sqrt 2 * ((Real.sqrt 2) ^ dim n - 1) := by
-        induction dim n with
-        | zero => simp
-        | succ d ih =>
-          rw [Finset.sum_range_succ, mul_add, ih, pow_succ (Real.sqrt 2) d]
-          ring
-      have hrt2_gt : (1.4 : ℝ) ≤ Real.sqrt 2 := by
-        have : (1.4 : ℝ) ^ 2 ≤ 2 := by norm_num
-        calc (1.4 : ℝ) = Real.sqrt ((1.4 : ℝ) ^ 2) := (Real.sqrt_sq (by norm_num)).symm
-          _ ≤ Real.sqrt 2 := Real.sqrt_le_sqrt this
-      have hrt2_lt : Real.sqrt 2 ≤ (1.5 : ℝ) := by
-        have : (2 : ℝ) ≤ (1.5 : ℝ) ^ 2 := by norm_num
-        calc Real.sqrt 2 ≤ Real.sqrt ((1.5 : ℝ) ^ 2) := Real.sqrt_le_sqrt this
-          _ = 1.5 := Real.sqrt_sq (by norm_num)
-      have hpow_le : (Real.sqrt 2) ^ dim n ≤ Real.sqrt (Real.sqrt (n : ℝ)) := by
-        have hsq : ((Real.sqrt 2) ^ dim n) ^ 2 = (2 : ℝ) ^ dim n := by
-          rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt (by norm_num)]
-        calc (Real.sqrt 2) ^ dim n = Real.sqrt (((Real.sqrt 2) ^ dim n) ^ 2) := (Real.sqrt_sq (by positivity)).symm
-          _ = Real.sqrt ((2 : ℝ) ^ dim n) := by rw [hsq]
-          _ ≤ Real.sqrt (Real.sqrt (n : ℝ)) := Real.sqrt_le_sqrt h2dim_le
-      nlinarith
-    have hrt2_le2 : Real.sqrt 2 ≤ 2 := by
-      calc Real.sqrt 2 ≤ Real.sqrt (2 ^ 2) := Real.sqrt_le_sqrt (by norm_num)
-        _ = 2 := Real.sqrt_sq (by norm_num)
-    calc |E| ≤ (22 * M ^ 3 * Real.sqrt 2 / Real.sqrt (n : ℝ)) * (4 * Real.sqrt (Real.sqrt (n : ℝ))) :=
-          h2.trans (mul_le_mul_of_nonneg_left hgeom (by positivity))
-      _ ≤ (22 * M ^ 3 * 2 / Real.sqrt (n : ℝ)) * (4 * Real.sqrt (Real.sqrt (n : ℝ))) := by
-          apply mul_le_mul_of_nonneg_right _ (by positivity)
-          apply div_le_div_of_nonneg_right _ hsqn_pos.le
-          nlinarith [show (0 : ℝ) ≤ M ^ 3 by positivity]
-      _ = K / Real.sqrt (Real.sqrt (n : ℝ)) := by
-          dsimp [K]
-          have hsq : Real.sqrt (Real.sqrt (n : ℝ)) ^ 2 = Real.sqrt (n : ℝ) := Real.sq_sqrt hsqn_pos.le
-          rw [div_mul_eq_mul_div, div_eq_div_iff hsqn_pos.ne' hqtn_pos.ne']
-          linear_combination (22 * M ^ 3 * 8) * hsq
-  rw [hexp_eq]
-  have hE_half : |E| ≤ 1 / 2 := hE_le.trans hK_half
-  calc |Real.exp E - 1| ≤ 2 * |E| := abs_exp_sub_one_le hE_half
-    _ ≤ 2 * (K / Real.sqrt (Real.sqrt (n : ℝ))) := by linarith
-    _ = 2 * K / Real.sqrt (Real.sqrt (n : ℝ)) := by ring
 
-end Mo190458H4
+private theorem sum_recip_sqrt {n : ℕ} (hn : 0 < n) :
+    ∑ j ∈ Finset.range (dim n), 1 / Real.sqrt ((n : ℝ) * prob j) ≤
+      4 / Real.sqrt (Real.sqrt n) := by
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hs := Real.sqrt_pos.2 hn'
+  have ht := Real.sqrt_pos.2 hs
+  have hr (j : ℕ) : Real.sqrt ((n : ℝ) * prob j) = Real.sqrt n / Real.sqrt 2 ^ (j + 1) := by
+    have he : (Real.sqrt 2 ^ (j + 1)) ^ 2 = (2 : ℝ) ^ (j + 1) := by
+      rw [← pow_mul, Nat.mul_comm (j + 1) 2, pow_mul, Real.sq_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
+    rw [prob_eq, mul_one_div, Real.sqrt_div (Nat.cast_nonneg n), ← he, Real.sqrt_sq (by positivity)]
+  simp_rw [hr, one_div_div]
+  rw [← show (∑ j ∈ Finset.range (dim n), Real.sqrt 2 ^ (j + 1)) / Real.sqrt n =
+      (∑ j ∈ Finset.range (dim n), Real.sqrt 2 ^ (j + 1) / Real.sqrt n) by
+    simp only [div_eq_mul_inv, Finset.sum_mul]]
+  have hh : Real.sqrt 2 ^ dim n ≤ Real.sqrt (Real.sqrt n) := by
+    apply (sq_le_sq₀ (by positivity) ht.le).1
+    rw [Real.sq_sqrt hs.le, ← pow_mul, Nat.mul_comm (dim n) 2, pow_mul,
+      Real.sq_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
+    exact dim_pow hn
+  calc
+    _ ≤ (4 * Real.sqrt 2 ^ dim n) / Real.sqrt n :=
+      div_le_div_of_nonneg_right (geom_bound _) hs.le
+    _ ≤ (4 * Real.sqrt (Real.sqrt n)) / Real.sqrt n :=
+      div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hh (by norm_num)) hs.le
+    _ = _ := by
+      apply (div_eq_div_iff hs.ne' ht.ne').2
+      rw [mul_assoc, Real.mul_self_sqrt hs.le]
 
-theorem OMA.solution : OMA.R_mo_190458_R1.H4 :=
-  Mo190458H4.central_ratio_bound
+private theorem window_le {n k : ℕ} {p B : ℝ} (hp : 0 < p) (hp2 : p ≤ 1 / 2)
+    (hn : 0 < n) (hs : 2 * (B + 1) ≤ Real.sqrt ((n : ℝ) * p))
+    (hw : |(k : ℝ) - n * p| ≤ B * Real.sqrt ((n : ℝ) * p)) : k ≤ n := by
+  let μ : ℝ := n * p
+  let s := Real.sqrt μ
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hμ : 0 < μ := mul_pos hn' hp
+  have hμn : μ ≤ (n : ℝ) / 2 := by
+    simpa only [μ, div_eq_mul_inv, one_mul] using mul_le_mul_of_nonneg_left hp2 hn'.le
+  have hs2 : s ^ 2 = μ := Real.sq_sqrt hμ.le
+  have hs0 : 0 ≤ s := Real.sqrt_nonneg μ
+  change 2 * (B + 1) ≤ s at hs
+  change |(k : ℝ) - μ| ≤ B * s at hw
+  have hwidth : B * s ≤ μ / 2 := by
+    nlinarith [mul_nonneg hs0 (show 0 ≤ s / 2 - B by linarith)]
+  have hh : (k : ℝ) ≤ (n : ℝ) := by linarith [(abs_le.mp hw).2]
+  exact_mod_cast hh
+
+private theorem log_comparison {n : ℕ} (k : ℕ → ℕ)
+    (hk : ∀ j < dim n, k j ≤ n) (hm : ∀ j < dim n, mode n j ≤ n) :
+    (cylinder n prob k (dim n) / cylinder n prob (mode n) (dim n)) / gaussRatio n k =
+      Real.exp (∑ j ∈ Finset.range (dim n),
+        (adjusted n (prob j) (k j) - adjusted n (prob j) (mode n j))) := by
+  have hk' : ∀ j ∈ Finset.range (dim n), 0 < binMass n (prob j) (k j) := by
+    intro j hj
+    exact bin_pos (prob_pos j) ((prob_half j).trans_lt (by norm_num)) (hk j (Finset.mem_range.mp hj))
+  have hm' : ∀ j ∈ Finset.range (dim n), 0 < binMass n (prob j) (mode n j) := by
+    intro j hj
+    exact bin_pos (prob_pos j) ((prob_half j).trans_lt (by norm_num)) (hm j (Finset.mem_range.mp hj))
+  have hK : 0 < cylinder n prob k (dim n) := Finset.prod_pos hk'
+  have hM : 0 < cylinder n prob (mode n) (dim n) := Finset.prod_pos hm'
+  have hG : 0 < gaussRatio n k := Real.exp_pos _
+  rw [← Real.exp_log (div_pos (div_pos hK hM) hG)]
+  congr 1
+  rw [Real.log_div (div_pos hK hM).ne' hG.ne', Real.log_div hK.ne' hM.ne', gaussRatio, Real.log_exp]
+  unfold cylinder
+  rw [Real.log_prod (fun j hj => (hk' j hj).ne'), Real.log_prod (fun j hj => (hm' j hj).ne'),
+    Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro j _
+  unfold adjusted variance
+  simp only [div_eq_mul_inv, mul_inv_rev]
+  ring
+
+end
+end OMAH4
+
+open OMAH4 in
+theorem OMA.solution : OMA.R_mo_190458_R1.H4 := by
+  intro A hA
+  let B := A + 1
+  let K := coordConstant B
+  let L := 4 * K
+  have hB : 1 ≤ B := by dsimp [B]; linarith
+  have hK : 0 < K := by dsimp [K, coordConstant, stepConstant]; positivity
+  have hL : 0 < L := by dsimp [L]; positivity
+  refine ⟨2 * L, by positivity, ?_⟩
+  have hT : Tendsto (fun n : ℕ => Real.sqrt (Real.sqrt (n : ℝ))) atTop atTop :=
+    Real.tendsto_sqrt_atTop.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+  have hLarge : ∀ᶠ n : ℕ in atTop, max (2 * (B + 1)) L ≤ Real.sqrt (Real.sqrt (n : ℝ)) :=
+    hT.eventually (eventually_ge_atTop _)
+  filter_upwards [eventually_ge_atTop (1 : ℕ), hLarge] with n hn hlarge
+  intro k hk
+  have hn' : 0 < n := hn
+  have hnR : 0 < (n : ℝ) := by exact_mod_cast hn'
+  have ht : 0 < Real.sqrt (Real.sqrt (n : ℝ)) := Real.sqrt_pos.2 (Real.sqrt_pos.2 hnR)
+  have hwindows (j : ℕ) (hj : j < dim n) :
+      (2 * (B + 1) ≤ Real.sqrt ((n : ℝ) * prob j)) ∧
+      (|(k j : ℝ) - (n : ℝ) * prob j| ≤ B * Real.sqrt ((n : ℝ) * prob j)) ∧
+      (|(mode n j : ℝ) - (n : ℝ) * prob j| ≤ B * Real.sqrt ((n : ℝ) * prob j)) := by
+    let μ : ℝ := n * prob j
+    have hμ : 0 < μ := mul_pos hnR (prob_pos j)
+    have hs : 2 * (B + 1) ≤ Real.sqrt μ :=
+      ((le_max_left _ _).trans hlarge).trans (Real.sqrt_le_sqrt (mean_ge hn' hj))
+    have hv : variance n j ≤ μ := by
+      show μ * (1 - prob j) ≤ μ
+      nlinarith [mul_nonneg hμ.le (prob_pos j).le]
+    refine ⟨hs, ?_, ?_⟩
+    · calc
+        _ ≤ A * Real.sqrt (variance n j) := hk j hj
+        _ ≤ A * Real.sqrt μ := mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hv) hA.le
+        _ ≤ B * Real.sqrt μ := mul_le_mul_of_nonneg_right (by dsimp [B]; linarith) (Real.sqrt_nonneg _)
+    · refine (mode_dist n j).trans ?_
+      have h1 : 1 ≤ Real.sqrt μ := by linarith
+      simpa only [one_mul] using mul_le_mul hB h1 (by norm_num) (by linarith : 0 ≤ B)
+  rw [log_comparison k
+    (fun j hj => window_le (prob_pos j) (prob_half j) hn' (hwindows j hj).1 (hwindows j hj).2.1)
+    (fun j hj => window_le (prob_pos j) (prob_half j) hn' (hwindows j hj).1 (hwindows j hj).2.2)]
+  let S := ∑ j ∈ Finset.range (dim n), (adjusted n (prob j) (k j) - adjusted n (prob j) (mode n j))
+  change |Real.exp S - 1| ≤ _
+  have herr : |S| ≤ L / Real.sqrt (Real.sqrt (n : ℝ)) := by
+    dsimp only [S]
+    calc
+      _ ≤ ∑ j ∈ Finset.range (dim n), |adjusted n (prob j) (k j) - adjusted n (prob j) (mode n j)| :=
+        Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ j ∈ Finset.range (dim n), K * (1 / Real.sqrt ((n : ℝ) * prob j)) := by
+        apply Finset.sum_le_sum
+        intro j hj
+        obtain ⟨hs, hc, hm⟩ := hwindows j (Finset.mem_range.mp hj)
+        rw [mul_one_div]
+        exact adjusted_bound (prob_pos j) (prob_half j) hn' hB hs hc hm
+      _ = K * (∑ j ∈ Finset.range (dim n), 1 / Real.sqrt ((n : ℝ) * prob j)) := by
+        rw [Finset.mul_sum]
+      _ ≤ _ := by
+        calc
+          _ ≤ K * (4 / Real.sqrt (Real.sqrt (n : ℝ))) :=
+            mul_le_mul_of_nonneg_left (sum_recip_sqrt hn') hK.le
+          _ = _ := by dsimp [L]; ring
+  have hsmall : |S| ≤ 1 := herr.trans ((div_le_iff₀ ht).2 (by
+    simpa only [one_mul] using (le_max_right (2 * (B + 1)) L).trans hlarge))
+  calc
+    _ ≤ 2 * |S| := Real.abs_exp_sub_one_le hsmall
+    _ ≤ _ := by simpa only [mul_div_assoc] using mul_le_mul_of_nonneg_left herr (by norm_num : 0 ≤ (2 : ℝ))

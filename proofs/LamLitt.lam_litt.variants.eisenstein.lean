@@ -14,8 +14,7 @@ theorem OMA.solution : type_of% @LamLitt.lam_litt.variants.eisenstein := by
     by_cases h0 : P.natDegree = 0
     · rw [eq_C_of_natDegree_eq_zero h0] at hPa hPne
       simp only [aeval_C] at hPa
-      have h0' : P.coeff 0 = 0 := coe_eq_zero_iff.mp (hPa : ((P.coeff 0 : ℚ[X]) : ℚ⟦X⟧) = 0)
-      exact hPne (by rw [h0']; simp)
+      exact hPne (C_eq_zero.mpr (coe_eq_zero_iff.mp hPa))
     · exact Nat.find_min hexP (m := (derivative P).natDegree)
         (by have := natDegree_derivative_lt h0; omega)
         ⟨_, fun h => h0 (derivative_eq_zero.mp h), hD, rfl⟩
@@ -27,8 +26,6 @@ theorem OMA.solution : type_of% @LamLitt.lam_litt.variants.eisenstein := by
   set m := D.order.toNat
   set u0 := coeff m D
   have hu0 : u0 ≠ 0 := coeff_order hD
-  have hlt : ∀ i < m, coeff i D = 0 :=
-    fun i hi => coeff_of_lt_order_toNat i hi
   set s0 : Finset ℚ := P.support.biUnion fun i => (P.coeff i).support.image (P.coeff i).coeff with hs0
   set s : Finset ℚ := insert 0 (insert u0⁻¹ (s0 ∪ (Finset.range (m + 1)).image (coeff · f))) with hs
   have hspos : (∏ q ∈ s, q.den) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun q _ => q.den_nz
@@ -48,16 +45,15 @@ theorem OMA.solution : type_of% @LamLitt.lam_litt.variants.eisenstein := by
   have mser {p : ℚ⟦X⟧} : p ∈ serR ↔ ∀ n, coeff n p ∈ R :=
     ⟨by rintro ⟨q, rfl⟩ n; simp, fun h => ⟨p.toSubring R h, p.map_toSubring R h⟩⟩
   have hPcoef (i : ℕ) : Pm.coeff i ∈ serR := mser.2 fun n => by
-    rw [hPm, Polynomial.coeff_map, show coeff n (algebraMap ℚ[X] ℚ⟦X⟧ (P.coeff i)) =
-      (P.coeff i).coeff n from Polynomial.coeff_coe _ _]
-    by_cases h1 : P.coeff i = 0
-    · rw [h1]; simp
-    · by_cases h2 : (P.coeff i).coeff n = 0
-      · rw [h2]; exact R.zero_mem
-      · exact hRmem _ (by
-          simp only [hs, hs0, Finset.mem_insert, Finset.mem_union, Finset.mem_biUnion,
-            Finset.mem_image, mem_support_iff]
-          exact Or.inr (Or.inr (Or.inl ⟨i, h1, n, h2, rfl⟩)))
+    rw [hPm, Polynomial.coeff_map]
+    change coeff n (P.coeff i : ℚ⟦X⟧) ∈ R
+    rw [Polynomial.coeff_coe]
+    by_cases h : (P.coeff i).coeff n = 0
+    · simp [h]
+    · apply hRmem
+      simp only [hs, hs0, Finset.mem_insert, Finset.mem_union, Finset.mem_biUnion,
+        Finset.mem_image, mem_support_iff]
+      exact Or.inr (Or.inr (Or.inl ⟨i, fun hi => h (by rw [hi]; rfl), n, h, rfl⟩))
   intro k
   induction k using Nat.strong_induction_on with
   | _ k ih =>
@@ -86,17 +82,12 @@ theorem OMA.solution : type_of% @LamLitt.lam_litt.variants.eisenstein := by
       have h2 := congrArg (PowerSeries.coeff (k + m)) hK
       rw [map_zero, map_add, map_add] at h2
       have e1 : coeff (k + m) (Pm.derivative.eval g * (f - g)) = u0 * coeff k f := by
-        rw [hy', mul_left_comm, PowerSeries.coeff_X_pow_mul', if_pos (by omega), Nat.add_sub_cancel_left,
-          PowerSeries.coeff_mul, Finset.sum_eq_single (m, 0)]
-        · simp only; rw [hDc m hk, hy0]
-        · rintro ⟨a, b⟩ hab hne
-          rw [Finset.HasAntidiagonal.mem_antidiagonal] at hab
-          by_cases ha : a < m
-          · rw [hDc a (by omega), hlt a ha, zero_mul]
-          · exfalso; apply hne
-            have : a = m ∧ b = 0 := by simp at hab ⊢; omega
-            simp [this.1, this.2]
-        · exact fun h => absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr (by simp)) h
+        obtain ⟨z, hz⟩ : (X : ℚ⟦X⟧)^m ∣ Pm.derivative.eval g :=
+          X_pow_dvd_iff.2 fun i hi => (hDc i (hi.trans hk)).trans (coeff_of_lt_order_toNat i hi)
+        have hz0 : coeff 0 z = u0 := by simpa [hz, PowerSeries.coeff_X_pow_mul'] using hDc m hk
+        rw [hy', hz, mul_mul_mul_comm, ← pow_add, add_comm m k, PowerSeries.coeff_X_pow_mul',
+          if_pos (by omega), Nat.sub_self]
+        simpa [coeff_zero_eq_constantCoeff] using congrArg₂ (· * ·) hz0 hy0
       have e2 : coeff (k + m) (K * (f - g) ^ 2) = 0 :=
         X_pow_dvd_iff.mp (dvd_mul_of_dvd_right (by
           rw [hy', mul_pow, ← pow_mul, mul_comm k 2]; exact dvd_mul_right _ _) _) _ (by omega)

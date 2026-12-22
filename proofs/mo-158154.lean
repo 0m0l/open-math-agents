@@ -1,69 +1,48 @@
 import OMAStatements.S_mo_158154
-import Mathlib
+
+/-! The shifted Wronskian argument replaces the maximum argument. The reduction from localization
+to the free recurrence and the square-summability bound follow the accepted proof in PR #170824. -/
 
 open Filter MeasureTheory OMA.S_mo_158154
 open scoped Topology NNReal
 
-private theorem free_eq_zero (u : ℤ → ℂ) (hu : Tendsto u cofinite (𝓝 0))
-    (e : ℂ) (he : ∀ n : ℤ, u (n + 1) + u (n - 1) = e * u n) : ∀ n, u n = 0 := by
-  classical
-  let d : ℤ → ℂ := fun n => u (n - 1) * u (n + 1) - u n ^ 2
-  have hd (n : ℤ) : d (n + 1) = d n := by
-    dsimp [d]
-    rw [show n + 1 - 1 = n by omega]
-    have h1 : u (n + 1 + 1) = e * u (n + 1) - u n := by
-      have h := he (n + 1)
-      rw [show n + 1 - 1 = n by omega] at h
-      exact eq_sub_of_add_eq h
-    have h0 : u (n - 1) = e * u n - u (n + 1) := eq_sub_of_add_eq' (he n)
-    rw [h1, h0]
-    ring
-  have hconst (n : ℤ) : d n = d 0 := by
-    induction n using Int.induction_on with
-    | zero => rfl
-    | succ i ih => exact (hd _).trans ih
-    | pred i ih => simpa only [sub_add_cancel] using ((hd (- (i : ℤ) - 1)).symm.trans (by simpa only [sub_add_cancel] using ih))
-  have hm : Tendsto (fun n : ℤ => u (n - 1)) cofinite (𝓝 0) :=
-    hu.comp (Function.Injective.tendsto_cofinite (f := fun n : ℤ => n - 1) (fun a b h => by dsimp at h; omega))
-  have hp : Tendsto (fun n : ℤ => u (n + 1)) cofinite (𝓝 0) :=
-    hu.comp (Function.Injective.tendsto_cofinite (f := fun n : ℤ => n + 1) (fun a b h => by dsimp at h; omega))
-  have hz : Tendsto d cofinite (𝓝 0) := by
-    simpa [d] using (hm.mul hp).sub (hu.pow 2)
-  have hd0 : d 0 = 0 := by
-    have h : d = fun _ => d 0 := funext hconst
-    rw [h] at hz
-    exact tendsto_nhds_unique tendsto_const_nhds hz
-  have hprod (n : ℤ) : ‖u (n - 1)‖ * ‖u (n + 1)‖ = ‖u n‖ ^ 2 := by
-    have h : u (n - 1) * u (n + 1) = u n ^ 2 := sub_eq_zero.mp ((hconst n).trans hd0)
-    simpa using congrArg norm h
-  intro k
-  by_contra hk
-  have hkpos := norm_pos_iff.mpr hk
-  have hfin := eventually_cofinite.mp ((tendsto_zero_iff_norm_tendsto_zero.mp hu).eventually_lt_const hkpos)
-  let s := hfin.toFinset
-  have hmem (i : ℤ) : i ∈ s ↔ ‖u k‖ ≤ ‖u i‖ := by simp [s]
-  obtain ⟨m, hm', hmax⟩ := s.exists_max_image (fun i => ‖u i‖) ⟨k, (hmem k).mpr le_rfl⟩
-  have hkm := (hmem m).mp hm'
-  have hub (i : ℤ) : ‖u i‖ ≤ ‖u m‖ := by
-    by_cases hi : i ∈ s
-    · exact hmax i hi
-    · exact (le_of_not_ge (fun h => hi ((hmem i).mpr h))).trans hkm
-  let t := s.filter (fun i => ‖u i‖ = ‖u m‖)
-  have htm : m ∈ t := by simp [t, hm']
-  obtain ⟨a, ha, hlast⟩ := t.exists_max_image id ⟨m, htm⟩
-  have ham : ‖u a‖ = ‖u m‖ := (Finset.mem_filter.mp ha).2
-  have hsmall : ‖u (a + 1)‖ < ‖u m‖ := by
-    apply lt_of_le_of_ne (hub _) ?_
-    intro h
-    have hh : a + 1 ∈ t := Finset.mem_filter.mpr ⟨(hmem _).mpr (h ▸ hkm), h⟩
-    have := hlast _ hh
-    simp only [id_eq] at this
-    omega
-  have hlt := mul_lt_mul_of_pos_left hsmall (hkpos.trans_le hkm)
-  have hle := mul_le_mul_of_nonneg_right (hub (a-1)) (norm_nonneg (u (a+1)))
-  have h := hprod a
-  rw [ham, pow_two] at h
-  linarith
+/-- A one-periodic sequence on the integers is constant, so its cofinite limit gives every value. -/
+private lemma periodic_zero {f : ℤ → ℂ} (h : Function.Periodic f 1)
+    (hl : Tendsto f cofinite (𝓝 0)) (i : ℤ) : f i = 0 := by
+  have hc : f = fun _ ↦ f 0 := funext fun k ↦ by simpa using h.int_mul_eq k
+  rw [hc] at hl
+  exact (congrFun hc i).trans (tendsto_nhds_unique tendsto_const_nhds hl)
+
+private lemma free_eq_zero (u : ℤ → ℂ) (hu : Tendsto u cofinite (𝓝 0))
+    (e : ℂ) (he : ∀ n : ℤ, u (n + 1) + u (n - 1) = e * u n) (n : ℤ) : u n = 0 := by
+  have shift (a : ℤ) : Tendsto (fun k : ℤ ↦ u (k + a)) cofinite (𝓝 0) :=
+    hu.comp (Function.Injective.tendsto_cofinite (f := fun k : ℤ ↦ k + a) (by intro i j; simp))
+  -- The Wronskian of a solution with each of its translates is constant and tends to zero.
+  have det (x y : ℤ) : u x * u (y + 1) = u (x + 1) * u y := by
+    let a := x - y
+    let w (k : ℤ) := u (k + a) * u (k + 1) - u (k + a + 1) * u k
+    have hp : Function.Periodic w 1 := by
+      intro k
+      have h := he (k + 1)
+      have ha := he (k + a + 1)
+      simp only [add_sub_cancel_right] at h ha
+      dsimp [w]
+      rw [show k + 1 + a = k + a + 1 by omega]
+      linear_combination u (k + a + 1) * h - u (k + 1) * ha
+    have hl : Tendsto w cofinite (𝓝 0) := by
+      simpa [w, add_assoc] using ((shift a).mul (shift 1)).sub ((shift (a + 1)).mul hu)
+    have hy : y + a = x := by dsimp [a]; omega
+    simpa [w, hy] using sub_eq_zero.mp (periodic_zero hp hl y)
+  -- Sliding the two indices apart preserves their product; the product also tends to zero.
+  let f (k : ℤ) := u (n + k) * u (n - k)
+  have hp : Function.Periodic f 1 := by
+    intro k
+    have h := (det (n + k) (n - (k + 1))).symm
+    rwa [show n - (k + 1) + 1 = n - k by omega, add_assoc] at h
+  have hm : Tendsto (fun k : ℤ ↦ u (n - k)) cofinite (𝓝 0) :=
+    hu.comp (Function.Injective.tendsto_cofinite (f := fun k : ℤ ↦ n - k) (by intro i j; simp))
+  have hl : Tendsto f cofinite (𝓝 0) := by simpa [f, add_comm] using (shift n).mul hm
+  simpa [f] using periodic_zero hp hl 0
 
 private theorem lp_vanish (u : lp (fun _ : ℤ => ℂ) 2) : Tendsto (fun n => u n) cofinite (𝓝 0) := by
   have h : Summable (fun n => ‖u n‖ ^ (2 : ℕ)) := by
@@ -89,4 +68,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_158154.main) := by
   rw [closure_singleton] at hh
   have heq : lp.single (E := fun _ : ℤ => ℂ) 2 0 1 = 0 := hh
   have := congrArg (fun v : lp (fun _ : ℤ => ℂ) 2 => v 0) heq
-  simpa [lp.single_apply] using this
+  simp [lp.single_apply] at this

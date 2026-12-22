@@ -11,7 +11,6 @@ Sources: https://www.erdosproblems.com/848 and
 https://github.com/crabsatellite/erdos-848-squarefree-product.
 -/
 
-
 /- # The asymptotic bound for squarefree products
 
 Sawhney's stability theorem implies the conjectured bound for every sufficiently
@@ -118,7 +117,6 @@ private theorem count_by_theta (N M e : ℕ) (Mpos : 0 < M)
   exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M : ℝ)+2*(N : ℝ) by
     nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
 
-
 private theorem log_nat_two_pow (n : ℕ) : Real.log ((2^n : ℕ) : ℝ) = n*Real.log 2 := by
   rw [Nat.cast_pow,Real.log_pow]
   norm_num
@@ -181,7 +179,6 @@ theorem small_primes_360 {N : ℕ} (big : 10^13 ≤ N) (Q : Finset ℕ)
   have h := count_two_cuts (N/360)
   norm_num1 at big a b h
   omega
-
 
 theorem large_diagonal_360 {N : ℕ} (big : 4665600000 ≤ N) (S : Finset ℕ)
     (choosePrime : ∀n∈S, n < N ∧ ∃p : ℕ, p≤N ∧ N < 360*p ∧ p^2 ∣ n^2+1) :
@@ -1523,61 +1520,14 @@ lemma sieve_set_card_bound
     exact_mod_cast hcard
   exact hcard_real.trans (sum_div_add_one_le_real (N := N) (P := P) (k := k))
 
-
 end Erdos848Port
 
-
 /- Quantitative bounds on prime-square errors in cross-residue bipartite graphs. -/
-
 
 /- Quantitative bounds on prime-square errors in cross-residue bipartite graphs. -/
 namespace Erdos848Pure
+open Erdos848Gap
 open Erdos848Gap Finset
-private theorem count_by_theta (N M e : ℕ) (Mpos : 0 < M)
-    (hlogM : Real.log (M : ℝ) = e * Real.log 2)
-    : e*N.primeCounting ≤ e*M+2*N := by
-  let small := N.primesLE.filter (fun q => q ≤ M)
-  let large := N.primesLE.filter (fun q => ¬ q ≤ M)
-  have partition : small.card + large.card = N.primeCounting := by
-    simpa only [small, large, Nat.primesLE_card_eq_primeCounting] using
-      (Finset.card_filter_add_card_filter_not (s := N.primesLE) (fun q => q ≤ M))
-  have sub : small ⊆ Finset.Icc 1 M := by
-    intro q hq
-    obtain ⟨hp, hle⟩ := Finset.mem_filter.mp hq
-    exact Finset.mem_Icc.mpr ⟨(Nat.mem_primesLE.mp hp).2.pos, hle⟩
-  have hsmall : small.card ≤ M := by simpa using Finset.card_le_card sub
-  have filterSub : large ⊆ N.primesLE := Finset.filter_subset _ _
-  have lower : (large.card : ℝ) * Real.log M ≤ Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log]
-    calc
-      (large.card : ℝ) * Real.log M = ∑ _q ∈ large, Real.log M := by simp
-      _ ≤ ∑ q ∈ large, Real.log q := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply Real.log_le_log (by exact_mod_cast Mpos)
-        exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hq).2))
-      _ ≤ ∑ q ∈ N.primesLE, Real.log q := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg filterSub
-        intro q hq _
-        exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hq).2.one_lt.le)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-  have hupper := Chebyshev.theta_le_log4_mul_x (x := (N : ℝ)) (by positivity)
-  rw [hlogM] at lower
-  rw [hlog4] at hupper
-  have hlarge : e * (large.card : ℝ) ≤ 2 * (N : ℝ) := by
-    apply (mul_le_mul_iff_left₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mp
-    linarith only [lower, hupper]
-  have count : (small.card : ℝ) + (large.card : ℝ) = N.primeCounting := by exact_mod_cast partition
-  have sm : (small.card : ℝ) ≤ M := by exact_mod_cast hsmall
-  exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M : ℝ)+2*(N : ℝ) by
-    nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
-
-private theorem log_nat_two_pow (n : ℕ) : Real.log ((2^n : ℕ) : ℝ) = n*Real.log 2 := by
-  rw [Nat.cast_pow,Real.log_pow]
-  norm_num
 
 private theorem mixed24_count {N b : ℕ} (bp : 0<b) (bn : b≤N)
     (S : Finset ℕ) (p d : ℕ → ℕ)
@@ -1704,9 +1654,9 @@ theorem small_primes_24 {N : ℕ} (big : 400000000 ≤ N) (Q : Finset ℕ)
 
 end Erdos848Pure
 
-
 /- Uniform bounds on nonsquarefree products along either residue class. -/
 namespace Erdos848Pure
+open Erdos848Gap
 open Finset Erdos848Port
 
 private theorem prime_sum (N b : ℕ) (P : Finset ℕ) (no5 : P ⊆ no5PrimesUpTo N)
@@ -1813,13 +1763,13 @@ theorem bad_bound_400M {N b r : ℕ} (big : 400000000 ≤ N) (bn : b < N)
 
 end Erdos848Pure
 
-
 /- Hall's inequality between the two exceptional classes, for endpoints above
 400 million. A potential empty rectangle with an even vertex can use the
 stronger sieve omitting the square of two. Two odd-only sets together contain
 at most one vertex per quotient by 25. -/
 
 namespace Erdos848Pure
+open Erdos848Gap
 open Finset Erdos848Port
 
 private theorem odd_rectangle (k : ℕ) (X Y : Finset ℕ)
@@ -1926,6 +1876,7 @@ end Erdos848Pure
 number of distinct prime factors is bounded by the first two relevant
 primorials, and above this cutoff the fourth-moment bound applies. -/
 namespace Erdos848Lower
+open Erdos848Gap
 open Erdos848Gap Finset
 set_option maxHeartbeats 2000000 in
 theorem support10 (b : ℕ) (bp : 0<b) (size : b≤200000000000) :
@@ -1977,51 +1928,6 @@ theorem support10 (b : ℕ) (bp : 0<b) (size : b≤200000000000) :
   have pows := Nat.pow_le_pow_right (by decide : 0<2) cnt
   norm_num at pows
   omega
-private theorem count_by_theta (N M e : ℕ) (Mpos : 0 < M)
-    (hlogM : Real.log (M : ℝ) = e * Real.log 2)
-    : e*N.primeCounting ≤ e*M+2*N := by
-  let small := N.primesLE.filter (fun q => q ≤ M)
-  let large := N.primesLE.filter (fun q => ¬ q ≤ M)
-  have partition : small.card + large.card = N.primeCounting := by
-    simpa only [small, large, Nat.primesLE_card_eq_primeCounting] using
-      (Finset.card_filter_add_card_filter_not (s := N.primesLE) (fun q => q ≤ M))
-  have sub : small ⊆ Finset.Icc 1 M := by
-    intro q hq
-    obtain ⟨hp, hle⟩ := Finset.mem_filter.mp hq
-    exact Finset.mem_Icc.mpr ⟨(Nat.mem_primesLE.mp hp).2.pos, hle⟩
-  have hsmall : small.card ≤ M := by simpa using Finset.card_le_card sub
-  have filterSub : large ⊆ N.primesLE := Finset.filter_subset _ _
-  have lower : (large.card : ℝ) * Real.log M ≤ Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log]
-    calc
-      (large.card : ℝ) * Real.log M = ∑ _q ∈ large, Real.log M := by simp
-      _ ≤ ∑ q ∈ large, Real.log q := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply Real.log_le_log (by exact_mod_cast Mpos)
-        exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hq).2))
-      _ ≤ ∑ q ∈ N.primesLE, Real.log q := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg filterSub
-        intro q hq _
-        exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hq).2.one_lt.le)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-  have hupper := Chebyshev.theta_le_log4_mul_x (x := (N : ℝ)) (by positivity)
-  rw [hlogM] at lower
-  rw [hlog4] at hupper
-  have hlarge : e * (large.card : ℝ) ≤ 2 * (N : ℝ) := by
-    apply (mul_le_mul_iff_left₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mp
-    linarith only [lower, hupper]
-  have count : (small.card : ℝ) + (large.card : ℝ) = N.primeCounting := by exact_mod_cast partition
-  have sm : (small.card : ℝ) ≤ M := by exact_mod_cast hsmall
-  exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M : ℝ)+2*(N : ℝ) by
-    nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
-
-private theorem log_nat_two_pow (n : ℕ) : Real.log ((2^n : ℕ) : ℝ) = n*Real.log 2 := by
-  rw [Nat.cast_pow,Real.log_pow]
-  norm_num
 
 private theorem mixed112_count {N b : ℕ} (bp : 0<b) (bn : b≤N)
     (S : Finset ℕ) (p d : ℕ → ℕ)
@@ -2165,6 +2071,7 @@ end Deldor14.Erdos848Tenth
 
 /- Complementary-divisor errors in the interval from 10 to 50 billion. -/
 namespace Erdos848Ten
+open Erdos848Gap
 open Erdos848Gap Finset
 set_option maxHeartbeats 2000000 in
 theorem without2 (b : ℕ) (bp : 0<b) (size : b≤50000000000) (omitted : ¬2∣b) :
@@ -2309,55 +2216,6 @@ private theorem count_by_theta_refined (N M e : ℕ) (Mpos : 0 < M)
   have sm : (small.card : ℝ) ≤ M.primeCounting := by exact_mod_cast hsmall
   exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M.primeCounting : ℝ)+2*(N : ℝ) by
     nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
-
-private theorem log_nat_two_pow (n : ℕ) : Real.log ((2^n : ℕ) : ℝ) = n*Real.log 2 := by
-  rw [Nat.cast_pow,Real.log_pow]
-  norm_num
-
-
-set_option maxRecDepth 1500 in
-private theorem count_by_theta (N M e : ℕ) (Mpos : 0 < M)
-    (hlogM : Real.log (M : ℝ) = e * Real.log 2)
-    : e*N.primeCounting ≤ e*M+2*N := by
-  let small := N.primesLE.filter (fun q => q ≤ M)
-  let large := N.primesLE.filter (fun q => ¬ q ≤ M)
-  have partition : small.card + large.card = N.primeCounting := by
-    simpa only [small, large, Nat.primesLE_card_eq_primeCounting] using
-      (Finset.card_filter_add_card_filter_not (s := N.primesLE) (fun q => q ≤ M))
-  have sub : small ⊆ Finset.Icc 1 M := by
-    intro q hq
-    obtain ⟨hp, hle⟩ := Finset.mem_filter.mp hq
-    exact Finset.mem_Icc.mpr ⟨(Nat.mem_primesLE.mp hp).2.pos, hle⟩
-  have hsmall : small.card ≤ M := by simpa using Finset.card_le_card sub
-  have filterSub : large ⊆ N.primesLE := Finset.filter_subset _ _
-  have lower : (large.card : ℝ) * Real.log M ≤ Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log]
-    calc
-      (large.card : ℝ) * Real.log M = ∑ _q ∈ large, Real.log M := by simp
-      _ ≤ ∑ q ∈ large, Real.log q := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply Real.log_le_log (by exact_mod_cast Mpos)
-        exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hq).2))
-      _ ≤ ∑ q ∈ N.primesLE, Real.log q := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg filterSub
-        intro q hq _
-        exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hq).2.one_lt.le)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-  have hupper := Chebyshev.theta_le_log4_mul_x (x := (N : ℝ)) (by positivity)
-  rw [hlogM] at lower
-  rw [hlog4] at hupper
-  have hlarge : e * (large.card : ℝ) ≤ 2 * (N : ℝ) := by
-    apply (mul_le_mul_iff_left₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mp
-    linarith only [lower, hupper]
-  have count : (small.card : ℝ) + (large.card : ℝ) = N.primeCounting := by exact_mod_cast partition
-  have sm : (small.card : ℝ) ≤ M := by exact_mod_cast hsmall
-  exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M : ℝ)+2*(N : ℝ) by
-    nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
 
 theorem mixed72_count {N b : ℕ} (bp : 0<b) (bn : b≤N)
     (S : Finset ℕ) (p d : ℕ → ℕ)
@@ -2644,6 +2502,7 @@ end Deldor14.Erdos848Phase
 
 /- Refined errors when the distinguished pivot is odd. -/
 namespace Erdos848Odd400
+open Erdos848Gap Erdos848Ten
 open Finset Erdos848Gap
 set_option maxHeartbeats 2000000 in
 theorem odd_not3_small (b : ℕ) (bp : 0<b) (size : b≤1000000000) (missing2 : ¬2∣b) (missing3 : ¬3∣b)  :
@@ -2800,96 +2659,6 @@ theorem odd_with3 (b : ℕ) (bp : 0<b) (size : b≤3000000000) (missing2 : ¬2�
   have pows := Nat.pow_le_pow_right (by decide : 0<2) cnt
   norm_num at pows
   omega
-private theorem count_by_theta_refined (N M e : ℕ) (Mpos : 0 < M)
-    (hlogM : Real.log (M : ℝ) = e * Real.log 2)
-    : e*N.primeCounting ≤ e*M.primeCounting+2*N := by
-  let small := N.primesLE.filter (fun q => q ≤ M)
-  let large := N.primesLE.filter (fun q => ¬ q ≤ M)
-  have partition : small.card + large.card = N.primeCounting := by
-    simpa only [small, large, Nat.primesLE_card_eq_primeCounting] using
-      (Finset.card_filter_add_card_filter_not (s := N.primesLE) (fun q => q ≤ M))
-  have sub : small ⊆ M.primesLE := by
-    intro q hq
-    obtain ⟨hp,hle⟩ := Finset.mem_filter.mp hq
-    exact Nat.mem_primesLE.mpr ⟨hle,(Nat.mem_primesLE.mp hp).2⟩
-  have hsmall := Finset.card_le_card sub
-  rw [Nat.primesLE_card_eq_primeCounting] at hsmall
-  have filterSub : large ⊆ N.primesLE := Finset.filter_subset _ _
-  have lower : (large.card : ℝ) * Real.log M ≤ Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log]
-    calc
-      (large.card : ℝ) * Real.log M = ∑ _q ∈ large, Real.log M := by simp
-      _ ≤ ∑ q ∈ large, Real.log q := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply Real.log_le_log (by exact_mod_cast Mpos)
-        exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hq).2))
-      _ ≤ ∑ q ∈ N.primesLE, Real.log q := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg filterSub
-        intro q hq _
-        exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hq).2.one_lt.le)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-  have hupper := Chebyshev.theta_le_log4_mul_x (x := (N : ℝ)) (by positivity)
-  rw [hlogM] at lower
-  rw [hlog4] at hupper
-  have hlarge : e * (large.card : ℝ) ≤ 2 * (N : ℝ) := by
-    apply (mul_le_mul_iff_left₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mp
-    linarith only [lower, hupper]
-  have count : (small.card : ℝ) + (large.card : ℝ) = N.primeCounting := by exact_mod_cast partition
-  have sm : (small.card : ℝ) ≤ M.primeCounting := by exact_mod_cast hsmall
-  exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M.primeCounting : ℝ)+2*(N : ℝ) by
-    nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
-
-private theorem log_nat_two_pow (n : ℕ) : Real.log ((2^n : ℕ) : ℝ) = n*Real.log 2 := by
-  rw [Nat.cast_pow,Real.log_pow]
-  norm_num
-
-
-set_option maxRecDepth 1500 in
-private theorem count_by_theta (N M e : ℕ) (Mpos : 0 < M)
-    (hlogM : Real.log (M : ℝ) = e * Real.log 2)
-    : e*N.primeCounting ≤ e*M+2*N := by
-  let small := N.primesLE.filter (fun q => q ≤ M)
-  let large := N.primesLE.filter (fun q => ¬ q ≤ M)
-  have partition : small.card + large.card = N.primeCounting := by
-    simpa only [small, large, Nat.primesLE_card_eq_primeCounting] using
-      (Finset.card_filter_add_card_filter_not (s := N.primesLE) (fun q => q ≤ M))
-  have sub : small ⊆ Finset.Icc 1 M := by
-    intro q hq
-    obtain ⟨hp, hle⟩ := Finset.mem_filter.mp hq
-    exact Finset.mem_Icc.mpr ⟨(Nat.mem_primesLE.mp hp).2.pos, hle⟩
-  have hsmall : small.card ≤ M := by simpa using Finset.card_le_card sub
-  have filterSub : large ⊆ N.primesLE := Finset.filter_subset _ _
-  have lower : (large.card : ℝ) * Real.log M ≤ Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log]
-    calc
-      (large.card : ℝ) * Real.log M = ∑ _q ∈ large, Real.log M := by simp
-      _ ≤ ∑ q ∈ large, Real.log q := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply Real.log_le_log (by exact_mod_cast Mpos)
-        exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hq).2))
-      _ ≤ ∑ q ∈ N.primesLE, Real.log q := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg filterSub
-        intro q hq _
-        exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hq).2.one_lt.le)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-  have hupper := Chebyshev.theta_le_log4_mul_x (x := (N : ℝ)) (by positivity)
-  rw [hlogM] at lower
-  rw [hlog4] at hupper
-  have hlarge : e * (large.card : ℝ) ≤ 2 * (N : ℝ) := by
-    apply (mul_le_mul_iff_left₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mp
-    linarith only [lower, hupper]
-  have count : (small.card : ℝ) + (large.card : ℝ) = N.primeCounting := by exact_mod_cast partition
-  have sm : (small.card : ℝ) ≤ M := by exact_mod_cast hsmall
-  exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M : ℝ)+2*(N : ℝ) by
-    nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
 
 theorem mixed36_count {N b : ℕ} (bp : 0<b) (bn : b≤N)
     (S : Finset ℕ) (p d : ℕ → ℕ)
@@ -3049,6 +2818,7 @@ end Erdos848Odd400
 
 /- Mixed-class degree bound after specifying the residue modulo four. -/
 namespace Erdos848Odd400
+open Erdos848Gap Erdos848Ten
 open Finset Erdos848Port
 
 theorem bad_ten_100 {N b r s : ℕ} (big : 400000000≤N) (bn : b < N) (odd : ¬2∣b)
@@ -3128,18 +2898,10 @@ theorem bad_ten_100 {N b r s : ℕ} (big : 400000000≤N) (bn : b < N) (odd : ¬
     linarith only [first,weight,countR,lcr,hcr,Nat.cast_nonneg (α:=ℝ) N]
 end Erdos848Odd400
 
-
 /- Diagonal estimates for the all-odd case, including a single residue modulo four. -/
 namespace Erdos848Odd400
+open Erdos848Gap Erdos848Ten
 open Erdos848Gap Finset
-private theorem count_keys (S : Finset ℕ) (key : ℕ → ℕ × ℕ) (cols rows : ℕ)
-    (bound : ∀ n∈S, (key n).1 < cols ∧ (key n).2 < rows) (injective : Set.InjOn key S) :
-    S.card ≤ cols*rows := by
-  let labels := (Finset.range cols) ×ˢ (Finset.range rows)
-  have maps : (S : Set ℕ).MapsTo key labels := by
-    intro n hn
-    exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr (bound n hn).1,Finset.mem_range.mpr (bound n hn).2⟩
-  simpa [labels] using Finset.card_le_card_of_injOn key maps injective
 
 theorem large_diagonal_128 {N : ℕ} (big : 400000000 ≤ N) (S : Finset ℕ)
     (choosePrime : ∀n∈S, n < N ∧ ∃p : ℕ, p≤N ∧ N < 128*p ∧ p^2 ∣ n^2+1) :
@@ -3277,7 +3039,6 @@ private theorem diagonal_partial (N k d : ℕ) (P S : Finset ℕ) (B : ℕ → F
   simp only [Finset.sum_add_distrib,← Finset.mul_sum,count,Finset.sum_const, nsmul_eq_mul,
     mul_one] at upper
   linarith only [upper,mul_le_mul_of_nonneg_left csr (Nat.cast_nonneg (α:=ℝ) d)]
-
 
 private lemma diag_by_mod (N M p t : ℕ) (hp : Nat.Prime p) (hmod : p % 4 = 1) (hcop : Nat.Coprime M (p^2)) :
     ((Finset.range N).filter (fun n => n ≡ t [MOD M] ∧ (p ^ 2 : ℕ) ∣ n ^ 2 + 1)).card ≤
@@ -3474,7 +3235,6 @@ private theorem phase_partial (N : ℕ) (P S : Finset ℕ) (B : ℕ → Finset �
   simp only [Finset.sum_add_distrib,← Finset.mul_sum,count,Finset.sum_const, nsmul_eq_mul,
     mul_one] at upper
   linarith only [upper,mul_le_mul_of_nonneg_left csr (show (0:ℝ)≤6 by norm_num)]
-
 
 private theorem phase_two {N p : ℕ} (s : ℕ) (S : Finset ℕ) (hp : p.Prime) (mod4 : p%4=1) (ge : 13≤p)
     (info : ∀x∈S,x<N ∧ x ≡ s [MOD 4] ∧ x%25≠7 ∧ x%25≠18 ∧ p^2∣x^2+1) :
@@ -3922,14 +3682,9 @@ theorem endpoint_structured_400M (k : ℕ) (big : 400000000≤25*k+7) (A : Finse
 
 end Deldor14.Erdos848OddPart
 
-
 namespace Deldor14.Erdos848Fifth
+open Deldor14.Erdos848Tenth
 open Finset
-def side (N r : ℕ) := (range N).filter (fun x=>x%25=r)
-def hood (N : ℕ) (X : Finset ℕ) := (side N 7).filter (fun a=>∃b∈X,Squarefree (a*b+1))
-theorem side_card (k r : ℕ) (hr : r=7 ∨ r=18) : (side (25*k+7) r).card=k := by
-  rw [side,Erdos848Port.card_range_filter_mod25_eq _ (by omega)]
-  rcases hr with rfl|rfl <;> omega
 end Deldor14.Erdos848Fifth
 
 /- The two-term inclusion-exclusion bound for four excluded classes. -/
@@ -4021,97 +3776,8 @@ end Deldor14.Erdos848Phase
 
 /- Complementary-divisor estimates for the 5 to 10 billion interval. -/
 namespace Erdos848Five
+open Erdos848Gap Erdos848Ten
 open Erdos848Gap Finset
-private theorem count_by_theta_refined (N M e : ℕ) (Mpos : 0 < M)
-    (hlogM : Real.log (M : ℝ) = e * Real.log 2)
-    : e*N.primeCounting ≤ e*M.primeCounting+2*N := by
-  let small := N.primesLE.filter (fun q => q ≤ M)
-  let large := N.primesLE.filter (fun q => ¬ q ≤ M)
-  have partition : small.card + large.card = N.primeCounting := by
-    simpa only [small, large, Nat.primesLE_card_eq_primeCounting] using
-      (Finset.card_filter_add_card_filter_not (s := N.primesLE) (fun q => q ≤ M))
-  have sub : small ⊆ M.primesLE := by
-    intro q hq
-    obtain ⟨hp,hle⟩ := Finset.mem_filter.mp hq
-    exact Nat.mem_primesLE.mpr ⟨hle,(Nat.mem_primesLE.mp hp).2⟩
-  have hsmall := Finset.card_le_card sub
-  rw [Nat.primesLE_card_eq_primeCounting] at hsmall
-  have filterSub : large ⊆ N.primesLE := Finset.filter_subset _ _
-  have lower : (large.card : ℝ) * Real.log M ≤ Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log]
-    calc
-      (large.card : ℝ) * Real.log M = ∑ _q ∈ large, Real.log M := by simp
-      _ ≤ ∑ q ∈ large, Real.log q := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply Real.log_le_log (by exact_mod_cast Mpos)
-        exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hq).2))
-      _ ≤ ∑ q ∈ N.primesLE, Real.log q := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg filterSub
-        intro q hq _
-        exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hq).2.one_lt.le)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-  have hupper := Chebyshev.theta_le_log4_mul_x (x := (N : ℝ)) (by positivity)
-  rw [hlogM] at lower
-  rw [hlog4] at hupper
-  have hlarge : e * (large.card : ℝ) ≤ 2 * (N : ℝ) := by
-    apply (mul_le_mul_iff_left₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mp
-    linarith only [lower, hupper]
-  have count : (small.card : ℝ) + (large.card : ℝ) = N.primeCounting := by exact_mod_cast partition
-  have sm : (small.card : ℝ) ≤ M.primeCounting := by exact_mod_cast hsmall
-  exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M.primeCounting : ℝ)+2*(N : ℝ) by
-    nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
-
-private theorem log_nat_two_pow (n : ℕ) : Real.log ((2^n : ℕ) : ℝ) = n*Real.log 2 := by
-  rw [Nat.cast_pow,Real.log_pow]
-  norm_num
-
-
-set_option maxRecDepth 1500 in
-private theorem count_by_theta (N M e : ℕ) (Mpos : 0 < M)
-    (hlogM : Real.log (M : ℝ) = e * Real.log 2)
-    : e*N.primeCounting ≤ e*M+2*N := by
-  let small := N.primesLE.filter (fun q => q ≤ M)
-  let large := N.primesLE.filter (fun q => ¬ q ≤ M)
-  have partition : small.card + large.card = N.primeCounting := by
-    simpa only [small, large, Nat.primesLE_card_eq_primeCounting] using
-      (Finset.card_filter_add_card_filter_not (s := N.primesLE) (fun q => q ≤ M))
-  have sub : small ⊆ Finset.Icc 1 M := by
-    intro q hq
-    obtain ⟨hp, hle⟩ := Finset.mem_filter.mp hq
-    exact Finset.mem_Icc.mpr ⟨(Nat.mem_primesLE.mp hp).2.pos, hle⟩
-  have hsmall : small.card ≤ M := by simpa using Finset.card_le_card sub
-  have filterSub : large ⊆ N.primesLE := Finset.filter_subset _ _
-  have lower : (large.card : ℝ) * Real.log M ≤ Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log]
-    calc
-      (large.card : ℝ) * Real.log M = ∑ _q ∈ large, Real.log M := by simp
-      _ ≤ ∑ q ∈ large, Real.log q := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply Real.log_le_log (by exact_mod_cast Mpos)
-        exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hq).2))
-      _ ≤ ∑ q ∈ N.primesLE, Real.log q := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg filterSub
-        intro q hq _
-        exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hq).2.one_lt.le)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-  have hupper := Chebyshev.theta_le_log4_mul_x (x := (N : ℝ)) (by positivity)
-  rw [hlogM] at lower
-  rw [hlog4] at hupper
-  have hlarge : e * (large.card : ℝ) ≤ 2 * (N : ℝ) := by
-    apply (mul_le_mul_iff_left₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mp
-    linarith only [lower, hupper]
-  have count : (small.card : ℝ) + (large.card : ℝ) = N.primeCounting := by exact_mod_cast partition
-  have sm : (small.card : ℝ) ≤ M := by exact_mod_cast hsmall
-  exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M : ℝ)+2*(N : ℝ) by
-    nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
 
 theorem mixed60_count {N b : ℕ} (bp : 0<b) (bn : b≤N)
     (S : Finset ℕ) (p d : ℕ → ℕ)
@@ -4265,25 +3931,8 @@ end Erdos848Five
 
 /- Uniform bounds on nonsquarefree products along either residue class. -/
 namespace Erdos848Five
+open Erdos848Gap Erdos848Pure Erdos848Ten
 open Finset Erdos848Port
-
-private theorem prime_sum (N b : ℕ) (P : Finset ℕ) (no5 : P ⊆ no5PrimesUpTo N)
-    (no2 : 2 ∣ b → P ⊆ offPrimesUpTo N) :
-    (∑ p ∈ P, (1:ℝ)/(25*(p:ℝ)^2)) ≤ (if 2 ∣ b then 163 else 413)/25000 := by
-  have h : (∑ p ∈ P,(1:ℚ)/(p:ℚ)^2) ≤ (if 2 ∣ b then 163 else 413)/1000 := by
-    by_cases h : 2 ∣ b
-    · rw [if_pos h]
-      exact (Finset.sum_le_sum_of_subset_of_nonneg (no2 h) (fun i _ _ => by positivity)).trans
-        (sum_offPrimesUpTo_le N)
-    · rw [if_neg h]
-      exact (Finset.sum_le_sum_of_subset_of_nonneg no5 (fun i _ _ => by positivity)).trans
-        (sum_no5PrimesUpTo_le N)
-  have cast := (Rat.cast_le (K:=ℝ)).mpr h
-  simp only [Rat.cast_sum,Rat.cast_div,Rat.cast_one,Rat.cast_pow,Rat.cast_natCast,
-    apply_ite Rat.cast,Rat.cast_ofNat] at cast
-  have f (p : ℕ) : (1:ℝ)/(25*(p:ℝ)^2) = (1/25) * (1/(p:ℝ)^2) := by ring
-  simp only [f,←Finset.mul_sum]
-  by_cases z : 2 ∣ b <;> simp [z] at cast ⊢ <;> linarith only [cast]
 
 private theorem weighted_bound {N b r C lo hi : ℕ} (largeN : 100 ≤ N) (bn : b < N)
     (S : Finset ℕ) (inRange : S ⊆ range N) (res : ∀ n ∈ S, n ≡ r [MOD 25])
@@ -4350,7 +3999,6 @@ private theorem weighted_bound {N b r C lo hi : ℕ} (largeN : 100 ≤ N) (bn : 
     exact_mod_cast hc
   linarith only [first,weight,countR,lcr,hcr]
 
-
 theorem bad_five {N b r : ℕ} (big : 5000000000≤N) (bn : b<N)
     (S : Finset ℕ) (inRange : S⊆range N) (res : ∀n∈S,n ≡ r [MOD 25])
     (bad : ∀n∈S,¬Squarefree (b*n+1)) (h25 : ∀n∈S,¬25∣b*n+1) :
@@ -4399,6 +4047,7 @@ end Erdos848Five
 
 /- Mixed-class degree bound after specifying the residue modulo four. -/
 namespace Erdos848Five
+open Erdos848Gap Erdos848Pure Erdos848Ten
 open Finset Erdos848Port
 
 theorem bad_five_100 {N b r s : ℕ} (big : 5000000000≤N) (bn : b < N) (odd : ¬2∣b)
@@ -4479,155 +4128,12 @@ theorem bad_five_100 {N b r s : ℕ} (big : 5000000000≤N) (bn : b < N) (odd : 
 
 end Erdos848Five
 
-
 /- Uniform diagonal sieve on a restricted set of residue classes. The
 large-square argument is the Pell spacing estimate of Erdős848Gap; the
 two-root split is the diagonal sieve of Erdos848Port. -/
 namespace Deldor14.Erdos848Fifth
+open Deldor14.Erdos848OddPart Deldor14.Erdos848Tenth
 open Finset Erdos848Port
-private theorem at_most_one_large_diagonal_root (N p : ℕ) (hp : p.Prime) (hmod : p%4=1)
-    (large : 2*N ≤ p^2) (S : Finset ℕ) (inside : ∀ n ∈ S, n < N ∧ p^2 ∣ n^2+1) :
-    S.card ≤ 1 := by
-  obtain ⟨r,t,opposite,_,_,_,allRoots⟩ := two_roots_mod_p_squared p hp hmod
-  have nz : NeZero (p^2) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  have root (n : ℕ) (hn : n ∈ S) : (n : ZMod (p^2)) = r ∨ (n : ZMod (p^2)) = -r := by
-    have eq0 := (ZMod.natCast_eq_zero_iff (n^2+1) (p^2)).mpr (inside n hn).2
-    have eq1 : (n : ZMod (p^2))^2+1 = 0 := by exact_mod_cast eq0
-    simpa only [opposite] using allRoots _ (eq_neg_of_add_eq_zero_left eq1)
-  apply Finset.card_le_one.mpr
-  intro x hx y hy
-  have xb := (inside x hx).1
-  have yb := (inside y hy).1
-  have cases : (x : ZMod (p^2)) = y ∨ (x : ZMod (p^2)) + y = 0 := by
-    rcases root x hx with h | h <;> rcases root y hy with g | g <;> simp [h,g]
-  rcases cases with h | h
-  · have eq := (ZMod.natCast_eq_natCast_iff x y (p^2)).mp h
-    change x%(p^2)=y%(p^2) at eq
-    simpa only [Nat.mod_eq_of_lt (show x<p^2 by omega),
-      Nat.mod_eq_of_lt (show y<p^2 by omega)] using eq
-  · have eq : (p^2) ∣ x+y := (ZMod.natCast_eq_zero_iff (x+y) (p^2)).mp (by simpa using h)
-    have h0 := Nat.mod_eq_zero_of_dvd eq
-    rw [Nat.mod_eq_of_lt (by omega)] at h0
-    omega
-
-private theorem diagonal_partial (N k d : ℕ) (P S : Finset ℕ) (B : ℕ → Finset ℕ)
-    (primes : P ⊆ diagPrimesUpTo N) (covered : S ⊆ P.biUnion B)
-    (old : ∀ p ∈ P, (B p).card ≤ d*(N/(k*p^2)+1))
-    (inside : ∀ p, ∀n∈B p, n < N ∧ p^2 ∣ n^2+1) :
-    (S.card : ℝ) ≤ (d:ℝ)*((N : ℝ) * (∑ p ∈ P, (1 : ℝ)/(k*(p:ℝ)^2))) +
-      (P.card : ℝ) + (d:ℝ)*(((2*N).sqrt : ℝ)/4+2) := by
-  classical
-  let small := P.filter (· ≤ (2*N).sqrt)
-  have point (p : ℕ) (hp : p ∈ P) :
-      ((B p).card : ℝ) ≤ ((d:ℝ)*(N : ℝ))*((1 : ℝ)/(k*(p:ℝ)^2)) +
-        (if p ≤ (2*N).sqrt then (d : ℝ) else 0) + 1 := by
-    by_cases cut : p ≤ (2*N).sqrt
-    · rw [if_pos cut]
-      have denom := Nat.cast_div_le (α := ℝ) (m := N) (n := k*p^2)
-      push_cast at denom
-      have o : ((B p).card : ℝ) ≤ (d:ℝ)*(((N/(k*p^2) : ℕ):ℝ)+1) := by exact_mod_cast old p hp
-      simp only [div_eq_mul_inv,one_mul] at denom ⊢
-      have weighted := mul_le_mul_of_nonneg_left denom (Nat.cast_nonneg (α:=ℝ) d)
-      linarith only [o,weighted]
-    · rw [if_neg cut]
-      have prime : p.Prime := (Finset.mem_filter.mp (Finset.mem_filter.mp (primes hp)).1).2
-      have mod4 : p%4=1 := (Finset.mem_filter.mp (primes hp)).2.1
-      have lim : 2*N ≤ p^2 := (Nat.sqrt_lt'.mp (lt_of_not_ge cut)).le
-      have o : ((B p).card : ℝ) ≤ 1 := by exact_mod_cast at_most_one_large_diagonal_root N p prime mod4 lim (B p) (inside p)
-      have hpos : 0 ≤ ((d:ℝ)*(N : ℝ))*((1 : ℝ)/(k*(p:ℝ)^2)) := by positivity
-      linarith only [o,hpos]
-  have total : S.card ≤ ∑ p ∈ P, (B p).card :=
-    (Finset.card_le_card covered).trans Finset.card_biUnion_le
-  have totalR : (S.card : ℝ) ≤ ∑ p ∈ P, ((B p).card : ℝ) := by exact_mod_cast total
-  have upper := totalR.trans (Finset.sum_le_sum point)
-  have count : (∑ p ∈ P, if p ≤ (2*N).sqrt then (d : ℝ) else 0) = (small.card : ℝ)*(d:ℝ) := by
-    rw [← Finset.sum_filter]
-    simp [small]
-  have sub : small ⊆ (range ((2*N).sqrt+1)).filter (fun p=>p ≡ 1 [MOD 4]) := by
-    intro p hp
-    obtain ⟨pm,lim⟩ := mem_filter.mp hp
-    exact mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le lim),(mem_filter.mp (primes pm)).2.1⟩
-  have cs := (card_le_card sub).trans (card_filter_mod_eq_le ((2*N).sqrt+1) 4 1)
-  have cs' : 4*small.card≤(2*N).sqrt+5 := by omega
-  have cR : 4*(small.card:ℝ)≤((2*N).sqrt:ℝ)+5 := by exact_mod_cast cs'
-  have csr : (small.card:ℝ)≤((2*N).sqrt:ℝ)/4+2 := by linarith only [cR]
-  simp only [Finset.sum_add_distrib,← Finset.mul_sum,count,Finset.sum_const, nsmul_eq_mul,
-    mul_one] at upper
-  linarith only [upper,mul_le_mul_of_nonneg_left csr (Nat.cast_nonneg (α:=ℝ) d)]
-
-
-private lemma diag_by_mod (N M p t : ℕ) (hp : Nat.Prime p) (hmod : p % 4 = 1) (hcop : Nat.Coprime M (p^2)) :
-    ((Finset.range N).filter (fun n => n ≡ t [MOD M] ∧ (p ^ 2 : ℕ) ∣ n ^ 2 + 1)).card ≤
-      2 * (N / (M * p ^ 2) + 1) := by
-  classical
-  obtain ⟨r₁, r₂, hr⟩ :
-      ∃ r₁ r₂ : ZMod (p ^ 2),
-        r₁ ≠ r₂ ∧ r₁ ^ 2 = -1 ∧ r₂ ^ 2 = -1 ∧ ∀ r : ZMod (p ^ 2), r ^ 2 = -1 → r = r₁ ∨ r = r₂ := by
-    obtain ⟨r,t,_,rest⟩ := two_roots_mod_p_squared p hp hmod
-    exact ⟨r,t,rest⟩
-  let S : Finset ℕ :=
-    (Finset.range N).filter (fun n => n ≡ t [MOD M] ∧ (p ^ 2 : ℕ) ∣ n ^ 2 + 1)
-  let S₁ : Finset ℕ :=
-    (Finset.range N).filter (fun n => n ≡ t [MOD M] ∧ n ≡ r₁.val [MOD p ^ 2])
-  let S₂ : Finset ℕ :=
-    (Finset.range N).filter (fun n => n ≡ t [MOD M] ∧ n ≡ r₂.val [MOD p ^ 2])
-  have hsubset : S ⊆ S₁ ∪ S₂ := by
-    intro n hn
-    simp [S, S₁, S₂, Finset.mem_filter, Finset.mem_range] at hn ⊢
-    have hdiv : (p ^ 2 : ℕ) ∣ n ^ 2 + 1 := hn.2.2
-    have h0 : ((n ^ 2 + 1 : ℕ) : ZMod (p ^ 2)) = 0 :=
-      (ZMod.natCast_eq_zero_iff (n ^ 2 + 1) (p ^ 2)).2 hdiv
-    have hsq : (n : ZMod (p ^ 2)) ^ 2 = (-1 : ZMod (p ^ 2)) := by
-      have : (n : ZMod (p ^ 2)) ^ 2 + 1 = 0 := by
-        simpa [Nat.cast_add, Nat.cast_pow, Nat.cast_one] using h0
-      simpa using (eq_neg_of_add_eq_zero_left this)
-    have hcases : (n : ZMod (p ^ 2)) = r₁ ∨ (n : ZMod (p ^ 2)) = r₂ := hr.2.2.2 _ hsq
-    cases hcases with
-    | inl hn1 =>
-        refine Or.inl ?_
-        refine ⟨hn.1, hn.2.1, ?_⟩
-        have : NeZero (p ^ 2) := ⟨pow_ne_zero 2 hp.ne_zero⟩
-        have hcast : (n : ZMod (p ^ 2)) = (r₁.val : ZMod (p ^ 2)) := by
-          calc
-            (n : ZMod (p ^ 2)) = r₁ := hn1
-            _ = (r₁.val : ZMod (p ^ 2)) := by simp
-        exact (ZMod.natCast_eq_natCast_iff n r₁.val (p ^ 2)).1 hcast
-    | inr hn2 =>
-        refine Or.inr ?_
-        refine ⟨hn.1, hn.2.1, ?_⟩
-        have : NeZero (p ^ 2) := ⟨pow_ne_zero 2 hp.ne_zero⟩
-        have hcast : (n : ZMod (p ^ 2)) = (r₂.val : ZMod (p ^ 2)) := by
-          calc
-            (n : ZMod (p ^ 2)) = r₂ := hn2
-            _ = (r₂.val : ZMod (p ^ 2)) := by simp
-        exact (ZMod.natCast_eq_natCast_iff n r₂.val (p ^ 2)).1 hcast
-  have hcard : S.card ≤ (S₁ ∪ S₂).card := Finset.card_le_card hsubset
-  have hunion : (S₁ ∪ S₂).card ≤ S₁.card + S₂.card := Finset.card_union_le _ _
-  have hS₁ : S₁.card ≤ N / (M * p ^ 2) + 1 := by
-    simpa [S₁, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using
-      (card_filter_modEq_and_modEq_le N M (p ^ 2) t r₁.val hcop)
-  have hS₂ : S₂.card ≤ N / (M * p ^ 2) + 1 := by
-    simpa [S₂, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using
-      (card_filter_modEq_and_modEq_le N M (p ^ 2) t r₂.val hcop)
-  have : S.card ≤ (N / (M * p ^ 2) + 1) + (N / (M * p ^ 2) + 1) :=
-    le_trans (le_trans hcard hunion) (add_le_add hS₁ hS₂)
-  simpa [S, two_mul] using this
-
-private theorem diagonal_prime {N x : ℕ} (big : 100≤N) (hx : x<N)
-    (x7 : x%25≠7) (x18 : x%25≠18) (diag : ¬Squarefree (x*x+1)) :
-    ∃p∈diagPrimesUpTo N, p^2 ∣ x^2+1 := by
-  obtain ⟨p,prime,sq⟩ := prime_square_exists_ne5 (n:=x^2+1) (by simpa [pow_two] using diag)
-    (not_dvd_25_sq_add_one_of_mod_ne x ⟨x7,x18⟩)
-  obtain ⟨not5,div⟩ := sq
-  have not2 : p≠2 := by
-    rintro rfl
-    exact not_dvd_four_sq_add_one x div
-  have mod4 := prime_sq_divides_implies_one_mod_four p x prime (by have := prime.two_le; omega) div
-  have ge := prime_ge_13_of_mod4_one_ne5 p prime mod4 not5
-  have lt : x^2+1 < N^2 := (Nat.add_le_add_right (Nat.pow_le_pow_left (show x≤N-1 by omega) 2) 1).trans_lt
-    (by simpa only [pow_two] using sq_pred_add_one_lt_sq N big)
-  have pn := prime_le_of_sq_dvd_lt_sq (Nat.succ_pos _) lt div
-  exact ⟨p,by simp [diagPrimesUpTo,primesUpTo,Nat.lt_succ_of_le pn,prime,mod4,ge],div⟩
 
 /-- A class-restricted diagonal estimate, with the very-large-prime
 remainder paid only once across all permitted residue classes. -/
@@ -4752,7 +4258,6 @@ private theorem phase_partial (N : ℕ) (P S : Finset ℕ) (B : ℕ → Finset �
     mul_one] at upper
   linarith only [upper,mul_le_mul_of_nonneg_left csr (show (0:ℝ)≤20 by norm_num)]
 
-
 private theorem phase_two {N p : ℕ} (S : Finset ℕ) (hp : p.Prime) (mod4 : p%4=1) (ge : 13≤p)
     (info : ∀x∈S,x<N ∧ x%25≠7 ∧ x%25≠18 ∧ ¬6∣x ∧ ¬14∣x ∧ p^2∣x^2+1) :
     (S.card:ℝ)≤(761/525:ℝ)*((N:ℝ)/(p:ℝ)^2)+20 := by
@@ -4834,6 +4339,7 @@ end Deldor14.Erdos848Fifth
 
 /- Cardinality consequences of the diagonal sieve for three types of residual sets. -/
 namespace Deldor14.Erdos848Fifth
+open Deldor14.Erdos848OddPart Deldor14.Erdos848Tenth
 open Finset
 
 def outsideInfo (N : ℕ) (R : Finset ℕ) := ∀x∈R, x<N ∧ x%25≠7 ∧ x%25≠18 ∧ ¬Squarefree (x*x+1)
@@ -4871,7 +4377,6 @@ theorem outside_odd {N : ℕ} (big : 5000000000≤N) (R : Finset ℕ) (info : ou
   push_cast at h
   linarith only [h,Nat.cast_nonneg (α:=ℝ) N]
 
-
 theorem outside_odd_no3 {N : ℕ} (big : 5000000000≤N) (R : Finset ℕ) (info : outsideInfo N R)
     (odd : ∀x∈R,x%2=1) (no : ∀x∈R,¬3∣x) : (R.card:ℝ) ≤ (99/10000)*(N:ℝ) := by
   have h := diagonal_budget (M:=6) (t:=2) big (by decide) {1,5} R (by decide) (by
@@ -4886,6 +4391,7 @@ end Deldor14.Erdos848Fifth
 
 /- Arithmetic pieces used for the three parts of a mixed admissible set. -/
 namespace Deldor14.Erdos848Fifth
+open Deldor14.Erdos848OddPart Deldor14.Erdos848Tenth
 open Finset Erdos848
 
 def slice (A : Finset ℕ) (r : ℕ) := A.filter (fun x=>x%25=r)
@@ -4902,13 +4408,6 @@ theorem total_parts (A : Finset ℕ) : (A.card:ℝ) ≤ ((slice A 7).card:ℝ)+(
   have c := (card_le_card sub).trans (card_union_le ..)
   have d := card_union_le (slice A 7) (slice A 18)
   exact_mod_cast (by omega : A.card≤(slice A 7).card+(slice A 18).card+(outside A).card)
-
-theorem between_not25 {b x r : ℕ} (base : r=7 ∨ r=18) (different : b%25≠r) (xr : x%25=r) :
-    ¬25∣b*x+1 := by
-  intro div
-  have mod := Nat.mod_eq_zero_of_dvd div
-  rw [Nat.add_mod,Nat.mul_mod,xr] at mod
-  rcases base with rfl|rfl <;> omega
 
 theorem slice_bound {N b r : ℕ} {A : Finset ℕ} (big : 5000000000≤N) (inside : A⊆range N)
     (adm : NonSquarefreeProductProp A) (ba : b∈A) (base : r=7 ∨ r=18) (different : b%25≠r) :
@@ -4939,6 +4438,7 @@ theorem slice_bound {N b r : ℕ} {A : Finset ℕ} (big : 5000000000≤N) (insid
 end Deldor14.Erdos848Fifth
 
 namespace Deldor14.Erdos848Fifth
+open Deldor14.Erdos848OddPart Deldor14.Erdos848Tenth
 open Finset Erdos848
 theorem slice_fourteen {N b r : ℕ} {A : Finset ℕ} (big : 5000000000≤N) (inside : A⊆range N)
     (adm : NonSquarefreeProductProp A) (ba : b∈A) (fourteen : 14∣b) (not6 : ¬6∣b)
@@ -5000,6 +4500,7 @@ end Deldor14.Erdos848Fifth
 
 /- The mixed-set estimate at the remaining large endpoints. -/
 namespace Deldor14.Erdos848Fifth
+open Deldor14.Erdos848OddPart Deldor14.Erdos848Tenth
 open Finset Erdos848
 theorem mixed_size {k : ℕ} (big : 5000000000≤25*k+7) (A : Finset ℕ)
     (inside : A⊆range (25*k+7)) (adm : NonSquarefreeProductProp A)
@@ -5095,6 +4596,7 @@ end Deldor14.Erdos848Fifth
 Mixed sets use the restricted diagonal and row sieves. Pure sets use the
 Hall matching between the two exceptional residue classes. -/
 namespace Deldor14.Erdos848Fifth
+open Deldor14.Erdos848OddPart Deldor14.Erdos848Tenth
 open Finset Erdos848
 theorem endpoint_5B (k : ℕ) (big : 5000000000≤25*k+7) (A : Finset ℕ)
     (inside : A⊆range (25*k+7)) (adm : NonSquarefreeProductProp A) : A.card≤k := by
@@ -5202,7 +4704,6 @@ theorem count_mixed_divisors_progression {N b C U K a : ℕ} (bpos : 0 < b) (bN 
   have bound : S.card ≤ (C*b/N/K+1)*keys.card*(2*U/b+1) := by
     simpa [T, Finset.card_product, mul_assoc] using count
   exact bound.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Erdos848Unitary.count_unitary_keys b bpos)))
-
 
 theorem unit_square_six {K b n d p : ℕ} (choice : K=2 ∨ K=3 ∨ K=6)
     (factor : K∣b) (equation : d*p^2=b*n+1) : d ≡ 1 [MOD K] := by
@@ -5503,6 +5004,7 @@ end Deldor14.Erdos848Phase
 
 /- Error bounds with prescribed small prime factors of the pivot. -/
 namespace Erdos848Fifteen
+open Erdos848Gap Erdos848Ten
 open Erdos848Progression Finset Erdos848Gap
 set_option maxHeartbeats 2000000 in
 theorem universal_wide (b : ℕ) (bp : 0<b) (size : b≤5000000000)  :
@@ -5709,96 +5211,6 @@ theorem missing_three_seven (b : ℕ) (bp : 0<b) (size : b≤5000000000) (missin
   have pows := Nat.pow_le_pow_right (by decide : 0<2) cnt
   norm_num at pows
   omega
-private theorem count_by_theta_refined (N M e : ℕ) (Mpos : 0 < M)
-    (hlogM : Real.log (M : ℝ) = e * Real.log 2)
-    : e*N.primeCounting ≤ e*M.primeCounting+2*N := by
-  let small := N.primesLE.filter (fun q => q ≤ M)
-  let large := N.primesLE.filter (fun q => ¬ q ≤ M)
-  have partition : small.card + large.card = N.primeCounting := by
-    simpa only [small, large, Nat.primesLE_card_eq_primeCounting] using
-      (Finset.card_filter_add_card_filter_not (s := N.primesLE) (fun q => q ≤ M))
-  have sub : small ⊆ M.primesLE := by
-    intro q hq
-    obtain ⟨hp,hle⟩ := Finset.mem_filter.mp hq
-    exact Nat.mem_primesLE.mpr ⟨hle,(Nat.mem_primesLE.mp hp).2⟩
-  have hsmall := Finset.card_le_card sub
-  rw [Nat.primesLE_card_eq_primeCounting] at hsmall
-  have filterSub : large ⊆ N.primesLE := Finset.filter_subset _ _
-  have lower : (large.card : ℝ) * Real.log M ≤ Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log]
-    calc
-      (large.card : ℝ) * Real.log M = ∑ _q ∈ large, Real.log M := by simp
-      _ ≤ ∑ q ∈ large, Real.log q := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply Real.log_le_log (by exact_mod_cast Mpos)
-        exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hq).2))
-      _ ≤ ∑ q ∈ N.primesLE, Real.log q := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg filterSub
-        intro q hq _
-        exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hq).2.one_lt.le)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-  have hupper := Chebyshev.theta_le_log4_mul_x (x := (N : ℝ)) (by positivity)
-  rw [hlogM] at lower
-  rw [hlog4] at hupper
-  have hlarge : e * (large.card : ℝ) ≤ 2 * (N : ℝ) := by
-    apply (mul_le_mul_iff_left₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mp
-    linarith only [lower, hupper]
-  have count : (small.card : ℝ) + (large.card : ℝ) = N.primeCounting := by exact_mod_cast partition
-  have sm : (small.card : ℝ) ≤ M.primeCounting := by exact_mod_cast hsmall
-  exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M.primeCounting : ℝ)+2*(N : ℝ) by
-    nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
-
-private theorem log_nat_two_pow (n : ℕ) : Real.log ((2^n : ℕ) : ℝ) = n*Real.log 2 := by
-  rw [Nat.cast_pow,Real.log_pow]
-  norm_num
-
-
-set_option maxRecDepth 1500 in
-private theorem count_by_theta (N M e : ℕ) (Mpos : 0 < M)
-    (hlogM : Real.log (M : ℝ) = e * Real.log 2)
-    : e*N.primeCounting ≤ e*M+2*N := by
-  let small := N.primesLE.filter (fun q => q ≤ M)
-  let large := N.primesLE.filter (fun q => ¬ q ≤ M)
-  have partition : small.card + large.card = N.primeCounting := by
-    simpa only [small, large, Nat.primesLE_card_eq_primeCounting] using
-      (Finset.card_filter_add_card_filter_not (s := N.primesLE) (fun q => q ≤ M))
-  have sub : small ⊆ Finset.Icc 1 M := by
-    intro q hq
-    obtain ⟨hp, hle⟩ := Finset.mem_filter.mp hq
-    exact Finset.mem_Icc.mpr ⟨(Nat.mem_primesLE.mp hp).2.pos, hle⟩
-  have hsmall : small.card ≤ M := by simpa using Finset.card_le_card sub
-  have filterSub : large ⊆ N.primesLE := Finset.filter_subset _ _
-  have lower : (large.card : ℝ) * Real.log M ≤ Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log]
-    calc
-      (large.card : ℝ) * Real.log M = ∑ _q ∈ large, Real.log M := by simp
-      _ ≤ ∑ q ∈ large, Real.log q := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply Real.log_le_log (by exact_mod_cast Mpos)
-        exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hq).2))
-      _ ≤ ∑ q ∈ N.primesLE, Real.log q := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg filterSub
-        intro q hq _
-        exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hq).2.one_lt.le)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-  have hupper := Chebyshev.theta_le_log4_mul_x (x := (N : ℝ)) (by positivity)
-  rw [hlogM] at lower
-  rw [hlog4] at hupper
-  have hlarge : e * (large.card : ℝ) ≤ 2 * (N : ℝ) := by
-    apply (mul_le_mul_iff_left₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mp
-    linarith only [lower, hupper]
-  have count : (small.card : ℝ) + (large.card : ℝ) = N.primeCounting := by exact_mod_cast partition
-  have sm : (small.card : ℝ) ≤ M := by exact_mod_cast hsmall
-  exact_mod_cast (show e*(N.primeCounting : ℝ) ≤ e*(M : ℝ)+2*(N : ℝ) by
-    nlinarith only [count, hlarge, mul_le_mul_of_nonneg_left sm (show (0:ℝ) ≤ (e:ℝ) by positivity)])
-
 
 theorem small_primes_48 {N : ℕ} (big : 1500000000 ≤ N) (Q : Finset ℕ)
     (prime : ∀ p ∈ Q, p.Prime) (small : ∀ p ∈ Q, 48*p ≤ N) :
@@ -5939,25 +5351,8 @@ end Erdos848Fifteen
 
 /- Uniform bounds on nonsquarefree products along either residue class. -/
 namespace Erdos848Fifteen
+open Erdos848Gap Erdos848Pure Erdos848Ten
 open Finset Erdos848Port
-
-private theorem prime_sum (N b : ℕ) (P : Finset ℕ) (no5 : P ⊆ no5PrimesUpTo N)
-    (no2 : 2 ∣ b → P ⊆ offPrimesUpTo N) :
-    (∑ p ∈ P, (1:ℝ)/(25*(p:ℝ)^2)) ≤ (if 2 ∣ b then 163 else 413)/25000 := by
-  have h : (∑ p ∈ P,(1:ℚ)/(p:ℚ)^2) ≤ (if 2 ∣ b then 163 else 413)/1000 := by
-    by_cases h : 2 ∣ b
-    · rw [if_pos h]
-      exact (Finset.sum_le_sum_of_subset_of_nonneg (no2 h) (fun i _ _ => by positivity)).trans
-        (sum_offPrimesUpTo_le N)
-    · rw [if_neg h]
-      exact (Finset.sum_le_sum_of_subset_of_nonneg no5 (fun i _ _ => by positivity)).trans
-        (sum_no5PrimesUpTo_le N)
-  have cast := (Rat.cast_le (K:=ℝ)).mpr h
-  simp only [Rat.cast_sum,Rat.cast_div,Rat.cast_one,Rat.cast_pow,Rat.cast_natCast,
-    apply_ite Rat.cast,Rat.cast_ofNat] at cast
-  have f (p : ℕ) : (1:ℝ)/(25*(p:ℝ)^2) = (1/25) * (1/(p:ℝ)^2) := by ring
-  simp only [f,←Finset.mul_sum]
-  by_cases z : 2 ∣ b <;> simp [z] at cast ⊢ <;> linarith only [cast]
 
 private theorem weighted_bound {N b r C lo hi : ℕ} (largeN : 100 ≤ N) (bn : b < N)
     (S : Finset ℕ) (inRange : S ⊆ range N) (res : ∀ n ∈ S, n ≡ r [MOD 25])
@@ -6023,7 +5418,6 @@ private theorem weighted_bound {N b r C lo hi : ℕ} (largeN : 100 ≤ N) (bn : 
     rw [mul_comm]
     exact_mod_cast hc
   linarith only [first,weight,countR,lcr,hcr]
-
 
 theorem bad_middle {N b r : ℕ} (big : 1500000000≤N) (upper : N≤5000000000) (bn : b<N)
     (S : Finset ℕ) (inRange : S⊆range N) (res : ∀n∈S,n ≡ r [MOD 25])
@@ -6154,15 +5548,8 @@ end Deldor14.Erdos848Middle
 
 /- Diagonal estimates for the all-odd case, including a single residue modulo four. -/
 namespace Erdos848Fifteen
+open Erdos848Gap Erdos848Pure Erdos848Ten
 open Erdos848Gap Finset
-private theorem count_keys (S : Finset ℕ) (key : ℕ → ℕ × ℕ) (cols rows : ℕ)
-    (bound : ∀ n∈S, (key n).1 < cols ∧ (key n).2 < rows) (injective : Set.InjOn key S) :
-    S.card ≤ cols*rows := by
-  let labels := (Finset.range cols) ×ˢ (Finset.range rows)
-  have maps : (S : Set ℕ).MapsTo key labels := by
-    intro n hn
-    exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr (bound n hn).1,Finset.mem_range.mpr (bound n hn).2⟩
-  simpa [labels] using Finset.card_le_card_of_injOn key maps injective
 
 theorem large_diagonal_224 {N : ℕ} (big : 1500000000 ≤ N) (S : Finset ℕ)
     (choosePrime : ∀n∈S, n < N ∧ ∃p : ℕ, p≤N ∧ N < 224*p ∧ p^2 ∣ n^2+1) :
@@ -6230,150 +5617,8 @@ end Erdos848Fifteen
 large-square argument is the Pell spacing estimate of Erdős848Gap; the
 two-root split is the diagonal sieve of Erdos848Port. -/
 namespace Deldor14.Erdos848Middle
+open Deldor14.Erdos848OddPart
 open Finset Erdos848Port
-private theorem at_most_one_large_diagonal_root (N p : ℕ) (hp : p.Prime) (hmod : p%4=1)
-    (large : 2*N ≤ p^2) (S : Finset ℕ) (inside : ∀ n ∈ S, n < N ∧ p^2 ∣ n^2+1) :
-    S.card ≤ 1 := by
-  obtain ⟨r,t,opposite,_,_,_,allRoots⟩ := two_roots_mod_p_squared p hp hmod
-  have nz : NeZero (p^2) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  have root (n : ℕ) (hn : n ∈ S) : (n : ZMod (p^2)) = r ∨ (n : ZMod (p^2)) = -r := by
-    have eq0 := (ZMod.natCast_eq_zero_iff (n^2+1) (p^2)).mpr (inside n hn).2
-    have eq1 : (n : ZMod (p^2))^2+1 = 0 := by exact_mod_cast eq0
-    simpa only [opposite] using allRoots _ (eq_neg_of_add_eq_zero_left eq1)
-  apply Finset.card_le_one.mpr
-  intro x hx y hy
-  have xb := (inside x hx).1
-  have yb := (inside y hy).1
-  have cases : (x : ZMod (p^2)) = y ∨ (x : ZMod (p^2)) + y = 0 := by
-    rcases root x hx with h | h <;> rcases root y hy with g | g <;> simp [h,g]
-  rcases cases with h | h
-  · have eq := (ZMod.natCast_eq_natCast_iff x y (p^2)).mp h
-    change x%(p^2)=y%(p^2) at eq
-    simpa only [Nat.mod_eq_of_lt (show x<p^2 by omega),
-      Nat.mod_eq_of_lt (show y<p^2 by omega)] using eq
-  · have eq : (p^2) ∣ x+y := (ZMod.natCast_eq_zero_iff (x+y) (p^2)).mp (by simpa using h)
-    have h0 := Nat.mod_eq_zero_of_dvd eq
-    rw [Nat.mod_eq_of_lt (by omega)] at h0
-    omega
-
-private theorem diagonal_partial (N k d : ℕ) (P S : Finset ℕ) (B : ℕ → Finset ℕ)
-    (primes : P ⊆ diagPrimesUpTo N) (covered : S ⊆ P.biUnion B)
-    (old : ∀ p ∈ P, (B p).card ≤ d*(N/(k*p^2)+1))
-    (inside : ∀ p, ∀n∈B p, n < N ∧ p^2 ∣ n^2+1) :
-    (S.card : ℝ) ≤ (d:ℝ)*((N : ℝ) * (∑ p ∈ P, (1 : ℝ)/(k*(p:ℝ)^2))) +
-      (P.card : ℝ) + (d:ℝ)*(((2*N).sqrt : ℝ)/4+2) := by
-  classical
-  let small := P.filter (· ≤ (2*N).sqrt)
-  have point (p : ℕ) (hp : p ∈ P) :
-      ((B p).card : ℝ) ≤ ((d:ℝ)*(N : ℝ))*((1 : ℝ)/(k*(p:ℝ)^2)) +
-        (if p ≤ (2*N).sqrt then (d : ℝ) else 0) + 1 := by
-    by_cases cut : p ≤ (2*N).sqrt
-    · rw [if_pos cut]
-      have denom := Nat.cast_div_le (α := ℝ) (m := N) (n := k*p^2)
-      push_cast at denom
-      have o : ((B p).card : ℝ) ≤ (d:ℝ)*(((N/(k*p^2) : ℕ):ℝ)+1) := by exact_mod_cast old p hp
-      simp only [div_eq_mul_inv,one_mul] at denom ⊢
-      have weighted := mul_le_mul_of_nonneg_left denom (Nat.cast_nonneg (α:=ℝ) d)
-      linarith only [o,weighted]
-    · rw [if_neg cut]
-      have prime : p.Prime := (Finset.mem_filter.mp (Finset.mem_filter.mp (primes hp)).1).2
-      have mod4 : p%4=1 := (Finset.mem_filter.mp (primes hp)).2.1
-      have lim : 2*N ≤ p^2 := (Nat.sqrt_lt'.mp (lt_of_not_ge cut)).le
-      have o : ((B p).card : ℝ) ≤ 1 := by exact_mod_cast at_most_one_large_diagonal_root N p prime mod4 lim (B p) (inside p)
-      have hpos : 0 ≤ ((d:ℝ)*(N : ℝ))*((1 : ℝ)/(k*(p:ℝ)^2)) := by positivity
-      linarith only [o,hpos]
-  have total : S.card ≤ ∑ p ∈ P, (B p).card :=
-    (Finset.card_le_card covered).trans Finset.card_biUnion_le
-  have totalR : (S.card : ℝ) ≤ ∑ p ∈ P, ((B p).card : ℝ) := by exact_mod_cast total
-  have upper := totalR.trans (Finset.sum_le_sum point)
-  have count : (∑ p ∈ P, if p ≤ (2*N).sqrt then (d : ℝ) else 0) = (small.card : ℝ)*(d:ℝ) := by
-    rw [← Finset.sum_filter]
-    simp [small]
-  have sub : small ⊆ (range ((2*N).sqrt+1)).filter (fun p=>p ≡ 1 [MOD 4]) := by
-    intro p hp
-    obtain ⟨pm,lim⟩ := mem_filter.mp hp
-    exact mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le lim),(mem_filter.mp (primes pm)).2.1⟩
-  have cs := (card_le_card sub).trans (card_filter_mod_eq_le ((2*N).sqrt+1) 4 1)
-  have cs' : 4*small.card≤(2*N).sqrt+5 := by omega
-  have cR : 4*(small.card:ℝ)≤((2*N).sqrt:ℝ)+5 := by exact_mod_cast cs'
-  have csr : (small.card:ℝ)≤((2*N).sqrt:ℝ)/4+2 := by linarith only [cR]
-  simp only [Finset.sum_add_distrib,← Finset.mul_sum,count,Finset.sum_const, nsmul_eq_mul,
-    mul_one] at upper
-  linarith only [upper,mul_le_mul_of_nonneg_left csr (Nat.cast_nonneg (α:=ℝ) d)]
-
-
-private lemma diag_by_mod (N M p t : ℕ) (hp : Nat.Prime p) (hmod : p % 4 = 1) (hcop : Nat.Coprime M (p^2)) :
-    ((Finset.range N).filter (fun n => n ≡ t [MOD M] ∧ (p ^ 2 : ℕ) ∣ n ^ 2 + 1)).card ≤
-      2 * (N / (M * p ^ 2) + 1) := by
-  classical
-  obtain ⟨r₁, r₂, hr⟩ :
-      ∃ r₁ r₂ : ZMod (p ^ 2),
-        r₁ ≠ r₂ ∧ r₁ ^ 2 = -1 ∧ r₂ ^ 2 = -1 ∧ ∀ r : ZMod (p ^ 2), r ^ 2 = -1 → r = r₁ ∨ r = r₂ := by
-    obtain ⟨r,t,_,rest⟩ := two_roots_mod_p_squared p hp hmod
-    exact ⟨r,t,rest⟩
-  let S : Finset ℕ :=
-    (Finset.range N).filter (fun n => n ≡ t [MOD M] ∧ (p ^ 2 : ℕ) ∣ n ^ 2 + 1)
-  let S₁ : Finset ℕ :=
-    (Finset.range N).filter (fun n => n ≡ t [MOD M] ∧ n ≡ r₁.val [MOD p ^ 2])
-  let S₂ : Finset ℕ :=
-    (Finset.range N).filter (fun n => n ≡ t [MOD M] ∧ n ≡ r₂.val [MOD p ^ 2])
-  have hsubset : S ⊆ S₁ ∪ S₂ := by
-    intro n hn
-    simp [S, S₁, S₂, Finset.mem_filter, Finset.mem_range] at hn ⊢
-    have hdiv : (p ^ 2 : ℕ) ∣ n ^ 2 + 1 := hn.2.2
-    have h0 : ((n ^ 2 + 1 : ℕ) : ZMod (p ^ 2)) = 0 :=
-      (ZMod.natCast_eq_zero_iff (n ^ 2 + 1) (p ^ 2)).2 hdiv
-    have hsq : (n : ZMod (p ^ 2)) ^ 2 = (-1 : ZMod (p ^ 2)) := by
-      have : (n : ZMod (p ^ 2)) ^ 2 + 1 = 0 := by
-        simpa [Nat.cast_add, Nat.cast_pow, Nat.cast_one] using h0
-      simpa using (eq_neg_of_add_eq_zero_left this)
-    have hcases : (n : ZMod (p ^ 2)) = r₁ ∨ (n : ZMod (p ^ 2)) = r₂ := hr.2.2.2 _ hsq
-    cases hcases with
-    | inl hn1 =>
-        refine Or.inl ?_
-        refine ⟨hn.1, hn.2.1, ?_⟩
-        have : NeZero (p ^ 2) := ⟨pow_ne_zero 2 hp.ne_zero⟩
-        have hcast : (n : ZMod (p ^ 2)) = (r₁.val : ZMod (p ^ 2)) := by
-          calc
-            (n : ZMod (p ^ 2)) = r₁ := hn1
-            _ = (r₁.val : ZMod (p ^ 2)) := by simp
-        exact (ZMod.natCast_eq_natCast_iff n r₁.val (p ^ 2)).1 hcast
-    | inr hn2 =>
-        refine Or.inr ?_
-        refine ⟨hn.1, hn.2.1, ?_⟩
-        have : NeZero (p ^ 2) := ⟨pow_ne_zero 2 hp.ne_zero⟩
-        have hcast : (n : ZMod (p ^ 2)) = (r₂.val : ZMod (p ^ 2)) := by
-          calc
-            (n : ZMod (p ^ 2)) = r₂ := hn2
-            _ = (r₂.val : ZMod (p ^ 2)) := by simp
-        exact (ZMod.natCast_eq_natCast_iff n r₂.val (p ^ 2)).1 hcast
-  have hcard : S.card ≤ (S₁ ∪ S₂).card := Finset.card_le_card hsubset
-  have hunion : (S₁ ∪ S₂).card ≤ S₁.card + S₂.card := Finset.card_union_le _ _
-  have hS₁ : S₁.card ≤ N / (M * p ^ 2) + 1 := by
-    simpa [S₁, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using
-      (card_filter_modEq_and_modEq_le N M (p ^ 2) t r₁.val hcop)
-  have hS₂ : S₂.card ≤ N / (M * p ^ 2) + 1 := by
-    simpa [S₂, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using
-      (card_filter_modEq_and_modEq_le N M (p ^ 2) t r₂.val hcop)
-  have : S.card ≤ (N / (M * p ^ 2) + 1) + (N / (M * p ^ 2) + 1) :=
-    le_trans (le_trans hcard hunion) (add_le_add hS₁ hS₂)
-  simpa [S, two_mul] using this
-
-private theorem diagonal_prime {N x : ℕ} (big : 100≤N) (hx : x<N)
-    (x7 : x%25≠7) (x18 : x%25≠18) (diag : ¬Squarefree (x*x+1)) :
-    ∃p∈diagPrimesUpTo N, p^2 ∣ x^2+1 := by
-  obtain ⟨p,prime,sq⟩ := prime_square_exists_ne5 (n:=x^2+1) (by simpa [pow_two] using diag)
-    (not_dvd_25_sq_add_one_of_mod_ne x ⟨x7,x18⟩)
-  obtain ⟨not5,div⟩ := sq
-  have not2 : p≠2 := by
-    rintro rfl
-    exact not_dvd_four_sq_add_one x div
-  have mod4 := prime_sq_divides_implies_one_mod_four p x prime (by have := prime.two_le; omega) div
-  have ge := prime_ge_13_of_mod4_one_ne5 p prime mod4 not5
-  have lt : x^2+1 < N^2 := (Nat.add_le_add_right (Nat.pow_le_pow_left (show x≤N-1 by omega) 2) 1).trans_lt
-    (by simpa only [pow_two] using sq_pred_add_one_lt_sq N big)
-  have pn := prime_le_of_sq_dvd_lt_sq (Nat.succ_pos _) lt div
-  exact ⟨p,by simp [diagPrimesUpTo,primesUpTo,Nat.lt_succ_of_le pn,prime,mod4,ge],div⟩
 
 /-- A class-restricted diagonal estimate, with the very-large-prime
 remainder paid only once across all permitted residue classes. -/
@@ -6498,7 +5743,6 @@ private theorem phase_partial (N : ℕ) (P S : Finset ℕ) (B : ℕ → Finset �
     mul_one] at upper
   linarith only [upper,mul_le_mul_of_nonneg_left csr (show (0:ℝ)≤20 by norm_num)]
 
-
 private theorem phase_two {N p : ℕ} (S : Finset ℕ) (hp : p.Prime) (mod4 : p%4=1) (ge : 13≤p)
     (info : ∀x∈S,x<N ∧ x%25≠7 ∧ x%25≠18 ∧ ¬6∣x ∧ ¬14∣x ∧ p^2∣x^2+1) :
     (S.card:ℝ)≤(761/525:ℝ)*((N:ℝ)/(p:ℝ)^2)+20 := by
@@ -6617,7 +5861,6 @@ private theorem six_partial (N : ℕ) (P S : Finset ℕ) (B : ℕ → Finset ℕ
     mul_one] at upper
   linarith only [upper,mul_le_mul_of_nonneg_left csr (show (0:ℝ)≤12 by norm_num)]
 
-
 private theorem six_two {N p : ℕ} (S : Finset ℕ) (hp : p.Prime) (mod4 : p%4=1) (ge : 13≤p)
     (info : ∀x∈S,x<N ∧ x%25≠7 ∧ x%25≠18 ∧ ¬6∣x ∧ p^2∣x^2+1) :
     (S.card:ℝ)≤(23/15:ℝ)*((N:ℝ)/(p:ℝ)^2)+12 := by
@@ -6699,9 +5942,8 @@ end Deldor14.Erdos848Middle
 
 /- Cardinality consequences of the diagonal sieve for three types of residual sets. -/
 namespace Deldor14.Erdos848Middle
+open Deldor14.Erdos848Fifth Deldor14.Erdos848OddPart
 open Finset Erdos848
-
-def outsideInfo (N : ℕ) (R : Finset ℕ) := ∀x∈R, x<N ∧ x%25≠7 ∧ x%25≠18 ∧ ¬Squarefree (x*x+1)
 
 theorem outside_all {N : ℕ} (big : 1500000000≤N) (R : Finset ℕ) (info : outsideInfo N R) :
     (R.card:ℝ) ≤ (2868/100000)*(N:ℝ) := by
@@ -6723,7 +5965,6 @@ theorem outside_odd {N : ℕ} (big : 1500000000≤N) (R : Finset ℕ) (info : ou
     exact ⟨a,b,c,d,mem_filter.mpr ⟨mem_range.mpr (Nat.mod_lt _ (by decide)),by omega,by omega,by omega⟩⟩)
   push_cast at h
   linarith only [h,Nat.cast_nonneg (α:=ℝ) N]
-
 
 theorem outside_odd_no3 {N : ℕ} (big : 1500000000≤N) (R : Finset ℕ) (info : outsideInfo N R)
     (odd : ∀x∈R,x%2=1) (no : ∀x∈R,¬3∣x) : (R.card:ℝ) ≤ (1013/100000)*(N:ℝ) := by
@@ -6845,6 +6086,7 @@ theorem effective_from_upper (high : ∀ k : ℕ, 5000000000≤25*k+7 → ∀A�
 end Deldor14.Erdos848Middle
 
 namespace Deldor14.Erdos848Middle
+open Deldor14.Erdos848Fifth Deldor14.Erdos848OddPart
 open Erdos848
 theorem effective_1500M (N : ℕ) (big : 1500000000≤N) : Erdos848For N :=
   effective_from_upper (fun k h A inside adm=>Deldor14.Erdos848Fifth.endpoint_5B k h A inside adm) N big

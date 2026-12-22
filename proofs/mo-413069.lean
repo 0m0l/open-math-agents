@@ -1,13 +1,5 @@
 import OMAStatements.S_mo_413069
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Convolution
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+import Mathlib
 
 /-!
 A strictly decreasing solution would have positive mass of its negative derivative

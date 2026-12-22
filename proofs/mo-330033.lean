@@ -15,7 +15,7 @@ private structure B where
   ab : ℚ
   c2 : ℚ
 
-private lemma B.ext {x y : B} (h1 : x.e1 = y.e1) (h2 : x.e2 = y.e2) (h3 : x.a = y.a)
+private lemma q290 {x y : B} (h1 : x.e1 = y.e1) (h2 : x.e2 = y.e2) (h3 : x.a = y.a)
     (h4 : x.b = y.b) (h5 : x.c = y.c) (h6 : x.ab = y.ab) (h7 : x.c2 = y.c2) : x = y := by
   cases x; cases y; congr
 
@@ -39,101 +39,101 @@ private instance : Mul B :=
      x.e1 * y.ab + x.ab * y.e1 + x.a * y.b,
      x.e2 * y.c2 + x.c2 * y.e2 + x.b * y.a + x.c * y.c⟩⟩
 
-@[local simp] private lemma B.zero_e1 : (0 : B).e1 = 0 := rfl
-@[local simp] private lemma B.zero_e2 : (0 : B).e2 = 0 := rfl
-@[local simp] private lemma B.zero_a : (0 : B).a = 0 := rfl
-@[local simp] private lemma B.zero_b : (0 : B).b = 0 := rfl
-@[local simp] private lemma B.zero_c : (0 : B).c = 0 := rfl
-@[local simp] private lemma B.zero_ab : (0 : B).ab = 0 := rfl
-@[local simp] private lemma B.zero_c2 : (0 : B).c2 = 0 := rfl
-@[local simp] private lemma B.one_e1 : (1 : B).e1 = 1 := rfl
-@[local simp] private lemma B.one_e2 : (1 : B).e2 = 1 := rfl
-@[local simp] private lemma B.one_a : (1 : B).a = 0 := rfl
-@[local simp] private lemma B.one_b : (1 : B).b = 0 := rfl
-@[local simp] private lemma B.one_c : (1 : B).c = 0 := rfl
-@[local simp] private lemma B.one_ab : (1 : B).ab = 0 := rfl
-@[local simp] private lemma B.one_c2 : (1 : B).c2 = 0 := rfl
-@[local simp] private lemma B.add_e1 (x y : B) : (x + y).e1 = x.e1 + y.e1 := rfl
-@[local simp] private lemma B.add_e2 (x y : B) : (x + y).e2 = x.e2 + y.e2 := rfl
-@[local simp] private lemma B.add_a (x y : B) : (x + y).a = x.a + y.a := rfl
-@[local simp] private lemma B.add_b (x y : B) : (x + y).b = x.b + y.b := rfl
-@[local simp] private lemma B.add_c (x y : B) : (x + y).c = x.c + y.c := rfl
-@[local simp] private lemma B.add_ab (x y : B) : (x + y).ab = x.ab + y.ab := rfl
-@[local simp] private lemma B.add_c2 (x y : B) : (x + y).c2 = x.c2 + y.c2 := rfl
-@[local simp] private lemma B.neg_e1 (x : B) : (-x).e1 = -x.e1 := rfl
-@[local simp] private lemma B.neg_e2 (x : B) : (-x).e2 = -x.e2 := rfl
-@[local simp] private lemma B.neg_a (x : B) : (-x).a = -x.a := rfl
-@[local simp] private lemma B.neg_b (x : B) : (-x).b = -x.b := rfl
-@[local simp] private lemma B.neg_c (x : B) : (-x).c = -x.c := rfl
-@[local simp] private lemma B.neg_ab (x : B) : (-x).ab = -x.ab := rfl
-@[local simp] private lemma B.neg_c2 (x : B) : (-x).c2 = -x.c2 := rfl
-@[local simp] private lemma B.sub_e1 (x y : B) : (x - y).e1 = x.e1 - y.e1 := rfl
-@[local simp] private lemma B.sub_e2 (x y : B) : (x - y).e2 = x.e2 - y.e2 := rfl
-@[local simp] private lemma B.sub_a (x y : B) : (x - y).a = x.a - y.a := rfl
-@[local simp] private lemma B.sub_b (x y : B) : (x - y).b = x.b - y.b := rfl
-@[local simp] private lemma B.sub_c (x y : B) : (x - y).c = x.c - y.c := rfl
-@[local simp] private lemma B.sub_ab (x y : B) : (x - y).ab = x.ab - y.ab := rfl
-@[local simp] private lemma B.sub_c2 (x y : B) : (x - y).c2 = x.c2 - y.c2 := rfl
-@[local simp] private lemma B.smul_e1 (q : ℚ) (x : B) : (q • x).e1 = q * x.e1 := rfl
-@[local simp] private lemma B.smul_e2 (q : ℚ) (x : B) : (q • x).e2 = q * x.e2 := rfl
-@[local simp] private lemma B.smul_a (q : ℚ) (x : B) : (q • x).a = q * x.a := rfl
-@[local simp] private lemma B.smul_b (q : ℚ) (x : B) : (q • x).b = q * x.b := rfl
-@[local simp] private lemma B.smul_c (q : ℚ) (x : B) : (q • x).c = q * x.c := rfl
-@[local simp] private lemma B.smul_ab (q : ℚ) (x : B) : (q • x).ab = q * x.ab := rfl
-@[local simp] private lemma B.smul_c2 (q : ℚ) (x : B) : (q • x).c2 = q * x.c2 := rfl
-@[local simp] private lemma B.mul_e1 (x y : B) : (x * y).e1 = x.e1 * y.e1 := rfl
-@[local simp] private lemma B.mul_e2 (x y : B) : (x * y).e2 = x.e2 * y.e2 := rfl
-@[local simp] private lemma B.mul_a (x y : B) : (x * y).a = x.e1 * y.a + x.a * y.e2 := rfl
-@[local simp] private lemma B.mul_b (x y : B) : (x * y).b = x.e2 * y.b + x.b * y.e1 := rfl
-@[local simp] private lemma B.mul_c (x y : B) : (x * y).c = x.e2 * y.c + x.c * y.e2 := rfl
-@[local simp] private lemma B.mul_ab (x y : B) : (x * y).ab = x.e1 * y.ab + x.ab * y.e1 + x.a * y.b := rfl
-@[local simp] private lemma B.mul_c2 (x y : B) : (x * y).c2 = x.e2 * y.c2 + x.c2 * y.e2 + x.b * y.a + x.c * y.c := rfl
+@[local simp] private lemma q168 : (0 : B).e1 = 0 := rfl
+@[local simp] private lemma q164 : (0 : B).e2 = 0 := rfl
+@[local simp] private lemma q206 : (0 : B).a = 0 := rfl
+@[local simp] private lemma q219 : (0 : B).b = 0 := rfl
+@[local simp] private lemma q221 : (0 : B).c = 0 := rfl
+@[local simp] private lemma q157 : (0 : B).ab = 0 := rfl
+@[local simp] private lemma q174 : (0 : B).c2 = 0 := rfl
+@[local simp] private lemma q203 : (1 : B).e1 = 1 := rfl
+@[local simp] private lemma q208 : (1 : B).e2 = 1 := rfl
+@[local simp] private lemma q254 : (1 : B).a = 0 := rfl
+@[local simp] private lemma q258 : (1 : B).b = 0 := rfl
+@[local simp] private lemma q248 : (1 : B).c = 0 := rfl
+@[local simp] private lemma q185 : (1 : B).ab = 0 := rfl
+@[local simp] private lemma q216 : (1 : B).c2 = 0 := rfl
+@[local simp] private lemma q224 (x y : B) : (x + y).e1 = x.e1 + y.e1 := rfl
+@[local simp] private lemma q195 (x y : B) : (x + y).e2 = x.e2 + y.e2 := rfl
+@[local simp] private lemma q251 (x y : B) : (x + y).a = x.a + y.a := rfl
+@[local simp] private lemma q228 (x y : B) : (x + y).b = x.b + y.b := rfl
+@[local simp] private lemma q236 (x y : B) : (x + y).c = x.c + y.c := rfl
+@[local simp] private lemma q178 (x y : B) : (x + y).ab = x.ab + y.ab := rfl
+@[local simp] private lemma q202 (x y : B) : (x + y).c2 = x.c2 + y.c2 := rfl
+@[local simp] private lemma q197 (x : B) : (-x).e1 = -x.e1 := rfl
+@[local simp] private lemma q207 (x : B) : (-x).e2 = -x.e2 := rfl
+@[local simp] private lemma q262 (x : B) : (-x).a = -x.a := rfl
+@[local simp] private lemma q250 (x : B) : (-x).b = -x.b := rfl
+@[local simp] private lemma q238 (x : B) : (-x).c = -x.c := rfl
+@[local simp] private lemma q222 (x : B) : (-x).ab = -x.ab := rfl
+@[local simp] private lemma q217 (x : B) : (-x).c2 = -x.c2 := rfl
+@[local simp] private lemma q214 (x y : B) : (x - y).e1 = x.e1 - y.e1 := rfl
+@[local simp] private lemma q212 (x y : B) : (x - y).e2 = x.e2 - y.e2 := rfl
+@[local simp] private lemma q230 (x y : B) : (x - y).a = x.a - y.a := rfl
+@[local simp] private lemma q231 (x y : B) : (x - y).b = x.b - y.b := rfl
+@[local simp] private lemma q235 (x y : B) : (x - y).c = x.c - y.c := rfl
+@[local simp] private lemma q209 (x y : B) : (x - y).ab = x.ab - y.ab := rfl
+@[local simp] private lemma q199 (x y : B) : (x - y).c2 = x.c2 - y.c2 := rfl
+@[local simp] private lemma q159 (q : ℚ) (x : B) : (q • x).e1 = q * x.e1 := rfl
+@[local simp] private lemma q175 (q : ℚ) (x : B) : (q • x).e2 = q * x.e2 := rfl
+@[local simp] private lemma q193 (q : ℚ) (x : B) : (q • x).a = q * x.a := rfl
+@[local simp] private lemma q198 (q : ℚ) (x : B) : (q • x).b = q * x.b := rfl
+@[local simp] private lemma q180 (q : ℚ) (x : B) : (q • x).c = q * x.c := rfl
+@[local simp] private lemma q151 (q : ℚ) (x : B) : (q • x).ab = q * x.ab := rfl
+@[local simp] private lemma q160 (q : ℚ) (x : B) : (q • x).c2 = q * x.c2 := rfl
+@[local simp] private lemma q226 (x y : B) : (x * y).e1 = x.e1 * y.e1 := rfl
+@[local simp] private lemma q179 (x y : B) : (x * y).e2 = x.e2 * y.e2 := rfl
+@[local simp] private lemma q241 (x y : B) : (x * y).a = x.e1 * y.a + x.a * y.e2 := rfl
+@[local simp] private lemma q264 (x y : B) : (x * y).b = x.e2 * y.b + x.b * y.e1 := rfl
+@[local simp] private lemma q263 (x y : B) : (x * y).c = x.e2 * y.c + x.c * y.e2 := rfl
+@[local simp] private lemma q177 (x y : B) : (x * y).ab = x.e1 * y.ab + x.ab * y.e1 + x.a * y.b := rfl
+@[local simp] private lemma q191 (x y : B) : (x * y).c2 = x.e2 * y.c2 + x.c2 * y.e2 + x.b * y.a + x.c * y.c := rfl
 
 private instance : Ring B where
-  add_assoc x y z := by apply B.ext <;> simp [add_assoc]
-  zero_add x := by apply B.ext <;> simp
-  add_zero x := by apply B.ext <;> simp
+  add_assoc x y z := by apply q290 <;> simp [add_assoc]
+  zero_add x := by apply q290 <;> simp
+  add_zero x := by apply q290 <;> simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply B.ext <;> simp
-  add_comm x y := by apply B.ext <;> simp [add_comm]
-  sub_eq_add_neg x y := by apply B.ext <;> simp [sub_eq_add_neg]
-  left_distrib x y z := by apply B.ext <;> simp <;> ring
-  right_distrib x y z := by apply B.ext <;> simp <;> ring
-  zero_mul x := by apply B.ext <;> simp
-  mul_zero x := by apply B.ext <;> simp
-  mul_assoc x y z := by apply B.ext <;> simp <;> ring
-  one_mul x := by apply B.ext <;> simp
-  mul_one x := by apply B.ext <;> simp
+  neg_add_cancel x := by apply q290 <;> simp
+  add_comm x y := by apply q290 <;> simp [add_comm]
+  sub_eq_add_neg x y := by apply q290 <;> simp [sub_eq_add_neg]
+  left_distrib x y z := by apply q290 <;> simp <;> ring
+  right_distrib x y z := by apply q290 <;> simp <;> ring
+  zero_mul x := by apply q290 <;> simp
+  mul_zero x := by apply q290 <;> simp
+  mul_assoc x y z := by apply q290 <;> simp <;> ring
+  one_mul x := by apply q290 <;> simp
+  mul_one x := by apply q290 <;> simp
 
 private instance : Algebra ℚ B where
   algebraMap :=
     { toFun := fun q => ⟨q, q, 0, 0, 0, 0, 0⟩
       map_one' := rfl
-      map_mul' := fun r s => by apply B.ext <;> simp
+      map_mul' := fun r s => by apply q290 <;> simp
       map_zero' := rfl
-      map_add' := fun r s => by apply B.ext <;> simp }
-  commutes' r x := by apply B.ext <;> simp <;> ring
-  smul_def' r x := by apply B.ext <;> simp
+      map_add' := fun r s => by apply q290 <;> simp }
+  commutes' r x := by apply q290 <;> simp <;> ring
+  smul_def' r x := by apply q290 <;> simp
 
-@[local simp] private lemma B.algMap_e1 (q : ℚ) : (algebraMap ℚ B q).e1 = q := rfl
-@[local simp] private lemma B.algMap_e2 (q : ℚ) : (algebraMap ℚ B q).e2 = q := rfl
-@[local simp] private lemma B.algMap_a (q : ℚ) : (algebraMap ℚ B q).a = 0 := rfl
-@[local simp] private lemma B.algMap_b (q : ℚ) : (algebraMap ℚ B q).b = 0 := rfl
-@[local simp] private lemma B.algMap_c (q : ℚ) : (algebraMap ℚ B q).c = 0 := rfl
-@[local simp] private lemma B.algMap_ab (q : ℚ) : (algebraMap ℚ B q).ab = 0 := rfl
-@[local simp] private lemma B.algMap_c2 (q : ℚ) : (algebraMap ℚ B q).c2 = 0 := rfl
+@[local simp] private lemma q73 (q : ℚ) : (algebraMap ℚ B q).e1 = q := rfl
+@[local simp] private lemma q81 (q : ℚ) : (algebraMap ℚ B q).e2 = q := rfl
+@[local simp] private lemma q123 (q : ℚ) : (algebraMap ℚ B q).a = 0 := rfl
+@[local simp] private lemma q122 (q : ℚ) : (algebraMap ℚ B q).b = 0 := rfl
+@[local simp] private lemma q127 (q : ℚ) : (algebraMap ℚ B q).c = 0 := rfl
+@[local simp] private lemma q99 (q : ℚ) : (algebraMap ℚ B q).ab = 0 := rfl
+@[local simp] private lemma q97 (q : ℚ) : (algebraMap ℚ B q).c2 = 0 := rfl
 
-private def bEquivFin : B ≃ₗ[ℚ] (Fin 7 → ℚ) where
+private def q172 : B ≃ₗ[ℚ] (Fin 7 → ℚ) where
   toFun x := ![x.e1, x.e2, x.a, x.b, x.c, x.ab, x.c2]
   invFun f := ⟨f 0, f 1, f 2, f 3, f 4, f 5, f 6⟩
-  left_inv x := by apply B.ext <;> rfl
+  left_inv x := by apply q290 <;> rfl
   right_inv f := by ext i; fin_cases i <;> rfl
   map_add' x y := by ext i; fin_cases i <;> rfl
   map_smul' q x := by ext i; fin_cases i <;> rfl
 
 private instance : Module.Finite ℚ B :=
-  Module.Finite.equiv bEquivFin.symm
+  Module.Finite.equiv q172.symm
 
 private structure C where
   e3 : ℚ
@@ -142,7 +142,7 @@ private structure C where
   u : ℚ
   v : ℚ
 
-private lemma C.ext {x y : C} (h1 : x.e3 = y.e3) (h2 : x.e4 = y.e4) (h3 : x.e5 = y.e5)
+private lemma q286 {x y : C} (h1 : x.e3 = y.e3) (h2 : x.e4 = y.e4) (h3 : x.e5 = y.e5)
     (h4 : x.u = y.u) (h5 : x.v = y.v) : x = y := by
   cases x; cases y; congr
 
@@ -164,112 +164,112 @@ private instance : Mul C :=
      x.e3 * y.u + x.u * y.e4,
      x.e4 * y.v + x.v * y.e5⟩⟩
 
-@[local simp] private lemma C.zero_e3 : (0 : C).e3 = 0 := rfl
-@[local simp] private lemma C.zero_e4 : (0 : C).e4 = 0 := rfl
-@[local simp] private lemma C.zero_e5 : (0 : C).e5 = 0 := rfl
-@[local simp] private lemma C.zero_u : (0 : C).u = 0 := rfl
-@[local simp] private lemma C.zero_v : (0 : C).v = 0 := rfl
-@[local simp] private lemma C.one_e3 : (1 : C).e3 = 1 := rfl
-@[local simp] private lemma C.one_e4 : (1 : C).e4 = 1 := rfl
-@[local simp] private lemma C.one_e5 : (1 : C).e5 = 1 := rfl
-@[local simp] private lemma C.one_u : (1 : C).u = 0 := rfl
-@[local simp] private lemma C.one_v : (1 : C).v = 0 := rfl
-@[local simp] private lemma C.add_e3 (x y : C) : (x + y).e3 = x.e3 + y.e3 := rfl
-@[local simp] private lemma C.add_e4 (x y : C) : (x + y).e4 = x.e4 + y.e4 := rfl
-@[local simp] private lemma C.add_e5 (x y : C) : (x + y).e5 = x.e5 + y.e5 := rfl
-@[local simp] private lemma C.add_u (x y : C) : (x + y).u = x.u + y.u := rfl
-@[local simp] private lemma C.add_v (x y : C) : (x + y).v = x.v + y.v := rfl
-@[local simp] private lemma C.neg_e3 (x : C) : (-x).e3 = -x.e3 := rfl
-@[local simp] private lemma C.neg_e4 (x : C) : (-x).e4 = -x.e4 := rfl
-@[local simp] private lemma C.neg_e5 (x : C) : (-x).e5 = -x.e5 := rfl
-@[local simp] private lemma C.neg_u (x : C) : (-x).u = -x.u := rfl
-@[local simp] private lemma C.neg_v (x : C) : (-x).v = -x.v := rfl
-@[local simp] private lemma C.sub_e3 (x y : C) : (x - y).e3 = x.e3 - y.e3 := rfl
-@[local simp] private lemma C.sub_e4 (x y : C) : (x - y).e4 = x.e4 - y.e4 := rfl
-@[local simp] private lemma C.sub_e5 (x y : C) : (x - y).e5 = x.e5 - y.e5 := rfl
-@[local simp] private lemma C.sub_u (x y : C) : (x - y).u = x.u - y.u := rfl
-@[local simp] private lemma C.sub_v (x y : C) : (x - y).v = x.v - y.v := rfl
-@[local simp] private lemma C.smul_e3 (q : ℚ) (x : C) : (q • x).e3 = q * x.e3 := rfl
-@[local simp] private lemma C.smul_e4 (q : ℚ) (x : C) : (q • x).e4 = q * x.e4 := rfl
-@[local simp] private lemma C.smul_e5 (q : ℚ) (x : C) : (q • x).e5 = q * x.e5 := rfl
-@[local simp] private lemma C.smul_u (q : ℚ) (x : C) : (q • x).u = q * x.u := rfl
-@[local simp] private lemma C.smul_v (q : ℚ) (x : C) : (q • x).v = q * x.v := rfl
-@[local simp] private lemma C.mul_e3 (x y : C) : (x * y).e3 = x.e3 * y.e3 := rfl
-@[local simp] private lemma C.mul_e4 (x y : C) : (x * y).e4 = x.e4 * y.e4 := rfl
-@[local simp] private lemma C.mul_e5 (x y : C) : (x * y).e5 = x.e5 * y.e5 := rfl
-@[local simp] private lemma C.mul_u (x y : C) : (x * y).u = x.e3 * y.u + x.u * y.e4 := rfl
-@[local simp] private lemma C.mul_v (x y : C) : (x * y).v = x.e4 * y.v + x.v * y.e5 := rfl
+@[local simp] private lemma q158 : (0 : C).e3 = 0 := rfl
+@[local simp] private lemma q155 : (0 : C).e4 = 0 := rfl
+@[local simp] private lemma q152 : (0 : C).e5 = 0 := rfl
+@[local simp] private lemma q182 : (0 : C).u = 0 := rfl
+@[local simp] private lemma q186 : (0 : C).v = 0 := rfl
+@[local simp] private lemma q220 : (1 : C).e3 = 1 := rfl
+@[local simp] private lemma q210 : (1 : C).e4 = 1 := rfl
+@[local simp] private lemma q225 : (1 : C).e5 = 1 := rfl
+@[local simp] private lemma q249 : (1 : C).u = 0 := rfl
+@[local simp] private lemma q260 : (1 : C).v = 0 := rfl
+@[local simp] private lemma q201 (x y : C) : (x + y).e3 = x.e3 + y.e3 := rfl
+@[local simp] private lemma q205 (x y : C) : (x + y).e4 = x.e4 + y.e4 := rfl
+@[local simp] private lemma q187 (x y : C) : (x + y).e5 = x.e5 + y.e5 := rfl
+@[local simp] private lemma q240 (x y : C) : (x + y).u = x.u + y.u := rfl
+@[local simp] private lemma q261 (x y : C) : (x + y).v = x.v + y.v := rfl
+@[local simp] private lemma q184 (x : C) : (-x).e3 = -x.e3 := rfl
+@[local simp] private lemma q194 (x : C) : (-x).e4 = -x.e4 := rfl
+@[local simp] private lemma q196 (x : C) : (-x).e5 = -x.e5 := rfl
+@[local simp] private lemma q255 (x : C) : (-x).u = -x.u := rfl
+@[local simp] private lemma q256 (x : C) : (-x).v = -x.v := rfl
+@[local simp] private lemma q176 (x y : C) : (x - y).e3 = x.e3 - y.e3 := rfl
+@[local simp] private lemma q204 (x y : C) : (x - y).e4 = x.e4 - y.e4 := rfl
+@[local simp] private lemma q213 (x y : C) : (x - y).e5 = x.e5 - y.e5 := rfl
+@[local simp] private lemma q266 (x y : C) : (x - y).u = x.u - y.u := rfl
+@[local simp] private lemma q267 (x y : C) : (x - y).v = x.v - y.v := rfl
+@[local simp] private lemma q171 (q : ℚ) (x : C) : (q • x).e3 = q * x.e3 := rfl
+@[local simp] private lemma q165 (q : ℚ) (x : C) : (q • x).e4 = q * x.e4 := rfl
+@[local simp] private lemma q166 (q : ℚ) (x : C) : (q • x).e5 = q * x.e5 := rfl
+@[local simp] private lemma q192 (q : ℚ) (x : C) : (q • x).u = q * x.u := rfl
+@[local simp] private lemma q181 (q : ℚ) (x : C) : (q • x).v = q * x.v := rfl
+@[local simp] private lemma q218 (x y : C) : (x * y).e3 = x.e3 * y.e3 := rfl
+@[local simp] private lemma q183 (x y : C) : (x * y).e4 = x.e4 * y.e4 := rfl
+@[local simp] private lemma q215 (x y : C) : (x * y).e5 = x.e5 * y.e5 := rfl
+@[local simp] private lemma q243 (x y : C) : (x * y).u = x.e3 * y.u + x.u * y.e4 := rfl
+@[local simp] private lemma q257 (x y : C) : (x * y).v = x.e4 * y.v + x.v * y.e5 := rfl
 
 private instance : Ring C where
-  add_assoc x y z := by apply C.ext <;> simp [add_assoc]
-  zero_add x := by apply C.ext <;> simp
-  add_zero x := by apply C.ext <;> simp
+  add_assoc x y z := by apply q286 <;> simp [add_assoc]
+  zero_add x := by apply q286 <;> simp
+  add_zero x := by apply q286 <;> simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply C.ext <;> simp
-  add_comm x y := by apply C.ext <;> simp [add_comm]
-  sub_eq_add_neg x y := by apply C.ext <;> simp [sub_eq_add_neg]
-  left_distrib x y z := by apply C.ext <;> simp <;> ring
-  right_distrib x y z := by apply C.ext <;> simp <;> ring
-  zero_mul x := by apply C.ext <;> simp
-  mul_zero x := by apply C.ext <;> simp
-  mul_assoc x y z := by apply C.ext <;> simp <;> ring
-  one_mul x := by apply C.ext <;> simp
-  mul_one x := by apply C.ext <;> simp
+  neg_add_cancel x := by apply q286 <;> simp
+  add_comm x y := by apply q286 <;> simp [add_comm]
+  sub_eq_add_neg x y := by apply q286 <;> simp [sub_eq_add_neg]
+  left_distrib x y z := by apply q286 <;> simp <;> ring
+  right_distrib x y z := by apply q286 <;> simp <;> ring
+  zero_mul x := by apply q286 <;> simp
+  mul_zero x := by apply q286 <;> simp
+  mul_assoc x y z := by apply q286 <;> simp <;> ring
+  one_mul x := by apply q286 <;> simp
+  mul_one x := by apply q286 <;> simp
 
 private instance : Algebra ℚ C where
   algebraMap :=
     { toFun := fun q => ⟨q, q, q, 0, 0⟩
       map_one' := rfl
-      map_mul' := fun r s => by apply C.ext <;> simp
+      map_mul' := fun r s => by apply q286 <;> simp
       map_zero' := rfl
-      map_add' := fun r s => by apply C.ext <;> simp }
-  commutes' r x := by apply C.ext <;> simp <;> ring
-  smul_def' r x := by apply C.ext <;> simp
+      map_add' := fun r s => by apply q286 <;> simp }
+  commutes' r x := by apply q286 <;> simp <;> ring
+  smul_def' r x := by apply q286 <;> simp
 
-@[local simp] private lemma C.algMap_e3 (q : ℚ) : (algebraMap ℚ C q).e3 = q := rfl
-@[local simp] private lemma C.algMap_e4 (q : ℚ) : (algebraMap ℚ C q).e4 = q := rfl
-@[local simp] private lemma C.algMap_e5 (q : ℚ) : (algebraMap ℚ C q).e5 = q := rfl
-@[local simp] private lemma C.algMap_u (q : ℚ) : (algebraMap ℚ C q).u = 0 := rfl
-@[local simp] private lemma C.algMap_v (q : ℚ) : (algebraMap ℚ C q).v = 0 := rfl
+@[local simp] private lemma q67 (q : ℚ) : (algebraMap ℚ C q).e3 = q := rfl
+@[local simp] private lemma q85 (q : ℚ) : (algebraMap ℚ C q).e4 = q := rfl
+@[local simp] private lemma q79 (q : ℚ) : (algebraMap ℚ C q).e5 = q := rfl
+@[local simp] private lemma q111 (q : ℚ) : (algebraMap ℚ C q).u = 0 := rfl
+@[local simp] private lemma q149 (q : ℚ) : (algebraMap ℚ C q).v = 0 := rfl
 
-private def cEquivFin : C ≃ₗ[ℚ] (Fin 5 → ℚ) where
+private def q167 : C ≃ₗ[ℚ] (Fin 5 → ℚ) where
   toFun x := ![x.e3, x.e4, x.e5, x.u, x.v]
   invFun f := ⟨f 0, f 1, f 2, f 3, f 4⟩
-  left_inv x := by apply C.ext <;> rfl
+  left_inv x := by apply q286 <;> rfl
   right_inv f := by ext i; fin_cases i <;> rfl
   map_add' x y := by ext i; fin_cases i <;> rfl
   map_smul' q x := by ext i; fin_cases i <;> rfl
 
 private instance : Module.Finite ℚ C :=
-  Module.Finite.equiv cEquivFin.symm
+  Module.Finite.equiv q167.symm
 
 private abbrev Alg : Type := B × C
 
-private lemma Alg.ext {x y : Alg} (h1 : x.1.e1 = y.1.e1) (h2 : x.1.e2 = y.1.e2)
+private lemma q227 {x y : Alg} (h1 : x.1.e1 = y.1.e1) (h2 : x.1.e2 = y.1.e2)
     (h3 : x.1.a = y.1.a) (h4 : x.1.b = y.1.b) (h5 : x.1.c = y.1.c) (h6 : x.1.ab = y.1.ab)
     (h7 : x.1.c2 = y.1.c2) (h8 : x.2.e3 = y.2.e3) (h9 : x.2.e4 = y.2.e4)
     (h10 : x.2.e5 = y.2.e5) (h11 : x.2.u = y.2.u) (h12 : x.2.v = y.2.v) : x = y :=
-  Prod.ext (B.ext h1 h2 h3 h4 h5 h6 h7) (C.ext h8 h9 h10 h11 h12)
+  Prod.ext (q290 h1 h2 h3 h4 h5 h6 h7) (q286 h8 h9 h10 h11 h12)
 
-private def tauB (x : B) : B := ⟨x.e1, x.e2, x.b, x.a, x.c, x.ab, x.c2⟩
-private def tauC (x : C) : C := ⟨x.e5, x.e4, x.e3, x.v, x.u⟩
+private def q294 (x : B) : B := ⟨x.e1, x.e2, x.b, x.a, x.c, x.ab, x.c2⟩
+private def q295 (x : C) : C := ⟨x.e5, x.e4, x.e3, x.v, x.u⟩
 
-private def tauOpEquiv : Algᵐᵒᵖ ≃+* Alg where
-  toFun x := (tauB x.unop.1, tauC x.unop.2)
-  invFun y := MulOpposite.op (tauB y.1, tauC y.2)
+private def q142 : Algᵐᵒᵖ ≃+* Alg where
+  toFun x := (q294 x.unop.1, q295 x.unop.2)
+  invFun y := MulOpposite.op (q294 y.1, q295 y.2)
   left_inv x := by
     apply MulOpposite.unop_injective
-    apply Alg.ext <;> rfl
-  right_inv y := by apply Alg.ext <;> rfl
+    apply q227 <;> rfl
+  right_inv y := by apply q227 <;> rfl
   map_mul' x y := by
-    apply Alg.ext <;> simp [tauB, tauC] <;> ring
+    apply q227 <;> simp [q294, q295] <;> ring
   map_add' x y := by
-    apply Alg.ext <;> simp [tauB, tauC]
+    apply q227 <;> simp [q294, q295]
 
 /-! ### Part 2: `ℕ`-grading on `Alg` -/
 
-private def deg0Sub : Submodule ℚ Alg where
+private def q229 : Submodule ℚ Alg where
   carrier := { x | x.1.a = 0 ∧ x.1.b = 0 ∧ x.1.c = 0 ∧ x.1.ab = 0 ∧ x.1.c2 = 0 ∧
     x.2.u = 0 ∧ x.2.v = 0 }
   add_mem' hx hy := by
@@ -281,7 +281,7 @@ private def deg0Sub : Submodule ℚ Alg where
     rcases hx with ⟨h1, h2, h3, h4, h5, h6, h7⟩
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> change q * _ = 0 <;> simp [*]
 
-private def deg1Sub : Submodule ℚ Alg where
+private def q253 : Submodule ℚ Alg where
   carrier := { x | x.1.e1 = 0 ∧ x.1.e2 = 0 ∧ x.1.ab = 0 ∧ x.1.c2 = 0 ∧
     x.2.e3 = 0 ∧ x.2.e4 = 0 ∧ x.2.e5 = 0 }
   add_mem' hx hy := by
@@ -293,7 +293,7 @@ private def deg1Sub : Submodule ℚ Alg where
     rcases hx with ⟨h1, h2, h3, h4, h5, h6, h7⟩
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> change q * _ = 0 <;> simp [*]
 
-private def deg2Sub : Submodule ℚ Alg where
+private def q242 : Submodule ℚ Alg where
   carrier := { x | x.1.e1 = 0 ∧ x.1.e2 = 0 ∧ x.1.a = 0 ∧ x.1.b = 0 ∧ x.1.c = 0 ∧
     x.2.e3 = 0 ∧ x.2.e4 = 0 ∧ x.2.e5 = 0 ∧ x.2.u = 0 ∧ x.2.v = 0 }
   add_mem' hx hy := by
@@ -305,98 +305,98 @@ private def deg2Sub : Submodule ℚ Alg where
     rcases hx with ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> change q * _ = 0 <;> simp [*]
 
-private def algDeg : ℕ → Submodule ℚ Alg
-  | 0 => deg0Sub
-  | 1 => deg1Sub
-  | 2 => deg2Sub
+private def q271 : ℕ → Submodule ℚ Alg
+  | 0 => q229
+  | 1 => q253
+  | 2 => q242
   | _ + 3 => ⊥
 
-private def proj0 (x : Alg) : Alg := (⟨x.1.e1, x.1.e2, 0, 0, 0, 0, 0⟩, ⟨x.2.e3, x.2.e4, x.2.e5, 0, 0⟩)
-private def proj1 (x : Alg) : Alg := (⟨0, 0, x.1.a, x.1.b, x.1.c, 0, 0⟩, ⟨0, 0, 0, x.2.u, x.2.v⟩)
-private def proj2 (x : Alg) : Alg := (⟨0, 0, 0, 0, 0, x.1.ab, x.1.c2⟩, ⟨0, 0, 0, 0, 0⟩)
+private def q285 (x : Alg) : Alg := (⟨x.1.e1, x.1.e2, 0, 0, 0, 0, 0⟩, ⟨x.2.e3, x.2.e4, x.2.e5, 0, 0⟩)
+private def q284 (x : Alg) : Alg := (⟨0, 0, x.1.a, x.1.b, x.1.c, 0, 0⟩, ⟨0, 0, 0, x.2.u, x.2.v⟩)
+private def q282 (x : Alg) : Alg := (⟨0, 0, 0, 0, 0, x.1.ab, x.1.c2⟩, ⟨0, 0, 0, 0, 0⟩)
 
-private lemma proj0_mem (x : Alg) : proj0 x ∈ algDeg 0 := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-private lemma proj1_mem (x : Alg) : proj1 x ∈ algDeg 1 := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-private lemma proj2_mem (x : Alg) : proj2 x ∈ algDeg 2 :=
+private lemma q154 (x : Alg) : q285 x ∈ q271 0 := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+private lemma q162 (x : Alg) : q284 x ∈ q271 1 := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+private lemma q170 (x : Alg) : q282 x ∈ q271 2 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-private lemma proj_sum (x : Alg) : proj0 x + proj1 x + proj2 x = x := by
-  apply Alg.ext <;> simp [proj0, proj1, proj2]
+private lemma q189 (x : Alg) : q285 x + q284 x + q282 x = x := by
+  apply q227 <;> simp [q285, q284, q282]
 
-private abbrev algDecomp : DirectSum.Decomposition algDeg where
+private abbrev q163 : DirectSum.Decomposition q271 where
   decompose' x :=
-    DirectSum.of (fun i => algDeg i) 0 ⟨proj0 x, proj0_mem x⟩ +
-    DirectSum.of (fun i => algDeg i) 1 ⟨proj1 x, proj1_mem x⟩ +
-    DirectSum.of (fun i => algDeg i) 2 ⟨proj2 x, proj2_mem x⟩
+    DirectSum.of (fun i => q271 i) 0 ⟨q285 x, q154 x⟩ +
+    DirectSum.of (fun i => q271 i) 1 ⟨q284 x, q162 x⟩ +
+    DirectSum.of (fun i => q271 i) 2 ⟨q282 x, q170 x⟩
   left_inv x := by
     simp only [DirectSum.coeAddMonoidHom_of, map_add]
-    exact proj_sum x
+    exact q189 x
   right_inv d := by
     induction d using DirectSum.induction_on with
     | zero =>
-      have h0 : (⟨proj0 0, proj0_mem 0⟩ : algDeg 0) = 0 := Subtype.ext (by apply Alg.ext <;> rfl)
-      have h1 : (⟨proj1 0, proj1_mem 0⟩ : algDeg 1) = 0 := Subtype.ext (by apply Alg.ext <;> rfl)
-      have h2 : (⟨proj2 0, proj2_mem 0⟩ : algDeg 2) = 0 := Subtype.ext (by apply Alg.ext <;> rfl)
+      have h0 : (⟨q285 0, q154 0⟩ : q271 0) = 0 := Subtype.ext (by apply q227 <;> rfl)
+      have h1 : (⟨q284 0, q162 0⟩ : q271 1) = 0 := Subtype.ext (by apply q227 <;> rfl)
+      have h2 : (⟨q282 0, q170 0⟩ : q271 2) = 0 := Subtype.ext (by apply q227 <;> rfl)
       simp [h0, h1, h2]
     | of i x =>
       rcases i with _ | _ | _ | i
       · rcases x with ⟨x, h1, h2, h3, h4, h5, h6, h7⟩
-        have hp0 : proj0 x = x := by apply Alg.ext <;> simp [proj0, h1, h2, h3, h4, h5, h6, h7]
-        have hp1 : proj1 x = 0 := by apply Alg.ext <;> simp [proj1, h1, h2, h3, h6, h7]
-        have hp2 : proj2 x = 0 := by apply Alg.ext <;> simp [proj2, h4, h5]
-        have h10 : (⟨proj1 x, proj1_mem x⟩ : algDeg 1) = 0 := Subtype.ext hp1
-        have h20 : (⟨proj2 x, proj2_mem x⟩ : algDeg 2) = 0 := Subtype.ext hp2
+        have hp0 : q285 x = x := by apply q227 <;> simp [q285, h1, h2, h3, h4, h5, h6, h7]
+        have hp1 : q284 x = 0 := by apply q227 <;> simp [q284, h1, h2, h3, h6, h7]
+        have hp2 : q282 x = 0 := by apply q227 <;> simp [q282, h4, h5]
+        have h10 : (⟨q284 x, q162 x⟩ : q271 1) = 0 := Subtype.ext hp1
+        have h20 : (⟨q282 x, q170 x⟩ : q271 2) = 0 := Subtype.ext hp2
         simp [h10, h20, hp0]
       · rcases x with ⟨x, h1, h2, h3, h4, h5, h6, h7⟩
-        have hp0 : proj0 x = 0 := by apply Alg.ext <;> simp [proj0, h1, h2, h5, h6, h7]
-        have hp1 : proj1 x = x := by apply Alg.ext <;> simp [proj1, h1, h2, h3, h4, h5, h6, h7]
-        have hp2 : proj2 x = 0 := by apply Alg.ext <;> simp [proj2, h3, h4]
-        have h00 : (⟨proj0 x, proj0_mem x⟩ : algDeg 0) = 0 := Subtype.ext hp0
-        have h20 : (⟨proj2 x, proj2_mem x⟩ : algDeg 2) = 0 := Subtype.ext hp2
+        have hp0 : q285 x = 0 := by apply q227 <;> simp [q285, h1, h2, h5, h6, h7]
+        have hp1 : q284 x = x := by apply q227 <;> simp [q284, h1, h2, h3, h4, h5, h6, h7]
+        have hp2 : q282 x = 0 := by apply q227 <;> simp [q282, h3, h4]
+        have h00 : (⟨q285 x, q154 x⟩ : q271 0) = 0 := Subtype.ext hp0
+        have h20 : (⟨q282 x, q170 x⟩ : q271 2) = 0 := Subtype.ext hp2
         simp [h00, h20, hp1]
       · rcases x with ⟨x, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
-        have hp0 : proj0 x = 0 := by apply Alg.ext <;> simp [proj0, h1, h2, h6, h7, h8]
-        have hp1 : proj1 x = 0 := by apply Alg.ext <;> simp [proj1, h3, h4, h5, h9, h10]
-        have hp2 : proj2 x = x := by apply Alg.ext <;> simp [proj2, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10]
-        have h00 : (⟨proj0 x, proj0_mem x⟩ : algDeg 0) = 0 := Subtype.ext hp0
-        have h10 : (⟨proj1 x, proj1_mem x⟩ : algDeg 1) = 0 := Subtype.ext hp1
+        have hp0 : q285 x = 0 := by apply q227 <;> simp [q285, h1, h2, h6, h7, h8]
+        have hp1 : q284 x = 0 := by apply q227 <;> simp [q284, h3, h4, h5, h9, h10]
+        have hp2 : q282 x = x := by apply q227 <;> simp [q282, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10]
+        have h00 : (⟨q285 x, q154 x⟩ : q271 0) = 0 := Subtype.ext hp0
+        have h10 : (⟨q284 x, q162 x⟩ : q271 1) = 0 := Subtype.ext hp1
         simp [h00, h10, hp2]
       · rcases x with ⟨x, hx⟩
         have hx0 : x = 0 := hx
         subst hx0
-        have h0 : (⟨proj0 0, proj0_mem 0⟩ : algDeg 0) = 0 := Subtype.ext (by apply Alg.ext <;> rfl)
-        have h1 : (⟨proj1 0, proj1_mem 0⟩ : algDeg 1) = 0 := Subtype.ext (by apply Alg.ext <;> rfl)
-        have h2 : (⟨proj2 0, proj2_mem 0⟩ : algDeg 2) = 0 := Subtype.ext (by apply Alg.ext <;> rfl)
-        have hbot : (⟨0, hx⟩ : algDeg (i + 3)) = 0 := rfl
+        have h0 : (⟨q285 0, q154 0⟩ : q271 0) = 0 := Subtype.ext (by apply q227 <;> rfl)
+        have h1 : (⟨q284 0, q162 0⟩ : q271 1) = 0 := Subtype.ext (by apply q227 <;> rfl)
+        have h2 : (⟨q282 0, q170 0⟩ : q271 2) = 0 := Subtype.ext (by apply q227 <;> rfl)
+        have hbot : (⟨0, hx⟩ : q271 (i + 3)) = 0 := rfl
         simp [h0, h1, h2, hbot]
     | add d1 d2 ih1 ih2 =>
       have hadd : ∀ a b : Alg,
-          (DirectSum.of (fun i => algDeg i) 0 ⟨proj0 (a + b), proj0_mem (a + b)⟩ +
-           DirectSum.of (fun i => algDeg i) 1 ⟨proj1 (a + b), proj1_mem (a + b)⟩ +
-           DirectSum.of (fun i => algDeg i) 2 ⟨proj2 (a + b), proj2_mem (a + b)⟩) =
-          (DirectSum.of (fun i => algDeg i) 0 ⟨proj0 a, proj0_mem a⟩ +
-           DirectSum.of (fun i => algDeg i) 1 ⟨proj1 a, proj1_mem a⟩ +
-           DirectSum.of (fun i => algDeg i) 2 ⟨proj2 a, proj2_mem a⟩) +
-          (DirectSum.of (fun i => algDeg i) 0 ⟨proj0 b, proj0_mem b⟩ +
-           DirectSum.of (fun i => algDeg i) 1 ⟨proj1 b, proj1_mem b⟩ +
-           DirectSum.of (fun i => algDeg i) 2 ⟨proj2 b, proj2_mem b⟩) := by
+          (DirectSum.of (fun i => q271 i) 0 ⟨q285 (a + b), q154 (a + b)⟩ +
+           DirectSum.of (fun i => q271 i) 1 ⟨q284 (a + b), q162 (a + b)⟩ +
+           DirectSum.of (fun i => q271 i) 2 ⟨q282 (a + b), q170 (a + b)⟩) =
+          (DirectSum.of (fun i => q271 i) 0 ⟨q285 a, q154 a⟩ +
+           DirectSum.of (fun i => q271 i) 1 ⟨q284 a, q162 a⟩ +
+           DirectSum.of (fun i => q271 i) 2 ⟨q282 a, q170 a⟩) +
+          (DirectSum.of (fun i => q271 i) 0 ⟨q285 b, q154 b⟩ +
+           DirectSum.of (fun i => q271 i) 1 ⟨q284 b, q162 b⟩ +
+           DirectSum.of (fun i => q271 i) 2 ⟨q282 b, q170 b⟩) := by
         intro a b
-        have hp0 : (⟨proj0 (a + b), proj0_mem (a + b)⟩ : algDeg 0) =
-            ⟨proj0 a, proj0_mem a⟩ + ⟨proj0 b, proj0_mem b⟩ := by
-          apply Subtype.ext; apply Alg.ext <;> simp [proj0]
-        have hp1 : (⟨proj1 (a + b), proj1_mem (a + b)⟩ : algDeg 1) =
-            ⟨proj1 a, proj1_mem a⟩ + ⟨proj1 b, proj1_mem b⟩ := by
-          apply Subtype.ext; apply Alg.ext <;> simp [proj1]
-        have hp2 : (⟨proj2 (a + b), proj2_mem (a + b)⟩ : algDeg 2) =
-            ⟨proj2 a, proj2_mem a⟩ + ⟨proj2 b, proj2_mem b⟩ := by
-          apply Subtype.ext; apply Alg.ext <;> simp [proj2]
+        have hp0 : (⟨q285 (a + b), q154 (a + b)⟩ : q271 0) =
+            ⟨q285 a, q154 a⟩ + ⟨q285 b, q154 b⟩ := by
+          apply Subtype.ext; apply q227 <;> simp [q285]
+        have hp1 : (⟨q284 (a + b), q162 (a + b)⟩ : q271 1) =
+            ⟨q284 a, q162 a⟩ + ⟨q284 b, q162 b⟩ := by
+          apply Subtype.ext; apply q227 <;> simp [q284]
+        have hp2 : (⟨q282 (a + b), q170 (a + b)⟩ : q271 2) =
+            ⟨q282 a, q170 a⟩ + ⟨q282 b, q170 b⟩ := by
+          apply Subtype.ext; apply q227 <;> simp [q282]
         rw [hp0, hp1, hp2, map_add, map_add, map_add]
         abel
       rw [map_add]
       exact (hadd _ _).trans (congrArg₂ (· + ·) ih1 ih2)
 
-private instance : GradedAlgebra algDeg where
-  toDecomposition := algDecomp
+private instance : GradedAlgebra q271 where
+  toDecomposition := q163
   one_mem := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   mul_mem i j x y hx hy := by
     rcases i with _ | _ | _ | i <;> rcases j with _ | _ | _ | j
@@ -424,7 +424,7 @@ private instance : GradedAlgebra algDeg where
     · rcases hx with ⟨h1, h2, h3, h4, h5, h6, h7⟩
       rcases hy with ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9, g10⟩
       change x * y = 0
-      apply Alg.ext <;> simp [h1, h2, h3, h4, h5, h6, h7, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10]
+      apply q227 <;> simp [h1, h2, h3, h4, h5, h6, h7, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10]
     · have : y = 0 := hy; subst this; simp
     · rcases hx with ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
       rcases hy with ⟨g1, g2, g3, g4, g5, g6, g7⟩
@@ -433,20 +433,20 @@ private instance : GradedAlgebra algDeg where
     · rcases hx with ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
       rcases hy with ⟨g1, g2, g3, g4, g5, g6, g7⟩
       change x * y = 0
-      apply Alg.ext <;> simp [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, g1, g2, g3, g4, g5, g6, g7]
+      apply q227 <;> simp [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, g1, g2, g3, g4, g5, g6, g7]
     · rcases hx with ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
       rcases hy with ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9, g10⟩
       change x * y = 0
-      apply Alg.ext <;> simp [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10]
+      apply q227 <;> simp [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10]
     · have : y = 0 := hy; subst this; simp
     · have : x = 0 := hx; subst this; simp
     · have : x = 0 := hx; subst this; simp
     · have : x = 0 := hx; subst this; simp
     · have : x = 0 := hx; subst this; simp
 
-/-! ### Part 3: Quadratic quiver presentation `IsQuadraticQuiverAlg Alg algDeg` -/
+/-! ### Part 3: Quadratic quiver presentation `IsQuadraticQuiverAlg Alg q271` -/
 
-private abbrev myQuiver : FinQuiver where
+private abbrev q211 : FinQuiver where
   V := Fin 5
   E := Fin 5
   src := ![0, 1, 1, 2, 3]
@@ -457,13 +457,13 @@ private abbrev FA : Type := FreeAlgebra ℚ (Fin 5 ⊕ Fin 5)
 private def fv (i : Fin 5) : FA := FreeAlgebra.ι ℚ (Sum.inl i)
 private def fe (i : Fin 5) : FA := FreeAlgebra.ι ℚ (Sum.inr i)
 
-private def quadRels : Set FA :=
+private def q223 : Set FA :=
   { fe 0 * fe 2, fe 2 * fe 1, fe 1 * fe 0 - fe 2 * fe 2, fe 3 * fe 4 }
 
-private def qIdeal : TwoSidedIdeal FA :=
-  TwoSidedIdeal.span (quiverRels myQuiver ∪ quadRels)
+private def q280 : TwoSidedIdeal FA :=
+  TwoSidedIdeal.span (quiverRels q211 ∪ q223)
 
-private def genAlg : Fin 5 ⊕ Fin 5 → Alg
+private def q272 : Fin 5 ⊕ Fin 5 → Alg
   | Sum.inl 0 => (⟨1, 0, 0, 0, 0, 0, 0⟩, 0)
   | Sum.inl 1 => (⟨0, 1, 0, 0, 0, 0, 0⟩, 0)
   | Sum.inl 2 => (0, ⟨1, 0, 0, 0, 0⟩)
@@ -475,10 +475,10 @@ private def genAlg : Fin 5 ⊕ Fin 5 → Alg
   | Sum.inr 3 => (0, ⟨0, 0, 0, 1, 0⟩)
   | Sum.inr 4 => (0, ⟨0, 0, 0, 0, 1⟩)
 
-private def piHom : FA →ₐ[ℚ] Alg :=
-  FreeAlgebra.lift ℚ genAlg
+private def q289 : FA →ₐ[ℚ] Alg :=
+  FreeAlgebra.lift ℚ q272
 
-private def bWord : Fin 12 → FA
+private def q288 : Fin 12 → FA
   | 0 => fv 0
   | 1 => fv 1
   | 2 => fe 0
@@ -492,7 +492,7 @@ private def bWord : Fin 12 → FA
   | 10 => fe 3
   | 11 => fe 4
 
-private def bCoord (x : Alg) : Fin 12 → ℚ
+private def q274 (x : Alg) : Fin 12 → ℚ
   | 0 => x.1.e1
   | 1 => x.1.e2
   | 2 => x.1.a
@@ -506,9 +506,9 @@ private def bCoord (x : Alg) : Fin 12 → ℚ
   | 10 => x.2.u
   | 11 => x.2.v
 
-private def bAlg (i : Fin 12) : Alg := piHom (bWord i)
+private def q292 (i : Fin 12) : Alg := q289 (q288 i)
 
-private def bSrc : Fin 12 → Fin 5
+private def q296 : Fin 12 → Fin 5
   | 0 => 0
   | 1 => 1
   | 2 => 0
@@ -522,7 +522,7 @@ private def bSrc : Fin 12 → Fin 5
   | 10 => 2
   | 11 => 3
 
-private def bTgt : Fin 12 → Fin 5
+private def q293 : Fin 12 → Fin 5
   | 0 => 0
   | 1 => 1
   | 2 => 1
@@ -536,12 +536,12 @@ private def bTgt : Fin 12 → Fin 5
   | 10 => 3
   | 11 => 4
 
-private lemma sum_fin12 {M : Type*} [AddCommMonoid M] (f : Fin 12 → M) :
+private lemma q173 {M : Type*} [AddCommMonoid M] (f : Fin 12 → M) :
     ∑ i : Fin 12, f i = f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 + f 8 + f 9 + f 10 + f 11 := by
   simp [Fin.sum_univ_succ, add_assoc]
 
-private def secLin : Alg →ₗ[ℚ] FA where
-  toFun x := ∑ i : Fin 12, bCoord x i • bWord i
+private def q273 : Alg →ₗ[ℚ] FA where
+  toFun x := ∑ i : Fin 12, q274 x i • q288 i
   map_add' x y := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
@@ -558,177 +558,177 @@ private def secLin : Alg →ₗ[ℚ] FA where
     | 0 => rfl | 1 => rfl | 2 => rfl | 3 => rfl | 4 => rfl | 5 => rfl
     | 6 => rfl | 7 => rfl | 8 => rfl | 9 => rfl | 10 => rfl | 11 => rfl
 
-private lemma piHom_secLin (x : Alg) : piHom (secLin x) = x := by
-  simp only [secLin, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul]
-  simp only [sum_fin12, bCoord, bWord, fv, fe, piHom, map_mul, FreeAlgebra.lift_ι_apply,
-    genAlg]
-  apply Alg.ext <;> simp
+private lemma q46 (x : Alg) : q289 (q273 x) = x := by
+  simp only [q273, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul]
+  simp only [q173, q274, q288, fv, fe, q289, map_mul, FreeAlgebra.lift_ι_apply,
+    q272]
+  apply q227 <;> simp
 
-private lemma alg_eq_sum_bAlg (x : Alg) : x = ∑ i : Fin 12, bCoord x i • bAlg i := by
-  have h := piHom_secLin x
-  simp only [secLin, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul] at h
+private lemma q27 (x : Alg) : x = ∑ i : Fin 12, q274 x i • q292 i := by
+  have h := q46 x
+  simp only [q273, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul] at h
   exact h.symm
 
-private lemma smul_mem_qIdeal (q : ℚ) {w : FA} (hw : w ∈ qIdeal) : q • w ∈ qIdeal := by
+private lemma q26 (q : ℚ) {w : FA} (hw : w ∈ q280) : q • w ∈ q280 := by
   rw [Algebra.smul_def]
-  exact qIdeal.mul_mem_left _ _ hw
+  exact q280.mul_mem_left _ _ hw
 
-private lemma sum_mem_qIdeal {ι : Type*} (s : Finset ι) {f : ι → FA}
-    (hf : ∀ i ∈ s, f i ∈ qIdeal) : (∑ i ∈ s, f i) ∈ qIdeal := by
+private lemma q32 {ι : Type*} (s : Finset ι) {f : ι → FA}
+    (hf : ∀ i ∈ s, f i ∈ q280) : (∑ i ∈ s, f i) ∈ q280 := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [qIdeal.zero_mem]
+  | empty => simp [q280.zero_mem]
   | insert a s ha ih =>
     rw [Finset.sum_insert ha]
-    exact qIdeal.add_mem (hf a (Finset.mem_insert_self a s))
+    exact q280.add_mem (hf a (Finset.mem_insert_self a s))
       (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
 
-private lemma fv_idem_mem (x : Fin 5) : fv x * fv x - fv x ∈ qIdeal :=
+private lemma q98 (x : Fin 5) : fv x * fv x - fv x ∈ q280 :=
   TwoSidedIdeal.subset_span (Or.inl (Or.inl ⟨x, rfl⟩))
 
-private lemma fv_orth_mem {x y : Fin 5} (hxy : x ≠ y) : fv x * fv y ∈ qIdeal :=
+private lemma q83 {x y : Fin 5} (hxy : x ≠ y) : fv x * fv y ∈ q280 :=
   TwoSidedIdeal.subset_span (Or.inl (Or.inr (Or.inl ⟨x, y, hxy, rfl⟩)))
 
-private lemma fv_sum_mem : (∑ x : Fin 5, fv x) - 1 ∈ qIdeal :=
+private lemma q126 : (∑ x : Fin 5, fv x) - 1 ∈ q280 :=
   TwoSidedIdeal.subset_span (Or.inl (Or.inr (Or.inr (Or.inl rfl))))
 
-private lemma fe_src_mem (a : Fin 5) : fv (myQuiver.src a) * fe a - fe a ∈ qIdeal :=
+private lemma q147 (a : Fin 5) : fv (q211.src a) * fe a - fe a ∈ q280 :=
   TwoSidedIdeal.subset_span (Or.inl (Or.inr (Or.inr (Or.inr (Or.inl ⟨a, rfl⟩)))))
 
-private lemma fe_tgt_mem (a : Fin 5) : fe a * fv (myQuiver.tgt a) - fe a ∈ qIdeal :=
+private lemma q130 (a : Fin 5) : fe a * fv (q211.tgt a) - fe a ∈ q280 :=
   TwoSidedIdeal.subset_span (Or.inl (Or.inr (Or.inr (Or.inr (Or.inr ⟨a, rfl⟩)))))
 
-private lemma rel_ac : fe 0 * fe 2 ∈ qIdeal :=
-  TwoSidedIdeal.subset_span (Or.inr (by simp [quadRels]))
+private lemma q277 : fe 0 * fe 2 ∈ q280 :=
+  TwoSidedIdeal.subset_span (Or.inr (by simp [q223]))
 
-private lemma rel_cb : fe 2 * fe 1 ∈ qIdeal :=
-  TwoSidedIdeal.subset_span (Or.inr (by simp [quadRels]))
+private lemma q281 : fe 2 * fe 1 ∈ q280 :=
+  TwoSidedIdeal.subset_span (Or.inr (by simp [q223]))
 
-private lemma rel_ba_c2 : fe 1 * fe 0 - fe 2 * fe 2 ∈ qIdeal :=
-  TwoSidedIdeal.subset_span (Or.inr (by simp [quadRels]))
+private lemma q153 : fe 1 * fe 0 - fe 2 * fe 2 ∈ q280 :=
+  TwoSidedIdeal.subset_span (Or.inr (by simp [q223]))
 
-private lemma rel_uv : fe 3 * fe 4 ∈ qIdeal :=
-  TwoSidedIdeal.subset_span (Or.inr (by simp [quadRels]))
+private lemma q275 : fe 3 * fe 4 ∈ q280 :=
+  TwoSidedIdeal.subset_span (Or.inr (by simp [q223]))
 
-private lemma bWord_src_mem (i : Fin 12) : fv (bSrc i) * bWord i - bWord i ∈ qIdeal := by
+private lemma q37 (i : Fin 12) : fv (q296 i) * q288 i - q288 i ∈ q280 := by
   fin_cases i
-  · exact fv_idem_mem 0
-  · exact fv_idem_mem 1
-  · exact fe_src_mem 0
-  · exact fe_src_mem 1
-  · exact fe_src_mem 2
-  · change fv 0 * (fe 0 * fe 1) - fe 0 * fe 1 ∈ qIdeal
+  · exact q98 0
+  · exact q98 1
+  · exact q147 0
+  · exact q147 1
+  · exact q147 2
+  · change fv 0 * (fe 0 * fe 1) - fe 0 * fe 1 ∈ q280
     rw [← mul_assoc, ← sub_mul]
-    exact qIdeal.mul_mem_right _ (fe 1) (fe_src_mem 0)
-  · change fv 1 * (fe 2 * fe 2) - fe 2 * fe 2 ∈ qIdeal
+    exact q280.mul_mem_right _ (fe 1) (q147 0)
+  · change fv 1 * (fe 2 * fe 2) - fe 2 * fe 2 ∈ q280
     rw [← mul_assoc, ← sub_mul]
-    exact qIdeal.mul_mem_right _ (fe 2) (fe_src_mem 2)
-  · exact fv_idem_mem 2
-  · exact fv_idem_mem 3
-  · exact fv_idem_mem 4
-  · exact fe_src_mem 3
-  · exact fe_src_mem 4
+    exact q280.mul_mem_right _ (fe 2) (q147 2)
+  · exact q98 2
+  · exact q98 3
+  · exact q98 4
+  · exact q147 3
+  · exact q147 4
 
-private lemma bWord_tgt_mem (i : Fin 12) : bWord i * fv (bTgt i) - bWord i ∈ qIdeal := by
+private lemma q42 (i : Fin 12) : q288 i * fv (q293 i) - q288 i ∈ q280 := by
   fin_cases i
-  · exact fv_idem_mem 0
-  · exact fv_idem_mem 1
-  · exact fe_tgt_mem 0
-  · exact fe_tgt_mem 1
-  · exact fe_tgt_mem 2
-  · change fe 0 * fe 1 * fv 0 - fe 0 * fe 1 ∈ qIdeal
+  · exact q98 0
+  · exact q98 1
+  · exact q130 0
+  · exact q130 1
+  · exact q130 2
+  · change fe 0 * fe 1 * fv 0 - fe 0 * fe 1 ∈ q280
     rw [mul_assoc, ← mul_sub]
-    exact qIdeal.mul_mem_left (fe 0) _ (fe_tgt_mem 1)
-  · change fe 2 * fe 2 * fv 1 - fe 2 * fe 2 ∈ qIdeal
+    exact q280.mul_mem_left (fe 0) _ (q130 1)
+  · change fe 2 * fe 2 * fv 1 - fe 2 * fe 2 ∈ q280
     rw [mul_assoc, ← mul_sub]
-    exact qIdeal.mul_mem_left (fe 2) _ (fe_tgt_mem 2)
-  · exact fv_idem_mem 2
-  · exact fv_idem_mem 3
-  · exact fv_idem_mem 4
-  · exact fe_tgt_mem 3
-  · exact fe_tgt_mem 4
+    exact q280.mul_mem_left (fe 2) _ (q130 2)
+  · exact q98 2
+  · exact q98 3
+  · exact q98 4
+  · exact q130 3
+  · exact q130 4
 
-private lemma bWord_mul_of_ne {i j : Fin 12} (hne : bTgt i ≠ bSrc j) :
-    bWord i * bWord j ∈ qIdeal := by
-  have h1 : (bWord i * fv (bTgt i) - bWord i) * bWord j ∈ qIdeal :=
-    qIdeal.mul_mem_right _ _ (bWord_tgt_mem i)
-  have h2 : (bWord i * fv (bTgt i)) * (fv (bSrc j) * bWord j - bWord j) ∈ qIdeal :=
-    qIdeal.mul_mem_left _ _ (bWord_src_mem j)
-  have h3 : bWord i * (fv (bTgt i) * fv (bSrc j)) * bWord j ∈ qIdeal :=
-    qIdeal.mul_mem_right _ _ (qIdeal.mul_mem_left _ _ (fv_orth_mem hne))
-  have hcomb : bWord i * bWord j =
-      bWord i * (fv (bTgt i) * fv (bSrc j)) * bWord j -
-      (bWord i * fv (bTgt i)) * (fv (bSrc j) * bWord j - bWord j) -
-      (bWord i * fv (bTgt i) - bWord i) * bWord j := by
+private lemma q25 {i j : Fin 12} (hne : q293 i ≠ q296 j) :
+    q288 i * q288 j ∈ q280 := by
+  have h1 : (q288 i * fv (q293 i) - q288 i) * q288 j ∈ q280 :=
+    q280.mul_mem_right _ _ (q42 i)
+  have h2 : (q288 i * fv (q293 i)) * (fv (q296 j) * q288 j - q288 j) ∈ q280 :=
+    q280.mul_mem_left _ _ (q37 j)
+  have h3 : q288 i * (fv (q293 i) * fv (q296 j)) * q288 j ∈ q280 :=
+    q280.mul_mem_right _ _ (q280.mul_mem_left _ _ (q83 hne))
+  have hcomb : q288 i * q288 j =
+      q288 i * (fv (q293 i) * fv (q296 j)) * q288 j -
+      (q288 i * fv (q293 i)) * (fv (q296 j) * q288 j - q288 j) -
+      (q288 i * fv (q293 i) - q288 i) * q288 j := by
     noncomm_ring
   rw [hcomb]
-  exact qIdeal.sub_mem (qIdeal.sub_mem h3 h2) h1
+  exact q280.sub_mem (q280.sub_mem h3 h2) h1
 
-private lemma bWord_mul_zero_case {i j : Fin 12} (h0 : bAlg i * bAlg j = 0)
-    (hm : bWord i * bWord j ∈ qIdeal) :
-    bWord i * bWord j - secLin (bAlg i * bAlg j) ∈ qIdeal := by
+private lemma q16 {i j : Fin 12} (h0 : q292 i * q292 j = 0)
+    (hm : q288 i * q288 j ∈ q280) :
+    q288 i * q288 j - q273 (q292 i * q292 j) ∈ q280 := by
   rw [h0, map_zero, sub_zero]
   exact hm
 
-private lemma secLin_bAlg (i : Fin 12) : secLin (bAlg i) = bWord i := by
-  fin_cases i <;> simp [secLin, bAlg, bWord, bCoord, sum_fin12, fv, fe, piHom, genAlg]
+private lemma q101 (i : Fin 12) : q273 (q292 i) = q288 i := by
+  fin_cases i <;> simp [q273, q292, q288, q274, q173, fv, fe, q289, q272]
 
-private lemma bWord_mul_eq_self_right {i j : Fin 12} (h : bAlg i * bAlg j = bAlg j)
-    (hi : bWord i = fv (bSrc j)) :
-    bWord i * bWord j - secLin (bAlg i * bAlg j) ∈ qIdeal := by
-  rw [h, secLin_bAlg j, hi]
-  exact bWord_src_mem j
+private lemma q4 {i j : Fin 12} (h : q292 i * q292 j = q292 j)
+    (hi : q288 i = fv (q296 j)) :
+    q288 i * q288 j - q273 (q292 i * q292 j) ∈ q280 := by
+  rw [h, q101 j, hi]
+  exact q37 j
 
-private lemma bWord_mul_eq_self_left {i j : Fin 12} (h : bAlg i * bAlg j = bAlg i)
-    (hj : bWord j = fv (bTgt i)) :
-    bWord i * bWord j - secLin (bAlg i * bAlg j) ∈ qIdeal := by
-  rw [h, secLin_bAlg i, hj]
-  exact bWord_tgt_mem i
+private lemma q6 {i j : Fin 12} (h : q292 i * q292 j = q292 i)
+    (hj : q288 j = fv (q293 i)) :
+    q288 i * q288 j - q273 (q292 i * q292 j) ∈ q280 := by
+  rw [h, q101 i, hj]
+  exact q42 i
 
-private lemma rel_ac2 : fe 0 * (fe 2 * fe 2) ∈ qIdeal := by
+private lemma q244 : fe 0 * (fe 2 * fe 2) ∈ q280 := by
   rw [← mul_assoc]
-  exact qIdeal.mul_mem_right _ _ rel_ac
+  exact q280.mul_mem_right _ _ q277
 
-private lemma rel_bab : fe 1 * (fe 0 * fe 1) ∈ qIdeal := by
-  have h1 := qIdeal.mul_mem_right _ (fe 1) rel_ba_c2
-  have h2 := qIdeal.mul_mem_left (fe 2) _ rel_cb
+private lemma q239 : fe 1 * (fe 0 * fe 1) ∈ q280 := by
+  have h1 := q280.mul_mem_right _ (fe 1) q153
+  have h2 := q280.mul_mem_left (fe 2) _ q281
   have heq : fe 1 * (fe 0 * fe 1) = (fe 1 * fe 0 - fe 2 * fe 2) * fe 1 + fe 2 * (fe 2 * fe 1) := by
     noncomm_ring
   rw [heq]
-  exact qIdeal.add_mem h1 h2
+  exact q280.add_mem h1 h2
 
-private lemma rel_c3 : fe 2 * (fe 2 * fe 2) ∈ qIdeal := by
-  have h1 := qIdeal.mul_mem_left (fe 2) _ rel_ba_c2
-  have h2 := qIdeal.mul_mem_right _ (fe 0) rel_cb
+private lemma q269 : fe 2 * (fe 2 * fe 2) ∈ q280 := by
+  have h1 := q280.mul_mem_left (fe 2) _ q153
+  have h2 := q280.mul_mem_right _ (fe 0) q281
   have heq : fe 2 * (fe 2 * fe 2) = (fe 2 * fe 1) * fe 0 - fe 2 * (fe 1 * fe 0 - fe 2 * fe 2) := by
     noncomm_ring
   rw [heq]
-  exact qIdeal.sub_mem h2 h1
+  exact q280.sub_mem h2 h1
 
-private lemma rel_aba : (fe 0 * fe 1) * fe 0 ∈ qIdeal := by
-  have h1 := qIdeal.mul_mem_left (fe 0) _ rel_ba_c2
+private lemma q265 : (fe 0 * fe 1) * fe 0 ∈ q280 := by
+  have h1 := q280.mul_mem_left (fe 0) _ q153
   have heq : (fe 0 * fe 1) * fe 0 = fe 0 * (fe 1 * fe 0 - fe 2 * fe 2) + fe 0 * (fe 2 * fe 2) := by
     noncomm_ring
   rw [heq]
-  exact qIdeal.add_mem h1 rel_ac2
+  exact q280.add_mem h1 q244
 
-private lemma rel_c2b : (fe 2 * fe 2) * fe 1 ∈ qIdeal := by
+private lemma q245 : (fe 2 * fe 2) * fe 1 ∈ q280 := by
   rw [mul_assoc]
-  exact qIdeal.mul_mem_left _ _ rel_cb
+  exact q280.mul_mem_left _ _ q281
 
-private lemma rel_c2c : (fe 2 * fe 2) * fe 2 ∈ qIdeal := by
+private lemma q232 : (fe 2 * fe 2) * fe 2 ∈ q280 := by
   rw [mul_assoc]
-  exact rel_c3
+  exact q269
 
-private lemma rel_abab : (fe 0 * fe 1) * (fe 0 * fe 1) ∈ qIdeal := by
+private lemma q188 : (fe 0 * fe 1) * (fe 0 * fe 1) ∈ q280 := by
   rw [← mul_assoc]
-  exact qIdeal.mul_mem_right _ _ rel_aba
+  exact q280.mul_mem_right _ _ q265
 
-private lemma rel_c4 : (fe 2 * fe 2) * (fe 2 * fe 2) ∈ qIdeal := by
+private lemma q278 : (fe 2 * fe 2) * (fe 2 * fe 2) ∈ q280 := by
   rw [← mul_assoc]
-  exact qIdeal.mul_mem_right _ _ rel_c2c
+  exact q280.mul_mem_right _ _ q232
 
-private def bAlgVal : Fin 12 → Alg
+private def q237 : Fin 12 → Alg
   | 0 => (⟨1, 0, 0, 0, 0, 0, 0⟩, 0)
   | 1 => (⟨0, 1, 0, 0, 0, 0, 0⟩, 0)
   | 2 => (⟨0, 0, 1, 0, 0, 0, 0⟩, 0)
@@ -742,36 +742,36 @@ private def bAlgVal : Fin 12 → Alg
   | 10 => (0, ⟨0, 0, 0, 1, 0⟩)
   | 11 => (0, ⟨0, 0, 0, 0, 1⟩)
 
-private lemma bAlg_eq_val (i : Fin 12) : bAlg i = bAlgVal i := by
-  fin_cases i <;> (apply Alg.ext <;> simp [bAlg, bAlgVal, bWord, fv, fe, piHom, genAlg])
+private lemma q108 (i : Fin 12) : q292 i = q237 i := by
+  fin_cases i <;> (apply q227 <;> simp [q292, q237, q288, fv, fe, q289, q272])
 
-private lemma bAlg_mul_zero_of_ne {i j : Fin 12} (hne : bTgt i ≠ bSrc j) :
-    bAlg i * bAlg j = 0 := by
-  rw [bAlg_eq_val i, bAlg_eq_val j]
+private lemma q14 {i j : Fin 12} (hne : q293 i ≠ q296 j) :
+    q292 i * q292 j = 0 := by
+  rw [q108 i, q108 j]
   fin_cases i <;> fin_cases j <;>
-    first | exact absurd rfl hne | (apply Alg.ext <;> simp [bAlgVal])
+    first | exact absurd rfl hne | (apply q227 <;> simp [q237])
 
-private lemma bWord_mul_mem (i j : Fin 12) :
-    bWord i * bWord j - secLin (bAlg i * bAlg j) ∈ qIdeal := by
-  by_cases hne : bTgt i ≠ bSrc j
-  · exact bWord_mul_zero_case (bAlg_mul_zero_of_ne hne) (bWord_mul_of_ne hne)
+private lemma q40 (i j : Fin 12) :
+    q288 i * q288 j - q273 (q292 i * q292 j) ∈ q280 := by
+  by_cases hne : q293 i ≠ q296 j
+  · exact q16 (q14 hne) (q25 hne)
   · push Not at hne
-    have hvL : ∀ (i j : Fin 12), i ∈ ({0, 1, 7, 8, 9} : Finset (Fin 12)) → bTgt i = bSrc j →
-        bWord i * bWord j - secLin (bAlg i * bAlg j) ∈ qIdeal := by
+    have hvL : ∀ (i j : Fin 12), i ∈ ({0, 1, 7, 8, 9} : Finset (Fin 12)) → q293 i = q296 j →
+        q288 i * q288 j - q273 (q292 i * q292 j) ∈ q280 := by
       intro i j hi hij
-      refine bWord_mul_eq_self_right ?_ ?_
-      · rw [bAlg_eq_val i, bAlg_eq_val j]
+      refine q4 ?_ ?_
+      · rw [q108 i, q108 j]
         fin_cases i <;> fin_cases j <;>
-          first | (exfalso; revert hi hij; decide) | (apply Alg.ext <;> simp [bAlgVal])
+          first | (exfalso; revert hi hij; decide) | (apply q227 <;> simp [q237])
       · fin_cases i <;> fin_cases j <;>
           first | (exfalso; revert hi hij; decide) | rfl
-    have hvR : ∀ (i j : Fin 12), j ∈ ({0, 1, 7, 8, 9} : Finset (Fin 12)) → bTgt i = bSrc j →
-        bWord i * bWord j - secLin (bAlg i * bAlg j) ∈ qIdeal := by
+    have hvR : ∀ (i j : Fin 12), j ∈ ({0, 1, 7, 8, 9} : Finset (Fin 12)) → q293 i = q296 j →
+        q288 i * q288 j - q273 (q292 i * q292 j) ∈ q280 := by
       intro i j hj hij
-      refine bWord_mul_eq_self_left ?_ ?_
-      · rw [bAlg_eq_val i, bAlg_eq_val j]
+      refine q6 ?_ ?_
+      · rw [q108 i, q108 j]
         fin_cases i <;> fin_cases j <;>
-          first | (exfalso; revert hj hij; decide) | (apply Alg.ext <;> simp [bAlgVal])
+          first | (exfalso; revert hj hij; decide) | (apply q227 <;> simp [q237])
       · fin_cases i <;> fin_cases j <;>
           first | (exfalso; revert hj hij; decide) | rfl
     by_cases hi : i ∈ ({0, 1, 7, 8, 9} : Finset (Fin 12))
@@ -786,92 +786,92 @@ private lemma bWord_mul_mem (i j : Fin 12) :
         rcases hcases with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
           ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
           ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · have h1 : bAlg 2 * bAlg 3 = bAlg 5 := by
-            rw [bAlg_eq_val, bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]
-          rw [h1, secLin_bAlg 5]; change fe 0 * fe 1 - fe 0 * fe 1 ∈ qIdeal
-          rw [sub_self]; exact qIdeal.zero_mem
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]) rel_ac
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]) rel_ac2
-        · have h1 : bAlg 3 * bAlg 2 = bAlg 6 := by
-            rw [bAlg_eq_val, bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]
-          rw [h1, secLin_bAlg 6]; exact rel_ba_c2
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]) rel_bab
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]) rel_cb
-        · have h1 : bAlg 4 * bAlg 4 = bAlg 6 := by
-            rw [bAlg_eq_val 4, bAlg_eq_val 6]; apply Alg.ext <;> simp [bAlgVal]
-          rw [h1, secLin_bAlg 6]; change fe 2 * fe 2 - fe 2 * fe 2 ∈ qIdeal
-          rw [sub_self]; exact qIdeal.zero_mem
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]) rel_c3
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]) rel_aba
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val 5]; apply Alg.ext <;> simp [bAlgVal]) rel_abab
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]) rel_c2b
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]) rel_c2c
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val 6]; apply Alg.ext <;> simp [bAlgVal]) rel_c4
-        · exact bWord_mul_zero_case (by rw [bAlg_eq_val, bAlg_eq_val]; apply Alg.ext <;> simp [bAlgVal]) rel_uv
+        · have h1 : q292 2 * q292 3 = q292 5 := by
+            rw [q108, q108, q108]; apply q227 <;> simp [q237]
+          rw [h1, q101 5]; change fe 0 * fe 1 - fe 0 * fe 1 ∈ q280
+          rw [sub_self]; exact q280.zero_mem
+        · exact q16 (by rw [q108, q108]; apply q227 <;> simp [q237]) q277
+        · exact q16 (by rw [q108, q108]; apply q227 <;> simp [q237]) q244
+        · have h1 : q292 3 * q292 2 = q292 6 := by
+            rw [q108, q108, q108]; apply q227 <;> simp [q237]
+          rw [h1, q101 6]; exact q153
+        · exact q16 (by rw [q108, q108]; apply q227 <;> simp [q237]) q239
+        · exact q16 (by rw [q108, q108]; apply q227 <;> simp [q237]) q281
+        · have h1 : q292 4 * q292 4 = q292 6 := by
+            rw [q108 4, q108 6]; apply q227 <;> simp [q237]
+          rw [h1, q101 6]; change fe 2 * fe 2 - fe 2 * fe 2 ∈ q280
+          rw [sub_self]; exact q280.zero_mem
+        · exact q16 (by rw [q108, q108]; apply q227 <;> simp [q237]) q269
+        · exact q16 (by rw [q108, q108]; apply q227 <;> simp [q237]) q265
+        · exact q16 (by rw [q108 5]; apply q227 <;> simp [q237]) q188
+        · exact q16 (by rw [q108, q108]; apply q227 <;> simp [q237]) q245
+        · exact q16 (by rw [q108, q108]; apply q227 <;> simp [q237]) q232
+        · exact q16 (by rw [q108 6]; apply q227 <;> simp [q237]) q278
+        · exact q16 (by rw [q108, q108]; apply q227 <;> simp [q237]) q275
 
-private lemma secLin_mul_mem (x y : Alg) : secLin x * secLin y - secLin (x * y) ∈ qIdeal := by
-  have hx : secLin x = ∑ i : Fin 12, bCoord x i • bWord i := rfl
-  have hy : secLin y = ∑ j : Fin 12, bCoord y j • bWord j := rfl
-  have hxy : secLin (x * y) = ∑ i : Fin 12, ∑ j : Fin 12,
-      (bCoord x i * bCoord y j) • secLin (bAlg i * bAlg j) := by
-    conv_lhs => rw [alg_eq_sum_bAlg x, alg_eq_sum_bAlg y]
+private lemma q28 (x y : Alg) : q273 x * q273 y - q273 (x * y) ∈ q280 := by
+  have hx : q273 x = ∑ i : Fin 12, q274 x i • q288 i := rfl
+  have hy : q273 y = ∑ j : Fin 12, q274 y j • q288 j := rfl
+  have hxy : q273 (x * y) = ∑ i : Fin 12, ∑ j : Fin 12,
+      (q274 x i * q274 y j) • q273 (q292 i * q292 j) := by
+    conv_lhs => rw [q27 x, q27 y]
     simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_smul_comm, map_sum, map_smul]
     rw [Finset.sum_comm]
   rw [hx, hy, hxy, Finset.sum_mul]
   simp only [Finset.mul_sum, smul_mul_smul_comm, ← Finset.sum_sub_distrib, ← smul_sub]
-  refine sum_mem_qIdeal Finset.univ fun i _ => sum_mem_qIdeal Finset.univ fun j _ => ?_
-  exact smul_mem_qIdeal _ (bWord_mul_mem i j)
+  refine q32 Finset.univ fun i _ => q32 Finset.univ fun j _ => ?_
+  exact q26 _ (q40 i j)
 
-private lemma sub_secLin_piHom_mem (w : FA) : w - secLin (piHom w) ∈ qIdeal := by
+private lemma q9 (w : FA) : w - q273 (q289 w) ∈ q280 := by
   induction w using FreeAlgebra.induction ℚ (Fin 5 ⊕ Fin 5) with
   | grade0 r =>
-    have h1 : secLin (piHom (algebraMap ℚ FA r)) = r • ∑ x : Fin 5, fv x := by
-      simp only [AlgHom.commutes, secLin, LinearMap.coe_mk, AddHom.coe_mk, sum_fin12,
-        Fin.sum_univ_five, bCoord, bWord]
+    have h1 : q273 (q289 (algebraMap ℚ FA r)) = r • ∑ x : Fin 5, fv x := by
+      simp only [AlgHom.commutes, q273, LinearMap.coe_mk, AddHom.coe_mk, q173,
+        Fin.sum_univ_five, q274, q288]
       change r • fv 0 + r • fv 1 + (0 : ℚ) • fe 0 + (0 : ℚ) • fe 1 + (0 : ℚ) • fe 2 +
         (0 : ℚ) • (fe 0 * fe 1) + (0 : ℚ) • (fe 2 * fe 2) + r • fv 2 + r • fv 3 + r • fv 4 +
         (0 : ℚ) • fe 3 + (0 : ℚ) • fe 4 = _
       simp only [zero_smul, add_zero, smul_add]
     rw [h1, Algebra.algebraMap_eq_smul_one, ← smul_sub]
-    have hneg := qIdeal.neg_mem (smul_mem_qIdeal r fv_sum_mem)
+    have hneg := q280.neg_mem (q26 r q126)
     simpa [smul_sub] using hneg
   | grade1 g =>
     rcases g with v | e
-    · have h : secLin (piHom (FreeAlgebra.ι ℚ (Sum.inl v))) = FreeAlgebra.ι ℚ (Sum.inl v) := by
-        fin_cases v <;> simp [secLin, piHom, genAlg, bCoord, bWord, sum_fin12, fv]
+    · have h : q273 (q289 (FreeAlgebra.ι ℚ (Sum.inl v))) = FreeAlgebra.ι ℚ (Sum.inl v) := by
+        fin_cases v <;> simp [q273, q289, q272, q274, q288, q173, fv]
       rw [h, sub_self]
-      exact qIdeal.zero_mem
-    · have h : secLin (piHom (FreeAlgebra.ι ℚ (Sum.inr e))) = FreeAlgebra.ι ℚ (Sum.inr e) := by
-        fin_cases e <;> simp [secLin, piHom, genAlg, bCoord, bWord, sum_fin12, fe]
+      exact q280.zero_mem
+    · have h : q273 (q289 (FreeAlgebra.ι ℚ (Sum.inr e))) = FreeAlgebra.ι ℚ (Sum.inr e) := by
+        fin_cases e <;> simp [q273, q289, q272, q274, q288, q173, fe]
       rw [h, sub_self]
-      exact qIdeal.zero_mem
+      exact q280.zero_mem
   | add w1 w2 ih1 ih2 =>
     rw [map_add, map_add]
-    have heq : w1 + w2 - (secLin (piHom w1) + secLin (piHom w2)) =
-        (w1 - secLin (piHom w1)) + (w2 - secLin (piHom w2)) := by abel
+    have heq : w1 + w2 - (q273 (q289 w1) + q273 (q289 w2)) =
+        (w1 - q273 (q289 w1)) + (w2 - q273 (q289 w2)) := by abel
     rw [heq]
-    exact qIdeal.add_mem ih1 ih2
+    exact q280.add_mem ih1 ih2
   | mul w1 w2 ih1 ih2 =>
     rw [map_mul]
-    have heq : w1 * w2 - secLin (piHom w1 * piHom w2) =
-        (w1 - secLin (piHom w1)) * w2 +
-        secLin (piHom w1) * (w2 - secLin (piHom w2)) +
-        (secLin (piHom w1) * secLin (piHom w2) - secLin (piHom w1 * piHom w2)) := by
+    have heq : w1 * w2 - q273 (q289 w1 * q289 w2) =
+        (w1 - q273 (q289 w1)) * w2 +
+        q273 (q289 w1) * (w2 - q273 (q289 w2)) +
+        (q273 (q289 w1) * q273 (q289 w2) - q273 (q289 w1 * q289 w2)) := by
       noncomm_ring
     rw [heq]
-    exact qIdeal.add_mem
-      (qIdeal.add_mem (qIdeal.mul_mem_right _ _ ih1) (qIdeal.mul_mem_left _ _ ih2))
-      (secLin_mul_mem (piHom w1) (piHom w2))
+    exact q280.add_mem
+      (q280.add_mem (q280.mul_mem_right _ _ ih1) (q280.mul_mem_left _ _ ih2))
+      (q28 (q289 w1) (q289 w2))
 
-private lemma isQuadratic_alg : IsQuadraticQuiverAlg Alg algDeg := by
-  refine ⟨myQuiver, piHom, quadRels, ?_, ?_, ?_, ?_, ?_⟩
+private lemma q23 : IsQuadraticQuiverAlg Alg q271 := by
+  refine ⟨q211, q289, q223, ?_, ?_, ?_, ?_, ?_⟩
   · intro x
-    exact ⟨secLin x, piHom_secLin x⟩
+    exact ⟨q273 x, q46 x⟩
   · intro x
-    fin_cases x <;> simp only [piHom, FreeAlgebra.lift_ι_apply, genAlg] <;>
+    fin_cases x <;> simp only [q289, FreeAlgebra.lift_ι_apply, q272] <;>
       exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · intro a
-    fin_cases a <;> simp only [piHom, FreeAlgebra.lift_ι_apply, genAlg] <;>
+    fin_cases a <;> simp only [q289, FreeAlgebra.lift_ι_apply, q272] <;>
       exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · intro r hr
     rcases hr with rfl | rfl | rfl | rfl
@@ -883,7 +883,7 @@ private lemma isQuadratic_alg : IsQuadraticQuiverAlg Alg algDeg := by
   · apply le_antisymm
     · intro w hw
       rw [TwoSidedIdeal.mem_ker] at hw
-      have h := sub_secLin_piHom_mem w
+      have h := q9 w
       rw [hw, map_zero, sub_zero] at h
       exact h
     · rw [TwoSidedIdeal.span_le]
@@ -892,68 +892,68 @@ private lemma isQuadratic_alg : IsQuadraticQuiverAlg Alg algDeg := by
       rcases hr with hq | hquad
       · rcases hq with ⟨x, rfl⟩ | ⟨x, y, hxy, rfl⟩ | rfl | ⟨a, rfl⟩ | ⟨a, rfl⟩
         · fin_cases x <;>
-            (apply Alg.ext <;> simp [piHom, genAlg])
+            (apply q227 <;> simp [q289, q272])
         · fin_cases x <;> fin_cases y
           all_goals
             first
             | exact absurd rfl hxy
-            | (apply Alg.ext <;> simp [piHom, genAlg])
-        · simp only [Fin.sum_univ_five, map_sub, map_add, map_one, piHom, FreeAlgebra.lift_ι_apply]
-          apply Alg.ext <;> simp [genAlg]
+            | (apply q227 <;> simp [q289, q272])
+        · simp only [Fin.sum_univ_five, map_sub, map_add, map_one, q289, FreeAlgebra.lift_ι_apply]
+          apply q227 <;> simp [q272]
         · fin_cases a <;>
-            (apply Alg.ext <;> simp [piHom, genAlg])
+            (apply q227 <;> simp [q289, q272])
         · fin_cases a <;>
-            (apply Alg.ext <;> simp [piHom, genAlg])
+            (apply q227 <;> simp [q289, q272])
       · rcases hquad with rfl | rfl | rfl | rfl <;>
-          (apply Alg.ext <;> simp [fe, piHom, genAlg])
+          (apply q227 <;> simp [fe, q289, q272])
 
 /-! ### Part 4: General injective-module toolkit and `HasGorensteinDimTwo Alg` -/
 
-private structure Coind (R : Type) [Ring R] [Algebra ℚ R] where
+private structure q283 (R : Type) [Ring R] [Algebra ℚ R] where
   fn : R →ₗ[ℚ] ℚ
 
-private lemma Coind.ext {R : Type} [Ring R] [Algebra ℚ R] {f g : Coind R}
+private lemma q156 {R : Type} [Ring R] [Algebra ℚ R] {f g : q283 R}
     (h : f.fn = g.fn) : f = g := by
   cases f; cases g; congr
 
-private instance (R : Type) [Ring R] [Algebra ℚ R] : Zero (Coind R) := ⟨⟨0⟩⟩
-private instance (R : Type) [Ring R] [Algebra ℚ R] : Add (Coind R) := ⟨fun f g => ⟨f.fn + g.fn⟩⟩
-private instance (R : Type) [Ring R] [Algebra ℚ R] : Neg (Coind R) := ⟨fun f => ⟨-f.fn⟩⟩
-private instance (R : Type) [Ring R] [Algebra ℚ R] : Sub (Coind R) := ⟨fun f g => ⟨f.fn - g.fn⟩⟩
-private instance (R : Type) [Ring R] [Algebra ℚ R] : SMul R (Coind R) :=
+private instance (R : Type) [Ring R] [Algebra ℚ R] : Zero (q283 R) := ⟨⟨0⟩⟩
+private instance (R : Type) [Ring R] [Algebra ℚ R] : Add (q283 R) := ⟨fun f g => ⟨f.fn + g.fn⟩⟩
+private instance (R : Type) [Ring R] [Algebra ℚ R] : Neg (q283 R) := ⟨fun f => ⟨-f.fn⟩⟩
+private instance (R : Type) [Ring R] [Algebra ℚ R] : Sub (q283 R) := ⟨fun f g => ⟨f.fn - g.fn⟩⟩
+private instance (R : Type) [Ring R] [Algebra ℚ R] : SMul R (q283 R) :=
   ⟨fun r f => ⟨f.fn.comp (LinearMap.mulRight ℚ r)⟩⟩
 
-@[local simp] private lemma Coind.zero_fn {R : Type} [Ring R] [Algebra ℚ R] :
-    (0 : Coind R).fn = 0 := rfl
-@[local simp] private lemma Coind.add_fn {R : Type} [Ring R] [Algebra ℚ R] (f g : Coind R) :
+@[local simp] private lemma q38 {R : Type} [Ring R] [Algebra ℚ R] :
+    (0 : q283 R).fn = 0 := rfl
+@[local simp] private lemma q64 {R : Type} [Ring R] [Algebra ℚ R] (f g : q283 R) :
     (f + g).fn = f.fn + g.fn := rfl
-@[local simp] private lemma Coind.neg_fn {R : Type} [Ring R] [Algebra ℚ R] (f : Coind R) :
+@[local simp] private lemma q65 {R : Type} [Ring R] [Algebra ℚ R] (f : q283 R) :
     (-f).fn = -f.fn := rfl
-@[local simp] private lemma Coind.sub_fn {R : Type} [Ring R] [Algebra ℚ R] (f g : Coind R) :
+@[local simp] private lemma q63 {R : Type} [Ring R] [Algebra ℚ R] (f g : q283 R) :
     (f - g).fn = f.fn - g.fn := rfl
-@[local simp] private lemma Coind.smul_fn {R : Type} [Ring R] [Algebra ℚ R] (r : R) (f : Coind R) :
+@[local simp] private lemma q39 {R : Type} [Ring R] [Algebra ℚ R] (r : R) (f : q283 R) :
     (r • f).fn = f.fn.comp (LinearMap.mulRight ℚ r) := rfl
 
-private instance (R : Type) [Ring R] [Algebra ℚ R] : AddCommGroup (Coind R) where
-  add_assoc f g h := by apply Coind.ext; simp [add_assoc]
-  zero_add f := by apply Coind.ext; simp
-  add_zero f := by apply Coind.ext; simp
+private instance (R : Type) [Ring R] [Algebra ℚ R] : AddCommGroup (q283 R) where
+  add_assoc f g h := by apply q156; simp [add_assoc]
+  zero_add f := by apply q156; simp
+  add_zero f := by apply q156; simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel f := by apply Coind.ext; simp
-  add_comm f g := by apply Coind.ext; simp [add_comm]
-  sub_eq_add_neg f g := by apply Coind.ext; simp [sub_eq_add_neg]
+  neg_add_cancel f := by apply q156; simp
+  add_comm f g := by apply q156; simp [add_comm]
+  sub_eq_add_neg f g := by apply q156; simp [sub_eq_add_neg]
 
-private instance (R : Type) [Ring R] [Algebra ℚ R] : Module R (Coind R) where
-  one_smul f := by apply Coind.ext; refine LinearMap.ext fun x => ?_; simp
-  mul_smul r s f := by apply Coind.ext; refine LinearMap.ext fun x => ?_; simp [mul_assoc]
-  smul_zero r := by apply Coind.ext; refine LinearMap.ext fun x => ?_; simp
-  smul_add r f g := by apply Coind.ext; refine LinearMap.ext fun x => ?_; simp
-  add_smul r s f := by apply Coind.ext; refine LinearMap.ext fun x => ?_; simp [mul_add]
-  zero_smul f := by apply Coind.ext; refine LinearMap.ext fun x => ?_; simp
+private instance (R : Type) [Ring R] [Algebra ℚ R] : Module R (q283 R) where
+  one_smul f := by apply q156; refine LinearMap.ext fun x => ?_; simp
+  mul_smul r s f := by apply q156; refine LinearMap.ext fun x => ?_; simp [mul_assoc]
+  smul_zero r := by apply q156; refine LinearMap.ext fun x => ?_; simp
+  smul_add r f g := by apply q156; refine LinearMap.ext fun x => ?_; simp
+  add_smul r s f := by apply q156; refine LinearMap.ext fun x => ?_; simp [mul_add]
+  zero_smul f := by apply q156; refine LinearMap.ext fun x => ?_; simp
 
-private lemma injective_coind (R : Type) [Ring R] [Algebra ℚ R] :
-    Module.Injective R (Coind R) := by
+private lemma q24 (R : Type) [Ring R] [Algebra ℚ R] :
+    Module.Injective R (q283 R) := by
   refine Module.Injective.mk fun {X Y} _ _ _ _ f hf g => ?_
   let : Module ℚ X := Module.compHom X (algebraMap ℚ R)
   let : Module ℚ Y := Module.compHom Y (algebraMap ℚ R)
@@ -980,21 +980,21 @@ private lemma injective_coind (R : Type) [Ring R] [Algebra ℚ R] :
         change (g (ret (r • y))).fn (1 * algebraMap ℚ R q) = q * (g (ret (r • y))).fn 1
         rw [one_mul, Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul] }⟩
     map_add' := fun y1 y2 => by
-      apply Coind.ext; refine LinearMap.ext fun r => ?_
+      apply q156; refine LinearMap.ext fun r => ?_
       change (g (ret (r • (y1 + y2)))).fn 1 = (g (ret (r • y1))).fn 1 + (g (ret (r • y2))).fn 1
       rw [smul_add, map_add, map_add]; rfl
     map_smul' := fun s y => by
-      apply Coind.ext; refine LinearMap.ext fun r => ?_
+      apply q156; refine LinearMap.ext fun r => ?_
       change (g (ret (r • (s • y)))).fn 1 = (g (ret ((r * s) • y))).fn 1
       rw [mul_smul] }, fun x => ?_⟩
-  apply Coind.ext
+  apply q156
   refine LinearMap.ext fun r => ?_
   change (g (ret (r • f x))).fn 1 = (g x).fn r
   rw [← f.map_smul, hret_apply, g.map_smul]
   change (g x).fn (1 * r) = (g x).fn r
   rw [one_mul]
 
-private lemma injective_of_retract {R Q Q' : Type} [Ring R]
+private lemma q10 {R Q Q' : Type} [Ring R]
     [AddCommGroup Q] [Module R Q] [AddCommGroup Q'] [Module R Q']
     [hQ : Module.Injective R Q] (i : Q' →ₗ[R] Q) (p : Q →ₗ[R] Q') (hpi : ∀ x, p (i x) = x) :
     Module.Injective R Q' := by
@@ -1003,7 +1003,7 @@ private lemma injective_of_retract {R Q Q' : Type} [Ring R]
   refine ⟨p.comp h, fun x => ?_⟩
   simp [hh x, hpi]
 
-private lemma injective_prod {R Q1 Q2 : Type} [Ring R]
+private lemma q29 {R Q1 Q2 : Type} [Ring R]
     [AddCommGroup Q1] [Module R Q1] [AddCommGroup Q2] [Module R Q2]
     [h1 : Module.Injective R Q1] [h2 : Module.Injective R Q2] :
     Module.Injective R (Q1 × Q2) := by
@@ -1012,47 +1012,47 @@ private lemma injective_prod {R Q1 Q2 : Type} [Ring R]
   rcases h2.out f hf ((LinearMap.snd R Q1 Q2).comp g) with ⟨k2, hk2⟩
   refine ⟨k1.prod k2, fun x => Prod.ext (hk1 x) (hk2 x)⟩
 
-/-! Left `Alg`-modules `BMod`, `Ce4`, `Ce5`, `S5`, `Ce3` -/
+/-! Left `Alg`-modules `q291`, `Ce4`, `Ce5`, `S5`, `Ce3` -/
 
-private structure BMod where
+private structure q291 where
   val : B
 
-private lemma BMod.ext {x y : BMod} (h : x.val = y.val) : x = y := by
+private lemma q200 {x y : q291} (h : x.val = y.val) : x = y := by
   cases x; cases y; congr
 
-private instance : Zero BMod := ⟨⟨0⟩⟩
-private instance : Add BMod := ⟨fun x y => ⟨x.val + y.val⟩⟩
-private instance : Neg BMod := ⟨fun x => ⟨-x.val⟩⟩
-private instance : Sub BMod := ⟨fun x y => ⟨x.val - y.val⟩⟩
-private instance : SMul Alg BMod := ⟨fun r x => ⟨r.1 * x.val⟩⟩
+private instance : Zero q291 := ⟨⟨0⟩⟩
+private instance : Add q291 := ⟨fun x y => ⟨x.val + y.val⟩⟩
+private instance : Neg q291 := ⟨fun x => ⟨-x.val⟩⟩
+private instance : Sub q291 := ⟨fun x y => ⟨x.val - y.val⟩⟩
+private instance : SMul Alg q291 := ⟨fun r x => ⟨r.1 * x.val⟩⟩
 
-@[local simp] private lemma BMod.zero_val : (0 : BMod).val = 0 := rfl
-@[local simp] private lemma BMod.add_val (x y : BMod) : (x + y).val = x.val + y.val := rfl
-@[local simp] private lemma BMod.neg_val (x : BMod) : (-x).val = -x.val := rfl
-@[local simp] private lemma BMod.sub_val (x y : BMod) : (x - y).val = x.val - y.val := rfl
-@[local simp] private lemma BMod.smul_val (r : Alg) (x : BMod) : (r • x).val = r.1 * x.val := rfl
+@[local simp] private lemma q44 : (0 : q291).val = 0 := rfl
+@[local simp] private lemma q45 (x y : q291) : (x + y).val = x.val + y.val := rfl
+@[local simp] private lemma q62 (x : q291) : (-x).val = -x.val := rfl
+@[local simp] private lemma q61 (x y : q291) : (x - y).val = x.val - y.val := rfl
+@[local simp] private lemma q43 (r : Alg) (x : q291) : (r • x).val = r.1 * x.val := rfl
 
-private instance : AddCommGroup BMod where
-  add_assoc x y z := by apply BMod.ext; simp [add_assoc]
-  zero_add x := by apply BMod.ext; simp
-  add_zero x := by apply BMod.ext; simp
+private instance : AddCommGroup q291 where
+  add_assoc x y z := by apply q200; simp [add_assoc]
+  zero_add x := by apply q200; simp
+  add_zero x := by apply q200; simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply BMod.ext; simp
-  add_comm x y := by apply BMod.ext; simp [add_comm]
-  sub_eq_add_neg x y := by apply BMod.ext; simp [sub_eq_add_neg]
+  neg_add_cancel x := by apply q200; simp
+  add_comm x y := by apply q200; simp [add_comm]
+  sub_eq_add_neg x y := by apply q200; simp [sub_eq_add_neg]
 
-private instance : Module Alg BMod where
-  one_smul x := by apply BMod.ext; simp
-  mul_smul r s x := by apply BMod.ext; simp [mul_assoc]
-  smul_zero r := by apply BMod.ext; simp
-  smul_add r x y := by apply BMod.ext; simp [mul_add]
-  add_smul r s x := by apply BMod.ext; simp [add_mul]
-  zero_smul x := by apply BMod.ext; simp
+private instance : Module Alg q291 where
+  one_smul x := by apply q200; simp
+  mul_smul r s x := by apply q200; simp [mul_assoc]
+  smul_zero r := by apply q200; simp
+  smul_add r x y := by apply q200; simp [mul_add]
+  add_smul r s x := by apply q200; simp [add_mul]
+  zero_smul x := by apply q200; simp
 
-private lemma injective_BMod : Module.Injective Alg BMod := by
-  have := injective_coind Alg
-  let i : BMod →ₗ[Alg] Coind Alg :=
+private lemma q33 : Module.Injective Alg q291 := by
+  have := q24 Alg
+  let i : q291 →ₗ[Alg] q283 Alg :=
     { toFun := fun y => ⟨{
         toFun := fun x => (x.1 * y.val).ab + (x.1 * y.val).c2
         map_add' := fun x1 x2 => by
@@ -1076,27 +1076,27 @@ private lemma injective_BMod : Module.Injective Alg BMod := by
   let cB : Alg := (⟨0, 0, 0, 0, 1, 0, 0⟩, 0)
   let abB : Alg := (⟨0, 0, 0, 0, 0, 1, 0⟩, 0)
   let c2B : Alg := (⟨0, 0, 0, 0, 0, 0, 1⟩, 0)
-  let p : Coind Alg →ₗ[Alg] BMod :=
+  let p : q283 Alg →ₗ[Alg] q291 :=
     { toFun := fun φ =>
         ⟨⟨φ.fn abB, φ.fn c2B, φ.fn bB, φ.fn aB, φ.fn cB, φ.fn e1B, φ.fn e2B⟩⟩
-      map_add' := fun φ ψ => by apply BMod.ext; apply B.ext <;> rfl
+      map_add' := fun φ ψ => by apply q200; apply q290 <;> rfl
       map_smul' := fun r φ => by
         have h1 : abB * r = r.1.e1 • abB := by
-          apply Alg.ext <;> simp [abB]
+          apply q227 <;> simp [abB]
         have h2 : c2B * r = r.1.e2 • c2B := by
-          apply Alg.ext <;> simp [c2B]
+          apply q227 <;> simp [c2B]
         have h3 : bB * r = r.1.e1 • bB + r.1.a • c2B := by
-          apply Alg.ext <;> simp [bB, c2B]
+          apply q227 <;> simp [bB, c2B]
         have h4 : aB * r = r.1.e2 • aB + r.1.b • abB := by
-          apply Alg.ext <;> simp [aB, abB]
+          apply q227 <;> simp [aB, abB]
         have h5 : cB * r = r.1.e2 • cB + r.1.c • c2B := by
-          apply Alg.ext <;> simp [cB, c2B]
+          apply q227 <;> simp [cB, c2B]
         have h6 : e1B * r = r.1.e1 • e1B + r.1.a • aB + r.1.ab • abB := by
-          apply Alg.ext <;> simp [e1B, aB, abB]
+          apply q227 <;> simp [e1B, aB, abB]
         have h7 : e2B * r = r.1.e2 • e2B + r.1.b • bB + r.1.c • cB + r.1.c2 • c2B := by
-          apply Alg.ext <;> simp [e2B, bB, cB, c2B]
-        apply BMod.ext
-        apply B.ext
+          apply q227 <;> simp [e2B, bB, cB, c2B]
+        apply q200
+        apply q290
         · change φ.fn (abB * r) = r.1.e1 * φ.fn abB
           rw [h1, map_smul, smul_eq_mul]
         · change φ.fn (c2B * r) = r.1.e2 * φ.fn c2B
@@ -1116,16 +1116,16 @@ private lemma injective_BMod : Module.Injective Alg BMod := by
           rw [h7, map_add, map_add, map_add, map_smul, map_smul, map_smul, map_smul,
             smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
           ring }
-  refine injective_of_retract i p fun y => ?_
+  refine q10 i p fun y => ?_
   cases y with | mk y =>
-  apply BMod.ext
-  apply B.ext <;> dsimp [i, p, e1B, e2B, aB, bB, cB, abB, c2B] <;> simp
+  apply q200
+  apply q290 <;> dsimp [i, p, e1B, e2B, aB, bB, cB, abB, c2B] <;> simp
 
 private structure Ce4 where
   c4 : ℚ
   cu : ℚ
 
-private lemma Ce4.ext {x y : Ce4} (h1 : x.c4 = y.c4) (h2 : x.cu = y.cu) : x = y := by
+private lemma q247 {x y : Ce4} (h1 : x.c4 = y.c4) (h2 : x.cu = y.cu) : x = y := by
   cases x; cases y; congr
 
 private instance : Zero Ce4 := ⟨⟨0, 0⟩⟩
@@ -1134,40 +1134,40 @@ private instance : Neg Ce4 := ⟨fun x => ⟨-x.c4, -x.cu⟩⟩
 private instance : Sub Ce4 := ⟨fun x y => ⟨x.c4 - y.c4, x.cu - y.cu⟩⟩
 private instance : SMul Alg Ce4 := ⟨fun r x => ⟨r.2.e4 * x.c4, r.2.e3 * x.cu + r.2.u * x.c4⟩⟩
 
-@[local simp] private lemma Ce4.zero_c4 : (0 : Ce4).c4 = 0 := rfl
-@[local simp] private lemma Ce4.zero_cu : (0 : Ce4).cu = 0 := rfl
-@[local simp] private lemma Ce4.add_c4 (x y : Ce4) : (x + y).c4 = x.c4 + y.c4 := rfl
-@[local simp] private lemma Ce4.add_cu (x y : Ce4) : (x + y).cu = x.cu + y.cu := rfl
-@[local simp] private lemma Ce4.neg_c4 (x : Ce4) : (-x).c4 = -x.c4 := rfl
-@[local simp] private lemma Ce4.neg_cu (x : Ce4) : (-x).cu = -x.cu := rfl
-@[local simp] private lemma Ce4.sub_c4 (x y : Ce4) : (x - y).c4 = x.c4 - y.c4 := rfl
-@[local simp] private lemma Ce4.sub_cu (x y : Ce4) : (x - y).cu = x.cu - y.cu := rfl
-@[local simp] private lemma Ce4.smul_c4 (r : Alg) (x : Ce4) : (r • x).c4 = r.2.e4 * x.c4 := rfl
-@[local simp] private lemma Ce4.smul_cu (r : Alg) (x : Ce4) : (r • x).cu = r.2.e3 * x.cu + r.2.u * x.c4 := rfl
+@[local simp] private lemma q103 : (0 : Ce4).c4 = 0 := rfl
+@[local simp] private lemma q107 : (0 : Ce4).cu = 0 := rfl
+@[local simp] private lemma q117 (x y : Ce4) : (x + y).c4 = x.c4 + y.c4 := rfl
+@[local simp] private lemma q112 (x y : Ce4) : (x + y).cu = x.cu + y.cu := rfl
+@[local simp] private lemma q139 (x : Ce4) : (-x).c4 = -x.c4 := rfl
+@[local simp] private lemma q113 (x : Ce4) : (-x).cu = -x.cu := rfl
+@[local simp] private lemma q134 (x y : Ce4) : (x - y).c4 = x.c4 - y.c4 := rfl
+@[local simp] private lemma q150 (x y : Ce4) : (x - y).cu = x.cu - y.cu := rfl
+@[local simp] private lemma q102 (r : Alg) (x : Ce4) : (r • x).c4 = r.2.e4 * x.c4 := rfl
+@[local simp] private lemma q72 (r : Alg) (x : Ce4) : (r • x).cu = r.2.e3 * x.cu + r.2.u * x.c4 := rfl
 
 private instance : AddCommGroup Ce4 where
-  add_assoc x y z := by apply Ce4.ext <;> simp [add_assoc]
-  zero_add x := by apply Ce4.ext <;> simp
-  add_zero x := by apply Ce4.ext <;> simp
+  add_assoc x y z := by apply q247 <;> simp [add_assoc]
+  zero_add x := by apply q247 <;> simp
+  add_zero x := by apply q247 <;> simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply Ce4.ext <;> simp
-  add_comm x y := by apply Ce4.ext <;> simp [add_comm]
-  sub_eq_add_neg x y := by apply Ce4.ext <;> simp [sub_eq_add_neg]
+  neg_add_cancel x := by apply q247 <;> simp
+  add_comm x y := by apply q247 <;> simp [add_comm]
+  sub_eq_add_neg x y := by apply q247 <;> simp [sub_eq_add_neg]
 
 private instance : Module Alg Ce4 where
-  one_smul x := by apply Ce4.ext <;> simp
-  mul_smul r s x := by apply Ce4.ext <;> simp <;> ring
-  smul_zero r := by apply Ce4.ext <;> simp
-  smul_add r x y := by apply Ce4.ext <;> simp <;> ring
-  add_smul r s x := by apply Ce4.ext <;> simp <;> ring
-  zero_smul x := by apply Ce4.ext <;> simp
+  one_smul x := by apply q247 <;> simp
+  mul_smul r s x := by apply q247 <;> simp <;> ring
+  smul_zero r := by apply q247 <;> simp
+  smul_add r x y := by apply q247 <;> simp <;> ring
+  add_smul r s x := by apply q247 <;> simp <;> ring
+  zero_smul x := by apply q247 <;> simp
 
-private lemma injective_Ce4 : Module.Injective Alg Ce4 := by
-  have := injective_coind Alg
+private lemma q35 : Module.Injective Alg Ce4 := by
+  have := q24 Alg
   let e3C : Alg := (0, ⟨1, 0, 0, 0, 0⟩)
   let uC : Alg := (0, ⟨0, 0, 0, 1, 0⟩)
-  let i : Ce4 →ₗ[Alg] Coind Alg :=
+  let i : Ce4 →ₗ[Alg] q283 Alg :=
     { toFun := fun y => ⟨{
         toFun := fun x => x.2.e3 * y.cu + x.2.u * y.c4
         map_add' := fun x1 x2 => by simp; ring
@@ -1182,27 +1182,27 @@ private lemma injective_Ce4 : Module.Injective Alg Ce4 := by
         change x.2.e3 * (r • y).cu + x.2.u * (r • y).c4 =
           (x * r).2.e3 * y.cu + (x * r).2.u * y.c4
         simp; ring }
-  let p : Coind Alg →ₗ[Alg] Ce4 :=
+  let p : q283 Alg →ₗ[Alg] Ce4 :=
     { toFun := fun φ => ⟨φ.fn uC, φ.fn e3C⟩
-      map_add' := fun φ ψ => by apply Ce4.ext <;> rfl
+      map_add' := fun φ ψ => by apply q247 <;> rfl
       map_smul' := fun r φ => by
         have hu : uC * r = r.2.e4 • uC := by
-          apply Alg.ext <;> simp [uC]
+          apply q227 <;> simp [uC]
         have he3 : e3C * r = r.2.e3 • e3C + r.2.u • uC := by
-          apply Alg.ext <;> simp [e3C, uC]
-        apply Ce4.ext
+          apply q227 <;> simp [e3C, uC]
+        apply q247
         · change φ.fn (uC * r) = r.2.e4 * φ.fn uC
           rw [hu, map_smul, smul_eq_mul]
         · change φ.fn (e3C * r) = r.2.e3 * φ.fn e3C + r.2.u * φ.fn uC
           rw [he3, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] }
-  refine injective_of_retract i p fun y => ?_
-  apply Ce4.ext <;> dsimp [i, p, e3C, uC] <;> ring
+  refine q10 i p fun y => ?_
+  apply q247 <;> dsimp [i, p, e3C, uC] <;> ring
 
 private structure Ce5 where
   c5 : ℚ
   cv : ℚ
 
-private lemma Ce5.ext {x y : Ce5} (h1 : x.c5 = y.c5) (h2 : x.cv = y.cv) : x = y := by
+private lemma q259 {x y : Ce5} (h1 : x.c5 = y.c5) (h2 : x.cv = y.cv) : x = y := by
   cases x; cases y; congr
 
 private instance : Zero Ce5 := ⟨⟨0, 0⟩⟩
@@ -1211,40 +1211,40 @@ private instance : Neg Ce5 := ⟨fun x => ⟨-x.c5, -x.cv⟩⟩
 private instance : Sub Ce5 := ⟨fun x y => ⟨x.c5 - y.c5, x.cv - y.cv⟩⟩
 private instance : SMul Alg Ce5 := ⟨fun r x => ⟨r.2.e5 * x.c5, r.2.e4 * x.cv + r.2.v * x.c5⟩⟩
 
-@[local simp] private lemma Ce5.zero_c5 : (0 : Ce5).c5 = 0 := rfl
-@[local simp] private lemma Ce5.zero_cv : (0 : Ce5).cv = 0 := rfl
-@[local simp] private lemma Ce5.add_c5 (x y : Ce5) : (x + y).c5 = x.c5 + y.c5 := rfl
-@[local simp] private lemma Ce5.add_cv (x y : Ce5) : (x + y).cv = x.cv + y.cv := rfl
-@[local simp] private lemma Ce5.neg_c5 (x : Ce5) : (-x).c5 = -x.c5 := rfl
-@[local simp] private lemma Ce5.neg_cv (x : Ce5) : (-x).cv = -x.cv := rfl
-@[local simp] private lemma Ce5.sub_c5 (x y : Ce5) : (x - y).c5 = x.c5 - y.c5 := rfl
-@[local simp] private lemma Ce5.sub_cv (x y : Ce5) : (x - y).cv = x.cv - y.cv := rfl
-@[local simp] private lemma Ce5.smul_c5 (r : Alg) (x : Ce5) : (r • x).c5 = r.2.e5 * x.c5 := rfl
-@[local simp] private lemma Ce5.smul_cv (r : Alg) (x : Ce5) : (r • x).cv = r.2.e4 * x.cv + r.2.v * x.c5 := rfl
+@[local simp] private lemma q91 : (0 : Ce5).c5 = 0 := rfl
+@[local simp] private lemma q78 : (0 : Ce5).cv = 0 := rfl
+@[local simp] private lemma q109 (x y : Ce5) : (x + y).c5 = x.c5 + y.c5 := rfl
+@[local simp] private lemma q137 (x y : Ce5) : (x + y).cv = x.cv + y.cv := rfl
+@[local simp] private lemma q138 (x : Ce5) : (-x).c5 = -x.c5 := rfl
+@[local simp] private lemma q119 (x : Ce5) : (-x).cv = -x.cv := rfl
+@[local simp] private lemma q121 (x y : Ce5) : (x - y).c5 = x.c5 - y.c5 := rfl
+@[local simp] private lemma q116 (x y : Ce5) : (x - y).cv = x.cv - y.cv := rfl
+@[local simp] private lemma q88 (r : Alg) (x : Ce5) : (r • x).c5 = r.2.e5 * x.c5 := rfl
+@[local simp] private lemma q104 (r : Alg) (x : Ce5) : (r • x).cv = r.2.e4 * x.cv + r.2.v * x.c5 := rfl
 
 private instance : AddCommGroup Ce5 where
-  add_assoc x y z := by apply Ce5.ext <;> simp [add_assoc]
-  zero_add x := by apply Ce5.ext <;> simp
-  add_zero x := by apply Ce5.ext <;> simp
+  add_assoc x y z := by apply q259 <;> simp [add_assoc]
+  zero_add x := by apply q259 <;> simp
+  add_zero x := by apply q259 <;> simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply Ce5.ext <;> simp
-  add_comm x y := by apply Ce5.ext <;> simp [add_comm]
-  sub_eq_add_neg x y := by apply Ce5.ext <;> simp [sub_eq_add_neg]
+  neg_add_cancel x := by apply q259 <;> simp
+  add_comm x y := by apply q259 <;> simp [add_comm]
+  sub_eq_add_neg x y := by apply q259 <;> simp [sub_eq_add_neg]
 
 private instance : Module Alg Ce5 where
-  one_smul x := by apply Ce5.ext <;> simp
-  mul_smul r s x := by apply Ce5.ext <;> simp <;> ring
-  smul_zero r := by apply Ce5.ext <;> simp
-  smul_add r x y := by apply Ce5.ext <;> simp <;> ring
-  add_smul r s x := by apply Ce5.ext <;> simp <;> ring
-  zero_smul x := by apply Ce5.ext <;> simp
+  one_smul x := by apply q259 <;> simp
+  mul_smul r s x := by apply q259 <;> simp <;> ring
+  smul_zero r := by apply q259 <;> simp
+  smul_add r x y := by apply q259 <;> simp <;> ring
+  add_smul r s x := by apply q259 <;> simp <;> ring
+  zero_smul x := by apply q259 <;> simp
 
-private lemma injective_Ce5 : Module.Injective Alg Ce5 := by
-  have := injective_coind Alg
+private lemma q41 : Module.Injective Alg Ce5 := by
+  have := q24 Alg
   let e4C : Alg := (0, ⟨0, 1, 0, 0, 0⟩)
   let vC : Alg := (0, ⟨0, 0, 0, 0, 1⟩)
-  let i : Ce5 →ₗ[Alg] Coind Alg :=
+  let i : Ce5 →ₗ[Alg] q283 Alg :=
     { toFun := fun y => ⟨{
         toFun := fun x => x.2.e4 * y.cv + x.2.v * y.c5
         map_add' := fun x1 x2 => by simp; ring
@@ -1259,26 +1259,26 @@ private lemma injective_Ce5 : Module.Injective Alg Ce5 := by
         change x.2.e4 * (r • y).cv + x.2.v * (r • y).c5 =
           (x * r).2.e4 * y.cv + (x * r).2.v * y.c5
         simp; ring }
-  let p : Coind Alg →ₗ[Alg] Ce5 :=
+  let p : q283 Alg →ₗ[Alg] Ce5 :=
     { toFun := fun φ => ⟨φ.fn vC, φ.fn e4C⟩
-      map_add' := fun φ ψ => by apply Ce5.ext <;> rfl
+      map_add' := fun φ ψ => by apply q259 <;> rfl
       map_smul' := fun r φ => by
         have hv : vC * r = r.2.e5 • vC := by
-          apply Alg.ext <;> simp [vC]
+          apply q227 <;> simp [vC]
         have he4 : e4C * r = r.2.e4 • e4C + r.2.v • vC := by
-          apply Alg.ext <;> simp [e4C, vC]
-        apply Ce5.ext
+          apply q227 <;> simp [e4C, vC]
+        apply q259
         · change φ.fn (vC * r) = r.2.e5 * φ.fn vC
           rw [hv, map_smul, smul_eq_mul]
         · change φ.fn (e4C * r) = r.2.e4 * φ.fn e4C + r.2.v * φ.fn vC
           rw [he4, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] }
-  refine injective_of_retract i p fun y => ?_
-  apply Ce5.ext <;> dsimp [i, p, e4C, vC] <;> ring
+  refine q10 i p fun y => ?_
+  apply q259 <;> dsimp [i, p, e4C, vC] <;> ring
 
 private structure S5 where
   val : ℚ
 
-private lemma S5.ext {x y : S5} (h : x.val = y.val) : x = y := by
+private lemma q268 {x y : S5} (h : x.val = y.val) : x = y := by
   cases x; cases y; congr
 
 private instance : Zero S5 := ⟨⟨0⟩⟩
@@ -1287,34 +1287,34 @@ private instance : Neg S5 := ⟨fun x => ⟨-x.val⟩⟩
 private instance : Sub S5 := ⟨fun x y => ⟨x.val - y.val⟩⟩
 private instance : SMul Alg S5 := ⟨fun r x => ⟨r.2.e5 * x.val⟩⟩
 
-@[local simp] private lemma S5.zero_val : (0 : S5).val = 0 := rfl
-@[local simp] private lemma S5.add_val (x y : S5) : (x + y).val = x.val + y.val := rfl
-@[local simp] private lemma S5.neg_val (x : S5) : (-x).val = -x.val := rfl
-@[local simp] private lemma S5.sub_val (x y : S5) : (x - y).val = x.val - y.val := rfl
-@[local simp] private lemma S5.smul_val (r : Alg) (x : S5) : (r • x).val = r.2.e5 * x.val := rfl
+@[local simp] private lemma q90 : (0 : S5).val = 0 := rfl
+@[local simp] private lemma q124 (x y : S5) : (x + y).val = x.val + y.val := rfl
+@[local simp] private lemma q144 (x : S5) : (-x).val = -x.val := rfl
+@[local simp] private lemma q110 (x y : S5) : (x - y).val = x.val - y.val := rfl
+@[local simp] private lemma q77 (r : Alg) (x : S5) : (r • x).val = r.2.e5 * x.val := rfl
 
 private instance : AddCommGroup S5 where
-  add_assoc x y z := by apply S5.ext; simp [add_assoc]
-  zero_add x := by apply S5.ext; simp
-  add_zero x := by apply S5.ext; simp
+  add_assoc x y z := by apply q268; simp [add_assoc]
+  zero_add x := by apply q268; simp
+  add_zero x := by apply q268; simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply S5.ext; simp
-  add_comm x y := by apply S5.ext; simp [add_comm]
-  sub_eq_add_neg x y := by apply S5.ext; simp [sub_eq_add_neg]
+  neg_add_cancel x := by apply q268; simp
+  add_comm x y := by apply q268; simp [add_comm]
+  sub_eq_add_neg x y := by apply q268; simp [sub_eq_add_neg]
 
 private instance : Module Alg S5 where
-  one_smul x := by apply S5.ext; simp
-  mul_smul r s x := by apply S5.ext; simp; ring
-  smul_zero r := by apply S5.ext; simp
-  smul_add r x y := by apply S5.ext; simp; ring
-  add_smul r s x := by apply S5.ext; simp; ring
-  zero_smul x := by apply S5.ext; simp
+  one_smul x := by apply q268; simp
+  mul_smul r s x := by apply q268; simp; ring
+  smul_zero r := by apply q268; simp
+  smul_add r x y := by apply q268; simp; ring
+  add_smul r s x := by apply q268; simp; ring
+  zero_smul x := by apply q268; simp
 
-private lemma injective_S5 : Module.Injective Alg S5 := by
-  have := injective_coind Alg
+private lemma q52 : Module.Injective Alg S5 := by
+  have := q24 Alg
   let e5C : Alg := (0, ⟨0, 0, 1, 0, 0⟩)
-  let i : S5 →ₗ[Alg] Coind Alg :=
+  let i : S5 →ₗ[Alg] q283 Alg :=
     { toFun := fun y => ⟨{
         toFun := fun x => x.2.e5 * y.val
         map_add' := fun x1 x2 => by simp; ring
@@ -1327,22 +1327,22 @@ private lemma injective_S5 : Module.Injective Alg S5 := by
         congr 1; refine LinearMap.ext fun x => ?_
         change x.2.e5 * (r • y).val = (x * r).2.e5 * y.val
         simp; ring }
-  let p : Coind Alg →ₗ[Alg] S5 :=
+  let p : q283 Alg →ₗ[Alg] S5 :=
     { toFun := fun φ => ⟨φ.fn e5C⟩
       map_add' := fun φ ψ => rfl
       map_smul' := fun r φ => by
         have he5 : e5C * r = r.2.e5 • e5C := by
-          apply Alg.ext <;> simp [e5C]
-        apply S5.ext
+          apply q227 <;> simp [e5C]
+        apply q268
         change φ.fn (e5C * r) = r.2.e5 * φ.fn e5C
         rw [he5, map_smul, smul_eq_mul] }
-  refine injective_of_retract i p fun y => ?_
-  apply S5.ext; dsimp [i, p, e5C]; ring
+  refine q10 i p fun y => ?_
+  apply q268; dsimp [i, p, e5C]; ring
 
 private structure Ce3 where
   val : ℚ
 
-private lemma Ce3.ext {x y : Ce3} (h : x.val = y.val) : x = y := by
+private lemma q233 {x y : Ce3} (h : x.val = y.val) : x = y := by
   cases x; cases y; congr
 
 private instance : Zero Ce3 := ⟨⟨0⟩⟩
@@ -1351,63 +1351,63 @@ private instance : Neg Ce3 := ⟨fun x => ⟨-x.val⟩⟩
 private instance : Sub Ce3 := ⟨fun x y => ⟨x.val - y.val⟩⟩
 private instance : SMul Alg Ce3 := ⟨fun r x => ⟨r.2.e3 * x.val⟩⟩
 
-@[local simp] private lemma Ce3.zero_val : (0 : Ce3).val = 0 := rfl
-@[local simp] private lemma Ce3.add_val (x y : Ce3) : (x + y).val = x.val + y.val := rfl
-@[local simp] private lemma Ce3.neg_val (x : Ce3) : (-x).val = -x.val := rfl
-@[local simp] private lemma Ce3.sub_val (x y : Ce3) : (x - y).val = x.val - y.val := rfl
-@[local simp] private lemma Ce3.smul_val (r : Alg) (x : Ce3) : (r • x).val = r.2.e3 * x.val := rfl
+@[local simp] private lemma q60 : (0 : Ce3).val = 0 := rfl
+@[local simp] private lemma q95 (x y : Ce3) : (x + y).val = x.val + y.val := rfl
+@[local simp] private lemma q100 (x : Ce3) : (-x).val = -x.val := rfl
+@[local simp] private lemma q66 (x y : Ce3) : (x - y).val = x.val - y.val := rfl
+@[local simp] private lemma q50 (r : Alg) (x : Ce3) : (r • x).val = r.2.e3 * x.val := rfl
 
 private instance : AddCommGroup Ce3 where
-  add_assoc x y z := by apply Ce3.ext; simp [add_assoc]
-  zero_add x := by apply Ce3.ext; simp
-  add_zero x := by apply Ce3.ext; simp
+  add_assoc x y z := by apply q233; simp [add_assoc]
+  zero_add x := by apply q233; simp
+  add_zero x := by apply q233; simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply Ce3.ext; simp
-  add_comm x y := by apply Ce3.ext; simp [add_comm]
-  sub_eq_add_neg x y := by apply Ce3.ext; simp [sub_eq_add_neg]
+  neg_add_cancel x := by apply q233; simp
+  add_comm x y := by apply q233; simp [add_comm]
+  sub_eq_add_neg x y := by apply q233; simp [sub_eq_add_neg]
 
 private instance : Module Alg Ce3 where
-  one_smul x := by apply Ce3.ext; simp
-  mul_smul r s x := by apply Ce3.ext; simp; ring
-  smul_zero r := by apply Ce3.ext; simp
-  smul_add r x y := by apply Ce3.ext; simp; ring
-  add_smul r s x := by apply Ce3.ext; simp; ring
-  zero_smul x := by apply Ce3.ext; simp
+  one_smul x := by apply q233; simp
+  mul_smul r s x := by apply q233; simp; ring
+  smul_zero r := by apply q233; simp
+  smul_add r x y := by apply q233; simp; ring
+  add_smul r s x := by apply q233; simp; ring
+  zero_smul x := by apply q233; simp
 
-private lemma hasInjDimLeTwo_Alg : HasInjDimLeTwo Alg Alg := by
-  let I0 := BMod × Ce4 × Ce5 × Ce4
-  have : Module.Injective Alg BMod := injective_BMod
-  have : Module.Injective Alg Ce4 := injective_Ce4
-  have : Module.Injective Alg Ce5 := injective_Ce5
-  have : Module.Injective Alg S5 := injective_S5
-  have : Module.Injective Alg (Ce5 × Ce4) := injective_prod
-  have : Module.Injective Alg (Ce4 × Ce5 × Ce4) := injective_prod
-  have : Module.Injective Alg I0 := injective_prod
+private lemma q19 : HasInjDimLeTwo Alg Alg := by
+  let I0 := q291 × Ce4 × Ce5 × Ce4
+  have : Module.Injective Alg q291 := q33
+  have : Module.Injective Alg Ce4 := q35
+  have : Module.Injective Alg Ce5 := q41
+  have : Module.Injective Alg S5 := q52
+  have : Module.Injective Alg (Ce5 × Ce4) := q29
+  have : Module.Injective Alg (Ce4 × Ce5 × Ce4) := q29
+  have : Module.Injective Alg I0 := q29
   let f : Alg →ₗ[Alg] I0 :=
     { toFun := fun x => (⟨x.1⟩, ⟨x.2.e4, x.2.u⟩, ⟨x.2.e5, x.2.v⟩, ⟨0, x.2.e3⟩)
       map_add' := fun x y => by
         refine Prod.ext rfl (Prod.ext ?_ (Prod.ext ?_ ?_))
-        · apply Ce4.ext <;> rfl
-        · apply Ce5.ext <;> rfl
-        · apply Ce4.ext
+        · apply q247 <;> rfl
+        · apply q259 <;> rfl
+        · apply q247
           · change (0 : ℚ) = 0 + 0; ring
           · rfl
       map_smul' := fun r x => by
         refine Prod.ext rfl (Prod.ext ?_ (Prod.ext ?_ ?_))
-        · apply Ce4.ext <;> rfl
-        · apply Ce5.ext <;> rfl
-        · apply Ce4.ext
+        · apply q247 <;> rfl
+        · apply q259 <;> rfl
+        · apply q247
           · change (0 : ℚ) = r.2.e4 * 0; ring
           · change r.2.e3 * x.2.e3 = r.2.e3 * x.2.e3 + r.2.u * 0; ring }
   let g : I0 →ₗ[Alg] Ce5 :=
     { toFun := fun z => ⟨0, z.2.2.2.c4⟩
       map_add' := fun z1 z2 => by
-        apply Ce5.ext
+        apply q259
         · change (0 : ℚ) = 0 + 0; ring
         · rfl
       map_smul' := fun r z => by
-        apply Ce5.ext
+        apply q259
         · change (0 : ℚ) = r.2.e5 * 0; ring
         · change r.2.e4 * z.2.2.2.c4 = r.2.e4 * z.2.2.2.c4 + r.2.v * 0; ring }
   let h : Ce5 →ₗ[Alg] S5 :=
@@ -1424,7 +1424,7 @@ private lemma hasInjDimLeTwo_Alg : HasInjDimLeTwo Alg Alg := by
     have h4 := congrArg (fun z : I0 => z.2.2.1.c5) hxy
     have h5 := congrArg (fun z : I0 => z.2.2.1.cv) hxy
     have h6 := congrArg (fun z : I0 => z.2.2.2.cu) hxy
-    exact Prod.ext h1 (C.ext h6 h2 h4 h3 h5)
+    exact Prod.ext h1 (q286 h6 h2 h4 h3 h5)
   · intro s
     exact ⟨⟨s.val, 0⟩, rfl⟩
   · ext ⟨⟨b⟩, ⟨c4, cu⟩, ⟨c5, cv⟩, ⟨d4, d3⟩⟩
@@ -1436,7 +1436,7 @@ private lemma hasInjDimLeTwo_Alg : HasInjDimLeTwo Alg Alg := by
       exact ⟨(b, ⟨d3, c4, c5, cu, cv⟩), rfl⟩
     · rintro ⟨x, hx⟩
       have hd4 : d4 = 0 := (congrArg (fun z : I0 => z.2.2.2.c4) hx).symm
-      apply Ce5.ext
+      apply q259
       · rfl
       · exact hd4
   · ext ⟨c5, cv⟩
@@ -1447,24 +1447,24 @@ private lemma hasInjDimLeTwo_Alg : HasInjDimLeTwo Alg Alg := by
       subst hc5
       exact ⟨(0, 0, 0, ⟨cv, 0⟩), rfl⟩
     · rintro ⟨z, hz⟩
-      apply S5.ext
+      apply q268
       exact (congrArg Ce5.c5 hz).symm
 
-private lemma not_hasInjDimLeOne_Alg : ¬ HasInjDimLeOne Alg Alg := by
+private lemma q7 : ¬ HasInjDimLeOne Alg Alg := by
   rintro ⟨E0, E1, _, _, hE0, _, _, hE1, ι', δ', hι'_inj, hδ'_surj, hexact⟩
   let e3C : Alg := (0, ⟨1, 0, 0, 0, 0⟩)
   let uC : Alg := (0, ⟨0, 0, 0, 1, 0⟩)
   let vC : Alg := (0, ⟨0, 0, 0, 0, 1⟩)
   let ι : Ce3 →ₗ[Alg] Ce4 :=
     { toFun := fun x => ⟨0, x.val⟩
-      map_add' := fun x y => by apply Ce4.ext <;> simp
-      map_smul' := fun r x => by apply Ce4.ext <;> simp }
-  have hι_inj : Function.Injective ι := fun x y hxy => Ce3.ext (congrArg Ce4.cu hxy)
+      map_add' := fun x y => by apply q247 <;> simp
+      map_smul' := fun r x => by apply q247 <;> simp }
+  have hι_inj : Function.Injective ι := fun x y hxy => q233 (congrArg Ce4.cu hxy)
   let j : Ce3 →ₗ[Alg] Alg :=
     { toFun := fun x => (0, ⟨x.val, 0, 0, 0, 0⟩)
-      map_add' := fun x y => by apply Alg.ext <;> simp
+      map_add' := fun x y => by apply q227 <;> simp
       map_smul' := fun r x => by
-        apply Alg.ext <;> simp }
+        apply q227 <;> simp }
   rcases hE0.out ι hι_inj (ι'.comp j) with ⟨f0, hf0⟩
   have hf0_u : f0 ⟨0, 1⟩ = ι' e3C := hf0 ⟨1⟩
   have hδ'f0_u : δ' (f0 ⟨0, 1⟩) = 0 := by
@@ -1489,7 +1489,7 @@ private lemma not_hasInjDimLeOne_Alg : ¬ HasInjDimLeOne Alg Alg := by
         rw [hw, mul_zero]
     · intro hm
       have hsm : ((0, ⟨0, m.cv, 0, 0, 0⟩) : Alg) • (⟨0, 1⟩ : Ce5) = m := by
-        apply Ce5.ext
+        apply q259
         · change (0 : ℚ) * 0 = m.c5; rw [hm]; ring
         · change m.cv * 1 + 0 * 0 = m.cv; ring
       rw [← hsm]
@@ -1507,7 +1507,7 @@ private lemma not_hasInjDimLeOne_Alg : ¬ HasInjDimLeOne Alg Alg := by
         have hr_e4 : r • (⟨1, 0⟩ : Ce4) =
             algebraMap ℚ Alg r.2.e4 • (⟨1, 0⟩ : Ce4) +
             algebraMap ℚ Alg r.2.u • (⟨0, 1⟩ : Ce4) := by
-          apply Ce4.ext <;> simp
+          apply q247 <;> simp
         have hcomm : r * algebraMap ℚ Alg m.1.cv = algebraMap ℚ Alg m.1.cv * r :=
           (Algebra.commutes _ _).symm
         change algebraMap ℚ Alg (r • m.1).cv • δ' (f0 ⟨1, 0⟩) =
@@ -1531,15 +1531,15 @@ private lemma not_hasInjDimLeOne_Alg : ¬ HasInjDimLeOne Alg Alg := by
   have hvy : δ' (f0 ⟨1, 0⟩ - vC • y) = 0 := by
     rw [map_sub, δ'.map_smul, hy, ← f1.map_smul]
     have hv1 : vC • (⟨1, 0⟩ : Ce5) = ⟨0, 1⟩ := by
-      apply Ce5.ext <;> simp [vC]
+      apply q259 <;> simp [vC]
     rw [hv1, hf1_v, sub_self]
   have hker : f0 ⟨1, 0⟩ - vC • y ∈ LinearMap.range ι' := by
     rw [← hexact]; exact hvy
   rcases hker with ⟨z, hz⟩
   have huv : uC * vC = 0 := by
-    apply Alg.ext <;> simp [uC, vC]
+    apply q227 <;> simp [uC, vC]
   have hu1 : uC • (⟨1, 0⟩ : Ce4) = ⟨0, 1⟩ := by
-    apply Ce4.ext <;> simp [uC]
+    apply q247 <;> simp [uC]
   have huz : ι' (uC * z) = ι' e3C := by
     rw [show uC * z = uC • z from rfl, ι'.map_smul, hz, smul_sub, ← f0.map_smul, hu1, hf0_u,
       smul_smul, huv, zero_smul, sub_zero]
@@ -1547,80 +1547,80 @@ private lemma not_hasInjDimLeOne_Alg : ¬ HasInjDimLeOne Alg Alg := by
   have h := congrArg (fun w : Alg => w.2.e3) heq
   simp [uC, e3C] at h
 
-/-! Transport `HasInjDimTwo` from `Alg` to `Algᵐᵒᵖ` via `tauOpEquiv : Algᵐᵒᵖ ≃+* Alg` -/
+/-! Transport `HasInjDimTwo` from `Alg` to `Algᵐᵒᵖ` via `q142 : Algᵐᵒᵖ ≃+* Alg` -/
 
-private structure PullbackMod {R1 R2 : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2) (M : Type) where
+private structure q87 {R1 R2 : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2) (M : Type) where
   val : M
 
 private instance {R1 R2 : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2) (M : Type) [Zero M] :
-    Zero (PullbackMod φ M) := ⟨⟨0⟩⟩
+    Zero (q87 φ M) := ⟨⟨0⟩⟩
 private instance {R1 R2 : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2) (M : Type) [Add M] :
-    Add (PullbackMod φ M) := ⟨fun x y => ⟨x.val + y.val⟩⟩
+    Add (q87 φ M) := ⟨fun x y => ⟨x.val + y.val⟩⟩
 private instance {R1 R2 : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2) (M : Type) [Neg M] :
-    Neg (PullbackMod φ M) := ⟨fun x => ⟨-x.val⟩⟩
+    Neg (q87 φ M) := ⟨fun x => ⟨-x.val⟩⟩
 private instance {R1 R2 : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2) (M : Type) [Sub M] :
-    Sub (PullbackMod φ M) := ⟨fun x y => ⟨x.val - y.val⟩⟩
+    Sub (q87 φ M) := ⟨fun x y => ⟨x.val - y.val⟩⟩
 private instance {R1 R2 : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2) (M : Type)
-    [AddCommGroup M] [Module R2 M] : SMul R1 (PullbackMod φ M) := ⟨fun r x => ⟨φ r • x.val⟩⟩
+    [AddCommGroup M] [Module R2 M] : SMul R1 (q87 φ M) := ⟨fun r x => ⟨φ r • x.val⟩⟩
 
-private lemma PullbackMod.ext {R1 R2 : Type} [Ring R1] [Ring R2] {φ : R1 ≃+* R2} {M : Type}
-    {x y : PullbackMod φ M} (h : x.val = y.val) : x = y := by
+private lemma q22 {R1 R2 : Type} [Ring R1] [Ring R2] {φ : R1 ≃+* R2} {M : Type}
+    {x y : q87 φ M} (h : x.val = y.val) : x = y := by
   cases x; cases y; congr
 
-@[local simp] private lemma PullbackMod.zero_val {R1 R2 : Type} [Ring R1] [Ring R2]
-    {φ : R1 ≃+* R2} {M : Type} [Zero M] : (0 : PullbackMod φ M).val = 0 := rfl
-@[local simp] private lemma PullbackMod.add_val {R1 R2 : Type} [Ring R1] [Ring R2]
-    {φ : R1 ≃+* R2} {M : Type} [Add M] (x y : PullbackMod φ M) :
+@[local simp] private lemma q12 {R1 R2 : Type} [Ring R1] [Ring R2]
+    {φ : R1 ≃+* R2} {M : Type} [Zero M] : (0 : q87 φ M).val = 0 := rfl
+@[local simp] private lemma q15 {R1 R2 : Type} [Ring R1] [Ring R2]
+    {φ : R1 ≃+* R2} {M : Type} [Add M] (x y : q87 φ M) :
     (x + y).val = x.val + y.val := rfl
-@[local simp] private lemma PullbackMod.neg_val {R1 R2 : Type} [Ring R1] [Ring R2]
-    {φ : R1 ≃+* R2} {M : Type} [Neg M] (x : PullbackMod φ M) : (-x).val = -x.val := rfl
-@[local simp] private lemma PullbackMod.sub_val {R1 R2 : Type} [Ring R1] [Ring R2]
-    {φ : R1 ≃+* R2} {M : Type} [Sub M] (x y : PullbackMod φ M) :
+@[local simp] private lemma q13 {R1 R2 : Type} [Ring R1] [Ring R2]
+    {φ : R1 ≃+* R2} {M : Type} [Neg M] (x : q87 φ M) : (-x).val = -x.val := rfl
+@[local simp] private lemma q18 {R1 R2 : Type} [Ring R1] [Ring R2]
+    {φ : R1 ≃+* R2} {M : Type} [Sub M] (x y : q87 φ M) :
     (x - y).val = x.val - y.val := rfl
-@[local simp] private lemma PullbackMod.smul_val {R1 R2 : Type} [Ring R1] [Ring R2]
-    {φ : R1 ≃+* R2} {M : Type} [AddCommGroup M] [Module R2 M] (r : R1) (x : PullbackMod φ M) :
+@[local simp] private lemma q11 {R1 R2 : Type} [Ring R1] [Ring R2]
+    {φ : R1 ≃+* R2} {M : Type} [AddCommGroup M] [Module R2 M] (r : R1) (x : q87 φ M) :
     (r • x).val = φ r • x.val := rfl
 
 private instance {R1 R2 : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2) (M : Type) [AddCommGroup M] :
-    AddCommGroup (PullbackMod φ M) where
-  add_assoc x y z := PullbackMod.ext (add_assoc x.val y.val z.val)
-  zero_add x := PullbackMod.ext (zero_add x.val)
-  add_zero x := PullbackMod.ext (add_zero x.val)
+    AddCommGroup (q87 φ M) where
+  add_assoc x y z := q22 (add_assoc x.val y.val z.val)
+  zero_add x := q22 (zero_add x.val)
+  add_zero x := q22 (add_zero x.val)
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := PullbackMod.ext (neg_add_cancel x.val)
-  add_comm x y := PullbackMod.ext (add_comm x.val y.val)
-  sub_eq_add_neg x y := PullbackMod.ext (sub_eq_add_neg x.val y.val)
+  neg_add_cancel x := q22 (neg_add_cancel x.val)
+  add_comm x y := q22 (add_comm x.val y.val)
+  sub_eq_add_neg x y := q22 (sub_eq_add_neg x.val y.val)
 
 private instance {R1 R2 : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2) (M : Type)
-    [AddCommGroup M] [Module R2 M] : Module R1 (PullbackMod φ M) where
-  one_smul x := PullbackMod.ext (by simp)
-  mul_smul r s x := PullbackMod.ext (by simp [map_mul, mul_smul])
-  smul_zero r := PullbackMod.ext (by simp)
-  smul_add r x y := PullbackMod.ext (by simp [smul_add])
-  add_smul r s x := PullbackMod.ext (by simp [map_add, add_smul])
-  zero_smul x := PullbackMod.ext (by simp)
+    [AddCommGroup M] [Module R2 M] : Module R1 (q87 φ M) where
+  one_smul x := q22 (by simp)
+  mul_smul r s x := q22 (by simp [map_mul, mul_smul])
+  smul_zero r := q22 (by simp)
+  smul_add r x y := q22 (by simp [smul_add])
+  add_smul r s x := q22 (by simp [map_add, add_smul])
+  zero_smul x := q22 (by simp)
 
-private def pullMap {R1 R2 M N : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2)
+private def q252 {R1 R2 M N : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2)
     [AddCommGroup M] [Module R2 M] [AddCommGroup N] [Module R2 N]
-    (f : M →ₗ[R2] N) : PullbackMod φ M →ₗ[R1] PullbackMod φ N where
+    (f : M →ₗ[R2] N) : q87 φ M →ₗ[R1] q87 φ N where
   toFun x := ⟨f x.val⟩
-  map_add' x y := PullbackMod.ext (f.map_add x.val y.val)
-  map_smul' r x := PullbackMod.ext (f.map_smul (φ r) x.val)
+  map_add' x y := q22 (f.map_add x.val y.val)
+  map_smul' r x := q22 (f.map_smul (φ r) x.val)
 
-private lemma injective_pullback {R1 R2 Q : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2)
+private lemma q20 {R1 R2 Q : Type} [Ring R1] [Ring R2] (φ : R1 ≃+* R2)
     [AddCommGroup Q] [Module R2 Q] [hQ : Module.Injective R2 Q] :
-    Module.Injective R1 (PullbackMod φ Q) := by
+    Module.Injective R1 (q87 φ Q) := by
   refine Module.Injective.mk fun {X Y} _ _ _ _ f hf g => ?_
-  let f' : PullbackMod φ.symm X →ₗ[R2] PullbackMod φ.symm Y := pullMap φ.symm f
+  let f' : q87 φ.symm X →ₗ[R2] q87 φ.symm Y := q252 φ.symm f
   have hf' : Function.Injective f' := fun x y hxy => by
-    cases x; cases y; congr 1; exact hf (congrArg PullbackMod.val hxy)
-  let g' : PullbackMod φ.symm X →ₗ[R2] Q :=
+    cases x; cases y; congr 1; exact hf (congrArg q87.val hxy)
+  let g' : q87 φ.symm X →ₗ[R2] Q :=
     { toFun := fun x => (g x.val).val
-      map_add' := fun x y => by cases x; cases y; exact congrArg PullbackMod.val (g.map_add _ _)
+      map_add' := fun x y => by cases x; cases y; exact congrArg q87.val (g.map_add _ _)
       map_smul' := fun r x => by
         cases x with | mk xv =>
-        have h := congrArg PullbackMod.val (g.map_smul (φ.symm r) xv)
+        have h := congrArg q87.val (g.map_smul (φ.symm r) xv)
         change (g (φ.symm r • xv)).val = r • (g xv).val
         rw [h]
         change φ (φ.symm r) • (g xv).val = r • (g xv).val
@@ -1630,140 +1630,140 @@ private lemma injective_pullback {R1 R2 Q : Type} [Ring R1] [Ring R2] (φ : R1 �
     toFun := fun y => ⟨h ⟨y⟩⟩
     map_add' := fun y1 y2 => by
       have := h.map_add ⟨y1⟩ ⟨y2⟩
-      exact congrArg PullbackMod.mk this
+      exact congrArg q87.mk this
     map_smul' := fun r y => by
-      have h1 : (⟨r • y⟩ : PullbackMod φ.symm Y) = φ r • ⟨y⟩ := by
-        change (⟨r • y⟩ : PullbackMod φ.symm Y) = ⟨φ.symm (φ r) • y⟩
+      have h1 : (⟨r • y⟩ : q87 φ.symm Y) = φ r • ⟨y⟩ := by
+        change (⟨r • y⟩ : q87 φ.symm Y) = ⟨φ.symm (φ r) • y⟩
         simp
       rw [h1, h.map_smul]
       rfl }, fun x => ?_⟩
-  exact congrArg PullbackMod.mk (hh ⟨x⟩)
+  exact congrArg q87.mk (hh ⟨x⟩)
 
-private def oppSelfEquiv : Alg ≃ₗ[Algᵐᵒᵖ] PullbackMod tauOpEquiv Alg where
-  toFun x := ⟨tauOpEquiv (MulOpposite.op x)⟩
-  invFun y := (tauOpEquiv.symm y.val).unop
+private def q49 : Alg ≃ₗ[Algᵐᵒᵖ] q87 q142 Alg where
+  toFun x := ⟨q142 (MulOpposite.op x)⟩
+  invFun y := (q142.symm y.val).unop
   left_inv x := by
-    change (tauOpEquiv.symm (tauOpEquiv (MulOpposite.op x))).unop = x
+    change (q142.symm (q142 (MulOpposite.op x))).unop = x
     simp
   right_inv y := by
     cases y with | mk y =>
-    change (⟨tauOpEquiv (MulOpposite.op (tauOpEquiv.symm y).unop)⟩ : PullbackMod tauOpEquiv Alg) = _
+    change (⟨q142 (MulOpposite.op (q142.symm y).unop)⟩ : q87 q142 Alg) = _
     simp
   map_add' x y := by
-    change (⟨tauOpEquiv (MulOpposite.op (x + y))⟩ : PullbackMod tauOpEquiv Alg) =
-      ⟨tauOpEquiv (MulOpposite.op x) + tauOpEquiv (MulOpposite.op y)⟩
+    change (⟨q142 (MulOpposite.op (x + y))⟩ : q87 q142 Alg) =
+      ⟨q142 (MulOpposite.op x) + q142 (MulOpposite.op y)⟩
     rw [MulOpposite.op_add, map_add]
   map_smul' r x := by
-    change (⟨tauOpEquiv (MulOpposite.op (x * r.unop))⟩ : PullbackMod tauOpEquiv Alg) =
-      ⟨tauOpEquiv r * tauOpEquiv (MulOpposite.op x)⟩
+    change (⟨q142 (MulOpposite.op (x * r.unop))⟩ : q87 q142 Alg) =
+      ⟨q142 r * q142 (MulOpposite.op x)⟩
     have h : MulOpposite.op (x * r.unop) = r * MulOpposite.op x := by
       rw [MulOpposite.op_mul, MulOpposite.op_unop]
     rw [h, map_mul]
 
-private lemma hasInjDimTwo_Alg_op : HasInjDimTwo Algᵐᵒᵖ Alg := by
+private lemma q17 : HasInjDimTwo Algᵐᵒᵖ Alg := by
   constructor
-  · rcases hasInjDimLeTwo_Alg with ⟨I0, I1, I2, _, _, hI0, _, _, hI1, _, _, hI2, f, g, h,
+  · rcases q19 with ⟨I0, I1, I2, _, _, hI0, _, _, hI1, _, _, hI2, f, g, h,
       hf, hh, hfg, hgh⟩
-    have : Module.Injective Algᵐᵒᵖ (PullbackMod tauOpEquiv I0) := injective_pullback tauOpEquiv
-    have : Module.Injective Algᵐᵒᵖ (PullbackMod tauOpEquiv I1) := injective_pullback tauOpEquiv
-    have : Module.Injective Algᵐᵒᵖ (PullbackMod tauOpEquiv I2) := injective_pullback tauOpEquiv
-    let f' : Alg →ₗ[Algᵐᵒᵖ] PullbackMod tauOpEquiv I0 :=
-      (pullMap tauOpEquiv f).comp oppSelfEquiv.toLinearMap
-    let g' : PullbackMod tauOpEquiv I0 →ₗ[Algᵐᵒᵖ] PullbackMod tauOpEquiv I1 :=
-      pullMap tauOpEquiv g
-    let h' : PullbackMod tauOpEquiv I1 →ₗ[Algᵐᵒᵖ] PullbackMod tauOpEquiv I2 :=
-      pullMap tauOpEquiv h
-    refine ⟨PullbackMod tauOpEquiv I0, PullbackMod tauOpEquiv I1, PullbackMod tauOpEquiv I2,
+    have : Module.Injective Algᵐᵒᵖ (q87 q142 I0) := q20 q142
+    have : Module.Injective Algᵐᵒᵖ (q87 q142 I1) := q20 q142
+    have : Module.Injective Algᵐᵒᵖ (q87 q142 I2) := q20 q142
+    let f' : Alg →ₗ[Algᵐᵒᵖ] q87 q142 I0 :=
+      (q252 q142 f).comp q49.toLinearMap
+    let g' : q87 q142 I0 →ₗ[Algᵐᵒᵖ] q87 q142 I1 :=
+      q252 q142 g
+    let h' : q87 q142 I1 →ₗ[Algᵐᵒᵖ] q87 q142 I2 :=
+      q252 q142 h
+    refine ⟨q87 q142 I0, q87 q142 I1, q87 q142 I2,
       inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
       inferInstance, inferInstance, inferInstance, f', g', h', ?_, ?_, ?_, ?_⟩
     · intro x y hxy
-      exact oppSelfEquiv.injective (PullbackMod.mk.injEq _ _ |>.mpr
-        (hf (congrArg PullbackMod.val hxy)))
+      exact q49.injective (q87.mk.injEq _ _ |>.mpr
+        (hf (congrArg q87.val hxy)))
     · intro z
       rcases hh z.val with ⟨w, hw⟩
-      exact ⟨⟨w⟩, congrArg PullbackMod.mk hw⟩
+      exact ⟨⟨w⟩, congrArg q87.mk hw⟩
     · ext ⟨z⟩
-      simp only [LinearMap.mem_ker, LinearMap.mem_range, f', g', pullMap, LinearMap.coe_comp,
+      simp only [LinearMap.mem_ker, LinearMap.mem_range, f', g', q252, LinearMap.coe_comp,
         Function.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
       constructor
       · intro hz
-        have hgz : z ∈ LinearMap.ker g := congrArg PullbackMod.val hz
+        have hgz : z ∈ LinearMap.ker g := congrArg q87.val hz
         rw [hfg] at hgz
         rcases hgz with ⟨a, ha⟩
-        refine ⟨oppSelfEquiv.symm ⟨a⟩, ?_⟩
-        rw [LinearEquiv.coe_coe, oppSelfEquiv.apply_symm_apply]
-        exact congrArg PullbackMod.mk ha
+        refine ⟨q49.symm ⟨a⟩, ?_⟩
+        rw [LinearEquiv.coe_coe, q49.apply_symm_apply]
+        exact congrArg q87.mk ha
       · rintro ⟨x, hx⟩
-        have hval : f (oppSelfEquiv x).val = z := congrArg PullbackMod.val hx
+        have hval : f (q49 x).val = z := congrArg q87.val hx
         have hker : z ∈ LinearMap.ker g := by rw [hfg]; exact ⟨_, hval⟩
-        exact congrArg PullbackMod.mk hker
+        exact congrArg q87.mk hker
     · ext ⟨z⟩
-      simp only [LinearMap.mem_ker, LinearMap.mem_range, g', h', pullMap, LinearMap.coe_mk,
+      simp only [LinearMap.mem_ker, LinearMap.mem_range, g', h', q252, LinearMap.coe_mk,
         AddHom.coe_mk]
       constructor
       · intro hz
-        have hhz : z ∈ LinearMap.ker h := congrArg PullbackMod.val hz
+        have hhz : z ∈ LinearMap.ker h := congrArg q87.val hz
         rw [hgh] at hhz
         rcases hhz with ⟨w, hw⟩
-        exact ⟨⟨w⟩, congrArg PullbackMod.mk hw⟩
+        exact ⟨⟨w⟩, congrArg q87.mk hw⟩
       · rintro ⟨⟨w⟩, hw⟩
-        have hker : z ∈ LinearMap.ker h := by rw [hgh]; exact ⟨w, congrArg PullbackMod.val hw⟩
-        exact congrArg PullbackMod.mk hker
+        have hker : z ∈ LinearMap.ker h := by rw [hgh]; exact ⟨w, congrArg q87.val hw⟩
+        exact congrArg q87.mk hker
   · rintro ⟨E0, E1, _, _, hE0, _, _, hE1, f, g, hf, hg, hfg⟩
-    apply not_hasInjDimLeOne_Alg
-    have : Module.Injective Alg (PullbackMod tauOpEquiv.symm E0) :=
-      injective_pullback tauOpEquiv.symm
-    have : Module.Injective Alg (PullbackMod tauOpEquiv.symm E1) :=
-      injective_pullback tauOpEquiv.symm
-    let eBack : Alg →ₗ[Alg] PullbackMod tauOpEquiv.symm Alg :=
-      { toFun := fun a => ⟨(oppSelfEquiv.symm ⟨a⟩)⟩
+    apply q7
+    have : Module.Injective Alg (q87 q142.symm E0) :=
+      q20 q142.symm
+    have : Module.Injective Alg (q87 q142.symm E1) :=
+      q20 q142.symm
+    let eBack : Alg →ₗ[Alg] q87 q142.symm Alg :=
+      { toFun := fun a => ⟨(q49.symm ⟨a⟩)⟩
         map_add' := fun a1 a2 => by
-          have h := oppSelfEquiv.symm.map_add ⟨a1⟩ ⟨a2⟩
-          exact congrArg PullbackMod.mk h
+          have h := q49.symm.map_add ⟨a1⟩ ⟨a2⟩
+          exact congrArg q87.mk h
         map_smul' := fun r a => by
-          have h1 : (⟨r * a⟩ : PullbackMod tauOpEquiv Alg) =
-              tauOpEquiv.symm r • ⟨a⟩ := by
-            change (⟨r * a⟩ : PullbackMod tauOpEquiv Alg) = ⟨tauOpEquiv (tauOpEquiv.symm r) * a⟩
+          have h1 : (⟨r * a⟩ : q87 q142 Alg) =
+              q142.symm r • ⟨a⟩ := by
+            change (⟨r * a⟩ : q87 q142 Alg) = ⟨q142 (q142.symm r) * a⟩
             simp
-          have h2 := oppSelfEquiv.symm.map_smul (tauOpEquiv.symm r) ⟨a⟩
+          have h2 := q49.symm.map_smul (q142.symm r) ⟨a⟩
           rw [← h1] at h2
-          exact congrArg PullbackMod.mk h2 }
-    let f' : Alg →ₗ[Alg] PullbackMod tauOpEquiv.symm E0 :=
-      (pullMap tauOpEquiv.symm f).comp eBack
-    let g' : PullbackMod tauOpEquiv.symm E0 →ₗ[Alg] PullbackMod tauOpEquiv.symm E1 :=
-      pullMap tauOpEquiv.symm g
-    refine ⟨PullbackMod tauOpEquiv.symm E0, PullbackMod tauOpEquiv.symm E1,
+          exact congrArg q87.mk h2 }
+    let f' : Alg →ₗ[Alg] q87 q142.symm E0 :=
+      (q252 q142.symm f).comp eBack
+    let g' : q87 q142.symm E0 →ₗ[Alg] q87 q142.symm E1 :=
+      q252 q142.symm g
+    refine ⟨q87 q142.symm E0, q87 q142.symm E1,
       inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
       f', g', ?_, ?_, ?_⟩
     · intro a1 a2 ha
-      have h1 : oppSelfEquiv.symm ⟨a1⟩ = oppSelfEquiv.symm ⟨a2⟩ :=
-        hf (congrArg PullbackMod.val ha)
-      exact congrArg PullbackMod.val (oppSelfEquiv.symm.injective h1)
+      have h1 : q49.symm ⟨a1⟩ = q49.symm ⟨a2⟩ :=
+        hf (congrArg q87.val ha)
+      exact congrArg q87.val (q49.symm.injective h1)
     · intro z
       rcases hg z.val with ⟨w, hw⟩
-      exact ⟨⟨w⟩, congrArg PullbackMod.mk hw⟩
+      exact ⟨⟨w⟩, congrArg q87.mk hw⟩
     · ext ⟨z⟩
-      simp only [LinearMap.mem_ker, LinearMap.mem_range, f', g', pullMap, eBack,
+      simp only [LinearMap.mem_ker, LinearMap.mem_range, f', g', q252, eBack,
         LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
       constructor
       · intro hz
-        have hgz : z ∈ LinearMap.ker g := congrArg PullbackMod.val hz
+        have hgz : z ∈ LinearMap.ker g := congrArg q87.val hz
         rw [hfg] at hgz
         rcases hgz with ⟨x, hx⟩
-        refine ⟨(oppSelfEquiv x).val, ?_⟩
-        have hsym : oppSelfEquiv.symm ⟨(oppSelfEquiv x).val⟩ = x := oppSelfEquiv.symm_apply_apply x
+        refine ⟨(q49 x).val, ?_⟩
+        have hsym : q49.symm ⟨(q49 x).val⟩ = x := q49.symm_apply_apply x
         rw [hsym]
-        exact congrArg PullbackMod.mk hx
+        exact congrArg q87.mk hx
       · rintro ⟨a, ha⟩
-        have hker : z ∈ LinearMap.ker g := by rw [hfg]; exact ⟨_, congrArg PullbackMod.val ha⟩
-        exact congrArg PullbackMod.mk hker
+        have hker : z ∈ LinearMap.ker g := by rw [hfg]; exact ⟨_, congrArg q87.val ha⟩
+        exact congrArg q87.mk hker
 
-private lemma hasGorensteinDimTwo_Alg : HasGorensteinDimTwo Alg :=
-  ⟨⟨hasInjDimLeTwo_Alg, not_hasInjDimLeOne_Alg⟩, hasInjDimTwo_Alg_op⟩
+private lemma q5 : HasGorensteinDimTwo Alg :=
+  ⟨⟨q19, q7⟩, q17⟩
 
-/-! ### Part 5: Graded projectivity lemma and `¬ IsKoszul Alg algDeg` -/
+/-! ### Part 5: Graded projectivity lemma and `¬ IsKoszul Alg q271` -/
 
-private lemma graded_projective_lift
+private lemma q8
     {Q X Y : Type}
     [AddCommGroup Q] [Module Alg Q] [Module ℚ Q] [IsScalarTower ℚ Alg Q]
     [AddCommGroup X] [Module Alg X] [Module ℚ X] [IsScalarTower ℚ Alg X]
@@ -1771,8 +1771,8 @@ private lemma graded_projective_lift
     {Qdeg : ℕ → Submodule ℚ Q} [DirectSum.Decomposition Qdeg]
     {Xdeg : ℕ → Submodule ℚ X} [DirectSum.Decomposition Xdeg]
     {Ydeg : ℕ → Submodule ℚ Y} [DirectSum.Decomposition Ydeg]
-    (hQsmul : SetLike.GradedSMul algDeg Qdeg)
-    (hXsmul : SetLike.GradedSMul algDeg Xdeg)
+    (hQsmul : SetLike.GradedSMul q271 Qdeg)
+    (hXsmul : SetLike.GradedSMul q271 Xdeg)
     [Module.Projective Alg Q]
     (p : X →ₗ[Alg] Y) (hp_deg : ∀ k x, x ∈ Xdeg k → p x ∈ Ydeg k)
     (g : Q →ₗ[Alg] Y) (hg_deg : ∀ k q, q ∈ Qdeg k → g q ∈ Ydeg k)
@@ -1802,7 +1802,7 @@ private lemma graded_projective_lift
     intro k q hq
     rw [hLin_homog hq]
     exact (DirectSum.decompose Xdeg (h0 q) k).2
-  have hLin_smul_homog : ∀ {i j : ℕ} {a : Alg} {q : Q}, a ∈ algDeg i → q ∈ Qdeg j →
+  have hLin_smul_homog : ∀ {i j : ℕ} {a : Alg} {q : Q}, a ∈ q271 i → q ∈ Qdeg j →
       hLin (a • q) = a • hLin q := by
     intro i j a q ha hq
     have haq : a • q ∈ Qdeg (i + j) := hQsmul.smul_mem ha hq
@@ -1840,13 +1840,13 @@ private lemma graded_projective_lift
     intro a q
     have hq_sum : q = ∑ j ∈ (DirectSum.decompose Qdeg q).support,
         (DirectSum.decompose Qdeg q j : Q) := (DirectSum.sum_support_decompose Qdeg q).symm
-    conv_lhs => rw [← proj_sum a, hq_sum, Finset.smul_sum, map_sum]
-    conv_rhs => rw [← proj_sum a, hq_sum, map_sum, Finset.smul_sum]
+    conv_lhs => rw [← q189 a, hq_sum, Finset.smul_sum, map_sum]
+    conv_rhs => rw [← q189 a, hq_sum, map_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
     have hj := (DirectSum.decompose Qdeg q j).2
     rw [add_smul, add_smul, map_add, map_add, add_smul, add_smul,
-      hLin_smul_homog (proj0_mem a) hj, hLin_smul_homog (proj1_mem a) hj,
-      hLin_smul_homog (proj2_mem a) hj]
+      hLin_smul_homog (q154 a) hj, hLin_smul_homog (q162 a) hj,
+      hLin_smul_homog (q170 a) hj]
   have hp_eq : ∀ q : Q, p (hLin q) = g q := by
     intro q
     have hq_sum : q = ∑ j ∈ (DirectSum.decompose Qdeg q).support,
@@ -1899,7 +1899,7 @@ private structure BE1 where
   xb : ℚ
   xab : ℚ
 
-private lemma BE1.ext {x y : BE1} (h1 : x.x1 = y.x1) (h2 : x.xb = y.xb)
+private lemma q234 {x y : BE1} (h1 : x.x1 = y.x1) (h2 : x.xb = y.xb)
     (h3 : x.xab = y.xab) : x = y := by
   cases x; cases y; congr
 
@@ -1912,55 +1912,55 @@ private instance : SMul Alg BE1 :=
   ⟨fun r x => ⟨r.1.e1 * x.x1, r.1.e2 * x.xb + r.1.b * x.x1,
     r.1.e1 * x.xab + r.1.ab * x.x1 + r.1.a * x.xb⟩⟩
 
-@[local simp] private lemma BE1.zero_x1 : (0 : BE1).x1 = 0 := rfl
-@[local simp] private lemma BE1.zero_xb : (0 : BE1).xb = 0 := rfl
-@[local simp] private lemma BE1.zero_xab : (0 : BE1).xab = 0 := rfl
-@[local simp] private lemma BE1.add_x1 (x y : BE1) : (x + y).x1 = x.x1 + y.x1 := rfl
-@[local simp] private lemma BE1.add_xb (x y : BE1) : (x + y).xb = x.xb + y.xb := rfl
-@[local simp] private lemma BE1.add_xab (x y : BE1) : (x + y).xab = x.xab + y.xab := rfl
-@[local simp] private lemma BE1.neg_x1 (x : BE1) : (-x).x1 = -x.x1 := rfl
-@[local simp] private lemma BE1.neg_xb (x : BE1) : (-x).xb = -x.xb := rfl
-@[local simp] private lemma BE1.neg_xab (x : BE1) : (-x).xab = -x.xab := rfl
-@[local simp] private lemma BE1.sub_x1 (x y : BE1) : (x - y).x1 = x.x1 - y.x1 := rfl
-@[local simp] private lemma BE1.sub_xb (x y : BE1) : (x - y).xb = x.xb - y.xb := rfl
-@[local simp] private lemma BE1.sub_xab (x y : BE1) : (x - y).xab = x.xab - y.xab := rfl
-@[local simp] private lemma BE1.qsmul_x1 (q : ℚ) (x : BE1) : (q • x).x1 = q * x.x1 := rfl
-@[local simp] private lemma BE1.qsmul_xb (q : ℚ) (x : BE1) : (q • x).xb = q * x.xb := rfl
-@[local simp] private lemma BE1.qsmul_xab (q : ℚ) (x : BE1) : (q • x).xab = q * x.xab := rfl
-@[local simp] private lemma BE1.smul_x1 (r : Alg) (x : BE1) : (r • x).x1 = r.1.e1 * x.x1 := rfl
-@[local simp] private lemma BE1.smul_xb (r : Alg) (x : BE1) : (r • x).xb = r.1.e2 * x.xb + r.1.b * x.x1 := rfl
-@[local simp] private lemma BE1.smul_xab (r : Alg) (x : BE1) : (r • x).xab = r.1.e1 * x.xab + r.1.ab * x.x1 + r.1.a * x.xb := rfl
+@[local simp] private lemma q82 : (0 : BE1).x1 = 0 := rfl
+@[local simp] private lemma q93 : (0 : BE1).xb = 0 := rfl
+@[local simp] private lemma q55 : (0 : BE1).xab = 0 := rfl
+@[local simp] private lemma q131 (x y : BE1) : (x + y).x1 = x.x1 + y.x1 := rfl
+@[local simp] private lemma q114 (x y : BE1) : (x + y).xb = x.xb + y.xb := rfl
+@[local simp] private lemma q89 (x y : BE1) : (x + y).xab = x.xab + y.xab := rfl
+@[local simp] private lemma q128 (x : BE1) : (-x).x1 = -x.x1 := rfl
+@[local simp] private lemma q145 (x : BE1) : (-x).xb = -x.xb := rfl
+@[local simp] private lemma q75 (x : BE1) : (-x).xab = -x.xab := rfl
+@[local simp] private lemma q135 (x y : BE1) : (x - y).x1 = x.x1 - y.x1 := rfl
+@[local simp] private lemma q148 (x y : BE1) : (x - y).xb = x.xb - y.xb := rfl
+@[local simp] private lemma q71 (x y : BE1) : (x - y).xab = x.xab - y.xab := rfl
+@[local simp] private lemma q56 (q : ℚ) (x : BE1) : (q • x).x1 = q * x.x1 := rfl
+@[local simp] private lemma q48 (q : ℚ) (x : BE1) : (q • x).xb = q * x.xb := rfl
+@[local simp] private lemma q34 (q : ℚ) (x : BE1) : (q • x).xab = q * x.xab := rfl
+@[local simp] private lemma q80 (r : Alg) (x : BE1) : (r • x).x1 = r.1.e1 * x.x1 := rfl
+@[local simp] private lemma q105 (r : Alg) (x : BE1) : (r • x).xb = r.1.e2 * x.xb + r.1.b * x.x1 := rfl
+@[local simp] private lemma q47 (r : Alg) (x : BE1) : (r • x).xab = r.1.e1 * x.xab + r.1.ab * x.x1 + r.1.a * x.xb := rfl
 
 private instance : AddCommGroup BE1 where
-  add_assoc x y z := by apply BE1.ext <;> simp [add_assoc]
-  zero_add x := by apply BE1.ext <;> simp
-  add_zero x := by apply BE1.ext <;> simp
+  add_assoc x y z := by apply q234 <;> simp [add_assoc]
+  zero_add x := by apply q234 <;> simp
+  add_zero x := by apply q234 <;> simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply BE1.ext <;> simp
-  add_comm x y := by apply BE1.ext <;> simp [add_comm]
-  sub_eq_add_neg x y := by apply BE1.ext <;> simp [sub_eq_add_neg]
+  neg_add_cancel x := by apply q234 <;> simp
+  add_comm x y := by apply q234 <;> simp [add_comm]
+  sub_eq_add_neg x y := by apply q234 <;> simp [sub_eq_add_neg]
 
 private instance : Module ℚ BE1 where
-  one_smul x := by apply BE1.ext <;> simp
-  mul_smul r s x := by apply BE1.ext <;> simp <;> ring
-  smul_zero r := by apply BE1.ext <;> simp
-  smul_add r x y := by apply BE1.ext <;> simp <;> ring
-  add_smul r s x := by apply BE1.ext <;> simp <;> ring
-  zero_smul x := by apply BE1.ext <;> simp
+  one_smul x := by apply q234 <;> simp
+  mul_smul r s x := by apply q234 <;> simp <;> ring
+  smul_zero r := by apply q234 <;> simp
+  smul_add r x y := by apply q234 <;> simp <;> ring
+  add_smul r s x := by apply q234 <;> simp <;> ring
+  zero_smul x := by apply q234 <;> simp
 
 private instance : Module Alg BE1 where
-  one_smul x := by apply BE1.ext <;> simp
-  mul_smul r s x := by apply BE1.ext <;> simp <;> ring
-  smul_zero r := by apply BE1.ext <;> simp
-  smul_add r x y := by apply BE1.ext <;> simp <;> ring
-  add_smul r s x := by apply BE1.ext <;> simp <;> ring
-  zero_smul x := by apply BE1.ext <;> simp
+  one_smul x := by apply q234 <;> simp
+  mul_smul r s x := by apply q234 <;> simp <;> ring
+  smul_zero r := by apply q234 <;> simp
+  smul_add r x y := by apply q234 <;> simp <;> ring
+  add_smul r s x := by apply q234 <;> simp <;> ring
+  zero_smul x := by apply q234 <;> simp
 
 private instance : IsScalarTower ℚ Alg BE1 where
-  smul_assoc q r x := by apply BE1.ext <;> simp [mul_add]
+  smul_assoc q r x := by apply q234 <;> simp [mul_add]
 
-private def be1Deg (s k : ℕ) : Submodule ℚ BE1 :=
+private def q279 (s k : ℕ) : Submodule ℚ BE1 :=
   if k = s then
     { carrier := { x | x.xb = 0 ∧ x.xab = 0 }
       add_mem' := fun hx hy => ⟨by change _ + _ = 0; simp [hx.1, hy.1],
@@ -1984,147 +1984,147 @@ private def be1Deg (s k : ℕ) : Submodule ℚ BE1 :=
         by change q * _ = 0; simp [hx.2]⟩ }
   else ⊥
 
-private abbrev be1Decomp (s : ℕ) : DirectSum.Decomposition (be1Deg s) where
+private abbrev q169 (s : ℕ) : DirectSum.Decomposition (q279 s) where
   decompose' x :=
-    DirectSum.of (fun k => be1Deg s k) s ⟨⟨x.x1, 0, 0⟩, by simp [be1Deg]⟩ +
-    DirectSum.of (fun k => be1Deg s k) (s + 1) ⟨⟨0, x.xb, 0⟩, by simp [be1Deg]⟩ +
-    DirectSum.of (fun k => be1Deg s k) (s + 2) ⟨⟨0, 0, x.xab⟩, by simp [be1Deg]⟩
+    DirectSum.of (fun k => q279 s k) s ⟨⟨x.x1, 0, 0⟩, by simp [q279]⟩ +
+    DirectSum.of (fun k => q279 s k) (s + 1) ⟨⟨0, x.xb, 0⟩, by simp [q279]⟩ +
+    DirectSum.of (fun k => q279 s k) (s + 2) ⟨⟨0, 0, x.xab⟩, by simp [q279]⟩
   left_inv x := by
     simp only [map_add, DirectSum.coeAddMonoidHom_of]
-    apply BE1.ext <;> simp
+    apply q234 <;> simp
   right_inv d := by
     induction d using DirectSum.induction_on with
     | zero =>
-      have h0 : (⟨⟨0, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg s s) = 0 := rfl
-      have h1 : (⟨⟨0, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg s (s + 1)) = 0 := rfl
-      have h2 : (⟨⟨0, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg s (s + 2)) = 0 := rfl
+      have h0 : (⟨⟨0, 0, 0⟩, by simp [q279]⟩ : q279 s s) = 0 := rfl
+      have h1 : (⟨⟨0, 0, 0⟩, by simp [q279]⟩ : q279 s (s + 1)) = 0 := rfl
+      have h2 : (⟨⟨0, 0, 0⟩, by simp [q279]⟩ : q279 s (s + 2)) = 0 := rfl
       simp [h0, h1, h2]
     | of k x =>
       rcases x with ⟨x, hx⟩
       by_cases h0 : k = s
       · subst h0
-        simp only [be1Deg, ↓reduceIte] at hx
+        simp only [q279, ↓reduceIte] at hx
         rcases hx with ⟨hxb, hxab⟩
-        have h1 : (⟨⟨0, x.xb, 0⟩, by simp [be1Deg]⟩ : be1Deg k (k + 1)) = 0 := by
-          apply Subtype.ext; apply BE1.ext <;> simp [hxb]
-        have h2 : (⟨⟨0, 0, x.xab⟩, by simp [be1Deg]⟩ : be1Deg k (k + 2)) = 0 := by
-          apply Subtype.ext; apply BE1.ext <;> simp [hxab]
-        have h0' : (⟨⟨x.x1, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg k k) = ⟨x, by simp [be1Deg, hxb, hxab]⟩ := by
-          apply Subtype.ext; apply BE1.ext <;> simp [hxb, hxab]
+        have h1 : (⟨⟨0, x.xb, 0⟩, by simp [q279]⟩ : q279 k (k + 1)) = 0 := by
+          apply Subtype.ext; apply q234 <;> simp [hxb]
+        have h2 : (⟨⟨0, 0, x.xab⟩, by simp [q279]⟩ : q279 k (k + 2)) = 0 := by
+          apply Subtype.ext; apply q234 <;> simp [hxab]
+        have h0' : (⟨⟨x.x1, 0, 0⟩, by simp [q279]⟩ : q279 k k) = ⟨x, by simp [q279, hxb, hxab]⟩ := by
+          apply Subtype.ext; apply q234 <;> simp [hxb, hxab]
         simp [h1, h2, h0']
       · by_cases h1 : k = s + 1
         · subst h1
-          simp only [be1Deg, Nat.add_eq_left, ↓reduceIte] at hx
+          simp only [q279, Nat.add_eq_left, ↓reduceIte] at hx
           rcases hx with ⟨hx1, hxab⟩
-          have h00 : (⟨⟨x.x1, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg s s) = 0 := by
-            apply Subtype.ext; apply BE1.ext <;> simp [hx1]
-          have h20 : (⟨⟨0, 0, x.xab⟩, by simp [be1Deg]⟩ : be1Deg s (s + 2)) = 0 := by
-            apply Subtype.ext; apply BE1.ext <;> simp [hxab]
-          have h1' : (⟨⟨0, x.xb, 0⟩, by simp [be1Deg]⟩ : be1Deg s (s + 1)) =
-              ⟨x, by simp [be1Deg, hx1, hxab]⟩ := by
-            apply Subtype.ext; apply BE1.ext <;> simp [hx1, hxab]
+          have h00 : (⟨⟨x.x1, 0, 0⟩, by simp [q279]⟩ : q279 s s) = 0 := by
+            apply Subtype.ext; apply q234 <;> simp [hx1]
+          have h20 : (⟨⟨0, 0, x.xab⟩, by simp [q279]⟩ : q279 s (s + 2)) = 0 := by
+            apply Subtype.ext; apply q234 <;> simp [hxab]
+          have h1' : (⟨⟨0, x.xb, 0⟩, by simp [q279]⟩ : q279 s (s + 1)) =
+              ⟨x, by simp [q279, hx1, hxab]⟩ := by
+            apply Subtype.ext; apply q234 <;> simp [hx1, hxab]
           simp [h00, h20, h1']
         · by_cases h2 : k = s + 2
           · subst h2
-            simp only [be1Deg, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega,
+            simp only [q279, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega,
               ↓reduceIte] at hx
             rcases hx with ⟨hx1, hxb⟩
-            have h00 : (⟨⟨x.x1, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg s s) = 0 := by
-              apply Subtype.ext; apply BE1.ext <;> simp [hx1]
-            have h10 : (⟨⟨0, x.xb, 0⟩, by simp [be1Deg]⟩ : be1Deg s (s + 1)) = 0 := by
-              apply Subtype.ext; apply BE1.ext <;> simp [hxb]
-            have h2' : (⟨⟨0, 0, x.xab⟩, by simp [be1Deg]⟩ : be1Deg s (s + 2)) =
-                ⟨x, by simp [be1Deg, hx1, hxb]⟩ := by
-              apply Subtype.ext; apply BE1.ext <;> simp [hx1, hxb]
+            have h00 : (⟨⟨x.x1, 0, 0⟩, by simp [q279]⟩ : q279 s s) = 0 := by
+              apply Subtype.ext; apply q234 <;> simp [hx1]
+            have h10 : (⟨⟨0, x.xb, 0⟩, by simp [q279]⟩ : q279 s (s + 1)) = 0 := by
+              apply Subtype.ext; apply q234 <;> simp [hxb]
+            have h2' : (⟨⟨0, 0, x.xab⟩, by simp [q279]⟩ : q279 s (s + 2)) =
+                ⟨x, by simp [q279, hx1, hxb]⟩ := by
+              apply Subtype.ext; apply q234 <;> simp [hx1, hxb]
             simp [h00, h10, h2']
-          · simp only [be1Deg, h0, h1, h2, ↓reduceIte, Submodule.mem_bot] at hx
+          · simp only [q279, h0, h1, h2, ↓reduceIte, Submodule.mem_bot] at hx
             subst hx
-            have h0' : (⟨⟨0, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg s s) = 0 := rfl
-            have h1' : (⟨⟨0, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg s (s + 1)) = 0 := rfl
-            have h2' : (⟨⟨0, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg s (s + 2)) = 0 := rfl
-            have hk0 : (⟨0, hx⟩ : be1Deg s k) = 0 := rfl
+            have h0' : (⟨⟨0, 0, 0⟩, by simp [q279]⟩ : q279 s s) = 0 := rfl
+            have h1' : (⟨⟨0, 0, 0⟩, by simp [q279]⟩ : q279 s (s + 1)) = 0 := rfl
+            have h2' : (⟨⟨0, 0, 0⟩, by simp [q279]⟩ : q279 s (s + 2)) = 0 := rfl
+            have hk0 : (⟨0, hx⟩ : q279 s k) = 0 := rfl
             simp [h0', h1', h2', hk0]
     | add d1 d2 ih1 ih2 =>
       rw [map_add]
       have hadd : ∀ a b : BE1,
-          (DirectSum.of (fun k => be1Deg s k) s ⟨⟨(a + b).x1, 0, 0⟩, by simp [be1Deg]⟩ +
-           DirectSum.of (fun k => be1Deg s k) (s + 1) ⟨⟨0, (a + b).xb, 0⟩, by simp [be1Deg]⟩ +
-           DirectSum.of (fun k => be1Deg s k) (s + 2) ⟨⟨0, 0, (a + b).xab⟩, by simp [be1Deg]⟩) =
-          (DirectSum.of (fun k => be1Deg s k) s ⟨⟨a.x1, 0, 0⟩, by simp [be1Deg]⟩ +
-           DirectSum.of (fun k => be1Deg s k) (s + 1) ⟨⟨0, a.xb, 0⟩, by simp [be1Deg]⟩ +
-           DirectSum.of (fun k => be1Deg s k) (s + 2) ⟨⟨0, 0, a.xab⟩, by simp [be1Deg]⟩) +
-          (DirectSum.of (fun k => be1Deg s k) s ⟨⟨b.x1, 0, 0⟩, by simp [be1Deg]⟩ +
-           DirectSum.of (fun k => be1Deg s k) (s + 1) ⟨⟨0, b.xb, 0⟩, by simp [be1Deg]⟩ +
-           DirectSum.of (fun k => be1Deg s k) (s + 2) ⟨⟨0, 0, b.xab⟩, by simp [be1Deg]⟩) := by
+          (DirectSum.of (fun k => q279 s k) s ⟨⟨(a + b).x1, 0, 0⟩, by simp [q279]⟩ +
+           DirectSum.of (fun k => q279 s k) (s + 1) ⟨⟨0, (a + b).xb, 0⟩, by simp [q279]⟩ +
+           DirectSum.of (fun k => q279 s k) (s + 2) ⟨⟨0, 0, (a + b).xab⟩, by simp [q279]⟩) =
+          (DirectSum.of (fun k => q279 s k) s ⟨⟨a.x1, 0, 0⟩, by simp [q279]⟩ +
+           DirectSum.of (fun k => q279 s k) (s + 1) ⟨⟨0, a.xb, 0⟩, by simp [q279]⟩ +
+           DirectSum.of (fun k => q279 s k) (s + 2) ⟨⟨0, 0, a.xab⟩, by simp [q279]⟩) +
+          (DirectSum.of (fun k => q279 s k) s ⟨⟨b.x1, 0, 0⟩, by simp [q279]⟩ +
+           DirectSum.of (fun k => q279 s k) (s + 1) ⟨⟨0, b.xb, 0⟩, by simp [q279]⟩ +
+           DirectSum.of (fun k => q279 s k) (s + 2) ⟨⟨0, 0, b.xab⟩, by simp [q279]⟩) := by
         intro a b
-        have hp0 : (⟨⟨(a + b).x1, 0, 0⟩, by simp [be1Deg]⟩ : be1Deg s s) =
-            ⟨⟨a.x1, 0, 0⟩, by simp [be1Deg]⟩ + ⟨⟨b.x1, 0, 0⟩, by simp [be1Deg]⟩ := by
-          apply Subtype.ext; apply BE1.ext <;> simp
-        have hp1 : (⟨⟨0, (a + b).xb, 0⟩, by simp [be1Deg]⟩ : be1Deg s (s + 1)) =
-            ⟨⟨0, a.xb, 0⟩, by simp [be1Deg]⟩ + ⟨⟨0, b.xb, 0⟩, by simp [be1Deg]⟩ := by
-          apply Subtype.ext; apply BE1.ext <;> simp
-        have hp2 : (⟨⟨0, 0, (a + b).xab⟩, by simp [be1Deg]⟩ : be1Deg s (s + 2)) =
-            ⟨⟨0, 0, a.xab⟩, by simp [be1Deg]⟩ + ⟨⟨0, 0, b.xab⟩, by simp [be1Deg]⟩ := by
-          apply Subtype.ext; apply BE1.ext <;> simp
+        have hp0 : (⟨⟨(a + b).x1, 0, 0⟩, by simp [q279]⟩ : q279 s s) =
+            ⟨⟨a.x1, 0, 0⟩, by simp [q279]⟩ + ⟨⟨b.x1, 0, 0⟩, by simp [q279]⟩ := by
+          apply Subtype.ext; apply q234 <;> simp
+        have hp1 : (⟨⟨0, (a + b).xb, 0⟩, by simp [q279]⟩ : q279 s (s + 1)) =
+            ⟨⟨0, a.xb, 0⟩, by simp [q279]⟩ + ⟨⟨0, b.xb, 0⟩, by simp [q279]⟩ := by
+          apply Subtype.ext; apply q234 <;> simp
+        have hp2 : (⟨⟨0, 0, (a + b).xab⟩, by simp [q279]⟩ : q279 s (s + 2)) =
+            ⟨⟨0, 0, a.xab⟩, by simp [q279]⟩ + ⟨⟨0, 0, b.xab⟩, by simp [q279]⟩ := by
+          apply Subtype.ext; apply q234 <;> simp
         rw [hp0, hp1, hp2, map_add, map_add, map_add]
         abel
       exact (hadd _ _).trans (congrArg₂ (· + ·) ih1 ih2)
 
-private lemma be1_gradedSMul (s : ℕ) : SetLike.GradedSMul algDeg (be1Deg s) := by
+private lemma q31 (s : ℕ) : SetLike.GradedSMul q271 (q279 s) := by
   refine ⟨fun {i j a x} ha hx => ?_⟩
-  change a • x ∈ be1Deg s (i + j)
+  change a • x ∈ q279 s (i + j)
   by_cases hj0 : j = s
   · subst hj0
-    simp only [be1Deg, ↓reduceIte] at hx
+    simp only [q279, ↓reduceIte] at hx
     rcases hx with ⟨hxb, hxab⟩
     rcases i with _ | _ | _ | i
     · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _⟩
-      simp only [zero_add, be1Deg, ↓reduceIte]
+      simp only [zero_add, q279, ↓reduceIte]
       refine ⟨?_, ?_⟩ <;> simp [hxb, hxab, ha1, ha2, ha4]
     · rcases ha with ⟨ha1, ha2, ha3, ha4, _, _, _⟩
-      simp only [show 1 + j = j + 1 by omega, be1Deg, show j + 1 ≠ j by omega, ↓reduceIte]
+      simp only [show 1 + j = j + 1 by omega, q279, show j + 1 ≠ j by omega, ↓reduceIte]
       refine ⟨?_, ?_⟩ <;> simp [hxb, hxab, ha1, ha3]
     · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _, _, _, _⟩
-      simp only [show 2 + j = j + 2 by omega, be1Deg, show j + 2 ≠ j by omega,
+      simp only [show 2 + j = j + 2 by omega, q279, show j + 2 ≠ j by omega,
         show j + 2 ≠ j + 1 by omega, ↓reduceIte]
       refine ⟨?_, ?_⟩ <;> simp [hxb, ha1, ha2, ha4]
     · have : a = 0 := ha; subst this; simp
   · by_cases hj1 : j = s + 1
     · subst hj1
-      simp only [be1Deg, show s + 1 ≠ s by omega, ↓reduceIte] at hx
+      simp only [q279, show s + 1 ≠ s by omega, ↓reduceIte] at hx
       rcases hx with ⟨hx1, hxab⟩
       rcases i with _ | _ | _ | i
       · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _⟩
-        simp only [zero_add, be1Deg, show s + 1 ≠ s by omega, ↓reduceIte]
+        simp only [zero_add, q279, show s + 1 ≠ s by omega, ↓reduceIte]
         refine ⟨?_, ?_⟩ <;> simp [hx1, hxab, ha1, ha4]
       · rcases ha with ⟨ha1, ha2, ha3, ha4, _, _, _⟩
-        simp only [show 1 + (s + 1) = s + 2 by omega, be1Deg, show s + 2 ≠ s by omega,
+        simp only [show 1 + (s + 1) = s + 2 by omega, q279, show s + 2 ≠ s by omega,
           show s + 2 ≠ s + 1 by omega, ↓reduceIte]
         refine ⟨?_, ?_⟩ <;> simp [hx1, ha1, ha2]
       · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _, _, _, _⟩
         have h0 : a • x = 0 := by
-          apply BE1.ext <;> simp [hx1, hxab, ha1, ha2, ha3]
+          apply q234 <;> simp [hx1, hxab, ha1, ha2, ha3]
         rw [h0]; exact Submodule.zero_mem _
       · have : a = 0 := ha; subst this; simp
     · by_cases hj2 : j = s + 2
       · subst hj2
-        simp only [be1Deg, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega, ↓reduceIte] at hx
+        simp only [q279, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega, ↓reduceIte] at hx
         rcases hx with ⟨hx1, hxb⟩
         rcases i with _ | _ | _ | i
         · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _⟩
-          simp only [zero_add, be1Deg, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega,
+          simp only [zero_add, q279, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega,
             ↓reduceIte]
           refine ⟨?_, ?_⟩ <;> simp [hx1, hxb]
         · rcases ha with ⟨ha1, ha2, ha3, ha4, _, _, _⟩
           have h0 : a • x = 0 := by
-            apply BE1.ext <;> simp [hx1, hxb, ha1]
+            apply q234 <;> simp [hx1, hxb, ha1]
           rw [h0]; exact Submodule.zero_mem _
         · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _, _, _, _⟩
           have h0 : a • x = 0 := by
-            apply BE1.ext <;> simp [hx1, hxb, ha1]
+            apply q234 <;> simp [hx1, hxb, ha1]
           rw [h0]; exact Submodule.zero_mem _
         · have : a = 0 := ha; subst this; simp
-      · simp only [be1Deg, hj0, hj1, hj2, ↓reduceIte, Submodule.mem_bot] at hx
+      · simp only [q279, hj0, hj1, hj2, ↓reduceIte, Submodule.mem_bot] at hx
         subst hx; simp
 
 private structure BE2 where
@@ -2133,7 +2133,7 @@ private structure BE2 where
   xc : ℚ
   xc2 : ℚ
 
-private lemma BE2.ext {x y : BE2} (h1 : x.x2 = y.x2) (h2 : x.xa = y.xa)
+private lemma q246 {x y : BE2} (h1 : x.x2 = y.x2) (h2 : x.xa = y.xa)
     (h3 : x.xc = y.xc) (h4 : x.xc2 = y.xc2) : x = y := by
   cases x; cases y; congr
 
@@ -2146,61 +2146,61 @@ private instance : SMul Alg BE2 :=
   ⟨fun r x => ⟨r.1.e2 * x.x2, r.1.e1 * x.xa + r.1.a * x.x2, r.1.e2 * x.xc + r.1.c * x.x2,
     r.1.e2 * x.xc2 + r.1.c2 * x.x2 + r.1.b * x.xa + r.1.c * x.xc⟩⟩
 
-@[local simp] private lemma BE2.zero_x2 : (0 : BE2).x2 = 0 := rfl
-@[local simp] private lemma BE2.zero_xa : (0 : BE2).xa = 0 := rfl
-@[local simp] private lemma BE2.zero_xc : (0 : BE2).xc = 0 := rfl
-@[local simp] private lemma BE2.zero_xc2 : (0 : BE2).xc2 = 0 := rfl
-@[local simp] private lemma BE2.add_x2 (x y : BE2) : (x + y).x2 = x.x2 + y.x2 := rfl
-@[local simp] private lemma BE2.add_xa (x y : BE2) : (x + y).xa = x.xa + y.xa := rfl
-@[local simp] private lemma BE2.add_xc (x y : BE2) : (x + y).xc = x.xc + y.xc := rfl
-@[local simp] private lemma BE2.add_xc2 (x y : BE2) : (x + y).xc2 = x.xc2 + y.xc2 := rfl
-@[local simp] private lemma BE2.neg_x2 (x : BE2) : (-x).x2 = -x.x2 := rfl
-@[local simp] private lemma BE2.neg_xa (x : BE2) : (-x).xa = -x.xa := rfl
-@[local simp] private lemma BE2.neg_xc (x : BE2) : (-x).xc = -x.xc := rfl
-@[local simp] private lemma BE2.neg_xc2 (x : BE2) : (-x).xc2 = -x.xc2 := rfl
-@[local simp] private lemma BE2.sub_x2 (x y : BE2) : (x - y).x2 = x.x2 - y.x2 := rfl
-@[local simp] private lemma BE2.sub_xa (x y : BE2) : (x - y).xa = x.xa - y.xa := rfl
-@[local simp] private lemma BE2.sub_xc (x y : BE2) : (x - y).xc = x.xc - y.xc := rfl
-@[local simp] private lemma BE2.sub_xc2 (x y : BE2) : (x - y).xc2 = x.xc2 - y.xc2 := rfl
-@[local simp] private lemma BE2.qsmul_x2 (q : ℚ) (x : BE2) : (q • x).x2 = q * x.x2 := rfl
-@[local simp] private lemma BE2.qsmul_xa (q : ℚ) (x : BE2) : (q • x).xa = q * x.xa := rfl
-@[local simp] private lemma BE2.qsmul_xc (q : ℚ) (x : BE2) : (q • x).xc = q * x.xc := rfl
-@[local simp] private lemma BE2.qsmul_xc2 (q : ℚ) (x : BE2) : (q • x).xc2 = q * x.xc2 := rfl
-@[local simp] private lemma BE2.smul_x2 (r : Alg) (x : BE2) : (r • x).x2 = r.1.e2 * x.x2 := rfl
-@[local simp] private lemma BE2.smul_xa (r : Alg) (x : BE2) : (r • x).xa = r.1.e1 * x.xa + r.1.a * x.x2 := rfl
-@[local simp] private lemma BE2.smul_xc (r : Alg) (x : BE2) : (r • x).xc = r.1.e2 * x.xc + r.1.c * x.x2 := rfl
-@[local simp] private lemma BE2.smul_xc2 (r : Alg) (x : BE2) : (r • x).xc2 = r.1.e2 * x.xc2 + r.1.c2 * x.x2 + r.1.b * x.xa + r.1.c * x.xc := rfl
+@[local simp] private lemma q74 : (0 : BE2).x2 = 0 := rfl
+@[local simp] private lemma q86 : (0 : BE2).xa = 0 := rfl
+@[local simp] private lemma q96 : (0 : BE2).xc = 0 := rfl
+@[local simp] private lemma q58 : (0 : BE2).xc2 = 0 := rfl
+@[local simp] private lemma q129 (x y : BE2) : (x + y).x2 = x.x2 + y.x2 := rfl
+@[local simp] private lemma q143 (x y : BE2) : (x + y).xa = x.xa + y.xa := rfl
+@[local simp] private lemma q125 (x y : BE2) : (x + y).xc = x.xc + y.xc := rfl
+@[local simp] private lemma q70 (x y : BE2) : (x + y).xc2 = x.xc2 + y.xc2 := rfl
+@[local simp] private lemma q136 (x : BE2) : (-x).x2 = -x.x2 := rfl
+@[local simp] private lemma q141 (x : BE2) : (-x).xa = -x.xa := rfl
+@[local simp] private lemma q132 (x : BE2) : (-x).xc = -x.xc := rfl
+@[local simp] private lemma q68 (x : BE2) : (-x).xc2 = -x.xc2 := rfl
+@[local simp] private lemma q115 (x y : BE2) : (x - y).x2 = x.x2 - y.x2 := rfl
+@[local simp] private lemma q118 (x y : BE2) : (x - y).xa = x.xa - y.xa := rfl
+@[local simp] private lemma q133 (x y : BE2) : (x - y).xc = x.xc - y.xc := rfl
+@[local simp] private lemma q92 (x y : BE2) : (x - y).xc2 = x.xc2 - y.xc2 := rfl
+@[local simp] private lemma q57 (q : ℚ) (x : BE2) : (q • x).x2 = q * x.x2 := rfl
+@[local simp] private lemma q53 (q : ℚ) (x : BE2) : (q • x).xa = q * x.xa := rfl
+@[local simp] private lemma q59 (q : ℚ) (x : BE2) : (q • x).xc = q * x.xc := rfl
+@[local simp] private lemma q36 (q : ℚ) (x : BE2) : (q • x).xc2 = q * x.xc2 := rfl
+@[local simp] private lemma q106 (r : Alg) (x : BE2) : (r • x).x2 = r.1.e2 * x.x2 := rfl
+@[local simp] private lemma q69 (r : Alg) (x : BE2) : (r • x).xa = r.1.e1 * x.xa + r.1.a * x.x2 := rfl
+@[local simp] private lemma q76 (r : Alg) (x : BE2) : (r • x).xc = r.1.e2 * x.xc + r.1.c * x.x2 := rfl
+@[local simp] private lemma q51 (r : Alg) (x : BE2) : (r • x).xc2 = r.1.e2 * x.xc2 + r.1.c2 * x.x2 + r.1.b * x.xa + r.1.c * x.xc := rfl
 
 private instance : AddCommGroup BE2 where
-  add_assoc x y z := by apply BE2.ext <;> simp [add_assoc]
-  zero_add x := by apply BE2.ext <;> simp
-  add_zero x := by apply BE2.ext <;> simp
+  add_assoc x y z := by apply q246 <;> simp [add_assoc]
+  zero_add x := by apply q246 <;> simp
+  add_zero x := by apply q246 <;> simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply BE2.ext <;> simp
-  add_comm x y := by apply BE2.ext <;> simp [add_comm]
-  sub_eq_add_neg x y := by apply BE2.ext <;> simp [sub_eq_add_neg]
+  neg_add_cancel x := by apply q246 <;> simp
+  add_comm x y := by apply q246 <;> simp [add_comm]
+  sub_eq_add_neg x y := by apply q246 <;> simp [sub_eq_add_neg]
 
 private instance : Module ℚ BE2 where
-  one_smul x := by apply BE2.ext <;> simp
-  mul_smul r s x := by apply BE2.ext <;> simp <;> ring
-  smul_zero r := by apply BE2.ext <;> simp
-  smul_add r x y := by apply BE2.ext <;> simp <;> ring
-  add_smul r s x := by apply BE2.ext <;> simp <;> ring
-  zero_smul x := by apply BE2.ext <;> simp
+  one_smul x := by apply q246 <;> simp
+  mul_smul r s x := by apply q246 <;> simp <;> ring
+  smul_zero r := by apply q246 <;> simp
+  smul_add r x y := by apply q246 <;> simp <;> ring
+  add_smul r s x := by apply q246 <;> simp <;> ring
+  zero_smul x := by apply q246 <;> simp
 
 private instance : Module Alg BE2 where
-  one_smul x := by apply BE2.ext <;> simp
-  mul_smul r s x := by apply BE2.ext <;> simp <;> ring
-  smul_zero r := by apply BE2.ext <;> simp
-  smul_add r x y := by apply BE2.ext <;> simp <;> ring
-  add_smul r s x := by apply BE2.ext <;> simp <;> ring
-  zero_smul x := by apply BE2.ext <;> simp
+  one_smul x := by apply q246 <;> simp
+  mul_smul r s x := by apply q246 <;> simp <;> ring
+  smul_zero r := by apply q246 <;> simp
+  smul_add r x y := by apply q246 <;> simp <;> ring
+  add_smul r s x := by apply q246 <;> simp <;> ring
+  zero_smul x := by apply q246 <;> simp
 
 private instance : IsScalarTower ℚ Alg BE2 where
-  smul_assoc q r x := by apply BE2.ext <;> simp [mul_add]
+  smul_assoc q r x := by apply q246 <;> simp [mul_add]
 
-private def be2Deg (s k : ℕ) : Submodule ℚ BE2 :=
+private def q270 (s k : ℕ) : Submodule ℚ BE2 :=
   if k = s then
     { carrier := { x | x.xa = 0 ∧ x.xc = 0 ∧ x.xc2 = 0 }
       add_mem' := fun hx hy => ⟨by change _ + _ = 0; simp [hx.1, hy.1],
@@ -2224,154 +2224,154 @@ private def be2Deg (s k : ℕ) : Submodule ℚ BE2 :=
         by change q * _ = 0; simp [hx.2.1], by change q * _ = 0; simp [hx.2.2]⟩ }
   else ⊥
 
-private abbrev be2Decomp (s : ℕ) : DirectSum.Decomposition (be2Deg s) where
+private abbrev q161 (s : ℕ) : DirectSum.Decomposition (q270 s) where
   decompose' x :=
-    DirectSum.of (fun k => be2Deg s k) s ⟨⟨x.x2, 0, 0, 0⟩, by simp [be2Deg]⟩ +
-    DirectSum.of (fun k => be2Deg s k) (s + 1) ⟨⟨0, x.xa, x.xc, 0⟩, by simp [be2Deg]⟩ +
-    DirectSum.of (fun k => be2Deg s k) (s + 2) ⟨⟨0, 0, 0, x.xc2⟩, by simp [be2Deg]⟩
+    DirectSum.of (fun k => q270 s k) s ⟨⟨x.x2, 0, 0, 0⟩, by simp [q270]⟩ +
+    DirectSum.of (fun k => q270 s k) (s + 1) ⟨⟨0, x.xa, x.xc, 0⟩, by simp [q270]⟩ +
+    DirectSum.of (fun k => q270 s k) (s + 2) ⟨⟨0, 0, 0, x.xc2⟩, by simp [q270]⟩
   left_inv x := by
     simp only [map_add, DirectSum.coeAddMonoidHom_of]
-    apply BE2.ext <;> simp
+    apply q246 <;> simp
   right_inv d := by
     induction d using DirectSum.induction_on with
     | zero =>
-      have h0 : (⟨⟨0, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg s s) = 0 := rfl
-      have h1 : (⟨⟨0, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg s (s + 1)) = 0 := rfl
-      have h2 : (⟨⟨0, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg s (s + 2)) = 0 := rfl
+      have h0 : (⟨⟨0, 0, 0, 0⟩, by simp [q270]⟩ : q270 s s) = 0 := rfl
+      have h1 : (⟨⟨0, 0, 0, 0⟩, by simp [q270]⟩ : q270 s (s + 1)) = 0 := rfl
+      have h2 : (⟨⟨0, 0, 0, 0⟩, by simp [q270]⟩ : q270 s (s + 2)) = 0 := rfl
       simp [h0, h1, h2]
     | of k x =>
       rcases x with ⟨x, hx⟩
       by_cases h0 : k = s
       · subst h0
-        simp only [be2Deg, ↓reduceIte] at hx
+        simp only [q270, ↓reduceIte] at hx
         rcases hx with ⟨hxa, hxc, hxc2⟩
-        have h1 : (⟨⟨0, x.xa, x.xc, 0⟩, by simp [be2Deg]⟩ : be2Deg k (k + 1)) = 0 := by
-          apply Subtype.ext; apply BE2.ext <;> simp [hxa, hxc]
-        have h2 : (⟨⟨0, 0, 0, x.xc2⟩, by simp [be2Deg]⟩ : be2Deg k (k + 2)) = 0 := by
-          apply Subtype.ext; apply BE2.ext <;> simp [hxc2]
-        have h0' : (⟨⟨x.x2, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg k k) =
-            ⟨x, by simp [be2Deg, hxa, hxc, hxc2]⟩ := by
-          apply Subtype.ext; apply BE2.ext <;> simp [hxa, hxc, hxc2]
+        have h1 : (⟨⟨0, x.xa, x.xc, 0⟩, by simp [q270]⟩ : q270 k (k + 1)) = 0 := by
+          apply Subtype.ext; apply q246 <;> simp [hxa, hxc]
+        have h2 : (⟨⟨0, 0, 0, x.xc2⟩, by simp [q270]⟩ : q270 k (k + 2)) = 0 := by
+          apply Subtype.ext; apply q246 <;> simp [hxc2]
+        have h0' : (⟨⟨x.x2, 0, 0, 0⟩, by simp [q270]⟩ : q270 k k) =
+            ⟨x, by simp [q270, hxa, hxc, hxc2]⟩ := by
+          apply Subtype.ext; apply q246 <;> simp [hxa, hxc, hxc2]
         simp [h1, h2, h0']
       · by_cases h1 : k = s + 1
         · subst h1
-          simp only [be2Deg, show s + 1 ≠ s by omega, ↓reduceIte] at hx
+          simp only [q270, show s + 1 ≠ s by omega, ↓reduceIte] at hx
           rcases hx with ⟨hx2, hxc2⟩
-          have h00 : (⟨⟨x.x2, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg s s) = 0 := by
-            apply Subtype.ext; apply BE2.ext <;> simp [hx2]
-          have h20 : (⟨⟨0, 0, 0, x.xc2⟩, by simp [be2Deg]⟩ : be2Deg s (s + 2)) = 0 := by
-            apply Subtype.ext; apply BE2.ext <;> simp [hxc2]
-          have h1' : (⟨⟨0, x.xa, x.xc, 0⟩, by simp [be2Deg]⟩ : be2Deg s (s + 1)) =
-              ⟨x, by simp [be2Deg, hx2, hxc2]⟩ := by
-            apply Subtype.ext; apply BE2.ext <;> simp [hx2, hxc2]
+          have h00 : (⟨⟨x.x2, 0, 0, 0⟩, by simp [q270]⟩ : q270 s s) = 0 := by
+            apply Subtype.ext; apply q246 <;> simp [hx2]
+          have h20 : (⟨⟨0, 0, 0, x.xc2⟩, by simp [q270]⟩ : q270 s (s + 2)) = 0 := by
+            apply Subtype.ext; apply q246 <;> simp [hxc2]
+          have h1' : (⟨⟨0, x.xa, x.xc, 0⟩, by simp [q270]⟩ : q270 s (s + 1)) =
+              ⟨x, by simp [q270, hx2, hxc2]⟩ := by
+            apply Subtype.ext; apply q246 <;> simp [hx2, hxc2]
           simp [h00, h20, h1']
         · by_cases h2 : k = s + 2
           · subst h2
-            simp only [be2Deg, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega,
+            simp only [q270, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega,
               ↓reduceIte] at hx
             rcases hx with ⟨hx2, hxa, hxc⟩
-            have h00 : (⟨⟨x.x2, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg s s) = 0 := by
-              apply Subtype.ext; apply BE2.ext <;> simp [hx2]
-            have h10 : (⟨⟨0, x.xa, x.xc, 0⟩, by simp [be2Deg]⟩ : be2Deg s (s + 1)) = 0 := by
-              apply Subtype.ext; apply BE2.ext <;> simp [hxa, hxc]
-            have h2' : (⟨⟨0, 0, 0, x.xc2⟩, by simp [be2Deg]⟩ : be2Deg s (s + 2)) =
-                ⟨x, by simp [be2Deg, hx2, hxa, hxc]⟩ := by
-              apply Subtype.ext; apply BE2.ext <;> simp [hx2, hxa, hxc]
+            have h00 : (⟨⟨x.x2, 0, 0, 0⟩, by simp [q270]⟩ : q270 s s) = 0 := by
+              apply Subtype.ext; apply q246 <;> simp [hx2]
+            have h10 : (⟨⟨0, x.xa, x.xc, 0⟩, by simp [q270]⟩ : q270 s (s + 1)) = 0 := by
+              apply Subtype.ext; apply q246 <;> simp [hxa, hxc]
+            have h2' : (⟨⟨0, 0, 0, x.xc2⟩, by simp [q270]⟩ : q270 s (s + 2)) =
+                ⟨x, by simp [q270, hx2, hxa, hxc]⟩ := by
+              apply Subtype.ext; apply q246 <;> simp [hx2, hxa, hxc]
             simp [h00, h10, h2']
-          · simp only [be2Deg, h0, h1, h2, ↓reduceIte, Submodule.mem_bot] at hx
+          · simp only [q270, h0, h1, h2, ↓reduceIte, Submodule.mem_bot] at hx
             subst hx
-            have h0' : (⟨⟨0, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg s s) = 0 := rfl
-            have h1' : (⟨⟨0, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg s (s + 1)) = 0 := rfl
-            have h2' : (⟨⟨0, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg s (s + 2)) = 0 := rfl
-            have hk0 : (⟨0, hx⟩ : be2Deg s k) = 0 := rfl
+            have h0' : (⟨⟨0, 0, 0, 0⟩, by simp [q270]⟩ : q270 s s) = 0 := rfl
+            have h1' : (⟨⟨0, 0, 0, 0⟩, by simp [q270]⟩ : q270 s (s + 1)) = 0 := rfl
+            have h2' : (⟨⟨0, 0, 0, 0⟩, by simp [q270]⟩ : q270 s (s + 2)) = 0 := rfl
+            have hk0 : (⟨0, hx⟩ : q270 s k) = 0 := rfl
             simp [h0', h1', h2', hk0]
     | add d1 d2 ih1 ih2 =>
       rw [map_add]
       have hadd : ∀ a b : BE2,
-          (DirectSum.of (fun k => be2Deg s k) s ⟨⟨(a + b).x2, 0, 0, 0⟩, by simp [be2Deg]⟩ +
-           DirectSum.of (fun k => be2Deg s k) (s + 1) ⟨⟨0, (a + b).xa, (a + b).xc, 0⟩, by simp [be2Deg]⟩ +
-           DirectSum.of (fun k => be2Deg s k) (s + 2) ⟨⟨0, 0, 0, (a + b).xc2⟩, by simp [be2Deg]⟩) =
-          (DirectSum.of (fun k => be2Deg s k) s ⟨⟨a.x2, 0, 0, 0⟩, by simp [be2Deg]⟩ +
-           DirectSum.of (fun k => be2Deg s k) (s + 1) ⟨⟨0, a.xa, a.xc, 0⟩, by simp [be2Deg]⟩ +
-           DirectSum.of (fun k => be2Deg s k) (s + 2) ⟨⟨0, 0, 0, a.xc2⟩, by simp [be2Deg]⟩) +
-          (DirectSum.of (fun k => be2Deg s k) s ⟨⟨b.x2, 0, 0, 0⟩, by simp [be2Deg]⟩ +
-           DirectSum.of (fun k => be2Deg s k) (s + 1) ⟨⟨0, b.xa, b.xc, 0⟩, by simp [be2Deg]⟩ +
-           DirectSum.of (fun k => be2Deg s k) (s + 2) ⟨⟨0, 0, 0, b.xc2⟩, by simp [be2Deg]⟩) := by
+          (DirectSum.of (fun k => q270 s k) s ⟨⟨(a + b).x2, 0, 0, 0⟩, by simp [q270]⟩ +
+           DirectSum.of (fun k => q270 s k) (s + 1) ⟨⟨0, (a + b).xa, (a + b).xc, 0⟩, by simp [q270]⟩ +
+           DirectSum.of (fun k => q270 s k) (s + 2) ⟨⟨0, 0, 0, (a + b).xc2⟩, by simp [q270]⟩) =
+          (DirectSum.of (fun k => q270 s k) s ⟨⟨a.x2, 0, 0, 0⟩, by simp [q270]⟩ +
+           DirectSum.of (fun k => q270 s k) (s + 1) ⟨⟨0, a.xa, a.xc, 0⟩, by simp [q270]⟩ +
+           DirectSum.of (fun k => q270 s k) (s + 2) ⟨⟨0, 0, 0, a.xc2⟩, by simp [q270]⟩) +
+          (DirectSum.of (fun k => q270 s k) s ⟨⟨b.x2, 0, 0, 0⟩, by simp [q270]⟩ +
+           DirectSum.of (fun k => q270 s k) (s + 1) ⟨⟨0, b.xa, b.xc, 0⟩, by simp [q270]⟩ +
+           DirectSum.of (fun k => q270 s k) (s + 2) ⟨⟨0, 0, 0, b.xc2⟩, by simp [q270]⟩) := by
         intro a b
-        have hp0 : (⟨⟨(a + b).x2, 0, 0, 0⟩, by simp [be2Deg]⟩ : be2Deg s s) =
-            ⟨⟨a.x2, 0, 0, 0⟩, by simp [be2Deg]⟩ + ⟨⟨b.x2, 0, 0, 0⟩, by simp [be2Deg]⟩ := by
-          apply Subtype.ext; apply BE2.ext <;> simp
-        have hp1 : (⟨⟨0, (a + b).xa, (a + b).xc, 0⟩, by simp [be2Deg]⟩ : be2Deg s (s + 1)) =
-            ⟨⟨0, a.xa, a.xc, 0⟩, by simp [be2Deg]⟩ + ⟨⟨0, b.xa, b.xc, 0⟩, by simp [be2Deg]⟩ := by
-          apply Subtype.ext; apply BE2.ext <;> simp
-        have hp2 : (⟨⟨0, 0, 0, (a + b).xc2⟩, by simp [be2Deg]⟩ : be2Deg s (s + 2)) =
-            ⟨⟨0, 0, 0, a.xc2⟩, by simp [be2Deg]⟩ + ⟨⟨0, 0, 0, b.xc2⟩, by simp [be2Deg]⟩ := by
-          apply Subtype.ext; apply BE2.ext <;> simp
+        have hp0 : (⟨⟨(a + b).x2, 0, 0, 0⟩, by simp [q270]⟩ : q270 s s) =
+            ⟨⟨a.x2, 0, 0, 0⟩, by simp [q270]⟩ + ⟨⟨b.x2, 0, 0, 0⟩, by simp [q270]⟩ := by
+          apply Subtype.ext; apply q246 <;> simp
+        have hp1 : (⟨⟨0, (a + b).xa, (a + b).xc, 0⟩, by simp [q270]⟩ : q270 s (s + 1)) =
+            ⟨⟨0, a.xa, a.xc, 0⟩, by simp [q270]⟩ + ⟨⟨0, b.xa, b.xc, 0⟩, by simp [q270]⟩ := by
+          apply Subtype.ext; apply q246 <;> simp
+        have hp2 : (⟨⟨0, 0, 0, (a + b).xc2⟩, by simp [q270]⟩ : q270 s (s + 2)) =
+            ⟨⟨0, 0, 0, a.xc2⟩, by simp [q270]⟩ + ⟨⟨0, 0, 0, b.xc2⟩, by simp [q270]⟩ := by
+          apply Subtype.ext; apply q246 <;> simp
         rw [hp0, hp1, hp2, map_add, map_add, map_add]
         abel
       exact (hadd _ _).trans (congrArg₂ (· + ·) ih1 ih2)
 
-private lemma be2_gradedSMul (s : ℕ) : SetLike.GradedSMul algDeg (be2Deg s) := by
+private lemma q30 (s : ℕ) : SetLike.GradedSMul q271 (q270 s) := by
   refine ⟨fun {i j a x} ha hx => ?_⟩
-  change a • x ∈ be2Deg s (i + j)
+  change a • x ∈ q270 s (i + j)
   by_cases hj0 : j = s
   · subst hj0
-    simp only [be2Deg, ↓reduceIte] at hx
+    simp only [q270, ↓reduceIte] at hx
     rcases hx with ⟨hxa, hxc, hxc2⟩
     rcases i with _ | _ | _ | i
     · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _⟩
-      simp only [zero_add, be2Deg, ↓reduceIte]
+      simp only [zero_add, q270, ↓reduceIte]
       refine ⟨?_, ?_, ?_⟩ <;> simp [hxa, hxc, hxc2, ha1, ha3, ha5]
     · rcases ha with ⟨ha1, ha2, ha3, ha4, _, _, _⟩
-      simp only [show 1 + j = j + 1 by omega, be2Deg, show j + 1 ≠ j by omega, ↓reduceIte]
+      simp only [show 1 + j = j + 1 by omega, q270, show j + 1 ≠ j by omega, ↓reduceIte]
       refine ⟨?_, ?_⟩ <;> simp [hxa, hxc, hxc2, ha2, ha4]
     · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _, _, _, _⟩
-      simp only [show 2 + j = j + 2 by omega, be2Deg, show j + 2 ≠ j by omega,
+      simp only [show 2 + j = j + 2 by omega, q270, show j + 2 ≠ j by omega,
         show j + 2 ≠ j + 1 by omega, ↓reduceIte]
       refine ⟨?_, ?_, ?_⟩ <;> simp [hxa, hxc, ha2, ha3, ha5]
     · have : a = 0 := ha; subst this; simp
   · by_cases hj1 : j = s + 1
     · subst hj1
-      simp only [be2Deg, show s + 1 ≠ s by omega, ↓reduceIte] at hx
+      simp only [q270, show s + 1 ≠ s by omega, ↓reduceIte] at hx
       rcases hx with ⟨hx2, hxc2⟩
       rcases i with _ | _ | _ | i
       · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _⟩
-        simp only [zero_add, be2Deg, show s + 1 ≠ s by omega, ↓reduceIte]
+        simp only [zero_add, q270, show s + 1 ≠ s by omega, ↓reduceIte]
         refine ⟨?_, ?_⟩ <;> simp [hx2, hxc2, ha2, ha3]
       · rcases ha with ⟨ha1, ha2, ha3, ha4, _, _, _⟩
-        simp only [show 1 + (s + 1) = s + 2 by omega, be2Deg, show s + 2 ≠ s by omega,
+        simp only [show 1 + (s + 1) = s + 2 by omega, q270, show s + 2 ≠ s by omega,
           show s + 2 ≠ s + 1 by omega, ↓reduceIte]
         refine ⟨?_, ?_, ?_⟩ <;> simp [hx2, ha1, ha2]
       · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _, _, _, _⟩
         have h0 : a • x = 0 := by
-          apply BE2.ext <;> simp [hx2, hxc2, ha1, ha2, ha4, ha5]
+          apply q246 <;> simp [hx2, hxc2, ha1, ha2, ha4, ha5]
         rw [h0]; exact Submodule.zero_mem _
       · have : a = 0 := ha; subst this; simp
     · by_cases hj2 : j = s + 2
       · subst hj2
-        simp only [be2Deg, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega, ↓reduceIte] at hx
+        simp only [q270, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega, ↓reduceIte] at hx
         rcases hx with ⟨hx2, hxa, hxc⟩
         rcases i with _ | _ | _ | i
         · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _⟩
-          simp only [zero_add, be2Deg, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega,
+          simp only [zero_add, q270, show s + 2 ≠ s by omega, show s + 2 ≠ s + 1 by omega,
             ↓reduceIte]
           refine ⟨?_, ?_, ?_⟩ <;> simp [hx2, hxa, hxc]
         · rcases ha with ⟨ha1, ha2, ha3, ha4, _, _, _⟩
           have h0 : a • x = 0 := by
-            apply BE2.ext <;> simp [hx2, hxa, hxc, ha2]
+            apply q246 <;> simp [hx2, hxa, hxc, ha2]
           rw [h0]; exact Submodule.zero_mem _
         · rcases ha with ⟨ha1, ha2, ha3, ha4, ha5, _, _, _, _, _⟩
           have h0 : a • x = 0 := by
-            apply BE2.ext <;> simp [hx2, hxa, hxc, ha2]
+            apply q246 <;> simp [hx2, hxa, hxc, ha2]
           rw [h0]; exact Submodule.zero_mem _
         · have : a = 0 := ha; subst this; simp
-      · simp only [be2Deg, hj0, hj1, hj2, ↓reduceIte, Submodule.mem_bot] at hx
+      · simp only [q270, hj0, hj1, hj2, ↓reduceIte, Submodule.mem_bot] at hx
         subst hx; simp
 
 private structure S1 where
   val : ℚ
 
-private lemma S1.ext {x y : S1} (h : x.val = y.val) : x = y := by
+private lemma q276 {x y : S1} (h : x.val = y.val) : x = y := by
   cases x; cases y; congr
 
 private instance : Zero S1 := ⟨⟨0⟩⟩
@@ -2381,68 +2381,68 @@ private instance : Sub S1 := ⟨fun x y => ⟨x.val - y.val⟩⟩
 private instance : SMul ℚ S1 := ⟨fun q x => ⟨q * x.val⟩⟩
 private instance : SMul Alg S1 := ⟨fun r x => ⟨r.1.e1 * x.val⟩⟩
 
-@[local simp] private lemma S1.zero_val : (0 : S1).val = 0 := rfl
-@[local simp] private lemma S1.add_val (x y : S1) : (x + y).val = x.val + y.val := rfl
-@[local simp] private lemma S1.neg_val (x : S1) : (-x).val = -x.val := rfl
-@[local simp] private lemma S1.sub_val (x y : S1) : (x - y).val = x.val - y.val := rfl
-@[local simp] private lemma S1.qsmul_val (q : ℚ) (x : S1) : (q • x).val = q * x.val := rfl
-@[local simp] private lemma S1.smul_val (r : Alg) (x : S1) : (r • x).val = r.1.e1 * x.val := rfl
+@[local simp] private lemma q84 : (0 : S1).val = 0 := rfl
+@[local simp] private lemma q140 (x y : S1) : (x + y).val = x.val + y.val := rfl
+@[local simp] private lemma q120 (x : S1) : (-x).val = -x.val := rfl
+@[local simp] private lemma q146 (x y : S1) : (x - y).val = x.val - y.val := rfl
+@[local simp] private lemma q54 (q : ℚ) (x : S1) : (q • x).val = q * x.val := rfl
+@[local simp] private lemma q94 (r : Alg) (x : S1) : (r • x).val = r.1.e1 * x.val := rfl
 
 private instance : AddCommGroup S1 where
-  add_assoc x y z := by apply S1.ext; simp [add_assoc]
-  zero_add x := by apply S1.ext; simp
-  add_zero x := by apply S1.ext; simp
+  add_assoc x y z := by apply q276; simp [add_assoc]
+  zero_add x := by apply q276; simp
+  add_zero x := by apply q276; simp
   nsmul := nsmulRec
   zsmul := zsmulRec
-  neg_add_cancel x := by apply S1.ext; simp
-  add_comm x y := by apply S1.ext; simp [add_comm]
-  sub_eq_add_neg x y := by apply S1.ext; simp [sub_eq_add_neg]
+  neg_add_cancel x := by apply q276; simp
+  add_comm x y := by apply q276; simp [add_comm]
+  sub_eq_add_neg x y := by apply q276; simp [sub_eq_add_neg]
 
 private instance : Module ℚ S1 where
-  one_smul x := by apply S1.ext; simp
-  mul_smul r s x := by apply S1.ext; simp; ring
-  smul_zero r := by apply S1.ext; simp
-  smul_add r x y := by apply S1.ext; simp; ring
-  add_smul r s x := by apply S1.ext; simp; ring
-  zero_smul x := by apply S1.ext; simp
+  one_smul x := by apply q276; simp
+  mul_smul r s x := by apply q276; simp; ring
+  smul_zero r := by apply q276; simp
+  smul_add r x y := by apply q276; simp; ring
+  add_smul r s x := by apply q276; simp; ring
+  zero_smul x := by apply q276; simp
 
 private instance : Module Alg S1 where
-  one_smul x := by apply S1.ext; simp
-  mul_smul r s x := by apply S1.ext; simp; ring
-  smul_zero r := by apply S1.ext; simp
-  smul_add r x y := by apply S1.ext; simp; ring
-  add_smul r s x := by apply S1.ext; simp; ring
-  zero_smul x := by apply S1.ext; simp
+  one_smul x := by apply q276; simp
+  mul_smul r s x := by apply q276; simp; ring
+  smul_zero r := by apply q276; simp
+  smul_add r x y := by apply q276; simp; ring
+  add_smul r s x := by apply q276; simp; ring
+  zero_smul x := by apply q276; simp
 
 private instance : IsScalarTower ℚ Alg S1 where
-  smul_assoc q r x := by apply S1.ext; simp
+  smul_assoc q r x := by apply q276; simp
 
-private abbrev s1Deg : ℕ → Submodule ℚ S1
+private abbrev q287 : ℕ → Submodule ℚ S1
   | 0 => ⊤
   | _ + 1 => ⊥
 
-private abbrev s1Decomp : DirectSum.Decomposition s1Deg where
-  decompose' x := DirectSum.of (fun k => s1Deg k) 0 ⟨x, trivial⟩
+private abbrev q190 : DirectSum.Decomposition q287 where
+  decompose' x := DirectSum.of (fun k => q287 k) 0 ⟨x, trivial⟩
   left_inv x := by simp
   right_inv d := by
     induction d using DirectSum.induction_on with
-    | zero => have h0 : (⟨0, trivial⟩ : s1Deg 0) = 0 := rfl; simp [h0]
+    | zero => have h0 : (⟨0, trivial⟩ : q287 0) = 0 := rfl; simp [h0]
     | of k x =>
       rcases k with _ | k
       · simp
       · rcases x with ⟨x, hx⟩
         have : x = 0 := hx
         subst this
-        have h0 : (⟨0, trivial⟩ : s1Deg 0) = 0 := rfl; have hk0 : (⟨0, hx⟩ : s1Deg (k + 1)) = 0 := rfl; simp [h0, hk0]
+        have h0 : (⟨0, trivial⟩ : q287 0) = 0 := rfl; have hk0 : (⟨0, hx⟩ : q287 (k + 1)) = 0 := rfl; simp [h0, hk0]
     | add d1 d2 ih1 ih2 =>
       rw [map_add]
-      have h : ∀ a b : S1, DirectSum.of (fun k => s1Deg k) 0 ⟨a + b, trivial⟩ =
-          DirectSum.of (fun k => s1Deg k) 0 ⟨a, trivial⟩ +
-          DirectSum.of (fun k => s1Deg k) 0 ⟨b, trivial⟩ := fun a b => by
+      have h : ∀ a b : S1, DirectSum.of (fun k => q287 k) 0 ⟨a + b, trivial⟩ =
+          DirectSum.of (fun k => q287 k) 0 ⟨a, trivial⟩ +
+          DirectSum.of (fun k => q287 k) 0 ⟨b, trivial⟩ := fun a b => by
         rw [← map_add]; rfl
       exact (h _ _).trans (congrArg₂ (· + ·) ih1 ih2)
 
-private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
+private lemma q21 : ¬ IsKoszul Alg q271 := by
   classical
   rintro ⟨Q, _, _, _, _, Qdeg, _, d, ε, hQsmul, hQproj, hQgen, hd_deg, hε_deg, hε_surj,
     hex0, hex⟩
@@ -2453,32 +2453,32 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
       map_smul' := fun _ _ => rfl }
   let d1 : BE2 →ₗ[Alg] BE1 :=
     { toFun := fun x => ⟨0, x.x2, x.xa⟩
-      map_add' := fun _ _ => by apply BE1.ext <;> simp
-      map_smul' := fun r x => by apply BE1.ext <;> simp }
+      map_add' := fun _ _ => by apply q234 <;> simp
+      map_smul' := fun r x => by apply q234 <;> simp }
   let d2 : BE2 →ₗ[Alg] BE2 :=
     { toFun := fun x => ⟨0, 0, x.x2, x.xc⟩
-      map_add' := fun _ _ => by apply BE2.ext <;> simp
-      map_smul' := fun r x => by apply BE2.ext <;> simp }
+      map_add' := fun _ _ => by apply q246 <;> simp
+      map_smul' := fun r x => by apply q246 <;> simp }
   let d3 : BE1 →ₗ[Alg] BE2 :=
     { toFun := fun x => ⟨0, x.x1, 0, x.xb⟩
-      map_add' := fun _ _ => by apply BE2.ext <;> simp
-      map_smul' := fun r x => by apply BE2.ext <;> simp }
-  -- Projection `p1 : Alg ⧸ posIdeal algDeg →ₗ[Alg] S1`
+      map_add' := fun _ _ => by apply q246 <;> simp
+      map_smul' := fun r x => by apply q246 <;> simp }
+  -- Projection `p1 : Alg ⧸ posIdeal q271 →ₗ[Alg] S1`
   let p1Raw : Alg →ₗ[Alg] S1 :=
     { toFun := fun x => ⟨x.1.e1⟩
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
-  have hp1_ker : posIdeal algDeg ≤ LinearMap.ker p1Raw := by
+  have hp1_ker : posIdeal q271 ≤ LinearMap.ker p1Raw := by
     rw [posIdeal, Submodule.span_le]
     rintro x hx
     rw [Set.mem_iUnion] at hx
     rcases hx with ⟨n, hn⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker]
     rcases n with _ | _ | n
-    · apply S1.ext; exact hn.1
-    · apply S1.ext; exact hn.1
+    · apply q276; exact hn.1
+    · apply q276; exact hn.1
     · have : x = 0 := hn; subst this; rfl
-  let p1 : (Alg ⧸ posIdeal algDeg) →ₗ[Alg] S1 := (posIdeal algDeg).liftQ p1Raw hp1_ker
+  let p1 : (Alg ⧸ posIdeal q271) →ₗ[Alg] S1 := (posIdeal q271).liftQ p1Raw hp1_ker
   let e1A : Alg := (⟨1, 0, 0, 0, 0, 0, 0⟩, 0)
   let e2A : Alg := (⟨0, 1, 0, 0, 0, 0, 0⟩, 0)
   -- Helper: if `d n q = y ∈ Qdeg n k`, then `d n (decompose q k) = y`
@@ -2544,38 +2544,38 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
       · exact hε_deg j _ (dq (j + 1)).2
   let q0 : Q 0 := e1A • (DirectSum.decompose (Qdeg 0) q0' 0 : Q 0)
   have hq0_deg : q0 ∈ Qdeg 0 0 :=
-    (hQsmul 0).smul_mem (show e1A ∈ algDeg 0 from ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+    (hQsmul 0).smul_mem (show e1A ∈ q271 0 from ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (DirectSum.decompose (Qdeg 0) q0' 0).2
   have hq0_eq : ε q0 = Submodule.Quotient.mk e1A := by
     dsimp only [q0]
     rw [ε.map_smul, hq0_ε]
     change Submodule.Quotient.mk (e1A * e1A) = Submodule.Quotient.mk e1A
     congr 1
-    apply Alg.ext <;> simp [e1A]
+    apply q227 <;> simp [e1A]
   let toAlg1 (x : BE1) : Alg := (⟨x.x1, 0, 0, x.xb, 0, x.xab, 0⟩, 0)
   let f0 : BE1 →ₗ[Alg] Q 0 :=
     { toFun := fun x => toAlg1 x • q0
       map_add' := fun x y => by
-        rw [← add_smul]; congr 1; apply Alg.ext <;> simp [toAlg1]
+        rw [← add_smul]; congr 1; apply q227 <;> simp [toAlg1]
       map_smul' := fun r x => by
-        have h : toAlg1 (r • x) = r * toAlg1 x := by apply Alg.ext <;> simp [toAlg1]
+        have h : toAlg1 (r • x) = r * toAlg1 x := by apply q227 <;> simp [toAlg1]
         change toAlg1 (r • x) • q0 = r • (toAlg1 x • q0)
         rw [h, mul_smul] }
-  have hf0_deg : ∀ k x, x ∈ be1Deg 0 k → f0 x ∈ Qdeg 0 k := by
+  have hf0_deg : ∀ k x, x ∈ q279 0 k → f0 x ∈ Qdeg 0 k := by
     intro k x hx
     rcases k with _ | _ | _ | k
-    · simp only [be1Deg, ↓reduceIte] at hx
-      have h1 : toAlg1 x ∈ algDeg 0 := ⟨rfl, hx.1, rfl, hx.2, rfl, rfl, rfl⟩
+    · simp only [q279, ↓reduceIte] at hx
+      have h1 : toAlg1 x ∈ q271 0 := ⟨rfl, hx.1, rfl, hx.2, rfl, rfl, rfl⟩
       exact (hQsmul 0).smul_mem h1 hq0_deg
-    · simp only [be1Deg, Nat.add_eq_left, ↓reduceIte] at hx
-      have h1 : toAlg1 x ∈ algDeg 1 := ⟨hx.1, rfl, hx.2, rfl, rfl, rfl, rfl⟩
+    · simp only [q279, Nat.add_eq_left, ↓reduceIte] at hx
+      have h1 : toAlg1 x ∈ q271 1 := ⟨hx.1, rfl, hx.2, rfl, rfl, rfl, rfl⟩
       change toAlg1 x • q0 ∈ Qdeg 0 (1 +ᵥ 0)
       exact (hQsmul 0).smul_mem h1 hq0_deg
-    · simp only [be1Deg, show (2 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte] at hx
-      have h1 : toAlg1 x ∈ algDeg 2 := ⟨hx.1, rfl, rfl, hx.2, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · simp only [q279, show (2 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte] at hx
+      have h1 : toAlg1 x ∈ q271 2 := ⟨hx.1, rfl, rfl, hx.2, rfl, rfl, rfl, rfl, rfl, rfl⟩
       change toAlg1 x • q0 ∈ Qdeg 0 (2 +ᵥ 0)
       exact (hQsmul 0).smul_mem h1 hq0_deg
-    · simp only [be1Deg, show k + 3 ≠ 0 by omega, show k + 3 ≠ 1 by omega,
+    · simp only [q279, show k + 3 ≠ 0 by omega, show k + 3 ≠ 1 by omega,
         show k + 3 ≠ 2 by omega, ↓reduceIte, Submodule.mem_bot] at hx
       subst hx; simp
   have hf0_ε : ∀ x : BE1, p1 (ε (f0 x)) = piP x := by
@@ -2584,57 +2584,57 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
     rw [ε.map_smul, hq0_eq, p1.map_smul]
     have h1 : p1 (Submodule.Quotient.mk e1A) = ⟨1⟩ := rfl
     rw [h1]
-    apply S1.ext; simp [toAlg1]
+    apply q276; simp [toAlg1]
   -- Construct `f1 : BE2 →ₗ[Alg] Q 1` (shift 1)
   have hf0_b_ker : f0 ⟨0, 1, 0⟩ ∈ LinearMap.range (d 0) := by
     rw [← hex0, LinearMap.mem_ker]
-    exact hε_deg 0 _ (hf0_deg 1 ⟨0, 1, 0⟩ (by simp [be1Deg]))
+    exact hε_deg 0 _ (hf0_deg 1 ⟨0, 1, 0⟩ (by simp [q279]))
   rcases hf0_b_ker with ⟨q1', hq1'⟩
   let q1 : Q 1 := e2A • (DirectSum.decompose (Qdeg 1) q1' 1 : Q 1)
   have hq1_deg : q1 ∈ Qdeg 1 1 :=
-    (hQsmul 1).smul_mem (show e2A ∈ algDeg 0 from ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+    (hQsmul 1).smul_mem (show e2A ∈ q271 0 from ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (DirectSum.decompose (Qdeg 1) q1' 1).2
   have hq1_d0 : d 0 q1 = f0 ⟨0, 1, 0⟩ := by
     dsimp only [q1]
     rw [(d 0).map_smul, deg_part_d 0 1 q1' (f0 ⟨0, 1, 0⟩)
-      (hf0_deg 1 _ (by simp [be1Deg])) hq1', ← f0.map_smul]
-    congr 1; apply BE1.ext <;> simp [e2A]
+      (hf0_deg 1 _ (by simp [q279])) hq1', ← f0.map_smul]
+    congr 1; apply q234 <;> simp [e2A]
   let toAlg2 (x : BE2) : Alg := (⟨0, x.x2, x.xa, 0, x.xc, 0, x.xc2⟩, 0)
   let f1 : BE2 →ₗ[Alg] Q 1 :=
     { toFun := fun x => toAlg2 x • q1
       map_add' := fun x y => by
-        rw [← add_smul]; congr 1; apply Alg.ext <;> simp [toAlg2]
+        rw [← add_smul]; congr 1; apply q227 <;> simp [toAlg2]
       map_smul' := fun r x => by
-        have h : toAlg2 (r • x) = r * toAlg2 x := by apply Alg.ext <;> simp [toAlg2]
+        have h : toAlg2 (r • x) = r * toAlg2 x := by apply q227 <;> simp [toAlg2]
         change toAlg2 (r • x) • q1 = r • (toAlg2 x • q1)
         rw [h, mul_smul] }
-  have hf1_deg : ∀ k x, x ∈ be2Deg 1 k → f1 x ∈ Qdeg 1 k := by
+  have hf1_deg : ∀ k x, x ∈ q270 1 k → f1 x ∈ Qdeg 1 k := by
     intro k x hx
     by_cases h1 : k = 1
     · subst h1
-      simp only [be2Deg, ↓reduceIte] at hx
-      have h0 : toAlg2 x ∈ algDeg 0 := ⟨hx.1, rfl, hx.2.1, rfl, hx.2.2, rfl, rfl⟩
+      simp only [q270, ↓reduceIte] at hx
+      have h0 : toAlg2 x ∈ q271 0 := ⟨hx.1, rfl, hx.2.1, rfl, hx.2.2, rfl, rfl⟩
       change toAlg2 x • q1 ∈ Qdeg 1 (0 +ᵥ 1)
       exact (hQsmul 1).smul_mem h0 hq1_deg
     · by_cases h2 : k = 2
       · subst h2
-        simp only [be2Deg, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte] at hx
-        have h0 : toAlg2 x ∈ algDeg 1 := ⟨rfl, hx.1, rfl, hx.2, rfl, rfl, rfl⟩
+        simp only [q270, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte] at hx
+        have h0 : toAlg2 x ∈ q271 1 := ⟨rfl, hx.1, rfl, hx.2, rfl, rfl, rfl⟩
         change toAlg2 x • q1 ∈ Qdeg 1 (1 +ᵥ 1)
         exact (hQsmul 1).smul_mem h0 hq1_deg
       · by_cases h3 : k = 3
         · subst h3
-          simp only [be2Deg, show (3 : ℕ) ≠ 1 by omega, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte] at hx
-          have h0 : toAlg2 x ∈ algDeg 2 := ⟨rfl, hx.1, hx.2.1, rfl, hx.2.2, rfl, rfl, rfl, rfl, rfl⟩
+          simp only [q270, show (3 : ℕ) ≠ 1 by omega, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte] at hx
+          have h0 : toAlg2 x ∈ q271 2 := ⟨rfl, hx.1, hx.2.1, rfl, hx.2.2, rfl, rfl, rfl, rfl, rfl⟩
           change toAlg2 x • q1 ∈ Qdeg 1 (2 +ᵥ 1)
           exact (hQsmul 1).smul_mem h0 hq1_deg
-        · simp only [be2Deg, h1, h2, h3, ↓reduceIte, Submodule.mem_bot] at hx
+        · simp only [q270, h1, h2, h3, ↓reduceIte, Submodule.mem_bot] at hx
           subst hx; simp
   have hf1_comm : ∀ x : BE2, d 0 (f1 x) = f0 (d1 x) := by
     intro x
     change d 0 (toAlg2 x • q1) = f0 (d1 x)
     rw [(d 0).map_smul, hq1_d0, ← f0.map_smul]
-    congr 1; apply BE1.ext <;> simp [toAlg2, d1]
+    congr 1; apply q234 <;> simp [toAlg2, d1]
   -- Construct `f2 : BE2 →ₗ[Alg] Q 2` (shift 2)
   have hf1_c_ker : f1 ⟨0, 0, 1, 0⟩ ∈ LinearMap.range (d 1) := by
     rw [← hex 0, LinearMap.mem_ker, hf1_comm]
@@ -2643,48 +2643,48 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
   rcases hf1_c_ker with ⟨q2', hq2'⟩
   let q2 : Q 2 := e2A • (DirectSum.decompose (Qdeg 2) q2' 2 : Q 2)
   have hq2_deg : q2 ∈ Qdeg 2 2 :=
-    (hQsmul 2).smul_mem (show e2A ∈ algDeg 0 from ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+    (hQsmul 2).smul_mem (show e2A ∈ q271 0 from ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (DirectSum.decompose (Qdeg 2) q2' 2).2
   have hq2_d1 : d 1 q2 = f1 ⟨0, 0, 1, 0⟩ := by
     dsimp only [q2]
     rw [(d 1).map_smul, deg_part_d 1 2 q2' (f1 ⟨0, 0, 1, 0⟩)
-      (hf1_deg 2 _ (by simp [be2Deg])) hq2', ← f1.map_smul]
-    congr 1; apply BE2.ext <;> simp [e2A]
+      (hf1_deg 2 _ (by simp [q270])) hq2', ← f1.map_smul]
+    congr 1; apply q246 <;> simp [e2A]
   let f2 : BE2 →ₗ[Alg] Q 2 :=
     { toFun := fun x => toAlg2 x • q2
       map_add' := fun x y => by
-        rw [← add_smul]; congr 1; apply Alg.ext <;> simp [toAlg2]
+        rw [← add_smul]; congr 1; apply q227 <;> simp [toAlg2]
       map_smul' := fun r x => by
-        have h : toAlg2 (r • x) = r * toAlg2 x := by apply Alg.ext <;> simp [toAlg2]
+        have h : toAlg2 (r • x) = r * toAlg2 x := by apply q227 <;> simp [toAlg2]
         change toAlg2 (r • x) • q2 = r • (toAlg2 x • q2)
         rw [h, mul_smul] }
-  have hf2_deg : ∀ k x, x ∈ be2Deg 2 k → f2 x ∈ Qdeg 2 k := by
+  have hf2_deg : ∀ k x, x ∈ q270 2 k → f2 x ∈ Qdeg 2 k := by
     intro k x hx
     by_cases h2 : k = 2
     · subst h2
-      simp only [be2Deg, ↓reduceIte] at hx
-      have h0 : toAlg2 x ∈ algDeg 0 := ⟨hx.1, rfl, hx.2.1, rfl, hx.2.2, rfl, rfl⟩
+      simp only [q270, ↓reduceIte] at hx
+      have h0 : toAlg2 x ∈ q271 0 := ⟨hx.1, rfl, hx.2.1, rfl, hx.2.2, rfl, rfl⟩
       change toAlg2 x • q2 ∈ Qdeg 2 (0 +ᵥ 2)
       exact (hQsmul 2).smul_mem h0 hq2_deg
     · by_cases h3 : k = 3
       · subst h3
-        simp only [be2Deg, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte] at hx
-        have h0 : toAlg2 x ∈ algDeg 1 := ⟨rfl, hx.1, rfl, hx.2, rfl, rfl, rfl⟩
+        simp only [q270, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte] at hx
+        have h0 : toAlg2 x ∈ q271 1 := ⟨rfl, hx.1, rfl, hx.2, rfl, rfl, rfl⟩
         change toAlg2 x • q2 ∈ Qdeg 2 (1 +ᵥ 2)
         exact (hQsmul 2).smul_mem h0 hq2_deg
       · by_cases h4 : k = 4
         · subst h4
-          simp only [be2Deg, show (4 : ℕ) ≠ 2 by omega, show (4 : ℕ) ≠ 3 by omega, ↓reduceIte] at hx
-          have h0 : toAlg2 x ∈ algDeg 2 := ⟨rfl, hx.1, hx.2.1, rfl, hx.2.2, rfl, rfl, rfl, rfl, rfl⟩
+          simp only [q270, show (4 : ℕ) ≠ 2 by omega, show (4 : ℕ) ≠ 3 by omega, ↓reduceIte] at hx
+          have h0 : toAlg2 x ∈ q271 2 := ⟨rfl, hx.1, hx.2.1, rfl, hx.2.2, rfl, rfl, rfl, rfl, rfl⟩
           change toAlg2 x • q2 ∈ Qdeg 2 (2 +ᵥ 2)
           exact (hQsmul 2).smul_mem h0 hq2_deg
-        · simp only [be2Deg, h2, h3, h4, ↓reduceIte, Submodule.mem_bot] at hx
+        · simp only [q270, h2, h3, h4, ↓reduceIte, Submodule.mem_bot] at hx
           subst hx; simp
   have hf2_comm : ∀ x : BE2, d 1 (f2 x) = f1 (d2 x) := by
     intro x
     change d 1 (toAlg2 x • q2) = f1 (d2 x)
     rw [(d 1).map_smul, hq2_d1, ← f1.map_smul]
-    congr 1; apply BE2.ext <;> simp [toAlg2, d2]
+    congr 1; apply q246 <;> simp [toAlg2, d2]
   -- Construct `f3 : BE1 →ₗ[Alg] Q 3` (shift 3)
   have hf2_a_ker : f2 ⟨0, 1, 0, 0⟩ ∈ LinearMap.range (d 2) := by
     rw [← hex 1, LinearMap.mem_ker, hf2_comm]
@@ -2693,72 +2693,72 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
   rcases hf2_a_ker with ⟨q3', hq3'⟩
   let q3 : Q 3 := e1A • (DirectSum.decompose (Qdeg 3) q3' 3 : Q 3)
   have hq3_deg : q3 ∈ Qdeg 3 3 :=
-    (hQsmul 3).smul_mem (show e1A ∈ algDeg 0 from ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+    (hQsmul 3).smul_mem (show e1A ∈ q271 0 from ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (DirectSum.decompose (Qdeg 3) q3' 3).2
   have hq3_d2 : d 2 q3 = f2 ⟨0, 1, 0, 0⟩ := by
     dsimp only [q3]
     rw [(d 2).map_smul, deg_part_d 2 3 q3' (f2 ⟨0, 1, 0, 0⟩)
-      (hf2_deg 3 _ (by simp [be2Deg])) hq3', ← f2.map_smul]
-    congr 1; apply BE2.ext <;> simp [e1A]
+      (hf2_deg 3 _ (by simp [q270])) hq3', ← f2.map_smul]
+    congr 1; apply q246 <;> simp [e1A]
   let f3 : BE1 →ₗ[Alg] Q 3 :=
     { toFun := fun x => toAlg1 x • q3
       map_add' := fun x y => by
-        rw [← add_smul]; congr 1; apply Alg.ext <;> simp [toAlg1]
+        rw [← add_smul]; congr 1; apply q227 <;> simp [toAlg1]
       map_smul' := fun r x => by
-        have h : toAlg1 (r • x) = r * toAlg1 x := by apply Alg.ext <;> simp [toAlg1]
+        have h : toAlg1 (r • x) = r * toAlg1 x := by apply q227 <;> simp [toAlg1]
         change toAlg1 (r • x) • q3 = r • (toAlg1 x • q3)
         rw [h, mul_smul] }
   have hf3_comm : ∀ x : BE1, d 2 (f3 x) = f2 (d3 x) := by
     intro x
     change d 2 (toAlg1 x • q3) = f2 (d3 x)
     rw [(d 2).map_smul, hq3_d2, ← f2.map_smul]
-    congr 1; apply BE2.ext <;> simp [toAlg1, d3]
-  -- Construct reverse degree-0 lifts `g0, g1, g2, g3` via `graded_projective_lift`
-  have : DirectSum.Decomposition s1Deg := s1Decomp
-  have : DirectSum.Decomposition (be1Deg 0) := be1Decomp 0
-  have : DirectSum.Decomposition (be2Deg 1) := be2Decomp 1
-  have : DirectSum.Decomposition (be2Deg 2) := be2Decomp 2
-  have : DirectSum.Decomposition (be1Deg 3) := be1Decomp 3
+    congr 1; apply q246 <;> simp [toAlg1, d3]
+  -- Construct reverse degree-0 lifts `g0, g1, g2, g3` via `q8`
+  have : DirectSum.Decomposition q287 := q190
+  have : DirectSum.Decomposition (q279 0) := q169 0
+  have : DirectSum.Decomposition (q270 1) := q161 1
+  have : DirectSum.Decomposition (q270 2) := q161 2
+  have : DirectSum.Decomposition (q279 3) := q169 3
   have := hQproj 0
   have := hQproj 1
   have := hQproj 2
   have := hQproj 3
-  have hpiP_deg : ∀ k x, x ∈ be1Deg 0 k → piP x ∈ s1Deg k := by
+  have hpiP_deg : ∀ k x, x ∈ q279 0 k → piP x ∈ q287 k := by
     intro k x hx
     rcases k with _ | k
     · trivial
     · rcases k with _ | _ | k
-      · simp only [be1Deg, Nat.add_eq_left, ↓reduceIte] at hx
-        change piP x = 0; apply S1.ext; exact hx.1
-      · simp only [be1Deg, show (2 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte] at hx
-        change piP x = 0; apply S1.ext; exact hx.1
-      · simp only [be1Deg, show k + 3 ≠ 0 by omega, show k + 3 ≠ 1 by omega,
+      · simp only [q279, Nat.add_eq_left, ↓reduceIte] at hx
+        change piP x = 0; apply q276; exact hx.1
+      · simp only [q279, show (2 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte] at hx
+        change piP x = 0; apply q276; exact hx.1
+      · simp only [q279, show k + 3 ≠ 0 by omega, show k + 3 ≠ 1 by omega,
           show k + 3 ≠ 2 by omega, ↓reduceIte, Submodule.mem_bot] at hx
         subst hx; simp
-  have hp1ε_deg : ∀ k q, q ∈ Qdeg 0 k → p1 (ε q) ∈ s1Deg k := by
+  have hp1ε_deg : ∀ k q, q ∈ Qdeg 0 k → p1 (ε q) ∈ q287 k := by
     intro k q hq
     rcases k with _ | k
     · trivial
     · change p1 (ε q) = 0; rw [hε_deg k q hq, map_zero]
-  rcases graded_projective_lift (Qdeg := Qdeg 0) (Xdeg := be1Deg 0) (Ydeg := s1Deg)
-    (hQsmul 0) (be1_gradedSMul 0) piP hpiP_deg (p1.comp ε) hp1ε_deg
+  rcases q8 (Qdeg := Qdeg 0) (Xdeg := q279 0) (Ydeg := q287)
+    (hQsmul 0) (q31 0) piP hpiP_deg (p1.comp ε) hp1ε_deg
     (fun q => ⟨⟨(p1 (ε q)).val, 0, 0⟩, rfl⟩) with ⟨g0, hg0_deg, hg0_eq⟩
-  have hd1_deg : ∀ k x, x ∈ be2Deg 1 k → d1 x ∈ be1Deg 0 k := by
+  have hd1_deg : ∀ k x, x ∈ q270 1 k → d1 x ∈ q279 0 k := by
     intro k x hx
     by_cases h1 : k = 1
-    · subst h1; simp only [be2Deg, ↓reduceIte] at hx
-      simp only [be1Deg, show (1 : ℕ) ≠ 0 by omega, ↓reduceIte]
+    · subst h1; simp only [q270, ↓reduceIte] at hx
+      simp only [q279, show (1 : ℕ) ≠ 0 by omega, ↓reduceIte]
       exact ⟨rfl, hx.1⟩
     · by_cases h2 : k = 2
-      · subst h2; simp only [be2Deg, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte] at hx
-        simp only [be1Deg, show (2 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte]
+      · subst h2; simp only [q270, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte] at hx
+        simp only [q279, show (2 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte]
         exact ⟨rfl, hx.1⟩
       · by_cases h3 : k = 3
-        · subst h3; simp only [be2Deg, show (3 : ℕ) ≠ 1 by omega, show (3 : ℕ) ≠ 2 by omega,
+        · subst h3; simp only [q270, show (3 : ℕ) ≠ 1 by omega, show (3 : ℕ) ≠ 2 by omega,
             ↓reduceIte] at hx
-          have h0 : d1 x = 0 := by apply BE1.ext <;> simp [d1, hx.1, hx.2.1]
+          have h0 : d1 x = 0 := by apply q234 <;> simp [d1, hx.1, hx.2.1]
           rw [h0]; exact Submodule.zero_mem _
-        · simp only [be2Deg, h1, h2, h3, ↓reduceIte, Submodule.mem_bot] at hx
+        · simp only [q270, h1, h2, h3, ↓reduceIte, Submodule.mem_bot] at hx
           subst hx; simp
   have hg0d0_range : ∀ q : Q 1, g0 (d 0 q) ∈ LinearMap.range d1 := by
     intro q
@@ -2769,26 +2769,26 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
       rw [LinearMap.mem_ker.mp this, map_zero]
     have hx1 : (g0 (d 0 q)).x1 = 0 := congrArg S1.val hker
     refine ⟨⟨(g0 (d 0 q)).xb, (g0 (d 0 q)).xab, 0, 0⟩, ?_⟩
-    apply BE1.ext <;> simp [d1, hx1]
-  rcases graded_projective_lift (Qdeg := Qdeg 1) (Xdeg := be2Deg 1) (Ydeg := be1Deg 0)
-    (hQsmul 1) (be2_gradedSMul 1) d1 hd1_deg (g0.comp (d 0))
+    apply q234 <;> simp [d1, hx1]
+  rcases q8 (Qdeg := Qdeg 1) (Xdeg := q270 1) (Ydeg := q279 0)
+    (hQsmul 1) (q30 1) d1 hd1_deg (g0.comp (d 0))
     (fun k q hq => hg0_deg k _ (hd_deg 0 k q hq)) hg0d0_range with ⟨g1, hg1_deg, hg1_eq⟩
-  have hd2_deg : ∀ k x, x ∈ be2Deg 2 k → d2 x ∈ be2Deg 1 k := by
+  have hd2_deg : ∀ k x, x ∈ q270 2 k → d2 x ∈ q270 1 k := by
     intro k x hx
     by_cases h2 : k = 2
-    · subst h2; simp only [be2Deg, ↓reduceIte] at hx
-      simp only [be2Deg, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte]
+    · subst h2; simp only [q270, ↓reduceIte] at hx
+      simp only [q270, show (2 : ℕ) ≠ 1 by omega, ↓reduceIte]
       exact ⟨rfl, hx.2.1⟩
     · by_cases h3 : k = 3
-      · subst h3; simp only [be2Deg, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte] at hx
-        simp only [be2Deg, show (3 : ℕ) ≠ 1 by omega, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte]
+      · subst h3; simp only [q270, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte] at hx
+        simp only [q270, show (3 : ℕ) ≠ 1 by omega, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte]
         exact ⟨rfl, rfl, hx.1⟩
       · by_cases h4 : k = 4
-        · subst h4; simp only [be2Deg, show (4 : ℕ) ≠ 2 by omega, show (4 : ℕ) ≠ 3 by omega,
+        · subst h4; simp only [q270, show (4 : ℕ) ≠ 2 by omega, show (4 : ℕ) ≠ 3 by omega,
             ↓reduceIte] at hx
-          have h0 : d2 x = 0 := by apply BE2.ext <;> simp [d2, hx.1, hx.2.2]
+          have h0 : d2 x = 0 := by apply q246 <;> simp [d2, hx.1, hx.2.2]
           rw [h0]; exact Submodule.zero_mem _
-        · simp only [be2Deg, h2, h3, h4, ↓reduceIte, Submodule.mem_bot] at hx
+        · simp only [q270, h2, h3, h4, ↓reduceIte, Submodule.mem_bot] at hx
           subst hx; simp
   have hg1d1_range : ∀ q : Q 2, g1 (d 1 q) ∈ LinearMap.range d2 := by
     intro q
@@ -2800,26 +2800,26 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
     have hx2 : (g1 (d 1 q)).x2 = 0 := congrArg BE1.xb hker
     have hxa : (g1 (d 1 q)).xa = 0 := congrArg BE1.xab hker
     refine ⟨⟨(g1 (d 1 q)).xc, 0, (g1 (d 1 q)).xc2, 0⟩, ?_⟩
-    apply BE2.ext <;> simp [d2, hx2, hxa]
-  rcases graded_projective_lift (Qdeg := Qdeg 2) (Xdeg := be2Deg 2) (Ydeg := be2Deg 1)
-    (hQsmul 2) (be2_gradedSMul 2) d2 hd2_deg (g1.comp (d 1))
+    apply q246 <;> simp [d2, hx2, hxa]
+  rcases q8 (Qdeg := Qdeg 2) (Xdeg := q270 2) (Ydeg := q270 1)
+    (hQsmul 2) (q30 2) d2 hd2_deg (g1.comp (d 1))
     (fun k q hq => hg1_deg k _ (hd_deg 1 k q hq)) hg1d1_range with ⟨g2, hg2_deg, hg2_eq⟩
-  have hd3_deg : ∀ k x, x ∈ be1Deg 3 k → d3 x ∈ be2Deg 2 k := by
+  have hd3_deg : ∀ k x, x ∈ q279 3 k → d3 x ∈ q270 2 k := by
     intro k x hx
     by_cases h3 : k = 3
-    · subst h3; simp only [be1Deg, ↓reduceIte] at hx
-      simp only [be2Deg, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte]
+    · subst h3; simp only [q279, ↓reduceIte] at hx
+      simp only [q270, show (3 : ℕ) ≠ 2 by omega, ↓reduceIte]
       exact ⟨rfl, hx.1⟩
     · by_cases h4 : k = 4
-      · subst h4; simp only [be1Deg, show (4 : ℕ) ≠ 3 by omega, ↓reduceIte] at hx
-        simp only [be2Deg, show (4 : ℕ) ≠ 2 by omega, show (4 : ℕ) ≠ 3 by omega, ↓reduceIte]
+      · subst h4; simp only [q279, show (4 : ℕ) ≠ 3 by omega, ↓reduceIte] at hx
+        simp only [q270, show (4 : ℕ) ≠ 2 by omega, show (4 : ℕ) ≠ 3 by omega, ↓reduceIte]
         exact ⟨rfl, hx.1, rfl⟩
       · by_cases h5 : k = 5
-        · subst h5; simp only [be1Deg, show (5 : ℕ) ≠ 3 by omega, show (5 : ℕ) ≠ 4 by omega,
+        · subst h5; simp only [q279, show (5 : ℕ) ≠ 3 by omega, show (5 : ℕ) ≠ 4 by omega,
             ↓reduceIte] at hx
-          have h0 : d3 x = 0 := by apply BE2.ext <;> simp [d3, hx.1, hx.2]
+          have h0 : d3 x = 0 := by apply q246 <;> simp [d3, hx.1, hx.2]
           rw [h0]; exact Submodule.zero_mem _
-        · simp only [be1Deg, h3, h4, h5, ↓reduceIte, Submodule.mem_bot] at hx
+        · simp only [q279, h3, h4, h5, ↓reduceIte, Submodule.mem_bot] at hx
           subst hx; simp
   have hg2d2_range : ∀ q : Q 3, g2 (d 2 q) ∈ LinearMap.range d3 := by
     intro q
@@ -2831,32 +2831,32 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
     have hx2 : (g2 (d 2 q)).x2 = 0 := congrArg BE2.xc hker
     have hxc : (g2 (d 2 q)).xc = 0 := congrArg BE2.xc2 hker
     refine ⟨⟨(g2 (d 2 q)).xa, (g2 (d 2 q)).xc2, 0⟩, ?_⟩
-    apply BE2.ext <;> simp [d3, hx2, hxc]
-  rcases graded_projective_lift (Qdeg := Qdeg 3) (Xdeg := be1Deg 3) (Ydeg := be2Deg 2)
-    (hQsmul 3) (be1_gradedSMul 3) d3 hd3_deg (g2.comp (d 2))
+    apply q246 <;> simp [d3, hx2, hxc]
+  rcases q8 (Qdeg := Qdeg 3) (Xdeg := q279 3) (Ydeg := q270 2)
+    (hQsmul 3) (q31 3) d3 hd3_deg (g2.comp (d 2))
     (fun k q hq => hg2_deg k _ (hd_deg 2 k q hq)) hg2d2_range with ⟨g3, hg3_deg, hg3_eq⟩
   -- Prove `g0 ∘ f0 = id`, `g1 ∘ f1 = id`, `g2 ∘ f2 = id`, `g3 ∘ f3 = id` (zero chain homotopies!)
   have hgf0_gen : g0 (f0 ⟨1, 0, 0⟩) = ⟨1, 0, 0⟩ := by
-    have hdeg := hg0_deg 0 _ (hf0_deg 0 ⟨1, 0, 0⟩ (by simp [be1Deg]))
-    simp only [be1Deg, ↓reduceIte] at hdeg
+    have hdeg := hg0_deg 0 _ (hf0_deg 0 ⟨1, 0, 0⟩ (by simp [q279]))
+    simp only [q279, ↓reduceIte] at hdeg
     have hpi : piP (g0 (f0 ⟨1, 0, 0⟩)) = ⟨1⟩ := by
       rw [hg0_eq]; exact hf0_ε ⟨1, 0, 0⟩
-    apply BE1.ext
+    apply q234
     · exact congrArg S1.val hpi
     · exact hdeg.1
     · exact hdeg.2
   have hgf0 : ∀ x : BE1, g0 (f0 x) = x := by
     intro x
     have hx : toAlg1 x • (⟨1, 0, 0⟩ : BE1) = x := by
-      apply BE1.ext <;> simp [toAlg1]
+      apply q234 <;> simp [toAlg1]
     rw [← hx, f0.map_smul, g0.map_smul, hgf0_gen]
   have hgf1_gen : g1 (f1 ⟨1, 0, 0, 0⟩) = ⟨1, 0, 0, 0⟩ := by
-    have hdeg := hg1_deg 1 _ (hf1_deg 1 ⟨1, 0, 0, 0⟩ (by simp [be2Deg]))
-    simp only [be2Deg, ↓reduceIte] at hdeg
+    have hdeg := hg1_deg 1 _ (hf1_deg 1 ⟨1, 0, 0, 0⟩ (by simp [q270]))
+    simp only [q270, ↓reduceIte] at hdeg
     have hd : d1 (g1 (f1 ⟨1, 0, 0, 0⟩)) = ⟨0, 1, 0⟩ := by
       rw [hg1_eq]; change g0 (d 0 (f1 ⟨1, 0, 0, 0⟩)) = _
       rw [hf1_comm, hgf0]; rfl
-    apply BE2.ext
+    apply q246
     · exact congrArg BE1.xb hd
     · exact hdeg.1
     · exact hdeg.2.1
@@ -2864,15 +2864,15 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
   have hgf1 : ∀ x : BE2, g1 (f1 x) = x := by
     intro x
     have hx : toAlg2 x • (⟨1, 0, 0, 0⟩ : BE2) = x := by
-      apply BE2.ext <;> simp [toAlg2]
+      apply q246 <;> simp [toAlg2]
     rw [← hx, f1.map_smul, g1.map_smul, hgf1_gen]
   have hgf2_gen : g2 (f2 ⟨1, 0, 0, 0⟩) = ⟨1, 0, 0, 0⟩ := by
-    have hdeg := hg2_deg 2 _ (hf2_deg 2 ⟨1, 0, 0, 0⟩ (by simp [be2Deg]))
-    simp only [be2Deg, ↓reduceIte] at hdeg
+    have hdeg := hg2_deg 2 _ (hf2_deg 2 ⟨1, 0, 0, 0⟩ (by simp [q270]))
+    simp only [q270, ↓reduceIte] at hdeg
     have hd : d2 (g2 (f2 ⟨1, 0, 0, 0⟩)) = ⟨0, 0, 1, 0⟩ := by
       rw [hg2_eq]; change g1 (d 1 (f2 ⟨1, 0, 0, 0⟩)) = _
       rw [hf2_comm, hgf1]; rfl
-    apply BE2.ext
+    apply q246
     · exact congrArg BE2.xc hd
     · exact hdeg.1
     · exact hdeg.2.1
@@ -2880,26 +2880,26 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
   have hgf2 : ∀ x : BE2, g2 (f2 x) = x := by
     intro x
     have hx : toAlg2 x • (⟨1, 0, 0, 0⟩ : BE2) = x := by
-      apply BE2.ext <;> simp [toAlg2]
+      apply q246 <;> simp [toAlg2]
     rw [← hx, f2.map_smul, g2.map_smul, hgf2_gen]
   have hgf3_gen : g3 (f3 ⟨1, 0, 0⟩) = ⟨1, 0, 0⟩ := by
     have hf3_gen_deg : f3 ⟨1, 0, 0⟩ ∈ Qdeg 3 3 := by
-      have h0 : toAlg1 ⟨1, 0, 0⟩ ∈ algDeg 0 := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      have h0 : toAlg1 ⟨1, 0, 0⟩ ∈ q271 0 := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       change toAlg1 ⟨1, 0, 0⟩ • q3 ∈ Qdeg 3 (0 +ᵥ 3)
       exact (hQsmul 3).smul_mem h0 hq3_deg
     have hdeg := hg3_deg 3 _ hf3_gen_deg
-    simp only [be1Deg, ↓reduceIte] at hdeg
+    simp only [q279, ↓reduceIte] at hdeg
     have hd : d3 (g3 (f3 ⟨1, 0, 0⟩)) = ⟨0, 1, 0, 0⟩ := by
       rw [hg3_eq]; change g2 (d 2 (f3 ⟨1, 0, 0⟩)) = _
       rw [hf3_comm, hgf2]; rfl
-    apply BE1.ext
+    apply q234
     · exact congrArg BE2.xa hd
     · exact hdeg.1
     · exact hdeg.2
   have hgf3 : ∀ x : BE1, g3 (f3 x) = x := by
     intro x
     have hx : toAlg1 x • (⟨1, 0, 0⟩ : BE1) = x := by
-      apply BE1.ext <;> simp [toAlg1]
+      apply q234 <;> simp [toAlg1]
     rw [← hx, f3.map_smul, g3.map_smul, hgf3_gen]
   -- Show `g3 ∘ d 3 = 0` on ALL of `Q 4` because `Q 4` is generated in degree `4` and `ker d3 ∩ (P3)_4 = 0`!
   have hg3d3_zero : ∀ q : Q 4, g3 (d 3 q) = 0 := by
@@ -2910,14 +2910,14 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
       (fun r w _ hw => by rw [(d 3).map_smul, g3.map_smul, hw, smul_zero]) hmem
     intro r hr
     have hdeg := hg3_deg 4 _ (hd_deg 3 4 r hr)
-    simp only [be1Deg, show (4 : ℕ) ≠ 3 by omega, ↓reduceIte] at hdeg
+    simp only [q279, show (4 : ℕ) ≠ 3 by omega, ↓reduceIte] at hdeg
     have hker : d3 (g3 (d 3 r)) = 0 := by
       rw [hg3_eq]
       change g2 (d 2 (d 3 r)) = 0
       have : d 3 r ∈ LinearMap.ker (d 2) := by rw [hex 2]; exact ⟨r, rfl⟩
       rw [LinearMap.mem_ker.mp this, map_zero]
     have hxb : (g3 (d 3 r)).xb = 0 := congrArg BE2.xc2 hker
-    apply BE1.ext
+    apply q234
     · exact hdeg.1
     · exact hxb
     · exact hdeg.2
@@ -2935,5 +2935,5 @@ private lemma not_isKoszul_Alg : ¬ IsKoszul Alg algDeg := by
 end MO330033
 
 theorem OMA.solution : type_of% @OMA.S_mo_330033.main :=
-  ⟨Alg, inferInstance, inferInstance, algDeg, inferInstance, ⟨inferInstance⟩,
-    isQuadratic_alg, hasGorensteinDimTwo_Alg, not_isKoszul_Alg⟩
+  ⟨Alg, inferInstance, inferInstance, q271, inferInstance, ⟨inferInstance⟩,
+    q23, q5, q21⟩

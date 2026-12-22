@@ -13,7 +13,6 @@ so `log log m · log u / (9 u³) ≥ u / 216 ≥ c` once also `u ≥ 216 c`; mul
 
 open Filter in
 theorem OMA.solution : OMA.R_Erdos420_erdos_420_variants_log_frequently_lt_two_R1.H3 := by
-  unfold OMA.R_Erdos420_erdos_420_variants_log_frequently_lt_two_R1.H3
   intro c hc
   have h0 : Tendsto (fun m : ℕ => log (m : ℝ)) atTop atTop :=
     tendsto_log_atTop.comp tendsto_natCast_atTop_atTop

@@ -1,1148 +1,479 @@
 import OMAStatements.S_mo_445082
-
-namespace OMA.P_mo_445082
-
-open MeasureTheory Set ProbabilityTheory Filter Topology
+namespace OMA.S_mo_445082
+open Set MeasureTheory Matrix Filter
 open scoped ENNReal
-open OMA.S_mo_445082
-
-/-! Part 1: Finite-cell characterization via Levy upward theorem -/
-
-private noncomputable def partFiltration (f : I × I → I) (hf : Measurable f) :
-    Filtration ℕ (inferInstance : MeasurableSpace (I × I)) where
-  seq n := MeasurableSpace.comap f
-    (MeasurableSpace.generateFrom (MeasurableSpace.countablePartition I n))
-  mono' := monotone_nat_of_le_succ fun n =>
-    MeasurableSpace.comap_mono (MeasurableSpace.generateFrom_countablePartition_le_succ I n)
-  le' n := (MeasurableSpace.comap_mono (MeasurableSpace.generateFrom_countablePartition_le I n)).trans
-    hf.comap_le
-
-private lemma iSup_partFiltration (f : I × I → I) (hf : Measurable f) :
-    (⨆ n, partFiltration f hf n) = MeasurableSpace.comap f inferInstance := by
-  change (⨆ n, MeasurableSpace.comap f
-    (MeasurableSpace.generateFrom (MeasurableSpace.countablePartition I n))) = _
-  rw [← MeasurableSpace.comap_iSup, MeasurableSpace.iSup_generateFrom,
-    MeasurableSpace.generateFrom_iUnion_countablePartition]
-
-private lemma cellMass_eq_sum (P : Measure (I × I)) (f : I × I → I) (E : Set (I × I))
-    (n : ℕ) (ω : I × I) :
-    cellMass P f E n ω =
-      ∑ S ∈ (MeasurableSpace.finite_countablePartition I n).toFinset,
-        (f ⁻¹' S).indicator (fun _ => P.real (f ⁻¹' S ∩ E) / P.real (f ⁻¹' S)) ω := by
-  classical
-  let S₀ := MeasurableSpace.countablePartitionSet n (f ω)
-  have hS₀_mem : S₀ ∈ (MeasurableSpace.finite_countablePartition I n).toFinset :=
-    (MeasurableSpace.finite_countablePartition I n).mem_toFinset.mpr
-      (MeasurableSpace.countablePartitionSet_mem n (f ω))
-  have hω_mem : ω ∈ f ⁻¹' S₀ := MeasurableSpace.mem_countablePartitionSet n (f ω)
-  rw [Finset.sum_eq_single S₀]
-  · simp only [Set.indicator_of_mem hω_mem, cellMass, S₀]
-  · intro S hS hne
-    have hS_part : S ∈ MeasurableSpace.countablePartition I n :=
-      (MeasurableSpace.finite_countablePartition I n).mem_toFinset.mp hS
-    have hdisj : Disjoint S S₀ :=
-      MeasurableSpace.disjoint_countablePartition hS_part
-        (MeasurableSpace.countablePartitionSet_mem n (f ω)) hne
-    have hnot : ω ∉ f ⁻¹' S := fun h =>
-      Set.disjoint_left.mp hdisj h (MeasurableSpace.mem_countablePartitionSet n (f ω))
-    simp [Set.indicator_of_notMem hnot]
-  · intro hnot
-    exact absurd hS₀_mem hnot
-
-private lemma setIntegral_cellMass_atom (P : Measure (I × I)) [IsFiniteMeasure P]
-    (f : I × I → I) (hf : Measurable f) (E : Set (I × I)) (hE : MeasurableSet E)
-    (n : ℕ) {S : Set I} (hS : S ∈ MeasurableSpace.countablePartition I n) :
-    ∫ ω in f ⁻¹' S, cellMass P f E n ω ∂P =
-      ∫ ω in f ⁻¹' S, E.indicator (fun _ => (1 : ℝ)) ω ∂P := by
-  have hS_meas : MeasurableSet (f ⁻¹' S) := hf (MeasurableSpace.measurableSet_countablePartition n hS)
-  have hcongr : EqOn (cellMass P f E n) (fun _ => P.real (f ⁻¹' S ∩ E) / P.real (f ⁻¹' S))
-      (f ⁻¹' S) := by
-    intro ω hω
-    have hset : MeasurableSpace.countablePartitionSet n (f ω) = S :=
-      MeasurableSpace.countablePartitionSet_of_mem hS hω
-    simp only [cellMass, hset]
-  rw [setIntegral_congr_fun hS_meas hcongr, setIntegral_const, smul_eq_mul,
-    setIntegral_indicator hE, setIntegral_const, smul_eq_mul, mul_one]
-  by_cases h0 : P.real (f ⁻¹' S) = 0
-  · have hP0 : P (f ⁻¹' S) = 0 := by
-      have hne : P (f ⁻¹' S) ≠ ∞ := measure_ne_top P _
-      simpa [Measure.real, ENNReal.toReal_eq_zero_iff, hne] using h0
-    have hPE0 : P (f ⁻¹' S ∩ E) = 0 := measure_mono_null Set.inter_subset_left hP0
-    have hPEr : P.real (f ⁻¹' S ∩ E) = 0 := by simp [Measure.real, hPE0]
-    simp [h0, hPEr]
-  · exact mul_div_cancel₀ _ h0
-
-private lemma cellMass_ae_eq_condExp (P : Measure (I × I)) [IsFiniteMeasure P]
-    (f : I × I → I) (hf : Measurable f) (E : Set (I × I)) (hE : MeasurableSet E) (n : ℕ) :
-    cellMass P f E n =ᵐ[P] P⟦E | partFiltration f hf n⟧ := by
-  have hE_int : Integrable (E.indicator fun _ => (1 : ℝ)) P :=
-    (integrable_const (1 : ℝ)).indicator hE
-  have hcm_meas : Measurable[partFiltration f hf n] (cellMass P f E n) := by
-    have heq : cellMass P f E n =
-        fun ω => ∑ S ∈ (MeasurableSpace.finite_countablePartition I n).toFinset,
-          (f ⁻¹' S).indicator (fun _ => P.real (f ⁻¹' S ∩ E) / P.real (f ⁻¹' S)) ω :=
-      funext (cellMass_eq_sum P f E n)
-    rw [heq]
-    refine Finset.measurable_sum _ fun S hS => ?_
-    have hS_part : S ∈ MeasurableSpace.countablePartition I n :=
-      (MeasurableSpace.finite_countablePartition I n).mem_toFinset.mp hS
-    have hS_meas : MeasurableSet[partFiltration f hf n] (f ⁻¹' S) :=
-      ⟨S, MeasurableSpace.measurableSet_generateFrom hS_part, rfl⟩
-    exact measurable_const.indicator hS_meas
-  have hcm_int : Integrable (cellMass P f E n) P := by
-    have heq : cellMass P f E n =
-        fun ω => ∑ S ∈ (MeasurableSpace.finite_countablePartition I n).toFinset,
-          (f ⁻¹' S).indicator (fun _ => P.real (f ⁻¹' S ∩ E) / P.real (f ⁻¹' S)) ω :=
-      funext (cellMass_eq_sum P f E n)
-    rw [heq]
-    refine integrable_finsetSum _ fun S hS => ?_
-    have hS_part : S ∈ MeasurableSpace.countablePartition I n :=
-      (MeasurableSpace.finite_countablePartition I n).mem_toFinset.mp hS
-    exact (integrable_const _).indicator (hf (MeasurableSpace.measurableSet_countablePartition n hS_part))
-  refine ae_eq_condExp_of_forall_setIntegral_eq ((partFiltration f hf).le n) hE_int
-    (fun _ _ _ => hcm_int.integrableOn) (fun T hT _ => ?_)
-    hcm_meas.stronglyMeasurable.aestronglyMeasurable
-  rcases hT with ⟨U, hU, rfl⟩
-  obtain ⟨K, hKsub, rfl⟩ := (MeasurableSpace.measurableSet_generateFrom_countablePartition_iff n U).mp hU
-  have hpre : f ⁻¹' (⋃₀ (↑K : Set (Set I))) = ⋃ S ∈ K, f ⁻¹' S := by
-    ext ω
-    simp
-  rw [hpre]
-  have hmeas_K : ∀ S ∈ K, MeasurableSet (f ⁻¹' S) := fun S hS =>
-    hf (MeasurableSpace.measurableSet_countablePartition n (hKsub hS))
-  have hdisj_K : Set.Pairwise (↑K : Set (Set I)) (Function.onFun Disjoint fun S => f ⁻¹' S) := by
-    intro S₁ hS₁ S₂ hS₂ hne
-    exact (MeasurableSpace.disjoint_countablePartition (hKsub hS₁) (hKsub hS₂) hne).preimage f
-  rw [integral_biUnion_finset K hmeas_K hdisj_K (fun S _ => hcm_int.integrableOn),
-    integral_biUnion_finset K hmeas_K hdisj_K (fun S _ => hE_int.integrableOn)]
-  refine Finset.sum_congr rfl fun S hS => ?_
-  exact setIntegral_cellMass_atom P f hf E hE n (hKsub hS)
-
-private lemma tendsto_ae_cellMass (P : Measure (I × I)) [IsFiniteMeasure P]
-    (f : I × I → I) (hf : Measurable f) (E : Set (I × I)) (hE : MeasurableSet E) :
-    ∀ᵐ ω ∂P, Tendsto (fun n => cellMass P f E n ω) atTop
-      (𝓝 ((P⟦E | MeasurableSpace.comap f inferInstance⟧) ω)) := by
-  have heq : ∀ᵐ ω ∂P, ∀ n, cellMass P f E n ω = (P⟦E | partFiltration f hf n⟧) ω :=
-    ae_all_iff.mpr fun n => cellMass_ae_eq_condExp P f hf E hE n
-  have hlevy := MeasureTheory.tendsto_ae_condExp (ℱ := partFiltration f hf) (μ := P)
-    (E.indicator fun _ => (1 : ℝ))
-  rw [iSup_partFiltration f hf] at hlevy
-  filter_upwards [heq, hlevy] with ω hω ht
-  exact ht.congr fun n => (hω n).symm
-
-theorem condIndepFun_iff_cellTest (f : I × I → I) (hf : Measurable f)
-    (μ ν : Measure I) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
-    CondIndepFun (MeasurableSpace.comap f inferInstance) hf.comap_le
-      (Prod.fst : I × I → I) Prod.snd (μ.prod ν) ↔ cellTest μ ν f := by
-  rw [condIndepFun_iff_condExp_inter_preimage_eq_mul measurable_fst measurable_snd]
+private lemma ncI : ¬Countable I := by
+  change ¬ (Icc (0:ℝ) 1).Countable
+  norm_num
+private noncomputable def enc : (Bool × ℝ) ≃ᵐ I :=
+  PolishSpace.measurableEquivOfNotCountable not_countable ncI
+private noncomputable def code : Plane ≃ᵐ I :=
+  MeasurableEquiv.finTwoArrow.trans (PolishSpace.measurableEquivOfNotCountable (α:=ℝ × ℝ) not_countable ncI)
+private def slope (b : Bool) : ℝ := if b then 2 else 1
+private lemma spos (b : Bool) : 0 < slope b := by cases b <;> norm_num [slope]
+private lemma sle (b : Bool) : slope b ≤ 2 := by cases b <;> norm_num [slope]
+private noncomputable def crossM (a b : Bool) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![-1/(slope a+slope b), 1/(slope a+slope b);
+     slope b/(slope a+slope b), slope a/(slope a+slope b)]
+private noncomputable def cross (a b : Bool) (v : Plane) : Plane := (crossM a b) *ᵥ v
+private lemma cross_meas (a b : Bool) : Measurable (cross a b) := (crossM a b).mulVecLin.continuous_of_finiteDimensional.measurable
+private lemma cross_spec (a b : Bool) (v z : Plane) : cross a b v = z ↔
+    v 0 = z 1 - slope a * z 0 ∧ v 1 = z 1 + slope b * z 0 := by
+  have h := add_pos (spos a) (spos b)
+  have h0 : cross a b v 0 = (v 1-v 0)/(slope a+slope b) := by
+    simp [cross,crossM,Matrix.mulVec, dotProduct,Fin.sum_univ_two]; ring
+  have h1 : cross a b v 1 = (slope b*v 0+slope a*v 1)/(slope a+slope b) := by
+    simp [cross,crossM,Matrix.mulVec, dotProduct,Fin.sum_univ_two]; ring
   constructor
-  · intro h A B hA hB
-    have hAB := h A B hA hB
-    have hprod : Prod.fst ⁻¹' A ∩ Prod.snd ⁻¹' B = A ×ˢ B := by ext ⟨x, y⟩; rfl
-    rw [hprod] at hAB
-    have h1 := tendsto_ae_cellMass (μ.prod ν) f hf (A ×ˢ B) (hA.prod hB)
-    have h2 := tendsto_ae_cellMass (μ.prod ν) f hf (Prod.fst ⁻¹' A) (measurable_fst hA)
-    have h3 := tendsto_ae_cellMass (μ.prod ν) f hf (Prod.snd ⁻¹' B) (measurable_snd hB)
-    filter_upwards [hAB, h1, h2, h3] with ω hω ht1 ht2 ht3
-    have hsub := ht1.sub (ht2.mul ht3)
-    simpa [hω] using hsub
-  · intro h A B hA hB
-    have htest := h A B hA hB
-    have h1 := tendsto_ae_cellMass (μ.prod ν) f hf (A ×ˢ B) (hA.prod hB)
-    have h2 := tendsto_ae_cellMass (μ.prod ν) f hf (Prod.fst ⁻¹' A) (measurable_fst hA)
-    have h3 := tendsto_ae_cellMass (μ.prod ν) f hf (Prod.snd ⁻¹' B) (measurable_snd hB)
-    have hprod : Prod.fst ⁻¹' A ∩ Prod.snd ⁻¹' B = A ×ˢ B := by ext ⟨x, y⟩; rfl
-    rw [hprod]
-    filter_upwards [htest, h1, h2, h3] with ω ht0 ht1 ht2 ht3
-    have hsub := ht1.sub (ht2.mul ht3)
-    have hzero : ((μ.prod ν)⟦A ×ˢ B | MeasurableSpace.comap f inferInstance⟧) ω -
-        ((μ.prod ν)⟦Prod.fst ⁻¹' A | MeasurableSpace.comap f inferInstance⟧) ω *
-        ((μ.prod ν)⟦Prod.snd ⁻¹' B | MeasurableSpace.comap f inferInstance⟧) ω = 0 :=
-      tendsto_nhds_unique hsub ht0
-    exact sub_eq_zero.mp hzero
-
-/-! Part 2: Necessity of rectangular Borel fibres -/
-
-private lemma stronglyMeasurable_comap_eq_of_eq {α β : Type*}
-    [MeasurableSpace α] [MeasurableSpace β] {f : α → β} {g : α → ℝ}
-    (hg : StronglyMeasurable[MeasurableSpace.comap f inferInstance] g)
-    {x y : α} (hxy : f x = f y) : g x = g y := by
-  have hpre : MeasurableSet[MeasurableSpace.comap f inferInstance] (g ⁻¹' {g x}) :=
-    hg.measurable (measurableSet_singleton (g x))
-  rcases hpre with ⟨S, _, hS⟩
-  have hx : f x ∈ S := by
-    have : x ∈ f ⁻¹' S := by rw [hS]; exact rfl
-    exact this
-  have hy : y ∈ g ⁻¹' {g x} := by
-    rw [← hS]
-    show f y ∈ S
-    rwa [← hxy]
-  exact hy.symm
-
-private lemma fiber_rect_mem (f : I × I → I) (hf : Measurable f)
-    (hpres : preserves f hf) {z : I} {x₁ y₁ x₂ y₂ : I}
-    (h₁ : f (x₁, y₁) = z) (h₂ : f (x₂, y₂) = z) : f (x₁, y₂) = z := by
-  let μ : Measure I := (2⁻¹ : ℝ≥0∞) • Measure.dirac x₁ + (2⁻¹ : ℝ≥0∞) • Measure.dirac x₂
-  let ν : Measure I := (2⁻¹ : ℝ≥0∞) • Measure.dirac y₁ + (2⁻¹ : ℝ≥0∞) • Measure.dirac y₂
-  have : IsProbabilityMeasure μ := ⟨by simp [μ, ENNReal.inv_two_add_inv_two]⟩
-  have : IsProbabilityMeasure ν := ⟨by simp [ν, ENNReal.inv_two_add_inv_two]⟩
-  let P := μ.prod ν
-  let F : Set (I × I) := f ⁻¹' {z}
-  have hF_mF : MeasurableSet[MeasurableSpace.comap f inferInstance] F :=
-    ⟨{z}, measurableSet_singleton z, rfl⟩
-  have hF_meas : MeasurableSet F := hf.comap_le _ hF_mF
-  have hμx₁ : (2⁻¹ : ℝ≥0∞) ≤ μ {x₁} := by
-    calc (2⁻¹ : ℝ≥0∞) = (2⁻¹ : ℝ≥0∞) * Measure.dirac x₁ {x₁} := by simp
-      _ ≤ (2⁻¹ : ℝ≥0∞) * Measure.dirac x₁ {x₁} + (2⁻¹ : ℝ≥0∞) * Measure.dirac x₂ {x₁} := le_self_add
-      _ = μ {x₁} := by simp [μ]
-  have hνy₁ : (2⁻¹ : ℝ≥0∞) ≤ ν {y₁} := by
-    calc (2⁻¹ : ℝ≥0∞) = (2⁻¹ : ℝ≥0∞) * Measure.dirac y₁ {y₁} := by simp
-      _ ≤ (2⁻¹ : ℝ≥0∞) * Measure.dirac y₁ {y₁} + (2⁻¹ : ℝ≥0∞) * Measure.dirac y₂ {y₁} := le_self_add
-      _ = ν {y₁} := by simp [ν]
-  have hμx₂ : (2⁻¹ : ℝ≥0∞) ≤ μ {x₂} := by
-    calc (2⁻¹ : ℝ≥0∞) = (2⁻¹ : ℝ≥0∞) * Measure.dirac x₂ {x₂} := by simp
-      _ ≤ (2⁻¹ : ℝ≥0∞) * Measure.dirac x₁ {x₂} + (2⁻¹ : ℝ≥0∞) * Measure.dirac x₂ {x₂} := le_add_self
-      _ = μ {x₂} := by simp [μ]
-  have hνy₂ : (2⁻¹ : ℝ≥0∞) ≤ ν {y₂} := by
-    calc (2⁻¹ : ℝ≥0∞) = (2⁻¹ : ℝ≥0∞) * Measure.dirac y₂ {y₂} := by simp
-      _ ≤ (2⁻¹ : ℝ≥0∞) * Measure.dirac y₁ {y₂} + (2⁻¹ : ℝ≥0∞) * Measure.dirac y₂ {y₂} := le_add_self
-      _ = ν {y₂} := by simp [ν]
-  have hP_pos : ∀ {a b : I}, (2⁻¹ : ℝ≥0∞) ≤ μ {a} → (2⁻¹ : ℝ≥0∞) ≤ ν {b} →
-      0 < P {(a, b)} := by
-    intro a b ha hb
-    have hs : ({(a, b)} : Set (I × I)) = {a} ×ˢ {b} := by ext p; simp [Prod.ext_iff]
-    rw [hs, Measure.prod_prod]
-    have hmul : (2⁻¹ : ℝ≥0∞) * 2⁻¹ ≤ μ {a} * ν {b} := mul_le_mul' ha hb
-    have hpos : (0 : ℝ≥0∞) < 2⁻¹ * 2⁻¹ :=
-      ENNReal.mul_pos (ENNReal.inv_ne_zero.mpr (by norm_num))
-        (ENNReal.inv_ne_zero.mpr (by norm_num))
-    exact hpos.trans_le hmul
-  have hP11 : 0 < P {(x₁, y₁)} := hP_pos hμx₁ hνy₁
-  have hP22 : 0 < P {(x₂, y₂)} := hP_pos hμx₂ hνy₂
-  have hci := (condIndepFun_iff_condExp_inter_preimage_eq_mul measurable_fst measurable_snd).mp
-    (hpres μ ν) {x₁} {y₂} (measurableSet_singleton x₁) (measurableSet_singleton y₂)
-  have hpt : (P⟦Prod.fst ⁻¹' {x₁} ∩ Prod.snd ⁻¹' {y₂} | MeasurableSpace.comap f inferInstance⟧) (x₁, y₁) =
-      (P⟦Prod.fst ⁻¹' {x₁} | MeasurableSpace.comap f inferInstance⟧) (x₁, y₁) *
-      (P⟦Prod.snd ⁻¹' {y₂} | MeasurableSpace.comap f inferInstance⟧) (x₁, y₁) := by
-    by_contra hne
-    have hsub : ({(x₁, y₁)} : Set (I × I)) ⊆
-        {ω | (P⟦Prod.fst ⁻¹' {x₁} ∩ Prod.snd ⁻¹' {y₂} | MeasurableSpace.comap f inferInstance⟧) ω ≠
-          (P⟦Prod.fst ⁻¹' {x₁} | MeasurableSpace.comap f inferInstance⟧) ω *
-          (P⟦Prod.snd ⁻¹' {y₂} | MeasurableSpace.comap f inferInstance⟧) ω} := by
-      intro ω hω
-      simp only [Set.mem_singleton_iff] at hω
-      simpa [hω] using hne
-    have hzero : P {(x₁, y₁)} = 0 := measure_mono_null hsub (ae_iff.mp hci)
-    exact hP11.ne' hzero
-  have hfiber_int : ∀ (E : Set (I × I)), MeasurableSet E →
-      P.real F * (P⟦E | MeasurableSpace.comap f inferInstance⟧) (x₁, y₁) = P.real (F ∩ E) := by
-    intro E hE
-    have hconst : EqOn (P⟦E | MeasurableSpace.comap f inferInstance⟧)
-        (fun _ => (P⟦E | MeasurableSpace.comap f inferInstance⟧) (x₁, y₁)) F := by
-      intro ω hω
-      exact stronglyMeasurable_comap_eq_of_eq stronglyMeasurable_condExp
-        ((Set.mem_preimage.mp hω).trans h₁.symm)
-    have hint1 : ∫ ω in F, (P⟦E | MeasurableSpace.comap f inferInstance⟧) ω ∂P =
-        P.real F * (P⟦E | MeasurableSpace.comap f inferInstance⟧) (x₁, y₁) := by
-      rw [setIntegral_congr_fun hF_meas hconst, setIntegral_const, smul_eq_mul]
-    have hint2 : ∫ ω in F, (P⟦E | MeasurableSpace.comap f inferInstance⟧) ω ∂P =
-        P.real (F ∩ E) := by
-      rw [setIntegral_condExp hf.comap_le ((integrable_const (1 : ℝ)).indicator hE) hF_mF,
-        setIntegral_indicator hE, setIntegral_const, smul_eq_mul, mul_one]
-    exact hint1.symm.trans hint2
-  have hPF_pos : 0 < P.real F := by
-    have hsub : ({(x₁, y₁)} : Set (I × I)) ⊆ F := by
-      intro ω hω
-      simp only [Set.mem_singleton_iff] at hω
-      simpa [F, hω] using h₁
-    have hgt : 0 < P F := hP11.trans_le (measure_mono hsub)
-    exact ENNReal.toReal_pos hgt.ne' (measure_ne_top P F)
-  have h1_eq := hfiber_int (Prod.fst ⁻¹' {x₁}) (measurable_fst (measurableSet_singleton x₁))
-  have h2_eq := hfiber_int (Prod.snd ⁻¹' {y₂}) (measurable_snd (measurableSet_singleton y₂))
-  have h12_eq := hfiber_int (Prod.fst ⁻¹' {x₁} ∩ Prod.snd ⁻¹' {y₂})
-    ((measurable_fst (measurableSet_singleton x₁)).inter (measurable_snd (measurableSet_singleton y₂)))
-  have h1_pos : 0 < (P⟦Prod.fst ⁻¹' {x₁} | MeasurableSpace.comap f inferInstance⟧) (x₁, y₁) := by
-    have hsub : ({(x₁, y₁)} : Set (I × I)) ⊆ F ∩ Prod.fst ⁻¹' {x₁} := by
-      intro ω hω
-      simp only [Set.mem_singleton_iff] at hω
-      subst hω
-      exact ⟨h₁, rfl⟩
-    have hgt : 0 < P.real (F ∩ Prod.fst ⁻¹' {x₁}) :=
-      ENNReal.toReal_pos (hP11.trans_le (measure_mono hsub)).ne' (measure_ne_top P _)
-    nlinarith
-  have h2_pos : 0 < (P⟦Prod.snd ⁻¹' {y₂} | MeasurableSpace.comap f inferInstance⟧) (x₁, y₁) := by
-    have hsub : ({(x₂, y₂)} : Set (I × I)) ⊆ F ∩ Prod.snd ⁻¹' {y₂} := by
-      intro ω hω
-      simp only [Set.mem_singleton_iff] at hω
-      subst hω
-      exact ⟨h₂, rfl⟩
-    have hgt : 0 < P.real (F ∩ Prod.snd ⁻¹' {y₂}) :=
-      ENNReal.toReal_pos (hP22.trans_le (measure_mono hsub)).ne' (measure_ne_top P _)
-    nlinarith
-  have h12_pos : 0 < P.real (F ∩ (Prod.fst ⁻¹' {x₁} ∩ Prod.snd ⁻¹' {y₂})) := by
-    rw [← h12_eq, hpt]
-    exact mul_pos hPF_pos (mul_pos h1_pos h2_pos)
-  have hne_empty : (F ∩ (Prod.fst ⁻¹' {x₁} ∩ Prod.snd ⁻¹' {y₂})).Nonempty := by
-    by_contra hempty
-    rw [Set.not_nonempty_iff_eq_empty] at hempty
-    simp [hempty] at h12_pos
-  rcases hne_empty with ⟨⟨a, b⟩, hF_ab, ha, hb⟩
-  simp only [F, Set.mem_preimage, Set.mem_singleton_iff] at hF_ab ha hb
-  simpa [ha, hb] using hF_ab
-
-theorem rectangular_of_preserves (f : I × I → I) (hf : Measurable f)
-    (hpres : preserves f hf) : rectangular f := by
-  intro z
-  rcases (f ⁻¹' {z}).eq_empty_or_nonempty with hempty | ⟨⟨x₀, y₀⟩, h₀⟩
-  · exact ⟨∅, ∅, MeasurableSet.empty, MeasurableSet.empty, by simp [hempty]⟩
-  · have h₀' : f (x₀, y₀) = z := h₀
-    refine ⟨(fun x => (x, y₀)) ⁻¹' (f ⁻¹' {z}), (fun y => (x₀, y)) ⁻¹' (f ⁻¹' {z}),
-      ?_, ?_, ?_⟩
-    · exact (measurable_id.prodMk measurable_const) (hf (measurableSet_singleton z))
-    · exact (measurable_const.prodMk measurable_id) (hf (measurableSet_singleton z))
-    · ext ⟨x, y⟩
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_prod]
-      constructor
-      · intro hxy
-        exact ⟨fiber_rect_mem f hf hpres hxy h₀', fiber_rect_mem f hf hpres h₀' hxy⟩
-      · rintro ⟨hx, hy⟩
-        exact fiber_rect_mem f hf hpres hx hy
-
-/-! Part 3: Characterization for maps of countable image -/
-
-private lemma measurable_of_support_subset_countable {α : Type*}
-    [MeasurableSpace α] [MeasurableSingletonClass α] {h : α → ℝ} {R : Set α}
-    (hR : R.Countable) (hsupp : ∀ x, x ∉ R → h x = 0) : Measurable h := by
-  intro s _
-  by_cases h0 : (0 : ℝ) ∈ s
-  · have hsub : (h ⁻¹' s)ᶜ ⊆ R := by
-      intro x hx
-      by_contra hxR
-      exact hx (by simp [hsupp x hxR, h0])
-    have hc : MeasurableSet (h ⁻¹' s)ᶜ := (hR.mono hsub).measurableSet
-    simpa using hc.compl
-  · have hsub : h ⁻¹' s ⊆ R := by
-      intro x hx
-      by_contra hxR
-      exact h0 (by simpa [hsupp x hxR] using hx)
-    exact (hR.mono hsub).measurableSet
-
-private lemma fiberMass_ae_eq_condExp (P : Measure (I × I)) [IsFiniteMeasure P]
-    (f : I × I → I) (hf : Measurable f) (hrc : (range f).Countable)
-    (E : Set (I × I)) (hE : MeasurableSet E) :
-    (fun ω => P.real (f ⁻¹' {f ω} ∩ E) / P.real (f ⁻¹' {f ω})) =ᵐ[P]
-      P⟦E | MeasurableSpace.comap f inferInstance⟧ := by
-  let hfun : I → ℝ := fun z => P.real (f ⁻¹' {z} ∩ E) / P.real (f ⁻¹' {z})
-  have hsupp : ∀ z, z ∉ range f → hfun z = 0 := by
-    intro z hz
-    have hempty : f ⁻¹' {z} = ∅ := by
-      ext ω
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
-      exact fun h => hz ⟨ω, h⟩
-    simp [hfun, hempty]
-  have hh_meas : Measurable hfun := measurable_of_support_subset_countable hrc hsupp
-  have hg_meas : Measurable[MeasurableSpace.comap f inferInstance] (hfun ∘ f) := by
-    intro s hs
-    exact ⟨hfun ⁻¹' s, hh_meas hs, rfl⟩
-  have hbound : ∀ ω, ‖(hfun ∘ f) ω‖ ≤ 1 := by
-    intro ω
-    have hnn : 0 ≤ P.real (f ⁻¹' {f ω} ∩ E) / P.real (f ⁻¹' {f ω}) :=
-      div_nonneg measureReal_nonneg measureReal_nonneg
-    have hle : P.real (f ⁻¹' {f ω} ∩ E) / P.real (f ⁻¹' {f ω}) ≤ 1 := by
-      by_cases h0 : P.real (f ⁻¹' {f ω}) = 0
-      · simp [h0]
-      · rw [div_le_one (lt_of_le_of_ne measureReal_nonneg (Ne.symm h0))]
-        exact measureReal_mono Set.inter_subset_left
-    rw [Function.comp_apply, Real.norm_of_nonneg hnn]
-    exact hle
-  have hg_int : Integrable (hfun ∘ f) P :=
-    Integrable.of_bound (hg_meas.mono hf.comap_le le_rfl).aestronglyMeasurable 1
-      (Filter.Eventually.of_forall hbound)
-  have hE_int : Integrable (E.indicator fun _ => (1 : ℝ)) P :=
-    (integrable_const (1 : ℝ)).indicator hE
-  refine ae_eq_condExp_of_forall_setIntegral_eq hf.comap_le hE_int
-    (fun _ _ _ => hg_int.integrableOn) (fun T hT _ => ?_)
-    hg_meas.stronglyMeasurable.aestronglyMeasurable
-  rcases hT with ⟨U, _, rfl⟩
-  let ι := ↥(U ∩ range f)
-  have : Countable ι := (hrc.mono Set.inter_subset_right).to_subtype
-  have hunion : f ⁻¹' U = ⋃ z : ι, f ⁻¹' {z.1} := by
-    ext ω
-    simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_singleton_iff, ι]
-    constructor
-    · intro hω
-      exact ⟨⟨f ω, hω, ω, rfl⟩, rfl⟩
-    · rintro ⟨⟨z, hzU, _⟩, rfl⟩
-      exact hzU
-  have hmeas_z : ∀ z : ι, MeasurableSet (f ⁻¹' {z.1}) := fun z =>
-    hf (measurableSet_singleton z.1)
-  have hdisj_z : Pairwise (Function.onFun Disjoint fun z : ι => f ⁻¹' {z.1}) := by
-    intro z₁ z₂ hne
-    refine Set.disjoint_left.mpr fun ω h₁ h₂ => hne ?_
-    exact Subtype.ext ((Set.mem_singleton_iff.mp h₁).symm.trans (Set.mem_singleton_iff.mp h₂))
-  rw [hunion]
-  change ∫ x in ⋃ z : ι, f ⁻¹' {z.1}, (hfun ∘ f) x ∂P = _
-  rw [integral_iUnion hmeas_z hdisj_z hg_int.integrableOn,
-    integral_iUnion hmeas_z hdisj_z hE_int.integrableOn]
-  refine tsum_congr fun z => ?_
-  have hcongr : EqOn (hfun ∘ f) (fun _ => hfun z.1) (f ⁻¹' {z.1}) := by
-    intro ω hω
-    simp only [Function.comp_apply, Set.mem_preimage, Set.mem_singleton_iff] at hω ⊢
-    rw [hω]
-  rw [setIntegral_congr_fun (hmeas_z z) hcongr, setIntegral_const, smul_eq_mul,
-    setIntegral_indicator hE, setIntegral_const, smul_eq_mul, mul_one]
-  by_cases h0 : P.real (f ⁻¹' {z.1}) = 0
-  · have hP0 : P (f ⁻¹' {z.1}) = 0 := by
-      have hne : P (f ⁻¹' {z.1}) ≠ ∞ := measure_ne_top P _
-      simpa [Measure.real, ENNReal.toReal_eq_zero_iff, hne] using h0
-    have hPE0 : P (f ⁻¹' {z.1} ∩ E) = 0 := measure_mono_null Set.inter_subset_left hP0
-    have hPEr : P.real (f ⁻¹' {z.1} ∩ E) = 0 := by simp [Measure.real, hPE0]
-    simp [hfun, h0, hPEr]
-  · exact mul_div_cancel₀ _ h0
-
-theorem rectangular_iff_preserves_of_countable (f : I × I → I) (hf : Measurable f)
-    (hrc : (range f).Countable) : rectangular f ↔ preserves f hf := by
-  refine ⟨fun hrect μ ν _ _ => ?_, rectangular_of_preserves f hf⟩
-  rw [condIndepFun_iff_condExp_inter_preimage_eq_mul measurable_fst measurable_snd]
+  · rintro rfl
+    rw [h0,h1]
+    constructor <;> field_simp <;> ring
+  · rintro ⟨hu,hv⟩
+    ext i
+    fin_cases i
+    · change cross a b v 0 = z 0
+      rw [h0,hu,hv]; field_simp; ring
+    · change cross a b v 1 = z 1
+      rw [h1,hu,hv]; field_simp; ring
+private lemma det_cross (a b : Bool) : (crossM a b).det = -1/(slope a+slope b) := by
+  have h := add_pos (spos a) (spos b)
+  simp [crossM,Matrix.det_fin_two]
+  field_simp
+  ring
+private def window : Set Plane := Metric.ball 0 (1/16)
+private def segment : Set ℝ := Ioc (-1/4) (1/4)
+private def square : Set Plane := {v | v 0 ∈ segment ∧ v 1 ∈ segment}
+private lemma cross_in (a b : Bool) {v : Plane} (hv : cross a b v ∈ window) : v ∈ square := by
+  let z := cross a b v
+  have hz : ‖z‖ < 1/16 := by simpa [window,Metric.mem_ball,dist_zero_right] using hv
+  have hzi (i : Fin 2) : |z i| < 1/16 := (norm_le_pi_norm z i).trans_lt hz
+  have hua := (cross_spec a b v z).mp rfl
+  have small (c : Bool) : |slope c * z 0| < 2*(1/16) := by
+    rw [abs_mul,abs_of_pos (spos c)]
+    exact mul_lt_mul_of_le_of_lt_of_nonneg_of_pos (sle c) (hzi 0) (abs_nonneg _) (by norm_num)
+  have h1 := abs_lt.mp (hzi 1)
+  have ha := abs_lt.mp (small a)
+  have hb := abs_lt.mp (small b)
+  change v 0 ∈ Ioc _ _ ∧ v 1 ∈ Ioc _ _
+  rw [hua.1,hua.2]
+  constructor <;> constructor <;> linarith
+private noncomputable def raw (xy : I × I) : Plane :=
+  cross (enc.symm xy.1).1 (enc.symm xy.2).1 ![(enc.symm xy.1).2,(enc.symm xy.2).2]
+private noncomputable def Z (xy : I × I) : I := code (raw xy)
+private lemma raw_meas : Measurable raw := by
+  let a (x : I × I) := (enc.symm x.1).1
+  let b (x : I × I) := (enc.symm x.2).1
+  let v (x : I × I) : Plane := ![(enc.symm x.1).2,(enc.symm x.2).2]
+  have ha : Measurable a := measurable_fst.comp (enc.symm.measurable.comp measurable_fst)
+  have hb : Measurable b := measurable_fst.comp (enc.symm.measurable.comp measurable_snd)
+  have hv : Measurable v := measurable_pi_lambda _ (fun i => by fin_cases i <;>
+    first | exact measurable_snd.comp (enc.symm.measurable.comp measurable_fst) | exact measurable_snd.comp (enc.symm.measurable.comp measurable_snd))
+  have ht (u w : Bool) : Measurable (fun x : I × I => cross u w (v x)) := (cross_meas u w).comp hv
+  have he : raw = fun x => if a x then (if b x then cross true true (v x) else cross true false (v x)) else
+      if b x then cross false true (v x) else cross false false (v x) := by
+    funext x
+    change cross (a x) (b x) (v x) = _
+    cases a x <;> cases b x <;> rfl
+  rw [he]
+  exact Measurable.ite (ha (measurableSet_singleton true)) (Measurable.ite (hb (measurableSet_singleton true)) (ht _ _) (ht _ _))
+    (Measurable.ite (hb (measurableSet_singleton true)) (ht _ _) (ht _ _))
+private lemma zrect : rectangular Z := by
+  intro w
+  let z := code.symm w
+  let A : Set I := {x | (enc.symm x).2 = z 1-slope (enc.symm x).1 * z 0}
+  let B : Set I := {x | (enc.symm x).2 = z 1+slope (enc.symm x).1 * z 0}
+  have hsl : Measurable fun x : I => slope (enc.symm x).1 :=
+    (Measurable.of_discrete (f:=slope)).comp (measurable_fst.comp enc.symm.measurable)
+  refine ⟨A,B,measurableSet_eq_fun (measurable_snd.comp enc.symm.measurable) (measurable_const.sub (hsl.mul_const _)),
+    measurableSet_eq_fun (measurable_snd.comp enc.symm.measurable) (measurable_const.add (hsl.mul_const _)),?_⟩
+  ext xy
+  change code (raw xy) = w ↔ _
+  rw [show code (raw xy) = w ↔ raw xy = z from code.toEquiv.eq_symm_apply.symm]
+  exact cross_spec _ _ _ _
+end OMA.S_mo_445082
+namespace OMA.S_mo_445082
+open Set MeasureTheory Matrix
+open scoped ENNReal
+private noncomputable def ν : Measure ℝ := volume.restrict segment
+private instance : IsFiniteMeasure ν := by
+  refine ⟨?_⟩
+  simp [ν,segment,Real.volume_Ioc]
+private noncomputable def piece (a : Bool) (u : ℝ) : I := enc (a,u)
+private lemma piece_meas (a : Bool) : Measurable (piece a) :=
+  enc.measurable.comp (measurable_const.prodMk measurable_id)
+private noncomputable def onLines (a : Bool) : Measure I := ν.map (piece a)
+private noncomputable def M : Measure I := onLines false + onLines true
+private instance (a : Bool) : IsFiniteMeasure (onLines a) := by unfold onLines; infer_instance
+private instance : IsProbabilityMeasure M := by
+  refine ⟨?_⟩
+  simp only [M,Measure.add_apply,onLines,Measure.map_apply (piece_meas _) MeasurableSet.univ,preimage_univ,
+    ν,Measure.restrict_apply_univ,segment,Real.volume_Ioc]
+  norm_num [←ENNReal.ofReal_add]
+private noncomputable def tag (x : I) : Bool := (enc.symm x).1
+private lemma tag_meas : Measurable tag := measurable_fst.comp enc.symm.measurable
+private def tests (q : Bool → Bool → Bool) : Set (I × I) := {w | q (tag w.1) (tag w.2)=true}
+private lemma tests_meas (q : Bool → Bool → Bool) : MeasurableSet (tests q) := by
+  apply (Measurable.of_discrete (f:=fun ab : Bool × Bool => q ab.1 ab.2)).comp
+    ((tag_meas.comp measurable_fst).prodMk (tag_meas.comp measurable_snd)) (measurableSet_singleton true)
+private lemma branch (a b : Bool) (H : Set Plane) (hH : MeasurableSet H) (hsub : H ⊆ window) :
+    (ν.prod ν) ((fun uv : ℝ × ℝ => cross a b ![uv.1,uv.2]) ⁻¹' H) =
+      ENNReal.ofReal (slope a+slope b) * volume H := by
+  let k : ℝ × ℝ → Plane := fun uv => cross a b ![uv.1,uv.2]
+  have hk : Measurable k := (cross_meas _ _).comp MeasurableEquiv.finTwoArrow.symm.measurable
+  change ν.prod ν (k ⁻¹' H) = _
+  rw [ν,Measure.prod_restrict,Measure.restrict_apply (hk hH)]
+  have hsub' : k ⁻¹' H ⊆ segment ×ˢ segment := by
+    intro v hv
+    exact cross_in a b (v:=![v.1,v.2]) (hsub hv)
+  rw [inter_eq_left.mpr hsub']
+  change (volume : Measure (ℝ × ℝ)) (k ⁻¹' H) = _
+  rw [←(volume_preserving_finTwoArrow ℝ).map_eq, Measure.map_apply MeasurableEquiv.finTwoArrow.measurable (hk hH)]
+  have he : (MeasurableEquiv.finTwoArrow ⁻¹' (k ⁻¹' H)) = cross a b ⁻¹' H := by
+    ext v
+    change cross a b ![v 0,v 1] ∈ H ↔ cross a b v ∈ H
+    rw [show ![v 0,v 1] = v from funext (fun i => by fin_cases i <;> rfl)]
+  rw [he,←Measure.map_apply (cross_meas _ _) hH]
+  have hd := add_pos (spos a) (spos b)
+  have dm : (crossM a b).det ≠ 0 := by rw [det_cross]; positivity
+  change (volume.map ((crossM a b).toLin')) H = _
+  rw [Real.map_matrix_volume_pi_eq_smul_volume_pi dm,Measure.smul_apply,smul_eq_mul,det_cross]
+  congr 2
+  rw [inv_div,div_neg,div_one,abs_neg,abs_of_pos hd]
+private lemma cell (a b : Bool) (q : Bool → Bool → Bool) (H : Set Plane) (hH : MeasurableSet H) (hsub : H ⊆ window) :
+    ((onLines a).prod (onLines b)).real ((raw ⁻¹' H) ∩ tests q) = (if q a b then slope a+slope b else 0)*volume.real H := by
+  classical
+  unfold Measure.real onLines
+  rw [Measure.map_prod_map _ _ (piece_meas _) (piece_meas _),
+    Measure.map_apply ((piece_meas _).prodMap (piece_meas _)) ((raw_meas hH).inter (tests_meas _))]
+  have he : Prod.map (piece a) (piece b) ⁻¹' ((raw ⁻¹' H) ∩ tests q) =
+      if q a b then (fun uv : ℝ × ℝ => cross a b ![uv.1,uv.2]) ⁻¹' H else ∅ := by
+    ext v
+    cases hq : q a b <;> simp [tests,raw,tag,piece,hq]
+  rw [he]
+  cases hq : q a b
+  · simp
+  · simp only [if_true]
+    rw [branch _ _ _ hH hsub, ENNReal.toReal_mul, ENNReal.toReal_ofReal (add_pos (spos _) (spos _)).le]
+private lemma total (q : Bool → Bool → Bool) (H : Set Plane) (hH : MeasurableSet H) (hsub : H ⊆ window) :
+    (M.prod M).real ((raw ⁻¹' H) ∩ tests q) =
+    ((if q false false then 2 else 0)+(if q false true then 3 else 0)+
+      (if q true false then 3 else 0)+(if q true true then 4 else 0):ℝ)*volume.real H := by
+  simp only [M, Measure.add_prod, Measure.prod_add]
+  simp (disch := finiteness) only [measureReal_add_apply]
+  rw [cell false false q H hH hsub, cell false true q H hH hsub, cell true false q H hH hsub,cell true true q H hH hsub]
+  cases q false false <;> cases q false true <;> cases q true false <;> cases q true true <;> norm_num [slope] <;> ring
+end OMA.S_mo_445082
+namespace OMA.S_mo_445082
+open MeasureTheory Set Filter
+open scoped ENNReal
+private lemma local_cond {Ω T : Type*} [mΩ : MeasurableSpace Ω] [mT : MeasurableSpace T]
+    (μ : Measure Ω) [IsProbabilityMeasure μ] (f : Ω → T) (hf : Measurable f)
+    (W : Set T) (hW : MeasurableSet W) (A : Set Ω) (hA : MeasurableSet A) (c : ℝ)
+    (h : ∀ H : Set T, MeasurableSet H → H ⊆ W → μ.real (f ⁻¹' H ∩ A) = c*μ.real (f ⁻¹' H)) :
+    ∀ᵐ ω ∂μ, f ω ∈ W → μ[A.indicator (fun _ => (1:ℝ)) | MeasurableSpace.comap f mT] ω = c := by
+  classical
+  let m := MeasurableSpace.comap f mT
+  let E := f ⁻¹' W
+  have hm : m ≤ mΩ := hf.comap_le
+  have he : MeasurableSet[m] E := ⟨W,hW,rfl⟩
+  let g := A.indicator (fun _ => (1:ℝ))
+  have hint : Integrable g μ := (integrable_const _).indicator hA
+  have had : (E.indicator fun _ => c) =ᵐ[μ] μ[E.indicator g | m] := by
+    apply ae_eq_condExp_of_forall_setIntegral_eq hm (hint.indicator (hm _ he))
+    · intro s _ _
+      exact ((integrable_const _).indicator (hm _ he)).integrableOn
+    · intro s hs _
+      obtain ⟨H,hH,rfl⟩ := MeasurableSpace.measurableSet_comap.mp hs
+      rw [setIntegral_indicator (hm _ he),setIntegral_indicator (hm _ he)]
+      change (∫ _ in (f ⁻¹' H) ∩ (f ⁻¹' W), c ∂μ) = ∫ x in (f ⁻¹' H) ∩ (f ⁻¹' W), A.indicator (fun _ => (1:ℝ)) x ∂μ
+      rw [setIntegral_indicator hA,setIntegral_const,setIntegral_const,← preimage_inter,h (H ∩ W) (hH.inter hW) inter_subset_right]
+      simp [mul_comm]
+    · exact (measurable_const.indicator he).aestronglyMeasurable
+  have heq := had.trans (condExp_indicator hint he)
+  filter_upwards [heq] with ω hω
+  intro hw
+  have hw' : ω ∈ E := hw
+  simpa [hw'] using hω.symm
+end OMA.S_mo_445082
+namespace OMA.S_mo_445082
+open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal
+private lemma fibre_cond {Ω T : Type*} [mΩ : MeasurableSpace Ω] [mT : MeasurableSpace T]
+    [MeasurableSingletonClass T] (μ : Measure Ω) [IsProbabilityMeasure μ] (f : Ω → T)
+    (hf : Measurable f) (z : T) (A : Set Ω) (hA : MeasurableSet A) :
+    ∀ᵐ ω ∂μ, f ω = z → μ[A.indicator (fun _ => (1:ℝ)) | MeasurableSpace.comap f mT] ω =
+      μ.real (f ⁻¹' {z} ∩ A) / μ.real (f ⁻¹' {z}) := by
+  apply local_cond μ f hf {z} (measurableSet_singleton _) A hA _
+  intro H _ hsub
+  rcases subset_singleton_iff_eq.mp hsub with rfl|rfl
+  · simp
+  · by_cases hz : μ.real (f ⁻¹' {z}) = 0
+    · have ha : μ.real (f ⁻¹' {z} ∩ A) ≤ 0 := hz ▸ (measureReal_mono (μ:=μ) (inter_subset_left : f ⁻¹' {z} ∩ A ⊆ f ⁻¹' {z}))
+      simp [hz,le_antisymm ha measureReal_nonneg]
+    · field_simp
+private lemma countable_suffices (f : I × I → I) (hf : Measurable f) (hc : (range f).Countable)
+    (hr : rectangular f) (μ ν : Measure I) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    CondIndepFun (MeasurableSpace.comap f inferInstance) hf.comap_le
+      (Prod.fst : I × I → I) Prod.snd (μ.prod ν) := by
+  classical
+  apply (condIndepFun_iff_condExp_inter_preimage_eq_mul measurable_fst measurable_snd).mpr
   intro A B hA hB
+  let X : Set (I × I) := Prod.fst ⁻¹' A
+  let Y : Set (I × I) := Prod.snd ⁻¹' B
+  have hc' (E : Set (I × I)) (hE : MeasurableSet E) :
+      ∀ᵐ ω ∂μ.prod ν, (μ.prod ν)[E.indicator (fun _ => (1:ℝ)) | MeasurableSpace.comap f inferInstance] ω =
+        (μ.prod ν).real (f ⁻¹' {f ω} ∩ E)/(μ.prod ν).real (f ⁻¹' {f ω}) := by
+    have hall := (ae_ball_iff hc).mpr (fun z _ => fibre_cond (μ.prod ν) f hf z E hE)
+    filter_upwards [hall] with ω hω
+    exact hω (f ω) (mem_range_self _) rfl
+  filter_upwards [hc' X (measurable_fst hA),hc' Y (measurable_snd hB),hc' (X ∩ Y) ((measurable_fst hA).inter (measurable_snd hB))] with ω hx hy hxy
+  change _ = (μ.prod ν)[X.indicator (fun _ => (1:ℝ)) | _] ω * (μ.prod ν)[Y.indicator (fun _ => (1:ℝ)) | _] ω
+  rw [hx,hy]; apply hxy.trans
+  obtain ⟨S,T,_,_,he⟩ := hr (f ω)
+  rw [he]
+  have ha : (S ×ˢ T) ∩ X = (S ∩ A) ×ˢ T := by ext x; simp [X,and_assoc,and_comm]
+  have hb : (S ×ˢ T) ∩ Y = S ×ˢ (T ∩ B) := by ext x; simp [Y,and_left_comm,and_comm]
+  have hab : (S ×ˢ T) ∩ (X ∩ Y) = (S ∩ A) ×ˢ (T ∩ B) := by ext x; simp [X,Y,and_assoc,and_left_comm,and_comm]
+  rw [ha,hb,hab]
+  simp only [measureReal_prod_prod]
+  by_cases hS : μ.real S = 0 <;> by_cases hT : ν.real T = 0
+  all_goals first | simp [hS,hT] | field_simp
+end OMA.S_mo_445082
+namespace OMA.S_mo_445082
+open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal
+private noncomputable def coins (a b : I) : Measure I := (1/2:ℝ≥0∞) • (Measure.dirac a + Measure.dirac b)
+private instance (a b : I) : IsProbabilityMeasure (coins a b) := by
+  refine ⟨?_⟩
+  simp [coins,Measure.smul_apply,smul_eq_mul,Measure.add_apply]
+  exact ENNReal.inv_two_add_inv_two
+private lemma charged (a b : I) (x : I) (hx : x=a ∨ x=b) : 0 < (coins a b) {x} := by
+  simp only [coins,Measure.smul_apply,smul_eq_mul,Measure.add_apply]
+  apply ENNReal.mul_pos (by norm_num)
+  rcases hx with rfl|rfl
+  · rw [Measure.dirac_apply_of_mem (mem_singleton x)]
+    positivity
+  · rw [Measure.dirac_apply_of_mem (mem_singleton x)]
+    positivity
+private lemma atom_real {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
+    {x : Ω} (hx : 0 < μ {x}) (S : Set Ω) (h : x ∈ S) : 0 < μ.real S := by
+  apply ENNReal.toReal_pos (hx.trans_le (measure_mono (singleton_subset_iff.mpr h))).ne' (measure_ne_top _ _)
+private lemma ae_at_atom {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) {x : Ω} (hx : 0 < μ {x})
+    {P : Ω → Prop} (hp : ∀ᵐ ω ∂μ, P ω) : P x := by
+  by_contra hn
+  exact hx.ne' (measure_mono_null (singleton_subset_iff.mpr hn) (ae_iff.mp hp))
+private lemma complete_corner (f : I × I → I) (hf : Measurable f) (hp : preserves f hf)
+    (x y u v z : I) (hxy : f (x,y) = z) (huv : f (u,v) = z) : f (x,v)=z := by
+  classical
+  let μ := coins x u
+  let ν := coins y v
   let P := μ.prod ν
-  have hprod : Prod.fst ⁻¹' A ∩ Prod.snd ⁻¹' B = A ×ˢ B := by ext ⟨x, y⟩; rfl
-  rw [hprod]
-  have h1 := fiberMass_ae_eq_condExp P f hf hrc (A ×ˢ B) (hA.prod hB)
-  have h2 := fiberMass_ae_eq_condExp P f hf hrc (Prod.fst ⁻¹' A) (measurable_fst hA)
-  have h3 := fiberMass_ae_eq_condExp P f hf hrc (Prod.snd ⁻¹' B) (measurable_snd hB)
-  filter_upwards [h1, h2, h3] with ω hω1 hω2 hω3
-  rw [← hω1, ← hω2, ← hω3]
-  obtain ⟨Az, Bz, _, _, hF⟩ := hrect (f ω)
-  have hF_AB : f ⁻¹' {f ω} ∩ (A ×ˢ B) = (Az ∩ A) ×ˢ (Bz ∩ B) := by
-    rw [hF, Set.prod_inter_prod]
-  have hF_A : f ⁻¹' {f ω} ∩ (Prod.fst ⁻¹' A) = (Az ∩ A) ×ˢ Bz := by
-    rw [hF]
-    ext ⟨x, y⟩
-    simp only [Set.mem_inter_iff, Set.mem_prod, Set.mem_preimage]
-    tauto
-  have hF_B : f ⁻¹' {f ω} ∩ (Prod.snd ⁻¹' B) = Az ×ˢ (Bz ∩ B) := by
-    rw [hF]
-    ext ⟨x, y⟩
-    simp only [Set.mem_inter_iff, Set.mem_prod, Set.mem_preimage]
-    tauto
-  have hreal_prod : ∀ (X Y : Set I), P.real (X ×ˢ Y) = μ.real X * ν.real Y := by
-    intro X Y
-    simp [P, Measure.real, Measure.prod_prod, ENNReal.toReal_mul]
-  rw [hF_AB, hF_A, hF_B, hF, hreal_prod, hreal_prod, hreal_prod, hreal_prod]
-  by_cases hμ0 : μ.real Az = 0
-  · simp [hμ0]
-  by_cases hν0 : ν.real Bz = 0
-  · simp [hν0]
-  field_simp [hμ0, hν0]
-
-/-! Part 4: Counterexample with rectangular Borel fibres under uniform inputs -/
-
-private noncomputable def ceSquash (t : ℝ) : ℝ := t / (4 * (1 + |t|))
-
-private lemma ceSquash_abs_lt (t : ℝ) : |ceSquash t| < 1 / 4 := by
-  have hden : 0 < 4 * (1 + |t|) := by positivity
-  have hnum : |t| < 1 + |t| := by linarith
-  rw [ceSquash, abs_div, abs_of_pos hden, div_lt_iff₀ hden]
-  linarith
-
-private lemma ceSquash_bounds (t : ℝ) : -(1 / 4 : ℝ) < ceSquash t ∧ ceSquash t < 1 / 4 :=
-  abs_lt.mp (ceSquash_abs_lt t)
-
-private lemma ceSquash_injective : Function.Injective ceSquash := by
-  intro t₁ t₂ h
-  have hd1 : (0 : ℝ) < 4 * (1 + |t₁|) := by positivity
-  have hd2 : (0 : ℝ) < 4 * (1 + |t₂|) := by positivity
-  have hmul : t₁ * (4 * (1 + |t₂|)) = t₂ * (4 * (1 + |t₁|)) := by
-    have := congrArg (fun x => x * (4 * (1 + |t₁|)) * (4 * (1 + |t₂|))) h
-    dsimp [ceSquash] at this
-    field_simp [hd1.ne', hd2.ne'] at this
-    linarith
-  have hmul' : t₁ * (1 + |t₂|) = t₂ * (1 + |t₁|) := by linarith
-  rcases le_or_gt 0 t₁ with h1 | h1 <;> rcases le_or_gt 0 t₂ with h2 | h2
-  · rw [abs_of_nonneg h1, abs_of_nonneg h2] at hmul'
-    linarith
-  · have hl : 0 ≤ t₁ * (1 + |t₂|) := by positivity
-    have hr : t₂ * (1 + |t₁|) < 0 := mul_neg_of_neg_of_pos h2 (by positivity)
-    linarith
-  · have hl : t₁ * (1 + |t₂|) < 0 := mul_neg_of_neg_of_pos h1 (by positivity)
-    have hr : 0 ≤ t₂ * (1 + |t₁|) := by positivity
-    linarith
-  · rw [abs_of_neg h1, abs_of_neg h2] at hmul'
-    linarith
-
-private lemma ceSquash_measurable : Measurable ceSquash :=
-  measurable_id.div ((measurable_const.add continuous_abs.measurable).const_mul 4)
-
-private lemma not_countable_real_type : ¬ Countable ℝ := fun _ =>
-  Cardinal.not_countable_real (Set.to_countable _)
-
-private lemma not_countable_real_prod_real : ¬ Countable (ℝ × ℝ) := fun _ =>
-  not_countable_real_type (Function.Injective.countable (f := fun x : ℝ => (x, x))
-    (fun _ _ hxy => (Prod.mk.inj hxy).1))
-
-private lemma not_countable_I_prod_I : ¬ Countable (I × I) := by
-  intro _
-  have hcI : Countable I := Function.Injective.countable (f := fun x : I => (x, x))
-    (fun _ _ hxy => (Prod.mk.inj hxy).1)
-  have hinj : Function.Injective (fun t : ℝ =>
-      (⟨1 / 4 + ceSquash t, ⟨by linarith [(ceSquash_bounds t).1],
-        by linarith [(ceSquash_bounds t).2]⟩⟩ : I)) := by
-    intro t₁ t₂ h
-    have hval : 1 / 4 + ceSquash t₁ = 1 / 4 + ceSquash t₂ := congrArg Subtype.val h
-    exact ceSquash_injective (by linarith)
-  exact not_countable_real_type (Function.Injective.countable hinj)
-
-private noncomputable def ceEmbLeft : ℝ × ℝ → I := fun p =>
-  let t := PolishSpace.measurableEquivOfNotCountable not_countable_real_prod_real
-    not_countable_real_type p
-  ⟨1 / 4 + ceSquash t, ⟨by linarith [(ceSquash_bounds t).1],
-    by linarith [(ceSquash_bounds t).2]⟩⟩
-
-private noncomputable def ceEmbRight : I × I → I := fun p =>
-  let t := PolishSpace.measurableEquivOfNotCountable not_countable_I_prod_I
-    not_countable_real_type p
-  ⟨3 / 4 + ceSquash t, ⟨by linarith [(ceSquash_bounds t).1],
-    by linarith [(ceSquash_bounds t).2]⟩⟩
-
-private lemma ceEmbLeft_lt_half (p : ℝ × ℝ) : (ceEmbLeft p : ℝ) < 1 / 2 := by
-  dsimp [ceEmbLeft]
-  linarith [(ceSquash_bounds
-    (PolishSpace.measurableEquivOfNotCountable not_countable_real_prod_real
-      not_countable_real_type p)).2]
-
-private lemma half_lt_ceEmbRight (p : I × I) : (1 / 2 : ℝ) < (ceEmbRight p : ℝ) := by
-  dsimp [ceEmbRight]
-  linarith [(ceSquash_bounds
-    (PolishSpace.measurableEquivOfNotCountable not_countable_I_prod_I
-      not_countable_real_type p)).1]
-
-private lemma ceEmbLeft_injective : Function.Injective ceEmbLeft := by
-  intro p₁ p₂ h
-  have hval : 1 / 4 + ceSquash (PolishSpace.measurableEquivOfNotCountable
-      not_countable_real_prod_real not_countable_real_type p₁) =
-    1 / 4 + ceSquash (PolishSpace.measurableEquivOfNotCountable
-      not_countable_real_prod_real not_countable_real_type p₂) := congrArg Subtype.val h
-  exact (PolishSpace.measurableEquivOfNotCountable not_countable_real_prod_real
-    not_countable_real_type).injective (ceSquash_injective (by linarith))
-
-private lemma ceEmbRight_injective : Function.Injective ceEmbRight := by
-  intro p₁ p₂ h
-  have hval : 3 / 4 + ceSquash (PolishSpace.measurableEquivOfNotCountable
-      not_countable_I_prod_I not_countable_real_type p₁) =
-    3 / 4 + ceSquash (PolishSpace.measurableEquivOfNotCountable
-      not_countable_I_prod_I not_countable_real_type p₂) := congrArg Subtype.val h
-  exact (PolishSpace.measurableEquivOfNotCountable not_countable_I_prod_I
-    not_countable_real_type).injective (ceSquash_injective (by linarith))
-
-private lemma ceEmbLeft_measurable : Measurable ceEmbLeft := by
-  refine Measurable.subtype_mk ?_
-  exact measurable_const.add (ceSquash_measurable.comp
-    (PolishSpace.measurableEquivOfNotCountable not_countable_real_prod_real
-      not_countable_real_type).measurable)
-
-private lemma ceEmbRight_measurable : Measurable ceEmbRight := by
-  refine Measurable.subtype_mk ?_
-  exact measurable_const.add (ceSquash_measurable.comp
-    (PolishSpace.measurableEquivOfNotCountable not_countable_I_prod_I
-      not_countable_real_type).measurable)
-
-private def ceU : Set (ℝ × ℝ) := Set.Ioo (0 : ℝ) (1 / 8) ×ˢ Set.Ioo (0 : ℝ) (1 / 8)
-
-private def ceG00 (p : I × I) : ℝ × ℝ := (p.1.1, p.2.1)
-private noncomputable def ceG01 (p : I × I) : ℝ × ℝ := (p.1.1, (p.2.1 - 1 / 2 - p.1.1) / 2)
-private noncomputable def ceG10 (p : I × I) : ℝ × ℝ := (p.1.1 - 1 / 2 - p.2.1, p.2.1)
-private noncomputable def ceG11 (p : I × I) : ℝ × ℝ := (2 * p.1.1 - p.2.1 - 1 / 2, p.2.1 - p.1.1)
-
-private def ceT00 (q : ℝ × ℝ) : ℝ × ℝ := (q.1, q.2)
-private noncomputable def ceT01 (q : ℝ × ℝ) : ℝ × ℝ := (q.1, 1 / 2 + q.1 + 2 * q.2)
-private noncomputable def ceT10 (q : ℝ × ℝ) : ℝ × ℝ := (1 / 2 + q.1 + q.2, q.2)
-private noncomputable def ceT11 (q : ℝ × ℝ) : ℝ × ℝ := (1 / 2 + q.1 + q.2, 1 / 2 + q.1 + 2 * q.2)
-
-private def ceR00 : Set (I × I) := {p | p.1.1 < 1 / 2 ∧ p.2.1 < 1 / 2 ∧ ceG00 p ∈ ceU}
-private def ceR01 : Set (I × I) := {p | p.1.1 < 1 / 2 ∧ 1 / 2 ≤ p.2.1 ∧ ceG01 p ∈ ceU}
-private def ceR10 : Set (I × I) := {p | 1 / 2 ≤ p.1.1 ∧ p.2.1 < 1 / 2 ∧ ceG10 p ∈ ceU}
-private def ceR11 : Set (I × I) := {p | 1 / 2 ≤ p.1.1 ∧ 1 / 2 ≤ p.2.1 ∧ ceG11 p ∈ ceU}
-
-private def ceS : Set (I × I) := ceR00 ∪ ceR01 ∪ ceR10 ∪ ceR11
-
-private lemma ceU_measurable : MeasurableSet ceU :=
-  measurableSet_Ioo.prod measurableSet_Ioo
-
-private lemma ceG00_measurable : Measurable ceG00 :=
-  (measurable_subtype_coe.comp measurable_fst).prodMk (measurable_subtype_coe.comp measurable_snd)
-
-private lemma ceG01_measurable : Measurable ceG01 := by
-  have hx : Measurable fun p : I × I => (p.1 : ℝ) := measurable_subtype_coe.comp measurable_fst
-  have hy : Measurable fun p : I × I => (p.2 : ℝ) := measurable_subtype_coe.comp measurable_snd
-  exact hx.prodMk (((hy.sub measurable_const).sub hx).div_const 2)
-
-private lemma ceG10_measurable : Measurable ceG10 := by
-  have hx : Measurable fun p : I × I => (p.1 : ℝ) := measurable_subtype_coe.comp measurable_fst
-  have hy : Measurable fun p : I × I => (p.2 : ℝ) := measurable_subtype_coe.comp measurable_snd
-  exact ((hx.sub measurable_const).sub hy).prodMk hy
-
-private lemma ceG11_measurable : Measurable ceG11 := by
-  have hx : Measurable fun p : I × I => (p.1 : ℝ) := measurable_subtype_coe.comp measurable_fst
-  have hy : Measurable fun p : I × I => (p.2 : ℝ) := measurable_subtype_coe.comp measurable_snd
-  exact (((hx.const_mul 2).sub hy).sub measurable_const).prodMk (hy.sub hx)
-
-private lemma ceR00_measurable : MeasurableSet ceR00 := by
-  have hx : Measurable fun p : I × I => (p.1 : ℝ) := measurable_subtype_coe.comp measurable_fst
-  have hy : Measurable fun p : I × I => (p.2 : ℝ) := measurable_subtype_coe.comp measurable_snd
-  exact (hx measurableSet_Iio).inter ((hy measurableSet_Iio).inter (ceG00_measurable ceU_measurable))
-
-private lemma ceR01_measurable : MeasurableSet ceR01 := by
-  have hx : Measurable fun p : I × I => (p.1 : ℝ) := measurable_subtype_coe.comp measurable_fst
-  have hy : Measurable fun p : I × I => (p.2 : ℝ) := measurable_subtype_coe.comp measurable_snd
-  exact (hx measurableSet_Iio).inter ((hy measurableSet_Ici).inter (ceG01_measurable ceU_measurable))
-
-private lemma ceR10_measurable : MeasurableSet ceR10 := by
-  have hx : Measurable fun p : I × I => (p.1 : ℝ) := measurable_subtype_coe.comp measurable_fst
-  have hy : Measurable fun p : I × I => (p.2 : ℝ) := measurable_subtype_coe.comp measurable_snd
-  exact (hx measurableSet_Ici).inter ((hy measurableSet_Iio).inter (ceG10_measurable ceU_measurable))
-
-private lemma ceR11_measurable : MeasurableSet ceR11 := by
-  have hx : Measurable fun p : I × I => (p.1 : ℝ) := measurable_subtype_coe.comp measurable_fst
-  have hy : Measurable fun p : I × I => (p.2 : ℝ) := measurable_subtype_coe.comp measurable_snd
-  exact (hx measurableSet_Ici).inter ((hy measurableSet_Ici).inter (ceG11_measurable ceU_measurable))
-
-private noncomputable def ceF (p : I × I) : I := by
-  classical
-  exact if p ∈ ceR00 then ceEmbLeft (ceG00 p)
-    else if p ∈ ceR01 then ceEmbLeft (ceG01 p)
-    else if p ∈ ceR10 then ceEmbLeft (ceG10 p)
-    else if p ∈ ceR11 then ceEmbLeft (ceG11 p)
-    else ceEmbRight p
-
-private lemma ceF_measurable : Measurable ceF := by
-  classical
-  unfold ceF
-  exact (ceEmbLeft_measurable.comp ceG00_measurable).ite ceR00_measurable
-    ((ceEmbLeft_measurable.comp ceG01_measurable).ite ceR01_measurable
-      ((ceEmbLeft_measurable.comp ceG10_measurable).ite ceR10_measurable
-        ((ceEmbLeft_measurable.comp ceG11_measurable).ite ceR11_measurable ceEmbRight_measurable)))
-
-private lemma ceR_disj00_01 : Disjoint ceR00 ceR01 :=
-  Set.disjoint_left.mpr fun _ h1 h2 => not_lt_of_ge h2.2.1 h1.2.1
-
-private lemma ceR_disj00_10 : Disjoint ceR00 ceR10 :=
-  Set.disjoint_left.mpr fun _ h1 h2 => not_lt_of_ge h2.1 h1.1
-
-private lemma ceR_disj00_11 : Disjoint ceR00 ceR11 :=
-  Set.disjoint_left.mpr fun _ h1 h2 => not_lt_of_ge h2.1 h1.1
-
-private lemma ceR_disj01_10 : Disjoint ceR01 ceR10 :=
-  Set.disjoint_left.mpr fun _ h1 h2 => not_lt_of_ge h2.1 h1.1
-
-private lemma ceR_disj01_11 : Disjoint ceR01 ceR11 :=
-  Set.disjoint_left.mpr fun _ h1 h2 => not_lt_of_ge h2.1 h1.1
-
-private lemma ceR_disj10_11 : Disjoint ceR10 ceR11 :=
-  Set.disjoint_left.mpr fun _ h1 h2 => not_lt_of_ge h2.2.1 h1.2.1
-
-private lemma ceF_on_R00 {p : I × I} (hp : p ∈ ceR00) : ceF p = ceEmbLeft (ceG00 p) := by
-  classical simp [ceF, hp]
-
-private lemma ceF_on_R01 {p : I × I} (hp : p ∈ ceR01) : ceF p = ceEmbLeft (ceG01 p) := by
-  classical
-  have h00 : p ∉ ceR00 := Set.disjoint_right.mp ceR_disj00_01 hp
-  simp [ceF, h00, hp]
-
-private lemma ceF_on_R10 {p : I × I} (hp : p ∈ ceR10) : ceF p = ceEmbLeft (ceG10 p) := by
-  classical
-  have h00 : p ∉ ceR00 := Set.disjoint_right.mp ceR_disj00_10 hp
-  have h01 : p ∉ ceR01 := Set.disjoint_right.mp ceR_disj01_10 hp
-  simp [ceF, h00, h01, hp]
-
-private lemma ceF_on_R11 {p : I × I} (hp : p ∈ ceR11) : ceF p = ceEmbLeft (ceG11 p) := by
-  classical
-  have h00 : p ∉ ceR00 := Set.disjoint_right.mp ceR_disj00_11 hp
-  have h01 : p ∉ ceR01 := Set.disjoint_right.mp ceR_disj01_11 hp
-  have h10 : p ∉ ceR10 := Set.disjoint_right.mp ceR_disj10_11 hp
-  simp [ceF, h00, h01, h10, hp]
-
-private lemma ceF_not_S {p : I × I} (hp : p ∉ ceS) : ceF p = ceEmbRight p := by
-  classical
-  simp only [ceS, Set.mem_union, not_or] at hp
-  simp [ceF, hp.1.1.1, hp.1.1.2, hp.1.2, hp.2]
-
-private lemma ceS_eq_preimage : ceS = ceF ⁻¹' {z : I | (z : ℝ) < 1 / 2} := by
-  ext p
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-  by_cases hp : p ∈ ceS
-  · refine ⟨fun _ => ?_, fun _ => hp⟩
-    rcases hp with ((h | h) | h) | h
-    · rw [ceF_on_R00 h]; exact ceEmbLeft_lt_half _
-    · rw [ceF_on_R01 h]; exact ceEmbLeft_lt_half _
-    · rw [ceF_on_R10 h]; exact ceEmbLeft_lt_half _
-    · rw [ceF_on_R11 h]; exact ceEmbLeft_lt_half _
-  · refine ⟨fun h => absurd h hp, fun hlt => ?_⟩
-    rw [ceF_not_S hp] at hlt
-    exact absurd hlt (not_lt_of_gt (half_lt_ceEmbRight p))
-
-private lemma ceF_rectangular : rectangular ceF := by
+  let A : Set (I × I) := Prod.fst ⁻¹' {x}
+  let B : Set (I × I) := Prod.snd ⁻¹' {v}
+  let E := f ⁻¹' {z}
+  have hA : MeasurableSet A := measurable_fst (measurableSet_singleton _)
+  have hB : MeasurableSet B := measurable_snd (measurableSet_singleton _)
+  have h₁ : 0 < P {(x,y)} := by
+    rw [←singleton_prod_singleton,Measure.prod_prod]
+    exact ENNReal.mul_pos (charged x u x (Or.inl rfl)).ne' (charged y v y (Or.inl rfl)).ne'
+  have h₂ : 0 < P {(u,v)} := by
+    rw [←singleton_prod_singleton,Measure.prod_prod]
+    exact ENNReal.mul_pos (charged x u u (Or.inr rfl)).ne' (charged y v v (Or.inr rfl)).ne'
+  have hz : 0 < P.real E := atom_real P h₁ E hxy
+  have ha : 0 < P.real (E ∩ A) := atom_real P h₁ _ ⟨hxy,rfl⟩
+  have hb : 0 < P.real (E ∩ B) := atom_real P h₂ _ ⟨huv,rfl⟩
+  have hi := (condIndepFun_iff_condExp_inter_preimage_eq_mul measurable_fst measurable_snd).mp (hp μ ν)
+    {x} {v} (measurableSet_singleton _) (measurableSet_singleton _)
+  have h := ae_at_atom P h₁ hi
+  have ea := ae_at_atom P h₁ (fibre_cond P f hf z A hA)
+  have eb := ae_at_atom P h₁ (fibre_cond P f hf z B hB)
+  have ec := ae_at_atom P h₁ (fibre_cond P f hf z (A∩B) (hA.inter hB))
+  change P[(A∩B).indicator (fun _ => (1:ℝ)) | _] (x,y) = P[A.indicator (fun _ => (1:ℝ)) | _] (x,y) * P[B.indicator (fun _ => (1:ℝ)) | _] (x,y) at h
+  rw [ec hxy,ea hxy,eb hxy] at h
+  by_contra hn
+  have hnil : E ∩ (A ∩ B) = ∅ := by
+    ext w
+    rcases w with ⟨u',v'⟩
+    simp only [mem_inter_iff,mem_empty_iff_false,iff_false]
+    rintro ⟨hf',heu,hev⟩
+    change u'=x at heu
+    change v'=v at hev
+    subst u'; subst v'; exact hn hf'
+  change P.real (E ∩ (A ∩ B))/P.real E = _ at h
+  rw [hnil,measureReal_empty,zero_div] at h
+  exact (mul_pos (div_pos ha hz) (div_pos hb hz)).ne' h.symm
+private lemma required (f : I × I → I) (hf : Measurable f) (hp : preserves f hf) : rectangular f := by
   intro z
-  by_cases hz : (z : ℝ) < 1 / 2
-  · by_cases hex : ∃ q ∈ ceU, ceEmbLeft q = z
-    · rcases hex with ⟨⟨u, v⟩, ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩, hqz⟩
-      let x₀ : I := ⟨u, ⟨hu0.le, by linarith⟩⟩
-      let x₁ : I := ⟨1 / 2 + u + v, ⟨by linarith, by linarith⟩⟩
-      let y₀ : I := ⟨v, ⟨hv0.le, by linarith⟩⟩
-      let y₁ : I := ⟨1 / 2 + u + 2 * v, ⟨by linarith, by linarith⟩⟩
-      refine ⟨{x₀, x₁}, {y₀, y₁}, ?_, ?_, ?_⟩
-      · exact (measurableSet_singleton x₀).union (measurableSet_singleton x₁)
-      · exact (measurableSet_singleton y₀).union (measurableSet_singleton y₁)
-      · ext p
-        simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_prod,
-          Set.mem_insert_iff]
-        constructor
-        · intro hpz
-          have hpS : p ∈ ceS := by
-            rw [ceS_eq_preimage]
-            simpa [hpz] using hz
-          rcases hpS with ((h | h) | h) | h
-          · rw [ceF_on_R00 h, ← hqz] at hpz
-            have hg := ceEmbLeft_injective hpz
-            have hx : p.1 = x₀ := Subtype.ext (congrArg Prod.fst hg)
-            have hy : p.2 = y₀ := Subtype.ext (congrArg Prod.snd hg)
-            exact ⟨Or.inl hx, Or.inl hy⟩
-          · rw [ceF_on_R01 h, ← hqz] at hpz
-            have hg := ceEmbLeft_injective hpz
-            have hg1 : p.1.1 = u := congrArg Prod.fst hg
-            have hg2 : (p.2.1 - 1 / 2 - p.1.1) / 2 = v := congrArg Prod.snd hg
-            have hx : p.1 = x₀ := Subtype.ext hg1
-            have hy : p.2 = y₁ := Subtype.ext (by show p.2.1 = 1 / 2 + u + 2 * v; linarith)
-            exact ⟨Or.inl hx, Or.inr hy⟩
-          · rw [ceF_on_R10 h, ← hqz] at hpz
-            have hg := ceEmbLeft_injective hpz
-            have hg1 : p.1.1 - 1 / 2 - p.2.1 = u := congrArg Prod.fst hg
-            have hg2 : p.2.1 = v := congrArg Prod.snd hg
-            have hx : p.1 = x₁ := Subtype.ext (by show p.1.1 = 1 / 2 + u + v; linarith)
-            have hy : p.2 = y₀ := Subtype.ext hg2
-            exact ⟨Or.inr hx, Or.inl hy⟩
-          · rw [ceF_on_R11 h, ← hqz] at hpz
-            have hg := ceEmbLeft_injective hpz
-            have hg1 : 2 * p.1.1 - p.2.1 - 1 / 2 = u := congrArg Prod.fst hg
-            have hg2 : p.2.1 - p.1.1 = v := congrArg Prod.snd hg
-            have hx : p.1 = x₁ := Subtype.ext (by show p.1.1 = 1 / 2 + u + v; linarith)
-            have hy : p.2 = y₁ := Subtype.ext (by show p.2.1 = 1 / 2 + u + 2 * v; linarith)
-            exact ⟨Or.inr hx, Or.inr hy⟩
-        · rintro ⟨hx | hx, hy | hy⟩
-          · have hp : p = (x₀, y₀) := Prod.ext hx hy
-            subst hp
-            have hR : (x₀, y₀) ∈ ceR00 := by
-              refine ⟨by show u < 1 / 2; linarith, by show v < 1 / 2; linarith, ?_⟩
-              exact ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩
-            rw [ceF_on_R00 hR]
-            exact hqz
-          · have hp : p = (x₀, y₁) := Prod.ext hx hy
-            subst hp
-            have hval : ceG01 (x₀, y₁) = (u, v) := by
-              apply Prod.ext
-              · dsimp [ceG01, x₀, y₁]
-              · dsimp [ceG01, x₀, y₁]; ring
-            have hR : (x₀, y₁) ∈ ceR01 := by
-              refine ⟨by show u < 1 / 2; linarith, by show 1 / 2 ≤ 1 / 2 + u + 2 * v; linarith, ?_⟩
-              rw [hval]
-              exact ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩
-            rw [ceF_on_R01 hR, hval]
-            exact hqz
-          · have hp : p = (x₁, y₀) := Prod.ext hx hy
-            subst hp
-            have hval : ceG10 (x₁, y₀) = (u, v) := by
-              apply Prod.ext
-              · dsimp [ceG10, x₁, y₀]; ring
-              · dsimp [ceG10, x₁, y₀]
-            have hR : (x₁, y₀) ∈ ceR10 := by
-              refine ⟨by show 1 / 2 ≤ 1 / 2 + u + v; linarith, by show v < 1 / 2; linarith, ?_⟩
-              rw [hval]
-              exact ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩
-            rw [ceF_on_R10 hR, hval]
-            exact hqz
-          · have hp : p = (x₁, y₁) := Prod.ext hx hy
-            subst hp
-            have hval : ceG11 (x₁, y₁) = (u, v) := by
-              apply Prod.ext <;> (dsimp [ceG11, x₁, y₁]; ring)
-            have hR : (x₁, y₁) ∈ ceR11 := by
-              refine ⟨by show 1 / 2 ≤ 1 / 2 + u + v; linarith,
-                by show 1 / 2 ≤ 1 / 2 + u + 2 * v; linarith, ?_⟩
-              rw [hval]
-              exact ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩
-            rw [ceF_on_R11 hR, hval]
-            exact hqz
-    · refine ⟨∅, ∅, MeasurableSet.empty, MeasurableSet.empty, ?_⟩
-      ext p
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.empty_prod,
-        Set.mem_empty_iff_false, iff_false]
-      intro hpz
-      have hpS : p ∈ ceS := by
-        rw [ceS_eq_preimage]
-        simpa [hpz] using hz
-      rcases hpS with ((h | h) | h) | h
-      · exact hex ⟨ceG00 p, h.2.2, (ceF_on_R00 h).symm.trans hpz⟩
-      · exact hex ⟨ceG01 p, h.2.2, (ceF_on_R01 h).symm.trans hpz⟩
-      · exact hex ⟨ceG10 p, h.2.2, (ceF_on_R10 h).symm.trans hpz⟩
-      · exact hex ⟨ceG11 p, h.2.2, (ceF_on_R11 h).symm.trans hpz⟩
-  · rcases (ceF ⁻¹' {z}).eq_empty_or_nonempty with hempty | ⟨⟨x₀, y₀⟩, h₀⟩
-    · exact ⟨∅, ∅, MeasurableSet.empty, MeasurableSet.empty, by simp [hempty]⟩
-    · refine ⟨{x₀}, {y₀}, measurableSet_singleton x₀, measurableSet_singleton y₀, ?_⟩
-      ext p
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_prod]
-      have h₀notS : (x₀, y₀) ∉ ceS := by
-        intro hS
-        rw [ceS_eq_preimage] at hS
-        exact hz (by simpa [show ceF (x₀, y₀) = z from h₀] using hS)
-      constructor
-      · intro hpz
-        have hpnotS : p ∉ ceS := by
-          intro hS
-          rw [ceS_eq_preimage] at hS
-          exact hz (by simpa [hpz] using hS)
-        have heq : ceEmbRight p = ceEmbRight (x₀, y₀) := by
-          rw [← ceF_not_S hpnotS, ← ceF_not_S h₀notS, hpz, show ceF (x₀, y₀) = z from h₀]
-        have hp := ceEmbRight_injective heq
-        exact ⟨congrArg Prod.fst hp, congrArg Prod.snd hp⟩
-      · rintro ⟨hx, hy⟩
-        have hp : p = (x₀, y₀) := Prod.ext hx hy
-        simpa [hp] using h₀
-
-private lemma volume_image_affine_prod (a b c d e₁ e₂ : ℝ) (W : Set (ℝ × ℝ)) :
-    volume ((fun p : ℝ × ℝ => (a * p.1 + b * p.2 + e₁, c * p.1 + d * p.2 + e₂)) '' W) =
-      ENNReal.ofReal |a * d - b * c| * volume W := by
-  let φ : (Fin 2 → ℝ) ≃ᵐ ℝ × ℝ := MeasurableEquiv.finTwoArrow
-  let M : Matrix (Fin 2) (Fin 2) ℝ := !![a, b; c, d]
-  let L : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) := Matrix.toLin' M
-  let t : Fin 2 → ℝ := ![e₁, e₂]
-  have hcomp : (fun p : ℝ × ℝ => (a * p.1 + b * p.2 + e₁, c * p.1 + d * p.2 + e₂)) =
-      φ ∘ (fun x => L x + t) ∘ φ.symm := by
-    ext ⟨u, v⟩
-    · simp [φ, L, M, t, Matrix.toLin'_apply, dotProduct, Fin.sum_univ_two]
-    · simp [φ, L, M, t, Matrix.toLin'_apply, dotProduct, Fin.sum_univ_two]
-  have hmp : MeasurePreserving φ volume volume := volume_preserving_finTwoArrow ℝ
-  have hmp_symm : MeasurePreserving φ.symm volume volume := hmp.symm
-  have hvol_img : ∀ s : Set (Fin 2 → ℝ), volume (φ '' s) = volume s := by
-    intro s
-    have hpre : φ.symm ⁻¹' s = φ '' s := by
-      ext y
-      simp only [Set.mem_preimage, Set.mem_image]
-      exact ⟨fun h => ⟨φ.symm y, h, φ.apply_symm_apply y⟩,
-        by rintro ⟨x, hx, rfl⟩; simpa using hx⟩
-    rw [← hpre, hmp_symm.measure_preimage_emb φ.symm.measurableEmbedding]
-  have hvol_symm : ∀ s : Set (ℝ × ℝ), volume (φ.symm '' s) = volume s := by
-    intro s
-    have hpre : φ ⁻¹' s = φ.symm '' s := by
-      ext y
-      simp only [Set.mem_preimage, Set.mem_image]
-      exact ⟨fun h => ⟨φ y, h, φ.symm_apply_apply y⟩,
-        by rintro ⟨x, hx, rfl⟩; simpa using hx⟩
-    rw [← hpre, hmp.measure_preimage_emb φ.measurableEmbedding]
-  rw [hcomp, Set.image_comp, Set.image_comp, hvol_img]
-  have htrans : volume ((fun x => L x + t) '' (φ.symm '' W)) = volume (L '' (φ.symm '' W)) := by
-    have hcomp2 : (fun x => L x + t) = (fun y => y + t) ∘ L := rfl
-    rw [hcomp2, Set.image_comp]
-    simp only [Set.image_add_right, measure_preimage_add_right]
-  rw [htrans, Measure.addHaar_image_linearMap, LinearMap.det_toLin', Matrix.det_fin_two_of, hvol_symm]
-
-private def coeProd : I × I → ℝ × ℝ := fun p => (p.1.1, p.2.1)
-
-private lemma prod_volume_I_eq (K : Set (I × I)) :
-    ((volume : Measure I).prod volume) K = volume (coeProd '' K) := by
-  have hemb : MeasurableEmbedding coeProd :=
-    unitInterval.measurableEmbedding_coe.prodMap unitInterval.measurableEmbedding_coe
-  have hmp : MeasurePreserving coeProd ((volume : Measure I).prod volume)
-      ((volume.restrict I).prod (volume.restrict I)) :=
-    unitInterval.measurePreserving_coe.prod unitInterval.measurePreserving_coe
-  have hpre : coeProd ⁻¹' (coeProd '' K) = K := hemb.injective.preimage_image K
-  have h1 : ((volume : Measure I).prod volume) K =
-      ((volume.restrict I).prod (volume.restrict I)) (coeProd '' K) := by
-    rw [← hmp.measure_preimage_emb hemb (coeProd '' K), hpre]
-  rw [h1, Measure.prod_restrict]
-  have hsub : coeProd '' K ⊆ I ×ˢ I := by
-    rintro _ ⟨p, _, rfl⟩
-    exact ⟨p.1.2, p.2.2⟩
-  rw [Measure.restrict_apply' (measurableSet_Icc.prod measurableSet_Icc),
-    Set.inter_eq_left.mpr hsub]
-  rfl
-
-private lemma ce_image_inter (V : Set I) :
-    let W := (ceEmbLeft ⁻¹' V) ∩ ceU
-    coeProd '' (ceF ⁻¹' V ∩ ceR00) = ceT00 '' W ∧
-    coeProd '' (ceF ⁻¹' V ∩ ceR01) = ceT01 '' W ∧
-    coeProd '' (ceF ⁻¹' V ∩ ceR10) = ceT10 '' W ∧
-    coeProd '' (ceF ⁻¹' V ∩ ceR11) = ceT11 '' W := by
-  intro W
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · ext ⟨x, y⟩
-    simp only [Set.mem_image, Set.mem_inter_iff, Set.mem_preimage, coeProd, ceT00, W]
-    constructor
-    · rintro ⟨p, ⟨hpV, hpR⟩, hpxy⟩
-      have hfp : ceF p = ceEmbLeft (ceG00 p) := ceF_on_R00 hpR
-      refine ⟨ceG00 p, ⟨by simpa [hfp] using hpV, hpR.2.2⟩, ?_⟩
-      simpa [ceG00] using hpxy
-    · rintro ⟨⟨u, v⟩, ⟨huvV, ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩⟩, hxy⟩
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hxy
-      let p : I × I := (⟨u, ⟨hu0.le, by linarith⟩⟩, ⟨v, ⟨hv0.le, by linarith⟩⟩)
-      have hpR : p ∈ ceR00 := ⟨by show u < 1 / 2; linarith, by show v < 1 / 2; linarith,
-        ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩⟩
-      refine ⟨p, ⟨?_, hpR⟩, rfl⟩
-      rw [ceF_on_R00 hpR]
-      exact huvV
-  · ext ⟨x, y⟩
-    simp only [Set.mem_image, Set.mem_inter_iff, Set.mem_preimage, coeProd, ceT01, W]
-    constructor
-    · rintro ⟨p, ⟨hpV, hpR⟩, hpxy⟩
-      have hfp : ceF p = ceEmbLeft (ceG01 p) := ceF_on_R01 hpR
-      refine ⟨ceG01 p, ⟨by simpa [hfp] using hpV, hpR.2.2⟩, ?_⟩
-      obtain ⟨hx, hy⟩ := Prod.mk.inj hpxy
-      apply Prod.ext <;> (dsimp [ceG01]; linarith)
-    · rintro ⟨⟨u, v⟩, ⟨huvV, ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩⟩, hxy⟩
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hxy
-      let p : I × I := (⟨u, ⟨hu0.le, by linarith⟩⟩,
-        ⟨1 / 2 + u + 2 * v, ⟨by linarith, by linarith⟩⟩)
-      have hg : ceG01 p = (u, v) := by
-        apply Prod.ext
-        · dsimp [ceG01, p]
-        · dsimp [ceG01, p]; ring
-      have hpR : p ∈ ceR01 := ⟨by show u < 1 / 2; linarith,
-        by show 1 / 2 ≤ 1 / 2 + u + 2 * v; linarith, by rw [hg]; exact ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩⟩
-      refine ⟨p, ⟨?_, hpR⟩, rfl⟩
-      rw [ceF_on_R01 hpR, hg]
-      exact huvV
-  · ext ⟨x, y⟩
-    simp only [Set.mem_image, Set.mem_inter_iff, Set.mem_preimage, coeProd, ceT10, W]
-    constructor
-    · rintro ⟨p, ⟨hpV, hpR⟩, hpxy⟩
-      have hfp : ceF p = ceEmbLeft (ceG10 p) := ceF_on_R10 hpR
-      refine ⟨ceG10 p, ⟨by simpa [hfp] using hpV, hpR.2.2⟩, ?_⟩
-      obtain ⟨hx, hy⟩ := Prod.mk.inj hpxy
-      apply Prod.ext <;> (dsimp [ceG10]; linarith)
-    · rintro ⟨⟨u, v⟩, ⟨huvV, ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩⟩, hxy⟩
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hxy
-      let p : I × I := (⟨1 / 2 + u + v, ⟨by linarith, by linarith⟩⟩,
-        ⟨v, ⟨hv0.le, by linarith⟩⟩)
-      have hg : ceG10 p = (u, v) := by
-        apply Prod.ext
-        · dsimp [ceG10, p]; ring
-        · dsimp [ceG10, p]
-      have hpR : p ∈ ceR10 := ⟨by show 1 / 2 ≤ 1 / 2 + u + v; linarith,
-        by show v < 1 / 2; linarith, by rw [hg]; exact ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩⟩
-      refine ⟨p, ⟨?_, hpR⟩, rfl⟩
-      rw [ceF_on_R10 hpR, hg]
-      exact huvV
-  · ext ⟨x, y⟩
-    simp only [Set.mem_image, Set.mem_inter_iff, Set.mem_preimage, coeProd, ceT11, W]
-    constructor
-    · rintro ⟨p, ⟨hpV, hpR⟩, hpxy⟩
-      have hfp : ceF p = ceEmbLeft (ceG11 p) := ceF_on_R11 hpR
-      refine ⟨ceG11 p, ⟨by simpa [hfp] using hpV, hpR.2.2⟩, ?_⟩
-      obtain ⟨hx, hy⟩ := Prod.mk.inj hpxy
-      apply Prod.ext <;> (dsimp [ceG11]; linarith)
-    · rintro ⟨⟨u, v⟩, ⟨huvV, ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩⟩, hxy⟩
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hxy
-      let p : I × I := (⟨1 / 2 + u + v, ⟨by linarith, by linarith⟩⟩,
-        ⟨1 / 2 + u + 2 * v, ⟨by linarith, by linarith⟩⟩)
-      have hg : ceG11 p = (u, v) := by
-        apply Prod.ext <;> (dsimp [ceG11, p]; ring)
-      have hpR : p ∈ ceR11 := ⟨by show 1 / 2 ≤ 1 / 2 + u + v; linarith,
-        by show 1 / 2 ≤ 1 / 2 + u + 2 * v; linarith, by rw [hg]; exact ⟨⟨hu0, hu8⟩, ⟨hv0, hv8⟩⟩⟩
-      refine ⟨p, ⟨?_, hpR⟩, rfl⟩
-      rw [ceF_on_R11 hpR, hg]
-      exact huvV
-
-private lemma ce_measure_ratios (V : Set I) :
-    let P := (volume : Measure I).prod volume
-    let W := (ceEmbLeft ⁻¹' V) ∩ ceU
-    P (ceF ⁻¹' V ∩ ceR00) = volume W ∧
-    P (ceF ⁻¹' V ∩ ceR01) = 2 * volume W ∧
-    P (ceF ⁻¹' V ∩ ceR10) = volume W ∧
-    P (ceF ⁻¹' V ∩ ceR11) = volume W := by
-  intro P W
-  obtain ⟨h00, h01, h10, h11⟩ := ce_image_inter V
-  have hT00 : ceT00 = fun p : ℝ × ℝ => (1 * p.1 + 0 * p.2 + 0, 0 * p.1 + 1 * p.2 + 0) := by
-    ext ⟨u, v⟩ <;> dsimp [ceT00] <;> ring
-  have hT01 : ceT01 = fun p : ℝ × ℝ => (1 * p.1 + 0 * p.2 + 0, 1 * p.1 + 2 * p.2 + 1 / 2) := by
-    ext ⟨u, v⟩ <;> dsimp [ceT01] <;> ring
-  have hT10 : ceT10 = fun p : ℝ × ℝ => (1 * p.1 + 1 * p.2 + 1 / 2, 0 * p.1 + 1 * p.2 + 0) := by
-    ext ⟨u, v⟩ <;> dsimp [ceT10] <;> ring
-  have hT11 : ceT11 = fun p : ℝ × ℝ => (1 * p.1 + 1 * p.2 + 1 / 2, 1 * p.1 + 2 * p.2 + 1 / 2) := by
-    ext ⟨u, v⟩ <;> dsimp [ceT11] <;> ring
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [prod_volume_I_eq, h00, hT00, volume_image_affine_prod]; norm_num; rfl
-  · rw [prod_volume_I_eq, h01, hT01, volume_image_affine_prod]; norm_num; rfl
-  · rw [prod_volume_I_eq, h10, hT10, volume_image_affine_prod]; norm_num; rfl
-  · rw [prod_volume_I_eq, h11, hT11, volume_image_affine_prod]; norm_num; rfl
-
-theorem exists_rectangular_not_condIndepFun :
+  by_cases hz : (f ⁻¹' {z}).Nonempty
+  · obtain ⟨⟨u,v⟩,huv⟩ := hz
+    let A := (fun x : I => f (x,v)) ⁻¹' {z}
+    let B := (fun y : I => f (u,y)) ⁻¹' {z}
+    refine ⟨A,B,(hf.comp (measurable_id.prodMk measurable_const)) (measurableSet_singleton _),
+      (hf.comp (measurable_const.prodMk measurable_id)) (measurableSet_singleton _),?_⟩
+    ext ⟨x,y⟩
+    change f (x,y)=z ↔ f (x,v)=z ∧ f (u,y)=z
+    exact ⟨fun h => ⟨complete_corner f hf hp x y u v z h huv, complete_corner f hf hp u v x y z huv h⟩,
+      fun h => complete_corner f hf hp x v u y z h.1 h.2⟩
+  · exact ⟨∅,∅,MeasurableSet.empty,MeasurableSet.empty,by simpa using not_nonempty_iff_eq_empty.mp hz⟩
+end OMA.S_mo_445082
+namespace OMA.S_mo_445082
+open MeasureTheory ProbabilityTheory MeasurableSpace Set Filter
+open scoped Topology
+private noncomputable def observed (f : I × I → I) (hf : Measurable f) :
+    Filtration ℕ (inferInstance : MeasurableSpace (I × I)) where
+  seq n := MeasurableSpace.comap f (countableFiltration I n)
+  mono' _ _ h := MeasurableSpace.comap_mono ((countableFiltration I).mono h)
+  le' n := (MeasurableSpace.comap_mono ((countableFiltration I).le n)).trans hf.comap_le
+private lemma observed_sup (f : I × I → I) (hf : Measurable f) :
+    (⨆ n, observed f hf n) = MeasurableSpace.comap f inferInstance := by
+  change (⨆ n, MeasurableSpace.comap f (countableFiltration I n)) = _
+  rw [←MeasurableSpace.comap_iSup,iSup_countableFiltration]
+private lemma finite_observation (P : Measure (I × I)) [IsProbabilityMeasure P] (f : I × I → I)
+    (hf : Measurable f) (A : Set (I × I)) (hA : MeasurableSet A) (n : ℕ) :
+    ∀ᵐ ω ∂P, cellMass P f A n ω = P[A.indicator (fun _ => (1:ℝ)) | observed f hf n] ω := by
+  classical
+  let K := countablePartition I n
+  let mK : MeasurableSpace K := ⊤
+  let : MeasurableSingletonClass K := ⟨fun _ => trivial⟩
+  let label (v : I) : K := ⟨countablePartitionSet n v,countablePartitionSet_mem _ _⟩
+  have hm : @Measurable I K (countableFiltration I n) mK label := measurable_countablePartitionSet_subtype n mK
+  have hs : MeasurableSpace.comap label mK = countableFiltration I n := by
+    apply le_antisymm hm.comap_le
+    apply generateFrom_le
+    intro s h
+    refine ⟨{⟨s,h⟩},trivial,?_⟩
+    ext v
+    change label v = ⟨s,h⟩ ↔ v ∈ s
+    exact (Subtype.ext_iff).trans (countablePartitionSet_eq_iff v h)
+  let g := label ∘ f
+  have hg : Measurable g := (hm.mono ((countableFiltration I).le n) le_rfl).comp hf
+  have hσ : MeasurableSpace.comap g mK = observed f hf n := by
+    rw [show g=label ∘ f from rfl,←MeasurableSpace.comap_comp,hs]
+    rfl
+  let : Countable K := (finite_countablePartition I n).countable
+  have hall := ae_all_iff.mpr (fun k : K => fibre_cond P g hg k A hA)
+  filter_upwards [hall] with ω hw
+  have he := hw (g ω) rfl
+  rw [hσ] at he
+  have hcell : g ⁻¹' {g ω} = f ⁻¹' countablePartitionSet n (f ω) := by
+    ext v
+    change label (f v) = label (f ω) ↔ f v ∈ countablePartitionSet n (f ω)
+    exact Subtype.ext_iff.trans (countablePartitionSet_eq_iff (f v) (countablePartitionSet_mem _ _))
+  rw [hcell] at he
+  exact he.symm
+private lemma cell_limit (P : Measure (I × I)) [IsProbabilityMeasure P] (f : I × I → I) (hf : Measurable f)
+    (A : Set (I × I)) (hA : MeasurableSet A) :
+    ∀ᵐ ω ∂P, Tendsto (fun n => cellMass P f A n ω) atTop (𝓝 (P[A.indicator (fun _ => (1:ℝ)) | MeasurableSpace.comap f inferInstance] ω)) := by
+  have he := tendsto_ae_condExp (μ:=P) (ℱ:=observed f hf) (A.indicator (fun _ => (1:ℝ)))
+  rw [observed_sup] at he
+  filter_upwards [he, ae_all_iff.mpr (finite_observation P f hf A hA)] with ω hω hcell
+  exact hω.congr (fun n => (hcell n).symm)
+private lemma exact_test (f : I × I → I) (hf : Measurable f) (μ ν : Measure I)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    CondIndepFun (MeasurableSpace.comap f inferInstance) hf.comap_le (Prod.fst : I × I → I) Prod.snd (μ.prod ν) ↔ cellTest μ ν f := by
+  rw [condIndepFun_iff_condExp_inter_preimage_eq_mul measurable_fst measurable_snd]
+  unfold cellTest
+  apply forall_congr' (fun A => forall_congr' (fun B => forall_congr' (fun hA => forall_congr' (fun hB => ?_))))
+  let X : Set (I × I) := Prod.fst ⁻¹' A
+  let Y : Set (I × I) := Prod.snd ⁻¹' B
+  have he : A ×ˢ B = X ∩ Y := rfl
+  rw [he]
+  have lh := cell_limit (μ.prod ν) f hf (X ∩ Y) ((measurable_fst hA).inter (measurable_snd hB))
+  have la := cell_limit (μ.prod ν) f hf X (measurable_fst hA)
+  have lb := cell_limit (μ.prod ν) f hf Y (measurable_snd hB)
+  constructor
+  · intro h
+    filter_upwards [h,lh,la,lb] with ω hw hl ha hb
+    have ht := hl.sub (ha.mul hb)
+    change (μ.prod ν)[(X ∩ Y).indicator (fun _ => (1:ℝ)) | _] ω =
+        (μ.prod ν)[X.indicator (fun _ => (1:ℝ)) | _] ω * (μ.prod ν)[Y.indicator (fun _ => (1:ℝ)) | _] ω at hw
+    rw [sub_eq_zero.mpr hw] at ht
+    exact ht
+  · intro h
+    filter_upwards [h,lh,la,lb] with ω hw hl ha hb
+    exact sub_eq_zero.mp (tendsto_nhds_unique (hl.sub (ha.mul hb)) hw)
+end OMA.S_mo_445082
+namespace OMA.S_mo_445082
+open Set MeasureTheory ProbabilityTheory
+open scoped ENNReal
+private lemma counter :
     ∃ (f : I × I → I) (hf : Measurable f), rectangular f ∧
       ¬CondIndepFun (MeasurableSpace.comap f inferInstance) hf.comap_le
         (Prod.fst : I × I → I) Prod.snd ((volume : Measure I).prod volume) := by
-  refine ⟨ceF, ceF_measurable, ceF_rectangular, ?_⟩
-  intro hci
-  let P : Measure (I × I) := (volume : Measure I).prod volume
-  have : IsProbabilityMeasure (volume : Measure I) :=
-    inferInstanceAs (IsProbabilityMeasure (volume : Measure unitInterval))
-  have : IsProbabilityMeasure P := inferInstance
-  let A : Set I := {x : I | (x : ℝ) < 1 / 2}
-  have hA : MeasurableSet A := measurable_subtype_coe measurableSet_Iio
-  have hS_mF : MeasurableSet[MeasurableSpace.comap ceF inferInstance] ceS := by
-    rw [ceS_eq_preimage]
-    exact ⟨A, hA, rfl⟩
-  have hS_meas : MeasurableSet ceS := ceF_measurable.comap_le _ hS_mF
-  have hciAB := (condIndepFun_iff_condExp_inter_preimage_eq_mul measurable_fst measurable_snd).mp
-    hci A A hA hA
-  have h_const_condExp : ∀ (E : Set (I × I)) (c : ℝ), MeasurableSet E →
-      (∀ V : Set I, MeasurableSet V → P.real (ceF ⁻¹' V ∩ (ceS ∩ E)) = c * P.real (ceF ⁻¹' V ∩ ceS)) →
-      ceS.indicator (fun _ => c) =ᵐ[P] ceS.indicator (P⟦E | MeasurableSpace.comap ceF inferInstance⟧) := by
-    intro E c hE hratio
-    have hc_meas : Measurable[MeasurableSpace.comap ceF inferInstance] (ceS.indicator fun _ => c) :=
-      measurable_const.indicator hS_mF
-    have hc_int : Integrable (ceS.indicator fun _ => c) P := (integrable_const c).indicator hS_meas
-    have hSE_int : Integrable ((ceS ∩ E).indicator fun _ => (1 : ℝ)) P :=
-      (integrable_const (1 : ℝ)).indicator (hS_meas.inter hE)
-    have h1 : ceS.indicator (fun _ => c) =ᵐ[P] P⟦ceS ∩ E | MeasurableSpace.comap ceF inferInstance⟧ := by
-      refine ae_eq_condExp_of_forall_setIntegral_eq ceF_measurable.comap_le hSE_int
-        (fun _ _ _ => hc_int.integrableOn) (fun T hT _ => ?_)
-        hc_meas.stronglyMeasurable.aestronglyMeasurable
-      rcases hT with ⟨V, hV, rfl⟩
-      rw [setIntegral_indicator hS_meas, setIntegral_const, smul_eq_mul,
-        setIntegral_indicator (hS_meas.inter hE), setIntegral_const, smul_eq_mul, mul_one,
-        mul_comm, hratio V hV]
-    have h2 : P⟦ceS ∩ E | MeasurableSpace.comap ceF inferInstance⟧ =ᵐ[P]
-        ceS.indicator (P⟦E | MeasurableSpace.comap ceF inferInstance⟧) := by
-      have hind : (ceS ∩ E).indicator (fun _ => (1 : ℝ)) =
-          ceS.indicator (E.indicator fun _ => (1 : ℝ)) := by
-        ext ω
-        by_cases h1 : ω ∈ ceS <;> by_cases h2 : ω ∈ E <;> simp [h1, h2]
-      rw [hind]
-      exact condExp_indicator ((integrable_const (1 : ℝ)).indicator hE) hS_mF
-    exact h1.trans h2
-  have hS_union : ∀ V : Set I, MeasurableSet V →
-      P (ceF ⁻¹' V ∩ ceS) = 5 * volume ((ceEmbLeft ⁻¹' V) ∩ ceU) := by
-    intro V hV
-    obtain ⟨h00, h01, h10, h11⟩ := ce_measure_ratios V
-    have hsp : ceF ⁻¹' V ∩ ceS =
-        ((ceF ⁻¹' V ∩ ceR00) ∪ (ceF ⁻¹' V ∩ ceR01)) ∪
-        ((ceF ⁻¹' V ∩ ceR10) ∪ (ceF ⁻¹' V ∩ ceR11)) := by
-      ext p; simp only [ceS, Set.mem_inter_iff, Set.mem_union]; tauto
-    have hd1 : Disjoint (ceF ⁻¹' V ∩ ceR00) (ceF ⁻¹' V ∩ ceR01) :=
-      ceR_disj00_01.mono Set.inter_subset_right Set.inter_subset_right
-    have hd2 : Disjoint (ceF ⁻¹' V ∩ ceR10) (ceF ⁻¹' V ∩ ceR11) :=
-      ceR_disj10_11.mono Set.inter_subset_right Set.inter_subset_right
-    have hd3 : Disjoint ((ceF ⁻¹' V ∩ ceR00) ∪ (ceF ⁻¹' V ∩ ceR01))
-        ((ceF ⁻¹' V ∩ ceR10) ∪ (ceF ⁻¹' V ∩ ceR11)) := by
-      refine Set.disjoint_union_left.mpr ⟨Set.disjoint_union_right.mpr
-        ⟨ceR_disj00_10.mono Set.inter_subset_right Set.inter_subset_right,
-         ceR_disj00_11.mono Set.inter_subset_right Set.inter_subset_right⟩,
-        Set.disjoint_union_right.mpr
-        ⟨ceR_disj01_10.mono Set.inter_subset_right Set.inter_subset_right,
-         ceR_disj01_11.mono Set.inter_subset_right Set.inter_subset_right⟩⟩
-    have hm01 : MeasurableSet (ceF ⁻¹' V ∩ ceR01) := (ceF_measurable hV).inter ceR01_measurable
-    have hm10 : MeasurableSet (ceF ⁻¹' V ∩ ceR10) := (ceF_measurable hV).inter ceR10_measurable
-    have hm11 : MeasurableSet (ceF ⁻¹' V ∩ ceR11) := (ceF_measurable hV).inter ceR11_measurable
-    rw [hsp, measure_union hd3 (hm10.union hm11), measure_union hd1 hm01, measure_union hd2 hm11,
-      h00, h01, h10, h11]
-    ring
-  have hS_inter_AB : ceS ∩ (Prod.fst ⁻¹' A ∩ Prod.snd ⁻¹' A) = ceR00 := by
-    ext p
-    simp only [ceS, A, ceR00, ceR01, ceR10, ceR11, Set.mem_inter_iff, Set.mem_union,
-      Set.mem_preimage, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨((h | h) | h) | h, h1, h2⟩
-      · exact h
-      · exact absurd h.2.1 (not_le_of_gt h2)
-      · exact absurd h.1 (not_le_of_gt h1)
-      · exact absurd h.1 (not_le_of_gt h1)
-    · intro h
-      exact ⟨Or.inl (Or.inl (Or.inl h)), h.1, h.2.1⟩
-  have hS_inter_A : ceS ∩ Prod.fst ⁻¹' A = ceR00 ∪ ceR01 := by
-    ext p
-    simp only [ceS, A, ceR00, ceR01, ceR10, ceR11, Set.mem_inter_iff, Set.mem_union,
-      Set.mem_preimage, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨((h | h) | h) | h, h1⟩
-      · exact Or.inl h
-      · exact Or.inr h
-      · exact absurd h.1 (not_le_of_gt h1)
-      · exact absurd h.1 (not_le_of_gt h1)
-    · rintro (h | h)
-      · exact ⟨Or.inl (Or.inl (Or.inl h)), h.1⟩
-      · exact ⟨Or.inl (Or.inl (Or.inr h)), h.1⟩
-  have hS_inter_B : ceS ∩ Prod.snd ⁻¹' A = ceR00 ∪ ceR10 := by
-    ext p
-    simp only [ceS, A, ceR00, ceR01, ceR10, ceR11, Set.mem_inter_iff, Set.mem_union,
-      Set.mem_preimage, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨((h | h) | h) | h, h2⟩
-      · exact Or.inl h
-      · exact absurd h.2.1 (not_le_of_gt h2)
-      · exact Or.inr h
-      · exact absurd h.2.1 (not_le_of_gt h2)
-    · rintro (h | h)
-      · exact ⟨Or.inl (Or.inl (Or.inl h)), h.2.1⟩
-      · exact ⟨Or.inl (Or.inr h), h.2.1⟩
-  have hceAB : ceS.indicator (fun _ => (1 / 5 : ℝ)) =ᵐ[P]
-      ceS.indicator (P⟦Prod.fst ⁻¹' A ∩ Prod.snd ⁻¹' A | MeasurableSpace.comap ceF inferInstance⟧) := by
-    refine h_const_condExp (Prod.fst ⁻¹' A ∩ Prod.snd ⁻¹' A) (1 / 5)
-      ((measurable_fst hA).inter (measurable_snd hA)) fun V hV => ?_
-    obtain ⟨h00, _, _, _⟩ := ce_measure_ratios V
-    rw [hS_inter_AB, Measure.real, Measure.real, h00, hS_union V hV, ENNReal.toReal_mul]
-    norm_num
-    ring
-  have hceA : ceS.indicator (fun _ => (3 / 5 : ℝ)) =ᵐ[P]
-      ceS.indicator (P⟦Prod.fst ⁻¹' A | MeasurableSpace.comap ceF inferInstance⟧) := by
-    refine h_const_condExp (Prod.fst ⁻¹' A) (3 / 5) (measurable_fst hA) fun V hV => ?_
-    obtain ⟨h00, h01, _, _⟩ := ce_measure_ratios V
-    have hsp : ceF ⁻¹' V ∩ (ceR00 ∪ ceR01) = (ceF ⁻¹' V ∩ ceR00) ∪ (ceF ⁻¹' V ∩ ceR01) :=
-      Set.inter_union_distrib_left _ _ _
-    have hd : Disjoint (ceF ⁻¹' V ∩ ceR00) (ceF ⁻¹' V ∩ ceR01) :=
-      ceR_disj00_01.mono Set.inter_subset_right Set.inter_subset_right
-    have hm01 : MeasurableSet (ceF ⁻¹' V ∩ ceR01) := (ceF_measurable hV).inter ceR01_measurable
-    have hmeas : P (ceF ⁻¹' V ∩ (ceR00 ∪ ceR01)) = 3 * volume ((ceEmbLeft ⁻¹' V) ∩ ceU) := by
-      rw [hsp, measure_union hd hm01, h00, h01]
-      ring
-    rw [hS_inter_A, Measure.real, Measure.real, hmeas, hS_union V hV,
-      ENNReal.toReal_mul, ENNReal.toReal_mul]
-    norm_num
-    ring
-  have hceB : ceS.indicator (fun _ => (2 / 5 : ℝ)) =ᵐ[P]
-      ceS.indicator (P⟦Prod.snd ⁻¹' A | MeasurableSpace.comap ceF inferInstance⟧) := by
-    refine h_const_condExp (Prod.snd ⁻¹' A) (2 / 5) (measurable_snd hA) fun V hV => ?_
-    obtain ⟨h00, _, h10, _⟩ := ce_measure_ratios V
-    have hsp : ceF ⁻¹' V ∩ (ceR00 ∪ ceR10) = (ceF ⁻¹' V ∩ ceR00) ∪ (ceF ⁻¹' V ∩ ceR10) :=
-      Set.inter_union_distrib_left _ _ _
-    have hd : Disjoint (ceF ⁻¹' V ∩ ceR00) (ceF ⁻¹' V ∩ ceR10) :=
-      ceR_disj00_10.mono Set.inter_subset_right Set.inter_subset_right
-    have hm10 : MeasurableSet (ceF ⁻¹' V ∩ ceR10) := (ceF_measurable hV).inter ceR10_measurable
-    have hmeas : P (ceF ⁻¹' V ∩ (ceR00 ∪ ceR10)) = 2 * volume ((ceEmbLeft ⁻¹' V) ∩ ceU) := by
-      rw [hsp, measure_union hd hm10, h00, h10]
-      ring
-    rw [hS_inter_B, Measure.real, Measure.real, hmeas, hS_union V hV,
-      ENNReal.toReal_mul, ENNReal.toReal_mul]
-    norm_num
-    ring
-  have hS_zero : P ceS = 0 := by
-    have hae : ∀ᵐ ω ∂P, ω ∉ ceS := by
-      filter_upwards [hciAB, hceAB, hceA, hceB] with ω hω h1 h2 h3 hSω
-      simp only [Set.indicator_of_mem hSω] at h1 h2 h3
-      rw [← h1, ← h2, ← h3] at hω
-      norm_num at hω
-    exact measure_mono_null (fun ω hω => by simpa using hω) (ae_iff.mp hae)
-  have hS_pos : 0 < P ceS := by
-    have huniv := hS_union Set.univ MeasurableSet.univ
-    simp only [Set.preimage_univ, Set.univ_inter] at huniv
-    rw [huniv]
-    have hU : volume ceU = ENNReal.ofReal (1 / 8) * ENNReal.ofReal (1 / 8) := by
-      change (volume.prod volume) (Set.Ioo (0 : ℝ) (1 / 8) ×ˢ Set.Ioo (0 : ℝ) (1 / 8)) = _
-      rw [Measure.prod_prod, Real.volume_Ioo, sub_zero]
-    rw [hU]
-    positivity
-  exact hS_pos.ne' hS_zero
-
-end OMA.P_mo_445082
-
-theorem OMA.solution : type_of% @OMA.S_mo_445082.main :=
-  ⟨OMA.P_mo_445082.condIndepFun_iff_cellTest,
-   OMA.P_mo_445082.rectangular_of_preserves,
-   OMA.P_mo_445082.rectangular_iff_preserves_of_countable,
-   OMA.P_mo_445082.exists_rectangular_not_condIndepFun⟩
+  classical
+  obtain ⟨d,hd,hdM⟩ := M.exists_measurable_map_eq
+  let g : I × I → I × I := Prod.map d d
+  have hg : Measurable g := hd.prodMap hd
+  let μ : Measure (I × I) := (volume : Measure I).prod volume
+  have hm : μ.map g = M.prod M := by rw [←hdM, Measure.map_prod_map _ _ hd hd]
+  let R : I × I → Plane := raw ∘ g
+  have hR : Measurable R := raw_meas.comp hg
+  let L : Set I := {x | tag (d x) = false}
+  have hL : MeasurableSet L := (tag_meas.comp hd) (measurableSet_singleton false)
+  let A : Set (I × I) := Prod.fst ⁻¹' L
+  let B : Set (I × I) := Prod.snd ⁻¹' L
+  have hA : MeasurableSet A := measurable_fst hL
+  have hB : MeasurableSet B := measurable_snd hL
+  have formula (q : Bool → Bool → Bool) (H : Set Plane) (hH : MeasurableSet H) (hs : H ⊆ window) :
+      μ.real ((R ⁻¹' H) ∩ (g ⁻¹' tests q)) =
+      ((if q false false then 2 else 0)+(if q false true then 3 else 0)+
+        (if q true false then 3 else 0)+(if q true true then 4 else 0):ℝ)*volume.real H := by
+    have h := total q H hH hs
+    rw [←hm,Measure.real,Measure.map_apply hg ((raw_meas hH).inter (tests_meas _))] at h
+    exact h
+  have dataP (H : Set Plane) (hH : MeasurableSet H) (hs : H ⊆ window) :
+      μ.real (R ⁻¹' H) = 12*volume.real H ∧
+      μ.real ((R ⁻¹' H) ∩ A) = 5*volume.real H ∧
+      μ.real ((R ⁻¹' H) ∩ B) = 5*volume.real H ∧
+      μ.real ((R ⁻¹' H) ∩ (A ∩ B)) = 2*volume.real H := by
+    have ht : g ⁻¹' tests (fun _ _ => true) = univ := by ext x; simp [tests]
+    have hta : g ⁻¹' tests (fun a _ => !a) = A := by ext x; simp [g,tests,A,L]
+    have htb : g ⁻¹' tests (fun _ b => !b) = B := by ext x; simp [g,tests,B,L]
+    have htab : g ⁻¹' tests (fun a b => !a && !b) = A ∩ B := by ext x; simp [g,tests,A,B,L]
+    refine ⟨?_,?_,?_,?_⟩
+    · have h := formula (fun _ _ => true) H hH hs
+      norm_num [ht] at h
+      exact h
+    · have h := formula (fun a _ => !a) H hH hs
+      norm_num [hta] at h
+      exact h
+    · have h := formula (fun _ b => !b) H hH hs
+      norm_num [htb] at h
+      exact h
+    · simpa [htab] using formula (fun a b => !a && !b) H hH hs
+  have hW : MeasurableSet window := Metric.isOpen_ball.measurableSet
+  have hpos : 0 < (volume : Measure Plane).real window := by
+    have hne : (volume : Measure Plane) window ≠ 0 := Metric.isOpen_ball.measure_ne_zero _ ⟨0,Metric.mem_ball_self (by norm_num)⟩
+    exact lt_of_le_of_ne measureReal_nonneg ((measureReal_ne_zero_iff (measure_ball_lt_top.ne)).mpr hne).symm
+  have hmass := (dataP window hW Subset.rfl).1
+  have hnot : ¬CondIndepFun (MeasurableSpace.comap R inferInstance) hR.comap_le (Prod.fst : I × I → I) Prod.snd μ := by
+    intro hci
+    have hf := (condIndepFun_iff_condExp_inter_preimage_eq_mul measurable_fst measurable_snd).mp hci L L hL hL
+    have hca := local_cond μ R hR window hW A hA (5/12) (by
+      intro H hH hs; obtain ⟨hu,ha,_,_⟩ := dataP H hH hs; rw [hu,ha]; ring)
+    have hcb := local_cond μ R hR window hW B hB (5/12) (by
+      intro H hH hs; obtain ⟨hu,_,hb,_⟩ := dataP H hH hs; rw [hu,hb]; ring)
+    have hcc := local_cond μ R hR window hW (A ∩ B) (hA.inter hB) (1/6) (by
+      intro H hH hs; obtain ⟨hu,_,_,hc⟩ := dataP H hH hs; rw [hu,hc]; ring)
+    have hz : ∀ᵐ x ∂μ, x ∉ R ⁻¹' window := by
+      filter_upwards [hf,hca,hcb,hcc] with x he ha hb hc
+      intro hx
+      change μ[(A ∩ B).indicator (fun _ => (1:ℝ)) | _] x = μ[A.indicator (fun _ => (1:ℝ)) | _] x * μ[B.indicator (fun _ => (1:ℝ)) | _] x at he
+      rw [hc hx,ha hx,hb hx] at he
+      norm_num at he
+    have hzero : μ.real (R ⁻¹' window) = 0 := by simp [Measure.real,measure_eq_zero_iff_ae_notMem.mpr hz]
+    linarith
+  let f : I × I → I := code ∘ R
+  have hf : Measurable f := code.measurable.comp hR
+  refine ⟨f,hf,?_,?_⟩
+  · intro z
+    obtain ⟨s,t,hs,ht,he⟩ := zrect z
+    exact ⟨d ⁻¹' s,d ⁻¹' t,hd hs,hd ht,show g ⁻¹' (Z ⁻¹' {z}) = _ by rw [he]; rfl⟩
+  · have hσ : MeasurableSpace.comap f inferInstance = MeasurableSpace.comap R inferInstance := by
+      dsimp only [f]
+      rw [←MeasurableSpace.comap_comp,code.measurableEmbedding.comap_eq]
+    simpa only [hσ] using hnot
+end OMA.S_mo_445082
+open OMA.S_mo_445082
+theorem OMA.solution : type_of% @OMA.S_mo_445082.main := by
+  exact ⟨exact_test,required,fun f hf hc => ⟨fun hr μ ν _ _ => countable_suffices f hf hc hr μ ν,required f hf⟩,counter⟩

@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_511779
-import Mathlib
+
+-- The theta identities and large-parameter estimate are adapted from @xor2k, PR #177870.
+-- The small-parameter estimate compares the transformed series term by term.
 
 
 
@@ -212,18 +214,6 @@ lemma hr_S_le_gen (j : ℕ) {s ρ : ℝ} (hs : 0 < s) (hρ : Real.exp (2 * j - 3
         rw [← Real.exp_nat_mul, ← Real.exp_add]
     _ ≤ Real.exp (-s) * ρ ^ m := by gcongr
 
-lemma hr_S_le (j : ℕ) {s : ℝ} (hs : 0 < s) (hj : (2 * j : ℝ) + 1 ≤ 3 * s) :
-    hr_S j s ≤ 2 * Real.exp (-s) := by
-  have hr1 : Real.exp (2 * j - 3 * s) ≤ 1 / 2 := by
-    have h1 : Real.exp (2 * j - 3 * s) ≤ Real.exp (-1) := Real.exp_le_exp.mpr (by linarith)
-    have h2 : (2:ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1:ℝ)]
-    rw [Real.exp_neg] at h1
-    have : (Real.exp 1)⁻¹ ≤ 1 / 2 := by rw [inv_eq_one_div]; gcongr
-    linarith
-  have := hr_S_le_gen j hs hr1 (by norm_num)
-  norm_num at this
-  linarith
-
 lemma hr_S2_off {t ρ : ℝ} (ht : 0 < t) (hρ : Real.exp (2 - 5 * t) ≤ ρ) (hρ1 : ρ < 1) :
     hr_S 2 t ≤ Real.exp (-t) + 16 * Real.exp (-4 * t) * (1 - ρ)⁻¹ := by
   have hρ0 : 0 ≤ ρ := le_trans (Real.exp_pos _).le hρ
@@ -309,147 +299,88 @@ lemma hr_K_large {t : ℝ} (ht : 3/4 ≤ t) :
     _ ≤ 4 * hr_S 2 (4 * t) * hr_S 1 t := by
         nlinarith [mul_le_mul hL1 hL2 hE1.le (hr_S_nonneg 2 (s := 4 * t))]
 
-lemma hr_h_ge {x : ℝ} (hx : 3/2 ≤ x) :
-    x * (x - 3/2) * Real.exp (-x) ≤ x ^ 2 * hr_S 2 x - 3/2 * x * hr_S 1 x := by
-  have hx0 : 0 < x := by linarith
-  have hs2 := (hr_summ (2 * 2) hx0).mul_left (x ^ 2)
-  have hs1 := (hr_summ (2 * 1) hx0).mul_left (3/2 * x)
-  have e : x ^ 2 * hr_S 2 x - 3/2 * x * hr_S 1 x = ∑' m : ℕ,
-      (x ^ 2 * (((m:ℝ) + 1) ^ (2 * 2) * Real.exp (-((m:ℝ) + 1) ^ 2 * x)) -
-        3/2 * x * (((m:ℝ) + 1) ^ (2 * 1) * Real.exp (-((m:ℝ) + 1) ^ 2 * x))) := by
-    rw [hs2.tsum_sub hs1, tsum_mul_left, tsum_mul_left]; rfl
-  rw [e]
-  refine le_trans (le_of_eq ?_) ((hs2.sub hs1).le_tsum 0 (fun m _ => ?_))
-  · simp; ring
-  · have hk : (1:ℝ) ≤ ((m:ℝ) + 1) ^ 2 := by
-      have : (0:ℝ) ≤ m := m.cast_nonneg
-      nlinarith
-    have h3 : 0 ≤ x * ((m:ℝ) + 1) ^ 2 - 3/2 := by nlinarith
-    have : x ^ 2 * (((m:ℝ) + 1) ^ (2 * 2) * Real.exp (-((m:ℝ) + 1) ^ 2 * x)) -
-        3/2 * x * (((m:ℝ) + 1) ^ (2 * 1) * Real.exp (-((m:ℝ) + 1) ^ 2 * x)) =
-        x * ((m:ℝ) + 1) ^ 2 * Real.exp (-((m:ℝ) + 1) ^ 2 * x) *
-          (x * ((m:ℝ) + 1) ^ 2 - 3/2) := by ring
-    rw [this]
-    positivity
+private lemma hr_term {z : ℝ} (hz : 3 ≤ z) :
+    (2 * (4*z) - 1) * exp (-(4*z)) < (2*z - 1) * exp (-z) ∧
+    0 < (4*z) * (4*z - 3/2) * exp (-(4*z)) ∧
+    (4*z) * (4*z - 3/2) * exp (-(4*z)) < z * (z - 3/2) * exp (-z) := by
+  have he : 32 * exp (-(4*z)) < exp (-z) := by
+    have h : (32:ℝ) < exp (3*z) := by
+      nlinarith [quadratic_le_exp_of_nonneg (show 0 ≤ 3*z by linarith),
+        mul_nonneg (show 0 ≤ z-3 by linarith) (show 0 ≤ z+3 by linarith)]
+    have hh := mul_lt_mul_of_pos_right h (exp_pos (-(4*z)))
+    rw [← exp_add, show 3*z + -(4*z) = -z by ring] at hh
+    exact hh
+  have h₁ : 0 < 2*z-1 := by linarith
+  have h₂ : 0 < z*(z-3/2) := mul_pos (by linarith) (by linarith)
+  have h₃ : (4*z)*(4*z-3/2) ≤ 32*(z*(z-3/2)) := by
+    nlinarith [mul_nonneg (show 0 ≤ z by linarith) (show 0 ≤ z-3 by linarith)]
+  refine ⟨?_, mul_pos (mul_pos (by linarith) (by linarith)) (exp_pos _), ?_⟩
+  · have := mul_lt_mul_of_pos_left he h₁
+    have := mul_le_mul_of_nonneg_right
+      (show 2*(4*z)-1 ≤ 32*(2*z-1) by linarith) (exp_pos (-(4*z))).le
+    linarith
+  · have := mul_lt_mul_of_pos_left he h₂
+    have := mul_le_mul_of_nonneg_right h₃ (exp_pos (-(4*z))).le
+    linarith
 
-lemma hr_prod_bound {p q P Q : ℝ} (hp : |p| ≤ P) (hq : |q| ≤ Q) :
-    -(P * Q) ≤ p * q ∧ p * q ≤ P * Q := by
-  have h : |p * q| ≤ P * Q := by
-    rw [abs_mul]; exact mul_le_mul hp hq (abs_nonneg _) ((abs_nonneg _).trans hp)
-  exact abs_le.mp h
+private lemma hr_compare {x : ℝ} (hx : 3 ≤ x) :
+    2*(4*x)*hr_S 1 (4*x) - hr_S 0 (4*x) ≤ 2*x*hr_S 1 x - hr_S 0 x ∧
+    0 ≤ (4*x)^2*hr_S 2 (4*x) - 3/2*(4*x)*hr_S 1 (4*x) ∧
+    (4*x)^2*hr_S 2 (4*x) - 3/2*(4*x)*hr_S 1 (4*x) <
+      x^2*hr_S 2 x - 3/2*x*hr_S 1 x := by
+  let w (m : ℕ) : ℝ := ((m:ℝ)+1)^2
+  let c (y : ℝ) (m : ℕ) := (2*(y*w m)-1)*exp (-(w m*y))
+  let d (y : ℝ) (m : ℕ) := (y*w m)*(y*w m-3/2)*exp (-(w m*y))
+  have hc (y : ℝ) (hy : 0 < y) : Summable (c y) ∧
+      ∑' m, c y m = 2*y*hr_S 1 y - hr_S 0 y := by
+    have h := ((hr_summ 2 hy).mul_left (2*y)).sub (hr_summ 0 hy)
+    have e : c y = fun m : ℕ => 2*y*(((m:ℝ)+1)^2*exp (-((m:ℝ)+1)^2*y)) -
+        ((m:ℝ)+1)^0*exp (-((m:ℝ)+1)^2*y) := by
+      funext m
+      dsimp [c, w]
+      ring
+    rw [e]
+    exact ⟨h, by rw [Summable.tsum_sub ((hr_summ 2 hy).mul_left _) (hr_summ 0 hy),
+      tsum_mul_left]; simp [hr_S]⟩
+  have hd (y : ℝ) (hy : 0 < y) : Summable (d y) ∧
+      ∑' m, d y m = y^2*hr_S 2 y - 3/2*y*hr_S 1 y := by
+    have h := ((hr_summ 4 hy).mul_left (y^2)).sub ((hr_summ 2 hy).mul_left (3/2*y))
+    have e : d y = fun m : ℕ => y^2*(((m:ℝ)+1)^4*exp (-((m:ℝ)+1)^2*y)) -
+        (3/2*y)*(((m:ℝ)+1)^2*exp (-((m:ℝ)+1)^2*y)) := by
+      funext m
+      dsimp [d, w]
+      ring
+    rw [e]
+    exact ⟨h, by rw [Summable.tsum_sub ((hr_summ 4 hy).mul_left _)
+      ((hr_summ 2 hy).mul_left _), tsum_mul_left, tsum_mul_left]; rfl⟩
+  obtain ⟨sc, ec⟩ := hc x (by linarith)
+  obtain ⟨sc', ec'⟩ := hc (4*x) (by linarith)
+  obtain ⟨sd, ed⟩ := hd x (by linarith)
+  obtain ⟨sd', ed'⟩ := hd (4*x) (by linarith)
+  have h (m : ℕ) := hr_term (z := x*w m) (by
+    have hm : 0 ≤ (m:ℝ) := by positivity
+    have hw : 1 ≤ w m := by dsimp [w]; nlinarith
+    exact hx.trans (le_mul_of_one_le_right (by linarith) hw))
+  have h' (m : ℕ) : c (4*x) m < c x m ∧ 0 < d (4*x) m ∧ d (4*x) m < d x m := by
+    have e : 4*(x*w m) = 4*x*w m := by ring
+    have e' : ∀ y : ℝ, -(y*w m) = -(w m*y) := by intro; ring
+    simpa only [c, d, e, e'] using h m
+  rw [← ec, ← ec', ← ed, ← ed']
+  exact ⟨sc'.tsum_le_tsum (fun m => (h' m).1.le) sc, tsum_nonneg (fun m => (h' m).2.1.le),
+    sd'.tsum_lt_tsum (fun m => (h' m).2.2.le) (h' 0).2.2 sd⟩
 
-lemma hr_poly_final {x G : ℝ} (hx : 13/4 ≤ x) (hG0 : 0 ≤ G) (hG : G * x ^ 6 ≤ 720/729) :
-    G * (8 * x ^ 2 + 2 * (80 * x + 145)) < 1/4 * x * (x - 3/2) := by
-  have hx0 : 0 < x := by linarith
-  have hx5 : (13/4 : ℝ) ^ 5 ≤ x ^ 5 := pow_le_pow_left₀ (by norm_num) hx 5
-  have hq : 0 ≤ x ^ 2 * (x - 3/2) := by
-    have : 0 ≤ x - 3/2 := by linarith
-    positivity
-  have h1 : (720/729) * (8 * x ^ 2 + 2 * (80 * x + 145)) < 1/4 * x * (x - 3/2) * x ^ 6 := by
-    have := mul_le_mul_of_nonneg_right hx5 hq
-    nlinarith
-  have hP : 0 ≤ 8 * x ^ 2 + 2 * (80 * x + 145) := by positivity
-  have h2 : G * (8 * x ^ 2 + 2 * (80 * x + 145)) * x ^ 6 < 1/4 * x * (x - 3/2) * x ^ 6 := by
-    have := mul_le_mul_of_nonneg_right hG hP
-    nlinarith
-  exact lt_of_mul_lt_mul_right h2 (by positivity)
-
-lemma hr_exp_x2 {x : ℝ} (hx0 : 0 ≤ x) : Real.exp (-x) * x ^ 2 ≤ 2 := by
-  have h1 := Real.quadratic_le_exp_of_nonneg hx0
-  have h2 : Real.exp (-x) * Real.exp x = 1 := by rw [← Real.exp_add]; simp
-  have h3 := mul_le_mul_of_nonneg_left h1 (Real.exp_pos (-x)).le
-  nlinarith [Real.exp_pos (-x)]
-
-lemma hr_exp_x6 {x : ℝ} (hx0 : 0 ≤ x) : Real.exp (-(3 * x)) * x ^ 6 ≤ 720/729 := by
-  have h1 := Real.pow_div_factorial_le_exp (3 * x) (by linarith) 6
-  have h2 : Real.exp (-(3 * x)) * Real.exp (3 * x) = 1 := by rw [← Real.exp_add]; simp
-  have h6 : (Nat.factorial 6 : ℝ) = 720 := by norm_num [Nat.factorial]
-  rw [h6] at h1
-  have h3 := mul_le_mul_of_nonneg_left h1 (Real.exp_pos (-(3 * x))).le
-  have e : Real.exp (-(3 * x)) * ((3 * x) ^ 6 / 720) = Real.exp (-(3 * x)) * x ^ 6 * (729/720) := by
-    ring
-  rw [e, h2] at h3
-  linarith
-
-lemma hr_Q_bound {x E : ℝ} (hx : 13/4 ≤ x) (hE0 : 0 ≤ E) (hEx : E * x ^ 2 ≤ 2) :
-    E * (80 * x ^ 3 + 130 * x ^ 2 + 45 * x + 3) ≤ 2 * (80 * x + 145) := by
-  have h1 : 80 * x ^ 3 + 130 * x ^ 2 + 45 * x + 3 ≤ x ^ 2 * (80 * x + 145) := by
-    have : 45 * x + 3 ≤ 15 * x ^ 2 := by nlinarith
-    nlinarith
-  have h2 := mul_le_mul_of_nonneg_left h1 hE0
-  have h3 := mul_le_mul_of_nonneg_right hEx (show (0:ℝ) ≤ 80 * x + 145 by linarith)
-  calc E * (80 * x ^ 3 + 130 * x ^ 2 + 45 * x + 3) ≤ E * (x ^ 2 * (80 * x + 145)) := h2
-    _ = E * x ^ 2 * (80 * x + 145) := by ring
-    _ ≤ 2 * (80 * x + 145) := h3
-
-lemma hr_key_num {x E G : ℝ} (hx : 13/4 ≤ x) (hE0 : 0 < E) (hG0 : 0 < G)
-    (hEx : E * x ^ 2 ≤ 2) (hGx : G * x ^ 6 ≤ 720/729) :
-    (1/4) * ((4 * x) ^ 2 * (2 * (E * G))) +
-      (3/2 + 6 * x + 2 * x ^ 2) * E * ((1 + 2 * (4 * x)) * (E * G)) +
-      (1 + 2 * x) * E * ((3/2 + 6 * (4 * x) + 2 * (4 * x) ^ 2) * (E * G)) <
-      1/4 * (x * (x - 3/2) * E) := by
-  have e : (1/4) * ((4 * x) ^ 2 * (2 * (E * G))) +
-      (3/2 + 6 * x + 2 * x ^ 2) * E * ((1 + 2 * (4 * x)) * (E * G)) +
-      (1 + 2 * x) * E * ((3/2 + 6 * (4 * x) + 2 * (4 * x) ^ 2) * (E * G)) =
-      E * (G * (8 * x ^ 2 + E * (80 * x ^ 3 + 130 * x ^ 2 + 45 * x + 3))) := by ring
-  rw [e]
-  have hQ := hr_Q_bound hx hE0.le hEx
-  have hfin := hr_poly_final hx hG0.le hGx
-  have h1 : G * (8 * x ^ 2 + E * (80 * x ^ 3 + 130 * x ^ 2 + 45 * x + 3)) ≤
-      G * (8 * x ^ 2 + 2 * (80 * x + 145)) :=
-    mul_le_mul_of_nonneg_left (by linarith) hG0.le
-  have h2 := mul_lt_mul_of_pos_left (lt_of_le_of_lt h1 hfin) hE0
-  linarith
-
-lemma hr_gb {z E s0 s1 s2 : ℝ} (hz : 0 ≤ z) (n0 : 0 ≤ s0) (n1 : 0 ≤ s1) (n2 : 0 ≤ s2)
-    (a0 : s0 ≤ 2 * E) (a1 : s1 ≤ 2 * E) (a2 : s2 ≤ 2 * E) :
-    |s0 / 2 - z * s1| ≤ (1 + 2 * z) * E ∧
-    |3/4 * s0 - 3 * z * s1 + z ^ 2 * s2| ≤ (3/2 + 6 * z + 2 * z ^ 2) * E ∧
-    z ^ 2 * s2 - 3/2 * z * s1 ≤ z ^ 2 * (2 * E) := by
-  have h1 := mul_le_mul_of_nonneg_left a1 hz
-  have h2 := mul_le_mul_of_nonneg_left a2 (sq_nonneg z)
-  have h1' := mul_nonneg hz n1
-  have h2' := mul_nonneg (sq_nonneg z) n2
-  refine ⟨abs_le.mpr ⟨by linarith, by linarith⟩, abs_le.mpr ⟨by linarith, by linarith⟩,
-    by linarith⟩
-
-lemma hr_key_small {x : ℝ} (hx : 13/4 ≤ x) :
+private lemma hr_key_small {x : ℝ} (hx : 3 ≤ x)
+    (hA : 0 < 1/4 + hr_S 0 x / 2 - x * hr_S 1 x) :
     (1/4 + hr_S 0 x / 2 - x * hr_S 1 x) *
-      (3/8 + 3/4 * hr_S 0 (4 * x) - 3 * (4 * x) * hr_S 1 (4 * x) +
-        (4 * x) ^ 2 * hr_S 2 (4 * x)) <
-    (3/8 + 3/4 * hr_S 0 x - 3 * x * hr_S 1 x + x ^ 2 * hr_S 2 x) *
-      (1/4 + hr_S 0 (4 * x) / 2 - (4 * x) * hr_S 1 (4 * x)) := by
-  have hx0 : 0 < x := by linarith
-  have hy0 : 0 < 4 * x := by linarith
-  have hFEG : Real.exp (-(4 * x)) = Real.exp (-x) * Real.exp (-(3 * x)) := by
-    rw [← Real.exp_add]; ring_nf
-  obtain ⟨hγx, hβx, -⟩ := hr_gb hx0.le (hr_S_nonneg 0) (hr_S_nonneg 1) (hr_S_nonneg 2)
-    (hr_S_le 0 hx0 (by push_cast; linarith)) (hr_S_le 1 hx0 (by push_cast; linarith))
-    (hr_S_le 2 hx0 (by push_cast; linarith))
-  obtain ⟨hγy, hβy, hyh⟩ := hr_gb hy0.le (hr_S_nonneg 0) (hr_S_nonneg 1) (hr_S_nonneg 2)
-    (hr_S_le 0 hy0 (by push_cast; linarith)) (hr_S_le 1 hy0 (by push_cast; linarith))
-    (hr_S_le 2 hy0 (by push_cast; linarith))
-  rw [hFEG] at hγy hβy hyh
-  have c1 := (hr_prod_bound hβx hγy).1
-  have c2 := (hr_prod_bound hγx hβy).2
-  have hh := hr_h_ge (x := x) (by linarith)
-  have key := hr_key_num hx (Real.exp_pos _) (Real.exp_pos _) (hr_exp_x2 hx0.le)
-    (hr_exp_x6 hx0.le)
-  rw [← sub_pos]
-  have eD : (3/8 + 3/4 * hr_S 0 x - 3 * x * hr_S 1 x + x ^ 2 * hr_S 2 x) *
-      (1/4 + hr_S 0 (4 * x) / 2 - (4 * x) * hr_S 1 (4 * x)) -
-      (1/4 + hr_S 0 x / 2 - x * hr_S 1 x) *
-      (3/8 + 3/4 * hr_S 0 (4 * x) - 3 * (4 * x) * hr_S 1 (4 * x) +
-        (4 * x) ^ 2 * hr_S 2 (4 * x)) =
-      1/4 * ((x ^ 2 * hr_S 2 x - 3/2 * x * hr_S 1 x) -
-        ((4 * x) ^ 2 * hr_S 2 (4 * x) - 3/2 * (4 * x) * hr_S 1 (4 * x))) +
-      (3/4 * hr_S 0 x - 3 * x * hr_S 1 x + x ^ 2 * hr_S 2 x) *
-        (hr_S 0 (4 * x) / 2 - (4 * x) * hr_S 1 (4 * x)) -
-      (hr_S 0 x / 2 - x * hr_S 1 x) *
-        (3/4 * hr_S 0 (4 * x) - 3 * (4 * x) * hr_S 1 (4 * x) + (4 * x) ^ 2 * hr_S 2 (4 * x)) := by
-    ring
-  rw [eD]
-  linarith
+      (3/8 + 3/4 * hr_S 0 (4*x) - 3*(4*x)*hr_S 1 (4*x) + (4*x)^2*hr_S 2 (4*x)) <
+    (3/8 + 3/4 * hr_S 0 x - 3*x*hr_S 1 x + x^2*hr_S 2 x) *
+      (1/4 + hr_S 0 (4*x) / 2 - (4*x)*hr_S 1 (4*x)) := by
+  obtain ⟨h₁, h₂, h₃⟩ := hr_compare hx
+  have ha : 1/4 + hr_S 0 x / 2 - x * hr_S 1 x ≤
+      1/4 + hr_S 0 (4*x) / 2 - (4*x)*hr_S 1 (4*x) := by linarith
+  have h := mul_lt_mul_of_pos_left h₃ hA
+  have h' := mul_le_mul_of_nonneg_left ha (h₂.trans h₃.le)
+  nlinarith
 
 lemma hr_K_small {t : ℝ} (ht0 : 0 < t) (ht : t ≤ 3/4) :
     hr_S 1 (4 * t) * hr_S 2 t < 4 * hr_S 2 (4 * t) * hr_S 1 t := by
@@ -465,7 +396,14 @@ lemma hr_K_small {t : ℝ} (ht0 : 0 < t) (ht : t ≤ 3/4) :
   have hx : 13/4 ≤ π ^ 2 * (4 * t)⁻¹ := by
     rw [← div_eq_mul_inv, le_div_iff₀ h4]
     nlinarith [Real.pi_gt_d2]
-  have key := hr_key_small hx
+  have hA : 0 < 1/4 + hr_S 0 (π ^ 2 * (4*t)⁻¹) / 2 -
+      (π ^ 2 * (4*t)⁻¹) * hr_S 1 (π ^ 2 * (4*t)⁻¹) := by
+    have hp : 0 < √π * (√(4*t))⁻¹ * (4*t)⁻¹ := by positivity
+    have hpos := (exp_pos (-(4*t))).trans_le (hr_S_ge 1 h4)
+    rw [eA4] at hpos
+    apply pos_of_mul_pos_right _ hp.le
+    nlinarith
+  have key := hr_key_small (by linarith : 3 ≤ π ^ 2 * (4*t)⁻¹) hA
   generalize π ^ 2 * (4 * t)⁻¹ = x at eA4 eA1 eB4 eB1 key
   rw [eA4, eA1, eB4, eB1]
   have hu : t⁻¹ = 4 * (4 * t)⁻¹ := by field_simp

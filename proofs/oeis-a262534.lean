@@ -1,88 +1,82 @@
 import OMAStatements.S_oeis_a262534
 
-/- A262534, statement #22650, first Lean proof #23198, earlier shortening
-#49249. Jeppe Stig Nielsen observed the power-of-two restriction on OEIS.
-Halve the even totient equation, then reduce Euler’s congruence modulo
-the Mersenne number. In the reverse direction, one squaring step suffices
-whenever the next Fermat factor is prime. -/
-namespace TotientNeighbors
+/- OEIS A262534. Nielsen and Israel (2016) gave the complete classification
+   on OEIS, using binary digits. Statement and first bounded proof by @xor2k
+   (#22650, #23198). This proof by @green87945 builds on their Euler argument
+   and the halving and squaring steps of @nikkkitp (#49249). To remove the
+   cutoff, use Euler's factor 641 of the sixth Fermat number. -/
 
-open OMA.S_oeis_a262534
+open Nat OMA.S_oeis_a262534
 
-private theorem halve (n : ℕ) (hn : 0 < n) (h : 2 * n.totient = n) :
+private theorem half (n : ℕ) (h : 2 * n.totient = n) (hn : 0 < n) :
     ∃ a : ℕ, n = 2 ^ (a + 1) := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    obtain ⟨m, rfl⟩ : 2 ∣ n := ⟨n.totient, h.symm⟩
-    rcases Nat.even_or_odd m with he | ho
-    · rw [Nat.totient_two_mul_of_even he] at h
-      obtain ⟨a, ha⟩ := ih m (by omega) (by omega) (by omega)
-      exact ⟨a + 1, by rw [ha, pow_succ' 2 (a+1)]⟩
-    · rw [Nat.totient_two_mul_of_odd ho] at h
-      have hm : m = 1 := by
-        by_contra ne
-        have := Nat.totient_lt m (by omega)
-        omega
-      exact ⟨0, by simp [hm]⟩
+  induction n using Nat.strong_induction_on
+  next n ih =>
+    obtain ⟨m, rfl⟩ : 2 ∣ n := ⟨_, h.symm⟩
+    rcases Nat.even_or_odd m with e | o
+    · rw [totient_two_mul_of_even e] at h
+      obtain ⟨a, rfl⟩ := ih m (by omega) (by omega) (by omega)
+      exact ⟨a + 1, (pow_succ' ..).symm⟩
+    · rw [totient_two_mul_of_odd o] at h
+      refine ⟨0, ?_⟩
+      by_contra!
+      have := totient_lt m (by omega)
+      omega
 
-/-- Squaring the predecessor preserves a term whenever the term itself is prime. -/
-private theorem square (x : ℕ) (hp : (x+1).Prime) (h : InA262534 (x+1)) :
-    InA262534 (x^2+1) := by
-  simp only [InA262534, Nat.add_sub_cancel, show ∀ z : ℕ, z+1-2 = z-1 by omega] at *
-  have hx : 2 ≤ x := by omega
-  have hc := (hp.coprime_iff_not_dvd.mpr
-    (Nat.not_dvd_of_pos_of_lt (by omega : 0 < x-1) (by omega : x-1 < x+1))).symm
-  have fact : x^2-1 = (x-1)*(x+1) := by
-    have := Nat.sub_add_cancel (by omega : 1 ≤ x)
-    nlinarith only [this, congrArg (x * ·) this, Nat.sub_add_cancel (by nlinarith : 1 ≤ x^2)]
-  have pos := Nat.totient_pos.mpr (by omega : 0 < x)
-  have tx := Nat.totient_gcd_mul_totient_mul x x
-  rw [Nat.gcd_self, ← pow_two] at tx
-  have ts : (x^2).totient = x.totient*x := by
-    apply Nat.eq_of_mul_eq_mul_left pos
-    simpa [mul_assoc] using tx
-  rw [fact, Nat.totient_mul hc, Nat.totient_prime hp, Nat.add_sub_cancel, h.2.1, ts]
-  exact ⟨by nlinarith, rfl, by rw [← mul_assoc, h.2.2, pow_two]⟩
+-- Divisibility of Mersenne numbers detects divisibility of the exponents.
+private theorem mersenneDvd (b c : ℕ) : 2 ^ b - 1 ∣ 2 ^ c - 1 ↔ b ∣ c := by
+  rw [Nat.dvd_iff_mod_eq_zero, pow_sub_one_mod_pow_sub_one, Nat.dvd_iff_mod_eq_zero,
+    Nat.sub_eq_zero_iff_le, ← pow_zero (2 : ℕ), Nat.pow_le_pow_iff_right (by decide)]
+  omega
 
-private theorem tower (i : ℕ) (hi : i ≤ 5) : InA262534 (2^(2^i)+1) := by
+-- For the odd arguments, adjoin one coprime Fermat prime at a time.
+private theorem row (i : ℕ) (hi : i < 6) :
+    totient (2 ^ (2 ^ i) - 1) = 2 ^ (2 ^ i - 1) := by
   induction i with
-  | zero => unfold InA262534; decide
+  | zero => decide
   | succ i ih =>
-    rw [pow_succ 2 i, pow_mul]
-    apply square _ _ (ih (by omega))
-    have : i ≤ 4 := by omega
-    interval_cases i <;> norm_num
+    let x := 2 ^ (2 ^ i)
+    have h : i ≤ 4 := by omega
+    have p : (x + 1).Prime := by unfold x; interval_cases i <;> norm_num
+    have c : Coprime (x - 1) (x + 1) := by unfold x; interval_cases i <;> decide
+    rw [show 2 ^ (2 ^ (i + 1)) - 1 = (x - 1) * (x + 1) by unfold x; interval_cases i <;> decide,
+      totient_mul c, totient_prime p, ih (by omega)]
+    unfold x
+    interval_cases i <;> decide
 
-end TotientNeighbors
+/-- The entire sequence consists of the first six Fermat numbers. -/
+theorem OMA.a262534_all (k : ℕ) : InA262534 k ↔ ∃ i : Fin 6, k = 2 ^ (2 ^ i.val) + 1 := by
+  constructor
+  · rintro ⟨hk, f, g⟩
+    obtain ⟨a, ha⟩ := half _ g (by omega)
+    have hm : k - 2 = 2 ^ (a + 1) - 1 := by omega
+    have c : Coprime 2 (k - 2) := coprime_two_left.mpr (Nat.odd_iff.mpr (by omega))
+    have d := (modEq_iff_dvd' Nat.one_le_two_pow).mp (Nat.ModEq.pow_totient c).symm
+    have t : totient (k - 2) = 2 ^ a := by simp [f, ha, totient_prime_pow_succ prime_two]
+    rw [t, hm, mersenneDvd] at d
+    obtain ⟨i, _, e⟩ := (dvd_prime_pow prime_two).mp d
+    -- Every later candidate has 641 dividing k - 2, so 5 divides the totient of k - 2.
+    have hi : i < 6 := by
+      by_contra!
+      have u : 641 ∣ k - 2 := by
+        rw [hm, e]
+        exact (by decide : 641 ∣ 2 ^ 64 - 1).trans
+          ((mersenneDvd 64 _).mpr (Nat.pow_dvd_pow 2 this))
+      have v := totient_dvd_of_dvd u
+      rw [t, totient_prime (by norm_num : Nat.Prime 641)] at v
+      have := prime_five.dvd_of_dvd_pow ((by decide : 5 ∣ 640).trans v)
+      omega
+    rw [e] at ha
+    exact ⟨⟨i, hi⟩, by dsimp; omega⟩
+  · rintro ⟨⟨i, h⟩, rfl⟩
+    have r := row i h
+    have s := totient_prime_pow prime_two (show 0 < 2 ^ i by positivity)
+    unfold InA262534
+    dsimp
+    interval_cases i <;> norm_num at * <;> omega
 
-open TotientNeighbors in
 theorem OMA.solution : type_of% @OMA.S_oeis_a262534.main := by
   intro k
-  constructor
-  · rintro ⟨⟨hk, hprev, hhalf⟩, hmax⟩
-    obtain ⟨a, ha⟩ := halve (k-1) (by omega) hhalf
-    have val : k = 2^(a+1)+1 := by omega
-    have hb : a < 32 := by
-      have : 2^(a+1) ≤ 2^32 := by omega
-      have := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp this
-      omega
-    let m := 2^(a+1)-1
-    have hm : m.totient = 2^a := by
-      rw [ha, Nat.totient_prime_pow_succ Nat.prime_two] at hprev
-      simpa [m, val] using hprev
-    have hc : Nat.Coprime 2 m := by
-      apply Nat.coprime_two_left.mpr
-      simp [m, pow_succ, Nat.odd_iff]; omega
-    have euler := (Nat.modEq_iff_dvd' Nat.one_le_two_pow).mp (Nat.ModEq.pow_totient hc).symm
-    have rem := Nat.mod_eq_zero_of_dvd euler
-    rw [hm] at rem
-    change (2^(2^a)-1) % (2^(a+1)-1) = 0 at rem
-    rw [Nat.pow_sub_one_mod_pow_sub_one] at rem
-    have table : ∀ j : Fin 32, 2^(2^j.val % (j.val+1))-1 = 0 →
-        2^(j.val+1)+1 ∈ ({3,5,17,257,65537,4294967297} : Finset ℕ) := by decide +kernel
-    exact val ▸ table ⟨a, hb⟩ rem
-  · simp only [Finset.mem_insert, Finset.mem_singleton]
-    rintro (rfl | rfl | rfl | rfl | rfl | rfl)
-    all_goals refine ⟨?_, by decide⟩
-    exacts [tower 0 (by decide), tower 1 (by decide), tower 2 (by decide),
-      tower 3 (by decide), tower 4 (by decide), tower 5 (by decide)]
+  rw [OMA.a262534_all]
+  simp [Fin.exists_fin_succ]
+  omega

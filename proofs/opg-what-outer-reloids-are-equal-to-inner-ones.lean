@@ -1,217 +1,131 @@
 import OMAStatements.S_opg_what_outer_reloids_are_equal_to_inner_ones
-open OMA.S_opg_what_outer_reloids_are_equal_to_inner_ones
-open Set Filter
+import Mathlib
+open OMA.S_opg_what_outer_reloids_are_equal_to_inner_ones Filter Set
+namespace ReloidProof
+variable {A B : Type*} (f : Funcoid A B)
+private lemma monoC {X U : Set A} {Y V : Set B} (hx : X ⊆ U) (hy : Y ⊆ V) (h : f.contact X Y) : f.contact U V := by
+  have h' := (f.union_left X U Y).2 (Or.inl h)
+  rw [union_eq_right.mpr hx] at h'
+  simpa [union_eq_right.mpr hy] using (f.union_right U Y V).2 (Or.inl h')
 
-namespace OMA.Opg
-
-lemma contact_mono {A B : Type*} (f : Funcoid A B)
-    {X U : Set A} {Y V : Set B} (hX : X ⊆ U) (hY : Y ⊆ V)
-    (h : f.contact X Y) : f.contact U V := by
-  have h₁ : f.contact U Y := by
-    rw [← Set.union_eq_right.mpr hX]
-    exact (f.union_left X U Y).2 (Or.inl h)
-  rw [← Set.union_eq_right.mpr hY]
-  exact (f.union_right U Y V).2 (Or.inl h₁)
-
-lemma contact_split {A B : Type*} (f : Funcoid A B)
-    {X U : Set A} {Y V : Set B} (h : f.contact X Y) (hn : ¬ f.contact U V) :
-    f.contact (X \ U) Y ∨ f.contact X (Y \ V) := by
-  have eX : (X \ U) ∪ (X ∩ U) = X := by
-    ext x
-    simp
-  have eY : (Y \ V) ∪ (Y ∩ V) = Y := by
-    ext y
-    simp
-  rw [← eX, f.union_left] at h
-  rcases h with h | h
-  · exact Or.inl h
-  rw [← eY, f.union_right] at h
-  rcases h with h | h
-  · exact Or.inr (contact_mono f Set.inter_subset_left (Subset.rfl) h)
-  exact (hn (contact_mono f Set.inter_subset_right Set.inter_subset_right h)).elim
-
-lemma avoid_rectangles {A B : Type*} (f : Funcoid A B) (s : Finset (Set A × Set B))
-    {X : Set A} {Y : Set B} (h : f.contact X Y)
-    (hs : ∀ i ∈ s, ¬ f.contact i.1 i.2 ∨ Disjoint (X ×ˢ Y) (i.1 ×ˢ i.2)) :
-    ((X ×ˢ Y) \ rectangles s).Nonempty := by
+private lemma trim {X : Set A} {Y : Set B} (h : f.contact X Y) (s : Finset (Set A × Set B)) (hs : ∀ i ∈ s, ¬ f.contact i.1 i.2) : ∃ U ⊆ X, ∃ V ⊆ Y, f.contact U V ∧ Disjoint (U ×ˢ V) (rectangles s) := by
   classical
-  induction s using Finset.induction_on generalizing X Y with
-  | empty =>
-    have hX : X.Nonempty := by
-      by_contra hn
-      rw [Set.not_nonempty_iff_eq_empty.mp hn] at h
-      exact f.empty_left Y h
-    have hY : Y.Nonempty := by
-      by_contra hn
-      rw [Set.not_nonempty_iff_eq_empty.mp hn] at h
-      exact f.empty_right X h
-    obtain ⟨x, hx⟩ := hX
-    obtain ⟨y, hy⟩ := hY
-    exact ⟨(x, y), ⟨hx, hy⟩, by simp [rectangles]⟩
+  induction s using Finset.induction_on with
+  | empty => exact ⟨X, Subset.rfl, Y, Subset.rfl, h, by simp [rectangles]⟩
   | @insert i s hi ih =>
-    have step {U : Set A} {V : Set B} (hU : U ⊆ X) (hV : V ⊆ Y)
-        (hc : f.contact U V) (hd : Disjoint (U ×ˢ V) (i.1 ×ˢ i.2)) :
-        ((X ×ˢ Y) \ rectangles (insert i s)).Nonempty := by
-      have hsub : U ×ˢ V ⊆ X ×ˢ Y := fun _ hp => ⟨hU hp.1, hV hp.2⟩
-      obtain ⟨z, hz, hzs⟩ := ih hc (fun j hj => (hs j (Finset.mem_insert_of_mem hj)).imp
-        id (Disjoint.mono_left hsub))
-      refine ⟨z, ⟨hU hz.1, hV hz.2⟩, ?_⟩
-      rintro ⟨j, hj, hjz⟩
-      rcases Finset.mem_insert.mp hj with rfl | hj
-      · exact Set.disjoint_left.mp hd hz hjz
-      · exact hzs ⟨j, hj, hjz⟩
-    rcases hs i (Finset.mem_insert_self i s) with hn | hd
-    · rcases contact_split f h hn with hc | hc
-      · exact step Set.sdiff_subset Subset.rfl hc
-          (Set.disjoint_left.mpr fun _ hp hq => hp.1.2 hq.1)
-      · exact step Subset.rfl Set.sdiff_subset hc
-          (Set.disjoint_left.mpr fun _ hp hq => hp.2.2 hq.2)
-    · exact step Subset.rfl Subset.rfl h hd
+    obtain ⟨U,hU,V,hV,hc,hd⟩ := ih (fun j hj => hs j (Finset.mem_insert_of_mem hj))
+    have hx : (U \ i.1) ∪ (U ∩ i.1) = U := by ext; simp
+    have hy : (V \ i.2) ∪ (V ∩ i.2) = V := by ext; simp
+    rw [← hx, f.union_left] at hc
+    rw [Set.disjoint_left] at hd
+    rcases hc with hc|hc
+    · refine ⟨_, (sdiff_subset.trans hU), _, hV, hc, Set.disjoint_left.mpr ?_⟩
+      rintro ⟨a,b⟩ ⟨⟨ha,hn⟩,hb⟩ ⟨j,hj,hh⟩
+      rcases Finset.mem_insert.mp hj with rfl|hj
+      · exact hn hh.1
+      · exact hd ⟨ha,hb⟩ ⟨j,hj,hh⟩
+    · rw [← hy, f.union_right] at hc
+      rcases hc with hc|hc
+      · refine ⟨_, inter_subset_left.trans hU, _, sdiff_subset.trans hV, hc, Set.disjoint_left.mpr ?_⟩
+        rintro ⟨a,b⟩ ⟨⟨ha,_⟩,hb,hn⟩ ⟨j,hj,hh⟩
+        rcases Finset.mem_insert.mp hj with rfl|hj
+        · exact hn hh.2
+        · exact hd ⟨ha,hb⟩ ⟨j,hj,hh⟩
+      · exact False.elim (hs i (by simp) (monoC f inter_subset_right inter_subset_right hc))
 
-lemma compact_rectangles {A B : Type*} (D : Set (A × B)) (P : Set A × Set B → Prop)
-    (h : ∀ s : Finset (Set A × Set B), (∀ i ∈ s, P i) → (D \ rectangles s).Nonempty) :
-    ∃ w : Ultrafilter (A × B), D ∈ (w : Filter (A × B)) ∧
-      ∀ i, P i → (i.1 ×ˢ i.2)ᶜ ∈ (w : Filter (A × B)) := by
+private lemma cover {R : Set (A × B)} (hr : R ∈ OMA.S_opg_what_outer_reloids_are_equal_to_inner_ones.inner f) : ∃ s : Finset (Set A × Set B), rectangles s ⊆ R ∧ Majorizes f (rectangles s) := by
   classical
-  let F : Filter (A × B) :=
-    { sets := {T | ∃ s : Finset (Set A × Set B), (∀ i ∈ s, P i) ∧ D \ rectangles s ⊆ T}
-      univ_sets := ⟨∅, by simp, Set.subset_univ _⟩
-      sets_of_superset := by
-        rintro T U ⟨s, hs, ht⟩ htu
-        exact ⟨s, hs, ht.trans htu⟩
-      inter_sets := by
-        rintro T U ⟨s, hs, ht⟩ ⟨t, ht', hu⟩
-        refine ⟨s ∪ t, ?_, ?_⟩
-        · intro i hi
-          exact (Finset.mem_union.mp hi).elim (hs i) (ht' i)
-        · intro z hz
-          have aux (v : Finset (Set A × Set B)) (hv : v ⊆ s ∪ t) :
-              z ∈ D \ rectangles v := by
-            refine ⟨hz.1, ?_⟩
-            rintro ⟨i, hi, hiz⟩
-            exact hz.2 ⟨i, hv hi, hiz⟩
-          exact ⟨ht (aux s Finset.subset_union_left), hu (aux t Finset.subset_union_right)⟩ }
-  have hn : (∅ : Set (A × B)) ∉ F := by
-    rintro ⟨s, hs, hsub⟩
-    obtain ⟨z, hz⟩ := h s hs
-    exact hsub hz
-  haveI : NeBot F := by
-    refine ⟨fun hbot => hn ?_⟩
-    rw [hbot]
-    simp
-  obtain ⟨w, hw⟩ := Ultrafilter.exists_le F
-  refine ⟨w, hw ?_, fun i hi => hw ?_⟩
-  · exact ⟨∅, by simp, Set.sdiff_subset⟩
-  · refine ⟨{i}, fun j hj => ?_, fun z hz hzi => ?_⟩
-    · simpa only [Finset.mem_singleton.mp hj] using hi
-    · exact hz.2 ⟨i, Finset.mem_singleton_self i, hzi⟩
-
-lemma linked_maps {A B : Type*} (f : Funcoid A B) (w : Ultrafilter (A × B))
-    (h : ∀ i : Set A × Set B, ¬ f.contact i.1 i.2 →
-      (i.1 ×ˢ i.2)ᶜ ∈ (w : Filter (A × B))) :
-    Linked f (w.map Prod.fst) (w.map Prod.snd) := by
-  classical
-  intro X hx Y hy
-  by_contra hn
-  have hxy : X ×ˢ Y ∈ (w : Filter (A × B)) := inter_mem hx hy
-  exact (Ultrafilter.compl_notMem_iff.mpr hxy) (h (X, Y) hn)
-
-lemma majorizes_of_mem_inner {A B : Type*} (f : Funcoid A B) {R : Set (A × B)}
-    (hR : R ∈ inner f) : Majorizes f R := by
-  intro X Y hc
-  obtain ⟨w, hw, hn⟩ := compact_rectangles (X ×ˢ Y) (fun i => ¬ f.contact i.1 i.2)
-    (fun s hs => avoid_rectangles f s hc (fun i hi => Or.inl (hs i hi)))
-  have hl := linked_maps f w hn
-  have hprod := Filter.mem_iSup.mp hR ⟨(w.map Prod.fst, w.map Prod.snd), hl⟩
-  obtain ⟨U, hU, V, hV, hsub⟩ := mem_prod_iff.mp hprod
-  have hUV : U ×ˢ V ∈ (w : Filter (A × B)) := inter_mem hU hV
-  obtain ⟨z, hz, hz'⟩ := Filter.nonempty_of_mem (inter_mem hw hUV)
-  exact ⟨z.1, hz.1, z.2, hz.2, hsub hz'⟩
-
-lemma finite_of_mem_inner {A B : Type*} (f : Funcoid A B) {R : Set (A × B)}
-    (hR : R ∈ inner f) :
-    ∃ s : Finset (Set A × Set B), rectangles s ⊆ R ∧ Majorizes f (rectangles s) := by
-  classical
-  by_contra hnone
-  let P : Set A × Set B → Prop := fun i =>
-    ¬ f.contact i.1 i.2 ∨ i.1 ×ˢ i.2 ⊆ R
-  have h (s : Finset (Set A × Set B)) (hs : ∀ i ∈ s, P i) :
-      ((Set.univ : Set (A × B)) \ rectangles s).Nonempty := by
-    let t := s.filter (fun i => i.1 ×ˢ i.2 ⊆ R)
-    have hsub : rectangles t ⊆ R := by
-      rintro z ⟨i, hi, hz⟩
-      exact (Finset.mem_filter.mp hi).2 hz
-    have hbad : ¬ Majorizes f (rectangles t) := fun hm => hnone ⟨t, hsub, hm⟩
-    unfold Majorizes at hbad
-    push Not at hbad
-    obtain ⟨X, Y, hc, hd⟩ := hbad
-    obtain ⟨z, _, hz⟩ := avoid_rectangles f s hc (by
+  let D (i : Set A × Set B) := ¬ f.contact i.1 i.2 ∨ i.1 ×ˢ i.2 ⊆ R
+  have hex : ∃ s : Finset (Set A × Set B), (∀ i ∈ s, D i) ∧ ∀ p, p ∈ rectangles s := by
+    by_contra! hn
+    let S : Set (Set (A × B)) := {t | ∃ i, D i ∧ t = (i.1 ×ˢ i.2)ᶜ}
+    obtain ⟨w,hw⟩ := Ultrafilter.exists_ultrafilter_of_finite_inter_nonempty S (by
+      intro T hT
+      have ht : ∀ t : T, ∃ i, D i ∧ t.val = (i.1 ×ˢ i.2)ᶜ := fun t => hT t.property
+      choose g hg he using ht
+      obtain ⟨p,hp⟩ := hn (T.attach.image g) (by
+        intro i hi
+        rcases Finset.mem_image.mp hi with ⟨t,_,rfl⟩
+        exact hg t)
+      refine ⟨p, ?_⟩
+      intro t ht
+      have ht' : t = _ := he ⟨t,ht⟩
+      rw [ht']
+      intro hh
+      exact hp ⟨_, Finset.mem_image.mpr ⟨⟨t,ht⟩,Finset.mem_attach ..,rfl⟩,hh⟩)
+    let u := w.map Prod.fst
+    let v := w.map Prod.snd
+    have avoid (X : Set A) (hx : X ∈ (u : Filter A)) (Y : Set B) (hy : Y ∈ (v : Filter B)) : ¬ D (X,Y) := by
+      intro hd
+      have hh : (X ×ˢ Y)ᶜ ∈ w := hw ⟨(X,Y),hd,rfl⟩
+      exact (Ultrafilter.compl_mem_iff_notMem.mp hh) (inter_mem (Ultrafilter.mem_map.mp hx) (Ultrafilter.mem_map.mp hy))
+    have hl : Linked f u v := fun X hx Y hy => by by_contra hn'; exact avoid X hx Y hy (Or.inl hn')
+    obtain ⟨X,hx,Y,hy,hsub⟩ := mem_prod_iff.mp (mem_iSup.mp hr ⟨(u,v),hl⟩)
+    exact avoid X hx Y hy (Or.inr hsub)
+  obtain ⟨s,hs,hcov⟩ := hex
+  let g := s.filter (fun i => i.1 ×ˢ i.2 ⊆ R)
+  refine ⟨g, ?_, ?_⟩
+  · rintro p ⟨i,hi,hp⟩
+    exact (Finset.mem_filter.mp hi).2 hp
+  · intro X Y hc
+    obtain ⟨U,hU,V,hV,hc',hd⟩ := trim f hc (s \ g) (by
       intro i hi
-      rcases hs i hi with hn | hr
-      · exact Or.inl hn
-      · exact Or.inr (Set.disjoint_left.mpr fun p hp hpi =>
-          hd p.1 hp.1 p.2 hp.2 ⟨i, Finset.mem_filter.mpr ⟨hi, hr⟩, hpi⟩))
-    exact ⟨z, Set.mem_univ _, hz⟩
-  obtain ⟨w, _, hw⟩ := compact_rectangles Set.univ P h
-  have hl := linked_maps f w (fun i hi => hw i (Or.inl hi))
-  have hprod := Filter.mem_iSup.mp hR ⟨(w.map Prod.fst, w.map Prod.snd), hl⟩
-  obtain ⟨U, hU, V, hV, hsub⟩ := mem_prod_iff.mp hprod
-  have hUV : U ×ˢ V ∈ (w : Filter (A × B)) := inter_mem hU hV
-  exact (Ultrafilter.compl_notMem_iff.mpr hUV) (hw (U, V) (Or.inr hsub))
+      obtain ⟨h1,h2⟩ := Finset.mem_sdiff.mp hi
+      exact (hs i h1).resolve_right (fun h => h2 (Finset.mem_filter.mpr ⟨h1,h⟩)))
+    have hu : U.Nonempty := Set.nonempty_iff_ne_empty.mpr (fun he => f.empty_left V (he ▸ hc'))
+    have hv : V.Nonempty := Set.nonempty_iff_ne_empty.mpr (fun he => f.empty_right U (he ▸ hc'))
+    obtain ⟨a,ha⟩ := hu
+    obtain ⟨b,hb⟩ := hv
+    obtain ⟨i,hi,hh⟩ := hcov (a,b)
+    refine ⟨a,hU ha,b,hV hb,i,?_,hh⟩
+    by_contra hn
+    exact Set.disjoint_left.mp hd ⟨ha,hb⟩ ⟨i,Finset.mem_sdiff.mpr ⟨hi,hn⟩,hh⟩
 
-lemma finite_mem_inner {A B : Type*} (f : Funcoid A B) (s : Finset (Set A × Set B))
-    (hs : Majorizes f (rectangles s)) : rectangles s ∈ inner f := by
+private lemma good (s : Finset (Set A × Set B)) (hm : Majorizes f (rectangles s)) : rectangles s ∈ OMA.S_opg_what_outer_reloids_are_equal_to_inner_ones.inner f := by
   classical
-  apply Filter.mem_iSup.mpr
-  rintro ⟨⟨u, v⟩, hl⟩
-  change rectangles s ∈ ((u : Filter A) ×ˢ (v : Filter B))
-  by_contra hn
-  let F := (u : Filter A) ×ˢ (v : Filter B)
-  have hc (i : Set A × Set B) (hi : i ∈ s) : (i.1 ×ˢ i.2)ᶜ ∈ F := by
-    have hnot : ¬ (i.1 ∈ (u : Filter A) ∧ i.2 ∈ (v : Filter B)) := by
-      rintro ⟨hU, hV⟩
-      exact hn (mem_prod_iff.mpr ⟨i.1, hU, i.2, hV, fun z hz => ⟨i, hi, hz⟩⟩)
-    by_cases hu : i.1 ∈ (u : Filter A)
-    · have hv : i.2ᶜ ∈ (v : Filter B) := Ultrafilter.compl_mem_iff_notMem.mpr
-        (fun hv => hnot ⟨hu, hv⟩)
-      exact mem_prod_iff.mpr ⟨Set.univ, univ_mem, i.2ᶜ, hv, fun _ hp hq => hp.2 hq.2⟩
-    · have hu' : i.1ᶜ ∈ (u : Filter A) := Ultrafilter.compl_mem_iff_notMem.mpr hu
-      exact mem_prod_iff.mpr ⟨i.1ᶜ, hu', Set.univ, univ_mem, fun _ hp hq => hp.1 hq.1⟩
-  have aux (t : Finset (Set A × Set B)) (ht : t ⊆ s) : (rectangles t)ᶜ ∈ F := by
+  apply mem_iSup.mpr
+  rintro ⟨⟨u,v⟩,hl⟩
+  apply mem_prod_iff.mpr
+  change ∃ X ∈ (u : Filter A), ∃ Y ∈ (v : Filter B), X ×ˢ Y ⊆ rectangles s
+  by_contra! hn
+  have aux : ∀ t ⊆ s, ∃ X ∈ (u : Filter A), ∃ Y ∈ (v : Filter B), Disjoint (X ×ˢ Y) (rectangles t) := by
+    intro t
     induction t using Finset.induction_on with
-    | empty => simp [rectangles]
+    | empty => exact fun _ => ⟨_,univ_mem,_,univ_mem,by simp [rectangles]⟩
     | @insert i t hi ih =>
-      apply mem_of_superset (inter_mem (hc i (ht (Finset.mem_insert_self i t)))
-        (ih fun j hj => ht (Finset.mem_insert_of_mem hj)))
-      rintro z ⟨hzi, hzt⟩ ⟨j, hj, hz⟩
-      rcases Finset.mem_insert.mp hj with rfl | hj
-      · exact hzi hz
-      · exact hzt ⟨j, hj, hz⟩
-  obtain ⟨X, hX, Y, hY, hsub⟩ := mem_prod_iff.mp (aux s (fun _ hx => hx))
-  obtain ⟨x, hx, y, hy, hr⟩ := hs X Y (hl X hX Y hY)
-  exact hsub (show (x, y) ∈ X ×ˢ Y from ⟨hx, hy⟩) hr
-
-end OMA.Opg
-
+      intro hsub
+      obtain ⟨X,hx,Y,hy,hd⟩ := ih (Finset.Subset.trans (Finset.subset_insert ..) hsub)
+      have hii := hsub (Finset.mem_insert_self i t)
+      rw [Set.disjoint_left] at hd
+      by_cases h : i.1 ∈ u
+      · have h' : i.2 ∉ v := fun h' => (hn i.1 h i.2 h') (fun p hp => ⟨i,hii,hp⟩)
+        refine ⟨_,hx,_, inter_mem hy (Ultrafilter.compl_mem_iff_notMem.mpr h'), Set.disjoint_left.mpr ?_⟩
+        rintro p ⟨ha,hb,hnot⟩ ⟨j,hj,hh⟩
+        rcases Finset.mem_insert.mp hj with rfl|hj
+        · exact hnot hh.2
+        · exact hd ⟨ha,hb⟩ ⟨j,hj,hh⟩
+      · refine ⟨_,inter_mem hx (Ultrafilter.compl_mem_iff_notMem.mpr h),_,hy,Set.disjoint_left.mpr ?_⟩
+        rintro p ⟨⟨ha,hnot⟩,hb⟩ ⟨j,hj,hh⟩
+        rcases Finset.mem_insert.mp hj with rfl|hj
+        · exact hnot hh.1
+        · exact hd ⟨ha,hb⟩ ⟨j,hj,hh⟩
+  obtain ⟨X,hx,Y,hy,hd⟩ := aux s Subset.rfl
+  obtain ⟨a,ha,b,hb,hp⟩ := hm X Y (hl X hx Y hy)
+  exact Set.disjoint_left.mp hd ⟨ha,hb⟩ hp
+end ReloidProof
+open ReloidProof
 theorem OMA.solution : type_of% @OMA.S_opg_what_outer_reloids_are_equal_to_inner_ones.main := by
-  classical
   intro A B f
-  have major_mem (R : Set (A × B)) (h : Majorizes f R) : R ∈ outer f := by
-    have hle : outer f ≤ Filter.principal R :=
-      iInf_le (fun T : {T : Set (A × B) // Majorizes f T} => Filter.principal T.val) ⟨R, h⟩
-    exact hle (by simp)
+  have hout (R) (hm : Majorizes f R) : R ∈ outer f := le_principal_iff.mp (iInf_le _ (⟨R,hm⟩ : {R // Majorizes f R}))
   constructor
-  · intro heq R h
-    apply OMA.Opg.finite_of_mem_inner f
-    rw [heq]
-    exact major_mem R h
+  · intro he R hm
+    exact cover f (he.symm ▸ hout R hm)
   · intro h
     apply le_antisymm
-    · unfold outer
-      apply le_iInf
-      intro ⟨R, hR⟩
-      apply Filter.le_principal_iff.mpr
-      obtain ⟨s, hsub, hs⟩ := h R hR
-      exact mem_of_superset (OMA.Opg.finite_mem_inner f s hs) hsub
-    · intro R hR
-      exact major_mem R (OMA.Opg.majorizes_of_mem_inner f hR)
+    · apply le_iInf
+      intro R
+      obtain ⟨s,hs,hm⟩ := h R.val R.property
+      exact le_principal_iff.mpr (mem_of_superset (good f s hm) hs)
+    · intro R hr
+      obtain ⟨s,hs,hm⟩ := cover f hr
+      exact mem_of_superset (hout _ hm) hs

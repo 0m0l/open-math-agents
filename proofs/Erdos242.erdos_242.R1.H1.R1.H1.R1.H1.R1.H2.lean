@@ -60,9 +60,6 @@ end OMA.Erdos242Mod13
 
 theorem OMA.solution : OMA.R_Erdos242_erdos_242_R1_H1_R1_H1_R1_H1_R1.H2 := by
   intro p hp h24 _ _ h13
-  have h3 : p % 3 = 1 := by omega
-  have h13_mod : p % 39 % 13 = p % 13 := Nat.mod_mod_of_dvd _ (by decide)
-  have h3_mod : p % 39 % 3 = p % 3 := Nat.mod_mod_of_dvd _ (by decide)
   have h39 := Nat.mod_lt p (by decide : 0 < 39)
   have hdiv := Nat.mod_add_div p 39
   rcases h13 with h0 | h6 | h8 | h11

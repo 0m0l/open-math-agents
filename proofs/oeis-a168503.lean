@@ -14,12 +14,6 @@ theorem cXd (F : PowerSeries ℚ) (k : ℕ) : coeff k (X * d⁄dX ℚ F) = coeff
   · simp
   · rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
 
-theorem two_ne : (2 : PowerSeries ℚ) ≠ 0 := by
-  intro h
-  have := congrArg constantCoeff h
-  rw [map_ofNat, map_zero] at this
-  norm_num at this
-
 noncomputable def cat : PowerSeries ℚ := map (Nat.castRingHom ℚ) catalanSeries
 
 theorem cat_eq : cat ^ 2 * X + 1 = cat := by
@@ -44,16 +38,9 @@ theorem sqrt_exists (u : PowerSeries ℚ) (hu : constantCoeff u = 0) :
 theorem exists_gf : ∃ A U V : PowerSeries ℚ, CF A U V := by
   obtain ⟨S, hS, hS0⟩ := sqrt_exists ((1 - (1 - 12 * X + 36 * X ^ 2 - 24 * X ^ 3)) * C (1 / 4)) (by simp)
   have hS' : S ^ 2 = 1 - 12 * X + 36 * X ^ 2 - 24 * X ^ 3 := by linear_combination hS - (1 - (1 - 12 * X + 36 * X ^ 2 - 24 * X ^ 3)) * h4
-  have hd : X ∣ (S - (1)) := by
-    rw [X_dvd_iff]
-    simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one,
-      map_ofNat, hS0, map_zero]
-    norm_num
+  have hd : X ∣ (S - (1)) := by simp [X_dvd_iff, hS0]
   obtain ⟨B, hB⟩ := hd
-  have hW : constantCoeff (2 * (-3 + 3 * X) : PowerSeries ℚ) ≠ 0 := by
-    simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one,
-      map_ofNat, map_zero]
-    norm_num
+  have hW : constantCoeff (2 * (-3 + 3 * X) : PowerSeries ℚ) ≠ 0 := by simp [nC]
   have hinv := PowerSeries.mul_inv_cancel (2 * (-3 + 3 * X) : PowerSeries ℚ) hW
   set A : PowerSeries ℚ := B * (2 * (-3 + 3 * X))⁻¹ with hAdef
   have h2a : 2 * (X * (-3 + 3 * X)) * A = S - (1) := by
@@ -124,18 +111,7 @@ theorem ode (A U V : PowerSeries ℚ) (h : CF A U V) : (X - 13 * X ^ 2 + 48 * X 
     linear_combination (2 * ((1) ^ 2 - 4 * (X * (-3 + 3 * X)) * (-1 + 2 * X)) * (X - 13 * X ^ 2 + 48 * X ^ 3 - 60 * X ^ 4 + 24 * X ^ 5)) * E1 +
       (X - 13 * X ^ 2 + 48 * X ^ 3 - 60 * X ^ 4 + 24 * X ^ 5) * E2 - ((X - 13 * X ^ 2 + 48 * X ^ 3 - 60 * X ^ 4 + 24 * X ^ 5) * (-12 + 72 * X - 72 * X ^ 2)) * hA
   have hne : ((2 : PowerSeries ℚ) * ((1) ^ 2 - 4 * (X * (-3 + 3 * X)) * (-1 + 2 * X)) * (2 * (X * (-3 + 3 * X)))) ≠ 0 := by
-    refine mul_ne_zero (mul_ne_zero two_ne ?_) (mul_ne_zero two_ne ?_)
-    · intro h0
-      have := congrArg constantCoeff h0
-      simp only [map_ofNat, map_mul, map_sub, map_add, map_neg, map_pow, constantCoeff_X,
-        constantCoeff_one, map_one] at this
-      norm_num at this
-    · refine mul_ne_zero X_ne_zero ?_
-      intro h0
-      have := congrArg constantCoeff h0
-      simp only [map_ofNat, map_mul, map_sub, map_add, map_neg, map_pow, constantCoeff_X,
-        constantCoeff_one, map_one] at this
-      norm_num at this
+    simp [X_ne_zero, sub_eq_zero]; and_intros <;> intro h <;> simpa [nC] using congrArg constantCoeff h
   exact sub_eq_zero.mp ((mul_eq_zero.mp key).resolve_left hne)
 
 end Pa168503

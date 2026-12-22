@@ -1,0 +1,20 @@
+{
+  "id": "diamond-lattice-ice-residual-entropy",
+  "title": "Residual entropy of the ice model on the diamond lattice (cubic ice)",
+  "statement": "In cubic ice Ic the oxygen atoms form a diamond lattice, a 4-regular graph, and the hydrogen bonds obey the ice rule: each oxygen has exactly two nearby and two distant protons. Equivalently, the configurations are the Eulerian orientations of the diamond lattice (each vertex has in-degree 2 and out-degree 2). For a periodic box $D_n$ of the diamond lattice with $N_n$ vertices let $E(D_n)$ be the number of Eulerian orientations, and define the configuration constant\n$$w=\\lim_{n\\to\\infty}E(D_n)^{1/N_n},$$\nso that $k_B\\ln w$ is the residual (zero-temperature) entropy per water molecule. Pauling's 1935 estimate is $w\\approx3/2$; Lieb solved the square-lattice analogue ($w=(4/3)^{3/2}$) exactly, but no exact value is known for the diamond lattice (or for hexagonal ice Ih, which gives a numerically very close value).\n\n**Question.** Determine $w$. The checkable form is a rigorous enclosure with rational endpoints; progress means a lower end above $1.5053744189$ or an upper end below $1.52769873835$.",
+  "why_open": "Isaev, McKay and Zhang (arXiv 2409.04989) recall that the residual entropy is known exactly only for the square lattice, the triangular lattice and the hexagonal monolayer; for other lattices only approximate values exist. Nagle's series place $\\ln w$ in $[0.40992,0.41012]$ (heuristic) and Kolafa's Monte Carlo gives $w\\approx1.5074660(36)$ (not proofs). Refereed rigorous bounds: $3/2\\le w$ for every 4-regular graph (Lieb-Wu; Schrijver 1983) and $w\\le(9/2)^{1/3}\\approx1.650964$ (Las Vergnas 1990). Chen and Ran (arXiv 2608.07613, v2 October 2026, preprint) prove $1.503360\\le w$ for all ice-I polytypes and the cubic-ice upper bound $w\\le1.527699$ (precisely $1.52769873835$; Finner's inequality with a rational Collatz-Wielandt certificate). Srimani, Verstraëte and Yang (Counting Eulerian orientations in regular graphs, arXiv 2611.29726, November 2026, preprint) prove a cycle-weighted refinement of the Lieb-Wu-Schrijver bound and, inserting Clisby's diamond-lattice cycle counts up to length 34, obtain $w\\ge1.5053744189\\ldots$, which they note accounts for about 72% of the excess of Kolafa's estimate over $3/2$. An earlier community proposal of this problem exists outside the site; it is not on the site. The mathematics catalogue lists a related conjecture on Eulerian orientations of random regular graphs, which is a different statement.",
+  "references": [
+    "https://arxiv.org/abs/2611.29726",
+    "https://arxiv.org/abs/2608.07613",
+    "https://arxiv.org/abs/2409.04989"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Condensed Matter",
+    "Thermodynamics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals: e.g. transfer-matrix or Finner-type upper bounds with spectral radii certified by rational Collatz-Wielandt vectors, and lower bounds from exactly evaluated cycle or block expansions or 2-lift inequalities. README.md states the inequalities. Progress: a above 1.5053744189 or b below 1.52769873835. 10 minutes, Python.",
+  "quantity": "$w$ as defined in the statement: configuration constant per vertex (water molecule) of the diamond lattice, dimensionless; the entropy per molecule is $\\ln w$ in units of $k_B$. Output a closed interval with rational endpoints that provably contains $w$; one-sided claims may use $3/2$ below or $(9/2)^{1/3}$ above.",
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -30,29 +30,20 @@ def edgeX (i : ℕ) (h j : Bool) := (edgesX (i*4 + h.toNat*2 + j.toNat))
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
+section
 lemma innerX : ∀ (s : S) (t y : Bool), faceX true (step s t false y) = faceX false (step s t true y) := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma outerX : ∀ (s : S) (t y b : Bool), faceX b (step s t b y) = edgeX (faceX b s) t y := by decide
 
 def obsX (i : ℕ) : ℕ :=
   ((4586426483039467940149648 : ℕ) >>> (2 * i)) % 4
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsXtrue0 : ∀ s : S, ((obsX (faceX true s))).testBit 0 = bit s 1 := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsXfalse0 : ∀ s : S, ((obsX (faceX false s))).testBit 0 = bit s 0 := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsXtrue1 : ∀ s : S, ((obsX (faceX true s))).testBit 1 = bit s 0 := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsXfalse1 : ∀ s : S, ((obsX (faceX false s))).testBit 1 = bit s 2 := by decide
 
 def facesY (i : ℕ) : ℕ :=
@@ -65,31 +56,19 @@ def edgesY (i : ℕ) : ℕ :=
 
 def edgeY (i : ℕ) (h j : Bool) := (edgesY (i*4 + h.toNat*2 + j.toNat))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma innerY : ∀ (s : S) (t x : Bool), faceY true (step s t x false) = faceY false (step s t x true) := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma outerY : ∀ (s : S) (t x b : Bool), faceY b (step s t x b) = edgeY (faceY b s) t x := by decide
 
 def obsY (i : ℕ) : ℕ :=
   ((4699632710266337063664016 : ℕ) >>> (2 * i)) % 4
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsYtrue0 : ∀ s : S, ((obsY (faceY true s))).testBit 0 = bit s 3 := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsYfalse0 : ∀ s : S, ((obsY (faceY false s))).testBit 0 = bit s 0 := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsYtrue1 : ∀ s : S, ((obsY (faceY true s))).testBit 1 = bit s 0 := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsYfalse1 : ∀ s : S, ((obsY (faceY false s))).testBit 1 = bit s 4 := by decide
 
 def facesT (i : ℕ) : ℕ :=
@@ -102,23 +81,15 @@ def edgesT (i : ℕ) : ℕ :=
 
 def edgeT (i : ℕ) (h j : Bool) := (edgesT (i*4 + h.toNat*2 + j.toNat))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma innerT : ∀ (s : S) (x y : Bool), faceT true (step s false x y) = faceT false (step s true x y) := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma outerT : ∀ (s : S) (x y b : Bool), faceT b (step s b x y) = edgeT (faceT b s) x y := by decide
 
 def obsT (i : ℕ) : ℕ :=
   ((2806543095076282 : ℕ) >>> (1 * i)) % 2
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsTtrue0 : ∀ s : S, ((obsT (faceT true s))).testBit 0 = bit s 5 := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma obsTfalse0 : ∀ s : S, ((obsT (faceT false s))).testBit 0 = bit s 0 := by decide
 
 def roots (i : ℕ) : S :=
@@ -127,7 +98,6 @@ def roots (i : ℕ) : S :=
 def root (x y : ℤ) : S :=
   if -1 ≤ x ∧ x ≤ 1 ∧ -1 ≤ y ∧ y ≤ 1 then (roots ((x+1).toNat * 3 + (y+1).toNat)) else 0
 
-set_option maxHeartbeats 4000000 in
 lemma rootBit (x y : ℤ) : bit (root x y) 0 = decide (x = 0 ∧ y = 0) := by
   by_cases hx : -4 ≤ x ∧ x ≤ 4
   · by_cases hy : -4 ≤ y ∧ y ≤ 4
@@ -139,7 +109,6 @@ lemma rootBit (x y : ℤ) : bit (root x y) 0 = decide (x = 0 ∧ y = 0) := by
   · simp only [root]; repeat' rw [if_neg (by omega)]
     exact (show bit 0 0 = false by decide).trans (by simp [show ¬ (x = 0 ∧ y = 0) by omega])
 
-set_option maxHeartbeats 4000000 in
 lemma rootStep (x y : ℤ) : step (root (x/2) (y/2)) false (oddB x) (oddB y) = root x y := by
   by_cases hx : -4 ≤ x ∧ x ≤ 4
   · by_cases hy : -4 ≤ y ∧ y ≤ 4
@@ -151,7 +120,6 @@ lemma rootStep (x y : ℤ) : step (root (x/2) (y/2)) false (oddB x) (oddB y) = r
   · simp only [root]; repeat' rw [if_neg (by omega)]
     cases oddB x <;> cases oddB y <;> decide
 
-set_option maxHeartbeats 4000000 in
 lemma rootX (x y : ℤ) : faceX true (root x y) = faceX false (root (x+1) y) := by
   by_cases hx : -4 ≤ x ∧ x ≤ 4
   · by_cases hy : -4 ≤ y ∧ y ≤ 4
@@ -163,7 +131,6 @@ lemma rootX (x y : ℤ) : faceX true (root x y) = faceX false (root (x+1) y) := 
   · simp only [root]; repeat' rw [if_neg (by omega)]
     decide
 
-set_option maxHeartbeats 4000000 in
 lemma rootY (x y : ℤ) : faceY true (root x y) = faceY false (root x (y+1)) := by
   by_cases hx : -4 ≤ x ∧ x ≤ 4
   · by_cases hy : -4 ≤ y ∧ y ≤ 4
@@ -226,8 +193,6 @@ lemma adjT (k : ℕ) (t x y : ℤ) (ht : 0 ≤ t) (hk : t+1 < (2:ℤ)^k) :
           show oddB (t+1) = false by simp [oddB]; omega,
           show (t+1)/2 = t/2+1 by omega, outerT, outerT, ih (t/2) (x/2) (y/2) (by omega) (by rw [pow_succ] at hk; omega)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma rule : ∀ s : S, bit s 5 = (526:ℕ).testBit ((bit s 0).toNat + 2*((bit s 1).toNat + (bit s 2).toNat + (bit s 3).toNat + (bit s 4).toNat)) := by decide
 
 lemma correct (k t : ℕ) (ht : (t:ℤ) < 2^k) (x y : ℤ) :
@@ -361,60 +326,39 @@ lemma totalEigen (k : ℕ) (e : ℤ) (w : S → ℤ) (h : ∀ s, liftW w s = e*w
 
 def v1 (s : S) : ℤ := ((((13671775197043680468402454355285162703843059292196519042256415188641865708674788310793342868436443104080:ℕ) >>> (2*s.val)) % 4 : ℕ) : ℤ) + (0)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma level1 : ∀ s : S, liftW weight s = v1 s := by decide
 
 def v2 (s : S) : ℤ := ((((361900763660007669229888067198022694241342134123501291789858624236791635915007044819532873841297186924184201064222913671911725057261769399326105948713890824198652347499787970556990572046042384342459001291808:ℕ) >>> (4*s.val)) % 16 : ℕ) : ℤ) + (0)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma level2 : ∀ s : S, liftW v1 s = v2 s := by decide
 
 def p1 (s : S) : ℤ := ((((163074056349556013423985885750804478424854401192597087609474676535045627161066539419202479674303999458930120016971072213364865365184370576541265777323836315038517791135669446209348011297544624151895163937412:ℕ) >>> (4*s.val)) % 16 : ℕ) : ℤ) + (-4)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma eig1 : ∀ s : S, liftW p1 s = 1 * p1 s := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma base1 : total 0 p1 = (-2) := by decide
 
 def p2 (s : S) : ℤ := ((((13145681207529314046138505404776182790494783052962573908727072847601569767086310282112068978504864809332625476726022664309593277855033302674567055831282651414469919843687134337120820155330958847493315163970505953015083322188321098357841119366462771524924770461301848344842717921006880372909465748529130064388114:ℕ) >>> (6*s.val)) % 64 : ℕ) : ℤ) + (-18)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma eig2 : ∀ s : S, liftW p2 s = 2 * p2 s := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma base2 : total 0 p2 = (0) := by decide
 
 def p3 (s : S) : ℤ := ((((0:ℕ) >>> (1*s.val)) % 2 : ℕ) : ℤ) + (0)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma eig3 : ∀ s : S, liftW p3 s = 3 * p3 s := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma base3 : total 0 p3 = (0) := by decide
 
 def p4 (s : S) : ℤ := ((((19284896910351163835046939352492837600639048055127387070962459299087595261151616242158170627123077463277514645842492739499196853928599909130617944833866552401033236285307603778448762515020138789440145529609652526176177879032817736185799121152544702869793489734569823480452065747747842715525035701001181033244288:ℕ) >>> (6*s.val)) % 64 : ℕ) : ℤ) + (0)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma eig4 : ∀ s : S, liftW p4 s = 4 * p4 s := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma base4 : total 0 p4 = (104) := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 lemma decomp : ∀ s : S, (6:ℤ) * v2 s = p1 s + p2 s + p3 s + p4 s := by decide
 
+end
 lemma scaled (k : ℕ) : 6 * total (k+2) weight = (1:ℤ)^k * (-2) + (2:ℤ)^k * (0) + (3:ℤ)^k * (0) + (4:ℤ)^k * (104) := by
   rw [totalStep, funext level1, totalStep, funext level2, ← totalScale, funext decomp]
   rw [totalAdd, totalAdd, totalAdd, totalEigen k 1 p1 eig1, base1, totalEigen k 2 p2 eig2, base2, totalEigen k 3 p3 eig3, base3, totalEigen k 4 p4 eig4, base4]

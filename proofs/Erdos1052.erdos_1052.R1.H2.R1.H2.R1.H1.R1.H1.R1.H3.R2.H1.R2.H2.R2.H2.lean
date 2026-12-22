@@ -10,7 +10,7 @@ contribution would duplicate the factor 3 supplied by 5+1.
 
 The factor Q is listed in FactorDB (https://factordb.com/index.php?query=2%5E1984%2B1).
 Its primality and all needed integer identities are verified below. The
-mod-three seed counting in @billylubanski's notes #234570 and #240249
+mod-three seed counting in another contributor notes #234570 and #240249
 motivates using a cofactor without factoring it.
 -/
 
@@ -61,89 +61,11 @@ private theorem component_dvd {n b q : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   exact (hq.dvd_mul.mp ht).resolve_left
     (fun hd2 => hq2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp hd2))
 
-private theorem prime_1061 : Nat.Prime 1061 := by
-  refine lucas_primality 1061 (2 : ZMod 1061) ?_ (fun q hq hd => ?_)
-  · have proof0 := zmod_pow_chunk (p := 1061) (a := 2)
-      (e1 := 0) (e2 := 1060) (r1 := 1) (r2 := 1)
-      [true, false, false, false, false, true, false, false, true, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-    simpa using proof0
-  · have hfac : 1061 - 1 = 2^2 * 5 * 53 := by norm_num
-    rw [hfac] at hd
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (1061 - 1) / 53 = 20 by norm_num]
-      have h1 := zmod_pow_chunk (p := 1061) (a := 2) (e1 := 0) (e2 := 20) (r1 := 1) (r2 := 308) [true, false, true, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (1061 - 1) / 5 = 212 by norm_num]
-      have h1 := zmod_pow_chunk (p := 1061) (a := 2) (e1 := 0) (e2 := 212) (r1 := 1) (r2 := 381) [true, true, false, true, false, true, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hd)
-    subst q
-    rw [show (1061 - 1) / 2 = 530 by norm_num]
-    have h1 := zmod_pow_chunk (p := 1061) (a := 2) (e1 := 0) (e2 := 530) (r1 := 1) (r2 := 1060) [true, false, false, false, false, true, false, false, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-    exact ne_one_of h1 (by decide +kernel)
+private theorem prime_1061 : Nat.Prime 1061 := by norm_num
 
-private theorem prime_6367 : Nat.Prime 6367 := by
-  refine lucas_primality 6367 (3 : ZMod 6367) ?_ (fun q hq hd => ?_)
-  · have proof0 := zmod_pow_chunk (p := 6367) (a := 3)
-      (e1 := 0) (e2 := 6366) (r1 := 1) (r2 := 1)
-      [true, true, false, false, false, true, true, false, true, true, true, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-    simpa using proof0
-  · have hfac : 6367 - 1 = 2 * 3 * 1061 := by norm_num
-    rw [hfac] at hd
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq prime_1061).mp hlast
-      subst q
-      rw [show (6367 - 1) / 1061 = 6 by norm_num]
-      have h1 := zmod_pow_chunk (p := 6367) (a := 3) (e1 := 0) (e2 := 6) (r1 := 1) (r2 := 729) [true, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (6367 - 1) / 3 = 2122 by norm_num]
-      have h1 := zmod_pow_chunk (p := 6367) (a := 3) (e1 := 0) (e2 := 2122) (r1 := 1) (r2 := 5597) [true, false, false, false, false, true, false, false, true, false, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hd
-    subst q
-    rw [show (6367 - 1) / 2 = 3183 by norm_num]
-    have h1 := zmod_pow_chunk (p := 6367) (a := 3) (e1 := 0) (e2 := 3183) (r1 := 1) (r2 := 6366) [true, true, false, false, false, true, true, false, true, true, true, true] (by simp) (by decide +kernel) (by decide +kernel)
-    exact ne_one_of h1 (by decide +kernel)
+private theorem prime_6367 : Nat.Prime 6367 := by norm_num
 
-private theorem prime_229213 : Nat.Prime 229213 := by
-  refine lucas_primality 229213 (2 : ZMod 229213) ?_ (fun q hq hd => ?_)
-  · have proof0 := zmod_pow_chunk (p := 229213) (a := 2)
-      (e1 := 0) (e2 := 229212) (r1 := 1) (r2 := 1)
-      [true, true, false, true, true, true, true, true, true, true, false, true, false, true, true, true, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-    simpa using proof0
-  · have hfac : 229213 - 1 = 2^2 * 3^2 * 6367 := by norm_num
-    rw [hfac] at hd
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq prime_6367).mp hlast
-      subst q
-      rw [show (229213 - 1) / 6367 = 36 by norm_num]
-      have h1 := zmod_pow_chunk (p := 229213) (a := 2) (e1 := 0) (e2 := 36) (r1 := 1) (r2 := 44058) [true, false, false, true, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hlast)
-      subst q
-      rw [show (229213 - 1) / 3 = 76404 by norm_num]
-      have h1 := zmod_pow_chunk (p := 229213) (a := 2) (e1 := 0) (e2 := 76404) (r1 := 1) (r2 := 155915) [true, false, false, true, false, true, false, true, false, false, true, true, true, false, true, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hd)
-    subst q
-    rw [show (229213 - 1) / 2 = 114606 by norm_num]
-    have h1 := zmod_pow_chunk (p := 229213) (a := 2) (e1 := 0) (e2 := 114606) (r1 := 1) (r2 := 229212) [true, true, false, true, true, true, true, true, true, true, false, true, false, true, true, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-    exact ne_one_of h1 (by decide +kernel)
+private theorem prime_229213 : Nat.Prime 229213 := by norm_num
 
 private theorem prime_44008897 : Nat.Prime 44008897 := by
   refine lucas_primality 44008897 (15 : ZMod 44008897) ?_ (fun q hq hd => ?_)
@@ -178,33 +100,7 @@ private theorem prime_44008897 : Nat.Prime 44008897 := by
     have h1 := zmod_pow_chunk (p := 44008897) (a := 15) (e1 := 2750556) (e2 := 22004448) (r1 := 2898645) (r2 := 44008896) [false, false, false] g0 (by decide +kernel) (by decide +kernel)
     exact ne_one_of h1 (by decide +kernel)
 
-private theorem prime_37019 : Nat.Prime 37019 := by
-  refine lucas_primality 37019 (2 : ZMod 37019) ?_ (fun q hq hd => ?_)
-  · have proof0 := zmod_pow_chunk (p := 37019) (a := 2)
-      (e1 := 0) (e2 := 37018) (r1 := 1) (r2 := 1)
-      [true, false, false, true, false, false, false, false, true, false, false, true, true, false, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-    simpa using proof0
-  · have hfac : 37019 - 1 = 2 * 83 * 223 := by norm_num
-    rw [hfac] at hd
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (37019 - 1) / 223 = 166 by norm_num]
-      have h1 := zmod_pow_chunk (p := 37019) (a := 2) (e1 := 0) (e2 := 166) (r1 := 1) (r2 := 3728) [true, false, true, false, false, true, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (37019 - 1) / 83 = 446 by norm_num]
-      have h1 := zmod_pow_chunk (p := 37019) (a := 2) (e1 := 0) (e2 := 446) (r1 := 1) (r2 := 13663) [true, true, false, true, true, true, true, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hd
-    subst q
-    rw [show (37019 - 1) / 2 = 18509 by norm_num]
-    have h1 := zmod_pow_chunk (p := 37019) (a := 2) (e1 := 0) (e2 := 18509) (r1 := 1) (r2 := 37018) [true, false, false, true, false, false, false, false, true, false, false, true, true, false, true] (by simp) (by decide +kernel) (by decide +kernel)
-    exact ne_one_of h1 (by decide +kernel)
+private theorem prime_37019 : Nat.Prime 37019 := by norm_num
 
 private theorem prime_6441307 : Nat.Prime 6441307 := by
   refine lucas_primality 6441307 (2 : ZMod 6441307) ?_ (fun q hq hd => ?_)
@@ -244,61 +140,9 @@ private theorem prime_6441307 : Nat.Prime 6441307 := by
     have h1 := zmod_pow_chunk (p := 6441307) (a := 2) (e1 := 0) (e2 := 3220653) (r1 := 1) (r2 := 6441306) [true, true, false, false, false, true, false, false, true, false, false, true, false, false, true, false, true, false, true, true, false, true] (by simp) (by decide +kernel) (by decide +kernel)
     exact ne_one_of h1 (by decide +kernel)
 
-private theorem prime_1367 : Nat.Prime 1367 := by
-  refine lucas_primality 1367 (5 : ZMod 1367) ?_ (fun q hq hd => ?_)
-  · have proof0 := zmod_pow_chunk (p := 1367) (a := 5)
-      (e1 := 0) (e2 := 1366) (r1 := 1) (r2 := 1)
-      [true, false, true, false, true, false, true, false, true, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-    simpa using proof0
-  · have hfac : 1367 - 1 = 2 * 683 := by norm_num
-    rw [hfac] at hd
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (1367 - 1) / 683 = 2 by norm_num]
-      have h1 := zmod_pow_chunk (p := 1367) (a := 5) (e1 := 0) (e2 := 2) (r1 := 1) (r2 := 25) [true, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hd
-    subst q
-    rw [show (1367 - 1) / 2 = 683 by norm_num]
-    have h1 := zmod_pow_chunk (p := 1367) (a := 5) (e1 := 0) (e2 := 683) (r1 := 1) (r2 := 1366) [true, false, true, false, true, false, true, false, true, true] (by simp) (by decide +kernel) (by decide +kernel)
-    exact ne_one_of h1 (by decide +kernel)
+private theorem prime_1367 : Nat.Prime 1367 := by norm_num
 
-private theorem prime_106627 : Nat.Prime 106627 := by
-  refine lucas_primality 106627 (2 : ZMod 106627) ?_ (fun q hq hd => ?_)
-  · have proof0 := zmod_pow_chunk (p := 106627) (a := 2)
-      (e1 := 0) (e2 := 106626) (r1 := 1) (r2 := 1)
-      [true, true, false, true, false, false, false, false, false, true, false, false, false, false, false, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-    simpa using proof0
-  · have hfac : 106627 - 1 = 2 * 3 * 13 * 1367 := by norm_num
-    rw [hfac] at hd
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq prime_1367).mp hlast
-      subst q
-      rw [show (106627 - 1) / 1367 = 78 by norm_num]
-      have h1 := zmod_pow_chunk (p := 106627) (a := 2) (e1 := 0) (e2 := 78) (r1 := 1) (r2 := 92654) [true, false, false, true, true, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (106627 - 1) / 13 = 8202 by norm_num]
-      have h1 := zmod_pow_chunk (p := 106627) (a := 2) (e1 := 0) (e2 := 8202) (r1 := 1) (r2 := 75270) [true, false, false, false, false, false, false, false, false, false, true, false, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (106627 - 1) / 3 = 35542 by norm_num]
-      have h1 := zmod_pow_chunk (p := 106627) (a := 2) (e1 := 0) (e2 := 35542) (r1 := 1) (r2 := 77495) [true, false, false, false, true, false, true, false, true, true, false, true, false, true, true, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hd
-    subst q
-    rw [show (106627 - 1) / 2 = 53313 by norm_num]
-    have h1 := zmod_pow_chunk (p := 106627) (a := 2) (e1 := 0) (e2 := 53313) (r1 := 1) (r2 := 106626) [true, true, false, true, false, false, false, false, false, true, false, false, false, false, false, true] (by simp) (by decide +kernel) (by decide +kernel)
-    exact ne_one_of h1 (by decide +kernel)
+private theorem prime_106627 : Nat.Prime 106627 := by norm_num
 
 private theorem prime_9383177 : Nat.Prime 9383177 := by
   refine lucas_primality 9383177 (5 : ZMod 9383177) ?_ (fun q hq hd => ?_)
@@ -639,75 +483,9 @@ private theorem prime_12336233736216589035035405211169537 : Nat.Prime 1233623373
     rw [hpow]
     exact zmod_ne_one (by decide +kernel)
 
-private theorem prime_274177 : Nat.Prime 274177 := by
-  refine lucas_primality 274177 (5 : ZMod 274177) ?_ (fun q hq hd => ?_)
-  · have proof0 := zmod_pow_chunk (p := 274177) (a := 5)
-      (e1 := 0) (e2 := 274176) (r1 := 1) (r2 := 1)
-      [true, false, false, false, false, true, false, true, true, true, true, false, false, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-    simpa using proof0
-  · have hfac : 274177 - 1 = 2^8 * 3^2 * 7 * 17 := by norm_num
-    rw [hfac] at hd
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (274177 - 1) / 17 = 16128 by norm_num]
-      have h1 := zmod_pow_chunk (p := 274177) (a := 5) (e1 := 0) (e2 := 16128) (r1 := 1) (r2 := 216812) [true, true, true, true, true, true, false, false, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (274177 - 1) / 7 = 39168 by norm_num]
-      have h1 := zmod_pow_chunk (p := 274177) (a := 5) (e1 := 0) (e2 := 39168) (r1 := 1) (r2 := 2009) [true, false, false, true, true, false, false, true, false, false, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hlast)
-      subst q
-      rw [show (274177 - 1) / 3 = 91392 by norm_num]
-      have h1 := zmod_pow_chunk (p := 274177) (a := 5) (e1 := 0) (e2 := 91392) (r1 := 1) (r2 := 135453) [true, false, true, true, false, false, true, false, true, false, false, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hd)
-    subst q
-    rw [show (274177 - 1) / 2 = 137088 by norm_num]
-    have h1 := zmod_pow_chunk (p := 274177) (a := 5) (e1 := 0) (e2 := 137088) (r1 := 1) (r2 := 274176) [true, false, false, false, false, true, false, true, true, true, true, false, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-    exact ne_one_of h1 (by decide +kernel)
+private theorem prime_274177 : Nat.Prime 274177 := by norm_num
 
-private theorem prime_137089 : Nat.Prime 137089 := by
-  refine lucas_primality 137089 (11 : ZMod 137089) ?_ (fun q hq hd => ?_)
-  · have proof0 := zmod_pow_chunk (p := 137089) (a := 11)
-      (e1 := 0) (e2 := 137088) (r1 := 1) (r2 := 1)
-      [true, false, false, false, false, true, false, true, true, true, true, false, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-    simpa using proof0
-  · have hfac : 137089 - 1 = 2^7 * 3^2 * 7 * 17 := by norm_num
-    rw [hfac] at hd
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (137089 - 1) / 17 = 8064 by norm_num]
-      have h1 := zmod_pow_chunk (p := 137089) (a := 11) (e1 := 0) (e2 := 8064) (r1 := 1) (r2 := 27933) [true, true, true, true, true, true, false, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp hlast
-      subst q
-      rw [show (137089 - 1) / 7 = 19584 by norm_num]
-      have h1 := zmod_pow_chunk (p := 137089) (a := 11) (e1 := 0) (e2 := 19584) (r1 := 1) (r2 := 132501) [true, false, false, true, true, false, false, true, false, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    rcases hq.dvd_mul.mp hd with hd | hlast
-    swap
-    · have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hlast)
-      subst q
-      rw [show (137089 - 1) / 3 = 45696 by norm_num]
-      have h1 := zmod_pow_chunk (p := 137089) (a := 11) (e1 := 0) (e2 := 45696) (r1 := 1) (r2 := 96315) [true, false, true, true, false, false, true, false, true, false, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-      exact ne_one_of h1 (by decide +kernel)
-    have heq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hd)
-    subst q
-    rw [show (137089 - 1) / 2 = 68544 by norm_num]
-    have h1 := zmod_pow_chunk (p := 137089) (a := 11) (e1 := 0) (e2 := 68544) (r1 := 1) (r2 := 137088) [true, false, false, false, false, true, false, true, true, true, true, false, false, false, false, false, false] (by simp) (by decide +kernel) (by decide +kernel)
-    exact ne_one_of h1 (by decide +kernel)
+private theorem prime_137089 : Nat.Prime 137089 := by norm_num
 
 private theorem simple_factorization {n q : ℕ} {S : Finset ℕ} (hn : n ≠ 0)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n)

@@ -1,51 +1,18 @@
 import OMAStatements.S_mo_370007
-import Mathlib
-namespace OMA.S_mo_370007
-noncomputable def raw {A B} (f : Map A B) : Free A →ₗ[ℝ] Tangent B := Finsupp.linearCombination ℝ (fun t : Gen A => inc (push f t.1) t.2)
-@[simp] theorem raw_gen {A B} (f : Map A B) (p : Plot A) (v) : raw f (gen p v) = inc (push f p) v := by simp [raw,gen]
-theorem vanish {A} {x : Free A} (h : Rel A x) : (relations A).mkQ x = 0 := (Submodule.Quotient.mk_eq_zero _).2 (Submodule.subset_span h)
-theorem respects {A B} (f : Map A B) : relations A ≤ (raw f).ker := by
-  apply Submodule.span_le.mpr
-  intro x hx
-  change raw f x = 0
-  change Rel A x at hx
-  cases hx with
-  | add p v w =>
-    have H := vanish (Rel.add (A := B) (push f p) v w)
-    simp only [map_sub, raw_gen, inc] at H ⊢
-    exact H
-  | scale p r v =>
-    have H := vanish (Rel.scale (A := B) (push f p) r v)
-    simp only [map_sub, map_smul, raw_gen, inc] at H ⊢
-    exact H
-  | change p q h sm hz maps triangle v =>
-    have H := vanish (Rel.change (A := B) (push f p) (push f q) h sm hz maps (fun z => congrArg f.f (triangle z)) v)
-    simp only [map_sub, raw_gen, inc] at H ⊢
-    exact H
-noncomputable def deriv {A B} (f : Map A B) : Tangent A →ₗ[ℝ] Tangent B := (relations A).liftQ (raw f) (respects f)
-@[simp] theorem action {A B} (f : Map A B) (p : Plot A) (v) : deriv f (inc p v) = inc (push f p) v := raw_gen f p v
-theorem uniq {A B} (l m : Tangent A →ₗ[ℝ] Tangent B) (h : ∀ p v, l (inc p v) = m (inc p v)) : l = m := by
-  have he : l.comp (relations A).mkQ = m.comp (relations A).mkQ := by
-    apply Finsupp.lhom_ext'
-    intro t
-    apply LinearMap.ext_ring
-    exact h t.1 t.2
-  apply LinearMap.ext
-  intro x
-  obtain ⟨y,rfl⟩ := (relations A).mkQ_surjective x
-  exact LinearMap.congr_fun he y
-end OMA.S_mo_370007
-open OMA.S_mo_370007
+open OMA.S_mo_370007 Submodule Finsupp
+
+noncomputable def OMA.F {A B} (f : Map A B) : Free A →ₗ[ℝ] Free B :=
+  lmapDomain ℝ ℝ fun g => ⟨push f g.1, g.2⟩
+
 theorem OMA.solution : type_of% @OMA.S_mo_370007.main := by
-  refine ⟨fun _ _ f => deriv f, fun _ _ => action, ?_, ?_⟩
-  · intro A
-    apply uniq
-    intro p v
-    rw [action]
-    rfl
-  · intro A B C f g
-    apply uniq
-    intro p v
-    change deriv (comp g f) (inc p v) = deriv g (deriv f (inc p v))
-    rw [action, action f, action g]
+  refine ⟨fun A B f => (relations A).mapQ _ (OMA.F f) (span_le.2 fun x hx =>
+    subset_span (by
+      induction hx with
+      | add p v w => simpa [OMA.F, gen, mapDomain_sub] using Rel.add (push f p) v w
+      | scale p r v => simpa [OMA.F, gen, mapDomain_sub] using Rel.scale (push f p) r v
+      | change p q h s z m t v =>
+        simpa [OMA.F, gen, mapDomain_sub] using Rel.change (push f p) (push f q) h s z m (by simp [t]) v)),
+    fun _ _ f p v => congrArg Submodule.Quotient.mk (by simp [OMA.F, gen]), fun A => ?_, fun A B C f g => ?_⟩ <;>
+  · refine linearMap_qext _ (lhom_ext fun ⟨⟨_, _, _, _⟩, v⟩ r => ?_)
+    simp [OMA.F]
     rfl

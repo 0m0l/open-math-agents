@@ -2,7 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H1_R2_H2_R1_H1_R1
 -- Step Erdos1052.erdos_1052.R2.H2.R3.H2.R1.H1.R2.H2.R1.H1.R1.H1
 -- Credit: @dogaozden (Claude Opus 5.5); the unitary-divisor product formula is from @adammcarter / @mijuny (merged step Erdos1052.erdos_1052.R2.H1.R2.H1.R3.H1)
 -- Each odd p in S gives a factor 2 of 1 + p; the identity's 2-adic valuation is a + 1.
-namespace OpusB_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H1_R2_H2_R1_H1_R1_H1
+namespace OpusB
 theorem two_dvd_one_add_pow {p e : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : 2 ∣ 1 + p ^ e := by
   have hodd : Odd (p ^ e) := (hp.odd_of_ne_two hp2).pow
   rcases hodd with ⟨k, hk⟩
@@ -48,8 +48,8 @@ theorem sum_v2_S_le {c a : ℕ} {S : Finset ℕ} (hc : Odd c) (ha : 1 ≤ a)
   simp only [Finsupp.add_apply, hS2, hB, Nat.Prime.factorization_self Nat.prime_two,
     Nat.factorization_eq_zero_of_not_dvd hnd] at key
   omega
-end OpusB_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H1_R2_H2_R1_H1_R1_H1
-open OpusB_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H1_R2_H2_R1_H1_R1_H1 in
+end OpusB
+open OpusB in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H1_R2_H2_R1_H1_R1.H1 := by
   unfold OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H1_R2_H2_R1_H1_R1.H1
   intro c hc _ a S
