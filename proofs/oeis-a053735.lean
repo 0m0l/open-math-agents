@@ -12,14 +12,14 @@ namespace FS5A053735
 
 open OMA.S_oeis_a053735
 
-theorem a_step (n : ℕ) : a n = n % 3 + a (n / 3) := by
+theorem s (n : ℕ) : a n = n % 3 + a (n / 3) := by
   rcases Nat.eq_zero_or_pos n with h | h
   · subst h
     simp
   · unfold a
     rw [Nat.digits_def' (by norm_num : 1 < 3) h, List.sum_cons]
 
-theorem a_shift (m : ℕ) : ∀ j : ℕ, j < 3 ^ m → a (3 ^ m + j) = 1 + a j := by
+theorem t (m : ℕ) : ∀ j : ℕ, j < 3 ^ m → a (3 ^ m + j) = 1 + a j := by
   induction m with
   | zero =>
     simp only [pow_zero]
@@ -29,14 +29,14 @@ theorem a_shift (m : ℕ) : ∀ j : ℕ, j < 3 ^ m → a (3 ^ m + j) = 1 + a j :
   | succ m ih =>
     intro j hj
     rw [pow_succ] at hj ⊢
-    have h := a_step (3 ^ m * 3 + j)
+    have h := s (3 ^ m * 3 + j)
     rw [show (3 ^ m * 3 + j) % 3 = j % 3 by omega,
       show (3 ^ m * 3 + j) / 3 = 3 ^ m + j / 3 by omega,
       ih (j / 3) (by omega)] at h
-    have := a_step j
+    have := s j
     omega
 
-theorem rowStart_succ (k : ℕ) : rowStart (k + 1) = 3 ^ k := by
+theorem r (k : ℕ) : rowStart (k + 1) = 3 ^ k := by
   induction k with
   | zero => simp [rowStart, Finset.sum_range_succ]; rfl
   | succ k ih =>
@@ -49,12 +49,13 @@ end FS5A053735
 
 open OMA.S_oeis_a053735 FS5A053735 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a053735.main := by
-  refine ⟨by simp [T, rowStart, a], fun k => ⟨rfl, fun i _ => by simp [T, rowStart_succ]⟩,
+  refine ⟨by simp [T, rowStart, a], fun k => ⟨rfl, fun i _ => by simp [T, r]⟩,
     fun n _ => ⟨n + 1, fun r hr => ?_⟩⟩
   obtain ⟨k, rfl⟩ : ∃ k, r = k + 1 := ⟨r - 1, by omega⟩
-  have hlt : n < 3 ^ k := (Nat.lt_pow_self (by norm_num)).trans_le
+  have h : n < 3 ^ k := (Nat.lt_pow_self (by norm_num)).trans_le
     (Nat.pow_le_pow_right (by norm_num) (by omega))
   refine ⟨show n - 1 < 2 * 3 ^ k by omega, ?_⟩
   unfold T A173523
-  rw [rowStart_succ]
-  exact a_shift k (n - 1) (by omega)
+  rw [r]
+  exact t k (n - 1) (by omega)
+

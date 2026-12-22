@@ -15,8 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_294162.main := by
       linarith
     have hh := hp.dotProduct_mulVec_pos hv
     have hs : H 0 i = H i 0 := by
-      have ht := congrFun (congrFun hp.isHermitian i) 0
-      simpa using ht
+      simpa using congrFun (congrFun hp.isHermitian i) 0
     simp [v, Matrix.mulVec_sub, sub_dotProduct, dotProduct_sub, Matrix.mulVec_single, single_dotProduct, hs] at hh
     nlinarith
   unfold scalSym
@@ -33,8 +32,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_294162.main := by
     · rfl
     · exact mul_nonneg (by positivity) (sub_nonneg.mpr (minor i h).le)
   · let i : Fin (n+2) := ⟨1, by omega⟩
-    have h : i ≠ 0 := by intro he; have he' := congrArg Fin.val he; change 1 = 0 at he'; omega
+    have h : i ≠ 0 := by simp [i]
     refine ⟨i, Finset.mem_univ _, ?_⟩
     simp only [if_neg h]
-    have hr4 : 0 < r^4 := by nlinarith [sq_pos_of_ne_zero (pow_ne_zero 2 hr)]
+    have hr4 : 0 < r^4 := by nlinarith [sq_pos_of_ne_zero hr]
     exact mul_pos hr4 (sub_pos.mpr (minor i h))
+

@@ -1,93 +1,78 @@
 import OMAStatements.S_mo_457054
-import Mathlib
+import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Tactic
+import Mathlib.Analysis.Calculus.Deriv.Inv
 
-namespace P11j0D457054
-open Filter Set
+-- Problem: A few questions on Feller processes (MathOverflow 457054)
+-- Credit: @yhay81
+-- For ẋ = -x³, u = X² satisfies u' = -2u², so 1/u grows like 2t and X(t)² ≤ 1/(2t) for every
+-- initial point; hence f = 1/(1+y²) ∈ C₀ gives P_t f ≥ 1/(1+1/(2t)) everywhere.
 
-theorem bound (X : ℝ → ℝ → ℝ) (x : ℝ)
-    (hX : ∀ t, 0 ≤ t → HasDerivWithinAt (X x) (-(X x t) ^ 3) (Ici 0) t)
-    (t : ℝ) (ht : 0 < t) : (X x t) ^ 2 ≤ 1 / (2 * t) := by
-  have hd : ∀ s, 0 < s → HasDerivAt (X x) (-(X x s) ^ 3) s := fun s hs =>
-    (hX s hs.le).hasDerivAt (Ici_mem_nhds hs)
-  have hc : ContinuousOn (X x) (Icc 0 t) := fun s hs =>
-    ((hX s hs.1).continuousWithinAt).mono Icc_subset_Ici_self
-  set g := fun s => (X x s) ^ 2 with hg
-  have hgd : ∀ s, 0 < s → HasDerivAt g (2 * X x s * (-(X x s) ^ 3)) s := by
-    intro s hs
-    have h := (hd s hs).pow 2
-    show HasDerivAt (X x ^ 2) _ s
-    exact h.congr_deriv (by first | ring | (norm_num; ring) | (simp; ring) | norm_num)
-  have hgc : ContinuousOn g (Icc 0 t) := hc.pow 2
-  have hanti : AntitoneOn g (Icc 0 t) := by
-    apply antitoneOn_of_deriv_nonpos (convex_Icc 0 t) hgc
-    · intro s hs
-      rw [interior_Icc] at hs
-      exact (hgd s hs.1).differentiableAt.differentiableWithinAt
-    · intro s hs
-      rw [interior_Icc] at hs
-      rw [(hgd s hs.1).deriv]
-      have : 0 ≤ (X x s) ^ 4 := by positivity
-      nlinarith
-  by_contra hcon
-  push Not at hcon
-  have hpos : 0 < 1 / (2 * t) := by positivity
-  have gpos : ∀ s ∈ Icc 0 t, g t ≤ g s := fun s hs => hanti hs ⟨ht.le, le_rfl⟩ hs.2
-  have gpos' : ∀ s ∈ Icc 0 t, 0 < g s := fun s hs => by
-    have := gpos s hs; simp only [hg] at this hcon ⊢; linarith
-  set h := fun s => 1 / g s with hh
-  have hhc : ContinuousOn h (Icc 0 t) := by
-    apply ContinuousOn.div continuousOn_const hgc
-    intro s hs; exact (gpos' s hs).ne'
-  have hhd : ∀ s ∈ Ioo 0 t, HasDerivAt h 2 s := by
-    intro s hs
-    have g0 := gpos' s (Ioo_subset_Icc_self hs)
-    have h' : HasDerivAt h ((0 * g s - 1 * (2 * X x s * -X x s ^ 3)) / g s ^ 2) s :=
-      (hasDerivAt_const s (1:ℝ)).div (hgd s hs.1) g0.ne'
-    refine h'.congr_deriv ?_
-    have g0' : 0 < X x s ^ 2 := g0
-    show (0 * X x s ^ 2 - 1 * (2 * X x s * -X x s ^ 3)) / (X x s ^ 2) ^ 2 = 2
-    rw [div_eq_iff (by positivity)]
+namespace OMA.P457054
+
+theorem bound (X : ℝ → ℝ → ℝ)
+    (hX : ∀ x t, 0 ≤ t → HasDerivWithinAt (X x) (-(X x t) ^ 3) (Set.Ici 0) t)
+    (x t : ℝ) (ht : 0 < t) : X x t * X x t ≤ 1 / (2 * t) := by
+  have hd : ∀ s, 0 ≤ s → HasDerivWithinAt (fun s => X x s * X x s)
+      (-(X x s) ^ 3 * X x s + X x s * -(X x s) ^ 3) (Set.Ici 0) s :=
+    fun s hs => (hX x s hs).mul (hX x s hs)
+  have hcont : ContinuousOn (fun s => X x s * X x s) (Set.Icc 0 t) := fun s hs =>
+    (hd s hs.1).continuousWithinAt.mono Set.Icc_subset_Ici_self
+  have hda : ∀ s ∈ Set.Ioo 0 t, HasDerivAt (fun s => X x s * X x s)
+      (-(X x s) ^ 3 * X x s + X x s * -(X x s) ^ 3) s := fun s hs =>
+    (hd s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)
+  have hanti : AntitoneOn (fun s => X x s * X x s) (Set.Icc 0 t) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Icc 0 t) hcont
+    · rw [interior_Icc]
+      exact fun s hs => (hda s hs).differentiableAt.differentiableWithinAt
+    · rw [interior_Icc]
+      intro s hs
+      rw [(hda s hs).deriv]
+      nlinarith [pow_two_nonneg (X x s * X x s)]
+  rcases (mul_self_nonneg (X x t)).eq_or_lt with h0 | hpos
+  · rw [← h0]; positivity
+  have hge : ∀ s ∈ Set.Icc 0 t, X x t * X x t ≤ X x s * X x s := fun s hs =>
+    hanti hs ⟨ht.le, le_rfl⟩ hs.2
+  have hne : ∀ s ∈ Set.Icc 0 t, X x s * X x s ≠ 0 := fun s hs =>
+    (lt_of_lt_of_le hpos (hge s hs)).ne'
+  have hcg : ContinuousOn (fun s => (X x s * X x s)⁻¹) (Set.Icc 0 t) :=
+    hcont.inv₀ hne
+  have hdg : ∀ s ∈ Set.Ioo 0 t, HasDerivAt (fun s => (X x s * X x s)⁻¹)
+      (-(-(X x s) ^ 3 * X x s + X x s * -(X x s) ^ 3) / (X x s * X x s) ^ 2) s :=
+    fun s hs => (hda s hs).inv (hne s (Set.Ioo_subset_Icc_self hs))
+  obtain ⟨c, hc, hceq⟩ := exists_hasDerivAt_eq_slope _ _ ht hcg hdg
+  have hXc : X x c ≠ 0 := by
+    intro h; exact hne c (Set.Ioo_subset_Icc_self hc) (by rw [h]; ring)
+  have h2 : -(-(X x c) ^ 3 * X x c + X x c * -(X x c) ^ 3) / (X x c * X x c) ^ 2 = 2 := by
+    field_simp
     ring
-  obtain ⟨c, hc', hceq⟩ := exists_hasDerivAt_eq_slope h (fun _ => (2:ℝ)) ht hhc hhd
-  have h0 : 0 ≤ h 0 := by
-    have := gpos' 0 ⟨le_rfl, ht.le⟩
-    simp only [hh]; positivity
-  have ht' : h t = h 0 + 2 * t := by
-    rw [sub_zero, eq_div_iff ht.ne'] at hceq; linarith
-  have gt0 := gpos' t ⟨ht.le, le_rfl⟩
-  have : 2 * t ≤ 1 / g t := by
-    have : h t = 1 / g t := rfl
-    linarith
-  have : g t * (2 * t) ≤ 1 := by
-    rw [le_div_iff₀ gt0] at this; linarith
-  have : g t ≤ 1 / (2 * t) := by
-    rw [le_div_iff₀ (by positivity)]; linarith
-  simp only [hg] at this
-  linarith
+  rw [h2, sub_zero, eq_div_iff ht.ne'] at hceq
+  have h00 : 0 ≤ (X x 0 * X x 0)⁻¹ := inv_nonneg.2 (mul_self_nonneg _)
+  have hinv : 2 * t ≤ (X x t * X x t)⁻¹ := by linarith
+  calc X x t * X x t = 1 / (X x t * X x t)⁻¹ := by rw [one_div, inv_inv]
+    _ ≤ 1 / (2 * t) := one_div_le_one_div_of_le (by positivity) hinv
 
-end P11j0D457054
+end OMA.P457054
 
-open Filter Set in
+open OMA.P457054 in
 theorem OMA.solution : type_of% @OMA.S_mo_457054.main := by
   intro X _ hX t ht
-  refine ⟨fun y => 1 / (1 + y ^ 2), ?_, ?_, ?_⟩
-  · apply Continuous.div continuous_const (by fun_prop)
-    intro y; positivity
-  · have h1 : Tendsto (fun y : ℝ => 1 + y ^ 2) (cocompact ℝ) atTop := by
-      apply tendsto_atTop_add_const_left
-      have := tendsto_norm_cocompact_atTop (E := ℝ)
-      have h2 : Tendsto (fun y : ℝ => ‖y‖ ^ 2) (cocompact ℝ) atTop :=
-        (tendsto_pow_atTop (by norm_num)).comp this
-      simpa [Real.norm_eq_abs, sq_abs] using h2
-    have h2 := h1.inv_tendsto_atTop
-    simp only [one_div]
-    exact h2
-  · intro hcon
-    set c := 1 / (1 + 1 / (2 * t)) with hc
-    have cpos : 0 < c := by positivity
-    have hev := hcon.eventually (gt_mem_nhds cpos)
-    obtain ⟨x, hx⟩ := hev.exists
-    have hb := P11j0D457054.bound X x (hX x) t ht
-    have : c ≤ 1 / (1 + X x t ^ 2) := by
-      apply one_div_le_one_div_of_le (by positivity); linarith
+  refine ⟨fun y => (1 + y ^ 2)⁻¹, ?_, ?_, ?_⟩
+  · exact Continuous.inv₀ (by fun_prop) (fun y => by positivity)
+  · have h1 : Filter.Tendsto (fun y : ℝ => 1 + ‖y‖ ^ 2) (Filter.cocompact ℝ) Filter.atTop :=
+      Filter.tendsto_atTop_add_const_left _ 1
+        ((Filter.tendsto_pow_atTop (by norm_num : (2 : ℕ) ≠ 0)).comp
+          tendsto_norm_cocompact_atTop)
+    have h2 : (fun y : ℝ => 1 + ‖y‖ ^ 2) = fun y => 1 + y ^ 2 := by
+      funext y; rw [Real.norm_eq_abs, sq_abs]
+    rw [h2] at h1
+    exact tendsto_inv_atTop_zero.comp h1
+  · intro h
+    have hc : (0 : ℝ) < (1 + 1 / (2 * t))⁻¹ := by positivity
+    obtain ⟨x, hx⟩ := (h.eventually (gt_mem_nhds hc)).exists
+    have hb := bound X hX x t ht
+    have : (1 + 1 / (2 * t))⁻¹ ≤ (1 + X x t ^ 2)⁻¹ :=
+      inv_anti₀ (by positivity) (by nlinarith)
+    simp only at hx
     linarith

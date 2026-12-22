@@ -23,12 +23,12 @@ variable {ι H : Type*} [Group H]
 variable {A B : ι → Type*} [∀ i, Group (A i)] [∀ i, Group (B i)]
 variable (φ : ∀ i, H →* B i) (f : ∀ i, A i →* B i)
 
-private def letter (l : Σ i, A i) : Σ i, B i :=
+private def tb (l : Σ i, A i) : Σ i, B i :=
   ⟨l.1, f l.1 l.2⟩
 
-private def wordMap (hf : ∀ i, Function.Injective (f i)) (w : CoprodI.Word A) :
+private def t2 (hf : ∀ i, Function.Injective (f i)) (w : CoprodI.Word A) :
     CoprodI.Word B where
-  toList := w.toList.map (letter f)
+  toList := w.toList.map (tb f)
   ne_one := by
     intro l hl
     obtain ⟨m, hm, rfl⟩ := List.mem_map.mp hl
@@ -44,7 +44,7 @@ private def wordMap (hf : ∀ i, Function.Injective (f i)) (w : CoprodI.Word A) 
 
 /-- When each nonidentity letter avoids the amalgamating subgroup, the lifted
 map of the free product into the amalgam is injective. -/
-theorem lift_avoiding_injective (hφ : ∀ i, Function.Injective (φ i))
+theorem qw (hφ : ∀ i, Function.Injective (φ i))
     (havoid : ∀ i (x : A i), x ≠ 1 → f i x ∉ (φ i).range) :
     Function.Injective (CoprodI.lift fun i => (PushoutI.of (φ := φ) i).comp (f i)) := by
   classical
@@ -58,9 +58,9 @@ theorem lift_avoiding_injective (hφ : ∀ i, Function.Injective (φ i))
   intro x hx
   let w : CoprodI.Word A := CoprodI.Word.equiv x
   have hw : w.prod = x := CoprodI.Word.equiv.symm_apply_apply x
-  let v := wordMap f hf w
+  let v := t2 f hf w
   have hv : PushoutI.ofCoprodI v.prod = ψ w.prod := by
-    simp [v, wordMap, CoprodI.Word.prod, List.map_map, letter, ψ, Function.comp_def,
+    simp [v, t2, CoprodI.Word.prod, List.map_map, tb, ψ, Function.comp_def,
       map_list_prod]
     apply congrArg List.prod
     apply List.map_congr_left
@@ -84,48 +84,48 @@ end WordMap
 
 open Multiplicative
 
-abbrev InfiniteCyclic := Multiplicative ℤ
+abbrev q1 := Multiplicative ℤ
 
-def twice : InfiniteCyclic →* InfiniteCyclic := zpowersHom _ (ofAdd (2 : ℤ))
+def twice : q1 →* q1 := zpowersHom _ (ofAdd (2 : ℤ))
 
-private theorem twice_injective : Function.Injective twice := by
+private theorem s1 : Function.Injective twice := by
   intro x y h
   have h' : (2 : ℤ) * x.toAdd = 2 * y.toAdd := by
     simpa [twice, Int.toAdd_zpow] using congrArg Multiplicative.toAdd h
   exact congrArg Multiplicative.ofAdd (show x.toAdd = y.toAdd by omega)
 
-noncomputable def twiceEquiv : (⊤ : Subgroup InfiniteCyclic) ≃* twice.range :=
-  Subgroup.topEquiv.trans (MonoidHom.ofInjective twice_injective)
+noncomputable def re : (⊤ : Subgroup q1) ≃* twice.range :=
+  Subgroup.topEquiv.trans (MonoidHom.ofInjective s1)
 
-abbrev BS := HNNExtension InfiniteCyclic (⊤ : Subgroup InfiniteCyclic) twice.range twiceEquiv
+abbrev BS := HNNExtension q1 (⊤ : Subgroup q1) twice.range re
 
 noncomputable def trans : BS := HNNExtension.of (ofAdd (1 : ℤ))
 
 noncomputable def scale : BS := (HNNExtension.t : BS)⁻¹
 
-private theorem twice_ofAdd (i : ℤ) : twice (ofAdd i) = ofAdd (2 * i) := by
+private theorem rz (i : ℤ) : twice (ofAdd i) = ofAdd (2 * i) := by
   simp [twice]
 
-theorem bs_relation : scale⁻¹ * trans * scale = trans ^ 2 := by
-  let z : (⊤ : Subgroup InfiniteCyclic) := ⟨ofAdd (1 : ℤ), Subgroup.mem_top _⟩
-  have h := (HNNExtension.equiv_eq_conj (φ := twiceEquiv) z).symm
+theorem r4 : scale⁻¹ * trans * scale = trans ^ 2 := by
+  let z : (⊤ : Subgroup q1) := ⟨ofAdd (1 : ℤ), Subgroup.mem_top _⟩
+  have h := (HNNExtension.equiv_eq_conj (φ := re) z).symm
   change (HNNExtension.t : BS) * trans * (HNNExtension.t : BS)⁻¹ =
     HNNExtension.of (twice (ofAdd (1 : ℤ))) at h
   unfold scale
-  rw [inv_inv, h, twice_ofAdd, mul_one]
-  change HNNExtension.of ((ofAdd (1 : ℤ) : InfiniteCyclic) ^ 2) = trans ^ 2
+  rw [inv_inv, h, rz, mul_one]
+  change HNNExtension.of ((ofAdd (1 : ℤ) : q1) ^ 2) = trans ^ 2
   exact map_pow _ _ _
 
 /-- The two generators of the adjacent Baumslag–Solitar group determine a homomorphism
 whenever their images satisfy the Baumslag–Solitar relation. -/
-noncomputable def bsLift {G : Type*} [Group G] (a b : G)
+noncomputable def rt {G : Type*} [Group G] (a b : G)
     (h : b⁻¹ * a * b = a ^ 2) : BS →* G :=
   HNNExtension.lift (zpowersHom G a) b⁻¹ (by
     intro z
     have he : (MulAut.conj b⁻¹).toMonoidHom.comp (zpowersHom G a) =
         (zpowersHom G a).comp twice := by
       apply MonoidHom.ext_mint
-      simpa [twice_ofAdd, MulAut.conj_apply] using h
+      simpa [rz, MulAut.conj_apply] using h
     have hz := DFunLike.congr_fun he z.val
     change b⁻¹ * (zpowersHom G a) z.val * (b⁻¹)⁻¹ =
       (zpowersHom G a) (twice z.val) at hz
@@ -133,115 +133,115 @@ noncomputable def bsLift {G : Type*} [Group G] (a b : G)
     simpa [mul_assoc] using congrArg (fun x => x * b⁻¹) hz)
 
 @[simp] theorem bsLift_trans {G : Type*} [Group G] (a b : G)
-    (h : b⁻¹ * a * b = a ^ 2) : bsLift a b h trans = a := by
-  simp [bsLift, trans]
+    (h : b⁻¹ * a * b = a ^ 2) : rt a b h trans = a := by
+  simp [rt, trans]
 
 @[simp] theorem bsLift_scale {G : Type*} [Group G] (a b : G)
-    (h : b⁻¹ * a * b = a ^ 2) : bsLift a b h scale = b := by
-  simp [bsLift, scale]
+    (h : b⁻¹ * a * b = a ^ 2) : rt a b h scale = b := by
+  simp [rt, scale]
 
-theorem bs_ext {G : Type*} [Group G] {f g : BS →* G}
+theorem te {G : Type*} [Group G] {f g : BS →* G}
     (ha : f trans = g trans) (hb : f scale = g scale) : f = g := by
   apply HNNExtension.hom_ext
   · apply MonoidHom.ext_mint
     exact ha
   · exact inv_injective (by simpa [scale] using hb)
 
-private noncomputable def height : BS →* InfiniteCyclic :=
-  HNNExtension.lift (1 : InfiniteCyclic →* InfiniteCyclic) (ofAdd (1 : ℤ)) (by simp)
+private noncomputable def rf : BS →* q1 :=
+  HNNExtension.lift (1 : q1 →* q1) (ofAdd (1 : ℤ)) (by simp)
 
-@[simp] private theorem height_trans : height trans = 1 := by
-  simp [height, trans]
+@[simp] private theorem height_trans : rf trans = 1 := by
+  simp [rf, trans]
 
-@[simp] private theorem height_scale : height scale = ofAdd (-1 : ℤ) := by
-  simp [height, scale]
+@[simp] private theorem height_scale : rf scale = ofAdd (-1 : ℤ) := by
+  simp [rf, scale]
 
-private theorem transHom_injective : Function.Injective (zpowersHom BS trans) := by
+private theorem qc : Function.Injective (zpowersHom BS trans) := by
   have he : zpowersHom BS trans = HNNExtension.of := by
     apply MonoidHom.ext_mint
     simp [trans]
   rw [he]
-  exact HNNExtension.of_injective twiceEquiv
+  exact HNNExtension.of_injective re
 
-private theorem scaleHom_injective : Function.Injective (zpowersHom BS scale) := by
+private theorem rg : Function.Injective (zpowersHom BS scale) := by
   intro x y h
-  have hx := congrArg height h
+  have hx := congrArg rf h
   have hz : -x.toAdd = -y.toAdd := by
     simpa [zpowersHom_apply] using congrArg Multiplicative.toAdd hx
   exact congrArg (fun z : ℤ => Multiplicative.ofAdd z) (neg_injective hz)
 
-private theorem pow_eq_one_of_trans_eq_scale {x y : InfiniteCyclic}
+private theorem qd {x y : q1}
     (h : zpowersHom BS trans x = zpowersHom BS scale y) : x = 1 ∧ y = 1 := by
-  have hh := congrArg height h
+  have hh := congrArg rf h
   have hy : y = 1 := by
     have hz : -y.toAdd = 0 := by
       simpa [zpowersHom_apply] using (congrArg Multiplicative.toAdd hh).symm
     exact congrArg Multiplicative.ofAdd (neg_eq_zero.mp hz)
   subst y
-  exact ⟨transHom_injective (by simpa using h), rfl⟩
+  exact ⟨qc (by simpa using h), rfl⟩
 
-private noncomputable def middle : Bool → InfiniteCyclic →* BS
+private noncomputable def qu : Bool → q1 →* BS
   | false => zpowersHom BS scale
   | true => zpowersHom BS trans
 
-private theorem middle_injective (j : Bool) : Function.Injective (middle j) := by
+private theorem qx (j : Bool) : Function.Injective (qu j) := by
   cases j
-  · exact scaleHom_injective
-  · exact transHom_injective
+  · exact rg
+  · exact qc
 
-private noncomputable def outer : Bool → InfiniteCyclic →* BS
+private noncomputable def sl : Bool → q1 →* BS
   | false => zpowersHom BS trans
   | true => zpowersHom BS scale
 
-private theorem outer_avoids_middle (j : Bool) (x : InfiniteCyclic) (hx : x ≠ 1) :
-    outer j x ∉ (middle j).range := by
+private theorem ra (j : Bool) (x : q1) (hx : x ≠ 1) :
+    sl j x ∉ (qu j).range := by
   rintro ⟨y, hy⟩
   cases j
-  · exact hx (pow_eq_one_of_trans_eq_scale hy.symm).1
-  · exact hx (pow_eq_one_of_trans_eq_scale hy).2
+  · exact hx (qd hy.symm).1
+  · exact hx (qd hy).2
 
-private abbrev Chain := PushoutI middle
+private abbrev rj := PushoutI qu
 
-private noncomputable def chainLeft : BS →* Chain := PushoutI.of (φ := middle) false
+private noncomputable def qh : BS →* rj := PushoutI.of (φ := qu) false
 
-private noncomputable def chainRight : BS →* Chain := PushoutI.of (φ := middle) true
+private noncomputable def qm : BS →* rj := PushoutI.of (φ := qu) true
 
-private theorem chainLeft_injective : Function.Injective chainLeft :=
-  PushoutI.of_injective middle_injective false
+private theorem rb : Function.Injective qh :=
+  PushoutI.of_injective qx false
 
-private noncomputable def leftEnd : Chain := chainLeft trans
+private noncomputable def qn : rj := qh trans
 
-private noncomputable def midpoint : Chain := chainLeft scale
+private noncomputable def qe : rj := qh scale
 
-private noncomputable def rightEnd : Chain := chainRight scale
+private noncomputable def qk : rj := qm scale
 
-private theorem midpoint_eq : midpoint = chainRight trans := by
-  let z : InfiniteCyclic := ofAdd (1 : ℤ)
-  simpa [midpoint, chainLeft, chainRight, middle, z] using
-    (PushoutI.of_apply_eq_base middle false z).trans
-      (PushoutI.of_apply_eq_base middle true z).symm
+private theorem sm : qe = qm trans := by
+  let z : q1 := ofAdd (1 : ℤ)
+  simpa [qe, qh, qm, qu, z] using
+    (PushoutI.of_apply_eq_base qu false z).trans
+      (PushoutI.of_apply_eq_base qu true z).symm
 
-private theorem chain_first : midpoint⁻¹ * leftEnd * midpoint = leftEnd ^ 2 := by
-  simpa [midpoint, leftEnd] using congrArg chainLeft bs_relation
+private theorem s0 : qe⁻¹ * qn * qe = qn ^ 2 := by
+  simpa [qe, qn] using congrArg qh r4
 
-private theorem chain_second : rightEnd⁻¹ * midpoint * rightEnd = midpoint ^ 2 := by
-  simpa [midpoint_eq, rightEnd] using congrArg chainRight bs_relation
+private theorem rk : qk⁻¹ * qe * qk = qe ^ 2 := by
+  simpa [sm, qk] using congrArg qm r4
 
-private abbrev TwoEnds := CoprodI (fun _ : Bool => InfiniteCyclic)
+private abbrev qs := CoprodI (fun _ : Bool => q1)
 
-private noncomputable def endHom (j : Bool) : InfiniteCyclic →* Chain :=
-  (PushoutI.of (φ := middle) j).comp (outer j)
+private noncomputable def su (j : Bool) : q1 →* rj :=
+  (PushoutI.of (φ := qu) j).comp (sl j)
 
-private noncomputable def forward : TwoEnds →* Chain := CoprodI.lift endHom
+private noncomputable def forward : qs →* rj := CoprodI.lift su
 
 private theorem forward_injective : Function.Injective forward :=
-  lift_avoiding_injective middle outer middle_injective outer_avoids_middle
+  qw qu sl qx ra
 
-private noncomputable def turn : TwoEnds →* TwoEnds :=
-  CoprodI.lift fun j => CoprodI.of (M := fun _ : Bool => InfiniteCyclic) (i := !j)
+private noncomputable def turn : qs →* qs :=
+  CoprodI.lift fun j => CoprodI.of (M := fun _ : Bool => q1) (i := !j)
 
-private theorem turn_twice (x : TwoEnds) : turn (turn x) = x := by
-  have h : turn.comp turn = MonoidHom.id TwoEnds := by
+private theorem sv (x : qs) : turn (turn x) = x := by
+  have h : turn.comp turn = MonoidHom.id qs := by
     apply CoprodI.ext_hom
     intro j
     apply MonoidHom.ext
@@ -249,76 +249,76 @@ private theorem turn_twice (x : TwoEnds) : turn (turn x) = x := by
     simp [turn]
   exact DFunLike.congr_fun h x
 
-private noncomputable def glue : Bool → TwoEnds →* Chain
+private noncomputable def sj : Bool → qs →* rj
   | false => forward
   | true => forward.comp turn
 
-private theorem glue_injective (j : Bool) : Function.Injective (glue j) := by
+private theorem s5 (j : Bool) : Function.Injective (sj j) := by
   cases j
   · exact forward_injective
-  · exact forward_injective.comp (Function.LeftInverse.injective turn_twice)
+  · exact forward_injective.comp (Function.LeftInverse.injective sv)
 
-private abbrev Model := PushoutI glue
+private abbrev t3 := PushoutI sj
 
-private noncomputable def copy (j : Bool) : Chain →* Model := PushoutI.of (φ := glue) j
+private noncomputable def qv (j : Bool) : rj →* t3 := PushoutI.of (φ := sj) j
 
-private theorem copy_injective (j : Bool) : Function.Injective (copy j) :=
-  PushoutI.of_injective glue_injective j
+private theorem s6 (j : Bool) : Function.Injective (qv j) :=
+  PushoutI.of_injective s5 j
 
-private theorem glue_left_end : copy false leftEnd = copy true rightEnd := by
-  let z : TwoEnds := CoprodI.of (i := false) (ofAdd (1 : ℤ))
-  have h := (PushoutI.of_apply_eq_base glue false z).trans
-    (PushoutI.of_apply_eq_base glue true z).symm
-  simpa [z, glue, forward, turn, endHom, outer, leftEnd, rightEnd,
-    chainLeft, chainRight, copy] using h
+private theorem sf : qv false qn = qv true qk := by
+  let z : qs := CoprodI.of (i := false) (ofAdd (1 : ℤ))
+  have h := (PushoutI.of_apply_eq_base sj false z).trans
+    (PushoutI.of_apply_eq_base sj true z).symm
+  simpa [z, sj, forward, turn, su, sl, qn, qk,
+    qh, qm, qv] using h
 
-private theorem glue_right_end : copy false rightEnd = copy true leftEnd := by
-  let z : TwoEnds := CoprodI.of (i := true) (ofAdd (1 : ℤ))
-  have h := (PushoutI.of_apply_eq_base glue false z).trans
-    (PushoutI.of_apply_eq_base glue true z).symm
-  simpa [z, glue, forward, turn, endHom, outer, leftEnd, rightEnd,
-    chainLeft, chainRight, copy] using h
+private theorem s7 : qv false qk = qv true qn := by
+  let z : qs := CoprodI.of (i := true) (ofAdd (1 : ℤ))
+  have h := (PushoutI.of_apply_eq_base sj false z).trans
+    (PushoutI.of_apply_eq_base sj true z).symm
+  simpa [z, sj, forward, turn, su, sl, qn, qk,
+    qh, qm, qv] using h
 
-private noncomputable def modelGen (i : ZMod 4) : Model :=
-  if i = 0 then copy false leftEnd else
-  if i = 1 then copy false midpoint else
-  if i = 2 then copy false rightEnd else
-  copy true midpoint
+private noncomputable def q3 (i : ZMod 4) : t3 :=
+  if i = 0 then qv false qn else
+  if i = 1 then qv false qe else
+  if i = 2 then qv false qk else
+  qv true qe
 
-@[simp] private theorem modelGen_zero : modelGen 0 = copy false leftEnd := by
-  simp [modelGen]
+@[simp] private theorem sg : q3 0 = qv false qn := by
+  simp [q3]
 
-@[simp] private theorem modelGen_one : modelGen 1 = copy false midpoint := by
-  simp [modelGen, show (1 : ZMod 4) ≠ 0 by decide]
+@[simp] private theorem modelGen_one : q3 1 = qv false qe := by
+  simp [q3, show (1 : ZMod 4) ≠ 0 by decide]
 
-@[simp] private theorem modelGen_two : modelGen 2 = copy false rightEnd := by
-  simp [modelGen, show (2 : ZMod 4) ≠ 0 by decide, show (2 : ZMod 4) ≠ 1 by decide]
+@[simp] private theorem sk : q3 2 = qv false qk := by
+  simp [q3, show (2 : ZMod 4) ≠ 0 by decide, show (2 : ZMod 4) ≠ 1 by decide]
 
-@[simp] private theorem modelGen_three : modelGen 3 = copy true midpoint := by
-  simp [modelGen, show (3 : ZMod 4) ≠ 0 by decide, show (3 : ZMod 4) ≠ 1 by decide,
+@[simp] private theorem r5 : q3 3 = qv true qe := by
+  simp [q3, show (3 : ZMod 4) ≠ 0 by decide, show (3 : ZMod 4) ≠ 1 by decide,
     show (3 : ZMod 4) ≠ 2 by decide]
 
-private theorem model_relation (i : ZMod 4) :
-    (modelGen (i + 1))⁻¹ * modelGen i * modelGen (i + 1) = modelGen i ^ 2 := by
+private theorem s8 (i : ZMod 4) :
+    (q3 (i + 1))⁻¹ * q3 i * q3 (i + 1) = q3 i ^ 2 := by
   fin_cases i
-  · change (modelGen 1)⁻¹ * modelGen 0 * modelGen 1 = modelGen 0 ^ 2
-    simpa using congrArg (copy false) chain_first
-  · change (modelGen 2)⁻¹ * modelGen 1 * modelGen 2 = modelGen 1 ^ 2
-    simpa using congrArg (copy false) chain_second
-  · change (modelGen 3)⁻¹ * modelGen 2 * modelGen 3 = modelGen 2 ^ 2
-    simp only [modelGen_two, modelGen_three, glue_right_end]
-    simpa using congrArg (copy true) chain_first
-  · change (modelGen 0)⁻¹ * modelGen 3 * modelGen 0 = modelGen 3 ^ 2
-    simp only [modelGen_zero, modelGen_three, glue_left_end]
-    simpa using congrArg (copy true) chain_second
+  · change (q3 1)⁻¹ * q3 0 * q3 1 = q3 0 ^ 2
+    simpa using congrArg (qv false) s0
+  · change (q3 2)⁻¹ * q3 1 * q3 2 = q3 1 ^ 2
+    simpa using congrArg (qv false) rk
+  · change (q3 3)⁻¹ * q3 2 * q3 3 = q3 2 ^ 2
+    simp only [sk, r5, s7]
+    simpa using congrArg (qv true) s0
+  · change (q3 0)⁻¹ * q3 3 * q3 0 = q3 3 ^ 2
+    simp only [sg, r5, sf]
+    simpa using congrArg (qv true) rk
 
-private noncomputable def toModel : Green100.HigmanGroup →* Model :=
-  PresentedGroup.toGroup (f := modelGen) (by
+private noncomputable def toModel : Green100.HigmanGroup →* t3 :=
+  PresentedGroup.toGroup (f := q3) (by
     rintro _ ⟨i, rfl⟩
-    simp only [map_mul, map_inv, map_pow, FreeGroup.lift_apply_of, model_relation,
+    simp only [map_mul, map_inv, map_pow, FreeGroup.lift_apply_of, s8,
       mul_inv_cancel])
 
-private theorem higman_relation :
+private theorem s2 :
     (PresentedGroup.of (1 : ZMod 4) : Green100.HigmanGroup)⁻¹ *
       PresentedGroup.of (0 : ZMod 4) * PresentedGroup.of (1 : ZMod 4) =
       (PresentedGroup.of (0 : ZMod 4) : Green100.HigmanGroup) ^ 2 := by
@@ -332,35 +332,35 @@ private theorem higman_relation :
 
 /-- The adjacent Baumslag–Solitar group maps the translation and the stable
 letter to the first two generators of the pinned Higman group. -/
-noncomputable def adjacent : BS →* Green100.HigmanGroup :=
-  bsLift (PresentedGroup.of (0 : ZMod 4)) (PresentedGroup.of (1 : ZMod 4)) higman_relation
+noncomputable def q2 : BS →* Green100.HigmanGroup :=
+  rt (PresentedGroup.of (0 : ZMod 4)) (PresentedGroup.of (1 : ZMod 4)) s2
 
-@[simp] theorem adjacent_trans :
-    adjacent trans = PresentedGroup.of (0 : ZMod 4) := by simp [adjacent]
+@[simp] theorem s9 :
+    q2 trans = PresentedGroup.of (0 : ZMod 4) := by simp [q2]
 
-@[simp] theorem adjacent_scale :
-    adjacent scale = PresentedGroup.of (1 : ZMod 4) := by simp [adjacent]
+@[simp] theorem sa :
+    q2 scale = PresentedGroup.of (1 : ZMod 4) := by simp [q2]
 
 /-- The adjacent Baumslag–Solitar group embeds in Higman's group. -/
-theorem adjacent_injective : Function.Injective adjacent := by
-  have he : toModel.comp adjacent = (copy false).comp chainLeft := by
+theorem adjacent_injective : Function.Injective q2 := by
+  have he : toModel.comp q2 = (qv false).comp qh := by
     with_unfolding_all
-      refine @bs_ext Model _ (toModel.comp adjacent) ((copy false).comp chainLeft) ?_ ?_
-    · simp [toModel, leftEnd]
-    · simp [toModel, midpoint]
+      refine @te t3 _ (toModel.comp q2) ((qv false).comp qh) ?_ ?_
+    · simp [toModel, qn]
+    · simp [toModel, qe]
   apply Function.Injective.of_comp (f := toModel)
-  change Function.Injective (toModel.comp adjacent)
+  change Function.Injective (toModel.comp q2)
   rw [he]
-  exact (copy_injective false).comp chainLeft_injective
+  exact (s6 false).comp rb
 
-theorem higman_nontrivial : Nontrivial Green100.HigmanGroup := by
+theorem rl : Nontrivial Green100.HigmanGroup := by
   have h : trans ≠ 1 := by
     intro he
     have he' : (zpowersHom BS trans) (ofAdd (1 : ℤ)) = (zpowersHom BS trans) 1 := by
       simp [he]
-    have hz := congrArg Multiplicative.toAdd (transHom_injective he')
+    have hz := congrArg Multiplicative.toAdd (qc he')
     norm_num at hz
-  exact ⟨⟨adjacent trans, adjacent 1, adjacent_injective.ne h⟩⟩
+  exact ⟨⟨q2 trans, q2 1, adjacent_injective.ne h⟩⟩
 
 end HigmanAdjacent
 
@@ -369,25 +369,25 @@ namespace HigmanAffine
 open HigmanAdjacent Multiplicative
 
 /-- A dyadic translation, written using a common denominator (2^k). -/
-noncomputable def dyadic (k z : ℤ) : BS :=
+noncomputable def q8 (k z : ℤ) : BS :=
   scale ^ k * trans ^ z * scale ^ (-k)
 
-private theorem trans_pow_conj (z : ℤ) :
+private theorem r6 (z : ℤ) :
     scale⁻¹ * trans ^ z * scale = trans ^ (2 * z) := by
   let f := MulAut.conj scale⁻¹
   have h := map_zpow f trans z
   change scale⁻¹ * trans ^ z * scale⁻¹⁻¹ = (scale⁻¹ * trans * scale⁻¹⁻¹) ^ z at h
-  rw [inv_inv, bs_relation] at h
+  rw [inv_inv, r4] at h
   rw [h, ← zpow_natCast, ← zpow_mul]
   norm_num
 
-private theorem dyadic_succ (k z : ℤ) : dyadic (k + 1) (2 * z) = dyadic k z := by
-  rw [dyadic, dyadic, ← trans_pow_conj, zpow_add, neg_add, zpow_add]
+private theorem sn (k z : ℤ) : q8 (k + 1) (2 * z) = q8 k z := by
+  rw [q8, q8, ← r6, zpow_add, neg_add, zpow_add]
   simp only [zpow_one, zpow_neg]
   group
 
-private theorem dyadic_widen {k l : ℤ} (h : k ≤ l) (z : ℤ) :
-    ∃ w : ℤ, dyadic k z = dyadic l w := by
+private theorem rm {k l : ℤ} (h : k ≤ l) (z : ℤ) :
+    ∃ w : ℤ, q8 k z = q8 l w := by
   obtain ⟨d, rfl⟩ := Int.le.dest h
   clear h
   induction d with
@@ -395,52 +395,52 @@ private theorem dyadic_widen {k l : ℤ} (h : k ≤ l) (z : ℤ) :
   | succ d ih =>
     obtain ⟨w, hw⟩ := ih
     refine ⟨2 * w, ?_⟩
-    have he := hw.trans (dyadic_succ (k + (d : ℤ)) w).symm
+    have he := hw.trans (sn (k + (d : ℤ)) w).symm
     simpa [Nat.cast_succ, add_assoc] using he
 
-private theorem dyadic_same (k x y : ℤ) :
-    dyadic k x * dyadic k y = dyadic k (x + y) := by
-  simp only [dyadic, zpow_add]
+private theorem so (k x y : ℤ) :
+    q8 k x * q8 k y = q8 k (x + y) := by
+  simp only [q8, zpow_add]
   group
 
-private theorem normal_mul (k z l k' z' l' : ℤ) :
-    (dyadic k z * scale ^ l) * (dyadic k' z' * scale ^ l') =
-      (dyadic k z * dyadic (l + k') z') * scale ^ (l + l') := by
-  simp only [dyadic, neg_add, zpow_add, zpow_neg]
+private theorem sw (k z l k' z' l' : ℤ) :
+    (q8 k z * scale ^ l) * (q8 k' z' * scale ^ l') =
+      (q8 k z * q8 (l + k') z') * scale ^ (l + l') := by
+  simp only [q8, neg_add, zpow_add, zpow_neg]
   group
 
-private theorem normal_inv (k z l : ℤ) :
-    (dyadic k z * scale ^ l)⁻¹ =
-      dyadic (k - l) (-z) * scale ^ (-l) := by
-  simp only [dyadic, sub_eq_add_neg, neg_add, zpow_add, zpow_neg, inv_inv]
+private theorem sx (k z l : ℤ) :
+    (q8 k z * scale ^ l)⁻¹ =
+      q8 (k - l) (-z) * scale ^ (-l) := by
+  simp only [q8, sub_eq_add_neg, neg_add, zpow_add, zpow_neg, inv_inv]
   group
 
 /-- Each element of the adjacent Baumslag–Solitar group is a dyadic translation
 followed by an integral power of the dilating generator. -/
-theorem normal_form (g : BS) : ∃ k z l : ℤ, g = dyadic k z * scale ^ l := by
+theorem sp (g : BS) : ∃ k z l : ℤ, g = q8 k z * scale ^ l := by
   induction g using HNNExtension.induction_on with
   | of c =>
     have hc : HNNExtension.of c = trans ^ c.toAdd := by
       change HNNExtension.of c = (HNNExtension.of (ofAdd (1 : ℤ)) : BS) ^ c.toAdd
       rw [← map_zpow, ← Int.ofAdd_mul, one_mul]
       rfl
-    exact ⟨0, c.toAdd, 0, by simpa [dyadic] using hc⟩
-  | t => exact ⟨0, 0, -1, by simp [dyadic, scale]⟩
+    exact ⟨0, c.toAdd, 0, by simpa [q8] using hc⟩
+  | t => exact ⟨0, 0, -1, by simp [q8, scale]⟩
   | mul x y hx hy =>
     obtain ⟨k, z, l, rfl⟩ := hx
     obtain ⟨k', z', l', rfl⟩ := hy
     let K := max k (l + k')
-    obtain ⟨w, hw⟩ := dyadic_widen (le_max_left k (l + k')) z
-    obtain ⟨w', hw'⟩ := dyadic_widen (le_max_right k (l + k')) z'
-    exact ⟨K, w + w', l + l', by rw [normal_mul, hw, hw', dyadic_same]⟩
+    obtain ⟨w, hw⟩ := rm (le_max_left k (l + k')) z
+    obtain ⟨w', hw'⟩ := rm (le_max_right k (l + k')) z'
+    exact ⟨K, w + w', l + l', by rw [sw, hw, hw', so]⟩
   | inv x hx =>
     obtain ⟨k, z, l, rfl⟩ := hx
-    exact ⟨k - l, -z, -l, normal_inv _ _ _⟩
+    exact ⟨k - l, -z, -l, sx _ _ _⟩
 
 variable {R : Type*} [CommRing R]
 
 /-- Multiplication by a unit as a permutation of the residue ring. -/
-def dilation : Rˣ →* Equiv.Perm R where
+def r7 : Rˣ →* Equiv.Perm R where
   toFun u :=
     { toFun := fun x => (u : R) * x
       invFun := fun x => (↑u⁻¹ : R) * x
@@ -462,7 +462,7 @@ def dilation : Rˣ →* Equiv.Perm R where
     exact mul_assoc _ _ _
 
 /-- Additive translations as permutations. -/
-def translation : Multiplicative R →* Equiv.Perm R where
+def qo : Multiplicative R →* Equiv.Perm R where
   toFun c := Equiv.addRight c.toAdd
   map_one' := by
     apply Equiv.ext
@@ -474,14 +474,14 @@ def translation : Multiplicative R →* Equiv.Perm R where
     change x + (c.toAdd + d.toAdd) = (x + d.toAdd) + c.toAdd
     abel
 
-@[simp] theorem dilation_apply (u : Rˣ) (x : R) : dilation u x = (u : R) * x := rfl
+@[simp] theorem dilation_apply (u : Rˣ) (x : R) : r7 u x = (u : R) * x := rfl
 
 @[simp] theorem translation_apply (c : Multiplicative R) (x : R) :
-    translation c x = x + c.toAdd := rfl
+    qo c x = x + c.toAdd := rfl
 
-private theorem model_rel (u : Rˣ) (hu : (u : R) = 2) :
-    (dilation u⁻¹)⁻¹ * translation (ofAdd (-1 : R)) * dilation u⁻¹ =
-      translation (ofAdd (-1 : R)) ^ 2 := by
+private theorem t4 (u : Rˣ) (hu : (u : R) = 2) :
+    (r7 u⁻¹)⁻¹ * qo (ofAdd (-1 : R)) * r7 u⁻¹ =
+      qo (ofAdd (-1 : R)) ^ 2 := by
   rw [← map_inv, inv_inv, ← map_pow]
   apply Equiv.ext
   intro x
@@ -492,28 +492,28 @@ private theorem model_rel (u : Rˣ) (hu : (u : R) = 2) :
 
 /-- The exact affine realization, translating by (-1) and scaling by (1/2). -/
 noncomputable def model (u : Rˣ) (hu : (u : R) = 2) : BS →* Equiv.Perm R :=
-  bsLift (translation (ofAdd (-1 : R))) (dilation u⁻¹) (model_rel u hu)
+  rt (qo (ofAdd (-1 : R))) (r7 u⁻¹) (t4 u hu)
 
 @[simp] theorem model_trans (u : Rˣ) (hu : (u : R) = 2) :
-    model u hu trans = translation (ofAdd (-1 : R)) := by simp [model]
+    model u hu trans = qo (ofAdd (-1 : R)) := by simp [model]
 
 @[simp] theorem model_scale (u : Rˣ) (hu : (u : R) = 2) :
-    model u hu scale = dilation u⁻¹ := by simp [model]
+    model u hu scale = r7 u⁻¹ := by simp [model]
 
-private theorem model_scale_zpow (u : Rˣ) (hu : (u : R) = 2) (l : ℤ) (x : R) :
+private theorem ru (u : Rˣ) (hu : (u : R) = 2) (l : ℤ) (x : R) :
     model u hu (scale ^ l) x = (↑(u ^ (-l)) : R) * x := by
   rw [map_zpow, model_scale, ← map_zpow, inv_zpow, ← zpow_neg, dilation_apply]
 
-private theorem model_trans_zpow (u : Rˣ) (hu : (u : R) = 2) (z : ℤ) (x : R) :
+private theorem rv (u : Rˣ) (hu : (u : R) = 2) (z : ℤ) (x : R) :
     model u hu (trans ^ z) x = x - (z : R) := by
   rw [map_zpow, model_trans, ← map_zpow, translation_apply]
   simp [zsmul_eq_mul, sub_eq_add_neg]
 
 /-- Evaluate the normal form in an arbitrary ring in which two is invertible. -/
-theorem model_normal (u : Rˣ) (hu : (u : R) = 2) (k z l : ℤ) (x : R) :
-    model u hu (dyadic k z * scale ^ l) x =
+theorem r0 (u : Rˣ) (hu : (u : R) = 2) (k z l : ℤ) (x : R) :
+    model u hu (q8 k z * scale ^ l) x =
       (↑(u ^ (-l)) : R) * x - (↑(u ^ (-k)) : R) * (z : R) := by
-  simp only [dyadic, map_mul, Equiv.Perm.mul_apply, model_scale_zpow, model_trans_zpow,
+  simp only [q8, map_mul, Equiv.Perm.mul_apply, ru, rv,
     neg_neg, mul_sub]
   have h : (↑(u ^ (-k)) : R) * (↑(u ^ k) : R) = 1 := by
     rw [← Units.val_mul, ← zpow_add, neg_add_cancel, zpow_zero]
@@ -522,7 +522,7 @@ theorem model_normal (u : Rˣ) (hu : (u : R) = 2) (k z l : ℤ) (x : R) :
 
 /-- A nonzero integer coefficient bounds the size of each fibre of multiplication
 in a finite residue ring. -/
-theorem mul_fibre_le {n c : ℕ} [NeZero n] (hc : 0 < c) (b : ZMod n) :
+theorem rn {n c : ℕ} [NeZero n] (hc : 0 < c) (b : ZMod n) :
     (Finset.univ.filter fun x : ZMod n => (c : ZMod n) * x = b).card ≤ c := by
   let S := Finset.univ.filter fun x : ZMod n => (c : ZMod n) * x = b
   let e (x : S) : Fin c := ⟨(c * x.val.val) / n,
@@ -554,19 +554,19 @@ theorem eventually_few_fixed (g : BS) (hg : g ≠ 1) :
     ∃ K N : ℕ, ∀ (n : ℕ) [NeZero n], N ≤ n →
       ∀ (u : (ZMod n)ˣ) (hu : (u : ZMod n) = 2),
       (Finset.univ.filter fun x : ZMod n => model u hu g x = x).card ≤ K := by
-  obtain ⟨k, z, l, rfl⟩ := normal_form g
+  obtain ⟨k, z, l, rfl⟩ := sp g
   by_cases hl : l = 0
   · subst l
     have hz : z ≠ 0 := by
       intro hz
       subst z
       apply hg
-      simp [dyadic, zpow_neg]
+      simp [q8, zpow_neg]
     refine ⟨0, z.natAbs + 1, ?_⟩
     intro n _ hn u hu
     rw [Nat.le_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     intro x _ hx
-    rw [model_normal] at hx
+    rw [r0] at hx
     simp only [neg_zero, zpow_zero, Units.val_one, one_mul] at hx
     have he : (↑(u ^ (-k)) : ZMod n) * (z : ZMod n) = 0 := sub_eq_self.mp hx
     have hz0 : (z : ZMod n) = 0 := by
@@ -594,10 +594,10 @@ theorem eventually_few_fixed (g : BS) (hg : g ≠ 1) :
     by_cases hp : 0 ≤ l
     · have hlm : l = (m : ℤ) := (Int.natAbs_of_nonneg hp).symm
       apply le_trans (Finset.card_le_card (t := Finset.univ.filter fun x : ZMod n =>
-        (c : ZMod n) * x = -((↑(u ^ l) : ZMod n) * B)) ?_) (mul_fibre_le hc _)
+        (c : ZMod n) * x = -((↑(u ^ l) : ZMod n) * B)) ?_) (rn hc _)
       intro x hx
       have he := (Finset.mem_filter.mp hx).2
-      rw [model_normal] at he
+      rw [r0] at he
       change (↑(u ^ (-l)) : ZMod n) * x - B = x at he
       have h := congrArg (fun x : ZMod n => (↑(u ^ l) : ZMod n) * x) he
       change (↑(u ^ l) : ZMod n) * ((↑(u ^ (-l)) : ZMod n) * x - B) =
@@ -611,10 +611,10 @@ theorem eventually_few_fixed (g : BS) (hg : g ≠ 1) :
         have hnon : 0 ≤ -l := by omega
         simpa only [m, Int.natAbs_neg] using (Int.natAbs_of_nonneg hnon).symm
       apply le_trans (Finset.card_le_card (t := Finset.univ.filter fun x : ZMod n =>
-        (c : ZMod n) * x = B) ?_) (mul_fibre_le hc _)
+        (c : ZMod n) * x = B) ?_) (rn hc _)
       intro x hx
       have he := (Finset.mem_filter.mp hx).2
-      rw [model_normal] at he
+      rw [r0] at he
       change (↑(u ^ (-l)) : ZMod n) * x - B = x at he
       apply Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
       rw [hcast, ← hlm]
@@ -637,7 +637,7 @@ def boundary (g : G) (S : Finset G) : ℕ := (S.filter fun s => g * s ∉ S).car
 @[simp] theorem boundary_one (S : Finset G) : boundary 1 S = 0 := by
   simp [boundary]
 
-theorem boundary_mul (g h : G) (S : Finset G) :
+theorem ro (g h : G) (S : Finset G) :
     boundary (g * h) S ≤ boundary g S + boundary h S := by
   let A := S.filter fun x => (g * h) * x ∉ S
   let B := S.filter fun x => h * x ∉ S
@@ -687,19 +687,19 @@ noncomputable section
 
 local instance : DecidableEq BS := Classical.decEq _
 
-private def width (L : ℕ) : ℕ := L * 2 ^ L
+private def qi (L : ℕ) : ℕ := L * 2 ^ L
 
-private def coordinate (ij : ℕ × ℕ) : BS := scale ^ ij.1 * trans ^ ij.2
+private def qa (ij : ℕ × ℕ) : BS := scale ^ ij.1 * trans ^ ij.2
 
-private theorem coordinate_injective : Function.Injective coordinate := by
+private theorem r8 : Function.Injective qa := by
   intro x y h
-  have hheight := congrArg height h
+  have hheight := congrArg rf h
   have hfirst : x.1 = y.1 := by
     have he := congrArg Multiplicative.toAdd hheight
-    simp [coordinate] at he
+    simp [qa] at he
     omega
   have hpow : trans ^ x.2 = trans ^ y.2 := by
-    unfold coordinate at h
+    unfold qa at h
     rw [hfirst] at h
     exact mul_left_cancel h
   have hsecond : x.2 = y.2 := by
@@ -707,18 +707,18 @@ private theorem coordinate_injective : Function.Injective coordinate := by
         zpowersHom BS trans (ofAdd (y.2 : ℤ)) := by
       simpa using hpow
     have hcast : (x.2 : ℤ) = (y.2 : ℤ) :=
-      congrArg Multiplicative.toAdd (transHom_injective he)
+      congrArg Multiplicative.toAdd (qc he)
     exact_mod_cast hcast
   exact Prod.ext hfirst hsecond
 
-private def box (L : ℕ) : Finset BS :=
-  ((Finset.range L) ×ˢ Finset.range (width L)).image coordinate
+private def tc (L : ℕ) : Finset BS :=
+  ((Finset.range L) ×ˢ Finset.range (qi L)).image qa
 
-private theorem box_card (L : ℕ) : (box L).card = L * width L := by
-  rw [box, Finset.card_image_of_injective _ coordinate_injective, Finset.card_product,
+private theorem sq (L : ℕ) : (tc L).card = L * qi L := by
+  rw [tc, Finset.card_image_of_injective _ r8, Finset.card_product,
     Finset.card_range, Finset.card_range]
 
-private theorem trans_mul_scale_pow (i : ℕ) :
+private theorem rc (i : ℕ) :
     trans * scale ^ i = scale ^ i * trans ^ ((2 : ℕ) ^ i) := by
   induction i with
   | zero => simp
@@ -726,7 +726,7 @@ private theorem trans_mul_scale_pow (i : ℕ) :
     have hrel : trans ^ ((2 : ℕ) ^ i) * scale =
         scale * trans ^ (2 * ((2 : ℕ) ^ i)) := by
       have he := congrArg (fun x : BS => scale * x)
-        (trans_pow_conj ((((2 : ℕ) ^ i) : ℕ) : ℤ))
+        (r6 ((((2 : ℕ) ^ i) : ℕ) : ℤ))
       simp only [← mul_assoc, mul_inv_cancel, one_mul] at he
       exact_mod_cast he
     calc
@@ -736,43 +736,43 @@ private theorem trans_mul_scale_pow (i : ℕ) :
         rw [hrel, ← mul_assoc, ← pow_succ,
           show (2 : ℕ) ^ (i + 1) = 2 * (2 : ℕ) ^ i by rw [pow_succ, Nat.mul_comm]]
 
-private theorem boundary_trans (L : ℕ) : boundary trans (box L) ≤ width L := by
+private theorem sb (L : ℕ) : boundary trans (tc L) ≤ qi L := by
   let cap := 2 ^ L
-  let Bad := (Finset.range L) ×ˢ Finset.Ico (width L - cap) (width L)
-  have hsub : (box L).filter (fun s => trans * s ∉ box L) ⊆ Bad.image coordinate := by
+  let Bad := (Finset.range L) ×ˢ Finset.Ico (qi L - cap) (qi L)
+  have hsub : (tc L).filter (fun s => trans * s ∉ tc L) ⊆ Bad.image qa := by
     intro s hs
     obtain ⟨hbox, hout⟩ := Finset.mem_filter.mp hs
     obtain ⟨⟨i,j⟩, hij, rfl⟩ := Finset.mem_image.mp hbox
     have hi := Finset.mem_range.mp (Finset.mem_product.mp hij).1
     have hj := Finset.mem_range.mp (Finset.mem_product.mp hij).2
-    have hlarge : width L - cap ≤ j := by
+    have hlarge : qi L - cap ≤ j := by
       by_contra! hlt
       have hpow : 2 ^ i ≤ cap := Nat.pow_le_pow_right (by decide) hi.le
-      have hj' : j + 2 ^ i < width L := by omega
+      have hj' : j + 2 ^ i < qi L := by omega
       apply hout
-      have he : trans * coordinate (i,j) = coordinate (i,j + 2 ^ i) := by
+      have he : trans * qa (i,j) = qa (i,j + 2 ^ i) := by
         change trans * (scale ^ i * trans ^ j) = scale ^ i * trans ^ (j + 2 ^ i)
-        rw [← mul_assoc, trans_mul_scale_pow, mul_assoc, ← pow_add, add_comm]
+        rw [← mul_assoc, rc, mul_assoc, ← pow_add, add_comm]
       rw [he]
       exact Finset.mem_image.mpr ⟨(i,j + 2 ^ i), Finset.mem_product.mpr
         ⟨Finset.mem_range.mpr hi, Finset.mem_range.mpr hj'⟩, rfl⟩
     exact Finset.mem_image.mpr ⟨(i,j), Finset.mem_product.mpr
       ⟨Finset.mem_range.mpr hi, Finset.mem_Ico.mpr ⟨hlarge, hj⟩⟩, rfl⟩
   have hcard := Finset.card_le_card hsub
-  have hb : Bad.card ≤ width L := by
-    change ((Finset.range L) ×ˢ Finset.Ico (width L - cap) (width L)).card ≤ _
+  have hb : Bad.card ≤ qi L := by
+    change ((Finset.range L) ×ˢ Finset.Ico (qi L - cap) (qi L)).card ≤ _
     rw [Finset.card_product, Finset.card_range, Nat.card_Ico]
-    change L * (width L - (width L - cap)) ≤ L * cap
+    change L * (qi L - (qi L - cap)) ≤ L * cap
     apply Nat.mul_le_mul_left
-    by_cases h : cap ≤ width L
+    by_cases h : cap ≤ qi L
     · rw [Nat.sub_sub_self h]
-    · have h' : width L ≤ cap := le_of_not_ge h
+    · have h' : qi L ≤ cap := le_of_not_ge h
       rwa [Nat.sub_eq_zero_of_le h', Nat.sub_zero]
   exact hcard.trans (Finset.card_image_le.trans hb)
 
-private theorem boundary_scale (L : ℕ) : boundary scale (box L) ≤ width L := by
-  let Bad := ({L - 1} : Finset ℕ) ×ˢ Finset.range (width L)
-  have hsub : (box L).filter (fun s => scale * s ∉ box L) ⊆ Bad.image coordinate := by
+private theorem sc (L : ℕ) : boundary scale (tc L) ≤ qi L := by
+  let Bad := ({L - 1} : Finset ℕ) ×ˢ Finset.range (qi L)
+  have hsub : (tc L).filter (fun s => scale * s ∉ tc L) ⊆ Bad.image qa := by
     intro s hs
     obtain ⟨hbox, hout⟩ := Finset.mem_filter.mp hs
     obtain ⟨⟨i,j⟩, hij, rfl⟩ := Finset.mem_image.mp hbox
@@ -782,7 +782,7 @@ private theorem boundary_scale (L : ℕ) : boundary scale (box L) ≤ width L :=
       by_contra hn
       have hi' : i + 1 < L := by omega
       apply hout
-      have he : scale * coordinate (i,j) = coordinate (i+1,j) := by
+      have he : scale * qa (i,j) = qa (i+1,j) := by
         change scale * (scale ^ i * trans ^ j) = scale ^ (i + 1) * trans ^ j
         rw [← mul_assoc, pow_succ']
       rw [he]
@@ -793,17 +793,17 @@ private theorem boundary_scale (L : ℕ) : boundary scale (box L) ≤ width L :=
   have hcard := Finset.card_le_card hsub
   exact hcard.trans (Finset.card_image_le.trans (by simp [Bad]))
 
-private theorem boundary_bound (g : BS) :
-    ∃ C : ℕ, ∀ L : ℕ, boundary g (box L) ≤ C * width L := by
+private theorem sd (g : BS) :
+    ∃ C : ℕ, ∀ L : ℕ, boundary g (tc L) ≤ C * qi L := by
   induction g using HNNExtension.induction_on with
   | of z =>
-    have hgen (n : ℕ) : ∀ L, boundary (trans ^ n) (box L) ≤ n * width L := by
+    have hgen (n : ℕ) : ∀ L, boundary (trans ^ n) (tc L) ≤ n * qi L := by
       intro L
       induction n with
       | zero => simp
       | succ n ih =>
         rw [pow_succ, Nat.succ_mul]
-        exact (boundary_mul _ _ _).trans (Nat.add_le_add ih (boundary_trans L))
+        exact (ro _ _ _).trans (Nat.add_le_add ih (sb L))
     have hz : HNNExtension.of z = trans ^ z.toAdd := by
       change HNNExtension.of z = (HNNExtension.of (ofAdd (1 : ℤ)) : BS) ^ z.toAdd
       rw [← map_zpow, ← Int.ofAdd_mul, one_mul]
@@ -820,13 +820,13 @@ private theorem boundary_bound (g : BS) :
     refine ⟨1, fun L => ?_⟩
     have ht : (HNNExtension.t : BS) = scale⁻¹ := by simp [HigmanAdjacent.scale]
     rw [ht, boundary_inv, one_mul]
-    exact boundary_scale L
+    exact sc L
   | mul g h hg hh =>
     obtain ⟨C, hC⟩ := hg
     obtain ⟨D, hD⟩ := hh
     refine ⟨C + D, fun L => ?_⟩
     rw [Nat.add_mul]
-    exact (boundary_mul _ _ _).trans (Nat.add_le_add (hC L) (hD L))
+    exact (ro _ _ _).trans (Nat.add_le_add (hC L) (hD L))
   | inv g hg =>
     obtain ⟨C, hC⟩ := hg
     exact ⟨C, fun L => by rw [boundary_inv]; exact hC L⟩
@@ -836,7 +836,7 @@ left-translation boundary for any specified finite set of group elements. -/
 theorem folner (K : Finset BS) (ε : ℝ) (hε : 0 < ε) :
     ∃ F : Finset BS, F.Nonempty ∧
       (∑ g ∈ K, (boundary g F : ℝ)) ≤ ε * F.card := by
-  choose C hC using boundary_bound
+  choose C hC using sd
   let M := ∑ g ∈ K, (C g : ℝ)
   obtain ⟨L, hL⟩ := exists_nat_gt (max 1 (M / ε))
   have hLpos : 0 < L := by
@@ -845,16 +845,16 @@ theorem folner (K : Finset BS) (ε : ℝ) (hε : 0 < ε) :
   have hM : M ≤ ε * L := by
     have he := (le_max_right (1 : ℝ) (M / ε)).trans_lt hL
     simpa [mul_comm] using ((div_lt_iff₀ hε).mp he).le
-  refine ⟨box L, Finset.card_pos.mp ?_, ?_⟩
-  · rw [box_card]
-    unfold width
+  refine ⟨tc L, Finset.card_pos.mp ?_, ?_⟩
+  · rw [sq]
+    unfold qi
     positivity
   · calc
-      _ ≤ ∑ g ∈ K, (C g : ℝ) * width L := by
+      _ ≤ ∑ g ∈ K, (C g : ℝ) * qi L := by
         exact Finset.sum_le_sum fun g _ => by exact_mod_cast hC g L
-      _ = M * width L := by rw [Finset.sum_mul]
-      _ ≤ (ε * L) * width L := mul_le_mul_of_nonneg_right hM (by positivity)
-      _ = _ := by rw [box_card, Nat.cast_mul, mul_assoc]
+      _ = M * qi L := by rw [Finset.sum_mul]
+      _ ≤ (ε * L) * qi L := mul_le_mul_of_nonneg_right hM (by positivity)
+      _ = _ := by rw [sq, Nat.cast_mul, mul_assoc]
 
 end
 
@@ -886,14 +886,14 @@ def Tile.left (p : L → Equiv.Perm X) (t : Tile L X Y) : Finset X :=
 def Tile.right (q : L → Equiv.Perm Y) (t : Tile L X Y) : Finset Y :=
   t.core.image fun l => q l t.rightCenter
 
-def leftCovered (p : L → Equiv.Perm X) (P : Finset (Tile L X Y)) : Finset X :=
+def q0 (p : L → Equiv.Perm X) (P : Finset (Tile L X Y)) : Finset X :=
   P.biUnion (Tile.left p)
 
-def rightCovered (q : L → Equiv.Perm Y) (P : Finset (Tile L X Y)) : Finset Y :=
+def q4 (q : L → Equiv.Perm Y) (P : Finset (Tile L X Y)) : Finset Y :=
   P.biUnion (Tile.right q)
 
 omit [DecidableEq L] [DecidableEq Y] in
-private theorem overlap_count (p : L → Equiv.Perm X)
+private theorem sh (p : L → Equiv.Perm X)
     (F : Finset L) (A O : Finset X) :
     (∑ c ∈ A, (F.filter fun l => p l c ∈ O).card) ≤ F.card * O.card := by
   calc
@@ -916,7 +916,7 @@ private theorem overlap_count (p : L → Equiv.Perm X)
     _ = _ := by simp
 
 omit [DecidableEq L] [DecidableEq Y] in
-private theorem exists_small_overlap (p : L → Equiv.Perm X)
+private theorem qp (p : L → Equiv.Perm X)
     {F : Finset L} (hF : F.Nonempty) (A O : Finset X) {η : ℝ}
     (hO : (O.card : ℝ) < η * A.card) :
     ∃ c ∈ A, ((F.filter fun l => p l c ∈ O).card : ℝ) ≤ η * F.card := by
@@ -925,7 +925,7 @@ private theorem exists_small_overlap (p : L → Equiv.Perm X)
       ∑ c ∈ A, ((F.filter fun l => p l c ∈ O).card : ℝ) := by
     simpa using (Finset.sum_le_sum fun c hc => (h c hc).le :
       (∑ _c ∈ A, η * (F.card : ℝ)) ≤ ∑ c ∈ A, ((F.filter fun l => p l c ∈ O).card : ℝ))
-  have hcount := overlap_count p F A O
+  have hcount := sh p F A O
   have hupper : (∑ c ∈ A, ((F.filter fun l => p l c ∈ O).card : ℝ)) ≤
       (F.card : ℝ) * O.card := by exact_mod_cast hcount
   have hp : (0 : ℝ) < (F.card : ℝ) := by exact_mod_cast hF.card_pos
@@ -933,15 +933,15 @@ private theorem exists_small_overlap (p : L → Equiv.Perm X)
   linarith [show (A.card : ℝ) * (η * F.card) = F.card * (η * A.card) by ring]
 
 omit [DecidableEq L] in
-private theorem same_size (p : L → Equiv.Perm X) (q : L → Equiv.Perm Y)
+private theorem t5 (p : L → Equiv.Perm X) (q : L → Equiv.Perm Y)
     {F : Finset L} {A : Finset X} {B : Finset Y} {P : Finset (Tile L X Y)}
     (hinjL : ∀ c ∈ A, Set.InjOn (fun l => p l c) F)
     (hinjR : ∀ c ∈ B, Set.InjOn (fun l => q l c) F)
     (hparams : ∀ t ∈ P, t.leftCenter ∈ A ∧ t.rightCenter ∈ B ∧ t.core ⊆ F)
     (hdL : (P : Set (Tile L X Y)).PairwiseDisjoint (Tile.left p))
     (hdR : (P : Set (Tile L X Y)).PairwiseDisjoint (Tile.right q)) :
-    (leftCovered p P).card = (rightCovered q P).card := by
-  rw [leftCovered, rightCovered, Finset.card_biUnion hdL, Finset.card_biUnion hdR]
+    (q0 p P).card = (q4 q P).card := by
+  rw [q0, q4, Finset.card_biUnion hdL, Finset.card_biUnion hdR]
   apply Finset.sum_congr rfl
   intro t ht
   obtain ⟨hL, hR, hF⟩ := hparams t ht
@@ -952,7 +952,7 @@ private theorem same_size (p : L → Equiv.Perm X) (q : L → Equiv.Perm Y)
 /-- A matched layer of partial tiles covers at least an η-fraction of the
 smaller supply of available centres. Every tile retains at least
 (1-2η) of the labels in both models. -/
-theorem pack_layer
+theorem sy
     (p : L → Equiv.Perm X) (q : L → Equiv.Perm Y)
     {F : Finset L} (hF : F.Nonempty) (A : Finset X) (B : Finset Y)
     (hinjL : ∀ c ∈ A, Set.InjOn (fun l => p l c) F)
@@ -963,8 +963,8 @@ theorem pack_layer
         (1 - 2 * η) * F.card ≤ t.core.card) ∧
       (P : Set (Tile L X Y)).PairwiseDisjoint (Tile.left p) ∧
       (P : Set (Tile L X Y)).PairwiseDisjoint (Tile.right q) ∧
-      η * (min A.card B.card : ℕ) ≤ (leftCovered p P).card ∧
-      (leftCovered p P).card = (rightCovered q P).card := by
+      η * (min A.card B.card : ℕ) ≤ (q0 p P).card ∧
+      (q0 p P).card = (q4 q P).card := by
   classical
   let Valid (P : Finset (Tile L X Y)) : Prop :=
     (∀ t ∈ P, t.leftCenter ∈ A ∧ t.rightCenter ∈ B ∧ t.core ⊆ F ∧
@@ -983,10 +983,10 @@ theorem pack_layer
       Finset.mem_product.mpr ⟨Finset.mem_product.mpr ⟨htA, htB⟩,
         Finset.mem_powerset.mpr htF⟩, rfl⟩
   have hempty : Valid ∅ := by simp [Valid, Set.PairwiseDisjoint, Set.Pairwise]
-  obtain ⟨P, hP, hmax⟩ := C.exists_max_image (fun P => (leftCovered p P).card)
+  obtain ⟨P, hP, hmax⟩ := C.exists_max_image (fun P => (q0 p P).card)
     ⟨∅, (hc _).mpr hempty⟩
   obtain ⟨hval, hdl, hdr⟩ := (hc P).mp hP
-  have heq := same_size p q hinjL hinjR
+  have heq := t5 p q hinjL hinjR
     (fun t ht => ⟨(hval t ht).1, (hval t ht).2.1, (hval t ht).2.2.1⟩) hdl hdr
   refine ⟨P, hval, hdl, hdr, ?_, heq⟩
   by_contra! hlt
@@ -994,30 +994,30 @@ theorem pack_layer
     by_contra! he
     have hn : η * (min A.card B.card : ℕ) ≤ 0 :=
       mul_nonpos_of_nonpos_of_nonneg he (by positivity)
-    have hnonneg : (0 : ℝ) ≤ (leftCovered p P).card := by positivity
+    have hnonneg : (0 : ℝ) ≤ (q0 p P).card := by positivity
     linarith
-  have hLt : (leftCovered p P).card < η * A.card := hlt.trans_le
+  have hLt : (q0 p P).card < η * A.card := hlt.trans_le
     (mul_le_mul_of_nonneg_left (by exact_mod_cast min_le_left A.card B.card) hηp.le)
-  have hRt : (rightCovered q P).card < η * B.card := by
+  have hRt : (q4 q P).card < η * B.card := by
     rw [← heq]
     exact hlt.trans_le
       (mul_le_mul_of_nonneg_left (by exact_mod_cast min_le_right A.card B.card) hηp.le)
-  obtain ⟨x, hx, hxO⟩ := exists_small_overlap p hF A (leftCovered p P) hLt
-  obtain ⟨y, hy, hyO⟩ := exists_small_overlap q hF B (rightCovered q P) hRt
-  let W := F.filter fun l => p l x ∉ leftCovered p P ∧ q l y ∉ rightCovered q P
+  obtain ⟨x, hx, hxO⟩ := qp p hF A (q0 p P) hLt
+  obtain ⟨y, hy, hyO⟩ := qp q hF B (q4 q P) hRt
+  let W := F.filter fun l => p l x ∉ q0 p P ∧ q l y ∉ q4 q P
   have hw : (1 - 2 * η) * F.card ≤ W.card := by
-    let V := F.filter fun l => p l x ∈ leftCovered p P ∨ q l y ∈ rightCovered q P
-    have hV : V.card ≤ (F.filter fun l => p l x ∈ leftCovered p P).card +
-        (F.filter fun l => q l y ∈ rightCovered q P).card := by
-      change (F.filter fun l => p l x ∈ leftCovered p P ∨ q l y ∈ rightCovered q P).card ≤ _
+    let V := F.filter fun l => p l x ∈ q0 p P ∨ q l y ∈ q4 q P
+    have hV : V.card ≤ (F.filter fun l => p l x ∈ q0 p P).card +
+        (F.filter fun l => q l y ∈ q4 q P).card := by
+      change (F.filter fun l => p l x ∈ q0 p P ∨ q l y ∈ q4 q P).card ≤ _
       rw [Finset.filter_or]
       exact Finset.card_union_le _ _
     have hsum : V.card + W.card = F.card := by
       simpa [V, W, not_or] using F.card_filter_add_card_filter_not
-        (fun l => p l x ∈ leftCovered p P ∨ q l y ∈ rightCovered q P)
+        (fun l => p l x ∈ q0 p P ∨ q l y ∈ q4 q P)
     have hV' := (show (V.card : ℝ) ≤
-      ((F.filter fun l => p l x ∈ leftCovered p P).card : ℝ) +
-      ((F.filter fun l => q l y ∈ rightCovered q P).card : ℝ) by exact_mod_cast hV)
+      ((F.filter fun l => p l x ∈ q0 p P).card : ℝ) +
+      ((F.filter fun l => q l y ∈ q4 q P).card : ℝ) by exact_mod_cast hV)
     have hsum' : (V.card : ℝ) + (W.card : ℝ) = F.card := by exact_mod_cast hsum
     linarith
   let t : Tile L X Y := ⟨x, y, W⟩
@@ -1026,12 +1026,12 @@ theorem pack_layer
       apply mul_pos (by linarith)
       exact_mod_cast hF.card_pos
     exact Finset.card_pos.mp (by exact_mod_cast (hpos.trans_le hw))
-  have hnL : Disjoint (t.left p) (leftCovered p P) := by
+  have hnL : Disjoint (t.left p) (q0 p P) := by
     apply Finset.disjoint_left.mpr
     intro z hz
     obtain ⟨l, hl, rfl⟩ := Finset.mem_image.mp hz
     exact (Finset.mem_filter.mp hl).2.1
-  have hnR : Disjoint (t.right q) (rightCovered q P) := by
+  have hnR : Disjoint (t.right q) (q4 q P) := by
     apply Finset.disjoint_left.mpr
     intro z hz
     obtain ⟨l, hl, rfl⟩ := Finset.mem_image.mp hz
@@ -1061,9 +1061,9 @@ theorem pack_layer
         · exact (hnR.mono_right (Finset.subset_biUnion_of_mem (Tile.right q) hz)).symm
         · exact hdr hz hwz hzw
   have hm := hmax _ ((hc _).mpr hv')
-  change ((insert t P).biUnion (Tile.left p)).card ≤ (leftCovered p P).card at hm
+  change ((insert t P).biUnion (Tile.left p)).card ≤ (q0 p P).card at hm
   rw [Finset.biUnion_insert] at hm
-  change (t.left p ∪ leftCovered p P).card ≤ (leftCovered p P).card at hm
+  change (t.left p ∪ q0 p P).card ≤ (q0 p P).card at hm
   rw [Finset.card_union_of_disjoint hnL] at hm
   have hpc : 0 < (t.left p).card := (hne.image _).card_pos
   omega
@@ -1079,12 +1079,12 @@ section Contact
 variable {G X I : Type*} [Group G] [DecidableEq G] [DecidableEq X]
 
 /-- All relative labels from the first shape to the second. -/
-def relativeLabels (F H : Finset G) : Finset G :=
+def q5 (F H : Finset G) : Finset G :=
   (F ×ˢ H).image fun g => g.1⁻¹ * g.2
 
 /-- Count the available centres after forbidding contact with a family of
 older, disjoint cores. -/
-theorem available_centres (p : G → Equiv.Perm X) (F : Finset G) (good : Finset X)
+theorem qt (p : G → Equiv.Perm X) (F : Finset G) (good : Finset X)
     (T : Finset I) (centre : I → X) (core shape : I → Finset G)
     (hcore : ∀ i ∈ T, core i ⊆ shape i)
     (hinj : ∀ i ∈ T, Set.InjOn (fun g => p g (centre i)) (core i))
@@ -1093,7 +1093,7 @@ theorem available_centres (p : G → Equiv.Perm X) (F : Finset G) (good : Finset
       (p f).symm (p g (centre i)) = p (f⁻¹ * g) (centre i))
     {β ρ : ℝ} (hβ : 0 < β) (hρ : 0 ≤ ρ)
     (hmass : ∀ i ∈ T, β * (shape i).card ≤ (core i).card)
-    (hrel : ∀ i ∈ T, ((relativeLabels F (shape i)).card : ℝ) ≤ (1 + ρ) * (shape i).card) :
+    (hrel : ∀ i ∈ T, ((q5 F (shape i)).card : ℝ) ≤ (1 + ρ) * (shape i).card) :
     let O := T.biUnion fun i => (core i).image fun g => p g (centre i)
     let A := good.filter fun x => Disjoint (F.image fun g => p g x) O
     β * good.card - (1 + ρ) * O.card ≤ β * A.card := by
@@ -1103,7 +1103,7 @@ theorem available_centres (p : G → Equiv.Perm X) (F : Finset G) (good : Finset
   let O := T.biUnion C
   let A := good.filter fun x => Disjoint (F.image fun g => p g x) O
   let B := good.filter fun x => ¬ Disjoint (F.image fun g => p g x) O
-  let E (i : I) := (relativeLabels F (shape i)).image fun g => p g (centre i)
+  let E (i : I) := (q5 F (shape i)).image fun g => p g (centre i)
   have hB : B ⊆ T.biUnion E := by
     intro x hx
     obtain ⟨_, hbad⟩ := Finset.mem_filter.mp hx
@@ -1117,11 +1117,11 @@ theorem available_centres (p : G → Equiv.Perm X) (F : Finset G) (good : Finset
     apply Finset.mem_biUnion.mpr
     refine ⟨i, hi, Finset.mem_image.mpr ⟨f⁻¹ * g, ?_, he.symm⟩⟩
     exact Finset.mem_image.mpr ⟨(f, g), Finset.mem_product.mpr ⟨hf, hcore i hi hg⟩, rfl⟩
-  have hbound : (B.card : ℝ) ≤ ∑ i ∈ T, ((relativeLabels F (shape i)).card : ℝ) := by
+  have hbound : (B.card : ℝ) ≤ ∑ i ∈ T, ((q5 F (shape i)).card : ℝ) := by
     exact_mod_cast (calc
       B.card ≤ (T.biUnion E).card := Finset.card_le_card hB
       _ ≤ ∑ i ∈ T, (E i).card := Finset.card_biUnion_le
-      _ ≤ ∑ i ∈ T, (relativeLabels F (shape i)).card :=
+      _ ≤ ∑ i ∈ T, (q5 F (shape i)).card :=
         Finset.sum_le_sum fun _ _ => Finset.card_image_le)
   have ho : (O.card : ℝ) = ∑ i ∈ T, ((core i).card : ℝ) := by
     have hh : O.card = ∑ i ∈ T, (core i).card := by
@@ -1171,30 +1171,30 @@ structure Layered (k : ℕ) (p : G → Equiv.Perm X) (q : G → Equiv.Perm Y)
   rightDisjoint : (tiles : Set (Tile G X Y)).PairwiseDisjoint (Tile.right q)
 
 omit [Group G] [DecidableEq G] in
-private theorem card_covered_left {k : ℕ} {p : G → Equiv.Perm X} {q : G → Equiv.Perm Y}
+private theorem ql {k : ℕ} {p : G → Equiv.Perm X} {q : G → Equiv.Perm Y}
     {F : Fin k → Finset G} {P : Finset X} {Q : Finset Y} {β : ℝ}
     (B : Layered k p q F P Q β)
     (hp : ∀ j (x : X), x ∈ P → Set.InjOn (fun g => p g x) (F j)) :
-    (leftCovered p B.tiles).card = ∑ t ∈ B.tiles, t.core.card := by
-  rw [leftCovered, Finset.card_biUnion B.leftDisjoint]
+    (q0 p B.tiles).card = ∑ t ∈ B.tiles, t.core.card := by
+  rw [q0, Finset.card_biUnion B.leftDisjoint]
   apply Finset.sum_congr rfl
   intro t ht
   exact Finset.card_image_of_injOn
     ((hp _ _ (B.valid t ht).1).mono (B.valid t ht).2.2.1)
 
 omit [Group G] [DecidableEq G] in
-private theorem card_covered_right {k : ℕ} {p : G → Equiv.Perm X} {q : G → Equiv.Perm Y}
+private theorem qr {k : ℕ} {p : G → Equiv.Perm X} {q : G → Equiv.Perm Y}
     {F : Fin k → Finset G} {P : Finset X} {Q : Finset Y} {β : ℝ}
     (B : Layered k p q F P Q β)
     (hq : ∀ j (x : Y), x ∈ Q → Set.InjOn (fun g => q g x) (F j)) :
-    (rightCovered q B.tiles).card = ∑ t ∈ B.tiles, t.core.card := by
-  rw [rightCovered, Finset.card_biUnion B.rightDisjoint]
+    (q4 q B.tiles).card = ∑ t ∈ B.tiles, t.core.card := by
+  rw [q4, Finset.card_biUnion B.rightDisjoint]
   apply Finset.sum_congr rfl
   intro t ht
   exact Finset.card_image_of_injOn
     ((hq _ _ (B.valid t ht).2.1).mono (B.valid t ht).2.2.1)
 
-private theorem disjoint_biUnion_of_contact {ι Z : Type*} [DecidableEq Z]
+private theorem qg {ι Z : Type*} [DecidableEq Z]
     (D E : Finset ι) (c : ι → Finset Z)
     (h : ∀ i ∈ D, Disjoint (c i) (E.biUnion c)) :
     Disjoint (D.biUnion c) (E.biUnion c) := by
@@ -1203,7 +1203,7 @@ private theorem disjoint_biUnion_of_contact {ι Z : Type*} [DecidableEq Z]
   obtain ⟨i, hi, hz'⟩ := Finset.mem_biUnion.mp hz
   exact Finset.disjoint_left.mp (h i hi) hz' hE
 
-private theorem pairwise_union {ι Z : Type*} [DecidableEq ι] [DecidableEq Z]
+private theorem r9 {ι Z : Type*} [DecidableEq ι] [DecidableEq Z]
     {D E : Finset ι} {c : ι → Finset Z}
     (hD : (D : Set ι).PairwiseDisjoint c) (hE : (E : Set ι).PairwiseDisjoint c)
     (h : Disjoint (D.biUnion c) (E.biUnion c)) :
@@ -1220,13 +1220,13 @@ private theorem pairwise_union {ι Z : Type*} [DecidableEq ι] [DecidableEq Z]
 
 /-- Descending through the Følner scales gives a coupled packing covering
 at least the chosen proportion of both finite models. -/
-theorem pack_scales {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → Equiv.Perm Y)
+theorem sr {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → Equiv.Perm Y)
     (F : Fin k → Finset G) (hF : ∀ j, (F j).Nonempty) (P : Finset X) (Q : Finset Y)
     {n : ℕ} {δ η : ℝ} (hδ : 0 < δ) (hδ₁ : δ < 1) (hη : η = δ / 16)
     (hkbig : 1 - δ ≤ k * (η * (δ / 2)))
     (hpGood : (1 - η) * n ≤ P.card) (hqGood : (1 - η) * n ≤ Q.card)
     (hrel : ∀ i j, i < j →
-      ((relativeLabels (F i) (F j)).card : ℝ) ≤ (1 + η) * (F j).card)
+      ((q5 (F i) (F j)).card : ℝ) ≤ (1 + η) * (F j).card)
     (hpInj : ∀ j (x : X), x ∈ P → Set.InjOn (fun g => p g x) (F j))
     (hqInj : ∀ j (y : Y), y ∈ Q → Set.InjOn (fun g => q g y) (F j))
     (hpAct : ∀ i j (x : X), x ∈ P → ∀ f ∈ F i, ∀ g ∈ F j,
@@ -1234,8 +1234,8 @@ theorem pack_scales {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → E
     (hqAct : ∀ i j (y : Y), y ∈ Q → ∀ f ∈ F i, ∀ g ∈ F j,
       (q f).symm (q g y) = q (f⁻¹ * g) y) :
     ∃ B : Layered k p q F P Q (1 - 2 * η),
-      (1 - δ) * n ≤ (leftCovered p B.tiles).card ∧
-      (leftCovered p B.tiles).card = (rightCovered q B.tiles).card := by
+      (1 - δ) * n ≤ (q0 p B.tiles).card ∧
+      (q0 p B.tiles).card = (q4 q B.tiles).card := by
   classical
   let β := 1 - 2 * η
   let rate := η * (δ / 2)
@@ -1249,16 +1249,16 @@ theorem pack_scales {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → E
     nlinarith [mul_nonneg hηp.le hδ.le, sq_nonneg η]
   have loop (r : ℕ) (hr : r ≤ k) :
       ∃ B : Layered k p q F P Q β, (∀ t ∈ B.tiles, k - r ≤ (B.level t).val) ∧
-        min ((1 - δ) * n) (r * rate * n) ≤ (leftCovered p B.tiles).card := by
+        min ((1 - δ) * n) (r * rate * n) ≤ (q0 p B.tiles).card := by
     induction r with
     | zero =>
       let B : Layered k p q F P Q β :=
         ⟨∅, fun _ => ⟨0, hk⟩, by simp, by simp [Set.PairwiseDisjoint, Set.Pairwise],
           by simp [Set.PairwiseDisjoint, Set.Pairwise]⟩
-      exact ⟨B, by simp [B], by simp [B, leftCovered]⟩
+      exact ⟨B, by simp [B], by simp [B, q0]⟩
     | succ r ih =>
       obtain ⟨B, hlevels, hsize⟩ := ih (by omega)
-      by_cases hfinished : (1 - δ) * n ≤ (leftCovered p B.tiles).card
+      by_cases hfinished : (1 - δ) * n ≤ (q0 p B.tiles).card
       · exact ⟨B, fun t ht => (by omega : k - (r + 1) ≤ k - r).trans (hlevels t ht),
           (min_le_left _ _).trans hfinished⟩
       let j : Fin k := ⟨k - (r + 1), by omega⟩
@@ -1266,14 +1266,14 @@ theorem pack_scales {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → E
         have := hlevels t ht
         change k - (r + 1) < (B.level t).val
         omega
-      let L := leftCovered p B.tiles
-      let R := rightCovered q B.tiles
+      let L := q0 p B.tiles
+      let R := q4 q B.tiles
       let A := P.filter fun x => Disjoint ((F j).image fun g => p g x) L
       let C := Q.filter fun y => Disjoint ((F j).image fun g => q g y) R
       have hLR : L.card = R.card :=
-        (card_covered_left B hpInj).trans (card_covered_right B hqInj).symm
+        (ql B hpInj).trans (qr B hqInj).symm
       have hAc : β * (P.card : ℝ) - (1 + η) * L.card ≤ β * A.card := by
-        exact available_centres p (F j) P B.tiles Tile.leftCenter Tile.core
+        exact qt p (F j) P B.tiles Tile.leftCenter Tile.core
           (fun t => F (B.level t))
           (fun t ht => (B.valid t ht).2.2.1)
           (fun t ht => (hpInj _ _ (B.valid t ht).1).mono (B.valid t ht).2.2.1)
@@ -1282,7 +1282,7 @@ theorem pack_scales {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → E
             f hf g ((B.valid t ht).2.2.1 hg))
           hβp hηp.le (fun t ht => (B.valid t ht).2.2.2) (fun t ht => hrel _ _ (hj t ht))
       have hCc : β * (Q.card : ℝ) - (1 + η) * R.card ≤ β * C.card := by
-        exact available_centres q (F j) Q B.tiles Tile.rightCenter Tile.core
+        exact qt q (F j) Q B.tiles Tile.rightCenter Tile.core
           (fun t => F (B.level t))
           (fun t ht => (B.valid t ht).2.2.1)
           (fun t ht => (hqInj _ _ (B.valid t ht).2.1).mono (B.valid t ht).2.2.1)
@@ -1304,22 +1304,22 @@ theorem pack_scales {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → E
         _ ≤ D := by simpa using mul_le_mul_of_nonneg_right hβle (show (0 : ℝ) ≤ D by positivity)
       have havA := havail P.card A.card hpGood hAc
       have havC := havail Q.card C.card hqGood (by simpa only [hLR] using hCc)
-      obtain ⟨T, hT, hTL, hTR, hweight, _⟩ := pack_layer p q (hF j) A C
+      obtain ⟨T, hT, hTL, hTR, hweight, _⟩ := sy p q (hF j) A C
         (fun x hx => hpInj _ _ (Finset.mem_filter.mp hx).1)
         (fun y hy => hqInj _ _ (Finset.mem_filter.mp hy).1) hηlt
-      have hweight' : rate * n ≤ (leftCovered p T).card := by
+      have hweight' : rate * n ≤ (q0 p T).card := by
         apply le_trans ?_ hweight
         rw [Nat.cast_min]
         calc
           _ = η * ((δ / 2) * n) := mul_assoc _ _ _
           _ ≤ _ := mul_le_mul_of_nonneg_left (le_min havA havC) hηp.le
-      have hDL : Disjoint (leftCovered p T) L := by
-        apply disjoint_biUnion_of_contact
+      have hDL : Disjoint (q0 p T) L := by
+        apply qg
         intro t ht
         exact ((Finset.mem_filter.mp (hT t ht).1).2).mono_left
           (Finset.image_subset_image (hT t ht).2.2.1)
-      have hDR : Disjoint (rightCovered q T) R := by
-        apply disjoint_biUnion_of_contact
+      have hDR : Disjoint (q4 q T) R := by
+        apply qg
         intro t ht
         exact ((Finset.mem_filter.mp (hT t ht).2.1).2).mono_left
           (Finset.image_subset_image (hT t ht).2.2.1)
@@ -1333,7 +1333,7 @@ theorem pack_scales {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → E
               (And.intro (Finset.mem_filter.mp hC).1 (And.intro hsub hc))
           · have htB := (Finset.mem_union.mp ht).resolve_left htT
             simpa only [f, if_neg htT] using B.valid t htB,
-          pairwise_union hTL B.leftDisjoint hDL, pairwise_union hTR B.rightDisjoint hDR⟩
+          r9 hTL B.leftDisjoint hDL, r9 hTR B.rightDisjoint hDR⟩
       have hs : (r : ℝ) * rate * n ≤ (L.card : ℝ) := by
         rcases min_choice ((1 - δ) * n) ((r : ℝ) * rate * n) with h | h
         · exact (hfinished (by simpa only [h] using hsize)).elim
@@ -1345,7 +1345,7 @@ theorem pack_scales {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → E
         · have htB : t ∈ B.tiles := (Finset.mem_union.mp ht).resolve_left htT
           exact (by omega : k - (r + 1) ≤ k - r).trans (by simpa [B', f, htT] using hlevels t htB)
       · apply (min_le_right _ _).trans
-        have he : (leftCovered p B'.tiles).card = (leftCovered p T).card + L.card := by
+        have he : (q0 p B'.tiles).card = (q0 p T).card + L.card := by
           change ((T ∪ B.tiles).biUnion (Tile.left p)).card = _
           rw [Finset.union_biUnion]
           exact Finset.card_union_of_disjoint hDL
@@ -1355,7 +1355,7 @@ theorem pack_scales {k : ℕ} (hk : 0 < k) (p : G → Equiv.Perm X) (q : G → E
           _ = rate * n + (r : ℝ) * rate * n := by ring
           _ ≤ _ := add_le_add hweight' hs
   obtain ⟨B, _, hsize⟩ := loop k le_rfl
-  refine ⟨B, ?_, (card_covered_left B hpInj).trans (card_covered_right B hqInj).symm⟩
+  refine ⟨B, ?_, (ql B hpInj).trans (qr B hqInj).symm⟩
   have hfull := mul_le_mul_of_nonneg_right hkbig hn
   exact (le_min le_rfl hfull).trans hsize
 
@@ -1369,7 +1369,7 @@ open scoped BigOperators
 
 /-- Equal-sized finite sets admit a bijection extending a pairing of two
 injective images of the same finite label set. -/
-theorem extend_injections {D X Y : Type*} [Fintype D] [Fintype X] [Fintype Y]
+theorem rp {D X Y : Type*} [Fintype D] [Fintype X] [Fintype Y]
     (hcard : Fintype.card X = Fintype.card Y) (f : D → X) (g : D → Y)
     (hf : Function.Injective f) (hg : Function.Injective g) :
     ∃ e : X ≃ Y, ∀ d, e (f d) = g d := by
@@ -1398,7 +1398,7 @@ variable {G : Type*} [Group G] [DecidableEq G]
 
 /-- The overlap count for a subshape loses only the original boundary and
 one additional label for each discarded point of the original shape. -/
-theorem boundary_core_le (s : G) {C F : Finset G} (hCF : C ⊆ F) :
+theorem rx (s : G) {C F : Finset G} (hCF : C ⊆ F) :
     HigmanFolner.boundary s C ≤ HigmanFolner.boundary s F + (F.card - C.card) := by
   let A := C.filter fun g => s * g ∉ C
   let B := F.filter fun g => s * g ∉ F
@@ -1421,7 +1421,7 @@ theorem boundary_core_le (s : G) {C F : Finset G} (hCF : C ⊆ F) :
 
 end Boundary
 
-private theorem label_map_injective {G I Z : Type*} [DecidableEq Z]
+private theorem qq {G I Z : Type*} [DecidableEq Z]
     (T : Finset I) (C : I → Finset G) (f : I → G → Z)
     (hinj : ∀ t ∈ T, Set.InjOn (f t) (C t))
     (hdisj : (T : Set I).PairwiseDisjoint (fun t => (C t).image (f t))) :
@@ -1447,12 +1447,12 @@ variable {G X Y : Type*} [Group G] [DecidableEq G] [DecidableEq X] [DecidableEq 
 
 /-- Matching the retained labels of a sufficiently large coupled packing
 gives a bijection intertwining the specified permutations at most points. -/
-theorem matching_of_packing {k n : ℕ} {p : G → Equiv.Perm X} {q : G → Equiv.Perm Y}
+theorem rd {k n : ℕ} {p : G → Equiv.Perm X} {q : G → Equiv.Perm Y}
     {F : Fin k → Finset G} {P : Finset X} {Q : Finset Y} {δ η : ℝ}
     (hδ : 0 < δ) (hδ₁ : δ < 1) (hη : η = δ / 16)
     (B : Layered k p q F P Q (1 - 2 * η))
     (hX : Fintype.card X = n) (hY : Fintype.card Y = n)
-    (hlarge : (1 - δ) * n ≤ (leftCovered p B.tiles).card)
+    (hlarge : (1 - δ) * n ≤ (q0 p B.tiles).card)
     (hpInj : ∀ j (x : X), x ∈ P → Set.InjOn (fun g => p g x) (F j))
     (hqInj : ∀ j (y : Y), y ∈ Q → Set.InjOn (fun g => q g y) (F j))
     (S : Finset G)
@@ -1471,9 +1471,9 @@ theorem matching_of_packing {k n : ℕ} {p : G → Equiv.Perm X} {q : G → Equi
   have hbi (t : Tile G X Y) (ht : t ∈ B.tiles) :
       Set.InjOn (fun g => q g t.rightCenter) t.core :=
     (hqInj _ _ (B.valid t ht).2.1).mono (B.valid t ht).2.2.1
-  have ha : Function.Injective a := label_map_injective B.tiles Tile.core _ hai B.leftDisjoint
-  have hb : Function.Injective b := label_map_injective B.tiles Tile.core _ hbi B.rightDisjoint
-  obtain ⟨e, he⟩ := extend_injections (hX.trans hY.symm) a b ha hb
+  have ha : Function.Injective a := qq B.tiles Tile.core _ hai B.leftDisjoint
+  have hb : Function.Injective b := qq B.tiles Tile.core _ hbi B.rightDisjoint
+  obtain ⟨e, he⟩ := rp (hX.trans hY.symm) a b ha hb
   have hmatch (t : Tile G X Y) (ht : t ∈ B.tiles) (g : G) (hg : g ∈ t.core) :
       e (p g t.leftCenter) = q g t.rightCenter := he ⟨⟨t, ht⟩, ⟨g, hg⟩⟩
   refine ⟨e, ?_⟩
@@ -1503,7 +1503,7 @@ theorem matching_of_packing {k n : ℕ} {p : G → Equiv.Perm X} {q : G → Equi
   have hbnd (t : Tile G X Y) (ht : t ∈ B.tiles) :
       (HigmanFolner.boundary s t.core : ℝ) ≤ 3 * η * (F (B.level t)).card := by
     obtain ⟨_, _, hc, hmass⟩ := B.valid t ht
-    have hnat := boundary_core_le s hc
+    have hnat := rx s hc
     have hh : (HigmanFolner.boundary s t.core : ℝ) ≤
         (HigmanFolner.boundary s (F (B.level t)) : ℝ) + (F (B.level t)).card - t.core.card := by
       have : (HigmanFolner.boundary s t.core : ℝ) ≤
@@ -1512,12 +1512,12 @@ theorem matching_of_packing {k n : ℕ} {p : G → Equiv.Perm X} {q : G → Equi
       rw [Nat.cast_sub (Finset.card_le_card hc)] at this
       linarith
     linarith [hF s hs (B.level t)]
-  have hsumCore : ((leftCovered p B.tiles).card : ℝ) = ∑ t ∈ B.tiles, (t.core.card : ℝ) := by
-    exact_mod_cast card_covered_left B hpInj
-  have hupper : ((leftCovered p B.tiles).card : ℝ) ≤ n := by
-    exact_mod_cast ((leftCovered p B.tiles).card_le_univ.trans_eq hX)
+  have hsumCore : ((q0 p B.tiles).card : ℝ) = ∑ t ∈ B.tiles, (t.core.card : ℝ) := by
+    exact_mod_cast ql B hpInj
+  have hupper : ((q0 p B.tiles).card : ℝ) ≤ n := by
+    exact_mod_cast ((q0 p B.tiles).card_le_univ.trans_eq hX)
   have hsumMass : (1 - 2 * η) * ∑ t ∈ B.tiles, ((F (B.level t)).card : ℝ) ≤
-      (leftCovered p B.tiles).card := by
+      (q0 p B.tiles).card := by
     rw [Finset.mul_sum, hsumCore]
     exact Finset.sum_le_sum fun t ht => (B.valid t ht).2.2.2
   have hδβ : 3 * η ≤ δ * (1 - 2 * η) := by
@@ -1533,7 +1533,7 @@ theorem matching_of_packing {k n : ℕ} {p : G → Equiv.Perm X} {q : G → Equi
     _ ≤ _ := by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (hsumMass.trans hupper) hδ.le
   have hbalance : (U.card : ℝ) +
       (∑ t ∈ B.tiles, (HigmanFolner.boundary s t.core : ℝ)) =
-        (leftCovered p B.tiles).card := by
+        (q0 p B.tiles).card := by
     rw [hsum, ← Finset.sum_add_distrib, hsumCore]
     exact Finset.sum_congr rfl fun t _ => by
       exact_mod_cast t.core.card_filter_add_card_filter_not (fun g => s * g ∈ t.core)
@@ -1570,7 +1570,7 @@ structure Approximates (p : G → Equiv.Perm X) (E : Finset G) (τ : ℝ) : Prop
 
 /-- Outside a finite union of exceptional sets, all tested equations hold
 pointwise and the tested group elements have distinct images. -/
-theorem good_centres {p : G → Equiv.Perm X} {E : Finset G} {τ η : ℝ}
+theorem rq {p : G → Equiv.Perm X} {E : Finset G} {τ η : ℝ}
     (h : Approximates p E τ) (hτ : 0 ≤ τ) (hbudget : τ * (2 * (E.card : ℝ)^2) ≤ η) :
     ∃ P : Finset X, (1 - η) * Fintype.card X ≤ P.card ∧
       (∀ x ∈ P, Set.InjOn (fun g => p g x) E) ∧
@@ -1639,10 +1639,10 @@ section FolnerShapes
 
 variable {G : Type*} [Group G] [DecidableEq G]
 
-private theorem relativeLabels_le (F H : Finset G) :
-    (relativeLabels F H).card ≤ H.card + ∑ f ∈ F, HigmanFolner.boundary f H := by
+private theorem rr (F H : Finset G) :
+    (q5 F H).card ≤ H.card + ∑ f ∈ F, HigmanFolner.boundary f H := by
   let B (f : G) := (H.filter fun h => f⁻¹ * h ∉ H).image fun h => f⁻¹ * h
-  have hsub : relativeLabels F H ⊆ H ∪ F.biUnion B := by
+  have hsub : q5 F H ⊆ H ∪ F.biUnion B := by
     intro x hx
     obtain ⟨⟨f,h⟩, hh, rfl⟩ := Finset.mem_image.mp hx
     obtain ⟨hf, hh⟩ := Finset.mem_product.mp hh
@@ -1661,13 +1661,13 @@ private theorem relativeLabels_le (F H : Finset G) :
       rw [← HigmanFolner.boundary_inv f]
       exact Finset.card_image_le
 
-private theorem choose_shapes
+private theorem si
     (hFolner : ∀ K : Finset G, ∀ η : ℝ, 0 < η → ∃ H : Finset G, H.Nonempty ∧
       (∑ g ∈ K, (HigmanFolner.boundary g H : ℝ)) ≤ η * H.card)
     (S : Finset G) (η : ℝ) (hη : 0 < η) (k : ℕ) :
     ∃ F : Fin k → Finset G, (∀ j, (F j).Nonempty) ∧
       (∀ s ∈ S, ∀ j, (HigmanFolner.boundary s (F j) : ℝ) ≤ η * (F j).card) ∧
-      ∀ i j, i < j → ((relativeLabels (F i) (F j)).card : ℝ) ≤ (1 + η) * (F j).card := by
+      ∀ i j, i < j → ((q5 (F i) (F j)).card : ℝ) ≤ (1 + η) * (F j).card := by
   induction k with
   | zero => exact ⟨Fin.elim0, fun i => Fin.elim0 i, fun _ _ i => Fin.elim0 i,
       fun i => Fin.elim0 i⟩
@@ -1679,14 +1679,14 @@ private theorem choose_shapes
     have hHs (s : G) (hs : s ∈ S) : (HigmanFolner.boundary s H : ℝ) ≤ η * H.card :=
       (Finset.single_le_sum (fun _ _ => by positivity)
         (Finset.mem_union_left _ hs)).trans hsum
-    have hHr (i : Fin k) : ((relativeLabels (F i) H).card : ℝ) ≤ (1 + η) * H.card := by
+    have hHr (i : Fin k) : ((q5 (F i) H).card : ℝ) ≤ (1 + η) * H.card := by
       have hsub : F i ⊆ A :=
         (Finset.subset_biUnion_of_mem F (Finset.mem_univ i)).trans Finset.subset_union_right
       have hh : (∑ f ∈ F i, (HigmanFolner.boundary f H : ℝ)) ≤ η * H.card :=
         (Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)).trans hsum
-      have hc : ((relativeLabels (F i) H).card : ℝ) ≤
+      have hc : ((q5 (F i) H).card : ℝ) ≤
           (H.card : ℝ) + ∑ f ∈ F i, (HigmanFolner.boundary f H : ℝ) := by
-        exact_mod_cast relativeLabels_le (F i) H
+        exact_mod_cast rr (F i) H
       linarith
     refine ⟨FF, ?_, ?_, ?_⟩
     · intro j
@@ -1736,10 +1736,10 @@ theorem rectify {G : Type*} [Group G] [DecidableEq G]
     exact_mod_cast (show (0 : ℝ) < k by linarith)
   have hbig : 1 - δ ≤ (k : ℝ) * rate :=
     ((div_lt_iff₀ hrate).mp ((le_max_right _ _).trans_lt hkB)).le
-  obtain ⟨F, hF, hB, hrel⟩ := choose_shapes hFolner S η hη k
+  obtain ⟨F, hF, hB, hrel⟩ := si hFolner S η hη k
   let U := Finset.univ.biUnion F
   let V := (S ×ˢ U).image fun gh => gh.1 * gh.2
-  let E := S ∪ U ∪ V ∪ relativeLabels U U
+  let E := S ∪ U ∪ V ∪ q5 U U
   let C := 2 * (E.card : ℝ)^2
   let τ := η / (C + 1)
   have hτ : 0 < τ := by positivity
@@ -1748,8 +1748,8 @@ theorem rectify {G : Type*} [Group G] [DecidableEq G]
     _ = η := div_mul_cancel₀ η (by positivity)
   refine ⟨E, τ, hτ, ?_⟩
   intro X Y _ _ _ _ p q hcard hp hq
-  obtain ⟨P, hP, hPI, hPM⟩ := good_centres hp hτ.le hbudget
-  obtain ⟨Q, hQ, hQI, hQM⟩ := good_centres hq hτ.le hbudget
+  obtain ⟨P, hP, hPI, hPM⟩ := rq hp hτ.le hbudget
+  obtain ⟨Q, hQ, hQI, hQM⟩ := rq hq hτ.le hbudget
   have hU (j) : F j ⊆ U := Finset.subset_biUnion_of_mem F (Finset.mem_univ _)
   have hUE : U ⊆ E := by
     intro g hg
@@ -1757,7 +1757,7 @@ theorem rectify {G : Type*} [Group G] [DecidableEq G]
   have hSE : S ⊆ E := by
     intro g hg
     simp [E, hg]
-  have hRelE : relativeLabels U U ⊆ E := Finset.subset_union_right
+  have hRelE : q5 U U ⊆ E := Finset.subset_union_right
   have hVE : V ⊆ E := Finset.subset_union_right.trans Finset.subset_union_left
   have hInv {Z : Type} (m : G → Equiv.Perm Z) (x : Z)
       (hm : ∀ g ∈ E, ∀ h ∈ E, g * h ∈ E → m g (m h x) = m (g * h) x)
@@ -1780,10 +1780,10 @@ theorem rectify {G : Type*} [Group G] [DecidableEq G]
     (hPI x hx).mono (hU j |>.trans hUE)
   have hqI (j) (x : Y) (hx : x ∈ Q) : Set.InjOn (fun g => q g x) (F j) :=
     (hQI x hx).mono (hU j |>.trans hUE)
-  obtain ⟨B, hLarge, _⟩ := pack_scales hk p q F hF P Q hδ hδ₁ (rfl : η = δ / 16)
+  obtain ⟨B, hLarge, _⟩ := sr hk p q F hF P Q hδ hδ₁ (rfl : η = δ / 16)
     hbig hP (by simpa only [hcard] using hQ) hrel hpI hqI
     (fun i j x hx => hInv p x (hPM x hx) i j) (fun i j x hx => hInv q x (hQM x hx) i j)
-  exact matching_of_packing hδ hδ₁ rfl B rfl hcard.symm hLarge hpI hqI S hB
+  exact rd hδ hδ₁ rfl B rfl hcard.symm hLarge hpI hqI S hB
     (fun s hs j x hx => hProd p x (hPM x hx) s hs j)
     (fun s hs j x hx => hProd q x (hQM x hx) s hs j)
 
@@ -1801,18 +1801,18 @@ namespace SoficAmplification
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
 /-- The fraction of input points where two permutations agree. -/
-noncomputable def agreement (f g : Equiv.Perm X) : ℝ :=
+noncomputable def qf (f g : Equiv.Perm X) : ℝ :=
   ((Finset.univ.filter fun x => f x = g x).card : ℝ) / Fintype.card X
 
 /-- The fraction of input points where two permutations disagree. -/
-noncomputable def distance (f g : Equiv.Perm X) : ℝ :=
+noncomputable def q7 (f g : Equiv.Perm X) : ℝ :=
   (hammingDist (⇑f) (⇑g) : ℝ) / Fintype.card X
 
-theorem agreement_add_distance [Nonempty X] (f g : Equiv.Perm X) :
-    agreement f g + distance f g = 1 := by
+theorem q9 [Nonempty X] (f g : Equiv.Perm X) :
+    qf f g + q7 f g = 1 := by
   have h := (Finset.univ : Finset X).card_filter_add_card_filter_not (fun x => f x = g x)
   have hp : (Fintype.card X : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  unfold agreement distance hammingDist
+  unfold qf q7 hammingDist
   rw [← add_div]
   have h' : ((Finset.univ.filter fun x => f x = g x).card : ℝ) +
       ((Finset.univ.filter fun x => f x ≠ g x).card : ℝ) = Fintype.card X := by
@@ -1821,72 +1821,72 @@ theorem agreement_add_distance [Nonempty X] (f g : Equiv.Perm X) :
         (Finset.univ.filter fun x => f x ≠ g x).card = Fintype.card X)
   rw [h', div_self hp]
 
-theorem agreement_nonneg (f g : Equiv.Perm X) : 0 ≤ agreement f g := by
-  unfold agreement
+theorem qy (f g : Equiv.Perm X) : 0 ≤ qf f g := by
+  unfold qf
   positivity
 
-theorem distance_nonneg (f g : Equiv.Perm X) : 0 ≤ distance f g := by
-  unfold distance
+theorem distance_nonneg (f g : Equiv.Perm X) : 0 ≤ q7 f g := by
+  unfold q7
   positivity
 
-theorem distance_le_one [Nonempty X] (f g : Equiv.Perm X) : distance f g ≤ 1 := by
-  linarith [agreement_nonneg f g, agreement_add_distance f g]
+theorem s3 [Nonempty X] (f g : Equiv.Perm X) : q7 f g ≤ 1 := by
+  linarith [qy f g, q9 f g]
 
 /-- Act independently with the same permutation on every coordinate. -/
-def tensor (m : ℕ) (f : Equiv.Perm X) : Equiv.Perm (Fin m → X) :=
+def qj (m : ℕ) (f : Equiv.Perm X) : Equiv.Perm (Fin m → X) :=
   Equiv.piCongrRight fun _ => f
 
 omit [Fintype X] [DecidableEq X] in
 @[simp] theorem tensor_apply (m : ℕ) (f : Equiv.Perm X) (x : Fin m → X) (i : Fin m) :
-    tensor m f x i = f (x i) := rfl
+    qj m f x i = f (x i) := rfl
 
 omit [Fintype X] [DecidableEq X] in
-@[simp] theorem tensor_mul (m : ℕ) (f g : Equiv.Perm X) :
-    tensor m (f * g) = tensor m f * tensor m g := by
+@[simp] theorem sz (m : ℕ) (f g : Equiv.Perm X) :
+    qj m (f * g) = qj m f * qj m g := by
   apply Equiv.ext
   intro x
   funext i
   rfl
 
 omit [Fintype X] [DecidableEq X] in
-@[simp] theorem tensor_one (m : ℕ) : tensor m (1 : Equiv.Perm X) = 1 := by
+@[simp] theorem t0 (m : ℕ) : qj m (1 : Equiv.Perm X) = 1 := by
   apply Equiv.ext
   intro x
   funext i
   rfl
 
 /-- Coordinatewise agreement multiplies under taking finite tensor powers. -/
-theorem agreement_tensor (m : ℕ) (f g : Equiv.Perm X) :
-    agreement (tensor m f) (tensor m g) = (agreement f g) ^ m := by
+theorem qz (m : ℕ) (f g : Equiv.Perm X) :
+    qf (qj m f) (qj m g) = (qf f g) ^ m := by
   let S := Finset.univ.filter fun x => f x = g x
-  have hs : (Finset.univ.filter fun x => tensor m f x = tensor m g x) =
+  have hs : (Finset.univ.filter fun x => qj m f x = qj m g x) =
       Fintype.piFinset (fun _ : Fin m => S) := by
     ext x
     simp [S, funext_iff]
-  unfold agreement
+  unfold qf
   rw [hs, Fintype.card_piFinset_const, Fintype.card_pi_const]
   push_cast
   rw [div_pow]
 
-theorem distance_tensor_le [Nonempty X] (m : ℕ) (f g : Equiv.Perm X) :
-    distance (tensor m f) (tensor m g) ≤ m * distance f g := by
-  have ht := agreement_add_distance (tensor m f) (tensor m g)
-  rw [agreement_tensor] at ht
-  have hd : agreement f g = 1 + (-distance f g) := by
-    linarith [agreement_add_distance f g]
-  have hb := one_add_mul_le_pow (show -2 ≤ -distance f g by
-    linarith [distance_le_one f g]) m
+theorem rh [Nonempty X] (m : ℕ) (f g : Equiv.Perm X) :
+    q7 (qj m f) (qj m g) ≤ m * q7 f g := by
+  have ht := q9 (qj m f) (qj m g)
+  rw [qz] at ht
+  have hd : qf f g = 1 + (-q7 f g) := by
+    linarith [q9 f g]
+  have hb := one_add_mul_le_pow (show -2 ≤ -q7 f g by
+    linarith [s3 f g]) m
   rw [← hd] at hb
   linarith
 
 /-- The pinned constant-separation definition gives finite approximations with
 arbitrarily small agreement between the images of distinct elements. -/
-theorem arbitrarily_separated {G : Type*} [Group G] [Nontrivial G]
+theorem r3 {G : Type*} [Group G] [Nontrivial G]
     (hG : Green100.IsSofic G) (E : Finset G) (δ : ℝ) (hδ : 0 < δ) :
     ∃ (m n : ℕ), 0 < n ∧ ∃ θ : G → Equiv.Perm (Fin m → Fin n),
-      (∀ g ∈ E, ∀ h ∈ E, g * h ∈ E → distance (θ g * θ h) (θ (g * h)) ≤ δ) ∧
-      (1 ∈ E → distance (θ 1) 1 ≤ δ) ∧
-      ∀ g ∈ E, ∀ h ∈ E, g ≠ h → agreement (θ g) (θ h) ≤ δ := by
+      (∀ g ∈ E, ∀ h ∈ E, g * h ∈ E → q7 (θ g * θ h) (θ (g * h)) ≤ δ) ∧
+      (1 ∈ E → q7 (θ 1) 1 ≤ δ) ∧
+      ∀ g ∈ E, ∀ h ∈ E, g ≠ h → qf (θ g) (θ h) ≤ δ := by
   classical
   have hlim : Tendsto (fun m : ℕ => (3 / 4 : ℝ) ^ m) atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
@@ -1910,24 +1910,24 @@ theorem arbitrarily_separated {G : Type*} [Group G] [Nontrivial G]
     _ ≤ ((m : ℝ) + 1) * ε := mul_le_mul_of_nonneg_right (by linarith) hε.le
     _ = δ := by dsimp [ε]; field_simp
   have hdist (f g : Equiv.Perm (Fin n)) (hd : Green100.hammingDistNorm f g < ε) :
-      distance (tensor m f) (tensor m g) ≤ δ := by
-    have hv : distance f g ≤ ε := by
-      simpa [distance, Green100.hammingDistNorm] using hd.le
-    exact (distance_tensor_le m f g).trans (hbound _ hv)
-  refine ⟨m, n, hn, fun g => tensor m (θ g), ?_, ?_, ?_⟩
+      q7 (qj m f) (qj m g) ≤ δ := by
+    have hv : q7 f g ≤ ε := by
+      simpa [q7, Green100.hammingDistNorm] using hd.le
+    exact (rh m f g).trans (hbound _ hv)
+  refine ⟨m, n, hn, fun g => qj m (θ g), ?_, ?_, ?_⟩
   · intro g hg h hh hhg
-    rw [← tensor_mul]
+    rw [← sz]
     exact hdist _ _ (hmul g (hEF hg) h (hEF hh) (hEF hhg))
   · intro he
-    rw [← tensor_one m]
+    rw [← t0 m]
     exact hdist _ _ (hone (hEF he))
   · intro g hg h hh hne
-    have hsep' : (1 / 4 : ℝ) ≤ distance (θ g) (θ h) := by
-      simpa [distance, Green100.hammingDistNorm] using hsep g (hEF hg) h (hEF hh) hne
-    have hag : agreement (θ g) (θ h) ≤ 3 / 4 := by
-      linarith [agreement_add_distance (θ g) (θ h)]
-    rw [agreement_tensor]
-    exact (pow_le_pow_left₀ (agreement_nonneg _ _) hag _).trans hm.le
+    have hsep' : (1 / 4 : ℝ) ≤ q7 (θ g) (θ h) := by
+      simpa [q7, Green100.hammingDistNorm] using hsep g (hEF hg) h (hEF hh) hne
+    have hag : qf (θ g) (θ h) ≤ 3 / 4 := by
+      linarith [q9 (θ g) (θ h)]
+    rw [qz]
+    exact (pow_le_pow_left₀ (qy _ _) hag _).trans hm.le
 
 end SoficAmplification
 
@@ -1941,55 +1941,55 @@ by a cyclic permutation of four copies of a finite approximation.
 namespace HigmanRotation
 
 /-- Generator of the pinned presentation. -/
-def gen (i : ZMod 4) : Green100.HigmanGroup := PresentedGroup.of i
+def ta (i : ZMod 4) : Green100.HigmanGroup := PresentedGroup.of i
 
-theorem defining_relation (i : ZMod 4) :
-    (gen (i + 1))⁻¹ * gen i * gen (i + 1) = gen i ^ 2 := by
+theorem rs (i : ZMod 4) :
+    (ta (i + 1))⁻¹ * ta i * ta (i + 1) = ta i ^ 2 := by
   have h : (FreeGroup.of (i + 1))⁻¹ * FreeGroup.of i * FreeGroup.of (i + 1) *
       (FreeGroup.of i ^ 2)⁻¹ ∈
       Set.range (fun j : ZMod 4 => (FreeGroup.of (j + 1))⁻¹ * FreeGroup.of j *
         FreeGroup.of (j + 1) * (FreeGroup.of j ^ 2)⁻¹) := Set.mem_range_self i
-  simpa only [gen, PresentedGroup.of, map_mul, map_inv, map_pow] using
+  simpa only [ta, PresentedGroup.of, map_mul, map_inv, map_pow] using
     PresentedGroup.mk_eq_mk_of_mul_inv_mem h
 
 /-- Relabel all generators by a fixed cyclic shift. -/
-def shift (j : ZMod 4) : Green100.HigmanGroup →* Green100.HigmanGroup :=
-  PresentedGroup.toGroup (f := fun i => gen (i + j)) (by
+def q6 (j : ZMod 4) : Green100.HigmanGroup →* Green100.HigmanGroup :=
+  PresentedGroup.toGroup (f := fun i => ta (i + j)) (by
     rintro _ ⟨i, rfl⟩
     simp only [map_mul, map_inv, FreeGroup.lift_apply_of, map_pow]
-    rw [add_right_comm i 1 j, defining_relation, mul_inv_cancel])
+    rw [add_right_comm i 1 j, rs, mul_inv_cancel])
 
-@[simp] theorem shift_gen (i j : ZMod 4) : shift j (gen i) = gen (i + j) := rfl
+@[simp] theorem t6 (i j : ZMod 4) : q6 j (ta i) = ta (i + j) := rfl
 
-@[simp] theorem shift_zero (g : Green100.HigmanGroup) : shift 0 g = g := by
-  have he : shift 0 = MonoidHom.id Green100.HigmanGroup := by
+@[simp] theorem shift_zero (g : Green100.HigmanGroup) : q6 0 g = g := by
+  have he : q6 0 = MonoidHom.id Green100.HigmanGroup := by
     apply PresentedGroup.ext
     intro i
-    change gen (i + 0) = gen i
+    change ta (i + 0) = ta i
     rw [add_zero]
   rw [he, MonoidHom.id_apply]
 
-@[simp] theorem shift_shift (i j : ZMod 4) (g : Green100.HigmanGroup) :
-    shift i (shift j g) = shift (j + i) g := by
-  have he : (shift i).comp (shift j) = shift (j + i) := by
+@[simp] theorem ss (i j : ZMod 4) (g : Green100.HigmanGroup) :
+    q6 i (q6 j g) = q6 (j + i) g := by
+  have he : (q6 i).comp (q6 j) = q6 (j + i) := by
     apply PresentedGroup.ext
     intro k
-    change gen (k + j + i) = gen (k + (j + i))
+    change ta (k + j + i) = ta (k + (j + i))
     rw [add_assoc]
   exact DFunLike.congr_fun he g
 
 /-- Apply the given permutation independently on each cyclically indexed copy. -/
-def onCopies {α : Type*} (φ : ZMod 4 → Equiv.Perm α) : Equiv.Perm (ZMod 4 × α) where
+def td {α : Type*} (φ : ZMod 4 → Equiv.Perm α) : Equiv.Perm (ZMod 4 × α) where
   toFun x := (x.1, φ x.1 x.2)
   invFun x := (x.1, (φ x.1).symm x.2)
   left_inv x := by simp
   right_inv x := by simp
 
 /-- The exact order-four rotation of the copies. -/
-def cycle (α : Type*) : Equiv.Perm (ZMod 4 × α) :=
+def se (α : Type*) : Equiv.Perm (ZMod 4 × α) :=
   (Equiv.addRight (-1 : ZMod 4)).prodCongr (Equiv.refl α)
 
-theorem cycle_four (α : Type*) : cycle α ^ 4 = 1 := by
+theorem t1 (α : Type*) : se α ^ 4 = 1 := by
   apply Equiv.ext
   intro x
   have h : (4 : ZMod 4) = 0 := by decide
@@ -2000,18 +2000,18 @@ theorem cycle_four (α : Type*) : cycle α ^ 4 = 1 := by
     _ = x.1 := by rw [h, sub_zero]
 
 /-- A finite approximation twisted independently on the four copies. -/
-def rotateApprox {α : Type*} (θ : Green100.HigmanGroup → Equiv.Perm α)
+def r1 {α : Type*} (θ : Green100.HigmanGroup → Equiv.Perm α)
     (g : Green100.HigmanGroup) : Equiv.Perm (ZMod 4 × α) :=
-  onCopies fun j => θ (shift j g)
+  td fun j => θ (q6 j g)
 
-theorem cycle_rotateApprox {α : Type*}
+theorem ri {α : Type*}
     (θ : Green100.HigmanGroup → Equiv.Perm α) (g : Green100.HigmanGroup) :
-    cycle α * rotateApprox θ g = rotateApprox θ (shift 1 g) * cycle α := by
+    se α * r1 θ g = r1 θ (q6 1 g) * se α := by
   apply Equiv.ext
   intro x
-  change (x.1 + -1, θ (shift x.1 g) x.2) =
-    (x.1 + -1, θ (shift (x.1 + -1) (shift 1 g)) x.2)
-  rw [shift_shift, add_comm 1, neg_add_cancel_right]
+  change (x.1 + -1, θ (q6 x.1 g) x.2) =
+    (x.1 + -1, θ (q6 (x.1 + -1) (q6 1 g)) x.2)
+  rw [ss, add_comm 1, neg_add_cancel_right]
 
 end HigmanRotation
 
@@ -2098,7 +2098,7 @@ namespace HigmanModels
 open HigmanAdjacent HigmanRotation SoficAmplification SoficCoupledPacking
 open scoped BigOperators
 
-private theorem card_filter_product {I X : Type*} [Fintype I] [Fintype X]
+private theorem qb {I X : Type*} [Fintype I] [Fintype X]
     (p : I → X → Prop) [DecidablePred (fun z : I × X => p z.1 z.2)]
     [∀ i, DecidablePred (p i)] :
     (Finset.univ.filter fun z : I × X => p z.1 z.2).card =
@@ -2110,7 +2110,7 @@ private theorem card_filter_product {I X : Type*} [Fintype I] [Fintype X]
     simp [Finset.mem_map_equiv, Finset.mem_sigma, e, Equiv.sigmaEquivProd]
   rw [h, Finset.card_map, Finset.card_sigma]
 
-private theorem card_filter_sum {X Y : Type*} [Fintype X] [Fintype Y]
+private theorem r2 {X Y : Type*} [Fintype X] [Fintype Y]
     (p : X → Prop) (q : Y → Prop) [DecidablePred p] [DecidablePred q]
     [DecidablePred (Sum.elim p q)] :
     (Finset.univ.filter (Sum.elim p q)).card =
@@ -2121,16 +2121,16 @@ private theorem card_filter_sum {X Y : Type*} [Fintype X] [Fintype Y]
     cases z <;> simp
   rw [h, Finset.card_disjSum]
 
-private theorem shift_injective (i : ZMod 4) : Function.Injective (shift i) := by
-  apply Function.LeftInverse.injective (g := shift (-i))
+private theorem s4 (i : ZMod 4) : Function.Injective (q6 i) := by
+  apply Function.LeftInverse.injective (g := q6 (-i))
   intro g
   simp
 
-private theorem card_four {X : Type*} [Fintype X] :
+private theorem t7 {X : Type*} [Fintype X] :
     Fintype.card (ZMod 4 × X) = 4 * Fintype.card X := by simp
 
 /-- Repeat the given action on equal-sized blocks and fix the remaining points. -/
-def pad {X : Type*} (r d : ℕ) :
+def t8 {X : Type*} (r d : ℕ) :
     Equiv.Perm X →* Equiv.Perm ((Fin r × X) ⊕ Fin d) where
   toFun p := ((Equiv.refl (Fin r)).prodCongr p).sumCongr (Equiv.refl (Fin d))
   map_one' := by
@@ -2140,32 +2140,32 @@ def pad {X : Type*} (r d : ℕ) :
     apply Equiv.ext
     rintro (⟨i,x⟩ | j) <;> rfl
 
-private theorem pad_hamming {X : Type*} [Fintype X] [DecidableEq X]
+private theorem st {X : Type*} [Fintype X] [DecidableEq X]
     (r d : ℕ) (p q : Equiv.Perm X) :
-    hammingDist (⇑(pad r d p)) (⇑(pad r d q)) = r * hammingDist (⇑p) (⇑q) := by
+    hammingDist (⇑(t8 r d p)) (⇑(t8 r d q)) = r * hammingDist (⇑p) (⇑q) := by
   classical
   unfold hammingDist
   change (Finset.univ.filter fun z : (Fin r × X) ⊕ Fin d =>
-    pad r d p z ≠ pad r d q z).card = _
-  have he : (Finset.univ.filter fun z : (Fin r × X) ⊕ Fin d => pad r d p z ≠ pad r d q z) =
+    t8 r d p z ≠ t8 r d q z).card = _
+  have he : (Finset.univ.filter fun z : (Fin r × X) ⊕ Fin d => t8 r d p z ≠ t8 r d q z) =
       Finset.univ.filter
         (Sum.elim (fun z : Fin r × X => p z.2 ≠ q z.2) (fun _ : Fin d => False)) := by
     ext z
-    rcases z with (⟨i,x⟩ | j) <;> simp [pad, Prod.map]
-  rw [he, card_filter_sum, card_filter_product (fun (_ : Fin r) x => p x ≠ q x)]
+    rcases z with (⟨i,x⟩ | j) <;> simp [t8, Prod.map]
+  rw [he, r2, qb (fun (_ : Fin r) x => p x ≠ q x)]
   simp
 
-private theorem pad_agree {X : Type*} [Fintype X] [DecidableEq X]
+private theorem t9 {X : Type*} [Fintype X] [DecidableEq X]
     (r d : ℕ) (p q : Equiv.Perm X) :
-    (Finset.univ.filter fun x => pad r d p x = pad r d q x).card =
+    (Finset.univ.filter fun x => t8 r d p x = t8 r d q x).card =
       r * (Finset.univ.filter fun x => p x = q x).card + d := by
   classical
-  have he : (Finset.univ.filter fun z : (Fin r × X) ⊕ Fin d => pad r d p z = pad r d q z) =
+  have he : (Finset.univ.filter fun z : (Fin r × X) ⊕ Fin d => t8 r d p z = t8 r d q z) =
       Finset.univ.filter
         (Sum.elim (fun z : Fin r × X => p z.2 = q z.2) (fun _ : Fin d => True)) := by
     ext z
-    rcases z with (⟨i,x⟩ | j) <;> simp [pad, Prod.map]
-  rw [he, card_filter_sum, card_filter_product (fun (_ : Fin r) x => p x = q x)]
+    rcases z with (⟨i,x⟩ | j) <;> simp [t8, Prod.map]
+  rw [he, r2, qb (fun (_ : Fin r) x => p x = q x)]
   simp
 
 noncomputable section
@@ -2191,43 +2191,43 @@ theorem eventually_cyclic_models (hH : Green100.IsSofic Green100.HigmanGroup)
     (E : Finset BS) {τ : ℝ} (hτ : 0 < τ) :
     ∃ N : ℕ, ∀ n ≥ N, Nonempty (FiniteCyclicModel n E τ) := by
   classical
-  have : Nontrivial Green100.HigmanGroup := higman_nontrivial
+  have : Nontrivial Green100.HigmanGroup := rl
   let D : Finset Green100.HigmanGroup := (Finset.univ : Finset (ZMod 4)).biUnion
-    fun i => E.image fun g => shift i (adjacent g)
-  have hD (i : ZMod 4) (g : BS) (hg : g ∈ E) : shift i (adjacent g) ∈ D :=
+    fun i => E.image fun g => q6 i (q2 g)
+  have hD (i : ZMod 4) (g : BS) (hg : g ∈ E) : q6 i (q2 g) ∈ D :=
     Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, Finset.mem_image_of_mem _ hg⟩
   obtain ⟨m, n₀, hn₀, θ, hθM, _, hθD⟩ :=
-    arbitrarily_separated hH D (τ / 2) (by positivity)
+    r3 hH D (τ / 2) (by positivity)
   let B := Fin m → Fin n₀
   let A := ZMod 4 × B
   let c := Fintype.card A
   have hB : 0 < Fintype.card B := by
     simp [B, pow_pos hn₀]
   have hB' : (0 : ℝ) < Fintype.card B := by exact_mod_cast hB
-  have hcEq : c = 4 * Fintype.card B := card_four
+  have hcEq : c = 4 * Fintype.card B := t7
   have hc : 0 < c := by rw [hcEq]; positivity
-  let φ (g : BS) : Equiv.Perm A := rotateApprox θ (adjacent g)
+  let φ (g : BS) : Equiv.Perm A := r1 θ (q2 g)
   have hφM (g h : BS) (hg : g ∈ E) (hh : h ∈ E) (hgh : g * h ∈ E) :
       (hammingDist (⇑(φ g * φ h)) (⇑(φ (g * h))) : ℝ) ≤ (τ / 2) * c := by
     have ha (i : ZMod 4) : (hammingDist
-        (⇑(θ (shift i (adjacent g)) * θ (shift i (adjacent h))))
-        (⇑(θ (shift i (adjacent (g * h))))) : ℝ) ≤ τ / 2 * Fintype.card B := by
+        (⇑(θ (q6 i (q2 g)) * θ (q6 i (q2 h))))
+        (⇑(θ (q6 i (q2 (g * h))))) : ℝ) ≤ τ / 2 * Fintype.card B := by
       have hm := hθM _ (hD i g hg) _ (hD i h hh) (by simpa using hD i (g * h) hgh)
-      rw [distance] at hm
+      rw [q7] at hm
       simpa only [map_mul] using (div_le_iff₀ hB').mp hm
     have hE : (Finset.univ.filter fun x : A => (φ g * φ h) x ≠ φ (g * h) x) =
         Finset.univ.filter (fun z : ZMod 4 × B =>
-          θ (shift z.1 (adjacent g)) (θ (shift z.1 (adjacent h)) z.2) ≠
-          θ (shift z.1 (adjacent (g * h))) z.2) := by
+          θ (q6 z.1 (q2 g)) (θ (q6 z.1 (q2 h)) z.2) ≠
+          θ (q6 z.1 (q2 (g * h))) z.2) := by
       apply Finset.filter_congr
       rintro ⟨i,x⟩ _
-      change (i, θ (shift i (adjacent g)) (θ (shift i (adjacent h)) x)) ≠
-          (i, θ (shift i (adjacent (g * h))) x) ↔ _
+      change (i, θ (q6 i (q2 g)) (θ (q6 i (q2 h)) x)) ≠
+          (i, θ (q6 i (q2 (g * h))) x) ↔ _
       exact not_congr ⟨fun he => congrArg Prod.snd he, fun he => congrArg (Prod.mk i) he⟩
     unfold hammingDist
-    rw [hE, card_filter_product (fun i x =>
-      θ (shift i (adjacent g)) (θ (shift i (adjacent h)) x) ≠
-        θ (shift i (adjacent (g * h))) x)]
+    rw [hE, qb (fun i x =>
+      θ (q6 i (q2 g)) (θ (q6 i (q2 h)) x) ≠
+        θ (q6 i (q2 (g * h))) x)]
     push_cast
     calc
       _ ≤ ∑ _i : ZMod 4, (τ / 2) * (Fintype.card B : ℝ) :=
@@ -2236,19 +2236,19 @@ theorem eventually_cyclic_models (hH : Green100.IsSofic Green100.HigmanGroup)
   have hφD (g h : BS) (hg : g ∈ E) (hh : h ∈ E) (hne : g ≠ h) :
       ((Finset.univ.filter fun x : A => φ g x = φ h x).card : ℝ) ≤ (τ / 2) * c := by
     have ha (i : ZMod 4) : ((Finset.univ.filter fun x : B =>
-        θ (shift i (adjacent g)) x = θ (shift i (adjacent h)) x).card : ℝ) ≤
+        θ (q6 i (q2 g)) x = θ (q6 i (q2 h)) x).card : ℝ) ≤
           τ / 2 * Fintype.card B :=
       (div_le_iff₀ hB').mp (hθD _ (hD i g hg) _ (hD i h hh)
-        ((shift_injective i).ne (adjacent_injective.ne hne)))
+        ((s4 i).ne (adjacent_injective.ne hne)))
     have hE : (Finset.univ.filter fun x : A => φ g x = φ h x) =
         Finset.univ.filter (fun x : ZMod 4 × B =>
-          θ (shift x.1 (adjacent g)) x.2 = θ (shift x.1 (adjacent h)) x.2) := by
+          θ (q6 x.1 (q2 g)) x.2 = θ (q6 x.1 (q2 h)) x.2) := by
       apply Finset.filter_congr
       rintro ⟨i,x⟩ _
-      change (i, θ (shift i (adjacent g)) x) = (i, θ (shift i (adjacent h)) x) ↔ _
+      change (i, θ (q6 i (q2 g)) x) = (i, θ (q6 i (q2 h)) x) ↔ _
       exact ⟨fun he => congrArg Prod.snd he, fun he => congrArg (Prod.mk i) he⟩
-    rw [hE, card_filter_product (fun i x =>
-      θ (shift i (adjacent g)) x = θ (shift i (adjacent h)) x)]
+    rw [hE, qb (fun i x =>
+      θ (q6 i (q2 g)) x = θ (q6 i (q2 h)) x)]
     push_cast
     calc
       _ ≤ ∑ _i : ZMod 4, (τ / 2) * (Fintype.card B : ℝ) :=
@@ -2259,9 +2259,9 @@ theorem eventually_cyclic_models (hH : Green100.IsSofic Green100.HigmanGroup)
   let r := n / c
   let d := n % c
   let X := (Fin r × A) ⊕ Fin d
-  let f := pad (X := A) r d
+  let f := t8 (X := A) r d
   let p (g : BS) := f (φ g)
-  let s := f (cycle B)
+  let s := f (se B)
   have hsz : r * c + d = n := by simpa [r, c, d, Nat.mul_comm, add_comm] using (Nat.mod_add_div n c)
   have hX : Fintype.card X = n := by simpa [X, c] using hsz
   have hd : (d : ℝ) ≤ τ / 2 * n := by
@@ -2275,7 +2275,7 @@ theorem eventually_cyclic_models (hH : Green100.IsSofic Green100.HigmanGroup)
   · refine Approximates.mk ?_ ?_
     · intro g hg h hh hgh
       change (hammingDist (⇑(f (φ g) * f (φ h))) (⇑(f (φ (g * h)))) : ℝ) ≤ _
-      rw [← map_mul, pad_hamming, Nat.cast_mul, hX]
+      rw [← map_mul, st, Nat.cast_mul, hX]
       calc
         _ ≤ (r : ℝ) * (τ / 2 * (c : ℝ)) :=
           mul_le_mul_of_nonneg_left (hφM g h hg hh hgh) (by positivity)
@@ -2284,7 +2284,7 @@ theorem eventually_cyclic_models (hH : Green100.IsSofic Green100.HigmanGroup)
           nlinarith [mul_nonneg hτ.le (show (0 : ℝ) ≤ n by positivity)]
     · intro g hg h hh hne
       change ((Finset.univ.filter fun x => f (φ g) x = f (φ h) x).card : ℝ) ≤ _
-      rw [pad_agree, Nat.cast_add, Nat.cast_mul, hX]
+      rw [t9, Nat.cast_add, Nat.cast_mul, hX]
       calc
         _ ≤ (r : ℝ) * (τ / 2 * (c : ℝ)) + d :=
           add_le_add (mul_le_mul_of_nonneg_left (hφD g h hg hh hne)
@@ -2292,15 +2292,15 @@ theorem eventually_cyclic_models (hH : Green100.IsSofic Green100.HigmanGroup)
         _ ≤ τ * n := by
           have he := mul_le_mul_of_nonneg_left hactive (by positivity : 0 ≤ τ / 2)
           nlinarith
-  · change f (cycle B) ^ 4 = 1
-    rw [← map_pow, cycle_four, map_one]
-  · change f (cycle B) * f (φ trans) = f (φ scale) * f (cycle B)
+  · change f (se B) ^ 4 = 1
+    rw [← map_pow, t1, map_one]
+  · change f (se B) * f (φ trans) = f (φ scale) * f (se B)
     rw [← map_mul, ← map_mul]
     congr 1
-    have he : shift 1 (adjacent trans) = adjacent scale := by
-      rw [adjacent_trans, adjacent_scale]
-      exact shift_gen 0 1
-    simpa only [φ, he] using cycle_rotateApprox θ (adjacent trans)
+    have he : q6 1 (q2 trans) = q2 scale := by
+      rw [s9, sa]
+      exact t6 0 1
+    simpa only [φ, he] using ri θ (q2 trans)
 
 end
 
@@ -2315,7 +2315,7 @@ noncomputable section
 
 local instance : DecidableEq BS := Classical.decEq _
 
-private theorem model_comparison (v : BS × BS) :
+private theorem ry (v : BS × BS) :
     ∃ K N : ℕ, ∀ (n : ℕ) [NeZero n], N ≤ n →
       ∀ (u : (ZMod n)ˣ) (hu : (u : ZMod n) = 2), v.1 ≠ v.2 →
         (Finset.univ.filter fun x : ZMod n =>
@@ -2347,7 +2347,7 @@ theorem eventually_standard_models (E : Finset BS) {τ : ℝ} (hτ : 0 < τ) :
       ∀ (u : (ZMod n)ˣ) (hu : (u : ZMod n) = 2),
         Approximates (HigmanAffine.model u hu) E τ := by
   classical
-  choose K N hKN using model_comparison
+  choose K N hKN using ry
   let A := E ×ˢ E
   let Kmax := ∑ z ∈ A, K z
   let Nmax := ∑ z ∈ A, N z

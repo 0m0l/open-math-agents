@@ -115,21 +115,21 @@ namespace LennonPittelFormalization
 
 variable {Ω A : Type*} [MeasurableSpace Ω] [MeasurableSpace A] [Fintype A] [Nonempty A]
 
-noncomputable def uniformMarkLaw (A : Type*) [MeasurableSpace A] [Fintype A] [Nonempty A] :
+noncomputable def aM (A : Type*) [MeasurableSpace A] [Fintype A] [Nonempty A] :
     Measure A :=
   (PMF.uniformOfFintype A).toMeasure
 
-instance uniformMarkLaw_isProbabilityMeasure : IsProbabilityMeasure (uniformMarkLaw A) :=
+instance uniformMarkLaw_isProbabilityMeasure : IsProbabilityMeasure (aM A) :=
   inferInstanceAs (IsProbabilityMeasure (PMF.uniformOfFintype A).toMeasure)
 
 noncomputable def markedLaw (P : Measure Ω) (E : Set (Ω × A)) : Measure (Ω × A) :=
-  ProbabilityTheory.cond (P.prod (uniformMarkLaw A)) E
+  ProbabilityTheory.cond (P.prod (aM A)) E
 
 noncomputable def markedNormalizer (P : Measure Ω) (E : Set (Ω × A)) : ℝ≥0∞ :=
   ∫⁻ ω, ∑ a, E.indicator 1 (ω, a) ∂P
 
 theorem markedLaw_isProbabilityMeasure (P : Measure Ω) [IsProbabilityMeasure P]
-    {E : Set (Ω × A)} (hpos : (P.prod (uniformMarkLaw A)) E ≠ 0) :
+    {E : Set (Ω × A)} (hpos : (P.prod (aM A)) E ≠ 0) :
     IsProbabilityMeasure (markedLaw P E) :=
   ProbabilityTheory.cond_isProbabilityMeasure hpos
 
@@ -137,31 +137,31 @@ variable [MeasurableSingletonClass A]
 
 private theorem lintegral_restrict_uniformMarkLaw (P : Measure Ω)
     {E : Set (Ω × A)} (hE : MeasurableSet E) {f : Ω × A → ℝ≥0∞} (hf : Measurable f) :
-    (∫⁻ z in E, f z ∂P.prod (uniformMarkLaw A)) =
+    (∫⁻ z in E, f z ∂P.prod (aM A)) =
       (Fintype.card A : ℝ≥0∞)⁻¹ * (∫⁻ ω, ∑ a, E.indicator f (ω, a) ∂P) := by
   rw [← lintegral_indicator hE, lintegral_prod _ (hf.indicator hE).aemeasurable]
-  simp only [lintegral_fintype, uniformMarkLaw, PMF.toMeasure_apply_singleton _ _
+  simp only [lintegral_fintype, aM, PMF.toMeasure_apply_singleton _ _
     (measurableSet_singleton _), PMF.uniformOfFintype_apply, ← Finset.sum_mul]
   rw [lintegral_mul_const' _ _ (by simp [Fintype.card_ne_zero]), mul_comm]
 
 theorem uniform_mark_event_mass (P : Measure Ω) {E : Set (Ω × A)} (hE : MeasurableSet E) :
-    (P.prod (uniformMarkLaw A)) E = (Fintype.card A : ℝ≥0∞)⁻¹ * markedNormalizer P E := by
+    (P.prod (aM A)) E = (Fintype.card A : ℝ≥0∞)⁻¹ * markedNormalizer P E := by
   simpa [markedNormalizer] using
     lintegral_restrict_uniformMarkLaw P hE (f := 1) measurable_const
 
 theorem marked_counting_identity (P : Measure Ω) [IsProbabilityMeasure P]
     {E : Set (Ω × A)} (hE : MeasurableSet E)
-    (hpos : (P.prod (uniformMarkLaw A)) E ≠ 0)
+    (hpos : (P.prod (aM A)) E ≠ 0)
     {f : Ω × A → ℝ≥0∞} (hf : Measurable f) :
     markedNormalizer P E * (∫⁻ z, f z ∂markedLaw P E) =
       ∫⁻ ω, ∑ a, E.indicator f (ω, a) ∂P := by
-  have hscaled : (Fintype.card A : ℝ≥0∞) * (P.prod (uniformMarkLaw A)) E =
+  have hscaled : (Fintype.card A : ℝ≥0∞) * (P.prod (aM A)) E =
       markedNormalizer P E := by
     rw [uniform_mark_event_mass P hE, ← mul_assoc,
       ENNReal.mul_inv_cancel (by simp [Fintype.card_ne_zero]) (by simp), one_mul]
   rw [← hscaled, markedLaw, ProbabilityTheory.cond, lintegral_smul_measure, smul_eq_mul,
     lintegral_restrict_uniformMarkLaw P hE hf]
-  rw [mul_assoc, ← mul_assoc ((P.prod (uniformMarkLaw A)) E),
+  rw [mul_assoc, ← mul_assoc ((P.prod (aM A)) E),
     ENNReal.mul_inv_cancel hpos (measure_lt_top _ _).ne, one_mul, ← mul_assoc,
     ENNReal.mul_inv_cancel (by simp [Fintype.card_ne_zero]) (by simp), one_mul]
 
@@ -203,17 +203,17 @@ theorem markedNormalizer_stableMarkEvent (n : ℕ) :
   simp [markedNormalizer, sum_stableMarkEvent_indicator_one]
 
 theorem uniform_profile_stable_mark_ne_zero (n : ℕ) :
-    ((uniformProfile n).toMeasure.prod (uniformMarkLaw (Matching n))) (stableMarkEvent n) ≠ 0 := by
+    ((uniformProfile n).toMeasure.prod (aM (Matching n))) (stableMarkEvent n) ≠ 0 := by
   let p : Profile n := ⟨fun _ ↦ Equiv.refl _, fun _ ↦ Equiv.refl _⟩
   let m : Matching n := Equiv.refl _
   have hm : IsStable p m := fun _ _ hb ↦ lt_asymm hb.2.1 hb.2.2
   exact ne_of_gt <| calc
-    0 < ((uniformProfile n).toMeasure.prod (uniformMarkLaw (Matching n))) {(p, m)} := by
+    0 < ((uniformProfile n).toMeasure.prod (aM (Matching n))) {(p, m)} := by
       rw [← Set.singleton_prod_singleton, Measure.prod_prod]
-      simp only [uniformProfile, uniformMarkLaw, PMF.toMeasure_apply_singleton _ _
+      simp only [uniformProfile, aM, PMF.toMeasure_apply_singleton _ _
         (measurableSet_singleton _), PMF.uniformOfFintype_apply]
       simp [pos_iff_ne_zero]
-    _ ≤ ((uniformProfile n).toMeasure.prod (uniformMarkLaw (Matching n))) (stableMarkEvent n) :=
+    _ ≤ ((uniformProfile n).toMeasure.prod (aM (Matching n))) (stableMarkEvent n) :=
       measure_mono (Set.singleton_subset_iff.mpr hm)
 
 end StableMarriage
@@ -317,34 +317,34 @@ theorem measurable_rankPermutation (n : ℕ) :
   exact ((measurableSet_injective_row n).inter (measurableSet_rankChamber p)).union
     ((measurableSet_injective_row n).compl.inter (MeasurableSet.const _))
 
-abbrev ScoreProfile (n : ℕ) := (Fin n ⊕ Fin n) → Fin n → ℝ
+abbrev aJ (n : ℕ) := (Fin n ⊕ Fin n) → Fin n → ℝ
 
-noncomputable def profileOfScores {n : ℕ} (x : ScoreProfile n) : StableMarriage.Profile n :=
+noncomputable def profileOfScores {n : ℕ} (x : aJ n) : StableMarriage.Profile n :=
   ⟨fun m ↦ rankPermutation (x (.inl m)), fun w ↦ rankPermutation (x (.inr w))⟩
 
-def IsScoreBlockingPair {n : ℕ} (x : ScoreProfile n) (μ : StableMarriage.Matching n)
+def IsScoreBlockingPair {n : ℕ} (x : aJ n) (μ : StableMarriage.Matching n)
     (m w : Fin n) : Prop :=
   μ m ≠ w ∧ x (.inl m) w < x (.inl m) (μ m) ∧ x (.inr w) m < x (.inr w) (μ.symm w)
 
-def IsScoreStable {n : ℕ} (x : ScoreProfile n) (μ : StableMarriage.Matching n) : Prop :=
+def aE {n : ℕ} (x : aJ n) (μ : StableMarriage.Matching n) : Prop :=
   ∀ m w, ¬ IsScoreBlockingPair x μ m w
 
-theorem isBlockingPair_profileOfScores_iff {n : ℕ} {x : ScoreProfile n}
+theorem isBlockingPair_profileOfScores_iff {n : ℕ} {x : aJ n}
     (hx : ∀ r, Injective (x r)) (μ : StableMarriage.Matching n) (m w : Fin n) :
     StableMarriage.IsBlockingPair (profileOfScores x) μ m w ↔ IsScoreBlockingPair x μ m w := by
   simp only [StableMarriage.IsBlockingPair, profileOfScores, IsScoreBlockingPair,
     rankPermutation_lt_iff (hx (.inl m)), rankPermutation_lt_iff (hx (.inr w))]
 
-theorem isStable_profileOfScores_iff {n : ℕ} {x : ScoreProfile n}
+theorem isStable_profileOfScores_iff {n : ℕ} {x : aJ n}
     (hx : ∀ r, Injective (x r)) (μ : StableMarriage.Matching n) :
-    StableMarriage.IsStable (profileOfScores x) μ ↔ IsScoreStable x μ := by
-  simp only [StableMarriage.IsStable, IsScoreStable, isBlockingPair_profileOfScores_iff hx]
+    StableMarriage.IsStable (profileOfScores x) μ ↔ aE x μ := by
+  simp only [StableMarriage.IsStable, aE, isBlockingPair_profileOfScores_iff hx]
 
 theorem measurableSet_isScoreStable {n : ℕ} (μ : StableMarriage.Matching n) :
-    MeasurableSet {x : ScoreProfile n | IsScoreStable x μ} := by
-  have hcell (r : Fin n ⊕ Fin n) (a : Fin n) : Measurable (fun x : ScoreProfile n ↦ x r a) :=
+    MeasurableSet {x : aJ n | aE x μ} := by
+  have hcell (r : Fin n ⊕ Fin n) (a : Fin n) : Measurable (fun x : aJ n ↦ x r a) :=
     (measurable_pi_apply a).comp (measurable_pi_apply r)
-  unfold IsScoreStable
+  unfold aE
   rw [Set.ofPred_forall]
   refine MeasurableSet.iInter fun m ↦ ?_
   rw [Set.ofPred_forall]
@@ -357,7 +357,7 @@ theorem measurableSet_isScoreStable {n : ℕ} (μ : StableMarriage.Matching n) :
 
 theorem measurableSet_scoreStableEvent (n : ℕ) [MeasurableSpace (StableMarriage.Matching n)]
     [MeasurableSingletonClass (StableMarriage.Matching n)] :
-    MeasurableSet {z : ScoreProfile n × StableMarriage.Matching n | IsScoreStable z.1 z.2} :=
+    MeasurableSet {z : aJ n × StableMarriage.Matching n | aE z.1 z.2} :=
   (measurable_from_prod_countable_left fun μ ↦
     measurableSet_setOfPred.mp (measurableSet_isScoreStable μ)).setOf
 
@@ -373,13 +373,13 @@ open MeasureTheory Set
 
 namespace LennonPittelFormalization
 
-noncomputable def unitScoreLaw : Measure ℝ :=
+noncomputable def aD : Measure ℝ :=
   volume.restrict (Icc 0 1)
 
-instance : IsProbabilityMeasure unitScoreLaw :=
-  ⟨by simp [unitScoreLaw, Real.volume_Icc]⟩
+instance : IsProbabilityMeasure aD :=
+  ⟨by simp [aD, Real.volume_Icc]⟩
 
-instance : NullSingletonClass unitScoreLaw :=
+instance : NullSingletonClass aD :=
   Measure.restrict.instNullSingletonClass _
 
 private noncomputable def rankRowsEquiv (n : ℕ) :
@@ -402,27 +402,27 @@ private theorem measurePreserving_rankRowsEquiv (n : ℕ) :
   rw [StableMarriage.uniformProfile, PMF.toMeasure_apply_singleton _ p (measurableSet_singleton _)]
   simp [← Fintype.card_congr (rankRowsEquiv n), ENNReal.inv_pow]
 
-noncomputable def continuousScoreLaw (n : ℕ) : Measure (ScoreProfile n) :=
-  Measure.pi fun _ : Fin n ⊕ Fin n ↦ Measure.pi fun _ : Fin n ↦ unitScoreLaw
+noncomputable def aC (n : ℕ) : Measure (aJ n) :=
+  Measure.pi fun _ : Fin n ⊕ Fin n ↦ Measure.pi fun _ : Fin n ↦ aD
 
-instance (n : ℕ) : IsProbabilityMeasure (continuousScoreLaw n) :=
+instance (n : ℕ) : IsProbabilityMeasure (aC n) :=
   inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : Fin n ⊕ Fin n ↦
-    Measure.pi fun _ : Fin n ↦ unitScoreLaw))
+    Measure.pi fun _ : Fin n ↦ aD))
 
 theorem ae_injective_rows (n : ℕ) :
-    ∀ᵐ x ∂continuousScoreLaw n, ∀ r, Function.Injective (x r) :=
-  ae_all_iff.2 fun _ ↦ Measure.tendsto_eval_ae_ae.eventually (ae_injective_iid unitScoreLaw n)
+    ∀ᵐ x ∂aC n, ∀ r, Function.Injective (x r) :=
+  ae_all_iff.2 fun _ ↦ Measure.tendsto_eval_ae_ae.eventually (ae_injective_iid aD n)
 
 theorem measurePreserving_profileOfScores (n : ℕ) :
-    MeasurePreserving (@profileOfScores n) (continuousScoreLaw n)
+    MeasurePreserving (@profileOfScores n) (aC n)
       (StableMarriage.uniformProfile n).toMeasure :=
   (measurePreserving_rankRowsEquiv n).comp
     (measurePreserving_pi _ _ fun _ ↦
-      measurePreserving_rank_of_iid unitScoreLaw (measurable_rankPermutation n)
+      measurePreserving_rank_of_iid aD (measurable_rankPermutation n)
         (fun _ hx ↦ rankPermutation_lt_iff hx))
 
-def scoreMarkEvent (n : ℕ) : Set (ScoreProfile n × StableMarriage.Matching n) :=
-  {z | IsScoreStable z.1 z.2}
+def scoreMarkEvent (n : ℕ) : Set (aJ n × StableMarriage.Matching n) :=
+  {z | aE z.1 z.2}
 
 private theorem measurableSet_scoreMarkEvent (n : ℕ) :
     MeasurableSet (scoreMarkEvent n) :=
@@ -430,38 +430,38 @@ private theorem measurableSet_scoreMarkEvent (n : ℕ) :
 
 theorem measurePreserving_scoreAndMark (n : ℕ) :
     MeasurePreserving (Prod.map (@profileOfScores n) id)
-      ((continuousScoreLaw n).prod (uniformMarkLaw (StableMarriage.Matching n)))
+      ((aC n).prod (aM (StableMarriage.Matching n)))
       ((StableMarriage.uniformProfile n).toMeasure.prod
-        (uniformMarkLaw (StableMarriage.Matching n))) :=
+        (aM (StableMarriage.Matching n))) :=
   (measurePreserving_profileOfScores n).prod (MeasurePreserving.id _)
 
 theorem score_mark_event_ae_eq (n : ℕ) :
-    scoreMarkEvent n =ᵐ[((continuousScoreLaw n).prod
-      (uniformMarkLaw (StableMarriage.Matching n)))]
+    scoreMarkEvent n =ᵐ[((aC n).prod
+      (aM (StableMarriage.Matching n)))]
       (Prod.map (@profileOfScores n) id) ⁻¹' stableMarkEvent n :=
   ((Measure.quasiMeasurePreserving_fst
-    (μ := continuousScoreLaw n) (ν := uniformMarkLaw (StableMarriage.Matching n))).ae
+    (μ := aC n) (ν := aM (StableMarriage.Matching n))).ae
       (ae_injective_rows n)).mono fun z hz ↦
     propext (isStable_profileOfScores_iff hz z.2).symm
 
 theorem score_mark_event_mass_eq (n : ℕ) :
-    ((continuousScoreLaw n).prod (uniformMarkLaw (StableMarriage.Matching n))) (scoreMarkEvent n) =
+    ((aC n).prod (aM (StableMarriage.Matching n))) (scoreMarkEvent n) =
     ((StableMarriage.uniformProfile n).toMeasure.prod
-      (uniformMarkLaw (StableMarriage.Matching n))) (stableMarkEvent n) :=
+      (aM (StableMarriage.Matching n))) (stableMarkEvent n) :=
   (measure_congr (score_mark_event_ae_eq n)).trans
     ((measurePreserving_scoreAndMark n).measure_preimage
       (measurableSet_stableMarkEvent n).nullMeasurableSet)
 
 noncomputable def scoreMarkedLaw (n : ℕ) :
-    Measure (ScoreProfile n × StableMarriage.Matching n) :=
-  markedLaw (continuousScoreLaw n) (scoreMarkEvent n)
+    Measure (aJ n × StableMarriage.Matching n) :=
+  markedLaw (aC n) (scoreMarkEvent n)
 
 instance (n : ℕ) : IsProbabilityMeasure (scoreMarkedLaw n) :=
-  markedLaw_isProbabilityMeasure (continuousScoreLaw n)
+  markedLaw_isProbabilityMeasure (aC n)
     ((score_mark_event_mass_eq n).trans_ne (uniform_profile_stable_mark_ne_zero n))
 
 theorem markedNormalizer_scoreMarkEvent (n : ℕ) :
-    markedNormalizer (continuousScoreLaw n) (scoreMarkEvent n) =
+    markedNormalizer (aC n) (scoreMarkEvent n) =
       ENNReal.ofReal (StableMarriage.expectedNumStableMatchings n) := by
   have h := congrArg ((Fintype.card (StableMarriage.Matching n) : ℝ≥0∞) * ·)
     (score_mark_event_mass_eq n)
@@ -472,12 +472,12 @@ theorem markedNormalizer_scoreMarkEvent (n : ℕ) :
     markedNormalizer_stableMarkEvent] using h
 
 theorem continuous_mark_counting_identity (n : ℕ)
-    {f : ScoreProfile n × StableMarriage.Matching n → ℝ≥0∞} (hf : Measurable f) :
+    {f : aJ n × StableMarriage.Matching n → ℝ≥0∞} (hf : Measurable f) :
     ENNReal.ofReal (StableMarriage.expectedNumStableMatchings n) *
       (∫⁻ z, f z ∂scoreMarkedLaw n) =
-      ∫⁻ x, ∑ m, (scoreMarkEvent n).indicator f (x, m) ∂continuousScoreLaw n := by
+      ∫⁻ x, ∑ m, (scoreMarkEvent n).indicator f (x, m) ∂aC n := by
   simpa only [markedNormalizer_scoreMarkEvent, scoreMarkedLaw] using
-    marked_counting_identity (continuousScoreLaw n) (measurableSet_scoreMarkEvent n)
+    marked_counting_identity (aC n) (measurableSet_scoreMarkEvent n)
       ((score_mark_event_mass_eq n).trans_ne (uniform_profile_stable_mark_ne_zero n)) hf
 
 end LennonPittelFormalization
@@ -494,13 +494,13 @@ namespace LennonPittelFormalization
 
 variable {n : ℕ}
 
-def maleSpouseScore (x : ScoreProfile n) (μ : Matching n) (i : Fin n) : ℝ :=
+def maleSpouseScore (x : aJ n) (μ : Matching n) (i : Fin n) : ℝ :=
   x (.inl i) (μ i)
 
-def femaleSpouseScore (x : ScoreProfile n) (μ : Matching n) (j : Fin n) : ℝ :=
+def femaleSpouseScore (x : aJ n) (μ : Matching n) (j : Fin n) : ℝ :=
   x (.inr j) (μ.symm j)
 
-def femaleSpouseTotal (x : ScoreProfile n) (μ : Matching n) : ℝ :=
+def femaleSpouseTotal (x : aJ n) (μ : Matching n) : ℝ :=
   ∑ j, femaleSpouseScore x μ j
 
 end LennonPittelFormalization
@@ -515,29 +515,29 @@ open scoped ENNReal BigOperators Topology
 
 namespace LennonPittelFormalization
 
-def scoreSimplex (n : ℕ) (s : ℝ) : Set (Fin n → ℝ) :=
+def aN (n : ℕ) (s : ℝ) : Set (Fin n → ℝ) :=
   {y | (∀ i, 0 ≤ y i) ∧ ∑ i, y i ≤ s}
 
 theorem measurableSet_scoreSimplex (n : ℕ) (s : ℝ) :
-    MeasurableSet (scoreSimplex n s) := by
-  unfold scoreSimplex
+    MeasurableSet (aN n s) := by
+  unfold aN
   rw [ofPred_and, ofPred_forall]
   exact (MeasurableSet.iInter fun i ↦ measurableSet_le measurable_const (measurable_pi_apply i)).inter
     (measurableSet_le (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) measurable_const)
 
 theorem volume_scoreSimplex (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
-    volume (scoreSimplex n s) = ENNReal.ofReal (s ^ n / (n.factorial : ℝ)) := by
+    volume (aN n s) = ENNReal.ofReal (s ^ n / (n.factorial : ℝ)) := by
   induction n generalizing s with
   | zero =>
-    simp [scoreSimplex, hs, volume_pi]
+    simp [aN, hs, volume_pi]
   | succ n ih =>
     let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0
     let S : Set (ℝ × (Fin n → ℝ)) :=
-      {a | 0 ≤ a.1 ∧ a.2 ∈ scoreSimplex n (s - a.1)}
-    have heq : e ⁻¹' S = scoreSimplex (n + 1) s := by
+      {a | 0 ≤ a.1 ∧ a.2 ∈ aN n (s - a.1)}
+    have heq : e ⁻¹' S = aN (n + 1) s := by
       ext y
       simp only [e, MeasurableEquiv.piFinSuccAbove_apply, Fin.insertNthEquiv_symm_apply,
-        Fin.removeNth, Fin.succAbove_zero, Set.mem_preimage, S, scoreSimplex, mem_ofPred_eq,
+        Fin.removeNth, Fin.succAbove_zero, Set.mem_preimage, S, aN, mem_ofPred_eq,
         Fin.forall_fin_succ, Fin.sum_univ_succ]
       exact ⟨fun h ↦ ⟨⟨h.1, h.2.1⟩, by linarith [h.2.2]⟩,
         fun h ↦ ⟨h.1.1, h.1.2, by linarith [h.2]⟩⟩
@@ -555,7 +555,7 @@ theorem volume_scoreSimplex (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
       · rw [indicator_of_mem ht, ← ih (sub_nonneg.mpr ht.2)]
         congr 1
         ext y
-        change (0 ≤ t ∧ y ∈ scoreSimplex n (s - t)) ↔ y ∈ scoreSimplex n (s - t)
+        change (0 ≤ t ∧ y ∈ aN n (s - t)) ↔ y ∈ aN n (s - t)
         exact and_iff_right ht.1
       · rw [indicator_of_notMem ht]
         have hempty : Prod.mk t ⁻¹' S = ∅ := by
@@ -593,22 +593,22 @@ namespace LennonPittelFormalization
 
 variable {ι : Type*}
 
-noncomputable def scoreRowKernel (J : Finset ι) (y : ι → ℝ) (x : ℝ) : ℝ :=
+noncomputable def aO (J : Finset ι) (y : ι → ℝ) (x : ℝ) : ℝ :=
   ∏ j ∈ J, (1 - x * y j)
 
-noncomputable def scoreRowMass (J : Finset ι) (y : ι → ℝ) (a b : ℝ) : ℝ :=
-  ∫ x in a..b, scoreRowKernel J y x
+noncomputable def aS (J : Finset ι) (y : ι → ℝ) (a b : ℝ) : ℝ :=
+  ∫ x in a..b, aO J y x
 
 theorem continuous_scoreRowKernel (J : Finset ι) (y : ι → ℝ) :
-    Continuous (scoreRowKernel J y) := by
-  unfold scoreRowKernel
+    Continuous (aO J y) := by
+  unfold aO
   fun_prop
 
 private theorem scoreRowKernel_nonneg {J : Finset ι} {y : ι → ℝ}
     (hy₀ : ∀ j ∈ J, 0 ≤ y j) (hy₁ : ∀ j ∈ J, y j ≤ 1)
     {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    0 ≤ scoreRowKernel J y x := by
-  unfold scoreRowKernel
+    0 ≤ aO J y x := by
+  unfold aO
   exact Finset.prod_nonneg fun j hj ↦ sub_nonneg.mpr (calc
     x * y j ≤ 1 * y j := mul_le_mul_of_nonneg_right hx.2 (hy₀ j hj)
     _ ≤ 1 := by simpa using hy₁ j hj)
@@ -616,8 +616,8 @@ private theorem scoreRowKernel_nonneg {J : Finset ι} {y : ι → ℝ}
 theorem scoreRowKernel_le_exp {J : Finset ι} {y : ι → ℝ}
     (hy₀ : ∀ j ∈ J, 0 ≤ y j) (hy₁ : ∀ j ∈ J, y j ≤ 1)
     {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    scoreRowKernel J y x ≤ Real.exp (-(∑ j ∈ J, y j) * x) := by
-  unfold scoreRowKernel
+    aO J y x ≤ Real.exp (-(∑ j ∈ J, y j) * x) := by
+  unfold aO
   rw [show -(∑ j ∈ J, y j) * x = ∑ j ∈ J, -(x * y j) by
     calc
       -(∑ j ∈ J, y j) * x = -(x * ∑ j ∈ J, y j) := by ring
@@ -639,10 +639,10 @@ theorem scoreRowMass_le_exp_tail {J : Finset ι} {y : ι → ℝ}
     (hy₀ : ∀ j ∈ J, 0 ≤ y j) (hy₁ : ∀ j ∈ J, y j ≤ 1)
     {r a b : ℝ} (hr : 0 < r) (hrsum : r ≤ ∑ j ∈ J, y j)
     (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) :
-    scoreRowMass J y a b ≤ Real.exp (-r * a) / r := by
+    aS J y a b ≤ Real.exp (-r * a) / r := by
   calc
-    scoreRowMass J y a b ≤ ∫ x in a..b, Real.exp (-r * x) := by
-      unfold scoreRowMass
+    aS J y a b ≤ ∫ x in a..b, Real.exp (-r * x) := by
+      unfold aS
       refine intervalIntegral.integral_mono_on hab
         ((continuous_scoreRowKernel J y).intervalIntegrable _ _)
         (Continuous.intervalIntegrable (by fun_prop) _ _) fun x hx ↦ ?_
@@ -656,10 +656,10 @@ theorem scoreRowMass_le_exp_tail {J : Finset ι} {y : ι → ℝ}
 theorem scoreRowMass_le_finite_exp {J : Finset ι} {y : ι → ℝ}
     (hy₀ : ∀ j ∈ J, 0 ≤ y j) (hy₁ : ∀ j ∈ J, y j ≤ 1)
     {s c : ℝ} (hs : 0 < s) (hc : 0 ≤ c) (hsum : s - c ≤ ∑ j ∈ J, y j) :
-    scoreRowMass J y 0 1 ≤ Real.exp c * ((1 - Real.exp (-s)) / s) := by
+    aS J y 0 1 ≤ Real.exp c * ((1 - Real.exp (-s)) / s) := by
   calc
-    scoreRowMass J y 0 1 ≤ ∫ x in (0 : ℝ)..1, Real.exp c * Real.exp (-s * x) := by
-      unfold scoreRowMass
+    aS J y 0 1 ≤ ∫ x in (0 : ℝ)..1, Real.exp c * Real.exp (-s * x) := by
+      unfold aS
       refine intervalIntegral.integral_mono_on (by norm_num)
         ((continuous_scoreRowKernel J y).intervalIntegrable _ _)
         (Continuous.intervalIntegrable (by fun_prop) _ _) fun x hx ↦ ?_
@@ -681,7 +681,7 @@ private theorem sum_erase_eq_total_sub (y : ι → ℝ) (i : ι) :
 
 theorem scoreRowMass_erase_le_inv (y : ι → ℝ) (i : ι)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 2 ≤ ∑ j, y j) :
-    scoreRowMass (Finset.univ.erase i) y 0 1 ≤ 1 / ((∑ j, y j) - y i) := by
+    aS (Finset.univ.erase i) y 0 1 ≤ 1 / ((∑ j, y j) - y i) := by
   have hr : 0 < (∑ j, y j) - y i := by linarith [(hy i).2]
   simpa using scoreRowMass_le_exp_tail
     (J := Finset.univ.erase i) (y := y)
@@ -690,14 +690,14 @@ theorem scoreRowMass_erase_le_inv (y : ι → ℝ) (i : ι)
 
 theorem scoreRowMass_erase_le_finite_exp (y : ι → ℝ) (i : ι)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 0 < ∑ j, y j) :
-    scoreRowMass (Finset.univ.erase i) y 0 1 ≤
+    aS (Finset.univ.erase i) y 0 1 ≤
       Real.exp (y i) * ((1 - Real.exp (-(∑ j, y j))) / (∑ j, y j)) :=
   scoreRowMass_le_finite_exp (fun j _ ↦ (hy j).1) (fun j _ ↦ (hy j).2)
     hs (hy i).1 (sum_erase_eq_total_sub y i).ge
 
 theorem scoreRowMass_prod_le_finite_exp (y : ι → ℝ)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 0 < ∑ j, y j) :
-    (∏ i, scoreRowMass (Finset.univ.erase i) y 0 1) ≤
+    (∏ i, aS (Finset.univ.erase i) y 0 1) ≤
       Real.exp (∑ j, y j) * ((1 - Real.exp (-(∑ j, y j))) / (∑ j, y j)) ^
         Fintype.card ι := by
   calc
@@ -710,7 +710,7 @@ theorem scoreRowMass_prod_le_finite_exp (y : ι → ℝ)
 
 theorem scoreRowMass_prod_le_inv_pow (y : ι → ℝ)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 2 ≤ ∑ j, y j) :
-    (∏ i, scoreRowMass (Finset.univ.erase i) y 0 1) ≤
+    (∏ i, aS (Finset.univ.erase i) y 0 1) ≤
       Real.exp 2 / (∑ j, y j) ^ Fintype.card ι := by
   let s := ∑ j, y j
   have hs₀ : 0 < s := by dsimp [s]; linarith
@@ -757,7 +757,7 @@ open MeasureTheory
 open scoped ENNReal
 
 noncomputable def rowNonblockingLaw (x y : ℝ) : Measure (ℝ × ℝ) :=
-  (unitScoreLaw.prod unitScoreLaw).restrict (Iio x ×ˢ Iio y)ᶜ
+  (aD.prod aD).restrict (Iio x ×ˢ Iio y)ᶜ
 
 instance (x y : ℝ) : IsFiniteMeasure (rowNonblockingLaw x y) := by
   unfold rowNonblockingLaw
@@ -791,36 +791,36 @@ open scoped BigOperators ENNReal
 
 namespace LennonPittelFormalization
 
-abbrev ScorePairIndex (n : ℕ) := Fin n × Fin n
+abbrev aF (n : ℕ) := Fin n × Fin n
 
-abbrev DiagonalScorePairs (n : ℕ) := {q : ScorePairIndex n // q.1 = q.2} → ℝ × ℝ
+abbrev aQ (n : ℕ) := {q : aF n // q.1 = q.2} → ℝ × ℝ
 
-abbrev OffDiagonalScorePairs (n : ℕ) := {q : ScorePairIndex n // q.1 ≠ q.2} → ℝ × ℝ
+abbrev OffDiagonalScorePairs (n : ℕ) := {q : aF n // q.1 ≠ q.2} → ℝ × ℝ
 
-noncomputable def unitScorePairLaw : Measure (ℝ × ℝ) :=
-  unitScoreLaw.prod unitScoreLaw
+noncomputable def aP : Measure (ℝ × ℝ) :=
+  aD.prod aD
 
-instance : IsProbabilityMeasure unitScorePairLaw :=
-  inferInstanceAs (IsProbabilityMeasure (unitScoreLaw.prod unitScoreLaw))
+instance : IsProbabilityMeasure aP :=
+  inferInstanceAs (IsProbabilityMeasure (aD.prod aD))
 
-noncomputable def diagonalScoreLaw (n : ℕ) : Measure (DiagonalScorePairs n) :=
-  Measure.pi fun _ ↦ unitScorePairLaw
+noncomputable def diagonalScoreLaw (n : ℕ) : Measure (aQ n) :=
+  Measure.pi fun _ ↦ aP
 
 instance (n : ℕ) : IsProbabilityMeasure (diagonalScoreLaw n) :=
-  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : {q : ScorePairIndex n // q.1 = q.2} ↦
-    unitScorePairLaw))
+  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : {q : aF n // q.1 = q.2} ↦
+    aP))
 
 noncomputable def offDiagonalScoreLaw (n : ℕ) : Measure (OffDiagonalScorePairs n) :=
-  Measure.pi fun _ ↦ unitScorePairLaw
+  Measure.pi fun _ ↦ aP
 
 instance (n : ℕ) : IsProbabilityMeasure (offDiagonalScoreLaw n) :=
-  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : {q : ScorePairIndex n // q.1 ≠ q.2} ↦
-    unitScorePairLaw))
+  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : {q : aF n // q.1 ≠ q.2} ↦
+    aP))
 
 private theorem measurePreserving_scoreUncurry (n : ℕ) :
     MeasurePreserving (MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm
-      (Measure.pi fun _ : Fin n ↦ Measure.pi fun _ : Fin n ↦ unitScoreLaw)
-      (Measure.pi fun _ : ScorePairIndex n ↦ unitScoreLaw) := by
+      (Measure.pi fun _ : Fin n ↦ Measure.pi fun _ : Fin n ↦ aD)
+      (Measure.pi fun _ : aF n ↦ aD) := by
   refine ⟨(MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm.measurable, ?_⟩
   refine (Measure.pi_eq fun s hs ↦ ?_).symm
   rw [MeasurableEquiv.map_apply]
@@ -832,73 +832,73 @@ private theorem measurePreserving_scoreUncurry (n : ℕ) :
   rw [← Finset.prod_product']
   simp
 
-def manScoreIndex {n : ℕ} (μ : Matching n) : ScorePairIndex n ≃ ScorePairIndex n :=
+def manScoreIndex {n : ℕ} (μ : Matching n) : aF n ≃ aF n :=
   Equiv.prodCongr (Equiv.refl _) μ
 
-def womanScoreIndex {n : ℕ} (μ : Matching n) : ScorePairIndex n ≃ ScorePairIndex n :=
+def womanScoreIndex {n : ℕ} (μ : Matching n) : aF n ≃ aF n :=
   (manScoreIndex μ).trans (Equiv.prodComm _ _)
 
 def scorePairEquiv {n : ℕ} (μ : Matching n) :
-    ScoreProfile n ≃ᵐ (ScorePairIndex n → ℝ × ℝ) :=
+    aJ n ≃ᵐ (aF n → ℝ × ℝ) :=
   ((MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin n ⊕ Fin n ↦ Fin n → ℝ)).trans
     (((MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm.trans
-      (MeasurableEquiv.piCongrLeft (fun _ : ScorePairIndex n ↦ ℝ) (manScoreIndex μ).symm)).prodCongr
+      (MeasurableEquiv.piCongrLeft (fun _ : aF n ↦ ℝ) (manScoreIndex μ).symm)).prodCongr
     ((MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm.trans
-      (MeasurableEquiv.piCongrLeft (fun _ : ScorePairIndex n ↦ ℝ)
+      (MeasurableEquiv.piCongrLeft (fun _ : aF n ↦ ℝ)
         (womanScoreIndex μ).symm)))).trans
-    (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (ScorePairIndex n)).symm
+    (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (aF n)).symm
 
-private theorem scorePairEquiv_apply {n : ℕ} (μ : Matching n) (x : ScoreProfile n)
+private theorem scorePairEquiv_apply {n : ℕ} (μ : Matching n) (x : aJ n)
     (i j : Fin n) :
     scorePairEquiv μ x (i,j) = (x (.inl i) (μ j), x (.inr (μ j)) i) := by
-  change ((MeasurableEquiv.piCongrLeft (fun _ : ScorePairIndex n ↦ ℝ)
+  change ((MeasurableEquiv.piCongrLeft (fun _ : aF n ↦ ℝ)
       (manScoreIndex μ).symm) (fun q ↦ x (.inl q.1) q.2) (i,j),
-    (MeasurableEquiv.piCongrLeft (fun _ : ScorePairIndex n ↦ ℝ)
+    (MeasurableEquiv.piCongrLeft (fun _ : aF n ↦ ℝ)
       (womanScoreIndex μ).symm) (fun q ↦ x (.inr q.1) q.2) (i,j)) = _
   simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast,
     manScoreIndex, womanScoreIndex]
 
 private theorem measurePreserving_scorePairEquiv {n : ℕ} (μ : Matching n) :
-    MeasurePreserving (scorePairEquiv μ) (continuousScoreLaw n)
-      (Measure.pi fun _ : ScorePairIndex n ↦ unitScorePairLaw) := by
-  exact ((measurePreserving_arrowProdEquivProdArrow ℝ ℝ (ScorePairIndex n)
-    (fun _ ↦ unitScoreLaw) (fun _ ↦ unitScoreLaw)).symm).comp
-    ((((measurePreserving_piCongrLeft (fun _ ↦ unitScoreLaw) (manScoreIndex μ).symm).comp
+    MeasurePreserving (scorePairEquiv μ) (aC n)
+      (Measure.pi fun _ : aF n ↦ aP) := by
+  exact ((measurePreserving_arrowProdEquivProdArrow ℝ ℝ (aF n)
+    (fun _ ↦ aD) (fun _ ↦ aD)).symm).comp
+    ((((measurePreserving_piCongrLeft (fun _ ↦ aD) (manScoreIndex μ).symm).comp
       (measurePreserving_scoreUncurry n)).prod
-      ((measurePreserving_piCongrLeft (fun _ ↦ unitScoreLaw) (womanScoreIndex μ).symm).comp
+      ((measurePreserving_piCongrLeft (fun _ ↦ aD) (womanScoreIndex μ).symm).comp
         (measurePreserving_scoreUncurry n))).comp
-      (measurePreserving_sumPiEquivProdPi (fun _ ↦ Measure.pi fun _ : Fin n ↦ unitScoreLaw)))
+      (measurePreserving_sumPiEquivProdPi (fun _ ↦ Measure.pi fun _ : Fin n ↦ aD)))
 
-def splitScorePairs {n : ℕ} (μ : Matching n) :
-    ScoreProfile n ≃ᵐ DiagonalScorePairs n × OffDiagonalScorePairs n :=
+def aR {n : ℕ} (μ : Matching n) :
+    aJ n ≃ᵐ aQ n × OffDiagonalScorePairs n :=
   (scorePairEquiv μ).trans
-    (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ScorePairIndex n ↦ ℝ × ℝ)
+    (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : aF n ↦ ℝ × ℝ)
       fun q ↦ q.1 = q.2)
 
 theorem measurePreserving_splitScorePairs {n : ℕ} (μ : Matching n) :
-    MeasurePreserving (splitScorePairs μ) (continuousScoreLaw n)
+    MeasurePreserving (aR μ) (aC n)
       ((diagonalScoreLaw n).prod (offDiagonalScoreLaw n)) :=
-  (measurePreserving_piEquivPiSubtypeProd (fun _ ↦ unitScorePairLaw)
-    fun q : ScorePairIndex n ↦ q.1 = q.2).comp
+  (measurePreserving_piEquivPiSubtypeProd (fun _ ↦ aP)
+    fun q : aF n ↦ q.1 = q.2).comp
     (measurePreserving_scorePairEquiv μ)
 
-def diagonalPairAt {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) : ℝ × ℝ :=
+def aK {n : ℕ} (d : aQ n) (i : Fin n) : ℝ × ℝ :=
   d ⟨(i,i), rfl⟩
 
-theorem diagonalPairAt_splitScorePairs {n : ℕ} (μ : Matching n) (x : ScoreProfile n)
+theorem diagonalPairAt_splitScorePairs {n : ℕ} (μ : Matching n) (x : aJ n)
     (i : Fin n) :
-    diagonalPairAt (splitScorePairs μ x).1 i = (x (.inl i) (μ i), x (.inr (μ i)) i) :=
+    aK (aR μ x).1 i = (x (.inl i) (μ i), x (.inr (μ i)) i) :=
   scorePairEquiv_apply μ x i i
 
-theorem splitScorePairs_offDiagonal_apply {n : ℕ} (μ : Matching n) (x : ScoreProfile n)
-    (q : {q : ScorePairIndex n // q.1 ≠ q.2}) :
-    (splitScorePairs μ x).2 q =
+theorem splitScorePairs_offDiagonal_apply {n : ℕ} (μ : Matching n) (x : aJ n)
+    (q : {q : aF n // q.1 ≠ q.2}) :
+    (aR μ x).2 q =
       (x (.inl q.val.1) (μ q.val.2), x (.inr (μ q.val.2)) q.val.1) :=
   scorePairEquiv_apply μ x q.val.1 q.val.2
 
 theorem unitScoreLaw_Iio_of_mem_Icc {x : ℝ} (hx : x ∈ Set.Icc 0 1) :
-    unitScoreLaw (Set.Iio x) = ENNReal.ofReal x := by
-  rw [unitScoreLaw, Measure.restrict_apply measurableSet_Iio]
+    aD (Set.Iio x) = ENNReal.ofReal x := by
+  rw [aD, Measure.restrict_apply measurableSet_Iio]
   rw [show Set.Iio x ∩ Set.Icc 0 1 = Set.Ico 0 x by
     ext t
     exact ⟨fun ⟨hlt, hlo, _⟩ ↦ ⟨hlo, hlt⟩,
@@ -909,44 +909,44 @@ def nonblockingScoreCell (x y : ℝ) : Set (ℝ × ℝ) :=
   (Set.Iio x ×ˢ Set.Iio y)ᶜ
 
 theorem unitScorePairLaw_nonblockingScoreCell (x y : ℝ) :
-    unitScorePairLaw (nonblockingScoreCell x y) =
-      1 - unitScoreLaw (Set.Iio x) * unitScoreLaw (Set.Iio y) := by
+    aP (nonblockingScoreCell x y) =
+      1 - aD (Set.Iio x) * aD (Set.Iio y) := by
   rw [nonblockingScoreCell, measure_compl (measurableSet_Iio.prod measurableSet_Iio)
-    (measure_ne_top _ _), measure_univ, unitScorePairLaw, Measure.prod_prod]
+    (measure_ne_top _ _), measure_univ, aP, Measure.prod_prod]
 
 theorem unitScorePairLaw_nonblockingScoreCell_of_mem_Icc {x y : ℝ}
     (hx : x ∈ Set.Icc 0 1) (hy : y ∈ Set.Icc 0 1) :
-    unitScorePairLaw (nonblockingScoreCell x y) = ENNReal.ofReal (1 - x * y) := by
+    aP (nonblockingScoreCell x y) = ENNReal.ofReal (1 - x * y) := by
   rw [unitScorePairLaw_nonblockingScoreCell, unitScoreLaw_Iio_of_mem_Icc hx,
     unitScoreLaw_Iio_of_mem_Icc hy, ← ENNReal.ofReal_mul hx.1, ENNReal.ofReal_sub _]
   · rw [ENNReal.ofReal_one]
   · exact mul_nonneg hx.1 hy.1
 
-def offDiagonalNonblocking {n : ℕ} (d : DiagonalScorePairs n) :
+def offDiagonalNonblocking {n : ℕ} (d : aQ n) :
     Set (OffDiagonalScorePairs n) :=
   Set.univ.pi fun q ↦
-    nonblockingScoreCell (diagonalPairAt d q.val.1).1 (diagonalPairAt d q.val.2).2
+    nonblockingScoreCell (aK d q.val.1).1 (aK d q.val.2).2
 
-theorem offDiagonalScoreLaw_nonblocking {n : ℕ} (d : DiagonalScorePairs n) :
+theorem offDiagonalScoreLaw_nonblocking {n : ℕ} (d : aQ n) :
     offDiagonalScoreLaw n (offDiagonalNonblocking d) =
-      ∏ q : {q : ScorePairIndex n // q.1 ≠ q.2},
-        unitScorePairLaw
-          (nonblockingScoreCell (diagonalPairAt d q.val.1).1 (diagonalPairAt d q.val.2).2) :=
+      ∏ q : {q : aF n // q.1 ≠ q.2},
+        aP
+          (nonblockingScoreCell (aK d q.val.1).1 (aK d q.val.2).2) :=
   Measure.pi_pi _ _
 
-theorem offDiagonalScoreLaw_nonblocking_of_mem_Icc {n : ℕ} (d : DiagonalScorePairs n)
-    (hd : ∀ i, (diagonalPairAt d i).1 ∈ Set.Icc 0 1 ∧
-      (diagonalPairAt d i).2 ∈ Set.Icc 0 1) :
+theorem offDiagonalScoreLaw_nonblocking_of_mem_Icc {n : ℕ} (d : aQ n)
+    (hd : ∀ i, (aK d i).1 ∈ Set.Icc 0 1 ∧
+      (aK d i).2 ∈ Set.Icc 0 1) :
     offDiagonalScoreLaw n (offDiagonalNonblocking d) =
-      ∏ q : {q : ScorePairIndex n // q.1 ≠ q.2},
-        ENNReal.ofReal (1 - (diagonalPairAt d q.val.1).1 * (diagonalPairAt d q.val.2).2) := by
+      ∏ q : {q : aF n // q.1 ≠ q.2},
+        ENNReal.ofReal (1 - (aK d q.val.1).1 * (aK d q.val.2).2) := by
   rw [offDiagonalScoreLaw_nonblocking]
   exact Finset.prod_congr rfl fun q _ ↦
     unitScorePairLaw_nonblockingScoreCell_of_mem_Icc (hd q.val.1).1 (hd q.val.2).2
 
-theorem isScoreStable_iff_splitScorePairs {n : ℕ} (μ : Matching n) (x : ScoreProfile n) :
-    IsScoreStable x μ ↔ (splitScorePairs μ x).2 ∈
-      offDiagonalNonblocking (splitScorePairs μ x).1 := by
+theorem isScoreStable_iff_splitScorePairs {n : ℕ} (μ : Matching n) (x : aJ n) :
+    aE x μ ↔ (aR μ x).2 ∈
+      offDiagonalNonblocking (aR μ x).1 := by
   constructor
   · intro h q _
     simp only [nonblockingScoreCell, Set.mem_compl_iff, Set.mem_prod, Set.mem_Iio,
@@ -964,54 +964,54 @@ theorem isScoreStable_iff_splitScorePairs {n : ℕ} (μ : Matching n) (x : Score
     exact ⟨by simpa only [hj] using hw.2.1, by simpa only [hj] using hw.2.2⟩
 
 private def diagonalIndexEquiv (n : ℕ) :
-    {q : ScorePairIndex n // q.1 = q.2} ≃ Fin n where
+    {q : aF n // q.1 = q.2} ≃ Fin n where
   toFun q := q.val.1
   invFun i := ⟨(i,i), rfl⟩
   left_inv q := Subtype.ext (Prod.ext rfl q.property)
   right_inv _ := rfl
 
 theorem measurePreserving_diagonalScoreVectors (n : ℕ) :
-    MeasurePreserving (fun d : DiagonalScorePairs n ↦
-      ((fun i ↦ (diagonalPairAt d i).1), (fun i ↦ (diagonalPairAt d i).2)))
+    MeasurePreserving (fun d : aQ n ↦
+      ((fun i ↦ (aK d i).1), (fun i ↦ (aK d i).2)))
       (diagonalScoreLaw n)
-      ((Measure.pi fun _ : Fin n ↦ unitScoreLaw).prod
-        (Measure.pi fun _ : Fin n ↦ unitScoreLaw)) := by
+      ((Measure.pi fun _ : Fin n ↦ aD).prod
+        (Measure.pi fun _ : Fin n ↦ aD)) := by
   exact (measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin n)
-    (fun _ ↦ unitScoreLaw) (fun _ ↦ unitScoreLaw)).comp
-    (measurePreserving_piCongrLeft (fun _ ↦ unitScorePairLaw) (diagonalIndexEquiv n))
+    (fun _ ↦ aD) (fun _ ↦ aD)).comp
+    (measurePreserving_piCongrLeft (fun _ ↦ aP) (diagonalIndexEquiv n))
 
 theorem ae_diagonalPairAt_mem_Icc (n : ℕ) :
-    ∀ᵐ d ∂diagonalScoreLaw n, ∀ i, (diagonalPairAt d i).1 ∈ Set.Icc 0 1 ∧
-      (diagonalPairAt d i).2 ∈ Set.Icc 0 1 := by
-  have hu : ∀ᵐ t ∂unitScoreLaw, t ∈ Set.Icc 0 1 := ae_restrict_mem measurableSet_Icc
-  have hp : ∀ᵐ z ∂unitScorePairLaw, z.1 ∈ Set.Icc 0 1 ∧ z.2 ∈ Set.Icc 0 1 :=
-    ((Measure.quasiMeasurePreserving_fst (μ := unitScoreLaw)
-      (ν := unitScoreLaw)).ae hu).and
-      ((Measure.quasiMeasurePreserving_snd (μ := unitScoreLaw)
-        (ν := unitScoreLaw)).ae hu)
+    ∀ᵐ d ∂diagonalScoreLaw n, ∀ i, (aK d i).1 ∈ Set.Icc 0 1 ∧
+      (aK d i).2 ∈ Set.Icc 0 1 := by
+  have hu : ∀ᵐ t ∂aD, t ∈ Set.Icc 0 1 := ae_restrict_mem measurableSet_Icc
+  have hp : ∀ᵐ z ∂aP, z.1 ∈ Set.Icc 0 1 ∧ z.2 ∈ Set.Icc 0 1 :=
+    ((Measure.quasiMeasurePreserving_fst (μ := aD)
+      (ν := aD)).ae hu).and
+      ((Measure.quasiMeasurePreserving_snd (μ := aD)
+        (ν := aD)).ae hu)
   exact ae_all_iff.2 fun i ↦ (Measure.tendsto_eval_ae_ae
-    (μ := fun _ : {q : ScorePairIndex n // q.1 = q.2} ↦ unitScorePairLaw)
+    (μ := fun _ : {q : aF n // q.1 = q.2} ↦ aP)
     (i := ⟨(i,i), rfl⟩)).eventually hp
 
 theorem continuousScoreLaw_stable_and_diagonal {n : ℕ} (μ : Matching n)
-    {C : Set (DiagonalScorePairs n)} (hC : MeasurableSet C) :
-    continuousScoreLaw n {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C} =
+    {C : Set (aQ n)} (hC : MeasurableSet C) :
+    aC n {x | aE x μ ∧ (aR μ x).1 ∈ C} =
       ∫⁻ d, C.indicator (fun d ↦ offDiagonalScoreLaw n (offDiagonalNonblocking d)) d
         ∂diagonalScoreLaw n := by
-  let E : Set (DiagonalScorePairs n × OffDiagonalScorePairs n) :=
+  let E : Set (aQ n × OffDiagonalScorePairs n) :=
     {z | z.1 ∈ C ∧ z.2 ∈ offDiagonalNonblocking z.1}
-  have hE_pre : E = (splitScorePairs μ).symm ⁻¹'
-      {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C} := by
+  have hE_pre : E = (aR μ).symm ⁻¹'
+      {x | aE x μ ∧ (aR μ x).1 ∈ C} := by
     ext z
-    have h := isScoreStable_iff_splitScorePairs μ ((splitScorePairs μ).symm z)
+    have h := isScoreStable_iff_splitScorePairs μ ((aR μ).symm z)
     simpa [E, and_comm] using
       (and_congr_right fun _ : z.1 ∈ C ↦ h.symm)
   have hE : MeasurableSet E := hE_pre ▸
     (((measurableSet_isScoreStable μ).inter
-      ((measurable_fst.comp (splitScorePairs μ).measurable) hC)).preimage
-      (splitScorePairs μ).symm.measurable)
+      ((measurable_fst.comp (aR μ).measurable) hC)).preimage
+      (aR μ).symm.measurable)
   calc
-    _ = (continuousScoreLaw n) ((splitScorePairs μ) ⁻¹' E) := by
+    _ = (aC n) ((aR μ) ⁻¹' E) := by
       congr 1
       ext x
       simp [E, ← isScoreStable_iff_splitScorePairs, and_comm]
@@ -1032,10 +1032,10 @@ theorem continuousScoreLaw_stable_and_diagonal {n : ℕ} (μ : Matching n)
         rw [hempty, measure_empty]
 
 theorem continuousScoreLaw_stable_and_diagonal_prod {n : ℕ} (μ : Matching n)
-    {C : Set (DiagonalScorePairs n)} (hC : MeasurableSet C) :
-    continuousScoreLaw n {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C} =
-      ∫⁻ d, C.indicator (fun d ↦ ∏ q : {q : ScorePairIndex n // q.1 ≠ q.2},
-        ENNReal.ofReal (1 - (diagonalPairAt d q.val.1).1 * (diagonalPairAt d q.val.2).2)) d
+    {C : Set (aQ n)} (hC : MeasurableSet C) :
+    aC n {x | aE x μ ∧ (aR μ x).1 ∈ C} =
+      ∫⁻ d, C.indicator (fun d ↦ ∏ q : {q : aF n // q.1 ≠ q.2},
+        ENNReal.ofReal (1 - (aK d q.val.1).1 * (aK d q.val.2).2)) d
         ∂diagonalScoreLaw n := by
   rw [continuousScoreLaw_stable_and_diagonal μ hC]
   apply lintegral_congr_ae
@@ -1044,16 +1044,16 @@ theorem continuousScoreLaw_stable_and_diagonal_prod {n : ℕ} (μ : Matching n)
   · simpa only [Set.indicator_of_mem hc] using offDiagonalScoreLaw_nonblocking_of_mem_Icc d hd
   · simp only [Set.indicator_of_notMem hc]
 
-noncomputable def stableScoreRowLaw {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) :
+noncomputable def stableScoreRowLaw {n : ℕ} (d : aQ n) (i : Fin n) :
     Measure ({j : Fin n // i ≠ j} → ℝ × ℝ) :=
-  Measure.pi fun j ↦ unitScorePairLaw.restrict
-    (nonblockingScoreCell (diagonalPairAt d i).1 (diagonalPairAt d j.val).2)
+  Measure.pi fun j ↦ aP.restrict
+    (nonblockingScoreCell (aK d i).1 (aK d j.val).2)
 
-instance {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) :
+instance {n : ℕ} (d : aQ n) (i : Fin n) :
     IsFiniteMeasure (stableScoreRowLaw d i) :=
   inferInstanceAs (IsFiniteMeasure (Measure.pi fun j : {j : Fin n // i ≠ j} ↦
-    unitScorePairLaw.restrict
-      (nonblockingScoreCell (diagonalPairAt d i).1 (diagonalPairAt d j.val).2)))
+    aP.restrict
+      (nonblockingScoreCell (aK d i).1 (aK d j.val).2)))
 
 end LennonPittelFormalization
 
@@ -1067,67 +1067,67 @@ open scoped BigOperators ENNReal Topology
 
 namespace LennonPittelFormalization
 
-noncomputable def spouseVectorLaw (n : ℕ) : Measure (Fin n → ℝ) :=
-  Measure.pi fun _ ↦ unitScoreLaw
+noncomputable def aH (n : ℕ) : Measure (Fin n → ℝ) :=
+  Measure.pi fun _ ↦ aD
 
-instance (n : ℕ) : IsProbabilityMeasure (spouseVectorLaw n) :=
-  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : Fin n ↦ unitScoreLaw))
+instance (n : ℕ) : IsProbabilityMeasure (aH n) :=
+  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : Fin n ↦ aD))
 
 theorem spouseVectorLaw_eq_restrict_volume (n : ℕ) :
-    spouseVectorLaw n =
+    aH n =
       (volume : Measure (Fin n → ℝ)).restrict (univ.pi fun _ ↦ Icc (0 : ℝ) 1) := by
   rw [volume_pi, Measure.restrict_pi_pi]
   rfl
 
 theorem spouseVectorLaw_le_volume (n : ℕ) :
-    spouseVectorLaw n ≤ (volume : Measure (Fin n → ℝ)) := by
+    aH n ≤ (volume : Measure (Fin n → ℝ)) := by
   rw [spouseVectorLaw_eq_restrict_volume]
   exact Measure.restrict_le_self
 
-def femaleSpouseByHusband {n : ℕ} (μ : Matching n) (x : ScoreProfile n) : Fin n → ℝ :=
+def aG {n : ℕ} (μ : Matching n) (x : aJ n) : Fin n → ℝ :=
   fun j ↦ femaleSpouseScore x μ (μ j)
 
-noncomputable def femaleSpouseStabilityDensity {n : ℕ} (y : Fin n → ℝ) : ℝ≥0∞ :=
-  ∏ i : Fin n, ENNReal.ofReal (scoreRowMass (Finset.univ.erase i) y 0 1)
+noncomputable def aB {n : ℕ} (y : Fin n → ℝ) : ℝ≥0∞ :=
+  ∏ i : Fin n, ENNReal.ofReal (aS (Finset.univ.erase i) y 0 1)
 
 theorem measurable_femaleSpouseStabilityDensity (n : ℕ) :
-    Measurable (@femaleSpouseStabilityDensity n) := by
-  unfold femaleSpouseStabilityDensity
+    Measurable (@aB n) := by
+  unfold aB
   refine Finset.measurable_prod _ fun i _ ↦ Measurable.ennreal_ofReal ?_
   have h : Measurable (fun z : (Fin n → ℝ) × ℝ ↦
-      scoreRowKernel (Finset.univ.erase i) z.1 z.2) := by
-    unfold scoreRowKernel
+      aO (Finset.univ.erase i) z.1 z.2) := by
+    unfold aO
     refine Finset.measurable_prod _ fun j _ ↦ measurable_const.sub ?_
     exact measurable_snd.mul ((measurable_pi_apply j).comp measurable_fst)
-  convert (h.stronglyMeasurable.integral_prod_right' (ν := unitScoreLaw)).measurable using 1
+  convert (h.stronglyMeasurable.integral_prod_right' (ν := aD)).measurable using 1
   funext y
-  rw [unitScoreLaw, scoreRowMass, intervalIntegral.integral_of_le (by norm_num)]
+  rw [aD, aS, intervalIntegral.integral_of_le (by norm_num)]
   exact integral_Icc_eq_integral_Ioc.symm
 
-private def spouseVectors {n : ℕ} (d : DiagonalScorePairs n) :
+private def spouseVectors {n : ℕ} (d : aQ n) :
     (Fin n → ℝ) × (Fin n → ℝ) :=
-  (fun i ↦ (diagonalPairAt d i).1, fun i ↦ (diagonalPairAt d i).2)
+  (fun i ↦ (aK d i).1, fun i ↦ (aK d i).2)
 
 noncomputable def spouseStabilityKernel {n : ℕ}
     (x y : Fin n → ℝ) : ℝ≥0∞ :=
-  ∏ i : Fin n, ENNReal.ofReal (scoreRowKernel (Finset.univ.erase i) y (x i))
+  ∏ i : Fin n, ENNReal.ofReal (aO (Finset.univ.erase i) y (x i))
 
 private theorem measurable_spouseStabilityKernel (n : ℕ) :
     Measurable (fun z : (Fin n → ℝ) × (Fin n → ℝ) ↦ spouseStabilityKernel z.1 z.2) := by
-  unfold spouseStabilityKernel scoreRowKernel
+  unfold spouseStabilityKernel aO
   refine Finset.measurable_prod _ fun i _ ↦ Measurable.ennreal_ofReal ?_
   refine Finset.measurable_prod _ fun j _ ↦ measurable_const.sub ?_
   exact ((measurable_pi_apply i).comp measurable_fst).mul
     ((measurable_pi_apply j).comp measurable_snd)
 
 private theorem ae_spouseVectorLaw_mem_Icc (n : ℕ) :
-    ∀ᵐ y ∂spouseVectorLaw n, ∀ j, y j ∈ Icc (0 : ℝ) 1 :=
+    ∀ᵐ y ∂aH n, ∀ j, y j ∈ Icc (0 : ℝ) 1 :=
   ae_all_iff.2 fun j ↦
-    let h := measurePreserving_eval (fun _ : Fin n ↦ unitScoreLaw) j
+    let h := measurePreserving_eval (fun _ : Fin n ↦ aD) j
     h.quasiMeasurePreserving.ae (ae_restrict_mem measurableSet_Icc)
 
 private def offDiagonalSigmaEquiv (n : ℕ) :
-    {q : ScorePairIndex n // q.1 ≠ q.2} ≃ (i : Fin n) × {j : Fin n // i ≠ j} where
+    {q : aF n // q.1 ≠ q.2} ≃ (i : Fin n) × {j : Fin n // i ≠ j} where
   toFun q := ⟨q.val.1, ⟨q.val.2, q.property⟩⟩
   invFun q := ⟨(q.1,q.2.val),q.2.property⟩
   left_inv q := by cases q; rfl
@@ -1135,10 +1135,10 @@ private def offDiagonalSigmaEquiv (n : ℕ) :
 
 private theorem spouseStabilityKernel_eq {n : ℕ} {x y : Fin n → ℝ}
     (hx : ∀ i, x i ∈ Icc (0 : ℝ) 1) (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) :
-    spouseStabilityKernel x y = ∏ q : {q : ScorePairIndex n // q.1 ≠ q.2},
+    spouseStabilityKernel x y = ∏ q : {q : aF n // q.1 ≠ q.2},
       ENNReal.ofReal (1 - x q.val.1 * y q.val.2) := by
   classical
-  unfold spouseStabilityKernel scoreRowKernel
+  unfold spouseStabilityKernel aO
   trans ∏ i : Fin n, ∏ j : {j : Fin n // i ≠ j}, ENNReal.ofReal (1 - x i * y j.val)
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
     rw [ENNReal.ofReal_prod_of_nonneg]
@@ -1152,49 +1152,49 @@ private theorem spouseStabilityKernel_eq {n : ℕ} {x y : Fin n → ℝ}
 
 theorem lintegral_scoreRowKernel_unitScoreLaw {n : ℕ} (J : Finset (Fin n))
     (y : Fin n → ℝ) (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) :
-    (∫⁻ x, ENNReal.ofReal (scoreRowKernel J y x) ∂unitScoreLaw) =
-      ENNReal.ofReal (scoreRowMass J y 0 1) := by
-  have hint : Integrable (scoreRowKernel J y) unitScoreLaw :=
+    (∫⁻ x, ENNReal.ofReal (aO J y x) ∂aD) =
+      ENNReal.ofReal (aS J y 0 1) := by
+  have hint : Integrable (aO J y) aD :=
     (continuous_scoreRowKernel J y).integrableOn_Icc
-  have hnn : 0 ≤ᵐ[unitScoreLaw] scoreRowKernel J y := by
+  have hnn : 0 ≤ᵐ[aD] aO J y := by
     filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Icc :
       MeasurableSet (Icc (0 : ℝ) 1))] with x hx
-    unfold scoreRowKernel
+    unfold aO
     exact Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr
       ((mul_le_mul_of_nonneg_right hx.2 (hy j).1).trans (by simpa using (hy j).2))
   rw [← ofReal_integral_eq_lintegral_ofReal hint hnn]
   congr 1
-  rw [unitScoreLaw, scoreRowMass, intervalIntegral.integral_of_le (by norm_num)]
+  rw [aD, aS, intervalIntegral.integral_of_le (by norm_num)]
   exact integral_Icc_eq_integral_Ioc
 
 private theorem lintegral_spouseStabilityKernel {n : ℕ} (y : Fin n → ℝ)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) :
-    (∫⁻ x, spouseStabilityKernel x y ∂spouseVectorLaw n) = femaleSpouseStabilityDensity y := by
-  let f (i : Fin n) (x : ℝ) := ENNReal.ofReal (scoreRowKernel (Finset.univ.erase i) y x)
+    (∫⁻ x, spouseStabilityKernel x y ∂aH n) = aB y := by
+  let f (i : Fin n) (x : ℝ) := ENNReal.ofReal (aO (Finset.univ.erase i) y x)
   have hf (i : Fin n) : Measurable (f i) :=
     (continuous_scoreRowKernel _ _).measurable.ennreal_ofReal
-  have hi := iIndepFun_pi (μ := fun _ : Fin n ↦ unitScoreLaw)
+  have hi := iIndepFun_pi (μ := fun _ : Fin n ↦ aD)
     (X := f) (fun i ↦ (hf i).aemeasurable)
   calc
-    _ = ∏ i : Fin n, ∫⁻ x, f i (x i) ∂spouseVectorLaw n :=
+    _ = ∏ i : Fin n, ∫⁻ x, f i (x i) ∂aH n :=
       lintegral_prod_eq_prod_lintegral_of_indepFun _ _ hi
         (fun i ↦ (hf i).comp (measurable_pi_apply i))
     _ = _ := by
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      exact ((measurePreserving_eval (fun _ : Fin n ↦ unitScoreLaw) i).lintegral_comp
+      exact ((measurePreserving_eval (fun _ : Fin n ↦ aD) i).lintegral_comp
         (hf i)).trans (lintegral_scoreRowKernel_unitScoreLaw _ y hy)
 
 theorem femaleSpouseStabilityDensity_le_one {n : ℕ} (y : Fin n → ℝ)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) :
-    femaleSpouseStabilityDensity y ≤ 1 := by
+    aB y ≤ 1 := by
   rw [← lintegral_spouseStabilityKernel y hy]
-  have hone : (∫⁻ _x, 1 ∂spouseVectorLaw n) = 1 := by simp
+  have hone : (∫⁻ _x, 1 ∂aH n) = 1 := by simp
   rw [← hone]
   apply lintegral_mono_ae
   filter_upwards [ae_spouseVectorLaw_mem_Icc n] with x hx
   rw [spouseStabilityKernel_eq hx hy]
   calc
-    _ ≤ ∏ _q : {q : ScorePairIndex n // q.1 ≠ q.2}, (1 : ℝ≥0∞) := by
+    _ ≤ ∏ _q : {q : aF n // q.1 ≠ q.2}, (1 : ℝ≥0∞) := by
       refine Finset.prod_le_prod' fun q _ ↦ ?_
       rw [ENNReal.ofReal_le_one]
       exact sub_le_self _ (mul_nonneg (hx q.val.1).1 (hy q.val.2).1)
@@ -1202,24 +1202,24 @@ theorem femaleSpouseStabilityDensity_le_one {n : ℕ} (y : Fin n → ℝ)
 
 theorem continuousScoreLaw_stable_and_spouseVectors {n : ℕ} (μ : Matching n)
     {B : Set ((Fin n → ℝ) × (Fin n → ℝ))} (hB : MeasurableSet B) :
-    continuousScoreLaw n
-        {x | IsScoreStable x μ ∧
-          ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) ∈ B} =
+    aC n
+        {x | aE x μ ∧
+          ((fun i ↦ maleSpouseScore x μ i), aG μ x) ∈ B} =
       ∫⁻ z, B.indicator (fun z ↦ spouseStabilityKernel z.1 z.2) z
-        ∂((spouseVectorLaw n).prod (spouseVectorLaw n)) := by
+        ∂((aH n).prod (aH n)) := by
   have hv : MeasurePreserving (@spouseVectors n) (diagonalScoreLaw n)
-      ((spouseVectorLaw n).prod (spouseVectorLaw n)) :=
+      ((aH n).prod (aH n)) :=
     measurePreserving_diagonalScoreVectors n
-  have hvec (x : ScoreProfile n) : spouseVectors (splitScorePairs μ x).1 =
-      ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) := by
+  have hvec (x : aJ n) : spouseVectors (aR μ x).1 =
+      ((fun i ↦ maleSpouseScore x μ i), aG μ x) := by
     apply Prod.ext <;> funext i
     · simp only [spouseVectors, diagonalPairAt_splitScorePairs, maleSpouseScore]
-    · simp only [spouseVectors, diagonalPairAt_splitScorePairs, femaleSpouseByHusband,
+    · simp only [spouseVectors, diagonalPairAt_splitScorePairs, aG,
         femaleSpouseScore, Equiv.symm_apply_apply]
   have hcut : MeasurableSet (spouseVectors ⁻¹' B) := hB.preimage hv.measurable
-  have he : {x | IsScoreStable x μ ∧
-      ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) ∈ B} =
-      {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ spouseVectors ⁻¹' B} := by
+  have he : {x | aE x μ ∧
+      ((fun i ↦ maleSpouseScore x μ i), aG μ x) ∈ B} =
+      {x | aE x μ ∧ (aR μ x).1 ∈ spouseVectors ⁻¹' B} := by
     ext x
     simp [hvec]
   rw [he, continuousScoreLaw_stable_and_diagonal_prod μ hcut,
@@ -1233,11 +1233,11 @@ theorem continuousScoreLaw_stable_and_spouseVectors {n : ℕ} (μ : Matching n)
 
 theorem continuousScoreLaw_stable_and_femaleSpouse {n : ℕ} (μ : Matching n)
     {B : Set (Fin n → ℝ)} (hB : MeasurableSet B) :
-    continuousScoreLaw n {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ B} =
-      ∫⁻ y in B, femaleSpouseStabilityDensity y ∂spouseVectorLaw n := by
-  rw [show {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ B} =
-    {x | IsScoreStable x μ ∧
-      ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) ∈ Prod.snd ⁻¹' B} from rfl,
+    aC n {x | aE x μ ∧ aG μ x ∈ B} =
+      ∫⁻ y in B, aB y ∂aH n := by
+  rw [show {x | aE x μ ∧ aG μ x ∈ B} =
+    {x | aE x μ ∧
+      ((fun i ↦ maleSpouseScore x μ i), aG μ x) ∈ Prod.snd ⁻¹' B} from rfl,
     continuousScoreLaw_stable_and_spouseVectors μ (hB.preimage measurable_snd),
     lintegral_prod_symm' _ ((measurable_spouseStabilityKernel n).indicator
       (hB.preimage measurable_snd)), ← lintegral_indicator hB]
@@ -1249,28 +1249,28 @@ theorem continuousScoreLaw_stable_and_femaleSpouse {n : ℕ} (μ : Matching n)
   · rw [indicator_of_notMem h, ← lintegral_zero]
     exact lintegral_congr fun x ↦ indicator_of_notMem h _
 
-theorem femaleSpouseTotal_eq_sum_byHusband {n : ℕ} (μ : Matching n) (x : ScoreProfile n) :
-    femaleSpouseTotal x μ = ∑ j, femaleSpouseByHusband μ x j :=
+theorem femaleSpouseTotal_eq_sum_byHusband {n : ℕ} (μ : Matching n) (x : aJ n) :
+    femaleSpouseTotal x μ = ∑ j, aG μ x j :=
   (Equiv.sum_comp μ (femaleSpouseScore x μ)).symm
 
 theorem sum_measure_scoreStable_eq_expected (n : ℕ) :
-    (∑ μ : Matching n, continuousScoreLaw n {x | IsScoreStable x μ}) =
+    (∑ μ : Matching n, aC n {x | aE x μ}) =
       ENNReal.ofReal (expectedNumStableMatchings n) := by
   have hf (μ : Matching n) :
-      Measurable ({x | IsScoreStable x μ}.indicator (1 : ScoreProfile n → ℝ≥0∞)) :=
+      Measurable ({x | aE x μ}.indicator (1 : aJ n → ℝ≥0∞)) :=
     measurable_const.indicator (measurableSet_isScoreStable μ)
   calc
-    _ = ∑ μ : Matching n, ∫⁻ x, {x | IsScoreStable x μ}.indicator 1 x ∂continuousScoreLaw n := by
+    _ = ∑ μ : Matching n, ∫⁻ x, {x | aE x μ}.indicator 1 x ∂aC n := by
       refine Finset.sum_congr rfl fun μ _ ↦ ?_
       rw [lintegral_indicator_one (measurableSet_isScoreStable μ)]
-    _ = ∫⁻ x, ∑ μ : Matching n, {x | IsScoreStable x μ}.indicator 1 x ∂continuousScoreLaw n :=
+    _ = ∫⁻ x, ∑ μ : Matching n, {x | aE x μ}.indicator 1 x ∂aC n :=
       (lintegral_finsetSum _ fun μ _ ↦ hf μ).symm
     _ = ∫⁻ x, ∑ μ : Matching n, (scoreMarkEvent n).indicator 1 (x, μ)
-        ∂continuousScoreLaw n := by
+        ∂aC n := by
       refine lintegral_congr fun x ↦ Finset.sum_congr rfl fun μ _ ↦ ?_
-      by_cases h : IsScoreStable x μ <;> simp [scoreMarkEvent, h]
+      by_cases h : aE x μ <;> simp [scoreMarkEvent, h]
     _ = _ := by
-      have hm : Measurable (1 : ScoreProfile n × Matching n → ℝ≥0∞) :=
+      have hm : Measurable (1 : aJ n × Matching n → ℝ≥0∞) :=
         measurable_const
       simpa using (continuous_mark_counting_identity n hm).symm
 
@@ -1286,7 +1286,7 @@ open scoped ENNReal BigOperators Topology
 
 namespace LennonPittelFormalization
 
-def spouseVectorTotal {n : ℕ} (y : Fin n → ℝ) : ℝ :=
+def aA {n : ℕ} (y : Fin n → ℝ) : ℝ :=
   ∑ i, y i
 
 end LennonPittelFormalization
@@ -1308,7 +1308,7 @@ theorem measurableSet_pittelScoreCube (n : ℕ) : MeasurableSet (pittelScoreCube
   (measurableSet_pi countable_univ).2 (Or.inl fun _ _ ↦ measurableSet_Icc)
 
 noncomputable def pittelDensity (n : ℕ) : (Fin n → ℝ) → ℝ≥0∞ :=
-  (pittelScoreCube n).indicator femaleSpouseStabilityDensity
+  (pittelScoreCube n).indicator aB
 
 theorem measurable_pittelDensity (n : ℕ) : Measurable (pittelDensity n) :=
   (measurable_femaleSpouseStabilityDensity n).indicator (measurableSet_pittelScoreCube n)
@@ -1316,47 +1316,47 @@ theorem measurable_pittelDensity (n : ℕ) : Measurable (pittelDensity n) :=
 theorem pittelDensity_eq_ofReal_prod {n : ℕ} {y : Fin n → ℝ}
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) :
     pittelDensity n y =
-      ENNReal.ofReal (∏ i, scoreRowMass (Finset.univ.erase i) y 0 1) := by
+      ENNReal.ofReal (∏ i, aS (Finset.univ.erase i) y 0 1) := by
   rw [pittelDensity, indicator_of_mem (show y ∈ pittelScoreCube n from fun j _ ↦ hy j)]
-  unfold femaleSpouseStabilityDensity
+  unfold aB
   symm
   apply ENNReal.ofReal_prod_of_nonneg
   intro i _
-  unfold scoreRowMass
+  unfold aS
   refine intervalIntegral.integral_nonneg (by norm_num) fun x hx ↦ ?_
-  unfold scoreRowKernel
+  unfold aO
   exact Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr (calc
     x * y j ≤ 1 * y j := mul_le_mul_of_nonneg_right hx.2 (hy j).1
     _ ≤ 1 := by simpa only [one_mul] using (hy j).2)
 
-theorem pittelDensity_le_inv_pow {n : ℕ} {y : Fin n → ℝ} (hs : 2 ≤ spouseVectorTotal y) :
-    pittelDensity n y ≤ ENNReal.ofReal (Real.exp 2 / spouseVectorTotal y ^ n) := by
+theorem pittelDensity_le_inv_pow {n : ℕ} {y : Fin n → ℝ} (hs : 2 ≤ aA y) :
+    pittelDensity n y ≤ ENNReal.ofReal (Real.exp 2 / aA y ^ n) := by
   by_cases hy : y ∈ pittelScoreCube n
   · have hcube (i : Fin n) : y i ∈ Icc (0 : ℝ) 1 := hy i (mem_univ i)
     rw [pittelDensity_eq_ofReal_prod hcube]
     apply ENNReal.ofReal_le_ofReal
-    simpa only [spouseVectorTotal, Fintype.card_fin] using
+    simpa only [aA, Fintype.card_fin] using
       scoreRowMass_prod_le_inv_pow y hcube hs
   · simp [pittelDensity, indicator_of_notMem hy]
 
 theorem pittelDensity_eq_zero_of_size_lt {n : ℕ} {y : Fin n → ℝ}
-    (hy : (n : ℝ) < spouseVectorTotal y) : pittelDensity n y = 0 := by
+    (hy : (n : ℝ) < aA y) : pittelDensity n y = 0 := by
   refine indicator_of_notMem (fun h ↦ hy.not_ge ?_) _
   calc
-    spouseVectorTotal y ≤ ∑ _ : Fin n, (1 : ℝ) :=
+    aA y ≤ ∑ _ : Fin n, (1 : ℝ) :=
       Finset.sum_le_sum fun i _ ↦ (h i (mem_univ i)).2
     _ = (n : ℝ) := by simp
 
 theorem sum_measure_scoreStable_and_femaleSpouse_eq_pittelDensity {n : ℕ}
     {B : Set (Fin n → ℝ)} (hB : MeasurableSet B) :
-    (∑ μ : Matching n, continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ B}) =
+    (∑ μ : Matching n, aC n
+      {x | aE x μ ∧ aG μ x ∈ B}) =
       (n.factorial : ℝ≥0∞) * (∫⁻ y in B, pittelDensity n y) := by
   simp_rw [continuousScoreLaw_stable_and_femaleSpouse _ hB]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
   rw [spouseVectorLaw_eq_restrict_volume, Measure.restrict_restrict hB]
   change (n.factorial : ℝ≥0∞) *
-    (∫⁻ y in B ∩ pittelScoreCube n, femaleSpouseStabilityDensity y) = _
+    (∫⁻ y in B ∩ pittelScoreCube n, aB y) = _
   unfold pittelDensity
   rw [setLIntegral_indicator (measurableSet_pittelScoreCube n),
     inter_comm B (pittelScoreCube n)]
@@ -1384,35 +1384,35 @@ open scoped ENNReal BigOperators
 
 namespace LennonPittelFormalization
 
-noncomputable def spouseAngle {n : ℕ} (x : Fin n → ℝ) (i : Fin n) : ℝ :=
+noncomputable def aT {n : ℕ} (x : Fin n → ℝ) (i : Fin n) : ℝ :=
   x i / (∑ j, x j)
 
-theorem measurable_spouseAngle (n : ℕ) : Measurable (@spouseAngle n) :=
+theorem measurable_spouseAngle (n : ℕ) : Measurable (@aT n) :=
   measurable_pi_iff.2 fun i ↦ (measurable_pi_apply i).div
     (Finset.measurable_sum _ fun j _ ↦ measurable_pi_apply j)
 
-noncomputable def spouseAngularLaw (n : ℕ) : Measure (Fin n → ℝ) :=
-  (n.factorial : ℝ≥0∞) • Measure.map spouseAngle (volume.restrict (scoreSimplex n 1))
+noncomputable def aI (n : ℕ) : Measure (Fin n → ℝ) :=
+  (n.factorial : ℝ≥0∞) • Measure.map aT (volume.restrict (aN n 1))
 
 theorem isProbabilityMeasure_spouseAngularLaw (n : ℕ) :
-    IsProbabilityMeasure (spouseAngularLaw n) := by
+    IsProbabilityMeasure (aI n) := by
   refine ⟨?_⟩
-  rw [spouseAngularLaw, Measure.smul_apply, Measure.map_apply (measurable_spouseAngle n)
+  rw [aI, Measure.smul_apply, Measure.map_apply (measurable_spouseAngle n)
     MeasurableSet.univ, preimage_univ, Measure.restrict_apply_univ,
     volume_scoreSimplex n zero_le_one]
   have hf : (n.factorial : ℝ≥0∞) ≠ 0 := by positivity
   rw [one_pow, one_div, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_natCast,
     smul_eq_mul, ENNReal.mul_inv_cancel hf (by simp)]
 
-instance (n : ℕ) : IsProbabilityMeasure (spouseAngularLaw n) :=
+instance (n : ℕ) : IsProbabilityMeasure (aI n) :=
   isProbabilityMeasure_spouseAngularLaw n
 
-noncomputable def spouseRadialLaw (n : ℕ) : Measure ℝ :=
+noncomputable def aL (n : ℕ) : Measure ℝ :=
   (volume.restrict (Ioi (0 : ℝ))).withDensity
     (fun s ↦ ENNReal.ofReal (s ^ (n - 1) / ((n - 1).factorial : ℝ)))
 
-instance (n : ℕ) : SigmaFinite (spouseRadialLaw n) := by
-  unfold spouseRadialLaw
+instance (n : ℕ) : SigmaFinite (aL n) := by
+  unfold aL
   infer_instance
 
 private theorem measurable_spouseTotal (n : ℕ) :
@@ -1425,19 +1425,19 @@ private theorem measurableSet_spouseOrthant (n : ℕ) :
   exact MeasurableSet.iInter fun i ↦ measurableSet_le measurable_const (measurable_pi_apply i)
 
 theorem ae_spouseAngularLaw {n : ℕ} (hn : 0 < n) :
-    ∀ᵐ w ∂(spouseAngularLaw n), (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 := by
-  have hs0 : volume (scoreSimplex n 0) = 0 := by
+    ∀ᵐ w ∂(aI n), (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 := by
+  have hs0 : volume (aN n 0) = 0 := by
     rw [volume_scoreSimplex n le_rfl, zero_pow hn.ne', zero_div, ENNReal.ofReal_zero]
   have hu := ae_restrict_mem (μ := (volume : Measure (Fin n → ℝ)))
     (measurableSet_scoreSimplex n 1)
-  have hz : ∀ᵐ x ∂((volume : Measure (Fin n → ℝ)).restrict (scoreSimplex n 1)),
-      x ∉ scoreSimplex n 0 := by
+  have hz : ∀ᵐ x ∂((volume : Measure (Fin n → ℝ)).restrict (aN n 1)),
+      x ∉ aN n 0 := by
     rw [ae_iff]
-    change (volume.restrict (scoreSimplex n 1)) {x | ¬ x ∉ scoreSimplex n 0} = 0
+    change (volume.restrict (aN n 1)) {x | ¬ x ∉ aN n 0} = 0
     simp only [not_not, ofPred_mem_eq]
     rw [Measure.restrict_apply (measurableSet_scoreSimplex n 0)]
     exact le_antisymm ((measure_mono inter_subset_left).trans_eq hs0) zero_le
-  rw [spouseAngularLaw]
+  rw [aI]
   apply Measure.ae_smul_measure
   rw [ae_map_iff (measurable_spouseAngle n).aemeasurable
     (show MeasurableSet {w : Fin n → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1} from
@@ -1446,7 +1446,7 @@ theorem ae_spouseAngularLaw {n : ℕ} (hn : 0 < n) :
   · filter_upwards [hu, hz] with x hx hx0
     have hsum : 0 < ∑ i, x i := lt_of_not_ge fun h ↦ hx0 ⟨hx.1, h⟩
     exact ⟨fun i ↦ div_nonneg (hx.1 i) hsum.le, by
-      simp only [spouseAngle, ← Finset.sum_div, div_self hsum.ne']⟩
+      simp only [aT, ← Finset.sum_div, div_self hsum.ne']⟩
 
 theorem volume_preimage_spouseScale (n : ℕ) {c : ℝ} (hc : 0 < c)
     {s : Set (Fin n → ℝ)} (hs : MeasurableSet s) :
@@ -1463,8 +1463,8 @@ theorem volume_preimage_spouseScale (n : ℕ) {c : ℝ} (hc : 0 < c)
   rw [← smul_eq_mul, ← Measure.smul_apply, ← h, Measure.map_apply (by fun_prop) hs]
 
 theorem spouseRadialLaw_Iic {n : ℕ} (hn : 0 < n) (u : ℝ) :
-    spouseRadialLaw n (Iic u) = ENNReal.ofReal ((max u 0) ^ n / (n.factorial : ℝ)) := by
-  rw [spouseRadialLaw, withDensity_apply _ measurableSet_Iic,
+    aL n (Iic u) = ENNReal.ofReal ((max u 0) ^ n / (n.factorial : ℝ)) := by
+  rw [aL, withDensity_apply _ measurableSet_Iic,
     Measure.restrict_restrict measurableSet_Iic]
   have heq : Iic u ∩ Ioi (0 : ℝ) = Ioc 0 u := by ext; simp [and_comm]
   rw [heq]
@@ -1491,16 +1491,16 @@ theorem spouseRadialLaw_Iic {n : ℕ} (hn : 0 < n) (u : ℝ) :
     simp [Ioc_eq_empty_of_le hu', max_eq_right hu', zero_pow hn.ne']
 
 private def angularSector (n : ℕ) (u : ℝ) (t : Set (Fin n → ℝ)) : Set (Fin n → ℝ) :=
-  scoreSimplex n u ∩ spouseAngle ⁻¹' t
+  aN n u ∩ aT ⁻¹' t
 
 private theorem measurableSet_angularSector {n : ℕ} (u : ℝ) {t : Set (Fin n → ℝ)}
     (ht : MeasurableSet t) : MeasurableSet (angularSector n u t) :=
   (measurableSet_scoreSimplex n u).inter (ht.preimage (measurable_spouseAngle n))
 
 private theorem spouseAngle_scale {n : ℕ} (x : Fin n → ℝ) {c : ℝ} (hc : c ≠ 0) :
-    spouseAngle (fun i ↦ c * x i) = spouseAngle x := by
+    aT (fun i ↦ c * x i) = aT x := by
   funext i
-  simp only [spouseAngle, ← Finset.mul_sum]
+  simp only [aT, ← Finset.mul_sum]
   exact mul_div_mul_left _ _ hc
 
 private theorem volume_angularSector {n : ℕ} (u : ℝ) (hu : 0 < u)
@@ -1514,20 +1514,20 @@ private theorem volume_angularSector {n : ℕ} (u : ℝ) (hu : 0 < u)
     spouseAngle_scale x (inv_ne_zero hu.ne')]
   have hmul : ∀ z : ℝ, u⁻¹ * z ≤ 1 ↔ z ≤ u := fun z ↦ by
     rw [inv_mul_eq_div, div_le_iff₀ hu, one_mul]
-  simp only [scoreSimplex, mem_ofPred_eq, ← Finset.mul_sum, hmul]
+  simp only [aN, mem_ofPred_eq, ← Finset.mul_sum, hmul]
   have hsign : ∀ z : ℝ, 0 ≤ u⁻¹ * z ↔ 0 ≤ z := fun z ↦
     (mul_nonneg_iff_of_pos_left (inv_pos.mpr hu))
   simp only [hsign]
 
 private theorem spouseAngularLaw_apply {n : ℕ} {t : Set (Fin n → ℝ)} (ht : MeasurableSet t) :
-    spouseAngularLaw n t = (n.factorial : ℝ≥0∞) * volume (angularSector n 1 t) := by
-  rw [spouseAngularLaw, Measure.smul_apply, Measure.map_apply (measurable_spouseAngle n) ht,
+    aI n t = (n.factorial : ℝ≥0∞) * volume (angularSector n 1 t) := by
+  rw [aI, Measure.smul_apply, Measure.map_apply (measurable_spouseAngle n) ht,
     Measure.restrict_apply (ht.preimage (measurable_spouseAngle n))]
   simp only [smul_eq_mul, angularSector, inter_comm]
 
 private theorem volume_angularSector_eq_mul {n : ℕ} (hn : 0 < n) (u : ℝ)
     {t : Set (Fin n → ℝ)} (ht : MeasurableSet t) :
-    volume (angularSector n u t) = spouseRadialLaw n (Iic u) * spouseAngularLaw n t := by
+    volume (angularSector n u t) = aL n (Iic u) * aI n t := by
   rw [spouseRadialLaw_Iic hn, spouseAngularLaw_apply ht]
   by_cases hu : 0 < u
   · rw [max_eq_left hu.le, volume_angularSector u hu ht, ← mul_assoc]
@@ -1536,22 +1536,22 @@ private theorem volume_angularSector_eq_mul {n : ℕ} (hn : 0 < n) (u : ℝ)
     rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity),
       div_mul_cancel₀ _ hnR'.ne']
   · have hu' : u ≤ 0 := le_of_not_gt hu
-    have hsub : angularSector n u t ⊆ scoreSimplex n 0 :=
+    have hsub : angularSector n u t ⊆ aN n 0 :=
       fun _ hx ↦ ⟨hx.1.1, hx.1.2.trans hu'⟩
-    have h0 : volume (scoreSimplex n 0) = 0 := by
+    have h0 : volume (aN n 0) = 0 := by
       rw [volume_scoreSimplex n le_rfl, zero_pow hn.ne', zero_div, ENNReal.ofReal_zero]
     simp only [max_eq_right hu', zero_pow hn.ne', zero_div, ENNReal.ofReal_zero, zero_mul]
     exact le_antisymm ((measure_mono hsub).trans_eq h0) zero_le
 
 private def angularRay {n : ℕ} (t : Set (Fin n → ℝ)) : Set (Fin n → ℝ) :=
-  {x | ∀ i, 0 ≤ x i} ∩ spouseAngle ⁻¹' t
+  {x | ∀ i, 0 ≤ x i} ∩ aT ⁻¹' t
 
 private theorem measure_angularRay_radius {n : ℕ} (hn : 0 < n)
     {t : Set (Fin n → ℝ)} (ht : MeasurableSet t) :
     Measure.map (fun x : Fin n → ℝ ↦ ∑ i, x i) (volume.restrict (angularRay t)) =
-      spouseAngularLaw n t • spouseRadialLaw n := by
+      aI n t • aL n := by
   let μ := Measure.map (fun x : Fin n → ℝ ↦ ∑ i, x i) (volume.restrict (angularRay t))
-  let ν := spouseAngularLaw n t • spouseRadialLaw n
+  let ν := aI n t • aL n
   have hμ (u : ℝ) : μ (Iic u) = volume (angularSector n u t) := by
     change (Measure.map (fun x : Fin n → ℝ ↦ ∑ i, x i)
       (volume.restrict (angularRay t))) (Iic u) = _
@@ -1559,17 +1559,17 @@ private theorem measure_angularRay_radius {n : ℕ} (hn : 0 < n)
       Measure.restrict_apply (measurableSet_Iic.preimage (measurable_spouseTotal n))]
     congr 1
     ext x
-    simp only [angularRay, angularSector, scoreSimplex, mem_inter_iff, mem_preimage,
+    simp only [angularRay, angularSector, aN, mem_inter_iff, mem_preimage,
       mem_Iic, mem_ofPred_eq]
     tauto
   have hcdf (u : ℝ) : μ (Iic u) = ν (Iic u) := by
-    change μ (Iic u) = (spouseAngularLaw n t • spouseRadialLaw n) (Iic u)
+    change μ (Iic u) = (aI n t • aL n) (Iic u)
     rw [hμ, volume_angularSector_eq_mul hn u ht, Measure.smul_apply, smul_eq_mul, mul_comm]
   have hfin (u : ℝ) : μ (Iic u) ≠ ∞ := by
     rw [hμ]
     exact ne_top_of_le_ne_top (by rw [volume_scoreSimplex n (le_max_right u 0)]; simp)
       (measure_mono fun x hx ↦ ⟨hx.1.1, hx.1.2.trans (le_max_left u 0)⟩ :
-        volume (angularSector n u t) ≤ volume (scoreSimplex n (max u 0)))
+        volume (angularSector n u t) ≤ volume (aN n (max u 0)))
   apply Measure.ext_of_Ioc' μ ν
   · intro a b _
     exact ne_top_of_le_ne_top (hfin b) (measure_mono fun _ hx ↦ hx.2)
@@ -1582,13 +1582,13 @@ private theorem measure_angularRay_radius {n : ℕ} (hn : 0 < n)
       hcdf a, hcdf b]
 
 private theorem measure_map_spouseRadialAngular {n : ℕ} (hn : 0 < n) :
-    Measure.map (fun x : Fin n → ℝ ↦ (∑ i, x i, spouseAngle x))
+    Measure.map (fun x : Fin n → ℝ ↦ (∑ i, x i, aT x))
       (volume.restrict {x : Fin n → ℝ | ∀ i, 0 ≤ x i}) =
-      (spouseRadialLaw n).prod (spouseAngularLaw n) := by
+      (aL n).prod (aI n) := by
   symm
   apply Measure.prod_eq
   intro s t hs ht
-  have hmeas : Measurable (fun x : Fin n → ℝ ↦ (∑ i, x i, spouseAngle x)) :=
+  have hmeas : Measurable (fun x : Fin n → ℝ ↦ (∑ i, x i, aT x)) :=
     (measurable_spouseTotal n).prodMk (measurable_spouseAngle n)
   rw [Measure.map_apply hmeas (hs.prod ht), Measure.restrict_apply ((hs.prod ht).preimage hmeas)]
   rw [← mul_comm, ← smul_eq_mul, ← Measure.smul_apply, ← measure_angularRay_radius hn ht,
@@ -1602,15 +1602,15 @@ private theorem measure_map_spouseRadialAngular {n : ℕ} (hn : 0 < n) :
 theorem lintegral_spouseRadialAngular {n : ℕ} (hn : 0 < n)
     {f : (Fin n → ℝ) → ℝ≥0∞} (hf : Measurable f) :
     (∫⁻ x, f x ∂(volume.restrict {x | ∀ i, 0 ≤ x i})) =
-      ∫⁻ s, ∫⁻ w, f (fun i ↦ s * w i) ∂(spouseAngularLaw n) ∂(spouseRadialLaw n) := by
+      ∫⁻ s, ∫⁻ w, f (fun i ↦ s * w i) ∂(aI n) ∂(aL n) := by
   let decode : ℝ × (Fin n → ℝ) → (Fin n → ℝ) := fun p i ↦ p.1 * p.2 i
   have hdecode : Measurable decode := by unfold decode; fun_prop
-  have hpair : Measurable (fun x : Fin n → ℝ ↦ (∑ i, x i, spouseAngle x)) :=
+  have hpair : Measurable (fun x : Fin n → ℝ ↦ (∑ i, x i, aT x)) :=
     (measurable_spouseTotal n).prodMk (measurable_spouseAngle n)
   rw [← lintegral_prod (fun p ↦ f (decode p)) (hf.comp hdecode).aemeasurable,
     ← measure_map_spouseRadialAngular hn]
   change _ = ∫⁻ z, (f ∘ decode) z ∂(Measure.map (fun x : Fin n → ℝ ↦
-    (∑ i, x i, spouseAngle x)) (volume.restrict {x | ∀ i, 0 ≤ x i}))
+    (∑ i, x i, aT x)) (volume.restrict {x | ∀ i, 0 ≤ x i}))
   rw [lintegral_map (hf.comp hdecode) hpair]
   apply lintegral_congr_ae
   filter_upwards [ae_restrict_mem (μ := (volume : Measure (Fin n → ℝ)))
@@ -1640,12 +1640,12 @@ namespace LennonPittelFormalization
 private theorem factorial_mul_radial_inv_power {n : ℕ} (hn : 0 < n)
     {l u C : ℝ} (hl : 0 < l) (hlu : l ≤ u) (hC : 0 ≤ C) :
     (n.factorial : ℝ≥0∞) *
-        (∫⁻ s in Icc l u, ENNReal.ofReal (C / s ^ n) ∂spouseRadialLaw n) =
+        (∫⁻ s in Icc l u, ENNReal.ofReal (C / s ^ n) ∂aL n) =
       ENNReal.ofReal ((n : ℝ) * C * Real.log (u / l)) := by
   have hd : Measurable (fun s : ℝ ↦
       ENNReal.ofReal (s ^ (n - 1) / ((n - 1).factorial : ℝ))) := by fun_prop
   have hg : Measurable (fun s : ℝ ↦ ENNReal.ofReal (C / s ^ n)) := by fun_prop
-  rw [spouseRadialLaw, setLIntegral_withDensity_eq_setLIntegral_mul _ hd hg measurableSet_Icc,
+  rw [aL, setLIntegral_withDensity_eq_setLIntegral_mul _ hd hg measurableSet_Icc,
     Measure.restrict_restrict measurableSet_Icc,
     inter_eq_left.mpr (show Icc l u ⊆ Ioi 0 from fun _ hs ↦ hl.trans_le hs.1),
     ← restrict_Ioc_eq_restrict_Icc,
@@ -1676,11 +1676,11 @@ private theorem factorial_mul_radial_inv_power {n : ℕ} (hn : 0 < n)
 
 theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n)
     {A : Set (Fin n → ℝ)} (hA : MeasurableSet A) :
-    (∑ μ : Matching n, continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-        spouseAngle (femaleSpouseByHusband μ x) ∈ A}) ≤
-      ENNReal.ofReal (Real.exp 2 * (n : ℝ) * Real.log n) * spouseAngularLaw n A := by
-  let B : Set (Fin n → ℝ) := {y | 2 ≤ spouseVectorTotal y ∧ spouseAngle y ∈ A}
+    (∑ μ : Matching n, aC n
+      {x | aE x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
+        aT (aG μ x) ∈ A}) ≤
+      ENNReal.ofReal (Real.exp 2 * (n : ℝ) * Real.log n) * aI n A := by
+  let B : Set (Fin n → ℝ) := {y | 2 ≤ aA y ∧ aT y ∈ A}
   let Q : Set (Fin n → ℝ) := {y | ∀ i, 0 ≤ y i}
   let R : Set ℝ := Icc 2 (n : ℝ)
   let f := B.indicator (pittelDensity n)
@@ -1697,15 +1697,15 @@ theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n
       measurableSet_le measurable_const (measurable_pi_apply i)
   have hf : Measurable f := (measurable_pittelDensity n).indicator hB
   have he (μ : Matching n) :
-      {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-        spouseAngle (femaleSpouseByHusband μ x) ∈ A} =
-      {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ B} := by
+      {x | aE x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
+        aT (aG μ x) ∈ A} =
+      {x | aE x μ ∧ aG μ x ∈ B} := by
     ext x
-    change (IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-        spouseAngle (femaleSpouseByHusband μ x) ∈ A) ↔
-      (IsScoreStable x μ ∧ 2 ≤ spouseVectorTotal (femaleSpouseByHusband μ x) ∧
-        spouseAngle (femaleSpouseByHusband μ x) ∈ A)
-    rw [femaleSpouseTotal_eq_sum_byHusband, spouseVectorTotal]
+    change (aE x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
+        aT (aG μ x) ∈ A) ↔
+      (aE x μ ∧ 2 ≤ aA (aG μ x) ∧
+        aT (aG μ x) ∈ A)
+    rw [femaleSpouseTotal_eq_sum_byHusband, aA]
   have horthant : (∫⁻ y, f y) = ∫⁻ y, f y ∂(volume.restrict Q) := by
     rw [← lintegral_indicator hQ]
     apply lintegral_congr
@@ -1718,23 +1718,23 @@ theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n
       by_cases hy' : y ∈ B
       · simp only [f, indicator_of_mem hy', hz]
       · exact indicator_of_notMem hy' _
-  have hinner (s : ℝ) : (∫⁻ w, f (fun i ↦ s * w i) ∂spouseAngularLaw n) ≤
-      R.indicator g s * spouseAngularLaw n A := by
+  have hinner (s : ℝ) : (∫⁻ w, f (fun i ↦ s * w i) ∂aI n) ≤
+      R.indicator g s * aI n A := by
     by_cases hs : s ∈ R
     · rw [indicator_of_mem hs, ← setLIntegral_const, ← lintegral_indicator hA]
       apply lintegral_mono_ae
       filter_upwards [ae_spouseAngularLaw hn'] with w hw
       have hs0 : 0 < s := (by norm_num : (0 : ℝ) < 2).trans_le hs.1
-      have hsum : spouseVectorTotal (fun i ↦ s * w i) = s := by
-        simp only [spouseVectorTotal, ← Finset.mul_sum, hw.2, mul_one]
-      have hangle : spouseAngle (fun i ↦ s * w i) = w := by
+      have hsum : aA (fun i ↦ s * w i) = s := by
+        simp only [aA, ← Finset.mul_sum, hw.2, mul_one]
+      have hangle : aT (fun i ↦ s * w i) = w := by
         funext i
-        change s * w i / spouseVectorTotal (fun j ↦ s * w j) = w i
+        change s * w i / aA (fun j ↦ s * w j) = w i
         rw [hsum, mul_comm s, mul_div_cancel_right₀ _ hs0.ne']
       by_cases hwA : w ∈ A
       · have hmem : (fun i ↦ s * w i) ∈ B := by
-          change 2 ≤ spouseVectorTotal (fun i ↦ s * w i) ∧
-            spouseAngle (fun i ↦ s * w i) ∈ A
+          change 2 ≤ aA (fun i ↦ s * w i) ∧
+            aT (fun i ↦ s * w i) ∈ A
           rw [hsum, hangle]
           exact ⟨hs.1, hwA⟩
         simp only [f, indicator_of_mem hmem, indicator_of_mem hwA]
@@ -1745,8 +1745,8 @@ theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n
     · rw [indicator_of_notMem hs, zero_mul, ← lintegral_zero]
       apply lintegral_mono_ae
       filter_upwards [ae_spouseAngularLaw hn'] with w hw
-      have hsum : spouseVectorTotal (fun i ↦ s * w i) = s := by
-        simp only [spouseVectorTotal, ← Finset.mul_sum, hw.2, mul_one]
+      have hsum : aA (fun i ↦ s * w i) = s := by
+        simp only [aA, ← Finset.mul_sum, hw.2, mul_one]
       by_cases hmem : (fun i ↦ s * w i) ∈ B
       · have hs2 : 2 ≤ s := hsum ▸ hmem.1
         have hsn : (n : ℝ) < s := lt_of_not_ge fun h ↦ hs ⟨hs2, h⟩
@@ -1759,10 +1759,10 @@ theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n
     lintegral_spouseRadialAngular hn' hf]
   calc
     _ ≤ (n.factorial : ℝ≥0∞) *
-        (∫⁻ s, R.indicator g s * spouseAngularLaw n A ∂spouseRadialLaw n) :=
+        (∫⁻ s, R.indicator g s * aI n A ∂aL n) :=
       mul_le_mul_right (lintegral_mono hinner) _
     _ = ENNReal.ofReal ((n : ℝ) * Real.exp 2 * Real.log ((n : ℝ) / 2)) *
-        spouseAngularLaw n A := by
+        aI n A := by
       rw [lintegral_mul_const' _ _ (measure_ne_top _ _), lintegral_indicator measurableSet_Icc,
         ← mul_assoc]
       rw [factorial_mul_radial_inv_power hn' (by norm_num) h2n (Real.exp_nonneg _)]
@@ -1787,18 +1787,18 @@ namespace LennonPittelFormalization
 
 private theorem femaleSpouseStabilityDensity_le_smallCutoff {n : ℕ} {y : Fin n → ℝ}
     (hy : ∀ i, y i ∈ Icc (0 : ℝ) 1) {L : ℝ}
-    (hY : 0 < spouseVectorTotal y) (hL : spouseVectorTotal y ≤ L) :
-    femaleSpouseStabilityDensity y ≤ ENNReal.ofReal
-      (Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L)) / spouseVectorTotal y ^ n) := by
-  have hrow (i : Fin n) : 0 ≤ scoreRowMass (Finset.univ.erase i) y 0 1 := by
-    unfold scoreRowMass
+    (hY : 0 < aA y) (hL : aA y ≤ L) :
+    aB y ≤ ENNReal.ofReal
+      (Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L)) / aA y ^ n) := by
+  have hrow (i : Fin n) : 0 ≤ aS (Finset.univ.erase i) y 0 1 := by
+    unfold aS
     refine intervalIntegral.integral_nonneg (by norm_num) fun t ht ↦ ?_
-    unfold scoreRowKernel
+    unfold aO
     exact Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr
       ((mul_le_mul_of_nonneg_right ht.2 (hy j).1).trans (by simpa using (hy j).2))
-  rw [femaleSpouseStabilityDensity, ← ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ hrow i)]
+  rw [aB, ← ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ hrow i)]
   apply ENNReal.ofReal_le_ofReal
-  let Y := spouseVectorTotal y
+  let Y := aA y
   have hq : 0 ≤ 1 - Real.exp (-Y) := sub_nonneg.mpr
     (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hY.le))
   have hpow : (1 - Real.exp (-Y)) ^ n ≤ Real.exp (-(n : ℝ) * Real.exp (-L)) := calc
@@ -1809,7 +1809,7 @@ private theorem femaleSpouseStabilityDensity_le_smallCutoff {n : ℕ} {y : Fin n
       (Real.exp_le_exp.mpr (neg_le_neg hL)) (neg_nonpos.mpr (Nat.cast_nonneg _)))
   calc
     _ ≤ Real.exp Y * ((1 - Real.exp (-Y)) / Y) ^ n := by
-      simpa only [Y, spouseVectorTotal, Fintype.card_fin] using
+      simpa only [Y, aA, Fintype.card_fin] using
         scoreRowMass_prod_le_finite_exp y hy hY
     _ = Real.exp Y * (1 - Real.exp (-Y)) ^ n / Y ^ n := by rw [div_pow, mul_div_assoc]
     _ ≤ _ := div_le_div_of_nonneg_right
@@ -1819,7 +1819,7 @@ private theorem femaleSpouseStabilityDensity_le_smallCutoff {n : ℕ} {y : Fin n
 private theorem factorial_mul_radial_mid_le {n : ℕ} (hn : 0 < n) {C L : ℝ}
     (hC : 0 ≤ C) :
     (n.factorial : ℝ≥0∞) *
-        (∫⁻ s in Ioc (1 / 2 : ℝ) L, ENNReal.ofReal (C / s ^ n) ∂spouseRadialLaw n) ≤
+        (∫⁻ s in Ioc (1 / 2 : ℝ) L, ENNReal.ofReal (C / s ^ n) ∂aL n) ≤
       ENNReal.ofReal (2 * (n : ℝ) * C * L) := by
   let A := Ioc (1 / 2 : ℝ) L
   let g (s : ℝ) := ENNReal.ofReal (C / s ^ n)
@@ -1830,16 +1830,16 @@ private theorem factorial_mul_radial_mid_le {n : ℕ} (hn : 0 < n) {C L : ℝ}
   have hAZ : A ∩ Ioi (0 : ℝ) = A := inter_eq_left.mpr fun _ hs ↦
     (by norm_num : (0 : ℝ) < 1 / 2).trans hs.1
   have hrewrite :
-      (∫⁻ s in A, g s ∂spouseRadialLaw n) =
+      (∫⁻ s in A, g s ∂aL n) =
         ∫⁻ s in A, f s * g s := by
-    rw [← lintegral_indicator hA, spouseRadialLaw,
+    rw [← lintegral_indicator hA, aL,
       lintegral_withDensity_eq_lintegral_mul _ hf (hg.indicator hA)]
     simp_rw [Pi.mul_apply, ← indicator_mul_right, lintegral_indicator hA,
       Measure.restrict_restrict hA, hAZ]
   have hfac : n.factorial = n * (n - 1).factorial := calc
     _ = (n - 1 + 1).factorial := by rw [Nat.sub_add_cancel hn]
     _ = _ := by rw [Nat.factorial_succ, Nat.sub_add_cancel hn]
-  change (n.factorial : ℝ≥0∞) * (∫⁻ s in A, g s ∂spouseRadialLaw n) ≤ _
+  change (n.factorial : ℝ≥0∞) * (∫⁻ s in A, g s ∂aL n) ≤ _
   rw [hrewrite, ← lintegral_const_mul' _ _ (by simp)]
   calc
     _ ≤ ∫⁻ _ in A, ENNReal.ofReal (2 * (n : ℝ) * C) := by
@@ -1866,11 +1866,11 @@ private theorem factorial_mul_radial_mid_le {n : ℕ} (hn : 0 < n) {C L : ℝ}
       exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
 
 private theorem measurable_spouseVectorTotal' (n : ℕ) :
-    Measurable (@spouseVectorTotal n) :=
+    Measurable (@aA n) :=
   Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
 
 private theorem ae_spouseVectorLaw_mem_unit (n : ℕ) :
-    ∀ᵐ y ∂spouseVectorLaw n, ∀ i, y i ∈ Icc (0 : ℝ) 1 := by
+    ∀ᵐ y ∂aH n, ∀ i, y i ∈ Icc (0 : ℝ) 1 := by
   rw [spouseVectorLaw_eq_restrict_volume]
   have hC : MeasurableSet (univ.pi fun _ : Fin n ↦ Icc (0 : ℝ) 1) :=
     (measurableSet_pi countable_univ).2 (Or.inl fun _ _ ↦ measurableSet_Icc)
@@ -1879,17 +1879,17 @@ private theorem ae_spouseVectorLaw_mem_unit (n : ℕ) :
 
 private theorem factorial_mul_femaleSpouse_near_le (n : ℕ) :
     (n.factorial : ℝ≥0∞) *
-      (∫⁻ y in {y : Fin n → ℝ | spouseVectorTotal y ≤ 1 / 2},
-        femaleSpouseStabilityDensity y ∂spouseVectorLaw n) ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ n) := by
-  let A := {y : Fin n → ℝ | spouseVectorTotal y ≤ 1 / 2}
-  let S := scoreSimplex n (1 / 2)
+      (∫⁻ y in {y : Fin n → ℝ | aA y ≤ 1 / 2},
+        aB y ∂aH n) ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ n) := by
+  let A := {y : Fin n → ℝ | aA y ≤ 1 / 2}
+  let S := aN n (1 / 2)
   have hA : MeasurableSet A :=
     measurableSet_le (measurable_spouseVectorTotal' n) measurable_const
   have hS : MeasurableSet S := measurableSet_scoreSimplex n _
-  have hbound : (∫⁻ y in A, femaleSpouseStabilityDensity y ∂spouseVectorLaw n) ≤ volume S := calc
-    _ = ∫⁻ y, A.indicator femaleSpouseStabilityDensity y ∂spouseVectorLaw n :=
+  have hbound : (∫⁻ y in A, aB y ∂aH n) ≤ volume S := calc
+    _ = ∫⁻ y, A.indicator aB y ∂aH n :=
       (lintegral_indicator hA _).symm
-    _ ≤ ∫⁻ y, S.indicator (fun _ ↦ 1) y ∂spouseVectorLaw n := by
+    _ ≤ ∫⁻ y, S.indicator (fun _ ↦ 1) y ∂aH n := by
       apply lintegral_mono_ae
       filter_upwards [ae_spouseVectorLaw_mem_unit n] with y hy
       by_cases h : y ∈ A
@@ -1901,7 +1901,7 @@ private theorem factorial_mul_femaleSpouse_near_le (n : ℕ) :
     _ ≤ ∫⁻ y, S.indicator (fun _ ↦ 1) y := lintegral_mono' (spouseVectorLaw_le_volume n) le_rfl
     _ = _ := lintegral_indicator_one hS
   refine (mul_le_mul_right hbound _).trans_eq ?_
-  change (n.factorial : ℝ≥0∞) * volume (scoreSimplex n (1 / 2)) = _
+  change (n.factorial : ℝ≥0∞) * volume (aN n (1 / 2)) = _
   rw [volume_scoreSimplex n (by norm_num), ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   congr 1
@@ -1910,19 +1910,19 @@ private theorem factorial_mul_femaleSpouse_near_le (n : ℕ) :
 private theorem factorial_mul_femaleSpouse_mid_le {n : ℕ} (hn : 0 < n)
     (L : ℝ) :
     (n.factorial : ℝ≥0∞) *
-      (∫⁻ y in {y : Fin n → ℝ | spouseVectorTotal y ∈ Ioc (1 / 2) L},
-        femaleSpouseStabilityDensity y ∂spouseVectorLaw n) ≤
+      (∫⁻ y in {y : Fin n → ℝ | aA y ∈ Ioc (1 / 2) L},
+        aB y ∂aH n) ≤
       ENNReal.ofReal (2 * (n : ℝ) * (Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L))) * L) := by
   let A := Ioc (1 / 2 : ℝ) L
-  let R : Set (Fin n → ℝ) := spouseVectorTotal ⁻¹' A
+  let R : Set (Fin n → ℝ) := aA ⁻¹' A
   let C := Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L))
   let g (s : ℝ) := ENNReal.ofReal (C / s ^ n)
-  let G (y : Fin n → ℝ) := A.indicator g (spouseVectorTotal y)
+  let G (y : Fin n → ℝ) := A.indicator g (aA y)
   have hA : MeasurableSet A := measurableSet_Ioc
   have hR : MeasurableSet R := hA.preimage (measurable_spouseVectorTotal' n)
   have hg : Measurable g := by unfold g; fun_prop
   have hG : Measurable G := (hg.indicator hA).comp (measurable_spouseVectorTotal' n)
-  have hsub : spouseVectorLaw n ≤ (volume : Measure (Fin n → ℝ)).restrict
+  have hsub : aH n ≤ (volume : Measure (Fin n → ℝ)).restrict
       {y | ∀ i, 0 ≤ y i} := by
     have hsubset : (univ.pi fun _ : Fin n ↦ Icc (0 : ℝ) 1) ⊆
         {y : Fin n → ℝ | ∀ i, 0 ≤ y i} := by
@@ -1931,15 +1931,15 @@ private theorem factorial_mul_femaleSpouse_mid_le {n : ℕ} (hn : 0 < n)
     rw [spouseVectorLaw_eq_restrict_volume]
     exact Measure.restrict_mono hsubset le_rfl
   have hbound :
-      (∫⁻ y in R, femaleSpouseStabilityDensity y ∂spouseVectorLaw n) ≤
-        ∫⁻ s in A, g s ∂spouseRadialLaw n := calc
-    _ = ∫⁻ y, R.indicator femaleSpouseStabilityDensity y ∂spouseVectorLaw n :=
+      (∫⁻ y in R, aB y ∂aH n) ≤
+        ∫⁻ s in A, g s ∂aL n := calc
+    _ = ∫⁻ y, R.indicator aB y ∂aH n :=
       (lintegral_indicator hR _).symm
-    _ ≤ ∫⁻ y, G y ∂spouseVectorLaw n := by
+    _ ≤ ∫⁻ y, G y ∂aH n := by
       apply lintegral_mono_ae
       filter_upwards [ae_spouseVectorLaw_mem_unit n] with y hy
-      by_cases h : spouseVectorTotal y ∈ A
-      · change R.indicator femaleSpouseStabilityDensity y ≤ A.indicator g (spouseVectorTotal y)
+      by_cases h : aA y ∈ A
+      · change R.indicator aB y ≤ A.indicator g (aA y)
         rw [indicator_of_mem (show y ∈ R from h), indicator_of_mem h]
         exact femaleSpouseStabilityDensity_le_smallCutoff hy
           ((by norm_num : (0 : ℝ) < 1 / 2).trans h.1) h.2
@@ -1950,46 +1950,46 @@ private theorem factorial_mul_femaleSpouse_mid_le {n : ℕ} (hn : 0 < n)
       rw [lintegral_spouseRadialAngular hn hG, ← lintegral_indicator hA]
       apply lintegral_congr
       intro s
-      have h_inner : (∫⁻ w, G (fun i ↦ s * w i) ∂spouseAngularLaw n) =
-          ∫⁻ _w, A.indicator g s ∂spouseAngularLaw n := by
+      have h_inner : (∫⁻ w, G (fun i ↦ s * w i) ∂aI n) =
+          ∫⁻ _w, A.indicator g s ∂aI n := by
         apply lintegral_congr_ae
         filter_upwards [ae_spouseAngularLaw hn] with w hw
-        have hsum : spouseVectorTotal (fun i ↦ s * w i) = s := by
-          rw [spouseVectorTotal, ← Finset.mul_sum, hw.2, mul_one]
-        change A.indicator g (spouseVectorTotal (fun i ↦ s * w i)) = A.indicator g s
+        have hsum : aA (fun i ↦ s * w i) = s := by
+          rw [aA, ← Finset.mul_sum, hw.2, mul_one]
+        change A.indicator g (aA (fun i ↦ s * w i)) = A.indicator g s
         rw [hsum]
       rw [h_inner, lintegral_const, measure_univ, mul_one]
   exact (mul_le_mul_right hbound _).trans (factorial_mul_radial_mid_le hn (by positivity))
 
 theorem sum_stable_smallSpouseTotal_le {n : ℕ} (hn : 0 < n) (L : ℝ) :
-    (∑ μ : Matching n, continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < L}) ≤
+    (∑ μ : Matching n, aC n
+      {x | aE x μ ∧ femaleSpouseTotal x μ < L}) ≤
       ENNReal.ofReal ((1 / 2 : ℝ) ^ n) +
         ENNReal.ofReal (2 * (n : ℝ) * (Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L))) * L) := by
-  let S := {y : Fin n → ℝ | spouseVectorTotal y < L}
-  let A := {y : Fin n → ℝ | spouseVectorTotal y ≤ 1 / 2}
-  let B := {y : Fin n → ℝ | spouseVectorTotal y ∈ Ioc (1 / 2) L}
+  let S := {y : Fin n → ℝ | aA y < L}
+  let A := {y : Fin n → ℝ | aA y ≤ 1 / 2}
+  let B := {y : Fin n → ℝ | aA y ∈ Ioc (1 / 2) L}
   have hS : MeasurableSet S := measurableSet_lt (measurable_spouseVectorTotal' n) measurable_const
   have hsub : S ⊆ A ∪ B := by
     intro y hy
-    rcases le_or_gt (spouseVectorTotal y) (1 / 2) with h | h
+    rcases le_or_gt (aA y) (1 / 2) with h | h
     · exact Or.inl h
-    · exact Or.inr ⟨h, (show spouseVectorTotal y < L from hy).le⟩
+    · exact Or.inr ⟨h, (show aA y < L from hy).le⟩
   have he (μ : Matching n) :
-      {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < L} =
-        {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ S} := by
+      {x | aE x μ ∧ femaleSpouseTotal x μ < L} =
+        {x | aE x μ ∧ aG μ x ∈ S} := by
     ext x
-    change (IsScoreStable x μ ∧ femaleSpouseTotal x μ < L) ↔
-      IsScoreStable x μ ∧ spouseVectorTotal (femaleSpouseByHusband μ x) < L
-    rw [femaleSpouseTotal_eq_sum_byHusband, spouseVectorTotal]
+    change (aE x μ ∧ femaleSpouseTotal x μ < L) ↔
+      aE x μ ∧ aA (aG μ x) < L
+    rw [femaleSpouseTotal_eq_sum_byHusband, aA]
   simp_rw [he, continuousScoreLaw_stable_and_femaleSpouse _ hS]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
   calc
     _ ≤ (n.factorial : ℝ≥0∞) *
-        ((∫⁻ y in A, femaleSpouseStabilityDensity y ∂spouseVectorLaw n) +
-          (∫⁻ y in B, femaleSpouseStabilityDensity y ∂spouseVectorLaw n)) :=
+        ((∫⁻ y in A, aB y ∂aH n) +
+          (∫⁻ y in B, aB y ∂aH n)) :=
       mul_le_mul_right ((lintegral_mono_set hsub).trans
-        (lintegral_union_le femaleSpouseStabilityDensity A B)) _
+        (lintegral_union_le aB A B)) _
     _ ≤ _ := by
       rw [mul_add]
       exact add_le_add (factorial_mul_femaleSpouse_near_le n)
@@ -1997,8 +1997,8 @@ theorem sum_stable_smallSpouseTotal_le {n : ℕ} (hn : 0 < n) (L : ℝ) :
 
 theorem eventually_sum_stable_smallSpouseTotalLog_le (p : ℝ) :
     ∀ᶠ n : ℕ in atTop,
-      (∑ μ : Matching n, continuousScoreLaw n
-        {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < (9 / 10 : ℝ) * Real.log n}) ≤
+      (∑ μ : Matching n, aC n
+        {x | aE x μ ∧ femaleSpouseTotal x μ < (9 / 10 : ℝ) * Real.log n}) ≤
         ENNReal.ofReal ((n : ℝ) ^ (-p)) := by
   have hcast : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have hnear : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ p * Real.exp (-(n : ℝ) / 2))
@@ -2098,16 +2098,16 @@ theorem eventually_expectedNumStableMatchings_le_meanUpper :
   have hnR : 2 ≤ (n : ℝ) := by exact_mod_cast hn
   have hscale : 1 ≤ (n : ℝ) * Real.log n :=
     one_le_mul_of_one_le_of_one_le (by linarith) (by linarith)
-  let A (μ : Matching n) : Set (ScoreProfile n) :=
-    {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < (9 / 10 : ℝ) * Real.log n}
-  let B (μ : Matching n) : Set (ScoreProfile n) :=
-    {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ}
-  have hcover (μ : Matching n) : {x | IsScoreStable x μ} ⊆ A μ ∪ B μ := by
+  let A (μ : Matching n) : Set (aJ n) :=
+    {x | aE x μ ∧ femaleSpouseTotal x μ < (9 / 10 : ℝ) * Real.log n}
+  let B (μ : Matching n) : Set (aJ n) :=
+    {x | aE x μ ∧ 2 ≤ femaleSpouseTotal x μ}
+  have hcover (μ : Matching n) : {x | aE x μ} ⊆ A μ ∪ B μ := by
     intro x hx
     rcases le_or_gt 2 (femaleSpouseTotal x μ) with h | h
     · exact Or.inr ⟨hx, h⟩
     · exact Or.inl ⟨hx, by linarith⟩
-  have hbulk : (∑ μ : Matching n, continuousScoreLaw n (B μ)) ≤
+  have hbulk : (∑ μ : Matching n, aC n (B μ)) ≤
       ENNReal.ofReal (Real.exp 2 * n * Real.log n) := by
     simpa [B] using sum_measure_scoreStable_and_femaleSpouseAngle_le hn
       (A := Set.univ) MeasurableSet.univ
@@ -2115,7 +2115,7 @@ theorem eventually_expectedNumStableMatchings_le_meanUpper :
     (zero_le_one.trans hscale))).mp
   rw [← sum_measure_scoreStable_eq_expected]
   calc
-    _ ≤ ∑ μ : Matching n, (continuousScoreLaw n (A μ) + continuousScoreLaw n (B μ)) :=
+    _ ≤ ∑ μ : Matching n, (aC n (A μ) + aC n (B μ)) :=
       Finset.sum_le_sum fun μ _ ↦ (measure_mono (hcover μ)).trans (measure_union_le _ _)
     _ ≤ ENNReal.ofReal 1 + ENNReal.ofReal (Real.exp 2 * n * Real.log n) := by
       rw [Finset.sum_add_distrib]

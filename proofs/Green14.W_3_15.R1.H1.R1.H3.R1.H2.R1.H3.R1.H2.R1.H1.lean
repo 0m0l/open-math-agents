@@ -17,16 +17,6 @@ lemma bit_up {a k i} : Bit (Nat.shiftLeft a k) i ↔ k ≤ i ∧ Bit a (i - k) :
   change (a <<< k).testBit i = true ↔ _
   simp [Bit, Nat.testBit_shiftLeft, decide_eq_true_eq]
 lemma shl_eq (a b : Nat) : Nat.shiftLeft a b = a * 2 ^ b := Nat.shiftLeft_eq a b
-lemma pow_dbl (n : Nat) : 2 ^ (512 * 2 ^ (n + 1)) = 2 ^ (512 * 2 ^ n) * 2 ^ (512 * 2 ^ n) := by
-  rw [Nat.pow_succ, Nat.mul_two, Nat.mul_add, Nat.pow_add]
-lemma testBit_lor' (a b i : Nat) : (Nat.lor a b).testBit i = (a.testBit i || b.testBit i) := by
-  change (a ||| b).testBit i = _; rw [Nat.testBit_lor]
-lemma testBit_land' (a b i : Nat) : (Nat.land a b).testBit i = (a.testBit i && b.testBit i) := by
-  change (a &&& b).testBit i = _; rw [Nat.testBit_land]
-lemma testBit_xor' (a b i : Nat) : (Nat.xor a b).testBit i = (a.testBit i != b.testBit i) := by
-  change (a ^^^ b).testBit i = _; simp [Nat.testBit_xor]
-lemma testBit_shl' (a k i : Nat) : (Nat.shiftLeft a k).testBit i = (decide (k ≤ i) && a.testBit (i - k)) := by
-  change (a <<< k).testBit i = _; rw [Nat.testBit_shiftLeft]
 def low (n : Nat) : Nat := Nat.sub (Nat.shiftLeft 1 n) 1
 @[simp] lemma bit_low {n i} : Bit (low n) i ↔ i < n := by
   change ((1 <<< n) - 1).testBit i = true ↔ _
@@ -419,34 +409,6 @@ lemma force15_sound {N : Nat} (hN : N ≤ 218) {c : Nat → Bool} {j g d b : Nat
   exact fact_or
     (force2_ok hN hj (by omega) hm2 hmb h2 fb)
     (force3_need_ok hN hj (by omega) (masked_shL1 hN) hmb h3 fb)
-def two15At (M u b d : Nat) : Nat :=
-  let d2 := 2 * d
-  let d4 := 4 * d
-  let d6 := 6 * d
-  let _d7 := 7 * d
-  let d8 := 8 * d
-  let b2 := Nat.land b (shR1 M d b)
-  let b3 := Nat.land b2 (shR1 M d2 b)
-  let b4 := Nat.land b2 (shR1 M d2 b2)
-  let b7 := Nat.land b4 (shR1 M d4 b3)
-  let b8 := Nat.land b4 (shR1 M d4 b4)
-  let u1 := Nat.lor (Nat.land u (shR1 M d b)) (Nat.land b (shR1 M d u))
-  let u2 := Nat.lor (Nat.land u1 (shR1 M d2 b2)) (Nat.land b2 (shR1 M d2 u1))
-  let u3 := Nat.lor (Nat.land u1 (shR1 M d2 b)) (Nat.land b2 (shR1 M d2 u))
-  let u4 := Nat.lor (Nat.land u2 (shR1 M d4 b4)) (Nat.land b4 (shR1 M d4 u2))
-  let u7 := Nat.lor (Nat.land u2 (shR1 M d4 b3)) (Nat.land b4 (shR1 M d4 u3))
-  let t1 := Nat.land u (shR1 M d u)
-  let t2 := Nat.lor (Nat.lor (Nat.land t1 (shR1 M d2 b2)) (Nat.land b2 (shR1 M d2 t1))) (Nat.land u1 (shR1 M d2 u1))
-  let t3 := Nat.lor (Nat.land t1 (shR1 M d2 b)) (Nat.land u1 (shR1 M d2 u))
-  let t4 := Nat.lor (Nat.lor (Nat.land t2 (shR1 M d4 b4)) (Nat.land b4 (shR1 M d4 t2))) (Nat.land u2 (shR1 M d4 u2))
-  let t7 := Nat.lor (Nat.lor (Nat.land t2 (shR1 M d4 b3)) (Nat.land b4 (shR1 M d4 t3))) (Nat.land u2 (shR1 M d4 u3))
-  let r2 := Nat.lor (Nat.lor (Nat.land t4 (shR1 M d8 b7)) (Nat.land b8 (shR1 M d8 t7))) (Nat.land u4 (shR1 M d8 u7))
-  let m1 := Nat.lor r2 (shL1 M d r2)
-  let m2 := Nat.lor m1 (shL1 M d2 m1)
-  let m4 := Nat.lor m2 (shL1 M d4 m2)
-  let m7 := Nat.lor (Nat.lor m2 (shL1 M d4 m1)) (shL1 M d6 r2)
-  let m8 := Nat.lor m4 (shL1 M d4 m4)
-  Nat.land u (Nat.lor m8 (shL1 M d8 m7))
 def gatherAcc (f : Nat → Nat) : Nat → Nat → Nat
   | 0, acc => acc
   | n + 1, acc => gatherAcc f n (Nat.lor acc (f (Nat.add n 1)))
@@ -458,14 +420,6 @@ lemma gatherAcc_fact {N c b j} {f : Nat → Nat} :
     gatherAcc_fact n (Nat.lor acc (f (n + 1)))
       (fun d hd1 hdn => hf d hd1 (Nat.le_succ_of_le hdn))
       (fact_or ha (hf (n + 1) (Nat.succ_pos n) (Nat.le_refl _)))
-lemma two15At_sub {M u b d i} (h : Bit (two15At M u b d) i) : Bit u i :=
-  (bit_and.mp h).1
-lemma gatherAcc_two15_sub {M u b n acc i} (hacc : Bit acc i → Bit u i)
-    (h : Bit (gatherAcc (fun d => two15At M u b d) n acc) i) : Bit u i := by
-  induction n generalizing acc with
-  | zero => exact hacc h
-  | succ n ih =>
-    apply ih (fun h' => (bit_or.mp h').elim hacc two15At_sub) h
 def step (M : Nat) (s : Nat × Nat) : Nat × Nat :=
   let b := Nat.land (gatherAcc (fun d => force3 M d s.1) 108 s.2) M
   let r := Nat.land (gatherAcc (fun d => force15 M d b) 15 s.1) M
@@ -522,147 +476,6 @@ lemma diffuse_bit : ∀ n m i, Bit (diffuse n m) i ↔ ∃ y < 2 ^ n, Bit m (i +
       · exact Or.inl ⟨y, hlt, h⟩
       · refine Or.inr ⟨y - 2 ^ n, by omega, ?_⟩
         rwa [Nat.add_assoc, Nat.add_sub_of_le (by omega)]
-lemma succ_testBit_uniq : ∀ (y n z : Nat), y < z →
-    (n + 1).testBit y = true → (n + 1).testBit z = n.testBit z
-  | 0, n, z, hz, hy => by
-    rcases z with _ | z'
-    · omega
-    · rcases Nat.mod_two_eq_zero_or_one n with hm | hm
-      · have hne : n = 2 * (n / 2) := by omega
-        have hdiv : (2 * (n / 2) + 1) / 2 = n / 2 := by omega
-        rw [hne]
-        simp [Nat.testBit_succ, hdiv]
-      · have hodd : n + 1 = 2 * (n / 2 + 1) := by omega
-        rw [hodd] at hy
-        simp [Nat.testBit_zero] at hy
-  | y + 1, n, z, hz, hy => by
-    rcases z with _ | z'
-    · omega
-    · by_cases heven : n % 2 = 0
-      · have hne : n = 2 * (n / 2) := by omega
-        have hdiv : (2 * (n / 2) + 1) / 2 = n / 2 := by omega
-        rw [hne]
-        simp [Nat.testBit_succ, hdiv]
-      · have hno : n = 2 * (n / 2) + 1 := by omega
-        have hsucc : n + 1 = 2 * (n / 2 + 1) := by omega
-        have hdiv1 : (2 * (n / 2) + 1) / 2 = n / 2 := by omega
-        have hdiv2 : (2 * (n / 2 + 1)) / 2 = n / 2 + 1 := by omega
-        rw [hsucc, hno] at hy ⊢
-        simp only [Nat.testBit_succ, hdiv1, hdiv2] at hy ⊢
-        exact succ_testBit_uniq y (n / 2) z' (by omega) hy
-lemma xor_sub_one_uniq {x xg y z : Nat} (hxg : 1 ≤ xg)
-    (hxy : ∀ i, Bit x i → Bit xg i) (hyz : y < z)
-    (hy : Bit (Nat.land x (Nat.xor xg (Nat.sub xg 1))) y)
-    (hz : Bit (Nat.land x (Nat.xor xg (Nat.sub xg 1))) z) : False := by
-  have hxgy : xg.testBit y = true := hxy y (bit_and.mp hy).1
-  have hxorz : (xg ^^^ (xg - 1)).testBit z = true := (bit_and.mp hz).2
-  rw [Nat.testBit_xor] at hxorz
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' hxg
-  rw [hn, show n + 1 - 1 = n by omega] at hxorz
-  rw [hn] at hxgy
-  have heq := succ_testBit_uniq y n z hyz hxgy
-  rw [heq] at hxorz
-  simp at hxorz
-lemma testBit_eq_zero_div (x i : Nat) : x.testBit i = (x / 2 ^ i).testBit 0 := by
-  simp [Nat.testBit, Nat.shiftRight_eq_div_pow]
-lemma testBit_zero_add_two_mul (x y : Nat) : (x + 2 * y).testBit 0 = x.testBit 0 := by
-  simp [Nat.testBit_zero]
-lemma eq_testBit_add_pow {S a b : Nat} (ha : a < 2 ^ S) :
-    a + b * 2 ^ S = Nat.lor a (Nat.shiftLeft b S) := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  rw [testBit_lor', testBit_shl']
-  by_cases hi : i < S
-  · simp only [Nat.not_le_of_gt hi, decide_false, Bool.false_and, Bool.or_false]
-    have hpowS : 2 ^ S = 2 ^ (S - i) * 2 ^ i := by rw [← Nat.pow_add, Nat.sub_add_cancel (by omega)]
-    have hdiv : (a + b * 2 ^ S) / 2 ^ i = a / 2 ^ i + b * 2 ^ (S - i) := by
-      rw [hpowS, ← Nat.mul_assoc, Nat.add_mul_div_right _ _ (Nat.two_pow_pos _)]
-    have hpow : 2 ^ (S - i) = 2 * 2 ^ (S - i - 1) := by
-      calc 2 ^ (S - i) = 2 ^ (1 + (S - i - 1)) := by congr 1; omega
-        _ = 2 * 2 ^ (S - i - 1) := by rw [Nat.pow_add, Nat.pow_one]
-    rw [testBit_eq_zero_div (a + b * 2 ^ S), testBit_eq_zero_div a, hdiv, hpow,
-        Nat.mul_left_comm b 2 _, testBit_zero_add_two_mul]
-  · have hle : S ≤ i := by omega
-    have hzero : a.testBit i = false := Nat.testBit_lt_two_pow (lt_of_lt_of_le ha (Nat.pow_le_pow_right (by decide) hle))
-    simp only [hle, decide_true, Bool.true_and, hzero, Bool.false_or]
-    have hdivS : (a + b * 2 ^ S) / 2 ^ S = b := by
-      rw [Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt ha, Nat.zero_add]
-    rw [testBit_eq_zero_div (a + b * 2 ^ S), testBit_eq_zero_div b]
-    conv_lhs => rw [show i = S + (i - S) by omega, Nat.pow_add, ← Nat.div_div_eq_div_mul, hdivS]
-lemma lor_split {S a1 a2 b1 b2 : Nat} (ha1 : a1 < 2 ^ S) (hb1 : b1 < 2 ^ S) :
-    Nat.lor (a1 + a2 * 2 ^ S) (b1 + b2 * 2 ^ S) = Nat.lor a1 b1 + Nat.lor a2 b2 * 2 ^ S := by
-  have hor_lt : Nat.lor a1 b1 < 2 ^ S := Nat.or_lt_two_pow ha1 hb1
-  rw [eq_testBit_add_pow ha1, eq_testBit_add_pow hb1, eq_testBit_add_pow hor_lt]
-  apply Nat.eq_of_testBit_eq
-  intro i
-  simp only [testBit_lor', testBit_shl']
-  by_cases hi : S ≤ i <;> simp [hi, Bool.or_assoc, Bool.or_left_comm]
-lemma land_split {S a1 a2 b1 b2 : Nat} (ha1 : a1 < 2 ^ S) (hb1 : b1 < 2 ^ S) :
-    Nat.land (a1 + a2 * 2 ^ S) (b1 + b2 * 2 ^ S) = Nat.land a1 b1 + Nat.land a2 b2 * 2 ^ S := by
-  have hand_lt : Nat.land a1 b1 < 2 ^ S := lt_of_le_of_lt Nat.and_le_left ha1
-  rw [eq_testBit_add_pow ha1, eq_testBit_add_pow hb1, eq_testBit_add_pow hand_lt]
-  apply Nat.eq_of_testBit_eq
-  intro i
-  simp only [testBit_land', testBit_lor', testBit_shl']
-  by_cases hi : S ≤ i
-  · have h1 : a1.testBit i = false := Nat.testBit_lt_two_pow (lt_of_lt_of_le ha1 (Nat.pow_le_pow_right (by decide) hi))
-    have h2 : b1.testBit i = false := Nat.testBit_lt_two_pow (lt_of_lt_of_le hb1 (Nat.pow_le_pow_right (by decide) hi))
-    simp [hi, h1, h2]
-  · simp [hi]
-lemma xor_split {S a1 a2 b1 b2 : Nat} (ha1 : a1 < 2 ^ S) (hb1 : b1 < 2 ^ S) :
-    Nat.xor (a1 + a2 * 2 ^ S) (b1 + b2 * 2 ^ S) = Nat.xor a1 b1 + Nat.xor a2 b2 * 2 ^ S := by
-  have hxor_lt : Nat.xor a1 b1 < 2 ^ S := Nat.xor_lt_two_pow ha1 hb1
-  rw [eq_testBit_add_pow ha1, eq_testBit_add_pow hb1, eq_testBit_add_pow hxor_lt]
-  apply Nat.eq_of_testBit_eq
-  intro i
-  simp only [testBit_xor', testBit_lor', testBit_shl']
-  by_cases hi : S ≤ i
-  · have h1 : a1.testBit i = false := Nat.testBit_lt_two_pow (lt_of_lt_of_le ha1 (Nat.pow_le_pow_right (by decide) hi))
-    have h2 : b1.testBit i = false := Nat.testBit_lt_two_pow (lt_of_lt_of_le hb1 (Nat.pow_le_pow_right (by decide) hi))
-    simp [hi, h1, h2]
-  · simp [hi]
-lemma sub_split {K a1 a2 b1 b2 : Nat} (hle1 : b1 ≤ a1) (hle2 : b2 ≤ a2) :
-    Nat.sub (a1 + a2 * K) (b1 + b2 * K) = Nat.sub a1 b1 + Nat.sub a2 b2 * K := by
-  change (a1 + a2 * K) - (b1 + b2 * K) = (a1 - b1) + (a2 - b2) * K
-  zify [hle1, hle2, show b1 + b2 * K ≤ a1 + a2 * K by exact Nat.add_le_add hle1 (Nat.mul_le_mul_right K hle2)]
-  ring
-lemma le_lor_right (x b : Nat) : b ≤ Nat.lor x b := by
-  induction b using Nat.strongRecOn generalizing x with
-  | ind b ih =>
-    by_cases hb0 : b = 0
-    · subst hb0; exact Nat.zero_le _
-    · have hdiv : (Nat.lor x b) / 2 = Nat.lor (x / 2) (b / 2) := by
-        apply Nat.eq_of_testBit_eq; intro i
-        rw [← Nat.testBit_succ, testBit_lor', testBit_lor', Nat.testBit_succ, Nat.testBit_succ]
-      have hmod_le : b % 2 ≤ (Nat.lor x b) % 2 := by
-        rcases Nat.mod_two_eq_zero_or_one b with hbm | hbm
-        · omega
-        · have h0 : b.testBit 0 = true := by simp [Nat.testBit_zero, hbm]
-          have h0' : (Nat.lor x b).testBit 0 = true := by rw [testBit_lor', h0, Bool.or_true]
-          have hm1 : (Nat.lor x b) % 2 = 1 := by
-            rw [Nat.testBit_zero] at h0'
-            exact of_decide_eq_true h0'
-          omega
-      have hrec := ih (b / 2) (Nat.div_lt_self (Nat.pos_of_ne_zero hb0) (by decide)) (x / 2)
-      omega
-lemma tiles_one_le_guard (n : Nat) : tiles n 1 ≤ tiles n (Nat.shiftLeft 1 218) := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    rw [tiles, tiles, tiles_shift_eq]
-    have h1 : tiles n 1 < 2 ^ (512 * 2 ^ n) := tiles_bound n (Nat.one_lt_two_pow (by decide))
-    have h2 : tiles n (Nat.shiftLeft 1 218) < 2 ^ (512 * 2 ^ n) :=
-      tiles_bound n (by rw [shl_eq, one_mul]; exact Nat.pow_lt_pow_right (by decide) (by decide))
-    rw [show Nat.lor (tiles n 1) (Nat.shiftLeft (tiles n 1) (512 * 2 ^ n)) =
-      tiles n 1 + tiles n 1 * 2 ^ (512 * 2 ^ n) from (eq_testBit_add_pow h1).symm]
-    rw [show Nat.lor (tiles n (Nat.shiftLeft 1 218)) (Nat.shiftLeft (tiles n (Nat.shiftLeft 1 218)) (512 * 2 ^ n)) =
-      tiles n (Nat.shiftLeft 1 218) + tiles n (Nat.shiftLeft 1 218) * 2 ^ (512 * 2 ^ n) from
-        (eq_testBit_add_pow h2).symm]
-    exact Nat.add_le_add ih (Nat.mul_le_mul_right _ ih)
-def firstPerLane (g _M x : Nat) : Nat :=
-  let guard := tiles g (Nat.shiftLeft 1 218)
-  let xg := Nat.lor x guard
-  Nat.land x (Nat.xor xg (Nat.sub xg (tiles g 1)))
 structure Block where
   size : Nat
   red : Nat

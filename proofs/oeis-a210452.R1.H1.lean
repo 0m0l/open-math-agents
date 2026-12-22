@@ -1,336 +1,208 @@
 import OMAReductions.R_oeis_a210452_R1
+import Mathlib
 
-namespace OMA.P_oeis_a210452_R1_H1
+/-! Step H1 of oeis-a210452.R1: for `4 < n ≤ 1000` some `k < n` has `k - 1`, `k + 1` prime and
+`k`, `k n` practical. For each `n` the file gives `k`. Primality is checked by trial division
+(`isPB`, sound by `Nat.prime_def_le_sqrt`). Practicality is checked with no data: the divisor list
+of `q` is computed as the divisors up to `√q` followed by their cofactors above `√q` (`divList`,
+complete since a divisor above `√q` has its cofactor below), and each divisor must be at most one
+plus the sum of the earlier ones (`condOk`), which gives every `k ≤ σ(q)` as a sum of distinct
+divisors (`reach_gen`). -/
+
+namespace OMA.A210452H1
 
 open OMA.S_oeis_a210452
 
-private lemma practical_one : Practical 1 := by
-  refine ⟨by omega, fun k hk => ?_⟩
-  have h1 : (∑ d ∈ (1 : ℕ).divisors, d) = 1 := by decide
-  rw [h1] at hk
-  interval_cases k
-  · exact ⟨∅, Finset.empty_subset _, by simp⟩
-  · exact ⟨{1}, by simp, by simp⟩
+def isPB (n : ℕ) : Bool :=
+  decide (2 ≤ n) && (List.range' 2 (Nat.sqrt n - 1)).all (fun d => n % d != 0)
 
-private lemma sigma_dvd_le {a b : ℕ} (hb : b ≠ 0) (hdvd : a ∣ b) :
-    ∑ d ∈ a.divisors, d ≤ ∑ d ∈ b.divisors, d := by
-  refine Finset.sum_le_sum_of_subset fun d hd => ?_
-  exact Nat.mem_divisors.mpr ⟨dvd_trans (Nat.dvd_of_mem_divisors hd) hdvd, hb⟩
+theorem isPB_sound (n : ℕ) (h : isPB n = true) : n.Prime := by
+  rw [Nat.prime_def_le_sqrt]
+  simp only [isPB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
+    bne_iff_ne, ne_eq] at h
+  obtain ⟨h2, h⟩ := h
+  exact ⟨h2, fun m hm hms hdvd => h m ⟨hm, by omega⟩ (Nat.mod_eq_zero_of_dvd hdvd)⟩
 
-/-- If `m` is practical and `p` is a prime with `¬ p ∣ m` and `p ≤ σ(m) + 1`,
-then `m * p ^ e` is practical for every `e : ℕ`. -/
-private lemma practical_mul_prime_pow {m p : ℕ} (hm : Practical m) (hp : p.Prime)
-    (hndvd : ¬ p ∣ m) (hle : p ≤ (∑ d ∈ m.divisors, d) + 1) :
-    ∀ e : ℕ, Practical (m * p ^ e) := by
-  have hcop : ∀ e, Nat.Coprime m (p ^ e) := fun e =>
-    ((Nat.Prime.coprime_iff_not_dvd hp).mpr hndvd).symm.pow_right e
-  have hsig : ∀ e, ∑ d ∈ (m * p ^ e).divisors, d =
-      (∑ d ∈ m.divisors, d) * ∑ i ∈ Finset.range (e + 1), p ^ i := by
-    intro e
-    have h1 : ∑ d ∈ (m * p ^ e).divisors, d =
-        (∑ d ∈ m.divisors, d) * (∑ d ∈ (p ^ e).divisors, d) := by
-      have hm1 := ArithmeticFunction.isMultiplicative_sigma (k := 1)
-      have h2 := hm1.map_mul_of_coprime (hcop e)
-      simpa only [ArithmeticFunction.sigma_one_apply] using h2
-    rw [h1, Nat.divisors_prime_pow hp, Finset.sum_map, Function.Embedding.coeFn_mk]
-  have hstep : ∀ e, ∀ k ≤ (∑ d ∈ m.divisors, d) * ∑ i ∈ Finset.range (e + 1), p ^ i,
-      ∃ s : Finset ℕ, s ⊆ (m * p ^ e).divisors ∧ ∑ d ∈ s, d = k := by
-    intro e
-    induction e with
-    | zero =>
+def condOk : ℕ → List ℕ → Bool
+  | _, [] => true
+  | S, d :: ds => decide (d ≤ S + 1) && condOk (S + d) ds
+
+theorem reach_gen : ∀ (l : List ℕ) (S : ℕ) (T : Finset ℕ),
+    (∀ k ≤ S, ∃ s ⊆ T, ∑ d ∈ s, d = k) → (∀ d ∈ l, d ∉ T) → l.Nodup → condOk S l = true →
+    ∀ k ≤ S + l.sum, ∃ s ⊆ T ∪ l.toFinset, ∑ d ∈ s, d = k := by
+  intro l
+  induction l with
+  | nil =>
+    intro S T hT _ _ _ k hk
+    obtain ⟨s, hs, hsum⟩ := hT k (by simpa using hk)
+    exact ⟨s, by simpa using hs, hsum⟩
+  | cons d ds ih =>
+    intro S T hT hdis hnd hc k hk
+    simp only [condOk, Bool.and_eq_true, decide_eq_true_eq] at hc
+    obtain ⟨hd, hc⟩ := hc
+    rw [List.nodup_cons] at hnd
+    have hT' : ∀ k ≤ S + d, ∃ s ⊆ insert d T, ∑ x ∈ s, x = k := by
       intro k hk
-      simp at hk ⊢
-      exact hm.2 k hk
-    | succ e ih =>
-      intro k hk
-      set S := ∑ d ∈ m.divisors, d
-      set G := ∑ i ∈ Finset.range (e + 1), p ^ i
-      have hG_succ : ∑ i ∈ Finset.range (e + 2), p ^ i = 1 + p * G := by
-        rw [Finset.sum_range_succ', pow_zero, add_comm]
-        congr 1
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => by rw [pow_succ']
-      rw [hG_succ] at hk
-      have hp_pos : 0 < p := hp.pos
-      have hex : ∃ q r : ℕ, q ≤ S * G ∧ r ≤ S ∧ k = r + p * q := by
-        by_cases hsmall : k ≤ S
-        · exact ⟨0, k, Nat.zero_le _, hsmall, by omega⟩
-        · let q := min (S * G) ((k - S + p - 1) / p)
-          have hq_le : q ≤ S * G := min_le_left _ _
-          have hdiv_ge : k - S ≤ p * ((k - S + p - 1) / p) := by
-            have h1 := Nat.div_add_mod (k - S + p - 1) p
-            have h2 := Nat.mod_lt (k - S + p - 1) hp_pos
-            omega
-          have hdiv_le : p * ((k - S + p - 1) / p) ≤ k := by
-            have h1 := Nat.div_add_mod (k - S + p - 1) p
-            omega
-          have hpq_le : p * q ≤ k := by
-            by_cases hmin : S * G ≤ (k - S + p - 1) / p
-            · have : q = S * G := min_eq_left hmin
-              rw [this]
-              have : p * (S * G) ≤ p * ((k - S + p - 1) / p) := Nat.mul_le_mul_left p hmin
-              omega
-            · have : q = (k - S + p - 1) / p := min_eq_right (by omega)
-              rw [this]; exact hdiv_le
-          have hr_le : k - p * q ≤ S := by
-            by_cases hmin : S * G ≤ (k - S + p - 1) / p
-            · have : q = S * G := min_eq_left hmin
-              rw [this]
-              have : S * (1 + p * G) = S + p * (S * G) := by ring
-              omega
-            · have : q = (k - S + p - 1) / p := min_eq_right (by omega)
-              rw [this]; omega
-          exact ⟨q, k - p * q, hq_le, hr_le, by omega⟩
-      obtain ⟨q, r, hq_le, hr_le, rfl⟩ := hex
-      obtain ⟨sr, hsr_sub, hsr_sum⟩ := hm.2 r hr_le
-      obtain ⟨sq, hsq_sub, hsq_sum⟩ := ih q hq_le
-      let sq' := sq.image (· * p)
-      have hdisj : Disjoint sr sq' := by
-        rw [Finset.disjoint_left]
-        intro x hxr hxq
-        rw [Finset.mem_image] at hxq
-        obtain ⟨y, _, rfl⟩ := hxq
-        have hx_dvd : y * p ∣ m := Nat.dvd_of_mem_divisors (hsr_sub hxr)
-        exact hndvd (dvd_trans (dvd_mul_left p y) hx_dvd)
-      refine ⟨sr ∪ sq', ?_, ?_⟩
-      · intro x hx
-        rw [Finset.mem_union] at hx
-        rcases hx with hxr | hxq
-        · have hd := Nat.dvd_of_mem_divisors (hsr_sub hxr)
-          exact Nat.mem_divisors.mpr ⟨dvd_trans hd (dvd_mul_right m _),
-            mul_ne_zero (by have := hm.1; omega) (pow_ne_zero _ hp.ne_zero)⟩
-        · rw [Finset.mem_image] at hxq
-          obtain ⟨y, hy, rfl⟩ := hxq
-          have hd := Nat.dvd_of_mem_divisors (hsq_sub hy)
-          have hmul : y * p ∣ m * p ^ (e + 1) := by
-            rw [pow_succ, ← mul_assoc]
-            exact mul_dvd_mul_right hd p
-          exact Nat.mem_divisors.mpr ⟨hmul,
-            mul_ne_zero (by have := hm.1; omega) (pow_ne_zero _ hp.ne_zero)⟩
-      · rw [Finset.sum_union hdisj, hsr_sum]
-        have hinj : Set.InjOn (· * p) (sq : Set ℕ) := fun a _ b _ h => Nat.eq_of_mul_eq_mul_right hp_pos h
-        rw [Finset.sum_image hinj, ← Finset.sum_mul, hsq_sum, mul_comm]
-  intro e
-  refine ⟨Nat.mul_pos hm.1 (pow_pos hp.pos e), fun k hk => ?_⟩
-  rw [hsig e] at hk
-  exact hstep e k hk
-
-/-- If `m` is practical and `r` is coprime to `m` with `r ≤ σ(m) + 1`, then `m * r` is practical. -/
-private lemma practical_mul_coprime {m : ℕ} (hm : Practical m) :
-    ∀ r : ℕ, 0 < r → Nat.Coprime m r → r ≤ (∑ d ∈ m.divisors, d) + 1 → Practical (m * r) := by
-  intro r
-  induction r using Nat.strong_induction_on generalizing m with
-  | h r ih =>
-    intro hr hcop hle
-    by_cases h1 : r = 1
-    · subst h1; simpa using hm
-    · set p := r.minFac
-      have hp : p.Prime := Nat.minFac_prime h1
-      have hp_dvd : p ∣ r := Nat.minFac_dvd r
-      set b := r.factorization p
-      have hb_pos : 0 < b := Nat.Prime.factorization_pos_of_dvd hp (by omega) hp_dvd
-      have hpb_dvd : p ^ b ∣ r := Nat.ordProj_dvd r p
-      set r0 := r / p ^ b
-      have hr_eq : r = p ^ b * r0 := by rw [mul_comm]; exact (Nat.div_mul_cancel hpb_dvd).symm
-      have hr0_pos : 0 < r0 := Nat.div_pos (Nat.le_of_dvd hr hpb_dvd) (pow_pos hp.pos b)
-      have hr0_lt : r0 < r := by
-        have hp2 : 2 ≤ p := hp.two_le
-        have hpb2 : 2 ≤ p ^ b := le_trans hp2 (Nat.le_self_pow (by omega) p)
-        have : 2 * r0 ≤ p ^ b * r0 := Nat.mul_le_mul_right r0 hpb2
+      by_cases hkS : k ≤ S
+      · obtain ⟨s, hs, hsum⟩ := hT k hkS
+        exact ⟨s, hs.trans (Finset.subset_insert _ _), hsum⟩
+      · obtain ⟨s, hs, hsum⟩ := hT (k - d) (by omega)
+        have hdn : d ∉ s := fun h => hdis d List.mem_cons_self (hs h)
+        refine ⟨insert d s, Finset.insert_subset_insert _ hs, ?_⟩
+        rw [Finset.sum_insert hdn, hsum]
         omega
-      have hndvd_m : ¬ p ∣ m := fun hpm => by
-        have h1' := Nat.dvd_gcd hpm hp_dvd
-        rw [hcop.gcd_eq_one] at h1'
-        have := hp.two_le; have := Nat.le_of_dvd (by omega) h1'; omega
-      have hp_le : p ≤ (∑ d ∈ m.divisors, d) + 1 := le_trans (Nat.le_of_dvd hr hp_dvd) hle
-      have hm' : Practical (m * p ^ b) := practical_mul_prime_pow hm hp hndvd_m hp_le b
-      have hndvd_r0 : ¬ p ∣ r0 := Nat.not_dvd_ordCompl hp (by omega)
-      have hcop' : Nat.Coprime (m * p ^ b) r0 := by
-        refine Nat.Coprime.mul_left ?_ ?_
-        · exact hcop.coprime_dvd_right (by rw [hr_eq]; exact dvd_mul_left r0 _)
-        · exact ((Nat.Prime.coprime_iff_not_dvd hp).mpr hndvd_r0).pow_left b
-      have hsig_le : ∑ d ∈ m.divisors, d ≤ ∑ d ∈ (m * p ^ b).divisors, d :=
-        sigma_dvd_le (by have := hm'.1; omega) (dvd_mul_right m _)
-      have hr0_le : r0 ≤ (∑ d ∈ (m * p ^ b).divisors, d) + 1 :=
-        le_trans (le_of_lt hr0_lt) (le_trans hle (by omega))
-      rw [hr_eq, ← mul_assoc]
-      exact ih r0 hr0_lt hm' hr0_pos hcop' hr0_le
+    have hdis' : ∀ x ∈ ds, x ∉ insert d T := by
+      intro x hx hxT
+      rcases Finset.mem_insert.mp hxT with rfl | hxT
+      · exact hnd.1 hx
+      · exact hdis x (List.mem_cons_of_mem _ hx) hxT
+    obtain ⟨s, hs, hsum⟩ := ih (S + d) (insert d T) hT' hdis' hnd.2 hc k
+      (by simp only [List.sum_cons] at hk; omega)
+    refine ⟨s, ?_, hsum⟩
+    intro x hx
+    have := hs hx
+    simp only [Finset.mem_union, Finset.mem_insert, List.mem_toFinset, List.mem_cons] at this ⊢
+    tauto
 
-private lemma practical_pow2 (a : ℕ) : Practical (2 ^ a) := by
-  simpa using practical_mul_prime_pow practical_one Nat.prime_two (by decide) (by decide) a
+/-- Divisors of `q` up to `√q`. -/
+def small (q : ℕ) : List ℕ := (List.range' 1 (Nat.sqrt q)).filter (fun d => q % d == 0)
 
-private lemma practical_2_3 {a b : ℕ} (ha : 1 ≤ a) : Practical (2 ^ a * 3 ^ b) := by
-  have hsig : 2 ≤ ∑ d ∈ (2 ^ a).divisors, d := by
-    have h2 : 2 ∣ 2 ^ a := dvd_pow_self 2 (by omega)
-    have h1 : (∑ d ∈ (2 : ℕ).divisors, d) ≤ ∑ d ∈ (2 ^ a).divisors, d :=
-      sigma_dvd_le (pow_ne_zero a (by omega)) h2
-    have : (∑ d ∈ (2 : ℕ).divisors, d) = 3 := by decide
-    omega
-  have hndvd : ¬ 3 ∣ 2 ^ a := fun h => by
-    have := Nat.prime_three.dvd_of_dvd_pow h; omega
-  exact practical_mul_prime_pow (practical_pow2 a) Nat.prime_three hndvd (by omega) b
+/-- All divisors of `q`: those up to `√q`, then their cofactors above `√q`. -/
+def divList (q : ℕ) : List ℕ :=
+  small q ++ ((small q).reverse.map (fun e => q / e)).filter (fun x => Nat.sqrt q < x)
 
-private lemma practical_2_3_5 {a b c : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
-    Practical (2 ^ a * 3 ^ b * 5 ^ c) := by
-  have h6 : 6 ∣ 2 ^ a * 3 ^ b := mul_dvd_mul (dvd_pow_self 2 (by omega)) (dvd_pow_self 3 (by omega))
-  have hsig : 12 ≤ ∑ d ∈ (2 ^ a * 3 ^ b).divisors, d := by
-    have h1 := sigma_dvd_le (mul_ne_zero (pow_ne_zero a (by omega)) (pow_ne_zero b (by omega))) h6
-    have : (∑ d ∈ (6 : ℕ).divisors, d) = 12 := by decide
-    omega
-  have hndvd : ¬ 5 ∣ 2 ^ a * 3 ^ b := fun h => by
-    rcases (by decide : Nat.Prime 5).dvd_mul.mp h with h2 | h3
-    · have := (by decide : Nat.Prime 5).dvd_of_dvd_pow h2; omega
-    · have := (by decide : Nat.Prime 5).dvd_of_dvd_pow h3; omega
-  exact practical_mul_prime_pow (practical_2_3 ha) (by decide) hndvd (by omega) c
+theorem mem_small (q d : ℕ) : d ∈ small q ↔ 0 < d ∧ d ≤ Nat.sqrt q ∧ q % d = 0 := by
+  simp only [small, List.mem_filter, List.mem_range'_1, beq_iff_eq]
+  constructor
+  · rintro ⟨h1, h2⟩; exact ⟨by omega, by omega, h2⟩
+  · rintro ⟨h1, h2, h3⟩; exact ⟨⟨by omega, by omega⟩, h3⟩
 
-private lemma practical_2_3_5_7 {a b c d : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) (hc : 1 ≤ c) :
-    Practical (2 ^ a * 3 ^ b * 5 ^ c * 7 ^ d) := by
-  have h30 : 30 ∣ 2 ^ a * 3 ^ b * 5 ^ c := by
-    have h1 : 6 ∣ 2 ^ a * 3 ^ b := mul_dvd_mul (dvd_pow_self 2 (by omega)) (dvd_pow_self 3 (by omega))
-    exact mul_dvd_mul h1 (dvd_pow_self 5 (by omega))
-  have hsig : 72 ≤ ∑ x ∈ (2 ^ a * 3 ^ b * 5 ^ c).divisors, x := by
-    have h1 := sigma_dvd_le (mul_ne_zero (mul_ne_zero (pow_ne_zero a (by omega)) (pow_ne_zero b (by omega))) (pow_ne_zero c (by omega))) h30
-    have : (∑ x ∈ (30 : ℕ).divisors, x) = 72 := by decide
-    omega
-  have hndvd : ¬ 7 ∣ 2 ^ a * 3 ^ b * 5 ^ c := fun h => by
-    rcases (by decide : Nat.Prime 7).dvd_mul.mp h with h23 | h5
-    · rcases (by decide : Nat.Prime 7).dvd_mul.mp h23 with h2 | h3
-      · have := (by decide : Nat.Prime 7).dvd_of_dvd_pow h2; omega
-      · have := (by decide : Nat.Prime 7).dvd_of_dvd_pow h3; omega
-    · have := (by decide : Nat.Prime 7).dvd_of_dvd_pow h5; omega
-  exact practical_mul_prime_pow (practical_2_3_5 ha hb) (by decide) hndvd (by omega) d
+theorem mem_divList (q d : ℕ) (hq : 0 < q) : d ∈ divList q ↔ d ∣ q := by
+  simp only [divList, List.mem_append, List.mem_filter, List.mem_map, List.mem_reverse,
+    decide_eq_true_eq, mem_small]
+  constructor
+  · rintro (⟨_, _, h⟩ | ⟨⟨e, ⟨_, _, he⟩, rfl⟩, _⟩)
+    · exact Nat.dvd_of_mod_eq_zero h
+    · exact Nat.div_dvd_of_dvd (Nat.dvd_of_mod_eq_zero he)
+  · intro hd
+    have hd0 : 0 < d := Nat.pos_of_dvd_of_pos hd hq
+    by_cases hds : d ≤ Nat.sqrt q
+    · exact Or.inl ⟨hd0, hds, Nat.mod_eq_zero_of_dvd hd⟩
+    · right
+      obtain ⟨e, he⟩ := hd
+      have he0 : 0 < e := Nat.pos_of_ne_zero (by rintro rfl; simp at he; omega)
+      have hes : e ≤ Nat.sqrt q := by
+        by_contra hc
+        have h1 : q < (Nat.sqrt q + 1) * (Nat.sqrt q + 1) := Nat.lt_succ_sqrt q
+        have h2 : (Nat.sqrt q + 1) * (Nat.sqrt q + 1) ≤ d * e :=
+          Nat.mul_le_mul (by omega) (by omega)
+        rw [← he] at h2
+        omega
+      refine ⟨⟨e, ⟨he0, hes, Nat.mod_eq_zero_of_dvd ⟨d, by rw [he, Nat.mul_comm]⟩⟩, ?_⟩, by omega⟩
+      rw [he, Nat.mul_div_cancel _ he0]
 
-private lemma split_2357 (n : ℕ) (hn : 0 < n) :
-    ∃ a b c d r : ℕ, n = 2 ^ a * 3 ^ b * 5 ^ c * 7 ^ d * r ∧ 0 < r ∧ r ≤ n ∧
-      ¬ 2 ∣ r ∧ ¬ 3 ∣ r ∧ ¬ 5 ∣ r ∧ ¬ 7 ∣ r := by
-  set a := n.factorization 2
-  set n1 := n / 2 ^ a
-  have h1 : n = 2 ^ a * n1 := by rw [mul_comm]; exact (Nat.div_mul_cancel (Nat.ordProj_dvd n 2)).symm
-  have hn1 : 0 < n1 := Nat.div_pos (Nat.le_of_dvd hn (Nat.ordProj_dvd n 2)) (pow_pos (by omega) a)
-  have hnd2 : ¬ 2 ∣ n1 := Nat.not_dvd_ordCompl Nat.prime_two (by omega)
-  set b := n1.factorization 3
-  set n2 := n1 / 3 ^ b
-  have h2 : n1 = 3 ^ b * n2 := by rw [mul_comm]; exact (Nat.div_mul_cancel (Nat.ordProj_dvd n1 3)).symm
-  have hn2 : 0 < n2 := Nat.div_pos (Nat.le_of_dvd hn1 (Nat.ordProj_dvd n1 3)) (pow_pos (by omega) b)
-  have hnd3 : ¬ 3 ∣ n2 := Nat.not_dvd_ordCompl Nat.prime_three (by omega)
-  set c := n2.factorization 5
-  set n3 := n2 / 5 ^ c
-  have h3 : n2 = 5 ^ c * n3 := by rw [mul_comm]; exact (Nat.div_mul_cancel (Nat.ordProj_dvd n2 5)).symm
-  have hn3 : 0 < n3 := Nat.div_pos (Nat.le_of_dvd hn2 (Nat.ordProj_dvd n2 5)) (pow_pos (by omega) c)
-  have hnd5 : ¬ 5 ∣ n3 := Nat.not_dvd_ordCompl (by decide) (by omega)
-  set d := n3.factorization 7
-  set r := n3 / 7 ^ d
-  have h4 : n3 = 7 ^ d * r := by rw [mul_comm]; exact (Nat.div_mul_cancel (Nat.ordProj_dvd n3 7)).symm
-  have hr : 0 < r := Nat.div_pos (Nat.le_of_dvd hn3 (Nat.ordProj_dvd n3 7)) (pow_pos (by omega) d)
-  have hnd7 : ¬ 7 ∣ r := Nat.not_dvd_ordCompl (by decide) (by omega)
-  have heq : n = 2 ^ a * 3 ^ b * 5 ^ c * 7 ^ d * r := by
-    rw [h1, h2, h3, h4]; ring
-  have hr_le : r ≤ n := Nat.le_of_dvd hn (by rw [heq]; exact dvd_mul_left r _)
-  refine ⟨a, b, c, d, r, heq, hr, hr_le, ?_, ?_, ?_, hnd7⟩
-  · exact fun hd => hnd2 (dvd_trans hd (by rw [h2, h3, h4]; exact ⟨3 ^ b * 5 ^ c * 7 ^ d, by ring⟩))
-  · exact fun hd => hnd3 (dvd_trans hd (by rw [h3, h4]; exact ⟨5 ^ c * 7 ^ d, by ring⟩))
-  · exact fun hd => hnd5 (dvd_trans hd (by rw [h4]; exact dvd_mul_left r _))
+/-- Practicality test with no data: the divisor list is computed. -/
+def pc (q : ℕ) : Bool :=
+  decide (0 < q) && decide (divList q).Nodup && condOk 0 (divList q)
 
-private lemma coprime_2357 {a b c d r : ℕ} (h2 : ¬ 2 ∣ r) (h3 : ¬ 3 ∣ r) (h5 : ¬ 5 ∣ r) (h7 : ¬ 7 ∣ r) :
-    Nat.Coprime (2 ^ a * 3 ^ b * 5 ^ c * 7 ^ d) r := by
-  refine Nat.Coprime.mul_left (Nat.Coprime.mul_left (Nat.Coprime.mul_left ?_ ?_) ?_) ?_
-  · exact ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr h2).pow_left a
-  · exact ((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).mpr h3).pow_left b
-  · exact ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h5).pow_left c
-  · exact ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h7).pow_left d
+theorem pc_sound (q : ℕ) (h : pc q = true) : Practical q := by
+  simp only [pc, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨hq, hnd⟩, hc⟩ := h
+  have hdivs : (divList q).toFinset = q.divisors := by
+    ext d
+    simp only [List.mem_toFinset, Nat.mem_divisors]
+    rw [mem_divList q d hq]
+    exact ⟨fun h => ⟨h, by omega⟩, fun h => h.1⟩
+  refine ⟨hq, fun k hk => ?_⟩
+  rw [← hdivs] at hk ⊢
+  rw [List.sum_toFinset _ hnd] at hk
+  obtain ⟨s, hs, hsum⟩ := reach_gen (divList q) 0 ∅ (fun k hk => ⟨∅, by simp, by simp; omega⟩)
+    (by simp) hnd hc k (by simpa using hk)
+  exact ⟨s, by simpa using hs, hsum⟩
 
-private lemma witness_pos {n k : ℕ} (h : P n k) : 0 < a n := by
+def ok (n k : ℕ) : Bool :=
+  decide (k < n) && isPB (k - 1) && isPB (k + 1) && pc k && pc (k * n)
+
+def chk : ℕ → List ℕ → Bool
+  | _, [] => true
+  | n, k :: ws => ok n k && chk (n + 1) ws
+
+theorem ok_sound (n k : ℕ) (h : ok n k = true) : 0 < a n := by
+  simp only [ok, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨hlt, h1⟩, h2⟩, h3⟩, h4⟩ := h
   unfold a
-  have hfin : {t : ℕ | P n t}.Finite :=
-    Set.Finite.subset (Set.finite_lt_nat n) (fun t ht => ht.1)
-  exact Set.ncard_pos hfin |>.mpr ⟨k, h⟩
+  have hfin : Set.Finite {t : ℕ | P n t} := (Set.finite_Iio n).subset (fun x hx => hx.1)
+  exact (Set.ncard_pos hfin).mpr
+    ⟨k, hlt, isPB_sound _ h1, isPB_sound _ h2, pc_sound _ h3, pc_sound _ h4⟩
 
-private lemma make_witness {n k a0 b0 c0 d0 sigK : ℕ}
-    (hk_lt : k < n) (hk_eq : k = 2 ^ a0 * 3 ^ b0 * 5 ^ c0 * 7 ^ d0)
-    (ha0 : 1 ≤ a0) (hb0 : 1 ≤ b0) (hc0 : 1 ≤ c0)
-    (hp1 : (k - 1).Prime) (hp2 : (k + 1).Prime)
-    (hsig : sigK ≤ ∑ x ∈ k.divisors, x) (hn_le : n ≤ sigK + 1) :
-    0 < a n := by
-  have hk_prac : Practical k := by
-    rw [hk_eq]; exact practical_2_3_5_7 ha0 hb0 hc0
-  obtain ⟨a, b, c, d, r, hn_eq, hr_pos, hr_le, h2, h3, h5, h7⟩ := split_2357 n (by omega)
-  have hkn_eq : k * n = (2 ^ (a0 + a) * 3 ^ (b0 + b) * 5 ^ (c0 + c) * 7 ^ (d0 + d)) * r := by
-    rw [hk_eq, hn_eq, pow_add, pow_add, pow_add, pow_add]; ring
-  have hm_prac : Practical (2 ^ (a0 + a) * 3 ^ (b0 + b) * 5 ^ (c0 + c) * 7 ^ (d0 + d)) :=
-    practical_2_3_5_7 (by omega) (by omega) (by omega)
-  have hkdvd : k ∣ 2 ^ (a0 + a) * 3 ^ (b0 + b) * 5 ^ (c0 + c) * 7 ^ (d0 + d) := by
-    rw [hk_eq, pow_add, pow_add, pow_add, pow_add]
-    exact ⟨2 ^ a * 3 ^ b * 5 ^ c * 7 ^ d, by ring⟩
-  have hsig_m : sigK ≤ ∑ x ∈ (2 ^ (a0 + a) * 3 ^ (b0 + b) * 5 ^ (c0 + c) * 7 ^ (d0 + d)).divisors, x :=
-    le_trans hsig (sigma_dvd_le (by have := hm_prac.1; omega) hkdvd)
-  have hkn_prac : Practical (k * n) := by
-    rw [hkn_eq]
-    exact practical_mul_coprime hm_prac r hr_pos (coprime_2357 h2 h3 h5 h7) (by omega)
-  exact witness_pos ⟨hk_lt, hp1, hp2, hk_prac, hkn_prac⟩
+theorem chk_sound : ∀ (ws : List ℕ) (n : ℕ), chk n ws = true → ∀ m, n ≤ m →
+    m < n + ws.length → 0 < a m := by
+  intro ws
+  induction ws with
+  | nil => intro n _ m h1 h2; simp at h2; omega
+  | cons w ws ih =>
+    intro n h m h1 h2
+    simp only [chk, Bool.and_eq_true] at h
+    rcases Nat.eq_or_lt_of_le h1 with e | e
+    · subst e; exact ok_sound _ w h.1
+    · exact ih (n + 1) h.2 m (by omega) (by simp at h2; omega)
 
-private lemma make_witness_23 {n k a0 b0 sigK : ℕ}
-    (hk_lt : k < n) (hk_eq : k = 2 ^ a0 * 3 ^ b0)
-    (ha0 : 1 ≤ a0)
-    (hp1 : (k - 1).Prime) (hp2 : (k + 1).Prime)
-    (hsig : sigK ≤ ∑ x ∈ k.divisors, x) (hn_le : n ≤ sigK + 1) :
-    0 < a n := by
-  have hk_prac : Practical k := by
-    rw [hk_eq]; exact practical_2_3 ha0
-  set a := n.factorization 2
-  set n1 := n / 2 ^ a
-  have h1 : n = 2 ^ a * n1 := by rw [mul_comm]; exact (Nat.div_mul_cancel (Nat.ordProj_dvd n 2)).symm
-  have hn1 : 0 < n1 := Nat.div_pos (Nat.le_of_dvd (by omega) (Nat.ordProj_dvd n 2)) (pow_pos (by omega) a)
-  have hnd2 : ¬ 2 ∣ n1 := Nat.not_dvd_ordCompl Nat.prime_two (by omega)
-  set b := n1.factorization 3
-  set r := n1 / 3 ^ b
-  have h2 : n1 = 3 ^ b * r := by rw [mul_comm]; exact (Nat.div_mul_cancel (Nat.ordProj_dvd n1 3)).symm
-  have hr : 0 < r := Nat.div_pos (Nat.le_of_dvd hn1 (Nat.ordProj_dvd n1 3)) (pow_pos (by omega) b)
-  have hnd3 : ¬ 3 ∣ r := Nat.not_dvd_ordCompl Nat.prime_three (by omega)
-  have hnd2r : ¬ 2 ∣ r := fun hd => hnd2 (dvd_trans hd (by rw [h2]; exact dvd_mul_left r _))
-  have hn_eq : n = 2 ^ a * 3 ^ b * r := by rw [h1, h2]; ring
-  have hr_le : r ≤ n := Nat.le_of_dvd (by omega) (by rw [hn_eq]; exact dvd_mul_left r _)
-  have hkn_eq : k * n = (2 ^ (a0 + a) * 3 ^ (b0 + b)) * r := by
-    rw [hk_eq, hn_eq, pow_add, pow_add]; ring
-  have hm_prac : Practical (2 ^ (a0 + a) * 3 ^ (b0 + b)) := practical_2_3 (by omega)
-  have hkdvd : k ∣ 2 ^ (a0 + a) * 3 ^ (b0 + b) := by
-    rw [hk_eq, pow_add, pow_add]; exact ⟨2 ^ a * 3 ^ b, by ring⟩
-  have hsig_m : sigK ≤ ∑ x ∈ (2 ^ (a0 + a) * 3 ^ (b0 + b)).divisors, x :=
-    le_trans hsig (sigma_dvd_le (by have := hm_prac.1; omega) hkdvd)
-  have hcop : Nat.Coprime (2 ^ (a0 + a) * 3 ^ (b0 + b)) r :=
-    Nat.Coprime.mul_left (((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hnd2r).pow_left _)
-      (((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).mpr hnd3).pow_left _)
-  have hkn_prac : Practical (k * n) := by
-    rw [hkn_eq]
-    exact practical_mul_coprime hm_prac r hr hcop (by omega)
-  exact witness_pos ⟨hk_lt, hp1, hp2, hk_prac, hkn_prac⟩
+set_option maxRecDepth 100000 in
+def o0 : List ℕ :=
+  [4, 4, 4, 4, 4, 4, 6, 4, 6, 4, 4, 4, 12, 4, 12, 4, 4, 4, 12, 4, 4, 4, 4, 4, 12, 4, 18, 4, 4, 6, 4, 4, 18, 6, 4, 4, 30, 4, 30, 4, 4, 6, 30, 4, 4, 4, 4, 4, 30, 4, 4, 4, 4, 6, 30, 4, 30, 12, 4, 4, 4, 4, 30, 4, 4, 4, 30, 4, 30, 12, 4, 4, 4, 4, 42, 4, 4, 12, 42, 4, 4, 12, 4, 4, 42, 4, 4, 4, 6, 12, 4, 4, 42, 4, 4, 4, 60, 4, 60, 4, 4, 12, 60, 4, 60, 4, 6, 4, 60, 4, 4, 4, 4, 12, 4, 4, 6, 12, 12, 4, 4, 4, 60, 4, 12, 4, 60, 4, 4, 18, 4, 4, 60, 4, 60, 4, 12, 18, 6, 4, 4, 18, 4, 6, 60, 4, 60, 4, 4, 4, 4, 4, 60, 18, 12, 4, 4, 4, 60, 6, 4, 18, 60, 4, 6, 4, 4, 6, 72, 4, 4, 4, 12, 18, 72, 4, 72, 4, 12, 4, 4, 4, 6, 6, 4, 4, 72, 4, 72, 30, 4, 4, 108, 4, 108, 4, 12, 30, 4, 4, 4, 30, 4, 4, 6, 4, 108, 6, 12, 30, 4, 4, 4, 30, 12, 4, 6, 4, 108, 4, 4, 30, 108, 4, 108, 4, 4, 4, 108, 4, 6, 6, 12, 4, 108, 4, 108, 4, 4, 6, 4, 4, 6, 4, 12, 4, 108, 4, 6, 30]
 
-end OMA.P_oeis_a210452_R1_H1
+set_option maxRecDepth 100000 in
+theorem len0 : o0.length = 250 := rfl
 
-theorem OMA.solution : OMA.R_oeis_a210452_R1.H1 := by
-  intro n h4 hle
-  by_cases c1 : n ≤ 8
-  · exact OMA.P_oeis_a210452_R1_H1.make_witness_23 (k := 4) (a0 := 2) (b0 := 0) (sigK := 7)
-      (by omega) rfl (by omega) (by norm_num) (by norm_num) (by decide) (by omega)
-  · by_cases c2 : n ≤ 13
-    · exact OMA.P_oeis_a210452_R1_H1.make_witness_23 (k := 6) (a0 := 1) (b0 := 1) (sigK := 12)
-        (by omega) rfl (by omega) (by norm_num) (by norm_num) (by decide) (by omega)
-    · by_cases c3 : n ≤ 29
-      · exact OMA.P_oeis_a210452_R1_H1.make_witness_23 (k := 12) (a0 := 2) (b0 := 1) (sigK := 28)
-          (by omega) rfl (by omega) (by norm_num) (by norm_num) (by decide) (by omega)
-      · by_cases c4 : n ≤ 40
-        · exact OMA.P_oeis_a210452_R1_H1.make_witness_23 (k := 18) (a0 := 1) (b0 := 2) (sigK := 39)
-            (by omega) rfl (by omega) (by norm_num) (by norm_num) (by decide) (by omega)
-        · by_cases c5 : n ≤ 73
-          · exact OMA.P_oeis_a210452_R1_H1.make_witness (k := 30) (a0 := 1) (b0 := 1) (c0 := 1) (d0 := 0) (sigK := 72)
-              (by omega) rfl (by omega) (by omega) (by omega) (by norm_num) (by norm_num) (by decide) (by omega)
-          · by_cases c6 : n ≤ 169
-            · exact OMA.P_oeis_a210452_R1_H1.make_witness (k := 60) (a0 := 2) (b0 := 1) (c0 := 1) (d0 := 0) (sigK := 168)
-                (by omega) rfl (by omega) (by omega) (by omega) (by norm_num) (by norm_num) (by decide) (by omega)
-            · by_cases c7 : n ≤ 281
-              · exact OMA.P_oeis_a210452_R1_H1.make_witness_23 (k := 108) (a0 := 2) (b0 := 3) (sigK := 280)
-                  (by omega) rfl (by omega) (by norm_num) (by norm_num) (by decide) (by omega)
-              · by_cases c8 : n ≤ 547
-                · exact OMA.P_oeis_a210452_R1_H1.make_witness (k := 180) (a0 := 2) (b0 := 2) (c0 := 1) (d0 := 0) (sigK := 546)
-                    (by omega) rfl (by omega) (by omega) (by omega) (by norm_num) (by norm_num) (by decide) (by omega)
-                · exact OMA.P_oeis_a210452_R1_H1.make_witness (k := 420) (a0 := 2) (b0 := 1) (c0 := 1) (d0 := 1) (sigK := 1344)
-                    (by omega) rfl (by omega) (by omega) (by omega) (by norm_num) (by norm_num) (by decide) (by omega)
+set_option maxRecDepth 100000 in
+theorem k0 : chk 5 o0 = true := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+def o1 : List ℕ :=
+  [4, 4, 108, 4, 4, 4, 4, 30, 108, 4, 6, 4, 12, 12, 108, 4, 108, 4, 4, 30, 4, 4, 108, 30, 4, 4, 108, 4, 150, 12, 4, 4, 4, 4, 12, 4, 18, 12, 150, 4, 6, 4, 4, 30, 6, 4, 4, 30, 18, 4, 6, 4, 150, 4, 18, 4, 150, 4, 150, 30, 4, 12, 150, 4, 6, 4, 18, 4, 12, 4, 4, 30, 18, 4, 4, 4, 150, 12, 4, 30, 6, 4, 150, 4, 18, 4, 6, 4, 4, 4, 4, 42, 150, 4, 150, 4, 4, 4, 150, 4, 6, 12, 4, 42, 150, 4, 12, 42, 4, 4, 6, 4, 150, 4, 4, 4, 4, 4, 150, 4, 4, 4, 6, 4, 180, 4, 30, 42, 180, 4, 4, 42, 4, 12, 180, 4, 12, 4, 30, 42, 12, 4, 180, 42, 4, 4, 180, 6, 6, 12, 4, 4, 6, 4, 180, 4, 30, 12, 6, 4, 12, 4, 30, 4, 180, 4, 180, 42, 4, 4, 4, 6, 6, 12, 4, 4, 180, 4, 180, 4, 4, 12, 12, 6, 180, 4, 4, 4, 180, 4, 12, 42, 30, 4, 180, 4, 6, 12, 30, 60, 4, 4, 180, 60, 4, 4, 180, 4, 180, 4, 4, 60, 180, 4, 6, 4, 30, 4, 6, 6, 4, 4, 4, 60, 180, 4, 6, 60, 4, 4, 12, 4, 180, 4, 30, 4, 180, 4, 12, 4, 4, 4, 6, 6, 180, 4, 30, 60, 180, 4]
+
+set_option maxRecDepth 100000 in
+theorem len1 : o1.length = 250 := rfl
+
+set_option maxRecDepth 100000 in
+theorem k1 : chk 255 o1 = true := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+def o2 : List ℕ :=
+  [12, 4, 4, 18, 180, 4, 6, 4, 4, 60, 12, 4, 6, 4, 30, 4, 180, 4, 180, 18, 4, 60, 12, 4, 12, 4, 4, 4, 6, 6, 12, 6, 30, 60, 4, 4, 180, 60, 30, 4, 12, 4, 180, 18, 4, 4, 12, 4, 6, 60, 4, 18, 228, 4, 6, 4, 4, 60, 240, 4, 12, 60, 4, 6, 240, 4, 240, 4, 30, 4, 4, 4, 240, 6, 30, 4, 6, 12, 6, 6, 4, 60, 240, 4, 12, 4, 30, 4, 240, 4, 4, 18, 30, 4, 240, 4, 240, 4, 4, 18, 4, 12, 240, 4, 4, 4, 6, 4, 240, 60, 4, 4, 240, 12, 240, 4, 4, 60, 6, 4, 4, 60, 4, 18, 12, 4, 240, 6, 30, 60, 12, 4, 4, 4, 4, 4, 240, 12, 240, 4, 4, 6, 240, 4, 6, 4, 4, 18, 240, 12, 12, 4, 4, 4, 240, 4, 240, 60, 4, 6, 4, 4, 12, 18, 30, 4, 6, 4, 240, 60, 4, 4, 240, 12, 6, 4, 30, 4, 240, 4, 12, 4, 30, 4, 6, 4, 240, 18, 4, 60, 12, 4, 12, 60, 30, 4, 240, 4, 12, 4, 4, 60, 12, 4, 240, 4, 4, 6, 12, 4, 4, 18, 42, 60, 240, 4, 12, 6, 42, 18, 4, 4, 240, 4, 4, 4, 12, 4, 240, 72, 4, 4, 6, 4, 240, 4, 4, 4, 240, 4, 12, 72, 4, 4, 12, 4, 312, 4, 42, 4]
+
+set_option maxRecDepth 100000 in
+theorem len2 : o2.length = 250 := rfl
+
+set_option maxRecDepth 100000 in
+theorem k2 : chk 505 o2 = true := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+def o3 : List ℕ :=
+  [12, 4, 312, 72, 4, 4, 312, 12, 12, 18, 4, 72, 6, 4, 312, 4, 42, 18, 312, 4, 4, 6, 4, 72, 12, 4, 6, 6, 4, 4, 12, 12, 312, 30, 42, 4, 12, 4, 6, 72, 4, 30, 312, 4, 12, 4, 4, 72, 6, 4, 4, 4, 42, 6, 312, 4, 312, 4, 42, 4, 12, 4, 12, 108, 4, 4, 312, 12, 312, 6, 4, 4, 312, 4, 312, 4, 42, 4, 4, 12, 12, 4, 4, 108, 312, 4, 12, 108, 42, 30, 4, 4, 4, 4, 42, 4, 12, 4, 420, 4, 4, 6, 420, 4, 420, 4, 4, 108, 420, 4, 18, 108, 4, 4, 6, 4, 6, 6, 6, 6, 4, 4, 420, 108, 42, 4, 420, 4, 420, 4, 4, 108, 420, 4, 12, 4, 4, 30, 12, 12, 18, 4, 4, 108, 12, 4, 12, 4, 4, 6, 18, 12, 420, 30, 6, 4, 420, 4, 6, 108, 4, 30, 12, 4, 420, 4, 42, 108, 6, 4, 4, 108, 6, 4, 420, 4, 4, 30, 42, 108, 4, 4, 420, 4, 42, 4, 420, 12, 12, 4, 4, 4, 420, 4, 6, 4, 60, 4, 420, 4, 18, 30, 4, 108, 12, 4, 18, 4, 6, 30, 18, 4, 420, 4, 4, 6, 420, 4, 12, 108, 4, 4, 420, 12, 6, 4, 6, 108, 420, 4, 18, 6, 4, 4, 12, 4, 420, 4, 60, 4, 18, 4, 420, 108, 4, 4]
+
+set_option maxRecDepth 100000 in
+theorem len3 : o3.length = 246 := rfl
+
+set_option maxRecDepth 100000 in
+theorem k3 : chk 755 o3 = true := by
+  decide +kernel
+
+theorem step : OMA.R_oeis_a210452_R1.H1 := by
+  intro n h1 h2
+  by_cases e0 : n < 255
+  · exact chk_sound o0 5 k0 n (by omega) (by rw [len0]; omega)
+  by_cases e1 : n < 505
+  · exact chk_sound o1 255 k1 n (by omega) (by rw [len1]; omega)
+  by_cases e2 : n < 755
+  · exact chk_sound o2 505 k2 n (by omega) (by rw [len2]; omega)
+  by_cases e3 : n < 1001
+  · exact chk_sound o3 755 k3 n (by omega) (by rw [len3]; omega)
+  omega
+
+end OMA.A210452H1
+
+theorem OMA.solution : OMA.R_oeis_a210452_R1.H1 := OMA.A210452H1.step

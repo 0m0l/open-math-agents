@@ -1,112 +1,73 @@
 import OMAStatements.S_mo_237035
 import Mathlib
 
-namespace OMA.W277
+private lemma scaleRat {a : AddSubgroup ℚ} (t : a) (ht : (t : ℚ) ≠ 0) (g : AddMonoid.End a) (y : a) : (g y : ℚ) = ((g t : ℚ) / t) * y := by
+  let q : ℚ := y / (t : ℚ)
+  have hy : (y : ℚ) = q * t := by dsimp [q]; field_simp
+  have he : (q.den : ℤ) • y = q.num • t := by
+    apply Subtype.ext
+    change (q.den : ℤ) • (y : ℚ) = q.num • (t : ℚ)
+    simp only [zsmul_eq_mul, Int.cast_natCast]
+    calc
+      _ = (q * q.den) * t := by rw [hy]; ring
+      _ = _ := by rw [Rat.mul_den_eq_num]
+  have h := congrArg g he
+  simp only [map_zsmul] at h
+  have h' := congrArg (fun z : a => (z : ℚ)) h
+  change (q.den : ℤ) • (g y : ℚ) = q.num • (g t : ℚ) at h'
+  simp only [zsmul_eq_mul, Int.cast_natCast, ← Rat.mul_den_eq_num q] at h'
+  have hd : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_nz
+  have hh : (g y : ℚ) = q * (g t : ℚ) := by apply mul_left_cancel₀ hd; linear_combination h'
+  rw [hh, hy]; field_simp
+  <;> ring
 
-lemma pid_of_inj {R : Type*} [CommRing R] (θ : R →+* ℚ) (hθ : Function.Injective θ) :
-    IsPrincipalIdealRing R := by
+private lemma principalRat {R : Type*} [CommRing R] (f : R →+* ℚ) (hf : Function.Injective f) : IsPrincipalIdealRing R := by
   constructor
   intro I
-  let Z : Ideal ℤ := I.comap (Int.castRingHom R)
-  have hZ : Z.IsPrincipal := IsPrincipalIdealRing.principal Z
-  set n := Submodule.IsPrincipal.generator Z with hn
-  have hnZ : n ∈ Z := Submodule.IsPrincipal.generator_mem Z
-  refine ⟨⟨(n : R), le_antisymm ?_ ?_⟩⟩
-  · intro x hx
-    set q := θ x with hq
-    set A := Int.gcdA q.num (q.den : ℤ)
-    set B := Int.gcdB q.num (q.den : ℤ)
-    have hgcd : (1 : ℤ) = q.num * A + (q.den : ℤ) * B := by
-      have h := Int.gcd_eq_gcd_ab q.num (q.den : ℤ)
-      have h2 : Int.gcd q.num (q.den : ℤ) = 1 := by
-        simpa [Int.gcd] using q.reduced
-      rw [h2] at h
-      exact_mod_cast h
-    have hgcdQ : (1 : ℚ) = (q.num : ℚ) * A + (q.den : ℚ) * B := by exact_mod_cast hgcd
-    have hqd : (q.num : ℚ) = q * q.den := by
-      have h := Rat.num_div_den q
-      have hd : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_nz
-      field_simp at h
-      linarith
-    have h1 : ((q.den : ℤ) : R) * x = ((q.num : ℤ) : R) := by
-      apply hθ
-      simp only [map_mul, map_intCast]
-      rw [← hq, hqd]; push_cast; ring
-    have hmem : q.num ∈ Z := by
-      show ((q.num : ℤ) : R) ∈ I
-      rw [← h1]
-      exact I.mul_mem_left _ hx
-    obtain ⟨k, hk⟩ := (Submodule.IsPrincipal.mem_iff_eq_smul_generator Z).mp hmem
-    rw [Ideal.mem_span_singleton]
-    refine ⟨(k : R) * ((A : R) * x + (B : R)), ?_⟩
-    apply hθ
-    simp only [map_mul, map_add, map_intCast]
-    rw [← hq]
-    have hk' : (q.num : ℚ) = (k : ℚ) * n := by
-      rw [hk, ← hn, smul_eq_mul]; push_cast; ring
-    have : (n : ℚ) * (k * (A * q + B)) = q.num * (A * q + B) := by rw [hk']; ring
-    rw [this, hqd]
-    linear_combination q * hgcdQ + (q * A) * hqd
-  · rw [Ideal.span_le, Set.singleton_subset_iff]
-    exact hnZ
-
-lemma end_formula (a : AddSubgroup ℚ) (φ : AddMonoid.End a) (a0 x : a) (h : (a0 : ℚ) ≠ 0) :
-    ((φ x : a) : ℚ) = ((φ a0 : a) : ℚ) / a0 * x := by
-  set t : ℚ := (x : ℚ) / a0 with ht
-  have hx : (x : ℚ) = t * a0 := by rw [ht]; field_simp
-  have hd : (t.den : ℚ) ≠ 0 := by exact_mod_cast t.den_nz
-  have htd : (t.num : ℚ) = t * t.den := by
-    have h := Rat.num_div_den t
-    field_simp at h
-    linarith
-  have h1 : ((t.den : ℤ) • x : a) = (t.num • a0 : a) := by
-    apply Subtype.ext
-    simp only [AddSubgroup.coe_zsmul, zsmul_eq_mul]
-    rw [hx, htd]; push_cast; ring
-  have h2 := congrArg (fun v : a => ((φ v : a) : ℚ)) h1
-  simp only [map_zsmul, AddSubgroup.coe_zsmul, zsmul_eq_mul] at h2
-  push_cast at h2
-  rw [htd] at h2
-  have : ((φ x : a) : ℚ) = t * ((φ a0 : a) : ℚ) := by
-    have := mul_left_cancel₀ hd (by linear_combination h2 : (t.den : ℚ) * ((φ x : a) : ℚ) = t.den * (t * ((φ a0 : a) : ℚ)))
-    exact this
-  rw [this, hx, ht]
-  field_simp
-
-end OMA.W277
+  let J := I.comap (Int.castRingHom R)
+  obtain ⟨d, hd⟩ := Submodule.IsPrincipal.principal J
+  have hmem : (d : R) ∈ I := by
+    change d ∈ J
+    rw [hd]
+    exact Ideal.subset_span (by simp)
+  refine ⟨⟨d, le_antisymm ?_ ((Ideal.span_singleton_le_iff_mem I).2 hmem)⟩⟩
+  intro x hx
+  let q := f x
+  have he : x * (q.den : R) = (q.num : R) := by
+    apply hf
+    simpa [q] using Rat.mul_den_eq_num q
+  have hn : q.num ∈ J := by
+    change (q.num : R) ∈ I
+    rw [← he, mul_comm]
+    exact I.mul_mem_left _ hx
+  rw [hd, Ideal.mem_span_singleton] at hn
+  obtain ⟨k,hk⟩ := hn
+  obtain ⟨u,v,h⟩ := q.isCoprime_num_den
+  have hh : (u : R) * (q.num : R) + (v : R) * (q.den : R) = 1 := by
+    simpa only [Int.cast_add, Int.cast_mul, Int.cast_natCast, Int.cast_one] using congrArg (fun n : ℤ => (n : R)) h
+  rw [Ideal.mem_span_singleton]
+  refine ⟨(k : R) * ((u : R)*x + v), ?_⟩
+  calc
+    x = x * ((u : R) * q.num + (v : R) * q.den) := by rw [hh, mul_one]
+    _ = (q.num : R) * ((u : R)*x + v) := by linear_combination (v : R) * he
+    _ = _ := by rw [hk, Int.cast_mul]; ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_237035.main := by
   intro a ha
-  intro center
-  obtain ⟨a0, ha0⟩ := (AddSubgroup.ne_bot_iff_exists_ne_zero).mp ha
-  have ha0' : (a0 : ℚ) ≠ 0 := fun h => ha0 (Subtype.ext h)
-  let θ : Subring.center (AddMonoid.End a) →+* ℚ :=
-    { toFun := fun φ => (((φ : AddMonoid.End a) a0 : a) : ℚ) / a0
-      map_one' := by
-        show ((a0 : a) : ℚ) / a0 = 1
-        exact div_self ha0'
-      map_mul' := by
-        intro φ ψ
-        show (((φ : AddMonoid.End a) ((ψ : AddMonoid.End a) a0) : a) : ℚ) / a0 = _
-        rw [OMA.W277.end_formula a _ a0 _ ha0']
-        field_simp
-      map_zero' := by
-        show (((0 : AddMonoid.End a) a0 : a) : ℚ) / a0 = 0
-        simp
-      map_add' := by
-        intro φ ψ
-        show ((((φ : AddMonoid.End a) + (ψ : AddMonoid.End a)) a0 : a) : ℚ) / a0 = _
-        show (((((φ : AddMonoid.End a) a0 : a) + ((ψ : AddMonoid.End a) a0 : a) : a) : ℚ)) / a0 = _
-        rw [AddSubgroup.coe_add, add_div] }
-  have hθ : Function.Injective θ := by
-    intro φ ψ h
-    have h' : (((φ : AddMonoid.End a) a0 : a) : ℚ) / a0 = (((ψ : AddMonoid.End a) a0 : a) : ℚ) / a0 := h
+  obtain ⟨z,hz,h0⟩ := SetLike.exists_of_lt (lt_of_le_of_ne bot_le (Ne.symm ha))
+  let t : a := ⟨z,hz⟩
+  have ht : (t : ℚ) ≠ 0 := h0
+  let C := Subring.center (AddMonoid.End a)
+  let f : C →+* ℚ := {
+    toFun := fun g => ((g.val t : a) : ℚ) / t
+    map_zero' := by simp
+    map_one' := by change (t : ℚ) / t = 1; exact div_self ht
+    map_add' := by intro g h; change ((g.val t : ℚ) + (h.val t : ℚ)) / _ = _; ring
+    map_mul' := by intro g h; change (g.val (h.val t) : ℚ) / _ = _; rw [scaleRat t ht g.val (h.val t)]; ring }
+  have hf : Function.Injective f := by
+    intro g h he
     apply Subtype.ext
-    apply AddMonoidHom.ext
-    intro x
-    apply Subtype.ext
-    have e1 := OMA.W277.end_formula a (φ : AddMonoid.End a) a0 x ha0'
-    have e2 := OMA.W277.end_formula a (ψ : AddMonoid.End a) a0 x ha0'
-    rw [h'] at e1
-    exact e1.trans e2.symm
-  exact ⟨hθ.isDomain θ, OMA.W277.pid_of_inj θ hθ⟩
+    ext y
+    change (g.val y : ℚ) = (h.val y : ℚ)
+    rw [scaleRat t ht g.val, scaleRat t ht h.val]; exact congrArg (fun r : ℚ => r * y) he
+  exact ⟨hf.isDomain f, principalRat f hf⟩
