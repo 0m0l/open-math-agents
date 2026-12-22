@@ -15,7 +15,7 @@ declare -F fetch_slot_batch >/dev/null
 expect_no_pack() {
   local rc=0
   [[ -s stage-config ]] || { echo "$1: missing sender config" >&2; exit 1; }
-  grep -F '[pack]' stage-config >/dev/null || rc=$?
+  grep -i '^[[:space:]]*\[pack\]' stage-config >/dev/null || rc=$?
   [[ $rc == 1 ]] || { echo "$1: expected no [pack] section, grep returned $rc" >&2; exit 1; }
 }
 
@@ -73,6 +73,8 @@ done
 exec "$real_git" "\$@"
 EOS
 chmod +x bin/git
+# Hold free space at the default threshold. The low-disk case raises the minimum.
+df() { printf 'heading\nvolume 8192 4096 4096 50%% /\n'; }
 # FASTPACK=0 and 3 heads: the old sender (no pack section)
 PATH="$W/bin:$PATH" OMA_SLOT_BATCH_FASTPACK=0 SLOT_BATCH_LIMIT=60 fetch_slot_batch "${records[@]}"
 for r in "${records[@]}"; do IFS=$'\t' read -r _ h _ <<< "$r"; [[ $($G cat-file -t "$h") == commit ]]; done
@@ -137,7 +139,7 @@ export MYREPO
 PATH="$W/bin2:$PATH" SLOT_BATCH_LIMIT=60 expect_batch_failure "timeout" "${records[@]}"
 [[ $(cat gm-slot-batch.rc) == 124 && ! -e $MYREPO/shallow.lock ]]
 for r in "${records[@]}"; do IFS=$'\t' read -r _ h _ <<< "$r"; grep -qxF "$h" "$MYREPO/shallow"; done
-for r in "${records[@]}"; do IFS=$'\t' read -r _ h _ <<< "$r"; [[ $($G rev-list "$h" | wc -l) == 1 ]]; done
+for r in "${records[@]}"; do IFS=$'\t' read -r _ h _ <<< "$r"; [[ $($G rev-list --count "$h") == 1 ]]; done
 # not a timeout (another git held the lock: 128): nothing repaired, the lock left alone
 git clone -q --bare --depth 1 "file://$W/up" ../leader5.git; MYREPO=$W/leader5.git; G="git --git-dir=$MYREPO"
 PATH="$W/bin2:$PATH" FAKE_RC=128 SLOT_BATCH_LIMIT=60 expect_batch_failure "ordinary Git error" "${records[@]}"
