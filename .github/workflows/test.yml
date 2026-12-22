@@ -294,13 +294,17 @@ jobs:
           [[ $GITHUB_BASE_REF == main ]] || exit 0
           git init -q --bare
           proposal='content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$'
-          if timeout 30 git fetch -q --no-tags --depth=2 --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"; then
+          if timeout 30 git fetch -q --no-tags --depth=2 --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" 2>fetch.err; then
             parents=$(git rev-list -1 --parents FETCH_HEAD)
             [[ $parents == "$GITHUB_SHA $BASE $PR_HEAD" ]] || exit 0
             delta=$(git diff-tree -r --no-renames FETCH_HEAD^1 FETCH_HEAD)
           else
-            # On proposal timeouts only, compare the pinned merge instead of the moving PR head.
-            [[ $? == 124 && $COUNT == 1 ]] || exit 1
+            rc=$?
+            cat fetch.err >&2
+            # A timeout or Git 429 need not start three more checkouts. Verify the same merge via REST.
+            if [[ $rc != 124 ]]; then
+              [[ $rc == 128 ]] && grep -Eq 'HTTP 429 |returned error: 429$|^fatal: rate limited by ' fetch.err || exit 1
+            fi
             compare() {
               response=$(curl -fsS --max-time 5 --max-filesize 524288 -o "$1" -w '%{http_code}%header{link}:%{content_type}' \
                 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github$2" \
@@ -316,10 +320,12 @@ jobs:
                 .commits[-1].sha == env.GITHUB_SHA and
                 (.commits[-1].parents | type) == "array" and
                 (.commits[-1].parents | map(.sha)) == [env.BASE, env.PR_HEAD] and
-                (.files | length) == 1) | .files[0] |
-              select(.status == "added" and .previous_filename == null and (.filename | test($proposal)) and
-                .deletions == 0 and (.additions | type) == "number" and .changes == .additions) |
-              ["100644 \(.sha) 0", .filename], [.additions, .deletions, .filename] | @tsv' json)
+                (.files | type) == "array" and (.files | length) == (env.COUNT | tonumber)) |
+              .files | sort_by(.filename) |
+              select(all(.[]; .status == "added" and .previous_filename == null and
+                .deletions == 0 and (.additions | type) == "number" and .changes == .additions and
+                (.filename | test(if env.COUNT == "1" then $proposal else "^evidence/physics/[a-z0-9-]+/[A-Za-z0-9-]+/(README[.]md|claim[.]json|run[.]py)$" end)))) |
+              (.[] | ["100644 \(.sha) 0", .filename]), (.[] | [.additions, .deletions, .filename]) | @tsv' json)
             # JSON omits modes. Rebuild the diff in the empty index without checking out PR files.
             compare diff .diff application/vnd.github.diff
             git apply --cached --whitespace=nowarn diff
