@@ -317,13 +317,16 @@ ready_review_slot() {
 # merger's own checkout (base/) or by other jobs, never from a slot (30 Nov: each push of merger_priority.txt, the
 # batch checker or the physics tools re-copied all 54 slots, 10-12 minutes of reduced capacity per push). Anything
 # not listed, including a new file, still refreshes every slot. (The batch and site lanes' own scripts too: no review
-# reads them; 12 Dec 13:05Z, a batch_lib.sh push dropped busy slots to 21/46 for ~10 min.) .github/merger-full-tools-refresh (any content) turns
+# reads them; 12 Dec 13:05Z, a batch_lib.sh push dropped busy slots to 21/46 for ~10 min. The last three run in the
+# proof check and the PR ledger's own jobs; 22 Dec 15:48Z, a proof_checkout.py push: 9 min to refill 36 slots, 100 s
+# the time before.) .github/merger-full-tools-refresh (any content) turns
 # this off: the whole tools/ tree decides again.
 REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv batch_census.sh batch_check.sh
   batch_check_yml.py batch_pr.sh batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
-  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh"
+  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh
+  proof_checkout.py pr_ledger.py pr_ingest.py"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
   [[ ! -e "$repo/.github/merger-full-tools-refresh" ]] || return 1
@@ -398,8 +401,15 @@ review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
       awk 'seen[$1 ":" $2]++ {blocks += $3} END {print int((blocks + 2047) / 2048)}') || return 1
     used=$(( used - duplicate_mib ))
   fi
-  avail=$(( free + used - 3072 - 3 * full ))
-  while (( n < ${MAX_TRIAL_SLOTS:-48} )); do
+  # .github/merger-sparse-reserve (any content; delete to undo): room for three refreshing copies at the size those
+  # copies have. Up to $limit every slot is sparse, so the count stops there. 22 Dec: main's full copy is 7 GB, 21 GB
+  # were kept for copies that never happen, and the merger was held to 36 slots with 31 to 35 GB free.
+  local most=${MAX_TRIAL_SLOTS:-48} room=$(( 3 * full ))
+  if [[ -e $base/.github/merger-sparse-reserve ]]; then
+    room=$(( 3 * sparse )); (( most <= limit )) || most=$limit
+  fi
+  avail=$(( free + used - 3072 - room ))
+  while (( n < most )); do
     cost=$full; (( n + 1 <= limit )) && cost=$sparse
     (( avail >= cost )) || break
     avail=$(( avail - cost )); n=$(( n + 1 ))
@@ -415,7 +425,7 @@ review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
     if (( growth <= 256 )); then discount=0
     elif (( discount > growth - 256 )); then discount=$(( growth - 256 )); fi
     linked_cost=$(( sparse - linked_mib - discount ))
-    linked_slots=$(( (free - 3072 - 3 * full - linked_mib) / linked_cost ))
+    linked_slots=$(( (free - 3072 - room - linked_mib) / linked_cost ))
     (( linked_slots <= linked_limit )) || linked_slots=$linked_limit
     (( linked_slots <= limit )) || linked_slots=$limit
     (( linked_slots <= ${MAX_TRIAL_SLOTS:-48} )) || linked_slots=${MAX_TRIAL_SLOTS:-48}
