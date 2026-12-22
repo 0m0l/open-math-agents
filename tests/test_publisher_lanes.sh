@@ -42,6 +42,14 @@ M=$(printf 'b%.0s' {1..40}); M=${M//b/0}; M=1${M:1}
 grep -q "^offer-lane batch 7 a\{40\} 2026-12-01T00:00:00Z $fx/req.json$" "$fx/calls" || fail "offer-lane arguments: $(cat "$fx/calls")"
 grep -q "^wait batch 7 a\{40\} 1$" "$fx/calls" || fail "wait arguments (slice): $(cat "$fx/calls")"
 [[ $(ow acknowledged $'returned inputs: proofs/x.lean on main\n') == "returned inputs: proofs/x.lean on main" ]] || fail "returned"
+# A one-second replay can start just before a clock tick. It still gets one decision read.
+: > "$fx/calls"; replay_key=$(printf 'a%.0s' {1..40})
+[[ $(lane_wait site c1 "$replay_key" 0) == timeout && ! -s $fx/calls ]] || fail "zero wait budget"
+[[ $(
+  date() { if [[ -e $fx/tick ]]; then echo 101; else touch "$fx/tick"; echo 100; fi; }
+  printf 'merged 11=%s\n' "$M" > "$fx/waits"
+  lane_wait site c1 "$replay_key" 1
+) == "merged 11=$M" && $(cat "$fx/calls") == "wait site c1 $replay_key 1" ]] || fail "one-second replay missed its first read"
 # Only the retry sleeps advance this clock. A third wait would return instead of timing out.
 [[ $(
   now=0

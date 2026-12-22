@@ -1832,12 +1832,12 @@ lane_wait() {
   local lane=$1 key=$2 head=$3 budget=$4 out t0 t1 left w slice
   [[ $budget =~ ^[0-9]{1,6}$ ]] || budget=1200; budget=$(( 10#$budget ))
   slice=${LANE_WAIT_SLICE:-300}; [[ $slice =~ ^[1-9][0-9]{0,3}$ ]] && (( 10#$slice <= 3600 )) || slice=300; slice=$(( 10#$slice ))
-  t0=$(date +%s)
+  # Use one clock sample for the first wait. A one-second replay can cross a tick before its first read.
+  t0=$(date +%s); t1=$t0
   while :; do
-    left=$(( budget - ($(date +%s) - t0) ))
+    left=$(( budget - (t1 - t0) ))
     (( left > 0 )) || { echo timeout; return 0; }
     w=$left; (( w <= slice )) || w=$slice
-    t1=$(date +%s)
     out=$(lane_cli wait "$lane" "$key" "$head" "$w" | tail -1) || out=""
     case $out in
       "merged "*)
@@ -1848,6 +1848,7 @@ lane_wait() {
       timeout) (( $(date +%s) - t1 >= w )) || sleep 1 ;;   # (a timeout that came back early: never a busy loop)
       *) sleep 5 ;;   # (the store unreadable for a moment: asked again within the budget)
     esac
+    t1=$(date +%s)
   done
 }
 lane_iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }   # epoch seconds -> the filing time the store takes
