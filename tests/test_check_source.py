@@ -55,8 +55,7 @@ theorem OMA.solution : OMA.R_fixture_R1.H1 := by
   exact Nat.zero_add _
 """
 STEP = "proofs/fixture.R1.H1.lean"
-ALWAYS = ("${{ !cancelled() }}",
-          "${{ !cancelled() && (steps.lean2.outcome == 'success' || steps.cache.outcome == 'skipped') }}")
+ALWAYS = "${{ !cancelled() }}"
 OURS, FORK = 1, 2  # repository ids
 
 
@@ -94,7 +93,7 @@ class GitHub(ThreadingHTTPServer):
     def __init__(self, repo):
         super().__init__(("127.0.0.1", 0), Answer)
         self.repo, self.faults, self.calls, self.commit_edit, self.left, self.limit = repo, [], [], None, 14000, 15000
-        self.artifacts, self.saved, self.strict = [], [], True  # rows with their run and bytes; (ref, key)
+        self.artifacts, self.strict = [], True  # rows with their run and bytes
         self.raw, self.tip = True, "main"  # does the raw host answer?; what the branch main is for the API
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
@@ -159,9 +158,6 @@ class GitHub(ThreadingHTTPServer):
             return {"artifacts": [a["row"] for a in self.artifacts if a["run"]["id"] == int(m[1])]}
         if m := re.fullmatch(r"blob-storage/(\d+)", path):
             return next(a["data"] for a in self.artifacts if a["row"]["id"] == int(m[1]))
-        if path == "actions/caches":
-            keys = [key for ref, key in self.saved if ref == query["ref"][0]]
-            return {"total_count": len(keys), "actions_caches": [{"key": key} for key in keys[:100]]}
         if path == "branches/main":
             return {"commit": {"sha": rev(self.tip), "commit": {"tree": {"sha": rev(self.tip + "^{tree}")}}}}
         if m := re.fullmatch(r"git/trees/(\w+)", path):
@@ -355,7 +351,7 @@ exec {sys.executable} "$@"
         self.github.calls.clear()
         self.slept.unlink(missing_ok=True)
         for step in STEPS:
-            always = step.get("if", "") in ALWAYS
+            always = step.get("if") == ALWAYS
             if step.get("name") == until or failed or always:
                 if not always or step.get("name") != "Record PR number":
                     if step.get("name") == until:
@@ -739,7 +735,19 @@ exec {sys.executable} "$@"
                     self.assertLessEqual(len(self.github.calls), 2 + len(what))
             self.github.artifacts.clear()
             self.github.offer(b"other", event="pull_request")
+            self.github.calls.clear()
             self.assertIsNone(module.main_artifact("check-source", "check-source.yml"))
+            self.assertLessEqual(len(self.github.calls), 2)   # nothing is hidden: no further search
+            # hidden by 120 others, and uploaded by the last run but three
+            self.github.artifacts.clear()
+            good = self.github.offer(b"good", age=8, event="schedule")
+            for age in (3, 2, 1):
+                self.github.offer(b"another name", name="something", age=age, event="schedule")
+            for _ in range(120):
+                self.github.offer(b"other", event="pull_request", head=FORK, branch="main")
+            self.github.calls.clear()
+            self.assertEqual(module.main_artifact("check-source", "check-source.yml")["id"], good)
+            self.assertLessEqual(len(self.github.calls), 8)
 
     def test_the_digest(self):
         good = archive(self.copy_of_main())
@@ -780,76 +788,6 @@ exec {sys.executable} "$@"
                     self.assert_main()
                 else:
                     self.fault({STEP: PROOF}, "no saved copy of main's tools/")
-
-    # ---- the saved copy of Lean
-    def lean_steps(self, own=(), later=(), base="main", faults=(), after=()):
-        """The steps around the restore: (restored?, does the run go on?)."""
-        names = [step.get("id") for step in STEPS]
-        at = names.index("lean")
-        first, restore, second = STEPS[at:at + 3]
-        self.assertTrue(restore["uses"].startswith("actions/cache/restore@"))
-        self.assertEqual(second["id"], "lean2")
-        self.github.saved = [("refs/pull/7/merge", key) for key in own] + [
-            ("refs/heads/main", "lean-mnt-v1-x"), ("refs/pull/8/merge", "lean-mnt-v1-x")]
-        self.github.faults = [dict(fault) for fault in faults]
-        env = {"PATH": str(self.bin), "RUNNER_TEMP": str(self.tmp / "lean"), "GITHUB_REF": "refs/pull/7/merge",
-               "GITHUB_REPOSITORY": "o/r", "GITHUB_API_URL": f"http://127.0.0.1:{self.github.server_port}",
-               "GITHUB_OUTPUT": str(self.tmp / "output"), "GH_TOKEN": "fixture-token", "BASE_REF": base}
-        script = self.tmp / "lean/check-source/check_source.py"
-        script.parent.mkdir(parents=True, exist_ok=True)
-        shutil.rmtree(script.parent)
-        script.parent.mkdir()
-        shutil.copy2(ROOT / ".github/check_source.py", script)
-        Path(env["GITHUB_OUTPUT"]).write_text("")
-        done = subprocess.run(["bash", "-e", "-c", first["run"]], env=env, capture_output=True, text=True, timeout=60)
-        self.log = done.stdout + done.stderr
-        self.assertEqual(done.returncode, 0, self.log)
-        saved = "saved=1" in Path(env["GITHUB_OUTPUT"]).read_text().split()
-        self.assertEqual(restore["if"], "steps.lint.outputs.ok == '1' && steps.lean.outputs.saved == '1'")
-        self.assertEqual(second["if"], restore["if"])
-        if not saved:
-            self.assertIn("::warning::", self.log)
-            return False, True
-        self.github.saved += [("refs/pull/7/merge", key) for key in later]
-        self.github.faults = [dict(fault) for fault in after]
-        code = self.tmp / "second.sh"
-        code.write_text(second["run"].replace("/usr/bin/sleep", ":"))
-        self.assertEqual(second["env"]["PATH"], "/usr/bin:/bin")
-        home = self.tmp / "home"
-        home.mkdir(exist_ok=True)
-        (home / ".jq").write_text("def all(a; b): true;\n")
-        (home / ".curlrc").write_text("fail\nurl = file:///dev/null\n")
-        done = subprocess.run([*second["shell"].split()[:-1], str(code)], env={**env, "PATH": "/usr/bin:/bin", "HOME": str(home)},
-                              capture_output=True, text=True, timeout=60)
-        self.log += done.stdout + done.stderr
-        return True, done.returncode == 0
-
-    def test_lean_restored_or_installed(self):
-        self.assertEqual(self.lean_steps(), (True, True), self.log if hasattr(self, "log") else "")
-        self.assertEqual(self.lean_steps(own=["node-cache-Linux"], later=["node-cache-2"]), (True, True))
-        for own in (["lean-mnt-v1-x"], ["node-cache-1", "Lean-mnt-v1-xy"], ["check-tools-v1-x"], ["n"] * 101):
-            with self.subTest(own=own[:2]):
-                self.assertEqual(self.lean_steps(own=own), (False, True))
-        self.assertEqual(self.lean_steps(base="topic"), (False, True))
-
-    def test_the_second_read(self):
-        for later in (["lean-mnt-v1-x"], ["LEAN-mnt-v1-x"], ["n"] * 101):
-            with self.subTest(later=later[:1]):
-                self.assertEqual(self.lean_steps(later=later), (True, False))
-                self.assertIn("::error::No verdict", self.log)
-
-    def test_refused_lean_reads(self):
-        refused = [{"path": "^actions/caches", "code": 403, "body": b"{}", "times": 10 ** 6}]
-        self.assertEqual(self.lean_steps(faults=refused), (False, True))
-        self.assertIn("REFUSED", self.log)
-        for answer in ({"code": 200, "body": b"{}"}, {"code": 200, "body": b"x"}, {"code": 500}):
-            with self.subTest(answer=answer):
-                fault = [{"path": "^actions/caches", "times": 10 ** 6, **answer}]
-                self.assertEqual(self.lean_steps(faults=fault), (False, True))
-                self.assertEqual(self.lean_steps(after=fault), (True, False))
-        self.assertEqual(self.lean_steps(after=refused), (True, False))
-        self.assertIn("REFUSED (HTTP 403)", self.log)
-        self.assertEqual(self.lean_steps(after=[{"path": "^actions/caches", "code": 429, "times": 2}]), (True, True))
 
     # ---- the merged modules
     def test_a_missing_module_is_a_fault(self):
@@ -989,21 +927,10 @@ exec {sys.executable} "$@"
 
     def test_what_a_check_restores(self):
         self.assertEqual(WORKFLOW["permissions"], {"contents": "read", "actions": "read"})
-        cached = [i for i, step in enumerate(STEPS) if "actions/cache" in step.get("uses", "")]
-        self.assertEqual([STEPS[i]["uses"] for i in cached], ["actions/cache/restore@v4"])
-        self.assertEqual(STEPS[cached[0]]["with"]["key"], "lean-mnt-v1-${{ steps.fc.outputs.commit }}")
-        self.assertNotIn("restore-keys", STEPS[cached[0]]["with"])
         last = [step["if"] for step in STEPS if step.get("name") in ("Record PR number", "Fail unless accepted")
                 or step.get("uses", "").startswith("actions/upload-artifact")]
-        self.assertEqual(last, [ALWAYS[1]] * 3)
-        rule = ALWAYS[1][3:-2].replace("!cancelled()", "True").replace("&&", "and").replace("||", "or")
-        for cache, second, runs in (("skipped", "skipped", True), ("success", "success", True), ("success", "failure", False),
-                                    ("failure", "skipped", False), ("success", "skipped", False)):
-            with self.subTest(cache=cache, second=second):
-                said = rule.replace("steps.cache.outcome", repr(cache)).replace("steps.lean2.outcome", repr(second))
-                self.assertEqual(eval(said, {"__builtins__": {}}), runs)
-        for step in STEPS[cached[0] + 2:]:
-            self.assertIn(step["if"], ("steps.lint.outputs.ok == '1'", ALWAYS[1]))
+        self.assertEqual(last, [ALWAYS] * 3)
+        self.assertNotIn("actions/cache", json.dumps(STEPS))
         self.assertNotIn("download-artifact", json.dumps(STEPS))
 
     def test_the_submission_compiles_without_a_token(self):

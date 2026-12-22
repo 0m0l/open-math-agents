@@ -5,7 +5,7 @@ GitHub recommends at most 15 Git read operations a second per repository, whoeve
 its limit (docs.github.com, "Repository limits"). A sparse, blobless checkout is several such reads, and one refused
 read ended the check with no verdict. The REST API has its own budget (for a repository's Actions token 15,000 calls an
 hour on Enterprise Cloud, else 1,000: read from each answer, never assumed), which every workflow of the repository
-shares. An ordinary check makes 5 calls, one of them for Lean (tests/test_check_source.py counts them).
+shares. An ordinary check makes 7 calls, three of them for Lean (tests/test_check_source.py counts them).
 
   change              the pull request's change, as `git diff --name-status` prints it (GitHub's merge commit against
                       its first parent, from the commit saved in <state>/commit.json)
@@ -14,7 +14,8 @@ shares. An ordinary check makes 5 calls, one of them for Lean (tests/test_check_
                       list in the artifact check-source of a run on main, with what changed since
   trusted             makes ./tools and ./data equal to main's trees: from that artifact, and from main for what differs
   index FILE          writes the list of main's files, for the next artifact (check-source.yml)
-  lean BASE           whether Lean is restored from main's saved copy (GITHUB_OUTPUT saved=1) or installed (saved=0)
+  lean COMMIT         Lean as warm-lean-cache.yml saved it on main for this pin, to RUNNER_TEMP/lean.zip (GITHUB_OUTPUT
+                      saved=1); saved=0: it is to be installed
   get PATH DEST       a file of the pinned main; exit 3 when main does not have it
   inputs FILE         the merged files the linter reads for FILE, and which already-proved paths main has (base.txt)
   absent FILE         before a rejection by the linter: the merged files it missed are not on main (else a fault)
@@ -55,6 +56,8 @@ FLAT = ("proofs", "statements", "reductions")  # folders without folders in them
 MOST_FILES = 300  # GitHub gives no more in one comparison
 NOT_WHOLE = (KeyError, ValueError, RuntimeError, OSError, EOFError, zipfile.BadZipFile, tarfile.TarError, zlib.error)
 SHORT = 60  # for what a check can do without
+LEAN_SECONDS = 240  # for the saved copy of Lean, 3.3 GB: both tries
+LEAN_FOLDERS = ("elan", "fc/.lake")  # what it holds
 JSON, RAW = "application/vnd.github+json", "application/vnd.github.raw+json"
 STATE = Path(os.environ.get("RUNNER_TEMP") or "/tmp") / "check-source"
 LIBRARIES = (("statements", "OMAStatements.S_"), ("reductions", "OMAReductions.R_"))
@@ -414,21 +417,24 @@ def output(**values):
 def main_artifact(name, workflow, sure=True):
     """The newest artifact `name` that a successful run of `workflow` on main uploaded, or None. `sure=False`: its run
     is not asked for (one call less), for an artifact whose every byte used is compared with main's ids."""
-    rows = [row for row in api_json(f"actions/artifacts?name={name}&per_page=100", patience=SHORT)["artifacts"]
-            if usable(row, name) and row["workflow_run"]["head_branch"] == "main" and
-            row["workflow_run"]["head_repository_id"] == row["workflow_run"]["repository_id"]]
+    page = api_json(f"actions/artifacts?name={name}&per_page=100", patience=SHORT)
+    rows = [row for row in page["artifacts"] if usable(row, name) and row["workflow_run"]["head_branch"] == "main"
+            and row["workflow_run"]["head_repository_id"] == row["workflow_run"]["repository_id"]]
     for row in sorted(rows, key=lambda row: row["created_at"], reverse=True)[:3]:
         if not sure or of_main(api_json(f"actions/runs/{int(row['workflow_run']['id'])}", patience=SHORT), workflow):
             return row
-    # Not among the last 100 of that name (anyone's pull request can upload some): the workflow's own runs.
+    if page["total_count"] <= len(page["artifacts"]):
+        return None   # all of that name were seen
+    # Not among the last 100 of that name (anyone's pull request can upload some): the workflow's own runs, not each of
+    # which uploads one (warm-lean-cache.yml does once a week).
     runs = []
     for event in EVENTS:
         if event == "workflow_dispatch" and runs:
             break
         runs += [run for run in api_json(f"actions/workflows/{workflow}/runs?branch=main&event={event}&status=success"
-                                         "&per_page=1", patience=SHORT)["workflow_runs"]
+                                         "&per_page=10", patience=SHORT)["workflow_runs"]
                  if run["event"] == event and of_main(run, workflow)]
-    for run in sorted(runs, key=lambda run: run["created_at"], reverse=True):
+    for run in sorted(runs, key=lambda run: run["created_at"], reverse=True)[:10]:
         for row in api_json(f"actions/runs/{int(run['id'])}/artifacts?per_page=100", patience=SHORT)["artifacts"]:
             if usable(row, name):
                 return row
@@ -533,21 +539,90 @@ def trusted():
             raise Unreadable(f"{folder}/ is not main's after reading it")
 
 
-def lean(base):
-    """Lean is restored from main's saved copy, otherwise installed."""
-    saved, why = 0, f"base branch {base}"
-    if base == "main":
-        try:
-            ref = urllib.parse.quote(os.environ["GITHUB_REF"], safe="")
-            listed = api_json(f"actions/caches?ref={ref}&per_page=100", patience=SHORT)
-            names = [row["key"] for row in listed["actions_caches"]]
-            others = sum(name.lower().startswith(("lean-", "check-")) for name in names)
-            saved = int(not others and listed["total_count"] == len(names))
-            why = f"{listed['total_count']} listed, {others} counted"
-        except (Unreadable, KeyError, TypeError, AttributeError) as error:
-            why = f"list REFUSED or unreadable: {error}"
-    log(f"Lean {'restored from the saved copy' if saved else 'installed'} ({why})")
+def download(path, dest, end):
+    """GET repos/<repository>/<path> into the file `dest` before `end`; its SHA-256, as an artifact's row gives it."""
+    global calls
+    url = f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{os.environ['GITHUB_REPOSITORY']}/{path}"
+    request = urllib.request.Request(url, headers={"Accept": JSON, "User-Agent": "check-proof"})
+    # Not sent on to the storage GitHub redirects to.
+    request.add_unredirected_header("Authorization", f"Bearer {os.environ['GH_TOKEN']}")
+    calls += 1
+    digest = hashlib.sha256()
+    with urllib.request.urlopen(request, timeout=30) as answer, open(dest, "wb") as out:
+        while data := answer.read1(1 << 20):
+            digest.update(data)
+            out.write(data)
+            if time.monotonic() > end:
+                raise OSError("too slow")
+    return f"sha256:{digest.hexdigest()}"
+
+
+def stays_inside(stream):
+    """Reads Lean's archive: ValueError unless every file and link in it stays in elan/ and fc/.lake/."""
+    inside = lambda path: path in LEAN_FOLDERS or path.startswith(tuple(f"{folder}/" for folder in LEAN_FOLDERS))
+    seen, files, links, folders = set(), set(), set(), set()
+    with tarfile.open(fileobj=stream, mode="r|", bufsize=1 << 17) as tar:
+        for member in tar:
+            tar.members = []  # 170,000 of them
+            name, parts, target = member.name, member.name.split("/"), member.linkname.split("/")
+            good = inside(name) and not {"", ".", ".."} & set(parts)
+            if member.isdir():
+                folders.add(name)
+            else:
+                good = good and name not in seen and name not in LEAN_FOLDERS
+                seen.add(name)
+                if member.issym():
+                    links.add(name)
+                    up = next((i for i, part in enumerate(target) if part != ".."), len(target))
+                    good = (good and target[0] != "" and ".." not in target[up:] and up < len(parts) and
+                            inside("/".join(parts[:len(parts) - 1 - up] + [p for p in target[up:] if p not in ("", ".")])))
+                elif member.islnk():
+                    good = good and member.linkname in files
+                    files.add(name)
+                else:
+                    good = good and member.isreg()
+                    files.add(name)
+            if not good:
+                raise ValueError(f"{name!r} is not a file, folder or link of its two folders")
+            while len(parts) > 1 and "/".join(parts[:-1]) not in folders:
+                parts.pop()
+                folders.add("/".join(parts))
+        while rest := tar.fileobj.read(1 << 20):
+            if rest.strip(b"\0"):
+                raise ValueError("more after its end")
+    if through := links & folders:
+        raise ValueError(f"{min(through)!r} is a link and a folder")
+
+
+def lean(commit):
+    """Lean, Mathlib and formal-conjectures' libraries from main's saved copy. No copy is no fault: they are installed."""
+    saved, why, dest = 0, "no saved copy of this pin from main", STATE.parent / "lean.zip"
+    try:
+        found = main_artifact(f"lean-{commit}", "warm-lean-cache.yml")
+        started, tries = time.monotonic(), 0
+        end = started + LEAN_SECONDS
+        while found and not saved and tries < 2 and time.monotonic() < end:
+            tries += 1
+            try:
+                saved = int(download(f"actions/artifacts/{int(found['id'])}/zip", dest, end) == found["digest"])
+                why = f"{dest.stat().st_size / 1e6:.0f} MB" if saved else "the saved copy has another digest"
+            except (OSError, http.client.HTTPException) as error:
+                why = f"the saved copy could not be read: {error}"
+                time.sleep(15 if tries == 1 and time.monotonic() < end else 0)
+        if saved:
+            saved, loaded = 0, time.monotonic()
+            with subprocess.Popen(["unzip", "-p", dest, "lean.tar.zst"], stdout=subprocess.PIPE) as unzip, \
+                    subprocess.Popen(["zstd", "-dc"], stdin=unzip.stdout, stdout=subprocess.PIPE) as tar:
+                unzip.stdout.close()
+                stays_inside(tar.stdout)
+            if unzip.returncode or tar.returncode:
+                raise ValueError("its archive is not whole")
+            saved, why = 1, f"{why} loaded in {loaded - started:.0f} s, read in {time.monotonic() - loaded:.0f} s"
+    except (Unreadable, TypeError, AttributeError, *NOT_WHOLE) as error:
+        why = f"the saved copy is not used: {error}"
+    log(f"Lean {'from the saved copy' if saved else 'installed'} ({why})")
     if not saved:
+        dest.unlink(missing_ok=True)
         print(f"::warning::Lean is installed ({why})")
     output(saved=saved)
 
