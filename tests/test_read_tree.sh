@@ -47,7 +47,7 @@ echo "\$*" >> "$T/calls"
 exec python3 -I "$T/api.py" "$real" "$T/srv/o/r" "\${ARCHIVE:-}" "\${TREES:-}" "\${@: -1}"
 EOF
 cat > "$T/api.py" <<'EOF'
-import gzip, io, json, subprocess, sys, tarfile, time
+import gzip, io, json, subprocess, sys, tarfile, time, zlib
 git, repo, archive, trees, url = sys.argv[1:]
 run = lambda *a: subprocess.run([git, "-C", repo, *a], check=True, capture_output=True).stdout
 def refuse(status=429): sys.exit("curl: (22) The requested URL returned error: %d" % status)
@@ -86,6 +86,9 @@ elif base == "https://api.invalid/repos/o/r/tarball":
                     if archive == "extra": dst.addfile(tarfile.TarInfo("o-r-abc/tools/x"))
                 dst.addfile(m, io.BytesIO(body) if m.isfile() else None)
         data = new.getvalue()
+    if archive == "header":   # (cut right before a file's header, always: what "cut" meets by chance, as its place depends on the commit's time)
+        at = [m.offset for m in tarfile.open(fileobj=io.BytesIO(data))][5]; z = zlib.compressobj(wbits=31)
+        sys.stdout.buffer.write(z.compress(data[:at]) + z.flush(zlib.Z_SYNC_FLUSH)); sys.exit()
     data = gzip.compress(data)
     sys.stdout.buffer.write(data[:len(data) // 2] if archive == "cut" else data)
 else: refuse(404)
@@ -190,6 +193,7 @@ same "2: from Git"
 # An archive cut short is a refused read. One that is not the commit (a file's contents, mode, absence or presence) is
 # never used and not asked for again: Git's read is next.
 share cut 0 1 2; same "2: cut"
+share header 0 1 2; same "2: cut at a header"
 for wrong in content mode missing extra; do
   share "$wrong" 0 1 1; grep -q "archive is not the commit $merge" "$T/out" || fail "2: $wrong: no reason given"
   same "2: $wrong"

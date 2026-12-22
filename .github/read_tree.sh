@@ -69,7 +69,7 @@ api() { # <path> <curl arguments...>: one REST answer. The token goes to this ad
 few=(--retry 3 --retry-all-errors --retry-max-time 60 --max-time 60)   # (for the small answers)
 
 read -r -d '' PY <<'EOF' || true
-import calendar, hashlib, json, sys, tarfile, time
+import calendar, gzip, hashlib, json, sys, tarfile, time
 out = sys.stdout.buffer
 def oid(kind, data): return hashlib.sha1(b"%s %d\0" % (kind, len(data)) + data).hexdigest()
 def commit(want):
@@ -99,7 +99,8 @@ def tree(want):
 def files():
     """GitHub's archive (tar.gz) as a git fast-import stream, nothing written to the disk under a name of the archive."""
     out.write(b"commit refs/archive\ncommitter a <a> 0 +0000\ndata 0\n")
-    with tarfile.open(fileobj=sys.stdin.buffer, mode="r|gz") as tar:
+    # (gzip itself says when its data ends too early; tarfile takes a cut at a file's header for the end of the archive)
+    with gzip.GzipFile(fileobj=sys.stdin.buffer) as data_in, tarfile.open(fileobj=data_in, mode="r|") as tar:
         for m in tar:
             path = m.name.partition("/")[2].encode("utf-8", "surrogateescape")
             if m.isfile(): mode, data = b"100755" if m.mode & 0o100 else b"100644", tar.extractfile(m).read()
@@ -107,6 +108,7 @@ def files():
             else: continue
             quoted = path.replace(b"\\", b"\\\\").replace(b'"', b'\\"').replace(b"\n", b"\\n")
             out.write(b'M %s inline "%s"\ndata %d\n%s\n' % (mode, quoted, len(data), data))
+        while data_in.read(1 << 20): pass
     out.write(b"done\n")
 globals()[sys.argv[1]](*sys.argv[2:])
 EOF
