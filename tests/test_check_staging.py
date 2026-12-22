@@ -111,6 +111,9 @@ class CheckStagingTest(unittest.TestCase):
         source.write_text(REDUCTION.replace("import /-", "import OMAReductions.R_build_only\nimport /-"),
                           encoding="utf-8")
         (self.repo / "reductions/build-only.lean").write_text("import Mathlib\n", encoding="utf-8")
+        # Leave several distinct blobs for the fallback after selective staging.
+        for n in range(3):
+            (self.repo / f"statements/other{n}.lean").write_text(f"-- {n}\n")
         git = ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid"]
         for args in (["init", "-qb", "main"], ["add", "data", "tools", "reductions", "statements"],
                      ["commit", "-qm", "trusted prerequisites"], ["switch", "-qc", "submission"],
@@ -125,7 +128,10 @@ class CheckStagingTest(unittest.TestCase):
         self.run_checked(git + ["sparse-checkout", "set", "data", "tools"], self.repo)
         self.run_checked(git + ["checkout", "-q"], self.repo)
         helper = ["python3", "-I", "tools/proof_checkout.py"]
-        self.run_checked(helper + ["--prefetch", SUBMISSION], self.repo)
+        trace = self.repo.parent / "fetch.trace"
+        trace.touch()
+        self.run_checked(helper + ["--prefetch", SUBMISSION], self.repo, GIT_TRACE=str(trace))
+        self.assertEqual(trace.read_text().count("built-in: git fetch "), 1)
         # Both the submitted bytes and the lint inputs must now be local.
         (self.repo / SUBMISSION).parent.mkdir()
         blob = subprocess.check_output(["git", "--no-lazy-fetch", "show", f"HEAD:{SUBMISSION}"], cwd=self.repo)
@@ -137,6 +143,13 @@ class CheckStagingTest(unittest.TestCase):
         self.check_proof(OMA_CHECK_GIT_SOURCE="1")
         self.assertTrue((self.fc / "OMAReductions/R_build_only.lean").is_file())
         self.assertFalse(self.unused_statement.exists())
+
+        trace.write_text("")
+        self.run_checked(helper + ["--full", SUBMISSION], self.repo, GIT_TRACE=str(trace))
+        self.assertEqual(trace.read_text().count("built-in: git fetch "), 1)
+        self.assertEqual((self.repo / SUBMISSION).read_bytes(), blob)
+        for n in range(3):
+            self.assertEqual((self.repo / f"statements/other{n}.lean").read_text(), f"-- {n}\n")
 
     def test_sparse_checkout_stages_community_proposal_statement(self):
         proposal_id = "proposal-fixture"
