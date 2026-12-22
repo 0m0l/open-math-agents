@@ -678,6 +678,22 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(text.count("close-cursor.tsv"), 4)   # restored, passed, saved (and in the save condition)
         self.assertIn("--cursor close-cursor.tsv", text)
 
+    def test_a_slow_clone_shortens_the_run(self):
+        text = (ROOT / ".github" / "workflows" / "close-rejected.yml").read_text()
+        job = int(re.search(r"^    timeout-minutes: (\d+)", text, re.M).group(1))
+        script = re.search(r"^ +left=.*?(?=^ +python3 -I base/tools/close_rejected)", text, re.M | re.S).group(0)
+
+        def budget(elapsed):
+            out = subprocess.run(["bash", "-e", "-c", "JOB_START=$(( $(date +%s) - " + str(elapsed) + " ))\n" + script
+                                  + 'env | grep "^RUN_SECONDS="'], env={**os.environ, "RUN_SECONDS": "2400"},
+                                 capture_output=True, text=True, check=True).stdout
+            return int(out.split("=")[1])
+        self.assertEqual(budget(300), 2400)              # a normal clone: the whole 40 minutes
+        self.assertAlmostEqual(budget(1500), 1500, delta=5)
+        self.assertEqual(budget(3300), 60)
+        for elapsed in (300, 1500, 2700):                # what is left holds the cache save and the report
+            self.assertLessEqual(elapsed + budget(elapsed) + 600, job * 60 + 5)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
