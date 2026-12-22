@@ -135,6 +135,7 @@ echo 'Passed bounded workflow step verification, budget and ordinary fallback.'
     created_at:"2026-11-28T12:34:56Z",user:{login:"author"},labels:[{name:"test",id:9}],merged:false,merged_at:null}' > "$ROOT/ordinary-pr.json"
   printf '%s\n' '{"verdict":"accepted"}' > artifact/verdict.json
   check_pr() {
+    rm -f pr.json
     : > "$ROOT/pr-calls"; : > "$ROOT/pr-phases"
     read_current_review_pr
     [[ $(paste -sd, "$ROOT/pr-calls") == "$1" && $(cat "$ROOT/pr-phases") == "$2" ]]
