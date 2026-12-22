@@ -411,6 +411,18 @@ const KEEP_COLUMNS: [string, string][] = [["kept", "INTEGER NOT NULL DEFAULT 0"]
 /** sub_blobs' later columns (init: ALTER TABLE ... ADD COLUMN, a constant default, so SQLite rewrites no row). */
 const BLOB_COLUMNS: [string, string][] = [["store", "TEXT NOT NULL DEFAULT 'd1'"]];
 /**
+ * What init() makes, by name, and one query that says whether all of it is there (tables, indexes, later columns, and a
+ * row in every table BACKFILLS fills): init() then ends after ONE round trip. As a statement each, the checks were 8 round
+ * trips on every isolate start (24,000 starts in 6 hours, 22 Dec); from a data centre far from the database they spent
+ * the desk's 2 s for the index of main (app/api/desk/next ON_MAIN_READ_MS): 503 main_index_unavailable.
+ */
+export const INIT_NAMES = [...SCHEMA.map((q) => /^\s*CREATE (?:TABLE|INDEX) IF NOT EXISTS (\w+)/.exec(q)?.[1] ?? "?"), "sub_keeps_lone"];
+const inList = (cols: [string, string][]) => cols.map(([c]) => `'${c}'`).join(", ");
+const INIT_DONE = `SELECT (SELECT COUNT(DISTINCT name) FROM sqlite_master WHERE type IN ('table', 'index') AND name IN (SELECT value FROM json_each(?1))) = ?2
+  AND (SELECT COUNT(*) FROM pragma_table_info('sub_keeps') WHERE name IN (${inList(KEEP_COLUMNS)})) = ${KEEP_COLUMNS.length}
+  AND (SELECT COUNT(*) FROM pragma_table_info('sub_blobs') WHERE name IN (${inList(BLOB_COLUMNS)})) = ${BLOB_COLUMNS.length}
+  ${BACKFILLS.map(([t]) => `AND EXISTS (SELECT 1 FROM ${t})`).join(" ")} AS done`;
+/**
  * Bodies kept in the bucket (sub_blobs.store = 'hf'): fetched at most BLOB_FETCH_CONCURRENCY at a time when a claim, a
  * credit or the purge reads them. A claimed submission with a body that cannot be served (the bucket fails, has no such
  * key, or answers other bytes than its hash) is given back to the queue, claimable again BLOB_RETRY_MINUTES later.
@@ -724,6 +736,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   init() {
     this.ready ??= (async () => {
+      // (a table missing, or any error: not done, everything below runs, as before)
+      const made = await this.db.prepare(INIT_DONE).bind(JSON.stringify(INIT_NAMES), new Set(INIT_NAMES).size).first<{ done: number }>().catch(() => null);
+      if (Number(made?.done) === 1) return;
       await this.db.batch(SCHEMA.map((s) => this.db.prepare(s)));
       for (const [table, fill] of BACKFILLS) {
         if (await this.db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).first()) continue;
