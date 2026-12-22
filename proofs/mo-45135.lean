@@ -1,104 +1,81 @@
 import OMAStatements.S_mo_45135
 import Mathlib
+open Polynomial in
+theorem oddroot_45135 (f : ℝ[X]) (hf : Odd f.natDegree) (ha : 0 < f.leadingCoeff) :
+    ∃ x, f.IsRoot x := by
+  have hn : 0 < f.natDegree := hf.pos
+  have hdeg : 0 < f.degree := natDegree_pos_iff_degree_pos.1 hn
+  have h1 := Polynomial.tendsto_atTop_of_leadingCoeff_nonneg f hdeg ha.le
+  set g := f.comp (-X) with hgdef
+  have hg : g.natDegree = f.natDegree := by
+    rw [hgdef, natDegree_comp]; simp
+  have hgl : g.leadingCoeff = -f.leadingCoeff := by
+    rw [hgdef, leadingCoeff_comp (by simp)]
+    simp [hf.neg_one_pow]
+  have hgdeg : 0 < g.degree := natDegree_pos_iff_degree_pos.1 (hg ▸ hn)
+  have h2 := Polynomial.tendsto_atBot_of_leadingCoeff_nonpos g hgdeg (by rw [hgl]; linarith)
+  obtain ⟨b, hb⟩ := (h1.eventually (Filter.eventually_ge_atTop 0)).exists
+  obtain ⟨a, ha'⟩ := (h2.eventually (Filter.eventually_le_atBot 0)).exists
+  have ha2 : f.eval (-a) ≤ 0 := by
+    have : g.eval a = f.eval (-a) := by simp [hgdef, eval_comp]
+    rw [← this]; exact ha'
+  obtain ⟨x, hx⟩ := mem_range_of_exists_le_of_exists_ge f.continuous ⟨-a, ha2⟩ ⟨b, hb⟩
+  exact ⟨x, hx⟩
 
-/-! The hypothesis makes `x ↦ p.eval x` injective. For a real polynomial `P` of positive degree,
-`P.leadingCoeff * P.eval x` and `P.leadingCoeff * (-1) ^ P.natDegree * P.eval (-x)` are both
-arbitrarily large for suitable `x ≥ 1`. If the degree of `p` is odd, `p - X` (same degree and leading
-coefficient) takes both signs, so it has a root: a fixed point. If it is even, `lc * p` exceeds
-`lc * p 0 + 1` on both sides of `0`, so the intermediate value theorem gives two points with the same
-value, against injectivity. -/
+open Polynomial in
+theorem oddroot'_45135 (f : ℝ[X]) (hf : Odd f.natDegree) : ∃ x, f.IsRoot x := by
+  have hf0 : f ≠ 0 := by
+    intro h; rw [h] at hf; simp at hf
+  rcases lt_or_gt_of_ne (leadingCoeff_ne_zero.2 hf0) with h | h
+  · obtain ⟨x, hx⟩ := oddroot_45135 (-f) (by rwa [natDegree_neg]) (by rw [leadingCoeff_neg]; linarith)
+    exact ⟨x, by simpa using hx⟩
+  · exact oddroot_45135 f hf h
 
 open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_45135.main := by
-  have T : ∀ P : ℝ[X], 0 < P.natDegree → ∀ B : ℝ, ∃ x : ℝ, 1 ≤ x ∧
-      B ≤ P.leadingCoeff * P.eval x := by
-    intro P hP B
-    have hP0 : P ≠ 0 := fun h => by
-      rw [h, natDegree_zero] at hP
-      exact lt_irrefl 0 hP
-    have hlc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hP0
-    have hd : 0 < (C P.leadingCoeff * P).degree := by
-      rw [degree_C_mul hlc]
-      exact natDegree_pos_iff_degree_pos.1 hP
-    have hl : 0 ≤ (C P.leadingCoeff * P).leadingCoeff := by
-      rw [leadingCoeff_mul, leadingCoeff_C]
-      exact mul_self_nonneg _
-    have ht := Polynomial.tendsto_atTop_of_leadingCoeff_nonneg _ hd hl
-    obtain ⟨x, hx1, hx2⟩ :=
-      ((ht.eventually_ge_atTop B).and (Filter.eventually_ge_atTop 1)).exists
-    refine ⟨x, hx2, ?_⟩
-    have e : eval x (C P.leadingCoeff * P) = P.leadingCoeff * P.eval x := by
-      rw [eval_mul, eval_C]
-    rw [e] at hx1
-    exact hx1
-  have T' : ∀ P : ℝ[X], 0 < P.natDegree → ∀ B : ℝ, ∃ x : ℝ, 1 ≤ x ∧
-      B ≤ P.leadingCoeff * (-1) ^ P.natDegree * P.eval (-x) := by
-    intro P hP B
-    have hn : (P.comp (-X)).natDegree = P.natDegree := by
-      rw [natDegree_comp, natDegree_neg, natDegree_X, mul_one]
-    have hl : (P.comp (-X)).leadingCoeff = P.leadingCoeff * (-1) ^ P.natDegree := by
-      rw [leadingCoeff_comp (by rw [natDegree_neg, natDegree_X]; exact one_ne_zero),
-        leadingCoeff_neg, leadingCoeff_X]
-    obtain ⟨x, hx1, hx2⟩ := T (P.comp (-X)) (by rw [hn]; exact hP) B
-    refine ⟨x, hx1, ?_⟩
-    rw [hl, eval_comp, eval_neg, eval_X] at hx2
-    exact hx2
-  rintro ⟨F, p, hdeg, hF, hfix⟩
-  have hinj : ∀ x y, p.eval x = p.eval y → x = y := by
-    intro x y h
-    rw [hF x, hF y] at h
-    exact F.symm.injective (add_left_cancel (F.injective h))
-  have hp1 : 0 < p.natDegree := by omega
-  have hlc : p.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (fun h => by
-    rw [h, natDegree_zero] at hp1
-    exact lt_irrefl 0 hp1)
-  rcases Nat.even_or_odd p.natDegree with hev | hodd
-  · obtain ⟨a, ha1, ha2⟩ := T p hp1 (p.leadingCoeff * p.eval 0 + 1)
-    obtain ⟨b, hb1, hb2⟩ := T' p hp1 (p.leadingCoeff * p.eval 0 + 1)
-    rw [hev.neg_one_pow, mul_one] at hb2
-    have hg : Continuous (fun x => p.leadingCoeff * p.eval x) :=
-      continuous_const.mul p.continuous
-    obtain ⟨c, hc, hc2⟩ := intermediate_value_Icc (show (0 : ℝ) ≤ a by linarith) hg.continuousOn
-      (show p.leadingCoeff * p.eval 0 + 1 ∈
-        Set.Icc (p.leadingCoeff * p.eval 0) (p.leadingCoeff * p.eval a) from ⟨by linarith, ha2⟩)
-    obtain ⟨d, hd, hd2⟩ := intermediate_value_Icc' (show -b ≤ (0 : ℝ) by linarith)
-      hg.continuousOn
-      (show p.leadingCoeff * p.eval 0 + 1 ∈
-        Set.Icc (p.leadingCoeff * p.eval 0) (p.leadingCoeff * p.eval (-b)) from
-          ⟨by linarith, hb2⟩)
-    have e1 : p.leadingCoeff * p.eval c = p.leadingCoeff * p.eval d := hc2.trans hd2.symm
-    have hcd : c = d := hinj c d (mul_left_cancel₀ hlc e1)
-    have hd0 : c ≤ 0 := by
-      rw [hcd]
-      exact hd.2
-    have hc0 : c = 0 := le_antisymm hd0 hc.1
-    have e2 : p.leadingCoeff * p.eval c = p.leadingCoeff * p.eval 0 + 1 := hc2
-    rw [hc0] at e2
+  rintro ⟨F, p, hdeg, hconj, hfix⟩
+  have hinj : Function.Injective (fun x => p.eval x) := by
+    intro x y hxy
+    simp only [hconj] at hxy
+    have := F.injective hxy
+    have := add_left_cancel this
+    exact F.symm.injective this
+  rcases Nat.even_or_odd p.natDegree with he | ho
+  · -- even degree: derivative vanishes everywhere
+    have hd : ∀ t : ℝ, (derivative p).eval t = 0 := by
+      intro t
+      set q := p - C (p.eval t) with hq
+      have hroot : q.IsRoot t := by simp [hq]
+      set r := q /ₘ (X - C t) with hr
+      have hmul : (X - C t) * r = q := (mul_divByMonic_eq_iff_isRoot).2 hroot
+      have hqdeg : q.natDegree = p.natDegree := by
+        rw [hq, natDegree_sub_C]
+      have hrdeg : r.natDegree = p.natDegree - 1 := by
+        rw [hr, natDegree_divByMonic _ (monic_X_sub_C t), hqdeg, natDegree_X_sub_C]
+      have hodd : Odd r.natDegree := by
+        rw [hrdeg]
+        obtain ⟨k, hk⟩ := he
+        exact ⟨k - 1, by omega⟩
+      obtain ⟨x, hx⟩ := oddroot'_45135 r hodd
+      have hpx : p.eval x = p.eval t := by
+        have := congrArg (eval x) hmul
+        simp only [eval_mul, IsRoot.def.1 hx, mul_zero, hq, eval_sub, eval_C] at this
+        linarith
+      have hxt : x = t := hinj hpx
+      have hder := congrArg derivative hmul
+      have hder2 := congrArg (eval t) hder
+      simp only [derivative_mul, derivative_sub, derivative_X, derivative_C, sub_zero, one_mul,
+        eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero, hq] at hder2
+      rw [← hder2, ← hxt]
+      exact hx
+    have hd0 : derivative p = 0 := Polynomial.funext (fun t => by simpa using hd t)
+    have := derivative_eq_zero.1 hd0
+    omega
+  · have hq : (p - X).natDegree = p.natDegree := by
+      rw [natDegree_sub_eq_left_of_natDegree_lt]
+      simp; omega
+    obtain ⟨x, hx⟩ := oddroot'_45135 (p - X) (hq ▸ ho)
+    apply hfix x
+    have := IsRoot.def.1 hx
+    simp only [eval_sub, eval_X] at this
     linarith
-  · obtain ⟨q, hq⟩ : ∃ q : ℝ[X], q = p - X := ⟨_, rfl⟩
-    have hlt : (X : ℝ[X]).natDegree < p.natDegree := by
-      rw [natDegree_X]
-      omega
-    have hqn : q.natDegree = p.natDegree := by
-      rw [hq]
-      exact natDegree_sub_eq_left_of_natDegree_lt hlt
-    have hql : q.leadingCoeff = p.leadingCoeff := by
-      rw [hq]
-      exact leadingCoeff_sub_of_degree_lt (degree_lt_degree hlt)
-    have hqe : ∀ x, q.eval x = p.eval x - x := by
-      intro x
-      rw [hq, eval_sub, eval_X]
-    obtain ⟨a, -, ha2⟩ := T q (by rw [hqn]; exact hp1) 1
-    obtain ⟨b, -, hb2⟩ := T' q (by rw [hqn]; exact hp1) 1
-    rw [hqn, hodd.neg_one_pow, hql] at hb2
-    rw [hql] at ha2
-    have hg : Continuous (fun x => p.leadingCoeff * q.eval x) :=
-      continuous_const.mul q.continuous
-    have hneg : p.leadingCoeff * q.eval (-b) ≤ 0 := by linarith
-    obtain ⟨c, -, hc⟩ := intermediate_value_uIcc (a := a) (b := -b) hg.continuousOn
-      (Set.mem_uIcc.2 (Or.inr ⟨hneg, by linarith⟩))
-    have hc' : p.leadingCoeff * q.eval c = 0 := hc
-    rcases mul_eq_zero.1 hc' with h | h
-    · exact hlc h
-    · rw [hqe c] at h
-      exact hfix c (by linarith)

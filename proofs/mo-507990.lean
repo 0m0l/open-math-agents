@@ -51,31 +51,28 @@ lemma exT (r : ℝ) (k : ℤ) :
   · linarith [Int.le_ceil (r * ((k : ℝ) + 1 / 1000) - 1 / 1000)]
   · linarith [Int.ceil_lt_add_one (r * ((k : ℝ) + 1 / 1000) - 1 / 1000)]
 
+lemma BP_of {r b y : ℝ} {k : ℤ} (hr : 0 < r)
+    (h1 : r * ((k : ℝ) + 1 / 2) - r * (499 / 1000 - b) ≤ r * y)
+    (h2 : r * y ≤ r * ((k : ℝ) + 1 / 2)) : BP k b y := by
+  have e : r * ((k : ℝ) + 1 / 1000 + b) = r * ((k : ℝ) + 1 / 2) - r * (499 / 1000 - b) := by ring
+  exact ⟨le_of_mul_le_mul_left (by linarith) hr, le_of_mul_le_mul_left h2 hr⟩
+
+lemma TP_of {r a y : ℝ} {k : ℤ} (hr : 0 < r) (h1 : r * ((k : ℝ) + 1 / 1000) ≤ r * y)
+    (h2 : r * y ≤ r * ((k : ℝ) + 1 / 1000) + r * (499 / 1000 - a)) : TP k a y := by
+  have e : r * ((k : ℝ) + 1 / 2 - a) = r * ((k : ℝ) + 1 / 1000) + r * (499 / 1000 - a) := by ring
+  exact ⟨le_of_mul_le_mul_left h1 hr, le_of_mul_le_mul_left (by linarith) hr⟩
+
 lemma B_full {r b θ : ℝ} {k j : ℤ} (hr : 0 < r) (hθ : 0 ≤ θ)
     (he : (j : ℝ) + 1 / 2 + θ = r * ((k : ℝ) + 1 / 2))
     (hf : θ + 499 / 1000 ≤ r * (499 / 1000 - b)) (y : ℝ) (hy : BP j 0 (r * y)) : BP k b y := by
   obtain ⟨h1, h2⟩ := hy
-  constructor
-  · have key : r * ((k : ℝ) + 1 / 1000 + b) ≤ r * y := by
-      have e1 : r * ((k : ℝ) + 1 / 1000 + b) = r * ((k : ℝ) + 1 / 2) - r * (499 / 1000 - b) := by
-        ring
-      rw [e1]; linarith
-    exact le_of_mul_le_mul_left key hr
-  · have key : r * y ≤ r * ((k : ℝ) + 1 / 2) := by linarith
-    exact le_of_mul_le_mul_left key hr
+  exact BP_of hr (by linarith) (by linarith)
 
 lemma B_low {r b θ : ℝ} {k j : ℤ} (hr : 0 < r) (hθ : 0 ≤ θ)
     (he : (j : ℝ) + 1 / 2 + θ = r * ((k : ℝ) + 1 / 2))
     (y : ℝ) (hy : BP j (θ + 499 / 1000 - r * (499 / 1000 - b)) (r * y)) : BP k b y := by
   obtain ⟨h1, h2⟩ := hy
-  constructor
-  · have key : r * ((k : ℝ) + 1 / 1000 + b) ≤ r * y := by
-      have e1 : r * ((k : ℝ) + 1 / 1000 + b) = r * ((k : ℝ) + 1 / 2) - r * (499 / 1000 - b) := by
-        ring
-      rw [e1]; linarith
-    exact le_of_mul_le_mul_left key hr
-  · have key : r * y ≤ r * ((k : ℝ) + 1 / 2) := by linarith
-    exact le_of_mul_le_mul_left key hr
+  exact BP_of hr (by linarith) (by linarith)
 
 lemma B_up {r b θ : ℝ} {k j : ℤ} (hr : 0 < r) (hθ : θ < 1)
     (he : (j : ℝ) + 1 / 2 + θ = r * ((k : ℝ) + 1 / 2))
@@ -83,40 +80,19 @@ lemma B_up {r b θ : ℝ} {k j : ℤ} (hr : 0 < r) (hθ : θ < 1)
     (y : ℝ) (hy : TP (j + 1) (1 - θ) (r * y)) : BP k b y := by
   obtain ⟨h1, h2⟩ := hy
   push_cast at h1 h2
-  constructor
-  · have key : r * ((k : ℝ) + 1 / 1000 + b) ≤ r * y := by
-      have e1 : r * ((k : ℝ) + 1 / 1000 + b) = r * ((k : ℝ) + 1 / 2) - r * (499 / 1000 - b) := by
-        ring
-      rw [e1]; linarith
-    exact le_of_mul_le_mul_left key hr
-  · have key : r * y ≤ r * ((k : ℝ) + 1 / 2) := by linarith
-    exact le_of_mul_le_mul_left key hr
+  exact BP_of hr (by linarith) (by linarith)
 
 lemma T_full {r a φ : ℝ} {k j : ℤ} (hr : 0 < r) (hφ : 0 ≤ φ)
     (he : (j : ℝ) + 1 / 1000 - φ = r * ((k : ℝ) + 1 / 1000))
     (hf : φ + 499 / 1000 ≤ r * (499 / 1000 - a)) (y : ℝ) (hy : TP j 0 (r * y)) : TP k a y := by
   obtain ⟨h1, h2⟩ := hy
-  constructor
-  · have key : r * ((k : ℝ) + 1 / 1000) ≤ r * y := by linarith
-    exact le_of_mul_le_mul_left key hr
-  · have key : r * y ≤ r * ((k : ℝ) + 1 / 2 - a) := by
-      have e1 : r * ((k : ℝ) + 1 / 2 - a) = r * ((k : ℝ) + 1 / 1000) + r * (499 / 1000 - a) := by
-        ring
-      rw [e1]; linarith
-    exact le_of_mul_le_mul_left key hr
+  exact TP_of hr (by linarith) (by linarith)
 
 lemma T_up {r a φ : ℝ} {k j : ℤ} (hr : 0 < r) (hφ : 0 ≤ φ)
     (he : (j : ℝ) + 1 / 1000 - φ = r * ((k : ℝ) + 1 / 1000))
     (y : ℝ) (hy : TP j (φ + 499 / 1000 - r * (499 / 1000 - a)) (r * y)) : TP k a y := by
   obtain ⟨h1, h2⟩ := hy
-  constructor
-  · have key : r * ((k : ℝ) + 1 / 1000) ≤ r * y := by linarith
-    exact le_of_mul_le_mul_left key hr
-  · have key : r * y ≤ r * ((k : ℝ) + 1 / 2 - a) := by
-      have e1 : r * ((k : ℝ) + 1 / 2 - a) = r * ((k : ℝ) + 1 / 1000) + r * (499 / 1000 - a) := by
-        ring
-      rw [e1]; linarith
-    exact le_of_mul_le_mul_left key hr
+  exact TP_of hr (by linarith) (by linarith)
 
 lemma T_low {r a φ : ℝ} {k j : ℤ} (hr : 0 < r) (hφ : φ < 1)
     (he : (j : ℝ) + 1 / 1000 - φ = r * ((k : ℝ) + 1 / 1000))
@@ -124,14 +100,7 @@ lemma T_low {r a φ : ℝ} {k j : ℤ} (hr : 0 < r) (hφ : φ < 1)
     (y : ℝ) (hy : BP (j - 1) (1 - φ) (r * y)) : TP k a y := by
   obtain ⟨h1, h2⟩ := hy
   push_cast at h1 h2
-  constructor
-  · have key : r * ((k : ℝ) + 1 / 1000) ≤ r * y := by linarith
-    exact le_of_mul_le_mul_left key hr
-  · have key : r * y ≤ r * ((k : ℝ) + 1 / 2 - a) := by
-      have e1 : r * ((k : ℝ) + 1 / 2 - a) = r * ((k : ℝ) + 1 / 1000) + r * (499 / 1000 - a) := by
-        ring
-      rw [e1]; linarith
-    exact le_of_mul_le_mul_left key hr
+  exact TP_of hr (by linarith) (by linarith)
 
 /-- one step: from a set of an admissible shape at one level to one at the next level -/
 theorem step (S : Set ℝ) (hS : Shape S) (r : ℝ) (hr : 2999 / 1000 ≤ r) :
@@ -371,10 +340,8 @@ theorem star_of_ratio (x : ℕ → ℕ) (hpos : ∀ n, 0 < x n) (N0 : ℕ)
     obtain ⟨h1, h2⟩ := hα
     simp only [Int.cast_zero, zero_add, add_zero] at h1 h2
     exact ⟨h1, h2⟩
-  have hcpt : IsCompact {α : ℝ | α * (x (N + 0) : ℝ) ∈ S 0} := by
-    refine IsCompact.of_isClosed_subset (isCompact_Icc : IsCompact (Set.Icc (0 : ℝ) 1)) (hcl 0) ?_
-    intro α hα
-    obtain ⟨h1, h2⟩ := hA0 α hα
+  have hα01 : ∀ α : ℝ, 1 / 1000 ≤ α * (x N : ℝ) → α * (x N : ℝ) ≤ 1 / 2 → 0 ≤ α ∧ α ≤ 1 := by
+    intro α h1 h2
     have hxN := hone N
     have hxp := hposR N
     constructor
@@ -386,22 +353,16 @@ theorem star_of_ratio (x : ℕ → ℕ) (hpos : ∀ n, 0 < x n) (N0 : ℕ)
       rw [not_le] at hgt
       have : 1 * 1 < α * (x N : ℝ) := mul_lt_mul hgt hxN (by norm_num) (by linarith)
       linarith
+  have hcpt : IsCompact {α : ℝ | α * (x (N + 0) : ℝ) ∈ S 0} :=
+    IsCompact.of_isClosed_subset (isCompact_Icc : IsCompact (Set.Icc (0 : ℝ) 1)) (hcl 0)
+      fun α hα => (hα01 α (hA0 α hα).1 (hA0 α hα).2)
   obtain ⟨α, hα⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
     (fun m => {α : ℝ | α * (x (N + m) : ℝ) ∈ S m}) hnest hne hcpt hcl
   have hαm : ∀ m, α * (x (N + m) : ℝ) ∈ S m := fun m => Set.mem_iInter.1 hα m
   obtain ⟨hy1, hy2⟩ := hA0 α (hαm 0)
   have hxN := hone N
   have hxp := hposR N
-  have hα0 : 0 ≤ α := by
-    by_contra hneg
-    rw [not_le] at hneg
-    have : α * (x N : ℝ) < 0 := mul_neg_of_neg_of_pos hneg hxp
-    linarith
-  have hα1 : α ≤ 1 := by
-    by_contra hgt
-    rw [not_le] at hgt
-    have : 1 * 1 < α * (x N : ℝ) := mul_lt_mul hgt hxN (by norm_num) (by linarith)
-    linarith
+  obtain ⟨hα0, hα1⟩ := hα01 α hy1 hy2
   have hεle : (1 / 1000 : ℝ) / (x N : ℝ) ≤ 1 / 1000 := div_le_self (by norm_num) hxN
   have hαlow : (1 / 1000 : ℝ) / (x N : ℝ) ≤ α := by
     rw [div_le_iff₀ hxp]; exact hy1

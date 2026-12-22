@@ -802,8 +802,8 @@ lemma extend (a a' P j : ℕ) (hg : Good a) (ha : 30000 ≤ a) (hc : Cnt a' P)
   · exact interval a a' P j ha hc hgrid hnum k (not_lt.1 h) hlt
 
 private theorem step (a len c d j : ℕ) (h : Good a ∧ Cnt a c)
-    (ha : 30000 ≤ a) (hd : blkCount len a = d)
-    (hg : (a+len)*1000^j ≤ 30000*1004^j) (hn : (c+d)*(9120+4*j) ≤ 1000*a) :
+    (ha : 30000 ≤ a := by decide) (hd : blkCount len a = d := by decide +kernel)
+    (hg : (a+len)*1000^j ≤ 30000*1004^j := by decide +kernel) (hn : (c+d)*(9120+4*j) ≤ 1000*a := by decide +kernel) :
     Good (a+len) ∧ Cnt (a+len) (c+d) := by
   have hc := cstep a len c d h.2 hd
   exact ⟨extend a (a+len) (c+d) j h.1 ha hc hg hn, hc⟩
@@ -873,639 +873,639 @@ private lemma p30000 : Cnt 30000 3245 := cstep 29500 500 3203 42 p29500 (by deci
 private lemma g30000 : Good 30000 ∧ Cnt 30000 3245 := ⟨fun _ h1 h2 => by omega, p30000⟩
 
 private lemma g30391 : Good 30391 ∧ Cnt 30391 3283 :=
-  step 30000 391 3245 38 4 g30000 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 30000 391 3245 38 4 g30000
 private lemma g30829 : Good 30829 ∧ Cnt 30829 3322 :=
-  step 30391 438 3283 39 7 g30391 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 30391 438 3283 39 7 g30391
 private lemma g31231 : Good 31231 ∧ Cnt 31231 3364 :=
-  step 30829 402 3322 42 11 g30829 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 30829 402 3322 42 11 g30829
 private lemma g31649 : Good 31649 ∧ Cnt 31649 3403 :=
-  step 31231 418 3364 39 14 g31231 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 31231 418 3364 39 14 g31231
 private lemma g32099 : Good 32099 ∧ Cnt 32099 3444 :=
-  step 31649 450 3403 41 17 g31649 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 31649 450 3403 41 17 g31649
 private lemma g32503 : Good 32503 ∧ Cnt 32503 3487 :=
-  step 32099 404 3444 43 21 g32099 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 32099 404 3444 43 21 g32099
 private lemma g32911 : Good 32911 ∧ Cnt 32911 3526 :=
-  step 32503 408 3487 39 24 g32503 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 32503 408 3487 39 24 g32503
 private lemma g33317 : Good 33317 ∧ Cnt 33317 3566 :=
-  step 32911 406 3526 40 27 g32911 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 32911 406 3526 40 27 g32911
 private lemma g33679 : Good 33679 ∧ Cnt 33679 3607 :=
-  step 33317 362 3566 41 29 g33317 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 33317 362 3566 41 29 g33317
 private lemma g34039 : Good 34039 ∧ Cnt 34039 3641 :=
-  step 33679 360 3607 34 32 g33679 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 33679 360 3607 34 32 g33679
 private lemma g34403 : Good 34403 ∧ Cnt 34403 3675 :=
-  step 34039 364 3641 34 35 g34039 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 34039 364 3641 34 35 g34039
 private lemma g34759 : Good 34759 ∧ Cnt 34759 3712 :=
-  step 34403 356 3675 37 37 g34403 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 34403 356 3675 37 37 g34403
 private lemma g35129 : Good 35129 ∧ Cnt 35129 3745 :=
-  step 34759 370 3712 33 40 g34759 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 34759 370 3712 33 40 g34759
 private lemma g35521 : Good 35521 ∧ Cnt 35521 3780 :=
-  step 35129 392 3745 35 43 g35129 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 35129 392 3745 35 43 g35129
 private lemma g35951 : Good 35951 ∧ Cnt 35951 3817 :=
-  step 35521 430 3780 37 46 g35521 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 35521 430 3780 37 46 g35521
 private lemma g36383 : Good 36383 ∧ Cnt 36383 3859 :=
-  step 35951 432 3817 42 49 g35951 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 35951 432 3817 42 49 g35951
 private lemma g36787 : Good 36787 ∧ Cnt 36787 3900 :=
-  step 36383 404 3859 41 52 g36383 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 36383 404 3859 41 52 g36383
 private lemma g37199 : Good 37199 ∧ Cnt 37199 3940 :=
-  step 36787 412 3900 40 54 g36787 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 36787 412 3900 40 54 g36787
 private lemma g37573 : Good 37573 ∧ Cnt 37573 3979 :=
-  step 37199 374 3940 39 57 g37199 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 37199 374 3940 39 57 g37199
 private lemma g37991 : Good 37991 ∧ Cnt 37991 4014 :=
-  step 37573 418 3979 35 60 g37573 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 37573 418 3979 35 60 g37573
 private lemma g38447 : Good 38447 ∧ Cnt 38447 4053 :=
-  step 37991 456 4014 39 63 g37991 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 37991 456 4014 39 63 g37991
 private lemma g38903 : Good 38903 ∧ Cnt 38903 4097 :=
-  step 38447 456 4053 44 66 g38447 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 38447 456 4053 44 66 g38447
 private lemma g39356 : Good 39356 ∧ Cnt 39356 4142 :=
-  step 38903 453 4097 45 68 g38903 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 38903 453 4097 45 68 g38903
 private lemma g39829 : Good 39829 ∧ Cnt 39829 4185 :=
-  step 39356 473 4142 43 71 g39356 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 39356 473 4142 43 71 g39356
 private lemma g40283 : Good 40283 ∧ Cnt 40283 4229 :=
-  step 39829 454 4185 44 74 g39829 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 39829 454 4185 44 74 g39829
 private lemma g40801 : Good 40801 ∧ Cnt 40801 4270 :=
-  step 40283 518 4229 41 78 g40283 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 40283 518 4229 41 78 g40283
 private lemma g41281 : Good 41281 ∧ Cnt 41281 4322 :=
-  step 40801 480 4270 52 80 g40801 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 40801 480 4270 52 80 g40801
 private lemma g41771 : Good 41771 ∧ Cnt 41771 4367 :=
-  step 41281 490 4322 45 83 g41281 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 41281 490 4322 45 83 g41281
 private lemma g42221 : Good 42221 ∧ Cnt 42221 4413 :=
-  step 41771 450 4367 46 86 g41771 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 41771 450 4367 46 86 g41771
 private lemma g42641 : Good 42641 ∧ Cnt 42641 4455 :=
-  step 42221 420 4413 42 89 g42221 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 42221 420 4413 42 89 g42221
 private lemma g43019 : Good 43019 ∧ Cnt 43019 4496 :=
-  step 42641 378 4455 41 91 g42641 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 42641 378 4455 41 91 g42641
 private lemma g43486 : Good 43486 ∧ Cnt 43486 4532 :=
-  step 43019 467 4496 36 93 g43019 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 43019 467 4496 36 93 g43019
 private lemma g43973 : Good 43973 ∧ Cnt 43973 4575 :=
-  step 43486 487 4532 43 96 g43486 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 43486 487 4532 43 96 g43486
 private lemma g44453 : Good 44453 ∧ Cnt 44453 4620 :=
-  step 43973 480 4575 45 99 g43973 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 43973 480 4575 45 99 g43973
 private lemma g44909 : Good 44909 ∧ Cnt 44909 4665 :=
-  step 44453 456 4620 45 102 g44453 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 44453 456 4620 45 102 g44453
 private lemma g45403 : Good 45403 ∧ Cnt 45403 4709 :=
-  step 44909 494 4665 44 104 g44909 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 44909 494 4665 44 104 g44909
 private lemma g45949 : Good 45949 ∧ Cnt 45949 4755 :=
-  step 45403 546 4709 46 107 g45403 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 45403 546 4709 46 107 g45403
 private lemma g46507 : Good 46507 ∧ Cnt 46507 4806 :=
-  step 45949 558 4755 51 110 g45949 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 45949 558 4755 51 110 g45949
 private lemma g47101 : Good 47101 ∧ Cnt 47101 4858 :=
-  step 46507 594 4806 52 113 g46507 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 46507 594 4806 52 113 g46507
 private lemma g47668 : Good 47668 ∧ Cnt 47668 4914 :=
-  step 47101 567 4858 56 116 g47101 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 47101 567 4858 56 116 g47101
 private lemma g48247 : Good 48247 ∧ Cnt 48247 4965 :=
-  step 47668 579 4914 51 120 g47668 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 47668 579 4914 51 120 g47668
 private lemma g48823 : Good 48823 ∧ Cnt 48823 5021 :=
-  step 48247 576 4965 56 122 g48247 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 48247 576 4965 56 122 g48247
 private lemma g49409 : Good 49409 ∧ Cnt 49409 5075 :=
-  step 48823 586 5021 54 125 g48823 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 48823 586 5021 54 125 g48823
 private lemma g49957 : Good 49957 ∧ Cnt 49957 5129 :=
-  step 49409 548 5075 54 128 g49409 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 49409 548 5075 54 128 g49409
 private lemma g50513 : Good 50513 ∧ Cnt 50513 5180 :=
-  step 49957 556 5129 51 131 g49957 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 49957 556 5129 51 131 g49957
 private lemma g51133 : Good 51133 ∧ Cnt 51133 5231 :=
-  step 50513 620 5180 51 134 g50513 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 50513 620 5180 51 134 g50513
 private lemma g51679 : Good 51679 ∧ Cnt 51679 5288 :=
-  step 51133 546 5231 57 137 g51133 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 51133 546 5231 57 137 g51133
 private lemma g52249 : Good 52249 ∧ Cnt 52249 5340 :=
-  step 51679 570 5288 52 139 g51679 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 51679 570 5288 52 139 g51679
 private lemma g52861 : Good 52861 ∧ Cnt 52861 5393 :=
-  step 52249 612 5340 53 142 g52249 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 52249 612 5340 53 142 g52249
 private lemma g53441 : Good 53441 ∧ Cnt 53441 5449 :=
-  step 52861 580 5393 56 145 g52861 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 52861 580 5393 56 145 g52861
 private lemma g54013 : Good 54013 ∧ Cnt 54013 5502 :=
-  step 53441 572 5449 53 148 g53441 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 53441 572 5449 53 148 g53441
 private lemma g54598 : Good 54598 ∧ Cnt 54598 5556 :=
-  step 54013 585 5502 54 150 g54013 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 54013 585 5502 54 150 g54013
 private lemma g55219 : Good 55219 ∧ Cnt 55219 5610 :=
-  step 54598 621 5556 54 153 g54598 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 54598 621 5556 54 153 g54598
 private lemma g55829 : Good 55829 ∧ Cnt 55829 5666 :=
-  step 55219 610 5610 56 156 g55219 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 55219 610 5610 56 156 g55219
 private lemma g56453 : Good 56453 ∧ Cnt 56453 5722 :=
-  step 55829 624 5666 56 159 g55829 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 55829 624 5666 56 159 g55829
 private lemma g56999 : Good 56999 ∧ Cnt 56999 5781 :=
-  step 56453 546 5722 59 161 g56453 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 56453 546 5722 59 161 g56453
 private lemma g57557 : Good 57557 ∧ Cnt 57557 5830 :=
-  step 56999 558 5781 49 164 g56999 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 56999 558 5781 49 164 g56999
 private lemma g58099 : Good 58099 ∧ Cnt 58099 5882 :=
-  step 57557 542 5830 52 166 g57557 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 57557 542 5830 52 166 g57557
 private lemma g58657 : Good 58657 ∧ Cnt 58657 5933 :=
-  step 58099 558 5882 51 168 g58099 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 58099 558 5882 51 168 g58099
 private lemma g59167 : Good 59167 ∧ Cnt 59167 5982 :=
-  step 58657 510 5933 49 171 g58657 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 58657 510 5933 49 171 g58657
 private lemma g59663 : Good 59663 ∧ Cnt 59663 6030 :=
-  step 59167 496 5982 48 173 g59167 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 59167 496 5982 48 173 g59167
 private lemma g60169 : Good 60169 ∧ Cnt 60169 6075 :=
-  step 59663 506 6030 45 175 g59663 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 59663 506 6030 45 175 g59663
 private lemma g60737 : Good 60737 ∧ Cnt 60737 6122 :=
-  step 60169 568 6075 47 177 g60169 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 60169 568 6075 47 177 g60169
 private lemma g61357 : Good 61357 ∧ Cnt 61357 6172 :=
-  step 60737 620 6122 50 180 g60737 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 60737 620 6122 50 180 g60737
 private lemma g61987 : Good 61987 ∧ Cnt 61987 6230 :=
-  step 61357 630 6172 58 182 g61357 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 61357 630 6172 58 182 g61357
 private lemma g62627 : Good 62627 ∧ Cnt 62627 6286 :=
-  step 61987 640 6230 56 185 g61987 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 61987 640 6230 56 185 g61987
 private lemma g63317 : Good 63317 ∧ Cnt 63317 6343 :=
-  step 62627 690 6286 57 188 g62627 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 62627 690 6286 57 188 g62627
 private lemma g63913 : Good 63913 ∧ Cnt 63913 6408 :=
-  step 63317 596 6343 65 190 g63317 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 63317 596 6343 65 190 g63317
 private lemma g64613 : Good 64613 ∧ Cnt 64613 6461 :=
-  step 63913 700 6408 53 193 g63913 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 63913 700 6408 53 193 g63913
 private lemma g65342 : Good 65342 ∧ Cnt 65342 6526 :=
-  step 64613 729 6461 65 195 g64613 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 64613 729 6461 65 195 g64613
 private lemma g66037 : Good 66037 ∧ Cnt 66037 6592 :=
-  step 65342 695 6526 66 198 g65342 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 65342 695 6526 66 198 g65342
 private lemma g66763 : Good 66763 ∧ Cnt 66763 6654 :=
-  step 66037 726 6592 62 201 g66037 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 66037 726 6592 62 201 g66037
 private lemma g67462 : Good 67462 ∧ Cnt 67462 6720 :=
-  step 66763 699 6654 66 203 g66763 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 66763 699 6654 66 203 g66763
 private lemma g68147 : Good 68147 ∧ Cnt 68147 6784 :=
-  step 67462 685 6720 64 206 g67462 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 67462 685 6720 64 206 g67462
 private lemma g68891 : Good 68891 ∧ Cnt 68891 6844 :=
-  step 68147 744 6784 60 209 g68147 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 68147 744 6784 60 209 g68147
 private lemma g69641 : Good 69641 ∧ Cnt 69641 6906 :=
-  step 68891 750 6844 62 211 g68891 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 68891 750 6844 62 211 g68891
 private lemma g70391 : Good 70391 ∧ Cnt 70391 6975 :=
-  step 69641 750 6906 69 214 g69641 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 69641 750 6906 69 214 g69641
 private lemma g71141 : Good 71141 ∧ Cnt 71141 7042 :=
-  step 70391 750 6975 67 217 g70391 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 70391 750 6975 67 217 g70391
 private lemma g71891 : Good 71891 ∧ Cnt 71891 7116 :=
-  step 71141 750 7042 74 219 g71141 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 71141 750 7042 74 219 g71141
 private lemma g72641 : Good 72641 ∧ Cnt 72641 7181 :=
-  step 71891 750 7116 65 222 g71891 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 71891 750 7116 65 222 g71891
 private lemma g73391 : Good 73391 ∧ Cnt 73391 7249 :=
-  step 72641 750 7181 68 225 g72641 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 72641 750 7181 68 225 g72641
 private lemma g74141 : Good 74141 ∧ Cnt 74141 7312 :=
-  step 73391 750 7249 63 227 g73391 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 73391 750 7249 63 227 g73391
 private lemma g74887 : Good 74887 ∧ Cnt 74887 7384 :=
-  step 74141 746 7312 72 230 g74141 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 74141 746 7312 72 230 g74141
 private lemma g75637 : Good 75637 ∧ Cnt 75637 7451 :=
-  step 74887 750 7384 67 232 g74887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 74887 750 7384 67 232 g74887
 private lemma g76387 : Good 76387 ∧ Cnt 76387 7515 :=
-  step 75637 750 7451 64 235 g75637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 75637 750 7451 64 235 g75637
 private lemma g77137 : Good 77137 ∧ Cnt 77137 7577 :=
-  step 76387 750 7515 62 237 g76387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 76387 750 7515 62 237 g76387
 private lemma g77887 : Good 77887 ∧ Cnt 77887 7653 :=
-  step 77137 750 7577 76 239 g77137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 77137 750 7577 76 239 g77137
 private lemma g78637 : Good 78637 ∧ Cnt 78637 7715 :=
-  step 77887 750 7653 62 242 g77887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 77887 750 7653 62 242 g77887
 private lemma g79387 : Good 79387 ∧ Cnt 79387 7779 :=
-  step 78637 750 7715 64 244 g78637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 78637 750 7715 64 244 g78637
 private lemma g80137 : Good 80137 ∧ Cnt 80137 7844 :=
-  step 79387 750 7779 65 247 g79387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 79387 750 7779 65 247 g79387
 private lemma g80887 : Good 80887 ∧ Cnt 80887 7915 :=
-  step 80137 750 7844 71 249 g80137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 80137 750 7844 71 249 g80137
 private lemma g81637 : Good 81637 ∧ Cnt 81637 7983 :=
-  step 80887 750 7915 68 251 g80887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 80887 750 7915 68 251 g80887
 private lemma g82387 : Good 82387 ∧ Cnt 82387 8054 :=
-  step 81637 750 7983 71 254 g81637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 81637 750 7983 71 254 g81637
 private lemma g83137 : Good 83137 ∧ Cnt 83137 8118 :=
-  step 82387 750 8054 64 256 g82387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 82387 750 8054 64 256 g82387
 private lemma g83887 : Good 83887 ∧ Cnt 83887 8181 :=
-  step 83137 750 8118 63 258 g83137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 83137 750 8118 63 258 g83137
 private lemma g84637 : Good 84637 ∧ Cnt 84637 8247 :=
-  step 83887 750 8181 66 260 g83887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 83887 750 8181 66 260 g83887
 private lemma g85387 : Good 85387 ∧ Cnt 85387 8312 :=
-  step 84637 750 8247 65 263 g84637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 84637 750 8247 65 263 g84637
 private lemma g86137 : Good 86137 ∧ Cnt 86137 8373 :=
-  step 85387 750 8312 61 265 g85387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 85387 750 8312 61 265 g85387
 private lemma g86887 : Good 86887 ∧ Cnt 86887 8441 :=
-  step 86137 750 8373 68 267 g86137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 86137 750 8373 68 267 g86137
 private lemma g87637 : Good 87637 ∧ Cnt 87637 8509 :=
-  step 86887 750 8441 68 269 g86887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 86887 750 8441 68 269 g86887
 private lemma g88387 : Good 88387 ∧ Cnt 88387 8568 :=
-  step 87637 750 8509 59 271 g87637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 87637 750 8509 59 271 g87637
 private lemma g89137 : Good 89137 ∧ Cnt 89137 8635 :=
-  step 88387 750 8568 67 273 g88387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 88387 750 8568 67 273 g88387
 private lemma g89887 : Good 89887 ∧ Cnt 89887 8701 :=
-  step 89137 750 8635 66 275 g89137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 89137 750 8635 66 275 g89137
 private lemma g90637 : Good 90637 ∧ Cnt 90637 8772 :=
-  step 89887 750 8701 71 277 g89887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 89887 750 8701 71 277 g89887
 private lemma g91387 : Good 91387 ∧ Cnt 91387 8836 :=
-  step 90637 750 8772 64 280 g90637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 90637 750 8772 64 280 g90637
 private lemma g92137 : Good 92137 ∧ Cnt 92137 8897 :=
-  step 91387 750 8836 61 282 g91387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 91387 750 8836 61 282 g91387
 private lemma g92887 : Good 92887 ∧ Cnt 92887 8974 :=
-  step 92137 750 8897 77 284 g92137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 92137 750 8897 77 284 g92137
 private lemma g93637 : Good 93637 ∧ Cnt 93637 9041 :=
-  step 92887 750 8974 67 286 g92887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 92887 750 8974 67 286 g92887
 private lemma g94387 : Good 94387 ∧ Cnt 94387 9102 :=
-  step 93637 750 9041 61 288 g93637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 93637 750 9041 61 288 g93637
 private lemma g95137 : Good 95137 ∧ Cnt 95137 9171 :=
-  step 94387 750 9102 69 290 g94387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 94387 750 9102 69 290 g94387
 private lemma g95887 : Good 95887 ∧ Cnt 95887 9241 :=
-  step 95137 750 9171 70 292 g95137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 95137 750 9171 70 292 g95137
 private lemma g96637 : Good 96637 ∧ Cnt 96637 9303 :=
-  step 95887 750 9241 62 294 g95887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 95887 750 9241 62 294 g95887
 private lemma g97387 : Good 97387 ∧ Cnt 97387 9366 :=
-  step 96637 750 9303 63 295 g96637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 96637 750 9303 63 295 g96637
 private lemma g98137 : Good 98137 ∧ Cnt 98137 9428 :=
-  step 97387 750 9366 62 297 g97387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 97387 750 9366 62 297 g97387
 private lemma g98887 : Good 98887 ∧ Cnt 98887 9490 :=
-  step 98137 750 9428 62 299 g98137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 98137 750 9428 62 299 g98137
 private lemma g99637 : Good 99637 ∧ Cnt 99637 9559 :=
-  step 98887 750 9490 69 301 g98887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 98887 750 9490 69 301 g98887
 private lemma g100387 : Good 100387 ∧ Cnt 100387 9622 :=
-  step 99637 750 9559 63 303 g99637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 99637 750 9559 63 303 g99637
 private lemma g101137 : Good 101137 ∧ Cnt 101137 9685 :=
-  step 100387 750 9622 63 305 g100387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 100387 750 9622 63 305 g100387
 private lemma g101887 : Good 101887 ∧ Cnt 101887 9756 :=
-  step 101137 750 9685 71 307 g101137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 101137 750 9685 71 307 g101137
 private lemma g102637 : Good 102637 ∧ Cnt 102637 9826 :=
-  step 101887 750 9756 70 309 g101887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 101887 750 9756 70 309 g101887
 private lemma g103387 : Good 103387 ∧ Cnt 103387 9879 :=
-  step 102637 750 9826 53 310 g102637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 102637 750 9826 53 310 g102637
 private lemma g104137 : Good 104137 ∧ Cnt 104137 9946 :=
-  step 103387 750 9879 67 312 g103387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 103387 750 9879 67 312 g103387
 private lemma g104887 : Good 104887 ∧ Cnt 104887 10014 :=
-  step 104137 750 9946 68 314 g104137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 104137 750 9946 68 314 g104137
 private lemma g105637 : Good 105637 ∧ Cnt 105637 10077 :=
-  step 104887 750 10014 63 316 g104887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 104887 750 10014 63 316 g104887
 private lemma g106387 : Good 106387 ∧ Cnt 106387 10141 :=
-  step 105637 750 10077 64 318 g105637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 105637 750 10077 64 318 g105637
 private lemma g107137 : Good 107137 ∧ Cnt 107137 10210 :=
-  step 106387 750 10141 69 319 g106387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 106387 750 10141 69 319 g106387
 private lemma g107887 : Good 107887 ∧ Cnt 107887 10265 :=
-  step 107137 750 10210 55 321 g107137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 107137 750 10210 55 321 g107137
 private lemma g108637 : Good 108637 ∧ Cnt 108637 10329 :=
-  step 107887 750 10265 64 323 g107887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 107887 750 10265 64 323 g107887
 private lemma g109387 : Good 109387 ∧ Cnt 109387 10398 :=
-  step 108637 750 10329 69 325 g108637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 108637 750 10329 69 325 g108637
 private lemma g110137 : Good 110137 ∧ Cnt 110137 10463 :=
-  step 109387 750 10398 65 326 g109387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 109387 750 10398 65 326 g109387
 private lemma g110887 : Good 110887 ∧ Cnt 110887 10523 :=
-  step 110137 750 10463 60 328 g110137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 110137 750 10463 60 328 g110137
 private lemma g111637 : Good 111637 ∧ Cnt 111637 10586 :=
-  step 110887 750 10523 63 330 g110887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 110887 750 10523 63 330 g110887
 private lemma g112387 : Good 112387 ∧ Cnt 112387 10657 :=
-  step 111637 750 10586 71 331 g111637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 111637 750 10586 71 331 g111637
 private lemma g113137 : Good 113137 ∧ Cnt 113137 10718 :=
-  step 112387 750 10657 61 333 g112387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 112387 750 10657 61 333 g112387
 private lemma g113887 : Good 113887 ∧ Cnt 113887 10777 :=
-  step 113137 750 10718 59 335 g113137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 113137 750 10718 59 335 g113137
 private lemma g114637 : Good 114637 ∧ Cnt 114637 10839 :=
-  step 113887 750 10777 62 336 g113887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 113887 750 10777 62 336 g113887
 private lemma g115387 : Good 115387 ∧ Cnt 115387 10906 :=
-  step 114637 750 10839 67 338 g114637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 114637 750 10839 67 338 g114637
 private lemma g116137 : Good 116137 ∧ Cnt 116137 10974 :=
-  step 115387 750 10906 68 340 g115387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 115387 750 10906 68 340 g115387
 private lemma g116887 : Good 116887 ∧ Cnt 116887 11033 :=
-  step 116137 750 10974 59 341 g116137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 116137 750 10974 59 341 g116137
 private lemma g117637 : Good 117637 ∧ Cnt 117637 11097 :=
-  step 116887 750 11033 64 343 g116887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 116887 750 11033 64 343 g116887
 private lemma g118387 : Good 118387 ∧ Cnt 118387 11163 :=
-  step 117637 750 11097 66 344 g117637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 117637 750 11097 66 344 g117637
 private lemma g119137 : Good 119137 ∧ Cnt 119137 11228 :=
-  step 118387 750 11163 65 346 g118387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 118387 750 11163 65 346 g118387
 private lemma g119887 : Good 119887 ∧ Cnt 119887 11291 :=
-  step 119137 750 11228 63 348 g119137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 119137 750 11228 63 348 g119137
 private lemma g120637 : Good 120637 ∧ Cnt 120637 11351 :=
-  step 119887 750 11291 60 349 g119887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 119887 750 11291 60 349 g119887
 private lemma g121387 : Good 121387 ∧ Cnt 121387 11425 :=
-  step 120637 750 11351 74 351 g120637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 120637 750 11351 74 351 g120637
 private lemma g122137 : Good 122137 ∧ Cnt 122137 11489 :=
-  step 121387 750 11425 64 352 g121387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 121387 750 11425 64 352 g121387
 private lemma g122887 : Good 122887 ∧ Cnt 122887 11554 :=
-  step 122137 750 11489 65 354 g122137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 122137 750 11489 65 354 g122137
 private lemma g123637 : Good 123637 ∧ Cnt 123637 11618 :=
-  step 122887 750 11554 64 355 g122887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 122887 750 11554 64 355 g122887
 private lemma g124387 : Good 124387 ∧ Cnt 124387 11684 :=
-  step 123637 750 11618 66 357 g123637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 123637 750 11618 66 357 g123637
 private lemma g125137 : Good 125137 ∧ Cnt 125137 11746 :=
-  step 124387 750 11684 62 358 g124387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 124387 750 11684 62 358 g124387
 private lemma g125887 : Good 125887 ∧ Cnt 125887 11808 :=
-  step 125137 750 11746 62 360 g125137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 125137 750 11746 62 360 g125137
 private lemma g126637 : Good 126637 ∧ Cnt 126637 11874 :=
-  step 125887 750 11808 66 361 g125887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 125887 750 11808 66 361 g125887
 private lemma g127387 : Good 127387 ∧ Cnt 127387 11932 :=
-  step 126637 750 11874 58 363 g126637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 126637 750 11874 58 363 g126637
 private lemma g128137 : Good 128137 ∧ Cnt 128137 11995 :=
-  step 127387 750 11932 63 364 g127387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 127387 750 11932 63 364 g127387
 private lemma g128887 : Good 128887 ∧ Cnt 128887 12064 :=
-  step 128137 750 11995 69 366 g128137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 128137 750 11995 69 366 g128137
 private lemma g129637 : Good 129637 ∧ Cnt 129637 12134 :=
-  step 128887 750 12064 70 367 g128887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 128887 750 12064 70 367 g128887
 private lemma g130387 : Good 130387 ∧ Cnt 130387 12194 :=
-  step 129637 750 12134 60 369 g129637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 129637 750 12134 60 369 g129637
 private lemma g131137 : Good 131137 ∧ Cnt 131137 12255 :=
-  step 130387 750 12194 61 370 g130387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 130387 750 12194 61 370 g130387
 private lemma g131887 : Good 131887 ∧ Cnt 131887 12316 :=
-  step 131137 750 12255 61 371 g131137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 131137 750 12255 61 371 g131137
 private lemma g132637 : Good 132637 ∧ Cnt 132637 12380 :=
-  step 131887 750 12316 64 373 g131887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 131887 750 12316 64 373 g131887
 private lemma g133387 : Good 133387 ∧ Cnt 133387 12448 :=
-  step 132637 750 12380 68 374 g132637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 132637 750 12380 68 374 g132637
 private lemma g134137 : Good 134137 ∧ Cnt 134137 12507 :=
-  step 133387 750 12448 59 376 g133387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 133387 750 12448 59 376 g133387
 private lemma g134887 : Good 134887 ∧ Cnt 134887 12567 :=
-  step 134137 750 12507 60 377 g134137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 134137 750 12507 60 377 g134137
 private lemma g135637 : Good 135637 ∧ Cnt 135637 12636 :=
-  step 134887 750 12567 69 378 g134887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 134887 750 12567 69 378 g134887
 private lemma g136387 : Good 136387 ∧ Cnt 136387 12700 :=
-  step 135637 750 12636 64 380 g135637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 135637 750 12636 64 380 g135637
 private lemma g137137 : Good 137137 ∧ Cnt 137137 12768 :=
-  step 136387 750 12700 68 381 g136387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 136387 750 12700 68 381 g136387
 private lemma g137887 : Good 137887 ∧ Cnt 137887 12831 :=
-  step 137137 750 12768 63 383 g137137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 137137 750 12768 63 383 g137137
 private lemma g138637 : Good 138637 ∧ Cnt 138637 12898 :=
-  step 137887 750 12831 67 384 g137887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 137887 750 12831 67 384 g137887
 private lemma g139387 : Good 139387 ∧ Cnt 139387 12955 :=
-  step 138637 750 12898 57 385 g138637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 138637 750 12898 57 385 g138637
 private lemma g140137 : Good 140137 ∧ Cnt 140137 13017 :=
-  step 139387 750 12955 62 387 g139387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 139387 750 12955 62 387 g139387
 private lemma g140887 : Good 140887 ∧ Cnt 140887 13088 :=
-  step 140137 750 13017 71 388 g140137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 140137 750 13017 71 388 g140137
 private lemma g141637 : Good 141637 ∧ Cnt 141637 13149 :=
-  step 140887 750 13088 61 389 g140887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 140887 750 13088 61 389 g140887
 private lemma g142387 : Good 142387 ∧ Cnt 142387 13215 :=
-  step 141637 750 13149 66 391 g141637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 141637 750 13149 66 391 g141637
 private lemma g143137 : Good 143137 ∧ Cnt 143137 13272 :=
-  step 142387 750 13215 57 392 g142387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 142387 750 13215 57 392 g142387
 private lemma g143887 : Good 143887 ∧ Cnt 143887 13336 :=
-  step 143137 750 13272 64 393 g143137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 143137 750 13272 64 393 g143137
 private lemma g144637 : Good 144637 ∧ Cnt 144637 13393 :=
-  step 143887 750 13336 57 395 g143887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 143887 750 13336 57 395 g143887
 private lemma g145387 : Good 145387 ∧ Cnt 145387 13450 :=
-  step 144637 750 13393 57 396 g144637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 144637 750 13393 57 396 g144637
 private lemma g146137 : Good 146137 ∧ Cnt 146137 13520 :=
-  step 145387 750 13450 70 397 g145387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 145387 750 13450 70 397 g145387
 private lemma g146887 : Good 146887 ∧ Cnt 146887 13580 :=
-  step 146137 750 13520 60 398 g146137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 146137 750 13520 60 398 g146137
 private lemma g147637 : Good 147637 ∧ Cnt 147637 13646 :=
-  step 146887 750 13580 66 400 g146887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 146887 750 13580 66 400 g146887
 private lemma g148387 : Good 148387 ∧ Cnt 148387 13703 :=
-  step 147637 750 13646 57 401 g147637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 147637 750 13646 57 401 g147637
 private lemma g149137 : Good 149137 ∧ Cnt 149137 13772 :=
-  step 148387 750 13703 69 402 g148387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 148387 750 13703 69 402 g148387
 private lemma g149887 : Good 149887 ∧ Cnt 149887 13838 :=
-  step 149137 750 13772 66 403 g149137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 149137 750 13772 66 403 g149137
 private lemma g150637 : Good 150637 ∧ Cnt 150637 13904 :=
-  step 149887 750 13838 66 405 g149887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 149887 750 13838 66 405 g149887
 private lemma g151387 : Good 151387 ∧ Cnt 151387 13966 :=
-  step 150637 750 13904 62 406 g150637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 150637 750 13904 62 406 g150637
 private lemma g152137 : Good 152137 ∧ Cnt 152137 14036 :=
-  step 151387 750 13966 70 407 g151387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 151387 750 13966 70 407 g151387
 private lemma g152887 : Good 152887 ∧ Cnt 152887 14100 :=
-  step 152137 750 14036 64 408 g152137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 152137 750 14036 64 408 g152137
 private lemma g153637 : Good 153637 ∧ Cnt 153637 14162 :=
-  step 152887 750 14100 62 410 g152887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 152887 750 14100 62 410 g152887
 private lemma g154387 : Good 154387 ∧ Cnt 154387 14223 :=
-  step 153637 750 14162 61 411 g153637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 153637 750 14162 61 411 g153637
 private lemma g155137 : Good 155137 ∧ Cnt 155137 14282 :=
-  step 154387 750 14223 59 412 g154387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 154387 750 14223 59 412 g154387
 private lemma g155887 : Good 155887 ∧ Cnt 155887 14353 :=
-  step 155137 750 14282 71 413 g155137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 155137 750 14282 71 413 g155137
 private lemma g156637 : Good 156637 ∧ Cnt 156637 14404 :=
-  step 155887 750 14353 51 415 g155887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 155887 750 14353 51 415 g155887
 private lemma g157387 : Good 157387 ∧ Cnt 157387 14473 :=
-  step 156637 750 14404 69 416 g156637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 156637 750 14404 69 416 g156637
 private lemma g158137 : Good 158137 ∧ Cnt 158137 14530 :=
-  step 157387 750 14473 57 417 g157387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 157387 750 14473 57 417 g157387
 private lemma g158887 : Good 158887 ∧ Cnt 158887 14591 :=
-  step 158137 750 14530 61 418 g158137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 158137 750 14530 61 418 g158137
 private lemma g159637 : Good 159637 ∧ Cnt 159637 14652 :=
-  step 158887 750 14591 61 419 g158887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 158887 750 14591 61 419 g158887
 private lemma g160387 : Good 160387 ∧ Cnt 160387 14714 :=
-  step 159637 750 14652 62 420 g159637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 159637 750 14652 62 420 g159637
 private lemma g161137 : Good 161137 ∧ Cnt 161137 14779 :=
-  step 160387 750 14714 65 422 g160387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 160387 750 14714 65 422 g160387
 private lemma g161887 : Good 161887 ∧ Cnt 161887 14842 :=
-  step 161137 750 14779 63 423 g161137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 161137 750 14779 63 423 g161137
 private lemma g162637 : Good 162637 ∧ Cnt 162637 14898 :=
-  step 161887 750 14842 56 424 g161887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 161887 750 14842 56 424 g161887
 private lemma g163387 : Good 163387 ∧ Cnt 163387 14963 :=
-  step 162637 750 14898 65 425 g162637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 162637 750 14898 65 425 g162637
 private lemma g164137 : Good 164137 ∧ Cnt 164137 15026 :=
-  step 163387 750 14963 63 426 g163387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 163387 750 14963 63 426 g163387
 private lemma g164887 : Good 164887 ∧ Cnt 164887 15087 :=
-  step 164137 750 15026 61 427 g164137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 164137 750 15026 61 427 g164137
 private lemma g165637 : Good 165637 ∧ Cnt 165637 15146 :=
-  step 164887 750 15087 59 429 g164887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 164887 750 15087 59 429 g164887
 private lemma g166387 : Good 166387 ∧ Cnt 166387 15202 :=
-  step 165637 750 15146 56 430 g165637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 165637 750 15146 56 430 g165637
 private lemma g167137 : Good 167137 ∧ Cnt 167137 15271 :=
-  step 166387 750 15202 69 431 g166387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 166387 750 15202 69 431 g166387
 private lemma g167887 : Good 167887 ∧ Cnt 167887 15329 :=
-  step 167137 750 15271 58 432 g167137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 167137 750 15271 58 432 g167137
 private lemma g168637 : Good 168637 ∧ Cnt 168637 15385 :=
-  step 167887 750 15329 56 433 g167887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 167887 750 15329 56 433 g167887
 private lemma g169387 : Good 169387 ∧ Cnt 169387 15445 :=
-  step 168637 750 15385 60 434 g168637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 168637 750 15385 60 434 g168637
 private lemma g170137 : Good 170137 ∧ Cnt 170137 15508 :=
-  step 169387 750 15445 63 435 g169387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 169387 750 15445 63 435 g169387
 private lemma g170887 : Good 170887 ∧ Cnt 170887 15577 :=
-  step 170137 750 15508 69 436 g170137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 170137 750 15508 69 436 g170137
 private lemma g171637 : Good 171637 ∧ Cnt 171637 15633 :=
-  step 170887 750 15577 56 437 g170887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 170887 750 15577 56 437 g170887
 private lemma g172387 : Good 172387 ∧ Cnt 172387 15700 :=
-  step 171637 750 15633 67 439 g171637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 171637 750 15633 67 439 g171637
 private lemma g173137 : Good 173137 ∧ Cnt 173137 15762 :=
-  step 172387 750 15700 62 440 g172387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 172387 750 15700 62 440 g172387
 private lemma g173887 : Good 173887 ∧ Cnt 173887 15823 :=
-  step 173137 750 15762 61 441 g173137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 173137 750 15762 61 441 g173137
 private lemma g174637 : Good 174637 ∧ Cnt 174637 15886 :=
-  step 173887 750 15823 63 442 g173887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 173887 750 15823 63 442 g173887
 private lemma g175387 : Good 175387 ∧ Cnt 175387 15939 :=
-  step 174637 750 15886 53 443 g174637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 174637 750 15886 53 443 g174637
 private lemma g176137 : Good 176137 ∧ Cnt 176137 16004 :=
-  step 175387 750 15939 65 444 g175387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 175387 750 15939 65 444 g175387
 private lemma g176887 : Good 176887 ∧ Cnt 176887 16075 :=
-  step 176137 750 16004 71 445 g176137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 176137 750 16004 71 445 g176137
 private lemma g177637 : Good 177637 ∧ Cnt 177637 16131 :=
-  step 176887 750 16075 56 446 g176887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 176887 750 16075 56 446 g176887
 private lemma g178387 : Good 178387 ∧ Cnt 178387 16190 :=
-  step 177637 750 16131 59 447 g177637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 177637 750 16131 59 447 g177637
 private lemma g179137 : Good 179137 ∧ Cnt 179137 16260 :=
-  step 178387 750 16190 70 448 g178387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 178387 750 16190 70 448 g178387
 private lemma g179887 : Good 179887 ∧ Cnt 179887 16327 :=
-  step 179137 750 16260 67 449 g179137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 179137 750 16260 67 449 g179137
 private lemma g180637 : Good 180637 ∧ Cnt 180637 16394 :=
-  step 179887 750 16327 67 450 g179887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 179887 750 16327 67 450 g179887
 private lemma g181387 : Good 181387 ∧ Cnt 181387 16441 :=
-  step 180637 750 16394 47 451 g180637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 180637 750 16394 47 451 g180637
 private lemma g182137 : Good 182137 ∧ Cnt 182137 16508 :=
-  step 181387 750 16441 67 452 g181387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 181387 750 16441 67 452 g181387
 private lemma g182887 : Good 182887 ∧ Cnt 182887 16571 :=
-  step 182137 750 16508 63 453 g182137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 182137 750 16508 63 453 g182137
 private lemma g183637 : Good 183637 ∧ Cnt 183637 16636 :=
-  step 182887 750 16571 65 454 g182887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 182887 750 16571 65 454 g182887
 private lemma g184387 : Good 184387 ∧ Cnt 184387 16695 :=
-  step 183637 750 16636 59 455 g183637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 183637 750 16636 59 455 g183637
 private lemma g185137 : Good 185137 ∧ Cnt 185137 16757 :=
-  step 184387 750 16695 62 456 g184387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 184387 750 16695 62 456 g184387
 private lemma g185887 : Good 185887 ∧ Cnt 185887 16824 :=
-  step 185137 750 16757 67 457 g185137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 185137 750 16757 67 457 g185137
 private lemma g186637 : Good 186637 ∧ Cnt 186637 16887 :=
-  step 185887 750 16824 63 458 g185887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 185887 750 16824 63 458 g185887
 private lemma g187387 : Good 187387 ∧ Cnt 187387 16953 :=
-  step 186637 750 16887 66 459 g186637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 186637 750 16887 66 459 g186637
 private lemma g188137 : Good 188137 ∧ Cnt 188137 17007 :=
-  step 187387 750 16953 54 460 g187387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 187387 750 16953 54 460 g187387
 private lemma g188887 : Good 188887 ∧ Cnt 188887 17072 :=
-  step 188137 750 17007 65 461 g188137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 188137 750 17007 65 461 g188137
 private lemma g189637 : Good 189637 ∧ Cnt 189637 17137 :=
-  step 188887 750 17072 65 462 g188887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 188887 750 17072 65 462 g188887
 private lemma g190387 : Good 190387 ∧ Cnt 190387 17196 :=
-  step 189637 750 17137 59 463 g189637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 189637 750 17137 59 463 g189637
 private lemma g191137 : Good 191137 ∧ Cnt 191137 17256 :=
-  step 190387 750 17196 60 464 g190387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 190387 750 17196 60 464 g190387
 private lemma g191887 : Good 191887 ∧ Cnt 191887 17318 :=
-  step 191137 750 17256 62 465 g191137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 191137 750 17256 62 465 g191137
 private lemma g192637 : Good 192637 ∧ Cnt 192637 17384 :=
-  step 191887 750 17318 66 466 g191887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 191887 750 17318 66 466 g191887
 private lemma g193387 : Good 193387 ∧ Cnt 193387 17445 :=
-  step 192637 750 17384 61 467 g192637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 192637 750 17384 61 467 g192637
 private lemma g194137 : Good 194137 ∧ Cnt 194137 17511 :=
-  step 193387 750 17445 66 468 g193387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 193387 750 17445 66 468 g193387
 private lemma g194887 : Good 194887 ∧ Cnt 194887 17564 :=
-  step 194137 750 17511 53 469 g194137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 194137 750 17511 53 469 g194137
 private lemma g195637 : Good 195637 ∧ Cnt 195637 17625 :=
-  step 194887 750 17564 61 470 g194887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 194887 750 17564 61 470 g194887
 private lemma g196387 : Good 196387 ∧ Cnt 196387 17687 :=
-  step 195637 750 17625 62 471 g195637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 195637 750 17625 62 471 g195637
 private lemma g197137 : Good 197137 ∧ Cnt 197137 17746 :=
-  step 196387 750 17687 59 472 g196387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 196387 750 17687 59 472 g196387
 private lemma g197887 : Good 197887 ∧ Cnt 197887 17808 :=
-  step 197137 750 17746 62 473 g197137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 197137 750 17746 62 473 g197137
 private lemma g198637 : Good 198637 ∧ Cnt 198637 17874 :=
-  step 197887 750 17808 66 474 g197887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 197887 750 17808 66 474 g197887
 private lemma g199387 : Good 199387 ∧ Cnt 199387 17932 :=
-  step 198637 750 17874 58 475 g198637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 198637 750 17874 58 475 g198637
 private lemma g200137 : Good 200137 ∧ Cnt 200137 17995 :=
-  step 199387 750 17932 63 476 g199387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 199387 750 17932 63 476 g199387
 private lemma g200887 : Good 200887 ∧ Cnt 200887 18051 :=
-  step 200137 750 17995 56 477 g200137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 200137 750 17995 56 477 g200137
 private lemma g201637 : Good 201637 ∧ Cnt 201637 18111 :=
-  step 200887 750 18051 60 478 g200887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 200887 750 18051 60 478 g200887
 private lemma g202387 : Good 202387 ∧ Cnt 202387 18177 :=
-  step 201637 750 18111 66 479 g201637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 201637 750 18111 66 479 g201637
 private lemma g203137 : Good 203137 ∧ Cnt 203137 18233 :=
-  step 202387 750 18177 56 480 g202387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 202387 750 18177 56 480 g202387
 private lemma g203887 : Good 203887 ∧ Cnt 203887 18293 :=
-  step 203137 750 18233 60 481 g203137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 203137 750 18233 60 481 g203137
 private lemma g204637 : Good 204637 ∧ Cnt 204637 18355 :=
-  step 203887 750 18293 62 481 g203887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 203887 750 18293 62 481 g203887
 private lemma g205387 : Good 205387 ∧ Cnt 205387 18411 :=
-  step 204637 750 18355 56 482 g204637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 204637 750 18355 56 482 g204637
 private lemma g206137 : Good 206137 ∧ Cnt 206137 18476 :=
-  step 205387 750 18411 65 483 g205387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 205387 750 18411 65 483 g205387
 private lemma g206887 : Good 206887 ∧ Cnt 206887 18536 :=
-  step 206137 750 18476 60 484 g206137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 206137 750 18476 60 484 g206137
 private lemma g207637 : Good 207637 ∧ Cnt 207637 18605 :=
-  step 206887 750 18536 69 485 g206887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 206887 750 18536 69 485 g206887
 private lemma g208387 : Good 208387 ∧ Cnt 208387 18667 :=
-  step 207637 750 18605 62 486 g207637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 207637 750 18605 62 486 g207637
 private lemma g209137 : Good 209137 ∧ Cnt 209137 18726 :=
-  step 208387 750 18667 59 487 g208387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 208387 750 18667 59 487 g208387
 private lemma g209887 : Good 209887 ∧ Cnt 209887 18796 :=
-  step 209137 750 18726 70 488 g209137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 209137 750 18726 70 488 g209137
 private lemma g210637 : Good 210637 ∧ Cnt 210637 18863 :=
-  step 209887 750 18796 67 489 g209887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 209887 750 18796 67 489 g209887
 private lemma g211387 : Good 211387 ∧ Cnt 211387 18926 :=
-  step 210637 750 18863 63 490 g210637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 210637 750 18863 63 490 g210637
 private lemma g212137 : Good 212137 ∧ Cnt 212137 18985 :=
-  step 211387 750 18926 59 490 g211387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 211387 750 18926 59 490 g211387
 private lemma g212887 : Good 212887 ∧ Cnt 212887 19037 :=
-  step 212137 750 18985 52 491 g212137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 212137 750 18985 52 491 g212137
 private lemma g213637 : Good 213637 ∧ Cnt 213637 19099 :=
-  step 212887 750 19037 62 492 g212887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 212887 750 19037 62 492 g212887
 private lemma g214387 : Good 214387 ∧ Cnt 214387 19159 :=
-  step 213637 750 19099 60 493 g213637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 213637 750 19099 60 493 g213637
 private lemma g215137 : Good 215137 ∧ Cnt 215137 19218 :=
-  step 214387 750 19159 59 494 g214387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 214387 750 19159 59 494 g214387
 private lemma g215887 : Good 215887 ∧ Cnt 215887 19277 :=
-  step 215137 750 19218 59 495 g215137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 215137 750 19218 59 495 g215137
 private lemma g216637 : Good 216637 ∧ Cnt 216637 19331 :=
-  step 215887 750 19277 54 496 g215887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 215887 750 19277 54 496 g215887
 private lemma g217387 : Good 217387 ∧ Cnt 217387 19397 :=
-  step 216637 750 19331 66 497 g216637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 216637 750 19331 66 497 g216637
 private lemma g218137 : Good 218137 ∧ Cnt 218137 19455 :=
-  step 217387 750 19397 58 497 g217387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 217387 750 19397 58 497 g217387
 private lemma g218887 : Good 218887 ∧ Cnt 218887 19517 :=
-  step 218137 750 19455 62 498 g218137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 218137 750 19455 62 498 g218137
 private lemma g219637 : Good 219637 ∧ Cnt 219637 19579 :=
-  step 218887 750 19517 62 499 g218887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 218887 750 19517 62 499 g218887
 private lemma g220387 : Good 220387 ∧ Cnt 220387 19645 :=
-  step 219637 750 19579 66 500 g219637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 219637 750 19579 66 500 g219637
 private lemma g221137 : Good 221137 ∧ Cnt 221137 19706 :=
-  step 220387 750 19645 61 501 g220387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 220387 750 19645 61 501 g220387
 private lemma g221887 : Good 221887 ∧ Cnt 221887 19767 :=
-  step 221137 750 19706 61 502 g221137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 221137 750 19706 61 502 g221137
 private lemma g222637 : Good 222637 ∧ Cnt 222637 19827 :=
-  step 221887 750 19767 60 503 g221887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 221887 750 19767 60 503 g221887
 private lemma g223387 : Good 223387 ∧ Cnt 223387 19894 :=
-  step 222637 750 19827 67 503 g222637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 222637 750 19827 67 503 g222637
 private lemma g224137 : Good 224137 ∧ Cnt 224137 19949 :=
-  step 223387 750 19894 55 504 g223387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 223387 750 19894 55 504 g223387
 private lemma g224887 : Good 224887 ∧ Cnt 224887 20009 :=
-  step 224137 750 19949 60 505 g224137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 224137 750 19949 60 505 g224137
 private lemma g225637 : Good 225637 ∧ Cnt 225637 20075 :=
-  step 224887 750 20009 66 506 g224887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 224887 750 20009 66 506 g224887
 private lemma g226387 : Good 226387 ∧ Cnt 226387 20133 :=
-  step 225637 750 20075 58 507 g225637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 225637 750 20075 58 507 g225637
 private lemma g227137 : Good 227137 ∧ Cnt 227137 20189 :=
-  step 226387 750 20133 56 508 g226387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 226387 750 20133 56 508 g226387
 private lemma g227887 : Good 227887 ∧ Cnt 227887 20254 :=
-  step 227137 750 20189 65 508 g227137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 227137 750 20189 65 508 g227137
 private lemma g228637 : Good 228637 ∧ Cnt 228637 20316 :=
-  step 227887 750 20254 62 509 g227887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 227887 750 20254 62 509 g227887
 private lemma g229387 : Good 229387 ∧ Cnt 229387 20379 :=
-  step 228637 750 20316 63 510 g228637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 228637 750 20316 63 510 g228637
 private lemma g230137 : Good 230137 ∧ Cnt 230137 20449 :=
-  step 229387 750 20379 70 511 g229387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 229387 750 20379 70 511 g229387
 private lemma g230887 : Good 230887 ∧ Cnt 230887 20512 :=
-  step 230137 750 20449 63 512 g230137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 230137 750 20449 63 512 g230137
 private lemma g231637 : Good 231637 ∧ Cnt 231637 20574 :=
-  step 230887 750 20512 62 513 g230887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 230887 750 20512 62 513 g230887
 private lemma g232387 : Good 232387 ∧ Cnt 232387 20626 :=
-  step 231637 750 20574 52 513 g231637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 231637 750 20574 52 513 g231637
 private lemma g233137 : Good 233137 ∧ Cnt 233137 20681 :=
-  step 232387 750 20626 55 514 g232387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 232387 750 20626 55 514 g232387
 private lemma g233887 : Good 233887 ∧ Cnt 233887 20737 :=
-  step 233137 750 20681 56 515 g233137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 233137 750 20681 56 515 g233137
 private lemma g234637 : Good 234637 ∧ Cnt 234637 20800 :=
-  step 233887 750 20737 63 516 g233887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 233887 750 20737 63 516 g233887
 private lemma g235387 : Good 235387 ∧ Cnt 235387 20861 :=
-  step 234637 750 20800 61 517 g234637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 234637 750 20800 61 517 g234637
 private lemma g236137 : Good 236137 ∧ Cnt 236137 20916 :=
-  step 235387 750 20861 55 517 g235387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 235387 750 20861 55 517 g235387
 private lemma g236887 : Good 236887 ∧ Cnt 236887 20973 :=
-  step 236137 750 20916 57 518 g236137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 236137 750 20916 57 518 g236137
 private lemma g237637 : Good 237637 ∧ Cnt 237637 21027 :=
-  step 236887 750 20973 54 519 g236887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 236887 750 20973 54 519 g236887
 private lemma g238387 : Good 238387 ∧ Cnt 238387 21093 :=
-  step 237637 750 21027 66 520 g237637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 237637 750 21027 66 520 g237637
 private lemma g239137 : Good 239137 ∧ Cnt 239137 21150 :=
-  step 238387 750 21093 57 520 g238387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 238387 750 21093 57 520 g238387
 private lemma g239887 : Good 239887 ∧ Cnt 239887 21213 :=
-  step 239137 750 21150 63 521 g239137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 239137 750 21150 63 521 g239137
 private lemma g240637 : Good 240637 ∧ Cnt 240637 21272 :=
-  step 239887 750 21213 59 522 g239887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 239887 750 21213 59 522 g239887
 private lemma g241387 : Good 241387 ∧ Cnt 241387 21334 :=
-  step 240637 750 21272 62 523 g240637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 240637 750 21272 62 523 g240637
 private lemma g242137 : Good 242137 ∧ Cnt 242137 21401 :=
-  step 241387 750 21334 67 524 g241387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 241387 750 21334 67 524 g241387
 private lemma g242887 : Good 242887 ∧ Cnt 242887 21461 :=
-  step 242137 750 21401 60 524 g242137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 242137 750 21401 60 524 g242137
 private lemma g243637 : Good 243637 ∧ Cnt 243637 21519 :=
-  step 242887 750 21461 58 525 g242887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 242887 750 21461 58 525 g242887
 private lemma g244387 : Good 244387 ∧ Cnt 244387 21579 :=
-  step 243637 750 21519 60 526 g243637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 243637 750 21519 60 526 g243637
 private lemma g245137 : Good 245137 ∧ Cnt 245137 21643 :=
-  step 244387 750 21579 64 527 g244387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 244387 750 21579 64 527 g244387
 private lemma g245887 : Good 245887 ∧ Cnt 245887 21703 :=
-  step 245137 750 21643 60 527 g245137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 245137 750 21643 60 527 g245137
 private lemma g246637 : Good 246637 ∧ Cnt 246637 21762 :=
-  step 245887 750 21703 59 528 g245887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 245887 750 21703 59 528 g245887
 private lemma g247387 : Good 247387 ∧ Cnt 247387 21823 :=
-  step 246637 750 21762 61 529 g246637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 246637 750 21762 61 529 g246637
 private lemma g248137 : Good 248137 ∧ Cnt 248137 21888 :=
-  step 247387 750 21823 65 530 g247387 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 247387 750 21823 65 530 g247387
 private lemma g248887 : Good 248887 ∧ Cnt 248887 21956 :=
-  step 248137 750 21888 68 531 g248137 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 248137 750 21888 68 531 g248137
 private lemma g249637 : Good 249637 ∧ Cnt 249637 22015 :=
-  step 248887 750 21956 59 531 g248887 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 248887 750 21956 59 531 g248887
 private lemma g250000 : Good 250000 ∧ Cnt 250000 22044 :=
-  step 249637 363 22015 29 532 g249637 (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  step 249637 363 22015 29 532 g249637
 
 theorem finite_bound : Good 250000 := g250000.1
 

@@ -99,14 +99,7 @@ theorem key (t : ℕ) (x y : ℤ) (hp : (x + y + t) % 2 = 1) :
   push_cast
   constructor
   · rintro (h | h | h | h) <;> omega
-  · intro h
-    rcases (show 0 < x ∨ x < 0 ∨ (x = 0 ∧ 0 < y) ∨ (x = 0 ∧ y < 0) ∨ (x = 0 ∧ y = 0) by omega)
-      with hx | hx | hx | hx | hx
-    · left; omega
-    · right; left; omega
-    · right; right; left; omega
-    · right; right; right; omega
-    · left; omega
+  · omega
 
 theorem trans (t : ℕ) (h : ∀ x y, state t x y = decide (¬ Dm t x y)) :
     ∀ x y, state (t + 1) x y = decide (¬ Dm (t + 1) x y) := by
@@ -144,15 +137,8 @@ theorem axis (n j : ℕ) (hn : 3 ≤ n) (hj : j ≤ n) :
   omega
 
 theorem a_zero : a 0 = 1 := by decide
-theorem a_one : a 1 = 0 := by
-  unfold a
-  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero, stage1, stage1]
-  decide
-theorem a_two : a 2 = 3 := by
-  unfold a
-  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero,
-    stage2, stage2, stage2]
-  decide
+theorem a_one : a 1 = 0 := by rfl
+theorem a_two : a 2 = 3 := by rfl
 
 /-- From stage 3 on, `a(n)` is the sum of `2^j` over the `j ≤ n` with `j + n` odd. -/
 theorem a_form (n : ℕ) (hn : 3 ≤ n) :
@@ -163,8 +149,8 @@ theorem a_form (n : ℕ) (hn : 3 ≤ n) :
   rw [Finset.mem_range] at hj
   rw [axis n j hn (by omega)]
   by_cases h : (j + n) % 2 = 1
-  · rw [if_pos h, if_pos (show decide ((j + n) % 2 = 1) = true by simp [h])]
-  · rw [if_neg h, if_neg (show ¬ decide ((j + n) % 2 = 1) = true by simp [h])]
+  · simp
+  · simp
 
 theorem odd_sum (m : ℕ) :
     3 * (∑ i ∈ Finset.range (2 * m), if i % 2 = 1 then 2 ^ i else 0) + 2 = 2 * 4 ^ m := by
@@ -196,8 +182,8 @@ theorem a_even_z (m : ℕ) (hm : 2 ≤ m) : 3 * (a (2 * m) : ℤ) = 2 * 4 ^ m - 
     apply Finset.sum_congr rfl
     intro j _
     by_cases h : j % 2 = 1
-    · rw [if_pos h, if_pos (show (j + 2 * m) % 2 = 1 by omega)]
-    · rw [if_neg h, if_neg (show ¬ ((j + 2 * m) % 2 = 1) by omega)]
+    · simp
+    · simp
   rw [e]
   have h := odd_sum m
   have h' : ((3 * (∑ i ∈ Finset.range (2 * m), if i % 2 = 1 then 2 ^ i else 0) + 2 : ℕ) : ℤ) =
@@ -213,8 +199,8 @@ theorem a_odd_z (m : ℕ) (hm : 1 ≤ m) : 3 * (a (2 * m + 1) : ℤ) = 4 * 4 ^ m
     apply Finset.sum_congr rfl
     intro j _
     by_cases h : j % 2 = 0
-    · rw [if_pos h, if_pos (show (j + (2 * m + 1)) % 2 = 1 by omega)]
-    · rw [if_neg h, if_neg (show ¬ ((j + (2 * m + 1)) % 2 = 1) by omega)]
+    · grind
+    · grind
   rw [e]
   have h := even_sum (m + 1)
   have h' : ((3 * (∑ i ∈ Finset.range (2 * (m + 1)), if i % 2 = 0 then 2 ^ i else 0) + 1 : ℕ) :
@@ -249,11 +235,7 @@ theorem recurrence (n : ℕ) (hn : 5 < n) :
     simp only [pow_succ] at e0 e1 e2 e3
     linarith
 
-theorem a_values : a 3 = 5 ∧ a 4 = 10 ∧ a 5 = 21 := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [a_form 3 (by norm_num)]; decide
-  · rw [a_form 4 (by norm_num)]; decide
-  · rw [a_form 5 (by norm_num)]; decide
+theorem a_values : a 3 = 5 ∧ a 4 = 10 ∧ a 5 = 21 := by tauto
 
 /-- Wu's g.f. with the denominator multiplied out. -/
 theorem gf : mk (fun n => (a n : ℤ)) * ((X - 1) * (X + 1) * (2 * X - 1)) =

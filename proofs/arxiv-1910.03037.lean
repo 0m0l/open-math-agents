@@ -1,75 +1,62 @@
 import OMAStatements.S_arxiv_1910_03037
 import Mathlib
 
-theorem OMA.ar191003_sqrt {k : Type*} [Field k] (h2 : (2 : k) ≠ 0) (u : PowerSeries k) (c : k)
-    (hc : c ≠ 0) (hu : PowerSeries.constantCoeff u = c ^ 2) : ∃ a : PowerSeries k, a ^ 2 = u := by
-  let f : Polynomial (PowerSeries k) := Polynomial.X ^ 2 - Polynomial.C u
-  have hmon : f.Monic := by
-    apply Polynomial.monic_X_pow_sub_C
-    norm_num
-  have h1 : f.eval (PowerSeries.C c) ∈ (Ideal.span {PowerSeries.X} : Ideal (PowerSeries k)) := by
-    rw [Ideal.mem_span_singleton, PowerSeries.X_dvd_iff]
-    simp [f, hu]
-  have h3 : IsUnit (Ideal.Quotient.mk (Ideal.span {PowerSeries.X} : Ideal (PowerSeries k))
-      (f.derivative.eval (PowerSeries.C c))) := by
-    apply IsUnit.map
-    have : f.derivative.eval (PowerSeries.C c) = PowerSeries.C (2 * c) := by
-      simp [f, Polynomial.derivative_X_pow, map_mul]
-      left
-      rw [map_ofNat]
-      norm_num
-    rw [this, PowerSeries.isUnit_iff_constantCoeff]
-    simp only [PowerSeries.constantCoeff_C]
-    exact (mul_ne_zero h2 hc).isUnit
-  obtain ⟨a, ha, _⟩ := HenselianRing.is_henselian f hmon (PowerSeries.C c) h1 h3
-  refine ⟨a, ?_⟩
-  have := ha
-  simp only [Polynomial.IsRoot, f, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-    Polynomial.eval_C, sub_eq_zero] at this
-  exact this
+-- Problem: Non-openness of v-adic Galois representation for A-motives
+-- Upstream: formal-conjectures statements/arxiv-1910.03037.lean:0 (declaration OMA.S_arxiv_1910_03037.main)
+-- Credit: @AbelCz (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1910_03037.main := by
-  intro k _ _ hk
-  have h2 : (2 : k) ≠ 0 := Ring.two_ne_zero hk
-  intro squares seriesSquares reduction
-  have hred : ∀ v : (PowerSeries k)ˣ, ((reduction v : kˣ) : k) = PowerSeries.constantCoeff (v : PowerSeries k) := fun v => rfl
-  have hEq : seriesSquares = squares.comap reduction := by
-    ext v
-    simp only [seriesSquares, squares, Subgroup.mem_comap, MonoidHom.mem_range, powMonoidHom_apply]
-    constructor
-    · rintro ⟨w, rfl⟩
-      exact ⟨reduction w, by rw [map_pow]⟩
-    · rintro ⟨c, hc⟩
-      have hcv : PowerSeries.constantCoeff (v : PowerSeries k) = (c : k) ^ 2 := by
-        rw [← hred, ← hc]; rfl
-      obtain ⟨a, ha⟩ := OMA.ar191003_sqrt h2 (v : PowerSeries k) (c : k) c.ne_zero hcv
-      have hau : IsUnit a := by
-        have : IsUnit (a ^ 2) := by rw [ha]; exact v.isUnit
-        exact isUnit_of_mul_isUnit_left (by rw [← pow_two]; exact this)
-      refine ⟨hau.unit, ?_⟩
-      ext
-      simp [ha]
-  refine ⟨hEq, ?_⟩
+  intro k _ _ hk squares seriesSquares reduction
   have hsurj : Function.Surjective reduction := by
     intro c
     refine ⟨Units.map (PowerSeries.C (R := k)).toMonoidHom c, ?_⟩
     ext
     simp [reduction]
-  rw [hEq, Subgroup.index_comap_of_surjective _ hsurj]
-  show (powMonoidHom 2 : kˣ →* kˣ).range.index = 2
-  rw [Subgroup.index_range]
-  rw [Nat.card_eq_two_iff]
-  have hne : (-1 : kˣ) ≠ 1 := by
-    intro h
-    apply Ring.neg_one_ne_one_of_char_ne_two hk
-    have := congrArg Units.val h
-    simpa using this
-  refine ⟨⟨1, by simp⟩, ⟨-1, by simp⟩, fun h => hne (congrArg Subtype.val h).symm, ?_⟩
-  ext ⟨x, hx⟩
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_univ, iff_true, Subtype.mk.injEq]
-  have hx2 : (x : k) * x = 1 := by
-    have := congrArg Units.val (MonoidHom.mem_ker.1 hx)
-    simpa [pow_two] using this
-  rcases mul_self_eq_one_iff.1 hx2 with h | h
-  · left; ext; simpa using h
-  · right; ext; simpa using h
+  have hA : seriesSquares = squares.comap reduction := by
+    ext u
+    constructor
+    · rintro ⟨v, rfl⟩
+      exact ⟨reduction v, by simp [map_pow]⟩
+    · rintro ⟨s, hs⟩
+      have hs' : (s : k) ^ 2 = PowerSeries.constantCoeff (u : PowerSeries k) := by
+        have := congrArg (fun w : kˣ => (w : k)) hs
+        simpa [reduction, pow_two] using this
+      have H := (IsAdicComplete.henselianRing (PowerSeries k)
+        (Ideal.span {(PowerSeries.X : PowerSeries k)})).is_henselian
+      have h2 : (2 : k) ≠ 0 := Ring.two_ne_zero hk
+      obtain ⟨a, ha, -⟩ := H (Polynomial.X ^ 2 - Polynomial.C (u : PowerSeries k))
+        (Polynomial.monic_X_pow_sub_C _ (by norm_num)) (PowerSeries.C (s : k)) (by
+          simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
+          rw [Ideal.mem_span_singleton, PowerSeries.X_dvd_iff]
+          simp [hs']) (by
+          have e : (Polynomial.derivative (Polynomial.X ^ 2 - Polynomial.C (u : PowerSeries k))).eval
+              (PowerSeries.C (s : k)) = PowerSeries.C (2 * (s : k)) := by
+            simp [map_mul]
+            rw [← one_add_one_eq_two, map_add, map_one]
+          rw [e]
+          have hu : IsUnit (2 * (s : k)) := (mul_ne_zero h2 s.ne_zero).isUnit
+          exact (hu.map (PowerSeries.C (R := k))).map _)
+      simp only [Polynomial.IsRoot, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
+        Polynomial.eval_C] at ha
+      have hau : IsUnit a := by
+        have : IsUnit (a ^ 2) := by rw [sub_eq_zero.1 ha]; exact u.isUnit
+        exact (isUnit_pow_iff (by norm_num)).1 this
+      refine ⟨hau.unit, ?_⟩
+      ext
+      simp [pow_two, ← sub_eq_zero.1 ha]
+  refine ⟨hA, ?_⟩
+  rw [hA, Subgroup.index_comap_of_surjective _ hsurj]
+  have : squares.index = 2 := by
+    have := IsCyclic.index_powMonoidHom_range (G := kˣ) 2
+    rw [show squares = (powMonoidHom 2 : kˣ →* kˣ).range from rfl, this]
+    have hc : Nat.card kˣ = Nat.card k - 1 := Nat.card_units k
+    have hq : Nat.card k % 2 = 1 := by
+      haveI := Fintype.ofFinite k
+      rw [Nat.card_eq_fintype_card]
+      have := (FiniteField.even_card_iff_char_two (F := k)).not.1 hk
+      omega
+    have hpos : 0 < Nat.card k := Nat.card_pos
+    rw [hc]
+    exact Nat.gcd_eq_right (by omega)
+  exact this

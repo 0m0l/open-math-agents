@@ -1,95 +1,64 @@
 import OMAStatements.S_mo_302735
-import Mathlib
 
-namespace OMA.P302735
 open OMA.S_mo_302735
 
-noncomputable def endCongr {A B : Type*} [AddCommGroup A] [AddCommGroup B] (e : B ≃+ A) :
-    AddMonoid.End B ≃+* AddMonoid.End A where
-  toFun g := (e : B →+ A).comp (g.comp (e.symm : A →+ B))
-  invFun g := (e.symm : A →+ B).comp (g.comp (e : B →+ A))
-  left_inv g := by
-    ext x; change e.symm (e (g (e.symm (e x)))) = g x; simp
-  right_inv g := by
-    ext x; change e (e.symm (g (e (e.symm x)))) = g x; simp
-  map_mul' f g := by
-    ext x; change e (f (g (e.symm x))) = e (f (e.symm (e (g (e.symm x))))); simp
-  map_add' f g := by
-    ext x; change e ((f + g) (e.symm x)) = e (f (e.symm x)) + e (g (e.symm x))
-    exact map_add e _ _
+section
 
-noncomputable def phi {ι : Type*} (N : Submodule ℤ (Free ι)) :
-    stabilizer N →+* AddMonoid.End (Free ι ⧸ N) where
-  toFun f := (N.mapQ N (f : Module.End ℤ (Free ι)) (fun x hx => f.2 x hx)).toAddMonoidHom
-  map_one' := by
-    ext x
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective N x
-    rfl
-  map_mul' f g := by
-    ext x
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective N x
-    rfl
-  map_zero' := by
-    ext x
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective N x
-    rfl
-  map_add' f g := by
-    ext x
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective N x
-    rfl
+variable {ι : Type*} (N : Submodule ℤ (Free ι))
 
-theorem phi_mk {ι : Type*} (N : Submodule ℤ (Free ι)) (f : stabilizer N) (y : Free ι) :
-    phi N f (Submodule.Quotient.mk y) = Submodule.Quotient.mk ((f : Module.End ℤ (Free ι)) y) :=
+private noncomputable def descend : stabilizer N →+* Module.End ℤ (Free ι ⧸ N) where
+  toFun f := N.mapQ N f.val f.property
+  map_zero' := N.mapQ_zero N _
+  map_one' := N.mapQ_id _
+  map_add' f g := by
+    apply LinearMap.ext
+    intro y
+    obtain ⟨x, rfl⟩ := N.mkQ_surjective y
+    exact N.mkQ.map_add (f.val x) (g.val x)
+  map_mul' f g := N.mapQ_comp N N g.val f.val g.property f.property
+
+private theorem descend_mkQ (f : stabilizer N) (x : Free ι) :
+    descend N f (N.mkQ x) = N.mkQ (f.val x) :=
   rfl
 
-theorem phi_surj {ι : Type*} (N : Submodule ℤ (Free ι)) : Function.Surjective (phi N) := by
+private theorem descend_surjective : Function.Surjective (descend N) := by
   intro g
-  obtain ⟨h, hh⟩ := Module.projective_lifting_property (N.mkQ)
-    ((g.toIntLinearMap).comp N.mkQ) (Submodule.mkQ_surjective N)
-  have hN : ∀ x ∈ N, h x ∈ N := by
+  obtain ⟨f, hf⟩ :=
+    Module.projective_lifting_property N.mkQ (g.comp N.mkQ) N.mkQ_surjective
+  have hcomp (x : Free ι) : N.mkQ (f x) = g (N.mkQ x) := LinearMap.congr_fun hf x
+  have hzero (x : Free ι) : N.mkQ x = 0 ↔ x ∈ N := Submodule.Quotient.mk_eq_zero N
+  have hstable : f ∈ stabilizer N := by
     intro x hx
-    have := congrArg (fun F => F x) hh
-    simp only [LinearMap.coe_comp, Function.comp_apply, Submodule.mkQ_apply] at this
-    rw [← Submodule.Quotient.mk_eq_zero, this, (Submodule.Quotient.mk_eq_zero N).2 hx, map_zero]
-  refine ⟨⟨h, hN⟩, ?_⟩
-  ext x
-  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective N x
-  have := congrArg (fun F => F y) hh
-  simp only [LinearMap.coe_comp, Function.comp_apply, Submodule.mkQ_apply] at this
-  rw [phi_mk]; exact this
+    exact (hzero (f x)).mp (by rw [hcomp, (hzero x).mpr hx, map_zero])
+  refine ⟨⟨f, hstable⟩, LinearMap.ext fun y => ?_⟩
+  obtain ⟨x, rfl⟩ := N.mkQ_surjective y
+  exact hcomp x
 
-theorem mem_ker_phi {ι : Type*} (N : Submodule ℤ (Free ι)) (f : stabilizer N) :
-    f ∈ RingHom.ker (phi N) ↔ ∀ x, (f : Module.End ℤ (Free ι)) x ∈ N := by
-  rw [RingHom.mem_ker]
-  constructor
-  · intro h x
-    have := congrArg (fun F : AddMonoid.End (Free ι ⧸ N) => F (Submodule.Quotient.mk x)) h
-    rw [phi_mk] at this
-    change Submodule.Quotient.mk _ = (0 : Free ι ⧸ N) at this
-    rwa [Submodule.Quotient.mk_eq_zero] at this
-  · intro h
-    ext x
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective N x
-    rw [phi_mk]
-    change Submodule.Quotient.mk _ = (0 : Free ι ⧸ N)
-    rw [Submodule.Quotient.mk_eq_zero]; exact h y
+private theorem mem_descend_ker (f : stabilizer N) :
+    f ∈ RingHom.ker (descend N) ↔ ∀ x, f.val x ∈ N := by
+  rw [RingHom.mem_ker, DFunLike.ext_iff, N.mkQ_surjective.forall]
+  simp only [descend_mkQ, LinearMap.zero_apply]
+  exact forall_congr' fun _ => Submodule.Quotient.mk_eq_zero N
 
-end OMA.P302735
+end
 
-open OMA.P302735 OMA.S_mo_302735 in
 theorem OMA.solution : type_of% @OMA.S_mo_302735.main := by
   intro R _
   constructor
-  · rintro ⟨A, _, ⟨eR⟩⟩
-    let π : Free A →ₗ[ℤ] A := Finsupp.linearCombination ℤ id
-    have hπ : Function.Surjective π := fun a => ⟨Finsupp.single a 1, by simp [π]⟩
-    let N := LinearMap.ker π
-    let e : (Free A ⧸ N) ≃ₗ[ℤ] A := π.quotKerEquivOfSurjective hπ
-    refine ⟨A, N, RingHom.ker (phi N), inferInstance, mem_ker_phi N, ⟨?_⟩⟩
-    exact eR.trans ((endCongr e.toAddEquiv).symm.trans
-      (RingHom.quotientKerEquivOfSurjective (phi_surj N)).symm)
-  · rintro ⟨ι, N, I, _, hI, ⟨eR⟩⟩
-    have hIk : I = RingHom.ker (phi N) := by
-      ext f; rw [hI, mem_ker_phi]
-    exact ⟨Free ι ⧸ N, inferInstance, ⟨eR.trans ((Ideal.quotEquivOfEq hIk).trans
-      (RingHom.quotientKerEquivOfSurjective (phi_surj N)))⟩⟩
+  · rintro ⟨A, _, ⟨e⟩⟩
+    let p : Free A →ₗ[ℤ] A := Finsupp.linearCombination ℤ id
+    let N := LinearMap.ker p
+    let q : (Free A ⧸ N) ≃ₗ[ℤ] A :=
+      p.quotKerEquivOfSurjective (Finsupp.linearCombination_id_surjective ℤ A)
+    let d := descend N
+    refine ⟨A, N, RingHom.ker d, inferInstance, mem_descend_ker N, ⟨?_⟩⟩
+    exact e.trans ((addMonoidEndRingEquivInt A).trans
+      (q.conjRingEquiv.symm.trans (d.quotientKerEquivOfSurjective (descend_surjective N)).symm))
+  · rintro ⟨ι, N, I, _, hI, ⟨e⟩⟩
+    let d := descend N
+    have h : I = RingHom.ker d :=
+      Ideal.ext fun f => (hI f).trans (mem_descend_ker N f).symm
+    refine ⟨Free ι ⧸ N, inferInstance, ⟨?_⟩⟩
+    exact e.trans ((Ideal.quotEquivOfEq h).trans
+      ((d.quotientKerEquivOfSurjective (descend_surjective N)).trans
+        (addMonoidEndRingEquivInt (Free ι ⧸ N)).symm))

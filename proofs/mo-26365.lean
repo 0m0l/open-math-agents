@@ -1,64 +1,53 @@
 import OMAStatements.S_mo_26365
 import Mathlib
 
-namespace OMA.W245_26365
+open Filter Topology OMA.S_mo_26365
 
-def A0 : Matrix (Fin 3) (Fin 3) ℝ := !![1, -2, -2; -2, 1, 0; 2, 0, 1]
-def b0 : Fin 3 → ℝ := ![-1, -2, 1]
+def OMA.A0 : Matrix (Fin 3) (Fin 3) ℝ := !![1,-3,3; -3,1,-6; 1,2,1]
 
-lemma jac (x : Fin 3 → ℝ) : OMA.S_mo_26365.jacobi A0 b0 x = ![-1 + 2 * x 1 + 2 * x 2, -2 + 2 * x 0, 1 - 2 * x 0] := by
-  funext i
+lemma OMA.jac (x : Fin 3 → ℝ) : jacobi OMA.A0 0 x
+    = ![3 * x 1 - 3 * x 2, 3 * x 0 + 6 * x 2, - x 0 - 2 * x 1] := by
+  ext i
   fin_cases i <;>
-  simp [OMA.S_mo_26365.jacobi, A0, b0, Finset.sum_erase_eq_sub, Fin.sum_univ_three] <;> ring
+    simp [jacobi, OMA.A0, Finset.sum_erase_eq_sub, Fin.sum_univ_three] <;> ring
 
-lemma jac3 (x : Fin 3 → ℝ) : (OMA.S_mo_26365.jacobi A0 b0)^[3] x = ![-3, -8, 7] := by
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id, jac]
-  funext i
+lemma OMA.jac3 (x : Fin 3 → ℝ) :
+    jacobi OMA.A0 0 (jacobi OMA.A0 0 (jacobi OMA.A0 0 x)) = 0 := by
+  rw [OMA.jac, OMA.jac, OMA.jac]
+  ext i
   fin_cases i <;> simp <;> ring
 
-lemma pj4 : (OMA.S_mo_26365.projection ∘ OMA.S_mo_26365.jacobi A0 b0)^[4] 0 = 0 := by
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id, jac]
-  funext i
-  fin_cases i <;> simp [OMA.S_mo_26365.projection] <;> norm_num
+lemma OMA.proj_iter (k : ℕ) :
+    (projection ∘ jacobi OMA.A0 0)^[k] ![1,1,0] = ![3^k, 3^k, 0] := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, Function.comp_apply, OMA.jac]
+    have h3 : (0:ℝ) < 3^k := by positivity
+    ext i
+    fin_cases i
+    · simp only [projection]
+      simp
+      ring
+    · simp only [projection]
+      simp
+      ring
+    · simp only [projection]
+      simp
+      linarith
 
-lemma pj1 : (OMA.S_mo_26365.projection ∘ OMA.S_mo_26365.jacobi A0 b0)^[1] 0 = ![0, 0, 1] := by
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id, jac]
-  funext i
-  fin_cases i <;> simp [OMA.S_mo_26365.projection]
-
-end OMA.W245_26365
-
-open Filter Topology OMA.W245_26365 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_26365.main) := by
   intro h
-  have hd : ∀ i, A0 i i ≠ 0 := by intro i; fin_cases i <;> simp [A0]
-  have hc : ∀ x, OMA.S_mo_26365.convergesFrom (OMA.S_mo_26365.jacobi A0 b0) x := by
+  have h1 := h 3 OMA.A0 0 (by intro i; fin_cases i <;> simp [OMA.A0]) (by
     intro x
-    refine ⟨![-3, -8, 7], tendsto_const_nhds.congr' ?_⟩
-    rw [EventuallyEq, eventually_atTop]
-    refine ⟨3, fun k hk => ?_⟩
+    refine ⟨0, tendsto_atTop_of_eventually_const (i₀ := 3) ?_⟩
+    intro k hk
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
-    rw [Function.iterate_add_apply, jac3]
-  obtain ⟨y, hy⟩ := h 3 A0 b0 hd hc 0 (fun _ => le_rfl)
-  set g := OMA.S_mo_26365.projection ∘ OMA.S_mo_26365.jacobi A0 b0
-  have h4 : ∀ k, g^[4 * k] 0 = 0 := by
-    intro k
-    induction k with
-    | zero => rfl
-    | succ k ih => rw [show 4 * (k + 1) = 4 + 4 * k by ring, Function.iterate_add_apply, ih, pj4]
-  have h41 : ∀ k, g^[4 * k + 1] 0 = ![0, 0, 1] := by
-    intro k
-    rw [add_comm, Function.iterate_add_apply, h4, pj1]
-  have t1 : Tendsto (fun k : ℕ => 4 * k) atTop atTop :=
-    tendsto_atTop_atTop.mpr fun b => ⟨b, fun a ha => by omega⟩
-  have t2 : Tendsto (fun k : ℕ => 4 * k + 1) atTop atTop :=
-    tendsto_atTop_atTop.mpr fun b => ⟨b, fun a ha => by omega⟩
-  have e1 : Tendsto (fun k : ℕ => g^[4 * k] 0) atTop (𝓝 y) := hy.comp t1
-  have e2 : Tendsto (fun k : ℕ => g^[4 * k + 1] 0) atTop (𝓝 y) := hy.comp t2
-  simp only [h4] at e1
-  simp only [h41] at e2
-  have y0 := tendsto_nhds_unique tendsto_const_nhds e1
-  have y1 := tendsto_nhds_unique tendsto_const_nhds e2
-  have := congrFun (y0.trans y1.symm) 2
-  simp at this
-
+    rw [Function.iterate_add_apply]
+    exact OMA.jac3 _) ![1,1,0] (by intro i; fin_cases i <;> simp)
+  obtain ⟨y, hy⟩ := h1
+  have h2 := (tendsto_pi_nhds.mp hy) 0
+  simp only [OMA.proj_iter] at h2
+  have h4 : Tendsto (fun k : ℕ => (3:ℝ)^k) atTop atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt (by norm_num)
+  exact not_tendsto_nhds_of_tendsto_atTop h4 _ (by simpa using h2)

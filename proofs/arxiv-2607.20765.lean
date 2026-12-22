@@ -1,110 +1,123 @@
 import OMAStatements.S_arxiv_2607_20765
 import Mathlib
 
+namespace OMA.W276
+
 open OMA.S_arxiv_2607_20765
 
-def OMA.csum (a : ZMod 333 → ℤ) (k : ZMod 3) : ℤ :=
-  ∑ j ∈ Finset.univ.filter (fun j => reduce j = k), a j
+def cls (c : ZMod 3) : Finset (ZMod 333) := Finset.univ.filter (fun j => reduce j = c)
 
-lemma OMA.shift (a : ZMod 333 → ℤ) (j : ZMod 333) (t : ZMod 3) :
-    ∑ s ∈ Finset.univ.filter (fun s => reduce s = t), a (j + s) = OMA.csum a (reduce j + t) := by
-  unfold OMA.csum
-  rw [Finset.sum_filter, Finset.sum_filter]
-  rw [← Equiv.sum_comp (Equiv.addLeft j) (fun x => if reduce x = reduce j + t then a x else 0)]
-  apply Finset.sum_congr rfl
-  intro s _
-  simp only [Equiv.coe_addLeft, map_add, add_right_inj]
+def S (a : ZMod 333 → ℤ) (c : ZMod 3) : ℤ := ∑ j ∈ cls c, a j
 
-lemma OMA.compress (a : ZMod 333 → ℤ) (t : ZMod 3) :
-    ∑ s ∈ Finset.univ.filter (fun s => reduce s = t), autocorrelation a s
-      = ∑ k : ZMod 3, OMA.csum a k * OMA.csum a (k + t) := by
+lemma mem_cls (c : ZMod 3) (j : ZMod 333) : j ∈ cls c ↔ reduce j = c := by
+  simp [cls]
+
+lemma card_cls (c : ZMod 3) : (cls c).card = 111 := by
+  fin_cases c <;> decide
+
+lemma shift_sum (a : ZMod 333 → ℤ) (c : ZMod 3) (j : ZMod 333) :
+    ∑ s ∈ cls c, a (j + s) = S a (reduce j + c) := by
+  unfold S
+  refine Finset.sum_nbij' (fun s => j + s) (fun t => t - j) ?_ ?_ ?_ ?_ ?_
+  · intro s hs
+    simp only [mem_cls] at hs ⊢
+    rw [map_add, hs]
+  · intro t ht
+    simp only [mem_cls] at ht ⊢
+    rw [map_sub, ht]; ring
+  · intro s _; simp
+  · intro t _; simp
+  · intro s _; rfl
+
+lemma L1 (a : ZMod 333 → ℤ) (c : ZMod 3) :
+    ∑ s ∈ cls c, autocorrelation a s = ∑ d : ZMod 3, S a d * S a (d + c) := by
   unfold autocorrelation
   rw [Finset.sum_comm]
-  simp_rw [← Finset.mul_sum, OMA.shift]
-  rw [← Finset.sum_fiberwise Finset.univ (fun j => reduce j) (fun i => a i * OMA.csum a (reduce i + t))]
-  apply Finset.sum_congr rfl
-  intro k _
-  unfold OMA.csum
+  simp_rw [← Finset.mul_sum, shift_sum]
+  rw [← Finset.sum_fiberwise Finset.univ (fun j => reduce j) (fun j => a j * S a (reduce j + c))]
+  refine Finset.sum_congr rfl (fun d _ => ?_)
+  unfold S
   rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro j hj
-  rw [(Finset.mem_filter.mp hj).2]
+  refine Finset.sum_congr ?_ (fun j hj => ?_)
+  · rfl
+  · rw [(mem_cls d j).mp hj]
 
-lemma OMA.sum3 (f : ZMod 3 → ℤ) : ∑ k : ZMod 3, f k = f 0 + f 1 + f 2 := by
-  rw [show (Finset.univ : Finset (ZMod 3)) = {0, 1, 2} from by decide]
-  rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
-  ring
+lemma sum3 (f : ZMod 3 → ℤ) : ∑ d : ZMod 3, f d = f 0 + f 1 + f 2 := by
+  exact Fin.sum_univ_three f
 
-lemma OMA.mult (a : ZMod 333 → ℤ) (u : (ZMod 333)ˣ) (hu : reduce (u : ZMod 333) = 2)
-    (h : ∀ j, a ((u : ZMod 333) * j) = a j) : OMA.csum a 2 = OMA.csum a 1 := by
-  unfold OMA.csum
-  rw [Finset.sum_filter, Finset.sum_filter]
-  rw [← Equiv.sum_comp (Units.mulLeft u) (fun x => if reduce x = 2 then a x else 0)]
-  apply Finset.sum_congr rfl
-  intro j _
-  simp only [Units.mulLeft_apply, map_mul, hu, h]
-  have : ∀ z : ZMod 3, (2 * z = 2 ↔ z = 1) := by decide
-  simp only [this]
+lemma sq_mod16 : ∀ x y : ZMod 16, x ^ 2 + y ^ 2 ≠ 668 := by decide
 
-lemma OMA.card0 : ((Finset.univ.filter (fun s : ZMod 333 => reduce s = 0)).erase 0).card = 110 := by
-  decide
+end OMA.W276
 
-lemma OMA.card1 : (Finset.univ.filter (fun s : ZMod 333 => reduce s = 1)).card = 111 := by
-  decide
-
-lemma OMA.sq16 : ∀ p q : ZMod 16, p ^ 2 + q ^ 2 ≠ 12 := by decide
-
-lemma OMA.auto0 (a : ZMod 333 → ℤ) (h : ∀ j, a j = 1 ∨ a j = -1) : autocorrelation a 0 = 333 := by
-  unfold autocorrelation
-  have : ∀ j, a j * a (j + 0) = 1 := by
-    intro j; rw [add_zero]; rcases h j with h | h <;> rw [h] <;> norm_num
-  simp only [this, Finset.sum_const, Finset.card_univ, ZMod.card]
-  norm_num
-
-lemma OMA.key (a b : ZMod 333 → ℤ) (u : (ZMod 333)ˣ)
-    (hpm : ∀ j, (a j = 1 ∨ a j = -1) ∧ (b j = 1 ∨ b j = -1))
-    (hpaf : ∀ s : ZMod 333, s ≠ 0 → autocorrelation a s + autocorrelation b s = -2)
-    (hfix : ∀ j, a ((u : ZMod 333) * j) = a j ∧ b ((u : ZMod 333) * j) = b j)
-    (hu : reduce (u : ZMod 333) = 2) : False := by
-  have ma := OMA.mult a u hu (fun j => (hfix j).1)
-  have mb := OMA.mult b u hu (fun j => (hfix j).2)
-  have a0 := OMA.auto0 a (fun j => (hpm j).1)
-  have b0 := OMA.auto0 b (fun j => (hpm j).2)
-  have ca0 := OMA.compress a 0
-  have cb0 := OMA.compress b 0
-  have ca1 := OMA.compress a 1
-  have cb1 := OMA.compress b 1
-  rw [OMA.sum3] at ca0 cb0 ca1 cb1
-  simp only [add_zero, show (1 : ZMod 3) + 1 = 2 from rfl, show (2 : ZMod 3) + 1 = 0 from rfl,
-    zero_add] at ca0 cb0 ca1 cb1
-  have s0 : ∑ s ∈ Finset.univ.filter (fun s : ZMod 333 => reduce s = 0),
-      (autocorrelation a s + autocorrelation b s) = 446 := by
-    rw [← Finset.add_sum_erase _ _ (by simp : (0 : ZMod 333) ∈ Finset.univ.filter (fun s : ZMod 333 => reduce s = 0))]
-    rw [Finset.sum_congr rfl (fun s hs => hpaf s (Finset.ne_of_mem_erase hs))]
-    rw [Finset.sum_const, OMA.card0, a0, b0]
-    norm_num
-  have s1 : ∑ s ∈ Finset.univ.filter (fun s : ZMod 333 => reduce s = 1),
-      (autocorrelation a s + autocorrelation b s) = -222 := by
-    rw [Finset.sum_congr rfl (fun s hs => hpaf s (by
-      rintro rfl; simp at hs))]
-    rw [Finset.sum_const, OMA.card1]
-    norm_num
-  rw [Finset.sum_add_distrib, ca0, cb0] at s0
-  rw [Finset.sum_add_distrib, ca1, cb1] at s1
-  rw [ma] at s0 s1
-  rw [mb] at s0 s1
-  have e : (OMA.csum a 0 - OMA.csum a 1) ^ 2 + (OMA.csum b 0 - OMA.csum b 1) ^ 2 = 668 := by
-    linear_combination s0 - s1
-  have e16 := congrArg (fun z : ℤ => (z : ZMod 16)) e
-  simp only [Int.cast_add, Int.cast_pow] at e16
-  exact OMA.sq16 _ _ (by rw [e16]; decide)
-
+open OMA.W276 OMA.S_arxiv_2607_20765 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2607_20765.main := by
-  intro a b u hpm hpaf hfix
-  have hu : IsUnit (reduce (u : ZMod 333)) := u.isUnit.map reduce
-  have h3 : ∀ z : ZMod 3, z = 0 ∨ z = 1 ∨ z = 2 := by decide
-  rcases h3 (reduce (u : ZMod 333)) with h | h | h
-  · rw [h] at hu
-    exact absurd hu not_isUnit_zero
-  · exact h
-  · exact (OMA.key a b u hpm hpaf hfix h).elim
+  intro a b u hpm hpaf hinv
+  by_contra hne
+  have hu0 : reduce (u : ZMod 333) * reduce ((u⁻¹ : (ZMod 333)ˣ) : ZMod 333) = 1 := by
+    rw [← map_mul, Units.mul_inv, map_one]
+  have hu2 : reduce (u : ZMod 333) = 2 := by
+    generalize reduce (u : ZMod 333) = r at hu0 hne
+    generalize reduce ((u⁻¹ : (ZMod 333)ˣ) : ZMod 333) = r' at hu0
+    revert r r'; decide
+  have hui : reduce ((u⁻¹ : (ZMod 333)ˣ) : ZMod 333) = 2 := by
+    rw [hu2] at hu0
+    generalize reduce ((u⁻¹ : (ZMod 333)ˣ) : ZMod 333) = r' at hu0
+    revert r'; decide
+  have hS12 : ∀ f : ZMod 333 → ℤ, (∀ j, f ((u : ZMod 333) * j) = f j) → S f 1 = S f 2 := by
+    intro f hf
+    unfold S
+    calc ∑ j ∈ cls 1, f j = ∑ j ∈ cls 1, f ((u : ZMod 333) * j) :=
+          Finset.sum_congr rfl (fun j _ => (hf j).symm)
+      _ = ∑ t ∈ cls 2, f t := by
+        refine Finset.sum_nbij' (fun s => (u : ZMod 333) * s)
+          (fun t => ((u⁻¹ : (ZMod 333)ˣ) : ZMod 333) * t) ?_ ?_ ?_ ?_ ?_
+        · intro s hs
+          simp only [mem_cls] at hs ⊢
+          rw [map_mul, hs, hu2]; decide
+        · intro t ht
+          simp only [mem_cls] at ht ⊢
+          rw [map_mul, ht, hui]; decide
+        · intro s _; simp [← mul_assoc]
+        · intro t _; simp [← mul_assoc]
+        · intro s _; rfl
+  have ha := hS12 a (fun j => (hinv j).1)
+  have hb := hS12 b (fun j => (hinv j).2)
+  -- class 1 equation
+  have e1 : ∑ s ∈ cls 1, (autocorrelation a s + autocorrelation b s) = -222 := by
+    rw [Finset.sum_congr rfl (g := fun _ => (-2 : ℤ))]
+    · simp [card_cls]
+    · intro s hs
+      apply hpaf
+      rintro rfl
+      simp [mem_cls] at hs
+  have hsq : ∀ f : ZMod 333 → ℤ, (∀ j, f j = 1 ∨ f j = -1) → autocorrelation f 0 = 333 := by
+    intro f hf
+    unfold autocorrelation
+    rw [Finset.sum_congr rfl (g := fun _ => (1 : ℤ))]
+    · simp
+    · intro j _
+      rcases hf j with h | h <;> simp [h]
+  have e0 : ∑ s ∈ cls 0, (autocorrelation a s + autocorrelation b s) = 446 := by
+    have h0 : (0 : ZMod 333) ∈ cls 0 := by simp [mem_cls]
+    rw [← Finset.add_sum_erase _ _ h0]
+    rw [Finset.sum_congr rfl (g := fun _ => (-2 : ℤ))]
+    · rw [hsq a (fun j => (hpm j).1), hsq b (fun j => (hpm j).2)]
+      simp [Finset.card_erase_of_mem h0, card_cls]
+    · intro s hs
+      apply hpaf
+      exact (Finset.mem_erase.mp hs).1
+  rw [Finset.sum_add_distrib, L1, L1, sum3, sum3] at e1 e0
+  simp only [zero_add, add_zero] at e1 e0
+  have e1' : S a 0 * S a 1 + S a 1 * S a 2 + S a 2 * S a 0 +
+      (S b 0 * S b 1 + S b 1 * S b 2 + S b 2 * S b 0) = -222 := by
+    have h11 : (1 : ZMod 3) + 1 = 2 := by decide
+    have h21 : (2 : ZMod 3) + 1 = 0 := by decide
+    rw [h11, h21] at e1
+    exact e1
+  rw [← ha] at e1' e0
+  rw [← hb] at e1' e0
+  have key : (S a 1 - S a 0) ^ 2 + (S b 1 - S b 0) ^ 2 = 668 := by
+    linear_combination e0 - e1'
+  have := congrArg (fun z : ℤ => (z : ZMod 16)) key
+  push_cast at this
+  exact sq_mod16 _ _ this

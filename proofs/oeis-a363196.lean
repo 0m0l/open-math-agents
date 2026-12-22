@@ -38,14 +38,12 @@ theorem not_one (k : ℕ) : ¬ RightmostSevenAt (3 ^ k) 1 := by
     exact pow3_mod100 k
   rw [R_congr hp, R_iff]
   have key : ∀ r < 20, ¬ (3 ^ r / 10 ^ 1 % 10 = 7 ∧ ∀ i < 1, 3 ^ r / 10 ^ i % 10 ≠ 7) := by decide
-  exact key _ (Nat.mod_lt _ (by norm_num))
+  grind
 
 /-- The rightmost 7 of `1 + 7*10^n` (`n ≥ 1`) is at the `10^n` position. -/
 theorem target (n : ℕ) (hn : 1 ≤ n) : RightmostSevenAt (1 + 7 * 10 ^ n) n := by
   rw [R_iff]
-  have h10 : 10 ≤ 10 ^ n := by
-    calc 10 = 10 ^ 1 := by norm_num
-      _ ≤ 10 ^ n := Nat.pow_le_pow_right (by norm_num) hn
+  have h10 : 10 ≤ 10 ^ n := by grind
   constructor
   · rw [Nat.add_mul_div_right _ _ (by omega : 0 < 10 ^ n)]
     have h0 : 1 / 10 ^ n = 0 := Nat.div_eq_of_lt (by omega)
@@ -54,7 +52,7 @@ theorem target (n : ℕ) (hn : 1 ≤ n) : RightmostSevenAt (1 + 7 * 10 ^ n) n :=
     have h : 1 + 7*10^n ≡ 1 [MOD 10^n] := Nat.add_mul_modulus_modEq_iff.mpr .rfl
     rw [digit_eq (i := i) (h.of_dvd (pow_dvd_pow _ hi))]
     have h1 : 1 / 10 ^ i % 10 ≤ 1 := (Nat.mod_le _ _).trans (Nat.div_le_self 1 _)
-    exact ne_of_lt (lt_of_le_of_lt h1 (by norm_num))
+    omega
 
 
 /-- A power ending in 7, then zeros, then 1 lifts to the same pattern

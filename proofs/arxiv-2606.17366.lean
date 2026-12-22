@@ -1,48 +1,38 @@
 import OMAStatements.S_arxiv_2606_17366
-import Mathlib
-
 def OMA.unk_2606 : Equiv.Perm (Fin 7) :=
   ⟨![0, 1, 4, 3, 6, 2, 5], ![0, 1, 5, 3, 2, 6, 4], by decide, by decide⟩
 
 def OMA.tre_2606 : Equiv.Perm (Fin 7) :=
   ⟨![0, 1, 4, 2, 5, 3, 6], ![0, 1, 3, 5, 2, 4, 6], by decide, by decide⟩
 
-open OMA.S_arxiv_2606_17366 in
+open OMA.S_arxiv_2606_17366
 theorem OMA.inj_2606 : Function.Injective cloud := by decide +kernel
 
-open OMA.S_arxiv_2606_17366 in
 theorem OMA.gp_2606 : projectedGeneralPosition := by
   unfold projectedGeneralPosition; decide +kernel
 
-open OMA.S_arxiv_2606_17366 in
 theorem OMA.unkd_2606 : diagram OMA.unk_2606 = [] := by decide +kernel
 
-open OMA.S_arxiv_2606_17366 in
 theorem OMA.trediag_2606 : diagram OMA.tre_2606 = [⟨0, 4, 132, 31, 58, 192⟩,
     ⟨2, 4, 290, 109, 215, -1098⟩, ⟨2, 6, 95, 65, 45, 525⟩] := by decide +kernel
 
-open OMA.S_arxiv_2606_17366 in
 theorem OMA.trevis_2606 : visits OMA.tre_2606 = [⟨0, 31, 132, 0, true⟩, ⟨2, 109, 290, 1, false⟩,
     ⟨2, 65, 95, 2, true⟩, ⟨4, 58, 132, 0, false⟩, ⟨4, 215, 290, 1, true⟩,
     ⟨6, 45, 95, 2, false⟩] := by
   unfold visits; rw [OMA.trediag_2606]
   simp [List.mergeSort, List.MergeSort.Internal.splitInTwo]
 
-open OMA.S_arxiv_2606_17366 in
 theorem OMA.treg_2606 : regularDiagram OMA.tre_2606 := by
   unfold regularDiagram; rw [OMA.trediag_2606, OMA.trevis_2606]; decide +kernel
 
-open OMA.S_arxiv_2606_17366 in
 theorem OMA.trew_2606 : gaussWord OMA.tre_2606 = [(0, true), (1, false), (2, true),
         (0, false), (1, true), (2, false)] := by
   unfold gaussWord; rw [OMA.trevis_2606]; rfl
 
-open OMA.S_arxiv_2606_17366 in
 theorem OMA.key_2606 : ∀ u v : Fin 7, u ≠ 0 → v ≠ 0 → u ≠ v →
     squaredDistance 0 u ≤ squaredDistance u v ∧ squaredDistance 0 v ≤ squaredDistance u v := by
   decide +kernel
 
-open OMA.S_arxiv_2606_17366 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2606_17366.main := by
   refine ⟨OMA.inj_2606, OMA.gp_2606, ⟨OMA.unk_2606, OMA.tre_2606, ?_, OMA.unkd_2606,
     OMA.treg_2606, OMA.trew_2606⟩, ?_⟩

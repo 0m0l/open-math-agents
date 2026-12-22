@@ -178,6 +178,11 @@ private lemma mulSeq_cancel_left {R : Type*} [CommRing R] {q u v : ℕ → R}
 private lemma powSeq_succ_eq_mulSeq {R : Type*} [CommRing R] (g : ℕ → R) (k : ℕ) :
     powSeq g (k + 1) = mulSeq g (powSeq g k) := rfl
 
+private lemma powSeq_one {R : Type*} [CommRing R] (g : ℕ → R) : powSeq g 1 = g := by
+  rw [powSeq_succ_eq_mulSeq]
+  change mulSeq g oneSeq = g
+  rw [mulSeq_comm, mulSeq_one_left]
+
 private lemma powSeq_add {R : Type*} [CommRing R] (g : ℕ → R) :
     ∀ a b : ℕ, powSeq g (a + b) = mulSeq (powSeq g a) (powSeq g b) := by
   intro a
@@ -204,7 +209,7 @@ private lemma mulSeq_qMod (u : ℕ → ZMod 4) (n : ℕ) :
       · simp [h0, h2]
   rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib,
     Finset.sum_ite_eq' _ 0, Finset.sum_ite_eq' _ 2,
-    if_pos (Finset.mem_range.mpr (Nat.succ_pos n))]
+    if_pos (by simp)]
   by_cases hn : 2 ≤ n
   · rw [if_pos (Finset.mem_range.mpr (by omega)), if_pos hn]
   · rw [if_neg (by simp only [Finset.mem_range]; omega), if_neg hn]
@@ -295,17 +300,7 @@ private lemma comp_mulSeq_qMod {u g : ℕ → ZMod 4} (hg0 : g 0 = 0) :
 private lemma comp_pMod (g : ℕ → ZMod 4) (hg0 : g 0 = 0) :
     comp pMod g = fun n => g n + powSeq g 2 n + 2 * powSeq g 3 n := by
   ext n
-  have h1 : powSeq g 1 n = g n := by
-    simp only [powSeq]
-    have ht : ∀ i ∈ Finset.range (n + 1), g i * (if n - i = 0 then (1 : ZMod 4) else 0) =
-        if i = n then g n else 0 := by
-      intro i hi
-      have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      by_cases h : i = n
-      · subst h; simp
-      · simp [h, show n - i ≠ 0 by omega]
-    rw [Finset.sum_congr rfl ht, Finset.sum_ite_eq' _ n,
-      if_pos (Finset.mem_range.mpr (Nat.lt_succ_self n))]
+  have h1 : powSeq g 1 n = g n := congrFun (powSeq_one g) n
   simp only [comp, pMod]
   have hterm : ∀ k ∈ Finset.range (n + 1),
       (if k = 1 then (1 : ZMod 4) else if k = 2 then 1 else if k = 3 then 2 else 0) * powSeq g k n =
@@ -351,17 +346,7 @@ private lemma comp_fMod_fMod : comp fMod fMod = gMod := by
     -- Simplify `q^3 * LHS` and `q^3 * RHS` using `q * f = p`!
     have hqf : mulSeq qMod fMod = pMod := mulSeq_qMod_fMod
     have hf2 : powSeq fMod 2 = mulSeq fMod fMod := by
-      rw [powSeq_succ_eq_mulSeq]
-      congr 1; ext n; simp only [powSeq]
-      have ht : ∀ i ∈ Finset.range (n + 1), fMod i * (if n - i = 0 then (1 : ZMod 4) else 0) =
-          if i = n then fMod n else 0 := by
-        intro i hi
-        have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-        by_cases h : i = n
-        · subst h; simp
-        · simp [h, show n - i ≠ 0 by omega]
-      rw [Finset.sum_congr rfl ht, Finset.sum_ite_eq' _ n,
-        if_pos (Finset.mem_range.mpr (Nat.lt_succ_self n))]
+      rw [powSeq_succ_eq_mulSeq, powSeq_one]
     have hf3 : powSeq fMod 3 = mulSeq fMod (mulSeq fMod fMod) := by
       rw [powSeq_succ_eq_mulSeq, hf2]
     have hq2f2 : mulSeq (mulSeq qMod qMod) (powSeq fMod 2) = mulSeq pMod pMod := by
@@ -442,17 +427,7 @@ private lemma mulSeq_qMod_iter3 : mulSeq qMod (comp fMod gMod) = rMod := by
     ext n
     have hg_gt : ∀ i, 2 < i → gMod i = 0 := fun i hi => by dsimp [gMod]; split_ifs <;> first | rfl | omega
     have hpow2 : powSeq gMod 2 = mulSeq gMod gMod := by
-      rw [powSeq_succ_eq_mulSeq]
-      congr 1; ext m; simp only [powSeq]
-      have ht : ∀ i ∈ Finset.range (m + 1), gMod i * (if m - i = 0 then (1 : ZMod 4) else 0) =
-          if i = m then gMod m else 0 := by
-        intro i hi
-        have him : i ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-        by_cases h : i = m
-        · subst h; simp
-        · simp [h, show m - i ≠ 0 by omega]
-      rw [Finset.sum_congr rfl ht, Finset.sum_ite_eq' _ m,
-        if_pos (Finset.mem_range.mpr (Nat.lt_succ_self m))]
+      rw [powSeq_succ_eq_mulSeq, powSeq_one]
     rw [hpow2]
     by_cases hn : 4 < n
     · rw [mulSeq_eq_zero_of_gt hg_gt hg_gt n hn, if_neg (by omega)]
@@ -517,17 +492,11 @@ private lemma fMod_fixed_point :
     ∀ n : ℕ, fMod n = (if n = 1 then 1 else 0) + mulSeq (iterComp fMod 2) (iterComp fMod 3) n := by
   have hi2 : iterComp fMod 2 = gMod := by
     have h1 : iterComp fMod 1 = fMod := by
-      ext n; simp only [iterComp, comp]
-      have ht : ∀ k ∈ Finset.range (n + 1),
-          fMod k * powSeq (fun m => if m = 1 then (1 : ZMod 4) else 0) k n =
-          if k = n then fMod n else 0 := by
-        intro k _
-        rw [powSeq_x k n]
-        by_cases h : k = n
-        · subst h; simp
-        · simp [h, Ne.symm h]
-      rw [Finset.sum_congr rfl ht, Finset.sum_ite_eq' _ n,
-        if_pos (Finset.mem_range.mpr (Nat.lt_succ_self n))]
+      ext n; simp only [iterComp, comp, powSeq_x]
+      rw [Finset.sum_eq_single n]
+      · simp
+      · intro k _ hk; simp [Ne.symm hk]
+      · intro h; exact absurd (by simp) h
     change comp fMod (iterComp fMod 1) = gMod
     rw [h1, comp_fMod_fMod]
   have hi3 : iterComp fMod 3 = comp fMod gMod := by

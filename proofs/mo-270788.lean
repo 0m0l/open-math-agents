@@ -14,15 +14,9 @@ def T : Subring (Matrix (Fin 2) (Fin 2) ℤ) where
     simp only [Set.mem_setOf_eq] at ha hb ⊢
     simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hb]
   one_mem' := by simp
-  add_mem' := by
-    intro a b ha hb
-    simp only [Set.mem_setOf_eq] at ha hb ⊢
-    simp [ha, hb]
+  add_mem' := by simp_all
   zero_mem' := by simp
-  neg_mem' := by
-    intro a ha
-    simp only [Set.mem_setOf_eq] at ha ⊢
-    simp [ha]
+  neg_mem' := by simp
 
 /-- Membership in `T` unfolded. -/
 lemma mem_T (m : Matrix (Fin 2) (Fin 2) ℤ) : m ∈ T ↔ m 1 0 = 0 := Iff.rfl
@@ -49,8 +43,7 @@ lemma mext {a b : Matrix (Fin 2) (Fin 2) ℤ} (h00 : a 0 0 = b 0 0) (h01 : a 0 1
 /-- Separability of the extension. -/
 lemma sep : IsSeparableExt T.subtype := by
   refine ⟨E11 ⊗ₜ[ℤ] E11 + E21 ⊗ₜ[ℤ] E12, ?_, ?_⟩
-  · simp only [map_add, LinearMap.mul'_apply]
-    apply mext <;> simp [E11, E12, E21, Matrix.mul_apply, Fin.sum_univ_two]
+  · decide
   · intro s
     have h1 : s * E11 = s 0 0 • E11 + s 1 0 • E21 := by
       apply mext <;> simp [E11, E21, Matrix.mul_apply, Fin.sum_univ_two]
@@ -77,9 +70,7 @@ lemma leftP : LeftFGProjective T.subtype := by
   let i : Matrix (Fin 2) (Fin 2) ℤ →ₗ[T] (T × T) :=
     { toFun := fun s => (⟨s * E12, by rw [mem_T]; simp [E12, Matrix.mul_apply, Fin.sum_univ_two]⟩,
         ⟨s * E22, by rw [mem_T]; simp [E22, Matrix.mul_apply, Fin.sum_univ_two]⟩)
-      map_add' := by
-        intro a b
-        ext1 <;> apply Subtype.ext <;> simp [add_mul]
+      map_add' := by aesop
       map_smul' := by
         intro r a
         ext1 <;> apply Subtype.ext <;> simp [hsm, mul_assoc] }
@@ -143,20 +134,18 @@ lemma notFrob : ¬ IsFrobeniusExt T.subtype := by
   have e21 : τ E21 = 0 := by
     have h0 : E21 = T.subtype ⟨E22, m22⟩ * (E21 * T.subtype ⟨E11, m11⟩) := by
       show E21 = E22 * (E21 * E11)
-      apply mext <;> simp [E11, E21, E22, Matrix.mul_apply, Fin.sum_univ_two]
-    have h1 : τ E21 = (⟨E22, m22⟩ : T) * τ E21 * ⟨E11, m11⟩ := by
-      conv_lhs => rw [h0]
-      rw [hl, hr, mul_assoc]
+      decide
+    have h1 : τ E21 = (⟨E22, m22⟩ : T) * τ E21 * ⟨E11, m11⟩ := by grind
     rw [h1]; exact key _
   have e22 : τ E22 = 0 := by
     have h0 : E22 = E21 * T.subtype ⟨E12, m12⟩ := by
       show E22 = E21 * E12
-      apply mext <;> simp [E12, E21, E22, Matrix.mul_apply, Fin.sum_univ_two]
+      decide
     rw [h0, hr, e21, zero_mul]
   have z : ∀ s, τ s = 0 := by
     intro s
     have ma : s * E12 ∈ T := by rw [mem_T]; simp [E12, Matrix.mul_apply, Fin.sum_univ_two]
-    have mb : s * E22 ∈ T := by rw [mem_T]; simp [E22, Matrix.mul_apply, Fin.sum_univ_two]
+    have mb : s * E22 ∈ T := by tauto
     have h0 : s = T.subtype ⟨s * E12, ma⟩ * E21 + T.subtype ⟨s * E22, mb⟩ * E22 := by
       show s = s * E12 * E21 + s * E22 * E22
       apply mext <;> simp [E12, E21, E22, Matrix.mul_apply, Fin.sum_univ_two]

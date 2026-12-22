@@ -51,46 +51,24 @@ private theorem rolleGain {f : ℝ → ℝ} {m : ℕ} (hf : Continuous f) (hflat
       -1 ≤ low i ∧ low i < high i ∧ high i ≤ 1 ∧ f (low i) = f (high i) := by
     have hleft : f (-1) = 0 := hflat (-1) (by simp)
     have hright : f 1 = 0 := hflat 1 (by simp)
-    by_cases hi0 : i = 0
-    · subst i
-      by_cases hm : m = 0
-      · subst m
-        norm_num [low, high, hleft, hright]
-      · obtain ⟨hzi, hfzi⟩ := hz 0 (by omega)
-        simpa [low, high, Ne.symm hm, hleft, hfzi] using
-          (show (-1 : ℝ) < z 0 ∧ z 0 ≤ 1 from ⟨hzi.1, hzi.2.le⟩)
-    · have hip : i - 1 < m := by omega
-      obtain ⟨hl, hfl⟩ := hz (i - 1) hip
-      by_cases him : i = m
-      · subst i
-        simp [low, high, hi0, hl.1.le, hl.2, hfl, hright]
-      · have hil : i < m := by omega
-        obtain ⟨hr, hfr⟩ := hz i hil
-        have hlt : z (i - 1) < z i :=
-          hmono hip hil (show i - 1 < i by omega)
-        simp [low, high, hi0, him, hl.1.le, hr.2.le, hfl, hfr, hlt]
+    have hl (h : i ≠ 0) := hz (i - 1) (by omega)
+    have hr (h : i ≠ m) := hz i (by omega)
+    have hs (h : i ≠ 0) (h' : i ≠ m) : z (i - 1) < z i :=
+      hmono (show i - 1 < m by omega) (show i < m by omega) (by omega)
+    simp only [low, high]
+    split_ifs <;> grind
   have hw : ∀ i < m + 1, ∃ x ∈ Ioo (low i) (high i), deriv f x = 0 :=
     fun i hi => exists_deriv_eq_zero (hgap i hi).2.1 hf.continuousOn (hgap i hi).2.2.2
-  let w (i : ℕ) : ℝ := if hi : i < m + 1 then Classical.choose (hw i hi) else 0
-  have hw' (i : ℕ) (hi : i < m + 1) :
-      w i ∈ Ioo (low i) (high i) ∧ deriv f (w i) = 0 := by
-    simpa only [w, dif_pos hi] using Classical.choose_spec (hw i hi)
-  refine ⟨w, ?_, ?_⟩
-  · intro i hi j hj hij
-    change i < m + 1 at hi
-    change j < m + 1 at hj
-    have hin : i ≠ m := by omega
-    have hjn : j ≠ 0 := by omega
-    have hle : z i ≤ z (j - 1) :=
-      hmono.monotoneOn (show i < m by omega) (show j - 1 < m by omega)
-        (show i ≤ j - 1 by omega)
-    calc
-      w i < high i := (hw' i hi).1.2
-      _ ≤ low j := by simpa [low, high, hin, hjn] using hle
-      _ < w j := (hw' j hj).1.1
-  · intro i hi
-    obtain ⟨hwi, hzwi⟩ := hw' i hi
-    exact ⟨⟨(hgap i hi).1.trans_lt hwi.1, hwi.2.trans_le (hgap i hi).2.2.1⟩, hzwi⟩
+  choose! w hw hzero using hw
+  refine ⟨w, ?_, fun i hi =>
+    ⟨⟨(hgap i hi).1.trans_lt (hw i hi).1, (hw i hi).2.trans_le (hgap i hi).2.2.1⟩, hzero i hi⟩⟩
+  intro i hi j hj hij
+  change i < m + 1 at hi
+  change j < m + 1 at hj
+  refine (hw i hi).2.trans_le (le_trans ?_ (hw j hj).1.le)
+  rw [show high i = z i by simp [high, show i ≠ m by omega],
+      show low j = z (j-1) by simp [low, show j ≠ 0 by omega]]
+  exact hmono.monotoneOn (show i < m by omega) (show j-1 < m by omega) (by omega)
 
 private theorem iterLinear (g : ℝ → ℝ) (hg : ContDiff ℝ ∞ g) (c : ℝ) (n : ℕ) :
     iteratedDeriv (n + 1) (fun x => (x - c) * g x) =
@@ -258,12 +236,10 @@ private theorem twoPeaks {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f) (hflat : Fl
       · exact min_le_left _ _
       · exact min_le_right _ _
     have h := ((lt_div_iff₀ h0).mp hk).trans_le hm
-    have h' : (4/5 : ℝ)^k / (36/25 : ℝ)^k * |f 0| < |f b| := by
-      rwa [← div_pow, show (4/5 : ℝ) / (36/25) = 5/9 by norm_num]
-    rw [hcenter, habs b hb]
-    apply (div_lt_div_iff₀ (by positivity) (by positivity)).2
-    exact (div_lt_iff₀ (by positivity : 0 < (36/25 : ℝ)^k)).1
-      (by simpa [div_mul_eq_mul_div₀, mul_comm ((4/5 : ℝ)^k)] using h')
+    rw [hcenter, habs b hb, div_lt_div_iff₀ (by positivity) (by positivity)]
+    rw [show (5/9 : ℝ) = (4/5) / (36/25) by norm_num, div_pow, div_mul_eq_mul_div,
+      div_lt_iff₀ (by positivity)] at h
+    simpa only [mul_comm |f 0|] using h
   have hd : Differentiable ℝ g := (contDiff_infty_iff_deriv.mp (smoothScaled hf hflat k)).1
   have hgl : g (-1) = 0 := flatScaled hflat k (-1) (by simp)
   have hgr : g 1 = 0 := flatScaled hflat k 1 (by simp)
@@ -310,4 +286,3 @@ theorem OMA.solution : type_of% @OMA.S_mo_157475.main := by
     · intro x hx
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
       exact hz i.val i.isLt
-

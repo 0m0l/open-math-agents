@@ -1,1038 +1,1065 @@
 import OMAReductions.R_wp_hadwiger_conjecture_R1
-
-open OMA.S_wp_hadwiger_conjecture OMA.R_wp_hadwiger_conjecture_R1
+import Mathlib
 
 /-!
-Proof of Levi's theorem (1955) for planar convex bodies (`wp-hadwiger-conjecture.R1.H1`).
+# The planar Hadwiger covering theorem
+
+Call a nonzero normal good if it is in the interior of no normal cone of the body.
+An open half-plane through the origin must contain a good normal. Otherwise all its
+normals would maximize at the same point, and the two opposite limiting normals
+would force the body into a line.
+
+Carathéodory's theorem and the half-plane property give either three good rays
+surrounding the origin or two lines containing all good rays. In the first case
+the rays divide the normal plane into three sectors, each with a common inward
+direction. Separation and compactness turn these directions into three smaller
+homothets. In the second case the four sectors yield the four corners of an affine
+rectangle, and a smaller homothet can cover at most one corner.
 -/
 
-private noncomputable def unitDir (θ : ℝ) : Fin 2 → ℝ := ![Real.cos θ, Real.sin θ]
+open Set
+open scoped Topology
+open OMA.S_wp_hadwiger_conjecture
 
-private def dot2 (u x : Fin 2 → ℝ) : ℝ := u 0 * x 0 + u 1 * x 1
+namespace HadwigerPlane
 
-private def normalCone (K : Set (Fin 2 → ℝ)) (p : Fin 2 → ℝ) : Set ℝ :=
-  { θ : ℝ | ∀ x ∈ K, dot2 (unitDir θ) x ≤ dot2 (unitDir θ) p }
+private abbrev E := Fin 2 → ℝ
 
-private def openNormal (K : Set (Fin 2 → ℝ)) (p : Fin 2 → ℝ) : Set ℝ :=
-  { θ : ℝ | ∃ a b : ℝ, a < θ ∧ θ < b ∧ b - a < Real.pi ∧
-    a ∈ normalCone K p ∧ b ∈ normalCone K p }
+private def dot (u x : E) : ℝ := u 0 * x 0 + u 1 * x 1
 
-private lemma dot2_add_right (u x y : Fin 2 → ℝ) :
-    dot2 u (x + y) = dot2 u x + dot2 u y := by
-  simp only [dot2, Pi.add_apply]; ring
+private def det (u x : E) : ℝ := u 0 * x 1 - u 1 * x 0
 
-private lemma dot2_smul_right (u : Fin 2 → ℝ) (c : ℝ) (x : Fin 2 → ℝ) :
-    dot2 u (c • x) = c * dot2 u x := by
-  simp only [dot2, Pi.smul_apply, smul_eq_mul]; ring
+private def dotL (u : E) : E →L[ℝ] ℝ :=
+  u 0 • ContinuousLinearMap.proj 0 + u 1 • ContinuousLinearMap.proj 1
 
-private lemma dot2_neg_right (u x : Fin 2 → ℝ) :
-    dot2 u (-x) = -dot2 u x := by
-  simp only [dot2, Pi.neg_apply]; ring
+private theorem dotL_apply (u x : E) : dotL u x = dot u x := rfl
 
-private lemma dot2_unitDir_self (θ : ℝ) :
-    dot2 (unitDir θ) (unitDir θ) = 1 := by
-  simp only [dot2, unitDir, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  simpa [sq] using Real.cos_sq_add_sin_sq θ
+private theorem continuous_dot_left (x : E) : Continuous (fun u => dot u x) := by
+  unfold dot
+  fun_prop
 
-private lemma dot2_unitDir_unitDir (θ u : ℝ) :
-    dot2 (unitDir θ) (unitDir u) = Real.cos (θ - u) := by
-  simp only [dot2, unitDir, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  rw [Real.cos_sub]
+private theorem dot_self_pos {x : E} (hx : x ≠ 0) : 0 < dot x x := by
+  by_contra! h
+  have h0 : x 0 = 0 := by unfold dot at h; nlinarith [sq_nonneg (x 1)]
+  have h1 : x 1 = 0 := by unfold dot at h; nlinarith [sq_nonneg (x 0)]
+  apply hx
+  funext i
+  fin_cases i <;> assumption
 
-private lemma unitDir_add_pi (θ : ℝ) :
-    unitDir (θ + Real.pi) = -unitDir θ := by
-  ext i
-  fin_cases i <;> simp [unitDir, Real.cos_add_pi, Real.sin_add_pi]
+private theorem linear_as_dot (f : E →L[ℝ] ℝ) :
+    ∃ u : E, ∀ x, f x = dot u x := by
+  refine ⟨![f ![1, 0], f ![0, 1]], fun x => ?_⟩
+  have h : x 0 • (![1, 0] : E) + x 1 • (![0, 1] : E) = x := by
+    funext i
+    fin_cases i <;> simp
+  conv_lhs => rw [← h, map_add, map_smul, map_smul]
+  simp [dot, mul_comm]
 
-private lemma unitDir_add_two_pi_mul (θ : ℝ) (m : ℤ) :
-    unitDir (θ + m * (2 * Real.pi)) = unitDir θ := by
-  ext i
-  fin_cases i <;> simp [unitDir, Real.cos_add_int_mul_two_pi, Real.sin_add_int_mul_two_pi]
+private def normal (K : Set E) (x : E) : Set E := {u | ∀ y ∈ K, dot u y ≤ dot u x}
 
-/-! ### Part 1: Affine invariance and the unit square -/
+private theorem normal_closed (K : Set E) (x : E) : IsClosed (normal K x) := by
+  have h : normal K x = ⋂ y : K, {u | dot u y ≤ dot u x} := by ext u; simp [normal]
+  rw [h]
+  exact isClosed_iInter fun _ => isClosed_le (continuous_dot_left _) (continuous_dot_left _)
 
-private lemma coveredBy_mono_three_four {K : Set (Fin 2 → ℝ)} (h : CoveredBy K 3) :
-    CoveredBy K 4 := by
-  obtain ⟨s, v, hs, hcov⟩ := h
-  refine ⟨fun i => if hi : i.val < 3 then s ⟨i.val, hi⟩ else s 0,
-    fun i => if hi : i.val < 3 then v ⟨i.val, hi⟩ else v 0, ?_, ?_⟩
-  · intro i
-    by_cases hi : i.val < 3
-    · simp [hi, hs]
-    · simp [hi, hs]
-  · intro y hy
-    obtain ⟨j, x, hx, rfl⟩ := Set.mem_iUnion.1 (hcov hy)
-    refine Set.mem_iUnion.2 ⟨⟨j.val, by omega⟩, x, hx, ?_⟩
-    simp [j.isLt]
+private theorem normal_convex (K : Set E) (x : E) : Convex ℝ (normal K x) := by
+  intro u hu v hv a b ha hb _ y hy
+  have h₁ := mul_le_mul_of_nonneg_left (hu y hy) ha
+  have h₂ := mul_le_mul_of_nonneg_left (hv y hy) hb
+  simp only [dot, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at *
+  linarith
 
-private lemma coveredBy_affine_image {K : Set (Fin 2 → ℝ)} {m : ℕ}
-    (f : (Fin 2 → ℝ) ≃ᵃ[ℝ] (Fin 2 → ℝ)) (h : CoveredBy K m) :
-    CoveredBy (f '' K) m := by
-  obtain ⟨s, v, hs, hcov⟩ := h
-  have hlin : ∀ z : Fin 2 → ℝ, f z = f.linear z + f 0 := by
-    intro z
-    have h := f.map_vadd (0 : Fin 2 → ℝ) z
-    rw [vadd_eq_add, vadd_eq_add, add_zero] at h
-    exact h
-  refine ⟨s, fun i => f (v i) - s i • f 0, hs, ?_⟩
-  rintro _ ⟨y, hy, rfl⟩
-  obtain ⟨i, x, hx, rfl⟩ := Set.mem_iUnion.1 (hcov hy)
-  refine Set.mem_iUnion.2 ⟨i, f x, ⟨x, hx, rfl⟩, ?_⟩
-  dsimp only
-  rw [hlin (s i • x + v i), hlin x, hlin (v i), map_add, map_smul]
-  ext k
-  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-  ring
-
-private lemma coveredBy_affine_iff {K : Set (Fin 2 → ℝ)} {m : ℕ}
-    (f : (Fin 2 → ℝ) ≃ᵃ[ℝ] (Fin 2 → ℝ)) :
-    CoveredBy (f '' K) m ↔ CoveredBy K m := by
-  constructor
-  · intro h
-    have h' := coveredBy_affine_image f.symm h
-    rwa [Set.image_image, show (fun x => f.symm (f x)) = id from funext f.symm_apply_apply,
-      Set.image_id] at h'
-  · exact coveredBy_affine_image f
-
-private lemma isParallelepiped_affine_iff {K : Set (Fin 2 → ℝ)}
-    (f : (Fin 2 → ℝ) ≃ᵃ[ℝ] (Fin 2 → ℝ)) :
-    IsParallelepiped (f '' K) ↔ IsParallelepiped K := by
-  constructor
-  · rintro ⟨g, hg⟩
-    refine ⟨g.trans f.symm, ?_⟩
-    ext y
-    simp only [AffineEquiv.trans_apply, Set.mem_image]
-    constructor
-    · intro hy
-      have hfy : f y ∈ g '' {x | ∀ i, x i ∈ Set.Icc (0 : ℝ) 1} := hg ▸ ⟨y, hy, rfl⟩
-      obtain ⟨z, hz, hgz⟩ := hfy
-      exact ⟨z, hz, by rw [hgz, f.symm_apply_apply]⟩
-    · rintro ⟨z, hz, rfl⟩
-      have hgz : g z ∈ f '' K := hg.symm ▸ ⟨z, hz, rfl⟩
-      obtain ⟨w, hw, hfw⟩ := hgz
-      rwa [← hfw, f.symm_apply_apply]
-  · rintro ⟨g, rfl⟩
-    refine ⟨g.trans f, ?_⟩
-    rw [Set.image_image]
-    rfl
-
-private lemma unitSquare_coveredBy_four :
-    CoveredBy {x : Fin 2 → ℝ | ∀ i, x i ∈ Set.Icc (0 : ℝ) 1} 4 := by
-  refine ⟨fun _ => 3 / 4, ![ ![0, 0], ![1 / 4, 0], ![0, 1 / 4], ![1 / 4, 1 / 4] ],
-    fun _ => by norm_num, ?_⟩
+private theorem normal_smul {K : Set E} {x u : E} {r : ℝ} (hr : 0 ≤ r)
+    (hu : u ∈ normal K x) : r • u ∈ normal K x := by
   intro y hy
-  have hy0 := hy 0
-  have hy1 := hy 1
-  by_cases h0 : y 0 ≤ 1 / 2 <;> by_cases h1 : y 1 ≤ 1 / 2
-  · refine Set.mem_iUnion.2 ⟨0, ![4 / 3 * y 0, 4 / 3 * y 1], ?_, ?_⟩
-    · intro i; fin_cases i <;> simp <;> constructor <;> linarith [hy0.1, hy0.2, hy1.1, hy1.2]
-    · ext i; fin_cases i <;> simp <;> ring
-  · refine Set.mem_iUnion.2 ⟨2, ![4 / 3 * y 0, 4 / 3 * (y 1 - 1 / 4)], ?_, ?_⟩
-    · intro i; fin_cases i <;> simp <;> constructor <;> linarith [hy0.1, hy0.2, hy1.1, hy1.2]
-    · ext i; fin_cases i <;> simp <;> ring
-  · refine Set.mem_iUnion.2 ⟨1, ![4 / 3 * (y 0 - 1 / 4), 4 / 3 * y 1], ?_, ?_⟩
-    · intro i; fin_cases i <;> simp <;> constructor <;> linarith [hy0.1, hy0.2, hy1.1, hy1.2]
-    · ext i; fin_cases i <;> simp <;> ring
-  · refine Set.mem_iUnion.2 ⟨3, ![4 / 3 * (y 0 - 1 / 4), 4 / 3 * (y 1 - 1 / 4)], ?_, ?_⟩
-    · intro i; fin_cases i <;> simp <;> constructor <;> linarith [hy0.1, hy0.2, hy1.1, hy1.2]
-    · ext i; fin_cases i <;> simp <;> ring
+  have h := mul_le_mul_of_nonneg_left (hu y hy) hr
+  simp only [dot, Pi.smul_apply, smul_eq_mul] at *
+  linarith
 
-private lemma unitSquare_not_coveredBy_three :
-    ¬ CoveredBy {x : Fin 2 → ℝ | ∀ i, x i ∈ Set.Icc (0 : ℝ) 1} 3 := by
-  rintro ⟨s, v, hs, hcov⟩
-  let c : Fin 4 → Fin 2 → ℝ := ![ ![0, 0], ![1, 0], ![0, 1], ![1, 1] ]
-  have hc : ∀ j : Fin 4, c j ∈ {x : Fin 2 → ℝ | ∀ i, x i ∈ Set.Icc (0 : ℝ) 1} := by
-    intro j i
-    fin_cases j <;> fin_cases i <;> norm_num [c]
-  have hpick : ∀ j : Fin 4, ∃ i : Fin 3, ∃ x ∈ {x : Fin 2 → ℝ | ∀ k, x k ∈ Set.Icc (0 : ℝ) 1},
-      s i • x + v i = c j := by
-    intro j
-    exact Set.mem_iUnion.1 (hcov (hc j))
-  choose g x hx hgx using hpick
-  obtain ⟨j₁, j₂, hne, hgeq⟩ := Fintype.exists_ne_map_eq_of_card_lt g (by decide)
-  have hdiff : ∃ k : Fin 2, |c j₁ k - c j₂ k| = 1 := by
-    by_contra h
-    push Not at h
-    have h0 := h 0
-    have h1 := h 1
-    fin_cases j₁ <;> fin_cases j₂ <;> simp [c] at h0 h1 hne
-  obtain ⟨k, hk⟩ := hdiff
-  have heq : c j₁ k - c j₂ k = s (g j₁) * (x j₁ k - x j₂ k) := by
-    have h1 := congrFun (hgx j₁) k
-    have h2 := congrFun (hgx j₂) k
-    rw [← hgeq] at h2
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at h1 h2
+private theorem normal_add {K : Set E} {x u v : E}
+    (hu : u ∈ normal K x) (hv : v ∈ normal K x) : u + v ∈ normal K x := by
+  intro y hy
+  have h₁ := hu y hy
+  have h₂ := hv y hy
+  simp only [dot, Pi.add_apply] at *
+  linarith
+
+private theorem normal_strict {K : Set E} {x o u : E} (ho : o ∈ interior K)
+    (hu : u ∈ normal K x) (hne : u ≠ 0) : dot u o < dot u x := by
+  have h : K ⊆ (dotL u) ⁻¹' Iic (dot u x) := fun y hy => hu y hy
+  have huL : dotL u ≠ 0 := by
+    intro he
+    have := dot_self_pos hne
+    rw [← dotL_apply, he] at this
+    exact (lt_irrefl (0 : ℝ)) this
+  have hopen := (dotL u).isOpenMap_of_ne_zero huL
+  have hsub : dotL u '' interior K ⊆ Iic (dot u x) := by
+    rintro _ ⟨y, hy, rfl⟩
+    exact h (interior_subset hy)
+  have := interior_maximal hsub (hopen _ isOpen_interior) (mem_image_of_mem (dotL u) ho)
+  simpa [interior_Iic, dotL_apply] using this
+
+private theorem normal_int_zero {K : Set E} (hi : (interior K).Nonempty) (x : E) :
+    (0 : E) ∉ interior (normal K x) := by
+  intro h
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior _ h
+  let e : E := ![1, 0]
+  have he : e ≠ 0 := by intro h'; have := congrFun h' 0; norm_num [e] at this
+  let t : ℝ := r / (2 * (‖e‖ + 1))
+  have ht : 0 < t := by dsimp [t]; positivity
+  have hnorm : ‖t • e‖ < r := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos ht]
+    dsimp [t]
+    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith [norm_nonneg e]
+  have hp : t • e ∈ normal K x :=
+    interior_subset (hball (by simpa [Metric.mem_ball, dist_zero_right] using hnorm))
+  have hm : -(t • e) ∈ normal K x :=
+    interior_subset (hball (by simpa [Metric.mem_ball, dist_zero_right] using hnorm))
+  obtain ⟨o, ho⟩ := hi
+  have hn := smul_ne_zero ht.ne' he
+  have h₁ := normal_strict ho hp hn
+  have h₂ := normal_strict ho hm (neg_ne_zero.mpr hn)
+  simp only [dot, Pi.neg_apply] at *
+  linarith
+
+private def good (K : Set E) : Set E := {u | u ≠ 0 ∧ ∀ x ∈ K, u ∉ interior (normal K x)}
+
+private theorem good_smul {K : Set E} {u : E} {r : ℝ} (hr : 0 < r)
+    (hu : u ∈ good K) : r • u ∈ good K := by
+  refine ⟨smul_ne_zero hr.ne' hu.1, fun x hx h => hu.2 x hx ?_⟩
+  let e := (Homeomorph.smul (Units.mk0 r hr.ne') : E ≃ₜ E)
+  have he : e '' normal K x = normal K x := by
+    apply Subset.antisymm
+    · rintro _ ⟨w, hw, rfl⟩
+      exact normal_smul hr.le hw
+    · intro w hw
+      refine ⟨r⁻¹ • w, normal_smul (inv_nonneg.mpr hr.le) hw, ?_⟩
+      change r • (r⁻¹ • w) = w
+      rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
+  rw [← he, ← e.image_interior] at h
+  exact (e.injective.mem_set_image).mp h
+
+private theorem normal_int_unique {K : Set E} {x y u : E} (hx : x ∈ K) (hy : y ∈ K)
+    (hu : u ∈ interior (normal K x)) (hv : u ∈ normal K y) : x = y := by
+  by_contra hxy
+  have hu' := interior_subset hu
+  have heq : dot u y = dot u x := le_antisymm (hu' y hy) (hv x hx)
+  let f := dotL (y - x)
+  have hf : f ≠ 0 := by
+    intro h
+    have hp := dot_self_pos (sub_ne_zero.mpr (Ne.symm hxy))
+    rw [← dotL_apply] at hp
+    change 0 < f (y - x) at hp
+    simp [h] at hp
+  have hsub : f '' interior (normal K x) ⊆ Iic 0 := by
+    rintro _ ⟨w, hw, rfl⟩
+    have hh := (interior_subset hw) y hy
+    change dot (y - x) w ≤ 0
+    simp only [dot, Pi.sub_apply] at *
     linarith
-  have hxb : |x j₁ k - x j₂ k| ≤ 1 := by
-    have h1 := hx j₁ k
-    have h2 := hx j₂ k
-    rw [abs_le]
-    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
-  have hs0 := (hs (g j₁)).1
-  have hs1 := (hs (g j₁)).2
-  rw [heq, abs_mul, abs_of_pos hs0] at hk
-  nlinarith
+  have hi := interior_maximal hsub ((f.isOpenMap_of_ne_zero hf) _ isOpen_interior)
+    (mem_image_of_mem f hu)
+  have hz : f u = 0 := by
+    change dot (y - x) u = 0
+    simp only [dot, Pi.sub_apply] at *
+    linarith
+  simp [hz] at hi
 
-/-! ### Part 2: Boltyanski illumination-to-covering lemma -/
+/-- On a connected open sector without good normals, every normal maximizes at the same vertex. -/
+private theorem constant_max {K U : Set E} (hU : IsPreconnected U) (hne : U.Nonempty)
+    (hbad : ∀ u ∈ U, u ≠ 0 ∧ u ∉ good K) :
+    ∃ x ∈ K, U ⊆ interior (normal K x) := by
+  have hex : ∀ u ∈ U, ∃ x ∈ K, u ∈ interior (normal K x) := by
+    intro u hu
+    by_contra! hh
+    exact (hbad u hu).2 ⟨(hbad u hu).1, hh⟩
+  obtain ⟨u, hu⟩ := hne
+  obtain ⟨x, hx, hux⟩ := hex u hu
+  let V := ⋃ y : {y : K // y.1 ≠ x}, interior (normal K y.1.1)
+  have hVo : IsOpen V := isOpen_iUnion fun _ => isOpen_interior
+  have hd : Disjoint (interior (normal K x)) V := by
+    refine Set.disjoint_left.mpr fun w hw hv => ?_
+    obtain ⟨y, hy⟩ := mem_iUnion.mp hv
+    exact y.2 (normal_int_unique hx y.1.2 hw (interior_subset hy)).symm
+  refine ⟨x, hx, hU.subset_left_of_subset_union isOpen_interior hVo hd ?_ ⟨u, hu, hux⟩⟩
+  intro w hw
+  obtain ⟨y, hy, hwy⟩ := hex w hw
+  by_cases h : y = x
+  · exact Or.inl (h ▸ hwy)
+  · exact Or.inr (mem_iUnion.mpr ⟨⟨⟨y, hy⟩, h⟩, hwy⟩)
 
-private lemma convex_segment_mem_interior {K : Set (Fin 2 → ℝ)} (hK : Convex ℝ K)
-    {x y : Fin 2 → ℝ} (hx : x ∈ K) (hy : y ∈ interior K) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
-    (1 - t) • x + t • y ∈ interior K := by
-  rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff] at hy ⊢
-  obtain ⟨r, hr, hball⟩ := hy
-  refine ⟨t * r, mul_pos ht0 hr, ?_⟩
-  intro z hz
-  rw [Metric.mem_ball] at hz
-  let w : Fin 2 → ℝ := y + t⁻¹ • (z - ((1 - t) • x + t • y))
-  have hw_ball : w ∈ Metric.ball y r := by
-    rw [Metric.mem_ball, dist_eq_norm]
-    have hrew : w - y = t⁻¹ • (z - ((1 - t) • x + t • y)) := by simp [w]
-    rw [hrew, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr ht0), ← dist_eq_norm]
-    exact (inv_mul_lt_iff₀ ht0).mpr hz
-  have hwK : w ∈ K := hball hw_ball
-  have hz_eq : z = (1 - t) • x + t • w := by
-    ext i
-    simp only [w, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    field_simp [ht0.ne']
-    ring
-  rw [hz_eq]
-  exact hK hx hwK (by linarith) ht0.le (by ring)
-
-private lemma coveredBy_of_illumination {K : Set (Fin 2 → ℝ)} (hcomp : IsCompact K)
-    (hK : Convex ℝ K) (hne : K.Nonempty) (m : ℕ) (d : Fin m → Fin 2 → ℝ)
-    (hill : ∀ p ∈ K, ∃ i : Fin m, ∃ t : ℝ, 0 < t ∧ p + t • d i ∈ interior K) :
-    CoveredBy K m := by
-  let U : ℕ → Set (Fin 2 → ℝ) := fun n =>
-    ⋃ i : Fin m, (fun x => x + ((1 : ℝ) / (n + 1)) • d i) ⁻¹' interior K
-  have hUopen : ∀ n, IsOpen (U n) := fun n =>
-    isOpen_iUnion fun i => isOpen_interior.preimage (continuous_id.add continuous_const)
-  have hUcov : K ⊆ ⋃ n : ℕ, U n := by
-    intro p hp
-    obtain ⟨i, t, ht, hint⟩ := hill p hp
-    obtain ⟨n, hn⟩ := exists_nat_gt t⁻¹
-    have hstep : (1 : ℝ) / (n + 1) ≤ t := by
-      rw [div_le_iff₀ (by positivity)]
-      have h1 : t⁻¹ < (n : ℝ) + 1 := by linarith
-      have := (inv_lt_iff_one_lt_mul₀' ht).mp h1
+private theorem good_halfplane {K : Set E} (hi : (interior K).Nonempty)
+    {d : E} (hd : d ≠ 0) : ∃ u ∈ good K, 0 < dot u d := by
+  by_contra! h
+  let U := {u : E | 0 < dot u d}
+  have hu : d ∈ U := by
+    change 0 < dot d d
+    exact dot_self_pos hd
+  have hcv : Convex ℝ U := by
+    intro u hu v hv a b ha hb hab
+    change 0 < dot u d at hu
+    change 0 < dot v d at hv
+    change 0 < dot (a • u + b • v) d
+    have h₁ := mul_nonneg ha hu.le
+    have h₂ := mul_nonneg hb hv.le
+    rcases ha.eq_or_lt with h₃ | h₃
+    · have h₄ : 0 < b := by linarith
+      have := mul_pos h₄ hv
+      simp only [dot, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at *
       linarith
-    have hlam0 : 0 < ((1 : ℝ) / (n + 1)) / t := by positivity
-    have hlam1 : ((1 : ℝ) / (n + 1)) / t ≤ 1 := (div_le_one ht).mpr hstep
-    have hseg := convex_segment_mem_interior hK hp hint hlam0 hlam1
-    have heq : (1 - ((1 : ℝ) / (n + 1)) / t) • p + (((1 : ℝ) / (n + 1)) / t) • (p + t • d i) =
-        p + ((1 : ℝ) / (n + 1)) • d i := by
-      ext k
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      field_simp [ht.ne']
-      ring
-    rw [heq] at hseg
-    exact Set.mem_iUnion.2 ⟨n, Set.mem_iUnion.2 ⟨i, hseg⟩⟩
-  obtain ⟨F, hFcov⟩ := hcomp.elim_finite_subcover U hUopen hUcov
-  let N : ℕ := F.sup id
-  let ε : ℝ := (1 : ℝ) / (N + 1)
-  have hε0 : 0 < ε := by positivity
-  have huni : ∀ p ∈ K, ∃ i : Fin m, p + ε • d i ∈ interior K := by
-    intro p hp
-    obtain ⟨n, hnF, hpn⟩ := Set.mem_iUnion₂.1 (hFcov hp)
-    obtain ⟨i, hpi⟩ := Set.mem_iUnion.1 hpn
-    have hnN : n ≤ N := Finset.le_sup (f := id) hnF
-    have hle : ε ≤ (1 : ℝ) / (n + 1) := by
-      apply one_div_le_one_div_of_le (by positivity)
-      exact_mod_cast Nat.succ_le_succ hnN
-    have ht0 : (0 : ℝ) < (1 : ℝ) / (n + 1) := by positivity
-    have hlam0 : 0 < ε / ((1 : ℝ) / (n + 1)) := by positivity
-    have hlam1 : ε / ((1 : ℝ) / (n + 1)) ≤ 1 := (div_le_one ht0).mpr hle
-    have hseg := convex_segment_mem_interior hK hp hpi hlam0 hlam1
-    have heq : (1 - ε / ((1 : ℝ) / (n + 1))) • p +
-        (ε / ((1 : ℝ) / (n + 1))) • (p + ((1 : ℝ) / (n + 1)) • d i) = p + ε • d i := by
-      ext k
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      field_simp [ht0.ne']
-      ring
-    rw [heq] at hseg
-    exact ⟨i, hseg⟩
-  have hball_pt : ∀ p : K, ∃ i : Fin m, ∃ r : ℝ, 0 < r ∧
-      Metric.ball (p.1 + ε • d i) (2 * r) ⊆ K := by
-    intro p
-    obtain ⟨i, hi⟩ := huni p.1 p.2
-    rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff] at hi
-    obtain ⟨R, hR, hRsub⟩ := hi
-    refine ⟨i, R / 2, by positivity, ?_⟩
-    simpa [mul_div_cancel₀ _ (by norm_num : (2 : ℝ) ≠ 0)] using hRsub
-  choose ip rp hrp hsubp using hball_pt
-  have hBcov : K ⊆ ⋃ p : K, Metric.ball p.1 (rp p) := fun q hq =>
-    Set.mem_iUnion.2 ⟨⟨q, hq⟩, Metric.mem_ball_self (hrp ⟨q, hq⟩)⟩
-  obtain ⟨G, hGcov⟩ := hcomp.elim_finite_subcover (fun p : K => Metric.ball p.1 (rp p))
-    (fun _ => Metric.isOpen_ball) hBcov
-  have hGne : G.Nonempty := by
-    obtain ⟨q, hq⟩ := hne
-    obtain ⟨p, hpG, _⟩ := Set.mem_iUnion₂.1 (hGcov hq)
-    exact ⟨p, hpG⟩
-  let ρ : ℝ := G.inf' hGne rp
-  have hρ0 : 0 < ρ := (Finset.lt_inf'_iff hGne).2 (fun p _ => hrp p)
-  have hball_uni : ∀ q ∈ K, ∃ i : Fin m, Metric.ball (q + ε • d i) ρ ⊆ K := by
-    intro q hq
-    obtain ⟨p, hpG, hqp⟩ := Set.mem_iUnion₂.1 (hGcov hq)
-    refine ⟨ip p, fun z hz => hsubp p ?_⟩
-    rw [Metric.mem_ball] at hqp hz ⊢
-    have hρle : ρ ≤ rp p := Finset.inf'_le rp hpG
-    have htr : dist (q + ε • d (ip p)) (p.1 + ε • d (ip p)) = dist q p.1 := by
-      simp [dist_eq_norm]
-    calc dist z (p.1 + ε • d (ip p))
-        ≤ dist z (q + ε • d (ip p)) + dist (q + ε • d (ip p)) (p.1 + ε • d (ip p)) :=
-          dist_triangle _ _ _
-      _ < ρ + rp p := by linarith [htr]
-      _ ≤ 2 * rp p := by linarith
-  obtain ⟨R, hR⟩ := hcomp.isBounded.subset_ball (0 : Fin 2 → ℝ)
-  let M : ℝ := max R 1
-  have hM0 : 0 < M := lt_of_lt_of_le one_pos (le_max_right R 1)
-  have hMbd : ∀ q ∈ K, ‖q‖ ≤ M := fun q hq => by
-    have h1 : ‖q‖ < R := by simpa [Metric.mem_ball, dist_zero_right] using hR hq
-    exact le_trans h1.le (le_max_left R 1)
-  let lam : ℝ := (2 * M + ρ) / (2 * M + 2 * ρ)
-  have hlam0 : 0 < lam := by positivity
-  have hlam1 : lam < 1 := by
-    rw [div_lt_one (by positivity)]
-    linarith
-  refine ⟨fun _ => lam, fun i => -(lam * ε) • d i, fun _ => ⟨hlam0, hlam1⟩, ?_⟩
-  intro q hq
-  obtain ⟨i, hball⟩ := hball_uni q hq
-  let x : Fin 2 → ℝ := lam⁻¹ • q + ε • d i
-  have hxK : x ∈ K := by
-    apply hball
-    rw [Metric.mem_ball, dist_eq_norm]
-    have hsub : x - (q + ε • d i) = (lam⁻¹ - 1) • q := by
-      ext k
-      simp only [x, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    have hinv : lam⁻¹ - 1 = ρ / (2 * M + ρ) := by
-      dsimp [lam]
-      field_simp [show (2 * M + ρ) ≠ 0 by positivity, show (2 * M + 2 * ρ) ≠ 0 by positivity]
-      ring
-    rw [hsub, norm_smul, Real.norm_eq_abs, hinv, abs_of_pos (by positivity)]
-    calc ρ / (2 * M + ρ) * ‖q‖ ≤ ρ / (2 * M + ρ) * M :=
-          mul_le_mul_of_nonneg_left (hMbd q hq) (by positivity)
-      _ < ρ := by
-          rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-          nlinarith
-  refine Set.mem_iUnion.2 ⟨i, x, hxK, ?_⟩
-  ext k
-  simp only [x, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  field_simp [hlam0.ne']
-  ring
-
-/-! ### Part 3: Dual characterization of illumination via Hahn-Banach -/
-
-private lemma exists_angle_unit {u v : ℝ} (huv : u ^ 2 + v ^ 2 = 1) :
-    ∃ θ ∈ Set.Icc (-Real.pi) Real.pi, Real.cos θ = u ∧ Real.sin θ = v := by
-  have hu1 : -1 ≤ u := by nlinarith [sq_nonneg v]
-  have hu2 : u ≤ 1 := by nlinarith [sq_nonneg v]
-  have hsq : Real.sqrt (1 - u ^ 2) = |v| := by
-    rw [show (1 : ℝ) - u ^ 2 = v ^ 2 by linarith, Real.sqrt_sq_eq_abs]
-  by_cases hv : 0 ≤ v
-  · refine ⟨Real.arccos u, ⟨by linarith [Real.arccos_nonneg u, Real.pi_pos], Real.arccos_le_pi u⟩,
-      Real.cos_arccos hu1 hu2, ?_⟩
-    rw [Real.sin_arccos, hsq, abs_of_nonneg hv]
-  · push Not at hv
-    refine ⟨-Real.arccos u, ⟨by linarith [Real.arccos_le_pi u],
-      by linarith [Real.arccos_nonneg u, Real.pi_pos]⟩, ?_, ?_⟩
-    · rw [Real.cos_neg, Real.cos_arccos hu1 hu2]
-    · rw [Real.sin_neg, Real.sin_arccos, hsq, abs_of_neg hv, neg_neg]
-
-private lemma mem_closure_interior_of_convex {K : Set (Fin 2 → ℝ)} (hK : Convex ℝ K)
-    (hint : (interior K).Nonempty) {x : Fin 2 → ℝ} (hx : x ∈ K) :
-    x ∈ closure (interior K) := by
-  obtain ⟨y, hy⟩ := hint
-  rw [Metric.mem_closure_iff]
-  intro ε hε
-  obtain ⟨n, hn⟩ := exists_nat_gt (‖y - x‖ / ε)
-  let t : ℝ := 1 / (n + 1 : ℝ)
-  have ht0 : 0 < t := by positivity
-  have ht1 : t ≤ 1 := by
-    rw [div_le_one (by positivity)]
-    linarith
-  refine ⟨(1 - t) • x + t • y, convex_segment_mem_interior hK hx hy ht0 ht1, ?_⟩
-  rw [dist_eq_norm]
-  have hsub : x - ((1 - t) • x + t • y) = -(t • (y - x)) := by
-    ext k; simp only [Pi.add_apply, Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]; ring
-  rw [hsub, norm_neg, norm_smul, Real.norm_eq_abs, abs_of_pos ht0]
-  have h1 : ‖y - x‖ < ε * ((n : ℝ) + 1) := by
-    have := (div_lt_iff₀ hε).mp hn
-    nlinarith
-  dsimp [t]
-  rw [one_div_mul_eq_div, div_lt_iff₀ (by positivity)]
-  linarith
-
-private lemma illuminates_of_normalCone_neg {K : Set (Fin 2 → ℝ)} (hK : Convex ℝ K)
-    (hint : (interior K).Nonempty) {p d : Fin 2 → ℝ} (hp : p ∈ K)
-    (hneg : ∀ θ ∈ normalCone K p, dot2 (unitDir θ) d < 0) :
-    ∃ t : ℝ, 0 < t ∧ p + t • d ∈ interior K := by
-  by_contra hnot
-  push Not at hnot
-  have hstep : ∀ n : ℕ, ∃ θ ∈ Set.Icc (-Real.pi) Real.pi,
-      (∀ x ∈ K, dot2 (unitDir θ) x ≤ dot2 (unitDir θ) (p + ((1 : ℝ) / (n + 1)) • d)) ∧
-      0 ≤ dot2 (unitDir θ) d := by
-    intro n
-    let t : ℝ := (1 : ℝ) / (n + 1)
-    have ht0 : 0 < t := by positivity
-    let q : Fin 2 → ℝ := p + t • d
-    have hq : q ∉ interior K := hnot t ht0
-    obtain ⟨f, hf⟩ := geometric_hahn_banach_point_open hK.interior isOpen_interior hq
-    let a : ℝ := -f ![1, 0]
-    let b : ℝ := -f ![0, 1]
-    have hf_eq : ∀ z : Fin 2 → ℝ, -f z = a * z 0 + b * z 1 := by
-      intro z
-      have hz : z = z 0 • (![1, 0] : Fin 2 → ℝ) + z 1 • (![0, 1] : Fin 2 → ℝ) := by
-        ext i; fin_cases i <;> simp
-      conv_lhs => rw [hz]
-      simp only [map_add, map_smul, smul_eq_mul, a, b]
-      ring
-    have hab_ne : a ^ 2 + b ^ 2 ≠ 0 := by
-      intro h0
-      have ha0 : a = 0 := by nlinarith [sq_nonneg a, sq_nonneg b]
-      have hb0 : b = 0 := by nlinarith [sq_nonneg a, sq_nonneg b]
-      obtain ⟨y, hy⟩ := hint
-      have := hf y hy
-      have hy0 : -f y = 0 := by rw [hf_eq y, ha0, hb0]; ring
-      have hq0 : -f q = 0 := by rw [hf_eq q, ha0, hb0]; ring
+    · have := mul_pos h₃ hu
+      simp only [dot, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at *
       linarith
-    have hr0 : 0 < Real.sqrt (a ^ 2 + b ^ 2) := Real.sqrt_pos.mpr (lt_of_le_of_ne (by positivity) hab_ne.symm)
-    let r : ℝ := Real.sqrt (a ^ 2 + b ^ 2)
-    have huv : (a / r) ^ 2 + (b / r) ^ 2 = 1 := by
-      rw [div_pow, div_pow, ← add_div, Real.sq_sqrt (by positivity), div_self hab_ne]
-    obtain ⟨θ, hθI, hcos, hsin⟩ := exists_angle_unit huv
-    have hdot_eq : ∀ z : Fin 2 → ℝ, dot2 (unitDir θ) z = (-f z) / r := by
-      intro z
-      rw [hf_eq z]
-      simp only [dot2, unitDir, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-        hcos, hsin]
+  obtain ⟨x, hx, hU⟩ := constant_max hcv.isPreconnected ⟨d, hu⟩ (fun u hu => by
+    change 0 < dot u d at hu
+    refine ⟨?_, fun hg => (h u hg).not_gt hu⟩
+    rintro rfl
+    simp [dot] at hu)
+  have hcl : closure U ⊆ normal K x :=
+    closure_minimal (hU.trans interior_subset) (normal_closed K x)
+  obtain ⟨o, ho⟩ := hi
+  let w : E := ![-d 1, d 0]
+  have hw : w ≠ 0 := by
+    intro hh
+    apply hd
+    have h₀ := congrFun hh 0
+    have h₁ := congrFun hh 1
+    funext i
+    fin_cases i <;> simp_all [w]
+  have hb (v : E) (hv : dot v d = 0) : v ∈ closure U := by
+    rw [mem_closure_iff_nhds]
+    intro S hS
+    have hc : Continuous (fun t : ℝ => v + t • d) :=
+      continuous_const.add (continuous_id.smul continuous_const)
+    have hV : (fun t : ℝ => v + t • d) ⁻¹' S ∈ 𝓝 (0 : ℝ) := by
+      apply hc.continuousAt.preimage_mem_nhds
+      simpa using hS
+    obtain ⟨ε, hε, hεS⟩ := Metric.mem_nhds_iff.mp hV
+    refine ⟨v + (ε / 2) • d, hεS (by
+      simp only [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, abs_of_pos (half_pos hε)]
+      linarith), ?_⟩
+    change 0 < dot (v + (ε / 2) • d) d
+    have hpos := mul_pos (half_pos hε) (dot_self_pos hd)
+    simp only [dot, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at *
+    linarith
+  have h₁ := normal_strict ho (hcl (hb w (by simp [w, dot]; ring))) hw
+  have h₂ := normal_strict ho (hcl (hb (-w) (by simp [w, dot]; ring))) (neg_ne_zero.mpr hw)
+  simp only [dot, Pi.neg_apply] at h₁ h₂
+  linarith
+
+private theorem vec2_ext {u v : E} (h₀ : u 0 = v 0) (h₁ : u 1 = v 1) : u = v := by
+  funext i
+  fin_cases i <;> assumption
+
+private theorem det_eq_zero_smul {a b : E} (ha : a ≠ 0) (h : det a b = 0) :
+    ∃ r : ℝ, b = r • a := by
+  unfold det at h
+  by_cases h₀ : a 0 = 0
+  · have h₁ : a 1 ≠ 0 := fun h₁ => ha (vec2_ext h₀ h₁)
+    refine ⟨b 1 / a 1, vec2_ext ?_ ?_⟩
+    · simp [Pi.smul_apply, h₀]
+      rw [h₀, zero_mul, zero_sub, neg_eq_zero, mul_eq_zero] at h
+      exact h.resolve_left h₁
+    · simp only [Pi.smul_apply, smul_eq_mul]
+      field_simp
+  · refine ⟨b 0 / a 0, vec2_ext ?_ ?_⟩
+    · simp only [Pi.smul_apply, smul_eq_mul]
+      field_simp
+    · simp only [Pi.smul_apply, smul_eq_mul]
+      field_simp
+      linarith
+
+private noncomputable def mix (a b : E) (h : det a b ≠ 0) : E ≃ₗ[ℝ] E where
+  toFun x := x 0 • a + x 1 • b
+  invFun u := ![det u b / det a b, det a u / det a b]
+  map_add' x y := by
+    apply vec2_ext <;> simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] <;> ring
+  map_smul' r x := by
+    apply vec2_ext <;> simp only [RingHom.id_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] <;>
       ring
-    have hle : ∀ x ∈ K, dot2 (unitDir θ) x ≤ dot2 (unitDir θ) q := by
-      intro x hx
-      have hxcl : x ∈ closure (interior K) := mem_closure_interior_of_convex hK hint hx
-      have hcont : Continuous (fun z : Fin 2 → ℝ => dot2 (unitDir θ) z) := by
-        unfold dot2; fun_prop
-      have hsub : interior K ⊆ {z : Fin 2 → ℝ | dot2 (unitDir θ) z ≤ dot2 (unitDir θ) q} := by
-        intro y hy
-        rw [Set.mem_ofPred_eq, hdot_eq y, hdot_eq q]
-        exact (div_le_div_iff_of_pos_right hr0).mpr (neg_le_neg (hf y hy).le)
-      exact (isClosed_le hcont continuous_const).closure_subset_iff.mpr hsub hxcl
-    have hd0 : 0 ≤ dot2 (unitDir θ) d := by
-      have hp_le := hle p hp
-      rw [show q = p + t • d from rfl, dot2_add_right, dot2_smul_right] at hp_le
-      nlinarith
-    exact ⟨θ, hθI, hle, hd0⟩
-  choose θ hθI hθle hθd using hstep
-  obtain ⟨θ₀, _, φ, hφmono, hφlim⟩ := isCompact_Icc.tendsto_subseq hθI
-  have hcont_dir : Continuous unitDir := by
-    rw [continuous_pi_iff]
-    intro i; fin_cases i <;> simp [unitDir] <;> fun_prop
-  have hmem : θ₀ ∈ normalCone K p := by
-    intro x hx
-    have h1 : Filter.Tendsto (fun n => dot2 (unitDir (θ (φ n))) x) Filter.atTop
-        (nhds (dot2 (unitDir θ₀) x)) := by
-      have hc : Continuous (fun α : ℝ => dot2 (unitDir α) x) := by
-        unfold dot2 unitDir; simp; fun_prop
-      exact (hc.tendsto θ₀).comp hφlim
-    have h2 : Filter.Tendsto (fun n => dot2 (unitDir (θ (φ n)))
-        (p + ((1 : ℝ) / (φ n + 1)) • d)) Filter.atTop (nhds (dot2 (unitDir θ₀) p)) := by
-      have h_t : Filter.Tendsto (fun n : ℕ => (1 : ℝ) / (φ n + 1)) Filter.atTop (nhds 0) := by
-        have hnat : Filter.Tendsto (fun n : ℕ => (φ n : ℝ) + 1) Filter.atTop Filter.atTop := by
-          refine Filter.tendsto_atTop_add_const_right Filter.atTop 1 ?_
-          exact (Filter.tendsto_atTop_atTop.mpr fun b : ℝ =>
-            ⟨⌈b⌉₊, fun n hn => le_trans (Nat.le_ceil b) (by exact_mod_cast hn)⟩).comp hφmono.tendsto_atTop
-        exact tendsto_const_nhds.div_atTop hnat
-      have hc1 : Continuous (fun α : ℝ => dot2 (unitDir α) p) := by
-        unfold dot2 unitDir; simp; fun_prop
-      have hc2 : Continuous (fun α : ℝ => dot2 (unitDir α) d) := by
-        unfold dot2 unitDir; simp; fun_prop
-      have hsum := ((hc1.tendsto θ₀).comp hφlim).add (h_t.mul ((hc2.tendsto θ₀).comp hφlim))
-      simpa only [Function.comp_apply, dot2_add_right, dot2_smul_right, zero_mul, add_zero] using hsum
-    exact le_of_tendsto_of_tendsto h1 h2 (Filter.Eventually.of_forall fun n => hθle (φ n) x hx)
-  have hd_ge : 0 ≤ dot2 (unitDir θ₀) d := by
-    have hc : Continuous (fun α : ℝ => dot2 (unitDir α) d) := by
-      unfold dot2 unitDir; simp; fun_prop
-    exact ge_of_tendsto ((hc.tendsto θ₀).comp hφlim) (Filter.Eventually.of_forall fun n => hθd (φ n))
-  linarith [hneg θ₀ hmem]
+  left_inv x := by
+    apply vec2_ext <;> apply (div_eq_iff h).mpr <;>
+      simp only [det, Pi.add_apply, Pi.smul_apply, smul_eq_mul] <;> ring
+  right_inv x := by
+    apply vec2_ext
+    · change det x b / det a b * a 0 + det a x / det a b * b 0 = x 0
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
+      apply (div_eq_iff h).mpr
+      unfold det
+      ring
+    · change det x b / det a b * a 1 + det a x / det a b * b 1 = x 1
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
+      apply (div_eq_iff h).mpr
+      unfold det
+      ring
 
-/-! ### Part 4: Normal cones and clean angles when `0 ∈ interior K` -/
+private theorem mix_apply (a b : E) (h : det a b ≠ 0) (x : E) :
+    mix a b h x = x 0 • a + x 1 • b := rfl
 
-private lemma dot2_pos_of_mem_normalCone {K : Set (Fin 2 → ℝ)} (h0 : (0 : Fin 2 → ℝ) ∈ interior K)
-    {p : Fin 2 → ℝ} {θ : ℝ} (hθ : θ ∈ normalCone K p) :
-    0 < dot2 (unitDir θ) p := by
-  rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff] at h0
-  obtain ⟨r, hr, hball⟩ := h0
-  let y : Fin 2 → ℝ := (r / 2) • unitDir θ
-  have hy : y ∈ K := by
-    apply hball
-    rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity)]
-    have hnorm : ‖unitDir θ‖ ≤ 1 := by
-      rw [pi_norm_le_iff_of_nonneg zero_le_one]
-      intro i
-      fin_cases i
-      · simpa [unitDir] using Real.abs_cos_le_one θ
-      · simpa [unitDir] using Real.abs_sin_le_one θ
-    nlinarith
-  have hle := hθ y hy
-  rw [show y = (r / 2) • unitDir θ from rfl, dot2_smul_right, dot2_unitDir_self, mul_one] at hle
-  linarith
+private theorem mix_symm_apply (a b : E) (h : det a b ≠ 0) (x : E) :
+    (mix a b h).symm x = ![det x b / det a b, det a x / det a b] := rfl
 
-private lemma not_add_pi_mem_normalCone {K : Set (Fin 2 → ℝ)} (h0 : (0 : Fin 2 → ℝ) ∈ interior K)
-    {p : Fin 2 → ℝ} {θ : ℝ} (hθ : θ ∈ normalCone K p) :
-    θ + Real.pi ∉ normalCone K p := by
-  intro hpi
-  have h1 := dot2_pos_of_mem_normalCone h0 hθ
-  have h2 := dot2_pos_of_mem_normalCone h0 hpi
-  have hneg : dot2 (unitDir (θ + Real.pi)) p = -dot2 (unitDir θ) p := by
-    rw [unitDir_add_pi]
-    simp only [dot2, Pi.neg_apply]
+private noncomputable def frame (a b : E) (h : det a b ≠ 0) : E ≃ₗ[ℝ] E :=
+  mix ![a 0, b 0] ![a 1, b 1] (by simpa [det, mul_comm] using h)
+
+private theorem frame_apply (a b : E) (h : det a b ≠ 0) (x : E) :
+    frame a b h x = ![dot a x, dot b x] := by
+  apply vec2_ext <;> simp [frame, mix_apply, dot, mul_comm]
+
+private theorem normal_frame (K : Set E) (a b : E) (h : det a b ≠ 0) (x : E) :
+    normal (frame a b h '' K) (frame a b h x) =
+      mix a b h ⁻¹' normal K x := by
+  have he (u y : E) : dot u (frame a b h y) = dot (mix a b h u) y := by
+    rw [frame_apply, mix_apply]
+    simp [dot]
     ring
-  linarith
+  ext u
+  simp only [normal, mem_ofPred_eq, forall_mem_image, mem_preimage, he]
 
-private lemma normalCone_convex_lt_pi {K : Set (Fin 2 → ℝ)} {p : Fin 2 → ℝ}
-    {a b θ : ℝ} (ha : a ∈ normalCone K p) (hb : b ∈ normalCone K p)
-    (hab0 : 0 < b - a) (habpi : b - a < Real.pi) (hθa : a ≤ θ) (hθb : θ ≤ b) :
-    θ ∈ normalCone K p := by
-  intro x hx
-  have hsin_pos : 0 < Real.sin (b - a) := Real.sin_pos_of_pos_of_lt_pi hab0 habpi
-  have hsin1 : 0 ≤ Real.sin (b - θ) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
-  have hsin2 : 0 ≤ Real.sin (θ - a) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
-  have hid : ∀ z : Fin 2 → ℝ,
-      Real.sin (b - a) * dot2 (unitDir θ) z =
-        Real.sin (b - θ) * dot2 (unitDir a) z + Real.sin (θ - a) * dot2 (unitDir b) z := by
-    intro z
-    simp only [dot2, unitDir, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      Real.sin_sub]
+private theorem good_frame (K : Set E) (a b : E) (h : det a b ≠ 0) (u : E) :
+    u ∈ good (frame a b h '' K) ↔ mix a b h u ∈ good K := by
+  change (_ ∧ _) ↔ (_ ∧ _)
+  have he : mix a b h u ≠ 0 ↔ u ≠ 0 := by
+    simpa only [map_zero] using ((mix a b h).injective.ne_iff (x := u) (y := 0))
+  rw [he]
+  simp only [forall_mem_image, normal_frame]
+  have H (x : E) : interior (mix a b h ⁻¹' normal K x) =
+      mix a b h ⁻¹' interior (normal K x) :=
+    ((mix a b h).toContinuousLinearEquiv.toHomeomorph.preimage_interior _).symm
+  simp only [H, mem_preimage]
+
+private theorem cover_image {K : Set E} {m : ℕ} (f : E ≃ᵃ[ℝ] E) (h : CoveredBy K m) :
+    CoveredBy (f '' K) m := by
+  obtain ⟨s, v, hs, hc⟩ := h
+  refine ⟨s, fun i => f (v i) - s i • f 0, hs, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨i, y, hy, rfl⟩ := mem_iUnion.mp (hc hx)
+  refine mem_iUnion.mpr ⟨i, f y, mem_image_of_mem f hy, ?_⟩
+  have h₁ := f.map_vadd (v i) (s i • y)
+  have h₂ := f.map_vadd 0 y
+  simp only [vadd_eq_add, add_zero, map_smul] at h₁ h₂
+  dsimp only
+  rw [h₁, h₂, smul_add]
+  abel
+
+private theorem cover_four_of_three {K : Set E} (h : CoveredBy K 3) : CoveredBy K 4 := by
+  obtain ⟨s, v, hs, hc⟩ := h
+  let f : Fin 4 → Fin 3 := fun i => if hi : i.val < 3 then ⟨i.val, hi⟩ else 0
+  refine ⟨s ∘ f, v ∘ f, fun i => hs (f i), fun x hx => ?_⟩
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (hc hx)
+  exact mem_iUnion.mpr ⟨i.castSucc, by simpa [f, i.isLt] using hi⟩
+
+private def cube : Set E := {x | ∀ i, x i ∈ Icc (0 : ℝ) 1}
+
+private def corner (r : Fin 2 → Fin 2) : E := fun i => (r i).val
+
+private theorem corner_mem (r : Fin 2 → Fin 2) : corner r ∈ cube := by
+  intro i
+  have hi := (r i).isLt
+  have hv : (r i).val = 0 ∨ (r i).val = 1 := by omega
+  rcases hv with hh | hh <;> norm_num [corner, hh]
+
+private theorem cube_four : CoveredBy cube 4 := by
+  classical
+  let e : (Fin 2 → Fin 2) ≃ Fin 4 := Fintype.equivFinOfCardEq (by simp)
+  refine ⟨fun _ => 1 / 2, fun i => (1 / 2 : ℝ) • corner (e.symm i),
+    fun _ => by norm_num, fun x hx => ?_⟩
+  let r : Fin 2 → Fin 2 := fun i => if x i ≤ 1 / 2 then 0 else 1
+  let y : E := fun i => 2 * x i - corner r i
+  refine mem_iUnion.mpr ⟨e r, y, ?_, ?_⟩
+  · intro i
+    obtain ⟨h0, h1⟩ := hx i
+    dsimp [y, corner, r]
+    split <;> simp <;> constructor <;> linarith
+  · funext i
+    simp [y, Pi.smul_apply, smul_eq_mul]
     ring
-  have hle : Real.sin (b - a) * dot2 (unitDir θ) x ≤ Real.sin (b - a) * dot2 (unitDir θ) p := by
-    rw [hid x, hid p]
-    exact add_le_add (mul_le_mul_of_nonneg_left (ha x hx) hsin1)
-      (mul_le_mul_of_nonneg_left (hb x hx) hsin2)
-  exact le_of_mul_le_mul_left hle hsin_pos
 
-private lemma normalCone_isClosed (K : Set (Fin 2 → ℝ)) (p : Fin 2 → ℝ) :
-    IsClosed (normalCone K p) := by
-  have heq : normalCone K p = ⋂ x ∈ K, {θ : ℝ | dot2 (unitDir θ) x ≤ dot2 (unitDir θ) p} := by
-    ext θ; simp [normalCone]
-  rw [heq]
-  refine isClosed_biInter fun x _ => isClosed_le ?_ ?_
-  · unfold dot2 unitDir; simp; fun_prop
-  · unfold dot2 unitDir; simp; fun_prop
+private theorem cube_not_three : ¬ CoveredBy cube 3 := by
+  classical
+  rintro ⟨s, v, hs, hc⟩
+  have hcov (r : Fin 2 → Fin 2) : ∃ i : Fin 3,
+      ∃ y ∈ cube, s i • y + v i = corner r := mem_iUnion.mp (hc (corner_mem r))
+  choose f y hy he using hcov
+  have hf : Function.Injective f := by
+    intro r r' h
+    funext j
+    have e₁ := congrFun (he r) j
+    have e₂ := congrFun (he r') j
+    rw [← h] at e₂
+    have h₁ := hy r j
+    have h₂ := hy r' j
+    have h₃ := hs (f r)
+    have h₄ : 0 ≤ s (f r) * y r j := mul_nonneg h₃.1.le h₁.1
+    have h₅ : 0 ≤ s (f r) * y r' j := mul_nonneg h₃.1.le h₂.1
+    have h₆ := mul_le_mul_of_nonneg_left h₁.2 h₃.1.le
+    have h₇ := mul_le_mul_of_nonneg_left h₂.2 h₃.1.le
+    have hlt := h₃.2
+    rw [mul_one] at h₆ h₇
+    rcases (show r j = 0 ∨ r j = 1 by omega) with hr | hr <;>
+      rcases (show r' j = 0 ∨ r' j = 1 by omega) with hr' | hr' <;>
+      simp only [corner, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hr, hr', Fin.val_zero,
+        Fin.val_one, Nat.cast_zero, Nat.cast_one] at e₁ e₂ ⊢ <;>
+      first | rfl | exfalso; linarith only [e₁, e₂, h₄, h₅, h₆, h₇, hlt]
+  have hh := Fintype.card_le_of_injective f hf
+  norm_num at hh
 
-private lemma openNormal_isOpen (K : Set (Fin 2 → ℝ)) (p : Fin 2 → ℝ) :
-    IsOpen (openNormal K p) := by
-  rw [Metric.isOpen_iff]
-  rintro θ ⟨a, b, ha, hb, hpi, hna, hnb⟩
-  refine ⟨min (θ - a) (b - θ), lt_min (by linarith) (by linarith), ?_⟩
-  intro α hα
-  rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hα
-  have h1 : α - θ < b - θ := lt_of_lt_of_le hα.2 (min_le_right _ _)
-  have h2 : -(θ - a) < α - θ := lt_of_le_of_lt (neg_le_neg (min_le_left _ _)) hα.1
-  exact ⟨a, b, by linarith, by linarith, hpi, hna, hnb⟩
-
-private lemma openNormal_subset_normalCone (K : Set (Fin 2 → ℝ)) (p : Fin 2 → ℝ) :
-    openNormal K p ⊆ normalCone K p := by
-  rintro θ ⟨a, b, ha, hb, hpi, hna, hnb⟩
-  exact normalCone_convex_lt_pi hna hnb (by linarith) hpi ha.le hb.le
-
-private lemma openNormal_disjoint {K : Set (Fin 2 → ℝ)} {p q : Fin 2 → ℝ}
-    (hp : p ∈ K) (hq : q ∈ K) (hne : p ≠ q) :
-    Disjoint (openNormal K p) (openNormal K q) := by
-  rw [Set.disjoint_left]
-  rintro θ ⟨a₁, b₁, ha₁, hb₁, hpi₁, hna₁, hnb₁⟩ ⟨a₂, b₂, ha₂, hb₂, hpi₂, hna₂, hnb₂⟩
-  let a := max a₁ a₂
-  let b := min b₁ b₂
-  have hab0 : 0 < b - a := by
-    have : a < θ := max_lt ha₁ ha₂
-    have : θ < b := lt_min hb₁ hb₂
-    linarith
-  have habpi : b - a < Real.pi := by
-    have : a₁ ≤ a := le_max_left _ _
-    have : b ≤ b₁ := min_le_left _ _
-    linarith
-  have hap : a ∈ normalCone K p :=
-    normalCone_convex_lt_pi hna₁ hnb₁ (by linarith) hpi₁ (le_max_left _ _) (by linarith [max_lt ha₁ ha₂])
-  have hbp : b ∈ normalCone K p :=
-    normalCone_convex_lt_pi hna₁ hnb₁ (by linarith) hpi₁ (by linarith [lt_min hb₁ hb₂]) (min_le_left _ _)
-  have haq : a ∈ normalCone K q :=
-    normalCone_convex_lt_pi hna₂ hnb₂ (by linarith) hpi₂ (le_max_right _ _) (by linarith [max_lt ha₁ ha₂])
-  have hbq : b ∈ normalCone K q :=
-    normalCone_convex_lt_pi hna₂ hnb₂ (by linarith) hpi₂ (by linarith [lt_min hb₁ hb₂]) (min_le_right _ _)
-  have hda : dot2 (unitDir a) p = dot2 (unitDir a) q := le_antisymm (haq p hp) (hap q hq)
-  have hdb : dot2 (unitDir b) p = dot2 (unitDir b) q := le_antisymm (hbq p hp) (hbp q hq)
-  have hsin : Real.sin (b - a) ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi hab0 habpi).ne'
-  simp only [dot2, unitDir, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at hda hdb
-  have h0 : Real.sin (b - a) * (p 0 - q 0) = 0 := by
-    rw [Real.sin_sub]
-    linear_combination Real.sin b * hda - Real.sin a * hdb
-  have h1 : Real.sin (b - a) * (p 1 - q 1) = 0 := by
-    rw [Real.sin_sub]
-    linear_combination -Real.cos b * hda + Real.cos a * hdb
-  have hp0 : p 0 = q 0 := sub_eq_zero.mp ((mul_eq_zero.mp h0).resolve_left hsin)
-  have hp1 : p 1 = q 1 := sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_left hsin)
-  apply hne
-  ext i; fin_cases i
-  · exact hp0
-  · exact hp1
-
-private lemma normalCone_periodic {K : Set (Fin 2 → ℝ)} {p : Fin 2 → ℝ} (θ : ℝ) (m : ℤ) :
-    θ + m * (2 * Real.pi) ∈ normalCone K p ↔ θ ∈ normalCone K p := by
-  simp only [normalCone, Set.mem_ofPred_eq, unitDir_add_two_pi_mul]
-
-private lemma openNormal_periodic {K : Set (Fin 2 → ℝ)} {p : Fin 2 → ℝ} (θ : ℝ) (m : ℤ) :
-    θ + m * (2 * Real.pi) ∈ openNormal K p ↔ θ ∈ openNormal K p := by
-  constructor
-  · rintro ⟨a, b, ha, hb, hpi, hna, hnb⟩
-    refine ⟨a - m * (2 * Real.pi), b - m * (2 * Real.pi), by linarith, by linarith, by linarith, ?_, ?_⟩
-    · have : a - m * (2 * Real.pi) = a + (-m : ℤ) * (2 * Real.pi) := by push_cast; ring
-      rw [this, normalCone_periodic]; exact hna
-    · have : b - m * (2 * Real.pi) = b + (-m : ℤ) * (2 * Real.pi) := by push_cast; ring
-      rw [this, normalCone_periodic]; exact hnb
-  · rintro ⟨a, b, ha, hb, hpi, hna, hnb⟩
-    refine ⟨a + m * (2 * Real.pi), b + m * (2 * Real.pi), by linarith, by linarith, by linarith, ?_, ?_⟩
-    · rwa [normalCone_periodic]
-    · rwa [normalCone_periodic]
-
-private lemma interval_contained_in_single_openNormal {K : Set (Fin 2 → ℝ)}
-    {a b : ℝ} (hab : a < b) (hsub : Set.Ioo a b ⊆ ⋃ p ∈ K, openNormal K p) :
-    ∃ p ∈ K, Set.Icc a b ⊆ normalCone K p := by
-  have hmid : (a + b) / 2 ∈ Set.Ioo a b := ⟨by linarith, by linarith⟩
-  obtain ⟨p, hpK, hpmid⟩ := Set.mem_iUnion₂.1 (hsub hmid)
-  refine ⟨p, hpK, ?_⟩
-  let V₁ : Set ℝ := openNormal K p
-  let V₂ : Set ℝ := ⋃ q ∈ K \ {p}, openNormal K q
-  have hV1 : IsOpen V₁ := openNormal_isOpen K p
-  have hV2 : IsOpen V₂ := isOpen_biUnion fun q _ => openNormal_isOpen K q
-  have hcov : Set.Ioo a b ⊆ V₁ ∪ V₂ := by
-    intro θ hθ
-    obtain ⟨q, hqK, hq⟩ := Set.mem_iUnion₂.1 (hsub hθ)
-    by_cases hqp : q = p
-    · exact Or.inl (show θ ∈ openNormal K p by rwa [← hqp])
-    · exact Or.inr (Set.mem_iUnion₂.2 ⟨q, ⟨hqK, hqp⟩, hq⟩)
-  have hdisj : Set.Ioo a b ∩ (V₁ ∩ V₂) = ∅ := by
-    ext θ
-    simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
-    intro _ h1 h2
-    obtain ⟨q, ⟨hqK, hqp⟩, hq⟩ := Set.mem_iUnion₂.1 h2
-    exact Set.disjoint_left.1 (openNormal_disjoint hpK hqK (Ne.symm hqp)) h1 hq
-  have hne1 : (Set.Ioo a b ∩ V₁).Nonempty := ⟨(a + b) / 2, hmid, hpmid⟩
-  have hIoo_sub : Set.Ioo a b ⊆ V₁ := by
-    intro θ hθ
-    rcases hcov hθ with h1 | h2
-    · exact h1
-    · exfalso
-      have hne2 : (Set.Ioo a b ∩ V₂).Nonempty := ⟨θ, hθ, h2⟩
-      have hconn := isPreconnected_Ioo (a := a) (b := b) V₁ V₂ hV1 hV2 hcov hne1 hne2
-      obtain ⟨w, hw, hw1, hw2⟩ := hconn
-      have : w ∈ (∅ : Set ℝ) := hdisj ▸ ⟨hw, hw1, hw2⟩
-      exact this
-  have hsub_cone : Set.Ioo a b ⊆ normalCone K p :=
-    hIoo_sub.trans (openNormal_subset_normalCone K p)
-  have hcl := (normalCone_isClosed K p).closure_subset_iff.mpr hsub_cone
-  rwa [closure_Ioo hab.ne] at hcl
-
-private lemma exists_clean_in_Ioo_pi {K : Set (Fin 2 → ℝ)} (h0 : (0 : Fin 2 → ℝ) ∈ interior K)
-    (a : ℝ) : ∃ ψ ∈ Set.Ioo a (a + Real.pi), ψ ∉ ⋃ p ∈ K, openNormal K p := by
-  by_contra hnot
-  push Not at hnot
-  obtain ⟨p, _, hIcc⟩ := interval_contained_in_single_openNormal (by linarith [Real.pi_pos]) hnot
-  have ha : a ∈ normalCone K p := hIcc ⟨le_rfl, by linarith [Real.pi_pos]⟩
-  have hapi : a + Real.pi ∈ normalCone K p := hIcc ⟨by linarith [Real.pi_pos], le_rfl⟩
-  exact not_add_pi_mem_normalCone h0 ha hapi
-
-/-! ### Part 5: Three clean angles give 3-illumination; failure forces a parallelogram -/
-
-private lemma shift_into_Ico (x base : ℝ) :
-    ∃ m : ℤ, x + m * (2 * Real.pi) ∈ Set.Ico base (base + 2 * Real.pi) := by
-  have h2pi : 0 < 2 * Real.pi := by positivity
-  let k : ℤ := ⌊(x - base) / (2 * Real.pi)⌋
-  refine ⟨-k, ?_⟩
-  have h1 : (k : ℝ) ≤ (x - base) / (2 * Real.pi) := Int.floor_le _
-  have h2 : (x - base) / (2 * Real.pi) < (k : ℝ) + 1 := Int.lt_floor_add_one _
-  have h1' := (le_div_iff₀ h2pi).mp h1
-  have h2' := (div_lt_iff₀ h2pi).mp h2
-  push_cast
-  exact ⟨by linarith, by linarith⟩
-
-private lemma normalCone_in_clean_arc {K : Set (Fin 2 → ℝ)} (h0 : (0 : Fin 2 → ℝ) ∈ interior K)
-    {p : Fin 2 → ℝ} (hp : p ∈ K)
-    {a b : ℝ} (ha : a ∉ ⋃ q ∈ K, openNormal K q) (hb : b ∉ ⋃ q ∈ K, openNormal K q)
-    {θ₀ : ℝ} (hθ₀ : θ₀ ∈ normalCone K p) (hθ₀a : a < θ₀) (hθ₀b : θ₀ < b) :
-    ∀ θ ∈ normalCone K p, ∃ m : ℤ, θ + m * (2 * Real.pi) ∈ Set.Icc a b := by
-  intro θ hθ
-  obtain ⟨m, hm⟩ := shift_into_Ico θ (θ₀ - Real.pi)
-  have hθ' : θ + m * (2 * Real.pi) ∈ normalCone K p := (normalCone_periodic θ m).2 hθ
-  set α := θ + m * (2 * Real.pi)
-  have hne_lo : α ≠ θ₀ - Real.pi := by
-    intro heq
-    have h1 : θ₀ - Real.pi + Real.pi ∈ normalCone K p := by simpa using hθ₀
-    exact not_add_pi_mem_normalCone h0 (heq ▸ hθ') h1
-  have hlo : θ₀ - Real.pi < α := lt_of_le_of_ne hm.1 (Ne.symm hne_lo)
-  have hhi : α < θ₀ + Real.pi := by linarith [hm.2]
-  refine ⟨m, ?_, ?_⟩
-  · by_contra hlt
-    push Not at hlt
+private theorem good_det_pos {K : Set E} (hi : (interior K).Nonempty) {a : E} (ha : a ≠ 0) :
+    ∃ b ∈ good K, 0 < det a b := by
+  let d : E := ![-a 1, a 0]
+  have hd : d ≠ 0 := by
+    intro h
     apply ha
-    exact Set.mem_iUnion₂.2 ⟨p, hp, α, θ₀, hlt, hθ₀a, by linarith, hθ', hθ₀⟩
-  · by_contra hgt
-    push Not at hgt
-    apply hb
-    exact Set.mem_iUnion₂.2 ⟨p, hp, θ₀, α, hθ₀b, hgt, by linarith, hθ₀, hθ'⟩
+    apply vec2_ext
+    · simpa [d] using congrFun h 1
+    · simpa [d] using congrFun h 0
+  obtain ⟨b, hb, hp⟩ := good_halfplane hi hd
+  refine ⟨b, hb, ?_⟩
+  simp [dot, d] at hp
+  unfold det
+  linarith
 
-private lemma coveredBy_three_of_three_clean {K : Set (Fin 2 → ℝ)} (hcomp : IsCompact K)
-    (hK : Convex ℝ K) (h0 : (0 : Fin 2 → ℝ) ∈ interior K)
-    {ψ₁ ψ₂ ψ₃ : ℝ}
-    (h1 : ψ₁ ∉ ⋃ q ∈ K, openNormal K q)
-    (h2 : ψ₂ ∉ ⋃ q ∈ K, openNormal K q)
-    (h3 : ψ₃ ∉ ⋃ q ∈ K, openNormal K q)
-    (_h12 : ψ₁ < ψ₂) (_h23 : ψ₂ < ψ₃) (_h31 : ψ₃ < ψ₁ + 2 * Real.pi)
-    (g12 : ψ₂ - ψ₁ < Real.pi) (g23 : ψ₃ - ψ₂ < Real.pi) (g31 : ψ₁ + 2 * Real.pi - ψ₃ < Real.pi) :
+private theorem good_nonempty {K : Set E} (hi : (interior K).Nonempty) : (good K).Nonempty := by
+  obtain ⟨u, hu, _⟩ := good_halfplane hi (show (![1, 0] : E) ≠ 0 by
+    intro h
+    have := congrFun h 0
+    norm_num at this)
+  exact ⟨u, hu⟩
+
+private theorem zero_mem_good_hull {K : Set E} (hi : (interior K).Nonempty) :
+    (0 : E) ∈ convexHull ℝ (good K) := by
+  obtain ⟨a, ha⟩ := good_nonempty hi
+  obtain ⟨b, hb, hab⟩ := good_det_pos hi ha.1
+  let e := (mix a b hab.ne').toContinuousLinearEquiv.toHomeomorph
+  let U : Set E := {x | 0 < x 0} ∩ {x | 0 < x 1}
+  have hU : IsOpen U := (isOpen_lt continuous_const (continuous_apply 0)).inter
+    (isOpen_lt continuous_const (continuous_apply 1))
+  have hs : e '' U ⊆ convexHull ℝ (good K) := by
+    rintro _ ⟨x, ⟨hx₀, hx₁⟩, rfl⟩
+    change 0 < x 0 at hx₀
+    change 0 < x 1 at hx₁
+    have h₀ := subset_convexHull ℝ (good K) (good_smul (by positivity : 0 < 2 * x 0) ha)
+    have h₁ := subset_convexHull ℝ (good K) (good_smul (by positivity : 0 < 2 * x 1) hb)
+    have hm := (convex_convexHull ℝ (good K)) h₀ h₁
+      (show 0 ≤ (1 / 2 : ℝ) by norm_num) (show 0 ≤ (1 / 2 : ℝ) by norm_num)
+      (show (1 / 2 : ℝ) + 1 / 2 = 1 by norm_num)
+    simpa [e, mix_apply, smul_smul] using hm
+  have hn : (interior (convexHull ℝ (good K))).Nonempty :=
+    ⟨e ![1, 1], interior_maximal hs (e.isOpenMap _ hU) (mem_image_of_mem e (by norm_num [U]))⟩
+  apply interior_subset
+  by_contra h
+  obtain ⟨f, hf, hbound⟩ :=
+    geometric_hahn_banach_of_nonempty_interior_point (convex_convexHull ℝ (good K)) h hn
+  obtain ⟨d, hd⟩ := linear_as_dot f
+  have hne : d ≠ 0 := by
+    rintro rfl
+    apply hf
+    ext x
+    simp [hd, dot]
+  obtain ⟨u, hu, hpos⟩ := good_halfplane hi hne
+  have hle := hbound u (subset_convexHull ℝ (good K) hu)
+  rw [map_zero, hd] at hle
+  unfold dot at hpos hle
+  nlinarith only [hpos, hle]
+
+private def Triple (K : Set E) : Prop :=
+  ∃ a b, a ∈ good K ∧ b ∈ good K ∧ det a b ≠ 0 ∧ -(a + b) ∈ good K
+
+private theorem opposite_axes_or_triple {K : Set E} (hi : (interior K).Nonempty)
+    {a : E} (ha : a ∈ good K) (hna : -a ∈ good K) :
+    Triple K ∨ ∃ b, b ∈ good K ∧ -b ∈ good K ∧ det a b ≠ 0 := by
+  obtain ⟨b, hb, hbp⟩ := good_det_pos hi ha.1
+  obtain ⟨c, hc, hcp⟩ := good_det_pos hi hna.1
+  have hcn : det a c < 0 := by
+    simp only [det, Pi.neg_apply] at *
+    linarith
+  let p := (-det a c) • b
+  let q := det a b • c
+  have hp := good_smul (neg_pos.mpr hcn) hb
+  have hq := good_smul hbp hc
+  change p ∈ good K at hp
+  change q ∈ good K at hq
+  have hdp : det a b * (-det a c) = det a p := by
+    simp only [p, det, Pi.smul_apply, smul_eq_mul]
+    ring
+  have hp' : 0 < det a p := hdp ▸ mul_pos hbp (neg_pos.mpr hcn)
+  have he : det a (p + q) = 0 := by
+    simp only [p, q, det, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  obtain ⟨r, hr⟩ := det_eq_zero_smul ha.1 he
+  by_cases hz : r = 0
+  · have hh : q = -p := by
+      rw [hz, zero_smul] at hr
+      exact eq_neg_of_add_eq_zero_right hr
+    exact Or.inr ⟨p, hp, hh ▸ hq, hp'.ne'⟩
+  · left
+    refine ⟨p, q, hp, hq, ?_, ?_⟩
+    · intro hd
+      have hh : det p (p + q) = 0 := by
+        simp only [det, Pi.add_apply] at *
+        linarith
+      rw [hr] at hh
+      have H : det p (r • a) = -r * det a p := by
+        simp only [det, Pi.smul_apply, smul_eq_mul]
+        ring
+      rw [H] at hh
+      exact (mul_ne_zero (neg_ne_zero.mpr hz) hp'.ne') hh
+    · rw [hr]
+      rcases lt_or_gt_of_ne hz with hl | hl
+      · simpa using good_smul (neg_pos.mpr hl) ha
+      · simpa using good_smul hl hna
+
+private theorem triple_or_opposite_of_sum {K : Set E} (n : ℕ) (hn₀ : 0 < n) (hn₁ : n ≤ 3)
+    (u : Fin n → E) (hu : ∀ i, u i ∈ good K) (hs : ∑ i, u i = 0) :
+    Triple K ∨ ∃ a, a ∈ good K ∧ -a ∈ good K := by
+  interval_cases n
+  · rw [Fin.sum_univ_one] at hs
+    exact ((hu 0).1 hs).elim
+  · rw [Fin.sum_univ_two] at hs
+    exact Or.inr ⟨u 0, hu 0, (eq_neg_of_add_eq_zero_right hs) ▸ hu 1⟩
+  · rw [Fin.sum_univ_succ, Fin.sum_univ_two, ← add_assoc] at hs
+    have he : u 2 = -(u 0 + u 1) := eq_neg_of_add_eq_zero_right hs
+    by_cases h : det (u 0) (u 1) = 0
+    · right
+      obtain ⟨r, hr⟩ := det_eq_zero_smul (hu 0).1 h
+      by_cases hn : r < 0
+      · refine ⟨u 0, hu 0, ?_⟩
+        have h₁ := good_smul (neg_pos.mpr (inv_lt_zero.mpr hn)) (hu 1)
+        rwa [hr, smul_smul, neg_mul, inv_mul_cancel₀ hn.ne, neg_one_smul] at h₁
+      · have ht : 0 < (1 + r)⁻¹ := inv_pos.mpr (by linarith)
+        refine ⟨u 0, hu 0, ?_⟩
+        have h₂ := good_smul ht (hu 2)
+        have hsum : u 0 + r • u 0 = (1 + r) • u 0 := by rw [add_smul, one_smul]
+        rwa [he, hr, hsum, smul_neg, smul_smul,
+          inv_mul_cancel₀ (by linarith : 1 + r ≠ 0), one_smul] at h₂
+    · exact Or.inl ⟨u 0, u 1, hu 0, hu 1, h, he ▸ hu 2⟩
+
+private theorem triple_or_opposite {K : Set E} (hi : (interior K).Nonempty) :
+    Triple K ∨ ∃ a, a ∈ good K ∧ -a ∈ good K := by
+  classical
+  obtain ⟨ι, inst, z, w, hz, hind, hw, hones, hsum⟩ :=
+    eq_pos_convex_span_of_mem_convexHull (zero_mem_good_hull hi)
+  have hcard : Fintype.card ι ≤ 3 := by
+    have hle := (vectorSpan ℝ (range z)).finrank_le
+    rw [Module.finrank_fin_fun] at hle
+    exact hind.card_le_finrank_succ.trans (Nat.add_le_add_right hle 1)
+  have hpos : 0 < Fintype.card ι := by
+    by_contra! h
+    have : IsEmpty ι := Fintype.card_eq_zero_iff.mp (Nat.eq_zero_of_le_zero h)
+    simp at hones
+  let e := (Fintype.equivFin ι).symm
+  exact triple_or_opposite_of_sum _ hpos hcard (fun i => w (e i) • z (e i))
+    (fun i => good_smul (hw _) (hz (mem_range_self _)))
+    ((e.sum_comp (fun j => w j • z j)).trans hsum)
+
+/-- Without three good normals positively surrounding the origin, all good normals lie on
+two lines. -/
+private theorem axes_of_no_triple {K : Set E} (hi : (interior K).Nonempty) (h : ¬ Triple K) :
+    ∃ a b, det a b ≠ 0 ∧ ∀ u ∈ good K, det a u = 0 ∨ det u b = 0 := by
+  obtain ⟨a, ha, hna⟩ := (triple_or_opposite hi).resolve_left h
+  obtain ⟨b, hb, hnb, hab⟩ := (opposite_axes_or_triple hi ha hna).resolve_left h
+  refine ⟨a, b, hab, fun u hu => ?_⟩
+  by_contra! hne
+  let p := det u b / det a b
+  let q := det a u / det a b
+  have hp : p ≠ 0 := div_ne_zero hne.2 hab
+  have hq : q ≠ 0 := div_ne_zero hne.1 hab
+  have he : p • a + q • b = u := (mix a b hab).apply_symm_apply u
+  have aux {x : E} (hx : x ∈ good K) (hnx : -x ∈ good K) {r : ℝ} (hr : r ≠ 0) :
+      (-r) • x ∈ good K := by
+    rcases lt_or_gt_of_ne hr with hr' | hr'
+    · exact good_smul (neg_pos.mpr hr') hx
+    · simpa only [smul_neg, neg_smul] using good_smul hr' hnx
+  apply h
+  refine ⟨(-p) • a, (-q) • b, aux ha hna hp, aux hb hnb hq, ?_, ?_⟩
+  · have hdet : det ((-p) • a) ((-q) • b) = p * q * det a b := by
+      simp only [det, Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [hdet]
+    exact mul_ne_zero (mul_ne_zero hp hq) hab
+  · simpa only [neg_smul, ← neg_add, neg_neg, he] using hu
+
+private theorem move_inside {K : Set E} (hv : Convex ℝ K) (hi : (interior K).Nonempty)
+    {x d : E} (hx : x ∈ K) (h : ∀ u ∈ normal K x, u ≠ 0 → dot u d < 0) :
+    ∃ t : ℝ, 0 < t ∧ x + t • d ∈ interior K := by
+  by_contra! hn
+  let g : ℝ → E := fun t => x + t • d
+  have hg : Continuous g := continuous_const.add (continuous_id.smul continuous_const)
+  have hc : closure (Ioi (0 : ℝ)) ⊆ g ⁻¹' (interior K)ᶜ :=
+    closure_minimal (fun t ht => hn t ht) (isOpen_interior.isClosed_compl.preimage hg)
+  let L : Set E := g '' Ici (0 : ℝ)
+  have hLc : Convex ℝ L := by
+    intro u hu v hv a b ha hb hab
+    obtain ⟨t, ht, rfl⟩ := hu
+    obtain ⟨s, hs, rfl⟩ := hv
+    refine ⟨a * t + b * s, add_nonneg (mul_nonneg ha ht) (mul_nonneg hb hs), ?_⟩
+    dsimp [g]
+    rw [smul_add, smul_add, smul_smul, smul_smul, add_smul]
+    have hsum : a • x + b • x = x := by rw [← add_smul, hab, one_smul]
+    calc
+      _ = (a • x + b • x) + ((a * t) • d + (b * s) • d) := by rw [hsum]
+      _ = _ := by abel
+  have hLx : x ∈ L := ⟨0, self_mem_Ici, by simp [g]⟩
+  have hLd : x + d ∈ L := ⟨1, mem_Ici.mpr zero_le_one, by simp [g]⟩
+  have hd : Disjoint (interior K) L := by
+    refine Set.disjoint_left.mpr ?_
+    rintro _ hy ⟨t, ht, rfl⟩
+    exact hc (by simpa [closure_Ioi] using ht) hy
+  obtain ⟨f, c, hf, hK, hL⟩ :=
+    geometric_hahn_banach_of_nonempty_interior hv hLc hd hi ⟨x, hLx⟩
+  obtain ⟨u, hu⟩ := linear_as_dot f
+  have hun : u ≠ 0 := by
+    rintro rfl
+    apply hf
+    ext y
+    simp [hu, dot]
+  have hnu : u ∈ normal K x := fun y hy => by
+    rw [← hu, ← hu]
+    exact (hK y hy).trans (hL x hLx)
+  have hh := (hK x hx).trans (hL _ hLd)
+  rw [map_add] at hh
+  have hfd : 0 ≤ f d := by linarith
+  rw [hu] at hfd
+  exact hfd.not_gt (h u hnu hun)
+
+private theorem move_inside_of_le {K : Set E} (hv : Convex ℝ K) {x d : E} (hx : x ∈ K)
+    {t s : ℝ} (ht : x + t • d ∈ interior K) (hs : 0 < s) (hst : s ≤ t) :
+    x + s • d ∈ interior K := by
+  have htp : 0 < t := hs.trans_le hst
+  have ha : 0 ≤ 1 - s / t := sub_nonneg.mpr ((div_le_iff₀ htp).mpr (by simpa using hst))
+  have hb : 0 < s / t := div_pos hs htp
+  have he : (1 - s / t) • x + (s / t) • (x + t • d) = x + s • d := by
+    rw [smul_add, smul_smul, div_mul_cancel₀ _ htp.ne', ← add_assoc, ← add_smul]
+    simp
+  rw [← he]
+  exact hv.combo_self_interior_mem_interior hx ht ha hb (by ring)
+
+/-- Directions that enter the interior give a finite cover by strictly smaller copies. -/
+private theorem cover_of_directions {K : Set E} (hc : IsCompact K) (hv : Convex ℝ K)
+    {m : ℕ} (d : Fin m → E)
+    (h : ∀ x ∈ K, ∃ i, ∃ t : ℝ, 0 < t ∧ x + t • d i ∈ interior K) :
+    CoveredBy K m := by
+  let P := {t : ℝ // 0 < t}
+  let U (t : P) := Kᶜ ∪ ⋃ i, {x : E | x + (t : ℝ) • d i ∈ interior K}
+  have : Nonempty P := ⟨⟨1, zero_lt_one⟩⟩
+  have hopen (t : P) : IsOpen (U t) :=
+    hc.isClosed.isOpen_compl.union (isOpen_iUnion fun i =>
+      isOpen_interior.preimage (continuous_id.add continuous_const))
+  have hcov : K ⊆ ⋃ t, U t := by
+    intro x hx
+    obtain ⟨i, t, ht, hi⟩ := h x hx
+    exact mem_iUnion.mpr ⟨⟨t, ht⟩, Or.inr (mem_iUnion.mpr ⟨i, hi⟩)⟩
+  have hmono (t s : P) (hs : (s : ℝ) ≤ t) : U t ⊆ U s := by
+    intro x hx
+    by_cases hK : x ∈ K
+    · obtain ⟨i, hi⟩ := mem_iUnion.mp (hx.resolve_left (by simpa using hK))
+      exact Or.inr (mem_iUnion.mpr ⟨i, move_inside_of_le hv hK hi s.2 hs⟩)
+    · exact Or.inl hK
+  obtain ⟨t, ht⟩ := hc.elim_directed_cover U hopen hcov (fun t s =>
+    ⟨⟨min t.1 s.1, lt_min t.2 s.2⟩, hmono _ _ (min_le_left _ _),
+      hmono _ _ (min_le_right _ _)⟩)
+  let V : Set (ℝ × E) := ⋃ i, {p | p.1 • (p.2 + t.1 • d i) ∈ interior K}
+  have hVo : IsOpen V := isOpen_iUnion fun i => isOpen_interior.preimage (by fun_prop)
+  have hVK : ({1} : Set ℝ) ×ˢ K ⊆ V := by
+    rintro ⟨r, x⟩ ⟨hr, hx⟩
+    have hr' : r = 1 := hr
+    subst r
+    obtain ⟨i, hi⟩ := mem_iUnion.mp ((ht hx).resolve_left (by simpa using hx))
+    exact mem_iUnion.mpr ⟨i, by simpa only [mem_ofPred_eq, one_smul] using hi⟩
+  obtain ⟨A, B, hA, _, h1, hKB, hAB⟩ :=
+    generalized_tube_lemma isCompact_singleton hc hVo hVK
+  have h1A : (1 : ℝ) ∈ A := h1 (mem_singleton _)
+  obtain ⟨ε, hε, hεA⟩ := Metric.isOpen_iff.mp hA 1 h1A
+  let r : ℝ := 1 + ε / 2
+  have hr : 1 < r := by dsimp [r]; linarith
+  have hrA : r ∈ A := hεA (by
+    simp only [Metric.mem_ball, Real.dist_eq, r, add_sub_cancel_left, abs_of_pos (half_pos hε)]
+    linarith)
+  refine ⟨fun _ => r⁻¹, fun i => -(t.1 • d i),
+    fun _ => ⟨inv_pos.mpr (by linarith), inv_lt_one_of_one_lt₀ hr⟩, fun x hx => ?_⟩
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (hAB (show (r, x) ∈ A ×ˢ B from ⟨hrA, hKB hx⟩))
+  refine mem_iUnion.mpr ⟨i, r • (x + t.1 • d i), interior_subset hi, ?_⟩
+  change r⁻¹ • (r • (x + t.1 • d i)) + -(t.1 • d i) = x
+  rw [smul_smul, inv_mul_cancel₀ (by linarith : r ≠ 0), one_smul, add_neg_cancel_right]
+
+private theorem open_positive (f : E →L[ℝ] ℝ) : IsOpen {u | 0 < f u} :=
+  isOpen_lt continuous_const f.continuous
+
+private theorem convex_positive (f : E →L[ℝ] ℝ) : Convex ℝ {u | 0 < f u} :=
+  (convex_Ioi (𝕜 := ℝ) (0 : ℝ)).linear_preimage f.toLinearMap
+
+private theorem closure_positive_pair {f g : E →L[ℝ] ℝ} {w u : E}
+    (hwf : 0 < f w) (hwg : 0 < g w) (huf : 0 ≤ f u) (hug : 0 ≤ g u) :
+    u ∈ closure ({v | 0 < f v} ∩ {v | 0 < g v}) := by
+  let k : ℝ → E := fun t => u + t • w
+  have hk : Continuous k := continuous_const.add (continuous_id.smul continuous_const)
+  have hs : Ioi (0 : ℝ) ⊆ k ⁻¹' ({v | 0 < f v} ∩ {v | 0 < g v}) := by
+    intro t ht
+    change 0 < t at ht
+    change 0 < f (u + t • w) ∧ 0 < g (u + t • w)
+    simp only [map_add, map_smul, smul_eq_mul]
+    exact ⟨add_pos_of_nonneg_of_pos huf (mul_pos ht hwf),
+      add_pos_of_nonneg_of_pos hug (mul_pos ht hwg)⟩
+  have hz : (0 : ℝ) ∈ closure (Ioi (0 : ℝ)) := by rw [closure_Ioi]; exact self_mem_Ici
+  have h := hk.closure_preimage_subset _ (closure_mono hs hz)
+  simpa [k] using h
+
+private theorem exists_sector {ι : Type*} {S : Set E} (hS : IsPreconnected S)
+    (hne : S.Nonempty) (U : ι → Set E) (ho : ∀ i, IsOpen (U i))
+    (hd : Pairwise (fun i j => Disjoint (U i) (U j))) (hcov : S ⊆ ⋃ i, U i) :
+    ∃ i, S ⊆ U i := by
+  obtain ⟨u, hu⟩ := hne
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov hu)
+  let V := ⋃ j : {j // j ≠ i}, U j
+  have hVo : IsOpen V := isOpen_iUnion fun j => ho j
+  have hdis : Disjoint (U i) V := by
+    refine Set.disjoint_left.mpr fun w hw hv => ?_
+    obtain ⟨j, hj⟩ := mem_iUnion.mp hv
+    exact Set.disjoint_left.mp (hd (Ne.symm j.2)) hw hj
+  refine ⟨i, hS.subset_left_of_subset_union (ho i) hVo hdis ?_ ⟨u, hu, hi⟩⟩
+  intro w hw
+  obtain ⟨j, hj⟩ := mem_iUnion.mp (hcov hw)
+  by_cases h : j = i
+  · exact Or.inl (h ▸ hj)
+  · exact Or.inr (mem_iUnion.mpr ⟨⟨j, h⟩, hj⟩)
+
+private theorem normal_int_of_det {K : Set E} {x u v : E}
+    (hu : u ∈ normal K x) (hv : v ∈ normal K x) (h : det u v ≠ 0) :
+    (interior (normal K x)).Nonempty := by
+  let e := (mix u v h).toContinuousLinearEquiv.toHomeomorph
+  let U : Set E := {p | 0 < p 0} ∩ {p | 0 < p 1}
+  have hU : IsOpen U := (isOpen_lt continuous_const (continuous_apply 0)).inter
+    (isOpen_lt continuous_const (continuous_apply 1))
+  have hs : e '' U ⊆ normal K x := by
+    rintro _ ⟨p, ⟨hp, hq⟩, rfl⟩
+    change 0 < p 0 at hp
+    change 0 < p 1 at hq
+    change p 0 • u + p 1 • v ∈ normal K x
+    exact normal_add (normal_smul hp.le hu) (normal_smul hq.le hv)
+  exact ⟨e ![1, 1], interior_maximal hs (e.isOpenMap _ hU) (mem_image_of_mem e (by norm_num [U]))⟩
+
+private def v₀ : E := ![1, 0]
+private def v₁ : E := ![0, 1]
+private def v₂ : E := ![-1, -1]
+
+private def sectorA : Fin 3 → E →L[ℝ] ℝ :=
+  ![dotL v₀, dotL ![-1, 0], dotL ![0, -1]]
+
+private def sectorB : Fin 3 → E →L[ℝ] ℝ :=
+  ![dotL v₁, dotL ![-1, 1], dotL ![1, -1]]
+
+private def sectors (i : Fin 3) : Set E :=
+  {u | 0 < sectorA i u} ∩ {u | 0 < sectorB i u}
+
+private def inward : Fin 3 → E := ![![-1, -1], ![2, -1], ![-1, 2]]
+
+private theorem sectors_disjoint : Pairwise (fun i j => Disjoint (sectors i) (sectors j)) := by
+  intro i j hij
+  refine Set.disjoint_left.mpr fun u hu hv => ?_
+  rcases hu with ⟨ha, hb⟩
+  rcases hv with ⟨hc, hd⟩
+  change 0 < sectorA i u at ha
+  change 0 < sectorB i u at hb
+  change 0 < sectorA j u at hc
+  change 0 < sectorB j u at hd
+  fin_cases i <;> fin_cases j <;> (try exact hij rfl) <;>
+    norm_num [sectorA, sectorB, dotL_apply, dot, v₀, v₁] at ha hb hc hd <;> linarith
+
+private theorem sectors_cover_normal_int {K : Set E} (hi : (interior K).Nonempty)
+    {x : E} (hx : x ∈ K) (h₀ : v₀ ∈ good K) (h₁ : v₁ ∈ good K) (h₂ : v₂ ∈ good K) :
+    interior (normal K x) ⊆ ⋃ i, sectors i := by
+  intro u hu
+  have not_good : u ∉ good K := fun h => h.2 x hx hu
+  have hc₀ : ¬ (u 0 = 0 ∧ u 1 = 0) := by
+    rintro ⟨h0, h1⟩
+    have he : u = 0 := vec2_ext h0 h1
+    exact normal_int_zero hi x (he ▸ hu)
+  have hc₁ : ¬ (0 < u 0 ∧ u 1 = 0) := by
+    rintro ⟨hp, hz⟩
+    apply not_good
+    have e : u = u 0 • v₀ := vec2_ext (by simp [v₀, Pi.smul_apply]) (by simp [v₀, Pi.smul_apply, hz])
+    exact e.symm ▸ good_smul hp h₀
+  have hc₂ : ¬ (u 0 = 0 ∧ 0 < u 1) := by
+    rintro ⟨hz, hp⟩
+    apply not_good
+    have e : u = u 1 • v₁ := vec2_ext (by simp [v₁, Pi.smul_apply, hz]) (by simp [v₁, Pi.smul_apply])
+    exact e.symm ▸ good_smul hp h₁
+  have hc₃ : ¬ (u 0 < 0 ∧ u 0 = u 1) := by
+    rintro ⟨hp, hz⟩
+    apply not_good
+    have e : u = (-u 0) • v₂ := vec2_ext (by simp [v₂, Pi.smul_apply])
+      (by simp [v₂, Pi.smul_apply, hz])
+    exact e.symm ▸ good_smul (neg_pos.mpr hp) h₂
+  have h_ineq : (0 < u 0 ∧ 0 < u 1) ∨ (u 0 < 0 ∧ u 0 < u 1) ∨ (u 1 < 0 ∧ u 1 < u 0) := by
+    rcases lt_trichotomy (u 0) 0 with a | a | a <;>
+      rcases lt_trichotomy (u 1) 0 with b | b | b <;>
+      rcases lt_trichotomy (u 0) (u 1) with c | c | c <;>
+      first | exact Or.inl ⟨a, b⟩ | exact Or.inr (Or.inl ⟨a, c⟩) |
+        exact Or.inr (Or.inr ⟨b, c⟩) | exact (hc₀ ⟨a, b⟩).elim |
+        exact (hc₁ ⟨a, b⟩).elim | exact (hc₂ ⟨a, b⟩).elim |
+        exact (hc₃ ⟨a, c⟩).elim | exfalso; linarith
+  rcases h_ineq with h | h | h
+  · exact mem_iUnion.mpr ⟨0, by simpa [sectors, sectorA, sectorB, dotL_apply, dot, v₀, v₁] using h⟩
+  · obtain ⟨h0, h1⟩ := h
+    refine mem_iUnion.mpr ⟨1, ?_⟩
+    constructor <;> norm_num [mem_ofPred_eq, sectorA, sectorB, dotL_apply, dot] <;> linarith
+  · obtain ⟨h0, h1⟩ := h
+    refine mem_iUnion.mpr ⟨2, ?_⟩
+    constructor <;> norm_num [mem_ofPred_eq, sectorA, sectorB, dotL_apply, dot,
+      Matrix.cons_val_two] <;> linarith
+
+private theorem dot_inward_neg {i : Fin 3} {u : E}
+    (ha : 0 ≤ sectorA i u) (hb : 0 ≤ sectorB i u) (hu : u ≠ 0) :
+    dot u (inward i) < 0 := by
+  by_contra! h
+  apply hu
+  fin_cases i <;> norm_num [inward, dot, sectorA, sectorB, dotL_apply, v₀, v₁] at ha hb h <;>
+    exact vec2_ext (by change u 0 = 0; linarith) (by change u 1 = 0; linarith)
+
+private theorem exists_inward {u : E} (hu : u ≠ 0) : ∃ i, dot u (inward i) < 0 := by
+  by_contra! h
+  have h₀ := h 0
+  have h₁ := h 1
+  have h₂ := h 2
+  norm_num [inward, dot, Matrix.cons_val_two] at h₀ h₁ h₂
+  exact hu (vec2_ext (by change u 0 = 0; linarith) (by change u 1 = 0; linarith))
+
+private theorem three_of_standard_normals {K : Set E} (hc : IsCompact K) (hv : Convex ℝ K)
+    (hi : (interior K).Nonempty) (h₀ : v₀ ∈ good K) (h₁ : v₁ ∈ good K) (h₂ : v₂ ∈ good K) :
     CoveredBy K 3 := by
-  have h1' : ψ₁ + 2 * Real.pi ∉ ⋃ q ∈ K, openNormal K q := by
-    intro hmem
-    obtain ⟨q, hqK, hq⟩ := Set.mem_iUnion₂.1 hmem
-    have hq' : ψ₁ + (1 : ℤ) * (2 * Real.pi) ∈ openNormal K q := by simpa using hq
-    exact h1 (Set.mem_iUnion₂.2 ⟨q, hqK, (openNormal_periodic ψ₁ 1).1 hq'⟩)
-  let u : Fin 3 → ℝ := ![(ψ₁ + ψ₂) / 2, (ψ₂ + ψ₃) / 2, (ψ₃ + (ψ₁ + 2 * Real.pi)) / 2]
-  let d : Fin 3 → Fin 2 → ℝ := fun i => -unitDir (u i)
-  refine coveredBy_of_illumination hcomp hK ⟨0, interior_subset h0⟩ 3 d ?_
-  intro p hp
-  have hneg_of_arc : ∀ (i : Fin 3) (a b : ℝ), u i = (a + b) / 2 → b - a < Real.pi →
-      (∀ θ ∈ normalCone K p, ∃ m : ℤ, θ + m * (2 * Real.pi) ∈ Set.Icc a b) →
-      ∃ t : ℝ, 0 < t ∧ p + t • d i ∈ interior K := by
-    intro i a b hui hgap harc
-    refine illuminates_of_normalCone_neg hK ⟨0, h0⟩ hp ?_
-    intro θ hθ
-    obtain ⟨m, hm1, hm2⟩ := harc θ hθ
-    rw [show d i = -unitDir (u i) from rfl, dot2_neg_right, neg_lt_zero,
-      ← unitDir_add_two_pi_mul θ m, dot2_unitDir_unitDir]
-    apply Real.cos_pos_of_mem_Ioo
-    rw [hui]
-    exact ⟨by linarith, by linarith⟩
-  by_cases c1 : ∃ θ₀ ∈ normalCone K p, θ₀ ∈ Set.Ioo ψ₁ ψ₂
-  · obtain ⟨θ₀, hθ₀, hlo, hhi⟩ := c1
-    exact ⟨0, hneg_of_arc 0 ψ₁ ψ₂ rfl g12 (normalCone_in_clean_arc h0 hp h1 h2 hθ₀ hlo hhi)⟩
-  by_cases c2 : ∃ θ₀ ∈ normalCone K p, θ₀ ∈ Set.Ioo ψ₂ ψ₃
-  · obtain ⟨θ₀, hθ₀, hlo, hhi⟩ := c2
-    exact ⟨1, hneg_of_arc 1 ψ₂ ψ₃ rfl g23 (normalCone_in_clean_arc h0 hp h2 h3 hθ₀ hlo hhi)⟩
-  by_cases c3 : ∃ θ₀ ∈ normalCone K p, θ₀ ∈ Set.Ioo ψ₃ (ψ₁ + 2 * Real.pi)
-  · obtain ⟨θ₀, hθ₀, hlo, hhi⟩ := c3
-    exact ⟨2, hneg_of_arc 2 ψ₃ (ψ₁ + 2 * Real.pi) rfl g31
-      (normalCone_in_clean_arc h0 hp h3 h1' hθ₀ hlo hhi)⟩
-  push Not at c1 c2 c3
-  have hfinite : ∀ θ ∈ normalCone K p, ∃ m : ℤ,
-      θ + m * (2 * Real.pi) = ψ₁ ∨ θ + m * (2 * Real.pi) = ψ₂ ∨ θ + m * (2 * Real.pi) = ψ₃ := by
-    intro θ hθ
-    obtain ⟨m, hm1, hm2⟩ := shift_into_Ico θ ψ₁
-    have hθ' : θ + m * (2 * Real.pi) ∈ normalCone K p := (normalCone_periodic θ m).2 hθ
-    set α := θ + m * (2 * Real.pi)
-    refine ⟨m, ?_⟩
-    by_cases hα1 : α = ψ₁
-    · exact Or.inl hα1
-    by_cases hα2 : α = ψ₂
-    · exact Or.inr (Or.inl hα2)
-    by_cases hα3 : α = ψ₃
-    · exact Or.inr (Or.inr hα3)
-    exfalso
-    rcases lt_or_gt_of_ne hα2 with hlt2 | hgt2
-    · exact c1 α hθ' ⟨lt_of_le_of_ne hm1 (Ne.symm hα1), hlt2⟩
-    · rcases lt_or_gt_of_ne hα3 with hlt3 | hgt3
-      · exact c2 α hθ' ⟨hgt2, hlt3⟩
-      · exact c3 α hθ' ⟨hgt3, hm2⟩
-  have h12_not : ¬ (ψ₁ ∈ normalCone K p ∧ ψ₂ ∈ normalCone K p) := by
-    rintro ⟨hp1, hp2⟩
-    exact c1 ((ψ₁ + ψ₂) / 2)
-      (normalCone_convex_lt_pi hp1 hp2 (by linarith) g12 (by linarith) (by linarith))
-      ⟨by linarith, by linarith⟩
-  have h23_not : ¬ (ψ₂ ∈ normalCone K p ∧ ψ₃ ∈ normalCone K p) := by
-    rintro ⟨hp2, hp3⟩
-    exact c2 ((ψ₂ + ψ₃) / 2)
-      (normalCone_convex_lt_pi hp2 hp3 (by linarith) g23 (by linarith) (by linarith))
-      ⟨by linarith, by linarith⟩
-  have h31_not : ¬ (ψ₃ ∈ normalCone K p ∧ ψ₁ ∈ normalCone K p) := by
-    rintro ⟨hp3, hp1⟩
-    have hp1' : ψ₁ + 2 * Real.pi ∈ normalCone K p := by
-      simpa using (normalCone_periodic ψ₁ 1).2 hp1
-    exact c3 ((ψ₃ + (ψ₁ + 2 * Real.pi)) / 2)
-      (normalCone_convex_lt_pi hp3 hp1' (by linarith) g31 (by linarith) (by linarith))
-      ⟨by linarith, by linarith⟩
-  by_cases hhas3 : ψ₃ ∈ normalCone K p
-  · refine ⟨2, hneg_of_arc 2 ψ₃ (ψ₁ + 2 * Real.pi) rfl g31 ?_⟩
-    intro θ hθ
-    obtain ⟨m, hm | hm | hm⟩ := hfinite θ hθ
-    · exact absurd ⟨hhas3, hm ▸ (normalCone_periodic θ m).2 hθ⟩ h31_not
-    · exact absurd ⟨hm ▸ (normalCone_periodic θ m).2 hθ, hhas3⟩ h23_not
-    · exact ⟨m, by linarith, by linarith⟩
-  · refine ⟨0, hneg_of_arc 0 ψ₁ ψ₂ rfl g12 ?_⟩
-    intro θ hθ
-    obtain ⟨m, hm | hm | hm⟩ := hfinite θ hθ
-    · exact ⟨m, by linarith, by linarith⟩
-    · exact ⟨m, by linarith, by linarith⟩
-    · exact absurd (hm ▸ (normalCone_periodic θ m).2 hθ) hhas3
+  apply cover_of_directions hc hv inward
+  intro x hx
+  suffices ∃ i, ∀ u ∈ normal K x, u ≠ 0 → dot u (inward i) < 0 by
+    obtain ⟨i, hh⟩ := this
+    exact ⟨i, move_inside hv hi hx hh⟩
+  by_cases hn : (interior (normal K x)).Nonempty
+  · obtain ⟨i, hsub⟩ := exists_sector (normal_convex K x).interior.isPreconnected hn sectors
+      (fun i => (open_positive _).inter (open_positive _)) sectors_disjoint
+      (sectors_cover_normal_int hi hx h₀ h₁ h₂)
+    have hcl : normal K x ⊆ closure (sectors i) := by
+      rw [← (normal_closed K x).closure_eq,
+        ← (normal_convex K x).closure_interior_eq_closure_of_nonempty_interior hn]
+      exact closure_mono hsub
+    have hcA : closure (sectors i) ⊆ {u | 0 ≤ sectorA i u} :=
+      closure_minimal (fun u hu => show 0 ≤ sectorA i u from (show 0 < sectorA i u from hu.1).le)
+        (isClosed_le continuous_const (sectorA i).continuous)
+    have hcB : closure (sectors i) ⊆ {u | 0 ≤ sectorB i u} :=
+      closure_minimal (fun u hu => show 0 ≤ sectorB i u from (show 0 < sectorB i u from hu.2).le)
+        (isClosed_le continuous_const (sectorB i).continuous)
+    exact ⟨i, fun u hu hne => dot_inward_neg (hcA (hcl hu)) (hcB (hcl hu)) hne⟩
+  · by_cases hex : ∃ u ∈ normal K x, u ≠ 0
+    · obtain ⟨u, hu, hne⟩ := hex
+      obtain ⟨i, hneg⟩ := exists_inward hne
+      refine ⟨i, fun v hv hnv => ?_⟩
+      have hd : det u v = 0 := by
+        by_contra hd
+        exact hn (normal_int_of_det hu hv hd)
+      obtain ⟨r, hr⟩ := det_eq_zero_smul hne hd
+      obtain ⟨o, ho⟩ := hi
+      have hpu := normal_strict ho hu hne
+      have hpv := normal_strict ho hv hnv
+      have hreq (y : E) : dot v y = r * dot u y := by
+        rw [hr]
+        simp only [dot, Pi.smul_apply, smul_eq_mul]
+        ring
+      rw [hreq, hreq] at hpv
+      have hpr : 0 < r := by
+        by_contra! h
+        have := mul_nonpos_of_nonpos_of_nonneg h (sub_nonneg.mpr hpu.le)
+        nlinarith
+      rw [hreq]
+      exact mul_neg_of_pos_of_neg hpr hneg
+    · exact ⟨0, fun u hu hne => (hex ⟨u, hu, hne⟩).elim⟩
 
-private lemma isParallelepiped_of_four_corners {K : Set (Fin 2 → ℝ)} (hK : Convex ℝ K)
-    (h0 : (0 : Fin 2 → ℝ) ∈ interior K) {ψ s : ℝ} (hs1 : ψ < s) (hs2 : s < ψ + Real.pi)
-    {p₁ p₂ p₃ p₄ : Fin 2 → ℝ} (hp1 : p₁ ∈ K) (hp2 : p₂ ∈ K) (hp3 : p₃ ∈ K) (hp4 : p₄ ∈ K)
-    (h1a : ψ ∈ normalCone K p₁) (h1b : s ∈ normalCone K p₁)
-    (h2a : s ∈ normalCone K p₂) (h2b : ψ + Real.pi ∈ normalCone K p₂)
-    (h3a : ψ + Real.pi ∈ normalCone K p₃) (h3b : s + Real.pi ∈ normalCone K p₃)
-    (h4a : s + Real.pi ∈ normalCone K p₄) (h4b : ψ ∈ normalCone K p₄) :
+private theorem rectangle_corners {K : Set E} (haxes : ∀ u ∈ good K, u 0 = 0 ∨ u 1 = 0)
+    {p q : ℝ} (hp : p = 1 ∨ p = -1) (hq : q = 1 ∨ q = -1) :
+    ∃ x ∈ K, (∀ y ∈ K, p * y 0 ≤ p * x 0) ∧ (∀ y ∈ K, q * y 1 ≤ q * x 1) := by
+  let f := dotL ![p, 0]
+  let g := dotL ![0, q]
+  let U : Set E := {v | 0 < f v} ∩ {v | 0 < g v}
+  let w : E := ![p, q]
+  have hf (u : E) : f u = p * u 0 := by simp [f, dotL_apply, dot]
+  have hg (u : E) : g u = q * u 1 := by simp [g, dotL_apply, dot]
+  have hwf : 0 < f w := by rcases hp with rfl | rfl <;> norm_num [hf, w]
+  have hwg : 0 < g w := by rcases hq with rfl | rfl <;> norm_num [hg, w]
+  obtain ⟨x, hx, hU⟩ := constant_max
+    ((convex_positive f).inter (convex_positive g)).isPreconnected
+    (show U.Nonempty from ⟨w, hwf, hwg⟩) (by
+      intro u hu
+      rcases hu with ⟨hu₀, hu₁⟩
+      change 0 < f u at hu₀
+      change 0 < g u at hu₁
+      rw [hf] at hu₀
+      rw [hg] at hu₁
+      refine ⟨?_, fun hh => ?_⟩
+      · rintro rfl
+        simp at hu₀
+      · rcases haxes u hh with h | h
+        · simp [h] at hu₀
+        · simp [h] at hu₁)
+  have hc : closure U ⊆ normal K x :=
+    closure_minimal (hU.trans interior_subset) (normal_closed K x)
+  have h₀ : (![p, 0] : E) ∈ normal K x := hc (closure_positive_pair hwf hwg
+    (by rcases hp with rfl | rfl <;> norm_num [hf]) (by norm_num [hg]))
+  have h₁ : (![0, q] : E) ∈ normal K x := hc (closure_positive_pair hwf hwg
+    (by norm_num [hf]) (by rcases hq with rfl | rfl <;> norm_num [hg]))
+  exact ⟨x, hx, fun y hy => by simpa [dot] using h₀ y hy,
+    fun y hy => by simpa [dot] using h₁ y hy⟩
+
+private theorem rectangle_is_image {l h : E} (hpos : ∀ i, l i < h i) :
+    IsParallelepiped {x | ∀ i, x i ∈ Icc (l i) (h i)} := by
+  let e : E ≃ₗ[ℝ] E := LinearEquiv.piCongrRight
+    (fun i => LinearEquiv.smulOfNeZero ℝ ℝ (h i - l i) (sub_ne_zero.mpr (hpos i).ne'))
+  let f := e.toAffineEquiv.trans (AffineEquiv.constVAdd ℝ E l)
+  have hf (x : E) (i : Fin 2) : f x i = l i + (h i - l i) * x i := by
+    simp [f, e]
+  refine ⟨f, Subset.antisymm ?_ ?_⟩
+  · intro x hx
+    refine ⟨fun i => (x i - l i) / (h i - l i), fun i => ?_, vec2_ext ?_ ?_⟩
+    · obtain ⟨h₀, h₁⟩ := hx i
+      exact ⟨div_nonneg (sub_nonneg.mpr h₀) (sub_pos.mpr (hpos i)).le,
+        (div_le_one (sub_pos.mpr (hpos i))).mpr (sub_le_sub_right h₁ _)⟩
+    · rw [hf]
+      field_simp [sub_ne_zero.mpr (hpos 0).ne']
+      ring
+    · rw [hf]
+      field_simp [sub_ne_zero.mpr (hpos 1).ne']
+      ring
+  · rintro _ ⟨x, hx, rfl⟩ i
+    obtain ⟨h₀, h₁⟩ := hx i
+    have hp := sub_pos.mpr (hpos i)
+    have h₃ := mul_nonneg hp.le h₀
+    have h₄ := mul_le_mul_of_nonneg_left h₁ hp.le
+    rw [hf]
+    constructor <;> linarith
+
+private theorem rectangle_of_axis_normals {K : Set E} (hc : IsCompact K) (hv : Convex ℝ K)
+    (hi : (interior K).Nonempty) (haxes : ∀ u ∈ good K, u 0 = 0 ∨ u 1 = 0) :
     IsParallelepiped K := by
-  let M₁ : ℝ := dot2 (unitDir ψ) p₁
-  let m₁ : ℝ := dot2 (unitDir ψ) p₂
-  let M₂ : ℝ := dot2 (unitDir s) p₁
-  let m₂ : ℝ := dot2 (unitDir s) p₃
-  have hneg_dot : ∀ (α : ℝ) (x : Fin 2 → ℝ), dot2 (unitDir (α + Real.pi)) x = -dot2 (unitDir α) x := by
-    intro α x
-    rw [unitDir_add_pi]
-    simp only [dot2, Pi.neg_apply]; ring
-  have hM1_pos : 0 < M₁ := dot2_pos_of_mem_normalCone h0 h1a
-  have hm1_neg : m₁ < 0 := by
-    have := dot2_pos_of_mem_normalCone h0 h2b
-    rw [hneg_dot] at this
-    linarith
-  have hM2_pos : 0 < M₂ := dot2_pos_of_mem_normalCone h0 h1b
-  have hm2_neg : m₂ < 0 := by
-    have := dot2_pos_of_mem_normalCone h0 h3b
-    rw [hneg_dot] at this
-    linarith
-  have hM1_sub : 0 < M₁ - m₁ := by linarith
-  have hM2_sub : 0 < M₂ - m₂ := by linarith
-  have hle1 : ∀ x ∈ K, m₁ ≤ dot2 (unitDir ψ) x ∧ dot2 (unitDir ψ) x ≤ M₁ := by
-    intro x hx
-    refine ⟨?_, h1a x hx⟩
-    have := h2b x hx
-    rw [hneg_dot, hneg_dot] at this
-    linarith
-  have hle2 : ∀ x ∈ K, m₂ ≤ dot2 (unitDir s) x ∧ dot2 (unitDir s) x ≤ M₂ := by
-    intro x hx
-    refine ⟨?_, h1b x hx⟩
-    have := h3b x hx
-    rw [hneg_dot, hneg_dot] at this
-    linarith
-  have hp1_coords : dot2 (unitDir ψ) p₁ = M₁ ∧ dot2 (unitDir s) p₁ = M₂ := ⟨rfl, rfl⟩
-  have hp2_coords : dot2 (unitDir ψ) p₂ = m₁ ∧ dot2 (unitDir s) p₂ = M₂ :=
-    ⟨rfl, le_antisymm (h1b p₂ hp2) (h2a p₁ hp1)⟩
-  have hp3_coords : dot2 (unitDir ψ) p₃ = m₁ ∧ dot2 (unitDir s) p₃ = m₂ := by
-    refine ⟨le_antisymm ?_ (hle1 p₃ hp3).1, rfl⟩
-    have := h3a p₂ hp2
-    rw [hneg_dot, hneg_dot] at this
-    linarith
-  have hp4_coords : dot2 (unitDir ψ) p₄ = M₁ ∧ dot2 (unitDir s) p₄ = m₂ := by
-    refine ⟨le_antisymm (h1a p₄ hp4) (h4b p₁ hp1), le_antisymm ?_ (hle2 p₄ hp4).1⟩
-    have := h4a p₃ hp3
-    rw [hneg_dot, hneg_dot] at this
-    linarith
-  let L : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) :=
-    { toFun := fun x => ![dot2 (unitDir ψ) x, dot2 (unitDir s) x]
-      map_add' := fun x y => by
-        ext i; fin_cases i <;> simp [dot2_add_right]
-      map_smul' := fun c x => by
-        ext i; fin_cases i <;> simp [dot2_smul_right] }
-  have hsin : Real.sin (s - ψ) ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)).ne'
-  let Linv : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) :=
-    { toFun := fun y =>
-        ![(Real.sin s * y 0 - Real.sin ψ * y 1) / Real.sin (s - ψ),
-          (-Real.cos s * y 0 + Real.cos ψ * y 1) / Real.sin (s - ψ)]
-      map_add' := fun x y => by
-        ext i; fin_cases i <;> simp <;> ring
-      map_smul' := fun c x => by
-        ext i; fin_cases i <;> simp <;> ring }
-  let eL : (Fin 2 → ℝ) ≃ₗ[ℝ] (Fin 2 → ℝ) :=
-    LinearEquiv.ofLinearMap L Linv
-      (by
-        apply LinearMap.ext; intro y; ext i
-        fin_cases i <;> simp [L, Linv, dot2, unitDir] <;> field_simp [hsin] <;> rw [Real.sin_sub] <;> ring)
-      (by
-        apply LinearMap.ext; intro x; ext i
-        fin_cases i <;> simp [L, Linv, dot2, unitDir] <;> field_simp [hsin] <;> rw [Real.sin_sub] <;> ring)
-  let scale : (Fin 2 → ℝ) ≃ₗ[ℝ] (Fin 2 → ℝ) :=
-    { toFun := fun y => ![(M₁ - m₁) * y 0, (M₂ - m₂) * y 1]
-      invFun := fun y => ![y 0 / (M₁ - m₁), y 1 / (M₂ - m₂)]
-      map_add' := fun x y => by ext i; fin_cases i <;> simp <;> ring
-      map_smul' := fun c x => by ext i; fin_cases i <;> simp <;> ring
-      left_inv := fun y => by
-        ext i; fin_cases i
-        · simp [mul_div_cancel_left₀ _ hM1_sub.ne']
-        · simp [mul_div_cancel_left₀ _ hM2_sub.ne']
-      right_inv := fun y => by
-        ext i; fin_cases i
-        · simp [mul_div_cancel₀ _ hM1_sub.ne']
-        · simp [mul_div_cancel₀ _ hM2_sub.ne'] }
-  let aff : (Fin 2 → ℝ) ≃ᵃ[ℝ] (Fin 2 → ℝ) :=
-    (scale.toAffineEquiv.trans (AffineEquiv.constVAdd ℝ (Fin 2 → ℝ) ![m₁, m₂])).trans
-      eL.symm.toAffineEquiv
-  refine ⟨aff, ?_⟩
-  ext x
-  constructor
-  · intro hx
-    have hx1 := hle1 x hx
-    have hx2 := hle2 x hx
-    refine ⟨![(dot2 (unitDir ψ) x - m₁) / (M₁ - m₁),
-      (dot2 (unitDir s) x - m₂) / (M₂ - m₂)], ?_, ?_⟩
-    · intro i
-      fin_cases i
-      · exact ⟨div_nonneg (by linarith [hx1.1]) hM1_sub.le, (div_le_one hM1_sub).mpr (by linarith [hx1.2])⟩
-      · exact ⟨div_nonneg (by linarith [hx2.1]) hM2_sub.le, (div_le_one hM2_sub).mpr (by linarith [hx2.2])⟩
-    · apply eL.injective
-      change eL (eL.symm _) = eL x
-      rw [eL.apply_symm_apply]
-      ext i
-      fin_cases i
-      · simp [eL, L, scale, vadd_eq_add]; field_simp [hM1_sub.ne']; ring
-      · simp [eL, L, scale, vadd_eq_add]; field_simp [hM2_sub.ne']; ring
-  · rintro ⟨y, hy, rfl⟩
-    have hy0 := hy 0
-    have hy1 := hy 1
-    let a : ℝ := y 0
-    let b : ℝ := y 1
-    let q_bot : Fin 2 → ℝ := (1 - a) • p₃ + a • p₄
-    let q_top : Fin 2 → ℝ := (1 - a) • p₂ + a • p₁
-    let q : Fin 2 → ℝ := (1 - b) • q_bot + b • q_top
-    have hq_bot : q_bot ∈ K := hK hp3 hp4 (by linarith [hy0.2]) hy0.1 (by ring)
-    have hq_top : q_top ∈ K := hK hp2 hp1 (by linarith [hy0.2]) hy0.1 (by ring)
-    have hqK : q ∈ K := hK hq_bot hq_top (by linarith [hy1.2]) hy1.1 (by ring)
-    have hq_eq : q = aff y := by
-      apply eL.injective
-      change eL q = eL (eL.symm _)
-      rw [eL.apply_symm_apply]
-      ext i
-      fin_cases i
-      · simp [eL, L, scale, vadd_eq_add, q, q_bot, q_top,
-          hp1_coords.1, hp2_coords.1, hp3_coords.1, hp4_coords.1, a, b]
-        ring
-      · simp [eL, L, scale, vadd_eq_add, q, q_bot, q_top,
-          hp1_coords.2, hp2_coords.2, hp3_coords.2, hp4_coords.2, a, b]
-        ring
-    rwa [← hq_eq]
+  have hn := hi.mono interior_subset
+  have hmin (i : Fin 2) := hc.exists_isMinOn hn (continuous_apply i).continuousOn
+  have hmax (i : Fin 2) := hc.exists_isMaxOn hn (continuous_apply i).continuousOn
+  choose L hL hLo using hmin
+  choose H hH hHi using hmax
+  let l : E := fun i => L i i
+  let h : E := fun i => H i i
+  have hl (x : E) (hx : x ∈ K) (i : Fin 2) : l i ≤ x i := hLo i hx
+  have hh (x : E) (hx : x ∈ K) (i : Fin 2) : x i ≤ h i := hHi i hx
+  have hpos (i : Fin 2) : l i < h i := by
+    obtain ⟨o, ho⟩ := hi
+    let u : E := Pi.single i 1
+    have hu : u ≠ 0 := by
+      intro he
+      have := congrFun he i
+      simp [u] at this
+    have hdot (x : E) : dot u x = x i := by
+      fin_cases i <;> simp [u, dot, Pi.single]
+    have hn' : u ∈ normal K (H i) := fun x hx => by
+      rw [hdot, hdot]
+      exact hh x hx i
+    have hlt := normal_strict ho hn' hu
+    rw [hdot, hdot] at hlt
+    exact (hl o (interior_subset ho) i).trans_lt hlt
+  have heq : K = {x | ∀ i, x i ∈ Icc (l i) (h i)} := by
+    apply Subset.antisymm
+    · intro x hx i
+      exact ⟨hl x hx i, hh x hx i⟩
+    · intro x hx
+      by_contra hnot
+      obtain ⟨f, c, hfc, hcx⟩ :=
+        geometric_hahn_banach_closed_point hv hc.isClosed hnot
+      obtain ⟨u, hu⟩ := linear_as_dot f
+      let p : ℝ := if 0 ≤ u 0 then 1 else -1
+      let q : ℝ := if 0 ≤ u 1 then 1 else -1
+      have hp : p = 1 ∨ p = -1 := by unfold p; split <;> simp
+      have hq : q = 1 ∨ q = -1 := by unfold q; split <;> simp
+      obtain ⟨y, hy, hy₀, hy₁⟩ := rectangle_corners haxes hp hq
+      have hcoord (i : Fin 2)
+          (hb : ∀ y' ∈ K, (if 0 ≤ u i then (1 : ℝ) else -1) * y' i ≤
+            (if 0 ≤ u i then (1 : ℝ) else -1) * y i) : u i * x i ≤ u i * y i := by
+        by_cases hp : 0 ≤ u i
+        · have hb' := hb (H i) (hH i)
+          simp only [hp, if_true, one_mul] at hb'
+          have hx' : x i ≤ h i := (hx i).2
+          exact mul_le_mul_of_nonneg_left (hx'.trans hb') hp
+        · have hb' := hb (L i) (hL i)
+          simp only [hp, if_false, neg_one_mul, neg_le_neg_iff] at hb'
+          have hx' : l i ≤ x i := (hx i).1
+          exact mul_le_mul_of_nonpos_left (hb'.trans hx') (le_of_not_ge hp)
+      have hd : dot u x ≤ dot u y := add_le_add (hcoord 0 hy₀) (hcoord 1 hy₁)
+      rw [← hu, ← hu] at hd
+      exact (lt_trans (hfc y hy) hcx).not_ge hd
+  rw [heq]
+  exact rectangle_is_image hpos
 
-private lemma coveredBy_three_or_parallelepiped {K : Set (Fin 2 → ℝ)}
-    (hcomp : IsCompact K) (hK : Convex ℝ K) (h0 : (0 : Fin 2 → ℝ) ∈ interior K) :
-    CoveredBy K 3 ∨ IsParallelepiped K := by
-  let U : Set ℝ := ⋃ p ∈ K, openNormal K p
-  have hUopen : IsOpen U := isOpen_biUnion fun p _ => openNormal_isOpen K p
-  have hCclosed : IsClosed Uᶜ := hUopen.isClosed_compl
-  have hUper : ∀ θ : ℝ, ∀ m : ℤ, θ + m * (2 * Real.pi) ∈ U ↔ θ ∈ U := by
-    intro θ m
-    simp only [U, Set.mem_iUnion, exists_prop]
-    exact ⟨fun ⟨p, hp, h⟩ => ⟨p, hp, (openNormal_periodic θ m).1 h⟩,
-      fun ⟨p, hp, h⟩ => ⟨p, hp, (openNormal_periodic θ m).2 h⟩⟩
-  by_cases hgood : ∃ ψ₁ ψ₂ ψ₃ : ℝ, ψ₁ ∉ U ∧ ψ₂ ∉ U ∧ ψ₃ ∉ U ∧
-      ψ₁ < ψ₂ ∧ ψ₂ < ψ₃ ∧ ψ₃ < ψ₁ + 2 * Real.pi ∧
-      ψ₂ - ψ₁ < Real.pi ∧ ψ₃ - ψ₂ < Real.pi ∧ ψ₁ + 2 * Real.pi - ψ₃ < Real.pi
-  · obtain ⟨ψ₁, ψ₂, ψ₃, h1, h2, h3, h12, h23, h31, g12, g23, g31⟩ := hgood
-    exact Or.inl (coveredBy_three_of_three_clean hcomp hK h0 h1 h2 h3 h12 h23 h31 g12 g23 g31)
-  · right
-    obtain ⟨ψ₁, _, hψ₁C⟩ := exists_clean_in_Ioo_pi h0 0
-    obtain ⟨ψ₂, hψ₂I, hψ₂C⟩ := exists_clean_in_Ioo_pi h0 ψ₁
-    obtain ⟨ψ₃, hψ₃I, hψ₃C⟩ := exists_clean_in_Ioo_pi h0 (ψ₁ + Real.pi)
-    have hgap_ge : ∀ a ∈ Uᶜ ∩ Set.Ioo ψ₁ (ψ₁ + Real.pi),
-        ∀ b ∈ Uᶜ ∩ Set.Ioo (ψ₁ + Real.pi) (ψ₁ + 2 * Real.pi), Real.pi ≤ b - a := by
-      intro a ⟨haC, ha1, ha2⟩ b ⟨hbC, hb1, hb2⟩
-      by_contra hlt
-      push Not at hlt
-      exact hgood ⟨ψ₁, a, b, hψ₁C, haC, hbC, ha1, by linarith, hb2, by linarith, hlt, by linarith⟩
-    let A : Set ℝ := Uᶜ ∩ Set.Ioo ψ₁ (ψ₁ + Real.pi)
-    let B : Set ℝ := Uᶜ ∩ Set.Ioo (ψ₁ + Real.pi) (ψ₁ + 2 * Real.pi)
-    have hAne : A.Nonempty := ⟨ψ₂, hψ₂C, hψ₂I⟩
-    have hBne : B.Nonempty := ⟨ψ₃, hψ₃C, hψ₃I.1, by linarith [hψ₃I.2]⟩
-    have hAbdd : BddAbove A := ⟨ψ₁ + Real.pi, fun x hx => hx.2.2.le⟩
-    have hBbdd : BddBelow B := ⟨ψ₁ + Real.pi, fun x hx => hx.2.1.le⟩
-    let s : ℝ := sSup A
-    let t : ℝ := sInf B
-    have hs_ge : ψ₂ ≤ s := le_csSup hAbdd ⟨hψ₂C, hψ₂I⟩
-    have hs_le : s ≤ ψ₁ + Real.pi := csSup_le hAne (fun x hx => hx.2.2.le)
-    have ht_ge : ψ₁ + Real.pi ≤ t := le_csInf hBne (fun x hx => hx.2.1.le)
-    have ht_le : t ≤ ψ₃ := csInf_le hBbdd ⟨hψ₃C, hψ₃I.1, by linarith [hψ₃I.2]⟩
-    have hts : Real.pi ≤ t - s := by
-      have h1 : ∀ a ∈ A, a + Real.pi ≤ t := fun a ha =>
-        le_csInf hBne (fun b hb => by linarith [hgap_ge a ha b hb])
-      have h2 : s ≤ t - Real.pi := csSup_le hAne (fun a ha => by linarith [h1 a ha])
-      linarith
-    have hs_lt : s < ψ₁ + Real.pi := by linarith [hψ₃I.2]
-    have ht_gt : ψ₁ + Real.pi < t := by linarith [hψ₂I.1]
-    have hs_gt : ψ₁ < s := lt_of_lt_of_le hψ₂I.1 hs_ge
-    have ht_lt : t < ψ₁ + 2 * Real.pi := lt_of_le_of_lt ht_le (by linarith [hψ₃I.2])
-    have hsC : s ∉ U :=
-      hCclosed.closure_subset_iff.mpr Set.inter_subset_left (csSup_mem_closure hAne hAbdd)
-    have htC : t ∉ U :=
-      hCclosed.closure_subset_iff.mpr Set.inter_subset_left (csInf_mem_closure hBne hBbdd)
-    have hpiC : ψ₁ + Real.pi ∉ U := by
-      intro hpiU
-      have hsub : Set.Ioo s (s + Real.pi) ⊆ U := by
-        intro θ hθ
-        by_contra hθC
-        rcases lt_trichotomy θ (ψ₁ + Real.pi) with hlt | heq | hgt
-        · have : θ ≤ s := le_csSup hAbdd ⟨hθC, by linarith [hθ.1], hlt⟩
-          linarith [hθ.1]
-        · exact hθC (heq ▸ hpiU)
-        · have : t ≤ θ := csInf_le hBbdd ⟨hθC, hgt, by linarith [hθ.2]⟩
-          linarith [hθ.2]
-      obtain ⟨ψ, hψI, hψC⟩ := exists_clean_in_Ioo_pi h0 s
-      exact hψC (hsub hψI)
-    have hts_eq : t = s + Real.pi := by
-      by_contra hne
-      have hgt : s + Real.pi < t := lt_of_le_of_ne (by linarith) (Ne.symm hne)
-      exact hgood ⟨s, ψ₁ + Real.pi, t, hsC, hpiC, htC, hs_lt, ht_gt, by linarith,
-        by linarith, by linarith, by linarith⟩
-    have hI1 : Set.Ioo ψ₁ s ⊆ U := by
-      intro a ha
-      by_contra haC
-      exact hgood ⟨a, ψ₁ + Real.pi, t, haC, hpiC, htC, by linarith [ha.2], ht_gt,
-        by linarith [ha.1], by linarith [ha.1], by linarith, by linarith [ha.2]⟩
-    have hI2 : Set.Ioo s (ψ₁ + Real.pi) ⊆ U := by
-      intro a ha
-      by_contra haC
-      have : a ≤ s := le_csSup hAbdd ⟨haC, by linarith [ha.1], ha.2⟩
-      linarith [ha.1]
-    have hI3 : Set.Ioo (ψ₁ + Real.pi) (s + Real.pi) ⊆ U := by
-      intro b hb
-      by_contra hbC
-      have : t ≤ b := csInf_le hBbdd ⟨hbC, hb.1, by linarith [hb.2]⟩
-      linarith [hb.2]
-    have hI4 : Set.Ioo (s + Real.pi) (ψ₁ + 2 * Real.pi) ⊆ U := by
-      intro b hb
-      by_contra hbC
-      exact hgood ⟨s, ψ₁ + Real.pi, b, hsC, hpiC, hbC, hs_lt, by linarith [hb.1],
-        by linarith [hb.2], by linarith, by linarith [hb.2], by linarith [hb.1]⟩
-    obtain ⟨p₁, hp1, hC1⟩ := interval_contained_in_single_openNormal hs_gt hI1
-    obtain ⟨p₂, hp2, hC2⟩ := interval_contained_in_single_openNormal hs_lt hI2
-    obtain ⟨p₃, hp3, hC3⟩ := interval_contained_in_single_openNormal (by linarith) hI3
-    obtain ⟨p₄, hp4, hC4⟩ := interval_contained_in_single_openNormal (by linarith) hI4
-    have h4b : ψ₁ ∈ normalCone K p₄ := by
-      have hmem : ψ₁ + 2 * Real.pi ∈ normalCone K p₄ := hC4 ⟨by linarith, le_rfl⟩
-      have hmem' : ψ₁ + (1 : ℤ) * (2 * Real.pi) ∈ normalCone K p₄ := by simpa using hmem
-      exact (normalCone_periodic ψ₁ 1).1 hmem'
-    exact isParallelepiped_of_four_corners hK h0 hs_gt hs_lt hp1 hp2 hp3 hp4
-      (hC1 ⟨le_rfl, hs_gt.le⟩) (hC1 ⟨hs_gt.le, le_rfl⟩)
-      (hC2 ⟨le_rfl, hs_lt.le⟩) (hC2 ⟨hs_lt.le, le_rfl⟩)
-      (hC3 ⟨le_rfl, by linarith⟩) (hC3 ⟨by linarith, le_rfl⟩)
-      (hC4 ⟨le_rfl, by linarith⟩) h4b
+private theorem three_of_triple {K : Set E} (hc : IsCompact K) (hv : Convex ℝ K)
+    (hi : (interior K).Nonempty) (h : Triple K) : CoveredBy K 3 := by
+  obtain ⟨a, b, ha, hb, hab, hneg⟩ := h
+  let e := frame a b hab
+  let f := e.toAffineEquiv
+  let g := e.toContinuousLinearEquiv.toHomeomorph
+  have h₀ : v₀ ∈ good (e '' K) := (good_frame K a b hab v₀).mpr (by simp [mix_apply, v₀, ha])
+  have h₁ : v₁ ∈ good (e '' K) := (good_frame K a b hab v₁).mpr (by simp [mix_apply, v₁, hb])
+  have h₂ : v₂ ∈ good (e '' K) := (good_frame K a b hab v₂).mpr
+    (by convert hneg using 1; simp [mix_apply, v₂]; abel)
+  have hi' : (interior (e '' K)).Nonempty := by
+    change (interior (g '' K)).Nonempty
+    rw [← g.image_interior]
+    exact hi.image g
+  have hcov := three_of_standard_normals (hc.image g.continuous) (hv.linear_image e.toLinearMap)
+    hi' h₀ h₁ h₂
+  have h' := cover_image f.symm hcov
+  change CoveredBy (f.symm '' (f '' K)) 3 at h'
+  rw [image_image, show (fun x => f.symm (f x)) = id from funext f.symm_apply_apply, image_id] at h'
+  exact h'
+
+private theorem parallelepiped_of_no_triple {K : Set E} (hc : IsCompact K) (hv : Convex ℝ K)
+    (hi : (interior K).Nonempty) (h : ¬ Triple K) : IsParallelepiped K := by
+  obtain ⟨a, b, hab, haxes⟩ := axes_of_no_triple hi h
+  let e := frame a b hab
+  let g := e.toContinuousLinearEquiv.toHomeomorph
+  let f := e.toAffineEquiv
+  have hi' : (interior (e '' K)).Nonempty := by
+    change (interior (g '' K)).Nonempty
+    rw [← g.image_interior]
+    exact hi.image g
+  have haxes' (u : E) (hu : u ∈ good (e '' K)) : u 0 = 0 ∨ u 1 = 0 := by
+    have h := haxes _ ((good_frame K a b hab u).mp hu)
+    have h₀ : det a (mix a b hab u) = u 1 * det a b := by
+      simp only [mix_apply, det, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    have h₁ : det (mix a b hab u) b = u 0 * det a b := by
+      simp only [mix_apply, det, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [h₀, h₁, mul_eq_zero, mul_eq_zero] at h
+    tauto
+  obtain ⟨r, hr⟩ := rectangle_of_axis_normals (hc.image g.continuous)
+    (hv.linear_image e.toLinearMap) hi' haxes'
+  change f '' K = r '' cube at hr
+  refine ⟨r.trans f.symm, ?_⟩
+  calc
+    K = f.symm '' (f '' K) := by
+      rw [image_image, show (fun x => f.symm (f x)) = id from funext f.symm_apply_apply, image_id]
+    _ = _ := by rw [hr, image_image]; rfl
+
+theorem plane (K : Set E) (hc : IsCompact K) (hv : Convex ℝ K) (hi : (interior K).Nonempty) :
+    CoveredBy K 4 ∧ (¬ CoveredBy K 3 ↔ IsParallelepiped K) := by
+  classical
+  have hpar (hp : IsParallelepiped K) : CoveredBy K 4 ∧ ¬ CoveredBy K 3 := by
+    obtain ⟨f, rfl⟩ := hp
+    refine ⟨cover_image f cube_four, fun h => cube_not_three ?_⟩
+    have h' := cover_image f.symm h
+    rw [image_image, show (fun x => f.symm (f x)) = id from funext f.symm_apply_apply, image_id] at h'
+    exact h'
+  have himp : ¬ CoveredBy K 3 → IsParallelepiped K :=
+    fun h => parallelepiped_of_no_triple hc hv hi (fun ht => h (three_of_triple hc hv hi ht))
+  refine ⟨?_, ⟨himp, fun h => (hpar h).2⟩⟩
+  by_cases h : CoveredBy K 3
+  · exact cover_four_of_three h
+  · exact (hpar (himp h)).1
+
+end HadwigerPlane
 
 theorem OMA.solution : OMA.R_wp_hadwiger_conjecture_R1.H1 := by
-  intro K hcomp hconv hint
-  obtain ⟨o, ho⟩ := hint
-  let T : (Fin 2 → ℝ) ≃ᵃ[ℝ] (Fin 2 → ℝ) := AffineEquiv.constVAdd ℝ (Fin 2 → ℝ) (-o)
-  let K' : Set (Fin 2 → ℝ) := T '' K
-  have hTfun : (T : (Fin 2 → ℝ) → (Fin 2 → ℝ)) = (Homeomorph.addLeft (-o)) := by
-    ext x i; simp [T, vadd_eq_add]
-  have hcomp' : IsCompact K' := hcomp.image (hTfun ▸ (Homeomorph.addLeft (-o)).continuous)
-  have hconv' : Convex ℝ K' := hconv.affine_image T.toAffineMap
-  have h0' : (0 : Fin 2 → ℝ) ∈ interior K' := by
-    have heq : interior K' = T '' interior K := by
-      rw [show K' = (Homeomorph.addLeft (-o)) '' K by rw [← hTfun],
-        (Homeomorph.addLeft (-o)).image_interior K |>.symm, hTfun]
-    rw [heq]
-    refine ⟨o, ho, ?_⟩
-    simp [T, vadd_eq_add]
-  have hmain := coveredBy_three_or_parallelepiped hcomp' hconv' h0'
-  rw [coveredBy_affine_iff T, isParallelepiped_affine_iff T] at hmain
-  have hpar_iff : IsParallelepiped K → CoveredBy K 4 ∧ ¬ CoveredBy K 3 := by
-    rintro ⟨f, rfl⟩
-    rw [coveredBy_affine_iff f, coveredBy_affine_iff f]
-    exact ⟨unitSquare_coveredBy_four, unitSquare_not_coveredBy_three⟩
-  change CoveredBy K 4 ∧ (¬ CoveredBy K 3 ↔ IsParallelepiped K)
-  rcases hmain with h3 | hpar
-  · refine ⟨coveredBy_mono_three_four h3, ⟨fun hn => absurd h3 hn, fun hp => absurd h3 (hpar_iff hp).2⟩⟩
-  · exact ⟨(hpar_iff hpar).1, ⟨fun _ => hpar, fun _ => (hpar_iff hpar).2⟩⟩
+  exact HadwigerPlane.plane
