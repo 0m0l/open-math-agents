@@ -104,9 +104,6 @@ echo "[$(row proofs/A.lean 1111111111111111111111111111111111111111),$(row proof
 [[ $(decide 1) == noverdict ]] && ok "REST: a file already landed still shows -> no verdict (never accepted for the other file)" || bad "landed file: $(decide 1)"
 [[ $( cd "$D"; REST_FILES=1 HEAD_SHA=$HS GIT_READS_PAUSED=0 MERGE_REF_MISSING=1 python3 -I "$T/decide.py" | head -1 ) == rejected ]] &&
   ok "REST: no merge ref while Git answers (conflict) -> rejected as before" || bad "conflict not rejected"
-# ... but not on the retry of a row whose API list decided nothing: a missing merge ref alone rejects nobody
-[[ $( cd "$D"; REST_FILES=1 HEAD_SHA=$HS GIT_READS_PAUSED=0 MERGE_REF_MISSING=1 REST_LIST_RETRY=1 python3 -I "$T/decide.py" | head -1 ) == noverdict ]] &&
-  ok "REST: the same on a row's own retry -> no verdict" || bad "a retry without a merge ref was rejected"
 [[ $( cd "$D"; REST_FILES=1 HEAD_SHA=$HS GIT_READS_PAUSED=1 MERGE_REF_MISSING=1 python3 -I "$T/decide.py" | head -1 ) == noverdict ]] &&
   ok "REST while paused: no verdict" || bad "paused rest"
 echo "[$(row proofs/A.lean 1111111111111111111111111111111111111111),$(row proofs/C.lean 2222222222222222222222222222222222222222)]" > "$D/files.json"

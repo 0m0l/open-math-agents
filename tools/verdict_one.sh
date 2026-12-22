@@ -703,73 +703,12 @@ merge_ref_allowed() {
   fi
   return 0
 }
-# This row's last try ended on an API file list that decided nothing (tools/merger_loop.sh note_review_failure). With
-# merger-git-reads 'api' every try read the same list again: 22 Dec, 17 pull requests, 83 reviews, none finished.
-rest_list_retry() {
-  [[ -n ${OMA_ORDER_ROW:-} && -e ${OMA_ORDER_ROW%/*}/.restwait/${OMA_ORDER_ROW##*/} ]]
-}
-# GitHub can have made the merge ref such a retry reads weeks ago: its first parent is main as it was then, and a file
-# that has landed since still shows (22 Dec: #156274, a merge ref of 30 Nov). Rows whose file is on the dispatcher's main
-# (local, no network) exactly as this pull request has it are dropped from files.json. OLD_LIST tells the decision what
-# the list is worth: "" as read, dropped (landed files left out) or undecided (another file on main at a listed path, main
-# not readable or over 300 s old, nothing left). Neither of the last two may end in a rejection for the pull request's shape.
-# "" with several files does reject, so main itself must first say, now, that it lacks two of them (absent_on_main).
-old_merge_rows() {
-  local at="" sha="" root=${GITHUB_WORKSPACE:-}
-  OLD_LIST=undecided
-  read -r at sha 2>/dev/null < "$root/base_refreshed_at" || return 0
-  [[ $at =~ ^[1-9][0-9]*$ && $sha =~ ^[0-9a-f]{40}$ ]] && (( $(date -u +%s) - at < 300 )) || return 0
-  OLD_LIST=$(GIT_NO_LAZY_FETCH=1 python3 -I - "$root/base" "$sha" <<'PY'
-import json, subprocess, sys
-rows = json.load(open("files.json"))
-def blob(repo, rev, path):   # None: no such file there; a tree that cannot be read ends this (undecided)
-    out = subprocess.run(["git", "-C", repo, "ls-tree", "--full-tree", rev, "--", path], capture_output=True, text=True, check=True).stdout.split()
-    return out[2] if out else None
-kept, other = [], False
-for row in rows if len(rows) > 1 else []:
-    # a quoted name (git's quoting) is no name this repository takes: it cannot have landed
-    if row["status"] in ("added", "modified") and not row["filename"].startswith('"'):
-        mine, landed = blob("base", "FETCH_HEAD", row["filename"]), blob(sys.argv[1], sys.argv[2], row["filename"])
-        if mine is None:
-            sys.exit("not in the merge commit: " + row["filename"])
-        if landed == mine:
-            continue
-        other = other or landed is not None
-    kept.append(row)
-if len(rows) <= 1 or (len(kept) == len(rows) and not other):
-    print("")
-elif not kept or (other and len(kept) > 1):
-    print("undecided")
-else:
-    json.dump(kept, open("files.json", "w"))
-    print("dropped")
-PY
-  ) || OLD_LIST=undecided
-  [[ -n $OLD_LIST ]] || absent_on_main || OLD_LIST=undecided
-  if declare -F tick >/dev/null; then tick "oldlist${OLD_LIST:-kept}"; fi
-}
-# files.json lists one file, or two of its files are not on main at this moment (REST: only a 404 says so).
-absent_on_main() {
-  local name n=0
-  [[ $(jq length files.json) != 1 ]] || return 0
-  while IFS= read -r name; do
-    if gh api "repos/$REPO/contents/$name?ref=main" --silent 2> absent.err; then continue; fi
-    grep -q 'HTTP 404' absent.err || return 1
-    (( ++n < 2 )) || return 0
-  done < <(jq -r '.[] | .filename | select(startswith("\"") | not) | split("/") | map(@uri) | join("/")' files.json | head -n 5)
-  return 1
-}
 head_files() {
   local main
   [[ -r ${GITHUB_WORKSPACE:-}/base/.github/batch-head-routes ]] || return 1
   if (( ${GIT_READS_PAUSED:-0} )); then
     HEAD_FETCH_FAILED=1   # the API routes below take it as a failed transfer
     if declare -F tick >/dev/null; then tick gitreadskip; fi
-    # Such a retry reads the merge ref through Git, never the head: one read, and a refusal of it pauses nobody else.
-    if declare -F rest_list_retry >/dev/null && rest_list_retry; then
-      GIT_READS_PAUSED=0 GIT_READ_ROLE=control REST_LIST_RETRY=1
-      if declare -F tick >/dev/null; then tick gitreadrest; fi
-    fi
     return 1
   fi
   # Bounded, so a slow GitHub sends the review on to the merge ref instead of holding the slot.
@@ -812,7 +751,7 @@ projected_addition() {
   if (( staged )); then tick pathverified; fi
   return 0
 }
-GITREF=0 REST_FILES=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0 GIT_READS_PAUSED=0 REST_LIST_RETRY=0 OLD_LIST=""
+GITREF=0 REST_FILES=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0 GIT_READS_PAUSED=0
 # (intake: this review reads neither the head nor the merge ref through Git, so it is never the paused reads' probe)
 if (( ! INTAKE )); then git_reads_paused && GIT_READS_PAUSED=1; fi
 rm -f merge_ref.err
@@ -834,7 +773,7 @@ elif [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-re
 # failures, 9 Dec), every later review waits for this one (tools/merger_turn.py).
 elif (( ! GIT_READS_PAUSED )) && merge_ref_allowed &&
    { timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" 2> merge_ref.err ||
-     { (( REST_LIST_RETRY )) || note_failfast merge_ref.err; git_read_note F merge_ref.err; false; }; } &&
+     { note_failfast merge_ref.err; git_read_note F merge_ref.err; false; }; } &&
    { git_read_note S; [ "$(git -C base rev-parse FETCH_HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; }; then
   git -C base diff --name-status FETCH_HEAD^1 FETCH_HEAD > names.txt
   python3 -I -c '
@@ -844,7 +783,6 @@ rows = [l.rstrip("\n").split("\t") for l in open("names.txt") if l.strip()]
 json.dump([{"filename": r[-1], "status": st.get(r[0][0], r[0])} for r in rows], open("files.json", "w"))'
   git -C base rev-parse FETCH_HEAD^1 > mergebase.txt   # main as GitHub merged it (parent shas kept: later fetches move FETCH_HEAD)
   GITREF=1
-  if (( REST_LIST_RETRY )); then old_merge_rows; fi
 else
   REST_FILES=1
   gh_get "repos/$REPO/pulls/$PR/files" files.json '
@@ -884,7 +822,7 @@ one_file_batch_gate() {
   tick onefilebatch
 }
 if [[ -n $ONE_FILE_BATCH ]]; then one_file_batch_gate; fi
-tick refs; REST_FILES=$REST_FILES HEAD_SHA=$HEAD_SHA GIT_READS_PAUSED=$GIT_READS_PAUSED MERGE_REF_MISSING=$MERGE_REF_MISSING REST_LIST_RETRY=$REST_LIST_RETRY OLD_LIST=$OLD_LIST python3 -I - <<'PY' > decision.txt
+tick refs; REST_FILES=$REST_FILES HEAD_SHA=$HEAD_SHA GIT_READS_PAUSED=$GIT_READS_PAUSED MERGE_REF_MISSING=$MERGE_REF_MISSING python3 -I - <<'PY' > decision.txt
 import json, re
 files = json.load(open("files.json")); v = json.load(open("artifact/verdict.json"))
 import os as _os
@@ -904,17 +842,10 @@ if not m or v.get("problem") not in (None, pid):
     # 16 Dec: the REST list compares with the pull request's merge base, not live main (a file already landed from it
     # still shows), so more than one file there is no verdict now, read again later (the row waits, tools/merger_turn.py
     # .restwait). Rejected as before when Git reads are not paused and GitHub said the PR has no merge ref (conflict).
-    # Never on such a row's own retry (rest_list_retry): a missing merge ref alone is no reason to reject.
     import os
     if (os.environ.get("REST_FILES") == "1" and len(files) > 1 and
-            not (os.environ.get("GIT_READS_PAUSED") != "1" and os.environ.get("MERGE_REF_MISSING") == "1" and
-                 os.environ.get("REST_LIST_RETRY") != "1")):
+            not (os.environ.get("GIT_READS_PAUSED") != "1" and os.environ.get("MERGE_REF_MISSING") == "1")):
         verdict, reason = "noverdict", "file list read through the REST API (merge base, not main)"
-# A retry's list from an older merge ref (old_merge_rows) rejects nobody for the pull request's shape, nor does a check
-# that saw the files landed since. The reason starts like the others above: the row waits in .restwait.
-shape = ("a pull request must add exactly one file", "the one change must be a new file")
-if _os.environ.get("OLD_LIST") and verdict == "rejected" and reason.startswith(shape):
-    verdict, reason = "noverdict", "file list read through the REST API, then from an older merge ref"
 print(verdict); print(path); print(v.get("kind", "")); print(v.get("polarity", "proof")); print(reason.replace("\n", " ")[:900]); print("replace" if st == "modified" else "new")
 PY
 mapfile -t D < decision.txt
