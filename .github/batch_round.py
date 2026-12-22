@@ -44,6 +44,7 @@ ALL = 3000          # and those of one round: above it, the pull request that as
 FILE_BYTES = 1_900_000     # a pull request's file, at most: the site's own limit (lib/submitcore.ts LIMITS.fileBytes)
 ROUND_BYTES = 40_000_000   # and those of one round together: above it, the largest is left out
 PATIENCE = 720      # seconds this script may spend in pauses and in reads that timed out, in all
+CATALOGUE = "data/catalog.json"
 FILE = re.compile(r"(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
 REFUSED = re.compile(r"returned error: (429|5\d\d)|HTTP (429|5\d\d)|Too Many Requests|rate limit|unable to access|"
                      r"RPC failed|\bEOF\b|hung up|unexpected disconnect|connecti(on|ng)|dial tcp|handshake|timed out", re.I)
@@ -194,6 +195,10 @@ def files(taken, merges):
 
     for row in local("log", "--no-walk=unsorted", "--format=%H %P", *(merges[key] for key in taken)).splitlines():
         commit, *parents[commit] = row.split()
+    # when main's commits were made: the one read, and those GitHub merged with
+    made = {commit: int(at) for commit, at in (row.split() for row in local(
+        "log", "--no-walk=unsorted", "--format=%H %ct", "HEAD", *(p[0] for p in parents.values() if p)).splitlines())}
+    read_at = made[local("rev-parse", "HEAD").strip()]
     for key in taken:
         merge = merges[key]
         if len(parents[merge]) != 2 or parents[merge][1] != key[1]:
@@ -206,11 +211,14 @@ def files(taken, merges):
             if len(change) == 2 and change[0] in "AM" and FILE.fullmatch(change[1]):
                 name = path[key] = change[1]
                 root = name.split("/", 1)[1].split(".", 1)[0]
-                wanted = [name for name in lint_prerequisites(name) if name.startswith(("st", "re"))]
-                used[key] = tree("HEAD", wanted)
-                if tree(parents[merge][0], wanted).keys() - used[key].keys():   # never "send the statement first" for it
-                    leave(key, "its statement or reduction reached main after this run read main")
+                wanted = [*lint_prerequisites(name), CATALOGUE]   # what the linter knows a problem by
+                known, base = tree("HEAD", wanted), parents[merge][0]
+                newer = tree(base, wanted) if made[base] >= read_at else {}
+                if newer.keys() - known.keys() or newer and newer.get(CATALOGUE) != known.get(CATALOGUE):
+                    # never "send the statement first" or "unknown problem" for what main holds by now
+                    leave(key, "main received its problem, statement or reduction, or another catalogue, after this run read it")
                     continue
+                used[key] = {name: blob for name, blob in known.items() if name.startswith(("statements/", "reductions/"))}
                 on_main = tree("HEAD", [name, f"content/proposals/{root}.json", f"content/physics/problems/{root}.json"])
                 own = tree(merge, [name])
                 needs[key] = {*own.values(), *on_main.values()}

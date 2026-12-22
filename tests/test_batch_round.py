@@ -301,19 +301,33 @@ class Round(unittest.TestCase):
                                        r"#3: its merge commit is of another head\n- #1: not prepared")
 
     def test_what_reached_main_after_it_was_read(self):
-        """main is read before the refs: without this, the linter would ask for a statement that is merged."""
-        self.put("statements/Fresh.x.lean", "-- s\n")
-        git(self.hub, "add", "-A")
-        read = git(self.hub, "rev-parse", "main")
-        git(self.hub, "commit", "-qm", "statement")
-        for number, name in ((1, "proofs/Fresh.x.lean"), (2, "reductions/Fresh.x.R1.lean"), (3, "proofs/None.y.lean")):
-            self.pull(number, name)
-        git(self.hub, "update-ref", "refs/heads/main", read)
-        self.census()
-        code, _, log = self.run_round()
-        self.assertEqual((code, self.numbers()), (0, [3]), log)
-        for number in (1, 2):
-            self.assertIn(f"#{number}: its statement or reduction reached main after this run read main", self.summary)
+        """main is read before the refs: without this, the linter would ask for a statement that is merged, or not know
+        the problem."""
+        why = "main received its problem, statement or reduction, or another catalogue, after this run read it"
+        for landed, names in (("statements/Fresh.x.lean", ["proofs/Fresh.x.lean", "reductions/Fresh.x.R1.lean"]),
+                              ("reductions/Base.b.R7.lean", ["proofs/Base.b.R7.H1.lean"]),
+                              ("content/proposals/Fresh.x.json", ["statements/Fresh.x.lean"]),
+                              ("content/physics/problems/Fresh.x.json", ["statements/Fresh.x.lean"]),
+                              ("data/catalog.json", ["statements/Fresh.x.lean"])):
+            with self.subTest(landed=landed):
+                shutil.rmtree(self.out)
+                self.out.mkdir()
+                self.pull(9, "proofs/None.y.lean")      # merged with the main that is read: checked
+                self.put(landed, '{"problems": ["new"]}\n')
+                git(self.hub, "add", "-A")
+                read = git(self.hub, "rev-parse", "main")
+                git(self.hub, "commit", "-qm", "landed")
+                for number, name in enumerate(names, 1):
+                    self.pull(number, name)
+                git(self.hub, "update-ref", "refs/heads/main", read)
+                self.census()
+                code, _, log = self.run_round()
+                self.assertEqual((code, self.numbers()), (0, [9]), log)
+                for number in range(1, len(names) + 1):
+                    self.assertIn(f"#{number}: {why}", self.summary)
+                    git(self.hub, "update-ref", "-d", f"refs/pull/{number}/head")
+                    git(self.hub, "update-ref", "-d", f"refs/pull/{number}/merge")
+                git(self.hub, "reset", "-q", "--hard", "main")
 
     def test_a_round_with_nothing_left_counts_its_tries(self):
         self.pull(1, "proofs/P1.lean")
