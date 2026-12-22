@@ -33,7 +33,7 @@ mkdir "$T/bin"; real=$(command -v git)
 cat > "$T/bin/git" <<S
 #!/usr/bin/env bash
 if [[ " \$* " == *" fetch "* && ( " \$* " == *"$T/origin.git"* || " \$* " == *" origin "* ) ]]; then
-  echo x >> "$T/reads"; sleep "\$(cat "$T/delay")"; [[ ! -e "$T/broken" ]] || exit 128
+  echo x >> "$T/reads"; sleep "\$(cat "$T/delay")"; [[ ! -e "$T/broken" ]] || { echo "fatal: unable to access 'x-secret': The requested URL returned error: 429" >&2; exit 128; }
 fi
 exec $real "\$@"
 S
@@ -74,7 +74,9 @@ if until_done; then fail "a failed read counted as a refresh"; fi
 [[ $(left) == 0 && $(git -C "$ROOT/base" rev-parse HEAD) == "$three" ]] || fail "failed read left something"
 rm "$T/broken"; until_done || fail "no recovery"; (( REFRESH_FAILS == 0 )) || fail "failures not reset"
 [[ $(git -C "$ROOT/base" rev-parse HEAD) == "$four" ]] || fail "base not at four"
-echo "ok 4 failed read: backoff, then recovery"
+grep -qE 'background read of main failed \(exit 1: error: 429,unable to\), retried in 30s' "$ROOT/merger_out.txt" && ! grep -q secret "$ROOT/merger_out.txt" ||
+  fail "why it failed is not in the log"
+echo "ok 4 failed read: backoff, its reason logged, then recovery"
 
 echo 1 > "$T/delay"; : > "$T/broken"; : > "$T/reads"; five=$(advance five)
 MERGER_MAIN_PREFETCH_SECONDS=10; NOW=$(date -u +%s); dispatcher_refresh || :; rm "$T/broken"; until_done || until_done || fail "five"

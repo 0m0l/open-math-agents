@@ -1045,7 +1045,7 @@ main_prefetch_fetch() {  # $1 an empty directory, $2 the live main when GitHub's
   end=$(( SECONDS + limit ))
   for (( t = 1; ; t++ )); do
     ! timeout -k 10 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git --git-dir="$dir" -c include.path="$config" -c gc.auto=0 \
-      -c core.alternateRefsCommand=true fetch -q --no-tags --no-write-fetch-head --depth 1 "$url" +refs/heads/main:refs/heads/main 2>/dev/null || return 0
+      -c core.alternateRefsCommand=true fetch -q --no-tags --no-write-fetch-head --depth 1 "$url" +refs/heads/main:refs/heads/main 2> "$dir/why" || return 0
     (( t < 5 && end - SECONDS > t * ${MERGER_MAIN_PREFETCH_PAUSE:-4} + 30 )) || return 1
     sleep "$(( t * ${MERGER_MAIN_PREFETCH_PAUSE:-4} ))"
   done
@@ -1069,10 +1069,13 @@ main_prefetch() {
       echo "$(date -u +%H:%M:%S) refresh: main read in the background in $(( NOW - MAIN_PREFETCH_AT ))s$from" >> "$ROOT/merger_out.txt"
       return 0
     fi
+    # (why: known words of git's answer only, this log is public)
+    from=$(tail -c 2000 "$MAIN_PREFETCH_DIR/why" 2>/dev/null | grep -oE 'gitmon|HTTP [0-9]{3}|error: [0-9]{3}|expected [a-z ]+|(unable|failed|failed to|could not) [a-z]+|shallow [a-z ]+|not our ref|timed out|early EOF|hung up' |
+      sort -u | head -n 4 | paste -sd, | cut -c1-120) || :
     rm -rf -- "${MAIN_PREFETCH_DIR:?}"
     REFRESH_FAILS=$(( REFRESH_FAILS + 1 )); back=$(( REFRESH_FAILS > 1 ? 60 : 30 ))   # (soon again: a slot may have it by then)
     REFRESH_RETRY_AT=$(( NOW + back ))
-    echo "$(date -u +%H:%M:%S) refresh: background read of main failed (exit $rc), retried in ${back}s" >> "$ROOT/merger_out.txt"
+    echo "$(date -u +%H:%M:%S) refresh: background read of main failed (exit $rc${from:+: $from}), retried in ${back}s" >> "$ROOT/merger_out.txt"
     return 1
   fi
   main_prefetch_on && (( LAST_REFRESH > 0 || REFRESH_FAILS > 0 )) || return 0
