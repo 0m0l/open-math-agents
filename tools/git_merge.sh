@@ -465,18 +465,31 @@ known_commits() {  # the heads (a merge alone), or none: those of REQS
 
 # Before a push with thin heads: is a commit about to be sent that is neither one of the group's own merges nor an
 # alternate head? It is a head other than the one confirmed live for its request, and a thin head cannot be sent. Sets
-# stray to those requests. Fails when the chain is not the one gm_results describes.
+# stray to those requests. Fails, with none named, when git cannot list the commits to send (a cut list could miss one)
+# or the chain is not the one gm_results describes.
 stray_heads() {
-  local commit parent head request state
+  local commits commit parent head request state
+  local -a found=()
   local -A second=()
   stray=()
-  while read -r commit parent head; do second[$commit]=${head:--}; done < <(
-    $G --no-lazy-fetch rev-list --ignore-missing --parents "$TIP" --not "$MAIN" "${confirmed[@]}" 2>/dev/null)
+  commits=$($G --no-lazy-fetch rev-list --ignore-missing --parents "$TIP" --not "$MAIN" "${confirmed[@]}") || return 1
+  while read -r commit parent head; do [[ -z $commit ]] || second[$commit]=${head:--}; done <<< "$commits"
   while IFS=$'\t' read -r request state commit; do
     [[ $state == OK ]] || continue
     head=${second[$commit]:-}; [[ -n $head ]] || return 1
-    [[ $request == *.alt || -z ${second[$head]+x} ]] || stray+=("$request")
-  done < gm_results
+    [[ $request == *.alt || -z ${second[$head]+x} ]] || found+=("$request")
+  done < gm_results || return 1
+  stray=("${found[@]}")
+}
+
+# These requests are answered and leave the group: "head" for the review of one whose head is not the live one.
+drop_requests() {
+  local r
+  local -a left=()
+  (( $# )) || return 0
+  GROUP_NOTE=head finish_group DEFER "$@"
+  for r in "${REQS[@]}"; do [[ " $* " == *" $r "* ]] || left+=("$r"); done
+  REQS=("${left[@]}")
 }
 
 # The one-by-one merge (v1), used when the group commit hands a request back.
@@ -1185,6 +1198,16 @@ confirm_paced_refs() {
     done < gm_live_refs
   else
     if ! fetch_paced_refs "$FETCH_TIMEOUT"; then
+      # (a pull request whose ref is gone from GitHub goes back alone, also when the others could not be read)
+      if (( ${#thin_gone[@]} )); then
+        for request in "${REQS[@]}"; do
+          ! IFS=$'\t' read -r pr rest 2>/dev/null < "$Q/req/$request" || [[ -z ${thin_gone[refs/pull/$pr/head]+x} ]] || moved+=("$request")
+        done
+        drop_requests "${moved[@]}"
+        for ref in "${group_refs[@]}"; do [[ -n ${thin_gone[$ref]+x} ]] || eligible+=("$ref"); done
+        group_refs=("${eligible[@]}")
+        (( ${#REQS[@]} )) || return 0
+      fi
       confirm_oldest_paced_refs
       return $?
     fi
@@ -1335,10 +1358,12 @@ log_individual_fallback() {
 # inside the worker's 1200 s limit: age + gap < 720 s. At a 720 s gap nothing can wait, so nothing is kept (the push
 # gap file decides whether this ever applies). Each request is kept at most once (.rq marker), so a second transport
 # failure hands it back as before.
-request_can_wait() {  # $1: request name, "<epoch ns>.<pr>.<pid>[.handoff]"
+request_can_wait() {  # $1: request name, "<epoch ns>.<pr>.<pid>[.handoff]"; $2 "again": even if
+  # it was kept once or twice before (.rq holds one character for each time after the first)
   local born=${1#.} now
   born=${born:0:10}; now=$(date +%s)
-  [[ $born =~ ^[1-9][0-9]{9}$ && ${gap:-} =~ ^[0-9]+$ && ! -e "$Q/req/.rq.$1" ]] &&
+  [[ $born =~ ^[1-9][0-9]{9}$ && ${gap:-} =~ ^[0-9]+$ &&
+     ( ! -e "$Q/req/.rq.$1" || ( ${2:-} == again && $(stat -c %s "$Q/req/.rq.$1" 2>/dev/null) -lt 2 ) ) ]] &&
     (( now - born + 90 + 10#$gap + $(slot_batch_limit) + 5 + FETCH_TIMEOUT + PUSH_TIMEOUT + 30 + 120 + $(local_main_limit) < 1200 ))
 }
 # Writer spacing: can request $1 wait for the next paced turn? Timed from its worker's whole verdict (.t0, its
@@ -1411,8 +1436,12 @@ log_throttle_retry() {
 # this worker's deadline. One expired or previously retried row must not
 # discard its peers. Rebuild every retained result on fresh main and heads.
 retry_shared_group() {
-  local reason=$1 r now gap reserved
+  local reason=$1 r now gap reserved again="" twice=0 mark
   local -a keep=() defer=()
+  # Nothing was built or sent: GitHub did not let this group be read. Such a request is kept up to three times, while
+  # its age allows, not once. 22 Dec 16:01Z: main moved twice under one turn (two [site] pushes), GitHub refused both
+  # reads of it, and the second refusal sent 28 finished reviews of 33 back to the queue. MERGER_KEEP_UNREAD=0: once.
+  [[ $reason != live-refs-unavailable || ${MERGER_KEEP_UNREAD:-1} == 0 ]] || again=again
   if [[ -e $GITHUB_WORKSPACE/writer-block-main ]] ||
       ! now=$(date +%s) || ! gap=$(writer_gap_remaining "$now") || [[ ! $gap =~ ^-?[0-9]+$ ]]; then
     finish_group DEFER
@@ -1427,11 +1456,14 @@ retry_shared_group() {
     (( reserved - now <= gap )) || gap=$((reserved - now))
   fi
   for r in "${REQS[@]}"; do
-    if request_can_wait "$r" && : > "$Q/req/.rq.$r"; then keep+=("$r")
+    mark=""; [[ -z $again || ! -e $Q/req/.rq.$r ]] || { mark=x; twice=1; }
+    if request_can_wait "$r" "$again" && printf '%s' "$mark" >> "$Q/req/.rq.$r"; then keep+=("$r")
     else defer+=("$r"); fi
   done
   if (( ${#defer[@]} )); then finish_group DEFER "${defer[@]}"; fi
   log_group_requeue "${#keep[@]}" "$reason"
+  # (the turn is still open: a refusal that comes back at once is not asked again at once)
+  if [[ -n $again ]] && (( twice && ${#keep[@]} )); then sleep "${MERGER_KEEP_PAUSE:-20}"; fi
 }
 
 # The filtered checkout owns the verified merge commits and changed trees. Fetch
@@ -1812,7 +1844,7 @@ lead() {
   local stage="$PWD/gm-filtered.git" transfer_note="" complete_objects=0 individual kept reason push_refused
   local handoff_request gap last wait_s refs_retries=0 push_started=0 push_clean=0
   local refreshed=0 recheck=0 race_retries=0 observed last_observed_main shared_rc reused=0 ordinary_turn=0 early_turn=0 prior_wait
-  local paced=${shared_paced:-0} verified_main mode minimum prefix_tried=0 thin_none=0 throttle_retries=0
+  local paced=${shared_paced:-0} verified_main mode minimum prefix_tried=0 thin_none=0 throttle_retries=0 held=0
   local -a group_refs alt_prs
   local leader_slot="${PWD##*/work_}" publish_status
   [[ $leader_slot =~ ^[1-9][0-9]*$ ]] || leader_slot=unknown
@@ -1906,6 +1938,7 @@ lead() {
         fi
         sleep 5; continue
       fi
+      (( ${#REQS[@]} )) || return 0   # (thin heads: no request of this group has a ref on GitHub any more)
       if [[ ${REQS[*]} == *.pool-* ]]; then
         verify_pooled_additions || { finish_group DEFER; return 0; }
         (( ${#REQS[@]} )) || return 0
@@ -1991,12 +2024,20 @@ lead() {
         fi
         local -a push_known=() stray=()
         if [[ -n ${verified_main:-} ]] && known_commits; then
-          if (( ${THIN:-0} && TRY < 10 )) && stray_heads && (( ${#stray[@]} )); then
-            # One such head would fail the push for all: its request goes back alone, the others are built again.
-            echo "group push: ${#stray[@]} of ${#REQS[@]} requests held back, their heads are not the ones confirmed live" >&2
-            GROUP_NOTE=head finish_group DEFER "${stray[@]}"
-            refreshed=1; paced=1; recheck=1
-            continue
+          if (( ${THIN:-0} )) && { ! stray_heads || (( ${#stray[@]} )); }; then
+            # One such head would fail the push for all: its request goes back alone, the others are built again. A check
+            # that fails holds the group the same way. After two more builds nothing is pushed: the others wait for the
+            # next group, and if it is the check that keeps failing, thin heads go off, as the check is for them alone.
+            if (( ${#stray[@]} )); then
+              echo "group push: ${#stray[@]} of ${#REQS[@]} requests held back, their heads are not the ones confirmed live" >&2
+              drop_requests "${stray[@]}"
+            else
+              echo "group push: held, the heads about to be sent could not be checked" >&2
+              (( TRY < 10 && held < 2 )) || thin_off "the heads about to be sent could not be checked"
+            fi
+            (( ${#REQS[@]} )) || return 0
+            if (( TRY < 10 && held < 2 )); then held=$(( held + 1 )); refreshed=1; paced=1; recheck=1; continue; fi
+            retry_shared_group unchecked-heads; return 0
           fi
           transfer_note+=" negotiate=local"
         elif (( ${THIN:-0} )); then

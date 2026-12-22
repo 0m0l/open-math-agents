@@ -1151,6 +1151,16 @@ catalogue_reset() {
   "$@" -C base rm -r -q --cached --ignore-unmatch -- content/proposals content/physics/problems > /dev/null 2>&1
   rm -rf base/content/proposals base/content/physics/problems
 }
+# Seconds the slot's copy of main from the dispatcher's checkout (same disk, no network) may take: 6, or N (6-40) with
+# .github/merger-local-copy "use N <expiry-unix-second>". 22 Dec 16:38-16:59Z: 84 copies were cut at 6 s while 71 others
+# passed in 1-9 s; main was then asked of GitHub, which refused (429), and 37 of those reviews ended without a verdict.
+local_copy_seconds() {
+  local mode="" n="" until="" rest=""
+  read -r mode n until rest 2>/dev/null < "${GITHUB_WORKSPACE:-}/base/.github/merger-local-copy" || :
+  [[ $mode == use && -z $rest && $n =~ ^[1-9][0-9]?$ && $until =~ ^[1-9][0-9]{9}$ ]] &&
+    (( n >= 6 && n <= 40 && $(date -u +%s) < until )) || n=6
+  printf '%s' "$n"
+}
 local_lint_main() (
   local sha=$1 root=${GITHUB_WORKSPACE:-}
   [[ $root == /* && $sha =~ ^[0-9a-f]{40}$ && -d $root/base/.git &&
@@ -1168,7 +1178,7 @@ local_lint_main() (
     git --no-lazy-fetch -C "$root/base" cat-file -e "$have^{commit}" 2>/dev/null && { found=1; break; }
   done
   (( found )) || exit 4
-  timeout -k 1 6 git -C base fetch -q --no-tags --no-recurse-submodules --no-write-fetch-head \
+  timeout -k 1 "$(local_copy_seconds)" git -C base fetch -q --no-tags --no-recurse-submodules --no-write-fetch-head \
       --no-auto-maintenance --depth=1 --negotiation-tip="$have" "file://$root/base" "$sha" &&
     git --no-lazy-fetch -C base cat-file -e "$sha^{commit}"
 )
