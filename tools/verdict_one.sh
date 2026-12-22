@@ -86,6 +86,24 @@ comment_gate() {  # one rejection comment per 8 seconds for all the merger's slo
   if [ $(( N - L )) -ge "${OMA_COMMENT_EVERY:-8}" ]; then echo "$N" > "$G"; flock -u 6; return 0; fi
   flock -u 6; return 1
 }
+# request_rerun: the same check once more, after a fault. It needs "actions: write": the job's own token has it
+# (backlog.yml); the App token gh() prefers seems not to (22 Dec: none of a day's 1,779 fault comments says a rerun was
+# requested), so the job's token is asked first. A rerun replays the workflow file of the first run. So only faults that
+# say why ("checker produced no verdict: ...") are asked again: only a check that reads through the REST API writes
+# that; an older run ("checker produced no verdict" alone) would make the same refused Git reads. One request per
+# OMA_RERUN_EVERY seconds (45) for all the slots: faults come in waves, while GitHub limits the repository's downloads.
+request_rerun() {
+  local G=${OMA_RERUN_GATE:-/tmp/oma-rerun-gate} L N
+  [[ $RUN_ID =~ ^[0-9]+$ ]] || return 1   # a batch row: the batch checker takes its faults again itself
+  [[ ${REASON:-} == "checker produced no verdict: "* ]] || return 1
+  exec 6> "$G.lock"; flock -w 5 6 || return 1
+  L=$(cat "$G" 2>/dev/null || echo 0); N=$(date -u +%s); [[ $L =~ ^[0-9]+$ ]] || L=0
+  if (( N - L < ${OMA_RERUN_EVERY:-45} )); then flock -u 6; return 1; fi
+  echo "$N" > "$G"; flock -u 6
+  if [[ -n ${GH_TOKEN_BASE:-} && -n ${GH_BIN:-} ]] &&
+     GH_TOKEN="$GH_TOKEN_BASE" timeout 90 "$GH_BIN" api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun" >/dev/null; then return 0; fi
+  gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun" >/dev/null
+}
 # The merger (backlog.yml, tools/merger_loop.sh v2) is the only caller now; an older merger still running from before
 # tools/merger.v2 existed must not report twice, so it does nothing here.
 if [ -e base/tools/merger.v2 ] && [ -z "${MERGER_V2:-}" ]; then exit 0; fi
@@ -2153,7 +2171,7 @@ case "$VERDICT" in
     fi ;;
   *)
     # A fault is ours (a download that failed, a runner problem): re-run the same check, up to 3 attempts.
-    if [ "${RUN_ATTEMPT:-1}" -lt 3 ] && gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun" >/dev/null; then
+    if [ "${RUN_ATTEMPT:-1}" -lt 3 ] && request_rerun; then
       touch rerun.flag
       RETRY_NOTE="We requested a rerun. The request does not confirm completion."
     else
