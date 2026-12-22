@@ -148,4 +148,91 @@ done
 git -C "$D/work_3/base" fetch -q origin main; live=$(git -C "$D/work_3/base" rev-parse FETCH_HEAD); rm "$Q/landed"
 is "tree of the live main read" "$(review lint_main="$live" review_live_main="$live")" "1 $live none earlylanded"
 is "tree of a recent main" "$(review lint_main="$live" review_live_main="$other")" "0 $live -"
+
+# 9. Listed in a tree here, but on no main known to be live (landed_tip_ask): one read of that file at live main, through
+#    the exported gh wrapper. Nothing is asked for a file no tree here lists, nor twice in a review.
+cp "$D/note" "$Q/landed"; old=$recent; mkdir -p "$D/ask/base/.github"
+ask() {  # as review(), with GitHub's answer: ANSWER for proofs/p11.lean at LIVE, MAINREF for main itself
+  rm -f "$D/asked"
+  ( export D ANSWER="file proofs/p11.lean" LIVE=$other MAINREF="" REPO=o/r GITHUB_WORKSPACE="$D/ask"
+    for kv in "$@"; do case $kv in ANSWER=*|LIVE=*|MAINREF=*|MERGER_*) export "${kv?}" ;; esac; done
+    gh() { echo "$*" >> "$D/asked"; [[ $2 == "repos/o/r/contents/proofs/p11.lean?ref=$LIVE" && -n $ANSWER ]] && echo "$ANSWER"; }
+    export -f gh
+    verified_lint_main() { echo main >> "$D/asked"; [[ -n $MAINREF ]] && printf '%s\trefs/heads/main\n' "$MAINREF"; }
+    review T0="$after" review_live_main="$other" "$@" )
+}
+asked() { cat "$D/asked" 2>/dev/null | wc -l | tr -d ' '; }
+is "landed long before, live main read" "$(ask)" "1 $other none landedasked earlylanded"; is "calls" "$(asked)" 1
+is "listed by the lint's own main only" "$(rm "$Q/landed"; ask lint_main="$live")" "1 $other none landedasked earlylanded"
+is "no tree here lists it" "$(ask)" "0 $old -"; is "calls" "$(asked)" 0
+cp "$D/note" "$Q/landed"
+is "live main not read before" "$(ask review_live_main= MAINREF="$other")" "1 $other none landedasked earlylanded"; is "calls" "$(asked)" 2
+is "live main unreadable" "$(ask review_live_main=)" "0 $old -"; is "calls, once per review" "$(asked)" 1
+is "live main answers nonsense" "$(ask review_live_main= MAINREF=zz)" "0 $old -"; is "calls" "$(asked)" 1
+is "gone from live main, or refused" "$(ask ANSWER=)" "0 $old -"; is "calls, once per review" "$(asked)" 1
+is "a directory there" "$(ask ANSWER="dir proofs/p11.lean")" "0 $old -"
+is "another file" "$(ask ANSWER="file proofs/p12.lean")" "0 $old -"
+is "another commit's answer" "$(ask LIVE="$tip")" "0 $old -"
+is "during the order wait" "$(ask NOTE=later)" "1 $other none landedasked orderlanded"
+is "order only observed" "$(ask NOTE=later OMA_ORDER_MODE=observe)" "0 $old -"; is "calls" "$(asked)" 0
+for no in MODE=replace FPATH=proofs/p14.lean WRITER_ADMISSION=use MERGER_EARLY_ON_MAIN=0 MERGER_LANDED_ASK=0 MERGER_LANDED_TIP=0; do
+  is "$no" "$(ask "$no")" "0 $old -"; is "$no: calls" "$(asked)" 0
+done
+for word in off local; do
+  echo "$word" > "$D/ask/base/.github/merger-landed-tip"; is "switch $word" "$(ask)" "0 $old -"; is "calls" "$(asked)" 0
+done
+is "local still uses the note" "$(ask T0="$before")" "1 $tip none earlylanded"
+rm "$D/ask/base/.github/merger-landed-tip"; touch "$D/ask/budget_low"; is "budget low" "$(ask)" "0 $old -"; is "calls" "$(asked)" 0
+rm "$D/ask/budget_low"
+# (the intake's main is read through its own git command, tools/verdict_one.sh LINT_GIT)
+is "the lint's git command" "$(rm "$Q/landed"; cd "$D/work_3"; source "$here/tools/landed_tip.sh"; export REPO=o/r
+  gh() { echo "file proofs/p11.lean"; }; export -f gh
+  landed_tip_ask proofs/p11.lean "$other" env GIT_ALTERNATE_OBJECT_DIRECTORIES="$D/origin.git/objects" git -C "$D/part.git" "$tip" && echo "$LANDED_TIP")" "$other"
+
+# 10. "Already on main", but whose landing? (tools/verdict_one.sh, own_landing_rest) A pull request's own grouped push can
+#     land without its confirmation. Git refused or in doubt: REST answers; no answer from either: the row is kept.
+v=$here/tools/verdict_one.sh
+sed -n '/^main_graph() {/,/^}/p; /^own_landing_rest() {/,/^}/p' "$v" > "$D/own.fn"
+awk '/^      if \[ "\$MERGED" = 0 \] && \[ "\$GMRC" = 2 \]; then$/{f=1} f{print} f && /^      fi$/{exit}' "$v" > "$D/own.sh"
+grep -q '^own_landing_rest() {' "$D/own.fn" && grep -q 'own_landing_rest ||' "$D/own.sh" || { echo "FAIL: own-landing block not found"; exit 1; }
+O=$D/own; mkdir -p "$O"; git init -q -b main "$O/origin.git"; g() { git -C "$O/origin.git" -c user.name=t -c user.email=t@t "$@"; }
+git -C "$O/origin.git" config uploadpack.allowAnySHA1InWant true; git -C "$O/origin.git" config uploadpack.allowFilter true
+mkdir -p "$O/origin.git/proofs"; g commit -q --allow-empty -m start
+land() {  # $1 number, $2 file, $3 subject's prefix: a merge commit with the head as second parent; prints "<merge> <head>"
+  local h
+  g checkout -q -b "h$1"; echo "$1" > "$O/origin.git/proofs/$2"; g add proofs; g commit -q -m "contributor's own title"; h=$(g rev-parse HEAD)
+  g checkout -q main; g merge -q --no-ff -m "${3:-}p$1 (#$1)" "h$1"; echo "$(g rev-parse HEAD) $h"
+}
+read -r m7 h7 <<< "$(land 7 a.lean)"; read -r m8 h8 <<< "$(land 8 b.lean)"; read -r m9 h9 <<< "$(land 9 c.lean "[batch] ")"
+o40=$(printf '%040x' 99)
+own() {  # PR, HEAD_SHA, FPATH, then GIT=ok|refused|graph, PULL=, COMMIT=, BASE=. Prints LANDED (or -), the exit code, calls
+  ( rm -rf "$O/slot"; mkdir -p "$O/slot"; cd "$O/slot"; rm -f "$O/calls"; git clone -q "file://$O/origin.git" base 2>/dev/null
+    export PR=$1 HEAD_SHA=$2 FPATH=$3 REPO=o/r GITHUB_WORKSPACE=$O/slot O; shift 3; export GIT=ok PULL="" COMMIT="" BASE=""
+    MERGED=0 GMRC=2 MERGE_SHA="" LANDED=""; for kv in "$@"; do export "${kv?}"; done; tick() { :; }
+    [[ $GIT != refused ]] || git -C base remote set-url origin "$O/none.git"
+    gh() { echo "$2" >> "$O/calls"; case $2 in
+      repos/o/r/pulls/*) [[ -n $PULL ]] && printf '%b\n' "$PULL" ;; repos/o/r/commits/*) [[ -n $COMMIT ]] && printf '%b\n' "$COMMIT" ;;
+      "repos/o/r/compare/$HEAD_SHA...main?"*) [[ -n $BASE ]] && echo "$BASE" ;; *) false ;; esac; }
+    export -f gh; source "$D/own.fn"
+    [[ $GIT != graph ]] || main_graph() { return 1; }
+    trap 'rc=$?; echo "${LANDED:--} $MERGED $rc $(cat "$O/calls" 2>/dev/null | wc -l | tr -d " ")" >&3' EXIT
+    exec 3>&1; set +eu; source "$D/own.sh" > "$O/out" 2>&1; exit 0 )
+}
+ok="$o40 $h7\\tproofs/a.lean\\tp7 (#7)"
+is "git: own landing" "$(own 7 "$h7" proofs/a.lean)" "$m7 1 0 0"
+is "git: someone else's" "$(own 5 "$o40" proofs/a.lean)" "- 0 0 0"
+is "git: a batch job's" "$(own 9 "$h9" proofs/c.lean)" "- 0 0 0"
+for how in refused graph; do
+  is "$how, REST: own landing" "$(own 7 "$h7" proofs/a.lean GIT=$how PULL="true\\t$m7" COMMIT="$ok")" "$m7 1 0 2"
+  is "$how, REST: another pull request, same head" "$(own 5 "$h7" proofs/a.lean GIT=$how PULL="true\\t$m7" COMMIT="$ok")" "- 0 0 2"
+  is "$how, REST: someone else's" "$(own 5 "$o40" proofs/a.lean GIT=$how PULL="false\\t$o40" BASE="$m8")" "- 0 0 2"
+  is "$how, REST: a batch job's" "$(own 9 "$h9" proofs/c.lean GIT=$how PULL="true\\t$m9" COMMIT="$o40 $h9\\tproofs/c.lean\\t[batch] p9 (#9)")" "- 0 0 2"
+  is "$how, head on main, not marked merged yet: later" "$(own 7 "$h7" proofs/a.lean GIT=$how PULL="false\\t$o40" BASE="$h7")" "- 0 1 2"
+  is "$how, REST refused: later" "$(own 7 "$h7" proofs/a.lean GIT=$how)" "- 0 1 1"
+  is "$how, commit unreadable: later" "$(own 7 "$h7" proofs/a.lean GIT=$how PULL="true\\t$m7")" "- 0 1 2"
+  is "$how, compare refused: later" "$(own 7 "$h7" proofs/a.lean GIT=$how PULL="false\\t-")" "- 0 1 2"
+  is "$how, another file too: later" "$(own 7 "$h7" proofs/a.lean GIT=$how PULL="true\\t$m7" COMMIT="$o40 $h7\\tproofs/a.lean|x\\tp7 (#7)")" "- 0 1 2"
+  is "$how, another head: later" "$(own 7 "$h7" proofs/a.lean GIT=$how PULL="true\\t$m7" COMMIT="$o40 $h8\\tproofs/a.lean\\tp7 (#7)")" "- 0 1 2"
+done
+is "git: titled so, but another file: REST decides" "$(own 7 "$h7" proofs/z.lean)" "- 0 1 1"
 echo "test_landed_tip: ok"
