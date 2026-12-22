@@ -1,0 +1,211 @@
+name: pr-ingest
+# PR ledger, listing only (tools/pr_ledger.py, r15; put contract 12): every open PR's proofs/statements/reductions paths, from the
+# GraphQL listing alone (no git, no blob contents; a merged PR's blob ids only), recorded in the writer Postgres
+# (migrations 039 + 040), and the earliest open (or held: closed, vanished, merged with its blobs not yet on the site's
+# usable main) PR per path put to the site's queue (action pr_ledger_put,
+# contract in docs/pr-ledger-put.md), which the credit-at-acceptance path reads ('earlier_pr', 'pr_ledger_unknown').
+# Gated on .github/pr-ingest on main: shadow = record + put; anything else = nothing runs ('blobs' is the merger's blob
+# mode, tools/merger_intake.sh; never both). Separate from the merger: its own concurrency group, its own GraphQL
+# budget (tools/pr_ledger.py REQUESTS, POINTS_RESERVE). One run at a time, ~45 min each, re-dispatched by the `next`
+# job (the half-hourly schedule is the backstop): at once after a clean run; after a 429 / secondary limit / gitmon
+# refusal (exit 3) or the budget or points reserve (exit 4) it first waits until the GraphQL rateLimit.resetAt (at
+# least 5 min, at most 30); after read errors (exit 5) or a failure, 5 min; without migration 040 rev 10 or its grants, or on a rewound main (r15) or an unimported rewind (r16) (exit 6, after
+# invalidating the site) it does not dispatch (the schedule retries). Exit 7 (r11): an invalidate the site did not
+# acknowledge (r12: it wins over 3 to 6, so the job fails). Any mode but shadow (r11, P1-E: a stop, the step before a
+# 040 reset) runs the ledger's shutdown (r12: always an acknowledged invalidate; r13/r14: every run posts its own): the job
+# fails otherwise. The site must accept this workflow's OIDC token (pr-ingest.yml@refs/heads/main) for pr_ledger_put
+# only: the Worker change of PR-INGEST-R6.md section 4 (shadow-accept-r2 C3). Until then every put is refused (401,
+# ALERT; r13: exit 7, the job fails). r14: contract 12; roll out by docs/pr-ledger-put.md "Rollout of contract 12". r15: exit 6 also on a rewound main.
+# r17: only the receiver's 404 {"error":"accept_shadow_disabled"} counts as off (any other 404: exit 7); the shutdown
+# step has the writer store (its site exchanges are reserved).
+# r18: NO 404 is an acknowledgement (the receiver's accept_shadow_disabled 404 leaves its seed in place): exit 7, the
+# off-mode shutdown too, so run it while the site's shadow is ON. A rewind hold set mid-run stops the run (exit 6).
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pr-ingest
+  cancel-in-progress: false
+jobs:
+  ledger:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Under 55 min: the App installation token (minted below) lives 60 min and is not refreshed.
+    timeout-minutes: 54
+    permissions:
+      contents: read
+      pull-requests: read   # GH_TOKEN falls back to github.token when the App is not configured
+      id-token: write   # pr_ledger_put: the site checks this workflow's OIDC token on main (lib/ghoidc.ts, audience lefttosolve.com)
+    outputs:
+      mode: ${{ steps.switch.outputs.mode }}
+      rc: ${{ steps.run.outputs.rc }}
+      reset_at: ${{ steps.run.outputs.reset_at }}
+    env:
+      HAS_APP: ${{ secrets.OMA_APP_ID != '' }}
+    steps:
+      # No git here: GitHub answered this job's checkout with HTTP 429 (22 Dec), and the ledger stayed unseeded for hours.
+      # One GraphQL read of tools/ and the switch at this run's commit; every file is checked against its git blob id.
+      - name: Tools at this commit (no git)
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import base64, hashlib, json, os, subprocess, time
+          from pathlib import Path
+          repo, commit = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+          owner, name = repo.split('/')
+          query = """query($o:String!,$n:String!,$t:String!,$s:String!) { repository(owner:$o,name:$n) {
+            tools: object(expression:$t) { ... on Tree { entries { name type object { oid ... on Blob { text } } } } }
+            switch: object(expression:$s) { oid ... on Blob { text } } } }"""
+          def gh(args, body=None):
+              for wait in (5, 15, 30, 60, None):
+                  try:
+                      run = subprocess.run(['gh', 'api', *args], input=body, capture_output=True, text=True, timeout=45)
+                      if run.returncode == 0:
+                          return json.loads(run.stdout)
+                  except (ValueError, subprocess.TimeoutExpired):
+                      pass
+                  if wait is None:
+                      raise SystemExit('PR ledger: the tools could not be read from the GitHub API')
+                  time.sleep(wait)
+          def oid(data):
+              return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+          def write(path, blob):
+              data = (blob.get('text') or '').encode()
+              if oid(data) != blob['oid']:   # GraphQL changes some bytes in text: read the raw blob instead
+                  data = base64.b64decode(gh([f"repos/{repo}/git/blobs/{blob['oid']}"])['content'])
+              if oid(data) != blob['oid']:
+                  raise SystemExit(f'PR ledger: {path} does not match its git blob id')
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_bytes(data)
+          got = gh(['graphql', '--input', '-'], json.dumps(dict(query=query, variables=dict(
+              o=owner, n=name, t=f'{commit}:tools', s=f'{commit}:.github/pr-ingest'))))['data']['repository']
+          files = [e for e in got['tools']['entries'] if e['type'] == 'blob']
+          for entry in files:
+              write(Path('tools') / entry['name'], entry['object'])
+          if got['switch']:   # absent means off, as before
+              write(Path('.github/pr-ingest'), got['switch'])
+          print(f'PR ledger: {len(files)} tools at {commit}, no git')
+          PY
+      - name: Switch
+        id: switch
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/pr-ledger"; mkdir -p "$ROOT"; ln -sfn "$GITHUB_WORKSPACE" "$ROOT/base"
+          m=$(python3 -I -c 'import sys; sys.path.insert(0, "tools"); import pr_ingest; print(pr_ingest.mode(sys.argv[1]))' "$ROOT" 2>/dev/null) || m=off
+          echo "mode=$m" >> "$GITHUB_OUTPUT"; echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+          echo "PR ledger: .github/pr-ingest is $m$([ "$m" = shadow ] || echo ': nothing runs')"
+      # The App's installation token, read-only: its own GraphQL points (5,000+/h), not the repository's GITHUB_TOKEN.
+      - name: GitHub App token
+        id: app
+        if: steps.switch.outputs.mode == 'shadow' && env.HAS_APP == 'true'
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.OMA_APP_ID }}
+          private-key: ${{ secrets.OMA_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: read
+      # r11 (P1-E): a stopped ledger leaves the site reading unknown, acknowledged (r12: a probe, then always an
+      # invalidate: a seed in flight is voided too); the job fails (exit 7) otherwise, before anyone resets 040
+      # r17 (review P2): with the writer store, so its probe and invalidate are reserved in the hourly site count like
+      # every other site exchange (r16 had no store here: never reserved); a store that cannot be read still does not
+      # stop them (fail safe)
+      - name: Shut down (not shadow)
+        if: steps.switch.outputs.mode != 'shadow'
+        timeout-minutes: 5
+        env:
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          OMA_SITE: ${{ vars.OMA_SITE }}
+          ROOT: ${{ steps.switch.outputs.root }}
+        run: |
+          set -euo pipefail
+          command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null; } || true
+          if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX")
+            trap 'rm -f -- "$OMA_WRITER_PG_CA_FILE"' EXIT
+            printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          rc=0; python3 -I tools/pr_ledger.py "$ROOT" "$GITHUB_REPOSITORY" --main "$GITHUB_SHA" || rc=$?
+          case $rc in
+            0|2) ;;
+            *) echo "::error title=PR ledger::the site did not acknowledge the invalidate (exit $rc): it may read the last seed until it ages out (60 min); a 404 is never an acknowledgement (r18): run the shutdown while the site's shadow is on"; exit 1 ;;
+          esac
+      - name: Record and put
+        id: run
+        if: steps.switch.outputs.mode == 'shadow'
+        timeout-minutes: 50
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          OMA_SITE: ${{ vars.OMA_SITE }}
+          ROOT: ${{ steps.switch.outputs.root }}
+        run: |
+          set -euo pipefail
+          command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null; }
+          if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX")
+            trap 'rm -f -- "$OMA_WRITER_PG_CA_FILE"' EXIT
+            printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          rc=0; python3 -I tools/pr_ledger.py "$ROOT" "$GITHUB_REPOSITORY" --minutes 45 --main "$GITHUB_SHA" || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          reset=$(head -c 40 "$ROOT/pr-ledger-reset-at" 2>/dev/null | tr -cd '0-9TZ:.-' || true)
+          echo "reset_at=$reset" >> "$GITHUB_OUTPUT"
+          case $rc in
+            0) ;;
+            3) echo "::warning title=PR ledger::GitHub limited the listing (429, secondary limit or gitmon): the next run waits" ;;
+            4) echo "::warning title=PR ledger::request budget or GraphQL points reserve reached: the next run waits for the reset" ;;
+            5) echo "::warning title=PR ledger::5 failed cycles in a row: the next run waits 5 min" ;;
+            6) echo "::error title=PR ledger::migration 040 is not applied: nothing runs"; exit 1 ;;
+            7) echo "::error title=PR ledger::the site did not acknowledge an invalidate: it may read the last seed until it ages out"; exit 1 ;;
+            *) echo "::error title=PR ledger::stopped (exit $rc)"; exit 1 ;;
+          esac
+  next:
+    needs: ledger
+    # An empty mode: the job failed before it read the switch. Run again; the next run reads the switch itself.
+    if: ${{ !cancelled() && (needs.ledger.outputs.mode == 'shadow' || needs.ledger.outputs.mode == '') && needs.ledger.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: write    # the next run (workflow_dispatch)
+    steps:
+      - name: Next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RC: ${{ needs.ledger.outputs.rc }}
+          RESET_AT: ${{ needs.ledger.outputs.reset_at }}
+        run: |
+          set -euo pipefail
+          wait=0
+          case "$RC" in
+            0) ;;
+            3|4)   # limited or over budget: until the GraphQL points reset, at least 5 min, at most 30
+              wait=300
+              if [[ -n "$RESET_AT" ]] && reset=$(date -u -d "$RESET_AT" +%s 2>/dev/null); then
+                left=$(( reset - $(date -u +%s) + 30 ))
+                if (( left > wait )); then wait=$left; fi
+              fi
+              if (( wait > 1800 )); then wait=1800; fi ;;
+            6) echo "PR ledger: migration 040 missing: no dispatch (the schedule retries)"; exit 0 ;;
+            *) wait=300 ;;   # read errors, a failure, a timeout (no rc): no tight loop of runs
+          esac
+          echo "PR ledger: next run in ${wait}s (exit '${RC}')"
+          sleep "$wait"
+          # One HTTP 500 here (21 Dec 18:12Z) ended the chain, and the schedule started only two runs in the next 18 h.
+          for pause in 15 60 180 300 0; do
+            if gh workflow run pr-ingest.yml --ref main -R "$GITHUB_REPOSITORY"; then exit 0; fi
+            sleep "$pause"
+          done
+          echo "::error title=PR ledger::the next run was not dispatched in 5 tries (only the schedule can start one)"
+          exit 1

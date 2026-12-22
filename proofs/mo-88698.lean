@@ -1,199 +1,170 @@
 import OMAStatements.S_mo_88698
 
 open OMA.S_mo_88698
-open scoped BigOperators NNReal
+open Set
+open scoped BigOperators
 
 namespace OMA.P_mo_88698
 
-variable {J V X : Type*} [AddCommGroup V] [Module ℝ V]
-
-private theorem extreme_iff_rigid
+lemma extreme_criterion {J V : Type*} [AddCommGroup V] [Module ℝ V]
     (row : J → V →ₗ[ℝ] ℝ) (bound : J → ℝ) (u : V)
     (hu : u ∈ feasible row bound) :
-    u ∈ Set.extremePoints ℝ (feasible row bound) ↔
+    u ∈ extremePoints ℝ (feasible row bound) ↔
       ∀ w : V, (∀ j, |row j w| ≤ bound j - row j u) → w = 0 := by
   constructor
   · intro he w hw
-    have hp : u + w ∈ feasible row bound := by
+    have hplus : u + w ∈ feasible row bound := by
       intro j
+      have h := (abs_le.mp (hw j)).2
+      change row j (u + w) ≤ bound j
       rw [map_add]
-      linarith [(abs_le.mp (hw j)).2]
-    have hm : u - w ∈ feasible row bound := by
+      linarith
+    have hminus : u - w ∈ feasible row bound := by
       intro j
+      have h := (abs_le.mp (hw j)).1
+      change row j (u - w) ≤ bound j
       rw [map_sub]
-      linarith [(abs_le.mp (hw j)).1]
-    have hs : u ∈ openSegment ℝ (u + w) (u - w) := by
-      refine ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, ?_⟩
-      module
-    have heq := (mem_extremePoints_iff_left.mp he).2 (u + w) hp (u - w) hm hs
-    exact add_left_cancel (show u + w = u + 0 by simpa using heq)
-  · intro hrigid
-    refine mem_extremePoints_iff_left.mpr ⟨hu, ?_⟩
-    rintro v hv w hw ⟨a, b, ha, hb, hab, heq⟩
-    let t := min a b
-    have ht : 0 < t := lt_min ha hb
-    have hta : t ≤ a := min_le_left _ _
-    have htb : t ≤ b := min_le_right _ _
-    have hzero : t • (v - w) = 0 := by
-      apply hrigid
+      linarith
+    have h := he.2 hplus hminus (mem_openSegment_add_sub (𝕜 := ℝ) u w)
+    exact add_left_cancel (h.trans (add_zero u).symm)
+  · intro hw
+    refine ⟨hu, ?_⟩
+    intro v hv z hz hs
+    obtain ⟨a,b,ha,hb,hab,e⟩ := hs
+    let w := (a*b) • (v-z)
+    have hzero : w = 0 := hw w (by
       intro j
-      have hV : row j v ≤ bound j := hv j
-      have hW : row j w ≤ bound j := hw j
-      have hmap : row j u = a * row j v + b * row j w := by
-        rw [← heq, map_add, map_smul, map_smul]
-        rfl
-      have hsum := congrArg (fun x : ℝ => x * bound j) hab
+      have h_v : row j v ≤ bound j := hv j
+      have h_z : row j z ≤ bound j := hz j
+      have he := congrArg (row j) e
+      simp only [map_add, map_smul, smul_eq_mul] at he
+      have h1 : 0 ≤ a + a*b := by positivity
+      have h2 : 0 ≤ b - a*b := by nlinarith [mul_nonneg hb.le (show 0 ≤ 1-a by linarith)]
+      have h3 : 0 ≤ a - a*b := by nlinarith [mul_nonneg ha.le (show 0 ≤ 1-b by linarith)]
+      have h4 : 0 ≤ b + a*b := by positivity
+      change |row j ((a*b) • (v-z))| ≤ _
       rw [map_smul, map_sub, smul_eq_mul, abs_le]
+      have habb : (a+b) * bound j = bound j := by rw [hab, one_mul]
       constructor
-      · nlinarith [mul_nonneg (sub_nonneg.mpr hta) (sub_nonneg.mpr hV),
-          mul_nonneg (add_nonneg hb.le ht.le) (sub_nonneg.mpr hW), hsum]
-      · nlinarith [mul_nonneg (add_nonneg ha.le ht.le) (sub_nonneg.mpr hV),
-          mul_nonneg (sub_nonneg.mpr htb) (sub_nonneg.mpr hW), hsum]
-    have hvw : v = w := sub_eq_zero.mp ((smul_eq_zero.mp hzero).resolve_left ht.ne')
+      · nlinarith only [he, habb, mul_nonneg h3 (sub_nonneg.mpr h_v), mul_nonneg h4 (sub_nonneg.mpr h_z)]
+      · nlinarith only [he, habb, mul_nonneg h1 (sub_nonneg.mpr h_v), mul_nonneg h2 (sub_nonneg.mpr h_z)])
+    have hvz : v = z := by
+      change (a*b) • (v-z) = 0 at hzero
+      exact sub_eq_zero.mp ((smul_eq_zero.mp hzero).resolve_left (mul_pos ha hb).ne')
+    subst z
+    rw [← add_smul, hab, one_smul] at e
+    exact e
+
+lemma coeff_formula {n : ℕ} (f : Record n →L[ℝ] ℝ) (p : Record n) :
+    f p = (∑ i : Fin n, p.1 i * f (Pi.single i 1, 0)) + p.2 * f (0,1) := by
+  classical
+  let g : Coordinates n →ₗ[ℝ] ℝ := f.toLinearMap.comp (LinearMap.inl ℝ (Coordinates n) ℝ)
+  have hg : g p.1 = ∑ i : Fin n, p.1 i * f (Pi.single i 1, 0) := by
     calc
-      v = (a + b) • v := by rw [hab, one_smul]
-      _ = a • v + b • w := by rw [← hvw, add_smul]
-      _ = u := heq
-
-private theorem closure_nonneg {n : ℕ} {S : Set (Record n)}
-    (f : Record n →L[ℝ] ℝ) (hf : ∀ p ∈ S, 0 ≤ f p)
-    (p : Record n) (hp : p ∈ closure (PointedCone.hull ℝ S : Set (Record n))) :
-    0 ≤ f p := by
-  refine (closure_minimal ?_ (isClosed_le continuous_const f.continuous)) hp
-  intro q hq
-  change q ∈ Submodule.span ℝ≥0 S at hq
-  change 0 ≤ f q
-  induction hq using Submodule.span_induction with
-  | mem x hx => exact hf x hx
-  | zero => simp
-  | add x y _ _ hx hy => simpa only [map_add] using add_nonneg hx hy
-  | smul a x _ hx =>
-    change 0 ≤ f ((a : ℝ) • x)
-    rw [map_smul, smul_eq_mul]
-    exact mul_nonneg a.property hx
-
-private theorem separating_nonneg {n : ℕ} {S : Set (Record n)} {p : Record n}
-    (hp : p ∉ closure (PointedCone.hull ℝ S : Set (Record n))) :
-    ∃ f : Record n →L[ℝ] ℝ, f p < 0 ∧ ∀ q ∈ S, 0 ≤ f q := by
-  let K := PointedCone.hull ℝ S
-  obtain ⟨f, α, hfp, hsep⟩ :=
-    geometric_hahn_banach_point_closed K.convex.closure isClosed_closure hp
-  have hα : α < 0 := by simpa using hsep 0 (subset_closure (zero_mem K))
-  refine ⟨f, hfp.trans hα, fun q hq => ?_⟩
-  by_contra! hneg
-  let r : ℝ≥0 := ⟨(α - 1) / f q, div_nonneg_of_nonpos (by linarith) hneg.le⟩
-  have hqK : q ∈ K := Submodule.subset_span hq
-  have hbound := hsep (r • q) (subset_closure (Submodule.smul_mem K r hqK))
-  have hvalue : f (r • q) = α - 1 := by
-    change f ((r : ℝ) • q) = _
-    rw [map_smul, smul_eq_mul]
-    exact div_mul_cancel₀ _ hneg.ne
-  linarith
-
-private theorem record_linear {n : ℕ} (f : Record n →L[ℝ] ℝ) (p : Record n) :
-    f p = (∑ i, f (Pi.single i 1, 0) * p.1 i) + p.2 * f (0, 1) := by
-  classical
-  have heq : p = (∑ i, p.1 i • (Pi.single i (1 : ℝ), (0 : ℝ))) + p.2 • (0, 1) := by
-    apply Prod.ext
-    · ext j
-      simp [Prod.fst_sum, Finset.sum_apply, Pi.single_apply]
-    · simp [Prod.snd_sum]
-  conv_lhs => rw [heq]
-  simp only [map_add, map_sum, map_smul, smul_eq_mul]
-  simp only [mul_comm]
-
-private theorem certificates_iff_rigid (row : J → V →ₗ[ℝ] ℝ)
-    (slack : J → ℝ) (hs : ∀ j, 0 ≤ slack j) (ev : X → V →ₗ[ℝ] ℝ)
-    (hsep : ∀ w, (∀ x, ev x w = 0) → w = 0) :
-    (∀ (x : X) (n : ℕ) (tests : Fin n → V),
-      ((fun i => ev x (tests i)), 0) ∈
-        closure (PointedCone.hull ℝ (records row slack tests) : Set (Record n))) ↔
-      ∀ w : V, (∀ j, |row j w| ≤ slack j) → w = 0 := by
-  classical
-  constructor
-  · intro hc w hw
-    apply hsep
-    intro x
-    have hsign (s : ℝ) (hsign : s = 1 ∨ s = -1) : 0 ≤ -(s * ev x w) := by
-      let f : Record 1 →L[ℝ] ℝ :=
-        { toFun := fun p => p.2 - s * p.1 0
-          map_add' := by
-            intro p q
-            change p.2 + q.2 - s * (p.1 0 + q.1 0) = _
-            change _ = (p.2 - s * p.1 0) + (q.2 - s * q.1 0)
-            ring
-          map_smul' := by
-            intro c p
-            change c * p.2 - s * (c * p.1 0) = c * (p.2 - s * p.1 0)
-            ring
-          cont := continuous_snd.sub (continuous_const.mul ((continuous_apply 0).comp continuous_fst)) }
-      have hp : ∀ p ∈ records row slack (fun _ : Fin 1 => w), 0 ≤ f p := by
-        intro p hp
-        rcases Set.mem_insert_iff.mp hp with rfl | ⟨j, heq | heq⟩
-        · change 0 ≤ 1 - s * 0
+      g p.1 = g (∑ i : Fin n, Pi.single i (p.1 i)) := by rw [Finset.univ_sum_single]
+      _ = ∑ i : Fin n, p.1 i * f (Pi.single i 1, 0) := by
+        rw [map_sum]
+        apply Finset.sum_congr rfl
+        intro i hi
+        have h : Pi.single i (p.1 i) = p.1 i • (Pi.single i 1 : Coordinates n) := by
+          rw [← Pi.single_smul]
           simp
-        · subst p
-          change 0 ≤ slack j - s * row j w
-          rcases hsign with rfl | rfl <;>
-            linarith [(abs_le.mp (hw j)).1, (abs_le.mp (hw j)).2]
-        · subst p
-          change 0 ≤ slack j - s * (-row j w)
-          rcases hsign with rfl | rfl <;>
-            linarith [(abs_le.mp (hw j)).1, (abs_le.mp (hw j)).2]
-      simpa only [f, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
-        zero_sub] using closure_nonneg f hp _ (hc x 1 (fun _ => w))
-    linarith [hsign 1 (Or.inl rfl), hsign (-1) (Or.inr rfl)]
-  · intro hrigid x n tests
-    by_contra hfail
-    obtain ⟨f, hf, hn⟩ := separating_nonneg hfail
-    let cost : ℝ := f (0, 1)
-    let w : V := ∑ i, f (Pi.single i 1, 0) • tests i
-    have hcost : 0 ≤ cost := hn _ (Set.mem_insert _ _)
-    have hrow (j : J) : row j w = ∑ i, f (Pi.single i 1, 0) * row j (tests i) := by
-      simp [w, map_sum, map_smul, smul_eq_mul]
-    have hev : f ((fun i => ev x (tests i)), 0) = ev x w := by
-      rw [record_linear]
-      simp [w, map_sum, map_smul, smul_eq_mul]
-    have hbound (j : J) : |row j w| ≤ cost * slack j := by
-      have hpos := hn ((fun i => row j (tests i)), slack j)
-        (Set.mem_insert_of_mem _ ⟨j, Or.inl rfl⟩)
-      have hneg := hn ((fun i => -row j (tests i)), slack j)
-        (Set.mem_insert_of_mem _ ⟨j, Or.inr rfl⟩)
-      rw [record_linear] at hpos hneg
-      change 0 ≤ (∑ i, f (Pi.single i 1, 0) * row j (tests i)) + slack j * cost at hpos
-      change 0 ≤ (∑ i, f (Pi.single i 1, 0) * -row j (tests i)) + slack j * cost at hneg
-      simp only [mul_neg, Finset.sum_neg_distrib, ← hrow j] at hpos hneg
-      rw [abs_le]
-      constructor <;> linarith [mul_comm (slack j) cost]
-    have hcostAdd : 0 < cost + 1 := by linarith
-    let c : ℝ := (cost + 1)⁻¹
-    have hc : 0 < c := inv_pos.mpr hcostAdd
-    have hzero : c • w = 0 := by
-      apply hrigid
-      intro j
-      rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos hc]
-      calc
-        c * |row j w| ≤ c * (cost * slack j) := mul_le_mul_of_nonneg_left (hbound j) hc.le
-        _ ≤ c * ((cost + 1) * slack j) := by
-          exact mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_right (by linarith) (hs j)) hc.le
-        _ = slack j := by
-          rw [← mul_assoc, show c * (cost + 1) = 1 from inv_mul_cancel₀ hcostAdd.ne', one_mul]
-    have hw : w = 0 := (smul_eq_zero.mp hzero).resolve_left hc.ne'
-    rw [hev, hw, map_zero] at hf
-    exact (lt_irrefl _ hf)
+        rw [h, map_smul]
+        rfl
+  have hp : (p.1,0) + p.2 • (0,1) = p := by ext <;> simp
+  calc
+    f p = f ((p.1,0) + p.2 • (0,1)) := congrArg f hp.symm
+    _ = g p.1 + p.2 * f (0,1) := by rw [map_add, map_smul]; rfl
+    _ = _ := by rw [hg]
+
+lemma closure_nonneg {n : ℕ} {s : Set (Record n)} (f : Record n →ₗ[ℝ] ℝ)
+    (hf : ∀ p ∈ s, 0 ≤ f p) {p : Record n}
+    (hp : p ∈ closure (PointedCone.hull ℝ s : Set (Record n))) : 0 ≤ f p := by
+  let C := (PointedCone.positive ℝ ℝ).comap f
+  have hsub : PointedCone.hull ℝ s ≤ C := Submodule.span_le.mpr hf
+  have hclosed : IsClosed {p : Record n | 0 ≤ f p} :=
+    isClosed_le continuous_const f.continuous_of_finiteDimensional
+  exact (closure_minimal (fun p hp => hsub hp) hclosed) hp
 
 end OMA.P_mo_88698
 
+open OMA.P_mo_88698
+
 theorem OMA.solution : type_of% @OMA.S_mo_88698.main := by
-  intro d m Ω hopen horigin a b u row bound hu
-  rw [OMA.P_mo_88698.extreme_iff_rigid row bound u hu]
-  symm
-  apply OMA.P_mo_88698.certificates_iff_rigid row (fun j => bound j - row j u)
-  · exact fun j => sub_nonneg.mpr (hu j)
-  · intro w hw
+  classical
+  intro d m Ω ho h0 a b u row bound hu
+  rw [extreme_criterion row bound u hu]
+  constructor
+  · intro he x n tests
+    by_contra h
+    let s := records row (fun j => bound j - row j u) tests
+    let C : ProperCone ℝ (Record n) :=
+      ⟨(PointedCone.hull ℝ s).closure, isClosed_closure⟩
+    let p : Record n := ((fun i => evaluate x (tests i)), 0)
+    obtain ⟨f, hf, hneg⟩ := C.hyperplane_separation_point (x₀ := p) h
+    have hs : ∀ q ∈ s, 0 ≤ f q := fun q hq =>
+      hf q (subset_closure (PointedCone.subset_hull hq))
+    let c := f (0,1)
+    have hc : 0 ≤ c := hs _ (Set.mem_insert _ _)
+    let w : Normalized Ω := ∑ i : Fin n, f (Pi.single i 1, 0) • tests i
+    have hw : ∀ j, |row j w| ≤ c * (bound j - row j u) := by
+      intro j
+      have hp := hs ((fun i => row j (tests i)), bound j - row j u)
+        (Set.mem_insert_of_mem _ ⟨j, Or.inl rfl⟩)
+      have hm := hs ((fun i => -row j (tests i)), bound j - row j u)
+        (Set.mem_insert_of_mem _ ⟨j, Or.inr rfl⟩)
+      rw [coeff_formula] at hp hm
+      simp only at hp hm
+      have heq : row j w = ∑ i : Fin n, row j (tests i) * f (Pi.single i 1,0) := by
+        simp [w, map_sum, mul_comm]
+      have hn : (∑ i : Fin n, -row j (tests i) * f (Pi.single i 1,0)) = -row j w := by
+        rw [heq, ← Finset.sum_neg_distrib]
+        simp
+      rw [hn] at hm
+      rw [abs_le]
+      constructor <;> dsimp [c] <;> linarith
+    have hw0 : (1+c)⁻¹ • w = 0 := he _ (by
+      intro j
+      have hsl : 0 ≤ bound j - row j u := sub_nonneg.mpr (hu j)
+      have hc1 : 0 < 1+c := by linarith
+      rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.mpr hc1)]
+      rw [inv_mul_le_iff₀ hc1]
+      exact (hw j).trans (by nlinarith))
+    have hz : w = 0 := (smul_eq_zero.mp hw0).resolve_left (inv_ne_zero (by linarith))
+    have ev : evaluate x w = ∑ i : Fin n, evaluate x (tests i) * f (Pi.single i 1,0) := by
+      simp [w, map_sum, mul_comm]
+    rw [hz, map_zero] at ev
+    rw [coeff_formula] at hneg
+    simp [p, ← ev] at hneg
+  · intro h w hw
     apply Subtype.ext
-    funext x
-    by_cases hx : x ∈ Ω
-    · exact hw ⟨x, hx⟩
-    · exact w.property.2.1 x hx
+    funext y
+    by_cases hy : y ∈ Ω
+    · let x : Ω := ⟨y,hy⟩
+      have hp := h x 1 (fun _ => w)
+      let f : Record 1 →ₗ[ℝ] ℝ :=
+        LinearMap.snd ℝ (Coordinates 1) ℝ -
+          (LinearMap.proj (R := ℝ) (0 : Fin 1)).comp (LinearMap.fst ℝ (Coordinates 1) ℝ)
+      let g : Record 1 →ₗ[ℝ] ℝ :=
+        LinearMap.snd ℝ (Coordinates 1) ℝ +
+          (LinearMap.proj (R := ℝ) (0 : Fin 1)).comp (LinearMap.fst ℝ (Coordinates 1) ℝ)
+      have hf : ∀ p ∈ records row (fun j => bound j - row j u) (fun _ : Fin 1 => w), 0 ≤ f p := by
+        rintro p (rfl | ⟨j, rfl | rfl⟩)
+        · simp [f]
+        · simpa [f, sub_nonneg] using (abs_le.mp (hw j)).2
+        · simp [f]; linarith [(abs_le.mp (hw j)).1]
+      have hg : ∀ p ∈ records row (fun j => bound j - row j u) (fun _ : Fin 1 => w), 0 ≤ g p := by
+        rintro p (rfl | ⟨j, rfl | rfl⟩)
+        · simp [g]
+        · simp [g]; linarith [(abs_le.mp (hw j)).1]
+        · simpa [g, sub_eq_add_neg, add_comm, sub_nonneg] using
+            sub_nonneg.mpr (abs_le.mp (hw j)).2
+      have hF := closure_nonneg f hf hp
+      have hG := closure_nonneg g hg hp
+      change 0 ≤ 0 - evaluate x w at hF
+      change 0 ≤ 0 + evaluate x w at hG
+      change w.val y = 0
+      change 0 ≤ 0 - w.val y at hF
+      change 0 ≤ 0 + w.val y at hG
+      linarith
+    · exact w.property.2.1 y hy

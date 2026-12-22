@@ -12,13 +12,8 @@ On the other side, `2^(n H(λ)/log 2) = exp(n H(λ)) = λ^(-t) (1-λ)^(-(n-t))`,
 `n(1 - λ) = n - t`. (For `t = 0` both sides are `1`.)
 -/
 
-namespace OMA.P91039
-
-theorem main' : ∀ n t : ℕ, 2 * t ≤ n →
-    (∑ i ∈ Finset.range (t + 1), (n.choose i : ℝ)) ≤
-      (2 : ℝ) ^ ((n : ℝ) * (Real.binEntropy ((t : ℝ) / n) / Real.log 2)) := by
+theorem OMA.solution : type_of% @OMA.S_mo_91039.main := by
   intro n t hnt
-  have hlog2 : Real.log 2 ≠ 0 := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne'
   have hR : (2 : ℝ) ^ ((n : ℝ) * (Real.binEntropy ((t : ℝ) / n) / Real.log 2)) =
       Real.exp (n * Real.binEntropy ((t : ℝ) / n)) := by
     rw [Real.rpow_def_of_pos (by norm_num)]
@@ -77,7 +72,3 @@ theorem main' : ∀ n t : ℕ, 2 * t ≤ n →
       Real.exp_log (inv_pos.2 hl1), mul_inv, inv_pow, inv_pow]
   rw [hexp, ← one_div, le_div_iff₀ hpos]
   exact hsum
-
-end OMA.P91039
-
-theorem OMA.solution : type_of% @OMA.S_mo_91039.main := OMA.P91039.main'

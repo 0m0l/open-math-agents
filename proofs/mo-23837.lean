@@ -1,209 +1,164 @@
 import OMAStatements.S_mo_23837
 
-namespace OMA.S_mo_23837
-
+open OMA.S_mo_23837
 open scoped BigOperators
 
-private def origin : Cell := (7, 9)
-private def left : Cell := (0, 7)
-private def right : Cell := (4, 9)
+namespace OMA.P_mo_23837
 
-private def vacancies : List Cell :=
-  [(0, 7), (0, 9), (1, 8), (2, 4), (3, 2), (4, 9), (6, 4), (6, 5), (7, 0), (9, 2)]
+def board (kind : PairKind) (p : Cell) : Color :=
+  if scanIndex p ∈ [2,14,27,29,42,49,50,66,77,98] then .empty
+  else if scanIndex p < 50 ∨ scanIndex p = 82 then
+    match kind with | .greenGreen => .green | _ => .red
+  else match kind with | .greenGreen => .red | _ => .green
 
-/-- The lower half has a single red agent. Reversing colors treats green pairs. -/
-private def start (flip : Bool) (p : Cell) : Color :=
-  if p ∈ vacancies then .empty
-  else if p = origin ∨ p.1.val < 5 then (if flip then .green else .red)
-  else if flip then .red else .green
+def src : Cell := (8,2)
+def dst₁ : Cell := (1,4)
+def dst₂ : Cell := (4,9)
 
-private def leftEnd (flip : Bool) : Board := relocate (start flip) origin left
-private def rightEnd (flip : Bool) : Board := relocate (start flip) origin right
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 10000 in
+theorem board_balanced (kind : PairKind) : Balanced (board kind) := by
+  cases kind <;> decide
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 50000 in
-private theorem startBalanced (flip : Bool) : Balanced (start flip) := by
-  cases flip <;> decide +kernel
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 10000 in
+theorem moves (k : ℕ) (hk : k = 1 ∨ k = 2) (kind : PairKind) :
+    CanMove k (board kind) src dst₁ ∧ CanMove k (board kind) src dst₂ ∧
+    (∀ p, scanIndex p < scanIndex src → Happy k (board kind) p) ∧
+    Stable k (relocate (board kind) src dst₁) ∧
+    Stable k (relocate (board kind) src dst₂) := by
+  unfold CanMove
+  rcases hk with rfl | rfl <;> cases kind <;> decide
 
-private theorem leftEmpty (flip : Bool) : start flip left = .empty := by
-  cases flip <;> decide +kernel
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 10000 in
+theorem pairs_differ (kind : PairKind) :
+    neighborPairs kind (relocate (board kind) src dst₁) ≠
+    neighborPairs kind (relocate (board kind) src dst₂) := by
+  cases kind <;> decide
 
-private theorem rightEmpty (flip : Bool) : start flip right = .empty := by
-  cases flip <;> decide +kernel
+theorem witness (k : ℕ) (hk : k = 1 ∨ k = 2) (kind : PairKind) :
+    ∃ b t u, Balanced b ∧ Terminal k b t ∧ Terminal k b u ∧
+      neighborPairs kind t ≠ neighborPairs kind u := by
+  obtain ⟨h₁, h₂, hp, hs₁, hs₂⟩ := moves k hk kind
+  refine ⟨board kind, relocate (board kind) src dst₁,
+    relocate (board kind) src dst₂, board_balanced kind, ⟨?_, hs₁⟩,
+    ⟨?_, hs₂⟩, pairs_differ kind⟩
+  · exact Relation.ReflTransGen.single ⟨src, dst₁, h₁, rfl,
+      fun p h q hm => hm.1 (hp p h)⟩
+  · exact Relation.ReflTransGen.single ⟨src, dst₂, h₂, rfl,
+      fun p h q hm => hm.1 (hp p h)⟩
 
-private theorem originUnhappy (k : ℕ) (hk : k = 1 ∨ k = 2) (flip : Bool) :
-    ¬ Happy k (start flip) origin := by
-  rcases hk with rfl | rfl <;> cases flip <;> decide +kernel
+theorem count_relocate (b : Board) (s d : Cell) (c : Color) :
+    colorCount (relocate b s d) c = colorCount b c := by
+  unfold colorCount relocate
+  exact Equiv.sum_comp (Equiv.swap s d) (fun p => if b p = c then 1 else 0)
 
-private theorem happyMono {b : Board} {p : Cell} {k : ℕ}
-    (h : Happy 1 b p) (hk : 1 ≤ k) : Happy k b p :=
-  h.imp_right (fun hle => hle.trans (Nat.mul_le_mul_right _ hk))
+theorem balanced_move (k : ℕ) (b t : Board) (hb : Balanced b) (hm : Move k b t) :
+    Balanced t := by
+  obtain ⟨s, d, _, rfl, _⟩ := hm
+  simpa only [Balanced, count_relocate] using hb
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 50000 in
-private theorem leftStableAtOne (flip : Bool) : Stable 1 (leftEnd flip) := by
-  cases flip <;> decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 50000 in
-private theorem rightStableAtOne (flip : Bool) : Stable 1 (rightEnd flip) := by
-  cases flip <;> decide +kernel
-
-private theorem leftStable (k : ℕ) (hk : k = 1 ∨ k = 2) (flip : Bool) :
-    Stable k (leftEnd flip) :=
-  fun p => happyMono (leftStableAtOne flip p) (by omega)
-
-private theorem rightStable (k : ℕ) (hk : k = 1 ∨ k = 2) (flip : Bool) :
-    Stable k (rightEnd flip) :=
-  fun p => happyMono (rightStableAtOne flip p) (by omega)
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 50000 in
-private theorem otherAgentsHappyAtOne (flip : Bool) :
-    ∀ p : Cell, p ≠ origin → Happy 1 (start flip) p := by
-  cases flip <;> decide +kernel
-
-private theorem otherAgentsHappy (k : ℕ) (hk : k = 1 ∨ k = 2) (flip : Bool)
-    (p : Cell) (hp : p ≠ origin) : Happy k (start flip) p :=
-  happyMono (otherAgentsHappyAtOne flip p hp) (by omega)
-
-private theorem noEarlierMove (k : ℕ) (hk : k = 1 ∨ k = 2) (flip : Bool)
-    (p : Cell) (hp : scanIndex p < scanIndex origin) (q : Cell) :
-    ¬ CanMove k (start flip) p q := by
-  have hp' : p ≠ origin := fun h => (Nat.lt_irrefl _) (h ▸ hp)
-  exact fun hm => hm.1 (otherAgentsHappy k hk flip p hp')
-
-private theorem leftTerminal (k : ℕ) (hk : k = 1 ∨ k = 2) (flip : Bool) :
-    Terminal k (start flip) (leftEnd flip) :=
-  ⟨Relation.ReflTransGen.single
-    ⟨origin, left, ⟨originUnhappy k hk flip, leftEmpty flip, leftStable k hk flip left⟩,
-      rfl, noEarlierMove k hk flip⟩,
-    leftStable k hk flip⟩
-
-private theorem rightTerminal (k : ℕ) (hk : k = 1 ∨ k = 2) (flip : Bool) :
-    Terminal k (start flip) (rightEnd flip) :=
-  ⟨Relation.ReflTransGen.single
-    ⟨origin, right, ⟨originUnhappy k hk flip, rightEmpty flip, rightStable k hk flip right⟩,
-      rfl, noEarlierMove k hk flip⟩,
-    rightStable k hk flip⟩
-
-private def flipFor : PairKind → Bool
-  | .greenGreen => true
-  | _ => false
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 50000 in
-private theorem countsDiffer (kind : PairKind) :
-    neighborPairs kind (leftEnd (flipFor kind)) ≠
-      neighborPairs kind (rightEnd (flipFor kind)) := by
-  cases kind <;> decide +kernel
-
-private theorem movePreserves (k : ℕ) {b t : Board} (h : Move k b t) :
-    ∀ color, colorCount t color = colorCount b color := by
-  obtain ⟨p, q, _, rfl, _⟩ := h
-  intro color
-  exact Equiv.sum_comp (Equiv.swap p q) (fun c => if b c = color then 1 else 0)
-
-private theorem terminalPreserves (k : ℕ) {b t : Board} (hb : Balanced b)
-    (h : Terminal k b t) : Balanced t := by
-  have hpath := h.1
-  clear h
-  induction hpath with
+theorem preserved (k : ℕ) (b t : Board) (hb : Balanced b) (ht : Terminal k b t) :
+    Balanced t := by
+  have hr := ht.1
+  clear ht
+  induction hr with
   | refl => exact hb
-  | tail _ hstep ih =>
-    unfold Balanced at ih ⊢
-    simp only [movePreserves k hstep]
-    exact ih
+  | tail _ hm ih => exact balanced_move _ _ _ ih hm
 
-private noncomputable def selectOutcome {α β : Type} (valid : α → β → Prop)
-    (a : α) : Option β :=
-  @dite (Option β) (∃ b, valid a b) (Classical.propDecidable _)
-    (fun h => some (Classical.choose h)) (fun _ => none)
+theorem selections_aux {X : Type} (bal : X → Prop) (term : X → X → Prop)
+    (pairs : X → ℕ) (n : ℕ) (hnat : 0 < n)
+    (starts : (X → Option X) → Finset X)
+    (hstarts : ∀ f x, x ∈ starts f ↔ bal x ∧ (f x).isSome)
+    (b t u : X) (hb : bal b) (ht : term b t) (hu : term b u)
+    (hd : pairs t ≠ pairs u) :
+    ∃ f g : X → Option X,
+      (∀ x, match f x with | some v => term x v | none => ¬ ∃ v, term x v) ∧
+      (∀ x, match g x with | some v => term x v | none => ¬ ∃ v, term x v) ∧
+      starts f = starts g ∧ (starts f).Nonempty ∧
+      ((∑ x ∈ starts f, ((f x).map pairs).getD 0 : ℕ) : ℚ) /
+          ((starts f).card * n : ℚ) ≠
+      ((∑ x ∈ starts g, ((g x).map pairs).getD 0 : ℕ) : ℚ) /
+          ((starts g).card * n : ℚ) := by
+  classical
+  let h : X → Option X := fun x =>
+    if hx : ∃ v, term x v then some (Classical.choose hx) else none
+  have hh : ∀ x, match h x with | some v => term x v | none => ¬ ∃ v, term x v := by
+    intro x
+    by_cases hx : ∃ v, term x v
+    · simpa [h, hx] using Classical.choose_spec hx
+    · simp [h, hx]
+  let f : X → Option X := fun x => if x = b then some t else h x
+  let g : X → Option X := fun x => if x = b then some u else h x
+  have hf : ∀ x, match f x with | some v => term x v | none => ¬ ∃ v, term x v := by
+    intro x
+    by_cases he : x = b
+    · subst x
+      simpa [f] using ht
+    · simpa [f, he] using hh x
+  have hg : ∀ x, match g x with | some v => term x v | none => ¬ ∃ v, term x v := by
+    intro x
+    by_cases he : x = b
+    · subst x
+      simpa [g] using hu
+    · simpa [g, he] using hh x
+  have hc : starts f = starts g := by
+    apply Finset.ext
+    intro x
+    rw [hstarts, hstarts]
+    by_cases he : x = b <;> simp [f, g, he]
+  have hm : b ∈ starts f := by rw [hstarts]; simp [f, hb]
+  have hn : (starts f).Nonempty := ⟨b, hm⟩
+  refine ⟨f, g, hf, hg, hc, hn, ?_⟩
+  let F : X → ℕ := fun x => ((f x).map pairs).getD 0
+  let G : X → ℕ := fun x => ((g x).map pairs).getD 0
+  have hs : (∑ x ∈ (starts f).erase b, F x) =
+      ∑ x ∈ (starts f).erase b, G x := by
+    apply Finset.sum_congr rfl
+    intro x hx
+    have he := (Finset.mem_erase.mp hx).1
+    simp [F, G, f, g, he]
+  have hcard : 0 < (starts f).card := Finset.card_pos.mpr hn
+  have hden : ((starts f).card : ℚ) * (n : ℚ) ≠ 0 := by positivity
+  have hft : F b = pairs t := by simp [F, f]
+  have hgu : G b = pairs u := by simp [G, g]
+  intro he
+  change ((∑ x ∈ starts f, F x : ℕ) : ℚ) / ((starts f).card * n : ℚ) =
+    ((∑ x ∈ starts g, G x : ℕ) : ℚ) / ((starts g).card * n : ℚ) at he
+  rw [← hc, div_left_inj' hden] at he
+  have he' : (∑ x ∈ starts f, F x) = ∑ x ∈ starts f, G x := by exact_mod_cast he
+  rw [← Finset.sum_erase_add _ F hm, ← Finset.sum_erase_add _ G hm, hs, hft, hgu] at he'
+  exact hd (Nat.add_left_cancel he')
 
-private theorem selectOutcome_spec {α β : Type} (valid : α → β → Prop) (a : α) :
-    match selectOutcome valid a with
-    | some b => valid a b
-    | none => ¬ ∃ b, valid a b := by
-  rcases Classical.em (∃ b, valid a b) with h | h
-  · rw [selectOutcome, dif_pos h]
-    exact Classical.choose_spec h
-  · rw [selectOutcome, dif_neg h]
-    exact h
-
-private noncomputable def chooseOutcome (k : ℕ) : Board → Option Board :=
-  selectOutcome (Terminal k)
-
-private theorem chooseAdmissible (k : ℕ) : Admissible k (chooseOutcome k) := by
-  intro b
-  have hs := selectOutcome_spec (Terminal k) b
-  unfold chooseOutcome
-  cases h : selectOutcome (Terminal k) b with
-  | none => simpa only [h] using hs
-  | some t => simpa only [h] using hs
-
-private theorem updateAdmissible (k : ℕ) (f : Board → Option Board) (hf : Admissible k f)
-    (b t : Board) (ht : Terminal k b t) [DecidableEq Board] :
-    Admissible k (Function.update f b (some t)) := by
-  intro x
-  by_cases hx : x = b
-  · subst x
-    simpa using ht
-  · simpa [Function.update_of_ne hx] using hf x
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 50000 in
-private theorem differentProbabilities (k : ℕ) (hk : k = 1 ∨ k = 2) (kind : PairKind) :
+theorem selections (k : ℕ) (kind : PairKind) (b t u : Board) (hb : Balanced b)
+    (ht : Terminal k b t) (hu : Terminal k b u)
+    (hd : neighborPairs kind t ≠ neighborPairs kind u) :
     ∃ f g : Board → Option Board,
       Admissible k f ∧ Admissible k g ∧
       convergedStarts f = convergedStarts g ∧ (convergedStarts f).Nonempty ∧
       neighborProbability kind f ≠ neighborProbability kind g := by
-  classical
-  let flip := flipFor kind
-  let b := start flip
-  let f := Function.update (chooseOutcome k) b (some (leftEnd flip))
-  let g := Function.update (chooseOutcome k) b (some (rightEnd flip))
-  have hf : Admissible k f := updateAdmissible k _ (chooseAdmissible k) _ _ (leftTerminal k hk flip)
-  have hg : Admissible k g := updateAdmissible k _ (chooseAdmissible k) _ _ (rightTerminal k hk flip)
-  have hstarts : convergedStarts f = convergedStarts g := by
-    ext x
-    by_cases hx : x = b
-    · subst x
-      simp [convergedStarts, f, g]
-    · simp [convergedStarts, f, g, Function.update_of_ne hx]
-  have hb : b ∈ convergedStarts f := by
-    simpa [convergedStarts, f, b] using startBalanced flip
-  have hrest :
-      (∑ x ∈ (convergedStarts f).erase b, hits kind f x) =
-        ∑ x ∈ (convergedStarts f).erase b, hits kind g x := by
-    refine Finset.sum_congr rfl ?_
-    intro x hx
-    have hx' := (Finset.mem_erase.mp hx).1
-    simp [hits, f, g, Function.update_of_ne hx']
-  have hsum : (∑ x ∈ convergedStarts f, hits kind f x) ≠
-      ∑ x ∈ convergedStarts f, hits kind g x := by
-    intro hs
-    rw [← Finset.sum_erase_add _ (hits kind f) hb,
-      ← Finset.sum_erase_add _ (hits kind g) hb, hrest] at hs
-    apply countsDiffer kind
-    simpa only [hits, f, g, Function.update_self, Option.map_some, Option.getD_some, flip]
-      using Nat.add_left_cancel hs
-  have hpair : 0 < pairCount kind := by cases kind <;> decide
-  have hn : 0 < (convergedStarts f).card := Finset.card_pos.mpr ⟨b, hb⟩
-  have hc : ((convergedStarts f).card : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn)
-  have hp : (pairCount kind : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hpair)
-  have hd := mul_ne_zero hc hp
-  refine ⟨f, g, hf, hg, hstarts, ⟨b, hb⟩, ?_⟩
-  unfold neighborProbability
-  rw [← hstarts]
-  intro h
-  apply hsum
-  exact Nat.cast_injective ((div_left_inj' hd).mp h)
+  have hn : 0 < pairCount kind := by cases kind <;> decide
+  have hmem : ∀ f x, x ∈ convergedStarts f ↔ Balanced x ∧ (f x).isSome := by
+    intro f x
+    simp only [convergedStarts, Finset.mem_filter, Finset.mem_univ, true_and]
+  obtain ⟨f, g, hf, hg, hc, hne, hp⟩ :=
+    selections_aux Balanced (Terminal k) (neighborPairs kind) (pairCount kind) hn
+      convergedStarts hmem b t u hb ht hu hd
+  refine ⟨f, g, ?_, ?_, hc, hne, ?_⟩
+  · intro x
+    have h := hf x
+    cases he : f x <;> simpa only [he] using h
+  · intro x
+    have h := hg x
+    cases he : g x <;> simpa only [he] using h
+  · simpa only [neighborProbability, hits] using hp
 
-end OMA.S_mo_23837
+end OMA.P_mo_23837
 
 theorem OMA.solution : type_of% @OMA.S_mo_23837.main := by
   constructor
-  · intro k b t hb ht
-    exact OMA.S_mo_23837.terminalPreserves k hb ht
-  · exact OMA.S_mo_23837.differentProbabilities
+  · exact OMA.P_mo_23837.preserved
+  · intro k hk kind
+    obtain ⟨b, t, u, hb, ht, hu, hd⟩ := OMA.P_mo_23837.witness k hk kind
+    exact OMA.P_mo_23837.selections k kind b t u hb ht hu hd

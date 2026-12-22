@@ -1,6 +1,5 @@
 import OMAReductions.R_oeis_a279040_R1
 
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_oeis_a279040_R1.H1 := by
   change OMA.S_oeis_a279040.T 503222
   refine ⟨251611, 523, by decide, ⟨?_, ?_⟩, by decide⟩

@@ -50,6 +50,9 @@ def verify(commits, requests, main, scratch):
         result = subprocess.check_output([sys.executable, "-I", "base/tools/prooflen.py", old, new])
         if result.split()[:1] != [b"shorter"]:
             return False
+        if subprocess.run([sys.executable, "-I", "base/tools/prooflen.py", "--check-headers", old, new],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+            return False
     return True
 
 
@@ -66,6 +69,15 @@ def prepare(main, spool, names, scratch):
         queries.append(head + b":" + path)
     objects = git("cat-file", "--batch-check=%(objectname) %(objecttype)",
                   data=b"\n".join(queries) + b"\n").splitlines()
+    # A head read through REST has no trees here: its file is listed with its blob (tools/thin_heads.sh rest_heads).
+    listed = {}
+    if os.environ.get("OMA_REST_HEADS"):
+        for line in Path(os.environ["OMA_REST_HEADS"]).read_bytes().splitlines():
+            head, path, blob = line.split(b"\t")
+            listed[head + b":" + path] = blob
+    for i, query in enumerate(queries):
+        if objects[i].endswith(b" missing") and query in listed:
+            objects[i] = git("cat-file", "--batch-check=%(objectname) %(objecttype)", data=listed[query] + b"\n").strip()
     # Requests hold distinct file locks. An existing path for a new-file
     # request is a definite duplicate on this tip, even if a sibling merges.
     existing = {line.split(b"\t", 1)[1] for line in git("ls-tree", main, "--", *paths).splitlines()}

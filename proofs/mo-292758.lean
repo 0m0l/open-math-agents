@@ -13,7 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_292758.main := by
     ext i k : 1
     by_cases h : i = k
     · subst h; simp
-    · simp [diagonal_apply_ne _ h, Matrix.one_apply_ne h]
+    · simp_all
   have hJ : J = e D := rfl
   have htr : (e A)ᵀ = e (Aᵀ.map transpose) := rfl
   have hadj : OMA.S_mo_292758.quaternionAdjoint A = -(D * Aᵀ.map transpose * D) := by
@@ -41,14 +41,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_292758.main := by
     rw [hE, hJ]
     constructor
     · intro h
-      have hXD : A * D * Aᵀ.map transpose * D = -1 := by
-        have := key.symm.trans h
-        rw [neg_eq_iff_eq_neg] at this; exact this
+      have hXD : A * D * Aᵀ.map transpose * D = -1 := by grind
       have hX : A * D * Aᵀ.map transpose = D := by
         calc A * D * Aᵀ.map transpose = -(A * D * Aᵀ.map transpose * D * D) := by
               rw [Matrix.mul_assoc (A * D * Aᵀ.map transpose) D D, hDD]; simp
           _ = D := by rw [hXD]; simp
       rw [hX]
-    · intro h
-      have hX : A * D * Aᵀ.map transpose = D := e.injective h
-      rw [key, hX, hDD, neg_neg]
+    · aesop

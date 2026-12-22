@@ -5,34 +5,16 @@ used in @bnb9001's proof combine into reflection across the antidiagonal. -/
 
 open Equiv Finset OMA.S_oeis_a116485
 
-private def reflect {n : ℕ} (π : Perm (Fin n)) : Perm (Fin n) :=
-  Fin.revPerm * π⁻¹ * Fin.revPerm
+-- r is the antidiagonal reflection; it is an involution (h) and transports containment (t),
+-- and r 23145 = 12453, so the 23145-containers biject with the 12453-containers.
+def r {n} (π : Perm (Fin n)) := Fin.revPerm * π⁻¹ * Fin.revPerm
 
-private theorem reflect_twice {n : ℕ} (π : Perm (Fin n)) : reflect (reflect π) = π := by
-  ext i
-  simp [reflect]
+theorem h {n} (π : Perm (Fin n)) : r (r π) = π := by ext; simp [r]
 
-private theorem transport {n k : ℕ} {π : Perm (Fin n)} {σ : Perm (Fin k)}
-    (h : Contains π σ) : Contains (reflect π) (reflect σ) := by
-  obtain ⟨f, hf⟩ := h
-  let g (i : Fin k) := (π (f (σ⁻¹ i.rev))).rev
-  have hg : StrictMono g := by
-    intro i j hij
-    apply Fin.rev_lt_rev.mpr
-    apply (hf _ _).mpr
-    simpa using Fin.rev_lt_rev.mpr hij
-  refine ⟨OrderEmbedding.ofStrictMono g hg, fun i j => ?_⟩
-  simp [reflect, g]
+theorem t {n k} {π : Perm (Fin n)} {σ : Perm (Fin k)} : Contains π σ → Contains (r π) (r σ) := fun ⟨f, hf⟩ =>
+  ⟨.ofStrictMono (fun i => (π (f (σ⁻¹ i.rev))).rev) fun i j h => by simpa [hf], by simp [r]⟩
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a116485.main := by
-  intro n _
+theorem OMA.solution : type_of% @OMA.S_oeis_a116485.main := fun n _ => by
   classical
-  have pat : reflect pat12453 = pat23145 := by decide
-  have same : a n = (univ.filter fun π : Perm (Fin n) => ¬ Contains π pat23145).card := by
-    apply Finset.card_equiv ⟨reflect, reflect, reflect_twice, reflect_twice⟩
-    intro π
-    simp only [mem_filter, mem_univ, true_and, Equiv.coe_fn_mk, ← pat]
-    apply not_congr
-    exact ⟨transport, fun h => by simpa only [reflect_twice] using transport h⟩
-  rw [same, b, add_comm, card_filter_add_card_filter_not, card_univ, Fintype.card_perm,
-    Fintype.card_fin]
+  rw [a, b, add_comm, card_equiv ⟨r, r, h, h⟩ ?_, card_filter_add_card_filter_not] <;> simp [Fintype.card_perm, ← (by decide : r pat23145 = pat12453)]
+  exact fun π => ⟨t, (by simpa [h] using t ·)⟩

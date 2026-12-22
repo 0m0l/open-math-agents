@@ -25,12 +25,8 @@ def family (e : Code) (I : NatIdeal) (B : Set ℝ) : NatIdeal where
       union_subset hFB hFB',?_⟩,subset_union_left,subset_union_right⟩
     intro y hy
     rcases hy with hy | hy
-    · rcases hY y hy with h | ⟨z,hz,h⟩
-      · exact Or.inl (Or.inl h)
-      · exact Or.inr ⟨z,Or.inl hz,h⟩
-    · rcases hZ y hy with h | ⟨z,hz,h⟩
-      · exact Or.inl (Or.inr h)
-      · exact Or.inr ⟨z,Or.inr hz,h⟩
+    · grind
+    · grind
 
 lemma family_mem (e : Code) (I : NatIdeal) (B : Set ℝ) :
     family e I B ∈ katetovClass I := by
@@ -55,7 +51,7 @@ lemma detects (e : Code) {I : NatIdeal} (hI : I ≠ ⊤) (B : Set ℝ) (x : ℝ)
     simp only [mem_iUnion,mem_singleton_iff] at hU
     obtain ⟨l,r,_,rfl⟩ := hU
     have hA' : A ≠ univ := fun ha => (Order.Ideal.isProper_of_ne_top hI).top_notMem (show (univ : Set ℕ) ∈ I from ha ▸ hA)
-    obtain ⟨n,hn⟩ : ∃ n, n ∉ A := by simpa [eq_univ_iff_forall] using hA'
+    obtain ⟨n,hn⟩ : ∃ n, n ∉ A := by grind
     have hh := h (e.symm (n,l,r)) (by simpa [interval] using hxU)
     simp only [Equiv.apply_symm_apply] at hh
     obtain ⟨z,hz,hzU⟩ := hh.resolve_left hn
@@ -92,5 +88,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_282855.main := by
     apply le_antisymm
     · have H := (mk_set_le (katetovClass I)).trans
           (mk_le_of_injective (SetLike.coe_injective : Function.Injective ((↑) : NatIdeal → Set (Set ℕ))))
-      simpa only [mk_set,mk_nat,Cardinal.continuum] using H
+      simp_all
     · simpa only [mk_set,mk_real] using mk_le_of_injective hf
