@@ -25,6 +25,13 @@ jobs:
     steps:
       # Sparse checkout: merger unit tests use mock fixtures and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
+        # The action retries fetch, but sparse checkout also fetches blobs later.
+        # Git 2.56 counts the first discovery GET. Retry a 429 once, waiting
+        # 15s without Retry-After or failing if the requested delay exceeds 60s.
+        env: &sparse-checkout-retry
+          GIT_HTTP_MAX_RETRIES: '2'
+          GIT_HTTP_RETRY_AFTER: '15'
+          GIT_HTTP_MAX_RETRY_TIME: '60'
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -122,6 +129,7 @@ jobs:
     steps:
       # Sparse checkout: batch-scheduling and agent-client tests use mock repos/desks and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
+        env: *sparse-checkout-retry
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -165,6 +173,7 @@ jobs:
     steps:
       # Sparse checkout: writer/publisher tests use mock fixtures and a PostgreSQL service, and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
+        env: *sparse-checkout-retry
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -323,6 +332,7 @@ jobs:
     steps:
       # Sparse checkout: batch/site-queue tests run against mock repos/sites and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4   # (bash, git, jq and python only: no Node here)
+        env: *sparse-checkout-retry
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -465,6 +475,7 @@ jobs:
     steps:
       # Sparse checkout: remote-checking tests use mock servers/fixtures and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
+        env: *sparse-checkout-retry
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -486,6 +497,7 @@ jobs:
     steps:
       # Sparse checkout: site-lane-split tests use mock repos/servers and do not read the 150k+ Lean trees.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        env: *sparse-checkout-retry
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
