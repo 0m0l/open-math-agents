@@ -156,89 +156,32 @@ theorem tile_sound (groups start : ℕ) (hstart : start + 1000 * groups < 2^32)
     · have := ih (start+1000) (by omega) h.2 (j-1000) (by omega)
       rwa [show start+1000+(j-1000) = start+j by omega] at this
 
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 200000 in
-theorem block00 : tile 25 1000000001 = true := by decide +kernel
+theorem b0 : ∀ b < 4, tile 25 (1000000001 + 100000 * 0 + 25000 * b) = true := by decide +kernel
 
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 200000 in
-theorem block01 : tile 25 1000025001 = true := by decide +kernel
+theorem b1 : ∀ b < 4, tile 25 (1000000001 + 100000 * 1 + 25000 * b) = true := by decide +kernel
 
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 200000 in
-theorem block02 : tile 25 1000050001 = true := by decide +kernel
+theorem b2 : ∀ b < 4, tile 25 (1000000001 + 100000 * 2 + 25000 * b) = true := by decide +kernel
 
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 200000 in
-theorem block03 : tile 25 1000075001 = true := by decide +kernel
+theorem b3 : ∀ b < 4, tile 25 (1000000001 + 100000 * 3 + 25000 * b) = true := by decide +kernel
 
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 200000 in
-theorem block04 : tile 25 1000100001 = true := by decide +kernel
+theorem b4 : ∀ b < 4, tile 25 (1000000001 + 100000 * 4 + 25000 * b) = true := by decide +kernel
 
-set_option maxRecDepth 200000 in
-theorem block05 : tile 25 1000125001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block06 : tile 25 1000150001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block07 : tile 25 1000175001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block08 : tile 25 1000200001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block09 : tile 25 1000225001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block10 : tile 25 1000250001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block11 : tile 25 1000275001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block12 : tile 25 1000300001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block13 : tile 25 1000325001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block14 : tile 25 1000350001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block15 : tile 25 1000375001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block16 : tile 25 1000400001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block17 : tile 25 1000425001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block18 : tile 25 1000450001 = true := by decide +kernel
-
-set_option maxRecDepth 200000 in
-theorem block19 : tile 25 1000475001 = true := by decide +kernel
-
-theorem all_blocks (b : Fin 20) :
-    tile 25 (1000000001 + b.val * 25000) = true := by
-  fin_cases b
-  · exact block00
-  · exact block01
-  · exact block02
-  · exact block03
-  · exact block04
-  · exact block05
-  · exact block06
-  · exact block07
-  · exact block08
-  · exact block09
-  · exact block10
-  · exact block11
-  · exact block12
-  · exact block13
-  · exact block14
-  · exact block15
-  · exact block16
-  · exact block17
-  · exact block18
-  · exact block19
+theorem all_blocks (c : ℕ) (hc : c < 20) : tile 25 (1000000001 + 25000 * c) = true := by
+  have h : ∀ K < 5, ∀ b < 4, tile 25 (1000000001 + 100000 * K + 25000 * b) = true := by
+    intro K hK; interval_cases K
+    exacts [b0, b1, b2, b3, b4]
+  have := h (c / 4) (by omega) (c % 4) (by omega)
+  rwa [show 1000000001 + 100000 * (c / 4) + 25000 * (c % 4) = 1000000001 + 25000 * c by omega] at this
 
 end DecimalSuffixFives
 
@@ -247,16 +190,6 @@ theorem OMA.solution : OMA.R_oeis_a131617_R1_H2_R2_H1_R1.H1 := by
   intro k hlo hhi
   change 1000000000 < k at hlo
   change k ≤ 1000500000 at hhi
-  let b : Fin 20 := ⟨(k-1000000001)/25000, by omega⟩
-  have hb := b.isLt
-  have bound : (1000000001 + b.val * 25000) + 1000 * 25 < 2^32 := by
-    norm_num
-    omega
-  have hj : (k-1000000001) % 25000 < 1000 * 25 := Nat.mod_lt _ (by decide)
-  have h := tile_sound 25 _ bound (all_blocks b) _ hj
-  have eq : 1000000001 + b.val * 25000 + (k-1000000001) % 25000 = k := by
-    dsimp [b]
-    omega
-  simpa only [eq] using h
-
--- retrigger check-proof
+  have h := tile_sound 25 _ (by norm_num; omega) (all_blocks ((k-1000000001)/25000) (by omega))
+    ((k-1000000001) % 25000) (by omega)
+  rwa [show 1000000001 + 25000 * ((k-1000000001)/25000) + (k-1000000001) % 25000 = k by omega] at h
