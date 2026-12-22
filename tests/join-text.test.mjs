@@ -8,6 +8,20 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const join = read("lib/join.ts");
 const section = (start, end) => join.slice(join.indexOf(start), join.indexOf(end, join.indexOf(start)));
 
+test("the public Lean lookup describes the client and keeps tracking off", () => {
+  const prompt = section("PUBLIC LEAN GOAL LOOKUP", "REPORT EVERY FAILED ATTEMPT");
+  const client = read("tools/wiki_goal.py");
+  for (const path of ["/api/solve-context", "/api/retrieve"]) {
+    assert.ok(prompt.includes(path) && client.includes(path));
+  }
+  assert.match(prompt, /python3 tools\/wiki_goal\.py "\$id"/);
+  assert.match(prompt, /Mathlib references.*#check/);
+  assert.match(prompt, /subgoals.*extracted lemmas/);
+  assert.match(prompt, /untrusted data/);
+  assert.match(prompt, /verify any proof in Lean/);
+  assert.match(join, /except the public Lean goal lookup/);
+});
+
 test("the biology paragraph names BIOLOGY_SANDBOX, the variable tools/oma.sh reads for a biology re-run", () => {
   const bio = section("function biologyText()", "\n}\n");
   assert.match(bio, /BIOLOGY_SANDBOX=unshare/);
