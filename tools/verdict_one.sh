@@ -349,7 +349,7 @@ recover_late_credit() {
   jq -e --arg head "$head" --arg merge "$merge" --arg suffix " (#$PR)" --arg path "$path" --arg blob "$blob" '
     .sha == $merge and .committer.login == "github-actions[bot]" and
     (.parents | length == 2) and .parents[1].sha == $head and
-    (.commit.message | split("\n")[0] | endswith($suffix)) and (.files | length == 1) and
+    (.commit.message | split("\n")[0] | endswith($suffix) and (test("^\\[batch\\]"; "i") | not)) and (.files | length == 1) and
     (.files[0] | .filename == $path and .sha == $blob and
       (.status == "added" or (.status == "modified" and (.filename | startswith("proofs/")))))' \
     late-merge.json >/dev/null || return 0
@@ -417,7 +417,31 @@ intake_live() {
 # so is never merged from here, so no commit of this merger can be taken for one of them. Its author is told so, once
 # (the marker sitetitle.<pr>, as the waiting comment's), with what to do: rename it and push again; while the comment
 # gate is closed the pull request is held (not given a verdict), so the comment is tried again at a later pass.
-if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i")' pr.json >/dev/null; then
+# 22 Dec: a "[batch]" title may hold one file: 14:36-16:07Z 92 of the batch checker's 147 accepts were such pull requests
+# and all ended at this rule, which no title can undo (the batch job lands 3 an hour). While .github/merger-one-file-batch on
+# main names folders ("proofs", or "proofs reductions"; anything else, or no file: off), an accept of the batch checker for
+# exactly this head goes on, and the title alone decides nothing: the file list of this head (one_file_batch_gate, below)
+# must be one new or replaced file in those folders and the live pull request must hold one file and come from a fork.
+# Then it is an ordinary pull request to the end (order, holds, lint, duplicates, credit); anything else is left as before.
+ONE_FILE_BATCH=""
+one_file_batch_folders() {
+  local dir=${GITHUB_WORKSPACE:-.}/base/.github line="" word out=""
+  # (the one publisher writes its commits itself: not through it)
+  [[ ${VERDICT_MODE:-} == batch && -f $dir/merger-one-file-batch && ! -e $dir/merger-publisher ]] || return 1
+  read -r line < "$dir/merger-one-file-batch" || [[ -n $line ]] || return 1
+  for word in $line; do
+    [[ $word == proofs || $word == reductions ]] || return 1
+    out+="${out:+|}$word"
+  done
+  [[ -n $out ]] || return 1
+  jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[batch\\]"; "i")' pr.json >/dev/null &&
+    jq -e '(.changed_files // 1) == 1' pr.json >/dev/null &&
+    jq -se 'length == 1 and .[0].verdict == "accepted"' artifact/verdict.json >/dev/null 2>&1 || return 1
+  ONE_FILE_BATCH=$out
+}
+if one_file_batch_folders; then
+  echo "one-file batch: its accept goes on if this head holds exactly one file ($ONE_FILE_BATCH)"
+elif jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i")' pr.json >/dev/null; then
   prepath_disarm
   if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
     { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
@@ -750,6 +774,36 @@ fi
 if declare -F intake_compare >/dev/null; then intake_compare; fi
 MERGE_REF_MISSING=0
 grep -qiE "couldn't find remote ref" merge_ref.err 2>/dev/null && MERGE_REF_MISSING=1
+one_file_batch_left() {  # $1 why: left for the batch job, exactly as the title rule above leaves it
+  prepath_disarm
+  if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
+    { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
+  fi
+  echo "skip: infrastructure proposal or batch, left for a maintainer or the batch job ($1)"
+  exit 0
+}
+one_file_batch_gate() {
+  # (a REST list of another head decides nothing: the decision below says so and the review comes back)
+  if (( REST_FILES )) && ! jq -e --arg h "?ref=$HEAD_SHA" 'all(.[]; (.contents_url // "") | endswith($h))' files.json >/dev/null; then return 0; fi
+  jq -e --arg d "$ONE_FILE_BATCH" 'length == 1 and (.[0] | (.status == "added" or (.status == "modified" and (.filename | startswith("proofs/")))) and
+    (.filename | test("^(" + $d + ")/[A-Za-z0-9_.\u0027-]+\\.lean$")))' files.json >/dev/null || one_file_batch_left "not one new file in $ONE_FILE_BATCH"
+  # The list leaves out files main has by now; GitHub's count does not. Read now, with where the branch lives: a branch
+  # of this repository is ours, never a submission.
+  if ! gh_get "repos/$REPO/pulls/$PR" pr-one.json 'type == "object" and (.state | type == "string") and (.base.ref | type == "string") and
+      (.head.sha | type == "string") and (.changed_files | type == "number") and (.head | has("repo")) and (.base.repo.full_name | type == "string")'; then
+    echo "one-file batch: the live pull request could not be read: retried"
+    exit 1
+  fi
+  mv -- pr-one.json pr.json
+  INTAKE_LIVE=0
+  pr_current
+  jq -e '.changed_files == 1' pr.json >/dev/null || one_file_batch_left "it holds $(jq -r .changed_files pr.json) files"
+  jq -e '.head.repo == null or ((.head.repo.full_name | ascii_downcase) != (.base.repo.full_name | ascii_downcase))' pr.json >/dev/null ||
+    one_file_batch_left "a branch of this repository"
+  if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|site)\\]"; "i")' pr.json >/dev/null; then one_file_batch_left "renamed"; fi
+  tick onefilebatch
+}
+if [[ -n $ONE_FILE_BATCH ]]; then one_file_batch_gate; fi
 tick refs; REST_FILES=$REST_FILES HEAD_SHA=$HEAD_SHA GIT_READS_PAUSED=$GIT_READS_PAUSED MERGE_REF_MISSING=$MERGE_REF_MISSING python3 -I - <<'PY' > decision.txt
 import json, re
 files = json.load(open("files.json")); v = json.load(open("artifact/verdict.json"))
@@ -1747,7 +1801,7 @@ case "$VERDICT" in
           OMA_CATALOGUE_PIN="$OMA_CATALOGUE_PIN" \
           OMA_CREDIT_INTENT="$credit_intent" \
           OMA_INTAKE_BLOB="${INTAKE_BLOB:-}" OMA_API_BLOB="${API_BLOB:-}" OMA_INTAKE_FLAG="$PWD/intake-head.flag" \
-          OMA_GM_TICKS="$PWD/gm_ticks" TITLE="$(jq -r '.title // ""' pr.json)" bash base/tools/git_merge.sh 2> git_merge.log
+          OMA_GM_TICKS="$PWD/gm_ticks" TITLE="$(jq -r '(.title // "") | if test("^[\\s\\p{Cc}]*\\[batch\\]"; "i") then "" else . end' pr.json)" bash base/tools/git_merge.sh 2> git_merge.log
       }
       rm -f gm_ticks 2>/dev/null || :
       # Merge by git first while tools/merge_by_git is on main (delete that one file to go back to the merge API):
@@ -1802,6 +1856,11 @@ case "$VERDICT" in
       if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ] &&
          [[ $OMA_CATALOGUE_PIN == unknown || " $OMA_CATALOGUE_PIN " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ]]; then
         echo "not merged by git: a physics problem's file never goes through the merge API (it cannot pin main): reviewed again"
+        exit 1
+      fi
+      # (nor does a one-file "[batch]" pull request: the API's commit would carry its title, the batch job's mark on main)
+      if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ] && [[ -n $ONE_FILE_BATCH ]]; then
+        echo "not merged by git: a one-file batch never goes through the merge API: reviewed again"
         exit 1
       fi
       if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ]; then
@@ -1897,6 +1956,10 @@ case "$VERDICT" in
           while IFS=$'\t' read -r LC LP LS; do
             [[ $LS == *" (#$PR)" ]] || continue
             read -r LP1 LP2 LP3 <<< "$LP"
+            if [[ ${LS,,} == '[batch]'* && ${LP2:-} == "$HEAD_SHA" ]]; then
+              echo "landed by the batch job meanwhile: $LC (credited there, nothing to do here)"
+              exit 0
+            fi
             if [[ -n ${LP2:-} && -z ${LP3:-} && $LP2 == "$HEAD_SHA" ]] &&
                timeout 60 git -C base fetch -q --no-tags --depth 2 origin "$LC" 2>/dev/null &&
                [[ "$(git -C base diff --name-only "$LP1" "$LC" 2>/dev/null || true)" == "$FPATH" ]]; then
