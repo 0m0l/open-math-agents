@@ -7,15 +7,8 @@ theorem OMA.solution :
   intro h V _ G hG
   refine (h G hG).trans ?_
   rw [Nat.add_one_le_ceil_iff]
-  have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr hG.nonempty
-  have hsq : Nat.sqrt (Fintype.card V - 1) ^ 2 < Fintype.card V := by
-    have hle : Nat.sqrt (Fintype.card V - 1) ^ 2 ≤ Fintype.card V - 1 :=
-      Nat.sqrt_le' (Fintype.card V - 1)
-    omega
-  have hsqR : (Nat.sqrt (Fintype.card V - 1) : ℝ) ^ 2 < (Fintype.card V : ℝ) := by
-    exact_mod_cast hsq
-  have hsqrt_sq : Real.sqrt (Fintype.card V : ℝ) ^ 2 = (Fintype.card V : ℝ) :=
-    Real.sq_sqrt (Nat.cast_nonneg _)
-  have hsqrt_nn : 0 ≤ Real.sqrt (Fintype.card V : ℝ) := Real.sqrt_nonneg _
-  have hs_nn : 0 ≤ (Nat.sqrt (Fintype.card V - 1) : ℝ) := Nat.cast_nonneg _
-  nlinarith
+  have := Fintype.card_pos_iff.2 hG.nonempty
+  generalize Fintype.card V = n at this ⊢
+  have := Nat.sqrt_le' (n - 1)
+  have : ((n - 1).sqrt : ℝ) ^ 2 < n := by exact_mod_cast (by omega : (n - 1).sqrt ^ 2 < n)
+  nlinarith [Real.sq_sqrt n.cast_nonneg, Real.sqrt_nonneg n, (Nat.cast_nonneg (n - 1).sqrt : (0 : ℝ) ≤ _)]

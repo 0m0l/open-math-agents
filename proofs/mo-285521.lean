@@ -1,14 +1,14 @@
 import OMAStatements.S_mo_285521
-import Mathlib
 
-open OMA.S_mo_285521 in
+/-! Proof. Send `x : V → A` to its fibres `s ↦ {v | s = x v}`; exactly one fibre contains each
+vertex. The inverse picks, at each vertex, the unique symbol whose predicate holds. Rewriting
+`σ '' S = σ.symm ⁻¹' S`, the fibres of `y` are the `σ`-images of the fibres of `x` exactly when
+`y = x ∘ σ.symm` (evaluate the fibre of `y v` at `v` for one direction; the other is `rfl`). -/
+
 theorem OMA.solution : type_of% @OMA.S_mo_285521.main := fun V A =>
-  ⟨{ toFun := fun x => ⟨fun s => {v | x v = s}, fun v => ⟨x v, rfl, fun _ h => h.symm⟩⟩
-     invFun := fun P v => (P.2 v).choose
-     left_inv := fun x => funext fun v => (⟨x v, rfl, fun _ h => h.symm⟩ : ∃! s, x v = s).choose_spec.1.symm
-     right_inv := fun P => Subtype.ext <| funext fun s => Set.ext fun v =>
-       ⟨by rintro rfl; exact (P.2 v).choose_spec.1, fun h => ((P.2 v).choose_spec.2 s h).symm⟩ },
-   fun _ _ _ => Iff.rfl, fun σ x y => by
-    show (∀ s, {v | y v = s} = σ '' {v | x v = s}) ↔ _
-    simp only [Equiv.image_eq_preimage_symm]
-    exact ⟨fun h => funext fun v => ((Set.ext_iff.1 (h (y v)) v).1 rfl).symm, by rintro rfl s; rfl⟩⟩
+  ⟨⟨fun x => ⟨fun s => {v | s = x v}, fun _ => existsUnique_eq⟩, fun P v => (P.2 v).choose,
+    fun x => funext fun _ => (existsUnique_eq).choose_spec.1,
+    fun P => Subtype.ext <| by ext s v; exact ⟨(· ▸ (P.2 v).choose_spec.1), (P.2 v).choose_spec.2 s⟩⟩,
+   fun _ _ _ => eq_comm, fun σ _ _ => by
+    simp only [σ.image_eq_preimage_symm]
+    exact ⟨fun h => funext fun _ => (h _).subset rfl, (· ▸ fun _ => rfl)⟩⟩

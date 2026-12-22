@@ -181,14 +181,6 @@ theorem small_prime_recurrence : OMA.R_oeis_a358208_R1.H1 := by
   · exact recurrence_three
   · exact recurrence_five
 
-/-- Positive integers with any of the three small prime divisors all occur. -/
-theorem attained_of_small_factor {m : ℕ} (hm : 0 < m) (h : 2 ∣ m ∨ 3 ∣ m ∨ 5 ∣ m) :
-    ∃ j : ℕ, m ∈ terms j := by
-  rcases h with h | h | h
-  · exact OMA.R_oeis_a358208_R1.covers_multiples (by decide : Nat.Prime 2) hm h recurrence_two
-  · exact OMA.R_oeis_a358208_R1.covers_multiples (by decide : Nat.Prime 3) hm h recurrence_three
-  · exact OMA.R_oeis_a358208_R1.covers_multiples (by decide : Nat.Prime 5) hm h recurrence_five
-
 end OMA.A358208Small
 
 theorem OMA.solution : OMA.R_oeis_a358208_R1.H1 := by

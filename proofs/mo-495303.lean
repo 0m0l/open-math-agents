@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_495303
-import Mathlib
 
 open OMA.S_mo_495303
 
@@ -22,14 +21,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_495303.main := by
         induction l with
         | nil => simp [tbl, Term.run]
         | cons a tl ih =>
-          have he : (x 0 = a 0 ∧ x 1 = a 1) ∧ x 2 = a 2 ↔ x = a :=
-            ⟨fun ⟨⟨h0, h1⟩, h2⟩ => funext fun i => by fin_cases i <;> assumption, fun h => by simp [h]⟩
-          by_cases hx : x = a
-          · subst hx; simp [tbl, Term.run]
-          · have hne : ¬ ((x 0 = a 0 ∧ x 1 = a 1) ∧ x 2 = a 2) := mt he.1 hx
-            by_cases h01 : x 0 = a 0 ∧ x 1 = a 1
-            · simp [tbl, Term.run, hx, h01, hzo, ih, show x 2 ≠ a 2 by tauto]
-            · simp [tbl, Term.run, hx, h01, hzo, ih]
+          have hx : x = a ↔ (x 0 = a 0 ∧ x 1 = a 1) ∧ x 2 = a 2 := by
+            simp [funext_iff, Fin.forall_fin_succ, and_assoc]
+          by_cases h : x 0 = a 0 ∧ x 1 = a 1
+          · by_cases k : x 2 = a 2
+            · obtain rfl := hx.2 ⟨h, k⟩
+              simp [tbl, Term.run]
+            · simp [tbl, Term.run, ih, h, k, hzo, hx]
+          · simp [tbl, Term.run, ih, h, hzo, hx]
       exact ⟨tbl z o f Finset.univ.toList, fun x => by simp [hr]⟩
     · obtain ⟨e⟩ := Cardinal.eq.1 (show Cardinal.mk (A × A) = Cardinal.mk A by
         rw [Cardinal.mk_prod, Cardinal.lift_id, Cardinal.mul_eq_self (Cardinal.aleph0_le_mk A)])

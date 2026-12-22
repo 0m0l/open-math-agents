@@ -48,109 +48,46 @@ theorem C_succ (n : ℕ) : C (n + 1) = C n + if positiveTerm n then 1 else 0 := 
 theorem C_even : ∀ M : ℕ, C (2 * M) = C M + (M + 2) / 3
   | 0 => by simp [C]
   | M + 1 => by
-    have ih := C_even M
-    rw [show 2 * (M + 1) = 2 * M + 1 + 1 by ring, C_succ, C_succ, ih, C_succ]
-    have h1 : positiveTerm (2 * M) ↔ positiveTerm M := p_two M
-    have h2 : positiveTerm (2 * M + 1) ↔ M % 3 = 0 := p_odd M
-    by_cases hM : positiveTerm M
-    · rw [if_pos (h1.mpr hM), if_pos hM]
-      by_cases h3 : M % 3 = 0
-      · rw [if_pos (h2.mpr h3)]; omega
-      · rw [if_neg (fun h => h3 (h2.mp h))]; omega
-    · rw [if_neg (fun h => hM (h1.mp h)), if_neg hM]
-      by_cases h3 : M % 3 = 0
-      · rw [if_pos (h2.mpr h3)]; omega
-      · rw [if_neg (fun h => h3 (h2.mp h))]; omega
+    rw [show 2 * (M + 1) = 2 * M + 1 + 1 by ring, C_succ, C_succ, C_even M, C_succ]
+    simp only [p_two, p_odd]
+    split_ifs <;> omega
 
-theorem C_odd (M : ℕ) : C M + (M + 2) / 3 ≤ C (2 * M + 1) := by
-  rw [C_succ, C_even]
-  omega
+theorem np3 : ¬ positiveTerm 3 := fun h => by simpa using (p_odd 1).1 h
 
-theorem C_mono {a b : ℕ} (h : a ≤ b) : C a ≤ C b := by
-  unfold C; exact Nat.count_monotone _ h
+theorem C_small : C 3 = 2 ∧ C 4 = 2 ∧ C 5 = 3 := by
+  simp [C, Nat.count_succ, np3, show positiveTerm 1 from ⟨0, 0, rfl⟩, show positiveTerm 2 from ⟨1, 0, rfl⟩,
+    show positiveTerm 4 from ⟨2, 0, rfl⟩, show ¬ positiveTerm 0 by rintro ⟨e, k, h⟩; simp at h]
 
-theorem p1 : positiveTerm 1 := ⟨0, 0, by norm_num⟩
-theorem p2 : positiveTerm 2 := ⟨1, 0, by norm_num⟩
-theorem p4 : positiveTerm 4 := ⟨2, 0, by norm_num⟩
-theorem np0 : ¬ positiveTerm 0 := by
-  rintro ⟨e, k, h⟩
-  have : 0 < 2 ^ e * (6 * k + 1) := by positivity
-  omega
-theorem np3 : ¬ positiveTerm 3 := by
-  have := (p_odd 1).mp
-  intro h; exact absurd (this h) (by norm_num)
-
-theorem C1 : C 1 = 0 := by rw [C_succ]; simp [C, np0]
-theorem C2 : C 2 = 1 := by rw [C_succ, C1, if_pos p1]
-theorem C3 : C 3 = 2 := by rw [C_succ, C2, if_pos p2]
-theorem C4 : C 4 = 2 := by rw [C_succ, C3, if_neg np3]
-theorem C5 : C 5 = 3 := by rw [C_succ, C4, if_pos p4]
-
+-- Merged argument: for N ≥ 6 compare C N with C (2 * (N / 2)) = C (N / 2) + (N / 2 + 2) / 3.
 theorem bound : ∀ N : ℕ, 3 ≤ N → N + 2 ≤ 3 * C N
   | N, hN => by
     rcases Nat.lt_or_ge N 6 with h | h
-    · interval_cases N
-      · rw [C3]; norm_num
-      · rw [C4]
-      · rw [C5]; norm_num
-    · obtain ⟨M, hM | hM⟩ : ∃ M, N = 2 * M ∨ N = 2 * M + 1 := ⟨N / 2, by omega⟩
-      · have ih := bound M (by omega)
-        rw [hM, C_even]
-        omega
-      · have ih := bound M (by omega)
-        have := C_odd M
-        rw [hM]
-        omega
-
-theorem term_le (j : ℕ) : term (j + 1) ≤ 3 * (j + 1) := by
-  have hb := bound (3 * j + 4) (by omega)
-  have hlt : j < Nat.count positiveTerm (3 * j + 4) := by
-    have : C (3 * j + 4) = Nat.count positiveTerm (3 * j + 4) := rfl
-    omega
-  have := Nat.nth_lt_of_lt_count hlt
-  show Nat.nth positiveTerm j ≤ 3 * (j + 1)
-  omega
+    · interval_cases N <;> simp [C_small]
+    · have := bound (N / 2) (by omega)
+      have := C_even (N / 2)
+      have : C (2 * (N / 2)) ≤ C N := Nat.count_monotone _ (by omega)
+      omega
 
 theorem pow_grow : ∀ K : ℕ, 2 ^ (K + 2) + K ≤ 3 * C (2 ^ (K + 2))
-  | 0 => by norm_num [C4]
+  | 0 => by simp [C_small]
   | K + 1 => by
-    have ih := pow_grow K
-    have hm : 2 ^ (K + 2) % 3 = 1 ∨ 2 ^ (K + 2) % 3 = 2 := by
-      have : ¬ 3 ∣ 2 ^ (K + 2) := by
-        intro h3
-        have := (Nat.Prime.dvd_of_dvd_pow Nat.prime_three h3)
-        omega
-      omega
+    have := pow_grow K
+    have : ¬ 3 ∣ 2 ^ (K + 2) := fun h => absurd (Nat.prime_three.dvd_of_dvd_pow h) (by decide)
     rw [show 2 ^ (K + 1 + 2) = 2 * 2 ^ (K + 2) by ring, C_even]
-    omega
-
-theorem main' : (∀ i : ℕ, 0 ≤ a i) ∧ (∀ B : ℕ, ∃ i : ℕ, (B : ℤ) < a i) := by
-  refine ⟨?_, ?_⟩
-  · intro i
-    unfold a
-    rcases i with _ | j
-    · simp [term]
-    · have := term_le j
-      push_cast
-      omega
-  · intro B
-    have hg := pow_grow (B + 1)
-    set N := 2 ^ (B + 1 + 2) with hN
-    have hNpos : 4 ≤ N := by
-      rw [hN]
-      calc 4 = 2 ^ 2 := by norm_num
-        _ ≤ 2 ^ (B + 1 + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    obtain ⟨j, hj⟩ : ∃ j, C N = j + 1 := ⟨C N - 1, by omega⟩
-    refine ⟨j + 1, ?_⟩
-    have hlt : j < Nat.count positiveTerm N := by
-      have : C N = Nat.count positiveTerm N := rfl
-      omega
-    have ht := Nat.nth_lt_of_lt_count hlt
-    unfold a
-    show (B : ℤ) < 3 * ((j + 1 : ℕ) : ℤ) - (Nat.nth positiveTerm j : ℤ)
-    push_cast
     omega
 
 end A260489Aux
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a260489.main := A260489Aux.main'
+open OMA.S_oeis_a260489 A260489Aux Classical in
+theorem OMA.solution : type_of% @OMA.S_oeis_a260489.main := by
+  refine ⟨?_, fun B => ?_⟩
+  · rintro (_ | j)
+    · simp [a, term]
+    · have := Nat.nth_lt_of_lt_count (show j < C (3 * j + 4) by have := bound (3 * j + 4) (by omega); omega)
+      simp [a, term]
+      omega
+  · have := pow_grow (B + 1)
+    generalize 2 ^ (B + 1 + 2) = N at this
+    obtain ⟨j, hj⟩ : ∃ j, C N = j + 1 := ⟨C N - 1, by omega⟩
+    have := Nat.nth_lt_of_lt_count (show j < C N by omega)
+    exact ⟨j + 1, by simp [a, term]; omega⟩

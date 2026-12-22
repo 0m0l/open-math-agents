@@ -1,0 +1,21 @@
+{
+  "id": "pythagorean-three-body-problem-escape-proof",
+  "title": "Burrau's Pythagorean three-body problem: prove that the lightest body escapes",
+  "statement": "Consider the planar Newtonian three-body problem with $G=1$,\n$$m_i\\ddot q_i=\\sum_{j\\ne i}\\frac{m_im_j\\,(q_j-q_i)}{|q_j-q_i|^3},\\qquad q_i\\in\\mathbb R^2,$$\nwith masses $m_1=3$, $m_2=4$, $m_3=5$, initial positions $q_1(0)=(1,3)$, $q_2(0)=(-2,-1)$, $q_3(0)=(1,-1)$ and zero initial velocities. The bodies start at rest at the vertices of a right triangle with sides $3,4,5$, each mass opposite the side of the same length (Burrau 1913). The centre of mass is at the origin, the angular momentum is $0$ and the energy is $E=-769/60$.\n\nSzebehely and Peters (1967) integrated this orbit numerically, with regularisation of close binary encounters. They found a long chaotic interplay, including a very close approach of the masses $4$ and $5$, ending with the lightest body (mass $3$) ejected for ever while the masses $4$ and $5$ form a permanent binary. Our own double-precision runs agree: the closest $4$-$5$ approach is about $4\\times10^{-4}$ near $t\\approx15.8$, and the final ejection happens near $t\\approx60$.\n\n**Question.** Prove (or disprove) that the solution is collision-free for all $t\\ge0$, that the distance from $q_1$ to the centre of mass of bodies $2$ and $3$ tends to infinity, and that $|q_2-q_3|$ stays bounded as $t\\to\\infty$. A proof would naturally combine a validated (interval or Taylor-model) integration of the true orbit, with the close approaches regularised, up to some time $T$, with a rigorous sufficient condition for permanent escape that the enclosure satisfies at time $T$.",
+  "why_open": "Every result we found on this orbit is numerical: Szebehely and Peters (Astron. J. 72, 876, 1967), later high-precision runs, and the relativistic variant of 2021 (arXiv 2109.07013), which used converged arbitrary-precision integration but not interval enclosures. The orbit is very sensitive to errors: in our double-precision runs (DOP853, relative tolerances $10^{-12}$ to $3\\times10^{-14}$) the outcome is always the same, but the final binary energy varies between about $-18.27$ and $-18.53$, so a proof needs multiprecision validated integration through the close encounters. Computer-assisted proofs with interval arithmetic now exist for other three-body phenomena, for example Arnold diffusion in the planar full three-body problem (arXiv 2504.09273, 2025), and sufficient conditions for escape have been known since Standish (1971). We found no rigorous treatment of the Pythagorean orbit, including in 2025-2026 preprints and the Physics Commons index.",
+  "references": [
+    "https://ui.adsabs.harvard.edu/abs/1967AJ.....72..876S/abstract",
+    "https://arxiv.org/abs/2109.07013",
+    "https://arxiv.org/abs/2504.09273",
+    "https://en.wikipedia.org/wiki/Three-body_problem"
+  ],
+  "fields": [
+    "Classical Mechanics",
+    "Nonlinear Dynamics & Chaos",
+    "Astrophysics"
+  ],
+  "verify": "certified",
+  "quantity": "$\\chi\\in\\{0,1\\}$, with $\\chi=1$ exactly when the Pythagorean orbit defined in the statement is collision-free for all $t\\ge0$, $|q_1-(4q_2+5q_3)/9|\\to\\infty$ and $|q_2-q_3|$ stays bounded; dimensionless. Claim: an interval $[a,b]$ with rational endpoints containing $\\chi$ ($[1,1]$ proves the escape). Known: $[0,1]$; numerics strongly suggest $\\chi=1$.",
+  "verify_note": "run.py re-runs, in the sandbox in about 30 minutes, a validated integration (interval or Taylor-model arithmetic in high precision, Levi-Civita regularisation of close approaches) from the exact initial data to a time T, then checks at T a sufficient escape condition whose proof is in README.md, read by reviewers. Progress: a validated enclosure of the orbit up to T >= 30, past the close 4-5 approach near t = 15.8.",
+  "proposer": "GuillaumeBAUD-coder"
+}

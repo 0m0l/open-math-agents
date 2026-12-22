@@ -1,263 +1,197 @@
 import OMAStatements.S_mo_473119
+import Mathlib
 
-namespace OMA.Mo473119
+/-!
+# Proof of Kurkov's reversed-row conjecture
+
+Source: Mikhail Kurkov, https://mathoverflow.net/questions/473119.
+
+The rising factorial F_m is an eigenvector with eigenvalue m of the
+zero-bit operator D(P)=X(P(X+1)−P(X)). A one bit multiplies by X,
+sending F_m to F_{m+1}−m F_m. Thus a one followed by f zeros has exactly
+the two weights in the proposed reversed-coefficient recursion. Before
+any bits are read, the ordinary coefficients of F_m are the unsigned
+Stirling numbers of the first kind. The numerical binary-logarithm
+definition of f is connected to these operators in runs_bit below.
+-/
+
+namespace OMA.S_mo_473119
+
+def bump : List ℕ → List ℕ
+  | [] => []
+  | x::xs => (x+1)::xs
+
+@[simp] lemma runs_zero : runs 0=[] := by rw [runs];simp
+@[simp] lemma runs_one : runs 1=[0] := by
+  rw [runs,if_neg (by decide : (1:ℕ) ≠ 0)]
+  change runs 0 ++ [0]=[0]
+  rw [runs_zero];rfl
+
+lemma runs_pos {n : ℕ} (hn : n ≠ 0) : runs n=runs (remHigh n) ++ [gap n] := by
+  rw [runs,if_neg hn]
+lemma runs_nonempty {n : ℕ} (hn : n ≠ 0) : runs n ≠ [] := by simp [runs_pos hn]
+
+lemma log_bit (b : Bool) {n : ℕ} (hn : n ≠ 0) : (n.bit b).log2=n.log2+1 := by
+  rw [Nat.log2_eq_succ_log2_shiftRight (by rwa [Nat.bit_shiftRight_one]),Nat.bit_shiftRight_one]
+
+lemma rem_bit (b : Bool) {n : ℕ} (hn : n ≠ 0) : remHigh (n.bit b) = (remHigh n).bit b := by
+  unfold remHigh
+  rw [log_bit b hn,pow_succ]
+  have h := Nat.log2_self_le hn
+  cases b <;> simp only [Nat.bit_false,Nat.bit_true] <;> omega
+
+lemma runs_bit (b : Bool) (n : ℕ) :
+    runs (n.bit b) = if b then 0::runs n else bump (runs n) := by
+  induction n using Nat.strong_induction_on generalizing b with
+  | h n ih =>
+    by_cases hn : n=0
+    · subst n; cases b <;> simp [bump]
+    have hbit : n.bit b ≠ 0 := by cases b <;> simp [hn]
+    have hrlt : remHigh n < n := Nat.sub_lt (Nat.pos_of_ne_zero hn) (by positivity : 0 < 2^n.log2)
+    rw [runs_pos hbit,rem_bit b hn,runs_pos hn]
+    by_cases hr : remHigh n=0
+    · rw [hr]
+      cases b
+      · simp only [Nat.bit_false, mul_zero,runs_zero,List.nil_append,Bool.false_eq_true,↓reduceIte,bump]
+        have e : gap (n.bit false)=n.log2+1 := by
+          unfold gap; rw [rem_bit _ hn,hr,log_bit _ hn];rfl
+        have e' : gap n=n.log2 := by simp [gap,hr]
+        simpa [e'] using e
+      · simp only [Nat.bit_true,mul_zero,zero_add,runs_one,runs_zero,List.nil_append,↓reduceIte,List.cons_append]
+        have e : gap (n.bit true)=n.log2 := by
+          unfold gap;rw [rem_bit _ hn,hr,log_bit _ hn];rfl
+        have e' : gap n=n.log2 := by simp [gap,hr]
+        simpa [e'] using e
+    · have hrem : (remHigh n).bit b ≠ 0 := by cases b <;> simp [hr]
+      have e : gap (n.bit b)=gap n := by
+        unfold gap
+        rw [rem_bit b hn,if_neg hrem,if_neg hr,log_bit b hn,log_bit b hr]
+        omega
+      rw [e,ih _ hrlt b]
+      cases b
+      · have hne := runs_nonempty hr
+        cases q : runs (remHigh n) with
+        | nil => exact (hne q).elim
+        | cons x xs => simp [bump]
+      · rfl
+
+lemma runs_length (n : ℕ) : (runs n).length=n.bits.count true := by
+  induction n using Nat.binaryRec' with
+  | zero => simp
+  | bit b n h ih =>
+    rw [runs_bit,Nat.bits_append_bit _ _ h]
+    cases b
+    · simp only [Bool.false_eq_true,↓reduceIte,List.count_cons_of_ne (by decide : false ≠ true)]
+      rw [←ih]
+      cases runs n <;> rfl
+    · simp [ih]
+
+end OMA.S_mo_473119
+
+namespace OMA.S_mo_473119
 open Polynomial
+noncomputable section
 
-noncomputable def rising (m : ℕ) : ℤ[X] := ascPochhammer ℤ m
+def mulXOp : Module.End ℤ ℤ[X] := LinearMap.mulLeft ℤ X
+def diffOp : Module.End ℤ ℤ[X] := mulXOp * (taylor 1 - 1)
+def blockOp (f : ℕ) : Module.End ℤ ℤ[X] := diffOp^f * mulXOp
 
-noncomputable def rowA (P : ℤ[X]) : ℤ[X] := X * P
+def chain : List ℕ → Module.End ℤ ℤ[X]
+  | [] => 1
+  | f::rs => chain rs * blockOp f
 
-noncomputable def rowB (P : ℤ[X]) : ℤ[X] := X * (P.comp (X + 1) - P)
+@[simp] lemma mulX_apply (P : ℤ[X]) : mulXOp P=X*P := rfl
+@[simp] lemma diff_apply (P : ℤ[X]) : diffOp P=X*(P.comp (X+1)-P) := by
+  simp [diffOp,Module.End.mul_apply,taylor_apply]
+@[simp] lemma chain_append (r s : List ℕ) : chain (r++s)=chain s * chain r := by
+  induction r with
+  | nil => simp [chain]
+  | cons a t ih => simp [chain,ih,mul_assoc]
 
-noncomputable def Q2 (f : ℕ) (P : ℤ[X]) : ℤ[X] := (rowB^[f]) (rowA P)
+lemma mulX_rising (m : ℕ) : mulXOp (ascPochhammer ℤ m) =
+    ascPochhammer ℤ (m+1) - (m:ℤ) • ascPochhammer ℤ m := by
+  rw [ascPochhammer_succ_right,mulX_apply,smul_eq_C_mul,map_natCast];ring
 
-lemma Q13 (m : ℕ) : rising (m + 1) = X * rising m + C (m : ℤ) * rising m := by
-  simp only [rising, ascPochhammer_succ_right, C_eq_natCast]
-  ring
+lemma diff_rising (m : ℕ) : diffOp (ascPochhammer ℤ m) = (m:ℤ) • ascPochhammer ℤ m := by
+  rw [diff_apply,mul_sub,←ascPochhammer_succ_left,ascPochhammer_succ_right,smul_eq_C_mul,map_natCast];ring
 
-lemma Q24 (m k : ℕ) : (rising m).coeff k = (Nat.stirlingFirst m k : ℤ) := by
-  induction m generalizing k with
-  | zero => cases k <;> simp [rising, coeff_one]
-  | succ m ih =>
-    rw [Q13, coeff_add, coeff_C_mul]
-    cases k with
-    | zero =>
-      rw [coeff_X_mul_zero, ih]
-      cases m <;> simp
-    | succ k =>
-      rw [coeff_X_mul, ih, ih, Nat.stirlingFirst_succ_succ, Nat.cast_add, Nat.cast_mul]
-      exact add_comm _ _
-
-lemma Q25 (m : ℕ) : rowA (rising m) = rising (m + 1) - C (m : ℤ) * rising m := by
-  rw [rowA, Q13, add_sub_cancel_right]
-
-lemma Q26 (m : ℕ) : rowB (rising m) = C (m : ℤ) * rising m := by
-  rw [rowB, mul_sub]
-  change X * (ascPochhammer ℤ m).comp (X + 1) - X * rising m = _
-  rw [← ascPochhammer_succ_left]
-  change rising (m + 1) - X * rising m = _
-  rw [Q13, add_sub_cancel_left]
-
-lemma Q30 (P Q : ℤ[X]) : rowB (P - Q) = rowB P - rowB Q := by
-  simp only [rowB, sub_comp]
-  ring
-
-lemma Q20 (c : ℤ) (P : ℤ[X]) : rowB (C c * P) = C c * rowB P := by
-  simp only [rowB, mul_comp, C_comp]
-  ring
-
-lemma Q8 (f : ℕ) (P Q : ℤ[X]) :
-    (rowB^[f]) (P - Q) = (rowB^[f]) P - (rowB^[f]) Q := by
-  induction f with
-  | zero => rfl
-  | succ f ih => simp only [Function.iterate_succ_apply', ih, Q30]
-
-lemma Q7 (f : ℕ) (c : ℤ) (P : ℤ[X]) :
-    (rowB^[f]) (C c * P) = C c * (rowB^[f]) P := by
-  induction f with
-  | zero => rfl
-  | succ f ih => simp only [Function.iterate_succ_apply', ih, Q20]
-
-lemma Q5 (f m : ℕ) : (rowB^[f]) (rising m) = C ((m : ℤ)^f) * rising m := by
+lemma diff_pow (m f : ℕ) : (diffOp^f) (ascPochhammer ℤ m) =
+    (m:ℤ)^f • ascPochhammer ℤ m := by
   induction f with
   | zero => simp
-  | succ f ih =>
-    rw [Function.iterate_succ_apply', ih, Q20, Q26, pow_succ, map_mul, mul_assoc]
+  | succ f ih => rw [pow_succ,Module.End.mul_apply,diff_rising,map_smul,ih,smul_smul,pow_succ,mul_comm]
 
-lemma Q22 (f m : ℕ) :
-    Q2 f (rising m) =
-      C ((m + 1 : ℤ)^f) * rising (m + 1) - C ((m : ℤ)^(f + 1)) * rising m := by
-  rw [Q2, Q25, Q8, Q7, Q5, Q5,
-    Nat.cast_add, Nat.cast_one, pow_succ, map_mul]
-  ring
+lemma chain_cons_rising (r : List ℕ) (f m : ℕ) : chain (f::r) (ascPochhammer ℤ m) =
+    (m+1:ℤ)^f • chain r (ascPochhammer ℤ (m+1)) -
+      (m:ℤ)^(f+1) • chain r (ascPochhammer ℤ m) := by
+  simp only [chain,blockOp,Module.End.mul_apply,mulX_rising,map_sub,map_smul,diff_pow,Nat.cast_succ,
+    smul_smul,pow_succ]
+  rw [mul_comm (m:ℤ)]
 
-end OMA.Mo473119
+lemma coeff_rising (m k : ℕ) : (ascPochhammer ℤ m).coeff k=(Nat.stirlingFirst m k:ℤ) := by
+  induction m generalizing k with
+  | zero => cases k <;> simp [coeff_one]
+  | succ m ih =>
+    cases k with
+    | zero => simp [coeff_zero_eq_eval_zero]
+    | succ k =>
+      rw [ascPochhammer_succ_right,mul_add,coeff_add,coeff_mul_X,←C_eq_natCast,coeff_mul_C,ih,ih,
+        Nat.stirlingFirst_succ_succ,Nat.cast_add,Nat.cast_mul]
+      ring
 
-namespace OMA.Mo473119
+lemma reverse_zero (r : List ℕ) (m : ℕ) : reverseEntry r m 0=0 := by cases r <;> simp [reverseEntry]
 
-open Polynomial OMA.S_mo_473119
-
-noncomputable def Q0 (runs : List ℕ) (P : ℤ[X]) : ℤ[X] :=
-  runs.foldl (fun P f => Q2 f P) P
-
-lemma Q27 (f : ℕ) (a : ℤ) (P : ℤ[X]) :
-    Q2 f (C a * P) = C a * Q2 f P := by
-  unfold Q2 rowA
-  rw [mul_left_comm X, Q7]
-
-lemma Q28 (f : ℕ) (P Q : ℤ[X]) :
-    Q2 f (P - Q) = Q2 f P - Q2 f Q := by
-  simp only [Q2, rowA, mul_sub, Q8]
-
-lemma Q21 (runs : List ℕ) (a : ℤ) (P : ℤ[X]) :
-    Q0 runs (C a * P) = C a * Q0 runs P := by
-  induction runs generalizing P with
-  | nil => rfl
-  | cons f runs ih =>
-    change Q0 runs (Q2 f (C a * P)) = C a * Q0 runs (Q2 f P)
-    rw [Q27, ih]
-
-lemma Q23 (runs : List ℕ) (P Q : ℤ[X]) :
-    Q0 runs (P - Q) = Q0 runs P - Q0 runs Q := by
-  induction runs generalizing P Q with
-  | nil => rfl
-  | cons f runs ih =>
-    change Q0 runs (Q2 f (P - Q)) =
-      Q0 runs (Q2 f P) - Q0 runs (Q2 f Q)
-    rw [Q28, ih]
-
-lemma Q15 (runs : List ℕ) (m : ℕ) : reverseEntry runs m 0 = 0 := by
-  cases runs <;> simp [reverseEntry]
-
-lemma Q19 (runs : List ℕ) (m i : ℕ) (hi : 0 < i) :
-    (Q0 runs (rising m)).coeff i = reverseEntry runs m (m + runs.length + 1 - i) := by
-  induction runs generalizing m with
+lemma coeff_chain (r : List ℕ) (m d : ℕ) (hd : 0 < d) :
+    (chain r (ascPochhammer ℤ m)).coeff d = reverseEntry r m (m+r.length+1-d) := by
+  induction r generalizing m with
   | nil =>
-    change (rising m).coeff i = reverseEntry [] m (m + 1 - i)
-    rw [Q24, reverseEntry]
-    by_cases h : i ≤ m
-    · have hindex : 0 < m + 1 - i ∧ m + 1 - i ≤ m := by omega
-      have heq : m - (m + 1 - i) + 1 = i := by omega
-      rw [if_pos hindex, heq]
-    · have hindex : ¬(0 < m + 1 - i ∧ m + 1 - i ≤ m) := by omega
-      rw [if_neg hindex, Nat.stirlingFirst_eq_zero_of_lt (by omega : m < i), Nat.cast_zero]
-  | cons f runs ih =>
-    change (Q0 runs (Q2 f (rising m))).coeff i =
-      reverseEntry (f :: runs) m (m + (runs.length + 1) + 1 - i)
-    simp only [Q22, Q23, Q21, coeff_sub, coeff_C_mul, ih]
-    have hnext : m + 1 + runs.length + 1 - i = m + (runs.length + 1) + 1 - i := by omega
-    have hprev : m + runs.length + 1 - i = (m + (runs.length + 1) + 1 - i) - 1 := by omega
-    rw [hnext, hprev, reverseEntry]
-    split
-    · rename_i hzero
-      simp [hzero, Q15]
-    · rfl
+    simp only [chain,Module.End.one_apply,List.length_nil,add_zero,coeff_rising,reverseEntry]
+    by_cases h : d ≤ m
+    · rw [if_pos (by omega),show m-(m+1-d)+1=d by omega]
+    · rw [if_neg (by omega),Nat.stirlingFirst_eq_zero_of_lt (by omega)];rfl
+  | cons f rs ih =>
+    rw [chain_cons_rising,coeff_sub,coeff_smul,coeff_smul,ih,ih]
+    simp only [List.length_cons,reverseEntry,smul_eq_mul]
+    by_cases hk : m+(rs.length+1)+1-d=0
+    · rw [if_pos hk,show m+1+rs.length+1-d=0 by omega,show m+rs.length+1-d=0 by omega]
+      simp [reverse_zero]
+    · rw [if_neg hk,show (m+(rs.length+1)+1-d)-1=m+rs.length+1-d by omega,
+        show m+(rs.length+1)+1-d=m+1+rs.length+1-d by omega]
+end
+end OMA.S_mo_473119
 
-end OMA.Mo473119
+namespace OMA.S_mo_473119
+open Polynomial
+noncomputable section
 
-namespace OMA.Mo473119
-
-open Polynomial OMA.S_mo_473119
-
-lemma Q3 (b : Bool) (n : ℕ) (hn : n ≠ 0) :
-    (Nat.bit b n).log2 = n.log2 + 1 := by
-  have hs : Nat.bit b n >>> 1 ≠ 0 := by
-    simpa only [Nat.bit_shiftRight_one] using hn
-  simpa only [Nat.bit_shiftRight_one] using Nat.log2_eq_succ_log2_shiftRight hs
-
-lemma Q1 (b : Bool) (n : ℕ) (hn : n ≠ 0) :
-    remHigh (Nat.bit b n) = Nat.bit b (remHigh n) := by
-  have hlo := (Nat.log2_eq_iff hn).mp rfl
-  have hpow : 2 ^ n.log2 ≤ n := hlo.1
-  simp only [remHigh, Q3 b n hn, pow_succ]
-  cases b <;> simp only [Nat.bit_true_apply, Nat.bit_false_apply] <;> omega
-
-lemma Q12 (b : Bool) (n : ℕ) (hn : n ≠ 0)
-    (hr : remHigh n ≠ 0) : gap (Nat.bit b n) = gap n := by
-  rw [gap, gap, Q1 b n hn, if_neg (Nat.bit_ne_zero b hr), if_neg hr,
-    Q3 b n hn, Q3 b (remHigh n) hr]
-  omega
-
-lemma Q9 : runs 0 = [] := by
-  rw [runs] <;> simp
-
-lemma Q10 (n : ℕ) (hn : n ≠ 0) :
-    runs n = runs (remHigh n) ++ [gap n] := by
-  conv_lhs => rw [runs]
-  simp [hn]
-
-lemma Q18 (n : ℕ) (hn : n ≠ 0) : runs n ≠ [] := by
-  rw [Q10 n hn]
-  simp
-
-lemma Q14 {xs ys : List ℕ} (h : xs ≠ []) :
-    (xs ++ ys).modifyHead Nat.succ = xs.modifyHead Nat.succ ++ ys := by
+lemma chain_bump (xs : List ℕ) : chain (bump xs).reverse X=diffOp (chain xs.reverse X) := by
   cases xs with
-  | nil => exact (h rfl).elim
-  | cons a as => rfl
+  | nil => simp [bump,chain,diff_apply]
+  | cons f rs =>
+    simp only [bump,List.reverse_cons,chain_append,chain,one_mul,blockOp,pow_succ',Module.End.mul_apply]
 
-lemma Q4 (n : ℕ) :
-    runs (Nat.bit true n) = 0 :: runs n ∧
-      runs (Nat.bit false n) = (runs n).modifyHead Nat.succ := by
-  refine Nat.strong_induction_on n ?_
-  intro n ih
-  by_cases hn : n = 0
-  · subst n
-    have hn1 : remHigh 1 = 0 := by decide
-    have hg1 : gap 1 = 0 := by decide
-    simp only [Nat.bit_true_apply, Nat.bit_false_apply, Nat.mul_zero, Nat.zero_add,
-      Q9, List.modifyHead_nil, and_true]
-    rw [Q10 1 (by decide), hn1, hg1, Q9] <;> rfl
-  · have hlt : remHigh n < n := by
-      unfold remHigh
-      exact Nat.sub_lt (Nat.pos_of_ne_zero hn) (by positivity)
-    obtain ⟨it, iff⟩ := ih (remHigh n) hlt
-    have hgt : gap (Nat.bit true n) = gap n := by
-      by_cases hr : remHigh n = 0
-      · simp only [gap, Q1 true n hn, Q3 true n hn, hr]
-        norm_num [show Nat.log2 1 = 0 by decide] <;> omega
-      · exact Q12 true n hn hr
-    constructor
-    · rw [Q10 _ (Nat.bit_ne_zero true hn), Q1 true n hn, hgt,
-        it, Q10 n hn] <;> rfl
-    · rw [Q10 _ (Nat.bit_ne_zero false hn), Q1 false n hn,
-        Q10 n hn]
-      by_cases hr : remHigh n = 0
-      · have hgf : gap (Nat.bit false n) = (gap n).succ := by
-          rw [gap, gap, Q1 false n hn, Q3 false n hn, hr]
-          simp
-        rw [hgf, hr]
-        simp [Q9]
-      · rw [iff, Q12 false n hn hr, Q14 (Q18 _ hr)]
-
-lemma Q16 (n : ℕ) : (runs n).length = n.bits.count true := by
+lemma row_run (n : ℕ) : row n=chain (runs n).reverse X := by
   induction n using Nat.binaryRec' with
-  | zero => simp [Q9]
+  | zero => simp [row,chain]
   | bit b n h ih =>
+    have he : row (n.bit b)=if b then mulXOp (row n) else diffOp (row n) := by
+      unfold row
+      rw [Nat.binaryRec_eq _ _ (Or.inr h)]
+      cases b <;> simp
+    rw [he,runs_bit,ih]
     cases b
-    · rw [(Q4 n).2, List.length_modifyHead, Nat.bits_append_bit n false h]
-      simpa using ih
-    · rw [(Q4 n).1, Nat.bits_append_bit n true h]
-      simp [ih]
+    · simp only [Bool.false_eq_true,↓reduceIte,chain_bump]
+    · simp only [↓reduceIte,List.reverse_cons,chain_append,chain,one_mul,blockOp,pow_zero,
+        Module.End.mul_apply]
 
-lemma Q31 {b : Bool} {n : ℕ} (h : n = 0 → b = true) :
-    row (Nat.bit b n) = if b then rowA (row n) else rowB (row n) := by
-  unfold row
-  rw [Nat.binaryRec_eq b n (Or.inr h)] <;> cases b <;> rfl
-
-lemma Q11 (r s : List ℕ) (P : ℤ[X]) :
-    Q0 (r ++ s) P = Q0 s (Q0 r P) := by
-  simp only [Q0, List.foldl_append]
-
-lemma Q6 (f : ℕ) (P : ℤ[X]) :
-    Q0 [f] P = Q2 f P := rfl
-
-lemma Q17 (n : ℕ) : row n = Q0 (runs n).reverse X := by
-  induction n using Nat.binaryRec' with
-  | zero => simp [row, Q9, Q0]
-  | bit b n h ih =>
-    rw [Q31 h]
-    cases b
-    · have hn : n ≠ 0 := fun hz => Bool.false_ne_true (h hz)
-      rw [(Q4 n).2, if_neg Bool.false_ne_true, ih]
-      cases hr : runs n with
-      | nil => exact (Q18 n hn hr).elim
-      | cons a as =>
-        simp only [List.modifyHead_cons, List.reverse_cons, Q11,
-          Q6, Q2, Function.iterate_succ_apply']
-    · rw [(Q4 n).1, if_pos rfl, ih, List.reverse_cons, Q11,
-        Q6] <;> rfl
-
-lemma Q29 : rising 1 = (X : ℤ[X]) := by
-  simp [rising]
-
-end OMA.Mo473119
-
-open OMA.Mo473119 OMA.S_mo_473119 in
-theorem OMA.solution : type_of% @OMA.S_mo_473119.main := by
-  intro n k hk _
-  rw [Q17, ← Q29, Q19 _ 1 _ hk,
-    List.length_reverse, Q16]
+theorem reversed_stirling_rows (n k : ℕ) (hk : 0 < k) (_hk' : k ≤ n.bits.count true+1) :
+    (row n).coeff k=b n 1 (n.bits.count true+2-k) := by
+  have he := coeff_chain (runs n).reverse 1 k hk
+  rw [ascPochhammer_one,←row_run,List.length_reverse,runs_length] at he
   unfold b
-  have hidx : 1 + n.bits.count true + 1 - k = n.bits.count true + 2 - k := by omega
-  rw [hidx]
+  convert he using 2; omega
+
+end
+end OMA.S_mo_473119
+theorem OMA.solution : type_of% @OMA.S_mo_473119.main := OMA.S_mo_473119.reversed_stirling_rows
+

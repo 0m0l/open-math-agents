@@ -251,35 +251,22 @@ private lemma recurrence (n : ℕ) (hn : 4 < n) :
     rw [od (p + 2) (by omega), ev (p + 2) (by omega), od (p + 1) (by omega), ev (p + 1) (by omega), od (p + 0) (by omega), ev (p + 0) (by omega)]
     ring
 
-private lemma v0 : (a 0 : ℚ) = 1 := by have h := ev 0 (by norm_num); norm_num at h; exact_mod_cast h
-private lemma v1 : (a 1 : ℚ) = 3 := by have h := od 0 (by norm_num); norm_num at h; exact_mod_cast h
-private lemma v2 : (a 2 : ℚ) = 3 := by have h := ev 1 (by norm_num); norm_num at h; exact_mod_cast h
-private lemma v3 : (a 3 : ℚ) = 15 := by have h := od 1 (by norm_num); norm_num at h; exact_mod_cast h
-private lemma v4 : (a 4 : ℚ) = 7 := by have h := ev 2 (by norm_num); norm_num at h; exact_mod_cast h
 
-private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 5) : ℚ) + (-1 : ℚ) * (a (m + 4) : ℚ) + (-6 : ℚ) * (a (m + 3) : ℚ) + (6 : ℚ) * (a (m + 2) : ℚ) + (8 : ℚ) * (a (m + 1) : ℚ) + (-8 : ℚ) * (a m : ℚ) = 0 := by
+private lemma hr (m : ℕ) : (a (m + 5) : ℚ) = a (m + 4) + 6 * a (m + 3) - 6 * a (m + 2) - 8 * a (m + 1) + 8 * a m := by
   have h := recurrence (m + 5) (by omega)
-  rw [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega, show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega, show m + 5 - 5 = m by omega] at h
+  simp only [Nat.reduceSubDiff] at h
   linarith
 
 set_option maxHeartbeats 0 in
 private lemma generating_function : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : PowerSeries ℚ) = 1 + 2 * X - 6 * X ^ 2 := by
-  have el : ∀ S : PowerSeries ℚ, S * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * (S * X ^ 0) + PowerSeries.C (-1 : ℚ) * (S * X ^ 1) + PowerSeries.C (-6 : ℚ) * (S * X ^ 2) + PowerSeries.C (6 : ℚ) * (S * X ^ 3) + PowerSeries.C (8 : ℚ) * (S * X ^ 4) + PowerSeries.C (-8 : ℚ) * (S * X ^ 5) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (1 + 2 * X - 6 * X ^ 2 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 1 : PowerSeries ℚ) * PowerSeries.C (2 : ℚ) + (X ^ 2 : PowerSeries ℚ) * PowerSeries.C (-6 : ℚ) := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er]
-  ext n
-  simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-  rcases Nat.lt_or_ge n 5 with h | h
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have hr := recD m
-    simp
-    linarith
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), PowerSeries.coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * PowerSeries.coeff k p :=
+    fun c _ k p => by rw [← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul]
+  obtain ⟨h0, h1, h2, h3, h4⟩ : (a 0 : ℚ) = 1 ∧ (a 1 : ℚ) = 3 ∧ (a 2 : ℚ) = 3 ∧ (a 3 : ℚ) = 15 ∧ (a 4 : ℚ) = 7 := by
+    exact_mod_cast (show a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 3 ∧ a 3 = 15 ∧ a 4 = 7 by decide)
+  ext k
+  rw [show ∀ g : PowerSeries ℚ, g * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : PowerSeries ℚ) = g - (g * X ^ 1) - 6 * (g * X ^ 2) + 6 * (g * X ^ 3) + 8 * (g * X ^ 4) - 8 * (g * X ^ 5) by intro; ring]
+  rcases k with _|_|_|_|_|k <;> simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, h0, h1, h2, h3, h4, hr,
+    -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
 
 end Rule35Proof
 

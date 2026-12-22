@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a192756
-import Mathlib
 
 def OMA.u : ℕ → ℤ × ℤ
   | 0 => (0, 1)
@@ -7,18 +6,16 @@ def OMA.u : ℕ → ℤ × ℤ
 
 open Polynomial OMA OMA.S_oeis_a192756 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192756.main := by
-  have m : (X^2 - X - 1 : ℤ[X]).Monic := by monicity!
   have A (n : ℕ) : a n = (u n).1 := by
-    have ⟨s, hs⟩ : ∃ s, p n = (X^2-X-1)*s + (C (u n).2 + C (u n).1 * X) := by
+    have ⟨s, hs⟩ : ∃ s, p n = C (u n).1 * X + C (u n).2 + (X^2-X-1)*s := by
       induction n with
       | zero => exact ⟨0, by simp [p, u]⟩
       | succ n ih =>
         obtain ⟨s, hs⟩ := ih
         exact ⟨X*s + C (u n).1, by simp [p, u, hs]; ring⟩
-    rw [a, reduce, hs, add_modByMonic, self_mul_modByMonic m, (modByMonic_eq_self_iff m).2
-      ((show degree _ ≤ 1 by compute_degree).trans_lt (by
-        rw [show (X^2-X-1 : ℤ[X]).degree = 2 by compute_degree!]
-        norm_num))]
+    rw [a, reduce,
+      (div_modByMonic_unique s _ (by monicity!) ⟨hs.symm,
+        degree_linear_lt.trans_eq (Eq.symm (by compute_degree!))⟩).2]
     simp [-eq_intCast, coeff_C]
   have K (n : ℕ) : (u n).1 = 10*Nat.fib (n+1) + 6*Nat.fib n - 5*n - 10 ∧
       (u n).2 = 6*Nat.fib (n+1) + 4*Nat.fib n - 5 := by
@@ -31,12 +28,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192756.main := by
     induction n with
     | zero => simp [A001924, Nat.fib]
     | succ n ih =>
-      have h1 : A001924 (n+1) = A001924 n + ∑ j ∈ Finset.range (n+2), Nat.fib j :=
-        Finset.sum_range_succ _ _
-      have h2 : Nat.fib (n+3) = (∑ j ∈ Finset.range (n+2), Nat.fib j) + 1 :=
-        Nat.fib_succ_eq_succ_sum (n+2)
-      have h3 : Nat.fib (n+5) = Nat.fib (n+3) + Nat.fib (n+4) := Nat.fib_add_two
-      show A001924 (n+1) + (n+1) + 3 = Nat.fib (n+5)
+      have := Nat.fib_succ_eq_succ_sum (n+2)
+      rw [A001924, Finset.sum_range_succ, ← A001924, Nat.fib_add_two]
+      simp only [Nat.add_assoc, Nat.reduceAdd] at *
       omega
   have Z (k : ℕ) : (A166863 (k+1) : ℤ) = 6*Nat.fib (k+1) + 4*Nat.fib k - 5 ∧
       (A166863 (k+2) : ℤ) = 6*Nat.fib (k+2) + 4*Nat.fib (k+1) - 5 := by

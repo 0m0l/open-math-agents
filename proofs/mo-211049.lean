@@ -47,14 +47,7 @@ lemma moment_Y (n : ℕ) : ∫ ω, (condExp m P X ω) ^ n ∂P = (3 ^ n + 4 * (-
 lemma moment_X (n : ℕ) : ∫ ω, X ω ^ n ∂P = (2 * 3 ^ n + 3 * (-2) ^ n) / 5 := by
   rw [integral_P]; simp [X]; ring
 
-theorem disproof : ¬ (∀ (Ω : Type) [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
-    (X : Ω → ℝ), Measurable X → (∃ C : ℝ, ∀ ω, |X ω| ≤ C) → ∫ ω, X ω ∂P = 0 →
-    ∀ (m : MeasurableSpace Ω), m ≤ mΩ → ∀ k : ℕ,
-      ∑ i ∈ Finset.Icc 1 (k / 2),
-        ((k : ℝ) - 2 * i) *
-          ((∫ ω, X ω ^ (2 * i) ∂P) * (∫ ω, (condExp m P X ω) ^ (2 * (k - i)) ∂P) -
-            (∫ ω, X ω ^ (2 * (k - i)) ∂P) * (∫ ω, (condExp m P X ω) ^ (2 * i) ∂P)) /
-          ((2 * (i : ℝ) - 1) * (2 * i) * (2 * (k : ℝ) - 2 * i - 1) * (2 * k - 2 * i)) ≤ 0) := by
+theorem disproof : ¬ (type_of% @OMA.S_mo_211049.main) := by
   intro h
   have h3 := h (Fin 5) P X Measurable.of_discrete ⟨3, fun ω => by fin_cases ω <;> simp [X] <;> norm_num⟩
     (by rw [integral_P]; simp [X]; norm_num) m m_le 3

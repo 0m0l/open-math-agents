@@ -21,14 +21,7 @@ lemma comb (m : ℕ) :
   have f1 := q (m + 9); have f2 := q (m + 8); have f3 := q (m + 7); have f4 := q (m + 6)
   have g1 := d2_shift (m + 11); have g2 := d2_shift (m + 10)
   have g3 : (m + 11) % 2 = 0 ↔ ¬ (m + 10) % 2 = 0 := by omega
-  simp only [show m + 10 + 3 = m + 13 by rfl, show m + 10 + 2 = m + 12 by rfl,
-    show m + 9 + 3 = m + 12 by rfl, show m + 9 + 2 = m + 11 by rfl,
-    show m + 8 + 3 = m + 11 by rfl, show m + 8 + 2 = m + 10 by rfl,
-    show m + 7 + 3 = m + 10 by rfl, show m + 7 + 2 = m + 9 by rfl,
-    show m + 6 + 3 = m + 9 by rfl, show m + 6 + 2 = m + 8 by rfl,
-    show m + 9 + 4 = m + 13 by rfl, show m + 8 + 4 = m + 12 by rfl,
-    show m + 7 + 4 = m + 11 by rfl, show m + 6 + 4 = m + 10 by rfl,
-    show m + 11 + 2 = m + 13 by rfl, show m + 10 + 2 = m + 12 by rfl] at *
+  ring_nf at *
   split_ifs at g1 g2 <;> omega
 
 end OMA.P_oeis_a230370

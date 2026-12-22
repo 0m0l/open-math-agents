@@ -12,12 +12,12 @@ def Y₀ : R₀ := MvPolynomial.X 1
 
 def m₀ : Ideal R₀ := RingHom.ker (MvPolynomial.eval (0 : Fin 2 → ℚ))
 
-lemma m₀_isMaximal : m₀.IsMaximal :=
+lemma q1 : m₀.IsMaximal :=
   RingHom.ker_isMaximal_of_surjective _ fun q => ⟨MvPolynomial.C q, by simp⟩
 
-instance m₀_isPrime : m₀.IsPrime := m₀_isMaximal.isPrime
+instance q2 : m₀.IsPrime := q1.isPrime
 
-lemma eval_zero_eq_coeff_zero (f : R₀) :
+lemma q3 (f : R₀) :
     MvPolynomial.eval (0 : Fin 2 → ℚ) f = f.coeff 0 := by
   induction f using MvPolynomial.induction_on' with
   | monomial d c =>
@@ -33,13 +33,13 @@ lemma eval_zero_eq_coeff_zero (f : R₀) :
       rw [hprod, mul_zero]
   | add f g hf hg => rw [map_add, hf, hg, ← MvPolynomial.coeff_add]
 
-lemma mem_m₀_iff (f : R₀) : f ∈ m₀ ↔ f.coeff 0 = 0 := by
-  rw [m₀, RingHom.mem_ker, eval_zero_eq_coeff_zero]
+lemma q4 (f : R₀) : f ∈ m₀ ↔ f.coeff 0 = 0 := by
+  rw [m₀, RingHom.mem_ker, q3]
 
-lemma m₀_eq_span : m₀ = Ideal.span {X₀, Y₀} := by
+lemma q5 : m₀ = Ideal.span {X₀, Y₀} := by
   apply le_antisymm
   · intro f hf
-    rw [mem_m₀_iff] at hf
+    rw [q4] at hf
     have himg : ({X₀, Y₀} : Set R₀) = MvPolynomial.X '' Set.univ := by
       ext p
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_image, Set.mem_univ, true_and]
@@ -64,13 +64,13 @@ lemma m₀_eq_span : m₀ = Ideal.span {X₀, Y₀} := by
 
 abbrev A₀ := Localization.AtPrime m₀
 
-lemma isNoetherian_A₀ : IsNoetherianRing A₀ :=
+lemma q6 : IsNoetherianRing A₀ :=
   IsLocalization.isNoetherianRing m₀.primeCompl A₀ inferInstance
 
-lemma isLocal_A₀ : IsLocalRing A₀ :=
+lemma q7 : IsLocalRing A₀ :=
   Localization.AtPrime.isLocalRing m₀
 
-lemma algebraMap_A₀_injective : Function.Injective (algebraMap R₀ A₀) :=
+lemma q8 : Function.Injective (algebraMap R₀ A₀) :=
   IsLocalization.injective (M := m₀.primeCompl) A₀ fun s (hs : s ∈ m₀.primeCompl) =>
     mem_nonZeroDivisors_of_ne_zero fun h0 => hs (h0 ▸ m₀.zero_mem)
 
@@ -82,12 +82,12 @@ def yA : A₀ := zA 1
 def I₀ : Ideal A₀ := Ideal.span {xA, yA}
 def J₀ : Ideal A₀ := Ideal.span {xA, yA ^ 2}
 
-lemma zA_mem_I₀ (j : Fin 2) : zA j ∈ I₀ := by
+lemma q9 (j : Fin 2) : zA j ∈ I₀ := by
   fin_cases j
   · exact Ideal.subset_span (by simp [xA])
   · exact Ideal.subset_span (by simp [yA])
 
-lemma I₀_sq_le_J₀ : I₀ ^ 2 ≤ J₀ := by
+lemma q10 : I₀ ^ 2 ≤ J₀ := by
   rw [sq, I₀, Ideal.span_mul_span]
   refine Ideal.span_le.mpr ?_
   rintro _ ⟨a, ha, b, hb, rfl⟩
@@ -98,20 +98,20 @@ lemma I₀_sq_le_J₀ : I₀ ^ 2 ≤ J₀ := by
   · exact Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp))
   · exact Ideal.subset_span (by simp [sq])
 
-lemma xA_notMem_I₀_sq : xA ∉ I₀ ^ 2 := by
+lemma q11 : xA ∉ I₀ ^ 2 := by
   intro hx
   have hI : I₀ = Ideal.map (algebraMap R₀ A₀) m₀ := by
     calc I₀ = Ideal.map (algebraMap R₀ A₀) (Ideal.span {X₀, Y₀}) := by
           rw [Ideal.map_span, Set.image_pair]
           rfl
-      _ = Ideal.map (algebraMap R₀ A₀) m₀ := congr_arg (Ideal.map _) m₀_eq_span.symm
+      _ = Ideal.map (algebraMap R₀ A₀) m₀ := congr_arg (Ideal.map _) q5.symm
   rw [hI, ← Ideal.map_pow, IsLocalization.mem_map_algebraMap_iff m₀.primeCompl A₀] at hx
   obtain ⟨⟨⟨p, hp⟩, ⟨s, hs⟩⟩, hsp⟩ := hx
   have hzero : p.coeff (Finsupp.single 0 1) = 0 := by
     rw [sq] at hp
     refine Submodule.mul_induction_on hp ?_ ?_
     · intro a ha b hb
-      rw [mem_m₀_iff] at ha hb
+      rw [q4] at ha hb
       rw [MvPolynomial.coeff_mul]
       refine Finset.sum_eq_zero fun x hx => ?_
       have hx' : x.1 + x.2 = Finsupp.single 0 1 := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
@@ -140,22 +140,22 @@ lemma xA_notMem_I₀_sq : xA ∉ I₀ ^ 2 := by
       simp [X₀, MvPolynomial.monomial_eq]
     rw [← zero_add (Finsupp.single 0 1), this, MvPolynomial.coeff_mul_monomial]
     simp
-  have hps : s * X₀ = p := algebraMap_A₀_injective (by
+  have hps : s * X₀ = p := q8 (by
     simpa [xA, zA, z₀, X₀, mul_comm] using hsp)
-  exact hs ((mem_m₀_iff s).mpr (by rw [← hcoeff, hps, hzero]))
+  exact hs ((q4 s).mpr (by rw [← hcoeff, hps, hzero]))
 
-lemma I₀_sq_lt_J₀ : I₀ ^ 2 < J₀ :=
-  lt_of_le_of_ne I₀_sq_le_J₀ fun h =>
-    xA_notMem_I₀_sq (h ▸ Ideal.subset_span (by simp))
+lemma q12 : I₀ ^ 2 < J₀ :=
+  lt_of_le_of_ne q10 fun h =>
+    q11 (h ▸ Ideal.subset_span (by simp))
 
-lemma J₀_le_I₀ : J₀ ≤ I₀ := by
+lemma q13 : J₀ ≤ I₀ := by
   refine Ideal.span_le.mpr ?_
   rintro p (rfl | rfl)
   · exact Ideal.subset_span (by simp)
   · rw [sq]
     exact Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp))
 
-lemma yA_notMem_J₀ : yA ∉ J₀ := by
+lemma q14 : yA ∉ J₀ := by
   intro hy
   have hJ : J₀ = Ideal.map (algebraMap R₀ A₀) (Ideal.span {X₀, Y₀ ^ 2}) := by
     rw [Ideal.map_span, Set.image_pair]
@@ -212,21 +212,21 @@ lemma yA_notMem_J₀ : yA ∉ J₀ := by
       simp [Y₀, MvPolynomial.monomial_eq]
     rw [← zero_add (Finsupp.single 1 1), this, MvPolynomial.coeff_mul_monomial]
     simp
-  have hps : s * Y₀ = p := algebraMap_A₀_injective (by
+  have hps : s * Y₀ = p := q8 (by
     simpa [yA, zA, z₀, Y₀, mul_comm] using hsp)
-  exact hs ((mem_m₀_iff s).mpr (by rw [← hcoeff, hps, hzero.2]))
+  exact hs ((q4 s).mpr (by rw [← hcoeff, hps, hzero.2]))
 
-lemma J₀_lt_I₀ : J₀ < I₀ :=
-  lt_of_le_of_ne J₀_le_I₀ fun h =>
-    yA_notMem_J₀ (h.symm ▸ Ideal.subset_span (by simp [yA]))
+lemma q15 : J₀ < I₀ :=
+  lt_of_le_of_ne q13 fun h =>
+    q14 (h.symm ▸ Ideal.subset_span (by simp [yA]))
 
-lemma zA_ne_zero (j : Fin 2) : zA j ≠ 0 := by
+lemma q16 (j : Fin 2) : zA j ≠ 0 := by
   intro h
-  have : z₀ j = 0 := algebraMap_A₀_injective (by simpa [zA] using h)
+  have : z₀ j = 0 := q8 (by simpa [zA] using h)
   have hc := congr_arg (fun p : R₀ => p.coeff (Finsupp.single j 1)) this
   simp [z₀, MvPolynomial.coeff_X] at hc
 
-def homValRingHom {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+def q17 {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
     (𝒜 : ℕ → σ) [GradedRing 𝒜] (x : Submonoid A) :
     HomogeneousLocalization 𝒜 x →+* Localization x where
   toFun := HomogeneousLocalization.val
@@ -235,7 +235,7 @@ def homValRingHom {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass �
   map_zero' := HomogeneousLocalization.val_zero
   map_add' _ _ := HomogeneousLocalization.val_add _ _
 
-lemma homLoc_mk_add {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+lemma q18 {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
     (𝒜 : ℕ → σ) [GradedRing 𝒜] (x : Submonoid A) (n : ℕ)
     (a b d : 𝒜 n) (hd : (d : A) ∈ x) :
     HomogeneousLocalization.mk ⟨n, a + b, d, hd⟩ =
@@ -248,7 +248,7 @@ lemma homLoc_mk_add {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass
   change (d : A) * (d : A) * ((a : A) + (b : A)) = (d : A) * ((d : A) * (b : A) + (d : A) * (a : A))
   ring
 
-lemma homLoc_mk_mul {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+lemma q19 {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
     (𝒜 : ℕ → σ) [GradedRing 𝒜] (x : Submonoid A) (n m : ℕ)
     (a d₁ : 𝒜 n) (b d₂ : 𝒜 m) (hd₁ : (d₁ : A) ∈ x) (hd₂ : (d₂ : A) ∈ x) :
     HomogeneousLocalization.mk
@@ -261,7 +261,7 @@ lemma homLoc_mk_mul {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass
     Localization.mk_mul]
   rfl
 
-lemma homLoc_mk_zero {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+lemma q20 {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
     (𝒜 : ℕ → σ) [GradedRing 𝒜] (x : Submonoid A) (n : ℕ) (d : 𝒜 n) (hd : (d : A) ∈ x) :
     (HomogeneousLocalization.mk ⟨n, 0, d, hd⟩ : HomogeneousLocalization 𝒜 x) = 0 := by
   apply HomogeneousLocalization.val_injective
@@ -270,7 +270,7 @@ lemma homLoc_mk_zero {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClas
   dsimp only
   exact IsLocalization.mk'_zero _
 
-lemma homLoc_mk_self {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+lemma q21 {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
     (𝒜 : ℕ → σ) [GradedRing 𝒜] (n : ℕ) (f : A) (a b : 𝒜 n) (hb : (b : A) ∈ Submonoid.powers f)
     (hab : (a : A) = (b : A)) :
     (HomogeneousLocalization.mk ⟨n, a, b, hb⟩ : HomogeneousLocalization.Away 𝒜 f) = 1 := by
@@ -281,51 +281,51 @@ lemma homLoc_mk_self {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClas
   congr 1
 
 def tzI (j : Fin 2) : reesAlgebra I₀ :=
-  ⟨Polynomial.monomial 1 (zA j), reesAlgebra.monomial_mem.mpr (by rw [pow_one]; exact zA_mem_I₀ j)⟩
+  ⟨Polynomial.monomial 1 (zA j), reesAlgebra.monomial_mem.mpr (by rw [pow_one]; exact q9 j)⟩
 
-lemma tzI_mem_piece (j : Fin 2) : tzI j ∈ reesPiece I₀ 1 := fun i hi => by
+lemma q22 (j : Fin 2) : tzI j ∈ reesPiece I₀ 1 := fun i hi => by
   simp [tzI, Polynomial.coeff_monomial, hi.symm]
 
-def degZeroNum {I : Ideal A₀} (a : A₀) : reesPiece I 0 :=
+def q23 {I : Ideal A₀} (a : A₀) : reesPiece I 0 :=
   ⟨⟨Polynomial.C a, (reesAlgebra I).algebraMap_mem a⟩, fun i hi => by
     simp [Polynomial.coeff_C, hi]⟩
 
-def degZeroAway {I : Ideal A₀} (f : reesAlgebra I) (a : A₀) :
+def q24 {I : Ideal A₀} (f : reesAlgebra I) (a : A₀) :
     HomogeneousLocalization.Away (reesPiece I) f :=
-  HomogeneousLocalization.mk ⟨0, degZeroNum a, ⟨1, SetLike.GradedOne.one_mem⟩, ⟨0, pow_zero f⟩⟩
+  HomogeneousLocalization.mk ⟨0, q23 a, ⟨1, SetLike.GradedOne.one_mem⟩, ⟨0, pow_zero f⟩⟩
 
-lemma degZeroAway_val {I : Ideal A₀} (f : reesAlgebra I) (a : A₀) :
-    (degZeroAway f a).val =
-      algebraMap (reesAlgebra I) (Localization (Submonoid.powers f)) (degZeroNum a).1 := by
-  unfold degZeroAway
+lemma q25 {I : Ideal A₀} (f : reesAlgebra I) (a : A₀) :
+    (q24 f a).val =
+      algebraMap (reesAlgebra I) (Localization (Submonoid.powers f)) (q23 a).1 := by
+  unfold q24
   rw [HomogeneousLocalization.val_mk, Localization.mk_eq_mk']
   exact IsLocalization.mk'_one _ _
 
-def degZeroToAway {I : Ideal A₀} (f : reesAlgebra I) :
+def q26 {I : Ideal A₀} (f : reesAlgebra I) :
     A₀ →+* HomogeneousLocalization.Away (reesPiece I) f where
-  toFun := degZeroAway f
+  toFun := q24 f
   map_one' := by
     apply HomogeneousLocalization.val_injective
-    rw [degZeroAway_val, HomogeneousLocalization.val_one]
-    have h1 : (degZeroNum (I := I) 1).1 = 1 := by apply Subtype.ext; exact Polynomial.C_1
+    rw [q25, HomogeneousLocalization.val_one]
+    have h1 : (q23 (I := I) 1).1 = 1 := by apply Subtype.ext; exact Polynomial.C_1
     rw [h1, map_one]
   map_mul' a b := by
     apply HomogeneousLocalization.val_injective
-    rw [HomogeneousLocalization.val_mul, degZeroAway_val, degZeroAway_val, degZeroAway_val,
+    rw [HomogeneousLocalization.val_mul, q25, q25, q25,
       ← map_mul]
     congr 1; apply Subtype.ext; exact Polynomial.C_mul
   map_zero' := by
     apply HomogeneousLocalization.val_injective
-    rw [degZeroAway_val, HomogeneousLocalization.val_zero]
-    have h0 : (degZeroNum (I := I) 0).1 = 0 := by apply Subtype.ext; exact Polynomial.C_0
+    rw [q25, HomogeneousLocalization.val_zero]
+    have h0 : (q23 (I := I) 0).1 = 0 := by apply Subtype.ext; exact Polynomial.C_0
     rw [h0, map_zero]
   map_add' a b := by
     apply HomogeneousLocalization.val_injective
-    rw [HomogeneousLocalization.val_add, degZeroAway_val, degZeroAway_val, degZeroAway_val,
+    rw [HomogeneousLocalization.val_add, q25, q25, q25,
       ← map_add]
     congr 1; apply Subtype.ext; exact Polynomial.C_add
 
-def reesHomLocMk {I : Ideal A₀} (f : reesAlgebra I) (n : ℕ) (a : A₀) (ha : a ∈ I ^ n)
+def q27 {I : Ideal A₀} (f : reesAlgebra I) (n : ℕ) (a : A₀) (ha : a ∈ I ^ n)
     (hfn : (f ^ n : reesAlgebra I) ∈ reesPiece I n) :
     HomogeneousLocalization.Away (reesPiece I) f :=
   HomogeneousLocalization.mk
@@ -333,305 +333,305 @@ def reesHomLocMk {I : Ideal A₀} (f : reesAlgebra I) (n : ℕ) (a : A₀) (ha :
         fun i hi => by rw [Polynomial.coeff_monomial]; exact if_neg hi.symm⟩,
       ⟨f ^ n, hfn⟩, ⟨n, rfl⟩⟩
 
-lemma reesHomLocMk_mul {I : Ideal A₀} (f : reesAlgebra I) (n m : ℕ) (b c : A₀)
+lemma q28 {I : Ideal A₀} (f : reesAlgebra I) (n m : ℕ) (b c : A₀)
     (hb : b ∈ I ^ n) (hc : c ∈ I ^ m)
     (hfn : (f ^ n : reesAlgebra I) ∈ reesPiece I n)
     (hfm : (f ^ m : reesAlgebra I) ∈ reesPiece I m)
     (hfnm : (f ^ (n + m) : reesAlgebra I) ∈ reesPiece I (n + m)) :
-    reesHomLocMk f (n + m) (b * c) (by rw [pow_add]; exact Ideal.mul_mem_mul hb hc) hfnm =
-      reesHomLocMk f n b hb hfn * reesHomLocMk f m c hc hfm := by
+    q27 f (n + m) (b * c) (by rw [pow_add]; exact Ideal.mul_mem_mul hb hc) hfnm =
+      q27 f n b hb hfn * q27 f m c hc hfm := by
   apply HomogeneousLocalization.val_injective
-  rw [HomogeneousLocalization.val_mul, reesHomLocMk, reesHomLocMk, reesHomLocMk,
+  rw [HomogeneousLocalization.val_mul, q27, q27, q27,
     HomogeneousLocalization.val_mk, HomogeneousLocalization.val_mk,
     HomogeneousLocalization.val_mk, Localization.mk_mul]
   congr 1
   · apply Subtype.ext; exact (Polynomial.monomial_mul_monomial n m b c).symm
   · apply Subtype.ext; dsimp only; exact pow_add f n m
 
-lemma reesHomLocMk_add {I : Ideal A₀} (f : reesAlgebra I) (n : ℕ) (a₁ a₂ : A₀)
+lemma q29 {I : Ideal A₀} (f : reesAlgebra I) (n : ℕ) (a₁ a₂ : A₀)
     (ha₁ : a₁ ∈ I ^ n) (ha₂ : a₂ ∈ I ^ n)
     (hfn : (f ^ n : reesAlgebra I) ∈ reesPiece I n) :
-    reesHomLocMk f n (a₁ + a₂) (Submodule.add_mem _ ha₁ ha₂) hfn =
-      reesHomLocMk f n a₁ ha₁ hfn + reesHomLocMk f n a₂ ha₂ hfn := by
+    q27 f n (a₁ + a₂) (Submodule.add_mem _ ha₁ ha₂) hfn =
+      q27 f n a₁ ha₁ hfn + q27 f n a₂ ha₂ hfn := by
   let p₁ : reesPiece I n := ⟨⟨Polynomial.monomial n a₁, reesAlgebra.monomial_mem.mpr ha₁⟩,
     fun i hi => by rw [Polynomial.coeff_monomial]; exact if_neg hi.symm⟩
   let p₂ : reesPiece I n := ⟨⟨Polynomial.monomial n a₂, reesAlgebra.monomial_mem.mpr ha₂⟩,
     fun i hi => by rw [Polynomial.coeff_monomial]; exact if_neg hi.symm⟩
-  rw [reesHomLocMk, reesHomLocMk, reesHomLocMk,
-    ← homLoc_mk_add (reesPiece I) (Submonoid.powers f) n p₁ p₂ ⟨f ^ n, hfn⟩ ⟨n, rfl⟩]
+  rw [q27, q27, q27,
+    ← q18 (reesPiece I) (Submonoid.powers f) n p₁ p₂ ⟨f ^ n, hfn⟩ ⟨n, rfl⟩]
   congr 2
   apply Subtype.ext; apply Subtype.ext
   exact map_add (Polynomial.monomial n) a₁ a₂
 
-lemma reesHomLocMk_smul1 {I : Ideal A₀} (f : reesAlgebra I) (r c₁ : A₀) (hc₁ : c₁ ∈ I)
+lemma q30 {I : Ideal A₀} (f : reesAlgebra I) (r c₁ : A₀) (hc₁ : c₁ ∈ I)
     (hf1 : (f ^ 1 : reesAlgebra I) ∈ reesPiece I 1) :
-    reesHomLocMk f 1 (r • c₁) (by rw [pow_one]; exact I.smul_mem r hc₁) hf1 =
-      degZeroToAway f r * reesHomLocMk f 1 c₁ (by rw [pow_one]; exact hc₁) hf1 := by
+    q27 f 1 (r • c₁) (by rw [pow_one]; exact I.smul_mem r hc₁) hf1 =
+      q26 f r * q27 f 1 c₁ (by rw [pow_one]; exact hc₁) hf1 := by
   apply HomogeneousLocalization.val_injective
-  rw [HomogeneousLocalization.val_mul, degZeroToAway, RingHom.coe_mk, MonoidHom.coe_mk,
-    OneHom.coe_mk, reesHomLocMk, reesHomLocMk,
+  rw [HomogeneousLocalization.val_mul, q26, RingHom.coe_mk, MonoidHom.coe_mk,
+    OneHom.coe_mk, q27, q27,
     HomogeneousLocalization.val_mk, HomogeneousLocalization.val_mk]
   change Localization.mk _ (⟨f ^ 1, ⟨1, rfl⟩⟩ : Submonoid.powers f) =
-    Localization.mk (degZeroNum r).1 (1 : Submonoid.powers f) *
+    Localization.mk (q23 r).1 (1 : Submonoid.powers f) *
     Localization.mk _ (⟨f ^ 1, ⟨1, rfl⟩⟩ : Submonoid.powers f)
   rw [Localization.mk_mul, one_mul]
   congr 1
   apply Subtype.ext
-  simp [degZeroNum, Polynomial.C_mul_monomial, smul_eq_mul]
+  simp [q23, Polynomial.C_mul_monomial, smul_eq_mul]
 
-lemma reesHomLocMk_zero {I : Ideal A₀} (f : reesAlgebra I) (n : ℕ)
+lemma q31 {I : Ideal A₀} (f : reesAlgebra I) (n : ℕ)
     (hfn : (f ^ n : reesAlgebra I) ∈ reesPiece I n) :
-    reesHomLocMk f n 0 (I ^ n |>.zero_mem) hfn = 0 := by
+    q27 f n 0 (I ^ n |>.zero_mem) hfn = 0 := by
   apply HomogeneousLocalization.val_injective
-  rw [reesHomLocMk, HomogeneousLocalization.val_mk, HomogeneousLocalization.val_zero,
+  rw [q27, HomogeneousLocalization.val_mk, HomogeneousLocalization.val_zero,
     Localization.mk_eq_mk',
     ← IsLocalization.mk'_zero (M := Submonoid.powers f)
       (S := Localization (Submonoid.powers f)) ⟨f ^ n, ⟨n, rfl⟩⟩]
   congr 1; apply Subtype.ext; exact Polynomial.monomial_zero_right n
 
-lemma reesHomLocMk_self1 {I : Ideal A₀} (f : reesAlgebra I) (a : A₀) (ha : a ∈ I ^ 1)
+lemma q32 {I : Ideal A₀} (f : reesAlgebra I) (a : A₀) (ha : a ∈ I ^ 1)
     (hf1 : (f ^ 1 : reesAlgebra I) ∈ reesPiece I 1)
     (hfa : (f : reesAlgebra I) = ⟨Polynomial.monomial 1 a, reesAlgebra.monomial_mem.mpr ha⟩) :
-    reesHomLocMk f 1 a ha hf1 = 1 := by
-  apply homLoc_mk_self (reesPiece I) 1 f _ _ ⟨1, rfl⟩
+    q27 f 1 a ha hf1 = 1 := by
+  apply q21 (reesPiece I) 1 f _ _ ⟨1, rfl⟩
   dsimp only
   rw [pow_one, hfa]
 
-lemma degZeroToAway_eq_mk0 {I : Ideal A₀} (f : reesAlgebra I) (a : A₀) (ha : a ∈ I ^ 0)
+lemma q33 {I : Ideal A₀} (f : reesAlgebra I) (a : A₀) (ha : a ∈ I ^ 0)
     (hf0 : (f ^ 0 : reesAlgebra I) ∈ reesPiece I 0) :
-    reesHomLocMk f 0 a ha hf0 = degZeroToAway f a := by
+    q27 f 0 a ha hf0 = q26 f a := by
   apply HomogeneousLocalization.val_injective
-  rw [reesHomLocMk, HomogeneousLocalization.val_mk, degZeroToAway, RingHom.coe_mk,
-    MonoidHom.coe_mk, OneHom.coe_mk, degZeroAway_val, Localization.mk_eq_mk',
+  rw [q27, HomogeneousLocalization.val_mk, q26, RingHom.coe_mk,
+    MonoidHom.coe_mk, OneHom.coe_mk, q25, Localization.mk_eq_mk',
     IsLocalization.mk'_eq_iff_eq_mul]
   dsimp only
   have hpow0 : (f ^ 0 : reesAlgebra I) = 1 := pow_zero f
   rw [hpow0, map_one, mul_one]
   congr 1
 
-lemma tzI_pow_val (j : Fin 2) (d : ℕ) :
+lemma q34 (j : Fin 2) (d : ℕ) :
     ((tzI j ^ d : reesAlgebra I₀).val) = Polynomial.monomial d (zA j ^ d) := by
   induction d with
   | zero => simp [Polynomial.monomial_zero_left]
   | succ d hd =>
     rw [pow_succ, Subalgebra.coe_mul, hd, tzI, Polynomial.monomial_mul_monomial, pow_succ]
 
-lemma tzI_pow_mem_piece (j : Fin 2) (d : ℕ) : (tzI j ^ d : reesAlgebra I₀) ∈ reesPiece I₀ d :=
-  fun i hi => by rw [tzI_pow_val, Polynomial.coeff_monomial]; exact if_neg hi.symm
+lemma q35 (j : Fin 2) (d : ℕ) : (tzI j ^ d : reesAlgebra I₀) ∈ reesPiece I₀ d :=
+  fun i hi => by rw [q34, Polynomial.coeff_monomial]; exact if_neg hi.symm
 
-lemma degZeroToAway_isUnit {I : Ideal A₀} (f : reesAlgebra I) {a : A₀} (ha : IsUnit a) :
-    IsUnit (degZeroToAway f a) :=
-  ha.map (degZeroToAway f)
+lemma q36 {I : Ideal A₀} (f : reesAlgebra I) {a : A₀} (ha : IsUnit a) :
+    IsUnit (q26 f a) :=
+  ha.map (q26 f)
 
-lemma I_hmk_mem (j : Fin 2) (sub : Subring (HomogeneousLocalization.Away (reesPiece I₀) (tzI j)))
-    (himg_A : ∀ a : A₀, degZeroToAway (tzI j) a ∈ sub)
-    (himg_other : reesHomLocMk (tzI j) 1 (zA (Equiv.swap (0 : Fin 2) 1 j))
-      (by rw [pow_one]; exact zA_mem_I₀ _) (tzI_pow_mem_piece j 1) ∈ sub)
+lemma q37 (j : Fin 2) (sub : Subring (HomogeneousLocalization.Away (reesPiece I₀) (tzI j)))
+    (himg_A : ∀ a : A₀, q26 (tzI j) a ∈ sub)
+    (himg_other : q27 (tzI j) 1 (zA (Equiv.swap (0 : Fin 2) 1 j))
+      (by rw [pow_one]; exact q9 _) (q35 j 1) ∈ sub)
     (n : ℕ) (a : A₀) (ha : a ∈ I₀ ^ n) :
-    reesHomLocMk (tzI j) n a ha (tzI_pow_mem_piece j n) ∈ sub := by
+    q27 (tzI j) n a ha (q35 j n) ∈ sub := by
   induction n generalizing a with
   | zero =>
-    rw [degZeroToAway_eq_mk0 (tzI j) a ha (tzI_pow_mem_piece j 0)]
+    rw [q33 (tzI j) a ha (q35 j 0)]
     exact himg_A a
   | succ n ih =>
     have hstep : ∀ x : A₀, x ∈ I₀ ^ n * I₀ →
         ∃ (hm : x ∈ I₀ ^ (n + 1)),
-          reesHomLocMk (tzI j) (n + 1) x hm (tzI_pow_mem_piece j (n + 1)) ∈ sub := by
+          q27 (tzI j) (n + 1) x hm (q35 j (n + 1)) ∈ sub := by
       intro x hx
       refine Submodule.mul_induction_on hx ?_ ?_
       · intro b hb c hc
         refine ⟨by rw [pow_succ]; exact Ideal.mul_mem_mul hb hc, ?_⟩
-        rw [reesHomLocMk_mul (tzI j) n 1 b c hb (by rw [pow_one]; exact hc)
-          (tzI_pow_mem_piece j n) (tzI_pow_mem_piece j 1) (tzI_pow_mem_piece j (n + 1))]
+        rw [q28 (tzI j) n 1 b c hb (by rw [pow_one]; exact hc)
+          (q35 j n) (q35 j 1) (q35 j (n + 1))]
         refine sub.mul_mem (ih b hb) ?_
         refine Submodule.span_induction ?_ ?_ ?_ ?_ hc
         · rintro q (rfl | rfl)
           · by_cases hq : j = 0
             · convert sub.one_mem using 1
-              exact reesHomLocMk_self1 (tzI j) xA
+              exact q32 (tzI j) xA
                 (by rw [pow_one]; exact Ideal.subset_span (by simp))
-                (tzI_pow_mem_piece j 1) (by simp [tzI, hq, xA])
+                (q35 j 1) (by simp [tzI, hq, xA])
             · have hj1 : j = 1 := by omega
               convert himg_other using 2
               simp [hj1, xA]
           · by_cases hq : j = 1
             · convert sub.one_mem using 1
-              exact reesHomLocMk_self1 (tzI j) yA
+              exact q32 (tzI j) yA
                 (by rw [pow_one]; exact Ideal.subset_span (by simp))
-                (tzI_pow_mem_piece j 1) (by simp [tzI, hq, yA])
+                (q35 j 1) (by simp [tzI, hq, yA])
             · have hj0 : j = 0 := by omega
               convert himg_other using 2
               simp [hj0, yA]
         · convert sub.zero_mem using 1
-          exact reesHomLocMk_zero (tzI j) 1 (tzI_pow_mem_piece j 1)
+          exact q31 (tzI j) 1 (q35 j 1)
         · intro c₁ c₂ hc₁m hc₂m hc₁ hc₂
-          rw [reesHomLocMk_add (tzI j) 1 c₁ c₂ (by rw [pow_one]; exact hc₁m)
-            (by rw [pow_one]; exact hc₂m) (tzI_pow_mem_piece j 1)]
+          rw [q29 (tzI j) 1 c₁ c₂ (by rw [pow_one]; exact hc₁m)
+            (by rw [pow_one]; exact hc₂m) (q35 j 1)]
           exact sub.add_mem hc₁ hc₂
         · intro r c₁ hc₁m hc₁
-          rw [reesHomLocMk_smul1 (tzI j) r c₁ hc₁m (tzI_pow_mem_piece j 1)]
+          rw [q30 (tzI j) r c₁ hc₁m (q35 j 1)]
           exact sub.mul_mem (himg_A r) hc₁
       · rintro a₁ a₂ ⟨ha₁m, ha₁'⟩ ⟨ha₂m, ha₂'⟩
         refine ⟨Submodule.add_mem _ ha₁m ha₂m, ?_⟩
-        rw [reesHomLocMk_add (tzI j) (n + 1) a₁ a₂ ha₁m ha₂m (tzI_pow_mem_piece j (n + 1))]
+        rw [q29 (tzI j) (n + 1) a₁ a₂ ha₁m ha₂m (q35 j (n + 1))]
         exact sub.add_mem ha₁' ha₂'
     obtain ⟨_, hres⟩ := hstep a (by rw [← pow_succ]; exact ha)
     exact hres
 
-def I_iotaFrac : A₀ →+* FractionRing R₀ := IsLocalization.lift (M := m₀.primeCompl)
+def q38 : A₀ →+* FractionRing R₀ := IsLocalization.lift (M := m₀.primeCompl)
   (g := algebraMap R₀ (FractionRing R₀)) fun s =>
     IsUnit.mk0 _ (fun h => by
       have hs0 : s.1 = 0 := IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h)
       exact s.2 (hs0 ▸ m₀.zero_mem))
 
-def I_evalPoly (j : Fin 2) : A₀[X] →+* FractionRing R₀ :=
-  Polynomial.eval₂RingHom I_iotaFrac ((algebraMap R₀ (FractionRing R₀) (z₀ j))⁻¹)
+def q39 (j : Fin 2) : A₀[X] →+* FractionRing R₀ :=
+  Polynomial.eval₂RingHom q38 ((algebraMap R₀ (FractionRing R₀) (z₀ j))⁻¹)
 
-def I_evalRees (j : Fin 2) : reesAlgebra I₀ →+* FractionRing R₀ :=
-  (I_evalPoly j).comp (reesAlgebra I₀).val
+def q40 (j : Fin 2) : reesAlgebra I₀ →+* FractionRing R₀ :=
+  (q39 j).comp (reesAlgebra I₀).val
 
-lemma I_tz1 (j : Fin 2) : I_evalRees j (tzI j) = 1 := by
-  change I_evalPoly j (Polynomial.monomial 1 (zA j)) = 1
-  rw [I_evalPoly, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, pow_one]
-  simp only [zA, I_iotaFrac, IsLocalization.lift_eq]
-  refine mul_inv_cancel₀ fun h => zA_ne_zero j ?_
+lemma q41 (j : Fin 2) : q40 j (tzI j) = 1 := by
+  change q39 j (Polynomial.monomial 1 (zA j)) = 1
+  rw [q39, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, pow_one]
+  simp only [zA, q38, IsLocalization.lift_eq]
+  refine mul_inv_cancel₀ fun h => q16 j ?_
   have : z₀ j = 0 := IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h)
   simp [zA, this]
 
-lemma I_tz_unit (j : Fin 2) (s : Submonoid.powers (tzI j)) : IsUnit (I_evalRees j s.1) := by
+lemma q42 (j : Fin 2) (s : Submonoid.powers (tzI j)) : IsUnit (q40 j s.1) := by
   rcases s with ⟨_, n, rfl⟩
-  rw [map_pow, I_tz1 j, one_pow]
+  rw [map_pow, q41 j, one_pow]
   exact isUnit_one
 
-def I_psiLoc (j : Fin 2) : Localization (Submonoid.powers (tzI j)) →+* FractionRing R₀ :=
-  IsLocalization.lift (I_tz_unit j)
+def q43 (j : Fin 2) : Localization (Submonoid.powers (tzI j)) →+* FractionRing R₀ :=
+  IsLocalization.lift (q42 j)
 
-def I_psi (j : Fin 2) : HomogeneousLocalization.Away (reesPiece I₀) (tzI j) →+* FractionRing R₀ :=
-  (I_psiLoc j).comp (homValRingHom (reesPiece I₀) (Submonoid.powers (tzI j)))
+def q44 (j : Fin 2) : HomogeneousLocalization.Away (reesPiece I₀) (tzI j) →+* FractionRing R₀ :=
+  (q43 j).comp (q17 (reesPiece I₀) (Submonoid.powers (tzI j)))
 
-lemma I_psi_deg0 (j : Fin 2) (a : A₀) : I_psi j (degZeroToAway (tzI j) a) = I_iotaFrac a := by
-  rw [I_psi, RingHom.coe_comp, Function.comp_apply, degZeroToAway, RingHom.coe_mk,
+lemma q45 (j : Fin 2) (a : A₀) : q44 j (q26 (tzI j) a) = q38 a := by
+  rw [q44, RingHom.coe_comp, Function.comp_apply, q26, RingHom.coe_mk,
     MonoidHom.coe_mk, OneHom.coe_mk]
-  change I_psiLoc j (HomogeneousLocalization.val (degZeroAway (tzI j) a)) = I_iotaFrac a
-  rw [degZeroAway_val, I_psiLoc, IsLocalization.lift_eq]
-  change I_evalPoly j (Polynomial.C a) = I_iotaFrac a
+  change q43 j (HomogeneousLocalization.val (q24 (tzI j) a)) = q38 a
+  rw [q25, q43, IsLocalization.lift_eq]
+  change q39 j (Polynomial.C a) = q38 a
   exact Polynomial.eval₂_C _ _
 
 def I_u (j : Fin 2) : HomogeneousLocalization.Away (reesPiece I₀) (tzI j) :=
-  HomogeneousLocalization.mk ⟨1, ⟨tzI (Equiv.swap (0 : Fin 2) 1 j), tzI_mem_piece _⟩,
-    ⟨tzI j, tzI_mem_piece j⟩, ⟨1, pow_one _⟩⟩
+  HomogeneousLocalization.mk ⟨1, ⟨tzI (Equiv.swap (0 : Fin 2) 1 j), q22 _⟩,
+    ⟨tzI j, q22 j⟩, ⟨1, pow_one _⟩⟩
 
-lemma I_psi_u (j : Fin 2) :
-    I_psi j (I_u j) =
+lemma q46 (j : Fin 2) :
+    q44 j (I_u j) =
       algebraMap R₀ (FractionRing R₀) (z₀ (Equiv.swap (0 : Fin 2) 1 j)) /
         algebraMap R₀ (FractionRing R₀) (z₀ j) := by
-  rw [I_psi, RingHom.coe_comp, Function.comp_apply]
-  change I_psiLoc j (HomogeneousLocalization.val (I_u j)) = _
-  rw [I_u, HomogeneousLocalization.val_mk, Localization.mk_eq_mk', I_psiLoc,
+  rw [q44, RingHom.coe_comp, Function.comp_apply]
+  change q43 j (HomogeneousLocalization.val (I_u j)) = _
+  rw [I_u, HomogeneousLocalization.val_mk, Localization.mk_eq_mk', q43,
     IsLocalization.lift_mk']
-  change I_evalPoly j (tzI (Equiv.swap (0 : Fin 2) 1 j)).1 *
-    (((I_tz_unit j ⟨tzI j, ⟨1, pow_one _⟩⟩).unit⁻¹ : _)) = _
-  have htz_unit_1 : (I_tz_unit j ⟨tzI j, ⟨1, pow_one _⟩⟩).unit = 1 := by
-    ext; exact I_tz1 j
+  change q39 j (tzI (Equiv.swap (0 : Fin 2) 1 j)).1 *
+    (((q42 j ⟨tzI j, ⟨1, pow_one _⟩⟩).unit⁻¹ : _)) = _
+  have htz_unit_1 : (q42 j ⟨tzI j, ⟨1, pow_one _⟩⟩).unit = 1 := by
+    ext; exact q41 j
   rw [htz_unit_1, inv_one, Units.val_one, mul_one]
-  change I_evalPoly j (Polynomial.monomial 1 (zA (Equiv.swap (0 : Fin 2) 1 j))) = _
-  rw [I_evalPoly, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, pow_one]
-  simp only [zA, I_iotaFrac, IsLocalization.lift_eq, div_eq_mul_inv]
+  change q39 j (Polynomial.monomial 1 (zA (Equiv.swap (0 : Fin 2) 1 j))) = _
+  rw [q39, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, pow_one]
+  simp only [zA, q38, IsLocalization.lift_eq, div_eq_mul_inv]
 
-def I_alpha (j : Fin 2) : R₀ →+* R₀ := MvPolynomial.eval₂Hom (algebraMap ℚ R₀)
+def q47 (j : Fin 2) : R₀ →+* R₀ := MvPolynomial.eval₂Hom (algebraMap ℚ R₀)
   (fun i => if i = j then MvPolynomial.X j else MvPolynomial.X j * MvPolynomial.X (Equiv.swap (0 : Fin 2) 1 j))
 
-def I_gamma (j : Fin 2) : R₀ →+* FractionRing R₀ := MvPolynomial.eval₂Hom
+def q48 (j : Fin 2) : R₀ →+* FractionRing R₀ := MvPolynomial.eval₂Hom
   ((algebraMap R₀ (FractionRing R₀)).comp (algebraMap ℚ R₀))
   (fun i => if i = j then algebraMap R₀ (FractionRing R₀) (z₀ j)
     else algebraMap R₀ (FractionRing R₀) (z₀ (Equiv.swap (0 : Fin 2) 1 j)) /
       algebraMap R₀ (FractionRing R₀) (z₀ j))
 
-lemma I_z0_ne (j : Fin 2) : algebraMap R₀ (FractionRing R₀) (z₀ j) ≠ 0 := by
+lemma q49 (j : Fin 2) : algebraMap R₀ (FractionRing R₀) (z₀ j) ≠ 0 := by
   intro h
   have : z₀ j = 0 := IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h)
-  exact zA_ne_zero j (by simp [zA, this])
+  exact q16 j (by simp [zA, this])
 
-lemma I_gamma_alpha (j : Fin 2) : (I_gamma j).comp (I_alpha j) = algebraMap R₀ (FractionRing R₀) := by
+lemma q50 (j : Fin 2) : (q48 j).comp (q47 j) = algebraMap R₀ (FractionRing R₀) := by
   let k : Fin 2 := Equiv.swap (0 : Fin 2) 1 j
   have hkj : k ≠ j := by fin_cases j <;> decide
   have hjk : ∀ i : Fin 2, i = j ∨ i = k := by fin_cases j <;> intro i <;> fin_cases i <;> simp [k]
   apply MvPolynomial.ringHom_ext'
-  · ext q; simp [I_alpha, I_gamma]
+  · ext q; simp [q47, q48]
   · intro i
-    simp only [RingHom.coe_comp, Function.comp_apply, I_alpha, MvPolynomial.eval₂Hom_X']
+    simp only [RingHom.coe_comp, Function.comp_apply, q47, MvPolynomial.eval₂Hom_X']
     split_ifs with hij
-    · simp [I_gamma, hij, z₀]
+    · simp [q48, hij, z₀]
     · have hik : i = k := (hjk i).resolve_left hij
       have hkj' : Equiv.swap (0 : Fin 2) 1 j ≠ j := hkj
-      simp only [map_mul, I_gamma, MvPolynomial.eval₂Hom_X', ite_true, if_neg hkj']
-      rw [mul_div_cancel₀ _ (I_z0_ne j), z₀, hik]
+      simp only [map_mul, q48, MvPolynomial.eval₂Hom_X', ite_true, if_neg hkj']
+      rw [mul_div_cancel₀ _ (q49 j), z₀, hik]
 
-lemma I_alpha_inj (j : Fin 2) : Function.Injective (I_alpha j) := by
-  have hcomp : Function.Injective ((I_gamma j).comp (I_alpha j)) :=
-    I_gamma_alpha j ▸ IsFractionRing.injective R₀ (FractionRing R₀)
-  exact Function.Injective.of_comp (f := I_gamma j) hcomp
+lemma q51 (j : Fin 2) : Function.Injective (q47 j) := by
+  have hcomp : Function.Injective ((q48 j).comp (q47 j)) :=
+    q50 j ▸ IsFractionRing.injective R₀ (FractionRing R₀)
+  exact Function.Injective.of_comp (f := q48 j) hcomp
 
-def I_delta (j : Fin 2) : FractionRing R₀ →+* FractionRing R₀ :=
-  IsFractionRing.lift (g := (algebraMap R₀ (FractionRing R₀)).comp (I_alpha j))
-    ((IsFractionRing.injective R₀ (FractionRing R₀)).comp (I_alpha_inj j))
+def q52 (j : Fin 2) : FractionRing R₀ →+* FractionRing R₀ :=
+  IsFractionRing.lift (g := (algebraMap R₀ (FractionRing R₀)).comp (q47 j))
+    ((IsFractionRing.injective R₀ (FractionRing R₀)).comp (q51 j))
 
-lemma I_delta_gamma (j : Fin 2) : (I_delta j).comp (I_gamma j) = algebraMap R₀ (FractionRing R₀) := by
+lemma q53 (j : Fin 2) : (q52 j).comp (q48 j) = algebraMap R₀ (FractionRing R₀) := by
   let k : Fin 2 := Equiv.swap (0 : Fin 2) 1 j
   have hkj : k ≠ j := by fin_cases j <;> decide
   have hjk : ∀ i : Fin 2, i = j ∨ i = k := by fin_cases j <;> intro i <;> fin_cases i <;> simp [k]
   apply MvPolynomial.ringHom_ext'
-  · ext q; simp [I_gamma, I_delta]
+  · ext q; simp [q48, q52]
   · intro i
-    simp only [RingHom.coe_comp, Function.comp_apply, I_gamma, MvPolynomial.eval₂Hom_X']
+    simp only [RingHom.coe_comp, Function.comp_apply, q48, MvPolynomial.eval₂Hom_X']
     split_ifs with hij
-    · simp [I_delta, I_alpha, z₀, hij]
+    · simp [q52, q47, z₀, hij]
     · have hik : i = k := (hjk i).resolve_left hij
       have hkj' : Equiv.swap (0 : Fin 2) 1 j ≠ j := hkj
-      simp only [map_div₀, I_delta, IsFractionRing.lift_algebraMap, RingHom.coe_comp,
-        Function.comp_apply, I_alpha, z₀, MvPolynomial.eval₂Hom_X', if_true, if_neg hkj', map_mul]
-      have hzx : algebraMap R₀ (FractionRing R₀) (MvPolynomial.X j) ≠ 0 := I_z0_ne j
+      simp only [map_div₀, q52, IsFractionRing.lift_algebraMap, RingHom.coe_comp,
+        Function.comp_apply, q47, z₀, MvPolynomial.eval₂Hom_X', if_true, if_neg hkj', map_mul]
+      have hzx : algebraMap R₀ (FractionRing R₀) (MvPolynomial.X j) ≠ 0 := q49 j
       rw [mul_div_cancel_left₀ _ hzx, hik]
 
-lemma I_gamma_inj (j : Fin 2) : Function.Injective (I_gamma j) := by
-  have hcomp : Function.Injective ((I_delta j).comp (I_gamma j)) :=
-    I_delta_gamma j ▸ IsFractionRing.injective R₀ (FractionRing R₀)
-  exact Function.Injective.of_comp (f := I_delta j) hcomp
+lemma q54 (j : Fin 2) : Function.Injective (q48 j) := by
+  have hcomp : Function.Injective ((q52 j).comp (q48 j)) :=
+    q53 j ▸ IsFractionRing.injective R₀ (FractionRing R₀)
+  exact Function.Injective.of_comp (f := q52 j) hcomp
 
-def I_S (j : Fin 2) : Submonoid R₀ := Submonoid.map (I_alpha j) m₀.primeCompl
+def I_S (j : Fin 2) : Submonoid R₀ := Submonoid.map (q47 j) m₀.primeCompl
 
-lemma I_S_nzd (j : Fin 2) : I_S j ≤ nonZeroDivisors R₀ := by
+lemma q55 (j : Fin 2) : I_S j ≤ nonZeroDivisors R₀ := by
   rintro _ ⟨s, hs, rfl⟩
   refine mem_nonZeroDivisors_of_ne_zero fun h => ?_
   apply hs
-  have hs0 : s = 0 := I_alpha_inj j (h.trans (map_zero (I_alpha j)).symm)
+  have hs0 : s = 0 := q51 j (h.trans (map_zero (q47 j)).symm)
   rw [hs0]
   exact m₀.zero_mem
 
-lemma away_ufm (j : Fin 2) :
+lemma q56 (j : Fin 2) :
     IsDomain (HomogeneousLocalization.Away (reesPiece I₀) (tzI j)) ∧
       UniqueFactorizationMonoid (HomogeneousLocalization.Away (reesPiece I₀) (tzI j)) := by
   let k : Fin 2 := Equiv.swap (0 : Fin 2) 1 j
   have hkj : k ≠ j := by fin_cases j <;> decide
   have hjk : ∀ i : Fin 2, i = j ∨ i = k := by fin_cases j <;> intro i <;> fin_cases i <;> simp [k]
-  let α := I_alpha j
-  let γ := I_gamma j
-  have hα_inj := I_alpha_inj j
-  have hγ_inj := I_gamma_inj j
+  let α := q47 j
+  let γ := q48 j
+  have hα_inj := q51 j
+  have hγ_inj := q54 j
   let S := I_S j
   let u : HomogeneousLocalization.Away (reesPiece I₀) (tzI j) := I_u j
   let Φ₀ : R₀ →+* HomogeneousLocalization.Away (reesPiece I₀) (tzI j) :=
-    MvPolynomial.eval₂Hom ((degZeroToAway (tzI j)).comp (algebraMap ℚ A₀))
-      (fun i => if i = j then degZeroToAway (tzI j) (zA j) else u)
-  have hΦ₀α : Φ₀.comp α = (degZeroToAway (tzI j)).comp (algebraMap R₀ A₀) := by
+    MvPolynomial.eval₂Hom ((q26 (tzI j)).comp (algebraMap ℚ A₀))
+      (fun i => if i = j then q26 (tzI j) (zA j) else u)
+  have hΦ₀α : Φ₀.comp α = (q26 (tzI j)).comp (algebraMap R₀ A₀) := by
     apply MvPolynomial.ringHom_ext'
     · ext q
-      simp only [RingHom.coe_comp, Function.comp_apply, Φ₀, α, I_alpha, MvPolynomial.eval₂Hom_C,
+      simp only [RingHom.coe_comp, Function.comp_apply, Φ₀, α, q47, MvPolynomial.eval₂Hom_C,
         MvPolynomial.algebraMap_eq]
       rw [IsScalarTower.algebraMap_apply ℚ R₀ A₀ q]
       rfl
     · intro i
-      simp only [RingHom.coe_comp, Function.comp_apply, α, I_alpha, MvPolynomial.eval₂Hom_X']
+      simp only [RingHom.coe_comp, Function.comp_apply, α, q47, MvPolynomial.eval₂Hom_X']
       split_ifs with hij
       · simp [Φ₀, hij, zA, z₀]
       · have hik : i = k := (hjk i).resolve_left hij
@@ -639,7 +639,7 @@ lemma away_ufm (j : Fin 2) :
         simp only [map_mul, Φ₀, MvPolynomial.eval₂Hom_X', if_true, if_neg hkj']
         apply HomogeneousLocalization.val_injective
         rw [HomogeneousLocalization.val_mul]
-        change (degZeroAway (tzI j) (zA j)).val * u.val = (degZeroAway (tzI j) (zA i)).val
+        change (q24 (tzI j) (zA j)).val * u.val = (q24 (tzI j) (zA i)).val
         have hu_mem : tzI j ∈ Submonoid.powers (tzI j) := ⟨1, pow_one _⟩
         have hu : u.val = IsLocalization.mk' (Localization (Submonoid.powers (tzI j)))
             (tzI k) ⟨tzI j, hu_mem⟩ := by
@@ -647,63 +647,63 @@ lemma away_ufm (j : Fin 2) :
           rw [HomogeneousLocalization.val_mk, Localization.mk_eq_mk']
         obtain ⟨v, hv⟩ := IsLocalization.map_units (Localization (Submonoid.powers (tzI j)))
           ⟨tzI j, hu_mem⟩
-        have hmul_eq : (degZeroAway (tzI j) (zA j)).val * u.val * (v : _) =
-            (degZeroAway (tzI j) (zA i)).val * (v : _) := by
-          rw [degZeroAway_val, degZeroAway_val, hu, hv, mul_assoc, IsLocalization.mk'_spec,
+        have hmul_eq : (q24 (tzI j) (zA j)).val * u.val * (v : _) =
+            (q24 (tzI j) (zA i)).val * (v : _) := by
+          rw [q25, q25, hu, hv, mul_assoc, IsLocalization.mk'_spec,
             ← map_mul, ← map_mul]
           congr 1; apply Subtype.ext
-          change (degZeroNum (zA j)).1.1 * (tzI k).1 = (degZeroNum (zA i)).1.1 * (tzI j).1
-          simp [degZeroNum, tzI, hik, Polynomial.C_mul_monomial, mul_comm]
-        calc (degZeroAway (tzI j) (zA j)).val * u.val
-            = (degZeroAway (tzI j) (zA j)).val * u.val * ↑v * ↑(v⁻¹) := by
+          change (q23 (zA j)).1.1 * (tzI k).1 = (q23 (zA i)).1.1 * (tzI j).1
+          simp [q23, tzI, hik, Polynomial.C_mul_monomial, mul_comm]
+        calc (q24 (tzI j) (zA j)).val * u.val
+            = (q24 (tzI j) (zA j)).val * u.val * ↑v * ↑(v⁻¹) := by
               rw [mul_assoc, Units.mul_inv, mul_one]
-          _ = (degZeroAway (tzI j) (zA i)).val * ↑v * ↑(v⁻¹) := by
+          _ = (q24 (tzI j) (zA i)).val * ↑v * ↑(v⁻¹) := by
               rw [hmul_eq]
-          _ = (degZeroAway (tzI j) (zA i)).val := by
+          _ = (q24 (tzI j) (zA i)).val := by
               rw [mul_assoc, Units.mul_inv, mul_one]
   have hS_unit : ∀ s : S, IsUnit (Φ₀ s.1) := by
     rintro ⟨_, s, hs, rfl⟩
     change IsUnit ((Φ₀.comp α) s)
     rw [hΦ₀α]
-    exact degZeroToAway_isUnit _ (IsLocalization.map_units A₀ ⟨s, hs⟩)
+    exact q36 _ (IsLocalization.map_units A₀ ⟨s, hs⟩)
   let Φ : Localization S →+* HomogeneousLocalization.Away (reesPiece I₀) (tzI j) :=
     IsLocalization.lift hS_unit
   have hΦ_surj : Function.Surjective Φ := by
-    have himg_A : ∀ a : A₀, degZeroToAway (tzI j) a ∈ Φ.range := by
+    have himg_A : ∀ a : A₀, q26 (tzI j) a ∈ Φ.range := by
       intro a
       obtain ⟨⟨r, ⟨s, hs⟩⟩, ha⟩ := IsLocalization.mk'_surjective m₀.primeCompl a
       refine ⟨IsLocalization.mk' (M := S) (Localization S) (α r) ⟨α s, s, hs, rfl⟩, ?_⟩
-      obtain ⟨v, hv⟩ := degZeroToAway_isUnit (tzI j) (IsLocalization.map_units A₀ ⟨s, hs⟩)
+      obtain ⟨v, hv⟩ := q36 (tzI j) (IsLocalization.map_units A₀ ⟨s, hs⟩)
       have hs_eq : Φ (algebraMap R₀ (Localization S) (α s)) =
-          degZeroToAway (tzI j) (algebraMap R₀ A₀ s) := by
+          q26 (tzI j) (algebraMap R₀ A₀ s) := by
         rw [IsLocalization.lift_eq]
         exact RingHom.congr_fun hΦ₀α s
       have hr_eq : Φ (algebraMap R₀ (Localization S) (α r)) =
-          degZeroToAway (tzI j) (algebraMap R₀ A₀ r) := by
+          q26 (tzI j) (algebraMap R₀ A₀ r) := by
         rw [IsLocalization.lift_eq]
         exact RingHom.congr_fun hΦ₀α r
       have hmul_eq : Φ (IsLocalization.mk' (M := S) (Localization S) (α r) ⟨α s, s, hs, rfl⟩) * ↑v =
-          degZeroToAway (tzI j) a * ↑v := by
+          q26 (tzI j) a * ↑v := by
         rw [← ha, hv, ← hs_eq, ← map_mul, IsLocalization.mk'_spec, hr_eq, hs_eq, ← map_mul,
           IsLocalization.mk'_spec]
       exact (Units.mul_inv_cancel_right (Φ _) v).symm.trans
         ((congr_arg (· * (↑(v⁻¹) : HomogeneousLocalization.Away (reesPiece I₀) (tzI j)))
           hmul_eq).trans (Units.mul_inv_cancel_right _ v))
-    have hpow_ne : ∀ d : ℕ, (zA j) ^ d ≠ 0 := fun d => pow_ne_zero d (zA_ne_zero j)
-    have himg_other : reesHomLocMk (tzI j) 1 (zA (Equiv.swap (0 : Fin 2) 1 j))
-        (by rw [pow_one]; exact zA_mem_I₀ _) (tzI_pow_mem_piece j 1) ∈ Φ.range := by
+    have hpow_ne : ∀ d : ℕ, (zA j) ^ d ≠ 0 := fun d => pow_ne_zero d (q16 j)
+    have himg_other : q27 (tzI j) 1 (zA (Equiv.swap (0 : Fin 2) 1 j))
+        (by rw [pow_one]; exact q9 _) (q35 j 1) ∈ Φ.range := by
       refine ⟨algebraMap R₀ (Localization S) (MvPolynomial.X k), ?_⟩
       rw [IsLocalization.lift_eq]
       simp only [Φ₀, MvPolynomial.eval₂Hom_X', hkj, ↓reduceIte]
       apply HomogeneousLocalization.val_injective
-      simp [reesHomLocMk, HomogeneousLocalization.val_mk, u, I_u, tzI]
+      simp [q27, HomogeneousLocalization.val_mk, u, I_u, tzI]
     intro z
     obtain ⟨⟨n, ⟨f, hf⟩, ⟨g, hg⟩, ⟨d, hd⟩⟩, hz⟩ := HomogeneousLocalization.mk_surjective z
     have hd_eq : d = n := by
       by_contra hdn
       have h0 : g.val.coeff d = 0 := hg d hdn
       have hgd : (g : reesAlgebra I₀) = tzI j ^ d := hd.symm
-      rw [hgd, tzI_pow_val, Polynomial.coeff_monomial, if_pos rfl] at h0
+      rw [hgd, q34, Polynomial.coeff_monomial, if_pos rfl] at h0
       exact hpow_ne d h0
     have hf_eq : f = ⟨Polynomial.monomial n (f.val.coeff n),
         reesAlgebra.monomial_mem.mpr (f.2 n)⟩ := by
@@ -714,33 +714,33 @@ lemma away_ufm (j : Fin 2) :
       · subst hin; rfl
       · exact hf i (Ne.symm hin)
     have hg_eq : g = tzI j ^ n := hd_eq ▸ hd.symm
-    have heq_mk : z = reesHomLocMk (tzI j) n (f.val.coeff n) (f.2 n) (tzI_pow_mem_piece j n) := by
+    have heq_mk : z = q27 (tzI j) n (f.val.coeff n) (f.2 n) (q35 j n) := by
       rw [← hz]
       apply HomogeneousLocalization.val_injective
-      simp only [reesHomLocMk, HomogeneousLocalization.val_mk, Localization.mk_eq_mk',
+      simp only [q27, HomogeneousLocalization.val_mk, Localization.mk_eq_mk',
         IsLocalization.mk'_eq_iff_eq]
       conv_lhs => rw [hf_eq]
       conv_rhs => rw [hg_eq]
     rw [heq_mk]
-    exact I_hmk_mem j Φ.range himg_A himg_other n (f.val.coeff n) (f.2 n)
+    exact q37 j Φ.range himg_A himg_other n (f.val.coeff n) (f.2 n)
   have hΦ_inj : Function.Injective Φ := by
-    let ψ := I_psi j
+    let ψ := q44 j
     have hcomp : (ψ.comp Φ).comp (algebraMap R₀ (Localization S)) = γ := by
       apply MvPolynomial.ringHom_ext'
       · ext q
-        simp only [RingHom.coe_comp, Function.comp_apply, ψ, γ, I_gamma, Φ, IsLocalization.lift_eq,
+        simp only [RingHom.coe_comp, Function.comp_apply, ψ, γ, q48, Φ, IsLocalization.lift_eq,
           Φ₀, MvPolynomial.eval₂Hom_C, MvPolynomial.algebraMap_eq]
-        rw [I_psi_deg0, IsScalarTower.algebraMap_apply ℚ R₀ A₀ q, I_iotaFrac,
+        rw [q45, IsScalarTower.algebraMap_apply ℚ R₀ A₀ q, q38,
           IsLocalization.lift_eq]
         rfl
       · intro i
-        simp only [RingHom.coe_comp, Function.comp_apply, ψ, γ, I_gamma, MvPolynomial.eval₂Hom_X',
+        simp only [RingHom.coe_comp, Function.comp_apply, ψ, γ, q48, MvPolynomial.eval₂Hom_X',
           Φ, IsLocalization.lift_eq, Φ₀]
         split_ifs with hij
-        · rw [I_psi_deg0, zA, I_iotaFrac]
+        · rw [q45, zA, q38]
           exact IsLocalization.lift_eq _ _
         · dsimp only [u]
-          rw [I_psi_u]
+          rw [q46]
     intro x y hxy
     obtain ⟨⟨rx, ⟨sx, hsx⟩⟩, rfl⟩ := IsLocalization.mk'_surjective S x
     obtain ⟨⟨ry, ⟨sy, hsy⟩⟩, rfl⟩ := IsLocalization.mk'_surjective S y
@@ -778,12 +778,12 @@ lemma away_ufm (j : Fin 2) :
     rw [mul_comm sy rx, heq_R, mul_comm ry sx]
   let e : Localization S ≃+* HomogeneousLocalization.Away (reesPiece I₀) (tzI j) :=
     RingEquiv.ofBijective Φ ⟨hΦ_inj, hΦ_surj⟩
-  have : IsDomain (Localization S) := IsLocalization.isDomain_localization (I_S_nzd j)
+  have : IsDomain (Localization S) := IsLocalization.isDomain_localization (q55 j)
   have hufm_S : UniqueFactorizationMonoid (Localization S) :=
     UniqueFactorizationMonoid.of_isLocalization S (Localization S)
   exact ⟨e.symm.injective.isDomain _, e.toMulEquiv.uniqueFactorizationMonoid hufm_S⟩
 
-lemma all_stalks_proj_I₀_ufm (p : AlgebraicGeometry.Proj (reesPiece I₀)) :
+lemma q57 (p : AlgebraicGeometry.Proj (reesPiece I₀)) :
     UniqueFactorizationMonoid ((AlgebraicGeometry.Proj (reesPiece I₀)).presheaf.stalk p) := by
   have hex : ∃ j : Fin 2, (tzI j : reesAlgebra I₀) ∉ p.asHomogeneousIdeal := by
     by_contra h
@@ -885,33 +885,33 @@ lemma all_stalks_proj_I₀_ufm (p : AlgebraicGeometry.Proj (reesPiece I₀)) :
         (HomogeneousLocalization.AtPrime (reesPiece I₀) p.asHomogeneousIdeal.toIdeal) :=
       (HomogeneousLocalization.mapId (reesPiece I₀) (Submonoid.powers_le.mpr hmem)).toAlgebra
     have hloc := ProjectiveSpectrum.Proj.isLocalization_atPrime (reesPiece I₀) (tzI j) ⟨p, hp⟩
-      (tzI_mem_piece j) Nat.one_pos
+      (q22 j) Nat.one_pos
     have : ((ProjectiveSpectrum.Proj.toSpec (reesPiece I₀) (tzI j)).base ⟨p, hp⟩).asIdeal.IsPrime :=
       PrimeSpectrum.isPrime _
     have : IsLocalization
         ((ProjectiveSpectrum.Proj.toSpec (reesPiece I₀) (tzI j)).base ⟨p, hp⟩).asIdeal.primeCompl
         (HomogeneousLocalization.AtPrime (reesPiece I₀) p.asHomogeneousIdeal.toIdeal) := hloc
-    have : IsDomain (HomogeneousLocalization.Away (reesPiece I₀) (tzI j)) := (away_ufm j).1
+    have : IsDomain (HomogeneousLocalization.Away (reesPiece I₀) (tzI j)) := (q56 j).1
     have : UniqueFactorizationMonoid (HomogeneousLocalization.Away (reesPiece I₀) (tzI j)) :=
-      (away_ufm j).2
+      (q56 j).2
     exact UniqueFactorizationMonoid.of_isLocalization
       ((ProjectiveSpectrum.Proj.toSpec (reesPiece I₀) (tzI j)).base ⟨p, hp⟩).asIdeal.primeCompl
       (HomogeneousLocalization.AtPrime (reesPiece I₀) p.asHomogeneousIdeal.toIdeal)
   exact (Proj.stalkIso' (reesPiece I₀) p).symm.toMulEquiv.uniqueFactorizationMonoid hufm_at
 
-def tzJ0 : reesAlgebra J₀ :=
+def q58 : reesAlgebra J₀ :=
   ⟨Polynomial.monomial 1 xA, reesAlgebra.monomial_mem.mpr (by rw [pow_one]; exact Ideal.subset_span (by simp))⟩
 
-def tzJ1 : reesAlgebra J₀ :=
+def q59 : reesAlgebra J₀ :=
   ⟨Polynomial.monomial 1 (yA ^ 2), reesAlgebra.monomial_mem.mpr (by rw [pow_one]; exact Ideal.subset_span (by simp))⟩
 
-lemma tzJ0_mem_piece : tzJ0 ∈ reesPiece J₀ 1 := fun i hi => by
-  simp [tzJ0, Polynomial.coeff_monomial, hi.symm]
+lemma q60 : q58 ∈ reesPiece J₀ 1 := fun i hi => by
+  simp [q58, Polynomial.coeff_monomial, hi.symm]
 
-lemma tzJ1_mem_piece : tzJ1 ∈ reesPiece J₀ 1 := fun i hi => by
-  simp [tzJ1, Polynomial.coeff_monomial, hi.symm]
+lemma q61 : q59 ∈ reesPiece J₀ 1 := fun i hi => by
+  simp [q59, Polynomial.coeff_monomial, hi.symm]
 
-def EvenPoly : Subring R₀ where
+def q62 : Subring R₀ where
   carrier := {f : R₀ | ∀ d ∈ f.support, Even (d 0 + d 1)}
   zero_mem' d hd := by simp at hd
   one_mem' d hd := by
@@ -930,32 +930,32 @@ def EvenPoly : Subring R₀ where
     obtain ⟨d₁, hd₁, d₂, hd₂, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul a b hd)
     simpa [add_add_add_comm] using (ha d₁ hd₁).add (hb d₂ hd₂)
 
-def J_sigma₀ : R₀ →+* R₀ := MvPolynomial.eval₂Hom (algebraMap ℚ R₀) ![X₀ ^ 2, X₀ * Y₀]
+def q63 : R₀ →+* R₀ := MvPolynomial.eval₂Hom (algebraMap ℚ R₀) ![X₀ ^ 2, X₀ * Y₀]
 
-lemma J_sigma₀_eval : (MvPolynomial.eval (0 : Fin 2 → ℚ)).comp J_sigma₀ = MvPolynomial.eval 0 := by
+lemma q64 : (MvPolynomial.eval (0 : Fin 2 → ℚ)).comp q63 = MvPolynomial.eval 0 := by
   apply MvPolynomial.ringHom_ext'
-  · ext q; simp [J_sigma₀]
-  · intro i; fin_cases i <;> simp [J_sigma₀, X₀, Y₀]
+  · ext q; simp [q63]
+  · intro i; fin_cases i <;> simp [q63, X₀, Y₀]
 
-lemma J_sigma₀_compl : ∀ s ∈ m₀.primeCompl, J_sigma₀ s ∈ m₀.primeCompl := by
+lemma q65 : ∀ s ∈ m₀.primeCompl, q63 s ∈ m₀.primeCompl := by
   intro s hs hmem
   apply hs
   change MvPolynomial.eval 0 s = 0
-  rw [← RingHom.congr_fun J_sigma₀_eval s]
+  rw [← RingHom.congr_fun q64 s]
   exact hmem
 
-def J_sigmaA : A₀ →+* A₀ := IsLocalization.lift (M := m₀.primeCompl) (S := A₀)
-  (g := (algebraMap R₀ A₀).comp J_sigma₀) fun s =>
-    IsLocalization.map_units A₀ ⟨J_sigma₀ s.1, J_sigma₀_compl s.1 s.2⟩
+def q66 : A₀ →+* A₀ := IsLocalization.lift (M := m₀.primeCompl) (S := A₀)
+  (g := (algebraMap R₀ A₀).comp q63) fun s =>
+    IsLocalization.map_units A₀ ⟨q63 s.1, q65 s.1 s.2⟩
 
-lemma J_hm_unit : ∀ s : m₀.primeCompl, IsUnit (algebraMap R₀ (FractionRing R₀) s.1) := fun s =>
+lemma q67 : ∀ s : m₀.primeCompl, IsUnit (algebraMap R₀ (FractionRing R₀) s.1) := fun s =>
   IsUnit.mk0 _ fun h =>
     s.2 ((IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h)) ▸ m₀.zero_mem)
 
-def J_iotaFrac : A₀ →+* FractionRing R₀ := IsLocalization.lift (M := m₀.primeCompl) (S := A₀)
-  (g := algebraMap R₀ (FractionRing R₀)) J_hm_unit
+def q68 : A₀ →+* FractionRing R₀ := IsLocalization.lift (M := m₀.primeCompl) (S := A₀)
+  (g := algebraMap R₀ (FractionRing R₀)) q67
 
-lemma J_iotaFrac_inj : Function.Injective J_iotaFrac := by
+lemma q69 : Function.Injective q68 := by
   intro a b hab
   obtain ⟨⟨ra, ⟨sa, hsa⟩⟩, rfl⟩ := IsLocalization.mk'_surjective m₀.primeCompl a
   obtain ⟨⟨rb, ⟨sb, hsb⟩⟩, rfl⟩ := IsLocalization.mk'_surjective m₀.primeCompl b
@@ -964,18 +964,18 @@ lemma J_iotaFrac_inj : Function.Injective J_iotaFrac := by
     have ha' := congr_arg (· * algebraMap R₀ (FractionRing R₀) sa *
       algebraMap R₀ (FractionRing R₀) sb) hab
     have h1 : ∀ (r s : R₀) (hs : s ∈ m₀.primeCompl),
-        J_iotaFrac (IsLocalization.mk' A₀ r ⟨s, hs⟩) * algebraMap R₀ (FractionRing R₀) s =
+        q68 (IsLocalization.mk' A₀ r ⟨s, hs⟩) * algebraMap R₀ (FractionRing R₀) s =
           algebraMap R₀ (FractionRing R₀) r := fun r s hs => by
-      rw [J_iotaFrac, ← IsLocalization.lift_eq (M := m₀.primeCompl) (S := A₀)
-        (g := algebraMap R₀ (FractionRing R₀)) J_hm_unit s,
+      rw [q68, ← IsLocalization.lift_eq (M := m₀.primeCompl) (S := A₀)
+        (g := algebraMap R₀ (FractionRing R₀)) q67 s,
         ← map_mul, IsLocalization.mk'_spec]
       exact IsLocalization.lift_eq _ _
     simp only [map_mul]
     calc algebraMap R₀ (FractionRing R₀) ra * algebraMap R₀ (FractionRing R₀) sb
-        = J_iotaFrac (IsLocalization.mk' A₀ ra ⟨sa, hsa⟩) *
+        = q68 (IsLocalization.mk' A₀ ra ⟨sa, hsa⟩) *
             algebraMap R₀ (FractionRing R₀) sa * algebraMap R₀ (FractionRing R₀) sb := by
           rw [h1 ra sa hsa]
-      _ = J_iotaFrac (IsLocalization.mk' A₀ rb ⟨sb, hsb⟩) *
+      _ = q68 (IsLocalization.mk' A₀ rb ⟨sb, hsb⟩) *
             algebraMap R₀ (FractionRing R₀) sb * algebraMap R₀ (FractionRing R₀) sa := by
           rw [ha']; ring
       _ = algebraMap R₀ (FractionRing R₀) rb * algebraMap R₀ (FractionRing R₀) sa := by
@@ -983,105 +983,105 @@ lemma J_iotaFrac_inj : Function.Injective J_iotaFrac := by
   have heq : ra * sb = rb * sa := IsFractionRing.injective R₀ (FractionRing R₀) hmul
   rw [IsLocalization.mk'_eq_iff_eq, mul_comm sb ra, heq, mul_comm rb sa]
 
-lemma J_X0_ne : algebraMap R₀ (FractionRing R₀) X₀ ≠ 0 := by
+lemma q70 : algebraMap R₀ (FractionRing R₀) X₀ ≠ 0 := by
   intro h
   have : X₀ = 0 := IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h)
   have hc := congr_arg (fun p : R₀ => p.coeff (Finsupp.single 0 1)) this
   simp [X₀, MvPolynomial.coeff_X] at hc
 
-def J_evalPoly : A₀[X] →+* FractionRing R₀ :=
-  Polynomial.eval₂RingHom (J_iotaFrac.comp J_sigmaA) ((algebraMap R₀ (FractionRing R₀) X₀ ^ 2)⁻¹)
+def q71 : A₀[X] →+* FractionRing R₀ :=
+  Polynomial.eval₂RingHom (q68.comp q66) ((algebraMap R₀ (FractionRing R₀) X₀ ^ 2)⁻¹)
 
-def J_evalRees : reesAlgebra J₀ →+* FractionRing R₀ :=
-  J_evalPoly.comp (reesAlgebra J₀).val
+def q72 : reesAlgebra J₀ →+* FractionRing R₀ :=
+  q71.comp (reesAlgebra J₀).val
 
-lemma J_tzJ0_unit : ∀ s : Submonoid.powers tzJ0, IsUnit (J_evalRees s.1) := by
+lemma q73 : ∀ s : Submonoid.powers q58, IsUnit (q72 s.1) := by
   rintro ⟨_, n, rfl⟩
-  have h1 : J_evalRees tzJ0 = 1 := by
-    change J_evalPoly (Polynomial.monomial 1 xA) = 1
-    rw [J_evalPoly, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, pow_one]
-    simp only [RingHom.coe_comp, Function.comp_apply, xA, zA, z₀, J_sigmaA, IsLocalization.lift_eq,
-      J_iotaFrac, J_sigma₀, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, map_pow]
-    exact mul_inv_cancel₀ (pow_ne_zero 2 J_X0_ne)
+  have h1 : q72 q58 = 1 := by
+    change q71 (Polynomial.monomial 1 xA) = 1
+    rw [q71, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, pow_one]
+    simp only [RingHom.coe_comp, Function.comp_apply, xA, zA, z₀, q66, IsLocalization.lift_eq,
+      q68, q63, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, map_pow]
+    exact mul_inv_cancel₀ (pow_ne_zero 2 q70)
   rw [map_pow, h1, one_pow]
   exact isUnit_one
 
-def J_psiLoc : Localization (Submonoid.powers tzJ0) →+* FractionRing R₀ :=
-  IsLocalization.lift J_tzJ0_unit
+def q74 : Localization (Submonoid.powers q58) →+* FractionRing R₀ :=
+  IsLocalization.lift q73
 
-def J_phi : HomogeneousLocalization.Away (reesPiece J₀) tzJ0 →+* FractionRing R₀ :=
-  J_psiLoc.comp (homValRingHom (reesPiece J₀) (Submonoid.powers tzJ0))
+def q75 : HomogeneousLocalization.Away (reesPiece J₀) q58 →+* FractionRing R₀ :=
+  q74.comp (q17 (reesPiece J₀) (Submonoid.powers q58))
 
-lemma tzJ0_pow_val (d : ℕ) : (tzJ0 ^ d : reesAlgebra J₀).val = Polynomial.monomial d (xA ^ d) := by
+lemma q76 (d : ℕ) : (q58 ^ d : reesAlgebra J₀).val = Polynomial.monomial d (xA ^ d) := by
   induction d with
   | zero => simp [Polynomial.monomial_zero_left]
   | succ d hd =>
-    rw [pow_succ, Subalgebra.coe_mul, hd, tzJ0, Polynomial.monomial_mul_monomial, pow_succ]
+    rw [pow_succ, Subalgebra.coe_mul, hd, q58, Polynomial.monomial_mul_monomial, pow_succ]
 
-lemma tzJ0_pow_mem_piece (d : ℕ) : (tzJ0 ^ d : reesAlgebra J₀) ∈ reesPiece J₀ d :=
-  fun i hi => by rw [tzJ0_pow_val, Polynomial.coeff_monomial]; exact if_neg hi.symm
+lemma q77 (d : ℕ) : (q58 ^ d : reesAlgebra J₀) ∈ reesPiece J₀ d :=
+  fun i hi => by rw [q76, Polynomial.coeff_monomial]; exact if_neg hi.symm
 
-def J_v0 : HomogeneousLocalization.Away (reesPiece J₀) tzJ0 :=
-  HomogeneousLocalization.mk ⟨1, ⟨tzJ1, tzJ1_mem_piece⟩, ⟨tzJ0, tzJ0_mem_piece⟩, ⟨1, pow_one _⟩⟩
+def q78 : HomogeneousLocalization.Away (reesPiece J₀) q58 :=
+  HomogeneousLocalization.mk ⟨1, ⟨q59, q61⟩, ⟨q58, q60⟩, ⟨1, pow_one _⟩⟩
 
-lemma J_phi_v0 : J_phi J_v0 = algebraMap R₀ (FractionRing R₀) (Y₀ ^ 2) := by
-  rw [J_phi, RingHom.coe_comp, Function.comp_apply]
-  change J_psiLoc (HomogeneousLocalization.val J_v0) = _
-  rw [J_v0, HomogeneousLocalization.val_mk, Localization.mk_eq_mk', J_psiLoc,
+lemma q79 : q75 q78 = algebraMap R₀ (FractionRing R₀) (Y₀ ^ 2) := by
+  rw [q75, RingHom.coe_comp, Function.comp_apply]
+  change q74 (HomogeneousLocalization.val q78) = _
+  rw [q78, HomogeneousLocalization.val_mk, Localization.mk_eq_mk', q74,
     IsLocalization.lift_mk']
-  change J_evalRees tzJ1 * ((J_tzJ0_unit ⟨tzJ0, ⟨1, pow_one _⟩⟩).unit⁻¹ : _) = _
-  have htzj0 : J_evalRees tzJ0 = 1 := by
-    change J_evalPoly (tzJ0 : A₀[X]) = 1
-    rw [tzJ0, J_evalPoly, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, pow_one,
-      RingHom.coe_comp, Function.comp_apply, xA, zA, z₀, J_sigmaA, IsLocalization.lift_eq,
-      RingHom.coe_comp, Function.comp_apply, J_sigma₀, MvPolynomial.eval₂Hom_X',
-      Matrix.cons_val_zero, J_iotaFrac, IsLocalization.lift_eq, map_pow]
-    exact mul_inv_cancel₀ (pow_ne_zero 2 J_X0_ne)
-  have hu1 : (J_tzJ0_unit ⟨tzJ0, ⟨1, pow_one _⟩⟩).unit = 1 := by ext; exact htzj0
+  change q72 q59 * ((q73 ⟨q58, ⟨1, pow_one _⟩⟩).unit⁻¹ : _) = _
+  have htzj0 : q72 q58 = 1 := by
+    change q71 (q58 : A₀[X]) = 1
+    rw [q58, q71, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, pow_one,
+      RingHom.coe_comp, Function.comp_apply, xA, zA, z₀, q66, IsLocalization.lift_eq,
+      RingHom.coe_comp, Function.comp_apply, q63, MvPolynomial.eval₂Hom_X',
+      Matrix.cons_val_zero, q68, IsLocalization.lift_eq, map_pow]
+    exact mul_inv_cancel₀ (pow_ne_zero 2 q70)
+  have hu1 : (q73 ⟨q58, ⟨1, pow_one _⟩⟩).unit = 1 := by ext; exact htzj0
   rw [hu1, inv_one, Units.val_one, mul_one]
-  change J_evalPoly (tzJ1 : A₀[X]) = _
-  rw [tzJ1, J_evalPoly, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial,
-    pow_one, map_pow, RingHom.coe_comp, Function.comp_apply, yA, zA, z₀, J_sigmaA,
-    IsLocalization.lift_eq, RingHom.coe_comp, Function.comp_apply, J_sigma₀,
-    MvPolynomial.eval₂Hom_X', Matrix.cons_val_one, Matrix.cons_val_zero, J_iotaFrac,
+  change q71 (q59 : A₀[X]) = _
+  rw [q59, q71, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial,
+    pow_one, map_pow, RingHom.coe_comp, Function.comp_apply, yA, zA, z₀, q66,
+    IsLocalization.lift_eq, RingHom.coe_comp, Function.comp_apply, q63,
+    MvPolynomial.eval₂Hom_X', Matrix.cons_val_one, Matrix.cons_val_zero, q68,
     IsLocalization.lift_eq, map_mul, mul_pow, mul_right_comm,
-    mul_inv_cancel₀ (pow_ne_zero 2 J_X0_ne), one_mul, map_pow]
+    mul_inv_cancel₀ (pow_ne_zero 2 q70), one_mul, map_pow]
 
-lemma J_phi_v0_mk :
-    J_phi (reesHomLocMk tzJ0 1 (yA ^ 2)
-      (by rw [pow_one]; exact Ideal.subset_span (by simp)) (tzJ0_pow_mem_piece 1)) =
+lemma q80 :
+    q75 (q27 q58 1 (yA ^ 2)
+      (by rw [pow_one]; exact Ideal.subset_span (by simp)) (q77 1)) =
       algebraMap R₀ (FractionRing R₀) (Y₀ ^ 2) := by
-  convert J_phi_v0 using 2
+  convert q79 using 2
   apply HomogeneousLocalization.val_injective
-  simp [reesHomLocMk, J_v0, tzJ1, HomogeneousLocalization.val_mk]
+  simp [q27, q78, q59, HomogeneousLocalization.val_mk]
 
-lemma J_phi_degZero (r : A₀) : J_phi (degZeroToAway tzJ0 r) = J_iotaFrac (J_sigmaA r) := by
-  rw [J_phi, RingHom.coe_comp, Function.comp_apply, degZeroToAway, RingHom.coe_mk,
+lemma q81 (r : A₀) : q75 (q26 q58 r) = q68 (q66 r) := by
+  rw [q75, RingHom.coe_comp, Function.comp_apply, q26, RingHom.coe_mk,
     MonoidHom.coe_mk, OneHom.coe_mk]
-  change J_psiLoc (HomogeneousLocalization.val (degZeroAway tzJ0 r)) = _
-  rw [degZeroAway_val, J_psiLoc, IsLocalization.lift_eq]
-  change J_evalPoly (Polynomial.C r) = _
+  change q74 (HomogeneousLocalization.val (q24 q58 r)) = _
+  rw [q25, q74, IsLocalization.lift_eq]
+  change q71 (Polynomial.C r) = _
   exact Polynomial.eval₂_C _ _
 
-lemma J_sigma_even (r : R₀) : J_sigma₀ r ∈ EvenPoly := by
+lemma q82 (r : R₀) : q63 r ∈ q62 := by
   induction r using MvPolynomial.induction_on with
   | C q =>
     intro d hd
     by_cases hq : q = 0
-    · simp [J_sigma₀, hq] at hd
-    · have hmem : d ∈ (MvPolynomial.C q : R₀).support := by simpa [J_sigma₀] using hd
+    · simp [q63, hq] at hd
+    · have hmem : d ∈ (MvPolynomial.C q : R₀).support := by simpa [q63] using hd
       have : d = 0 := by
         rw [MvPolynomial.support_C] at hmem
         split_ifs at hmem <;> simp_all
       subst this; simp
   | add a b ha hb =>
     rw [map_add]
-    exact EvenPoly.add_mem ha hb
+    exact q62.add_mem ha hb
   | mul_X p i hp =>
     rw [map_mul]
-    refine EvenPoly.mul_mem hp ?_
+    refine q62.mul_mem hp ?_
     fin_cases i
-    · simp only [J_sigma₀, MvPolynomial.eval₂Hom_X']
+    · simp only [q63, MvPolynomial.eval₂Hom_X']
       intro d hd
       have h0 : (![X₀ ^ 2, X₀ * Y₀] : Fin 2 → R₀) ⟨0, by decide⟩ = X₀ ^ 2 := rfl
       rw [h0] at hd
@@ -1090,7 +1090,7 @@ lemma J_sigma_even (r : R₀) : J_sigma₀ r ∈ EvenPoly := by
       rw [hX2, MvPolynomial.support_monomial] at hd
       simp only [one_ne_zero, ↓reduceIte, Finset.mem_singleton] at hd
       subst hd; simp
-    · simp only [J_sigma₀, MvPolynomial.eval₂Hom_X']
+    · simp only [q63, MvPolynomial.eval₂Hom_X']
       intro d hd
       have h1 : (![X₀ ^ 2, X₀ * Y₀] : Fin 2 → R₀) ⟨1, by decide⟩ = X₀ * Y₀ := rfl
       rw [h1] at hd
@@ -1100,67 +1100,67 @@ lemma J_sigma_even (r : R₀) : J_sigma₀ r ∈ EvenPoly := by
       simp only [one_ne_zero, ↓reduceIte, Finset.mem_singleton] at hd
       subst hd; simp
 
-lemma J_himg_A (a : A₀) :
-    ∃ f g : R₀, f ∈ EvenPoly ∧ g ∈ EvenPoly ∧ g ∉ m₀ ∧
-      J_iotaFrac (J_sigmaA a) =
+lemma q83 (a : A₀) :
+    ∃ f g : R₀, f ∈ q62 ∧ g ∈ q62 ∧ g ∉ m₀ ∧
+      q68 (q66 a) =
         algebraMap R₀ (FractionRing R₀) f / algebraMap R₀ (FractionRing R₀) g := by
   obtain ⟨⟨r, ⟨s, hs⟩⟩, rfl⟩ := IsLocalization.mk'_surjective m₀.primeCompl a
-  refine ⟨J_sigma₀ r, J_sigma₀ s, J_sigma_even r, J_sigma_even s, J_sigma₀_compl s hs, ?_⟩
-  have h1 : J_sigmaA (IsLocalization.mk' A₀ r ⟨s, hs⟩) =
-      IsLocalization.mk' A₀ (J_sigma₀ r) ⟨J_sigma₀ s, J_sigma₀_compl s hs⟩ := by
+  refine ⟨q63 r, q63 s, q82 r, q82 s, q65 s hs, ?_⟩
+  have h1 : q66 (IsLocalization.mk' A₀ r ⟨s, hs⟩) =
+      IsLocalization.mk' A₀ (q63 r) ⟨q63 s, q65 s hs⟩ := by
     symm
     rw [IsLocalization.mk'_eq_iff_eq_mul]
-    have hmul : J_sigmaA (IsLocalization.mk' A₀ r ⟨s, hs⟩) * algebraMap R₀ A₀ (J_sigma₀ s) =
-        algebraMap R₀ A₀ (J_sigma₀ r) := by
-      change J_sigmaA (IsLocalization.mk' A₀ r ⟨s, hs⟩) * ((algebraMap R₀ A₀).comp J_sigma₀) s = _
-      rw [J_sigmaA, ← IsLocalization.lift_eq (M := m₀.primeCompl) (S := A₀)
-        (g := (algebraMap R₀ A₀).comp J_sigma₀)
-        (fun y => IsLocalization.map_units A₀ ⟨J_sigma₀ y.1, J_sigma₀_compl y.1 y.2⟩) s,
+    have hmul : q66 (IsLocalization.mk' A₀ r ⟨s, hs⟩) * algebraMap R₀ A₀ (q63 s) =
+        algebraMap R₀ A₀ (q63 r) := by
+      change q66 (IsLocalization.mk' A₀ r ⟨s, hs⟩) * ((algebraMap R₀ A₀).comp q63) s = _
+      rw [q66, ← IsLocalization.lift_eq (M := m₀.primeCompl) (S := A₀)
+        (g := (algebraMap R₀ A₀).comp q63)
+        (fun y => IsLocalization.map_units A₀ ⟨q63 y.1, q65 y.1 y.2⟩) s,
         ← map_mul, IsLocalization.mk'_spec, IsLocalization.lift_eq]
       rfl
     exact hmul.symm
   rw [h1]
-  have h2 : J_iotaFrac (IsLocalization.mk' A₀ (J_sigma₀ r) ⟨J_sigma₀ s, J_sigma₀_compl s hs⟩) *
-      algebraMap R₀ (FractionRing R₀) (J_sigma₀ s) = algebraMap R₀ (FractionRing R₀) (J_sigma₀ r) := by
-    rw [J_iotaFrac, ← IsLocalization.lift_eq (M := m₀.primeCompl) (S := A₀)
-      (g := algebraMap R₀ (FractionRing R₀)) J_hm_unit (J_sigma₀ s),
+  have h2 : q68 (IsLocalization.mk' A₀ (q63 r) ⟨q63 s, q65 s hs⟩) *
+      algebraMap R₀ (FractionRing R₀) (q63 s) = algebraMap R₀ (FractionRing R₀) (q63 r) := by
+    rw [q68, ← IsLocalization.lift_eq (M := m₀.primeCompl) (S := A₀)
+      (g := algebraMap R₀ (FractionRing R₀)) q67 (q63 s),
       ← map_mul, IsLocalization.mk'_spec]
     exact IsLocalization.lift_eq _ _
-  have hs0 : algebraMap R₀ (FractionRing R₀) (J_sigma₀ s) ≠ 0 := fun h => by
-    have : J_sigma₀ s = 0 := IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h)
-    exact J_sigma₀_compl s hs (this ▸ m₀.zero_mem)
+  have hs0 : algebraMap R₀ (FractionRing R₀) (q63 s) ≠ 0 := fun h => by
+    have : q63 s = 0 := IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h)
+    exact q65 s hs (this ▸ m₀.zero_mem)
   exact eq_div_of_mul_eq hs0 h2
 
-lemma J_hmk_even (n : ℕ) (a : A₀) (ha : a ∈ J₀ ^ n) :
-    ∃ f g : R₀, f ∈ EvenPoly ∧ g ∈ EvenPoly ∧ g ∉ m₀ ∧
-      J_phi (reesHomLocMk tzJ0 n a ha (tzJ0_pow_mem_piece n)) =
+lemma q84 (n : ℕ) (a : A₀) (ha : a ∈ J₀ ^ n) :
+    ∃ f g : R₀, f ∈ q62 ∧ g ∈ q62 ∧ g ∉ m₀ ∧
+      q75 (q27 q58 n a ha (q77 n)) =
         algebraMap R₀ (FractionRing R₀) f / algebraMap R₀ (FractionRing R₀) g := by
   induction n generalizing a with
   | zero =>
-    rw [degZeroToAway_eq_mk0 tzJ0 a ha (tzJ0_pow_mem_piece 0), J_phi_degZero a]
-    exact J_himg_A a
+    rw [q33 q58 a ha (q77 0), q81 a]
+    exact q83 a
   | succ n ih =>
     have hstep : ∀ x : A₀, x ∈ J₀ ^ n * J₀ →
-        ∃ (hm : x ∈ J₀ ^ (n + 1)), ∃ f g : R₀, f ∈ EvenPoly ∧ g ∈ EvenPoly ∧ g ∉ m₀ ∧
-          J_phi (reesHomLocMk tzJ0 (n + 1) x hm (tzJ0_pow_mem_piece (n + 1))) =
+        ∃ (hm : x ∈ J₀ ^ (n + 1)), ∃ f g : R₀, f ∈ q62 ∧ g ∈ q62 ∧ g ∉ m₀ ∧
+          q75 (q27 q58 (n + 1) x hm (q77 (n + 1))) =
             algebraMap R₀ (FractionRing R₀) f / algebraMap R₀ (FractionRing R₀) g := by
       intro x hx
       refine Submodule.mul_induction_on hx ?_ ?_
       · intro b hb c hc
         refine ⟨by rw [pow_succ]; exact Ideal.mul_mem_mul hb hc, ?_⟩
-        rw [reesHomLocMk_mul tzJ0 n 1 b c hb (by rw [pow_one]; exact hc)
-          (tzJ0_pow_mem_piece n) (tzJ0_pow_mem_piece 1) (tzJ0_pow_mem_piece (n + 1)), map_mul]
+        rw [q28 q58 n 1 b c hb (by rw [pow_one]; exact hc)
+          (q77 n) (q77 1) (q77 (n + 1)), map_mul]
         obtain ⟨f₁, g₁, hf₁, hg₁, hg₁m, h1⟩ := ih b hb
-        have h2 : ∃ f₂ g₂ : R₀, f₂ ∈ EvenPoly ∧ g₂ ∈ EvenPoly ∧ g₂ ∉ m₀ ∧
-            J_phi (reesHomLocMk tzJ0 1 c (by rw [pow_one]; exact hc) (tzJ0_pow_mem_piece 1)) =
+        have h2 : ∃ f₂ g₂ : R₀, f₂ ∈ q62 ∧ g₂ ∈ q62 ∧ g₂ ∉ m₀ ∧
+            q75 (q27 q58 1 c (by rw [pow_one]; exact hc) (q77 1)) =
               algebraMap R₀ (FractionRing R₀) f₂ / algebraMap R₀ (FractionRing R₀) g₂ := by
           refine Submodule.span_induction ?_ ?_ ?_ ?_ hc
           · rintro q (rfl | rfl)
-            · refine ⟨1, 1, EvenPoly.one_mem, EvenPoly.one_mem, fun h => m₀_isPrime.ne_top
+            · refine ⟨1, 1, q62.one_mem, q62.one_mem, fun h => q2.ne_top
                 (Ideal.eq_top_of_isUnit_mem _ h isUnit_one), ?_⟩
-              rw [reesHomLocMk_self1 tzJ0 xA (by rw [pow_one]; exact Ideal.subset_span (by simp))
-                (tzJ0_pow_mem_piece 1) rfl, map_one, map_one, div_one]
-            · refine ⟨Y₀ ^ 2, 1, ?_, EvenPoly.one_mem, fun h => m₀_isPrime.ne_top
+              rw [q32 q58 xA (by rw [pow_one]; exact Ideal.subset_span (by simp))
+                (q77 1) rfl, map_one, map_one, div_one]
+            · refine ⟨Y₀ ^ 2, 1, ?_, q62.one_mem, fun h => q2.ne_top
                 (Ideal.eq_top_of_isUnit_mem _ h isUnit_one), ?_⟩
               · intro d hd
                 have hY2 : Y₀ ^ 2 = MvPolynomial.monomial (Finsupp.single 1 2) (1 : ℚ) := by
@@ -1169,16 +1169,16 @@ lemma J_hmk_even (n : ℕ) (a : A₀) (ha : a ∈ J₀ ^ n) :
                 simp only [one_ne_zero, ↓reduceIte, Finset.mem_singleton] at hd
                 subst hd; simp
               · rw [map_one, div_one]
-                exact J_phi_v0_mk
-          · refine ⟨0, 1, EvenPoly.zero_mem, EvenPoly.one_mem, fun h => m₀_isPrime.ne_top
+                exact q80
+          · refine ⟨0, 1, q62.zero_mem, q62.one_mem, fun h => q2.ne_top
               (Ideal.eq_top_of_isUnit_mem _ h isUnit_one), ?_⟩
-            rw [reesHomLocMk_zero, map_zero, map_zero, zero_div]
+            rw [q31, map_zero, map_zero, zero_div]
           · rintro c₁ c₂ hc₁m hc₂m ⟨fa, ga, hfa, hga, hgam, ha'⟩ ⟨fb, gb, hfb, hgb, hgbm, hb'⟩
             refine ⟨fa * gb + fb * ga, ga * gb,
-              EvenPoly.add_mem (EvenPoly.mul_mem hfa hgb) (EvenPoly.mul_mem hfb hga),
-              EvenPoly.mul_mem hga hgb, m₀_isPrime.mul_notMem hgam hgbm, ?_⟩
-            rw [reesHomLocMk_add tzJ0 1 c₁ c₂ (by rw [pow_one]; exact hc₁m)
-              (by rw [pow_one]; exact hc₂m) (tzJ0_pow_mem_piece 1), map_add, ha', hb']
+              q62.add_mem (q62.mul_mem hfa hgb) (q62.mul_mem hfb hga),
+              q62.mul_mem hga hgb, q2.mul_notMem hgam hgbm, ?_⟩
+            rw [q29 q58 1 c₁ c₂ (by rw [pow_one]; exact hc₁m)
+              (by rw [pow_one]; exact hc₂m) (q77 1), map_add, ha', hb']
             have hga0 : algebraMap R₀ (FractionRing R₀) ga ≠ 0 := fun h =>
               hgam (IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h) ▸ m₀.zero_mem)
             have hgb0 : algebraMap R₀ (FractionRing R₀) gb ≠ 0 := fun h =>
@@ -1186,24 +1186,24 @@ lemma J_hmk_even (n : ℕ) (a : A₀) (ha : a ∈ J₀ ^ n) :
             rw [div_add_div _ _ hga0 hgb0, ← map_mul, ← map_mul, ← map_mul, ← map_add,
               mul_comm ga fb]
           · rintro r c₁ hc₁m ⟨fb, gb, hfb, hgb, hgbm, hb'⟩
-            obtain ⟨fa, ga, hfa, hga, hgam, ha'⟩ := J_himg_A r
-            refine ⟨fa * fb, ga * gb, EvenPoly.mul_mem hfa hfb, EvenPoly.mul_mem hga hgb,
-              m₀_isPrime.mul_notMem hgam hgbm, ?_⟩
-            rw [reesHomLocMk_smul1 tzJ0 r c₁ hc₁m (tzJ0_pow_mem_piece 1), map_mul, J_phi_degZero r,
+            obtain ⟨fa, ga, hfa, hga, hgam, ha'⟩ := q83 r
+            refine ⟨fa * fb, ga * gb, q62.mul_mem hfa hfb, q62.mul_mem hga hgb,
+              q2.mul_notMem hgam hgbm, ?_⟩
+            rw [q30 q58 r c₁ hc₁m (q77 1), map_mul, q81 r,
               ha', hb']
             simp only [map_mul]
             rw [div_mul_div_comm]
         obtain ⟨f₂, g₂, hf₂, hg₂, hg₂m, h2'⟩ := h2
-        refine ⟨f₁ * f₂, g₁ * g₂, EvenPoly.mul_mem hf₁ hf₂, EvenPoly.mul_mem hg₁ hg₂,
-          m₀_isPrime.mul_notMem hg₁m hg₂m, ?_⟩
+        refine ⟨f₁ * f₂, g₁ * g₂, q62.mul_mem hf₁ hf₂, q62.mul_mem hg₁ hg₂,
+          q2.mul_notMem hg₁m hg₂m, ?_⟩
         rw [h1, h2']
         simp only [map_mul]
         rw [div_mul_div_comm]
       · rintro a₁ a₂ ⟨ha₁m, f₁, g₁, hf₁, hg₁, hg₁m, h1⟩ ⟨ha₂m, f₂, g₂, hf₂, hg₂, hg₂m, h2⟩
         refine ⟨Submodule.add_mem _ ha₁m ha₂m, f₁ * g₂ + f₂ * g₁, g₁ * g₂,
-          EvenPoly.add_mem (EvenPoly.mul_mem hf₁ hg₂) (EvenPoly.mul_mem hf₂ hg₁),
-          EvenPoly.mul_mem hg₁ hg₂, m₀_isPrime.mul_notMem hg₁m hg₂m, ?_⟩
-        rw [reesHomLocMk_add tzJ0 (n + 1) a₁ a₂ ha₁m ha₂m (tzJ0_pow_mem_piece (n + 1)),
+          q62.add_mem (q62.mul_mem hf₁ hg₂) (q62.mul_mem hf₂ hg₁),
+          q62.mul_mem hg₁ hg₂, q2.mul_notMem hg₁m hg₂m, ?_⟩
+        rw [q29 q58 (n + 1) a₁ a₂ ha₁m ha₂m (q77 (n + 1)),
           map_add, h1, h2]
         have hg₁0 : algebraMap R₀ (FractionRing R₀) g₁ ≠ 0 := fun h =>
           hg₁m (IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h) ▸ m₀.zero_mem)
@@ -1214,16 +1214,16 @@ lemma J_hmk_even (n : ℕ) (a : A₀) (ha : a ∈ J₀ ^ n) :
     obtain ⟨_, hres⟩ := hstep a (by rw [← pow_succ]; exact ha)
     exact hres
 
-lemma J_even_img (z : HomogeneousLocalization.Away (reesPiece J₀) tzJ0) :
-    ∃ f g : R₀, f ∈ EvenPoly ∧ g ∈ EvenPoly ∧ g ∉ m₀ ∧
-      J_phi z = algebraMap R₀ (FractionRing R₀) f / algebraMap R₀ (FractionRing R₀) g := by
-  have hpow_ne : ∀ d : ℕ, xA ^ d ≠ 0 := fun d => pow_ne_zero d (zA_ne_zero 0)
+lemma q85 (z : HomogeneousLocalization.Away (reesPiece J₀) q58) :
+    ∃ f g : R₀, f ∈ q62 ∧ g ∈ q62 ∧ g ∉ m₀ ∧
+      q75 z = algebraMap R₀ (FractionRing R₀) f / algebraMap R₀ (FractionRing R₀) g := by
+  have hpow_ne : ∀ d : ℕ, xA ^ d ≠ 0 := fun d => pow_ne_zero d (q16 0)
   obtain ⟨⟨deg, ⟨f, hf⟩, ⟨g, hg⟩, ⟨d, hd⟩⟩, hz⟩ := HomogeneousLocalization.mk_surjective z
   have hd_eq : d = deg := by
     by_contra hdn
     have h0 : g.val.coeff d = 0 := hg d hdn
-    have hgd : (g : reesAlgebra J₀) = tzJ0 ^ d := hd.symm
-    rw [hgd, tzJ0_pow_val, Polynomial.coeff_monomial, if_pos rfl] at h0
+    have hgd : (g : reesAlgebra J₀) = q58 ^ d := hd.symm
+    rw [hgd, q76, Polynomial.coeff_monomial, if_pos rfl] at h0
     exact hpow_ne d h0
   have hf_eq : f = ⟨Polynomial.monomial deg (f.val.coeff deg),
       reesAlgebra.monomial_mem.mpr (f.2 deg)⟩ := by
@@ -1233,90 +1233,90 @@ lemma J_even_img (z : HomogeneousLocalization.Away (reesPiece J₀) tzJ0) :
     split_ifs with hin
     · subst hin; rfl
     · exact hf i (Ne.symm hin)
-  have hg_eq : g = tzJ0 ^ deg := hd_eq ▸ hd.symm
-  have heq_mk : z = reesHomLocMk tzJ0 deg (f.val.coeff deg) (f.2 deg) (tzJ0_pow_mem_piece deg) := by
+  have hg_eq : g = q58 ^ deg := hd_eq ▸ hd.symm
+  have heq_mk : z = q27 q58 deg (f.val.coeff deg) (f.2 deg) (q77 deg) := by
     rw [← hz]
     apply HomogeneousLocalization.val_injective
-    simp only [reesHomLocMk, HomogeneousLocalization.val_mk, Localization.mk_eq_mk',
+    simp only [q27, HomogeneousLocalization.val_mk, Localization.mk_eq_mk',
       IsLocalization.mk'_eq_iff_eq]
     conv_lhs => rw [hf_eq]
     conv_rhs => rw [hg_eq]
   rw [heq_mk]
-  exact J_hmk_even deg (f.val.coeff deg) (f.2 deg)
+  exact q84 deg (f.val.coeff deg) (f.2 deg)
 
-lemma J_img_loc (z : HomogeneousLocalization.Away (reesPiece J₀) tzJ0) :
-    ∃ b : A₀, J_phi z = J_iotaFrac b := by
-  obtain ⟨f, g, _, _, hg, hz⟩ := J_even_img z
+lemma q86 (z : HomogeneousLocalization.Away (reesPiece J₀) q58) :
+    ∃ b : A₀, q75 z = q68 b := by
+  obtain ⟨f, g, _, _, hg, hz⟩ := q85 z
   refine ⟨IsLocalization.mk' (M := m₀.primeCompl) A₀ f (⟨g, hg⟩ : m₀.primeCompl), ?_⟩
   rw [hz]
-  have h1 : J_iotaFrac (IsLocalization.mk' (M := m₀.primeCompl) A₀ f (⟨g, hg⟩ : m₀.primeCompl)) *
+  have h1 : q68 (IsLocalization.mk' (M := m₀.primeCompl) A₀ f (⟨g, hg⟩ : m₀.primeCompl)) *
       algebraMap R₀ (FractionRing R₀) g = algebraMap R₀ (FractionRing R₀) f := by
-    rw [J_iotaFrac, ← IsLocalization.lift_eq (M := m₀.primeCompl) (S := A₀)
-      (g := algebraMap R₀ (FractionRing R₀)) J_hm_unit g,
+    rw [q68, ← IsLocalization.lift_eq (M := m₀.primeCompl) (S := A₀)
+      (g := algebraMap R₀ (FractionRing R₀)) q67 g,
       ← map_mul, IsLocalization.mk'_spec]
     exact IsLocalization.lift_eq _ _
   have hg0 : algebraMap R₀ (FractionRing R₀) g ≠ 0 := fun h =>
     hg (IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h) ▸ m₀.zero_mem)
   exact (eq_div_of_mul_eq hg0 h1).symm
 
-def J_phi_loc : HomogeneousLocalization.Away (reesPiece J₀) tzJ0 →+* A₀ where
-  toFun z := Classical.choose (J_img_loc z)
-  map_one' := J_iotaFrac_inj (by
-    have h1 := Classical.choose_spec (J_img_loc 1)
+def q87 : HomogeneousLocalization.Away (reesPiece J₀) q58 →+* A₀ where
+  toFun z := Classical.choose (q86 z)
+  map_one' := q69 (by
+    have h1 := Classical.choose_spec (q86 1)
     rw [← h1, map_one, map_one])
-  map_mul' x y := J_iotaFrac_inj (by
-    have hxy := Classical.choose_spec (J_img_loc (x * y))
-    have hx := Classical.choose_spec (J_img_loc x)
-    have hy := Classical.choose_spec (J_img_loc y)
+  map_mul' x y := q69 (by
+    have hxy := Classical.choose_spec (q86 (x * y))
+    have hx := Classical.choose_spec (q86 x)
+    have hy := Classical.choose_spec (q86 y)
     rw [← hxy, map_mul, map_mul, ← hx, ← hy])
-  map_zero' := J_iotaFrac_inj (by
-    have h0 := Classical.choose_spec (J_img_loc 0)
+  map_zero' := q69 (by
+    have h0 := Classical.choose_spec (q86 0)
     rw [← h0, map_zero, map_zero])
-  map_add' x y := J_iotaFrac_inj (by
-    have hxy := Classical.choose_spec (J_img_loc (x + y))
-    have hx := Classical.choose_spec (J_img_loc x)
-    have hy := Classical.choose_spec (J_img_loc y)
+  map_add' x y := q69 (by
+    have hxy := Classical.choose_spec (q86 (x + y))
+    have hx := Classical.choose_spec (q86 x)
+    have hy := Classical.choose_spec (q86 y)
     rw [← hxy, map_add, map_add, ← hx, ← hy])
 
-lemma J_phi_loc_spec (z : HomogeneousLocalization.Away (reesPiece J₀) tzJ0) :
-    J_iotaFrac (J_phi_loc z) = J_phi z :=
-  (Classical.choose_spec (J_img_loc z)).symm
+lemma q88 (z : HomogeneousLocalization.Away (reesPiece J₀) q58) :
+    q68 (q87 z) = q75 z :=
+  (Classical.choose_spec (q86 z)).symm
 
-local instance : IsLocalRing A₀ := isLocal_A₀
+local instance : IsLocalRing A₀ := q7
 
-def J_q : Ideal (HomogeneousLocalization.Away (reesPiece J₀) tzJ0) :=
-  Ideal.comap J_phi_loc (IsLocalRing.maximalIdeal A₀)
+def J_q : Ideal (HomogeneousLocalization.Away (reesPiece J₀) q58) :=
+  Ideal.comap q87 (IsLocalRing.maximalIdeal A₀)
 
-local instance : J_q.IsPrime := Ideal.IsPrime.comap J_phi_loc
+local instance : J_q.IsPrime := Ideal.IsPrime.comap q87
 
-def J_q_spec : PrimeSpectrum (HomogeneousLocalization.Away (reesPiece J₀) tzJ0) :=
+def q89 : PrimeSpectrum (HomogeneousLocalization.Away (reesPiece J₀) q58) :=
   ⟨J_q, inferInstance⟩
 
-lemma J_AtP_rep (AtP : Type) [CommRing AtP]
-    [Algebra (HomogeneousLocalization.Away (reesPiece J₀) tzJ0) AtP]
+lemma q90 (AtP : Type) [CommRing AtP]
+    [Algebra (HomogeneousLocalization.Away (reesPiece J₀) q58) AtP]
     [IsLocalization J_q.primeCompl AtP]
     (φ_stalk : AtP →+* A₀)
-    (hφ_stalk : ∀ z, φ_stalk (algebraMap _ AtP z) = J_phi_loc z)
+    (hφ_stalk : ∀ z, φ_stalk (algebraMap _ AtP z) = q87 z)
     (w : AtP) :
-    ∃ f g : R₀, f ∈ EvenPoly ∧ g ∈ EvenPoly ∧ g ∉ m₀ ∧
-      J_iotaFrac (φ_stalk w) =
+    ∃ f g : R₀, f ∈ q62 ∧ g ∈ q62 ∧ g ∉ m₀ ∧
+      q68 (φ_stalk w) =
         algebraMap R₀ (FractionRing R₀) f / algebraMap R₀ (FractionRing R₀) g ∧
       (¬ IsUnit w → f ∈ m₀) := by
   obtain ⟨⟨nw, ⟨dw, hdw⟩⟩, hweq⟩ := IsLocalization.mk'_surjective J_q.primeCompl w
-  obtain ⟨fn, gn, hfn, hgn, hgnm, hne⟩ := J_even_img nw
-  obtain ⟨fd, gd, hfd, hgd, hgdm, hde⟩ := J_even_img dw
+  obtain ⟨fn, gn, hfn, hgn, hgnm, hne⟩ := q85 nw
+  obtain ⟨fd, gd, hfd, hgd, hgdm, hde⟩ := q85 dw
   have hfd_n0 : fd ∉ m₀ := by
     intro hfdm
     apply hdw
-    change J_phi_loc dw ∈ IsLocalRing.maximalIdeal A₀
-    have hι_fd : J_iotaFrac (J_phi_loc dw) = algebraMap R₀ (FractionRing R₀) fd /
-        algebraMap R₀ (FractionRing R₀) gd := by rw [J_phi_loc_spec]; exact hde
+    change q87 dw ∈ IsLocalRing.maximalIdeal A₀
+    have hι_fd : q68 (q87 dw) = algebraMap R₀ (FractionRing R₀) fd /
+        algebraMap R₀ (FractionRing R₀) gd := by rw [q88]; exact hde
     have hgd0 : algebraMap R₀ (FractionRing R₀) gd ≠ 0 := fun h =>
       hgdm (IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h) ▸ m₀.zero_mem)
-    have heq_A : J_phi_loc dw * algebraMap R₀ A₀ gd = algebraMap R₀ A₀ fd := by
-      apply J_iotaFrac_inj
-      simp only [map_mul, J_iotaFrac, IsLocalization.lift_eq]
-      rw [← J_iotaFrac, hι_fd, div_mul_cancel₀ _ hgd0]
+    have heq_A : q87 dw * algebraMap R₀ A₀ gd = algebraMap R₀ A₀ fd := by
+      apply q69
+      simp only [map_mul, q68, IsLocalization.lift_eq]
+      rw [← q68, hι_fd, div_mul_cancel₀ _ hgd0]
     have hmem_m : algebraMap R₀ A₀ fd ∈ IsLocalRing.maximalIdeal A₀ := by
       rw [← IsLocalization.AtPrime.under_maximalIdeal A₀ m₀] at hfdm
       exact hfdm
@@ -1328,12 +1328,12 @@ lemma J_AtP_rep (AtP : Type) [CommRing AtP]
         rw [← IsLocalization.AtPrime.under_maximalIdeal A₀ m₀]
         exact h
       exact hgdm this
-  have hfrac : J_iotaFrac (φ_stalk w) =
+  have hfrac : q68 (φ_stalk w) =
       algebraMap R₀ (FractionRing R₀) (fn * gd) / algebraMap R₀ (FractionRing R₀) (gn * fd) := by
-    have h1 : φ_stalk w * J_phi_loc dw = J_phi_loc nw := by
+    have h1 : φ_stalk w * q87 dw = q87 nw := by
       rw [← hφ_stalk dw, ← hφ_stalk nw, ← map_mul, ← hweq, IsLocalization.mk'_spec]
-    have h2 := congr_arg J_iotaFrac h1
-    rw [map_mul, J_phi_loc_spec, J_phi_loc_spec, hne, hde] at h2
+    have h2 := congr_arg q68 h1
+    rw [map_mul, q88, q88, hne, hde] at h2
     have hfd0 : algebraMap R₀ (FractionRing R₀) fd ≠ 0 := fun h =>
       hfd_n0 (IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h) ▸ m₀.zero_mem)
     have hgd0 : algebraMap R₀ (FractionRing R₀) gd ≠ 0 := fun h =>
@@ -1344,17 +1344,17 @@ lemma J_AtP_rep (AtP : Type) [CommRing AtP]
     apply eq_div_of_mul_eq (mul_ne_zero hgn0 hfd0)
     have hmul := congr_arg
       (· * algebraMap R₀ (FractionRing R₀) gd * algebraMap R₀ (FractionRing R₀) gn) h2
-    rw [mul_assoc (J_iotaFrac (φ_stalk w)), div_mul_cancel₀ _ hgd0,
+    rw [mul_assoc (q68 (φ_stalk w)), div_mul_cancel₀ _ hgd0,
       mul_assoc (algebraMap R₀ (FractionRing R₀) fn / algebraMap R₀ (FractionRing R₀) gn),
       mul_comm (algebraMap R₀ (FractionRing R₀) gd) (algebraMap R₀ (FractionRing R₀) gn),
       ← mul_assoc (algebraMap R₀ (FractionRing R₀) fn / algebraMap R₀ (FractionRing R₀) gn),
       div_mul_cancel₀ _ hgn0] at hmul
-    calc J_iotaFrac (φ_stalk w) * (algebraMap R₀ (FractionRing R₀) gn * algebraMap R₀ (FractionRing R₀) fd)
-        = J_iotaFrac (φ_stalk w) * algebraMap R₀ (FractionRing R₀) fd *
+    calc q68 (φ_stalk w) * (algebraMap R₀ (FractionRing R₀) gn * algebraMap R₀ (FractionRing R₀) fd)
+        = q68 (φ_stalk w) * algebraMap R₀ (FractionRing R₀) fd *
             algebraMap R₀ (FractionRing R₀) gn := by ring
       _ = algebraMap R₀ (FractionRing R₀) fn * algebraMap R₀ (FractionRing R₀) gd := hmul
-  refine ⟨fn * gd, gn * fd, EvenPoly.mul_mem hfn hgd, EvenPoly.mul_mem hgn hfd,
-    m₀_isPrime.mul_notMem hgnm hfd_n0, hfrac, fun hw => ?_⟩
+  refine ⟨fn * gd, gn * fd, q62.mul_mem hfn hgd, q62.mul_mem hgn hfd,
+    q2.mul_notMem hgnm hfd_n0, hfrac, fun hw => ?_⟩
   have hnw_q : nw ∈ J_q := by
     by_contra hnmem
     apply hw
@@ -1362,14 +1362,14 @@ lemma J_AtP_rep (AtP : Type) [CommRing AtP]
       rw [← hweq, IsLocalization.mk'_spec]
       exact IsLocalization.map_units AtP (⟨nw, hnmem⟩ : J_q.primeCompl)
     exact isUnit_of_mul_isUnit_left hw_unit
-  have hι_fn : J_iotaFrac (J_phi_loc nw) = algebraMap R₀ (FractionRing R₀) fn /
-      algebraMap R₀ (FractionRing R₀) gn := by rw [J_phi_loc_spec]; exact hne
+  have hι_fn : q68 (q87 nw) = algebraMap R₀ (FractionRing R₀) fn /
+      algebraMap R₀ (FractionRing R₀) gn := by rw [q88]; exact hne
   have hgn0 : algebraMap R₀ (FractionRing R₀) gn ≠ 0 := fun h =>
     hgnm (IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h) ▸ m₀.zero_mem)
-  have heq_A : J_phi_loc nw * algebraMap R₀ A₀ gn = algebraMap R₀ A₀ fn := by
-    apply J_iotaFrac_inj
-    simp only [map_mul, J_iotaFrac, IsLocalization.lift_eq]
-    rw [← J_iotaFrac, hι_fn, div_mul_cancel₀ _ hgn0]
+  have heq_A : q87 nw * algebraMap R₀ A₀ gn = algebraMap R₀ A₀ fn := by
+    apply q69
+    simp only [map_mul, q68, IsLocalization.lift_eq]
+    rw [← q68, hι_fn, div_mul_cancel₀ _ hgn0]
   have hmem_m : algebraMap R₀ A₀ fn ∈ IsLocalRing.maximalIdeal A₀ := by
     rw [← heq_A]
     exact Ideal.mul_mem_right _ _ hnw_q
@@ -1378,37 +1378,37 @@ lemma J_AtP_rep (AtP : Type) [CommRing AtP]
     exact hmem_m
   exact Ideal.mul_mem_right _ _ hfn_m
 
-lemma J_non_ufm_from_AtP (AtP : Type) [CommRing AtP]
-    [Algebra (HomogeneousLocalization.Away (reesPiece J₀) tzJ0) AtP]
+lemma q91 (AtP : Type) [CommRing AtP]
+    [Algebra (HomogeneousLocalization.Away (reesPiece J₀) q58) AtP]
     [IsLocalization J_q.primeCompl AtP]
     (φ_stalk : AtP →+* A₀)
-    (hφ_stalk : ∀ z, φ_stalk (algebraMap _ AtP z) = J_phi_loc z) :
+    (hφ_stalk : ∀ z, φ_stalk (algebraMap _ AtP z) = q87 z) :
     ¬ UniqueFactorizationMonoid AtP := by
-  let x_0 : HomogeneousLocalization.Away (reesPiece J₀) tzJ0 := degZeroToAway tzJ0 xA
-  let y_0 : HomogeneousLocalization.Away (reesPiece J₀) tzJ0 := degZeroToAway tzJ0 yA
-  let v_0 : HomogeneousLocalization.Away (reesPiece J₀) tzJ0 := J_v0
+  let x_0 : HomogeneousLocalization.Away (reesPiece J₀) q58 := q26 q58 xA
+  let y_0 : HomogeneousLocalization.Away (reesPiece J₀) q58 := q26 q58 yA
+  let v_0 : HomogeneousLocalization.Away (reesPiece J₀) q58 := q78
   let x_P : AtP := algebraMap _ AtP x_0
   let y_P : AtP := algebraMap _ AtP y_0
   let v_P : AtP := algebraMap _ AtP v_0
-  have hx_loc : J_phi_loc x_0 = algebraMap R₀ A₀ (X₀ ^ 2) := by
-    apply J_iotaFrac_inj
-    rw [J_phi_loc_spec]
+  have hx_loc : q87 x_0 = algebraMap R₀ A₀ (X₀ ^ 2) := by
+    apply q69
+    rw [q88]
     dsimp only [x_0]
-    rw [J_phi_degZero, xA, zA, z₀, J_sigmaA, IsLocalization.lift_eq, RingHom.coe_comp,
-      Function.comp_apply, J_sigma₀, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, J_iotaFrac,
+    rw [q81, xA, zA, z₀, q66, IsLocalization.lift_eq, RingHom.coe_comp,
+      Function.comp_apply, q63, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, q68,
       IsLocalization.lift_eq, map_pow]
-  have hy_loc : J_phi_loc y_0 = algebraMap R₀ A₀ (X₀ * Y₀) := by
-    apply J_iotaFrac_inj
-    rw [J_phi_loc_spec]
+  have hy_loc : q87 y_0 = algebraMap R₀ A₀ (X₀ * Y₀) := by
+    apply q69
+    rw [q88]
     dsimp only [y_0]
-    rw [J_phi_degZero, yA, zA, z₀, J_sigmaA, IsLocalization.lift_eq, RingHom.coe_comp,
-      Function.comp_apply, J_sigma₀, MvPolynomial.eval₂Hom_X', Matrix.cons_val_one,
-      Matrix.cons_val_zero, J_iotaFrac, IsLocalization.lift_eq, map_mul]
-  have hv_loc : J_phi_loc v_0 = algebraMap R₀ A₀ (Y₀ ^ 2) := by
-    apply J_iotaFrac_inj
-    rw [J_phi_loc_spec]
+    rw [q81, yA, zA, z₀, q66, IsLocalization.lift_eq, RingHom.coe_comp,
+      Function.comp_apply, q63, MvPolynomial.eval₂Hom_X', Matrix.cons_val_one,
+      Matrix.cons_val_zero, q68, IsLocalization.lift_eq, map_mul]
+  have hv_loc : q87 v_0 = algebraMap R₀ A₀ (Y₀ ^ 2) := by
+    apply q69
+    rw [q88]
     dsimp only [v_0]
-    rw [J_phi_v0, J_iotaFrac, IsLocalization.lift_eq]
+    rw [q79, q68, IsLocalization.lift_eq]
   have hx_stalk : φ_stalk x_P = algebraMap R₀ A₀ (X₀ ^ 2) := by
     simpa [x_P, hφ_stalk x_0] using hx_loc
   have hy_stalk : φ_stalk y_P = algebraMap R₀ A₀ (X₀ * Y₀) := by
@@ -1426,18 +1426,18 @@ lemma J_non_ufm_from_AtP (AtP : Type) [CommRing AtP]
     by_contra hnu
     rw [not_or] at hnu
     obtain ⟨fa, ga, hfa_e, _, hga_nm, ha_eq, ha_m⟩ :=
-      J_AtP_rep AtP φ_stalk hφ_stalk a
+      q90 AtP φ_stalk hφ_stalk a
     obtain ⟨fb, gb, hfb_e, _, hgb_nm, hb_eq, hb_m⟩ :=
-      J_AtP_rep AtP φ_stalk hφ_stalk b
+      q90 AtP φ_stalk hφ_stalk b
     have hfa_m : fa ∈ m₀ := ha_m hnu.1
     have hfb_m : fb ∈ m₀ := hb_m hnu.2
     have hprod : algebraMap R₀ (FractionRing R₀) (X₀ ^ 2 * ga * gb) =
         algebraMap R₀ (FractionRing R₀) (fa * fb) := by
-      have h0 : J_iotaFrac (φ_stalk x_P) =
-          J_iotaFrac (φ_stalk a) * J_iotaFrac (φ_stalk b) := by
+      have h0 : q68 (φ_stalk x_P) =
+          q68 (φ_stalk a) * q68 (φ_stalk b) := by
         rw [hab, map_mul, map_mul]
       rw [hx_stalk, ha_eq, hb_eq] at h0
-      simp only [J_iotaFrac, IsLocalization.lift_eq] at h0
+      simp only [q68, IsLocalization.lift_eq] at h0
       have hga0 : algebraMap R₀ (FractionRing R₀) ga ≠ 0 := fun h =>
         hga_nm (IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h) ▸ m₀.zero_mem)
       have hgb0 : algebraMap R₀ (FractionRing R₀) gb ≠ 0 := fun h =>
@@ -1470,10 +1470,10 @@ lemma J_non_ufm_from_AtP (AtP : Type) [CommRing AtP]
         exact absurd (Prod.ext h12.1 h12.2) hx0
       · intro h0
         exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr (zero_add 0)) h0
-    have hdeg_ge2 : ∀ f : R₀, f ∈ EvenPoly → f ∈ m₀ →
+    have hdeg_ge2 : ∀ f : R₀, f ∈ q62 → f ∈ m₀ →
         ∀ d ∈ f.support, 2 ≤ d 0 + d 1 := by
       intro f hfe hfm d hd
-      have hd0 : d ≠ 0 := fun h => MvPolynomial.mem_support_iff.mp hd (h ▸ (mem_m₀_iff f).mp hfm)
+      have hd0 : d ≠ 0 := fun h => MvPolynomial.mem_support_iff.mp hd (h ▸ (q4 f).mp hfm)
       obtain ⟨k, hk⟩ := hfe d hd
       have hpos : 0 < d 0 + d 1 := by
         by_contra h0
@@ -1497,8 +1497,8 @@ lemma J_non_ufm_from_AtP (AtP : Type) [CommRing AtP]
           omega
         · simp [MvPolynomial.notMem_support_iff.mp h2]
       · simp [MvPolynomial.notMem_support_iff.mp h1]
-    have hga0 : ga.coeff 0 ≠ 0 := fun h => hga_nm ((mem_m₀_iff ga).mpr h)
-    have hgb0 : gb.coeff 0 ≠ 0 := fun h => hgb_nm ((mem_m₀_iff gb).mpr h)
+    have hga0 : ga.coeff 0 ≠ 0 := fun h => hga_nm ((q4 ga).mpr h)
+    have hgb0 : gb.coeff 0 ≠ 0 := fun h => hgb_nm ((q4 gb).mpr h)
     have heq0 : ga.coeff 0 * gb.coeff 0 = 0 := by rw [← hc_lhs, hpoly, hc_rhs]
     exact mul_ne_zero hga0 hgb0 heq0
   have hx_not_prime : ¬ Prime x_P := by
@@ -1508,39 +1508,39 @@ lemma J_non_ufm_from_AtP (AtP : Type) [CommRing AtP]
       have h0 : x_0 * v_0 = y_0 * y_0 := by
         apply HomogeneousLocalization.val_injective
         rw [HomogeneousLocalization.val_mul, HomogeneousLocalization.val_mul]
-        dsimp only [x_0, y_0, v_0, degZeroToAway]
-        rw [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, degZeroAway_val, degZeroAway_val]
-        rw [J_v0, HomogeneousLocalization.val_mk, Localization.mk_eq_mk']
+        dsimp only [x_0, y_0, v_0, q26]
+        rw [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, q25, q25]
+        rw [q78, HomogeneousLocalization.val_mk, Localization.mk_eq_mk']
         dsimp only
         have hmul_spec :
-            (algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers tzJ0)) (degZeroNum xA).1 *
-              IsLocalization.mk' (Localization (Submonoid.powers tzJ0))
-                tzJ1 (⟨tzJ0, ⟨1, pow_one _⟩⟩ : Submonoid.powers tzJ0)) *
-              algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers tzJ0)) tzJ0 =
-            (algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers tzJ0)) (degZeroNum yA).1 *
-              algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers tzJ0)) (degZeroNum yA).1) *
-              algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers tzJ0)) tzJ0 := by
+            (algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers q58)) (q23 xA).1 *
+              IsLocalization.mk' (Localization (Submonoid.powers q58))
+                q59 (⟨q58, ⟨1, pow_one _⟩⟩ : Submonoid.powers q58)) *
+              algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers q58)) q58 =
+            (algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers q58)) (q23 yA).1 *
+              algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers q58)) (q23 yA).1) *
+              algebraMap (reesAlgebra J₀) (Localization (Submonoid.powers q58)) q58 := by
           rw [mul_assoc, IsLocalization.mk'_spec, ← map_mul, ← map_mul, ← map_mul]
           congr 1; apply Subtype.ext
-          change (degZeroNum xA).1.1 * tzJ1.1 = (degZeroNum yA).1.1 * (degZeroNum yA).1.1 * tzJ0.1
-          simp only [degZeroNum, tzJ1, tzJ0, sq, ← Polynomial.C_mul, Polynomial.C_mul_monomial]
+          change (q23 xA).1.1 * q59.1 = (q23 yA).1.1 * (q23 yA).1.1 * q58.1
+          simp only [q23, q59, q58, sq, ← Polynomial.C_mul, Polynomial.C_mul_monomial]
           rw [mul_comm xA (yA * yA)]
         obtain ⟨u_tz, hu_tz⟩ := IsLocalization.map_units
-          (Localization (Submonoid.powers tzJ0)) (⟨tzJ0, ⟨1, pow_one _⟩⟩ : Submonoid.powers tzJ0)
+          (Localization (Submonoid.powers q58)) (⟨q58, ⟨1, pow_one _⟩⟩ : Submonoid.powers q58)
         rw [← hu_tz] at hmul_spec
         exact (Units.mul_inv_cancel_right _ u_tz).symm.trans
           ((congr_arg (· * (u_tz⁻¹).val) hmul_spec).trans (Units.mul_inv_cancel_right _ u_tz))
       simpa [x_P, v_P, y_P, ← map_mul] using (congr_arg (algebraMap _ AtP) h0).symm
     have hxy_dvd : x_P ∣ y_P := (hp.dvd_or_dvd hdvd).elim id id
     obtain ⟨c, hc⟩ := hxy_dvd
-    obtain ⟨fc, gc, _, _, hgc_nm, hc_frac, _⟩ := J_AtP_rep AtP φ_stalk hφ_stalk c
+    obtain ⟨fc, gc, _, _, hgc_nm, hc_frac, _⟩ := q90 AtP φ_stalk hφ_stalk c
     have hprod : algebraMap R₀ (FractionRing R₀) (X₀ * Y₀ * gc) =
         algebraMap R₀ (FractionRing R₀) (X₀ ^ 2 * fc) := by
-      have h0 : J_iotaFrac (φ_stalk y_P) =
-          J_iotaFrac (φ_stalk x_P) * J_iotaFrac (φ_stalk c) := by
+      have h0 : q68 (φ_stalk y_P) =
+          q68 (φ_stalk x_P) * q68 (φ_stalk c) := by
         rw [hc, map_mul, map_mul]
       rw [hy_stalk, hx_stalk, hc_frac] at h0
-      simp only [J_iotaFrac, IsLocalization.lift_eq] at h0
+      simp only [q68, IsLocalization.lift_eq] at h0
       have hgc0 : algebraMap R₀ (FractionRing R₀) gc ≠ 0 := fun h =>
         hgc_nm (IsFractionRing.injective R₀ (FractionRing R₀) (by simpa using h) ▸ m₀.zero_mem)
       have hmul := congr_arg (· * algebraMap R₀ (FractionRing R₀) gc) h0
@@ -1575,37 +1575,37 @@ lemma J_non_ufm_from_AtP (AtP : Type) [CommRing AtP]
         simp at h0
         omega
       · simp
-    have hgc0 : gc.coeff 0 ≠ 0 := fun h => hgc_nm ((mem_m₀_iff gc).mpr h)
+    have hgc0 : gc.coeff 0 ≠ 0 := fun h => hgc_nm ((q4 gc).mpr h)
     have heq0 : gc.coeff 0 = 0 := by rw [← hc_lhs, hpoly, hc_rhs]
     exact hgc0 heq0
   intro _
   exact hx_not_prime (UniqueFactorizationMonoid.irreducible_iff_prime.mp hx_irr)
 
-lemma exists_non_ufm_stalk_proj_J₀ :
+lemma q92 :
     ∃ P : AlgebraicGeometry.Proj (reesPiece J₀),
       ¬ UniqueFactorizationMonoid ((AlgebraicGeometry.Proj (reesPiece J₀)).presheaf.stalk P) := by
-  let P_sub : ProjectiveSpectrum.basicOpen (reesPiece J₀) tzJ0 :=
-    ProjIsoSpecTopComponent.FromSpec.toFun tzJ0_mem_piece Nat.one_pos J_q_spec
+  let P_sub : ProjectiveSpectrum.basicOpen (reesPiece J₀) q58 :=
+    ProjIsoSpecTopComponent.FromSpec.toFun q60 Nat.one_pos q89
   let P : AlgebraicGeometry.Proj (reesPiece J₀) := P_sub.1
   refine ⟨P, ?_⟩
-  have htoSpec : (ProjectiveSpectrum.Proj.toSpec (reesPiece J₀) tzJ0).base P_sub = J_q_spec := by
+  have htoSpec : (ProjectiveSpectrum.Proj.toSpec (reesPiece J₀) q58).base P_sub = q89 := by
     rw [ProjectiveSpectrum.Proj.toSpec_base_apply_eq]
-    exact ProjIsoSpecTopComponent.toSpec_fromSpec (reesPiece J₀) tzJ0_mem_piece Nat.one_pos J_q_spec
+    exact ProjIsoSpecTopComponent.toSpec_fromSpec (reesPiece J₀) q60 Nat.one_pos q89
   let AtP := HomogeneousLocalization.AtPrime (reesPiece J₀) P.asHomogeneousIdeal.toIdeal
-  let : Algebra (HomogeneousLocalization.Away (reesPiece J₀) tzJ0) AtP :=
+  let : Algebra (HomogeneousLocalization.Away (reesPiece J₀) q58) AtP :=
     (HomogeneousLocalization.mapId (reesPiece J₀) (Submonoid.powers_le.mpr P_sub.2)).toAlgebra
-  have hloc := ProjectiveSpectrum.Proj.isLocalization_atPrime (reesPiece J₀) tzJ0 P_sub
-    tzJ0_mem_piece Nat.one_pos
+  have hloc := ProjectiveSpectrum.Proj.isLocalization_atPrime (reesPiece J₀) q58 P_sub
+    q60 Nat.one_pos
   rw [htoSpec] at hloc
   have : IsLocalization J_q.primeCompl AtP := hloc
   let φ_stalk : AtP →+* A₀ := IsLocalization.lift (M := J_q.primeCompl) (S := AtP)
-    (g := J_phi_loc) fun s => by
-      have hs : J_phi_loc s.1 ∉ IsLocalRing.maximalIdeal A₀ := s.2
+    (g := q87) fun s => by
+      have hs : q87 s.1 ∉ IsLocalRing.maximalIdeal A₀ := s.2
       exact IsLocalRing.notMem_maximalIdeal.mp hs
-  have hφ_stalk : ∀ z, φ_stalk (algebraMap _ AtP z) = J_phi_loc z := fun z =>
+  have hφ_stalk : ∀ z, φ_stalk (algebraMap _ AtP z) = q87 z := fun z =>
     IsLocalization.lift_eq _ z
   intro hufm
-  exact J_non_ufm_from_AtP AtP φ_stalk hφ_stalk
+  exact q91 AtP φ_stalk hφ_stalk
     ((Proj.stalkIso' (reesPiece J₀) P).toMulEquiv.uniqueFactorizationMonoid hufm)
 
 end
@@ -1616,12 +1616,12 @@ open OMA.P334735 OMA.S_mo_334735 AlgebraicGeometry CategoryTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_334735.main := by
   intro h
   let _ : Algebra ℚ A₀ := Algebra.compHom A₀ (algebraMap ℚ R₀)
-  have _ : IsNoetherianRing A₀ := isNoetherian_A₀
-  have _ : IsLocalRing A₀ := isLocal_A₀
-  obtain ⟨e⟩ := h ℚ A₀ I₀ J₀ I₀_sq_lt_J₀ J₀_lt_I₀
-  obtain ⟨P, hP⟩ := exists_non_ufm_stalk_proj_J₀
+  have _ : IsNoetherianRing A₀ := q6
+  have _ : IsLocalRing A₀ := q7
+  obtain ⟨e⟩ := h ℚ A₀ I₀ J₀ q12 q15
+  obtain ⟨P, hP⟩ := q92
   have hufmI : UniqueFactorizationMonoid ((Proj (reesPiece I₀)).presheaf.stalk (e.inv P)) :=
-    all_stalks_proj_I₀_ufm (e.inv P)
+    q57 (e.inv P)
   have hufmJ : UniqueFactorizationMonoid ((Proj (reesPiece J₀)).presheaf.stalk P) :=
     (asIso (e.inv.stalkMap P)).commRingCatIsoToRingEquiv.toMulEquiv.uniqueFactorizationMonoid hufmI
   exact hP hufmJ

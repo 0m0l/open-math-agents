@@ -6,8 +6,7 @@ private theorem no_powerset_injection (R : Type) (f : Set R → R) (hf : Functio
   let D : Set R := {r | ∃ s : Set R, f s = r ∧ r ∉ s}
   by_cases h : f D ∈ D
   · obtain ⟨s, he, hn⟩ : ∃ s : Set R, f s = f D ∧ f D ∉ s := h
-    have he' : s = D := hf he
-    subst s
+    cases hf he
     exact hn (show f D ∈ D from ⟨D, rfl, hn⟩)
   · exact h (show f D ∈ D from ⟨D, rfl, h⟩)
 
@@ -16,25 +15,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_208963.main := by
   intro p hp S _ _ R _ _
   let P := MvPolynomial (Set R) ℚ
   let F := FractionRing P
-  have _ : CharZero F := inferInstance
   let T := S × F
-  have hchar : CharZero T := by
-    constructor
-    intro a b h
-    exact Nat.cast_injective (R := F) (congrArg Prod.snd h)
+  have hchar : CharZero T := ⟨fun a b h => Nat.cast_injective (R := F) (congrArg Prod.snd h)⟩
   have hpS : (p : S) = 0 := CharP.cast_eq_zero S p
-  have hpF : (p : F) ≠ 0 := by exact_mod_cast (ne_of_gt hp)
+  have hpF : (p : F) ≠ 0 := mod_cast (ne_of_gt hp)
   refine ⟨T, inferInstance, hchar, ?_, ?_⟩
   · refine ⟨RingHom.fst S F, fun s => ⟨(s, 0), rfl⟩, ?_⟩
-    ext x
-    obtain ⟨s, t⟩ := x
+    ext ⟨s, t⟩
     rw [RingHom.mem_ker, Ideal.mem_span_singleton]
     change s = 0 ↔ (p : S × F) ∣ (s, t)
     constructor
     · rintro rfl
       refine ⟨(0, t / (p : F)), Prod.ext ?_ ?_⟩
-      · change 0 = (p : S) * 0
-        simp
+      · simp
       · change t = (p : F) * (t / (p : F))
         rw [mul_comm, div_mul_cancel₀ t hpF]
     · rintro ⟨y, hy⟩
@@ -48,8 +41,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_208963.main := by
       exact_mod_cast (ne_of_gt hp)
     have hcorner : g (0, (1 : F)) ≠ 0 := by
       intro he
-      have hm : ((0 : S), (p : F)) = (0, (1 : F)) * (0, (p : F)) := by
-        exact Prod.ext (by simp) (by simp)
+      have hm : ((0 : S), (p : F)) = (0, (1 : F)) * (0, (p : F)) :=
+        Prod.ext (by simp) (by simp)
       exact hp_image (by rw [hm, map_mul, he, zero_mul])
     have hF : Function.Injective (fun x : F => g (0, x)) := by
       intro x y hxy

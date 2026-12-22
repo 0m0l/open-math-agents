@@ -223,7 +223,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # The scaffold interface
 
@@ -244,7 +243,6 @@ This file implements blueprint nodes S01, S02 and S03 of
 
 Throughout, `n` denotes `Fintype.card ι`.
 -/
-
 
 /-- Blueprint S01: the scaffold interface. `R` is a commutative ring with a `ℤ`-basis `b` indexed
 by `κ`, `σ i : R →+* ℝ` (`i : ι`) are "real embeddings", `φ : R →+* F` is a reduction map to a
@@ -291,35 +289,10 @@ variable (σ : ι → R →+* ℝ)
 /-- Blueprint S01: coordinates of the Euclidean embedding. -/
 @[simp] theorem emb_apply (x : R) (i : ι) : emb σ x i = σ i x := rfl
 
-/-- Blueprint S02: `emb` is additive. -/
-theorem emb_add (x y : R) : emb σ (x + y) = emb σ x + emb σ y := map_add _ x y
-
-/-- Blueprint S02: `emb` respects subtraction. -/
 theorem emb_sub (x y : R) : emb σ (x - y) = emb σ x - emb σ y := map_sub _ x y
-
-/-- Blueprint S02: `emb` respects negation. -/
-theorem emb_neg (x : R) : emb σ (-x) = -emb σ x := map_neg _ x
-
-/-- Blueprint S02: `emb 0 = 0`. -/
-theorem emb_zero : emb σ (0 : R) = 0 := map_zero _
-
-/-- Blueprint S02: `emb` is `ℤ`-linear. -/
-theorem emb_zsmul (z : ℤ) (x : R) : emb σ (z • x) = z • emb σ x := map_zsmul _ z x
-
-/-- Blueprint S02: `emb` respects `ℕ`-scalars. -/
-theorem emb_nsmul (n : ℕ) (x : R) : emb σ (n • x) = n • emb σ x := map_nsmul _ n x
 
 variable {σ}
 
-/-- Blueprint S03: boxes are monotone in the radius. -/
-theorem box_mono {S T : ℝ} (hST : S ≤ T) : box σ S ⊆ box σ T :=
-  fun _ hx i ↦ (hx i).trans hST
-
-/-- Blueprint S03: `0` lies in every box of nonnegative radius. -/
-theorem zero_mem_box {T : ℝ} (hT : 0 ≤ T) : (0 : R) ∈ box σ T :=
-  fun i ↦ by simp [hT]
-
-/-- Blueprint S03: boxes are closed under negation. -/
 theorem box_neg {x : R} {T : ℝ} (hx : x ∈ box σ T) : -x ∈ box σ T :=
   fun i ↦ by rw [map_neg, abs_neg]; exact hx i
 
@@ -344,38 +317,6 @@ theorem box_mul_le {x y : R} {S T : ℝ} (hx : ∀ i, |σ i x| ≤ S) (hy : ∀ 
     rw [map_mul, abs_mul]
     exact mul_le_mul (hx i) (hy i) (abs_nonneg _) ((abs_nonneg _).trans (hx i))
 
-/-- Blueprint S03: `box S * box T ⊆ box (S * T)`. -/
-theorem mul_mem_box {x y : R} {S T : ℝ} (hx : x ∈ box σ S) (hy : y ∈ box σ T) :
-    x * y ∈ box σ (S * T) :=
-  box_mul_le hx hy
-
-/-- Blueprint S03: scaling by an integer scales the box radius by `|z|` (coordinatewise form). -/
-theorem box_intCast_smul {x : R} {T : ℝ} (hx : ∀ i, |σ i x| ≤ T) (z : ℤ) :
-    ∀ i, |σ i (z • x)| ≤ |z| * T :=
-  fun i ↦ by
-    rw [map_zsmul, zsmul_eq_mul, abs_mul, Int.cast_abs]
-    exact mul_le_mul_of_nonneg_left (hx i) (abs_nonneg _)
-
-/-- Blueprint S03: `z • box T ⊆ box (|z| * T)`. -/
-theorem zsmul_mem_box {x : R} {T : ℝ} (hx : x ∈ box σ T) (z : ℤ) : z • x ∈ box σ (|z| * T) :=
-  box_intCast_smul hx z
-
-/-- Blueprint S03: `(z : R) * box T ⊆ box (|z| * T)`. -/
-theorem intCast_mul_mem_box {x : R} {T : ℝ} (hx : x ∈ box σ T) (z : ℤ) :
-    (z : R) * x ∈ box σ (|z| * T) := by
-  have := zsmul_mem_box hx z
-  rwa [zsmul_eq_mul] at this
-
-/-- Blueprint S03: `n • box T ⊆ box (n * T)`. -/
-theorem nsmul_mem_box {x : R} {T : ℝ} (hx : x ∈ box σ T) (n : ℕ) : n • x ∈ box σ (n * T) := by
-  simpa using zsmul_mem_box hx n
-
-/-- Blueprint S03: `(n : R) * box T ⊆ box (n * T)`. -/
-theorem natCast_mul_mem_box {x : R} {T : ℝ} (hx : x ∈ box σ T) (n : ℕ) :
-    (n : R) * x ∈ box σ (n * T) := by
-  have := nsmul_mem_box hx n
-  rwa [nsmul_eq_mul] at this
-
 end Box
 
 /-! ### Blueprint S01/S02: the trace and the Euclidean norm -/
@@ -397,38 +338,9 @@ theorem trace_add (x y : R) : trace σ (x + y) = trace σ x + trace σ y := by
 theorem trace_sub (x y : R) : trace σ (x - y) = trace σ x - trace σ y := by
   simp [trace, Finset.sum_sub_distrib]
 
-/-- Blueprint S02: the trace respects negation. -/
-theorem trace_neg (x : R) : trace σ (-x) = -trace σ x := by
-  simp [trace, Finset.sum_neg_distrib]
-
-/-- Blueprint S02: `trace 0 = 0`. -/
-theorem trace_zero : trace σ (0 : R) = 0 := by simp [trace]
-
-/-- Blueprint S02: the trace is `ℤ`-linear. -/
-theorem trace_zsmul (z : ℤ) (x : R) : trace σ (z • x) = z * trace σ x := by
-  simp [trace, Finset.mul_sum]
-
-/-- Blueprint S02: the trace respects `ℕ`-scalars. -/
-theorem trace_nsmul (n : ℕ) (x : R) : trace σ (n • x) = n * trace σ x := by
-  simp [trace, Finset.mul_sum]
-
-/-- Blueprint S02: `trace ((z : R) * x) = z * trace x`. -/
 theorem trace_intCast_mul (z : ℤ) (x : R) : trace σ ((z : R) * x) = z * trace σ x := by
   simp [trace, Finset.mul_sum]
 
-/-- Blueprint S02: `trace ((n : R) * x) = n * trace x`. -/
-theorem trace_natCast_mul (n : ℕ) (x : R) : trace σ ((n : R) * x) = n * trace σ x := by
-  simp [trace, Finset.mul_sum]
-
-/-- Blueprint S02: the trace of an integer constant. -/
-theorem trace_intCast (z : ℤ) : trace σ (z : R) = Fintype.card ι * z := by
-  simp [trace]
-
-/-- Blueprint S02: the trace of a product is symmetric. -/
-theorem trace_mul_comm (x y : R) : trace σ (x * y) = trace σ (y * x) := by
-  rw [mul_comm]
-
-/-- Blueprint S02: `trace (x ^ 2) ≥ 0`. -/
 theorem trace_sq_nonneg (x : R) : 0 ≤ trace σ (x ^ 2) :=
   Finset.sum_nonneg fun i _ ↦ by rw [map_pow]; positivity
 
@@ -630,7 +542,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # Mixed-radix digits and the decoding inequality
 
@@ -649,7 +560,6 @@ This file implements blueprint nodes D01 and D02 of
 
 Throughout, `n` denotes `Fintype.card ι`.
 -/
-
 
 namespace Scaffold
 
@@ -725,36 +635,11 @@ theorem D_eq_prod_Iio (Q : Fin k → ℕ) (i : Fin k) : D Q i = ∏ j ∈ Finset
   ext j
   simp
 
-/-- Blueprint D01: `D` as a product over the filter `{j | j < i}`. -/
-theorem D_eq_prod_filter (Q : Fin k → ℕ) (i : Fin k) :
-    D Q i = ∏ j ∈ Finset.univ.filter (· < i), Q j := rfl
-
-/-- Blueprint D01: `D Q 0 = 1`. -/
 @[simp] theorem D_zero (Q : Fin (k + 1) → ℕ) : D Q 0 = 1 := by
   unfold D
   refine Finset.prod_eq_one fun j hj ↦ ?_
   simp at hj
 
-/-- Blueprint D01: `D Q i = 1` for `i = ⟨0, _⟩`. -/
-theorem D_mk_zero (Q : Fin k → ℕ) (hk : 0 < k) : D Q ⟨0, hk⟩ = 1 := by
-  unfold D
-  refine Finset.prod_eq_one fun j hj ↦ ?_
-  simp [Fin.lt_def] at hj
-
-/-- Blueprint D01: the recursion `D Q (i + 1) = D Q i * Q i` (with `i` viewed in `Fin (k + 1)`
-via `Fin.castSucc`). -/
-theorem D_succ_eq_mul (Q : Fin (k + 1) → ℕ) (i : Fin k) :
-    D Q i.succ = D Q i.castSucc * Q i.castSucc := by
-  unfold D
-  have hset : Finset.univ.filter (· < i.succ) =
-      insert i.castSucc (Finset.univ.filter (· < i.castSucc)) := by
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Fin.lt_def, Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]
-    omega
-  rw [hset, Finset.prod_insert (by simp), mul_comm]
-
-/-- Blueprint D01: shifting the radices, `D Q i.succ = Q 0 * D (Fin.tail Q) i`. -/
 theorem D_succ (Q : Fin (k + 1) → ℕ) (i : Fin k) : D Q i.succ = Q 0 * D (Fin.tail Q) i := by
   unfold D
   rw [Finset.prod_filter, Finset.prod_filter, Fin.prod_univ_succ]
@@ -773,25 +658,8 @@ theorem D_succ (Q : Fin (k + 1) → ℕ) (i : Fin k) : D Q i.succ = Q 0 * D (Fin
 theorem Q_dvd_D (Q : Fin k → ℕ) {i j : Fin k} (hji : j < i) : Q j ∣ D Q i :=
   Finset.dvd_prod_of_mem _ (by simpa using hji)
 
-/-- Blueprint D01: `D Q i ∣ D Q j` for `i ≤ j`. -/
-theorem D_dvd_D (Q : Fin k → ℕ) {i j : Fin k} (hij : i ≤ j) : D Q i ∣ D Q j := by
-  unfold D
-  refine Finset.prod_dvd_prod_of_subset _ _ _ fun l hl ↦ ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hl ⊢
-  exact lt_of_lt_of_le hl hij
-
-/-- Blueprint D01: `D Q i > 0` when all radices are `≥ 1`. -/
 theorem D_pos (Q : Fin k → ℕ) (hQ : ∀ i, 1 ≤ Q i) (i : Fin k) : 0 < D Q i :=
   Finset.prod_pos fun j _ ↦ hQ j
-
-/-- Blueprint D01: `1 ≤ D Q i` when all radices are `≥ 1`. -/
-theorem one_le_D (Q : Fin k → ℕ) (hQ : ∀ i, 1 ≤ Q i) (i : Fin k) : 1 ≤ D Q i :=
-  D_pos Q hQ i
-
-/-- Blueprint D01: `D` is monotone when all radices are `≥ 1`. -/
-theorem D_le_D (Q : Fin k → ℕ) (hQ : ∀ i, 1 ≤ Q i) {i j : Fin k} (hij : i ≤ j) :
-    D Q i ≤ D Q j :=
-  Nat.le_of_dvd (D_pos Q hQ j) (D_dvd_D Q hij)
 
 end Weights
 
@@ -872,7 +740,6 @@ Copyright (c) 2026 Shengtong Zhang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
-
 
 /-!
 # Integer parameters of the construction
@@ -1240,18 +1107,6 @@ theorem two_le_rpow_M {h : ℕ} (hn : 1 ≤ n) (hh : 2 ≤ h)
         rw [rpow_natCast, one_div]
     _ ≤ (q : ℝ) ^ (1 / (n : ℝ)) := rpow_le_rpow hnonneg hbase hexp
 
-/-- Blueprint Q02: `2 ≤ Q i` for `1 ≤ i ≤ h-1`. -/
-theorem two_le_Q {h i : ℕ} (hn : 1 ≤ n) (hh : 2 ≤ h)
-    (hq : 2 ^ (n * 2 ^ (h - 1)) ≤ q) (hi : 1 ≤ i) (hih : i ≤ h - 1) :
-    2 ≤ Q n q i :=
-  (Nat.le_floor_iff' two_ne_zero).2 (two_le_rpow_Q hn hh hq hi hih)
-
-/-- Blueprint Q02: `2 ≤ M`. -/
-theorem two_le_M {h : ℕ} (hn : 1 ≤ n) (hh : 2 ≤ h)
-    (hq : 2 ^ (n * 2 ^ (h - 1)) ≤ q) : 2 ≤ M n q :=
-  (Nat.le_floor_iff' two_ne_zero).2 (two_le_rpow_M hn hh hq)
-
-/-- Blueprint Q02: `q^{1/(n 2^i)} / 2 ≤ Q i`. -/
 theorem Q_ge_half_rpow {h i : ℕ} (hn : 1 ≤ n) (hh : 2 ≤ h)
     (hq : 2 ^ (n * 2 ^ (h - 1)) ≤ q) (hi : 1 ≤ i) (hih : i ≤ h - 1) :
     (q : ℝ) ^ (1 / ((n : ℝ) * 2 ^ i)) / 2 ≤ (Q n q i : ℝ) :=
@@ -1358,7 +1213,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # Fibers: the trace fiber and the energy fiber
 
@@ -1384,7 +1238,6 @@ This file implements blueprint nodes C01 and C02 of `docs/nikodym_construction_l
 Throughout, `n` denotes `Fintype.card ι` in Layer S/D statements; in Layer C, `n` and `q` are the
 integer parameters of Q01 and the number of embeddings is written `Fintype.card ι`.
 -/
-
 
 namespace Scaffold
 
@@ -1529,25 +1382,6 @@ theorem card_digitSpace (S : Scaffold b σ φ K₀ K₁) :
     (digitSpace S n q k ρ).card = ∏ i, (S.boxFinset (ρ * radix n q k i)).card :=
   Fintype.card_piFinset _
 
-/-- Blueprint C02: the prefix sum as a sum over the filter `{j | j ≤ i}`. -/
-theorem prefixSum_eq_sum_filter (w : Fin k → R) (i : Fin k) :
-    prefixSum n q k w i = ∑ j ∈ Finset.univ.filter (· ≤ i), (D (radix n q k) j : R) * w j := by
-  unfold prefixSum
-  congr 1
-  ext j
-  simp
-
-/-- Blueprint C02: `b(w) = y_{k-1}(w)` for `k ≥ 1`. -/
-theorem base_eq_prefixSum_last (hk : 0 < k) (w : Fin k → R) :
-    base n q k w = prefixSum n q k w ⟨k - 1, by omega⟩ := by
-  unfold base prefixSum
-  congr 1
-  ext j
-  simp only [Finset.mem_univ, Finset.mem_Iic, true_iff, Fin.le_def]
-  exact Nat.le_sub_one_of_lt j.isLt
-
-/-- Blueprint C02: the digit term `Dⱼ wⱼ` of a digit vector satisfies
-`|σ (Dⱼ wⱼ)| ≤ ρ * Dⱼ Q_{j+1} = ρ * Params.D n q (j + 2)`. -/
 theorem abs_term_le (S : Scaffold b σ φ K₀ K₁) {w : Fin k → R}
     (hw : w ∈ digitSpace S n q k ρ) (j : Fin k) (ε : ι) :
     |σ ε ((D (radix n q k) j : R) * w j)| ≤ ρ * Params.D n q (j.val + 2) := by
@@ -1751,18 +1585,6 @@ theorem base_injOn (S : Scaffold b σ φ K₀ K₁) (hρ' : 2 * ρ * Real.sqrt (
     (hq : 1 ≤ q) : Set.InjOn (base n q k) (digitSpace S n q k ρ : Set (Fin k → R)) :=
   S.digitMap_injOn_piFinset hρ' (radix n q k) (radix_pos hq)
 
-/-- Blueprint C02: `|b(B)| = |B|` for every `B ⊆ digitSpace` when `2 ρ √n < 1`. -/
-theorem card_image_base_of_subset [DecidableEq R] (S : Scaffold b σ φ K₀ K₁)
-    (hρ' : 2 * ρ * Real.sqrt (Fintype.card ι) < 1) (hq : 1 ≤ q) {B : Finset (Fin k → R)}
-    (hB : B ⊆ digitSpace S n q k ρ) : (B.image (base n q k)).card = B.card :=
-  Finset.card_image_of_injOn ((base_injOn S hρ' hq).mono (Finset.coe_subset.mpr hB))
-
-/-- Blueprint C02: `|b(W)| = |W|` when `2 ρ √n < 1`. -/
-theorem card_image_base [DecidableEq R] (S : Scaffold b σ φ K₀ K₁)
-    (hρ' : 2 * ρ * Real.sqrt (Fintype.card ι) < 1) (hq : 1 ≤ q) :
-    ((digitSpace S n q k ρ).image (base n q k)).card = (digitSpace S n q k ρ).card :=
-  card_image_base_of_subset S hρ' hq Finset.Subset.rfl
-
 end DigitSpace
 
 end Scaffold
@@ -1777,7 +1599,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # Finite field Nikodym sets
 
@@ -1787,7 +1608,6 @@ A finite field variant of the Nikodym problem considers subsets of `𝔽_qⁿ` s
 every point of `𝔽_qⁿ` there is a line meeting the complement of the set in at most that point.
 -/
 
-
 /--
 A set `S ⊆ 𝔽_qⁿ` is a Nikodym set if for every point `x ∈ 𝔽_qⁿ` there is a line through `x`
 all of whose points other than `x` lie in `S`. Lines are parametrised as `x + t • v` with
@@ -1796,14 +1616,6 @@ all of whose points other than `x` lie in `S`. Lines are parametrised as `x + t 
 def IsNikodym {F : Type*} [Field F] [Fintype F] {n : ℕ} (S : Finset (Fin n → F)) : Prop :=
   ∀ x, ∃ v, v ≠ 0 ∧ ∀ t : F, t ≠ 0 → x + t • v ∈ S
 
-/--
-A trivial example: for `n > 0`, the whole space `𝔽_qⁿ` is a Nikodym set.
--/
-theorem isNikodym_univ {F : Type*} [Field F] [Fintype F] {n : ℕ} (hn : 0 < n) :
-    IsNikodym (Finset.univ : Finset (Fin n → F)) := fun _ ↦
-  ⟨Pi.single ⟨0, hn⟩ 1, by simp, fun _ _ ↦ Finset.mem_univ _⟩
-
-/-- Supersets of Nikodym sets are Nikodym. -/
 theorem IsNikodym.mono {F : Type*} [Field F] [Fintype F] {n : ℕ} {S T : Finset (Fin n → F)}
     (hS : IsNikodym S) (hST : S ⊆ T) : IsNikodym T := fun x ↦
   let ⟨v, hv, h⟩ := hS x
@@ -1819,7 +1631,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # Product-complement criterion
 
@@ -1827,7 +1638,6 @@ Blueprint node P01: if a product set `P = ∏ Pⱼ ⊆ F^h` (`h ≥ 2`) has a ta
 point of `P`, then the complement `univ \ P` is a Nikodym set. The file also records the
 cardinality identity `|univ \ P| = q^h - |P|` in `ℕ` and in `ℝ`.
 -/
-
 
 open scoped Classical in
 /-- Blueprint P01: if every point of the product `Fintype.piFinset P` has a direction whose
@@ -1879,7 +1689,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # Tangent lines on the product set
 
@@ -1910,7 +1719,6 @@ Throughout, `n` and `q` are the integer parameters of Q01, related to the types 
 Q02 threshold `2 ^ (n 2 ^ k) ≤ q` implies `1 ≤ q`). Declarations involving `Finset.image`
 carry a `[DecidableEq F]` assumption (consumers may use `classical`).
 -/
-
 
 namespace Scaffold
 
@@ -1983,18 +1791,6 @@ theorem mem_ptSet {A : Finset R} {B : Finset (Fin k → R)} {u : Fin (k + 1) →
   rw [ptSet, Fintype.mem_piFinset, Fin.forall_fin_succ']
   simp only [ptFamily_castSucc, ptFamily_last]
 
-/-- Blueprint T01: `p(a, w) ∈ P` for `a ∈ A ^ k` and `w ∈ B`. -/
-theorem pt_mem_ptSet {A : Finset R} {B : Finset (Fin k → R)} {a w : Fin k → R}
-    (ha : a ∈ Fintype.piFinset fun _ ↦ A) (hw : w ∈ B) : pt φ n q k a w ∈ ptSet φ n q k A B := by
-  rw [Fintype.mem_piFinset] at ha
-  rw [mem_ptSet]
-  refine ⟨fun i ↦ ?_, ?_⟩
-  · rw [pt_castSucc]
-    exact Finset.mem_image_of_mem φ (ha i)
-  · rw [pt_last]
-    exact Finset.mem_image_of_mem (φ ∘ base n q k) hw
-
-/-- Blueprint T01: every point of `P` is of the form `p(a, w)` with `a ∈ A ^ k` and `w ∈ B`. -/
 theorem exists_pt_eq {A : Finset R} {B : Finset (Fin k → R)} {u : Fin (k + 1) → F}
     (hu : u ∈ ptSet φ n q k A B) :
     ∃ a w : Fin k → R, a ∈ (Fintype.piFinset fun _ ↦ A) ∧ w ∈ B ∧ pt φ n q k a w = u := by
@@ -2159,25 +1955,6 @@ theorem injOn_base_B (S : Scaffold b σ φ K₀ K₁) (hn : Fintype.card ι = n)
     {B : Finset (Fin k → R)} (hB : B ⊆ digitSpace S n q k ρ) :
     Set.InjOn (φ ∘ base n q k) ↑B := fun _w hw _w' hw' h ↦
   S.eq_of_map_base_eq hn hn1 hqF hq1 hρ (hB hw) (hB hw') h
-
-/-- Blueprint T01a: the point map `(a, w) ↦ p(a, w)` is injective on `A ^ k × B`. -/
-theorem pt_injOn (S : Scaffold b σ φ K₀ K₁) (hn : Fintype.card ι = n) (hn1 : 1 ≤ n)
-    (hqF : Fintype.card F = q) (hq1 : 1 ≤ q) (hρ : ρ = 1 / (100 * (k + 1) * Real.sqrt n))
-    (hγ : γ = 1 / 10) {A : Finset R} (hA : A ⊆ S.boxFinset (γ * Params.M n q))
-    {B : Finset (Fin k → R)} (hB : B ⊆ digitSpace S n q k ρ) :
-    Set.InjOn (fun p : (Fin k → R) × (Fin k → R) ↦ pt φ n q k p.1 p.2)
-      ((Fintype.piFinset fun _ : Fin k ↦ A : Finset (Fin k → R)) ×ˢ (B : Set (Fin k → R))) := by
-  rintro ⟨a, w⟩ ⟨ha, hw⟩ ⟨a', w'⟩ ⟨ha', hw'⟩ h
-  simp only [Finset.mem_coe, Fintype.mem_piFinset] at ha hw ha' hw'
-  simp only at h
-  refine Prod.ext ?_ ?_
-  · funext i
-    have hi := congrFun h (Fin.castSucc i)
-    rw [pt_castSucc, pt_castSucc] at hi
-    exact S.injOn_A hn hn1 hqF hq1 hγ hA (ha i) (ha' i) hi
-  · have hl := congrFun h (Fin.last k)
-    rw [pt_last, pt_last] at hl
-    exact S.eq_of_map_base_eq hn hn1 hqF hq1 hρ (hB hw) (hB hw') hl
 
 end Injectivity
 
@@ -2487,7 +2264,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # Counting: the size of the product set
 
@@ -2512,7 +2288,6 @@ digit radius is `ρ = 1 / (100 (k+1) √n)` and the trace-fiber radius is `T = �
 -/
 
 open Finset Real
-
 
 namespace Scaffold
 
@@ -2837,7 +2612,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # Exponent arithmetic
 
@@ -2845,14 +2619,8 @@ Blueprint node M01: real-power bookkeeping used to assemble the final upper boun
 supply of `2m` pairwise distinct odd primes indexed as pairs `(ℓⱼ, ℓ'ⱼ)`.
 -/
 
-
 open Real
 
-/-- Blueprint M01: `(1 : ℝ) ≤ 2 ^ m`. -/
-theorem two_pow_ge_one (m : ℕ) : (1 : ℝ) ≤ 2 ^ m :=
-  one_le_pow₀ one_le_two
-
-/-- Blueprint M01(a): there is `m` with `3h / 2^m ≤ ε/2`. -/
 theorem exists_pow_two_ge (h : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ m : ℕ, (3 * h : ℝ) / 2 ^ m ≤ ε / 2 := by
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ((3 * h : ℝ) / (ε / 2)) one_lt_two
@@ -2888,15 +2656,6 @@ theorem rpow_gap {q c ε a s : ℝ} (hq : 1 ≤ q) (hs : s ≤ ε / 2) (hc : q ^
     q ^ (s - ε) ≤ q ^ (-(ε / 2)) := rpow_le_rpow_of_exponent_le hq (by linarith)
     _ ≤ c := hc
 
-/-- Blueprint M01(c), specialised to the construction exponents: if `3h/n ≤ ε/2` and
-`q^{-ε/2} ≤ c` with `1 ≤ q`, then `c · q^{h - 2^{1-h} - 3h/n} ≥ q^{h - 2^{1-h} - ε}`. -/
-theorem rpow_gap_construction {q c ε : ℝ} {h n : ℕ} (hq : 1 ≤ q)
-    (hs : (3 * h : ℝ) / n ≤ ε / 2) (hc : q ^ (-(ε / 2)) ≤ c) :
-    c * q ^ ((h : ℝ) - 2 ^ (1 - (h : ℝ)) - (3 * h : ℝ) / n) ≥
-      q ^ ((h : ℝ) - 2 ^ (1 - (h : ℝ)) - ε) :=
-  (rpow_gap hq hs hc).ge
-
-/-- Blueprint M01: the `n`th prime is odd for `n ≥ 1` (index `0` is `2`). -/
 theorem odd_nth_prime {n : ℕ} (hn : 0 < n) : Odd (Nat.nth Nat.Prime n) := by
   refine (Nat.prime_nth_prime n).odd_of_ne_two ?_
   intro h
@@ -2935,7 +2694,6 @@ Copyright (c) 2026 Shengtong Zhang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
-
 
 /-!
 # The multiquadratic order
@@ -3064,25 +2822,6 @@ theorem exists_repr (r : Fin m → ℕ) (x : Order r) :
   refine ⟨c, ?_⟩
   simpa [zsmul_eq_mul] using hc.symm
 
-/-- Blueprint K02: product of monomials, with squares reduced via `gen_sq`. -/
-theorem mono_mul_mono (r : Fin m → ℕ) (S T : Finset (Fin m)) :
-    mono r S * mono r T =
-      (∏ j ∈ S ∩ T, (r j : Order r)) * mono r (S ∆ T) := by
-  simp only [mono_eq_prod_gen]
-  rw [← prod_union_inter (s₁ := S) (s₂ := T)]
-  have hunion : S ∪ T = S ∆ T ∪ S ∩ T := by
-    ext x
-    simp [mem_symmDiff]
-    tauto
-  have hdisj : Disjoint (S ∆ T) (S ∩ T) := by
-    refine disjoint_left.2 fun x hx hxi ↦ ?_
-    simp [mem_symmDiff] at hx
-    simp at hxi
-    tauto
-  rw [hunion, prod_union hdisj, mul_assoc, ← sq, ← prod_pow]
-  simp_rw [gen_sq]
-  rw [mul_comm]
-
 section Sign
 
 /-- Blueprint K02: the sign `ε_S = ∏_{j ∈ S} εⱼ` of a subset. -/
@@ -3094,12 +2833,6 @@ def sgn (ε : Fin m → ℤˣ) (S : Finset (Fin m)) : ℤ :=
 theorem sgn_one (S : Finset (Fin m)) : sgn (1 : Fin m → ℤˣ) S = 1 := by
   simp [sgn]
 
-/-- Blueprint K02: signs are multiplicative in the sign vector. -/
-theorem sgn_mul (ε δ : Fin m → ℤˣ) (S : Finset (Fin m)) :
-    sgn (ε * δ) S = sgn ε S * sgn δ S := by
-  simp [sgn, Pi.mul_apply, Units.val_mul, prod_mul_distrib]
-
-/-- Blueprint K02: `ε_S ε_T = ε_{S ∆ T}`, since each `εⱼ² = 1`. -/
 theorem sgn_mul_sgn (ε : Fin m → ℤˣ) (S T : Finset (Fin m)) :
     sgn ε S * sgn ε T = sgn ε (S ∆ T) := by
   simp only [sgn]
@@ -3229,11 +2962,6 @@ theorem conj_injective (r : Fin m → ℕ) (ε : Fin m → ℤˣ) :
     Function.Injective (conj r ε) :=
   Function.Involutive.injective (conj_conj r ε)
 
-/-- Blueprint K02: conjugations are bijective. -/
-theorem conj_bijective (r : Fin m → ℕ) (ε : Fin m → ℤˣ) :
-    Function.Bijective (conj r ε) :=
-  Function.Involutive.bijective (conj_conj r ε)
-
 end
 
 end MultiQuad
@@ -3247,7 +2975,6 @@ Copyright (c) 2026 Shengtong Zhang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
-
 
 /-!
 # Kummer independence of square roots (blueprint K01)
@@ -3298,10 +3025,6 @@ theorem Admissible.mono {s t : Finset ℕ} (hts : t ⊆ s) (hs : Admissible s) :
 /-- Blueprint K01 (auxiliary). -/
 theorem sqrtProd_empty : sqrtProd ∅ = 1 := by simp [sqrtProd]
 
-/-- Blueprint K01 (auxiliary). -/
-theorem sqrtProd_singleton (p : ℕ) : sqrtProd {p} = Real.sqrt p := by simp [sqrtProd]
-
-/-- Blueprint K01 (auxiliary). -/
 theorem sqrtProd_insert {p : ℕ} {T : Finset ℕ} (hp : p ∉ T) :
     sqrtProd (insert p T) = Real.sqrt p * sqrtProd T := by
   rw [sqrtProd, sqrtProd, prod_insert hp, Real.sqrt_mul (Nat.cast_nonneg _)]
@@ -3329,11 +3052,6 @@ theorem sqrtProd_mem_radSpan {s T : Finset ℕ} (hT : T ⊆ s) : sqrtProd T ∈ 
 theorem one_mem_radSpan (s : Finset ℕ) : (1 : ℝ) ∈ radSpan s :=
   sqrtProd_empty ▸ sqrtProd_mem_radSpan (empty_subset s)
 
-/-- Blueprint K01 (auxiliary). -/
-theorem radSpan_mono {s t : Finset ℕ} (hts : t ⊆ s) : radSpan t ≤ radSpan s :=
-  Submodule.span_mono (Set.image_mono (coe_subset.2 (powerset_mono.2 hts)))
-
-/-- Blueprint K01 (auxiliary). -/
 theorem natCast_mem_radSpan (s : Finset ℕ) (n : ℕ) : (n : ℝ) ∈ radSpan s := by
   have := (radSpan s).smul_mem (n : ℚ) (one_mem_radSpan s)
   simpa [Rat.smul_def] using this
@@ -3659,7 +3377,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # The monomial basis of the multiquadratic order
 
@@ -3915,7 +3632,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # Legendre choice and reduction of the multiquadratic order
 
@@ -4000,12 +3716,6 @@ theorem reduce_intCast (r : Fin m → ℕ) {F : Type*} [Field F] (s : Fin m → 
     reduce r s hs z = z :=
   map_intCast _ _
 
-/-- Blueprint L02: reduction of a monomial is the product of the chosen square roots. -/
-theorem reduce_mono (r : Fin m → ℕ) {F : Type*} [Field F] (s : Fin m → F)
-    (hs : ∀ j, s j ^ 2 = (r j : F)) (S : Finset (Fin m)) :
-    reduce r s hs (mono r S) = ∏ j ∈ S, s j := by
-  simp [mono_eq_prod_gen, map_prod, reduce_gen]
-
 end
 
 end MultiQuad
@@ -4019,7 +3729,6 @@ Copyright (c) 2026 Shengtong Zhang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
-
 
 /-!
 # The conjugate norm and the small-kernel property
@@ -4098,13 +3807,6 @@ theorem nm_eq_normInt (hr1 : ∀ j, 1 < r j) (hsq : ∀ j, Squarefree (r j))
   · rw [repr_eq_zero_of_conj_eq hr1 hsq hcop (fun δ ↦ conj_nm r δ x) hS]
     simp
 
-/-- Blueprint K05: the conjugate norm is an integer. -/
-theorem exists_int_nm (hr1 : ∀ j, 1 < r j) (hsq : ∀ j, Squarefree (r j))
-    (hcop : ∀ j k, j ≠ k → Nat.Coprime (r j) (r k)) (x : Order r) :
-    ∃ N : ℤ, nm r x = (N : Order r) :=
-  ⟨normInt hr1 hsq hcop x, nm_eq_normInt hr1 hsq hcop x⟩
-
-/-- Blueprint K05: `N(x) = ∏ ε, σ_ε(x)`. -/
 theorem normInt_eq_prod (hr1 : ∀ j, 1 < r j) (hsq : ∀ j, Squarefree (r j))
     (hcop : ∀ j k, j ≠ k → Nat.Coprime (r j) (r k)) (x : Order r) :
     (normInt hr1 hsq hcop x : ℝ) = ∏ ε : Fin m → ℤˣ, emb r ε x := by
@@ -4159,7 +3861,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # Scaffold instance for the multiquadratic order
 
@@ -4172,7 +3873,6 @@ monotone in `K₀`, so the same data is a scaffold with the larger constant `∏
 `rⱼ ∣ ℓⱼ ℓ'ⱼ`.
 -/
 
-
 open Finset
 
 /-- Blueprint K06: the basis bound is monotone in `K₀`. Only `basis_bound` mentions `K₀`. -/
@@ -4184,7 +3884,6 @@ theorem Scaffold.mono_K₀ {R ι κ F : Type*} [CommRing R] [Fintype ι] [Fintyp
   coord_bound := h.coord_bound
   trace_int := h.trace_int
   small_ker := h.small_ker
-
 
 namespace MultiQuad
 
@@ -4245,7 +3944,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengtong Zhang
 -/
 
-
 /-!
 # The upper bound: assembly
 
@@ -4266,7 +3964,6 @@ The route is that of the blueprint: with `d = k + 1`, choose `m` with `3 (k+1) /
 roots `sⱼ` in `F`; K06 gives a scaffold of rank `n` with constant `K₀`; E02 gives the Nikodym set;
 M01(c) converts the exponent.
 -/
-
 
 open Real
 

@@ -51,11 +51,8 @@ private theorem L4 (k : ℕ) : a (2 * k + 1) = 3 := by
   have val (j : ℕ) : (if cell 1 n ((j : ℤ) - n) then (0 : ℤ) else (1 : ℤ)) = (if j = n - 1 then (1 : ℤ) else 0) + (if j = n then (1 : ℤ) else 0) + (if j = n + 1 then (1 : ℤ) else 0) := by
     simp only [n, (L2 k).2]
     split_ifs <;> omega
-  have h₁ : n - 1 < 2 * n + 1 := by omega
-  have h₂ : n < 2 * n + 1 := by omega
-  have h₃ : n + 1 < 2 * n + 1 := by dsimp [n]; omega
   simp only [a, val]
-  simp [Finset.sum_add_distrib, h₁, h₂, h₃]
+  simp [Finset.sum_add_distrib, show n - 1 < 2 * n + 1 by omega, show n < 2 * n + 1 by omega, show n + 1 < 2 * n + 1 by omega]
 
 private theorem L5 (n : ℕ) : a (n + 4) = 2 * a (n + 2) - a n := by
   obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
@@ -71,25 +68,21 @@ private theorem L6 (n : ℕ) (hn : 3 < n) : a n = 2 * a (n - 2) - a (n - 4) := b
   have h := L5 (n - 4)
   rwa [show n - 4 + 4 = n by omega, show n - 4 + 2 = n - 2 by omega] at h
 
-open scoped PowerSeries
+
 
 private theorem L7 : mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) ^ 2) = X * (3 + 4 * X - 3 * X ^ 2) := by
   let f := mk (fun n => (a n : ℚ))
   change f * _ = _
   rw [show f * ((1 - X) ^ 2 * (1 + X) ^ 2) = f - (f * X ^ 2 + f * X ^ 2) + f * X ^ 4 by ring]
   have num : (X * (3 + 4 * X - 3 * X ^ 2) : ℚ⟦X⟧) = C 3 * X ^ 1 + C 4 * X ^ 2 - C 3 * X ^ 3 := by
-    rw [show C (3 : ℚ) = (3 : ℚ⟦X⟧) from map_ofNat C 3,
-      show C (4 : ℚ) = (4 : ℚ⟦X⟧) from map_ofNat C 4]
+    simp only [map_ofNat]
     ring
   rw [num]
   ext n
   simp only [map_add, map_sub, coeff_C_mul_X_pow]
   simp only [coeff_mul_X_pow', f, coeff_mk]
   by_cases hn : n < 4
-  · have h₀ : a 0 = 0 := by decide
-    have h₁ : a 1 = 3 := by decide
-    have h₂ : a 2 = 4 := by decide
-    have h₃ : a 3 = 3 := by decide
+  · obtain ⟨h₀, h₁, h₂, h₃⟩ : a 0 = 0 ∧ a 1 = 3 ∧ a 2 = 4 ∧ a 3 = 3 := by decide
     interval_cases n <;> norm_num [h₀, h₁, h₂, h₃]
   · have hr : (a n : ℚ) = 2 * (a (n - 2) : ℚ) - (a (n - 4) : ℚ) := by
       exact_mod_cast L6 n (by omega)

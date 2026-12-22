@@ -1,1028 +1,779 @@
 import OMAStatements.S_mse_384902
-import Mathlib
 
--- Problem: Classification of local Artin (commutative) rings which are finite over an algebraically closed field
--- Upstream: statements/mse-384902.lean (declaration OMA.S_mse_384902.main)
--- Credit: @woeowiegj (Brian Philippe M. Saturnino)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea. Take A = k[x,y]/(x,y)^3 (dimension 6), written explicitly as `A3 k`. For a set S of
--- exponents with monoid closure M and t^N in R = k[t^s : s in S], the quotient R/(t^N) has the
--- basis of monomials t^w, w in W = {w in M : not (N <= w and w - N in M)}; distinct elements of W
--- have distinct residues mod N, every residue of M is the residue of an element of W, and
--- t^u * t^v = t^(u+v) (zero when u+v is not in W). If A were isomorphic to R/(t^N), then
--- |W| = 6, two "generators" a, b and the three products 2a, a+b, 2b would fill W, so
--- {0, a, b, 2a, a+b, 2b} would be six distinct residues mod N closed under addition. Translation
--- by a permutes this set, so 6a = 6b = 0; at most three residues are killed by 3 and at most two
--- by 2, which forces 2a + 2b = 0, then 3a = 3b = 0, then a + b = 0: a contradiction.
+namespace MSE384902Aux
 
 open Polynomial
-open OMA.S_mse_384902 (monomialSubalgebra)
 
-namespace MSE384902
+private def degreeTwoTerms {G : Type*} [Add G] [Zero G] (a b : G) : List G :=
+  [0, a, b, a + a, a + b, b + b]
 
+theorem grp_contra {G : Type*} [CommRing G] (a b : G)
+    (h1 : a ≠ 0) (h2 : b ≠ 0) (h3 : a + a ≠ 0) (h4 : a + b ≠ 0) (h5 : b + b ≠ 0)
+    (h6 : a ≠ b) (h7 : a ≠ b + b) (h8 : b ≠ a + a)
+    (haab : a + a + b ∈ degreeTwoTerms a b)
+    (habb : a + (b + b) ∈ degreeTwoTerms a b) : False := by
+  simp [degreeTwoTerms] at haab habb
+  have aab : a + a + b = 0 := by
+    rcases haab with h | h | h | h | h | h
+    · exact h
+    · exact (h4 (by linear_combination h)).elim
+    · exact (h3 (by linear_combination h)).elim
+    · exact (h2 (by linear_combination h)).elim
+    · exact (h1 (by linear_combination h)).elim
+    · exact (h8 (by linear_combination -h)).elim
+  have abb : a + (b + b) = 0 := by
+    rcases habb with h | h | h | h | h | h
+    · exact h
+    · exact (h5 (by linear_combination h)).elim
+    · exact (h4 (by linear_combination h)).elim
+    · exact (h7 (by linear_combination -h)).elim
+    · exact (h2 (by linear_combination h)).elim
+    · exact (h1 (by linear_combination h)).elim
+  exact h6 (by linear_combination aab - abb)
 
-variable {k : Type} [Field k] (S : Set ℕ)
-
-/-- Polynomials supported on a submonoid of `ℕ` form a subalgebra. -/
-noncomputable def supp (M : AddSubmonoid ℕ) : Subalgebra k k[X] where
-  carrier := {p | ∀ n ∈ p.support, n ∈ M}
-  mul_mem' := by
-    intro p q hp hq n hn
-    rw [Polynomial.mem_support_iff, Polynomial.coeff_mul] at hn
-    obtain ⟨⟨a, b⟩, hab, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hab
-    have ha : p.coeff a ≠ 0 := left_ne_zero_of_mul hne
-    have hb : q.coeff b ≠ 0 := right_ne_zero_of_mul hne
-    rw [← hab]
-    exact M.add_mem (hp a (Polynomial.mem_support_iff.mpr ha)) (hq b (Polynomial.mem_support_iff.mpr hb))
-  add_mem' := by
-    intro p q hp hq n hn
-    have h := Polynomial.support_add hn
-    rcases Finset.mem_union.mp h with h | h
-    · exact hp n h
-    · exact hq n h
-  algebraMap_mem' := by
-    intro r n hn
-    rw [Polynomial.algebraMap_eq, Polynomial.mem_support_iff, Polynomial.coeff_C] at hn
-    have h : n = 0 := by
-      by_contra h
-      exact hn (if_neg h)
-    rw [h]
-    exact M.zero_mem
-
-theorem mem_supp {M : AddSubmonoid ℕ} {p : k[X]} :
-    p ∈ supp (k := k) M ↔ ∀ n ∈ p.support, n ∈ M := Iff.rfl
-
-theorem X_pow_mem_of_mem {n : ℕ} (hn : n ∈ AddSubmonoid.closure S) :
-    (X : k[X]) ^ n ∈ monomialSubalgebra k S := by
-  induction hn using AddSubmonoid.closure_induction with
-  | mem x hx => exact Algebra.subset_adjoin ⟨x, hx, rfl⟩
-  | zero => simp [(monomialSubalgebra k S).one_mem]
-  | add x y _ _ hx hy => simpa [pow_add] using (monomialSubalgebra k S).mul_mem hx hy
-
-theorem monomialSubalgebra_eq :
-    monomialSubalgebra k S = supp (k := k) (AddSubmonoid.closure S) := by
-  apply le_antisymm
-  · apply Algebra.adjoin_le
-    rintro _ ⟨s, hs, rfl⟩
-    intro n hn
-    rw [Polynomial.mem_support_iff, Polynomial.coeff_X_pow] at hn
-    have h : n = s := by
-      by_contra h
-      exact hn (if_neg h)
-    rw [h]
-    exact AddSubmonoid.subset_closure hs
-  · intro p hp
-    rw [p.as_sum_support]
-    refine Subalgebra.sum_mem _ (fun n hn => ?_)
-    rw [← Polynomial.C_mul_X_pow_eq_monomial]
-    exact Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _) (X_pow_mem_of_mem S (hp n hn))
-
-theorem mem_monomialSubalgebra {p : k[X]} :
-    p ∈ monomialSubalgebra k S ↔ ∀ n ∈ p.support, n ∈ AddSubmonoid.closure S := by
-  rw [monomialSubalgebra_eq]; exact Iff.rfl
-
-theorem mem_span_XN_iff {N : ℕ} (h : (X : k[X]) ^ N ∈ monomialSubalgebra k S)
-    (r : monomialSubalgebra k S) :
-    r ∈ Ideal.span {(⟨(X : k[X]) ^ N, h⟩ : monomialSubalgebra k S)} ↔
-      ∀ n ∈ (r : k[X]).support, N ≤ n ∧ n - N ∈ AddSubmonoid.closure S := by
-  rw [Ideal.mem_span_singleton]
-  constructor
-  · rintro ⟨q, rfl⟩ n hn
-    have hn' : ((X : k[X]) ^ N * (q : k[X])).coeff n ≠ 0 := by
-      simpa [Polynomial.mem_support_iff] using hn
-    rw [Polynomial.coeff_X_pow_mul'] at hn'
-    split_ifs at hn' with hle
-    · exact ⟨hle, (mem_monomialSubalgebra S).mp q.2 _ (Polynomial.mem_support_iff.mpr hn')⟩
-    · exact absurd rfl hn'
-  · intro H
-    have hdvd : (X : k[X]) ^ N ∣ (r : k[X]) := by
-      rw [Polynomial.X_pow_dvd_iff]
-      intro d hd
-      by_contra hne
-      have := (H d (Polynomial.mem_support_iff.mpr hne)).1
+theorem comb (F D : Finset ℕ) (hcard : F.card ≤ 6) (h0 : 0 ∈ F)
+    (htriple : ∀ e ∈ F, ∀ f ∈ F, ∀ g ∈ F, 0 < e → 0 < f → 0 < g → e + f + g ∉ F)
+    (hD : D ⊆ F) (hD3 : 3 ≤ D.card)
+    (hDsum : ∀ d ∈ D, ∃ e ∈ F, ∃ f ∈ F, 0 < e ∧ 0 < f ∧ d = e + f) :
+    ∃ a b, a ∈ F ∧ b ∈ F ∧ a + a ∈ F ∧ a + b ∈ F ∧ b + b ∈ F ∧
+      (∀ x ∈ F, x = 0 ∨ x = a ∨ x = b ∨ x = a + a ∨ x = a + b ∨ x = b + b) ∧
+      0 < a ∧ 0 < b ∧ a ≠ b ∧ a ≠ b + b ∧ b ≠ a + a := by
+  classical
+  set P := F.filter (fun e => 0 < e) with hP
+  set G := P.filter (fun e => ∀ x ∈ P, ∀ y ∈ P, e ≠ x + y) with hG
+  have memP : ∀ e, e ∈ P ↔ e ∈ F ∧ 0 < e := fun e => by simp [hP]
+  have memG : ∀ e, e ∈ G ↔ e ∈ P ∧ ∀ x ∈ P, ∀ y ∈ P, e ≠ x + y := fun e => by simp [hG]
+  have gD : ∀ d ∈ D, ∃ e ∈ G, ∃ f ∈ G, d = e + f := by
+    intro d hd
+    obtain ⟨e, he, f, hf, he0, hf0, rfl⟩ := hDsum d hd
+    have hdF : e + f ∈ F := hD hd
+    refine ⟨e, ?_, f, ?_, rfl⟩
+    · refine (memG e).2 ⟨(memP e).2 ⟨he, he0⟩, ?_⟩
+      intro x hx y hy hxy
+      rw [memP] at hx hy
+      exact htriple x hx.1 y hy.1 f hf hx.2 hy.2 hf0 (by rw [← hxy]; exact hdF)
+    · refine (memG f).2 ⟨(memP f).2 ⟨hf, hf0⟩, ?_⟩
+      intro x hx y hy hxy
+      rw [memP] at hx hy
+      exact htriple e he x hx.1 y hy.1 he0 hx.2 hy.2 (by rw [add_assoc, ← hxy]; exact hdF)
+  have GP : ∀ e ∈ G, e ∈ P := fun e he => ((memG e).1 he).1
+  have Gpos : ∀ e ∈ G, 0 < e := fun e he => ((memP e).1 (GP e he)).2
+  have GF : ∀ e ∈ G, e ∈ F := fun e he => ((memP e).1 (GP e he)).1
+  have hdisj : Disjoint G D := by
+    rw [Finset.disjoint_left]
+    intro g hg hgD
+    obtain ⟨e, he, f, hf, rfl⟩ := gD g hgD
+    exact ((memG _).1 hg).2 e (GP e he) f (GP f hf) rfl
+  have h0GD : (0 : ℕ) ∉ G ∪ D := by
+    rw [Finset.mem_union]
+    rintro (h | h)
+    · exact absurd (Gpos 0 h) (lt_irrefl 0)
+    · obtain ⟨e, he, f, hf, hef⟩ := gD 0 h
+      have := Gpos e he
       omega
-    obtain ⟨q, hq⟩ := hdvd
-    have hqmem : q ∈ monomialSubalgebra k S := by
-      rw [mem_monomialSubalgebra]
-      intro m hm
-      have hc : (r : k[X]).coeff (m + N) ≠ 0 := by
-        rw [hq, Polynomial.coeff_X_pow_mul]
-        exact Polynomial.mem_support_iff.mp hm
-      have := (H (m + N) (Polynomial.mem_support_iff.mpr hc)).2
-      simpa using this
-    refine ⟨⟨q, hqmem⟩, ?_⟩
-    apply Subtype.ext
-    simp [hq]
+  have hsub : insert 0 (G ∪ D) ⊆ F := by
+    intro x hx
+    rw [Finset.mem_insert, Finset.mem_union] at hx
+    rcases hx with rfl | h | h
+    · exact h0
+    · exact GF x h
+    · exact hD h
+  have hcardU : (insert 0 (G ∪ D)).card = G.card + D.card + 1 := by
+    rw [Finset.card_insert_of_notMem h0GD, Finset.card_union_of_disjoint hdisj]
+  have hle := Finset.card_le_card hsub
+  have hG2 : G.card ≤ 2 := by omega
+  have hG2' : G.card = 2 := by
+    by_contra hne
+    have hG1 : G.card ≤ 1 := by omega
+    rw [Finset.card_le_one] at hG1
+    have hD1 : D.card ≤ 1 := by
+      rw [Finset.card_le_one]
+      intro d1 hd1 d2 hd2
+      obtain ⟨e1, he1, f1, hf1, rfl⟩ := gD d1 hd1
+      obtain ⟨e2, he2, f2, hf2, rfl⟩ := gD d2 hd2
+      rw [hG1 e1 he1 e2 he2, hG1 f1 hf1 f2 hf2]
+    omega
+  obtain ⟨a, b, hab, hGab⟩ := Finset.card_eq_two.1 hG2'
+  have haG : a ∈ G := by rw [hGab]; simp
+  have hbG : b ∈ G := by rw [hGab]; simp
+  have hDsub : D ⊆ {a + a, a + b, b + b} := by
+    intro d hd
+    obtain ⟨e, he, f, hf, rfl⟩ := gD d hd
+    rw [hGab, Finset.mem_insert, Finset.mem_singleton] at he hf
+    rcases he with rfl | rfl <;> rcases hf with rfl | rfl <;> simp [add_comm]
+  have hDeq : D = {a + a, a + b, b + b} :=
+    Finset.eq_of_subset_of_card_le hDsub (le_trans Finset.card_le_three hD3)
+  have hFeq : insert 0 (G ∪ D) = F := Finset.eq_of_subset_of_card_le hsub (by omega)
+  have hDmem : a + a ∈ D ∧ a + b ∈ D ∧ b + b ∈ D := by rw [hDeq]; simp
+  refine ⟨a, b, GF a haG, GF b hbG, hD hDmem.1, hD hDmem.2.1, hD hDmem.2.2, ?_, Gpos a haG,
+    Gpos b hbG, hab, ?_, ?_⟩
+  · intro x hx
+    rw [← hFeq, Finset.mem_insert, Finset.mem_union, hGab, hDeq] at hx
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    tauto
+  · exact ((memG a).1 haG).2 b (GP b hbG) b (GP b hbG)
+  · exact ((memG b).1 hbG).2 a (GP a haG) a (GP a haG)
 
-section Quot
+theorem mulE (E : Set ℕ) (E0 : 0 ∈ E) (Eadd : ∀ x ∈ E, ∀ y ∈ E, x + y ∈ E) :
+    ∀ n, ∀ x ∈ E, n * x ∈ E := by
+  intro n
+  induction n with
+  | zero => intro x _; simpa using E0
+  | succ n ih => intro x hx; rw [Nat.succ_mul]; exact Eadd _ (ih x hx) x hx
 
-variable {N : ℕ} (h : (X : k[X]) ^ N ∈ monomialSubalgebra k S)
+theorem apery_rep (E : Set ℕ) (N : ℕ) (hN : 0 < N) :
+    ∀ e ∈ E, ∃ z, (z ∈ E ∧ ¬(N ≤ z ∧ z - N ∈ E)) ∧ ∃ j, e = z + N * j := by
+  intro e
+  induction e using Nat.strong_induction_on with
+  | _ e ih =>
+    intro he
+    by_cases h : N ≤ e ∧ e - N ∈ E
+    · obtain ⟨z, hz, j, hj⟩ := ih (e - N) (by omega) h.2
+      exact ⟨z, hz, j + 1, by rw [Nat.mul_succ]; omega⟩
+    · exact ⟨e, ⟨he, h⟩, 0, by simp⟩
 
-/-- The ideal `(t^N)` of `k[t^s : s ∈ S]`. -/
-noncomputable abbrev IdN : Ideal (monomialSubalgebra k S) :=
-  Ideal.span {(⟨(X : k[X]) ^ N, h⟩ : monomialSubalgebra k S)}
+theorem Vmul_abs {k Q : Type*} [Field k] [CommRing Q] [Algebra k Q] (E : Set ℕ) (N : ℕ)
+    (Eadd : ∀ x ∈ E, ∀ y ∈ E, x + y ∈ E) (T : ℕ → Q)
+    (hmul : ∀ e ∈ E, ∀ f ∈ E, T e * T f = T (e + f))
+    (hzero : ∀ e ∈ E, N ≤ e → e - N ∈ E → T e = 0) :
+    (∀ e ∈ E, T e ∈ Submodule.span k (T '' {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)})) ∧
+    (∀ a ∈ Submodule.span k (T '' {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)}),
+      ∀ b ∈ Submodule.span k (T '' {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)}),
+      a * b ∈ Submodule.span k (T '' {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)})) := by
+  set V := Submodule.span k (T '' {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)}) with hV
+  have TinV : ∀ e ∈ E, T e ∈ V := by
+    intro e he
+    by_cases h : N ≤ e ∧ e - N ∈ E
+    · rw [hzero e he h.1 h.2]; exact V.zero_mem
+    · exact Submodule.subset_span ⟨e, ⟨he, h⟩, rfl⟩
+  refine ⟨TinV, ?_⟩
+  have hVV : V * V ≤ V := by
+    rw [hV, Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨e, he, rfl⟩, _, ⟨f, hf, rfl⟩, rfl⟩
+    show T e * T f ∈ (V : Set Q)
+    rw [hmul e he.1 f hf.1]
+    exact TinV _ (Eadd e he.1 f hf.1)
+  exact fun a ha b hb => hVV (Submodule.mul_mem_mul ha hb)
+
+def IndHyp (k Q : Type*) [Field k] [CommRing Q] [Algebra k Q] (E : Set ℕ) (N : ℕ)
+    (T : ℕ → Q) : Prop :=
+  ∀ (s : Finset {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)}) (g : {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)} → k),
+    ∑ i ∈ s, algebraMap k Q (g i) * T i = 0 → ∀ i ∈ s, g i = 0
+
+theorem core {k Q : Type*} [Field k] [CommRing Q] [Algebra k Q] [FiniteDimensional k Q]
+    (E : Set ℕ) (N : ℕ) (E0 : 0 ∈ E) (Eadd : ∀ x ∈ E, ∀ y ∈ E, x + y ∈ E) (EN : N ∈ E)
+    (T : ℕ → Q) (hone : T 0 = 1) (hmul : ∀ e ∈ E, ∀ f ∈ E, T e * T f = T (e + f))
+    (hzero : ∀ e ∈ E, N ≤ e → e - N ∈ E → T e = 0)
+    (hadj : ∀ q : Q, q ∈ Algebra.adjoin k (T '' E))
+    (hind0 : IndHyp k Q E N T)
+    (hdim : Module.finrank k Q ≤ 6)
+    (h3 : ∀ u v w : Q, IsNilpotent u → IsNilpotent v → IsNilpotent w → u * v * w = 0)
+    (h4 : ∃ u v : Q, IsNilpotent u ∧ IsNilpotent v ∧
+      LinearIndependent k ![u * u, u * v, v * v]) : False := by
+  classical
+  have hind : LinearIndependent k (fun e : {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)} => T e) := by
+    rw [linearIndependent_iff']
+    intro s g hsum i hi
+    refine hind0 s g ?_ i hi
+    simpa only [Algebra.smul_def] using hsum
+  have hspan : ∀ q : Q, q ∈ Submodule.span k (T '' {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)}) := by
+    obtain ⟨TinV, Vmul⟩ := Vmul_abs (k := k) E N Eadd T hmul hzero
+    intro q
+    have hq := hadj q
+    induction hq using Algebra.adjoin_induction with
+    | mem x hx =>
+      obtain ⟨e, he, rfl⟩ := hx
+      exact TinV e he
+    | algebraMap c =>
+      rw [Algebra.algebraMap_eq_smul_one, ← hone]
+      exact Submodule.smul_mem _ c (TinV 0 E0)
+    | add x y _ _ hx hy => exact Submodule.add_mem _ hx hy
+    | mul x y _ _ hx hy => exact Vmul x hx y hy
+  set Ap : Set ℕ := {e | e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E)} with hAp
+  obtain ⟨u, v, hu, hv, hli⟩ := h4
+  have hnt : Nontrivial Q := by
+    have := hli.ne_zero 0
+    exact nontrivial_of_ne _ _ this
+  have hfin : Ap.Finite := Set.finite_coe_iff.mp hind.finite
+  set F := hfin.toFinset with hF
+  have memF : ∀ e, e ∈ F ↔ e ∈ E ∧ ¬(N ≤ e ∧ e - N ∈ E) := fun e => by
+    rw [hF, Set.Finite.mem_toFinset]; exact Iff.rfl
+  have hFcard : F.card ≤ 6 := by
+    have hli2 : LinearIndependent k (fun e : F => T e) := by
+      have := hind.comp (fun e : F => (⟨e.1, (memF e.1).1 e.2⟩ : Ap))
+        (by intro x y hxy; simp only [Subtype.mk.injEq] at hxy; exact Subtype.ext hxy)
+      exact this
+    have := hli2.fintype_card_le_finrank
+    rw [Fintype.card_coe] at this
+    omega
+  have Tne : ∀ e ∈ F, T e ≠ 0 := fun e he => hind.ne_zero ⟨e, (memF e).1 he⟩
+  have Tpow : ∀ e ∈ E, ∀ n, T e ^ n = T (n * e) := by
+    intro e he n
+    induction n with
+    | zero => simp [hone]
+    | succ n ih =>
+      rw [pow_succ, ih, hmul _ (mulE E E0 Eadd n e he) e he, Nat.succ_mul]
+  have Tnil : ∀ e ∈ F, 0 < e → IsNilpotent (T e) := by
+    intro e he hpos
+    have he' := (memF e).1 he
+    have hNpos : 0 < N := by
+      rcases Nat.eq_zero_or_pos N with h | h
+      · exfalso; apply he'.2; rw [h]; exact ⟨Nat.zero_le _, by simpa using he'.1⟩
+      · exact h
+    refine ⟨N, ?_⟩
+    rw [Tpow e he'.1 N]
+    apply hzero _ (mulE E E0 Eadd N e he'.1) (Nat.le_mul_of_pos_right N hpos)
+    have : N * e - N = (e - 1) * N := by
+      rw [Nat.mul_comm (e - 1) N, Nat.mul_sub_one]
+    rw [this]
+    exact mulE E E0 Eadd _ N EN
+  have htriple : ∀ e ∈ F, ∀ f ∈ F, ∀ g ∈ F, 0 < e → 0 < f → 0 < g → e + f + g ∉ F := by
+    intro e he f hf g hg he0 hf0 hg0 hsum
+    have hz := h3 _ _ _ (Tnil e he he0) (Tnil f hf hf0) (Tnil g hg hg0)
+    have heE := ((memF e).1 he).1
+    have hfE := ((memF f).1 hf).1
+    have hgE := ((memF g).1 hg).1
+    rw [hmul e heE f hfE, hmul _ (Eadd e heE f hfE) g hgE] at hz
+    exact Tne _ hsum hz
+  set D := F.filter (fun d => ∃ e ∈ F, ∃ f ∈ F, 0 < e ∧ 0 < f ∧ d = e + f) with hD
+  set M : Submodule k Q := Submodule.span k (T '' {e | e ∈ F ∧ 0 < e}) with hM
+  set W : Submodule k Q := Submodule.span k ((D.image T : Finset Q) : Set Q) with hW
+  have nilM : ∀ m ∈ M, IsNilpotent m := by
+    intro m hm
+    induction hm using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨e, ⟨he, hpos⟩, rfl⟩ := hx
+      exact Tnil e he hpos
+    | zero => exact IsNilpotent.zero
+    | add x y _ _ hx hy => exact (Commute.all x y).isNilpotent_add hx hy
+    | smul c x _ hx => exact hx.smul c
+  have nilInM : ∀ q : Q, IsNilpotent q → q ∈ M := by
+    intro q hq
+    have hle : Submodule.span k (T '' Ap) ≤ Submodule.span k {(1 : Q)} ⊔ M := by
+      rw [Submodule.span_le]
+      rintro _ ⟨e, he, rfl⟩
+      rcases Nat.eq_zero_or_pos e with h0 | hpos
+      · subst h0
+        rw [hone]
+        exact Submodule.mem_sup_left (Submodule.mem_span_singleton_self 1)
+      · refine Submodule.mem_sup_right (Submodule.subset_span ⟨e, ⟨?_, hpos⟩, rfl⟩)
+        exact (memF e).2 he
+    obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 (hle (hspan q))
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hy
+    by_cases hc : c = 0
+    · rw [hc, zero_smul, zero_add] at hyz
+      rw [← hyz]; exact hz
+    · exfalso
+      have hnil : IsNilpotent (c • (1 : Q)) := by
+        have : c • (1 : Q) = q - z := by rw [← hyz]; ring
+        rw [this]
+        exact (Commute.all q z).isNilpotent_sub hq (nilM z hz)
+      obtain ⟨n, hn⟩ := hnil
+      rw [_root_.smul_pow, one_pow] at hn
+      rcases smul_eq_zero.1 hn with h | h
+      · exact pow_ne_zero n hc h
+      · exact one_ne_zero h
+  have MMW : ∀ x ∈ M, ∀ y ∈ M, x * y ∈ W := by
+    intro x hx y hy
+    have hMM : M * M ≤ W := by
+      rw [hM, Submodule.span_mul_span, Submodule.span_le]
+      rintro _ ⟨_, ⟨e, ⟨he, hepos⟩, rfl⟩, _, ⟨f, ⟨hf, hfpos⟩, rfl⟩, rfl⟩
+      have heE := ((memF e).1 he).1
+      have hfE := ((memF f).1 hf).1
+      show T e * T f ∈ (W : Set Q)
+      rw [hmul e heE f hfE]
+      by_cases hs : e + f ∈ F
+      · apply Submodule.subset_span
+        rw [Finset.coe_image]
+        refine ⟨e + f, ?_, rfl⟩
+        rw [Finset.mem_coe, hD, Finset.mem_filter]
+        exact ⟨hs, e, he, f, hf, hepos, hfpos, rfl⟩
+      · have hs' : N ≤ e + f ∧ e + f - N ∈ E := by
+          by_contra hc
+          exact hs ((memF _).2 ⟨Eadd e heE f hfE, hc⟩)
+        rw [hzero _ (Eadd e heE f hfE) hs'.1 hs'.2]
+        exact W.zero_mem
+    exact hMM (Submodule.mul_mem_mul hx hy)
+  have huM := nilInM u hu
+  have hvM := nilInM v hv
+  have hmemW : ∀ i, ![u * u, u * v, v * v] i ∈ W := by
+    intro i
+    fin_cases i
+    · exact MMW u huM u huM
+    · exact MMW u huM v hvM
+    · exact MMW v hvM v hvM
+  have hliW : LinearIndependent k (fun i => (⟨![u * u, u * v, v * v] i, hmemW i⟩ : W)) :=
+    LinearIndependent.of_comp W.subtype hli
+  have h3W := hliW.fintype_card_le_finrank
+  have hWD : Module.finrank k W ≤ D.card :=
+    le_trans (finrank_span_finset_le_card (D.image T)) Finset.card_image_le
+  simp only [Fintype.card_fin] at h3W
+  have hD3 : 3 ≤ D.card := le_trans h3W hWD
+  have hDF : D ⊆ F := Finset.filter_subset _ _
+  have hNpos : 0 < N := by
+    obtain ⟨d, hd⟩ : D.Nonempty := Finset.card_pos.1 (by omega)
+    have hd' := (memF d).1 (hDF hd)
+    rcases Nat.eq_zero_or_pos N with h | h
+    · exfalso; apply hd'.2; rw [h]; exact ⟨Nat.zero_le _, by simpa using hd'.1⟩
+    · exact h
+  have h0F : 0 ∈ F := (memF 0).2 ⟨E0, by omega⟩
+  have hDsum : ∀ d ∈ D, ∃ e ∈ F, ∃ f ∈ F, 0 < e ∧ 0 < f ∧ d = e + f := by
+    intro d hd
+    rw [hD, Finset.mem_filter] at hd
+    exact hd.2
+  obtain ⟨a, b, ha, hb, haa, hab, hbb, hall, ha0, hb0, hab', habb, hbaa⟩ :=
+    comb F D hFcard h0F htriple hDF hD3 hDsum
+  have res_inj : ∀ x ∈ F, ∀ y ∈ F, ((x : ℕ) : ZMod N) = (y : ZMod N) → x = y := by
+    have key : ∀ x ∈ F, ∀ y ∈ F, x ≤ y → x % N = y % N → x = y := by
+      intro x hx y hy hxy hmod
+      have hxE := ((memF x).1 hx).1
+      have hy' := (memF y).1 hy
+      obtain ⟨j, hj⟩ : N ∣ y - x := Nat.dvd_of_mod_eq_zero (Nat.sub_mod_eq_zero_of_mod_eq hmod.symm)
+      cases j with
+      | zero => simp at hj; omega
+      | succ j =>
+        rw [Nat.mul_succ] at hj
+        have hc : N * j ∈ E := by rw [Nat.mul_comm]; exact mulE E E0 Eadd j N EN
+        generalize N * j = c at hj hc
+        exfalso
+        apply hy'.2
+        refine ⟨by omega, ?_⟩
+        have : y - N = x + c := by omega
+        rw [this]
+        exact Eadd x hxE c hc
+    intro x hx y hy hxy
+    rw [ZMod.natCast_eq_natCast_iff'] at hxy
+    rcases le_total x y with h | h
+    · exact key x hx y hy h hxy
+    · exact (key y hy x hx h hxy.symm).symm
+  have clos : ∀ x ∈ F, ∀ y ∈ F, ∃ z ∈ F, ((x + y : ℕ) : ZMod N) = (z : ZMod N) := by
+    intro x hx y hy
+    obtain ⟨z, hz, j, hj⟩ := apery_rep E N hNpos (x + y)
+      (Eadd x ((memF x).1 hx).1 y ((memF y).1 hy).1)
+    refine ⟨z, (memF z).2 hz, ?_⟩
+    rw [hj]
+    push_cast [ZMod.natCast_self]
+    ring
+  have ne : ∀ x ∈ F, ∀ y ∈ F, x ≠ y → ((x : ℕ) : ZMod N) ≠ (y : ZMod N) :=
+    fun x hx y hy hxy h => hxy (res_inj x hx y hy h)
+  have six : ∀ x ∈ F, ∀ y ∈ F, ∀ s : ZMod N, s = ((x + y : ℕ) : ZMod N) →
+      s ∈ degreeTwoTerms (a : ZMod N) (b : ZMod N) := by
+    intro x hx y hy s hs
+    obtain ⟨z, hz, hz'⟩ := clos x hx y hy
+    rw [hs.trans hz']
+    rcases hall z hz with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp [degreeTwoTerms, Nat.cast_add]
+  apply grp_contra (a : ZMod N) (b : ZMod N)
+  · simpa using ne a ha 0 h0F (by omega)
+  · simpa using ne b hb 0 h0F (by omega)
+  · simpa using ne (a + a) haa 0 h0F (by omega)
+  · simpa using ne (a + b) hab 0 h0F (by omega)
+  · simpa using ne (b + b) hbb 0 h0F (by omega)
+  · exact ne a ha b hb hab'
+  · simpa using ne a ha (b + b) hbb habb
+  · simpa using ne b hb (a + a) haa hbaa
+  · exact six (a + a) haa b hb _ (by push_cast; ring)
+  · exact six a ha (b + b) hbb _ (by push_cast; ring)
+
+theorem support_mem {k : Type} [Field k] {S : Set ℕ} (p : k[X])
+    (hp : p ∈ OMA.S_mse_384902.monomialSubalgebra k S) :
+    ∀ n, p.coeff n ≠ 0 → n ∈ AddSubmonoid.closure S := by
+  unfold OMA.S_mse_384902.monomialSubalgebra at hp
+  induction hp using Algebra.adjoin_induction with
+  | mem x hx =>
+    obtain ⟨s, hs, rfl⟩ := hx
+    intro n hn
+    rw [coeff_X_pow] at hn
+    split_ifs at hn with h
+    · subst h; exact AddSubmonoid.subset_closure hs
+    · exact absurd rfl hn
+  | algebraMap r =>
+    intro n hn
+    rw [Polynomial.algebraMap_eq, coeff_C] at hn
+    split_ifs at hn with h
+    · subst h; exact zero_mem _
+    · exact absurd rfl hn
+  | add x y _ _ hx hy =>
+    intro n hn
+    rw [coeff_add] at hn
+    by_cases h : x.coeff n = 0
+    · rw [h, zero_add] at hn; exact hy n hn
+    · exact hx n h
+  | mul x y _ _ hx hy =>
+    intro n hn
+    rw [coeff_mul] at hn
+    obtain ⟨⟨i, j⟩, hij, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
+    have hij : i + j = n := by simpa using hij
+    have hi : x.coeff i ≠ 0 := left_ne_zero_of_mul hne
+    have hj : y.coeff j ≠ 0 := right_ne_zero_of_mul hne
+    rw [← hij]
+    exact add_mem (hx i hi) (hy j hj)
+
+theorem X_pow_mem {k : Type} [Field k] {S : Set ℕ} {e : ℕ}
+    (he : e ∈ AddSubmonoid.closure S) : (X : k[X]) ^ e ∈ OMA.S_mse_384902.monomialSubalgebra k S := by
+  induction he using AddSubmonoid.closure_induction with
+  | mem x hx => exact Algebra.subset_adjoin ⟨x, hx, rfl⟩
+  | zero => rw [pow_zero]; exact Subalgebra.one_mem _
+  | add x y _ _ hx hy => rw [pow_add]; exact Subalgebra.mul_mem _ hx hy
+
+theorem ideal_coeff {k : Type} [Field k] {S : Set ℕ} {N : ℕ}
+    (hN : (X : k[X]) ^ N ∈ OMA.S_mse_384902.monomialSubalgebra k S) (r : OMA.S_mse_384902.monomialSubalgebra k S)
+    (hr : r ∈ Ideal.span {(⟨(X : k[X]) ^ N, hN⟩ : OMA.S_mse_384902.monomialSubalgebra k S)}) (n : ℕ)
+    (hn : (r : k[X]).coeff n ≠ 0) : N ≤ n ∧ n - N ∈ AddSubmonoid.closure S := by
+  obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hr
+  have h1 : ((a * ⟨(X : k[X]) ^ N, hN⟩ : OMA.S_mse_384902.monomialSubalgebra k S) : k[X]) =
+      (a : k[X]) * X ^ N := rfl
+  rw [h1, coeff_mul_X_pow'] at hn
+  split_ifs at hn with h
+  · exact ⟨h, support_mem _ a.2 _ hn⟩
+  · exact absurd rfl hn
+
+noncomputable abbrev Qt (k : Type) [Field k] (S : Set ℕ) (N : ℕ)
+    (hN : (X : k[X]) ^ N ∈ OMA.S_mse_384902.monomialSubalgebra k S) : Type :=
+  OMA.S_mse_384902.monomialSubalgebra k S ⧸ Ideal.span {(⟨(X : k[X]) ^ N, hN⟩ : OMA.S_mse_384902.monomialSubalgebra k S)}
 
 open Classical in
-/-- `t^n` as an element of `k[t^s : s ∈ S]` when `n` is in the generated monoid, else `0`. -/
-noncomputable def mono (n : ℕ) : monomialSubalgebra k S :=
-  if hn : n ∈ AddSubmonoid.closure S then ⟨X ^ n, X_pow_mem_of_mem S hn⟩ else 0
+noncomputable def Tq (k : Type) [Field k] (S : Set ℕ) (N : ℕ)
+    (hN : (X : k[X]) ^ N ∈ OMA.S_mse_384902.monomialSubalgebra k S) (e : ℕ) : Qt k S N hN :=
+  if h : e ∈ AddSubmonoid.closure S then Ideal.Quotient.mk _ ⟨(X : k[X]) ^ e, X_pow_mem h⟩
+  else 0
 
-theorem coe_mono {n : ℕ} (hn : n ∈ AddSubmonoid.closure S) :
-    ((mono (k := k) S n : monomialSubalgebra k S) : k[X]) = X ^ n := by
-  simp [mono, dif_pos hn]
+theorem Tq_def {k : Type} [Field k] {S : Set ℕ} {N : ℕ}
+    (hN : (X : k[X]) ^ N ∈ OMA.S_mse_384902.monomialSubalgebra k S) (e : ℕ) (he : e ∈ AddSubmonoid.closure S) :
+    Tq k S N hN e = Ideal.Quotient.mk _ ⟨(X : k[X]) ^ e, X_pow_mem he⟩ := by
+  unfold Tq; rw [dif_pos he]
 
-/-- The image of `t^n` in `k[t^s : s ∈ S] / (t^N)`. -/
-noncomputable def bvec (n : ℕ) : monomialSubalgebra k S ⧸ IdN S h :=
-  Ideal.Quotient.mk _ (mono S n)
+theorem Tq_one {k : Type} [Field k] {S : Set ℕ} {N : ℕ}
+    (hN : (X : k[X]) ^ N ∈ OMA.S_mse_384902.monomialSubalgebra k S) : Tq k S N hN 0 = 1 := by
+  rw [Tq_def hN 0 (zero_mem _)]
+  have h1 : (⟨(X : k[X]) ^ 0, X_pow_mem (zero_mem _)⟩ : OMA.S_mse_384902.monomialSubalgebra k S) = 1 :=
+    Subtype.ext (by simp)
+  rw [h1, map_one]
 
-/-- The exponents of the monomial basis of the quotient. -/
-def Wset (S : Set ℕ) (N : ℕ) : Set ℕ :=
-  {w | w ∈ AddSubmonoid.closure S ∧ ¬ (N ≤ w ∧ w - N ∈ AddSubmonoid.closure S)}
-
-theorem bvec_eq_zero {n : ℕ} (hn : n ∈ AddSubmonoid.closure S) (hW : n ∉ Wset S N) :
-    bvec S h n = 0 := by
-  unfold bvec
-  rw [Ideal.Quotient.eq_zero_iff_mem, mem_span_XN_iff]
-  intro m hm
-  rw [coe_mono S hn, Polynomial.mem_support_iff, Polynomial.coeff_X_pow] at hm
-  have hmn : m = n := by
-    by_contra hne
-    exact hm (if_neg hne)
-  subst hmn
-  by_contra hc
-  exact hW ⟨hn, hc⟩
-
-theorem bvec_mul {m n : ℕ} (hm : m ∈ AddSubmonoid.closure S) (hn : n ∈ AddSubmonoid.closure S) :
-    bvec S h m * bvec S h n = bvec S h (m + n) := by
-  unfold bvec
-  rw [← map_mul]
+theorem Tq_mul {k : Type} [Field k] {S : Set ℕ} {N : ℕ}
+    (hN : (X : k[X]) ^ N ∈ OMA.S_mse_384902.monomialSubalgebra k S) :
+    ∀ e ∈ (AddSubmonoid.closure S : Set ℕ), ∀ f ∈ (AddSubmonoid.closure S : Set ℕ),
+      Tq k S N hN e * Tq k S N hN f = Tq k S N hN (e + f) := by
+  intro e he f hf
+  rw [Tq_def hN e he, Tq_def hN f hf, Tq_def hN (e + f) (add_mem he hf), ← map_mul]
   congr 1
   apply Subtype.ext
-  rw [Subalgebra.coe_mul, coe_mono S hm, coe_mono S hn,
-    coe_mono S (AddSubmonoid.add_mem _ hm hn), pow_add]
+  show (X : k[X]) ^ e * X ^ f = X ^ (e + f)
+  rw [pow_add]
 
-theorem bvec_zero : bvec S h 0 = 1 := by
-  unfold bvec
-  rw [← map_one (Ideal.Quotient.mk (IdN S h))]
-  congr 1
-  apply Subtype.ext
-  rw [coe_mono S (AddSubmonoid.zero_mem _)]
-  simp
+theorem Tq_zero {k : Type} [Field k] {S : Set ℕ} {N : ℕ}
+    (hN : (X : k[X]) ^ N ∈ OMA.S_mse_384902.monomialSubalgebra k S) :
+    ∀ e ∈ (AddSubmonoid.closure S : Set ℕ), N ≤ e →
+      e - N ∈ (AddSubmonoid.closure S : Set ℕ) → Tq k S N hN e = 0 := by
+  intro e he h1 h2
+  rw [Tq_def hN e he, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton']
+  refine ⟨⟨(X : k[X]) ^ (e - N), X_pow_mem h2⟩, Subtype.ext ?_⟩
+  show (X : k[X]) ^ (e - N) * X ^ N = X ^ e
+  rw [← pow_add, Nat.sub_add_cancel h1]
 
-theorem bvec_span :
-    Submodule.span k (bvec S h '' Wset S N) = ⊤ := by
-  rw [eq_top_iff]
-  rintro z -
-  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective z
-  have hr : r = ∑ n ∈ (r : k[X]).support, (r : k[X]).coeff n • mono S n := by
-    apply Subtype.ext
-    rw [AddSubmonoidClass.coe_finsetSum]
-    conv_lhs => rw [(r : k[X]).as_sum_support_C_mul_X_pow]
-    refine Finset.sum_congr rfl (fun n hn => ?_)
-    rw [Subalgebra.coe_smul, coe_mono S ((mem_monomialSubalgebra S).mp r.2 n hn),
-      Polynomial.smul_eq_C_mul]
-  rw [hr, map_sum]
-  refine Submodule.sum_mem _ (fun n hn => ?_)
-  have hnM := (mem_monomialSubalgebra S).mp r.2 n hn
-  have e : (Ideal.Quotient.mk (IdN S h)) ((r : k[X]).coeff n • mono S n) =
-      (r : k[X]).coeff n • bvec S h n := by
-    unfold bvec
-    exact map_smul (Ideal.Quotient.mkₐ k (IdN S h)) _ _
-  rw [e]
-  refine Submodule.smul_mem _ _ ?_
-  by_cases hW : n ∈ Wset S N
-  · exact Submodule.subset_span ⟨n, hW, rfl⟩
-  · rw [bvec_eq_zero S h hnM hW]
-    exact Submodule.zero_mem _
+theorem Tq_adj {k : Type} [Field k] {S : Set ℕ} {N : ℕ}
+    (hN : (X : k[X]) ^ N ∈ OMA.S_mse_384902.monomialSubalgebra k S) :
+    ∀ q : Qt k S N hN, q ∈ Algebra.adjoin k (Tq k S N hN '' (AddSubmonoid.closure S : Set ℕ)) := by
+  have key : ∀ p, p ∈ Algebra.adjoin k ((fun s : ℕ => (X : k[X]) ^ s) '' S) →
+      ∀ hp : p ∈ OMA.S_mse_384902.monomialSubalgebra k S,
+      Ideal.Quotient.mk (Ideal.span {(⟨(X : k[X]) ^ N, hN⟩ : OMA.S_mse_384902.monomialSubalgebra k S)})
+        (⟨p, hp⟩ : OMA.S_mse_384902.monomialSubalgebra k S) ∈
+        Algebra.adjoin k (Tq k S N hN '' (AddSubmonoid.closure S : Set ℕ)) := by
+    intro p hp
+    induction hp using Algebra.adjoin_induction with
+    | mem x hx =>
+      obtain ⟨s, hs, rfl⟩ := hx
+      intro hp'
+      have h : Tq k S N hN s ∈ Algebra.adjoin k (Tq k S N hN '' (AddSubmonoid.closure S : Set ℕ)) :=
+        Algebra.subset_adjoin ⟨s, AddSubmonoid.subset_closure hs, rfl⟩
+      rw [Tq_def hN s (AddSubmonoid.subset_closure hs)] at h
+      exact h
+    | algebraMap c =>
+      intro hp'
+      rw [Subalgebra.mk_algebraMap, Ideal.Quotient.mk_algebraMap]
+      exact Subalgebra.algebraMap_mem _ c
+    | add x y hx hy ihx ihy =>
+      intro hp'
+      have e : (⟨x + y, hp'⟩ : OMA.S_mse_384902.monomialSubalgebra k S) = ⟨x, hx⟩ + ⟨y, hy⟩ := Subtype.ext rfl
+      rw [e, map_add]
+      exact Subalgebra.add_mem _ (ihx hx) (ihy hy)
+    | mul x y hx hy ihx ihy =>
+      intro hp'
+      have e : (⟨x * y, hp'⟩ : OMA.S_mse_384902.monomialSubalgebra k S) = ⟨x, hx⟩ * ⟨y, hy⟩ := Subtype.ext rfl
+      rw [e, map_mul]
+      exact Subalgebra.mul_mem _ (ihx hx) (ihy hy)
+  intro q
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
+  exact key r.1 r.2 r.2
 
-theorem bvec_linearIndependent :
-    LinearIndependent k (fun w : Wset S N => bvec S h (w : ℕ)) := by
-  rw [linearIndependent_iff']
-  intro s g hg i hi
-  -- the polynomial with these coefficients lies in the ideal
-  set P : monomialSubalgebra k S := ∑ j ∈ s, g j • mono S (j : ℕ) with hP
-  have hmk : Ideal.Quotient.mk (IdN S h) P = 0 := by
-    rw [hP, map_sum, ← hg]
-    refine Finset.sum_congr rfl (fun j _ => ?_)
-    unfold bvec
-    exact map_smul (Ideal.Quotient.mkₐ k (IdN S h)) _ _
-  rw [Ideal.Quotient.eq_zero_iff_mem, mem_span_XN_iff] at hmk
-  have hcoeff : (P : k[X]).coeff (i : ℕ) = g i := by
-    rw [hP, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
+theorem Tq_ind {k : Type} [Field k] {S : Set ℕ} {N : ℕ}
+    (hN : (X : k[X]) ^ N ∈ OMA.S_mse_384902.monomialSubalgebra k S) :
+    ∀ (s : Finset {e | e ∈ (AddSubmonoid.closure S : Set ℕ) ∧
+        ¬(N ≤ e ∧ e - N ∈ (AddSubmonoid.closure S : Set ℕ))})
+      (g : {e | e ∈ (AddSubmonoid.closure S : Set ℕ) ∧
+        ¬(N ≤ e ∧ e - N ∈ (AddSubmonoid.closure S : Set ℕ))} → k),
+      ∑ i ∈ s, algebraMap k (Qt k S N hN) (g i) * Tq k S N hN i = 0 → ∀ i ∈ s, g i = 0 := by
+  classical
+  intro s g hsum i hi
+  let polynomial : OMA.S_mse_384902.monomialSubalgebra k S :=
+    ∑ e ∈ s, algebraMap k _ (g e) * ⟨(X : k[X]) ^ (e : ℕ), X_pow_mem e.2.1⟩
+  have hz : Ideal.Quotient.mk (Ideal.span {(⟨(X : k[X]) ^ N, hN⟩ :
+      OMA.S_mse_384902.monomialSubalgebra k S)}) polynomial = 0 := by
+    refine Eq.trans ?_ hsum
+    dsimp [polynomial]
+    rw [map_sum]
+    refine Finset.sum_congr rfl (fun e _ => ?_)
+    rw [map_mul, Ideal.Quotient.mk_algebraMap, Tq_def hN e e.2.1]
+  rw [Ideal.Quotient.eq_zero_iff_mem] at hz
+  have hc : (polynomial : k[X]).coeff (i : ℕ) = g i := by
+    dsimp [polynomial]
+    rw [AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
     rw [Finset.sum_eq_single i]
-    · rw [Subalgebra.coe_smul, coe_mono S i.2.1, Polynomial.coeff_smul, Polynomial.coeff_X_pow,
-        if_pos rfl, smul_eq_mul, mul_one]
-    · intro j _ hji
-      rw [Subalgebra.coe_smul, coe_mono S j.2.1, Polynomial.coeff_smul, Polynomial.coeff_X_pow,
-        if_neg (fun e => hji (Subtype.ext e.symm)), smul_zero]
-    · intro hi'
-      exact absurd hi hi'
-  by_contra hne
-  have hmem : (i : ℕ) ∈ (P : k[X]).support := by
-    rw [Polynomial.mem_support_iff, hcoeff]
-    exact hne
-  exact i.2.2 (hmk _ hmem)
+    · simp [Polynomial.algebraMap_eq, coeff_C_mul, coeff_X_pow]
+    · intro b _ hb
+      have hb' : (i : ℕ) ≠ (b : ℕ) := fun h => hb (Subtype.ext h).symm
+      simp [Polynomial.algebraMap_eq, coeff_C_mul, coeff_X_pow, hb']
+    · intro h; exact absurd hi h
+  by_contra hgi
+  have h := ideal_coeff hN _ hz (i : ℕ) (by rw [hc]; exact hgi)
+  exact i.2.2 h
 
-end Quot
+theorem not_monomial_of {k : Type} [Field k] (A : Type) [CommRing A] [Algebra k A]
+    [FiniteDimensional k A] (hdim : Module.finrank k A ≤ 6)
+    (h3 : ∀ u v w : A, IsNilpotent u → IsNilpotent v → IsNilpotent w → u * v * w = 0)
+    (h4 : ∃ u v : A, IsNilpotent u ∧ IsNilpotent v ∧
+      LinearIndependent k ![u * u, u * v, v * v]) :
+    ¬ OMA.S_mse_384902.IsMonomialForm k A := by
+  rintro ⟨S, N, hN, ⟨φ⟩⟩
+  have EN : N ∈ AddSubmonoid.closure S := support_mem _ hN N (by simp)
+  refine core (k := k) (Q := A) (AddSubmonoid.closure S : Set ℕ) N (zero_mem _)
+    (fun x hx y hy => add_mem hx hy) EN (fun e => φ.symm (Tq k S N hN e)) ?_ ?_ ?_ ?_ ?_
+    hdim h3 h4
+  · rw [Tq_one hN, map_one]
+  · intro e he f hf
+    rw [← map_mul, Tq_mul hN e he f hf]
+  · intro e he h1 h2
+    rw [Tq_zero hN e he h1 h2, map_zero]
+  · intro a
+    have h := Tq_adj hN (φ a)
+    have h2 : φ.symm.toAlgHom (φ a) ∈
+        (Algebra.adjoin k (Tq k S N hN '' (AddSubmonoid.closure S : Set ℕ))).map
+        φ.symm.toAlgHom := Subalgebra.mem_map.2 ⟨φ a, h, rfl⟩
+    rw [AlgHom.map_adjoin, Set.image_image] at h2
+    have h3 : φ.symm.toAlgHom (φ a) = a := φ.symm_apply_apply a
+    rw [h3] at h2
+    exact h2
+  · intro s g hsum i hi
+    refine Tq_ind hN s g ?_ i hi
+    have h := congrArg φ hsum
+    rw [map_sum, map_zero] at h
+    rw [← h]
+    refine Finset.sum_congr rfl (fun e _ => ?_)
+    rw [map_mul, AlgEquiv.commutes, AlgEquiv.apply_symm_apply]
 
-section Residues
+end MSE384902Aux
 
-theorem N_mem {N : ℕ} (h : (X : k[X]) ^ N ∈ monomialSubalgebra k S) :
-    N ∈ AddSubmonoid.closure S := by
-  have hX : (X : k[X]) ^ N ≠ 0 := pow_ne_zero _ Polynomial.X_ne_zero
-  apply (mem_monomialSubalgebra S).mp h
-  rw [Polynomial.mem_support_iff, Polynomial.coeff_X_pow, if_pos rfl]
-  exact one_ne_zero
+namespace MSE384902Aux
 
-/-- Elements of `Wset` with the same residue mod `N` are equal. -/
-theorem Wset_inj {N : ℕ} (hN : N ∈ AddSubmonoid.closure S) {w w' : ℕ}
-    (hw : w ∈ Wset S N) (hw' : w' ∈ Wset S N) (hmod : w % N = w' % N) : w = w' := by
-  -- the larger one is the smaller one plus a positive multiple of N
-  have key : ∀ a b : ℕ, a ∈ Wset S N → b ∈ Wset S N → a % N = b % N → a < b → False := by
-    intro a b ha hb hab hlt
-    have hdiv : N ∣ b - a := (Nat.modEq_iff_dvd' hlt.le).mp hab
-    obtain ⟨j, hj⟩ := hdiv
-    have hj1 : 1 ≤ j := by
-      rcases Nat.eq_zero_or_pos j with h0 | h0
-      · subst h0; omega
-      · exact h0
-    have hNle : N ≤ b := by
-      have : N * 1 ≤ N * j := Nat.mul_le_mul_left N hj1
-      omega
-    apply hb.2
-    refine ⟨hNle, ?_⟩
-    have e : b - N = a + N * (j - 1) := by
-      have : N * j = N * (j - 1) + N := by
-        rw [← Nat.mul_succ]; congr 1; omega
-      omega
-    rw [e]
-    have hmul : N * (j - 1) ∈ AddSubmonoid.closure S := by
-      have := AddSubmonoid.nsmul_mem _ hN (j - 1)
-      rwa [smul_eq_mul, mul_comm] at this
-    exact AddSubmonoid.add_mem _ ha.1 hmul
-  rcases lt_trichotomy w w' with hlt | heq | hgt
-  · exact (key w w' hw hw' hmod hlt).elim
-  · exact heq
-  · exact (key w' w hw' hw hmod.symm hgt).elim
+open MvPolynomial
 
-/-- Every element of the generated monoid has the residue of some element of `Wset`. -/
-theorem exists_Wset {N : ℕ} (hNpos : 0 < N) :
-    ∀ m : ℕ, m ∈ AddSubmonoid.closure S → ∃ w ∈ Wset S N, w % N = m % N := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro hm
-    by_cases hW : m ∈ Wset S N
-    · exact ⟨m, hW, rfl⟩
-    · have hc : N ≤ m ∧ m - N ∈ AddSubmonoid.closure S := by
-        by_contra hc; exact hW ⟨hm, hc⟩
-      obtain ⟨w, hw, hwm⟩ := ih (m - N) (by omega) hc.2
-      refine ⟨w, hw, ?_⟩
-      rw [hwm]
-      conv_rhs => rw [show m = m - N + N by omega]
-      simp
+noncomputable abbrev Jd (k : Type) [Field k] : Ideal (MvPolynomial (Fin 2) k) :=
+  idealOfVars (Fin 2) k ^ 3
 
-end Residues
+noncomputable abbrev Aw (k : Type) [Field k] : Type := MvPolynomial (Fin 2) k ⧸ Jd k
 
-end MSE384902
+theorem triple_mem {R : Type*} [CommRing R] (I : Ideal R) {a b c : R} (ha : a ∈ I) (hb : b ∈ I)
+    (hc : c ∈ I) : a * b * c ∈ I ^ 3 := by
+  rw [pow_three']
+  exact Ideal.mul_mem_mul (Ideal.mul_mem_mul ha hb) hc
 
-namespace MSE384902
+theorem X_memI (k : Type) [Field k] (i : Fin 2) :
+    (X i : MvPolynomial (Fin 2) k) ∈ idealOfVars (Fin 2) k :=
+  Ideal.subset_span ⟨i, rfl⟩
 
-/-- In `ZMod N`, `d • z = 0` forces `d * z.val` to be one of `0, N, ..., (d-1) N`. -/
-theorem val_mul_eq {N : ℕ} [NeZero N] (d : ℕ) (hd : 0 < d) (z : ZMod N) (hz : d • z = 0) :
-    ∃ q < d, d * z.val = N * q := by
-  have hz' : ((d * z.val : ℕ) : ZMod N) = 0 := by
-    rw [Nat.cast_mul, ZMod.natCast_zmod_val, ← nsmul_eq_mul]
-    exact hz
-  rw [ZMod.natCast_eq_zero_iff] at hz'
-  obtain ⟨q, hq⟩ := hz'
-  refine ⟨q, ?_, hq⟩
-  have hlt : d * z.val < d * N := Nat.mul_lt_mul_of_pos_left (ZMod.val_lt z) hd
-  rw [hq, mul_comm d N] at hlt
-  exact Nat.lt_of_mul_lt_mul_left hlt
+theorem const_memI {k : Type} [Field k] (p : MvPolynomial (Fin 2) k) (hp : constantCoeff p = 0) :
+    p ∈ idealOfVars (Fin 2) k := by
+  have h := (mem_pow_idealOfVars_iff 1 p).2 ?_
+  · simpa using h
+  intro m hm
+  rw [Nat.one_le_iff_ne_zero]
+  intro h0
+  rw [Finsupp.degree_eq_zero_iff] at h0
+  subst h0
+  rw [mem_support_iff] at hm
+  apply hm
+  rw [← hp, constantCoeff_eq]
 
-theorem no_three_two_torsion {N : ℕ} [NeZero N] (z₁ z₂ z₃ : ZMod N)
-    (h₁ : 2 • z₁ = 0) (h₂ : 2 • z₂ = 0) (h₃ : 2 • z₃ = 0)
-    (h12 : z₁ ≠ z₂) (h13 : z₁ ≠ z₃) (h23 : z₂ ≠ z₃) : False := by
-  obtain ⟨q₁, hq₁, e₁⟩ := val_mul_eq 2 (by norm_num) z₁ h₁
-  obtain ⟨q₂, hq₂, e₂⟩ := val_mul_eq 2 (by norm_num) z₂ h₂
-  obtain ⟨q₃, hq₃, e₃⟩ := val_mul_eq 2 (by norm_num) z₃ h₃
-  have v12 : z₁.val ≠ z₂.val := fun e => h12 (ZMod.val_injective N e)
-  have v13 : z₁.val ≠ z₃.val := fun e => h13 (ZMod.val_injective N e)
-  have v23 : z₂.val ≠ z₃.val := fun e => h23 (ZMod.val_injective N e)
-  interval_cases q₁ <;> interval_cases q₂ <;> interval_cases q₃ <;> omega
+theorem cc_J {k : Type} [Field k] : ∀ a ∈ Jd k, constantCoeff a = 0 := by
+  intro a ha
+  rw [mem_pow_idealOfVars_iff] at ha
+  rw [constantCoeff_eq]
+  by_contra h
+  have := ha 0 (mem_support_iff.2 h)
+  simp at this
 
-theorem no_four_three_torsion {N : ℕ} [NeZero N] (z₁ z₂ z₃ z₄ : ZMod N)
-    (h₁ : 3 • z₁ = 0) (h₂ : 3 • z₂ = 0) (h₃ : 3 • z₃ = 0) (h₄ : 3 • z₄ = 0)
-    (h12 : z₁ ≠ z₂) (h13 : z₁ ≠ z₃) (h14 : z₁ ≠ z₄) (h23 : z₂ ≠ z₃) (h24 : z₂ ≠ z₄)
-    (h34 : z₃ ≠ z₄) : False := by
-  obtain ⟨q₁, hq₁, e₁⟩ := val_mul_eq 3 (by norm_num) z₁ h₁
-  obtain ⟨q₂, hq₂, e₂⟩ := val_mul_eq 3 (by norm_num) z₂ h₂
-  obtain ⟨q₃, hq₃, e₃⟩ := val_mul_eq 3 (by norm_num) z₃ h₃
-  obtain ⟨q₄, hq₄, e₄⟩ := val_mul_eq 3 (by norm_num) z₄ h₄
-  have v12 : z₁.val ≠ z₂.val := fun e => h12 (ZMod.val_injective N e)
-  have v13 : z₁.val ≠ z₃.val := fun e => h13 (ZMod.val_injective N e)
-  have v14 : z₁.val ≠ z₄.val := fun e => h14 (ZMod.val_injective N e)
-  have v23 : z₂.val ≠ z₃.val := fun e => h23 (ZMod.val_injective N e)
-  have v24 : z₂.val ≠ z₄.val := fun e => h24 (ZMod.val_injective N e)
-  have v34 : z₃.val ≠ z₄.val := fun e => h34 (ZMod.val_injective N e)
-  interval_cases q₁ <;> interval_cases q₂ <;> interval_cases q₃ <;> interval_cases q₄ <;> omega
+noncomputable def epsA (k : Type) [Field k] : Aw k →+* k :=
+  Ideal.Quotient.lift (Jd k) constantCoeff cc_J
 
-/-- If a finite set `T` of an additive group is closed under addition and contains `a`, then
-`card T • a = 0` (translation by `a` permutes `T`). -/
-theorem card_nsmul_eq_zero {G : Type} [AddCommGroup G] [DecidableEq G] (T : Finset G)
-    (hclos : ∀ x ∈ T, ∀ y ∈ T, x + y ∈ T) {a : G} (ha : a ∈ T) : T.card • a = 0 := by
-  have himg : T.image (· + a) = T := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro z hz
-      obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hz
-      exact hclos t ht a ha
-    · rw [Finset.card_image_of_injective _ (add_left_injective a)]
-  have hsum : ∑ t ∈ T, t = ∑ t ∈ T, (t + a) := by
-    conv_lhs => rw [← himg]
-    rw [Finset.sum_image (fun x _ y _ h => add_left_injective a h)]
-  rw [Finset.sum_add_distrib, Finset.sum_const] at hsum
-  exact (add_eq_left.mp hsum.symm)
+theorem epsA_mk {k : Type} [Field k] (p : MvPolynomial (Fin 2) k) :
+    epsA k (Ideal.Quotient.mk (Jd k) p) = constantCoeff p := by
+  unfold epsA
+  rw [Ideal.Quotient.lift_mk]
 
-/-- The endgame: `0, a, b, 2a, a+b, 2b` cannot be six distinct elements of `ZMod N` forming a set
-closed under addition. -/
-theorem no_six {N : ℕ} [NeZero N] (a b : ZMod N)
-    (hclos : ∀ x ∈ ({0, a, b, 2 • a, a + b, 2 • b} : Finset (ZMod N)),
-      ∀ y ∈ ({0, a, b, 2 • a, a + b, 2 • b} : Finset (ZMod N)),
-      x + y ∈ ({0, a, b, 2 • a, a + b, 2 • b} : Finset (ZMod N)))
-    (h1 : (0 : ZMod N) ≠ a) (h2 : (0 : ZMod N) ≠ b) (h3 : (0 : ZMod N) ≠ 2 • a)
-    (h4 : (0 : ZMod N) ≠ a + b) (h5 : (0 : ZMod N) ≠ 2 • b) (h6 : a ≠ b) (h7 : a ≠ 2 • a)
-    (h8 : a ≠ a + b) (h9 : a ≠ 2 • b) (h10 : b ≠ 2 • a) (h11 : b ≠ a + b) (h12 : b ≠ 2 • b)
-    (h13 : 2 • a ≠ a + b) (h14 : 2 • a ≠ 2 • b) (h15 : a + b ≠ 2 • b) : False := by
-  set T : Finset (ZMod N) := {0, a, b, 2 • a, a + b, 2 • b} with hT
-  have hcard : T.card = 6 := by
-    rw [hT, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-      Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-      Finset.card_singleton]
-    · simp only [Finset.mem_singleton]; exact h15
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨h13, h14⟩
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨h10, h11, h12⟩
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨h6, h7, h8, h9⟩
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨h1, h2, h3, h4, h5⟩
-  have ha6 : 6 • a = 0 := by
-    have := card_nsmul_eq_zero T hclos (a := a) (by simp [hT])
-    rwa [hcard] at this
-  have hb6 : 6 • b = 0 := by
-    have := card_nsmul_eq_zero T hclos (a := b) (by simp [hT])
-    rwa [hcard] at this
-  -- step 1: 2a + 2b = 0
-  have hsum : 2 • a + 2 • b = 0 := by
-    have hmem : 2 • a + 2 • b ∈ T := by
-      have := hclos (a + b) (by simp [hT]) (a + b) (by simp [hT])
-      convert this using 1
-      abel
-    by_contra hne
-    apply no_four_three_torsion (0 : ZMod N) (2 • a) (2 • b) (2 • a + 2 • b)
-    · simp
-    · rw [smul_smul]; simpa using ha6
-    · rw [smul_smul]; simpa using hb6
-    · rw [smul_add, smul_smul, smul_smul]; simp [ha6, hb6]
-    · exact h3
-    · exact h5
-    · exact fun e => hne e.symm
-    · exact h14
-    · intro e; apply h5; rw [← add_eq_left.mp e.symm]
-    · intro e; apply h3; rw [← add_eq_right.mp e.symm]
-  -- step 2: 3a = 0 and 3b = 0, using 2-torsion
-  have hab2 : 2 • (a + b) = 0 := by rw [smul_add]; exact hsum
-  have h3a : 3 • a = 0 := by
-    have hmem : 3 • a ∈ T := by
-      have := hclos a (by simp [hT]) (2 • a) (by simp [hT])
-      convert this using 1
-      abel
-    by_contra hne
-    have h2t : 2 • (3 • a) = 0 := by rw [smul_smul]; simpa using ha6
-    have hne2 : 3 • a ≠ a + b := by
-      intro e
-      apply h10
-      have : b = 3 • a - a := by rw [e]; abel
-      rw [this]; abel
-    exact no_three_two_torsion (0 : ZMod N) (a + b) (3 • a) (by simp) hab2 h2t h4
-      (fun e => hne e.symm) (fun e => hne2 e.symm)
-  have h3b : 3 • b = 0 := by
-    have hmem : 3 • b ∈ T := by
-      have := hclos b (by simp [hT]) (2 • b) (by simp [hT])
-      convert this using 1
-      abel
-    by_contra hne
-    have h2t : 2 • (3 • b) = 0 := by rw [smul_smul]; simpa using hb6
-    have hne2 : 3 • b ≠ a + b := by
-      intro e
-      apply h9
-      have : a = 3 • b - b := by rw [e]; abel
-      rw [this]; abel
-    exact no_three_two_torsion (0 : ZMod N) (a + b) (3 • b) (by simp) hab2 h2t h4
-      (fun e => hne e.symm) (fun e => hne2 e.symm)
-  -- step 3: a + b is killed by 2 and by 3
-  apply h4
-  have : a + b = 3 • (a + b) - 2 • (a + b) := by abel
-  rw [this, smul_add, h3a, h3b, hab2]
-  simp
+theorem nil_cc {k : Type} [Field k] (p : MvPolynomial (Fin 2) k)
+    (h : IsNilpotent (Ideal.Quotient.mk (Jd k) p)) : constantCoeff p = 0 := by
+  have h2 := h.map (epsA k)
+  rw [epsA_mk] at h2
+  exact h2.eq_zero
 
-end MSE384902
+theorem cube_zero {k : Type} [Field k] (p : MvPolynomial (Fin 2) k) (hp : constantCoeff p = 0) :
+    Ideal.Quotient.mk (Jd k) p ^ 3 = 0 := by
+  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem, pow_three']
+  have h := const_memI p hp
+  exact triple_mem _ h h h
 
-namespace MSE384902
+theorem unit_of {k : Type} [Field k] (p : MvPolynomial (Fin 2) k) (hp : constantCoeff p ≠ 0) :
+    IsUnit (Ideal.Quotient.mk (Jd k) p) := by
+  set c := constantCoeff p with hc
+  have h1 : Ideal.Quotient.mk (Jd k) p = algebraMap k (Aw k) c +
+      Ideal.Quotient.mk (Jd k) (p - C c) := by
+    rw [map_sub, ← MvPolynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap]
+    ring
+  rw [h1]
+  refine IsNilpotent.isUnit_add_left_of_commute ⟨3, cube_zero _ ?_⟩
+    ((IsUnit.mk0 c hp).map (algebraMap k (Aw k))) (Commute.all _ _)
+  rw [map_sub, constantCoeff_C, ← hc, sub_self]
 
-/-- `k[x,y]/(x,y)^3`, written in the basis `1, x, y, x^2, xy, y^2`. -/
-structure A3 (k : Type) where
-  c : k
-  x : k
-  y : k
-  xx : k
-  xy : k
-  yy : k
+theorem tri_zero (k : Type) [Field k] (i j l : Fin 2) :
+    Ideal.Quotient.mk (Jd k) (X i) * Ideal.Quotient.mk (Jd k) (X j) *
+      Ideal.Quotient.mk (Jd k) (X l) = 0 := by
+  rw [← map_mul, ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
+  exact triple_mem _ (X_memI k i) (X_memI k j) (X_memI k l)
 
-theorem A3.ext6 {k : Type} {a b : A3 k} (h1 : a.c = b.c) (h2 : a.x = b.x) (h3 : a.y = b.y)
-    (h4 : a.xx = b.xx) (h5 : a.xy = b.xy) (h6 : a.yy = b.yy) : a = b := by
-  cases a
-  cases b
-  simp only at h1 h2 h3 h4 h5 h6
-  subst h1 h2 h3 h4 h5 h6
-  rfl
+noncomputable abbrev xA (k : Type) [Field k] : Aw k := Ideal.Quotient.mk (Jd k) (X 0)
+noncomputable abbrev yA (k : Type) [Field k] : Aw k := Ideal.Quotient.mk (Jd k) (X 1)
 
-namespace A3
+open Classical in
+noncomputable def BA (k : Type) [Field k] : Finset (Aw k) :=
+  {1, xA k, yA k, xA k * xA k, xA k * yA k, yA k * yA k}
 
-variable {k : Type} [Field k]
+theorem memBA {k : Type} [Field k] (g : Aw k)
+    (h : g = 1 ∨ g = xA k ∨ g = yA k ∨ g = xA k * xA k ∨ g = xA k * yA k ∨ g = yA k * yA k) :
+    g ∈ Submodule.span k (BA k : Set (Aw k)) := by
+  apply Submodule.subset_span
+  unfold BA
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl <;> simp
 
-instance : Zero (A3 k) := ⟨⟨0, 0, 0, 0, 0, 0⟩⟩
-instance : One (A3 k) := ⟨⟨1, 0, 0, 0, 0, 0⟩⟩
-instance : Add (A3 k) := ⟨fun a b => ⟨a.c + b.c, a.x + b.x, a.y + b.y, a.xx + b.xx, a.xy + b.xy, a.yy + b.yy⟩⟩
-instance : Neg (A3 k) := ⟨fun a => ⟨-a.c, -a.x, -a.y, -a.xx, -a.xy, -a.yy⟩⟩
-instance : Sub (A3 k) := ⟨fun a b => ⟨a.c - b.c, a.x - b.x, a.y - b.y, a.xx - b.xx, a.xy - b.xy, a.yy - b.yy⟩⟩
-instance : Mul (A3 k) := ⟨fun a b => ⟨a.c * b.c, a.c * b.x + a.x * b.c, a.c * b.y + a.y * b.c,
-  a.c * b.xx + a.xx * b.c + a.x * b.x, a.c * b.xy + a.xy * b.c + a.x * b.y + a.y * b.x,
-  a.c * b.yy + a.yy * b.c + a.y * b.y⟩⟩
-instance : NatCast (A3 k) := ⟨fun n => ⟨n, 0, 0, 0, 0, 0⟩⟩
-instance : IntCast (A3 k) := ⟨fun n => ⟨n, 0, 0, 0, 0, 0⟩⟩
-instance : SMul ℕ (A3 k) := ⟨fun n a => ⟨n * a.c, n * a.x, n * a.y, n * a.xx, n * a.xy, n * a.yy⟩⟩
-instance : SMul ℤ (A3 k) := ⟨fun n a => ⟨n * a.c, n * a.x, n * a.y, n * a.xx, n * a.xy, n * a.yy⟩⟩
-
-variable (a b : A3 k) (n : ℕ) (z : ℤ)
-
-@[simp] theorem zero_c : (0 : A3 k).c = 0 := rfl
-@[simp] theorem one_c : (1 : A3 k).c = 1 := rfl
-@[simp] theorem add_c : (a + b).c = a.c + b.c := rfl
-@[simp] theorem neg_c : (-a).c = -a.c := rfl
-@[simp] theorem sub_c : (a - b).c = a.c - b.c := rfl
-@[simp] theorem mul_c : (a * b).c = a.c * b.c := rfl
-@[simp] theorem natCast_c : (n : A3 k).c = (n : k) := rfl
-@[simp] theorem intCast_c : (z : A3 k).c = (z : k) := rfl
-@[simp] theorem nsmul_c : (n • a).c = (n : k) * a.c := rfl
-@[simp] theorem zsmul_c : (z • a).c = (z : k) * a.c := rfl
-@[simp] theorem zero_x : (0 : A3 k).x = 0 := rfl
-@[simp] theorem one_x : (1 : A3 k).x = 0 := rfl
-@[simp] theorem add_x : (a + b).x = a.x + b.x := rfl
-@[simp] theorem neg_x : (-a).x = -a.x := rfl
-@[simp] theorem sub_x : (a - b).x = a.x - b.x := rfl
-@[simp] theorem mul_x : (a * b).x = a.c * b.x + a.x * b.c := rfl
-@[simp] theorem natCast_x : (n : A3 k).x = 0 := rfl
-@[simp] theorem intCast_x : (z : A3 k).x = 0 := rfl
-@[simp] theorem nsmul_x : (n • a).x = (n : k) * a.x := rfl
-@[simp] theorem zsmul_x : (z • a).x = (z : k) * a.x := rfl
-@[simp] theorem zero_y : (0 : A3 k).y = 0 := rfl
-@[simp] theorem one_y : (1 : A3 k).y = 0 := rfl
-@[simp] theorem add_y : (a + b).y = a.y + b.y := rfl
-@[simp] theorem neg_y : (-a).y = -a.y := rfl
-@[simp] theorem sub_y : (a - b).y = a.y - b.y := rfl
-@[simp] theorem mul_y : (a * b).y = a.c * b.y + a.y * b.c := rfl
-@[simp] theorem natCast_y : (n : A3 k).y = 0 := rfl
-@[simp] theorem intCast_y : (z : A3 k).y = 0 := rfl
-@[simp] theorem nsmul_y : (n • a).y = (n : k) * a.y := rfl
-@[simp] theorem zsmul_y : (z • a).y = (z : k) * a.y := rfl
-@[simp] theorem zero_xx : (0 : A3 k).xx = 0 := rfl
-@[simp] theorem one_xx : (1 : A3 k).xx = 0 := rfl
-@[simp] theorem add_xx : (a + b).xx = a.xx + b.xx := rfl
-@[simp] theorem neg_xx : (-a).xx = -a.xx := rfl
-@[simp] theorem sub_xx : (a - b).xx = a.xx - b.xx := rfl
-@[simp] theorem mul_xx : (a * b).xx = a.c * b.xx + a.xx * b.c + a.x * b.x := rfl
-@[simp] theorem natCast_xx : (n : A3 k).xx = 0 := rfl
-@[simp] theorem intCast_xx : (z : A3 k).xx = 0 := rfl
-@[simp] theorem nsmul_xx : (n • a).xx = (n : k) * a.xx := rfl
-@[simp] theorem zsmul_xx : (z • a).xx = (z : k) * a.xx := rfl
-@[simp] theorem zero_xy : (0 : A3 k).xy = 0 := rfl
-@[simp] theorem one_xy : (1 : A3 k).xy = 0 := rfl
-@[simp] theorem add_xy : (a + b).xy = a.xy + b.xy := rfl
-@[simp] theorem neg_xy : (-a).xy = -a.xy := rfl
-@[simp] theorem sub_xy : (a - b).xy = a.xy - b.xy := rfl
-@[simp] theorem mul_xy : (a * b).xy = a.c * b.xy + a.xy * b.c + a.x * b.y + a.y * b.x := rfl
-@[simp] theorem natCast_xy : (n : A3 k).xy = 0 := rfl
-@[simp] theorem intCast_xy : (z : A3 k).xy = 0 := rfl
-@[simp] theorem nsmul_xy : (n • a).xy = (n : k) * a.xy := rfl
-@[simp] theorem zsmul_xy : (z • a).xy = (z : k) * a.xy := rfl
-@[simp] theorem zero_yy : (0 : A3 k).yy = 0 := rfl
-@[simp] theorem one_yy : (1 : A3 k).yy = 0 := rfl
-@[simp] theorem add_yy : (a + b).yy = a.yy + b.yy := rfl
-@[simp] theorem neg_yy : (-a).yy = -a.yy := rfl
-@[simp] theorem sub_yy : (a - b).yy = a.yy - b.yy := rfl
-@[simp] theorem mul_yy : (a * b).yy = a.c * b.yy + a.yy * b.c + a.y * b.y := rfl
-@[simp] theorem natCast_yy : (n : A3 k).yy = 0 := rfl
-@[simp] theorem intCast_yy : (z : A3 k).yy = 0 := rfl
-@[simp] theorem nsmul_yy : (n • a).yy = (n : k) * a.yy := rfl
-@[simp] theorem zsmul_yy : (z • a).yy = (z : k) * a.yy := rfl
-
-instance : CommRing (A3 k) where
-  add_assoc a b c := by apply A3.ext6 <;> simp [add_assoc]
-  zero_add a := by apply A3.ext6 <;> simp
-  add_zero a := by apply A3.ext6 <;> simp
-  nsmul n a := n • a
-  nsmul_zero a := by apply A3.ext6 <;> simp
-  nsmul_succ n a := by apply A3.ext6 <;> simp <;> ring
-  zsmul z a := z • a
-  zsmul_zero' a := by apply A3.ext6 <;> simp
-  zsmul_succ' n a := by apply A3.ext6 <;> simp <;> ring
-  zsmul_neg' n a := by apply A3.ext6 <;> simp [Int.negSucc_eq] <;> ring
-  neg_add_cancel a := by apply A3.ext6 <;> simp
-  sub_eq_add_neg a b := by apply A3.ext6 <;> simp [sub_eq_add_neg]
-  add_comm a b := by apply A3.ext6 <;> simp [add_comm]
-  left_distrib a b c := by apply A3.ext6 <;> simp <;> ring
-  right_distrib a b c := by apply A3.ext6 <;> simp <;> ring
-  zero_mul a := by apply A3.ext6 <;> simp
-  mul_zero a := by apply A3.ext6 <;> simp
-  mul_assoc a b c := by apply A3.ext6 <;> simp <;> ring
-  one_mul a := by apply A3.ext6 <;> simp
-  mul_one a := by apply A3.ext6 <;> simp
-  natCast_zero := by apply A3.ext6 <;> simp
-  natCast_succ n := by apply A3.ext6 <;> simp
-  intCast_ofNat n := by apply A3.ext6 <;> simp
-  intCast_negSucc n := by apply A3.ext6 <;> simp [Int.negSucc_eq] <;> ring
-  mul_comm a b := by apply A3.ext6 <;> simp <;> ring
-
-/-- The scalars. -/
-def ofk : k →+* A3 k where
-  toFun r := ⟨r, 0, 0, 0, 0, 0⟩
-  map_one' := rfl
-  map_mul' r s := by apply A3.ext6 <;> simp
-  map_zero' := rfl
-  map_add' r s := by apply A3.ext6 <;> simp
-
-instance : Algebra k (A3 k) := (ofk (k := k)).toAlgebra
-
-@[simp] theorem smul_c (r : k) : (r • a).c = r * a.c := by
-  rw [Algebra.smul_def]; simp [RingHom.algebraMap_toAlgebra, ofk]
-@[simp] theorem smul_x (r : k) : (r • a).x = r * a.x := by
-  rw [Algebra.smul_def]; simp [RingHom.algebraMap_toAlgebra, ofk]
-@[simp] theorem smul_y (r : k) : (r • a).y = r * a.y := by
-  rw [Algebra.smul_def]; simp [RingHom.algebraMap_toAlgebra, ofk]
-@[simp] theorem smul_xx (r : k) : (r • a).xx = r * a.xx := by
-  rw [Algebra.smul_def]; simp [RingHom.algebraMap_toAlgebra, ofk]
-@[simp] theorem smul_xy (r : k) : (r • a).xy = r * a.xy := by
-  rw [Algebra.smul_def]; simp [RingHom.algebraMap_toAlgebra, ofk]
-@[simp] theorem smul_yy (r : k) : (r • a).yy = r * a.yy := by
-  rw [Algebra.smul_def]; simp [RingHom.algebraMap_toAlgebra, ofk]
-
-end A3
-
-namespace A3
-
-variable {k : Type} [Field k]
-
-/-- Coordinates. -/
-def coords : A3 k ≃ₗ[k] (Fin 6 → k) where
-  toFun a := ![a.c, a.x, a.y, a.xx, a.xy, a.yy]
-  invFun v := ⟨v 0, v 1, v 2, v 3, v 4, v 5⟩
-  map_add' a b := by ext i; fin_cases i <;> simp
-  map_smul' r a := by ext i; fin_cases i <;> simp
-  left_inv a := by apply A3.ext6 <;> simp
-  right_inv v := by ext i; fin_cases i <;> simp
-
-instance : Module.Finite k (A3 k) := Module.Finite.equiv coords.symm
-
-theorem finrank_eq : Module.finrank k (A3 k) = 6 := by
-  rw [coords.finrank_eq]; simp
-
-instance : IsArtinianRing (A3 k) := IsArtinianRing.of_finite k (A3 k)
-
-instance : Nontrivial (A3 k) :=
-  ⟨⟨0, 1, fun h => by have := congrArg A3.c h; simp at this⟩⟩
-
-theorem pow_c (a : A3 k) (n : ℕ) : (a ^ n).c = a.c ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, mul_c, ih, pow_succ]
-
-theorem isUnit_of_c_ne_zero (a : A3 k) (h : a.c ≠ 0) : IsUnit a := by
-  set u : A3 k := ⟨a.c⁻¹, -a.x / a.c ^ 2, -a.y / a.c ^ 2,
-    a.x ^ 2 / a.c ^ 3 - a.xx / a.c ^ 2, 2 * a.x * a.y / a.c ^ 3 - a.xy / a.c ^ 2,
-    a.y ^ 2 / a.c ^ 3 - a.yy / a.c ^ 2⟩ with hu
-  have hmul : a * u = 1 := by
-    apply A3.ext6 <;> simp [hu] <;> field_simp <;> ring
-  exact ⟨⟨a, u, hmul, by rw [mul_comm]; exact hmul⟩, rfl⟩
-
-instance : IsLocalRing (A3 k) := by
-  apply IsLocalRing.of_isUnit_or_isUnit_one_sub_self
+theorem span_BA (k : Type) [Field k] : ∀ a : Aw k, a ∈ Submodule.span k (BA k : Set (Aw k)) := by
+  have mulX : ∀ v ∈ Submodule.span k (BA k : Set (Aw k)), ∀ i : Fin 2,
+      v * Ideal.Quotient.mk (Jd k) (X i) ∈ Submodule.span k (BA k : Set (Aw k)) := by
+    intro v hv i
+    induction hv using Submodule.span_induction with
+    | mem g hg =>
+      unfold BA at hg
+      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+        Set.mem_singleton_iff] at hg
+      rcases hg with rfl|rfl|rfl|rfl|rfl|rfl
+      · rw [one_mul]; fin_cases i <;> exact memBA _ (by simp)
+      · fin_cases i <;> exact memBA _ (by simp)
+      · fin_cases i
+        · rw [mul_comm]; exact memBA _ (by simp)
+        · exact memBA _ (by simp)
+      · rw [show xA k * xA k * Ideal.Quotient.mk (Jd k) (X i) = 0 from tri_zero k 0 0 i]
+        exact Submodule.zero_mem _
+      · rw [show xA k * yA k * Ideal.Quotient.mk (Jd k) (X i) = 0 from tri_zero k 0 1 i]
+        exact Submodule.zero_mem _
+      · rw [show yA k * yA k * Ideal.Quotient.mk (Jd k) (X i) = 0 from tri_zero k 1 1 i]
+        exact Submodule.zero_mem _
+    | zero => rw [zero_mul]; exact Submodule.zero_mem _
+    | add a b _ _ ha hb => rw [add_mul]; exact Submodule.add_mem _ ha hb
+    | smul c a _ ha => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c ha
   intro a
-  by_cases h : a.c = 0
-  · right
-    apply isUnit_of_c_ne_zero
-    simp [h]
-  · left
-    exact isUnit_of_c_ne_zero a h
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
+  induction p using MvPolynomial.induction_on with
+  | C c =>
+    rw [← MvPolynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, Algebra.algebraMap_eq_smul_one]
+    exact Submodule.smul_mem _ c (memBA _ (by simp))
+  | add p q hp hq => rw [map_add]; exact Submodule.add_mem _ hp hq
+  | mul_X p i hp => rw [map_mul]; exact mulX _ hp i
 
-theorem isNilpotent_iff (a : A3 k) : IsNilpotent a ↔ a.c = 0 := by
-  constructor
-  · rintro ⟨n, hn⟩
-    have : a.c ^ n = 0 := by rw [← pow_c, hn]; rfl
-    exact IsNilpotent.eq_zero ⟨n, this⟩
-  · intro h
-    refine ⟨3, ?_⟩
-    apply A3.ext6 <;> simp [pow_succ, h]
+theorem Aw_finite (k : Type) [Field k] : Module.Finite k (Aw k) :=
+  ⟨⟨BA k, eq_top_iff.2 (fun a _ => span_BA k a)⟩⟩
 
-theorem triple_zero (a b c : A3 k) (ha : IsNilpotent a) (hb : IsNilpotent b)
-    (hc : IsNilpotent c) : a * b * c = 0 := by
-  rw [isNilpotent_iff] at ha hb hc
-  apply A3.ext6 <;> simp [ha, hb, hc]
+theorem Aw_finrank (k : Type) [Field k] : Module.finrank k (Aw k) ≤ 6 := by
+  have h1 := finrank_span_finset_le_card (R := k) (BA k)
+  have htop : Submodule.span k (BA k : Set (Aw k)) = ⊤ := eq_top_iff.2 (fun a _ => span_BA k a)
+  unfold Set.finrank at h1
+  rw [htop, finrank_top] at h1
+  refine le_trans h1 ?_
+  classical
+  unfold BA
+  convert Finset.card_le_six
 
-theorem exists_indep : ∃ x y : A3 k, IsNilpotent x ∧ IsNilpotent y ∧
-    LinearIndependent k ![x * x, x * y, y * y] := by
-  refine ⟨⟨0, 1, 0, 0, 0, 0⟩, ⟨0, 0, 1, 0, 0, 0⟩, (isNilpotent_iff _).mpr rfl,
-    (isNilpotent_iff _).mpr rfl, ?_⟩
+theorem Aw_h3 (k : Type) [Field k] : ∀ u v w : Aw k, IsNilpotent u → IsNilpotent v →
+    IsNilpotent w → u * v * w = 0 := by
+  intro u v w hu hv hw
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective u
+  obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective v
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective w
+  rw [← map_mul, ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
+  exact triple_mem _ (const_memI p (nil_cc p hu)) (const_memI q (nil_cc q hv))
+    (const_memI r (nil_cc r hw))
+
+theorem Aw_h4 (k : Type) [Field k] : ∃ u v : Aw k, IsNilpotent u ∧ IsNilpotent v ∧
+    LinearIndependent k ![u * u, u * v, v * v] := by
+  refine ⟨xA k, yA k, ⟨3, cube_zero _ (by simp)⟩, ⟨3, cube_zero _ (by simp)⟩, ?_⟩
   rw [Fintype.linearIndependent_iff]
   intro g hg
-  rw [Fin.sum_univ_three] at hg
-  have h1 := congrArg A3.xx hg
-  have h2 := congrArg A3.xy hg
-  have h3 := congrArg A3.yy hg
-  simp at h1 h2 h3
+  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] at hg
+  set P : MvPolynomial (Fin 2) k := C (g 0) * (X 0 * X 0) + C (g 1) * (X 0 * X 1) +
+    C (g 2) * (X 1 * X 1) with hP
+  have hmk : Ideal.Quotient.mk (Jd k) P = 0 := by
+    rw [← hg, hP, map_add, map_add, map_mul, map_mul, map_mul, map_mul, map_mul, map_mul,
+      Algebra.smul_def, Algebra.smul_def, Algebra.smul_def, ← MvPolynomial.algebraMap_eq,
+      Ideal.Quotient.mk_algebraMap, Ideal.Quotient.mk_algebraMap, Ideal.Quotient.mk_algebraMap]
+  rw [Ideal.Quotient.eq_zero_iff_mem, mem_pow_idealOfVars_iff] at hmk
+  have hhom : P.IsHomogeneous 2 := by
+    have h00 : (X 0 * X 0 : MvPolynomial (Fin 2) k).IsHomogeneous 2 :=
+      (isHomogeneous_X k 0).mul (isHomogeneous_X k 0)
+    have h01 : (X 0 * X 1 : MvPolynomial (Fin 2) k).IsHomogeneous 2 :=
+      (isHomogeneous_X k 0).mul (isHomogeneous_X k 1)
+    have h11 : (X 1 * X 1 : MvPolynomial (Fin 2) k).IsHomogeneous 2 :=
+      (isHomogeneous_X k 1).mul (isHomogeneous_X k 1)
+    exact ((h00.C_mul _).add (h01.C_mul _)).add (h11.C_mul _)
+  have hP0 : P = 0 := by
+    ext m
+    rw [coeff_zero]
+    by_contra h
+    have h3 := hmk m (mem_support_iff.2 h)
+    exact h (hhom.coeff_eq_zero (by omega))
+  have e1 := congrArg (MvPolynomial.eval ![(1 : k), 0]) hP0
+  have e2 := congrArg (MvPolynomial.eval ![(0 : k), 1]) hP0
+  have e3 := congrArg (MvPolynomial.eval ![(1 : k), 1]) hP0
+  simp [hP] at e1 e2 e3
   intro i
   fin_cases i
-  · simpa using h1
-  · simpa using h2
-  · simpa using h3
+  · simpa using e1
+  · simp only [Fin.mk_one]; rw [e1, e2] at e3; simpa using e3
+  · simpa using e2
 
-end A3
+theorem Aw_local (k : Type) [Field k] : IsLocalRing (Aw k) := by
+  have : Nontrivial (Aw k) := (epsA k).domain_nontrivial
+  refine IsLocalRing.of_isUnit_or_isUnit_one_sub_self (fun a => ?_)
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
+  by_cases h : constantCoeff p = 0
+  · right
+    rw [← map_one (Ideal.Quotient.mk (Jd k)), ← map_sub]
+    exact unit_of _ (by rw [map_sub, map_one, h, sub_zero]; exact one_ne_zero)
+  · left
+    exact unit_of _ h
 
-end MSE384902
+end MSE384902Aux
 
-namespace MSE384902
-
-open Polynomial
-open OMA.S_mse_384902 (monomialSubalgebra)
-
-/-- Pure finite-set step: the shape of `G` and `Q`. -/
-theorem shape (G Q : Finset ℕ) (hQ : 3 ≤ Q.card) (hGQ : G.card + Q.card = 5)
-    (hsum : ∀ q ∈ Q, ∃ u ∈ G, ∃ v ∈ G, u + v = q) :
-    ∃ a b, a ≠ b ∧ G = {a, b} ∧ Q = {2 * a, a + b, 2 * b} ∧
-      ({2 * a, a + b, 2 * b} : Finset ℕ).card = 3 := by
-  classical
-  have hsub : Q ⊆ (G ×ˢ G).image (fun p => p.1 + p.2) := by
-    intro q hq
-    obtain ⟨u, hu, v, hv, rfl⟩ := hsum q hq
-    exact Finset.mem_image.mpr ⟨(u, v), Finset.mem_product.mpr ⟨hu, hv⟩, rfl⟩
-  rcases Nat.lt_or_ge G.card 2 with hlt | hge
-  · exfalso
-    have hcard : ((G ×ˢ G).image (fun p => p.1 + p.2)).card ≤ 1 := by
-      interval_cases hc : G.card
-      · rw [Finset.card_eq_zero] at hc; subst hc; simp
-      · obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp hc
-        simp
-    have := Finset.card_le_card hsub
-    omega
-  · have h2 : G.card = 2 := by omega
-    obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp h2
-    have himg : (({a, b} : Finset ℕ) ×ˢ ({a, b} : Finset ℕ)).image (fun p => p.1 + p.2) ⊆
-        {2 * a, a + b, 2 * b} := by
-      intro z hz
-      simp only [Finset.mem_image, Finset.mem_product, Finset.mem_insert,
-        Finset.mem_singleton] at hz
-      obtain ⟨⟨p1, p2⟩, ⟨h1, h2⟩, rfl⟩ := hz
-      simp only [Finset.mem_insert, Finset.mem_singleton]
-      dsimp only at h1 h2 ⊢
-      rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rw [h1, h2] <;> omega
-    have hQsub := hsub.trans himg
-    have hc3 : ({2 * a, a + b, 2 * b} : Finset ℕ).card ≤ 3 := Finset.card_le_three
-    have heq : Q = {2 * a, a + b, 2 * b} :=
-      Finset.eq_of_subset_of_card_le hQsub (by omega)
-    refine ⟨a, b, hab, rfl, heq, ?_⟩
-    rw [← heq]; omega
-
-variable {k : Type} [Field k]
-
-theorem bvec_pow (S : Set ℕ) {N : ℕ} (h : (X : k[X]) ^ N ∈ monomialSubalgebra k S) {w : ℕ}
-    (hw : w ∈ AddSubmonoid.closure S) (n : ℕ) : bvec S h w ^ n = bvec S h (n * w) := by
-  induction n with
-  | zero => simp [bvec_zero]
-  | succ n ih =>
-    have hnw : n * w ∈ AddSubmonoid.closure S := by
-      have := AddSubmonoid.nsmul_mem _ hw n; rwa [smul_eq_mul] at this
-    rw [pow_succ, ih, bvec_mul S h hnw hw]
-    congr 1; ring
-
-set_option maxHeartbeats 4000000 in
-/-- The heart of the proof: `k[x,y]/(x,y)^3` is not `k[t^s : s ∈ S]/(t^N)`. -/
-theorem key (S : Set ℕ) (N : ℕ) (h : (X : k[X]) ^ N ∈ monomialSubalgebra k S)
-    (e : A3 k ≃ₐ[k] (monomialSubalgebra k S ⧸ IdN S h)) : False := by
-  classical
-  have hli := bvec_linearIndependent S h
-  have hfin6 : Module.finrank k (monomialSubalgebra k S ⧸ IdN S h) = 6 := by
-    rw [← e.toLinearEquiv.finrank_eq]; exact A3.finrank_eq
-  haveI : Module.Finite k (monomialSubalgebra k S ⧸ IdN S h) :=
-    Module.Finite.equiv e.toLinearEquiv
-  let bas := Module.Basis.mk hli (by rw [← Set.image_eq_range, bvec_span])
-  haveI : Finite (Wset S N) := Module.Finite.finite_basis bas
-  have hWfin : (Wset S N).Finite := Set.toFinite _
-  have hcardW : hWfin.toFinset.card = 6 := by
-    rw [← hfin6, Module.finrank_eq_nat_card_basis bas, Nat.card_coe_set_eq,
-      Set.ncard_eq_toFinset_card _ hWfin]
-  have hM : N ∈ AddSubmonoid.closure S := N_mem S h
-  -- N is positive
-  have hNpos : 0 < N := by
-    rcases Nat.eq_zero_or_pos N with h0 | h0
-    · exfalso
-      have hempty : hWfin.toFinset = ∅ := by
-        apply Finset.eq_empty_of_forall_notMem
-        intro w hw
-        rw [Set.Finite.mem_toFinset] at hw
-        exact hw.2 ⟨by omega, by rw [h0, Nat.sub_zero]; exact hw.1⟩
-      rw [hempty] at hcardW
-      simp at hcardW
-    · exact h0
-  haveI : NeZero N := ⟨by omega⟩
-  have h0W : (0 : ℕ) ∈ Wset S N := ⟨AddSubmonoid.zero_mem _, fun hc => by omega⟩
-  have hne : ∀ w ∈ Wset S N, bvec S h w ≠ 0 := fun w hw => hli.ne_zero ⟨w, hw⟩
-  have hone : (1 : monomialSubalgebra k S ⧸ IdN S h) ≠ 0 := by
-    rw [← bvec_zero S h]; exact hne 0 h0W
-  -- generators of the maximal ideal are nilpotent
-  have hnilgen : ∀ w ∈ Wset S N, w ≠ 0 → IsNilpotent (bvec S h w) := by
-    intro w hw hw0
-    refine ⟨N, ?_⟩
-    rw [bvec_pow S h hw.1 N]
-    apply bvec_eq_zero S h
-    · have := AddSubmonoid.nsmul_mem _ hw.1 N; rwa [smul_eq_mul] at this
-    · rintro ⟨-, hc⟩
-      apply hc
-      have hw1 : 1 ≤ w := Nat.pos_of_ne_zero hw0
-      refine ⟨by nlinarith, ?_⟩
-      have e1 : N * w - N = N * (w - 1) := by
-        rw [Nat.mul_sub, mul_one]
-      rw [e1]
-      have := AddSubmonoid.nsmul_mem _ hM (w - 1)
-      rwa [smul_eq_mul, mul_comm] at this
-  set Vp := Submodule.span k (bvec S h '' (Wset S N \ {0})) with hVp
-  have hnilVp : ∀ z ∈ Vp, IsNilpotent z := by
-    intro z hz
-    induction hz using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨w, ⟨hw, hw0⟩, rfl⟩ := hx
-      exact hnilgen w hw hw0
-    | zero => exact IsNilpotent.zero
-    | add x y _ _ hx hy => exact Commute.isNilpotent_add (Commute.all x y) hx hy
-    | smul r x _ hx =>
-      obtain ⟨m, hm⟩ := hx
-      exact ⟨m, by rw [_root_.smul_pow, hm, smul_zero]⟩
-  have hnilmem : ∀ z, IsNilpotent z → z ∈ Vp := by
-    intro z hz
-    have hzspan : z ∈ Submodule.span k (bvec S h '' Wset S N) := by
-      rw [bvec_span]; trivial
-    have himg : bvec S h '' Wset S N = insert (bvec S h 0) (bvec S h '' (Wset S N \ {0})) := by
-      rw [← Set.image_insert_eq, Set.insert_diff_singleton, Set.insert_eq_of_mem h0W]
-    rw [himg, Submodule.mem_span_insert] at hzspan
-    obtain ⟨c, n, hn, rfl⟩ := hzspan
-    have hc : IsNilpotent (c • bvec S h 0) := by
-      have h1 := Commute.isNilpotent_sub (Commute.all (c • bvec S h 0 + n) n) hz (hnilVp n hn)
-      rwa [add_sub_cancel_right] at h1
-    rw [bvec_zero] at hc ⊢
-    obtain ⟨m, hm⟩ := hc
-    rw [_root_.smul_pow, one_pow] at hm
-    have hc0 : c = 0 := by
-      by_contra hc0
-      have h1 : (c ^ m)⁻¹ • (c ^ m • (1 : monomialSubalgebra k S ⧸ IdN S h)) = 1 :=
-        inv_smul_smul₀ (pow_ne_zero _ hc0) 1
-      rw [hm, smul_zero] at h1
-      exact hone h1.symm
-    rw [hc0, zero_smul, zero_add]; exact hn
-  -- products of two elements of the maximal ideal
-  set Qs : Set ℕ := {q | q ∈ Wset S N ∧ ∃ u ∈ Wset S N \ {0}, ∃ v ∈ Wset S N \ {0}, u + v = q}
-    with hQs
-  have hQsW : Qs ⊆ Wset S N := fun q hq => hq.1
-  have hQfin : Qs.Finite := hWfin.subset hQsW
-  set V2 := Submodule.span k (bvec S h '' Qs) with hV2
-  have hmul : ∀ z ∈ Vp, ∀ z' ∈ Vp, z * z' ∈ V2 := by
-    intro z hz z' hz'
-    have hmm := Submodule.mul_mem_mul hz hz'
-    rw [hVp, Submodule.span_mul_span] at hmm
-    refine Submodule.span_le.mpr ?_ hmm
-    rintro _ ⟨_, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, rfl⟩
-    show bvec S h u * bvec S h v ∈ V2
-    rw [bvec_mul S h hu.1.1 hv.1.1]
-    by_cases huv : u + v ∈ Wset S N
-    · exact Submodule.subset_span ⟨u + v, ⟨huv, u, hu, v, hv, rfl⟩, rfl⟩
-    · rw [bvec_eq_zero S h (AddSubmonoid.add_mem _ hu.1.1 hv.1.1) huv]
-      exact Submodule.zero_mem _
-  -- transported properties
-  have htriple : ∀ a b c : monomialSubalgebra k S ⧸ IdN S h,
-      IsNilpotent a → IsNilpotent b → IsNilpotent c → a * b * c = 0 := by
-    intro a b c ha hb hc
-    have back : ∀ z, IsNilpotent z → IsNilpotent (e.symm z) := by
-      rintro z ⟨m, hm⟩
-      exact ⟨m, by rw [← map_pow, hm, map_zero]⟩
-    have h1 := A3.triple_zero (e.symm a) (e.symm b) (e.symm c) (back a ha) (back b hb)
-      (back c hc)
-    have h2 := congrArg e h1
-    rwa [map_mul, map_mul, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply,
-      AlgEquiv.apply_symm_apply, map_zero] at h2
-  obtain ⟨x, y, hx0, hy0, hxy⟩ := A3.exists_indep (k := k)
-  have fwd : ∀ z, IsNilpotent z → IsNilpotent (e z) := by
-    rintro z ⟨m, hm⟩
-    exact ⟨m, by rw [← map_pow, hm, map_zero]⟩
-  have hx := fwd x hx0
-  have hy := fwd y hy0
-  have hli3 : LinearIndependent k ![e x * e x, e x * e y, e y * e y] := by
-    have h1 := hxy.map' e.toLinearEquiv.toLinearMap e.toLinearEquiv.ker
-    have h2 : (⇑e.toLinearEquiv.toLinearMap ∘ ![x * x, x * y, y * y]) =
-        ![e x * e x, e x * e y, e y * e y] := by
-      ext i
-      fin_cases i <;> simp [map_mul]
-    rwa [h2] at h1
-  have h3le : 3 ≤ hQfin.toFinset.card := by
-    have hsub : Submodule.span k (Set.range ![e x * e x, e x * e y, e y * e y]) ≤ V2 := by
-      rw [Submodule.span_le]
-      rintro _ ⟨i, rfl⟩
-      fin_cases i
-      · exact hmul _ (hnilmem _ hx) _ (hnilmem _ hx)
-      · exact hmul _ (hnilmem _ hx) _ (hnilmem _ hy)
-      · exact hmul _ (hnilmem _ hy) _ (hnilmem _ hy)
-    have h1 := finrank_span_eq_card hli3
-    have h2 := Submodule.finrank_mono hsub
-    haveI : Fintype (bvec S h '' Qs) := (hQfin.image _).fintype
-    have h3 := finrank_span_le_card (R := k) (bvec S h '' Qs)
-    have h4 : (bvec S h '' Qs).toFinset.card ≤ hQfin.toFinset.card := by
-      rw [← Set.ncard_eq_toFinset_card', ← Set.ncard_eq_toFinset_card Qs hQfin]
-      exact Set.ncard_image_le hQfin
-    simp only [Fintype.card_fin] at h1
-    rw [← hV2] at h3
-    omega
-  -- a product of two generators times a third generator vanishes
-  have hnoadd : ∀ q ∈ Qs, ∀ w ∈ Wset S N \ {0}, q + w ∉ Wset S N := by
-    rintro q ⟨-, u, hu, v, hv, rfl⟩ w hw hqw
-    apply hne _ hqw
-    have h1 := htriple _ _ _ (hnilgen u hu.1 hu.2) (hnilgen v hv.1 hv.2) (hnilgen w hw.1 hw.2)
-    rw [bvec_mul S h hu.1.1 hv.1.1, bvec_mul S h (AddSubmonoid.add_mem _ hu.1.1 hv.1.1) hw.1.1]
-      at h1
-    exact h1
-  -- the finite sets W, G, Q
-  set Wf := hWfin.toFinset with hWf
-  set Qf := hQfin.toFinset with hQf
-  set Gf := (Wf.erase 0) \ Qf with hGf
-  have hQfW : Qf ⊆ Wf.erase 0 := by
-    intro q hq
-    rw [hQf, Set.Finite.mem_toFinset] at hq
-    obtain ⟨hqW, u, hu, v, hv, rfl⟩ := hq
-    rw [Finset.mem_erase, hWf, Set.Finite.mem_toFinset]
-    refine ⟨?_, hqW⟩
-    have hu0 : u ≠ 0 := by simpa using hu.2
-    omega
-  have hGQ : Gf.card + Qf.card = 5 := by
-    have h0mem : (0 : ℕ) ∈ Wf := by rw [hWf, Set.Finite.mem_toFinset]; exact h0W
-    have hsz := Finset.card_le_card hQfW
-    rw [hGf, Finset.card_sdiff_of_subset hQfW]
-    rw [Finset.card_erase_of_mem h0mem] at hsz ⊢
-    rw [hcardW] at hsz ⊢
-    omega
-  have hsumGQ : ∀ q ∈ Qf, ∃ u ∈ Gf, ∃ v ∈ Gf, u + v = q := by
-    intro q hq
-    have hq' := (Set.Finite.mem_toFinset _).mp hq
-    obtain ⟨hqW, u, hu, v, hv, huv⟩ := hq'
-    have hu0 : u ≠ 0 := by simpa using hu.2
-    have hv0 : v ≠ 0 := by simpa using hv.2
-    have huQ : u ∉ Qs := by
-      intro huQ
-      exact hnoadd u huQ v hv (by rw [huv]; exact hqW)
-    have hvQ : v ∉ Qs := by
-      intro hvQ
-      exact hnoadd v hvQ u hu (by rw [add_comm, huv]; exact hqW)
-    refine ⟨u, ?_, v, ?_, huv⟩
-    · rw [hGf, Finset.mem_sdiff, Finset.mem_erase, hWf, hQf, Set.Finite.mem_toFinset,
-        Set.Finite.mem_toFinset]
-      exact ⟨⟨hu0, hu.1⟩, huQ⟩
-    · rw [hGf, Finset.mem_sdiff, Finset.mem_erase, hWf, hQf, Set.Finite.mem_toFinset,
-        Set.Finite.mem_toFinset]
-      exact ⟨⟨hv0, hv.1⟩, hvQ⟩
-  obtain ⟨a, b, hab, hG, hQ, hQ3⟩ := shape Gf Qf h3le hGQ hsumGQ
-  have hmemG : ∀ g ∈ Gf, g ∈ Wset S N ∧ g ≠ 0 ∧ g ∉ Qf := by
-    intro g hg
-    rw [hGf, Finset.mem_sdiff, Finset.mem_erase, hWf, Set.Finite.mem_toFinset] at hg
-    exact ⟨hg.1.2, hg.1.1, hg.2⟩
-  have haG := hmemG a (by rw [hG]; simp)
-  have hbG := hmemG b (by rw [hG]; simp)
-  have hQW : ∀ q ∈ Qf, q ∈ Wset S N ∧ q ≠ 0 := by
-    intro q hq
-    have h1 := hQfW hq
-    rw [Finset.mem_erase, hWf, Set.Finite.mem_toFinset] at h1
-    exact ⟨h1.2, h1.1⟩
-  have h2aQ : 2 * a ∈ Qf := by rw [hQ]; simp
-  have habQ : a + b ∈ Qf := by rw [hQ]; simp
-  have h2bQ : 2 * b ∈ Qf := by rw [hQ]; simp
-  -- W = {0, a, b, 2a, a+b, 2b}
-  have hWeq : ∀ w ∈ Wset S N, w = 0 ∨ w = a ∨ w = b ∨ w = 2 * a ∨ w = a + b ∨ w = 2 * b := by
-    intro w hw
-    by_cases hw0 : w = 0
-    · exact Or.inl hw0
-    by_cases hwQ : w ∈ Qf
-    · rw [hQ] at hwQ
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hwQ
-      rcases hwQ with h1 | h1 | h1 <;> simp [h1]
-    · have hwG : w ∈ Gf := by
-        rw [hGf, Finset.mem_sdiff, Finset.mem_erase, hWf, Set.Finite.mem_toFinset]
-        exact ⟨⟨hw0, hw⟩, hwQ⟩
-      rw [hG] at hwG
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hwG
-      rcases hwG with h1 | h1 <;> simp [h1]
-  -- the six exponents are distinct naturals
-  have haQ : a ∉ Qf := haG.2.2
-  have hbQ : b ∉ Qf := hbG.2.2
-  rw [hQ] at haQ hbQ
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at haQ hbQ
-  rw [Finset.card_eq_three] at hQ3
-  obtain ⟨p1, p2, p3, hp12, hp13, hp23, hpe⟩ := hQ3
-  have hd13 : 2 * a ≠ a + b := by omega
-  have hd14 : 2 * a ≠ 2 * b := by omega
-  have hd15 : a + b ≠ 2 * b := by omega
-  -- distinctness of the residues
-  have hcast : ∀ u ∈ Wset S N, ∀ v ∈ Wset S N, u ≠ v → (u : ZMod N) ≠ (v : ZMod N) := by
-    intro u hu v hv huv hc
-    rw [ZMod.natCast_eq_natCast_iff'] at hc
-    exact huv (Wset_inj S hM hu hv hc)
-  -- closure of the residues under addition
-  have hclos : ∀ u ∈ Wset S N, ∀ v ∈ Wset S N, ∃ w ∈ Wset S N, (w : ZMod N) = u + v := by
-    intro u hu v hv
-    obtain ⟨w, hw, hwm⟩ := exists_Wset S hNpos (u + v) (AddSubmonoid.add_mem _ hu.1 hv.1)
-    refine ⟨w, hw, ?_⟩
-    rw [← Nat.cast_add, ZMod.natCast_eq_natCast_iff']
-    exact hwm
-  have hA0 : a ≠ 0 := haG.2.1
-  have hB0 : b ≠ 0 := hbG.2.1
-  have W0 := h0W
-  have Wa := haG.1
-  have Wb := hbG.1
-  have W2a := (hQW _ h2aQ).1
-  have Wab := (hQW _ habQ).1
-  have W2b := (hQW _ h2bQ).1
-  have c2a : ((2 * a : ℕ) : ZMod N) = 2 • (a : ZMod N) := by push_cast; rw [two_nsmul, two_mul]
-  have c2b : ((2 * b : ℕ) : ZMod N) = 2 • (b : ZMod N) := by push_cast; rw [two_nsmul, two_mul]
-  have cab : ((a + b : ℕ) : ZMod N) = (a : ZMod N) + (b : ZMod N) := by push_cast; rfl
-  have c0 : ((0 : ℕ) : ZMod N) = 0 := by simp
-  -- the endgame
-  apply no_six (a : ZMod N) (b : ZMod N)
-  · intro s hs t ht
-    have lift : ∀ r ∈ ({0, (a : ZMod N), (b : ZMod N), 2 • (a : ZMod N),
-        (a : ZMod N) + (b : ZMod N), 2 • (b : ZMod N)} : Finset (ZMod N)),
-        ∃ u ∈ Wset S N, (u : ZMod N) = r := by
-      intro r hr
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-      · exact ⟨0, W0, c0⟩
-      · exact ⟨a, Wa, rfl⟩
-      · exact ⟨b, Wb, rfl⟩
-      · exact ⟨2 * a, W2a, c2a⟩
-      · exact ⟨a + b, Wab, cab⟩
-      · exact ⟨2 * b, W2b, c2b⟩
-    obtain ⟨u, hu, rfl⟩ := lift s hs
-    obtain ⟨v, hv, rfl⟩ := lift t ht
-    obtain ⟨w, hw, hwe⟩ := hclos u hu v hv
-    rw [← hwe]
-    rcases hWeq w hw with rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [c0]; simp
-    · simp
-    · simp
-    · rw [c2a]; simp
-    · rw [cab]; simp
-    · rw [c2b]; simp
-  · rw [← c0]; exact hcast 0 W0 a Wa (Ne.symm hA0)
-  · rw [← c0]; exact hcast 0 W0 b Wb (Ne.symm hB0)
-  · rw [← c0, ← c2a]; exact hcast 0 W0 _ W2a (by omega)
-  · rw [← c0, ← cab]; exact hcast 0 W0 _ Wab (by omega)
-  · rw [← c0, ← c2b]; exact hcast 0 W0 _ W2b (by omega)
-  · exact hcast a Wa b Wb hab
-  · rw [← c2a]; exact hcast a Wa _ W2a haQ.1
-  · rw [← cab]; exact hcast a Wa _ Wab haQ.2.1
-  · rw [← c2b]; exact hcast a Wa _ W2b haQ.2.2
-  · rw [← c2a]; exact hcast b Wb _ W2a hbQ.1
-  · rw [← cab]; exact hcast b Wb _ Wab hbQ.2.1
-  · rw [← c2b]; exact hcast b Wb _ W2b hbQ.2.2
-  · rw [← c2a, ← cab]; exact hcast _ W2a _ Wab hd13
-  · rw [← c2a, ← c2b]; exact hcast _ W2a _ W2b hd14
-  · rw [← cab, ← c2b]; exact hcast _ Wab _ W2b hd15
-
-/-- The theorem of the statement file, for the concrete ring `k[x,y]/(x,y)^3`. -/
-theorem A3_not_monomialForm (k : Type) [Field k] :
-    ¬ ∃ (S : Set ℕ) (N : ℕ) (h : (X : k[X]) ^ N ∈ monomialSubalgebra k S),
-      Nonempty (A3 k ≃ₐ[k] (monomialSubalgebra k S ⧸
-        Ideal.span {(⟨(X : k[X]) ^ N, h⟩ : monomialSubalgebra k S)})) := by
-  rintro ⟨S, N, h, ⟨e⟩⟩
-  exact key S N h e
-
-end MSE384902
-
-open OMA.S_mse_384902 in
+open MSE384902Aux in
 theorem OMA.solution : type_of% @OMA.S_mse_384902.main := by
   intro k _ _
-  refine ⟨MSE384902.A3 k, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, ?_⟩
-  rintro ⟨S, N, h, ⟨e⟩⟩
-  exact MSE384902.key S N h e
+  haveI := Aw_finite k
+  exact ⟨Aw k, inferInstance, inferInstance, Aw_local k, IsArtinianRing.of_finite k (Aw k),
+    Aw_finite k, not_monomial_of (Aw k) (Aw_finrank k) (Aw_h3 k) (Aw_h4 k)⟩

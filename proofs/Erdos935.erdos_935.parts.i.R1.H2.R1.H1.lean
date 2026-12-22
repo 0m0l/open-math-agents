@@ -1,44 +1,33 @@
 import OMAReductions.R_Erdos935_erdos_935_parts_i_R1_H2_R1
-import Mathlib
 
 /-!
-# Step `Erdos935.erdos_935.parts.i.R1.H2.R1.H1`
-
-Take `r ≥ 1` with `1/r < ε`. From `P ^ r < n ^ (2r+1)` we get
-`P < n ^ ((2r+1)/r) = n ^ (2 + 1/r) ≤ n ^ (2 + ε)` for `n ≥ 1`.
+La borne en puissances entières de @Oceanswave implique la borne réelle
+pour chaque exposant 2+ε. Le produit est celui de la partie (i) d'Erdős 935.
+Source : https://www.erdosproblems.com/935
 -/
-
-namespace OMAStepErdos935H1
-
-theorem root_lt (P n r : ℕ) (hr : 1 ≤ r) (h : P ^ r < n ^ (2 * r + 1)) :
-    (P : ℝ) < (n : ℝ) ^ (2 + 1 / (r : ℝ)) := by
-  have hr0 : (r : ℝ) ≠ 0 := by positivity
-  have hP : (P : ℝ) = ((P : ℝ) ^ r) ^ ((1 : ℝ) / (r : ℝ)) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity), mul_one_div_cancel hr0,
-      Real.rpow_one]
-  have hn : (n : ℝ) ^ (2 + 1 / (r : ℝ)) = ((n : ℝ) ^ (2 * r + 1)) ^ ((1 : ℝ) / (r : ℝ)) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-    congr 1
-    push_cast
-    field_simp
-  rw [hP, hn]
-  apply Real.rpow_lt_rpow (by positivity) (by exact_mod_cast h) (by positivity)
-
-end OMAStepErdos935H1
+open Filter
 
 theorem OMA.solution : OMA.R_Erdos935_erdos_935_parts_i_R1_H2_R1.H1 := by
-  intro h ε hε ℓ hℓ
-  obtain ⟨m0, hm0⟩ := exists_nat_gt (1 / ε)
-  obtain ⟨N, hN⟩ := h (m0 + 1) (by omega) ℓ hℓ
-  refine Filter.eventually_atTop.mpr ⟨max N 1, fun n hn => ?_⟩
-  have hlt := OMAStepErdos935H1.root_lt _ n (m0 + 1) (by omega) (hN n (le_of_max_le_left hn))
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast le_of_max_le_right hn
-  have hm : (0 : ℝ) < ((m0 + 1 : ℕ) : ℝ) := by positivity
-  have hle : (2 : ℝ) + 1 / ((m0 + 1 : ℕ) : ℝ) ≤ 2 + ε := by
-    have : 1 / ((m0 + 1 : ℕ) : ℝ) < ε := by
-      rw [div_lt_iff₀ hm]
-      rw [div_lt_iff₀ hε] at hm0
+  intro bounds ε hε ℓ hℓ
+  obtain ⟨r, hr⟩ := exists_nat_gt (1 / ε)
+  have hrpos : (0 : ℝ) < r := (div_pos one_pos hε).trans hr
+  have hrnat : 1 ≤ r := by exact_mod_cast (show 0 < (r : ℝ) from hrpos)
+  have hscale : 1 < (r : ℝ) * ε := (div_lt_iff₀ hε).mp hr
+  obtain ⟨N, hN⟩ := bounds r hrnat ℓ hℓ
+  filter_upwards [eventually_ge_atTop (max N 1)] with n hn
+  let P := ∏ m ∈ Finset.Icc n (n + ℓ), Erdos367.B 2 m
+  change (P : ℝ) < (n : ℝ) ^ (2 + ε)
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast ((le_max_right N 1).trans hn)
+  have hbound : (P : ℝ)^r < (n : ℝ)^(2*r+1) := by
+    exact_mod_cast hN n ((le_max_left N 1).trans hn)
+  by_contra! h
+  have hle : (n : ℝ)^(2*r+1) ≤ (P : ℝ)^r := calc
+    (n : ℝ)^(2*r+1) = (n : ℝ) ^ (2*(r:ℝ)+1 : ℝ) := by
+      rw [← Real.rpow_natCast]
       push_cast
-      nlinarith
-    linarith
-  exact lt_of_lt_of_le hlt (Real.rpow_le_rpow_of_exponent_le hn1 hle)
+      rfl
+    _ ≤ (n : ℝ)^((2+ε)*(r:ℝ)) :=
+      Real.rpow_le_rpow_of_exponent_le hn1 (by nlinarith)
+    _ = ((n:ℝ)^(2+ε))^r := by rw [Real.rpow_mul (by positivity), Real.rpow_natCast]
+    _ ≤ (P:ℝ)^r := pow_le_pow_left₀ (Real.rpow_nonneg (by positivity) _) h _
+  exact hbound.not_ge hle

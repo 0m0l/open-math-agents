@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R1_H1_R4
-import Mathlib
 
 /-!
 # Proof of `Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R1.H1.R4.H1`
@@ -28,16 +27,14 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R1_H1
     dsimp only [inv] at hmul
     rw [inv_mul_cancel_right₀ hvu, inv_mul_cancel_right₀ hvu] at hmul
     exact sub_left_inj.mp hmul
-  let A' : Finset (ZMod p) := A.image f
-  refine ⟨A', Finset.card_image_of_injective A hf_inj,
+  refine ⟨A.image f, Finset.card_image_of_injective A hf_inj,
     Finset.mem_image.mpr ⟨u, hu, by simp [f]⟩,
     Finset.mem_image.mpr ⟨v, hv, by simp [f, inv, mul_inv_cancel₀ hvu]⟩, ?_⟩
   refine Finset.card_bij (fun (w : ZMod p × ZMod p) _ => (u + w.1 * (v - u), w.2 * (v - u)))
     ?_ ?_ ?_
   · intro w hw
-    have hall := (Finset.mem_filter.mp hw).2
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i => ?_⟩
-    obtain ⟨x, hxA, hfx⟩ := Finset.mem_image.mp (hall i)
+    obtain ⟨x, hxA, hfx⟩ := Finset.mem_image.mp ((Finset.mem_filter.mp hw).2 i)
     have hxe : x = u + (w.1 + (i.val : ZMod p) * w.2) * (v - u) := by
       have h1 : (x - u) * inv * (v - u) = (w.1 + (i.val : ZMod p) * w.2) * (v - u) :=
         congrArg (· * (v - u)) hfx
@@ -50,13 +47,10 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R1_H1
     rwa [hxeq]
   · rintro ⟨a1, d1⟩ _ ⟨a2, d2⟩ _ heq
     rcases Prod.mk.inj heq with ⟨ha, hd⟩
-    have ha' : a1 = a2 := mul_right_cancel₀ hvu (add_left_cancel ha)
-    have hd' : d1 = d2 := mul_right_cancel₀ hvu hd
-    exact Prod.ext ha' hd'
+    exact Prod.ext (mul_right_cancel₀ hvu (add_left_cancel ha)) (mul_right_cancel₀ hvu hd)
   · rintro ⟨a, d⟩ hw
-    have hall := (Finset.mem_filter.mp hw).2
     refine ⟨(f a, d * inv), Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i => ?_⟩, ?_⟩
-    · refine Finset.mem_image.mpr ⟨a + (i.val : ZMod p) * d, hall i, ?_⟩
+    · refine Finset.mem_image.mpr ⟨a + (i.val : ZMod p) * d, (Finset.mem_filter.mp hw).2 i, ?_⟩
       dsimp only [f]
       ring
     · apply Prod.ext

@@ -1,280 +1,236 @@
 import OMAStatements.S_mo_457138
 
-/-! Real-rootedness by a polynomial differential recurrence with a second variable.
-The weighted product rule recovers the stated binomial convolution.
-Strict half-plane preservation follows from the logarithmic derivative. -/
-open Polynomial
-namespace Ferroni
-
+-- Credit: @RoaringRagnar (first solve); this shorter version by @alan-phobos-claude.
+open Polynomial OMA.S_mo_457138
+namespace M457
 noncomputable section
-/-- Weighted differentiation of a polynomial in the auxiliary variable. -/
-def L (h w : ℂ) (f : ℂ[X]) : ℂ[X] :=
-  (1+C h*X-X^2)*derivative f - C w*X*f
 
-def jet (h w : ℂ) (f : ℂ[X]) : ℕ → ℂ[X]
-  | 0 => f
-  | n+1 => L h (w+n) (jet h w f n)
+def L (h w : ℂ) (f : ℂ[X]) := (1+C h*X-X^2)*derivative f-C w*X*f
 
-private lemma L_add (h w : ℂ) (f g : ℂ[X]) : L h w (f+g) = L h w f + L h w g := by
-  simp only [L,map_add]; ring
-
-private lemma L_const (h w a : ℂ) (f : ℂ[X]) : L h w (C a*f) = C a*L h w f := by
+lemma lc (h w a : ℂ) (f : ℂ[X]) : L h w (C a*f) = C a*L h w f := by
   simp only [L,derivative_mul,derivative_C,zero_mul,zero_add]; ring
 
-private lemma L_prod (h u v : ℂ) (f g : ℂ[X]) :
+lemma lp (h u v : ℂ) (f g : ℂ[X]) :
     L h (u+v) (f*g) = L h u f*g + f*L h v g := by
   simp only [L,derivative_mul,map_add]; ring
 
-private lemma L_sum {ι : Type*} (h w : ℂ) (s : Finset ι) (f : ι → ℂ[X]) :
-    L h w (∑ i ∈ s, f i) = ∑ i ∈ s, L h w (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [L]
-  | insert i s hi ih => simp [hi,L_add,ih]
+def J (h w : ℂ) : ℕ → ℂ[X]
+  | 0 => 1
+  | n+1 => L h (w+n) (J h w n)
 
-private lemma jet_shift (h w : ℂ) (f : ℂ[X]) (n : ℕ) :
-    jet h w f (n+1) = jet h (w+1) (L h w f) n := by
-  induction n with
-  | zero => simp [jet]
-  | succ n ih => rw [jet,ih,jet]; push_cast; congr 1; ring
+abbrev B (h : ℂ) := J h (-1)
+def b (h : ℂ) (n : ℕ) := (B h n).eval 0
 
-private lemma jet_const (h w a : ℂ) (f : ℂ[X]) (n : ℕ) :
-    jet h w (C a*f) n = C a*jet h w f n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [jet,ih,L_const,← jet]
+lemma bt (h : ℂ) : B h 2 = 1+C h*X-X^2 := by norm_num [B,J,L]
 
-private lemma jet_add (h w : ℂ) (f g : ℂ[X]) (n : ℕ) :
-    jet h w (f+g) n = jet h w f n + jet h w g n := by
+open Finset in
+lemma jp (h : ℂ) (n : ℕ) : J h (-2) n =
+    ∑ i ∈ range (n+1), n.choose i • (B h i * B h (n-i)) := by
   induction n with
-  | zero => rfl
-  | succ n ih => rw [jet,ih,L_add,← jet,← jet]
-
-private lemma jet_prod (h u v : ℂ) (f g : ℂ[X]) (n : ℕ) :
-    jet h (u+v) (f*g) n = ∑ j ∈ Finset.range (n+1),
-      C (n.choose j : ℂ)*jet h u f j * jet h v g (n-j) := by
-  induction n with
-  | zero => simp [jet]
+  | zero => simp [B,J]
   | succ n ih =>
-    rw [jet,ih,L_sum]
-    have step (j : ℕ) (hj : j ∈ Finset.range (n+1)) :
-        L h (u+v+n) (C (n.choose j : ℂ)*jet h u f j*jet h v g (n-j)) =
-          C (n.choose j : ℂ)*jet h u f (j+1)*jet h v g (n-j) +
-          C (n.choose j : ℂ)*jet h u f j*jet h v g (n+1-j) := by
-      have hj' : j≤n := by simpa using hj
-      have hw : u+v+(n:ℂ) = (u+j)+(v+((n-j:ℕ):ℂ)) := by rw [Nat.cast_sub hj']; ring
-      rw [mul_assoc,L_const,hw,L_prod]
-      rw [show n+1-j=(n-j)+1 by omega,jet,jet]; ring
-    rw [Finset.sum_congr rfl step,Finset.sum_add_distrib]
-    rw [Finset.sum_range_succ' (n := n+1) (f := fun j => C ((n+1).choose j : ℂ)*jet h u f j*jet h v g (n+1-j))]
-    simp only [Nat.choose_zero_right,Nat.cast_one,map_one,one_mul,Nat.sub_zero,Nat.add_sub_add_right]
-    simp_rw [Nat.choose_succ_succ,Nat.cast_add,map_add,add_mul,Finset.sum_add_distrib]
-    rw [Finset.sum_range_succ' (n:=n) (f := fun j => C (n.choose j : ℂ)*jet h u f j*jet h v g (n+1-j)),
-        Finset.sum_range_succ (n:=n) (f := fun j => C (n.choose (j+1) : ℂ)*jet h u f (j+1)*jet h v g (n-j))]
-    simp only [Nat.choose_succ_self,Nat.cast_zero,map_zero,zero_mul,add_zero,Nat.choose_zero_right,Nat.cast_one,map_one,one_mul,Nat.sub_zero,Nat.add_sub_add_right]
-    abel
+    let F : ℂ[X] →+ ℂ[X] :=
+      { toFun := L h (-2+(n:ℂ))
+        map_zero' := by simp [L]
+        map_add' := by intro f g; simp only [L,map_add]; ring }
+    change F (J h (-2) n) = _
+    rw [ih,map_sum,sum_choose_succ_nsmul (fun i j => B h i*B h j) n, ← sum_add_distrib]
+    apply sum_congr rfl
+    intro i hi
+    rw [map_nsmul, ← smul_add]
+    apply congrArg (fun z : ℂ[X] => n.choose i • z)
+    have e : i≤n := by simpa using hi
+    change L h (-2+(n:ℂ)) _ = _
+    rw [show (-2:ℂ)+n=((-1:ℂ)+i)+(-1+((n-i:ℕ):ℂ)) by rw [Nat.cast_sub e]; ring,
+      lp, show n+1-i=(n-i)+1 by omega]
+    exact add_comm _ _
 
-open OMA.S_mo_457138
-private def B (h : ℂ) (n : ℕ) := jet h (-1) 1 n
-private def b (h : ℂ) (n : ℕ) := (B h n).eval 0
+lemma sq (h : ℂ) (k : ℕ) : J h (-2) (k+3) = C (2*h)*B h (k+2) := by
+  induction k with
+  | zero =>
+    have e : J h (-2) 2 = C 2*(1+C h*X) := by
+      norm_num [J,L,derivative_mul,C_ofNat] <;> ring
+    change L h (-2+2) (J h (-2) 2) = C (2*h)*B h 2
+    rw [e,bt]
+    norm_num [L,derivative_mul,map_mul,C_ofNat] <;> ring
+  | succ k ih =>
+    change L h (-2+(k+3:ℕ)) (J h (-2) (k+3)) = C (2*h)*L h (-1+(k+2:ℕ)) _
+    rw [ih,lc,show (-2:ℂ)+(k+3:ℕ) = -1+(k+2:ℕ) by push_cast; ring]
 
-private lemma B_one (h : ℂ) : B h 1 = X := by simp [B,jet,L]
-private lemma B_two (h : ℂ) : B h 2 = 1+C h*X-X^2 := by
-  norm_num [B,jet,L]
-private lemma B_shift (h : ℂ) (n : ℕ) : B h (n+1) = jet h 0 X n := by
-  rw [B,jet_shift]; simp [L]
-private lemma jet_zero (h w : ℂ) (n : ℕ) : jet h w 0 n = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [jet,ih,L]
-private lemma jet_one (h : ℂ) (n : ℕ) : jet h 0 1 (n+1) = 0 := by
-  rw [jet_shift]; simp [L,jet_zero]
-
-private lemma square_jet (h : ℂ) (k : ℕ) :
-    jet h (-2) 1 (k+3) = C (2*h)*B h (k+2) := by
-  rw [jet_shift,jet_shift]
-  have hbase : L h (-2+1) (L h (-2) 1) = C 2*(1+C h*X) := by
-    norm_num [L,derivative_mul,Polynomial.C_ofNat]; ring
-  rw [hbase]; norm_num
-  rw [jet_const,jet_add,jet_one,jet_const,B_shift]; simp [mul_assoc]
-
-private def inner (n : ℕ) (v : ℕ → ℂ) := ∑ j : Fin n,
+def V (n : ℕ) (v : ℕ → ℂ) := ∑ j : Fin n,
   if 2 ≤ j.val ∧ j.val+2 ≤ n then (n.choose j.val : ℂ)*v j.val*v (n-j.val) else 0
 
-private lemma b_rec (h : ℂ) (k : ℕ) :
-    2*b h (k+3)+inner (k+3) (b h) = 2*h*b h (k+2) := by
+open Finset in
+lemma br (h : ℂ) (k : ℕ) :
+    2*b h (k+3)+V (k+3) (b h) = 2*h*b h (k+2) := by
   let n := k+3
-  have hjet := congrArg (Polynomial.eval 0) (jet_prod h (-1) (-1) 1 1 n)
-  simp only [show (-1:ℂ)+ -1 = -2 by norm_num,one_mul] at hjet
-  rw [show n=k+3 from rfl,square_jet] at hjet
-  simp only [eval_mul,eval_C,eval_finsetSum] at hjet
-  change 2*h*b h (k+2) = ∑ j ∈ Finset.range (n+1), (n.choose j : ℂ)*b h j*b h (n-j) at hjet
-  rw [Finset.sum_range_succ] at hjet
-  have hb0 : b h 0=1 := by simp [b,B,jet]
-  have hb1 : b h 1=0 := by simp [b,B_one]
-  simp only [Nat.choose_self,Nat.cast_one,one_mul,Nat.sub_self,hb0,mul_one] at hjet
-  have split (j : ℕ) (hj : j ∈ Finset.range n) :
+  have e := congrArg (eval 0) (jp h n)
+  rw [show n=k+3 from rfl,sq] at e
+  simp only [eval_finsetSum,nsmul_eq_mul,eval_mul,eval_natCast,eval_C,← mul_assoc] at e
+  change 2*h*b h (k+2) = ∑ j ∈ range (n+1), (n.choose j : ℂ)*b h j*b h (n-j) at e
+  rw [sum_range_succ] at e
+  have z : b h 0=1 := by simp [b,B,J]
+  have o : b h 1=0 := by simp [b,B,J,L]
+  simp only [Nat.choose_self,Nat.cast_one,one_mul,Nat.sub_self,z,mul_one] at e
+  have s (j : ℕ) (hj : j ∈ range n) :
       (n.choose j : ℂ)*b h j*b h (n-j) = (if j=0 then b h n else 0) +
       (if 2≤j ∧ j+2≤n then (n.choose j : ℂ)*b h j*b h (n-j) else 0) := by
-    have hj' := Finset.mem_range.mp hj
+    have := mem_range.mp hj
     split_ifs with hz ha ha
     · omega
-    · subst j; simp [hb0]
+    · subst j; simp [z]
     · simp
-    · rcases (show j=1 ∨ n-j=1 by omega) with hh|hh <;> simp [hh,hb1]
-  rw [Finset.sum_congr rfl split,Finset.sum_add_distrib] at hjet
-  simp only [Finset.sum_ite_eq',Finset.mem_range,show 0<n by dsimp [n]; omega,if_true] at hjet
-  unfold inner
+    · rcases (show j=1 ∨ n-j=1 by omega) with hh|hh <;> simp [hh,o]
+  rw [sum_congr rfl s,sum_add_distrib] at e
+  simp only [sum_ite_eq',mem_range,show 0<n by dsimp [n]; omega,if_true] at e
+  unfold V
   rw [Fin.sum_univ_eq_sum_range (fun j : ℕ => if 2≤j ∧ j+2≤n then (n.choose j:ℂ)*b h j*b h (n-j) else 0)]
   change 2*b h n + _ = _
-  linear_combination -hjet
+  linear_combination -e
 
-private def ev (t : ℂ) (n : ℕ) := (p n).eval₂ (algebraMap ℝ ℂ) t
+def E (t : ℂ) (n : ℕ) := (p n).eval₂ (algebraMap ℝ ℂ) t
 
-private lemma ev_rec (t : ℂ) (n : ℕ) (hn : 3 ≤ n) :
-    ev t n = ev t (n-1) + (t/2)*inner n (ev t) := by
-  unfold ev; conv_lhs => rw [p, dif_neg (by omega)]
-  simp only [eval₂_add,eval₂_mul,eval₂_C,eval₂_X,eval₂_finsetSum,inner]
+lemma er (t : ℂ) (n : ℕ) (hn : 3 ≤ n) :
+    E t n = E t (n-1) + (t/2)*V n (E t) := by
+  unfold E; conv_lhs => rw [p, dif_neg (by omega)]
+  simp only [eval₂_add,eval₂_mul,eval₂_C,eval₂_X,eval₂_finsetSum,V]
   simp [apply_ite,eval₂_mul] <;> first | left; ring | ring
 
-private lemma L_degree_pos (h : ℂ) (k : ℕ) {f : ℂ[X]} (hd : 0 < f.natDegree) :
-    0 < (L h k f).natDegree := by
-  obtain ⟨d,hd'⟩ := Nat.exists_eq_succ_of_ne_zero hd.ne'
-  change f.natDegree = d+1 at hd'
-  have h0 : f.coeff (d+1) ≠ 0 := by rw [← hd']; exact leadingCoeff_ne_zero.mpr (by rintro rfl; simp at hd)
-  have hh : f.derivative.natDegree < d+1 := by rw [← hd']; exact natDegree_derivative_lt (by omega)
-  have he : L h k f = f.derivative + C h*(f.derivative*X) - f.derivative*X^2 - C (k:ℂ)*(f*X) := by unfold L; ring
-  have hc : (L h k f).coeff (d+2) = -((d:ℂ)+1+k)*f.coeff (d+1) := by
-    rw [he]; simp only [coeff_sub,coeff_add,coeff_C_mul,coeff_mul_X,coeff_mul_X_pow,coeff_eq_zero_of_natDegree_lt (show f.derivative.natDegree < d+2 by omega),coeff_eq_zero_of_natDegree_lt hh,coeff_derivative]; push_cast; ring
-  have hn : (L h k f).coeff (d+2) ≠ 0 := by rw [hc]; apply mul_ne_zero _ h0; apply neg_ne_zero.mpr; exact_mod_cast (show d+1+k ≠ 0 by omega)
-  have := le_natDegree_of_ne_zero hn; omega
+open Complex
+def S (f : ℂ[X]) := ∀ x : ℂ, 0≤x.im → f.eval x ≠ 0
 
-private lemma log_im_neg {f : ℂ[X]} (hd : 0<f.natDegree)
-    (hs : ∀ x : ℂ, 0≤x.im → f.eval x ≠ 0) {x : ℂ} (hx : 0≤x.im) :
+lemma lg {f : ℂ[X]} (hd : 0<f.natDegree) (hs : S f) {x : ℂ} (hx : 0≤x.im) :
     (f.derivative.eval x / f.eval x).im < 0 := by
   rw [(IsAlgClosed.splits f).eval_derivative_div_eval_of_ne_zero (hs x hx)]
   have hr : f.roots ≠ 0 := (IsAlgClosed.splits f).roots_ne_zero (by simpa using hd.ne')
-  have hterm (v : ℂ) (hv : v ∈ f.roots) : (1 / (x-v)).im < 0 := by
+  have ht (v : ℂ) (hv : v ∈ f.roots) : (1 / (x-v)).im < 0 := by
     have hv' : v.im < 0 := by
       by_contra! hh; exact hs v hh (isRoot_of_mem_roots hv)
-    have hpos : 0 < (x-v).im := by simpa using sub_pos.mpr (lt_of_lt_of_le hv' hx)
-    have hn : x-v ≠ 0 := by rintro h; simp [h] at hpos
-    rw [one_div,Complex.inv_im]; exact div_neg_of_neg_of_pos (neg_neg_of_pos hpos) (Complex.normSq_pos.mpr hn)
-  generalize heq : f.roots = s at hr hterm ⊢
-  clear heq
+    have hp : 0 < (x-v).im := by simpa using sub_pos.mpr (lt_of_lt_of_le hv' hx)
+    have hn : x-v ≠ 0 := by rintro h; simp [h] at hp
+    rw [one_div,inv_im]; exact div_neg_of_neg_of_pos (neg_neg_of_pos hp) (normSq_pos.mpr hn)
+  generalize e : f.roots = s at hr ht ⊢
+  clear e
   induction s using Multiset.induction with
   | empty => contradiction
   | cons v s ih =>
-    rw [Multiset.map_cons,Multiset.sum_cons,Complex.add_im]
-    have hv := hterm v (Multiset.mem_cons_self _ _)
+    rw [Multiset.map_cons,Multiset.sum_cons,add_im]
+    have hv := ht v (Multiset.mem_cons_self _ _)
     by_cases h : s=0
     · simpa [h] using hv
-    · have ht := ih h (fun z hz => hterm z (Multiset.mem_cons_of_mem hz)); linarith
+    · have := ih h (fun z hz => ht z (Multiset.mem_cons_of_mem hz)); linarith
 
-private lemma L_stable (h : ℂ) (hh : h.im < 0) (k : ℕ) (hk : 0<k)
-    {f : ℂ[X]} (hd : 0<f.natDegree) (hs : ∀ x : ℂ, 0 ≤ x.im → f.eval x ≠ 0)
-    (x : ℂ) (hx : 0 ≤ x.im) : (L h k f).eval x ≠ 0 := by
-  intro he
-  have hl := log_im_neg hd hs hx
+lemma ng {x h : ℂ} (hh : h.im<0) (hx : 0≤x.im) : (x⁻¹+h-x).im<0 := by
+  change x⁻¹.im+h.im-x.im<0
+  rw [inv_im]
+  have := div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hx) (normSq_nonneg x)
+  linarith
+
+lemma st (h : ℂ) (hh : h.im < 0) (k : ℕ) (hk : 0<k)
+    {f : ℂ[X]} (hd : 0<f.natDegree) (hs : S f) : S (L h k f) := by
+  intro x hx he
+  have hl := lg hd hs hx
   simp only [L,eval_sub,eval_mul,eval_add,eval_one,eval_C,eval_X,eval_pow] at he
   by_cases hx0 : x=0
   · subst x; simp at he; simp [he] at hl
-  let b : ℂ := x⁻¹+h-x
-  have hb : b.im < 0 := by
-    change x⁻¹.im + h.im - x.im < 0; rw [Complex.inv_im]
-    have := div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hx) (Complex.normSq_nonneg x); linarith
+  let b := x⁻¹+h-x
+  have hb : b.im < 0 := ng hh hx
   have hb0 : b≠0 := by rintro e; simp [e] at hb
   have hv : x*b=1+h*x-x^2 := by dsimp [b]; field_simp
-  have hh' : f.derivative.eval x / f.eval x = (k:ℂ)/b := by
+  have e : f.derivative.eval x / f.eval x = (k:ℂ)/b := by
     apply (div_eq_div_iff (hs x hx) hb0).mpr
     apply mul_left_cancel₀ hx0
     linear_combination (norm := ring_nf) he + (f.derivative.eval x)*hv
-  have hpos : 0 < ((k:ℂ)/b).im := by
-    rw [div_eq_mul_inv,Complex.mul_im,Complex.inv_im]; simp only [Complex.natCast_re,Complex.natCast_im,zero_mul,add_zero]
-    exact mul_pos (by exact_mod_cast hk) (div_pos (neg_pos.mpr hb) (Complex.normSq_pos.mpr hb0))
-  rw [hh'] at hl; linarith
+  have hp : 0 < ((k:ℂ)/b).im := by
+    rw [div_eq_mul_inv,mul_im,inv_im]; simp only [natCast_re,natCast_im,zero_mul,add_zero]
+    exact mul_pos (by exact_mod_cast hk) (div_pos (neg_pos.mpr hb) (normSq_pos.mpr hb0))
+  rw [e] at hl; linarith
 
-private lemma all_stable (h : ℂ) (hh : h.im < 0) (k : ℕ) :
-    0 < (B h (k+2)).natDegree ∧ ∀ x : ℂ, 0≤x.im → (B h (k+2)).eval x ≠ 0 := by
+lemma ast (h : ℂ) (hh : h.im < 0) (k : ℕ) :
+    B h 2 ∣ B h (k+2) ∧ S (B h (k+2)) := by
   induction k with
   | zero =>
-    rw [Nat.zero_add,B_two]
-    constructor
-    · have hc : ((1+C h*X-X^2 : ℂ[X]).coeff 2) ≠ 0 := by simp [coeff_sub,coeff_add,coeff_one]
-      have := le_natDegree_of_ne_zero hc; omega
-    · intro x hx he
-      simp only [eval_sub,eval_add,eval_one,eval_mul,eval_C,eval_X,eval_pow] at he
-      have hx0 : x≠0 := by rintro rfl; simp at he
-      have hz : x⁻¹+h-x=0 := by field_simp; linear_combination he
-      have hi := congrArg Complex.im hz
-      simp only [Complex.sub_im,Complex.add_im,Complex.inv_im,Complex.zero_im] at hi
-      have := div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hx) (Complex.normSq_nonneg x); linarith
+    refine ⟨dvd_rfl, ?_⟩
+    change S (B h 2)
+    rw [bt]
+    intro x hx he
+    simp only [eval_sub,eval_add,eval_one,eval_mul,eval_C,eval_X,eval_pow] at he
+    have hx0 : x≠0 := by rintro rfl; simp at he
+    have hz : x⁻¹+h-x=0 := by field_simp; linear_combination he
+    simpa [hz] using ng hh hx
   | succ k ih =>
-    change 0 < (L h (-1+(k+2:ℕ)) (B h (k+2))).natDegree ∧ _
-    have hw : (-1:ℂ)+(k+2:ℕ)=(k+1:ℕ) := by push_cast; ring
-    change _ ∧ ∀ x : ℂ, 0≤x.im → (L h (-1+(k+2:ℕ)) (B h (k+2))).eval x ≠ 0
-    rw [hw]; exact ⟨L_degree_pos h _ ih.1, L_stable h hh _ (by omega) ih.1 ih.2⟩
+    change B h 2 ∣ L h (-1+(k+2:ℕ)) (B h (k+2)) ∧ S (L h (-1+(k+2:ℕ)) _)
+    rw [show (-1:ℂ)+(k+2:ℕ)=(k+1:ℕ) by push_cast; ring]
+    constructor
+    · unfold L; rw [← bt h]
+      exact dvd_sub ⟨_,rfl⟩ (dvd_mul_of_dvd_right ih.1 _)
+    · refine st h hh (k+1) (by omega) ?_ ih.2
+      have u := natDegree_le_of_dvd ih.1 (by intro e; simpa [e] using ih.2 0 (by simp))
+      rw [bt] at u
+      have hc : ((1+C h*X-X^2 : ℂ[X]).coeff 2) ≠ 0 := by simp [coeff_sub,coeff_add,coeff_one]
+      exact lt_of_lt_of_le (by norm_num) ((le_natDegree_of_ne_zero hc).trans u)
 
-private lemma scale (h t : ℂ) (ht : t*h^2 = -1) (n : ℕ) (hn : 2≤n) :
-    h^n*ev t n = h^2*b h n := by
+lemma sc (h t : ℂ) (ht : t*h^2 = -1) (n : ℕ) (hn : 2≤n) :
+    h^n*E t n = h^2*b h n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     rcases n with _|n; · omega
     rcases n with _|n; · omega
     rcases n with _|k
-    · simp [ev,p,b,B_two]
+    · simp [E,p,b,bt]
     let n := k+3
-    change h^n*ev t n = h^2*b h n
-    have hsum : h^n * inner n (ev t) = h^4 * inner n (b h) := by
-      unfold inner; rw [Finset.mul_sum,Finset.mul_sum]
+    change h^n*E t n = h^2*b h n
+    have s : h^n * V n (E t) = h^4 * V n (b h) := by
+      unfold V; rw [Finset.mul_sum,Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro j _; split_ifs with hj
-      · have hsub : j.val+(n-j.val)=n := by omega
+      · have d : j.val+(n-j.val)=n := by omega
         calc
-          _ = (n.choose j.val:ℂ)*(h^j.val*ev t j.val)*(h^(n-j.val)*ev t (n-j.val)) := by rw [show h^n=h^j.val*h^(n-j.val) by rw [← pow_add,hsub]]; ring
-          _ = _ := by rw [ih j.val (by change _<n; omega) hj.1,ih (n-j.val) (by change _<n; omega) (by omega)]; ring
+          _ = (n.choose j.val:ℂ)*(h^j.val*E t j.val)*(h^(n-j.val)*E t (n-j.val)) := by
+            rw [show h^n=h^j.val*h^(n-j.val) by rw [← pow_add,d]]; ring
+          _ = _ := by
+            rw [ih j.val (by change _<n; omega) hj.1,ih (n-j.val) (by change _<n; omega) (by omega)]; ring
       · ring
-    have hprev := ih (k+2) (by omega) (by omega)
-    have hpow : h^n = h*h^(k+2) := pow_succ' h _
-    have hp : h^n * ev t (n-1) = h^3*b h (k+2) := by
-      rw [show n-1=k+2 from rfl,hpow, mul_assoc,hprev]; ring
-    have hb := b_rec h k
-    change 2*b h n + inner n (b h) = 2*h*b h (k+2) at hb
-    rw [ev_rec t n (by dsimp [n]; omega),mul_add,hp,show h^n*(t/2*inner n (ev t)) = t/2*(h^n*inner n (ev t)) by ring,hsum]
-    linear_combination (norm := ring_nf) -(h^2/2)*hb + (h^2*inner n (b h)/2)*ht
+    have prev := ih (k+2) (by omega) (by omega)
+    have hp : h^n * E t (n-1) = h^3*b h (k+2) := by
+      rw [show n-1=k+2 from rfl,show h^n = h*h^(k+2) from pow_succ' h _,mul_assoc,prev]; ring
+    have hb := br h k
+    change 2*b h n + V n (b h) = 2*h*b h (k+2) at hb
+    rw [er t n (by dsimp [n]; omega),mul_add,hp,show h^n*(t/2*V n (E t)) = t/2*(h^n*V n (E t)) by ring,s]
+    linear_combination (norm := ring_nf) -(h^2/2)*hb + (h^2*V n (b h)/2)*ht
 
-private lemma lower_param {t : ℂ} (ht : t.im ≠ 0) : ∃ h : ℂ, h.im < 0 ∧ t*h^2 = -1 := by
+lemma par {t : ℂ} (ht : t.im ≠ 0) : ∃ h : ℂ, h.im < 0 ∧ t*h^2 = -1 := by
   have ht0 : t≠0 := by rintro rfl; simp at ht
   obtain ⟨v,hv⟩ := IsAlgClosed.exists_pow_nat_eq (-(t⁻¹)) (by decide : 0 < 2)
-  have hvim : v.im ≠ 0 := by
+  have hi : v.im ≠ 0 := by
     intro e
-    have hvi := congrArg Complex.im hv
-    simp only [pow_two,Complex.mul_im,e,mul_zero,zero_mul,add_zero,Complex.neg_im,Complex.inv_im] at hvi
-    have hn := Complex.normSq_pos.mpr ht0
-    apply ht; field_simp at hvi; linarith
+    have q := congrArg Complex.im hv
+    simp only [pow_two,mul_im,e,mul_zero,zero_mul,add_zero,neg_im,inv_im] at q
+    have := normSq_pos.mpr ht0
+    apply ht; field_simp at q; linarith
   have he : t*v^2 = -1 := by rw [hv]; simp [ht0]
-  rcases lt_or_gt_of_ne hvim with hl|hg
+  rcases lt_or_gt_of_ne hi with hl|hg
   · exact ⟨v,hl,he⟩
   · exact ⟨-v,by simpa, by simpa using he⟩
 
 end
-end Ferroni
-open Ferroni OMA.S_mo_457138 Polynomial
+end M457
+open M457
 
 theorem OMA.solution : type_of% @OMA.S_mo_457138.main := by
   intro n hn
   by_cases he : n=1
   · subst n; simp [p]
   obtain ⟨k,hk⟩ : ∃ k, n=k+2 := ⟨n-2,by omega⟩
-  apply Polynomial.splits_iff_card_roots.mp
-  apply Polynomial.Splits.of_splits_map (algebraMap ℝ ℂ) (IsAlgClosed.splits _)
+  apply splits_iff_card_roots.mp
+  apply Splits.of_splits_map (algebraMap ℝ ℂ) (IsAlgClosed.splits _)
   intro t ht
-  have ez : ev t n = 0 := by simpa only [ev,← Polynomial.eval_map,Polynomial.IsRoot] using (Polynomial.isRoot_of_mem_roots ht)
+  have ez : E t n = 0 := by simpa only [E,← eval_map,IsRoot] using (isRoot_of_mem_roots ht)
   by_cases hr : t.im=0
   · exact ⟨t.re,Complex.ext (by simp) (by simpa using hr.symm)⟩
-  obtain ⟨h,hh,heq⟩ := lower_param hr
+  obtain ⟨h,hh,eq⟩ := par hr
   have h0 : h≠0 := by rintro rfl; simp at hh
-  have hs := scale h t heq n (by omega)
+  have hs := sc h t eq n (by omega)
   rw [ez,mul_zero] at hs
-  have hb := (all_stable h hh k).2 0 (by simp)
+  have hb := (ast h hh k).2 0 (by simp)
   exact False.elim ((mul_ne_zero (pow_ne_zero _ h0) (by simpa only [hk,b] using hb : b h n ≠ 0)) hs.symm)

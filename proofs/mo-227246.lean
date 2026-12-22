@@ -1,121 +1,96 @@
 import OMAStatements.S_mo_227246
-import Mathlib
 
-private lemma no_many_equal_cols {m r : ℕ} {A : Matrix (Fin m) (Fin m) ℝ}
-    (hr : 0 < r) (hm : 3 * r + 4 ≤ m)
-    (hdist : OMA.S_mo_227246.DistinctFrom A r)
-    {a b : Fin m} (ha : a.1 < 3) (hb : b.1 < 3) (hab : a ≠ b)
-    (hcard : r ≤ (Finset.univ.filter fun c : Fin m => A a c = A b c).card) : False := by
-  let S : Finset (Fin m) := Finset.univ.filter fun c : Fin m => A a c = A b c
-  have hrS : r ≤ S.card := hcard
-  let embLE : Fin r ↪o Fin S.card :=
-    OrderEmbedding.ofStrictMono (Fin.castLE hrS) (fun _ _ h => h)
-  let j : Fin r ↪o Fin m := embLE.trans (S.orderEmbOfFin rfl)
-  have hj : ∀ t : Fin r, A a (j t) = A b (j t) := by
-    intro t
-    have hmem : j t ∈ S := Finset.orderEmbOfFin_mem S rfl (embLE t)
-    exact (Finset.mem_filter.mp hmem).2
-  let i : Fin r ↪o Fin m := OrderEmbedding.ofStrictMono
-    (fun k => if k.1 = 0 then a else ⟨k.1 + 2, by omega⟩)
-    (by
-      intro k₁ k₂ hk
-      have hk' : k₁.1 < k₂.1 := hk
-      dsimp only
-      split_ifs with h1 h2 h2
-      · omega
-      · exact Fin.lt_def.mpr (by dsimp only; omega)
-      · omega
-      · exact Fin.lt_def.mpr (by dsimp only; omega))
-  let i' : Fin r ↪o Fin m := OrderEmbedding.ofStrictMono
-    (fun k => if k.1 = 0 then b else ⟨k.1 + 2, by omega⟩)
-    (by
-      intro k₁ k₂ hk
-      have hk' : k₁.1 < k₂.1 := hk
-      dsimp only
-      split_ifs with h1 h2 h2
-      · omega
-      · exact Fin.lt_def.mpr (by dsimp only; omega)
-      · omega
-      · exact Fin.lt_def.mpr (by dsimp only; omega))
-  have hsub : A.submatrix i j = A.submatrix i' j := by
-    ext k t
-    change A (if k.1 = 0 then a else ⟨k.1 + 2, by omega⟩) (j t) =
-      A (if k.1 = 0 then b else ⟨k.1 + 2, by omega⟩) (j t)
-    split_ifs
-    · exact hj t
-    · rfl
-  have hii' : i = i' := (hdist r le_rfl i j i' j hsub).1
-  have h0 : a = b := congrArg (fun f : Fin r ↪o Fin m => f ⟨0, hr⟩) hii'
-  exact hab h0
+open OMA.S_mo_227246
 
-private lemma part1 (m r : ℕ) (A : Matrix (Fin m) (Fin m) ℝ)
-    (hr : 0 < r) (hbin : OMA.S_mo_227246.Binary A)
-    (hdist : OMA.S_mo_227246.DistinctFrom A r) : m ≤ 3 * r + 3 := by
-  by_contra hle
-  have hm : 3 * r + 4 ≤ m := by omega
-  let r0 : Fin m := ⟨0, by omega⟩
-  let r1 : Fin m := ⟨1, by omega⟩
-  let r2 : Fin m := ⟨2, by omega⟩
-  let S01 : Finset (Fin m) := Finset.univ.filter fun c => A r0 c = A r1 c
-  let S12 : Finset (Fin m) := Finset.univ.filter fun c => A r1 c = A r2 c
-  let S02 : Finset (Fin m) := Finset.univ.filter fun c => A r0 c = A r2 c
-  have hcov : (Finset.univ : Finset (Fin m)) ⊆ (S01 ∪ S12) ∪ S02 := by
-    intro c _
-    simp only [Finset.mem_union, S01, S12, S02, Finset.mem_filter, Finset.mem_univ, true_and]
-    rcases hbin r0 c with h0 | h0 <;>
-      rcases hbin r1 c with h1 | h1 <;>
-      rcases hbin r2 c with h2 | h2
-    · exact Or.inl (Or.inl (h0.trans h1.symm))
-    · exact Or.inl (Or.inl (h0.trans h1.symm))
-    · exact Or.inr (h0.trans h2.symm)
-    · exact Or.inl (Or.inr (h1.trans h2.symm))
-    · exact Or.inl (Or.inr (h1.trans h2.symm))
-    · exact Or.inr (h0.trans h2.symm)
-    · exact Or.inl (Or.inl (h0.trans h1.symm))
-    · exact Or.inl (Or.inl (h0.trans h1.symm))
-  have hcard_le : m ≤ S01.card + S12.card + S02.card := by
-    calc m = (Finset.univ : Finset (Fin m)).card := by simp
-      _ ≤ ((S01 ∪ S12) ∪ S02).card := Finset.card_le_card hcov
-      _ ≤ (S01 ∪ S12).card + S02.card := Finset.card_union_le _ _
-      _ ≤ S01.card + S12.card + S02.card := Nat.add_le_add_right (Finset.card_union_le _ _) _
-  by_cases h01 : r ≤ S01.card
-  · exact no_many_equal_cols hr hm hdist (by dsimp [r0]; omega) (by dsimp [r1]; omega)
-      (by intro h; have := congrArg Fin.val h; dsimp [r0, r1] at this; omega) h01
-  · by_cases h12 : r ≤ S12.card
-    · exact no_many_equal_cols hr hm hdist (by dsimp [r1]; omega) (by dsimp [r2]; omega)
-        (by intro h; have := congrArg Fin.val h; dsimp [r1, r2] at this; omega) h12
-    · have h02 : r ≤ S02.card := by omega
-      exact no_many_equal_cols hr hm hdist (by dsimp [r0]; omega) (by dsimp [r2]; omega)
-        (by intro h; have := congrArg Fin.val h; dsimp [r0, r2] at this; omega) h02
+/-- Place one of the first three rows before a common suffix of rows. -/
+private def rowsWithFirst {m r : ℕ} (a : Fin m) (ha : a.val < 3)
+    (hm : r + 2 ≤ m) : Fin r ↪o Fin m := by
+  let f (i : Fin r) : Fin m :=
+    ⟨if i.val = 0 then a.val else i.val + 2, by
+      have := a.isLt
+      have := i.isLt
+      split <;> omega⟩
+  refine OrderEmbedding.ofStrictMono f ?_
+  intro i j hij
+  have hij' : i.val < j.val := hij
+  have hj : j.val ≠ 0 := by omega
+  change (if i.val = 0 then a.val else i.val + 2) <
+    (if j.val = 0 then a.val else j.val + 2)
+  by_cases hi : i.val = 0 <;> simp only [hi, hj, if_true, if_false] <;> omega
 
-private lemma part2 (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1) :
-    ∀ᶠ n : ℕ in Filter.atTop,
-      ¬ ∃ (m : ℕ) (A : Matrix (Fin m) (Fin m) ℝ),
-        A.rank = n ∧ OMA.S_mo_227246.Binary A ∧ OMA.S_mo_227246.DistinctFrom A ⌈(n : ℝ) ^ γ⌉₊ := by
-  have htend : Filter.Tendsto (fun n : ℕ => (n : ℝ) ^ (1 - γ)) Filter.atTop Filter.atTop :=
-    (tendsto_rpow_atTop (by linarith : 0 < 1 - γ)).comp tendsto_natCast_atTop_atTop
-  have hev1 : ∀ᶠ n : ℕ in Filter.atTop, (9 : ℝ) < (n : ℝ) ^ (1 - γ) :=
-    htend.eventually (Filter.eventually_gt_atTop 9)
-  have hev2 : ∀ᶠ n : ℕ in Filter.atTop, 1 ≤ n := Filter.eventually_ge_atTop 1
-  filter_upwards [hev1, hev2] with n hn9 hn1
-  rintro ⟨m, A, hrank, hbin, hdist⟩
-  have hrank_le : A.rank ≤ m := by
-    simpa [Fintype.card_fin] using A.rank_le_card_height
-  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-  have hrpow_pos : (0 : ℝ) < (n : ℝ) ^ γ := Real.rpow_pos_of_pos hn_pos γ
-  have hr_pos : 0 < ⌈(n : ℝ) ^ γ⌉₊ := Nat.ceil_pos.mpr hrpow_pos
-  have hm_le : m ≤ 3 * ⌈(n : ℝ) ^ γ⌉₊ + 3 := part1 m ⌈(n : ℝ) ^ γ⌉₊ A hr_pos hbin hdist
-  have hn_le : n ≤ 3 * ⌈(n : ℝ) ^ γ⌉₊ + 3 := by omega
-  have hn_real : (n : ℝ) ≤ 3 * (⌈(n : ℝ) ^ γ⌉₊ : ℝ) + 3 := by exact_mod_cast hn_le
-  have hceil_lt : (⌈(n : ℝ) ^ γ⌉₊ : ℝ) < (n : ℝ) ^ γ + 1 := Nat.ceil_lt_add_one hrpow_pos.le
-  have h1_le_n : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
-  have h1_le_rpow : (1 : ℝ) ≤ (n : ℝ) ^ γ := Real.one_le_rpow h1_le_n hγ0.le
-  have hlt1 : (n : ℝ) < 9 * (n : ℝ) ^ γ := by linarith
-  have hlt2 : 9 * (n : ℝ) ^ γ < (n : ℝ) ^ (1 - γ) * (n : ℝ) ^ γ :=
-    mul_lt_mul_of_pos_right hn9 hrpow_pos
-  have hprod : (n : ℝ) ^ (1 - γ) * (n : ℝ) ^ γ = (n : ℝ) := by
-    rw [← Real.rpow_add hn_pos, sub_add_cancel, Real.rpow_one]
+/-- If two of the first three rows agree on `r` columns, either row can be prepended
+to the same `r - 1` later rows to produce the same square submatrix. -/
+private lemma card_agreeing_lt {m r : ℕ} {A : Matrix (Fin m) (Fin m) ℝ}
+    (hd : DistinctFrom A r) (hr : 0 < r) (hm : r + 2 ≤ m)
+    {a b : Fin m} (ha : a.val < 3) (hb : b.val < 3) (hab : a ≠ b) :
+    (Finset.univ.filter fun j => A a j = A b j).card < r := by
+  classical
+  by_contra! h
+  let cols := (Finset.univ.filter fun j => A a j = A b j).orderEmbOfCardLe h
+  have hagree (j : Fin r) : A a (cols j) = A b (cols j) :=
+    (Finset.mem_filter.mp (Finset.orderEmbOfCardLe_mem _ h j)).2
+  have hsub : A.submatrix (rowsWithFirst a ha hm) cols =
+      A.submatrix (rowsWithFirst b hb hm) cols := by
+    ext i j
+    change A ⟨if i.val = 0 then a.val else i.val + 2, _⟩ (cols j) =
+      A ⟨if i.val = 0 then b.val else i.val + 2, _⟩ (cols j)
+    by_cases hi : i.val = 0
+    · simpa only [hi, if_true] using hagree j
+    · simp only [hi, if_false]
+  have hrows := (hd r le_rfl _ _ _ _ hsub).1
+  apply hab
+  have hfirst := congrArg (fun e : Fin r ↪o Fin m => e ⟨0, hr⟩) hrows
+  exact hfirst
+
+private lemma side_bound (m r : ℕ) (A : Matrix (Fin m) (Fin m) ℝ)
+    (hr : 0 < r) (hBinary : Binary A) (hd : DistinctFrom A r) : m ≤ 3 * r + 3 := by
+  classical
+  by_contra! hm
+  let a : Fin m := ⟨0, by omega⟩
+  let b : Fin m := ⟨1, by omega⟩
+  let c : Fin m := ⟨2, by omega⟩
+  let agree (u v : Fin m) := Finset.univ.filter fun j => A u j = A v j
+  -- In each column at least two of the three entries agree.
+  have hcover : agree a b ∪ agree a c ∪ agree b c = Finset.univ := by
+    apply Finset.eq_univ_of_forall
+    intro j
+    simp only [agree, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    rcases hBinary a j with ha | ha <;> rcases hBinary b j with hb | hb <;>
+      rcases hBinary c j with hc | hc <;> simp [ha, hb, hc]
+  have hsize : r + 2 ≤ m := by omega
+  have hab : (agree a b).card < r :=
+    card_agreeing_lt hd hr hsize (by simp [a]) (by simp [b]) (by simp [a, b, Fin.ext_iff])
+  have hac : (agree a c).card < r :=
+    card_agreeing_lt hd hr hsize (by simp [a]) (by simp [c]) (by simp [a, c, Fin.ext_iff])
+  have hbc : (agree b c).card < r :=
+    card_agreeing_lt hd hr hsize (by simp [b]) (by simp [c]) (by simp [b, c, Fin.ext_iff])
+  have hsum : m ≤ (agree a b).card + (agree a c).card + (agree b c).card := calc
+    m = (agree a b ∪ agree a c ∪ agree b c).card := by simp [hcover]
+    _ ≤ (agree a b ∪ agree a c).card + (agree b c).card := Finset.card_union_le _ _
+    _ ≤ _ := Nat.add_le_add_right (Finset.card_union_le _ _) _
+  omega
+
+open Filter in
+theorem OMA.solution : type_of% @OMA.S_mo_227246.main := by
+  refine ⟨side_bound, ?_⟩
+  intro γ hγ hγ₁
+  -- The ratio of the rank to the unrounded size threshold tends to infinity.
+  have hgrowth : Tendsto (fun n : ℕ => (n : ℝ) ^ (1 - γ)) atTop atTop :=
+    (tendsto_rpow_atTop (sub_pos.mpr hγ₁)).comp tendsto_natCast_atTop_atTop
+  filter_upwards [eventually_ge_atTop (1 : ℕ), hgrowth.eventually_ge_atTop (9 : ℝ)]
+    with n hn hpow
+  have hn₁ : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn₀ : (0 : ℝ) < n := by linarith
+  have hγpow : 1 ≤ (n : ℝ) ^ γ := Real.one_le_rpow hn₁ hγ.le
+  have hfactor : (n : ℝ) ^ (1 - γ) * (n : ℝ) ^ γ = n := by
+    rw [← Real.rpow_add hn₀, sub_add_cancel, Real.rpow_one]
+  have hlarge : 9 * (n : ℝ) ^ γ ≤ n := by
+    simpa only [hfactor] using mul_le_mul_of_nonneg_right hpow (by positivity : 0 ≤ (n : ℝ) ^ γ)
+  intro ⟨m, A, hrank, hBinary, hd⟩
+  have hceilpos : 0 < ⌈(n : ℝ) ^ γ⌉₊ := Nat.ceil_pos.mpr (Real.rpow_pos_of_pos hn₀ _)
+  have hceil := Nat.ceil_lt_add_one (Real.rpow_nonneg hn₀.le γ)
+  have hnm : n ≤ m := hrank ▸ A.rank_le_width
+  have hbound : n ≤ 3 * ⌈(n : ℝ) ^ γ⌉₊ + 3 :=
+    hnm.trans (side_bound _ _ A hceilpos hBinary hd)
+  have hbound' : (n : ℝ) ≤ 3 * (⌈(n : ℝ) ^ γ⌉₊ : ℝ) + 3 := by exact_mod_cast hbound
   linarith
-
-theorem OMA.solution : type_of% @OMA.S_mo_227246.main :=
-  ⟨part1, part2⟩

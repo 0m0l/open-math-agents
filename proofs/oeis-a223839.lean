@@ -484,22 +484,6 @@ theorem hrecV (n : ℕ) : ∑ j ∈ Finset.range (9), cc j * (a (0 + n + 1 + j) 
   have := rec_next okP nxP Tset hT 0 8 cc h0 s0 hs0 n
   simp only [a_eq]
   exact this
-theorem hrecA (k : ℕ) : (a (0 + k + 1 + 8) : ℚ) = (1 : ℚ) * a (0 + k + 1 + 1) + (-7 : ℚ) * a (0 + k + 1 + 2) + (21 : ℚ) * a (0 + k + 1 + 3) + (-35 : ℚ) * a (0 + k + 1 + 4) + (35 : ℚ) * a (0 + k + 1 + 5) + (-21 : ℚ) * a (0 + k + 1 + 6) + (7 : ℚ) * a (0 + k + 1 + 7) := by
-  have h := hrecV k
-  have e0 : cc 0 = 0 := rfl
-  have e1 : cc 1 = -1 := rfl
-  have e2 : cc 2 = 7 := rfl
-  have e3 : cc 3 = -21 := rfl
-  have e4 : cc 4 = 35 := rfl
-  have e5 : cc 5 = -35 := rfl
-  have e6 : cc 6 = 21 := rfl
-  have e7 : cc 7 = -7 := rfl
-  have e8 : cc 8 = 1 := rfl
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, e0, e1, e2, e3, e4, e5, e6, e7, e8] at h
-  have h' := congrArg (Int.cast : ℤ → ℚ) h
-  push_cast at h'
-  linarith
-theorem v0 : a 0 = 1 := by rw [a_eq]; decide +kernel
 theorem v1 : a 1 = 4 := by rw [a_eq]; decide +kernel
 theorem v2 : a 2 = 16 := by rw [a_eq]; decide +kernel
 theorem v3 : a 3 = 48 := by rw [a_eq]; decide +kernel
@@ -508,90 +492,31 @@ theorem v5 : a 5 = 255 := by rw [a_eq]; decide +kernel
 theorem v6 : a 6 = 503 := by rw [a_eq]; decide +kernel
 theorem v7 : a 7 = 926 := by rw [a_eq]; decide +kernel
 theorem v8 : a 8 = 1614 := by rw [a_eq]; decide +kernel
-theorem v9 : a 9 = 2690 := by rw [a_eq]; decide +kernel
-def Pq (x : ℚ) : ℚ := (2 : ℚ) + (-37/30 : ℚ) * x^1 + (1007/360 : ℚ) * x^2 + (11/48 : ℚ) * x^3 + (29/144 : ℚ) * x^4 + (1/240 : ℚ) * x^5 + (1/720 : ℚ) * x^6
-theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = Pq (n : ℚ) := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n < 9
-    · interval_cases n
-      · rw [v1]; norm_num [Pq]
-      · rw [v2]; norm_num [Pq]
-      · rw [v3]; norm_num [Pq]
-      · rw [v4]; norm_num [Pq]
-      · rw [v5]; norm_num [Pq]
-      · rw [v6]; norm_num [Pq]
-      · rw [v7]; norm_num [Pq]
-      · rw [v8]; norm_num [Pq]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 0 + k + 1 + 8 := ⟨n - 9, by omega⟩
-      rw [hrecA k]
-      rw [ih (0 + k + 1 + 1) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 2) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 3) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 4) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 5) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 6) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 7) (by omega) (by omega)]
-      push_cast
-      simp only [Pq]
-      ring
-noncomputable def bq (n : ℕ) : ℚ := if n = 0 then 0 else (a n : ℚ)
-theorem bq_closed (n : ℕ) (hn : 1 ≤ n) : bq n = Pq ((n : ℚ) + 0) := by
-  unfold bq
-  have := closed (n + 0) (by omega)
-  push_cast at this
-  first | (simp only [show n ≠ 0 by omega, if_false]; exact this) | exact this
-theorem hb_all : ∀ n, ∑ j ∈ Finset.range (8), ([(1 : ℚ), (-7 : ℚ), (21 : ℚ), (-35 : ℚ), (35 : ℚ), (-21 : ℚ), (7 : ℚ), (-1 : ℚ)] : List ℚ).getD j 0 * (if j ≤ n then bq (n - j) else 0) = if n ≤ 7 then ([(0 : ℚ), (4 : ℚ), (-12 : ℚ), (20 : ℚ), (-22 : ℚ), (17 : ℚ), (-8 : ℚ), (2 : ℚ)] : List ℚ).getD n 0 else 0 := by
-  intro n
-  by_cases hn : n ≤ 7
-  · interval_cases n <;> simp [Finset.sum_range_succ, bq, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9] <;> norm_num
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
-    rw [if_neg (by omega)]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-    have t0 : bq (k + 8 - 0) = Pq ((k : ℚ) + 8) := by
-      rw [bq_closed _ (by omega), show k + 8 - 0 = k + 8 by omega]; push_cast; ring_nf
-    have t1 : bq (k + 8 - 1) = Pq ((k : ℚ) + 7) := by
-      rw [bq_closed _ (by omega), show k + 8 - 1 = k + 7 by omega]; push_cast; ring_nf
-    have t2 : bq (k + 8 - 2) = Pq ((k : ℚ) + 6) := by
-      rw [bq_closed _ (by omega), show k + 8 - 2 = k + 6 by omega]; push_cast; ring_nf
-    have t3 : bq (k + 8 - 3) = Pq ((k : ℚ) + 5) := by
-      rw [bq_closed _ (by omega), show k + 8 - 3 = k + 5 by omega]; push_cast; ring_nf
-    have t4 : bq (k + 8 - 4) = Pq ((k : ℚ) + 4) := by
-      rw [bq_closed _ (by omega), show k + 8 - 4 = k + 4 by omega]; push_cast; ring_nf
-    have t5 : bq (k + 8 - 5) = Pq ((k : ℚ) + 3) := by
-      rw [bq_closed _ (by omega), show k + 8 - 5 = k + 3 by omega]; push_cast; ring_nf
-    have t6 : bq (k + 8 - 6) = Pq ((k : ℚ) + 2) := by
-      rw [bq_closed _ (by omega), show k + 8 - 6 = k + 2 by omega]; push_cast; ring_nf
-    have t7 : bq (k + 8 - 7) = Pq ((k : ℚ) + 1) := by
-      rw [bq_closed _ (by omega), show k + 8 - 7 = k + 1 by omega]; push_cast; ring_nf
-    rw [if_pos (show 0 ≤ k + 8 by omega), t0, if_pos (show 1 ≤ k + 8 by omega), t1, if_pos (show 2 ≤ k + 8 by omega), t2, if_pos (show 3 ≤ k + 8 by omega), t3, if_pos (show 4 ≤ k + 8 by omega), t4, if_pos (show 5 ≤ k + 8 by omega), t5, if_pos (show 6 ≤ k + 8 by omega), t6, if_pos (show 7 ≤ k + 8 by omega), t7]
-    simp only [List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Pq]
-    ring
-theorem recS (n : ℕ) (hn : 7 < n) : (a n : ℤ) = (7 : ℤ) * (a (n - 1) : ℤ) + (-21 : ℤ) * (a (n - 2) : ℤ) + (35 : ℤ) * (a (n - 3) : ℤ) + (-35 : ℤ) * (a (n - 4) : ℤ) + (21 : ℤ) * (a (n - 5) : ℤ) + (-7 : ℤ) * (a (n - 6) : ℤ) + (1 : ℤ) * (a (n - 7) : ℤ) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
-  have h0 := closed (k + 8) (by omega)
-  have e1 : k + 8 - 1 = k + 7 := by omega
-  have h1 := closed (k + 7) (by omega)
-  have e2 : k + 8 - 2 = k + 6 := by omega
-  have h2 := closed (k + 6) (by omega)
-  have e3 : k + 8 - 3 = k + 5 := by omega
-  have h3 := closed (k + 5) (by omega)
-  have e4 : k + 8 - 4 = k + 4 := by omega
-  have h4 := closed (k + 4) (by omega)
-  have e5 : k + 8 - 5 = k + 3 := by omega
-  have h5 := closed (k + 3) (by omega)
-  have e6 : k + 8 - 6 = k + 2 := by omega
-  have h6 := closed (k + 2) (by omega)
-  have e7 : k + 8 - 7 = k + 1 := by omega
-  have h7 := closed (k + 1) (by omega)
-  rw [e1, e2, e3, e4, e5, e6, e7]
-  have key : (a (k + 8) : ℚ) = (7 : ℚ) * (a (k + 7) : ℚ) + (-21 : ℚ) * (a (k + 6) : ℚ) + (35 : ℚ) * (a (k + 5) : ℚ) + (-35 : ℚ) * (a (k + 4) : ℚ) + (21 : ℚ) * (a (k + 3) : ℚ) + (-7 : ℚ) * (a (k + 2) : ℚ) + (1 : ℚ) * (a (k + 1) : ℚ) := by
-    rw [h0, h1, h2, h3, h4, h5, h6, h7]
-    simp only [Pq]
-    push_cast
-    ring
-  exact_mod_cast key
+-- The transfer recurrence starts at 9. The first required index, 8, is a finite check.
+theorem recS (n : ℕ) (hn : 7 < n) : (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) +
+    35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
+  by_cases h8 : n = 8
+  · subst n
+    norm_num [v1, v2, v3, v4, v5, v6, v7, v8]
+  · have h := hrecV (n - 9)
+    have shift (j : ℕ) (hj : j ≤ 8) : 0 + (n - 9) + 1 + j = n - (8 - j) := by omega
+    simp (disch := omega) only [Finset.sum_range_succ, Finset.sum_range_zero, shift] at h
+    norm_num [cc] at h
+    linarith
 
+noncomputable def bq (n : ℕ) : ℚ := if n = 0 then 0 else (a n : ℚ)
+
+theorem hb_all (n : ℕ) :
+    ∑ j ∈ Finset.range 8, ([1, -7, 21, -35, 35, -21, 7, -1] : List ℚ).getD j 0 *
+      (if j ≤ n then bq (n - j) else 0) =
+        if n ≤ 7 then ([0, 4, -12, 20, -22, 17, -8, 2] : List ℚ).getD n 0 else 0 := by
+  by_cases hn : n ≤ 7
+  · interval_cases n <;> simp [Finset.sum_range_succ, bq, v1, v2, v3, v4, v5, v6, v7] <;> norm_num
+  · have h := congrArg (Int.cast : ℤ → ℚ) (recS n (by omega))
+    push_cast at h
+    simp (disch := omega) only [Finset.sum_range_succ, Finset.sum_range_zero, bq, if_pos, if_neg]
+    norm_num
+    linarith
 
 theorem gf_main : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - PowerSeries.X) ^ 7 =
     PowerSeries.X * (2 - 2 * PowerSeries.X + PowerSeries.X ^ 2) * (2 - 4 * PowerSeries.X + 5 * PowerSeries.X ^ 2 - 4 * PowerSeries.X ^ 3 + 2 * PowerSeries.X ^ 4) := by
@@ -613,7 +538,4 @@ theorem gf_main : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : �
 end OMA.S_oeis_a223839
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a223839.main := by
-  refine ⟨OMA.S_oeis_a223839.gf_main, ?_⟩
-  intro n hn
-  have := OMA.S_oeis_a223839.recS n hn
-  linarith
+  exact ⟨OMA.S_oeis_a223839.gf_main, OMA.S_oeis_a223839.recS⟩

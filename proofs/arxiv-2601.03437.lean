@@ -27,99 +27,27 @@ theorem OMA.zero_act (k : ℕ) (hk1 : 0 < k) (hk2 : k < 3) (s : State 3) :
     simp only [Option.bind_some]
     exact Option.map_eq_none_iff.mp hfst2
 
-theorem OMA.inContext_inContext (b a b' a' : Word) (o : Operator) :
-    inContext b a (inContext b' a' o) = inContext (b ++ b') (a' ++ a) o := by
-  cases o <;> simp [inContext, List.append_assoc]
-
-theorem OMA.transform_length (m shift : ℕ) (h v : Bool) (embed : ℕ → ℕ) (w : Word) :
-    (transform m shift h v embed w).length = w.length := by
-  cases v <;> simp [transform]
-
-theorem OMA.no_len3 (w b a : Word) (hw : 3 ≤ w.length) :
-    ¬ (inContext b a (some w) = some [(2,1),(1,0)]) := by
-  intro h
-  simp only [inContext, Option.map_some, Option.some.injEq] at h
-  have := congrArg List.length h
-  simp at this
-  omega
-
-theorem OMA.no_embed4 (m : ℕ) (hm : 4 ≤ m) (embed : ℕ → ℕ) (hmono : StrictMonoOn embed (Set.Iio m))
-    (hlt : ∀ i < m, embed i < 3) : False := by
-  have h01 : embed 0 < embed 1 :=
-    hmono (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) (by norm_num)
-  have h12 : embed 1 < embed 2 :=
-    hmono (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) (by norm_num)
-  have h23 : embed 2 < embed 3 :=
-    hmono (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) (by norm_num)
-  have h3 := hlt 3 (by omega)
-  omega
-
-theorem OMA.gen_inv {u v : Operator} (h : Generated 3 u v) :
-    ∀ b a : Word, (inContext b a u = some [(2,1),(1,0)] ↔ inContext b a v = some [(2,1),(1,0)]) := by
-  induction h with
-  | refl w => intro b a; exact Iff.rfl
-  | symm h ih => intro b a; exact (ih b a).symm
-  | trans h1 h2 ih1 ih2 => intro b a; exact (ih1 b a).trans (ih2 b a)
-  | context before after hb ha h ih =>
-      intro b a
-      rw [OMA.inContext_inContext, OMA.inContext_inContext]
-      exact ih _ _
-  | relation h shift horizontal vertical embed hmono hlt =>
-      intro b a
-      have hnone : ¬ (inContext b a (none : Operator) = some [(2,1),(1,0)]) := by
-        simp [inContext]
-      cases h with
-      | longZero d => exact (OMA.no_embed4 (d + 4) (by omega) embed hmono hlt).elim
-      | longNonzero d => exact (OMA.no_embed4 (d + 4) (by omega) embed hmono hlt).elim
-      | short hmem =>
-          simp only [shortRelations, List.mem_cons, List.mem_nil_iff, or_false, Prod.mk.injEq] at hmem
-          rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-            ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-          · exact (OMA.no_embed4 4 le_rfl embed hmono hlt).elim
-          · exact (OMA.no_embed4 4 le_rfl embed hmono hlt).elim
-          · exact (OMA.no_embed4 4 le_rfl embed hmono hlt).elim
-          · constructor
-            · intro hc
-              exact (OMA.no_len3 _ b a (by rw [OMA.transform_length]; simp) hc).elim
-            · intro hc
-              simp only [Option.map_some] at hc
-              exact (OMA.no_len3 _ b a (by rw [OMA.transform_length]; simp) hc).elim
-          · exact (OMA.no_embed4 4 le_rfl embed hmono hlt).elim
-          · constructor
-            · intro hc
-              exfalso
-              simp only [inContext, Option.map_some, Option.some.injEq] at hc
-              have hl := congrArg List.length hc
-              simp only [List.length_append, OMA.transform_length, List.length_cons,
-                List.length_nil] at hl
-              have hb0 : b = [] := List.eq_nil_of_length_eq_zero (by omega)
-              have ha0 : a = [] := List.eq_nil_of_length_eq_zero (by omega)
-              subst hb0
-              subst ha0
-              simp only [List.nil_append, List.append_nil] at hc
-              unfold transform at hc
-              cases horizontal <;> cases vertical <;> simp at hc <;> omega
-            · intro hc; exact absurd hc hnone
-          · constructor
-            · intro hc
-              exfalso
-              simp only [inContext, Option.map_some, Option.some.injEq] at hc
-              have hl := congrArg List.length hc
-              simp only [List.length_append, OMA.transform_length, List.length_cons,
-                List.length_nil] at hl
-              have hb0 : b = [] := List.eq_nil_of_length_eq_zero (by omega)
-              have ha0 : a = [] := List.eq_nil_of_length_eq_zero (by omega)
-              subst hb0
-              subst ha0
-              simp only [List.nil_append, List.append_nil] at hc
-              unfold transform at hc
-              cases horizontal <;> cases vertical <;> simp at hc <;> omega
-            · intro hc; exact absurd hc hnone
-          · constructor
-            · intro hc
-              exact (OMA.no_len3 _ b a (by rw [OMA.transform_length]; simp) hc).elim
-            · intro hc; exact absurd hc hnone
-          · exact (OMA.no_embed4 4 le_rfl embed hmono hlt).elim
+-- Invariant of the merged proof: a relation never changes whether a word in context equals [(2,1),(1,0)].
+theorem OMA.gen_inv {u v : Operator} (h : Generated 3 u v) (b a : Word) :
+    inContext b a u = some [(2,1),(1,0)] ↔ inContext b a v = some [(2,1),(1,0)] := by
+  induction h generalizing b a with
+  | refl => rfl
+  | symm _ ih => exact (ih b a).symm
+  | trans _ _ ih1 ih2 => exact (ih1 b a).trans (ih2 b a)
+  | context b' a' _ _ _ ih =>
+    simpa only [inContext, Option.map_map, Function.comp_def, List.append_assoc] using ih (b ++ b') (a' ++ a)
+  | @relation m l r h shift hor ver embed hmono hlt =>
+    have hm : m < 4 := by
+      by_contra
+      have h i j (hj : j < m) (hij : i < j) := hmono (Set.mem_Iio.2 (hij.trans hj)) (Set.mem_Iio.2 hj) hij
+      have := h 0 1; have := h 1 2; have := h 2 3; have := hlt 3; omega
+    cases h with
+    | short hmem =>
+      unfold shortRelations at hmem
+      repeat' rcases hmem with _ | ⟨_, hmem⟩
+      all_goals first | omega | simp only [inContext, Option.map_some, Option.map_none, Option.some.injEq, reduceCtorEq, iff_false]
+      all_goals cases hor <;> cases ver <;> simp [transform, List.append_eq_cons_iff, List.cons_eq_append_iff] <;> omega
+    | _ => omega
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2601_03437.main) := by
   intro hmain
@@ -131,5 +59,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2601_03437.main) := by
     rw [OMA.zero_act k hk1 hk2 s]
     rfl
   have hg := (hmain 3 (by norm_num) _ _ hv hn).mp heq
-  have h2 := (OMA.gen_inv hg [] []).mp (by simp [inContext])
-  simp [inContext] at h2
+  simpa [inContext] using (OMA.gen_inv hg [] []).mp rfl

@@ -1,118 +1,124 @@
 import OMAReductions.R_oeis_a250405_R1
+import Mathlib
 
-open OMA.S_oeis_a250405
+/-!
+# A250405, reduction R1, hypothesis H1: `T 4294967295`
 
-private lemma prime_3 : Nat.Prime 3 := by norm_num
-private lemma prime_5 : Nat.Prime 5 := by norm_num
-private lemma prime_17 : Nat.Prime 17 := by norm_num
-private lemma prime_257 : Nat.Prime 257 := by norm_num
-private lemma prime_65537 : Nat.Prime 65537 := by norm_num
+`k = 2 ^ 32 - 1 = 3 * 5 * 17 * 257 * 65537` (the five Fermat primes `2 ^ (2 ^ j) + 1`).
 
-private lemma divisors_mul_prime {n p : ℕ} (hp : p.Prime) (hcop : n.Coprime p) :
-    (n * p).divisors = n.divisors ∪ n.divisors.image (· * p) := by
-  ext d
-  simp only [Nat.mem_divisors, Finset.mem_union, Finset.mem_image, ne_eq, mul_eq_zero, not_or]
-  constructor
-  · rintro ⟨hdvd, hn0, _⟩
-    by_cases hp_dvd : p ∣ d
-    · right
-      obtain ⟨a, rfl⟩ := hp_dvd
-      refine ⟨a, ⟨?_, hn0⟩, mul_comm a p⟩
-      have hpa : p * a ∣ n * p := hdvd
-      rw [mul_comm n p] at hpa
-      exact (mul_dvd_mul_iff_left hp.ne_zero).mp hpa
-    · left
-      have hcop_dp : Nat.Coprime p d := hp.coprime_iff_not_dvd.mpr hp_dvd
-      exact ⟨(hcop_dp.symm.dvd_of_dvd_mul_right hdvd), hn0⟩
-  · rintro (⟨hd, hn0⟩ | ⟨a, ⟨ha, hn0⟩, rfl⟩)
-    · exact ⟨dvd_mul_of_dvd_left hd p, hn0, hp.ne_zero⟩
-    · exact ⟨mul_dvd_mul ha (dvd_refl p), hn0, hp.ne_zero⟩
+1. `g i = 3 ^ b0 * 5 ^ b1 * 17 ^ b2 * 257 ^ b3 * 65537 ^ b4`, where `b0 .. b4` are the binary
+   digits of `i`. By multiplicativity of the totient on these coprime factors and
+   `φ (2 ^ (2 ^ j) + 1) = 2 ^ (2 ^ j)`, we get `φ (g i) = 2 ^ i` for `i < 32`; in particular
+   `g` is injective on `range 32`.
+2. Each `g i` divides `k`, so `(range 32).image g ⊆ divisors k`; this image has 32 elements,
+   and `divisors k = divisors 3 * ... * divisors 65537` has at most `2 ^ 5 = 32` elements
+   (`Nat.divisors_mul`, `Finset.card_mul_le`). Hence `divisors k = (range 32).image g`.
+3. So the multiset `(divisors k).map φ` is `(range 32).map (2 ^ ·)`, which is
+   `properDivisors (2 ^ 32)` by `Nat.properDivisors_prime_pow`.
+-/
 
-private lemma finset_union_val_of_disjoint {α : Type*} [DecidableEq α] {s t : Finset α}
-    (h : Disjoint s t) : (s ∪ t).val = s.val + t.val := by
-  rw [← Finset.disjUnion_eq_union s t h]
-  rfl
+open Pointwise
 
-private lemma totient_step {n p k : ℕ} (hp : p.Prime) (hcop : n.Coprime p)
-    (hp_eq : p = 2 ^ k + 1)
-    (hn : (Nat.divisors n).val.map Nat.totient = ((Finset.range k).image (2 ^ ·)).val) :
-    (Nat.divisors (n * p)).val.map Nat.totient = ((Finset.range (2 * k)).image (2 ^ ·)).val := by
-  have hdisj : Disjoint n.divisors (n.divisors.image (· * p)) := by
-    rw [Finset.disjoint_left]
-    intro d hd1 hd2
-    rw [Finset.mem_image] at hd2
-    obtain ⟨a, _, rfl⟩ := hd2
-    have hpdvd : p ∣ n := dvd_trans (dvd_mul_left p a) (Nat.mem_divisors.mp hd1).1
-    have h1 : p ∣ Nat.gcd n p := Nat.dvd_gcd hpdvd (dvd_refl p)
-    rw [hcop.gcd_eq_one] at h1
-    exact hp.ne_one (Nat.eq_one_of_dvd_one h1)
-  have hdiv : (n * p).divisors = n.divisors ∪ n.divisors.image (· * p) := divisors_mul_prime hp hcop
-  have hinj : Function.Injective (· * p) := fun a b h => mul_right_cancel₀ hp.ne_zero h
-  have hmap_img : (n.divisors.image (· * p)).val.map Nat.totient =
-      ((n.divisors.val.map Nat.totient).map (· * 2 ^ k)) := by
-    rw [Finset.image_val_of_injOn hinj.injOn, Multiset.map_map, Multiset.map_map]
-    refine Multiset.map_congr rfl fun d hd => ?_
-    have hd_mem : d ∈ n.divisors := hd
-    have hdcop : d.Coprime p := Nat.Coprime.coprime_dvd_left (Nat.mem_divisors.mp hd_mem).1 hcop
-    dsimp only [Function.comp_apply]
-    rw [Nat.totient_mul hdcop, Nat.totient_prime hp, hp_eq, Nat.add_sub_cancel]
-  rw [hdiv, finset_union_val_of_disjoint hdisj, Multiset.map_add, hmap_img, hn]
-  have hpow_inj : Function.Injective (fun j : ℕ => 2 ^ j) := Nat.pow_right_injective (by omega)
-  have hdisj2 : Disjoint ((Finset.range k).image (2 ^ ·)) (((Finset.range k).image (2 ^ ·)).image (· * 2 ^ k)) := by
-    rw [Finset.disjoint_left]
-    intro x hx1 hx2
-    rw [Finset.mem_image] at hx1 hx2
-    obtain ⟨i, hi, rfl⟩ := hx1
-    obtain ⟨y, hy, hyx⟩ := hx2
-    rw [Finset.mem_image] at hy
-    obtain ⟨j, hj, rfl⟩ := hy
-    rw [Finset.mem_range] at hi hj
-    rw [← pow_add] at hyx
-    have := hpow_inj hyx
-    omega
-  have hmul_inj : Function.Injective (· * 2 ^ k) := fun a b h =>
-    mul_right_cancel₀ (pow_ne_zero k (by omega)) h
-  have hset_eq : (Finset.range (2 * k)).image (2 ^ ·) =
-      (Finset.range k).image (2 ^ ·) ∪ ((Finset.range k).image (2 ^ ·)).image (· * 2 ^ k) := by
-    ext x
-    simp only [Finset.mem_image, Finset.mem_range, Finset.mem_union]
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      by_cases hik : i < k
-      · exact Or.inl ⟨i, hik, rfl⟩
-      · right
-        refine ⟨2 ^ (i - k), ⟨i - k, by omega, rfl⟩, ?_⟩
-        rw [← pow_add, show i - k + k = i by omega]
-    · rintro (⟨i, hi, rfl⟩ | ⟨y, ⟨j, hj, rfl⟩, rfl⟩)
-      · exact ⟨i, by omega, rfl⟩
-      · exact ⟨j + k, by omega, by rw [pow_add]⟩
-  rw [hset_eq, finset_union_val_of_disjoint hdisj2, Finset.image_val_of_injOn hmul_inj.injOn]
+/-- The divisor of `2 ^ 32 - 1` indexed by the binary digits of `i`. -/
+def a250405_g (i : ℕ) : ℕ :=
+  3 ^ (i % 2) * 5 ^ (i / 2 % 2) * 17 ^ (i / 4 % 2) * 257 ^ (i / 8 % 2) * 65537 ^ (i / 16 % 2)
+
+/-- Totient of `p ^ b` for a prime `p = 2 ^ m + 1` and `b ≤ 1`. -/
+theorem a250405_tot_pow (p m b : ℕ) (hp : p.Prime) (hpm : p = 2 ^ m + 1) (hb : b < 2) :
+    Nat.totient (p ^ b) = 2 ^ (m * b) := by
+  interval_cases b
+  · simp
+  · rw [pow_one, mul_one, Nat.totient_prime hp, hpm, Nat.add_sub_cancel]
+
+/-- `φ (g i) = 2 ^ i` for `i < 32`. -/
+theorem a250405_tot_g (i : ℕ) (hi : i < 32) : Nat.totient (a250405_g i) = 2 ^ i := by
+  have p3 : Nat.Prime 3 := by norm_num
+  have p5 : Nat.Prime 5 := by norm_num
+  have p17 : Nat.Prime 17 := by norm_num
+  have p257 : Nat.Prime 257 := by norm_num
+  have p65537 : Nat.Prime 65537 := by norm_num
+  have c1 : Nat.Coprime (3 ^ (i % 2)) (5 ^ (i / 2 % 2)) := Nat.Coprime.pow _ _ (by norm_num)
+  have c2 : Nat.Coprime (3 ^ (i % 2) * 5 ^ (i / 2 % 2)) (17 ^ (i / 4 % 2)) :=
+    Nat.Coprime.mul_left (Nat.Coprime.pow _ _ (by norm_num)) (Nat.Coprime.pow _ _ (by norm_num))
+  have c3 : Nat.Coprime (3 ^ (i % 2) * 5 ^ (i / 2 % 2) * 17 ^ (i / 4 % 2))
+      (257 ^ (i / 8 % 2)) :=
+    Nat.Coprime.mul_left (Nat.Coprime.mul_left (Nat.Coprime.pow _ _ (by norm_num))
+      (Nat.Coprime.pow _ _ (by norm_num))) (Nat.Coprime.pow _ _ (by norm_num))
+  have c4 : Nat.Coprime (3 ^ (i % 2) * 5 ^ (i / 2 % 2) * 17 ^ (i / 4 % 2) * 257 ^ (i / 8 % 2))
+      (65537 ^ (i / 16 % 2)) :=
+    Nat.Coprime.mul_left
+      (Nat.Coprime.mul_left
+        (Nat.Coprime.mul_left (Nat.Coprime.pow _ _ (by norm_num))
+          (Nat.Coprime.pow _ _ (by norm_num)))
+        (Nat.Coprime.pow _ _ (by norm_num)))
+      (Nat.Coprime.pow _ _ (by norm_num))
+  unfold a250405_g
+  rw [Nat.totient_mul c4, Nat.totient_mul c3, Nat.totient_mul c2, Nat.totient_mul c1,
+    a250405_tot_pow 3 1 _ p3 (by norm_num) (Nat.mod_lt _ (by norm_num)),
+    a250405_tot_pow 5 2 _ p5 (by norm_num) (Nat.mod_lt _ (by norm_num)),
+    a250405_tot_pow 17 4 _ p17 (by norm_num) (Nat.mod_lt _ (by norm_num)),
+    a250405_tot_pow 257 8 _ p257 (by norm_num) (Nat.mod_lt _ (by norm_num)),
+    a250405_tot_pow 65537 16 _ p65537 (by norm_num) (Nat.mod_lt _ (by norm_num)),
+    ← pow_add, ← pow_add, ← pow_add, ← pow_add]
+  congr 1
+  omega
+
+/-- Each `g i` divides `2 ^ 32 - 1`. -/
+theorem a250405_g_dvd (i : ℕ) : a250405_g i ∣ 4294967295 := by
+  have h : (4294967295 : ℕ) = 3 ^ 1 * 5 ^ 1 * 17 ^ 1 * 257 ^ 1 * 65537 ^ 1 := by norm_num
+  rw [h]
+  unfold a250405_g
+  refine mul_dvd_mul (mul_dvd_mul (mul_dvd_mul (mul_dvd_mul ?_ ?_) ?_) ?_) ?_ <;>
+    exact pow_dvd_pow _ (by omega)
+
+/-- `g` is injective on `range 32`. -/
+theorem a250405_injOn : Set.InjOn a250405_g (Finset.range 32 : Set ℕ) := by
+  intro i hi j hj hij
+  have hi' : i < 32 := Finset.mem_range.mp (Finset.mem_coe.mp hi)
+  have hj' : j < 32 := Finset.mem_range.mp (Finset.mem_coe.mp hj)
+  have h2 : 2 ^ i = 2 ^ j := by
+    rw [← a250405_tot_g i hi', ← a250405_tot_g j hj', hij]
+  exact Nat.pow_right_injective (le_refl 2) h2
+
+/-- Card bound for pointwise products. -/
+theorem a250405_card_mul_le (s t : Finset ℕ) (a b : ℕ) (hs : s.card ≤ a) (ht : t.card ≤ b) :
+    (s * t).card ≤ a * b :=
+  Finset.card_mul_le.trans (Nat.mul_le_mul hs ht)
+
+/-- A prime has at most two divisors. -/
+theorem a250405_card_div_prime (p : ℕ) (hp : p.Prime) : (Nat.divisors p).card ≤ 2 := by
+  rw [Nat.Prime.divisors hp]
+  exact Finset.card_le_two
+
+/-- The divisors of `2 ^ 32 - 1` are exactly the `g i`, `i < 32`. -/
+theorem a250405_divisors :
+    Nat.divisors 4294967295 = (Finset.range 32).image a250405_g := by
+  symm
+  apply Finset.eq_of_subset_of_card_le
+  · intro d hd
+    rw [Finset.mem_image] at hd
+    obtain ⟨i, -, rfl⟩ := hd
+    rw [Nat.mem_divisors]
+    exact ⟨a250405_g_dvd i, by norm_num⟩
+  · rw [Finset.card_image_of_injOn a250405_injOn, Finset.card_range]
+    have h : (4294967295 : ℕ) = 3 * 5 * 17 * 257 * 65537 := by norm_num
+    rw [h, Nat.divisors_mul, Nat.divisors_mul, Nat.divisors_mul, Nat.divisors_mul]
+    exact a250405_card_mul_le _ _ 16 2
+      (a250405_card_mul_le _ _ 8 2
+        (a250405_card_mul_le _ _ 4 2
+          (a250405_card_mul_le _ _ 2 2
+            (a250405_card_div_prime 3 (by norm_num))
+            (a250405_card_div_prime 5 (by norm_num)))
+          (a250405_card_div_prime 17 (by norm_num)))
+        (a250405_card_div_prime 257 (by norm_num)))
+      (a250405_card_div_prime 65537 (by norm_num))
 
 theorem OMA.solution : OMA.R_oeis_a250405_R1.H1 := by
-  refine ⟨by omega, ?_⟩
-  have h1 : (Nat.divisors 1).val.map Nat.totient = ((Finset.range 1).image (2 ^ ·)).val := by
-    decide
-  have h3 : (Nat.divisors 3).val.map Nat.totient = ((Finset.range 2).image (2 ^ ·)).val := by
-    simpa using totient_step (n := 1) (p := 3) (k := 1) prime_3 (by norm_num) rfl h1
-  have h15 : (Nat.divisors 15).val.map Nat.totient = ((Finset.range 4).image (2 ^ ·)).val := by
-    simpa using totient_step (n := 3) (p := 5) (k := 2) prime_5 (by norm_num) rfl h3
-  have h255 : (Nat.divisors 255).val.map Nat.totient = ((Finset.range 8).image (2 ^ ·)).val := by
-    simpa using totient_step (n := 15) (p := 17) (k := 4) prime_17 (by norm_num) rfl h15
-  have h65535 : (Nat.divisors 65535).val.map Nat.totient = ((Finset.range 16).image (2 ^ ·)).val := by
-    simpa using totient_step (n := 255) (p := 257) (k := 8) prime_257 (by norm_num) rfl h255
-  have hbig : (Nat.divisors 4294967295).val.map Nat.totient = ((Finset.range 32).image (2 ^ ·)).val := by
-    simpa using totient_step (n := 65535) (p := 65537) (k := 16) prime_65537 (by norm_num) rfl h65535
-  have hset : (Finset.range 32).image (2 ^ ·) = Nat.properDivisors (4294967295 + 1) := by
-    have hpow : (4294967295 + 1 : ℕ) = 2 ^ 32 := by norm_num
-    rw [hpow]
-    ext d
-    simp only [Nat.mem_properDivisors, Finset.mem_image, Finset.mem_range]
-    constructor
-    · rintro ⟨k, hk, rfl⟩
-      exact ⟨Nat.pow_dvd_pow 2 (by omega), Nat.pow_lt_pow_right (by omega) hk⟩
-    · rintro ⟨hdvd, hlt⟩
-      rw [Nat.dvd_prime_pow Nat.prime_two] at hdvd
-      obtain ⟨k, hkle, rfl⟩ := hdvd
-      have hk : k < 32 := (Nat.pow_lt_pow_iff_right (by omega : 1 < 2)).mp hlt
-      exact ⟨k, hk, rfl⟩
-  rw [hbig, hset]
+  unfold OMA.R_oeis_a250405_R1.H1 OMA.S_oeis_a250405.T
+  refine ⟨by norm_num, ?_⟩
+  rw [a250405_divisors, Finset.image_val_of_injOn a250405_injOn, Multiset.map_map,
+    show (4294967295 + 1 : ℕ) = 2 ^ 32 by norm_num,
+    Nat.properDivisors_prime_pow Nat.prime_two, Finset.map_val]
+  apply Multiset.map_congr rfl
+  intro x hx
+  exact a250405_tot_g x (Finset.mem_range.mp hx)

@@ -6,7 +6,9 @@ import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
-/-! Construction of weighing matrices using symmetric odd-order square-weight factors. -/
+/-! Construction of weighing matrices using symmetric odd-order square-weight factors.
+Original Lean proof: @Genbox, PR3152.
+-/
 
 open Matrix Filter
 open scoped Kronecker
@@ -351,37 +353,6 @@ private theorem sum_fiber_split [Fintype V] [Fintype W] (L : V →ₗ[F] W)
   rw [Fintype.sum_prod_type,Finset.sum_mul]
   simp [mul_comm]
 
-/-- Scale a chosen representative by a nonzero field element. -/
-private noncomputable def unitRepEquiv :
-    (ℙ F V) × Fˣ ≃ {x : V // x ≠ 0} := by
-  let a (x : (ℙ F V) × Fˣ) : V := (x.2 : F) • x.1.rep
-  have hn (x : (ℙ F V) × Fˣ) : a x ≠ 0 :=
-    smul_ne_zero x.2.ne_zero x.1.rep_nonzero
-  have hm (x : (ℙ F V) × Fˣ) : Projectivization.mk F (a x) (hn x) = x.1 := by
-    rw [← Projectivization.mk_rep x.1, Projectivization.mk_eq_mk_iff']
-    exact ⟨x.2,rfl⟩
-  refine Equiv.ofBijective (fun x => ⟨a x,hn x⟩) ⟨?_,?_⟩
-  · rintro ⟨x,c⟩ ⟨y,d⟩ h
-    have hxy := congrArg (fun z : {v : V // v ≠ 0} => Projectivization.mk F z.1 z.2) h
-    change Projectivization.mk F (a (x,c)) (hn (x,c)) =
-      Projectivization.mk F (a (y,d)) (hn (y,d)) at hxy
-    rw [hm,hm] at hxy
-    change x = y at hxy
-    subst y
-    have he : (c : F) • x.rep = (d : F) • x.rep := congrArg Subtype.val h
-    have hsub : ((c : F) - (d : F)) • x.rep = 0 := by rw [sub_smul,he,sub_self]
-    have hcd : (c : F) = (d : F) :=
-      sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right x.rep_nonzero)
-    exact congrArg (fun s : Fˣ => (x,s)) (Units.ext hcd)
-  · rintro ⟨x,hx⟩
-    let X := Projectivization.mk F x hx
-    have he : Projectivization.mk F x hx = Projectivization.mk F X.rep X.rep_nonzero :=
-      (Projectivization.mk_rep X).symm
-    obtain ⟨c,hc⟩ := (Projectivization.mk_eq_mk_iff F _ _ hx X.rep_nonzero).mp he
-    exact ⟨(X,c),Subtype.ext hc⟩
-
-private theorem unitRepEquiv_apply (x : (ℙ F V) × Fˣ) :
-    (unitRepEquiv x).1 = (x.2 : F) • x.1.rep := rfl
 
 end
 
@@ -398,9 +369,13 @@ private theorem sum_projective {F V : Type} [Field F] [Fintype F] [DecidableEq F
   rw [hz,add_zero] at h
   calc
     (∑ x : V, f x) = ∑ x : {x : V // x ≠ 0}, f x.1 := h.symm
-    _ = ∑ y : (ℙ F V) × Fˣ, f y.1.rep :=
-      (Fintype.sum_equiv unitRepEquiv _ _ (fun y => by
-        rw [unitRepEquiv_apply,hscale])).symm
+    _ = ∑ y : (ℙ F V) × Fˣ, f y.1.rep := by
+      apply Fintype.sum_equiv (Projectivization.nonZeroEquivProjectivizationProdUnits F V)
+      intro x
+      change f x.1 = f (Projectivization.mk F x.1 x.2).rep
+      obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep F x.1 x.2
+      rw [← hc]
+      exact (hscale c x.1).symm
     _ = _ := by
       rw [Fintype.sum_prod_type,Finset.sum_mul]
       simp [mul_comm]

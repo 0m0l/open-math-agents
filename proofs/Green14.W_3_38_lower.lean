@@ -1,22 +1,13 @@
 import FormalConjectures.GreensOpenProblems.«14»
 
 /-!
-# `W 3 38 > 1378`
+# `W 3 38` lower bound
 
-Upstream problem: Green14.W_3_38_lower (Ben Green's Open Problem 14).
-Based on the earlier proof credited to @ldy985. Reused from it: the certificate, i.e. the good partition of
-{1..1378} for w(2;3,38) of Ahmed, Kullmann and Snevily 2014 (here the complementary bit mask, in hexadecimal);
-the overall plan (a kernel-checked colouring excludes every N up to 1378, `le_csInf` needs nonemptiness);
-extracting first term and difference from a set that is an AP, with the difference positive by cardinality;
-building the AP as a finset of the subtype with its cardinality from injectivity; van der Waerden from Hales-Jewett.
-
-New here:
-* The certificate is checked with big-number bit operations. `M v` is the bit mask of colour `v` on {1..1378}, and
-  `F M d L` is the intersection of the shifts of `M` by 0, d, ..., (L-1)d, so bit `a` survives iff the whole
-  progression from `a` has colour `v`. One statement (all these intersections vanish) serves both colours.
-* Nonemptiness uses Mathlib's `Combinatorics.exists_mono_homothetic_copy` (proved from Hales-Jewett) and a
-  compactness step: bad colourings of all intervals are glued to a colouring of the naturals by
-  `Finset.rado_selection`, which has a monochromatic copy of {0..37}; its first 3 or all 38 terms are used.
+Certificate: the good partition of {1..1378} for w(2;3,38) of Ahmed, Kullmann and Snevily
+(https://arxiv.org/abs/1102.5433, Appendix A), as in the earlier proof of this problem (credited to @ldy985), here as a red mask in hexadecimal shifted by one bit.
+The argument follows the published proof of the sibling Green14.W_3_23_lower: nonemptiness from
+`Combinatorics.exists_mono_homothetic_copy` on an antidiagonal, and the check with big-number bit operations, where `M v`
+is the bit mask of colour `v` and `F (M v) d L` the intersection of its shifts by 0, d, ..., (L-1)d.
 -/
 
 open Finset
@@ -29,55 +20,45 @@ def F (M d : ℕ) : ℕ → ℕ
   | 0 => M
   | n + 1 => F M d n &&& M >>> (n * d)
 
-theorem P {N L v} (l : 1 < L) (K : ∀ d < 1379, F (M v) (d + 1) L = 0) (o : N < 1379) :
-    ¬∃ s : Finset (Set.Icc 1 N), {(x : ℕ) | x ∈ s}.IsAPOfLength L ∧ ∀ x ∈ s, D x = v := by
-  rintro ⟨s, ⟨a, d, c, e⟩, k⟩
-  have t n (h : n < L) : (M v).testBit (a + n * d) := by
-    obtain ⟨⟨_, w⟩, p, rfl⟩ : ∃ y ∈ s, y.1 = a + n * d := e.ge ⟨n, by simpa, rfl⟩
-    simpa [M, Nat.testBit_ofBits, k _ p] using ⟨w.2.trans_lt o, w.1⟩
-  have q n : n ≤ L → (F (M v) d n).testBit a := by
-    induction n with
-    | zero => simpa [F] using t 0 (by omega)
-    | succ n h => exact fun j => by simpa [F, h (by omega), add_comm] using t n j
-  have q := q L le_rfl
-  obtain _ | d := d
-  · have := c.symm.trans_le (Set.encard_le_encard (t := {a}) (e.le.trans (by rintro _ ⟨_, _, rfl⟩; simp)))
-    simp at this
-    omega
-  · have r := t 1 l
-    simp [M, Nat.testBit_ofBits] at r
-    simp [K d (by have := r.1.1; omega)] at q
+def A (N L : ℕ) (c : Set.Icc 1 N → Fin 2) v := ∃ s : Finset (Set.Icc 1 N), {(x : ℕ) | x ∈ s}.IsAPOfLength L ∧ ∀ x ∈ s, c x = v
 
 theorem OMA.solution : type_of% @Green14.W_3_38_lower := by
   show 1379 ≤ sInf _
-  apply le_csInf (by_contra fun h => ?_) fun N h => by_contra fun l => ?_
-  · choose c q using fun t : Finset ℕ => not_forall.1 fun q => h ⟨t.sup id + 1, q⟩
-    obtain ⟨χ, f⟩ := rado_selection fun t x => c t (Set.projIcc 1 _ (by simp) (x + 1))
-    obtain ⟨_ | m, p, b, v, g⟩ := Combinatorics.exists_mono_homothetic_copy (range 38) χ
-    · cases p
-    obtain ⟨t, i, e⟩ := f ((range 38).image ((m + 1) • · + b))
-    simp [image_subset_iff] at i e g
-    have k (L : ℕ) (l : L < 39) : ∃ s : Finset (Set.Icc 1 _), {(x : ℕ) | x ∈ s}.IsAPOfLength L ∧ ∀ x ∈ s, c t x = v := by
-      have k n (h : n < L) : ∃ h, c t ⟨b + 1 + n * (m + 1), h⟩ = v := by
-        have j := le_sup (f := id) (i n (by omega))
-        have u : (m + 1) * n + b + 1 ∈ Set.Icc 1 (t.sup id + 1) := by simp_all
-        have := e n (by omega)
-        rw [g n (by omega), Set.projIcc_of_mem _ u] at this
-        grind
-      choose w k using k
-      have u : Function.Injective fun n : Fin L => (⟨_, w n n.2⟩ : Set.Icc _ _) := fun _ => by simp [Fin.ext_iff]
-      refine ⟨univ.map ⟨_, u⟩, ⟨b + 1, m + 1, (Subtype.val_injective.encard_image _).trans ?_, ?_⟩, ?_⟩
-      · rw [Set.encard_coe_eq_coe_finsetCard]
-        simp
-      · ext
-        simp [Fin.exists_iff]
-        rintro n h rfl
-        exact w n h
-      · simp [k]
-    apply q t
+  refine le_csInf (by_contra fun h => ?_) fun N h => not_lt.1 fun o => ?_
+  · choose c q using fun N => not_forall.1 fun q => h ⟨N, q⟩
+    obtain ⟨a, p, b, v, g⟩ := Combinatorics.exists_mono_homothetic_copy (antidiagonal 37) fun x => c (x.1 + x.2 + 1) ⟨x.1 + 1, by simp⟩
+    let N := 37 * a + b.1 + b.2 + 1
+    have k {L} (l : L < 39) : A N L (c N) v := by
+      let f n := a * n + b.1 + 1
+      have k n (h : n < L) : ∃ w, c N ⟨f n, w⟩ = v := by
+        obtain ⟨j, y⟩ := Nat.le.dest (by omega : n ≤ 37)
+        exact (by grind : a * n + b.1 + (a * j + b.2) + 1 = N) ▸ ⟨_, g (n, j) (by simpa)⟩
+      have j : f.Injective := fun _ => by simp [f, p.ne']
+      obtain ⟨s, e, k⟩ : ∃ s : Finset (Set.Icc 1 N), {(x : ℕ) | x ∈ s} = f '' Set.Iio L ∧ ∀ x ∈ s, c N x = v :=
+        ⟨.subtype _ ((range L).image f), by ext; simp; grind, by simp; grind⟩
+      refine ⟨s, ⟨b.1 + 1, a, e ▸ ⟨(j.encard_image _).trans ?_, ?_⟩⟩, k⟩
+      simp [Set.encard]
+      ext
+      simp [f]
+      ring_nf
+    apply q N
     fin_cases v
-    · exact .inl (k 3 (by simp))
-    · exact .inr (k 38 (by simp))
-  · cases h (D ·) with
-    | inl h => exact P (by simp) (by decide +kernel) (by omega) h
-    | inr h => exact P (by simp) (by decide +kernel) (by omega) h
+    exacts [.inl (k (by simp)), .inr (k (by simp))]
+  have P {l v} (K : ∀ d < 1379, F (M v) (d + 1) (l + 2) = 0) : ¬A N (l + 2) (D ·) v := by
+    rintro ⟨s, ⟨a, d, c, e⟩, k⟩
+    have t n (h : n < l + 2) : (M v).testBit (a + n * d) := by
+      obtain ⟨⟨_, w⟩, p, rfl⟩ : ∃ y ∈ s, y.1 = a + n * d := e.ge ⟨n, mod_cast h, rfl⟩
+      simpa [M, Nat.testBit_ofBits, k _ p] using ⟨w.2.trans_lt o, w.1⟩
+    have q n (j : n ≤ l + 2) : (F (M v) d n).testBit a := by
+      induction' n with n h
+      · simpa [F] using t 0
+      simpa [F, h (by omega), add_comm] using t n j
+    obtain _ | d := d
+    · rw [e] at c
+      simp [show ∃ x : ℕ, (x : ℕ∞) < l + 2 from ⟨0, by simp⟩] at c
+      norm_cast at c
+      omega
+    have r := t 1
+    simp [M, Nat.testBit_ofBits] at r
+    simpa [K d (by grind)] using q _ le_rfl
+  obtain h | h := h (D ·) <;> exact P (by decide +kernel) h

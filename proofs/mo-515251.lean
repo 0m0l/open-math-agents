@@ -7,16 +7,16 @@ open Complex Real Filter Topology Finset BigOperators
 
 /-! ### Pillar 1: Exact algebraic reduction to `∑_{r=1}^{p-1} r * legendreSym p r < 0` -/
 
-private lemma sum_sq_Icc (m : ℕ) :
-    6 * ∑ a ∈ Finset.Icc 1 m, a ^ 2 = m * (m + 1) * (2 * m + 1) := by
+ lemma q0 (m : ℕ) :
+    6 * ∑ a ∈ Icc 1 m, a ^ 2 = m * (m + 1) * (2 * m + 1) := by
   induction m with
   | zero => simp
   | succ n ih =>
     rw [Finset.sum_Icc_succ_top (Nat.succ_pos _), mul_add, ih]
     ring
 
-private lemma sum_Ico_one (p : ℕ) (hp : 1 ≤ p) :
-    2 * ∑ r ∈ Finset.Ico 1 p, r = p * (p - 1) := by
+ lemma q1 (p : ℕ) (hp : 1 ≤ p) :
+    2 * ∑ r ∈ Ico 1 p, r = p * (p - 1) := by
   induction p with
   | zero => omega
   | succ n ih =>
@@ -28,10 +28,10 @@ private lemma sum_Ico_one (p : ℕ) (hp : 1 ≤ p) :
       zify [h1]
       ring
 
-private lemma algebraic_identity (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+ lemma q2 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
     24 * (p : ℤ) * (OMA.S_mo_515251.F p : ℤ) =
       (p : ℤ) * ((p : ℤ) - 1) * ((p : ℤ) - 5) -
-        12 * ∑ r ∈ Finset.Ico 1 p, (r : ℤ) * legendreSym p r := by
+        12 * ∑ r ∈ Ico 1 p, (r : ℤ) * legendreSym p r := by
   have hp : p.Prime := Fact.out
   have hp_pos : 0 < p := hp.pos
   have hp3 : 3 ≤ p := by
@@ -39,8 +39,8 @@ private lemma algebraic_identity (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
     omega
   set m := (p - 1) / 2 with hm_def
   have hm_eq : 2 * m + 1 = p := by omega
-  let S : Finset ℕ := (Finset.Icc 1 m).image (fun a ↦ a ^ 2 % p)
-  have hS_inj : Set.InjOn (fun a ↦ a ^ 2 % p) (Finset.Icc 1 m : Set ℕ) := by
+  let S : Finset ℕ := (Icc 1 m).image (fun a ↦ a ^ 2 % p)
+  have hS_inj : Set.InjOn (fun a ↦ a ^ 2 % p) (Icc 1 m : Set ℕ) := by
     intro a ha b hb hab
     simp only [Finset.mem_coe, Finset.mem_Icc] at ha hb
     have hmod : ((a : ZMod p) ^ 2) = ((b : ZMod p) ^ 2) := by
@@ -61,9 +61,9 @@ private lemma algebraic_identity (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
       have hle : a + b < p := by omega
       have hpos : 0 < a + b := by omega
       exact absurd (Nat.le_of_dvd hpos hdvd) (not_le.mpr hle)
-  have hS_sub : S ⊆ Finset.Ico 1 p := by
+  have hS_sub : S ⊆ Ico 1 p := by
     intro r hr
-    rcases Finset.mem_image.mp hr with ⟨a, ha, rfl⟩
+    rcases mem_image.mp hr with ⟨a, ha, rfl⟩
     simp only [Finset.mem_Icc] at ha
     rw [Finset.mem_Ico]
     refine ⟨?_, Nat.mod_lt _ hp_pos⟩
@@ -72,12 +72,12 @@ private lemma algebraic_identity (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
     have hdvd : p ∣ a ^ 2 := Nat.dvd_of_mod_eq_zero hmod0
     have hdvd' : p ∣ a := hp.dvd_of_dvd_pow hdvd
     exact absurd (Nat.le_of_dvd (by omega) hdvd') (by omega)
-  have hmem_S : ∀ r ∈ Finset.Ico 1 p, r ∈ S ↔ IsSquare (r : ZMod p) := by
+  have hmem_S : ∀ r ∈ Ico 1 p, r ∈ S ↔ IsSquare (r : ZMod p) := by
     intro r hr
     rw [Finset.mem_Ico] at hr
     constructor
     · intro hrS
-      rcases Finset.mem_image.mp hrS with ⟨a, _, rfl⟩
+      rcases mem_image.mp hrS with ⟨a, _, rfl⟩
       refine ⟨(a : ZMod p), ?_⟩
       rw [← sq, ZMod.natCast_mod]
       push_cast
@@ -99,11 +99,11 @@ private lemma algebraic_identity (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
         rw [← ZMod.natCast_zmod_val x, hv0, Nat.cast_zero]
       have hxval_lt : x.val < p := x.val_lt
       let a := if x.val ≤ m then x.val else p - x.val
-      have ha_mem : a ∈ Finset.Icc 1 m := by
+      have ha_mem : a ∈ Icc 1 m := by
         rw [Finset.mem_Icc]
         dsimp only [a]
         split_ifs <;> omega
-      refine Finset.mem_image.mpr ⟨a, ha_mem, ?_⟩
+      refine mem_image.mpr ⟨a, ha_mem, ?_⟩
       have ha_sq : (a : ZMod p) ^ 2 = (r : ZMod p) := by
         have hx_cast : ((x.val : ℕ) : ZMod p) = x := ZMod.natCast_zmod_val x
         dsimp only [a]
@@ -119,12 +119,12 @@ private lemma algebraic_identity (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
       have hval := congrArg ZMod.val hmod_eq
       rw [ZMod.val_natCast_of_lt (Nat.mod_lt _ hp_pos), ZMod.val_natCast_of_lt hr.2] at hval
       exact hval
-  have hsum_mod : ∑ a ∈ Finset.Icc 1 m, ((a ^ 2 % p : ℕ) : ℤ) = ∑ r ∈ S, (r : ℤ) := by
+  have hsum_mod : ∑ a ∈ Icc 1 m, ((a ^ 2 % p : ℕ) : ℤ) = ∑ r ∈ S, (r : ℤ) := by
     rw [Finset.sum_image (by intro a ha b hb h; exact hS_inj ha hb h)]
   have hsum_leg :
-      ∑ r ∈ Finset.Ico 1 p, (r : ℤ) + ∑ r ∈ Finset.Ico 1 p, (r : ℤ) * legendreSym p r =
+      ∑ r ∈ Ico 1 p, (r : ℤ) + ∑ r ∈ Ico 1 p, (r : ℤ) * legendreSym p r =
         2 * ∑ r ∈ S, (r : ℤ) := by
-    have h1 : ∀ r ∈ Finset.Ico 1 p,
+    have h1 : ∀ r ∈ Ico 1 p,
         (r : ℤ) + (r : ℤ) * legendreSym p r = if r ∈ S then 2 * (r : ℤ) else 0 := by
       intro r hr
       have hr_ne : ((r : ℤ) : ZMod p) ≠ 0 := by
@@ -149,66 +149,66 @@ private lemma algebraic_identity (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
         ring
     rw [← Finset.sum_add_distrib, Finset.sum_congr rfl h1, Finset.sum_ite_mem,
       Finset.inter_eq_right.mpr hS_sub, ← Finset.mul_sum]
-  have hdiv_mod : ∑ a ∈ Finset.Icc 1 m, a ^ 2 =
-      p * OMA.S_mo_515251.F p + ∑ a ∈ Finset.Icc 1 m, (a ^ 2 % p) := by
+  have hdiv_mod : ∑ a ∈ Icc 1 m, a ^ 2 =
+      p * OMA.S_mo_515251.F p + ∑ a ∈ Icc 1 m, (a ^ 2 % p) := by
     rw [OMA.S_mo_515251.F, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    refine sum_congr rfl fun a _ ↦ ?_
     exact (Nat.div_add_mod (a ^ 2) p).symm
-  have hsq_nat := sum_sq_Icc m
-  have hIco_nat := sum_Ico_one p (by omega)
-  have hsq_int : 24 * (∑ a ∈ Finset.Icc 1 m, (a ^ 2 : ℤ)) = (p : ℤ) * ((p : ℤ) ^ 2 - 1) := by
-    have hcast : 6 * (∑ a ∈ Finset.Icc 1 m, (a ^ 2 : ℤ)) =
+  have hsq_nat := q0 m
+  have hIco_nat := q1 p (by omega)
+  have hsq_int : 24 * (∑ a ∈ Icc 1 m, (a ^ 2 : ℤ)) = (p : ℤ) * ((p : ℤ) ^ 2 - 1) := by
+    have hcast : 6 * (∑ a ∈ Icc 1 m, (a ^ 2 : ℤ)) =
         (m : ℤ) * ((m : ℤ) + 1) * (2 * (m : ℤ) + 1) := by
       have h := congrArg (Nat.cast (R := ℤ)) hsq_nat
       simpa [Nat.cast_sum] using h
     have hm_int : 2 * (m : ℤ) + 1 = (p : ℤ) := by exact_mod_cast hm_eq
     have h4m : 4 * (m : ℤ) * ((m : ℤ) + 1) = (p : ℤ) ^ 2 - 1 := by
       rw [← hm_int]; ring
-    calc 24 * ∑ a ∈ Finset.Icc 1 m, (a ^ 2 : ℤ)
-        = 4 * (6 * ∑ a ∈ Finset.Icc 1 m, (a ^ 2 : ℤ)) := by ring
+    calc 24 * ∑ a ∈ Icc 1 m, (a ^ 2 : ℤ)
+        = 4 * (6 * ∑ a ∈ Icc 1 m, (a ^ 2 : ℤ)) := by ring
       _ = (4 * (m : ℤ) * ((m : ℤ) + 1)) * (2 * (m : ℤ) + 1) := by rw [hcast]; ring
       _ = ((p : ℤ) ^ 2 - 1) * (p : ℤ) := by rw [h4m, hm_int]
       _ = (p : ℤ) * ((p : ℤ) ^ 2 - 1) := by ring
-  have hIco_int : 2 * ∑ r ∈ Finset.Ico 1 p, (r : ℤ) = (p : ℤ) * ((p : ℤ) - 1) := by
+  have hIco_int : 2 * ∑ r ∈ Ico 1 p, (r : ℤ) = (p : ℤ) * ((p : ℤ) - 1) := by
     have h1 : 1 ≤ p := by omega
-    have hcast : (2 * ∑ r ∈ Finset.Ico 1 p, r : ℤ) = ((p * (p - 1) : ℕ) : ℤ) := by
+    have hcast : (2 * ∑ r ∈ Ico 1 p, r : ℤ) = ((p * (p - 1) : ℕ) : ℤ) := by
       exact_mod_cast hIco_nat
     rw [Nat.cast_mul, Nat.cast_sub h1, Nat.cast_one] at hcast
     simpa [Nat.cast_sum] using hcast
-  have hdiv_int : ∑ a ∈ Finset.Icc 1 m, (a ^ 2 : ℤ) =
-      (p : ℤ) * (OMA.S_mo_515251.F p : ℤ) + ∑ a ∈ Finset.Icc 1 m, ((a ^ 2 % p : ℕ) : ℤ) := by
+  have hdiv_int : ∑ a ∈ Icc 1 m, (a ^ 2 : ℤ) =
+      (p : ℤ) * (OMA.S_mo_515251.F p : ℤ) + ∑ a ∈ Icc 1 m, ((a ^ 2 % p : ℕ) : ℤ) := by
     have h := congrArg (Nat.cast (R := ℤ)) hdiv_mod
     simpa [Nat.cast_sum] using h
   linarith
 
 /-! ### Pillar 2: The quadratic Dirichlet character `χ` mod `p` -/
 
-private noncomputable def quadDirChar (p : ℕ) [Fact p.Prime] : DirichletCharacter ℂ p :=
+ noncomputable def q3 (p : ℕ) [Fact p.Prime] : DirichletCharacter ℂ p :=
   (quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ)
 
-private lemma quadDirChar_apply_int (p : ℕ) [Fact p.Prime] (a : ℤ) :
-    quadDirChar p (a : ZMod p) = (legendreSym p a : ℂ) := by
-  simp [quadDirChar, legendreSym]
+ lemma q4 (p : ℕ) [Fact p.Prime] (a : ℤ) :
+    q3 p (a : ZMod p) = (legendreSym p a : ℂ) := by
+  simp [q3, legendreSym]
 
-private lemma quadDirChar_apply_nat (p : ℕ) [Fact p.Prime] (a : ℕ) :
-    quadDirChar p (a : ZMod p) = (legendreSym p a : ℂ) := by
-  simpa using quadDirChar_apply_int p (a : ℤ)
+ lemma q5 (p : ℕ) [Fact p.Prime] (a : ℕ) :
+    q3 p (a : ZMod p) = (legendreSym p a : ℂ) := by
+  simpa using q4 p (a : ℤ)
 
-private lemma quadDirChar_isQuadratic (p : ℕ) [Fact p.Prime] :
-    (quadDirChar p).IsQuadratic := by
+ lemma q6 (p : ℕ) [Fact p.Prime] :
+    (q3 p).IsQuadratic := by
   intro a
   by_cases ha : a = 0
-  · left; simp [quadDirChar, ha]
+  · left; simp [q3, ha]
   · rcases quadraticChar_dichotomy ha with h | h
-    · right; left; simp [quadDirChar, h]
-    · right; right; simp [quadDirChar, h]
+    · right; left; simp [q3, h]
+    · right; right; simp [q3, h]
 
-private lemma quadDirChar_sq (p : ℕ) [Fact p.Prime] :
-    (quadDirChar p) ^ 2 = 1 :=
-  (MulChar.isQuadratic_iff_sq_eq_one).mp (quadDirChar_isQuadratic p)
+ lemma q7 (p : ℕ) [Fact p.Prime] :
+    (q3 p) ^ 2 = 1 :=
+  (MulChar.isQuadratic_iff_sq_eq_one).mp (q6 p)
 
-private lemma quadDirChar_neg_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    quadDirChar p (-1) = -1 := by
+ lemma q8 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    q3 p (-1) = -1 := by
   have hp : p.Prime := Fact.out
   have hp2 : ringChar (ZMod p) ≠ 2 := by
     rw [ZMod.ringChar_zmod_n]
@@ -220,41 +220,41 @@ private lemma quadDirChar_neg_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
       rfl
     rw [h4]
     decide
-  simp [quadDirChar, hq]
+  simp [q3, hq]
 
-private lemma quadDirChar_ne_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    quadDirChar p ≠ 1 := by
+ lemma q9 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    q3 p ≠ 1 := by
   intro h
-  have h1 := quadDirChar_neg_one p hp4
+  have h1 := q8 p hp4
   rw [h, MulChar.one_apply isUnit_one.neg] at h1
   norm_num at h1
 
-private lemma quadDirChar_odd (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (x : ZMod p) :
-    quadDirChar p (-x) = -quadDirChar p x := by
-  rw [← neg_one_mul, map_mul, quadDirChar_neg_one p hp4, neg_one_mul]
+ lemma q10 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (x : ZMod p) :
+    q3 p (-x) = -q3 p x := by
+  rw [← neg_one_mul, map_mul, q8 p hp4, neg_one_mul]
 
-private lemma quadDirChar_sum_eq_zero (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    ∑ a : ZMod p, quadDirChar p a = 0 :=
-  MulChar.sum_eq_zero_of_ne_one (quadDirChar_ne_one p hp4)
+ lemma q11 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    ∑ a : ZMod p, q3 p a = 0 :=
+  MulChar.sum_eq_zero_of_ne_one (q9 p hp4)
 
-private lemma quadDirChar_inv (p : ℕ) [Fact p.Prime] :
-    (quadDirChar p)⁻¹ = quadDirChar p :=
-  (quadDirChar_isQuadratic p).inv
+ lemma q12 (p : ℕ) [Fact p.Prime] :
+    (q3 p)⁻¹ = q3 p :=
+  (q6 p).inv
 
-private lemma gaussSum_quadDirChar_sq (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    gaussSum (quadDirChar p) ZMod.stdAddChar ^ 2 = -(p : ℂ) := by
+ lemma q13 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    gaussSum (q3 p) ZMod.stdAddChar ^ 2 = -(p : ℂ) := by
   have hp : p.Prime := Fact.out
   have : NeZero p := ⟨hp.ne_zero⟩
-  have h := gaussSum_sq (quadDirChar_ne_one p hp4)
-    (quadDirChar_isQuadratic p) (ZMod.isPrimitive_stdAddChar p)
-  rw [quadDirChar_neg_one p hp4, ZMod.card p] at h
+  have h := gaussSum_sq (q9 p hp4)
+    (q6 p) (ZMod.isPrimitive_stdAddChar p)
+  rw [q8 p hp4, ZMod.card p] at h
   simpa using h
 
 /-! ### Pillar 4: Schur's determinant proof of `gaussSum (quadDirChar p) stdAddChar = I * √p` -/
 
-private noncomputable def zeta (p : ℕ) : ℂ := cexp (2 * π * I / (p : ℂ))
+ noncomputable def zeta (p : ℕ) : ℂ := cexp (2 * π * I / (p : ℂ))
 
-private lemma zeta_pow_eq_stdAddChar (p : ℕ) [NeZero p] (n : ℕ) :
+ lemma q14 (p : ℕ) [NeZero p] (n : ℕ) :
     zeta p ^ n = ZMod.stdAddChar (n : ZMod p) := by
   rw [zeta, ← Complex.exp_nat_mul]
   have h := ZMod.stdAddChar_coe (N := p) (n : ℤ)
@@ -264,29 +264,29 @@ private lemma zeta_pow_eq_stdAddChar (p : ℕ) [NeZero p] (n : ℕ) :
   push_cast
   ring
 
-private lemma zeta_pow_prime (p : ℕ) [NeZero p] : zeta p ^ p = 1 := by
-  rw [zeta_pow_eq_stdAddChar, ZMod.natCast_self, AddChar.map_zero_eq_one]
+ lemma q15 (p : ℕ) [NeZero p] : zeta p ^ p = 1 := by
+  rw [q14, ZMod.natCast_self, AddChar.map_zero_eq_one]
 
-private lemma zeta_pow_eq_one_iff (p : ℕ) [NeZero p] (k : ℕ) :
+ lemma q16 (p : ℕ) [NeZero p] (k : ℕ) :
     zeta p ^ k = 1 ↔ p ∣ k := by
-  rw [zeta_pow_eq_stdAddChar, ← (ZMod.stdAddChar (N := p)).map_zero_eq_one,
+  rw [q14, ← (ZMod.stdAddChar (N := p)).map_zero_eq_one,
     ZMod.injective_stdAddChar.eq_iff, ZMod.natCast_eq_zero_iff]
 
-private lemma sum_zeta_pow_mul (p : ℕ) [NeZero p] (m : ℕ) :
+ lemma q17 (p : ℕ) [NeZero p] (m : ℕ) :
     ∑ j : Fin p, zeta p ^ (m * j.val) = if p ∣ m then (p : ℂ) else 0 := by
   have hterm : ∀ j : Fin p, zeta p ^ (m * j.val) = (zeta p ^ m) ^ j.val := by
     intro j; rw [pow_mul]
   simp_rw [hterm]
   rw [Fin.sum_univ_eq_sum_range (fun j ↦ (zeta p ^ m) ^ j) p]
   split_ifs with hdiv
-  · have h1 : zeta p ^ m = 1 := (zeta_pow_eq_one_iff p m).mpr hdiv
+  · have h1 : zeta p ^ m = 1 := (q16 p m).mpr hdiv
     simp [h1]
   · have hne : zeta p ^ m ≠ 1 := by
       intro h
-      exact hdiv ((zeta_pow_eq_one_iff p m).mp h)
-    rw [geom_sum_eq hne, ← pow_mul, mul_comm, pow_mul, zeta_pow_prime, one_pow, sub_self, zero_div]
+      exact hdiv ((q16 p m).mp h)
+    rw [geom_sum_eq hne, ← pow_mul, mul_comm, pow_mul, q15, one_pow, sub_self, zero_div]
 
-private def finEquivZMod (p : ℕ) [NeZero p] : Fin p ≃ ZMod p where
+ def q18 (p : ℕ) [NeZero p] : Fin p ≃ ZMod p where
   toFun j := (j.val : ZMod p)
   invFun x := ⟨x.val, x.val_lt⟩
   left_inv j := by
@@ -294,8 +294,8 @@ private def finEquivZMod (p : ℕ) [NeZero p] : Fin p ≃ ZMod p where
     exact ZMod.val_natCast_of_lt j.isLt
   right_inv x := ZMod.natCast_zmod_val x
 
-private lemma sum_zeta_sq_eq_gaussSum (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    ∑ r : Fin p, zeta p ^ (r.val ^ 2) = gaussSum (quadDirChar p) ZMod.stdAddChar := by
+ lemma q19 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    ∑ r : Fin p, zeta p ^ (r.val ^ 2) = gaussSum (q3 p) ZMod.stdAddChar := by
   have hp : p.Prime := Fact.out
   have : NeZero p := ⟨hp.ne_zero⟩
   have hp2 : (2 : ZMod p) ≠ 0 := by
@@ -306,27 +306,27 @@ private lemma sum_zeta_sq_eq_gaussSum (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3)
     have := hp.two_le
     omega
   have h1 : ∑ r : Fin p, zeta p ^ (r.val ^ 2) = ∑ r : ZMod p, ZMod.stdAddChar (r ^ 2) := by
-    refine Fintype.sum_equiv (finEquivZMod p) _ _ fun r ↦ ?_
-    rw [zeta_pow_eq_stdAddChar]
-    simp [finEquivZMod]
+    refine Fintype.sum_equiv (q18 p) _ _ fun r ↦ ?_
+    rw [q14]
+    simp [q18]
   rw [h1]
   have hfib : ∑ r : ZMod p, ZMod.stdAddChar (r ^ 2) =
-      ∑ a : ZMod p, ((Finset.univ.filter (fun r : ZMod p ↦ r ^ 2 = a)).card : ℂ) *
+      ∑ a : ZMod p, ((univ.filter (fun r : ZMod p ↦ r ^ 2 = a)).card : ℂ) *
         ZMod.stdAddChar a := by
     rw [← Finset.sum_fiberwise_of_maps_to (g := fun r : ZMod p ↦ r ^ 2)
       (fun _ _ ↦ Finset.mem_univ _)]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    have hcongr : ∑ r ∈ Finset.univ.filter (fun r : ZMod p ↦ r ^ 2 = a), ZMod.stdAddChar (r ^ 2) =
-        ∑ _r ∈ Finset.univ.filter (fun r : ZMod p ↦ r ^ 2 = a), ZMod.stdAddChar a :=
-      Finset.sum_congr rfl fun r hr ↦ by rw [(Finset.mem_filter.mp hr).2]
+    refine sum_congr rfl fun a _ ↦ ?_
+    have hcongr : ∑ r ∈ univ.filter (fun r : ZMod p ↦ r ^ 2 = a), ZMod.stdAddChar (r ^ 2) =
+        ∑ _r ∈ univ.filter (fun r : ZMod p ↦ r ^ 2 = a), ZMod.stdAddChar a :=
+      sum_congr rfl fun r hr ↦ by rw [(Finset.mem_filter.mp hr).2]
     rw [hcongr, Finset.sum_const, nsmul_eq_mul]
   rw [hfib]
   have hcard : ∀ a : ZMod p,
-      ((Finset.univ.filter (fun r : ZMod p ↦ r ^ 2 = a)).card : ℂ) = 1 + quadDirChar p a := by
+      ((univ.filter (fun r : ZMod p ↦ r ^ 2 = a)).card : ℂ) = 1 + q3 p a := by
     intro a
     by_cases ha0 : a = 0
     · subst ha0
-      have hset : Finset.univ.filter (fun r : ZMod p ↦ r ^ 2 = 0) = {0} := by
+      have hset : univ.filter (fun r : ZMod p ↦ r ^ 2 = 0) = {0} := by
         ext r; simp
       rw [hset, Finset.card_singleton, Nat.cast_one, MulChar.map_zero, add_zero]
     · by_cases hsq : IsSquare a
@@ -340,7 +340,7 @@ private lemma sum_zeta_sq_eq_gaussSum (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3)
           rcases mul_eq_zero.mp this with h2 | hx
           · exact hp2 h2
           · exact hx0 hx
-        have hset : Finset.univ.filter (fun r : ZMod p ↦ r ^ 2 = x * x) = {x, -x} := by
+        have hset : univ.filter (fun r : ZMod p ↦ r ^ 2 = x * x) = {x, -x} := by
           ext r
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Finset.mem_singleton]
@@ -352,20 +352,20 @@ private lemma sum_zeta_sq_eq_gaussSum (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3)
             · right; exact eq_neg_of_add_eq_zero_left h2
           · rintro (rfl | rfl) <;> ring
         rw [hset, Finset.card_pair hne, Nat.cast_two]
-        have hchi : quadDirChar p (x * x) = 1 := by
-          simp only [quadDirChar, MulChar.ringHomComp_apply]
+        have hchi : q3 p (x * x) = 1 := by
+          simp only [q3, MulChar.ringHomComp_apply]
           rw [quadraticChar_one_iff_isSquare ha0 |>.mpr ⟨x, rfl⟩]
           norm_num
         rw [hchi]
         norm_num
-      · have hset : Finset.univ.filter (fun r : ZMod p ↦ r ^ 2 = a) = ∅ := by
+      · have hset : univ.filter (fun r : ZMod p ↦ r ^ 2 = a) = ∅ := by
           ext r
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
           intro h
           exact hsq ⟨r, by rw [← sq, h]⟩
         rw [hset, Finset.card_empty, Nat.cast_zero]
-        have hchi : quadDirChar p a = -1 := by
-          simp only [quadDirChar, MulChar.ringHomComp_apply]
+        have hchi : q3 p a = -1 := by
+          simp only [q3, MulChar.ringHomComp_apply]
           rw [quadraticChar_neg_one_iff_not_isSquare.mpr hsq]
           norm_num
         rw [hchi]
@@ -381,12 +381,12 @@ private lemma sum_zeta_sq_eq_gaussSum (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3)
   rw [hsum_add, zero_add]
   rfl
 
-private lemma sum_Ioi_card (p : ℕ) :
-    2 * ∑ i : Fin p, (Finset.Ioi i).card = p * (p - 1) := by
-  have hcard : ∀ i : Fin p, (Finset.Ioi i).card = p - 1 - i.val := by
+ lemma q20 (p : ℕ) :
+    2 * ∑ i : Fin p, (Ioi i).card = p * (p - 1) := by
+  have hcard : ∀ i : Fin p, (Ioi i).card = p - 1 - i.val := by
     intro i
-    have h1 : Finset.Ioi i = (Finset.Ioo i.val p).attach.map
-        ⟨fun x ↦ ⟨x.1, (Finset.mem_Ioo.mp x.2).2⟩, fun x y h ↦ by
+    have h1 : Ioi i = (Ioo i.val p).attach.map
+        ⟨fun x ↦ ⟨x.1, (mem_Ioo.mp x.2).2⟩, fun x y h ↦ by
           ext; exact congrArg Fin.val h⟩ := by
       ext j
       simp only [Finset.mem_Ioi, Finset.mem_map, Finset.mem_attach, true_and,
@@ -408,8 +408,8 @@ private lemma sum_Ioi_card (p : ℕ) :
     rcases eq_or_ne n 0 with rfl | hn
     · simp
     · rw [Finset.sum_range_succ, Nat.add_sub_cancel, Nat.sub_self, add_zero]
-      have hcongr : ∑ x ∈ Finset.range n, (n - x) = ∑ x ∈ Finset.range n, (n - 1 - x + 1) := by
-        refine Finset.sum_congr rfl fun x hx ↦ ?_
+      have hcongr : ∑ x ∈ range n, (n - x) = ∑ x ∈ range n, (n - 1 - x + 1) := by
+        refine sum_congr rfl fun x hx ↦ ?_
         rw [Finset.mem_range] at hx
         omega
       rw [hcongr, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul,
@@ -418,7 +418,7 @@ private lemma sum_Ioi_card (p : ℕ) :
       zify [h1]
       ring
 
-private lemma sum_fin_val (p : ℕ) :
+ lemma q21 (p : ℕ) :
     2 * ∑ i : Fin p, i.val = p * (p - 1) := by
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ i) p]
   induction p with
@@ -431,52 +431,52 @@ private lemma sum_fin_val (p : ℕ) :
       zify [h1]
       ring
 
-private lemma sum_Ioi_add (p : ℕ) :
-    ∑ i : Fin p, ∑ j ∈ Finset.Ioi i, (j.val + i.val) = (p - 1) * ∑ i : Fin p, i.val := by
-  have h2 : 2 * ∑ i : Fin p, ∑ j ∈ Finset.Ioi i, (j.val + i.val) =
+ lemma q22 (p : ℕ) :
+    ∑ i : Fin p, ∑ j ∈ Ioi i, (j.val + i.val) = (p - 1) * ∑ i : Fin p, i.val := by
+  have h2 : 2 * ∑ i : Fin p, ∑ j ∈ Ioi i, (j.val + i.val) =
       2 * ((p - 1) * ∑ i : Fin p, i.val) := by
     have hsplit : ∀ i : Fin p,
         ∑ j : Fin p, (if i ≠ j then j.val + i.val else 0) =
-          (∑ j ∈ Finset.Ioi i, (j.val + i.val)) + ∑ j ∈ Finset.Iio i, (j.val + i.val) := by
+          (∑ j ∈ Ioi i, (j.val + i.val)) + ∑ j ∈ Iio i, (j.val + i.val) := by
       intro i
       rw [← Finset.sum_filter]
-      have hfilt : Finset.univ.filter (fun j : Fin p ↦ i ≠ j) = Finset.Ioi i ∪ Finset.Iio i := by
+      have hfilt : univ.filter (fun j : Fin p ↦ i ≠ j) = Ioi i ∪ Iio i := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
           Finset.mem_Ioi, Finset.mem_Iio]
         exact ne_iff_lt_or_gt
-      have hdisj : Disjoint (Finset.Ioi i) (Finset.Iio i) := by
+      have hdisj : Disjoint (Ioi i) (Iio i) := by
         rw [Finset.disjoint_left]
         intro j hj1 hj2
         rw [Finset.mem_Ioi] at hj1
         rw [Finset.mem_Iio] at hj2
         exact lt_asymm hj1 hj2
       rw [hfilt, Finset.sum_union hdisj]
-    have hsymm : ∑ i : Fin p, ∑ j ∈ Finset.Iio i, (j.val + i.val) =
-        ∑ i : Fin p, ∑ j ∈ Finset.Ioi i, (j.val + i.val) := by
-      have hl : ∑ i : Fin p, ∑ j ∈ Finset.Iio i, (j.val + i.val) =
+    have hsymm : ∑ i : Fin p, ∑ j ∈ Iio i, (j.val + i.val) =
+        ∑ i : Fin p, ∑ j ∈ Ioi i, (j.val + i.val) := by
+      have hl : ∑ i : Fin p, ∑ j ∈ Iio i, (j.val + i.val) =
           ∑ i : Fin p, ∑ j : Fin p, if j < i then j.val + i.val else 0 := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        refine sum_congr rfl fun i _ ↦ ?_
         rw [← Finset.sum_filter]
         congr 1
         ext j; simp
-      have hr : ∑ i : Fin p, ∑ j ∈ Finset.Ioi i, (j.val + i.val) =
+      have hr : ∑ i : Fin p, ∑ j ∈ Ioi i, (j.val + i.val) =
           ∑ i : Fin p, ∑ j : Fin p, if i < j then j.val + i.val else 0 := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        refine sum_congr rfl fun i _ ↦ ?_
         rw [← Finset.sum_filter]
         congr 1
         ext j; simp
       rw [hl, hr, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+      refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
       split_ifs <;> ring
     have htotal : ∑ i : Fin p, ∑ j : Fin p, (if i ≠ j then j.val + i.val else 0) +
         ∑ i : Fin p, (i.val + i.val) = ∑ i : Fin p, ∑ j : Fin p, (j.val + i.val) := by
       rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      refine sum_congr rfl fun i _ ↦ ?_
       have hdiag : ∑ j : Fin p, (if i = j then j.val + i.val else 0) = i.val + i.val := by
         simp
       rw [← hdiag, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      refine sum_congr rfl fun j _ ↦ ?_
       by_cases h : i = j <;> simp [h]
     have hall : ∑ i : Fin p, ∑ j : Fin p, (j.val + i.val) = 2 * p * ∑ i : Fin p, i.val := by
       simp_rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
@@ -486,7 +486,7 @@ private lemma sum_Ioi_add (p : ℕ) :
     have hdiag2 : ∑ i : Fin p, (i.val + i.val) = 2 * ∑ i : Fin p, i.val := by
       rw [Finset.sum_add_distrib, two_mul]
     have hsum_ne : ∑ i : Fin p, ∑ j : Fin p, (if i ≠ j then j.val + i.val else 0) =
-        2 * ∑ i : Fin p, ∑ j ∈ Finset.Ioi i, (j.val + i.val) := by
+        2 * ∑ i : Fin p, ∑ j ∈ Ioi i, (j.val + i.val) := by
       simp_rw [hsplit]
       rw [Finset.sum_add_distrib, hsymm, two_mul]
     rcases eq_or_ne p 0 with rfl | hp0
@@ -501,8 +501,8 @@ private lemma sum_Ioi_add (p : ℕ) :
       omega
   omega
 
-private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    gaussSum (quadDirChar p) ZMod.stdAddChar = I * (Real.sqrt p : ℂ) := by
+ lemma q23 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    gaussSum (q3 p) ZMod.stdAddChar = I * (Real.sqrt p : ℂ) := by
   have hp : p.Prime := Fact.out
   have hp_pos : 0 < p := hp.pos
   have : NeZero p := ⟨hp.ne_zero⟩
@@ -511,14 +511,14 @@ private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) 
     omega
   set k := (p - 3) / 4 with hk_def
   have hpk : p = 4 * k + 3 := by omega
-  set g : ℂ := gaussSum (quadDirChar p) ZMod.stdAddChar
+  set g : ℂ := gaussSum (q3 p) ZMod.stdAddChar
   set sp : ℂ := (Real.sqrt p : ℂ)
   have hsp_pos : (0 : ℝ) < Real.sqrt p := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hp_pos)
   have hsp_ne : sp ≠ 0 := ofReal_ne_zero.mpr hsp_pos.ne'
   have hsp_sq : sp ^ 2 = (p : ℂ) := by
     rw [← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg p), ofReal_natCast]
   -- Step 1: g = ± I * √p
-  have hg_sq : g ^ 2 = -(p : ℂ) := gaussSum_quadDirChar_sq p hp4
+  have hg_sq : g ^ 2 = -(p : ℂ) := q13 p hp4
   have hg_pm : g = I * sp ∨ g = -(I * sp) := by
     have hmul : (g - I * sp) * (g + I * sp) = 0 := by
       calc (g - I * sp) * (g + I * sp)
@@ -574,7 +574,7 @@ private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) 
     have hfactor : ∑ m : Fin p, sp⁻¹ * (zeta p ^ j.val) ^ m.val * (sp⁻¹ * (zeta p ^ m.val) ^ l.val) =
         (p : ℂ)⁻¹ * ∑ m : Fin p, zeta p ^ ((j.val + l.val) * m.val) := by
       rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun m _ ↦ ?_
+      refine sum_congr rfl fun m _ ↦ ?_
       have hpow : (zeta p ^ j.val) ^ m.val * (zeta p ^ m.val) ^ l.val =
           zeta p ^ ((j.val + l.val) * m.val) := by
         rw [← pow_mul, ← pow_mul, ← pow_add]
@@ -584,7 +584,7 @@ private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) 
       calc sp⁻¹ * (zeta p ^ j.val) ^ m.val * (sp⁻¹ * (zeta p ^ m.val) ^ l.val)
           = (sp⁻¹ * sp⁻¹) * ((zeta p ^ j.val) ^ m.val * (zeta p ^ m.val) ^ l.val) := by ring
         _ = (p : ℂ)⁻¹ * zeta p ^ ((j.val + l.val) * m.val) := by rw [hinv, hpow]
-    rw [hfactor, sum_zeta_pow_mul]
+    rw [hfactor, q17]
     by_cases h : p ∣ (j.val + l.val)
     · rw [if_pos h, if_pos ((hnegFin_dvd j l).mp h)]
       exact inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hp.ne_zero)
@@ -598,7 +598,7 @@ private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) 
     · intro m _ hm
       simp [hm]
     · intro h
-      exact absurd (Finset.mem_univ _) h
+      exact absurd (mem_univ _) h
   have hM4 : M ^ 4 = 1 := by
     calc M ^ 4 = (M * M) * (M * M) := by noncomm_ring
       _ = P * P := by rw [hM_sq]
@@ -619,14 +619,14 @@ private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) 
         omega
       simp [hne]
     · intro h
-      exact absurd (Finset.mem_univ _) h
+      exact absurd (mem_univ _) h
   have hM_trace : M.trace = sp⁻¹ * g := by
     simp only [Matrix.trace, Matrix.diag, M, N, Matrix.smul_apply, smul_eq_mul,
       Matrix.vandermonde_apply, ← Finset.mul_sum]
     congr 1
-    change ∑ r : Fin p, (zeta p ^ r.val) ^ r.val = gaussSum (quadDirChar p) ZMod.stdAddChar
-    rw [← sum_zeta_sq_eq_gaussSum p hp4]
-    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    change ∑ r : Fin p, (zeta p ^ r.val) ^ r.val = gaussSum (q3 p) ZMod.stdAddChar
+    rw [← q19 p hp4]
+    refine sum_congr rfl fun r _ ↦ ?_
     rw [← pow_mul, sq]
   -- Step 3: Diagonalize f = Matrix.toLin' M via its 4 eigenspaces
   let f : Module.End ℂ (Fin p → ℂ) := Matrix.toLin' M
@@ -726,10 +726,10 @@ private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) 
     simp [μ, mul_assoc]
   -- Step 4: Evaluate N.det via Matrix.det_vandermonde
   have hN_det : ∃ R : ℝ, 0 < R ∧ N.det = (R : ℂ) * (-1 : ℂ) ^ (k + 1) * I := by
-    let R : ℝ := ∏ i : Fin p, ∏ j ∈ Finset.Ioi i,
+    let R : ℝ := ∏ i : Fin p, ∏ j ∈ Ioi i,
       (2 * Real.sin (π * ((j.val : ℝ) - (i.val : ℝ)) / (p : ℝ)))
     have hR_pos : 0 < R := by
-      refine Finset.prod_pos fun i _ ↦ Finset.prod_pos fun j hj ↦ ?_
+      refine prod_pos fun i _ ↦ prod_pos fun j hj ↦ ?_
       rw [Finset.mem_Ioi] at hj
       have hij : (0 : ℝ) < (j.val : ℝ) - (i.val : ℝ) := by
         have : i.val < j.val := hj
@@ -746,7 +746,7 @@ private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) 
       exact mul_pos two_pos (Real.sin_pos_of_pos_of_lt_pi harg_pos harg_lt)
     refine ⟨R, hR_pos, ?_⟩
     rw [Matrix.det_vandermonde]
-    have hfactor : ∀ i : Fin p, ∀ j ∈ Finset.Ioi i,
+    have hfactor : ∀ i : Fin p, ∀ j ∈ Ioi i,
         zeta p ^ j.val - zeta p ^ i.val =
           ((2 * Real.sin (π * ((j.val : ℝ) - (i.val : ℝ)) / (p : ℝ)) : ℝ) : ℂ) *
             (I * cexp (I * π * ((j.val : ℝ) + (i.val : ℝ)) / (p : ℂ))) := by
@@ -762,33 +762,33 @@ private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) 
       have h2 : ↑i.val * (2 * ↑π * I / ↑p) = -a + b := by simp only [a, b]; ring
       rw [h1, h2, Complex.exp_add, Complex.exp_add]
       linear_combination -(cexp (-a) - cexp a) * cexp b * I_sq
-    have hprod_eq : ∏ i : Fin p, ∏ j ∈ Finset.Ioi i, (zeta p ^ j.val - zeta p ^ i.val) =
-        (R : ℂ) * (∏ i : Fin p, ∏ j ∈ Finset.Ioi i, I) *
-          (∏ i : Fin p, ∏ j ∈ Finset.Ioi i,
+    have hprod_eq : ∏ i : Fin p, ∏ j ∈ Ioi i, (zeta p ^ j.val - zeta p ^ i.val) =
+        (R : ℂ) * (∏ i : Fin p, ∏ j ∈ Ioi i, I) *
+          (∏ i : Fin p, ∏ j ∈ Ioi i,
             cexp (I * π * ((j.val : ℝ) + (i.val : ℝ)) / (p : ℂ))) := by
-      have h1 : ∀ i : Fin p, ∏ j ∈ Finset.Ioi i, (zeta p ^ j.val - zeta p ^ i.val) =
-          (∏ j ∈ Finset.Ioi i,
+      have h1 : ∀ i : Fin p, ∏ j ∈ Ioi i, (zeta p ^ j.val - zeta p ^ i.val) =
+          (∏ j ∈ Ioi i,
             ((2 * Real.sin (π * ((j.val : ℝ) - (i.val : ℝ)) / (p : ℝ)) : ℝ) : ℂ)) *
-          ((∏ j ∈ Finset.Ioi i, I) *
-            ∏ j ∈ Finset.Ioi i, cexp (I * π * ((j.val : ℝ) + (i.val : ℝ)) / (p : ℂ))) := by
+          ((∏ j ∈ Ioi i, I) *
+            ∏ j ∈ Ioi i, cexp (I * π * ((j.val : ℝ) + (i.val : ℝ)) / (p : ℂ))) := by
         intro i
         rw [Finset.prod_congr rfl (hfactor i), Finset.prod_mul_distrib, Finset.prod_mul_distrib]
       simp_rw [h1, Finset.prod_mul_distrib]
-      have hR_cast : (R : ℂ) = ∏ i : Fin p, ∏ j ∈ Finset.Ioi i,
+      have hR_cast : (R : ℂ) = ∏ i : Fin p, ∏ j ∈ Ioi i,
           ((2 * Real.sin (π * ((j.val : ℝ) - (i.val : ℝ)) / (p : ℝ)) : ℝ) : ℂ) := by
         dsimp only [R]
         rw [ofReal_prod]
-        refine Finset.prod_congr rfl fun i _ ↦ ?_
+        refine prod_congr rfl fun i _ ↦ ?_
         rw [ofReal_prod]
       rw [hR_cast]
       ring
     rw [hprod_eq]
-    have hI_prod : ∏ i : Fin p, ∏ _j ∈ Finset.Ioi i, I = (-1 : ℂ) ^ (k + 1) * I := by
+    have hI_prod : ∏ i : Fin p, ∏ _j ∈ Ioi i, I = (-1 : ℂ) ^ (k + 1) * I := by
       simp_rw [Finset.prod_const, Finset.prod_pow_eq_pow_sum]
-      have hsum_card : ∑ i : Fin p, (Finset.Ioi i).card = 4 * (2 * k ^ 2 + 2 * k) + 2 * k + 3 := by
-        have h2 := sum_Ioi_card p
+      have hsum_card : ∑ i : Fin p, (Ioi i).card = 4 * (2 * k ^ 2 + 2 * k) + 2 * k + 3 := by
+        have h2 := q20 p
         have hp1 : p - 1 = 4 * k + 2 := by omega
-        have h2' : 2 * ∑ i : Fin p, (Finset.Ioi i).card =
+        have h2' : 2 * ∑ i : Fin p, (Ioi i).card =
             2 * (4 * (2 * k ^ 2 + 2 * k) + 2 * k + 3) := by
           rw [h2, hp1, hpk]
           ring
@@ -797,31 +797,31 @@ private lemma gaussSum_eq_I_mul_sqrt (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) 
         show (I : ℂ) ^ 3 = -I by rw [show (3 : ℕ) = 2 + 1 by rfl, pow_add, I_sq, pow_one]; ring,
         pow_succ]
       ring
-    have hexp_prod : ∏ i : Fin p, ∏ j ∈ Finset.Ioi i,
+    have hexp_prod : ∏ i : Fin p, ∏ j ∈ Ioi i,
         cexp (I * π * ((j.val : ℝ) + (i.val : ℝ)) / (p : ℂ)) = 1 := by
       simp_rw [← Complex.exp_sum]
-      have hsum_exp : ∑ i : Fin p, ∑ j ∈ Finset.Ioi i,
+      have hsum_exp : ∑ i : Fin p, ∑ j ∈ Ioi i,
           I * π * ((j.val : ℝ) + (i.val : ℝ)) / (p : ℂ) =
           (((2 * k + 1) ^ 2 : ℕ) : ℂ) * (2 * π * I) := by
-        have hnat : ∑ i : Fin p, ∑ j ∈ Finset.Ioi i, (j.val + i.val) = p * (2 * (2 * k + 1) ^ 2) := by
-          rw [sum_Ioi_add]
-          have hfv := sum_fin_val p
+        have hnat : ∑ i : Fin p, ∑ j ∈ Ioi i, (j.val + i.val) = p * (2 * (2 * k + 1) ^ 2) := by
+          rw [q22]
+          have hfv := q21 p
           have hp1 : p - 1 = 4 * k + 2 := by omega
           have hfv2 : ∑ i : Fin p, i.val = p * (2 * k + 1) := by nlinarith
           rw [hp1, hfv2]
           ring
-        have hcast : ∑ i : Fin p, ∑ j ∈ Finset.Ioi i, (((j.val : ℝ) + (i.val : ℝ) : ℝ) : ℂ) =
+        have hcast : ∑ i : Fin p, ∑ j ∈ Ioi i, (((j.val : ℝ) + (i.val : ℝ) : ℝ) : ℂ) =
             (p : ℂ) * (2 * (((2 * k + 1) ^ 2 : ℕ) : ℂ)) := by
           have h := congrArg (Nat.cast (R := ℂ)) hnat
           simpa [Nat.cast_sum] using h
-        have hpull : ∑ i : Fin p, ∑ j ∈ Finset.Ioi i,
+        have hpull : ∑ i : Fin p, ∑ j ∈ Ioi i,
             I * π * ((j.val : ℝ) + (i.val : ℝ)) / (p : ℂ) =
             (I * π / (p : ℂ)) *
-              ∑ i : Fin p, ∑ j ∈ Finset.Ioi i, (((j.val : ℝ) + (i.val : ℝ) : ℝ) : ℂ) := by
+              ∑ i : Fin p, ∑ j ∈ Ioi i, (((j.val : ℝ) + (i.val : ℝ) : ℝ) : ℂ) := by
           rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          refine sum_congr rfl fun i _ ↦ ?_
           rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
+          refine sum_congr rfl fun j _ ↦ ?_
           push_cast; ring
         rw [hpull, hcast]
         have hp_ne : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
@@ -894,13 +894,13 @@ section LFunctionPart
 
 open scoped ComplexOrder
 
-private lemma LFunction_one_pos (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    0 < ((quadDirChar p).LFunction 1).re ∧ ((quadDirChar p).LFunction 1).im = 0 := by
+ lemma q24 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    0 < ((q3 p).LFunction 1).re ∧ ((q3 p).LFunction 1).im = 0 := by
   have hp : p.Prime := Fact.out
   have : NeZero p := ⟨hp.ne_zero⟩
-  set χ := quadDirChar p
-  have hχ_sq : χ ^ 2 = 1 := quadDirChar_sq p
-  have hχ_ne : χ ≠ 1 := quadDirChar_ne_one p hp4
+  set χ := q3 p
+  have hχ_sq : χ ^ 2 = 1 := q7 p
+  have hχ_ne : χ ≠ 1 := q9 p hp4
   have hpos_gt : ∀ x : ℝ, 1 < x →
       0 < (χ.LFunction (x : ℂ)).re ∧ (χ.LFunction (x : ℂ)).im = 0 := by
     intro x hx
@@ -976,65 +976,65 @@ private lemma LFunction_one_pos (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
 
 end LFunctionPart
 
-private noncomputable def charPartialSum (p : ℕ) [Fact p.Prime] (n : ℕ) : ℂ :=
-  ∑ m ∈ Finset.range n, quadDirChar p ((m + 1 : ℕ) : ZMod p)
+ noncomputable def q25 (p : ℕ) [Fact p.Prime] (n : ℕ) : ℂ :=
+  ∑ m ∈ range n, q3 p ((m + 1 : ℕ) : ZMod p)
 
-private lemma charPartialSum_add_period (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (n : ℕ) :
-    charPartialSum p (n + p) = charPartialSum p n := by
+ lemma q26 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (n : ℕ) :
+    q25 p (n + p) = q25 p n := by
   have hp : p.Prime := Fact.out
   have : NeZero p := ⟨hp.ne_zero⟩
-  simp only [charPartialSum, Finset.sum_range_add, add_eq_left]
-  rw [← Fin.sum_univ_eq_sum_range (fun m ↦ quadDirChar p ((n + m + 1 : ℕ) : ZMod p)) p]
-  have hsum : ∑ m : Fin p, quadDirChar p ((n + m.val + 1 : ℕ) : ZMod p) =
-      ∑ a : ZMod p, quadDirChar p a := by
-    refine Fintype.sum_equiv ((finEquivZMod p).trans (Equiv.addLeft ((n + 1 : ℕ) : ZMod p))) _ _
+  simp only [q25, Finset.sum_range_add, add_eq_left]
+  rw [← Fin.sum_univ_eq_sum_range (fun m ↦ q3 p ((n + m + 1 : ℕ) : ZMod p)) p]
+  have hsum : ∑ m : Fin p, q3 p ((n + m.val + 1 : ℕ) : ZMod p) =
+      ∑ a : ZMod p, q3 p a := by
+    refine Fintype.sum_equiv ((q18 p).trans (Equiv.addLeft ((n + 1 : ℕ) : ZMod p))) _ _
       fun m ↦ ?_
-    simp only [Equiv.trans_apply, Equiv.coe_addLeft, finEquivZMod, Equiv.coe_fn_mk]
+    simp only [Equiv.trans_apply, Equiv.coe_addLeft, q18, Equiv.coe_fn_mk]
     congr 1
     push_cast
     ring
-  rw [hsum, quadDirChar_sum_eq_zero p hp4]
+  rw [hsum, q11 p hp4]
 
-private lemma charPartialSum_mod (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (n : ℕ) :
-    charPartialSum p n = charPartialSum p (n % p) := by
-  have hq : ∀ q : ℕ, charPartialSum p (n % p + p * q) = charPartialSum p (n % p) := by
+ lemma q27 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (n : ℕ) :
+    q25 p n = q25 p (n % p) := by
+  have hq : ∀ q : ℕ, q25 p (n % p + p * q) = q25 p (n % p) := by
     intro q
     induction q with
     | zero => simp
     | succ q ih =>
-      rw [Nat.mul_succ, ← Nat.add_assoc, charPartialSum_add_period p hp4, ih]
+      rw [Nat.mul_succ, ← Nat.add_assoc, q26 p hp4, ih]
   have hdiv : n = n % p + p * (n / p) := (Nat.mod_add_div n p).symm
   conv_lhs => rw [hdiv]
   exact hq (n / p)
 
-private lemma norm_charPartialSum_le (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (n : ℕ) :
-    ‖charPartialSum p n‖ ≤ (p : ℝ) := by
+ lemma q28 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (n : ℕ) :
+    ‖q25 p n‖ ≤ (p : ℝ) := by
   have hp : p.Prime := Fact.out
-  rw [charPartialSum_mod p hp4 n]
-  calc ‖∑ m ∈ Finset.range (n % p), quadDirChar p ((m + 1 : ℕ) : ZMod p)‖
-      ≤ ∑ m ∈ Finset.range (n % p), ‖quadDirChar p ((m + 1 : ℕ) : ZMod p)‖ :=
+  rw [q27 p hp4 n]
+  calc ‖∑ m ∈ range (n % p), q3 p ((m + 1 : ℕ) : ZMod p)‖
+      ≤ ∑ m ∈ range (n % p), ‖q3 p ((m + 1 : ℕ) : ZMod p)‖ :=
         norm_sum_le _ _
-    _ ≤ ∑ _m ∈ Finset.range (n % p), (1 : ℝ) := by
-        refine Finset.sum_le_sum fun m _ ↦ ?_
-        exact (quadDirChar p).norm_le_one _
+    _ ≤ ∑ _m ∈ range (n % p), (1 : ℝ) := by
+        refine sum_le_sum fun m _ ↦ ?_
+        exact (q3 p).norm_le_one _
     _ = ((n % p : ℕ) : ℝ) := by simp
     _ ≤ (p : ℝ) := Nat.cast_le.mpr (Nat.mod_lt n hp.pos).le
 
-private lemma sum_by_parts (p : ℕ) [Fact p.Prime] (c : ℕ → ℂ) (N : ℕ) :
-    ∑ n ∈ Finset.range N, quadDirChar p ((n + 1 : ℕ) : ZMod p) * c n =
-      charPartialSum p N * c N +
-        ∑ n ∈ Finset.range N, charPartialSum p (n + 1) * (c n - c (n + 1)) := by
+ lemma q29 (p : ℕ) [Fact p.Prime] (c : ℕ → ℂ) (N : ℕ) :
+    ∑ n ∈ range N, q3 p ((n + 1 : ℕ) : ZMod p) * c n =
+      q25 p N * c N +
+        ∑ n ∈ range N, q25 p (n + 1) * (c n - c (n + 1)) := by
   induction N with
-  | zero => simp [charPartialSum]
+  | zero => simp [q25]
   | succ N ih =>
     rw [Finset.sum_range_succ, ih, Finset.sum_range_succ]
-    have hstep : charPartialSum p (N + 1) =
-        charPartialSum p N + quadDirChar p ((N + 1 : ℕ) : ZMod p) := by
-      simp [charPartialSum, Finset.sum_range_succ]
+    have hstep : q25 p (N + 1) =
+        q25 p N + q3 p ((N + 1 : ℕ) : ZMod p) := by
+      simp [q25, Finset.sum_range_succ]
     rw [hstep]
     ring
 
-private lemma rpow_neg_sub_bound {x s : ℝ} (hx : 1 ≤ x) (hs1 : 1 ≤ s) (hs2 : s ≤ 2) :
+ lemma q30 {x s : ℝ} (hx : 1 ≤ x) (hs1 : 1 ≤ s) (hs2 : s ≤ 2) :
     0 ≤ x ^ (-s) - (x + 1) ^ (-s) ∧ x ^ (-s) - (x + 1) ^ (-s) ≤ 2 / x ^ 2 := by
   have hx0 : 0 < x := by linarith
   have hx1 : 0 < x + 1 := by linarith
@@ -1067,7 +1067,7 @@ private lemma rpow_neg_sub_bound {x s : ℝ} (hx : 1 ≤ x) (hs1 : 1 ≤ s) (hs2
       ≤ (1 / x) * (2 / x) := mul_le_mul hxs_le h1sub (sub_nonneg.mpr hle1) (by positivity)
     _ = 2 / x ^ 2 := by ring
 
-private lemma summable_const_div_add_one_sq (C : ℝ) :
+ lemma q31 (C : ℝ) :
     Summable (fun n : ℕ ↦ C / ((n : ℝ) + 1) ^ 2) := by
   have h1 : Summable (fun n : ℕ ↦ (1 : ℝ) / (n : ℝ) ^ 2) :=
     Real.summable_one_div_nat_pow.mpr one_lt_two
@@ -1078,17 +1078,17 @@ private lemma summable_const_div_add_one_sq (C : ℝ) :
   push_cast
   ring
 
-private lemma LFunction_one_eq_tsum_partialSum (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    (quadDirChar p).LFunction 1 =
-      ∑' n : ℕ, charPartialSum p (n + 1) *
+ lemma q32 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    (q3 p).LFunction 1 =
+      ∑' n : ℕ, q25 p (n + 1) *
         (((1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2)) : ℝ) : ℂ) := by
   have hp : p.Prime := Fact.out
   have : NeZero p := ⟨hp.ne_zero⟩
-  set χ := quadDirChar p
-  have hχ_ne : χ ≠ 1 := quadDirChar_ne_one p hp4
+  set χ := q3 p
+  have hχ_ne : χ ≠ 1 := q9 p hp4
   have hsum_eq : ∀ s : ℝ, s ∈ Set.Ioo (1 : ℝ) 2 →
       χ.LFunction (s : ℂ) =
-        ∑' n : ℕ, charPartialSum p (n + 1) *
+        ∑' n : ℕ, q25 p (n + 1) *
           ((((((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s)) : ℝ)) : ℂ) := by
     intro s hs
     have hs1 : 1 < s := hs.1
@@ -1111,23 +1111,23 @@ private lemma LFunction_one_eq_tsum_partialSum (p : ℕ) [Fact p.Prime] (hp4 : p
       rfl
     have htend_lhs := hHasSum1.tendsto_sum_nat
     have htsum_bound : Summable (fun n : ℕ ↦
-        charPartialSum p (n + 1) * (((((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s) : ℝ)) : ℂ)) := by
-      refine Summable.of_norm_bounded (summable_const_div_add_one_sq (2 * (p : ℝ))) fun n ↦ ?_
-      have hbd := rpow_neg_sub_bound (x := (n : ℝ) + 1) (by linarith : (1 : ℝ) ≤ (n : ℝ) + 1)
+        q25 p (n + 1) * (((((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s) : ℝ)) : ℂ)) := by
+      refine Summable.of_norm_bounded (q31 (2 * (p : ℝ))) fun n ↦ ?_
+      have hbd := q30 (x := (n : ℝ) + 1) (by linarith : (1 : ℝ) ≤ (n : ℝ) + 1)
         hs1.le hs2.le
       rw [show (n : ℝ) + 1 + 1 = (n : ℝ) + 2 by ring] at hbd
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hbd.1]
-      calc ‖charPartialSum p (n + 1)‖ * (((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s))
+      calc ‖q25 p (n + 1)‖ * (((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s))
           ≤ (p : ℝ) * (2 / ((n : ℝ) + 1) ^ 2) :=
-            mul_le_mul (norm_charPartialSum_le p hp4 (n + 1)) hbd.2 hbd.1 (Nat.cast_nonneg p)
+            mul_le_mul (q28 p hp4 (n + 1)) hbd.2 hbd.1 (Nat.cast_nonneg p)
         _ = 2 * (p : ℝ) / ((n : ℝ) + 1) ^ 2 := by ring
     have htend_rhs_sum := htsum_bound.hasSum.tendsto_sum_nat
-    have htend_tail : Tendsto (fun N : ℕ ↦ charPartialSum p N * ((((N : ℝ) + 1) ^ (-s) : ℝ) : ℂ))
+    have htend_tail : Tendsto (fun N : ℕ ↦ q25 p N * ((((N : ℝ) + 1) ^ (-s) : ℝ) : ℂ))
         atTop (𝓝 0) := by
       refine squeeze_zero_norm (a := fun N : ℕ ↦ (p : ℝ) * ((N : ℝ) + 1) ^ (-s)) (fun N ↦ ?_) ?_
       · rw [norm_mul, Complex.norm_real,
           Real.norm_of_nonneg (Real.rpow_pos_of_pos (by positivity : (0 : ℝ) < (N : ℝ) + 1) _).le]
-        exact mul_le_mul_of_nonneg_right (norm_charPartialSum_le p hp4 N)
+        exact mul_le_mul_of_nonneg_right (q28 p hp4 N)
           (Real.rpow_pos_of_pos (by positivity : (0 : ℝ) < (N : ℝ) + 1) _).le
       · have h0 : Tendsto (fun N : ℕ ↦ ((N : ℝ) + 1) ^ (-s)) atTop (𝓝 0) :=
           (tendsto_rpow_neg_atTop (by linarith : 0 < s)).comp
@@ -1136,15 +1136,15 @@ private lemma LFunction_one_eq_tsum_partialSum (p : ℕ) [Fact p.Prime] (hp4 : p
     have htend_rhs := htend_tail.add htend_rhs_sum
     rw [zero_add] at htend_rhs
     have hEq_N : ∀ N : ℕ,
-        ∑ n ∈ Finset.range N, χ ((n + 1 : ℕ) : ZMod p) * ((((n : ℝ) + 1) ^ (-s) : ℝ) : ℂ) =
-          charPartialSum p N * ((((N : ℝ) + 1) ^ (-s) : ℝ) : ℂ) +
-            ∑ n ∈ Finset.range N, charPartialSum p (n + 1) *
+        ∑ n ∈ range N, χ ((n + 1 : ℕ) : ZMod p) * ((((n : ℝ) + 1) ^ (-s) : ℝ) : ℂ) =
+          q25 p N * ((((N : ℝ) + 1) ^ (-s) : ℝ) : ℂ) +
+            ∑ n ∈ range N, q25 p (n + 1) *
               (((((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s) : ℝ)) : ℂ) := by
       intro N
-      have hbp := sum_by_parts p (fun n ↦ ((((n : ℝ) + 1) ^ (-s) : ℝ) : ℂ)) N
+      have hbp := q29 p (fun n ↦ ((((n : ℝ) + 1) ^ (-s) : ℝ) : ℂ)) N
       refine hbp.trans ?_
       congr 1
-      refine Finset.sum_congr rfl fun n _ ↦ ?_
+      refine sum_congr rfl fun n _ ↦ ?_
       congr 1
       push_cast
       ring_nf
@@ -1157,34 +1157,34 @@ private lemma LFunction_one_eq_tsum_partialSum (p : ℕ) [Fact p.Prime] (hp4 : p
     simpa [Function.comp_def] using h
   have hIoo_mem : Set.Ioo (1 : ℝ) 2 ∈ 𝓝[>] (1 : ℝ) := Ioo_mem_nhdsGT one_lt_two
   have htend_tsum : Tendsto
-      (fun s : ℝ ↦ ∑' n : ℕ, charPartialSum p (n + 1) *
+      (fun s : ℝ ↦ ∑' n : ℕ, q25 p (n + 1) *
         (((((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s) : ℝ)) : ℂ))
       (𝓝[>] (1 : ℝ))
-      (𝓝 (∑' n : ℕ, charPartialSum p (n + 1) *
+      (𝓝 (∑' n : ℕ, q25 p (n + 1) *
         (((1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2)) : ℝ) : ℂ))) := by
-    refine tendsto_tsum_of_dominated_convergence (summable_const_div_add_one_sq (2 * (p : ℝ)))
+    refine tendsto_tsum_of_dominated_convergence (q31 (2 * (p : ℝ)))
       (fun n ↦ ?_) ?_
     · have h1 : Continuous (fun s : ℝ ↦ ((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s)) := by
         refine (Continuous.rpow continuous_const continuous_neg (fun _ ↦ Or.inl (by positivity))).sub
           (Continuous.rpow continuous_const continuous_neg (fun _ ↦ Or.inl (by positivity)))
-      have h2 := (((continuous_ofReal.comp h1).const_mul (charPartialSum p (n + 1))).continuousAt
+      have h2 := (((continuous_ofReal.comp h1).const_mul (q25 p (n + 1))).continuousAt
         (x := (1 : ℝ))).tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (1 : ℝ)))
       simpa [Function.comp_def, Real.rpow_neg_one, one_div] using h2
     · filter_upwards [hIoo_mem] with s hs n
-      have hbd := rpow_neg_sub_bound (x := (n : ℝ) + 1) (by linarith : (1 : ℝ) ≤ (n : ℝ) + 1)
+      have hbd := q30 (x := (n : ℝ) + 1) (by linarith : (1 : ℝ) ≤ (n : ℝ) + 1)
         hs.1.le hs.2.le
       rw [show (n : ℝ) + 1 + 1 = (n : ℝ) + 2 by ring] at hbd
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hbd.1]
-      calc ‖charPartialSum p (n + 1)‖ * (((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s))
+      calc ‖q25 p (n + 1)‖ * (((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 2) ^ (-s))
           ≤ (p : ℝ) * (2 / ((n : ℝ) + 1) ^ 2) :=
-            mul_le_mul (norm_charPartialSum_le p hp4 (n + 1)) hbd.2 hbd.1 (Nat.cast_nonneg p)
+            mul_le_mul (q28 p hp4 (n + 1)) hbd.2 hbd.1 (Nat.cast_nonneg p)
         _ = 2 * (p : ℝ) / ((n : ℝ) + 1) ^ 2 := by ring
   refine tendsto_nhds_unique hcontL ?_
   refine htend_tsum.congr' ?_
   filter_upwards [hIoo_mem] with s hs
   exact (hsum_eq s hs).symm
 
-private lemma real_tsum_pow_div_eq_neg_log {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
+ lemma q33 {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     ∑' n : ℕ, r ^ (n + 1) / ((n : ℝ) + 1) = -Real.log (1 - r) := by
   have hnorm : ‖(r : ℂ)‖ < 1 := by
     rw [Complex.norm_real, Real.norm_of_nonneg hr0.le]
@@ -1204,20 +1204,20 @@ private lemma real_tsum_pow_div_eq_neg_log {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
   rw [hsum_cast, ofReal_re] at hre
   exact hre
 
-private lemma tendsto_abel_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    Tendsto (fun r : ℝ ↦ ∑' n : ℕ, quadDirChar p ((n + 1 : ℕ) : ZMod p) *
+ lemma q34 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    Tendsto (fun r : ℝ ↦ ∑' n : ℕ, q3 p ((n + 1 : ℕ) : ZMod p) *
         ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)))
-      (𝓝[<] (1 : ℝ)) (𝓝 ((quadDirChar p).LFunction 1)) := by
+      (𝓝[<] (1 : ℝ)) (𝓝 ((q3 p).LFunction 1)) := by
   have hp : p.Prime := Fact.out
   have : NeZero p := ⟨hp.ne_zero⟩
-  set χ := quadDirChar p
+  set χ := q3 p
   have hIoo_mem : Set.Ioo (0 : ℝ) 1 ∈ 𝓝[<] (1 : ℝ) := Ioo_mem_nhdsLT zero_lt_one
   have hdecomp : ∀ r : ℝ, r ∈ Set.Ioo (0 : ℝ) 1 →
       ∑' n : ℕ, χ ((n + 1 : ℕ) : ZMod p) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)) =
-        (∑' n : ℕ, charPartialSum p (n + 1) * (r : ℂ) ^ (n + 1) *
+        (∑' n : ℕ, q25 p (n + 1) * (r : ℂ) ^ (n + 1) *
             (((1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2)) : ℝ) : ℂ)) +
           (1 - (r : ℂ)) *
-            ∑' n : ℕ, charPartialSum p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2)) := by
+            ∑' n : ℕ, q25 p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2)) := by
     intro r hr
     have hr0 : 0 < r := hr.1
     have hr1 : r < 1 := hr.2
@@ -1236,9 +1236,9 @@ private lemma tendsto_abel_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
             gcongr
             · exact χ.norm_le_one _
         _ = r ^ (n + 1) := by ring
-    have hs1 : Summable (fun n : ℕ ↦ charPartialSum p (n + 1) * (r : ℂ) ^ (n + 1) *
+    have hs1 : Summable (fun n : ℕ ↦ q25 p (n + 1) * (r : ℂ) ^ (n + 1) *
         (((1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2)) : ℝ) : ℂ)) := by
-      refine Summable.of_norm_bounded (summable_const_div_add_one_sq (p : ℝ)) fun n ↦ ?_
+      refine Summable.of_norm_bounded (q31 (p : ℝ)) fun n ↦ ?_
       have hdiff0 : 0 ≤ 1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2) := by
         rw [sub_nonneg]
         gcongr
@@ -1250,34 +1250,34 @@ private lemma tendsto_abel_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
         nlinarith
       rw [norm_mul, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0.le,
         Complex.norm_real, Real.norm_of_nonneg hdiff0]
-      calc ‖charPartialSum p (n + 1)‖ * r ^ (n + 1) *
+      calc ‖q25 p (n + 1)‖ * r ^ (n + 1) *
             (1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2))
           ≤ (p : ℝ) * 1 * (1 / ((n : ℝ) + 1) ^ 2) := by
             have hrpow : r ^ (n + 1) ≤ 1 := pow_le_one₀ hr0.le hr1.le
-            have hA := norm_charPartialSum_le p hp4 (n + 1)
-            have hmul1 : ‖charPartialSum p (n + 1)‖ * r ^ (n + 1) ≤ (p : ℝ) * 1 :=
+            have hA := q28 p hp4 (n + 1)
+            have hmul1 : ‖q25 p (n + 1)‖ * r ^ (n + 1) ≤ (p : ℝ) * 1 :=
               mul_le_mul hA hrpow (pow_nonneg hr0.le _) (Nat.cast_nonneg p)
             exact mul_le_mul hmul1 hdiff_le hdiff0 (by positivity)
         _ = (p : ℝ) / ((n : ℝ) + 1) ^ 2 := by ring
     have hs2 : Summable (fun n : ℕ ↦
-        charPartialSum p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))) := by
+        q25 p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))) := by
       refine Summable.of_norm_bounded (hgeom.mul_left (p : ℝ)) fun n ↦ ?_
       rw [norm_mul, norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0.le]
       have hden : (1 : ℝ) ≤ ‖(n : ℂ) + 2‖ := by
         rw [show (n : ℂ) + 2 = (((n : ℝ) + 2 : ℝ) : ℂ) by push_cast; rfl,
           Complex.norm_real, Real.norm_of_nonneg (by positivity)]
         linarith
-      calc ‖charPartialSum p (n + 1)‖ * (r ^ (n + 1) / ‖(n : ℂ) + 2‖)
+      calc ‖q25 p (n + 1)‖ * (r ^ (n + 1) / ‖(n : ℂ) + 2‖)
           ≤ (p : ℝ) * (r ^ (n + 1) / 1) := by
             gcongr
-            · exact norm_charPartialSum_le p hp4 (n + 1)
+            · exact q28 p hp4 (n + 1)
         _ = (p : ℝ) * r ^ (n + 1) := by ring
     have hterm_split : ∀ n : ℕ,
-        charPartialSum p (n + 1) *
+        q25 p (n + 1) *
           ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1) - (r : ℂ) ^ (n + 2) / ((n : ℂ) + 2)) =
-        charPartialSum p (n + 1) * (r : ℂ) ^ (n + 1) *
+        q25 p (n + 1) * (r : ℂ) ^ (n + 1) *
           (((1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2)) : ℝ) : ℂ) +
-        (1 - (r : ℂ)) * (charPartialSum p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))) := by
+        (1 - (r : ℂ)) * (q25 p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))) := by
       intro n
       have h1 : (n : ℂ) + 1 ≠ 0 := by
         rw [show (n : ℂ) + 1 = (((n : ℝ) + 1 : ℝ) : ℂ) by push_cast; rfl]
@@ -1289,46 +1289,46 @@ private lemma tendsto_abel_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
       rw [pow_succ (r : ℂ) (n + 1)]
       field_simp [h1, h2]
       ring
-    have hs_diff : Summable (fun n : ℕ ↦ charPartialSum p (n + 1) *
+    have hs_diff : Summable (fun n : ℕ ↦ q25 p (n + 1) *
         ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1) - (r : ℂ) ^ (n + 2) / ((n : ℂ) + 2))) := by
       have := hs1.add (hs2.mul_left (1 - (r : ℂ)))
       exact this.congr fun n ↦ (hterm_split n).symm
     have htsum_diff :
-        ∑' n : ℕ, charPartialSum p (n + 1) *
+        ∑' n : ℕ, q25 p (n + 1) *
             ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1) - (r : ℂ) ^ (n + 2) / ((n : ℂ) + 2)) =
-          (∑' n : ℕ, charPartialSum p (n + 1) * (r : ℂ) ^ (n + 1) *
+          (∑' n : ℕ, q25 p (n + 1) * (r : ℂ) ^ (n + 1) *
               (((1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2)) : ℝ) : ℂ)) +
             (1 - (r : ℂ)) *
-              ∑' n : ℕ, charPartialSum p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2)) := by
+              ∑' n : ℕ, q25 p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2)) := by
       rw [← tsum_mul_left, ← hs1.tsum_add (hs2.mul_left _)]
       exact tsum_congr hterm_split
     rw [← htsum_diff]
     have htend_tail : Tendsto (fun N : ℕ ↦
-        charPartialSum p N * ((r : ℂ) ^ (N + 1) / ((N : ℂ) + 1))) atTop (𝓝 0) := by
+        q25 p N * ((r : ℂ) ^ (N + 1) / ((N : ℂ) + 1))) atTop (𝓝 0) := by
       refine squeeze_zero_norm (a := fun N : ℕ ↦ (p : ℝ) * r ^ (N + 1)) (fun N ↦ ?_) ?_
       · rw [norm_mul, norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0.le]
         have hden : (1 : ℝ) ≤ ‖(N : ℂ) + 1‖ := by
           rw [show (N : ℂ) + 1 = (((N : ℝ) + 1 : ℝ) : ℂ) by push_cast; rfl,
             Complex.norm_real, Real.norm_of_nonneg (by positivity)]
           linarith
-        calc ‖charPartialSum p N‖ * (r ^ (N + 1) / ‖(N : ℂ) + 1‖)
+        calc ‖q25 p N‖ * (r ^ (N + 1) / ‖(N : ℂ) + 1‖)
             ≤ (p : ℝ) * (r ^ (N + 1) / 1) := by
               gcongr
-              · exact norm_charPartialSum_le p hp4 N
+              · exact q28 p hp4 N
           _ = (p : ℝ) * r ^ (N + 1) := by ring
       · have h0 : Tendsto (fun N : ℕ ↦ r ^ (N + 1)) atTop (𝓝 0) :=
           (tendsto_pow_atTop_nhds_zero_of_lt_one hr0.le hr1).comp (tendsto_add_atTop_nat 1)
         simpa using h0.const_mul (p : ℝ)
     have hEq_N : ∀ N : ℕ,
-        ∑ n ∈ Finset.range N, χ ((n + 1 : ℕ) : ZMod p) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)) =
-          charPartialSum p N * ((r : ℂ) ^ (N + 1) / ((N : ℂ) + 1)) +
-            ∑ n ∈ Finset.range N, charPartialSum p (n + 1) *
+        ∑ n ∈ range N, χ ((n + 1 : ℕ) : ZMod p) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)) =
+          q25 p N * ((r : ℂ) ^ (N + 1) / ((N : ℂ) + 1)) +
+            ∑ n ∈ range N, q25 p (n + 1) *
               ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1) - (r : ℂ) ^ (n + 2) / ((n : ℂ) + 2)) := by
       intro N
-      have hbp := sum_by_parts p (fun n ↦ (r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)) N
+      have hbp := q29 p (fun n ↦ (r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)) N
       refine hbp.trans ?_
       congr 1
-      refine Finset.sum_congr rfl fun n _ ↦ ?_
+      refine sum_congr rfl fun n _ ↦ ?_
       congr 1
       push_cast
       ring_nf
@@ -1337,13 +1337,13 @@ private lemma tendsto_abel_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
     rw [zero_add] at hsum_tend
     simpa only [hEq_N] using hsum_tend
   have htend1 : Tendsto
-      (fun r : ℝ ↦ ∑' n : ℕ, charPartialSum p (n + 1) * (r : ℂ) ^ (n + 1) *
+      (fun r : ℝ ↦ ∑' n : ℕ, q25 p (n + 1) * (r : ℂ) ^ (n + 1) *
         (((1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2)) : ℝ) : ℂ))
       (𝓝[<] (1 : ℝ)) (𝓝 (χ.LFunction 1)) := by
-    rw [LFunction_one_eq_tsum_partialSum p hp4]
-    refine tendsto_tsum_of_dominated_convergence (summable_const_div_add_one_sq (p : ℝ))
+    rw [q32 p hp4]
+    refine tendsto_tsum_of_dominated_convergence (q31 (p : ℝ))
       (fun n ↦ ?_) ?_
-    · have hcont : Continuous (fun r : ℝ ↦ charPartialSum p (n + 1) * (r : ℂ) ^ (n + 1) *
+    · have hcont : Continuous (fun r : ℝ ↦ q25 p (n + 1) * (r : ℂ) ^ (n + 1) *
           (((1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2)) : ℝ) : ℂ)) := by fun_prop
       have hlim := (hcont.continuousAt (x := (1 : ℝ))).tendsto.mono_left
         (nhdsWithin_le_nhds (s := Set.Iio (1 : ℝ)))
@@ -1357,18 +1357,18 @@ private lemma tendsto_abel_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
         field_simp; nlinarith
       rw [norm_mul, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr.1.le,
         Complex.norm_real, Real.norm_of_nonneg hdiff0]
-      calc ‖charPartialSum p (n + 1)‖ * r ^ (n + 1) *
+      calc ‖q25 p (n + 1)‖ * r ^ (n + 1) *
             (1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 2))
           ≤ (p : ℝ) * 1 * (1 / ((n : ℝ) + 1) ^ 2) := by
             have hrpow : r ^ (n + 1) ≤ 1 := pow_le_one₀ hr.1.le hr.2.le
-            have hmul1 : ‖charPartialSum p (n + 1)‖ * r ^ (n + 1) ≤ (p : ℝ) * 1 :=
-              mul_le_mul (norm_charPartialSum_le p hp4 (n + 1)) hrpow (pow_nonneg hr.1.le _)
+            have hmul1 : ‖q25 p (n + 1)‖ * r ^ (n + 1) ≤ (p : ℝ) * 1 :=
+              mul_le_mul (q28 p hp4 (n + 1)) hrpow (pow_nonneg hr.1.le _)
                 (Nat.cast_nonneg p)
             exact mul_le_mul hmul1 hdiff_le hdiff0 (by positivity)
         _ = (p : ℝ) / ((n : ℝ) + 1) ^ 2 := by ring
   have htend2 : Tendsto
       (fun r : ℝ ↦ (1 - (r : ℂ)) *
-        ∑' n : ℕ, charPartialSum p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2)))
+        ∑' n : ℕ, q25 p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2)))
       (𝓝[<] (1 : ℝ)) (𝓝 0) := by
     refine squeeze_zero_norm' (a := fun r : ℝ ↦ (p : ℝ) * ((1 - r) * (-Real.log (1 - r)))) ?_ ?_
     · filter_upwards [hIoo_mem] with r hr
@@ -1380,25 +1380,25 @@ private lemma tendsto_abel_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
         refine Summable.of_nonneg_of_le (fun n ↦ by positivity) (fun n ↦ ?_) hgeom
         exact div_le_self (pow_nonneg hr0.le _) (by linarith)
       have hs_norm : Summable (fun n : ℕ ↦
-          ‖charPartialSum p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))‖) := by
+          ‖q25 p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))‖) := by
         refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
           (hs_log.mul_left (p : ℝ))
         have hden2 : (n : ℂ) + 2 = (((n : ℝ) + 2 : ℝ) : ℂ) := by push_cast; rfl
         rw [norm_mul, norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0.le,
           hden2, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
         gcongr
-        · exact norm_charPartialSum_le p hp4 (n + 1)
+        · exact q28 p hp4 (n + 1)
         · linarith
       have hnorm1 : ‖(1 : ℂ) - (r : ℂ)‖ = 1 - r := by
         have hsub : (1 : ℂ) - (r : ℂ) = ((1 - r : ℝ) : ℂ) := by push_cast; rfl
         rw [hsub, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
       calc ‖(1 - (r : ℂ)) *
-              ∑' n : ℕ, charPartialSum p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))‖
+              ∑' n : ℕ, q25 p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))‖
           = (1 - r) *
-              ‖∑' n : ℕ, charPartialSum p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))‖ := by
+              ‖∑' n : ℕ, q25 p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))‖ := by
             rw [norm_mul, hnorm1]
         _ ≤ (1 - r) * ∑' n : ℕ,
-              ‖charPartialSum p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))‖ := by
+              ‖q25 p (n + 1) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 2))‖ := by
             gcongr
             exact norm_tsum_le_tsum_norm hs_norm
         _ ≤ (1 - r) * ∑' n : ℕ, (p : ℝ) * (r ^ (n + 1) / ((n : ℝ) + 1)) := by
@@ -1408,10 +1408,10 @@ private lemma tendsto_abel_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
             rw [norm_mul, norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0.le,
               hden2, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
             gcongr
-            · exact norm_charPartialSum_le p hp4 (n + 1)
+            · exact q28 p hp4 (n + 1)
             · linarith
         _ = (p : ℝ) * ((1 - r) * (-Real.log (1 - r))) := by
-            rw [tsum_mul_left, real_tsum_pow_div_eq_neg_log hr0 hr1]
+            rw [tsum_mul_left, q33 hr0 hr1]
             ring
     · have hcont : Continuous (fun r : ℝ ↦ (p : ℝ) * (-((1 - r) * Real.log (1 - r)))) :=
         continuous_const.mul (Real.continuous_mul_log.comp (continuous_const.sub continuous_id)).neg
@@ -1424,26 +1424,26 @@ private lemma tendsto_abel_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
   filter_upwards [hIoo_mem] with r hr
   exact (hdecomp r hr).symm
 
-private lemma gaussSum_mul_char_eq_sum (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (n : ℕ) :
-    gaussSum (quadDirChar p) ZMod.stdAddChar * quadDirChar p (n : ZMod p) =
-      ∑ k ∈ Finset.Ico 1 p, quadDirChar p (k : ZMod p) * zeta p ^ (k * n) := by
+ lemma q35 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) (n : ℕ) :
+    gaussSum (q3 p) ZMod.stdAddChar * q3 p (n : ZMod p) =
+      ∑ k ∈ Ico 1 p, q3 p (k : ZMod p) * zeta p ^ (k * n) := by
   have hp : p.Prime := Fact.out
   have : NeZero p := ⟨hp.ne_zero⟩
-  set χ := quadDirChar p
-  have hsum_zmod : ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) * zeta p ^ (k * n) =
+  set χ := q3 p
+  have hsum_zmod : ∑ k ∈ Ico 1 p, χ (k : ZMod p) * zeta p ^ (k * n) =
       ∑ k : ZMod p, χ k * ZMod.stdAddChar ((n : ZMod p) * k) := by
-    have h0 : ∑ k ∈ Finset.range p, χ (k : ZMod p) * zeta p ^ (k * n) =
-        ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) * zeta p ^ (k * n) := by
-      have hdecomp : Finset.range p = insert 0 (Finset.Ico 1 p) := by
+    have h0 : ∑ k ∈ range p, χ (k : ZMod p) * zeta p ^ (k * n) =
+        ∑ k ∈ Ico 1 p, χ (k : ZMod p) * zeta p ^ (k * n) := by
+      have hdecomp : range p = insert 0 (Ico 1 p) := by
         ext k
         simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]
         omega
       rw [hdecomp, Finset.sum_insert (by simp), Nat.cast_zero, MulChar.map_zero, zero_mul, zero_add]
     rw [← h0, ← Fin.sum_univ_eq_sum_range (fun k ↦ χ (k : ZMod p) * zeta p ^ (k * n)) p]
-    refine Fintype.sum_equiv (finEquivZMod p) _ _ fun k ↦ ?_
-    simp only [finEquivZMod, Equiv.coe_fn_mk]
+    refine Fintype.sum_equiv (q18 p) _ _ fun k ↦ ?_
+    simp only [q18, Equiv.coe_fn_mk]
     congr 1
-    rw [zeta_pow_eq_stdAddChar]
+    rw [q14]
     congr 1
     push_cast
     ring
@@ -1451,16 +1451,16 @@ private lemma gaussSum_mul_char_eq_sum (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3
   by_cases hn : (n : ZMod p) = 0
   · rw [hn, MulChar.map_zero, mul_zero]
     simp only [zero_mul, AddChar.map_zero_eq_one, mul_one]
-    exact (quadDirChar_sum_eq_zero p hp4).symm
+    exact (q11 p hp4).symm
   · have hu : IsUnit (n : ZMod p) := Ne.isUnit hn
     have hgs := gaussSum_mulShift_eq χ ZMod.stdAddChar hu.unit
-    rw [quadDirChar_inv p] at hgs
+    rw [q12 p] at hgs
     have h1 : gaussSum χ (ZMod.stdAddChar.mulShift hu.unit) =
         ∑ k : ZMod p, χ k * ZMod.stdAddChar ((n : ZMod p) * k) := by
       simp only [gaussSum, AddChar.mulShift_apply, hu.unit_spec, mul_comm]
     rw [← h1, hgs, hu.unit_spec, mul_comm]
 
-private lemma clog_one_sub_zeta_pow (p : ℕ) [Fact p.Prime] {k : ℕ} (hk : k ∈ Finset.Ico 1 p) :
+ lemma q36 (p : ℕ) [Fact p.Prime] {k : ℕ} (hk : k ∈ Ico 1 p) :
     Complex.log (1 - zeta p ^ k) =
       (Real.log (2 * Real.sin (π * (k : ℝ) / (p : ℝ))) : ℂ) +
         (((π * (k : ℝ) / (p : ℝ) - π / 2 : ℝ)) : ℂ) * I := by
@@ -1502,19 +1502,19 @@ private lemma clog_one_sub_zeta_pow (p : ℕ) [Fact p.Prime] {k : ℕ} (hk : k �
   · rw [hw_im]; linarith [Real.pi_pos]
   · rw [hw_im]; linarith [Real.pi_pos]
 
-private lemma gaussSum_mul_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    gaussSum (quadDirChar p) ZMod.stdAddChar * (quadDirChar p).LFunction 1 =
+ lemma q37 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    gaussSum (q3 p) ZMod.stdAddChar * (q3 p).LFunction 1 =
       -(I * (π : ℂ) / (p : ℂ)) *
-        ∑ k ∈ Finset.Ico 1 p, (k : ℂ) * quadDirChar p (k : ZMod p) := by
+        ∑ k ∈ Ico 1 p, (k : ℂ) * q3 p (k : ZMod p) := by
   have hp : p.Prime := Fact.out
   have : NeZero p := ⟨hp.ne_zero⟩
   have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.pos
-  set χ := quadDirChar p
+  set χ := q3 p
   set g : ℂ := gaussSum χ ZMod.stdAddChar
   have hIoo_mem : Set.Ioo (0 : ℝ) 1 ∈ 𝓝[<] (1 : ℝ) := Ioo_mem_nhdsLT zero_lt_one
   have hr_eq : ∀ r : ℝ, r ∈ Set.Ioo (0 : ℝ) 1 →
       g * ∑' n : ℕ, χ ((n + 1 : ℕ) : ZMod p) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)) =
-        - ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) * Complex.log (1 - (r : ℂ) * zeta p ^ k) := by
+        - ∑ k ∈ Ico 1 p, χ (k : ZMod p) * Complex.log (1 - (r : ℂ) * zeta p ^ k) := by
     intro r hr
     have hr0 : 0 < r := hr.1
     have hr1 : r < 1 := hr.2
@@ -1533,11 +1533,11 @@ private lemma gaussSum_mul_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
       fun k ↦ Complex.hasSum_taylorSeries_neg_log' (hnorm_rz k)
     rw [← tsum_mul_left]
     have hrew : (fun n : ℕ ↦ g * (χ ((n + 1 : ℕ) : ZMod p) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)))) =
-        fun n : ℕ ↦ ∑ k ∈ Finset.Ico 1 p,
+        fun n : ℕ ↦ ∑ k ∈ Ico 1 p,
           χ (k : ZMod p) * (((r : ℂ) * zeta p ^ k) ^ (n + 1) / ((n : ℂ) + 1)) := by
       ext n
-      rw [← mul_assoc, gaussSum_mul_char_eq_sum p hp4 (n + 1), Finset.sum_mul]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      rw [← mul_assoc, q35 p hp4 (n + 1), Finset.sum_mul]
+      refine sum_congr rfl fun k _ ↦ ?_
       rw [mul_pow, ← pow_mul]
       ring
     rw [hrew, Summable.tsum_finsetSum (fun k _ ↦ (htsum_k k).summable.mul_left _)]
@@ -1545,8 +1545,8 @@ private lemma gaussSum_mul_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
   have htend_lhs : Tendsto
       (fun r : ℝ ↦ g * ∑' n : ℕ, χ ((n + 1 : ℕ) : ZMod p) * ((r : ℂ) ^ (n + 1) / ((n : ℂ) + 1)))
       (𝓝[<] (1 : ℝ)) (𝓝 (g * χ.LFunction 1)) :=
-    (tendsto_abel_LFunction_one p hp4).const_mul g
-  have hslit : ∀ k ∈ Finset.Ico 1 p, 1 - zeta p ^ k ∈ Complex.slitPlane := by
+    (q34 p hp4).const_mul g
+  have hslit : ∀ k ∈ Ico 1 p, 1 - zeta p ^ k ∈ Complex.slitPlane := by
     intro k hk
     rw [Complex.mem_slitPlane_iff]
     left
@@ -1577,9 +1577,9 @@ private lemma gaussSum_mul_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
     have hm1 : m < 1 := by exact_mod_cast h1
     omega
   have htend_rhs : Tendsto
-      (fun r : ℝ ↦ - ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) * Complex.log (1 - (r : ℂ) * zeta p ^ k))
+      (fun r : ℝ ↦ - ∑ k ∈ Ico 1 p, χ (k : ZMod p) * Complex.log (1 - (r : ℂ) * zeta p ^ k))
       (𝓝[<] (1 : ℝ))
-      (𝓝 (- ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) * Complex.log (1 - zeta p ^ k))) := by
+      (𝓝 (- ∑ k ∈ Ico 1 p, χ (k : ZMod p) * Complex.log (1 - zeta p ^ k))) := by
     refine Tendsto.neg (tendsto_finsetSum _ fun k hk ↦ ?_)
     refine Tendsto.const_mul _ ?_
     have harg : Tendsto (fun r : ℝ ↦ (1 : ℂ) - (r : ℂ) * zeta p ^ k)
@@ -1588,29 +1588,29 @@ private lemma gaussSum_mul_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
       simpa using hcont.continuousAt (x := (1 : ℝ)) |>.tendsto.mono_left nhdsWithin_le_nhds
     exact (continuousAt_clog (hslit k hk)).tendsto.comp harg
   have hlog_eq : g * χ.LFunction 1 =
-      - ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) * Complex.log (1 - zeta p ^ k) := by
+      - ∑ k ∈ Ico 1 p, χ (k : ZMod p) * Complex.log (1 - zeta p ^ k) := by
     refine tendsto_nhds_unique htend_lhs ?_
     refine htend_rhs.congr' ?_
     filter_upwards [hIoo_mem] with r hr
     exact (hr_eq r hr).symm
   rw [hlog_eq]
-  have hsplit : ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) * Complex.log (1 - zeta p ^ k) =
-      (∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) *
+  have hsplit : ∑ k ∈ Ico 1 p, χ (k : ZMod p) * Complex.log (1 - zeta p ^ k) =
+      (∑ k ∈ Ico 1 p, χ (k : ZMod p) *
           (Real.log (2 * Real.sin (π * (k : ℝ) / (p : ℝ))) : ℂ)) +
-      (I * (π : ℂ) / (p : ℂ)) * ∑ k ∈ Finset.Ico 1 p, (k : ℂ) * χ (k : ZMod p) -
-      (I * (π : ℂ) / 2) * ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) := by
+      (I * (π : ℂ) / (p : ℂ)) * ∑ k ∈ Ico 1 p, (k : ℂ) * χ (k : ZMod p) -
+      (I * (π : ℂ) / 2) * ∑ k ∈ Ico 1 p, χ (k : ZMod p) := by
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [clog_one_sub_zeta_pow p hk]
+    refine sum_congr rfl fun k hk ↦ ?_
+    rw [q36 p hk]
     push_cast
     ring
-  have hre_sum : ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) *
+  have hre_sum : ∑ k ∈ Ico 1 p, χ (k : ZMod p) *
       (Real.log (2 * Real.sin (π * (k : ℝ) / (p : ℝ))) : ℂ) = 0 := by
-    set S := ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) *
+    set S := ∑ k ∈ Ico 1 p, χ (k : ZMod p) *
       (Real.log (2 * Real.sin (π * (k : ℝ) / (p : ℝ))) : ℂ)
     have hneg : S = -S := by
       rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_bij (fun k _ ↦ p - k) ?_ ?_ ?_ ?_
+      refine sum_bij (fun k _ ↦ p - k) ?_ ?_ ?_ ?_
       · intro k hk
         rw [Finset.mem_Ico] at hk ⊢
         omega
@@ -1619,12 +1619,12 @@ private lemma gaussSum_mul_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
         omega
       · intro b hb
         rw [Finset.mem_Ico] at hb
-        exact ⟨p - b, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, by omega⟩
+        exact ⟨p - b, mem_Ico.mpr ⟨by omega, by omega⟩, by omega⟩
       · intro k hk
         rw [Finset.mem_Ico] at hk
         have hchi : χ ((p - k : ℕ) : ZMod p) = -χ (k : ZMod p) := by
           rw [Nat.cast_sub hk.2.le, ZMod.natCast_self, zero_sub]
-          exact quadDirChar_odd p hp4 (k : ZMod p)
+          exact q10 p hp4 (k : ZMod p)
         have hsin : Real.sin (π * ((p - k : ℕ) : ℝ) / (p : ℝ)) =
             Real.sin (π * (k : ℝ) / (p : ℝ)) := by
           rw [Nat.cast_sub hk.2.le,
@@ -1635,57 +1635,57 @@ private lemma gaussSum_mul_LFunction_one (p : ℕ) [Fact p.Prime] (hp4 : p % 4 =
         ring
     have h2S : (2 : ℂ) * S = 0 := by linear_combination hneg
     exact (mul_eq_zero.mp h2S).resolve_left two_ne_zero
-  have hchar_sum : ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) = 0 := by
-    have h0 : ∑ k ∈ Finset.range p, χ (k : ZMod p) = ∑ k ∈ Finset.Ico 1 p, χ (k : ZMod p) := by
-      have hdecomp : Finset.range p = insert 0 (Finset.Ico 1 p) := by
+  have hchar_sum : ∑ k ∈ Ico 1 p, χ (k : ZMod p) = 0 := by
+    have h0 : ∑ k ∈ range p, χ (k : ZMod p) = ∑ k ∈ Ico 1 p, χ (k : ZMod p) := by
+      have hdecomp : range p = insert 0 (Ico 1 p) := by
         ext k
         simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]
         omega
       rw [hdecomp, Finset.sum_insert (by simp), Nat.cast_zero, MulChar.map_zero, zero_add]
     rw [← h0, ← Fin.sum_univ_eq_sum_range (fun k ↦ χ (k : ZMod p)) p]
     have h1 : ∑ k : Fin p, χ (k.val : ZMod p) = ∑ a : ZMod p, χ a :=
-      Fintype.sum_equiv (finEquivZMod p) _ _ fun _ ↦ rfl
-    rw [h1, quadDirChar_sum_eq_zero p hp4]
+      Fintype.sum_equiv (q18 p) _ _ fun _ ↦ rfl
+    rw [h1, q11 p hp4]
   rw [hsplit, hre_sum, hchar_sum, zero_add, mul_zero, sub_zero, neg_mul]
 
 /-! ### Pillar 5: Combine everything to prove `mo-515251` -/
 
-private lemma sum_mul_legendreSym_neg (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
-    ∑ k ∈ Finset.Ico 1 p, (k : ℤ) * legendreSym p k < 0 := by
+ lemma q38 (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 3) :
+    ∑ k ∈ Ico 1 p, (k : ℤ) * legendreSym p k < 0 := by
   have hp : p.Prime := Fact.out
   have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.pos
-  have h1 := gaussSum_mul_LFunction_one p hp4
-  rw [gaussSum_eq_I_mul_sqrt p hp4] at h1
-  have h2 : (Real.sqrt p : ℂ) * (quadDirChar p).LFunction 1 =
-      -((π : ℂ) / (p : ℂ)) * ∑ k ∈ Finset.Ico 1 p, (k : ℂ) * quadDirChar p (k : ZMod p) := by
+  have h1 := q37 p hp4
+  rw [q23 p hp4] at h1
+  have h2 : (Real.sqrt p : ℂ) * (q3 p).LFunction 1 =
+      -((π : ℂ) / (p : ℂ)) * ∑ k ∈ Ico 1 p, (k : ℂ) * q3 p (k : ZMod p) := by
     apply mul_left_cancel₀ I_ne_zero
-    calc I * ((Real.sqrt p : ℂ) * (quadDirChar p).LFunction 1)
-        = I * (Real.sqrt p : ℂ) * (quadDirChar p).LFunction 1 := by ring
+    calc I * ((Real.sqrt p : ℂ) * (q3 p).LFunction 1)
+        = I * (Real.sqrt p : ℂ) * (q3 p).LFunction 1 := by ring
       _ = -(I * (π : ℂ) / (p : ℂ)) *
-            ∑ k ∈ Finset.Ico 1 p, (k : ℂ) * quadDirChar p (k : ZMod p) := h1
+            ∑ k ∈ Ico 1 p, (k : ℂ) * q3 p (k : ZMod p) := h1
       _ = I * (-((π : ℂ) / (p : ℂ)) *
-            ∑ k ∈ Finset.Ico 1 p, (k : ℂ) * quadDirChar p (k : ZMod p)) := by ring
-  have hsum_cast : ∑ k ∈ Finset.Ico 1 p, (k : ℂ) * quadDirChar p (k : ZMod p) =
-      (((∑ k ∈ Finset.Ico 1 p, (k : ℤ) * legendreSym p k : ℤ) : ℝ) : ℂ) := by
+            ∑ k ∈ Ico 1 p, (k : ℂ) * q3 p (k : ZMod p)) := by ring
+  have hsum_cast : ∑ k ∈ Ico 1 p, (k : ℂ) * q3 p (k : ZMod p) =
+      (((∑ k ∈ Ico 1 p, (k : ℤ) * legendreSym p k : ℤ) : ℝ) : ℂ) := by
     push_cast
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [quadDirChar_apply_nat]
+    refine sum_congr rfl fun k _ ↦ ?_
+    rw [q5]
   rw [hsum_cast] at h2
-  have hLpos := LFunction_one_pos p hp4
+  have hLpos := q24 p hp4
   have hre := congrArg Complex.re h2
-  have hre_lhs : ((Real.sqrt p : ℂ) * (quadDirChar p).LFunction 1).re =
-      Real.sqrt p * ((quadDirChar p).LFunction 1).re := by
+  have hre_lhs : ((Real.sqrt p : ℂ) * (q3 p).LFunction 1).re =
+      Real.sqrt p * ((q3 p).LFunction 1).re := by
     rw [mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero]
   have hre_rhs : (-((π : ℂ) / (p : ℂ)) *
-      (((∑ k ∈ Finset.Ico 1 p, (k : ℤ) * legendreSym p k : ℤ) : ℝ) : ℂ)).re =
-      -(π / (p : ℝ)) * ((∑ k ∈ Finset.Ico 1 p, (k : ℤ) * legendreSym p k : ℤ) : ℝ) := by
+      (((∑ k ∈ Ico 1 p, (k : ℤ) * legendreSym p k : ℤ) : ℝ) : ℂ)).re =
+      -(π / (p : ℝ)) * ((∑ k ∈ Ico 1 p, (k : ℤ) * legendreSym p k : ℤ) : ℝ) := by
     rw [show -((π : ℂ) / (p : ℂ)) = ((-(π / (p : ℝ)) : ℝ) : ℂ) by push_cast; ring,
       ← ofReal_mul, ofReal_re]
   rw [hre_lhs, hre_rhs] at hre
-  have hlhs_pos : 0 < Real.sqrt p * ((quadDirChar p).LFunction 1).re :=
+  have hlhs_pos : 0 < Real.sqrt p * ((q3 p).LFunction 1).re :=
     mul_pos (Real.sqrt_pos.mpr hp_pos) hLpos.1
   have hpi_pos : 0 < π / (p : ℝ) := div_pos Real.pi_pos hp_pos
-  have hsum_real_neg : ((∑ k ∈ Finset.Ico 1 p, (k : ℤ) * legendreSym p k : ℤ) : ℝ) < 0 := by
+  have hsum_real_neg : ((∑ k ∈ Ico 1 p, (k : ℤ) * legendreSym p k : ℤ) : ℝ) < 0 := by
     nlinarith
   exact_mod_cast hsum_real_neg
 
@@ -1693,8 +1693,8 @@ theorem main_proof : ∀ p : ℕ, p.Prime → p % 4 = 3 →
     ((p : ℤ) - 1) * ((p : ℤ) - 5) < 24 * (OMA.S_mo_515251.F p : ℤ) := by
   intro p hp hp4
   have : Fact p.Prime := ⟨hp⟩
-  have hid := algebraic_identity p hp4
-  have hneg := sum_mul_legendreSym_neg p hp4
+  have hid := q2 p hp4
+  have hneg := q38 p hp4
   have hp_pos : (0 : ℤ) < (p : ℤ) := Int.natCast_pos.mpr hp.pos
   nlinarith
 

@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a204708
+-- Credit: @LordMike. Shortened from the proof by @ivillar.
 import Mathlib
 
 -- Proof of the conjectures in OEIS A204708 (statement by @ivillar).
@@ -207,194 +208,13 @@ theorem C_eq (n : ℕ) : Nat.card {x : Fin (n + 1) → R // ∀ i : Fin n, Block
 
 end P1
 
-namespace P2
-
-abbrev R := Fin 4 → Fin 2
-
-/-- Rows are unconstrained. -/
-abbrev ok (_r : R) : Prop := True
-
-/-- Consecutive rows r, s: the subblock they form satisfies the condition. -/
-abbrev compat (r s : R) : Prop := BlockP 2 r s
-
-abbrev Walk {n : ℕ} (x : Fin (n + 1) → R) : Prop :=
-  (∀ i, ok (x i)) ∧ ∀ i : Fin n, compat (x i.castSucc) (x i.succ)
-
-theorem walk_cons (n : ℕ) (r : R) (y : Fin (n + 1) → R) :
-    Walk (Fin.cons r y : Fin (n + 2) → R) ↔ ok r ∧ compat r (y 0) ∧ Walk y := by
-  simp only [Walk, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, Fin.castSucc_zero,
-    Fin.succ_zero_eq_one, ← Fin.succ_castSucc]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
-    refine ⟨h1, ?_, h2, h4⟩
-    simpa using h3
-  · rintro ⟨h1, h3, h2, h4⟩
-    refine ⟨⟨h1, h2⟩, ?_, h4⟩
-    simpa using h3
-
-def F (n : ℕ) (s : R) : ℕ := ∑ y : Fin (n + 1) → R, if Walk y ∧ y 0 = s then 1 else 0
-
-theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
-  unfold F
-  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
-  have h : ∀ r : R, (if Walk ((Equiv.funUnique (Fin 1) R).symm r) ∧
-      (Equiv.funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
-    intro r
-    simp only [Equiv.funUnique_symm_apply, Walk, IsEmpty.forall_iff, and_true]
-    by_cases hr : r = s
-    · subst hr; simp
-    · simp [hr]
-  rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
-  simp
-
-theorem F_succ (n : ℕ) (s : R) :
-    F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
-  have lhs : F (n + 1) s = ∑ y : Fin (n + 1) → R, if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0 := by
-    unfold F
-    rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y _
-    have h : ∀ r : R, (if Walk ((Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y)) ∧
-        (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) 0 = s then 1 else 0) =
-        if r = s then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
-      intro r
-      rw [show (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) = (Fin.cons r y : Fin (n + 2) → R)
-        from rfl]
-      simp only [walk_cons, Fin.cons_zero]
-      by_cases hr : r = s
-      · subst hr
-        rw [if_pos rfl]
-        exact if_congr ⟨fun h => h.1, fun h => ⟨h, rfl⟩⟩ rfl rfl
-      · rw [if_neg hr, if_neg (show ¬((ok r ∧ compat r (y 0) ∧ Walk y) ∧ r = s) from fun h => hr h.2)]
-    rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq', if_pos (Finset.mem_univ _)]
-  rw [lhs]
-  unfold F
-  have h2 : ∀ t : R, (if ok s ∧ compat s t then
-      ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = t then 1 else 0) else 0) =
-      ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
-    intro t
-    split_ifs with ht
-    · apply Finset.sum_congr rfl
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy
-        rw [if_pos (rfl : y 0 = y 0)]
-        exact if_congr ⟨fun h => ⟨ht.1, ht.2, h.1⟩, fun h => ⟨h.2.2, rfl⟩⟩ rfl rfl
-      · rw [if_neg hy, if_neg (show ¬(Walk y ∧ y 0 = t) from fun h => hy h.2)]
-    · symm
-      apply Finset.sum_eq_zero
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy; rw [if_pos rfl, if_neg (fun h => ht ⟨h.1, h.2.1⟩)]
-      · rw [if_neg hy]
-  rw [Finset.sum_congr rfl (fun t _ => h2 t), Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro y _
-  rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
-
-/-- Walk counts by row type: zero row (f, no successor), a zero entry or constant (g), distinct
-nonzero entries (h). -/
-def f : ℕ → ℕ
-  | 0 => 1
-  | _ + 1 => 0
-where
-  g : ℕ → ℕ
-  | 0 => 1
-  | n + 1 => g n + 0 * h n
-  h : ℕ → ℕ
-  | 0 => 1
-  | n + 1 => 0 * g n + 0 * h n
-
-abbrev Z (t : R) : Prop := ¬ (t 0 = 1 ∧ t 1 = 1 ∧ t 2 = 1 ∧ t 3 = 1)
-abbrev O (t : R) : Prop := True
-
-def V (n : ℕ) (s : R) : ℕ := if Z s then f n else if O s then f.g n else f.h n
-
-theorem cZ : ∀ s : R, (Finset.univ.filter (fun t : R => (ok s ∧ compat s t) ∧ Z t)).card = 0 := by
-  decide +kernel
-
-theorem cO : ∀ s : R, (Finset.univ.filter (fun t : R => (ok s ∧ compat s t) ∧ ¬ Z t ∧ O t)).card =
-    if Z s then 0 else if O s then 1 else 0 := by decide +kernel
-
-theorem cN : ∀ s : R, (Finset.univ.filter (fun t : R => (ok s ∧ compat s t) ∧ ¬ Z t ∧ ¬ O t)).card =
-    if Z s then 0 else if O s then 0 else 0 := by decide +kernel
-
-theorem tZ : (Finset.univ.filter (fun t : R => True ∧ Z t)).card = 15 := by decide +kernel
-theorem tO : (Finset.univ.filter (fun t : R => True ∧ ¬ Z t ∧ O t)).card = 1 := by decide +kernel
-theorem tN : (Finset.univ.filter (fun t : R => True ∧ ¬ Z t ∧ ¬ O t)).card = 0 := by decide +kernel
-
-theorem split_V (n : ℕ) (P : Prop) [Decidable P] (t : R) :
-    (if P then V n t else 0) = ((if P ∧ Z t then f n else 0) +
-      (if P ∧ ¬ Z t ∧ O t then f.g n else 0)) + (if P ∧ ¬ Z t ∧ ¬ O t then f.h n else 0) := by
-  unfold V
-  by_cases h1 : P
-  · rw [if_pos h1]
-    by_cases h2 : Z t
-    · rw [if_pos h2, if_pos (show P ∧ Z t from ⟨h1, h2⟩),
-        if_neg (show ¬(P ∧ ¬ Z t ∧ O t) from fun h => h.2.1 h2),
-        if_neg (show ¬(P ∧ ¬ Z t ∧ ¬ O t) from fun h => h.2.1 h2)]
-      ring
-    · rw [if_neg h2, if_neg (show ¬(P ∧ Z t) from fun h => h2 h.2)]
-      by_cases h3 : O t
-      · rw [if_pos h3, if_pos (show P ∧ ¬ Z t ∧ O t from ⟨h1, h2, h3⟩),
-          if_neg (show ¬(P ∧ ¬ Z t ∧ ¬ O t) from fun h => h.2.2 h3)]
-        ring
-      · rw [if_neg h3, if_neg (show ¬(P ∧ ¬ Z t ∧ O t) from fun h => h3 h.2.2),
-          if_pos (show P ∧ ¬ Z t ∧ ¬ O t from ⟨h1, h2, h3⟩)]
-        ring
-  · rw [if_neg h1, if_neg (show ¬(P ∧ Z t) from fun h => h1 h.1),
-      if_neg (show ¬(P ∧ ¬ Z t ∧ O t) from fun h => h1 h.1),
-      if_neg (show ¬(P ∧ ¬ Z t ∧ ¬ O t) from fun h => h1 h.1)]
-
-theorem sum_V (n : ℕ) (P : R → Prop) [DecidablePred P] :
-    (∑ t : R, if P t then V n t else 0) =
-      (Finset.univ.filter (fun t => P t ∧ Z t)).card * f n +
-      (Finset.univ.filter (fun t => P t ∧ ¬ Z t ∧ O t)).card * f.g n +
-      (Finset.univ.filter (fun t => P t ∧ ¬ Z t ∧ ¬ O t)).card * f.h n := by
-  rw [Finset.sum_congr rfl (fun t _ => split_V n (P t) t), Finset.sum_add_distrib,
-    Finset.sum_add_distrib, Finset.sum_ite, Finset.sum_ite, Finset.sum_ite]
-  simp only [Finset.sum_const, Finset.sum_const_zero, smul_eq_mul, add_zero, mul_zero]
-
-theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n s := by
-  induction n with
-  | zero =>
-    intro s
-    rw [F_zero]
-    unfold V
-    simp only [ok, if_true]
-    split_ifs <;> rfl
-  | succ n ih =>
-    intro s
-    rw [F_succ]
-    simp only [ih]
-    rw [sum_V n (fun t => ok s ∧ compat s t), cZ s, cO s, cN s]
-    unfold V
-    split_ifs <;> simp [f, f.g, f.h] <;> ring
-
-theorem C_eq (n : ℕ) : Nat.card {x : Fin (n + 1) → R // ∀ i : Fin n, BlockP 2 (x i.castSucc) (x i.succ)} =
-    15 * f n + 1 * f.g n + 0 * f.h n := by
-  rw [Nat.card_congr (Equiv.subtypeEquivRight
-      (p := fun x : Fin (n + 1) → R => ∀ i : Fin n, BlockP 2 (x i.castSucc) (x i.succ))
-      (q := fun y : Fin (n + 1) → R => Walk y)
-      (fun x => ⟨fun h => ⟨fun _ => trivial, h⟩, fun h => h.2⟩)), Nat.card_eq_fintype_card,
-    Fintype.card_subtype, Finset.card_filter]
-  have h1 : (∑ x : Fin (n + 1) → R, if Walk x then 1 else 0) = ∑ s : R, if True then F n s else 0 := by
-    unfold F
-    simp only [if_true]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y _
-    have hh : ∀ s : R, (if Walk y ∧ y 0 = s then 1 else 0) = if y 0 = s then (if Walk y then 1 else 0) else 0 := by
-      intro s
-      by_cases h : y 0 = s
-      · rw [if_pos h]; exact if_congr ⟨fun hh => hh.1, fun hh => ⟨hh, h⟩⟩ rfl rfl
-      · rw [if_neg h, if_neg (show ¬(Walk y ∧ y 0 = s) from fun hh => h hh.2)]
-    rw [Finset.sum_congr rfl (fun s _ => hh s), Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
-  rw [h1]
-  simp only [F_eq]
-  rw [sum_V n (fun _ => True), tZ, tO, tN]
-
-end P2
+theorem C2 (m : ℕ) : Nat.card {x : Fin (m + 2) → Fin 4 → Fin 2 // ∀ i : Fin (m + 1), BlockP 2 (x i.castSucc) (x i.succ)} = 1 := by
+  have k : ∀ u v : Fin 4 → Fin 2, BlockP 2 u v → u = 1 ∧ v = 1 := by decide +kernel
+  have e : ∀ x : Fin (m + 2) → Fin 4 → Fin 2, (∀ i : Fin (m + 1), BlockP 2 (x i.castSucc) (x i.succ)) → ∀ i, x i = 1 := fun x h i => by
+    induction i using Fin.lastCases with
+    | last => exact (k _ _ (h (Fin.last m))).2
+    | cast j => exact (k _ _ (h j)).1
+  exact Nat.card_eq_one_iff_unique.2 ⟨⟨fun a b => Subtype.ext (funext fun i => (e _ a.2 i).trans (e _ b.2 i).symm)⟩, ⟨⟨fun _ => 1, fun _ _ => rfl⟩⟩⟩
 
 theorem perm_le : ∀ p q r s : Fin 2, perm p q r s ≤ 2 := by decide
 
@@ -415,13 +235,12 @@ theorem good_iff (m : ℕ) (x : Fin (m + 2) → Fin 4 → Fin 2) :
     · exact ⟨1, one_ne_zero, h⟩
     · exact ⟨2, two_ne_zero, h⟩
 
-theorem a_eq (m : ℕ) : a (m + 1) = (8 * P1.f (m + 1) + 4 * P1.f.g (m + 1) + 4 * P1.f.h (m + 1)) +
-    (15 * P2.f (m + 1) + 1 * P2.f.g (m + 1) + 0 * P2.f.h (m + 1)) := by
+theorem a_eq (m : ℕ) : a (m + 1) = (8 * P1.f (m + 1) + 4 * P1.f.g (m + 1) + 4 * P1.f.h (m + 1)) + 1 := by
   classical
   unfold a
   rw [Nat.card_congr (Equiv.subtypeEquivRight (good_iff m)), Nat.card_eq_fintype_card,
     Fintype.card_subtype_or_disjoint]
-  · rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, P1.C_eq, P2.C_eq]
+  · rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, P1.C_eq, C2]
   · rw [Pi.disjoint_iff]
     intro x
     simp only [Prop.disjoint_iff]
@@ -430,13 +249,7 @@ theorem a_eq (m : ℕ) : a (m + 1) = (8 * P1.f (m + 1) + 4 * P1.f.g (m + 1) + 4 
     omega
 
 theorem a_succ (m : ℕ) : a (m + 1) = 4 * P1.f.g (m + 1) + 4 * P1.f.h (m + 1) + 1 := by
-  rw [a_eq, show P1.f (m + 1) = 0 from rfl, show P2.f (m + 1) = 0 from rfl,
-    show P2.f.h (m + 1) = 0 by simp [P2.f.h]]
-  have hg : ∀ n, P2.f.g n = 1 := fun n => by
-    induction n with
-    | zero => rfl
-    | succ n ih => simp only [P2.f.g, ih, P2.f.h]; ring
-  rw [hg]
+  rw [a_eq, show P1.f (m + 1) = 0 from rfl]
   ring
 
 theorem a_rec2 (m : ℕ) : a (m + 3) + 5 = 2 * a (m + 2) + 4 * a (m + 1) := by

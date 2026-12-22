@@ -1,11 +1,11 @@
 import OMAStatements.S_mse_5112273
 import Mathlib
 
-open scoped BigOperators
+-- Original proof by @Genbox, Left to Solve PR #36178.
 
 namespace OMA.SineRatio
 
-open Complex Polynomial
+open Complex
 
 private noncomputable def phase (p : ℚ) : ℂ :=
   Complex.exp ((p : ℂ) * (Real.pi : ℂ) * I)
@@ -21,7 +21,6 @@ private theorem phase_period (p : ℚ) : (phase p) ^ (2 * p.den) = 1 := by
   rw [Rat.cast_def]
   push_cast
   field_simp
-
 
 private theorem phase_integral (p : ℚ) : IsIntegral ℤ (phase p) := by
   apply IsIntegral.of_pow (n := 2 * p.den)
@@ -40,45 +39,6 @@ private theorem chord_eq_sine (p : ℚ) :
     ← mul_assoc, Complex.ofReal_sin]
   push_cast
   rfl
-
-private theorem phase_mul_chord (p : ℚ) : phase p * chord p = phase p ^ 2 - 1 := by
-  have h : phase p * phase (-p) = 1 := by
-    unfold phase
-    rw [← Complex.exp_add]
-    convert Complex.exp_zero using 2
-    push_cast
-    ring
-  rw [chord, mul_sub, h, pow_two]
-
-private theorem phase_order (p : ℚ) (hp : 0 < (p : ℝ)) (hp' : (p : ℝ) < 1/2) :
-    3 ≤ orderOf ((phase p)^2) := by
-  set ζ := (phase p)^2
-  let n := orderOf ζ
-  have hn : 0 < n := orderOf_pos_iff.mpr (isOfFinOrder_iff_pow_eq_one.mpr
-    ⟨p.den, p.den_pos, by
-      change (phase p ^ 2) ^ p.den = 1
-      rw [← pow_mul, phase_period]⟩)
-  change 3 ≤ n
-  by_contra! hn'
-  have he : Complex.exp (((n : ℂ) * (p : ℂ)) * (2 * (Real.pi : ℂ) * I)) = 1 := by
-    have h : (phase p ^ 2) ^ n = 1 := (IsPrimitiveRoot.orderOf ζ).pow_eq_one
-    rw [← pow_mul, phase, ← Complex.exp_nat_mul] at h
-    convert h using 2
-    push_cast
-    ring
-  obtain ⟨j,hj⟩ := Complex.exp_eq_one_iff.mp he
-  have ht : (2 * (Real.pi : ℂ) * I) ≠ 0 := by
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)) I_ne_zero
-  have hc : (n : ℂ) * (p : ℂ) = (j : ℂ) := mul_right_cancel₀ ht hj
-  have hr : (n : ℝ) * (p : ℝ) = (j : ℝ) := by
-    simpa [Complex.mul_re] using congrArg Complex.re hc
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hn2 : (n : ℝ) ≤ 2 := by exact_mod_cast (show n ≤ 2 by omega)
-  have hjpos : (0 : ℝ) < j := hr ▸ mul_pos hnR hp
-  have hjlt : (j : ℝ) < 1 := by nlinarith
-  have hji : 0 < j := by exact_mod_cast hjpos
-  have hji' : j < 1 := by exact_mod_cast hjlt
-  omega
 
 private theorem bezout_integral {u v : ℂ} (hu : IsIntegral ℤ u) (hv : IsIntegral ℤ v)
     (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
@@ -102,86 +62,69 @@ private theorem bezout_integral {u v : ℂ} (hu : IsIntegral ℤ u) (hv : IsInte
     linear_combination -v * hiC - c * h
   exact ⟨hx ▸ hsum, hy ▸ hsum⟩
 
-private theorem root_product_integral {ζ : ℂ} {n a : ℕ}
-    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (hi : IsIntegral ℤ ζ)
-    (ha : IsIntegral ℤ ((1 - ζ) / (a : ℂ))) :
-    IsIntegral ℤ ((n : ℂ) / (a : ℂ) ^ (n-1)) := by
-  classical
-  let P : ℂ[X] := X^n - 1
-  have hP : P.roots = (Multiset.range n).map (ζ ^ ·) := by
-    simpa [P, nthRoots] using hζ.nthRoots_eq (show (1 : ℂ)^n = 1 by simp)
-  have h1 : 1 ∈ P.roots := by
-    rw [hP]
-    exact Multiset.mem_map.mpr ⟨0, by simpa using hn, pow_zero ζ⟩
-  have hm : P.Monic := by
-    exact monic_X_pow_sub_C 1 hn.ne'
-  let s := P.roots.erase 1
-  have hs : s.card = n-1 := by
-    change (P.roots.erase (1 : ℂ)).card = n-1
-    rw [Multiset.card_erase_of_mem h1, hP, Multiset.card_map, Multiset.card_range,
-      Nat.pred_eq_sub_one]
-  have hprod : (s.map (fun z => 1-z)).prod = (n : ℂ) := by
-    rw [← (IsAlgClosed.splits P).eval_root_derivative hm h1]
-    simp [P, derivative_X_pow]
-  have hintegral (k : ℕ) : IsIntegral ℤ ((1 - ζ^k) / (a : ℂ)) := by
-    have hgeom : 1 - ζ^k = (∑ j ∈ Finset.range k, ζ^j) * (1-ζ) := by
-      linear_combination geom_sum_mul ζ k
-    rw [hgeom, mul_div_assoc]
-    exact (IsIntegral.sum _ (fun j _ => hi.pow j)).mul ha
-  have hwhole : IsIntegral ℤ ((s.map fun z => (1-z)/(a : ℂ)).prod) := by
-    apply IsIntegral.multiset_prod
-    intro x hx
-    obtain ⟨z,hz,rfl⟩ := Multiset.mem_map.mp hx
-    have hz' : z ∈ P.roots := Multiset.mem_of_mem_erase hz
-    rw [hP] at hz'
-    obtain ⟨k,_,rfl⟩ := Multiset.mem_map.mp hz'
-    exact hintegral k
-  simpa only [Multiset.prod_map_div, hprod, Multiset.map_const', Multiset.prod_replicate, hs]
-    using hwhole
-
-private theorem power_exceeds (k : ℕ) (hk : 2 ≤ k) : k+1 < 2^k := by
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le hk
-  clear hk
-  induction j with
-  | zero => decide
-  | succ j ih =>
-    have he : 2 + (j + 1) = (2 + j) + 1 := by omega
-    rw [he, pow_succ]
-    omega
-
+/-- If a positive integer divides the chord of an acute rational angle as an algebraic
+integer, it is one. Kronecker's theorem applies because every embedding sends the
+phase to a root of unity and the chosen chord has length strictly below two. -/
 private theorem denominator_one (p : ℚ) (hp : 0 < (p : ℝ))
-    (hp' : (p : ℝ) < 1/2) {a : ℕ} (ha : 0 < a)
+    (hp' : (p : ℝ) < 1 / 2) {a : ℕ} (ha : 0 < a)
     (hi : IsIntegral ℤ (chord p / (a : ℂ))) : a = 1 := by
-  let ζ := phase p ^ 2
-  let n := orderOf ζ
-  have hn : 3 ≤ n := phase_order p hp hp'
-  have hroot : IsPrimitiveRoot ζ n := IsPrimitiveRoot.orderOf ζ
-  have hneg : (1 - ζ) / (a : ℂ) = -(phase p * (chord p / (a : ℂ))) := by
-    change (1 - phase p ^ 2) / (a : ℂ) = -(phase p * (chord p / (a : ℂ)))
-    simp only [div_eq_mul_inv]
-    linear_combination ((a : ℂ)⁻¹) * phase_mul_chord p
-  have h := root_product_integral hroot (by omega) ((phase_integral p).pow 2)
-    (hneg.symm ▸ ((phase_integral p).mul hi).neg)
-  have hrat : IsIntegral ℤ ((n : ℚ) / (a : ℚ) ^ (n-1)) :=
-    (isIntegral_algebraMap_iff (R := ℤ) (algebraMap ℚ ℂ).injective).mp (by push_cast; exact h)
-  obtain ⟨z,hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp hrat
-  change (z : ℚ) = _ at hz
-  have hzpos : (0 : ℚ) < z := hz.symm ▸ (by positivity)
-  have hzi : (0 : ℤ) < z := by exact_mod_cast hzpos
-  have hz1 : (1 : ℚ) ≤ z := by exact_mod_cast (show (1 : ℤ) ≤ z by omega)
-  have hpow : (a : ℚ) ^ (n-1) ≠ 0 := by positivity
-  have hle : (a : ℚ) ^ (n-1) ≤ n := calc
-    _ = 1 * (a : ℚ) ^ (n-1) := by simp
-    _ ≤ (z : ℚ) * (a : ℚ) ^ (n-1) :=
-      mul_le_mul_of_nonneg_right hz1 (by positivity)
-    _ = n := (eq_div_iff hpow).mp hz
-  have hle' : a ^ (n-1) ≤ n := by exact_mod_cast hle
-  by_contra hane
-  have htwo : 2 ≤ a := by omega
-  have hpows : 2 ^ (n-1) ≤ a ^ (n-1) := Nat.pow_le_pow_left htwo _
-  have hex := power_exceeds (n-1) (by omega)
-  omega
-
+  by_contra hne
+  have haR : (0 : ℝ) < a := by exact_mod_cast ha
+  have ha₂ : (2 : ℝ) ≤ a := by exact_mod_cast (show 2 ≤ a by omega)
+  let K : IntermediateField ℚ ℂ := IntermediateField.adjoin ℚ {phase p}
+  letI : NumberField K :=
+    { to_charZero := inferInstance
+      to_finiteDimensional := by
+        apply IntermediateField.finiteDimensional_adjoin
+        intro x hx
+        rw [Set.mem_singleton_iff.mp hx]
+        exact (phase_integral p).tower_top }
+  let w : K := IntermediateField.AdjoinSimple.gen ℚ (phase p)
+  let z : K := (w - w⁻¹) / (a : K)
+  have he : phase (-p) = (phase p)⁻¹ := by
+    simp only [phase, Rat.cast_neg, neg_mul, Complex.exp_neg]
+  have hmap : algebraMap K ℂ z = chord p / (a : ℂ) := by
+    simp [z, w, K, chord, he]
+  have hpθ : 0 < (p : ℝ) * Real.pi := mul_pos hp Real.pi_pos
+  have hpθ' : (p : ℝ) * Real.pi < Real.pi / 2 := by
+    nlinarith [mul_lt_mul_of_pos_right hp' Real.pi_pos]
+  have hs := Real.sin_pos_of_pos_of_lt_pi hpθ (by linarith [Real.pi_pos])
+  have hs' : Real.sin ((p : ℝ) * Real.pi) < 1 := by
+    simpa using Real.sin_lt_sin_of_lt_of_le_pi_div_two (by linarith [Real.pi_pos]) le_rfl hpθ'
+  have htwo : ‖(2 : ℂ)‖ = 2 := by simpa [Real.norm_eq_abs] using Complex.norm_real (2 : ℝ)
+  have hzNorm : ‖algebraMap K ℂ z‖ = 2 * Real.sin ((p : ℝ) * Real.pi) / a := by
+    rw [hmap, chord_eq_sine, norm_div, Complex.norm_natCast, norm_mul, norm_mul,
+      Complex.norm_I, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hs, htwo, mul_one]
+  have hz0 : z ≠ 0 := by
+    have hzPos : 0 < ‖algebraMap K ℂ z‖ := by rw [hzNorm]; positivity
+    intro hz
+    simp [hz] at hzPos
+  have hzSmall : ‖algebraMap K ℂ z‖ < 1 := by
+    rw [hzNorm, div_lt_iff₀ haR, one_mul]
+    linarith
+  have hzi : IsIntegral ℤ z := by
+    apply (isIntegral_algHom_iff (IsScalarTower.toAlgHom ℤ K ℂ) (algebraMap K ℂ).injective).mp
+    change IsIntegral ℤ (algebraMap K ℂ z)
+    rwa [hmap]
+  have hw : w ^ (2 * p.den) = 1 := by
+    apply (algebraMap K ℂ).injective
+    simpa [w, K] using phase_period p
+  have hden : 2 * p.den ≠ 0 := by have := p.den_pos; omega
+  have hconj (f : K →+* ℂ) : ‖f z‖ ≤ 1 := by
+    have hpow : ‖f w‖ ^ (2 * p.den) = 1 := by
+      simpa only [map_pow, norm_pow, map_one, norm_one] using congrArg (fun x : K => ‖f x‖) hw
+    have hf := (pow_eq_one_iff_of_nonneg (norm_nonneg _) hden).mp hpow
+    rw [show f z = (f w - (f w)⁻¹) / (a : ℂ) by simp [z],
+      norm_div, Complex.norm_natCast, div_le_iff₀ haR, one_mul]
+    refine (norm_sub_le _ _).trans ?_
+    rw [norm_inv, hf, inv_one]
+    linarith
+  obtain ⟨n, hn, hroot⟩ :=
+    NumberField.Embeddings.pow_eq_one_of_norm_le_one K ℂ hz0 hzi hconj
+  have hrootNorm : ‖algebraMap K ℂ z‖ ^ n = 1 := by
+    simpa only [map_pow, norm_pow, map_one, norm_one] using
+      congrArg (fun x : K => ‖algebraMap K ℂ x‖) hroot
+  exact ((pow_lt_one_iff_of_nonneg (norm_nonneg _) hn.ne').2 hzSmall).ne hrootNorm
 end OMA.SineRatio
 
 open OMA.SineRatio in

@@ -1,0 +1,299 @@
+import OMAStatements.S_mo_471943
+
+/-!
+# Proof of mo-471943: Pullbacks in Cat as 2-cartesian 1-cells in Fib → Cat
+
+We prove all four parts purely constructively (zero `Classical.choice`):
+1. Pulling back a Grothendieck fibration `p : E → B` along any `u : I → B` gives a fibration
+   `pbFst u p : I ×_B E → I` by lifting `u(f)` via `p`.
+2. Any compatible cone `(V, F)` lifts uniquely to `I ×_B E`.
+3. Natural transformations `H₁ ⇒ H₂` into `I ×_B E` correspond bijectively to compatible pairs
+   of natural transformations along `pbFst` and `pbSnd` (2-cartesianness).
+4. The discrete inclusion of `Bool` into the walking arrow category `false → true` is not a
+   Grothendieck fibration.
+-/
+
+private theorem eqToHom_trans (C : OMA.S_mo_471943.SmallCat) {X Y Z : C.Obj}
+    (h₁ : X = Y) (h₂ : Y = Z) :
+    C.comp (OMA.S_mo_471943.eqToHom C h₁) (OMA.S_mo_471943.eqToHom C h₂) =
+      OMA.S_mo_471943.eqToHom C (h₁.trans h₂) := by
+  cases h₁
+  cases h₂
+  exact C.id_comp (C.id X)
+
+private theorem pbObj_ext {I E B : OMA.S_mo_471943.SmallCat}
+    {u : OMA.S_mo_471943.Functor I B} {p : OMA.S_mo_471943.Functor E B}
+    {x y : OMA.S_mo_471943.PbObj u p} (h1 : x.i = y.i) (h2 : x.e = y.e) : x = y := by
+  cases x
+  cases y
+  cases h1
+  cases h2
+  rfl
+
+private theorem pbHom_ext {I E B : OMA.S_mo_471943.SmallCat}
+    {u : OMA.S_mo_471943.Functor I B} {p : OMA.S_mo_471943.Functor E B}
+    {x y : OMA.S_mo_471943.PbObj u p} {f g : OMA.S_mo_471943.PbHom x y}
+    (h1 : f.fst = g.fst) (h2 : f.snd = g.snd) : f = g := by
+  cases f
+  cases g
+  cases h1
+  cases h2
+  rfl
+
+private theorem functor_map_eq {C D : OMA.S_mo_471943.SmallCat}
+    {F₁ F₂ : OMA.S_mo_471943.Functor C D} (h : F₁ = F₂) {X Y : C.Obj} (f : C.Hom X Y) :
+    D.comp (F₁.map f) (OMA.S_mo_471943.eqToHom D (congrFun (congrArg OMA.S_mo_471943.Functor.obj h) Y)) =
+      D.comp (OMA.S_mo_471943.eqToHom D (congrFun (congrArg OMA.S_mo_471943.Functor.obj h) X)) (F₂.map f) := by
+  cases h
+  exact (D.comp_id (F₁.map f)).trans (D.id_comp (F₁.map f)).symm
+
+private theorem natTrans_ext {C D : OMA.S_mo_471943.SmallCat}
+    {F G : OMA.S_mo_471943.Functor C D} {α β : OMA.S_mo_471943.NatTrans F G}
+    (h : α.app = β.app) : α = β := by
+  cases α
+  cases β
+  cases h
+  rfl
+
+private def WalkHom : Bool → Bool → Type
+  | false, false => PUnit
+  | false, true  => PUnit
+  | true,  true  => PUnit
+  | true,  false => Empty
+
+private def walkId : (X : Bool) → WalkHom X X
+  | false => PUnit.unit
+  | true  => PUnit.unit
+
+private def walkComp : {X Y Z : Bool} → WalkHom X Y → WalkHom Y Z → WalkHom X Z
+  | false, false, false, _, _ => PUnit.unit
+  | false, false, true,  _, _ => PUnit.unit
+  | false, true,  true,  _, _ => PUnit.unit
+  | false, true,  false, _, g => Empty.elim g
+  | true,  true,  true,  _, _ => PUnit.unit
+  | true,  true,  false, _, g => Empty.elim g
+  | true,  false, _,     f, _ => Empty.elim f
+
+private def walkCat : OMA.S_mo_471943.SmallCat where
+  Obj := Bool
+  Hom := WalkHom
+  id := walkId
+  comp := walkComp
+  id_comp := by
+    intro X Y f
+    cases X <;> cases Y <;> first | rfl | exact Empty.elim f
+  comp_id := by
+    intro X Y f
+    cases X <;> cases Y <;> first | rfl | exact Empty.elim f
+  assoc := by
+    intro W X Y Z f g h
+    cases W <;> cases X <;> cases Y <;> cases Z <;>
+      first | rfl | exact Empty.elim f | exact Empty.elim g | exact Empty.elim h
+
+private def DiscHom : Bool → Bool → Type
+  | false, false => PUnit
+  | true,  true  => PUnit
+  | false, true  => Empty
+  | true,  false => Empty
+
+private def discId : (X : Bool) → DiscHom X X
+  | false => PUnit.unit
+  | true  => PUnit.unit
+
+private def discComp : {X Y Z : Bool} → DiscHom X Y → DiscHom Y Z → DiscHom X Z
+  | false, false, false, _, _ => PUnit.unit
+  | true,  true,  true,  _, _ => PUnit.unit
+  | false, false, true,  _, g => Empty.elim g
+  | false, true,  _,     f, _ => Empty.elim f
+  | true,  false, _,     f, _ => Empty.elim f
+  | true,  true,  false, _, g => Empty.elim g
+
+private def discCat : OMA.S_mo_471943.SmallCat where
+  Obj := Bool
+  Hom := DiscHom
+  id := discId
+  comp := discComp
+  id_comp := by
+    intro X Y f
+    cases X <;> cases Y <;> first | rfl | exact Empty.elim f
+  comp_id := by
+    intro X Y f
+    cases X <;> cases Y <;> first | rfl | exact Empty.elim f
+  assoc := by
+    intro W X Y Z f g h
+    cases W <;> cases X <;> cases Y <;> cases Z <;>
+      first | rfl | exact Empty.elim f | exact Empty.elim g | exact Empty.elim h
+
+private def discToWalk : OMA.S_mo_471943.Functor discCat walkCat where
+  obj := fun X => X
+  map := fun {X Y} f => match X, Y, f with
+    | false, false, _ => PUnit.unit
+    | true,  true,  _ => PUnit.unit
+    | false, true,  f => Empty.elim f
+    | true,  false, f => Empty.elim f
+  map_id := fun X => by cases X <;> rfl
+  map_comp := fun {X Y Z} f g => by
+    cases X <;> cases Y <;> cases Z <;>
+      first | rfl | exact Empty.elim f | exact Empty.elim g
+
+theorem OMA.solution : type_of% @OMA.S_mo_471943.main := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · -- Part 1: Pullback of a Grothendieck fibration is a Grothendieck fibration
+    intro I E B u p hp y i₁ f
+    let fB : B.Hom (u.obj i₁) (p.obj y.e) := B.comp (u.map f) (OMA.S_mo_471943.eqToHom B y.eq)
+    obtain ⟨e₁, he, g, hpg, hcart⟩ := hp y.e (u.obj i₁) fB
+    let x : OMA.S_mo_471943.PbObj u p := ⟨i₁, e₁, he.symm⟩
+    have hcompat :
+        B.comp (u.map f) (OMA.S_mo_471943.eqToHom B y.eq) =
+          B.comp (OMA.S_mo_471943.eqToHom B x.eq) (p.map g) := by
+      calc
+        B.comp (u.map f) (OMA.S_mo_471943.eqToHom B y.eq)
+            = fB := rfl
+        _ = B.comp (B.id (u.obj i₁)) fB := (B.id_comp fB).symm
+        _ = B.comp (OMA.S_mo_471943.eqToHom B (he.symm.trans he)) fB := rfl
+        _ = B.comp (B.comp (OMA.S_mo_471943.eqToHom B he.symm) (OMA.S_mo_471943.eqToHom B he)) fB := by
+              rw [eqToHom_trans]
+        _ = B.comp (OMA.S_mo_471943.eqToHom B he.symm) (B.comp (OMA.S_mo_471943.eqToHom B he) fB) :=
+              B.assoc _ _ _
+        _ = B.comp (OMA.S_mo_471943.eqToHom B x.eq) (p.map g) := by
+              rw [hpg]
+    let fg : OMA.S_mo_471943.PbHom x y := ⟨f, g, hcompat⟩
+    refine ⟨x, rfl, fg, I.id_comp f, ?_⟩
+    intro z h k hkf
+    let kB : B.Hom (p.obj z.e) (p.obj e₁) :=
+      B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+        (B.comp (u.map k) (OMA.S_mo_471943.eqToHom B x.eq))
+    have hkB : B.comp kB (p.map g) = p.map h.snd := by
+      calc
+        B.comp kB (p.map g)
+            = B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+                (B.comp (B.comp (u.map k) (OMA.S_mo_471943.eqToHom B x.eq)) (p.map g)) :=
+                  B.assoc _ _ _
+        _ = B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+              (B.comp (u.map k) (B.comp (OMA.S_mo_471943.eqToHom B x.eq) (p.map g))) := by
+                rw [B.assoc]
+        _ = B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+              (B.comp (u.map k) (B.comp (u.map f) (OMA.S_mo_471943.eqToHom B y.eq))) :=
+                congrArg (fun t => B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+                  (B.comp (u.map k) t)) hcompat.symm
+        _ = B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+              (B.comp (B.comp (u.map k) (u.map f)) (OMA.S_mo_471943.eqToHom B y.eq)) :=
+                congrArg (B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm))
+                  (B.assoc (u.map k) (u.map f) (OMA.S_mo_471943.eqToHom B y.eq)).symm
+        _ = B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+              (B.comp (u.map (I.comp k f)) (OMA.S_mo_471943.eqToHom B y.eq)) :=
+                congrArg (fun t => B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+                  (B.comp t (OMA.S_mo_471943.eqToHom B y.eq))) (u.map_comp k f).symm
+        _ = B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+              (B.comp (u.map h.fst) (OMA.S_mo_471943.eqToHom B y.eq)) :=
+                congrArg (fun t => B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+                  (B.comp (u.map t) (OMA.S_mo_471943.eqToHom B y.eq))) hkf
+        _ = B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+              (B.comp (OMA.S_mo_471943.eqToHom B z.eq) (p.map h.snd)) := by
+                rw [h.compat]
+        _ = B.comp (B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm) (OMA.S_mo_471943.eqToHom B z.eq))
+              (p.map h.snd) := (B.assoc _ _ _).symm
+        _ = B.comp (B.id (p.obj z.e)) (p.map h.snd) := by
+              rw [eqToHom_trans]
+              rfl
+        _ = p.map h.snd := B.id_comp _
+    obtain ⟨m₂, ⟨hm₂g, hm₂p⟩, hm₂uniq⟩ := hcart z.e h.snd kB hkB
+    have hm_compat :
+        B.comp (u.map k) (OMA.S_mo_471943.eqToHom B x.eq) =
+          B.comp (OMA.S_mo_471943.eqToHom B z.eq) (p.map m₂) := by
+      have hzid : B.comp (OMA.S_mo_471943.eqToHom B z.eq) (OMA.S_mo_471943.eqToHom B z.eq.symm) =
+          B.id (u.obj z.i) := eqToHom_trans B z.eq z.eq.symm
+      exact (B.id_comp (B.comp (u.map k) (OMA.S_mo_471943.eqToHom B x.eq))).symm.trans
+        ((congrArg (fun t => B.comp t (B.comp (u.map k) (OMA.S_mo_471943.eqToHom B x.eq))) hzid.symm).trans
+          ((B.assoc (OMA.S_mo_471943.eqToHom B z.eq) (OMA.S_mo_471943.eqToHom B z.eq.symm)
+            (B.comp (u.map k) (OMA.S_mo_471943.eqToHom B x.eq))).trans
+            (congrArg (B.comp (OMA.S_mo_471943.eqToHom B z.eq)) hm₂p.symm)))
+    refine ⟨⟨k, m₂, hm_compat⟩, ⟨pbHom_ext hkf hm₂g, rfl⟩, ?_⟩
+    intro m' ⟨hm'fg, hm'k⟩
+    have hm'fst : m'.fst = k := hm'k
+    have hm'snd_g : E.comp m'.snd g = h.snd := congrArg OMA.S_mo_471943.PbHom.snd hm'fg
+    have hm'snd_p : p.map m'.snd = kB := by
+      calc
+        p.map m'.snd
+            = B.comp (B.id (p.obj z.e)) (p.map m'.snd) := (B.id_comp _).symm
+        _ = B.comp (B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm) (OMA.S_mo_471943.eqToHom B z.eq))
+              (p.map m'.snd) := by
+                rw [eqToHom_trans]
+                rfl
+        _ = B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+              (B.comp (OMA.S_mo_471943.eqToHom B z.eq) (p.map m'.snd)) := B.assoc _ _ _
+        _ = B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+              (B.comp (u.map m'.fst) (OMA.S_mo_471943.eqToHom B x.eq)) := by
+                rw [← m'.compat]
+        _ = kB :=
+              congrArg (fun t => B.comp (OMA.S_mo_471943.eqToHom B z.eq.symm)
+                (B.comp (u.map t) (OMA.S_mo_471943.eqToHom B x.eq))) hm'fst
+    exact pbHom_ext hm'fst (hm₂uniq m'.snd ⟨hm'snd_g, hm'snd_p⟩)
+  · -- Part 2: 1-cell universal property of pullback in Cat
+    intro X I E B u p V F hobj hmap
+    let H₀ : OMA.S_mo_471943.Functor X (OMA.S_mo_471943.pbCat u p) :=
+      { obj := fun x => ⟨V.obj x, F.obj x, hobj x⟩
+        map := fun f => ⟨V.map f, F.map f, hmap f⟩
+        map_id := fun x => pbHom_ext (V.map_id x) (F.map_id x)
+        map_comp := fun f g => pbHom_ext (V.map_comp f g) (F.map_comp f g) }
+    have hH₀_fst : OMA.S_mo_471943.functorComp H₀ (OMA.S_mo_471943.pbFst u p) = V := by
+      cases V
+      rfl
+    have hH₀_snd : OMA.S_mo_471943.functorComp H₀ (OMA.S_mo_471943.pbSnd u p) = F := by
+      cases F
+      rfl
+    refine ⟨H₀, ⟨hH₀_fst, hH₀_snd⟩, ?_⟩
+    intro H ⟨h1, h2⟩
+    have hobj_eq : H.obj = H₀.obj := by
+      funext x
+      exact pbObj_ext
+        (congrFun (congrArg OMA.S_mo_471943.Functor.obj h1) x)
+        (congrFun (congrArg OMA.S_mo_471943.Functor.obj h2) x)
+    cases H with
+    | mk obj₁ map₁ mid₁ mcomp₁ =>
+      dsimp only at hobj_eq h1 h2
+      subst hobj_eq
+      have hmap_eq : @map₁ = @H₀.map := by
+        funext x y f
+        have hf1 := functor_map_eq h1 f
+        have hf2 := functor_map_eq h2 f
+        have hfst : (map₁ f).fst = V.map f :=
+          (I.comp_id (map₁ f).fst).symm.trans (hf1.trans (I.id_comp (V.map f)))
+        have hsnd : (map₁ f).snd = F.map f :=
+          (E.comp_id (map₁ f).snd).symm.trans (hf2.trans (E.id_comp (F.map f)))
+        exact pbHom_ext hfst hsnd
+      cases hmap_eq
+      rfl
+  · -- Part 3: 2-cell (2-cartesian) universal property of pullback in Cat
+    intro X I E B u p H₁ H₂
+    refine ⟨{
+      toFun := fun γ =>
+        ⟨({ app := fun x => (γ.app x).fst
+            naturality := fun f => congrArg OMA.S_mo_471943.PbHom.fst (γ.naturality f) },
+          { app := fun x => (γ.app x).snd
+            naturality := fun f => congrArg OMA.S_mo_471943.PbHom.snd (γ.naturality f) }),
+          fun x => (γ.app x).compat⟩
+      invFun := fun pair =>
+        { app := fun x => ⟨pair.1.1.app x, pair.1.2.app x, pair.2 x⟩
+          naturality := fun f => pbHom_ext (pair.1.1.naturality f) (pair.1.2.naturality f) }
+      left_inv := fun γ => by
+        apply natTrans_ext
+        funext x
+        exact pbHom_ext rfl rfl
+      right_inv := fun pair => by
+        cases pair with
+        | mk p1 p2 =>
+          cases p1 with
+          | mk β α =>
+            cases β
+            cases α
+            rfl }⟩
+  · -- Part 4: Negative witness (discToWalk is not a Grothendieck fibration)
+    refine ⟨discCat, walkCat, discToWalk, fun hfib => ?_⟩
+    let e₂ : discCat.Obj := true
+    let b₁ : walkCat.Obj := false
+    let f : walkCat.Hom b₁ (discToWalk.obj e₂) := PUnit.unit
+    obtain ⟨e₁, he, g, _, _⟩ := hfib e₂ b₁ f
+    cases e₁ with
+    | false => exact Empty.elim g
+    | true => exact Bool.noConfusion he

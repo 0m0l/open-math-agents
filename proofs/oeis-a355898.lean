@@ -33,18 +33,10 @@ set_option maxHeartbeats 4000000 in
 private theorem seedPair : pair 3772 = (⟨77940394259, 99768150822⟩ : Q) := by
   decide +kernel
 
-private theorem fastPower (z : Q) (k : ℕ) : npowBinRec k z = z ^ k := by
-  induction k <;> simp_all [npowBinRec_zero, npowBinRec_succ, pow_succ]
-
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 8000000 in
 private theorem hit : npowBinRec 249580073233 root *
     (⟨77940394259, 99768150822⟩ : Q) = ⟨1,1⟩ := by
-  have base : npowBinRec 8192 root = (⟨27700018719,5577243900⟩ : Q) := by decide +kernel
-  have chunk : npowBinRec 8192 (⟨27700018719,5577243900⟩ : Q) =
-      ⟨101431712799,78203669006⟩ := by decide +kernel
-  simp only [fastPower] at base chunk ⊢
-  rewrite [show 249580073233 = 4369+8192*(269+8192*3719) by decide,
-    pow_add, pow_mul, base, pow_add, pow_mul, chunk]
-  simp only [← fastPower]
   decide +kernel
 
 private theorem impossible {x y : ℕ} (hx : 0 < x) (hy : 0 < y)
@@ -58,8 +50,6 @@ private theorem impossible {x y : ℕ} (hx : 0 < x) (hy : 0 < y)
   change g + (x+y)/g ≠ 1+y+x
   omega
 
-private theorem recStep (n : ℕ) : a (n+3) = nextTerm (a (n+1)) (a (n+2)) := rfl
-
 private theorem zeroDivides {x : ℕ} (h : (1 : R) = (x : R) + 1) : P ∣ x :=
   (ZMod.natCast_eq_zero_iff x P).mp (add_right_cancel (h.symm.trans (zero_add 1).symm))
 
@@ -68,9 +58,9 @@ private theorem contradictionAt (h : type_of% @OMA.S_oeis_a355898.main) (n : ℕ
   have hx := (h (n+1) (by omega)).1
   have hy := (h (n+2) (by omega)).1
   have hz := (h (n+3) (by omega)).1
-  change a (n+3) = 1+a (n+2)+a (n+1) at hz
+  change nextTerm (a (n+1)) (a (n+2)) = 1+a (n+2)+a (n+1) at hz
   exact impossible (by omega) (by omega) (zeroDivides (congrArg re e))
-    (zeroDivides (congrArg im e)) ((recStep n).symm.trans hz)
+    (zeroDivides (congrArg im e)) hz
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a355898.main) := by
   intro h

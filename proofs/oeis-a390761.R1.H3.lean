@@ -60,6 +60,7 @@ private def row00 : Array ℕ := #[
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 1200000 in
+section
 private theorem check00 : ∀ j : Fin 32, Certified (0 + j.val) (row00[j.val]!) := by
   decide +kernel
 
@@ -69,8 +70,6 @@ private def row01 : Array ℕ := #[
   0, 540, 0, 1540, 0, 2540, 0, 12540,
   0, 3540, 0, 135540, 0, 234540, 0, 123540]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check01 : ∀ j : Fin 32, Certified (32 + j.val) (row01[j.val]!) := by
   decide +kernel
 
@@ -80,8 +79,6 @@ private def row02 : Array ℕ := #[
   4464, 40464, 1164, 10164, 264, 2064, 12264, 102264,
   34464, 304464, 11364, 101364, 2364, 20364, 122364, 1022364]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check02 : ∀ j : Fin 32, Certified (64 + j.val) (row02[j.val]!) := by
   decide +kernel
 
@@ -91,8 +88,6 @@ private def row03 : Array ℕ := #[
   0, 4560, 0, 145560, 0, 244560, 0, 124560,
   0, 34560, 0, 1345560, 0, 2344560, 0, 1234560]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check03 : ∀ j : Fin 32, Certified (96 + j.val) (row03[j.val]!) := by
   decide +kernel
 
@@ -102,8 +97,6 @@ private def row04 : Array ℕ := #[
   44744, 4704, 17444, 7140, 7224, 7420, 4172, 10472,
   337344, 30744, 1173144, 17304, 34272, 204372, 117432, 1017324]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check04 : ∀ j : Fin 32, Certified (128 + j.val) (row04[j.val]!) := by
   decide +kernel
 
@@ -113,8 +106,6 @@ private def row05 : Array ℕ := #[
   0, 5740, 0, 71540, 0, 245700, 0, 127540,
   0, 355740, 0, 1153740, 0, 357420, 0, 12237540]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check05 : ∀ j : Fin 32, Certified (160 + j.val) (row05[j.val]!) := by
   decide +kernel
 
@@ -124,8 +115,6 @@ private def row06 : Array ℕ := #[
   7644, 46704, 1764, 17640, 22764, 206472, 112476, 1024716,
   37464, 374640, 43176, 107436, 232764, 2023476, 1127364, 10123764]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check06 : ∀ j : Fin 32, Certified (192 + j.val) (row06[j.val]!) := by
   decide +kernel
 
@@ -135,8 +124,6 @@ private def row07 : Array ℕ := #[
   0, 565740, 0, 1145760, 0, 257460, 0, 12254760,
   0, 3455760, 0, 11347560, 0, 2357460, 0, 122365740]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check07 : ∀ j : Fin 32, Certified (224 + j.val) (row07[j.val]!) := by
   decide +kernel
 
@@ -146,8 +133,6 @@ private def row08 : Array ℕ := #[
   48, 408, 184, 1048, 248, 2048, 1248, 10248,
   384, 3048, 13488, 103488, 23448, 203448, 12384, 102384]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check08 : ∀ j : Fin 32, Certified (256 + j.val) (row08[j.val]!) := by
   decide +kernel
 
@@ -157,8 +142,6 @@ private def row09 : Array ℕ := #[
   0, 5480, 0, 15480, 0, 25480, 0, 125480,
   0, 345480, 0, 135480, 0, 2235480, 0, 11235480]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check09 : ∀ j : Fin 32, Certified (288 + j.val) (row09[j.val]!) := by
   decide +kernel
 
@@ -168,8 +151,6 @@ private def row10 : Array ℕ := #[
   648, 4608, 14688, 104688, 24648, 204648, 12648, 102648,
   3648, 30648, 134688, 1034688, 234648, 2034648, 123648, 1023648]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check10 : ∀ j : Fin 32, Certified (320 + j.val) (row10[j.val]!) := by
   decide +kernel
 
@@ -179,8 +160,6 @@ private def row11 : Array ℕ := #[
   0, 445680, 0, 145680, 0, 2245680, 0, 11245680,
   0, 3445680, 0, 1345680, 0, 22345680, 0, 112345680]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check11 : ∀ j : Fin 32, Certified (352 + j.val) (row11[j.val]!) := by
   decide +kernel
 
@@ -190,8 +169,6 @@ private def row12 : Array ℕ := #[
   784, 7840, 14784, 18704, 4872, 27048, 14728, 108472,
   337848, 308784, 317184, 1073184, 27384, 203784, 1232784, 10234728]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check12 : ∀ j : Fin 32, Certified (384 + j.val) (row12[j.val]!) := by
   decide +kernel
 
@@ -201,8 +178,6 @@ private def row13 : Array ℕ := #[
   0, 457800, 0, 175840, 0, 478520, 0, 1257480,
   0, 357840, 0, 13755840, 0, 23457840, 0, 12537840]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check13 : ∀ j : Fin 32, Certified (416 + j.val) (row13[j.val]!) := by
   decide +kernel
 
@@ -212,8 +187,6 @@ private def row14 : Array ℕ := #[
   87864, 467880, 147168, 1041768, 46872, 207648, 1246728, 10248672,
   348768, 3047688, 1137864, 10134768, 243768, 2084376, 12234768, 102263784]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check14 : ∀ j : Fin 32, Certified (448 + j.val) (row14[j.val]!) := by
   decide +kernel
 
@@ -223,8 +196,6 @@ private def row15 : Array ℕ := #[
   0, 547680, 0, 14575680, 0, 24567480, 0, 12475680,
   0, 3567480, 0, 134558760, 0, 234567480, 0, 123487560]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check15 : ∀ j : Fin 32, Certified (480 + j.val) (row15[j.val]!) := by
   decide +kernel
 
@@ -234,8 +205,6 @@ private def row16 : Array ℕ := #[
   4444444944, 40444444944, 1944, 10944, 244944, 2044944, 12492, 102492,
   334944, 3034944, 1333944, 113904, 3492, 23904, 1234944, 10234944]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check16 : ∀ j : Fin 32, Certified (512 + j.val) (row16[j.val]!) := by
   decide +kernel
 
@@ -245,8 +214,6 @@ private def row17 : Array ℕ := #[
   0, 5940, 0, 1445940, 0, 2255940, 0, 11255940,
   0, 3335940, 0, 1355940, 0, 2345940, 0, 12335940]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check17 : ∀ j : Fin 32, Certified (544 + j.val) (row17[j.val]!) := by
   decide +kernel
 
@@ -256,8 +223,6 @@ private def row18 : Array ℕ := #[
   44496, 404496, 114696, 1014696, 24696, 204696, 1124496, 10124496,
   3444696, 30444696, 134496, 1034496, 233496, 2033496, 1223496, 10223496]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check18 : ∀ j : Fin 32, Certified (576 + j.val) (row18[j.val]!) := by
   decide +kernel
 
@@ -267,8 +232,6 @@ private def row19 : Array ℕ := #[
   0, 4566960, 0, 11145960, 0, 24456960, 0, 1245960,
   0, 345960, 0, 133455960, 0, 223455960, 0, 123456960]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check19 : ∀ j : Fin 32, Certified (608 + j.val) (row19[j.val]!) := by
   decide +kernel
 
@@ -278,8 +241,6 @@ private def row20 : Array ℕ := #[
   4497444, 497700, 1719144, 10791144, 477792, 2797704, 147924, 1044792,
   93744, 307944, 11773944, 1373904, 249732, 2037924, 1149372, 10139472]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check20 : ∀ j : Fin 32, Certified (640 + j.val) (row20[j.val]!) := by
   decide +kernel
 
@@ -289,8 +250,6 @@ private def row21 : Array ℕ := #[
   0, 4597740, 0, 1157940, 0, 275940, 0, 112579740,
   0, 33955740, 0, 13757940, 0, 223459740, 0, 123579540]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check21 : ∀ j : Fin 32, Certified (672 + j.val) (row21[j.val]!) := by
   decide +kernel
 
@@ -300,8 +259,6 @@ private def row22 : Array ℕ := #[
   446796, 4096764, 91476, 176904, 2264976, 20247696, 1294776, 10274796,
   349776, 3407796, 1347696, 10396764, 22349376, 202347936, 12344976, 102367944]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check22 : ∀ j : Fin 32, Certified (704 + j.val) (row22[j.val]!) := by
   decide +kernel
 
@@ -311,8 +268,6 @@ private def row23 : Array ℕ := #[
   0, 4795560, 0, 14459760, 0, 245757960, 0, 122479560,
   0, 344579760, 0, 113457960, 0, 23579640, 0, 11234759760]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check23 : ∀ j : Fin 32, Certified (736 + j.val) (row23[j.val]!) := by
   decide +kernel
 
@@ -322,8 +277,6 @@ private def row24 : Array ℕ := #[
   489888, 4089888, 114984, 1014984, 24984, 204984, 1122984, 10122984,
   33984, 303984, 1113984, 10113984, 2238984, 20238984, 123984, 1023984]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check24 : ∀ j : Fin 32, Certified (768 + j.val) (row24[j.val]!) := by
   decide +kernel
 
@@ -333,8 +286,6 @@ private def row25 : Array ℕ := #[
   0, 5559480, 0, 159480, 0, 2459880, 0, 122559480,
   0, 33459480, 0, 113559480, 0, 23559480, 0, 123459480]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check25 : ∀ j : Fin 32, Certified (800 + j.val) (row25[j.val]!) := by
   decide +kernel
 
@@ -344,8 +295,6 @@ private def row26 : Array ℕ := #[
   4896, 40896, 148896, 1048896, 2469888, 20469888, 1246896, 10246896,
   346896, 3046896, 11344896, 101344896, 2344896, 20344896, 12334896, 102334896]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check26 : ∀ j : Fin 32, Certified (832 + j.val) (row26[j.val]!) := by
   decide +kernel
 
@@ -355,8 +304,6 @@ private def row27 : Array ℕ := #[
   0, 4458960, 0, 144569880, 0, 22458960, 0, 112458960,
   0, 344568960, 0, 13458960, 0, 234569880, 0, 11234568960]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check27 : ∀ j : Fin 32, Certified (864 + j.val) (row27[j.val]!) := by
   decide +kernel
 
@@ -366,8 +313,6 @@ private def row28 : Array ℕ := #[
   98784, 479808, 779184, 1789704, 2298744, 20278944, 11249784, 101297448,
   3777984, 30779784, 1378944, 10387944, 2379384, 20397384, 12379248, 102297384]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check28 : ∀ j : Fin 32, Certified (896 + j.val) (row28[j.val]!) := by
   decide +kernel
 
@@ -377,8 +322,6 @@ private def row29 : Array ℕ := #[
   0, 45798480, 0, 111759480, 0, 224579880, 0, 12579840,
   0, 3759840, 0, 135497880, 0, 235977840, 0, 11235795480]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check29 : ∀ j : Fin 32, Certified (928 + j.val) (row29[j.val]!) := by
   decide +kernel
 
@@ -388,8 +331,6 @@ private def row30 : Array ℕ := #[
   4697784, 40479768, 1169784, 10479168, 247968, 2049768, 12497688, 102487896,
   3498768, 30478896, 13477968, 103479768, 23469768, 203476896, 1123449768, 10123467984]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check30 : ∀ j : Fin 32, Certified (960 + j.val) (row30[j.val]!) := by
   decide +kernel
 
@@ -399,11 +340,10 @@ private def row31 : Array ℕ := #[
   0, 45697680, 0, 145587960, 0, 244598760, 0, 11224578960,
   0, 334587960, 0, 11134579680, 0, 22345769880, 0, 1234759680]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1200000 in
 private theorem check31 : ∀ j : Fin 32, Certified (992 + j.val) (row31[j.val]!) := by
   decide +kernel
 
+end
 private theorem checked (m : Fin 1024) : ∃ w, Certified m.val w := by
   suffices blocks : ∀ q j : Fin 32, ∃ w, Certified (32 * q.val + j.val) w by
     let q : Fin 32 := ⟨m.val / 32, by have := m.isLt; omega⟩

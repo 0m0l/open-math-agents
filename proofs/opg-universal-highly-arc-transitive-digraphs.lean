@@ -56,18 +56,14 @@ lemma high : IsHighlyArcTransitive triangle := by
         intro hi
         have hi0 : i < t+2 := by omega
         have hi1 : i+1 < t+2 := by omega
-        have hxa : x ⟨i+2, hi⟩ ≠ x ⟨i, hi0⟩ := (hx.2 i hi).symm
-        have hxb : x ⟨i+2, hi⟩ ≠ x ⟨i+1, hi1⟩ := (hx.1 ⟨i+1, by omega⟩).symm
-        have hya : y ⟨i+2, hi⟩ ≠ y ⟨i, hi0⟩ := (hy.2 i hi).symm
-        have hyb : y ⟨i+2, hi⟩ ≠ y ⟨i+1, hi1⟩ := (hy.1 ⟨i+1, by omega⟩).symm
         apply third_unique (y ⟨i, hi0⟩) (y ⟨i+1, hi1⟩)
         · exact hy.1 ⟨i, by omega⟩
         · rw [← ih0 hi0]
-          exact σ.injective.ne hxa
+          exact σ.injective.ne ((hx.2 i hi).symm)
         · rw [← ih1 hi1]
-          exact σ.injective.ne hxb
-        · exact hya
-        · exact hyb
+          exact σ.injective.ne ((hx.1 ⟨i+1, by omega⟩).symm)
+        · exact ((hy.2 i hi).symm)
+        · exact ((hy.1 ⟨i+1, by omega⟩).symm)
     intro i
     exact maps i.val i.isLt
 

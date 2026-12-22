@@ -23,10 +23,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a141849.main := by
   have h (a : ZMod p) : ∑ j ∈ Finset.range 11, (a + 1) ^ j = 0 ↔ a + 1 ∈ primitiveRoots 11 (ZMod p) := by
     rw [mem_primitiveRoots (by decide : 0 < 11), ← isRoot_cyclotomic_iff]
     simp [IsRoot.def, cyclotomic_prime, eval_finsetSum]
-  have hc : (Finset.univ.filter fun a : ZMod p => ∑ j ∈ Finset.range 11, (a + 1) ^ j = 0).card = (primitiveRoots 11 (ZMod p)).card :=
-    Finset.card_bij' (fun a _ => a + 1) (fun b _ => b - 1) (fun a ha => (h a).1 (Finset.mem_filter.1 ha).2)
-      (fun b hb => Finset.mem_filter.2 ⟨Finset.mem_univ _, (h (b - 1)).2 (by simpa using hb)⟩) (by simp) (by simp)
-  rw [hc]
+  rw [(Finset.card_bij' (fun a _ => a + 1) (fun b _ => b - 1) (fun a ha => (h a).1 (Finset.mem_filter.1 ha).2)
+    (fun b hb => Finset.mem_filter.2 ⟨Finset.mem_univ _, (h (b - 1)).2 (by simpa using hb)⟩) (by simp) (by simp))]
   constructor
   · intro hmod
     obtain ⟨u, hu⟩ := exists_prime_orderOf_dvd_card (G := (ZMod p)ˣ) 11 (by rw [ZMod.card_units]; omega)

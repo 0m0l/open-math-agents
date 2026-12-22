@@ -19,7 +19,7 @@ theorem good (n : ℕ) : n + 54 ≤ (p n).1 ∧ 0 < (p n).2 ∧
   | zero => norm_num [p]
   | succ n ih =>
     simp only [p]
-    exact ⟨by omega, by omega, by push_cast; linear_combination ih.2.2⟩
+    grind
 
 end OMA.P_oeis_a343917
 
@@ -30,5 +30,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343917.main := by
   have : 116 + B < 41 * (d + y) * y := by nlinarith
   have hm : ((41 * (d + y) * y - 116 : ℕ) : ℤ) = 41 * (d + y) * y - 116 := by push_cast [Nat.cast_sub (by omega : 116 ≤ 41 * (d + y) * y)]; ring
   refine ⟨41 * (d + y) * y - 116, ⟨by omega, d + y, y, ?_, ?_⟩, by omega⟩
-  · rw [hm]; push_cast; linear_combination (-(((d : ℤ) + y) ^ 2 + y ^ 2 + 58 * (d + y) * y - 164)) * h3
+  · grind
   · push_cast; rw [abs_of_pos] <;> omega

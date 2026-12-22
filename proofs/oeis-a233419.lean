@@ -15,10 +15,8 @@ private theorem weight_step (n : ℕ) :
 
 private theorem weight_bit (u r : ℕ) (hr : r < 2) :
     weight (2 * u + r) = r + weight u := by
-  rw [weight_step]
-  have hm : (2 * u + r) % 2 = r := by omega
-  have hd : (2 * u + r) / 2 = u := by omega
-  rw [hm, hd]
+  rw [weight_step, show (2 * u + r) % 2 = r by omega,
+    show (2 * u + r) / 2 = u by omega]
 
 private theorem weight_blocks (L u v : ℕ) (hu : u < 2 ^ L) :
     weight (u + 2 ^ L * v) = weight u + weight v := by
@@ -32,13 +30,6 @@ private theorem weight_blocks (L u v : ℕ) (hu : u < 2 ^ L) :
       have hd : (u + 2 ^ (L + 1) * v) / 2 = u / 2 + 2 ^ L * v := by rw [he]; omega
       have hsmall : u / 2 < 2 ^ L := by rw [pow_succ] at hu; omega
       rw [weight_step (u + 2 ^ (L + 1) * v), hm, hd, ih _ hsmall, weight_step u]
-      omega
-
-private theorem bound (L : ℕ) : L < 2 ^ L := by
-  induction L with
-  | zero => decide
-  | succ L ih =>
-      rw [pow_succ]
       omega
 
 private theorem twice_odd_multiple (k : ℕ) (hk : ¬ 4 ∣ k) :
@@ -92,33 +83,29 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a233419.main := by
     have hsq : 1 ≤ h ^ 2 := pow_pos hh 2
     omega
   let L := h.totient * (B + u + 1)
-  have hL : B + u + 1 ≤ L := by
-    have ht : 1 ≤ h.totient := Nat.totient_pos.mpr hh
-    simpa [L] using Nat.mul_le_mul_right (B + u + 1) ht
+  have hL : B + u + 1 ≤ L := Nat.le_mul_of_pos_left _ (Nat.totient_pos.mpr hh)
+  have hSize : L < 2 ^ L := Nat.lt_two_pow_self
   have hPow : (2 : ℕ) ^ L ≡ 1 [MOD h] := by
     have hBase : (2 : ℕ) ^ h.totient ≡ 1 [MOD h] := by
       by_cases hgt : 1 < h
       · change (2 : ℕ) ^ h.totient % h = 1 % h
         rw [Nat.pow_totient_mod_eq_one hgt ho.coprime_two_left, Nat.mod_eq_of_lt hgt]
-      · have he : h = 1 := by omega
-        simp [he, Nat.ModEq]
+      · simp [show h = 1 by omega, Nat.ModEq]
     simpa [L, pow_mul] using hBase.pow (B + u + 1)
   let v := u + 2 ^ L * u
   have hweight : weight v % 2 = 0 := by
     unfold v
-    rw [weight_blocks L u u (by have := bound L; omega)]
+    rw [weight_blocks L u u (by omega)]
     omega
   have hv : u + u ≡ v [MOD h] := by
     simpa only [one_mul] using (Nat.ModEq.refl u).add (hPow.mul_right u).symm
   have hdiv : h ∣ 4 * v + 1 := by
-    have hh2 : h ∣ 9 * h ^ 2 := ⟨9 * h, by ring⟩
     apply (Nat.modEq_zero_iff_dvd).mp
     apply ((hv.mul_left 4).add_right 1).symm.trans
     rw [show 4 * (u + u) + 1 = 9 * h ^ 2 by omega]
-    exact Nat.modEq_zero_iff_dvd.mpr hh2
+    exact Nat.modEq_zero_iff_dvd.mpr ⟨9 * h, by ring⟩
   refine ⟨2 * v + 2, ?_, ?_⟩
   · have hmul := Nat.mul_le_mul_left (2 ^ L) (show 1 ≤ u from huPos)
-    have hb := bound L
     dsimp [v]
     omega
   · rw [second_value v hweight]

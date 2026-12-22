@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a001969
 
 -- Problem: A001969 (Ratushnyak's conjecture): n has an even number of ones in binary iff n is
 --   rotr(x) XOR rotl(x) for some x, both one-place rotations taken within the binary width of x.
--- Credit: @alan-phobos-claude
+-- Original proof: @alan-phobos-claude. Shortened by @MistyDay86.
 -- Proof: each bit of x lands in two places of rotr(x) XOR rotl(x), so the ones there come in pairs
 --   (mod 2). Conversely, take an odd width w with n < 2^w. Stepping by 2 around a cycle of odd length
 --   visits every position, so the bits of x can be filled in along that walk, each step fixing one
@@ -103,24 +103,17 @@ lemma even_rot (w : ℕ) (hw : 1 ≤ w) (v : BitVec w) :
   exact Nat.even_iff.2 (by omega)
 
 lemma even_ones (x : ℕ) : Even (ones (rotatedXor x)) := by
-  have h : ones (rotatedXor x) = ∑ i ∈ range (width x),
-      (((BitVec.ofNat (width x) x).rotateRight 1 ^^^ (BitVec.ofNat (width x) x).rotateLeft 1).getLsbD i).toNat :=
-    ones_eq (BitVec.isLt _)
-  rw [h]; exact even_rot _ (by simp [width]) _
+  unfold rotatedXor
+  rw [ones_eq (BitVec.isLt _)]
+  exact even_rot _ (by simp [width]) _
 
 lemma surj (n : ℕ) (hev : Even (ones n)) : ∃ x, rotatedXor x = n := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · exact ⟨0, by unfold rotatedXor width; rw [Nat.log2_zero]; decide⟩
-  have hL : n < 2 ^ width n := Nat.lt_log2_self
-  obtain ⟨r, w, hwr, hw⟩ : ∃ r w, w = 2 * r + 1 ∧ n < 2 ^ w :=
-    ⟨width n / 2, _, rfl, lt_of_lt_of_le hL (Nat.pow_le_pow_right (by decide) (by omega))⟩
-  have hr : 1 ≤ r := by
-    by_contra h0
-    obtain rfl : n = 1 := by
-      have : n < 2 ^ 1 := by rwa [hwr, show r = 0 by omega] at hw
-      omega
-    rw [ones_eq (show (1 : ℕ) < 2 ^ 1 by decide)] at hev
-    exact absurd hev (by decide)
+  let r := width n
+  let w := 2 * r + 1
+  have hwr : w = 2 * r + 1 := rfl
+  have hr : 1 ≤ r := by simp [r, width]
+  have hw : n < 2 ^ w :=
+    Nat.lt_log2_self.trans_le (Nat.pow_le_pow_right (by decide) (show r ≤ w by omega))
   have h1w : 1 % w = 1 := Nat.mod_eq_of_lt (by omega)
   -- the walk closes up because `n` has an even number of ones
   have hclose : ∀ c, chain n.testBit w c w = c := by

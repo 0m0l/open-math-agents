@@ -1,1137 +1,790 @@
 import OMAReductions.R_oeis_a164734_R1
 
--- Proof of oeis-a164734.R1.H1: lower bound on n-digit Kaprekar 2-cycles (OEIS A164734).
--- Credit: @GusEllerm
+open OMA.S_oeis_a164734 PowerSeries
 
-/-!
-Lower bound for OEIS A164734 (`OMA.R_oeis_a164734_R1.H1`): for every `n : ℕ`, the `n`-th
-coefficient of Kimura's generating function
-`x^5 + x^13 / (1 - x^2) + x^16 / ((1 - x^7)(1 - x^9)(1 - x^14))`
-is at most `a n`, the number of `n`-digit 2-cycles of the unpadded base-10 Kaprekar map `kap`.
+namespace OMA_A164734_H1
 
-We exhibit the three explicit families of Mayne, Shapiro, and Van Cott:
-1. Family 1 (`n = 5`): `{53955, 59994}`.
-2. Family 2 (`n = 2 * x + 9`, `x ≥ 2`): explicit `(2x+9)`-digit 2-cycle `{fam2 x, fam2Hi x}`.
-3. Family 3 (`n = 16 + 7a + 9b + 14c`, `a, b, c ≥ 0`): explicit `n`-digit 2-cycle
-   `{fam3 a b c, fam3Hi a b c}` via a unified 3-parameter digit-run template.
+private def expand (bs : List (ℕ × ℕ)) : List ℕ :=
+  bs.flatMap fun p => List.replicate p.2 p.1
 
-We then verify injectivity of Family 3 and pairwise disjointness across the three families using
-base-10 digit counts (`count 0`, `count 1`, `count 6`, `count 9`), equate the `n`-th coefficient
-of Kimura's series to the combined family count, and conclude by `Finset.card_le_card`.
--/
+private def val (bs : List (ℕ × ℕ)) : ℕ :=
+  Nat.ofDigits 10 (expand bs)
 
-namespace A164734H1
+private def blen (bs : List (ℕ × ℕ)) : ℕ :=
+  (bs.map Prod.snd).sum
 
-/-! ## Shared Digit-Run and Sorting Helpers -/
+private def val9 : List (ℕ × ℕ) → ℤ
+  | [] => 0
+  | (d, k) :: rest => (d : ℤ) * ((10 : ℤ) ^ k - 1) + (10 : ℤ) ^ k * val9 rest
 
-section DigitHelpers
+private lemma length_expand (bs : List (ℕ × ℕ)) : (expand bs).length = blen bs := by
+  induction bs with
+  | nil => rfl
+  | cons p rest ih =>
+    simp [expand, blen, List.length_replicate]
 
-open OMA.S_oeis_a164734
+private lemma ofDigits_append (l₁ l₂ : List ℕ) :
+    Nat.ofDigits 10 (l₁ ++ l₂) = Nat.ofDigits 10 l₁ + 10 ^ l₁.length * Nat.ofDigits 10 l₂ := by
+  induction l₁ with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.cons_append, Nat.ofDigits_cons, List.length_cons, ih, pow_succ]
+    ring
 
-private lemma nine_mul_ofDigits_replicate (k d : ℕ) :
+private lemma nine_mul_ofDigits_replicate (d k : ℕ) :
     (9 : ℤ) * ((Nat.ofDigits 10 (List.replicate k d) : ℕ) : ℤ) = (d : ℤ) * ((10 : ℤ) ^ k - 1) := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [List.replicate_succ, Nat.ofDigits_cons]
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
-    rw [pow_succ]
-    linear_combination 10 * ih
-
-private lemma nine_mul_ofDigits_append (l1 l2 : List ℕ) :
-    (9 : ℤ) * ((Nat.ofDigits 10 (l1 ++ l2) : ℕ) : ℤ) =
-      9 * ((Nat.ofDigits 10 l1 : ℕ) : ℤ) +
-        (10 : ℤ) ^ l1.length * (9 * ((Nat.ofDigits 10 l2 : ℕ) : ℤ)) := by
-  rw [Nat.ofDigits_append]
-  push_cast
-  ring
-
-private lemma nine_mul_ofDigits_cons (d : ℕ) (l : List ℕ) :
-    (9 : ℤ) * ((Nat.ofDigits 10 (d :: l) : ℕ) : ℤ) =
-      9 * (d : ℤ) + 10 * (9 * ((Nat.ofDigits 10 l : ℕ) : ℤ)) := by
-  rw [Nat.ofDigits_cons]
-  push_cast
-  ring
-
-private lemma nine_mul_ofDigits_nil :
-    (9 : ℤ) * ((Nat.ofDigits 10 [] : ℕ) : ℤ) = 0 := by
-  simp
-
-private lemma nine_mul_ofDigits_singleton (d : ℕ) :
-    (9 : ℤ) * ((Nat.ofDigits 10 [d] : ℕ) : ℤ) = 9 * (d : ℤ) := by
-  simp
-
-private lemma nat_sub_eq_of_nine_mul {x y z : ℕ}
-    (h : (9 : ℤ) * (x : ℤ) - 9 * (y : ℤ) = 9 * (z : ℤ)) : x - y = z := by
-  omega
-
-private lemma insertionSort_le_eq {l s : List ℕ} (hs : s.Pairwise (· ≤ ·)) (hp : l.Perm s) :
-    l.insertionSort (· ≤ ·) = s :=
-  List.Perm.eq_of_sortedLE List.sortedLE_insertionSort (List.sortedLE_iff_pairwise.mpr hs)
-    ((List.perm_insertionSort (· ≤ ·) l).trans hp)
-
-private lemma insertionSort_ge_eq {l s : List ℕ} (hs : s.Pairwise (· ≤ ·)) (hp : l.Perm s) :
-    l.insertionSort (· ≥ ·) = s.reverse := by
-  have h : s = (l.insertionSort (· ≥ ·)).reverse :=
-    List.Perm.eq_reverse_of_sortedLE_of_sortedGE
-      (hp.symm.trans (List.perm_insertionSort (· ≥ ·) l).symm)
-      (List.sortedLE_iff_pairwise.mpr hs)
-      List.sortedGE_insertionSort
-  rw [h, List.reverse_reverse]
-
-private lemma digits_ofDigits_ten {l : List ℕ}
-    (hlt : ∀ d ∈ l, d < 10)
-    (hlast : ∀ h : l ≠ [], l.getLast h ≠ 0) :
-    Nat.digits 10 (Nat.ofDigits 10 l) = l :=
-  Nat.digits_ofDigits 10 (by decide) l hlt hlast
-
-private lemma kap_ofDigits_eq {l s : List ℕ}
-    (hlt : ∀ d ∈ l, d < 10)
-    (hlast : ∀ h : l ≠ [], l.getLast h ≠ 0)
-    (hs : s.Pairwise (· ≤ ·))
-    (hp : l.Perm s) :
-    kap (Nat.ofDigits 10 l) = Nat.ofDigits 10 s - Nat.ofDigits 10 s.reverse := by
-  unfold kap
-  rw [digits_ofDigits_ten hlt hlast, insertionSort_le_eq hs hp, insertionSort_ge_eq hs hp]
-
-private lemma mem_Ico_of_digits_length {x n : ℕ} {l : List ℕ}
-    (hd : Nat.digits 10 x = l) (hlen : l.length = n) (hn : 1 ≤ n) :
-    x ∈ Finset.Ico (10 ^ (n - 1)) (10 ^ n) := by
-  rw [Finset.mem_Ico]
-  refine ⟨(Nat.lt_digits_length_iff (b := 10) (by decide) x).mp ?_,
-    (Nat.digits_length_le_iff (b := 10) (by decide) x).mp ?_⟩
-  · rw [hd, hlen]; omega
-  · rw [hd, hlen]
-
-end DigitHelpers
-
-/-! ## Section 1: Family 1 (`n = 5`) and Family 2 (`n = 2 * x + 9`, `x ≥ 2`) -/
-
-section Families12
-
-open OMA.S_oeis_a164734
-
-private lemma getLast_append_singleton_ne_zero (l : List ℕ) {d : ℕ} (hd : d ≠ 0) :
-    ∀ h : l ++ [d] ≠ [], (l ++ [d]).getLast h ≠ 0 := by
-  intro h
-  rw [List.getLast_append_singleton]
-  exact hd
-
-private lemma count_eq_zero_of_not_mem {a : ℕ} : ∀ {l : List ℕ}, a ∉ l → l.count a = 0
-  | [], _ => rfl
-  | b :: t, h => by
-    have hne : b ≠ a := by intro hab; exact h (by simp [hab])
-    have hnot : a ∉ t := by intro hat; exact h (by simp [hat])
-    rw [List.count_cons_of_ne hne]
-    exact count_eq_zero_of_not_mem hnot
-
-private lemma perm_of_count_ten {l₁ l₂ : List ℕ}
-    (h₁ : ∀ d ∈ l₁, d < 10) (h₂ : ∀ d ∈ l₂, d < 10)
-    (h0 : l₁.count 0 = l₂.count 0) (h1 : l₁.count 1 = l₂.count 1)
-    (h2 : l₁.count 2 = l₂.count 2) (h3 : l₁.count 3 = l₂.count 3)
-    (h4 : l₁.count 4 = l₂.count 4) (h5 : l₁.count 5 = l₂.count 5)
-    (h6 : l₁.count 6 = l₂.count 6) (h7 : l₁.count 7 = l₂.count 7)
-    (h8 : l₁.count 8 = l₂.count 8) (h9 : l₁.count 9 = l₂.count 9) :
-    List.Perm l₁ l₂ := by
-  rw [List.perm_iff_count]
-  intro d
-  by_cases hd : d < 10
-  · interval_cases d <;> assumption
-  · rw [count_eq_zero_of_not_mem (fun h => hd (h₁ d h)),
-        count_eq_zero_of_not_mem (fun h => hd (h₂ d h))]
-
-private lemma pairwise_le_replicate_append {k d : ℕ} {l : List ℕ}
-    (hl : l.Pairwise (· ≤ ·)) (hle : ∀ x ∈ l, d ≤ x) :
-    (List.replicate k d ++ l).Pairwise (· ≤ ·) := by
-  rw [List.pairwise_append]
-  refine ⟨List.pairwise_replicate.mpr (Or.inr le_rfl), hl, ?_⟩
-  intro a ha b hb
-  rw [(List.mem_replicate.mp ha).2]
-  exact hle b hb
-
-private def sortedAsc10 (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℕ) : List ℕ :=
-  List.replicate c0 0 ++ (List.replicate c1 1 ++ (List.replicate c2 2 ++
-  (List.replicate c3 3 ++ (List.replicate c4 4 ++ (List.replicate c5 5 ++
-  (List.replicate c6 6 ++ (List.replicate c7 7 ++ (List.replicate c8 8 ++
-  List.replicate c9 9))))))))
-
-private def sortedDesc10 (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℕ) : List ℕ :=
-  List.replicate c9 9 ++ (List.replicate c8 8 ++ (List.replicate c7 7 ++
-  (List.replicate c6 6 ++ (List.replicate c5 5 ++ (List.replicate c4 4 ++
-  (List.replicate c3 3 ++ (List.replicate c2 2 ++ (List.replicate c1 1 ++
-  List.replicate c0 0))))))))
-
-private lemma pairwise_le_sortedAsc10 (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℕ) :
-    (sortedAsc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9).Pairwise (· ≤ ·) := by
-  unfold sortedAsc10
-  refine pairwise_le_replicate_append (pairwise_le_replicate_append
-    (pairwise_le_replicate_append (pairwise_le_replicate_append
-    (pairwise_le_replicate_append (pairwise_le_replicate_append
-    (pairwise_le_replicate_append (pairwise_le_replicate_append
-    (pairwise_le_replicate_append (List.pairwise_replicate.mpr (Or.inr le_rfl)) ?_)
-    ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_ <;>
-  · intro x hx
-    simp only [List.mem_append, List.mem_replicate] at hx
-    omega
-
-private lemma sortedAsc10_lt_ten (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℕ) :
-    ∀ d ∈ sortedAsc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9, d < 10 := by
-  intro d hd
-  unfold sortedAsc10 at hd
-  simp only [List.mem_append, List.mem_replicate] at hd
-  omega
-
-private lemma sortedAsc10_reverse (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℕ) :
-    (sortedAsc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9).reverse =
-      sortedDesc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 := by
-  simp only [sortedAsc10, sortedDesc10, List.reverse_append, List.reverse_replicate,
-    List.append_assoc]
-
-private lemma nine_mul_ofDigits_sortedAsc10 (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℕ) :
-    9 * ((Nat.ofDigits 10 (sortedAsc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9) : ℕ) : ℤ) =
-      9 * (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9)
-      - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8)
-      - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)
-      - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5 + c6)
-      - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5)
-      - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4)
-      - (10 : ℤ) ^ (c0 + c1 + c2 + c3)
-      - (10 : ℤ) ^ (c0 + c1 + c2)
-      - (10 : ℤ) ^ (c0 + c1)
-      - (10 : ℤ) ^ c0 := by
-  simp only [sortedAsc10, nine_mul_ofDigits_append,
-    nine_mul_ofDigits_replicate, List.length_replicate, pow_add]
-  push_cast
-  ring
-
-private lemma nine_mul_ofDigits_sortedDesc10 (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℕ) :
-    9 * ((Nat.ofDigits 10 (sortedDesc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9) : ℕ) : ℤ) =
-      (10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5 + c4 + c3 + c2 + c1)
-      + (10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5 + c4 + c3 + c2)
-      + (10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5 + c4 + c3)
-      + (10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5 + c4)
-      + (10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5)
-      + (10 : ℤ) ^ (c9 + c8 + c7 + c6)
-      + (10 : ℤ) ^ (c9 + c8 + c7)
-      + (10 : ℤ) ^ (c9 + c8)
-      + (10 : ℤ) ^ c9
-      - 9 := by
-  simp only [sortedDesc10, nine_mul_ofDigits_append,
-    nine_mul_ofDigits_replicate, List.length_replicate, pow_add]
-  push_cast
-  ring
-
-private lemma kap_eq_of_counts {l l_out : List ℕ} {c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℕ}
-    (h1 : ∀ d ∈ l, d < 10)
-    (h2 : ∀ h : l ≠ [], l.getLast h ≠ 0)
-    (h0 : l.count 0 = c0) (h1' : l.count 1 = c1) (h2' : l.count 2 = c2)
-    (h3 : l.count 3 = c3) (h4 : l.count 4 = c4) (h5 : l.count 5 = c5)
-    (h6 : l.count 6 = c6) (h7 : l.count 7 = c7) (h8 : l.count 8 = c8)
-    (h9 : l.count 9 = c9)
-    (h9eq :
-      (9 * (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9)
-        - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8)
-        - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)
-        - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5 + c6)
-        - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4 + c5)
-        - (10 : ℤ) ^ (c0 + c1 + c2 + c3 + c4)
-        - (10 : ℤ) ^ (c0 + c1 + c2 + c3)
-        - (10 : ℤ) ^ (c0 + c1 + c2)
-        - (10 : ℤ) ^ (c0 + c1)
-        - (10 : ℤ) ^ c0)
-      - ((10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5 + c4 + c3 + c2 + c1)
-        + (10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5 + c4 + c3 + c2)
-        + (10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5 + c4 + c3)
-        + (10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5 + c4)
-        + (10 : ℤ) ^ (c9 + c8 + c7 + c6 + c5)
-        + (10 : ℤ) ^ (c9 + c8 + c7 + c6)
-        + (10 : ℤ) ^ (c9 + c8 + c7)
-        + (10 : ℤ) ^ (c9 + c8)
-        + (10 : ℤ) ^ c9
-        - 9) = 9 * ((Nat.ofDigits 10 l_out : ℕ) : ℤ)) :
-    kap (Nat.ofDigits 10 l) = Nat.ofDigits 10 l_out := by
-  have hperm : List.Perm l (sortedAsc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9) := by
-    refine perm_of_count_ten h1 (sortedAsc10_lt_ten c0 c1 c2 c3 c4 c5 c6 c7 c8 c9)
-      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;>
-      simp [sortedAsc10, List.count_replicate, *]
-  have hpw := pairwise_le_sortedAsc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9
-  rw [kap_ofDigits_eq h1 h2 hpw hperm]
-  have hsub :
-      9 * ((Nat.ofDigits 10 (sortedAsc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9) : ℕ) : ℤ) -
-        9 * ((Nat.ofDigits 10 (sortedAsc10 c0 c1 c2 c3 c4 c5 c6 c7 c8 c9).reverse : ℕ) : ℤ) =
-        9 * ((Nat.ofDigits 10 l_out : ℕ) : ℤ) := by
-    rw [sortedAsc10_reverse, nine_mul_ofDigits_sortedAsc10, nine_mul_ofDigits_sortedDesc10]
-    exact h9eq
-  omega
-
-private lemma ofDigits_lt_of_last_lt {lo₁ lo₂ : List ℕ} {d₁ d₂ : ℕ}
-    (h1 : ∀ d ∈ lo₁, d < 10)
-    (hlen : lo₁.length = lo₂.length)
-    (hd : d₁ < d₂) :
-    Nat.ofDigits 10 (lo₁ ++ [d₁]) < Nat.ofDigits 10 (lo₂ ++ [d₂]) := by
-  rw [Nat.ofDigits_append, Nat.ofDigits_append, Nat.ofDigits_singleton, Nat.ofDigits_singleton,
-    hlen]
-  have hlt : Nat.ofDigits 10 lo₁ < 10 ^ lo₂.length := by
-    rw [← hlen]
-    exact Nat.ofDigits_lt_base_pow_length (by decide) h1
-  have hmul : 10 ^ lo₂.length * d₁ + 10 ^ lo₂.length ≤ 10 ^ lo₂.length * d₂ := by
-    calc 10 ^ lo₂.length * d₁ + 10 ^ lo₂.length
-        = 10 ^ lo₂.length * (d₁ + 1) := by ring
-      _ ≤ 10 ^ lo₂.length * d₂ := Nat.mul_le_mul_left _ hd
-  omega
-
-/-- Smaller element of the unique 5-digit Kaprekar 2-cycle `{53955, 59994}`. -/
-def fam1 : ℕ := 53955
-
-lemma digits_fam1 : Nat.digits 10 fam1 = [5, 5, 9, 3, 5] := by
-  have h : fam1 = Nat.ofDigits 10 [5, 5, 9, 3, 5] := by decide
-  rw [h]
-  exact Nat.digits_ofDigits 10 (by decide) [5, 5, 9, 3, 5] (by decide) (fun _ => by simp)
-
-lemma fam1_count_zero : (Nat.digits 10 fam1).count 0 = 0 := by
-  rw [digits_fam1]
-  decide
-
-lemma fam1_count_one : (Nat.digits 10 fam1).count 1 = 0 := by
-  rw [digits_fam1]
-  decide
-
-private lemma digits_59994 : Nat.digits 10 59994 = [4, 9, 9, 9, 5] := by
-  have h : (59994 : ℕ) = Nat.ofDigits 10 [4, 9, 9, 9, 5] := by decide
-  rw [h]
-  exact Nat.digits_ofDigits 10 (by decide) [4, 9, 9, 9, 5] (by decide) (fun _ => by simp)
-
-lemma kap_fam1 : kap fam1 = 59994 := by
-  unfold kap
-  rw [digits_fam1]
-  decide
-
-lemma kap_kap_fam1 : kap (kap fam1) = fam1 := by
-  rw [kap_fam1]
-  unfold kap
-  rw [digits_59994]
-  decide
-
-theorem fam1_cycle :
-    fam1 ∈ Finset.Ico (10 ^ 4) (10 ^ 5) ∧
-    kap fam1 ∈ Finset.Ico (10 ^ 4) (10 ^ 5) ∧
-    fam1 < kap fam1 ∧
-    kap (kap fam1) = fam1 := by
-  refine ⟨?_, ?_, ?_, kap_kap_fam1⟩
-  · rw [Finset.mem_Ico]; norm_num [fam1]
-  · rw [kap_fam1, Finset.mem_Ico]; norm_num
-  · rw [kap_fam1]; norm_num [fam1]
-
-/-- Little-endian base-10 digit list of the smaller element of Family 2 for parameter `x ≥ 2`.
-Big-endian: `8 7 3^x 2 0 9 8 7 6^x 2 2` (length `2 * x + 9`). -/
-def fam2_le (x : ℕ) : List ℕ :=
-  [2, 2] ++ List.replicate x 6 ++ [7, 8, 9, 0, 2] ++ List.replicate x 3 ++ [7, 8]
-
-/-- Little-endian base-10 digit list of the larger element of Family 2 for parameter `x ≥ 2`.
-Big-endian: `9 6 6 5 4 3^(x-2) 2 9 6^(x-1) 5 4 3 3 1` (length `2 * x + 9`). -/
-def fam2Hi_le (x : ℕ) : List ℕ :=
-  [1, 3, 3, 4, 5] ++ List.replicate (x - 1) 6 ++ [9, 2] ++ List.replicate (x - 2) 3 ++ [4, 5, 6, 6, 9]
-
-/-- Smaller element of the Family 2 Kaprekar 2-cycle (`n = 2 * x + 9`, `x ≥ 2`). -/
-def fam2 (x : ℕ) : ℕ :=
-  Nat.ofDigits 10 (fam2_le x)
-
-/-- Larger element of the Family 2 Kaprekar 2-cycle (`n = 2 * x + 9`, `x ≥ 2`). -/
-def fam2Hi (x : ℕ) : ℕ :=
-  Nat.ofDigits 10 (fam2Hi_le x)
-
-private lemma forall_lt_ten_append {l₁ l₂ : List ℕ}
-    (h₁ : ∀ d ∈ l₁, d < 10) (h₂ : ∀ d ∈ l₂, d < 10) :
-    ∀ d ∈ l₁ ++ l₂, d < 10 := by
-  intro d hd
-  rcases List.mem_append.mp hd with h | h
-  · exact h₁ d h
-  · exact h₂ d h
-
-private lemma forall_lt_ten_replicate {k d : ℕ} (hd : d < 10) :
-    ∀ x ∈ List.replicate k d, x < 10 := by
-  intro x hx
-  rw [(List.mem_replicate.mp hx).2]
-  exact hd
-
-private lemma fam2_le_lt_ten (x : ℕ) : ∀ d ∈ fam2_le x, d < 10 :=
-  forall_lt_ten_append
-    (forall_lt_ten_append
-      (forall_lt_ten_append
-        (forall_lt_ten_append (by decide) (forall_lt_ten_replicate (by decide)))
-        (by decide))
-      (forall_lt_ten_replicate (by decide)))
-    (by decide)
-
-private lemma fam2Hi_le_lt_ten (x : ℕ) : ∀ d ∈ fam2Hi_le x, d < 10 :=
-  forall_lt_ten_append
-    (forall_lt_ten_append
-      (forall_lt_ten_append
-        (forall_lt_ten_append (by decide) (forall_lt_ten_replicate (by decide)))
-        (by decide))
-      (forall_lt_ten_replicate (by decide)))
-    (by decide)
-
-private lemma fam2_le_split_last (x : ℕ) :
-    fam2_le x = ([2, 2] ++ List.replicate x 6 ++ [7, 8, 9, 0, 2] ++ List.replicate x 3 ++ [7]) ++ [8] := by
-  simp only [fam2_le, List.append_assoc]
-  rfl
-
-private lemma fam2Hi_le_split_last (x : ℕ) :
-    fam2Hi_le x =
-      ([1, 3, 3, 4, 5] ++ List.replicate (x - 1) 6 ++ [9, 2] ++ List.replicate (x - 2) 3 ++
-        [4, 5, 6, 6]) ++ [9] := by
-  simp only [fam2Hi_le, List.append_assoc]
-  rfl
-
-private lemma fam2_le_getLast_ne_zero (x : ℕ) :
-    ∀ h : fam2_le x ≠ [], (fam2_le x).getLast h ≠ 0 := by
-  rw [fam2_le_split_last]
-  exact getLast_append_singleton_ne_zero _ (by decide)
-
-private lemma fam2Hi_le_getLast_ne_zero (x : ℕ) :
-    ∀ h : fam2Hi_le x ≠ [], (fam2Hi_le x).getLast h ≠ 0 := by
-  rw [fam2Hi_le_split_last]
-  exact getLast_append_singleton_ne_zero _ (by decide)
-
-lemma digits_fam2 (x : ℕ) : Nat.digits 10 (fam2 x) = fam2_le x :=
-  digits_ofDigits_ten (fam2_le_lt_ten x) (fam2_le_getLast_ne_zero x)
-
-lemma digits_fam2Hi (x : ℕ) : Nat.digits 10 (fam2Hi x) = fam2Hi_le x :=
-  digits_ofDigits_ten (fam2Hi_le_lt_ten x) (fam2Hi_le_getLast_ne_zero x)
-
-lemma fam2_count_zero (x : ℕ) : (Nat.digits 10 (fam2 x)).count 0 = 1 := by
-  rw [digits_fam2]
-  simp [fam2_le, List.count_replicate]
-
-lemma fam2_count_one (x : ℕ) : (Nat.digits 10 (fam2 x)).count 1 = 0 := by
-  rw [digits_fam2]
-  simp [fam2_le, List.count_replicate]
-
-lemma fam2_mem_Ico (x : ℕ) :
-    fam2 x ∈ Finset.Ico (10 ^ (2 * x + 9 - 1)) (10 ^ (2 * x + 9)) :=
-  mem_Ico_of_digits_length (digits_fam2 x) (by
-    simp only [fam2_le, List.length_append, List.length_cons, List.length_nil, List.length_replicate]
-    omega) (by omega)
-
-lemma fam2Hi_mem_Ico (x : ℕ) (hx : 2 ≤ x) :
-    fam2Hi x ∈ Finset.Ico (10 ^ (2 * x + 9 - 1)) (10 ^ (2 * x + 9)) :=
-  mem_Ico_of_digits_length (digits_fam2Hi x) (by
-    simp only [fam2Hi_le, List.length_append, List.length_cons, List.length_nil,
-      List.length_replicate]
-    omega) (by omega)
-
-private lemma fam2Hi_le_add_two (k : ℕ) :
-    fam2Hi_le (k + 2) =
-      [1, 3, 3, 4, 5] ++ List.replicate (k + 1) 6 ++ [9, 2] ++
-      List.replicate k 3 ++ [4, 5, 6, 6, 9] := by
-  simp [fam2Hi_le]
-
-lemma fam2_lt_fam2Hi (x : ℕ) (hx : 2 ≤ x) : fam2 x < fam2Hi x := by
-  unfold fam2 fam2Hi
-  rw [fam2_le_split_last, fam2Hi_le_split_last]
-  refine ofDigits_lt_of_last_lt ?_ ?_ (by decide)
-  · exact forall_lt_ten_append
-      (forall_lt_ten_append
-        (forall_lt_ten_append
-          (forall_lt_ten_append (by decide) (forall_lt_ten_replicate (by decide)))
-          (by decide))
-        (forall_lt_ten_replicate (by decide)))
-      (by decide)
-  · simp only [List.length_append, List.length_cons, List.length_nil, List.length_replicate]
-    omega
-
-private lemma kap_fam2_add_two (k : ℕ) : kap (fam2 (k + 2)) = fam2Hi (k + 2) := by
-  unfold fam2 fam2Hi
-  refine kap_eq_of_counts (c0 := 1) (c1 := 0) (c2 := 3) (c3 := k + 2) (c4 := 0)
-    (c5 := 0) (c6 := k + 2) (c7 := 2) (c8 := 2) (c9 := 1)
-    (fam2_le_lt_ten (k + 2)) (fam2_le_getLast_ne_zero (k + 2))
-    (by simp [fam2_le, List.count_replicate])
-    (by simp [fam2_le, List.count_replicate])
-    (by simp [fam2_le, List.count_replicate])
-    (by simp [fam2_le, List.count_replicate])
-    (by simp [fam2_le, List.count_replicate])
-    (by simp [fam2_le, List.count_replicate])
-    (by simp [fam2_le, List.count_replicate])
-    (by simp [fam2_le, List.count_replicate])
-    (by simp [fam2_le, List.count_replicate])
-    (by simp [fam2_le, List.count_replicate]) ?_
-  rw [fam2Hi_le_add_two]
-  simp only [nine_mul_ofDigits_append, nine_mul_ofDigits_cons,
-    nine_mul_ofDigits_nil, nine_mul_ofDigits_replicate,
-    List.length_append, List.length_cons, List.length_nil, List.length_replicate,
-    pow_add, pow_zero, pow_one]
-  push_cast
-  ring
-
-private lemma kap_fam2Hi_add_two (k : ℕ) : kap (fam2Hi (k + 2)) = fam2 (k + 2) := by
-  unfold fam2 fam2Hi
-  refine kap_eq_of_counts (c0 := 0) (c1 := 1) (c2 := 1) (c3 := k + 2) (c4 := 2)
-    (c5 := 2) (c6 := k + 3) (c7 := 0) (c8 := 0) (c9 := 2)
-    (fam2Hi_le_lt_ten (k + 2)) (fam2Hi_le_getLast_ne_zero (k + 2))
-    (by simp [fam2Hi_le_add_two, List.count_replicate])
-    (by simp [fam2Hi_le_add_two, List.count_replicate])
-    (by simp [fam2Hi_le_add_two, List.count_replicate])
-    (by simp [fam2Hi_le_add_two, List.count_replicate])
-    (by simp [fam2Hi_le_add_two, List.count_replicate])
-    (by simp [fam2Hi_le_add_two, List.count_replicate])
-    (by simp [fam2Hi_le_add_two, List.count_replicate])
-    (by simp [fam2Hi_le_add_two, List.count_replicate])
-    (by simp [fam2Hi_le_add_two, List.count_replicate])
-    (by simp [fam2Hi_le_add_two, List.count_replicate]) ?_
-  simp only [fam2_le, nine_mul_ofDigits_append, nine_mul_ofDigits_cons,
-    nine_mul_ofDigits_nil, nine_mul_ofDigits_replicate,
-    List.length_append, List.length_cons, List.length_nil, List.length_replicate,
-    pow_add, pow_zero, pow_one]
-  push_cast
-  ring
-
-lemma kap_fam2 (x : ℕ) (hx : 2 ≤ x) : kap (fam2 x) = fam2Hi x := by
-  obtain ⟨k, rfl⟩ : ∃ k, x = k + 2 := ⟨x - 2, by omega⟩
-  exact kap_fam2_add_two k
-
-lemma kap_fam2Hi (x : ℕ) (hx : 2 ≤ x) : kap (fam2Hi x) = fam2 x := by
-  obtain ⟨k, rfl⟩ : ∃ k, x = k + 2 := ⟨x - 2, by omega⟩
-  exact kap_fam2Hi_add_two k
-
-theorem fam2_cycle (x : ℕ) (hx : 2 ≤ x) :
-    let n := 2 * x + 9
-    fam2 x ∈ Finset.Ico (10 ^ (n - 1)) (10 ^ n) ∧
-    kap (fam2 x) ∈ Finset.Ico (10 ^ (n - 1)) (10 ^ n) ∧
-    fam2 x < kap (fam2 x) ∧
-    kap (kap (fam2 x)) = fam2 x := by
-  refine ⟨fam2_mem_Ico x, ?_, ?_, ?_⟩
-  · rw [kap_fam2 x hx]; exact fam2Hi_mem_Ico x hx
-  · rw [kap_fam2 x hx]; exact fam2_lt_fam2Hi x hx
-  · rw [kap_fam2 x hx, kap_fam2Hi x hx]
-
-end Families12
-
-/-! ## Section 2: Family 3 (`n = 16 + 7a + 9b + 14c`) -/
-
-section Family3
-
-open OMA.S_oeis_a164734
-
-private lemma getLast_replicate_succ (k d : ℕ) (h : List.replicate (k + 1) d ≠ []) :
-    (List.replicate (k + 1) d).getLast h = d := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simp only [List.replicate_succ]
-    rw [List.getLast_cons (by simp)]
-    exact ih (by simp)
-
-private lemma getLast_append_replicate_succ (l : List ℕ) (k d : ℕ)
-    (h : l ++ List.replicate (k + 1) d ≠ []) :
-    (l ++ List.replicate (k + 1) d).getLast h = d := by
+    have : (9 : ℤ) * ((d : ℤ) + 10 * ((Nat.ofDigits 10 (List.replicate k d) : ℕ) : ℤ)) =
+        9 * (d : ℤ) + 10 * ((9 : ℤ) * ((Nat.ofDigits 10 (List.replicate k d) : ℕ) : ℤ)) := by ring
+    rw [this, ih, pow_succ]
+    ring
+
+private lemma nine_mul_val (bs : List (ℕ × ℕ)) :
+    (9 : ℤ) * (val bs : ℤ) = val9 bs := by
+  induction bs with
+  | nil => simp [val, expand, val9]
+  | cons p rest ih =>
+    rcases p with ⟨d, k⟩
+    simp only [val, expand, List.flatMap_cons, ofDigits_append, List.length_replicate, val9]
+    rw [show List.flatMap (fun p => List.replicate p.2 p.1) rest = expand rest from rfl]
+    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+    have h1 := nine_mul_ofDigits_replicate d k
+    have h2 : (9 : ℤ) * ((Nat.ofDigits 10 (expand rest) : ℕ) : ℤ) = val9 rest := ih
+    linear_combination h1 + (10 : ℤ) ^ k * h2
+
+private lemma ofDigits_lt_ten_pow {l : List ℕ} (hl : ∀ x ∈ l, x < 10) :
+    Nat.ofDigits 10 l < 10 ^ l.length := by
   induction l with
-  | nil => exact getLast_replicate_succ k d (by simp)
+  | nil => simp
   | cons a t ih =>
-    simp only [List.cons_append]
-    rw [List.getLast_cons (by simp)]
-    exact ih (by simp)
+    have ha : a < 10 := hl a (by simp)
+    have ht : Nat.ofDigits 10 t < 10 ^ t.length := ih fun x hx => hl x (by simp [hx])
+    simp only [Nat.ofDigits_cons, List.length_cons, pow_succ]
+    omega
 
-/-- Sorted ascending little-endian digit list for the 3-parameter Family 3 master template. -/
-private def fam3S (e1 w w' : ℕ) : List ℕ :=
-  List.replicate (e1 + 1) 1 ++
-  List.replicate (e1 + 2 * w + w' + 1) 2 ++
-  List.replicate (e1 + w' + 1) 3 ++
-  List.replicate (e1 + w + w' + 1) 4 ++
-  List.replicate (e1 + w + w' + 1) 5 ++
-  List.replicate (e1 + w' + 1) 6 ++
-  List.replicate (e1 + 2 * w + w' + 1) 7 ++
-  List.replicate (e1 + 1) 8 ++
-  List.replicate (e1 + w + w' + 1) 9
+private lemma ofDigits_bounds_of_append_singleton {l : List ℕ} {d : ℕ}
+    (hl : ∀ x ∈ l, x < 10) :
+    d * 10 ^ l.length ≤ Nat.ofDigits 10 (l ++ [d]) ∧
+    Nat.ofDigits 10 (l ++ [d]) < (d + 1) * 10 ^ l.length := by
+  rw [ofDigits_append]
+  have h1 : Nat.ofDigits 10 [d] = d := by simp
+  have hlt := ofDigits_lt_ten_pow hl
+  rw [h1, mul_comm (10 ^ l.length) d, add_mul, one_mul]
+  constructor <;> omega
 
-/-- Little-endian digit list of the Kaprekar image of `fam3S e1 w w'`. -/
-private def fam3K (e1 w w' : ℕ) : List ℕ :=
-  [2] ++
-  List.replicate e1 1 ++
-  List.replicate (w + w') 2 ++
-  List.replicate (e1 + 1) 3 ++
-  List.replicate w 4 ++
-  List.replicate (e1 + w' + 1) 5 ++
-  List.replicate w 6 ++
-  List.replicate (e1 + w' + 1) 7 ++
-  List.replicate (e1 + w + w' + 1) 9 ++
-  [1] ++
-  List.replicate (e1 + w') 2 ++
-  List.replicate w 3 ++
-  List.replicate (e1 + w' + 1) 4 ++
-  List.replicate w 5 ++
-  List.replicate (e1 + 1) 6 ++
-  List.replicate (w + w') 7 ++
-  List.replicate (e1 + 1) 8
+private lemma mem_expand_lt {bs : List (ℕ × ℕ)} (hbs : ∀ p ∈ bs, p.1 < 10) :
+    ∀ x ∈ expand bs, x < 10 := by
+  intro x hx
+  simp only [expand, List.mem_flatMap, List.mem_replicate] at hx
+  obtain ⟨p, hp, _, rfl⟩ := hx
+  exact hbs p hp
 
-private lemma fam3K_length (e1 w w' : ℕ) :
-    (fam3K e1 w w').length = 9 * e1 + 7 * w + 7 * w' + 9 := by
-  simp only [fam3K, List.length_append, List.length_replicate, List.length_cons, List.length_nil]
-  omega
+private lemma expand_append (bs₁ bs₂ : List (ℕ × ℕ)) :
+    expand (bs₁ ++ bs₂) = expand bs₁ ++ expand bs₂ := by
+  simp [expand, List.flatMap_append]
 
-private lemma fam3S_pairwise (e1 w w' : ℕ) : (fam3S e1 w w').Pairwise (· ≤ ·) := by
-  simp only [fam3S, List.pairwise_append, List.pairwise_replicate, List.mem_append,
-    List.mem_replicate, le_refl, or_true, true_and]
-  repeat' apply And.intro
-  all_goals
+private lemma expand_replicate_succ (d k : ℕ) :
+    List.replicate (k + 1) d = List.replicate k d ++ [d] :=
+  List.replicate_succ'
+
+private lemma digits_expand_of_last {bs : List (ℕ × ℕ)} {d k : ℕ}
+    (hbs : ∀ p ∈ bs, p.1 < 10) (hd1 : 1 ≤ d) (hd9 : d < 10) :
+    Nat.digits 10 (val (bs ++ [(d, k + 1)])) = expand (bs ++ [(d, k + 1)]) := by
+  unfold val
+  apply Nat.digits_ofDigits 10 (by decide)
+  · intro x hx
+    exact mem_expand_lt (by
+      intro p hp
+      simp only [List.mem_append, List.mem_singleton] at hp
+      rcases hp with hp | rfl
+      · exact hbs p hp
+      · exact hd9) x hx
+  · intro hne
+    have heq : expand (bs ++ [(d, k + 1)]) = (expand bs ++ List.replicate k d) ++ [d] := by
+      rw [expand_append]
+      simp [expand, expand_replicate_succ, List.append_assoc]
+    simp only [heq, List.getLast_append_singleton]
+    omega
+
+private lemma bounds_of_last {bs : List (ℕ × ℕ)} {d k : ℕ}
+    (hbs : ∀ p ∈ bs, p.1 < 10) (hd1 : 1 ≤ d) (hd9 : d < 10) :
+    d * 10 ^ (blen bs + k) ≤ val (bs ++ [(d, k + 1)]) ∧
+    val (bs ++ [(d, k + 1)]) < (d + 1) * 10 ^ (blen bs + k) := by
+  have heq : expand (bs ++ [(d, k + 1)]) = (expand bs ++ List.replicate k d) ++ [d] := by
+    rw [expand_append]
+    simp [expand, expand_replicate_succ, List.append_assoc]
+  have hlen : (expand bs ++ List.replicate k d).length = blen bs + k := by
+    rw [List.length_append, length_expand, List.length_replicate]
+  have hlt : ∀ x ∈ expand bs ++ List.replicate k d, x < 10 := by
+    intro x hx
+    simp only [List.mem_append, List.mem_replicate] at hx
+    rcases hx with hx | ⟨_, rfl⟩
+    · exact mem_expand_lt hbs x hx
+    · exact hd9
+  unfold val
+  rw [heq, ← hlen]
+  exact ofDigits_bounds_of_append_singleton hlt
+
+private lemma count_expand (bs : List (ℕ × ℕ)) (d : ℕ) :
+    (expand bs).count d = ((bs.map fun p => if p.1 = d then p.2 else 0).sum) := by
+  induction bs with
+  | nil => simp [expand]
+  | cons p rest ih =>
+    rcases p with ⟨c, k⟩
+    simp only [expand, List.flatMap_cons, List.count_append, List.count_replicate,
+      List.map_cons, List.sum_cons]
+    rw [show List.flatMap (fun p => List.replicate p.2 p.1) rest = expand rest from rfl, ih]
+    by_cases h : c = d
+    · subst h; simp
+    · simp [h]
+
+private lemma pairwise_expand_le : ∀ bs : List (ℕ × ℕ),
+    bs.Pairwise (fun p q => p.1 ≤ q.1) → (expand bs).Pairwise (· ≤ ·)
+  | [], _ => by simp [expand]
+  | (d, k) :: rest, hp => by
+    rw [List.pairwise_cons] at hp
+    simp only [expand, List.flatMap_cons, List.pairwise_append]
+    refine ⟨by simp [List.pairwise_replicate], pairwise_expand_le rest hp.2, ?_⟩
     intro a ha b hb
-    omega
+    simp only [List.mem_replicate] at ha
+    simp only [List.mem_flatMap, List.mem_replicate] at hb
+    obtain ⟨_, rfl⟩ := ha
+    obtain ⟨q, hq, _, rfl⟩ := hb
+    exact hp.1 q hq
 
-private lemma fam3K_perm_fam3S (e1 w w' : ℕ) :
-    (fam3K e1 w w').Perm (fam3S e1 w' w) := by
-  rw [List.perm_iff_count]
-  intro d
-  simp only [fam3K, fam3S, List.count_append, List.count_replicate, List.count_cons,
-    List.count_nil, beq_iff_eq]
-  match d with
-  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 => simp <;> omega
-  | _ + 10 => simp
+private lemma pairwise_expand_ge : ∀ bs : List (ℕ × ℕ),
+    bs.Pairwise (fun p q => p.1 ≥ q.1) → (expand bs).Pairwise (· ≥ ·)
+  | [], _ => by simp [expand]
+  | (d, k) :: rest, hp => by
+    rw [List.pairwise_cons] at hp
+    simp only [expand, List.flatMap_cons, List.pairwise_append]
+    refine ⟨by simp [List.pairwise_replicate], pairwise_expand_ge rest hp.2, ?_⟩
+    intro a ha b hb
+    simp only [List.mem_replicate] at ha
+    simp only [List.mem_flatMap, List.mem_replicate] at hb
+    obtain ⟨_, rfl⟩ := ha
+    obtain ⟨q, hq, _, rfl⟩ := hb
+    exact hp.1 q hq
 
-private lemma fam3K_lt_ten (e1 w w' : ℕ) : ∀ d ∈ fam3K e1 w w', d < 10 := by
-  intro d hd
-  have hs : d ∈ fam3S e1 w' w := (fam3K_perm_fam3S e1 w w').mem_iff.mp hd
-  simp only [fam3S, List.mem_append, List.mem_replicate] at hs
+private lemma insertionSort_le_eq {l s : List ℕ}
+    (hperm : l.Perm s) (hsort : s.Pairwise (· ≤ ·)) :
+    l.insertionSort (· ≤ ·) = s := by
+  have hp : (l.insertionSort (· ≤ ·)).Perm s := (List.perm_insertionSort (· ≤ ·) l).trans hperm
+  have hs : (l.insertionSort (· ≤ ·)).Pairwise (· ≤ ·) := List.pairwise_insertionSort (· ≤ ·) l
+  exact hp.eq_of_pairwise (fun _ _ _ _ h1 h2 => le_antisymm h1 h2) hs hsort
+
+private lemma insertionSort_ge_eq {l s : List ℕ}
+    (hperm : l.Perm s) (hsort : s.Pairwise (· ≥ ·)) :
+    l.insertionSort (· ≥ ·) = s := by
+  have hp : (l.insertionSort (· ≥ ·)).Perm s := (List.perm_insertionSort (· ≥ ·) l).trans hperm
+  have hs : (l.insertionSort (· ≥ ·)).Pairwise (· ≥ ·) := List.pairwise_insertionSort (· ≥ ·) l
+  exact hp.eq_of_pairwise (fun _ _ _ _ h1 h2 => le_antisymm h2 h1) hs hsort
+
+private lemma kap_eq_of_blocks {src hi lo res : List (ℕ × ℕ)}
+    (hdig : Nat.digits 10 (val src) = expand src)
+    (hperm_hi : ∀ d, (expand src).count d = (expand hi).count d)
+    (hsort_hi : hi.Pairwise (fun p q => p.1 ≤ q.1))
+    (hperm_lo : ∀ d, (expand src).count d = (expand lo).count d)
+    (hsort_lo : lo.Pairwise (fun p q => p.1 ≥ q.1))
+    (hval9 : val9 res + val9 lo = val9 hi) :
+    kap (val src) = val res := by
+  unfold kap
+  rw [hdig]
+  rw [insertionSort_le_eq (List.perm_iff_count.mpr hperm_hi) (pairwise_expand_le hi hsort_hi)]
+  rw [insertionSort_ge_eq (List.perm_iff_count.mpr hperm_lo) (pairwise_expand_ge lo hsort_lo)]
+  change val hi - val lo = val res
+  have hsum : val res + val lo = val hi := by
+    have hz : (9 : ℤ) * ((val res + val lo : ℕ) : ℤ) = (9 : ℤ) * (val hi : ℤ) := by
+      push_cast
+      rw [mul_add, nine_mul_val, nine_mul_val, nine_mul_val]
+      exact hval9
+    have hz' : ((val res + val lo : ℕ) : ℤ) = (val hi : ℤ) := by omega
+    exact Int.ofNat.inj hz'
   omega
 
-private lemma fam3K_getLast_ne_zero (e1 w w' : ℕ) (h : fam3K e1 w w' ≠ []) :
-    (fam3K e1 w w').getLast h ≠ 0 := by
-  have heq : fam3K e1 w w' =
-      ([2] ++ List.replicate e1 1 ++ List.replicate (w + w') 2 ++ List.replicate (e1 + 1) 3 ++
-       List.replicate w 4 ++ List.replicate (e1 + w' + 1) 5 ++ List.replicate w 6 ++
-       List.replicate (e1 + w' + 1) 7 ++ List.replicate (e1 + w + w' + 1) 9 ++ [1] ++
-       List.replicate (e1 + w') 2 ++ List.replicate w 3 ++ List.replicate (e1 + w' + 1) 4 ++
-       List.replicate w 5 ++ List.replicate (e1 + 1) 6 ++ List.replicate (w + w') 7) ++
-      List.replicate (e1 + 1) 8 := by
-    simp only [fam3K, List.append_assoc]
-  have h8 : ∀ h', (fam3K e1 w w').getLast h' = 8 := by
-    rw [heq]
-    intro h'
-    exact getLast_append_replicate_succ _ e1 8 h'
-  rw [h8 h]
-  decide
+-- ============================================================
+-- Sporadic n = 5: 53955 <-> 59994
+-- ============================================================
 
-private lemma digits_ofDigits_fam3K (e1 w w' : ℕ) :
-    Nat.digits 10 (Nat.ofDigits 10 (fam3K e1 w w')) = fam3K e1 w w' :=
-  digits_ofDigits_ten (fam3K_lt_ten e1 w w') (fam3K_getLast_ne_zero e1 w w')
+private lemma kap_53955 : kap 53955 = 59994 := by decide
+private lemma kap_59994 : kap 59994 = 53955 := by decide
 
-private lemma nine_mul_fam3S_sub (e1 w w' : ℕ) :
-    (9 : ℤ) * ((Nat.ofDigits 10 (fam3S e1 w w') : ℕ) : ℤ) -
-      9 * ((Nat.ofDigits 10 (fam3S e1 w w').reverse : ℕ) : ℤ) =
-      9 * ((Nat.ofDigits 10 (fam3K e1 w w') : ℕ) : ℤ) := by
-  simp only [fam3S, fam3K, List.reverse_append, List.reverse_replicate,
-    nine_mul_ofDigits_append, nine_mul_ofDigits_replicate, nine_mul_ofDigits_singleton,
-    List.length_append, List.length_replicate, List.length_cons, List.length_nil,
-    pow_add, pow_succ, pow_zero, two_mul, Nat.cast_ofNat, Nat.cast_one]
-  ring
+-- ============================================================
+-- Family 1: n = 13 + 2k
+-- ============================================================
 
-private lemma ofDigits_fam3S_sub (e1 w w' : ℕ) :
-    Nat.ofDigits 10 (fam3S e1 w w') - Nat.ofDigits 10 (fam3S e1 w w').reverse =
-      Nat.ofDigits 10 (fam3K e1 w w') :=
-  nat_sub_eq_of_nine_mul (nine_mul_fam3S_sub e1 w w')
+private def f1x_init (k : ℕ) : List (ℕ × ℕ) :=
+  [(2, 2), (6, k + 2), (7, 1), (8, 1), (9, 1), (0, 1), (2, 1), (3, k + 2), (7, 1)]
 
-private lemma kap_ofDigits_fam3K (e1 w w' : ℕ) :
-    kap (Nat.ofDigits 10 (fam3K e1 w w')) = Nat.ofDigits 10 (fam3K e1 w' w) := by
-  rw [kap_ofDigits_eq (fam3K_lt_ten e1 w w') (fam3K_getLast_ne_zero e1 w w')
-    (fam3S_pairwise e1 w' w) (fam3K_perm_fam3S e1 w w')]
-  exact ofDigits_fam3S_sub e1 w' w
+private def f1x_bs (k : ℕ) : List (ℕ × ℕ) :=
+  f1x_init k ++ [(8, 1)]
 
-private lemma nine_mul_fam3K_sub_swap (e1 u v : ℕ) :
-    (9 : ℤ) * ((Nat.ofDigits 10 (fam3K e1 v u) : ℕ) : ℤ) -
-      9 * ((Nat.ofDigits 10 (fam3K e1 u v) : ℕ) : ℤ) =
-    ((10 : ℤ) ^ v - (10 : ℤ) ^ u) *
-      (100 * ((10 : ℤ) ^ e1) ^ 2 * (10 : ℤ) ^ u * (10 : ℤ) ^ v) *
-      (1 + 10 * (10 : ℤ) ^ e1 * (10 : ℤ) ^ u * (10 : ℤ) ^ v) *
-      (10000 * (((10 : ℤ) ^ e1) ^ 4 * ((10 : ℤ) ^ u) ^ 3 * ((10 : ℤ) ^ v) ^ 3) - 1) := by
-  simp only [fam3K, nine_mul_ofDigits_append, nine_mul_ofDigits_replicate,
-    nine_mul_ofDigits_singleton, List.length_append, List.length_replicate,
-    List.length_cons, List.length_nil, pow_add, pow_succ, pow_zero,
-    Nat.cast_ofNat, Nat.cast_one]
-  ring
+private def f1y_init (k : ℕ) : List (ℕ × ℕ) :=
+  [(1, 1), (3, 2), (4, 1), (5, 1), (6, k + 1), (9, 1), (2, 1), (3, k), (4, 1), (5, 1), (6, 2)]
 
-private lemma ofDigits_fam3K_lt_swap (e1 u v : ℕ) (huv : u < v) :
-    Nat.ofDigits 10 (fam3K e1 u v) < Nat.ofDigits 10 (fam3K e1 v u) := by
-  have hdiff := nine_mul_fam3K_sub_swap e1 u v
-  have hUV : (10 : ℤ) ^ u < (10 : ℤ) ^ v := pow_lt_pow_right₀ (by norm_num) huv
-  have h1 : (0 : ℤ) < (10 : ℤ) ^ v - (10 : ℤ) ^ u := by linarith
-  have h2 : (0 : ℤ) < 100 * ((10 : ℤ) ^ e1) ^ 2 * (10 : ℤ) ^ u * (10 : ℤ) ^ v := by positivity
-  have h3 : (0 : ℤ) < 1 + 10 * (10 : ℤ) ^ e1 * (10 : ℤ) ^ u * (10 : ℤ) ^ v := by positivity
-  have hpow : (0 : ℤ) < ((10 : ℤ) ^ e1) ^ 4 * ((10 : ℤ) ^ u) ^ 3 * ((10 : ℤ) ^ v) ^ 3 := by
-    positivity
-  have h4 : (0 : ℤ) <
-      10000 * (((10 : ℤ) ^ e1) ^ 4 * ((10 : ℤ) ^ u) ^ 3 * ((10 : ℤ) ^ v) ^ 3) - 1 := by
-    omega
-  have hpos : (0 : ℤ) <
-      (9 : ℤ) * ((Nat.ofDigits 10 (fam3K e1 v u) : ℕ) : ℤ) -
-        9 * ((Nat.ofDigits 10 (fam3K e1 u v) : ℕ) : ℤ) := by
-    rw [hdiff]
-    exact mul_pos (mul_pos (mul_pos h1 h2) h3) h4
+private def f1y_bs (k : ℕ) : List (ℕ × ℕ) :=
+  f1y_init k ++ [(9, 1)]
+
+private def f1x_hi (k : ℕ) : List (ℕ × ℕ) :=
+  [(0, 1), (2, 3), (3, k + 2), (6, k + 2), (7, 2), (8, 2), (9, 1)]
+
+private def f1x_lo (k : ℕ) : List (ℕ × ℕ) :=
+  [(9, 1), (8, 2), (7, 2), (6, k + 2), (3, k + 2), (2, 3), (0, 1)]
+
+private def f1y_hi (k : ℕ) : List (ℕ × ℕ) :=
+  [(1, 1), (2, 1), (3, k + 2), (4, 2), (5, 2), (6, k + 3), (9, 2)]
+
+private def f1y_lo (k : ℕ) : List (ℕ × ℕ) :=
+  [(9, 2), (6, k + 3), (5, 2), (4, 2), (3, k + 2), (2, 1), (1, 1)]
+
+private def x1 (k : ℕ) : ℕ := val (f1x_bs k)
+private def y1 (k : ℕ) : ℕ := val (f1y_bs k)
+
+private lemma digits_x1 (k : ℕ) : Nat.digits 10 (x1 k) = expand (f1x_bs k) :=
+  digits_expand_of_last (bs := f1x_init k) (d := 8) (k := 0)
+    (by intro p hp; simp only [f1x_init, List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num)
+    (by decide) (by decide)
+
+private lemma digits_y1 (k : ℕ) : Nat.digits 10 (y1 k) = expand (f1y_bs k) :=
+  digits_expand_of_last (bs := f1y_init k) (d := 9) (k := 0)
+    (by intro p hp; simp only [f1y_init, List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num)
+    (by decide) (by decide)
+
+private lemma x1_bounds (k : ℕ) :
+    8 * 10 ^ (12 + 2 * k) ≤ x1 k ∧ x1 k < 9 * 10 ^ (12 + 2 * k) := by
+  have h := bounds_of_last (bs := f1x_init k) (d := 8) (k := 0)
+    (by intro p hp; simp only [f1x_init, List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num)
+    (by decide) (by decide)
+  have hlen : blen (f1x_init k) + 0 = 12 + 2 * k := by simp [blen, f1x_init]; omega
+  rw [hlen] at h
+  exact h
+
+private lemma y1_bounds (k : ℕ) :
+    9 * 10 ^ (12 + 2 * k) ≤ y1 k ∧ y1 k < 10 * 10 ^ (12 + 2 * k) := by
+  have h := bounds_of_last (bs := f1y_init k) (d := 9) (k := 0)
+    (by intro p hp; simp only [f1y_init, List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num)
+    (by decide) (by decide)
+  have hlen : blen (f1y_init k) + 0 = 12 + 2 * k := by simp [blen, f1y_init]; omega
+  rw [hlen] at h
+  exact h
+
+private lemma kap_x1 (k : ℕ) : kap (x1 k) = y1 k := by
+  apply kap_eq_of_blocks (hi := f1x_hi k) (lo := f1x_lo k) (res := f1y_bs k) (digits_x1 k)
+  · intro d
+    match d with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =>
+      simp [count_expand, f1x_bs, f1x_init, f1x_hi]; try omega
+    | d + 10 =>
+      simp [count_expand, f1x_bs, f1x_init, f1x_hi]
+  · simp [f1x_hi]
+  · intro d
+    match d with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =>
+      simp [count_expand, f1x_bs, f1x_init, f1x_lo]; try omega
+    | d + 10 =>
+      simp [count_expand, f1x_bs, f1x_init, f1x_lo]
+  · simp [f1x_lo]
+  · simp only [f1y_bs, f1y_init, f1x_lo, f1x_hi, List.cons_append, List.nil_append,
+      val9, pow_add, pow_one]
+    ring
+
+private lemma kap_y1 (k : ℕ) : kap (y1 k) = x1 k := by
+  apply kap_eq_of_blocks (hi := f1y_hi k) (lo := f1y_lo k) (res := f1x_bs k) (digits_y1 k)
+  · intro d
+    match d with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =>
+      simp [count_expand, f1y_bs, f1y_init, f1y_hi]; try omega
+    | d + 10 =>
+      simp [count_expand, f1y_bs, f1y_init, f1y_hi]
+  · simp [f1y_hi]
+  · intro d
+    match d with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =>
+      simp [count_expand, f1y_bs, f1y_init, f1y_lo]; try omega
+    | d + 10 =>
+      simp [count_expand, f1y_bs, f1y_init, f1y_lo]
+  · simp [f1y_lo]
+  · simp only [f1x_bs, f1x_init, f1y_lo, f1y_hi, List.cons_append, List.nil_append,
+      val9, pow_add, pow_one]
+    ring
+
+private lemma x1_count_zero (k : ℕ) : (Nat.digits 10 (x1 k)).count 0 = 1 := by
+  rw [digits_x1, count_expand]
+  simp [f1x_bs, f1x_init]
+
+-- ============================================================
+-- Family 2: n = 16 + 7a + 9b + 14c
+-- ============================================================
+
+private def f2_common_hi (a b c : ℕ) : List (ℕ × ℕ) :=
+  [(5, c), (6, 1 + b), (7, 1 + a + c + c)]
+
+private def f2x_low_init (a b c : ℕ) : List (ℕ × ℕ) :=
+  [(2, 1), (1, b), (2, 1 + a + c + c), (3, 1 + b), (4, c), (5, 2 + a + b + c),
+   (6, c), (7, 2 + a + b + c), (9, 2 + a + b + c + c), (1, 1), (2, 1 + a + b + c), (3, c)]
+
+private def f2x_low (a b c : ℕ) : List (ℕ × ℕ) :=
+  f2x_low_init a b c ++ [(4, (1 + a + b + c) + 1)]
+
+private def f2x_init (a b c : ℕ) : List (ℕ × ℕ) :=
+  f2x_low a b c ++ f2_common_hi a b c
+
+private def f2x_bs (a b c : ℕ) : List (ℕ × ℕ) :=
+  f2x_init a b c ++ [(8, b + 1)]
+
+private def f2y_low_init (a b c : ℕ) : List (ℕ × ℕ) :=
+  [(2, 1), (1, b), (2, 1 + a + c + c), (3, 1 + b), (4, 1 + a + c), (5, 1 + b + c),
+   (6, 1 + a + c), (7, 1 + b + c), (9, 2 + a + b + c + c), (1, 1), (2, b + c),
+   (3, 1 + a + c), (4, 1 + b + c)]
+
+private def f2y_low (a b c : ℕ) : List (ℕ × ℕ) :=
+  f2y_low_init a b c ++ [(5, a + 1)]
+
+private def f2y_init (a b c : ℕ) : List (ℕ × ℕ) :=
+  f2y_low a b c ++ f2_common_hi a b c
+
+private def f2y_bs (a b c : ℕ) : List (ℕ × ℕ) :=
+  f2y_init a b c ++ [(8, b + 1)]
+
+private def f2x_hi (a b c : ℕ) : List (ℕ × ℕ) :=
+  [(1, 1 + b), (2, 3 + a + a + b + c + c + c), (3, 1 + b + c),
+   (4, 2 + a + b + c + c), (5, 2 + a + b + c + c), (6, 1 + b + c),
+   (7, 3 + a + a + b + c + c + c), (8, 1 + b), (9, 2 + a + b + c + c)]
+
+private def f2x_lo (a b c : ℕ) : List (ℕ × ℕ) :=
+  [(9, 2 + a + b + c + c), (8, 1 + b), (7, 3 + a + a + b + c + c + c),
+   (6, 1 + b + c), (5, 2 + a + b + c + c), (4, 2 + a + b + c + c),
+   (3, 1 + b + c), (2, 3 + a + a + b + c + c + c), (1, 1 + b)]
+
+private def f2y_hi (a b c : ℕ) : List (ℕ × ℕ) :=
+  [(1, 1 + b), (2, 2 + a + b + c + c + c), (3, 2 + a + b + c),
+   (4, 2 + a + b + c + c), (5, 2 + a + b + c + c), (6, 2 + a + b + c),
+   (7, 2 + a + b + c + c + c), (8, 1 + b), (9, 2 + a + b + c + c)]
+
+private def f2y_lo (a b c : ℕ) : List (ℕ × ℕ) :=
+  [(9, 2 + a + b + c + c), (8, 1 + b), (7, 2 + a + b + c + c + c),
+   (6, 2 + a + b + c), (5, 2 + a + b + c + c), (4, 2 + a + b + c + c),
+   (3, 2 + a + b + c), (2, 2 + a + b + c + c + c), (1, 1 + b)]
+
+private def x2 (a b c : ℕ) : ℕ := val (f2x_bs a b c)
+private def y2 (a b c : ℕ) : ℕ := val (f2y_bs a b c)
+
+private lemma f2x_init_lt (a b c : ℕ) : ∀ p ∈ f2x_init a b c, p.1 < 10 := by
+  intro p hp
+  simp only [f2x_init, f2x_low, f2x_low_init, f2_common_hi, List.mem_append,
+    List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with ((rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | rfl) |
+    (rfl | rfl | rfl) <;> norm_num
+
+private lemma f2y_init_lt (a b c : ℕ) : ∀ p ∈ f2y_init a b c, p.1 < 10 := by
+  intro p hp
+  simp only [f2y_init, f2y_low, f2y_low_init, f2_common_hi, List.mem_append,
+    List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with ((rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) |
+    rfl) | (rfl | rfl | rfl) <;> norm_num
+
+private lemma digits_x2 (a b c : ℕ) : Nat.digits 10 (x2 a b c) = expand (f2x_bs a b c) :=
+  digits_expand_of_last (f2x_init_lt a b c) (by decide) (by decide)
+
+private lemma digits_y2 (a b c : ℕ) : Nat.digits 10 (y2 a b c) = expand (f2y_bs a b c) :=
+  digits_expand_of_last (f2y_init_lt a b c) (by decide) (by decide)
+
+private lemma x2_in_range (a b c : ℕ) :
+    10 ^ (15 + 7 * a + 9 * b + 14 * c) ≤ x2 a b c ∧
+    x2 a b c < 10 ^ (16 + 7 * a + 9 * b + 14 * c) := by
+  have h := bounds_of_last (bs := f2x_init a b c) (d := 8) (k := b)
+    (f2x_init_lt a b c) (by decide) (by decide)
+  have hlen : blen (f2x_init a b c) + b = 15 + 7 * a + 9 * b + 14 * c := by
+    simp [blen, f2x_init, f2x_low, f2x_low_init, f2_common_hi]; omega
+  rw [hlen] at h
+  change 8 * 10 ^ (15 + 7 * a + 9 * b + 14 * c) ≤ x2 a b c ∧
+    x2 a b c < (8 + 1) * 10 ^ (15 + 7 * a + 9 * b + 14 * c) at h
+  have hp : 10 ^ (16 + 7 * a + 9 * b + 14 * c) = 10 * 10 ^ (15 + 7 * a + 9 * b + 14 * c) := by
+    rw [show 16 + 7 * a + 9 * b + 14 * c = (15 + 7 * a + 9 * b + 14 * c) + 1 by omega, pow_succ]
+    ring
+  rw [hp]
+  constructor <;> linarith
+
+private lemma y2_in_range (a b c : ℕ) :
+    10 ^ (15 + 7 * a + 9 * b + 14 * c) ≤ y2 a b c ∧
+    y2 a b c < 10 ^ (16 + 7 * a + 9 * b + 14 * c) := by
+  have h := bounds_of_last (bs := f2y_init a b c) (d := 8) (k := b)
+    (f2y_init_lt a b c) (by decide) (by decide)
+  have hlen : blen (f2y_init a b c) + b = 15 + 7 * a + 9 * b + 14 * c := by
+    simp [blen, f2y_init, f2y_low, f2y_low_init, f2_common_hi]; omega
+  rw [hlen] at h
+  change 8 * 10 ^ (15 + 7 * a + 9 * b + 14 * c) ≤ y2 a b c ∧
+    y2 a b c < (8 + 1) * 10 ^ (15 + 7 * a + 9 * b + 14 * c) at h
+  have hp : 10 ^ (16 + 7 * a + 9 * b + 14 * c) = 10 * 10 ^ (15 + 7 * a + 9 * b + 14 * c) := by
+    rw [show 16 + 7 * a + 9 * b + 14 * c = (15 + 7 * a + 9 * b + 14 * c) + 1 by omega, pow_succ]
+    ring
+  rw [hp]
+  constructor <;> linarith
+
+private lemma x2_lt_y2 (a b c : ℕ) : x2 a b c < y2 a b c := by
+  have hx : x2 a b c = val (f2x_low a b c) +
+      10 ^ blen (f2x_low a b c) * val (f2_common_hi a b c ++ [(8, b + 1)]) := by
+    unfold x2 val
+    rw [f2x_bs, f2x_init, List.append_assoc, expand_append, ofDigits_append, length_expand]
+  have hy : y2 a b c = val (f2y_low a b c) +
+      10 ^ blen (f2y_low a b c) * val (f2_common_hi a b c ++ [(8, b + 1)]) := by
+    unfold y2 val
+    rw [f2y_bs, f2y_init, List.append_assoc, expand_append, ofDigits_append, length_expand]
+  have hlen_eq : blen (f2x_low a b c) = blen (f2y_low a b c) := by
+    simp [blen, f2x_low, f2x_low_init, f2y_low, f2y_low_init]; omega
+  have hx_lt := (bounds_of_last (bs := f2x_low_init a b c) (d := 4) (k := 1 + a + b + c)
+    (by intro p hp; simp only [f2x_low_init, List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          norm_num) (by decide) (by decide)).2
+  have hy_ge := (bounds_of_last (bs := f2y_low_init a b c) (d := 5) (k := a)
+    (by intro p hp; simp only [f2y_low_init, List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl <;> norm_num) (by decide) (by decide)).1
+  have hlow_len : blen (f2x_low_init a b c) + (1 + a + b + c) = blen (f2y_low_init a b c) + a := by
+    simp [blen, f2x_low_init, f2y_low_init]; omega
+  rw [hlow_len] at hx_lt
+  change val (f2x_low a b c) < 5 * 10 ^ (blen (f2y_low_init a b c) + a) at hx_lt
+  change 5 * 10 ^ (blen (f2y_low_init a b c) + a) ≤ val (f2y_low a b c) at hy_ge
+  rw [hx, hy, hlen_eq]
   omega
 
-/-- Little-endian base-10 digit list of the smaller element of Family 3 for `(a, b, c)`. -/
-def fam3_le (a b c : ℕ) : List ℕ :=
-  fam3K b c (c + a + 1)
+private lemma kap_x2 (a b c : ℕ) : kap (x2 a b c) = y2 a b c := by
+  apply kap_eq_of_blocks (hi := f2x_hi a b c) (lo := f2x_lo a b c) (res := f2y_bs a b c)
+    (digits_x2 a b c)
+  · intro d
+    match d with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =>
+      simp [count_expand, f2x_bs, f2x_init, f2x_low, f2x_low_init, f2_common_hi, f2x_hi]; try omega
+    | d + 10 =>
+      simp [count_expand, f2x_bs, f2x_init, f2x_low, f2x_low_init, f2_common_hi, f2x_hi]
+  · simp [f2x_hi]
+  · intro d
+    match d with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =>
+      simp [count_expand, f2x_bs, f2x_init, f2x_low, f2x_low_init, f2_common_hi, f2x_lo]; try omega
+    | d + 10 =>
+      simp [count_expand, f2x_bs, f2x_init, f2x_low, f2x_low_init, f2_common_hi, f2x_lo]
+  · simp [f2x_lo]
+  · simp only [f2y_bs, f2y_init, f2y_low, f2y_low_init, f2_common_hi, f2x_lo, f2x_hi,
+      List.cons_append, List.nil_append, val9, pow_add, pow_one]
+    ring
 
-/-- Little-endian base-10 digit list of the larger element of Family 3 for `(a, b, c)`. -/
-def fam3Hi_le (a b c : ℕ) : List ℕ :=
-  fam3K b (c + a + 1) c
+private lemma kap_y2 (a b c : ℕ) : kap (y2 a b c) = x2 a b c := by
+  apply kap_eq_of_blocks (hi := f2y_hi a b c) (lo := f2y_lo a b c) (res := f2x_bs a b c)
+    (digits_y2 a b c)
+  · intro d
+    match d with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =>
+      simp [count_expand, f2y_bs, f2y_init, f2y_low, f2y_low_init, f2_common_hi, f2y_hi]; try omega
+    | d + 10 =>
+      simp [count_expand, f2y_bs, f2y_init, f2y_low, f2y_low_init, f2_common_hi, f2y_hi]
+  · simp [f2y_hi]
+  · intro d
+    match d with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =>
+      simp [count_expand, f2y_bs, f2y_init, f2y_low, f2y_low_init, f2_common_hi, f2y_lo]; try omega
+    | d + 10 =>
+      simp [count_expand, f2y_bs, f2y_init, f2y_low, f2y_low_init, f2_common_hi, f2y_lo]
+  · simp [f2y_lo]
+  · simp only [f2x_bs, f2x_init, f2x_low, f2x_low_init, f2_common_hi, f2y_lo, f2y_hi,
+      List.cons_append, List.nil_append, val9, pow_add, pow_one]
+    ring
 
-/-- Smaller element of the Family 3 Kaprekar 2-cycle for parameters `(a, b, c)`. -/
-def fam3 (a b c : ℕ) : ℕ :=
-  Nat.ofDigits 10 (fam3_le a b c)
+private lemma x2_count_zero (a b c : ℕ) : (Nat.digits 10 (x2 a b c)).count 0 = 0 := by
+  rw [digits_x2, count_expand]
+  simp [f2x_bs, f2x_init, f2x_low, f2x_low_init, f2_common_hi]
 
-/-- Larger element of the Family 3 Kaprekar 2-cycle for parameters `(a, b, c)`. -/
-def fam3Hi (a b c : ℕ) : ℕ :=
-  Nat.ofDigits 10 (fam3Hi_le a b c)
-
-lemma digits_fam3 (a b c : ℕ) :
-    Nat.digits 10 (fam3 a b c) = fam3_le a b c :=
-  digits_ofDigits_fam3K b c (c + a + 1)
-
-lemma digits_fam3Hi (a b c : ℕ) :
-    Nat.digits 10 (fam3Hi a b c) = fam3Hi_le a b c :=
-  digits_ofDigits_fam3K b (c + a + 1) c
-
-lemma fam3_mem_Ico (a b c : ℕ) :
-    fam3 a b c ∈ Finset.Ico (10 ^ (16 + 7 * a + 9 * b + 14 * c - 1))
-      (10 ^ (16 + 7 * a + 9 * b + 14 * c)) :=
-  mem_Ico_of_digits_length (digits_fam3 a b c)
-    (by rw [fam3_le, fam3K_length]; omega) (by omega)
-
-lemma fam3Hi_mem_Ico (a b c : ℕ) :
-    fam3Hi a b c ∈ Finset.Ico (10 ^ (16 + 7 * a + 9 * b + 14 * c - 1))
-      (10 ^ (16 + 7 * a + 9 * b + 14 * c)) :=
-  mem_Ico_of_digits_length (digits_fam3Hi a b c)
-    (by rw [fam3Hi_le, fam3K_length]; omega) (by omega)
-
-lemma fam3_lt_fam3Hi (a b c : ℕ) :
-    fam3 a b c < fam3Hi a b c :=
-  ofDigits_fam3K_lt_swap b c (c + a + 1) (by omega)
-
-lemma kap_fam3 (a b c : ℕ) :
-    kap (fam3 a b c) = fam3Hi a b c :=
-  kap_ofDigits_fam3K b c (c + a + 1)
-
-lemma kap_fam3Hi (a b c : ℕ) :
-    kap (fam3Hi a b c) = fam3 a b c :=
-  kap_ofDigits_fam3K b (c + a + 1) c
-
-lemma fam3_cycle (a b c : ℕ) :
-    let n := 16 + 7 * a + 9 * b + 14 * c
-    fam3 a b c ∈ Finset.Ico (10 ^ (n - 1)) (10 ^ n) ∧
-    kap (fam3 a b c) ∈ Finset.Ico (10 ^ (n - 1)) (10 ^ n) ∧
-    fam3 a b c < kap (fam3 a b c) ∧
-    kap (kap (fam3 a b c)) = fam3 a b c := by
-  refine ⟨fam3_mem_Ico a b c, ?_, ?_, ?_⟩
-  · rw [kap_fam3]; exact fam3Hi_mem_Ico a b c
-  · rw [kap_fam3]; exact fam3_lt_fam3Hi a b c
-  · rw [kap_fam3, kap_fam3Hi]
-
-lemma fam3_count_one (a b c : ℕ) :
-    (Nat.digits 10 (fam3 a b c)).count 1 = b + 1 := by
-  rw [digits_fam3, fam3_le, (fam3K_perm_fam3S b c (c + a + 1)).count_eq 1]
-  simp [fam3S, List.count_replicate]
-
-lemma fam3_count_six (a b c : ℕ) :
-    (Nat.digits 10 (fam3 a b c)).count 6 = c + b + 1 := by
-  rw [digits_fam3, fam3_le, (fam3K_perm_fam3S b c (c + a + 1)).count_eq 6]
-  simp [fam3S, List.count_replicate]
+private lemma x2_count_one (a b c : ℕ) : (Nat.digits 10 (x2 a b c)).count 1 = 1 + b := by
+  rw [digits_x2, count_expand]
+  simp [f2x_bs, f2x_init, f2x_low, f2x_low_init, f2_common_hi]
   omega
 
-lemma fam3_count_nine (a b c : ℕ) :
-    (Nat.digits 10 (fam3 a b c)).count 9 = 2 * c + a + b + 2 := by
-  rw [digits_fam3, fam3_le, (fam3K_perm_fam3S b c (c + a + 1)).count_eq 9]
-  simp [fam3S, List.count_replicate]
+private lemma x2_count_three (a b c : ℕ) : (Nat.digits 10 (x2 a b c)).count 3 = 1 + b + c := by
+  rw [digits_x2, count_expand]
+  simp [f2x_bs, f2x_init, f2x_low, f2x_low_init, f2_common_hi]
+
+private lemma x2_count_two (a b c : ℕ) :
+    (Nat.digits 10 (x2 a b c)).count 2 = 3 + 2 * a + b + 3 * c := by
+  rw [digits_x2, count_expand]
+  simp [f2x_bs, f2x_init, f2x_low, f2x_low_init, f2_common_hi]
   omega
 
-end Family3
-
-/-! ## Section 3: Coefficients of Kimura's Generating Function -/
-
-section KimuraCoeff
-
-open PowerSeries
-
-def count3Set (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
-  (Finset.range (n + 1) ×ˢ Finset.range (n + 1) ×ˢ Finset.range (n + 1)).filter
-    (fun t => 16 + 7 * t.1 + 9 * t.2.1 + 14 * t.2.2 = n)
-
-def count3 (n : ℕ) : ℕ :=
-  (count3Set n).card
-
-private lemma inv_one_sub_X_pow_eq (k : ℕ) (hk : 0 < k) :
-    (1 - (X : ℚ⟦X⟧) ^ k)⁻¹ = PowerSeries.mk (fun n => if k ∣ n then 1 else 0) := by
-  have hc : constantCoeff (1 - (X : ℚ⟦X⟧) ^ k) ≠ 0 := by
-    simp [map_sub, PowerSeries.constantCoeff_X, zero_pow hk.ne']
-  rw [PowerSeries.inv_eq_iff_mul_eq_one hc]
-  ext n
-  rw [mul_sub, mul_one, map_sub, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk,
-    PowerSeries.coeff_mk, PowerSeries.coeff_one]
-  by_cases hn : k ≤ n
-  · rw [if_pos hn, if_neg (by omega : n ≠ 0)]
-    have hdiv : k ∣ n - k ↔ k ∣ n := by
-      constructor
-      · rintro ⟨m, hm⟩
-        exact ⟨m + 1, by rw [Nat.mul_succ]; omega⟩
-      · rintro ⟨m, hm⟩
-        rcases m with _ | m
-        · simp at hm; omega
-        · exact ⟨m, by rw [Nat.mul_succ] at hm; omega⟩
-    by_cases hd : k ∣ n
-    · rw [if_pos hd, if_pos (hdiv.mpr hd), sub_self]
-    · rw [if_neg hd, if_neg (mt hdiv.mp hd), sub_self]
-  · rw [if_neg hn, sub_zero]
-    by_cases h0 : n = 0
-    · subst h0
-      simp
-    · have hnd : ¬ k ∣ n := by
-        rintro ⟨m, hm⟩
-        rcases m with _ | m
-        · simp at hm; omega
-        · rw [Nat.mul_succ] at hm; omega
-      rw [if_neg hnd, if_neg h0]
-
-private lemma coeff_inv_one_sub_X_pow_mul (k : ℕ) (hk : 0 < k) (ψ : ℚ⟦X⟧) (f : ℕ → ℕ)
-    (m N : ℕ) (hmN : m ≤ N) (hψ : ∀ j ≤ m, PowerSeries.coeff j ψ = (f j : ℚ)) :
-    PowerSeries.coeff m ((1 - (X : ℚ⟦X⟧) ^ k)⁻¹ * ψ) =
-    ((∑ a ∈ Finset.range (N + 1), if k * a ≤ m then f (m - k * a) else 0 : ℕ) : ℚ) := by
-  rw [inv_one_sub_X_pow_eq k hk, PowerSeries.coeff_mul]
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i (PowerSeries.mk fun n => if k ∣ n then (1 : ℚ) else 0) *
-      PowerSeries.coeff j ψ)]
-  simp only [Nat.succ_eq_add_one]
-  have h1 :
-      (∑ i ∈ Finset.range (m + 1),
-        PowerSeries.coeff i (PowerSeries.mk fun n => if k ∣ n then (1 : ℚ) else 0) *
-          PowerSeries.coeff (m - i) ψ) =
-      ((∑ i ∈ Finset.range (m + 1), if k ∣ i then f (m - i) else 0 : ℕ) : ℚ) := by
-    rw [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [PowerSeries.coeff_mk, hψ (m - i) (Nat.sub_le m i)]
-    by_cases hd : k ∣ i
-    · simp [hd]
-    · simp [hd]
-  rw [h1]
-  congr 1
-  rw [← Finset.sum_filter, ← Finset.sum_filter]
-  symm
-  refine Finset.sum_bij (fun a _ => k * a) ?_ ?_ ?_ ?_
-  · intro a ha
-    rw [Finset.mem_filter, Finset.mem_range] at ha ⊢
-    exact ⟨by omega, dvd_mul_right k a⟩
-  · intro a₁ _ a₂ _ h
-    exact mul_left_cancel₀ hk.ne' h
-  · intro i hi
-    rw [Finset.mem_filter, Finset.mem_range] at hi
-    rcases hi.2 with ⟨a, rfl⟩
-    refine ⟨a, ?_, rfl⟩
-    rw [Finset.mem_filter, Finset.mem_range]
-    have ha_le : a ≤ k * a := by nlinarith
-    exact ⟨by omega, by omega⟩
-  · intro a _
-    rfl
-
-private lemma coeff_term2 (n : ℕ) :
-    PowerSeries.coeff n ((X : ℚ⟦X⟧) ^ 13 * (1 - X ^ 2)⁻¹) =
-    ((if 13 ≤ n ∧ Odd n then 1 else 0 : ℕ) : ℚ) := by
-  rw [PowerSeries.coeff_X_pow_mul', inv_one_sub_X_pow_eq 2 (by omega), PowerSeries.coeff_mk]
-  by_cases h1 : 13 ≤ n
-  · rw [if_pos h1]
-    have hiff : 2 ∣ n - 13 ↔ Odd n := by
-      constructor
-      · rintro ⟨k, hk⟩
-        exact ⟨k + 6, by omega⟩
-      · rintro ⟨k, hk⟩
-        exact ⟨k - 6, by omega⟩
-    by_cases h2 : Odd n
-    · simp [h1, h2, hiff.mpr h2]
-    · simp [h1, h2, mt hiff.mp h2]
-  · simp [h1]
-
-private lemma coeff_term3 (n : ℕ) :
-    PowerSeries.coeff n ((X : ℚ⟦X⟧) ^ 16 * ((1 - X ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))⁻¹) =
-    (count3 n : ℚ) := by
-  rw [PowerSeries.coeff_X_pow_mul']
-  by_cases hn : 16 ≤ n
-  · rw [if_pos hn]
-    have hinv : ((1 - (X : ℚ⟦X⟧) ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))⁻¹ =
-        (1 - X ^ 7)⁻¹ * ((1 - X ^ 9)⁻¹ * (1 - X ^ 14)⁻¹) := by
-      rw [PowerSeries.mul_inv_rev, PowerSeries.mul_inv_rev]
-      ring
-    rw [hinv]
-    have h14 : ∀ j ≤ n, PowerSeries.coeff j (1 - (X : ℚ⟦X⟧) ^ 14)⁻¹ =
-        ((∑ c ∈ Finset.range (n + 1), if 14 * c = j then 1 else 0 : ℕ) : ℚ) := by
-      intro j hj
-      have hmul := coeff_inv_one_sub_X_pow_mul 14 (by omega) 1
-        (fun r => if r = 0 then 1 else 0) j n hj
-        (fun r _ => by rw [PowerSeries.coeff_one]; split_ifs <;> simp)
-      rw [mul_one] at hmul
-      rw [hmul]
-      congr 1
-      refine Finset.sum_congr rfl fun c _ => ?_
-      split_ifs <;> omega
-    have h914 : ∀ j ≤ n, PowerSeries.coeff j ((1 - (X : ℚ⟦X⟧) ^ 9)⁻¹ * (1 - X ^ 14)⁻¹) =
-        ((∑ b ∈ Finset.range (n + 1), ∑ c ∈ Finset.range (n + 1),
-          if 9 * b + 14 * c = j then 1 else 0 : ℕ) : ℚ) := by
-      intro j hj
-      rw [coeff_inv_one_sub_X_pow_mul 9 (by omega) (1 - (X : ℚ⟦X⟧) ^ 14)⁻¹
-        (fun r => ∑ c ∈ Finset.range (n + 1), if 14 * c = r then 1 else 0) j n hj
-        (fun r hr => h14 r (by omega))]
-      congr 1
-      refine Finset.sum_congr rfl fun b _ => ?_
-      by_cases h9 : 9 * b ≤ j
-      · rw [if_pos h9]
-        refine Finset.sum_congr rfl fun c _ => ?_
-        split_ifs <;> omega
-      · rw [if_neg h9]
-        symm
-        refine Finset.sum_eq_zero fun c _ => ?_
-        split_ifs <;> omega
-    rw [coeff_inv_one_sub_X_pow_mul 7 (by omega)
-      ((1 - (X : ℚ⟦X⟧) ^ 9)⁻¹ * (1 - X ^ 14)⁻¹)
-      (fun r => ∑ b ∈ Finset.range (n + 1), ∑ c ∈ Finset.range (n + 1),
-        if 9 * b + 14 * c = r then 1 else 0)
-      (n - 16) n (by omega)
-      (fun r hr => h914 r (by omega))]
-    congr 1
-    have hcount : count3 n =
-        ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1), ∑ c ∈ Finset.range (n + 1),
-          if 16 + 7 * a + 9 * b + 14 * c = n then 1 else 0 := by
-      have hboole :
-          (∑ t ∈ Finset.range (n + 1) ×ˢ Finset.range (n + 1) ×ˢ Finset.range (n + 1),
-            if 16 + 7 * t.1 + 9 * t.2.1 + 14 * t.2.2 = n then (1 : ℕ) else 0) = count3 n := by
-        simp [count3, count3Set]
-      rw [← hboole, Finset.sum_product]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Finset.sum_product]
-    rw [hcount]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    by_cases h7 : 7 * a ≤ n - 16
-    · rw [if_pos h7]
-      refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun c _ => ?_
-      split_ifs <;> omega
-    · rw [if_neg h7]
-      symm
-      refine Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun c _ => ?_
-      split_ifs <;> omega
-  · rw [if_neg hn]
-    have hempty : count3Set n = ∅ := by
-      rw [count3Set, Finset.filter_eq_empty_iff]
-      intro t _
-      rcases t with ⟨a, b, c⟩
-      omega
-    simp [count3, hempty]
-
-lemma kimura_coeff_eq (n : ℕ) :
-    PowerSeries.coeff n ((X : ℚ⟦X⟧) ^ 5 + X ^ 13 * (1 - X ^ 2)⁻¹ +
-      X ^ 16 * ((1 - X ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))⁻¹) =
-    (((if n = 5 then 1 else 0) + (if 13 ≤ n ∧ Odd n then 1 else 0) + count3 n : ℕ) : ℚ) := by
-  rw [map_add, map_add, PowerSeries.coeff_X_pow, coeff_term2, coeff_term3]
-  split_ifs <;> push_cast <;> ring
-
-end KimuraCoeff
-
-/-! ## Section 4: Injectivity, Disjointness, and Lower-Bound Assembly -/
-
-section Injectivity
-
-open OMA.S_oeis_a164734 OMA.R_oeis_a164734_R1 PowerSeries
-
-lemma fam3_injective (f3 : ℕ → ℕ → ℕ → ℕ)
-    (h1 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 1 = b + 1)
-    (h6 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 6 = c + b + 1)
-    (h9 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 9 = 2 * c + a + b + 2) :
-    Function.Injective (fun t : ℕ × ℕ × ℕ => f3 t.1 t.2.1 t.2.2) := by
-  rintro ⟨a₁, b₁, c₁⟩ ⟨a₂, b₂, c₂⟩ h
+private lemma x2_injective : Function.Injective (fun t : (ℕ × ℕ) × ℕ => x2 t.1.1 t.1.2 t.2) := by
+  rintro ⟨⟨a₁, b₁⟩, c₁⟩ ⟨⟨a₂, b₂⟩, c₂⟩ h
   dsimp only at h
-  have hc1 := congrArg (fun m => (Nat.digits 10 m).count 1) h
-  have hc6 := congrArg (fun m => (Nat.digits 10 m).count 6) h
-  have hc9 := congrArg (fun m => (Nat.digits 10 m).count 9) h
-  rw [h1, h1] at hc1
-  rw [h6, h6] at hc6
-  rw [h9, h9] at hc9
-  have ha : a₁ = a₂ := by omega
+  have h1 := congrArg (fun m => (Nat.digits 10 m).count 1) h
+  have h3 := congrArg (fun m => (Nat.digits 10 m).count 3) h
+  have h2 := congrArg (fun m => (Nat.digits 10 m).count 2) h
+  rw [x2_count_one, x2_count_one] at h1
+  rw [x2_count_three, x2_count_three] at h3
+  rw [x2_count_two, x2_count_two] at h2
   have hb : b₁ = b₂ := by omega
   have hc : c₁ = c₂ := by omega
-  subst ha
-  subst hb
-  subst hc
+  have ha : a₁ = a₂ := by omega
+  subst ha hb hc
   rfl
 
-lemma fam1_ne_fam2 (f1 : ℕ) (f2 : ℕ → ℕ)
-    (h1_0 : (Nat.digits 10 f1).count 0 = 0)
-    (h2_0 : ∀ x, (Nat.digits 10 (f2 x)).count 0 = 1)
-    (x : ℕ) : f1 ≠ f2 x := by
-  intro h
-  have hc := congrArg (fun m => (Nat.digits 10 m).count 0) h
-  rw [h1_0, h2_0] at hc
-  omega
+-- ============================================================
+-- PowerSeries coefficient computation
+-- ============================================================
 
-lemma fam1_ne_fam3 (f1 : ℕ) (f3 : ℕ → ℕ → ℕ → ℕ)
-    (h1_1 : (Nat.digits 10 f1).count 1 = 0)
-    (h3_1 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 1 = b + 1)
-    (a b c : ℕ) : f1 ≠ f3 a b c := by
-  intro h
-  have hc := congrArg (fun m => (Nat.digits 10 m).count 1) h
-  rw [h1_1, h3_1] at hc
-  omega
+private def gStep (d : ℕ) : ℚ⟦X⟧ :=
+  PowerSeries.mk fun n => if d ∣ n then 1 else 0
 
-lemma fam2_ne_fam3 (f2 : ℕ → ℕ) (f3 : ℕ → ℕ → ℕ → ℕ)
-    (h2_1 : ∀ x, (Nat.digits 10 (f2 x)).count 1 = 0)
-    (h3_1 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 1 = b + 1)
-    (x a b c : ℕ) : f2 x ≠ f3 a b c := by
-  intro h
-  have hc := congrArg (fun m => (Nat.digits 10 m).count 1) h
-  rw [h2_1, h3_1] at hc
-  omega
+private lemma mul_gStep_eq_one (d : ℕ) (hd : 0 < d) :
+    (1 - (X : ℚ⟦X⟧) ^ d) * gStep d = 1 := by
+  ext n
+  rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_X_pow_mul']
+  simp only [gStep, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+  by_cases hn : n = 0
+  · subst hn
+    have hnd : ¬ d ≤ 0 := by omega
+    simp [hnd]
+  · simp only [hn, ↓reduceIte]
+    by_cases hle : d ≤ n
+    · simp only [hle, ↓reduceIte]
+      have hiff : d ∣ n ↔ d ∣ (n - d) := by
+        constructor
+        · intro ⟨q, hq⟩
+          refine ⟨q - 1, ?_⟩
+          rw [Nat.mul_sub_left_distrib, mul_one, ← hq]
+        · intro ⟨q, hq⟩
+          refine ⟨q + 1, ?_⟩
+          rw [mul_add, mul_one, ← hq, Nat.sub_add_cancel hle]
+      by_cases hdvd : d ∣ n
+      · simp [hdvd, hiff.mp hdvd]
+      · simp [hdvd, (not_congr hiff).mp hdvd]
+    · simp only [hle, ↓reduceIte, sub_zero]
+      have hndvd : ¬ d ∣ n := fun h => hle (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) h)
+      simp [hndvd]
 
-lemma card_lower_bound_of_families
-    (f1 : ℕ) (f2 : ℕ → ℕ) (f3 : ℕ → ℕ → ℕ → ℕ)
-    (hf1 : f1 ∈ Finset.Ico (10 ^ 4) (10 ^ 5) ∧
-      kap f1 ∈ Finset.Ico (10 ^ 4) (10 ^ 5) ∧
-      f1 < kap f1 ∧ kap (kap f1) = f1)
-    (hf2 : ∀ x : ℕ, 2 ≤ x →
-      f2 x ∈ Finset.Ico (10 ^ (2 * x + 9 - 1)) (10 ^ (2 * x + 9)) ∧
-      kap (f2 x) ∈ Finset.Ico (10 ^ (2 * x + 9 - 1)) (10 ^ (2 * x + 9)) ∧
-      f2 x < kap (f2 x) ∧ kap (kap (f2 x)) = f2 x)
-    (hf3 : ∀ a b c : ℕ,
-      f3 a b c ∈ Finset.Ico (10 ^ (16 + 7 * a + 9 * b + 14 * c - 1))
-        (10 ^ (16 + 7 * a + 9 * b + 14 * c)) ∧
-      kap (f3 a b c) ∈ Finset.Ico (10 ^ (16 + 7 * a + 9 * b + 14 * c - 1))
-        (10 ^ (16 + 7 * a + 9 * b + 14 * c)) ∧
-      f3 a b c < kap (f3 a b c) ∧ kap (kap (f3 a b c)) = f3 a b c)
-    (h1_0 : (Nat.digits 10 f1).count 0 = 0)
-    (h1_1 : (Nat.digits 10 f1).count 1 = 0)
-    (h2_0 : ∀ x, (Nat.digits 10 (f2 x)).count 0 = 1)
-    (h2_1 : ∀ x, (Nat.digits 10 (f2 x)).count 1 = 0)
-    (h3_1 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 1 = b + 1)
-    (h3_6 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 6 = c + b + 1)
-    (h3_9 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 9 = 2 * c + a + b + 2)
-    (n : ℕ) :
-    (if n = 5 then 1 else 0) + (if 13 ≤ n ∧ Odd n then 1 else 0) +
-      ((Finset.range (n + 1) ×ˢ Finset.range (n + 1) ×ˢ Finset.range (n + 1)).filter
-        (fun t => 16 + 7 * t.1 + 9 * t.2.1 + 14 * t.2.2 = n)).card ≤ a n := by
-  let target : Finset ℕ :=
-    (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter
-      (fun x => kap x ∈ Finset.Ico (10 ^ (n - 1)) (10 ^ n) ∧ x < kap x ∧ kap (kap x) = x)
-  let S1 : Finset ℕ := if n = 5 then {f1} else ∅
-  let S2 : Finset ℕ := if 13 ≤ n ∧ Odd n then {f2 ((n - 9) / 2)} else ∅
-  let T3 : Finset (ℕ × ℕ × ℕ) :=
-    (Finset.range (n + 1) ×ˢ Finset.range (n + 1) ×ˢ Finset.range (n + 1)).filter
-      (fun t => 16 + 7 * t.1 + 9 * t.2.1 + 14 * t.2.2 = n)
-  let S3 : Finset ℕ := T3.image (fun t => f3 t.1 t.2.1 t.2.2)
-  have hS1_sub : S1 ⊆ target := by
-    intro y hy
-    by_cases h5 : n = 5
-    · subst h5
-      simp only [S1, if_pos rfl, Finset.mem_singleton] at hy
-      subst hy
-      simp only [target, Finset.mem_filter]
-      exact ⟨hf1.1, hf1.2⟩
-    · simp [S1, h5] at hy
-  have hS2_sub : S2 ⊆ target := by
-    intro y hy
-    by_cases h2 : 13 ≤ n ∧ Odd n
-    · simp only [S2, if_pos h2, Finset.mem_singleton] at hy
-      subst hy
-      rcases h2 with ⟨h13, k, hk⟩
-      have hx : 2 ≤ (n - 9) / 2 := by omega
-      have hxn : 2 * ((n - 9) / 2) + 9 = n := by omega
-      have hcyc := hf2 ((n - 9) / 2) hx
-      rw [hxn] at hcyc
-      simp only [target, Finset.mem_filter]
-      exact ⟨hcyc.1, hcyc.2⟩
-    · simp [S2, h2] at hy
-  have hS3_sub : S3 ⊆ target := by
-    intro y hy
-    rcases Finset.mem_image.mp hy with ⟨⟨a, b, c⟩, ht, rfl⟩
-    have hteq : 16 + 7 * a + 9 * b + 14 * c = n := (Finset.mem_filter.mp ht).2
-    have hcyc := hf3 a b c
-    rw [hteq] at hcyc
-    simp only [target, Finset.mem_filter]
-    exact ⟨hcyc.1, hcyc.2⟩
-  have hcard1 : S1.card = if n = 5 then 1 else 0 := by
-    by_cases h5 : n = 5 <;> simp [S1, h5]
-  have hcard2 : S2.card = if 13 ≤ n ∧ Odd n then 1 else 0 := by
-    by_cases h2 : 13 ≤ n ∧ Odd n <;> simp [S2, h2]
-  have hcard3 : S3.card = T3.card :=
-    Finset.card_image_of_injective T3 (fam3_injective f3 h3_1 h3_6 h3_9)
-  have hdisj12 : Disjoint S1 S2 := by
-    rw [Finset.disjoint_left]
-    intro y hy1 hy2
-    by_cases h5 : n = 5
-    · simp only [S1, if_pos h5, Finset.mem_singleton] at hy1
-      by_cases h2 : 13 ≤ n ∧ Odd n
-      · simp only [S2, if_pos h2, Finset.mem_singleton] at hy2
-        exact fam1_ne_fam2 f1 f2 h1_0 h2_0 ((n - 9) / 2) (hy1.symm.trans hy2)
-      · simp [S2, h2] at hy2
-    · simp [S1, h5] at hy1
-  have hdisj123 : Disjoint (S1 ∪ S2) S3 := by
-    rw [Finset.disjoint_left]
-    intro y hy12 hy3
-    rcases Finset.mem_image.mp hy3 with ⟨⟨a, b, c⟩, _, hy3eq⟩
-    rcases Finset.mem_union.mp hy12 with hy1 | hy2
-    · by_cases h5 : n = 5
-      · simp only [S1, if_pos h5, Finset.mem_singleton] at hy1
-        exact fam1_ne_fam3 f1 f3 h1_1 h3_1 a b c (hy1.symm.trans hy3eq.symm)
-      · simp [S1, h5] at hy1
-    · by_cases h2 : 13 ≤ n ∧ Odd n
-      · simp only [S2, if_pos h2, Finset.mem_singleton] at hy2
-        exact fam2_ne_fam3 f2 f3 h2_1 h3_1 ((n - 9) / 2) a b c (hy2.symm.trans hy3eq.symm)
-      · simp [S2, h2] at hy2
-  have hsub : (S1 ∪ S2) ∪ S3 ⊆ target :=
-    Finset.union_subset (Finset.union_subset hS1_sub hS2_sub) hS3_sub
+private lemma inv_one_sub_X_pow (d : ℕ) (hd : 0 < d) :
+    (1 - (X : ℚ⟦X⟧) ^ d)⁻¹ = gStep d := by
+  have h1 := OMA.R_oeis_a164734_R1.inv_cancel_one_sub d hd
+  have h2 := mul_gStep_eq_one d hd
   calc
-    (if n = 5 then 1 else 0) + (if 13 ≤ n ∧ Odd n then 1 else 0) + T3.card
-        = S1.card + S2.card + S3.card := by rw [hcard1, hcard2, hcard3]
-    _ = (S1 ∪ S2).card + S3.card := by rw [Finset.card_union_of_disjoint hdisj12]
-    _ = ((S1 ∪ S2) ∪ S3).card := by rw [Finset.card_union_of_disjoint hdisj123]
-    _ ≤ target.card := Finset.card_le_card hsub
-    _ = a n := rfl
+    (1 - (X : ℚ⟦X⟧) ^ d)⁻¹ = (1 - X ^ d)⁻¹ * ((1 - X ^ d) * gStep d) := by rw [h2, mul_one]
+    _ = ((1 - X ^ d)⁻¹ * (1 - X ^ d)) * gStep d := by rw [mul_assoc]
+    _ = gStep d := by rw [h1, one_mul]
 
-theorem h1_of_families
-    (f1 : ℕ) (f2 : ℕ → ℕ) (f3 : ℕ → ℕ → ℕ → ℕ)
-    (hf1 : f1 ∈ Finset.Ico (10 ^ 4) (10 ^ 5) ∧
-      kap f1 ∈ Finset.Ico (10 ^ 4) (10 ^ 5) ∧
-      f1 < kap f1 ∧ kap (kap f1) = f1)
-    (hf2 : ∀ x : ℕ, 2 ≤ x →
-      f2 x ∈ Finset.Ico (10 ^ (2 * x + 9 - 1)) (10 ^ (2 * x + 9)) ∧
-      kap (f2 x) ∈ Finset.Ico (10 ^ (2 * x + 9 - 1)) (10 ^ (2 * x + 9)) ∧
-      f2 x < kap (f2 x) ∧ kap (kap (f2 x)) = f2 x)
-    (hf3 : ∀ a b c : ℕ,
-      f3 a b c ∈ Finset.Ico (10 ^ (16 + 7 * a + 9 * b + 14 * c - 1))
-        (10 ^ (16 + 7 * a + 9 * b + 14 * c)) ∧
-      kap (f3 a b c) ∈ Finset.Ico (10 ^ (16 + 7 * a + 9 * b + 14 * c - 1))
-        (10 ^ (16 + 7 * a + 9 * b + 14 * c)) ∧
-      f3 a b c < kap (f3 a b c) ∧ kap (kap (f3 a b c)) = f3 a b c)
-    (h1_0 : (Nat.digits 10 f1).count 0 = 0)
-    (h1_1 : (Nat.digits 10 f1).count 1 = 0)
-    (h2_0 : ∀ x, (Nat.digits 10 (f2 x)).count 0 = 1)
-    (h2_1 : ∀ x, (Nat.digits 10 (f2 x)).count 1 = 0)
-    (h3_1 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 1 = b + 1)
-    (h3_6 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 6 = c + b + 1)
-    (h3_9 : ∀ a b c, (Nat.digits 10 (f3 a b c)).count 9 = 2 * c + a + b + 2)
-    (hkimura : ∀ n : ℕ,
-      PowerSeries.coeff n ((X : ℚ⟦X⟧) ^ 5 + X ^ 13 * (1 - X ^ 2)⁻¹ +
-        X ^ 16 * ((1 - X ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))⁻¹) =
-      (((if n = 5 then 1 else 0) + (if 13 ≤ n ∧ Odd n then 1 else 0) +
-        ((Finset.range (n + 1) ×ˢ Finset.range (n + 1) ×ˢ Finset.range (n + 1)).filter
-          (fun t => 16 + 7 * t.1 + 9 * t.2.1 + 14 * t.2.2 = n)).card : ℕ) : ℚ)) :
-    OMA.R_oeis_a164734_R1.H1 := by
-  intro n
-  rw [hkimura n]
-  exact Nat.cast_le.mpr
-    (card_lower_bound_of_families f1 f2 f3 hf1 hf2 hf3
-      h1_0 h1_1 h2_0 h2_1 h3_1 h3_6 h3_9 n)
+private lemma inv_triple_eq :
+    ((1 - (X : ℚ⟦X⟧) ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))⁻¹ =
+      gStep 7 * gStep 9 * gStep 14 := by
+  have hinv : ((1 - (X : ℚ⟦X⟧) ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))⁻¹ *
+      ((1 - X ^ 7) * (1 - X ^ 9) * (1 - X ^ 14)) = 1 := by
+    apply PowerSeries.inv_mul_cancel
+    simp [map_sub, map_mul, constantCoeff_X]
+  have h7 := mul_gStep_eq_one 7 (by decide)
+  have h9 := mul_gStep_eq_one 9 (by decide)
+  have h14 := mul_gStep_eq_one 14 (by decide)
+  have hprod : ((1 - (X : ℚ⟦X⟧) ^ 7) * (1 - X ^ 9) * (1 - X ^ 14)) *
+      (gStep 7 * gStep 9 * gStep 14) = 1 := by
+    calc
+      ((1 - (X : ℚ⟦X⟧) ^ 7) * (1 - X ^ 9) * (1 - X ^ 14)) * (gStep 7 * gStep 9 * gStep 14)
+        = ((1 - X ^ 7) * gStep 7) * ((1 - X ^ 9) * gStep 9) * ((1 - X ^ 14) * gStep 14) := by ring
+      _ = 1 := by rw [h7, h9, h14]; ring
+  calc
+    ((1 - (X : ℚ⟦X⟧) ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))⁻¹
+      = ((1 - X ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))⁻¹ *
+          (((1 - X ^ 7) * (1 - X ^ 9) * (1 - X ^ 14)) * (gStep 7 * gStep 9 * gStep 14)) := by
+            rw [hprod, mul_one]
+    _ = (((1 - X ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))⁻¹ *
+          ((1 - X ^ 7) * (1 - X ^ 9) * (1 - X ^ 14))) * (gStep 7 * gStep 9 * gStep 14) := by
+            rw [← mul_assoc]
+    _ = gStep 7 * gStep 9 * gStep 14 := by rw [hinv, one_mul]
 
-end Injectivity
+private def triples (n : ℕ) : Finset ((ℕ × ℕ) × ℕ) :=
+  ((Finset.range (n + 1) ×ˢ Finset.range (n + 1)) ×ˢ Finset.range (n + 1)).filter
+    (fun t => 16 + 7 * t.1.1 + 9 * t.1.2 + 14 * t.2 = n)
 
-end A164734H1
+private lemma coeff_triple (n : ℕ) :
+    coeff n ((X : ℚ⟦X⟧) ^ 16 * (gStep 7 * gStep 9 * gStep 14)) = ((triples n).card : ℚ) := by
+  rw [PowerSeries.coeff_X_pow_mul']
+  by_cases h16 : 16 ≤ n
+  · simp only [h16, ↓reduceIte]
+    set m := n - 16 with hm_def
+    have hnm : n = 16 + m := by omega
+    rw [PowerSeries.coeff_mul]
+    have hinner : ∀ p ∈ Finset.HasAntidiagonal.antidiagonal m,
+        coeff p.1 (gStep 7 * gStep 9) * coeff p.2 (gStep 14) =
+        ∑ q ∈ Finset.HasAntidiagonal.antidiagonal p.1,
+          (if 7 ∣ q.1 ∧ 9 ∣ q.2 ∧ 14 ∣ p.2 then (1 : ℚ) else 0) := by
+      intro p _
+      rw [PowerSeries.coeff_mul, Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro q _
+      simp only [gStep, PowerSeries.coeff_mk]
+      by_cases h1 : 7 ∣ q.1 <;> by_cases h2 : 9 ∣ q.2 <;> by_cases h3 : 14 ∣ p.2 <;>
+        simp [h1, h2, h3]
+    rw [Finset.sum_congr rfl hinner]
+    rw [← Finset.sum_sigma (Finset.HasAntidiagonal.antidiagonal m)
+      (fun p => Finset.HasAntidiagonal.antidiagonal p.1)
+      (fun x => if 7 ∣ x.2.1 ∧ 9 ∣ x.2.2 ∧ 14 ∣ x.1.2 then (1 : ℚ) else 0)]
+    rw [Finset.sum_boole]
+    congr 1
+    apply Finset.card_bij
+      (fun (x : (p : ℕ × ℕ) × (ℕ × ℕ)) _ => ((x.2.1 / 7, x.2.2 / 9), x.1.2 / 14))
+    · intro ⟨⟨p₁, p₂⟩, ⟨q₁, q₂⟩⟩ hx
+      simp only [Finset.mem_filter, Finset.mem_sigma, Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      obtain ⟨⟨hp, hq⟩, h7, h9, h14⟩ := hx
+      simp only [triples, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+      refine ⟨⟨⟨by omega, by omega⟩, by omega⟩, ?_⟩
+      have e1 : 7 * (q₁ / 7) = q₁ := Nat.mul_div_cancel' h7
+      have e2 : 9 * (q₂ / 9) = q₂ := Nat.mul_div_cancel' h9
+      have e3 : 14 * (p₂ / 14) = p₂ := Nat.mul_div_cancel' h14
+      omega
+    · intro ⟨⟨p₁, p₂⟩, ⟨q₁, q₂⟩⟩ hx ⟨⟨p₁', p₂'⟩, ⟨q₁', q₂'⟩⟩ hy heq
+      simp only [Finset.mem_filter, Finset.mem_sigma,
+        Finset.HasAntidiagonal.mem_antidiagonal] at hx hy
+      simp only [Prod.mk.injEq] at heq
+      have eq1 : q₁ = q₁' := by
+        rw [← Nat.mul_div_cancel' hx.2.1, ← Nat.mul_div_cancel' hy.2.1, heq.1.1]
+      have eq2 : q₂ = q₂' := by
+        rw [← Nat.mul_div_cancel' hx.2.2.1, ← Nat.mul_div_cancel' hy.2.2.1, heq.1.2]
+      have eq3 : p₂ = p₂' := by
+        rw [← Nat.mul_div_cancel' hx.2.2.2, ← Nat.mul_div_cancel' hy.2.2.2, heq.2]
+      have eq4 : p₁ = p₁' := by omega
+      subst eq1 eq2 eq3 eq4
+      rfl
+    · intro ⟨⟨a, b⟩, c⟩ ht
+      simp only [triples, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at ht
+      refine ⟨⟨⟨7 * a + 9 * b, 14 * c⟩, ⟨7 * a, 9 * b⟩⟩, ?_, ?_⟩
+      · simp only [Finset.mem_filter, Finset.mem_sigma, Finset.HasAntidiagonal.mem_antidiagonal]
+        exact ⟨⟨by omega, trivial⟩, by simp⟩
+      · simp
+  · simp only [h16, ↓reduceIte]
+    have hemp : triples n = ∅ := by
+      rw [Finset.eq_empty_iff_forall_notMem]
+      intro t ht
+      simp only [triples, Finset.mem_filter] at ht
+      omega
+    simp [hemp]
+
+end OMA_A164734_H1
 
 theorem OMA.solution : OMA.R_oeis_a164734_R1.H1 := by
-  exact A164734H1.h1_of_families
-    A164734H1.fam1 A164734H1.fam2 A164734H1.fam3
-    A164734H1.fam1_cycle A164734H1.fam2_cycle A164734H1.fam3_cycle
-    A164734H1.fam1_count_zero A164734H1.fam1_count_one
-    A164734H1.fam2_count_zero A164734H1.fam2_count_one
-    A164734H1.fam3_count_one A164734H1.fam3_count_six A164734H1.fam3_count_nine
-    A164734H1.kimura_coeff_eq
+  intro n
+  rw [map_add, map_add, OMA_A164734_H1.inv_one_sub_X_pow 2 (by decide),
+    OMA_A164734_H1.inv_triple_eq, OMA_A164734_H1.coeff_triple]
+  have h5 : coeff n ((X : ℚ⟦X⟧) ^ 5) = if n = 5 then 1 else 0 := by
+    rw [PowerSeries.coeff_X_pow]
+  have h13 : coeff n ((X : ℚ⟦X⟧) ^ 13 * OMA_A164734_H1.gStep 2) =
+      if 13 ≤ n ∧ n % 2 = 1 then 1 else 0 := by
+    rw [PowerSeries.coeff_X_pow_mul']
+    by_cases h : 13 ≤ n
+    · simp only [h, ↓reduceIte, OMA_A164734_H1.gStep, PowerSeries.coeff_mk]
+      have hiff : 2 ∣ (n - 13) ↔ n % 2 = 1 := by omega
+      by_cases hp : n % 2 = 1
+      · simp [hp, hiff.mpr hp]
+      · simp [hp, (not_congr hiff).mpr hp]
+    · simp [h]
+  rw [h5, h13]
+  -- Now construct three pairwise-disjoint subsets of the good set for `a n`
+  let good : Finset ℕ := (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter
+    (fun x => kap x ∈ Finset.Ico (10 ^ (n - 1)) (10 ^ n) ∧ x < kap x ∧ kap (kap x) = x)
+  change _ ≤ (good.card : ℚ)
+  let S0 : Finset ℕ := if n = 5 then {53955} else ∅
+  let S1 : Finset ℕ := if 13 ≤ n ∧ n % 2 = 1 then {OMA_A164734_H1.x1 ((n - 13) / 2)} else ∅
+  let S2 : Finset ℕ := (OMA_A164734_H1.triples n).image
+    (fun t => OMA_A164734_H1.x2 t.1.1 t.1.2 t.2)
+  have hS0_sub : S0 ⊆ good := by
+    intro x hx
+    by_cases hn : n = 5
+    · subst hn
+      simp only [S0, ↓reduceIte, Finset.mem_singleton] at hx
+      subst hx
+      simp only [good, Finset.mem_filter, Finset.mem_Ico]
+      refine ⟨by norm_num, ?_, ?_, ?_⟩
+      · rw [OMA_A164734_H1.kap_53955]; norm_num
+      · rw [OMA_A164734_H1.kap_53955]; norm_num
+      · rw [OMA_A164734_H1.kap_53955, OMA_A164734_H1.kap_59994]
+    · simp [S0, hn] at hx
+  have hS1_sub : S1 ⊆ good := by
+    intro x hx
+    by_cases hn : 13 ≤ n ∧ n % 2 = 1
+    · simp only [S1, hn, and_self, ↓reduceIte, Finset.mem_singleton] at hx
+      subst hx
+      set k := (n - 13) / 2
+      have hlen1 : 12 + 2 * k = n - 1 := by omega
+      have hxb := OMA_A164734_H1.x1_bounds k
+      have hyb := OMA_A164734_H1.y1_bounds k
+      have hp : 10 ^ n = 10 * 10 ^ (n - 1) := by
+        conv_lhs => rw [show n = (n - 1) + 1 by omega]
+        rw [pow_succ]; ring
+      rw [hlen1] at hxb hyb
+      simp only [good, Finset.mem_filter, Finset.mem_Ico]
+      refine ⟨⟨by linarith, by linarith⟩, ?_, ?_, ?_⟩
+      · rw [OMA_A164734_H1.kap_x1]; exact ⟨by linarith, by linarith⟩
+      · rw [OMA_A164734_H1.kap_x1]; linarith
+      · rw [OMA_A164734_H1.kap_x1, OMA_A164734_H1.kap_y1]
+    · simp [S1, hn] at hx
+  have hS2_sub : S2 ⊆ good := by
+    intro x hx
+    simp only [S2, Finset.mem_image] at hx
+    obtain ⟨⟨⟨a, b⟩, c⟩, ht, rfl⟩ := hx
+    simp only [OMA_A164734_H1.triples, Finset.mem_filter] at ht
+    have hneq : 16 + 7 * a + 9 * b + 14 * c = n := ht.2
+    have hneq1 : 15 + 7 * a + 9 * b + 14 * c = n - 1 := by omega
+    have hxb := OMA_A164734_H1.x2_in_range a b c
+    have hyb := OMA_A164734_H1.y2_in_range a b c
+    rw [hneq, hneq1] at hxb hyb
+    simp only [good, Finset.mem_filter, Finset.mem_Ico]
+    refine ⟨hxb, ?_, ?_, ?_⟩
+    · rw [OMA_A164734_H1.kap_x2]; exact hyb
+    · rw [OMA_A164734_H1.kap_x2]; exact OMA_A164734_H1.x2_lt_y2 a b c
+    · rw [OMA_A164734_H1.kap_x2, OMA_A164734_H1.kap_y2]
+  have hd01 : Disjoint S0 S1 := by
+    rw [Finset.disjoint_left]
+    intro x hx0 hx1
+    by_cases hn : n = 5
+    · subst hn; simp [S1] at hx1
+    · simp [S0, hn] at hx0
+  have hd02 : Disjoint S0 S2 := by
+    rw [Finset.disjoint_left]
+    intro x hx0 hx2
+    by_cases hn : n = 5
+    · subst hn
+      simp only [S2, Finset.mem_image] at hx2
+      obtain ⟨t, ht, _⟩ := hx2
+      simp only [OMA_A164734_H1.triples, Finset.mem_filter] at ht
+      omega
+    · simp [S0, hn] at hx0
+  have hd12 : Disjoint S1 S2 := by
+    rw [Finset.disjoint_left]
+    intro x hx1 hx2
+    by_cases hn : 13 ≤ n ∧ n % 2 = 1
+    · simp only [S1, hn, and_self, ↓reduceIte, Finset.mem_singleton] at hx1
+      subst hx1
+      simp only [S2, Finset.mem_image] at hx2
+      obtain ⟨⟨⟨a, b⟩, c⟩, _, heq⟩ := hx2
+      have hz := congrArg (fun m => (Nat.digits 10 m).count 0) heq
+      rw [OMA_A164734_H1.x2_count_zero, OMA_A164734_H1.x1_count_zero] at hz
+      omega
+    · simp [S1, hn] at hx1
+  have hsub : (S0 ∪ S1) ∪ S2 ⊆ good :=
+    Finset.union_subset (Finset.union_subset hS0_sub hS1_sub) hS2_sub
+  have hcard : S0.card + S1.card + S2.card ≤ good.card := by
+    calc
+      S0.card + S1.card + S2.card = (S0 ∪ S1).card + S2.card := by
+        rw [Finset.card_union_of_disjoint hd01]
+      _ = ((S0 ∪ S1) ∪ S2).card := by
+        rw [Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨hd02, hd12⟩)]
+      _ ≤ good.card := Finset.card_le_card hsub
+  have hS0_card : (S0.card : ℚ) = if n = 5 then 1 else 0 := by
+    by_cases h : n = 5 <;> simp [S0, h]
+  have hS1_card : (S1.card : ℚ) = if 13 ≤ n ∧ n % 2 = 1 then 1 else 0 := by
+    by_cases h : 13 ≤ n ∧ n % 2 = 1 <;> simp [S1, h]
+  have hS2_card : S2.card = (OMA_A164734_H1.triples n).card :=
+    Finset.card_image_of_injective _ OMA_A164734_H1.x2_injective
+  have hcard_q : (S0.card : ℚ) + (S1.card : ℚ) + (S2.card : ℚ) ≤ (good.card : ℚ) := by
+    exact_mod_cast hcard
+  rw [hS0_card, hS1_card, hS2_card] at hcard_q
+  exact hcard_q

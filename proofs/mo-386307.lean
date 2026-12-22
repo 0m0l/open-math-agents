@@ -13,10 +13,7 @@ lemma V_id : V 1 ![1, 0] ![0, 1] = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [V]
 
-theorem solution : ¬ (∀ (n : ℕ) (a b : Fin (n + 1) → ℤ), (V n a b).det ≠ 0 →
-    ∀ M : Matrix (Fin 2) (Fin 2) ℤ, IsUnit M.det →
-      InS n a b (fun j => M 0 0 * a j + M 0 1 * b j)
-        (fun j => M 1 0 * a j + M 1 1 * b j)) := by
+theorem solution : ¬ (type_of% @OMA.S_mo_386307.main) := by
   intro h
   have hdet : (V 1 ![1, 0] ![0, 1]).det ≠ 0 := by rw [V_id]; simp
   have hM : IsUnit (!![1, 0; 0, -1] : Matrix (Fin 2) (Fin 2) ℤ).det := by

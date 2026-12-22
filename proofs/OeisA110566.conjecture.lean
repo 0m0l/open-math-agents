@@ -41,23 +41,14 @@ private lemma bnd (n : ℕ) (hn : 27 ≤ n) : padicValRat 3 (harmonic n) + Nat.l
 
 theorem OMA.disproof : ¬ (type_of% @OeisA110566.conjecture) := by
   rintro all; obtain ⟨n, _, eq⟩ := all 81 (by decide)
-  have hlcm : ∀ m, let L := (Finset.Icc 1 m).lcm id
-      (harmonic m).den ∣ L ∧ L ≠ 0 ∧ padicValNat 3 L = Nat.log 3 m := fun m => by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rcases ih with ⟨hd, hz, hv⟩
-      rw [← Finset.insert_Icc_right_eq_Icc_add_one (by omega), Finset.lcm_insert]
-      refine ⟨?_, Nat.lcm_ne_zero (Nat.succ_ne_zero m) hz, ?_⟩
-      · rw [harmonic_succ]
-        refine (Rat.add_den_dvd_lcm _ _).trans (Nat.lcm_dvd (hd.trans (Nat.dvd_lcm_right _ _)) ?_)
-        rw [Rat.den_inv_of_ne_zero (by positivity : ((m + 1 : ℕ) : ℚ) ≠ 0)]; exact Nat.dvd_lcm_left _ _
-      · have hp : Nat.Prime 3 := by decide
-        change padicValNat 3 (Nat.lcm (m + 1) _) = _
-        rw [← Nat.factorization_def _ hp, Nat.factorization_lcm (by omega) hz, Finsupp.sup_apply,
-          Nat.factorization_def _ hp, Nat.factorization_def _ hp, hv, max_comm]
-        exact Nat.max_log_padicValNat_succ_eq_log_succ m
-  obtain ⟨dvd, _, vL⟩ := hlcm n
+  have dvd : (harmonic n).den ∣ (Finset.Icc 1 n).lcm id := by
+    rw [harmonic_eq_sum_Icc]
+    refine (Finset.Rat.den_sum_dvd_lcm_den _ _).trans (Finset.lcm_dvd fun k hk => ?_)
+    rw [Rat.inv_natCast_den_of_pos (Finset.mem_Icc.mp hk).1]
+    exact Finset.dvd_lcm (f := id) hk
+  have vL : padicValNat 3 ((Finset.Icc 1 n).lcm id) = Nat.log 3 n := by
+    rw [← Nat.factorization_def _ Nat.prime_three]
+    exact Nat.factorization_lcmUpto n Nat.prime_three
   have val := congrArg (padicValNat 3) eq
   rw [OeisA110566.a, padicValNat.div_of_dvd dvd, vL, show padicValNat 3 81 = 4 by decide +kernel] at val
   by_cases sm : n < 27

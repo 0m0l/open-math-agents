@@ -38,23 +38,18 @@ private theorem card_ball {V : Type} [Fintype V] (G : SimpleGraph V) {d : ℕ}
   induction k generalizing v with
   | zero => simp [walkBall]
   | succ k ih =>
-    have hh : (insert v (G.neighborFinset v)).card ≤ d + 1 := by
-      apply (Finset.card_insert_le _ _).trans
-      simpa [← Set.ncard_coe_finset, neighborFinset_def] using hd v
     change ((insert v (G.neighborFinset v)).biUnion (walkBall G k)).card ≤ (d + 1)^(k + 1)
-    calc
-      _ ≤ (insert v (G.neighborFinset v)).card * (d + 1)^k :=
-        Finset.card_biUnion_le_card_mul _ _ _ (fun w _ => ih w)
-      _ ≤ (d + 1) * (d + 1)^k := Nat.mul_le_mul_right _ hh
-      _ = _ := by rw [pow_succ']
+    rw [pow_succ']
+    exact (Finset.card_biUnion_le_card_mul _ _ _ (fun w _ => ih w)).trans
+      (Nat.mul_le_mul_right _ (by
+        apply (Finset.card_insert_le _ _).trans
+        simpa [← Set.ncard_coe_finset, neighborFinset_def] using hd v))
 
 theorem OMA.solution : type_of% @OMA.S_wp_degree_diameter_problem.main := by
   classical
   intro d k hd hk
-  have hne : (vertexCounts d k).Nonempty := by
-    refine ⟨1, PUnit, inferInstance, ⊥, by simp, ?_, ?_⟩
-    · simp
-    · simp [ediam_eq_zero_of_subsingleton]
+  have hne : (vertexCounts d k).Nonempty :=
+    ⟨1, PUnit, inferInstance, ⊥, by simp, by simp, by simp [ediam_eq_zero_of_subsingleton]⟩
   have hb : BddAbove (vertexCounts d k) := by
     refine ⟨(d + 1)^k, ?_⟩
     rintro c ⟨V, fV, G, hcard, hdeg, hdiam⟩

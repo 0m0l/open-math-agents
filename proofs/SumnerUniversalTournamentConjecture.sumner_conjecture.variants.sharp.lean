@@ -1,30 +1,29 @@
 import FormalConjectures.Wikipedia.SumnerUniversalTournamentConjecture
 import Mathlib.Combinatorics.SimpleGraph.Star
 
+/-!
+Out-star on Option (Fin (m+1)) (centre none) vs. the rotational regular tournament on ZMod (2m+1),
+u -> v iff 1 <= (v-u).val <= m. Antisymmetry via ZMod.neg_val. An embedding f would give an injection
+x |-> (f x - f none).val from Option (Fin (m+1)) into Fin (m+1), impossible by cardinality.
+Reused from the incumbent: the overall strategy (out-star vs. rotational regular tournament, n = m+2
+substitution, Option (Fin (m+1)) with starGraph none, isTree_starGraph, the counting/injection
+argument via Fintype.card_le_of_injective and the offset of f x from f none).
+-/
+
 open Digraph SimpleGraph SumnerUniversalTournamentConjecture
 
 theorem OMA.solution : type_of% @SumnerUniversalTournamentConjecture.sumner_conjecture.variants.sharp := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  let off (u v : Fin (2 * m + 1)) : ℕ := if u.1 < v.1 then v.1 - u.1 else v.1 + (2 * m + 1) - u.1
-  let D : Digraph (Option (Fin (m + 1))) := ⟨fun u v => u = none ∧ v ≠ none⟩
-  let G : Digraph (Fin (2 * m + 1)) := ⟨fun u v => off u v ≤ m⟩
-  refine ⟨_, inferInstance, inferInstance, D, inferInstance, by simp,
-    ⟨starGraph none, isTree_starGraph _, by rintro _ _ ⟨rfl, h2⟩; exact starGraph_center_adj h2.symm,
-      fun u v h => by rw [starGraph_adj] at h; change (u = none ∧ v ≠ none) ↔ ¬(v = none ∧ u ≠ none); grind⟩,
-    _, inferInstance, inferInstance, G, inferInstance, by simp; omega,
-    ⟨fun u => by change ¬off u u ≤ m; simp [off]; omega,
-      fun u v huv => by
-        have : u.1 ≠ v.1 := fun h => huv (Fin.ext h)
-        change off u v ≤ m ↔ ¬off v u ≤ m; dsimp [off]; split <;> split <;> omega⟩,
-    ?_⟩
+  refine ⟨Option (Fin (m + 1)), inferInstance, inferInstance, ⟨fun u v => u = none ∧ v ≠ none⟩, inferInstance, by simp,
+    ⟨starGraph none, isTree_starGraph _, by simp [IsOrientation, starGraph_adj]; grind⟩,
+    ZMod (2 * m + 1), inferInstance, inferInstance, ⟨fun u v => 0 < (v - u).val ∧ (v - u).val ≤ m⟩,
+    inferInstance, by simp; omega, ⟨by simp, fun u v h => by
+      have := sub_ne_zero.2 h.symm
+      dsimp only; rw [← neg_sub v, ZMod.neg_val, if_neg this]
+      have := ZMod.val_pos.2 this; have := (v - u).val_lt; omega⟩, ?_⟩
   rintro ⟨f, hf⟩
-  have hpos (u v : Fin (2 * m + 1)) : 0 < off u v := by dsimp [off]; split <;> omega
-  let g (i : Fin (m + 1)) : Fin m := ⟨off (f none) (f (some i)) - 1, by
-    have : off (f none) (f (some i)) ≤ m := f.map_adj' ⟨rfl, by simp⟩
-    have := hpos (f none) (f (some i)); omega⟩
-  have hg : Function.Injective g := fun i j h => by
-    have he := congrArg Fin.val h
-    have := hpos (f none) (f (some i)); have := hpos (f none) (f (some j))
-    exact Option.some.inj <| hf <| Fin.ext <| by dsimp [off, g] at he; split at he <;> split at he <;> omega
-  simpa using Fintype.card_le_of_injective g hg
+  have := Fintype.card_le_of_injective (fun x => (⟨(f x - f none).val, Nat.lt_succ_of_le (by
+    cases x; simp; exact (f.map_adj' ⟨rfl, by simp⟩).2)⟩ : Fin (m + 1)))
+    fun x y h => hf (sub_left_inj.1 (ZMod.val_injective _ (Fin.mk.inj h)))
+  simp at this

@@ -12,6 +12,11 @@ Functions over Consecutive Integers, sections 3.3–3.4. -/
 namespace OMA.HeathBrownSeven
 open scoped ArithmeticFunction.sigma
 
+/-- `σ 0` is multiplicative across a coprime product (specialised copy, so the five
+call sites below stay short). -/
+private lemma sig_mul {m n : ℕ} (h : m.Coprime n) : σ 0 (m * n) = σ 0 m * σ 0 n :=
+  ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
+
 private def num : List (ℕ × ℕ) → ℕ
   | [] => 1
   | (p,e)::l => p^e * num l
@@ -30,7 +35,7 @@ private theorem count_factors (l : List (ℕ × ℕ)) (h : valid l=true) : σ 0 
   | cons entry l ih =>
     obtain ⟨p,e⟩ := entry
     simp only [valid,Bool.and_eq_true,decide_eq_true_eq] at h
-    rw [num,cnt,ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h.1.2,
+    rw [num,cnt,sig_mul h.1.2,
       ArithmeticFunction.sigma_zero_apply_prime_pow h.1.1,ih h.2]
 
 private def perm : Fin 7 → ℕ := ![4,1,0,5,2,3,6]
@@ -54,33 +59,28 @@ private def shift : ℕ := 54293842776972455825610115246506857935407049442876485
 private def offsets : Fin 7 → ℕ := ![1289242341647646750000,1087769754549337068139257076750,3017252254998615707186270832675,78354300210436852307898467208663359629652331708067500000,78354300210436852307898467226043170707260260150637903788,156708600420873704615796934423592430221811711620882837880,391771501052184261539492336043316795831721061998053080000]
 private def pt (i : Fin 7) := shift+offsets i
 
-private def cert (a b u v u' v' : ℕ) : Bool :=
+private def cert (a b u v u' v' : ℕ) : Prop :=
   let d := b-a
   let f := d / (u.gcd v)
   let x := a / (u*f)
   let y := b / (v*f)
-  decide (d = a.gcd b ∧ (u*f)*x=a ∧ (v*f)*y=b ∧ u'*x=a/d ∧ v'*y=b/d ∧
+  d = a.gcd b ∧ (u*f)*x=a ∧ (v*f)*y=b ∧ u'*x=a/d ∧ v'*y=b/d ∧
     u.Coprime f ∧ v.Coprime f ∧ (u*f).Coprime x ∧ (v*f).Coprime y ∧
-    u'.Coprime x ∧ v'.Coprime y)
+    u'.Coprime x ∧ v'.Coprime y
 
-private theorem cert_sound {a b u v u' v' : ℕ} (h : cert a b u v u' v' = true)
+private theorem cert_sound {a b u v u' v' : ℕ} (h : cert a b u v u' v')
     (balance : σ 0 u * σ 0 v' = σ 0 v * σ 0 u') :
     b-a = a.gcd b ∧ σ 0 a * σ 0 (b/(b-a)) = σ 0 b * σ 0 (a/(b-a)) := by
   let f := (b-a)/(u.gcd v)
   let x := a/(u*f)
   let y := b/(v*f)
-  change decide ((b-a)=a.gcd b ∧ (u*f)*x=a ∧ (v*f)*y=b ∧
+  change ((b-a)=a.gcd b ∧ (u*f)*x=a ∧ (v*f)*y=b ∧
     u'*x=a/(b-a) ∧ v'*y=b/(b-a) ∧ u.Coprime f ∧ v.Coprime f ∧
-    (u*f).Coprime x ∧ (v*f).Coprime y ∧ u'.Coprime x ∧ v'.Coprime y) = true at h
-  obtain ⟨g,ax,by',qx,qy,uf,vf,ux,vy,ux',vy'⟩ := of_decide_eq_true h
+    (u*f).Coprime x ∧ (v*f).Coprime y ∧ u'.Coprime x ∧ v'.Coprime y) at h
+  obtain ⟨g,ax,by',qx,qy,uf,vf,ux,vy,ux',vy'⟩ := h
   refine ⟨g,?_⟩
   rw [←qy,←qx,←ax,←by']
-  simp only [ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime ux,
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime vy,
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime uf,
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime vf,
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime ux',
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime vy']
+  simp only [sig_mul ux, sig_mul vy, sig_mul uf, sig_mul vf, sig_mul ux', sig_mul vy']
   calc
     _ = (σ 0 u * σ 0 v') * (σ 0 f * σ 0 x * σ 0 y) := by ring
     _ = _ := by rw [balance]; ring
@@ -88,7 +88,8 @@ private theorem cert_sound {a b u v u' v' : ℕ} (h : cert a b u v u' v' = true)
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1800000 in
 theorem seven : OMA.R_Erdos946_erdos_946_variants_heathbrown_lower_bound_R1.H2 := by
-  have checked : ∀ i j : Fin 7,i<j → cert (pt i) (pt j) (part i) (part j) (cofactor i j) (cofactor j i)=true := by
+  have checked : ∀ i j : Fin 7,i<j → cert (pt i) (pt j) (part i) (part j) (cofactor i j) (cofactor j i) := by
+    unfold cert
     decide +kernel
   refine ⟨pt,?_,?_,fun i j h => cert_sound (checked i j h) (divisor_balance i j)⟩
   · exact fun i j h => Nat.add_lt_add_left

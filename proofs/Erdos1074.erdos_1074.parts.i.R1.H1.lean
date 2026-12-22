@@ -25,26 +25,9 @@ lemma ncard_S_eq (S : Set ℕ) {inst : DecidablePred (· ∈ S)} (x : ℕ) :
     tauto
   rw [h, Set.ncard_coe_finset]
 
-lemma low_bound (a : ℕ → ℝ) (ha0 : ∀ x, 0 ≤ a x) (hm : ∀ x y, x ≤ y → a x ≤ a y)
+lemma low_upp_bound (a : ℕ → ℝ) (ha0 : ∀ x, 0 ≤ a x) (hm : ∀ x y, x ≤ y → a x ≤ a y)
     (k x : ℕ) (hk : 1 ≤ k) (h1 : k ^ 2 ≤ x) (h2 : x < (k + 1) ^ 2) :
-    a (k ^ 2) / (k : ℝ) ^ 2 * ((k : ℝ) ^ 2 / ((k + 1 : ℕ) : ℝ) ^ 2) ≤ a x / (x : ℝ) := by
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-  have hk1 : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
-  have hx0 : (0 : ℝ) < x := by
-    have h3 : 0 < x := lt_of_lt_of_le (by positivity) h1
-    exact_mod_cast h3
-  have h2' : (x : ℝ) ≤ ((k + 1 : ℕ) : ℝ) ^ 2 := by exact_mod_cast h2.le
-  have hax : a (k ^ 2) ≤ a x := hm _ _ h1
-  have e : a (k ^ 2) / (k : ℝ) ^ 2 * ((k : ℝ) ^ 2 / ((k + 1 : ℕ) : ℝ) ^ 2) =
-      a (k ^ 2) / ((k + 1 : ℕ) : ℝ) ^ 2 := by
-    field_simp
-  rw [e]
-  calc a (k ^ 2) / ((k + 1 : ℕ) : ℝ) ^ 2 ≤ a x / ((k + 1 : ℕ) : ℝ) ^ 2 := by
-        apply div_le_div_of_nonneg_right hax (by positivity)
-    _ ≤ a x / (x : ℝ) := div_le_div_of_nonneg_left (ha0 x) hx0 h2'
-
-lemma upp_bound (a : ℕ → ℝ) (ha0 : ∀ x, 0 ≤ a x) (hm : ∀ x y, x ≤ y → a x ≤ a y)
-    (k x : ℕ) (hk : 1 ≤ k) (h1 : k ^ 2 ≤ x) (h2 : x < (k + 1) ^ 2) :
+    a (k ^ 2) / (k : ℝ) ^ 2 * ((k : ℝ) ^ 2 / ((k + 1 : ℕ) : ℝ) ^ 2) ≤ a x / (x : ℝ) ∧
     a x / (x : ℝ) ≤
       a ((k + 1) ^ 2) / ((k + 1 : ℕ) : ℝ) ^ 2 * (((k + 1 : ℕ) : ℝ) ^ 2 / (k : ℝ) ^ 2) := by
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
@@ -52,16 +35,26 @@ lemma upp_bound (a : ℕ → ℝ) (ha0 : ∀ x, 0 ≤ a x) (hm : ∀ x y, x ≤ 
   have hx0 : (0 : ℝ) < x := by
     have h3 : 0 < x := lt_of_lt_of_le (by positivity) h1
     exact_mod_cast h3
-  have h1' : (k : ℝ) ^ 2 ≤ (x : ℝ) := by exact_mod_cast h1
-  have hax : a x ≤ a ((k + 1) ^ 2) := hm _ _ h2.le
-  have e : a ((k + 1) ^ 2) / ((k + 1 : ℕ) : ℝ) ^ 2 * (((k + 1 : ℕ) : ℝ) ^ 2 / (k : ℝ) ^ 2) =
-      a ((k + 1) ^ 2) / (k : ℝ) ^ 2 := by
-    field_simp
-  rw [e]
-  calc a x / (x : ℝ) ≤ a ((k + 1) ^ 2) / (x : ℝ) := by
-        apply div_le_div_of_nonneg_right hax hx0.le
-    _ ≤ a ((k + 1) ^ 2) / (k : ℝ) ^ 2 :=
-        div_le_div_of_nonneg_left (le_trans (ha0 x) hax) (by positivity) h1'
+  constructor
+  · have h2' : (x : ℝ) ≤ ((k + 1 : ℕ) : ℝ) ^ 2 := by exact_mod_cast h2.le
+    have hax : a (k ^ 2) ≤ a x := hm _ _ h1
+    have e : a (k ^ 2) / (k : ℝ) ^ 2 * ((k : ℝ) ^ 2 / ((k + 1 : ℕ) : ℝ) ^ 2) =
+        a (k ^ 2) / ((k + 1 : ℕ) : ℝ) ^ 2 := by
+      field_simp
+    rw [e]
+    calc a (k ^ 2) / ((k + 1 : ℕ) : ℝ) ^ 2 ≤ a x / ((k + 1 : ℕ) : ℝ) ^ 2 := by
+          apply div_le_div_of_nonneg_right hax (by positivity)
+      _ ≤ a x / (x : ℝ) := div_le_div_of_nonneg_left (ha0 x) hx0 h2'
+  · have h1' : (k : ℝ) ^ 2 ≤ (x : ℝ) := by exact_mod_cast h1
+    have hax : a x ≤ a ((k + 1) ^ 2) := hm _ _ h2.le
+    have e : a ((k + 1) ^ 2) / ((k + 1 : ℕ) : ℝ) ^ 2 * (((k + 1 : ℕ) : ℝ) ^ 2 / (k : ℝ) ^ 2) =
+        a ((k + 1) ^ 2) / (k : ℝ) ^ 2 := by
+      field_simp
+    rw [e]
+    calc a x / (x : ℝ) ≤ a ((k + 1) ^ 2) / (x : ℝ) := by
+          apply div_le_div_of_nonneg_right hax hx0.le
+      _ ≤ a ((k + 1) ^ 2) / (k : ℝ) ^ 2 :=
+          div_le_div_of_nonneg_left (le_trans (ha0 x) hax) (by positivity) h1'
 
 lemma main (S : Set ℕ) (c : ℝ) {inst : DecidablePred (· ∈ S)}
     (h : Tendsto (fun k : ℕ =>
@@ -119,12 +112,12 @@ lemma main (S : Set ℕ) (c : ℝ) {inst : DecidablePred (· ∈ S)}
   unfold Set.HasDensity
   simp only [hpd]
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow hupp ?_ ?_
-  · filter_upwards [eventually_ge_atTop 1] with x hx
+  all_goals
+    filter_upwards [eventually_ge_atTop 1] with x hx
     have hk : 1 ≤ Nat.sqrt x := Nat.le_sqrt'.2 (by simpa using hx)
-    exact low_bound a ha0 hm (Nat.sqrt x) x hk (Nat.sqrt_le' x) (Nat.lt_succ_sqrt' x)
-  · filter_upwards [eventually_ge_atTop 1] with x hx
-    have hk : 1 ≤ Nat.sqrt x := Nat.le_sqrt'.2 (by simpa using hx)
-    exact upp_bound a ha0 hm (Nat.sqrt x) x hk (Nat.sqrt_le' x) (Nat.lt_succ_sqrt' x)
+    first
+      | exact (low_upp_bound a ha0 hm (Nat.sqrt x) x hk (Nat.sqrt_le' x) (Nat.lt_succ_sqrt' x)).1
+      | exact (low_upp_bound a ha0 hm (Nat.sqrt x) x hk (Nat.sqrt_le' x) (Nat.lt_succ_sqrt' x)).2
 
 end LB3s1074
 

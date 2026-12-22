@@ -1,91 +1,74 @@
 import OMAReductions.R_Erdos101_erdos_101_R6_H2_R3_H2_R2
 
-/-!
-# Proof of `Erdos101.erdos_101.R6.H2.R3.H2.R2.H1`
+-- Step Erdos101.erdos_101.R6.H2.R3.H2.R2.H1: greedy. Take any b ∈ B into M and discard every
+-- element sharing its f1-value or its f2-value. The two fibres through b have at most three
+-- elements each and share b, so at most five elements leave per chosen one, giving
+-- |B| ≤ 5 |M|, and f1, f2 are injective on M by construction.
+-- Credit: @58trgrgy2s-oss
 
-Greedy 1/5-matching extraction for max-degree-3 bipartite incidence maps.
-Given a finite family `B` and maps `f1, f2` whose fibers in `B` all have size at most 3,
-selecting any `b₀ ∈ B` and deleting all elements sharing `f1 b₀` or `f2 b₀` removes at most
-`3 + 3 - 1 = 5` elements (since `b₀` lies in both fibers), yielding a subfamily `M ⊆ B`
-with `B.card ≤ 5 * M.card` on which both `f1` and `f2` are injective.
--/
+namespace OMA.P_Erdos101_erdos_101_R6_H2_R3_H2_R2_H1
 
--- Step Erdos101.erdos_101.R6.H2.R3.H2.R2.H1: hypothesis H1 of reduction Erdos101.erdos_101.R6.H2.R3.H2.R2
--- Credit: @dicksonsam
+theorem greedy2 {α β γ : Type*} [DecidableEq α] [DecidableEq β] [DecidableEq γ]
+    (f1 : α → β) (f2 : α → γ) : ∀ (n : ℕ) (B : Finset α), B.card = n →
+    (∀ q, (B.filter (fun b => f1 b = q)).card ≤ 3) →
+    (∀ q, (B.filter (fun b => f2 b = q)).card ≤ 3) →
+    ∃ M ⊆ B, B.card ≤ 5 * M.card ∧ Set.InjOn f1 (M : Set α) ∧ Set.InjOn f2 (M : Set α) := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro B hBn h1 h2
+  rcases B.eq_empty_or_nonempty with hB | ⟨b, hb⟩
+  · exact ⟨∅, by simp, by simp [hB], by simp, by simp⟩
+  set B' := B.filter (fun x => f1 x ≠ f1 b ∧ f2 x ≠ f2 b) with hB'
+  have hB'B : B' ⊆ B := Finset.filter_subset _ _
+  have hbB' : b ∉ B' := by simp [hB']
+  have hlt : B'.card < B.card :=
+    Finset.card_lt_card (Finset.ssubset_iff_of_subset hB'B |>.2 ⟨b, hb, hbB'⟩)
+  have hcard : B.card ≤ B'.card + 5 := by
+    rw [← Finset.card_filter_add_card_filter_not (s := B)
+      (fun x => f1 x ≠ f1 b ∧ f2 x ≠ f2 b)]
+    have hg : (B.filter (fun x => f1 x ≠ f1 b ∧ f2 x ≠ f2 b)).card = B'.card := rfl
+    have hsub : B.filter (fun x => ¬ (f1 x ≠ f1 b ∧ f2 x ≠ f2 b)) ⊆
+        B.filter (fun x => f1 x = f1 b) ∪ B.filter (fun x => f2 x = f2 b) := by
+      intro x hx
+      rw [Finset.mem_filter] at hx
+      rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
+      by_cases h : f1 x = f1 b
+      · exact Or.inl ⟨hx.1, h⟩
+      · exact Or.inr ⟨hx.1, by by_contra h'; exact hx.2 ⟨h, h'⟩⟩
+    have hinter : 1 ≤ (B.filter (fun x => f1 x = f1 b) ∩ B.filter (fun x => f2 x = f2 b)).card :=
+      Finset.card_pos.2 ⟨b, by simp [hb]⟩
+    have hu := Finset.card_union_add_card_inter (B.filter (fun x => f1 x = f1 b))
+      (B.filter (fun x => f2 x = f2 b))
+    have := Finset.card_le_card hsub
+    have a1 := h1 (f1 b)
+    have a2 := h2 (f2 b)
+    omega
+  obtain ⟨M', hM'B', hM'card, hi1, hi2⟩ := ih B'.card (by omega) B' rfl
+    (fun q => (Finset.card_le_card (Finset.filter_subset_filter _ hB'B)).trans (h1 q))
+    (fun q => (Finset.card_le_card (Finset.filter_subset_filter _ hB'B)).trans (h2 q))
+  have hbM' : b ∉ M' := fun h => hbB' (hM'B' h)
+  have hmem : ∀ x ∈ M', f1 x ≠ f1 b ∧ f2 x ≠ f2 b := by
+    intro x hx
+    have := hM'B' hx
+    rw [hB', Finset.mem_filter] at this
+    exact this.2
+  refine ⟨insert b M', Finset.insert_subset hb (hM'B'.trans hB'B), ?_, ?_, ?_⟩
+  · rw [Finset.card_insert_of_notMem hbM']; omega
+  · rw [Finset.coe_insert, Set.injOn_insert (by exact_mod_cast hbM')]
+    refine ⟨hi1, ?_⟩
+    rintro ⟨x, hx, hxb⟩
+    exact (hmem x hx).1 hxb
+  · rw [Finset.coe_insert, Set.injOn_insert (by exact_mod_cast hbM')]
+    refine ⟨hi2, ?_⟩
+    rintro ⟨x, hx, hxb⟩
+    exact (hmem x hx).2 hxb
 
-open scoped Classical
-
-private lemma greedy_match {α : Type*} (n : ℕ) :
-    ∀ (B : Finset α) (f1 f2 : α → α),
-      B.card ≤ n →
-      (∀ q : α, (B.filter (fun b => f1 b = q)).card ≤ 3) →
-      (∀ q : α, (B.filter (fun b => f2 b = q)).card ≤ 3) →
-      ∃ M : Finset α, M ⊆ B ∧ B.card ≤ 5 * M.card ∧
-        Set.InjOn f1 (M : Set α) ∧ Set.InjOn f2 (M : Set α) := by
-  induction n with
-  | zero =>
-    intro B f1 f2 hcard _ _
-    have hB : B = ∅ := Finset.card_eq_zero.mp (Nat.le_zero.mp hcard)
-    subst hB
-    exact ⟨∅, Finset.Subset.refl _, by simp, by simp, by simp⟩
-  | succ n ih =>
-    intro B f1 f2 hcard hf1 hf2
-    rcases B.eq_empty_or_nonempty with rfl | ⟨b₀, hb₀⟩
-    · exact ⟨∅, Finset.Subset.refl _, by simp, by simp, by simp⟩
-    · let S1 : Finset α := B.filter (fun b => f1 b = f1 b₀)
-      let S2 : Finset α := B.filter (fun b => f2 b = f2 b₀)
-      let K : Finset α := S1 ∪ S2
-      have hb₀_S1 : b₀ ∈ S1 := Finset.mem_filter.mpr ⟨hb₀, rfl⟩
-      have hb₀_S2 : b₀ ∈ S2 := Finset.mem_filter.mpr ⟨hb₀, rfl⟩
-      have h_inter_pos : 0 < (S1 ∩ S2).card :=
-        Finset.card_pos.mpr ⟨b₀, Finset.mem_inter.mpr ⟨hb₀_S1, hb₀_S2⟩⟩
-      have h_union : K.card + (S1 ∩ S2).card = S1.card + S2.card :=
-        Finset.card_union_add_card_inter S1 S2
-      have hS1 : S1.card ≤ 3 := hf1 (f1 b₀)
-      have hS2 : S2.card ≤ 3 := hf2 (f2 b₀)
-      have hK_card : K.card ≤ 5 := by omega
-      have hK_sub : K ⊆ B :=
-        Finset.union_subset (Finset.filter_subset _ _) (Finset.filter_subset _ _)
-      have hb₀_K : b₀ ∈ K := Finset.mem_union_left _ hb₀_S1
-      have hK_pos : 0 < K.card := Finset.card_pos.mpr ⟨b₀, hb₀_K⟩
-      let B' : Finset α := B \ K
-      have hB'_sub : B' ⊆ B := Finset.sdiff_subset
-      have hB_card : B'.card + K.card = B.card := by
-        rw [← Finset.card_union_of_disjoint Finset.sdiff_disjoint,
-          Finset.sdiff_union_of_subset hK_sub]
-      have hB'_le : B'.card ≤ n := by omega
-      have hf1' : ∀ q : α, (B'.filter (fun b => f1 b = q)).card ≤ 3 := fun q =>
-        (Finset.card_le_card (Finset.filter_subset_filter _ hB'_sub)).trans (hf1 q)
-      have hf2' : ∀ q : α, (B'.filter (fun b => f2 b = q)).card ≤ 3 := fun q =>
-        (Finset.card_le_card (Finset.filter_subset_filter _ hB'_sub)).trans (hf2 q)
-      obtain ⟨M', hM'sub, hM'card, hM'inj1, hM'inj2⟩ := ih B' f1 f2 hB'_le hf1' hf2'
-      have hb₀_not_M' : b₀ ∉ M' := fun h => (Finset.mem_sdiff.mp (hM'sub h)).2 hb₀_K
-      have hM_card : (insert b₀ M').card = M'.card + 1 := by simp [hb₀_not_M']
-      refine ⟨insert b₀ M', Finset.insert_subset hb₀ (hM'sub.trans hB'_sub), ?_, ?_, ?_⟩
-      · omega
-      · intro x hx y hy hxy
-        simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe] at hx hy
-        rcases hx with rfl | hx' <;> rcases hy with rfl | hy'
-        · rfl
-        · exfalso
-          have hyB' := Finset.mem_sdiff.mp (hM'sub hy')
-          exact hyB'.2 (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hyB'.1, hxy.symm⟩))
-        · exfalso
-          have hxB' := Finset.mem_sdiff.mp (hM'sub hx')
-          exact hxB'.2 (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hxB'.1, hxy⟩))
-        · exact hM'inj1 hx' hy' hxy
-      · intro x hx y hy hxy
-        simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe] at hx hy
-        rcases hx with rfl | hx' <;> rcases hy with rfl | hy'
-        · rfl
-        · exfalso
-          have hyB' := Finset.mem_sdiff.mp (hM'sub hy')
-          exact hyB'.2 (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hyB'.1, hxy.symm⟩))
-        · exfalso
-          have hxB' := Finset.mem_sdiff.mp (hM'sub hx')
-          exact hxB'.2 (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hxB'.1, hxy⟩))
-        · exact hM'inj2 hx' hy' hxy
+end OMA.P_Erdos101_erdos_101_R6_H2_R3_H2_R2_H1
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R3_H2_R2.H1 := by
-  intro B f1 f2 hf1 hf2
-  exact greedy_match B.card B f1 f2 le_rfl (fun q => by convert hf1 q) (fun q => by convert hf2 q)
+  intro B f1 f2 h1 h2
+  classical
+  obtain ⟨M, hM, h⟩ := OMA.P_Erdos101_erdos_101_R6_H2_R3_H2_R2_H1.greedy2 f1 f2 B.card B rfl
+    (fun q => by convert h1 q) (fun q => by convert h2 q)
+  exact ⟨M, hM, h⟩

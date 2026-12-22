@@ -798,25 +798,19 @@ theorem b1_s0002 : N 1 (0, 0, 0, 2) = 0 := tr_s0002 0
 
 theorem b1_s0010 : N 1 (0, 0, 1, 0) = 0 := tr_s0010 0
 
-theorem b1_s0011 : N 1 (0, 0, 1, 1) = 0 := by
-  show N (0 + 1) (0, 0, 1, 1) = 0
-  rw [tr_s0011]
-  norm_num [b0_s0010]
+theorem b1_s0011 : N 1 (0, 0, 1, 1) = 0 := (tr_s0011 0).trans b0_s0010
 
 theorem b1_s0012 : N 1 (0, 0, 1, 2) = 0 := by
-  show N (0 + 1) (0, 0, 1, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0012]
   norm_num [b0_s0011, b0_s0012]
 
 theorem b1_s0020 : N 1 (0, 0, 2, 0) = 0 := tr_s0020 0
 
-theorem b1_s0021 : N 1 (0, 0, 2, 1) = 0 := by
-  show N (0 + 1) (0, 0, 2, 1) = 0
-  rw [tr_s0021]
-  norm_num [b0_s0020]
+theorem b1_s0021 : N 1 (0, 0, 2, 1) = 0 := (tr_s0021 0).trans b0_s0020
 
 theorem b1_s0022 : N 1 (0, 0, 2, 2) = 0 := by
-  show N (0 + 1) (0, 0, 2, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0022]
   norm_num [b0_s0021, b0_s0022]
 
@@ -826,33 +820,30 @@ theorem b1_s0101 : N 1 (0, 1, 0, 1) = 0 := tr_s0101 0
 
 theorem b1_s0102 : N 1 (0, 1, 0, 2) = 0 := tr_s0102 0
 
-theorem b1_s0110 : N 1 (0, 1, 1, 0) = 0 := by
-  show N (0 + 1) (0, 1, 1, 0) = 0
-  rw [tr_s0110]
-  norm_num [b0_s0100]
+theorem b1_s0110 : N 1 (0, 1, 1, 0) = 0 := (tr_s0110 0).trans b0_s0100
 
 theorem b1_s0111 : N 1 (0, 1, 1, 1) = 0 := by
-  show N (0 + 1) (0, 1, 1, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0111]
   norm_num [b0_s0101, b0_s0110]
 
 theorem b1_s0112 : N 1 (0, 1, 1, 2) = 0 := by
-  show N (0 + 1) (0, 1, 1, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0112]
   norm_num [b0_s0102, b0_s0111, b0_s0112]
 
 theorem b1_s0120 : N 1 (0, 1, 2, 0) = 0 := by
-  show N (0 + 1) (0, 1, 2, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0120]
   norm_num [b0_s0110, b0_s0120]
 
 theorem b1_s0121 : N 1 (0, 1, 2, 1) = 0 := by
-  show N (0 + 1) (0, 1, 2, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0121]
   norm_num [b0_s0111, b0_s0120, b0_s0121]
 
 theorem b1_s0122 : N 1 (0, 1, 2, 2) = 0 := by
-  show N (0 + 1) (0, 1, 2, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0122]
   norm_num [b0_s0112, b0_s0121, b0_s0122]
 
@@ -862,303 +853,285 @@ theorem b1_s0201 : N 1 (0, 2, 0, 1) = 0 := tr_s0201 0
 
 theorem b1_s0202 : N 1 (0, 2, 0, 2) = 0 := tr_s0202 0
 
-theorem b1_s0210 : N 1 (0, 2, 1, 0) = 0 := by
-  show N (0 + 1) (0, 2, 1, 0) = 0
-  rw [tr_s0210]
-  norm_num [b0_s0200]
+theorem b1_s0210 : N 1 (0, 2, 1, 0) = 0 := (tr_s0210 0).trans b0_s0200
 
 theorem b1_s0211 : N 1 (0, 2, 1, 1) = 0 := by
-  show N (0 + 1) (0, 2, 1, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0211]
   norm_num [b0_s0201, b0_s0210]
 
 theorem b1_s0212 : N 1 (0, 2, 1, 2) = 0 := by
-  show N (0 + 1) (0, 2, 1, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0212]
   norm_num [b0_s0202, b0_s0211, b0_s0212]
 
 theorem b1_s0220 : N 1 (0, 2, 2, 0) = 0 := by
-  show N (0 + 1) (0, 2, 2, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0220]
   norm_num [b0_s0210, b0_s0220]
 
 theorem b1_s0221 : N 1 (0, 2, 2, 1) = 0 := by
-  show N (0 + 1) (0, 2, 2, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0221]
   norm_num [b0_s0211, b0_s0220, b0_s0221]
 
 theorem b1_s0222 : N 1 (0, 2, 2, 2) = 0 := by
-  show N (0 + 1) (0, 2, 2, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s0222]
   norm_num [b0_s0212, b0_s0221, b0_s0222]
 
-theorem b1_s1000 : N 1 (1, 0, 0, 0) = 1 := by
-  show N (0 + 1) (1, 0, 0, 0) = 1
-  rw [tr_s1000]
-  norm_num [b0_s0000]
+theorem b1_s1000 : N 1 (1, 0, 0, 0) = 1 := (tr_s1000 0).trans b0_s0000
 
-theorem b1_s1001 : N 1 (1, 0, 0, 1) = 0 := by
-  show N (0 + 1) (1, 0, 0, 1) = 0
-  rw [tr_s1001]
-  norm_num [b0_s0001]
+theorem b1_s1001 : N 1 (1, 0, 0, 1) = 0 := (tr_s1001 0).trans b0_s0001
 
-theorem b1_s1002 : N 1 (1, 0, 0, 2) = 0 := by
-  show N (0 + 1) (1, 0, 0, 2) = 0
-  rw [tr_s1002]
-  norm_num [b0_s0002]
+theorem b1_s1002 : N 1 (1, 0, 0, 2) = 0 := (tr_s1002 0).trans b0_s0002
 
-theorem b1_s1010 : N 1 (1, 0, 1, 0) = 0 := by
-  show N (0 + 1) (1, 0, 1, 0) = 0
-  rw [tr_s1010]
-  norm_num [b0_s0010]
+theorem b1_s1010 : N 1 (1, 0, 1, 0) = 0 := (tr_s1010 0).trans b0_s0010
 
 theorem b1_s1011 : N 1 (1, 0, 1, 1) = 0 := by
-  show N (0 + 1) (1, 0, 1, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1011]
   norm_num [b0_s0011, b0_s1010]
 
 theorem b1_s1012 : N 1 (1, 0, 1, 2) = 0 := by
-  show N (0 + 1) (1, 0, 1, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1012]
   norm_num [b0_s0012, b0_s1011, b0_s1012]
 
-theorem b1_s1020 : N 1 (1, 0, 2, 0) = 0 := by
-  show N (0 + 1) (1, 0, 2, 0) = 0
-  rw [tr_s1020]
-  norm_num [b0_s0020]
+theorem b1_s1020 : N 1 (1, 0, 2, 0) = 0 := (tr_s1020 0).trans b0_s0020
 
 theorem b1_s1021 : N 1 (1, 0, 2, 1) = 0 := by
-  show N (0 + 1) (1, 0, 2, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1021]
   norm_num [b0_s0021, b0_s1020]
 
 theorem b1_s1022 : N 1 (1, 0, 2, 2) = 0 := by
-  show N (0 + 1) (1, 0, 2, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1022]
   norm_num [b0_s0022, b0_s1021, b0_s1022]
 
 theorem b1_s1100 : N 1 (1, 1, 0, 0) = 0 := by
-  show N (0 + 1) (1, 1, 0, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1100]
   norm_num [b0_s0100, b0_s1000]
 
 theorem b1_s1101 : N 1 (1, 1, 0, 1) = 0 := by
-  show N (0 + 1) (1, 1, 0, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1101]
   norm_num [b0_s0101, b0_s1001]
 
 theorem b1_s1102 : N 1 (1, 1, 0, 2) = 0 := by
-  show N (0 + 1) (1, 1, 0, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1102]
   norm_num [b0_s0102, b0_s1002]
 
 theorem b1_s1110 : N 1 (1, 1, 1, 0) = 0 := by
-  show N (0 + 1) (1, 1, 1, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1110]
   norm_num [b0_s0110, b0_s1010, b0_s1100]
 
 theorem b1_s1111 : N 1 (1, 1, 1, 1) = 0 := by
-  show N (0 + 1) (1, 1, 1, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1111]
   norm_num [b0_s0111, b0_s1011, b0_s1101, b0_s1110]
 
 theorem b1_s1112 : N 1 (1, 1, 1, 2) = 0 := by
-  show N (0 + 1) (1, 1, 1, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1112]
   norm_num [b0_s0112, b0_s1012, b0_s1102, b0_s1111, b0_s1112]
 
 theorem b1_s1120 : N 1 (1, 1, 2, 0) = 0 := by
-  show N (0 + 1) (1, 1, 2, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1120]
   norm_num [b0_s0120, b0_s1020, b0_s1110, b0_s1120]
 
 theorem b1_s1121 : N 1 (1, 1, 2, 1) = 0 := by
-  show N (0 + 1) (1, 1, 2, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1121]
   norm_num [b0_s0121, b0_s1021, b0_s1111, b0_s1120, b0_s1121]
 
 theorem b1_s1122 : N 1 (1, 1, 2, 2) = 0 := by
-  show N (0 + 1) (1, 1, 2, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1122]
   norm_num [b0_s0122, b0_s1022, b0_s1112, b0_s1121, b0_s1122]
 
 theorem b1_s1200 : N 1 (1, 2, 0, 0) = 0 := by
-  show N (0 + 1) (1, 2, 0, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1200]
   norm_num [b0_s0200, b0_s1100, b0_s1200]
 
 theorem b1_s1201 : N 1 (1, 2, 0, 1) = 0 := by
-  show N (0 + 1) (1, 2, 0, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1201]
   norm_num [b0_s0201, b0_s1101, b0_s1201]
 
 theorem b1_s1202 : N 1 (1, 2, 0, 2) = 0 := by
-  show N (0 + 1) (1, 2, 0, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1202]
   norm_num [b0_s0202, b0_s1102, b0_s1202]
 
 theorem b1_s1210 : N 1 (1, 2, 1, 0) = 0 := by
-  show N (0 + 1) (1, 2, 1, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1210]
   norm_num [b0_s0210, b0_s1110, b0_s1200, b0_s1210]
 
 theorem b1_s1211 : N 1 (1, 2, 1, 1) = 0 := by
-  show N (0 + 1) (1, 2, 1, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1211]
   norm_num [b0_s0211, b0_s1111, b0_s1201, b0_s1210, b0_s1211]
 
 theorem b1_s1212 : N 1 (1, 2, 1, 2) = 0 := by
-  show N (0 + 1) (1, 2, 1, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1212]
   norm_num [b0_s0212, b0_s1112, b0_s1202, b0_s1211, b0_s1212]
 
 theorem b1_s1220 : N 1 (1, 2, 2, 0) = 0 := by
-  show N (0 + 1) (1, 2, 2, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1220]
   norm_num [b0_s0220, b0_s1120, b0_s1210, b0_s1220]
 
 theorem b1_s1221 : N 1 (1, 2, 2, 1) = 0 := by
-  show N (0 + 1) (1, 2, 2, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1221]
   norm_num [b0_s0221, b0_s1121, b0_s1211, b0_s1220, b0_s1221]
 
 theorem b1_s1222 : N 1 (1, 2, 2, 2) = 0 := by
-  show N (0 + 1) (1, 2, 2, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s1222]
   norm_num [b0_s0222, b0_s1122, b0_s1212, b0_s1221, b0_s1222]
 
 theorem b1_s2000 : N 1 (2, 0, 0, 0) = 0 := by
-  show N (0 + 1) (2, 0, 0, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2000]
   norm_num [b0_s1000, b0_s2000]
 
 theorem b1_s2001 : N 1 (2, 0, 0, 1) = 0 := by
-  show N (0 + 1) (2, 0, 0, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2001]
   norm_num [b0_s1001, b0_s2001]
 
 theorem b1_s2002 : N 1 (2, 0, 0, 2) = 0 := by
-  show N (0 + 1) (2, 0, 0, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2002]
   norm_num [b0_s1002, b0_s2002]
 
 theorem b1_s2010 : N 1 (2, 0, 1, 0) = 0 := by
-  show N (0 + 1) (2, 0, 1, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2010]
   norm_num [b0_s1010, b0_s2010]
 
 theorem b1_s2011 : N 1 (2, 0, 1, 1) = 0 := by
-  show N (0 + 1) (2, 0, 1, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2011]
   norm_num [b0_s1011, b0_s2010, b0_s2011]
 
 theorem b1_s2012 : N 1 (2, 0, 1, 2) = 0 := by
-  show N (0 + 1) (2, 0, 1, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2012]
   norm_num [b0_s1012, b0_s2011, b0_s2012]
 
 theorem b1_s2020 : N 1 (2, 0, 2, 0) = 0 := by
-  show N (0 + 1) (2, 0, 2, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2020]
   norm_num [b0_s1020, b0_s2020]
 
 theorem b1_s2021 : N 1 (2, 0, 2, 1) = 0 := by
-  show N (0 + 1) (2, 0, 2, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2021]
   norm_num [b0_s1021, b0_s2020, b0_s2021]
 
 theorem b1_s2022 : N 1 (2, 0, 2, 2) = 0 := by
-  show N (0 + 1) (2, 0, 2, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2022]
   norm_num [b0_s1022, b0_s2021, b0_s2022]
 
 theorem b1_s2100 : N 1 (2, 1, 0, 0) = 0 := by
-  show N (0 + 1) (2, 1, 0, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2100]
   norm_num [b0_s1100, b0_s2000, b0_s2100]
 
 theorem b1_s2101 : N 1 (2, 1, 0, 1) = 0 := by
-  show N (0 + 1) (2, 1, 0, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2101]
   norm_num [b0_s1101, b0_s2001, b0_s2101]
 
 theorem b1_s2102 : N 1 (2, 1, 0, 2) = 0 := by
-  show N (0 + 1) (2, 1, 0, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2102]
   norm_num [b0_s1102, b0_s2002, b0_s2102]
 
 theorem b1_s2110 : N 1 (2, 1, 1, 0) = 0 := by
-  show N (0 + 1) (2, 1, 1, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2110]
   norm_num [b0_s1110, b0_s2010, b0_s2100, b0_s2110]
 
 theorem b1_s2111 : N 1 (2, 1, 1, 1) = 0 := by
-  show N (0 + 1) (2, 1, 1, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2111]
   norm_num [b0_s1111, b0_s2011, b0_s2101, b0_s2110, b0_s2111]
 
 theorem b1_s2112 : N 1 (2, 1, 1, 2) = 0 := by
-  show N (0 + 1) (2, 1, 1, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2112]
   norm_num [b0_s1112, b0_s2012, b0_s2102, b0_s2111, b0_s2112]
 
 theorem b1_s2120 : N 1 (2, 1, 2, 0) = 0 := by
-  show N (0 + 1) (2, 1, 2, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2120]
   norm_num [b0_s1120, b0_s2020, b0_s2110, b0_s2120]
 
 theorem b1_s2121 : N 1 (2, 1, 2, 1) = 0 := by
-  show N (0 + 1) (2, 1, 2, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2121]
   norm_num [b0_s1121, b0_s2021, b0_s2111, b0_s2120, b0_s2121]
 
 theorem b1_s2122 : N 1 (2, 1, 2, 2) = 0 := by
-  show N (0 + 1) (2, 1, 2, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2122]
   norm_num [b0_s1122, b0_s2022, b0_s2112, b0_s2121, b0_s2122]
 
 theorem b1_s2200 : N 1 (2, 2, 0, 0) = 0 := by
-  show N (0 + 1) (2, 2, 0, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2200]
   norm_num [b0_s1200, b0_s2100, b0_s2200]
 
 theorem b1_s2201 : N 1 (2, 2, 0, 1) = 0 := by
-  show N (0 + 1) (2, 2, 0, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2201]
   norm_num [b0_s1201, b0_s2101, b0_s2201]
 
 theorem b1_s2202 : N 1 (2, 2, 0, 2) = 0 := by
-  show N (0 + 1) (2, 2, 0, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2202]
   norm_num [b0_s1202, b0_s2102, b0_s2202]
 
 theorem b1_s2210 : N 1 (2, 2, 1, 0) = 0 := by
-  show N (0 + 1) (2, 2, 1, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2210]
   norm_num [b0_s1210, b0_s2110, b0_s2200, b0_s2210]
 
 theorem b1_s2211 : N 1 (2, 2, 1, 1) = 0 := by
-  show N (0 + 1) (2, 2, 1, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2211]
   norm_num [b0_s1211, b0_s2111, b0_s2201, b0_s2210, b0_s2211]
 
 theorem b1_s2212 : N 1 (2, 2, 1, 2) = 0 := by
-  show N (0 + 1) (2, 2, 1, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2212]
   norm_num [b0_s1212, b0_s2112, b0_s2202, b0_s2211, b0_s2212]
 
 theorem b1_s2220 : N 1 (2, 2, 2, 0) = 0 := by
-  show N (0 + 1) (2, 2, 2, 0) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2220]
   norm_num [b0_s1220, b0_s2120, b0_s2210, b0_s2220]
 
 theorem b1_s2221 : N 1 (2, 2, 2, 1) = 0 := by
-  show N (0 + 1) (2, 2, 2, 1) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2221]
   norm_num [b0_s1221, b0_s2121, b0_s2211, b0_s2220, b0_s2221]
 
 theorem b1_s2222 : N 1 (2, 2, 2, 2) = 0 := by
-  show N (0 + 1) (2, 2, 2, 2) = 0
+  show N (0 + 1) _ = _
   rw [tr_s2222]
   norm_num [b0_s1222, b0_s2122, b0_s2212, b0_s2221, b0_s2222]
 
@@ -1170,25 +1143,19 @@ theorem b2_s0002 : N 2 (0, 0, 0, 2) = 0 := tr_s0002 1
 
 theorem b2_s0010 : N 2 (0, 0, 1, 0) = 0 := tr_s0010 1
 
-theorem b2_s0011 : N 2 (0, 0, 1, 1) = 0 := by
-  show N (1 + 1) (0, 0, 1, 1) = 0
-  rw [tr_s0011]
-  norm_num [b1_s0010]
+theorem b2_s0011 : N 2 (0, 0, 1, 1) = 0 := (tr_s0011 1).trans b1_s0010
 
 theorem b2_s0012 : N 2 (0, 0, 1, 2) = 0 := by
-  show N (1 + 1) (0, 0, 1, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0012]
   norm_num [b1_s0011, b1_s0012]
 
 theorem b2_s0020 : N 2 (0, 0, 2, 0) = 0 := tr_s0020 1
 
-theorem b2_s0021 : N 2 (0, 0, 2, 1) = 0 := by
-  show N (1 + 1) (0, 0, 2, 1) = 0
-  rw [tr_s0021]
-  norm_num [b1_s0020]
+theorem b2_s0021 : N 2 (0, 0, 2, 1) = 0 := (tr_s0021 1).trans b1_s0020
 
 theorem b2_s0022 : N 2 (0, 0, 2, 2) = 0 := by
-  show N (1 + 1) (0, 0, 2, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0022]
   norm_num [b1_s0021, b1_s0022]
 
@@ -1198,33 +1165,30 @@ theorem b2_s0101 : N 2 (0, 1, 0, 1) = 0 := tr_s0101 1
 
 theorem b2_s0102 : N 2 (0, 1, 0, 2) = 0 := tr_s0102 1
 
-theorem b2_s0110 : N 2 (0, 1, 1, 0) = 0 := by
-  show N (1 + 1) (0, 1, 1, 0) = 0
-  rw [tr_s0110]
-  norm_num [b1_s0100]
+theorem b2_s0110 : N 2 (0, 1, 1, 0) = 0 := (tr_s0110 1).trans b1_s0100
 
 theorem b2_s0111 : N 2 (0, 1, 1, 1) = 0 := by
-  show N (1 + 1) (0, 1, 1, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0111]
   norm_num [b1_s0101, b1_s0110]
 
 theorem b2_s0112 : N 2 (0, 1, 1, 2) = 0 := by
-  show N (1 + 1) (0, 1, 1, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0112]
   norm_num [b1_s0102, b1_s0111, b1_s0112]
 
 theorem b2_s0120 : N 2 (0, 1, 2, 0) = 0 := by
-  show N (1 + 1) (0, 1, 2, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0120]
   norm_num [b1_s0110, b1_s0120]
 
 theorem b2_s0121 : N 2 (0, 1, 2, 1) = 0 := by
-  show N (1 + 1) (0, 1, 2, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0121]
   norm_num [b1_s0111, b1_s0120, b1_s0121]
 
 theorem b2_s0122 : N 2 (0, 1, 2, 2) = 0 := by
-  show N (1 + 1) (0, 1, 2, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0122]
   norm_num [b1_s0112, b1_s0121, b1_s0122]
 
@@ -1234,303 +1198,285 @@ theorem b2_s0201 : N 2 (0, 2, 0, 1) = 0 := tr_s0201 1
 
 theorem b2_s0202 : N 2 (0, 2, 0, 2) = 0 := tr_s0202 1
 
-theorem b2_s0210 : N 2 (0, 2, 1, 0) = 0 := by
-  show N (1 + 1) (0, 2, 1, 0) = 0
-  rw [tr_s0210]
-  norm_num [b1_s0200]
+theorem b2_s0210 : N 2 (0, 2, 1, 0) = 0 := (tr_s0210 1).trans b1_s0200
 
 theorem b2_s0211 : N 2 (0, 2, 1, 1) = 0 := by
-  show N (1 + 1) (0, 2, 1, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0211]
   norm_num [b1_s0201, b1_s0210]
 
 theorem b2_s0212 : N 2 (0, 2, 1, 2) = 0 := by
-  show N (1 + 1) (0, 2, 1, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0212]
   norm_num [b1_s0202, b1_s0211, b1_s0212]
 
 theorem b2_s0220 : N 2 (0, 2, 2, 0) = 0 := by
-  show N (1 + 1) (0, 2, 2, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0220]
   norm_num [b1_s0210, b1_s0220]
 
 theorem b2_s0221 : N 2 (0, 2, 2, 1) = 0 := by
-  show N (1 + 1) (0, 2, 2, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0221]
   norm_num [b1_s0211, b1_s0220, b1_s0221]
 
 theorem b2_s0222 : N 2 (0, 2, 2, 2) = 0 := by
-  show N (1 + 1) (0, 2, 2, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s0222]
   norm_num [b1_s0212, b1_s0221, b1_s0222]
 
-theorem b2_s1000 : N 2 (1, 0, 0, 0) = 0 := by
-  show N (1 + 1) (1, 0, 0, 0) = 0
-  rw [tr_s1000]
-  norm_num [b1_s0000]
+theorem b2_s1000 : N 2 (1, 0, 0, 0) = 0 := (tr_s1000 1).trans b1_s0000
 
-theorem b2_s1001 : N 2 (1, 0, 0, 1) = 0 := by
-  show N (1 + 1) (1, 0, 0, 1) = 0
-  rw [tr_s1001]
-  norm_num [b1_s0001]
+theorem b2_s1001 : N 2 (1, 0, 0, 1) = 0 := (tr_s1001 1).trans b1_s0001
 
-theorem b2_s1002 : N 2 (1, 0, 0, 2) = 0 := by
-  show N (1 + 1) (1, 0, 0, 2) = 0
-  rw [tr_s1002]
-  norm_num [b1_s0002]
+theorem b2_s1002 : N 2 (1, 0, 0, 2) = 0 := (tr_s1002 1).trans b1_s0002
 
-theorem b2_s1010 : N 2 (1, 0, 1, 0) = 0 := by
-  show N (1 + 1) (1, 0, 1, 0) = 0
-  rw [tr_s1010]
-  norm_num [b1_s0010]
+theorem b2_s1010 : N 2 (1, 0, 1, 0) = 0 := (tr_s1010 1).trans b1_s0010
 
 theorem b2_s1011 : N 2 (1, 0, 1, 1) = 0 := by
-  show N (1 + 1) (1, 0, 1, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1011]
   norm_num [b1_s0011, b1_s1010]
 
 theorem b2_s1012 : N 2 (1, 0, 1, 2) = 0 := by
-  show N (1 + 1) (1, 0, 1, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1012]
   norm_num [b1_s0012, b1_s1011, b1_s1012]
 
-theorem b2_s1020 : N 2 (1, 0, 2, 0) = 0 := by
-  show N (1 + 1) (1, 0, 2, 0) = 0
-  rw [tr_s1020]
-  norm_num [b1_s0020]
+theorem b2_s1020 : N 2 (1, 0, 2, 0) = 0 := (tr_s1020 1).trans b1_s0020
 
 theorem b2_s1021 : N 2 (1, 0, 2, 1) = 0 := by
-  show N (1 + 1) (1, 0, 2, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1021]
   norm_num [b1_s0021, b1_s1020]
 
 theorem b2_s1022 : N 2 (1, 0, 2, 2) = 0 := by
-  show N (1 + 1) (1, 0, 2, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1022]
   norm_num [b1_s0022, b1_s1021, b1_s1022]
 
 theorem b2_s1100 : N 2 (1, 1, 0, 0) = 1 := by
-  show N (1 + 1) (1, 1, 0, 0) = 1
+  show N (1 + 1) _ = _
   rw [tr_s1100]
   norm_num [b1_s0100, b1_s1000]
 
 theorem b2_s1101 : N 2 (1, 1, 0, 1) = 0 := by
-  show N (1 + 1) (1, 1, 0, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1101]
   norm_num [b1_s0101, b1_s1001]
 
 theorem b2_s1102 : N 2 (1, 1, 0, 2) = 0 := by
-  show N (1 + 1) (1, 1, 0, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1102]
   norm_num [b1_s0102, b1_s1002]
 
 theorem b2_s1110 : N 2 (1, 1, 1, 0) = 0 := by
-  show N (1 + 1) (1, 1, 1, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1110]
   norm_num [b1_s0110, b1_s1010, b1_s1100]
 
 theorem b2_s1111 : N 2 (1, 1, 1, 1) = 0 := by
-  show N (1 + 1) (1, 1, 1, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1111]
   norm_num [b1_s0111, b1_s1011, b1_s1101, b1_s1110]
 
 theorem b2_s1112 : N 2 (1, 1, 1, 2) = 0 := by
-  show N (1 + 1) (1, 1, 1, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1112]
   norm_num [b1_s0112, b1_s1012, b1_s1102, b1_s1111, b1_s1112]
 
 theorem b2_s1120 : N 2 (1, 1, 2, 0) = 0 := by
-  show N (1 + 1) (1, 1, 2, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1120]
   norm_num [b1_s0120, b1_s1020, b1_s1110, b1_s1120]
 
 theorem b2_s1121 : N 2 (1, 1, 2, 1) = 0 := by
-  show N (1 + 1) (1, 1, 2, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1121]
   norm_num [b1_s0121, b1_s1021, b1_s1111, b1_s1120, b1_s1121]
 
 theorem b2_s1122 : N 2 (1, 1, 2, 2) = 0 := by
-  show N (1 + 1) (1, 1, 2, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1122]
   norm_num [b1_s0122, b1_s1022, b1_s1112, b1_s1121, b1_s1122]
 
 theorem b2_s1200 : N 2 (1, 2, 0, 0) = 0 := by
-  show N (1 + 1) (1, 2, 0, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1200]
   norm_num [b1_s0200, b1_s1100, b1_s1200]
 
 theorem b2_s1201 : N 2 (1, 2, 0, 1) = 0 := by
-  show N (1 + 1) (1, 2, 0, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1201]
   norm_num [b1_s0201, b1_s1101, b1_s1201]
 
 theorem b2_s1202 : N 2 (1, 2, 0, 2) = 0 := by
-  show N (1 + 1) (1, 2, 0, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1202]
   norm_num [b1_s0202, b1_s1102, b1_s1202]
 
 theorem b2_s1210 : N 2 (1, 2, 1, 0) = 0 := by
-  show N (1 + 1) (1, 2, 1, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1210]
   norm_num [b1_s0210, b1_s1110, b1_s1200, b1_s1210]
 
 theorem b2_s1211 : N 2 (1, 2, 1, 1) = 0 := by
-  show N (1 + 1) (1, 2, 1, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1211]
   norm_num [b1_s0211, b1_s1111, b1_s1201, b1_s1210, b1_s1211]
 
 theorem b2_s1212 : N 2 (1, 2, 1, 2) = 0 := by
-  show N (1 + 1) (1, 2, 1, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1212]
   norm_num [b1_s0212, b1_s1112, b1_s1202, b1_s1211, b1_s1212]
 
 theorem b2_s1220 : N 2 (1, 2, 2, 0) = 0 := by
-  show N (1 + 1) (1, 2, 2, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1220]
   norm_num [b1_s0220, b1_s1120, b1_s1210, b1_s1220]
 
 theorem b2_s1221 : N 2 (1, 2, 2, 1) = 0 := by
-  show N (1 + 1) (1, 2, 2, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1221]
   norm_num [b1_s0221, b1_s1121, b1_s1211, b1_s1220, b1_s1221]
 
 theorem b2_s1222 : N 2 (1, 2, 2, 2) = 0 := by
-  show N (1 + 1) (1, 2, 2, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s1222]
   norm_num [b1_s0222, b1_s1122, b1_s1212, b1_s1221, b1_s1222]
 
 theorem b2_s2000 : N 2 (2, 0, 0, 0) = 1 := by
-  show N (1 + 1) (2, 0, 0, 0) = 1
+  show N (1 + 1) _ = _
   rw [tr_s2000]
   norm_num [b1_s1000, b1_s2000]
 
 theorem b2_s2001 : N 2 (2, 0, 0, 1) = 0 := by
-  show N (1 + 1) (2, 0, 0, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2001]
   norm_num [b1_s1001, b1_s2001]
 
 theorem b2_s2002 : N 2 (2, 0, 0, 2) = 0 := by
-  show N (1 + 1) (2, 0, 0, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2002]
   norm_num [b1_s1002, b1_s2002]
 
 theorem b2_s2010 : N 2 (2, 0, 1, 0) = 0 := by
-  show N (1 + 1) (2, 0, 1, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2010]
   norm_num [b1_s1010, b1_s2010]
 
 theorem b2_s2011 : N 2 (2, 0, 1, 1) = 0 := by
-  show N (1 + 1) (2, 0, 1, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2011]
   norm_num [b1_s1011, b1_s2010, b1_s2011]
 
 theorem b2_s2012 : N 2 (2, 0, 1, 2) = 0 := by
-  show N (1 + 1) (2, 0, 1, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2012]
   norm_num [b1_s1012, b1_s2011, b1_s2012]
 
 theorem b2_s2020 : N 2 (2, 0, 2, 0) = 0 := by
-  show N (1 + 1) (2, 0, 2, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2020]
   norm_num [b1_s1020, b1_s2020]
 
 theorem b2_s2021 : N 2 (2, 0, 2, 1) = 0 := by
-  show N (1 + 1) (2, 0, 2, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2021]
   norm_num [b1_s1021, b1_s2020, b1_s2021]
 
 theorem b2_s2022 : N 2 (2, 0, 2, 2) = 0 := by
-  show N (1 + 1) (2, 0, 2, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2022]
   norm_num [b1_s1022, b1_s2021, b1_s2022]
 
 theorem b2_s2100 : N 2 (2, 1, 0, 0) = 0 := by
-  show N (1 + 1) (2, 1, 0, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2100]
   norm_num [b1_s1100, b1_s2000, b1_s2100]
 
 theorem b2_s2101 : N 2 (2, 1, 0, 1) = 0 := by
-  show N (1 + 1) (2, 1, 0, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2101]
   norm_num [b1_s1101, b1_s2001, b1_s2101]
 
 theorem b2_s2102 : N 2 (2, 1, 0, 2) = 0 := by
-  show N (1 + 1) (2, 1, 0, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2102]
   norm_num [b1_s1102, b1_s2002, b1_s2102]
 
 theorem b2_s2110 : N 2 (2, 1, 1, 0) = 0 := by
-  show N (1 + 1) (2, 1, 1, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2110]
   norm_num [b1_s1110, b1_s2010, b1_s2100, b1_s2110]
 
 theorem b2_s2111 : N 2 (2, 1, 1, 1) = 0 := by
-  show N (1 + 1) (2, 1, 1, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2111]
   norm_num [b1_s1111, b1_s2011, b1_s2101, b1_s2110, b1_s2111]
 
 theorem b2_s2112 : N 2 (2, 1, 1, 2) = 0 := by
-  show N (1 + 1) (2, 1, 1, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2112]
   norm_num [b1_s1112, b1_s2012, b1_s2102, b1_s2111, b1_s2112]
 
 theorem b2_s2120 : N 2 (2, 1, 2, 0) = 0 := by
-  show N (1 + 1) (2, 1, 2, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2120]
   norm_num [b1_s1120, b1_s2020, b1_s2110, b1_s2120]
 
 theorem b2_s2121 : N 2 (2, 1, 2, 1) = 0 := by
-  show N (1 + 1) (2, 1, 2, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2121]
   norm_num [b1_s1121, b1_s2021, b1_s2111, b1_s2120, b1_s2121]
 
 theorem b2_s2122 : N 2 (2, 1, 2, 2) = 0 := by
-  show N (1 + 1) (2, 1, 2, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2122]
   norm_num [b1_s1122, b1_s2022, b1_s2112, b1_s2121, b1_s2122]
 
 theorem b2_s2200 : N 2 (2, 2, 0, 0) = 0 := by
-  show N (1 + 1) (2, 2, 0, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2200]
   norm_num [b1_s1200, b1_s2100, b1_s2200]
 
 theorem b2_s2201 : N 2 (2, 2, 0, 1) = 0 := by
-  show N (1 + 1) (2, 2, 0, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2201]
   norm_num [b1_s1201, b1_s2101, b1_s2201]
 
 theorem b2_s2202 : N 2 (2, 2, 0, 2) = 0 := by
-  show N (1 + 1) (2, 2, 0, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2202]
   norm_num [b1_s1202, b1_s2102, b1_s2202]
 
 theorem b2_s2210 : N 2 (2, 2, 1, 0) = 0 := by
-  show N (1 + 1) (2, 2, 1, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2210]
   norm_num [b1_s1210, b1_s2110, b1_s2200, b1_s2210]
 
 theorem b2_s2211 : N 2 (2, 2, 1, 1) = 0 := by
-  show N (1 + 1) (2, 2, 1, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2211]
   norm_num [b1_s1211, b1_s2111, b1_s2201, b1_s2210, b1_s2211]
 
 theorem b2_s2212 : N 2 (2, 2, 1, 2) = 0 := by
-  show N (1 + 1) (2, 2, 1, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2212]
   norm_num [b1_s1212, b1_s2112, b1_s2202, b1_s2211, b1_s2212]
 
 theorem b2_s2220 : N 2 (2, 2, 2, 0) = 0 := by
-  show N (1 + 1) (2, 2, 2, 0) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2220]
   norm_num [b1_s1220, b1_s2120, b1_s2210, b1_s2220]
 
 theorem b2_s2221 : N 2 (2, 2, 2, 1) = 0 := by
-  show N (1 + 1) (2, 2, 2, 1) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2221]
   norm_num [b1_s1221, b1_s2121, b1_s2211, b1_s2220, b1_s2221]
 
 theorem b2_s2222 : N 2 (2, 2, 2, 2) = 0 := by
-  show N (1 + 1) (2, 2, 2, 2) = 0
+  show N (1 + 1) _ = _
   rw [tr_s2222]
   norm_num [b1_s1222, b1_s2122, b1_s2212, b1_s2221, b1_s2222]
 
@@ -1542,25 +1488,19 @@ theorem b3_s0002 : N 3 (0, 0, 0, 2) = 0 := tr_s0002 2
 
 theorem b3_s0010 : N 3 (0, 0, 1, 0) = 0 := tr_s0010 2
 
-theorem b3_s0011 : N 3 (0, 0, 1, 1) = 0 := by
-  show N (2 + 1) (0, 0, 1, 1) = 0
-  rw [tr_s0011]
-  norm_num [b2_s0010]
+theorem b3_s0011 : N 3 (0, 0, 1, 1) = 0 := (tr_s0011 2).trans b2_s0010
 
 theorem b3_s0012 : N 3 (0, 0, 1, 2) = 0 := by
-  show N (2 + 1) (0, 0, 1, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0012]
   norm_num [b2_s0011, b2_s0012]
 
 theorem b3_s0020 : N 3 (0, 0, 2, 0) = 0 := tr_s0020 2
 
-theorem b3_s0021 : N 3 (0, 0, 2, 1) = 0 := by
-  show N (2 + 1) (0, 0, 2, 1) = 0
-  rw [tr_s0021]
-  norm_num [b2_s0020]
+theorem b3_s0021 : N 3 (0, 0, 2, 1) = 0 := (tr_s0021 2).trans b2_s0020
 
 theorem b3_s0022 : N 3 (0, 0, 2, 2) = 0 := by
-  show N (2 + 1) (0, 0, 2, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0022]
   norm_num [b2_s0021, b2_s0022]
 
@@ -1570,33 +1510,30 @@ theorem b3_s0101 : N 3 (0, 1, 0, 1) = 0 := tr_s0101 2
 
 theorem b3_s0102 : N 3 (0, 1, 0, 2) = 0 := tr_s0102 2
 
-theorem b3_s0110 : N 3 (0, 1, 1, 0) = 0 := by
-  show N (2 + 1) (0, 1, 1, 0) = 0
-  rw [tr_s0110]
-  norm_num [b2_s0100]
+theorem b3_s0110 : N 3 (0, 1, 1, 0) = 0 := (tr_s0110 2).trans b2_s0100
 
 theorem b3_s0111 : N 3 (0, 1, 1, 1) = 0 := by
-  show N (2 + 1) (0, 1, 1, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0111]
   norm_num [b2_s0101, b2_s0110]
 
 theorem b3_s0112 : N 3 (0, 1, 1, 2) = 0 := by
-  show N (2 + 1) (0, 1, 1, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0112]
   norm_num [b2_s0102, b2_s0111, b2_s0112]
 
 theorem b3_s0120 : N 3 (0, 1, 2, 0) = 0 := by
-  show N (2 + 1) (0, 1, 2, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0120]
   norm_num [b2_s0110, b2_s0120]
 
 theorem b3_s0121 : N 3 (0, 1, 2, 1) = 0 := by
-  show N (2 + 1) (0, 1, 2, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0121]
   norm_num [b2_s0111, b2_s0120, b2_s0121]
 
 theorem b3_s0122 : N 3 (0, 1, 2, 2) = 0 := by
-  show N (2 + 1) (0, 1, 2, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0122]
   norm_num [b2_s0112, b2_s0121, b2_s0122]
 
@@ -1606,303 +1543,285 @@ theorem b3_s0201 : N 3 (0, 2, 0, 1) = 0 := tr_s0201 2
 
 theorem b3_s0202 : N 3 (0, 2, 0, 2) = 0 := tr_s0202 2
 
-theorem b3_s0210 : N 3 (0, 2, 1, 0) = 0 := by
-  show N (2 + 1) (0, 2, 1, 0) = 0
-  rw [tr_s0210]
-  norm_num [b2_s0200]
+theorem b3_s0210 : N 3 (0, 2, 1, 0) = 0 := (tr_s0210 2).trans b2_s0200
 
 theorem b3_s0211 : N 3 (0, 2, 1, 1) = 0 := by
-  show N (2 + 1) (0, 2, 1, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0211]
   norm_num [b2_s0201, b2_s0210]
 
 theorem b3_s0212 : N 3 (0, 2, 1, 2) = 0 := by
-  show N (2 + 1) (0, 2, 1, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0212]
   norm_num [b2_s0202, b2_s0211, b2_s0212]
 
 theorem b3_s0220 : N 3 (0, 2, 2, 0) = 0 := by
-  show N (2 + 1) (0, 2, 2, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0220]
   norm_num [b2_s0210, b2_s0220]
 
 theorem b3_s0221 : N 3 (0, 2, 2, 1) = 0 := by
-  show N (2 + 1) (0, 2, 2, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0221]
   norm_num [b2_s0211, b2_s0220, b2_s0221]
 
 theorem b3_s0222 : N 3 (0, 2, 2, 2) = 0 := by
-  show N (2 + 1) (0, 2, 2, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s0222]
   norm_num [b2_s0212, b2_s0221, b2_s0222]
 
-theorem b3_s1000 : N 3 (1, 0, 0, 0) = 0 := by
-  show N (2 + 1) (1, 0, 0, 0) = 0
-  rw [tr_s1000]
-  norm_num [b2_s0000]
+theorem b3_s1000 : N 3 (1, 0, 0, 0) = 0 := (tr_s1000 2).trans b2_s0000
 
-theorem b3_s1001 : N 3 (1, 0, 0, 1) = 0 := by
-  show N (2 + 1) (1, 0, 0, 1) = 0
-  rw [tr_s1001]
-  norm_num [b2_s0001]
+theorem b3_s1001 : N 3 (1, 0, 0, 1) = 0 := (tr_s1001 2).trans b2_s0001
 
-theorem b3_s1002 : N 3 (1, 0, 0, 2) = 0 := by
-  show N (2 + 1) (1, 0, 0, 2) = 0
-  rw [tr_s1002]
-  norm_num [b2_s0002]
+theorem b3_s1002 : N 3 (1, 0, 0, 2) = 0 := (tr_s1002 2).trans b2_s0002
 
-theorem b3_s1010 : N 3 (1, 0, 1, 0) = 0 := by
-  show N (2 + 1) (1, 0, 1, 0) = 0
-  rw [tr_s1010]
-  norm_num [b2_s0010]
+theorem b3_s1010 : N 3 (1, 0, 1, 0) = 0 := (tr_s1010 2).trans b2_s0010
 
 theorem b3_s1011 : N 3 (1, 0, 1, 1) = 0 := by
-  show N (2 + 1) (1, 0, 1, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1011]
   norm_num [b2_s0011, b2_s1010]
 
 theorem b3_s1012 : N 3 (1, 0, 1, 2) = 0 := by
-  show N (2 + 1) (1, 0, 1, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1012]
   norm_num [b2_s0012, b2_s1011, b2_s1012]
 
-theorem b3_s1020 : N 3 (1, 0, 2, 0) = 0 := by
-  show N (2 + 1) (1, 0, 2, 0) = 0
-  rw [tr_s1020]
-  norm_num [b2_s0020]
+theorem b3_s1020 : N 3 (1, 0, 2, 0) = 0 := (tr_s1020 2).trans b2_s0020
 
 theorem b3_s1021 : N 3 (1, 0, 2, 1) = 0 := by
-  show N (2 + 1) (1, 0, 2, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1021]
   norm_num [b2_s0021, b2_s1020]
 
 theorem b3_s1022 : N 3 (1, 0, 2, 2) = 0 := by
-  show N (2 + 1) (1, 0, 2, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1022]
   norm_num [b2_s0022, b2_s1021, b2_s1022]
 
 theorem b3_s1100 : N 3 (1, 1, 0, 0) = 0 := by
-  show N (2 + 1) (1, 1, 0, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1100]
   norm_num [b2_s0100, b2_s1000]
 
 theorem b3_s1101 : N 3 (1, 1, 0, 1) = 0 := by
-  show N (2 + 1) (1, 1, 0, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1101]
   norm_num [b2_s0101, b2_s1001]
 
 theorem b3_s1102 : N 3 (1, 1, 0, 2) = 0 := by
-  show N (2 + 1) (1, 1, 0, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1102]
   norm_num [b2_s0102, b2_s1002]
 
 theorem b3_s1110 : N 3 (1, 1, 1, 0) = 1 := by
-  show N (2 + 1) (1, 1, 1, 0) = 1
+  show N (2 + 1) _ = _
   rw [tr_s1110]
   norm_num [b2_s0110, b2_s1010, b2_s1100]
 
 theorem b3_s1111 : N 3 (1, 1, 1, 1) = 0 := by
-  show N (2 + 1) (1, 1, 1, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1111]
   norm_num [b2_s0111, b2_s1011, b2_s1101, b2_s1110]
 
 theorem b3_s1112 : N 3 (1, 1, 1, 2) = 0 := by
-  show N (2 + 1) (1, 1, 1, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1112]
   norm_num [b2_s0112, b2_s1012, b2_s1102, b2_s1111, b2_s1112]
 
 theorem b3_s1120 : N 3 (1, 1, 2, 0) = 0 := by
-  show N (2 + 1) (1, 1, 2, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1120]
   norm_num [b2_s0120, b2_s1020, b2_s1110, b2_s1120]
 
 theorem b3_s1121 : N 3 (1, 1, 2, 1) = 0 := by
-  show N (2 + 1) (1, 1, 2, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1121]
   norm_num [b2_s0121, b2_s1021, b2_s1111, b2_s1120, b2_s1121]
 
 theorem b3_s1122 : N 3 (1, 1, 2, 2) = 0 := by
-  show N (2 + 1) (1, 1, 2, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1122]
   norm_num [b2_s0122, b2_s1022, b2_s1112, b2_s1121, b2_s1122]
 
 theorem b3_s1200 : N 3 (1, 2, 0, 0) = 1 := by
-  show N (2 + 1) (1, 2, 0, 0) = 1
+  show N (2 + 1) _ = _
   rw [tr_s1200]
   norm_num [b2_s0200, b2_s1100, b2_s1200]
 
 theorem b3_s1201 : N 3 (1, 2, 0, 1) = 0 := by
-  show N (2 + 1) (1, 2, 0, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1201]
   norm_num [b2_s0201, b2_s1101, b2_s1201]
 
 theorem b3_s1202 : N 3 (1, 2, 0, 2) = 0 := by
-  show N (2 + 1) (1, 2, 0, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1202]
   norm_num [b2_s0202, b2_s1102, b2_s1202]
 
 theorem b3_s1210 : N 3 (1, 2, 1, 0) = 0 := by
-  show N (2 + 1) (1, 2, 1, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1210]
   norm_num [b2_s0210, b2_s1110, b2_s1200, b2_s1210]
 
 theorem b3_s1211 : N 3 (1, 2, 1, 1) = 0 := by
-  show N (2 + 1) (1, 2, 1, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1211]
   norm_num [b2_s0211, b2_s1111, b2_s1201, b2_s1210, b2_s1211]
 
 theorem b3_s1212 : N 3 (1, 2, 1, 2) = 0 := by
-  show N (2 + 1) (1, 2, 1, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1212]
   norm_num [b2_s0212, b2_s1112, b2_s1202, b2_s1211, b2_s1212]
 
 theorem b3_s1220 : N 3 (1, 2, 2, 0) = 0 := by
-  show N (2 + 1) (1, 2, 2, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1220]
   norm_num [b2_s0220, b2_s1120, b2_s1210, b2_s1220]
 
 theorem b3_s1221 : N 3 (1, 2, 2, 1) = 0 := by
-  show N (2 + 1) (1, 2, 2, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1221]
   norm_num [b2_s0221, b2_s1121, b2_s1211, b2_s1220, b2_s1221]
 
 theorem b3_s1222 : N 3 (1, 2, 2, 2) = 0 := by
-  show N (2 + 1) (1, 2, 2, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s1222]
   norm_num [b2_s0222, b2_s1122, b2_s1212, b2_s1221, b2_s1222]
 
 theorem b3_s2000 : N 3 (2, 0, 0, 0) = 1 := by
-  show N (2 + 1) (2, 0, 0, 0) = 1
+  show N (2 + 1) _ = _
   rw [tr_s2000]
   norm_num [b2_s1000, b2_s2000]
 
 theorem b3_s2001 : N 3 (2, 0, 0, 1) = 0 := by
-  show N (2 + 1) (2, 0, 0, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2001]
   norm_num [b2_s1001, b2_s2001]
 
 theorem b3_s2002 : N 3 (2, 0, 0, 2) = 0 := by
-  show N (2 + 1) (2, 0, 0, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2002]
   norm_num [b2_s1002, b2_s2002]
 
 theorem b3_s2010 : N 3 (2, 0, 1, 0) = 0 := by
-  show N (2 + 1) (2, 0, 1, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2010]
   norm_num [b2_s1010, b2_s2010]
 
 theorem b3_s2011 : N 3 (2, 0, 1, 1) = 0 := by
-  show N (2 + 1) (2, 0, 1, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2011]
   norm_num [b2_s1011, b2_s2010, b2_s2011]
 
 theorem b3_s2012 : N 3 (2, 0, 1, 2) = 0 := by
-  show N (2 + 1) (2, 0, 1, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2012]
   norm_num [b2_s1012, b2_s2011, b2_s2012]
 
 theorem b3_s2020 : N 3 (2, 0, 2, 0) = 0 := by
-  show N (2 + 1) (2, 0, 2, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2020]
   norm_num [b2_s1020, b2_s2020]
 
 theorem b3_s2021 : N 3 (2, 0, 2, 1) = 0 := by
-  show N (2 + 1) (2, 0, 2, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2021]
   norm_num [b2_s1021, b2_s2020, b2_s2021]
 
 theorem b3_s2022 : N 3 (2, 0, 2, 2) = 0 := by
-  show N (2 + 1) (2, 0, 2, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2022]
   norm_num [b2_s1022, b2_s2021, b2_s2022]
 
 theorem b3_s2100 : N 3 (2, 1, 0, 0) = 2 := by
-  show N (2 + 1) (2, 1, 0, 0) = 2
+  show N (2 + 1) _ = _
   rw [tr_s2100]
   norm_num [b2_s1100, b2_s2000, b2_s2100]
 
 theorem b3_s2101 : N 3 (2, 1, 0, 1) = 0 := by
-  show N (2 + 1) (2, 1, 0, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2101]
   norm_num [b2_s1101, b2_s2001, b2_s2101]
 
 theorem b3_s2102 : N 3 (2, 1, 0, 2) = 0 := by
-  show N (2 + 1) (2, 1, 0, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2102]
   norm_num [b2_s1102, b2_s2002, b2_s2102]
 
 theorem b3_s2110 : N 3 (2, 1, 1, 0) = 0 := by
-  show N (2 + 1) (2, 1, 1, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2110]
   norm_num [b2_s1110, b2_s2010, b2_s2100, b2_s2110]
 
 theorem b3_s2111 : N 3 (2, 1, 1, 1) = 0 := by
-  show N (2 + 1) (2, 1, 1, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2111]
   norm_num [b2_s1111, b2_s2011, b2_s2101, b2_s2110, b2_s2111]
 
 theorem b3_s2112 : N 3 (2, 1, 1, 2) = 0 := by
-  show N (2 + 1) (2, 1, 1, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2112]
   norm_num [b2_s1112, b2_s2012, b2_s2102, b2_s2111, b2_s2112]
 
 theorem b3_s2120 : N 3 (2, 1, 2, 0) = 0 := by
-  show N (2 + 1) (2, 1, 2, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2120]
   norm_num [b2_s1120, b2_s2020, b2_s2110, b2_s2120]
 
 theorem b3_s2121 : N 3 (2, 1, 2, 1) = 0 := by
-  show N (2 + 1) (2, 1, 2, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2121]
   norm_num [b2_s1121, b2_s2021, b2_s2111, b2_s2120, b2_s2121]
 
 theorem b3_s2122 : N 3 (2, 1, 2, 2) = 0 := by
-  show N (2 + 1) (2, 1, 2, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2122]
   norm_num [b2_s1122, b2_s2022, b2_s2112, b2_s2121, b2_s2122]
 
 theorem b3_s2200 : N 3 (2, 2, 0, 0) = 0 := by
-  show N (2 + 1) (2, 2, 0, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2200]
   norm_num [b2_s1200, b2_s2100, b2_s2200]
 
 theorem b3_s2201 : N 3 (2, 2, 0, 1) = 0 := by
-  show N (2 + 1) (2, 2, 0, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2201]
   norm_num [b2_s1201, b2_s2101, b2_s2201]
 
 theorem b3_s2202 : N 3 (2, 2, 0, 2) = 0 := by
-  show N (2 + 1) (2, 2, 0, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2202]
   norm_num [b2_s1202, b2_s2102, b2_s2202]
 
 theorem b3_s2210 : N 3 (2, 2, 1, 0) = 0 := by
-  show N (2 + 1) (2, 2, 1, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2210]
   norm_num [b2_s1210, b2_s2110, b2_s2200, b2_s2210]
 
 theorem b3_s2211 : N 3 (2, 2, 1, 1) = 0 := by
-  show N (2 + 1) (2, 2, 1, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2211]
   norm_num [b2_s1211, b2_s2111, b2_s2201, b2_s2210, b2_s2211]
 
 theorem b3_s2212 : N 3 (2, 2, 1, 2) = 0 := by
-  show N (2 + 1) (2, 2, 1, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2212]
   norm_num [b2_s1212, b2_s2112, b2_s2202, b2_s2211, b2_s2212]
 
 theorem b3_s2220 : N 3 (2, 2, 2, 0) = 0 := by
-  show N (2 + 1) (2, 2, 2, 0) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2220]
   norm_num [b2_s1220, b2_s2120, b2_s2210, b2_s2220]
 
 theorem b3_s2221 : N 3 (2, 2, 2, 1) = 0 := by
-  show N (2 + 1) (2, 2, 2, 1) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2221]
   norm_num [b2_s1221, b2_s2121, b2_s2211, b2_s2220, b2_s2221]
 
 theorem b3_s2222 : N 3 (2, 2, 2, 2) = 0 := by
-  show N (2 + 1) (2, 2, 2, 2) = 0
+  show N (2 + 1) _ = _
   rw [tr_s2222]
   norm_num [b2_s1222, b2_s2122, b2_s2212, b2_s2221, b2_s2222]
 
@@ -1914,25 +1833,19 @@ theorem b4_s0002 : N 4 (0, 0, 0, 2) = 0 := tr_s0002 3
 
 theorem b4_s0010 : N 4 (0, 0, 1, 0) = 0 := tr_s0010 3
 
-theorem b4_s0011 : N 4 (0, 0, 1, 1) = 0 := by
-  show N (3 + 1) (0, 0, 1, 1) = 0
-  rw [tr_s0011]
-  norm_num [b3_s0010]
+theorem b4_s0011 : N 4 (0, 0, 1, 1) = 0 := (tr_s0011 3).trans b3_s0010
 
 theorem b4_s0012 : N 4 (0, 0, 1, 2) = 0 := by
-  show N (3 + 1) (0, 0, 1, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0012]
   norm_num [b3_s0011, b3_s0012]
 
 theorem b4_s0020 : N 4 (0, 0, 2, 0) = 0 := tr_s0020 3
 
-theorem b4_s0021 : N 4 (0, 0, 2, 1) = 0 := by
-  show N (3 + 1) (0, 0, 2, 1) = 0
-  rw [tr_s0021]
-  norm_num [b3_s0020]
+theorem b4_s0021 : N 4 (0, 0, 2, 1) = 0 := (tr_s0021 3).trans b3_s0020
 
 theorem b4_s0022 : N 4 (0, 0, 2, 2) = 0 := by
-  show N (3 + 1) (0, 0, 2, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0022]
   norm_num [b3_s0021, b3_s0022]
 
@@ -1942,33 +1855,30 @@ theorem b4_s0101 : N 4 (0, 1, 0, 1) = 0 := tr_s0101 3
 
 theorem b4_s0102 : N 4 (0, 1, 0, 2) = 0 := tr_s0102 3
 
-theorem b4_s0110 : N 4 (0, 1, 1, 0) = 0 := by
-  show N (3 + 1) (0, 1, 1, 0) = 0
-  rw [tr_s0110]
-  norm_num [b3_s0100]
+theorem b4_s0110 : N 4 (0, 1, 1, 0) = 0 := (tr_s0110 3).trans b3_s0100
 
 theorem b4_s0111 : N 4 (0, 1, 1, 1) = 0 := by
-  show N (3 + 1) (0, 1, 1, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0111]
   norm_num [b3_s0101, b3_s0110]
 
 theorem b4_s0112 : N 4 (0, 1, 1, 2) = 0 := by
-  show N (3 + 1) (0, 1, 1, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0112]
   norm_num [b3_s0102, b3_s0111, b3_s0112]
 
 theorem b4_s0120 : N 4 (0, 1, 2, 0) = 0 := by
-  show N (3 + 1) (0, 1, 2, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0120]
   norm_num [b3_s0110, b3_s0120]
 
 theorem b4_s0121 : N 4 (0, 1, 2, 1) = 0 := by
-  show N (3 + 1) (0, 1, 2, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0121]
   norm_num [b3_s0111, b3_s0120, b3_s0121]
 
 theorem b4_s0122 : N 4 (0, 1, 2, 2) = 0 := by
-  show N (3 + 1) (0, 1, 2, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0122]
   norm_num [b3_s0112, b3_s0121, b3_s0122]
 
@@ -1978,303 +1888,285 @@ theorem b4_s0201 : N 4 (0, 2, 0, 1) = 0 := tr_s0201 3
 
 theorem b4_s0202 : N 4 (0, 2, 0, 2) = 0 := tr_s0202 3
 
-theorem b4_s0210 : N 4 (0, 2, 1, 0) = 0 := by
-  show N (3 + 1) (0, 2, 1, 0) = 0
-  rw [tr_s0210]
-  norm_num [b3_s0200]
+theorem b4_s0210 : N 4 (0, 2, 1, 0) = 0 := (tr_s0210 3).trans b3_s0200
 
 theorem b4_s0211 : N 4 (0, 2, 1, 1) = 0 := by
-  show N (3 + 1) (0, 2, 1, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0211]
   norm_num [b3_s0201, b3_s0210]
 
 theorem b4_s0212 : N 4 (0, 2, 1, 2) = 0 := by
-  show N (3 + 1) (0, 2, 1, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0212]
   norm_num [b3_s0202, b3_s0211, b3_s0212]
 
 theorem b4_s0220 : N 4 (0, 2, 2, 0) = 0 := by
-  show N (3 + 1) (0, 2, 2, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0220]
   norm_num [b3_s0210, b3_s0220]
 
 theorem b4_s0221 : N 4 (0, 2, 2, 1) = 0 := by
-  show N (3 + 1) (0, 2, 2, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0221]
   norm_num [b3_s0211, b3_s0220, b3_s0221]
 
 theorem b4_s0222 : N 4 (0, 2, 2, 2) = 0 := by
-  show N (3 + 1) (0, 2, 2, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s0222]
   norm_num [b3_s0212, b3_s0221, b3_s0222]
 
-theorem b4_s1000 : N 4 (1, 0, 0, 0) = 0 := by
-  show N (3 + 1) (1, 0, 0, 0) = 0
-  rw [tr_s1000]
-  norm_num [b3_s0000]
+theorem b4_s1000 : N 4 (1, 0, 0, 0) = 0 := (tr_s1000 3).trans b3_s0000
 
-theorem b4_s1001 : N 4 (1, 0, 0, 1) = 0 := by
-  show N (3 + 1) (1, 0, 0, 1) = 0
-  rw [tr_s1001]
-  norm_num [b3_s0001]
+theorem b4_s1001 : N 4 (1, 0, 0, 1) = 0 := (tr_s1001 3).trans b3_s0001
 
-theorem b4_s1002 : N 4 (1, 0, 0, 2) = 0 := by
-  show N (3 + 1) (1, 0, 0, 2) = 0
-  rw [tr_s1002]
-  norm_num [b3_s0002]
+theorem b4_s1002 : N 4 (1, 0, 0, 2) = 0 := (tr_s1002 3).trans b3_s0002
 
-theorem b4_s1010 : N 4 (1, 0, 1, 0) = 0 := by
-  show N (3 + 1) (1, 0, 1, 0) = 0
-  rw [tr_s1010]
-  norm_num [b3_s0010]
+theorem b4_s1010 : N 4 (1, 0, 1, 0) = 0 := (tr_s1010 3).trans b3_s0010
 
 theorem b4_s1011 : N 4 (1, 0, 1, 1) = 0 := by
-  show N (3 + 1) (1, 0, 1, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1011]
   norm_num [b3_s0011, b3_s1010]
 
 theorem b4_s1012 : N 4 (1, 0, 1, 2) = 0 := by
-  show N (3 + 1) (1, 0, 1, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1012]
   norm_num [b3_s0012, b3_s1011, b3_s1012]
 
-theorem b4_s1020 : N 4 (1, 0, 2, 0) = 0 := by
-  show N (3 + 1) (1, 0, 2, 0) = 0
-  rw [tr_s1020]
-  norm_num [b3_s0020]
+theorem b4_s1020 : N 4 (1, 0, 2, 0) = 0 := (tr_s1020 3).trans b3_s0020
 
 theorem b4_s1021 : N 4 (1, 0, 2, 1) = 0 := by
-  show N (3 + 1) (1, 0, 2, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1021]
   norm_num [b3_s0021, b3_s1020]
 
 theorem b4_s1022 : N 4 (1, 0, 2, 2) = 0 := by
-  show N (3 + 1) (1, 0, 2, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1022]
   norm_num [b3_s0022, b3_s1021, b3_s1022]
 
 theorem b4_s1100 : N 4 (1, 1, 0, 0) = 0 := by
-  show N (3 + 1) (1, 1, 0, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1100]
   norm_num [b3_s0100, b3_s1000]
 
 theorem b4_s1101 : N 4 (1, 1, 0, 1) = 0 := by
-  show N (3 + 1) (1, 1, 0, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1101]
   norm_num [b3_s0101, b3_s1001]
 
 theorem b4_s1102 : N 4 (1, 1, 0, 2) = 0 := by
-  show N (3 + 1) (1, 1, 0, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1102]
   norm_num [b3_s0102, b3_s1002]
 
 theorem b4_s1110 : N 4 (1, 1, 1, 0) = 0 := by
-  show N (3 + 1) (1, 1, 1, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1110]
   norm_num [b3_s0110, b3_s1010, b3_s1100]
 
 theorem b4_s1111 : N 4 (1, 1, 1, 1) = 1 := by
-  show N (3 + 1) (1, 1, 1, 1) = 1
+  show N (3 + 1) _ = _
   rw [tr_s1111]
   norm_num [b3_s0111, b3_s1011, b3_s1101, b3_s1110]
 
 theorem b4_s1112 : N 4 (1, 1, 1, 2) = 0 := by
-  show N (3 + 1) (1, 1, 1, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1112]
   norm_num [b3_s0112, b3_s1012, b3_s1102, b3_s1111, b3_s1112]
 
 theorem b4_s1120 : N 4 (1, 1, 2, 0) = 1 := by
-  show N (3 + 1) (1, 1, 2, 0) = 1
+  show N (3 + 1) _ = _
   rw [tr_s1120]
   norm_num [b3_s0120, b3_s1020, b3_s1110, b3_s1120]
 
 theorem b4_s1121 : N 4 (1, 1, 2, 1) = 0 := by
-  show N (3 + 1) (1, 1, 2, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1121]
   norm_num [b3_s0121, b3_s1021, b3_s1111, b3_s1120, b3_s1121]
 
 theorem b4_s1122 : N 4 (1, 1, 2, 2) = 0 := by
-  show N (3 + 1) (1, 1, 2, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1122]
   norm_num [b3_s0122, b3_s1022, b3_s1112, b3_s1121, b3_s1122]
 
 theorem b4_s1200 : N 4 (1, 2, 0, 0) = 1 := by
-  show N (3 + 1) (1, 2, 0, 0) = 1
+  show N (3 + 1) _ = _
   rw [tr_s1200]
   norm_num [b3_s0200, b3_s1100, b3_s1200]
 
 theorem b4_s1201 : N 4 (1, 2, 0, 1) = 0 := by
-  show N (3 + 1) (1, 2, 0, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1201]
   norm_num [b3_s0201, b3_s1101, b3_s1201]
 
 theorem b4_s1202 : N 4 (1, 2, 0, 2) = 0 := by
-  show N (3 + 1) (1, 2, 0, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1202]
   norm_num [b3_s0202, b3_s1102, b3_s1202]
 
 theorem b4_s1210 : N 4 (1, 2, 1, 0) = 2 := by
-  show N (3 + 1) (1, 2, 1, 0) = 2
+  show N (3 + 1) _ = _
   rw [tr_s1210]
   norm_num [b3_s0210, b3_s1110, b3_s1200, b3_s1210]
 
 theorem b4_s1211 : N 4 (1, 2, 1, 1) = 0 := by
-  show N (3 + 1) (1, 2, 1, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1211]
   norm_num [b3_s0211, b3_s1111, b3_s1201, b3_s1210, b3_s1211]
 
 theorem b4_s1212 : N 4 (1, 2, 1, 2) = 0 := by
-  show N (3 + 1) (1, 2, 1, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1212]
   norm_num [b3_s0212, b3_s1112, b3_s1202, b3_s1211, b3_s1212]
 
 theorem b4_s1220 : N 4 (1, 2, 2, 0) = 0 := by
-  show N (3 + 1) (1, 2, 2, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1220]
   norm_num [b3_s0220, b3_s1120, b3_s1210, b3_s1220]
 
 theorem b4_s1221 : N 4 (1, 2, 2, 1) = 0 := by
-  show N (3 + 1) (1, 2, 2, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1221]
   norm_num [b3_s0221, b3_s1121, b3_s1211, b3_s1220, b3_s1221]
 
 theorem b4_s1222 : N 4 (1, 2, 2, 2) = 0 := by
-  show N (3 + 1) (1, 2, 2, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s1222]
   norm_num [b3_s0222, b3_s1122, b3_s1212, b3_s1221, b3_s1222]
 
 theorem b4_s2000 : N 4 (2, 0, 0, 0) = 1 := by
-  show N (3 + 1) (2, 0, 0, 0) = 1
+  show N (3 + 1) _ = _
   rw [tr_s2000]
   norm_num [b3_s1000, b3_s2000]
 
 theorem b4_s2001 : N 4 (2, 0, 0, 1) = 0 := by
-  show N (3 + 1) (2, 0, 0, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2001]
   norm_num [b3_s1001, b3_s2001]
 
 theorem b4_s2002 : N 4 (2, 0, 0, 2) = 0 := by
-  show N (3 + 1) (2, 0, 0, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2002]
   norm_num [b3_s1002, b3_s2002]
 
 theorem b4_s2010 : N 4 (2, 0, 1, 0) = 0 := by
-  show N (3 + 1) (2, 0, 1, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2010]
   norm_num [b3_s1010, b3_s2010]
 
 theorem b4_s2011 : N 4 (2, 0, 1, 1) = 0 := by
-  show N (3 + 1) (2, 0, 1, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2011]
   norm_num [b3_s1011, b3_s2010, b3_s2011]
 
 theorem b4_s2012 : N 4 (2, 0, 1, 2) = 0 := by
-  show N (3 + 1) (2, 0, 1, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2012]
   norm_num [b3_s1012, b3_s2011, b3_s2012]
 
 theorem b4_s2020 : N 4 (2, 0, 2, 0) = 0 := by
-  show N (3 + 1) (2, 0, 2, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2020]
   norm_num [b3_s1020, b3_s2020]
 
 theorem b4_s2021 : N 4 (2, 0, 2, 1) = 0 := by
-  show N (3 + 1) (2, 0, 2, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2021]
   norm_num [b3_s1021, b3_s2020, b3_s2021]
 
 theorem b4_s2022 : N 4 (2, 0, 2, 2) = 0 := by
-  show N (3 + 1) (2, 0, 2, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2022]
   norm_num [b3_s1022, b3_s2021, b3_s2022]
 
 theorem b4_s2100 : N 4 (2, 1, 0, 0) = 3 := by
-  show N (3 + 1) (2, 1, 0, 0) = 3
+  show N (3 + 1) _ = _
   rw [tr_s2100]
   norm_num [b3_s1100, b3_s2000, b3_s2100]
 
 theorem b4_s2101 : N 4 (2, 1, 0, 1) = 0 := by
-  show N (3 + 1) (2, 1, 0, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2101]
   norm_num [b3_s1101, b3_s2001, b3_s2101]
 
 theorem b4_s2102 : N 4 (2, 1, 0, 2) = 0 := by
-  show N (3 + 1) (2, 1, 0, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2102]
   norm_num [b3_s1102, b3_s2002, b3_s2102]
 
 theorem b4_s2110 : N 4 (2, 1, 1, 0) = 3 := by
-  show N (3 + 1) (2, 1, 1, 0) = 3
+  show N (3 + 1) _ = _
   rw [tr_s2110]
   norm_num [b3_s1110, b3_s2010, b3_s2100, b3_s2110]
 
 theorem b4_s2111 : N 4 (2, 1, 1, 1) = 0 := by
-  show N (3 + 1) (2, 1, 1, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2111]
   norm_num [b3_s1111, b3_s2011, b3_s2101, b3_s2110, b3_s2111]
 
 theorem b4_s2112 : N 4 (2, 1, 1, 2) = 0 := by
-  show N (3 + 1) (2, 1, 1, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2112]
   norm_num [b3_s1112, b3_s2012, b3_s2102, b3_s2111, b3_s2112]
 
 theorem b4_s2120 : N 4 (2, 1, 2, 0) = 0 := by
-  show N (3 + 1) (2, 1, 2, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2120]
   norm_num [b3_s1120, b3_s2020, b3_s2110, b3_s2120]
 
 theorem b4_s2121 : N 4 (2, 1, 2, 1) = 0 := by
-  show N (3 + 1) (2, 1, 2, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2121]
   norm_num [b3_s1121, b3_s2021, b3_s2111, b3_s2120, b3_s2121]
 
 theorem b4_s2122 : N 4 (2, 1, 2, 2) = 0 := by
-  show N (3 + 1) (2, 1, 2, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2122]
   norm_num [b3_s1122, b3_s2022, b3_s2112, b3_s2121, b3_s2122]
 
 theorem b4_s2200 : N 4 (2, 2, 0, 0) = 3 := by
-  show N (3 + 1) (2, 2, 0, 0) = 3
+  show N (3 + 1) _ = _
   rw [tr_s2200]
   norm_num [b3_s1200, b3_s2100, b3_s2200]
 
 theorem b4_s2201 : N 4 (2, 2, 0, 1) = 0 := by
-  show N (3 + 1) (2, 2, 0, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2201]
   norm_num [b3_s1201, b3_s2101, b3_s2201]
 
 theorem b4_s2202 : N 4 (2, 2, 0, 2) = 0 := by
-  show N (3 + 1) (2, 2, 0, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2202]
   norm_num [b3_s1202, b3_s2102, b3_s2202]
 
 theorem b4_s2210 : N 4 (2, 2, 1, 0) = 0 := by
-  show N (3 + 1) (2, 2, 1, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2210]
   norm_num [b3_s1210, b3_s2110, b3_s2200, b3_s2210]
 
 theorem b4_s2211 : N 4 (2, 2, 1, 1) = 0 := by
-  show N (3 + 1) (2, 2, 1, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2211]
   norm_num [b3_s1211, b3_s2111, b3_s2201, b3_s2210, b3_s2211]
 
 theorem b4_s2212 : N 4 (2, 2, 1, 2) = 0 := by
-  show N (3 + 1) (2, 2, 1, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2212]
   norm_num [b3_s1212, b3_s2112, b3_s2202, b3_s2211, b3_s2212]
 
 theorem b4_s2220 : N 4 (2, 2, 2, 0) = 0 := by
-  show N (3 + 1) (2, 2, 2, 0) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2220]
   norm_num [b3_s1220, b3_s2120, b3_s2210, b3_s2220]
 
 theorem b4_s2221 : N 4 (2, 2, 2, 1) = 0 := by
-  show N (3 + 1) (2, 2, 2, 1) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2221]
   norm_num [b3_s1221, b3_s2121, b3_s2211, b3_s2220, b3_s2221]
 
 theorem b4_s2222 : N 4 (2, 2, 2, 2) = 0 := by
-  show N (3 + 1) (2, 2, 2, 2) = 0
+  show N (3 + 1) _ = _
   rw [tr_s2222]
   norm_num [b3_s1222, b3_s2122, b3_s2212, b3_s2221, b3_s2222]
 
@@ -2286,25 +2178,19 @@ theorem b5_s0002 : N 5 (0, 0, 0, 2) = 0 := tr_s0002 4
 
 theorem b5_s0010 : N 5 (0, 0, 1, 0) = 0 := tr_s0010 4
 
-theorem b5_s0011 : N 5 (0, 0, 1, 1) = 0 := by
-  show N (4 + 1) (0, 0, 1, 1) = 0
-  rw [tr_s0011]
-  norm_num [b4_s0010]
+theorem b5_s0011 : N 5 (0, 0, 1, 1) = 0 := (tr_s0011 4).trans b4_s0010
 
 theorem b5_s0012 : N 5 (0, 0, 1, 2) = 0 := by
-  show N (4 + 1) (0, 0, 1, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0012]
   norm_num [b4_s0011, b4_s0012]
 
 theorem b5_s0020 : N 5 (0, 0, 2, 0) = 0 := tr_s0020 4
 
-theorem b5_s0021 : N 5 (0, 0, 2, 1) = 0 := by
-  show N (4 + 1) (0, 0, 2, 1) = 0
-  rw [tr_s0021]
-  norm_num [b4_s0020]
+theorem b5_s0021 : N 5 (0, 0, 2, 1) = 0 := (tr_s0021 4).trans b4_s0020
 
 theorem b5_s0022 : N 5 (0, 0, 2, 2) = 0 := by
-  show N (4 + 1) (0, 0, 2, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0022]
   norm_num [b4_s0021, b4_s0022]
 
@@ -2314,33 +2200,30 @@ theorem b5_s0101 : N 5 (0, 1, 0, 1) = 0 := tr_s0101 4
 
 theorem b5_s0102 : N 5 (0, 1, 0, 2) = 0 := tr_s0102 4
 
-theorem b5_s0110 : N 5 (0, 1, 1, 0) = 0 := by
-  show N (4 + 1) (0, 1, 1, 0) = 0
-  rw [tr_s0110]
-  norm_num [b4_s0100]
+theorem b5_s0110 : N 5 (0, 1, 1, 0) = 0 := (tr_s0110 4).trans b4_s0100
 
 theorem b5_s0111 : N 5 (0, 1, 1, 1) = 0 := by
-  show N (4 + 1) (0, 1, 1, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0111]
   norm_num [b4_s0101, b4_s0110]
 
 theorem b5_s0112 : N 5 (0, 1, 1, 2) = 0 := by
-  show N (4 + 1) (0, 1, 1, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0112]
   norm_num [b4_s0102, b4_s0111, b4_s0112]
 
 theorem b5_s0120 : N 5 (0, 1, 2, 0) = 0 := by
-  show N (4 + 1) (0, 1, 2, 0) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0120]
   norm_num [b4_s0110, b4_s0120]
 
 theorem b5_s0121 : N 5 (0, 1, 2, 1) = 0 := by
-  show N (4 + 1) (0, 1, 2, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0121]
   norm_num [b4_s0111, b4_s0120, b4_s0121]
 
 theorem b5_s0122 : N 5 (0, 1, 2, 2) = 0 := by
-  show N (4 + 1) (0, 1, 2, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0122]
   norm_num [b4_s0112, b4_s0121, b4_s0122]
 
@@ -2350,303 +2233,285 @@ theorem b5_s0201 : N 5 (0, 2, 0, 1) = 0 := tr_s0201 4
 
 theorem b5_s0202 : N 5 (0, 2, 0, 2) = 0 := tr_s0202 4
 
-theorem b5_s0210 : N 5 (0, 2, 1, 0) = 0 := by
-  show N (4 + 1) (0, 2, 1, 0) = 0
-  rw [tr_s0210]
-  norm_num [b4_s0200]
+theorem b5_s0210 : N 5 (0, 2, 1, 0) = 0 := (tr_s0210 4).trans b4_s0200
 
 theorem b5_s0211 : N 5 (0, 2, 1, 1) = 0 := by
-  show N (4 + 1) (0, 2, 1, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0211]
   norm_num [b4_s0201, b4_s0210]
 
 theorem b5_s0212 : N 5 (0, 2, 1, 2) = 0 := by
-  show N (4 + 1) (0, 2, 1, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0212]
   norm_num [b4_s0202, b4_s0211, b4_s0212]
 
 theorem b5_s0220 : N 5 (0, 2, 2, 0) = 0 := by
-  show N (4 + 1) (0, 2, 2, 0) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0220]
   norm_num [b4_s0210, b4_s0220]
 
 theorem b5_s0221 : N 5 (0, 2, 2, 1) = 0 := by
-  show N (4 + 1) (0, 2, 2, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0221]
   norm_num [b4_s0211, b4_s0220, b4_s0221]
 
 theorem b5_s0222 : N 5 (0, 2, 2, 2) = 0 := by
-  show N (4 + 1) (0, 2, 2, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s0222]
   norm_num [b4_s0212, b4_s0221, b4_s0222]
 
-theorem b5_s1000 : N 5 (1, 0, 0, 0) = 0 := by
-  show N (4 + 1) (1, 0, 0, 0) = 0
-  rw [tr_s1000]
-  norm_num [b4_s0000]
+theorem b5_s1000 : N 5 (1, 0, 0, 0) = 0 := (tr_s1000 4).trans b4_s0000
 
-theorem b5_s1001 : N 5 (1, 0, 0, 1) = 0 := by
-  show N (4 + 1) (1, 0, 0, 1) = 0
-  rw [tr_s1001]
-  norm_num [b4_s0001]
+theorem b5_s1001 : N 5 (1, 0, 0, 1) = 0 := (tr_s1001 4).trans b4_s0001
 
-theorem b5_s1002 : N 5 (1, 0, 0, 2) = 0 := by
-  show N (4 + 1) (1, 0, 0, 2) = 0
-  rw [tr_s1002]
-  norm_num [b4_s0002]
+theorem b5_s1002 : N 5 (1, 0, 0, 2) = 0 := (tr_s1002 4).trans b4_s0002
 
-theorem b5_s1010 : N 5 (1, 0, 1, 0) = 0 := by
-  show N (4 + 1) (1, 0, 1, 0) = 0
-  rw [tr_s1010]
-  norm_num [b4_s0010]
+theorem b5_s1010 : N 5 (1, 0, 1, 0) = 0 := (tr_s1010 4).trans b4_s0010
 
 theorem b5_s1011 : N 5 (1, 0, 1, 1) = 0 := by
-  show N (4 + 1) (1, 0, 1, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1011]
   norm_num [b4_s0011, b4_s1010]
 
 theorem b5_s1012 : N 5 (1, 0, 1, 2) = 0 := by
-  show N (4 + 1) (1, 0, 1, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1012]
   norm_num [b4_s0012, b4_s1011, b4_s1012]
 
-theorem b5_s1020 : N 5 (1, 0, 2, 0) = 0 := by
-  show N (4 + 1) (1, 0, 2, 0) = 0
-  rw [tr_s1020]
-  norm_num [b4_s0020]
+theorem b5_s1020 : N 5 (1, 0, 2, 0) = 0 := (tr_s1020 4).trans b4_s0020
 
 theorem b5_s1021 : N 5 (1, 0, 2, 1) = 0 := by
-  show N (4 + 1) (1, 0, 2, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1021]
   norm_num [b4_s0021, b4_s1020]
 
 theorem b5_s1022 : N 5 (1, 0, 2, 2) = 0 := by
-  show N (4 + 1) (1, 0, 2, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1022]
   norm_num [b4_s0022, b4_s1021, b4_s1022]
 
 theorem b5_s1100 : N 5 (1, 1, 0, 0) = 0 := by
-  show N (4 + 1) (1, 1, 0, 0) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1100]
   norm_num [b4_s0100, b4_s1000]
 
 theorem b5_s1101 : N 5 (1, 1, 0, 1) = 0 := by
-  show N (4 + 1) (1, 1, 0, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1101]
   norm_num [b4_s0101, b4_s1001]
 
 theorem b5_s1102 : N 5 (1, 1, 0, 2) = 0 := by
-  show N (4 + 1) (1, 1, 0, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1102]
   norm_num [b4_s0102, b4_s1002]
 
 theorem b5_s1110 : N 5 (1, 1, 1, 0) = 0 := by
-  show N (4 + 1) (1, 1, 1, 0) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1110]
   norm_num [b4_s0110, b4_s1010, b4_s1100]
 
 theorem b5_s1111 : N 5 (1, 1, 1, 1) = 0 := by
-  show N (4 + 1) (1, 1, 1, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1111]
   norm_num [b4_s0111, b4_s1011, b4_s1101, b4_s1110]
 
 theorem b5_s1112 : N 5 (1, 1, 1, 2) = 1 := by
-  show N (4 + 1) (1, 1, 1, 2) = 1
+  show N (4 + 1) _ = _
   rw [tr_s1112]
   norm_num [b4_s0112, b4_s1012, b4_s1102, b4_s1111, b4_s1112]
 
 theorem b5_s1120 : N 5 (1, 1, 2, 0) = 1 := by
-  show N (4 + 1) (1, 1, 2, 0) = 1
+  show N (4 + 1) _ = _
   rw [tr_s1120]
   norm_num [b4_s0120, b4_s1020, b4_s1110, b4_s1120]
 
 theorem b5_s1121 : N 5 (1, 1, 2, 1) = 2 := by
-  show N (4 + 1) (1, 1, 2, 1) = 2
+  show N (4 + 1) _ = _
   rw [tr_s1121]
   norm_num [b4_s0121, b4_s1021, b4_s1111, b4_s1120, b4_s1121]
 
 theorem b5_s1122 : N 5 (1, 1, 2, 2) = 0 := by
-  show N (4 + 1) (1, 1, 2, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1122]
   norm_num [b4_s0122, b4_s1022, b4_s1112, b4_s1121, b4_s1122]
 
 theorem b5_s1200 : N 5 (1, 2, 0, 0) = 1 := by
-  show N (4 + 1) (1, 2, 0, 0) = 1
+  show N (4 + 1) _ = _
   rw [tr_s1200]
   norm_num [b4_s0200, b4_s1100, b4_s1200]
 
 theorem b5_s1201 : N 5 (1, 2, 0, 1) = 0 := by
-  show N (4 + 1) (1, 2, 0, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1201]
   norm_num [b4_s0201, b4_s1101, b4_s1201]
 
 theorem b5_s1202 : N 5 (1, 2, 0, 2) = 0 := by
-  show N (4 + 1) (1, 2, 0, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1202]
   norm_num [b4_s0202, b4_s1102, b4_s1202]
 
 theorem b5_s1210 : N 5 (1, 2, 1, 0) = 3 := by
-  show N (4 + 1) (1, 2, 1, 0) = 3
+  show N (4 + 1) _ = _
   rw [tr_s1210]
   norm_num [b4_s0210, b4_s1110, b4_s1200, b4_s1210]
 
 theorem b5_s1211 : N 5 (1, 2, 1, 1) = 3 := by
-  show N (4 + 1) (1, 2, 1, 1) = 3
+  show N (4 + 1) _ = _
   rw [tr_s1211]
   norm_num [b4_s0211, b4_s1111, b4_s1201, b4_s1210, b4_s1211]
 
 theorem b5_s1212 : N 5 (1, 2, 1, 2) = 0 := by
-  show N (4 + 1) (1, 2, 1, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1212]
   norm_num [b4_s0212, b4_s1112, b4_s1202, b4_s1211, b4_s1212]
 
 theorem b5_s1220 : N 5 (1, 2, 2, 0) = 3 := by
-  show N (4 + 1) (1, 2, 2, 0) = 3
+  show N (4 + 1) _ = _
   rw [tr_s1220]
   norm_num [b4_s0220, b4_s1120, b4_s1210, b4_s1220]
 
 theorem b5_s1221 : N 5 (1, 2, 2, 1) = 0 := by
-  show N (4 + 1) (1, 2, 2, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1221]
   norm_num [b4_s0221, b4_s1121, b4_s1211, b4_s1220, b4_s1221]
 
 theorem b5_s1222 : N 5 (1, 2, 2, 2) = 0 := by
-  show N (4 + 1) (1, 2, 2, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s1222]
   norm_num [b4_s0222, b4_s1122, b4_s1212, b4_s1221, b4_s1222]
 
 theorem b5_s2000 : N 5 (2, 0, 0, 0) = 1 := by
-  show N (4 + 1) (2, 0, 0, 0) = 1
+  show N (4 + 1) _ = _
   rw [tr_s2000]
   norm_num [b4_s1000, b4_s2000]
 
 theorem b5_s2001 : N 5 (2, 0, 0, 1) = 0 := by
-  show N (4 + 1) (2, 0, 0, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2001]
   norm_num [b4_s1001, b4_s2001]
 
 theorem b5_s2002 : N 5 (2, 0, 0, 2) = 0 := by
-  show N (4 + 1) (2, 0, 0, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2002]
   norm_num [b4_s1002, b4_s2002]
 
 theorem b5_s2010 : N 5 (2, 0, 1, 0) = 0 := by
-  show N (4 + 1) (2, 0, 1, 0) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2010]
   norm_num [b4_s1010, b4_s2010]
 
 theorem b5_s2011 : N 5 (2, 0, 1, 1) = 0 := by
-  show N (4 + 1) (2, 0, 1, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2011]
   norm_num [b4_s1011, b4_s2010, b4_s2011]
 
 theorem b5_s2012 : N 5 (2, 0, 1, 2) = 0 := by
-  show N (4 + 1) (2, 0, 1, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2012]
   norm_num [b4_s1012, b4_s2011, b4_s2012]
 
 theorem b5_s2020 : N 5 (2, 0, 2, 0) = 0 := by
-  show N (4 + 1) (2, 0, 2, 0) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2020]
   norm_num [b4_s1020, b4_s2020]
 
 theorem b5_s2021 : N 5 (2, 0, 2, 1) = 0 := by
-  show N (4 + 1) (2, 0, 2, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2021]
   norm_num [b4_s1021, b4_s2020, b4_s2021]
 
 theorem b5_s2022 : N 5 (2, 0, 2, 2) = 0 := by
-  show N (4 + 1) (2, 0, 2, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2022]
   norm_num [b4_s1022, b4_s2021, b4_s2022]
 
 theorem b5_s2100 : N 5 (2, 1, 0, 0) = 4 := by
-  show N (4 + 1) (2, 1, 0, 0) = 4
+  show N (4 + 1) _ = _
   rw [tr_s2100]
   norm_num [b4_s1100, b4_s2000, b4_s2100]
 
 theorem b5_s2101 : N 5 (2, 1, 0, 1) = 0 := by
-  show N (4 + 1) (2, 1, 0, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2101]
   norm_num [b4_s1101, b4_s2001, b4_s2101]
 
 theorem b5_s2102 : N 5 (2, 1, 0, 2) = 0 := by
-  show N (4 + 1) (2, 1, 0, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2102]
   norm_num [b4_s1102, b4_s2002, b4_s2102]
 
 theorem b5_s2110 : N 5 (2, 1, 1, 0) = 6 := by
-  show N (4 + 1) (2, 1, 1, 0) = 6
+  show N (4 + 1) _ = _
   rw [tr_s2110]
   norm_num [b4_s1110, b4_s2010, b4_s2100, b4_s2110]
 
 theorem b5_s2111 : N 5 (2, 1, 1, 1) = 4 := by
-  show N (4 + 1) (2, 1, 1, 1) = 4
+  show N (4 + 1) _ = _
   rw [tr_s2111]
   norm_num [b4_s1111, b4_s2011, b4_s2101, b4_s2110, b4_s2111]
 
 theorem b5_s2112 : N 5 (2, 1, 1, 2) = 0 := by
-  show N (4 + 1) (2, 1, 1, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2112]
   norm_num [b4_s1112, b4_s2012, b4_s2102, b4_s2111, b4_s2112]
 
 theorem b5_s2120 : N 5 (2, 1, 2, 0) = 4 := by
-  show N (4 + 1) (2, 1, 2, 0) = 4
+  show N (4 + 1) _ = _
   rw [tr_s2120]
   norm_num [b4_s1120, b4_s2020, b4_s2110, b4_s2120]
 
 theorem b5_s2121 : N 5 (2, 1, 2, 1) = 0 := by
-  show N (4 + 1) (2, 1, 2, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2121]
   norm_num [b4_s1121, b4_s2021, b4_s2111, b4_s2120, b4_s2121]
 
 theorem b5_s2122 : N 5 (2, 1, 2, 2) = 0 := by
-  show N (4 + 1) (2, 1, 2, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2122]
   norm_num [b4_s1122, b4_s2022, b4_s2112, b4_s2121, b4_s2122]
 
 theorem b5_s2200 : N 5 (2, 2, 0, 0) = 10 := by
-  show N (4 + 1) (2, 2, 0, 0) = 10
+  show N (4 + 1) _ = _
   rw [tr_s2200]
   norm_num [b4_s1200, b4_s2100, b4_s2200]
 
 theorem b5_s2201 : N 5 (2, 2, 0, 1) = 0 := by
-  show N (4 + 1) (2, 2, 0, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2201]
   norm_num [b4_s1201, b4_s2101, b4_s2201]
 
 theorem b5_s2202 : N 5 (2, 2, 0, 2) = 0 := by
-  show N (4 + 1) (2, 2, 0, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2202]
   norm_num [b4_s1202, b4_s2102, b4_s2202]
 
 theorem b5_s2210 : N 5 (2, 2, 1, 0) = 8 := by
-  show N (4 + 1) (2, 2, 1, 0) = 8
+  show N (4 + 1) _ = _
   rw [tr_s2210]
   norm_num [b4_s1210, b4_s2110, b4_s2200, b4_s2210]
 
 theorem b5_s2211 : N 5 (2, 2, 1, 1) = 0 := by
-  show N (4 + 1) (2, 2, 1, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2211]
   norm_num [b4_s1211, b4_s2111, b4_s2201, b4_s2210, b4_s2211]
 
 theorem b5_s2212 : N 5 (2, 2, 1, 2) = 0 := by
-  show N (4 + 1) (2, 2, 1, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2212]
   norm_num [b4_s1212, b4_s2112, b4_s2202, b4_s2211, b4_s2212]
 
 theorem b5_s2220 : N 5 (2, 2, 2, 0) = 0 := by
-  show N (4 + 1) (2, 2, 2, 0) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2220]
   norm_num [b4_s1220, b4_s2120, b4_s2210, b4_s2220]
 
 theorem b5_s2221 : N 5 (2, 2, 2, 1) = 0 := by
-  show N (4 + 1) (2, 2, 2, 1) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2221]
   norm_num [b4_s1221, b4_s2121, b4_s2211, b4_s2220, b4_s2221]
 
 theorem b5_s2222 : N 5 (2, 2, 2, 2) = 0 := by
-  show N (4 + 1) (2, 2, 2, 2) = 0
+  show N (4 + 1) _ = _
   rw [tr_s2222]
   norm_num [b4_s1222, b4_s2122, b4_s2212, b4_s2221, b4_s2222]
 

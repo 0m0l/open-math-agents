@@ -3,76 +3,34 @@ import Mathlib
 -- Step Erdos1052.erdos_1052.R2.H1.R1.H2.R1.H2.R1.H3.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H1.R1.H2.R1.H2.R1.H3.R3
 -- Credit: @weed1231
 -- Uses the merged unitary divisor-sum lemmas sum_udiv_of_isUnitaryPerfect, sum_udiv_eq_prod and
--- prod_primeFactors_pow_self of reduction Erdos1052.erdos_1052.R2 (credit: adammcarter); the argument repeats our earlier
--- proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R4.H2.R1.H1.
+-- prod_primeFactors_pow_self of reduction Erdos1052.erdos_1052.R2 (credit: adammcarter).
 
-namespace OMA.Weed1052EvenOddPart
-
-theorem prod_eq_two_mul {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
-    ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := by
-  obtain ⟨hpos, hs⟩ := OMA.R_Erdos1052_erdos_1052_R2.sum_udiv_of_isUnitaryPerfect h
-  rw [← OMA.R_Erdos1052_erdos_1052_R2.sum_udiv_eq_prod hpos.ne']
-  exact hs
-
--- A unitary perfect number is even.
-theorem padic_pos {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 0 < padicValNat 2 n := by
-  have hprod := prod_eq_two_mul hn
-  have hn0 : n ≠ 0 := hn.2.ne'
-  have hself := OMA.R_Erdos1052_erdos_1052_R2.prod_primeFactors_pow_self hn0
-  by_contra ha
-  have hodd : ¬ 2 ∣ n := by
-    intro h
-    have := one_le_padicValNat_of_dvd hn0 h
-    omega
-  have hev : ∀ p ∈ n.primeFactors, 2 ∣ 1 + p ^ n.factorization p := by
-    intro p hp
-    have hp2 : ¬ 2 ∣ p := fun h => hodd (h.trans (Nat.dvd_of_mem_primeFactors hp))
-    have hpo : Odd p := Nat.odd_iff.mpr (by omega)
-    obtain ⟨k, hk⟩ := hpo.pow (n := n.factorization p)
-    exact ⟨k + 1, by omega⟩
-  have hconst : ∏ _p ∈ n.primeFactors, (2 : ℕ) = 2 ^ n.primeFactors.card := Finset.prod_const 2
-  have hdvd : 2 ^ n.primeFactors.card ∣ 2 * n := by
-    rw [← hconst, ← hprod]
-    exact Finset.prod_dvd_prod_of_dvd _ _ hev
-  rcases Nat.lt_or_ge n.primeFactors.card 2 with hc | hc
-  · rcases (show n.primeFactors.card = 0 ∨ n.primeFactors.card = 1 by omega) with hc0 | hc1
-    · rw [Finset.card_eq_zero.mp hc0, Finset.prod_empty] at hprod
-      omega
-    · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hc1
-      rw [hp, Finset.prod_singleton] at hprod hself
-      rw [hself] at hprod
-      have h1 : n = 1 := by omega
-      rw [h1, Nat.primeFactors_one] at hp
-      exact (Finset.singleton_ne_empty p) hp.symm
-  · have h4 : 2 ^ 2 ∣ 2 * n := (pow_dvd_pow 2 hc).trans hdvd
-    norm_num at h4
-    omega
-
--- The factor 1 + 2^a of the prime 2 is odd and divides 2^(a+1) * (odd part), so it divides
--- the odd part.
-theorem two_pow_add_one_dvd {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (ha : 0 < padicValNat 2 n) :
-    2 ^ padicValNat 2 n + 1 ∣ n / 2 ^ padicValNat 2 n := by
-  have hprod := prod_eq_two_mul hn
-  have hn0 : n ≠ 0 := hn.2.ne'
-  have h2mem : 2 ∈ n.primeFactors :=
-    Nat.mem_primeFactors.mpr ⟨Nat.prime_two, dvd_of_one_le_padicValNat ha, hn0⟩
-  have hf : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
-  rw [← Finset.mul_prod_erase _ _ h2mem, hf] at hprod
-  have hsplit : n = 2 ^ padicValNat 2 n * (n / 2 ^ padicValNat 2 n) :=
-    (Nat.mul_div_cancel' pow_padicValNat_dvd).symm
-  have hdvd : 2 ^ padicValNat 2 n + 1 ∣ 2 ^ (padicValNat 2 n + 1) * (n / 2 ^ padicValNat 2 n) := by
-    refine ⟨∏ x ∈ n.primeFactors.erase 2, (1 + x ^ n.factorization x), ?_⟩
-    rw [pow_succ, mul_comm (2 ^ padicValNat 2 n) 2, mul_assoc, ← hsplit, ← hprod, add_comm]
-  have hodd : Odd (2 ^ padicValNat 2 n + 1) :=
-    (Nat.even_pow.mpr ⟨even_two, ha.ne'⟩).add_one
-  have hcop : Nat.Coprime (2 ^ padicValNat 2 n + 1) (2 ^ (padicValNat 2 n + 1)) :=
-    Nat.Coprime.pow_right _ (Nat.coprime_two_right.mpr hodd)
-  exact hcop.dvd_of_dvd_mul_left hdvd
-
-end OMA.Weed1052EvenOddPart
-
+open OMA.R_Erdos1052_erdos_1052_R2 in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R1_H2_R1_H3_R3.H1 := by
   intro n hn
-  have ha := OMA.Weed1052EvenOddPart.padic_pos hn
-  exact ⟨ha, OMA.Weed1052EvenOddPart.two_pow_add_one_dvd hn ha⟩
+  have hn0 : n ≠ 0 := hn.2.ne'
+  have hprod := (sum_udiv_eq_prod hn0).symm.trans (sum_udiv_of_isUnitaryPerfect hn).2
+  have hself := prod_primeFactors_pow_self hn0
+  -- n is even: otherwise every factor 1 + p^k is even, so n has at most one prime factor.
+  have ha : 0 < padicValNat 2 n := by
+    by_contra ha
+    have hodd : Odd n := Nat.odd_iff.2 (Nat.two_dvd_ne_zero.1 fun h => ha (one_le_padicValNat_of_dvd hn0 h))
+    have hdvd : 2 ^ n.primeFactors.card ∣ 2 * n := by
+      rw [← Finset.prod_const, ← hprod]
+      exact Finset.prod_dvd_prod_of_dvd _ _ fun p hp =>
+        (odd_one.add_odd ((hodd.of_dvd_nat (Nat.dvd_of_mem_primeFactors hp)).pow)).two_dvd
+    obtain h | h := Nat.lt_or_ge n.primeFactors.card 2
+    · obtain ⟨p, hp⟩ := Finset.card_le_one_iff_subset_singleton.1 (by omega : n.primeFactors.card ≤ 1)
+      obtain hp | hp := Finset.subset_singleton_iff.1 hp <;> simp [hp] at hprod hself
+      · omega
+      · simp [show n = 1 by omega] at hp
+    · have := (pow_dvd_pow 2 h).trans hdvd
+      obtain ⟨m, hm⟩ := hodd
+      omega
+  -- The odd factor 1 + 2^a divides 2^(a+1) * (n / 2^a), hence n / 2^a.
+  refine ⟨ha, (Nat.Coprime.pow_right (padicValNat 2 n + 1) (Nat.coprime_two_right.2
+    (Nat.even_pow.2 ⟨even_two, ha.ne'⟩).add_one)).dvd_of_dvd_mul_left
+    ⟨∏ x ∈ n.primeFactors.erase 2, (1 + x ^ n.factorization x), ?_⟩⟩
+  rw [pow_succ, mul_comm _ 2, mul_assoc, Nat.mul_div_cancel' pow_padicValNat_dvd, ← Nat.factorization_def n Nat.prime_two,
+    add_comm, Finset.mul_prod_erase _ (fun x => 1 + x ^ n.factorization x)
+      (Nat.mem_primeFactors.2 ⟨Nat.prime_two, dvd_of_one_le_padicValNat ha, hn0⟩), hprod]

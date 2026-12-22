@@ -294,25 +294,6 @@ theorem dominates_of_odd_divisor_count {n : ℕ} (hn : 0 < n)
   · refine ⟨smallWitness s, hm, hlt, ?_⟩
     simpa only [Nat.card_divisors hn.ne', Nat.card_divisors hm.ne', fastTau] using hpow
 
-private theorem odd_divisor_count_sq (s : ℕ) : 0 < s → Odd (tau (s * s)) := by
-  induction s using Nat.recOnPrimePow with
-  | zero => omega
-  | one => intro _; norm_num [tau, Nat.odd_iff]
-  | prime_pow_mul r p a hp hpr _ ih =>
-    intro h
-    have hr : 0 < r := Nat.pos_of_mul_pos_left h
-    have hpr' : ¬ p ∣ r * r := fun hd => (hp.dvd_mul.mp hd).elim hpr hpr
-    have hsq : p ^ a * r * (p ^ a * r) = p ^ (a + a) * (r * r) := by rw [pow_add]; ring
-    rw [hsq, tau_pow_factor hp hpr', Nat.odd_mul]
-    exact ⟨⟨a, by omega⟩, ih hr⟩
-
-/-- Every positive square other than 1, 4 and 36 is dominated at an earlier index. -/
-theorem square_divisor_product {s : ℕ} (hs : 0 < s) (h1 : s * s ≠ 1)
-    (h4 : s * s ≠ 4) (h36 : s * s ≠ 36) :
-    ∃ m : ℕ, 0 < m ∧ m < s * s ∧
-      (s * s) ^ (s * s).divisors.card ≤ m ^ m.divisors.card :=
-  dominates_of_odd_divisor_count (Nat.mul_pos hs hs) h1 h4 h36 (odd_divisor_count_sq s hs)
-
 end JensenDivisorRecords
 
 

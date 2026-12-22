@@ -297,57 +297,27 @@ private lemma third_one : third 1 = 1 := by
 private lemma a_formula (a : ℕ → ℕ)
     (h : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 2 * X)) = 1 - X - X ^ 2) :
     a 0 = 1 ∧ ∀ k, a (k + 1) = 2 ^ k + 1 := by
-  obtain ⟨A, hA⟩ : ∃ A : ℤ⟦X⟧, A = PowerSeries.mk (fun n => (a n : ℤ)) := ⟨_, rfl⟩
-  rw [← hA] at h
-  have hc : ∀ n, coeff n A = (a n : ℤ) := by
-    intro n
-    rw [hA, coeff_mk]
-  have e : ∀ n, coeff n A - (coeff n (A * X ^ 1) + coeff n (A * X ^ 1) + coeff n (A * X ^ 1)) +
-      (coeff n (A * X ^ 2) + coeff n (A * X ^ 2)) = coeff n (1 - X - X ^ 2 : ℤ⟦X⟧) := by
-    intro n
-    rw [← h, show A * ((1 - X) * (1 - 2 * X)) =
-      A - (A * X ^ 1 + A * X ^ 1 + A * X ^ 1) + (A * X ^ 2 + A * X ^ 2) by ring]
-    simp only [map_add, map_sub]
-  have rhs : ∀ n, coeff n (1 - X - X ^ 2 : ℤ⟦X⟧) =
-      (if n = 0 then 1 else 0) - (if n = 1 then 1 else 0) - (if n = 2 then 1 else 0) := by
-    intro n
-    rw [map_sub, map_sub, coeff_one, coeff_X, coeff_X_pow]
-  have e0 := e 0
-  rw [coeff_mul_X_pow', coeff_mul_X_pow', if_neg (by omega), if_neg (by omega), hc, rhs] at e0
-  have e1 := e 1
-  rw [coeff_mul_X_pow', coeff_mul_X_pow', if_pos (by omega), if_neg (by omega), hc, hc, rhs] at e1
-  have e2 := e 2
-  rw [coeff_mul_X_pow', coeff_mul_X_pow', if_pos (by omega), if_pos (by omega), hc, hc, hc,
-    rhs] at e2
-  have e3 : ∀ n, (a (n + 3) : ℤ) - (a (n + 2) + a (n + 2) + a (n + 2)) + (a (n + 1) + a (n + 1)) = 0 := by
-    intro n
-    have := e (n + 3)
-    rw [coeff_mul_X_pow', coeff_mul_X_pow', if_pos (by omega), if_pos (by omega), hc, hc, hc, rhs,
-      show n + 3 - 1 = n + 2 by omega, show n + 3 - 2 = n + 1 by omega,
-      if_neg (by omega), if_neg (by omega), if_neg (by omega)] at this
-    simpa using this
-  simp only [show (2 : ℕ) - 1 = 1 from rfl,
-    show (2 : ℕ) - 2 = 0 from rfl] at e0 e1 e2
-  norm_num at e0 e1 e2
-  have h0 : (a 0 : ℤ) = 1 := by linarith
-  have h1 : (a 1 : ℤ) = 2 := by linarith
-  have h2 : (a 2 : ℤ) = 3 := by linarith
-  have key : ∀ k, (a (k + 1) : ℤ) = 2 ^ k + 1 ∧ (a (k + 2) : ℤ) = 2 ^ (k + 1) + 1 := by
-    intro k
-    induction k with
-    | zero => exact ⟨by rw [h1]; norm_num, by rw [h2]; norm_num⟩
-    | succ k ih =>
-      refine ⟨ih.2, ?_⟩
-      have := e3 k
-      rw [ih.1, ih.2] at this
-      have p1 : (2 : ℤ) ^ (k + 1) = 2 * 2 ^ k := by ring
-      have p2 : (2 : ℤ) ^ (k + 1 + 1) = 4 * 2 ^ k := by ring
-      rw [show k + 1 + 2 = k + 3 by ring, p2]
-      rw [p1] at this
-      linarith
-  refine ⟨by exact_mod_cast h0, fun k => ?_⟩
-  have := (key k).1
-  exact_mod_cast this
+  let b : ℕ → ℤ
+    | 0 => 1
+    | k + 1 => 2 ^ k + 1
+  let B := PowerSeries.mk b
+  have hb : B * ((1 - X) * (1 - 2 * X)) = 1 - X - X ^ 2 := by
+    rw [show B * ((1 - X) * (1 - 2 * X)) = B - C 3 * (X * B) + C 2 * (X * (X * B)) by
+      simp
+      ring]
+    ext n
+    rcases n with _|_|_|n <;>
+      simp only [map_sub, map_add, coeff_C_mul, coeff_succ_X_mul, coeff_zero_X_mul,
+        coeff_X, coeff_X_pow, coeff_one] <;>
+      simp [B, b, pow_succ]
+    ring
+  have hne : ((1 - X) * (1 - 2 * X) : ℤ⟦X⟧) ≠ 0 := fun h' => by
+    simpa using congrArg (coeff 0) h'
+  have ha := mul_right_cancel₀ hne (h.trans hb.symm)
+  have hc (n : ℕ) : (a n : ℤ) = b n := by
+    simpa [B] using congrArg (coeff n) ha
+  exact ⟨by exact_mod_cast (show (a 0 : ℤ) = 1 from hc 0), fun k => by
+    exact_mod_cast (show (a (k + 1) : ℤ) = 2 ^ k + 1 from hc (k + 1))⟩
 
 end OMA.P_oeis_a094373
 

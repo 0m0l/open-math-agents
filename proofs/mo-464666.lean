@@ -1,22 +1,10 @@
 import OMAStatements.S_mo_464666
-import Mathlib
 
 open CategoryTheory
 
+-- Use Mathlib's Order.gc_pred_succ adjunction on ℕ; succ is full, so pred is a localization,
+-- and pred is not an equivalence because a preimage of 𝟙 0 would give 1 ≤ 0.
 theorem OMA.solution : type_of% @OMA.S_mo_464666.main := by
-  have gc : GaloisConnection Nat.pred Nat.succ := by
-    intro n m
-    cases n <;> simp
-  let F := gc.monotone_l.functor
-  let G := gc.monotone_u.functor
-  have adj : F ⊣ G := gc.adjunction
-  haveI : G.Full := by
-    constructor
-    intro a b f
-    have h : a.succ ≤ b.succ := leOfHom f
-    exact ⟨homOfLE (Nat.le_of_succ_le_succ h), Subsingleton.elim _ _⟩
-  refine ⟨F, adj.isLocalization, ?_⟩
-  intro he
-  let t : F.obj 1 ⟶ F.obj 0 := homOfLE (by decide : Nat.pred 1 ≤ Nat.pred 0)
-  have h : (1 : ℕ) ≤ 0 := leOfHom (F.preimage t)
-  omega
+  let g := @Order.gc_pred_succ ℕ _ _ _
+  have : g.monotone_u.functor.Full := ⟨fun f => ⟨homOfLE (by simpa using f.le), rfl⟩⟩
+  exact ⟨_, g.adjunction.isLocalization, fun _ => Nat.not_succ_le_zero 0 (g.monotone_l.functor.preimage (𝟙 0)).le⟩

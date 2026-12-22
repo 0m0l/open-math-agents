@@ -1,58 +1,53 @@
 import OMAStatements.S_mo_287565
-import Mathlib
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finset.Max
 
+/-- A largest nonzero difference class gives a partial symmetry by translation. -/
 theorem OMA.solution : type_of% @OMA.S_mo_287565.main := by
-  intro n hn G _ _ M x hM
   classical
-  set s : Finset (Fin n × Fin n) := Finset.univ.offDiag with hs
-  set T : Finset G := Finset.univ.erase 0 with hT
-  let P : G → Finset (Fin n × Fin n) := fun t => s.filter (fun p => x p.2 - x p.1 = t)
-  have hsum : s.card = ∑ t ∈ T, (P t).card := by
-    apply Finset.card_eq_sum_card_fiberwise
+  intro n hn G _ _ M x hM
+  let pairs := (Finset.univ : Finset (Fin n)).offDiag
+  let shifts := (Finset.univ : Finset G).erase 0
+  let diff (p : Fin n × Fin n) := x p.2 - x p.1
+  let fiber (t : G) := pairs.filter (fun p => diff p = t)
+  have pairs_card : pairs.card = n * (n - 1) := by
+    simp [pairs, Nat.mul_sub_one]
+  have shifts_card : shifts.card = Fintype.card G - 1 := by
+    simp [shifts]
+  have maps_to : ∀ p ∈ pairs, diff p ∈ shifts := by
     intro p hp
-    simp only [hs, Finset.mem_coe, Finset.mem_offDiag] at hp
-    simp only [hT, Finset.mem_coe, Finset.mem_erase, Finset.mem_univ, and_true]
+    have hne := (Finset.mem_offDiag.mp hp).2.2
+    refine Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩
     intro h
-    exact hp.2.2 (x.injective (sub_eq_zero.mp h)).symm
-  have hscard : s.card = n * (n - 1) := by
-    rw [hs, Finset.offDiag_card, Finset.card_univ, Fintype.card_fin, Nat.mul_sub_one]
-  have hTne : T.Nonempty := by
-    refine ⟨x ⟨1, by omega⟩ - x ⟨0, by omega⟩, ?_⟩
-    simp only [hT, Finset.mem_erase, Finset.mem_univ, and_true]
-    intro h
-    have := x.injective (sub_eq_zero.mp h)
-    simp [Fin.ext_iff] at this
-  obtain ⟨t, htT, htmax⟩ := Finset.exists_max_image T (fun t => (P t).card) hTne
-  have hTcard : T.card = Fintype.card G - 1 := by
-    rw [hT, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
-  have hle : ∑ u ∈ T, (P u).card ≤ T.card * (P t).card := by
-    have := Finset.sum_le_card_nsmul T (fun u => (P u).card) (P t).card htmax
-    simpa using this
-  have ht0 : t ≠ 0 := by
-    simp only [hT, Finset.mem_erase] at htT; exact htT.1
-  refine ⟨t, P t, ht0, ?_, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
-  · intro p hp
-    simp only [P, Finset.mem_filter] at hp
-    rw [← hp.2]; abel
+    exact hne (x.injective (sub_eq_zero.mp h).symm)
+  have shifts_nonempty : shifts.Nonempty := by
+    have pairs_pos : 0 < pairs.card := by
+      rw [pairs_card]
+      exact Nat.mul_pos (by omega) (by omega)
+    obtain ⟨p, hp⟩ := Finset.card_pos.mp pairs_pos
+    exact ⟨diff p, maps_to p hp⟩
+  obtain ⟨t, ht, largest⟩ := Finset.exists_max_image shifts (fun t => (fiber t).card)
+    shifts_nonempty
+  have t_ne : t ≠ 0 := (Finset.mem_erase.mp ht).1
+  have translate {p : Fin n × Fin n} (hp : p ∈ fiber t) : x p.2 = x p.1 + t :=
+    sub_eq_iff_eq_add'.mp (Finset.mem_filter.mp hp).2
+  have bound : n * (n - 1) ≤ (Fintype.card G - 1) * (fiber t).card := by
+    rw [← pairs_card, ← shifts_card, Nat.mul_comm]
+    exact Finset.card_le_mul_card_image_of_maps_to maps_to _ largest
+  refine ⟨t, fiber t, t_ne, fun _ hp => translate hp, ⟨?_, ?_, ?_, ?_⟩, bound⟩
   · intro p hp q hq h
-    simp only [P, Finset.mem_coe, Finset.mem_filter] at hp hq
-    have h2 : x p.2 = x q.2 := by
-      rw [← sub_add_cancel (x p.2) (x p.1), ← sub_add_cancel (x q.2) (x q.1), hp.2, hq.2, h]
-    exact Prod.ext h (x.injective h2)
+    apply Prod.ext h
+    apply x.injective
+    rw [translate hp, translate hq, h]
   · intro p hp q hq h
-    simp only [P, Finset.mem_coe, Finset.mem_filter] at hp hq
-    have h1 : x p.1 = x q.1 := by
-      have e1 : x p.1 = x p.2 - t := by rw [← hp.2]; abel
-      have e2 : x q.1 = x q.2 - t := by rw [← hq.2]; abel
-      rw [e1, e2, h]
-    exact Prod.ext (x.injective h1) h
-  · intro p hp
-    simp only [P, Finset.mem_filter, hs, Finset.mem_offDiag] at hp
-    exact hp.1.2.2
+    apply Prod.ext _ h
+    apply x.injective
+    apply add_right_cancel (b := t)
+    rw [← translate hp, ← translate hq, h]
+  · intro p hp h
+    apply t_ne
+    have hshift := (Finset.mem_filter.mp hp).2
+    simpa [diff, h] using hshift.symm
   · intro p hp q hq
-    simp only [P, Finset.mem_filter] at hp hq
     apply hM
-    have e1 : x p.2 = x p.1 + t := by rw [← hp.2]; abel
-    have e2 : x q.2 = x q.1 + t := by rw [← hq.2]; abel
-    rw [e1, e2]; abel
-  · rw [← hscard, hsum, ← hTcard]; exact hle
+    rw [translate hp, translate hq, add_sub_add_right_eq_sub]

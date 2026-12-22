@@ -29,11 +29,8 @@ private theorem similarity_det_eventually_ne {X : Type*} [Fintype X] [DecidableE
     by_cases hij : i = j
     · subst j
       simp [similarityMatrix]
-    · have hdist : 0 < dist i j := dist_pos.mpr hij
-      have hneg : Tendsto (fun t : ℝ => -t * dist i j) atTop atBot :=
-        (tendsto_neg_atTop_atBot.comp (tendsto_id.const_mul_atTop hdist)).congr
-          fun t => by simp; ring
-      simpa [similarityMatrix, Function.comp_def, Matrix.one_apply, hij] using Real.tendsto_exp_atBot.comp hneg
+    · simpa [similarityMatrix, Function.comp_def, Matrix.one_apply, hij, mul_comm] using
+        Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop (dist_pos.mpr hij))
   have hlim : Tendsto f atTop (𝓝 1) := by
     simpa only [f, Function.comp_def, id_eq, Matrix.det_one] using
       (continuous_id.matrix_det.tendsto (1 : Matrix X X ℝ)).comp hmat
@@ -66,14 +63,11 @@ theorem OMA.solution : type_of% @Arxiv.«2607.05349».hasFiniteConcentration_of_
         (𝓝[>] 0) (𝓝 (∑ j, w j)) := by
       have hterm (j : X) : Tendsto (fun t => Real.exp (-t * dist i₀ j))
           (𝓝[>] 0) (𝓝 1) := by
-        have hc : Continuous fun t : ℝ => Real.exp (-t * dist i₀ j) := by fun_prop
-        simpa using (hc.tendsto (0 : ℝ)).mono_left
-          (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
+        simpa [Function.comp_def] using ((Real.continuous_exp.comp
+          (continuous_id.neg.mul_const (dist i₀ j))).tendsto 0).mono_left nhdsWithin_le_nhds
       simpa using tendsto_finsetSum Finset.univ (fun j _ => (hterm j).mul (hw' j))
-    have hone : Tendsto (fun t => ∑ j, Real.exp (-t * dist i₀ j) * W t j)
-        (𝓝[>] 0) (𝓝 1) := by
-      exact tendsto_const_nhds.congr' (heq.mono fun _ ht => (congrFun ht i₀).symm)
-    exact tendsto_nhds_unique hlim hone
+    exact tendsto_nhds_unique hlim
+      (tendsto_const_nhds.congr' (heq.mono fun _ ht => (congrFun ht i₀).symm))
   let D := distanceMatrix X
   refine ⟨w, (D *ᵥ w) i₀, hsum, ?_⟩
   funext i

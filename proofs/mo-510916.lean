@@ -1,9 +1,7 @@
 import OMAStatements.S_mo_510916
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_510916.main := by
-  intro X S _ _ _ r τ h c s x y hs ht
-  obtain ⟨p,q,hp,_⟩ := hs
+  rintro X S _ _ _ r τ h c s x y ⟨p,q,hp,_⟩ ht
   obtain ⟨a,b,_,hb⟩ := ht
   have he : (s * τ x) * τ y = (s * τ (r (x,y)).1) * τ (r (x,y)).2 := by
     rw [mul_assoc, h x y, ← mul_assoc]

@@ -16,42 +16,6 @@ lemma natlog_le (m : ℕ) (hm : m ≠ 0) : (Nat.log 2 m : ℝ) * Real.log 2 ≤ 
 
 end LB1b9ns
 
-theorem LB1e451 (LG : ℕ → ℕ → Prop) :
-    (∃ f : ℕ → ℕ, (∀ k ≥ 1, LG k (f k)) ∧ (∀ m : ℕ, 0 < m → ∀ᶠ k : ℕ in Filter.atTop, f k ^ m < 2 ^ k) ∧
-      (∀ d : ℕ, ∀ᶠ k : ℕ in Filter.atTop, k ^ d < f k)) →
-    ∃ f : ℕ → ℕ, (∀ k ≥ 1, LG k (f k)) ∧
-      (∀ ε : ℝ, 0 < ε → ∀ᶠ k : ℕ in Filter.atTop, (f k : ℝ) < Real.exp (ε*k)) ∧
-      (∀ d : ℝ, 0 < d → ∀ᶠ k : ℕ in Filter.atTop, (k : ℝ)^d < f k) := by
-  rintro ⟨f, h1, h2, h3⟩
-  refine ⟨f, h1, ?_, ?_⟩
-  · intro ε hε
-    obtain ⟨m, hm⟩ := exists_nat_gt (Real.log 2 / ε)
-    have hm0 : (0 : ℝ) < m := lt_trans (by positivity) hm
-    have hmpos : 0 < m := by exact_mod_cast hm0
-    have hlog : Real.log 2 < m * ε := by
-      rw [div_lt_iff₀ hε] at hm
-      exact hm
-    filter_upwards [h2 m hmpos] with k hk
-    have hk' : ((f k : ℝ)) ^ m < 2 ^ k := by exact_mod_cast hk
-    have h2k : (2 : ℝ) ^ k ≤ Real.exp (ε * k) ^ m := by
-      rw [← Real.exp_nat_mul]
-      calc (2 : ℝ) ^ k = Real.exp (k * Real.log 2) := by
-            rw [← Real.log_pow, Real.exp_log (by positivity)]
-        _ ≤ Real.exp (m * (ε * k)) := by
-            apply Real.exp_le_exp.2
-            have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-            nlinarith
-    exact (pow_lt_pow_iff_left₀ (Nat.cast_nonneg _) (Real.exp_pos _).le hmpos.ne').1
-      (lt_of_lt_of_le hk' h2k)
-  · intro d hd
-    filter_upwards [h3 ⌈d⌉₊, eventually_ge_atTop 1] with k hk hk1
-    have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
-    have hk' : ((k : ℝ)) ^ ⌈d⌉₊ < f k := by exact_mod_cast hk
-    calc (k : ℝ) ^ d ≤ (k : ℝ) ^ (⌈d⌉₊ : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le hk1' (Nat.le_ceil d)
-      _ = (k : ℝ) ^ ⌈d⌉₊ := Real.rpow_natCast _ _
-      _ < f k := hk'
-
 theorem LB1e1095 (g : ℕ → ℕ) :
     (∃ C K : ℕ, 1 ≤ C ∧ ∀ k ≥ K, k ≤ C * Nat.log 2 (g k) * Nat.log 2 k) →
       ∃ c > 0, ∀ᶠ k in atTop, (g k : ℝ) ≥ exp (c * k / log k) := by

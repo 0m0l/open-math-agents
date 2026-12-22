@@ -5,25 +5,11 @@ open OMA.S_mo_496987 MeasureTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_496987.main := by
   intro K δ hK hδ
-  let r := min (δ / 2) (1 / (2*K))
-  have hr : 0 < r := lt_min (by positivity) (by positivity)
-  have hδ' : r < δ := lt_of_le_of_lt (min_le_left ..) (by linarith)
-  have hb : r ≤ 1/(2*K) := min_le_right ..
-  have hk : K*r < 1 := by
-    have := (le_div_iff₀ (by positivity : 0 < 2*K)).mp hb
-    linarith
-  let u := fun x : ℝ => x*(x-r)
-  refine ⟨r, hr, hδ', u, by dsimp [u]; fun_prop, by simp [u], by simp [u], ?_⟩
-  have hd : deriv u = fun x => (x-r)+x := by
-    funext x
-    simpa [u] using (((hasDerivAt_id x).mul ((hasDerivAt_id x).sub_const r)).deriv)
-  have hdd : deriv (deriv u) = fun _ => (2:ℝ) := by
-    rw [hd]; funext x
-    have hh := (((hasDerivAt_id x).sub_const r).add (hasDerivAt_id x)).deriv
-    convert hh using 1 <;> norm_num
-  have hp : 0 < secondNorm r u := by
-    unfold secondNorm
-    rw [hdd]
-    simp [Real.volume_Ioo, hr.le, measureReal_def]
-    <;> positivity
-  simpa using mul_lt_mul_of_pos_right hk hp
+  obtain ⟨r, hr, h⟩ := exists_between (lt_min hδ (one_div_pos.2 hK))
+  rw [lt_min_iff, lt_div_iff₀' hK] at h
+  refine ⟨r, hr, h.1, fun x => x ^ 2 - r * x, by fun_prop, by simp, by ring, ?_⟩
+  have hd : deriv (fun x => x ^ 2 - r * x) = fun x => 2 * x - r := by
+    ext x; rw [deriv_fun_sub (by fun_prop) (by fun_prop)]; simp
+  have hp : 0 < secondNorm r fun x => x ^ 2 - r * x := by
+    simp [secondNorm, hd, hr.le, measureReal_def, hr]
+  simpa using mul_lt_mul_of_pos_right h.2 hp

@@ -23,16 +23,14 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R1_H2_R4_H2_R3.H2 :=
   · intro j hj
     obtain ⟨_, hcarry_q⟩ := mem_filter.mp hj
     have hmod_n : n % p ^ (j + 1) = p * (q % p ^ j) + i := by
-      have hdiv_q : q = p ^ j * (q / p ^ j) + q % p ^ j := (Nat.div_add_mod q (p ^ j)).symm
       have hn_split : n = p ^ (j + 1) * (q / p ^ j) + (p * (q % p ^ j) + i) := by
         calc n = p * q + i := hn_eq
-          _ = p * (p ^ j * (q / p ^ j) + q % p ^ j) + i := by rw [← hdiv_q]
+          _ = p * (p ^ j * (q / p ^ j) + q % p ^ j) + i := by rw [← ((Nat.div_add_mod q (p ^ j)).symm)]
           _ = p ^ (j + 1) * (q / p ^ j) + (p * (q % p ^ j) + i) := by rw [pow_succ']; ring
       have hlt : p * (q % p ^ j) + i < p ^ (j + 1) := by
-        have hqlt : q % p ^ j < p ^ j := Nat.mod_lt q (pow_pos hp.pos j)
         have h1 : p * (q % p ^ j) + p ≤ p * p ^ j := by
           calc p * (q % p ^ j) + p = p * (q % p ^ j + 1) := by ring
-            _ ≤ p * p ^ j := Nat.mul_le_mul_left p hqlt
+            _ ≤ p * p ^ j := Nat.mul_le_mul_left p (Nat.mod_lt q (pow_pos hp.pos j))
         rw [pow_succ']; omega
       rw [hn_split, Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
     have hcarry_n : p ^ (j + 1) ≤ n % p ^ (j + 1) + n % p ^ (j + 1) := by
@@ -44,8 +42,7 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R1_H2_R4_H2_R3.H2 :=
     have hle : p ^ (j + 1) ≤ n + n := by
       have := Nat.mod_le n (p ^ (j + 1))
       omega
-    have hlog : j + 1 ≤ Nat.log p (n + n) := Nat.le_log_of_pow_le hp.one_lt hle
-    exact mem_filter.mpr ⟨mem_Ico.mpr ⟨Nat.succ_pos j, Nat.lt_succ_of_le hlog⟩, hcarry_n⟩
+    exact mem_filter.mpr ⟨mem_Ico.mpr ⟨Nat.succ_pos j, Nat.lt_succ_of_le (Nat.le_log_of_pow_le hp.one_lt hle)⟩, hcarry_n⟩
   · intro a _ b _ hab
     exact Nat.succ.inj hab
 

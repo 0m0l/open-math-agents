@@ -1,0 +1,18 @@
+{
+  "id": "maximum-seven-qubit-distance-two-code",
+  "title": "Maximum dimension of a seven-qubit distance-two code",
+  "statement": "Work on $H=(\\mathbb C^2)^{\\otimes 7}$ with its standard inner product. For $j=1,\\ldots,7$ and $A\\in\\{X,Y,Z\\}$, let $A_j$ act as $A$ on qubit $j$ and as the identity on the other six qubits, where\n$$X=\\begin{pmatrix}0&1\\\\1&0\\end{pmatrix},\\qquad Y=\\begin{pmatrix}0&-i\\\\i&0\\end{pmatrix},\\qquad Z=\\begin{pmatrix}1&0\\\\0&-1\\end{pmatrix}.$$\nA code is the image of an orthogonal projector $P$ on $H$, so $P^*=P=P^2$. It detects every error acting on at most one qubit if for each $j$ and $A$ there is a scalar $c_{j,A}\\in\\mathbb C$ such that\n$$P A_j P=c_{j,A}P.$$\nThe identity and these three matrices span the operators on a single qubit. The scalars are unrestricted, and the code may be impure or nonadditive.\n\nWhat is the maximum rank of $P$ subject to these conditions? The known bounds leave $24$, $25$, and $26$ as the possible values.",
+  "why_open": "Open Quantum Problems A49 asks, “What is the largest dimension of a seven-qubit subspace that detects every error on one qubit: $24$, $25$ or $26$?” Rains’s Theorems 2 and 4 give an upper bound of $80/3$ and a construction of dimension $24$, respectively. Anglès Munné and Huber retain the interval $24$–$26$ in Table 1 of their 2026 rational-certificate paper. Ganesan reports a search in Section 3.7 and documents a dimension-$25$ candidate with nonzero compression residual in Appendix E.",
+  "references": [
+    "https://openquantumproblems.com/p/A49",
+    "https://arxiv.org/abs/quant-ph/9704043",
+    "https://arxiv.org/html/2603.19901v1#S4.SS2",
+    "https://arxiv.org/html/2610.35579v1#S3.SS7"
+  ],
+  "fields": [
+    "Quantum Information"
+  ],
+  "verify": "lean",
+  "verify_note": "Use Lean 4 and Mathlib to check an orthogonal projector of the claimed rank satisfying all 21 scalar compression equations, and a proof that every projector satisfying those equations has rank at most the claimed value. An existence proof and a rank bound may use different arguments.",
+  "proposer": "rpinho"
+}

@@ -1,14 +1,6 @@
 import OMAStatements.S_oeis_a173524
 import Mathlib
 
-/-!
-Proof. `L`: for r < 4 ^ k and a digit d < 4 the base 4 digits of r + 4 ^ k * d are the digits of
-r, then zeroes, then d (`Nat.digits_append_zeroes_append_digits`), so the digit sum of
-r + 4 ^ k * d is d plus the digit sum of r. In particular a (n + 1) = 1 + A053737 n (`A`), which
-gives the first part with K = n. For the second part write j = r + 4 ^ k * d with r < 4 ^ k and
-d < 3 and apply `L` with d and d + 1. The third part is one step of the digit recursion.
--/
-
 open OMA.S_oeis_a173524 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a173524.main := by
   have L (k r d : ℕ) (h : r < 4 ^ k) (hd4 : d < 4) : A053737 (r + 4 ^ k * d) = d + A053737 r := by
@@ -28,19 +20,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a173524.main := by
     rw [A, show 4 ^ k + (m + 1) - 1 = m + 4 ^ k * 1 by omega]
     exact L k m 1 (by omega) (by norm_num)
   · obtain ⟨d, r, hr, rfl⟩ : ∃ d r, r < 4 ^ k ∧ j = r + 4 ^ k * d :=
-      ⟨j / 4 ^ k, j % 4 ^ k, Nat.mod_lt _ (by positivity), (Nat.mod_add_div _ _).symm⟩
-    have hd : d < 3 := by
-      by_contra hc
-      have := Nat.mul_le_mul_left (4 ^ k) (show 3 ≤ d by omega)
-      omega
+      ⟨_, _, Nat.mod_lt j (by positivity), (Nat.mod_add_div _ _).symm⟩
+    have := Nat.lt_of_mul_lt_mul_left (a := 4 ^ k) (by omega : 4 ^ k * d < 4 ^ k * 3)
     rw [A, rowEntry, show 4 ^ k + (r + 4 ^ k * d) = r + 4 ^ k * (d + 1) by ring,
       L k r d hr (by omega), L k r (d + 1) hr (by omega)]
     ring
-  · rw [A, A]
-    rcases Nat.eq_zero_or_pos (4 * i + j) with h0 | h0
-    · obtain ⟨rfl, rfl⟩ : i = 0 ∧ j = 0 := by omega
-      simp
-    · simp only [A053737]
-      rw [Nat.digits_def' (by norm_num) h0, List.sum_cons, show (4 * i + j) % 4 = j by omega,
-        show (4 * i + j) / 4 = i by omega]
-      ring
+  · by_cases h0 : j = 0 ∧ i = 0
+    · simp [h0]
+    rw [A, A, A053737, A053737, add_comm (4 * i), Nat.digits_add 4 (by norm_num) j i hj (not_and_or.1 h0),
+      List.sum_cons]
+    ring

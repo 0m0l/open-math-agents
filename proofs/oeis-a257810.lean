@@ -146,98 +146,39 @@ lemma mask_chk : (List.range 30000).all (fun x => !mask.testBit x || cs.flatten.
 
 def chunk (k : ℕ) : Bool := (List.range 1000).all (fun i => reachF 100 (k * 1000 + i))
 
-lemma chunk0 : chunk 0 = true := by decide +kernel
 
-lemma chunk1 : chunk 1 = true := by decide +kernel
 
-lemma chunk2 : chunk 2 = true := by decide +kernel
 
-lemma chunk3 : chunk 3 = true := by decide +kernel
 
-lemma chunk4 : chunk 4 = true := by decide +kernel
 
-lemma chunk5 : chunk 5 = true := by decide +kernel
 
-lemma chunk6 : chunk 6 = true := by decide +kernel
 
-lemma chunk7 : chunk 7 = true := by decide +kernel
 
-lemma chunk8 : chunk 8 = true := by decide +kernel
 
-lemma chunk9 : chunk 9 = true := by decide +kernel
 
-lemma chunk10 : chunk 10 = true := by decide +kernel
 
-lemma chunk11 : chunk 11 = true := by decide +kernel
 
-lemma chunk12 : chunk 12 = true := by decide +kernel
 
-lemma chunk13 : chunk 13 = true := by decide +kernel
 
-lemma chunk14 : chunk 14 = true := by decide +kernel
 
-lemma chunk15 : chunk 15 = true := by decide +kernel
 
-lemma chunk16 : chunk 16 = true := by decide +kernel
 
-lemma chunk17 : chunk 17 = true := by decide +kernel
 
-lemma chunk18 : chunk 18 = true := by decide +kernel
 
-lemma chunk19 : chunk 19 = true := by decide +kernel
 
-lemma chunk20 : chunk 20 = true := by decide +kernel
 
-lemma chunk21 : chunk 21 = true := by decide +kernel
 
-lemma chunk22 : chunk 22 = true := by decide +kernel
 
-lemma chunk23 : chunk 23 = true := by decide +kernel
 
-lemma chunk24 : chunk 24 = true := by decide +kernel
 
-lemma chunk25 : chunk 25 = true := by decide +kernel
 
-lemma chunk26 : chunk 26 = true := by decide +kernel
 
-lemma chunk27 : chunk 27 = true := by decide +kernel
 
-lemma chunk28 : chunk 28 = true := by decide +kernel
 
-lemma chunk29 : chunk 29 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma chunks (k : ℕ) (hk : k < 30) : chunk k = true := by
-  interval_cases k
-  · exact chunk0
-  · exact chunk1
-  · exact chunk2
-  · exact chunk3
-  · exact chunk4
-  · exact chunk5
-  · exact chunk6
-  · exact chunk7
-  · exact chunk8
-  · exact chunk9
-  · exact chunk10
-  · exact chunk11
-  · exact chunk12
-  · exact chunk13
-  · exact chunk14
-  · exact chunk15
-  · exact chunk16
-  · exact chunk17
-  · exact chunk18
-  · exact chunk19
-  · exact chunk20
-  · exact chunk21
-  · exact chunk22
-  · exact chunk23
-  · exact chunk24
-  · exact chunk25
-  · exact chunk26
-  · exact chunk27
-  · exact chunk28
-  · exact chunk29
+  interval_cases k <;> decide +kernel
 
 lemma reach_ok (n : ℕ) (hn : n < 30000) : reachF 100 n = true := by
   have h1 := chunks (n / 1000) (by omega)

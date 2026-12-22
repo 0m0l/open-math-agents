@@ -70,14 +70,13 @@ lemma key (n : ℕ) : A 6 n - 2 * A 3 n + A 0 n = (-1) ^ n := by
 
 end P306810
 
+open P306810 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a306810.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-  have h0 := P306810.key m
-  have h1 := P306810.key (m + 1)
-  simp only [P306810.A] at h0 h1
-  simp only [show m + 7 - 1 = m + 6 by omega, show m + 7 - 2 = m + 5 by omega,
-    show m + 7 - 3 = m + 4 by omega, show m + 7 - 4 = m + 3 by omega, show m + 7 - 5 = m + 2 by omega]
-  rw [pow_succ] at h1
-  ring_nf at h0 h1 ⊢
+  have h0 := key m
+  have h1 := key (m + 1)
+  simp only [A] at h0 h1
+  simp only [Nat.reduceSubDiff, pow_succ] at *
+  ring_nf at *
   linear_combination h1 + h0

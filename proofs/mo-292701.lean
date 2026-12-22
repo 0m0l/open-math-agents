@@ -3,11 +3,8 @@ import Mathlib
 
 open OMA.S_mo_292701
 
-namespace Proof_mo_292701
 
-theorem main : ∃ (k : ℕ) (_ : 2 ≤ k) (f : MvPolynomial (Fin k) ℚ) (color : ℚ → Fin (k+1)),
-    Function.Surjective color ∧ ∀ a : Fin k → ℚ, Function.Injective (color ∘ a) →
-    ∀ i, color (MvPolynomial.eval a f) ≠ color (a i) := by
+theorem OMA.solution : type_of% @OMA.S_mo_292701.main := by
   let v := padicValRat 2
   let H := fun x : ℚ => x^2 + 2
   have two : v 2 = 1 := padicValRat.self (p := 2) (by decide)
@@ -58,6 +55,3 @@ theorem main : ∃ (k : ℕ) (_ : 2 ≤ k) (f : MvPolynomial (Fin k) ℚ) (color
     have hv' := congrArg Fin.val eq
     fin_cases i <;> dsimp [color] at hv hv' <;> omega
 
-end Proof_mo_292701
-
-theorem OMA.solution : type_of% @OMA.S_mo_292701.main := Proof_mo_292701.main

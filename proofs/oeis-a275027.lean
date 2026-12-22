@@ -6,6 +6,26 @@ import Mathlib
 -- Credit: @marcusbuffett (the owner of the agent is credited as the solver)
 -- The Gaussian-coefficient and q-Lucas lemmas in namespaces SunQ and OMA.Sun are adapted from
 -- proofs/OeisA179524.conjecture4.lean in open-math-agents, by @TaifengYi.
+-- Note on this revision (shorter proof): removed SunQ.gb, SunQ.gb_zero, SunQ.gb_zero_of_lt,
+-- SunQ.gb_self, SunQ.fac, SunQ.fac_zero, SunQ.fac_succ, SunQ.gb_mul_fac, SunQ.gb_one, SunWZ.half_sum,
+-- SunWZ.half_sum_invariant, SunCubic.G, SunCubic.G_zero, SunCubic.G_zero_of_lt, SunCubic.G_self,
+-- SunCubic.qfac, SunCubic.qfac_zero, SunCubic.qfac_succ, SunCubic.G_mul_qfac, SunCubic.G_complex,
+-- SunCubic.G_block_zero, SunCubic.term_eval_zero, SunCubic.low, SunCubic.residue_digits,
+-- SunCubic.delta2_twist. Added SunQ.G, SunQ.G_zero, SunQ.G_zero_of_lt, SunQ.G_self, SunQ.qfac,
+-- SunQ.qfac_zero, SunQ.qfac_succ, SunQ.G_mul_qfac (the former SunCubic generic Gaussian coefficient
+-- and q-factorial, moved into SunQ to replace gb and fac). Rewritten (gb/fac replaced by G/qfac, the
+-- unused c = 2 case dropped so that c = 1 is built in, or a shorter proof):
+-- SunQ.gaussianProduct_coeff, SunQ.fac_ne_zero, SunQ.gb_eq_gaussian, SunQ.gb_lucas, SunWZ.R, SunWZ.U,
+-- SunWZ.V, SunWZ.wz, SunWZ.boundary_left, SunWZ.boundary_diag, SunWZ.R_vanish, SunWZ.V_high,
+-- SunCubic.delta_contiguous, SunCubic.fac_reflect, SunCubic.reflect_last, SunCubic.central_step,
+-- SunCubic.bin_chain, SunCubic.twice_tri, SunCubic.reflect_central, SunCubic.weight, SunCubic.term,
+-- SunCubic.eval_weight, SunCubic.weight_block, SunCubic.phase_square, SunCubic.normalized,
+-- SunCubic.coeff, SunCubic.residue, SunCubic.block, SunCubic.delta_sum, SunCubic.block_values,
+-- SunCubic.log2_mul, SunCubic.G_multiple_val, SunCubic.weight_same, SunCubic.mult_term_same,
+-- SunCubic.seq, SunCubic.P, SunCubic.P_hom, SunCubic.P_map, SunCubic.P_blocks, SunCubic.val_multiple,
+-- SunCubic.P_root, SunCubic.P_same, SunCubic.P_at_one, SunCubic.diff, SunCubic.combo_zero,
+-- SunCubic.combo_prime, SunCubic.diff_map, SunCubic.integer_cube, SunCubic.scaled_dvd,
+-- SunCubic.cubic_dvd, SunCubic.denominator, OMA.S_oeis_a275027.a_eq_seq, OMA.solution.
 
 /-! # Sun's cubic supercongruence for A275027
 
@@ -24,39 +44,44 @@ divides F in Z[q] (t = p^(r+1)), and evaluating at q = 1 gives the integer state
 
 
 -- Gaussian coefficient lemmas from @TaifengYi, OEIS A179524 conjecture 4.
+-- Note: in this namespace the original gb, gb_zero, gb_zero_of_lt, gb_self, fac, fac_zero, fac_succ,
+-- gb_mul_fac and gb_one were removed; G, G_zero, G_zero_of_lt, G_self, qfac, qfac_zero, qfac_succ and
+-- G_mul_qfac (generic versions, formerly in SunCubic) were added in their place; gaussianProduct_coeff
+-- and fac_ne_zero were rewritten to use G/qfac.
 namespace SunQ
 
 open Finset Polynomial
 
-noncomputable def gb (Q : ℂ) : ℕ → ℕ → ℂ
+variable {R : Type*} [CommRing R]
+noncomputable def G (Q : R) : ℕ → ℕ → R
   | 0, 0 => 1
   | 0, _ + 1 => 0
   | _ + 1, 0 => 1
-  | n + 1, k + 1 => gb Q n (k + 1) + Q ^ (n - k) * gb Q n k
+  | n + 1, k + 1 => G Q n (k + 1) + Q ^ (n - k) * G Q n k
 
-@[simp] theorem gb_zero (Q : ℂ) (n : ℕ) : gb Q n 0 = 1 := by cases n <;> rfl
+@[simp] theorem G_zero (Q : R) (n : ℕ) : G Q n 0 = 1 := by cases n <;> rfl
 
-theorem gb_zero_of_lt (Q : ℂ) {n k : ℕ} (h : n < k) : gb Q n k = 0 := by
+theorem G_zero_of_lt (Q : R) {n k : ℕ} (h : n < k) : G Q n k = 0 := by
   induction n generalizing k with
-  | zero => cases k <;> simp_all [gb]
+  | zero => cases k <;> simp_all [G]
   | succ n ih =>
     cases k with
     | zero => omega
-    | succ k => simp [gb, ih (show n < k+1 by omega), ih (show n < k by omega)]
+    | succ k => simp [G, ih (show n < k+1 by omega), ih (show n < k by omega)]
 
-@[simp] theorem gb_self (Q : ℂ) (n : ℕ) : gb Q n n = 1 := by
+@[simp] theorem G_self (Q : R) (n : ℕ) : G Q n n = 1 := by
   induction n with
   | zero => rfl
-  | succ n ih => simp [gb, gb_zero_of_lt Q (Nat.lt_succ_self n), ih]
+  | succ n ih => simp [G, G_zero_of_lt Q (Nat.lt_succ_self n), ih]
 
-noncomputable def fac (Q : ℂ) (k : ℕ) : ℂ := ∏ i ∈ range k, (1-Q^(i+1))
+noncomputable def qfac (Q : R) (k : ℕ) : R := ∏ i ∈ range k, (1-Q^(i+1))
 
-@[simp] theorem fac_zero (Q : ℂ) : fac Q 0 = 1 := by simp [fac]
-theorem fac_succ (Q : ℂ) (k : ℕ) : fac Q (k+1) = fac Q k * (1-Q^(k+1)) := by
-  simp [fac, prod_range_succ]
+@[simp] theorem qfac_zero (Q : R) : qfac Q 0 = 1 := by simp [qfac]
+theorem qfac_succ (Q : R) (k : ℕ) : qfac Q (k+1) = qfac Q k * (1-Q^(k+1)) := by
+  simp [qfac, prod_range_succ]
 
-theorem gb_mul_fac (Q : ℂ) {n k : ℕ} (hk : k ≤ n) :
-    gb Q n k * fac Q k * fac Q (n-k) = fac Q n := by
+theorem G_mul_qfac (Q : R) {n k : ℕ} (hk : k ≤ n) :
+    G Q n k * qfac Q k * qfac Q (n-k) = qfac Q n := by
   induction n generalizing k with
   | zero =>
     obtain rfl : k = 0 := by omega
@@ -69,47 +94,39 @@ theorem gb_mul_fac (Q : ℂ) {n k : ℕ} (hk : k ≤ n) :
       · subst k; simp
       have h₀ : k ≤ n := by omega
       have h₁ : k+1 ≤ n := by omega
-      have hF : fac Q (n-k) = fac Q (n-(k+1)) * (1-Q^(n-k)) := by
+      have hF : qfac Q (n-k) = qfac Q (n-(k+1)) * (1-Q^(n-k)) := by
         have e : n-k = n-(k+1)+1 := by omega
-        rw [e, fac_succ]
+        rw [e, qfac_succ]
       have he : n-k + (k+1) = n+1 := by omega
-      simp only [Nat.succ_sub_succ_eq_sub, gb, add_mul]
+      simp only [Nat.succ_sub_succ_eq_sub, G, add_mul]
       calc
-        _ = (gb Q n (k+1) * fac Q (k+1) * fac Q (n-(k+1))) * (1-Q^(n-k)) +
-            Q^(n-k) * (gb Q n k * fac Q k * fac Q (n-k)) * (1-Q^(k+1)) := by
+        _ = (G Q n (k+1) * qfac Q (k+1) * qfac Q (n-(k+1))) * (1-Q^(n-k)) +
+            Q^(n-k) * (G Q n k * qfac Q k * qfac Q (n-k)) * (1-Q^(k+1)) := by
               nth_rw 1 [hF]
-              nth_rw 2 [fac_succ Q k]
+              nth_rw 2 [qfac_succ Q k]
               ring
-        _ = _ := by rw [ih h₁, ih h₀, fac_succ, ← he, pow_add]; ring
-
-theorem gb_one (n k : ℕ) : gb 1 n k = (n.choose k : ℂ) := by
-  induction n generalizing k with
-  | zero => cases k <;> simp [gb]
-  | succ n ih =>
-    cases k with
-    | zero => simp
-    | succ k => simp [gb, Nat.choose_succ_succ, ih, add_comm]
+        _ = _ := by rw [ih h₁, ih h₀, qfac_succ, ← he, pow_add]; ring
 
 theorem gaussianProduct_coeff (Q : ℂ) (n k : ℕ) :
-    (∏ i ∈ range n, (1 + C (Q^i) * X : ℂ[X])).coeff k = Q^(k.choose 2) * gb Q n k := by
+    (∏ i ∈ range n, (1 + C (Q^i) * X : ℂ[X])).coeff k = Q^(k.choose 2) * G Q n k := by
   induction n generalizing k with
-  | zero => cases k <;> simp [gb, coeff_one]
+  | zero => cases k <;> simp [G, coeff_one]
   | succ n ih =>
     rw [prod_range_succ, mul_add, mul_one, ← mul_assoc, coeff_add]
     cases k with
     | zero => rw [coeff_mul_X_zero, ih]; simp
     | succ k =>
-      rw [coeff_mul_X, coeff_mul_C, ih, ih, Nat.choose_succ_succ, Nat.choose_one_right, gb]
+      rw [coeff_mul_X, coeff_mul_C, ih, ih, Nat.choose_succ_succ, Nat.choose_one_right, G]
       by_cases hk : k ≤ n
       · have hpow : Q^n = Q^k * Q^(n-k) := by rw [← pow_add, Nat.add_sub_of_le hk]
         rw [pow_add, hpow]
         ring
       · have h₁ : n < k := by omega
-        rw [gb_zero_of_lt Q h₁, gb_zero_of_lt Q (show n < k+1 by omega)]
+        rw [G_zero_of_lt Q h₁, G_zero_of_lt Q (show n < k+1 by omega)]
         ring
 
 theorem fac_ne_zero {Q : ℂ} {n d : ℕ} (hQ : IsPrimitiveRoot Q d) (hn : n < d) :
-    fac Q n ≠ 0 := by
+    qfac Q n ≠ 0 := by
   apply Finset.prod_ne_zero_iff.mpr
   intro i hi
   apply sub_ne_zero.mpr
@@ -212,17 +229,18 @@ end
 section
 
 /- The q-Lucas factorization for the recursive Gaussian coefficients. -/
+-- Note: gb_eq_gaussian and gb_lucas were rewritten to state the result for G instead of gb.
 
 namespace SunQ
 
 theorem gb_eq_gaussian {Q : ℂ} (hQ : Q ≠ 0) (n k : ℕ) :
-    gb Q n k = OMA.Sun.gaussian Q n k := by
+    G Q n k = OMA.Sun.gaussian Q n k := by
   unfold OMA.Sun.gaussian OMA.Sun.gaussianProduct
   rw [gaussianProduct_coeff, eq_div_iff (pow_ne_zero _ hQ), mul_comm]
 
 theorem gb_lucas {d : ℕ} (hd : Odd d) {Q : ℂ} (hQ : IsPrimitiveRoot Q d)
     (a b c e : ℕ) (hb : b < d) (he : e < d) :
-    gb Q (a*d+b) (c*d+e) = (a.choose c : ℂ) * gb Q b e := by
+    G Q (a*d+b) (c*d+e) = (a.choose c : ℂ) * G Q b e := by
   have h : Q ≠ 0 := hQ.ne_zero (by omega)
   simpa only [gb_eq_gaussian h] using OMA.Sun.gaussian_lucas hd hQ a b c e hb he
 
@@ -236,12 +254,12 @@ open SunQ Finset
 noncomputable def phase (q : ℂ) (k : ℕ) := (-1 : ℂ)^k / q^(k.choose 2)
 noncomputable def R (q : ℂ) (n k : ℕ) :=
   phase q k * (1 + q^k) / (1-q^k)^2 *
-    (fac q (n+k) * fac q (n-k)) / (fac q n)^2
+    (qfac q (n+k) * qfac q (n-k)) / (qfac q n)^2
 noncomputable def U (q : ℂ) (n k : ℕ) :=
   phase q k * q^(n+1) / (1-q^(n+1))^3 *
-    (fac q (n+k) * fac q (n+1-k)) / (fac q n)^2
+    (qfac q (n+k) * qfac q (n+1-k)) / (qfac q n)^2
 noncomputable def V (q : ℂ) (k : ℕ) :=
-  phase q k * (1+3*q^k+q^(2*k)) * gb q (2*k) k / ((1+q^k)*(1-q^k)^2)
+  phase q k * (1+3*q^k+q^(2*k)) * G q (2*k) k / ((1+q^k)*(1-q^k)^2)
 
 theorem phase_succ {q : ℂ} (_hq : q ≠ 0) (k : ℕ) :
     phase q (k+1) = - phase q k / q^k := by
@@ -273,14 +291,14 @@ theorem wz {d : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
   have hc := cert (q^(n+1)) (q^k) ha b0 (no_neg hd h k) hm
   have H : q^(n+1-k) = q^(n+1)/q^k := by
     rw [eq_div_iff b0, ←pow_add]; congr 1; omega
-  have E : fac q (n+1-k) = fac q (n-k)*(1-q^(n+1)/q^k) := by
-    rw [←H, show n+1-k = n-k+1 by omega, fac_succ]
-  have B : fac q (n+k+1) = fac q (n+k)*(1-q^(n+1)*q^k) := by
-    rw [fac_succ, ←pow_add, show n+k+1=n+1+k by omega]
+  have E : qfac q (n+1-k) = qfac q (n-k)*(1-q^(n+1)/q^k) := by
+    rw [←H, show n+1-k = n-k+1 by omega, qfac_succ]
+  have B : qfac q (n+k+1) = qfac q (n+k)*(1-q^(n+1)*q^k) := by
+    rw [qfac_succ, ←pow_add, show n+k+1=n+1+k by omega]
   unfold R U
   rw [show n+1+k=n+k+1 by omega, show n+(k+1)=n+k+1 by omega,
-    B, E, show n+1-(k+1)=n-k by omega, fac_succ q n, phase_succ q0]
-  convert congrArg (fun x : ℂ => phase q k * (fac q (n+k) * fac q (n-k)) / (fac q n)^2 * x) hc using 1 <;>
+    B, E, show n+1-(k+1)=n-k by omega, qfac_succ q n, phase_succ q0]
+  convert congrArg (fun x : ℂ => phase q k * (qfac q (n+k) * qfac q (n-k)) / (qfac q n)^2 * x) hc using 1 <;>
     simp only [div_eq_mul_inv, mul_inv_rev, mul_pow] <;> ring
 
 
@@ -289,7 +307,7 @@ theorem boundary_left {d : ℕ} {q : ℂ} (h : IsPrimitiveRoot q d) {n : ℕ}
   have hf := fac_ne_zero h (show n<d by omega)
   have ha := sub_ne_zero.mpr (h.pow_ne_one_of_pos_of_lt (by omega : n+1≠0) hn).symm
   simp only [U, phase, pow_one, Nat.choose_eq_zero_of_lt (by decide : 1<2), pow_zero, div_one,
-    Nat.add_sub_cancel, fac_succ q n]
+    Nat.add_sub_cancel, qfac_succ q n]
   field_simp
 
 theorem boundary_diag {d : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d) {n : ℕ}
@@ -300,21 +318,21 @@ theorem boundary_diag {d : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
   have hfn := fac_ne_zero h (show n<d by omega)
   have hq := sub_ne_zero.mpr (h.pow_ne_one_of_pos_of_lt (by dsimp [m]; omega : m≠0) hm).symm
   have hp := no_neg hd h m
-  have G : fac q (2*m) = gb q (2*m) m * (fac q m)^2 := by
-    have H := gb_mul_fac q (show m≤2*m by omega)
+  have hG : qfac q (2*m) = G q (2*m) m * (qfac q m)^2 := by
+    have H := G_mul_qfac q (show m≤2*m by omega)
     rw [show 2*m-m=m by omega] at H
     linear_combination -H
-  have Hm : fac q m = fac q n * (1-q^m) := fac_succ q n
-  have H2 : fac q (2*m) = fac q (n+m) * (1-q^m)*(1+q^m) := by
-    rw [show 2*m=n+m+1 by dsimp [m]; omega, fac_succ, show n+m+1=m+m by dsimp [m]; omega, pow_add]
+  have Hm : qfac q m = qfac q n * (1-q^m) := qfac_succ q n
+  have H2 : qfac q (2*m) = qfac q (n+m) * (1-q^m)*(1+q^m) := by
+    rw [show 2*m=n+m+1 by dsimp [m]; omega, qfac_succ, show n+m+1=m+m by dsimp [m]; omega, pow_add]
     ring
-  have HG : fac q (n+m) * (1+q^m) = gb q (2*m) m * (fac q n)^2 * (1-q^m) := by
+  have HG : qfac q (n+m) * (1+q^m) = G q (2*m) m * (qfac q n)^2 * (1-q^m) := by
     apply mul_right_cancel₀ hq
-    rw [Hm, H2] at G
-    linear_combination G
+    rw [Hm, H2] at hG
+    linear_combination hG
   change R q m m + U q n m = V q m
-  simp only [R,U,V, show n+1=m by rfl, Nat.sub_self, fac_zero, mul_one,
-    show m+m=2*m by omega, G, show q^(2*m)=q^m*q^m by rw [two_mul, pow_add]]
+  simp only [R,U,V, show n+1=m by rfl, Nat.sub_self, qfac_zero, mul_one,
+    show m+m=2*m by omega, hG, show q^(2*m)=q^m*q^m by rw [two_mul, pow_add]]
   rw [(eq_div_iff hp).mpr HG]
   field_simp [hfm,hfn,hq,hp] <;> ring
 
@@ -341,7 +359,7 @@ theorem identity {d : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
 
 theorem R_vanish {d : ℕ} {q : ℂ} (h : IsPrimitiveRoot q d) (hd : 0<d) {k : ℕ}
     (hk : 0<k) : R q (d-1) k = 0 := by
-  have HF : fac q (d-1+k) = 0 := by
+  have HF : qfac q (d-1+k) = 0 := by
     apply Finset.prod_eq_zero (mem_range.mpr (show d-1<d-1+k by omega))
     simp [show d-1+1=d by omega, h.pow_eq_one]
   simp [R, HF]
@@ -379,97 +397,19 @@ theorem V_high {d k : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
     (hk : k<d) (hh : d≤2*k) : V q k = 0 := by
   have e := gb_lucas hd h 1 (2*k-d) 0 k (by omega) hk
   simp only [one_mul, zero_mul, zero_add, Nat.choose_zero_right, Nat.cast_one, one_mul,
-    Nat.add_sub_of_le hh, gb_zero_of_lt q (show 2*k-d < k by omega)] at e
+    Nat.add_sub_of_le hh, G_zero_of_lt q (show 2*k-d < k by omega)] at e
   simp [V,e]
-
-theorem half_sum {d : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d) :
-    ∑ i ∈ range ((d-1)/2), V q (i+1) = -∑ i ∈ range (d-1), q^(i+1)/(1-q^(i+1))^2 := by
-  rw [← full_sum hd h]
-  apply sum_subset (range_mono (by omega))
-  intro i hi hn
-  simp only [mem_range] at hi hn
-  apply V_high hd h <;> omega
-
-theorem half_sum_invariant {d : ℕ} {q w : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
-    (hw : IsPrimitiveRoot w d) :
-    ∑ i ∈ range ((d-1)/2), V q (i+1) = ∑ i ∈ range ((d-1)/2), V w (i+1) := by
-  rw [half_sum hd h,half_sum hd hw]
-  congr 1
-  exact sum_nontrivial (by obtain ⟨a,ha⟩ := hd; omega) h hw (fun x => x/(1-x)^2)
 
 end SunWZ
 
 namespace SunCubic
 open Polynomial Finset SunQ
-section
-variable {R : Type*} [CommRing R]
-noncomputable def G (Q : R) : ℕ → ℕ → R
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | _ + 1, 0 => 1
-  | n + 1, k + 1 => G Q n (k + 1) + Q ^ (n - k) * G Q n k
-
-@[simp] theorem G_zero (Q : R) (n : ℕ) : G Q n 0 = 1 := by cases n <;> rfl
-
-theorem G_zero_of_lt (Q : R) {n k : ℕ} (h : n < k) : G Q n k = 0 := by
-  induction n generalizing k with
-  | zero => cases k <;> simp_all [G]
-  | succ n ih =>
-    cases k with
-    | zero => omega
-    | succ k => simp [G, ih (show n < k+1 by omega), ih (show n < k by omega)]
-
-@[simp] theorem G_self (Q : R) (n : ℕ) : G Q n n = 1 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [G, G_zero_of_lt Q (Nat.lt_succ_self n), ih]
-
-noncomputable def qfac (Q : R) (k : ℕ) : R := ∏ i ∈ range k, (1-Q^(i+1))
-
-@[simp] theorem qfac_zero (Q : R) : qfac Q 0 = 1 := by simp [qfac]
-theorem qfac_succ (Q : R) (k : ℕ) : qfac Q (k+1) = qfac Q k * (1-Q^(k+1)) := by
-  simp [qfac, prod_range_succ]
-
-theorem G_mul_qfac (Q : R) {n k : ℕ} (hk : k ≤ n) :
-    G Q n k * qfac Q k * qfac Q (n-k) = qfac Q n := by
-  induction n generalizing k with
-  | zero =>
-    obtain rfl : k = 0 := by omega
-    simp
-  | succ n ih =>
-    cases k with
-    | zero => simp
-    | succ k =>
-      by_cases h : k = n
-      · subst k; simp
-      have h₀ : k ≤ n := by omega
-      have h₁ : k+1 ≤ n := by omega
-      have hF : qfac Q (n-k) = qfac Q (n-(k+1)) * (1-Q^(n-k)) := by
-        have e : n-k = n-(k+1)+1 := by omega
-        rw [e, qfac_succ]
-      have he : n-k + (k+1) = n+1 := by omega
-      simp only [Nat.succ_sub_succ_eq_sub, G, add_mul]
-      calc
-        _ = (G Q n (k+1) * qfac Q (k+1) * qfac Q (n-(k+1))) * (1-Q^(n-k)) +
-            Q^(n-k) * (G Q n k * qfac Q k * qfac Q (n-k)) * (1-Q^(k+1)) := by
-              nth_rw 1 [hF]
-              nth_rw 2 [qfac_succ Q k]
-              ring
-        _ = _ := by rw [ih h₁, ih h₀, qfac_succ, ← he, pow_add]; ring
-
-
-end
 
 theorem G_eval {R : Type*} [CommRing R] (q : R) (n k : ℕ) :
     (G (X : R[X]) n k).eval q = G q n k := by
   induction n generalizing k with
   | zero => cases k <;> simp [G]
   | succ n ih => cases k <;> simp [G, ih]
-
-theorem G_complex (q : ℂ) (n k : ℕ) : G q n k = gb q n k := by
-  induction n generalizing k with
-  | zero => cases k <;> rfl
-  | succ n ih => cases k <;> simp [G,gb,ih]
 
 theorem qfacX_ne (n : ℕ) : qfac (X : ℂ[X]) n ≠ 0 := by
   apply prod_ne_zero_iff.mpr
@@ -503,7 +443,7 @@ theorem delta_Xpow (k : ℕ) : δ (X^k) = C (k:ℂ)*X^k := by
 
 theorem delta_contiguous {n k : ℕ} (hk : k≤n) {z : ℂ} (hN : z^(n+1)=1)
     (hkz : 1-z^(k+1)≠0) :
-    (δ (G X (n+1) (k+1))).eval z = - (n+1 : ℕ) * gb z n k / (1-z^(k+1)) := by
+    (δ (G X (n+1) (k+1))).eval z = - (n+1 : ℕ) * G z n k / (1-z^(k+1)) := by
   have H := congrArg (Polynomial.eval z) (contiguous hk)
   simp only [eval_mul, eval_sub, eval_one, eval_pow, eval_X, hN, sub_self, mul_zero] at H
   have H0 := (mul_eq_zero.mp H).resolve_right hkz
@@ -511,7 +451,7 @@ theorem delta_contiguous {n k : ℕ} (hk : k≤n) {z : ℂ} (hN : z^(n+1)=1)
   have hδ : δ 1 = 0 := by simp [δ]
   simp only [delta_mul, delta_sub, delta_Xpow, hδ, zero_sub, eval_add,
     eval_mul, eval_neg, eval_C, eval_pow, eval_X, eval_sub, eval_one, H0, hN, sub_self,
-    zero_mul, add_zero, mul_zero, zero_add, mul_one, G_eval, G_complex] at H'
+    zero_mul, add_zero, mul_zero, zero_add, mul_one, G_eval] at H'
   rw [eq_div_iff hkz]
   push_cast at *
   linear_combination H'
@@ -522,31 +462,31 @@ namespace SunCubic
 open Finset SunQ Polynomial
 
 theorem fac_reflect {q : ℂ} {d : ℕ} (h : IsPrimitiveRoot q d) {j : ℕ} (hj : j<d) :
-    fac q (d-1) * q^(j.choose 2 + j) = fac q (d-1-j) * (-1)^j * fac q j := by
+    qfac q (d-1) * q^(j.choose 2 + j) = qfac q (d-1-j) * (-1)^j * qfac q j := by
   induction j with
   | zero => simp
   | succ j ih =>
     have H := ih (by omega)
     have e : q^(d-1-j)*q^(j+1)=1 := by rw [←pow_add, show d-1-j+(j+1)=d by omega, h.pow_eq_one]
     have t : 1-q^(j+1) = -((1-q^(d-1-j))*q^(j+1)) := by linear_combination -e
-    have E : fac q (d-1-j) = fac q (d-1-(j+1)) * (1-q^(d-1-j)) := by
-      conv_lhs => rw [show d-1-j = d-1-(j+1)+1 by omega, fac_succ]
+    have E : qfac q (d-1-j) = qfac q (d-1-(j+1)) * (1-q^(d-1-j)) := by
+      conv_lhs => rw [show d-1-j = d-1-(j+1)+1 by omega, qfac_succ]
       rw [show d-1-(j+1)+1=d-1-j by omega]
     rw [Nat.choose_succ_succ, Nat.choose_one_right,
       show j+j.choose 2+(j+1)=(j.choose 2+j)+(j+1) by omega, pow_add _ (j.choose 2+j), ←mul_assoc,
-      H, E, fac_succ q j, pow_succ (-1:ℂ), t]
+      H, E, qfac_succ q j, pow_succ (-1:ℂ), t]
     ring
 
 theorem reflect_last {q : ℂ} {d j : ℕ} (h : IsPrimitiveRoot q d) (hj : j<d) :
-    gb q (d-1) j = (-1)^j / q^(j.choose 2+j) := by
+    G q (d-1) j = (-1)^j / q^(j.choose 2+j) := by
   have H := fac_reflect h hj
-  rw [←gb_mul_fac q (show j≤d-1 by omega)] at H
+  rw [←G_mul_qfac q (show j≤d-1 by omega)] at H
   apply (eq_div_iff (pow_ne_zero _ (h.ne_zero (by omega)))).mpr
   apply mul_right_cancel₀ (mul_ne_zero (fac_ne_zero h hj) (fac_ne_zero h (by omega : d-1-j<d)))
   linear_combination H
 
 theorem central_step {d s : ℕ} {q : ℂ} (h : IsPrimitiveRoot q d) (hs : 0<s)
-    (h2 : 2*s<d) : gb q (2*s-1) s = gb q (2*s) s / (1+q^s) := by
+    (h2 : 2*s<d) : G q (2*s-1) s = G q (2*s) s / (1+q^s) := by
   have hf := fac_ne_zero h (show s<d by omega)
   have hg := fac_ne_zero h (show s-1<d by omega)
   have ha := sub_ne_zero.mpr (h.pow_ne_one_of_pos_of_lt hs.ne' (by omega : s<d)).symm
@@ -556,14 +496,14 @@ theorem central_step {d s : ℕ} {q : ℂ} (h : IsPrimitiveRoot q d) (hs : 0<s)
     apply h2'
     rw [two_mul,pow_add, show q^s=-1 by linear_combination e]
     norm_num
-  have F : fac q s = fac q (s-1)*(1-q^s) := by
+  have F : qfac q s = qfac q (s-1)*(1-q^s) := by
     nth_rw 1 [show s=s-1+1 by omega]
-    rw [fac_succ, show s-1+1=s by omega]
-  have E : fac q (2*s) = fac q (2*s-1)*(1-q^s)*(1+q^s) := by
-    conv_lhs => rw [show 2*s=(2*s-1)+1 by omega, fac_succ]
+    rw [qfac_succ, show s-1+1=s by omega]
+  have E : qfac q (2*s) = qfac q (2*s-1)*(1-q^s)*(1+q^s) := by
+    conv_lhs => rw [show 2*s=(2*s-1)+1 by omega, qfac_succ]
     rw [show 2*s-1+1=2*s by omega, two_mul, pow_add]; ring
-  have H := gb_mul_fac q (show s≤2*s by omega)
-  rw [E, ←gb_mul_fac q (show s≤2*s-1 by omega), show 2*s-s=s by omega,
+  have H := G_mul_qfac q (show s≤2*s by omega)
+  rw [E, ←G_mul_qfac q (show s≤2*s-1 by omega), show 2*s-s=s by omega,
     show 2*s-1-s=s-1 by omega] at H
   apply (eq_div_iff hp).mpr
   apply mul_right_cancel₀ (mul_ne_zero hf hf)
@@ -577,11 +517,11 @@ open SunQ Polynomial Finset
 
 theorem bin_chain {d n i j : ℕ} {q : ℂ} (h : IsPrimitiveRoot q d) (hn : n<d)
     (hij : i+j≤n) :
-    gb q n i * gb q (n-i) j = gb q n (i+j) * gb q (i+j) j := by
+    G q n i * G q (n-i) j = G q n (i+j) * G q (i+j) j := by
   have quot (a b : ℕ) (hb : b≤a) (ha : a<d) :
-      gb q a b = fac q a / (fac q b * fac q (a-b)) := by
+      G q a b = qfac q a / (qfac q b * qfac q (a-b)) := by
     apply (eq_div_iff (mul_ne_zero (fac_ne_zero h (by omega)) (fac_ne_zero h (by omega)))).mpr
-    rw [←mul_assoc,gb_mul_fac q hb]
+    rw [←mul_assoc,G_mul_qfac q hb]
   rw [quot n i (by omega) hn, quot (n-i) j (by omega) (by omega), quot n (i+j) hij hn,
     quot (i+j) j (by omega) (by omega), show i+j-j=i by omega, Nat.sub_sub]
   field_simp [fac_ne_zero h (show n-i<d by omega),fac_ne_zero h (show i+j<d by omega)]
@@ -589,11 +529,11 @@ theorem bin_chain {d n i j : ℕ} {q : ℂ} (h : IsPrimitiveRoot q d) (hn : n<d)
 theorem twice_tri (k : ℕ) : 2*k.choose 2 + k = k*k := by
   induction k with
   | zero => simp
-  | succ k ih => rw [Nat.choose_succ_succ k 1,Nat.choose_one_right]; nlinarith
+  | succ k ih => rw [Nat.choose_succ_succ k 1,Nat.choose_one_right]; linarith
 
 theorem reflect_central {q : ℂ} {d s : ℕ} (h : IsPrimitiveRoot q d) (hs : 0<s)
     (h2 : 2*s<d) :
-    gb q (d-s) s = (-1)^s / q^(s*s+s.choose 2) * gb q (2*s) s / (1+q^s) := by
+    G q (d-s) s = (-1)^s / q^(s*s+s.choose 2) * G q (2*s) s / (1+q^s) := by
   have H := bin_chain (q:=q) (n:=d-1) (i:=s-1) (j:=s) h (by omega) (by omega)
   rw [show d-1-(s-1)=d-s by omega, show s-1+s=2*s-1 by omega,
     reflect_last h (show s-1<d by omega), reflect_last h (show 2*s-1<d by omega)] at H
@@ -604,7 +544,7 @@ theorem reflect_central {q : ℂ} {d s : ℕ} (h : IsPrimitiveRoot q d) (hs : 0<
   have hE : 2*s-1+1=2*s := by omega
   have expo : (2*s-1).choose 2 + (2*s-1) =
       ((s-1).choose 2 + (s-1)) + (s*s+s.choose 2) := by
-    nlinarith [congrArg (fun n : ℕ => n*n) hD, congrArg (fun n : ℕ => n*n) hE]
+    linarith [congrArg (fun n : ℕ => n*n) hD, congrArg (fun n : ℕ => n*n) hE]
   rw [show (-1:ℂ)^(2*s-1) = (-1)^(s-1)*(-1)^s by rw [←pow_add]; congr 1; omega,
     expo, pow_add, central_step h hs h2] at H
   have nz := h.ne_zero (by omega)
@@ -622,18 +562,13 @@ end SunCubic
 namespace SunCubic
 open SunQ Polynomial Finset
 
-noncomputable def weight {R : Type*} [CommRing R] (x : R) (c k : ℕ) :=
-  x^((c*k-1)*(c*k)+k*k) * (1+3*x^k+(x^k)^2) * (∑ i ∈ range c,(x^k)^i)^2
-noncomputable def term {R : Type*} [CommRing R] (x : R) (c N k : ℕ) :=
-  (weight x c k * G x (N-k) k) * G x N (c*k)^2
+noncomputable def weight {R : Type*} [CommRing R] (x : R) (k : ℕ) :=
+  x^((k-1)*k+k*k) * (1+3*x^k+(x^k)^2)
+noncomputable def term {R : Type*} [CommRing R] (x : R) (N k : ℕ) :=
+  weight x k * G x (N-k) k * G x N k^2
 
 theorem pow_block {d : ℕ} {q : ℂ} (h : IsPrimitiveRoot q d) (a b : ℕ) :
     q^(a*d+b)=q^b := by rw [pow_add, mul_comm a, pow_mul, h.pow_eq_one, one_pow, one_mul]
-
-theorem G_block_zero {d : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
-    (L a b : ℕ) (hb : 0<b) (hbd : b<d) : (G (X:ℂ[X]) (L*d) (a*d+b)).eval q = 0 := by
-  rw [G_eval,G_complex]
-  simpa [gb_zero_of_lt q hb] using gb_lucas hd h L 0 a b (by omega) hbd
 
 theorem G_block_deriv {d : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
     {L a b : ℕ} (ha : a<L) (hb : 0<b) (hbd : b<d) :
@@ -650,29 +585,14 @@ theorem G_block_deriv {d : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
   rw [gb_lucas hd h _ _ _ _ (by omega) (by omega),reflect_last h (by omega : b-1<d)] at H
   linear_combination H
 
-theorem term_eval_zero {d : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
-    {L k c a b : ℕ} (he : c*k=a*d+b) (hb : 0<b) (hbd : b<d) :
-    (term (X:ℂ[X]) c (L*d) k).eval q=0 ∧ (δ (term X c (L*d) k)).eval q=0 ∧
-    (δ (δ (term X c (L*d) k))).eval q =
-      2*(weight (X:ℂ[X]) c k).eval q * gb q (L*d-k) k * ((δ (G X (L*d) (c*k))).eval q)^2 := by
-  have H : (G (X:ℂ[X]) (L*d) (c*k)).eval q=0 := he ▸ G_block_zero hd h L a b hb hbd
-  simp only [term, sq, delta_mul, delta_add, eval_add, eval_mul, H, mul_zero, zero_mul, add_zero,
-    zero_add,G_eval,G_complex, true_and]
-  ring
+theorem eval_weight (q : ℂ) (k : ℕ) : (weight (X:ℂ[X]) k).eval q = weight q k := by
+  simp [weight]
 
-theorem eval_weight (q : ℂ) (c k : ℕ) : (weight (X:ℂ[X]) c k).eval q = weight q c k := by
-  simp [weight, eval_finsetSum]
-
-theorem weight_block {d : ℕ} {q : ℂ} (h : IsPrimitiveRoot q d) (c u s : ℕ)
-    (hs : 0<c*s) : weight q c (u*d+s)=weight q c s := by
-  have ec : c*(u*d+s)=c*u*d+c*s := by ring
-  have ef : c*(u*d+s)-1=c*u*d+(c*s-1) := by omega
-  have e1 : q^((c*(u*d+s)-1)*(c*(u*d+s))) = q^((c*s-1)*(c*s)) := by
-    rw [pow_mul,ef,pow_block h, ←pow_mul, Nat.mul_comm, pow_mul,ec,pow_block h,←pow_mul,Nat.mul_comm]
-  have e2 : q^((u*d+s)*(u*d+s))=q^(s*s) := by
-    rw [pow_mul,pow_block h,←pow_mul, Nat.mul_comm s, pow_mul,pow_block h, pow_mul]
-  simp only [weight, pow_block h u s]
-  rw [pow_add _ ((c*(u*d+s)-1)*(c*(u*d+s))),pow_add _ ((c*s-1)*(c*s)),e1,e2]
+theorem weight_block {d : ℕ} {q : ℂ} (h : IsPrimitiveRoot q d) (u t : ℕ) :
+    weight q (u*d+(t+1))=weight q (t+1) := by
+  simp only [weight, pow_block h, show u*d+(t+1)-1=u*d+t by omega, Nat.add_sub_cancel]
+  rw [show (u*d+t)*(u*d+(t+1))+(u*d+(t+1))*(u*d+(t+1)) =
+    u*(2*u*d+4*t+3)*d+(t*(t+1)+(t+1)*(t+1)) by ring, pow_block h]
 
 end SunCubic
 
@@ -684,22 +604,19 @@ theorem phase_square (q : ℂ) {a : ℕ} (h : 0<a) :
       1/q^((a-1)*a) := by
   have e := twice_tri (a-1)
   have h' : a-1+1=a := by omega
-  have he : ((a-1).choose 2+(a-1))*2=(a-1)*a := by nlinarith [congrArg ((a-1)*·) h']
+  have he : ((a-1).choose 2+(a-1))*2=(a-1)*a := by linarith [congrArg ((a-1)*·) h']
   rw [div_pow, ←pow_mul q, he, ←pow_mul, Nat.mul_comm (a-1) 2, pow_mul]
   norm_num
 
-theorem normalized {d c s : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
-    (hs : 0<s) (h2 : 2*s<d) (ha : 0<c*s) (had : c*s<d) :
-    weight q c s * gb q (d-s) s *
-      (((-1)^(c*s-1) / q^((c*s-1).choose 2+(c*s-1))) / (1-q^(c*s)))^2 = V q s := by
+theorem normalized {d s : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
+    (hs : 0<s) (h2 : 2*s<d) :
+    weight q s * G q (d-s) s *
+      (((-1)^(s-1) / q^((s-1).choose 2+(s-1))) / (1-q^s))^2 = V q s := by
   have nz := h.ne_zero (by omega)
   have hs0 := sub_ne_zero.mpr (h.pow_ne_one_of_pos_of_lt hs.ne' (by omega : s<d)).symm
-  have ha0 := sub_ne_zero.mpr (h.pow_ne_one_of_pos_of_lt ha.ne' had).symm
-  have H : (∑ i ∈ range c, (q^s)^i) = (1-q^(c*s))/(1-q^s) := by
-    rw [eq_div_iff hs0,geom_sum_mul_neg,←pow_mul,Nat.mul_comm]
-  rw [weight,div_pow,phase_square q ha, H,reflect_central h hs h2,V,phase,
-    pow_add _ ((c*s-1)*(c*s)),pow_add _ (s*s),show 2*s=s*2 by omega, pow_mul q s 2]
-  field_simp [nz,ha0,hs0,no_neg hd h s] <;> ring
+  rw [weight,div_pow,phase_square q hs,reflect_central h hs h2,V,phase,
+    pow_add _ ((s-1)*s),pow_add _ (s*s),show 2*s=s*2 by omega, pow_mul q s 2]
+  field_simp [nz,hs0,no_neg hd h s] <;> ring
 
 theorem tail_digits {L d u s : ℕ} (hu : u<L) (hs : s≤d) :
     L*d-(u*d+s) = (L-u-1)*d + (d-s) := by
@@ -707,77 +624,38 @@ theorem tail_digits {L d u s : ℕ} (hu : u<L) (hs : s≤d) :
   conv_lhs => lhs; rw [e, Nat.add_mul,Nat.add_mul,one_mul]
   omega
 
-noncomputable def coeff (c L d u : ℕ) : ℂ :=
-  2 * ((L*d:ℕ):ℂ)^2 * ((L-1).choose (c*u) : ℂ)^2 * ((L-u-1).choose u : ℂ)
+noncomputable def coeff (L d u : ℕ) : ℂ :=
+  2 * ((L*d:ℕ):ℂ)^2 * ((L-1).choose u : ℂ)^2 * ((L-u-1).choose u : ℂ)
 
-theorem low {c L d u s : ℕ} {q : ℂ} (hd : Odd d) (h : IsPrimitiveRoot q d)
-    (hu : u<L) (hc : c*u<L) (hs : 0<s) (h2 : 2*s<d) (ha : 0<c*s) (had : c*s<d) :
-    (δ (δ (term X c (L*d) (u*d+s)))).eval q = coeff c L d u * V q s := by
-  have e : c*(u*d+s)=c*u*d+c*s := by ring
-  have H := (term_eval_zero hd h (L:=L) e ha had).2.2
-  rw [eval_weight, weight_block h c u s ha, e,G_block_deriv hd h hc ha had,
-    tail_digits hu (by omega : s≤d),gb_lucas hd h _ _ _ _ (by omega) (by omega)] at H
-  rw [H,coeff,← normalized hd h hs h2 ha had]
-  ring
-
-end SunCubic
-
-namespace SunCubic
-open Finset Polynomial SunQ SunWZ
-
-theorem residue_digits {c d u s : ℕ} (hc : c=1 ∨ c=2) (hd : Odd d) (hs : 0<s) (hsd : s<d) :
-    ∃ a b, 0<b ∧ b<d ∧ c*(u*d+s)=a*d+b := by
-  rcases hc with rfl|rfl
-  · exact ⟨u,s,hs,hsd,by ring⟩
-  · by_cases hl : 2*s<d
-    · exact ⟨2*u,2*s,by omega,hl,by ring⟩
-    · obtain ⟨v,hv⟩ := hd
-      refine ⟨2*u+1,2*s-d,by omega,by omega,?_⟩
-      rw [Nat.add_mul, one_mul]
-      have e : d+(2*s-d)=2*s := by omega
-      rw [Nat.add_assoc,e]; ring
-
-theorem residue {c L d u s : ℕ} {q : ℂ} (hc : c=1 ∨ c=2) (hd : Odd d)
-    (h : IsPrimitiveRoot q d) (hu : u<L) (hs : 0<s) (hsd : s<d) :
-    (term (X:ℂ[X]) c (L*d) (u*d+s)).eval q=0 ∧
-    (δ (term X c (L*d) (u*d+s))).eval q=0 ∧
-    (δ (δ (term X c (L*d) (u*d+s)))).eval q = coeff c L d u * V q s := by
-  obtain ⟨a,b,hb,hbd,he⟩ := residue_digits (u:=u) hc hd hs hsd
-  obtain ⟨h0,h1,h2⟩ := term_eval_zero (L:=L) hd h he hb hbd
-  refine ⟨h0,h1,?_⟩
-  by_cases hh : 2*s<d
-  · have ha : 0<c*s := by rcases hc with rfl|rfl <;> omega
-    have had : c*s<d := by rcases hc with rfl|rfl <;> omega
-    by_cases hcu : c*u<L
-    · exact low hd h hu hcu hs hh ha had
-    · have H : L*d<c*(u*d+s) := by
-        have E : L*d ≤ (c*u)*d := Nat.mul_le_mul_right d (by omega)
-        rw [Nat.mul_add,←Nat.mul_assoc]; omega
-      rw [show term (X:ℂ[X]) c (L*d) (u*d+s)=0 by simp [term,G_zero_of_lt X H]]
-      simp [δ,coeff,Nat.choose_eq_zero_of_lt (by omega : L-1<c*u)]
-  · have Hg : gb q (L*d-(u*d+s)) (u*d+s)=0 := by
-      rw [tail_digits hu hsd.le,gb_lucas hd h _ _ _ _ (by omega) hsd]
-      have H : d-s<s := by obtain ⟨v,hv⟩ := hd; omega
-      rw [gb_zero_of_lt q H,mul_zero]
-    rw [h2,Hg, V_high hd h hsd (by omega)]
+theorem residue {L d u i : ℕ} {q : ℂ} (hd : Odd d)
+    (h : IsPrimitiveRoot q d) (hu : u<L) (hsd : i+1<d) :
+    (term (X:ℂ[X]) (L*d) (u*d+(i+1))).eval q=0 ∧
+    (δ (term X (L*d) (u*d+(i+1)))).eval q=0 ∧
+    (δ (δ (term X (L*d) (u*d+(i+1))))).eval q = coeff L d u * V q (i+1) := by
+  have H : (G (X:ℂ[X]) (L*d) (u*d+(i+1))).eval q=0 := by
+    rw [G_eval]
+    simpa [G_zero_of_lt q i.succ_pos] using gb_lucas hd h L 0 u (i+1) (by omega) hsd
+  simp only [term, sq, delta_mul, delta_add, eval_add, eval_mul, H, mul_zero, zero_mul, add_zero,
+    zero_add,G_eval, true_and, eval_weight, weight_block h, G_block_deriv hd h hu i.succ_pos hsd,
+    tail_digits hu hsd.le, gb_lucas hd h _ _ _ _ (by omega : d-(i+1)<d) hsd, coeff]
+  by_cases hh : 2*(i+1)<d
+  · rw [← normalized hd h i.succ_pos hh]; ring
+  · rw [G_zero_of_lt q (show d-(i+1) < i+1 by obtain ⟨v,hv⟩ := hd; omega), V_high hd h hsd (by omega)]
     ring
 
-noncomputable def block (c L d u : ℕ) : ℂ[X] :=
-  ∑ i ∈ range (d-1), term X c (L*d) (u*d+(i+1))
+noncomputable def block (L d u : ℕ) : ℂ[X] :=
+  ∑ i ∈ range (d-1), term X (L*d) (u*d+(i+1))
 
 theorem delta_sum {ι : Type*} (s : Finset ι) (f : ι → ℂ[X]) :
     δ (∑ i ∈ s,f i)=∑ i ∈ s,δ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [δ]
-  | insert a s ha ih => simp [ha,delta_add,ih]
+  simp [δ, derivative_sum, mul_sum]
 
-theorem block_values {c L d u : ℕ} {q : ℂ} (hc : c=1 ∨ c=2) (hd : Odd d)
+theorem block_values {L d u : ℕ} {q : ℂ} (hd : Odd d)
     (h : IsPrimitiveRoot q d) (hu : u<L) :
-    (block c L d u).eval q=0 ∧ (δ (block c L d u)).eval q=0 ∧
-    (δ (δ (block c L d u))).eval q = coeff c L d u * ∑ i ∈ range (d-1), V q (i+1) := by
+    (block L d u).eval q=0 ∧ (δ (block L d u)).eval q=0 ∧
+    (δ (δ (block L d u))).eval q = coeff L d u * ∑ i ∈ range (d-1), V q (i+1) := by
   have H (i : ℕ) (hi : i∈range (d-1)) :=
-    residue hc hd h hu (Nat.succ_pos i) (by have := mem_range.mp hi; omega : i+1<d)
+    residue hd h hu (by have := mem_range.mp hi; omega : i+1<d)
   simp only [block,delta_sum,eval_finsetSum,mul_sum]
   exact ⟨sum_eq_zero (fun i hi => (H i hi).1),sum_eq_zero (fun i hi => (H i hi).2.1),
     sum_congr rfl (fun i hi => (H i hi).2.2)⟩
@@ -821,7 +699,7 @@ theorem log1_mul {z : ℂ} {f g : ℂ[X]} (hf : f.eval z ≠ 0) (hg : g.eval z �
   field_simp
 theorem log2_mul {z : ℂ} {f g : ℂ[X]} (hf : f.eval z ≠ 0) (hg : g.eval z ≠ 0) :
     log2 z (f*g) = log2 z f + log2 z g := by
-  simp only [log2,log1_mul hf hg,delta_mul,delta_add,eval_add,eval_mul,log1]
+  simp only [log2,delta_mul,delta_add,eval_add,eval_mul,log1]
   field_simp
   ring
 
@@ -965,7 +843,7 @@ open Finset Polynomial SunQ SunWZ
 
 theorem G_multiple_val {d : ℕ} {z : ℂ} (hd : Odd d) (h : IsPrimitiveRoot z d) (a b : ℕ) :
     (G (X:ℂ[X]) (a*d) (b*d)).eval z = a.choose b := by
-  rw [G_eval,G_complex]
+  rw [G_eval]
   simpa using gb_lucas hd h a 0 b 0 (by obtain ⟨v,hv⟩:=hd; omega) (by obtain ⟨v,hv⟩:=hd; omega)
 
 theorem log_step {d A B : ℕ} {z : ℂ} (hd : Odd d) (hz : IsPrimitiveRoot z d) (hba : B≤A)
@@ -1022,22 +900,20 @@ theorem G_multiple_same {d : ℕ} {z w : ℂ} (hd : Odd d) (h : IsPrimitiveRoot 
 theorem pow_mult {z : ℂ} {d : ℕ} (h : z^d=1) (u : ℕ) : z^(u*d)=1 := by
   rw [Nat.mul_comm, pow_mul,h,one_pow]
 
-theorem weight_same {d : ℕ} {z w : ℂ} (h : z^d=1) (hw : w^d=1) (c u : ℕ) :
-    Same z w (weight X c (u*d)) := by
+theorem weight_same {d : ℕ} {z w : ℂ} (h : z^d=1) (hw : w^d=1) (u : ℕ) :
+    Same z w (weight X (u*d)) := by
   have HH (j : ℕ) := same_Xpow ((pow_mult h j).trans (pow_mult hw j).symm)
   have H := HH u
   unfold weight
-  have e : (c*(u*d)-1)*(c*(u*d))+(u*d)*(u*d) = ((c*(u*d)-1)*(c*u)+u*(u*d))*d := by ring
-  rw [e]
-  exact ((HH _).mul (((by simpa using same_const z w 1 : Same z w 1).add
-    ((by simpa [Same,δ] : Same z w 3).mul H)).add (H.pow 2))).mul
-    ((same_sum _ _ (fun i _ => H.pow i)).pow 2)
+  rw [show (u*d-1)*(u*d)+(u*d)*(u*d) = ((u*d-1)*u+u*(u*d))*d by ring]
+  exact (HH _).mul (((by simpa using same_const z w 1 : Same z w 1).add
+    ((by simpa [Same,δ] : Same z w 3).mul H)).add (H.pow 2))
 
 theorem mult_term_same {d : ℕ} {z w : ℂ} (hd : Odd d) (h : IsPrimitiveRoot z d)
-    (hw : IsPrimitiveRoot w d) (L c u : ℕ) : Same z w (term X c (L*d) (u*d)) := by
+    (hw : IsPrimitiveRoot w d) (L u : ℕ) : Same z w (term X (L*d) (u*d)) := by
   unfold term
-  rw [←Nat.sub_mul,←Nat.mul_assoc]
-  exact ((weight_same h.pow_eq_one hw.pow_eq_one c u).mul (G_multiple_same hd h hw _ _)).mul
+  rw [←Nat.sub_mul]
+  exact ((weight_same h.pow_eq_one hw.pow_eq_one u).mul (G_multiple_same hd h hw _ _)).mul
     ((G_multiple_same hd h hw _ _).pow 2)
 
 end SunCubic
@@ -1045,24 +921,24 @@ end SunCubic
 namespace SunCubic
 open Finset Polynomial SunQ SunWZ
 
-def seq (c N : ℕ) : ℕ :=
-  ∑ k ∈ range N, N.choose (c*k)^2 * (N-k).choose k
+def seq (N : ℕ) : ℕ :=
+  ∑ k ∈ range N, N.choose k^2 * (N-k).choose k
 
-noncomputable def P {R : Type*} [CommRing R] (x : R) (c N : ℕ) :=
-  ∑ k ∈ range N, term x c N k
+noncomputable def P {R : Type*} [CommRing R] (x : R) (N : ℕ) :=
+  ∑ k ∈ range N, term x N k
 
 theorem G_hom {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (x : R) (n k : ℕ) :
     f (G x n k) = G (f x) n k := by
   induction n generalizing k with
   | zero => cases k <;> simp [G]
   | succ n ih => cases k <;> simp [G,ih]
-theorem P_hom {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (x : R) (c N : ℕ) :
-    f (P x c N)=P (f x) c N := by
+theorem P_hom {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (x : R) (N : ℕ) :
+    f (P x N)=P (f x) N := by
   simp [P,term,weight,G_hom,map_ofNat]
 
-theorem P_map (c N : ℕ) :
-    (P (X:ℤ[X]) c N).map (Int.castRingHom ℂ) = P (X:ℂ[X]) c N := by
-  simpa using P_hom (Polynomial.mapRingHom (Int.castRingHom ℂ)) X c N
+theorem P_map (N : ℕ) :
+    (P (X:ℤ[X]) N).map (Int.castRingHom ℂ) = P (X:ℂ[X]) N := by
+  simpa using P_hom (Polynomial.mapRingHom (Int.castRingHom ℂ)) X N
 
 theorem sum_blocks {M : Type*} [AddCommMonoid M] (m d : ℕ) (f : ℕ → M) :
     ∑ i ∈ range (m*d), f i = ∑ a ∈ range m, ∑ b ∈ range d, f (a*d+b) := by
@@ -1070,8 +946,8 @@ theorem sum_blocks {M : Type*} [AddCommMonoid M] (m d : ℕ) (f : ℕ → M) :
   | zero => simp
   | succ m ih => rw [Nat.succ_mul,sum_range_add,ih,sum_range_succ]
 
-theorem P_blocks (c L d : ℕ) (hd : 0<d) :
-    P X c (L*d) = ∑ u ∈ range L, (block c L d u + term X c (L*d) (u*d)) := by
+theorem P_blocks (L d : ℕ) (hd : 0<d) :
+    P X (L*d) = ∑ u ∈ range L, (block L d u + term X (L*d) (u*d)) := by
   rw [P,sum_blocks]
   apply sum_congr rfl
   intro u hu
@@ -1079,38 +955,37 @@ theorem P_blocks (c L d : ℕ) (hd : 0<d) :
   rw [sum_range_succ']
   simp [block]
 
-theorem val_multiple {d : ℕ} {z : ℂ} (hd : Odd d) (h : IsPrimitiveRoot z d) (L c u : ℕ) :
-    (term (X:ℂ[X]) c (L*d) (u*d)).eval z = 5*(c:ℂ)^2*((L.choose (c*u)^2*(L-u).choose u:ℕ):ℂ) := by
-  have e : (c*(u*d)-1)*(c*(u*d))+(u*d)*(u*d) = ((c*(u*d)-1)*(c*u)+u*(u*d))*d := by ring
-  simp only [term,eval_mul,eval_pow,eval_weight,←Nat.sub_mul,show c*(u*d)=c*u*d by ring,G_multiple_val hd h]
-  simp only [weight,e,pow_mult h.pow_eq_one,one_pow,sum_const,card_range,nsmul_one]
+theorem val_multiple {d : ℕ} {z : ℂ} (hd : Odd d) (h : IsPrimitiveRoot z d) (L u : ℕ) :
+    (term (X:ℂ[X]) (L*d) (u*d)).eval z = 5*((L.choose u^2*(L-u).choose u:ℕ):ℂ) := by
+  simp only [term,eval_mul,eval_pow,eval_weight,←Nat.sub_mul,G_multiple_val hd h]
+  simp only [weight,show (u*d-1)*(u*d)+(u*d)*(u*d) = ((u*d-1)*u+u*(u*d))*d by ring,pow_mult h.pow_eq_one,one_pow]
   push_cast; ring
 
-theorem P_root {d : ℕ} {z : ℂ} (hc : c=1 ∨ c=2) (hd : Odd d) (h : IsPrimitiveRoot z d) (L : ℕ) :
-    (P (X:ℂ[X]) c (L*d)).eval z = 5*(c:ℂ)^2*(seq c L : ℂ) := by
+theorem P_root {d : ℕ} {z : ℂ} (hd : Odd d) (h : IsPrimitiveRoot z d) (L : ℕ) :
+    (P (X:ℂ[X]) (L*d)).eval z = 5*(seq L : ℂ) := by
   have hd0 : 0<d := by obtain ⟨v,hv⟩:=hd; omega
-  rw [P_blocks c L d hd0,eval_finsetSum,seq,Nat.cast_sum,mul_sum]
+  rw [P_blocks L d hd0,eval_finsetSum,seq,Nat.cast_sum,mul_sum]
   apply sum_congr rfl; intro u hu
-  rw [eval_add,(block_values hc hd h (mem_range.mp hu)).1,zero_add,val_multiple hd h]
-theorem P_same {d : ℕ} {z w : ℂ} (hc : c=1 ∨ c=2) (hd : Odd d) (h : IsPrimitiveRoot z d)
-    (hw : IsPrimitiveRoot w d) (L : ℕ) : Same z w (P X c (L*d)) := by
+  rw [eval_add,(block_values hd h (mem_range.mp hu)).1,zero_add,val_multiple hd h]
+theorem P_same {d : ℕ} {z w : ℂ} (hd : Odd d) (h : IsPrimitiveRoot z d)
+    (hw : IsPrimitiveRoot w d) (L : ℕ) : Same z w (P X (L*d)) := by
   have hd0 : 0<d := by obtain ⟨v,hv⟩:=hd; omega
-  rw [P_blocks c L d hd0]
+  rw [P_blocks L d hd0]
   apply same_sum; intro u hu
-  apply Same.add _ (mult_term_same hd h hw L c u)
-  obtain ⟨h0,h1,h2⟩ := block_values hc hd h (mem_range.mp hu)
-  obtain ⟨g0,g1,g2⟩ := block_values hc hd hw (mem_range.mp hu)
+  apply Same.add _ (mult_term_same hd h hw L u)
+  obtain ⟨h0,h1,h2⟩ := block_values hd h (mem_range.mp hu)
+  obtain ⟨g0,g1,g2⟩ := block_values hd hw (mem_range.mp hu)
   exact ⟨h0.trans g0.symm,h1.trans g1.symm,by
     rw [h2,g2,full_sum hd h,full_sum hd hw,sum_nontrivial hd0 h hw (fun x => x/(1-x)^2)]⟩
 
-theorem P_at_one (hc : c=1 ∨ c=2) (N : ℕ) :
-    (P (X:ℤ[X]) c N).eval 1=5*(c:ℤ)^2*(seq c N:ℤ) := by
-  have HP := P_root (z:=(1:ℂ)) hc (by decide : Odd 1) IsPrimitiveRoot.one N
+theorem P_at_one (N : ℕ) :
+    (P (X:ℤ[X]) N).eval 1=5*(seq N:ℤ) := by
+  have HP := P_root (z:=(1:ℂ)) (by decide : Odd 1) IsPrimitiveRoot.one N
   rw [Nat.mul_one,←P_map] at HP
   apply (Int.cast_injective (α:=ℂ))
   push_cast
   convert HP using 1
-  simpa using (Polynomial.eval₂_at_apply (Int.castRingHom ℂ) (P (X:ℤ[X]) c N) (1:ℤ)).symm
+  simpa using (Polynomial.eval₂_at_apply (Int.castRingHom ℂ) (P (X:ℤ[X]) N) (1:ℤ)).symm
 
 end SunCubic
 
@@ -1124,19 +999,17 @@ theorem delta_twist (f : ℂ[X]) (k : ℕ) : δ (twist f k) = C (k:ℂ) * twist 
   change X * derivative (f.comp (X^k)) = _
   rw [derivative_comp,←mul_assoc,←δ,delta_Xpow,δ,mul_comp,X_comp]; ring
 theorem delta_scale (a : ℂ) (f : ℂ[X]) : δ (C a * f) = C a * δ f := by simp [δ]; ring
-theorem delta2_twist (f : ℂ[X]) (k : ℕ) : δ (δ (twist f k)) = C (k:ℂ)^2 * twist (δ (δ f)) k := by
-  rw [delta_twist,delta_scale,delta_twist]; ring
 
 noncomputable def combo {R : Type*} [CommRing R] (f : R[X]) :=
   C 8*f - C 6*twist f 2 + twist f 4
-noncomputable def diff {R : Type*} [CommRing R] (c m p r : ℕ) :=
-  P (X:R[X]) c (m*p^(r+1)) - twist (P X c (m*p^r)) p
+noncomputable def diff {R : Type*} [CommRing R] (m p r : ℕ) :=
+  P (X:R[X]) (m*p^(r+1)) - twist (P X (m*p^r)) p
 
 theorem combo_zero {z : ℂ} {f : ℂ[X]} (h0 : f.eval z=0) (h2 : Same z (z^2) f)
     (h4 : Same z (z^4) f) :
     (combo f).eval z=0 ∧ (δ (combo f)).eval z=0 ∧ (δ (δ (combo f))).eval z=0 := by
-  simp only [combo,delta_sub,delta_add,delta_scale,delta2_twist,delta_twist,
-    eval_mul,eval_C,eval_sub,eval_add,eval_pow,twist_val,←h2.1,←h4.1,←h2.2.1,←h4.2.1,
+  simp only [combo,delta_sub,delta_add,delta_scale,delta_twist,
+    eval_mul,eval_C,eval_sub,eval_add,twist_val,←h2.1,←h4.1,←h2.2.1,←h4.2.1,
     ←h2.2.2,←h4.2.2,h0]
   push_cast
   exact ⟨by ring,by ring,by ring⟩
@@ -1187,8 +1060,8 @@ theorem same_twist {z w : ℂ} {f : ℂ[X]} {p : ℕ} (h : Same (z^p) (w^p) f) :
     Same z w (twist f p) := by simp only [Same,delta_twist,delta_scale,eval_mul,eval_C,twist_val,
       h.1,h.2.1,h.2.2,true_and]
 
-theorem combo_prime {c m p r : ℕ} (hc : c=1 ∨ c=2) (hp : p.Prime) (hp5 : 5<p) :
-    (J (p^(r+1)):ℂ[X])^3 ∣ combo (diff c m p r) := by
+theorem combo_prime {m p r : ℕ} (hp : p.Prime) (hp5 : 5<p) :
+    (J (p^(r+1)):ℂ[X])^3 ∣ combo (diff m p r) := by
   apply cube_dvd (pow_pos hp.pos _)
   intro z hz hz1
   have h := IsPrimitiveRoot.orderOf z
@@ -1210,36 +1083,36 @@ theorem combo_prime {c m p r : ℕ} (hc : c=1 ∨ c=2) (hp : p.Prime) (hp5 : 5<p
     have hpwr {x : ℂ} (hx : IsPrimitiveRoot x (p^(j+1))) : IsPrimitiveRoot (x^p) (p^j) := by
       have H := hx.pow_of_dvd hp.ne_zero (show p ∣ p^(j+1) by rw [pow_succ]; exact dvd_mul_left ..)
       rwa [pow_succ,Nat.mul_div_cancel _ hp.pos] at H
-    have S {w : ℂ} (hw : IsPrimitiveRoot w (p^(j+1))) : Same z w (diff c m p r) := by
+    have S {w : ℂ} (hw : IsPrimitiveRoot w (p^(j+1))) : Same z w (diff m p r) := by
       rw [diff,e,e']
-      exact same_sub (P_same hc hd h hw L) (same_twist (P_same hc hd' (hpwr h) (hpwr hw) L))
+      exact same_sub (P_same hd h hw L) (same_twist (P_same hd' (hpwr h) (hpwr hw) L))
     apply combo_zero
-    · rw [diff,e,e',eval_sub,twist_val,P_root hc hd h,P_root hc hd' (hpwr h),sub_self]
+    · rw [diff,e,e',eval_sub,twist_val,P_root hd h,P_root hd' (hpwr h),sub_self]
     · exact S (h.pow_of_coprime _ hd.coprime_two_left)
     · exact S (h.pow_of_coprime _ (hd.coprime_two_left.pow_left 2))
 
-theorem diff_map (c m p r : ℕ) : (diff (R:=ℤ) c m p r).map (Int.castRingHom ℂ) = diff c m p r := by
+theorem diff_map (m p r : ℕ) : (diff (R:=ℤ) m p r).map (Int.castRingHom ℂ) = diff m p r := by
   simp only [diff,twist,Polynomial.map_sub,Polynomial.map_comp,P_map,Polynomial.map_pow,Polynomial.map_X]
 theorem combo_map (f : ℤ[X]) : (combo f).map (Int.castRingHom ℂ) = combo (f.map (Int.castRingHom ℂ)) := by
   simp only [combo,twist,Polynomial.map_add,Polynomial.map_sub,Polynomial.map_mul,Polynomial.map_C,Polynomial.map_comp,
     Polynomial.map_pow,Polynomial.map_X, show (Int.castRingHom ℂ) (8:ℤ)=(8:ℂ) by norm_num,
     show (Int.castRingHom ℂ) (6:ℤ)=(6:ℂ) by norm_num]
 
-theorem integer_cube {c m p r : ℕ} (hc : c=1 ∨ c=2) (hp : p.Prime) (hp5 : 5<p) :
-    (J (p^(r+1)):ℤ[X])^3 ∣ combo (diff c m p r) := by
+theorem integer_cube {m p r : ℕ} (hp : p.Prime) (hp5 : 5<p) :
+    (J (p^(r+1)):ℤ[X])^3 ∣ combo (diff m p r) := by
   have hm : (J (p^(r+1)):ℤ[X]).Monic := monic_geom_sum_X (pow_ne_zero _ hp.ne_zero)
   apply (Polynomial.map_dvd_map (Int.castRingHom ℂ) Int.cast_injective (hm.pow 3)).mp
   have hmap (t : ℕ) : (J t : ℤ[X]).map (Int.castRingHom ℂ)=J t := by simp [J,Polynomial.map_sum]
   rw [Polynomial.map_pow,hmap,combo_map,diff_map]
-  exact combo_prime hc hp hp5
+  exact combo_prime hp hp5
 
-theorem scaled_dvd {c m p r : ℕ} (hc : c=1 ∨ c=2) (hp : p.Prime) (hp5 : 5<p) :
-    ((p:ℤ)^(r+1))^3 ∣ 15*(c:ℤ)^2*((seq c (m*p^(r+1)):ℤ)-seq c (m*p^r)) := by
-  obtain ⟨g,hg⟩ := integer_cube (m:=m) (r:=r) hc hp hp5
+theorem scaled_dvd {m p r : ℕ} (hp : p.Prime) (hp5 : 5<p) :
+    ((p:ℤ)^(r+1))^3 ∣ 15*((seq (m*p^(r+1)):ℤ)-seq (m*p^r)) := by
+  obtain ⟨g,hg⟩ := integer_cube (m:=m) (r:=r) hp hp5
   refine ⟨g.eval 1,?_⟩
   have E := congrArg (Polynomial.eval (1:ℤ)) hg
   simp only [combo,diff,twist,eval_add,eval_sub,eval_mul,eval_C,eval_comp,eval_X,eval_pow,
-    one_pow,P_at_one hc,J,eval_finsetSum,sum_const,card_range,nsmul_one,Nat.cast_pow] at E
+    one_pow,P_at_one,J,eval_finsetSum,sum_const,card_range,nsmul_one,Nat.cast_pow] at E
   linear_combination E
 
 end SunCubic
@@ -1247,31 +1120,27 @@ end SunCubic
 namespace SunCubic
 open Finset
 
-theorem cubic_dvd {c m p r : ℕ} (hc : c=1 ∨ c=2) (hp : p.Prime) (hp5 : 5<p) :
-    ((p:ℤ)^(r+1))^3 ∣ (seq c (m*p^(r+1)):ℤ)-seq c (m*p^r) := by
+theorem cubic_dvd {m p r : ℕ} (hp : p.Prime) (hp5 : 5<p) :
+    ((p:ℤ)^(r+1))^3 ∣ (seq (m*p^(r+1)):ℤ)-seq (m*p^r) := by
   have h15 : p.Coprime 15 := by
     rw [show 15=3*5 by decide,Nat.coprime_mul_iff_right]
     exact ⟨hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) (by omega)),
       hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) hp5)⟩
-  have h2 : p.Coprime c := hp.coprime_iff_not_dvd.mpr
-    (Nat.not_dvd_of_pos_of_lt (by rcases hc with rfl|rfl <;> decide) (by rcases hc with rfl|rfl <;> omega))
-  have H : IsCoprime (p:ℤ) (15*(c:ℤ)^2) := by
-    exact_mod_cast (h15.mul_right (h2.pow_right 2)).isCoprime
-  have H' : IsCoprime (((p:ℤ)^(r+1))^3) (15*(c:ℤ)^2) := H.pow_left.pow_left
-  exact H'.dvd_of_dvd_mul_left (scaled_dvd hc hp hp5)
+  have H : IsCoprime (p:ℤ) 15 := by exact_mod_cast h15.isCoprime
+  exact H.pow_left.pow_left.dvd_of_dvd_mul_left (scaled_dvd hp hp5)
 
-theorem denominator {c p n : ℕ} (hc : c=1 ∨ c=2) (hp : p.Prime) (hp5 : 5<p) (hn : 0<n) :
-    ¬p ∣ (((seq c (p*n):ℚ)-seq c n)/((p:ℚ)*n)^3).den := by
+theorem denominator {p n : ℕ} (hp : p.Prime) (hp5 : 5<p) (hn : 0<n) :
+    ¬p ∣ (((seq (p*n):ℚ)-seq n)/((p:ℚ)*n)^3).den := by
   obtain ⟨r,m,hm,he⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn.ne' p hp.ne_one
   have N : n=m*p^r := he.trans (mul_comm ..)
   have pN : p*n=m*p^(r+1) := by rw [N,pow_succ]; ring
-  obtain ⟨k,hk⟩ := cubic_dvd (m:=m) (r:=r) hc hp hp5
+  obtain ⟨k,hk⟩ := cubic_dvd (m:=m) (r:=r) hp hp5
   rw [←pN,←N] at hk
-  have Q : (seq c (p*n):ℚ)-seq c n=((p:ℚ)^(r+1))^3*k := by exact_mod_cast hk
+  have Q : (seq (p*n):ℚ)-seq n=((p:ℚ)^(r+1))^3*k := by exact_mod_cast hk
   have hx : m≠0 := by intro e; simp [e] at N; omega
   have hp0 : (p:ℚ)≠0 := by exact_mod_cast hp.ne_zero
   have hm0 : (m:ℚ)≠0 := by exact_mod_cast hx
-  have H : ((seq c (p*n):ℚ)-seq c n)/((p:ℚ)*n)^3 = Rat.divInt k ((m:ℤ)^3) := by
+  have H : ((seq (p*n):ℚ)-seq n)/((p:ℚ)*n)^3 = Rat.divInt k ((m:ℤ)^3) := by
     rw [Q,N,Rat.divInt_eq_div]
     push_cast
     field_simp
@@ -1287,7 +1156,7 @@ end SunCubic
 
 namespace OMA.S_oeis_a275027
 
-theorem a_eq_seq {n : ℕ} (hn : 0 < n) : a n = SunCubic.seq 1 n := by
+theorem a_eq_seq {n : ℕ} (hn : 0 < n) : a n = SunCubic.seq n := by
   unfold a SunCubic.seq
   rw [Finset.sum_range_succ, Nat.sub_self, Nat.choose_eq_zero_of_lt hn]
   simp
@@ -1297,4 +1166,4 @@ end OMA.S_oeis_a275027
 theorem OMA.solution : type_of% @OMA.S_oeis_a275027.main := by
   intro p n hp hp5 hn
   rw [OMA.S_oeis_a275027.a_eq_seq (Nat.mul_pos hp.pos hn), OMA.S_oeis_a275027.a_eq_seq hn]
-  exact SunCubic.denominator (Or.inl rfl) hp hp5 hn
+  exact SunCubic.denominator hp hp5 hn

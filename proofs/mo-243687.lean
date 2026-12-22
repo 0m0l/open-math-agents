@@ -7,13 +7,13 @@ namespace OMA_mo_243687
 
 /-! ### Part 1: Linear bijection and support of `x₁` -/
 
-private lemma partialWeightSum_pos {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i) (k : Fin D) :
+lemma q1 {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i) (k : Fin D) :
     0 < partialWeightSum a k := by
   unfold partialWeightSum
   have hk : k ∈ Finset.univ.filter (fun i : Fin D => i ≤ k) := by simp
   exact Finset.sum_pos' (fun i _ => (ha i).le) ⟨k, hk, ha k⟩
 
-private lemma partialWeightSum_strictMono {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i) :
+lemma q2 {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i) :
     StrictMono (partialWeightSum a) := by
   intro k₁ k₂ hlt
   unfold partialWeightSum
@@ -26,14 +26,14 @@ private lemma partialWeightSum_strictMono {D : ℕ} {a : Fin D → ℝ} (ha : �
   rw [← Finset.add_sum_erase _ _ hk₂_mem]
   linarith [ha k₂]
 
-private lemma inv_partialWeightSum_injective {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i) :
+lemma q3 {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i) :
     Function.Injective (fun k : Fin D => (partialWeightSum a k)⁻¹) :=
-  inv_injective.comp (partialWeightSum_strictMono ha).injective
+  inv_injective.comp (q2 ha).injective
 
-private lemma invSampleMap_sampleMap {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i)
+lemma q4 {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i)
     (z : Fin D → ℝ) : invSampleMap a (sampleMap a z) = z := by
   ext k
-  have hA : partialWeightSum a k ≠ 0 := (partialWeightSum_pos ha k).ne'
+  have hA : partialWeightSum a k ≠ 0 := (q1 ha k).ne'
   simp only [invSampleMap, sampleMap, LinearMap.coe_mk, AddHom.coe_mk]
   split_ifs with h
   · let k' : Fin D := ⟨k.1 + 1, h⟩
@@ -54,7 +54,7 @@ private lemma invSampleMap_sampleMap {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 
       omega
     rw [hfilt, Finset.sum_singleton, mul_div_cancel₀ _ hA]
 
-private lemma sampleMap_invSampleMap {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i)
+lemma q5 {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i)
     (x : Fin D → ℝ) : sampleMap a (invSampleMap a x) = x := by
   ext i
   simp only [sampleMap, invSampleMap, LinearMap.coe_mk, AddHom.coe_mk]
@@ -62,7 +62,7 @@ private lemma sampleMap_invSampleMap {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 
       partialWeightSum a k * (if h : k.1 + 1 < D then x k - x ⟨k.1 + 1, h⟩ else x k) /
         partialWeightSum a k =
       if h : k.1 + 1 < D then x k - x ⟨k.1 + 1, h⟩ else x k := fun k =>
-    mul_div_cancel_left₀ _ (partialWeightSum_pos ha k).ne'
+    mul_div_cancel_left₀ _ (q1 ha k).ne'
   simp_rw [hterm]
   -- Prove telescoping by induction on `D - 1 - i.1`
   suffices h : ∀ d : ℕ, ∀ i : Fin D, D - 1 - i.1 = d →
@@ -96,7 +96,7 @@ private lemma sampleMap_invSampleMap {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 
     rw [hfilt, Finset.sum_insert hi_not, dif_pos hlt, ih i' (by dsimp [i']; omega)]
     ring
 
-private lemma weighted_sum_sampleMap {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i)
+lemma q6 {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i)
     (z : Fin D → ℝ) : ∑ i : Fin D, a i * sampleMap a z i = ∑ k : Fin D, z k := by
   simp only [sampleMap, LinearMap.coe_mk, AddHom.coe_mk, Finset.mul_sum]
   trans ∑ i : Fin D, ∑ k : Fin D, if i ≤ k then a i * (z k / partialWeightSum a k) else 0
@@ -106,38 +106,38 @@ private lemma weighted_sum_sampleMap {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [← Finset.sum_filter, ← Finset.sum_mul]
     change partialWeightSum a k * (z k / partialWeightSum a k) = z k
-    exact mul_div_cancel₀ _ (partialWeightSum_pos ha k).ne'
+    exact mul_div_cancel₀ _ (q1 ha k).ne'
 
-private lemma sampleMap_bijOn {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i) :
+lemma q7 {D : ℕ} {a : Fin D → ℝ} (ha : ∀ i, 0 < a i) :
     Set.BijOn (sampleMap a) (OMA.S_mo_243687.stdSimplex D) (orderedWeightedSimplex a) := by
   refine ⟨?_, ?_, ?_⟩
   · rintro z ⟨hz0, hz1⟩
     refine ⟨?_, ?_, ?_⟩
     · intro i
       simp only [sampleMap, LinearMap.coe_mk, AddHom.coe_mk]
-      exact Finset.sum_nonneg fun k _ => div_nonneg (hz0 k) (partialWeightSum_pos ha k).le
+      exact Finset.sum_nonneg fun k _ => div_nonneg (hz0 k) (q1 ha k).le
     · intro i₁ i₂ hle
       simp only [sampleMap, LinearMap.coe_mk, AddHom.coe_mk]
       refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun k _ _ =>
-        div_nonneg (hz0 k) (partialWeightSum_pos ha k).le)
+        div_nonneg (hz0 k) (q1 ha k).le)
       intro k hk
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
       exact hle.trans hk
-    · rw [weighted_sum_sampleMap ha, hz1]
+    · rw [q6 ha, hz1]
   · intro z₁ _ z₂ _ h
     have := congrArg (invSampleMap a) h
-    rwa [invSampleMap_sampleMap ha, invSampleMap_sampleMap ha] at this
+    rwa [q4 ha, q4 ha] at this
   · rintro x ⟨hx0, hxanti, hxsum⟩
-    refine ⟨invSampleMap a x, ⟨?_, ?_⟩, sampleMap_invSampleMap ha x⟩
+    refine ⟨invSampleMap a x, ⟨?_, ?_⟩, q5 ha x⟩
     · intro k
       simp only [invSampleMap, LinearMap.coe_mk, AddHom.coe_mk]
-      refine mul_nonneg (partialWeightSum_pos ha k).le ?_
+      refine mul_nonneg (q1 ha k).le ?_
       split_ifs with h
       · exact sub_nonneg.mpr (hxanti (show k ≤ ⟨k.1 + 1, h⟩ by simp [Fin.le_iff_val_le_val]))
       · exact hx0 k
-    · rw [← weighted_sum_sampleMap ha, sampleMap_invSampleMap ha, hxsum]
+    · rw [← q6 ha, q5 ha, hxsum]
 
-private lemma sampleMap_zero_range {n : ℕ} {a : Fin (n + 1) → ℝ} (ha : ∀ i, 0 < a i) :
+lemma q8 {n : ℕ} {a : Fin (n + 1) → ℝ} (ha : ∀ i, 0 < a i) :
     (∀ z ∈ OMA.S_mo_243687.stdSimplex (n + 1),
       (partialWeightSum a (Fin.last n))⁻¹ ≤ sampleMap a z 0 ∧
       sampleMap a z 0 ≤ (partialWeightSum a 0)⁻¹) ∧
@@ -149,7 +149,7 @@ private lemma sampleMap_zero_range {n : ℕ} {a : Fin (n + 1) → ℝ} (ha : ∀
       sampleMap a z 0 = ∑ k : Fin (n + 1), z k * (partialWeightSum a k)⁻¹ := fun z => by
     simp only [sampleMap, LinearMap.coe_mk, AddHom.coe_mk, Fin.zero_le, Finset.filter_true,
       div_eq_mul_inv]
-  have hmono : Monotone (partialWeightSum a) := (partialWeightSum_strictMono ha).monotone
+  have hmono : Monotone (partialWeightSum a) := (q2 ha).monotone
   refine ⟨?_, ?_, ?_⟩
   · rintro z ⟨hz0, hz1⟩
     rw [h0_eq]
@@ -159,11 +159,11 @@ private lemma sampleMap_zero_range {n : ℕ} {a : Fin (n + 1) → ℝ} (ha : ∀
         _ = ∑ k : Fin (n + 1), z k * (partialWeightSum a (Fin.last n))⁻¹ := by rw [Finset.sum_mul]
         _ ≤ ∑ k : Fin (n + 1), z k * (partialWeightSum a k)⁻¹ :=
             Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left
-              (inv_anti₀ (partialWeightSum_pos ha k) (hmono (Fin.le_last k))) (hz0 k)
+              (inv_anti₀ (q1 ha k) (hmono (Fin.le_last k))) (hz0 k)
     · calc ∑ k : Fin (n + 1), z k * (partialWeightSum a k)⁻¹
           ≤ ∑ k : Fin (n + 1), z k * (partialWeightSum a 0)⁻¹ :=
             Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left
-              (inv_anti₀ (partialWeightSum_pos ha 0) (hmono (Fin.zero_le k))) (hz0 k)
+              (inv_anti₀ (q1 ha 0) (hmono (Fin.zero_le k))) (hz0 k)
         _ = (∑ k : Fin (n + 1), z k) * (partialWeightSum a 0)⁻¹ := by rw [← Finset.sum_mul]
         _ = (partialWeightSum a 0)⁻¹ := by rw [hz1, one_mul]
   · refine ⟨Pi.single (Fin.last n) 1, ⟨fun k => ?_, ?_⟩, ?_⟩
@@ -179,12 +179,12 @@ private lemma sampleMap_zero_range {n : ℕ} {a : Fin (n + 1) → ℝ} (ha : ∀
 
 /-! ### Measurability, scaling, and Fubini peel-off on `euclidSimplex` -/
 
-private lemma continuous_simplexLinear {n : ℕ} (c : Fin (n + 1) → ℝ) :
+lemma q9 {n : ℕ} (c : Fin (n + 1) → ℝ) :
     Continuous (simplexLinear c) := by
   unfold simplexLinear
   fun_prop
 
-private lemma isClosed_euclidSimplex (n : ℕ) : IsClosed (euclidSimplex n) := by
+lemma q10 (n : ℕ) : IsClosed (euclidSimplex n) := by
   have h : euclidSimplex n =
       (⋂ k : Fin n, {u : Fin n → ℝ | 0 ≤ u k}) ∩ {u : Fin n → ℝ | ∑ k : Fin n, u k ≤ 1} := by
     ext u
@@ -193,10 +193,10 @@ private lemma isClosed_euclidSimplex (n : ℕ) : IsClosed (euclidSimplex n) := b
   refine IsClosed.inter (isClosed_iInter fun k => isClosed_le continuous_const (continuous_apply k))
     (isClosed_le (continuous_finsetSum _ fun k _ => continuous_apply k) continuous_const)
 
-private lemma measurableSet_euclidSimplex (n : ℕ) : MeasurableSet (euclidSimplex n) :=
-  (isClosed_euclidSimplex n).measurableSet
+lemma q11 (n : ℕ) : MeasurableSet (euclidSimplex n) :=
+  (q10 n).measurableSet
 
-private lemma euclidSimplex_subset_unitCube (n : ℕ) :
+lemma q12 (n : ℕ) :
     euclidSimplex n ⊆ Set.univ.pi (fun _ : Fin n => Set.Icc (0 : ℝ) 1) := by
   rintro u ⟨hu0, husum⟩ k _
   refine ⟨hu0 k, ?_⟩
@@ -204,17 +204,17 @@ private lemma euclidSimplex_subset_unitCube (n : ℕ) :
         Finset.single_le_sum (fun j _ => hu0 j) (Finset.mem_univ k)
     _ ≤ 1 := husum
 
-private lemma volume_euclidSimplex_ne_top (n : ℕ) : volume (euclidSimplex n) ≠ ⊤ := by
-  refine ne_top_of_le_ne_top ?_ (measure_mono (euclidSimplex_subset_unitCube n))
+lemma q13 (n : ℕ) : volume (euclidSimplex n) ≠ ⊤ := by
+  refine ne_top_of_le_ne_top ?_ (measure_mono (q12 n))
   rw [volume_pi_pi]
   simp
 
-private lemma volume_smul_set_fin {n : ℕ} {r : ℝ} (hr : 0 < r) (s : Set (Fin n → ℝ)) :
+lemma q14 {n : ℕ} {r : ℝ} (hr : 0 < r) (s : Set (Fin n → ℝ)) :
     volume ((fun w : Fin n → ℝ => r • w) '' s) = ENNReal.ofReal (r ^ n) * volume s := by
   change volume (r • s) = ENNReal.ofReal (r ^ n) * volume s
   rw [Measure.addHaar_smul, Module.finrank_fin_fun, abs_pow, abs_of_pos hr]
 
-private lemma volume_scaled_slice {n : ℕ} {r : ℝ} (hr : 0 < r) (Q : (Fin n → ℝ) → Prop) :
+lemma q15 {n : ℕ} {r : ℝ} (hr : 0 < r) (Q : (Fin n → ℝ) → Prop) :
     volume {v : Fin n → ℝ | (∀ k, 0 ≤ v k) ∧ ∑ k : Fin n, v k ≤ r ∧ Q v} =
       ENNReal.ofReal (r ^ n) *
         volume {w : Fin n → ℝ | (∀ k, 0 ≤ w k) ∧ ∑ k : Fin n, w k ≤ 1 ∧ Q (r • w)} := by
@@ -235,9 +235,9 @@ private lemma volume_scaled_slice {n : ℕ} {r : ℝ} (hr : 0 < r) (Q : (Fin n �
       simp only [Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum]
       calc r * ∑ k : Fin n, w k ≤ r * 1 := mul_le_mul_of_nonneg_left hwsum hr.le
         _ = r := mul_one r
-  rw [heq, volume_smul_set_fin hr]
+  rw [heq, q14 hr]
 
-private lemma volume_peel_coord {n : ℕ} (i : Fin (n + 1)) {S : Set (Fin (n + 1) → ℝ)}
+lemma q16 {n : ℕ} (i : Fin (n + 1)) {S : Set (Fin (n + 1) → ℝ)}
     (hS : MeasurableSet S) (hsub : S ⊆ euclidSimplex (n + 1)) :
     volume S =
       ∫⁻ r in Set.Ioo (0 : ℝ) 1, volume {v : Fin n → ℝ | i.insertNth r v ∈ S} := by
@@ -274,7 +274,7 @@ private lemma volume_peel_coord {n : ℕ} (i : Fin (n + 1)) {S : Set (Fin (n + 1
   rw [hsupp, setLIntegral_congr Ioo_ae_eq_Icc.symm]
   rfl
 
-private lemma lintegral_Ioo_ofReal_eq {g : ℝ → ℝ}
+lemma q17 {g : ℝ → ℝ}
     (hg_cont : ContinuousOn g (Set.Icc (0 : ℝ) 1))
     (hg_nn : ∀ r ∈ Set.Ioo (0 : ℝ) 1, 0 ≤ g r) :
     ∫⁻ r in Set.Ioo (0 : ℝ) 1, ENNReal.ofReal (g r) =
@@ -291,7 +291,7 @@ private lemma lintegral_Ioo_ofReal_eq {g : ℝ → ℝ}
 
 /-! ### Part 3a: Volume of `euclidSimplex n` -/
 
-private lemma volume_euclidSimplex (n : ℕ) :
+lemma q18 (n : ℕ) :
     volume (euclidSimplex n) = ENNReal.ofReal (1 / (n.factorial : ℝ)) := by
   induction n with
   | zero =>
@@ -304,7 +304,7 @@ private lemma volume_euclidSimplex (n : ℕ) :
     rw [Measure.pi_univ]
     simp
   | succ n ih =>
-    rw [volume_peel_coord 0 (measurableSet_euclidSimplex (n + 1)) Set.Subset.rfl]
+    rw [q16 0 (q11 (n + 1)) Set.Subset.rfl]
     have hslice : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
         volume {v : Fin n → ℝ | (0 : Fin (n + 1)).insertNth r v ∈ euclidSimplex (n + 1)} =
           ENNReal.ofReal ((1 - r) ^ n / (n.factorial : ℝ)) := by
@@ -320,7 +320,7 @@ private lemma volume_euclidSimplex (n : ℕ) :
           exact ⟨hv0, by linarith⟩
         · rintro ⟨hv0, hsum⟩
           exact ⟨⟨hr.1.le, hv0⟩, by linarith⟩
-      rw [hset, volume_scaled_slice (sub_pos.mpr hr.2)]
+      rw [hset, q15 (sub_pos.mpr hr.2)]
       have hsimp : {w : Fin n → ℝ | (∀ k, 0 ≤ w k) ∧ ∑ k : Fin n, w k ≤ 1 ∧ True} =
           euclidSimplex n := by
         ext w
@@ -328,7 +328,7 @@ private lemma volume_euclidSimplex (n : ℕ) :
       rw [hsimp, ih, ← ENNReal.ofReal_mul (pow_nonneg (sub_nonneg.mpr hr.2.le) n),
         mul_one_div]
     rw [setLIntegral_congr_fun measurableSet_Ioo hslice,
-      lintegral_Ioo_ofReal_eq (by fun_prop) (fun r hr => div_nonneg (pow_nonneg (sub_nonneg.mpr hr.2.le) n) (by positivity))]
+      q17 (by fun_prop) (fun r hr => div_nonneg (pow_nonneg (sub_nonneg.mpr hr.2.le) n) (by positivity))]
     congr 1
     rw [intervalIntegral.integral_div]
     have hint : ∫ r in (0 : ℝ)..1, (1 - r) ^ n = 1 / ((n + 1 : ℕ) : ℝ) := by
@@ -340,13 +340,13 @@ private lemma volume_euclidSimplex (n : ℕ) :
     push_cast
     ring
 
-private lemma volume_euclidSimplex_toReal (n : ℕ) :
+lemma q19 (n : ℕ) :
     (volume (euclidSimplex n)).toReal = 1 / (n.factorial : ℝ) := by
-  rw [volume_euclidSimplex, ENNReal.toReal_ofReal (by positivity)]
+  rw [q18, ENNReal.toReal_ofReal (by positivity)]
 
 /-! ### Part 2: Ali / Divided-Difference Theorem -/
 
-private lemma hasDerivAt_max_pow {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
+lemma q20 {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
     HasDerivAt (fun t : ℝ => (max t 0) ^ (n + 1)) (((n + 1 : ℕ) : ℝ) * (max x 0) ^ n) x := by
   rcases lt_trichotomy x 0 with hx | rfl | hx
   · have hev : (fun t : ℝ => (max t 0) ^ (n + 1)) =ᶠ[nhds x] fun _ => (0 : ℝ) := by
@@ -378,7 +378,7 @@ private lemma hasDerivAt_max_pow {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
     rw [max_eq_left hx.le]
     exact (hasDerivAt_pow (n + 1) x).congr_of_eventuallyEq hev
 
-private lemma integral_max_sub_pow {n : ℕ} (hn : 1 ≤ n) (α β : ℝ) (hβ : β ≠ 0) :
+lemma q21 {n : ℕ} (hn : 1 ≤ n) (α β : ℝ) (hβ : β ≠ 0) :
     ((n + 1 : ℕ) : ℝ) * ∫ r in (0 : ℝ)..1, (max (α - β * r) 0) ^ n =
       ((max α 0) ^ (n + 1) - (max (α - β) 0) ^ (n + 1)) / β := by
   let F : ℝ → ℝ := fun r => -((max (α - β * r) 0) ^ (n + 1)) / (((n + 1 : ℕ) : ℝ) * β)
@@ -390,7 +390,7 @@ private lemma integral_max_sub_pow {n : ℕ} (hn : 1 ≤ n) (α β : ℝ) (hβ :
         rwa [mul_one] at h
       have h2 := (hasDerivAt_const r α).sub h1
       rwa [zero_sub] at h2
-    have hcomp := (hasDerivAt_max_pow hn (α - β * r)).comp r hlin
+    have hcomp := (q20 hn (α - β * r)).comp r hlin
     have hneg := hcomp.neg.div_const (((n + 1 : ℕ) : ℝ) * β)
     have hn1 : ((n + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
     have hval : -(((n + 1 : ℕ) : ℝ) * (max (α - β * r) 0) ^ n * -β) / (((n + 1 : ℕ) : ℝ) * β) =
@@ -405,7 +405,7 @@ private lemma integral_max_sub_pow {n : ℕ} (hn : 1 ≤ n) (α β : ℝ) (hβ :
   field_simp [hn1, hβ]
   ring
 
-private lemma sum_inv_prod_sub_eq_zero {n : ℕ} {c : Fin (n + 2) → ℝ} (hc : Function.Injective c) :
+lemma q22 {n : ℕ} {c : Fin (n + 2) → ℝ} (hc : Function.Injective c) :
     ∑ k : Fin (n + 2), 1 / ∏ j ∈ Finset.univ.erase k, (c k - c j) = 0 := by
   have hsum : ∑ k ∈ (Finset.univ : Finset (Fin (n + 2))),
       Lagrange.basis (Finset.univ : Finset (Fin (n + 2))) c k = 1 :=
@@ -426,7 +426,7 @@ private lemma sum_inv_prod_sub_eq_zero {n : ℕ} {c : Fin (n + 2) → ℝ} (hc :
       Polynomial.leadingCoeff_X_sub_C, mul_one]
   rw [Finset.prod_congr rfl hdiv, Finset.prod_inv_distrib, one_div]
 
-private lemma ali_base_case (c : Fin 2 → ℝ) (hc : Function.Injective c) (t : ℝ) :
+lemma q23 (c : Fin 2 → ℝ) (hc : Function.Injective c) (t : ℝ) :
     (volume (euclidSimplex 1 ∩ {u : Fin 1 → ℝ | t < simplexLinear c u})).toReal =
       ∑ k : Fin 2, (max (c k - t) 0) ^ 1 / ∏ j ∈ Finset.univ.erase k, (c k - c j) := by
   let e := MeasurableEquiv.piUnique (fun _ : Fin 1 => ℝ)
@@ -549,7 +549,7 @@ private lemma ali_base_case (c : Fin 2 → ℝ) (hc : Function.Injective c) (t :
         rw [hS1_eq, measure_empty, ENNReal.toReal_zero,
           max_eq_right (by linarith), max_eq_right (by linarith), zero_div, zero_div, add_zero]
 
-private lemma ali_divided_difference (n : ℕ) (hn : 1 ≤ n) :
+lemma q24 (n : ℕ) (hn : 1 ≤ n) :
     ∀ (c : Fin (n + 1) → ℝ), Function.Injective c → ∀ (t : ℝ),
       (n.factorial : ℝ) *
           (volume (euclidSimplex n ∩ {u : Fin n → ℝ | t < simplexLinear c u})).toReal =
@@ -560,7 +560,7 @@ private lemma ali_divided_difference (n : ℕ) (hn : 1 ≤ n) :
   | succ m ih =>
     rcases m with _ | m
     · intro c hc t
-      simpa using ali_base_case c hc t
+      simpa using q23 c hc t
     · intro c hc t
       have hm1 : 1 ≤ m + 1 := by omega
       let c' : Fin (m + 2) → ℝ := fun j => c j.succ
@@ -568,9 +568,9 @@ private lemma ali_divided_difference (n : ℕ) (hn : 1 ≤ n) :
       let S : Set (Fin (m + 2) → ℝ) :=
         euclidSimplex (m + 2) ∩ {u : Fin (m + 2) → ℝ | t < simplexLinear c u}
       have hS_meas : MeasurableSet S :=
-        (measurableSet_euclidSimplex (m + 2)).inter
-          (isOpen_lt continuous_const (continuous_simplexLinear c)).measurableSet
-      have hpeel := volume_peel_coord (0 : Fin (m + 2)) hS_meas Set.inter_subset_left
+        (q11 (m + 2)).inter
+          (isOpen_lt continuous_const (q9 c)).measurableSet
+      have hpeel := q16 (0 : Fin (m + 2)) hS_meas Set.inter_subset_left
       let g : ℝ → ℝ := fun r =>
         ∑ j : Fin (m + 2),
           (max ((c j.succ - t) - (c j.succ - c 0) * r) 0) ^ (m + 1) /
@@ -597,7 +597,7 @@ private lemma ali_divided_difference (n : ℕ) (hn : 1 ≤ n) :
             exact ⟨hv0, by linarith, by linarith⟩
           · rintro ⟨hv0, hsum, hlt⟩
             exact ⟨⟨⟨hr.1.le, hv0⟩, by linarith⟩, by linarith⟩
-        rw [hset, volume_scaled_slice h1r]
+        rw [hset, q15 h1r]
         let t' : ℝ := (t - c 0 * r) / (1 - r)
         have hset' :
             {w : Fin (m + 1) → ℝ | (∀ k, 0 ≤ w k) ∧ ∑ k : Fin (m + 1), w k ≤ 1 ∧
@@ -626,7 +626,7 @@ private lemma ali_divided_difference (n : ℕ) (hn : 1 ≤ n) :
         rw [hset']
         have hvol_fin : volume (euclidSimplex (m + 1) ∩
             {w : Fin (m + 1) → ℝ | t' < simplexLinear c' w}) ≠ ⊤ :=
-          ne_top_of_le_ne_top (volume_euclidSimplex_ne_top (m + 1))
+          ne_top_of_le_ne_top (q13 (m + 1))
             (measure_mono Set.inter_subset_left)
         have hih := ih hm1 c' hc' t'
         have hfac : ((m + 1).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
@@ -683,7 +683,7 @@ private lemma ali_divided_difference (n : ℕ) (hn : 1 ≤ n) :
           Continuous.div_const (by fun_prop) _
       have hvolS : volume S = ENNReal.ofReal (∫ r in (0 : ℝ)..1, g r / ((m + 1).factorial : ℝ)) := by
         rw [hpeel, setLIntegral_congr_fun measurableSet_Ioo hslice,
-          lintegral_Ioo_ofReal_eq hg_cont hg_nn]
+          q17 hg_cont hg_nn]
       have hint_nn : 0 ≤ ∫ r in (0 : ℝ)..1, g r / ((m + 1).factorial : ℝ) := by
         rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_nonneg_of_ae_restrict ?_
@@ -746,7 +746,7 @@ private lemma ali_divided_difference (n : ℕ) (hn : 1 ≤ n) :
               (1 / ∏ i ∈ (Finset.univ : Finset (Fin (m + 3))).erase j.succ, (c j.succ - c i)) := by
         intro j
         have hβ : c j.succ - c 0 ≠ 0 := sub_ne_zero.mpr (hc.ne (Fin.succ_ne_zero j))
-        rw [← mul_div_assoc, integral_max_sub_pow hm1 (c j.succ - t) (c j.succ - c 0) hβ]
+        rw [← mul_div_assoc, q21 hm1 (c j.succ - t) (c j.succ - c 0) hβ]
         have hsub : (c j.succ - t) - (c j.succ - c 0) = c 0 - t := by ring
         rw [hsub, div_div, hprod_split j, sub_div, mul_one_div]
       simp_rw [heval]
@@ -754,14 +754,14 @@ private lemma ali_divided_difference (n : ℕ) (hn : 1 ≤ n) :
       have hlag : ∑ j : Fin (m + 2),
           1 / ∏ i ∈ (Finset.univ : Finset (Fin (m + 3))).erase j.succ, (c j.succ - c i) =
           -(1 / ∏ i ∈ (Finset.univ : Finset (Fin (m + 3))).erase 0, (c 0 - c i)) := by
-        have h0 := sum_inv_prod_sub_eq_zero hc
+        have h0 := q22 hc
         rw [Fin.sum_univ_succ] at h0
         linarith
       rw [hlag]
       conv_rhs => rw [Fin.sum_univ_succ]
       ring
 
-private lemma cdf_x1 {n : ℕ} (hn : 1 ≤ n) (a : Fin (n + 1) → ℝ) (ha : ∀ i, 0 < a i) (t : ℝ) :
+lemma q25 {n : ℕ} (hn : 1 ≤ n) (a : Fin (n + 1) → ℝ) (ha : ∀ i, 0 < a i) (t : ℝ) :
     (volume
         (euclidSimplex n ∩
           {u : Fin n → ℝ |
@@ -787,18 +787,18 @@ private lemma cdf_x1 {n : ℕ} (hn : 1 ≤ n) (a : Fin (n + 1) → ℝ) (ha : �
       · exact Or.inl ⟨h, hle⟩
       · exact Or.inr ⟨h, hgt⟩
   have hB_meas : MeasurableSet B :=
-    (measurableSet_euclidSimplex n).inter
-      (isOpen_lt continuous_const (continuous_simplexLinear c)).measurableSet
+    (q11 n).inter
+      (isOpen_lt continuous_const (q9 c)).measurableSet
   have hadd : volume (euclidSimplex n) = volume A + volume B := by
     rw [← hunion, measure_union hdisj hB_meas]
   have hA_fin : volume A ≠ ⊤ :=
-    ne_top_of_le_ne_top (volume_euclidSimplex_ne_top n) (measure_mono Set.inter_subset_left)
+    ne_top_of_le_ne_top (q13 n) (measure_mono Set.inter_subset_left)
   have hB_fin : volume B ≠ ⊤ :=
-    ne_top_of_le_ne_top (volume_euclidSimplex_ne_top n) (measure_mono Set.inter_subset_left)
+    ne_top_of_le_ne_top (q13 n) (measure_mono Set.inter_subset_left)
   have hsum : (volume (euclidSimplex n)).toReal = (volume A).toReal + (volume B).toReal := by
     rw [hadd, ENNReal.toReal_add hA_fin hB_fin]
-  have hali := ali_divided_difference n hn c (inv_partialWeightSum_injective ha) t
-  have hvol := volume_euclidSimplex_toReal n
+  have hali := q24 n hn c (q3 ha) t
+  have hvol := q19 n
   have hfac0 : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   rw [hvol]
   change (volume A).toReal / (1 / (n.factorial : ℝ)) = _
@@ -812,11 +812,11 @@ private lemma cdf_x1 {n : ℕ} (hn : 1 ≤ n) (a : Fin (n + 1) → ℝ) (ha : �
 
 /-! ### Part 3b: Exact mean of `x₁` -/
 
-private lemma integral_coord_euclidSimplex (m : ℕ) (k : Fin (m + 1)) :
+lemma q26 (m : ℕ) (k : Fin (m + 1)) :
     ∫ u in euclidSimplex (m + 1), u k = 1 / ((m + 2).factorial : ℝ) := by
   have hnn : 0 ≤ᵐ[volume.restrict (euclidSimplex (m + 1))] fun u : Fin (m + 1) → ℝ => u k := by
     change ∀ᵐ u ∂(volume.restrict (euclidSimplex (m + 1))), 0 ≤ u k
-    rw [ae_restrict_iff' (measurableSet_euclidSimplex (m + 1))]
+    rw [ae_restrict_iff' (q11 (m + 1))]
     exact Filter.Eventually.of_forall fun u hu => hu.1 k
   have hmeas : AEStronglyMeasurable (fun u : Fin (m + 1) → ℝ => u k)
       (volume.restrict (euclidSimplex (m + 1))) :=
@@ -829,10 +829,10 @@ private lemma integral_coord_euclidSimplex (m : ℕ) (k : Fin (m + 1)) :
     (euclidSimplex (m + 1)).indicator (fun u => ENNReal.ofReal (u k))
   have hf_meas : Measurable f :=
     (ENNReal.continuous_ofReal.comp (continuous_apply k)).measurable.indicator
-      (measurableSet_euclidSimplex (m + 1))
+      (q11 (m + 1))
   have hlint : ∫⁻ u in euclidSimplex (m + 1), ENNReal.ofReal (u k) =
       ∫⁻ p : ℝ × (Fin m → ℝ), (f ∘ e.symm) p ∂(volume.prod volume) := by
-    rw [← lintegral_indicator (measurableSet_euclidSimplex (m + 1))]
+    rw [← lintegral_indicator (q11 (m + 1))]
     exact (he.lintegral_comp hf_meas).symm
   rw [hlint, lintegral_prod _ (hf_meas.comp he.measurable).aemeasurable]
   simp only [Function.comp_apply]
@@ -858,7 +858,7 @@ private lemma integral_coord_euclidSimplex (m : ℕ) (k : Fin (m + 1)) :
       · rw [Set.indicator_of_notMem hv,
           Set.indicator_of_notMem (show v ∉ {v | k.insertNth r v ∈ euclidSimplex (m + 1)} from hv)]
     have hset_meas : MeasurableSet {v : Fin m → ℝ | k.insertNth r v ∈ euclidSimplex (m + 1)} :=
-      (measurableSet_euclidSimplex (m + 1)).preimage (he.measurable.comp measurable_prodMk_left)
+      (q11 (m + 1)).preimage (he.measurable.comp measurable_prodMk_left)
     rw [hfun, lintegral_indicator_const hset_meas]
     by_cases hroo : r ∈ Set.Ioo (0 : ℝ) 1
     · rw [if_pos hroo]
@@ -870,11 +870,11 @@ private lemma integral_coord_euclidSimplex (m : ℕ) (k : Fin (m + 1)) :
         constructor
         · rintro ⟨⟨_, hv0⟩, hsum⟩; exact ⟨hv0, by linarith⟩
         · rintro ⟨hv0, hsum⟩; exact ⟨⟨hroo.1.le, hv0⟩, by linarith⟩
-      rw [hset, volume_scaled_slice (sub_pos.mpr hroo.2)]
+      rw [hset, q15 (sub_pos.mpr hroo.2)]
       have hsimp : {w : Fin m → ℝ | (∀ j, 0 ≤ w j) ∧ ∑ j : Fin m, w j ≤ 1 ∧ True} =
           euclidSimplex m := by
         ext w; simp [euclidSimplex]
-      rw [hsimp, volume_euclidSimplex,
+      rw [hsimp, q18,
         ← ENNReal.ofReal_mul (pow_nonneg (sub_nonneg.mpr hroo.2.le) m),
         ← ENNReal.ofReal_mul hroo.1.le]
       congr 1
@@ -924,7 +924,7 @@ private lemma integral_coord_euclidSimplex (m : ℕ) (k : Fin (m + 1)) :
         simp [hr, hnot]
     rw [h1, setLIntegral_congr Ioo_ae_eq_Icc.symm]
     refine setLIntegral_congr_fun measurableSet_Ioo fun r hr => by simp [hr]
-  rw [hsupp, lintegral_Ioo_ofReal_eq (by fun_prop) (fun r hr =>
+  rw [hsupp, q17 (by fun_prop) (fun r hr =>
     div_nonneg (mul_nonneg hr.1.le (pow_nonneg (sub_nonneg.mpr hr.2.le) m)) (by positivity))]
   have hint : ∫ r in (0 : ℝ)..1, r * (1 - r) ^ m / (m.factorial : ℝ) =
       1 / ((m + 2).factorial : ℝ) := by
@@ -948,12 +948,12 @@ private lemma integral_coord_euclidSimplex (m : ℕ) (k : Fin (m + 1)) :
     ring
   rw [hint, ENNReal.toReal_ofReal (by positivity)]
 
-private lemma mean_simplexLinear {n : ℕ} (hn : 1 ≤ n) (c : Fin (n + 1) → ℝ) :
+lemma q27 {n : ℕ} (hn : 1 ≤ n) (c : Fin (n + 1) → ℝ) :
     (n.factorial : ℝ) * ∫ u in euclidSimplex n, simplexLinear c u =
       (1 / ((n + 1 : ℕ) : ℝ)) * ∑ k : Fin (n + 1), c k := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   have hfin : volume (euclidSimplex (m + 1)) < ⊤ :=
-    lt_top_iff_ne_top.mpr (volume_euclidSimplex_ne_top (m + 1))
+    lt_top_iff_ne_top.mpr (q13 (m + 1))
   have : IsFiniteMeasure (volume.restrict (euclidSimplex (m + 1))) :=
     ⟨by simpa using hfin⟩
   have hint_coord : ∀ k : Fin (m + 1),
@@ -961,10 +961,10 @@ private lemma mean_simplexLinear {n : ℕ} (hn : 1 ≤ n) (c : Fin (n + 1) → �
     intro k
     refine Integrable.mono' (integrable_const (1 : ℝ))
       (continuous_apply k).aestronglyMeasurable ?_
-    rw [ae_restrict_iff' (measurableSet_euclidSimplex (m + 1))]
+    rw [ae_restrict_iff' (q11 (m + 1))]
     exact Filter.Eventually.of_forall fun u hu => by
       rw [Real.norm_eq_abs, abs_of_nonneg (hu.1 k)]
-      exact (euclidSimplex_subset_unitCube (m + 1) hu k (Set.mem_univ k)).2
+      exact (q12 (m + 1) hu k (Set.mem_univ k)).2
   have h1 : ∫ u in euclidSimplex (m + 1), simplexLinear c u =
       ∑ k : Fin (m + 1), c k.castSucc * (∫ u in euclidSimplex (m + 1), u k) +
       c (Fin.last (m + 1)) *
@@ -985,8 +985,8 @@ private lemma mean_simplexLinear {n : ℕ} (hn : 1 ≤ n) (c : Fin (n + 1) → �
       integral_const, smul_eq_mul, mul_one, Measure.real, Measure.restrict_apply_univ,
       integral_finsetSum _ (fun k _ => hint_coord k)]
     simp_rw [integral_const_mul]
-  rw [h1, volume_euclidSimplex_toReal]
-  simp_rw [integral_coord_euclidSimplex]
+  rw [h1, q19]
+  simp_rw [q26]
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
     ← Finset.sum_mul, Fin.sum_univ_castSucc]
   have hfac1 : ((m + 1).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
@@ -1005,14 +1005,14 @@ end OMA_mo_243687
 theorem OMA.solution : type_of% @OMA.S_mo_243687.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro n _ a ha
-    have hrange := OMA_mo_243687.sampleMap_zero_range ha
-    exact ⟨OMA_mo_243687.invSampleMap_sampleMap ha,
-      OMA_mo_243687.sampleMap_invSampleMap ha,
-      OMA_mo_243687.sampleMap_bijOn ha,
+    have hrange := OMA_mo_243687.q8 ha
+    exact ⟨OMA_mo_243687.q4 ha,
+      OMA_mo_243687.q5 ha,
+      OMA_mo_243687.q7 ha,
       hrange.1, hrange.2.1, hrange.2.2⟩
-  · exact OMA_mo_243687.ali_divided_difference
+  · exact OMA_mo_243687.q24
   · intro n hn a ha t
-    exact OMA_mo_243687.cdf_x1 hn a ha t
-  · refine ⟨OMA_mo_243687.volume_euclidSimplex_toReal, ?_⟩
+    exact OMA_mo_243687.q25 hn a ha t
+  · refine ⟨OMA_mo_243687.q19, ?_⟩
     intro n hn a _
-    exact OMA_mo_243687.mean_simplexLinear hn _
+    exact OMA_mo_243687.q27 hn _

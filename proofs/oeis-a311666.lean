@@ -1436,10 +1436,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (fv v).toNat := by
     show (fv w).toNat + 1 = (fv v).toNat
     omega
 
-/-- Off the list O the graph distance from v0 is the largest potential. -/
-theorem dist_eq_F (v : V) (hv : ∀ o ∈ O, o.1 ≠ v) : G.dist v0 v = (F v).toNat := by
-  rw [dist_eq v, fv_of v hv]
-
 /-- From n = 3 on, the coordination sequence counts the level set F = n. -/
 theorem a_eq_F (n : ℕ) (hn : 3 ≤ n) : a n = Set.ncard {v : V | (F v).toNat = n} := by
   unfold a
@@ -2508,13 +2504,6 @@ theorem b_shift (n : ℕ) (hn : 3 ≤ n) : b (n + 84) = b n + 2 * dv (n - 3) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 42)]
   ring
 
-/-- b on the residue class of 3 + j mod 42. -/
-theorem b_res (k j : ℕ) (hj : j < 42) : b (42 * k + (3 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (42 * k + (3 + j) < 3) by omega),
-    show 42 * k + (3 + j) - 3 = j + 42 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 42), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 11 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 84 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -2880,215 +2869,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 42 → dtabV r = 180) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 42 → dtabV r = 180 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 180 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 42) = a(n) + 180 for n ≥ 3. -/
-theorem a_step (n : ℕ) (hn : 3 ≤ n) : a (n + 42) = a n + 180 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 180 ∧ tblV 0 = 13 ∧ dv 1 = 180 ∧ tblV 1 = 14 ∧ dv 2 = 180 ∧ tblV 2 = 21 ∧ dv 3 = 180 ∧ tblV 3 = 28 ∧ dv 4 = 180 ∧ tblV 4 = 30 ∧ dv 5 = 180 ∧ tblV 5 = 38 ∧ dv 6 = 180 ∧ tblV 6 = 35 ∧ dv 7 = 180 ∧ tblV 7 = 40) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 180 ∧ tblV 8 = 45 ∧ dv 9 = 180 ∧ tblV 9 = 52 ∧ dv 10 = 180 ∧ tblV 10 = 60 ∧ dv 11 = 180 ∧ tblV 11 = 64 ∧ dv 12 = 180 ∧ tblV 12 = 63 ∧ dv 13 = 180 ∧ tblV 13 = 62 ∧ dv 14 = 180 ∧ tblV 14 = 71 ∧ dv 15 = 180 ∧ tblV 15 = 76) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 180 ∧ tblV 16 = 84 ∧ dv 17 = 180 ∧ tblV 17 = 94 ∧ dv 18 = 180 ∧ tblV 18 = 89 ∧ dv 19 = 180 ∧ tblV 19 = 90 ∧ dv 20 = 180 ∧ tblV 20 = 93 ∧ dv 21 = 180 ∧ tblV 21 = 102 ∧ dv 22 = 180 ∧ tblV 22 = 108 ∧ dv 23 = 180 ∧ tblV 23 = 118) :=
-  ⟨by decide +kernel⟩
-
-def closedK3 : PLift (dv 24 = 180 ∧ tblV 24 = 119 ∧ dv 25 = 180 ∧ tblV 25 = 116 ∧ dv 26 = 180 ∧ tblV 26 = 121 ∧ dv 27 = 180 ∧ tblV 27 = 124 ∧ dv 28 = 180 ∧ tblV 28 = 134 ∧ dv 29 = 180 ∧ tblV 29 = 142 ∧ dv 30 = 180 ∧ tblV 30 = 143 ∧ dv 31 = 180 ∧ tblV 31 = 146) :=
-  ⟨by decide +kernel⟩
-
-def closedK4 : PLift (dv 32 = 180 ∧ tblV 32 = 147 ∧ dv 33 = 180 ∧ tblV 33 = 152 ∧ dv 34 = 180 ∧ tblV 34 = 156 ∧ dv 35 = 180 ∧ tblV 35 = 168 ∧ dv 36 = 180 ∧ tblV 36 = 167 ∧ dv 37 = 180 ∧ tblV 37 = 170 ∧ dv 38 = 180 ∧ tblV 38 = 177 ∧ dv 39 = 180 ∧ tblV 39 = 178) :=
-  ⟨by decide +kernel⟩
-
-def closedK5 : PLift (dv 40 = 180 ∧ tblV 40 = 184 ∧ dv 41 = 180 ∧ tblV 41 = 190) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (42 * k + 3) = 180 * k + 13 ∧
-    a (42 * k + 4) = 180 * k + 14 ∧
-    a (42 * k + 5) = 180 * k + 21 ∧
-    a (42 * k + 6) = 180 * k + 28 ∧
-    a (42 * k + 7) = 180 * k + 30 ∧
-    a (42 * k + 8) = 180 * k + 38 ∧
-    a (42 * k + 9) = 180 * k + 35 ∧
-    a (42 * k + 10) = 180 * k + 40 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 42 * k + 3 = 42 * k + (3 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 42 * k + 4 = 42 * k + (3 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 42 * k + 5 = 42 * k + (3 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 42 * k + 6 = 42 * k + (3 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 42 * k + 7 = 42 * k + (3 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 42 * k + 8 = 42 * k + (3 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 42 * k + 9 = 42 * k + (3 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 42 * k + 10 = 42 * k + (3 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (42 * k + 11) = 180 * k + 45 ∧
-    a (42 * k + 12) = 180 * k + 52 ∧
-    a (42 * k + 13) = 180 * k + 60 ∧
-    a (42 * k + 14) = 180 * k + 64 ∧
-    a (42 * k + 15) = 180 * k + 63 ∧
-    a (42 * k + 16) = 180 * k + 62 ∧
-    a (42 * k + 17) = 180 * k + 71 ∧
-    a (42 * k + 18) = 180 * k + 76 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 42 * k + 11 = 42 * k + (3 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 42 * k + 12 = 42 * k + (3 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 42 * k + 13 = 42 * k + (3 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 42 * k + 14 = 42 * k + (3 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 42 * k + 15 = 42 * k + (3 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 42 * k + 16 = 42 * k + (3 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 42 * k + 17 = 42 * k + (3 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 42 * k + 18 = 42 * k + (3 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (42 * k + 19) = 180 * k + 84 ∧
-    a (42 * k + 20) = 180 * k + 94 ∧
-    a (42 * k + 21) = 180 * k + 89 ∧
-    a (42 * k + 22) = 180 * k + 90 ∧
-    a (42 * k + 23) = 180 * k + 93 ∧
-    a (42 * k + 24) = 180 * k + 102 ∧
-    a (42 * k + 25) = 180 * k + 108 ∧
-    a (42 * k + 26) = 180 * k + 118 := by
-  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 42 * k + 19 = 42 * k + (3 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 42 * k + 20 = 42 * k + (3 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-  · rw [show 42 * k + 21 = 42 * k + (3 + 18) from rfl, b_res k 18 (by decide), c36, c37]
-  · rw [show 42 * k + 22 = 42 * k + (3 + 19) from rfl, b_res k 19 (by decide), c38, c39]
-  · rw [show 42 * k + 23 = 42 * k + (3 + 20) from rfl, b_res k 20 (by decide), c40, c41]
-  · rw [show 42 * k + 24 = 42 * k + (3 + 21) from rfl, b_res k 21 (by decide), c42, c43]
-  · rw [show 42 * k + 25 = 42 * k + (3 + 22) from rfl, b_res k 22 (by decide), c44, c45]
-  · rw [show 42 * k + 26 = 42 * k + (3 + 23) from rfl, b_res k 23 (by decide), c46, c47]
-
-theorem a_closed3 (k : ℕ) :
-    a (42 * k + 27) = 180 * k + 119 ∧
-    a (42 * k + 28) = 180 * k + 116 ∧
-    a (42 * k + 29) = 180 * k + 121 ∧
-    a (42 * k + 30) = 180 * k + 124 ∧
-    a (42 * k + 31) = 180 * k + 134 ∧
-    a (42 * k + 32) = 180 * k + 142 ∧
-    a (42 * k + 33) = 180 * k + 143 ∧
-    a (42 * k + 34) = 180 * k + 146 := by
-  obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63⟩ := closedK3.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 42 * k + 27 = 42 * k + (3 + 24) from rfl, b_res k 24 (by decide), c48, c49]
-  · rw [show 42 * k + 28 = 42 * k + (3 + 25) from rfl, b_res k 25 (by decide), c50, c51]
-  · rw [show 42 * k + 29 = 42 * k + (3 + 26) from rfl, b_res k 26 (by decide), c52, c53]
-  · rw [show 42 * k + 30 = 42 * k + (3 + 27) from rfl, b_res k 27 (by decide), c54, c55]
-  · rw [show 42 * k + 31 = 42 * k + (3 + 28) from rfl, b_res k 28 (by decide), c56, c57]
-  · rw [show 42 * k + 32 = 42 * k + (3 + 29) from rfl, b_res k 29 (by decide), c58, c59]
-  · rw [show 42 * k + 33 = 42 * k + (3 + 30) from rfl, b_res k 30 (by decide), c60, c61]
-  · rw [show 42 * k + 34 = 42 * k + (3 + 31) from rfl, b_res k 31 (by decide), c62, c63]
-
-theorem a_closed4 (k : ℕ) :
-    a (42 * k + 35) = 180 * k + 147 ∧
-    a (42 * k + 36) = 180 * k + 152 ∧
-    a (42 * k + 37) = 180 * k + 156 ∧
-    a (42 * k + 38) = 180 * k + 168 ∧
-    a (42 * k + 39) = 180 * k + 167 ∧
-    a (42 * k + 40) = 180 * k + 170 ∧
-    a (42 * k + 41) = 180 * k + 177 ∧
-    a (42 * k + 42) = 180 * k + 178 := by
-  obtain ⟨c64, c65, c66, c67, c68, c69, c70, c71, c72, c73, c74, c75, c76, c77, c78, c79⟩ := closedK4.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 42 * k + 35 = 42 * k + (3 + 32) from rfl, b_res k 32 (by decide), c64, c65]
-  · rw [show 42 * k + 36 = 42 * k + (3 + 33) from rfl, b_res k 33 (by decide), c66, c67]
-  · rw [show 42 * k + 37 = 42 * k + (3 + 34) from rfl, b_res k 34 (by decide), c68, c69]
-  · rw [show 42 * k + 38 = 42 * k + (3 + 35) from rfl, b_res k 35 (by decide), c70, c71]
-  · rw [show 42 * k + 39 = 42 * k + (3 + 36) from rfl, b_res k 36 (by decide), c72, c73]
-  · rw [show 42 * k + 40 = 42 * k + (3 + 37) from rfl, b_res k 37 (by decide), c74, c75]
-  · rw [show 42 * k + 41 = 42 * k + (3 + 38) from rfl, b_res k 38 (by decide), c76, c77]
-  · rw [show 42 * k + 42 = 42 * k + (3 + 39) from rfl, b_res k 39 (by decide), c78, c79]
-
-theorem a_closed5 (k : ℕ) :
-    a (42 * k + 43) = 180 * k + 184 ∧
-    a (42 * k + 44) = 180 * k + 190 := by
-  obtain ⟨c80, c81, c82, c83⟩ := closedK5.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_⟩
-  · rw [show 42 * k + 43 = 42 * k + (3 + 40) from rfl, b_res k 40 (by decide), c80, c81]
-  · rw [show 42 * k + 44 = 42 * k + (3 + 41) from rfl, b_res k 41 (by decide), c82, c83]
-
-/-- The closed form per residue of n mod 42, for n ≥ 3. -/
-theorem a_closed (k : ℕ) :
-    a (42 * k + 3) = 180 * k + 13 ∧
-    a (42 * k + 4) = 180 * k + 14 ∧
-    a (42 * k + 5) = 180 * k + 21 ∧
-    a (42 * k + 6) = 180 * k + 28 ∧
-    a (42 * k + 7) = 180 * k + 30 ∧
-    a (42 * k + 8) = 180 * k + 38 ∧
-    a (42 * k + 9) = 180 * k + 35 ∧
-    a (42 * k + 10) = 180 * k + 40 ∧
-    a (42 * k + 11) = 180 * k + 45 ∧
-    a (42 * k + 12) = 180 * k + 52 ∧
-    a (42 * k + 13) = 180 * k + 60 ∧
-    a (42 * k + 14) = 180 * k + 64 ∧
-    a (42 * k + 15) = 180 * k + 63 ∧
-    a (42 * k + 16) = 180 * k + 62 ∧
-    a (42 * k + 17) = 180 * k + 71 ∧
-    a (42 * k + 18) = 180 * k + 76 ∧
-    a (42 * k + 19) = 180 * k + 84 ∧
-    a (42 * k + 20) = 180 * k + 94 ∧
-    a (42 * k + 21) = 180 * k + 89 ∧
-    a (42 * k + 22) = 180 * k + 90 ∧
-    a (42 * k + 23) = 180 * k + 93 ∧
-    a (42 * k + 24) = 180 * k + 102 ∧
-    a (42 * k + 25) = 180 * k + 108 ∧
-    a (42 * k + 26) = 180 * k + 118 ∧
-    a (42 * k + 27) = 180 * k + 119 ∧
-    a (42 * k + 28) = 180 * k + 116 ∧
-    a (42 * k + 29) = 180 * k + 121 ∧
-    a (42 * k + 30) = 180 * k + 124 ∧
-    a (42 * k + 31) = 180 * k + 134 ∧
-    a (42 * k + 32) = 180 * k + 142 ∧
-    a (42 * k + 33) = 180 * k + 143 ∧
-    a (42 * k + 34) = 180 * k + 146 ∧
-    a (42 * k + 35) = 180 * k + 147 ∧
-    a (42 * k + 36) = 180 * k + 152 ∧
-    a (42 * k + 37) = 180 * k + 156 ∧
-    a (42 * k + 38) = 180 * k + 168 ∧
-    a (42 * k + 39) = 180 * k + 167 ∧
-    a (42 * k + 40) = 180 * k + 170 ∧
-    a (42 * k + 41) = 180 * k + 177 ∧
-    a (42 * k + 42) = 180 * k + 178 ∧
-    a (42 * k + 43) = 180 * k + 184 ∧
-    a (42 * k + 44) = 180 * k + 190 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17, x18, x19, x20, x21, x22, x23⟩ := a_closed2 k
-  obtain ⟨x24, x25, x26, x27, x28, x29, x30, x31⟩ := a_closed3 k
-  obtain ⟨x32, x33, x34, x35, x36, x37, x38, x39⟩ := a_closed4 k
-  obtain ⟨x40, x41⟩ := a_closed5 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30, x31, x32, x33, x34, x35, x36, x37, x38, x39, x40, x41⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 4, 8, 13, 14, 21, 28, 30, 38, 35, 40, 45, 52, 60, 64, 63, 62, 71, 76, 84, 94, 89, 90, 93, 102, 108, 118, 119, 116, 121, 124, 134, 142, 143, 146, 147, 152, 156, 168, 167, 170, 177, 178, 184, 190, 193, 194, 201, 208, 210]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 13, 14, 21, 28, 30, 38, 35, 40, 45, 52, 60, 64, 63, 62, 71, 76, 84, 94, 89, 90, 93, 102, 108, 118, 119, 116, 121, 124, 134, 142, 143, 146, 147, 152, 156, 168, 167, 170, 177, 178, 184, 190, 193, 194, 201, 208, 210] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -3242,58 +3024,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 13 - X ^ 7 - X ^ 6 + 1
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 15 < n → (a n : ℤ) = a (n - 6) + a (n - 7) - a (n - 13) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 13, 14, 21, 28, 30, 38, 35, 40, 45, 52, 60, 64, 63, 62, 71, 76, 84, 94, 89, 90, 93, 102, 108, 118, 119, 116, 121, 124, 134, 142, 143, 146, 147, 152, 156, 168, 167, 170, 177, 178, 184, 190, 193, 194, 201, 208, 210] := Count.controls
-
-/-- The step a(n + 42) = a(n) + 180 for n ≥ 3. -/
-theorem a_step (n : ℕ) (hn : 3 ≤ n) : a (n + 42) = a n + 180 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 42, for n ≥ 3. -/
-theorem a_closed (k : ℕ) :
-    a (42 * k + 3) = 180 * k + 13 ∧
-    a (42 * k + 4) = 180 * k + 14 ∧
-    a (42 * k + 5) = 180 * k + 21 ∧
-    a (42 * k + 6) = 180 * k + 28 ∧
-    a (42 * k + 7) = 180 * k + 30 ∧
-    a (42 * k + 8) = 180 * k + 38 ∧
-    a (42 * k + 9) = 180 * k + 35 ∧
-    a (42 * k + 10) = 180 * k + 40 ∧
-    a (42 * k + 11) = 180 * k + 45 ∧
-    a (42 * k + 12) = 180 * k + 52 ∧
-    a (42 * k + 13) = 180 * k + 60 ∧
-    a (42 * k + 14) = 180 * k + 64 ∧
-    a (42 * k + 15) = 180 * k + 63 ∧
-    a (42 * k + 16) = 180 * k + 62 ∧
-    a (42 * k + 17) = 180 * k + 71 ∧
-    a (42 * k + 18) = 180 * k + 76 ∧
-    a (42 * k + 19) = 180 * k + 84 ∧
-    a (42 * k + 20) = 180 * k + 94 ∧
-    a (42 * k + 21) = 180 * k + 89 ∧
-    a (42 * k + 22) = 180 * k + 90 ∧
-    a (42 * k + 23) = 180 * k + 93 ∧
-    a (42 * k + 24) = 180 * k + 102 ∧
-    a (42 * k + 25) = 180 * k + 108 ∧
-    a (42 * k + 26) = 180 * k + 118 ∧
-    a (42 * k + 27) = 180 * k + 119 ∧
-    a (42 * k + 28) = 180 * k + 116 ∧
-    a (42 * k + 29) = 180 * k + 121 ∧
-    a (42 * k + 30) = 180 * k + 124 ∧
-    a (42 * k + 31) = 180 * k + 134 ∧
-    a (42 * k + 32) = 180 * k + 142 ∧
-    a (42 * k + 33) = 180 * k + 143 ∧
-    a (42 * k + 34) = 180 * k + 146 ∧
-    a (42 * k + 35) = 180 * k + 147 ∧
-    a (42 * k + 36) = 180 * k + 152 ∧
-    a (42 * k + 37) = 180 * k + 156 ∧
-    a (42 * k + 38) = 180 * k + 168 ∧
-    a (42 * k + 39) = 180 * k + 167 ∧
-    a (42 * k + 40) = 180 * k + 170 ∧
-    a (42 * k + 41) = 180 * k + 177 ∧
-    a (42 * k + 42) = 180 * k + 178 ∧
-    a (42 * k + 43) = 180 * k + 184 ∧
-    a (42 * k + 44) = 180 * k + 190 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

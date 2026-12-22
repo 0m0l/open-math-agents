@@ -8,8 +8,7 @@ open Finset
 theorem OMA.solution : type_of% @Erdos311.delta_ge_inv_lcm := by
   intro N
   set L := (Icc 1 N).lcm id
-  have hL : (0 : ℝ) < L := by
-    exact_mod_cast Nat.pos_of_ne_zero (by simp [L, Finset.lcm_eq_zero_iff])
+  have hL : (0 : ℝ) < L := by simp [L, Nat.pos_iff_ne_zero]
   unfold Erdos311.delta
   refine le_csInf ⟨1, one_ne_zero, ∅, empty_subset _, by simp⟩ ?_
   rintro x ⟨hx, A, hA, rfl⟩

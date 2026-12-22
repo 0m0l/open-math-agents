@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos80_erdos_80_parts_ii_R1
 import Mathlib
+open Real
 
 /-!
 # Proof of `Erdos80.erdos_80.parts.ii.R1.H1`
@@ -28,14 +29,14 @@ private lemma card_commonNeighbors_le_trianglesContaining
   let f : α → Finset α := fun w => {u, v, w}
   have hinj : Set.InjOn f ↑(G.neighborFinset u ∩ G.neighborFinset v) := by
     intro w₁ hw₁ w₂ hw₂ hEq
-    simp only [Finset.coe_inter, Set.mem_inter_iff, Finset.mem_coe,
-      SimpleGraph.mem_neighborFinset] at hw₁ hw₂
+    simp only [coe_inter, Set.mem_inter_iff, mem_coe,
+      mem_neighborFinset] at hw₁ hw₂
     have hw₁u : w₁ ≠ u := (G.ne_of_adj hw₁.1).symm
     have hw₁v : w₁ ≠ v := (G.ne_of_adj hw₁.2).symm
     have hmem : w₁ ∈ f w₂ := by
       rw [← hEq]
       simp [f]
-    simp only [f, Finset.mem_insert, Finset.mem_singleton] at hmem
+    simp only [f, mem_insert, mem_singleton] at hmem
     rcases hmem with rfl | rfl | rfl
     · exact (hw₁u rfl).elim
     · exact (hw₁v rfl).elim
@@ -43,16 +44,16 @@ private lemma card_commonNeighbors_le_trianglesContaining
   have hmaps : Set.MapsTo f ↑(G.neighborFinset u ∩ G.neighborFinset v)
       ↑(G.trianglesContaining s(u, v)) := by
     intro w hw
-    simp only [Finset.coe_inter, Set.mem_inter_iff, Finset.mem_coe,
-      SimpleGraph.mem_neighborFinset] at hw
+    simp only [coe_inter, Set.mem_inter_iff, mem_coe,
+      mem_neighborFinset] at hw
     have huvne : u ≠ v := G.ne_of_adj huv
     have huwne : u ≠ w := G.ne_of_adj hw.1
     have hvwne : v ≠ w := G.ne_of_adj hw.2
-    simp only [Finset.mem_coe, SimpleGraph.trianglesContaining, Finset.mem_filter,
-      SimpleGraph.mem_cliqueFinset_iff, SimpleGraph.isNClique_iff]
+    simp only [mem_coe, trianglesContaining, mem_filter,
+      mem_cliqueFinset_iff, isNClique_iff]
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · intro a ha b hb hab
-      simp only [f, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+      simp only [f, coe_insert, coe_singleton, Set.mem_insert_iff,
         Set.mem_singleton_iff] at ha hb
       rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl
       · exact (hab rfl).elim
@@ -65,13 +66,13 @@ private lemma card_commonNeighbors_le_trianglesContaining
       · exact hw.2.symm
       · exact (hab rfl).elim
     · dsimp [f]
-      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+      rw [card_insert_of_notMem, card_insert_of_notMem, card_singleton]
       · simp [hvwne]
       · simp [huvne, huwne]
     · intro x hx
       simp only [Sym2.mem_toFinset, Sym2.mem_iff] at hx
       rcases hx with rfl | rfl <;> simp [f]
-  exact Finset.card_le_card_of_injOn f hmaps hinj
+  exact card_le_card_of_injOn f hmaps hinj
 
 private lemma deg_add_deg_le_card_add_bookNumber
     {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
@@ -79,16 +80,16 @@ private lemma deg_add_deg_le_card_add_bookNumber
     G.degree u + G.degree v ≤ n + Erdos80.bookNumber G := by
   have hunion : #(G.neighborFinset u ∪ G.neighborFinset v) ≤ n := by
     calc #(G.neighborFinset u ∪ G.neighborFinset v)
-        ≤ #(Finset.univ : Finset (Fin n)) := Finset.card_le_univ _
+        ≤ #(univ : Finset (Fin n)) := card_le_univ _
       _ = n := by simp
   have hinter : #(G.neighborFinset u ∩ G.neighborFinset v) ≤ #(G.trianglesContaining s(u, v)) :=
     card_commonNeighbors_le_trianglesContaining G huv
   have hsup : #(G.trianglesContaining s(u, v)) ≤ Erdos80.bookNumber G := by
     unfold Erdos80.bookNumber
-    exact Finset.le_sup (f := fun e => #(G.trianglesContaining e))
+    exact le_sup (f := fun e => #(G.trianglesContaining e))
       (G.mem_edgeFinset.mpr huv)
-  have hci := Finset.card_union_add_card_inter (G.neighborFinset u) (G.neighborFinset v)
-  rw [SimpleGraph.card_neighborFinset_eq_degree, SimpleGraph.card_neighborFinset_eq_degree] at hci
+  have hci := card_union_add_card_inter (G.neighborFinset u) (G.neighborFinset v)
+  rw [card_neighborFinset_eq_degree, card_neighborFinset_eq_degree] at hci
   omega
 
 private lemma four_card_edges_le_mul_add_bookNumber
@@ -98,28 +99,28 @@ private lemma four_card_edges_le_mul_add_bookNumber
     G.sum_degrees_eq_twice_card_edges
   have hsum_left :
       ∑ u : Fin n, ∑ v ∈ G.neighborFinset u, G.degree u = ∑ u : Fin n, (G.degree u) ^ 2 := by
-    refine Finset.sum_congr rfl fun u _ => ?_
-    rw [Finset.sum_const, SimpleGraph.card_neighborFinset_eq_degree, smul_eq_mul, sq]
+    refine sum_congr rfl fun u _ => ?_
+    rw [sum_const, card_neighborFinset_eq_degree, smul_eq_mul, sq]
   have hsum_right :
       ∑ u : Fin n, ∑ v ∈ G.neighborFinset u, G.degree v = ∑ v : Fin n, (G.degree v) ^ 2 := by
     have h1 :
         ∑ u : Fin n, ∑ v ∈ G.neighborFinset u, G.degree v =
           ∑ u : Fin n, ∑ v : Fin n, if G.Adj u v then G.degree v else 0 := by
-      refine Finset.sum_congr rfl fun u _ => ?_
-      rw [← Finset.sum_filter]
-      refine Finset.sum_congr ?_ (fun _ _ => rfl)
+      refine sum_congr rfl fun u _ => ?_
+      rw [← sum_filter]
+      refine sum_congr ?_ (fun _ _ => rfl)
       ext v
-      simp [SimpleGraph.mem_neighborFinset]
+      simp [mem_neighborFinset]
     rw [h1, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun v _ => ?_
+    refine sum_congr rfl fun v _ => ?_
     have h2 :
         ∑ u : Fin n, (if G.Adj u v then G.degree v else 0) =
           ∑ _u ∈ G.neighborFinset v, G.degree v := by
-      rw [← Finset.sum_filter]
-      refine Finset.sum_congr ?_ (fun _ _ => rfl)
+      rw [← sum_filter]
+      refine sum_congr ?_ (fun _ _ => rfl)
       ext u
-      simp [SimpleGraph.mem_neighborFinset, SimpleGraph.adj_comm]
-    rw [h2, Finset.sum_const, SimpleGraph.card_neighborFinset_eq_degree, smul_eq_mul, sq]
+      simp [mem_neighborFinset, adj_comm]
+    rw [h2, sum_const, card_neighborFinset_eq_degree, smul_eq_mul, sq]
   have hdouble :
       2 * ∑ u : Fin n, (G.degree u) ^ 2 ≤ (2 * #G.edgeFinset) * (n + Erdos80.bookNumber G) := by
     calc 2 * ∑ u : Fin n, (G.degree u) ^ 2
@@ -127,23 +128,23 @@ private lemma four_card_edges_le_mul_add_bookNumber
             (∑ u : Fin n, ∑ v ∈ G.neighborFinset u, G.degree v) := by
               rw [hsum_left, hsum_right, two_mul]
       _ = ∑ u : Fin n, ∑ v ∈ G.neighborFinset u, (G.degree u + G.degree v) := by
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun u _ => ?_
-            rw [← Finset.sum_add_distrib]
+            rw [← sum_add_distrib]
+            refine sum_congr rfl fun u _ => ?_
+            rw [← sum_add_distrib]
       _ ≤ ∑ u : Fin n, ∑ _v ∈ G.neighborFinset u, (n + Erdos80.bookNumber G) := by
             refine Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun v hv => ?_
             exact deg_add_deg_le_card_add_bookNumber G ((G.mem_neighborFinset u v).mp hv)
       _ = ∑ u : Fin n, G.degree u * (n + Erdos80.bookNumber G) := by
-            refine Finset.sum_congr rfl fun u _ => ?_
-            rw [Finset.sum_const, SimpleGraph.card_neighborFinset_eq_degree, smul_eq_mul]
+            refine sum_congr rfl fun u _ => ?_
+            rw [sum_const, card_neighborFinset_eq_degree, smul_eq_mul]
       _ = (∑ u : Fin n, G.degree u) * (n + Erdos80.bookNumber G) := by
-            rw [← Finset.sum_mul]
+            rw [← sum_mul]
       _ = (2 * #G.edgeFinset) * (n + Erdos80.bookNumber G) := by rw [hsum_deg]
   have hsq : ∑ u : Fin n, (G.degree u) ^ 2 ≤ #G.edgeFinset * (n + Erdos80.bookNumber G) := by
     nlinarith
   have hcs : (∑ u : Fin n, G.degree u) ^ 2 ≤ n * ∑ u : Fin n, (G.degree u) ^ 2 := by
     have hnn : (0 : ℝ) ≤ ∑ u : Fin n, ∑ v : Fin n, ((G.degree u : ℝ) - (G.degree v : ℝ)) ^ 2 :=
-      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+      sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _
     have hexpand :
         (∑ u : Fin n, ∑ v : Fin n, ((G.degree u : ℝ) - (G.degree v : ℝ)) ^ 2) =
           2 * (n : ℝ) * (∑ u : Fin n, (G.degree u : ℝ) ^ 2) -
@@ -151,9 +152,9 @@ private lemma four_card_edges_le_mul_add_bookNumber
       have hsub : ∀ u v : Fin n, ((G.degree u : ℝ) - (G.degree v : ℝ)) ^ 2 =
           (G.degree u : ℝ) ^ 2 - 2 * (G.degree u : ℝ) * (G.degree v : ℝ) +
             (G.degree v : ℝ) ^ 2 := fun _ _ => by ring
-      simp_rw [hsub, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul]
-      rw [← Finset.mul_sum]
+      simp_rw [hsub, sum_add_distrib, sum_sub_distrib, sum_const,
+        card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum, ← sum_mul]
+      rw [← mul_sum]
       ring
     have hcsR : (∑ u : Fin n, (G.degree u : ℝ)) ^ 2 ≤
         (n : ℝ) * ∑ u : Fin n, (G.degree u : ℝ) ^ 2 := by linarith
@@ -174,17 +175,17 @@ private lemma top_admissible {c : ℝ} {n : ℕ} (hn3 : 3 ≤ n)
   constructor
   · have hdeg : ∀ u : Fin n, (⊤ : SimpleGraph (Fin n)).degree u = n - 1 := by
       intro u
-      rw [← SimpleGraph.card_neighborFinset_eq_degree]
-      have heq : (⊤ : SimpleGraph (Fin n)).neighborFinset u = Finset.univ.erase u := by
+      rw [← card_neighborFinset_eq_degree]
+      have heq : (⊤ : SimpleGraph (Fin n)).neighborFinset u = univ.erase u := by
         ext v
         simp [ne_comm]
-      rw [heq, Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, Fintype.card_fin]
+      rw [heq, card_erase_of_mem (mem_univ u), card_univ, Fintype.card_fin]
     have htwice : 2 * #(⊤ : SimpleGraph (Fin n)).edgeFinset = n * (n - 1) := by
       rw [← (⊤ : SimpleGraph (Fin n)).sum_degrees_eq_twice_card_edges]
       simp [hdeg]
     have htwiceR : 2 * (#(⊤ : SimpleGraph (Fin n)).edgeFinset : ℝ) = (n : ℝ) * ((n : ℝ) - 1) := by
-      have h1 : (2 * #(⊤ : SimpleGraph (Fin n)).edgeFinset : ℝ) = ((n * (n - 1) : ℕ) : ℝ) := by
-        exact_mod_cast htwice
+      have h1 : (2 * #(⊤ : SimpleGraph (Fin n)).edgeFinset : ℝ) = ((n * (n - 1) : ℕ) : ℝ) :=
+        mod_cast htwice
       rw [Nat.cast_mul, Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one] at h1
       exact h1
     have hn0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
@@ -194,20 +195,20 @@ private lemma top_admissible {c : ℝ} {n : ℕ} (hn3 : 3 ≤ n)
     have huv : (⊤ : SimpleGraph (Fin n)).Adj u v :=
       (⊤ : SimpleGraph (Fin n)).mem_edgeFinset.mp he
     have huvne : u ≠ v := (⊤ : SimpleGraph (Fin n)).ne_of_adj huv
-    have hlt : #({u, v} : Finset (Fin n)) < #(Finset.univ : Finset (Fin n)) := by
-      rw [Finset.card_pair huvne, Finset.card_univ, Fintype.card_fin]
+    have hlt : #({u, v} : Finset (Fin n)) < #(univ : Finset (Fin n)) := by
+      rw [card_pair huvne, card_univ, Fintype.card_fin]
       omega
-    obtain ⟨w, -, hw⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+    obtain ⟨w, -, hw⟩ := exists_mem_notMem_of_card_lt_card hlt
     have hwu : w ≠ u := fun h => hw (by simp [h])
     have hwv : w ≠ v := fun h => hw (by simp [h])
     have hmem : w ∈ (⊤ : SimpleGraph (Fin n)).neighborFinset u ∩
         (⊤ : SimpleGraph (Fin n)).neighborFinset v := by
-      simp only [Finset.mem_inter, SimpleGraph.mem_neighborFinset, SimpleGraph.top_adj]
+      simp only [mem_inter, mem_neighborFinset, top_adj]
       exact ⟨hwu.symm, hwv.symm⟩
     have hpos : 0 < #((⊤ : SimpleGraph (Fin n)).trianglesContaining s(u, v)) :=
-      lt_of_lt_of_le (Finset.card_pos.mpr ⟨w, hmem⟩)
+      lt_of_lt_of_le (card_pos.mpr ⟨w, hmem⟩)
         (card_commonNeighbors_le_trianglesContaining (⊤ : SimpleGraph (Fin n)) huv)
-    exact Finset.card_pos.mp hpos
+    exact card_pos.mp hpos
 
 private lemma lower_bound_f {c : ℝ} (hc1 : 1 / 4 < c) {n : ℕ} (hn3 : 3 ≤ n)
     (hn : 1 ≤ (1 - 2 * c) * (n : ℝ)) :
@@ -229,8 +230,8 @@ private lemma lower_bound_f {c : ℝ} (hc1 : 1 / 4 < c) {n : ℕ} (hn3 : 3 ≤ n
     linarith
   have hbound : 4 * #G.edgeFinset ≤ n * (n + Erdos80.bookNumber G) :=
     four_card_edges_le_mul_add_bookNumber G hE_pos
-  have hboundR : 4 * (#G.edgeFinset : ℝ) ≤ (n : ℝ) * ((n : ℝ) + (Erdos80.bookNumber G : ℝ)) := by
-    exact_mod_cast hbound
+  have hboundR : 4 * (#G.edgeFinset : ℝ) ≤ (n : ℝ) * ((n : ℝ) + (Erdos80.bookNumber G : ℝ)) :=
+    mod_cast hbound
   rw [hGbook] at hboundR
   nlinarith
 
@@ -253,10 +254,10 @@ theorem OMA.solution : OMA.R_Erdos80_erdos_80_parts_ii_R1.H1 := by
     rwa [mul_one_div_cancel h12c.ne'] at h2
   have hf := Erdos80R1H1.lower_bound_f hc1 hn3 hn12
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-  have hlog_nn : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ n))
-  have hlog_le : Real.log (n : ℝ) ≤ (n : ℝ) := by
-    linarith [Real.log_le_sub_one_of_pos hn_pos]
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hlog_nn,
+  have hlog_nn : 0 ≤ log (n : ℝ) := log_nonneg (by exact_mod_cast (by omega : 1 ≤ n))
+  have hlog_le : log (n : ℝ) ≤ (n : ℝ) := by
+    linarith [log_le_sub_one_of_pos hn_pos]
+  rw [norm_eq_abs, norm_eq_abs, abs_of_nonneg hlog_nn,
     abs_of_nonneg (Nat.cast_nonneg _)]
   have hmul : (n : ℝ) ≤ 1 / (4 * c - 1) * (Erdos80.f c n : ℝ) := by
     rw [one_div_mul_eq_div, le_div_iff₀ h4c]

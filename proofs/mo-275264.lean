@@ -1,24 +1,7 @@
 import OMAStatements.S_mo_275264
-import Mathlib
-
 open CategoryTheory
-
-theorem OMA.solution : type_of% @OMA.S_mo_275264.main := by
-  classical
-  intro B _ b L hc
-  constructor
-  · intro h
-    let p : ∀ x, b ⟶ x := fun x => (hc x).some
-    let e : ∀ x, L.obj x ≅ L.obj b := fun x => (L.mapIso (asIso (p x))).symm
-    refine ⟨NatIso.ofComponents e ?_⟩
-    intro x y f
-    change L.map f ≫ L.map (inv (p y)) = L.map (inv (p x)) ≫ 𝟙 _
-    simp only [Category.comp_id]
-    apply (cancel_epi (L.map (p x))).mp
-    rw [← L.map_comp, ← L.map_comp, ← L.map_comp]
-    rw [h, h]
-  · rintro ⟨e⟩ p
-    have hn := e.hom.naturality p
-    change L.map p ≫ e.hom.app b = e.hom.app b ≫ 𝟙 _ at hn
-    apply (cancel_mono (e.hom.app b)).mp
-    simpa using hn
+-- Term mode: components L.map of inverse paths from b; naturality from h on a loop; converse by cancelling the iso component.
+theorem OMA.solution : type_of% @OMA.S_mo_275264.main := fun _ _ _ L hc => let p x := inv (hc x).some;
+  ⟨fun h => ⟨NatIso.ofComponents (fun x => L.mapIso (asIso (p x))) fun {x y} f => by
+    simpa using congrArg (L.map (p x) ≫ ·) (h (inv (p x) ≫ f ≫ p y))⟩,
+  fun ⟨e⟩ _ => by simp [← cancel_mono_id (e.hom.app _)]⟩

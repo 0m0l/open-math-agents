@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a308833
 
+-- Original proof by @xor2k, PR #23018.
+
 lemma OMA.a308833_six_dvd (r : ℕ) : 6 ∣ r * (r + 1) * (r + 2) := by
   have h : r % 6 < 6 := Nat.mod_lt _ (by norm_num)
   rw [Nat.dvd_iff_mod_eq_zero, Nat.mul_mod, Nat.mul_mod r, Nat.add_mod r, Nat.add_mod r]
@@ -10,12 +12,9 @@ lemma OMA.a308833_T_mul (r : ℕ) : OMA.S_oeis_a308833.T r * 6 = r * (r + 1) * (
 
 lemma OMA.a308833_pair {i j n : ℕ} (hi : 0 < i) (hij : i < j) (hjn : j ≤ n) :
     i * j ∣ Nat.factorial n := by
-  have h1 : i ∣ Nat.factorial (j - 1) := Nat.dvd_factorial hi (by omega)
-  have h2 : i * j ∣ Nat.factorial j := by
-    obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
-    rw [Nat.factorial_succ, mul_comm]
-    exact Nat.mul_dvd_mul_left _ (by simpa using h1)
-  exact h2.trans (Nat.factorial_dvd_factorial hjn)
+  apply dvd_trans _ (Nat.factorial_dvd_factorial hjn)
+  rw [← Nat.mul_factorial_pred (by omega : j ≠ 0), mul_comm i]
+  exact Nat.mul_dvd_mul_left j (Nat.dvd_factorial hi (by omega))
 
 /-- An odd composite `N` divides `(N - 3)!`. -/
 lemma OMA.a308833_comp {N : ℕ} (hodd : Odd N) (h1 : 1 < N) (hnp : ¬ N.Prime) :
@@ -91,16 +90,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a308833.main := by
       unfold OMA.S_oeis_a308833.IsTerm
       have h2 : 2 * (k + 1) ∣ Nat.factorial (r - 1) :=
         OMA.a308833_pair (by norm_num) (by omega) (by omega)
-      have hc : Nat.Coprime (r + 1) (r + 2) := by
-        have := Nat.coprime_self_add_right.mpr (Nat.coprime_one_right (r + 1))
-        simpa [add_assoc] using this
+      have hc : Nat.Coprime (r + 1) (r + 2) :=
+        Nat.coprime_self_add_right.mpr (Nat.coprime_one_right _)
       have h12 : (r + 1) * (r + 2) ∣ Nat.factorial (r - 1) :=
         hc.mul_dvd_of_dvd_of_dvd (by rw [show r + 1 = 2 * (k + 1) by omega]; exact h2) hN
-      have hfac : Nat.factorial r = r * Nat.factorial (r - 1) := by
-        obtain ⟨j, rfl⟩ : ∃ j, r = j + 1 := ⟨r - 1, by omega⟩
-        simp [Nat.factorial_succ]
       have : r * (r + 1) * (r + 2) ∣ Nat.factorial r := by
-        rw [hfac, mul_assoc]; exact Nat.mul_dvd_mul_left r h12
+        rw [← Nat.mul_factorial_pred (by omega : r ≠ 0), mul_assoc]
+        exact Nat.mul_dvd_mul_left r h12
       rw [← hT0] at this
       exact (Dvd.intro _ rfl).trans this
     have B : OMA.S_oeis_a308833.IsTerm (r + 1) := by
@@ -109,9 +105,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a308833.main := by
         OMA.a308833_pair (by norm_num) (by omega) (by omega)
       have hN' : r + 2 ∣ Nat.factorial r :=
         hN.trans (Nat.factorial_dvd_factorial (by omega))
-      have hc : Nat.Coprime (r + 2) (r + 3) := by
-        have := Nat.coprime_self_add_right.mpr (Nat.coprime_one_right (r + 2))
-        simpa [add_assoc] using this
+      have hc : Nat.Coprime (r + 2) (r + 3) :=
+        Nat.coprime_self_add_right.mpr (Nat.coprime_one_right _)
       have h23 : (r + 2) * (r + 3) ∣ Nat.factorial r :=
         hc.mul_dvd_of_dvd_of_dvd hN' (by rw [show r + 3 = 2 * (k + 2) by omega]; exact h2)
       have : (r + 1) * (r + 1 + 1) * (r + 1 + 2) ∣ Nat.factorial (r + 1) := by

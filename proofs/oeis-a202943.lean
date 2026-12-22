@@ -22,8 +22,7 @@ theorem sq_coeff (B : PowerSeries R2) (n : ℕ) :
     rw [← Finset.add_sum_erase _ _ hmem]
     have hz : ∑ x ∈ (Finset.HasAntidiagonal.antidiagonal (2 * m)).erase (m, m), coeff x.1 B * coeff x.2 B = 0 := by
       apply Finset.sum_involution (fun x _ => (x.2, x.1))
-      · intro a _
-        rw [mul_comm (coeff a.2 B), ← two_mul, two_eq, zero_mul]
+      · grind
       · intro a ha _ heq
         simp only [Finset.mem_erase, Finset.HasAntidiagonal.mem_antidiagonal] at ha
         have e1 := congrArg Prod.fst heq
@@ -33,14 +32,13 @@ theorem sq_coeff (B : PowerSeries R2) (n : ℕ) :
         ext <;> simp <;> omega
       · intro a ha
         simp only [Finset.mem_erase, Finset.HasAntidiagonal.mem_antidiagonal, ne_eq, Prod.mk.injEq] at ha ⊢
-        refine ⟨fun h => ha.1 (by ext <;> simp <;> omega), by omega⟩
+        grind
       · intro a _; rfl
     rw [hz, add_zero, show 2 * m / 2 = m by omega]
     have : ∀ x : ZMod 2, x * x = x := by decide
     exact this _
   · apply Finset.sum_involution (fun x _ => (x.2, x.1))
-    · intro a _
-      rw [mul_comm (coeff a.2 B), ← two_mul, two_eq, zero_mul]
+    · grind
     · intro a ha _ heq
       have := Finset.HasAntidiagonal.mem_antidiagonal.mp ha
       have e1 := congrArg Prod.fst heq
@@ -84,8 +82,7 @@ theorem M_eq : M = (1 + X) * expand 4 (by norm_num) M := by
   ext n
   rw [add_mul, one_mul, map_add]
   rcases n with _ | n
-  · simp only [coeff_zero_eq_constantCoeff_apply, map_mul, constantCoeff_X, zero_mul, add_zero,
-      constantCoeff_expand, M0]
+  · simp
   · rw [coeff_succ_X_mul, coeff_expand, coeff_expand]
     simp only [M, coeff_mk]
     rw [mdb_succ (n + 1)]
@@ -94,19 +91,10 @@ theorem M_eq : M = (1 + X) * expand 4 (by norm_num) M := by
       intro c _ P Q _ _ h
       by_cases hc : c <;> by_cases hq : Q <;> simp_all
     rcases (by omega : (n + 1) % 4 = 0 ∨ (n + 1) % 4 = 1 ∨ (n + 1) % 4 = 2 ∨ (n + 1) % 4 = 3) with h | h | h | h
-    · rw [if_pos (show 4 ∣ n + 1 by omega), if_neg (show ¬ 4 ∣ n by omega), add_zero]
-      by_cases hD : IsMoserDeBruijn ((n + 1) / 4)
-      · rw [if_pos ⟨Or.inl h, hD⟩, if_pos hD]
-      · rw [if_neg (fun hh => hD hh.2), if_neg hD]
-    · rw [if_neg (show ¬ 4 ∣ n + 1 by omega), if_pos (show 4 ∣ n by omega), zero_add,
-        show n / 4 = (n + 1) / 4 by omega]
-      by_cases hD : IsMoserDeBruijn ((n + 1) / 4)
-      · rw [if_pos ⟨Or.inr h, hD⟩, if_pos hD]
-      · rw [if_neg (fun hh => hD hh.2), if_neg hD]
-    · rw [if_neg (show ¬ 4 ∣ n + 1 by omega), if_neg (show ¬ 4 ∣ n by omega), add_zero,
-        if_neg (fun hh => by omega)]
-    · rw [if_neg (show ¬ 4 ∣ n + 1 by omega), if_neg (show ¬ 4 ∣ n by omega), add_zero,
-        if_neg (fun hh => by omega)]
+    · grind
+    · grind
+    · grind
+    · grind
 
 theorem N_one : M * expand 2 (by norm_num) M * (1 + X) = 1 := by
   set N := M * expand 2 (by norm_num) M * (1 + X) with hN
@@ -157,8 +145,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a202943.main := by
       simp only [P202943.M, coeff_mk]
       by_cases hm : IsMoserDeBruijn (n / 32)
       · rw [if_pos hm, if_pos ⟨n / 32, hm, by omega⟩]
-      · rw [if_neg hm, if_neg (by rintro ⟨m, hm', rfl⟩; apply hm; rwa [Nat.mul_div_cancel_left _ (by norm_num)])]
-    · rw [if_neg hd, if_neg (by rintro ⟨m, -, rfl⟩; exact hd (dvd_mul_right 32 m))]
+      · grind
+    · grind
   rw [hC]
   set C := (1 + X) * (1 + X ^ 2) * (1 + X ^ 8) * expand 32 (by norm_num) P202943.M with hCdef
   have hF : F202943.map φ = 1 + X := by
@@ -167,13 +155,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a202943.main := by
     rcases n with _ | _ | n
     · simp [φ]
     · simp [φ]; rfl
-    · rw [if_neg (by omega), if_neg (by omega), add_zero]
-      have h1 : 1 ≤ (n + 2) * (n + 2 - 1) := by rw [show n + 2 - 1 = n + 1 by omega]; nlinarith
-      have : (2 : ℤ) ∣ 2 ^ ((n + 2) * (n + 2 - 1)) := dvd_pow_self 2 (by omega)
-      obtain ⟨c, hc⟩ := this
-      rw [hc]
-      simp [φ, P202943.two_eq]
-  have hB3 : B ^ 3 = 1 + X := by rw [hBdef, ← map_pow, hE, hF]
+    · aesop
+  have hB3 : B ^ 3 = 1 + X := by grind
   have hC3 : C ^ 3 = 1 + X := by
     have e64 : expand 32 (by norm_num) (expand 2 (by norm_num) P202943.M) = expand 64 (by norm_num) P202943.M :=
       (expand_mul 32 (by norm_num) 2 (by norm_num) P202943.M).symm
