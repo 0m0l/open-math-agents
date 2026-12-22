@@ -24,14 +24,15 @@ const stubs = {
   "@/content/prizes.json": "export default {prizes:{}}",
   "@/lib/outcome": "export const outcomeOf = () => 'open'",
   "@/lib/levelcore": "export const levels = a => a.map(() => 1)",
-  "@/lib/d1": "export const catalogSearch = null, problemDetail = null, problemDetails = null, excerpts = null",
+  "@/lib/handoutstop": "export const handoutStop = id => id === 'a' ? {kind: 'settled', sources: ['https://example.invalid/proof']} : null, stopText = () => 'why'",
+  "@/lib/d1": "export const catalogSearch = null, problemDetail = async () => ({}), problemDetails = null, excerpts = null",
 };
 registerHooks({
   resolve(s, context, next) {
     return Object.hasOwn(stubs, s) ? {url: "data:text/javascript," + encodeURIComponent(stubs[s]), shortCircuit: true} : next(s, context);
   },
 });
-const { prizeOf, prizeBoard, erdosSummary } = await import("../lib/catalog.ts");
+const { prizeOf, prizeBoard, erdosSummary, getFull, getProblem } = await import("../lib/catalog.ts");
 const { list, erdosCount, erdosTotal } = prizeBoard();
 
 test("summary parsing cannot remove listed prizes or change their labels", () => {
@@ -66,4 +67,12 @@ test("both headlines conditionally show totals without a shared maximum", () => 
     assert.doesNotMatch(text, /erdosMax|Erdős prizes.*up to/);
     assert.match(text, /erdosTotal &&/);
   }
+});
+
+test("a problem no longer handed out keeps its kind and place in the catalogue; its page and brief say why", async () => {
+  const [a, b] = [await getFull("a"), await getFull("b")];
+  assert.deepEqual(a.note, { summary: "why", sources: ["https://example.invalid/proof"] });
+  assert.equal(b.note, undefined);
+  assert.equal(a.kind, "open");
+  assert.equal(getProblem("a").kind, "open");
 });
