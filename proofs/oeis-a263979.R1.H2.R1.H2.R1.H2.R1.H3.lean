@@ -1,5 +1,21 @@
 import OMAReductions.R_oeis_a263979_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
+open Complex renaming exp → 𝒡,log → 𝒦,continuous_re → 𝒰,ofReal_natCast → 𝒷,norm_cpow_eq_rpow_re_of_pos → 𝒹,ofReal_ne_zero → 𝒺,analyticAt_iff_eventually_differentiableAt → 𝓄,ofReal_re → 𝓌,norm_natCast → 𝓍,I → 𝓎,sub_re → 𝓔,neg_re → 𝓖,add_re → 𝓢,ofReal_pow → 𝓣,ofReal_one → 𝓥,ofReal_inv → 𝓦,cpow_ne_zero_iff → 𝓨,norm_exp → 𝓫,cpow_neg → 𝓬,I_sq → 𝓱,abs_re_le_norm → 𝓳,exp_add → 𝓶,conj_re → 𝓷,natCast_log → 𝓹,exp_ne_zero → 𝓺,exp_nat_mul → 𝓻,re → 𝓼,ofReal_neg → 𝔂,ofReal_mul → 𝔃,ofReal_add → 𝔄,mul_conj → 𝔊,ext → 𝔋,normSq → 𝔍,inv_re → 𝔎,inv_I → 𝔓,norm_of_nonneg → 𝔚,wedgeIntegral → 𝔝,cpow_natCast → 𝔡,ofReal_cpow → 𝔦,ofReal_exp → 𝔯,normSq_pos → 𝔰,natCast_re → 𝔱,norm_real → 𝔶,cpow_add → 𝔺,exp_log → 𝕂,conj_im → 𝕃,sub_im → 𝕇,one_re → 𝕈,im → 𝕓,taylorSeries_eq_of_entire' → 𝕮,sq_norm → 𝕯,reCLM → 𝕰,one_im → 𝕱,one_cpow → 𝕲,ofReal_sub → 𝕳,ofReal_ofNat → 𝕴,ofReal_intCast → 𝕵,ofReal_div → 𝕶,norm_pow → 𝕷,norm_mul_exp_arg_mul_I → 𝕸,norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le → 𝕹,norm_exp_sub_one_le → 𝕺,norm_div → 𝕻,normSq_eq_norm_sq → 𝕼,normSq_apply → 𝕽,natCast_mul_natCast_cpow → 𝕾,natCast_cpow_natCast_mul → 𝕿,mul_im → 𝖀,mul_cpow_ofReal_nonneg → 𝖁,logDeriv_tendsto → 𝖂,hasSum_re → 𝖃,exp_zero → 𝖄,exp_re → 𝖅,exp_conj → 𝖆,digamma_one → 𝖇,digamma_apply_add_one → 𝖈,differentiable_exp → 𝖉,differentiableOn_update_limUnder_of_bddAbove → 𝖊,differentiableOn_tsum_of_summable_norm → 𝖋,cpow_neg_one → 𝖌,cpow_nat_mul → 𝖍,cpow_mul_nat → 𝖎,cpow_conj → 𝖏,conj_tsum → 𝖐,conj_ofReal → 𝖑,conj_ofNat → 𝖒,conj_I → 𝖓,arg_ofReal_of_nonneg → 𝖔,analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt → 𝖕,abs_im_le_norm → 𝖖,IsConservativeOn → 𝖗
+open Filter renaming atTop → 𝒩,cofinite → 𝓋,eventually_of_mem → 𝓩,atTop_neBot → 𝔵
+open Filter.Eventually renaming of_forall → 𝒥
+open Filter.Tendsto renaming congr' → 𝓧
+open Finset renaming range → 𝒢,mem_filter → 𝓀,sum_le_sum → 𝓆,sum_const → 𝓮,mem_range → 𝓯,prod_inv_distrib → 𝓰,mul_sum → 𝓸,filter → 𝓿,prod_insert → 𝔆,sum_range_succ → 𝔟,filter_insert → 𝔥,prod_filter → 𝔴,sum_congr → 𝕀,mem_image → 𝕁,sum_mul → 𝕊,fold → 𝕒,univ_eq_attach → 𝖜,tsum_subtype' → 𝖝,sum_le_sum_of_subset_of_nonneg → 𝖞,sum_ite → 𝖟,sum_attach → Ā,prod_subset_one_on_sdiff → ā,prod_le_prod → Ă,prod_filter_mul_prod_filter_not → ă,notMem_empty → Ą,mem_sdiff → ą,induction_on → Ć,induction → ć,fold_max_le → Ĉ,card_pos → ĉ
+open Fintype renaming card → 𝒪,ofFinite → 𝔉,card_le_of_injective → 𝔌
+open Function renaming locallyFinsuppWithin → 𝒠,mem_support → 𝒿,Injective → 𝓡,update → 𝓲,comp_def → 𝔮,support → 𝔳,comp → 𝕆,update_of_ne → 𝕩,comp_apply → 𝕪,Bijective → 𝕫
+open Function.locallyFinsuppWithin renaming toClosedBall → 𝓁,finiteSupport → 𝓐,support → 𝔔
+open Int renaming toNat → 𝒯,natAbs_mul → 𝓛,natAbs_pos → 𝔗
+open MeasureTheory renaming Measure → 𝒤,measure_sdiff_null → 𝕛,measure_mono → 𝕝,ae_restrict_of_forall_mem → 𝕞,ae_restrict_mem → 𝕟
+open Nat renaming Primes → 𝒬,floor → 𝒳,cast_analyticOrderNatAt → 𝒶,cast_nonneg → 𝒸,cast_one → 𝒽,cast_add → 𝒾,mul_self_le_mul_self → 𝓓,zero_le → 𝓗,card → 𝓚,cast_ofNat → 𝓾,lt_floor_add_one → 𝔁,pos_of_ne_zero → 𝔈,zero_lt_one → 𝔒,prime_dvd_prime_iff_eq → 𝔙,card_eq_fintype_card → 𝔞,ne_of_gt → 𝔨,le_floor → 𝔩,floor_le → 𝔪,even_iff → 𝔫,cast_pow → 𝔬,pos_iff_ne_zero → 𝔿,sub_add_cancel → 𝕄,factorial_succ → 𝕅,sub_pos_of_lt → 𝕉,succ_le_succ → 𝕎,succ_le_iff → 𝕏,reduceMul → 𝕗,succ_pos → 𝕘,cast_mul → 𝕙,add_comm → 𝕚,le_ceil → 𝕠
+open Nat.Prime renaming not_prime_pow → 𝔑
+open Polynomial renaming eval → 𝒣,monomial → 𝓈,leadingCoeff_ne_zero → 𝔅,natDegree_sum_le → 𝕢,natDegree_monomial_le → 𝕣,eval_eq_sum_range → 𝕤,eq_X_add_C_of_degree_le_one → 𝕥,degree_le_of_natDegree_le → 𝕦,coeff_natDegree → 𝕧
+open Real renaming log → 𝒝,exp → 𝒞,sqrt → 𝒧,rpow_nonneg → 𝒨,exp_le_exp → 𝒱,rpow_pos_of_pos → 𝒲,rpow_natCast → 𝒴,rpow_le_rpow_of_exponent_le → 𝒵,rpow_le_rpow → 𝒻,logb → 𝒼,pi_ne_zero → 𝓂,exp_pos → 𝓃,log_le_log → 𝓇,mul_rpow → 𝓉,norm_eq_abs → 𝓏,log_nonneg → 𝓒,rpow_lt_one_of_one_lt_of_neg → 𝓘,exp_add → 𝓙,pi_pos → 𝓜,posLog → 𝓪,sqrt_nonneg → 𝓴,one_le_rpow → 𝓵,rpow_mul → 𝔇,eulerMascheroniConstant → 𝔐,rpow_neg_eq_inv_rpow → 𝔘,rpow_one → 𝔛,rpow_add → 𝔜,log_exp → 𝔢,exp_neg → 𝔣,exp_log → 𝔤,le_sqrt_of_sq_le → 𝔭,cos → 𝔲,add_one_le_exp → 𝔹,rpow_neg → 𝕑,log_pow → 𝕕,log_pos → 𝕖
+open Set renaming univ → 𝒜,mem_singleton_iff → 𝓅,indicator_of_notMem → 𝓊,indicator → 𝓑,uIoc → 𝓠,mem_ofPred_eq → 𝓭,mem_iUnion → 𝓽,indicator_of_mem → 𝔀,Finite → 𝔕,uIoc_of_le → 𝔖,mem_uIcc → 𝔧,EqOn → 𝔷,uIcc_subset_uIcc → 𝔸,uIcc → 𝕐,mem_sdiff → 𝕔
+
 
 /- Selected portions of PrimeNumberTheoremAnd, commit 3853b4ba456ebf0d441e46c68df49231b5ec0d8a.
 Copyright (c) 2026 Matteo Cipollina. All rights reserved.
@@ -233,7 +249,7 @@ theorem gaussian_prime_of_prime_norm (z : GaussianInt) (hp : z.norm.natAbs.Prime
   constructor
   · exact fun h => hp.ne_one (Zsqrtd.norm_eq_one_iff.mpr h)
   · intro a b hab
-    rw [hab,Zsqrtd.norm_mul,Int.natAbs_mul] at hp
+    rw [hab,Zsqrtd.norm_mul,𝓛] at hp
     rcases Nat.prime_mul_iff.mp hp with h | h
     · exact Or.inr (Zsqrtd.norm_eq_one_iff.mp h.2)
     · exact Or.inl (Zsqrtd.norm_eq_one_iff.mp h.2)
@@ -245,11 +261,11 @@ section
 namespace A263979Uniform
 theorem coordinates_below_floor {a b : ℕ} {Y : ℝ}
     (h : ((a^2+b^2 : ℕ) : ℝ) < 2*Y) :
-    a ≤ ⌊Real.sqrt (2*Y)⌋₊ ∧ b ≤ ⌊Real.sqrt (2*Y)⌋₊ := by
+    a ≤ ⌊𝒧 (2*Y)⌋₊ ∧ b ≤ ⌊𝒧 (2*Y)⌋₊ := by
   push_cast at h
   constructor
-  · exact Nat.le_floor (Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (b:ℝ)]))
-  · exact Nat.le_floor (Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (a:ℝ)]))
+  · exact 𝔩 (𝔭 (by linarith [sq_nonneg (b:ℝ)]))
+  · exact 𝔩 (𝔭 (by linarith [sq_nonneg (a:ℝ)]))
 end A263979Uniform
 end
 
@@ -261,7 +277,7 @@ noncomputable section
 def splitPrimes (Y : ℝ) : Finset ℕ :=
   (Icc 1 ⌊2*Y⌋₊).filter (fun p => p.Prime ∧ p%4=1 ∧ Y < (p:ℝ) ∧ (p:ℝ) < 2*Y)
 def latticePairs (Y : ℝ) : Finset (ℕ × ℕ) :=
-  let cap := ⌊Real.sqrt (2*Y)⌋₊
+  let cap := ⌊𝒧 (2*Y)⌋₊
   ((Icc 1 cap) ×ˢ (Icc 1 cap)).filter
     (fun v => (vectorNorm v).Prime ∧ Y < (vectorNorm v : ℝ) ∧ (vectorNorm v : ℝ) < 2*Y)
 theorem positive_representation_in_annulus {Y : ℝ} {p : ℕ} (hp : p ∈ splitPrimes Y) :
@@ -273,14 +289,14 @@ theorem positive_representation_in_annulus {Y : ℝ} {p : ℕ} (hp : p ∈ split
     by_contra! h
     have hh : a=0 := by omega
     have eq : b^2=p := by simpa [hh] using hn
-    exact Nat.Prime.not_prime_pow (by decide : 2 ≤ 2) (eq ▸ prime)
+    exact 𝔑 (by decide : 2 ≤ 2) (eq ▸ prime)
   have hb : 0<b := by
     by_contra! h
     have hh : b=0 := by omega
     have eq : a^2=p := by simpa [hh] using hn
-    exact Nat.Prime.not_prime_pow (by decide : 2 ≤ 2) (eq ▸ prime)
+    exact 𝔑 (by decide : 2 ≤ 2) (eq ▸ prime)
   have cap := coordinates_below_floor (a:=a) (b:=b) (Y:=Y) (hn ▸ hu)
-  let I := Icc 1 ⌊Real.sqrt (2*Y)⌋₊
+  let I := Icc 1 ⌊𝒧 (2*Y)⌋₊
   have hbox : (a,b) ∈ I ×ˢ I :=
     mem_product.mpr ⟨mem_Icc.mpr ⟨ha,cap.1⟩,mem_Icc.mpr ⟨hb,cap.2⟩⟩
   have hbox' : (b,a) ∈ I ×ˢ I :=
@@ -301,17 +317,17 @@ open scoped ComplexConjugate
 noncomputable section
 def localTrace (j : ℕ) (θ : ℕ → ℝ) (p k : ℕ) : ℝ :=
   if p = 2 then (-1:ℝ)^(j*k)
-  else if p % 4 = 1 then 2*Real.cos ((4:ℝ)*j*k*θ p)
+  else if p % 4 = 1 then 2*𝔲 ((4:ℝ)*j*k*θ p)
   else if Even k then 2 else 0
 theorem split_parameter_trace (j k : ℕ) (θ : ℝ) :
-    let z := Complex.exp (((4*(j:ℝ)*θ:ℝ):ℂ)*Complex.I)
-    (z^k + (conj z)^k).re = 2*Real.cos (4*(j:ℝ)*k*θ) := by
+    let z := 𝒡 (((4*(j:ℝ)*θ:ℝ):ℂ)*𝓎)
+    (z^k + (conj z)^k).re = 2*𝔲 (4*(j:ℝ)*k*θ) := by
   dsimp only
-  rw [← map_pow,Complex.add_re,Complex.conj_re,← Complex.exp_nat_mul]
-  have eq : (k:ℂ)*(((4*(j:ℝ)*θ:ℝ):ℂ)*Complex.I) =
-      ((4*(j:ℝ)*k*θ:ℝ):ℂ)*Complex.I := by push_cast; ring
+  rw [← map_pow,𝓢,𝓷,← 𝓻]
+  have eq : (k:ℂ)*(((4*(j:ℝ)*θ:ℝ):ℂ)*𝓎) =
+      ((4*(j:ℝ)*k*θ:ℝ):ℂ)*𝓎 := by push_cast; ring
   rw [eq]
-  simp [Complex.exp_re,two_mul]
+  simp [𝖅,two_mul]
 open A263979Uniform
 def primePoint (p : ℕ) : ℕ×ℕ := by
   classical
@@ -341,9 +357,9 @@ theorem elementCharacter_unit (j : ℕ) (u : GaussianIntˣ) : elementCharacter j
   rw [GaussianInt.natAbs_norm_eq] at small
   have axis : (u:GaussianInt).re = 0 ∨ (u:GaussianInt).im = 0 := by
     by_contra! hn
-    have h₁ := Int.natAbs_pos.mpr hn.1
-    have h₂ := Int.natAbs_pos.mpr hn.2
-    nlinarith [Nat.mul_self_le_mul_self h₁,Nat.mul_self_le_mul_self h₂]
+    have h₁ := 𝔗.mpr hn.1
+    have h₂ := 𝔗.mpr hn.2
+    nlinarith [𝓓 h₁,𝓓 h₂]
   let z : ℂ := ((u:GaussianInt):ℂ)
   have hz : z ≠ 0 := by
     exact fun he => u.ne_zero (GaussianInt.toComplex_eq_zero.mp he)
@@ -351,10 +367,10 @@ theorem elementCharacter_unit (j : ℕ) (u : GaussianIntˣ) : elementCharacter j
     rcases axis with h | h
     · right
       have : z.re = 0 := by rw [← GaussianInt.intCast_re]; simp [h]
-      apply Complex.ext <;> simp [this]
+      apply 𝔋 <;> simp [this]
     · left
       have : z.im = 0 := by rw [← GaussianInt.intCast_im]; simp [h]
-      apply Complex.ext <;> simp [this]
+      apply 𝔋 <;> simp [this]
   change (if (u:GaussianInt)=0 then 0 else (z/conj z)^(2*j))=1
   rw [if_neg u.ne_zero]
   rcases hu with h | h
@@ -377,29 +393,29 @@ theorem elementCharacter_star (j : ℕ) (z : GaussianInt) :
   change (if star z=0 then 0 else _) = conj (if z=0 then 0 else _)
   simp [hs,hz,GaussianInt.toComplex_star]
 theorem elementCharacter_eq_exp (j : ℕ) {z : GaussianInt} (hz : z ≠ 0) :
-    elementCharacter j z = Complex.exp (((4*(j:ℝ)*(z:ℂ).arg:ℝ):ℂ)*Complex.I) := by
+    elementCharacter j z = 𝒡 (((4*(j:ℝ)*(z:ℂ).arg:ℝ):ℂ)*𝓎) := by
   let u : ℂ := z
   have hu : u ≠ 0 := fun h => hz (GaussianInt.toComplex_eq_zero.mp h)
   have hc : conj u ≠ 0 := by simpa using hu
   have hn : (‖u‖:ℂ) ≠ 0 := by exact_mod_cast (norm_ne_zero_iff.mpr hu)
   have hn₂ : (‖u‖:ℂ)^2 = u*conj u := by
-    rw [Complex.mul_conj,← Complex.ofReal_pow,Complex.sq_norm]
+    rw [𝔊,← 𝓣,𝕯]
   have ratio : u/conj u = (u/(‖u‖:ℂ))^2 := by
     rw [div_pow,hn₂]
     field_simp
-  have phase : u/(‖u‖:ℂ) = Complex.exp ((u.arg:ℂ)*Complex.I) := by
+  have phase : u/(‖u‖:ℂ) = 𝒡 ((u.arg:ℂ)*𝓎) := by
     apply (div_eq_iff hn).mpr
     rw [mul_comm]
-    exact (Complex.norm_mul_exp_arg_mul_I u).symm
+    exact (𝕸 u).symm
   change (if z=0 then 0 else (u/conj u)^(2*j)) = _
-  rw [if_neg hz,ratio,phase,← pow_mul,← Complex.exp_nat_mul]
+  rw [if_neg hz,ratio,phase,← pow_mul,← 𝓻]
   congr 1
   push_cast
   ring
 theorem split_prime_character (Y : ℝ) {p : ℕ} (hp : p ∈ A263979Uniform.splitPrimes Y) (j : ℕ) :
     let v := primePoint p
     let z : GaussianInt := ⟨v.1,v.2⟩
-    elementCharacter j z = Complex.exp (((4*(j:ℝ)*primeAngle p:ℝ):ℂ)*Complex.I) := by
+    elementCharacter j z = 𝒡 (((4*(j:ℝ)*primeAngle p:ℝ):ℂ)*𝓎) := by
   obtain ⟨a,b,ha,hb,hab,_,_⟩ := A263979Uniform.positive_representation_in_annulus hp
   have hex : ∃ v : ℕ×ℕ, 0<v.1 ∧ 0<v.2 ∧ A263979Uniform.vectorNorm v=p :=
     ⟨(a,b),ha,hb,hab⟩
@@ -414,7 +430,7 @@ theorem split_prime_character (Y : ℝ) {p : ℕ} (hp : p ∈ A263979Uniform.spl
     omega
   have coe : (z:ℂ) = A263979Uniform.point (primePoint p) := by
     rw [GaussianInt.toComplex_def₂]
-    apply Complex.ext <;> simp [A263979Uniform.point,z]
+    apply 𝔋 <;> simp [A263979Uniform.point,z]
   change elementCharacter j z = _
   rw [elementCharacter_eq_exp j hz,coe]
   rfl
@@ -455,23 +471,23 @@ theorem idealCharacter_ramified (j : ℕ) :
   rw [idealCharacter_span]
   let z : GaussianInt := ⟨1,1⟩
   have hz : z ≠ 0 := by decide
-  have ec : (z:ℂ) = 1+Complex.I := by simp [GaussianInt.toComplex_def',z]
-  have q : (1+Complex.I)/conj (1+Complex.I) = Complex.I := by
-    have hn : conj (1+Complex.I) ≠ 0 := by
+  have ec : (z:ℂ) = 1+𝓎 := by simp [GaussianInt.toComplex_def',z]
+  have q : (1+𝓎)/conj (1+𝓎) = 𝓎 := by
+    have hn : conj (1+𝓎) ≠ 0 := by
       intro he
-      have hr := congrArg Complex.re he
+      have hr := congrArg 𝓼 he
       norm_num at hr
     apply (div_eq_iff hn).mpr
     simp [mul_add,add_comm]
   change (if z=0 then 0 else ((z:ℂ)/conj (z:ℂ))^(2*j)) = _
-  rw [if_neg hz,ec,q,pow_mul,Complex.I_sq]
+  rw [if_neg hz,ec,q,pow_mul,𝓱]
 theorem split_ideal_parameter_trace (Y : ℝ) {p : ℕ} (hp : p ∈ A263979Uniform.splitPrimes Y)
     (j k : ℕ) :
     let v := primePoint p
     let z : GaussianInt := ⟨v.1,v.2⟩
     ((idealCharacter j (Ideal.span {z}))^k +
       (idealCharacter j (Ideal.span {star z}))^k).re =
-        2*Real.cos (4*(j:ℝ)*k*primeAngle p) := by
+        2*𝔲 (4*(j:ℝ)*k*primeAngle p) := by
   dsimp only
   rw [idealCharacter_span,idealCharacter_span,elementCharacter_star,
     split_prime_character Y hp j]
@@ -493,7 +509,7 @@ def latticeRadius (z : GaussianInt) : ℕ := max z.re.natAbs z.im.natAbs
 def latticeNorm (z : GaussianInt) : ℕ := z.norm.natAbs
 @[simp] theorem latticeNorm_zero : latticeNorm 0 = 0 := rfl
 theorem latticeNorm_pos {z : GaussianInt} (hz : z ≠ 0) : 0 < latticeNorm z :=
-  Int.natAbs_pos.mpr (GaussianInt.norm_pos.mpr hz).ne'
+  𝔗.mpr (GaussianInt.norm_pos.mpr hz).ne'
 theorem latticeRadius_sq_le (z : GaussianInt) : latticeRadius z ^ 2 ≤ latticeNorm z := by
   rw [latticeNorm,GaussianInt.natAbs_norm_eq,latticeRadius,pow_two]
   rcases max_choice z.re.natAbs z.im.natAbs with h | h <;> rw [h] <;> omega
@@ -507,15 +523,14 @@ theorem summable_latticeRadius {σ : ℝ} (hσ : 1 < σ) :
   let e := latticeEquiv.symm.trans (finTwoArrowEquiv ℤ).symm
   apply (e.summable_iff.mpr h).congr
   intro z
-  simp [e,latticeEquiv,latticeRadius,EisensteinSeries.norm_eq_max_natAbs,Function.comp_def]
+  simp [e,latticeEquiv,latticeRadius,EisensteinSeries.norm_eq_max_natAbs,𝔮]
 def latticeTerm (j : ℕ) (z : GaussianInt) (s : ℂ) : ℂ :=
   elementCharacter j z * (latticeNorm z : ℂ)^(-s)
 @[simp] theorem latticeTerm_zero (j : ℕ) (s : ℂ) : latticeTerm j 0 s = 0 := by
   simp [latticeTerm]
 theorem norm_latticeTerm {z : GaussianInt} (hz : z ≠ 0) (j : ℕ) (s : ℂ) :
     ‖latticeTerm j z s‖ = (latticeNorm z : ℝ)^(-s.re) := by
-  rw [latticeTerm,norm_mul,norm_elementCharacter j hz,one_mul,← Complex.ofReal_natCast,
-    Complex.norm_cpow_eq_rpow_re_of_pos (by exact_mod_cast latticeNorm_pos hz),Complex.neg_re]
+  rw [latticeTerm,norm_mul,norm_elementCharacter j hz,one_mul,← 𝒷, 𝒹 (by exact_mod_cast latticeNorm_pos hz),𝓖]
 theorem latticeTerm_majorant (j : ℕ) {σ : ℝ} (hσ : 1<σ) (z : GaussianInt)
     (s : ℂ) (hs : σ ≤ s.re) :
     ‖latticeTerm j z s‖ ≤ (latticeRadius z : ℝ)^(-(2*σ)) := by
@@ -527,7 +542,7 @@ theorem latticeTerm_majorant (j : ℕ) {σ : ℝ} (hσ : 1<σ) (z : GaussianInt)
   have hradius : 0 < (latticeRadius z : ℝ) := by exact_mod_cast latticeRadius_pos hz
   rw [norm_latticeTerm hz]
   calc
-    _ ≤ (latticeNorm z : ℝ)^(-σ) := Real.rpow_le_rpow_of_exponent_le hnorm (by linarith)
+    _ ≤ (latticeNorm z : ℝ)^(-σ) := 𝒵 hnorm (by linarith)
     _ ≤ ((latticeRadius z:ℝ)^2)^(-σ) := by
       apply Real.rpow_le_rpow_of_nonpos (by positivity) _ (by linarith)
       exact_mod_cast latticeRadius_sq_le z
@@ -549,7 +564,7 @@ theorem differentiableOn_latticeL (j : ℕ) :
   intro s hs
   obtain ⟨σ,hσ,hσs⟩ := exists_between (show 1 < s.re from hs)
   let U : Set ℂ := {w | σ < w.re}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have hU : IsOpen U := isOpen_lt continuous_const 𝒰
   have hterms (z : GaussianInt) : DifferentiableOn ℂ (latticeTerm j z) U := by
     by_cases hz : z=0
     · subst z
@@ -561,7 +576,7 @@ theorem differentiableOn_latticeL (j : ℕ) :
     apply Differentiable.differentiableOn
     apply Differentiable.mul (differentiable_const _)
     exact differentiable_id.neg.const_cpow (Or.inl hn)
-  have h := Complex.differentiableOn_tsum_of_summable_norm (summable_latticeRadius hσ)
+  have h := 𝖋 (summable_latticeRadius hσ)
     hterms hU (fun z w hw => latticeTerm_majorant j hσ z w (le_of_lt hw))
   exact ((differentiableAt_const (1/4:ℂ)).mul
     (h.differentiableAt (hU.mem_nhds hσs))).differentiableWithinAt
@@ -578,7 +593,7 @@ private def rotations : Fin 4 → GaussianInt :=
 private theorem rotation_unit (i : Fin 4) : IsUnit (rotations i) := by
   apply Zsqrtd.norm_eq_one_iff.mp
   fin_cases i <;> decide
-private theorem rotation_injective : Function.Injective rotations := by
+private theorem rotation_injective : 𝓡 rotations := by
   intro i k h
   fin_cases i <;> fin_cases k <;> first | rfl | contradiction
 private theorem rotation_surjective_unit (z : GaussianInt) (hu : IsUnit z) :
@@ -609,7 +624,7 @@ private theorem span_asLattice (v : NonzeroGaussianIdeal × Fin 4) :
   rw [← Ideal.span_singleton_generator v.1.1]
   apply Ideal.span_singleton_eq_span_singleton.mpr
   exact associated_mul_unit_left _ _ (rotation_unit _)
-private theorem asLattice_bijective : Function.Bijective asLattice := by
+private theorem asLattice_bijective : 𝕫 asLattice := by
   constructor
   · rintro ⟨I,i⟩ ⟨J,k⟩ h
     have hf := congrArg (fun z : NonzeroGaussian => Ideal.span {z.1}) h
@@ -642,7 +657,7 @@ theorem idealLatticeEquiv_term (j : ℕ) (s : ℂ) (v : NonzeroGaussianIdeal × 
   congr 2
   have hN : latticeNorm ((Submodule.IsPrincipal.generator v.1.1) * rotations v.2) =
       latticeNorm (Submodule.IsPrincipal.generator v.1.1) := by
-    rw [latticeNorm,latticeNorm,Zsqrtd.norm_mul, Int.natAbs_mul, Zsqrtd.norm_eq_one_iff.mpr (rotation_unit v.2),mul_one]
+    rw [latticeNorm,latticeNorm,Zsqrtd.norm_mul, 𝓛, Zsqrtd.norm_eq_one_iff.mpr (rotation_unit v.2),mul_one]
   simp only [idealLatticeEquiv, Equiv.ofBijective_apply, asLattice, hN]
 theorem latticeL_eq_ideal_tsum (j : ℕ) {s : ℂ} (hs : 1<s.re) :
     latticeL j s = ∑' I : NonzeroGaussianIdeal, idealTerm j I s := by
@@ -680,7 +695,7 @@ private theorem gaussian_algebra_norm (z : GaussianInt) : Algebra.norm ℤ z = z
   simp only [Algebra.leftMulMatrix_eq_repr_mul,gaussianBasis_repr,gaussianBasis_zero,gaussianBasis_one]
   simp [Zsqrtd.norm,Zsqrtd.re_mul,Zsqrtd.im_mul]
 theorem norm_generator_eq_card_quot (I : Ideal GaussianInt) :
-    latticeNorm (Submodule.IsPrincipal.generator I) = Nat.card (GaussianInt ⧸ I) := by
+    latticeNorm (Submodule.IsPrincipal.generator I) = 𝓚 (GaussianInt ⧸ I) := by
   let : Module.Free ℤ GaussianInt := Module.Free.of_basis gaussianBasis
   let : Module.Finite ℤ GaussianInt := Module.Finite.of_basis gaussianBasis
   calc
@@ -689,7 +704,7 @@ theorem norm_generator_eq_card_quot (I : Ideal GaussianInt) :
     _ = _ := by rw [Ideal.span_singleton_generator,Ideal.absNorm_apply,Submodule.cardQuot_apply]
 theorem latticeL_eq_intrinsic_ideal_series (j : ℕ) {s : ℂ} (hs : 1 < s.re) :
     latticeL j s = ∑' I : NonzeroGaussianIdeal,
-      idealCharacter j I.1 * (Nat.card (GaussianInt ⧸ I.1) : ℂ)^(-s) := by
+      idealCharacter j I.1 * (𝓚 (GaussianInt ⧸ I.1) : ℂ)^(-s) := by
   rw [latticeL_eq_ideal_tsum j hs]
   apply tsum_congr
   intro I
@@ -703,7 +718,7 @@ theorem summable_norm_idealTerm (j : ℕ) {s : ℂ} (hs : 1 < s.re) :
     (fun _ _ he => congrArg Prod.fst he)
 theorem summable_norm_intrinsic_ideal_series (j : ℕ) {s : ℂ} (hs : 1 < s.re) :
     Summable fun I : NonzeroGaussianIdeal =>
-      ‖idealCharacter j I.1 * (Nat.card (GaussianInt ⧸ I.1) : ℂ)^(-s)‖ := by
+      ‖idealCharacter j I.1 * (𝓚 (GaussianInt ⧸ I.1) : ℂ)^(-s)‖ := by
   simpa only [idealTerm,norm_generator_eq_card_quot] using summable_norm_idealTerm j hs
 end
 end A263979Hecke
@@ -717,9 +732,9 @@ noncomputable section
 private theorem latticeNorm_associated {z w : GaussianInt} (h : Associated z w) :
     latticeNorm z = latticeNorm w := by
   obtain ⟨u,rfl⟩ := h
-  rw [latticeNorm,latticeNorm,Zsqrtd.norm_mul,Int.natAbs_mul,Zsqrtd.norm_eq_one_iff.mpr u.isUnit,mul_one]
+  rw [latticeNorm,latticeNorm,Zsqrtd.norm_mul,𝓛,Zsqrtd.norm_eq_one_iff.mpr u.isUnit,mul_one]
 def intrinsicNorm : Ideal GaussianInt →*₀ ℕ where
-  toFun I := Nat.card (GaussianInt ⧸ I)
+  toFun I := 𝓚 (GaussianInt ⧸ I)
   map_zero' := by
     rw [← norm_generator_eq_card_quot,Ideal.zero_eq_bot]
     simp
@@ -735,17 +750,16 @@ def intrinsicNorm : Ideal GaussianInt →*₀ ℕ where
         (Submodule.IsPrincipal.generator I * Submodule.IsPrincipal.generator J) := by
       rw [←Ideal.span_singleton_eq_span_singleton,←Ideal.span_singleton_mul_span_singleton]
       simp
-    rw [latticeNorm_associated h,latticeNorm,Zsqrtd.norm_mul,Int.natAbs_mul]
+    rw [latticeNorm_associated h,latticeNorm,Zsqrtd.norm_mul,𝓛]
     rfl
 def idealEulerWeight (j : ℕ) (s : ℂ) : Ideal GaussianInt →*₀ ℂ where
   toFun I := idealCharacter j I * (intrinsicNorm I : ℂ)^(-s)
   map_zero' := by rw [map_zero,zero_mul]
-  map_one' := by rw [map_one,map_one,Nat.cast_one,Complex.one_cpow,one_mul]
+  map_one' := by rw [map_one,map_one,𝒽,𝕲,one_mul]
   map_mul' I J := by
-    simp only [map_mul,Nat.cast_mul]
+    simp only [map_mul,𝕙]
     rw [show (intrinsicNorm I : ℂ) * (intrinsicNorm J : ℂ) =
-      ((intrinsicNorm I:ℝ):ℂ) * ((intrinsicNorm J:ℝ):ℂ) by norm_cast,
-      Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)]
+      ((intrinsicNorm I:ℝ):ℂ) * ((intrinsicNorm J:ℝ):ℂ) by norm_cast, 𝖁 (𝒸 _) (𝒸 _)]
     push_cast
     ring
 theorem latticeL_eq_eulerWeight_tsum (j : ℕ) {s : ℂ} (hs : 1<s.re) :
@@ -753,7 +767,7 @@ theorem latticeL_eq_eulerWeight_tsum (j : ℕ) {s : ℂ} (hs : 1<s.re) :
   latticeL_eq_intrinsic_ideal_series j hs
 theorem one_lt_intrinsicNorm {I : Ideal GaussianInt} (h₀ : I ≠ 0) (h₁ : I ≠ 1) :
     1 < intrinsicNorm I := by
-  change 1 < Nat.card (GaussianInt ⧸ I)
+  change 1 < 𝓚 (GaussianInt ⧸ I)
   rw [←norm_generator_eq_card_quot]
   let z := Submodule.IsPrincipal.generator I
   have hz : z ≠ 0 := by
@@ -773,9 +787,8 @@ theorem norm_idealEulerWeight_lt_one (j : ℕ) {s : ℂ} (hs : 0<s.re) {I : Idea
     (h₀ : I ≠ 0) (h₁ : I ≠ 1) : ‖idealEulerWeight j s I‖ < 1 := by
   have hN : (1:ℝ) < intrinsicNorm I := by exact_mod_cast one_lt_intrinsicNorm h₀ h₁
   change ‖idealCharacter j I * (intrinsicNorm I:ℂ)^(-s)‖ < 1
-  rw [norm_mul,norm_idealCharacter j h₀,one_mul,←Complex.ofReal_natCast,
-    Complex.norm_cpow_eq_rpow_re_of_pos (by linarith),Complex.neg_re]
-  exact Real.rpow_lt_one_of_one_lt_of_neg hN (neg_lt_zero.mpr hs)
+  rw [norm_mul,norm_idealCharacter j h₀,one_mul,←𝒷, 𝒹 (by linarith),𝓖]
+  exact 𝓘 hN (neg_lt_zero.mpr hs)
 end
 end A263979Hecke
 end
@@ -788,19 +801,18 @@ open scoped Real
 noncomputable section
 def thetaLine (t b : ℂ) : ℂ := jacobiTheta₂ (-I*b) (I*t)
 def thetaGenerator (t b : ℂ) : ℂ := thetaLine t b * thetaLine t (I*b)
-def thetaGeneratorTerm (t b : ℂ) (v : ℤ×ℤ) : ℂ :=
-  Complex.exp (-(Real.pi:ℂ)*t*((v.1:ℂ)^2+(v.2:ℂ)^2) +
+def thetaGeneratorTerm (t b : ℂ) (v : ℤ×ℤ) : ℂ := 𝒡 (-(Real.pi:ℂ)*t*((v.1:ℂ)^2+(v.2:ℂ)^2) +
     2*(Real.pi:ℂ)*b*((v.1:ℂ)+I*(v.2:ℂ)))
 private def lineTerm (t b : ℂ) (n : ℤ) : ℂ := jacobiTheta₂_term n (-I*b) (I*t)
 private theorem term_factors (t b : ℂ) (v : ℤ×ℤ) :
     thetaGeneratorTerm t b v = lineTerm t b v.1 * lineTerm t (I*b) v.2 := by
   unfold thetaGeneratorTerm lineTerm jacobiTheta₂_term
-  rw [← Complex.exp_add]
+  rw [← 𝓶]
   congr 1
   ring_nf
-  simp [Complex.I_sq]
+  simp [𝓱]
   ring
-private theorem im_I_mul (t : ℂ) : (I*t).im = t.re := by simp [Complex.mul_im]
+private theorem im_I_mul (t : ℂ) : (I*t).im = t.re := by simp [𝖀]
 private theorem line_abs (t b : ℂ) (ht : 0 < t.re) :
     Summable fun n => ‖lineTerm t b n‖ :=
   ((summable_jacobiTheta₂_term_iff _ _).mpr (by rwa [im_I_mul])).norm
@@ -809,34 +821,34 @@ theorem thetaGenerator_tsum (t b : ℂ) (ht : 0 < t.re) :
   simpa only [thetaGenerator,thetaLine,jacobiTheta₂,lineTerm,term_factors] using
     tsum_mul_tsum_of_summable_norm (line_abs t b ht) (line_abs t (I*b) ht)
 theorem thetaLine_inversion (t b : ℂ) :
-    thetaLine t b = 1/t^(1/2:ℂ)*Complex.exp ((Real.pi:ℂ)*b^2/t) *
+    thetaLine t b = 1/t^(1/2:ℂ)*𝒡 ((Real.pi:ℂ)*b^2/t) *
       thetaLine t⁻¹ (-I*b/t) := by
   rw [thetaLine,jacobiTheta₂_functional_equation]
   unfold thetaLine
   have hden : -I*(I*t) = t := by rw [←mul_assoc]; simp
   have hquad : -(Real.pi:ℂ)*I*(-I*b)^2/(I*t) = (Real.pi:ℂ)*b^2/t := by
-    simp [div_eq_mul_inv,mul_pow,Complex.I_sq,Complex.inv_I]
+    simp [div_eq_mul_inv,mul_pow,𝓱,𝔓]
     ring_nf
     simp
   have hlin : -I*b/(I*t) = -I*(-I*b/t) := by
-    simp [div_eq_mul_inv,Complex.inv_I]
+    simp [div_eq_mul_inv,𝔓]
     ring
-  have htime : -1/(I*t) = I*t⁻¹ := by simp [div_eq_mul_inv,Complex.inv_I,mul_comm]
+  have htime : -1/(I*t) = I*t⁻¹ := by simp [div_eq_mul_inv,𝔓,mul_comm]
   rw [hden,hquad,hlin,htime]
 theorem thetaGenerator_inversion (t b : ℂ) (ht : 0 < t.re) :
     thetaGenerator t b = t⁻¹ * thetaGenerator t⁻¹ (-I*b/t) := by
   have h₀ : t ≠ 0 := by rintro rfl; simp at ht
-  have hs : (t^(1/2:ℂ))^2=t := by rw [← Complex.cpow_mul_nat]; norm_num
+  have hs : (t^(1/2:ℂ))^2=t := by rw [← 𝖎]; norm_num
   have hnorm : (1/t^(1/2:ℂ))*(1/t^(1/2:ℂ))=t⁻¹ := by
     rw [←sq,div_pow,hs,one_pow,one_div]
-  have he : Complex.exp ((Real.pi:ℂ)*b^2/t)*Complex.exp ((Real.pi:ℂ)*(I*b)^2/t)=1 := by
-    rw [← Complex.exp_add,mul_pow,Complex.I_sq]
-    convert Complex.exp_zero using 2
+  have he : 𝒡 ((Real.pi:ℂ)*b^2/t)*𝒡 ((Real.pi:ℂ)*(I*b)^2/t)=1 := by
+    rw [← 𝓶,mul_pow,𝓱]
+    convert 𝖄 using 2
     ring
   have harg : -I * (I*b) / t = I * (-I*b/t) := by ring
   calc thetaGenerator t b = _ := congrArg₂ (· * ·) (thetaLine_inversion t b) (thetaLine_inversion t (I*b))
        _ = ((1/t^(1/2:ℂ))*(1/t^(1/2:ℂ))) *
-            (Complex.exp ((Real.pi:ℂ)*b^2/t)*Complex.exp ((Real.pi:ℂ)*(I*b)^2/t)) *
+            (𝒡 ((Real.pi:ℂ)*b^2/t)*𝒡 ((Real.pi:ℂ)*(I*b)^2/t)) *
             thetaGenerator t⁻¹ (-I*b/t) := by rw [harg]; unfold thetaGenerator; ring
        _ = _ := by rw [hnorm,he,mul_one]
 theorem differentiable_thetaGenerator (t : ℂ) (ht : 0 < t.re) :
@@ -849,7 +861,7 @@ theorem thetaGenerator_derivative_inversion (t : ℂ) (ht : 0 < t.re) (k : ℕ) 
     iteratedDeriv k (thetaGenerator t) 0 =
       t⁻¹ * (-I/t)^k * iteratedDeriv k (thetaGenerator t⁻¹) 0 := by
   have h₀ : t ≠ 0 := by rintro rfl; simp at ht
-  have hti : 0 < t⁻¹.re := by rw [Complex.inv_re]; exact div_pos ht (Complex.normSq_pos.mpr h₀)
+  have hti : 0 < t⁻¹.re := by rw [𝔎]; exact div_pos ht (𝔰.mpr h₀)
   have e : thetaGenerator t = fun b => t⁻¹ * thetaGenerator t⁻¹ ((-I/t)*b) :=
     funext fun b => by simpa only [div_mul_eq_mul_div] using thetaGenerator_inversion t b ht
   rw [e,iteratedDeriv_const_mul_field,
@@ -858,12 +870,12 @@ theorem thetaGenerator_derivative_inversion (t : ℂ) (ht : 0 < t.re) (k : ℕ) 
 private theorem theta_uniform_on_ball (t : ℂ) (ht : 0<t.re) :
     HasSumUniformlyOn (fun v b => thetaGeneratorTerm t b v) (thetaGenerator t)
       (Metric.ball 0 1) := by
-  let u (n : ℤ) := Real.exp (-Real.pi * (t.re * (n:ℝ)^2 - 2*1*|(n:ℝ)|))
+  let u (n : ℤ) := 𝒞 (-Real.pi * (t.re * (n:ℝ)^2 - 2*1*|(n:ℝ)|))
   have hu : Summable u := by
     simpa [u] using summable_pow_mul_jacobiTheta₂_term_bound 1 ht 0
-  have hsum := hu.mul_of_nonneg hu (fun n => (Real.exp_pos _).le) (fun n => (Real.exp_pos _).le)
+  have hsum := hu.mul_of_nonneg hu (fun n => (𝓃 _).le) (fun n => (𝓃 _).le)
   have hline (b : ℂ) (hb : ‖b‖ ≤ 1) (n : ℤ) : ‖lineTerm t b n‖ ≤ u n := by
-    have hh : |(-I*b).im| ≤ 1 := (Complex.abs_im_le_norm _).trans (by simpa using hb)
+    have hh : |(-I*b).im| ≤ 1 := (𝖖 _).trans (by simpa using hb)
     simpa only [lineTerm,u,Int.cast_abs] using norm_jacobiTheta₂_term_le ht hh
       (show t.re ≤ (I*t).im by rw [im_I_mul]) n
   apply HasSumUniformlyOn.congr_right (g := fun b => ∑' v, thetaGeneratorTerm t b v)
@@ -872,7 +884,7 @@ private theorem theta_uniform_on_ball (t : ℂ) (ht : 0<t.re) :
     have hb' : ‖b‖ ≤ 1 := by simpa [Metric.mem_ball] using (le_of_lt hb : dist b 0 ≤ 1)
     rw [term_factors,norm_mul]
     exact mul_le_mul (hline b hb' v.1) (hline (I*b) (by simpa using hb') v.2) (norm_nonneg _)
-      (Real.exp_pos _).le
+      (𝓃 _).le
   · exact fun b _ => (thetaGenerator_tsum t b ht).symm
 private theorem locally_sum_derivatives {ι : Type*} {f : ι → ℂ → ℂ} {g : ℂ → ℂ}
     {U : Set ℂ} (hU : IsOpen U) (h : HasSumLocallyUniformlyOn f g U)
@@ -884,7 +896,7 @@ private theorem locally_sum_derivatives {ι : Type*} {f : ι → ℂ → ℂ} {g
     have hd (i : ι) : Differentiable ℂ (iteratedDeriv k (f i)) :=
       ContDiff.differentiable_iteratedDeriv k ((hf i).contDiff (n := ⊤)) (by simp)
     have hs := (hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn.mp ih).deriv
-      (Filter.Eventually.of_forall fun S => (Differentiable.fun_sum (fun i _ => hd i)).differentiableOn) hU
+      (𝒥 fun S => (Differentiable.fun_sum (fun i _ => hd i)).differentiableOn) hU
     apply hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn.mpr
     simp only [iteratedDeriv_succ]
     convert! hs using 1
@@ -893,10 +905,10 @@ private theorem locally_sum_derivatives {ι : Type*} {f : ι → ℂ → ℂ} {g
 private def frequency (v : ℤ×ℤ) : ℂ := 2*(Real.pi:ℂ)*((v.1:ℂ)+I*(v.2:ℂ))
 private theorem theta_term_exp (t : ℂ) (v : ℤ×ℤ) :
     (fun b => thetaGeneratorTerm t b v) =
-      fun b => thetaGeneratorTerm t 0 v * Complex.exp (frequency v*b) := by
+      fun b => thetaGeneratorTerm t 0 v * 𝒡 (frequency v*b) := by
   funext b
   unfold thetaGeneratorTerm frequency
-  rw [← Complex.exp_add]
+  rw [← 𝓶]
   congr 1
   ring
 theorem thetaGenerator_coefficient (t : ℂ) (ht : 0<t.re) (k : ℕ) :
@@ -922,7 +934,7 @@ theorem harmonicTheta_hasSum (t : ℂ) (ht : 0 < t.re) (k : ℕ) :
     HasSum (fun v : ℤ×ℤ => ((v.1:ℂ)+I*(v.2:ℂ))^k * thetaGeneratorTerm t 0 v)
       (harmonicTheta k t) := by
   have hp : ((2*(Real.pi:ℂ))^k) ≠ 0 := pow_ne_zero _ (mul_ne_zero (by norm_num)
-    (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+    (𝒺.mpr 𝓂))
   have h := (thetaGenerator_coefficient t ht k).mul_left ((2*(Real.pi:ℂ))^k)⁻¹
   have hprod (w : ℂ) : (2*(Real.pi:ℂ)*w)^k = (2*(Real.pi:ℂ))^k*w^k := mul_pow _ _ _
   simpa only [derivative_eq_harmonicTheta t ht,hprod,←mul_assoc,inv_mul_cancel₀ hp,one_mul]
@@ -933,13 +945,13 @@ theorem harmonicTheta_abs (t : ℂ) (ht : 0 < t.re) (k : ℕ) :
 theorem harmonicTheta_inversion (j : ℕ) (t : ℂ) (ht : 0<t.re) :
     harmonicTheta (4*j) t = (t⁻¹)^(4*j+1) * harmonicTheta (4*j) t⁻¹ := by
   have hz : t ≠ 0 := by rintro rfl; simp at ht
-  have hti : 0<t⁻¹.re := by rw [Complex.inv_re]; exact div_pos ht (Complex.normSq_pos.mpr hz)
+  have hti : 0<t⁻¹.re := by rw [𝔎]; exact div_pos ht (𝔰.mpr hz)
   have hp : ((2*(Real.pi:ℂ))^(4*j)) ≠ 0 := by exact pow_ne_zero _ (mul_ne_zero (by norm_num)
-    (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+    (𝒺.mpr 𝓂))
   apply mul_left_cancel₀ hp
   have h := thetaGenerator_derivative_inversion t ht (4*j)
   rw [derivative_eq_harmonicTheta t ht,derivative_eq_harmonicTheta t⁻¹ hti] at h
-  have hfour : (-I)^4 = 1 := by rw [show 4=2*2 by decide,pow_mul,neg_sq,Complex.I_sq]; norm_num
+  have hfour : (-I)^4 = 1 := by rw [show 4=2*2 by decide,pow_mul,neg_sq,𝓱]; norm_num
   have hi : (-I)^(4*j) = 1 := by rw [pow_mul,hfour,one_pow]
   rw [h,div_eq_mul_inv,mul_pow,hi,one_mul,pow_succ]
   ring
@@ -960,7 +972,7 @@ theorem latticeNorm_real (z : GaussianInt) :
   ring
 theorem latticeNorm_complex (z : GaussianInt) :
     (latticeNorm z : ℂ) = (z:ℂ)*conj (z:ℂ) := by
-  rw [Complex.mul_conj,latticeNorm,GaussianInt.natCast_natAbs_norm,GaussianInt.intCast_complex_norm]
+  rw [𝔊,latticeNorm,GaussianInt.natCast_natAbs_norm,GaussianInt.intCast_complex_norm]
 theorem gaussian_coordinate (z : GaussianInt) :
     (z:ℂ) = (z.re:ℂ) + I * (z.im:ℂ) := by
   rw [GaussianInt.toComplex_def']
@@ -978,20 +990,18 @@ theorem weighted_term_eq_latticeTerm (j : ℕ) (hj : 0<j) (z : GaussianInt) (s :
   · subst z
     simp [show 4*j ≠ 0 by omega]
   have hn : (latticeNorm z:ℂ) ≠ 0 := by exact_mod_cast (latticeNorm_pos hz).ne'
-  rw [harmonic_power_eq j hz,latticeTerm,Complex.cpow_add _ _ hn,Complex.cpow_natCast,
-    Complex.cpow_neg]
+  rw [harmonic_power_eq j hz,latticeTerm,𝔺 _ _ hn,𝔡, 𝓬]
   field_simp
 private theorem theta_hasSum_gaussian (j : ℕ) (t : ℝ) (ht : 0<t) :
     HasSum (fun z : GaussianInt => (z:ℂ)^(4*j) *
-      (Real.exp (-Real.pi*(latticeNorm z:ℝ)*t):ℂ)) (harmonicTheta (4*j) (t:ℂ)) := by
+      (𝒞 (-Real.pi*(latticeNorm z:ℝ)*t):ℂ)) (harmonicTheta (4*j) (t:ℂ)) := by
   apply latticeEquiv.hasSum_iff.mp
   apply (harmonicTheta_hasSum (t:ℂ) ht (4*j)).congr_fun
   intro v
-  simp only [Function.comp_apply]
+  simp only [𝕪]
   rw [gaussian_coordinate,latticeNorm_real]
   simp only [latticeEquiv,Equiv.coe_fn_mk,thetaGeneratorTerm,mul_zero,zero_mul,
-    add_zero,Complex.ofReal_exp,Complex.ofReal_mul,Complex.ofReal_neg,Complex.ofReal_add,
-    Complex.ofReal_pow,Complex.ofReal_intCast]
+    add_zero,𝔯,𝔃,𝔂,𝔄, 𝓣,𝕵]
   congr 2
   ring
 theorem mellin_harmonicTheta (j : ℕ) (hj : 0<j) {s : ℂ} (hs : 1<s.re) :
@@ -1010,8 +1020,7 @@ theorem mellin_harmonicTheta (j : ℕ) (hj : 0<j) {s : ℂ} (hs : 1<s.re) :
     by_cases hz : z=0
     · subst z
       simp [show 4*j ≠ 0 by omega]
-    rw [←weighted_term_eq_latticeTerm j hj,norm_div,← Complex.ofReal_natCast,
-      Complex.norm_cpow_eq_rpow_re_of_pos (by exact_mod_cast latticeNorm_pos hz)]
+    rw [←weighted_term_eq_latticeTerm j hj,norm_div,← 𝒷, 𝒹 (by exact_mod_cast latticeNorm_pos hz)]
   have h := hasSum_mellin_pi_mul hq hw (fun t ht => theta_hasSum_gaussian j t ht) habs
   rw [← h.tsum_eq,latticeL]
   have ee (z : GaussianInt) : (Real.pi:ℂ)^(-w) * Gamma w * (z:ℂ)^(4*j) /
@@ -1019,7 +1028,7 @@ theorem mellin_harmonicTheta (j : ℕ) (hj : 0<j) {s : ℂ} (hs : 1<s.re) :
     rw [← weighted_term_eq_latticeTerm j hj]
     change _ = _ * (_ / (latticeNorm z:ℂ)^w)
     ring
-  simp only [← Complex.ofReal_natCast] at ee
+  simp only [← 𝒷] at ee
   simp_rw [ee]
   rw [tsum_mul_left]
   dsimp only [w]
@@ -1038,20 +1047,19 @@ private def weightedTerm (k : ℕ) (v : ℤ×ℤ) (t : ℝ) : ℂ :=
   ((v.1:ℂ) + I*(v.2:ℂ))^k * thetaGeneratorTerm (t:ℂ) 0 v
 private def radiusSq (v : ℤ×ℤ) : ℝ := (v.1:ℝ)^2+(v.2:ℝ)^2
 private theorem norm_weightedTerm (k : ℕ) (v : ℤ×ℤ) (t : ℝ) :
-    ‖weightedTerm k v t‖ = ‖((v.1:ℂ)+I*(v.2:ℂ))^k‖*Real.exp (-Real.pi*t*radiusSq v) := by
-  have e : thetaGeneratorTerm (t:ℂ) 0 v = (Real.exp (-Real.pi*t*radiusSq v):ℂ) := by
-    simp [thetaGeneratorTerm, radiusSq, Complex.ofReal_exp, Complex.ofReal_mul, Complex.ofReal_add,
-      Complex.ofReal_neg, Complex.ofReal_pow]
-  rw [weightedTerm, norm_mul, e, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    ‖weightedTerm k v t‖ = ‖((v.1:ℂ)+I*(v.2:ℂ))^k‖*𝒞 (-Real.pi*t*radiusSq v) := by
+  have e : thetaGeneratorTerm (t:ℂ) 0 v = (𝒞 (-Real.pi*t*radiusSq v):ℂ) := by
+    simp [thetaGeneratorTerm, radiusSq, 𝔯, 𝔃, 𝔄, 𝔂, 𝓣]
+  rw [weightedTerm, norm_mul, e, 𝔶, 𝓏, abs_of_pos (𝓃 _)]
 private theorem sum_weighted (k : ℕ) (t : ℝ) (ht : 0 < t) :
     Summable fun v => ‖weightedTerm k v t‖ := harmonicTheta_abs (t:ℂ) ht k
 def harmonicThetaMass (k : ℕ) : ℝ := ∑' v : ℤ×ℤ, ‖weightedTerm k v 1‖
 theorem harmonicTheta_decay (k : ℕ) (hk : 0 < k) (t : ℝ) (ht : 1 ≤ t) :
-    ‖harmonicTheta k (t:ℂ)‖ ≤ harmonicThetaMass k*Real.exp (-Real.pi*(t-1)) := by
+    ‖harmonicTheta k (t:ℂ)‖ ≤ harmonicThetaMass k*𝒞 (-Real.pi*(t-1)) := by
   have hsum := sum_weighted k t (by linarith)
   have hbase := sum_weighted k 1 (by norm_num)
   have hmajor (v : ℤ×ℤ) :
-      ‖weightedTerm k v t‖ ≤ ‖weightedTerm k v 1‖ * Real.exp (-Real.pi*(t-1)) := by
+      ‖weightedTerm k v t‖ ≤ ‖weightedTerm k v 1‖ * 𝒞 (-Real.pi*(t-1)) := by
     by_cases hv : v.1 = 0 ∧ v.2 = 0
     · simp [weightedTerm,hv.1,hv.2,zero_pow hk.ne']
     have hp : (0:ℤ) < v.1^2+v.2^2 := by
@@ -1062,21 +1070,21 @@ theorem harmonicTheta_decay (k : ℕ) (hk : 0 < k) (t : ℝ) (ht : 1 ≤ t) :
     have hr : 1 ≤ radiusSq v := by
       dsimp [radiusSq]
       exact_mod_cast (show (1:ℤ)≤v.1^2+v.2^2 by omega)
-    rw [norm_weightedTerm,norm_weightedTerm,mul_one,mul_assoc (‖_‖:ℝ) (Real.exp _) (Real.exp _),←Real.exp_add]
+    rw [norm_weightedTerm,norm_weightedTerm,mul_one,mul_assoc (‖_‖:ℝ) (𝒞 _) (𝒞 _),←𝓙]
     apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
-    apply Real.exp_le_exp.mpr
-    nlinarith only [mul_nonneg (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr ht)) (sub_nonneg.mpr hr)]
+    apply 𝒱.mpr
+    nlinarith only [mul_nonneg (mul_nonneg 𝓜.le (sub_nonneg.mpr ht)) (sub_nonneg.mpr hr)]
   calc
     ‖harmonicTheta k (t:ℂ)‖ ≤ ∑' v, ‖weightedTerm k v t‖ := norm_tsum_le_tsum_norm hsum
-    _ ≤ ∑' v, ‖weightedTerm k v 1‖ * Real.exp (-Real.pi*(t-1)) :=
+    _ ≤ ∑' v, ‖weightedTerm k v 1‖ * 𝒞 (-Real.pi*(t-1)) :=
       hsum.tsum_le_tsum hmajor (hbase.mul_right _)
     _ = _ := tsum_mul_right
 theorem harmonicTheta_isBigO_rpow (k : ℕ) (hk : 0 < k) (r : ℝ) :
     (fun t : ℝ => harmonicTheta k (t:ℂ)) =O[atTop] (fun t : ℝ => t^r) := by
-  apply IsBigO.trans _ (isLittleO_exp_neg_mul_rpow_atTop Real.pi_pos r).isBigO
-  apply IsBigO.of_bound (harmonicThetaMass k * Real.exp Real.pi)
+  apply IsBigO.trans _ (isLittleO_exp_neg_mul_rpow_atTop 𝓜 r).isBigO
+  apply IsBigO.of_bound (harmonicThetaMass k * 𝒞 Real.pi)
   filter_upwards [eventually_ge_atTop (1:ℝ)] with t ht
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _),mul_assoc,←Real.exp_add]
+  rw [𝓏, abs_of_pos (𝓃 _),mul_assoc,←𝓙]
   convert harmonicTheta_decay k hk t ht using 2
   ring_nf
 private theorem harmonicTheta_continuousOn_Ici (k : ℕ) (a : ℝ) (ha : 0 < a) :
@@ -1090,10 +1098,10 @@ private theorem harmonicTheta_continuousOn_Ici (k : ℕ) (a : ℝ) (ha : 0 < a) 
   · intro v t ht
     rw [norm_weightedTerm,norm_weightedTerm]
     apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
-    apply Real.exp_le_exp.mpr
+    apply 𝒱.mpr
     have hR : 0 ≤ radiusSq v := by unfold radiusSq; positivity
     have hta : 0 ≤ t-a := sub_nonneg.mpr ht
-    nlinarith only [mul_nonneg (mul_nonneg Real.pi_pos.le hta) hR]
+    nlinarith only [mul_nonneg (mul_nonneg 𝓜.le hta) hR]
 theorem harmonicTheta_continuousOn (k : ℕ) :
     ContinuousOn (fun t : ℝ => harmonicTheta k (t:ℂ)) (Set.Ioi 0) := by
   intro t ht
@@ -1129,8 +1137,8 @@ private def gaussianFEPair (j : ℕ) (hj : 0<j) : WeakFEPair ℂ where
   hk := by positivity
   hε := one_ne_zero
   h_feq x hx := by
-    have hxi : 0 < ((x:ℂ)⁻¹).re := by rw [← Complex.ofReal_inv,Complex.ofReal_re]; exact inv_pos.mpr hx
-    simpa only [one_div,Real.rpow_natCast,Complex.ofReal_pow,Complex.ofReal_inv,inv_inv,
+    have hxi : 0 < ((x:ℂ)⁻¹).re := by rw [← 𝓦,𝓌]; exact inv_pos.mpr hx
+    simpa only [one_div,𝒴,𝓣,𝓦,inv_inv,
       one_mul,smul_eq_mul] using harmonicTheta_inversion j ((x:ℂ)⁻¹) hxi
   hf_top r := by simpa using harmonicTheta_isBigO_rpow (4*j) (by omega) r
   hg_top r := by simpa using harmonicTheta_isBigO_rpow (4*j) (by omega) r
@@ -1139,8 +1147,8 @@ private theorem gaussianFEPair_strong (j : ℕ) (hj : 0<j) : IsStrongFEPair (gau
 theorem completedGaussian_eq (j : ℕ) (hj : 0<j) {s : ℂ} (hs : 1<s.re) :
     completedGaussian j s = (Real.pi:ℂ)^(-s)*Gamma (s+(2*j:ℕ))*latticeL j s := by
   rw [completedGaussian,mellin_harmonicTheta j hj hs]
-  have hp : (Real.pi:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  rw [neg_add,Complex.cpow_add _ _ hp,Complex.cpow_neg _ ((2*j:ℕ):ℂ),Complex.cpow_natCast]
+  have hp : (Real.pi:ℂ) ≠ 0 := 𝒺.mpr 𝓂
+  rw [neg_add,𝔺 _ _ hp,𝓬 _ ((2*j:ℕ):ℂ),𝔡]
   field_simp
 theorem differentiable_completedGaussian (j : ℕ) (hj : 0<j) :
     Differentiable ℂ (completedGaussian j) := by
@@ -1151,11 +1159,11 @@ theorem differentiable_completedGaussian (j : ℕ) (hj : 0<j) :
 theorem harmonicTheta_conj (k : ℕ) (t : ℝ) :
     conj (harmonicTheta k (t:ℂ)) = harmonicTheta k (t:ℂ) := by
   let e : (ℤ×ℤ) ≃ (ℤ×ℤ) := Equiv.prodCongr (Equiv.refl ℤ) (Equiv.neg ℤ)
-  rw [harmonicTheta,Complex.conj_tsum]
+  rw [harmonicTheta,𝖐]
   conv_rhs => rw [← e.tsum_eq]
   apply tsum_congr
   intro v
-  simp [thetaGeneratorTerm,e,← Complex.exp_conj,Complex.conj_I]
+  simp [thetaGeneratorTerm,e,← 𝖆,𝖓]
 end
 end A263979Hecke
 end
@@ -1173,11 +1181,11 @@ abbrev Primes (M : Type*) [CommMonoidWithZero M] := {p : M // Prime p}
 private def coprimeTo (S : Finset (Primes M)) (x : Nonzero M) :=
   ∀ p∈S, ¬p.1 ∣ x.1
 private def sieve (W : M →*₀ ℂ) (S : Finset (Primes M)) (x : Nonzero M) : ℂ :=
-  (Set.indicator {x | coprimeTo S x} (fun x : Nonzero M => W x.1)) x
+  (𝓑 {x | coprimeTo S x} (fun x : Nonzero M => W x.1)) x
 private theorem sieve_norm_le (W : M →*₀ ℂ) (S : Finset (Primes M)) (x : Nonzero M) :
     ‖sieve W S x‖ ≤ ‖W x.1‖ := by
   classical
-  by_cases h : coprimeTo S x <;> simp [sieve,Set.indicator,h]
+  by_cases h : coprimeTo S x <;> simp [sieve,𝓑,h]
 variable [UniqueFactorizationMonoid M] [Nontrivial M]
 private def multiplesEquiv (p : Primes M) :
     Nonzero M ≃ {x : Nonzero M // p.1 ∣ x.1} :=
@@ -1206,18 +1214,18 @@ private theorem prime_sieve_mul (W : M →*₀ ℂ) (S : Finset (Primes M)) (p :
       · exact h q hq hqx
   by_cases hx : coprimeTo S x
   · have hh := he.mpr hx
-    simp only [sieve,Set.indicator,Set.mem_ofPred_eq,if_pos hx,if_pos hh]
+    simp only [sieve,𝓑,𝓭,if_pos hx,if_pos hh]
     change W (p.1*x.1) = W p.1 * W x.1
     exact W.map_mul p.1 x.1
   · have hh := mt he.mp hx
-    simp [sieve,Set.indicator,hx,hh]
+    simp [sieve,𝓑,hx,hh]
 omit [Nontrivial M] in
 omit [Nontrivial M] in
 private theorem finite_sieve (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero M => ‖W x.1‖)
     (S : Finset (Primes M)) :
     (∏ p ∈ S, (1-W p.1)) * (∑' x : Nonzero M, W x.1) = ∑' x, sieve W S x := by
   classical
-  induction S using Finset.induction with
+  induction S using ć with
   | empty =>
     simp [sieve,coprimeTo]
   | insert p S hp ih =>
@@ -1233,10 +1241,10 @@ private theorem finite_sieve (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero 
       have he : coprimeTo (insert p S) x ↔ ¬ p.1 ∣ x.1 ∧ coprimeTo S x := by
         simp [coprimeTo]
       by_cases hd : p.1 ∣ x.1 <;> by_cases hx : coprimeTo S x <;>
-        simp [sieve,Set.indicator,D,he,hd,hx]
+        simp [sieve,𝓑,D,he,hd,hx]
     have hparts := hs.tsum_subtype_add_tsum_subtype_compl D
     rw [hdiv,hrest] at hparts
-    rw [Finset.prod_insert hp,mul_assoc,ih]
+    rw [𝔆 hp,mul_assoc,ih]
     linear_combination -hparts
 private def oneIndex : Nonzero M := ⟨1,one_ne_zero⟩
 private theorem coprime_sum_limit (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero M => ‖W x.1‖) :
@@ -1252,7 +1260,7 @@ private theorem coprime_sum_limit (W : M →*₀ ℂ) (hW : Summable fun x : Non
   · subst x
     filter_upwards with S
     have hc : coprimeTo S (oneIndex : Nonzero M) := fun p _ hh => p.2.not_isUnit (isUnit_of_dvd_one hh)
-    simp only [sieve,Set.indicator,Set.mem_ofPred_eq,if_pos hc,g,if_pos rfl]
+    simp only [sieve,𝓑,𝓭,if_pos hc,g,if_pos rfl]
     exact (map_one W).symm
   · have hnu : ¬IsUnit x.1 := by
       intro hu
@@ -1263,7 +1271,7 @@ private theorem coprime_sum_limit (W : M →*₀ ℂ) (hW : Summable fun x : Non
     let P : Primes M := ⟨p,UniqueFactorizationMonoid.irreducible_iff_prime.mp hp⟩
     filter_upwards [eventually_finset_mem_atTop P] with S hPS
     have hc : ¬coprimeTo S x := fun hh => hh P hPS hd
-    simp [sieve,Set.indicator,hc,g,h]
+    simp [sieve,𝓑,hc,g,h]
 theorem tsum_ne_zero (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero M => ‖W x.1‖) :
     (∑' x : Nonzero M, W x.1) ≠ 0 := by
   classical
@@ -1285,7 +1293,7 @@ theorem hasProd (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero M => ‖W x.1
     simpa only [mul_div_cancel_right₀ _ hL,one_div] using hd
   have hInv := ht.inv₀ (inv_ne_zero hL)
   change Tendsto (fun S : Finset (Primes M) => ∏ p ∈ S, (1-W p.1)⁻¹) atTop (𝓝 L)
-  simpa only [inv_inv,Finset.prod_inv_distrib] using hInv
+  simpa only [inv_inv,𝓰] using hInv
 end EulerSieve
 theorem gaussianIdealEulerProduct (j : ℕ) {s : ℂ} (hs : 1<s.re) :
     HasProd (fun P : EulerSieve.Primes (Ideal GaussianInt) => (1-idealEulerWeight j s P.1)⁻¹)
@@ -1313,12 +1321,10 @@ private def denFactor (j : ℕ) (P : GaussianPrimeIdeal) (s : ℂ) :=
 private theorem prime_weight_norm (j : ℕ) (P : GaussianPrimeIdeal) (s : ℂ) :
     ‖idealEulerWeight j s P.1‖ = (intrinsicNorm P.1:ℝ)^(-s.re) := by
   change ‖idealCharacter j P.1 * (intrinsicNorm P.1:ℂ)^(-s)‖=_
-  rw [norm_mul,norm_idealCharacter j P.2.ne_zero,one_mul,←Complex.ofReal_natCast,
-    Complex.norm_cpow_eq_rpow_re_of_pos (by exact_mod_cast (lt_trans Nat.zero_lt_one (primeNorm_gt P))),
-    Complex.neg_re]
+  rw [norm_mul,norm_idealCharacter j P.2.ne_zero,one_mul,←𝒷, 𝒹 (by exact_mod_cast (lt_trans 𝔒 (primeNorm_gt P))), 𝓖]
 private theorem prime_weight_differentiable (j : ℕ) (P : GaussianPrimeIdeal) :
     Differentiable ℂ (fun s => idealEulerWeight j s P.1) := by
-  have hn : (intrinsicNorm P.1:ℂ) ≠ 0 := by exact_mod_cast (lt_trans Nat.zero_lt_one (primeNorm_gt P)).ne'
+  have hn : (intrinsicNorm P.1:ℂ) ≠ 0 := by exact_mod_cast (lt_trans 𝔒 (primeNorm_gt P)).ne'
   exact (differentiable_const _).mul (differentiable_id.neg.const_cpow (Or.inl hn))
 private theorem denFactor_ne_zero (j : ℕ) (P : GaussianPrimeIdeal) {s : ℂ} (hs : 0<s.re) :
     denFactor j P s ≠ 0 := by
@@ -1331,7 +1337,7 @@ theorem hasProdLocallyUniformlyOn_reciprocal (j : ℕ) {σ : ℝ} (hσ : 1<σ) :
     HasProdLocallyUniformlyOn (fun P : GaussianPrimeIdeal => denFactor j P) (fun s => (latticeL j s)⁻¹)
       {s : ℂ | σ < s.re} := by
   let U : Set ℂ := {s | σ < s.re}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have hU : IsOpen U := isOpen_lt continuous_const 𝒰
   let bound (P : GaussianPrimeIdeal) := ‖idealEulerWeight j (σ:ℂ) P.1‖
   have hum : Summable bound := by
     let i (P : GaussianPrimeIdeal) : NonzeroGaussianIdeal := ⟨P.1,P.2.ne_zero⟩
@@ -1339,8 +1345,8 @@ theorem hasProdLocallyUniformlyOn_reciprocal (j : ℕ) {σ : ℝ} (hσ : 1<σ) :
       (i := i) (fun _ _ e => Subtype.ext (congrArg (fun I : NonzeroGaussianIdeal => I.1) e))
   have hbound (P : GaussianPrimeIdeal) (w : ℂ) (hw : w∈U) : ‖-(idealEulerWeight j w P.1)‖ ≤ bound P := by
     change ‖-(idealEulerWeight j w P.1)‖ ≤ ‖idealEulerWeight j (σ:ℂ) P.1‖
-    rw [norm_neg,prime_weight_norm,prime_weight_norm,Complex.ofReal_re]
-    apply Real.rpow_le_rpow_of_exponent_le
+    rw [norm_neg,prime_weight_norm,prime_weight_norm,𝓌]
+    apply 𝒵
     · exact_mod_cast (primeNorm_gt P).le
     · exact neg_le_neg (le_of_lt hw)
   have h := Summable.hasProdLocallyUniformlyOn_one_add (ι := GaussianPrimeIdeal) (f := fun (P : GaussianPrimeIdeal) (s : ℂ) => -(idealEulerWeight j s P.1))
@@ -1358,40 +1364,39 @@ theorem hasProdLocallyUniformlyOn_reciprocal (j : ℕ) {σ : ℝ} (hσ : 1<σ) :
   have hprod := (gaussianIdealEulerProduct j hw').inv₀ (latticeL_ne_zero j hw')
   simpa only [inv_inv,denFactor] using hprod.tprod_eq
 private theorem denFactor_logDeriv (j : ℕ) (P : GaussianPrimeIdeal) {s : ℂ} :
-    logDeriv (denFactor j P) s = Complex.log (intrinsicNorm P.1) * idealEulerWeight j s P.1 /
+    logDeriv (denFactor j P) s = 𝒦 (intrinsicNorm P.1) * idealEulerWeight j s P.1 /
       (1-idealEulerWeight j s P.1) := by
-  have hn : (intrinsicNorm P.1:ℂ) ≠ 0 := by exact_mod_cast (lt_trans Nat.zero_lt_one (primeNorm_gt P)).ne'
+  have hn : (intrinsicNorm P.1:ℂ) ≠ 0 := by exact_mod_cast (lt_trans 𝔒 (primeNorm_gt P)).ne'
   have h := (hasDerivAt_const s (1:ℂ)).sub
     (((hasDerivAt_id s).neg.const_cpow (Or.inl hn)).const_mul (idealCharacter j P.1))
   rw [logDeriv_apply]
-  change HasDerivAt (denFactor j P) (0-idealCharacter j P.1*((intrinsicNorm P.1:ℂ)^(-s)*
-    Complex.log (intrinsicNorm P.1)*(-1))) s at h
+  change HasDerivAt (denFactor j P) (0-idealCharacter j P.1*((intrinsicNorm P.1:ℂ)^(-s)* 𝒦 (intrinsicNorm P.1)*(-1))) s at h
   rw [h.deriv]
-  change _ = Complex.log _ * (idealCharacter j P.1*(intrinsicNorm P.1:ℂ)^(-s)) / _
+  change _ = 𝒦 _ * (idealCharacter j P.1*(intrinsicNorm P.1:ℂ)^(-s)) / _
   unfold denFactor
   ring
 theorem hasSum_primeIdeal_logDeriv (j : ℕ) {s : ℂ} (hs : 1<s.re) :
-    HasSum (fun P : GaussianPrimeIdeal => Complex.log (intrinsicNorm P.1) *
+    HasSum (fun P : GaussianPrimeIdeal => 𝒦 (intrinsicNorm P.1) *
       idealEulerWeight j s P.1 / (1-idealEulerWeight j s P.1)) (-logDeriv (latticeL j) s) := by
   obtain ⟨σ,hσ,hσs⟩ := exists_between hs
   let U : Set ℂ := {w | σ<w.re}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have hU : IsOpen U := isOpen_lt continuous_const 𝒰
   have hd (P : GaussianPrimeIdeal) : Differentiable ℂ (denFactor j P) :=
     (differentiable_const _).sub (prime_weight_differentiable j P)
   have huv := (hasProdLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn.mp <|
     hasProdLocallyUniformlyOn_reciprocal j hσ)
   have hF (S : Finset GaussianPrimeIdeal) : DifferentiableOn ℂ (fun w => ∏ P ∈ S, denFactor j P w) U :=
     (Differentiable.fun_finsetProd (fun P _ => hd P)).differentiableOn
-  have h := Complex.logDeriv_tendsto hU hσs huv (Eventually.of_forall hF) (inv_ne_zero (latticeL_ne_zero j hs))
+  have h := 𝖂 hU hσs huv (Eventually.of_forall hF) (inv_ne_zero (latticeL_ne_zero j hs))
   have hdiff : DifferentiableAt ℂ (latticeL j) s := (differentiableOn_latticeL j).differentiableAt
-    ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs)
+    ((isOpen_lt continuous_const 𝒰).mem_nhds hs)
   have hinv : logDeriv (fun w => (latticeL j w)⁻¹) s = -logDeriv (latticeL j) s := by
     simpa using logDeriv_fun_zpow hdiff (-1)
   rw [hinv] at h
   apply h.congr
   intro S
   rw [logDeriv_prod (fun P _ => denFactor_ne_zero j P (by linarith)) (fun P _ => hd P s)]
-  exact Finset.sum_congr rfl fun P _ => denFactor_logDeriv j P
+  exact 𝕀 rfl fun P _ => denFactor_logDeriv j P
 private theorem zero_weight_eq_norm (j : ℕ) (P : GaussianPrimeIdeal) (s : ℂ) :
     idealEulerWeight 0 (s.re:ℂ) P.1 = (‖idealEulerWeight j s P.1‖:ℂ) := by
   have hz : Submodule.IsPrincipal.generator P.1 ≠ 0 := by
@@ -1402,35 +1407,32 @@ private theorem zero_weight_eq_norm (j : ℕ) (P : GaussianPrimeIdeal) (s : ℂ)
     change (if Submodule.IsPrincipal.generator P.1=0 then 0 else _)=1
     simp [hz]
   change idealCharacter 0 P.1 * (intrinsicNorm P.1:ℂ)^(-(s.re:ℂ)) = _
-  rw [hu,one_mul,prime_weight_norm,Complex.ofReal_cpow (Nat.cast_nonneg _),Complex.ofReal_neg,
-    Complex.ofReal_natCast]
-def primePowerTerm (j : ℕ) (s : ℂ) (v : GaussianPrimeIdeal × ℕ) : ℂ :=
-  Complex.log (intrinsicNorm v.1.1) * (idealEulerWeight j s v.1.1)^(v.2+1)
+  rw [hu,one_mul,prime_weight_norm,𝔦 (𝒸 _),𝔂, 𝒷]
+def primePowerTerm (j : ℕ) (s : ℂ) (v : GaussianPrimeIdeal × ℕ) : ℂ := 𝒦 (intrinsicNorm v.1.1) * (idealEulerWeight j s v.1.1)^(v.2+1)
 private theorem primePower_row (j : ℕ) {s : ℂ} (hs : 0 < s.re) (P : GaussianPrimeIdeal) :
     HasSum (fun k => primePowerTerm j s (P,k))
-      (Complex.log (intrinsicNorm P.1) * idealEulerWeight j s P.1 / (1-idealEulerWeight j s P.1)) := by
+      (𝒦 (intrinsicNorm P.1) * idealEulerWeight j s P.1 / (1-idealEulerWeight j s P.1)) := by
   let w := idealEulerWeight j s P.1
   have hw := norm_idealEulerWeight_lt_one j hs P.2.ne_zero P.2.ne_one
-  have h := ((hasSum_geometric_of_norm_lt_one hw).mul_right w).mul_left (Complex.log (intrinsicNorm P.1))
-  change HasSum _ (Complex.log (intrinsicNorm P.1) * w / (1-w))
-  rw [show Complex.log (intrinsicNorm P.1)*w/(1-w) = Complex.log (intrinsicNorm P.1)*((1-w)⁻¹*w) by ring]
+  have h := ((hasSum_geometric_of_norm_lt_one hw).mul_right w).mul_left (𝒦 (intrinsicNorm P.1))
+  change HasSum _ (𝒦 (intrinsicNorm P.1) * w / (1-w))
+  rw [show 𝒦 (intrinsicNorm P.1)*w/(1-w) = 𝒦 (intrinsicNorm P.1)*((1-w)⁻¹*w) by ring]
   apply h.congr_fun
   intro k
-  exact congrArg (Complex.log (intrinsicNorm P.1)*·) (pow_succ w k)
+  exact congrArg (𝒦 (intrinsicNorm P.1)*·) (pow_succ w k)
 private theorem absolute_primePower_row (j : ℕ) {s : ℂ} (hs : 0 < s.re) (P : GaussianPrimeIdeal) :
     HasSum (fun k => ‖primePowerTerm j s (P,k)‖)
-      ‖Complex.log (intrinsicNorm P.1) * idealEulerWeight 0 (s.re:ℂ) P.1 /
+      ‖𝒦 (intrinsicNorm P.1) * idealEulerWeight 0 (s.re:ℂ) P.1 /
         (1-idealEulerWeight 0 (s.re:ℂ) P.1)‖ := by
   let w := idealEulerWeight j s P.1
   let r := ‖w‖
   have hr : r<1 := norm_idealEulerWeight_lt_one j hs P.2.ne_zero P.2.ne_one
   have hr₀ : 0≤r := norm_nonneg _
-  have h := ((hasSum_geometric_of_lt_one hr₀ hr).mul_right r).mul_left ‖Complex.log (intrinsicNorm P.1)‖
+  have h := ((hasSum_geometric_of_lt_one hr₀ hr).mul_right r).mul_left ‖𝒦 (intrinsicNorm P.1)‖
   rw [zero_weight_eq_norm j P s]
-  change HasSum _ ‖Complex.log (intrinsicNorm P.1)*(r:ℂ)/(1-(r:ℂ))‖
-  rw [norm_div,norm_mul,Complex.norm_of_nonneg hr₀,← Complex.ofReal_one,←Complex.ofReal_sub,
-    Complex.norm_of_nonneg (sub_nonneg.mpr hr.le)]
-  rw [show ‖Complex.log (intrinsicNorm P.1)‖*r/(1-r) = ‖Complex.log (intrinsicNorm P.1)‖*((1-r)⁻¹*r) by ring]
+  change HasSum _ ‖𝒦 (intrinsicNorm P.1)*(r:ℂ)/(1-(r:ℂ))‖
+  rw [norm_div,norm_mul,𝔚 hr₀,← 𝓥,←𝕳, 𝔚 (sub_nonneg.mpr hr.le)]
+  rw [show ‖𝒦 (intrinsicNorm P.1)‖*r/(1-r) = ‖𝒦 (intrinsicNorm P.1)‖*((1-r)⁻¹*r) by ring]
   apply h.congr_fun
   intro k
   simp [primePowerTerm,r,w,norm_pow,pow_succ]
@@ -1460,20 +1462,20 @@ open scoped ComplexConjugate
 noncomputable section
 def rationalSpan (n : ℕ) : Ideal GaussianInt := Ideal.span {(n:GaussianInt)}
 theorem intrinsicNorm_span (z : GaussianInt) : intrinsicNorm (Ideal.span {z}) = latticeNorm z := by
-  change Nat.card (GaussianInt ⧸ Ideal.span {z}) = latticeNorm z
+  change 𝓚 (GaussianInt ⧸ Ideal.span {z}) = latticeNorm z
   rw [← norm_generator_eq_card_quot]
   obtain ⟨u,hu⟩ := Submodule.IsPrincipal.associated_generator_span_self z
   conv_rhs => rw [← hu]
-  simp only [latticeNorm,Zsqrtd.norm_mul,Int.natAbs_mul,Zsqrtd.norm_eq_one_iff.mpr u.isUnit,mul_one]
+  simp only [latticeNorm,Zsqrtd.norm_mul,𝓛,Zsqrtd.norm_eq_one_iff.mpr u.isUnit,mul_one]
 theorem intrinsicNorm_rationalSpan (n : ℕ) : intrinsicNorm (rationalSpan n) = n^2 := by
-  rw [rationalSpan,intrinsicNorm_span,latticeNorm,Zsqrtd.norm_natCast,Int.natAbs_mul,Int.natAbs_natCast,sq]
+  rw [rationalSpan,intrinsicNorm_span,latticeNorm,Zsqrtd.norm_natCast,𝓛,Int.natAbs_natCast,sq]
 private theorem cast_norm (z : GaussianInt) : (latticeNorm z : GaussianInt) = z * star z := by
   rw [latticeNorm,GaussianInt.natCast_natAbs_norm,Zsqrtd.norm_eq_mul_conj]
 private theorem rationalSpan_mul (a b : ℕ) : rationalSpan (a*b) = rationalSpan a * rationalSpan b := by
   simp [rationalSpan,Ideal.span_singleton_mul_span_singleton]
 theorem exists_rational_below (P : GaussianPrimeIdeal) :
-    ∃ p : Nat.Primes, P.1 ∣ rationalSpan p := by
-  have findp (n : ℕ) : n ≠ 0 → P.1 ∣ rationalSpan n → ∃ p : Nat.Primes, P.1 ∣ rationalSpan p := by
+    ∃ p : 𝒬, P.1 ∣ rationalSpan p := by
+  have findp (n : ℕ) : n ≠ 0 → P.1 ∣ rationalSpan n → ∃ p : 𝒬, P.1 ∣ rationalSpan p := by
     induction n using Nat.recOnMul with
     | zero => simp
     | one =>
@@ -1496,46 +1498,46 @@ theorem exists_rational_below (P : GaussianPrimeIdeal) :
   change P.1 ∣ Ideal.span {Submodule.IsPrincipal.generator P.1} * _
   rw [Ideal.span_singleton_generator]
   exact dvd_mul_right _ _
-theorem unique_rational_below (P : GaussianPrimeIdeal) {p q : Nat.Primes}
+theorem unique_rational_below (P : GaussianPrimeIdeal) {p q : 𝒬}
     (hp : P.1 ∣ rationalSpan p) (hq : P.1 ∣ rationalSpan q) : p = q := by
   have h := one_lt_intrinsicNorm P.2.ne_zero P.2.ne_one
   obtain ⟨r,hr,hd⟩ := Nat.exists_prime_and_dvd (by omega : intrinsicNorm P.1 ≠ 1)
-  have one (t : Nat.Primes) (ht : P.1 ∣ rationalSpan t) : r = t.val := by
+  have one (t : 𝒬) (ht : P.1 ∣ rationalSpan t) : r = t.val := by
     have ht' := dvd_trans hd (map_dvd intrinsicNorm ht)
     rw [intrinsicNorm_rationalSpan] at ht'
-    exact (Nat.prime_dvd_prime_iff_eq hr t.2).mp (hr.dvd_of_dvd_pow ht')
+    exact (𝔙 hr t.2).mp (hr.dvd_of_dvd_pow ht')
   exact Subtype.ext ((one p hp).symm.trans (one q hq))
-def rationalBelow (P : GaussianPrimeIdeal) : Nat.Primes := (exists_rational_below P).choose
-theorem rationalBelow_eq_iff (P : GaussianPrimeIdeal) (p : Nat.Primes) :
+def rationalBelow (P : GaussianPrimeIdeal) : 𝒬 := (exists_rational_below P).choose
+theorem rationalBelow_eq_iff (P : GaussianPrimeIdeal) (p : 𝒬) :
     rationalBelow P = p ↔ P.1 ∣ rationalSpan p := by
   have h := (exists_rational_below P).choose_spec
   exact ⟨fun e => e ▸ h,unique_rational_below P h⟩
-private theorem in_annulus (p : Nat.Primes) (hm : p.val%4=1) :
+private theorem in_annulus (p : 𝒬) (hm : p.val%4=1) :
     p.val ∈ A263979Uniform.splitPrimes (3*(p.val:ℝ)/4) := by
   have h : (0:ℝ)<p.val := by exact_mod_cast p.2.pos
-  exact mem_filter.mpr ⟨mem_Icc.mpr ⟨p.2.one_le,Nat.le_floor (by linarith)⟩,p.2,hm,by linarith,by linarith⟩
+  exact mem_filter.mpr ⟨mem_Icc.mpr ⟨p.2.one_le,𝔩 (by linarith)⟩,p.2,hm,by linarith,by linarith⟩
 def splitElement (p : ℕ) : GaussianInt := ⟨(primePoint p).1,(primePoint p).2⟩
-private theorem splitPoint_spec (p : Nat.Primes) (hm : p.val%4=1) :
+private theorem splitPoint_spec (p : 𝒬) (hm : p.val%4=1) :
     0<(primePoint p).1 ∧ 0<(primePoint p).2 ∧ A263979Uniform.vectorNorm (primePoint p)=p.val := by
   obtain ⟨a,b,ha,hb,hab,_,_⟩ := A263979Uniform.positive_representation_in_annulus (in_annulus p hm)
   have hex : ∃ v : ℕ×ℕ, 0<v.1 ∧ 0<v.2 ∧ A263979Uniform.vectorNorm v=p.val :=
     ⟨(a,b),ha,hb,hab⟩
   simpa only [primePoint,dif_pos hex] using Classical.choose_spec hex
-private theorem split_norm (p : Nat.Primes) (hm : p.val%4=1) :
+private theorem split_norm (p : 𝒬) (hm : p.val%4=1) :
     latticeNorm (splitElement p) = p := by
   simpa [splitElement,latticeNorm,A263979Uniform.vectorNorm,GaussianInt.natAbs_norm_eq,sq]
     using (splitPoint_spec p hm).2.2
-def splitIdeal (p : Nat.Primes) (hm : p.val%4=1) (c : Bool) : GaussianPrimeIdeal :=
+def splitIdeal (p : 𝒬) (hm : p.val%4=1) (c : Bool) : GaussianPrimeIdeal :=
   ⟨Ideal.span {if c then star (splitElement p) else splitElement p},Ideal.prime_span_singleton_iff.mpr
     (A263979Uniform.gaussian_prime_of_prime_norm _ (by
       have h := split_norm p hm
       change (splitElement p).norm.natAbs = p.val at h
       cases c <;> simpa [h] using p.2))⟩
-theorem split_factor (p : Nat.Primes) (hm : p.val%4=1) :
+theorem split_factor (p : 𝒬) (hm : p.val%4=1) :
     rationalSpan p = (splitIdeal p hm false).1 * (splitIdeal p hm true).1 := by
   change Ideal.span {(p.val:GaussianInt)} = Ideal.span {splitElement p} * Ideal.span {star (splitElement p)}
   rw [Ideal.span_singleton_mul_span_singleton,← cast_norm,split_norm p hm]
-theorem split_distinct (p : Nat.Primes) (hm : p.val%4=1) :
+theorem split_distinct (p : 𝒬) (hm : p.val%4=1) :
     splitIdeal p hm false ≠ splitIdeal p hm true := by
   intro e
   have he := congrArg Subtype.val e
@@ -1555,7 +1557,7 @@ theorem split_distinct (p : Nat.Primes) (hm : p.val%4=1) :
   have hd'' := p.2.dvd_of_dvd_pow hd'
   have hna : ¬ p.val ∣ 2 := by
     intro h
-    have ep := (Nat.prime_dvd_prime_iff_eq p.2 Nat.prime_two).mp h
+    have ep := (𝔙 p.2 Nat.prime_two).mp h
     omega
   have da := (p.2.dvd_mul.mp hd'').resolve_left hna
   obtain ⟨ha,hb,h⟩ := splitPoint_spec p hm
@@ -1563,7 +1565,7 @@ theorem split_distinct (p : Nat.Primes) (hm : p.val%4=1) :
   change 0<a at ha
   change 0<b at hb
   have pa := Nat.le_of_dvd ha da
-  nlinarith [Nat.mul_self_le_mul_self pa, Nat.mul_self_le_mul_self hb, p.2.two_le]
+  nlinarith [𝓓 pa, 𝓓 hb, p.2.two_le]
 def ramifiedIdeal : GaussianPrimeIdeal :=
   ⟨Ideal.span {(⟨1,1⟩:GaussianInt)},Ideal.prime_span_singleton_iff.mpr
     (A263979Uniform.gaussian_prime_of_prime_norm _ (by decide))⟩
@@ -1572,11 +1574,11 @@ theorem ramified_factor : rationalSpan 2 = ramifiedIdeal.1 ^ 2 := by
   rw [Ideal.span_singleton_pow,Ideal.span_singleton_eq_span_singleton]
   let u : GaussianIntˣ := (Zsqrtd.norm_eq_one_iff.mp (by decide : (⟨0,1⟩:GaussianInt).norm.natAbs=1)).unit
   exact ⟨u,by change (2:GaussianInt)* (⟨0,1⟩:GaussianInt) = _; decide⟩
-def inertIdeal (p : Nat.Primes) (hm : p.val%4=3) : GaussianPrimeIdeal :=
+def inertIdeal (p : 𝒬) (hm : p.val%4=3) : GaussianPrimeIdeal :=
   ⟨rationalSpan p,Ideal.prime_span_singleton_iff.mpr (by
     let : Fact p.val.Prime := ⟨p.2⟩
     exact GaussianInt.prime_of_nat_prime_of_mod_four_eq_three p.val hm)⟩
-theorem rationalBelow_split (P : GaussianPrimeIdeal) (p : Nat.Primes) (hm : p.val%4=1) :
+theorem rationalBelow_split (P : GaussianPrimeIdeal) (p : 𝒬) (hm : p.val%4=1) :
     rationalBelow P = p ↔ P = splitIdeal p hm false ∨ P = splitIdeal p hm true := by
   rw [rationalBelow_eq_iff,split_factor p hm]
   constructor
@@ -1587,7 +1589,7 @@ theorem rationalBelow_split (P : GaussianPrimeIdeal) (p : Nat.Primes) (hm : p.va
   · rintro (rfl|rfl)
     · exact dvd_mul_right _ _
     · exact dvd_mul_left _ _
-theorem rationalBelow_ramified (P : GaussianPrimeIdeal) (p : Nat.Primes) (h : p.val=2) :
+theorem rationalBelow_ramified (P : GaussianPrimeIdeal) (p : 𝒬) (h : p.val=2) :
     rationalBelow P = p ↔ P = ramifiedIdeal := by
   rw [rationalBelow_eq_iff,h,ramified_factor]
   constructor
@@ -1595,23 +1597,23 @@ theorem rationalBelow_ramified (P : GaussianPrimeIdeal) (p : Nat.Primes) (h : p.
     exact Subtype.ext ((prime_dvd_prime_iff_eq P.2 ramifiedIdeal.2).mp (P.2.dvd_of_dvd_pow hd))
   · rintro rfl
     exact dvd_pow_self _ (by decide)
-theorem rationalBelow_inert (P : GaussianPrimeIdeal) (p : Nat.Primes) (hm : p.val%4=3) :
+theorem rationalBelow_inert (P : GaussianPrimeIdeal) (p : 𝒬) (hm : p.val%4=3) :
     rationalBelow P = p ↔ P = inertIdeal p hm := by
   rw [rationalBelow_eq_iff]
   change P.1 ∣ (inertIdeal p hm).1 ↔ _
   rw [prime_dvd_prime_iff_eq P.2 (inertIdeal p hm).2,Subtype.ext_iff]
-private theorem mod_four_cases (p : Nat.Primes) (h2 : p.val ≠ 2) (h1 : p.val%4≠1) : p.val%4=3 := by
+private theorem mod_four_cases (p : 𝒬) (h2 : p.val ≠ 2) (h1 : p.val%4≠1) : p.val%4=3 := by
   have h := p.2.mod_two_eq_one_iff_ne_two.mpr h2
   omega
-def rationalPowerIndex (v : GaussianPrimeIdeal × ℕ) : Nat.Primes × ℕ :=
+def rationalPowerIndex (v : GaussianPrimeIdeal × ℕ) : 𝒬 × ℕ :=
   let p := rationalBelow v.1
   (p,if p.val%4=3 then 2*v.2+1 else v.2)
-def rationalPowerFiber (p : Nat.Primes) (k : ℕ) : Finset (GaussianPrimeIdeal × ℕ) := by
+def rationalPowerFiber (p : 𝒬) (k : ℕ) : Finset (GaussianPrimeIdeal × ℕ) := by
   classical
   exact if h2 : p.val=2 then {(ramifiedIdeal,k)}
     else if h1 : p.val%4=1 then {(splitIdeal p h1 false,k),(splitIdeal p h1 true,k)}
     else if Even (k+1) then {(inertIdeal p (mod_four_cases p h2 h1),k/2)} else ∅
-theorem mem_rationalPowerFiber (v : GaussianPrimeIdeal × ℕ) (p : Nat.Primes) (k : ℕ) :
+theorem mem_rationalPowerFiber (v : GaussianPrimeIdeal × ℕ) (p : 𝒬) (k : ℕ) :
     v ∈ rationalPowerFiber p k ↔ rationalPowerIndex v = (p,k) := by
   classical
   obtain ⟨P,e⟩ := v
@@ -1629,33 +1631,32 @@ theorem mem_rationalPowerFiber (v : GaussianPrimeIdeal × ℕ) (p : Nat.Primes) 
   simp only [rationalPowerFiber,dif_neg h2,dif_neg h1,if_pos h3,rationalBelow_inert P p h3]
   by_cases h : Even (k+1)
   · rw [if_pos h,mem_singleton,Prod.mk.injEq]
-    rw [Nat.even_iff] at h
+    rw [𝔫] at h
     exact and_congr_right fun _ => by omega
-  · simp only [if_neg h,Finset.notMem_empty, false_iff]
-    rw [Nat.even_iff] at h
+  · simp only [if_neg h,Ą, false_iff]
+    rw [𝔫] at h
     omega
-def rationalPowerTerm (j : ℕ) (s : ℂ) (v : Nat.Primes × ℕ) : ℂ :=
-  Complex.log (v.1.val:ℂ) * (localTrace j primeAngle v.1.val (v.2+1):ℂ) *
+def rationalPowerTerm (j : ℕ) (s : ℂ) (v : 𝒬 × ℕ) : ℂ := 𝒦 (v.1.val:ℂ) * (localTrace j primeAngle v.1.val (v.2+1):ℂ) *
     ((v.1.val:ℂ)^(-s))^(v.2+1)
 private theorem primePowerTerm_eq (j : ℕ) (s : ℂ) (P : GaussianPrimeIdeal) (k : ℕ) :
-    primePowerTerm j s (P,k) = Complex.log (intrinsicNorm P.1) * (idealCharacter j P.1)^(k+1) *
+    primePowerTerm j s (P,k) = 𝒦 (intrinsicNorm P.1) * (idealCharacter j P.1)^(k+1) *
         ((intrinsicNorm P.1 : ℂ)^(-s))^(k+1) := by
-  change Complex.log (intrinsicNorm P.1) * (idealCharacter j P.1 * (intrinsicNorm P.1:ℂ)^(-s))^(k+1) = _
+  change 𝒦 (intrinsicNorm P.1) * (idealCharacter j P.1 * (intrinsicNorm P.1:ℂ)^(-s))^(k+1) = _
   rw [mul_pow,mul_assoc]
-private theorem splitIdeal_norm (p : Nat.Primes) (hm : p.val%4=1) (c : Bool) :
+private theorem splitIdeal_norm (p : 𝒬) (hm : p.val%4=1) (c : Bool) :
     intrinsicNorm (splitIdeal p hm c).1 = p.val := by
   have h := split_norm p hm
   change (splitElement p).norm.natAbs = p.val at h
   cases c <;> simp [splitIdeal,intrinsicNorm_span,latticeNorm,h]
-private theorem split_character_sum (p : Nat.Primes) (hm : p.val%4=1) (j e : ℕ) :
+private theorem split_character_sum (p : 𝒬) (hm : p.val%4=1) (j e : ℕ) :
     idealCharacter j (splitIdeal p hm false).1 ^ e + idealCharacter j (splitIdeal p hm true).1 ^ e =
-      ((2 * Real.cos (4 * (j:ℝ) * e * primeAngle p):ℝ):ℂ) := by
-  apply Complex.ext
+      ((2 * 𝔲 (4 * (j:ℝ) * e * primeAngle p):ℝ):ℂ) := by
+  apply 𝔋
   · exact split_ideal_parameter_trace _ (in_annulus p hm) j e
-  · change Complex.im (idealCharacter j (splitIdeal p hm false).1 ^ e +
+  · change 𝕓 (idealCharacter j (splitIdeal p hm false).1 ^ e +
         idealCharacter j (splitIdeal p hm true).1 ^ e) = 0
     simp [splitIdeal,elementCharacter_star,←map_pow]
-theorem rationalPowerFiber_sum (j : ℕ) (s : ℂ) (p : Nat.Primes) (k : ℕ) :
+theorem rationalPowerFiber_sum (j : ℕ) (s : ℂ) (p : 𝒬) (k : ℕ) :
     ∑ v ∈ rationalPowerFiber p k, primePowerTerm j s v = rationalPowerTerm j s (p,k) := by
   classical
   by_cases h2 : p.val=2
@@ -1678,14 +1679,14 @@ theorem rationalPowerFiber_sum (j : ℕ) (s : ℂ) (p : Nat.Primes) (k : ℕ) :
   by_cases h : Even (k+1)
   · rw [if_pos h,if_pos h,sum_singleton,primePowerTerm_eq,hn,hc,one_pow,mul_one]
     have power : 2*(k/2+1)=k+1 := by
-      rw [Nat.even_iff] at h
+      rw [𝔫] at h
       omega
-    have logpow : Complex.log ((p.val^2:ℕ):ℂ) = 2*Complex.log (p.val:ℂ) := by
-      rw [←Complex.natCast_log,←Complex.natCast_log,Nat.cast_pow,Real.log_pow]
+    have logpow : 𝒦 ((p.val^2:ℕ):ℂ) = 2*𝒦 (p.val:ℂ) := by
+      rw [←𝓹,←𝓹,𝔬,𝕕]
       push_cast
       ring
     have cpow : (((p.val^2:ℕ):ℂ)^(-s)) = ((p.val:ℂ)^(-s))^2 := by
-      rw [sq,Nat.cast_mul,Complex.natCast_mul_natCast_cpow,sq]
+      rw [sq,𝕙,𝕾,sq]
     rw [logpow,cpow,←pow_mul,power]
     push_cast
     ring
@@ -1701,7 +1702,7 @@ theorem hasSum_rationalPower_logDeriv (j : ℕ) {s : ℂ} (hs : 1<s.re) :
   calc
     _ = ∑' v : ↥(rationalPowerFiber p k), primePowerTerm j s v.1 :=
       e.tsum_eq (fun v => primePowerTerm j s v.1)
-    _ = _ := (Finset.tsum_subtype' _ _).trans (rationalPowerFiber_sum j s p k)
+    _ = _ := (𝖝 _ _).trans (rationalPowerFiber_sum j s p k)
 end
 end A263979Hecke
 end
@@ -1738,43 +1739,43 @@ open Complex ArithmeticFunction ZMod
 noncomputable section
 def chiFour : DirichletCharacter ℂ 4 :=
   χ₄.ringHomComp (Int.castRingHom ℂ)
-private def primePower (v : Nat.Primes × ℕ) : ℕ := v.1.val^(v.2+1)
-private theorem primePower_ne_zero (v : Nat.Primes × ℕ) : primePower v ≠ 0 :=
+private def primePower (v : 𝒬 × ℕ) : ℕ := v.1.val^(v.2+1)
+private theorem primePower_ne_zero (v : 𝒬 × ℕ) : primePower v ≠ 0 :=
   pow_ne_zero _ v.1.property.ne_zero
-private theorem primePower_injective : Function.Injective primePower := by
+private theorem primePower_injective : 𝓡 primePower := by
   rintro ⟨p,k⟩ ⟨q,l⟩ h
   obtain ⟨hp,hk⟩ := p.property.pow_inj q.property h
   exact Prod.ext (Subtype.ext hp) hk
 private theorem primePower_range : Set.range primePower = {n | IsPrimePow n} := by
   ext n
-  rw [Set.mem_ofPred_eq, isPrimePow_nat_iff]
+  rw [𝓭, isPrimePow_nat_iff]
   constructor
   · rintro ⟨v,rfl⟩
-    exact ⟨v.1.val,v.2+1,v.1.property,Nat.succ_pos _,rfl⟩
+    exact ⟨v.1.val,v.2+1,v.1.property,𝕘 _,rfl⟩
   · rintro ⟨p,k,hp,hk,rfl⟩
-    exact ⟨(⟨p,hp⟩,k-1),by simp [primePower,Nat.sub_add_cancel hk]⟩
+    exact ⟨(⟨p,hp⟩,k-1),by simp [primePower,𝕄 hk]⟩
 def zeroMangoldt (n : ℕ) : ℂ := (ArithmeticFunction.vonMangoldt n : ℂ) *
   (1 + chiFour (n:ZMod 4))
 private theorem zeroMangoldt_off_powers {n : ℕ} (hn : ¬IsPrimePow n) :
     zeroMangoldt n = 0 := by
   simp [zeroMangoldt,vonMangoldt_apply,hn]
-private theorem primePower_term (s : ℂ) (v : Nat.Primes × ℕ) :
+private theorem primePower_term (s : ℂ) (v : 𝒬 × ℕ) :
     rationalPowerTerm 0 s v = LSeries.term zeroMangoldt s (primePower v) := by
   obtain ⟨p,k⟩ := v
   rw [LSeries.term_of_ne_zero (primePower_ne_zero _)]
   dsimp [rationalPowerTerm,zeroMangoldt,primePower]
   rw [vonMangoldt_apply_pow (Nat.succ_ne_zero k),vonMangoldt_apply_prime p.property,
-    localTrace_zero_eq_one_add_chi_pow _ _ p.property (Nat.succ_pos _) _]
+    localTrace_zero_eq_one_add_chi_pow _ _ p.property (𝕘 _) _]
   have hcast : chiFour (↑((p.val)^(k+1)):ZMod 4) =
       (((χ₄ (p.val:ZMod 4) : ℤ):ℂ))^(k+1) := by
-    rw [Nat.cast_pow, map_pow]
+    rw [𝔬, map_pow]
     rfl
   have hpower : ((p.val:ℂ)^(-s))^(k+1) = (((p.val^(k+1):ℕ):ℂ)^s)⁻¹ := by
-    rw [← Complex.cpow_nat_mul, Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul,
-      ← Complex.cpow_neg]
+    rw [← 𝖍, 𝔬, ← 𝕿,
+      ← 𝓬]
     congr 1
     ring
-  rw [hcast, ←Complex.natCast_log, hpower, div_eq_mul_inv]
+  rw [hcast, ←𝓹, hpower, div_eq_mul_inv]
   push_cast
   rfl
 theorem zero_log_derivative_series {s : ℂ} (hs : 1 < s.re) :
@@ -1814,7 +1815,7 @@ noncomputable section
 def theta (x : ℝ) : ℂ := harmonicTheta 0 (x:ℂ)
 def reducedTheta (x : ℝ) : ℂ := theta x-1
 private def term (x : ℝ) (z : GaussianInt) : ℂ :=
-  elementCharacter 0 z * (Real.exp (-Real.pi*(latticeNorm z:ℝ)*x):ℂ)
+  elementCharacter 0 z * (𝒞 (-Real.pi*(latticeNorm z:ℝ)*x):ℂ)
 private theorem char_eq (z : GaussianInt) : elementCharacter 0 z = if z=0 then 0 else 1 := by
   by_cases h : z=0 <;> simp [elementCharacter,h]
 theorem reducedTheta_hasSum (x : ℝ) (hx : 0<x) :
@@ -1824,11 +1825,11 @@ theorem reducedTheta_hasSum (x : ℝ) (hx : 0<x) :
   intro z
   by_cases hz : z=0 <;> simp [term,char_eq,hz]
 private theorem term_norm (x : ℝ) (z : GaussianInt) (hz : z≠0) :
-    ‖term x z‖ = Real.exp (-Real.pi*(latticeNorm z:ℝ)*x) := by
-  simp only [term,char_eq,if_neg hz,one_mul,Complex.norm_real,Real.norm_eq_abs,
-    abs_of_pos (Real.exp_pos _)]
+    ‖term x z‖ = 𝒞 (-Real.pi*(latticeNorm z:ℝ)*x) := by
+  simp only [term,char_eq,if_neg hz,one_mul,𝔶,𝓏,
+    abs_of_pos (𝓃 _)]
 theorem reducedTheta_decay {t : ℝ} (ht : 1≤t) :
-    ‖reducedTheta t‖ ≤ (∑' z, ‖term 1 z‖)*Real.exp (-Real.pi*(t-1)) := by
+    ‖reducedTheta t‖ ≤ (∑' z, ‖term 1 z‖)*𝒞 (-Real.pi*(t-1)) := by
   have h := reducedTheta_hasSum t (by linarith)
   have hbase := (reducedTheta_hasSum 1 (by norm_num)).summable.norm
   rw [←h.tsum_eq]
@@ -1838,15 +1839,15 @@ theorem reducedTheta_decay {t : ℝ} (ht : 1≤t) :
   intro z
   by_cases hz : z=0
   · simp [hz,term]
-  rw [term_norm t z hz,term_norm 1 z hz,←Real.exp_add]
-  apply Real.exp_le_exp.mpr
+  rw [term_norm t z hz,term_norm 1 z hz,←𝓙]
+  apply 𝒱.mpr
   have hn : 1 ≤ (latticeNorm z:ℝ) := by exact_mod_cast latticeNorm_pos hz
-  nlinarith only [mul_nonneg (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr ht)) (sub_nonneg.mpr hn)]
+  nlinarith only [mul_nonneg (mul_nonneg 𝓜.le (sub_nonneg.mpr ht)) (sub_nonneg.mpr hn)]
 theorem reducedTheta_isBigO (r : ℝ) : reducedTheta =O[atTop] (fun t : ℝ => t^r) := by
-  apply IsBigO.trans _ (isLittleO_exp_neg_mul_rpow_atTop Real.pi_pos r).isBigO
-  apply IsBigO.of_bound ((∑' z, ‖term 1 z‖)*Real.exp Real.pi)
+  apply IsBigO.trans _ (isLittleO_exp_neg_mul_rpow_atTop 𝓜 r).isBigO
+  apply IsBigO.of_bound ((∑' z, ‖term 1 z‖)*𝒞 Real.pi)
   filter_upwards [eventually_ge_atTop (1:ℝ)] with t ht
-  rw [Real.norm_eq_abs,abs_of_pos (Real.exp_pos _),mul_assoc,←Real.exp_add]
+  rw [𝓏,abs_of_pos (𝓃 _),mul_assoc,←𝓙]
   convert reducedTheta_decay ht using 2
   ring_nf
 def thetaPair : WeakFEPair ℂ where
@@ -1861,7 +1862,7 @@ def thetaPair : WeakFEPair ℂ where
   hk := by norm_num
   hε := one_ne_zero
   h_feq x hx := by
-    have hi : 0<((x:ℂ)⁻¹).re := by rw [←Complex.ofReal_inv,Complex.ofReal_re]; exact inv_pos.mpr hx
+    have hi : 0<((x:ℂ)⁻¹).re := by rw [←𝓦,𝓌]; exact inv_pos.mpr hx
     simpa [theta,one_div] using harmonicTheta_inversion 0 ((x:ℂ)⁻¹) hi
   hf_top := reducedTheta_isBigO
   hg_top := reducedTheta_isBigO
@@ -1878,7 +1879,7 @@ theorem xi_eq (s : ℂ) (h₀ : s≠0) (h₁ : s≠1) :
   unfold xi completed
   rw [thetaPair.Λ₀_eq]
   change (s*(s-1)*(thetaPair.Λ s + (1/s)*(1:ℂ) + (1/((1:ℝ)-s))*(1:ℂ))+1)/4 = _
-  norm_num only [Complex.ofReal_one]
+  norm_num only [𝓥]
   field_simp [h₀, sub_ne_zero.mpr h₁.symm]
   ring
 private theorem thetaPair_symm : thetaPair.symm = thetaPair := by
@@ -1887,7 +1888,7 @@ theorem completed_reflection (s : ℂ) : completed (1-s) = completed s := by
   have h := thetaPair.functional_equation s
   rw [thetaPair_symm] at h
   change thetaPair.Λ ((1:ℝ)-s) = (1:ℂ) • thetaPair.Λ s at h
-  simpa only [completed,Complex.ofReal_one,one_smul] using congrArg (fun w : ℂ => w/4) h
+  simpa only [completed,𝓥,one_smul] using congrArg (fun w : ℂ => w/4) h
 theorem xi_reflection (s : ℂ) : xi (1-s) = xi s := by
   by_cases h₀ : s=0
   · simp [h₀]
@@ -1908,7 +1909,7 @@ theorem completed_eq {s : ℂ} (hs : 1 < s.re) :
     intro z
     by_cases h : z=0
     · simp [h]
-    rw [norm_latticeTerm h,norm_elementCharacter 0 h,one_div,Real.rpow_neg (by positivity)]
+    rw [norm_latticeTerm h,norm_elementCharacter 0 h,one_div,𝕑 (by positivity)]
   have hm := hasSum_mellin_pi_mul hq (show 0<s.re by linarith)
     (fun t ht => reducedTheta_hasSum t ht) hsum
   have hp := (thetaPair.hasMellin (s:=s) (by exact hs)).2
@@ -1917,7 +1918,7 @@ theorem completed_eq {s : ℂ} (hs : 1 < s.re) :
   have e (z : GaussianInt) :
       (Real.pi:ℂ)^(-s)*Gamma s*elementCharacter 0 z/((latticeNorm z:ℝ):ℂ)^s =
       ((Real.pi:ℂ)^(-s)*Gamma s)*latticeTerm 0 z s := by
-    simp only [Complex.ofReal_natCast,latticeTerm,Complex.cpow_neg,div_eq_mul_inv]
+    simp only [𝒷,latticeTerm,𝓬,div_eq_mul_inv]
     ring
   simp_rw [e]
   rw [tsum_mul_left]
@@ -1948,7 +1949,7 @@ private theorem right_beta_ne_zero {s : ℂ} (hs : 1 < s.re) : chiFour.LFunction
 theorem right_factor : ∃ c : ℂ, c ≠ 0 ∧ ∀ s : ℂ, 1 < s.re →
     latticeL 0 s = c * (riemannZeta s * chiFour.LFunction s) := by
   let U := {s : ℂ | 1 < s.re}
-  have ho : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have ho : IsOpen U := isOpen_lt continuous_const 𝒰
   have hne (s : ℂ) (hs : s ∈ U) : s ≠ 1 := by
     intro h
     subst s
@@ -1971,7 +1972,7 @@ def regularProduct (s : ℂ) : ℂ :=
     (Real.pi:ℂ)^(-s) * Gamma s * chiFour.LFunction s
 private theorem pi_factor_differentiable (s : ℂ) :
     DifferentiableAt ℂ (fun z : ℂ => (Real.pi:ℂ)^(-z)) s := by
-  exact (differentiableAt_id.neg.const_cpow (.inl (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)))
+  exact (differentiableAt_id.neg.const_cpow (.inl (𝒺.mpr 𝓂)))
 private theorem regularProduct_differentiable : DifferentiableOn ℂ regularProduct
     {s : ℂ | 0 < s.re} := by
   intro s hs
@@ -1979,7 +1980,7 @@ private theorem regularProduct_differentiable : DifferentiableOn ℂ regularProd
   have hg : DifferentiableAt ℂ Gamma s := differentiableAt_Gamma s (fun n hn => by
     rw [hn] at hp
     simp at hp
-    exact (Nat.cast_nonneg n).not_gt hp)
+    exact (𝒸 n).not_gt hp)
   have hz := differentiable_completedZeta₀ s
   have hβ := DirichletCharacter.differentiable_LFunction chiFour_ne_one s
   have hinv := differentiable_Gammaℝ_inv s
@@ -2003,10 +2004,10 @@ theorem xi_factor : ∃ c : ℂ, c ≠ 0 ∧
   obtain ⟨c,hc,he⟩ := right_factor
   refine ⟨c,hc,?_⟩
   let U := {s : ℂ | 0 < s.re}
-  have ho : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have ho : IsOpen U := isOpen_lt continuous_const 𝒰
   have ev : xi =ᶠ[𝓝 (2:ℂ)] (fun s => c * regularProduct s) := by
     have ha : (1:ℝ) < (2:ℂ).re := by norm_num
-    filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds ha] with s hs
+    filter_upwards [(isOpen_lt continuous_const 𝒰).mem_nhds ha] with s hs
     have h₀ : s ≠ 0 := by rintro rfl; norm_num at hs
     have h₁ : s ≠ 1 := by rintro rfl; norm_num at hs
     rw [xi_eq s h₀ h₁, completed_eq hs, he s hs, regularProduct_eq (by linarith) h₁]
@@ -2020,7 +2021,7 @@ theorem xi_zero_iff {s : ℂ} (hs : 0 < s.re) (h₁ : s ≠ 1) :
   obtain ⟨c,hc,he⟩ := xi_factor
   have h₀ : s ≠ 0 := by rintro rfl; simp at hs
   have hpi : (Real.pi:ℂ)^(-s) ≠ 0 :=
-    Complex.cpow_ne_zero_iff.mpr (.inl (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+    𝓨.mpr (.inl (𝒺.mpr 𝓂))
   rw [he s hs, regularProduct_eq hs h₁]
   simp [mul_eq_zero, hc,h₀,sub_ne_zero.mpr h₁,hpi,Gamma_ne_zero_of_re_pos hs]
 theorem xi_zero_open_strip {s : ℂ} (hz : xi s = 0) : 0 < s.re ∧ s.re < 1 := by
@@ -2031,7 +2032,7 @@ theorem xi_zero_open_strip {s : ℂ} (hz : xi s = 0) : 0 < s.re ∧ s.re < 1 := 
     · exact riemannZeta_ne_zero_of_one_le_re hR a
     · exact chiFour.LFunction_ne_zero_of_one_le_re (.inl chiFour_ne_one) hR b
   have hleft := right ((xi_reflection s).trans hz)
-  rw [Complex.sub_re, Complex.one_re] at hleft
+  rw [𝓔, 𝕈] at hleft
   exact ⟨by linarith, right hz⟩
 end
 end A263979Hecke.ZeroMode
@@ -2056,7 +2057,7 @@ lemma neg_log_one_sub_eq_tsum {z : ℂ} (hz : ‖z‖ < 1) :
     -log (1 - z) = ∑' n : ℕ, z ^ (n + 1) / (n + 1) := by
   have h := hasSum_taylorSeries_neg_log hz
   rw [← h.tsum_eq, h.summable.tsum_eq_zero_add]
-  simp only [pow_zero, Nat.cast_zero, div_zero, zero_add, Nat.cast_add, Nat.cast_one]
+  simp only [pow_zero, Nat.cast_zero, div_zero, zero_add, 𝒾, 𝒽]
 noncomputable
 def partialLogSum (m : ℕ) (z : ℂ) : ℂ :=
   -logTaylor (m + 1) (-z)
@@ -2082,21 +2083,21 @@ lemma logTaylor_succ_neg (n : ℕ) (z : ℂ) :
     ring]
   abel
 lemma logTaylor_neg_eq_neg_sum (m : ℕ) (z : ℂ) :
-    logTaylor (m + 1) (-z) = -∑ k ∈ Finset.range m, z ^ (k + 1) / (k + 1) := by
+    logTaylor (m + 1) (-z) = -∑ k ∈ 𝒢 m, z ^ (k + 1) / (k + 1) := by
   induction m with
   | zero =>
       simp [logTaylor_succ, logTaylor_zero]
   | succ m hm =>
-      rw [logTaylor_succ_neg, hm, Finset.sum_range_succ]
+      rw [logTaylor_succ_neg, hm, 𝔟]
       have hcast : ((m + 1 : ℕ) : ℂ) = (1 + (m : ℂ)) := by
-        simp [Nat.cast_add, Nat.cast_one, add_comm]
+        simp [𝒾, 𝒽, add_comm]
       rw [hcast]
       ring_nf
 lemma partialLogSum_eq_sum (m : ℕ) (z : ℂ) :
-    partialLogSum m z = ∑ k ∈ Finset.range m, z ^ (k + 1) / (k + 1) := by
+    partialLogSum m z = ∑ k ∈ 𝒢 m, z ^ (k + 1) / (k + 1) := by
   simpa [partialLogSum] using congrArg Neg.neg (logTaylor_neg_eq_neg_sum m z)
 lemma hasDerivAt_partialLogSum (m : ℕ) (z : ℂ) :
-    HasDerivAt (partialLogSum m) (∑ j ∈ Finset.range m, z ^ j) z := by
+    HasDerivAt (partialLogSum m) (∑ j ∈ 𝒢 m, z ^ j) z := by
   cases m with
   | zero =>
       have hzero : partialLogSum 0 = fun _ : ℂ ↦ (0 : ℂ) := by
@@ -2105,9 +2106,9 @@ lemma hasDerivAt_partialLogSum (m : ℕ) (z : ℂ) :
       simpa [hzero] using (hasDerivAt_const z (c := (0 : ℂ)))
   | succ m =>
       have hsum :
-          (∑ j ∈ Finset.range (m + 1), z ^ j) =
-            ∑ j ∈ Finset.range (m + 1), (-1) ^ j * (-z) ^ j := by
-        refine Finset.sum_congr rfl ?_
+          (∑ j ∈ 𝒢 (m + 1), z ^ j) =
+            ∑ j ∈ 𝒢 (m + 1), (-1) ^ j * (-z) ^ j := by
+        refine 𝕀 rfl ?_
         intro j hj
         symm
         calc
@@ -2137,8 +2138,8 @@ lemma summable_logTail {z : ℂ} (hz : ‖z‖ < 1) (m : ℕ) :
     have : (0 : ℝ) ≤ (m + k : ℝ) := by positivity
     nlinarith
   have hnorm : ‖(↑m + 1 + ↑k : ℂ)‖ = (m + 1 + k : ℝ) := by
-    simpa [Nat.cast_add, Nat.cast_one, add_assoc, add_comm, add_left_comm] using
-      (Complex.norm_natCast (m + 1 + k))
+    simpa [𝒾, 𝒽, add_assoc, add_comm, add_left_comm] using
+      (𝓍 (m + 1 + k))
   rw [hnorm]
   calc
     ‖z‖ ^ (m + 1 + k) / (m + 1 + k : ℝ) ≤ ‖z‖ ^ (m + 1 + k) := by
@@ -2159,8 +2160,8 @@ lemma norm_logTail_le {z : ℂ} (hz : ‖z‖ < 1) (m : ℕ) :
     intro k
     rw [norm_div, norm_pow]
     have hnorm : ‖(↑m + 1 + ↑k : ℂ)‖ = (m + 1 + k : ℝ) := by
-      simpa [Nat.cast_add, Nat.cast_one, add_assoc, add_comm, add_left_comm] using
-        (Complex.norm_natCast (m + 1 + k))
+      simpa [𝒾, 𝒽, add_assoc, add_comm, add_left_comm] using
+        (𝓍 (m + 1 + k))
     rw [hnorm]
     have hm : 1 ≤ (m + 1 + k : ℝ) := by
       have : (0 : ℝ) ≤ (m + k : ℝ) := by positivity
@@ -2178,8 +2179,8 @@ lemma norm_logTail_le {z : ℂ} (hz : ‖z‖ < 1) (m : ℕ) :
             have : (0 : ℝ) ≤ (m + k : ℝ) := by positivity
             nlinarith
           have hnorm : ‖(↑m + 1 + ↑k : ℂ)‖ = (m + 1 + k : ℝ) := by
-            simpa [Nat.cast_add, Nat.cast_one, add_assoc, add_comm, add_left_comm] using
-              (Complex.norm_natCast (m + 1 + k))
+            simpa [𝒾, 𝒽, add_assoc, add_comm, add_left_comm] using
+              (𝓍 (m + 1 + k))
           rw [hnorm]
           exact div_le_self (pow_nonneg (norm_nonneg z) _) hm
     _ = ‖z‖ ^ (m + 1) / (1 - ‖z‖) := by
@@ -2196,19 +2197,19 @@ lemma norm_logTail_le_two_mul_norm_pow {z : ℂ} (hz : ‖z‖ < 1) (hzhalf : �
 lemma norm_partialLogSum_le_nat_mul_max_one_norm_pow (m : ℕ) (z : ℂ) :
     ‖partialLogSum m z‖ ≤ (m : ℝ) * max 1 (‖z‖ ^ m) := by
   have hsum :
-      ‖partialLogSum m z‖ ≤ ∑ k ∈ Finset.range m, ‖z ^ (k + 1) / (k + 1)‖ := by
+      ‖partialLogSum m z‖ ≤ ∑ k ∈ 𝒢 m, ‖z ^ (k + 1) / (k + 1)‖ := by
     rw [partialLogSum_eq_sum]
     exact norm_sum_le _ _
-  have hterm : ∀ k ∈ Finset.range m, ‖z ^ (k + 1) / (k + 1)‖ ≤ max 1 (‖z‖ ^ m) := by
+  have hterm : ∀ k ∈ 𝒢 m, ‖z ^ (k + 1) / (k + 1)‖ ≤ max 1 (‖z‖ ^ m) := by
     intro k hk
     rw [norm_div, norm_pow]
     have hk1 : (1 : ℝ) ≤ (k : ℝ) + 1 := by
-      have hk1_nat : (1 : ℕ) ≤ k + 1 := Nat.succ_le_succ (Nat.zero_le k)
+      have hk1_nat : (1 : ℕ) ≤ k + 1 := 𝕎 (𝓗 k)
       exact_mod_cast hk1_nat
     have hdenom : ‖((k : ℂ) + 1)‖ = (k : ℝ) + 1 := by
-      simpa [Nat.cast_add, Nat.cast_one, add_assoc, add_comm, add_left_comm] using
-        (Complex.norm_natCast (k + 1))
-    have hk_le : k + 1 ≤ m := Nat.succ_le_iff.2 (Finset.mem_range.1 hk)
+      simpa [𝒾, 𝒽, add_assoc, add_comm, add_left_comm] using
+        (𝓍 (k + 1))
+    have hk_le : k + 1 ≤ m := 𝕏.2 (𝓯.1 hk)
     have hpow_le : ‖z‖ ^ (k + 1) ≤ max 1 (‖z‖ ^ m) := by
       have hz0 : 0 ≤ ‖z‖ := norm_nonneg z
       by_cases hz1 : ‖z‖ ≤ (1 : ℝ)
@@ -2223,24 +2224,23 @@ lemma norm_partialLogSum_le_nat_mul_max_one_norm_pow (m : ℕ) (z : ℂ) :
             exact div_le_self (pow_nonneg (norm_nonneg z) _) hk1
       _ ≤ max 1 (‖z‖ ^ m) := hpow_le
   have hsum_le :
-      (∑ k ∈ Finset.range m, ‖z ^ (k + 1) / (k + 1)‖) ≤
-        ∑ _k ∈ Finset.range m, max 1 (‖z‖ ^ m) :=
-    Finset.sum_le_sum (fun k hk => hterm k hk)
-  have hcard : ∑ _k ∈ Finset.range m, max 1 (‖z‖ ^ m) = (m : ℝ) * max 1 (‖z‖ ^ m) := by
-    simp [Finset.sum_const]
+      (∑ k ∈ 𝒢 m, ‖z ^ (k + 1) / (k + 1)‖) ≤
+        ∑ _k ∈ 𝒢 m, max 1 (‖z‖ ^ m) := 𝓆 (fun k hk => hterm k hk)
+  have hcard : ∑ _k ∈ 𝒢 m, max 1 (‖z‖ ^ m) = (m : ℝ) * max 1 (‖z‖ ^ m) := by
+    simp [𝓮]
   exact hsum.trans (hsum_le.trans_eq hcard)
 lemma neg_log_one_sub_eq_partialLogSum_add_logTail {z : ℂ} (hz : ‖z‖ < 1) (m : ℕ) :
     -log (1 - z) = partialLogSum m z + logTail m z := by
   let f : ℕ → ℂ := fun k ↦ z ^ (k + 1) / ((k : ℂ) + 1)
   have h_summable : Summable f := by
-    simpa [f, Nat.cast_add, Nat.cast_one, add_assoc, add_comm, add_left_comm] using
+    simpa [f, 𝒾, 𝒽, add_assoc, add_comm, add_left_comm] using
       (summable_logTail hz 0)
   have h_decomp := h_summable.sum_add_tsum_nat_add m
   rw [neg_log_one_sub_eq_tsum hz, partialLogSum_eq_sum, ← h_decomp]
   congr 1
   dsimp only [logTail]
   refine tsum_congr fun k ↦ ?_
-  simp only [f, Nat.cast_add]
+  simp only [f, 𝒾]
   ring_nf
 end Complex
 end
@@ -2255,12 +2255,12 @@ theorem neg_norm_le_re (z : ℂ) : -‖z‖ ≤ z.re :=
 lemma norm_inv_pow_le_one_of_one_le_norm (u : ℂ) (n : ℕ) (hu : (1 : ℝ) ≤ ‖u‖) :
     ‖(u ^ n)⁻¹‖ ≤ 1 := by
   have hge : (1 : ℝ) ≤ ‖u ^ n‖ := by
-    rw [Complex.norm_pow]
+    rw [𝕷]
     exact one_le_pow₀ hu
   calc ‖(u ^ n)⁻¹‖ = ‖(1 : ℂ) / u ^ n‖ := by rw [inv_eq_one_div]
     _ = 1 / ‖u ^ n‖ := by
-        have hone : ‖(1 : ℂ)‖ = (1 : ℝ) := by simpa using Complex.norm_natCast 1
-        rw [Complex.norm_div, hone]
+        have hone : ‖(1 : ℂ)‖ = (1 : ℝ) := by simpa using 𝓍 1
+        rw [𝕻, hone]
     _ ≤ 1 := by simpa [one_div] using inv_le_one_of_one_le₀ hge
 end Complex
 end
@@ -2309,25 +2309,24 @@ theorem analyticOrderAt_weierstrassFactor_div_self (m : ℕ) {a : ℂ} (ha : a �
       simp [div_eq_mul_inv]
     have hdiff : Differentiable ℂ F := (differentiable_weierstrassFactor m).comp hdiv
     exact Differentiable.analyticAt (f := F) hdiff a
-  let g : ℂ → ℂ := fun z => (-a⁻¹) * Complex.exp (partialLogSum m (z / a))
+  let g : ℂ → ℂ := fun z => (-a⁻¹) * 𝒡 (partialLogSum m (z / a))
   have hg : AnalyticAt ℂ g a := by
     have hdiv : Differentiable ℂ (fun z : ℂ => z / a) := by
       simp [div_eq_mul_inv]
     have hpls : Differentiable ℂ (fun z : ℂ => partialLogSum m (z / a)) :=
       (differentiable_partialLogSum m).comp hdiv
-    have hexp : Differentiable ℂ (fun z : ℂ => Complex.exp (partialLogSum m (z / a))) :=
-      (Complex.differentiable_exp).comp hpls
+    have hexp : Differentiable ℂ (fun z : ℂ => 𝒡 (partialLogSum m (z / a))) :=
+      (𝖉).comp hpls
     have hdiffg : Differentiable ℂ g := by
       simpa [g] using hexp.const_mul (-a⁻¹ : ℂ)
     exact Differentiable.analyticAt (f := g) hdiffg a
   have hg0 : g a ≠ 0 := by
     have hconst : (-a⁻¹ : ℂ) ≠ 0 := by simp [ha]
-    have hexp0 : Complex.exp (partialLogSum m (a / a)) ≠ 0 :=
-      Complex.exp_ne_zero (partialLogSum m (a / a))
+    have hexp0 : 𝒡 (partialLogSum m (a / a)) ≠ 0 := 𝓺 (partialLogSum m (a / a))
     simpa [g] using mul_ne_zero hconst hexp0
   refine (hF.analyticOrderAt_eq_natCast (n := 1)).2 ?_
   refine ⟨g, hg, hg0, ?_⟩
-  refine Filter.Eventually.of_forall ?_
+  refine 𝒥 ?_
   intro z
   have hlin : (1 - z / a) = (z - a) * (-a⁻¹) := by
     have h1 : (1 : ℂ) = a * a⁻¹ := by simp [ha]
@@ -2340,7 +2339,7 @@ lemma weierstrassFactor_eq_exp_neg_tail (m : ℕ) {z : ℂ} (hz : ‖z‖ < 1) (
     weierstrassFactor m z = exp (-logTail m z) := by
   unfold weierstrassFactor
   have hz_ne_1 : 1 - z ≠ 0 := sub_ne_zero.mpr hz1.symm
-  rw [← exp_log hz_ne_1, ← Complex.exp_add]
+  rw [← exp_log hz_ne_1, ← 𝓶]
   have hsum : log (1 - z) + partialLogSum m z = -logTail m z := by
     have hdecomp := neg_log_one_sub_eq_partialLogSum_add_logTail hz m
     calc
@@ -2371,9 +2370,9 @@ theorem weierstrassFactor_sub_one_pow_bound {m : ℕ} {z : ℂ} (hz : ‖z‖ �
     have hw_le_one : ‖-logTail m z‖ ≤ 1 := by
       simp only [norm_neg]
       have : ‖logTail m z‖ ≤ 1 := by
-        have hm_pos : 0 < m := Nat.pos_of_ne_zero hm
+        have hm_pos : 0 < m := 𝔈 hm
         have h2 : 2 ≤ m + 1 := by
-          exact Nat.succ_le_succ (Nat.succ_le_iff.2 hm_pos)
+          exact 𝕎 (𝕏.2 hm_pos)
         have hpow : (‖z‖ ^ (m + 1)) ≤ (‖z‖ ^ 2) := by
           have hz1' : ‖z‖ ≤ 1 := by nlinarith [hz]
           have hz0' : 0 ≤ ‖z‖ := norm_nonneg z
@@ -2385,52 +2384,51 @@ theorem weierstrassFactor_sub_one_pow_bound {m : ℕ} {z : ℂ} (hz : ‖z‖ �
           nlinarith
         exact (h_tail_bound.trans hmul).trans hsq
       linarith
-    have h_exp_sub_one : ‖exp (-logTail m z) - 1‖ ≤ 2 * ‖-logTail m z‖ :=
-      Complex.norm_exp_sub_one_le hw_le_one
+    have h_exp_sub_one : ‖exp (-logTail m z) - 1‖ ≤ 2 * ‖-logTail m z‖ := 𝕺 hw_le_one
     simp only [norm_neg] at h_exp_sub_one
     calc
       ‖exp (-logTail m z) - 1‖ ≤ 2 * ‖logTail m z‖ := h_exp_sub_one
       _ ≤ 2 * (2 * ‖z‖ ^ (m + 1)) := by gcongr
       _ = 4 * ‖z‖ ^ (m + 1) := by ring
 lemma log_norm_weierstrassFactor_ge_log_norm_one_sub_sub (m : ℕ) (z : ℂ) :
-    Real.log ‖1 - z‖ - ‖partialLogSum m z‖ ≤ Real.log ‖weierstrassFactor m z‖ := by
+    𝒝 ‖1 - z‖ - ‖partialLogSum m z‖ ≤ 𝒝 ‖weierstrassFactor m z‖ := by
   by_cases hz1 : z = (1 : ℂ)
   · subst hz1
     simp [weierstrassFactor]
   set S : ℂ := partialLogSum m z
-  have hS : weierstrassFactor m z = (1 - z) * Complex.exp S := by
+  have hS : weierstrassFactor m z = (1 - z) * 𝒡 S := by
     simp [weierstrassFactor, S]
   have hnorm_pos : 0 < ‖(1 : ℂ) - z‖ :=
     norm_pos_iff.mpr (sub_ne_zero.mpr (Ne.symm hz1))
   have hlog :
-      Real.log ‖weierstrassFactor m z‖ = Real.log ‖1 - z‖ + S.re := by
+      𝒝 ‖weierstrassFactor m z‖ = 𝒝 ‖1 - z‖ + S.re := by
     have hne : ‖(1 : ℂ) - z‖ ≠ 0 := ne_of_gt hnorm_pos
     calc
-      Real.log ‖weierstrassFactor m z‖
-          = Real.log (‖(1 : ℂ) - z‖ * ‖Complex.exp S‖) := by
+      𝒝 ‖weierstrassFactor m z‖
+          = 𝒝 (‖(1 : ℂ) - z‖ * ‖𝒡 S‖) := by
               simp [hS]
-      _ = Real.log ‖(1 : ℂ) - z‖ + Real.log ‖Complex.exp S‖ := by
+      _ = 𝒝 ‖(1 : ℂ) - z‖ + 𝒝 ‖𝒡 S‖ := by
             simpa using (Real.log_mul hne (ne_of_gt (by simp)))
-      _ = Real.log ‖(1 : ℂ) - z‖ + S.re := by
-            simp [Complex.norm_exp, Real.log_exp]
-      _ = Real.log ‖1 - z‖ + S.re := by simp [sub_eq_add_neg, add_comm]
+      _ = 𝒝 ‖(1 : ℂ) - z‖ + S.re := by
+            simp [𝓫, 𝔢]
+      _ = 𝒝 ‖1 - z‖ + S.re := by simp [sub_eq_add_neg, add_comm]
   have hre : S.re ≥ -‖S‖ := Complex.neg_norm_le_re S
-  have : Real.log ‖weierstrassFactor m z‖ ≥ Real.log ‖1 - z‖ - ‖S‖ := by
+  have : 𝒝 ‖weierstrassFactor m z‖ ≥ 𝒝 ‖1 - z‖ - ‖S‖ := by
     linarith [hlog, hre]
   simpa [S] using this
 lemma log_norm_weierstrassFactor_ge_neg_two_pow {m : ℕ} {z : ℂ} (hz : ‖z‖ ≤ (1 / 2 : ℝ)) :
-    (-2 : ℝ) * ‖z‖ ^ (m + 1) ≤ Real.log ‖weierstrassFactor m z‖ := by
+    (-2 : ℝ) * ‖z‖ ^ (m + 1) ≤ 𝒝 ‖weierstrassFactor m z‖ := by
   have hz_lt : ‖z‖ < (1 : ℝ) := lt_of_le_of_lt hz (by norm_num)
   have hz1 : z ≠ (1 : ℂ) := by
     intro h
     have : (1 : ℝ) ≤ (1 / 2 : ℝ) := by
       simpa [h] using hz
     norm_num at this
-  have hEq : weierstrassFactor m z = Complex.exp (-logTail m z) :=
+  have hEq : weierstrassFactor m z = 𝒡 (-logTail m z) :=
     weierstrassFactor_eq_exp_neg_tail m hz_lt hz1
   have hlog :
-      Real.log ‖weierstrassFactor m z‖ = (-logTail m z).re := by
-    simp [hEq, Complex.norm_exp, Real.log_exp]
+      𝒝 ‖weierstrassFactor m z‖ = (-logTail m z).re := by
+    simp [hEq, 𝓫, 𝔢]
   have hre : (-logTail m z).re ≥ -‖logTail m z‖ := by
     simpa [norm_neg] using Complex.neg_norm_le_re (-logTail m z)
   have htail := norm_logTail_le_two_mul_norm_pow hz_lt hz m
@@ -2497,9 +2495,9 @@ lemma divisor_support_inter_compact_finite (f : 𝕜 → E) {U K : Set 𝕜}
     (hK : IsCompact K) (hKU : K ⊆ U) :
     (K ∩ (MeromorphicOn.divisor f U).support).Finite := by
   classical
-  set D : Function.locallyFinsuppWithin U ℤ := MeromorphicOn.divisor f U
+  set D : 𝒠 U ℤ := MeromorphicOn.divisor f U
   have hloc :
-      ∀ x ∈ K, ∃ V : Set 𝕜, V ∈ 𝓝 x ∧ Set.Finite (V ∩ D.support) := by
+      ∀ x ∈ K, ∃ V : Set 𝕜, V ∈ 𝓝 x ∧ 𝔕 (V ∩ D.support) := by
     intro x hxK
     rcases D.supportLocallyFiniteWithinDomain x (hKU hxK) with ⟨V, hV, hfin⟩
     exact ⟨V, hV, hfin⟩
@@ -2511,11 +2509,11 @@ lemma divisor_support_inter_compact_finite (f : 𝕜 → E) {U K : Set 𝕜}
     intro y hy
     rcases hy with ⟨hyK, hyS⟩
     have hycov : y ∈ ⋃ x ∈ t, V (x : 𝕜) x.2 := ht hyK
-    rcases Set.mem_iUnion.1 hycov with ⟨x, hycov'⟩
-    rcases Set.mem_iUnion.1 hycov' with ⟨hxT, hyV⟩
-    refine Set.mem_iUnion.2 ⟨x, Set.mem_iUnion.2 ?_⟩
+    rcases 𝓽.1 hycov with ⟨x, hycov'⟩
+    rcases 𝓽.1 hycov' with ⟨hxT, hyV⟩
+    refine 𝓽.2 ⟨x, 𝓽.2 ?_⟩
     exact ⟨hxT, ⟨hyV, hyS⟩⟩
-  have hfinU : Set.Finite (⋃ x ∈ t, (V (x : 𝕜) x.2 ∩ D.support)) := by
+  have hfinU : 𝔕 (⋃ x ∈ t, (V (x : 𝕜) x.2 ∩ D.support)) := by
     classical
     refine (t.finite_toSet).biUnion ?_
     intro x hx
@@ -2529,7 +2527,7 @@ section
 open Set
 namespace Complex.Hadamard
 def divisorZeroIndex (f : ℂ → ℂ) (U : Set ℂ) : Type :=
-  Σ z : ℂ, Fin (Int.toNat (MeromorphicOn.divisor f U z))
+  Σ z : ℂ, Fin (𝒯 (MeromorphicOn.divisor f U z))
 abbrev divisorZeroIndex₀ (f : ℂ → ℂ) (U : Set ℂ) : Type :=
   {p : divisorZeroIndex f U // p.1 ≠ 0}
 abbrev divisorZeroIndex₀_val {f : ℂ → ℂ} {U : Set ℂ} (p : divisorZeroIndex₀ f U) : ℂ :=
@@ -2542,13 +2540,13 @@ lemma divisorZeroIndex₀_val_mem_divisor_support {f : ℂ → ℂ} {U : Set ℂ
     (p : divisorZeroIndex₀ f U) :
     MeromorphicOn.divisor f U (divisorZeroIndex₀_val p) ≠ 0 := by
   have hn :
-      Int.toNat (MeromorphicOn.divisor f U (divisorZeroIndex₀_val p)) ≠ 0 := by
+      𝒯 (MeromorphicOn.divisor f U (divisorZeroIndex₀_val p)) ≠ 0 := by
     intro h0
     have q0 : Fin 0 := by
       simpa [divisorZeroIndex₀_val, h0] using p.1.2
     exact Fin.elim0 q0
   intro hdiv
-  have : Int.toNat (MeromorphicOn.divisor f U (divisorZeroIndex₀_val p)) = 0 := by
+  have : 𝒯 (MeromorphicOn.divisor f U (divisorZeroIndex₀_val p)) = 0 := by
     simp [hdiv]
   exact hn this
 noncomputable def divisorCanonicalProduct (m : ℕ) (f : ℂ → ℂ) (U : Set ℂ) (z : ℂ) : ℂ :=
@@ -2609,7 +2607,7 @@ namespace Complex.Hadamard
 lemma finite_divisorZeroIndex₀_subtype_norm_le {f : ℂ → ℂ} {U : Set ℂ} (B : ℝ)
     (hBU : Metric.closedBall (0 : ℂ) B ⊆ U) :
     Finite {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ B} := by
-  set D : Function.locallyFinsuppWithin U ℤ := MeromorphicOn.divisor f U
+  set D : 𝒠 U ℤ := MeromorphicOn.divisor f U
   have hK : IsCompact (Metric.closedBall (0 : ℂ) B) := isCompact_closedBall _ _
   have hpts0 : ((Metric.closedBall (0 : ℂ) B) ∩ D.support).Finite :=
     MeromorphicOn.divisor_support_inter_compact_finite (f := f) (U := U)
@@ -2617,7 +2615,7 @@ lemma finite_divisorZeroIndex₀_subtype_norm_le {f : ℂ → ℂ} {U : Set ℂ}
   set pts : Set ℂ := ((Metric.closedBall (0 : ℂ) B) ∩ D.support) \ {0}
   have hpts : pts.Finite := hpts0.sdiff
   let : Fintype pts := hpts.fintype
-  let T : Type := Σ z : pts, Fin (Int.toNat (D z.1))
+  let T : Type := Σ z : pts, Fin (𝒯 (D z.1))
   have : Finite T := by infer_instance
   let F :
       {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ B} → T := fun p =>
@@ -2626,10 +2624,10 @@ lemma finite_divisorZeroIndex₀_subtype_norm_le {f : ℂ → ℂ} {U : Set ℂ}
           simpa [Metric.mem_closedBall, dist_zero_right] using p.2
         have hsupport : divisorZeroIndex₀_val p.1 ∈ D.support := by
           have hne_toNat :
-              Int.toNat (MeromorphicOn.divisor f U (divisorZeroIndex₀_val p.1)) ≠ 0 := by
+              𝒯 (MeromorphicOn.divisor f U (divisorZeroIndex₀_val p.1)) ≠ 0 := by
             intro h0
             have hpfin :
-                Fin (Int.toNat (MeromorphicOn.divisor f U (divisorZeroIndex₀_val p.1))) := by
+                Fin (𝒯 (MeromorphicOn.divisor f U (divisorZeroIndex₀_val p.1))) := by
               simpa [D] using p.1.1.2
             have : Fin 0 := by simpa [h0] using hpfin
             exact Fin.elim0 this
@@ -2637,9 +2635,9 @@ lemma finite_divisorZeroIndex₀_subtype_norm_le {f : ℂ → ℂ} {U : Set ℂ}
             intro hD0
             apply hne_toNat
             simp [D, hD0]
-          simp [D, Function.locallyFinsuppWithin.support, Function.support]
+          simp [D, 𝔔, 𝔳]
         have hne0 : divisorZeroIndex₀_val p.1 ≠ 0 := divisorZeroIndex₀_val_ne_zero p.1
-        exact ⟨⟨hball, hsupport⟩, by simp [Set.mem_singleton_iff]⟩⟩,
+        exact ⟨⟨hball, hsupport⟩, by simp [𝓅]⟩⟩,
       p.1.1.2⟩
   refine Finite.of_injective F ?_
   intro p q hpq
@@ -2681,27 +2679,27 @@ lemma norm_div_le_half_of_norm_le_of_two_mul_lt {z a : ℂ} {R : ℝ}
       _ = (1 / 2 : ℝ) := hRhalf
 theorem summable_logDerivTerms_divisorZeroIndex₀_of_summable_inv_sq
     {f : ℂ → ℂ} {z : ℂ}
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (2 : ℕ)))
-    (hz : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ), z ≠ divisorZeroIndex₀_val p) :
-    Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (hz : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ), z ≠ divisorZeroIndex₀_val p) :
+    Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       1 / (z - divisorZeroIndex₀_val p) + 1 / divisorZeroIndex₀_val p) := by
   let R : ℝ := max ‖z‖ 1
   have hRpos : 0 < R := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1) (le_max_right _ _)
   have hzle : ‖z‖ ≤ R := le_max_left _ _
-  let u : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+  let u : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
     fun p => (2 * R) * (‖divisorZeroIndex₀_val p‖⁻¹ ^ (2 : ℕ))
   have hu : Summable u := h_sum.mul_left (2 * R)
   refine hu.of_norm_bounded_eventually ?_
   have h_big :
-      ∀ᶠ p : divisorZeroIndex₀ f (Set.univ : Set ℂ) in Filter.cofinite,
+      ∀ᶠ p : divisorZeroIndex₀ f (𝒜 : Set ℂ) in 𝓋,
         (2 * R : ℝ) < ‖divisorZeroIndex₀_val p‖ := by
     have hfin :
-        ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤
+        ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤
           2 * R} : Set _).Finite := by
-      have : Metric.closedBall (0 : ℂ) (2 * R) ⊆ (Set.univ : Set ℂ) := by simp
+      have : Metric.closedBall (0 : ℂ) (2 * R) ⊆ (𝒜 : Set ℂ) := by simp
       exact divisorZeroIndex₀_norm_le_finite
-        (f := f) (U := (Set.univ : Set ℂ)) (B := 2 * R) this
+        (f := f) (U := (𝒜 : Set ℂ)) (B := 2 * R) this
     have := hfin.eventually_cofinite_notMem
     filter_upwards [this] with p hp
     have : ¬ ‖divisorZeroIndex₀_val p‖ ≤ 2 * R := by simpa using hp
@@ -2742,35 +2740,35 @@ theorem summable_logDerivTerms_divisorZeroIndex₀_of_summable_inv_sq
   simpa [u, a] using hnorm
 theorem hasProdUniformlyOn_divisorCanonicalProduct_univ
     (m : ℕ) (f : ℂ → ℂ) {K : Set ℂ} (hK : IsCompact K)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
     HasProdUniformlyOn
-      (fun (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ) =>
+      (fun (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ) =>
         weierstrassFactor m (z / divisorZeroIndex₀_val p))
-      (divisorCanonicalProduct m f (Set.univ : Set ℂ)) K := by
+      (divisorCanonicalProduct m f (𝒜 : Set ℂ)) K := by
   rcases (isBounded_iff_forall_norm_le.1 hK.isBounded) with ⟨R0, hR0⟩
   set R : ℝ := max R0 1
   have hRpos : 0 < R := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1) (le_max_right _ _)
   have hnormK : ∀ z ∈ K, ‖z‖ ≤ R := fun z hzK => le_trans (hR0 z hzK) (le_max_left _ _)
-  let g : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ → ℂ :=
+  let g : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ → ℂ :=
     fun p z => weierstrassFactor m (z / divisorZeroIndex₀_val p) - 1
-  let u : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+  let u : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
     fun p => (4 * R ^ (m + 1)) * (‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))
   have hu : Summable u := h_sum.mul_left (4 * R ^ (m + 1))
   have h_big :
-      ∀ᶠ p : divisorZeroIndex₀ f (Set.univ : Set ℂ) in Filter.cofinite,
+      ∀ᶠ p : divisorZeroIndex₀ f (𝒜 : Set ℂ) in 𝓋,
         (2 * R : ℝ) < ‖divisorZeroIndex₀_val p‖ := by
     have hfin :
-        ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ 2 * R} :
+        ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ 2 * R} :
             Set _).Finite := by
-      have : Metric.closedBall (0 : ℂ) (2 * R) ⊆ (Set.univ : Set ℂ) := by simp
-      exact divisorZeroIndex₀_norm_le_finite (f := f) (U := (Set.univ : Set ℂ)) (B := 2 * R) this
+      have : Metric.closedBall (0 : ℂ) (2 * R) ⊆ (𝒜 : Set ℂ) := by simp
+      exact divisorZeroIndex₀_norm_le_finite (f := f) (U := (𝒜 : Set ℂ)) (B := 2 * R) this
     have := hfin.eventually_cofinite_notMem
     filter_upwards [this] with p hp
     have : ¬ ‖divisorZeroIndex₀_val p‖ ≤ 2 * R := by simpa using hp
     exact lt_of_not_ge this
   have hBound :
-      ∀ᶠ p in Filter.cofinite, ∀ z ∈ K, ‖g p z‖ ≤ u p := by
+      ∀ᶠ p in 𝓋, ∀ z ∈ K, ‖g p z‖ ≤ u p := by
     filter_upwards [h_big] with p hp z hzK
     have hzle : ‖z‖ ≤ R := hnormK z hzK
     have hz_div : ‖z / divisorZeroIndex₀_val p‖ ≤ (1 / 2 : ℝ) := by
@@ -2811,44 +2809,44 @@ theorem hasProdUniformlyOn_divisorCanonicalProduct_univ
     using! hprod
 theorem hasProdLocallyUniformlyOn_divisorCanonicalProduct_univ
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
     HasProdLocallyUniformlyOn
-      (fun (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ) =>
+      (fun (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ) =>
         weierstrassFactor m (z / divisorZeroIndex₀_val p))
-      (divisorCanonicalProduct m f (Set.univ : Set ℂ))
-      (Set.univ : Set ℂ) := by
+      (divisorCanonicalProduct m f (𝒜 : Set ℂ))
+      (𝒜 : Set ℂ) := by
   refine hasProdLocallyUniformlyOn_of_forall_compact
       (f := fun p z => weierstrassFactor m (z / divisorZeroIndex₀_val p))
-      (g := divisorCanonicalProduct m f (Set.univ : Set ℂ))
-      (s := (Set.univ : Set ℂ)) isOpen_univ ?_
+      (g := divisorCanonicalProduct m f (𝒜 : Set ℂ))
+      (s := (𝒜 : Set ℂ)) isOpen_univ ?_
   intro K hKU hK
   simpa using
     (hasProdUniformlyOn_divisorCanonicalProduct_univ (m := m) (f := f) (K := K) hK h_sum)
 theorem differentiableOn_divisorCanonicalProduct_univ
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
-    DifferentiableOn ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) (Set.univ : Set ℂ) := by
+    DifferentiableOn ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) (𝒜 : Set ℂ) := by
   have hloc :
       TendstoLocallyUniformlyOn
-        (fun (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) (z : ℂ) =>
+        (fun (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) (z : ℂ) =>
           ∏ p ∈ s, weierstrassFactor m (z / divisorZeroIndex₀_val p))
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ))
-        Filter.atTop (Set.univ : Set ℂ) := by
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ))
+        𝒩 (𝒜 : Set ℂ) := by
     simpa [HasProdLocallyUniformlyOn] using
       (hasProdLocallyUniformlyOn_divisorCanonicalProduct_univ (m := m) (f := f) h_sum)
   have hF :
-      ∀ᶠ s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) in Filter.atTop,
+      ∀ᶠ s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) in 𝒩,
         DifferentiableOn ℂ
           (fun z : ℂ => ∏ p ∈ s, weierstrassFactor m (z / divisorZeroIndex₀_val p))
-          (Set.univ : Set ℂ) := by
-    refine Filter.Eventually.of_forall ?_
+          (𝒜 : Set ℂ) := by
+    refine 𝒥 ?_
     intro s
     have hdiff :
         Differentiable ℂ
           (fun z : ℂ => ∏ p ∈ s, weierstrassFactor m (z / divisorZeroIndex₀_val p)) := by
-      let F : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ → ℂ :=
+      let F : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ → ℂ :=
         fun p z => weierstrassFactor m (z / divisorZeroIndex₀_val p)
       have hF' : ∀ p ∈ s, Differentiable ℂ (F p) := by
         intro p hp
@@ -2860,19 +2858,18 @@ theorem differentiableOn_divisorCanonicalProduct_univ
         exact (differentiable_weierstrassFactor m).comp hdiv
       simpa [F] using (Differentiable.fun_finsetProd (𝕜 := ℂ) (f := F) (u := s) hF')
     simpa using hdiff.differentiableOn
-  have : (Filter.atTop : Filter (Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)))).NeBot :=
-    Filter.atTop_neBot
+  have : (𝒩 : Filter (Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)))).NeBot := 𝔵
   exact hloc.differentiableOn hF isOpen_univ
 theorem logDeriv_divisorCanonicalProduct_one_eq_tsum
     {f : ℂ → ℂ} {z : ℂ}
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (2 : ℕ)))
-    (hz : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ), z ≠ divisorZeroIndex₀_val p)
-    (hprod_ne : divisorCanonicalProduct 1 f (Set.univ : Set ℂ) z ≠ 0) :
-    logDeriv (divisorCanonicalProduct 1 f (Set.univ : Set ℂ)) z =
-      ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    (hz : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ), z ≠ divisorZeroIndex₀_val p)
+    (hprod_ne : divisorCanonicalProduct 1 f (𝒜 : Set ℂ) z ≠ 0) :
+    logDeriv (divisorCanonicalProduct 1 f (𝒜 : Set ℂ)) z =
+      ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
         (1 / (z - divisorZeroIndex₀_val p) + 1 / divisorZeroIndex₀_val p) := by
-  let Φ : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ → ℂ :=
+  let Φ : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ → ℂ :=
     fun p w => weierstrassFactor 1 (w / divisorZeroIndex₀_val p)
   have hf : ∀ p, Φ p z ≠ 0 := by
     intro p
@@ -2880,7 +2877,7 @@ theorem logDeriv_divisorCanonicalProduct_one_eq_tsum
     refine weierstrassFactor_ne_zero_of_ne_one 1 ?_
     intro h
     exact hz p ((div_eq_one_iff_eq hp0).1 h)
-  have hd : ∀ p, DifferentiableOn ℂ (Φ p) (Set.univ : Set ℂ) := by
+  have hd : ∀ p, DifferentiableOn ℂ (Φ p) (𝒜 : Set ℂ) := by
     intro p
     have hdiv : Differentiable ℂ (fun w : ℂ => w / divisorZeroIndex₀_val p) := by
       have : Differentiable ℂ (fun w : ℂ => w * ((divisorZeroIndex₀_val p)⁻¹)) :=
@@ -2890,7 +2887,7 @@ theorem logDeriv_divisorCanonicalProduct_one_eq_tsum
     exact ((differentiable_weierstrassFactor 1).comp hdiv).differentiableOn
   have hm' : Summable fun p => logDeriv (Φ p) z := by
     have hm :
-        Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+        Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
           1 / (z - divisorZeroIndex₀_val p) + 1 / divisorZeroIndex₀_val p) :=
       summable_logDerivTerms_divisorZeroIndex₀_of_summable_inv_sq h_sum hz
     refine hm.congr ?_
@@ -2899,20 +2896,20 @@ theorem logDeriv_divisorCanonicalProduct_one_eq_tsum
     simpa [Φ] using
       (Complex.logDeriv_weierstrassFactor_one_div
         (a := divisorZeroIndex₀_val p) (z := z) hp0 (hz p)).symm
-  have htend : MultipliableLocallyUniformlyOn Φ (Set.univ : Set ℂ) := by
+  have htend : MultipliableLocallyUniformlyOn Φ (𝒜 : Set ℂ) := by
     have hprod := hasProdLocallyUniformlyOn_divisorCanonicalProduct_univ
       (m := 1) (f := f) h_sum
     simpa [Φ, divisorCanonicalProduct] using hprod.multipliableLocallyUniformlyOn
   have hnez : (∏' p, Φ p z) ≠ 0 := by
     simpa [Φ, divisorCanonicalProduct] using hprod_ne
   have hlog : logDeriv (∏' p, Φ p ·) z = ∑' p, logDeriv (Φ p) z :=
-    logDeriv_tprod_eq_tsum (s := (Set.univ : Set ℂ)) isOpen_univ (by simp)
+    logDeriv_tprod_eq_tsum (s := (𝒜 : Set ℂ)) isOpen_univ (by simp)
       hf hd hm' htend hnez
   calc
-    logDeriv (divisorCanonicalProduct 1 f (Set.univ : Set ℂ)) z
+    logDeriv (divisorCanonicalProduct 1 f (𝒜 : Set ℂ)) z
         = ∑' p, logDeriv (Φ p) z := by
           simpa [Φ, divisorCanonicalProduct] using! hlog
-    _ = ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    _ = ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
           (1 / (z - divisorZeroIndex₀_val p) + 1 / divisorZeroIndex₀_val p) := by
           refine tsum_congr fun p => ?_
           have hp0 : divisorZeroIndex₀_val p ≠ 0 := divisorZeroIndex₀_val_ne_zero p
@@ -2929,12 +2926,12 @@ open Set
 open scoped Topology BigOperators
 namespace Complex.Hadamard
 lemma divisor_univ_eq_analyticOrderNatAt_int {f : ℂ → ℂ} (hf : Differentiable ℂ f) (z : ℂ) :
-    MeromorphicOn.divisor f (Set.univ : Set ℂ) z = (analyticOrderNatAt f z : ℤ) := by
-  have hmero : MeromorphicOn f (Set.univ : Set ℂ) := by
+    MeromorphicOn.divisor f (𝒜 : Set ℂ) z = (analyticOrderNatAt f z : ℤ) := by
+  have hmero : MeromorphicOn f (𝒜 : Set ℂ) := by
     intro w hw
     exact (Differentiable.analyticAt (f := f) hf w).meromorphicAt
   simp only
-    [MeromorphicOn.divisor_apply hmero (by simp : z ∈ (Set.univ : Set ℂ)), analyticOrderNatAt]
+    [MeromorphicOn.divisor_apply hmero (by simp : z ∈ (𝒜 : Set ℂ)), analyticOrderNatAt]
   have han : AnalyticAt ℂ f z := Differentiable.analyticAt (f := f) hf z
   cases h : analyticOrderAt f z with
   | top =>
@@ -2942,45 +2939,44 @@ lemma divisor_univ_eq_analyticOrderNatAt_int {f : ℂ → ℂ} (hf : Differentia
   | coe n =>
       simp [han.meromorphicOrderAt_eq, h]
 theorem divisorZeroIndex₀_fiber_finite (f : ℂ → ℂ) (z₀ : ℂ) :
-    ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | divisorZeroIndex₀_val p = z₀} :
+    ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | divisorZeroIndex₀_val p = z₀} :
       Set _).Finite := by
   have hsub :
-      ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | divisorZeroIndex₀_val p = z₀} : Set _)
-        ⊆ ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ ‖z₀‖} :
+      ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | divisorZeroIndex₀_val p = z₀} : Set _)
+        ⊆ ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ ‖z₀‖} :
           Set _) := by
     intro p hp
     have : divisorZeroIndex₀_val p = z₀ := hp
     simp [this]
   have hfin :
-      ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ ‖z₀‖} :
+      ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ ‖z₀‖} :
         Set _).Finite := by
-    have : Metric.closedBall (0 : ℂ) ‖z₀‖ ⊆ (Set.univ : Set ℂ) := by simp
-    simpa using (divisorZeroIndex₀_norm_le_finite (f := f) (U := (Set.univ : Set ℂ))
+    have : Metric.closedBall (0 : ℂ) ‖z₀‖ ⊆ (𝒜 : Set ℂ) := by simp
+    simpa using (divisorZeroIndex₀_norm_le_finite (f := f) (U := (𝒜 : Set ℂ))
       (B := ‖z₀‖) this)
   exact hfin.subset hsub
 def divisorZeroIndex₀_fiberFinset (f : ℂ → ℂ) (z₀ : ℂ) :
-    Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) :=
+    Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) :=
   (divisorZeroIndex₀_fiber_finite (f := f) z₀).toFinset
 @[simp]
 lemma mem_divisorZeroIndex₀_fiberFinset (f : ℂ → ℂ) (z₀ : ℂ)
-    (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) :
+    (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) :
     p ∈ divisorZeroIndex₀_fiberFinset (f := f) z₀ ↔ divisorZeroIndex₀_val p = z₀ := by
   simp [divisorZeroIndex₀_fiberFinset]
 theorem eventually_atTop_subset_fiberFinset
     (f : ℂ → ℂ) (z₀ : ℂ) :
-    ∀ᶠ s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) in (Filter.atTop : Filter _),
+    ∀ᶠ s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) in (𝒩 : Filter _),
       divisorZeroIndex₀_fiberFinset (f := f) z₀ ⊆ s := by
   refine (Filter.eventually_atTop.2 ?_)
   refine ⟨divisorZeroIndex₀_fiberFinset (f := f) z₀, ?_⟩
   intro s hs
   exact hs
 lemma divisorZeroIndex₀_fiberFinset_card_eq_toNat_divisor (f : ℂ → ℂ) {z₀ : ℂ} (hz₀ : z₀ ≠ 0) :
-    (divisorZeroIndex₀_fiberFinset (f := f) z₀).card =
-      Int.toNat (MeromorphicOn.divisor f (Set.univ : Set ℂ) z₀) := by
-  let S : Set (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := {p | divisorZeroIndex₀_val p = z₀}
+    (divisorZeroIndex₀_fiberFinset (f := f) z₀).card = 𝒯 (MeromorphicOn.divisor f (𝒜 : Set ℂ) z₀) := by
+  let S : Set (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := {p | divisorZeroIndex₀_val p = z₀}
   have hS : S.Finite := divisorZeroIndex₀_fiber_finite (f := f) z₀
-  set n : ℕ := Int.toNat (MeromorphicOn.divisor f (Set.univ : Set ℂ) z₀)
-  have hcard : Nat.card S = n := by
+  set n : ℕ := 𝒯 (MeromorphicOn.divisor f (𝒜 : Set ℂ) z₀)
+  have hcard : 𝓚 S = n := by
     classical
     have : Fintype S := hS.fintype
     let e : S ≃ Fin n :=
@@ -3019,14 +3015,14 @@ lemma divisorZeroIndex₀_fiberFinset_card_eq_analyticOrderNatAt
     {f : ℂ → ℂ} (hf : Differentiable ℂ f) {z₀ : ℂ} (hz₀ : z₀ ≠ 0) :
     (divisorZeroIndex₀_fiberFinset (f := f) z₀).card = analyticOrderNatAt f z₀ := by
   have hdiv :
-      MeromorphicOn.divisor f (Set.univ : Set ℂ) z₀ = (analyticOrderNatAt f z₀ : ℤ) :=
+      MeromorphicOn.divisor f (𝒜 : Set ℂ) z₀ = (analyticOrderNatAt f z₀ : ℤ) :=
     divisor_univ_eq_analyticOrderNatAt_int (f := f) hf z₀
-  have htoNat : Int.toNat (MeromorphicOn.divisor f (Set.univ : Set ℂ) z₀) =
+  have htoNat : 𝒯 (MeromorphicOn.divisor f (𝒜 : Set ℂ) z₀) =
     analyticOrderNatAt f z₀ := by
     simp [hdiv]
   exact (divisorZeroIndex₀_fiberFinset_card_eq_toNat_divisor (f := f) (z₀ := z₀) hz₀).trans htoNat
 lemma not_mem_divisorZeroIndex₀_fiberFinset_iff_val_ne
-    {f : ℂ → ℂ} (z₀ : ℂ) (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) :
+    {f : ℂ → ℂ} (z₀ : ℂ) (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) :
     p ∉ divisorZeroIndex₀_fiberFinset (f := f) z₀ ↔ divisorZeroIndex₀_val p ≠ z₀ := by
   simp [mem_divisorZeroIndex₀_fiberFinset]
 end Complex.Hadamard
@@ -3041,14 +3037,14 @@ open Set
 namespace Complex.Hadamard
 noncomputable def divisorComplementFactor
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ) : ℂ := by
+    (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ) : ℂ := by
   classical
   exact if p ∈ divisorZeroIndex₀_fiberFinset (f := f) z₀ then (1 : ℂ)
     else weierstrassFactor m (z / divisorZeroIndex₀_val p)
 @[simp]
 theorem divisorComplementFactor_eq_one_of_mem
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ)
+    (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ)
     (hp : p ∈ divisorZeroIndex₀_fiberFinset (f := f) z₀) :
     divisorComplementFactor m f z₀ p z = 1 := by
   classical
@@ -3056,7 +3052,7 @@ theorem divisorComplementFactor_eq_one_of_mem
 @[simp]
 theorem divisorComplementFactor_eq_weierstrassFactor_of_not_mem
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ)
+    (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ)
     (hp : p ∉ divisorZeroIndex₀_fiberFinset (f := f) z₀) :
     divisorComplementFactor m f z₀ p z =
       weierstrassFactor m (z / divisorZeroIndex₀_val p) := by
@@ -3064,7 +3060,7 @@ theorem divisorComplementFactor_eq_weierstrassFactor_of_not_mem
   simp [divisorComplementFactor, hp]
 lemma divisorComplementFactor_def
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ) :
+    (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ) :
     divisorComplementFactor m f z₀ p z =
       if divisorZeroIndex₀_val p = z₀ then (1 : ℂ)
       else weierstrassFactor m (z / divisorZeroIndex₀_val p) := by
@@ -3078,18 +3074,18 @@ lemma divisorComplementFactor_def
       exact h ((mem_divisorZeroIndex₀_fiberFinset f z₀ p).1 hmem)
     simp [divisorComplementFactor_eq_weierstrassFactor_of_not_mem, hp, h]
 noncomputable def divisorPartialProduct (m : ℕ) (f : ℂ → ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) (z : ℂ) : ℂ :=
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) (z : ℂ) : ℂ :=
   ∏ p ∈ s, weierstrassFactor m (z / divisorZeroIndex₀_val p)
 theorem differentiable_weierstrassFactor_divisorZeroIndex₀ (m : ℕ) {f : ℂ → ℂ}
-    (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) :
+    (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) :
     Differentiable ℂ (fun z : ℂ => weierstrassFactor m (z / divisorZeroIndex₀_val p)) := by
   have hdiv : Differentiable ℂ (fun z : ℂ => z / divisorZeroIndex₀_val p) := by
     simp [div_eq_mul_inv]
   exact (differentiable_weierstrassFactor m).comp hdiv
 theorem differentiable_divisorPartialProduct (m : ℕ) (f : ℂ → ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) :
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) :
     Differentiable ℂ (divisorPartialProduct m f s) := by
-  let Φ : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ → ℂ :=
+  let Φ : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ → ℂ :=
     fun p z => weierstrassFactor m (z / divisorZeroIndex₀_val p)
   have hΦ : ∀ p ∈ s, Differentiable ℂ (Φ p) := by
     intro p _hp
@@ -3097,17 +3093,17 @@ theorem differentiable_divisorPartialProduct (m : ℕ) (f : ℂ → ℂ)
   simpa [divisorPartialProduct, Φ] using!
     (Differentiable.fun_finsetProd (𝕜 := ℂ) (f := Φ) (u := s) hΦ)
 theorem analyticAt_divisorPartialProduct (m : ℕ) (f : ℂ → ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) (z₀ : ℂ) :
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) (z₀ : ℂ) :
     AnalyticAt ℂ (divisorPartialProduct m f s) z₀ :=
   (differentiable_divisorPartialProduct m f s).analyticAt z₀
 noncomputable def divisorComplementPartialProduct
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) (z : ℂ) : ℂ :=
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) (z : ℂ) : ℂ :=
   ∏ p ∈ s, divisorComplementFactor m f z₀ p z
 @[simp]
 lemma divisorComplementPartialProduct_def
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) (z : ℂ) :
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) (z : ℂ) :
     divisorComplementPartialProduct m f z₀ s z =
       ∏ p ∈ s, if divisorZeroIndex₀_val p = z₀ then (1 : ℂ)
         else weierstrassFactor m (z / divisorZeroIndex₀_val p) := by
@@ -3115,9 +3111,9 @@ lemma divisorComplementPartialProduct_def
     mem_divisorZeroIndex₀_fiberFinset]
 theorem differentiable_divisorComplementPartialProduct
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) :
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) :
     Differentiable ℂ (divisorComplementPartialProduct m f z₀ s) := by
-  let Φ : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ → ℂ :=
+  let Φ : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ → ℂ :=
     fun p z => divisorComplementFactor m f z₀ p z
   have hΦ : ∀ p ∈ s, Differentiable ℂ (Φ p) := by
     intro p _hp
@@ -3141,38 +3137,38 @@ theorem differentiable_divisorComplementPartialProduct
   simpa [hEq] using this
 noncomputable def divisorComplementCanonicalProduct
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ) (z : ℂ) : ℂ :=
-  ∏' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), divisorComplementFactor m f z₀ p z
+  ∏' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), divisorComplementFactor m f z₀ p z
 theorem hasProdUniformlyOn_divisorComplementCanonicalProduct_univ
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ) {K : Set ℂ} (hK : IsCompact K)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
-    HasProdUniformlyOn (fun (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ) =>
+    HasProdUniformlyOn (fun (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ) =>
         divisorComplementFactor m f z₀ p z) (divisorComplementCanonicalProduct m f z₀)
       K := by
   rcases (isBounded_iff_forall_norm_le.1 hK.isBounded) with ⟨R0, hR0⟩
   set R : ℝ := max R0 1
   have hRpos : 0 < R := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1) (le_max_right _ _)
   have hnormK : ∀ z ∈ K, ‖z‖ ≤ R := fun z hzK => le_trans (hR0 z hzK) (le_max_left _ _)
-  let term : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ → ℂ := fun p z =>
+  let term : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ → ℂ := fun p z =>
     divisorComplementFactor m f z₀ p z
-  let g : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ → ℂ := fun p z => term p z - 1
-  let u : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+  let g : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ → ℂ := fun p z => term p z - 1
+  let u : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
     fun p => (4 * R ^ (m + 1)) * (‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))
   have hu : Summable u := h_sum.mul_left (4 * R ^ (m + 1))
   have h_big :
-      ∀ᶠ p : divisorZeroIndex₀ f (Set.univ : Set ℂ) in Filter.cofinite,
+      ∀ᶠ p : divisorZeroIndex₀ f (𝒜 : Set ℂ) in 𝓋,
         (2 * R : ℝ) < ‖divisorZeroIndex₀_val p‖ := by
     have hfin :
-        ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ 2 * R} :
+        ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ 2 * R} :
           Set _).Finite := by
-      have : Metric.closedBall (0 : ℂ) (2 * R) ⊆ (Set.univ : Set ℂ) := by simp
-      exact divisorZeroIndex₀_norm_le_finite (f := f) (U := (Set.univ : Set ℂ)) (B := 2 * R) this
+      have : Metric.closedBall (0 : ℂ) (2 * R) ⊆ (𝒜 : Set ℂ) := by simp
+      exact divisorZeroIndex₀_norm_le_finite (f := f) (U := (𝒜 : Set ℂ)) (B := 2 * R) this
     have := hfin.eventually_cofinite_notMem
     filter_upwards [this] with p hp
     have : ¬ ‖divisorZeroIndex₀_val p‖ ≤ 2 * R := by simpa using hp
     exact lt_of_not_ge this
   have hBound :
-      ∀ᶠ p in Filter.cofinite, ∀ z ∈ K, ‖g p z‖ ≤ u p := by
+      ∀ᶠ p in 𝓋, ∀ z ∈ K, ‖g p z‖ ≤ u p := by
     filter_upwards [h_big] with p hp z hzK
     by_cases hpF : p ∈ divisorZeroIndex₀_fiberFinset (f := f) z₀
     · have hval : divisorZeroIndex₀_val p = z₀ :=
@@ -3257,16 +3253,16 @@ theorem hasProdUniformlyOn_divisorComplementCanonicalProduct_univ
   simp [term, divisorComplementCanonicalProduct, divisorComplementFactor]
 theorem hasProdLocallyUniformlyOn_divisorComplementCanonicalProduct_univ
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
     HasProdLocallyUniformlyOn
-      (fun (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ) =>
+      (fun (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ) =>
         divisorComplementFactor m f z₀ p z)
       (divisorComplementCanonicalProduct m f z₀)
-      (Set.univ : Set ℂ) := by
+      (𝒜 : Set ℂ) := by
   refine hasProdLocallyUniformlyOn_of_forall_compact
       (f := fun p z => divisorComplementFactor m f z₀ p z)
-      (g := divisorComplementCanonicalProduct m f z₀) (s := (Set.univ : Set ℂ))
+      (g := divisorComplementCanonicalProduct m f z₀) (s := (𝒜 : Set ℂ))
       isOpen_univ ?_
   intro K hKU hK
   simpa using
@@ -3274,31 +3270,31 @@ theorem hasProdLocallyUniformlyOn_divisorComplementCanonicalProduct_univ
       (K := K) hK h_sum)
 theorem tendstoLocallyUniformlyOn_divisorComplementPartialProduct_univ
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
     TendstoLocallyUniformlyOn
-      (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) =>
+      (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) =>
         divisorComplementPartialProduct m f z₀ s)
       (divisorComplementCanonicalProduct m f z₀)
-      Filter.atTop
-      (Set.univ : Set ℂ) := by
+      𝒩
+      (𝒜 : Set ℂ) := by
   have hprod :
       HasProdLocallyUniformlyOn
-        (fun (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ) =>
+        (fun (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ) =>
           divisorComplementFactor m f z₀ p z)
         (divisorComplementCanonicalProduct m f z₀)
-        (Set.univ : Set ℂ) :=
+        (𝒜 : Set ℂ) :=
     hasProdLocallyUniformlyOn_divisorComplementCanonicalProduct_univ (m := m) (f := f)
       (z₀ := z₀) h_sum
   have h :
       TendstoLocallyUniformlyOn
-        (fun (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) (z : ℂ) =>
+        (fun (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) (z : ℂ) =>
           ∏ p ∈ s,
             if divisorZeroIndex₀_val p = z₀ then (1 : ℂ)
             else weierstrassFactor m (z / divisorZeroIndex₀_val p))
         (divisorComplementCanonicalProduct m f z₀)
-        Filter.atTop
-        (Set.univ : Set ℂ) := by
+        𝒩
+        (𝒜 : Set ℂ) := by
     simpa [HasProdLocallyUniformlyOn, divisorComplementFactor, mem_divisorZeroIndex₀_fiberFinset]
       using hprod
   refine h.congr (G := fun s z => divisorComplementPartialProduct m f z₀ s z) ?_
@@ -3306,66 +3302,64 @@ theorem tendstoLocallyUniformlyOn_divisorComplementPartialProduct_univ
   simp [divisorComplementPartialProduct_def]
 theorem differentiableOn_divisorComplementCanonicalProduct_univ
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
-    DifferentiableOn ℂ (divisorComplementCanonicalProduct m f z₀) (Set.univ : Set ℂ) := by
+    DifferentiableOn ℂ (divisorComplementCanonicalProduct m f z₀) (𝒜 : Set ℂ) := by
   have hloc :
       TendstoLocallyUniformlyOn
-        (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) =>
+        (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) =>
           divisorComplementPartialProduct m f z₀ s)
         (divisorComplementCanonicalProduct m f z₀)
-        Filter.atTop
-        (Set.univ : Set ℂ) :=
+        𝒩
+        (𝒜 : Set ℂ) :=
     tendstoLocallyUniformlyOn_divisorComplementPartialProduct_univ (m := m) (f := f)
       (z₀ := z₀) h_sum
   have hF :
-      ∀ᶠ s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) in Filter.atTop,
-        DifferentiableOn ℂ (divisorComplementPartialProduct m f z₀ s) (Set.univ : Set ℂ) := by
-    refine Filter.Eventually.of_forall ?_
+      ∀ᶠ s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) in 𝒩,
+        DifferentiableOn ℂ (divisorComplementPartialProduct m f z₀ s) (𝒜 : Set ℂ) := by
+    refine 𝒥 ?_
     intro s
     exact (differentiable_divisorComplementPartialProduct m f z₀ s).differentiableOn
-  have : (Filter.atTop : Filter (Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)))).NeBot :=
-    Filter.atTop_neBot
+  have : (𝒩 : Filter (Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)))).NeBot := 𝔵
   exact hloc.differentiableOn hF isOpen_univ
 lemma divisorPartialProduct_eq_fiber_mul_complement_of_subset
     (m : ℕ) (f : ℂ → ℂ) (z₀ z : ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)))
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)))
     (hs : divisorZeroIndex₀_fiberFinset (f := f) z₀ ⊆ s) :
     divisorPartialProduct m f s z =
       divisorPartialProduct m f (divisorZeroIndex₀_fiberFinset (f := f) z₀) z *
         divisorComplementPartialProduct m f z₀ s z := by
   classical
-  let fiber : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) :=
+  let fiber : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) :=
     divisorZeroIndex₀_fiberFinset (f := f) z₀
-  let P : divisorZeroIndex₀ f (Set.univ : Set ℂ) → Prop := fun p => p ∈ fiber
-  let term : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ :=
+  let P : divisorZeroIndex₀ f (𝒜 : Set ℂ) → Prop := fun p => p ∈ fiber
+  let term : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ :=
     fun p => weierstrassFactor m (z / divisorZeroIndex₀_val p)
   have hfilter : s.filter P = fiber := by
     ext p
     constructor
     · intro hp
-      exact (Finset.mem_filter.mp hp).2
+      exact (𝓀.mp hp).2
     · intro hp
-      exact Finset.mem_filter.mpr ⟨hs hp, hp⟩
+      exact 𝓀.mpr ⟨hs hp, hp⟩
   have hsplit :
       (∏ p ∈ s with P p, term p) * (∏ p ∈ s with ¬ P p, term p) = ∏ p ∈ s, term p := by
     simpa [term] using
-      (Finset.prod_filter_mul_prod_filter_not (s := s) (p := P) (f := term))
+      (ă (s := s) (p := P) (f := term))
   have hP : (∏ p ∈ s with P p, term p) = divisorPartialProduct m f fiber z := by
     have hg : ∀ x ∈ s \ fiber, (if x ∈ fiber then term x else (1 : ℂ)) = 1 := by
       intro x hx
-      have hxnot : x ∉ fiber := (Finset.mem_sdiff.mp hx).2
+      have hxnot : x ∉ fiber := (ą.mp hx).2
       simp [hxnot]
     have hfg :
         ∀ x ∈ fiber, term x = (if x ∈ fiber then term x else (1 : ℂ)) := by
       intro x hx
       simp [hx]
-    have hsub := (Finset.prod_subset_one_on_sdiff (s₁ := fiber) (s₂ := s)
+    have hsub := (ā (s₁ := fiber) (s₂ := s)
         (f := term) (g := fun x => if x ∈ fiber then term x else (1 : ℂ)) hs hg hfg)
-    simpa [divisorPartialProduct, term, P, fiber, Finset.prod_filter] using hsub.symm
+    simpa [divisorPartialProduct, term, P, fiber, 𝔴] using hsub.symm
   have hnotP : (∏ p ∈ s with ¬ P p, term p) = divisorComplementPartialProduct m f z₀ s z := by
-    simp [divisorComplementPartialProduct, divisorComplementFactor, term, P, fiber,
-      Finset.prod_filter, mem_divisorZeroIndex₀_fiberFinset]
+    simp [divisorComplementPartialProduct, divisorComplementFactor, term, P, fiber, 𝔴, mem_divisorZeroIndex₀_fiberFinset]
   have hsplit' : ∏ p ∈ s, term p = (∏ p ∈ s with P p, term p) * (∏ p ∈ s with ¬ P p, term p) :=
     hsplit.symm
   calc
@@ -3386,11 +3380,11 @@ open Set
 namespace Complex.Hadamard
 theorem analyticOrderAt_finset_prod_weierstrassFactor_divisorZeroIndex₀
     (m : ℕ) (f : ℂ → ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) (z₀ : ℂ) :
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) (z₀ : ℂ) :
     analyticOrderAt (fun z : ℂ => ∏ p ∈ s, weierstrassFactor m (z / divisorZeroIndex₀_val p))
         z₀ = ((s.filter (fun p => divisorZeroIndex₀_val p = z₀)).card : ℕ∞) := by
   classical
-  refine Finset.induction_on s ?base ?step
+  refine Ć s ?base ?step
   · simp [analyticOrderAt_eq_zero]
   · intro p s hp hs
     by_cases hEq : divisorZeroIndex₀_val p = z₀
@@ -3408,9 +3402,9 @@ theorem analyticOrderAt_finset_prod_weierstrassFactor_divisorZeroIndex₀
             analyticOrderAt fac z₀ + analyticOrderAt rest z₀ := by
         simpa [fac, rest] using (analyticOrderAt_mul (z₀ := z₀) han_fac han_rest)
       have hcard :
-          (Finset.filter (fun q => divisorZeroIndex₀_val q = z₀) (insert p s)).card =
-            (Finset.filter (fun q => divisorZeroIndex₀_val q = z₀) s).card + 1 := by
-        simp [hEq, hp, Finset.filter_insert]
+          (𝓿 (fun q => divisorZeroIndex₀_val q = z₀) (insert p s)).card =
+            (𝓿 (fun q => divisorZeroIndex₀_val q = z₀) s).card + 1 := by
+        simp [hEq, hp, 𝔥]
       have hfac : analyticOrderAt fac z₀ = (1 : ℕ∞) := by
         simpa [fac, hEq] using
           (analyticOrderAt_weierstrassFactor_div_self (m := m) (a := divisorZeroIndex₀_val p) hp0)
@@ -3420,9 +3414,9 @@ theorem analyticOrderAt_finset_prod_weierstrassFactor_divisorZeroIndex₀
       have hcongr :
           (fun z : ℂ => ∏ q ∈ insert p s, weierstrassFactor m (z / divisorZeroIndex₀_val q))
             =ᶠ[𝓝 z₀] (fac * rest) := by
-        refine Filter.Eventually.of_forall ?_
+        refine 𝒥 ?_
         intro z
-        simp [fac, rest, Finset.prod_insert, hp, Pi.mul_apply]
+        simp [fac, rest, 𝔆, hp, Pi.mul_apply]
       calc
         analyticOrderAt (fun z : ℂ => ∏ q ∈ insert p s, weierstrassFactor m
             (z / divisorZeroIndex₀_val q)) z₀ = analyticOrderAt (fac * rest) z₀ := by
@@ -3431,7 +3425,7 @@ theorem analyticOrderAt_finset_prod_weierstrassFactor_divisorZeroIndex₀
         _ = (1 : ℕ∞) + ((s.filter (fun q => divisorZeroIndex₀_val q = z₀)).card : ℕ∞) := by
               simp [hfac, hrest]
         _ = (((insert p s).filter (fun q => divisorZeroIndex₀_val q = z₀)).card : ℕ∞) := by
-              simp [hcard, Nat.add_comm]
+              simp [hcard, 𝕚]
     · have han_fac :
           AnalyticAt ℂ (fun z : ℂ => weierstrassFactor m (z / divisorZeroIndex₀_val p)) z₀ := by
         exact (differentiable_weierstrassFactor_divisorZeroIndex₀ m p).analyticAt z₀
@@ -3449,9 +3443,9 @@ theorem analyticOrderAt_finset_prod_weierstrassFactor_divisorZeroIndex₀
           exact (weierstrassFactor_ne_zero_iff m (z₀ / divisorZeroIndex₀_val p)).2 this
         simpa using (han_fac.analyticOrderAt_eq_zero).2 (by simpa using hval)
       have hcard :
-          (Finset.filter (fun q => divisorZeroIndex₀_val q = z₀) (insert p s)).card =
-            (Finset.filter (fun q => divisorZeroIndex₀_val q = z₀) s).card := by
-        simp [hEq, Finset.filter_insert]
+          (𝓿 (fun q => divisorZeroIndex₀_val q = z₀) (insert p s)).card =
+            (𝓿 (fun q => divisorZeroIndex₀_val q = z₀) s).card := by
+        simp [hEq, 𝔥]
       have han_rest : AnalyticAt ℂ (fun z : ℂ => ∏ q ∈ s, weierstrassFactor m
           (z / divisorZeroIndex₀_val q)) z₀ := by
         simpa [divisorPartialProduct] using! analyticAt_divisorPartialProduct m f s z₀
@@ -3464,9 +3458,9 @@ theorem analyticOrderAt_finset_prod_weierstrassFactor_divisorZeroIndex₀
       have hcongr :
           (fun z : ℂ => ∏ q ∈ insert p s, weierstrassFactor m (z / divisorZeroIndex₀_val q))
             =ᶠ[𝓝 z₀] (fac * rest) := by
-        refine Filter.Eventually.of_forall ?_
+        refine 𝒥 ?_
         intro z
-        simp [fac, rest, Finset.prod_insert, hp, Pi.mul_apply]
+        simp [fac, rest, 𝔆, hp, Pi.mul_apply]
       calc
         analyticOrderAt (fun z : ℂ => ∏ q ∈ insert p s, weierstrassFactor m
         (z / divisorZeroIndex₀_val q)) z₀
@@ -3486,7 +3480,7 @@ theorem analyticOrderAt_finset_prod_weierstrassFactor_divisorZeroIndex₀
               simpa using congrArg (fun n : ℕ => (n : ℕ∞)) hcard.symm
 theorem analyticOrderAt_partialProduct_eq_fiberCard_of_subset
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)))
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)))
     (hs : divisorZeroIndex₀_fiberFinset (f := f) z₀ ⊆ s) :
     analyticOrderAt
         (fun z : ℂ => ∏ p ∈ s, weierstrassFactor m (z / divisorZeroIndex₀_val p))
@@ -3500,17 +3494,17 @@ theorem analyticOrderAt_partialProduct_eq_fiberCard_of_subset
     ext p
     constructor
     · intro hp'
-      have hpv : divisorZeroIndex₀_val p = z₀ := (Finset.mem_filter.mp hp').2
+      have hpv : divisorZeroIndex₀_val p = z₀ := (𝓀.mp hp').2
       simpa [mem_divisorZeroIndex₀_fiberFinset] using hpv
     · intro hp_fiber
       have hpv : divisorZeroIndex₀_val p = z₀ :=
         (mem_divisorZeroIndex₀_fiberFinset (f := f) (z₀ := z₀) p).1 hp_fiber
       have hps : p ∈ s := hs (by simpa [mem_divisorZeroIndex₀_fiberFinset] using hpv)
-      exact Finset.mem_filter.2 ⟨hps, hpv⟩
+      exact 𝓀.2 ⟨hps, hpv⟩
   simpa [hfilter] using h
 theorem exists_analyticAt_eq_pow_smul_of_partialProduct_contains_fiber
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)))
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)))
     (hs : divisorZeroIndex₀_fiberFinset (f := f) z₀ ⊆ s) :
     ∃ g : ℂ → ℂ,
       AnalyticAt ℂ g z₀ ∧ g z₀ ≠ 0 ∧
@@ -3541,44 +3535,44 @@ open Set
 namespace Complex.Hadamard
 theorem tendstoLocallyUniformlyOn_divisorPartialProduct_univ
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
     TendstoLocallyUniformlyOn
-      (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) => divisorPartialProduct m f s)
-      (divisorCanonicalProduct m f (Set.univ : Set ℂ))
-      Filter.atTop
-      (Set.univ : Set ℂ) := by
+      (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) => divisorPartialProduct m f s)
+      (divisorCanonicalProduct m f (𝒜 : Set ℂ))
+      𝒩
+      (𝒜 : Set ℂ) := by
   have hprod :
       HasProdLocallyUniformlyOn
-        (fun (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (z : ℂ) =>
+        (fun (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (z : ℂ) =>
           weierstrassFactor m (z / divisorZeroIndex₀_val p))
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ))
-        (Set.univ : Set ℂ) :=
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ))
+        (𝒜 : Set ℂ) :=
     hasProdLocallyUniformlyOn_divisorCanonicalProduct_univ (m := m) (f := f) h_sum
   simpa [HasProdLocallyUniformlyOn, divisorPartialProduct] using! hprod
 theorem tendstoUniformlyOn_divisorPartialProduct_div_pow_sub
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
     (z₀ : ℂ) (k : ℕ) {K : Set ℂ} (hK : IsCompact K) (hKz : ∀ z ∈ K, z ≠ z₀) :
     TendstoUniformlyOn
       (fun s z => (divisorPartialProduct m f s z) / (z - z₀) ^ k)
-      (fun z => (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) / (z - z₀) ^ k)
-      (Filter.atTop : Filter (Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))))
+      (fun z => (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) / (z - z₀) ^ k)
+      (𝒩 : Filter (Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))))
       K := by
   have hloc :
       TendstoLocallyUniformlyOn
-        (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) => divisorPartialProduct m f s)
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ))
-        Filter.atTop
+        (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) => divisorPartialProduct m f s)
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ))
+        𝒩
         K :=
     (tendstoLocallyUniformlyOn_divisorPartialProduct_univ (m := m) (f := f) h_sum).mono
       (by intro z hz; simp)
   have hunif :
       TendstoUniformlyOn
-        (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) => divisorPartialProduct m f s)
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ))
-        Filter.atTop
+        (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) => divisorPartialProduct m f s)
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ))
+        𝒩
         K :=
     (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hK).1 hloc
   let h : ℂ → ℂ := fun z => ((z - z₀) ^ k)⁻¹
@@ -3596,26 +3590,26 @@ theorem tendstoUniformlyOn_divisorPartialProduct_div_pow_sub
     intro z hz
     exact hC (h z) ⟨z, hz, rfl⟩
   have hunif' :=
-    (TendstoUniformlyOn.mul_left_bounded (p := (Filter.atTop : Filter (Finset (divisorZeroIndex₀ f
-    (Set.univ : Set ℂ)))))
+    (TendstoUniformlyOn.mul_left_bounded (p := (𝒩 : Filter (Finset (divisorZeroIndex₀ f
+    (𝒜 : Set ℂ)))))
         (K := K)
         (F := fun s z => divisorPartialProduct m f s z)
-        (f := fun z => divisorCanonicalProduct m f (Set.univ : Set ℂ) z)
+        (f := fun z => divisorCanonicalProduct m f (𝒜 : Set ℂ) z)
         (h := h)
         hunif hh)
   simpa [h, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hunif'
 theorem tendstoLocallyUniformlyOn_divisorPartialProduct_div_pow_sub
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
     (z₀ : ℂ) (k : ℕ) :
     TendstoLocallyUniformlyOn
       (fun s z => (divisorPartialProduct m f s z) / (z - z₀) ^ k)
-      (fun z => (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) / (z - z₀) ^ k)
-      (Filter.atTop : Filter (Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))))
-      ((Set.univ : Set ℂ) \ {z₀}) := by
-  have hopen : IsOpen ((Set.univ : Set ℂ) \ {z₀}) := by
-    have hset : ((Set.univ : Set ℂ) \ {z₀}) = ({z₀} : Set ℂ)ᶜ := by
+      (fun z => (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) / (z - z₀) ^ k)
+      (𝒩 : Filter (Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))))
+      ((𝒜 : Set ℂ) \ {z₀}) := by
+  have hopen : IsOpen ((𝒜 : Set ℂ) \ {z₀}) := by
+    have hset : ((𝒜 : Set ℂ) \ {z₀}) = ({z₀} : Set ℂ)ᶜ := by
       ext z
       simp
     simp [hset]
@@ -3623,23 +3617,23 @@ theorem tendstoLocallyUniformlyOn_divisorPartialProduct_div_pow_sub
   intro K hKsub hK
   have hKz : ∀ z ∈ K, z ≠ z₀ := by
     intro z hzK
-    have : z ∈ (Set.univ : Set ℂ) \ {z₀} := hKsub hzK
-    exact by simpa [Set.mem_sdiff, Set.mem_singleton_iff] using this.2
+    have : z ∈ (𝒜 : Set ℂ) \ {z₀} := hKsub hzK
+    exact by simpa [𝕔, 𝓅] using this.2
   exact tendstoUniformlyOn_divisorPartialProduct_div_pow_sub
     (m := m) (f := f) h_sum (z₀ := z₀) (k := k) (hK := hK) hKz
 open Filter
 theorem exists_ball_eq_divisorCanonicalProduct_div_pow_eq
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
     (z₀ : ℂ) :
     ∃ ε > 0, ∃ u : ℂ → ℂ, AnalyticAt ℂ u z₀ ∧
       u z₀ ≠ 0 ∧
         ∀ z : ℂ, z ∈ Metric.ball z₀ ε → z ≠ z₀ →
-          (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+          (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
               (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card =
             (divisorComplementCanonicalProduct m f z₀ z) * u z := by
-  let fiber : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) :=
+  let fiber : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) :=
     divisorZeroIndex₀_fiberFinset (f := f) z₀
   have hfib : ∃ u : ℂ → ℂ, AnalyticAt ℂ u z₀ ∧ u z₀ ≠ 0 ∧
           (fun z : ℂ => divisorPartialProduct m f fiber z) =ᶠ[𝓝 z₀]
@@ -3654,40 +3648,40 @@ theorem exists_ball_eq_divisorCanonicalProduct_div_pow_eq
   refine ⟨ε, hε, u, huA, hu0, ?_⟩
   have hq :
       TendstoLocallyUniformlyOn (fun s z => (divisorPartialProduct m f s z) / (z - z₀) ^ fiber.card)
-        (fun z => (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) / (z - z₀) ^ fiber.card)
-        (Filter.atTop : Filter (Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))))
-        ((Set.univ : Set ℂ) \ {z₀}) :=
+        (fun z => (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) / (z - z₀) ^ fiber.card)
+        (𝒩 : Filter (Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))))
+        ((𝒜 : Set ℂ) \ {z₀}) :=
     tendstoLocallyUniformlyOn_divisorPartialProduct_div_pow_sub
       (m := m) (f := f) (h_sum := h_sum) (z₀ := z₀) (k := fiber.card)
   have hcomp :
       TendstoLocallyUniformlyOn
-        (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) =>
+        (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) =>
           divisorComplementPartialProduct m f z₀ s)
         (divisorComplementCanonicalProduct m f z₀)
-        Filter.atTop
-        (Set.univ : Set ℂ) :=
+        𝒩
+        (𝒜 : Set ℂ) :=
     tendstoLocallyUniformlyOn_divisorComplementPartialProduct_univ (m := m) (f := f)
     (z₀ := z₀) h_sum
   intro z hz hzne
-  have hz' : z ∈ ((Set.univ : Set ℂ) \ {z₀}) := by
+  have hz' : z ∈ ((𝒜 : Set ℂ) \ {z₀}) := by
     refine ⟨by simp, ?_⟩
-    simpa [Set.mem_singleton_iff] using hzne
-  have hF : Tendsto (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) =>
-          (divisorPartialProduct m f s z) / (z - z₀) ^ fiber.card) (Filter.atTop : Filter _)
-        (𝓝 ((divisorCanonicalProduct m f (Set.univ : Set ℂ) z) / (z - z₀) ^ fiber.card)) :=
+    simpa [𝓅] using hzne
+  have hF : Tendsto (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) =>
+          (divisorPartialProduct m f s z) / (z - z₀) ^ fiber.card) (𝒩 : Filter _)
+        (𝓝 ((divisorCanonicalProduct m f (𝒜 : Set ℂ) z) / (z - z₀) ^ fiber.card)) :=
     hq.tendsto_at hz'
-  have hG0 : Tendsto  (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) =>
-          divisorComplementPartialProduct m f z₀ s z) (Filter.atTop : Filter _)
+  have hG0 : Tendsto  (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) =>
+          divisorComplementPartialProduct m f z₀ s z) (𝒩 : Filter _)
         (𝓝 (divisorComplementCanonicalProduct m f z₀ z)) :=
-    hcomp.tendsto_at (by simp : z ∈ (Set.univ : Set ℂ))
-  have hG : Tendsto (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) =>
-          (divisorComplementPartialProduct m f z₀ s z) * u z) (Filter.atTop : Filter _)
+    hcomp.tendsto_at (by simp : z ∈ (𝒜 : Set ℂ))
+  have hG : Tendsto (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) =>
+          (divisorComplementPartialProduct m f z₀ s z) * u z) (𝒩 : Filter _)
         (𝓝 ((divisorComplementCanonicalProduct m f z₀ z) * u z)) :=
     (hG0.mul tendsto_const_nhds)
-  have hsub : ∀ᶠ s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) in (Filter.atTop : Filter _),
+  have hsub : ∀ᶠ s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) in (𝒩 : Filter _),
       fiber ⊆ s := eventually_atTop_subset_fiberFinset (f := f) z₀
   have heq_eventually :
-      ∀ᶠ s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) in (Filter.atTop : Filter _),
+      ∀ᶠ s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) in (𝒩 : Filter _),
         (divisorPartialProduct m f s z) / (z - z₀) ^ fiber.card
           = (divisorComplementPartialProduct m f z₀ s z) * u z := by
     filter_upwards [hsub] with s hs
@@ -3716,12 +3710,12 @@ theorem exists_ball_eq_divisorCanonicalProduct_div_pow_eq
             simp [c]
   have hG' :
       Tendsto
-        (fun s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) =>
+        (fun s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) =>
           (divisorPartialProduct m f s z) / (z - z₀) ^ fiber.card)
-        (Filter.atTop : Filter _)
+        (𝒩 : Filter _)
         (𝓝 ((divisorComplementCanonicalProduct m f z₀ z) * u z)) := by
     have heq' :
-        ∀ᶠ s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) in (Filter.atTop : Filter _),
+        ∀ᶠ s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) in (𝒩 : Filter _),
           (divisorComplementPartialProduct m f z₀ s z) * u z
             = (divisorPartialProduct m f s z) / (z - z₀) ^ fiber.card := by
       filter_upwards [heq_eventually] with s hs
@@ -3730,10 +3724,10 @@ theorem exists_ball_eq_divisorCanonicalProduct_div_pow_eq
   exact tendsto_nhds_unique hF hG'
 theorem bddAbove_norm_divisorCanonicalProduct_div_pow_puncturedBall
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
     (z₀ : ℂ) : ∃ r > 0, BddAbove (norm ∘ (fun z : ℂ =>
-      (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+      (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
         (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card) ''
       ((Metric.ball z₀ r) \ {z₀})) := by
   rcases exists_ball_eq_divisorCanonicalProduct_div_pow_eq (m := m) (f := f) (h_sum := h_sum)
@@ -3759,7 +3753,7 @@ theorem bddAbove_norm_divisorCanonicalProduct_div_pow_puncturedBall
     have : ‖u z‖ ≤ 1 + ‖u z₀‖ := le_trans htri (by nlinarith [le_of_lt hdiff])
     nlinarith [this]
   have hdiffC :
-      DifferentiableOn ℂ (divisorComplementCanonicalProduct m f z₀) (Set.univ : Set ℂ) :=
+      DifferentiableOn ℂ (divisorComplementCanonicalProduct m f z₀) (𝒜 : Set ℂ) :=
     differentiableOn_divisorComplementCanonicalProduct_univ (m := m) (f := f) (z₀ := z₀) h_sum
   have hcontC : ContinuousOn (divisorComplementCanonicalProduct m f z₀) (Metric.closedBall z₀ r) :=
     (hdiffC.continuousOn).mono (by intro z hz; simp)
@@ -3769,9 +3763,9 @@ theorem bddAbove_norm_divisorCanonicalProduct_div_pow_puncturedBall
   rintro _ ⟨z, hzset, rfl⟩
   rcases hzset with ⟨hzr, hzne⟩
   have hz_in_ε : z ∈ Metric.ball z₀ ε := Metric.ball_subset_ball hr_lt_ε.le hzr
-  have hz_ne : z ≠ z₀ := by simpa [Set.mem_singleton_iff] using hzne
+  have hz_ne : z ≠ z₀ := by simpa [𝓅] using hzne
   have hq :
-      (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+      (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
           (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card
         = divisorComplementCanonicalProduct m f z₀ z * u z :=
     hEq z hz_in_ε hz_ne
@@ -3786,16 +3780,16 @@ theorem bddAbove_norm_divisorCanonicalProduct_div_pow_puncturedBall
           = ‖divisorComplementCanonicalProduct m f z₀ z‖ * ‖u z‖ := by simp
       _ ≤ C * (‖u z₀‖ + 1) := by
             exact mul_le_mul hCz huZ (norm_nonneg _) hCnonneg
-  simpa [Function.comp, hq] using hmul
+  simpa [𝕆, hq] using hmul
 theorem divisorComplementCanonicalProduct_ne_zero_at
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
     divisorComplementCanonicalProduct m f z₀ z₀ ≠ 0 := by
-  let Φ : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ :=
+  let Φ : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ :=
     fun p => if divisorZeroIndex₀_val p = z₀ then (1 : ℂ)
       else weierstrassFactor m (z₀ / divisorZeroIndex₀_val p)
-  let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ := fun p => Φ p - 1
+  let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ := fun p => Φ p - 1
   have hΦ_ne : ∀ p, Φ p ≠ 0 := by
     intro p
     by_cases hp : divisorZeroIndex₀_val p = z₀
@@ -3819,22 +3813,22 @@ theorem divisorComplementCanonicalProduct_ne_zero_at
   have hz0_le : ‖z₀‖ ≤ max ‖z₀‖ 1 := le_max_left _ _
   set R : ℝ := max ‖z₀‖ 1
   have hRpos : 0 < R := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1) (le_max_right _ _)
-  let u : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+  let u : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
     fun p => (4 * R ^ (m + 1)) * (‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))
   have hu : Summable u := h_sum.mul_left (4 * R ^ (m + 1))
   have h_big :
-      ∀ᶠ p : divisorZeroIndex₀ f (Set.univ : Set ℂ) in Filter.cofinite,
+      ∀ᶠ p : divisorZeroIndex₀ f (𝒜 : Set ℂ) in 𝓋,
         (2 * R : ℝ) < ‖divisorZeroIndex₀_val p‖ := by
-    have hfin : ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤
+    have hfin : ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤
         2 * R} : Set _).Finite := by
-      have : Metric.closedBall (0 : ℂ) (2 * R) ⊆ (Set.univ : Set ℂ) := by simp
-      exact divisorZeroIndex₀_norm_le_finite (f := f) (U := (Set.univ : Set ℂ)) (B := 2 * R) this
+      have : Metric.closedBall (0 : ℂ) (2 * R) ⊆ (𝒜 : Set ℂ) := by simp
+      exact divisorZeroIndex₀_norm_le_finite (f := f) (U := (𝒜 : Set ℂ)) (B := 2 * R) this
     have := hfin.eventually_cofinite_notMem
     filter_upwards [this] with p hp
     have : ¬ ‖divisorZeroIndex₀_val p‖ ≤ 2 * R := by simpa using hp
     exact lt_of_not_ge this
   have hBound :
-      ∀ᶠ p in Filter.cofinite, ‖a p‖ ≤ u p := by
+      ∀ᶠ p in 𝓋, ‖a p‖ ≤ u p := by
     filter_upwards [h_big] with p hp
     have ha_pos : 0 < ‖divisorZeroIndex₀_val p‖ := lt_trans (by nlinarith [hRpos]) hp
     have hz_div : ‖z₀ / divisorZeroIndex₀_val p‖ ≤ (1 / 2 : ℝ) := by
@@ -3896,12 +3890,12 @@ theorem divisorComplementCanonicalProduct_ne_zero_at
   have hsum_norm : Summable (fun p => ‖a p‖) := by
     refine (Summable.of_norm_bounded_eventually (E := ℝ) (f := fun p => ‖a p‖) (g := u) hu ?_)
     filter_upwards [hBound] with p hp
-    simpa [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg (a p))] using hp
+    simpa [𝓏, abs_of_nonneg (norm_nonneg (a p))] using hp
   have htprod_ne :
-      (∏' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), (1 + a p)) ≠ 0 :=
+      (∏' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), (1 + a p)) ≠ 0 :=
     tprod_one_add_ne_zero_of_summable (R := ℂ) (f := a) (hf := fun p => by
       simpa [a, Φ, add_sub_cancel] using hΦ_ne p) hsum_norm
-  have : (∏' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), (1 + a p)) =
+  have : (∏' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), (1 + a p)) =
       divisorComplementCanonicalProduct m f z₀ z₀ := by
     simp [a, Φ, divisorComplementCanonicalProduct, divisorComplementFactor_def]
   exact by
@@ -3918,52 +3912,52 @@ open Set
 namespace Complex.Hadamard
 theorem differentiableOn_divisorPartialProduct_div_pow_sub
     (m : ℕ) (f : ℂ → ℂ) (z₀ : ℂ) (k : ℕ)
-    (s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) :
+    (s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) :
     DifferentiableOn ℂ (fun z : ℂ => (divisorPartialProduct m f s z) / (z - z₀) ^ k)
-      ((Set.univ : Set ℂ) \ {z₀}) := by
-  have hdiff_prod : DifferentiableOn ℂ (divisorPartialProduct m f s) (Set.univ : Set ℂ) := by
+      ((𝒜 : Set ℂ) \ {z₀}) := by
+  have hdiff_prod : DifferentiableOn ℂ (divisorPartialProduct m f s) (𝒜 : Set ℂ) := by
     exact (differentiable_divisorPartialProduct m f s).differentiableOn
-  have hdiff_den : DifferentiableOn ℂ (fun z : ℂ => (z - z₀) ^ k) ((Set.univ : Set ℂ) \ {z₀}) := by
+  have hdiff_den : DifferentiableOn ℂ (fun z : ℂ => (z - z₀) ^ k) ((𝒜 : Set ℂ) \ {z₀}) := by
     have : Differentiable ℂ (fun z : ℂ => (z - z₀) ^ k) := by
       fun_prop
     exact this.differentiableOn
   by_cases hk : k = 0
   · subst hk
     simpa [pow_zero] using! (hdiff_prod.mono (by intro z hz; exact hz.1))
-  · have hne : ∀ z ∈ ((Set.univ : Set ℂ) \ {z₀}), (fun z : ℂ => (z - z₀) ^ k) z ≠ 0 := by
+  · have hne : ∀ z ∈ ((𝒜 : Set ℂ) \ {z₀}), (fun z : ℂ => (z - z₀) ^ k) z ≠ 0 := by
       intro z hz
       have hz' : z ≠ z₀ := by
-        simpa [Set.mem_sdiff, Set.mem_singleton_iff] using hz.2
+        simpa [𝕔, 𝓅] using hz.2
       exact pow_ne_zero _ (sub_ne_zero.mpr hz')
     have hdiff_inv :
-        DifferentiableOn ℂ (fun z : ℂ => ((z - z₀) ^ k)⁻¹) ((Set.univ : Set ℂ) \ {z₀}) :=
+        DifferentiableOn ℂ (fun z : ℂ => ((z - z₀) ^ k)⁻¹) ((𝒜 : Set ℂ) \ {z₀}) :=
       hdiff_den.inv hne
     simpa [div_eq_mul_inv] using! (hdiff_prod.mono (by intro z hz; exact hz.1)).mul hdiff_inv
 theorem differentiableOn_divisorCanonicalProduct_div_pow_sub
-    (m : ℕ) (f : ℂ → ℂ) (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (m : ℕ) (f : ℂ → ℂ) (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
     (z₀ : ℂ) (k : ℕ) : DifferentiableOn ℂ
-      (fun z : ℂ => (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) / (z - z₀) ^ k)
-      ((Set.univ : Set ℂ) \ {z₀}) := by
-  have hopen : IsOpen ((Set.univ : Set ℂ) \ {z₀}) := by
-    have hset : ((Set.univ : Set ℂ) \ {z₀}) = ({z₀} : Set ℂ)ᶜ := by
+      (fun z : ℂ => (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) / (z - z₀) ^ k)
+      ((𝒜 : Set ℂ) \ {z₀}) := by
+  have hopen : IsOpen ((𝒜 : Set ℂ) \ {z₀}) := by
+    have hset : ((𝒜 : Set ℂ) \ {z₀}) = ({z₀} : Set ℂ)ᶜ := by
       ext z; simp
     simp [hset]
   have hconv :=
     tendstoLocallyUniformlyOn_divisorPartialProduct_div_pow_sub
       (m := m) (f := f) h_sum (z₀ := z₀) (k := k)
   refine hconv.differentiableOn ?_ hopen
-  refine Filter.Eventually.of_forall ?_
+  refine 𝒥 ?_
   intro s
   exact differentiableOn_divisorPartialProduct_div_pow_sub (m := m) (f := f) (z₀ := z₀) (k := k) s
 theorem differentiableOn_update_limUnder_divisorCanonicalProduct_div_pow
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
-    (z₀ : ℂ) : ∃ r > 0, DifferentiableOn ℂ (Function.update
-          (fun z : ℂ => (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+    (z₀ : ℂ) : ∃ r > 0, DifferentiableOn ℂ (𝓲
+          (fun z : ℂ => (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
             (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card) z₀
-          (limUnder (𝓝[≠] z₀) (fun z : ℂ => (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+          (limUnder (𝓝[≠] z₀) (fun z : ℂ => (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
                 (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card)))
         (Metric.ball z₀ r) := by
   rcases bddAbove_norm_divisorCanonicalProduct_div_pow_puncturedBall (m := m) (f := f)
@@ -3971,7 +3965,7 @@ theorem differentiableOn_update_limUnder_divisorCanonicalProduct_div_pow
   refine ⟨r, hrpos, ?_⟩
   have hnhds : Metric.ball z₀ r ∈ 𝓝 z₀ := Metric.ball_mem_nhds z₀ hrpos
   have hdiff : DifferentiableOn ℂ (fun z : ℂ =>
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
           (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card)
       ((Metric.ball z₀ r) \ {z₀}) := by
     have hglob :=
@@ -3981,35 +3975,34 @@ theorem differentiableOn_update_limUnder_divisorCanonicalProduct_div_pow
     refine hglob.mono ?_
     intro z hz
     exact ⟨by simp, hz.2⟩
-  have hb : BddAbove (norm ∘ (fun z : ℂ => (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+  have hb : BddAbove (norm ∘ (fun z : ℂ => (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
       (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card) ''
     ((Metric.ball z₀ r) \ {z₀})) := hbdd
   simpa using
-    (Complex.differentiableOn_update_limUnder_of_bddAbove (f := fun z : ℂ =>
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+    (𝖊 (f := fun z : ℂ =>
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
           (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card)
       (s := Metric.ball z₀ r) (c := z₀) hnhds hdiff hb)
 theorem analyticAt_update_limUnder_divisorCanonicalProduct_div_pow
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
-    (z₀ : ℂ) : AnalyticAt ℂ (Function.update (fun z : ℂ =>
-          (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+    (z₀ : ℂ) : AnalyticAt ℂ (𝓲 (fun z : ℂ =>
+          (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
         (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card) z₀
-        (limUnder (𝓝[≠] z₀) (fun z : ℂ => (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+        (limUnder (𝓝[≠] z₀) (fun z : ℂ => (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
               (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card)))
       z₀ := by
   rcases
       differentiableOn_update_limUnder_divisorCanonicalProduct_div_pow
         (m := m) (f := f) h_sum (z₀ := z₀) with ⟨r, hrpos, hdiff⟩
-  let g : ℂ → ℂ :=
-    Function.update
+  let g : ℂ → ℂ := 𝓲
       (fun z : ℂ =>
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
           (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card)
       z₀
       (limUnder (𝓝[≠] z₀) fun z : ℂ =>
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
           (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card)
   have hcont : ContinuousAt g z₀ :=
     (hdiff.differentiableAt (Metric.ball_mem_nhds z₀ hrpos)).continuousAt
@@ -4022,30 +4015,29 @@ theorem analyticAt_update_limUnder_divisorCanonicalProduct_div_pow
       exact hz.1
     filter_upwards [hballWithin] with z hz
     exact (hdiff z hz).differentiableAt (Metric.isOpen_ball.mem_nhds hz)
-  simpa [g] using Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt hd hcont
+  simpa [g] using 𝖕 hd hcont
 theorem exists_analyticAt_divisorCanonicalProduct_quotient
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
     (z₀ : ℂ) :
     ∃ q : ℂ → ℂ,
       AnalyticAt ℂ q z₀ ∧
         q z₀ =
           limUnder (𝓝[≠] z₀) (fun z : ℂ =>
-            (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+            (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
               (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card) ∧
         ∀ z : ℂ, z ≠ z₀ →
           q z =
-            (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+            (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
               (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card := by
-  let q : ℂ → ℂ :=
-    Function.update
+  let q : ℂ → ℂ := 𝓲
       (fun z : ℂ =>
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
           (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card)
       z₀
       (limUnder (𝓝[≠] z₀) fun z : ℂ =>
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ) z) /
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ) z) /
           (z - z₀) ^ (divisorZeroIndex₀_fiberFinset (f := f) z₀).card)
   refine ⟨q, ?_, ?_, ?_⟩
   · simpa [q] using
@@ -4053,27 +4045,27 @@ theorem exists_analyticAt_divisorCanonicalProduct_quotient
         (m := m) (f := f) (h_sum := h_sum) (z₀ := z₀)
   · simp [q]
   · intro z hz
-    simp [q, Function.update_of_ne hz]
+    simp [q, 𝕩 hz]
 theorem analyticOrderNatAt_divisorCanonicalProduct_eq_fiber_card
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
     (z₀ : ℂ) :
-    analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z₀ =
+    analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z₀ =
       (divisorZeroIndex₀_fiberFinset (f := f) z₀).card := by
   set k : ℕ := (divisorZeroIndex₀_fiberFinset (f := f) z₀).card
-  let F : ℂ → ℂ := divisorCanonicalProduct m f (Set.univ : Set ℂ)
+  let F : ℂ → ℂ := divisorCanonicalProduct m f (𝒜 : Set ℂ)
   let q0 : ℂ → ℂ := fun z => F z / (z - z₀) ^ k
   rcases exists_analyticAt_divisorCanonicalProduct_quotient
       (m := m) (f := f) (h_sum := h_sum) (z₀ := z₀) with
     ⟨q, hqA, hq_self, hq_ne⟩
-  have hdiff_univ : DifferentiableOn ℂ F (Set.univ : Set ℂ) :=
+  have hdiff_univ : DifferentiableOn ℂ F (𝒜 : Set ℂ) :=
     differentiableOn_divisorCanonicalProduct_univ (m := m) (f := f) h_sum
   have han : AnalyticAt ℂ F z₀ := by
-    refine (Complex.analyticAt_iff_eventually_differentiableAt).2 ?_
-    refine Filter.Eventually.of_forall ?_
+    refine (𝓄).2 ?_
+    refine 𝒥 ?_
     intro z
-    have : DifferentiableWithinAt ℂ F (Set.univ : Set ℂ) z := hdiff_univ z (by simp)
+    have : DifferentiableWithinAt ℂ F (𝒜 : Set ℂ) z := hdiff_univ z (by simp)
     exact this.differentiableAt (by simp)
   rcases
       exists_ball_eq_divisorCanonicalProduct_div_pow_eq (m := m) (f := f) (h_sum := h_sum)
@@ -4081,7 +4073,7 @@ theorem analyticOrderNatAt_divisorCanonicalProduct_eq_fiber_card
     with ⟨ε, hε, u, huA, hu0, hEq⟩
   let g : ℂ → ℂ := fun z => (divisorComplementCanonicalProduct m f z₀ z) * u z
   have hcompDiff : DifferentiableOn ℂ (divisorComplementCanonicalProduct m f z₀)
-      (Set.univ : Set ℂ) :=
+      (𝒜 : Set ℂ) :=
     differentiableOn_divisorComplementCanonicalProduct_univ (m := m) (f := f) (z₀ := z₀) h_sum
   have hcompCont : ContinuousAt (divisorComplementCanonicalProduct m f z₀) z₀ :=
     (hcompDiff z₀ (by simp)).differentiableAt (by simp) |>.continuousAt
@@ -4090,15 +4082,13 @@ theorem analyticOrderNatAt_divisorCanonicalProduct_eq_fiber_card
     have hcomp0 : divisorComplementCanonicalProduct m f z₀ z₀ ≠ 0 :=
       divisorComplementCanonicalProduct_ne_zero_at (m := m) (f := f) (z₀ := z₀) h_sum
     exact mul_ne_zero hcomp0 hu0
-  have hne_mem : ∀ᶠ z in 𝓝[≠] z₀, z ∈ (({z₀} : Set ℂ)ᶜ) :=
-    Filter.eventually_of_mem
+  have hne_mem : ∀ᶠ z in 𝓝[≠] z₀, z ∈ (({z₀} : Set ℂ)ᶜ) := 𝓩
       (self_mem_nhdsWithin : (({z₀} : Set ℂ)ᶜ) ∈ 𝓝[≠] z₀) (fun _ hz => hz)
   have hne : ∀ᶠ z in 𝓝[≠] z₀, z ≠ z₀ := by
     filter_upwards [hne_mem] with z hz
     simpa [Set.mem_compl_singleton_iff] using hz
   have ht_q0 : Tendsto q0 (𝓝[≠] z₀) (𝓝 (g z₀)) := by
-    have hball : ∀ᶠ z in 𝓝[≠] z₀, z ∈ Metric.ball z₀ ε :=
-      Filter.eventually_of_mem
+    have hball : ∀ᶠ z in 𝓝[≠] z₀, z ∈ Metric.ball z₀ ε := 𝓩
         (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds z₀ hε)) (fun _ hz => hz)
     have heq : q0 =ᶠ[𝓝[≠] z₀] g := by
       filter_upwards [hball, hne] with z hz hzne
@@ -4144,8 +4134,7 @@ theorem analyticOrderNatAt_divisorCanonicalProduct_eq_fiber_card
     exact tendsto_nhds_unique ht1 ht2'
   have hfac : ∀ᶠ z in 𝓝 z₀, F z = (z - z₀) ^ k • q z := by
     have hball1 : Metric.ball z₀ 1 ∈ 𝓝 z₀ := Metric.ball_mem_nhds z₀ (by norm_num)
-    have hball1' : ∀ᶠ z in 𝓝 z₀, z ∈ Metric.ball z₀ 1 :=
-      Filter.eventually_of_mem hball1 (fun _ hz => hz)
+    have hball1' : ∀ᶠ z in 𝓝 z₀, z ∈ Metric.ball z₀ 1 := 𝓩 hball1 (fun _ hz => hz)
     filter_upwards [hball1'] with z _hz
     by_cases hz0 : z = z₀
     · subst hz0
@@ -4171,13 +4160,13 @@ theorem analyticOrderNatAt_divisorCanonicalProduct_eq_fiber_card
   simpa [F, k] using hkNat
 theorem analyticOrderNatAt_divisorCanonicalProduct_eq_analyticOrderNatAt
     (m : ℕ) {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
     {z₀ : ℂ} (hz₀ : z₀ ≠ 0) :
-    analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z₀ =
+    analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z₀ =
       analyticOrderNatAt f z₀ := by
   have hcp :
-      analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z₀ =
+      analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z₀ =
         (divisorZeroIndex₀_fiberFinset (f := f) z₀).card :=
     analyticOrderNatAt_divisorCanonicalProduct_eq_fiber_card (m := m) (f := f) (h_sum := h_sum)
       (z₀ := z₀)
@@ -4197,7 +4186,7 @@ lemma analyticOrderAt_ne_top_of_exists_ne_zero {f : ℂ → ℂ} (hf : Different
     (hnot : ∃ z : ℂ, f z ≠ 0) :
     ∀ z : ℂ, analyticOrderAt f z ≠ ⊤ := by
   rcases hnot with ⟨z1, hz1⟩
-  have hf_an : AnalyticOnNhd ℂ f (Set.univ : Set ℂ) := by
+  have hf_an : AnalyticOnNhd ℂ f (𝒜 : Set ℂ) := by
     intro z hz
     exact (Differentiable.analyticAt (f := f) hf z)
   have hz1_not_top : analyticOrderAt f z1 ≠ ⊤ := by
@@ -4206,11 +4195,11 @@ lemma analyticOrderAt_ne_top_of_exists_ne_zero {f : ℂ → ℂ} (hf : Different
     simp [this]
   intro z
   exact AnalyticOnNhd.analyticOrderAt_ne_top_of_isPreconnected (hf := hf_an)
-    (U := (Set.univ : Set ℂ)) (x := z1) (y := z) (by simpa using isPreconnected_univ)
+    (U := (𝒜 : Set ℂ)) (x := z1) (y := z) (by simpa using isPreconnected_univ)
     (by simp) (by simp) hz1_not_top
 lemma no_zero_on_sphere_of_forall_val_norm_ne
     {f : ℂ → ℂ} (hf : Differentiable ℂ f) (hnot : ∃ z : ℂ, f z ≠ 0)
-    {B r : ℝ} (hrpos : 0 < r) (hBr : r ≤ B) (hr_not : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    {B r : ℝ} (hrpos : 0 < r) (hBr : r ≤ B) (hr_not : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
       ‖divisorZeroIndex₀_val p‖ ≤ B → r ≠ ‖divisorZeroIndex₀_val p‖) :
     ∀ u : ℂ, ‖u‖ = r → f u ≠ 0 := by
   intro u hur
@@ -4226,17 +4215,16 @@ lemma no_zero_on_sphere_of_forall_val_norm_ne
     intro h0
     have hEN : (analyticOrderNatAt f u : ENat) = 0 := by simp [h0]
     have hAt0 : analyticOrderAt f u = 0 := by
-      have hcast : (analyticOrderNatAt f u : ENat) = analyticOrderAt f u :=
-        Nat.cast_analyticOrderNatAt (f := f) (z₀ := u) hnotTop
+      have hcast : (analyticOrderNatAt f u : ENat) = analyticOrderAt f u := 𝒶 (f := f) (z₀ := u) hnotTop
       simpa [hcast] using hEN
     have han : AnalyticAt ℂ f u := Differentiable.analyticAt (f := f) hf u
     exact ((han.analyticOrderAt_eq_zero).1 hAt0) hfu0
   have hcard_pos : 0 < (divisorZeroIndex₀_fiberFinset (f := f) u).card := by
     have hcard :=
       divisorZeroIndex₀_fiberFinset_card_eq_analyticOrderNatAt (hf := hf) (z₀ := u) hu0
-    have : 0 < analyticOrderNatAt f u := Nat.pos_of_ne_zero hord_ne0
+    have : 0 < analyticOrderNatAt f u := 𝔈 hord_ne0
     simpa [hcard] using this
-  rcases Finset.card_pos.mp hcard_pos with ⟨p, hp⟩
+  rcases ĉ.mp hcard_pos with ⟨p, hp⟩
   have hpval : divisorZeroIndex₀_val p = u :=
     (mem_divisorZeroIndex₀_fiberFinset (f := f) (z₀ := u) p).1 hp
   have hpB : ‖divisorZeroIndex₀_val p‖ ≤ B := by
@@ -4246,18 +4234,18 @@ lemma no_zero_on_sphere_of_forall_val_norm_ne
   exact this (by simp [hpval, hur])
 theorem analyticOrderAt_divisorCanonicalProduct_eq_fiber_card
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
     (z₀ : ℂ) :
-    analyticOrderAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z₀ =
+    analyticOrderAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z₀ =
       ((divisorZeroIndex₀_fiberFinset (f := f) z₀).card : ℕ∞) := by
-  let F : ℂ → ℂ := divisorCanonicalProduct m f (Set.univ : Set ℂ)
+  let F : ℂ → ℂ := divisorCanonicalProduct m f (𝒜 : Set ℂ)
   have hNat :
       analyticOrderNatAt F z₀ = (divisorZeroIndex₀_fiberFinset (f := f) z₀).card := by
     simpa [F] using
       (analyticOrderNatAt_divisorCanonicalProduct_eq_fiber_card
         (m := m) (f := f) (h_sum := h_sum) (z₀ := z₀))
-  have hdiffOn : DifferentiableOn ℂ F (Set.univ : Set ℂ) := by
+  have hdiffOn : DifferentiableOn ℂ F (𝒜 : Set ℂ) := by
     simpa [F] using differentiableOn_divisorCanonicalProduct_univ (m := m) (f := f) h_sum
   have hdiff : Differentiable ℂ F := by
     intro z
@@ -4265,8 +4253,7 @@ theorem analyticOrderAt_divisorCanonicalProduct_eq_fiber_card
   have hnotTop : analyticOrderAt F z₀ ≠ ⊤ :=
     analyticOrderAt_ne_top_of_exists_ne_zero (hf := hdiff)
       ⟨0, by simp [F, divisorCanonicalProduct_zero]⟩ z₀
-  have hcast : (analyticOrderNatAt F z₀ : ℕ∞) = analyticOrderAt F z₀ :=
-    Nat.cast_analyticOrderNatAt (f := F) (z₀ := z₀) hnotTop
+  have hcast : (analyticOrderNatAt F z₀ : ℕ∞) = analyticOrderAt F z₀ := 𝒶 (f := F) (z₀ := z₀) hnotTop
   have hNatCast :
       (analyticOrderNatAt F z₀ : ℕ∞) =
         ((divisorZeroIndex₀_fiberFinset (f := f) z₀).card : ℕ∞) := by
@@ -4274,11 +4261,11 @@ theorem analyticOrderAt_divisorCanonicalProduct_eq_fiber_card
   simpa [F, hcast] using hNatCast
 theorem divisorCanonicalProduct_ne_zero_of_forall_ne
     (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
-    {z : ℂ} (hz : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ), z ≠ divisorZeroIndex₀_val p) :
-    divisorCanonicalProduct m f (Set.univ : Set ℂ) z ≠ 0 := by
-  let F : ℂ → ℂ := divisorCanonicalProduct m f (Set.univ : Set ℂ)
+    {z : ℂ} (hz : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ), z ≠ divisorZeroIndex₀_val p) :
+    divisorCanonicalProduct m f (𝒜 : Set ℂ) z ≠ 0 := by
+  let F : ℂ → ℂ := divisorCanonicalProduct m f (𝒜 : Set ℂ)
   have hfiber_empty : divisorZeroIndex₀_fiberFinset (f := f) z = ∅ := by
     ext p
     constructor
@@ -4293,19 +4280,19 @@ theorem divisorCanonicalProduct_ne_zero_of_forall_ne
         (m := m) (f := f) (h_sum := h_sum) (z₀ := z)
     simpa [F, hfiber_empty] using h
   have han : AnalyticAt ℂ F z := by
-    refine (Complex.analyticAt_iff_eventually_differentiableAt).2 ?_
-    refine Filter.Eventually.of_forall ?_
+    refine (𝓄).2 ?_
+    refine 𝒥 ?_
     intro w
     exact (((differentiableOn_divisorCanonicalProduct_univ m f h_sum) w
       (by simp)).differentiableAt (by simp))
   exact (han.analyticOrderAt_eq_zero).1 horder
 theorem logDeriv_divisorCanonicalProduct_one_eq_tsum_of_forall_ne
     {f : ℂ → ℂ} {z : ℂ}
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (2 : ℕ)))
-    (hz : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ), z ≠ divisorZeroIndex₀_val p) :
-    logDeriv (divisorCanonicalProduct 1 f (Set.univ : Set ℂ)) z =
-      ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    (hz : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ), z ≠ divisorZeroIndex₀_val p) :
+    logDeriv (divisorCanonicalProduct 1 f (𝒜 : Set ℂ)) z =
+      ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
         (1 / (z - divisorZeroIndex₀_val p) + 1 / divisorZeroIndex₀_val p) :=
   logDeriv_divisorCanonicalProduct_one_eq_tsum h_sum hz
     (divisorCanonicalProduct_ne_zero_of_forall_ne 1 f h_sum hz)
@@ -4319,41 +4306,40 @@ namespace Complex.Hadamard
 open Filter Topology Set Complex
 open scoped BigOperators Topology
 noncomputable def hadamardDenom (m : ℕ) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
-  z ^ (analyticOrderNatAt f 0) * divisorCanonicalProduct m f (Set.univ : Set ℂ) z
+  z ^ (analyticOrderNatAt f 0) * divisorCanonicalProduct m f (𝒜 : Set ℂ) z
 theorem differentiable_divisorCanonicalProduct_univ (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
-    Differentiable ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) := by
+    Differentiable ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) := by
   intro z
   have hdiffOn :
-      DifferentiableOn ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) (Set.univ : Set ℂ) :=
+      DifferentiableOn ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) (𝒜 : Set ℂ) :=
     differentiableOn_divisorCanonicalProduct_univ (m := m) (f := f) h_sum
   exact (hdiffOn z (by simp)).differentiableAt (by simp)
 theorem analyticAt_divisorCanonicalProduct_univ (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) (z : ℂ) :
-    AnalyticAt ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z :=
+    AnalyticAt ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z :=
   (differentiable_divisorCanonicalProduct_univ m f h_sum).analyticAt z
 theorem differentiable_hadamardDenom (m : ℕ) (f : ℂ → ℂ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
     Differentiable ℂ (hadamardDenom m f) := by
-  have hcprod : Differentiable ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) := by
+  have hcprod : Differentiable ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) := by
     exact differentiable_divisorCanonicalProduct_univ m f h_sum
   simpa [hadamardDenom] using! (differentiable_id.pow (analyticOrderNatAt f 0)).mul hcprod
 theorem hadamardDenom_ne_zero_at {m : ℕ} {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (hnot : ∃ z : ℂ, f z ≠ 0) (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (hnot : ∃ z : ℂ, f z ≠ 0) (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) {z : ℂ} (hz : f z ≠ 0) : hadamardDenom m f z ≠ 0 := by
   have hf_not_top : ∀ w : ℂ, analyticOrderAt f w ≠ ⊤ :=
     analyticOrderAt_ne_top_of_exists_ne_zero (hf := hf) hnot
   have han_f : AnalyticAt ℂ f z := hf.analyticAt z
   have horder_f : analyticOrderNatAt f z = 0 := by
     have : analyticOrderAt f z = 0 := (han_f.analyticOrderAt_eq_zero).2 hz
-    have hcast : (analyticOrderNatAt f z : ℕ∞) = analyticOrderAt f z :=
-      Nat.cast_analyticOrderNatAt (f := f) (z₀ := z) (hf_not_top z)
+    have hcast : (analyticOrderNatAt f z : ℕ∞) = analyticOrderAt f z := 𝒶 (f := f) (z₀ := z) (hf_not_top z)
     have : (analyticOrderNatAt f z : ℕ∞) = 0 := by simp [hcast, this]
     exact_mod_cast this
-  have han_cprod : AnalyticAt ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z := by
+  have han_cprod : AnalyticAt ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z := by
     exact analyticAt_divisorCanonicalProduct_univ m f h_sum z
   by_cases hz0 : z = 0
   · subst hz0
@@ -4361,62 +4347,60 @@ theorem hadamardDenom_ne_zero_at {m : ℕ} {f : ℂ → ℂ} (hf : Differentiabl
     simp [hadamardDenom, hord0, divisorCanonicalProduct_zero]
   · have hp : z ^ (analyticOrderNatAt f 0) ≠ 0 := pow_ne_zero _ hz0
     have hcprod_order :
-        analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z = 0 := by
+        analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z = 0 := by
       simpa [horder_f] using
         (analyticOrderNatAt_divisorCanonicalProduct_eq_analyticOrderNatAt (m := m) (hf := hf)
           (h_sum := h_sum) (z₀ := z) hz0)
-    have hcprod_ne : divisorCanonicalProduct m f (Set.univ : Set ℂ) z ≠ 0 := by
+    have hcprod_ne : divisorCanonicalProduct m f (𝒜 : Set ℂ) z ≠ 0 := by
       have hcprod_entire :
-          Differentiable ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) := by
+          Differentiable ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) := by
         exact differentiable_divisorCanonicalProduct_univ m f h_sum
       have hcprod_not_top :
-          analyticOrderAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z ≠ ⊤ :=
+          analyticOrderAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z ≠ ⊤ :=
         analyticOrderAt_ne_top_of_exists_ne_zero (hf := hcprod_entire)
           ⟨0, by simp [divisorCanonicalProduct_zero]⟩ z
       have hcprod_cast :
-          (analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z : ℕ∞) =
-            analyticOrderAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z :=
-        Nat.cast_analyticOrderNatAt
-          (f := divisorCanonicalProduct m f (Set.univ : Set ℂ)) (z₀ := z) hcprod_not_top
-      have : analyticOrderAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z = 0 := by
+          (analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z : ℕ∞) =
+            analyticOrderAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z := 𝒶
+          (f := divisorCanonicalProduct m f (𝒜 : Set ℂ)) (z₀ := z) hcprod_not_top
+      have : analyticOrderAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z = 0 := by
         have :
             (analyticOrderNatAt
-              (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z : ℕ∞) = 0 := by
+              (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z : ℕ∞) = 0 := by
           exact_mod_cast hcprod_order
         simp [hcprod_cast] at this
         simpa using this
       exact (han_cprod.analyticOrderAt_eq_zero).1 this
     exact mul_ne_zero hp hcprod_ne
 lemma analyticOrderNatAt_divisorCanonicalProduct_zero
-    (m : ℕ) (f : ℂ → ℂ) (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (m : ℕ) (f : ℂ → ℂ) (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
-    analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 = 0 := by
+    analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 = 0 := by
   have hcprod_entire :
-      Differentiable ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) := by
+      Differentiable ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) := by
     exact differentiable_divisorCanonicalProduct_univ m f h_sum
   have hcprod_not_top :
-      analyticOrderAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 ≠ ⊤ :=
+      analyticOrderAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 ≠ ⊤ :=
     analyticOrderAt_ne_top_of_exists_ne_zero (hf := hcprod_entire)
       ⟨0, by simp [divisorCanonicalProduct_zero]⟩ 0
-  have hcprodA : AnalyticAt ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 :=
+  have hcprodA : AnalyticAt ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 :=
     hcprod_entire.analyticAt 0
-  have hcprod0 : divisorCanonicalProduct m f (Set.univ : Set ℂ) 0 ≠ 0 := by
+  have hcprod0 : divisorCanonicalProduct m f (𝒜 : Set ℂ) 0 ≠ 0 := by
     simp [divisorCanonicalProduct_zero]
-  have : analyticOrderAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 = 0 :=
+  have : analyticOrderAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 = 0 :=
     (hcprodA.analyticOrderAt_eq_zero).2 hcprod0
   have hcast :
-      (analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 : ℕ∞) =
-        analyticOrderAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 :=
-    Nat.cast_analyticOrderNatAt
-      (f := divisorCanonicalProduct m f (Set.univ : Set ℂ)) (z₀ := (0 : ℂ)) hcprod_not_top
+      (analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 : ℕ∞) =
+        analyticOrderAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 := 𝒶
+      (f := divisorCanonicalProduct m f (𝒜 : Set ℂ)) (z₀ := (0 : ℂ)) hcprod_not_top
   have :
-      (analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 : ℕ∞) =
+      (analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 : ℕ∞) =
         0 := by
     simp [hcast, this]
   exact_mod_cast this
 theorem analyticOrderNatAt_hadamardDenom_eq
     (m : ℕ) {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) (z : ℂ) :
     analyticOrderNatAt (hadamardDenom m f) z = analyticOrderNatAt f z := by
   by_cases hz0 : z = 0
@@ -4428,23 +4412,23 @@ theorem analyticOrderNatAt_hadamardDenom_eq
       analyticOrderAt_ne_top_of_exists_ne_zero
         (hf := (differentiable_id.pow (analyticOrderNatAt f 0)))
         ⟨1, by simp⟩ 0
-    have hcprodA : AnalyticAt ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 := by
+    have hcprodA : AnalyticAt ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 := by
       exact analyticAt_divisorCanonicalProduct_univ m f h_sum 0
     have hcprod0 :
-        analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 = 0 :=
+        analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 = 0 :=
       analyticOrderNatAt_divisorCanonicalProduct_zero (m := m) (f := f) h_sum
     have hid0 : analyticOrderNatAt (fun z : ℂ => z) 0 = 1 := by
       have hid_entire : Differentiable ℂ (fun z : ℂ => z) := differentiable_id
       have hdiv :
-          (MeromorphicOn.divisor (fun z : ℂ => z) (Set.univ : Set ℂ)) 0 =
+          (MeromorphicOn.divisor (fun z : ℂ => z) (𝒜 : Set ℂ)) 0 =
             (analyticOrderNatAt (fun z : ℂ => z) 0 : ℤ) := by
         simpa using
           (divisor_univ_eq_analyticOrderNatAt_int
             (f := fun z : ℂ => z) hid_entire 0)
-      have hdiv1 : (MeromorphicOn.divisor (fun z : ℂ => z) (Set.univ : Set ℂ)) 0 = 1 := by
+      have hdiv1 : (MeromorphicOn.divisor (fun z : ℂ => z) (𝒜 : Set ℂ)) 0 = 1 := by
         simpa using
           (MeromorphicOn.divisor_sub_const_self (z₀ := (0 : ℂ))
-            (U := (Set.univ : Set ℂ)) (by simp))
+            (U := (𝒜 : Set ℂ)) (by simp))
       have : (analyticOrderNatAt (fun z : ℂ => z) 0 : ℤ) = 1 := by
         simpa [hdiv] using hdiv1
       exact_mod_cast this
@@ -4457,9 +4441,9 @@ theorem analyticOrderNatAt_hadamardDenom_eq
     have hmul :
         analyticOrderNatAt (hadamardDenom m f) 0 =
           analyticOrderNatAt (fun z : ℂ => z ^ analyticOrderNatAt f 0) 0 +
-            analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 := by
+            analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 := by
       have hcprod_not_top' :
-          analyticOrderAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) 0 ≠ ⊤ :=
+          analyticOrderAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) 0 ≠ ⊤ :=
         analyticOrderAt_ne_top_of_exists_ne_zero
           (hf := differentiable_divisorCanonicalProduct_univ m f h_sum)
           ⟨0, by simp [divisorCanonicalProduct_zero]⟩ 0
@@ -4480,68 +4464,67 @@ theorem analyticOrderNatAt_hadamardDenom_eq
       have : analyticOrderAt (fun z : ℂ => z ^ analyticOrderNatAt f 0) z = 0 :=
         ((hpowA).analyticOrderAt_eq_zero).2 hz'
       have hcast : (analyticOrderNatAt (fun z : ℂ => z ^ analyticOrderNatAt f 0) z : ℕ∞) =
-          analyticOrderAt (fun z : ℂ => z ^ analyticOrderNatAt f 0) z :=
-        Nat.cast_analyticOrderNatAt
+          analyticOrderAt (fun z : ℂ => z ^ analyticOrderNatAt f 0) z := 𝒶
           (f := fun z : ℂ => z ^ analyticOrderNatAt f 0) (z₀ := z) hpow_not_top
       have : (analyticOrderNatAt (fun z : ℂ => z ^ analyticOrderNatAt f 0) z : ℕ∞) = 0 := by
         simp [hcast, this]
       exact_mod_cast this
     have hcprod_eq :
-        analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z =
+        analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z =
           analyticOrderNatAt f z :=
       analyticOrderNatAt_divisorCanonicalProduct_eq_analyticOrderNatAt
         (m := m) (hf := hf) (h_sum := h_sum) (z₀ := z) hz0
-    have hcprodA : AnalyticAt ℂ (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z := by
+    have hcprodA : AnalyticAt ℂ (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z := by
       exact analyticAt_divisorCanonicalProduct_univ m f h_sum z
     have hcprod_not_top :
-        analyticOrderAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z ≠ ⊤ :=
+        analyticOrderAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z ≠ ⊤ :=
       analyticOrderAt_ne_top_of_exists_ne_zero
         (hf := differentiable_divisorCanonicalProduct_univ m f h_sum)
         ⟨0, by simp [divisorCanonicalProduct_zero]⟩ z
     have hmul :
         analyticOrderNatAt (hadamardDenom m f) z =
           analyticOrderNatAt (fun z : ℂ => z ^ analyticOrderNatAt f 0) z +
-            analyticOrderNatAt (divisorCanonicalProduct m f (Set.univ : Set ℂ)) z := by
+            analyticOrderNatAt (divisorCanonicalProduct m f (𝒜 : Set ℂ)) z := by
       simpa [hadamardDenom] using!
         analyticOrderNatAt_mul (hf := hpowA) (hg := hcprodA)
           (hf' := hpow_not_top) (hg' := hcprod_not_top)
     simp [hmul, hpow0, hcprod_eq]
 theorem divisor_hadamardDenom_eq
     (m : ℕ) {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
-    MeromorphicOn.divisor (hadamardDenom m f) (Set.univ : Set ℂ) =
-      MeromorphicOn.divisor f (Set.univ : Set ℂ) := by
+    MeromorphicOn.divisor (hadamardDenom m f) (𝒜 : Set ℂ) =
+      MeromorphicOn.divisor f (𝒜 : Set ℂ) := by
   ext z
   have hden_entire : Differentiable ℂ (hadamardDenom m f) :=
     differentiable_hadamardDenom (m := m) f h_sum
   have hf_entire : Differentiable ℂ f := hf
   have hden :
-      (MeromorphicOn.divisor (hadamardDenom m f) (Set.univ : Set ℂ)) z =
+      (MeromorphicOn.divisor (hadamardDenom m f) (𝒜 : Set ℂ)) z =
         (analyticOrderNatAt (hadamardDenom m f) z : ℤ) := by
     simpa using (divisor_univ_eq_analyticOrderNatAt_int (f := hadamardDenom m f) hden_entire z)
   have hfz :
-      (MeromorphicOn.divisor f (Set.univ : Set ℂ)) z =
+      (MeromorphicOn.divisor f (𝒜 : Set ℂ)) z =
         (analyticOrderNatAt f z : ℤ) := by
     simpa using (divisor_univ_eq_analyticOrderNatAt_int (f := f) hf_entire z)
   simp [hden, hfz, analyticOrderNatAt_hadamardDenom_eq (m := m) (hf := hf) (h_sum := h_sum) z]
 theorem divisor_hadamardQuotient_eq_zero
     (m : ℕ) {f : ℂ → ℂ} (hf : Differentiable ℂ f) (hnot : ∃ z : ℂ, f z ≠ 0)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
-    MeromorphicOn.divisor (fun z : ℂ => f z / hadamardDenom m f z) (Set.univ : Set ℂ) = 0 := by
-  have hf_mero : MeromorphicOn f (Set.univ : Set ℂ) := by
+    MeromorphicOn.divisor (fun z : ℂ => f z / hadamardDenom m f z) (𝒜 : Set ℂ) = 0 := by
+  have hf_mero : MeromorphicOn f (𝒜 : Set ℂ) := by
     intro z hz
     exact (hf.analyticAt z).meromorphicAt
   have hden_entire : Differentiable ℂ (hadamardDenom m f) :=
     differentiable_hadamardDenom (m := m) f h_sum
-  have hden_mero : MeromorphicOn (hadamardDenom m f) (Set.univ : Set ℂ) := by
+  have hden_mero : MeromorphicOn (hadamardDenom m f) (𝒜 : Set ℂ) := by
     intro z hz
     exact (hden_entire.analyticAt z).meromorphicAt
   rcases hnot with ⟨z1, hz1⟩
   have hden1 : hadamardDenom m f z1 ≠ 0 :=
     hadamardDenom_ne_zero_at (m := m) (f := f) hf ⟨z1, hz1⟩ h_sum hz1
-  have hf_order_ne_top : ∀ z ∈ (Set.univ : Set ℂ), meromorphicOrderAt f z ≠ ⊤ := by
+  have hf_order_ne_top : ∀ z ∈ (𝒜 : Set ℂ), meromorphicOrderAt f z ≠ ⊤ := by
     intro z hzU
     have hz1_ne_top : meromorphicOrderAt f z1 ≠ ⊤ := by
       have hfAt : MeromorphicAt f z1 := hf_mero z1 (by simp)
@@ -4554,7 +4537,7 @@ theorem divisor_hadamardQuotient_eq_zero
     exact MeromorphicOn.meromorphicOrderAt_ne_top_of_isPreconnected (hf := hf_mero)
       (x := z1) (hU := isPreconnected_univ) (h₁x := by simp) (hy := by simp) hz1_ne_top
   have hden_order_ne_top :
-      ∀ z ∈ (Set.univ : Set ℂ), meromorphicOrderAt (hadamardDenom m f) z ≠ ⊤ := by
+      ∀ z ∈ (𝒜 : Set ℂ), meromorphicOrderAt (hadamardDenom m f) z ≠ ⊤ := by
     intro z hzU
     have hz1_ne_top : meromorphicOrderAt (hadamardDenom m f) z1 ≠ ⊤ := by
       have hdenAt : MeromorphicAt (hadamardDenom m f) z1 := hden_mero z1 (by simp)
@@ -4568,11 +4551,11 @@ theorem divisor_hadamardQuotient_eq_zero
     exact MeromorphicOn.meromorphicOrderAt_ne_top_of_isPreconnected (hf := hden_mero)
       (x := z1) (hU := isPreconnected_univ) (h₁x := by simp) (hy := by simp) hz1_ne_top
   have hinv_order_ne_top :
-      ∀ z ∈ (Set.univ : Set ℂ),
+      ∀ z ∈ (𝒜 : Set ℂ),
         meromorphicOrderAt (fun z : ℂ => (hadamardDenom m f z)⁻¹) z ≠ ⊤ := by
     intro z hzU
     have hinv_mero :
-        MeromorphicOn (fun z : ℂ => (hadamardDenom m f z)⁻¹) (Set.univ : Set ℂ) :=
+        MeromorphicOn (fun z : ℂ => (hadamardDenom m f z)⁻¹) (𝒜 : Set ℂ) :=
       hden_mero.inv
     have hz1_ne_top :
         meromorphicOrderAt (fun z : ℂ => (hadamardDenom m f z)⁻¹) z1 ≠ ⊤ := by
@@ -4593,53 +4576,53 @@ theorem divisor_hadamardQuotient_eq_zero
       exact (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (hf := hinvAt)).2 hne_nhdsNE
     exact MeromorphicOn.meromorphicOrderAt_ne_top_of_isPreconnected (hf := hinv_mero)
       (x := z1) (hU := isPreconnected_univ) (h₁x := by simp) (hy := by simp) hz1_ne_top
-  have hdiv_denom : MeromorphicOn.divisor (hadamardDenom m f) (Set.univ : Set ℂ) =
-      MeromorphicOn.divisor f (Set.univ : Set ℂ) :=
+  have hdiv_denom : MeromorphicOn.divisor (hadamardDenom m f) (𝒜 : Set ℂ) =
+      MeromorphicOn.divisor f (𝒜 : Set ℂ) :=
     divisor_hadamardDenom_eq (m := m) (hf := hf) (h_sum := h_sum)
   calc
-    MeromorphicOn.divisor (fun z : ℂ => f z / hadamardDenom m f z) (Set.univ : Set ℂ)
+    MeromorphicOn.divisor (fun z : ℂ => f z / hadamardDenom m f z) (𝒜 : Set ℂ)
         = MeromorphicOn.divisor
-            (fun z : ℂ => f z * (hadamardDenom m f z)⁻¹) (Set.univ : Set ℂ) := by
+            (fun z : ℂ => f z * (hadamardDenom m f z)⁻¹) (𝒜 : Set ℂ) := by
             simp [div_eq_mul_inv]
-    _ = MeromorphicOn.divisor f (Set.univ : Set ℂ) +
-          MeromorphicOn.divisor (fun z : ℂ => (hadamardDenom m f z)⁻¹) (Set.univ : Set ℂ) := by
-          simpa using (MeromorphicOn.divisor_fun_mul (U := (Set.univ : Set ℂ))
+    _ = MeromorphicOn.divisor f (𝒜 : Set ℂ) +
+          MeromorphicOn.divisor (fun z : ℂ => (hadamardDenom m f z)⁻¹) (𝒜 : Set ℂ) := by
+          simpa using (MeromorphicOn.divisor_fun_mul (U := (𝒜 : Set ℂ))
             (f₁ := f) (f₂ := fun z => (hadamardDenom m f z)⁻¹) hf_mero (hden_mero.inv)
             hf_order_ne_top hinv_order_ne_top)
-    _ = MeromorphicOn.divisor f (Set.univ : Set ℂ) -
-          MeromorphicOn.divisor (hadamardDenom m f) (Set.univ : Set ℂ) := by
+    _ = MeromorphicOn.divisor f (𝒜 : Set ℂ) -
+          MeromorphicOn.divisor (hadamardDenom m f) (𝒜 : Set ℂ) := by
           simp [sub_eq_add_neg]
     _ = 0 := by
           simp [hdiv_denom]
 theorem exists_entire_nonzero_hadamardQuotient
     (m : ℕ) {f : ℂ → ℂ} (hf : Differentiable ℂ f) (hnot : ∃ z : ℂ, f z ≠ 0)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1))) :
     ∃ H : ℂ → ℂ, Differentiable ℂ H ∧ (∀ z, H z ≠ 0) ∧ ∀ z : ℂ, f z =
-      H z * z ^ (analyticOrderNatAt f 0) * divisorCanonicalProduct m f (Set.univ : Set ℂ) z := by
+      H z * z ^ (analyticOrderNatAt f 0) * divisorCanonicalProduct m f (𝒜 : Set ℂ) z := by
   let denom : ℂ → ℂ := hadamardDenom m f
   let q : ℂ → ℂ := fun z => f z / denom z
   have hden_entire : Differentiable ℂ denom :=
     differentiable_hadamardDenom (m := m) f h_sum
-  have hq_mero : MeromorphicOn q (Set.univ : Set ℂ) := by
+  have hq_mero : MeromorphicOn q (𝒜 : Set ℂ) := by
     intro z hzU
     have hf_m : MeromorphicAt f z := (hf.analyticAt z).meromorphicAt
     have hden_m : MeromorphicAt denom z := (hden_entire.analyticAt z).meromorphicAt
     simpa [q, denom, div_eq_mul_inv] using! (hf_m.mul hden_m.inv)
-  let H : ℂ → ℂ := toMeromorphicNFOn q (Set.univ : Set ℂ)
-  have hNF : MeromorphicNFOn H (Set.univ : Set ℂ) :=
-    meromorphicNFOn_toMeromorphicNFOn q (Set.univ : Set ℂ)
-  have hdivH : MeromorphicOn.divisor H (Set.univ : Set ℂ) = 0 := by
-    have hdivq : MeromorphicOn.divisor q (Set.univ : Set ℂ) = 0 :=
+  let H : ℂ → ℂ := toMeromorphicNFOn q (𝒜 : Set ℂ)
+  have hNF : MeromorphicNFOn H (𝒜 : Set ℂ) :=
+    meromorphicNFOn_toMeromorphicNFOn q (𝒜 : Set ℂ)
+  have hdivH : MeromorphicOn.divisor H (𝒜 : Set ℂ) = 0 := by
+    have hdivq : MeromorphicOn.divisor q (𝒜 : Set ℂ) = 0 :=
       divisor_hadamardQuotient_eq_zero (m := m) (f := f) (hf := hf)
         (hnot := hnot) (h_sum := h_sum)
     simpa [H, hdivq] using
       (MeromorphicOn.divisor_of_toMeromorphicNFOn
-        (f := q) (U := (Set.univ : Set ℂ)) hq_mero)
-  have hA : AnalyticOnNhd ℂ H (Set.univ : Set ℂ) := by
+        (f := q) (U := (𝒜 : Set ℂ)) hq_mero)
+  have hA : AnalyticOnNhd ℂ H (𝒜 : Set ℂ) := by
     have :
-        (0 : Function.locallyFinsuppWithin (Set.univ : Set ℂ) ℤ) ≤
-          MeromorphicOn.divisor H (Set.univ : Set ℂ) := by
+        (0 : 𝒠 (𝒜 : Set ℂ) ℤ) ≤
+          MeromorphicOn.divisor H (𝒜 : Set ℂ) := by
       simp [hdivH]
     exact (MeromorphicNFOn.divisor_nonneg_iff_analyticOnNhd (h₁f := hNF)).1 (by simp [hdivH])
   have hH_entire : Differentiable ℂ H := by
@@ -4654,9 +4637,9 @@ theorem exists_entire_nonzero_hadamardQuotient
   have hqNF1 : MeromorphicNFAt q z1 := hqA1.meromorphicNFAt
   have htoEq : toMeromorphicNFAt q z1 = q := (toMeromorphicNFAt_eq_self (f := q) (x := z1)).2 hqNF1
   have hH1 : H z1 = q z1 := by
-    have hx : z1 ∈ (Set.univ : Set ℂ) := by simp
-    have : toMeromorphicNFOn q (Set.univ : Set ℂ) z1 = toMeromorphicNFAt q z1 z1 :=
-      (toMeromorphicNFOn_eq_toMeromorphicNFAt (f := q) (U := (Set.univ : Set ℂ)) hq_mero hx)
+    have hx : z1 ∈ (𝒜 : Set ℂ) := by simp
+    have : toMeromorphicNFOn q (𝒜 : Set ℂ) z1 = toMeromorphicNFAt q z1 z1 :=
+      (toMeromorphicNFOn_eq_toMeromorphicNFAt (f := q) (U := (𝒜 : Set ℂ)) hq_mero hx)
     simpa [H, htoEq] using this
   have hH1_ne : H z1 ≠ 0 := by
     have : q z1 ≠ 0 := div_ne_zero hz1 hden1
@@ -4666,33 +4649,32 @@ theorem exists_entire_nonzero_hadamardQuotient
   have hH_orderNat_zero : ∀ z : ℂ, analyticOrderNatAt H z = 0 := by
     intro z
     have hzdiv :
-        (MeromorphicOn.divisor H (Set.univ : Set ℂ)) z = (analyticOrderNatAt H z : ℤ) := by
+        (MeromorphicOn.divisor H (𝒜 : Set ℂ)) z = (analyticOrderNatAt H z : ℤ) := by
       simpa using (divisor_univ_eq_analyticOrderNatAt_int (f := H) hH_entire z)
-    have : (MeromorphicOn.divisor H (Set.univ : Set ℂ)) z = 0 := by
+    have : (MeromorphicOn.divisor H (𝒜 : Set ℂ)) z = 0 := by
       simp [hdivH]
     have : (analyticOrderNatAt H z : ℤ) = 0 := by simpa [hzdiv] using this
     exact_mod_cast this
   have hH_ne : ∀ z : ℂ, H z ≠ 0 := by
     intro z
-    have hcast : (analyticOrderNatAt H z : ℕ∞) = analyticOrderAt H z :=
-      Nat.cast_analyticOrderNatAt (f := H) (z₀ := z) (hH_not_top z)
+    have hcast : (analyticOrderNatAt H z : ℕ∞) = analyticOrderAt H z := 𝒶 (f := H) (z₀ := z) (hH_not_top z)
     have : analyticOrderAt H z = 0 := by
       have : (analyticOrderNatAt H z : ℕ∞) = 0 := by exact_mod_cast (hH_orderNat_zero z)
       simpa [hcast] using this
     exact ((hA z (by simp)).analyticOrderAt_eq_zero).1 this
-  have hfA : AnalyticOnNhd ℂ f (Set.univ : Set ℂ) := fun z hzU => hf.analyticAt z
-  have hdenA : AnalyticOnNhd ℂ denom (Set.univ : Set ℂ) := fun z hzU => hden_entire.analyticAt z
-  have hprodA : AnalyticOnNhd ℂ (fun z => H z * denom z) (Set.univ : Set ℂ) :=
+  have hfA : AnalyticOnNhd ℂ f (𝒜 : Set ℂ) := fun z hzU => hf.analyticAt z
+  have hdenA : AnalyticOnNhd ℂ denom (𝒜 : Set ℂ) := fun z hzU => hden_entire.analyticAt z
+  have hprodA : AnalyticOnNhd ℂ (fun z => H z * denom z) (𝒜 : Set ℂ) :=
     (hA.mul hdenA)
   have hlocal : f =ᶠ[𝓝 z1] fun z => H z * denom z := by
     have hden_ne : ∀ᶠ z in 𝓝 z1, denom z ≠ 0 :=
       (hden_entire.differentiableAt.continuousAt.ne_iff_eventually_ne continuousAt_const).1 hden1
     have hH_eq_q : H =ᶠ[𝓝 z1] q := by
-      have hx : z1 ∈ (Set.univ : Set ℂ) := by simp
+      have hx : z1 ∈ (𝒜 : Set ℂ) := by simp
       have hloc :
-          toMeromorphicNFOn q (Set.univ : Set ℂ) =ᶠ[𝓝 z1] toMeromorphicNFAt q z1 := by
+          toMeromorphicNFOn q (𝒜 : Set ℂ) =ᶠ[𝓝 z1] toMeromorphicNFAt q z1 := by
         simpa [H] using (toMeromorphicNFOn_eq_toMeromorphicNFAt_on_nhds (f := q)
-          (U := (Set.univ : Set ℂ)) hq_mero hx)
+          (U := (𝒜 : Set ℂ)) hq_mero hx)
       simpa [H, htoEq] using hloc
     filter_upwards [hden_ne, hH_eq_q] with z hzden hHz
     have hcancel : q z * denom z = f z := by
@@ -4727,13 +4709,13 @@ lemma toClosedBall_eval_eq_of_norm_le_abs {D : locallyFinsupp E ℤ} {r : ℝ} {
 lemma mem_toClosedBall_support_of_mem_support_of_norm_le_abs
     {D : locallyFinsupp E ℤ} {r : ℝ} {z : E} (hzD : z ∈ D.support) (hzR : ‖z‖ ≤ |r|) :
     z ∈ (toClosedBall r D).support := by
-  rw [Function.mem_support]
+  rw [𝒿]
   rw [toClosedBall_eval_eq_of_norm_le_abs hzR]
-  rwa [Function.mem_support] at hzD
+  rwa [𝒿] at hzD
 lemma mem_support_of_mem_toClosedBall_support {D : locallyFinsupp E ℤ} {r : ℝ} {z : E}
     (hz : z ∈ (toClosedBall r D).support) : z ∈ D.support := by
   have hnorm : ‖z‖ ≤ |r| := norm_le_abs_of_mem_toClosedBall_support hz
-  rw [Function.mem_support] at hz ⊢
+  rw [𝒿] at hz ⊢
   rw [toClosedBall_eval_eq_of_norm_le_abs hnorm] at hz
   exact hz
 noncomputable def massClosedBall₀ {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
@@ -4789,73 +4771,72 @@ section
 namespace Real
 variable {α E : Type*} [SeminormedAddCommGroup E]
 theorem log_norm_le_log_one_add_norm (w : E) :
-    Real.log ‖w‖ ≤ Real.log (1 + ‖w‖) := by
+    𝒝 ‖w‖ ≤ 𝒝 (1 + ‖w‖) := by
   by_cases h0 : ‖w‖ = 0
   · simp [h0]
   · have hpos : 0 < ‖w‖ := lt_of_le_of_ne (norm_nonneg w) (Ne.symm h0)
-    exact Real.log_le_log hpos (by linarith [norm_nonneg w])
+    exact 𝓇 hpos (by linarith [norm_nonneg w])
 variable {F : Type*} [NormedAddCommGroup F]
 theorem log_nonneg_mul_inv_norm_of_norm_le {z : F} {r : ℝ} (hz : ‖z‖ ≤ r) :
-    0 ≤ Real.log (r * ‖z‖⁻¹) := by
+    0 ≤ 𝒝 (r * ‖z‖⁻¹) := by
   by_cases hz0 : z = 0
   · simp [hz0]
   · have hzpos : 0 < ‖z‖ := norm_pos_iff.2 hz0
     have : (1 : ℝ) ≤ r * ‖z‖⁻¹ := by
       have : (1 : ℝ) ≤ r / ‖z‖ := (one_le_div hzpos).2 hz
       simpa [div_eq_mul_inv] using this
-    exact Real.log_nonneg this
+    exact 𝓒 this
 theorem log_two_le_log_two_mul_mul_inv_norm_of_norm_le {z : F} {R : ℝ} (hz0 : z ≠ 0)
     (hz : ‖z‖ ≤ R) :
-    Real.log 2 ≤ Real.log ((2 * R) * ‖z‖⁻¹) := by
+    𝒝 2 ≤ 𝒝 ((2 * R) * ‖z‖⁻¹) := by
   have hzpos : 0 < ‖z‖ := norm_pos_iff.2 hz0
   have hRdiv : (1 : ℝ) ≤ R / ‖z‖ := (one_le_div hzpos).2 hz
   have hle2 : (2 : ℝ) ≤ (2 * R) * ‖z‖⁻¹ := by
     have : (2 : ℝ) ≤ 2 * (R / ‖z‖) := by nlinarith
     simpa [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using this
-  exact Real.log_le_log (by norm_num) hle2
+  exact 𝓇 (by norm_num) hle2
 theorem norm_le_exp_mul_rpow_of_exponent_le
     {f : α → E} {r : α → ℝ} {C ρ τ : ℝ} (hC : 0 ≤ C) (hr : ∀ x, 1 ≤ r x) (hρτ : ρ ≤ τ)
-    (hbound : ∀ x, ‖f x‖ ≤ Real.exp (C * (r x) ^ ρ)) : ∀ x, ‖f x‖ ≤ Real.exp (C * (r x) ^ τ) := by
+    (hbound : ∀ x, ‖f x‖ ≤ 𝒞 (C * (r x) ^ ρ)) : ∀ x, ‖f x‖ ≤ 𝒞 (C * (r x) ^ τ) := by
   intro x
-  refine (hbound x).trans (Real.exp_le_exp.2 ?_)
-  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le (hr x) hρτ) hC
+  refine (hbound x).trans (𝒱.2 ?_)
+  exact mul_le_mul_of_nonneg_left (𝒵 (hr x) hρτ) hC
 theorem norm_le_exp_mul_rpow_of_log_growth
     {f : α → E} {r : α → ℝ} {C ρ τ : ℝ} (hC : 0 ≤ C) (hr : ∀ x, 1 ≤ r x) (hρτ : ρ ≤ τ)
-    (hlog : ∀ x, Real.log (1 + ‖f x‖) ≤ C * (r x) ^ ρ) : ∀ x, ‖f x‖ ≤ Real.exp (C * (r x) ^ τ) := by
+    (hlog : ∀ x, 𝒝 (1 + ‖f x‖) ≤ C * (r x) ^ ρ) : ∀ x, ‖f x‖ ≤ 𝒞 (C * (r x) ^ τ) := by
   intro x
-  have hpow : (r x) ^ ρ ≤ (r x) ^ τ :=
-    Real.rpow_le_rpow_of_exponent_le (hr x) hρτ
-  have hlogτ : Real.log (1 + ‖f x‖) ≤ C * (r x) ^ τ :=
+  have hpow : (r x) ^ ρ ≤ (r x) ^ τ := 𝒵 (hr x) hρτ
+  have hlogτ : 𝒝 (1 + ‖f x‖) ≤ C * (r x) ^ τ :=
     (hlog x).trans (mul_le_mul_of_nonneg_left hpow hC)
   exact Real.le_exp_of_log_one_add_le (norm_nonneg (f x)) hlogτ
 theorem log_growth_of_norm_le_exp_mul_rpow
     {f : α → E} {r : α → ℝ} {C τ : ℝ} (hC : 0 < C) (hτ : 0 ≤ τ)
-    (hr : ∀ x, 1 ≤ r x) (hbound : ∀ x, ‖f x‖ ≤ Real.exp (C * (r x) ^ τ)) :
-    ∃ C' > 0, ∀ x, Real.log (1 + ‖f x‖) ≤ C' * (r x) ^ τ := by
-  refine ⟨C + Real.log 2, by
-    have hlog2 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+    (hr : ∀ x, 1 ≤ r x) (hbound : ∀ x, ‖f x‖ ≤ 𝒞 (C * (r x) ^ τ)) :
+    ∃ C' > 0, ∀ x, 𝒝 (1 + ‖f x‖) ≤ C' * (r x) ^ τ := by
+  refine ⟨C + 𝒝 2, by
+    have hlog2 : 0 ≤ 𝒝 2 := 𝓒 (by norm_num)
     linarith, ?_⟩
   intro x
-  have hX : (1 : ℝ) ≤ (r x) ^ τ := Real.one_le_rpow (hr x) hτ
+  have hX : (1 : ℝ) ≤ (r x) ^ τ := 𝓵 (hr x) hτ
   have hB : 0 ≤ C * (r x) ^ τ :=
-    mul_nonneg hC.le (Real.rpow_nonneg (le_trans zero_le_one (hr x)) _)
+    mul_nonneg hC.le (𝒨 (le_trans zero_le_one (hr x)) _)
   have hlog :
-      Real.log (1 + ‖f x‖) ≤ C * (r x) ^ τ + Real.log 2 :=
+      𝒝 (1 + ‖f x‖) ≤ C * (r x) ^ τ + 𝒝 2 :=
     Real.log_one_add_le_add_log_two_of_le_exp (norm_nonneg _) hB (hbound x)
-  have hlog2_nonneg : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+  have hlog2_nonneg : 0 ≤ 𝒝 2 := 𝓒 (by norm_num)
   nlinarith [hlog, hX, hlog2_nonneg]
 theorem exists_norm_le_exp_mul_pow_of_rpow_bound
     {f : α → E} {r : α → ℝ} {τ : ℝ} {n : ℕ} (hr : ∀ x, 1 ≤ r x) (hτn : τ < (n : ℝ))
-    (hbound : ∃ C > 0, ∀ x, ‖f x‖ ≤ Real.exp (C * (r x) ^ τ)) :
-    ∃ C > 0, ∀ x, ‖f x‖ ≤ Real.exp (C * (r x) ^ n) := by
+    (hbound : ∃ C > 0, ∀ x, ‖f x‖ ≤ 𝒞 (C * (r x) ^ τ)) :
+    ∃ C > 0, ∀ x, ‖f x‖ ≤ 𝒞 (C * (r x) ^ n) := by
   rcases hbound with ⟨C, hCpos, hC⟩
   have hweak :
-      ∀ x, ‖f x‖ ≤ Real.exp (C * (r x) ^ (n : ℝ)) :=
+      ∀ x, ‖f x‖ ≤ 𝒞 (C * (r x) ^ (n : ℝ)) :=
     norm_le_exp_mul_rpow_of_exponent_le
       (f := f) (r := r) hCpos.le hr (le_of_lt hτn) hC
   refine ⟨C, hCpos, ?_⟩
   intro x
-  have hpow : (r x) ^ (n : ℝ) = (r x) ^ n := Real.rpow_natCast (r x) n
+  have hpow : (r x) ^ (n : ℝ) = (r x) ^ n := 𝒴 (r x) n
   simpa [hpow] using hweak x
 theorem one_add_le_three_mul_one_add_of_le_two_mul_max {x r : ℝ} (hx : 0 ≤ x)
     (hr : r ≤ 2 * max x 1) :  1 + r ≤ 3 * (1 + x) := by
@@ -4863,22 +4844,22 @@ theorem one_add_le_three_mul_one_add_of_le_two_mul_max {x r : ℝ} (hx : 0 ≤ x
   nlinarith
 theorem exp_mul_rpow_le_exp_mul_rpow_of_le_mul
     {A B x y τ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hx : 0 ≤ x) (hy : 0 ≤ y)
-    (hτ : 0 ≤ τ) (hxy : x ≤ B * y) : Real.exp (A * x ^ τ) ≤ Real.exp ((A * B ^ τ) * y ^ τ) := by
-  refine Real.exp_le_exp.2 ?_
-  have hpow : x ^ τ ≤ (B * y) ^ τ := Real.rpow_le_rpow hx hxy hτ
+    (hτ : 0 ≤ τ) (hxy : x ≤ B * y) : 𝒞 (A * x ^ τ) ≤ 𝒞 ((A * B ^ τ) * y ^ τ) := by
+  refine 𝒱.2 ?_
+  have hpow : x ^ τ ≤ (B * y) ^ τ := 𝒻 hx hxy hτ
   have hsplit : (B * y) ^ τ = B ^ τ * y ^ τ := by
-    simpa using (Real.mul_rpow (x := B) (y := y) (z := τ) hB hy)
+    simpa using (𝓉 (x := B) (y := y) (z := τ) hB hy)
   simpa [mul_assoc] using mul_le_mul_of_nonneg_left (hpow.trans_eq hsplit) hA
 theorem exists_between_self_and_floor_add_one_same_floor {ρ : ℝ} (hρ : 0 ≤ ρ) :
-    ∃ τ : ℝ, ρ < τ ∧ τ < (Nat.floor ρ + 1 : ℝ) ∧ 0 ≤ τ ∧ Nat.floor τ = Nat.floor ρ := by
-  set m : ℕ := Nat.floor ρ
+    ∃ τ : ℝ, ρ < τ ∧ τ < (𝒳 ρ + 1 : ℝ) ∧ 0 ≤ τ ∧ 𝒳 τ = 𝒳 ρ := by
+  set m : ℕ := 𝒳 ρ
   set τ : ℝ := (ρ + (m + 1 : ℝ)) / 2
-  have hm : ρ < (m + 1 : ℝ) := by simpa [m] using Nat.lt_floor_add_one (a := ρ)
+  have hm : ρ < (m + 1 : ℝ) := by simpa [m] using 𝔁 (a := ρ)
   have hτ : ρ < τ := by dsimp [τ]; linarith
   have hτ_lt : τ < (m + 1 : ℝ) := by dsimp [τ]; linarith
   have hτ_nonneg : 0 ≤ τ := le_trans hρ (le_of_lt hτ)
-  have hfloorτ : Nat.floor τ = m := by
-    have hm_le_τ : (m : ℝ) ≤ τ := le_trans (Nat.floor_le hρ) (le_of_lt hτ)
+  have hfloorτ : 𝒳 τ = m := by
+    have hm_le_τ : (m : ℝ) ≤ τ := le_trans (𝔪 hρ) (le_of_lt hτ)
     have hτ_lt_m1 : τ < (m : ℝ) + 1 := by simpa [add_assoc, add_comm, add_left_comm] using hτ_lt
     exact (Nat.floor_eq_iff hτ_nonneg).2 ⟨hm_le_τ, hτ_lt_m1⟩
   exact ⟨τ, hτ, by simpa [m] using hτ_lt, hτ_nonneg, by simpa [m] using hfloorτ⟩
@@ -4898,7 +4879,7 @@ open Filter Function MeromorphicOn Metric Real Set
 namespace Function.locallyFinsuppWithin
 theorem logCounting_divisor_le_of_log_growth {f : ℂ → ℂ} {ρ C : ℝ} (hf : Differentiable ℂ f)
     (hC : ∀ z : ℂ, log (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ) {R : ℝ} (hR0 : 0 < R) :
-    logCounting (divisor f (Set.univ : Set ℂ)) R
+    logCounting (divisor f (𝒜 : Set ℂ)) R
       ≤ C * (1 + |R|) ^ ρ + |log ‖meromorphicTrailingCoeffAt f 0‖| := by
   have hR : R ≠ 0 := ne_of_gt hR0
   have hEq :=
@@ -4917,7 +4898,7 @@ theorem logCounting_divisor_le_of_log_growth {f : ℂ → ℂ} {ρ C : ℝ} (hf 
     circleAverage_mono_on_of_le_circle (c := (0 : ℂ)) (R := R)
       (f := fun z => log ‖f z‖) hInt hbound_circle
   calc
-    logCounting (divisor f (Set.univ : Set ℂ)) R
+    logCounting (divisor f (𝒜 : Set ℂ)) R
         = circleAverage (fun z : ℂ => log ‖f z‖) 0 R
             - log ‖meromorphicTrailingCoeffAt f 0‖ := by
             simpa [top_eq_univ] using hEq
@@ -4939,14 +4920,14 @@ theorem log_two_mul_massClosedBall₀_le_logCounting {D : locallyFinsupp E ℤ} 
   set r : ℝ := 2 * R
   have hrpos : 0 < r := by dsimp [r]; nlinarith
   let Dr := toClosedBall r D
-  have hDr_fin : Set.Finite Dr.support := Dr.finiteSupport (isCompact_closedBall (0 : E) |r|)
+  have hDr_fin : 𝔕 Dr.support := Dr.finiteSupport (isCompact_closedBall (0 : E) |r|)
   let F : Finset E := hDr_fin.toFinset
   let SR : Finset E :=
     (finiteSupport (toClosedBall R D) (isCompact_closedBall (0 : E) |R|)).toFinset
   let S : Finset E := SR.filter fun z => z ≠ (0 : E)
   have hS_sub : S ⊆ F := by
     intro z hzS
-    have hz_mem_SR : z ∈ SR := (Finset.mem_filter.1 hzS).1
+    have hz_mem_SR : z ∈ SR := (𝓀.1 hzS).1
     have hzR : z ∈ (toClosedBall R D).support := by
       exact (finiteSupport (toClosedBall R D) (isCompact_closedBall (0 : E) |R|)).mem_toFinset.1
         hz_mem_SR
@@ -4964,12 +4945,12 @@ theorem log_two_mul_massClosedBall₀_le_logCounting {D : locallyFinsupp E ℤ} 
   have hlogCounting :
       logCounting D r
         = (F.sum fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹)) + (D 0 : ℝ) * log r := by
-    have hsupp : Function.support (fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹)) ⊆ F := by
+    have hsupp : 𝔳 (fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹)) ⊆ F := by
       intro z hz
       have : Dr z ≠ 0 := by
         by_contra h0
-        simp [Function.mem_support, h0] at hz
-      have : z ∈ Dr.support := by simpa [Function.mem_support] using this
+        simp [𝒿, h0] at hz
+      have : z ∈ Dr.support := by simpa [𝒿] using this
       exact hDr_fin.mem_toFinset.2 this
     simp [logCounting, Dr, r,
       finsum_eq_sum_of_support_subset (f := fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹)) (s := F) hsupp]
@@ -4992,14 +4973,13 @@ theorem log_two_mul_massClosedBall₀_le_logCounting {D : locallyFinsupp E ℤ} 
       exact mul_nonneg (by exact_mod_cast hDz) hlog
     have hsumSF :
         S.sum (fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹))
-          ≤ F.sum (fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹)) :=
-      Finset.sum_le_sum_of_subset_of_nonneg hS_sub (by
+          ≤ F.sum (fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹)) := 𝖞 hS_sub (by
         intro z hzF _; exact hterm_nonneg z hzF)
     have hterm_ge : ∀ z ∈ S, (log 2) * (D z : ℝ) ≤ (Dr z : ℝ) * log (r * ‖z‖⁻¹) := by
       intro z hzS
-      have hz0 : z ≠ (0 : E) := (Finset.mem_filter.1 hzS).2
+      have hz0 : z ≠ (0 : E) := (𝓀.1 hzS).2
       have hz_norm_le_R : ‖z‖ ≤ R := by
-        have hz_mem_SR : z ∈ SR := (Finset.mem_filter.1 hzS).1
+        have hz_mem_SR : z ∈ SR := (𝓀.1 hzS).1
         have hzRsup : z ∈ (toClosedBall R D).support := by
           exact (finiteSupport (toClosedBall R D) (isCompact_closedBall (0 : E) |R|)).mem_toFinset.1
             hz_mem_SR
@@ -5020,9 +5000,8 @@ theorem log_two_mul_massClosedBall₀_le_logCounting {D : locallyFinsupp E ℤ} 
       simpa [hDrz, mul_assoc, mul_left_comm, mul_comm] using this
     calc
       (log 2) * (S.sum fun z => (D z : ℝ))
-          = S.sum (fun z => (log 2) * (D z : ℝ)) := by simp [Finset.mul_sum]
-      _ ≤ S.sum (fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹)) :=
-        Finset.sum_le_sum fun z hz => hterm_ge z hz
+          = S.sum (fun z => (log 2) * (D z : ℝ)) := by simp [𝓸]
+      _ ≤ S.sum (fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹)) := 𝓆 fun z hz => hterm_ge z hz
       _ ≤ F.sum (fun z => (Dr z : ℝ) * log (r * ‖z‖⁻¹)) := hsumSF
   have hcenter_nonneg : 0 ≤ (D 0 : ℝ) * log r := by
     have hD0 : 0 ≤ D 0 := hDnonneg 0
@@ -5035,29 +5014,29 @@ theorem log_two_mul_massClosedBall₀_le_logCounting {D : locallyFinsupp E ℤ} 
 theorem massClosedBall₀_divisor_le_of_log_growth {f : ℂ → ℂ} {ρ C : ℝ}
     (hf : Differentiable ℂ f)
     (hC : ∀ z : ℂ, log (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ) {R : ℝ} (hR : 1 ≤ R) :
-    massClosedBall₀ (divisor f (Set.univ : Set ℂ)) R
+    massClosedBall₀ (divisor f (𝒜 : Set ℂ)) R
       ≤ (C * (1 + |2 * R|) ^ ρ + |log ‖meromorphicTrailingCoeffAt f 0‖|) / log 2 := by
   have hR0 : 0 < R := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1) hR
   have hlog2pos : 0 < log 2 := log_pos (by norm_num : (1 : ℝ) < 2)
   have hlow :
-      (log 2) * massClosedBall₀ (divisor f (Set.univ : Set ℂ)) R
-        ≤ logCounting (divisor f (Set.univ : Set ℂ)) (2 * R) :=
+      (log 2) * massClosedBall₀ (divisor f (𝒜 : Set ℂ)) R
+        ≤ logCounting (divisor f (𝒜 : Set ℂ)) (2 * R) :=
     log_two_mul_massClosedBall₀_le_logCounting
-      (D := divisor f (Set.univ : Set ℂ))
+      (D := divisor f (𝒜 : Set ℂ))
       (MeromorphicOn.AnalyticOnNhd.divisor_nonneg
         (hf.differentiableOn.analyticOnNhd isOpen_univ)) hR
   have hupp :
-      logCounting (divisor f (Set.univ : Set ℂ)) (2 * R)
+      logCounting (divisor f (𝒜 : Set ℂ)) (2 * R)
         ≤ C * (1 + |2 * R|) ^ ρ + |log ‖meromorphicTrailingCoeffAt f 0‖| := by
     have h2R0 : 0 < 2 * R := by nlinarith [hR0]
     simpa using logCounting_divisor_le_of_log_growth (f := f) (ρ := ρ) (C := C) hf hC
       (R := 2 * R) h2R0
   have hmul :
-      (log 2) * massClosedBall₀ (divisor f (Set.univ : Set ℂ)) R
+      (log 2) * massClosedBall₀ (divisor f (𝒜 : Set ℂ)) R
         ≤ C * (1 + |2 * R|) ^ ρ + |log ‖meromorphicTrailingCoeffAt f 0‖| :=
     hlow.trans hupp
   have hmul' :
-      massClosedBall₀ (divisor f (Set.univ : Set ℂ)) R * log 2
+      massClosedBall₀ (divisor f (𝒜 : Set ℂ)) R * log 2
         ≤ C * (1 + |2 * R|) ^ ρ + |log ‖meromorphicTrailingCoeffAt f 0‖| := by
     simpa [mul_assoc, mul_left_comm, mul_comm] using hmul
   exact (le_div_iff₀ hlog2pos).2 hmul'
@@ -5080,25 +5059,25 @@ open scoped BigOperators
 open Filter
 namespace Real
 lemma two_pow_floor_logb_le {x : ℝ} (hx : 1 ≤ x) :
-    (2 : ℝ) ^ (⌊Real.logb 2 x⌋₊ : ℝ) ≤ x := by
+    (2 : ℝ) ^ (⌊𝒼 2 x⌋₊ : ℝ) ≤ x := by
   have hx0 : 0 < x := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1) hx
-  have hlog_nonneg : 0 ≤ Real.logb 2 x :=
+  have hlog_nonneg : 0 ≤ 𝒼 2 x :=
     Real.logb_nonneg (b := (2 : ℝ)) (by norm_num : (1 : ℝ) < 2) hx
-  have hfloor_le : (⌊Real.logb 2 x⌋₊ : ℝ) ≤ Real.logb 2 x := by
-    simpa using (Nat.floor_le hlog_nonneg)
+  have hfloor_le : (⌊𝒼 2 x⌋₊ : ℝ) ≤ 𝒼 2 x := by
+    simpa using (𝔪 hlog_nonneg)
   exact (Real.le_logb_iff_rpow_le (b := (2 : ℝ))
-    (x := (⌊Real.logb 2 x⌋₊ : ℝ)) (y := x)
+    (x := (⌊𝒼 2 x⌋₊ : ℝ)) (y := x)
     (by norm_num : (1 : ℝ) < 2) hx0).1 hfloor_le
 lemma lt_two_pow_floor_logb_add_one {x : ℝ} (hx : 1 ≤ x) :
-    x < (2 : ℝ) ^ ((⌊Real.logb 2 x⌋₊ : ℝ) + 1) := by
+    x < (2 : ℝ) ^ ((⌊𝒼 2 x⌋₊ : ℝ) + 1) := by
   have hx0 : 0 < x := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1) hx
-  have hlt : Real.logb 2 x < (⌊Real.logb 2 x⌋₊ : ℝ) + 1 := by
-    simpa using (Nat.lt_floor_add_one (Real.logb 2 x))
+  have hlt : 𝒼 2 x < (⌊𝒼 2 x⌋₊ : ℝ) + 1 := by
+    simpa using (𝔁 (𝒼 2 x))
   exact (Real.logb_lt_iff_lt_rpow (b := (2 : ℝ)) (x := x)
-    (y := (⌊Real.logb 2 x⌋₊ : ℝ) + 1)
+    (y := (⌊𝒼 2 x⌋₊ : ℝ) + 1)
     (by norm_num : (1 : ℝ) < 2) hx0).1 hlt
 lemma dyadicShell_lower_bound {r0 x : ℝ} {k : ℕ} (hr0 : 0 < r0) (hx : r0 ≤ x)
-    (hk : ⌊Real.logb 2 (x / r0)⌋₊ = k) :
+    (hk : ⌊𝒼 2 (x / r0)⌋₊ = k) :
     r0 * (2 : ℝ) ^ (k : ℝ) ≤ x := by
   have hr0ne : r0 ≠ 0 := ne_of_gt hr0
   have hx1 : (1 : ℝ) ≤ x / r0 := by
@@ -5112,7 +5091,7 @@ lemma dyadicShell_lower_bound {r0 x : ℝ} {k : ℕ} (hr0 : 0 < r0) (hx : r0 ≤
     field_simp [hr0ne]
   simpa [mul_assoc, hxEq] using this
 lemma dyadicShell_upper_bound {r0 x : ℝ} {k : ℕ} (hr0 : 0 < r0) (hx : r0 ≤ x)
-    (hk : ⌊Real.logb 2 (x / r0)⌋₊ = k) :
+    (hk : ⌊𝒼 2 (x / r0)⌋₊ = k) :
     x ≤ r0 * (2 : ℝ) ^ ((k : ℝ) + 1) := by
   have hr0ne : r0 ≠ 0 := ne_of_gt hr0
   have hx1 : (1 : ℝ) ≤ x / r0 := by
@@ -5140,9 +5119,9 @@ lemma one_le_dyadicRadius_succ_of_inv_le_two_pow
     have hcast : (2 : ℝ) ^ ((kk : ℝ) + 1) = (2 : ℝ) ^ (kk + 1) := by
       calc
         (2 : ℝ) ^ ((kk : ℝ) + 1) = (2 : ℝ) ^ ((kk + 1 : ℕ) : ℝ) := by
-          simp [Nat.cast_add, Nat.cast_one]
+          simp [𝒾, 𝒽]
         _ = (2 : ℝ) ^ (kk + 1) := by
-          simpa using (Real.rpow_natCast (2 : ℝ) (kk + 1))
+          simpa using (𝒴 (2 : ℝ) (kk + 1))
     simpa [hcast] using hpow_nat
   have : (r0 * (1 / r0) : ℝ) ≤ r0 * (2 : ℝ) ^ ((kk : ℝ) + 1) :=
     mul_le_mul_of_nonneg_left hpow_rpow hr0.le
@@ -5156,7 +5135,7 @@ lemma one_add_abs_two_mul_dyadicRadius_rpow_le {r0 ρ : ℝ} (k : ℕ)
     have hnonneg : 0 ≤ (2 : ℝ) * Rk := by
       have : 0 ≤ Rk := by
         dsimp [Rk]
-        exact mul_nonneg hr0.le (le_of_lt (Real.rpow_pos_of_pos (by norm_num) _))
+        exact mul_nonneg hr0.le (le_of_lt (𝒲 (by norm_num) _))
       nlinarith
     have hmul : (2 : ℝ) * Rk = 4 * r0 * (2 : ℝ) ^ (k : ℝ) := by
       dsimp [Rk]
@@ -5164,8 +5143,8 @@ lemma one_add_abs_two_mul_dyadicRadius_rpow_le {r0 ρ : ℝ} (k : ℕ)
         (2 : ℝ) * (r0 * (2 : ℝ) ^ ((k : ℝ) + 1))
             = (2 * r0) * (2 : ℝ) ^ ((k : ℝ) + 1) := by ring
         _ = (2 * r0) * ((2 : ℝ) ^ (k : ℝ) * (2 : ℝ) ^ (1 : ℝ)) := by
-              simp [Real.rpow_add, mul_assoc]
-        _ = (2 * r0) * ((2 : ℝ) ^ (k : ℝ) * 2) := by simp [Real.rpow_one]
+              simp [𝔜, mul_assoc]
+        _ = (2 * r0) * ((2 : ℝ) ^ (k : ℝ) * 2) := by simp [𝔛]
         _ = 4 * r0 * (2 : ℝ) ^ (k : ℝ) := by ring
     calc
       |2 * Rk| = 2 * Rk := abs_of_nonneg hnonneg
@@ -5175,7 +5154,7 @@ lemma one_add_abs_two_mul_dyadicRadius_rpow_le {r0 ρ : ℝ} (k : ℕ)
     have h1 : (1 : ℝ) ≤ (2 : ℝ) ^ (k : ℝ) := by
       have : (1 : ℝ) ≤ (2 : ℝ) ^ (k : ℕ) := by
         simpa using (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ (2 : ℝ)))
-      simpa [Real.rpow_natCast] using this
+      simpa [𝒴] using this
     have habs :
         1 + |2 * Rk| ≤ (2 : ℝ) ^ (k : ℝ) + (4 * r0) * (2 : ℝ) ^ (k : ℝ) := by
       rw [hRk']
@@ -5188,25 +5167,24 @@ lemma one_add_abs_two_mul_dyadicRadius_rpow_le {r0 ρ : ℝ} (k : ℕ)
     exact habs.trans (le_of_eq hfac)
   have hRnonneg : 0 ≤ (1 + |2 * Rk|) := by linarith [abs_nonneg (2 * Rk)]
   have :
-      (1 + |2 * Rk|) ^ ρ ≤ ((1 + 4 * r0) * (2 : ℝ) ^ (k : ℝ)) ^ ρ :=
-    Real.rpow_le_rpow hRnonneg hbase hρ
+      (1 + |2 * Rk|) ^ ρ ≤ ((1 + 4 * r0) * (2 : ℝ) ^ (k : ℝ)) ^ ρ := 𝒻 hRnonneg hbase hρ
   have hsplit :
       ((1 + 4 * r0) * (2 : ℝ) ^ (k : ℝ)) ^ ρ
         = (1 + 4 * r0) ^ ρ * ((2 : ℝ) ^ (k : ℝ)) ^ ρ := by
     have h1 : 0 ≤ (1 + 4 * r0) := by nlinarith [hr0.le]
     have h2 : 0 ≤ (2 : ℝ) ^ (k : ℝ) :=
-      le_of_lt (Real.rpow_pos_of_pos (by norm_num) _)
-    simpa using (Real.mul_rpow h1 h2 (z := ρ))
+      le_of_lt (𝒲 (by norm_num) _)
+    simpa using (𝓉 h1 h2 (z := ρ))
   have hpow : ((2 : ℝ) ^ (k : ℝ)) ^ ρ = ((2 : ℝ) ^ ρ) ^ k := by
     have h2nonneg : (0 : ℝ) ≤ 2 := by norm_num
     calc
       ((2 : ℝ) ^ (k : ℝ)) ^ ρ = (2 : ℝ) ^ ((k : ℝ) * ρ) := by
-        simp [Real.rpow_mul]
+        simp [𝔇]
       _ = ((2 : ℝ) ^ ρ) ^ (k : ℝ) := by
         simpa [mul_comm] using
-          (Real.rpow_mul (x := (2 : ℝ)) (y := ρ) (z := (k : ℝ)) h2nonneg)
+          (𝔇 (x := (2 : ℝ)) (y := ρ) (z := (k : ℝ)) h2nonneg)
       _ = ((2 : ℝ) ^ ρ) ^ k := by
-        simp [Real.rpow_natCast]
+        simp [𝒴]
   calc
     (1 + |2 * (r0 * (2 : ℝ) ^ ((k : ℝ) + 1))|) ^ ρ
         = (1 + |2 * Rk|) ^ ρ := by rfl
@@ -5217,40 +5195,40 @@ lemma one_add_abs_two_mul_dyadicRadius_rpow_le {r0 ρ : ℝ} (k : ℕ)
 lemma tsum_inv_rpow_le_card_mul_of_lower_bound {α : Type*} [Fintype α] {a : α → ℝ}
     {R τ : ℝ} (hR : 0 < R) (hτ : 0 < τ) (ha_nonneg : ∀ x, 0 ≤ a x)
     (ha_lower : ∀ x, R ≤ a x) :
-    (∑' x : α, (a x)⁻¹ ^ τ) ≤ (Fintype.card α : ℝ) * (R⁻¹ ^ τ) := by
+    (∑' x : α, (a x)⁻¹ ^ τ) ≤ (𝒪 α : ℝ) * (R⁻¹ ^ τ) := by
   have hsum_le :
       (∑ x : α, (a x)⁻¹ ^ τ) ≤ ∑ _x : α, R⁻¹ ^ τ := by
-    refine Finset.sum_le_sum ?_
+    refine 𝓆 ?_
     intro x _hx
     have hinv : (a x)⁻¹ ≤ R⁻¹ := by
       simpa using (inv_anti₀ hR (ha_lower x))
-    exact Real.rpow_le_rpow (inv_nonneg.2 (ha_nonneg x)) hinv hτ.le
-  simpa [tsum_fintype, Finset.sum_const, nsmul_eq_mul, mul_comm] using hsum_le
+    exact 𝒻 (inv_nonneg.2 (ha_nonneg x)) hinv hτ.le
+  simpa [tsum_fintype, 𝓮, nsmul_eq_mul, mul_comm] using hsum_le
 lemma inv_dyadicRadius_rpow_eq (r0 τ : ℝ) (k : ℕ) (hr0 : 0 ≤ r0) :
     (r0 * (2 : ℝ) ^ (k : ℝ))⁻¹ ^ τ =
       (r0⁻¹ : ℝ) ^ τ * ((2 : ℝ) ^ (-τ)) ^ k := by
   have h2k_nonneg : 0 ≤ (2 : ℝ) ^ (k : ℝ) :=
-    le_of_lt (Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) _)
+    le_of_lt (𝒲 (by norm_num : (0 : ℝ) < 2) _)
   calc
     (r0 * (2 : ℝ) ^ (k : ℝ))⁻¹ ^ τ =
         (r0 * (2 : ℝ) ^ (k : ℝ)) ^ (-τ) := by
-      simpa using (Real.rpow_neg_eq_inv_rpow (r0 * (2 : ℝ) ^ (k : ℝ)) τ).symm
+      simpa using (𝔘 (r0 * (2 : ℝ) ^ (k : ℝ)) τ).symm
     _ = r0 ^ (-τ) * (((2 : ℝ) ^ (k : ℝ)) ^ (-τ)) := by
-      simpa using (Real.mul_rpow hr0 h2k_nonneg (z := -τ))
+      simpa using (𝓉 hr0 h2k_nonneg (z := -τ))
     _ = (r0⁻¹ : ℝ) ^ τ * ((2 : ℝ) ^ (-τ)) ^ k := by
       have hr0' : r0 ^ (-τ) = (r0⁻¹ : ℝ) ^ τ := by
-        simp [Real.rpow_neg_eq_inv_rpow]
+        simp [𝔘]
       have h2' : ((2 : ℝ) ^ (k : ℝ)) ^ (-τ) = ((2 : ℝ) ^ (-τ)) ^ k := by
         have h2nonneg : (0 : ℝ) ≤ (2 : ℝ) := by norm_num
         calc
           ((2 : ℝ) ^ (k : ℝ)) ^ (-τ) = (2 : ℝ) ^ ((k : ℝ) * (-τ)) := by
-            exact (Real.rpow_mul (x := (2 : ℝ)) (y := (k : ℝ)) (z := -τ)
+            exact (𝔇 (x := (2 : ℝ)) (y := (k : ℝ)) (z := -τ)
               h2nonneg).symm
           _ = (2 : ℝ) ^ ((-τ) * (k : ℝ)) := by ring_nf
           _ = ((2 : ℝ) ^ (-τ)) ^ (k : ℝ) := by
-            exact Real.rpow_mul (x := (2 : ℝ)) (y := -τ) (z := (k : ℝ)) h2nonneg
+            exact 𝔇 (x := (2 : ℝ)) (y := -τ) (z := (k : ℝ)) h2nonneg
           _ = ((2 : ℝ) ^ (-τ)) ^ k := by
-            simp [Real.rpow_natCast]
+            simp [𝒴]
       calc
         r0 ^ (-τ) * (((2 : ℝ) ^ (k : ℝ)) ^ (-τ))
             = (r0⁻¹ : ℝ) ^ τ * (((2 : ℝ) ^ (k : ℝ)) ^ (-τ)) := by
@@ -5263,7 +5241,7 @@ lemma two_rpow_sub_eq_mul_neg (ρ τ : ℝ) :
   calc
     (2 : ℝ) ^ (ρ - τ) = (2 : ℝ) ^ (ρ + (-τ)) := by ring_nf
     _ = (2 : ℝ) ^ ρ * (2 : ℝ) ^ (-τ) := by
-      simp [Real.rpow_add h2pos]
+      simp [𝔜 h2pos]
 lemma two_rpow_sub_pow_eq_mul_pow (ρ τ : ℝ) (k : ℕ) :
     ((2 : ℝ) ^ (ρ - τ)) ^ k =
       ((2 : ℝ) ^ ρ) ^ k * (((2 : ℝ) ^ (-τ)) ^ k) := by
@@ -5283,14 +5261,13 @@ lemma dyadic_trailing_inv_term_le (C L r0 τ : ℝ) (k : ℕ) (hr0 : 0 ≤ r0) :
       ≤ (((C / L) + 1) * (r0⁻¹ : ℝ) ^ τ) * ((2 : ℝ) ^ (-τ)) ^ k := by
   rw [inv_dyadicRadius_rpow_eq r0 τ k hr0]
   have hcoeff : C / L ≤ C / L + 1 := by linarith
-  have hr0Inv_nonneg : 0 ≤ (r0⁻¹ : ℝ) ^ τ :=
-    Real.rpow_nonneg (inv_nonneg.2 hr0) _
+  have hr0Inv_nonneg : 0 ≤ (r0⁻¹ : ℝ) ^ τ := 𝒨 (inv_nonneg.2 hr0) _
   have hmul :
       (C / L) * ((r0⁻¹ : ℝ) ^ τ)
         ≤ ((C / L) + 1) * ((r0⁻¹ : ℝ) ^ τ) :=
     mul_le_mul_of_nonneg_right hcoeff hr0Inv_nonneg
   have hqpow_nonneg : 0 ≤ ((2 : ℝ) ^ (-τ)) ^ k :=
-    pow_nonneg (le_of_lt (Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) _)) _
+    pow_nonneg (le_of_lt (𝒲 (by norm_num : (0 : ℝ) < 2) _)) _
   have := mul_le_mul_of_nonneg_right hmul hqpow_nonneg
   simpa [mul_assoc, mul_left_comm, mul_comm] using this
 lemma dyadic_growth_mass_mul_inv_le_geometric {C L M X T Ctrail r0 ρ τ : ℝ} {k : ℕ}
@@ -5307,11 +5284,10 @@ lemma dyadic_growth_mass_mul_inv_le_geometric {C L M X T Ctrail r0 ρ τ : ℝ} 
       (C * X + Ctrail) / L ≤ (C * (M * ((2 : ℝ) ^ ρ) ^ k) + Ctrail) / L :=
     div_le_div_of_nonneg_right hnum hL.le
   have h2k_nonneg : 0 ≤ (2 : ℝ) ^ (k : ℝ) :=
-    le_of_lt (Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) (k : ℝ))
+    le_of_lt (𝒲 (by norm_num : (0 : ℝ) < 2) (k : ℝ))
   have hrk_nonneg : 0 ≤ r0 * (2 : ℝ) ^ (k : ℝ) :=
     mul_nonneg hr0 h2k_nonneg
-  have hfactor_nonneg : 0 ≤ ((r0 * (2 : ℝ) ^ (k : ℝ))⁻¹ ^ τ) :=
-    Real.rpow_nonneg (inv_nonneg.2 hrk_nonneg) τ
+  have hfactor_nonneg : 0 ≤ ((r0 * (2 : ℝ) ^ (k : ℝ))⁻¹ ^ τ) := 𝒨 (inv_nonneg.2 hrk_nonneg) τ
   have hmul' :=
     mul_le_mul_of_nonneg_right hdiv hfactor_nonneg
   have hdecomp :
@@ -5354,24 +5330,23 @@ open scoped BigOperators Topology
 namespace Complex.Hadamard
 open scoped Real
 noncomputable def divisorMassClosedBall₀ (f : ℂ → ℂ) (R : ℝ) : ℝ :=
-  Function.locallyFinsuppWithin.massClosedBall₀ (MeromorphicOn.divisor f (Set.univ : Set ℂ)) R
+  𝒠.massClosedBall₀ (MeromorphicOn.divisor f (𝒜 : Set ℂ)) R
 lemma divisorMassClosedBall₀_le_of_growth {f : ℂ → ℂ} {ρ C : ℝ}
     (hf : Differentiable ℂ f)
-    (hC : ∀ z : ℂ, Real.log (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ)
+    (hC : ∀ z : ℂ, 𝒝 (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ)
     {R : ℝ} (hR : 1 ≤ R) :
     divisorMassClosedBall₀ f R
-      ≤ (C * (1 + |2 * R|) ^ ρ + |Real.log ‖meromorphicTrailingCoeffAt f 0‖|) /
-          Real.log 2 := by
+      ≤ (C * (1 + |2 * R|) ^ ρ + |𝒝 ‖meromorphicTrailingCoeffAt f 0‖|) / 𝒝 2 := by
   simpa [divisorMassClosedBall₀] using
-    (Function.locallyFinsuppWithin.massClosedBall₀_divisor_le_of_log_growth
+    (𝒠.massClosedBall₀_divisor_le_of_log_growth
       (f := f) (ρ := ρ) (C := C) hf hC hR)
 lemma exists_r0_le_norm_divisorZeroIndex₀_val {f : ℂ → ℂ}
     (hf : Differentiable ℂ f) (hnot : ∃ z : ℂ, f z ≠ 0) :
     ∃ r0 : ℝ, 0 < r0 ∧
-      ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ), r0 ≤ ‖divisorZeroIndex₀_val p‖ := by
+      ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ), r0 ≤ ‖divisorZeroIndex₀_val p‖ := by
   classical
-  set U : Set ℂ := (Set.univ : Set ℂ)
-  set D : Function.locallyFinsuppWithin U ℤ := MeromorphicOn.divisor f U
+  set U : Set ℂ := (𝒜 : Set ℂ)
+  set D : 𝒠 U ℤ := MeromorphicOn.divisor f U
   have hDnonneg : 0 ≤ D := by
     simpa [D, U] using (Differentiable.divisor_nonneg (f := f) hf)
   have hzero : ∀ p : divisorZeroIndex₀ f U, f (divisorZeroIndex₀_val p) = 0 := by
@@ -5398,7 +5373,7 @@ lemma exists_r0_le_norm_divisorZeroIndex₀_val {f : ℂ → ℂ}
     have hDz : MeromorphicOn.divisor f U z ≠ 0 := by
       have hzsup : z ∈ (MeromorphicOn.divisor f U).support := by
         simp [z]
-      simpa [Function.mem_support] using hzsup
+      simpa [𝒿] using hzsup
     have hposZ : (0 : ℤ) < (meromorphicOrderAt f z).untop₀ := by
       have hge0 : 0 ≤ (meromorphicOrderAt f z).untop₀ := by
         have : 0 ≤ MeromorphicOn.divisor f U z := by
@@ -5452,7 +5427,7 @@ lemma exists_r0_le_norm_divisorZeroIndex₀_val {f : ℂ → ℂ}
         have : (meromorphicOrderAt f (0 : ℂ)).untop₀ ≠ 0 := ne_of_gt hpos0'
         simpa [hdiv0] using this
     have hmem0 : (0 : ℂ) ∈ D.support := by
-      simp [Function.mem_support, hD0]
+      simp [𝒿, hD0]
     have hdisc : IsDiscrete D.support := by
       simpa [D] using (D.discreteSupport)
     rcases Metric.exists_ball_inter_eq_singleton_of_mem_discrete hdisc hmem0 with ⟨r0, hr0pos, hr0⟩
@@ -5464,7 +5439,7 @@ lemma exists_r0_le_norm_divisorZeroIndex₀_val {f : ℂ → ℂ}
       intro hball
       have : divisorZeroIndex₀_val p ∈ Metric.ball (0 : ℂ) r0 ∩ D.support := ⟨hball, hp⟩
       have : divisorZeroIndex₀_val p ∈ ({(0 : ℂ)} : Set ℂ) := by simp [hr0] at this
-      have : divisorZeroIndex₀_val p = 0 := by simp [Set.mem_singleton_iff] at this
+      have : divisorZeroIndex₀_val p = 0 := by simp [𝓅] at this
       exact (divisorZeroIndex₀_val_ne_zero p) this
     have : r0 ≤ ‖divisorZeroIndex₀_val p‖ := by
       have : ¬ ‖divisorZeroIndex₀_val p‖ < r0 := by
@@ -5487,24 +5462,24 @@ lemma exists_r0_le_norm_divisorZeroIndex₀_val {f : ℂ → ℂ}
 open scoped BigOperators
 lemma card_ball_le_divisorMassClosedBall₀
     {f : ℂ → ℂ} (hf : Differentiable ℂ f) {R : ℝ} (hR : 0 < R) :
-    (Nat.card {p : divisorZeroIndex₀ f (Set.univ : Set ℂ) // ‖divisorZeroIndex₀_val p‖ ≤ R} : ℝ)
+    (𝓚 {p : divisorZeroIndex₀ f (𝒜 : Set ℂ) // ‖divisorZeroIndex₀_val p‖ ≤ R} : ℝ)
       ≤ divisorMassClosedBall₀ f R := by
-  set U : Set ℂ := (Set.univ : Set ℂ)
-  set D : Function.locallyFinsuppWithin U ℤ := MeromorphicOn.divisor f U
+  set U : Set ℂ := (𝒜 : Set ℂ)
+  set D : 𝒠 U ℤ := MeromorphicOn.divisor f U
   have :
       Fintype {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ R} := by
     have : Finite {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ R} := by
       have : Metric.closedBall (0 : ℂ) R ⊆ U := by simp [U]
       simpa using (finite_divisorZeroIndex₀_subtype_norm_le (f := f) (U := U) (B := R) this)
-    exact Fintype.ofFinite _
+    exact 𝔉 _
   have hDnonneg : 0 ≤ D := by
     simpa [D, U] using (Differentiable.divisor_nonneg (f := f) hf)
   let SR : Finset ℂ :=
-    (Function.locallyFinsuppWithin.finiteSupport (Function.locallyFinsuppWithin.toClosedBall R D)
+    (𝓐 (𝓁 R D)
           (isCompact_closedBall (0 : ℂ) |R|)).toFinset
   let S : Finset ℂ := SR.filter fun z : ℂ => z ≠ 0
   let T : Type :=
-    Σ z : S, Fin (Int.toNat (D z.1))
+    Σ z : S, Fin (𝒯 (D z.1))
   let φ :
       {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ R} → T := fun p =>
     let z0 : ℂ := divisorZeroIndex₀_val p.1
@@ -5512,20 +5487,20 @@ lemma card_ball_le_divisorMassClosedBall₀
       have hz0_norm : ‖z0‖ ≤ |R| := by
         have : ‖z0‖ ≤ R := p.2
         simpa [abs_of_pos hR] using this
-      have hz0_support : z0 ∈ (Function.locallyFinsuppWithin.toClosedBall R D).support := by
+      have hz0_support : z0 ∈ (𝓁 R D).support := by
         have hz0_suppD : z0 ∈ D.support := by
           simp [z0, D]
-        exact Function.locallyFinsuppWithin.mem_toClosedBall_support_of_mem_support_of_norm_le_abs
+        exact 𝒠.mem_toClosedBall_support_of_mem_support_of_norm_le_abs
           hz0_suppD hz0_norm
-      exact (Set.Finite.mem_toFinset
-        (Function.locallyFinsuppWithin.finiteSupport
-          (Function.locallyFinsuppWithin.toClosedBall R D)
+      exact (𝔕.mem_toFinset
+        (𝓐
+          (𝓁 R D)
             (isCompact_closedBall (0 : ℂ) |R|))).2 hz0_support
     have hz0_ne0 : z0 ≠ 0 := divisorZeroIndex₀_val_ne_zero p.1
-    have hz0_memS : z0 ∈ S := Finset.mem_filter.2 ⟨hz0_memSR, hz0_ne0⟩
+    have hz0_memS : z0 ∈ S := 𝓀.2 ⟨hz0_memSR, hz0_ne0⟩
     ⟨⟨z0, hz0_memS⟩, by
         simpa [z0, divisorZeroIndex₀_val, D] using p.1.1.2⟩
-  have hφ_inj : Function.Injective φ := by
+  have hφ_inj : 𝓡 φ := by
     intro p q hpq
     have hσ := (Sigma.mk.inj_iff).1 hpq
     have hzS : (φ p).1 = (φ q).1 := hσ.1
@@ -5537,133 +5512,131 @@ lemma card_ball_le_divisorMassClosedBall₀
     · exact hz
     · simpa [φ] using hσ.2
   have hcard_le :
-      Fintype.card {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ R} ≤ Fintype.card T :=
-    Fintype.card_le_of_injective φ hφ_inj
+      𝒪 {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ R} ≤ 𝒪 T := 𝔌 φ hφ_inj
   have hT_card :
-      (Fintype.card T : ℝ) =
-        (S.sum fun z : ℂ => (Int.toNat (D z) : ℝ)) := by
+      (𝒪 T : ℝ) =
+        (S.sum fun z : ℂ => (𝒯 (D z) : ℝ)) := by
     have hNat :
-        Fintype.card T = ∑ z : S, Int.toNat (D z.1) := by
+        𝒪 T = ∑ z : S, 𝒯 (D z.1) := by
       have h1 :
-          Fintype.card T = ∑ z : S, Fintype.card (Fin (Int.toNat (D z.1))) := by
-        change Fintype.card (Sigma (fun z : S => Fin (Int.toNat (D z.1))))
-            = ∑ z : S, Fintype.card (Fin (Int.toNat (D z.1)))
-        exact (Fintype.card_sigma (ι := S) (α := fun z : S => Fin (Int.toNat (D z.1))))
+          𝒪 T = ∑ z : S, 𝒪 (Fin (𝒯 (D z.1))) := by
+        change 𝒪 (Sigma (fun z : S => Fin (𝒯 (D z.1))))
+            = ∑ z : S, 𝒪 (Fin (𝒯 (D z.1)))
+        exact (Fintype.card_sigma (ι := S) (α := fun z : S => Fin (𝒯 (D z.1))))
       simpa using h1
     have hR :
-        (Fintype.card T : ℝ) = ∑ z : S, (Int.toNat (D z.1) : ℝ) := by
+        (𝒪 T : ℝ) = ∑ z : S, (𝒯 (D z.1) : ℝ) := by
       exact_mod_cast hNat
     have hR' :
-        (Fintype.card T : ℝ) = S.attach.sum (fun z : S => (Int.toNat (D z.1) : ℝ)) := by
-      simpa [Finset.univ_eq_attach] using hR
+        (𝒪 T : ℝ) = S.attach.sum (fun z : S => (𝒯 (D z.1) : ℝ)) := by
+      simpa [𝖜] using hR
     calc
-      (Fintype.card T : ℝ) = S.attach.sum (fun z : S => (Int.toNat (D z.1) : ℝ)) := hR'
-      _ = S.sum (fun z : ℂ => (Int.toNat (D z) : ℝ)) := by
-            simpa using (Finset.sum_attach (s := S) (f := fun z : ℂ => (Int.toNat (D z) : ℝ)))
-  have htoNat_le : ∀ z ∈ S, (Int.toNat (D z) : ℝ) ≤ (D z : ℝ) := by
+      (𝒪 T : ℝ) = S.attach.sum (fun z : S => (𝒯 (D z.1) : ℝ)) := hR'
+      _ = S.sum (fun z : ℂ => (𝒯 (D z) : ℝ)) := by
+            simpa using (Ā (s := S) (f := fun z : ℂ => (𝒯 (D z) : ℝ)))
+  have htoNat_le : ∀ z ∈ S, (𝒯 (D z) : ℝ) ≤ (D z : ℝ) := by
     intro z hz
     have hDz_nonneg : 0 ≤ D z := by simpa [D] using hDnonneg z
-    have hEqZ : ((Int.toNat (D z) : ℕ) : ℤ) = D z := by
+    have hEqZ : ((𝒯 (D z) : ℕ) : ℤ) = D z := by
       simpa using (Int.toNat_of_nonneg hDz_nonneg)
-    have hEqR : (Int.toNat (D z) : ℝ) = (D z : ℝ) := by
+    have hEqR : (𝒯 (D z) : ℝ) = (D z : ℝ) := by
       exact_mod_cast hEqZ
     exact le_of_eq hEqR
   calc
-    (Nat.card {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ R} : ℝ)
-        = (Fintype.card {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ R} : ℝ) := by
-          simp [Nat.card_eq_fintype_card]
-    _ ≤ (Fintype.card T : ℝ) := by exact_mod_cast hcard_le
-    _ = S.sum (fun z : ℂ => (Int.toNat (D z) : ℝ)) := hT_card
+    (𝓚 {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ R} : ℝ)
+        = (𝒪 {p : divisorZeroIndex₀ f U // ‖divisorZeroIndex₀_val p‖ ≤ R} : ℝ) := by
+          simp [𝔞]
+    _ ≤ (𝒪 T : ℝ) := by exact_mod_cast hcard_le
+    _ = S.sum (fun z : ℂ => (𝒯 (D z) : ℝ)) := hT_card
     _ ≤ S.sum (fun z : ℂ => (D z : ℝ)) := by
-      refine Finset.sum_le_sum ?_
+      refine 𝓆 ?_
       intro z hz
       exact htoNat_le z hz
     _ = divisorMassClosedBall₀ f R := by
       rfl
 lemma card_subtype_le_divisorMassClosedBall₀_of_norm_le
     {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    {s : Set (divisorZeroIndex₀ f (Set.univ : Set ℂ))} [Fintype s]
+    {s : Set (divisorZeroIndex₀ f (𝒜 : Set ℂ))} [Fintype s]
     {R : ℝ} (hR : 0 < R) (hs : ∀ p : s, ‖divisorZeroIndex₀_val p.1‖ ≤ R) :
-    (Fintype.card s : ℝ) ≤ divisorMassClosedBall₀ f R := by
+    (𝒪 s : ℝ) ≤ divisorMassClosedBall₀ f R := by
   let Aball : Type :=
-    {p : divisorZeroIndex₀ f (Set.univ : Set ℂ) // ‖divisorZeroIndex₀_val p‖ ≤ R}
+    {p : divisorZeroIndex₀ f (𝒜 : Set ℂ) // ‖divisorZeroIndex₀_val p‖ ≤ R}
   have : Fintype Aball := by
     have : Finite Aball := by
-      have : Metric.closedBall (0 : ℂ) R ⊆ (Set.univ : Set ℂ) := by simp
+      have : Metric.closedBall (0 : ℂ) R ⊆ (𝒜 : Set ℂ) := by simp
       simpa [Aball] using
-        (finite_divisorZeroIndex₀_subtype_norm_le (f := f) (U := (Set.univ : Set ℂ))
+        (finite_divisorZeroIndex₀_subtype_norm_le (f := f) (U := (𝒜 : Set ℂ))
           (B := R) this)
-    exact Fintype.ofFinite _
-  have hinj : Function.Injective (fun p : s => (⟨p.1, hs p⟩ : Aball)) := by
+    exact 𝔉 _
+  have hinj : 𝓡 (fun p : s => (⟨p.1, hs p⟩ : Aball)) := by
     intro p q hpq
     apply Subtype.ext
     exact congrArg (fun x : Aball => x.1) hpq
-  have hcard_le : Fintype.card s ≤ Fintype.card Aball :=
-    Fintype.card_le_of_injective _ hinj
-  have hAball : (Nat.card Aball : ℝ) ≤ divisorMassClosedBall₀ f R := by
+  have hcard_le : 𝒪 s ≤ 𝒪 Aball := 𝔌 _ hinj
+  have hAball : (𝓚 Aball : ℝ) ≤ divisorMassClosedBall₀ f R := by
     simpa [Aball] using card_ball_le_divisorMassClosedBall₀ (f := f) hf hR
   calc
-    (Fintype.card s : ℝ) ≤ (Fintype.card Aball : ℝ) := by exact_mod_cast hcard_le
-    _ = (Nat.card Aball : ℝ) := by simp [Nat.card_eq_fintype_card]
+    (𝒪 s : ℝ) ≤ (𝒪 Aball : ℝ) := by exact_mod_cast hcard_le
+    _ = (𝓚 Aball : ℝ) := by simp [𝔞]
     _ ≤ divisorMassClosedBall₀ f R := hAball
 lemma divisorZeroIndex₀_dyadicShell_upper_bound
     {f : ℂ → ℂ} {r0 : ℝ}
     (hr0pos : 0 < r0)
-    (hr0 : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ), r0 ≤ ‖divisorZeroIndex₀_val p‖)
-    {k : ℕ} {p : divisorZeroIndex₀ f (Set.univ : Set ℂ)}
-    (hp : ⌊Real.logb 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊ = k) :
+    (hr0 : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ), r0 ≤ ‖divisorZeroIndex₀_val p‖)
+    {k : ℕ} {p : divisorZeroIndex₀ f (𝒜 : Set ℂ)}
+    (hp : ⌊𝒼 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊ = k) :
     ‖divisorZeroIndex₀_val p‖ ≤ r0 * (2 : ℝ) ^ ((k : ℝ) + 1) := by
   exact Real.dyadicShell_upper_bound (r0 := r0) (x := ‖divisorZeroIndex₀_val p‖)
     hr0pos (hr0 p) hp
 lemma divisorZeroIndex₀_dyadicShell_lower_bound
     {f : ℂ → ℂ} {r0 : ℝ}
     (hr0pos : 0 < r0)
-    (hr0 : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ), r0 ≤ ‖divisorZeroIndex₀_val p‖)
-    {k : ℕ} {p : divisorZeroIndex₀ f (Set.univ : Set ℂ)}
-    (hp : ⌊Real.logb 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊ = k) :
+    (hr0 : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ), r0 ≤ ‖divisorZeroIndex₀_val p‖)
+    {k : ℕ} {p : divisorZeroIndex₀ f (𝒜 : Set ℂ)}
+    (hp : ⌊𝒼 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊ = k) :
     r0 * (2 : ℝ) ^ (k : ℝ) ≤ ‖divisorZeroIndex₀_val p‖ := by
   exact Real.dyadicShell_lower_bound (r0 := r0) (x := ‖divisorZeroIndex₀_val p‖)
     hr0pos (hr0 p) hp
 lemma finite_divisorZeroIndex₀_dyadicShell
     {f : ℂ → ℂ} {r0 : ℝ}
     (hr0pos : 0 < r0)
-    (hr0 : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ), r0 ≤ ‖divisorZeroIndex₀_val p‖)
+    (hr0 : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ), r0 ≤ ‖divisorZeroIndex₀_val p‖)
     (k : ℕ) :
-    ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) |
-      ⌊Real.logb 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊ = k} : Set _).Finite := by
+    ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) |
+      ⌊𝒼 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊ = k} : Set _).Finite := by
   have hsub :
-      {p : divisorZeroIndex₀ f (Set.univ : Set ℂ) |
-        ⌊Real.logb 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊ = k} ⊆
-        {p : divisorZeroIndex₀ f (Set.univ : Set ℂ) |
+      {p : divisorZeroIndex₀ f (𝒜 : Set ℂ) |
+        ⌊𝒼 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊ = k} ⊆
+        {p : divisorZeroIndex₀ f (𝒜 : Set ℂ) |
           ‖divisorZeroIndex₀_val p‖ ≤ r0 * (2 : ℝ) ^ ((k : ℝ) + 1)} := by
     intro p hp
     exact divisorZeroIndex₀_dyadicShell_upper_bound hr0pos hr0 hp
   have hfin :
-      ({p : divisorZeroIndex₀ f (Set.univ : Set ℂ) |
+      ({p : divisorZeroIndex₀ f (𝒜 : Set ℂ) |
         ‖divisorZeroIndex₀_val p‖ ≤ r0 * (2 : ℝ) ^ ((k : ℝ) + 1)} : Set _).Finite := by
     have :
         Metric.closedBall (0 : ℂ) (r0 * (2 : ℝ) ^ ((k : ℝ) + 1)) ⊆
-          (Set.univ : Set ℂ) := by
+          (𝒜 : Set ℂ) := by
       simp
     simpa using
-      (divisorZeroIndex₀_norm_le_finite (f := f) (U := (Set.univ : Set ℂ))
+      (divisorZeroIndex₀_norm_le_finite (f := f) (U := (𝒜 : Set ℂ))
         (B := r0 * (2 : ℝ) ^ ((k : ℝ) + 1)) this)
   exact hfin.subset hsub
 lemma tsum_divisorZeroIndex₀_dyadicShell_inv_rpow_le_geometric_of_growth
     {f : ℂ → ℂ} {ρ τ r0 Cgrow : ℝ}
     (hρ : 0 ≤ ρ) (hτpos : 0 < τ) (hf : Differentiable ℂ f)
     (hCgrow_pos : 0 < Cgrow)
-    (hCgrow : ∀ z : ℂ, Real.log (1 + ‖f z‖) ≤ Cgrow * (1 + ‖z‖) ^ ρ)
+    (hCgrow : ∀ z : ℂ, 𝒝 (1 + ‖f z‖) ≤ Cgrow * (1 + ‖z‖) ^ ρ)
     (hr0pos : 0 < r0)
-    (hr0 : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    (hr0 : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
       r0 ≤ ‖divisorZeroIndex₀_val p‖)
     (k : ℕ) (hk_ge_one : 1 ≤ r0 * (2 : ℝ) ^ ((k : ℝ) + 1)) :
-    let kfun : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℕ :=
-      fun p => ⌊Real.logb 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊
-    let S : Set (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := {p | kfun p = k}
-    let Ctrail : ℝ := |Real.log ‖meromorphicTrailingCoeffAt f 0‖|
-    let A : ℝ := ((Cgrow / Real.log 2) * (1 + 4 * r0) ^ ρ) * (r0⁻¹) ^ τ
-    let B : ℝ := ((Ctrail / Real.log 2) + 1) * (r0⁻¹) ^ τ
+    let kfun : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℕ :=
+      fun p => ⌊𝒼 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊
+    let S : Set (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := {p | kfun p = k}
+    let Ctrail : ℝ := |𝒝 ‖meromorphicTrailingCoeffAt f 0‖|
+    let A : ℝ := ((Cgrow / 𝒝 2) * (1 + 4 * r0) ^ ρ) * (r0⁻¹) ^ τ
+    let B : ℝ := ((Ctrail / 𝒝 2) + 1) * (r0⁻¹) ^ τ
     let q : ℝ := (2 : ℝ) ^ (ρ - τ)
     let qσ : ℝ := (2 : ℝ) ^ (-τ)
     (∑' p : S, ‖divisorZeroIndex₀_val p.1‖⁻¹ ^ τ) ≤ A * q ^ k + B * qσ ^ k := by
@@ -5671,12 +5644,12 @@ lemma tsum_divisorZeroIndex₀_dyadicShell_inv_rpow_le_geometric_of_growth
   intro kfun S Ctrail A B q qσ
   let rk : ℝ := r0 * (2 : ℝ) ^ (k : ℝ)
   let Rk : ℝ := r0 * (2 : ℝ) ^ ((k : ℝ) + 1)
-  have hrk_pos : 0 < rk := mul_pos hr0pos (Real.rpow_pos_of_pos (by norm_num) _)
+  have hrk_pos : 0 < rk := mul_pos hr0pos (𝒲 (by norm_num) _)
   have hrk0 : 0 ≤ rk := le_of_lt hrk_pos
   have : Finite S := by
     simpa [S, kfun] using (finite_divisorZeroIndex₀_dyadicShell
       (f := f) hr0pos hr0 k).to_subtype
-  have : Fintype S := Fintype.ofFinite S
+  have : Fintype S := 𝔉 S
   have hk_upper : ∀ p : S, ‖divisorZeroIndex₀_val p.1‖ ≤ Rk := by
     intro p
     have hk' : kfun p.1 = k := p.2
@@ -5689,37 +5662,37 @@ lemma tsum_divisorZeroIndex₀_dyadicShell_inv_rpow_le_geometric_of_growth
       divisorZeroIndex₀_dyadicShell_lower_bound (f := f) hr0pos hr0 hk'
   have htsum_le :
       (∑' p : S, ‖divisorZeroIndex₀_val p.1‖⁻¹ ^ τ)
-        ≤ (Fintype.card S : ℝ) * (rk⁻¹ ^ τ) := by
+        ≤ (𝒪 S : ℝ) * (rk⁻¹ ^ τ) := by
     exact Real.tsum_inv_rpow_le_card_mul_of_lower_bound
       (a := fun p : S => ‖divisorZeroIndex₀_val p.1‖)
       hrk_pos hτpos (fun _ => norm_nonneg _) hk_lower
   have hmass_le_growth :
       divisorMassClosedBall₀ f Rk
-        ≤ (Cgrow * (1 + |2 * Rk|) ^ ρ + Ctrail) / (Real.log 2) := by
+        ≤ (Cgrow * (1 + |2 * Rk|) ^ ρ + Ctrail) / (𝒝 2) := by
     simpa [Ctrail, Rk] using
       (divisorMassClosedBall₀_le_of_growth (f := f) (ρ := ρ) (C := Cgrow) hf hCgrow
         (R := Rk) hk_ge_one)
   have hcard_le_mass :
-      (Fintype.card S : ℝ) ≤ divisorMassClosedBall₀ f Rk := by
+      (𝒪 S : ℝ) ≤ divisorMassClosedBall₀ f Rk := by
     have hRk_pos : 0 < Rk := lt_of_lt_of_le (by norm_num) hk_ge_one
     exact card_subtype_le_divisorMassClosedBall₀_of_norm_le (f := f) hf hRk_pos hk_upper
   have htsum' :
       (∑' p : S, ‖divisorZeroIndex₀_val p.1‖⁻¹ ^ τ)
-        ≤ ((Cgrow * (1 + |2 * Rk|) ^ ρ + Ctrail) / (Real.log 2)) * (rk⁻¹ ^ τ) := by
+        ≤ ((Cgrow * (1 + |2 * Rk|) ^ ρ + Ctrail) / (𝒝 2)) * (rk⁻¹ ^ τ) := by
     have hcard_le_growth :
-        (Fintype.card S : ℝ) ≤
-          (Cgrow * (1 + |2 * Rk|) ^ ρ + Ctrail) / (Real.log 2) :=
+        (𝒪 S : ℝ) ≤
+          (Cgrow * (1 + |2 * Rk|) ^ ρ + Ctrail) / (𝒝 2) :=
       le_trans hcard_le_mass hmass_le_growth
     exact le_trans htsum_le <|
-      mul_le_mul_of_nonneg_right hcard_le_growth (Real.rpow_nonneg (inv_nonneg.2 hrk0) τ)
+      mul_le_mul_of_nonneg_right hcard_le_growth (𝒨 (inv_nonneg.2 hrk0) τ)
   have hpow_bound :
       (1 + |2 * Rk|) ^ ρ ≤ (1 + 4 * r0) ^ ρ * ((2 : ℝ) ^ ρ) ^ k := by
     simpa [Rk] using
       Real.one_add_abs_two_mul_dyadicRadius_rpow_le (r0 := r0) (ρ := ρ) k hr0pos hρ
-  have hlog2pos : 0 < Real.log 2 := Real.log_pos (by norm_num : (1 : ℝ) < 2)
+  have hlog2pos : 0 < 𝒝 2 := 𝕖 (by norm_num : (1 : ℝ) < 2)
   simpa [A, B, q, qσ, rk, Ctrail, mul_assoc, mul_left_comm, mul_comm] using
     Real.dyadic_growth_mass_mul_inv_le_geometric
-      (C := Cgrow) (L := Real.log 2) (M := (1 + 4 * r0) ^ ρ)
+      (C := Cgrow) (L := 𝒝 2) (M := (1 + 4 * r0) ^ ρ)
       (X := (1 + |2 * Rk|) ^ ρ)
       (T := ∑' p : S, ‖divisorZeroIndex₀_val p.1‖⁻¹ ^ τ)
       (Ctrail := Ctrail) (r0 := r0) (ρ := ρ) (τ := τ) (k := k)
@@ -5727,27 +5700,27 @@ lemma tsum_divisorZeroIndex₀_dyadicShell_inv_rpow_le_geometric_of_growth
       (by simpa [rk] using htsum')
 theorem summable_norm_inv_rpow_divisorZeroIndex₀_of_growth {f : ℂ → ℂ} {ρ τ : ℝ}
     (hρ : 0 ≤ ρ) (hτ : ρ < τ) (hf : Differentiable ℂ f) (hnot : ∃ z : ℂ, f z ≠ 0)
-    (hgrowth : ∃ C > 0, ∀ z : ℂ, Real.log (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ) :
-    Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (hgrowth : ∃ C > 0, ∀ z : ℂ, 𝒝 (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ) :
+    Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ) := by
   rcases hgrowth with ⟨Cgrow, hCgrow_pos, hCgrow⟩
   have hτpos : 0 < τ := lt_of_le_of_lt hρ hτ
   rcases exists_r0_le_norm_divisorZeroIndex₀_val (f := f) hf hnot with ⟨r0, hr0pos, hr0⟩
   have hr0ne : (r0 : ℝ) ≠ 0 := ne_of_gt hr0pos
-  let kfun : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℕ :=
-    fun p => ⌊Real.logb 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊
-  let S : ℕ → Set (divisorZeroIndex₀ f (Set.univ : Set ℂ)) :=
+  let kfun : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℕ :=
+    fun p => ⌊𝒼 2 (‖divisorZeroIndex₀_val p‖ / r0)⌋₊
+  let S : ℕ → Set (divisorZeroIndex₀ f (𝒜 : Set ℂ)) :=
     fun k => {p | kfun p = k}
-  have hS : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ), ∃! k : ℕ, p ∈ S k := by
+  have hS : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ), ∃! k : ℕ, p ∈ S k := by
     intro p
     refine ⟨kfun p, ?_, ?_⟩
     · simp [S]
     · intro k hk
       simpa [S] using hk.symm
-  have hnonneg : 0 ≤ fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+  have hnonneg : 0 ≤ fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ := by
     intro p
-    exact Real.rpow_nonneg (inv_nonneg.2 (norm_nonneg _)) _
+    exact 𝒨 (inv_nonneg.2 (norm_nonneg _)) _
   have hSk_summable : ∀ k : ℕ, Summable fun p : S k => ‖divisorZeroIndex₀_val p.1‖⁻¹ ^ τ := by
     intro k
     have : Finite (S k) := by
@@ -5758,21 +5731,19 @@ theorem summable_norm_inv_rpow_divisorZeroIndex₀_of_growth {f : ℂ → ℂ} {
       Summable fun k : ℕ => ∑' p : S k, ‖divisorZeroIndex₀_val p.1‖⁻¹ ^ τ := by
     let q : ℝ := (2 : ℝ) ^ (ρ - τ)
     let qσ : ℝ := (2 : ℝ) ^ (-τ)
-    have hq_nonneg : 0 ≤ q := le_of_lt (Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) _)
-    have hq_lt_one : q < 1 :=
-      Real.rpow_lt_one_of_one_lt_of_neg (x := (2 : ℝ)) (by norm_num : (1 : ℝ) < 2)
+    have hq_nonneg : 0 ≤ q := le_of_lt (𝒲 (by norm_num : (0 : ℝ) < 2) _)
+    have hq_lt_one : q < 1 := 𝓘 (x := (2 : ℝ)) (by norm_num : (1 : ℝ) < 2)
         (sub_neg.2 hτ)
-    have hqσ_nonneg : 0 ≤ qσ := le_of_lt (Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) _)
-    have hqσ_lt_one : qσ < 1 :=
-      Real.rpow_lt_one_of_one_lt_of_neg (x := (2 : ℝ)) (by norm_num : (1 : ℝ) < 2)
+    have hqσ_nonneg : 0 ≤ qσ := le_of_lt (𝒲 (by norm_num : (0 : ℝ) < 2) _)
+    have hqσ_lt_one : qσ < 1 := 𝓘 (x := (2 : ℝ)) (by norm_num : (1 : ℝ) < 2)
         (by simpa using (neg_neg_of_pos hτpos))
     have hgeom_q : Summable (fun k : ℕ => q ^ k) :=
       summable_geometric_of_lt_one hq_nonneg hq_lt_one
     have hgeom_qσ : Summable (fun k : ℕ => qσ ^ k) :=
       summable_geometric_of_lt_one hqσ_nonneg hqσ_lt_one
-    let Ctrail : ℝ := |Real.log ‖meromorphicTrailingCoeffAt f 0‖|
-    let A : ℝ := ((Cgrow / Real.log 2) * (1 + 4 * r0) ^ ρ) * (r0⁻¹) ^ τ
-    let B : ℝ := ((Ctrail / Real.log 2) + 1) * (r0⁻¹) ^ τ
+    let Ctrail : ℝ := |𝒝 ‖meromorphicTrailingCoeffAt f 0‖|
+    let A : ℝ := ((Cgrow / 𝒝 2) * (1 + 4 * r0) ^ ρ) * (r0⁻¹) ^ τ
+    let B : ℝ := ((Ctrail / 𝒝 2) + 1) * (r0⁻¹) ^ τ
     rcases Real.exists_nat_le_two_pow (1 / r0) with ⟨k0, hk0⟩
     let A0 : ℝ := A * q ^ k0
     let B0 : ℝ := B * qσ ^ k0
@@ -5783,14 +5754,14 @@ theorem summable_norm_inv_rpow_divisorZeroIndex₀_of_growth {f : ℂ → ℂ} {
       refine hmajor.of_nonneg_of_le
         (fun k => by
           have : ∀ p : S (k + k0), 0 ≤ ‖divisorZeroIndex₀_val p.1‖⁻¹ ^ τ := by
-            intro p; exact Real.rpow_nonneg (inv_nonneg.2 (norm_nonneg _)) _
+            intro p; exact 𝒨 (inv_nonneg.2 (norm_nonneg _)) _
           exact tsum_nonneg this)
         (fun k => by
           let kk : ℕ := k + k0
           let Rk : ℝ := r0 * (2 : ℝ) ^ ((kk : ℝ) + 1)
           have hRk_ge_one : (1 : ℝ) ≤ Rk := by
             have hkk : k0 ≤ kk + 1 := by
-              simp [kk, Nat.add_assoc, Nat.add_comm]
+              simp [kk, Nat.add_assoc, 𝕚]
             simpa [Rk] using
               Real.one_le_dyadicRadius_succ_of_inv_le_two_pow hr0pos hk0 hkk
           have hmain :
@@ -5804,23 +5775,23 @@ theorem summable_norm_inv_rpow_divisorZeroIndex₀_of_growth {f : ℂ → ℂ} {
         )
     exact (summable_nat_add_iff k0).1 hshell_summable_shift
   have hpart :=
-    (summable_partition (f := fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (summable_partition (f := fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
         ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ) hnonneg (s := S) hS)
   exact (hpart.2 ⟨hSk_summable, hshell_summable⟩)
 theorem summable_norm_inv_pow_divisorZeroIndex₀_of_growth {f : ℂ → ℂ} {ρ : ℝ}
     (hρ : 0 ≤ ρ) (hf : Differentiable ℂ f) (hnot : ∃ z : ℂ, f z ≠ 0)
-    (hgrowth : ∃ C > 0, ∀ z : ℂ, Real.log (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ) :
-    Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
-      ‖divisorZeroIndex₀_val p‖⁻¹ ^ (Nat.floor ρ + 1)) := by
-  have hτ : ρ < (Nat.floor ρ + 1 : ℝ) := by
-    simpa [Nat.cast_add, Nat.cast_one] using (Nat.lt_floor_add_one (a := ρ))
+    (hgrowth : ∃ C > 0, ∀ z : ℂ, 𝒝 (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ) :
+    Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
+      ‖divisorZeroIndex₀_val p‖⁻¹ ^ (𝒳 ρ + 1)) := by
+  have hτ : ρ < (𝒳 ρ + 1 : ℝ) := by
+    simpa [𝒾, 𝒽] using (𝔁 (a := ρ))
   have hs :=
     summable_norm_inv_rpow_divisorZeroIndex₀_of_growth (f := f) (ρ := ρ)
-      (τ := (Nat.floor ρ + 1 : ℝ)) hρ hτ hf hnot hgrowth
+      (τ := (𝒳 ρ + 1 : ℝ)) hρ hτ hf hnot hgrowth
   exact hs.congr fun p => by
-    have hcast : ((Nat.floor ρ : ℝ) + 1) = ((Nat.floor ρ + 1 : ℕ) : ℝ) := by
+    have hcast : ((𝒳 ρ : ℝ) + 1) = ((𝒳 ρ + 1 : ℕ) : ℝ) := by
       norm_num
-    rw [hcast, Real.rpow_natCast]
+    rw [hcast, 𝒴]
 end Complex.Hadamard
 end
 end
@@ -5854,14 +5825,14 @@ namespace CartanBound
 open Real MeasureTheory intervalIntegral
 open scoped Topology ENNReal
 private lemma neg_log_le_sqrt_two_div {x : ℝ} (hx : 0 < x) (hxle : x ≤ 1) :
-    -Real.log x ≤ Real.sqrt (2 / x) := by
+    -𝒝 x ≤ 𝒧 (2 / x) := by
   have hx0 : 0 ≤ x := le_of_lt hx
-  have ht : 0 ≤ -Real.log x := by
-    have : Real.log x ≤ 0 := Real.log_nonpos hx0 hxle
+  have ht : 0 ≤ -𝒝 x := by
+    have : 𝒝 x ≤ 0 := Real.log_nonpos hx0 hxle
     linarith
-  have hsq_div_two_le_exp : ∀ {t : ℝ}, 0 ≤ t → t ^ 2 / 2 ≤ Real.exp t := by
+  have hsq_div_two_le_exp : ∀ {t : ℝ}, 0 ≤ t → t ^ 2 / 2 ≤ 𝒞 t := by
     intro t ht
-    let g : ℝ → ℝ := fun u => Real.exp u - u ^ 2 / 2
+    let g : ℝ → ℝ := fun u => 𝒞 u - u ^ 2 / 2
     have hg_cont : ContinuousOn g (Set.Ici (0 : ℝ)) := by
       have : Continuous g := by fun_prop
       simpa using this.continuousOn
@@ -5872,35 +5843,35 @@ private lemma neg_log_le_sqrt_two_div {x : ℝ} (hx : 0 < x) (hxle : x ≤ 1) :
     have hg'_nonneg : ∀ u ∈ interior (Set.Ici (0 : ℝ)), 0 ≤ deriv g u := by
       intro u hu
       have hu0 : 0 < u := by simpa [interior_Ici] using hu
-      have hderiv : deriv g u = Real.exp u - u := by
-        have hExp : HasDerivAt Real.exp (Real.exp u) u := Real.hasDerivAt_exp u
+      have hderiv : deriv g u = 𝒞 u - u := by
+        have hExp : HasDerivAt 𝒞 (𝒞 u) u := Real.hasDerivAt_exp u
         have hpow2 : HasDerivAt (fun z : ℝ => z ^ 2) (2 * u) u := by
           simpa using! ((hasDerivAt_id u).pow 2)
         have hpow2_div : HasDerivAt (fun z : ℝ => z ^ 2 / 2) u u := by
           simpa using (hpow2.div_const (2 : ℝ))
-        have hG : HasDerivAt g (Real.exp u - u) u := by
+        have hG : HasDerivAt g (𝒞 u - u) u := by
           simpa [g] using! hExp.sub hpow2_div
         exact hG.deriv
-      have hu_le : u ≤ Real.exp u := by
-        have h1 : u + 1 ≤ Real.exp u := Real.add_one_le_exp u
+      have hu_le : u ≤ 𝒞 u := by
+        have h1 : u + 1 ≤ 𝒞 u := 𝔹 u
         exact (le_trans (le_add_of_nonneg_right (by norm_num)) h1)
-      have : 0 ≤ Real.exp u - u := sub_nonneg.2 hu_le
+      have : 0 ≤ 𝒞 u - u := sub_nonneg.2 hu_le
       simpa [hderiv] using this
     have hg_mono : MonotoneOn g (Set.Ici (0 : ℝ)) :=
       monotoneOn_of_deriv_nonneg (D := Set.Ici (0 : ℝ)) (hD := convex_Ici 0)
         hg_cont hg_diff hg'_nonneg
     have hg0 : g 0 = 1 := by simp [g]
     have hle : g 0 ≤ g t := hg_mono (by simp) (by simpa [Set.mem_Ici] using ht) ht
-    have : (1 : ℝ) ≤ Real.exp t - t ^ 2 / 2 := by simpa [g, hg0] using hle
+    have : (1 : ℝ) ≤ 𝒞 t - t ^ 2 / 2 := by simpa [g, hg0] using hle
     linarith
-  have hmain : (-Real.log x) ^ 2 / 2 ≤ Real.exp (-Real.log x) := hsq_div_two_le_exp ht
-  have hexp : Real.exp (-Real.log x) = x⁻¹ := by simp [Real.exp_neg, Real.exp_log hx]
-  have hsq2 : (-Real.log x) ^ 2 ≤ 2 * Real.exp (-Real.log x) := by nlinarith [hmain]
-  have hsq' : (-Real.log x) ^ 2 ≤ 2 / x := by simpa [hexp, div_eq_mul_inv, mul_assoc] using hsq2
+  have hmain : (-𝒝 x) ^ 2 / 2 ≤ 𝒞 (-𝒝 x) := hsq_div_two_le_exp ht
+  have hexp : 𝒞 (-𝒝 x) = x⁻¹ := by simp [𝔣, 𝔤 hx]
+  have hsq2 : (-𝒝 x) ^ 2 ≤ 2 * 𝒞 (-𝒝 x) := by nlinarith [hmain]
+  have hsq' : (-𝒝 x) ^ 2 ≤ 2 / x := by simpa [hexp, div_eq_mul_inv, mul_assoc] using hsq2
   have hy : 0 ≤ 2 / x := div_nonneg (by norm_num) (le_of_lt hx)
   exact (Real.le_sqrt ht hy).2 hsq'
 lemma posLog_log_one_div_abs_one_sub_le_sqrt {t : ℝ} :
-    Real.posLog (1 / |1 - t|) ≤ Real.sqrt (2 / |1 - t|) := by
+    𝓪 (1 / |1 - t|) ≤ 𝒧 (2 / |1 - t|) := by
   by_cases ht : |1 - t| ≤ 1
   · by_cases h0 : |1 - t| = 0
     · have : t = 1 := by
@@ -5909,34 +5880,34 @@ lemma posLog_log_one_div_abs_one_sub_le_sqrt {t : ℝ} :
       subst this
       simp
     · have hpos : 0 < |1 - t| := lt_of_le_of_ne (abs_nonneg _) (Ne.symm h0)
-      have hle : -Real.log |1 - t| ≤ Real.sqrt (2 / |1 - t|) :=
+      have hle : -𝒝 |1 - t| ≤ 𝒧 (2 / |1 - t|) :=
         neg_log_le_sqrt_two_div (x := |1 - t|) hpos ht
-      have hlog : Real.log (1 / |1 - t|) = -Real.log |1 - t| := by simp [Real.log_inv]
-      have hnonneg : 0 ≤ Real.log (1 / |1 - t|) := by
-        exact Real.log_nonneg ((one_le_div hpos).2 ht)
-      have hmax : Real.posLog (1 / |1 - t|) = Real.log (1 / |1 - t|) :=
+      have hlog : 𝒝 (1 / |1 - t|) = -𝒝 |1 - t| := by simp [Real.log_inv]
+      have hnonneg : 0 ≤ 𝒝 (1 / |1 - t|) := by
+        exact 𝓒 ((one_le_div hpos).2 ht)
+      have hmax : 𝓪 (1 / |1 - t|) = 𝒝 (1 / |1 - t|) :=
         max_eq_right hnonneg
       calc
-        Real.posLog (1 / |1 - t|) = Real.log (1 / |1 - t|) := hmax
-        _ = -Real.log |1 - t| := hlog
-        _ ≤ Real.sqrt (2 / |1 - t|) := hle
+        𝓪 (1 / |1 - t|) = 𝒝 (1 / |1 - t|) := hmax
+        _ = -𝒝 |1 - t| := hlog
+        _ ≤ 𝒧 (2 / |1 - t|) := hle
   · have hlt : 1 < |1 - t| := lt_of_not_ge ht
-    have hle0 : Real.log (1 / |1 - t|) ≤ 0 := by
+    have hle0 : 𝒝 (1 / |1 - t|) ≤ 0 := by
       have hpos : 0 < |1 - t| := lt_trans (by norm_num) hlt
       have : (1 / |1 - t| : ℝ) ≤ 1 := (div_le_one hpos).2 (le_of_lt hlt)
-      exact le_trans (Real.log_le_log (by positivity) this) (by simp)
-    have hmax : Real.posLog (1 / |1 - t|) = 0 := max_eq_left hle0
-    have hrhs : 0 ≤ Real.sqrt (2 / |1 - t|) := by
-      exact Real.sqrt_nonneg _
+      exact le_trans (𝓇 (by positivity) this) (by simp)
+    have hmax : 𝓪 (1 / |1 - t|) = 0 := max_eq_left hle0
+    have hrhs : 0 ≤ 𝒧 (2 / |1 - t|) := by
+      exact 𝓴 _
     rw [hmax]
     exact hrhs
 noncomputable def φ (t : ℝ) : ℝ :=
   log⁺ (1 / |1 - t|)
 lemma measurable_phi : Measurable φ := by
   unfold φ
-  simpa [Real.posLog_def, Real.posLog] using
-    (by fun_prop : Measurable fun t : ℝ => max 0 (Real.log (1 / |1 - t|)))
-lemma phi_le_log_two_of_le_half {t : ℝ} (ht : t ≤ (1 / 2 : ℝ)) : φ t ≤ Real.log 2 := by
+  simpa [Real.posLog_def, 𝓪] using
+    (by fun_prop : Measurable fun t : ℝ => max 0 (𝒝 (1 / |1 - t|)))
+lemma phi_le_log_two_of_le_half {t : ℝ} (ht : t ≤ (1 / 2 : ℝ)) : φ t ≤ 𝒝 2 := by
   have hnonneg : 0 ≤ (1 - t : ℝ) := by linarith
   have hden : (1 / 2 : ℝ) ≤ |1 - t| := by
     have : (1 / 2 : ℝ) ≤ (1 - t : ℝ) := by linarith
@@ -5949,7 +5920,7 @@ lemma phi_le_log_two_of_le_half {t : ℝ} (ht : t ≤ (1 / 2 : ℝ)) : φ t ≤ 
     Real.posLog_le_posLog (by positivity) hfrac
   have habs : (1 : ℝ) ≤ |(2 : ℝ)| := by
     simp
-  have hposLog2 : (log⁺ (2 : ℝ)) = Real.log 2 := by
+  have hposLog2 : (log⁺ (2 : ℝ)) = 𝒝 2 := by
     simpa using (Real.posLog_eq_log habs)
   simpa [φ, hposLog2] using hposLog
 lemma phi_eq_zero_of_one_le_abs_one_sub {t : ℝ} (ht : (1 : ℝ) ≤ |1 - t|) : φ t = 0 := by
@@ -5962,27 +5933,27 @@ lemma phi_eq_zero_of_one_le_abs_one_sub {t : ℝ} (ht : (1 : ℝ) ≤ |1 - t|) :
   simpa [φ] using this
 lemma φ_nonneg (t : ℝ) : 0 ≤ φ t := by
   simpa [φ] using (Real.posLog_nonneg (x := (1 / |1 - t|)))
-lemma φ_le_sqrt (t : ℝ) : φ t ≤ Real.sqrt (2 / |1 - t|) := by
-  simpa [φ, Real.posLog] using
+lemma φ_le_sqrt (t : ℝ) : φ t ≤ 𝒧 (2 / |1 - t|) := by
+  simpa [φ, 𝓪] using
     posLog_log_one_div_abs_one_sub_le_sqrt (t := t)
 lemma ae_restrict_norm_phi_le_of_forall_mem {A B : ℝ} (hAB : A ≤ B) {g : ℝ → ℝ}
     (hg : ∀ t, 0 ≤ g t) (h : ∀ t ∈ Set.Icc A B, φ t ≤ g t) :
-    (fun t : ℝ => ‖φ t‖) ≤ᶠ[ae (volume.restrict (Set.uIoc A B))] fun t => ‖g t‖ := by
+    (fun t : ℝ => ‖φ t‖) ≤ᶠ[ae (volume.restrict (𝓠 A B))] fun t => ‖g t‖ := by
   refine
-    MeasureTheory.ae_restrict_of_forall_mem (μ := (volume : MeasureTheory.Measure ℝ))
-    (s := Set.uIoc A B)
-      (by simpa using (measurableSet_uIoc : MeasurableSet (Set.uIoc A B))) ?_
+    𝕞 (μ := (volume : 𝒤 ℝ))
+    (s := 𝓠 A B)
+      (by simpa using (measurableSet_uIoc : MeasurableSet (𝓠 A B))) ?_
   intro t ht
   have htIoc : t ∈ Set.Ioc A B := by
-    simpa [Set.uIoc_of_le hAB] using ht
+    simpa [𝔖 hAB] using ht
   have htIcc : t ∈ Set.Icc A B := ⟨le_of_lt htIoc.1, htIoc.2⟩
   have hle : φ t ≤ g t := h t htIcc
   have hφ0 : 0 ≤ φ t := φ_nonneg t
   have hg0 : 0 ≤ g t := hg t
-  simpa [Real.norm_eq_abs, abs_of_nonneg hφ0, abs_of_nonneg hg0] using hle
+  simpa [𝓏, abs_of_nonneg hφ0, abs_of_nonneg hg0] using hle
 lemma log_norm_one_sub_div_ge_neg_phi {u a : ℂ} {r : ℝ}
     (hur : ‖u‖ = r) (ha : a ≠ 0) (hr : r ≠ ‖a‖) :
-    Real.log ‖(1 : ℂ) - u / a‖ ≥ -φ (r / ‖a‖) := by
+    𝒝 ‖(1 : ℂ) - u / a‖ ≥ -φ (r / ‖a‖) := by
   have ha_norm : 0 < ‖a‖ := norm_pos_iff.2 ha
   have hnorm_eq : ‖(1 : ℂ) - u / a‖ = ‖a - u‖ / ‖a‖ := by
     have : (1 : ℂ) - u / a = (a - u) / a := by
@@ -6019,36 +5990,34 @@ lemma log_norm_one_sub_div_ge_neg_phi {u a : ℂ} {r : ℝ}
       simpa [abs_eq_zero] using this
     exact lt_of_le_of_ne (abs_nonneg _) (Ne.symm this)
   have hlogx :
-      Real.log |1 - (r / ‖a‖)| ≥ -φ (r / ‖a‖) := by
+      𝒝 |1 - (r / ‖a‖)| ≥ -φ (r / ‖a‖) := by
     have := Real.neg_posLog_inv_le_log (x := |1 - (r / ‖a‖)|)
     simpa [φ, one_div, inv_inv, abs_sub_comm, sub_eq_add_neg] using this
   have hlog_mono :
-      Real.log |1 - (r / ‖a‖)| ≤ Real.log ‖(1 : ℂ) - u / a‖ :=
-    Real.log_le_log (by positivity) hnorm_ge
+      𝒝 |1 - (r / ‖a‖)| ≤ 𝒝 ‖(1 : ℂ) - u / a‖ := 𝓇 (by positivity) hnorm_ge
   linarith [hlog_mono, hlogx]
 noncomputable def K : ℝ :=
-  ∫ (t : ℝ) in (1 / 4 : ℝ)..(4 : ℝ), Real.sqrt (2 / |1 - t|) ∂volume
+  ∫ (t : ℝ) in (1 / 4 : ℝ)..(4 : ℝ), 𝒧 (2 / |1 - t|) ∂volume
 lemma K_nonneg : 0 ≤ K := by
   have hle : (1 / 4 : ℝ) ≤ (4 : ℝ) := by norm_num
-  have hnn : ∀ t ∈ Set.Icc (1 / 4 : ℝ) (4 : ℝ), 0 ≤ Real.sqrt (2 / |1 - t|) := by
+  have hnn : ∀ t ∈ Set.Icc (1 / 4 : ℝ) (4 : ℝ), 0 ≤ 𝒧 (2 / |1 - t|) := by
     intro _t _ht
-    exact Real.sqrt_nonneg _
+    exact 𝓴 _
   simpa [K] using (intervalIntegral.integral_nonneg
-    (μ := (volume : MeasureTheory.Measure ℝ)) hle hnn)
-noncomputable def Cφ : ℝ :=
-  Real.log 2 + 4 * K + 1
+    (μ := (volume : 𝒤 ℝ)) hle hnn)
+noncomputable def Cφ : ℝ := 𝒝 2 + 4 * K + 1
 lemma Cφ_pos : 0 < Cφ := by
-  have hlog : 0 < Real.log 2 := by
-    simpa using Real.log_pos (by norm_num : (1 : ℝ) < 2)
+  have hlog : 0 < 𝒝 2 := by
+    simpa using 𝕖 (by norm_num : (1 : ℝ) < 2)
   have hK : 0 ≤ K := K_nonneg
-  have : 0 < Real.log 2 + 4 * K := by nlinarith
-  have : 0 < Real.log 2 + 4 * K + 1 := by linarith
+  have : 0 < 𝒝 2 + 4 * K := by nlinarith
+  have : 0 < 𝒝 2 + 4 * K + 1 := by linarith
   simpa [Cφ] using this
 lemma intervalIntegrable_sqrt_two_div_abs_one_sub_Icc :
     IntervalIntegrable
-      (fun t : ℝ => Real.sqrt (2 / |1 - t|))
+      (fun t : ℝ => 𝒧 (2 / |1 - t|))
       volume (1 / 4 : ℝ) (4 : ℝ) := by
-  let f : ℝ → ℝ := fun u => Real.sqrt (2 / |u|)
+  let f : ℝ → ℝ := fun u => 𝒧 (2 / |u|)
   have hf0 : IntervalIntegrable f volume (0 : ℝ) (3 : ℝ) := by
     have hpow :
         IntervalIntegrable (fun u : ℝ => u ^ (- (2⁻¹ : ℝ))) volume (0 : ℝ) (3 : ℝ) := by
@@ -6056,43 +6025,43 @@ lemma intervalIntegrable_sqrt_two_div_abs_one_sub_Icc :
         (intervalIntegral.intervalIntegrable_rpow' (a := (0 : ℝ)) (b := (3 : ℝ))
           (r := (- (2⁻¹ : ℝ))) (by linarith : (-1 : ℝ) < - (2⁻¹ : ℝ)))
     have hpow2 :
-        IntervalIntegrable (fun u : ℝ => Real.sqrt 2 * u ^ (- (2⁻¹ : ℝ))) volume (0 : ℝ) (3 : ℝ) :=
-      hpow.const_mul (Real.sqrt 2)
+        IntervalIntegrable (fun u : ℝ => 𝒧 2 * u ^ (- (2⁻¹ : ℝ))) volume (0 : ℝ) (3 : ℝ) :=
+      hpow.const_mul (𝒧 2)
     have hEq :
-        Set.EqOn f (fun u : ℝ => Real.sqrt 2 * u ^ (- (2⁻¹ : ℝ))) (Set.uIoc (0 : ℝ) (3 : ℝ)) := by
+        𝔷 f (fun u : ℝ => 𝒧 2 * u ^ (- (2⁻¹ : ℝ))) (𝓠 (0 : ℝ) (3 : ℝ)) := by
       intro u hu
       have hu' : u ∈ Set.Ioc (0 : ℝ) (3 : ℝ) := by
-        simpa [Set.uIoc_of_le (show (0 : ℝ) ≤ 3 by norm_num)] using hu
+        simpa [𝔖 (show (0 : ℝ) ≤ 3 by norm_num)] using hu
       have hu0 : 0 < u := hu'.1
       have hu0' : 0 ≤ u := le_of_lt hu0
       have habs : |u| = u := abs_of_nonneg hu0'
-      have : f u = Real.sqrt (2 / u) := by simp [f, habs]
+      have : f u = 𝒧 (2 / u) := by simp [f, habs]
       calc
-        f u = Real.sqrt (2 / u) := this
-        _ = Real.sqrt 2 / Real.sqrt u := by simp
-        _ = Real.sqrt 2 * (Real.sqrt u)⁻¹ := by simp [div_eq_mul_inv]
-        _ = Real.sqrt 2 * (u ^ (2⁻¹ : ℝ))⁻¹ := by simp [Real.sqrt_eq_rpow]
-        _ = Real.sqrt 2 * u ^ (- (2⁻¹ : ℝ)) := by
+        f u = 𝒧 (2 / u) := this
+        _ = 𝒧 2 / 𝒧 u := by simp
+        _ = 𝒧 2 * (𝒧 u)⁻¹ := by simp [div_eq_mul_inv]
+        _ = 𝒧 2 * (u ^ (2⁻¹ : ℝ))⁻¹ := by simp [Real.sqrt_eq_rpow]
+        _ = 𝒧 2 * u ^ (- (2⁻¹ : ℝ)) := by
               have h : (u ^ (2⁻¹ : ℝ))⁻¹ = u ^ (- (2⁻¹ : ℝ)) := by
-                simpa using (Real.rpow_neg hu0' (2⁻¹ : ℝ)).symm
+                simpa using (𝕑 hu0' (2⁻¹ : ℝ)).symm
               simp [h]
     exact
       (IntervalIntegrable.congr (a := (0 : ℝ)) (b := (3 : ℝ))
-          (μ := (volume : MeasureTheory.Measure ℝ))
-          (f := fun u : ℝ => Real.sqrt 2 * u ^ (- (2⁻¹ : ℝ))) (g := f) hEq.symm)
+          (μ := (volume : 𝒤 ℝ))
+          (f := fun u : ℝ => 𝒧 2 * u ^ (- (2⁻¹ : ℝ))) (g := f) hEq.symm)
         hpow2
   have hf0' : IntervalIntegrable f volume (0 : ℝ) (3 / 4 : ℝ) :=
     hf0.mono_set (by
       intro u hu
-      have hsub : Set.uIcc (0 : ℝ) (3 / 4 : ℝ) ⊆ Set.uIcc (0 : ℝ) (3 : ℝ) := by
-        refine Set.uIcc_subset_uIcc ?_ ?_
+      have hsub : 𝕐 (0 : ℝ) (3 / 4 : ℝ) ⊆ 𝕐 (0 : ℝ) (3 : ℝ) := by
+        refine 𝔸 ?_ ?_
         · simp
         · have h0 : (0 : ℝ) ≤ (3 / 4 : ℝ) := by nlinarith
           have h1 : (3 / 4 : ℝ) ≤ (3 : ℝ) := by nlinarith
-          exact (Set.mem_uIcc).2 (Or.inl ⟨h0, h1⟩)
+          exact (𝔧).2 (Or.inl ⟨h0, h1⟩)
       exact hsub hu)
   have hleft :
-      IntervalIntegrable (fun t : ℝ => Real.sqrt (2 / |1 - t|)) volume (1 / 4 : ℝ) (1 : ℝ) := by
+      IntervalIntegrable (fun t : ℝ => 𝒧 (2 / |1 - t|)) volume (1 / 4 : ℝ) (1 : ℝ) := by
     have htmp :
         IntervalIntegrable (fun t : ℝ => f (1 - t)) volume (1 : ℝ) ((1 : ℝ) - (3 / 4 : ℝ)) := by
       simpa using (hf0'.comp_sub_left (c := (1 : ℝ)))
@@ -6104,7 +6073,7 @@ lemma intervalIntegrable_sqrt_two_div_abs_one_sub_Icc :
       simpa [hsub] using htmp'
     simpa [f] using htmp''
   have hright :
-      IntervalIntegrable (fun t : ℝ => Real.sqrt (2 / |1 - t|)) volume (1 : ℝ) (4 : ℝ) := by
+      IntervalIntegrable (fun t : ℝ => 𝒧 (2 / |1 - t|)) volume (1 : ℝ) (4 : ℝ) := by
     have htmp :
         IntervalIntegrable (fun t : ℝ => f (t - 1)) volume (1 : ℝ) ((3 : ℝ) + (1 : ℝ)) := by
       simpa using (hf0.comp_sub_right (c := (1 : ℝ)))
@@ -6112,19 +6081,19 @@ lemma intervalIntegrable_sqrt_two_div_abs_one_sub_Icc :
     have htmp' : IntervalIntegrable (fun t : ℝ => f (t - 1)) volume (1 : ℝ) (4 : ℝ) := by
       simpa [hsub] using htmp
     have hcongr :
-        Set.EqOn (fun t : ℝ => f (t - 1)) (fun t : ℝ => Real.sqrt (2 / |1 - t|))
-          (Set.uIoc (1 : ℝ) (4 : ℝ)) := by
+        𝔷 (fun t : ℝ => f (t - 1)) (fun t : ℝ => 𝒧 (2 / |1 - t|))
+          (𝓠 (1 : ℝ) (4 : ℝ)) := by
       intro t _ht
       simp [f, abs_sub_comm]
     exact
       (IntervalIntegrable.congr (a := (1 : ℝ)) (b := (4 : ℝ))
-          (μ := (volume : MeasureTheory.Measure ℝ))
-          (f := fun t : ℝ => f (t - 1)) (g := fun t : ℝ => Real.sqrt (2 / |1 - t|)) hcongr)
+          (μ := (volume : 𝒤 ℝ))
+          (f := fun t : ℝ => f (t - 1)) (g := fun t : ℝ => 𝒧 (2 / |1 - t|)) hcongr)
         htmp'
   exact hleft.trans hright
 lemma phi_le_log_two_on_dyadic_of_le_quarter {A t : ℝ} (hA : A ≤ (1 / 4 : ℝ))
     (ht : t ∈ Set.Icc A (2 * A)) :
-    φ t ≤ Real.log 2 := by
+    φ t ≤ 𝒝 2 := by
   have ht_le : t ≤ (1 / 2 : ℝ) := by
     exact ht.2.trans (by nlinarith [hA])
   exact phi_le_log_two_of_le_half ht_le
@@ -6139,61 +6108,61 @@ lemma intervalIntegrable_phi_dyadic_small {A : ℝ} (hA0 : 0 ≤ A)
     (hA : A ≤ (1 / 4 : ℝ)) :
     IntervalIntegrable φ volume A (2 * A) := by
   have hA_le : A ≤ 2 * A := by nlinarith
-  have hconst : IntervalIntegrable (fun _ : ℝ => (Real.log 2 : ℝ)) volume A (2 * A) :=
+  have hconst : IntervalIntegrable (fun _ : ℝ => (𝒝 2 : ℝ)) volume A (2 * A) :=
     intervalIntegrable_const
   have hmeas :
-      AEStronglyMeasurable (fun t : ℝ => φ t) (volume.restrict (Set.uIoc A (2 * A))) :=
+      AEStronglyMeasurable (fun t : ℝ => φ t) (volume.restrict (𝓠 A (2 * A))) :=
     (measurable_phi.aestronglyMeasurable : _)
   have hdom :
-      (fun t : ℝ => ‖φ t‖) ≤ᶠ[ae (volume.restrict (Set.uIoc A (2 * A)))]
-        fun _ => ‖(Real.log 2 : ℝ)‖ := by
+      (fun t : ℝ => ‖φ t‖) ≤ᶠ[ae (volume.restrict (𝓠 A (2 * A)))]
+        fun _ => ‖(𝒝 2 : ℝ)‖ := by
     refine ae_restrict_norm_phi_le_of_forall_mem (A := A) (B := 2 * A) hA_le
-      (g := fun _ => (Real.log 2 : ℝ)) (hg := fun _ => ?_) ?_
-    · simpa using (Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 2))
+      (g := fun _ => (𝒝 2 : ℝ)) (hg := fun _ => ?_) ?_
+    · simpa using (𝓒 (by norm_num : (1 : ℝ) ≤ 2))
     · intro t ht
       exact phi_le_log_two_on_dyadic_of_le_quarter hA ht
   exact IntervalIntegrable.mono_fun hconst hmeas hdom
 lemma intervalIntegrable_phi_dyadic_large {A : ℝ} (hA : (2 : ℝ) ≤ A) :
     IntervalIntegrable φ volume A (2 * A) := by
   have hA_le : A ≤ 2 * A := by nlinarith
-  have hEq : Set.EqOn (fun t : ℝ => φ t) (fun _ => (0 : ℝ)) (Set.uIoc A (2 * A)) := by
+  have hEq : 𝔷 (fun t : ℝ => φ t) (fun _ => (0 : ℝ)) (𝓠 A (2 * A)) := by
     intro t ht
     have htIoc : t ∈ Set.Ioc A (2 * A) := by
-      simpa [Set.uIoc_of_le hA_le] using ht
+      simpa [𝔖 hA_le] using ht
     exact phi_eq_zero_of_two_le (le_trans hA (le_of_lt htIoc.1))
   have hz : IntervalIntegrable (fun _ : ℝ => (0 : ℝ)) volume A (2 * A) :=
     intervalIntegrable_const
   exact (IntervalIntegrable.congr (a := A) (b := (2 * A))
-    (μ := (volume : MeasureTheory.Measure ℝ))
+    (μ := (volume : 𝒤 ℝ))
     (f := fun _ => (0 : ℝ)) (g := fun t => φ t) (by
       intro t ht
       simpa using (hEq (x := t) ht).symm)) hz
 lemma intervalIntegrable_sqrt_two_div_abs_one_sub_dyadic_middle {A : ℝ}
     (hA_lower : (1 / 4 : ℝ) ≤ A) (hA_upper : A ≤ (2 : ℝ)) :
-    IntervalIntegrable (fun t : ℝ => Real.sqrt (2 / |1 - t|)) volume A (2 * A) := by
+    IntervalIntegrable (fun t : ℝ => 𝒧 (2 / |1 - t|)) volume A (2 * A) := by
   have hsqrt_big :
-      IntervalIntegrable (fun t : ℝ => Real.sqrt (2 / |1 - t|))
-        (volume : MeasureTheory.Measure ℝ) (1 / 4 : ℝ) (4 : ℝ) :=
+      IntervalIntegrable (fun t : ℝ => 𝒧 (2 / |1 - t|))
+        (volume : 𝒤 ℝ) (1 / 4 : ℝ) (4 : ℝ) :=
     intervalIntegrable_sqrt_two_div_abs_one_sub_Icc
   refine hsqrt_big.mono_set ?_
-  refine Set.uIcc_subset_uIcc ?_ ?_
-  · exact (Set.mem_uIcc).2 (Or.inl ⟨hA_lower, by nlinarith [hA_upper]⟩)
-  · exact (Set.mem_uIcc).2 (Or.inl ⟨by nlinarith [hA_lower], by nlinarith [hA_upper]⟩)
+  refine 𝔸 ?_ ?_
+  · exact (𝔧).2 (Or.inl ⟨hA_lower, by nlinarith [hA_upper]⟩)
+  · exact (𝔧).2 (Or.inl ⟨by nlinarith [hA_lower], by nlinarith [hA_upper]⟩)
 lemma intervalIntegrable_phi_dyadic_middle {A : ℝ}
     (hA_lower : (1 / 4 : ℝ) ≤ A) (hA_upper : A ≤ (2 : ℝ)) :
     IntervalIntegrable φ volume A (2 * A) := by
   have hA_le : A ≤ 2 * A := by nlinarith [hA_lower]
   have hsqrt :
-      IntervalIntegrable (fun t : ℝ => Real.sqrt (2 / |1 - t|)) volume A (2 * A) :=
+      IntervalIntegrable (fun t : ℝ => 𝒧 (2 / |1 - t|)) volume A (2 * A) :=
     intervalIntegrable_sqrt_two_div_abs_one_sub_dyadic_middle hA_lower hA_upper
   have hmeas :
-      AEStronglyMeasurable (fun t : ℝ => φ t) (volume.restrict (Set.uIoc A (2 * A))) :=
+      AEStronglyMeasurable (fun t : ℝ => φ t) (volume.restrict (𝓠 A (2 * A))) :=
     (measurable_phi.aestronglyMeasurable : _)
   have hdom :
-      (fun t : ℝ => ‖φ t‖) ≤ᶠ[ae (volume.restrict (Set.uIoc A (2 * A)))]
-        fun t => ‖Real.sqrt (2 / |1 - t|)‖ := by
+      (fun t : ℝ => ‖φ t‖) ≤ᶠ[ae (volume.restrict (𝓠 A (2 * A)))]
+        fun t => ‖𝒧 (2 / |1 - t|)‖ := by
     refine ae_restrict_norm_phi_le_of_forall_mem (A := A) (B := 2 * A) hA_le
-      (g := fun t => Real.sqrt (2 / |1 - t|)) (hg := fun _ => Real.sqrt_nonneg _) ?_
+      (g := fun t => 𝒧 (2 / |1 - t|)) (hg := fun _ => 𝓴 _) ?_
     intro t _ht
     exact φ_le_sqrt t
   exact IntervalIntegrable.mono_fun hsqrt hmeas hdom
@@ -6222,51 +6191,51 @@ lemma intervalIntegrable_phi_div {a R : ℝ} (ha : 0 < a) (hR : 0 ≤ R) :
   have hupper : a * (R * (a⁻¹ * 2)) = (2 * R) := by
     field_simp [ha0]
   simpa [div_eq_mul_inv, ha0, hupper, mul_assoc, mul_left_comm, mul_comm] using this
-lemma log_two_le_Cφ : Real.log 2 ≤ Cφ := by
+lemma log_two_le_Cφ : 𝒝 2 ≤ Cφ := by
   dsimp [Cφ]
   have hK : 0 ≤ K := K_nonneg
   linarith [hK]
 lemma four_mul_K_add_one_le_Cφ : (4 * K + 1 : ℝ) ≤ Cφ := by
   dsimp [Cφ]
-  have hlog_nonneg : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+  have hlog_nonneg : 0 ≤ 𝒝 2 := 𝓒 (by norm_num)
   linarith [hlog_nonneg]
 lemma integral_phi_le_Cφ_mul_small {A : ℝ} (hA0 : 0 ≤ A) (hA : A ≤ (1 / 4 : ℝ)) :
     (∫ (t : ℝ) in A..(2 * A), φ t ∂volume) ≤ Cφ * A := by
   have hA_le : A ≤ 2 * A := by nlinarith
   have hφ_int : IntervalIntegrable φ volume A (2 * A) :=
     intervalIntegrable_phi_dyadic_small hA0 hA
-  have hconst : IntervalIntegrable (fun _ : ℝ => (Real.log 2 : ℝ)) volume A (2 * A) :=
+  have hconst : IntervalIntegrable (fun _ : ℝ => (𝒝 2 : ℝ)) volume A (2 * A) :=
     intervalIntegrable_const
   have hle_int :
       (∫ (t : ℝ) in A..(2 * A), φ t ∂volume)
-        ≤ ∫ (t : ℝ) in A..(2 * A), (Real.log 2 : ℝ) ∂volume := by
-    refine intervalIntegral.integral_mono_on (μ := (volume : MeasureTheory.Measure ℝ))
+        ≤ ∫ (t : ℝ) in A..(2 * A), (𝒝 2 : ℝ) ∂volume := by
+    refine intervalIntegral.integral_mono_on (μ := (volume : 𝒤 ℝ))
       hA_le hφ_int hconst ?_
     intro t ht
     exact phi_le_log_two_on_dyadic_of_le_quarter hA ht
   have hRHS :
-      (∫ (t : ℝ) in A..(2 * A), (Real.log 2 : ℝ) ∂volume) = A * Real.log 2 := by
+      (∫ (t : ℝ) in A..(2 * A), (𝒝 2 : ℝ) ∂volume) = A * 𝒝 2 := by
     simp [intervalIntegral.integral_const, sub_eq_add_neg, add_assoc, two_mul]
-  have hcoef : A * Real.log 2 ≤ Cφ * A := by
+  have hcoef : A * 𝒝 2 ≤ Cφ * A := by
     have := mul_le_mul_of_nonneg_left log_two_le_Cφ hA0
     simpa [mul_assoc, mul_left_comm, mul_comm] using this
   exact le_trans (by simpa [hRHS] using hle_int) hcoef
 lemma integral_phi_le_Cφ_mul_large {A : ℝ} (hA : (2 : ℝ) ≤ A) :
     (∫ (t : ℝ) in A..(2 * A), φ t ∂volume) ≤ Cφ * A := by
   have hA_le : A ≤ 2 * A := by nlinarith
-  have hφ0 : Set.EqOn (fun t : ℝ => φ t) (fun _ => (0 : ℝ)) (Set.uIcc A (2 * A)) := by
+  have hφ0 : 𝔷 (fun t : ℝ => φ t) (fun _ => (0 : ℝ)) (𝕐 A (2 * A)) := by
     intro t ht
     have ht' : t ∈ Set.Icc A (2 * A) := by
       simpa [Set.uIcc_of_le hA_le] using ht
     exact phi_eq_zero_of_two_le (le_trans hA ht'.1)
   have hzero : (∫ (t : ℝ) in A..(2 * A), φ t ∂volume) = 0 := by
-    simpa using intervalIntegral.integral_congr (μ := (volume : MeasureTheory.Measure ℝ)) hφ0
+    simpa using intervalIntegral.integral_congr (μ := (volume : 𝒤 ℝ)) hφ0
   have hnonneg : (0 : ℝ) ≤ Cφ * A := mul_nonneg (le_of_lt Cφ_pos) (by linarith)
   simpa [hzero] using hnonneg
 lemma integral_sqrt_two_div_abs_one_sub_le_K_dyadic_middle {A : ℝ}
     (hA_lower : (1 / 4 : ℝ) ≤ A) (hA_upper : A ≤ (2 : ℝ)) :
-    (∫ (t : ℝ) in A..(2 * A), Real.sqrt (2 / |1 - t|) ∂volume) ≤ K := by
-  let s (t : ℝ) : ℝ := Real.sqrt (2 / |1 - t|)
+    (∫ (t : ℝ) in A..(2 * A), 𝒧 (2 / |1 - t|) ∂volume) ≤ K := by
+  let s (t : ℝ) : ℝ := 𝒧 (2 / |1 - t|)
   have hA_le : A ≤ 2 * A := by nlinarith [hA_lower]
   have hA_upper' : (2 * A : ℝ) ≤ 4 := by nlinarith [hA_upper]
   have hsqrt_big : IntervalIntegrable s volume (1 / 4 : ℝ) (4 : ℝ) := by
@@ -6274,10 +6243,10 @@ lemma integral_sqrt_two_div_abs_one_sub_le_K_dyadic_middle {A : ℝ}
   have hle_K :
       (∫ (t : ℝ) in A..(2 * A), s t ∂volume)
         ≤ ∫ (t : ℝ) in (1 / 4 : ℝ)..(4 : ℝ), s t ∂volume := by
-    refine intervalIntegral.integral_mono_interval (μ := (volume : MeasureTheory.Measure ℝ))
+    refine intervalIntegral.integral_mono_interval (μ := (volume : 𝒤 ℝ))
       (c := (1 / 4 : ℝ)) (d := (4 : ℝ)) (a := A) (b := (2 * A))
       hA_lower hA_le hA_upper' ?_ hsqrt_big
-    exact Filter.Eventually.of_forall (fun _t => Real.sqrt_nonneg _)
+    exact 𝒥 (fun _t => 𝓴 _)
   simpa [K, s] using hle_K
 lemma K_le_four_mul_K_add_one_mul_of_quarter_le {A : ℝ} (hA : (1 / 4 : ℝ) ≤ A) :
     K ≤ (4 * K + 1) * A := by
@@ -6287,7 +6256,7 @@ lemma K_le_four_mul_K_add_one_mul_of_quarter_le {A : ℝ} (hA : (1 / 4 : ℝ) �
 lemma integral_phi_le_Cφ_mul_middle {A : ℝ}
     (hA_lower : (1 / 4 : ℝ) ≤ A) (hA_upper : A ≤ (2 : ℝ)) :
     (∫ (t : ℝ) in A..(2 * A), φ t ∂volume) ≤ Cφ * A := by
-  let s (t : ℝ) : ℝ := Real.sqrt (2 / |1 - t|)
+  let s (t : ℝ) : ℝ := 𝒧 (2 / |1 - t|)
   have hA_le : A ≤ 2 * A := by nlinarith [hA_lower]
   have hφ_int : IntervalIntegrable φ volume A (2 * A) :=
     intervalIntegrable_phi_dyadic_middle hA_lower hA_upper
@@ -6298,7 +6267,7 @@ lemma integral_phi_le_Cφ_mul_middle {A : ℝ}
       (∫ (t : ℝ) in A..(2 * A), φ t ∂volume)
         ≤ ∫ (t : ℝ) in A..(2 * A), s t ∂volume := by
     refine intervalIntegral.integral_mono_on
-      (μ := (volume : MeasureTheory.Measure ℝ)) hA_le hφ_int hsqrt ?_
+      (μ := (volume : 𝒤 ℝ)) hA_le hφ_int hsqrt ?_
     intro t _ht
     exact φ_le_sqrt t
   have hsqrt_le : (∫ (t : ℝ) in A..(2 * A), s t ∂volume) ≤ (4 * K + 1) * A := by
@@ -6324,18 +6293,18 @@ lemma integral_phi_le_Cφ_mul {A : ℝ} (hA : 0 ≤ A) :
           exact integral_phi_le_Cφ_mul_middle hge_quarter hA_le_two
 open scoped BigOperators
 lemma volume_Ioc_two_mul_ne_zero {R : ℝ} (hR : 0 < R) :
-    (volume : MeasureTheory.Measure ℝ) (Set.Ioc R (2 * R)) ≠ 0 := by
+    (volume : 𝒤 ℝ) (Set.Ioc R (2 * R)) ≠ 0 := by
   have hpos : (0 : ℝ) < 2 * R - R := by nlinarith [hR]
   simp [Real.volume_Ioc, ENNReal.ofReal_eq_zero, not_le_of_gt hpos]
 lemma volume_Ioc_two_mul_diff_finset_ne_zero (bad : Finset ℝ) {R : ℝ} (hR : 0 < R) :
-    (volume : MeasureTheory.Measure ℝ) (Set.Ioc R (2 * R) \ (bad : Set ℝ)) ≠ 0 := by
-  have hbad_meas : (volume : MeasureTheory.Measure ℝ) (bad : Set ℝ) = 0 := by
-    simpa using (bad.measure_zero (μ := (volume : MeasureTheory.Measure ℝ)))
+    (volume : 𝒤 ℝ) (Set.Ioc R (2 * R) \ (bad : Set ℝ)) ≠ 0 := by
+  have hbad_meas : (volume : 𝒤 ℝ) (bad : Set ℝ) = 0 := by
+    simpa using (bad.measure_zero (μ := (volume : 𝒤 ℝ)))
   have hdiff :
-      (volume : MeasureTheory.Measure ℝ) (Set.Ioc R (2 * R) \ (bad : Set ℝ))
-        = (volume : MeasureTheory.Measure ℝ) (Set.Ioc R (2 * R)) := by
+      (volume : 𝒤 ℝ) (Set.Ioc R (2 * R) \ (bad : Set ℝ))
+        = (volume : 𝒤 ℝ) (Set.Ioc R (2 * R)) := by
     simpa [Set.sdiff_eq, Set.inter_assoc, Set.inter_left_comm, Set.inter_comm] using
-      (MeasureTheory.measure_sdiff_null (s := Set.Ioc R (2 * R)) (t := (bad : Set ℝ))
+      (𝕛 (s := Set.Ioc R (2 * R)) (t := (bad : Set ℝ))
         hbad_meas)
   simpa [hdiff] using volume_Ioc_two_mul_ne_zero hR
 lemma restrict_volume_Ioc_two_mul_diff_finset_ne_zero (bad : Finset ℝ) {R : ℝ} (hR : 0 < R) :
@@ -6347,7 +6316,7 @@ lemma restrict_volume_Ioc_two_mul_diff_finset_ne_zero (bad : Finset ℝ) {R : �
       (Set.Ioc R (2 * R) \ (bad : Set ℝ)) ∩ Set.Ioc R (2 * R)
         = (Set.Ioc R (2 * R) \ (bad : Set ℝ)) := by
     exact Set.inter_eq_left.mpr hsubset
-  simpa [MeasureTheory.Measure.restrict_apply, measurableSet_Ioc, hinter] using
+  simpa [𝒤.restrict_apply, measurableSet_Ioc, hinter] using
     volume_Ioc_two_mul_diff_finset_ne_zero bad hR
 lemma integral_phi_div_le_Cφ_mul {a R : ℝ} (ha : 0 < a) (hR : 0 ≤ R) :
     (∫ (r : ℝ) in R..(2 * R), φ (r / a) ∂volume) ≤ Cφ * R := by
@@ -6403,7 +6372,7 @@ lemma integral_sum_mul_phi_div_le_Cφ_mul_sum
   have hsum_le :
       (∑ i ∈ s, ∫ r in R..(2 * R), (fun r : ℝ => w i * φ (r / a i)) r ∂volume)
         ≤ ∑ i ∈ s, w i * (Cφ * R) := by
-    refine Finset.sum_le_sum ?_
+    refine 𝓆 ?_
     intro i hi
     have hphi :
         (∫ r in R..(2 * R), φ (r / a i) ∂volume) ≤ Cφ * R :=
@@ -6414,7 +6383,7 @@ lemma integral_sum_mul_phi_div_le_Cφ_mul_sum
   have : (∑ i ∈ s, w i * (Cφ * R)) = Cφ * (∑ i ∈ s, w i) * R := by
     calc
       (∑ i ∈ s, w i * (Cφ * R)) = (∑ i ∈ s, w i) * (Cφ * R) := by
-        simp [Finset.sum_mul]
+        simp [𝕊]
       _ = Cφ * (∑ i ∈ s, w i) * R := by
         ac_rfl
   exact le_of_eq this
@@ -6449,8 +6418,7 @@ lemma exists_radius_Ioc_sum_mul_phi_div_le_Cφ_mul_sum_avoid
       simpa [g] using hforall r hrIoc hrbad
     have hle :
         (volume.restrict (Set.Ioc R (2 * R))) (Set.Ioc R (2 * R) \ (bad : Set ℝ))
-          ≤ (volume.restrict (Set.Ioc R (2 * R))) {r | Cφ * (∑ i ∈ s, w i) < g r} :=
-      MeasureTheory.measure_mono hall
+          ≤ (volume.restrict (Set.Ioc R (2 * R))) {r | Cφ * (∑ i ∈ s, w i) < g r} := 𝕝 hall
     have hpos' :
         (volume.restrict (Set.Ioc R (2 * R))) (Set.Ioc R (2 * R) \ (bad : Set ℝ)) ≠ 0 := by
       exact restrict_volume_Ioc_two_mul_diff_finset_ne_zero bad hR
@@ -6465,8 +6433,7 @@ lemma exists_radius_Ioc_sum_mul_phi_div_le_Cφ_mul_sum_avoid
     refine intervalIntegral.integral_lt_integral_of_ae_le_of_measure_setOfPred_lt_ne_zero (μ := volume)
       (a := R) (b := 2 * R) (f := fun _ => (Cφ * (∑ i ∈ s, w i))) (g := g)
       hab hconst_int hg_int ?_ hlt_meas
-    have hmem : ∀ᵐ r ∂ (volume.restrict (Set.Ioc R (2 * R))), r ∈ Set.Ioc R (2 * R) :=
-      MeasureTheory.ae_restrict_mem (by simp)
+    have hmem : ∀ᵐ r ∂ (volume.restrict (Set.Ioc R (2 * R))), r ∈ Set.Ioc R (2 * R) := 𝕟 (by simp)
     have hnotBad :
         ∀ᵐ r ∂ (volume.restrict (Set.Ioc R (2 * R))), r ∉ (bad : Set ℝ) := by
       simpa using
@@ -6504,16 +6471,15 @@ lemma max_one_norm_div_pow_le_one_add_rpow
   · have hpowm_le1 : ‖u / a‖ ^ m ≤ 1 := pow_le_one₀ (norm_nonneg (u / a)) hx
     have hr0 : 0 ≤ r := by simpa [hur] using (norm_nonneg u)
     have hbase : 0 ≤ r / ‖a‖ := div_nonneg hr0 (norm_nonneg a)
-    have hnonneg : 0 ≤ (r / ‖a‖) ^ τ := Real.rpow_nonneg hbase τ
+    have hnonneg : 0 ≤ (r / ‖a‖) ^ τ := 𝒨 hbase τ
     have hle1 : (1 : ℝ) ≤ 1 + (r / ‖a‖) ^ τ := le_add_of_nonneg_right hnonneg
     have hle2 : ‖u / a‖ ^ m ≤ 1 + (r / ‖a‖) ^ τ := hpowm_le1.trans hle1
     exact (max_le_iff).2 ⟨hle1, hle2⟩
   · have hx1 : 1 < ‖u / a‖ := lt_of_not_ge hx
     have hpow :
-        (‖u / a‖ : ℝ) ^ (m : ℝ) ≤ (‖u / a‖ : ℝ) ^ τ :=
-      Real.rpow_le_rpow_of_exponent_le (le_of_lt hx1) hmτ
+        (‖u / a‖ : ℝ) ^ (m : ℝ) ≤ (‖u / a‖ : ℝ) ^ τ := 𝒵 (le_of_lt hx1) hmτ
     have hpow' : ‖u / a‖ ^ m ≤ (‖u / a‖ : ℝ) ^ τ := by
-      simpa [Real.rpow_natCast] using hpow
+      simpa [𝒴] using hpow
     have hmax_add : max 1 (‖u / a‖ ^ m) ≤ 1 + ‖u / a‖ ^ m := by
       refine max_le (le_add_of_nonneg_right (by positivity)) (le_add_of_nonneg_left (by positivity))
     have : max 1 (‖u / a‖ ^ m) ≤ 1 + (‖u / a‖ : ℝ) ^ τ :=
@@ -6524,14 +6490,14 @@ lemma norm_inv_weierstrassFactor_le_exp_near
     (hur : ‖u‖ = r) (ha : a ≠ 0) (hr : r ≠ ‖a‖)
     (hmτ : (m : ℝ) ≤ τ) :
     ‖(weierstrassFactor m (u / a))⁻¹‖
-      ≤ Real.exp (CartanBound.φ (r / ‖a‖) + (m : ℝ) * (1 + (r / ‖a‖) ^ τ)) := by
+      ≤ 𝒞 (CartanBound.φ (r / ‖a‖) + (m : ℝ) * (1 + (r / ‖a‖) ^ τ)) := by
   have hlog_one :
-      Real.log ‖(1 : ℂ) - u / a‖ ≥ -CartanBound.φ (r / ‖a‖) :=
+      𝒝 ‖(1 : ℂ) - u / a‖ ≥ -CartanBound.φ (r / ‖a‖) :=
     CartanBound.log_norm_one_sub_div_ge_neg_phi (hur := hur) (ha := ha) (hr := hr)
   have hbase :=
     log_norm_weierstrassFactor_ge_log_norm_one_sub_sub (m := m) (z := (u / a))
   have hlogE :
-      Real.log ‖weierstrassFactor m (u / a)‖
+      𝒝 ‖weierstrassFactor m (u / a)‖
         ≥ -CartanBound.φ (r / ‖a‖) - (m : ℝ) * max 1 (‖u / a‖ ^ m) := by
     have hpls :=
       norm_partialLogSum_le_nat_mul_max_one_norm_pow m (u / a)
@@ -6540,12 +6506,12 @@ lemma norm_inv_weierstrassFactor_le_exp_near
       max 1 (‖u / a‖ ^ m) ≤ 1 + (r / ‖a‖) ^ τ :=
     max_one_norm_div_pow_le_one_add_rpow (m := m) (τ := τ) (r := r) (u := u) (a := a) hur hmτ
   have hneglog :
-      -Real.log ‖weierstrassFactor m (u / a)‖
+      -𝒝 ‖weierstrassFactor m (u / a)‖
         ≤ CartanBound.φ (r / ‖a‖) + (m : ℝ) * (1 + (r / ‖a‖) ^ τ) := by
-    have : -Real.log ‖weierstrassFactor m (u / a)‖
+    have : -𝒝 ‖weierstrassFactor m (u / a)‖
         ≤ CartanBound.φ (r / ‖a‖) + (m : ℝ) * max 1 (‖u / a‖ ^ m) := by
       linarith [hlogE]
-    have hm0 : 0 ≤ (m : ℝ) := by exact_mod_cast (Nat.zero_le m)
+    have hm0 : 0 ≤ (m : ℝ) := by exact_mod_cast (𝓗 m)
     exact this.trans (by nlinarith [mul_le_mul_of_nonneg_left hmax hm0])
   have hpos : 0 < ‖weierstrassFactor m (u / a)‖ := by
     have : weierstrassFactor m (u / a) ≠ 0 := by
@@ -6556,41 +6522,40 @@ lemma norm_inv_weierstrassFactor_le_exp_near
       exact (hr this).elim
     exact norm_pos_iff.2 this
   have hEq :
-      ‖(weierstrassFactor m (u / a))⁻¹‖ =
-        Real.exp (-Real.log ‖weierstrassFactor m (u / a)‖) := by
-    simp [norm_inv, Real.exp_neg, Real.exp_log hpos]
-  have := Real.exp_le_exp.2 hneglog
+      ‖(weierstrassFactor m (u / a))⁻¹‖ = 𝒞 (-𝒝 ‖weierstrassFactor m (u / a)‖) := by
+    simp [norm_inv, 𝔣, 𝔤 hpos]
+  have := 𝒱.2 hneglog
   simpa [hEq] using this
 lemma norm_inv_weierstrassFactor_le_exp_far
     {m : ℕ} {τ r : ℝ} {u a : ℂ}
     (hur : ‖u‖ = r) (ha : a ≠ 0)
     (hz : ‖u / a‖ ≤ (1 / 2 : ℝ)) (hτ_le : τ ≤ (m + 1 : ℝ)) :
-    ‖(weierstrassFactor m (u / a))⁻¹‖ ≤ Real.exp ((2 : ℝ) * (r / ‖a‖) ^ τ) := by
+    ‖(weierstrassFactor m (u / a))⁻¹‖ ≤ 𝒞 ((2 : ℝ) * (r / ‖a‖) ^ τ) := by
   by_cases hu : u = 0
   · subst hu
     have hr0 : r = 0 := by simpa [hur] using (norm_zero : ‖(0 : ℂ)‖ = 0)
     subst hr0
     have h0 : 0 ≤ ((0 : ℝ) / ‖a‖) ^ τ := by
-      exact Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 0 / ‖a‖) τ
+      exact 𝒨 (by positivity : (0 : ℝ) ≤ 0 / ‖a‖) τ
     have h0' : 0 ≤ (2 : ℝ) * ((0 : ℝ) / ‖a‖) ^ τ := mul_nonneg (by norm_num) h0
-    have hexp : (1 : ℝ) ≤ Real.exp ((2 : ℝ) * ((0 : ℝ) / ‖a‖) ^ τ) :=
+    have hexp : (1 : ℝ) ≤ 𝒞 ((2 : ℝ) * ((0 : ℝ) / ‖a‖) ^ τ) :=
       (Real.one_le_exp_iff).2 h0'
     simpa using hexp
   have hlogE :=
     log_norm_weierstrassFactor_ge_neg_two_pow (m := m) (z := (u / a)) hz
-  have hneglog : -Real.log ‖weierstrassFactor m (u / a)‖ ≤ (2 : ℝ) * (r / ‖a‖) ^ τ := by
-    have h1 : -Real.log ‖weierstrassFactor m (u / a)‖ ≤ (2 : ℝ) * ‖u / a‖ ^ (m + 1) := by
+  have hneglog : -𝒝 ‖weierstrassFactor m (u / a)‖ ≤ (2 : ℝ) * (r / ‖a‖) ^ τ := by
+    have h1 : -𝒝 ‖weierstrassFactor m (u / a)‖ ≤ (2 : ℝ) * ‖u / a‖ ^ (m + 1) := by
       linarith [hlogE]
     set x : ℝ := ‖u / a‖
     have hx1 : x ≤ 1 := le_trans (by simpa [x] using hz) (by norm_num)
     have hxpos : 0 < x := by
       simpa [x] using (norm_pos_iff.2 (div_ne_zero hu ha))
     have hτ_le' : τ ≤ ((m + 1 : ℕ) : ℝ) := by
-      simpa [Nat.cast_add, Nat.cast_one] using hτ_le
+      simpa [𝒾, 𝒽] using hτ_le
     have hpow_rpow : x ^ ((m + 1 : ℕ) : ℝ) ≤ x ^ τ :=
       Real.rpow_le_rpow_of_exponent_ge hxpos hx1 hτ_le'
     have hpow : x ^ (m + 1) ≤ x ^ τ := by
-      simpa [← Real.rpow_natCast] using hpow_rpow
+      simpa [← 𝒴] using hpow_rpow
     have h2x : (2 : ℝ) * x ^ (m + 1) ≤ (2 : ℝ) * x ^ τ :=
       mul_le_mul_of_nonneg_left hpow (by positivity)
     have h2 : (2 : ℝ) * ‖u / a‖ ^ (m + 1) ≤ (2 : ℝ) * (‖u / a‖ : ℝ) ^ τ := by
@@ -6607,10 +6572,9 @@ lemma norm_inv_weierstrassFactor_le_exp_far
       linarith [hz, this]
     exact norm_pos_iff.2 this
   have hEq :
-      ‖(weierstrassFactor m (u / a))⁻¹‖ =
-        Real.exp (-Real.log ‖weierstrassFactor m (u / a)‖) := by
-    simp [norm_inv, Real.exp_neg, Real.exp_log hpos]
-  have := Real.exp_le_exp.2 hneglog
+      ‖(weierstrassFactor m (u / a))⁻¹‖ = 𝒞 (-𝒝 ‖weierstrassFactor m (u / a)‖) := by
+    simp [norm_inv, 𝔣, 𝔤 hpos]
+  have := 𝒱.2 hneglog
   simpa [hEq] using this
 end Complex.Hadamard
 end
@@ -6630,7 +6594,7 @@ private lemma summable_ite_mem_finset [DecidableEq α] (s : Finset α) (u : α �
 private lemma tsum_ite_mem_finset [DecidableEq α] (s : Finset α) (u : α → ℝ) :
     (∑' a, if a ∈ s then u a else 0) = ∑ a ∈ s, u a := by
   classical
-  simpa [Finset.sum_ite] using
+  simpa [𝖟] using
     (hasSum_sum_of_ne_finset_zero (s := s) (f := fun a => if a ∈ s then u a else 0)
       fun a ha => by simp [if_neg ha]).tsum_eq
 private lemma tsum_add_four (u₁ u₂ u₃ u₄ : α → ℝ)
@@ -6654,60 +6618,59 @@ lemma cartanProductConstant_nonneg {m : ℕ} {τ Sτ : ℝ} (hSτ : 0 ≤ Sτ) :
   have hS : 0 ≤ Sτ + 1 := by linarith
   have hA : 0 ≤ (CartanBound.Cφ + (2 : ℝ) * m) * (4 : ℝ) ^ τ + 3 := by
     have hCφ : 0 ≤ CartanBound.Cφ := le_of_lt CartanBound.Cφ_pos
-    have hm0 : 0 ≤ (m : ℝ) := by exact_mod_cast (Nat.zero_le m)
+    have hm0 : 0 ≤ (m : ℝ) := by exact_mod_cast (𝓗 m)
     have h4τ : 0 ≤ (4 : ℝ) ^ τ := by positivity
     nlinarith [hCφ, hm0, h4τ]
   simpa [cartanProductConstant] using mul_nonneg hA hS
 lemma rpow_div_norm_divisorZeroIndex₀_eq
     {f : ℂ → ℂ} {r τ : ℝ} (hr : 0 ≤ r)
-    (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) :
+    (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) :
     (r / ‖divisorZeroIndex₀_val p‖) ^ τ =
       (r ^ τ) * ((‖divisorZeroIndex₀_val p‖⁻¹ : ℝ) ^ τ) := by
   have hp : 0 ≤ (‖divisorZeroIndex₀_val p‖⁻¹ : ℝ) := by positivity
   simpa [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using
-    (Real.mul_rpow (x := r) (y := (‖divisorZeroIndex₀_val p‖⁻¹ : ℝ)) (z := τ) hr hp)
+    (𝓉 (x := r) (y := (‖divisorZeroIndex₀_val p‖⁻¹ : ℝ)) (z := τ) hr hp)
 lemma tsum_rpow_div_norm_divisorZeroIndex₀_eq
     {f : ℂ → ℂ} {r τ : ℝ} (hr : 0 ≤ r) :
-    (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
         (r / ‖divisorZeroIndex₀_val p‖) ^ τ)
-      = (r ^ τ) * ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+      = (r ^ τ) * ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
           ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ := by
   calc
-    (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
         (r / ‖divisorZeroIndex₀_val p‖) ^ τ)
-        = ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+        = ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
             (r ^ τ) * (‖divisorZeroIndex₀_val p‖⁻¹ : ℝ) ^ τ := by
             refine tsum_congr ?_
             intro p
             exact rpow_div_norm_divisorZeroIndex₀_eq (f := f) (τ := τ) hr p
-    _ = (r ^ τ) * ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    _ = (r ^ τ) * ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
           ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ := by
         simp [tsum_mul_left]
 lemma tsum_two_mul_rpow_div_norm_divisorZeroIndex₀_le
     {f : ℂ → ℂ} {r τ : ℝ} (hr : 0 ≤ r) (hτ_nonneg : 0 ≤ τ) :
-    (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
         (2 : ℝ) * (r / ‖divisorZeroIndex₀_val p‖) ^ τ)
-      ≤ (2 : ℝ) * ((∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+      ≤ (2 : ℝ) * ((∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
           ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ) + 1) * (1 + r) ^ τ := by
   set Sτ : ℝ :=
-    ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
+    ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
   have htsum :
-      (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+      (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
           (2 : ℝ) * (r / ‖divisorZeroIndex₀_val p‖) ^ τ)
         = (2 : ℝ) * (r ^ τ) * Sτ := by
     calc
-      (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+      (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
           (2 : ℝ) * (r / ‖divisorZeroIndex₀_val p‖) ^ τ)
-          = (2 : ℝ) * ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+          = (2 : ℝ) * ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
               (r / ‖divisorZeroIndex₀_val p‖) ^ τ := by
               simp [tsum_mul_left]
       _ = (2 : ℝ) * ((r ^ τ) * Sτ) := by
               rw [tsum_rpow_div_norm_divisorZeroIndex₀_eq (f := f) (τ := τ) hr]
       _ = (2 : ℝ) * (r ^ τ) * Sτ := by ring
   have hSτ_nonneg : 0 ≤ Sτ :=
-    tsum_nonneg (fun _ => Real.rpow_nonneg (inv_nonneg.2 (norm_nonneg _)) _)
-  have h1r : r ^ τ ≤ (1 + r) ^ τ :=
-    Real.rpow_le_rpow (by positivity) (by linarith) hτ_nonneg
+    tsum_nonneg (fun _ => 𝒨 (inv_nonneg.2 (norm_nonneg _)) _)
+  have h1r : r ^ τ ≤ (1 + r) ^ τ := 𝒻 (by positivity) (by linarith) hτ_nonneg
   have hS : Sτ ≤ Sτ + 1 := by linarith
   have hle : (r ^ τ) * Sτ ≤ (1 + r) ^ τ * (Sτ + 1) :=
     mul_le_mul h1r hS (by linarith) (by positivity)
@@ -6716,33 +6679,32 @@ lemma tsum_two_mul_rpow_div_norm_divisorZeroIndex₀_le
     nlinarith [hle]
   simpa [Sτ, mul_assoc, mul_left_comm, mul_comm] using this
 lemma sum_rpow_div_norm_divisorZeroIndex₀_le
-    {f : ℂ → ℂ} {r τ : ℝ} (small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)))
+    {f : ℂ → ℂ} {r τ : ℝ} (small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)))
     (hr : 0 ≤ r) (hτ_nonneg : 0 ≤ τ)
     (hsumτ :
-      Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+      Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
         ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ)) :
     (∑ p ∈ small, (r / ‖divisorZeroIndex₀_val p‖) ^ τ)
-      ≤ ((∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+      ≤ ((∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
           ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ) + 1) * (1 + r) ^ τ := by
   set Sτ : ℝ :=
-    ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
+    ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
   have hsum_inv :
       (∑ p ∈ small, (‖divisorZeroIndex₀_val p‖⁻¹ : ℝ) ^ τ) ≤ Sτ := by
-    have hnn : ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+    have hnn : ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
         0 ≤ (‖divisorZeroIndex₀_val p‖⁻¹ : ℝ) ^ τ := by
       intro p
       positivity
     simpa [Sτ] using
       (Summable.sum_le_tsum (s := small)
-        (f := fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+        (f := fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
           (‖divisorZeroIndex₀_val p‖⁻¹ : ℝ) ^ τ)
         (fun p _ => hnn p) hsumτ)
   have hsum_eq :
       ∑ p ∈ small, (r / ‖divisorZeroIndex₀_val p‖) ^ τ =
         (r ^ τ) * ∑ p ∈ small, (‖divisorZeroIndex₀_val p‖⁻¹ : ℝ) ^ τ := by
-    simp [rpow_div_norm_divisorZeroIndex₀_eq (f := f) (τ := τ) hr, Finset.mul_sum]
-  have h1r : r ^ τ ≤ (1 + r) ^ τ :=
-    Real.rpow_le_rpow (by positivity) (by linarith) hτ_nonneg
+    simp [rpow_div_norm_divisorZeroIndex₀_eq (f := f) (τ := τ) hr, 𝓸]
+  have h1r : r ^ τ ≤ (1 + r) ^ τ := 𝒻 (by positivity) (by linarith) hτ_nonneg
   have hS : (∑ p ∈ small, (‖divisorZeroIndex₀_val p‖⁻¹ : ℝ) ^ τ) ≤ Sτ + 1 := by
     linarith [hsum_inv]
   have hle :
@@ -6778,10 +6740,10 @@ lemma cartan_majorant_pad_two_to_three {A S T : ℝ} (hS : 0 ≤ S + 1) (hT : 0 
   exact mul_le_mul_of_nonneg_right h hT
 lemma cartan_majorant_nonneg
     {f : ℂ → ℂ} {m : ℕ} {τ r : ℝ} (hr : 0 ≤ r)
-    (small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ))) :
-    letI : DecidableEq (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := Classical.decEq _
-    let ap : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
-    let b : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+    (small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ))) :
+    letI : DecidableEq (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := Classical.decEq _
+    let ap : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+    let b : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
       fun p =>
         if p ∈ small then
           CartanBound.φ (r / ap p) + (m : ℝ) * (1 + (r / ap p) ^ τ)
@@ -6791,28 +6753,28 @@ lemma cartan_majorant_nonneg
   classical
   dsimp
   intro p
-  let ap : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun q => ‖divisorZeroIndex₀_val q‖
+  let ap : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun q => ‖divisorZeroIndex₀_val q‖
   have hap : ap p = ‖divisorZeroIndex₀_val p‖ := rfl
   by_cases hp : p ∈ small
   · have hφ : 0 ≤ CartanBound.φ (r / ap p) := CartanBound.φ_nonneg (t := r / ap p)
-    have hm0 : 0 ≤ (m : ℝ) := by exact_mod_cast (Nat.zero_le m)
+    have hm0 : 0 ≤ (m : ℝ) := by exact_mod_cast (𝓗 m)
     have h1 : 0 ≤ (1 + (r / ap p) ^ τ) := by positivity
     have : 0 ≤ CartanBound.φ (r / ap p) + (m : ℝ) * (1 + (r / ap p) ^ τ) := by
       nlinarith [hφ, hm0, h1]
     simpa [hap, hp, ap] using this
   · have hbase : 0 ≤ r / ap p := div_nonneg hr (by positivity)
-    have hpow : 0 ≤ (r / ap p) ^ τ := Real.rpow_nonneg hbase τ
+    have hpow : 0 ≤ (r / ap p) ^ τ := 𝒨 hbase τ
     have : 0 ≤ (2 : ℝ) * (r / ap p) ^ τ := mul_nonneg (by norm_num) hpow
     simpa [hap, hp, ap] using this
 lemma cartan_majorant_summable
     {f : ℂ → ℂ} {m : ℕ} {τ r : ℝ} (hr : 0 ≤ r)
-    (small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)))
+    (small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)))
     (hsumτ :
-      Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+      Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
         ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ)) :
-    letI : DecidableEq (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := Classical.decEq _
-    let ap : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
-    let b : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+    letI : DecidableEq (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := Classical.decEq _
+    let ap : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+    let b : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
       fun p =>
         if p ∈ small then
           CartanBound.φ (r / ap p) + (m : ℝ) * (1 + (r / ap p) ^ τ)
@@ -6821,20 +6783,20 @@ lemma cartan_majorant_summable
     Summable b := by
   classical
   dsimp
-  let ap : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun q => ‖divisorZeroIndex₀_val q‖
-  let b : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+  let ap : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun q => ‖divisorZeroIndex₀_val q‖
+  let b : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
     fun p =>
       if p ∈ small then
         CartanBound.φ (r / ap p) + (m : ℝ) * (1 + (r / ap p) ^ τ)
       else
         (2 : ℝ) * (r / ap p) ^ τ
   have hb : Summable b := by
-    let b₁ : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+    let b₁ : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
       fun p =>
         if p ∈ small then
           CartanBound.φ (r / ap p) + (m : ℝ) * (1 + (r / ap p) ^ τ)
         else 0
-    let b₂ : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+    let b₂ : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
       fun p => if p ∈ small then 0 else (2 : ℝ) * (r / ap p) ^ τ
     have hb_decomp : b = fun p => b₁ p + b₂ p := by
       funext p
@@ -6867,56 +6829,55 @@ lemma cartan_majorant_summable
   by_cases hp : p ∈ small <;> simp [b, ap, hp]
 lemma cartan_card_small_le
     {f : ℂ → ℂ} {τ R : ℝ} (hRpos : 0 < R) (hτ_nonneg : 0 ≤ τ)
-    (small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)))
+    (small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)))
     (hsmall : ∀ p ∈ small, ‖divisorZeroIndex₀_val p‖ ≤ 4 * R)
     (hsumτ :
       Summable
-        (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+        (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
           ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ)) :
     (small.card : ℝ)
       ≤ (4 * R) ^ τ
-          * ((∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+          * ((∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
                 ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ) + 1) := by
   classical
   set Sτ : ℝ :=
-    ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
+    ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
   have hsum_le : (∑ p ∈ small, ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ) ≤ Sτ := by
     have hnn :
-        ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+        ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
           0 ≤ ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ := by
       intro p
-      exact Real.rpow_nonneg (inv_nonneg.2 (norm_nonneg _)) _
+      exact 𝒨 (inv_nonneg.2 (norm_nonneg _)) _
     simpa [Sτ] using
       (Summable.sum_le_tsum (s := small)
-        (f := fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+        (f := fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
           ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ)
         (fun p _ => hnn p) hsumτ)
   have hgeom_sum :
       (small.card : ℝ) ≤ ∑ p ∈ small, (4 * R) ^ τ * ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ := by
     have hcard_eq : (small.card : ℝ) = ∑ p ∈ small, (1 : ℝ) := by simp
     rw [hcard_eq]
-    refine Finset.sum_le_sum (fun p hp => ?_)
+    refine 𝓆 (fun p hp => ?_)
     have hp_le : ‖divisorZeroIndex₀_val p‖ ≤ 4 * R := hsmall p hp
     have hap : 0 < ‖divisorZeroIndex₀_val p‖ :=
       norm_pos_iff.2 (divisorZeroIndex₀_val_ne_zero p)
     have hbase : (1 : ℝ) ≤ (4 * R) / ‖divisorZeroIndex₀_val p‖ := by
       exact (le_div_iff₀ hap).2 (by simpa [mul_one] using hp_le)
-    have : (1 : ℝ) ≤ ((4 * R) / ‖divisorZeroIndex₀_val p‖) ^ τ :=
-      Real.one_le_rpow hbase hτ_nonneg
+    have : (1 : ℝ) ≤ ((4 * R) / ‖divisorZeroIndex₀_val p‖) ^ τ := 𝓵 hbase hτ_nonneg
     have hdiv :
         ((4 * R) / ‖divisorZeroIndex₀_val p‖) ^ τ =
           (4 * R) ^ τ * (‖divisorZeroIndex₀_val p‖)⁻¹ ^ τ := by
       have h4 : 0 ≤ (4 * R : ℝ) := by nlinarith [le_of_lt hRpos]
       have ha : 0 ≤ (‖divisorZeroIndex₀_val p‖ : ℝ)⁻¹ := by positivity
       simpa [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using
-        (Real.mul_rpow (x := (4 * R : ℝ))
+        (𝓉 (x := (4 * R : ℝ))
           (y := (‖divisorZeroIndex₀_val p‖ : ℝ)⁻¹) (z := τ) h4 ha)
     have : (1 : ℝ) ≤ (4 * R) ^ τ * ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ := by
       simpa [hdiv] using this
     exact this
   have hgeom :
       (small.card : ℝ) ≤ (4 * R) ^ τ * (∑ p ∈ small, ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ) := by
-    simpa [Finset.mul_sum] using hgeom_sum
+    simpa [𝓸] using hgeom_sum
   have hsmall_le : (small.card : ℝ) ≤ (4 * R) ^ τ * Sτ := by
     exact hgeom.trans (mul_le_mul_of_nonneg_left hsum_le (by positivity))
   have hS_le : (4 * R) ^ τ * Sτ ≤ (4 * R) ^ τ * (Sτ + 1) := by
@@ -6930,13 +6891,13 @@ lemma cartan_rpow_mul_le
   have hR_le_1r : R ≤ 1 + r := by linarith [hR_le_r, le_of_lt hrpos]
   have hbase0 : 0 ≤ (4 * R : ℝ) := by nlinarith [le_of_lt hRpos]
   have : (4 * R) ^ τ ≤ (4 * (1 + r)) ^ τ := by
-    refine Real.rpow_le_rpow hbase0 ?_ hτ_nonneg
+    refine 𝒻 hbase0 ?_ hτ_nonneg
     nlinarith [hR_le_1r]
   have hmul : (4 * (1 + r)) ^ τ = (4 : ℝ) ^ τ * (1 + r) ^ τ := by
     have h4 : 0 ≤ (4 : ℝ) := by norm_num
     have h1 : 0 ≤ (1 + r : ℝ) := by positivity
     simpa [mul_assoc] using
-      (Real.mul_rpow (x := (4 : ℝ)) (y := (1 + r : ℝ)) (z := τ) h4 h1)
+      (𝓉 (x := (4 : ℝ)) (y := (1 + r : ℝ)) (z := τ) h4 h1)
   simpa [hmul] using this
 open Classical in
 theorem cartan_sum_majorant_le
@@ -6945,34 +6906,34 @@ theorem cartan_sum_majorant_le
     (hrpos : 0 < r)
     (hR_le_r : R ≤ r)
     (hτ_nonneg : 0 ≤ τ)
-    (smallSet : Set (divisorZeroIndex₀ f (Set.univ : Set ℂ)))
+    (smallSet : Set (divisorZeroIndex₀ f (𝒜 : Set ℂ)))
     (hsmall_fin : smallSet.Finite)
     (hsmallSet :
-      smallSet = {p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ 4 * R})
+      smallSet = {p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ 4 * R})
     (hsumτ :
-      Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) => ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ))
+      Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) => ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ))
     (hr_phi :
-      let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-      let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+      let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+      let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
       (∑ p ∈ small, CartanBound.φ (r / a p)) ≤ CartanBound.Cφ * (small.card : ℝ)) :
-    let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-    letI : DecidableEq (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := Classical.decEq _
-    let ap : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
-    let b : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+    let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+    letI : DecidableEq (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := Classical.decEq _
+    let ap : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+    let b : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
       fun p =>
         if p ∈ small then
           CartanBound.φ (r / ap p) + (m : ℝ) * (1 + (r / ap p) ^ τ)
         else
           (2 : ℝ) * (r / ap p) ^ τ
-    let Sτ : ℝ := ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
+    let Sτ : ℝ := ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
     let Cprod : ℝ := cartanProductConstant m τ Sτ
-    ∀ s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)),
+    ∀ s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)),
       (∑ p ∈ s, b p) ≤ Cprod * (1 + r) ^ τ := by
   classical
   intro small ap b Sτ Cprod s
   have hr : 0 ≤ r := le_of_lt hrpos
   have hSτ_nonneg : 0 ≤ Sτ :=
-    tsum_nonneg (fun _ => Real.rpow_nonneg (inv_nonneg.2 (norm_nonneg _)) _)
+    tsum_nonneg (fun _ => 𝒨 (inv_nonneg.2 (norm_nonneg _)) _)
   have hsmall_mem : ∀ p, p ∈ small ↔ p ∈ smallSet := by
     intro p
     simp [small, hsmall_fin.mem_toFinset]
@@ -6998,20 +6959,20 @@ theorem cartan_sum_majorant_le
       exact mul_le_mul_of_nonneg_right hpowR (by linarith [hSτ_nonneg])
     exact le_trans hcard_le this
   have hb_tsum_le :
-      (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), b p) ≤ Cprod * (1 + r) ^ τ := by
-    let bφ : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+      (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), b p) ≤ Cprod * (1 + r) ^ τ := by
+    let bφ : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
       fun p => if p ∈ small then CartanBound.φ (r / ap p) else 0
-    let b0 : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+    let b0 : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
       fun p => if p ∈ small then (m : ℝ) else 0
-    let bmτ : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+    let bmτ : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
       fun p => if p ∈ small then (m : ℝ) * (r / ap p) ^ τ else 0
-    let bt : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+    let bt : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
       fun p => (2 : ℝ) * (r / ap p) ^ τ
     have hb_pointwise : ∀ p, b p ≤ bφ p + b0 p + bmτ p + bt p := by
       intro p
       by_cases hp : p ∈ small
       · have hbase : 0 ≤ r / ap p := div_nonneg hr (by positivity)
-        have hx : 0 ≤ (r / ap p) ^ τ := Real.rpow_nonneg hbase τ
+        have hx : 0 ≤ (r / ap p) ^ τ := 𝒨 hbase τ
         have hpos : 0 ≤ (2 : ℝ) * (r / ap p) ^ τ := mul_nonneg (by norm_num) hx
         simp [b, bφ, b0, bmτ, bt, hp]
         nlinarith
@@ -7035,32 +6996,32 @@ theorem cartan_sum_majorant_le
         (hbφ_summ.add hb0_summ).add (hbmτ_summ.add hbt_summ)
       simpa [add_assoc] using h'
     have htsum_le :
-        (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), b p)
-          ≤ ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), (bφ p + b0 p + bmτ p + bt p) :=
+        (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), b p)
+          ≤ ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), (bφ p + b0 p + bmτ p + bt p) :=
       (hasSum_le hb_pointwise hb_summable.hasSum hmaj_summ.hasSum)
     have htsum_bφ :
-        (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bφ p)
+        (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bφ p)
           = ∑ p ∈ small, CartanBound.φ (r / ap p) := by
       classical
       simpa [bφ] using tsum_ite_mem_finset small (fun p => CartanBound.φ (r / ap p))
     have htsum_b0 :
-        (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), b0 p)
+        (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), b0 p)
           = (m : ℝ) * (small.card : ℝ) := by
       classical
-      have : (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), b0 p) = ∑ p ∈ small, (m : ℝ) := by
+      have : (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), b0 p) = ∑ p ∈ small, (m : ℝ) := by
         simpa [b0] using tsum_ite_mem_finset small (fun _ => (m : ℝ))
-      simp [this, Finset.sum_const, nsmul_eq_mul, mul_comm]
+      simp [this, 𝓮, nsmul_eq_mul, mul_comm]
     have htsum_bmτ :
-        (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bmτ p)
+        (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bmτ p)
           = (m : ℝ) * ∑ p ∈ small, (r / ap p) ^ τ := by
       classical
       have :
-          (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bmτ p)
+          (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bmτ p)
             = ∑ p ∈ small, (m : ℝ) * (r / ap p) ^ τ := by
         simpa [bmτ] using tsum_ite_mem_finset small (fun p => (m : ℝ) * (r / ap p) ^ τ)
-      simp [this, Finset.mul_sum]
+      simp [this, 𝓸]
     have htsum_bt :
-        (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bt p)
+        (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bt p)
           ≤ (2 : ℝ) * (Sτ + 1) * (1 + r) ^ τ := by
       simpa [bt, ap, Sτ] using
         tsum_two_mul_rpow_div_norm_divisorZeroIndex₀_le (f := f) (τ := τ) hr hτ_nonneg
@@ -7068,31 +7029,30 @@ theorem cartan_sum_majorant_le
         (∑ p ∈ small, (r / ap p) ^ τ) ≤ (Sτ + 1) * (1 + r) ^ τ := by
       simpa [ap, Sτ] using
         sum_rpow_div_norm_divisorZeroIndex₀_le (f := f) (τ := τ) small hr hτ_nonneg hsumτ
-    have hm0 : 0 ≤ (m : ℝ) := by exact_mod_cast (Nat.zero_le m)
+    have hm0 : 0 ≤ (m : ℝ) := by exact_mod_cast (𝓗 m)
     have hCφ : 0 ≤ CartanBound.Cφ := le_of_lt CartanBound.Cφ_pos
     have hS : 0 ≤ Sτ + 1 := by linarith [hSτ_nonneg]
     have htsum_majorant :
-        (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), (bφ p + b0 p + bmτ p + bt p))
+        (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), (bφ p + b0 p + bmτ p + bt p))
           ≤ (((CartanBound.Cφ + (2 : ℝ) * m) * (4 : ℝ) ^ τ + 2) * (Sτ + 1))
               * (1 + r) ^ τ := by
       have hφ_le :
-          (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bφ p)
+          (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bφ p)
             ≤ CartanBound.Cφ * (small.card : ℝ) := by
         simpa [htsum_bφ] using hphi_sum
       have hb0_le :
-          (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), b0 p)
+          (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), b0 p)
             ≤ (m : ℝ) * (small.card : ℝ) := by
         simp [htsum_b0]
       have hbmτ_le :
-          (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bmτ p) ≤
+          (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bmτ p) ≤
             (m : ℝ) * (4 : ℝ) ^ τ * (Sτ + 1) * (1 + r) ^ τ := by
         have h0 :
-            (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bmτ p)
+            (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bmτ p)
               ≤ (m : ℝ) * ((Sτ + 1) * (1 + r) ^ τ) := by
           have hmul := mul_le_mul_of_nonneg_left hsum_small_rpow_le hm0
           simpa [htsum_bmτ, mul_assoc, mul_left_comm, mul_comm] using hmul
-        have h1 : (1 : ℝ) ≤ (4 : ℝ) ^ τ :=
-          Real.one_le_rpow (by norm_num) hτ_nonneg
+        have h1 : (1 : ℝ) ≤ (4 : ℝ) ^ τ := 𝓵 (by norm_num) hτ_nonneg
         have hscale :
             (m : ℝ) * ((Sτ + 1) * (1 + r) ^ τ)
               ≤ (m : ℝ) * (4 : ℝ) ^ τ * (Sτ + 1) * (1 + r) ^ τ := by
@@ -7102,11 +7062,11 @@ theorem cartan_sum_majorant_le
           simpa [mul_assoc, mul_left_comm, mul_comm] using (mul_le_mul_of_nonneg_right h1 hnonneg)
         exact h0.trans hscale
       have hbt_le :
-          (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bt p)
+          (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bt p)
             ≤ (2 : ℝ) * (Sτ + 1) * (1 + r) ^ τ := by
         simpa [mul_assoc, mul_left_comm, mul_comm] using htsum_bt
       have hsplit :
-          (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), (bφ p + b0 p + bmτ p + bt p))
+          (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), (bφ p + b0 p + bmτ p + bt p))
             = (∑' p, bφ p) + (∑' p, b0 p) + (∑' p, bmτ p) + (∑' p, bt p) := by
         classical
         have hbφ_summ : Summable bφ := by
@@ -7118,7 +7078,7 @@ theorem cartan_sum_majorant_le
         have hbt_summ : Summable bt := by
           have hconst :
               Summable
-                (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+                (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
                   (2 : ℝ) * (r ^ τ) * ((‖divisorZeroIndex₀_val p‖⁻¹ : ℝ) ^ τ)) :=
             hsumτ.mul_left ((2 : ℝ) * (r ^ τ))
           refine hconst.congr ?_
@@ -7130,39 +7090,39 @@ theorem cartan_sum_majorant_le
           (small.card : ℝ) ≤ (4 : ℝ) ^ τ * (Sτ + 1) * (1 + r) ^ τ := by
         simpa [mul_assoc, mul_left_comm, mul_comm] using hcard_le'
       have hφ_le' :
-          (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bφ p) ≤
+          (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bφ p) ≤
             CartanBound.Cφ * (4 : ℝ) ^ τ * (Sτ + 1) * (1 + r) ^ τ := by
         have : CartanBound.Cφ * (small.card : ℝ) ≤
             CartanBound.Cφ * ((4 : ℝ) ^ τ * (Sτ + 1) * (1 + r) ^ τ) :=
           mul_le_mul_of_nonneg_left hcard_le'' hCφ
         exact hφ_le.trans (by simpa [mul_assoc, mul_left_comm, mul_comm] using this)
       have hb0_le' :
-          (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), b0 p) ≤
+          (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), b0 p) ≤
             (m : ℝ) * (4 : ℝ) ^ τ * (Sτ + 1) * (1 + r) ^ τ := by
         have : (m : ℝ) * (small.card : ℝ) ≤ (m : ℝ) * ((4 : ℝ) ^ τ * (Sτ + 1) * (1 + r) ^ τ) :=
           mul_le_mul_of_nonneg_left hcard_le'' hm0
         exact hb0_le.trans (by simpa [mul_assoc, mul_left_comm, mul_comm] using this)
       have htsum_majorant' :
-          (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), (bφ p + b0 p + bmτ p + bt p))
+          (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), (bφ p + b0 p + bmτ p + bt p))
             ≤ (CartanBound.Cφ + (2 : ℝ) * m) * (4 : ℝ) ^ τ * (Sτ + 1) * (1 + r) ^ τ
               + (2 : ℝ) * (Sτ + 1) * (1 + r) ^ τ := by
         rw [hsplit]
         set Y : ℝ := Sτ + 1 with hY
         set T : ℝ := (1 + r) ^ τ with hT
         have hφ_leY :
-            (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bφ p)
+            (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bφ p)
               ≤ CartanBound.Cφ * (4 : ℝ) ^ τ * Y * T := by
           simpa [hY, hT, mul_assoc] using hφ_le'
         have hb0_leY :
-            (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), b0 p)
+            (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), b0 p)
               ≤ (m : ℝ) * (4 : ℝ) ^ τ * Y * T := by
           simpa [hY, hT, mul_assoc] using hb0_le'
         have hbmτ_leY :
-            (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bmτ p)
+            (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bmτ p)
               ≤ (m : ℝ) * (4 : ℝ) ^ τ * Y * T := by
           simpa [hY, hT, mul_assoc] using hbmτ_le
         have hbt_leY :
-            (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), bt p) ≤ (2 : ℝ) * Y * T := by
+            (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), bt p) ≤ (2 : ℝ) * Y * T := by
           simpa [hY, hT, mul_assoc] using hbt_le
         have hmain :=
           cartan_majorant_four_term_bound
@@ -7185,7 +7145,7 @@ theorem cartan_sum_majorant_le
           (S := Sτ) (T := (1 + r) ^ τ) hS (by positivity)
     exact (le_trans (le_trans htsum_le htsum_majorant) hCprod')
   have hsum_fin_le :
-      (∑ p ∈ s, b p) ≤ (∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), b p) := by
+      (∑ p ∈ s, b p) ≤ (∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), b p) := by
     simpa using
       (Summable.sum_le_tsum (s := s) (f := b) (fun p _ => hb_nonneg p) hb_summable)
   exact hsum_fin_le.trans hb_tsum_le
@@ -7199,16 +7159,16 @@ noncomputable section
 open scoped BigOperators
 open Filter Finset Real Topology
 lemma Finset.prod_le_exp_sum {α : Type} (s : Finset α) (a : α → ℝ) (b : α → ℝ)
-    (ha : ∀ x ∈ s, 0 ≤ a x) (hab : ∀ x ∈ s, a x ≤ Real.exp (b x)) :
-    (∏ x ∈ s, a x) ≤ Real.exp (∑ x ∈ s, b x) := by
+    (ha : ∀ x ∈ s, 0 ≤ a x) (hab : ∀ x ∈ s, a x ≤ 𝒞 (b x)) :
+    (∏ x ∈ s, a x) ≤ 𝒞 (∑ x ∈ s, b x) := by
   calc
-    (∏ x ∈ s, a x) ≤ ∏ x ∈ s, Real.exp (b x) := Finset.prod_le_prod ha hab
-    _ = Real.exp (∑ x ∈ s, b x) := by
+    (∏ x ∈ s, a x) ≤ ∏ x ∈ s, 𝒞 (b x) := Ă ha hab
+    _ = 𝒞 (∑ x ∈ s, b x) := by
       simpa using (Real.exp_sum (s := s) (f := b)).symm
 lemma hasProd_le_of_prod_le_exp {α : Type} {f : α → ℝ} {a : ℝ}
     (hf : HasProd f a (SummationFilter.unconditional α))
-    {B : ℝ} (hB : ∀ s : Finset α, (∏ x ∈ s, f x) ≤ Real.exp B) :
-    a ≤ Real.exp B :=
+    {B : ℝ} (hB : ∀ s : Finset α, (∏ x ∈ s, f x) ≤ 𝒞 B) :
+    a ≤ 𝒞 B :=
   hasProd_le_of_prod_le (L := (SummationFilter.unconditional α)) hf hB
 lemma hasProd_inv_unconditional {α : Type} {fac : α → ℂ} {F : ℂ}
     (hfac : HasProd fac F (SummationFilter.unconditional α)) (hF : F ≠ 0) :
@@ -7224,9 +7184,9 @@ lemma hasProd_inv_unconditional {α : Type} {fac : α → ℂ} {F : ℂ}
       Tendsto (fun s : Finset α => (∏ x ∈ s, fac x)⁻¹)
         (SummationFilter.unconditional α).filter (𝓝 (F⁻¹)) :=
     hprod.inv₀ hF
-  refine hinv.congr' (Filter.Eventually.of_forall ?_)
+  refine hinv.congr' (𝒥 ?_)
   intro s
-  simp [Finset.prod_inv_distrib]
+  simp [𝓰]
 lemma hasProd_norm_inv_unconditional {α : Type} {fac : α → ℂ} {F : ℂ}
     (hfac : HasProd fac F (SummationFilter.unconditional α)) (hF : F ≠ 0) :
     HasProd (fun x => ‖(fac x)⁻¹‖) ‖F⁻¹‖ (SummationFilter.unconditional α) := by
@@ -7234,30 +7194,30 @@ lemma hasProd_norm_inv_unconditional {α : Type} {fac : α → ℂ} {F : ℂ}
     Tendsto (fun s : Finset α => ∏ x ∈ s, ‖(fac x)⁻¹‖)
       (SummationFilter.unconditional α).filter (𝓝 ‖F⁻¹‖)
   have hnorm := (hasProd_inv_unconditional hfac hF).norm
-  refine hnorm.congr' (Filter.Eventually.of_forall ?_)
+  refine hnorm.congr' (𝒥 ?_)
   intro s
-  simp [norm_inv, Finset.prod_inv_distrib]
+  simp [norm_inv, 𝓰]
 lemma hasProd_norm_inv_le_exp_of_pointwise_le_exp {α : Type} {fac : α → ℂ} {F : ℂ}
     (hfac : HasProd fac F (SummationFilter.unconditional α))
     (b : α → ℝ) (B : ℝ)
-    (hterm : ∀ x, ‖(fac x)⁻¹‖ ≤ Real.exp (b x))
+    (hterm : ∀ x, ‖(fac x)⁻¹‖ ≤ 𝒞 (b x))
     (hsum : ∀ s : Finset α, (∑ x ∈ s, b x) ≤ B) :
-    ‖F⁻¹‖ ≤ Real.exp B := by
+    ‖F⁻¹‖ ≤ 𝒞 B := by
   by_cases hF : F = 0
   · subst hF
     simpa using exp_nonneg B
   have hnorm :
       HasProd (fun x => ‖(fac x)⁻¹‖) ‖F⁻¹‖ (SummationFilter.unconditional α) :=
     hasProd_norm_inv_unconditional hfac hF
-  have hprod : ∀ s : Finset α, (∏ x ∈ s, ‖(fac x)⁻¹‖) ≤ Real.exp B := by
+  have hprod : ∀ s : Finset α, (∏ x ∈ s, ‖(fac x)⁻¹‖) ≤ 𝒞 B := by
     intro s
     have h0 : ∀ x ∈ s, 0 ≤ ‖(fac x)⁻¹‖ := by intro _ _; positivity
-    have h1 : (∏ x ∈ s, ‖(fac x)⁻¹‖) ≤ Real.exp (∑ x ∈ s, b x) := by
+    have h1 : (∏ x ∈ s, ‖(fac x)⁻¹‖) ≤ 𝒞 (∑ x ∈ s, b x) := by
       refine Finset.prod_le_exp_sum s (a := fun x => ‖(fac x)⁻¹‖) (b := b) h0 ?_
       intro x hx
       simpa using hterm x
-    have h2 : Real.exp (∑ x ∈ s, b x) ≤ Real.exp B :=
-      Real.exp_le_exp.2 (hsum s)
+    have h2 : 𝒞 (∑ x ∈ s, b x) ≤ 𝒞 B :=
+      𝒱.2 (hsum s)
     exact h1.trans h2
   exact hasProd_le_of_prod_le_exp hnorm hprod
 end
@@ -7282,7 +7242,7 @@ public theorem borelCaratheodory_zero_closedBall {f : ℂ → ℂ} {M r R : ℝ}
     exact (hf w hw').differentiableAt.differentiableWithinAt
   have hf_map : Set.MapsTo f (Metric.ball (0 : ℂ) R) {w | w.re ≤ M} := by
     intro w hw
-    simp only [Set.mem_ofPred_eq]
+    simp only [𝓭]
     have hw' : ‖w‖ < R := by simpa [Metric.mem_ball, dist_zero_right] using hw
     exact hf_re w hw'.le
   have hbc :=
@@ -7314,8 +7274,8 @@ open scoped Topology
 theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
     (hH : Differentiable ℂ H)
     (h_nonzero : ∀ z, H z ≠ 0)
-    (h_bound : ∃ C > 0, ∀ z, ‖H z‖ ≤ Real.exp (C * (1 + ‖z‖) ^ n)) :
-    ∃ P : Polynomial ℂ, P.natDegree ≤ n ∧ ∀ z, H z = Complex.exp (Polynomial.eval z P) := by
+    (h_bound : ∃ C > 0, ∀ z, ‖H z‖ ≤ 𝒞 (C * (1 + ‖z‖) ^ n)) :
+    ∃ P : Polynomial ℂ, P.natDegree ≤ n ∧ ∀ z, H z = 𝒡 (𝒣 z P) := by
   classical
   rcases h_bound with ⟨C, hCpos, hC⟩
   let L : ℂ → ℂ := fun z => deriv H z / H z
@@ -7324,7 +7284,7 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
     exact ((hH.analyticAt z).deriv).differentiableAt
   have hL : Differentiable ℂ L := by
     simpa [L] using! (hderivH.div hH h_nonzero)
-  let h : ℂ → ℂ := fun z => Complex.wedgeIntegral (0 : ℂ) z L
+  let h : ℂ → ℂ := fun z => 𝔝 (0 : ℂ) z L
   have hh_deriv : ∀ z, HasDerivAt h (L z) z := by
     intro z
     let r : ℝ := ‖z‖ + 1
@@ -7333,33 +7293,33 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
     have hz_ball : z ∈ Metric.ball (0 : ℂ) r := by
       have : dist z (0 : ℂ) < r := by simp [r, dist_zero_right]
       simpa [Metric.mem_ball] using this
-    have hconserv : Complex.IsConservativeOn L (Metric.ball (0 : ℂ) r) :=
+    have hconserv : 𝖗 L (Metric.ball (0 : ℂ) r) :=
       (hL.differentiableOn).isConservativeOn
     have hcont : ContinuousOn L (Metric.ball (0 : ℂ) r) :=
       hL.continuous.continuousOn
     simpa [h, r] using hconserv.hasDerivAt_wedgeIntegral (f_cont := hcont) (hz := hz_ball)
   have hh : Differentiable ℂ h := fun z => (hh_deriv z).differentiableAt
   have hderiv_h : ∀ z, deriv h z = L z := fun z => (hh_deriv z).deriv
-  let k : ℂ → ℂ := fun z => h z + Complex.log (H 0)
-  have hk : Differentiable ℂ k := hh.add_const (Complex.log (H 0))
-  have hk_exp : ∀ z, H z = Complex.exp (k z) := by
-    let F : ℂ → ℂ := fun z => Complex.exp (k z) / H z
+  let k : ℂ → ℂ := fun z => h z + 𝒦 (H 0)
+  have hk : Differentiable ℂ k := hh.add_const (𝒦 (H 0))
+  have hk_exp : ∀ z, H z = 𝒡 (k z) := by
+    let F : ℂ → ℂ := fun z => 𝒡 (k z) / H z
     have hF_deriv : ∀ z, deriv F z = 0 := by
       intro z
       have hH_has : HasDerivAt H (deriv H z) z := (hH z).hasDerivAt
       have hk_has : HasDerivAt k (L z) z := by
         have hh_has : HasDerivAt h (L z) z := hh_deriv z
-        simpa [k, L] using hh_has.add_const (Complex.log (H 0))
-      have hExp : HasDerivAt (fun w => Complex.exp (k w)) (Complex.exp (k z) * L z) z :=
+        simpa [k, L] using hh_has.add_const (𝒦 (H 0))
+      have hExp : HasDerivAt (fun w => 𝒡 (k w)) (𝒡 (k z) * L z) z :=
         (HasDerivAt.cexp hk_has)
       have hDiv := (HasDerivAt.div hExp hH_has (h_nonzero z))
       have :
           deriv F z =
-            ((Complex.exp (k z) * L z) * H z - Complex.exp (k z) * deriv H z) / (H z) ^ 2 := by
+            ((𝒡 (k z) * L z) * H z - 𝒡 (k z) * deriv H z) / (H z) ^ 2 := by
         simpa [F] using! hDiv.deriv
       rw [this]
       have hnum :
-          (Complex.exp (k z) * L z) * H z - Complex.exp (k z) * deriv H z = 0 := by
+          (𝒡 (k z) * L z) * H z - 𝒡 (k z) * deriv H z = 0 := by
         dsimp [L]
         field_simp [h_nonzero z]
         ring
@@ -7369,15 +7329,15 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
       intro z
       exact is_const_of_deriv_eq_zero hF_diff hF_deriv z 0
     have hF0 : F 0 = 1 := by
-      have hh0 : h 0 = 0 := by simp [h, Complex.wedgeIntegral]
-      have hk0 : k 0 = Complex.log (H 0) := by simp [k, hh0]
+      have hh0 : h 0 = 0 := by simp [h, 𝔝]
+      have hk0 : k 0 = 𝒦 (H 0) := by simp [k, hh0]
       have hH0 : H 0 ≠ 0 := h_nonzero 0
-      simp [F, hk0, Complex.exp_log hH0, hH0]
+      simp [F, hk0, 𝕂 hH0, hH0]
     intro z
     have : F z = 1 := by simpa [hF0] using (hF_const z)
     have hHz : H z ≠ 0 := h_nonzero z
-    have : Complex.exp (k z) / H z = 1 := by simpa [F] using this
-    have : Complex.exp (k z) = H z := by
+    have : 𝒡 (k z) / H z = 1 := by simpa [F] using this
+    have : 𝒡 (k z) = H z := by
       field_simp [hHz] at this
       simpa using this
     exact this.symm
@@ -7385,20 +7345,20 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
     intro z
     have hHz : H z ≠ 0 := h_nonzero z
     have hpos : 0 < ‖H z‖ := norm_pos_iff.mpr hHz
-    have hlog_le : Real.log ‖H z‖ ≤ C * (1 + ‖z‖) ^ n := by
-      have := Real.log_le_log hpos (hC z)
-      simpa [Real.log_exp] using this
-    have hlog_eq : Real.log ‖H z‖ = (k z).re := by
-      have : ‖H z‖ = Real.exp (k z).re := by
-        simpa [hk_exp z] using (Complex.norm_exp (k z))
+    have hlog_le : 𝒝 ‖H z‖ ≤ C * (1 + ‖z‖) ^ n := by
+      have := 𝓇 hpos (hC z)
+      simpa [𝔢] using this
+    have hlog_eq : 𝒝 ‖H z‖ = (k z).re := by
+      have : ‖H z‖ = 𝒞 (k z).re := by
+        simpa [hk_exp z] using (𝓫 (k z))
       calc
-        Real.log ‖H z‖ = Real.log (Real.exp (k z).re) := by simp [this]
+        𝒝 ‖H z‖ = 𝒝 (𝒞 (k z).re) := by simp [this]
         _ = (k z).re := by simp
     simpa [hlog_eq] using hlog_le
   have hk_iteratedDeriv_eq_zero : ∀ m : ℕ, n < m → iteratedDeriv m k 0 = 0 := by
     intro m hm
-    have hm' : 0 < (m - n : ℕ) := Nat.sub_pos_of_lt hm
-    have hmne : m - n ≠ 0 := (Nat.pos_iff_ne_zero.1 hm')
+    have hm' : 0 < (m - n : ℕ) := 𝕉 hm
+    have hmne : m - n ≠ 0 := (𝔿.1 hm')
     let f : ℂ → ℂ := fun z => k z - k 0
     have hf : Differentiable ℂ f := hk.sub_const (k 0)
     have hf0 : f 0 = 0 := by simp [f]
@@ -7412,7 +7372,7 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
           pow_le_pow_left₀ (by linarith [norm_nonneg z]) h1 n
         exact hkz.trans (mul_le_mul_of_nonneg_left hpow (le_of_lt hCpos))
       have hRe0 : -(k 0).re ≤ ‖k 0‖ := by
-        have habs : |(k 0).re| ≤ ‖k 0‖ := Complex.abs_re_le_norm (k 0)
+        have habs : |(k 0).re| ≤ ‖k 0‖ := 𝓳 (k 0)
         have hneg : -(k 0).re ≤ |(k 0).re| := by simpa using (neg_le_abs (k 0).re)
         exact hneg.trans habs
       have : (f z).re ≤ C * (1 + R) ^ n + ‖k 0‖ := by
@@ -7459,7 +7419,7 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
           simpa [Metric.mem_sphere, dist_zero_right] using (le_of_eq hz)
         exact hf_bound_on_ball R hRpos z hz'
       simpa [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using
-        (Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le (n := m) (c := (0 : ℂ))
+        (𝕹 (n := m) (c := (0 : ℂ))
           (R := R / 2) (C := 2 * (C * (1 + R) ^ n + ‖k 0‖ + 1))
           (hR := hR2pos) hf_diffCont hbound_sphere)
     have hf_iter_eq : iteratedDeriv m f 0 = 0 := by
@@ -7472,7 +7432,7 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
         simpa [RHS] using hCauchy R hRpos
       have hRHS_tendsto : Tendsto RHS atTop (𝓝 0) := by
         let K : ℝ := ‖k 0‖ + 1
-        have hmpos : 0 < m := lt_of_le_of_lt (Nat.zero_le n) hm
+        have hmpos : 0 < m := lt_of_le_of_lt (𝓗 n) hm
         have hm0 : m ≠ 0 := ne_of_gt hmpos
         have hratio : Tendsto (fun R : ℝ => R ^ n / (R / 2) ^ m) atTop (𝓝 0) := by
           have hident :
@@ -7480,7 +7440,7 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
             funext R
             simp [div_eq_mul_inv, mul_pow, mul_assoc, mul_comm]
           have hmain : Tendsto (fun R : ℝ => R ^ n / R ^ m) atTop (𝓝 0) := by
-            have hp : m - n ≠ 0 := (Nat.pos_iff_ne_zero.1 (Nat.sub_pos_of_lt hm))
+            have hp : m - n ≠ 0 := (𝔿.1 (𝕉 hm))
             have hmain' : Tendsto (fun R : ℝ => (R ^ (m - n))⁻¹) atTop (𝓝 0) := by
               simpa using (tendsto_pow_neg_atTop (𝕜 := ℝ) (n := m - n) hp)
             have hEq : (fun R : ℝ => (R ^ (m - n))⁻¹) =ᶠ[atTop] fun R : ℝ => R ^ n / R ^ m := by
@@ -7497,7 +7457,7 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
                         ring_nf
                         simp [hn0]
               exact hEq'.symm
-            exact Filter.Tendsto.congr' hEq hmain'
+            exact 𝓧 hEq hmain'
           have : Tendsto (fun R : ℝ => (2 : ℝ) ^ m * (R ^ n / R ^ m)) atTop (𝓝 ((2 : ℝ) ^ m * 0)) :=
             tendsto_const_nhds.mul hmain
           simpa [hident] using this
@@ -7514,7 +7474,7 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
           have hEq : (fun R : ℝ => (1 + R) / R) =ᶠ[atTop] fun R : ℝ => (1 : ℝ) + (R : ℝ)⁻¹ := by
             filter_upwards [eventually_ne_atTop (0 : ℝ)] with R hR
             field_simp [hR]; ring
-          exact Filter.Tendsto.congr' hEq.symm hadd
+          exact 𝓧 hEq.symm hadd
         have hdiv_pow : Tendsto (fun R : ℝ => ((1 + R) / R) ^ n) atTop (𝓝 (1 : ℝ)) := by
           simpa using (hdiv.pow n)
         have hone_add_ratio :
@@ -7543,7 +7503,7 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
                 (fun R : ℝ => ((1 + R) / R) ^ n * (R ^ n / (R / 2) ^ m))
                 atTop (𝓝 (0 : ℝ)) := by
             simpa [mul_zero] using (hdiv_pow.mul hratio)
-          exact Filter.Tendsto.congr' hEq.symm hmul
+          exact 𝓧 hEq.symm hmul
         have h1 : Tendsto (fun R : ℝ => C * ((1 + R) ^ n / (R / 2) ^ m)) atTop (𝓝 0) := by
           simpa using (tendsto_const_nhds.mul hone_add_ratio)
         have h2 : Tendsto (fun R : ℝ => K * ((R / 2) ^ m)⁻¹) atTop (𝓝 0) := by
@@ -7581,7 +7541,7 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
       have : ‖iteratedDeriv m f 0‖ < ‖iteratedDeriv m f 0‖ :=
         (lt_of_le_of_lt hle hlt).trans (half_lt_self ha)
       exact lt_irrefl _ this
-    have hmpos : 0 < m := lt_of_le_of_lt (Nat.zero_le n) hm
+    have hmpos : 0 < m := lt_of_le_of_lt (𝓗 n) hm
     have hm0 : m ≠ 0 := ne_of_gt hmpos
     have hkcd : ContDiffAt ℂ (↑m) k (0 : ℂ) := (hk.analyticAt 0).contDiffAt
     have hccd : ContDiffAt ℂ (↑m) (fun _ : ℂ => k 0) (0 : ℂ) := contDiffAt_const
@@ -7595,70 +7555,67 @@ theorem zero_free_polynomial_growth_is_exp_poly {H : ℂ → ℂ} {n : ℕ}
       simp [hsub, hconst0]
     simpa [hf_eq] using hf_iter_eq
   let P : Polynomial ℂ :=
-    ∑ m ∈ Finset.range (n + 1), Polynomial.monomial m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)
+    ∑ m ∈ 𝒢 (n + 1), 𝓈 m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)
   have hPdeg : P.natDegree ≤ n := by
     have hnat :
-        P.natDegree ≤
-          Finset.fold max 0
+        P.natDegree ≤ 𝕒 max 0
             (fun m : ℕ =>
-              (Polynomial.monomial m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)).natDegree)
-            (Finset.range (n + 1)) := by
-      simpa [P, Function.comp] using
-        (Polynomial.natDegree_sum_le (s := Finset.range (n + 1))
-          (f := fun m : ℕ =>
-            Polynomial.monomial m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)))
+              (𝓈 m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)).natDegree)
+            (𝒢 (n + 1)) := by
+      simpa [P, 𝕆] using
+        (𝕢 (s := 𝒢 (n + 1))
+          (f := fun m : ℕ => 𝓈 m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)))
     have hfold :
-        Finset.fold max 0
+        𝕒 max 0
             (fun m : ℕ =>
-              (Polynomial.monomial m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)).natDegree)
-            (Finset.range (n + 1)) ≤ n := by
-      refine (Finset.fold_max_le (f := fun m : ℕ =>
-        (Polynomial.monomial m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)).natDegree)
-        (b := 0) (s := Finset.range (n + 1)) (c := n)).2 ?_
-      refine ⟨Nat.zero_le n, ?_⟩
+              (𝓈 m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)).natDegree)
+            (𝒢 (n + 1)) ≤ n := by
+      refine (Ĉ (f := fun m : ℕ =>
+        (𝓈 m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)).natDegree)
+        (b := 0) (s := 𝒢 (n + 1)) (c := n)).2 ?_
+      refine ⟨𝓗 n, ?_⟩
       intro m hm
       have hmon :
-          (Polynomial.monomial m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)).natDegree ≤ m :=
-        Polynomial.natDegree_monomial_le _
-      have hm_le : m ≤ n := Nat.le_of_lt_succ (Finset.mem_range.1 hm)
+          (𝓈 m ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0)).natDegree ≤ m := 𝕣 _
+      have hm_le : m ≤ n := Nat.le_of_lt_succ (𝓯.1 hm)
       exact hmon.trans hm_le
     exact hnat.trans hfold
-  have hk_poly : ∀ z, k z = Polynomial.eval z P := by
+  have hk_poly : ∀ z, k z = 𝒣 z P := by
     intro z
-    have htaylor := Complex.taylorSeries_eq_of_entire' (c := (0 : ℂ)) (z := z) hk
-    have htail : ∀ m : ℕ, m ∉ Finset.range (n + 1) →
+    have htaylor := 𝕮 (c := (0 : ℂ)) (z := z) hk
+    have htail : ∀ m : ℕ, m ∉ 𝒢 (n + 1) →
         ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0 * (z - 0) ^ m) = 0 := by
       intro m hm'
       have hmgt : n < m := by
-        have : n + 1 ≤ m := Nat.le_of_not_lt (by simpa [Finset.mem_range] using hm')
+        have : n + 1 ≤ m := Nat.le_of_not_lt (by simpa [𝓯] using hm')
         exact Nat.lt_of_lt_of_le (Nat.lt_succ_self n) this
       have hz : iteratedDeriv m k 0 = 0 := hk_iteratedDeriv_eq_zero m hmgt
       simp [hz]
     have htsum :
         (∑' m : ℕ, (m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0 * (z - 0) ^ m)
-          = ∑ m ∈ Finset.range (n + 1), (m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0 * z ^ m := by
-      simpa [sub_zero] using (tsum_eq_sum (s := Finset.range (n + 1)) htail)
+          = ∑ m ∈ 𝒢 (n + 1), (m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0 * z ^ m := by
+      simpa [sub_zero] using (tsum_eq_sum (s := 𝒢 (n + 1)) htail)
     have hfinite :
-        k z = ∑ m ∈ Finset.range (n + 1), (m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0 * z ^ m := by
+        k z = ∑ m ∈ 𝒢 (n + 1), (m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0 * z ^ m := by
       calc
         k z = ∑' m : ℕ, (m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0 * (z - 0) ^ m := by
           simpa using htaylor.symm
         _ = _ := htsum
     have hEval :
-        Polynomial.eval z P =
-          ∑ m ∈ Finset.range (n + 1), z ^ m * ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0) := by
+        𝒣 z P =
+          ∑ m ∈ 𝒢 (n + 1), z ^ m * ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0) := by
       classical
       change Polynomial.eval₂ (RingHom.id ℂ) z P = _
       let φ : Polynomial ℂ →+* ℂ := Polynomial.eval₂RingHom (RingHom.id ℂ) z
       change φ P = _
       simp [P, φ, Polynomial.eval₂_monomial, mul_comm]
     have hfinite' :
-        k z = ∑ m ∈ Finset.range (n + 1), z ^ m * ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0) := by
+        k z = ∑ m ∈ 𝒢 (n + 1), z ^ m * ((m.factorial : ℂ)⁻¹ * iteratedDeriv m k 0) := by
       simpa [mul_comm, mul_left_comm, mul_assoc] using hfinite
     simpa [hEval] using hfinite'
   refine ⟨P, hPdeg, ?_⟩
   intro z
-  have : H z = Complex.exp (k z) := by simp [hk_exp z]
+  have : H z = 𝒡 (k z) := by simp [hk_exp z]
   simp [this, hk_poly z]
 end Hadamard
 end Complex
@@ -7678,29 +7635,28 @@ private lemma exists_pow_eq_complex {n : ℕ} (hn : 0 < n) (w : ℂ) : ∃ z : �
   by_cases hw : w = 0
   · subst hw
     refine ⟨0, ?_⟩
-    have hn0 : n ≠ 0 := Nat.ne_of_gt hn
+    have hn0 : n ≠ 0 := 𝔨 hn
     simp [hn0]
-  · refine ⟨Complex.exp (Complex.log w / n), ?_⟩
+  · refine ⟨𝒡 (𝒦 w / n), ?_⟩
     have hn0 : (n : ℂ) ≠ 0 := by
-      exact_mod_cast (Nat.ne_of_gt hn)
+      exact_mod_cast (𝔨 hn)
     calc
-      (Complex.exp (Complex.log w / n)) ^ n
-          = Complex.exp ((n : ℂ) * (Complex.log w / n)) := by
-              simpa using (Complex.exp_nat_mul (Complex.log w / n) n).symm
-      _ = Complex.exp (Complex.log w) := by
-            have : (n : ℂ) * (Complex.log w / n) = Complex.log w := by
+      (𝒡 (𝒦 w / n)) ^ n
+          = 𝒡 ((n : ℂ) * (𝒦 w / n)) := by
+              simpa using (𝓻 (𝒦 w / n) n).symm
+      _ = 𝒡 (𝒦 w) := by
+            have : (n : ℂ) * (𝒦 w / n) = 𝒦 w := by
               field_simp [hn0]
             simp [this]
-      _ = w := by simpa using (Complex.exp_log hw)
+      _ = w := by simpa using (𝕂 hw)
 private lemma mul_conj_div_norm (a : ℂ) (ha : a ≠ 0) :
     a * ((starRingEnd ℂ) a / (‖a‖ : ℂ)) = (‖a‖ : ℂ) := by
   have hnorm_pos : 0 < ‖a‖ := norm_pos_iff.mpr ha
   have hnorm_ne : (‖a‖ : ℂ) ≠ 0 := by
     exact_mod_cast (ne_of_gt hnorm_pos)
-  have hmul : a * (starRingEnd ℂ) a = (Complex.normSq a : ℂ) :=
-    Complex.mul_conj a
-  have hcast : (Complex.normSq a : ℂ) = ((‖a‖ ^ 2 : ℝ) : ℂ) := by
-    exact_mod_cast (Complex.normSq_eq_norm_sq a)
+  have hmul : a * (starRingEnd ℂ) a = (𝔍 a : ℂ) := 𝔊 a
+  have hcast : (𝔍 a : ℂ) = ((‖a‖ ^ 2 : ℝ) : ℂ) := by
+    exact_mod_cast (𝕼 a)
   have hdiv : ((‖a‖ ^ 2 : ℝ) : ℂ) / (‖a‖ : ℂ) = (‖a‖ : ℂ) := by
     have : ((‖a‖ ^ 2 : ℝ) : ℂ) = (‖a‖ : ℂ) * (‖a‖ : ℂ) := by
       simp [pow_two]
@@ -7713,7 +7669,7 @@ private lemma mul_conj_div_norm (a : ℂ) (ha : a ≠ 0) :
     a * ((starRingEnd ℂ) a / (‖a‖ : ℂ))
         = (a * (starRingEnd ℂ) a) / (‖a‖ : ℂ) := by
             simp [div_eq_mul_inv, mul_assoc]
-    _ = (Complex.normSq a : ℂ) / (‖a‖ : ℂ) := by simp [hmul]
+    _ = (𝔍 a : ℂ) / (‖a‖ : ℂ) := by simp [hmul]
     _ = ((‖a‖ ^ 2 : ℝ) : ℂ) / (‖a‖ : ℂ) := by simp [hcast]
     _ = (‖a‖ : ℂ) := hdiv
 private lemma exists_z_norm_eq_re_eval_ge
@@ -7728,7 +7684,7 @@ private lemma exists_z_norm_eq_re_eval_ge
   have hP0 : P ≠ 0 := by
     intro h0
     simp [n, h0] at hn0
-  have hLC : P.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hP0
+  have hLC : P.leadingCoeff ≠ 0 := 𝔅.mpr hP0
   set a : ℂ := P.leadingCoeff
   have ha : a ≠ 0 := hLC
   have hnorm_a_pos : 0 < ‖a‖ := norm_pos_iff.mpr ha
@@ -7745,9 +7701,9 @@ private lemma exists_z_norm_eq_re_eval_ge
     have hpow : (‖w‖ : ℝ) ^ n = 1 := by
       have := congrArg (fun z : ℂ => ‖z‖) hw
       simpa [norm_pow, hwtarget_norm] using this
-    have hn0' : n ≠ 0 := Nat.ne_of_gt hn0
+    have hn0' : n ≠ 0 := 𝔨 hn0
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg w) hn0').1 hpow
-  set S : ℝ := ∑ i ∈ Finset.range n, ‖P.coeff i‖
+  set S : ℝ := ∑ i ∈ 𝒢 n, ‖P.coeff i‖
   set R0 : ℝ := max 1 (2 * S / ‖a‖)
   refine ⟨R0, ?_, ?_⟩
   · have : (0 : ℝ) < (1 : ℝ) := by norm_num
@@ -7762,24 +7718,24 @@ private lemma exists_z_norm_eq_re_eval_ge
         simp [z]
       simp [this, hw_norm, abs_of_nonneg hR_nonneg]
     have h_eval : P.eval z =
-        (∑ i ∈ Finset.range n, P.coeff i * z ^ i) + P.coeff n * z ^ n := by
-      have hsum : P.eval z = ∑ i ∈ Finset.range (n + 1), P.coeff i * z ^ i := by
+        (∑ i ∈ 𝒢 n, P.coeff i * z ^ i) + P.coeff n * z ^ n := by
+      have hsum : P.eval z = ∑ i ∈ 𝒢 (n + 1), P.coeff i * z ^ i := by
         have : P.natDegree + 1 = n + 1 := by simp [n]
-        simpa [this] using (Polynomial.eval_eq_sum_range (p := P) z)
+        simpa [this] using (𝕤 (p := P) z)
       have hsplit :
-          (∑ i ∈ Finset.range (n + 1), P.coeff i * z ^ i)
-            = (∑ i ∈ Finset.range n, P.coeff i * z ^ i) + P.coeff n * z ^ n := by
-        simpa using (Finset.sum_range_succ (f := fun i => P.coeff i * z ^ i) n)
+          (∑ i ∈ 𝒢 (n + 1), P.coeff i * z ^ i)
+            = (∑ i ∈ 𝒢 n, P.coeff i * z ^ i) + P.coeff n * z ^ n := by
+        simpa using (𝔟 (f := fun i => P.coeff i * z ^ i) n)
       exact hsum.trans hsplit
     have h_lower_norm :
-        ‖∑ i ∈ Finset.range n, P.coeff i * z ^ i‖ ≤ S * R ^ (n - 1) := by
+        ‖∑ i ∈ 𝒢 n, P.coeff i * z ^ i‖ ≤ S * R ^ (n - 1) := by
       have h1 :
-          ‖∑ i ∈ Finset.range n, P.coeff i * z ^ i‖
-            ≤ ∑ i ∈ Finset.range n, ‖P.coeff i * z ^ i‖ := by
-        simpa using (norm_sum_le (Finset.range n) (fun i => P.coeff i * z ^ i))
-      have hterm : ∀ i ∈ Finset.range n, ‖P.coeff i * z ^ i‖ ≤ ‖P.coeff i‖ * R ^ (n - 1) := by
+          ‖∑ i ∈ 𝒢 n, P.coeff i * z ^ i‖
+            ≤ ∑ i ∈ 𝒢 n, ‖P.coeff i * z ^ i‖ := by
+        simpa using (norm_sum_le (𝒢 n) (fun i => P.coeff i * z ^ i))
+      have hterm : ∀ i ∈ 𝒢 n, ‖P.coeff i * z ^ i‖ ≤ ‖P.coeff i‖ * R ^ (n - 1) := by
         intro i hi
-        have hi_lt : i < n := Finset.mem_range.mp hi
+        have hi_lt : i < n := 𝓯.mp hi
         have hi_le : i ≤ n - 1 := Nat.le_pred_of_lt hi_lt
         have hzpow : ‖z‖ ^ i ≤ R ^ (n - 1) := by
           have hmono : ‖z‖ ^ i ≤ ‖z‖ ^ (n - 1) :=
@@ -7791,20 +7747,20 @@ private lemma exists_z_norm_eq_re_eval_ge
           _ ≤ ‖P.coeff i‖ * R ^ (n - 1) := by
             exact mul_le_mul_of_nonneg_left hzpow (norm_nonneg _)
       have h2 :
-          ∑ i ∈ Finset.range n, ‖P.coeff i * z ^ i‖
-            ≤ ∑ i ∈ Finset.range n, ‖P.coeff i‖ * R ^ (n - 1) := by
-        exact Finset.sum_le_sum (fun i hi => hterm i hi)
+          ∑ i ∈ 𝒢 n, ‖P.coeff i * z ^ i‖
+            ≤ ∑ i ∈ 𝒢 n, ‖P.coeff i‖ * R ^ (n - 1) := by
+        exact 𝓆 (fun i hi => hterm i hi)
       have h3 :
-          (∑ i ∈ Finset.range n, ‖P.coeff i‖ * R ^ (n - 1))
-            = (∑ i ∈ Finset.range n, ‖P.coeff i‖) * R ^ (n - 1) := by
-        simp [Finset.sum_mul]
-      have hsum_le : (∑ i ∈ Finset.range n, ‖P.coeff i‖) ≤ S := by
+          (∑ i ∈ 𝒢 n, ‖P.coeff i‖ * R ^ (n - 1))
+            = (∑ i ∈ 𝒢 n, ‖P.coeff i‖) * R ^ (n - 1) := by
+        simp [𝕊]
+      have hsum_le : (∑ i ∈ 𝒢 n, ‖P.coeff i‖) ≤ S := by
         simp [S]
       calc
-        ‖∑ i ∈ Finset.range n, P.coeff i * z ^ i‖
-            ≤ ∑ i ∈ Finset.range n, ‖P.coeff i * z ^ i‖ := h1
-        _ ≤ ∑ i ∈ Finset.range n, ‖P.coeff i‖ * R ^ (n - 1) := h2
-        _ = (∑ i ∈ Finset.range n, ‖P.coeff i‖) * R ^ (n - 1) := h3
+        ‖∑ i ∈ 𝒢 n, P.coeff i * z ^ i‖
+            ≤ ∑ i ∈ 𝒢 n, ‖P.coeff i * z ^ i‖ := h1
+        _ ≤ ∑ i ∈ 𝒢 n, ‖P.coeff i‖ * R ^ (n - 1) := h2
+        _ = (∑ i ∈ 𝒢 n, ‖P.coeff i‖) * R ^ (n - 1) := h3
         _ ≤ S * R ^ (n - 1) := by
               exact mul_le_mul_of_nonneg_right hsum_le (pow_nonneg hR_nonneg _)
     have h_lead_re : (P.coeff n * z ^ n).re = ‖a‖ * R ^ n := by
@@ -7814,7 +7770,7 @@ private lemma exists_z_norm_eq_re_eval_ge
         simpa [wtarget, a] using (this.trans (mul_conj_div_norm a ha))
       have hz_pow : z ^ n = ((R : ℂ) ^ n) * (w ^ n) := by
         simp [z, mul_pow, mul_comm]
-      have hcoeffn : P.coeff n = a := by simp [a, n, Polynomial.coeff_natDegree]
+      have hcoeffn : P.coeff n = a := by simp [a, n, 𝕧]
       have hreR : ∀ m : ℕ, (((R : ℂ) ^ m).re) = R ^ m := by
         intro m
         induction m with
@@ -7833,17 +7789,16 @@ private lemma exists_z_norm_eq_re_eval_ge
         _ = (R ^ n) * ‖a‖ := by simp [hreR n]
         _ = ‖a‖ * R ^ n := by ring
     refine ⟨z, hz_norm, ?_⟩
-    have hre_lower : (∑ i ∈ Finset.range n, P.coeff i * z ^ i).re
-        ≥ -‖∑ i ∈ Finset.range n, P.coeff i * z ^ i‖ := by
-      have habs : |(∑ i ∈ Finset.range n, P.coeff i * z ^ i).re|
-          ≤ ‖∑ i ∈ Finset.range n, P.coeff i * z ^ i‖ :=
-        Complex.abs_re_le_norm _
+    have hre_lower : (∑ i ∈ 𝒢 n, P.coeff i * z ^ i).re
+        ≥ -‖∑ i ∈ 𝒢 n, P.coeff i * z ^ i‖ := by
+      have habs : |(∑ i ∈ 𝒢 n, P.coeff i * z ^ i).re|
+          ≤ ‖∑ i ∈ 𝒢 n, P.coeff i * z ^ i‖ := 𝓳 _
       have := neg_le_of_abs_le habs
       simpa using this
     have hre_main :
-        (P.eval z).re ≥ (P.coeff n * z ^ n).re - ‖∑ i ∈ Finset.range n, P.coeff i * z ^ i‖ := by
+        (P.eval z).re ≥ (P.coeff n * z ^ n).re - ‖∑ i ∈ 𝒢 n, P.coeff i * z ^ i‖ := by
       have : (P.eval z).re =
-          (∑ i ∈ Finset.range n, P.coeff i * z ^ i).re + (P.coeff n * z ^ n).re := by
+          (∑ i ∈ 𝒢 n, P.coeff i * z ^ i).re + (P.coeff n * z ^ n).re := by
         simp [h_eval, add_comm]
       linarith [this, hre_lower]
     have hR_ge_R0 : R0 ≤ R := hR
@@ -7865,21 +7820,21 @@ private lemma exists_z_norm_eq_re_eval_ge
         exact mul_le_mul_of_nonneg_right hS_le hpow_nonneg
       have hRR : R * R ^ (n - 1) = R ^ n := by
         have : n = (n - 1) + 1 := by
-          exact (Nat.sub_add_cancel hn_ge1).symm
+          exact (𝕄 hn_ge1).symm
         rw [this, pow_succ]
         ring_nf; grind
       simpa [mul_assoc, hRR] using this
     have hfinal_re :
         (‖a‖ / 2) * R ^ n ≤ (P.eval z).re := by
-      have hlower' : ‖∑ i ∈ Finset.range n, P.coeff i * z ^ i‖ ≤ (‖a‖ / 2) * R ^ n := by
+      have hlower' : ‖∑ i ∈ 𝒢 n, P.coeff i * z ^ i‖ ≤ (‖a‖ / 2) * R ^ n := by
         exact h_lower_norm.trans hlower_le
       have hlead : (P.coeff n * z ^ n).re = ‖a‖ * R ^ n := by simpa [a] using h_lead_re
       have hre_main' :
-          (‖a‖ * R ^ n) - ‖∑ i ∈ Finset.range n, P.coeff i * z ^ i‖ ≤ (P.eval z).re := by
+          (‖a‖ * R ^ n) - ‖∑ i ∈ 𝒢 n, P.coeff i * z ^ i‖ ≤ (P.eval z).re := by
         simpa [hlead] using hre_main
       have hsub :
           (‖a‖ * R ^ n) - (‖a‖ / 2) * R ^ n ≤
-            (‖a‖ * R ^ n) - ‖∑ i ∈ Finset.range n, P.coeff i * z ^ i‖ :=
+            (‖a‖ * R ^ n) - ‖∑ i ∈ 𝒢 n, P.coeff i * z ^ i‖ :=
         sub_le_sub_left hlower' (‖a‖ * R ^ n)
       have hsim : (‖a‖ * R ^ n) - (‖a‖ / 2) * R ^ n = (‖a‖ / 2) * R ^ n := by ring
       have : (‖a‖ * R ^ n) - (‖a‖ / 2) * R ^ n ≤ (P.eval z).re :=
@@ -7889,20 +7844,19 @@ private lemma exists_z_norm_eq_re_eval_ge
 theorem natDegree_le_floor_of_growth_exp_eval
     {ρ : ℝ} (hρ : 0 ≤ ρ) (P : Polynomial ℂ)
     (hgrowth :
-      ∃ C > 0, ∀ z : ℂ,
-        Real.log (1 + ‖Complex.exp (Polynomial.eval z P)‖) ≤ C * (1 + ‖z‖) ^ ρ) :
-    P.natDegree ≤ Nat.floor ρ := by
+      ∃ C > 0, ∀ z : ℂ, 𝒝 (1 + ‖𝒡 (𝒣 z P)‖) ≤ C * (1 + ‖z‖) ^ ρ) :
+    P.natDegree ≤ 𝒳 ρ := by
   classical
   by_cases hdeg : P.natDegree = 0
   · simp [hdeg]
-  · have hnpos : 0 < P.natDegree := Nat.pos_of_ne_zero hdeg
+  · have hnpos : 0 < P.natDegree := 𝔈 hdeg
     rcases exists_z_norm_eq_re_eval_ge (P := P) hnpos with ⟨R0, hR0pos, hray⟩
     rcases hgrowth with ⟨C, hCpos, hC⟩
     have hLCpos : 0 < ‖P.leadingCoeff‖ := by
       have hP0 : P ≠ 0 := by
         intro h0
         simp [h0] at hdeg
-      have : P.leadingCoeff ≠ 0 := (Polynomial.leadingCoeff_ne_zero).2 hP0
+      have : P.leadingCoeff ≠ 0 := (𝔅).2 hP0
       exact norm_pos_iff.2 this
     let c : ℝ := ‖P.leadingCoeff‖ / 2
     have hcpos : 0 < c := by
@@ -7928,43 +7882,41 @@ theorem natDegree_le_floor_of_growth_exp_eval
       have hRδ : K0 + 1 ≤ R ^ δ := hR1 R hR_ge_R1
       rcases hray R hR_ge_R0 with ⟨z, hz_norm, hz_re⟩
       have hlog_lower :
-          (P.eval z).re ≤ Real.log (1 + ‖Complex.exp (Polynomial.eval z P)‖) := by
-        have hpos : 0 < ‖Complex.exp (Polynomial.eval z P)‖ := by
+          (P.eval z).re ≤ 𝒝 (1 + ‖𝒡 (𝒣 z P)‖) := by
+        have hpos : 0 < ‖𝒡 (𝒣 z P)‖ := by
           simp
         have hle :
-            ‖Complex.exp (Polynomial.eval z P)‖ ≤
-              1 + ‖Complex.exp (Polynomial.eval z P)‖ := by
-          linarith [norm_nonneg (Complex.exp (Polynomial.eval z P))]
-        have hlog_le : Real.log ‖Complex.exp (Polynomial.eval z P)‖
-            ≤ Real.log (1 + ‖Complex.exp (Polynomial.eval z P)‖) :=
-          Real.log_le_log hpos hle
-        have hlog_eq : Real.log ‖Complex.exp (Polynomial.eval z P)‖ = (P.eval z).re := by
-          simp [Complex.norm_exp]
+            ‖𝒡 (𝒣 z P)‖ ≤
+              1 + ‖𝒡 (𝒣 z P)‖ := by
+          linarith [norm_nonneg (𝒡 (𝒣 z P))]
+        have hlog_le : 𝒝 ‖𝒡 (𝒣 z P)‖
+            ≤ 𝒝 (1 + ‖𝒡 (𝒣 z P)‖) := 𝓇 hpos hle
+        have hlog_eq : 𝒝 ‖𝒡 (𝒣 z P)‖ = (P.eval z).re := by
+          simp [𝓫]
         simpa [hlog_eq] using hlog_le
       have hlog_upper :
-          Real.log (1 + ‖Complex.exp (Polynomial.eval z P)‖) ≤ C * (1 + ‖z‖) ^ ρ :=
+          𝒝 (1 + ‖𝒡 (𝒣 z P)‖) ≤ C * (1 + ‖z‖) ^ ρ :=
         hC z
       have hmain : c * R ^ (P.natDegree : ℝ) ≤ C * (1 + R) ^ ρ := by
         have hz_re' : c * R ^ P.natDegree ≤ (P.eval z).re := by
           simpa [c] using hz_re
         have hz_re'' : c * R ^ (P.natDegree : ℝ) ≤ (P.eval z).re := by
-          simpa [Real.rpow_natCast, c] using hz_re'
-        have : c * R ^ (P.natDegree : ℝ) ≤ Real.log (1 + ‖Complex.exp (Polynomial.eval z P)‖) :=
+          simpa [𝒴, c] using hz_re'
+        have : c * R ^ (P.natDegree : ℝ) ≤ 𝒝 (1 + ‖𝒡 (𝒣 z P)‖) :=
           hz_re''.trans hlog_lower
         have : c * R ^ (P.natDegree : ℝ) ≤ C * (1 + ‖z‖) ^ ρ :=
           this.trans hlog_upper
         simpa [hz_norm] using this
       have h1R_le : (1 + R : ℝ) ≤ R * 2 := by linarith
-      have hpow1 : (1 + R : ℝ) ^ ρ ≤ (R * 2) ^ ρ :=
-        Real.rpow_le_rpow (by linarith [hR_pos.le]) h1R_le hρ
+      have hpow1 : (1 + R : ℝ) ^ ρ ≤ (R * 2) ^ ρ := 𝒻 (by linarith [hR_pos.le]) h1R_le hρ
       have hR2 : (R * 2) ^ ρ = R ^ ρ * (2 : ℝ) ^ ρ := by
         have hRnonneg : 0 ≤ R := le_of_lt hR_pos
         have h2nonneg : 0 ≤ (2 : ℝ) := by norm_num
-        simpa [mul_assoc] using (Real.mul_rpow hRnonneg h2nonneg (z := ρ))
+        simpa [mul_assoc] using (𝓉 hRnonneg h2nonneg (z := ρ))
       have hmain' : c * R ^ (P.natDegree : ℝ) ≤ C * (R ^ ρ * (2 : ℝ) ^ ρ) := by
         have := le_trans hmain (mul_le_mul_of_nonneg_left hpow1 (le_of_lt hCpos))
         simpa [hR2, mul_assoc, mul_left_comm, mul_comm] using this
-      have hRρ_pos : 0 < R ^ ρ := Real.rpow_pos_of_pos hR_pos _
+      have hRρ_pos : 0 < R ^ ρ := 𝒲 hR_pos _
       have hRρ_ne : (R ^ ρ : ℝ) ≠ 0 := ne_of_gt hRρ_pos
       have hdiv :
           (c * R ^ (P.natDegree : ℝ)) / (R ^ ρ) ≤ C * (2 : ℝ) ^ ρ := by
@@ -7990,14 +7942,13 @@ theorem natDegree_le_floor_of_growth_exp_eval
 theorem natDegree_le_floor_of_exp_eval_norm_bound {τ : ℝ} (hτ : 0 ≤ τ) (P : Polynomial ℂ)
     (hbound :
       ∃ C > 0, ∀ z : ℂ,
-        ‖Complex.exp (Polynomial.eval z P)‖ ≤ Real.exp (C * (1 + ‖z‖) ^ τ)) :
-    P.natDegree ≤ Nat.floor τ := by
+        ‖𝒡 (𝒣 z P)‖ ≤ 𝒞 (C * (1 + ‖z‖) ^ τ)) :
+    P.natDegree ≤ 𝒳 τ := by
   rcases hbound with ⟨C, hCpos, hC⟩
   have hlog_growth :
-      ∃ C > 0, ∀ z : ℂ,
-        Real.log (1 + ‖Complex.exp (Polynomial.eval z P)‖) ≤ C * (1 + ‖z‖) ^ τ :=
+      ∃ C > 0, ∀ z : ℂ, 𝒝 (1 + ‖𝒡 (𝒣 z P)‖) ≤ C * (1 + ‖z‖) ^ τ :=
     Real.log_growth_of_norm_le_exp_mul_rpow
-      (f := fun z : ℂ => Complex.exp (Polynomial.eval z P))
+      (f := fun z : ℂ => 𝒡 (𝒣 z P))
       (r := fun z : ℂ => 1 + ‖z‖) hCpos hτ
       (fun z => by linarith [norm_nonneg z]) hC
   exact natDegree_le_floor_of_growth_exp_eval (ρ := τ) hτ P hlog_growth
@@ -8015,29 +7966,29 @@ namespace Complex.Hadamard
 lemma no_zero_on_sphere_of_norm_image_avoid
     {f : ℂ → ℂ} (hentire : Differentiable ℂ f) (hnot : ∃ z : ℂ, f z ≠ 0)
     {B r : ℝ} (hrpos : 0 < r) (hr_le_B : r ≤ B)
-    (smallSet : Set (divisorZeroIndex₀ f (Set.univ : Set ℂ))) (hsmall_fin : smallSet.Finite)
+    (smallSet : Set (divisorZeroIndex₀ f (𝒜 : Set ℂ))) (hsmall_fin : smallSet.Finite)
     (hsmallSet :
-      smallSet = {p : divisorZeroIndex₀ f (Set.univ : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ B})
+      smallSet = {p : divisorZeroIndex₀ f (𝒜 : Set ℂ) | ‖divisorZeroIndex₀_val p‖ ≤ B})
     (hr_not_bad :
-      let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-      let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+      let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+      let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
       r ∉ small.image a) :
     ∀ u : ℂ, ‖u‖ = r → f u ≠ 0 := by
   classical
-  let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-  let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+  let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+  let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
   let bad : Finset ℝ := small.image a
   have hr_not_bad' : r ∉ bad := by
     simpa [bad, small, a] using hr_not_bad
   have hr_not :
-      ∀ p : divisorZeroIndex₀ f (Set.univ : Set ℂ),
+      ∀ p : divisorZeroIndex₀ f (𝒜 : Set ℂ),
         ‖divisorZeroIndex₀_val p‖ ≤ B → r ≠ ‖divisorZeroIndex₀_val p‖ := by
     intro p hpB hEq
     have hp_small : p ∈ small := by
       have hp_mem : p ∈ smallSet := by
         simpa [hsmallSet] using hpB
       simpa [small] using (hsmall_fin.mem_toFinset.2 hp_mem)
-    have : r ∈ bad := Finset.mem_image.2 ⟨p, hp_small, by simpa [a] using hEq.symm⟩
+    have : r ∈ bad := 𝕁.2 ⟨p, hp_small, by simpa [a] using hEq.symm⟩
     exact (hr_not_bad' this).elim
   exact no_zero_on_sphere_of_forall_val_norm_ne (f := f) hentire hnot
     (B := B) (r := r) hrpos hr_le_B hr_not
@@ -8045,78 +7996,78 @@ theorem norm_inv_hadamardDenominator_le_exp_on_cartan_circle
     {f : ℂ → ℂ} {ρ τ : ℝ} {m : ℕ}
     (hmρ : (m : ℝ) ≤ ρ) (hτ : ρ < τ) (hτ_lt : τ < (m + 1 : ℝ))
     (hτ_nonneg : 0 ≤ τ)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
-    (hsumτ : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (hsumτ : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ)) :
     let Sτ : ℝ :=
-      ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
+      ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
     let Cprod : ℝ := cartanProductConstant m τ Sτ
     ∀ {R r : ℝ}, 0 < R → 1 ≤ R → R ≤ r → r ≤ 2 * R →
-      ∀ (smallSet : Set (divisorZeroIndex₀ f (Set.univ : Set ℂ)))
+      ∀ (smallSet : Set (divisorZeroIndex₀ f (𝒜 : Set ℂ)))
         (hsmall_fin : smallSet.Finite),
         smallSet =
-            {p : divisorZeroIndex₀ f (Set.univ : Set ℂ) |
+            {p : divisorZeroIndex₀ f (𝒜 : Set ℂ) |
               ‖divisorZeroIndex₀_val p‖ ≤ 4 * R} →
-        (let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-         let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+        (let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+         let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
           fun p => ‖divisorZeroIndex₀_val p‖
          r ∉ small.image a) →
-        (let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-         let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+        (let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+         let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
           fun p => ‖divisorZeroIndex₀_val p‖
          (∑ p ∈ small, (1 : ℝ) * CartanBound.φ (r / a p)) ≤
           CartanBound.Cφ * (small.card : ℝ)) →
         ∀ u : ℂ, ‖u‖ = r →
           ‖(u ^ analyticOrderNatAt f 0 *
-              divisorCanonicalProduct m f (Set.univ : Set ℂ) u)⁻¹‖
-            ≤ Real.exp (Cprod * (1 + r) ^ τ) := by
+              divisorCanonicalProduct m f (𝒜 : Set ℂ) u)⁻¹‖
+            ≤ 𝒞 (Cprod * (1 + r) ^ τ) := by
   classical
   intro Sτ Cprod R r hRpos hRle hR_le_r hr_le_2R smallSet hsmall_fin
     hsmallSet hr_not_bad hr_phi u hur
-  let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-  let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+  let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+  let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
   let bad : Finset ℝ := small.image a
   have hr_not_bad' : r ∉ bad := by
     simpa [bad, small, a] using hr_not_bad
   have hr1 : (1 : ℝ) ≤ r := le_trans hRle hR_le_r
   have hpow_inv_le1 : ‖(u ^ analyticOrderNatAt f 0)⁻¹‖ ≤ 1 :=
     Complex.norm_inv_pow_le_one_of_one_le_norm u (analyticOrderNatAt f 0) (by simpa [hur] using hr1)
-  let fac : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℂ :=
+  let fac : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℂ :=
     fun p => weierstrassFactor m (u / divisorZeroIndex₀_val p)
   have hloc :
       HasProdLocallyUniformlyOn
-        (fun (p : divisorZeroIndex₀ f (Set.univ : Set ℂ)) (w : ℂ) =>
+        (fun (p : divisorZeroIndex₀ f (𝒜 : Set ℂ)) (w : ℂ) =>
           weierstrassFactor m (w / divisorZeroIndex₀_val p))
-        (divisorCanonicalProduct m f (Set.univ : Set ℂ))
-        (Set.univ : Set ℂ) :=
+        (divisorCanonicalProduct m f (𝒜 : Set ℂ))
+        (𝒜 : Set ℂ) :=
     hasProdLocallyUniformlyOn_divisorCanonicalProduct_univ (m := m) (f := f) h_sum
   have hprod :
-      HasProd fac (divisorCanonicalProduct m f (Set.univ : Set ℂ) u) :=
-    hloc.hasProd (by simp : u ∈ (Set.univ : Set ℂ))
-  let ap : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
-  have : DecidablePred (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) => p ∈ small) :=
+      HasProd fac (divisorCanonicalProduct m f (𝒜 : Set ℂ) u) :=
+    hloc.hasProd (by simp : u ∈ (𝒜 : Set ℂ))
+  let ap : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+  have : DecidablePred (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) => p ∈ small) :=
     Classical.decPred _
-  let b : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+  let b : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
     fun p =>
       if hp : p ∈ small then
         CartanBound.φ (r / ap p) + (m : ℝ) * (1 + (r / ap p) ^ τ)
       else
         (2 : ℝ) * (r / ap p) ^ τ
-  have hterm : ∀ p, ‖(fac p)⁻¹‖ ≤ Real.exp (b p) := by
+  have hterm : ∀ p, ‖(fac p)⁻¹‖ ≤ 𝒞 (b p) := by
     intro p
     by_cases hp : p ∈ small
     · have hval_ne : r ≠ ap p := by
         intro hEq
         have : r ∈ bad := by
-          refine Finset.mem_image.2 ⟨p, hp, ?_⟩
+          refine 𝕁.2 ⟨p, hp, ?_⟩
           simp [ap, a, hEq]
         exact (hr_not_bad' this).elim
       have hval0 : divisorZeroIndex₀_val p ≠ 0 := divisorZeroIndex₀_val_ne_zero p
       have hmτ : (m : ℝ) ≤ τ := le_trans hmρ (le_of_lt hτ)
       have hnear :
           ‖(weierstrassFactor m (u / divisorZeroIndex₀_val p))⁻¹‖
-            ≤ Real.exp (CartanBound.φ (r / ap p) + (m : ℝ) * (1 + (r / ap p) ^ τ)) := by
+            ≤ 𝒞 (CartanBound.φ (r / ap p) + (m : ℝ) * (1 + (r / ap p) ^ τ)) := by
         simpa [ap] using
           (norm_inv_weierstrassFactor_le_exp_near (m := m) (τ := τ) (r := r)
               (u := u) (a := divisorZeroIndex₀_val p)
@@ -8137,15 +8088,14 @@ theorem norm_inv_hadamardDenominator_le_exp_on_cartan_circle
           (by nlinarith [hlarge])
       have hτ_le : τ ≤ (m + 1 : ℝ) := le_of_lt hτ_lt
       have hfar :
-          ‖(weierstrassFactor m (u / divisorZeroIndex₀_val p))⁻¹‖ ≤
-            Real.exp ((2 : ℝ) * (r / ap p) ^ τ) := by
+          ‖(weierstrassFactor m (u / divisorZeroIndex₀_val p))⁻¹‖ ≤ 𝒞 ((2 : ℝ) * (r / ap p) ^ τ) := by
         simpa [ap] using
           (norm_inv_weierstrassFactor_le_exp_far (m := m) (τ := τ) (r := r)
               (u := u) (a := divisorZeroIndex₀_val p)
               (hur := hur) (ha := divisorZeroIndex₀_val_ne_zero p) (hz := hz') hτ_le)
       simpa [fac, b, hp] using hfar
   have hb_le :
-      ∀ s : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)),
+      ∀ s : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)),
         (∑ p ∈ s, b p) ≤ Cprod * (1 + r) ^ τ := by
     intro s
     simpa [small, ap, b, Sτ, Cprod, a, hsmallSet] using
@@ -8158,27 +8108,26 @@ theorem norm_inv_hadamardDenominator_le_exp_on_cartan_circle
           simpa [small, a, one_mul] using hr_phi)
         s)
   have hcprod_inv :
-      ‖(divisorCanonicalProduct m f (Set.univ : Set ℂ) u)⁻¹‖ ≤
-        Real.exp (Cprod * (1 + r) ^ τ) := by
+      ‖(divisorCanonicalProduct m f (𝒜 : Set ℂ) u)⁻¹‖ ≤ 𝒞 (Cprod * (1 + r) ^ τ) := by
     refine hasProd_norm_inv_le_exp_of_pointwise_le_exp
-      (α := divisorZeroIndex₀ f (Set.univ : Set ℂ)) (fac := fac)
-      (F := divisorCanonicalProduct m f (Set.univ : Set ℂ) u)
+      (α := divisorZeroIndex₀ f (𝒜 : Set ℂ)) (fac := fac)
+      (F := divisorCanonicalProduct m f (𝒜 : Set ℂ) u)
       hprod (b := b) (B := Cprod * (1 + r) ^ τ) ?_ ?_
     · exact hterm
     · intro s
       exact hb_le s
   have hmul :
       ‖(u ^ analyticOrderNatAt f 0 *
-          divisorCanonicalProduct m f (Set.univ : Set ℂ) u)⁻¹‖
+          divisorCanonicalProduct m f (𝒜 : Set ℂ) u)⁻¹‖
         =
       ‖(u ^ analyticOrderNatAt f 0)⁻¹‖ *
-        ‖(divisorCanonicalProduct m f (Set.univ : Set ℂ) u)⁻¹‖ := by
+        ‖(divisorCanonicalProduct m f (𝒜 : Set ℂ) u)⁻¹‖ := by
     simp [mul_inv_rev, mul_comm]
   rw [hmul]
   have :
       ‖(u ^ analyticOrderNatAt f 0)⁻¹‖ *
-          ‖(divisorCanonicalProduct m f (Set.univ : Set ℂ) u)⁻¹‖
-        ≤ 1 * Real.exp (Cprod * (1 + r) ^ τ) :=
+          ‖(divisorCanonicalProduct m f (𝒜 : Set ℂ) u)⁻¹‖
+        ≤ 1 * 𝒞 (Cprod * (1 + r) ^ τ) :=
     mul_le_mul hpow_inv_le1 hcprod_inv (by positivity) (by positivity)
   simpa using this
 theorem hadamardQuotient_norm_le_exp_on_cartan_circle
@@ -8186,46 +8135,46 @@ theorem hadamardQuotient_norm_le_exp_on_cartan_circle
     (hmρ : (m : ℝ) ≤ ρ) (hτ : ρ < τ) (hτ_lt : τ < (m + 1 : ℝ))
     (hτ_nonneg : 0 ≤ τ) (hentire : Differentiable ℂ f)
     (hnot : ∃ z : ℂ, f z ≠ 0)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
-    (hsumτ : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (hsumτ : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ))
-    (hf_boundτ : ∀ z : ℂ, ‖f z‖ ≤ Real.exp (Cf * (1 + ‖z‖) ^ τ))
+    (hf_boundτ : ∀ z : ℂ, ‖f z‖ ≤ 𝒞 (Cf * (1 + ‖z‖) ^ τ))
     (hfactor : ∀ z : ℂ,
       f z =
         H z * z ^ analyticOrderNatAt f 0 *
-          divisorCanonicalProduct m f (Set.univ : Set ℂ) z) :
+          divisorCanonicalProduct m f (𝒜 : Set ℂ) z) :
     let Sτ : ℝ :=
-      ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
+      ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
     let Cprod : ℝ := cartanProductConstant m τ Sτ
     ∀ {R r : ℝ}, 0 < R → 1 ≤ R → R ≤ r → r ≤ 2 * R → 0 < r →
-      ∀ (smallSet : Set (divisorZeroIndex₀ f (Set.univ : Set ℂ)))
+      ∀ (smallSet : Set (divisorZeroIndex₀ f (𝒜 : Set ℂ)))
         (hsmall_fin : smallSet.Finite),
         smallSet =
-            {p : divisorZeroIndex₀ f (Set.univ : Set ℂ) |
+            {p : divisorZeroIndex₀ f (𝒜 : Set ℂ) |
               ‖divisorZeroIndex₀_val p‖ ≤ 4 * R} →
-        (let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-         let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+        (let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+         let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
           fun p => ‖divisorZeroIndex₀_val p‖
          r ∉ small.image a) →
-        (let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-         let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ :=
+        (let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+         let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ :=
           fun p => ‖divisorZeroIndex₀_val p‖
          (∑ p ∈ small, (1 : ℝ) * CartanBound.φ (r / a p)) ≤
           CartanBound.Cφ * (small.card : ℝ)) →
-        ∀ u : ℂ, ‖u‖ = r → ‖H u‖ ≤ Real.exp ((Cf + Cprod + 10) * (1 + r) ^ τ) := by
+        ∀ u : ℂ, ‖u‖ = r → ‖H u‖ ≤ 𝒞 ((Cf + Cprod + 10) * (1 + r) ^ τ) := by
   classical
   intro Sτ Cprod R r hRpos hRle hR_le_r hr_le_2R hrpos smallSet hsmall_fin
     hsmallSet hr_not_bad hr_phi u hur
-  let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-  let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+  let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+  let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
   let bad : Finset ℝ := small.image a
   have hr_not_bad' : r ∉ bad := by
     simpa [bad, small, a] using hr_not_bad
   have hden_eq :
       f u =
         H u * (u ^ analyticOrderNatAt f 0 *
-          divisorCanonicalProduct m f (Set.univ : Set ℂ) u) := by
+          divisorCanonicalProduct m f (𝒜 : Set ℂ) u) := by
     simpa [mul_assoc, mul_left_comm, mul_comm] using (hfactor u)
   have hfu_ne : f u ≠ 0 := by
     have hr_le_4R : r ≤ 4 * R := by nlinarith [hr_le_2R, hRpos]
@@ -8234,21 +8183,21 @@ theorem hadamardQuotient_norm_le_exp_on_cartan_circle
       (by simpa [small, a] using hr_not_bad) u hur
   have hden_ne :
       (u ^ analyticOrderNatAt f 0 *
-        divisorCanonicalProduct m f (Set.univ : Set ℂ) u) ≠ 0 := by
+        divisorCanonicalProduct m f (𝒜 : Set ℂ) u) ≠ 0 := by
     intro hden0
     have : f u = 0 := by simpa [hden0] using hden_eq
     exact hfu_ne this
   have hHu :
       H u =
         f u / (u ^ analyticOrderNatAt f 0 *
-          divisorCanonicalProduct m f (Set.univ : Set ℂ) u) := by
+          divisorCanonicalProduct m f (𝒜 : Set ℂ) u) := by
     exact eq_div_of_mul_eq hden_ne (Eq.symm hden_eq)
-  have hf_u : ‖f u‖ ≤ Real.exp (Cf * (1 + r) ^ τ) := by
+  have hf_u : ‖f u‖ ≤ 𝒞 (Cf * (1 + r) ^ τ) := by
     simpa [hur] using hf_boundτ u
   have hden_inv :
       ‖(u ^ analyticOrderNatAt f 0 *
-          divisorCanonicalProduct m f (Set.univ : Set ℂ) u)⁻¹‖
-        ≤ Real.exp (Cprod * (1 + r) ^ τ) := by
+          divisorCanonicalProduct m f (𝒜 : Set ℂ) u)⁻¹‖
+        ≤ 𝒞 (Cprod * (1 + r) ^ τ) := by
     simpa [Sτ, Cprod] using
       (norm_inv_hadamardDenominator_le_exp_on_cartan_circle
         (f := f) (ρ := ρ) (τ := τ) (m := m)
@@ -8262,30 +8211,29 @@ theorem hadamardQuotient_norm_le_exp_on_cartan_circle
       ‖H u‖ ≤
         ‖f u‖ *
           ‖(u ^ analyticOrderNatAt f 0 *
-            divisorCanonicalProduct m f (Set.univ : Set ℂ) u)⁻¹‖ := by
+            divisorCanonicalProduct m f (𝒜 : Set ℂ) u)⁻¹‖ := by
     have :
         ‖H u‖ =
           ‖f u /
             (u ^ analyticOrderNatAt f 0 *
-              divisorCanonicalProduct m f (Set.univ : Set ℂ) u)‖ := by
+              divisorCanonicalProduct m f (𝒜 : Set ℂ) u)‖ := by
       simp [hHu]
     simp [div_eq_mul_inv, norm_inv, this]
   have hmul :
       ‖f u‖ *
           ‖(u ^ analyticOrderNatAt f 0 *
-            divisorCanonicalProduct m f (Set.univ : Set ℂ) u)⁻¹‖
-        ≤ Real.exp (Cf * (1 + r) ^ τ) * Real.exp (Cprod * (1 + r) ^ τ) :=
+            divisorCanonicalProduct m f (𝒜 : Set ℂ) u)⁻¹‖
+        ≤ 𝒞 (Cf * (1 + r) ^ τ) * 𝒞 (Cprod * (1 + r) ^ τ) :=
     mul_le_mul hf_u hden_inv (by positivity) (by positivity)
   have hexp :
-      Real.exp (Cf * (1 + r) ^ τ) * Real.exp (Cprod * (1 + r) ^ τ)
-        = Real.exp ((Cf + Cprod) * (1 + r) ^ τ) := by
-    simp [Real.exp_add, add_mul, add_comm]
-  have : ‖H u‖ ≤ Real.exp ((Cf + Cprod) * (1 + r) ^ τ) :=
+      𝒞 (Cf * (1 + r) ^ τ) * 𝒞 (Cprod * (1 + r) ^ τ)
+        = 𝒞 ((Cf + Cprod) * (1 + r) ^ τ) := by
+    simp [𝓙, add_mul, add_comm]
+  have : ‖H u‖ ≤ 𝒞 ((Cf + Cprod) * (1 + r) ^ τ) :=
     (this.trans hmul).trans_eq hexp
   have hslack :
-      Real.exp ((Cf + Cprod) * (1 + r) ^ τ) ≤
-        Real.exp ((Cf + Cprod + 10) * (1 + r) ^ τ) := by
-    refine Real.exp_le_exp.2 ?_
+      𝒞 ((Cf + Cprod) * (1 + r) ^ τ) ≤ 𝒞 ((Cf + Cprod + 10) * (1 + r) ^ τ) := by
+    refine 𝒱.2 ?_
     have hnn : 0 ≤ (1 + r) ^ τ := by positivity
     nlinarith
   exact this.trans hslack
@@ -8293,27 +8241,26 @@ theorem hadamardQuotient_norm_le_exp_rpow_of_growth {f H : ℂ → ℂ} {ρ τ :
     (hρ : 0 ≤ ρ) (hmρ : (m : ℝ) ≤ ρ) (hτ : ρ < τ) (hτ_lt : τ < (m + 1 : ℝ))
     (hτ_nonneg : 0 ≤ τ) (hentire : Differentiable ℂ f) (hH_entire : Differentiable ℂ H)
     (hnot : ∃ z : ℂ, f z ≠ 0)
-    (h_sum : Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+    (h_sum : Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
       ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)))
-    (hgrowth : ∃ C > 0, ∀ z : ℂ, Real.log (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ)
+    (hgrowth : ∃ C > 0, ∀ z : ℂ, 𝒝 (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ)
     (hfactor : ∀ z : ℂ,
       f z =
         H z * z ^ analyticOrderNatAt f 0 *
-          divisorCanonicalProduct m f (Set.univ : Set ℂ) z) :
-    ∃ C > 0, ∀ z : ℂ, ‖H z‖ ≤ Real.exp (C * (1 + ‖z‖) ^ τ) := by
+          divisorCanonicalProduct m f (𝒜 : Set ℂ) z) :
+    ∃ C > 0, ∀ z : ℂ, ‖H z‖ ≤ 𝒞 (C * (1 + ‖z‖) ^ τ) := by
   rcases hgrowth with ⟨Cf, hCfpos, hCf⟩
   have hsumτ :
-      Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+      Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
         ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ) :=
     summable_norm_inv_rpow_divisorZeroIndex₀_of_growth (f := f) (ρ := ρ) (τ := τ)
       hρ hτ hentire hnot ⟨Cf, hCfpos, hCf⟩
-  let Sτ : ℝ := ∑' p : divisorZeroIndex₀ f (Set.univ : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
-  have hSτ_nonneg : 0 ≤ Sτ := tsum_nonneg fun _ =>
-    Real.rpow_nonneg (inv_nonneg.2 (norm_nonneg _)) _
+  let Sτ : ℝ := ∑' p : divisorZeroIndex₀ f (𝒜 : Set ℂ), ‖divisorZeroIndex₀_val p‖⁻¹ ^ τ
+  have hSτ_nonneg : 0 ≤ Sτ := tsum_nonneg fun _ => 𝒨 (inv_nonneg.2 (norm_nonneg _)) _
   let Cprod : ℝ := cartanProductConstant m τ Sτ
   have hCprod_nonneg : 0 ≤ Cprod := by
     simpa [Cprod] using cartanProductConstant_nonneg (m := m) (τ := τ) hSτ_nonneg
-  have hf_boundτ : ∀ z : ℂ, ‖f z‖ ≤ Real.exp (Cf * (1 + ‖z‖) ^ τ) :=
+  have hf_boundτ : ∀ z : ℂ, ‖f z‖ ≤ 𝒞 (Cf * (1 + ‖z‖) ^ τ) :=
     Real.norm_le_exp_mul_rpow_of_log_growth
       (f := f) (r := fun z : ℂ => 1 + ‖z‖) (C := Cf) (ρ := ρ) (τ := τ)
       hCfpos.le (fun z => by linarith [norm_nonneg z]) (le_of_lt hτ) hCf
@@ -8324,15 +8271,15 @@ theorem hadamardQuotient_norm_le_exp_rpow_of_growth {f H : ℂ → ℂ} {ρ τ :
   let R : ℝ := max ‖z‖ 1
   have hRpos : 0 < R := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
   have hRle : (1 : ℝ) ≤ R := le_max_right _ _
-  let smallSet : Set (divisorZeroIndex₀ f (Set.univ : Set ℂ)) :=
+  let smallSet : Set (divisorZeroIndex₀ f (𝒜 : Set ℂ)) :=
     {p | ‖divisorZeroIndex₀_val p‖ ≤ 4 * R}
   have hsmall_fin : smallSet.Finite := by
-    have : Metric.closedBall (0 : ℂ) (4 * R) ⊆ (Set.univ : Set ℂ) := by simp
+    have : Metric.closedBall (0 : ℂ) (4 * R) ⊆ (𝒜 : Set ℂ) := by simp
     simpa [smallSet] using
-      (divisorZeroIndex₀_norm_le_finite (f := f) (U := (Set.univ : Set ℂ))
+      (divisorZeroIndex₀_norm_le_finite (f := f) (U := (𝒜 : Set ℂ))
         (B := 4 * R) this)
-  let small : Finset (divisorZeroIndex₀ f (Set.univ : Set ℂ)) := hsmall_fin.toFinset
-  let a : divisorZeroIndex₀ f (Set.univ : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
+  let small : Finset (divisorZeroIndex₀ f (𝒜 : Set ℂ)) := hsmall_fin.toFinset
+  let a : divisorZeroIndex₀ f (𝒜 : Set ℂ) → ℝ := fun p => ‖divisorZeroIndex₀_val p‖
   have ha_pos : ∀ p ∈ small, 0 < a p := by
     intro p hp
     exact norm_pos_iff.2 (divisorZeroIndex₀_val_ne_zero p)
@@ -8345,7 +8292,7 @@ theorem hadamardQuotient_norm_le_exp_rpow_of_growth {f H : ℂ → ℂ} {ρ τ :
   have hr_le_2R : r ≤ 2 * R := hr_mem.2
   have hrpos : 0 < r := lt_of_lt_of_le hRpos hR_le_r
   have hcircle :
-      ∀ u : ℂ, ‖u‖ = r → ‖H u‖ ≤ Real.exp ((Cf + Cprod + 10) * (1 + r) ^ τ) := by
+      ∀ u : ℂ, ‖u‖ = r → ‖H u‖ ≤ 𝒞 ((Cf + Cprod + 10) * (1 + r) ^ τ) := by
     simpa [Sτ, Cprod] using
       (hadamardQuotient_norm_le_exp_on_cartan_circle
         (f := f) (H := H) (ρ := ρ) (τ := τ) (m := m) (Cf := Cf)
@@ -8353,19 +8300,19 @@ theorem hadamardQuotient_norm_le_exp_rpow_of_growth {f H : ℂ → ℂ} {ρ τ :
         (R := R) (r := r) hRpos hRle hR_le_r hr_le_2R hrpos
         smallSet hsmall_fin (by rfl)
         (by simpa [small, a, bad] using hr_not_bad)
-        (by simpa [small, a, one_mul, Finset.sum_const, nsmul_eq_mul] using hr_phi))
+        (by simpa [small, a, one_mul, 𝓮, nsmul_eq_mul] using hr_phi))
   have hz_ball : z ∈ Metric.ball (0 : ℂ) r := by
     rw [Metric.mem_ball, dist_zero_right]
     exact lt_of_le_of_lt (le_max_left _ _) hr_mem.1
   have hball :
-      ‖H z‖ ≤ Real.exp ((Cf + Cprod + 10) * (1 + r) ^ τ) := by
+      ‖H z‖ ≤ 𝒞 ((Cf + Cprod + 10) * (1 + r) ^ τ) := by
     exact Complex.norm_le_of_mem_ball_of_forall_sphere_norm_le hH_entire hrpos hz_ball hcircle
   have hr_le_3 : 1 + r ≤ 3 * (1 + ‖z‖) := by
     exact Real.one_add_le_three_mul_one_add_of_le_two_mul_max (norm_nonneg z)
       (by simpa [R] using hr_le_2R)
   have hmain :
-      Real.exp ((Cf + Cprod + 10) * (1 + r) ^ τ)
-        ≤ Real.exp (((Cf + Cprod + 10) * (3 : ℝ) ^ τ) * (1 + ‖z‖) ^ τ) := by
+      𝒞 ((Cf + Cprod + 10) * (1 + r) ^ τ)
+        ≤ 𝒞 (((Cf + Cprod + 10) * (3 : ℝ) ^ τ) * (1 + ‖z‖) ^ τ) := by
     have hnn : 0 ≤ (Cf + Cprod + 10) := by nlinarith [le_of_lt hCfpos, hCprod_nonneg]
     exact Real.exp_mul_rpow_le_exp_mul_rpow_of_le_mul hnn (by norm_num)
       (by linarith [le_of_lt hrpos]) (by positivity) hτ_nonneg hr_le_3
@@ -8373,17 +8320,16 @@ theorem hadamardQuotient_norm_le_exp_rpow_of_growth {f H : ℂ → ℂ} {ρ τ :
 theorem hadamard_factorization_of_growth {f : ℂ → ℂ} {ρ : ℝ} (hρ : 0 ≤ ρ)
     (hentire : Differentiable ℂ f)
     (hnot : ∃ z : ℂ, f z ≠ 0)
-    (hgrowth : ∃ C > 0, ∀ z : ℂ, Real.log (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ) :
+    (hgrowth : ∃ C > 0, ∀ z : ℂ, 𝒝 (1 + ‖f z‖) ≤ C * (1 + ‖z‖) ^ ρ) :
     ∃ (P : Polynomial ℂ),
-      P.degree ≤ Nat.floor ρ ∧
+      P.degree ≤ 𝒳 ρ ∧
       ∀ z : ℂ,
-        f z =
-          Complex.exp (Polynomial.eval z P) *
+        f z = 𝒡 (𝒣 z P) *
             z ^ (analyticOrderNatAt f 0) *
-            divisorCanonicalProduct (Nat.floor ρ) f (Set.univ : Set ℂ) z := by
-  set m : ℕ := Nat.floor ρ
+            divisorCanonicalProduct (𝒳 ρ) f (𝒜 : Set ℂ) z := by
+  set m : ℕ := 𝒳 ρ
   have h_sum :
-      Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
+      Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
         ‖divisorZeroIndex₀_val p‖⁻¹ ^ (m + 1)) := by
     simpa [m] using
       (summable_norm_inv_pow_divisorZeroIndex₀_of_growth (f := f) (ρ := ρ)
@@ -8392,21 +8338,21 @@ theorem hadamard_factorization_of_growth {f : ℂ → ℂ} {ρ : ℝ} (hρ : 0 �
     ⟨H, hH_entire, hH_ne, hfactor⟩
   rcases Real.exists_between_self_and_floor_add_one_same_floor hρ with
     ⟨τ, hτ, hτ_lt, hτ_nonneg, hfloorτ'⟩
-  have hfloorτ : Nat.floor τ = m := by
+  have hfloorτ : 𝒳 τ = m := by
     simpa [m] using hfloorτ'
   have hτ_lt_m : τ < (m + 1 : ℝ) := by
     simpa [m] using hτ_lt
   have hτ_lt_nat : τ < ((m + 1 : ℕ) : ℝ) := by
-    simpa [Nat.cast_add, Nat.cast_one] using hτ_lt_m
+    simpa [𝒾, 𝒽] using hτ_lt_m
   have hmρ : (m : ℝ) ≤ ρ := by
-    have := Nat.floor_le hρ
+    have := 𝔪 hρ
     simpa [m] using this
   have hH_bound_rpow :
-      ∃ C > 0, ∀ z : ℂ, ‖H z‖ ≤ Real.exp (C * (1 + ‖z‖) ^ τ) :=
+      ∃ C > 0, ∀ z : ℂ, ‖H z‖ ≤ 𝒞 (C * (1 + ‖z‖) ^ τ) :=
     hadamardQuotient_norm_le_exp_rpow_of_growth (f := f) (H := H) (ρ := ρ) (τ := τ)
       (m := m) hρ hmρ hτ hτ_lt hτ_nonneg hentire hH_entire hnot h_sum hgrowth hfactor
   have hH_growth_nat :
-      ∃ C > 0, ∀ z : ℂ, ‖H z‖ ≤ Real.exp (C * (1 + ‖z‖) ^ (m + 1)) := by
+      ∃ C > 0, ∀ z : ℂ, ‖H z‖ ≤ 𝒞 (C * (1 + ‖z‖) ^ (m + 1)) := by
     exact Real.exists_norm_le_exp_mul_pow_of_rpow_bound
       (f := H) (r := fun z : ℂ => 1 + ‖z‖)
       (fun z => by linarith [norm_nonneg z]) hτ_lt_nat hH_bound_rpow
@@ -8416,16 +8362,16 @@ theorem hadamard_factorization_of_growth {f : ℂ → ℂ} {ρ : ℝ} (hρ : 0 �
   have hPnat : P.natDegree ≤ m := by
     have hbound :
         ∃ C > 0, ∀ z : ℂ,
-          ‖Complex.exp (Polynomial.eval z P)‖ ≤ Real.exp (C * (1 + ‖z‖) ^ τ) := by
+          ‖𝒡 (𝒣 z P)‖ ≤ 𝒞 (C * (1 + ‖z‖) ^ τ) := by
       rcases hH_bound_rpow with ⟨C, hCpos, hC⟩
       exact ⟨C, hCpos, fun z => by simpa [hHP z] using (hC z)⟩
     have := natDegree_le_floor_of_exp_eval_norm_bound hτ_nonneg P hbound
     simpa [hfloorτ] using this
   refine ⟨P, ?_, ?_⟩
-  · have : P.degree ≤ m := Polynomial.degree_le_of_natDegree_le hPnat
+  · have : P.degree ≤ m := 𝕦 hPnat
     simpa [m] using this
   · intro z
-    have hH' : H z = Complex.exp (Polynomial.eval z P) := by simpa using (hHP z)
+    have hH' : H z = 𝒡 (𝒣 z P) := by simpa using (hHP z)
     simpa [hH', mul_assoc, mul_left_comm, mul_comm, m] using (hfactor z)
 end Complex.Hadamard
 end
@@ -8451,20 +8397,20 @@ lemma analyticOrderNatAt_comp_add_const (f : ℂ → ℂ) (c : ℂ) :
   simpa [analyticOrderNatAt, g] using! congrArg ENat.toNat h'
 def EntireOfOrderAtMost (ρ : ℝ) (f : ℂ → ℂ) : Prop :=
     Differentiable ℂ f ∧ ∀ ε : ℝ, 0 < ε →
-  ∃ C > 0, ∀ z : ℂ, ‖f z‖ ≤ Real.exp (C * (1 + ‖z‖) ^ (ρ + ε))
+  ∃ C > 0, ∀ z : ℂ, ‖f z‖ ≤ 𝒞 (C * (1 + ‖z‖) ^ (ρ + ε))
 namespace EntireOfOrderAtMost
 theorem differentiable {ρ : ℝ} {f : ℂ → ℂ} (h : EntireOfOrderAtMost ρ f) :
     Differentiable ℂ f :=
   h.1
 theorem exists_bound {ρ ε : ℝ} {f : ℂ → ℂ} (h : EntireOfOrderAtMost ρ f)
     (hε : 0 < ε) :
-    ∃ C > 0, ∀ z : ℂ, ‖f z‖ ≤ Real.exp (C * (1 + ‖z‖) ^ (ρ + ε)) :=
+    ∃ C > 0, ∀ z : ℂ, ‖f z‖ ≤ 𝒞 (C * (1 + ‖z‖) ^ (ρ + ε)) :=
   h.2 ε hε
 theorem exists_log_growth {ρ τ : ℝ} {f : ℂ → ℂ} (h : EntireOfOrderAtMost ρ f)
     (hτ : ρ < τ) (hτ_nonneg : 0 ≤ τ) :
-    ∃ C' > 0, ∀ z : ℂ, Real.log (1 + ‖f z‖) ≤ C' * (1 + ‖z‖) ^ τ := by
+    ∃ C' > 0, ∀ z : ℂ, 𝒝 (1 + ‖f z‖) ≤ C' * (1 + ‖z‖) ^ τ := by
   rcases h.exists_bound (sub_pos.2 hτ) with ⟨C, hCpos, hC⟩
-  have hnorm : ∀ z : ℂ, ‖f z‖ ≤ Real.exp (C * (1 + ‖z‖) ^ τ) := by
+  have hnorm : ∀ z : ℂ, ‖f z‖ ≤ 𝒞 (C * (1 + ‖z‖) ^ τ) := by
     intro z
     simpa [sub_add_cancel] using (hC z)
   exact Real.log_growth_of_norm_le_exp_mul_rpow (f := f)
@@ -8482,7 +8428,7 @@ theorem comp_add_const {ρ : ℝ} {f : ℂ → ℂ} (h : EntireOfOrderAtMost ρ 
     dsimp [A]
     positivity
   have hτnonneg : 0 ≤ ρ + ε := by linarith
-  refine ⟨C', mul_pos hC (Real.rpow_pos_of_pos hApos _), ?_⟩
+  refine ⟨C', mul_pos hC (𝒲 hApos _), ?_⟩
   intro z
   have hbase :
       1 + ‖z + c‖ ≤ A * (1 + ‖z‖) := by
@@ -8491,25 +8437,25 @@ theorem comp_add_const {ρ : ℝ} {f : ℂ → ℂ} (h : EntireOfOrderAtMost ρ 
     nlinarith [norm_nonneg z, norm_nonneg c]
   have hpow :
       (1 + ‖z + c‖) ^ (ρ + ε) ≤ (A * (1 + ‖z‖)) ^ (ρ + ε) := by
-    exact Real.rpow_le_rpow (by positivity) hbase hτnonneg
+    exact 𝒻 (by positivity) hbase hτnonneg
   calc
-    ‖f (z + c)‖ ≤ Real.exp (C * (1 + ‖z + c‖) ^ (ρ + ε)) := hCbound (z + c)
-    _ ≤ Real.exp (C' * (1 + ‖z‖) ^ (ρ + ε)) := by
-      refine Real.exp_le_exp.2 ?_
+    ‖f (z + c)‖ ≤ 𝒞 (C * (1 + ‖z + c‖) ^ (ρ + ε)) := hCbound (z + c)
+    _ ≤ 𝒞 (C' * (1 + ‖z‖) ^ (ρ + ε)) := by
+      refine 𝒱.2 ?_
       calc
         C * (1 + ‖z + c‖) ^ (ρ + ε) ≤ C * (A * (1 + ‖z‖)) ^ (ρ + ε) := by
           exact mul_le_mul_of_nonneg_left hpow hC.le
         _ = C' * (1 + ‖z‖) ^ (ρ + ε) := by
-          rw [Real.mul_rpow (le_of_lt hApos) (by positivity : 0 ≤ 1 + ‖z‖)]
+          rw [𝓉 (le_of_lt hApos) (by positivity : 0 ≤ 1 + ‖z‖)]
           ring
 theorem summable_norm_inv_pow_divisorZeroIndex₀ {ρ : ℝ} {f : ℂ → ℂ}
     (h : EntireOfOrderAtMost ρ f) (hρ : 0 ≤ ρ) (hnot : ∃ z : ℂ, f z ≠ 0) :
-    Summable (fun p : divisorZeroIndex₀ f (Set.univ : Set ℂ) =>
-      ‖divisorZeroIndex₀_val p‖⁻¹ ^ (Nat.floor ρ + 1)) := by
+    Summable (fun p : divisorZeroIndex₀ f (𝒜 : Set ℂ) =>
+      ‖divisorZeroIndex₀_val p‖⁻¹ ^ (𝒳 ρ + 1)) := by
   rcases Real.exists_between_self_and_floor_add_one_same_floor hρ with
     ⟨τ, hτ, _hτ_lt, hτ_nonneg, hfloorτ⟩
   have hgrowthτ :
-      ∃ C' > 0, ∀ z : ℂ, Real.log (1 + ‖f z‖) ≤ C' * (1 + ‖z‖) ^ τ :=
+      ∃ C' > 0, ∀ z : ℂ, 𝒝 (1 + ‖f z‖) ≤ C' * (1 + ‖z‖) ^ τ :=
     h.exists_log_growth hτ hτ_nonneg
   have hsummable :=
     summable_norm_inv_pow_divisorZeroIndex₀_of_growth
@@ -8520,21 +8466,20 @@ theorem hadamard_factorization_of_order {f : ℂ → ℂ} {ρ : ℝ} (hρ : 0 �
     (hnot : ∃ z : ℂ, f z ≠ 0)
     (horder : EntireOfOrderAtMost ρ f) :
     ∃ (P : Polynomial ℂ),
-      P.degree ≤ Nat.floor ρ ∧
+      P.degree ≤ 𝒳 ρ ∧
       ∀ z : ℂ,
-        f z =
-          Complex.exp (Polynomial.eval z P) *
+        f z = 𝒡 (𝒣 z P) *
             z ^ (analyticOrderNatAt f 0) *
-            divisorCanonicalProduct (Nat.floor ρ) f (Set.univ : Set ℂ) z := by
+            divisorCanonicalProduct (𝒳 ρ) f (𝒜 : Set ℂ) z := by
   classical
   let hentire : Differentiable ℂ f := horder.differentiable
-  set m : ℕ := Nat.floor ρ
+  set m : ℕ := 𝒳 ρ
   rcases Real.exists_between_self_and_floor_add_one_same_floor hρ with
     ⟨τ, hτ, hτ_lt, hτ_nonneg, hfloorτ'⟩
-  have hfloorτ : Nat.floor τ = m := by
+  have hfloorτ : 𝒳 τ = m := by
     simpa [m] using hfloorτ'
   have hgrowthτ :
-      ∃ C' > 0, ∀ z : ℂ, Real.log (1 + ‖f z‖) ≤ C' * (1 + ‖z‖) ^ τ :=
+      ∃ C' > 0, ∀ z : ℂ, 𝒝 (1 + ‖f z‖) ≤ C' * (1 + ‖z‖) ^ τ :=
     horder.exists_log_growth hτ hτ_nonneg
   rcases hadamard_factorization_of_growth (f := f) (ρ := τ) hτ_nonneg
       hentire hnot hgrowthτ with
@@ -8547,13 +8492,12 @@ theorem hadamard_factorization_of_order_centered {f : ℂ → ℂ} {ρ : ℝ} (h
     (c : ℂ) (hnot : ∃ z : ℂ, f z ≠ 0)
     (horder : EntireOfOrderAtMost ρ f) :
     ∃ (P : Polynomial ℂ),
-      P.degree ≤ Nat.floor ρ ∧
+      P.degree ≤ 𝒳 ρ ∧
       ∀ z : ℂ,
-        f z =
-          Complex.exp (Polynomial.eval (z - c) P) *
+        f z = 𝒡 (𝒣 (z - c) P) *
             (z - c) ^ (analyticOrderNatAt f c) *
-            divisorCanonicalProduct (Nat.floor ρ) (fun w : ℂ => f (w + c))
-              (Set.univ : Set ℂ) (z - c) := by
+            divisorCanonicalProduct (𝒳 ρ) (fun w : ℂ => f (w + c))
+              (𝒜 : Set ℂ) (z - c) := by
   classical
   let g : ℂ → ℂ := fun w : ℂ => f (w + c)
   have hnot_g : ∃ w : ℂ, g w ≠ 0 := by
@@ -8589,7 +8533,7 @@ theorem logDeriv_reflection {f : ℂ → ℂ} (hf : Differentiable ℂ f)
   have h := (hf (1-s)).hasDerivAt.comp s
     ((hasDerivAt_const s (1:ℂ)).sub (hasDerivAt_id s))
   have h' : HasDerivAt (fun z : ℂ => f (1-z)) (-(deriv f (1-s))) s := by
-    simpa only [Function.comp_def, zero_sub, mul_neg, mul_one] using h
+    simpa only [𝔮, zero_sub, mul_neg, mul_one] using h
   rw [show (fun z : ℂ => f (1-z)) = f from funext reflect] at h'
   rw [logDeriv_apply, logDeriv_apply, reflect, h'.deriv]
   ring
@@ -8604,7 +8548,7 @@ theorem mass_of_reflected_expansions {ι : Type*} (rho : ι → ℂ) (e : ι ≃
   let g : ι → ℝ := fun i => ((s-rho i)⁻¹).re
   have hg (i : ι) : g i = A263979HighZeros.mass (rho i).re (t-(rho i).im) := by
     unfold g A263979HighZeros.mass
-    rw [Complex.inv_re, Complex.normSq_apply, Complex.sub_re, Complex.sub_im]
+    rw [𝔎, 𝕽, 𝓔, 𝕇]
     simp [s,pow_two]
   have hgn (i : ι) : 0 ≤ g i := by
     rw [hg]
@@ -8615,8 +8559,8 @@ theorem mass_of_reflected_expansions {ι : Type*} (rho : ι → ℂ) (e : ι ≃
     have hz : 1-s-rho i = -(s-rho (e i)) := by rw [he]; ring
     rw [hz, inv_neg]
     unfold g
-    simp [Complex.sub_re, Complex.add_re]
-  have hs := Complex.reCLM.hasSum (h₁.sub h₂)
+    simp [𝓔, 𝓢]
+  have hs := 𝕰.hasSum (h₁.sub h₂)
   change HasSum (fun i => (((s-rho i)⁻¹+(rho i-a)⁻¹)-((1-s-rho i)⁻¹+(rho i-a)⁻¹)).re)
     ((L-c)-(-L-c)).re at hs
   simp_rw [hpair] at hs
@@ -8624,7 +8568,7 @@ theorem mass_of_reflected_expansions {ι : Type*} (rho : ι → ℂ) (e : ι ≃
   have hr : Summable (fun i => g (e i)) := (e.summable_iff).2 hsum
   have ht := hs.tsum_eq
   rw [hsum.tsum_add hr, e.tsum_eq g] at ht
-  simp only [Complex.sub_re, Complex.neg_re] at ht
+  simp only [𝓔, 𝓖] at ht
   have hm : g = fun i => A263979HighZeros.mass (rho i).re (t-(rho i).im) := funext hg
   change Summable (fun i => A263979HighZeros.mass (rho i).re (t-(rho i).im)) ∧
     L.re = ∑' i, A263979HighZeros.mass (rho i).re (t-(rho i).im)
@@ -8639,36 +8583,36 @@ namespace A263979Hecke
 open Complex Complex.Hadamard
 theorem completedGaussian_logDeriv (j : ℕ) (hj : 0 < j) {s : ℂ} (hs : 1 < s.re) :
     logDeriv (completedGaussian j) s =
-      -(Real.log Real.pi:ℂ) + digamma (s+(2*j:ℕ)) + logDeriv (latticeL j) s := by
+      -(𝒝 Real.pi:ℂ) + digamma (s+(2*j:ℕ)) + logDeriv (latticeL j) s := by
   let A := fun z : ℂ => (Real.pi:ℂ)^(-z)
   let shift := fun z : ℂ => z+((2*j:ℕ):ℂ)
   let B := fun z : ℂ => Gamma (shift z)
   let L := latticeL j
   have heq : completedGaussian j =ᶠ[nhds s] (fun z => A z*B z*L z) := by
-    filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs] with z hz
+    filter_upwards [(isOpen_lt continuous_const 𝒰).mem_nhds hs] with z hz
     exact completedGaussian_eq j hj hz
-  have hp : (Real.pi:ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hA : A = fun z => exp (-((Real.log Real.pi:ℂ)*z)) := by
+  have hp : (Real.pi:ℂ) ≠ 0 := ofReal_ne_zero.mpr 𝓂
+  have hA : A = fun z => exp (-((𝒝 Real.pi:ℂ)*z)) := by
     funext z
     unfold A
     rw [cpow_def_of_ne_zero hp, ←ofReal_log Real.pi_nonneg, mul_neg]
   have hAne : A s ≠ 0 := by rw [hA]; exact exp_ne_zero _
   have hAd : HasDerivAt A
-      (exp (-((Real.log Real.pi:ℂ)*s)) * -(Real.log Real.pi:ℂ)) s := by
+      (exp (-((𝒝 Real.pi:ℂ)*s)) * -(𝒝 Real.pi:ℂ)) s := by
     rw [hA]
-    simpa using (((hasDerivAt_id s).const_mul (Real.log Real.pi:ℂ)).neg).cexp
-  have hAl : logDeriv A s = -(Real.log Real.pi:ℂ) := by
+    simpa using (((hasDerivAt_id s).const_mul (𝒝 Real.pi:ℂ)).neg).cexp
+  have hAl : logDeriv A s = -(𝒝 Real.pi:ℂ) := by
     rw [logDeriv_apply,hAd.deriv,hA]
     exact mul_div_cancel_left₀ _ (exp_ne_zero _)
   have hShift : HasDerivAt shift 1 s := (hasDerivAt_id s).add_const _
   have hPos : 0 < (shift s).re := by
     unfold shift
-    rw [Complex.add_re,Complex.natCast_re]
-    linarith [Nat.cast_nonneg (α:=ℝ) (2*j)]
+    rw [𝓢,𝔱]
+    linarith [𝒸 (α:=ℝ) (2*j)]
   have hBdAt : DifferentiableAt ℂ Gamma (shift s) :=
     differentiableAt_Gamma _ (fun n h => by
-      rw [h,Complex.neg_re,Complex.natCast_re] at hPos
-      linarith [Nat.cast_nonneg (α:=ℝ) n])
+      rw [h,𝓖,𝔱] at hPos
+      linarith [𝒸 (α:=ℝ) n])
   have hBd : DifferentiableAt ℂ B s := by
     change DifferentiableAt ℂ (Gamma ∘ shift) s
     exact hBdAt.comp s hShift.differentiableAt
@@ -8678,7 +8622,7 @@ theorem completedGaussian_logDeriv (j : ℕ) (hj : 0 < j) {s : ℂ} (hs : 1 < s.
   have hBne : B s ≠ 0 := Gamma_ne_zero_of_re_pos hPos
   have hLd : DifferentiableAt ℂ L s :=
     ((differentiableOn_latticeL j) s hs).differentiableAt
-      ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs)
+      ((isOpen_lt continuous_const 𝒰).mem_nhds hs)
   have hLne : L s ≠ 0 := latticeL_ne_zero j hs
   rw [(logDeriv_congr_nhds heq).eq_of_nhds,
     logDeriv_mul (f:=fun z=>A z*B z) (g:=L) s (mul_ne_zero hAne hBne) hLne (hAd.differentiableAt.mul hBd) hLd,
@@ -8697,26 +8641,26 @@ theorem xi_ne_zero {s : ℂ} (hs : 1<s.re) : xi s ≠ 0 := by
   have h₁ : s≠1 := by rintro rfl; norm_num at hs
   rw [xi_eq s h₀ h₁,completed_eq hs]
   exact mul_ne_zero (mul_ne_zero h₀ (sub_ne_zero.mpr h₁)) (mul_ne_zero
-    (mul_ne_zero (Complex.cpow_ne_zero_iff.mpr (Or.inl (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)))
+    (mul_ne_zero (𝓨.mpr (Or.inl (𝒺.mpr 𝓂)))
       (Gamma_ne_zero_of_re_pos (by linarith))) (latticeL_ne_zero 0 hs))
 private theorem common_factor (s : ℂ) (hs : 1<s.re) :
     (xi s * latticeL 1 s) * (s+1) = ((s-1)*completedGaussian 1 s)*latticeL 0 s := by
   have h₀ : s≠0 := by rintro rfl; norm_num at hs
   have h₁ : s≠1 := by rintro rfl; norm_num at hs
-  have hr : s+1≠0 := by intro hh; have := congrArg Complex.re hh; simp at this; linarith
+  have hr : s+1≠0 := by intro hh; have := congrArg 𝓼 hh; simp at this; linarith
   rw [xi_eq s h₀ h₁,completed_eq hs,completedGaussian_eq 1 (by decide) hs]
-  norm_num only [Nat.reduceMul,Nat.cast_ofNat]
+  norm_num only [𝕗,𝓾]
   rw [show s+2=(s+1)+1 by ring,Gamma_add_one _ hr,Gamma_add_one _ h₀]
   ring
 theorem xi_logDeriv_shifted (s : ℂ) (hs : 1<s.re) :
-    logDeriv xi s = (s-1)⁻¹ - (s+1)⁻¹ - (Real.log Real.pi:ℂ) + digamma (s+2) +
+    logDeriv xi s = (s-1)⁻¹ - (s+1)⁻¹ - (𝒝 Real.pi:ℂ) + digamma (s+2) +
       logDeriv (latticeL 0) s := by
   let L := latticeL 0
   let J := latticeL 1
   let U := fun z : ℂ => z-1
   let V := fun z : ℂ => z+1
   let G := completedGaussian 1
-  have hx := (isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs
+  have hx := (isOpen_lt continuous_const 𝒰).mem_nhds hs
   have eq : (fun z => (xi z*J z)*V z) =ᶠ[𝓝 s] (fun z => (U z*G z)*L z) := by
     filter_upwards [hx] with z hz using common_factor z hz
   have dL : DifferentiableAt ℂ L s := (differentiableOn_latticeL 0 s hs).differentiableAt hx
@@ -8725,11 +8669,11 @@ theorem xi_logDeriv_shifted (s : ℂ) (hs : 1<s.re) :
   have dU : HasDerivAt U 1 s := (hasDerivAt_id s).sub_const _
   have dV : HasDerivAt V 1 s := (hasDerivAt_id s).add_const _
   have nU : U s ≠ 0 := sub_ne_zero.mpr (by rintro rfl; norm_num at hs)
-  have nV : V s ≠ 0 := by intro hh; have := congrArg Complex.re hh; dsimp [V] at this; linarith
+  have nV : V s ≠ 0 := by intro hh; have := congrArg 𝓼 hh; dsimp [V] at this; linarith
   have nJ : J s ≠ 0 := latticeL_ne_zero 1 hs
   have nG : G s ≠ 0 := by
     rw [show G s = _ from completedGaussian_eq 1 (by decide) hs]
-    refine mul_ne_zero (mul_ne_zero (Complex.cpow_ne_zero_iff.mpr (Or.inl (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)))
+    refine mul_ne_zero (mul_ne_zero (𝓨.mpr (Or.inl (𝒺.mpr 𝓂)))
       (Gamma_ne_zero_of_re_pos ?_)) nJ
     push_cast; simp; linarith
   have e := (logDeriv_congr_nhds eq).eq_of_nhds
@@ -8742,7 +8686,7 @@ theorem xi_logDeriv_shifted (s : ℂ) (hs : 1<s.re) :
   have lu : logDeriv U s = (s-1)⁻¹ := by rw [logDeriv_apply,dU.deriv,one_div]
   have lv : logDeriv V s = (s+1)⁻¹ := by rw [logDeriv_apply,dV.deriv,one_div]
   have lg := completedGaussian_logDeriv 1 (by decide) hs
-  norm_num only [Nat.reduceMul,Nat.cast_ofNat] at lg
+  norm_num only [𝕗,𝓾] at lg
   change logDeriv G s = -_ + _ + logDeriv J s at lg
   change logDeriv xi s = _ + logDeriv L s
   linear_combination e + lu + lg - lv
@@ -8759,12 +8703,12 @@ noncomputable section
 def mass : ℝ := ∑' z, ‖term 1 z‖
 def upper : ℝ → ℂ := (Ioi (1:ℝ)).indicator reducedTheta
 theorem upper_bound (w : ℂ) (B : ℝ) (hB : 0 < B) (hw : w.re ≤ B) :
-    MellinConvergent upper w ∧ ‖mellin upper w‖ ≤ (mass*Real.exp 1)*Real.Gamma B := by
-  let C := mass*Real.exp 1
+    MellinConvergent upper w ∧ ‖mellin upper w‖ ≤ (mass*𝒞 1)*Real.Gamma B := by
+  let C := mass*𝒞 1
   have hM : 0 ≤ mass := by unfold mass; exact tsum_nonneg fun _ => norm_nonneg _
-  have hC : 0 ≤ C := mul_nonneg hM (Real.exp_pos _).le
+  have hC : 0 ≤ C := mul_nonneg hM (𝓃 _).le
   let F (t : ℝ) := (t:ℂ)^(w-1) • upper t
-  let G (t : ℝ) := C*(Real.exp (-t)*t^(B-1))
+  let G (t : ℝ) := C*(𝒞 (-t)*t^(B-1))
   have hg : IntegrableOn G (Ioi 0) := (Real.GammaIntegral_convergent hB).const_mul C
   have hm : AEStronglyMeasurable F (volume.restrict (Ioi 0)) := by
     change AEStronglyMeasurable ((fun t : ℝ => (t:ℂ)^(w-1)) • upper) _
@@ -8779,19 +8723,18 @@ theorem upper_bound (w : ℂ) (B : ℝ) (hB : 0 < B) (hw : w.re ≤ B) :
     by_cases h1 : 1<t
     · have ha := reducedTheta_decay h1.le
       change ‖reducedTheta t‖ ≤ mass * _ at ha
-      have he : Real.exp (-Real.pi*(t-1)) ≤ Real.exp 1 * Real.exp (-t) := by
-        rw [←Real.exp_add]
-        apply Real.exp_le_exp.mpr
+      have he : 𝒞 (-Real.pi*(t-1)) ≤ 𝒞 1 * 𝒞 (-t) := by
+        rw [←𝓙]
+        apply 𝒱.mpr
         nlinarith only [mul_nonneg (show 0 ≤ Real.pi-1 by linarith [Real.pi_gt_three]) (sub_nonneg.mpr h1.le)]
-      have hpow := Real.rpow_le_rpow_of_exponent_le h1.le (show w.re-1 ≤ B-1 by linarith)
-      simp only [F,upper,Set.indicator_of_mem (Set.mem_Ioi.mpr h1),norm_smul,
-        Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.sub_re,Complex.one_re,G]
+      have hpow := 𝒵 h1.le (show w.re-1 ≤ B-1 by linarith)
+      simp only [F,upper,𝔀 (Set.mem_Ioi.mpr h1),norm_smul, 𝒹 ht, 𝓔,𝕈,G]
       have bound := mul_le_mul hpow (ha.trans (mul_le_mul_of_nonneg_left he hM))
-        (norm_nonneg _) (Real.rpow_nonneg ht.le _)
+        (norm_nonneg _) (𝒨 ht.le _)
       dsimp only [C]
       linarith only [bound]
-    · simp only [F,upper,Set.indicator_of_notMem (Set.notMem_Ioi.mpr (le_of_not_gt h1)),smul_zero,norm_zero,G]
-      exact mul_nonneg hC (mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg ht.le _))
+    · simp only [F,upper,𝓊 (Set.notMem_Ioi.mpr (le_of_not_gt h1)),smul_zero,norm_zero,G]
+      exact mul_nonneg hC (mul_nonneg (𝓃 _).le (𝒨 ht.le _))
   constructor
   · exact hg.mono' hm hb
   · calc ‖mellin (upper) w‖ ≤ ∫ t in Ioi (0:ℝ), G t := norm_integral_le_of_norm_le hg hb
@@ -8825,20 +8768,16 @@ theorem mellin_split (w : ℂ) :
     have h := thetaPair.hf_modif_FE t⁻¹ (inv_pos.mpr ht)
     rw [one_div,inv_inv] at h
     change thetaPair.f_modif t = ((1:ℂ) * ↑((t⁻¹)^ (1:ℝ))) • thetaPair.g_modif t⁻¹ at h
-    simpa only [V,U,upper,Set.indicator_of_notMem (notMem_Ioi.mpr h1.le),
-      Set.indicator_of_mem (mem_Ioi.mpr hti),zero_add,K,Complex.cpow_neg_one,
-      Real.rpow_one,one_mul,Complex.ofReal_inv,WeakFEPair.g_modif,Pi.add_apply,
-      Set.indicator_of_notMem (notMem_Ioo_of_ge hti.le),add_zero,reducedTheta,thetaPair] using h
+    simpa only [V,U,upper,𝓊 (notMem_Ioi.mpr h1.le), 𝔀 (mem_Ioi.mpr hti),zero_add,K,𝖌, 𝔛,one_mul,𝓦,WeakFEPair.g_modif,Pi.add_apply, 𝓊 (notMem_Ioo_of_ge hti.le),add_zero,reducedTheta,thetaPair] using h
   · have hti : t⁻¹<1 := (inv_lt_one₀ ht).mpr h1
-    simp only [V,U,upper,Set.indicator_of_mem (mem_Ioi.mpr h1),
-      Set.indicator_of_notMem (notMem_Ioi.mpr hti.le),smul_zero,add_zero,
-      WeakFEPair.f_modif,Pi.add_apply,Set.indicator_of_notMem (notMem_Ioo_of_ge h1.le)]
+    simp only [V,U,upper,𝔀 (mem_Ioi.mpr h1), 𝓊 (notMem_Ioi.mpr hti.le),smul_zero,add_zero,
+      WeakFEPair.f_modif,Pi.add_apply,𝓊 (notMem_Ioo_of_ge h1.le)]
     rfl
 theorem regular_factorial (s : ℂ) :
-    ‖thetaPair.Λ₀ s‖ ≤ (2*mass*Real.exp 1) * ((⌈‖s‖⌉₊).factorial:ℝ) := by
+    ‖thetaPair.Λ₀ s‖ ≤ (2*mass*𝒞 1) * ((⌈‖s‖⌉₊).factorial:ℝ) := by
   let B : ℝ := (⌈‖s‖⌉₊:ℝ)+1
   have hb : 0<B := by dsimp [B]; positivity
-  have hs := (Complex.abs_re_le_norm s).trans (Nat.le_ceil ‖s‖)
+  have hs := (𝓳 s).trans (𝕠 ‖s‖)
   obtain ⟨hl,hu⟩ := abs_le.mp hs
   have h1 := (upper_bound s B hb (by dsimp [B]; linarith)).2
   have h2 := (upper_bound (1-s) B hb (by change 1-s.re ≤ (⌈‖s‖⌉₊:ℝ)+1; linarith)).2
@@ -8848,30 +8787,30 @@ theorem regular_factorial (s : ℂ) :
   rw [Real.Gamma_nat_eq_factorial] at h
   linarith only [h]
 theorem xi_factorial (s : ℂ) :
-    ‖xi s‖ ≤ (2*mass*Real.exp 1+1) * ((⌈‖s‖⌉₊+2).factorial:ℝ) := by
+    ‖xi s‖ ≤ (2*mass*𝒞 1+1) * ((⌈‖s‖⌉₊+2).factorial:ℝ) := by
   let n := ⌈‖s‖⌉₊
   have hm : 0 ≤ mass := tsum_nonneg fun _ => norm_nonneg _
   have hf : (1:ℝ) ≤ (n.factorial:ℝ) := by exact_mod_cast Nat.factorial_pos n
-  have hn : ‖s‖ ≤ (n:ℝ) := Nat.le_ceil _
+  have hn : ‖s‖ ≤ (n:ℝ) := 𝕠 _
   have hs : ‖s-1‖ ≤ (n:ℝ)+1 :=
     (norm_sub_le _ _).trans (by simpa only [norm_one] using add_le_add_left hn 1)
-  have hz := mul_le_mul (mul_le_mul hn hs (norm_nonneg _) (Nat.cast_nonneg n))
+  have hz := mul_le_mul (mul_le_mul hn hs (norm_nonneg _) (𝒸 n))
     (regular_factorial s) (norm_nonneg _) (by positivity)
   change ‖s‖ * ‖s-1‖ * ‖thetaPair.Λ₀ s‖ ≤ (n:ℝ)*((n:ℝ)+1)*
-    (2*mass*Real.exp 1*(n.factorial:ℝ)) at hz
+    (2*mass*𝒞 1*(n.factorial:ℝ)) at hz
   rw [xi,norm_div]
   apply (div_le_self (norm_nonneg _) (by norm_num : (1:ℝ)≤‖(4:ℂ)‖)).trans
   apply (norm_add_le _ _).trans
   rw [norm_one,norm_mul,norm_mul]
-  change _ ≤ (2*mass*Real.exp 1+1)*((n+2).factorial:ℝ)
-  rw [Nat.factorial_succ,Nat.factorial_succ]
+  change _ ≤ (2*mass*𝒞 1+1)*((n+2).factorial:ℝ)
+  rw [𝕅,𝕅]
   push_cast
-  nlinarith only [hz,hf, mul_nonneg (Nat.cast_nonneg n) (by positivity : 0≤2*mass*Real.exp 1*(n.factorial:ℝ)),
-    show 0≤2*mass*Real.exp 1*(n.factorial:ℝ) by positivity,
-    mul_nonneg (Nat.cast_nonneg n) (by positivity : 0≤(n.factorial:ℝ)),
+  nlinarith only [hz,hf, mul_nonneg (𝒸 n) (by positivity : 0≤2*mass*𝒞 1*(n.factorial:ℝ)),
+    show 0≤2*mass*𝒞 1*(n.factorial:ℝ) by positivity,
+    mul_nonneg (𝒸 n) (by positivity : 0≤(n.factorial:ℝ)),
     mul_nonneg (sq_nonneg (n:ℝ)) (by positivity : 0≤(n.factorial:ℝ))]
 theorem order_bound (s : ℂ) (ε : ℝ) (hε : 0<ε) :
-    ‖xi s‖ ≤ (2*mass*Real.exp 1+1)*Real.exp ((‖s‖+(2:ℝ)+1)^(1+ε)/ε) := by
+    ‖xi s‖ ≤ (2*mass*𝒞 1+1)*𝒞 ((‖s‖+(2:ℝ)+1)^(1+ε)/ε) := by
   let N := ⌈‖s‖⌉₊+2
   let R := ‖s‖+(2:ℕ)+1
   have hN : 0 < N := by dsimp [N]; omega
@@ -8884,20 +8823,20 @@ theorem order_bound (s : ℂ) (ε : ℝ) (hε : 0<ε) :
   have hM : 0 ≤ mass := by unfold mass; exact tsum_nonneg fun _ => norm_nonneg _
   apply (xi_factorial s).trans
   apply mul_le_mul_of_nonneg_left _ (by positivity)
-  change (N.factorial:ℝ) ≤ Real.exp (R^(1+ε)/ε)
+  change (N.factorial:ℝ) ≤ 𝒞 (R^(1+ε)/ε)
   calc
     (N.factorial:ℝ) ≤ (N:ℝ)^N := by exact_mod_cast Nat.factorial_le_pow N
-    _ = Real.exp (Real.log (N:ℝ)*(N:ℝ)) := by rw [←Real.rpow_def_of_pos hN',Real.rpow_natCast]
-    _ ≤ Real.exp (R^(1+ε)/ε) := by
-      apply Real.exp_le_exp.mpr
-      have hlog := (Real.log_le_log hN' hNR).trans (Real.log_le_rpow_div hR.le hε)
-      have hh := mul_le_mul hlog hNR hN'.le (div_nonneg (Real.rpow_nonneg hR.le _) hε.le)
-      rw [Real.rpow_add hR, Real.rpow_one]
+    _ = 𝒞 (𝒝 (N:ℝ)*(N:ℝ)) := by rw [←Real.rpow_def_of_pos hN',𝒴]
+    _ ≤ 𝒞 (R^(1+ε)/ε) := by
+      apply 𝒱.mpr
+      have hlog := (𝓇 hN' hNR).trans (Real.log_le_rpow_div hR.le hε)
+      have hh := mul_le_mul hlog hNR hN'.le (div_nonneg (𝒨 hR.le _) hε.le)
+      rw [𝔜 hR, 𝔛]
       exact hh.trans_eq (by ring)
 theorem xi_entireOrderAtMost : EntireOfOrderAtMost 1 xi := by
   refine ⟨xi_differentiable, ?_⟩
   intro ε hε
-  let A : ℝ := 2*mass*Real.exp 1+1
+  let A : ℝ := 2*mass*𝒞 1+1
   let B : ℝ := ((2:ℕ)+1:ℝ)^(1+ε)/ε
   have hA : 0 ≤ A := by
     have hh : 0 ≤ mass := tsum_nonneg (fun _ => norm_nonneg _)
@@ -8907,31 +8846,31 @@ theorem xi_entireOrderAtMost : EntireOfOrderAtMost 1 xi := by
   refine ⟨A+B, by linarith, ?_⟩
   intro s
   let q := (1+‖s‖)^(1+ε)
-  have hq : 1 ≤ q := Real.one_le_rpow (by linarith [norm_nonneg s]) (by linarith)
+  have hq : 1 ≤ q := 𝓵 (by linarith [norm_nonneg s]) (by linarith)
   have hs : ‖s‖+((2:ℕ):ℝ)+1 ≤ (((2:ℕ):ℝ)+1)*(1+‖s‖) := by
     nlinarith only [mul_nonneg (show 0 ≤ ((2:ℕ):ℝ) by positivity) (norm_nonneg s)]
-  have hp := Real.rpow_le_rpow (show 0 ≤ ‖s‖+((2:ℕ):ℝ)+1 by positivity) hs (by linarith : 0 ≤ 1+ε)
-  rw [Real.mul_rpow (show 0 ≤ ((2:ℕ):ℝ)+1 by positivity)
+  have hp := 𝒻 (show 0 ≤ ‖s‖+((2:ℕ):ℝ)+1 by positivity) hs (by linarith : 0 ≤ 1+ε)
+  rw [𝓉 (show 0 ≤ ((2:ℕ):ℝ)+1 by positivity)
     (show 0 ≤ 1+‖s‖ by positivity)] at hp
   have hp' : (‖s‖+((2:ℕ):ℝ)+1)^(1+ε)/ε ≤ B*q := by
     apply (div_le_div_of_nonneg_right hp hε.le).trans_eq
     dsimp only [B,q]
     ring
   calc
-    _ ≤ A*Real.exp ((‖s‖+((2:ℕ):ℝ)+1)^(1+ε)/ε) := order_bound s ε hε
-    _ ≤ Real.exp A * Real.exp (B*q) := by
-      apply mul_le_mul _ (Real.exp_le_exp.mpr hp') (Real.exp_pos _).le (Real.exp_pos _).le
-      linarith [Real.add_one_le_exp A]
-    _ = Real.exp (A+B*q) := (Real.exp_add _ _).symm
-    _ ≤ Real.exp ((A+B)*q) := Real.exp_le_exp.mpr (by nlinarith [mul_nonneg hA (sub_nonneg.mpr hq)])
+    _ ≤ A*𝒞 ((‖s‖+((2:ℕ):ℝ)+1)^(1+ε)/ε) := order_bound s ε hε
+    _ ≤ 𝒞 A * 𝒞 (B*q) := by
+      apply mul_le_mul _ (𝒱.mpr hp') (𝓃 _).le (𝓃 _).le
+      linarith [𝔹 A]
+    _ = 𝒞 (A+B*q) := (𝓙 _ _).symm
+    _ ≤ 𝒞 ((A+B)*q) := 𝒱.mpr (by nlinarith [mul_nonneg hA (sub_nonneg.mpr hq)])
 theorem xi_hadamard :
     ∃ P : Polynomial ℂ, P.degree ≤ 1 ∧ ∀ s : ℂ,
-      xi s = Complex.exp (P.eval (s-2)) *
-        divisorCanonicalProduct 1 (fun z => xi (z+2)) Set.univ (s-2) := by
+      xi s = 𝒡 (P.eval (s-2)) *
+        divisorCanonicalProduct 1 (fun z => xi (z+2)) 𝒜 (s-2) := by
   have hn := xi_ne_zero (s := 2) (by norm_num)
   have ha : AnalyticAt ℂ (xi) 2 :=
-    (Complex.analyticAt_iff_eventually_differentiableAt).2
-      (Filter.Eventually.of_forall fun _ => (xi_differentiable).differentiableAt)
+    (𝓄).2
+      (𝒥 fun _ => (xi_differentiable).differentiableAt)
   have hord : analyticOrderNatAt (xi) 2 = 0 := by
     have h := ha.analyticOrderAt_eq_zero.mpr hn
     simp only [analyticOrderNatAt,h,ENat.toNat_zero]
@@ -8959,10 +8898,10 @@ theorem xi_zero_strip {s : ℂ} (hs : xi s = 0) : 0 ≤ s.re ∧ s.re ≤ 1 := b
   · by_contra! h
     exact xi_ne_zero h hs
 abbrev ZeroIndex :=
-  divisorZeroIndex₀ (fun z => xi (z+2)) Set.univ
+  divisorZeroIndex₀ (fun z => xi (z+2)) 𝒜
 theorem divisor_reflect  (z : ℂ) :
-    MeromorphicOn.divisor (fun w => xi (w+2)) Set.univ (-3-z) =
-      MeromorphicOn.divisor (fun w => xi (w+2)) Set.univ z := by
+    MeromorphicOn.divisor (fun w => xi (w+2)) 𝒜 (-3-z) =
+      MeromorphicOn.divisor (fun w => xi (w+2)) 𝒜 z := by
   let f := fun w : ℂ => xi (w+2)
   let R := fun w : ℂ => -3-w
   have hf : Differentiable ℂ f := (xi_differentiable).comp (differentiable_id.add_const _)
@@ -8977,7 +8916,7 @@ theorem divisor_reflect  (z : ℂ) :
     norm_num
   have ho := analyticOrderAt_comp_of_deriv_ne_zero (f := f) (g := R) (by dsimp [R]; fun_prop) hd
   rw [he] at ho
-  change MeromorphicOn.divisor f Set.univ (R z) = MeromorphicOn.divisor f Set.univ z
+  change MeromorphicOn.divisor f 𝒜 (R z) = MeromorphicOn.divisor f 𝒜 z
   rw [divisor_univ_eq_analyticOrderNatAt_int hf, divisor_univ_eq_analyticOrderNatAt_int hf]
   exact congrArg (fun k : ℕ∞ => (k.toNat : ℤ)) ho.symm
 theorem zero_index_zero  (p : ZeroIndex) :
@@ -8985,7 +8924,7 @@ theorem zero_index_zero  (p : ZeroIndex) :
   let f := fun w : ℂ => xi (w+2)
   have hf : Differentiable ℂ f := (xi_differentiable).comp (differentiable_id.add_const _)
   have hsupport := divisorZeroIndex₀_val_mem_divisor_support p
-  change MeromorphicOn.divisor f Set.univ (divisorZeroIndex₀_val p) ≠ 0 at hsupport
+  change MeromorphicOn.divisor f 𝒜 (divisorZeroIndex₀_val p) ≠ 0 at hsupport
   rw [divisor_univ_eq_analyticOrderNatAt_int hf] at hsupport
   by_contra hn
   have he : analyticOrderAt f (divisorZeroIndex₀_val p) = 0 := (hf.analyticAt (divisorZeroIndex₀_val p)).analyticOrderAt_eq_zero.mpr hn
@@ -9012,7 +8951,7 @@ private theorem reflectedIndex_twice  (p : ZeroIndex) :
   apply Subtype.ext
   apply Sigma.ext he
   apply (Fin.heq_ext_iff (congrArg (fun w : ℂ =>
-    (MeromorphicOn.divisor (fun z => xi (z+2)) Set.univ w).toNat) he)).mpr
+    (MeromorphicOn.divisor (fun z => xi (z+2)) 𝒜 w).toNat) he)).mpr
   rfl
 def reflection  : ZeroIndex ≃ ZeroIndex where
   toFun := reflectedIndex
@@ -9029,7 +8968,7 @@ theorem expansion  :
         (divisorZeroIndex₀_val i)⁻¹) (logDeriv (xi) s-c) := by
   let f := xi
   let F := fun z => f (z+2)
-  let K := divisorCanonicalProduct 1 F Set.univ
+  let K := divisorCanonicalProduct 1 F 𝒜
   have hOf : EntireOfOrderAtMost 1 F :=
     (xi_entireOrderAtMost).comp_add_const (by norm_num) 2
   have hN : ∃ z, F z ≠ 0 := ⟨0,by simpa [F,f] using xi_two_ne_zero⟩
@@ -9039,7 +8978,7 @@ theorem expansion  :
   let c := P.coeff 1
   let b := P.coeff 0
   have hp (x : ℂ) : P.eval x = c*x+b := by
-    conv_lhs => rw [Polynomial.eq_X_add_C_of_degree_le_one hP]
+    conv_lhs => rw [𝕥 hP]
     simp [c,b]
   refine ⟨c,?_⟩
   intro s hfs
@@ -9051,7 +8990,7 @@ theorem expansion  :
   have hK : K (s-2) ≠ 0 := divisorCanonicalProduct_ne_zero_of_forall_ne 1 F hS hn
   have hdK : DifferentiableAt ℂ K (s-2) :=
     ((differentiableOn_divisorCanonicalProduct_univ 1 F hS) (s-2) (by simp)).differentiableAt (by simp)
-  let E := fun z : ℂ => Complex.exp (c*(z-2)+b)
+  let E := fun z : ℂ => 𝒡 (c*(z-2)+b)
   let G := fun z : ℂ => K (z-2)
   have heq : f = fun z => E z*G z := by
     funext z
@@ -9061,17 +9000,17 @@ theorem expansion  :
   have hdG : DifferentiableAt ℂ G s := by
     have hc : DifferentiableAt ℂ (K ∘ shift) s := hdK.comp s hshift.differentiableAt
     exact hc
-  have hdE : HasDerivAt E (Complex.exp (c*(s-2)+b)*c) s := by
+  have hdE : HasDerivAt E (𝒡 (c*(s-2)+b)*c) s := by
     simpa only [E,id_eq,mul_one] using ((hshift.const_mul c).add_const b).cexp
   have hElog : logDeriv E s = c := by
     rw [logDeriv_apply,hdE.deriv]
     unfold E
-    exact mul_div_cancel_left₀ c (Complex.exp_ne_zero _)
+    exact mul_div_cancel_left₀ c (𝓺 _)
   have hGlog : logDeriv G s = logDeriv K (s-2) := by
     change logDeriv (K ∘ shift) s = logDeriv K (shift s)
     rw [logDeriv_comp (f:=K) (g:=shift) (x:=s) hdK hshift.differentiableAt, hshift.deriv, mul_one]
   have hval : logDeriv f s-c = logDeriv K (s-2) := by
-    rw [heq,logDeriv_mul (f:=E) (g:=G) s (Complex.exp_ne_zero _) hK hdE.differentiableAt hdG,hElog,hGlog]
+    rw [heq,logDeriv_mul (f:=E) (g:=G) s (𝓺 _) hK hdE.differentiableAt hdG,hElog,hGlog]
     ring
   change HasSum _ (logDeriv f s-c)
   rw [hval]
@@ -9113,18 +9052,18 @@ namespace A263979Hecke
 open Finset Complex
 noncomputable section
 theorem digamma_nat_succ_exact (n : ℕ) :
-    (digamma ((n:ℂ)+1)).re = (harmonic n : ℝ) - Real.eulerMascheroniConstant := by
+    (digamma ((n:ℂ)+1)).re = (harmonic n : ℝ) - 𝔐 := by
   induction n with
-  | zero => simp [Complex.digamma_one]
+  | zero => simp [𝖇]
   | succ n ih =>
-    rw [Nat.cast_succ, Complex.digamma_apply_add_one ((n:ℂ)+1) (by
+    rw [Nat.cast_succ, 𝖈 ((n:ℂ)+1) (by
       intro m he
-      have hr := congrArg Complex.re he
+      have hr := congrArg 𝓼 he
       simp at hr
-      linarith [Nat.cast_nonneg (α:=ℝ) n, Nat.cast_nonneg (α:=ℝ) m])]
-    rw [Complex.add_re, ih, harmonic_succ]
+      linarith [𝒸 (α:=ℝ) n, 𝒸 (α:=ℝ) m])]
+    rw [𝓢, ih, harmonic_succ]
     have hinv : ((n:ℂ)+1)⁻¹ = ((((n:ℝ)+1)⁻¹:ℝ):ℂ) := by push_cast; rfl
-    rw [hinv, Complex.ofReal_re]
+    rw [hinv, 𝓌]
     push_cast
     ring
 private def harmonicFloor (D : ℕ) : ℕ → ℕ
@@ -9138,20 +9077,20 @@ private theorem harmonicFloor_le (D n : ℕ) :
     have hd : ((D/(n+1):ℕ):ℝ)*((n:ℝ)+1) ≤ D := by
       exact_mod_cast Nat.div_mul_le_self D (n+1)
     have hd' := (le_div_iff₀ (by positivity : 0 < (n:ℝ)+1)).2 hd
-    simp only [harmonicFloor, Nat.cast_add, harmonic_succ, Rat.cast_add, Rat.cast_inv,
-      Rat.cast_natCast, Nat.cast_one, mul_add, ← div_eq_mul_inv]
+    simp only [harmonicFloor, 𝒾, harmonic_succ, Rat.cast_add, Rat.cast_inv,
+      Rat.cast_natCast, 𝒽, mul_add, ← div_eq_mul_inv]
     exact add_le_add ih (by simpa using hd')
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 0 in
 private theorem harmonic_3444 : (872173346:ℕ) = harmonicFloor 100000000 3444 := by
   decide +kernel
-theorem audit_norm_lower : (17217/10000:ℝ) ≤ Real.log Real.pi + Real.eulerMascheroniConstant := by
+theorem audit_norm_lower : (17217/10000:ℝ) ≤ 𝒝 Real.pi + 𝔐 := by
   have h := harmonicFloor_le 100000000 3444
   rw [← harmonic_3444] at h
-  norm_num only [Nat.cast_ofNat] at h
-  have hlog : Real.log 3445 - Real.log Real.pi ≤ 7 := by
-    rw [← Real.log_div (by norm_num) Real.pi_ne_zero, Real.log_le_iff_le_exp (by positivity),
-      div_le_iff₀ Real.pi_pos]
+  norm_num only [𝓾] at h
+  have hlog : 𝒝 3445 - 𝒝 Real.pi ≤ 7 := by
+    rw [← Real.log_div (by norm_num) 𝓂, Real.log_le_iff_le_exp (by positivity),
+      div_le_iff₀ 𝓜]
     rw [show (7:ℝ) = (7:ℕ)*1 by norm_num, Real.exp_nat_mul]
     calc
       (3445:ℝ) ≤ (2.7182818283:ℝ)^7*3.141592 := by norm_num
@@ -9160,7 +9099,7 @@ theorem audit_norm_lower : (17217/10000:ℝ) ≤ Real.log Real.pi + Real.eulerMa
                   · exact Real.pi_gt_d6.le
   have hγ := (Real.eulerMascheroniSeq_lt_eulerMascheroniConstant 3444).le
   unfold Real.eulerMascheroniSeq at hγ
-  norm_num only [Nat.cast_ofNat, Nat.reduceAdd, reduceCtorEq, OfNat.ofNat] at hγ
+  norm_num only [𝓾, Nat.reduceAdd, reduceCtorEq, OfNat.ofNat] at hγ
   linarith only [hγ,hlog,h]
 end
 end A263979Hecke
@@ -9180,13 +9119,13 @@ private theorem realEulerTerm_eq (x : ℝ) (n : ℕ) :
   rw [LSeries.term_of_ne_zero hn]
   have hchi : chiFour (n:ZMod 4) = ((((χ₄ n : ℤ):ℝ):ℂ)) := by
     simp [chiFour]
-  rw [zeroMangoldt, hchi, ← Complex.ofReal_one, ← Complex.ofReal_add,
-    ← Complex.ofReal_mul, ← Complex.ofReal_natCast, ← Complex.ofReal_cpow (by positivity),
-    ← Complex.ofReal_div, Complex.ofReal_re]
+  rw [zeroMangoldt, hchi, ← 𝓥, ← 𝔄,
+    ← 𝔃, ← 𝒷, ← 𝔦 (by positivity),
+    ← 𝕶, 𝓌]
   rfl
 private theorem realEulerTerm_nonneg (x : ℝ) (n : ℕ) : 0 ≤ realEulerTerm x n := by
   unfold realEulerTerm
-  apply div_nonneg (mul_nonneg vonMangoldt_nonneg ?_) (Real.rpow_nonneg (Nat.cast_nonneg n) _)
+  apply div_nonneg (mul_nonneg vonMangoldt_nonneg ?_) (𝒨 (𝒸 n) _)
   rw [χ₄_nat_eq_if_mod_four n]
   split_ifs <;> norm_num
 private theorem hasSum_realEulerTerm (x : ℝ) (hx : 1 < x) :
@@ -9201,27 +9140,26 @@ private theorem hasSum_realEulerTerm (x : ℝ) (hx : 1 < x) :
     rw [hcoeff]
     exact (LSeriesSummable_vonMangoldt hs).add (chiFour.LSeriesSummable_twist_vonMangoldt hs)
   rw [zero_log_derivative_series hs]
-  exact (Complex.hasSum_re hsm.hasSum).congr_fun (fun n => (realEulerTerm_eq x n).symm)
+  exact (𝖃 hsm.hasSum).congr_fun (fun n => (realEulerTerm_eq x n).symm)
 theorem nonneg_real_euler (x : ℝ) (hx : 1 < x) :
     0 ≤ (-logDeriv (latticeL 0) (x:ℂ)).re := by
   rw [← (hasSum_realEulerTerm x hx).tsum_eq]
   exact tsum_nonneg (realEulerTerm_nonneg x)
 private abbrev termAtTwo := realEulerTerm 2
 private theorem termAtTwo_prime_pow (p k : ℕ) (hp : p.Prime) (hk : k ≠ 0) :
-    termAtTwo (p^k) =
-      Real.log p * (1 + ((χ₄ (p^k:ℕ) : ℤ):ℝ)) / (((p^k:ℕ):ℝ)^2) := by
+    termAtTwo (p^k) = 𝒝 p * (1 + ((χ₄ (p^k:ℕ) : ℤ):ℝ)) / (((p^k:ℕ):ℝ)^2) := by
   rw [termAtTwo, realEulerTerm, vonMangoldt_apply_pow hk, vonMangoldt_apply_prime hp, Real.rpow_two]
 private theorem log_lower_pow (p a : ℕ) (hp : 2^a ≤ p) :
-    (a:ℝ)*(69/100) ≤ Real.log p := by
+    (a:ℝ)*(69/100) ≤ 𝒝 p := by
   calc
-    _ ≤ (a:ℝ)*Real.log 2 := by
+    _ ≤ (a:ℝ)*𝒝 2 := by
       gcongr
       linarith only [Real.log_two_gt_d9]
-    _ = Real.log ((2:ℝ)^a) := (Real.log_pow _ _).symm
-    _ ≤ _ := Real.log_le_log (by positivity) (by exact_mod_cast hp)
+    _ = 𝒝 ((2:ℝ)^a) := (𝕕 _ _).symm
+    _ ≤ _ := 𝓇 (by positivity) (by exact_mod_cast hp)
 private theorem lower_euler_two : (427/1000:ℝ) ≤ (-logDeriv (latticeL 0) 2).re := by
   have he : HasSum termAtTwo ((-logDeriv (latticeL 0) 2).re) := by
-    simpa only [Complex.ofReal_ofNat] using hasSum_realEulerTerm 2 (by norm_num)
+    simpa only [𝕴] using hasSum_realEulerTerm 2 (by norm_num)
   let S : Finset ℕ := {2,4,5,8,9,13,16,17,25,29,37,41}
   apply le_trans ?_ (he.tsum_eq ▸ he.summable.sum_le_tsum S (fun n _ => realEulerTerm_nonneg 2 n))
   have e₂ := termAtTwo_prime_pow 2 1 (by decide) (by decide)
@@ -9238,7 +9176,7 @@ private theorem lower_euler_two : (427/1000:ℝ) ≤ (-logDeriv (latticeL 0) 2).
   have e₄₁ := termAtTwo_prime_pow 41 1 (by decide) (by decide)
   norm_num [χ₄_nat_eq_if_mod_four] at e₂ e₄ e₅ e₈ e₉ e₁₃ e₁₆ e₁₇ e₂₅ e₂₉ e₃₇ e₄₁
   simp [S, e₂,e₄,e₅,e₈,e₉,e₁₃,e₁₆,e₁₇,e₂₅,e₂₉,e₃₇,e₄₁]
-  have h₃ : 1 ≤ Real.log 3 := by
+  have h₃ : 1 ≤ 𝒝 3 := by
     rw [Real.le_log_iff_exp_le (by norm_num)]
     linarith only [Real.exp_one_lt_d9]
   have hc (p a : ℕ) (ha : 2^a ≤ p) := log_lower_pow p a ha
@@ -9250,7 +9188,7 @@ theorem total_mass_bound : (logDeriv xi 2).re ≤ 36/100 := by
   have hΓ := digamma_nat_succ_exact 3
   have hE := lower_euler_two
   have hn := audit_norm_lower
-  norm_num [Complex.sub_re, Complex.add_re, Complex.ofReal_re, Complex.neg_re,
+  norm_num [𝓔, 𝓢, 𝓌, 𝓖,
     harmonic_succ] at hΓ hE ⊢
   linarith only [hΓ,hE,hn]
 end
@@ -9277,13 +9215,13 @@ private theorem mellin_upper_conj (s : ℂ) : conj (mellin upper s) = mellin upp
   intro x hx
   simp only [smul_eq_mul, map_mul, upper_conj]
   congr 1
-  have h := (Complex.cpow_conj (x:ℂ) (s-1)
-    (by rw [Complex.arg_ofReal_of_nonneg hx.le]; exact Real.pi_pos.ne)).symm
-  simpa only [Complex.conj_ofReal, map_sub, map_one] using h
+  have h := (𝖏 (x:ℂ) (s-1)
+    (by rw [𝖔 hx.le]; exact 𝓜.ne)).symm
+  simpa only [𝖑, map_sub, map_one] using h
 theorem xi_conjugation (s : ℂ) : conj (xi s) = xi (conj s) := by
   have h (z : ℂ) : conj (thetaPair.Λ₀ z) = thetaPair.Λ₀ (conj z) := by
     rw [mellin_split, mellin_split, map_add, mellin_upper_conj, mellin_upper_conj, map_sub, map_one]
-  simp only [xi, map_div₀, map_add, map_mul, map_sub, map_one, Complex.conj_ofNat, h]
+  simp only [xi, map_div₀, map_add, map_mul, map_sub, map_one, 𝖒, h]
 end
 end A263979Hecke.ZeroMode
 end
@@ -9294,11 +9232,11 @@ namespace A263979ConstantTransfer
 open Complex A263979Hecke A263979Hecke.ZeroMode A263979HighZeros
 noncomputable section
 theorem xi_eq : A263979Hecke.ZeroMode.xi = fun s : ℂ =>
-    let F (x : ℝ) := ((∑' z : ℤ×ℤ, Complex.exp (-(Real.pi:ℂ)*x*((z.1:ℂ)^2+(z.2:ℂ)^2))) - 1)
+    let F (x : ℝ) := ((∑' z : ℤ×ℤ, 𝒡 (-(Real.pi:ℂ)*x*((z.1:ℂ)^2+(z.2:ℂ)^2))) - 1)
     let U := (Set.Ioi (1:ℝ)).indicator F
     (s*(s-1)*(mellin U s + mellin U (1-s))+1)/4 := by
   have hu : A263979Hecke.ZeroMode.upper = (Set.Ioi (1:ℝ)).indicator
-      (fun x : ℝ => ((∑' z : ℤ×ℤ, Complex.exp (-(Real.pi:ℂ)*x*((z.1:ℂ)^2+(z.2:ℂ)^2))) - 1)) := by
+      (fun x : ℝ => ((∑' z : ℤ×ℤ, 𝒡 (-(Real.pi:ℂ)*x*((z.1:ℂ)^2+(z.2:ℂ)^2))) - 1)) := by
     unfold A263979Hecke.ZeroMode.upper
     congr 1
     funext x
@@ -9329,15 +9267,15 @@ private theorem root_beta_le (hfree : Rectangle) (z : ℂ) (hz : xi z=0)
   rcases le_total 0 z.im with hp | hm
   · exact hfree z hb h₁ hp ((abs_le.mp ht).2) (mul_eq_zero.mpr ((xi_zero_iff h₀ hn).mp hz))
   have hcz : xi (conj z) = 0 := by rw [←xi_conjugation,hz,map_zero]
-  have h₁' : (conj z).re < 1 := by simpa only [Complex.conj_re] using h₁
+  have h₁' : (conj z).re < 1 := by simpa only [𝓷] using h₁
   have hn' : conj z ≠ 1 := by intro h; norm_num [h] at h₁'
-  exact hfree (conj z) (by simpa only [Complex.conj_re] using hb) h₁'
-    (by simpa only [Complex.conj_im,neg_nonneg] using hm)
-    (by rw [Complex.conj_im]; linarith only [(abs_le.mp ht).1])
-    (mul_eq_zero.mpr ((xi_zero_iff (by simpa only [Complex.conj_re] using h₀) hn').mp hcz))
+  exact hfree (conj z) (by simpa only [𝓷] using hb) h₁'
+    (by simpa only [𝕃,neg_nonneg] using hm)
+    (by rw [𝕃]; linarith only [(abs_le.mp ht).1])
+    (mul_eq_zero.mpr ((xi_zero_iff (by simpa only [𝓷] using h₀) hn').mp hcz))
 
 private def stats (L : ℂ → ℂ) : Prop :=
-  let I := {v : (Σ z : ℂ, Fin (Int.toNat (MeromorphicOn.divisor (fun w => L (w+2)) Set.univ z))) // v.1≠0}
+  let I := {v : (Σ z : ℂ, Fin (𝒯 (MeromorphicOn.divisor (fun w => L (w+2)) 𝒜 z))) // v.1≠0}
   let β (i : I) := (i.val.1+2).re
   let γ (i : I) := (i.val.1+2).im
   let μ (i : I) := (2-β i)/((2-β i)^2+(γ i)^2)
@@ -9357,11 +9295,11 @@ theorem divisor_statistics : OMA.R_oeis_a263979_R1_H2_R1_H2_R1_H2_R1.H3 := by
     refine ⟨reflection, zero_index_strip, ?_, ?_, ?_, hmass.1,
       hmass.2 ▸ total_mass_bound⟩
     · intro i
-      exact congrArg Complex.re (reflection_val i) |>.trans (by simp)
+      exact congrArg 𝓼 (reflection_val i) |>.trans (by simp)
     · intro i
       change |(divisorZeroIndex₀_val (reflection i)+2).im| = |(divisorZeroIndex₀_val i+2).im|
-      have hv := congrArg Complex.im (reflection_val i)
-      simpa only [Complex.sub_im, Complex.one_im, zero_sub, abs_neg] using congrArg abs hv
+      have hv := congrArg 𝕓 (reflection_val i)
+      simpa only [𝕇, 𝕱, zero_sub, abs_neg] using congrArg abs hv
     · intro i hi
       exact hz (point i) (zero_index_zero i) hi
   rw [A263979ConstantTransfer.xi_eq] at result

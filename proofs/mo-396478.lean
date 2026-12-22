@@ -1,647 +1,517 @@
 import OMAStatements.S_mo_396478
 
-namespace OMA.P_mo_396478
-
 open Real Set
-open scoped BigOperators
+open Finset (range sum_nonneg sum_le_sum mul_sum sum_mul sum_sub_distrib mem_range)
+open OMA.S_mo_396478
 
-noncomputable section
+namespace ShowcaseShowdown
 
-private def a (x : ℝ) : ℝ := 1 + exp x * (x - 1)
-private def b (x y : ℝ) : ℝ := 1 + exp x * (y - 1)
-private def r (x : ℝ) : ℝ := exp (-x) + x - 1
+private noncomputable def b (x y : ℝ) := 1 + exp x * (y - 1)
+private noncomputable def a (x : ℝ) := b x x
+private noncomputable def S (n : ℕ) (z : ℝ) := ∑ j ∈ range n, z ^ j
+private noncomputable def T (n : ℕ) (z : ℝ) := ∑ j ∈ range n, S j z
+private noncomputable def H (k : ℕ) (x : ℝ) :=
+  a x ^ k * (exp (-x) + k + x) - exp (-x)
 
-private lemma a_zero : a 0 = 0 := by simp [a]
-private lemma a_one : a 1 = 1 := by simp [a]
-private lemma b_diag (x : ℝ) : b x x = a x := rfl
-private lemma b_one (x : ℝ) : b x 1 = 1 := by simp [b]
-private lemma b_compl (x y : ℝ) : 1 - b x y = exp x * (1 - y) := by
-  unfold b
-  ring
+-- The iterated geometric sum makes the first residual strictly increasing in x.
+private noncomputable def P (k : ℕ) (x y : ℝ) :=
+  a y * H k x - (1 - a y) * ((1 - y) * T (k + 2) (b x y) / ((k + 2 : ℕ) : ℝ))
+
+private noncomputable def Q (k : ℕ) (x y : ℝ) :=
+  b x y ^ (k + 1) - a y * a x ^ (k + 1) -
+    (1 - y) * S (k + 2) (b x y) / ((k + 2 : ℕ) : ℝ)
 
 private lemma a_deriv (x : ℝ) : HasDerivAt a (x * exp x) x := by
-  have h := ((hasDerivAt_exp x).mul ((hasDerivAt_id x).sub_const 1)).const_add 1
-  change HasDerivAt a (exp x * (x - 1) + exp x * 1) x at h
-  convert h using 1
-  ring
+  have h := (hasDerivAt_exp x).mul ((hasDerivAt_id x).sub_const 1)
+  change HasDerivAt (fun t : ℝ => 1 + exp t * (t - 1)) _ x
+  convert h.const_add 1 using 1 <;> (first | rfl | simp only [id_eq]; ring)
 
-private lemma a_cont : Continuous a := continuous_iff_continuousAt.mpr fun x =>
-  (a_deriv x).continuousAt
+private lemma a_mono : StrictMonoOn a (Icc 0 1) := by
+  apply strictMonoOn_of_deriv_pos (convex_Icc ..)
+  · unfold a b
+    fun_prop
+  · intro x hx
+    rw [interior_Icc] at hx
+    rw [(a_deriv x).deriv]
+    exact mul_pos hx.1 (exp_pos x)
 
-private lemma a_strict : StrictMonoOn a (Icc (0 : ℝ) 1) := by
-  apply strictMonoOn_of_deriv_pos (convex_Icc 0 1) a_cont.continuousOn
-  intro x hx
-  rw [(a_deriv x).deriv, interior_Icc] at *
-  exact mul_pos hx.1 (exp_pos x)
+private lemma a_zero : a 0 = 0 := by simp [a, b]
+private lemma a_one : a 1 = 1 := by simp [a, b]
 
-private lemma a_mem {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) : a x ∈ Icc (0 : ℝ) 1 := by
-  constructor
-  · rw [← a_zero]
-    exact a_strict.monotoneOn (by simp) hx hx.1
-  · rw [← a_one]
-    exact a_strict.monotoneOn hx (by simp) hx.2
+private lemma a_nonneg {x : ℝ} (hx : x ∈ Icc 0 1) : 0 ≤ a x := by
+  simpa [a_zero] using a_mono.monotoneOn (left_mem_Icc.mpr zero_le_one) hx hx.1
 
-private lemma a_pos {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) (h : 0 < x) : 0 < a x := by
-  rw [← a_zero]
-  exact a_strict (by simp) hx h
+private lemma a_pos {x : ℝ} (hx : x ∈ Icc 0 1) (hx0 : 0 < x) : 0 < a x := by
+  simpa [a_zero] using a_mono (left_mem_Icc.mpr zero_le_one) hx hx0
 
-private lemma r_eq (x : ℝ) : a x / exp x = r x := by
-  rw [r, exp_neg, a]
-  field_simp
-  ring
+private lemma a_le_x {x : ℝ} (hx : x ∈ Icc 0 1) : a x ≤ x := by
+  dsimp [a, b]
+  nlinarith [mul_nonneg (sub_nonneg.mpr (one_le_exp hx.1)) (sub_nonneg.mpr hx.2)]
 
-private lemma r_mono : MonotoneOn r (Icc (0 : ℝ) 1) := by
-  have hd (x : ℝ) : HasDerivAt r (1 - exp (-x)) x := by
-    unfold r
-    convert (((hasDerivAt_exp (-x)).comp x (hasDerivAt_id x).neg).add
-      (hasDerivAt_id x)).sub_const 1 using 1
-    all_goals first | rfl | ring
-  apply monotoneOn_of_deriv_nonneg (convex_Icc 0 1)
-    (fun x _ => (hd x).continuousAt.continuousWithinAt)
-    (fun x _ => (hd x).differentiableAt.differentiableWithinAt)
-  intro x hx
-  rw [(hd x).deriv, interior_Icc] at *
-  have : exp (-x) ≤ exp 0 := exp_le_exp.mpr (by linarith [hx.1])
-  simpa using sub_nonneg.mpr (show exp (-x) ≤ 1 by simpa using this)
+private lemma b_le_one {x y : ℝ} (hy : y ≤ 1) : b x y ≤ 1 := by
+  dsimp [b]
+  nlinarith [mul_nonpos_of_nonneg_of_nonpos (exp_pos x).le (sub_nonpos.mpr hy)]
 
-private lemma a_mul_exp_le {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) : a x * exp 1 ≤ exp x := by
-  have h := r_mono hx (show (1 : ℝ) ∈ Icc 0 1 by simp) hx.2
-  rw [← r_eq, ← r_eq, a_one, div_le_div_iff₀ (exp_pos _) (exp_pos _), one_mul] at h
-  exact h
+private lemma b_mono_right (x : ℝ) : StrictMono (b x) := by
+  intro y z hyz
+  dsimp [b]
+  nlinarith [mul_pos (exp_pos x) (sub_pos.mpr hyz)]
 
-private lemma a_sub_le {u v : ℝ} (hv : v ≤ 1) (huv : u < v) :
-    a v - a u ≤ exp 1 * (v - u) := by
-  obtain ⟨z, hz, he⟩ := exists_deriv_eq_slope a huv a_cont.continuousOn
-    (fun x _ => (a_deriv x).differentiableAt.differentiableWithinAt)
-  rw [(a_deriv z).deriv, eq_div_iff (sub_ne_zero.mpr huv.ne')] at he
-  rw [← he]
-  exact mul_le_mul_of_nonneg_right
-    (mul_le_of_le_one_left (exp_pos _).le (hz.2.le.trans hv) |>.trans
-      (exp_le_exp.mpr (hz.2.le.trans hv))) (sub_nonneg.mpr huv.le)
-
-private lemma b_mono_y (x : ℝ) : StrictMono (b x) := by
-  intro u v huv
-  exact add_lt_add_right (mul_lt_mul_of_pos_left (sub_lt_sub_right huv 1) (exp_pos x)) 1
-
-private lemma b_anti_x {x z y : ℝ} (hxz : x ≤ z) (hy : y ≤ 1) : b z y ≤ b x y := by
+private lemma b_anti_left {x z y : ℝ} (hxz : x ≤ z) (hy : y ≤ 1) :
+    b z y ≤ b x y := by
   unfold b
-  exact add_le_add_right (mul_le_mul_of_nonpos_right (exp_le_exp.mpr hxz) (sub_nonpos.mpr hy)) 1
+  exact add_le_add_right (mul_le_mul_of_nonpos_right (exp_le_exp.mpr hxz)
+    (sub_nonpos.mpr hy)) 1
 
-private lemma b_mem {x y : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc x 1) :
-    b x y ∈ Icc (0 : ℝ) 1 := by
-  exact ⟨(a_mem hx).1.trans ((b_mono_y x).monotone hy.1),
-    (b_mono_y x).monotone hy.2 |>.trans_eq (b_one x)⟩
+private lemma b_nonneg {x y : ℝ} (hx : x ∈ Icc 0 1) (hxy : x ≤ y) :
+    0 ≤ b x y := (a_nonneg hx).trans ((b_mono_right x).monotone hxy)
 
-private def gsum (j : ℕ) (t : ℝ) : ℝ := ∑ i ∈ Finset.range j, t ^ i
-/-- The average of the first `k + 2` powers, starting with the constant term. -/
-private def avg (k : ℕ) (t : ℝ) : ℝ := gsum (k + 2) t / ((k : ℝ) + 2)
-/-- The polynomial quotient of `1 - avg k t` by `1 - t`. -/
-private def loss (k : ℕ) (t : ℝ) : ℝ :=
-  (∑ i ∈ Finset.range (k + 2), gsum i t) / ((k : ℝ) + 2)
+private lemma S_nonneg (n : ℕ) {z : ℝ} (hz : 0 ≤ z) : 0 ≤ S n z :=
+  sum_nonneg fun j _ => pow_nonneg hz j
 
-private lemma gsum_cont (j : ℕ) : Continuous (gsum j) := by
-  unfold gsum
-  fun_prop
+private lemma S_mono (n : ℕ) {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
+    S n u ≤ S n v := sum_le_sum fun j _ => pow_le_pow_left₀ hu huv j
 
-private lemma avg_cont (k : ℕ) : Continuous (avg k) :=
-  (gsum_cont _).div_const _
-
-private lemma loss_cont (k : ℕ) : Continuous (loss k) :=
-  (continuous_finsetSum _ fun i _ => gsum_cont i).div_const _
-
-private lemma gsum_nonneg (j : ℕ) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ gsum j t :=
-  Finset.sum_nonneg fun _ _ => pow_nonneg ht _
-
-private lemma avg_pos (k : ℕ) {t : ℝ} (ht : 0 ≤ t) : 0 < avg k t := by
-  apply div_pos _ (by positivity)
-  have := Finset.single_le_sum (f := fun i : ℕ => t ^ i)
-    (fun i (_ : i ∈ Finset.range (k + 2)) => pow_nonneg ht i)
-    (show 0 ∈ Finset.range (k + 2) by simp)
-  simp only [pow_zero] at this
-  exact zero_lt_one.trans_le this
-
-private lemma avg_le_one (k : ℕ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : avg k t ≤ 1 := by
-  rw [avg, div_le_iff₀ (by positivity : 0 < (k : ℝ) + 2), one_mul]
+private lemma S_le (n : ℕ) {z : ℝ} (hz : 0 ≤ z) (hz' : z ≤ 1) :
+    S n z ≤ n := by
   calc
-    gsum (k + 2) t ≤ ∑ _ ∈ Finset.range (k + 2), (1 : ℝ) :=
-      Finset.sum_le_sum fun i _ => pow_le_one₀ ht.1 ht.2
-    _ = _ := by simp
+    S n z ≤ S n 1 := S_mono n hz hz'
+    _ = n := by simp [S]
 
-private lemma avg_one (k : ℕ) : avg k 1 = 1 := by
-  simp [avg, gsum, show (k : ℝ) + 2 ≠ 0 by positivity]
+private lemma T_nonneg (n : ℕ) {z : ℝ} (hz : 0 ≤ z) : 0 ≤ T n z :=
+  sum_nonneg fun j _ => S_nonneg j hz
 
-private lemma gsum_mono (j : ℕ) {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
-    gsum j u ≤ gsum j v :=
-  Finset.sum_le_sum fun _ _ => pow_le_pow_left₀ hu huv _
+private lemma T_mono (n : ℕ) {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
+    T n u ≤ T n v := sum_le_sum fun j _ => S_mono j hu huv
 
-private lemma avg_mono (k : ℕ) {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
-    avg k u ≤ avg k v :=
-  div_le_div_of_nonneg_right (gsum_mono _ hu huv) (by positivity)
+private lemma ST (n : ℕ) (z : ℝ) : (1 - z) * T n z = (n : ℝ) - S n z := by
+  unfold T S
+  rw [mul_sum]
+  simp_rw [mul_comm (1 - z), geom_sum_mul_neg]
+  simp [sum_sub_distrib]
 
-private lemma loss_pos (k : ℕ) {t : ℝ} (ht : 0 ≤ t) : 0 < loss k t := by
-  apply div_pos _ (by positivity)
-  have := Finset.single_le_sum (f := fun i => gsum i t)
-    (fun i (_ : i ∈ Finset.range (k + 2)) => gsum_nonneg i ht)
-    (show 1 ∈ Finset.range (k + 2) by simp)
-  simp only [gsum, Finset.range_one, Finset.sum_singleton, pow_zero] at this
-  exact zero_lt_one.trans_le this
+private lemma b_geo (n : ℕ) (x y : ℝ) :
+    exp x * ((1 - y) * S n (b x y)) = 1 - b x y ^ n := by
+  rw [← geom_sum_mul_neg]
+  change exp x * ((1 - y) * S n (b x y)) = S n (b x y) * (1 - b x y)
+  rw [show 1 - b x y = exp x * (1 - y) by unfold b; ring]
+  ring
 
-private lemma loss_mono (k : ℕ) {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
-    loss k u ≤ loss k v :=
-  div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ => gsum_mono i hu huv) (by positivity)
+private lemma b_geo_iter (n : ℕ) (x y : ℝ) :
+    exp x * ((1 - y) * T n (b x y)) = (n : ℝ) - S n (b x y) := by
+  rw [← ST, show 1 - b x y = exp x * (1 - y) by unfold b; ring]
+  ring
 
-private lemma avg_mul_compl (k : ℕ) (t : ℝ) :
-    avg k t * (1 - t) = (1 - t ^ (k + 2)) / ((k : ℝ) + 2) := by
-  rw [avg, div_mul_eq_mul_div]
-  exact congrArg (· / ((k : ℝ) + 2)) (geom_sum_mul_neg t (k + 2))
-
-private lemma loss_mul_compl (k : ℕ) (t : ℝ) : loss k t * (1 - t) = 1 - avg k t := by
-  have he : (k : ℝ) + 2 ≠ 0 := by positivity
-  have h : 1 - gsum (k + 2) t / ((k : ℝ) + 2) =
-      ((k : ℝ) + 2 - gsum (k + 2) t) / ((k : ℝ) + 2) := by
-    rw [sub_div, div_self he]
-  rw [loss, avg, div_mul_eq_mul_div, Finset.sum_mul, h]
-  congr 1
-  simp only [gsum, geom_sum_mul_neg, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_ofNat, mul_one]
-
-private def ratio (k : ℕ) (t : ℝ) : ℝ := t ^ (k + 1) / avg k t
-
-private lemma ratio_mono (k : ℕ) {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
-    ratio k u ≤ ratio k v := by
-  rw [ratio, ratio, div_le_div_iff₀ (avg_pos k hu) (avg_pos k (hu.trans huv)),
-    avg, avg, ← mul_div_assoc, ← mul_div_assoc]
-  apply div_le_div_of_nonneg_right _ (by positivity)
-  have hv := hu.trans huv
-  unfold gsum
-  rw [Finset.mul_sum, Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro i hi
-  have hi' : i ≤ k + 1 := by simp only [Finset.mem_range] at hi; omega
-  have hp : k + 1 = i + (k + 1 - i) := by omega
-  conv_lhs => rw [show u ^ (k + 1) = u ^ i * u ^ (k + 1 - i) by rw [← pow_add, ← hp]]
-  conv_rhs => rw [show v ^ (k + 1) = v ^ i * v ^ (k + 1 - i) by rw [← pow_add, ← hp]]
-  calc
-    _ = (u ^ i * v ^ i) * u ^ (k + 1 - i) := by ring
-    _ ≤ (u ^ i * v ^ i) * v ^ (k + 1 - i) :=
-      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hu huv _) (by positivity)
-    _ = _ := by ring
-
-private def second (k : ℕ) (x y : ℝ) : ℝ :=
-  b x y ^ (k + 1) - a y * a x ^ (k + 1) - (1 - y) * avg k (b x y)
-
-private lemma second_cont (k : ℕ) : Continuous (fun p : ℝ × ℝ => second k p.1 p.2) := by
-  have ha := a_cont
-  have hm := avg_cont k
-  unfold second b
-  fun_prop
-
-private lemma second_geom (k : ℕ) (x y : ℝ) :
-    (1 - y) * avg k (b x y) = (1 - b x y ^ (k + 2)) / (exp x * ((k : ℝ) + 2)) := by
-  have h := avg_mul_compl k (b x y)
-  rw [b_compl] at h
-  rw [eq_div_iff (by positivity : 0 < (k : ℝ) + 2).ne'] at h
-  rw [eq_div_iff (by positivity : 0 < exp x * ((k : ℝ) + 2)).ne']
-  linear_combination h
-
-private lemma second_strict_y (k : ℕ) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    StrictMonoOn (second k x) (Icc x 1) := by
-  intro u hu v hv huv
-  have hbu := (b_mem hx hu).1
-  have hbuv := b_mono_y x huv
-  have hbv := hbu.trans hbuv.le
-  have hab : a x ≤ b x u := (b_mono_y x).monotone hu.1
-  have hax := (a_mem hx).1
-  have hp : (b x v - b x u) * a x ^ k ≤ b x v ^ (k + 1) - b x u ^ (k + 1) := by
-    calc
-      _ ≤ (b x v - b x u) * b x u ^ k :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hax hab _) (sub_nonneg.mpr hbuv.le)
-      _ = b x u ^ k * b x v - b x u ^ (k + 1) := by rw [pow_succ]; ring
-      _ ≤ _ := sub_le_sub_right
-        (by rw [pow_succ]; exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hbu hbuv.le _) hbv) _
-  have hbsub : b x v - b x u = exp x * (v - u) := by unfold b; ring
-  have hC : (a v - a u) * a x ^ (k + 1) ≤ (b x v - b x u) * a x ^ k := by
-    rw [hbsub]
-    calc
-      _ ≤ (exp 1 * (v - u)) * a x ^ (k + 1) :=
-        mul_le_mul_of_nonneg_right (a_sub_le hv.2 huv) (pow_nonneg hax _)
-      _ = (a x * exp 1) * (v - u) * a x ^ k := by rw [pow_succ]; ring
-      _ ≤ _ := by
-        gcongr
-        exact a_mul_exp_le hx
-  have hR : (1 - v) * avg k (b x v) < (1 - u) * avg k (b x u) := by
-    rw [second_geom, second_geom]
-    apply div_lt_div_of_pos_right _ (by positivity)
-    exact sub_lt_sub_left (pow_lt_pow_left₀ hbuv hbu (by omega)) 1
-  unfold second
-  linarith only [hR, hC.trans hp, show
-    (a v - a u) * a x ^ (k + 1) = a v * a x ^ (k + 1) - a u * a x ^ (k + 1) by ring]
-
-/-- Dividing by the geometric average exhibits the dependence on the first coordinate. -/
-private lemma second_norm_anti_x (k : ℕ) {x z y : ℝ}
-    (hx : x ∈ Icc (0 : ℝ) 1) (hz : z ∈ Icc (0 : ℝ) 1) (hxz : x ≤ z) (hy : y ∈ Icc z 1) :
-    second k z y / avg k (b z y) ≤ second k x y / avg k (b x y) := by
-  have hyx : y ∈ Icc x 1 := ⟨hxz.trans hy.1, hy.2⟩
-  have hby := (b_mem hz hy).1
-  have hb := b_anti_x hxz hy.2
-  have hposz := (avg_pos k hby).ne'
-  have hposx := (avg_pos k (b_mem hx hyx).1).ne'
-  have norm (w : ℝ) (hw : avg k (b w y) ≠ 0) :
-      second k w y / avg k (b w y) =
-        ratio k (b w y) - a y * a w ^ (k + 1) / avg k (b w y) - (1 - y) := by
-    unfold second ratio
-    field_simp
-  rw [norm z hposz, norm x hposx]
-  apply sub_le_sub_right
-  apply sub_le_sub (ratio_mono k hby hb)
-  have hy' := (a_mem (show y ∈ Icc (0 : ℝ) 1 from ⟨hz.1.trans hy.1, hy.2⟩)).1
-  apply div_le_div₀
-  · exact mul_nonneg hy' (pow_nonneg (a_mem hz).1 _)
-  · exact mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (a_mem hx).1 (a_strict.monotoneOn hx hz hxz) _) hy'
-  · exact avg_pos k hby
-  · exact avg_mono k hby hb
-
-private lemma second_y_order (k : ℕ) {x z u v : ℝ}
-    (hx : x ∈ Icc (0 : ℝ) 1) (hz : z ∈ Icc (0 : ℝ) 1) (hxz : x ≤ z)
-    (hu : u ∈ Icc x 1) (hv : v ∈ Icc z 1)
-    (hsu : second k x u = 0) (hsv : second k z v = 0) : u ≤ v := by
-  by_contra! h
-  have hvm : v ∈ Icc x 1 := ⟨hxz.trans hv.1, hv.2⟩
-  have hs := second_norm_anti_x k hx hz hxz hv
-  rw [hsv, zero_div] at hs
-  have hnon := (le_div_iff₀ (avg_pos k (b_mem hx hvm).1)).mp hs
-  rw [zero_mul] at hnon
-  have hlt := second_strict_y k hx hvm hu h
+private lemma H_mono (k : ℕ) : StrictMonoOn (H k) (Icc 0 1) := by
+  have hm : StrictMonoOn (fun t : ℝ => exp (-t) + (k : ℝ) + t) (Icc 0 1) := by
+    apply strictMonoOn_of_deriv_pos (convex_Icc ..)
+    · fun_prop
+    · intro t ht
+      rw [interior_Icc] at ht
+      have hd := (((hasDerivAt_exp (-t)).comp t (hasDerivAt_id t).neg).add_const
+        (k : ℝ)).add (hasDerivAt_id t)
+      have hd' : HasDerivAt (fun u : ℝ => exp (-u) + (k : ℝ) + u) (1 - exp (-t)) t := by
+        convert hd using 1 <;> (first | rfl | ring)
+      rw [hd'.deriv]
+      exact sub_pos.mpr (exp_lt_one_iff.mpr (neg_neg_of_pos ht.1))
+  intro x hx z hz hxz
+  have he := exp_lt_exp.mpr (neg_lt_neg hxz)
+  have hp := pow_le_pow_left₀ (a_nonneg hx) (a_mono.monotoneOn hx hz hxz.le) k
+  have ht := hm hx hz hxz
+  have hn : 0 ≤ exp (-z) + (k : ℝ) + z :=
+    add_nonneg (add_nonneg (exp_pos _).le (Nat.cast_nonneg _)) hz.1
+  have hmul := mul_le_mul ht.le hp (pow_nonneg (a_nonneg hx) _) hn
+  unfold H
   linarith
 
-private lemma second_diagonal (k : ℕ) (x : ℝ) :
-    second k x x = (1 - x) * (exp x * a x ^ (k + 1) - avg k (a x)) := by
-  simp only [second, b_diag]
-  have h := b_compl x x
-  rw [b_diag] at h
-  linear_combination a x ^ (k + 1) * h
+private lemma P_strict_x (k : ℕ) {y : ℝ} (hy : y ∈ Icc 0 1) (hy0 : 0 < y)
+    {x z : ℝ} (hx : x ∈ Icc 0 y) (hz : z ∈ Icc 0 y) (hxz : x < z) :
+    P k x y < P k z y := by
+  have hm := H_mono k ⟨hx.1, hx.2.trans hy.2⟩ ⟨hz.1, hz.2.trans hy.2⟩ hxz
+  have ha := a_pos hy hy0
+  have ht := T_mono (k + 2) (b_nonneg ⟨hz.1, hz.2.trans hy.2⟩ hz.2)
+    (b_anti_left hxz.le hy.2)
+  have hw : 0 ≤ 1 - a y := sub_nonneg.mpr ((a_le_x hy).trans hy.2)
+  have hny : 0 ≤ 1 - y := sub_nonneg.mpr hy.2
+  unfold P
+  refine (sub_lt_sub_right (mul_lt_mul_of_pos_left hm ha) _).trans_le ?_
+  exact sub_le_sub_left (mul_le_mul_of_nonneg_left
+    (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ht hny) (by positivity)) hw) _
 
-private def cutoffFun (k : ℕ) (x : ℝ) : ℝ := exp x * ratio k (a x)
-
-private lemma cutoff_strict (k : ℕ) : StrictMonoOn (cutoffFun k) (Icc (0 : ℝ) 1) := by
-  intro x hx z hz hxz
-  have h := ratio_mono k (a_mem hx).1 (a_strict.monotoneOn hx hz hxz.le)
-  have hp : 0 < ratio k (a z) :=
-    div_pos (pow_pos (a_pos hz (hx.1.trans_lt hxz)) _) (avg_pos k (a_mem hz).1)
-  exact (mul_le_mul_of_nonneg_left h (exp_pos x).le).trans_lt
-    (mul_lt_mul_of_pos_right (exp_lt_exp.mpr hxz) hp)
-
-private lemma cutoff_exists (k : ℕ) :
-    ∃ c ∈ Ioo (0 : ℝ) 1, cutoffFun k c = 1 := by
-  have hcont : ContinuousOn (cutoffFun k) (Icc (0 : ℝ) 1) := by
-    have hc := (avg_cont k).comp a_cont
-    have hd := a_cont.pow (k + 1)
-    exact continuous_exp.continuousOn.mul
-      (hd.continuousOn.div hc.continuousOn fun x hx => (avg_pos k (a_mem hx).1).ne')
-  have h0 : cutoffFun k 0 = 0 := by simp [cutoffFun, ratio, a_zero]
-  have h1 : cutoffFun k 1 = exp 1 := by simp [cutoffFun, ratio, a_one, avg_one]
-  have hlt : 1 < exp 1 := by simp
-  obtain ⟨c, hc, he⟩ := intermediate_value_Icc zero_le_one hcont
-    (show (1 : ℝ) ∈ Icc (cutoffFun k 0) (cutoffFun k 1) by rw [h0, h1]; exact ⟨zero_le_one, hlt.le⟩)
-  refine ⟨c, ⟨lt_of_le_of_ne hc.1 ?_, lt_of_le_of_ne hc.2 ?_⟩, he⟩
-  · rintro rfl
-    linarith
-  · rintro rfl
-    linarith
-
-private lemma diagonal_cutoff (k : ℕ) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    second k x x = (1 - x) * (avg k (a x) * (cutoffFun k x - 1)) := by
-  rw [second_diagonal]
-  unfold cutoffFun ratio
-  have h := (avg_pos k (a_mem hx).1).ne'
+private lemma P_div (k : ℕ) (x y : ℝ) (hy : a y ≠ 0) :
+    P k x y / a y =
+      H k x - ((1 - a y) / a y) *
+        ((((k + 2 : ℕ) : ℝ) - S (k + 2) (b x y)) / (exp x * ((k + 2 : ℕ) : ℝ))) := by
+  have he := (exp_pos x).ne'
+  have hn : ((k + 2 : ℕ) : ℝ) ≠ 0 := by positivity
+  unfold P
+  rw [← b_geo_iter]
   field_simp
 
-private def uTerm (k : ℕ) (x : ℝ) : ℝ :=
-  a x ^ k * (a x + ((k : ℝ) + 1) * exp x)
+private lemma P_ratio_mono_y (k : ℕ) {x y z : ℝ} (hx : x ∈ Icc 0 1)
+    (hy : y ∈ Icc 0 1) (hz : z ∈ Icc 0 1) (hxy : x ≤ y) (hy0 : 0 < y) (hyz : y ≤ z) :
+    P k x y / a y ≤ P k x z / a z := by
+  have hap := a_pos hy hy0
+  have haz := a_pos hz (hy0.trans_le hyz)
+  have ha := a_mono.monotoneOn hy hz hyz
+  have hb := S_mono (k + 2) (b_nonneg hx hxy) ((b_mono_right x).monotone hyz)
+  have hw : 0 ≤ 1 - a z := sub_nonneg.mpr ((a_le_x hz).trans hz.2)
+  have ht : 0 ≤ ((k + 2 : ℕ) : ℝ) - S (k + 2) (b x z) :=
+    sub_nonneg.mpr (S_le _ (b_nonneg hx (hxy.trans hyz)) (b_le_one hz.2))
+  have hquot : (1 - a z) / a z ≤ (1 - a y) / a y := by
+    apply (div_le_div_iff₀ haz hap).mpr
+    nlinarith
+  have hw' : 0 ≤ 1 - a y := sub_nonneg.mpr ((a_le_x hy).trans hy.2)
+  have : 0 ≤ (1 - a y) / a y := div_nonneg hw' hap.le
+  rw [P_div k x y hap.ne', P_div k x z haz.ne']
+  gcongr
 
-private def vTerm (k : ℕ) (x : ℝ) : ℝ :=
-  a x ^ k * (r x + ((k : ℝ) + 1)) - exp (-x)
+private lemma Q_geo (k : ℕ) (x y : ℝ) :
+    exp x * ((k + 2 : ℕ) : ℝ) * Q k x y =
+      exp x * ((k + 2 : ℕ) : ℝ) * (b x y ^ (k + 1) - a y * a x ^ (k + 1)) -
+        (1 - b x y ^ (k + 2)) := by
+  have hn : ((k + 2 : ℕ) : ℝ) ≠ 0 := by positivity
+  unfold Q
+  rw [← b_geo]
+  field_simp
 
-private def first (k : ℕ) (x y : ℝ) : ℝ :=
-  a y * vTerm k x - (1 - a y) * (1 - y) * loss k (b x y)
+private lemma Q_strict_y (k : ℕ) {x y z : ℝ}
+    (hx : x ∈ Icc 0 1) (hy : y ∈ Icc 0 1) (hz : z ∈ Icc 0 1)
+    (hxy : x ≤ y) (hyz : y < z) : Q k x y < Q k x z := by
+  have hz' := hxy.trans hyz.le
+  have hb := b_mono_right x hyz
+  have hby := b_nonneg hx hxy
+  have hax := a_nonneg hx
+  have hab : a x ≤ b x y := (b_mono_right x).monotone hxy
+  have hbound : a z - a y ≤ exp 1 * (z - y) := by
+    apply (convex_Icc (0 : ℝ) 1).image_sub_le_mul_sub_of_deriv_le
+      (f := a) (by unfold a b; fun_prop) (by unfold a b; fun_prop) _ y hy z hz hyz.le
+    intro t ht
+    rw [interior_Icc] at ht
+    rw [(a_deriv t).deriv]
+    calc
+      t * exp t ≤ 1 * exp 1 :=
+        mul_le_mul ht.2.le (exp_le_exp.mpr ht.2.le) (exp_pos t).le zero_le_one
+      _ = _ := one_mul _
+  have hea : exp 1 * a x ≤ exp x := by
+    calc
+      exp 1 * a x ≤ exp 1 * x := mul_le_mul_of_nonneg_left (a_le_x hx) (exp_pos _).le
+      _ ≤ exp 1 * exp (x - 1) := by
+        apply mul_le_mul_of_nonneg_left _ (exp_pos _).le
+        linarith [add_one_le_exp (x - 1)]
+      _ = exp x := by rw [← exp_add, show 1 + (x - 1) = x by ring]
+  have hpow := pow_le_pow_left₀ hax hab k
+  have hpow' := pow_le_pow_left₀ hby hb.le k
+  have hstep : (a z - a y) * a x ^ (k + 1) ≤
+      b x z ^ (k + 1) - b x y ^ (k + 1) := by
+    rw [pow_succ (a x), pow_succ (b x z), pow_succ (b x y)]
+    have heq : b x z - b x y = exp x * (z - y) := by unfold b; ring
+    calc
+      (a z - a y) * (a x ^ k * a x) ≤ (exp 1 * (z - y)) * (a x ^ k * a x) :=
+        mul_le_mul_of_nonneg_right hbound (mul_nonneg (pow_nonneg hax _) hax)
+      _ = (exp 1 * a x) * ((z - y) * a x ^ k) := by ring
+      _ ≤ exp x * ((z - y) * a x ^ k) :=
+        mul_le_mul_of_nonneg_right hea (mul_nonneg (sub_nonneg.mpr hyz.le) (pow_nonneg hax _))
+      _ = (b x z - b x y) * a x ^ k := by rw [heq]; ring
+      _ ≤ (b x z - b x y) * b x y ^ k := mul_le_mul_of_nonneg_left hpow (sub_nonneg.mpr hb.le)
+      _ ≤ b x z ^ k * b x z - b x y ^ k * b x y := by
+        nlinarith [mul_le_mul_of_nonneg_right hpow' (b_nonneg hx hz')]
+  have hn : 0 < exp x * ((k + 2 : ℕ) : ℝ) := by positivity
+  apply lt_of_mul_lt_mul_left _ hn.le
+  rw [Q_geo, Q_geo]
+  have hpow'' := pow_lt_pow_left₀ hb hby (show k + 2 ≠ 0 by omega)
+  nlinarith [mul_nonneg hn.le (show
+    0 ≤ (b x z ^ (k + 1) - b x y ^ (k + 1)) - (a z - a y) * a x ^ (k + 1) by linarith)]
 
-private lemma first_cont (k : ℕ) : Continuous (fun p : ℝ × ℝ => first k p.1 p.2) := by
-  have ha := a_cont
-  have hl := loss_cont k
-  unfold first vTerm r b
+private lemma Q_nonneg_x (k : ℕ) {x z y : ℝ} (hy : y ∈ Icc 0 1) (hy0 : 0 < y)
+    (hx : x ∈ Icc 0 y) (hz : z ∈ Icc 0 y) (hxz : x ≤ z)
+    (hq : 0 ≤ Q k z y) : 0 ≤ Q k x y := by
+  have hxb : x ∈ Icc (0 : ℝ) 1 := ⟨hx.1, hx.2.trans hy.2⟩
+  have hzb : z ∈ Icc (0 : ℝ) 1 := ⟨hz.1, hz.2.trans hy.2⟩
+  have hb := b_anti_left hxz hy.2
+  have hb0 := (a_pos hy hy0).trans_le (b_anti_left hz.2 hy.2)
+  have hb0x := hb0.trans_le hb
+  have hn : 0 < ((k + 2 : ℕ) : ℝ) := by positivity
+  have hsum : S (k + 2) (b x y) * b z y ^ (k + 1) ≤
+      S (k + 2) (b z y) * b x y ^ (k + 1) := by
+    unfold S
+    rw [sum_mul, sum_mul]
+    apply sum_le_sum
+    intro j hj
+    have hji : j ≤ k + 1 := by simpa [Finset.mem_range, Nat.lt_succ_iff] using hj
+    have hj' : k + 1 = j + (k + 1 - j) := by omega
+    rw [show b z y ^ (k + 1) = b z y ^ j * b z y ^ (k + 1 - j) by rw [← pow_add, ← hj'],
+      show b x y ^ (k + 1) = b x y ^ j * b x y ^ (k + 1 - j) by rw [← pow_add, ← hj']]
+    calc
+      b x y ^ j * (b z y ^ j * b z y ^ (k + 1 - j)) =
+          (b x y ^ j * b z y ^ j) * b z y ^ (k + 1 - j) := by ring
+      _ ≤ (b x y ^ j * b z y ^ j) * b x y ^ (k + 1 - j) :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hb0.le hb _) (by positivity)
+      _ = _ := by ring
+  have ha := a_mono.monotoneOn hxb hzb hxz
+  have hxp : 0 ≤ a x := a_nonneg hxb
+  have hyp : 0 ≤ a y := a_nonneg hy
+  have hzp : 0 ≤ a z := a_nonneg hzb
+  have hbpow := pow_le_pow_left₀ hb0.le hb (k + 1)
+  have hapow := pow_le_pow_left₀ hxp ha (k + 1)
+  have ha' : (a y * a x ^ (k + 1)) * b z y ^ (k + 1) ≤
+      (a y * a z ^ (k + 1)) * b x y ^ (k + 1) := by gcongr
+  have hs' : (1 - y) * S (k + 2) (b x y) / ((k + 2 : ℕ) : ℝ) * b z y ^ (k + 1) ≤
+      (1 - y) * S (k + 2) (b z y) / ((k + 2 : ℕ) : ℝ) * b x y ^ (k + 1) := by
+    calc
+      _ = ((1 - y) / ((k + 2 : ℕ) : ℝ)) * (S (k + 2) (b x y) * b z y ^ (k + 1)) := by ring
+      _ ≤ ((1 - y) / ((k + 2 : ℕ) : ℝ)) * (S (k + 2) (b z y) * b x y ^ (k + 1)) :=
+        mul_le_mul_of_nonneg_left hsum (div_nonneg (sub_nonneg.mpr hy.2) hn.le)
+      _ = _ := by ring
+  have hcmp : Q k z y * b x y ^ (k + 1) ≤ Q k x y * b z y ^ (k + 1) := by
+    unfold Q
+    conv_lhs => rw [sub_mul, sub_mul]
+    conv_rhs => rw [sub_mul, sub_mul]
+    rw [mul_comm (b z y ^ (k + 1)) (b x y ^ (k + 1))]
+    exact sub_le_sub (sub_le_sub_left ha' _) hs'
+  exact nonneg_of_mul_nonneg_left
+    ((mul_nonneg hq (pow_nonneg hb0x.le _)).trans hcmp) (pow_pos hb0 _)
+
+
+private lemma P_geo (k : ℕ) (x y : ℝ) :
+    exp x * ((k + 2 : ℕ) : ℝ) * P k x y =
+      a y * a x ^ k * (1 + exp x * (k + x)) * ((k + 2 : ℕ) : ℝ) -
+        ((k + 2 : ℕ) : ℝ) + exp y * ((1 - y) * S (k + 2) (b x y)) := by
+  have he : exp x * exp (-x) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+  have hn : ((k + 2 : ℕ) : ℝ) ≠ 0 := by positivity
+  have hH : exp x * H k x = a x ^ k * (1 + exp x * (k + x)) - 1 := by
+    unfold H
+    linear_combination (a x ^ k - 1) * he
+  calc
+    exp x * ((k + 2 : ℕ) : ℝ) * P k x y =
+        a y * (exp x * H k x) * ((k + 2 : ℕ) : ℝ) -
+          (1 - a y) * (exp x * ((1 - y) * T (k + 2) (b x y))) := by
+      unfold P
+      field_simp
+    _ = _ := by
+      rw [hH, b_geo_iter]
+      have ha : 1 - a y = exp y * (1 - y) := by unfold a b; ring
+      linear_combination S (k + 2) (b x y) * ha
+
+private lemma sol_iff (k : ℕ) {x y : ℝ} (hx : x ∈ Icc 0 1) (hy : y ∈ Icc 0 1) (hxy : x < y) :
+    IsSol (k + 2) (x, y) ↔ P k x y = 0 ∧ Q k x y = 0 := by
+  have ha := a_pos hy (hx.1.trans_lt hxy)
+  have he := exp_pos x
+  have hn : 0 < ((k + 2 : ℕ) : ℝ) := by positivity
+  have hx0 := hx.1
+  have hf : 0 < 1 + exp x * ((k : ℝ) + x) := by positivity
+  have hd := mul_pos (mul_pos he ha) hn
+  have hd' := mul_pos hd hf
+  have hcast : ((k + 2 : ℕ) : ℝ) - 2 + x = (k : ℝ) + x := by push_cast; ring
+  simp only [IsSol, show k + 2 - 2 = k by omega,
+    show k + 2 - 1 = k + 1 by omega, hcast]
+  change ((a x ^ k = (exp y * (b x y ^ (k + 2) - 1) + exp x * ((k + 2 : ℕ) : ℝ)) /
+    (exp x * a y * ((k + 2 : ℕ) : ℝ) * (1 + exp x * ((k : ℝ) + x)))) ∧
+    (a x ^ (k + 1) = (b x y ^ (k + 2) - 1 + exp x * b x y ^ (k + 1) *
+      ((k + 2 : ℕ) : ℝ)) / (exp x * a y * ((k + 2 : ℕ) : ℝ)))) ↔ (P k x y = 0 ∧ Q k x y = 0)
+  rw [eq_div_iff hd'.ne', eq_div_iff hd.ne']
+  have hP : exp x * (exp x * ((k + 2 : ℕ) : ℝ) * P k x y) =
+      a x ^ k * (exp x * a y * ((k + 2 : ℕ) : ℝ) * (1 + exp x * ((k : ℝ) + x))) -
+        (exp y * (b x y ^ (k + 2) - 1) + exp x * ((k + 2 : ℕ) : ℝ)) := by
+    rw [P_geo]
+    linear_combination exp y * b_geo (k + 2) x y
+  have hQ : exp x * ((k + 2 : ℕ) : ℝ) * Q k x y =
+      b x y ^ (k + 2) - 1 + exp x * b x y ^ (k + 1) * ((k + 2 : ℕ) : ℝ) -
+        a x ^ (k + 1) * (exp x * a y * ((k + 2 : ℕ) : ℝ)) := by rw [Q_geo]; ring
+  conv_lhs =>
+    congr
+    · rw [← sub_eq_zero, ← hP]
+    · rw [eq_comm, ← sub_eq_zero, ← hQ]
+  simp only [mul_eq_zero, he.ne', hn.ne', false_or]
+
+private lemma diagonal (k : ℕ) :
+    ∃ d : ℝ, 0 < d ∧ d < 1 ∧ P k d d = 0 ∧ Q k d d < 0 := by
+  let F := fun d : ℝ => a d ^ (k + 2) + exp d * ((k + 2 : ℕ) : ℝ) * a d ^ (k + 1) - 1
+  have hc : Continuous F := by unfold F a b; fun_prop
+  have hn : 0 < ((k + 2 : ℕ) : ℝ) := by positivity
+  have h0 : F 0 = -1 := by simp [F, a_zero]
+  have h1 : 0 < F 1 := by simpa [F, a_one] using mul_pos (exp_pos 1) hn
+  have hm : (0 : ℝ) ∈ Icc (F 0) (F 1) := ⟨by rw [h0]; norm_num, h1.le⟩
+  obtain ⟨d, hd, hf⟩ := intermediate_value_Icc zero_le_one hc.continuousOn hm
+  have hd0 : 0 < d := lt_of_le_of_ne hd.1 (by intro h; rw [← h, h0] at hf; norm_num at hf)
+  have hd1 : d < 1 := lt_of_le_of_ne hd.2 (by intro h; rw [h] at hf; exact h1.ne' hf)
+  have ha := a_pos hd hd0
+  have he := exp_pos d
+  have hfun : a d ^ (k + 2) + exp d * ((k + 2 : ℕ) : ℝ) * a d ^ (k + 1) = 1 := by
+    dsimp [F] at hf
+    linarith
+  have hdiag : 1 + exp d * ((k : ℝ) + d) = a d + exp d * ((k : ℝ) + 1) := by
+    unfold a b
+    ring
+  refine ⟨d, hd0, hd1, ?_, ?_⟩
+  · have hp : exp d * ((k + 2 : ℕ) : ℝ) * P k d d = 0 := by
+      rw [P_geo, b_geo, hdiag]
+      change a d * a d ^ k * (a d + exp d * ((k : ℝ) + 1)) * ((k + 2 : ℕ) : ℝ) -
+        ((k + 2 : ℕ) : ℝ) + (1 - a d ^ (k + 2)) = 0
+      push_cast
+      push_cast at hfun
+      simp only [pow_succ _ (k + 1), pow_succ _ k] at hfun ⊢
+      linear_combination ((k : ℝ) + 1) * hfun
+    exact (mul_eq_zero.mp hp).resolve_left (mul_pos he hn).ne'
+  · have hq : exp d * ((k + 2 : ℕ) : ℝ) * Q k d d =
+        -(exp d * ((k + 2 : ℕ) : ℝ) * a d ^ (k + 2)) := by
+      rw [Q_geo]
+      change exp d * ((k + 2 : ℕ) : ℝ) * (a d ^ (k + 1) - a d * a d ^ (k + 1)) -
+        (1 - a d ^ (k + 2)) = _
+      simp only [pow_succ _ (k + 1)] at hfun ⊢
+      linear_combination hfun
+    apply lt_of_mul_lt_mul_left _ (mul_pos he hn).le
+    rw [hq, mul_zero]
+    exact neg_neg_of_pos (mul_pos (mul_pos he hn) (pow_pos ha _))
+
+private lemma P_continuous (k : ℕ) : Continuous (fun p : ℝ × ℝ => P k p.1 p.2) := by
+  unfold P H T S a b
   fun_prop
 
-/-- The first residual after clearing the factor contributed by the geometric sum. -/
-private lemma first_geom (k : ℕ) (x y : ℝ) :
-    exp x * first k x y = a y * uTerm k x + (1 - a y) * avg k (b x y) - 1 := by
-  have hl := loss_mul_compl k (b x y)
-  rw [b_compl] at hl
-  have hr : exp x * r x = a x := by
-    rw [← r_eq]
-    field_simp
-  have hv : exp x * vTerm k x = uTerm k x - 1 := by
-    unfold vTerm uTerm
-    rw [exp_neg]
-    calc
-      _ = a x ^ k * (exp x * r x + ((k : ℝ) + 1) * exp x) - exp x * (exp x)⁻¹ := by ring
-      _ = _ := by rw [hr, mul_inv_cancel₀ (exp_pos x).ne']
-  unfold first
-  linear_combination a y * hv - (1 - a y) * hl
+private lemma Q_continuous (k : ℕ) : Continuous (fun p : ℝ × ℝ => Q k p.1 p.2) := by
+  unfold Q S a b
+  fun_prop
 
-private lemma v_strict (k : ℕ) : StrictMonoOn (vTerm k) (Icc (0 : ℝ) 1) := by
-  intro x hx z hz hxz
-  have hr : 0 ≤ r x := by rw [← r_eq]; exact div_nonneg (a_mem hx).1 (exp_pos x).le
-  have hp := pow_le_pow_left₀ (a_mem hx).1 (a_strict.monotoneOn hx hz hxz.le) k
-  have hm := r_mono hx hz hxz.le
-  have he : exp (-z) < exp (-x) := exp_lt_exp.mpr (neg_lt_neg hxz)
-  have hmul := mul_le_mul hp (add_le_add_right hm ((k : ℝ) + 1))
-    (by positivity) (pow_nonneg (a_mem hz).1 _)
-  unfold vTerm
-  linarith only [hmul, he]
+private lemma P_at_zero (k : ℕ) {y : ℝ} (hy : y ∈ Icc 0 1) : P k 0 y ≤ 0 := by
+  have hH : H k 0 ≤ 0 := by cases k <;> simp [H, a_zero]
+  have h1 : 0 ≤ a y := a_nonneg hy
+  have h2 : 0 ≤ 1 - a y := sub_nonneg.mpr ((a_le_x hy).trans hy.2)
+  have h3 : 0 ≤ 1 - y := sub_nonneg.mpr hy.2
+  have h4 := T_nonneg (k + 2) (b_nonneg (left_mem_Icc.mpr zero_le_one) hy.1)
+  unfold P
+  exact sub_nonpos.mpr
+    ((mul_nonpos_of_nonneg_of_nonpos h1 hH).trans (by positivity))
 
-private def rhs (k : ℕ) (x y : ℝ) : ℝ :=
-  (1 - a y) / a y * ((1 - y) * loss k (b x y))
-
-private lemma first_eq_iff (k : ℕ) {x y : ℝ} (hy : 0 < a y) :
-    first k x y = 0 ↔ vTerm k x = rhs k x y := by
-  unfold first rhs
-  rw [sub_eq_zero, div_mul_eq_mul_div, eq_div_iff hy.ne']
-  ring_nf
-
-private lemma rhs_anti_x (k : ℕ) {x z y : ℝ}
-    (hz : z ∈ Icc (0 : ℝ) 1) (hxz : x ≤ z) (hy : y ∈ Icc z 1) (hypos : 0 < y) :
-    rhs k z y ≤ rhs k x y := by
-  have hy' : y ∈ Icc (0 : ℝ) 1 := ⟨hypos.le, hy.2⟩
-  unfold rhs
-  apply mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left (loss_mono k (b_mem hz hy).1 (b_anti_x hxz hy.2))
-      (sub_nonneg.mpr hy.2))
-  exact div_nonneg (sub_nonneg.mpr (a_mem hy').2) (a_pos hy' hypos).le
-
-private lemma rhs_alt (k : ℕ) (x y : ℝ) :
-    rhs k x y = (1 - a y) / a y * ((1 - avg k (b x y)) / exp x) := by
-  have h := loss_mul_compl k (b x y)
-  rw [b_compl] at h
-  unfold rhs
-  congr 1
-  apply (eq_div_iff (exp_pos x).ne').mpr
-  linear_combination h
-
-private lemma rhs_anti_y (k : ℕ) {x u v : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
-    (hu : u ∈ Icc x 1) (hv : v ∈ Icc x 1) (huv : u ≤ v) (hupos : 0 < u) :
-    rhs k x v ≤ rhs k x u := by
-  have hu' : u ∈ Icc (0 : ℝ) 1 := ⟨hupos.le, hu.2⟩
-  have hv' : v ∈ Icc (0 : ℝ) 1 := ⟨hupos.le.trans huv, hv.2⟩
-  have hap := a_pos hu' hupos
-  have hav := a_pos hv' (hupos.trans_le huv)
-  have ha := a_strict.monotoneOn hu' hv' huv
-  rw [rhs_alt, rhs_alt]
-  apply mul_le_mul
-  · rw [div_le_div_iff₀ hav hap]
-    nlinarith only [ha]
-  · exact div_le_div_of_nonneg_right
-      (sub_le_sub_left (avg_mono k (b_mem hx hu).1 ((b_mono_y x).monotone huv)) _) (exp_pos x).le
-  · exact div_nonneg (sub_nonneg.mpr (avg_le_one k (b_mem hx hv))) (exp_pos x).le
-  · exact div_nonneg (sub_nonneg.mpr (a_mem hu').2) hap.le
-
-private lemma first_at_zero (k : ℕ) {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) :
-    first k 0 y < 0 := by
-  have hv : vTerm k 0 ≤ 0 := by
-    cases k <;> simp [vTerm, r, a_zero]
-  have hy' : y ∈ Icc (0 : ℝ) 1 := ⟨hy.1.le, hy.2.le⟩
-  have ha : a y < 1 := by rw [← a_one]; exact a_strict hy' (by simp) hy.2
-  have hl := loss_pos k (b_mem (show (0 : ℝ) ∈ Icc 0 1 by simp) hy').1
-  have hprod := mul_pos (mul_pos (sub_pos.mpr ha) (sub_pos.mpr hy.2)) hl
-  unfold first
-  exact sub_neg_of_lt ((mul_nonpos_of_nonneg_of_nonpos (a_mem hy').1 hv).trans_lt hprod)
-
-private lemma first_at_cutoff (k : ℕ) {c : ℝ} (hc : c ∈ Ioo (0 : ℝ) 1)
-    (he : cutoffFun k c = 1) : 0 < first k c c := by
-  have hc' : c ∈ Icc (0 : ℝ) 1 := ⟨hc.1.le, hc.2.le⟩
-  have hac := a_mem hc'
-  have hp := a_pos hc' hc.1
-  have havg : exp c * a c ^ (k + 1) = avg k (a c) := by
-    unfold cutoffFun ratio at he
-    rw [← mul_div_assoc, div_eq_iff (avg_pos k hac.1).ne', one_mul] at he
-    exact he
-  have hsum : 1 + a c ≤ gsum (k + 2) (a c) := by
-    have hh : gsum (k + 2) (a c) = 1 + a c + a c ^ 2 * gsum k (a c) := by
-      unfold gsum
-      rw [show k + 2 = 2 + k by omega, Finset.sum_range_add]
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one]
-      rw [Finset.mul_sum]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro i hi
-      rw [pow_add]
-    rw [hh]
-    have := mul_nonneg (pow_nonneg hac.1 2) (gsum_nonneg k hac.1)
-    linarith
-  have hgsum : ((k : ℝ) + 2) * avg k (a c) = gsum (k + 2) (a c) := by
-    unfold avg
-    field_simp
-  have hre : exp c * first k c c =
-      a c ^ (k + 2) + ((k : ℝ) + 2 - a c) * avg k (a c) - 1 := by
-    rw [first_geom, b_diag, uTerm]
-    rw [show a c ^ (k + 2) = a c ^ k * a c * a c by rw [pow_succ, pow_succ]]
-    rw [pow_succ] at havg
-    linear_combination (((k : ℝ) + 1) * havg)
-  have hm := mul_le_of_le_one_right hac.1 (avg_le_one k hac)
-  have hpow : 0 < a c ^ (k + 2) := pow_pos hp _
-  apply pos_of_mul_pos_right _ (exp_pos c).le
-  rw [hre]
-  nlinarith only [hsum, hgsum, hm, hpow]
-
-private lemma solution_iff (k : ℕ) {x y : ℝ} (hx : 0 ≤ x) (hay : 0 < a y) :
-    S_mo_396478.IsSol (k + 2) (x, y) ↔ first k x y = 0 ∧ second k x y = 0 := by
-  have hn : (0 : ℝ) < (k : ℝ) + 2 := by positivity
-  have hE := exp_pos x
-  have hd : 1 + exp x * (((k : ℝ) + 2) - 2 + x) = a x + ((k : ℝ) + 1) * exp x := by
-    unfold a
-    ring
-  have hD : 0 < a x + ((k : ℝ) + 1) * exp x := by
-    rw [← hd]
-    have hn' : 0 ≤ ((k : ℝ) + 2) - 2 + x := by
-      linarith only [hx, Nat.cast_nonneg (α := ℝ) k]
-    linarith only [mul_nonneg hE.le hn']
-  have hden := mul_pos (mul_pos hE hay) hn
-  have hpow : b x y ^ (k + 2) - 1 = -(exp x * ((k : ℝ) + 2) * ((1 - y) * avg k (b x y))) := by
-    have hg := second_geom k x y
-    rw [eq_div_iff (mul_pos hE hn).ne'] at hg
-    linear_combination hg
-  have ha := b_compl y y
-  rw [b_diag] at ha
-  unfold S_mo_396478.IsSol
-  simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_ofNat,
-    show k + 2 - 1 = k + 1 by omega]
-  change ((a x ^ k =
-        (exp y * (b x y ^ (k + 2) - 1) + exp x * ((k : ℝ) + 2)) /
-          (exp x * a y * ((k : ℝ) + 2) * (1 + exp x * (((k : ℝ) + 2) - 2 + x)))) ∧
-      (a x ^ (k + 1) =
-        (b x y ^ (k + 2) - 1 + exp x * b x y ^ (k + 1) * ((k : ℝ) + 2)) /
-          (exp x * a y * ((k : ℝ) + 2)))) ↔ (first k x y = 0 ∧ second k x y = 0)
-  rw [hd, eq_div_iff (mul_pos hden hD).ne', eq_div_iff hden.ne', hpow]
-  apply and_congr
-  · have hh :
-        a x ^ k * (exp x * a y * ((k : ℝ) + 2) * (a x + ((k : ℝ) + 1) * exp x)) -
-            (exp y * -(exp x * ((k : ℝ) + 2) * ((1 - y) * avg k (b x y))) + exp x * ((k : ℝ) + 2)) =
-          exp x * ((k : ℝ) + 2) * (exp x * first k x y) := by
-      rw [first_geom, uTerm]
-      linear_combination -exp x * ((k : ℝ) + 2) * avg k (b x y) * ha
-    rw [← sub_eq_zero, hh, mul_eq_zero, mul_eq_zero]
-    simp [hn.ne', hE.ne']
-  · have hh :
-        a x ^ (k + 1) * (exp x * a y * ((k : ℝ) + 2)) -
-            (-(exp x * ((k : ℝ) + 2) * ((1 - y) * avg k (b x y))) +
-              exp x * b x y ^ (k + 1) * ((k : ℝ) + 2)) =
-          -(exp x * ((k : ℝ) + 2)) * second k x y := by
-      unfold second
-      ring
-    rw [← sub_eq_zero, hh, mul_eq_zero]
-    simp [(mul_pos hE hn).ne']
-
-/-- The unique ordinate varies continuously since its graph on the interval is compact. -/
-private lemma branch_cont (k : ℕ) {c : ℝ} (hc : c ≤ 1) {f : ℝ → ℝ}
-    (hf : ∀ x ∈ Icc (0 : ℝ) c, f x ∈ Icc x 1 ∧ second k x (f x) = 0) :
-    ContinuousOn f (Icc 0 c) := by
-  rw [continuousOn_iff_isClosed]
-  intro t ht
-  let graph : Set (ℝ × ℝ) :=
-    (Icc 0 c ×ˢ Icc 0 1) ∩ {p | p.1 ≤ p.2} ∩ {p | second k p.1 p.2 = 0} ∩ Prod.snd ⁻¹' t
-  have hclosed : IsCompact graph := by
-    apply IsCompact.inter_right
-    · apply IsCompact.inter_right
-      · exact (isCompact_Icc.prod isCompact_Icc).inter_right
-          (isClosed_le continuous_fst continuous_snd)
-      · exact isClosed_eq (second_cont k) continuous_const
-    · exact ht.preimage continuous_snd
-  refine ⟨Prod.fst '' graph, (hclosed.image continuous_fst).isClosed, ?_⟩
-  ext x
-  constructor
-  · rintro ⟨hxt, hx⟩
-    obtain ⟨hm, he⟩ := hf x hx
-    refine ⟨⟨(x, f x), ?_, rfl⟩, hx⟩
-    exact ⟨⟨⟨⟨hx, ⟨hx.1.trans hm.1, hm.2⟩⟩, hm.1⟩, he⟩, hxt⟩
-  · rintro ⟨⟨⟨z, y⟩, hzy, rfl⟩, hx⟩
-    obtain ⟨⟨⟨⟨_, hy⟩, hxy⟩, hsec⟩, hyt⟩ := hzy
-    obtain ⟨hm, he⟩ := hf z hx
-    have h := (second_strict_y k (show z ∈ Icc (0 : ℝ) 1 from ⟨hx.1, hx.2.trans hc⟩)).injOn
-      hm ⟨hxy, hy.2⟩ (he.trans hsec.symm)
-    refine ⟨?_, hx⟩
-    change f z ∈ t
-    rw [h]
-    exact hyt
-
-private lemma first_roots_x_eq (k : ℕ) {x z u v : ℝ}
-    (hx : x ∈ Icc (0 : ℝ) 1) (hz : z ∈ Icc (0 : ℝ) 1) (hu : u ∈ Icc x 1) (hv : v ∈ Icc z 1)
-    (hu' : 0 < u) (hv' : 0 < v) (hfu : first k x u = 0) (hfv : first k z v = 0)
-    (hsu : second k x u = 0) (hsv : second k z v = 0) : x = z := by
-  have hfu' := (first_eq_iff k (a_pos ⟨hu'.le, hu.2⟩ hu')).mp hfu
-  have hfv' := (first_eq_iff k (a_pos ⟨hv'.le, hv.2⟩ hv')).mp hfv
-  have ordered {x z u v : ℝ}
-      (hx : x ∈ Icc (0 : ℝ) 1) (hz : z ∈ Icc (0 : ℝ) 1) (hu : u ∈ Icc x 1) (hv : v ∈ Icc z 1)
-      (hu' : 0 < u) (hv' : 0 < v) (hfu : vTerm k x = rhs k x u) (hfv : vTerm k z = rhs k z v)
-      (hsu : second k x u = 0) (hsv : second k z v = 0) (hlt : x < z) : False := by
-    have huv := second_y_order k hx hz hlt.le hu hv hsu hsv
-    have h := (rhs_anti_x k hz hlt.le hv hv').trans
-      (rhs_anti_y k hx hu ⟨hlt.le.trans hv.1, hv.2⟩ huv hu')
-    rw [← hfv, ← hfu] at h
-    exact (v_strict k hx hz hlt).not_ge h
-  rcases lt_trichotomy x z with h | h | h
-  · exact (ordered hx hz hu hv hu' hv' hfu' hfv' hsu hsv h).elim
-  · exact h
-  · exact (ordered hz hx hv hu hv' hu' hfv' hfu' hsv hsu h).elim
-
-private lemma second_at_one (k : ℕ) {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :
-    0 < second k x 1 := by
-  have hx' : x ∈ Icc (0 : ℝ) 1 := ⟨hx.1, hx.2.le⟩
-  have hax : a x < 1 := by rw [← a_one]; exact a_strict hx' (by simp) hx.2
-  simp only [second, b_one, a_one, one_pow, one_mul, sub_self, zero_mul, sub_zero]
-  exact sub_pos.mpr (by simpa using
-    (pow_lt_pow_left₀ hax (a_mem hx').1 (show k + 1 ≠ 0 by omega)))
-
-private lemma system_unique (k : ℕ) :
-    ∃! p : ℝ × ℝ, p.1 ∈ Icc (0 : ℝ) 1 ∧ p.2 ∈ Icc (0 : ℝ) 1 ∧ p.1 < p.2 ∧
-      S_mo_396478.IsSol (k + 2) p := by
-  classical
-  obtain ⟨c, hc, hce⟩ := cutoff_exists k
-  have hc' : c ∈ Icc (0 : ℝ) 1 := ⟨hc.1.le, hc.2.le⟩
-  have hdiag_lt (x : ℝ) (hx : 0 ≤ x) (hxc : x < c) : second k x x < 0 := by
-    have hx' : x ∈ Icc (0 : ℝ) 1 := ⟨hx, hxc.le.trans hc.2.le⟩
-    have hcut := cutoff_strict k hx' hc' hxc
-    rw [hce] at hcut
-    rw [diagonal_cutoff k hx']
-    exact mul_neg_of_pos_of_neg (sub_pos.mpr (hxc.trans hc.2))
-      (mul_neg_of_pos_of_neg (avg_pos k (a_mem hx').1) (sub_neg.mpr hcut))
-  have hdiag_c : second k c c = 0 := by
-    rw [diagonal_cutoff k hc', hce, sub_self, mul_zero, mul_zero]
-  have hroot (x : ℝ) (hx : x ∈ Icc (0 : ℝ) c) : ∃ y ∈ Icc x 1, second k x y = 0 := by
-    have hx1 : x < 1 := hx.2.trans_lt hc.2
-    have hcont : Continuous (second k x) :=
-      (second_cont k).comp (continuous_const.prodMk continuous_id)
-    have hdiag : second k x x ≤ 0 := by
-      rcases hx.2.lt_or_eq with h | rfl
-      · exact (hdiag_lt x hx.1 h).le
-      · exact hdiag_c.le
-    exact intermediate_value_Icc hx1.le hcont.continuousOn
-      (show (0 : ℝ) ∈ Icc (second k x x) (second k x 1) from
-        ⟨hdiag, (second_at_one k ⟨hx.1, hx1⟩).le⟩)
-  let f (x : ℝ) := if h : x ∈ Icc (0 : ℝ) c then Classical.choose (hroot x h) else 0
-  have hf (x : ℝ) (hx : x ∈ Icc (0 : ℝ) c) : f x ∈ Icc x 1 ∧ second k x (f x) = 0 := by
-    simpa only [f, dif_pos hx] using Classical.choose_spec (hroot x hx)
-  have hc_mem : c ∈ Icc (0 : ℝ) c := ⟨hc.1.le, le_rfl⟩
-  have h0_mem : (0 : ℝ) ∈ Icc 0 c := ⟨le_rfl, hc.1.le⟩
-  have hfc : f c = c :=
-    (second_strict_y k hc').injOn (hf c hc_mem).1 ⟨le_rfl, hc.2.le⟩
-      ((hf c hc_mem).2.trans hdiag_c.symm)
-  have hf0 : f 0 ∈ Ioo (0 : ℝ) 1 := by
-    obtain ⟨hm, he⟩ := hf 0 h0_mem
+private lemma exists_pair (k : ℕ) {d : ℝ} (hd0 : 0 < d) (hd1 : d < 1)
+    (hp : P k d d = 0) (hq : Q k d d < 0) :
+    ∃ p : ℝ × ℝ, p.1 ∈ Icc 0 d ∧ p.2 ∈ Icc d 1 ∧ d < p.2 ∧
+      P k p.1 p.2 = 0 ∧ Q k p.1 p.2 = 0 := by
+  have hd : d ∈ Icc (0 : ℝ) 1 := ⟨hd0.le, hd1.le⟩
+  -- The first-equation roots project bijectively from a compact set to the y interval.
+  let K : Set (ℝ × ℝ) := (Icc 0 d ×ˢ Icc d 1) ∩ {p | P k p.1 p.2 = 0}
+  have hK : IsCompact K := (isCompact_Icc.prod isCompact_Icc).inter_right
+    (isClosed_eq (P_continuous k) continuous_const)
+  let _ : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  let proj : K → Icc d 1 := fun p => ⟨p.val.2, p.property.1.2⟩
+  have hproj : Function.Bijective proj := by
     constructor
-    · apply lt_of_le_of_ne hm.1
-      intro h
-      rw [← h] at he
-      exact (hdiag_lt 0 le_rfl hc.1).ne he
-    · apply lt_of_le_of_ne hm.2
-      intro h
-      rw [h] at he
-      exact (second_at_one k ⟨le_rfl, zero_lt_one⟩).ne' he
-  have hfirst_cont : ContinuousOn (fun x => first k x (f x)) (Icc 0 c) :=
-    (first_cont k).comp_continuousOn (continuousOn_id.prodMk (branch_cont k hc.2.le hf))
-  have h0 := first_at_zero k hf0
-  have h1 : 0 < first k c (f c) := by rw [hfc]; exact first_at_cutoff k hc hce
-  obtain ⟨x, hx, hfirst⟩ := intermediate_value_Icc hc.1.le hfirst_cont
-    (show (0 : ℝ) ∈ Icc (first k 0 (f 0)) (first k c (f c)) from ⟨h0.le, h1.le⟩)
-  change first k x (f x) = 0 at hfirst
-  have hxc : x < c := by
-    apply lt_of_le_of_ne hx.2
-    intro he
-    rw [he] at hfirst
-    exact h1.ne' hfirst
-  obtain ⟨hy, hsecond⟩ := hf x hx
-  have hxy : x < f x := by
-    apply lt_of_le_of_ne hy.1
-    intro he
-    rw [← he] at hsecond
-    exact (hdiag_lt x hx.1 hxc).ne hsecond
-  have hx' : x ∈ Icc (0 : ℝ) 1 := ⟨hx.1, hxc.le.trans hc.2.le⟩
-  have hy' : f x ∈ Icc (0 : ℝ) 1 := ⟨hx.1.trans hy.1, hy.2⟩
-  have hypos := hx.1.trans_lt hxy
-  refine ⟨(x, f x), ⟨hx', hy', hxy, (solution_iff k hx.1 (a_pos hy' hypos)).mpr
-    ⟨hfirst, hsecond⟩⟩, ?_⟩
-  rintro ⟨z, v⟩ ⟨hz, hv, hzv, hsol⟩
-  have hvpos := hz.1.trans_lt hzv
-  obtain ⟨hF, hS⟩ := (solution_iff k hz.1 (a_pos hv hvpos)).mp hsol
-  have hvm : v ∈ Icc z 1 := ⟨hzv.le, hv.2⟩
-  have he : z = x := first_roots_x_eq k hz hx' hvm hy hvpos hypos hF hfirst hS hsecond
-  subst z
-  exact Prod.ext rfl ((second_strict_y k hx').injOn hvm hy (hS.trans hsecond.symm))
+    · intro p q he
+      have hy' : p.val.2 = q.val.2 := congrArg Subtype.val he
+      have hi := p.property
+      have hj := q.property
+      have hy : p.val.2 ∈ Icc (0 : ℝ) 1 := ⟨hd0.le.trans hi.1.2.1, hi.1.2.2⟩
+      have hpx : p.val.1 ∈ Icc 0 p.val.2 := ⟨hi.1.1.1, hi.1.1.2.trans hi.1.2.1⟩
+      have hqx : q.val.1 ∈ Icc 0 p.val.2 :=
+        ⟨hj.1.1.1, hj.1.1.2.trans hi.1.2.1⟩
+      have hqp : P k q.val.1 p.val.2 = 0 := hy'.symm ▸ hj.2
+      have hpxq := (show StrictMonoOn (fun x => P k x p.val.2) (Icc 0 p.val.2) from
+        fun _ hx _ hz hlt => P_strict_x k hy (hd0.trans_le hi.1.2.1) hx hz hlt).injOn
+          hpx hqx (hi.2.trans hqp.symm)
+      exact Subtype.ext (Prod.ext hpxq hy')
+    · intro y
+      have hy0 := hd0.trans_le y.property.1
+      have hy : y.val ∈ Icc (0 : ℝ) 1 := ⟨hy0.le, y.property.2⟩
+      have htop : 0 ≤ P k d y := by
+        have h := P_ratio_mono_y k hd hd hy le_rfl hd0 y.property.1
+        rw [hp, zero_div] at h
+        simpa only [zero_mul] using (le_div_iff₀ (a_pos hy hy0)).mp h
+      have hc : Continuous (fun x : ℝ => P k x y) :=
+        (P_continuous k).comp (continuous_id.prodMk continuous_const)
+      obtain ⟨x, hx, he⟩ := intermediate_value_Icc hd0.le hc.continuousOn
+        (show (0 : ℝ) ∈ Icc (P k 0 y) (P k d y) from ⟨P_at_zero k hy, htop⟩)
+      exact ⟨⟨(x, y), ⟨⟨hx, y.property⟩, he⟩⟩, Subtype.ext rfl⟩
+  have hcproj : Continuous proj := (continuous_snd.comp continuous_subtype_val).subtype_mk _
+  let e : K ≃ₜ Icc d 1 := Continuous.homeoOfEquivCompactToT2
+    (f := Equiv.ofBijective proj hproj) hcproj
+  have he (p : K) : (e p).val = p.val.2 := rfl
+  let s : ℝ → ℝ := fun y => if hy : y ∈ Icc d 1 then
+    Q k (e.symm ⟨y, hy⟩).val.1 (e.symm ⟨y, hy⟩).val.2 else 0
+  have hsc : ContinuousOn s (Icc d 1) := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    have hs : (Icc d 1).domRestrict s =
+        (fun p : ℝ × ℝ => Q k p.1 p.2) ∘ Subtype.val ∘ e.symm := by
+      funext y
+      change (if hy : (y : ℝ) ∈ Icc d 1 then
+        Q k (e.symm ⟨y, hy⟩).val.1 (e.symm ⟨y, hy⟩).val.2 else 0) = _
+      rw [dif_pos y.property]
+      rfl
+    rw [hs]
+    exact (Q_continuous k).comp (continuous_subtype_val.comp e.symm.continuous)
+  let pd : K := ⟨(d, d), ⟨⟨⟨hd0.le, le_rfl⟩, ⟨le_rfl, hd1.le⟩⟩, hp⟩⟩
+  have hsd : s d < 0 := by
+    have hd' : d ∈ Icc d 1 := ⟨le_rfl, hd1.le⟩
+    have hed : (⟨d, hd'⟩ : Icc d 1) = e pd := Subtype.ext rfl
+    simp only [s, dif_pos hd', hed, e.symm_apply_apply]
+    exact hq
+  have hs1 : 0 ≤ s 1 := by
+    have h1 : (1 : ℝ) ∈ Icc d 1 := ⟨hd1.le, le_rfl⟩
+    let p := e.symm ⟨1, h1⟩
+    have hy : p.val.2 = 1 := by rw [← he, e.apply_symm_apply]
+    have hx := p.property.1.1
+    have hx' : p.val.1 ∈ Icc (0 : ℝ) 1 := ⟨hx.1, hx.2.trans hd1.le⟩
+    have ha := a_nonneg hx'
+    have ha1 := (a_le_x hx').trans hx'.2
+    have hpow := pow_le_pow_left₀ ha ha1 (k + 1)
+    simp only [one_pow] at hpow
+    change 0 ≤ if h : (1 : ℝ) ∈ Icc d 1 then Q k (e.symm ⟨1, h⟩).val.1 (e.symm ⟨1, h⟩).val.2 else 0
+    rw [dif_pos h1]
+    change 0 ≤ Q k p.val.1 p.val.2
+    rw [hy]
+    simpa [Q, a_one, b] using sub_nonneg.mpr hpow
+  obtain ⟨y, hy, hs⟩ := intermediate_value_Icc hd1.le hsc
+    (show (0 : ℝ) ∈ Icc (s d) (s 1) from ⟨hsd.le, hs1⟩)
+  have hdy : d < y := lt_of_le_of_ne hy.1 (by intro h; rw [← h] at hs; exact hsd.ne hs)
+  let p := e.symm ⟨y, hy⟩
+  have hy' : p.val.2 = y := by rw [← he, e.apply_symm_apply]
+  exact ⟨p.val, p.property.1.1, p.property.1.2, by rw [hy']; exact hdy, p.property.2, by
+    simpa only [s, dif_pos hy] using hs⟩
 
-end
-end OMA.P_mo_396478
+private lemma eq_of_roots (k : ℕ) {p q : ℝ × ℝ}
+    (hp₁ : p.1 ∈ Icc 0 1) (hp₂ : p.2 ∈ Icc 0 1) (hpxy : p.1 < p.2)
+    (hq₁ : q.1 ∈ Icc 0 1) (hq₂ : q.2 ∈ Icc 0 1) (hqxy : q.1 < q.2)
+    (hp : P k p.1 p.2 = 0 ∧ Q k p.1 p.2 = 0)
+    (hq : P k q.1 q.2 = 0 ∧ Q k q.1 q.2 = 0) : p = q := by
+  have hp0 := hp₁.1.trans_lt hpxy
+  have no_lt {r s : ℝ × ℝ}
+      (hr₁ : r.1 ∈ Icc 0 1) (hr₂ : r.2 ∈ Icc 0 1) (hrxy : r.1 < r.2)
+      (hs₁ : s.1 ∈ Icc 0 1) (hs₂ : s.2 ∈ Icc 0 1) (hsxy : s.1 < s.2)
+      (hr : P k r.1 r.2 = 0 ∧ Q k r.1 r.2 = 0)
+      (hs : P k s.1 s.2 = 0 ∧ Q k s.1 s.2 = 0) (hy : r.2 < s.2) : False := by
+    have hr0 := hr₁.1.trans_lt hrxy
+    have hs0 := hs₁.1.trans_lt hsxy
+    have hx : s.1 ≤ r.1 := by
+      by_contra! h
+      have hm := P_ratio_mono_y k hr₁ hr₂ hs₂ hrxy.le hr0 hy.le
+      rw [hr.1, zero_div] at hm
+      have hpos := show 0 ≤ P k r.1 s.2 by
+        simpa only [zero_mul] using (le_div_iff₀ (a_pos hs₂ hs0)).mp hm
+      have hlt := P_strict_x k hs₂ hs0 ⟨hr₁.1, hrxy.le.trans hy.le⟩ ⟨hs₁.1, hsxy.le⟩ h
+      linarith [hs.1]
+    have hnonneg := Q_nonneg_x k hr₂ hr0 ⟨hs₁.1, hx.trans hrxy.le⟩ ⟨hr₁.1, hrxy.le⟩ hx
+      (le_of_eq hr.2.symm)
+    have hlt := Q_strict_y k hs₁ hr₂ hs₂ (hx.trans hrxy.le) hy
+    linarith [hs.2]
+  have he : p.2 = q.2 := le_antisymm
+    (le_of_not_gt (no_lt hq₁ hq₂ hqxy hp₁ hp₂ hpxy hq hp))
+    (le_of_not_gt (no_lt hp₁ hp₂ hpxy hq₁ hq₂ hqxy hp hq))
+  refine Prod.ext ?_ he
+  have hq' : P k q.1 p.2 = 0 := he.symm ▸ hq.1
+  exact (show StrictMonoOn (fun x => P k x p.2) (Icc 0 p.2) from
+    fun _ hx _ hz hlt => P_strict_x k hp₂ hp0 hx hz hlt).injOn
+    ⟨hp₁.1, hpxy.le⟩ ⟨hq₁.1, by rw [he]; exact hqxy.le⟩ (hp.1.trans hq'.symm)
 
-open OMA.P_mo_396478 in
+end ShowcaseShowdown
+
+open ShowcaseShowdown in
 theorem OMA.solution : type_of% @OMA.S_mo_396478.main := by
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 2 := ⟨n - 2, by omega⟩
-  exact system_unique k
+  obtain ⟨d, hd0, hd1, hdP, hdQ⟩ := diagonal k
+  obtain ⟨p, hp, hpy, hdy, hP, hQ⟩ := exists_pair k hd0 hd1 hdP hdQ
+  have hp₁ : p.1 ∈ Icc (0 : ℝ) 1 := ⟨hp.1, hp.2.trans hd1.le⟩
+  have hp₂ : p.2 ∈ Icc (0 : ℝ) 1 := ⟨(hd0.trans hdy).le, hpy.2⟩
+  have hpxy := hp.2.trans_lt hdy
+  refine ⟨p, ⟨hp₁, hp₂, hpxy, (sol_iff k hp₁ hp₂ hpxy).mpr ⟨hP, hQ⟩⟩, ?_⟩
+  rintro q ⟨hq₁, hq₂, hqxy, hqs⟩
+  exact eq_of_roots k hq₁ hq₂ hqxy hp₁ hp₂ hpxy
+    ((sol_iff k hq₁ hq₂ hqxy).mp hqs) ⟨hP, hQ⟩

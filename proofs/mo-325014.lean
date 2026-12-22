@@ -23,10 +23,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_325014.main := by
   have hpos : 0 < Z.card := Finset.card_pos.2 ⟨0, h0⟩
   have h2 : 1 < Z.card := lt_of_lt_of_le hp.out.one_lt (Nat.le_of_dvd hpos hCW)
   obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.1 h2
-  have : ∃ w ∈ Z, w ≠ 0 := by
-    by_cases h : u = 0
-    · exact ⟨v, hv, fun hv0 => huv (h.trans hv0.symm)⟩
-    · exact ⟨u, hu, h⟩
+  have : ∃ w ∈ Z, w ≠ 0 := by grind
   obtain ⟨w, hw, hw0⟩ := this
   refine ⟨w 0, w 1, w 2, ?_, ?_⟩
   · by_contra hc

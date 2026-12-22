@@ -1,0 +1,205 @@
+import FormalConjectures.Wikipedia.CollatzConjecture
+import Mathlib
+
+-- Reduction CollatzConjecture.collatz_conjecture.R9 of Collatz conjecture
+-- Credit: @devin
+
+/-!
+# Collatz through the accelerated family `3*k+2`
+
+Every odd input `u = 2*v+1` maps in exactly two raw Collatz steps to `3*v+2`, so every
+positive orbit hits the arithmetic progression `fam k = 2+3*k` (the seed `fam 0 = 2` lies
+in the trivial cycle).  This family is sharply aligned with the odd inverse: if the orbit
+of `fam k` ever contains an odd term `u < 2*k+1`, then writing `u = 2*v+1` gives `v < k`
+and two further steps land exactly on `fam v`.
+
+For even positive indices this odd-hit condition is automatic: `fam k` is even, its first
+odd term `u` is at most `fam k / 2 = (3*k+2)/2 < 2*k+1`, and this file proves that case
+constructively.  The whole remaining difficulty is isolated in `H1` and `H2`: odd index
+descent, split by the two odd classes modulo `4`.  Strong induction on the index then
+proves Collatz.
+-/
+
+namespace OMA.R_CollatzConjecture_collatz_conjecture_R9
+
+open CollatzConjecture
+
+private abbrev Good (n : ℕ) : Prop := ∃ t : ℕ, collatzStep^[t] n = 1
+
+private def fam (k : ℕ) : ℕ := 2 + 3 * k
+
+/-- Odd-term index descent for positive indices congruent to `1 mod 4`. -/
+def H1 : Prop :=
+  ∀ k : ℕ, 0 < k → k % 4 = 1 → ∃ u t : ℕ, u % 2 = 1 ∧ u < 2 * k + 1 ∧
+    collatzStep^[t] (fam k) = u
+
+/-- Odd-term index descent for positive indices congruent to `3 mod 4`. -/
+def H2 : Prop :=
+  ∀ k : ℕ, 0 < k → k % 4 = 3 → ∃ u t : ℕ, u % 2 = 1 ∧ u < 2 * k + 1 ∧
+    collatzStep^[t] (fam k) = u
+
+lemma iterate_add (a b x : ℕ) :
+    collatzStep^[a + b] x = collatzStep^[a] (collatzStep^[b] x) := by
+  rw [Function.iterate_add_apply]
+
+/-- Every positive input reaches a first odd term, the odd part of `x`. -/
+lemma first_odd (x : ℕ) (hx : 0 < x) :
+    ∃ u t : ℕ, u % 2 = 1 ∧ collatzStep^[t] x = u ∧ x = 2 ^ t * u := by
+  induction x using Nat.strong_induction_on with
+  | h x ih =>
+      by_cases odd : x % 2 = 1
+      · exact ⟨x, 0, odd, by simp, by simp⟩
+      · have even : x % 2 = 0 := by omega
+        have poshalf : 0 < x / 2 := by omega
+        have small : x / 2 < x := by omega
+        obtain ⟨u, t, hu, hit, hmul⟩ := ih (x / 2) small poshalf
+        refine ⟨u, t + 1, hu, ?_, ?_⟩
+        · rw [Function.iterate_succ_apply]
+          have step : collatzStep x = x / 2 := by
+            have he : Even x := Nat.even_iff.mpr even
+            simp [collatzStep, he]
+          rw [step, hit]
+        · have halve : x = 2 * (x / 2) := by omega
+          calc x = 2 * (x / 2) := halve
+            _ = 2 * (2 ^ t * u) := by rw [hmul]
+            _ = 2 ^ (t + 1) * u := by ring
+
+/-- Two raw steps send an odd input `u = 2*v+1` exactly to `fam v`. -/
+lemma odd_to_fam (u : ℕ) (hu : u % 2 = 1) :
+    collatzStep^[2] u = fam ((u - 1) / 2) := by
+  have hu2 : u = 2 * ((u - 1) / 2) + 1 := by omega
+  have s1 : collatzStep u = 3 * u + 1 := by
+    have ho : ¬ Even u := by rw [Nat.even_iff]; omega
+    simp [collatzStep, ho]
+  have s2 : collatzStep (3 * u + 1) = 3 * ((u - 1) / 2) + 2 := by
+    have he : Even (3 * u + 1) := ⟨3 * ((u - 1) / 2) + 2, by omega⟩
+    calc collatzStep (3 * u + 1) = (3 * u + 1) / 2 := by simp [collatzStep, he]
+      _ = 3 * ((u - 1) / 2) + 2 := by omega
+  rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
+  simp only [Function.iterate_zero, id_eq]
+  rw [s1, s2]
+  change 3 * ((u - 1) / 2) + 2 = 2 + 3 * ((u - 1) / 2)
+  ring
+
+/-- An odd hit below `2*k+1` yields a strict within-family index descent. -/
+lemma descends_of_odd_hit (k u t : ℕ) (hu : u % 2 = 1) (hub : u < 2 * k + 1)
+    (hit : collatzStep^[t] (fam k) = u) :
+    ∃ j t' : ℕ, j < k ∧ collatzStep^[t'] (fam k) = fam j := by
+  refine ⟨(u - 1) / 2, t + 2, by omega, ?_⟩
+  have split : t + 2 = 2 + t := by omega
+  rw [split, iterate_add, hit]
+  exact odd_to_fam u hu
+
+lemma cycle_state_gen (x q : ℕ)
+    (hx : x = 1 ∨ x = 2 ∨ x = 4) :
+    collatzStep^[q] x = 1 ∨ collatzStep^[q] x = 2 ∨ collatzStep^[q] x = 4 := by
+  induction q generalizing x with
+  | zero => simpa using hx
+  | succ q ih =>
+      rw [Function.iterate_succ_apply]
+      apply ih
+      rcases hx with h | h | h <;> subst x
+      · right; right; decide
+      · left; decide
+      · right; left; decide
+
+lemma cycle_state (q : ℕ) :
+    collatzStep^[q] 1 = 1 ∨ collatzStep^[q] 1 = 2 ∨ collatzStep^[q] 1 = 4 :=
+  cycle_state_gen 1 q (Or.inl rfl)
+
+lemma cycle_tail (q : ℕ) : ∃ u : ℕ, collatzStep^[u] (collatzStep^[q] 1) = 1 := by
+  rcases cycle_state q with h | h | h
+  · exact ⟨0, by simpa [h]⟩
+  · exact ⟨1, by rw [h]; decide⟩
+  · exact ⟨2, by rw [h]; decide⟩
+
+lemma good_tail (y s : ℕ) (hy : Good y) :
+    ∃ u : ℕ, collatzStep^[u] (collatzStep^[s] y) = 1 := by
+  obtain ⟨r, hr⟩ := hy
+  by_cases hsr : s ≤ r
+  · use r - s
+    have split : r = (r - s) + s := by omega
+    rw [split, iterate_add] at hr
+    exact hr
+  · have split : s = (s - r) + r := by omega
+    rw [split, iterate_add, hr]
+    exact cycle_tail (s - r)
+
+lemma good_of_meet {x y : ℕ} (hy : Good y)
+    (meet : ∃ t s : ℕ, collatzStep^[t] x = collatzStep^[s] y) : Good x := by
+  obtain ⟨t, s, hts⟩ := meet
+  obtain ⟨u, hu⟩ := good_tail y s hy
+  use u + t
+  rw [iterate_add, hts]
+  exact hu
+
+/-- Every positive orbit reaches the progression `2+3*k`: halve even inputs and apply
+the accelerated odd step at the first odd input. -/
+lemma hits_family (n : ℕ) (hn : 0 < n) : ∃ k t : ℕ, collatzStep^[t] n = fam k := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+      by_cases even : n % 2 = 0
+      · have poshalf : 0 < n / 2 := by omega
+        have small : n / 2 < n := by omega
+        obtain ⟨k, t, hit⟩ := ih (n / 2) small poshalf
+        refine ⟨k, t + 1, ?_⟩
+        rw [Function.iterate_succ_apply]
+        have step : collatzStep n = n / 2 := by
+          have he : Even n := Nat.even_iff.mpr even
+          simp [collatzStep, he]
+        rw [step, hit]
+      · exact ⟨(n - 1) / 2, 2, odd_to_fam n (by omega)⟩
+
+/-- Constructive descent for even positive indices: the first odd term of `fam k` is
+already small enough. -/
+lemma even_index_descent (k : ℕ) (hk : 0 < k) (hke : k % 2 = 0) :
+    ∃ j t' : ℕ, j < k ∧ collatzStep^[t'] (fam k) = fam j := by
+  have hfk : fam k = 2 + 3 * k := rfl
+  have xpos : 0 < fam k := by omega
+  have xeven : fam k % 2 = 0 := by omega
+  obtain ⟨u, t, hu, hit, hmul⟩ := first_odd (fam k) xpos
+  have ht : 1 ≤ t := by
+    by_contra h
+    push_neg at h
+    have t0 : t = 0 := by omega
+    subst t0
+    simp at hmul
+    omega
+  have hub : u < 2 * k + 1 := by
+    have hpow : 2 ≤ 2 ^ t := by
+      calc 2 = 2 ^ 1 := by simp
+        _ ≤ 2 ^ t := Nat.pow_le_pow_right (by omega) ht
+    have h2u : 2 * u ≤ 2 + 3 * k := by
+      calc 2 * u ≤ 2 ^ t * u := Nat.mul_le_mul_right u hpow
+        _ = fam k := hmul.symm
+        _ = 2 + 3 * k := hfk
+    omega
+  exact descends_of_odd_hit k u t hu hub hit
+
+lemma family_zero_good : Good (fam 0) := by
+  exact ⟨1, by decide⟩
+
+theorem main : H1 → H2 → type_of% @CollatzConjecture.collatz_conjecture := by
+  intro descent1 descent3 n hn
+  have family_good : ∀ k : ℕ, Good (fam k) := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | h k ih =>
+        by_cases hk : k = 0
+        · subst k
+          exact family_zero_good
+        · by_cases evenk : k % 2 = 0
+          · obtain ⟨j, t', hjk, meet⟩ := even_index_descent k (Nat.pos_of_ne_zero hk) evenk
+            exact good_of_meet (ih j hjk) ⟨t', 0, by simpa using meet⟩
+          · by_cases mod1 : k % 4 = 1
+            · obtain ⟨u, t, hu, hub, hit⟩ := descent1 k (Nat.pos_of_ne_zero hk) mod1
+              obtain ⟨j, t', hjk, meet⟩ := descends_of_odd_hit k u t hu hub hit
+              exact good_of_meet (ih j hjk) ⟨t', 0, by simpa using meet⟩
+            · have mod3 : k % 4 = 3 := by omega
+              obtain ⟨u, t, hu, hub, hit⟩ := descent3 k (Nat.pos_of_ne_zero hk) mod3
+              obtain ⟨j, t', hjk, meet⟩ := descends_of_odd_hit k u t hu hub hit
+              exact good_of_meet (ih j hjk) ⟨t', 0, by simpa using meet⟩
+  obtain ⟨k, t, hit⟩ := hits_family n hn
+  exact good_of_meet (family_good k) ⟨t, 0, by simpa using hit⟩
+
+end OMA.R_CollatzConjecture_collatz_conjecture_R9

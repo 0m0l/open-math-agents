@@ -18,17 +18,14 @@ theorem OMA.three_point {E : Type*} [NormedAddCommGroup E] [InnerProductSpace �
     have hle : OMA.S_arxiv_2501_17488.objective η q v p ≤
         OMA.S_arxiv_2501_17488.objective η q v (p + t • (z - p)) := hmin hmem
     simp only [OMA.S_arxiv_2501_17488.objective, ← hcdef] at hle
-    have e1 : p + t • (z - p) - v = (p - v) + t • (z - p) := by abel
-    rw [e1, norm_add_sq_real, inner_add_right, inner_smul_right, inner_smul_right,
+    rw [show p + t • (z - p) - v = (p - v) + t • (z - p) by abel, norm_add_sq_real, inner_add_right, inner_smul_right, inner_smul_right,
       norm_smul, Real.norm_eq_abs, abs_of_pos ht0] at hle
     have h2 : 0 ≤ t * (⟪q, z - p⟫_ℝ + 2 * c * ⟪p - v, z - p⟫_ℝ + c * t * ‖z - p‖ ^ 2) := by
       nlinarith
-    by_contra hneg
-    push Not at hneg
+    by_contra! hneg
     nlinarith
   have G : 0 ≤ ⟪q, z - p⟫_ℝ + 2 * c * ⟪p - v, z - p⟫_ℝ := by
-    by_contra hG
-    push Not at hG
+    by_contra! hG
     set G := ⟪q, z - p⟫_ℝ + 2 * c * ⟪p - v, z - p⟫_ℝ with hGdef
     have hK : 0 ≤ c * ‖z - p‖ ^ 2 := by positivity
     set K := c * ‖z - p‖ ^ 2 with hKdef
@@ -36,21 +33,16 @@ theorem OMA.three_point {E : Type*} [NormedAddCommGroup E] [InnerProductSpace �
       apply div_pos <;> linarith
     set t := min 1 (-G / (2 * (K + 1))) with htdef
     have ht0 : 0 < t := lt_min one_pos hpos
-    have ht1 : t ≤ 1 := min_le_left _ _
-    have ht2 : t ≤ -G / (2 * (K + 1)) := min_le_right _ _
-    have hk := key t ht0 ht1
+    have hk := key t ht0 (min_le_left _ _)
     have e : c * t * ‖z - p‖ ^ 2 = t * K := by rw [hKdef]; ring
     rw [e] at hk
-    have ht3 : t * (2 * (K + 1)) ≤ -G := by
-      rwa [le_div_iff₀ (by linarith)] at ht2
+    have ht3 : t * (2 * (K + 1)) ≤ -G :=
+      (le_div_iff₀ (by linarith)).mp (min_le_right _ _)
     nlinarith
   have pol : ‖z - v‖ ^ 2 = ‖z - p‖ ^ 2 + 2 * ⟪z - p, p - v⟫_ℝ + ‖p - v‖ ^ 2 := by
-    have : z - v = (z - p) + (p - v) := by abel
-    rw [this, norm_add_sq_real]
-  have e2 : ⟪q, p - z⟫_ℝ = -⟪q, z - p⟫_ℝ := by
-    rw [← inner_neg_right, neg_sub]
+    rw [show z - v = (z - p) + (p - v) by abel, norm_add_sq_real]
   rw [real_inner_comm] at pol
-  rw [e2, pol]
+  rw [show ⟪q, p - z⟫_ℝ = -⟪q, z - p⟫_ℝ by rw [← inner_neg_right, neg_sub], pol]
   nlinarith
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2501_17488.main := by
@@ -70,9 +62,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2501_17488.main := by
   have dec : ⟪g, Δ - u⟫_ℝ = ⟪g, w - u⟫_ℝ + ⟪h, Δ - w⟫_ℝ + ⟪g - h, Δ - w⟫_ℝ := by
     simp only [inner_sub_left, inner_sub_right]
     ring
-  have e5 : ‖w - Δ‖ = ‖Δ - w‖ := norm_sub_rev _ _
-  rw [e5] at h2
-  have e6 : (1 / (4 * η)) = (1 / (2 * η)) / 2 := by field_simp; ring
-  rw [e6] at h4 ⊢
+  rw [norm_sub_rev w Δ] at h2
+  rw [show (1 / (4 * η)) = (1 / (2 * η)) / 2 by field_simp; ring] at h4 ⊢
   rw [dec]
   linarith

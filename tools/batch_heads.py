@@ -27,11 +27,13 @@ Trusted: reads git objects only, never runs or parses pull request content.
                                                          <store>: M fetched commits-only at depth 2 (M, M^1, the head; no
                                                          trees), <graph>: main's commits (batch_check.sh probe_merges)
 """
+import calendar
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 
 OID = re.compile(r"[0-9a-f]{40}")
 FILE = re.compile(r"(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
@@ -180,7 +182,9 @@ def list_open(refs_path, repo, pages=int(os.environ.get("HEAD_LIST_PAGES", "80")
     owner, name = repo.split("/", 1)
     query = ("query($owner: String!, $name: String!, $cursor: String) { repository(owner: $owner, name: $name) {"
              " pullRequests(states: OPEN, first: 100, after: $cursor, orderBy: {field: CREATED_AT, direction: DESC}) {"
-             " pageInfo { hasNextPage endCursor } nodes { number headRefOid baseRefName } } } }")
+             " pageInfo { hasNextPage endCursor } nodes { number headRefOid baseRefName title createdAt } } } }")
+    batches = []
+    now = time.time()
     cursor, quiet = None, 0
     for _ in range(pages):
         args = ["gh", "api", "graphql", "-f", f"query={query}", "-f", f"owner={owner}", "-f", f"name={name}"]
@@ -203,6 +207,15 @@ def list_open(refs_path, repo, pages=int(os.environ.get("HEAD_LIST_PAGES", "80")
                 continue
             pr = str(node.get("number"))
             head = node.get("headRefOid")
+            # A hint only: keep discovery, pagination and the immutable head cache independent of titles.
+            if (node.get("baseRefName") == "main" and head and heads.get(pr) == head
+                    and re.match(r"^[ \t\r\n\f\v]*\[batch\]", node.get("title") or "", re.I | re.ASCII)):
+                try:
+                    created = calendar.timegm(time.strptime(node["createdAt"], "%Y-%m-%dT%H:%M:%SZ"))
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    created = 0
+                if 0 <= now - created < 6 * 3600:
+                    batches.append(f"{pr}\t{head}\t{created}\n")
             # the listing and the refs must name the same head; a merge ref (even a stale one) leaves today's path
             if node.get("baseRefName") == "main" and pr not in merges and head and heads.get(pr) == head:
                 print(pr, head)
@@ -211,6 +224,12 @@ def list_open(refs_path, repo, pages=int(os.environ.get("HEAD_LIST_PAGES", "80")
         if quiet >= 3 or not page["pageInfo"]["hasNextPage"]:
             break
         cursor = page["pageInfo"]["endCursor"]
+    if path := os.environ.get("BATCH_DEFER_OUT"):
+        try:
+            with open(path, "w") as out:
+                out.writelines(batches)
+        except OSError:
+            pass  # Optional. Missing hints leave ordinary verification enabled.
 
 
 def blob_at(repo, commit, path):

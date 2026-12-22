@@ -6,48 +6,31 @@ open OMA.S_arxiv_2406_17619
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2406_17619.main := by
   intro Ω _ P _ T m hT hm ψ hψ1 hψ U hU hind hlaw
-  have hfac : ∀ i, 1 ≤ i → i ≤ T → 0 ≤ 1 - ψ i ∧ 1 - ψ i ≤ 1 := by
-    intro i hi hiT
+  have hfac : ∀ i, 1 ≤ i → i ≤ T → 0 ≤ 1 - ψ i ∧ 1 - ψ i ≤ 1 := fun i hi hiT => by
     rcases eq_or_lt_of_le hi with h | h
     · subst h
       rw [hψ1]
       norm_num
     · have := hψ i h hiT
       constructor <;> linarith [this.1, this.2]
-  have hnonneg : ∀ v, 0 ≤ tailMass ψ T v := by
-    intro v
+  have hnonneg : ∀ v, 0 ≤ tailMass ψ T v := fun v =>
+    Finset.prod_nonneg fun i hi => (hfac i (by simp at hi; omega) (Finset.mem_Ioc.mp hi).2).1
+  have hpos : ∀ v, 1 ≤ v → 0 < tailMass ψ T v := fun v hv =>
+    Finset.prod_pos fun i hi => by
+      have := hψ i (by simp at hi; omega) (Finset.mem_Ioc.mp hi).2
+      linarith [this.2]
+  have hstep : ∀ v, v < T → tailMass ψ T v = (1 - ψ (v+1)) * tailMass ψ T (v+1) := fun v hv => by
     unfold tailMass
-    apply Finset.prod_nonneg
-    intro i hi
-    rw [Finset.mem_Ioc] at hi
-    exact (hfac i (by omega) hi.2).1
-  have hpos : ∀ v, 1 ≤ v → 0 < tailMass ψ T v := by
-    intro v hv
-    unfold tailMass
-    apply Finset.prod_pos
-    intro i hi
-    rw [Finset.mem_Ioc] at hi
-    have := hψ i (by omega) hi.2
-    linarith [this.2]
-  have hstep : ∀ v, v < T → tailMass ψ T v = (1 - ψ (v+1)) * tailMass ψ T (v+1) := by
-    intro v hv
-    have h : Finset.Ioc v T = insert (v+1) (Finset.Ioc (v+1) T) := by
-      ext x
-      simp only [Finset.mem_Ioc, Finset.mem_insert]
-      omega
-    unfold tailMass
-    rw [h, Finset.prod_insert (by simp)]
+    rw [show Finset.Ioc v T = insert (v+1) (Finset.Ioc (v+1) T) by
+      ext x; simp only [Finset.mem_Ioc, Finset.mem_insert]; omega, Finset.prod_insert (by simp)]
   have hmono : Monotone (tailMass ψ T) := by
     apply monotone_nat_of_le_succ
     intro v
     by_cases hv : v < T
     · rw [hstep v hv]
-      have h := hfac (v+1) (by omega) (by omega)
-      exact mul_le_of_le_one_left (hnonneg _) h.2
-    · have h1 : Finset.Ioc v T = ∅ := Finset.Ioc_eq_empty (by omega)
-      have h2 : Finset.Ioc (v+1) T = ∅ := Finset.Ioc_eq_empty (by omega)
-      unfold tailMass
-      rw [h1, h2]
+      exact mul_le_of_le_one_left (hnonneg _) (hfac (v+1) (by omega) (by omega)).2
+    · unfold tailMass
+      rw [Finset.Ioc_eq_empty (by omega : ¬ v < T), Finset.Ioc_eq_empty (by omega : ¬ v + 1 < T)]
   have hpre : ∀ n, endpoint (tailMass ψ T) ⁻¹' {n+1}
       = Ico (tailMass ψ T n) (tailMass ψ T (n+1)) := by
     intro n
@@ -58,21 +41,14 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2406_17619.main := by
     constructor
     · intro h
       split_ifs at h with hx
-      have hn : Nat.find hx = n := by omega
       have := Nat.find_spec hx
-      rw [hn] at this
-      exact this
+      rwa [show Nat.find hx = n by omega] at this
     · intro h
       have hx : ∃ i : ℕ, x ∈ Ico (tailMass ψ T i) (tailMass ψ T (i + 1)) := ⟨n, h⟩
       rw [dif_pos hx]
       have : Nat.find hx = n := by
         rw [Nat.find_eq_iff]
-        refine ⟨h, ?_⟩
-        intro i hi hmem
-        have h1 : tailMass ψ T (i+1) ≤ tailMass ψ T n := hmono (by omega)
-        have h2 := hmem.2
-        have h3 := h.1
-        linarith
+        exact ⟨h, fun i hi hmem => by linarith [hmono (by omega : i + 1 ≤ n), hmem.2, h.1]⟩
       omega
   have hpre0 : endpoint (tailMass ψ T) ⁻¹' {0}
       = (⋃ i, Ico (tailMass ψ T i) (tailMass ψ T (i+1)))ᶜ := by
@@ -84,11 +60,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2406_17619.main := by
     · intro h hx
       rw [dif_pos hx] at h
       omega
-    · intro h
-      rw [dif_neg h]
+    · exact fun h => by rw [dif_neg h]
   have hmeas : Measurable (endpoint (tailMass ψ T)) := by
-    apply measurable_to_countable'
-    intro n
+    refine measurable_to_countable' fun n => ?_
     cases n with
     | zero =>
       rw [hpre0]
@@ -110,5 +84,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2406_17619.main := by
     have hdiff : tailMass ψ T (n+1) - tailMass ψ T n = ψ (n+1) * tailMass ψ T (n+1) := by
       rw [hstep n (by omega)]
       ring
-    have hA : 0 < tailMass ψ T (e.1.val - 1) := hpos _ (by omega)
-    rw [hdiff, ENNReal.ofReal_div_of_pos hA, ENNReal.div_eq_inv_mul]
+    rw [hdiff, ENNReal.ofReal_div_of_pos (hpos _ (by omega)), ENNReal.div_eq_inv_mul]

@@ -51,10 +51,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_325679.main := by
       cases h : s i <;> norm_num [sign, h]
     let flip (i : Fin n) : (Fin n → Bool) ≃ (Fin n → Bool) :=
       Equiv.piCongrRight fun k => if k = i then Equiv.boolNot else Equiv.refl Bool
-    have changeSign (i) (s : Fin n → Bool) : sign (flip i s) i = -sign s i := by
-      cases h : s i <;> norm_num [sign, flip, h, Equiv.piCongrRight]
-    have unchanged {i j : Fin n} (h : i ≠ j) (s) : sign (flip i s) j = sign s j := by
-      simp [sign, flip, h.symm, Equiv.piCongrRight]
+    have changeSign (i) (s : Fin n → Bool) : sign (flip i s) i = -sign s i := by aesop
+    have unchanged {i j : Fin n} (h : i ≠ j) (s) : sign (flip i s) j = sign s j := by aesop
     have cancel (i : Fin n) (f : (Fin n → Bool) → ℝ) (hf : ∀ s, f (flip i s) = -f s) :
         ∑ s, f s = 0 := by
       have h := (flip i).sum_comp f
@@ -62,7 +60,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_325679.main := by
       linarith
     have invS : ((2 : ℝ)⁻¹ • (1 : Matrix (Fin n) (Fin n) ℝ))⁻¹ = (2 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ) := by
       apply Matrix.inv_eq_left_inv
-      simp [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+      simp
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro b s i
       cases b <;> cases h : s i <;> norm_num [sample, h]
@@ -100,4 +98,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_325679.main := by
           · simp
         simp_rw [row]
         simp [Finset.sum_const, nsmul_eq_mul]
-        rw [show (n:ℝ) * 2 - n = n by ring, abs_of_nonneg (Nat.cast_nonneg n)]
+        grind

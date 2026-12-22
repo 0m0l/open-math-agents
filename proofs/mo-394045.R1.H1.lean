@@ -1,23 +1,14 @@
 import OMAReductions.R_mo_394045_R1
 
--- Step mo-394045.R1.H1. The reduction mo-394045.R1 (credit @bigdegenenergy) proves
--- this hypothesis in its own file as the PRIVATE theorem `scheme_open_case`, which another file cannot name.
--- Its proof is copied below VERBATIM (same namespace, same `open` commands as at its position in the
--- reduction) under the public name `scheme_open_case_vendored`, and cited. All credit for the proof goes to
--- its authors. Assembled by @poyih (Claude Code, claude-opus-5-5).
-
-namespace OMA.R_mo_394045_R1
-
+-- Adapted from @bigdegenenergy’s scheme_open_case in the landed parent reduction.
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
-open OMA.S_mo_394045 (ComplexSpectrum SmoothProperSpace SchemeFiberProduct
-  mapSectionsOver SectionsOver)
-open OMA.S_mo_394045 (SchemePresheaf)
+open OMA.S_mo_394045 (ComplexSpectrum)
 
-theorem scheme_open_case_vendored : H1 := by
+theorem OMA.solution : OMA.R_mo_394045_R1.H1 := by
   intro W U u g hu hg h
-  letI : LocallyOfFiniteType u := hu
-  letI : IsOpenImmersion g := hg
-  letI : JacobsonSpace U := LocallyOfFiniteType.jacobsonSpace u
+  have : LocallyOfFiniteType u := hu
+  have : IsOpenImmersion g := hg
+  have : JacobsonSpace U := LocallyOfFiniteType.jacobsonSpace u
   refine (isIso_iff_isOpenImmersion_and_surjective g).2 ⟨hg, ⟨?_⟩⟩
   by_contra hns
   have hn : (Set.range g)ᶜ.Nonempty := by
@@ -42,8 +33,3 @@ theorem scheme_open_case_vendored : H1 := by
   change (x ≫ g) c = z
   rw [hx]
   exact U.fromSpecResidueField_apply z _
-
-end OMA.R_mo_394045_R1
-
-theorem OMA.solution : OMA.R_mo_394045_R1.H1 :=
-  OMA.R_mo_394045_R1.scheme_open_case_vendored

@@ -8,8 +8,6 @@ Distinct lines contribute disjoint sets of ordered pairs of distinct points.
 
 -- Credit: @DPS0340
 
-namespace Scratch101R1H2R2H2R3
-
 open EuclideanGeometry Finset MvPolynomial
 open scoped BigOperators Classical
 
@@ -37,10 +35,7 @@ private lemma card_inter_eq_four {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ�
   rw [hset, Set.ncard_coe_finset] at hncard
   exact hncard
 
-theorem h1_steiner_four_lines :
-    ∀ (S : Finset ℝ²) (A : Finset (AffineSubspace ℝ ℝ²)),
-      (∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) →
-      12 * A.card ≤ S.card * S.card - S.card := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R2.H1 := by
   intro S A hA
   let F : AffineSubspace ℝ ℝ² → Finset (ℝ² × ℝ²) := fun L => (S.filter (fun p => p ∈ L)).offDiag
   have hF12 : ∀ L ∈ A, (F L).card = 12 := fun L hL => by
@@ -68,7 +63,3 @@ theorem h1_steiner_four_lines :
     12 * A.card = (A.biUnion F).card := hbi.symm
     _ ≤ S.offDiag.card := Finset.card_le_card hsub
     _ = S.card * S.card - S.card := Finset.offDiag_card S
-
-end Scratch101R1H2R2H2R3
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R2.H1 := Scratch101R1H2R2H2R3.h1_steiner_four_lines

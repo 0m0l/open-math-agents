@@ -19,11 +19,11 @@ theorem affine (cs : List ℕ) :
   | cons c cs ih =>
       obtain ⟨b, hb⟩ := ih
       by_cases he : cs.length % 2 = 0
-      · have ho : (c :: cs).length % 2 ≠ 0 := by simp only [List.length_cons]; omega
+      · have ho : (c :: cs).length % 2 ≠ 0 := by simp; omega
         refine ⟨2 * (c : ℤ) + b, fun x => ?_⟩
         rw [tr, hb, if_pos he, if_neg ho]
         ring
-      · have ho : (c :: cs).length % 2 = 0 := by simp only [List.length_cons]; omega
+      · have ho : (c :: cs).length % 2 = 0 := by simp; omega
         refine ⟨b - 2 * (c : ℤ), fun x => ?_⟩
         rw [tr, hb, if_neg he, if_pos ho]
         ring
@@ -58,7 +58,7 @@ theorem traverse_balanced (k : ℕ) (x : ℤ) : tr (balanced k) x = x := by
   | zero => rfl
   | succ k ih =>
       rw [balanced, traverse_append, ih]
-      simp only [tr, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
+      simp [tr]
       ring
 
 theorem traverse_range (k : ℕ) (x : ℤ) :
@@ -72,13 +72,13 @@ theorem traverse_range (k : ℕ) (x : ℤ) :
         simp only [List.range_succ, List.append_assoc]
         rfl
       rw [he, traverse_append, ih]
-      simp only [tr, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+      simp [tr]
       ring
 
 theorem range_expands (n : ℕ) (hn : 0 < n) (he : 2 ∣ n) : IsExpanded (List.range n) := by
   obtain ⟨k, rfl⟩ := he
   have ht (x) : tr (List.range (2 * k)) x = x + (2 * k : ℕ) := by
-    simp only [Nat.cast_mul, Nat.cast_ofNat]
+    simp
     exact traverse_range k x
   have hL (a : ℕ) :
       afterLaps (List.range (2 * k)) (start (List.range (2 * k))) a =

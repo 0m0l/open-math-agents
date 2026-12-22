@@ -1,41 +1,29 @@
 import OMAStatements.S_mo_360814
 import Mathlib
-
-namespace OMA.P360814
-
-/-- An embedding of a normal field `L` into the algebraic closure, as an automorphism of `L`. -/
-noncomputable def tau (L : IntermediateField ℚ (AlgebraicClosure ℚ)) [Normal ℚ L]
-    (x : L →ₐ[ℚ] AlgebraicClosure ℚ) : L ≃ₐ[ℚ] L :=
-  x.restrictNormal' L
-
-theorem tau_apply (L : IntermediateField ℚ (AlgebraicClosure ℚ)) [Normal ℚ L]
-    (x : L →ₐ[ℚ] AlgebraicClosure ℚ) (l : L) : ((tau L x l : L) : AlgebraicClosure ℚ) = x l := by
-  exact AlgHom.restrictNormal_commutes x L l
-
-theorem tau_comp (L : IntermediateField ℚ (AlgebraicClosure ℚ)) [Normal ℚ L]
-    (g : AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ) (x : L →ₐ[ℚ] AlgebraicClosure ℚ) :
-    tau L (g.symm.toAlgHom.comp x) = g.symm.restrictNormal L * tau L x := by
-  ext l
-  rw [tau_apply, AlgEquiv.mul_apply]
-  have := AlgEquiv.restrictNormal_commutes g.symm L (tau L x l)
-  simp only [IntermediateField.algebraMap_apply] at this
-  rw [this, tau_apply]
-  rfl
-
-end OMA.P360814
-
-open OMA.P360814 in
-theorem OMA.solution : type_of% @OMA.S_mo_360814.main := by
-  intro p _ L _ _ η r χ hχ
-  haveI : Normal ℚ L := IsGalois.to_normal
-  refine ⟨fun x => ((η (tau L x))⁻¹ : ℚ_[p]ˣ), ?_, ?_⟩
-  · intro h
-    have := congrFun h L.val
-    exact Units.ne_zero _ this
+ theorem OMA.solution : type_of% @OMA.S_mo_360814.main := by
+  intro p hp L hfin hgal η r χ hχ
+  let a := fun x : L →ₐ[ℚ] AlgebraicClosure ℚ => x.restrictNormal L
+  have ha : ∀ x, Function.Bijective (a x) := by
+    intro x
+    exact (a x).bijective
+  let e := fun x => AlgEquiv.ofBijective (a x) (ha x)
+  refine ⟨fun x => ↑((η (e x))⁻¹), ?_, ?_⟩
+  · intro hf
+    have hz := congrFun hf L.val
+    exact (η (e L.val))⁻¹.ne_zero hz
   · intro g x
-    dsimp only
-    rw [hχ g, tau_comp]
-    have hs : g.symm.restrictNormal L = (g.restrictNormal L)⁻¹ :=
-      map_inv (AlgEquiv.restrictNormalHom (F := ℚ) (K₁ := AlgebraicClosure ℚ) L) g
-    rw [hs, map_mul, map_inv, mul_inv, inv_inv, Units.val_mul, Units.val_mul]
+    have he : e (g.symm.toAlgHom.comp x) = (g.restrictNormal L)⁻¹ * e x := by
+      ext z
+      simp [e, a, AlgEquiv.mul_apply]
+      apply (g.restrictNormal L).injective
+      simp only [AlgEquiv.apply_symm_apply]
+      apply Subtype.val_injective
+      change algebraMap L (AlgebraicClosure ℚ) ((g.restrictNormal L)
+        (((g.symm.toAlgHom.comp x).restrictNormal L) z)) =
+        algebraMap L (AlgebraicClosure ℚ) ((x.restrictNormal L) z)
+      simp [AlgEquiv.restrictNormal_commutes, AlgHom.restrictNormal_commutes]
+    change (↑(OMA.S_mo_360814.cyc p g ^ r) : ℚ_[p]) *
+      ↑((η (e (g.symm.toAlgHom.comp x)))⁻¹) = _
+    rw [he, map_mul, map_inv, mul_inv_rev, inv_inv, hχ g]
+    simp only [Units.val_mul]
     ring

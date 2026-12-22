@@ -1,6 +1,5 @@
 import OMAStatements.S_arxiv_2512_02570
 
-open OMA.S_arxiv_2512_02570
 
 namespace OMA.P_arxiv_2512_02570
 
