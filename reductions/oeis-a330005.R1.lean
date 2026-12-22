@@ -6,26 +6,6 @@ namespace OMA.R_oeis_a330005_R1
 
 open OMA.S_oeis_a330005
 
-private theorem lower (w : List ℕ) (S : Finset ℕ)
-    (hs : ∀ L ∈ S, EndsWithSquare w L) :
-    S.card ≤ OMA.S_oeis_a330005.next w := by
-  unfold OMA.S_oeis_a330005.next
-  apply Finset.card_le_card_of_injOn (fun L => (L, 1))
-  · intro L hL
-    have h := hs L hL
-    have hp := h.1
-    have hl := h.2.1
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hp, show L ≤ w.length by omega⟩,
-      Finset.mem_Icc.mpr ⟨le_rfl, show 1 ≤ w.length by omega⟩⟩, ?_⟩
-    change EndsWithChain w L 1
-    intro i hi
-    have hi0 : i = 0 := by omega
-    subst i
-    simpa [List.rdrop] using h
-  · intro x _ y _ he
-    exact congrArg Prod.fst he
-
 def H1 : Prop :=
   ∀ n : ℕ, a (n + 2) = OMA.S_oeis_a330005.next (terms (n + 1))
 
@@ -38,6 +18,26 @@ def H3 : Prop :=
 
 theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a330005.main := by
   intro h1 h2 h3 m
+  have lower (w : List ℕ) (S : Finset ℕ)
+      (hs : ∀ L ∈ S, EndsWithSquare w L) :
+      S.card ≤ OMA.S_oeis_a330005.next w := by
+    unfold OMA.S_oeis_a330005.next
+    apply Finset.card_le_card_of_injOn (fun L => (L, 1))
+    · intro L hL
+      have h := hs L hL
+      have hp := h.1
+      have hl := h.2.1
+      have hLw : L ≤ w.length := by omega
+      apply Finset.mem_filter.mpr
+      refine ⟨Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hp, hLw⟩,
+        Finset.mem_Icc.mpr ⟨le_rfl, hp.trans hLw⟩⟩, ?_⟩
+      change EndsWithChain w L 1
+      intro i hi
+      have hi0 : i = 0 := by omega
+      subst i
+      simpa [List.rdrop] using h
+    · intro x _ y _ he
+      exact congrArg Prod.fst he
   have hex : ∃ n : ℕ, 1 ≤ n ∧ m ≤ a n := by
     obtain ⟨n, S, hb, hs⟩ := h2 m
     refine ⟨n + 2, by omega, ?_⟩
