@@ -1,1148 +1,539 @@
 import OMAStatements.S_mo_267118
 
-/-!
-# Disproof of MathOverflow 267118
-
-For every infinite, connected, locally finite simple graph `G` and every vertex `o`, we prove the
-universal diffusive upper bound
-`OMA.S_mo_267118.returnProb G o (2 * n) ≤ 8 * (G.degree o : ℝ) * (n : ℝ) ^ (-(1 / 2 : ℝ))`
-for all `n ≥ 1`, with no bounded-degree assumption.
-
-Evaluating `OMA.S_mo_267118.main` at `α = 1 / 4` then yields `1 = 0` in both the bipartite and
-non-bipartite branches, refuting `OMA.S_mo_267118.main`.
--/
-
-namespace MO267118
-
+namespace OMA.S_mo_267118
 open Filter Topology
-open scoped Classical
 
-section GraphBasics
+variable {V : Type} (G : SimpleGraph V) [G.LocallyFinite] (o : V)
 
-variable {V : Type} (G : SimpleGraph V) [G.LocallyFinite]
+open Classical in
+noncomputable def kf : ℕ → V → ℝ
+  | 0, x => if x = o then 1 else 0
+  | n+1, x => (G.degree x : ℝ)⁻¹ * ∑ y ∈ G.neighborFinset x, kf n y
 
-lemma degree_pos (hinf : Infinite V) (hconn : G.Connected) (x : V) : 0 < G.degree x := by
-  obtain ⟨y, hy⟩ := Infinite.exists_notMem_finset ({x} : Finset V)
-  have hne : x ≠ y := by
-    intro h
-    exact hy (by simp [h])
-  obtain ⟨w⟩ := hconn x y
-  cases w with
-  | nil => exact (hne rfl).elim
-  | @cons _ z _ h _ =>
-    rw [← G.card_neighborFinset_eq_degree]
-    exact Finset.card_pos.mpr ⟨z, (G.mem_neighborFinset x z).mpr h⟩
-
-lemma degree_pos_real (hinf : Infinite V) (hconn : G.Connected) (x : V) :
-    (0 : ℝ) < G.degree x :=
-  Nat.cast_pos.mpr (degree_pos G hinf hconn x)
-
-lemma degree_ne_zero_real (hinf : Infinite V) (hconn : G.Connected) (x : V) :
-    (G.degree x : ℝ) ≠ 0 :=
-  ne_of_gt (degree_pos_real G hinf hconn x)
-
-lemma degree_ge_one_real (hinf : Infinite V) (hconn : G.Connected) (x : V) :
-    (1 : ℝ) ≤ G.degree x := by
-  exact_mod_cast Nat.succ_le_of_lt (degree_pos G hinf hconn x)
-
-/-- One-step neighborhood expansion of a finite vertex set. -/
-noncomputable def expand (S : Finset V) : Finset V :=
-  S ∪ S.biUnion fun x ↦ G.neighborFinset x
-
-lemma subset_expand (S : Finset V) : S ⊆ expand G S :=
-  Finset.subset_union_left
-
-lemma adj_mem_expand {S : Finset V} {x y : V} (hx : x ∈ S) (hxy : G.Adj x y) :
-    y ∈ expand G S :=
-  Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨x, hx, (G.mem_neighborFinset x y).mpr hxy⟩)
-
-lemma expand_mono {S T : Finset V} (h : S ⊆ T) : expand G S ⊆ expand G T := by
-  intro v hv
-  rcases Finset.mem_union.mp hv with hv | hv
-  · exact Finset.mem_union_left _ (h hv)
-  · rcases Finset.mem_biUnion.mp hv with ⟨x, hx, hxv⟩
-    exact Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨x, h hx, hxv⟩)
-
-lemma iterate_expand_mono (S : Finset V) {m n : ℕ} (h : m ≤ n) :
-    (expand G)^[m] S ⊆ (expand G)^[n] S := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-  clear h
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [← Nat.add_assoc, Function.iterate_succ_apply']
-    exact ih.trans (subset_expand G _)
-
-lemma mem_iterate_expand (o : V) (m : ℕ) : o ∈ (expand G)^[m] {o} := by
-  have h0 : o ∈ (expand G)^[0] {o} := by simp
-  exact iterate_expand_mono G {o} (Nat.zero_le m) h0
-
-lemma sum_neighbors_eq_filter {S : Finset V} (F : V → V → ℝ)
-    (hF : ∀ x y, G.Adj x y → x ∉ S → y ∉ S → F x y = 0) (x : V) :
-    ∑ y ∈ G.neighborFinset x, F x y =
-      ∑ y ∈ expand G S, if G.Adj x y then F x y else 0 := by
-  have hsub :
-      ∑ y ∈ G.neighborFinset x, F x y =
-        ∑ y ∈ (G.neighborFinset x) ∩ (expand G S), F x y := by
-    symm
-    refine Finset.sum_subset Finset.inter_subset_left ?_
-    intro y hy hynot
-    have hxy : G.Adj x y := (G.mem_neighborFinset x y).mp hy
-    have hyT : y ∉ expand G S := by
-      intro hyT
-      exact hynot (Finset.mem_inter.mpr ⟨hy, hyT⟩)
-    have hyS : y ∉ S := fun hyS ↦ hyT (subset_expand G S hyS)
-    have hxS : x ∉ S := fun hxS ↦ hyT (adj_mem_expand G hxS hxy)
-    exact hF x y hxy hxS hyS
-  rw [hsub, ← Finset.sum_filter]
-  congr 1
-  ext y
-  simp [Finset.mem_inter, Finset.mem_filter, G.mem_neighborFinset, and_comm]
-
-lemma sum_neighbors_swap {S : Finset V} (F : V → V → ℝ)
-    (hF : ∀ x y, G.Adj x y → x ∉ S → y ∉ S → F x y = 0) :
-    ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, F x y =
-      ∑ y ∈ expand G S, ∑ x ∈ G.neighborFinset y, F x y := by
-  have hL :
-      ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, F x y =
-        ∑ x ∈ expand G S, ∑ y ∈ expand G S, if G.Adj x y then F x y else 0 :=
-    Finset.sum_congr rfl fun x _ ↦ sum_neighbors_eq_filter G F hF x
-  have hF' : ∀ y x, G.Adj y x → y ∉ S → x ∉ S → F x y = 0 :=
-    fun y x hyx hy hx ↦ hF x y hyx.symm hx hy
-  have hR :
-      ∑ y ∈ expand G S, ∑ x ∈ G.neighborFinset y, F x y =
-        ∑ y ∈ expand G S, ∑ x ∈ expand G S, if G.Adj y x then F x y else 0 :=
-    Finset.sum_congr rfl fun y _ ↦ sum_neighbors_eq_filter G (fun y x ↦ F x y) hF' y
-  rw [hL, hR, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun y _ ↦ Finset.sum_congr rfl fun x _ ↦ ?_
-  by_cases hxy : G.Adj x y
-  · simp [hxy, hxy.symm]
-  · have hyx : ¬ G.Adj y x := fun h ↦ hxy h.symm
-    simp [hxy, hyx]
-
-end GraphBasics
-
-section Operators
-
-variable {V : Type} (G : SimpleGraph V) [G.LocallyFinite]
-
-/-- Markov averaging operator `(P f)(x) = (deg x)⁻¹ ∑_{y ~ x} f(y)`. -/
-noncomputable def stepP (f : V → ℝ) (x : V) : ℝ :=
-  ((G.degree x : ℝ))⁻¹ * ∑ y ∈ G.neighborFinset x, f y
-
-/-- Lazy Markov operator `(Q f)(x) = (f(x) + (P f)(x)) / 2`. -/
-noncomputable def stepQ (f : V → ℝ) (x : V) : ℝ :=
-  (f x + stepP G f x) / 2
-
-lemma stepP_nonneg {f : V → ℝ} (hf : ∀ x, 0 ≤ f x) (x : V) : 0 ≤ stepP G f x := by
-  unfold stepP
-  exact mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))
-    (Finset.sum_nonneg fun y _ ↦ hf y)
-
-lemma stepQ_nonneg {f : V → ℝ} (hf : ∀ x, 0 ≤ f x) (x : V) : 0 ≤ stepQ G f x := by
-  unfold stepQ
-  linarith [hf x, stepP_nonneg G hf x]
-
-lemma stepP_support {S : Finset V} {f : V → ℝ} (hf : ∀ x, x ∉ S → f x = 0) :
-    ∀ x, x ∉ expand G S → stepP G f x = 0 := by
-  intro x hx
-  unfold stepP
-  have hzero : ∀ y ∈ G.neighborFinset x, f y = 0 := by
-    intro y hy
-    apply hf
-    intro hyS
-    have hyx : G.Adj y x := ((G.mem_neighborFinset x y).mp hy).symm
-    exact hx (adj_mem_expand G hyS hyx)
-  rw [Finset.sum_eq_zero hzero, mul_zero]
-
-lemma stepQ_support {S : Finset V} {f : V → ℝ} (hf : ∀ x, x ∉ S → f x = 0) :
-    ∀ x, x ∉ expand G S → stepQ G f x = 0 := by
-  intro x hx
-  unfold stepQ
-  have hxS : x ∉ S := fun hxS ↦ hx (subset_expand G S hxS)
-  rw [hf x hxS, stepP_support G hf x hx]
-  ring
-
-lemma stepP_smul (c : ℝ) (f : V → ℝ) (x : V) :
-    stepP G (fun y ↦ c * f y) x = c * stepP G f x := by
-  unfold stepP
-  rw [← Finset.mul_sum]
-  ring
-
-lemma stepQ_smul (c : ℝ) (f : V → ℝ) (x : V) :
-    stepQ G (fun y ↦ c * f y) x = c * stepQ G f x := by
-  unfold stepQ
-  rw [stepP_smul]
-  ring
-
-lemma stepQ_iterate_smul (c : ℝ) (f : V → ℝ) (n : ℕ) :
-    (stepQ G)^[n] (fun y ↦ c * f y) = fun y ↦ c * (stepQ G)^[n] f y := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih]
-    funext x
-    exact stepQ_smul G c ((stepQ G)^[n] f) x
-
-lemma stepP_sum {ι : Type*} (s : Finset ι) (F : ι → V → ℝ) (x : V) :
-    stepP G (fun y ↦ ∑ i ∈ s, F i y) x = ∑ i ∈ s, stepP G (F i) x := by
-  unfold stepP
-  rw [Finset.sum_comm, Finset.mul_sum]
-
-lemma stepQ_iterate_eq_binom (g : V → ℝ) (N : ℕ) :
-    ∀ x, (stepQ G)^[N] g x =
-      ((2 : ℝ) ^ N)⁻¹ *
-        ∑ j ∈ Finset.range (N + 1), (N.choose j : ℝ) * (stepP G)^[j] g x := by
-  induction N with
+open Classical in
+theorem walkSum_eq (n : ℕ) (x : V) :
+    ∑ w ∈ G.finsetWalkLength n x o, (w.darts.map fun d ↦ ((G.degree d.fst : ℝ))⁻¹).prod
+      = kf G o n x := by
+  induction n generalizing x with
   | zero =>
+    unfold SimpleGraph.finsetWalkLength
+    by_cases h : x = o
+    · subst h; simp [kf]
+    · simp [kf, h]
+  | succ n ih =>
+    unfold SimpleGraph.finsetWalkLength
+    rw [Finset.sum_biUnion]
+    · simp only [Finset.sum_map]
+      rw [kf, Finset.mul_sum]
+      symm
+      convert (Finset.sum_subtype (p := (· ∈ G.neighborSet x)) (G.neighborFinset x) (by simp)
+        (fun i => (↑(G.degree x) : ℝ)⁻¹ * kf G o n i)) with y _
+      rw [← ih, Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro p _
+      rfl
+    · intro a _ b _ hab
+      rw [Function.onFun, Finset.disjoint_left]
+      intro w hw1 hw2
+      simp only [Finset.mem_map] at hw1 hw2
+      obtain ⟨p, _, rfl⟩ := hw1
+      obtain ⟨q, _, hq⟩ := hw2
+      change SimpleGraph.Walk.cons _ q = SimpleGraph.Walk.cons _ p at hq
+      injection hq with h0 h1 h2
+      exact hab (Subtype.ext h1.symm)
+
+theorem returnProb_eq (n : ℕ) : returnProb G o n = kf G o n o := walkSum_eq G o n o
+
+theorem kf_nonneg (n : ℕ) (x : V) : 0 ≤ kf G o n x := by
+  induction n generalizing x with
+  | zero => simp only [kf]; split_ifs <;> norm_num
+  | succ n ih =>
+    simp only [kf]
+    exact mul_nonneg (by positivity) (Finset.sum_nonneg fun y _ => ih y)
+
+theorem kf_succ (n : ℕ) (x : V) (hx : 0 < G.degree x) :
+    (G.degree x : ℝ) * kf G o (n+1) x = ∑ y ∈ G.neighborFinset x, kf G o n y := by
+  simp only [kf]
+  have : (G.degree x : ℝ) ≠ 0 := by positivity
+  field_simp
+
+open Classical in
+noncomputable def ball : ℕ → Finset V
+  | 0 => {o}
+  | r+1 => ball r ∪ (ball r).biUnion fun x => G.neighborFinset x
+
+theorem ball_mono_succ (r : ℕ) : ball G o r ⊆ ball G o (r+1) := by
+  classical
+  intro x hx; simp only [ball]; exact Finset.mem_union_left _ hx
+
+theorem ball_mono {r s : ℕ} (h : r ≤ s) : ball G o r ⊆ ball G o s := by
+  induction h with
+  | refl => exact le_refl _
+  | step _ ih => exact ih.trans (ball_mono_succ G o _)
+
+theorem ball_adj {r : ℕ} {x y : V} (hx : x ∈ ball G o r) (h : G.Adj x y) :
+    y ∈ ball G o (r+1) := by
+  classical
+  simp only [ball]
+  apply Finset.mem_union_right
+  exact Finset.mem_biUnion.2 ⟨x, hx, by simpa using h⟩
+
+theorem kf_supp (n : ℕ) (x : V) (h : kf G o n x ≠ 0) : x ∈ ball G o n := by
+  induction n generalizing x with
+  | zero =>
+    simp only [kf] at h
+    split_ifs at h with hx
+    · subst hx; simp [ball]
+    · exact absurd rfl h
+  | succ n ih =>
+    simp only [kf] at h
+    obtain ⟨y, hy, hy0⟩ := Finset.exists_ne_zero_of_sum_ne_zero (right_ne_zero_of_mul h)
+    exact ball_adj G o (ih y hy0) ((G.mem_neighborFinset x y).1 hy).symm
+
+/-- swapping the double sum over adjacent pairs -/
+theorem swap_sum (B : Finset V) (F : V → V → ℝ)
+    (hF : ∀ x y, G.Adj x y → F x y ≠ 0 → x ∈ B ∧ y ∈ B) :
+    ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, F x y = ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, F y x := by
+  classical
+  have key : ∀ H : V → V → ℝ, (∀ x y, G.Adj x y → H x y ≠ 0 → y ∈ B) →
+      ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, H x y
+        = ∑ x ∈ B, ∑ y ∈ B, if G.Adj x y then H x y else 0 := by
+    intro H hH
+    apply Finset.sum_congr rfl
+    intro x _
+    rw [← Finset.sum_filter]
+    symm
+    apply Finset.sum_subset_zero_on_sdiff
+    · intro y hy
+      simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hy ⊢
+      exact hy.2
+    · intro y hy
+      simp only [Finset.mem_sdiff, Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hy
+      by_contra hne
+      exact hy.2 ⟨hH x y hy.1 hne, hy.1⟩
+    · intro _ _; rfl
+  rw [key F (fun x y h h' => (hF x y h h').2),
+    key (fun x y => F y x) (fun x y h h' => (hF y x h.symm h').1), Finset.sum_comm]
+  apply Finset.sum_congr rfl; intro x _; apply Finset.sum_congr rfl; intro y _
+  simp only [G.adj_comm]
+
+theorem sum_nbr_const (x : V) (c : ℝ) :
+    ∑ _y ∈ G.neighborFinset x, c = (G.degree x : ℝ) * c := by
+  rw [Finset.sum_const, SimpleGraph.card_neighborFinset_eq_degree, nsmul_eq_mul]
+
+theorem o_mem_ball (R : ℕ) : o ∈ ball G o R :=
+  ball_mono G o (Nat.zero_le R) (by simp [ball])
+
+theorem M_eq (hdeg : ∀ x, 0 < G.degree x) (R : ℕ) (a : ℕ) :
+    ∀ b, a + b ≤ R → ∑ x ∈ ball G o R, (G.degree x : ℝ) * kf G o a x * kf G o b x
+      = (G.degree o : ℝ) * kf G o (a+b) o := by
+  induction a with
+  | zero =>
+    intro b _
+    rw [Finset.sum_eq_single o]
+    · simp [kf]
+    · intro x _ hx; simp [kf, hx]
+    · intro h; exact absurd (o_mem_ball G o R) h
+  | succ a ih =>
+    intro b hab
+    have e1 : ∀ x ∈ ball G o R, (G.degree x : ℝ) * kf G o (a+1) x * kf G o b x
+        = ∑ y ∈ G.neighborFinset x, kf G o b x * kf G o a y := by
+      intro x _
+      rw [kf_succ G o a x (hdeg x), mul_comm, Finset.mul_sum]
+    have e2 : ∀ x ∈ ball G o R, ∑ y ∈ G.neighborFinset x, kf G o b y * kf G o a x
+        = (G.degree x : ℝ) * kf G o a x * kf G o (b+1) x := by
+      intro x _
+      rw [← Finset.sum_mul, ← kf_succ G o b x (hdeg x)]; ring
+    rw [Finset.sum_congr rfl e1, swap_sum G (ball G o R) _ ?_, Finset.sum_congr rfl e2,
+      ih (b+1) (by omega)]
+    · congr 2; omega
+    · intro x y _ h
+      refine ⟨ball_mono G o (by omega) (kf_supp G o b x (left_ne_zero_of_mul h)),
+        ball_mono G o (by omega) (kf_supp G o a y (right_ne_zero_of_mul h))⟩
+
+theorem mass_eq (hdeg : ∀ x, 0 < G.degree x) (R : ℕ) (a : ℕ) (ha : a + 1 ≤ R) :
+    ∑ x ∈ ball G o R, (G.degree x : ℝ) * kf G o a x = (G.degree o : ℝ) := by
+  induction a with
+  | zero =>
+    rw [Finset.sum_eq_single o]
+    · simp [kf]
+    · intro x _ hx; simp [kf, hx]
+    · intro h; exact absurd (o_mem_ball G o R) h
+  | succ a ih =>
+    have e1 : ∀ x ∈ ball G o R, (G.degree x : ℝ) * kf G o (a+1) x
+        = ∑ y ∈ G.neighborFinset x, kf G o a y := fun x _ => kf_succ G o a x (hdeg x)
+    have e2 : ∀ x ∈ ball G o R, ∑ y ∈ G.neighborFinset x, kf G o a x
+        = (G.degree x : ℝ) * kf G o a x := fun x _ => sum_nbr_const G x _
+    rw [Finset.sum_congr rfl e1, swap_sum G (ball G o R) _ ?_, Finset.sum_congr rfl e2,
+      ih (by omega)]
+    intro x y hxy h
+    have hy := kf_supp G o a y h
+    exact ⟨ball_mono G o (by omega) (ball_adj G o hy hxy.symm), ball_mono G o (by omega) hy⟩
+
+omit [G.LocallyFinite] in
+theorem walk_tele (φ : V → ℝ) {u v : V} (w : G.Walk u v) :
+    φ u - φ v ≤ (w.darts.map fun d => |φ d.fst - φ d.snd|).sum := by
+  induction w with
+  | nil => simp
+  | @cons a b c h p ih =>
+    simp only [SimpleGraph.Walk.darts_cons, List.map_cons, List.sum_cons]
+    have := le_abs_self (φ a - φ b)
+    linarith
+
+theorem darts_le (B : Finset V) (h : V → V → ℝ) (hnn : ∀ x y, 0 ≤ h x y)
+    (hB : ∀ x y, G.Adj x y → h x y ≠ 0 → x ∈ B) (l : List G.Dart) (hl : l.Nodup) :
+    (l.map fun d => h d.fst d.snd).sum ≤ ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, h x y := by
+  classical
+  rw [← List.sum_toFinset _ hl, ← Finset.sum_filter_ne_zero]
+  let emb : G.Dart ↪ (Σ _ : V, V) := ⟨fun d => ⟨d.fst, d.snd⟩, by
+    intro d1 d2 hd
+    simp only [Sigma.mk.injEq, heq_eq_eq] at hd
+    exact (SimpleGraph.Dart.ext_iff _ _).2 (Prod.ext hd.1 hd.2)⟩
+  have e : ∑ d ∈ l.toFinset with h d.fst d.snd ≠ 0, h d.fst d.snd
+      = ∑ p ∈ (l.toFinset.filter fun d => h d.fst d.snd ≠ 0).map emb, h p.1 p.2 := by
+    rw [Finset.sum_map]; rfl
+  rw [e, show (∑ x ∈ B, ∑ y ∈ G.neighborFinset x, h x y)
+      = ∑ p ∈ B.sigma (fun x => G.neighborFinset x), h p.1 p.2 from (Finset.sum_sigma B (fun x => G.neighborFinset x) (fun p => h p.1 p.2)).symm]
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro p hp
+    simp only [Finset.mem_map, Finset.mem_filter] at hp
+    obtain ⟨d, ⟨_, hd⟩, rfl⟩ := hp
+    simp only [Finset.mem_sigma, SimpleGraph.mem_neighborFinset]
+    exact ⟨hB _ _ d.adj hd, d.adj⟩
+  · intros; exact hnn _ _
+
+theorem nash [Infinite V] (hconn : G.Connected) (f : V → ℝ) (hf0 : ∀ x, 0 ≤ f x)
+    (A B : Finset V) (hA : ∀ x, f x ≠ 0 → x ∈ A) (hAB : ∀ x ∈ A, x ∈ B)
+    (hN : ∀ x ∈ A, ∀ y, G.Adj x y → y ∈ B) :
+    (∑ x ∈ B, (G.degree x : ℝ) * f x ^ 2) ^ 3 ≤
+      4 * (∑ x ∈ B, (G.degree x : ℝ) * f x) ^ 4 *
+        ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 := by
+  classical
+  set N2 := ∑ x ∈ B, (G.degree x : ℝ) * f x ^ 2 with hN2
+  set L1 := ∑ x ∈ B, (G.degree x : ℝ) * f x with hL1
+  set D2 := ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 with hD2
+  have hD2nn : 0 ≤ D2 := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hL1nn : 0 ≤ L1 := Finset.sum_nonneg fun x _ => mul_nonneg (by positivity) (hf0 x)
+  have hN2nn : 0 ≤ N2 := Finset.sum_nonneg fun x _ => mul_nonneg (by positivity) (sq_nonneg _)
+  by_cases hz : ∀ x ∈ A, f x = 0
+  · have : N2 = 0 := by
+      apply Finset.sum_eq_zero
+      intro x _
+      by_cases hx : f x = 0
+      · simp [hx]
+      · exact absurd (hz x (hA x hx)) hx
+    rw [this, zero_pow (by norm_num)]
+    exact mul_nonneg (by positivity) hD2nn
+  rw [not_forall] at hz
+  obtain ⟨x1, hz⟩ := hz
+  rw [Classical.not_imp] at hz
+  obtain ⟨hx1A, _⟩ := hz
+  obtain ⟨x0, hx0A, hmax⟩ := Finset.exists_max_image A f ⟨x1, hx1A⟩
+  set Mx := f x0
+  have hle : ∀ x, f x ≤ Mx := by
     intro x
-    simp
-  | succ N ih =>
-    intro x
-    rw [Function.iterate_succ_apply']
-    change ((stepQ G)^[N] g x + stepP G ((stepQ G)^[N] g) x) / 2 = _
-    have hP :
-        stepP G ((stepQ G)^[N] g) x =
-          ((2 : ℝ) ^ N)⁻¹ *
-            ∑ j ∈ Finset.range (N + 1), (N.choose j : ℝ) * (stepP G)^[j + 1] g x := by
-      have hfun :
-          (stepQ G)^[N] g = fun y ↦
-            ((2 : ℝ) ^ N)⁻¹ *
-              ∑ j ∈ Finset.range (N + 1), (N.choose j : ℝ) * (stepP G)^[j] g y :=
-        funext ih
-      rw [hfun, stepP_smul, stepP_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [stepP_smul, ← Function.iterate_succ_apply' (stepP G) j g]
-    rw [ih x, hP]
-    have hsum :
-        (∑ j ∈ Finset.range (N + 1), (N.choose j : ℝ) * (stepP G)^[j] g x) +
-          (∑ j ∈ Finset.range (N + 1), (N.choose j : ℝ) * (stepP G)^[j + 1] g x) =
-        ∑ j ∈ Finset.range (N + 2), ((N + 1).choose j : ℝ) * (stepP G)^[j] g x := by
-      rw [Finset.sum_range_succ' (fun j ↦ (N.choose j : ℝ) * (stepP G)^[j] g x) N]
-      rw [Finset.sum_range_succ (fun j ↦ (N.choose j : ℝ) * (stepP G)^[j + 1] g x) N]
-      rw [Finset.sum_range_succ' (fun j ↦ ((N + 1).choose j : ℝ) * (stepP G)^[j] g x) (N + 1)]
-      rw [Finset.sum_range_succ (fun j ↦ ((N + 1).choose (j + 1) : ℝ) * (stepP G)^[j + 1] g x) N]
-      have hmid :
-          (∑ j ∈ Finset.range N, (N.choose (j + 1) : ℝ) * (stepP G)^[j + 1] g x) +
-            (∑ j ∈ Finset.range N, (N.choose j : ℝ) * (stepP G)^[j + 1] g x) =
-          ∑ j ∈ Finset.range N, ((N + 1).choose (j + 1) : ℝ) * (stepP G)^[j + 1] g x := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hch : ((N + 1).choose (j + 1) : ℝ) = (N.choose j : ℝ) + (N.choose (j + 1) : ℝ) := by
-          exact_mod_cast Nat.choose_succ_succ N j
-        rw [hch]
-        ring
-      simp only [Nat.choose_zero_right, Nat.choose_self, Nat.cast_one]
+    by_cases hx : f x = 0
+    · rw [hx]; exact hf0 x0
+    · exact hmax x (hA x hx)
+  have hMnn : 0 ≤ Mx := hf0 x0
+  -- N2 ≤ Mx * L1
+  have h1 : N2 ≤ Mx * L1 := by
+    rw [hN2, hL1, Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro x _
+    have := hle x
+    have := hf0 x
+    have : (0:ℝ) ≤ G.degree x := by positivity
+    have : f x ^ 2 ≤ Mx * f x := by nlinarith
+    nlinarith
+  -- path argument
+  set T := ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, |f x ^ 2 - f y ^ 2| with hT
+  have h2 : Mx ^ 2 ≤ T := by
+    obtain ⟨z, hz⟩ := Infinite.exists_notMem_finset A
+    have hfz : f z = 0 := by
+      by_contra h; exact hz (hA z h)
+    obtain ⟨w⟩ := hconn.preconnected x0 z
+    have ht := walk_tele G (fun x => f x ^ 2) w.bypass
+    have hd := darts_le G B (fun x y => |f x ^ 2 - f y ^ 2|) (fun _ _ => abs_nonneg _) ?_
+      w.bypass.darts
+      (SimpleGraph.Walk.darts_nodup_of_support_nodup (w.bypass_isPath).support_nodup)
+    · simp only [hfz] at ht
+      have : Mx ^ 2 = f x0 ^ 2 - (0:ℝ) ^ 2 := by simp [Mx]
       linarith
-    have hpow : ((2 : ℝ) ^ (N + 1))⁻¹ = ((2 : ℝ) ^ N)⁻¹ / 2 := by
-      rw [pow_succ]
-      ring
-    rw [hpow, ← hsum]
-    ring
-
-lemma stepP_mass (hinf : Infinite V) (hconn : G.Connected) {S : Finset V} {f : V → ℝ}
-    (hf : ∀ x, x ∉ S → f x = 0) :
-    ∑ x ∈ expand G S, (G.degree x : ℝ) * stepP G f x =
-      ∑ x ∈ S, (G.degree x : ℝ) * f x := by
-  have h1 :
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * stepP G f x =
-        ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, f y := by
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    unfold stepP
-    rw [← mul_assoc, mul_inv_cancel₀ (degree_ne_zero_real G hinf hconn x), one_mul]
-  rw [h1, sum_neighbors_swap G (fun _ y ↦ f y) (fun _ y _ _ hy ↦ hf y hy)]
-  have h2 :
-      ∑ y ∈ expand G S, ∑ _ ∈ G.neighborFinset y, f y =
-        ∑ y ∈ expand G S, (G.degree y : ℝ) * f y := by
-    refine Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [Finset.sum_const, G.card_neighborFinset_eq_degree, nsmul_eq_mul]
-  rw [h2]
-  symm
-  refine Finset.sum_subset (subset_expand G S) ?_
-  intro x _ hx
-  rw [hf x hx, mul_zero]
-
-lemma stepQ_mass (hinf : Infinite V) (hconn : G.Connected) {S : Finset V} {f : V → ℝ}
-    (hf : ∀ x, x ∉ S → f x = 0) :
-    ∑ x ∈ expand G S, (G.degree x : ℝ) * stepQ G f x =
-      ∑ x ∈ S, (G.degree x : ℝ) * f x := by
-  have hsplit :
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * stepQ G f x =
-        (1 / 2 : ℝ) * (∑ x ∈ expand G S, (G.degree x : ℝ) * f x) +
-          (1 / 2 : ℝ) * (∑ x ∈ expand G S, (G.degree x : ℝ) * stepP G f x) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    unfold stepQ
-    ring
-  have hsame :
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * f x = ∑ x ∈ S, (G.degree x : ℝ) * f x := by
-    symm
-    refine Finset.sum_subset (subset_expand G S) ?_
-    intro x _ hx
-    rw [hf x hx, mul_zero]
-  rw [hsplit, hsame, stepP_mass G hinf hconn hf]
-  ring
-
-lemma stepP_symm (hinf : Infinite V) (hconn : G.Connected) {S : Finset V} {f g : V → ℝ}
-    (hf : ∀ x, x ∉ S → f x = 0) :
-    ∑ x ∈ expand G S, (G.degree x : ℝ) * f x * stepP G g x =
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * stepP G f x * g x := by
-  have hL :
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * f x * stepP G g x =
-        ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, f x * g y := by
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    unfold stepP
-    have hd : (G.degree x : ℝ) ≠ 0 := degree_ne_zero_real G hinf hconn x
-    calc
-      (G.degree x : ℝ) * f x * (((G.degree x : ℝ))⁻¹ * ∑ y ∈ G.neighborFinset x, g y)
-          = ((G.degree x : ℝ) * ((G.degree x : ℝ))⁻¹) * (f x * ∑ y ∈ G.neighborFinset x, g y) := by
-            ring
-      _ = f x * ∑ y ∈ G.neighborFinset x, g y := by rw [mul_inv_cancel₀ hd, one_mul]
-      _ = ∑ y ∈ G.neighborFinset x, f x * g y := Finset.mul_sum _ _ _
-  have hR :
-      ∑ y ∈ expand G S, (G.degree y : ℝ) * stepP G f y * g y =
-        ∑ y ∈ expand G S, ∑ x ∈ G.neighborFinset y, f x * g y := by
-    refine Finset.sum_congr rfl fun y _ ↦ ?_
-    unfold stepP
-    have hd : (G.degree y : ℝ) ≠ 0 := degree_ne_zero_real G hinf hconn y
-    calc
-      (G.degree y : ℝ) * (((G.degree y : ℝ))⁻¹ * ∑ x ∈ G.neighborFinset y, f x) * g y
-          = ((G.degree y : ℝ) * ((G.degree y : ℝ))⁻¹) * ((∑ x ∈ G.neighborFinset y, f x) * g y) := by
-            ring
-      _ = (∑ x ∈ G.neighborFinset y, f x) * g y := by rw [mul_inv_cancel₀ hd, one_mul]
-      _ = ∑ x ∈ G.neighborFinset y, f x * g y := Finset.sum_mul _ _ _
-  rw [hL, hR]
-  exact sum_neighbors_swap G (fun x y ↦ f x * g y) (fun x y _ hx _ ↦ by rw [hf x hx, zero_mul])
-
-lemma stepQ_symm (hinf : Infinite V) (hconn : G.Connected) {S : Finset V} {f g : V → ℝ}
-    (hf : ∀ x, x ∉ S → f x = 0) :
-    ∑ x ∈ expand G S, (G.degree x : ℝ) * f x * stepQ G g x =
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * stepQ G f x * g x := by
-  have hL :
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * f x * stepQ G g x =
-        (1 / 2 : ℝ) * (∑ x ∈ expand G S, (G.degree x : ℝ) * f x * g x) +
-          (1 / 2 : ℝ) * (∑ x ∈ expand G S, (G.degree x : ℝ) * f x * stepP G g x) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    unfold stepQ
-    ring
-  have hR :
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * stepQ G f x * g x =
-        (1 / 2 : ℝ) * (∑ x ∈ expand G S, (G.degree x : ℝ) * f x * g x) +
-          (1 / 2 : ℝ) * (∑ x ∈ expand G S, (G.degree x : ℝ) * stepP G f x * g x) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    unfold stepQ
-    ring
-  rw [hL, hR, stepP_symm G hinf hconn hf]
-
-lemma stepP_contraction (hinf : Infinite V) (hconn : G.Connected) {S : Finset V} {f : V → ℝ}
-    (hf : ∀ x, x ∉ S → f x = 0) :
-    ∑ x ∈ expand G S, (G.degree x : ℝ) * (stepP G f x) ^ 2 ≤
-      ∑ x ∈ S, (G.degree x : ℝ) * (f x) ^ 2 := by
-  have hpt :
-      ∀ x : V, (G.degree x : ℝ) * (stepP G f x) ^ 2 ≤ ∑ y ∈ G.neighborFinset x, (f y) ^ 2 := by
-    intro x
-    have hdpos : (0 : ℝ) < G.degree x := degree_pos_real G hinf hconn x
-    have hdne : (G.degree x : ℝ) ≠ 0 := ne_of_gt hdpos
-    have hcs := Finset.sum_mul_sq_le_sq_mul_sq (G.neighborFinset x) (fun _ ↦ (1 : ℝ)) f
-    simp only [one_mul, one_pow, Finset.sum_const, nsmul_eq_mul, mul_one,
-      G.card_neighborFinset_eq_degree] at hcs
-    unfold stepP
-    have hrew :
-        (G.degree x : ℝ) * (((G.degree x : ℝ))⁻¹ * ∑ y ∈ G.neighborFinset x, f y) ^ 2 =
-          ((G.degree x : ℝ))⁻¹ * (∑ y ∈ G.neighborFinset x, f y) ^ 2 := by
-      field_simp [hdne]
-    rw [hrew]
-    calc
-      ((G.degree x : ℝ))⁻¹ * (∑ y ∈ G.neighborFinset x, f y) ^ 2
-          ≤ ((G.degree x : ℝ))⁻¹ * ((G.degree x : ℝ) * ∑ y ∈ G.neighborFinset x, f y ^ 2) :=
-            mul_le_mul_of_nonneg_left hcs (inv_nonneg.mpr hdpos.le)
-      _ = ∑ y ∈ G.neighborFinset x, f y ^ 2 := by field_simp [hdne]
-  have hsum :
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * (stepP G f x) ^ 2 ≤
-        ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f y) ^ 2 :=
-    Finset.sum_le_sum fun x _ ↦ hpt x
-  have hswap :
-      ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f y) ^ 2 =
-        ∑ y ∈ expand G S, (G.degree y : ℝ) * (f y) ^ 2 := by
-    rw [sum_neighbors_swap G (fun _ y ↦ (f y) ^ 2) (fun _ y _ _ hy ↦ by rw [hf y hy]; ring)]
-    refine Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [Finset.sum_const, G.card_neighborFinset_eq_degree, nsmul_eq_mul]
-  have hsub :
-      ∑ y ∈ expand G S, (G.degree y : ℝ) * (f y) ^ 2 = ∑ y ∈ S, (G.degree y : ℝ) * (f y) ^ 2 := by
-    symm
-    refine Finset.sum_subset (subset_expand G S) ?_
-    intro y _ hy
-    rw [hf y hy]
-    ring
-  linarith
-
-lemma stepQ_energy_drop (hinf : Infinite V) (hconn : G.Connected) {S : Finset V} {f : V → ℝ}
-    (hf : ∀ x, x ∉ S → f x = 0) :
-    (1 / 4 : ℝ) * (∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2) ≤
-      (∑ x ∈ S, (G.degree x : ℝ) * (f x) ^ 2) -
-        ∑ x ∈ expand G S, (G.degree x : ℝ) * (stepQ G f x) ^ 2 := by
-  have hsame :
-      ∑ x ∈ expand G S, (G.degree x : ℝ) * (f x) ^ 2 =
-        ∑ x ∈ S, (G.degree x : ℝ) * (f x) ^ 2 := by
-    symm
-    refine Finset.sum_subset (subset_expand G S) ?_
-    intro x _ hx
-    rw [hf x hx]
-    ring
-  have hE :
-      ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 =
-        2 * (∑ x ∈ expand G S, (G.degree x : ℝ) * (f x) ^ 2) -
-          2 * (∑ x ∈ expand G S, (G.degree x : ℝ) * f x * stepP G f x) := by
-    have hexp :
-        ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 =
-          (∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f x) ^ 2) -
-            2 * (∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, f x * f y) +
-              (∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f y) ^ 2) := by
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun x _ ↦ ?_
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun y _ ↦ ?_
-      ring
-    have hA :
-        ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f x) ^ 2 =
-          ∑ x ∈ expand G S, (G.degree x : ℝ) * (f x) ^ 2 := by
-      refine Finset.sum_congr rfl fun x _ ↦ ?_
-      rw [Finset.sum_const, G.card_neighborFinset_eq_degree, nsmul_eq_mul]
-    have hB :
-        ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f y) ^ 2 =
-          ∑ x ∈ expand G S, (G.degree x : ℝ) * (f x) ^ 2 := by
-      rw [sum_neighbors_swap G (fun _ y ↦ (f y) ^ 2) (fun _ y _ _ hy ↦ by rw [hf y hy]; ring)]
-      refine Finset.sum_congr rfl fun y _ ↦ ?_
-      rw [Finset.sum_const, G.card_neighborFinset_eq_degree, nsmul_eq_mul]
-    have hC :
-        ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, f x * f y =
-          ∑ x ∈ expand G S, (G.degree x : ℝ) * f x * stepP G f x := by
-      refine Finset.sum_congr rfl fun x _ ↦ ?_
-      unfold stepP
-      have hd : (G.degree x : ℝ) ≠ 0 := degree_ne_zero_real G hinf hconn x
-      rw [← Finset.mul_sum]
-      field_simp [hd]
-    rw [hexp, hA, hB, hC]
-    ring
-  have hQ :
-      (∑ x ∈ expand G S, (G.degree x : ℝ) * (f x) ^ 2) -
-          ∑ x ∈ expand G S, (G.degree x : ℝ) * (stepQ G f x) ^ 2 =
-        (1 / 2 : ℝ) * ((∑ x ∈ expand G S, (G.degree x : ℝ) * (f x) ^ 2) -
-            ∑ x ∈ expand G S, (G.degree x : ℝ) * f x * stepP G f x) +
-          (1 / 4 : ℝ) * ((∑ x ∈ expand G S, (G.degree x : ℝ) * (f x) ^ 2) -
-            ∑ x ∈ expand G S, (G.degree x : ℝ) * (stepP G f x) ^ 2) := by
-    have h1 :
-        ∑ x ∈ expand G S, (G.degree x : ℝ) * ((f x) ^ 2 - (stepQ G f x) ^ 2) =
-          (∑ x ∈ expand G S, (G.degree x : ℝ) * (f x) ^ 2) -
-            ∑ x ∈ expand G S, (G.degree x : ℝ) * (stepQ G f x) ^ 2 := by
-      rw [← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun x _ ↦ ?_
-      ring
-    have h2 :
-        ∑ x ∈ expand G S, (G.degree x : ℝ) * ((f x) ^ 2 - (stepQ G f x) ^ 2) =
-          ∑ x ∈ expand G S,
-            ((1 / 2 : ℝ) * ((G.degree x : ℝ) * (f x) ^ 2 - (G.degree x : ℝ) * f x * stepP G f x) +
-              (1 / 4 : ℝ) * ((G.degree x : ℝ) * (f x) ^ 2 -
-                (G.degree x : ℝ) * (stepP G f x) ^ 2)) := by
-      refine Finset.sum_congr rfl fun x _ ↦ ?_
-      unfold stepQ
-      ring
-    rw [← h1, h2, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-      Finset.sum_sub_distrib, Finset.sum_sub_distrib]
-  have hcontr := stepP_contraction G hinf hconn hf
-  linarith
-
-end Operators
-
-section WalkProb
-
-variable {V : Type} (G : SimpleGraph V) [G.LocallyFinite]
-
-/-- `n`-step transition probability from `u` to `o`. -/
-noncomputable def walkProb (o : V) (n : ℕ) (u : V) : ℝ :=
-  ∑ w ∈ G.finsetWalkLength n u o, (w.darts.map fun d ↦ ((G.degree d.fst : ℝ))⁻¹).prod
-
-lemma walkProb_zero (o u : V) : walkProb G o 0 u = if u = o then 1 else 0 := by
-  unfold walkProb SimpleGraph.finsetWalkLength
-  by_cases h : u = o
-  · subst h
-    simp
-  · simp [h]
-
-lemma walkProb_nonneg (o : V) (n : ℕ) (u : V) : 0 ≤ walkProb G o n u := by
-  unfold walkProb
-  refine Finset.sum_nonneg fun w _ ↦ ?_
-  refine List.prod_nonneg ?_
-  intro r hr
-  rcases List.mem_map.mp hr with ⟨d, _, rfl⟩
-  exact inv_nonneg.mpr (Nat.cast_nonneg _)
-
-lemma walkProb_succ (o : V) (n : ℕ) (u : V) :
-    walkProb G o (n + 1) u = stepP G (walkProb G o n) u := by
-  have hcons :
-      ∀ {a b c : V} (h : G.Adj a b) (p : G.Walk b c),
-        ((SimpleGraph.Walk.cons h p).darts.map fun d ↦ ((G.degree d.fst : ℝ))⁻¹).prod =
-          ((G.degree a : ℝ))⁻¹ * (p.darts.map fun d ↦ ((G.degree d.fst : ℝ))⁻¹).prod := by
-    intro a b c h p
-    rw [SimpleGraph.Walk.darts_cons, List.map_cons, List.prod_cons]
-  conv_lhs => unfold walkProb SimpleGraph.finsetWalkLength
-  unfold stepP
-  rw [Finset.sum_biUnion]
-  · have hstep :
-        ∀ w : G.neighborSet u,
-          ∑ x ∈ (G.finsetWalkLength n w o).map
-              ⟨fun p ↦ SimpleGraph.Walk.cons ((G.mem_neighborSet u w.1).mp w.property) p,
-                fun _ _ h ↦ by cases h; rfl⟩,
-              (x.darts.map fun d ↦ ((G.degree d.fst : ℝ))⁻¹).prod =
-            ((G.degree u : ℝ))⁻¹ * walkProb G o n w.1 := by
-      intro w
-      rw [Finset.sum_map, walkProb, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun p _ ↦ ?_
-      exact hcons ((G.mem_neighborSet u w.1).mp w.property) p
-    have hsum :
-        (∑ w : G.neighborSet u,
-            ∑ x ∈ (G.finsetWalkLength n w o).map
-                ⟨fun p ↦ SimpleGraph.Walk.cons ((G.mem_neighborSet u w.1).mp w.property) p,
-                  fun _ _ h ↦ by cases h; rfl⟩,
-                (x.darts.map fun d ↦ ((G.degree d.fst : ℝ))⁻¹).prod) =
-          ((G.degree u : ℝ))⁻¹ * ∑ w : G.neighborSet u, walkProb G o n w.1 := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun w _ ↦ hstep w
-    trans ((G.degree u : ℝ))⁻¹ * ∑ w : G.neighborSet u, walkProb G o n w.1
-    · exact hsum
-    · congr 1
-      rw [← Finset.sum_attach (G.neighborFinset u)]
-      refine Fintype.sum_equiv
-        ⟨fun w ↦ ⟨w.1, (G.mem_neighborFinset u w.1).mpr w.2⟩,
-         fun w ↦ ⟨w.1, (G.mem_neighborFinset u w.1).mp w.2⟩,
-         fun _ ↦ rfl, fun _ ↦ rfl⟩ _ _ (fun _ ↦ rfl)
-  · intro w₁ _ w₂ _ hne
-    change Disjoint _ _
-    rw [Finset.disjoint_left]
-    intro p hp₁ hp₂
-    rcases Finset.mem_map.mp hp₁ with ⟨q₁, _, rfl⟩
-    rcases Finset.mem_map.mp hp₂ with ⟨q₂, _, hEq⟩
-    rcases w₁ with ⟨v₁, hv₁⟩
-    rcases w₂ with ⟨v₂, hv₂⟩
-    cases hEq
-    exact hne rfl
-
-lemma walkProb_eq_iterate (o : V) (n : ℕ) :
-    walkProb G o n = (stepP G)^[n] (fun u ↦ if u = o then 1 else 0) := by
-  induction n with
-  | zero =>
-    funext u
-    exact walkProb_zero G o u
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ← ih]
-    funext u
-    exact walkProb_succ G o n u
-
-/-- Support `Finset` after `m` steps starting at `o`. -/
-noncomputable def suppSeq (o : V) (m : ℕ) : Finset V :=
-  (expand G)^[m] {o}
-
-/-- `m`-th iterate of `stepP` on the Dirac indicator at `o`. -/
-noncomputable def gSeq (o : V) (m : ℕ) : V → ℝ :=
-  (stepP G)^[m] (fun u ↦ if u = o then 1 else 0)
-
-/-- `m`-th iterate of `stepQ` on the normalized Dirac function at `o`. -/
-noncomputable def fSeq (o : V) (m : ℕ) : V → ℝ :=
-  (stepQ G)^[m] (fun u ↦ if u = o then ((G.degree o : ℝ))⁻¹ else 0)
-
-lemma gSeq_support (o : V) (m : ℕ) : ∀ x, x ∉ suppSeq G o m → gSeq G o m x = 0 := by
-  induction m with
-  | zero =>
-    intro x hx
-    simp only [suppSeq, Function.iterate_zero, id_eq, Finset.mem_singleton] at hx
-    simp [gSeq, hx]
-  | succ m ih =>
-    intro x hx
-    rw [suppSeq, Function.iterate_succ_apply'] at hx
-    rw [gSeq, Function.iterate_succ_apply']
-    exact stepP_support G ih x hx
-
-lemma fSeq_support (o : V) (m : ℕ) : ∀ x, x ∉ suppSeq G o m → fSeq G o m x = 0 := by
-  induction m with
-  | zero =>
-    intro x hx
-    simp only [suppSeq, Function.iterate_zero, id_eq, Finset.mem_singleton] at hx
-    simp [fSeq, hx]
-  | succ m ih =>
-    intro x hx
-    rw [suppSeq, Function.iterate_succ_apply'] at hx
-    rw [fSeq, Function.iterate_succ_apply']
-    exact stepQ_support G ih x hx
-
-lemma fSeq_nonneg (o : V) (m : ℕ) : ∀ x, 0 ≤ fSeq G o m x := by
-  induction m with
-  | zero =>
-    intro x
-    unfold fSeq
-    simp only [Function.iterate_zero, id_eq]
-    split_ifs
-    · exact inv_nonneg.mpr (Nat.cast_nonneg _)
-    · exact le_refl 0
-  | succ m ih =>
-    intro x
-    rw [fSeq, Function.iterate_succ_apply']
-    exact stepQ_nonneg G ih x
-
-lemma fSeq_mass (hinf : Infinite V) (hconn : G.Connected) (o : V) (m : ℕ) :
-    ∑ x ∈ suppSeq G o m, (G.degree x : ℝ) * fSeq G o m x = 1 := by
-  induction m with
-  | zero =>
-    simp [suppSeq, fSeq, mul_inv_cancel₀ (degree_ne_zero_real G hinf hconn o)]
-  | succ m ih =>
-    have hs : suppSeq G o (m + 1) = expand G (suppSeq G o m) :=
-      Function.iterate_succ_apply' (expand G) m {o}
-    have hf : fSeq G o (m + 1) = stepQ G (fSeq G o m) :=
-      Function.iterate_succ_apply' (stepQ G) m _
-    rw [hs, hf, stepQ_mass G hinf hconn (fSeq_support G o m)]
-    exact ih
-
-lemma gSeq_inner_eq (hinf : Infinite V) (hconn : G.Connected) (o : V) :
-    ∀ a b : ℕ,
-      ∑ x ∈ suppSeq G o (a + b), (G.degree x : ℝ) * gSeq G o a x * gSeq G o b x =
-        (G.degree o : ℝ) * gSeq G o (a + b) o := by
-  intro a
-  induction a with
-  | zero =>
-    intro b
-    have ho : o ∈ suppSeq G o (0 + b) := mem_iterate_expand G o (0 + b)
-    rw [Finset.sum_eq_single o]
-    · simp [gSeq]
-    · intro x _ hxo
-      simp [gSeq, hxo]
-    · intro hno
-      exact (hno ho).elim
-  | succ a ih =>
-    intro b
-    have hsuppA : ∀ x, x ∉ suppSeq G o (a + b) → gSeq G o a x = 0 := fun x hx ↦
-      gSeq_support G o a x fun hxa ↦
-        hx (iterate_expand_mono G {o} (Nat.le_add_right a b) hxa)
-    have hEq1 : a + 1 + b = (a + b) + 1 := by omega
-    have hEq2 : a + (b + 1) = (a + b) + 1 := by omega
-    have hstep := stepP_symm G hinf hconn (g := gSeq G o b) hsuppA
-    have hsuppEq : suppSeq G o (a + 1 + b) = expand G (suppSeq G o (a + b)) := by
-      rw [hEq1, suppSeq, Function.iterate_succ_apply']
-      rfl
-    have hsuppEq2 : suppSeq G o (a + (b + 1)) = expand G (suppSeq G o (a + b)) := by
-      rw [hEq2, suppSeq, Function.iterate_succ_apply']
-      rfl
-    have hgA : gSeq G o (a + 1) = stepP G (gSeq G o a) := by
-      rw [gSeq, Function.iterate_succ_apply']
-      rfl
-    have hgB : gSeq G o (b + 1) = stepP G (gSeq G o b) := by
-      rw [gSeq, Function.iterate_succ_apply']
-      rfl
-    rw [hsuppEq, hgA, ← hstep, ← hgB, ← hsuppEq2, ih (b + 1)]
-    congr 2
-    omega
-
-lemma fSeq_inner_eq (hinf : Infinite V) (hconn : G.Connected) (o : V) :
-    ∀ a b : ℕ,
-      ∑ x ∈ suppSeq G o (a + b), (G.degree x : ℝ) * fSeq G o a x * fSeq G o b x =
-        fSeq G o (a + b) o := by
-  intro a
-  induction a with
-  | zero =>
-    intro b
-    have ho : o ∈ suppSeq G o (0 + b) := mem_iterate_expand G o (0 + b)
-    rw [Finset.sum_eq_single o]
-    · simp only [fSeq, Function.iterate_zero, id_eq, ↓reduceIte, Nat.zero_add]
-      rw [mul_inv_cancel₀ (degree_ne_zero_real G hinf hconn o), one_mul]
-    · intro x _ hxo
-      simp [fSeq, hxo]
-    · intro hno
-      exact (hno ho).elim
-  | succ a ih =>
-    intro b
-    have hsuppA : ∀ x, x ∉ suppSeq G o (a + b) → fSeq G o a x = 0 := fun x hx ↦
-      fSeq_support G o a x fun hxa ↦
-        hx (iterate_expand_mono G {o} (Nat.le_add_right a b) hxa)
-    have hEq1 : a + 1 + b = (a + b) + 1 := by omega
-    have hEq2 : a + (b + 1) = (a + b) + 1 := by omega
-    have hstep := stepQ_symm G hinf hconn (g := fSeq G o b) hsuppA
-    have hsuppEq : suppSeq G o (a + 1 + b) = expand G (suppSeq G o (a + b)) := by
-      rw [hEq1, suppSeq, Function.iterate_succ_apply']
-      rfl
-    have hsuppEq2 : suppSeq G o (a + (b + 1)) = expand G (suppSeq G o (a + b)) := by
-      rw [hEq2, suppSeq, Function.iterate_succ_apply']
-      rfl
-    have hfA : fSeq G o (a + 1) = stepQ G (fSeq G o a) := by
-      rw [fSeq, Function.iterate_succ_apply']
-      rfl
-    have hfB : fSeq G o (b + 1) = stepQ G (fSeq G o b) := by
-      rw [fSeq, Function.iterate_succ_apply']
-      rfl
-    rw [hsuppEq, hfA, ← hstep, ← hfB, ← hsuppEq2, ih (b + 1)]
-    congr 1
-    omega
-
-lemma gSeq_even_antitone (hinf : Infinite V) (hconn : G.Connected) (o : V) :
-    Antitone (fun m : ℕ ↦ gSeq G o (2 * m) o) := by
-  refine antitone_nat_of_succ_le fun m ↦ ?_
-  have hd : (0 : ℝ) < G.degree o := degree_pos_real G hinf hconn o
-  have hnorm :
-      ∀ k : ℕ,
-        ∑ x ∈ suppSeq G o k, (G.degree x : ℝ) * (gSeq G o k x) ^ 2 =
-          (G.degree o : ℝ) * gSeq G o (2 * k) o := by
-    intro k
-    have h1 := gSeq_inner_eq G hinf hconn o k k
-    have hsub :
-        ∑ x ∈ suppSeq G o (k + k), (G.degree x : ℝ) * gSeq G o k x * gSeq G o k x =
-          ∑ x ∈ suppSeq G o k, (G.degree x : ℝ) * (gSeq G o k x) ^ 2 := by
-      symm
-      calc
-        ∑ x ∈ suppSeq G o k, (G.degree x : ℝ) * (gSeq G o k x) ^ 2
-            = ∑ x ∈ suppSeq G o k, (G.degree x : ℝ) * gSeq G o k x * gSeq G o k x :=
-              Finset.sum_congr rfl fun x _ ↦ by ring
-        _ = ∑ x ∈ suppSeq G o (k + k), (G.degree x : ℝ) * gSeq G o k x * gSeq G o k x := by
-              refine Finset.sum_subset (iterate_expand_mono G {o} (Nat.le_add_right k k)) ?_
-              intro x _ hx
-              rw [gSeq_support G o k x hx]
-              ring
-    rw [← hsub, h1, two_mul]
-  have hcontr := stepP_contraction G hinf hconn (gSeq_support G o m)
-  have hstep :
-      ∑ x ∈ suppSeq G o (m + 1), (G.degree x : ℝ) * (gSeq G o (m + 1) x) ^ 2 ≤
-        ∑ x ∈ suppSeq G o m, (G.degree x : ℝ) * (gSeq G o m x) ^ 2 := by
-    simpa only [suppSeq, gSeq, Function.iterate_succ_apply'] using hcontr
-  rw [hnorm (m + 1), hnorm m] at hstep
-  exact le_of_mul_le_mul_left hstep hd
-
-lemma fSeq_norm_eq (hinf : Infinite V) (hconn : G.Connected) (o : V) (m : ℕ) :
-    ∑ x ∈ suppSeq G o m, (G.degree x : ℝ) * (fSeq G o m x) ^ 2 = fSeq G o (2 * m) o := by
-  have h1 := fSeq_inner_eq G hinf hconn o m m
-  have hsub :
-      ∑ x ∈ suppSeq G o (m + m), (G.degree x : ℝ) * fSeq G o m x * fSeq G o m x =
-        ∑ x ∈ suppSeq G o m, (G.degree x : ℝ) * (fSeq G o m x) ^ 2 := by
-    symm
-    calc
-      ∑ x ∈ suppSeq G o m, (G.degree x : ℝ) * (fSeq G o m x) ^ 2
-          = ∑ x ∈ suppSeq G o m, (G.degree x : ℝ) * fSeq G o m x * fSeq G o m x :=
-            Finset.sum_congr rfl fun x _ ↦ by ring
-      _ = ∑ x ∈ suppSeq G o (m + m), (G.degree x : ℝ) * fSeq G o m x * fSeq G o m x := by
-            refine Finset.sum_subset (iterate_expand_mono G {o} (Nat.le_add_right m m)) ?_
-            intro x _ hx
-            rw [fSeq_support G o m x hx]
-            ring
-  rw [← hsub, h1, two_mul]
-
-lemma returnProb_le_two_mul_lazy (hinf : Infinite V) (hconn : G.Connected) (o : V)
-    {n : ℕ} (hn : 1 ≤ n) :
-    OMA.S_mo_267118.returnProb G o (2 * n) ≤ 2 * (G.degree o : ℝ) * fSeq G o (2 * n) o := by
-  have hret : OMA.S_mo_267118.returnProb G o (2 * n) = gSeq G o (2 * n) o := by
-    change walkProb G o (2 * n) o = gSeq G o (2 * n) o
-    rw [walkProb_eq_iterate]
-    rfl
-  have hf_scale :
-      fSeq G o (2 * n) o =
-        ((G.degree o : ℝ))⁻¹ * (stepQ G)^[2 * n] (fun u ↦ if u = o then 1 else 0) o := by
-    have hfun :
-        (fun u ↦ if u = o then ((G.degree o : ℝ))⁻¹ else 0) =
-          fun u ↦ ((G.degree o : ℝ))⁻¹ * (if u = o then (1 : ℝ) else 0) := by
-      funext u
-      split_ifs <;> ring
-    unfold fSeq
-    rw [hfun, stepQ_iterate_smul]
-  have hd : (G.degree o : ℝ) ≠ 0 := degree_ne_zero_real G hinf hconn o
-  rw [hret, hf_scale]
-  have hcancel :
-      2 * (G.degree o : ℝ) *
-          (((G.degree o : ℝ))⁻¹ * (stepQ G)^[2 * n] (fun u ↦ if u = o then 1 else 0) o) =
-        2 * (stepQ G)^[2 * n] (fun u ↦ if u = o then 1 else 0) o := by
-    field_simp [hd]
-  rw [hcancel, stepQ_iterate_eq_binom]
-  have hant := gSeq_even_antitone G hinf hconn o
-  have hterm :
-      ∀ j ∈ Finset.range (2 * n + 1),
-        ((2 * n).choose j : ℝ) * (1 + (-1 : ℝ) ^ j) * gSeq G o (2 * n) o ≤
-          2 * (((2 * n).choose j : ℝ) * gSeq G o j o) := by
-    intro j hj
-    have hch : (0 : ℝ) ≤ ((2 * n).choose j : ℝ) := Nat.cast_nonneg _
-    have hle : (1 + (-1 : ℝ) ^ j) * gSeq G o (2 * n) o ≤ 2 * gSeq G o j o := by
-      rcases Nat.even_or_odd j with ⟨k, hk⟩ | ⟨k, hk⟩
-      · have hsign : (-1 : ℝ) ^ j = 1 := by
-          rw [hk, ← two_mul, pow_mul]
-          norm_num
-        have hkn : k ≤ n := by
-          have hjlt : j < 2 * n + 1 := Finset.mem_range.mp hj
-          omega
-        have hgk : gSeq G o (2 * n) o ≤ gSeq G o j o := by
-          rw [hk, ← two_mul]
-          exact hant hkn
-        rw [hsign]
-        linarith
-      · have hsign : (-1 : ℝ) ^ j = -1 := by
-          rw [hk, pow_succ, pow_mul]
-          norm_num
-        have hgnn : 0 ≤ gSeq G o j o := by
-          have := walkProb_nonneg G o j o
-          rwa [walkProb_eq_iterate] at this
-        rw [hsign]
-        linarith
-    have := mul_le_mul_of_nonneg_left hle hch
+    · intro x y hxy hne
+      by_cases hx : f x = 0
+      · have hy : f y ≠ 0 := by
+          intro hy; apply hne; simp [hx, hy]
+        exact hN y (hA y hy) x hxy.symm
+      · exact hAB x (hA x hx)
+  -- Cauchy-Schwarz
+  set S2 := ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, (f x + f y) ^ 2 with hS2
+  have h3 : T ^ 2 ≤ D2 * S2 := by
+    have eT : T = ∑ p ∈ B.sigma (fun x => G.neighborFinset x), |f p.1 - f p.2| * (f p.1 + f p.2) := by
+      rw [Finset.sum_sigma, hT]
+      apply Finset.sum_congr rfl; intro x _; apply Finset.sum_congr rfl; intro y _
+      rw [show f x ^ 2 - f y ^ 2 = (f x - f y) * (f x + f y) by ring, abs_mul,
+        abs_of_nonneg (add_nonneg (hf0 x) (hf0 y))]
+    have eD : D2 = ∑ p ∈ B.sigma (fun x => G.neighborFinset x), |f p.1 - f p.2| ^ 2 := by
+      rw [Finset.sum_sigma, hD2]
+      apply Finset.sum_congr rfl; intro x _; apply Finset.sum_congr rfl; intro y _
+      rw [sq_abs]
+    have eS : S2 = ∑ p ∈ B.sigma (fun x => G.neighborFinset x), (f p.1 + f p.2) ^ 2 := by
+      rw [Finset.sum_sigma, hS2]
+    rw [eT, eD, eS]
+    exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have h4 : S2 ≤ 4 * N2 := by
+    have ea : ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, f x ^ 2 = N2 := by
+      rw [hN2]; apply Finset.sum_congr rfl; intro x _; exact sum_nbr_const G x _
+    have eb : ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, f y ^ 2
+        = ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, f x ^ 2 := by
+      apply swap_sum G B (fun _ y => f y ^ 2)
+      intro x y hxy hne
+      have hy : f y ≠ 0 := by intro h; apply hne; simp [h]
+      exact ⟨hN y (hA y hy) x hxy.symm, hAB y (hA y hy)⟩
+    have : S2 ≤ ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, (2 * f x ^ 2 + 2 * f y ^ 2) := by
+      apply Finset.sum_le_sum; intro x _; apply Finset.sum_le_sum; intro y _
+      nlinarith [sq_nonneg (f x - f y)]
+    simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at this
+    rw [eb, ea] at this
     linarith
-  have hsum := Finset.sum_le_sum hterm
-  have hL :
-      ∑ j ∈ Finset.range (2 * n + 1),
-          ((2 * n).choose j : ℝ) * (1 + (-1 : ℝ) ^ j) * gSeq G o (2 * n) o =
-        (2 : ℝ) ^ (2 * n) * gSeq G o (2 * n) o := by
-    rw [← Finset.sum_mul]
-    congr 1
-    have h1 :
-        ∑ j ∈ Finset.range (2 * n + 1), ((2 * n).choose j : ℝ) = (2 : ℝ) ^ (2 * n) := by
-      have := add_pow (1 : ℝ) (1 : ℝ) (2 * n)
-      norm_num at this
-      rw [← this]
-    have h2 :
-        ∑ j ∈ Finset.range (2 * n + 1), ((2 * n).choose j : ℝ) * (-1 : ℝ) ^ j = 0 := by
-      have := add_pow (-1 : ℝ) (1 : ℝ) (2 * n)
-      have hne : 2 * n ≠ 0 := by omega
-      simp only [neg_add_cancel, zero_pow hne, one_pow, mul_one] at this
-      rw [this]
-      refine Finset.sum_congr rfl fun j _ ↦ by ring
-    calc
-      ∑ j ∈ Finset.range (2 * n + 1), ((2 * n).choose j : ℝ) * (1 + (-1 : ℝ) ^ j)
-          = (∑ j ∈ Finset.range (2 * n + 1), ((2 * n).choose j : ℝ)) +
-              ∑ j ∈ Finset.range (2 * n + 1), ((2 * n).choose j : ℝ) * (-1 : ℝ) ^ j := by
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun j _ ↦ by ring
-      _ = (2 : ℝ) ^ (2 * n) := by rw [h1, h2, add_zero]
-  rw [hL, ← Finset.mul_sum] at hsum
-  have hpow : (0 : ℝ) < (2 : ℝ) ^ (2 * n) := by positivity
-  have hmul := mul_le_mul_of_nonneg_left hsum (inv_nonneg.mpr hpow.le)
-  have hsimpL : ((2 : ℝ) ^ (2 * n))⁻¹ * ((2 : ℝ) ^ (2 * n) * gSeq G o (2 * n) o) =
-      gSeq G o (2 * n) o := by
-    field_simp [ne_of_gt hpow]
-  have hsimpR :
-      ((2 : ℝ) ^ (2 * n))⁻¹ *
-          (2 * ∑ j ∈ Finset.range (2 * n + 1), ((2 * n).choose j : ℝ) * gSeq G o j o) =
-        2 * (((2 : ℝ) ^ (2 * n))⁻¹ *
-          ∑ j ∈ Finset.range (2 * n + 1), ((2 * n).choose j : ℝ) * gSeq G o j o) := by
-    ring
-  rw [hsimpL, hsimpR] at hmul
-  exact hmul
+  -- combine
+  have h5 : N2 ^ 4 ≤ 4 * D2 * N2 * L1 ^ 4 := by
+    have a1 : N2 ^ 4 ≤ (Mx * L1) ^ 4 := pow_le_pow_left₀ hN2nn h1 4
+    have a2 : Mx ^ 4 ≤ T ^ 2 := by
+      have := pow_le_pow_left₀ (sq_nonneg Mx) h2 2
+      calc Mx ^ 4 = (Mx ^ 2) ^ 2 := by ring
+        _ ≤ T ^ 2 := this
+    have a3 : T ^ 2 ≤ 4 * D2 * N2 := by
+      calc T ^ 2 ≤ D2 * S2 := h3
+        _ ≤ D2 * (4 * N2) := mul_le_mul_of_nonneg_left h4 hD2nn
+        _ = 4 * D2 * N2 := by ring
+    have hL4 : 0 ≤ L1 ^ 4 := by positivity
+    calc N2 ^ 4 ≤ (Mx * L1) ^ 4 := a1
+      _ = Mx ^ 4 * L1 ^ 4 := by ring
+      _ ≤ (4 * D2 * N2) * L1 ^ 4 := mul_le_mul_of_nonneg_right (a2.trans a3) hL4
+  rcases hN2nn.lt_or_eq with hpos | hzero
+  · have : N2 * N2 ^ 3 ≤ N2 * (4 * L1 ^ 4 * D2) := by nlinarith
+    exact le_of_mul_le_mul_left this hpos
+  · rw [← hzero, zero_pow (by norm_num)]
+    exact mul_nonneg (by positivity) hD2nn
 
-end WalkProb
-
-section PathNash
-
-variable {V : Type} (G : SimpleGraph V) [G.LocallyFinite]
-
-lemma sum_toFinset_of_nodup {α : Type*} [DecidableEq α] {l : List α} (h : l.Nodup) (f : α → ℝ) :
-    ∑ x ∈ l.toFinset, f x = (l.map f).sum := by
-  induction l with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.nodup_cons] at h
-    rw [List.toFinset_cons, Finset.sum_insert (by simpa using h.1), List.map_cons, List.sum_cons,
-      ih h.2]
+theorem step [Infinite V] (hconn : G.Connected) (hdeg : ∀ x, 0 < G.degree x) (k : ℕ) :
+    (kf G o (2*k) o + kf G o (2*k+1) o) ^ 3 ≤ 128 * (G.degree o : ℝ) ^ 2 *
+      ((kf G o (2*k) o + kf G o (2*k+1) o) - (kf G o (2*k+2) o + kf G o (2*k+3) o)) := by
+  set R := 2 * k + 4
+  set B := ball G o R
+  set d := (G.degree o : ℝ)
+  have hd : 0 < d := by have := hdeg o; positivity
+  have hM : ∀ a b, a + b ≤ R → ∑ x ∈ B, (G.degree x : ℝ) * kf G o a x * kf G o b x
+      = d * kf G o (a+b) o := fun a b h => M_eq G o hdeg R a b h
+  set g : V → ℝ := fun x => kf G o k x + kf G o (k+1) x with hg
+  have hgnn : ∀ x, 0 ≤ g x := fun x => add_nonneg (kf_nonneg G o _ _) (kf_nonneg G o _ _)
+  have hA : ∀ x, g x ≠ 0 → x ∈ ball G o (k+1) := by
+    intro x hx
+    by_cases h : kf G o k x = 0
+    · have : kf G o (k+1) x ≠ 0 := by intro h'; apply hx; simp [g, h, h']
+      exact kf_supp G o _ _ this
+    · exact ball_mono_succ G o k (kf_supp G o _ _ h)
+  have hAB : ∀ x ∈ ball G o (k+1), x ∈ B := fun x hx => ball_mono G o (by omega) hx
+  have hN : ∀ x ∈ ball G o (k+1), ∀ y, G.Adj x y → y ∈ B :=
+    fun x hx y hxy => ball_mono G o (by omega) (ball_adj G o hx hxy)
+  have hn := nash G hconn g hgnn (ball G o (k+1)) B hA hAB hN
+  -- N2
+  have eN2 : ∑ x ∈ B, (G.degree x : ℝ) * g x ^ 2
+      = d * kf G o (k+k) o + 2 * (d * kf G o (k+(k+1)) o) + d * kf G o ((k+1)+(k+1)) o := by
+    rw [← hM k k (by omega), ← hM k (k+1) (by omega), ← hM (k+1) (k+1) (by omega),
+      Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl; intro x _; simp only [g]; ring
+  have eL1 : ∑ x ∈ B, (G.degree x : ℝ) * g x = 2 * d := by
+    have := mass_eq G o hdeg R k (by omega)
+    have := mass_eq G o hdeg R (k+1) (by omega)
+    have e : ∑ x ∈ B, (G.degree x : ℝ) * g x
+        = ∑ x ∈ B, (G.degree x : ℝ) * kf G o k x + ∑ x ∈ B, (G.degree x : ℝ) * kf G o (k+1) x := by
+      rw [← Finset.sum_add_distrib]; apply Finset.sum_congr rfl; intro x _; simp only [g]; ring
+    rw [e]; linarith
+  -- D2
+  have eX : ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, 2 * g x * g y
+      = 2 * (d * kf G o (k+(k+1)) o + d * kf G o (k+(k+2)) o + d * kf G o ((k+1)+(k+1)) o
+          + d * kf G o ((k+1)+(k+2)) o) := by
+    rw [← hM k (k+1) (by omega), ← hM k (k+2) (by omega), ← hM (k+1) (k+1) (by omega),
+      ← hM (k+1) (k+2) (by omega), ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
+      ← Finset.sum_add_distrib, Finset.mul_sum]
+    apply Finset.sum_congr rfl; intro x _
+    rw [← Finset.mul_sum]
+    have e : ∑ y ∈ G.neighborFinset x, g y = (G.degree x : ℝ) * kf G o (k+1) x
+        + (G.degree x : ℝ) * kf G o (k+2) x := by
+      rw [kf_succ G o k x (hdeg x), kf_succ G o (k+1) x (hdeg x), ← Finset.sum_add_distrib]
+    rw [e]; simp only [g]; ring
+  have eG2 : ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, g x ^ 2 = ∑ x ∈ B, (G.degree x : ℝ) * g x ^ 2 := by
+    apply Finset.sum_congr rfl; intro x _; exact sum_nbr_const G x _
+  have eG2' : ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, g y ^ 2
+      = ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, g x ^ 2 := by
+    apply swap_sum G B (fun _ y => g y ^ 2)
+    intro x y hxy hne
+    have hy : g y ≠ 0 := by intro h; apply hne; simp [h]
+    exact ⟨hN y (hA y hy) x hxy.symm, hAB y (hA y hy)⟩
+  have eD2 : ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, (g x - g y) ^ 2
+      = ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, g x ^ 2 + ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, g y ^ 2
+        - ∑ x ∈ B, ∑ y ∈ G.neighborFinset x, 2 * g x * g y := by
+    rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl; intro x _
+    rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl; intro y _; ring
+  rw [eD2, eG2', eG2, eN2, eX, eL1] at hn
+  have i1 : k + k = 2 * k := by omega
+  have i2 : k + (k + 1) = 2 * k + 1 := by omega
+  have i3 : k + 1 + (k + 1) = 2 * k + 2 := by omega
+  have i4 : k + (k + 2) = 2 * k + 2 := by omega
+  have i5 : k + 1 + (k + 2) = 2 * k + 3 := by omega
+  rw [i1, i2, i3, i4, i5] at hn
+  have c0 := kf_nonneg G o (2*k) o
+  have c1 := kf_nonneg G o (2*k+1) o
+  have c2 := kf_nonneg G o (2*k+2) o
+  have c3 := kf_nonneg G o (2*k+3) o
+  set s := kf G o (2*k) o + kf G o (2*k+1) o
+  set N := d * kf G o (2*k) o + 2 * (d * kf G o (2*k+1) o) + d * kf G o (2*k+2) o
+  have hsN : d * s ≤ N := by simp only [s, N]; nlinarith
+  have hs0 : 0 ≤ s := by positivity
+  have hcube : (d * s) ^ 3 ≤ N ^ 3 := pow_le_pow_left₀ (by positivity) hsN 3
+  have key : d ^ 3 * s ^ 3 ≤ d ^ 3 * (128 * d ^ 2 *
+      (s - (kf G o (2*k+2) o + kf G o (2*k+3) o))) := by
+    have : N + N - 2 * (d * kf G o (2 * k + 1) o + d * kf G o (2 * k + 2) o +
+        d * kf G o (2 * k + 2) o + d * kf G o (2 * k + 3) o)
+        = 2 * d * (s - (kf G o (2*k+2) o + kf G o (2*k+3) o)) := by
+      simp only [N, s]; ring
+    rw [this] at hn
+    calc d ^ 3 * s ^ 3 = (d * s) ^ 3 := by ring
+      _ ≤ N ^ 3 := hcube
+      _ ≤ 4 * (2 * d) ^ 4 * (2 * d * (s - (kf G o (2*k+2) o + kf G o (2*k+3) o))) := hn
+      _ = d ^ 3 * (128 * d ^ 2 * (s - (kf G o (2*k+2) o + kf G o (2*k+3) o))) := by ring
+  exact le_of_mul_le_mul_left key (by positivity)
 
 omit [G.LocallyFinite] in
-lemma walk_sum_darts_sq_sub {u v : V} (p : G.Walk u v) (f : V → ℝ) :
-    (p.darts.map fun d ↦ (f d.fst - f d.snd) * (f d.fst + f d.snd)).sum =
-      f u ^ 2 - f v ^ 2 := by
-  induction p with
-  | nil => simp
-  | @cons a b c h q ih =>
-    simp only [SimpleGraph.Walk.darts_cons, List.map_cons, List.sum_cons, ih]
-    ring
-
-lemma walk_sum_darts_diff_sq_le {u v : V} (p : G.Walk u v) (hnd : p.support.Nodup) (f : V → ℝ) :
-    (p.darts.map fun d ↦ (f d.fst - f d.snd) ^ 2).sum ≤
-      ∑ x ∈ p.support.toFinset, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 := by
-  induction p with
-  | nil =>
-    simp only [SimpleGraph.Walk.darts_nil, List.map_nil, List.sum_nil]
-    exact Finset.sum_nonneg fun x _ ↦ Finset.sum_nonneg fun y _ ↦ sq_nonneg _
-  | @cons a b c h q ih =>
-    simp only [SimpleGraph.Walk.support_cons, List.nodup_cons] at hnd
-    simp only [SimpleGraph.Walk.darts_cons, List.map_cons, List.sum_cons,
-      SimpleGraph.Walk.support_cons, List.toFinset_cons]
-    rw [Finset.sum_insert (by simpa using hnd.1)]
-    have hsingle :
-        (f a - f b) ^ 2 ≤ ∑ y ∈ G.neighborFinset a, (f a - f y) ^ 2 :=
-      Finset.single_le_sum (f := fun y ↦ (f a - f y) ^ 2)
-        (fun y _ ↦ sq_nonneg _) ((G.mem_neighborFinset a b).mpr h)
-    linarith [ih hnd.2]
-
-omit [G.LocallyFinite] in
-lemma walk_sum_darts_add_sq_le {u v : V} (p : G.Walk u v) (hnd : p.support.Nodup) (f : V → ℝ) :
-    (p.darts.map fun d ↦ (f d.fst + f d.snd) ^ 2).sum + 2 * f u ^ 2 ≤
-      4 * ∑ x ∈ p.support.toFinset, f x ^ 2 := by
-  induction p with
-  | @nil a =>
-    simp only [SimpleGraph.Walk.darts_nil, List.map_nil, List.sum_nil,
-      SimpleGraph.Walk.support_nil, List.toFinset_cons, List.toFinset_nil,
-      Finset.sum_insert, Finset.notMem_empty, not_false_eq_true, Finset.sum_empty, add_zero]
-    nlinarith [sq_nonneg (f a)]
-  | @cons a b c h q ih =>
-    simp only [SimpleGraph.Walk.support_cons, List.nodup_cons] at hnd
-    simp only [SimpleGraph.Walk.darts_cons, List.map_cons, List.sum_cons,
-      SimpleGraph.Walk.support_cons, List.toFinset_cons]
-    rw [Finset.sum_insert (by simpa using hnd.1)]
-    have hsq : (f a + f b) ^ 2 ≤ 2 * f a ^ 2 + 2 * f b ^ 2 := by
-      nlinarith [sq_nonneg (f a - f b)]
-    linarith [ih hnd.2]
-
-lemma nash_step (hinf : Infinite V) (hconn : G.Connected) {S : Finset V} (hS : S.Nonempty)
-    {f : V → ℝ} (hf_nn : ∀ x, 0 ≤ f x) (hf_supp : ∀ x, x ∉ S → f x = 0)
-    (hf_mass : ∑ x ∈ S, (G.degree x : ℝ) * f x = 1) :
-    let u := ∑ x ∈ S, (G.degree x : ℝ) * (f x) ^ 2
-    let u' := ∑ x ∈ expand G S, (G.degree x : ℝ) * (stepQ G f x) ^ 2
-    0 < u ∧ u ^ 3 / 16 ≤ u - u' := by
-  intro u u'
-  have hu_pos : 0 < u := by
-    by_contra hle
-    have hle' : u ≤ 0 := not_lt.mp hle
-    have hzero : ∀ x ∈ S, (G.degree x : ℝ) * (f x) ^ 2 = 0 := by
-      have hge : 0 ≤ u :=
-        Finset.sum_nonneg fun x _ ↦ mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _)
-      have heq : u = 0 := le_antisymm hle' hge
-      exact (Finset.sum_eq_zero_iff_of_nonneg fun x _ ↦
-        mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _)).mp heq
-    have hmass0 : ∑ x ∈ S, (G.degree x : ℝ) * f x = 0 := by
-      refine Finset.sum_eq_zero fun x hx ↦ ?_
-      have hdx : (G.degree x : ℝ) ≠ 0 := degree_ne_zero_real G hinf hconn x
-      have hfx2 : (f x) ^ 2 = 0 := (mul_eq_zero.mp (hzero x hx)).resolve_left hdx
-      have hfx : f x = 0 := sq_eq_zero_iff.mp hfx2
-      rw [hfx, mul_zero]
-    linarith
-  refine ⟨hu_pos, ?_⟩
-  obtain ⟨v₀, hv₀S, hv₀max⟩ := S.exists_max_image f hS
-  have hu_le_M : u ≤ f v₀ := by
-    calc
-      u = ∑ x ∈ S, (G.degree x : ℝ) * f x * f x :=
-          Finset.sum_congr rfl fun x _ ↦ by ring
-      _ ≤ ∑ x ∈ S, (G.degree x : ℝ) * f x * f v₀ := by
-          refine Finset.sum_le_sum fun x hx ↦ ?_
-          exact mul_le_mul_of_nonneg_left (hv₀max x hx)
-            (mul_nonneg (Nat.cast_nonneg _) (hf_nn x))
-      _ = (∑ x ∈ S, (G.degree x : ℝ) * f x) * f v₀ := (Finset.sum_mul _ _ _).symm
-      _ = f v₀ := by rw [hf_mass, one_mul]
-  obtain ⟨w, hwS⟩ := Infinite.exists_notMem_finset S
-  have hfw : f w = 0 := hf_supp w hwS
-  obtain ⟨walk⟩ := hconn v₀ w
-  let p : G.Walk v₀ w := walk.toPath.1
-  have hnd : p.support.Nodup := walk.toPath.2.support_nodup
-  have hd_nd : p.darts.Nodup := SimpleGraph.Walk.darts_nodup_of_support_nodup hnd
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq p.darts.toFinset
-    (fun d ↦ f d.fst - f d.snd) (fun d ↦ f d.fst + f d.snd)
-  rw [sum_toFinset_of_nodup hd_nd, sum_toFinset_of_nodup hd_nd, sum_toFinset_of_nodup hd_nd,
-    walk_sum_darts_sq_sub G p f, hfw] at hcs
-  have hdiff_le :
-      (p.darts.map fun d ↦ (f d.fst - f d.snd) ^ 2).sum ≤
-        ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 := by
-    have h1 := walk_sum_darts_diff_sq_le G p hnd f
-    have h2 :
-        ∑ x ∈ p.support.toFinset, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 ≤
-          ∑ x ∈ expand G S ∪ p.support.toFinset, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 :=
-      Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_right
-        fun x _ _ ↦ Finset.sum_nonneg fun y _ ↦ sq_nonneg _
-    have h3 :
-        ∑ x ∈ expand G S ∪ p.support.toFinset, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 =
-          ∑ x ∈ expand G S, ∑ y ∈ G.neighborFinset x, (f x - f y) ^ 2 := by
-      symm
-      refine Finset.sum_subset Finset.subset_union_left ?_
-      intro x _ hx
-      refine Finset.sum_eq_zero fun y hy ↦ ?_
-      have hxS : x ∉ S := fun hxS ↦ hx (subset_expand G S hxS)
-      have hyS : y ∉ S := fun hyS ↦
-        hx (adj_mem_expand G hyS ((G.mem_neighborFinset x y).mp hy).symm)
-      rw [hf_supp x hxS, hf_supp y hyS]
-      ring
-    linarith
-  have hadd_le : (p.darts.map fun d ↦ (f d.fst + f d.snd) ^ 2).sum ≤ 4 * u := by
-    have h1 := walk_sum_darts_add_sq_le G p hnd f
-    have h2 :
-        ∑ x ∈ p.support.toFinset, f x ^ 2 ≤
-          ∑ x ∈ p.support.toFinset, (G.degree x : ℝ) * f x ^ 2 := by
-      refine Finset.sum_le_sum fun x _ ↦ ?_
-      nlinarith [degree_ge_one_real G hinf hconn x, sq_nonneg (f x)]
-    have h3 :
-        ∑ x ∈ p.support.toFinset, (G.degree x : ℝ) * f x ^ 2 ≤
-          ∑ x ∈ S ∪ p.support.toFinset, (G.degree x : ℝ) * f x ^ 2 :=
-      Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_right
-        fun x _ _ ↦ mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _)
-    have h4 :
-        ∑ x ∈ S ∪ p.support.toFinset, (G.degree x : ℝ) * f x ^ 2 = u := by
-      symm
-      refine Finset.sum_subset Finset.subset_union_left ?_
-      intro x _ hx
-      rw [hf_supp x hx]
-      ring
-    nlinarith [sq_nonneg (f v₀)]
-  have hdrop := stepQ_energy_drop G hinf hconn hf_supp
-  have hE_le :
-      (p.darts.map fun d ↦ (f d.fst - f d.snd) ^ 2).sum ≤ 4 * (u - u') := by
-    linarith
-  have hE_nn : 0 ≤ (p.darts.map fun d ↦ (f d.fst - f d.snd) ^ 2).sum :=
-    List.sum_nonneg (by simp [sq_nonneg])
-  have hadd_nn : 0 ≤ (p.darts.map fun d ↦ (f d.fst + f d.snd) ^ 2).sum :=
-    List.sum_nonneg (by simp [sq_nonneg])
-  have hprod :
-      (f v₀ ^ 2 - 0 ^ 2) ^ 2 ≤ 4 * (u - u') * (4 * u) :=
-    hcs.trans (mul_le_mul hE_le hadd_le hadd_nn (by linarith))
-  have hu4 : u ^ 4 ≤ (f v₀ ^ 2 - 0 ^ 2) ^ 2 := by
-    have hsq : u ^ 2 ≤ f v₀ ^ 2 := by nlinarith
-    nlinarith
-  have hfin : u ^ 4 ≤ 16 * u * (u - u') := by linarith
-  have hdiv : u ^ 3 ≤ 16 * (u - u') := by nlinarith
-  linarith
-
-end PathNash
-
-section DecayBound
-
-variable {V : Type} (G : SimpleGraph V) [G.LocallyFinite]
-
-lemma inv_sq_step {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hdiff : a ^ 3 / 16 ≤ a - b) :
-    (a ^ 2)⁻¹ + 1 / 16 ≤ (b ^ 2)⁻¹ := by
-  have hba : b ≤ a := by nlinarith [pow_pos ha 3]
-  have hab : 0 < a ^ 2 * b ^ 2 := by positivity
-  have hpoly : a ^ 2 * b ^ 2 ≤ 16 * (a ^ 2 - b ^ 2) := by
-    have h1 : a ^ 4 ≤ 16 * (a - b) * a := by nlinarith
-    have hsq : b ^ 2 ≤ a ^ 2 := by nlinarith
-    have h2 : a ^ 2 * b ^ 2 ≤ a ^ 4 := by nlinarith [sq_nonneg a]
-    have h3 : 16 * (a - b) * a ≤ 16 * (a - b) * (a + b) := by nlinarith
-    nlinarith
-  have hfrac : (1 : ℝ) / 16 ≤ (a ^ 2 - b ^ 2) / (a ^ 2 * b ^ 2) := by
-    rw [div_le_div_iff₀ (by norm_num : (0 : ℝ) < 16) hab]
-    linarith
-  have hrew : (b ^ 2)⁻¹ - (a ^ 2)⁻¹ = (a ^ 2 - b ^ 2) / (a ^ 2 * b ^ 2) := by
-    field_simp [ne_of_gt ha, ne_of_gt hb]
-  linarith
-
-lemma lazy_decay_bound (hinf : Infinite V) (hconn : G.Connected) (o : V) :
-    ∀ n : ℕ, 0 < fSeq G o (2 * n) o ∧ (n : ℝ) / 16 ≤ ((fSeq G o (2 * n) o) ^ 2)⁻¹ := by
+theorem seq_bound (s : ℕ → ℝ) (hs0 : ∀ n, 0 ≤ s n) (K : ℝ) (hK : 0 < K)
+    (hstep : ∀ n, s n ^ 3 ≤ K * (s n - s (n+1))) : ∀ n : ℕ, (n : ℝ) * s n ^ 2 ≤ K := by
+  have Q : ∀ n : ℕ, s n = 0 ∨ (0 < s n ∧ (n : ℝ) * s n ^ 2 ≤ K) := by
+    intro n
+    induction n with
+    | zero =>
+      by_cases h : s 0 = 0
+      · exact Or.inl h
+      · exact Or.inr ⟨lt_of_le_of_ne (hs0 0) (Ne.symm h), by simp; linarith⟩
+    | succ n ih =>
+      have hst := hstep n
+      have hs1 := hs0 (n+1)
+      rcases ih with h | ⟨hpos, hb⟩
+      · left
+        rw [h] at hst
+        have : s (n+1) ≤ 0 := by nlinarith
+        linarith
+      · by_cases h1 : s (n+1) = 0
+        · exact Or.inl h1
+        right
+        have hp1 : 0 < s (n+1) := lt_of_le_of_ne hs1 (Ne.symm h1)
+        refine ⟨hp1, ?_⟩
+        set a := s n
+        set b := s (n+1)
+        have hab : b ≤ a := by
+          have : 0 < a ^ 3 := by positivity
+          nlinarith
+        have e1 : a ^ 3 * (a + b) ≤ K * (a - b) * (a + b) :=
+          mul_le_mul_of_nonneg_right hst (by positivity)
+        have e2 : a ^ 2 * b ^ 2 ≤ a ^ 3 * (a + b) := by
+          have : b ^ 2 ≤ a ^ 2 := pow_le_pow_left₀ hs1 hab 2
+          have h3 : a ^ 2 * b ^ 2 ≤ a ^ 2 * a ^ 2 := mul_le_mul_of_nonneg_left this (by positivity)
+          nlinarith [pow_pos hpos 3]
+        have e3 : ((n:ℝ) + 1) * b ^ 2 * a ^ 2 ≤ K * a ^ 2 := by
+          have : (n:ℝ) * a ^ 2 * b ^ 2 ≤ K * b ^ 2 := mul_le_mul_of_nonneg_right hb (by positivity)
+          nlinarith
+        have ha2 : 0 < a ^ 2 := by positivity
+        push_cast
+        nlinarith
   intro n
-  induction n with
-  | zero =>
-    have h0 := nash_step G hinf hconn (S := suppSeq G o 0) ⟨o, mem_iterate_expand G o 0⟩
-      (fSeq_nonneg G o 0) (fSeq_support G o 0) (fSeq_mass G hinf hconn o 0)
-    rw [fSeq_norm_eq G hinf hconn o 0] at h0
-    refine ⟨h0.1, ?_⟩
-    simp only [Nat.cast_zero, zero_div]
-    exact inv_nonneg.mpr (sq_nonneg _)
-  | succ n ih =>
-    have hstep := nash_step G hinf hconn (S := suppSeq G o n) ⟨o, mem_iterate_expand G o n⟩
-      (fSeq_nonneg G o n) (fSeq_support G o n) (fSeq_mass G hinf hconn o n)
-    have hnext := nash_step G hinf hconn (S := suppSeq G o (n + 1))
-      ⟨o, mem_iterate_expand G o (n + 1)⟩
-      (fSeq_nonneg G o (n + 1)) (fSeq_support G o (n + 1)) (fSeq_mass G hinf hconn o (n + 1))
-    have hu : ∑ x ∈ suppSeq G o n, (G.degree x : ℝ) * (fSeq G o n x) ^ 2 =
-        fSeq G o (2 * n) o := fSeq_norm_eq G hinf hconn o n
-    have hu' :
-        ∑ x ∈ expand G (suppSeq G o n), (G.degree x : ℝ) * (stepQ G (fSeq G o n) x) ^ 2 =
-          fSeq G o (2 * (n + 1)) o := by
-      simpa only [suppSeq, fSeq, Function.iterate_succ_apply'] using
-        fSeq_norm_eq G hinf hconn o (n + 1)
-    rw [hu, hu'] at hstep
-    rw [fSeq_norm_eq G hinf hconn o (n + 1)] at hnext
-    refine ⟨hnext.1, ?_⟩
-    have hinv := inv_sq_step hstep.1 hnext.1 hstep.2
-    push_cast
-    linarith
+  rcases Q n with h | h
+  · rw [h]; nlinarith
+  · exact h.2
 
-lemma returnProb_even_le (hinf : Infinite V) (hconn : G.Connected) (o : V)
-    {n : ℕ} (hn : 1 ≤ n) :
-    OMA.S_mo_267118.returnProb G o (2 * n) ≤
-      8 * (G.degree o : ℝ) * (n : ℝ) ^ (-(1 / 2 : ℝ)) := by
-  have hdec := lazy_decay_bound G hinf hconn o n
-  have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  have hpos : 0 < fSeq G o (2 * n) o := hdec.1
-  have hsq : (fSeq G o (2 * n) o) ^ 2 ≤ 16 / (n : ℝ) := by
-    have h1 : (n : ℝ) / 16 ≤ 1 / (fSeq G o (2 * n) o) ^ 2 := by
-      simpa [one_div] using hdec.2
-    rw [div_le_div_iff₀ (by norm_num : (0 : ℝ) < 16) (pow_pos hpos 2)] at h1
-    rw [le_div_iff₀ hn_pos]
-    linarith
-  have hrpow_sq : ((n : ℝ) ^ (-(1 / 2 : ℝ))) ^ 2 = ((n : ℝ))⁻¹ := by
-    rw [sq, ← Real.rpow_add hn_pos]
+theorem ev_small (p : ℕ → ℝ) (hp0 : ∀ n, 0 ≤ p n) (K : ℝ) (_hK : 0 < K)
+    (hb : ∀ n : ℕ, (n : ℝ) * p n ^ 2 ≤ K) (c : ℝ) (hc : 0 < c) (m : ℝ) (hm1 : 1 ≤ m) (hm2 : m ≤ 2) :
+    ∀ᶠ n : ℕ in atTop, p n / (c * (m * (n : ℝ)) ^ (-(1/4 : ℝ))) < 1/2 := by
+  obtain ⟨N, hN⟩ := exists_nat_gt (32 * K ^ 2 / c ^ 4)
+  filter_upwards [eventually_ge_atTop (N+1)] with n hn
+  have hn1 : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hnN : (N:ℝ) + 1 ≤ n := by exact_mod_cast hn
+  have hmn : 0 < m * (n:ℝ) := by positivity
+  set x := (m * (n : ℝ)) ^ (-(1/4 : ℝ)) with hx
+  have hxpos : 0 < x := Real.rpow_pos_of_pos hmn _
+  have hx4 : x ^ 4 = (m * n)⁻¹ := by
+    rw [hx, ← Real.rpow_mul_natCast hmn.le]
     norm_num
-    exact Real.rpow_neg_one (n : ℝ)
-  have hf_le : fSeq G o (2 * n) o ≤ 4 * (n : ℝ) ^ (-(1 / 2 : ℝ)) := by
-    have hbound_sq : (fSeq G o (2 * n) o) ^ 2 ≤ (4 * (n : ℝ) ^ (-(1 / 2 : ℝ))) ^ 2 := by
-      rw [mul_pow, hrpow_sq]
-      linarith [show (16 : ℝ) / (n : ℝ) = 4 ^ 2 * ((n : ℝ))⁻¹ by ring]
-    have hnonneg : 0 ≤ 4 * (n : ℝ) ^ (-(1 / 2 : ℝ)) := by positivity
+    rw [Real.rpow_neg_one, mul_inv, mul_comm]
+  have hpb := hb n
+  have hpn := hp0 n
+  -- (2 p)^4 < (c x)^4
+  have h4 : (2 * p n) ^ 4 < (c * x) ^ 4 := by
+    have e1 : (2 * p n) ^ 4 * (n:ℝ) ^ 2 ≤ 16 * K ^ 2 := by
+      have : ((n:ℝ) * p n ^ 2) ^ 2 ≤ K ^ 2 := pow_le_pow_left₀ (by positivity) hpb 2
+      nlinarith
+    have e2 : (c * x) ^ 4 = c ^ 4 / (m * n) := by rw [mul_pow, hx4]; ring
+    rw [e2, lt_div_iff₀ hmn]
+    have hc4 : 0 < c ^ 4 := by positivity
+    have : 32 * K ^ 2 < c ^ 4 * N := by
+      rw [div_lt_iff₀ hc4] at hN; linarith
+    have hNn : c ^ 4 * (N:ℝ) < c ^ 4 * n := by
+      apply mul_lt_mul_of_pos_left _ hc4; linarith
+    have : (2 * p n) ^ 4 * (n:ℝ) ^ 2 * 2 < c ^ 4 * n * n := by nlinarith
+    have hpos4 : 0 ≤ (2 * p n) ^ 4 := by positivity
     nlinarith
-  have hret := returnProb_le_two_mul_lazy G hinf hconn o hn
-  have hd_nn : (0 : ℝ) ≤ G.degree o := Nat.cast_nonneg _
-  nlinarith
+  have h2 : 2 * p n < c * x := by
+    by_contra hcon
+    push Not at hcon
+    have := pow_le_pow_left₀ (by positivity) hcon 4
+    linarith
+  rw [div_lt_iff₀ (by positivity)]
+  linarith
 
-lemma not_tendsto_one_of_le_rpow {a : ℕ → ℝ} {C c : ℝ} (hc : 0 < c)
-    (h0 : ∀ n, 0 ≤ a n)
-    (hle : ∀ n, 1 ≤ n → a n ≤ C * (n : ℝ) ^ (-(1 / 2 : ℝ))) :
-    ¬ Tendsto (fun n : ℕ ↦ a n / (c * (n : ℝ) ^ (-(1 / 4 : ℝ)))) atTop (𝓝 1) := by
-  intro ht
-  have hzero : Tendsto (fun n : ℕ ↦ a n / (c * (n : ℝ) ^ (-(1 / 4 : ℝ)))) atTop (𝓝 0) := by
-    have hlim : Tendsto (fun n : ℕ ↦ (C / c) * (n : ℝ) ^ (-(1 / 4 : ℝ))) atTop (𝓝 0) := by
-      have h1 : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (-(1 / 4 : ℝ))) atTop (𝓝 0) :=
-        (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 1 / 4)).comp
-          tendsto_natCast_atTop_atTop
-      simpa [mul_zero] using h1.const_mul (C / c)
-    refine squeeze_zero' ?_ ?_ hlim
-    · filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-      have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-      exact div_nonneg (h0 n) (mul_nonneg hc.le (Real.rpow_nonneg hn_pos.le _))
-    · filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-      have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-      have hpow_pos : 0 < (n : ℝ) ^ (-(1 / 4 : ℝ)) := Real.rpow_pos_of_pos hn_pos _
-      have hsplit :
-          (n : ℝ) ^ (-(1 / 2 : ℝ)) =
-            (n : ℝ) ^ (-(1 / 4 : ℝ)) * (n : ℝ) ^ (-(1 / 4 : ℝ)) := by
-        rw [← Real.rpow_add hn_pos]
-        norm_num
-      have hbound := hle n hn
-      rw [hsplit] at hbound
-      calc
-        a n / (c * (n : ℝ) ^ (-(1 / 4 : ℝ)))
-            ≤ (C * ((n : ℝ) ^ (-(1 / 4 : ℝ)) * (n : ℝ) ^ (-(1 / 4 : ℝ)))) /
-                (c * (n : ℝ) ^ (-(1 / 4 : ℝ))) :=
-              div_le_div_of_nonneg_right hbound (mul_nonneg hc.le hpow_pos.le)
-        _ = (C / c) * (n : ℝ) ^ (-(1 / 4 : ℝ)) := by
-              field_simp [ne_of_gt hc, ne_of_gt hpow_pos]
-  have h10 : (1 : ℝ) = 0 := tendsto_nhds_unique ht hzero
-  norm_num at h10
-
-end DecayBound
-
-end MO267118
+end OMA.S_mo_267118
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_267118.main) := by
-  intro hmain
-  obtain ⟨V, G, hlf, o, hinf, hconn, c, hc, ht⟩ :=
-    hmain (1 / 4) (by norm_num) (by norm_num)
-  have h0 : ∀ n : ℕ, 0 ≤ OMA.S_mo_267118.returnProb G o (2 * n) := fun n ↦
-    MO267118.walkProb_nonneg G o (2 * n) o
-  have hle :
-      ∀ n : ℕ, 1 ≤ n →
-        OMA.S_mo_267118.returnProb G o (2 * n) ≤
-          (8 * (G.degree o : ℝ)) * (n : ℝ) ^ (-(1 / 2 : ℝ)) :=
-    fun n hn ↦ MO267118.returnProb_even_le G hinf hconn o hn
-  by_cases hb : G.IsBipartite
-  · simp only [hb, ↓reduceIte] at ht
-    exact MO267118.not_tendsto_one_of_le_rpow hc h0 hle ht
-  · simp only [hb, ↓reduceIte] at ht
-    have h2 : Filter.Tendsto (fun n : ℕ ↦ 2 * n) Filter.atTop Filter.atTop :=
-      Filter.tendsto_atTop_atTop.mpr fun b ↦ ⟨b, fun n hn ↦ by omega⟩
-    have ht2 := ht.comp h2
-    have hc' : 0 < c * (2 : ℝ) ^ (-(1 / 4 : ℝ)) :=
-      mul_pos hc (Real.rpow_pos_of_pos (by norm_num) _)
-    have ht2' :
-        Filter.Tendsto
-          (fun n : ℕ ↦
-            OMA.S_mo_267118.returnProb G o (2 * n) /
-              ((c * (2 : ℝ) ^ (-(1 / 4 : ℝ))) * (n : ℝ) ^ (-(1 / 4 : ℝ))))
-          Filter.atTop (nhds 1) := by
-      refine ht2.congr' (Filter.Eventually.of_forall fun n ↦ ?_)
-      simp only [Function.comp_apply, Nat.cast_mul, Nat.cast_ofNat]
-      rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) (Nat.cast_nonneg n), mul_assoc]
-    exact MO267118.not_tendsto_one_of_le_rpow hc' h0 hle ht2'
+  intro h
+  obtain ⟨V, G, inst, o, hinf, hconn, c, hc, hif⟩ := h (1/4) (by norm_num) (by norm_num)
+  have hdeg : ∀ x, 0 < G.degree x := fun x => hconn.preconnected.degree_pos_of_nontrivial x
+  set K := 128 * (G.degree o : ℝ) ^ 2 with hKdef
+  have hK : 0 < K := by have := hdeg o; positivity
+  have hs := OMA.S_mo_267118.seq_bound
+    (fun k => OMA.S_mo_267118.kf G o (2*k) o + OMA.S_mo_267118.kf G o (2*k+1) o)
+    (fun k => add_nonneg (OMA.S_mo_267118.kf_nonneg G o _ _) (OMA.S_mo_267118.kf_nonneg G o _ _))
+    K hK (fun k => by
+      have := OMA.S_mo_267118.step G o hconn hdeg k
+      simp only [show 2 * (k+1) = 2 * k + 2 by ring, show 2 * k + 2 + 1 = 2 * k + 3 by ring]
+      exact this)
+  have hb : ∀ n : ℕ, (n : ℝ) * OMA.S_mo_267118.returnProb G o (2 * n) ^ 2 ≤ K := by
+    intro n
+    have h1 := hs n
+    rw [OMA.S_mo_267118.returnProb_eq]
+    have a0 := OMA.S_mo_267118.kf_nonneg G o (2*n) o
+    have a1 := OMA.S_mo_267118.kf_nonneg G o (2*n+1) o
+    have : OMA.S_mo_267118.kf G o (2*n) o ^ 2 ≤
+        (OMA.S_mo_267118.kf G o (2*n) o + OMA.S_mo_267118.kf G o (2*n+1) o) ^ 2 :=
+      pow_le_pow_left₀ a0 (by linarith) 2
+    have hn : (0:ℝ) ≤ n := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left this hn]
+  have hp0 : ∀ n : ℕ, 0 ≤ OMA.S_mo_267118.returnProb G o (2 * n) := by
+    intro n; rw [OMA.S_mo_267118.returnProb_eq]; exact OMA.S_mo_267118.kf_nonneg G o _ _
+  split_ifs at hif
+  · have ev := OMA.S_mo_267118.ev_small (fun n => OMA.S_mo_267118.returnProb G o (2 * n)) hp0 K hK
+      hb c hc 1 le_rfl (by norm_num)
+    simp only [one_mul] at ev
+    have ev2 := hif.eventually (lt_mem_nhds (show (1/2:ℝ) < 1 by norm_num))
+    obtain ⟨n, h1, h2⟩ := (ev.and ev2).exists
+    linarith
+  · have hmono : Filter.Tendsto (fun n : ℕ => 2 * n) Filter.atTop Filter.atTop :=
+      Filter.tendsto_atTop_mono (f := id) (fun n => by simp only [id]; omega) Filter.tendsto_id
+    have hif' := hif.comp hmono
+    have ev := OMA.S_mo_267118.ev_small (fun n => OMA.S_mo_267118.returnProb G o (2 * n)) hp0 K hK
+      hb c hc 2 (by norm_num) le_rfl
+    have ev2 := hif'.eventually (lt_mem_nhds (show (1/2:ℝ) < 1 by norm_num))
+    obtain ⟨n, h1, h2⟩ := (ev.and ev2).exists
+    simp only [Function.comp, Nat.cast_mul, Nat.cast_ofNat] at h2
+    linarith

@@ -8,8 +8,9 @@ open Finset
 private def middle757 (x y z : ℝ) : Prop :=
   x+y+z = 3*x ∨ x+y+z = 3*y ∨ x+y+z = 3*z
 
-private lemma edgeMiddle757 {x y z : ℝ} (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
-    (h : ∃ a b c : ℝ, a < b ∧ b < c ∧ a+c=2*b ∧ ({x,y,z} : Finset ℝ)={a,b,c}) :
+private lemma edgeMiddle757 {x y z : ℝ}
+    (h : ∃ a b c : ℝ, a < b ∧ b < c ∧ a+c=2*b ∧ ({x,y,z} : Finset ℝ)={a,b,c})
+    (hxy : x ≠ y := by simp) (hxz : x ≠ z := by simp) (hyz : y ≠ z := by simp) :
     middle757 x y z := by
   obtain ⟨a,b,c,hab,hbc,hmid,he⟩ := h
   have hsum := congrArg (fun s : Finset ℝ => ∑ t ∈ s, t) he
@@ -66,215 +67,197 @@ theorem OMA.solution : OMA.R_Erdos757_erdos_757_variants_lowerBound_R1_H1_R1.H2 
   intro A hcond
   dsimp only
   rintro ⟨f,k0,k1,k2,k3,k4⟩
-  obtain ⟨sub0,ap0⟩ := Finset.mem_filter.mp k0
-  have incl0 := Finset.mem_powerset.mp sub0
-  have m0 : middle757 (f 0) (f 1) (f 2) := edgeMiddle757 (f.injective.ne (by decide)) (f.injective.ne (by decide)) (f.injective.ne (by decide)) ap0
-  obtain ⟨sub1,ap1⟩ := Finset.mem_filter.mp k1
-  have incl1 := Finset.mem_powerset.mp sub1
-  have m1 : middle757 (f 0) (f 3) (f 4) := edgeMiddle757 (f.injective.ne (by decide)) (f.injective.ne (by decide)) (f.injective.ne (by decide)) ap1
-  obtain ⟨sub2,ap2⟩ := Finset.mem_filter.mp k2
-  have incl2 := Finset.mem_powerset.mp sub2
-  have h2 : middle757 (f 0) (f 5) (f 6) := edgeMiddle757 (f.injective.ne (by decide)) (f.injective.ne (by decide)) (f.injective.ne (by decide)) ap2
-  obtain ⟨sub3,ap3⟩ := Finset.mem_filter.mp k3
-  have incl3 := Finset.mem_powerset.mp sub3
-  have h3 : middle757 (f 1) (f 3) (f 5) := edgeMiddle757 (f.injective.ne (by decide)) (f.injective.ne (by decide)) (f.injective.ne (by decide)) ap3
-  obtain ⟨sub4,ap4⟩ := Finset.mem_filter.mp k4
-  have incl4 := Finset.mem_powerset.mp sub4
-  have h4 : middle757 (f 2) (f 4) (f 6) := edgeMiddle757 (f.injective.ne (by decide)) (f.injective.ne (by decide)) (f.injective.ne (by decide)) ap4
-  have hf (i : Fin 7) : f i ∈ A := by
-    fin_cases i
-    · exact incl0 (show f 0 ∈ _ by simp)
-    · exact incl0 (show f 1 ∈ _ by simp)
-    · exact incl0 (show f 2 ∈ _ by simp)
-    · exact incl1 (show f 3 ∈ _ by simp)
-    · exact incl1 (show f 4 ∈ _ by simp)
-    · exact incl2 (show f 5 ∈ _ by simp)
-    · exact incl2 (show f 6 ∈ _ by simp)
+  simp only [mem_filter, mem_powerset, insert_subset_iff, singleton_subset_iff] at k0 k1 k2 k3 k4
+  have hf (i : Fin 7) : f i ∈ A := by fin_cases i <;> simp [*]
+  have p := edgeMiddle757 k0.2
+  have q := edgeMiddle757 k1.2
+  have r := edgeMiddle757 k2.2
+  have s := edgeMiddle757 k3.2
+  have t := edgeMiddle757 k4.2
   have bad := forbiddenFour757 hcond f hf
   have B (i j u v : Fin 7) (h : [i,j,u,v].Nodup := by decide) (e : f i + f j = f u + f v := by linarith) : False := bad i j u v h e
   have I (i j : Fin 7) (h : i ≠ j := by decide) (e : f i = f j := by linarith) : False := f.injective.ne h e
-  rcases m0 with h0|h0|h0 <;> rcases m1 with h1|h1|h1
-  · exact B 1 2 3 4
-
-  · rcases h2 with h2|h2|h2
-    · exact B 1 2 5 6
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact I 0 1
-        · exact I 1 4
-        · exact I 1 6
-      · exact B 0 4 1 5
-      · exact B 0 6 1 3
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact B 0 2 1 3
-        · exact I 0 3
-        · exact I 1 3
-      · exact B 0 4 1 5
-      · rcases h4 with h4|h4|h4
-        · exact I 0 5
-        · exact B 0 3 4 6
-        · exact I 1 3
-  · rcases h2 with h2|h2|h2
-    · exact B 1 2 5 6
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact B 0 1 2 4
-        · exact I 1 3
-        · exact I 0 5
-      · rcases h4 with h4|h4|h4
-        · exact I 0 3
-        · exact I 1 3
-        · exact B 0 4 3 5
-      · exact B 0 6 1 3
-    · rcases h3 with h3|h3|h3
-      · exact B 0 1 4 6
-      · rcases h4 with h4|h4|h4
-        · exact I 2 3
-        · exact I 0 1
-        · exact I 0 3
-      · rcases h4 with h4|h4|h4
-        · exact I 2 5
-        · exact I 0 5
-        · exact I 0 1
-  · rcases h2 with h2|h2|h2
-    · exact B 3 4 5 6
-    · rcases h3 with h3|h3|h3
-      · exact B 0 2 3 5
-      · rcases h4 with h4|h4|h4
-        · exact I 2 3
-        · exact I 0 3
-        · exact I 3 6
-      · exact B 0 6 1 3
-    · rcases h3 with h3|h3|h3
-      · exact B 0 2 3 5
-      · rcases h4 with h4|h4|h4
-        · exact I 0 1
-        · exact B 0 1 2 6
-        · exact I 1 3
-      · rcases h4 with h4|h4|h4
-        · exact B 0 1 2 6
-        · exact I 0 5
-        · exact I 1 3
-  · rcases h2 with h2|h2|h2
-    · rcases h3 with h3|h3|h3
-      · exact B 0 2 3 5
-      · exact B 0 4 1 5
-      · rcases h4 with h4|h4|h4
-        · exact I 2 5
-        · exact I 4 5
-        · exact I 0 5
-    · rcases h3 with h3|h3|h3
-      · exact B 0 2 3 5
-      · exact B 0 4 1 5
-      · exact B 0 6 1 3
-    · rcases h3 with h3|h3|h3
-      · exact B 0 2 3 5
-      · exact B 0 4 1 5
-      · rcases h4 with h4|h4|h4
-        · exact B 0 3 1 6
-        · exact B 0 1 3 6
-        · exact I 0 5
-  · rcases h2 with h2|h2|h2
-    · rcases h3 with h3|h3|h3
-      · exact B 0 2 3 5
-      · rcases h4 with h4|h4|h4
-        · exact B 0 1 2 4
-        · exact I 1 3
-        · exact I 0 3
-      · rcases h4 with h4|h4|h4
-        · exact I 0 1
-        · exact I 1 3
-        · exact B 0 1 2 4
-    · rcases h3 with h3|h3|h3
-      · exact B 0 2 3 5
-      · rcases h4 with h4|h4|h4
-        · exact B 0 5 1 4
-        · exact I 0 3
-        · exact B 0 1 4 5
-      · exact B 0 6 1 3
-    · rcases h3 with h3|h3|h3
-      · exact B 0 1 4 6
-      · rcases h4 with h4|h4|h4
-        · exact B 0 3 1 2
-        · exact I 0 1
-        · exact I 1 4
-      · rcases h4 with h4|h4|h4
-        · exact B 0 5 1 2
-        · exact I 1 6
-        · exact I 0 1
-  · rcases h2 with h2|h2|h2
-    · exact B 3 4 5 6
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact I 1 3
-        · exact I 0 1
-        · exact B 0 2 1 5
-      · rcases h4 with h4|h4|h4
-        · exact I 1 3
-        · exact B 0 2 1 5
-        · exact I 0 5
-      · exact B 0 6 1 3
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact I 0 3
-        · exact I 1 4
-        · exact I 0 1
-      · exact B 0 3 2 6
-      · rcases h4 with h4|h4|h4
-        · exact I 0 5
-        · exact I 4 5
-        · exact I 0 3
-  · rcases h2 with h2|h2|h2
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact I 1 3
-        · exact B 0 2 1 3
-        · exact I 0 1
-      · exact B 0 4 1 5
-      · rcases h4 with h4|h4|h4
-        · exact I 1 3
-        · exact I 0 3
-        · exact B 0 2 1 3
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact I 0 1
-        · exact B 0 4 1 2
-        · exact B 0 6 1 2
-      · exact B 0 4 1 5
-      · exact B 0 6 1 3
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact I 0 3
-        · exact B 0 1 3 4
-        · exact I 1 4
-      · exact B 0 4 1 5
-      · rcases h4 with h4|h4|h4
-        · exact I 3 6
-        · exact B 0 1 4 5
-        · exact I 0 3
-  · rcases h2 with h2|h2|h2
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact I 0 5
-        · exact I 0 1
-        · exact I 1 6
-      · rcases h4 with h4|h4|h4
-        · exact I 0 3
-        · exact I 0 5
-        · exact I 3 6
-      · exact B 0 5 2 4
-    · rcases h3 with h3|h3|h3
-      · rcases h4 with h4|h4|h4
-        · exact I 0 5
-        · exact I 1 6
-        · exact B 0 3 1 6
-      · rcases h4 with h4|h4|h4
-        · exact I 3 6
-        · exact I 0 5
-        · exact B 0 1 3 6
-      · exact B 0 6 1 3
-    · rcases h3 with h3|h3|h3
-      · exact B 0 1 4 6
-      · exact B 0 3 2 6
-      · exact B 0 5 2 4
+  rcases p with h|h|h <;> rcases q with h|h|h
+  exact B 1 2 3 4
+  obtain h|h|h := r
+  exact B 1 2 5 6
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact I 0 1
+  exact I 1 4
+  exact I 1 6
+  exact B 0 4 1 5
+  exact B 0 6 1 3
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact B 0 2 1 3
+  exact I 0 3
+  exact I 1 3
+  exact B 0 4 1 5
+  obtain h|h|h := t
+  exact I 0 5
+  exact B 0 3 4 6
+  exact I 1 3
+  obtain h|h|h := r
+  exact B 1 2 5 6
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact B 0 1 2 4
+  exact I 1 3
+  exact I 0 5
+  obtain h|h|h := t
+  exact I 0 3
+  exact I 1 3
+  exact B 0 4 3 5
+  exact B 0 6 1 3
+  obtain h|h|h := s
+  exact B 0 1 4 6
+  obtain h|h|h := t
+  exact I 2 3
+  exact I 0 1
+  exact I 0 3
+  obtain h|h|h := t
+  exact I 2 5
+  exact I 0 5
+  exact I 0 1
+  obtain h|h|h := r
+  exact B 3 4 5 6
+  obtain h|h|h := s
+  exact B 0 2 3 5
+  obtain h|h|h := t
+  exact I 2 3
+  exact I 0 3
+  exact I 3 6
+  exact B 0 6 1 3
+  obtain h|h|h := s
+  exact B 0 2 3 5
+  obtain h|h|h := t
+  exact I 0 1
+  exact B 0 1 2 6
+  exact I 1 3
+  obtain h|h|h := t
+  exact B 0 1 2 6
+  exact I 0 5
+  exact I 1 3
+  obtain h|h|h := r
+  obtain h|h|h := s
+  exact B 0 2 3 5
+  exact B 0 4 1 5
+  obtain h|h|h := t
+  exact I 2 5
+  exact I 4 5
+  exact I 0 5
+  obtain h|h|h := s
+  exact B 0 2 3 5
+  exact B 0 4 1 5
+  exact B 0 6 1 3
+  obtain h|h|h := s
+  exact B 0 2 3 5
+  exact B 0 4 1 5
+  obtain h|h|h := t
+  exact B 0 3 1 6
+  exact B 0 1 3 6
+  exact I 0 5
+  obtain h|h|h := r
+  obtain h|h|h := s
+  exact B 0 2 3 5
+  obtain h|h|h := t
+  exact B 0 1 2 4
+  exact I 1 3
+  exact I 0 3
+  obtain h|h|h := t
+  exact I 0 1
+  exact I 1 3
+  exact B 0 1 2 4
+  obtain h|h|h := s
+  exact B 0 2 3 5
+  obtain h|h|h := t
+  exact B 0 5 1 4
+  exact I 0 3
+  exact B 0 1 4 5
+  exact B 0 6 1 3
+  obtain h|h|h := s
+  exact B 0 1 4 6
+  obtain h|h|h := t
+  exact B 0 3 1 2
+  exact I 0 1
+  exact I 1 4
+  obtain h|h|h := t
+  exact B 0 5 1 2
+  exact I 1 6
+  exact I 0 1
+  obtain h|h|h := r
+  exact B 3 4 5 6
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact I 1 3
+  exact I 0 1
+  exact B 0 2 1 5
+  obtain h|h|h := t
+  exact I 1 3
+  exact B 0 2 1 5
+  exact I 0 5
+  exact B 0 6 1 3
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact I 0 3
+  exact I 1 4
+  exact I 0 1
+  exact B 0 3 2 6
+  obtain h|h|h := t
+  exact I 0 5
+  exact I 4 5
+  exact I 0 3
+  obtain h|h|h := r
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact I 1 3
+  exact B 0 2 1 3
+  exact I 0 1
+  exact B 0 4 1 5
+  obtain h|h|h := t
+  exact I 1 3
+  exact I 0 3
+  exact B 0 2 1 3
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact I 0 1
+  exact B 0 4 1 2
+  exact B 0 6 1 2
+  exact B 0 4 1 5
+  exact B 0 6 1 3
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact I 0 3
+  exact B 0 1 3 4
+  exact I 1 4
+  exact B 0 4 1 5
+  obtain h|h|h := t
+  exact I 3 6
+  exact B 0 1 4 5
+  exact I 0 3
+  obtain h|h|h := r
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact I 0 5
+  exact I 0 1
+  exact I 1 6
+  obtain h|h|h := t
+  exact I 0 3
+  exact I 0 5
+  exact I 3 6
+  exact B 0 5 2 4
+  obtain h|h|h := s
+  obtain h|h|h := t
+  exact I 0 5
+  exact I 1 6
+  exact B 0 3 1 6
+  obtain h|h|h := t
+  exact I 3 6
+  exact I 0 5
+  exact B 0 1 3 6
+  exact B 0 6 1 3
+  obtain h|h|h := s
+  exact B 0 1 4 6
+  exact B 0 3 2 6
+  exact B 0 5 2 4

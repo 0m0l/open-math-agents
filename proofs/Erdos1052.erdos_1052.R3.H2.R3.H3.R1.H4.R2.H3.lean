@@ -1,22 +1,11 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R1_H4_R2
-import Mathlib
 
+-- Shorter proof: ported from the twin step Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2 (identical hypothesis statement).
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R1_H4_R2.H3 := by
   intro P e
-  induction P using Finset.induction_on with
-  | empty => simp
-  | insert a P ha ih =>
-    rw [Finset.prod_insert ha, Nat.factorization_mul (by positivity) (by
-      rw [Finset.prod_ne_zero_iff]; intro x _; positivity), Finsupp.add_apply,
-      Finset.filter_insert]
-    split_ifs with h
-    · rw [Finset.card_insert_of_notMem (by simp [ha])]
-      have h3 : 3 ∣ 1 + a ^ e a := by
-        obtain ⟨h2, ho⟩ := h
-        obtain ⟨k, hk⟩ := ho
-        rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, h2, hk, pow_succ, pow_mul]
-        norm_num [Nat.mul_mod, Nat.pow_mod]
-      have : 1 ≤ (1 + a ^ e a).factorization 3 :=
-        (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_three (by positivity)).mp h3
-      omega
-    · omega
+  refine (Nat.prime_three.pow_dvd_iff_le_factorization (by positivity)).1 ?_
+  rw [← Finset.prod_const]
+  refine (Finset.prod_dvd_prod_of_dvd _ _ fun p hp => ?_).trans
+    (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ P))
+  obtain ⟨-, h1, h2⟩ := Finset.mem_filter.1 hp
+  simpa [add_comm] using (by omega : 3 ∣ p + 1).trans (h2.nat_add_dvd_pow_add_pow p 1)

@@ -1,368 +1,296 @@
 import OMAStatements.S_mo_323581
 
--- Problem: On the prime spectrum of R[[X]] when the prime spectrum of R is Noetherian
--- Credit: @mjsechrest2
--- Counterexample: R = ℚ[X_{m,n} : m, n ∈ ℕ] / (X_{m,n}^2).
--- R has only two radical ideals (the unique maximal ideal of nilpotents and ⊤), so HasACCRadical R.
--- In R[[T]], the radical ideals I_N = √(f_0, ..., f_{N-1}) where f_m = ∑_n X_{m,n} T^n form a
--- strictly ascending infinite chain (f_N ∉ I_N because the coefficient of T^{k(k-1)/2} in f_N^k
--- has coefficient ≥ 1 at the squarefree monomial ∏_{i < k} X_{N, i}).
+open OMA.S_mo_323581 MvPolynomial
 
-namespace OMA.Mo323581Proof
+noncomputable section
 
-open MvPolynomial PowerSeries
+private def I_sq : Ideal (MvPolynomial ℕ ℚ) :=
+  Ideal.span (Set.range fun i : ℕ => (X i : MvPolynomial ℕ ℚ) ^ 2)
 
-abbrev P := MvPolynomial (ℕ × ℕ) ℚ
+private abbrev R_ex := MvPolynomial ℕ ℚ ⧸ I_sq
 
-noncomputable def sqIdeal : Ideal P :=
-  Ideal.span (Set.range fun p : ℕ × ℕ => (MvPolynomial.X p : P) ^ 2)
+private def mkR : MvPolynomial ℕ ℚ →+* R_ex := Ideal.Quotient.mk I_sq
 
-abbrev R := P ⧸ sqIdeal
+private lemma mkR_X_sq (i : ℕ) : mkR (X i) ^ 2 = 0 := by
+  dsimp only [mkR]
+  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+  exact Ideal.subset_span ⟨i, rfl⟩
 
-noncomputable def mkR : P →+* R := Ideal.Quotient.mk sqIdeal
+private lemma coeff_eq_zero_of_mem_I_sq {f : MvPolynomial ℕ ℚ} (hf : f ∈ I_sq)
+    {d : ℕ →₀ ℕ} (hd : ∀ i, d i ≤ 1) : f.coeff d = 0 := by
+  induction hf using Submodule.span_induction generalizing d with
+  | mem x hx =>
+    obtain ⟨i, rfl⟩ := hx
+    dsimp only
+    rw [X_pow_eq_monomial, coeff_monomial]
+    rw [if_neg]
+    intro heq
+    have := congrArg (fun g : ℕ →₀ ℕ => g i) heq
+    simp only [Finsupp.single_eq_same] at this
+    have := hd i
+    omega
+  | zero => simp
+  | add _ _ _ _ ih1 ih2 =>
+    simp [ih1 hd, ih2 hd]
+  | smul p g _ ih =>
+    change (p * g).coeff d = 0
+    rw [coeff_mul]
+    refine Finset.sum_eq_zero fun x hx => ?_
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+    have hle : ∀ i, x.2 i ≤ 1 := fun i => by
+      have h1 : x.2 i ≤ (x.1 + x.2) i := Nat.le_add_left _ _
+      rw [hx] at h1
+      exact h1.trans (hd i)
+    simp [ih hle]
 
-noncomputable def ev0P : P →+* ℚ := MvPolynomial.eval (fun _ => (0 : ℚ))
-
-lemma sqIdeal_le_ker_ev0P : sqIdeal ≤ RingHom.ker ev0P := by
-  rw [sqIdeal, Ideal.span_le]
-  rintro _ ⟨p, rfl⟩
-  simp [RingHom.mem_ker, ev0P]
-
-noncomputable def ev0R : R →+* ℚ :=
-  Ideal.Quotient.lift sqIdeal ev0P (fun _ ha => sqIdeal_le_ker_ev0P ha)
-
-lemma ev0R_mkR (p : P) : ev0R (mkR p) = ev0P p := rfl
-
-lemma mkR_X_sq (p : ℕ × ℕ) : (mkR (MvPolynomial.X p)) ^ 2 = 0 := by
-  rw [← map_pow, mkR, Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.subset_span ⟨p, rfl⟩
-
-lemma monomial_mem_of_ne_zero {J : Ideal R} (hJ : J.IsRadical)
-    (d : (ℕ × ℕ) →₀ ℕ) (hd : d ≠ 0) (c : ℚ) :
-    mkR (MvPolynomial.monomial d c) ∈ J := by
-  have hsupp : d.support.Nonempty := Finsupp.support_nonempty_iff.mpr hd
-  obtain ⟨p, hp⟩ := hsupp
-  have hpos : 1 ≤ d p := Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp))
-  have hdecomp : d = (d - Finsupp.single p 1) + Finsupp.single p 1 := by
-    ext q
-    simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-    split_ifs with h
-    · subst h; omega
+private lemma mkR_nilpotent_of_coeff_zero {f : MvPolynomial ℕ ℚ} (hf0 : f.coeff 0 = 0) :
+    IsNilpotent (mkR f) := by
+  have hsum : f = ∑ d ∈ f.support, monomial d (f.coeff d) := f.as_sum
+  rw [hsum, map_sum]
+  refine isNilpotent_sum fun d hd => ?_
+  have hd0 : d ≠ 0 := fun h => by
+    subst h
+    simp only [mem_support_iff, ne_eq] at hd
+    exact hd hf0
+  obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hd0
+  have hpos : 0 < d i := Finsupp.mem_support_iff.mp hi |> Nat.pos_of_ne_zero
+  have hdecomp : d = (d - Finsupp.single i 1) + Finsupp.single i 1 := by
+    ext j
+    simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      Finsupp.single_apply]
+    split_ifs with hij
+    · subst hij; omega
     · omega
-  have hmul : MvPolynomial.monomial d c =
-      MvPolynomial.monomial (d - Finsupp.single p 1) c * MvPolynomial.X p := by
-    rw [MvPolynomial.X, MvPolynomial.monomial_mul, mul_one, ← hdecomp]
+  have hmul : monomial d (f.coeff d) = monomial (d - Finsupp.single i 1) (f.coeff d) * X i := by
+    conv_lhs => arg 1; rw [hdecomp]
+    rw [← pow_one (X i : MvPolynomial ℕ ℚ), X_pow_eq_monomial, monomial_mul, mul_one]
   rw [hmul, map_mul]
-  have hx : mkR (MvPolynomial.X p) ∈ J := hJ ⟨2, by rw [mkR_X_sq]; exact J.zero_mem⟩
-  exact J.mul_mem_left _ hx
+  refine ⟨2, ?_⟩
+  rw [mul_pow, mkR_X_sq, mul_zero]
 
-lemma ker_ev0R_le_of_isRadical {J : Ideal R} (hJ : J.IsRadical) :
-    RingHom.ker ev0R ≤ J := by
-  intro r hr
-  obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective r
-  change ev0P q = 0 at hr
-  have hq : q = ∑ d ∈ q.support, MvPolynomial.monomial d (MvPolynomial.coeff d q) :=
-    q.as_sum
-  have h0 : MvPolynomial.coeff 0 q = 0 := by
-    have hev : ev0P q = MvPolynomial.coeff 0 q := by
-      conv_lhs => rw [hq]
-      rw [map_sum, Finset.sum_eq_single (0 : (ℕ × ℕ) →₀ ℕ)]
-      · simp [ev0P]
-      · intro d _ hd0
-        obtain ⟨p, hp⟩ := Finsupp.support_nonempty_iff.mpr hd0
-        have hpos : d p ≠ 0 := Finsupp.mem_support_iff.mp hp
-        rw [ev0P, MvPolynomial.eval_monomial, Finsupp.prod]
-        have hprod : (∏ i ∈ d.support, (0 : ℚ) ^ d i) = 0 :=
-          Finset.prod_eq_zero hp (zero_pow hpos)
-        rw [hprod, mul_zero]
-      · intro hnot
-        simp [MvPolynomial.notMem_support_iff.mp hnot]
-    rw [← hev, hr]
-  change mkR q ∈ J
-  rw [hq, map_sum]
-  refine J.sum_mem fun d _ => ?_
-  by_cases hd : d = 0
-  · subst hd; simp [h0]
-  · exact monomial_mem_of_ne_zero hJ d hd _
-
-lemma radical_eq_ker_or_top {J : Ideal R} (hJ : J.IsRadical) :
-    J = RingHom.ker ev0R ∨ J = ⊤ := by
-  have hle := ker_ev0R_le_of_isRadical hJ
-  by_cases h : J = RingHom.ker ev0R
-  · exact Or.inl h
-  · right
-    have hne : ¬ (J ≤ RingHom.ker ev0R) := fun h' => h (le_antisymm h' hle)
-    rw [SetLike.not_le_iff_exists] at hne
-    obtain ⟨x, hxJ, hxker⟩ := hne
-    have hcx : ev0R x ≠ 0 := hxker
-    let c : ℚ := ev0R x
-    have hsub : x - mkR (MvPolynomial.C c) ∈ RingHom.ker ev0R := by
-      simp [RingHom.mem_ker, ev0R_mkR, ev0P, c]
-    have hC : mkR (MvPolynomial.C c) ∈ J := by
-      have h1 := J.sub_mem hxJ (hle hsub)
-      simpa using h1
-    rw [Ideal.eq_top_iff_one]
-    have hinv : mkR (MvPolynomial.C c⁻¹) * mkR (MvPolynomial.C c) = 1 := by
-      rw [← map_mul, ← map_mul, inv_mul_cancel₀ hcx, map_one, map_one]
-    rw [← hinv]
-    exact J.mul_mem_left _ hC
-
-lemma hasACCRadical_R : OMA.S_mo_323581.HasACCRadical R := by
+private lemma hasACCRadical_R_ex : HasACCRadical R_ex := by
   intro I hmono hrad
-  by_cases htop : ∃ N : ℕ, I N = ⊤
+  have hpair : ∀ J₁ J₂ : Ideal R_ex, J₁.IsRadical → J₂.IsRadical →
+      J₁ ≠ ⊤ → J₂ ≠ ⊤ → J₁ = J₂ := by
+    suffices hle : ∀ J₁ J₂ : Ideal R_ex, J₂.IsRadical → J₁ ≠ ⊤ → J₁ ≤ J₂ from
+      fun J₁ J₂ hr1 hr2 ht1 ht2 => le_antisymm (hle J₁ J₂ hr2 ht1) (hle J₂ J₁ hr1 ht2)
+    intro J₁ J₂ hr2 ht1 r hr1
+    obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective r
+    let a : ℚ := f.coeff 0
+    have hsplit : mkR f = mkR (C a) + mkR (f - C a) := by
+      rw [← map_add, add_sub_cancel]
+    have hnil : IsNilpotent (mkR (f - C a)) := by
+      apply mkR_nilpotent_of_coeff_zero
+      simp [a]
+    by_cases ha : a = 0
+    · change mkR f ∈ J₂
+      obtain ⟨m, hm⟩ := hnil
+      rw [ha, map_zero, sub_zero] at hm
+      exact hr2 ⟨m, by rw [hm]; exact J₂.zero_mem⟩
+    · have hunitC : IsUnit (mkR (C a)) := by
+        refine ⟨⟨mkR (C a), mkR (C a⁻¹), ?_, ?_⟩, rfl⟩
+        · rw [← map_mul, ← map_mul, mul_inv_cancel₀ ha, map_one, map_one]
+        · rw [← map_mul, ← map_mul, inv_mul_cancel₀ ha, map_one, map_one]
+      have hunit : IsUnit (mkR f) := by
+        rw [hsplit]
+        exact hnil.isUnit_add_left_of_commute hunitC (Commute.all _ _)
+      exact (ht1 (J₁.eq_top_of_isUnit_mem hr1 hunit)).elim
+  by_cases htop : ∃ N, I N = ⊤
   · obtain ⟨N, hN⟩ := htop
     refine ⟨N, fun n hn => ?_⟩
-    rw [hN]
-    exact le_antisymm le_top (hN ▸ hmono hn)
-  · have hntop : ∀ N : ℕ, I N ≠ ⊤ := fun N hN => htop ⟨N, hN⟩
-    refine ⟨0, fun n _ => ?_⟩
-    have h1 : I n = RingHom.ker ev0R := (radical_eq_ker_or_top (hrad n)).resolve_right (hntop n)
-    have h2 : I 0 = RingHom.ker ev0R := (radical_eq_ker_or_top (hrad 0)).resolve_right (hntop 0)
-    rw [h1, h2]
+    exact (top_unique (hN ▸ hmono hn)).trans hN.symm
+  · push Not at htop
+    refine ⟨0, fun n _ => hpair (I n) (I 0) (hrad n) (hrad 0) (htop n) (htop 0)⟩
 
-noncomputable def fP (m : ℕ) : PowerSeries P :=
-  PowerSeries.mk fun n => MvPolynomial.X (m, n)
-
-noncomputable def fR (m : ℕ) : PowerSeries R :=
-  PowerSeries.map mkR (fP m)
-
-def diagDeg : ℕ → ℕ
-  | 0 => 0
-  | k + 1 => diagDeg k + k
-
-noncomputable def diagMon (N : ℕ) : ℕ → ((ℕ × ℕ) →₀ ℕ)
-  | 0 => 0
-  | k + 1 => diagMon N k + Finsupp.single (N, k) 1
-
-lemma diagMon_apply (N k : ℕ) (p : ℕ × ℕ) :
-    diagMon N k p = if p.1 = N ∧ p.2 < k then 1 else 0 := by
-  induction k with
-  | zero => simp [diagMon]
-  | succ k ih =>
-    rw [diagMon, Finsupp.add_apply, ih, Finsupp.single_apply]
-    rcases p with ⟨m, n⟩
-    by_cases h1 : m = N
-    · subst h1
-      by_cases h2 : n < k
-      · have hne : (m, k) ≠ (m, n) := by intro h; cases h; omega
-        have hlt : n < k + 1 := by omega
-        simp [h2, hne, hlt]
-      · by_cases h3 : n = k
-        · subst h3; simp
-        · have hne : (m, k) ≠ (m, n) := by intro h; cases h; omega
-          have hnot : ¬ n < k + 1 := by omega
-          simp [h2, hne, hnot]
-    · have hne : (N, k) ≠ (m, n) := by intro h; cases h; exact h1 rfl
-      simp [h1, hne]
-
-lemma coeff_mul_X_eq_zero_of_zero {d : (ℕ × ℕ) →₀ ℕ} {p : ℕ × ℕ} (hd : d p = 0) (g : P) :
-    MvPolynomial.coeff d (g * MvPolynomial.X p) = 0 := by
-  rw [MvPolynomial.X, MvPolynomial.coeff_mul]
-  refine Finset.sum_eq_zero fun x hx => ?_
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-  by_cases hx2 : x.2 = Finsupp.single p 1
-  · exfalso
-    have hsum : (x.1 + x.2) p = d p := congrArg (fun f => f p) hx
-    simp [hx2, hd] at hsum
-  · rw [MvPolynomial.coeff_monomial, if_neg (Ne.symm hx2), mul_zero]
-
-lemma coeff_diagMon_mul_X_sq (N k : ℕ) (g : P) (p : ℕ × ℕ) :
-    MvPolynomial.coeff (diagMon N k) (g * (MvPolynomial.X p : P) ^ 2) = 0 := by
-  rw [pow_two, ← mul_assoc]
-  have hle : diagMon N k p ≤ 1 := by
-    rw [diagMon_apply]; split_ifs <;> omega
-  rw [MvPolynomial.X, MvPolynomial.coeff_mul]
-  refine Finset.sum_eq_zero fun x hx => ?_
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-  by_cases hx2 : x.2 = Finsupp.single p 1
-  · have hzero : MvPolynomial.coeff x.1 (g * MvPolynomial.monomial (Finsupp.single p 1) 1) = 0 := by
-      rw [MvPolynomial.coeff_mul]
-      refine Finset.sum_eq_zero fun y hy => ?_
-      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hy
-      by_cases hy2 : y.2 = Finsupp.single p 1
-      · exfalso
-        have hsum : (y.1 + y.2 + x.2) p = diagMon N k p := by
-          rw [hy, hx]
-        simp [hx2, hy2] at hsum
-        omega
-      · rw [MvPolynomial.coeff_monomial, if_neg (Ne.symm hy2), mul_zero]
-    rw [hzero, zero_mul]
-  · rw [MvPolynomial.coeff_monomial, if_neg (Ne.symm hx2), mul_zero]
-
-lemma coeff_diagMon_zero_on_sqIdeal (N k : ℕ) :
-    ∀ a ∈ sqIdeal, MvPolynomial.coeff (diagMon N k) a = 0 := by
-  have hstrong : ∀ a ∈ sqIdeal, ∀ g : P, MvPolynomial.coeff (diagMon N k) (g * a) = 0 := by
-    intro a ha
-    refine Submodule.span_induction
-      (p := fun a _ => ∀ g : P, MvPolynomial.coeff (diagMon N k) (g * a) = 0)
-      ?_ ?_ ?_ ?_ ha
-    · rintro _ ⟨p, rfl⟩ g
-      exact coeff_diagMon_mul_X_sq N k g p
-    · intro g; simp
-    · intro x y _ _ hx hy g
-      rw [mul_add, MvPolynomial.coeff_add, hx g, hy g, add_zero]
-    · intro h x _ hx g
-      change MvPolynomial.coeff (diagMon N k) (g * (h * x)) = 0
-      rw [← mul_assoc]
-      exact hx (g * h)
-  intro a ha
-  simpa using hstrong a ha 1
-
-noncomputable def coeffDiagP (N k : ℕ) : P →+ ℚ where
-  toFun := MvPolynomial.coeff (diagMon N k)
-  map_zero' := MvPolynomial.coeff_zero _
-  map_add' := MvPolynomial.coeff_add _
-
-noncomputable def coeffDiagR (N k : ℕ) : R →+ ℚ :=
-  QuotientAddGroup.lift sqIdeal.toAddSubgroup (coeffDiagP N k)
-    (fun a ha => coeff_diagMon_zero_on_sqIdeal N k a ha)
-
-lemma coeffDiagR_mkR (N k : ℕ) (p : P) :
-    coeffDiagR N k (mkR p) = MvPolynomial.coeff (diagMon N k) p := rfl
-
-lemma coeffDiagR_mul_X_lt (N k m n : ℕ) (hm : m < N) (r : R) :
-    coeffDiagR N k (r * mkR (MvPolynomial.X (m, n))) = 0 := by
-  obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective r
-  change coeffDiagR N k (mkR g * mkR (MvPolynomial.X (m, n))) = 0
-  rw [← map_mul, coeffDiagR_mkR]
-  apply coeff_mul_X_eq_zero_of_zero
-  rw [diagMon_apply]
-  have hne : m ≠ N := Nat.ne_of_lt hm
-  simp [hne]
-
-lemma coeff_fR (m n : ℕ) : PowerSeries.coeff n (fR m) = mkR (MvPolynomial.X (m, n)) := by
-  simp [fR, fP]
-
-lemma coeffDiagR_zero_on_span (N k : ℕ) :
-    ∀ u ∈ Ideal.span {fR m | m < N}, ∀ t : ℕ, coeffDiagR N k (PowerSeries.coeff t u) = 0 := by
-  have hstrong : ∀ u ∈ Ideal.span {fR m | m < N},
-      ∀ (v : PowerSeries R) (t : ℕ), coeffDiagR N k (PowerSeries.coeff t (v * u)) = 0 := by
-    intro u hu
-    refine Submodule.span_induction
-      (p := fun u _ => ∀ (v : PowerSeries R) (t : ℕ),
-        coeffDiagR N k (PowerSeries.coeff t (v * u)) = 0)
-      ?_ ?_ ?_ ?_ hu
-    · rintro _ ⟨m, hm, rfl⟩ v t
-      rw [PowerSeries.coeff_mul, map_sum]
-      refine Finset.sum_eq_zero fun x _ => ?_
-      rw [coeff_fR]
-      exact coeffDiagR_mul_X_lt N k m x.2 hm _
-    · intro v t; simp
-    · intro x y _ _ hx hy v t
-      rw [mul_add, map_add, map_add, hx v t, hy v t, add_zero]
-    · intro h x _ hx v t
-      change coeffDiagR N k (PowerSeries.coeff t (v * (h * x))) = 0
-      rw [← mul_assoc]
-      exact hx (v * h) t
-  intro u hu t
-  simpa using hstrong u hu 1 t
-
-lemma coeff_mul_nonneg {a b : P}
-    (ha : ∀ d, 0 ≤ MvPolynomial.coeff d a) (hb : ∀ d, 0 ≤ MvPolynomial.coeff d b) :
-    ∀ d, 0 ≤ MvPolynomial.coeff d (a * b) := by
-  intro d
-  rw [MvPolynomial.coeff_mul]
-  exact Finset.sum_nonneg fun x _ => mul_nonneg (ha x.1) (hb x.2)
-
-lemma coeff_fP_pow_nonneg (N k : ℕ) :
-    ∀ t d, 0 ≤ MvPolynomial.coeff d (PowerSeries.coeff t (fP N ^ k)) := by
-  induction k with
-  | zero =>
-    intro t d
-    rw [pow_zero, PowerSeries.coeff_one]
-    split_ifs with ht
-    · rw [MvPolynomial.coeff_one]
-      split_ifs <;> norm_num
-    · simp
-  | succ k ih =>
-    intro t d
-    rw [pow_succ, PowerSeries.coeff_mul, MvPolynomial.coeff_sum]
-    refine Finset.sum_nonneg fun x _ => ?_
-    refine coeff_mul_nonneg (ih x.1) ?_ d
-    intro e
-    simp only [fP, PowerSeries.coeff_mk, MvPolynomial.coeff_X]
-    split_ifs <;> norm_num
-
-lemma coeff_mul_X_add (g : P) (d : (ℕ × ℕ) →₀ ℕ) (p : ℕ × ℕ) :
-    MvPolynomial.coeff (d + Finsupp.single p 1) (g * MvPolynomial.X p) =
-      MvPolynomial.coeff d g := by
-  rw [MvPolynomial.X, MvPolynomial.coeff_mul]
-  rw [Finset.sum_eq_single (d, Finsupp.single p 1)]
-  · simp
-  · intro x hx hne
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-    by_cases hx2 : x.2 = Finsupp.single p 1
-    · exfalso
-      apply hne
-      have hx1 : x.1 = d := by
-        have h1 : x.1 + Finsupp.single p 1 = d + Finsupp.single p 1 := hx2 ▸ hx
-        exact add_right_cancel h1
-      exact Prod.ext hx1 hx2
-    · rw [MvPolynomial.coeff_monomial, if_neg (Ne.symm hx2), mul_zero]
-  · intro hnot
-    exfalso
-    exact hnot (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl)
-
-lemma one_le_coeff_diagMon_fP_pow (N k : ℕ) :
-    (1 : ℚ) ≤ MvPolynomial.coeff (diagMon N k) (PowerSeries.coeff (diagDeg k) (fP N ^ k)) := by
-  induction k with
-  | zero =>
-    simp [diagMon, diagDeg]
-  | succ k ih =>
-    rw [pow_succ, diagDeg, diagMon, PowerSeries.coeff_mul, MvPolynomial.coeff_sum]
-    have hmem : (diagDeg k, k) ∈ Finset.HasAntidiagonal.antidiagonal (diagDeg k + k) :=
-      Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl
-    have hge := Finset.single_le_sum
-      (f := fun x : ℕ × ℕ =>
-        MvPolynomial.coeff (diagMon N k + Finsupp.single (N, k) 1)
-          (PowerSeries.coeff x.1 (fP N ^ k) * PowerSeries.coeff x.2 (fP N)))
-      (fun x _ => coeff_mul_nonneg (coeff_fP_pow_nonneg N k x.1)
-        (fun e => by simp only [fP, PowerSeries.coeff_mk, MvPolynomial.coeff_X]; split_ifs <;> norm_num) _)
-      hmem
-    refine ih.trans (le_trans ?_ hge)
-    simp only [fP, PowerSeries.coeff_mk]
-    rw [coeff_mul_X_add]
-
-lemma fR_not_mem_radical_span (N : ℕ) :
-    fR N ∉ (Ideal.span {fR m | m < N}).radical := by
-  rintro ⟨k, hk⟩
-  have hzero := coeffDiagR_zero_on_span N k (fR N ^ k) hk (diagDeg k)
-  have hmap : PowerSeries.coeff (diagDeg k) (fR N ^ k) =
-      mkR (PowerSeries.coeff (diagDeg k) (fP N ^ k)) := by
-    rw [fR, ← map_pow, PowerSeries.coeff_map]
-  rw [hmap, coeffDiagR_mkR] at hzero
-  have hpos := one_le_coeff_diagMon_fP_pow N k
-  linarith
-
-noncomputable def badChain (N : ℕ) : Ideal (PowerSeries R) :=
-  (Ideal.span {fR m | m < N}).radical
-
-lemma badChain_monotone : Monotone badChain := by
-  intro a b hab
-  apply Ideal.radical_mono
-  apply Ideal.span_mono
-  rintro _ ⟨m, hm, rfl⟩
-  exact ⟨m, lt_of_lt_of_le hm hab, rfl⟩
-
-lemma badChain_isRadical (N : ℕ) : (badChain N).IsRadical :=
-  Ideal.radical_isRadical _
-
-lemma badChain_ne_succ (N : ℕ) : badChain (N + 1) ≠ badChain N := by
-  intro heq
-  have hmem : fR N ∈ badChain (N + 1) :=
-    Ideal.le_radical (Ideal.subset_span ⟨N, Nat.lt_succ_self N, rfl⟩)
-  rw [heq] at hmem
-  exact fR_not_mem_radical_span N hmem
-
-lemma not_hasACCRadical_powerSeries_R :
-    ¬ OMA.S_mo_323581.HasACCRadical (PowerSeries R) := by
-  intro hacc
-  obtain ⟨N, hN⟩ := hacc badChain badChain_monotone badChain_isRadical
-  exact badChain_ne_succ N (hN (N + 1) (Nat.le_succ N))
-
-end OMA.Mo323581Proof
+private lemma finset_image_eq_range_of_sum_eq {k : ℕ} {S : Finset ℕ} (hcard : S.card = k)
+    (hsum : ∑ m ∈ S, m = ∑ i ∈ Finset.range k, i) : S = Finset.range k := by
+  have hcards : (S \ Finset.range k).card = (Finset.range k \ S).card := by
+    have h1 := Finset.card_sdiff_add_card_inter S (Finset.range k)
+    have h2 := Finset.card_sdiff_add_card_inter (Finset.range k) S
+    simp only [Finset.card_range] at h2
+    rw [Finset.inter_comm] at h2
+    omega
+  by_contra hne
+  have hnonempty : (Finset.range k \ S).Nonempty := by
+    by_contra hemp
+    rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at hemp
+    exact hne (Finset.eq_of_subset_of_card_le hemp (by simp [hcard])).symm
+  obtain ⟨b₀, hb₀⟩ := hnonempty
+  have hlt1 : ∑ b ∈ Finset.range k \ S, b < (Finset.range k \ S).card * k := by
+    rw [← smul_eq_mul, ← Finset.sum_const]
+    exact Finset.sum_lt_sum
+      (fun b hb => Nat.le_of_lt (Finset.mem_range.mp (Finset.mem_sdiff.mp hb).1))
+      ⟨b₀, hb₀, Finset.mem_range.mp (Finset.mem_sdiff.mp hb₀).1⟩
+  have hle2 : (S \ Finset.range k).card * k ≤ ∑ a ∈ S \ Finset.range k, a := by
+    refine Finset.card_nsmul_le_sum _ _ k fun a ha => ?_
+    rw [Finset.mem_sdiff, Finset.mem_range] at ha
+    omega
+  rw [hcards] at hle2
+  have hs1 : ∑ x ∈ S \ Finset.range k, x + ∑ x ∈ S ∩ Finset.range k, x = ∑ x ∈ S, x := by
+    rw [← Finset.sum_union ((Finset.sdiff_disjoint).mono_right Finset.inter_subset_right),
+      Finset.sdiff_union_inter]
+  have hs2 : ∑ x ∈ Finset.range k \ S, x + ∑ x ∈ S ∩ Finset.range k, x = ∑ x ∈ Finset.range k, x := by
+    rw [Finset.inter_comm S,
+      ← Finset.sum_union ((Finset.sdiff_disjoint).mono_right Finset.inter_subset_right),
+      Finset.sdiff_union_inter]
+  omega
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_323581.main) := by
-  intro h
-  exact OMA.Mo323581Proof.not_hasACCRadical_powerSeries_R
-    (h OMA.Mo323581Proof.R OMA.Mo323581Proof.hasACCRadical_R)
+  classical
+  intro hmain
+  have hacc := hmain R_ex hasACCRadical_R_ex
+  let g : ℕ → PowerSeries R_ex := fun m =>
+    PowerSeries.mk fun k => mkR (X (Nat.pair m k))
+  let I : ℕ → Ideal (PowerSeries R_ex) := fun n =>
+    (Ideal.span { p | ∃ m < n, p = g m }).radical
+  have hmono : Monotone I := by
+    intro a b hab
+    refine Ideal.radical_mono (Ideal.span_mono ?_)
+    rintro p ⟨m, hm, rfl⟩
+    exact ⟨m, lt_of_lt_of_le hm hab, rfl⟩
+  have hrad : ∀ n, (I n).IsRadical := fun n => Ideal.radical_isRadical _
+  obtain ⟨N, hN⟩ := hacc I hmono hrad
+  have hgN : g N ∈ I (N + 1) :=
+    Ideal.le_radical (Ideal.subset_span ⟨N, Nat.lt_succ_self N, rfl⟩)
+  rw [hN (N + 1) (Nat.le_succ N)] at hgN
+  obtain ⟨k, hk⟩ := hgN
+  let ψ : MvPolynomial ℕ ℚ →+* R_ex :=
+    eval₂Hom (algebraMap ℚ R_ex) (fun j => if ∃ m, j = Nat.pair N m then mkR (X j) else 0)
+  have hker : ∀ a ∈ I_sq, ψ a = 0 := by
+    intro a ha
+    rw [← RingHom.mem_ker]
+    refine (Ideal.span_le.mpr ?_) ha
+    rintro _ ⟨i, rfl⟩
+    rw [SetLike.mem_coe, RingHom.mem_ker, map_pow]
+    dsimp only [ψ]
+    rw [eval₂Hom_X']
+    split_ifs
+    · exact mkR_X_sq i
+    · simp
+  let φ : R_ex →+* R_ex := Ideal.Quotient.lift I_sq ψ hker
+  have hφ_g : ∀ m, PowerSeries.map φ (g m) = if m = N then g N else 0 := by
+    intro m
+    ext j
+    rw [PowerSeries.coeff_map]
+    dsimp only [g, φ]
+    rw [PowerSeries.coeff_mk]
+    change Ideal.Quotient.lift I_sq ψ hker (Ideal.Quotient.mk I_sq (X (Nat.pair m j))) = _
+    rw [Ideal.Quotient.lift_mk]
+    dsimp only [ψ]
+    rw [eval₂Hom_X']
+    by_cases hm : m = N
+    · subst hm
+      rw [if_pos rfl, if_pos ⟨j, rfl⟩, PowerSeries.coeff_mk]
+    · rw [if_neg hm, if_neg]
+      · simp
+      · rintro ⟨m', hm'⟩
+        exact hm (Nat.pair_eq_pair.mp hm').1
+  have hmap_zero : (PowerSeries.map φ) (g N ^ k) = 0 := by
+    have hmem : (PowerSeries.map φ) (g N ^ k) ∈
+        Ideal.span ((PowerSeries.map φ) '' { p | ∃ m < N, p = g m }) := by
+      rw [← Ideal.map_span]
+      exact Ideal.mem_map_of_mem (PowerSeries.map φ) hk
+    have himg : (PowerSeries.map φ) '' { p | ∃ m < N, p = g m } ⊆ {0} := by
+      rintro _ ⟨p, ⟨m, hm, rfl⟩, rfl⟩
+      rw [hφ_g m, if_neg (Nat.ne_of_lt hm)]
+      rfl
+    have hbot : Ideal.span ((PowerSeries.map φ) '' { p | ∃ m < N, p = g m }) = ⊥ :=
+      le_bot_iff.mp (Ideal.span_le.mpr himg)
+    rw [hbot] at hmem
+    exact Ideal.mem_bot.mp hmem
+  rw [map_pow, hφ_g N, if_pos rfl] at hmap_zero
+  let K : ℕ := ∑ i ∈ Finset.range k, i
+  have hcoeff0 : ((g N) ^ k).coeff K = 0 := by rw [hmap_zero, map_zero]
+  rw [PowerSeries.coeff_pow] at hcoeff0
+  have hterm : ∀ l ∈ Finset.finsuppAntidiag (Finset.range k) K,
+      (∏ i ∈ Finset.range k, (g N).coeff (l i)) =
+        if Set.InjOn (l : ℕ → ℕ) (Finset.range k : Set ℕ) then
+          ∏ m ∈ Finset.range k, mkR (X (Nat.pair N m))
+        else 0 := by
+    intro l hl
+    rw [Finset.mem_finsuppAntidiag] at hl
+    split_ifs with hinj
+    · have himg : (Finset.range k).image l = Finset.range k :=
+        finset_image_eq_range_of_sum_eq
+          ((Finset.card_image_of_injOn hinj).trans (Finset.card_range k))
+          (by rw [Finset.sum_image (fun x hx y hy hxy => hinj hx hy hxy), hl.1])
+      conv_rhs => rw [← himg]
+      rw [Finset.prod_image (fun x hx y hy hxy => hinj hx hy hxy)]
+      simp [g]
+    · simp only [Set.InjOn, not_forall] at hinj
+      obtain ⟨i, hi, j, hj, heq, hne⟩ := hinj
+      have hsub : {i, j} ⊆ Finset.range k := by
+        intro x hx
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        rcases hx with rfl | rfl <;> assumption
+      rw [← Finset.prod_sdiff hsub, Finset.prod_pair hne]
+      simp only [PowerSeries.coeff_mk, g, heq, ← sq, mkR_X_sq, mul_zero]
+  rw [Finset.sum_congr rfl hterm] at hcoeff0
+  let s_inj := (Finset.finsuppAntidiag (Finset.range k) K).filter
+    (fun (l : ℕ →₀ ℕ) => Set.InjOn (l : ℕ → ℕ) (Finset.range k : Set ℕ))
+  have hsum_eq : (∑ l ∈ Finset.finsuppAntidiag (Finset.range k) K,
+      if Set.InjOn (l : ℕ → ℕ) (Finset.range k : Set ℕ) then
+        ∏ m ∈ Finset.range k, mkR (X (Nat.pair N m)) else 0) =
+      (s_inj.card : R_ex) * ∏ m ∈ Finset.range k, mkR (X (Nat.pair N m)) := by
+    rw [← Finset.sum_filter]
+    simp [s_inj]
+  rw [hsum_eq] at hcoeff0
+  let l₀ : ℕ →₀ ℕ := ∑ i ∈ Finset.range k, Finsupp.single i i
+  have hl₀_apply : ∀ i ∈ Finset.range k, l₀ i = i := fun i hi => by
+    simp only [l₀, Finsupp.finsetSum_apply, Finsupp.single_apply]
+    rw [Finset.sum_eq_single i]
+    · simp
+    · intro j _ hne; simp [hne]
+    · intro hnot; exact (hnot hi).elim
+  have hl₀_mem : l₀ ∈ s_inj := by
+    rw [Finset.mem_filter, Finset.mem_finsuppAntidiag]
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · rw [Finset.sum_congr rfl hl₀_apply]
+    · intro i hi
+      simp only [l₀, Finsupp.mem_support_iff, Finsupp.finsetSum_apply, Finsupp.single_apply] at hi
+      by_contra hnot
+      apply hi
+      refine Finset.sum_eq_zero fun j hj => if_neg (fun heq => by subst heq; exact hnot hj)
+    · intro i hi j hj heq
+      rw [hl₀_apply i hi, hl₀_apply j hj] at heq
+      exact heq
+  have hcard_pos : 0 < s_inj.card := Finset.card_pos.mpr ⟨l₀, hl₀_mem⟩
+  let P_poly : MvPolynomial ℕ ℚ :=
+    C (s_inj.card : ℚ) * ∏ m ∈ Finset.range k, X (Nat.pair N m)
+  have hmkP : mkR P_poly = 0 := by
+    simpa [P_poly, map_mul, map_natCast, map_prod] using hcoeff0
+  rw [mkR, Ideal.Quotient.eq_zero_iff_mem] at hmkP
+  let d₀ : ℕ →₀ ℕ := ∑ m ∈ Finset.range k, Finsupp.single (Nat.pair N m) 1
+  have hd₀_le : ∀ i, d₀ i ≤ 1 := by
+    intro i
+    simp only [d₀, Finsupp.finsetSum_apply, Finsupp.single_apply]
+    by_cases h : ∃ m ∈ Finset.range k, Nat.pair N m = i
+    · obtain ⟨m, hm, rfl⟩ := h
+      rw [Finset.sum_eq_single m]
+      · simp
+      · intro m' _ hne
+        rw [if_neg]
+        intro heq
+        exact hne (Nat.pair_eq_pair.mp heq).2
+      · intro hnot; exact (hnot hm).elim
+    · push Not at h
+      rw [Finset.sum_eq_zero fun m hm => if_neg (h m hm)]
+      omega
+  have hprod_mon : (∏ m ∈ Finset.range k, (X (Nat.pair N m) : MvPolynomial ℕ ℚ)) = monomial d₀ 1 := by
+    have hgen : ∀ s : Finset ℕ,
+        (∏ m ∈ s, (X (Nat.pair N m) : MvPolynomial ℕ ℚ)) =
+          monomial (∑ m ∈ s, Finsupp.single (Nat.pair N m) 1) 1 := by
+      intro s
+      induction s using Finset.induction_on with
+      | empty => simp
+      | @insert m s hm ih =>
+        rw [Finset.prod_insert hm, Finset.sum_insert hm, ih,
+          ← pow_one (X (Nat.pair N m) : MvPolynomial ℕ ℚ), X_pow_eq_monomial, monomial_mul, one_mul]
+    exact hgen (Finset.range k)
+  have hcoeff_P : P_poly.coeff d₀ = (s_inj.card : ℚ) := by
+    dsimp only [P_poly]
+    rw [hprod_mon, C_mul_monomial, mul_one, coeff_monomial, if_pos rfl]
+  have hzero := coeff_eq_zero_of_mem_I_sq hmkP hd₀_le
+  rw [hcoeff_P] at hzero
+  have hne0 : (s_inj.card : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hcard_pos.ne'
+  exact hne0 hzero

@@ -1,38 +1,28 @@
 import OMAStatements.S_mo_220107
 import Mathlib
 
-/-!
-Subtracting the two equations gives (B - D) * (e - 1) = 0 with e = exp(i log 2).
-If e = 1 then log 2 = 2 π n for an integer n, impossible since 0 < log 2 < 1 < 2 π.
-Hence B = D, and then A = C from the first equation.
--/
+-- e = exp (i log 2) is not 1 (its real part cos (log 2) is not 1 since 0 < log 2 < 2 pi).
+-- Subtracting the two equations gives (B - D) * (e - 1) = 0, so B = D and then A = C.
 
 theorem OMA.solution : type_of% @OMA.S_mo_220107.main := by
   intro A B C D h1 h2
   have he : Complex.exp ((Real.log 2 : ℂ) * Complex.I) ≠ 1 := by
     intro h
-    rw [Complex.exp_eq_one_iff] at h
-    obtain ⟨n, hn⟩ := h
-    have h3 : ((Real.log 2 : ℝ) : ℂ) = (((n : ℝ) * (2 * Real.pi) : ℝ) : ℂ) := by
-      apply mul_right_cancel₀ Complex.I_ne_zero
-      push_cast
-      rw [hn]
-      ring
-    have h4 : Real.log 2 = (n : ℝ) * (2 * Real.pi) := by exact_mod_cast h3
-    have hl0 := Real.log_pos (by norm_num : (1 : ℝ) < 2)
-    have hl1 := Real.log_two_lt_d9
-    have hpi := Real.pi_gt_three
-    rcases lt_trichotomy n 0 with hn0 | hn0 | hn0
-    · have hn1 : (n : ℝ) ≤ -1 := by exact_mod_cast (by omega : n ≤ -1)
-      nlinarith [mul_le_mul_of_nonneg_right hn1 Real.pi_pos.le]
-    · rw [hn0, Int.cast_zero, zero_mul] at h4
+    have hre := congrArg Complex.re h
+    rw [Complex.exp_ofReal_mul_I_re, Complex.one_re] at hre
+    have hlog_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have hlog_lt : Real.log 2 < 2 * Real.pi := by
+      have h3 := Real.log_two_lt_d9
+      have h4 := Real.pi_gt_three
       linarith
-    · have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
-      nlinarith [mul_le_mul_of_nonneg_right hn1 Real.pi_pos.le]
-  have hm : (B - D) * (Complex.exp ((Real.log 2 : ℂ) * Complex.I) - 1) = 0 := by
+    have := (Real.cos_eq_one_iff_of_lt_of_lt (by linarith [Real.pi_pos]) hlog_lt).mp hre
+    linarith
+  have h3 : (B - D) * (Complex.exp ((Real.log 2 : ℂ) * Complex.I) - 1) = 0 := by
     linear_combination h2 - h1
   have hBD : B = D := by
-    rcases mul_eq_zero.1 hm with h | h
-    · exact sub_eq_zero.1 h
-    · exact absurd (sub_eq_zero.1 h) he
-  exact ⟨by linear_combination h1 - hBD, hBD⟩
+    rcases mul_eq_zero.mp h3 with h | h
+    · exact sub_eq_zero.mp h
+    · exact absurd (sub_eq_zero.mp h) he
+  refine ⟨?_, hBD⟩
+  rw [hBD] at h1
+  exact add_right_cancel h1

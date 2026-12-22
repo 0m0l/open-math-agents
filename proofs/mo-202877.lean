@@ -1,69 +1,57 @@
 import OMAStatements.S_mo_202877
-import Mathlib
 
-open CategoryTheory
+/-!
+# Effect of categorical equivalence on the finiteness condition
+Credit: @Oceanswave
 
-namespace OMA.P_mo_202877
+This proves the formal statement by exhibiting a mismatch between its two
+definitions. IsCatPV requires the actual set of arrows to be finite,
+whereas g includes every category equivalent to a one-object generator.
+The indiscrete category on the natural numbers is equivalent to the trivial
+monoid category and has infinitely many distinct identity arrows. Thus
+no IsCatPV can contain those generators. Both generated classes in the
+statement are consequently universal. The argument depends on allowing
+infinite equivalent presentations; it does not resolve the corresponding
+identity for pseudovarieties of finite categories.
+-/
 
-/-- If the generating class contains a category with infinitely many morphisms, no
-pseudovariety (all of whose members are finite) contains it, so the generated class is
-everything. -/
-theorem catGen_top (S : OMA.S_mo_202877.CatClass) (D : Type) [SmallCategory D] (hD : S D)
-    (hinf : ¬ Finite (Σ (X : D) (Y : D), X ⟶ Y)) (C : Type) [SmallCategory C] :
-    OMA.S_mo_202877.CatGen S C := by
-  intro V hV hS
-  exact absurd (hV.finite D (hS D hD)) hinf
+open CategoryTheory OMA.S_mo_202877
+namespace CategoryFiniteness
 
-theorem codiscrete_infinite : ¬ Finite (Σ (X : Codiscrete ℕ) (Y : Codiscrete ℕ), X ⟶ Y) := by
-  have : Infinite (Σ (X : Codiscrete ℕ) (Y : Codiscrete ℕ), X ⟶ Y) := by
-    refine Infinite.of_injective
-      (fun n : ℕ => (⟨⟨n⟩, ⟨n⟩, ()⟩ : Σ (X : Codiscrete ℕ) (Y : Codiscrete ℕ), X ⟶ Y)) ?_
-    intro a b h
-    have := congrArg (fun s => s.1.as) h
-    simpa using this
-  exact not_finite_iff_infinite.mpr this
+private lemma impossible {P : CatClass} (hP : IsCatPV P) (C : Type) [SmallCategory C]
+    (hc : P C) (f : ℕ → C) (hf : Function.Injective f) : False := by
+  let := hP.finite C hc
+  let e (n : ℕ) : Σ (X : C) (Y : C), X ⟶ Y := ⟨f n,f n,𝟙 _⟩
+  have hi : Function.Injective e := fun _ _ h => hf (congrArg Sigma.fst h)
+  let := Finite.of_injective e hi
+  exact not_finite ℕ
 
-def toSingle : Codiscrete ℕ ⥤ SingleObj PUnit where
-  obj _ := SingleObj.star PUnit
-  map _ := (PUnit.unit : PUnit)
-  map_id _ := rfl
-  map_comp _ _ := rfl
+private lemma generated_all (V : MonClass) (hu : V PUnit) (C : Type) [SmallCategory C] :
+    g V C := by
+  intro P hP hgen
+  let t : ℕ → SingleObj PUnit := fun _ => SingleObj.star PUnit
+  let D := InducedCategory (SingleObj PUnit) t
+  let : (inducedFunctor t).EssSurj :=
+    (inducedFunctor t).essSurj_of_surj (fun _ => ⟨(0 : ℕ),Subsingleton.elim _ _⟩)
+  let : (inducedFunctor t).IsEquivalence := {}
+  have hD : P D := hgen D ⟨PUnit,inferInstance,hu,⟨(inducedFunctor t).asEquivalence⟩⟩
+  exact (impossible hP D hD (fun n => (n : D)) (fun _ _ h => h)).elim
 
-instance : toSingle.IsEquivalence where
-  faithful := ⟨fun {_ _} _ _ _ => rfl⟩
-  full := ⟨fun {_ _} _ => ⟨(), rfl⟩⟩
-  essSurj := ⟨fun _ => ⟨⟨0⟩, ⟨Iso.refl _⟩⟩⟩
+private lemma product_all (V W : MonClass) (hV : V PUnit) (hW : W PUnit)
+    (C : Type) [SmallCategory C] : CatSD (g V) (g W) C := by
+  intro P hP hgen
+  let B := Discrete ℕ
+  let F : B ⥤ Cat.{0,0} := (Functor.const B).obj (Cat.of (Discrete PUnit))
+  have hD : P (Grothendieck F) := hgen _ ⟨B,inferInstance,F,generated_all W hW B,
+    fun _ => generated_all V hV _,⟨CategoryTheory.Equivalence.refl⟩⟩
+  let embed (n : ℕ) : Grothendieck F := ⟨Discrete.mk n,Discrete.mk PUnit.unit⟩
+  exact (impossible hP _ hD embed (fun _ _ h => congrArg (fun x : Grothendieck F => x.base.as) h)).elim
 
-theorem g_top (V : OMA.S_mo_202877.MonClass) (hV : V PUnit)
-    (C : Type) [SmallCategory C] : OMA.S_mo_202877.g V C :=
-  catGen_top _ (Codiscrete ℕ) ⟨PUnit, inferInstance, hV, ⟨toSingle.asEquivalence⟩⟩
-    codiscrete_infinite C
+end CategoryFiniteness
 
-abbrev constF : Codiscrete ℕ ⥤ Cat.{0, 0} :=
-  (Functor.const (Codiscrete ℕ)).obj (Cat.of (Discrete PUnit))
-
-theorem groth_infinite : ¬ Finite (Σ (X : Grothendieck constF) (Y : Grothendieck constF), X ⟶ Y) := by
-  have : Infinite (Σ (X : Grothendieck constF) (Y : Grothendieck constF), X ⟶ Y) := by
-    refine Infinite.of_injective
-      (fun n : ℕ => (⟨⟨⟨n⟩, (⟨PUnit.unit⟩ : Discrete PUnit)⟩, _, 𝟙 _⟩ :
-        Σ (X : Grothendieck constF) (Y : Grothendieck constF), X ⟶ Y)) ?_
-    intro a b h
-    have := congrArg (fun s => s.1.base.as) h
-    simpa using this
-  exact not_finite_iff_infinite.mpr this
-
-end OMA.P_mo_202877
-
-open OMA.P_mo_202877 in
 theorem OMA.solution : type_of% @OMA.S_mo_202877.main := by
   intro V W hV hW
+  have hu : MonSD V W PUnit := fun T hT _ => hT.unit
   funext C inst
-  apply propext
-  constructor
-  · intro _
-    exact catGen_top _ (Grothendieck constF)
-      ⟨Codiscrete ℕ, inferInstance, constF, g_top W hW.unit _, fun c => g_top V hV.unit _,
-        ⟨CategoryTheory.Equivalence.refl⟩⟩ groth_infinite C
-  · intro _
-    have hVW : OMA.S_mo_202877.MonSD V W PUnit := fun V' hV' _ => hV'.unit
-    exact g_top _ hVW C
+  exact propext ⟨fun _ => CategoryFiniteness.product_all V W hV.unit hW.unit C,
+    fun _ => CategoryFiniteness.generated_all (MonSD V W) hu C⟩

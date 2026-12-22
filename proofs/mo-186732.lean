@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_186732
 import Mathlib
 
-namespace MO186732
 open OMA.S_mo_186732
 
 noncomputable abbrev X := lp (fun _ : ℕ => ℝ) 2
@@ -65,7 +64,7 @@ lemma graph_eq : {p : X × Y | p.2 = A p.1} = {p : X × Y | (p.2 : X × ℝ).1 =
     show (g : X × ℝ) = (x, φ x)
     exact Prod.ext h (by rw [hg, h])
 
-theorem solution : type_of% @OMA.S_mo_186732.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_186732.main := by
   intro h
   have hcl : IsClosed {p : X × Y | p.2 = A p.1} := by
     rw [graph_eq]
@@ -73,10 +72,5 @@ theorem solution : type_of% @OMA.S_mo_186732.main := by
       continuous_fst
   have hA := h X Y A hcl
   apply φ_not_cont
-  have : (φ : X → ℝ) = fun x => ((A x : Y) : X × ℝ).2 := rfl
-  rw [this]
   exact continuous_snd.comp (continuous_subtype_val.comp hA)
 
-end MO186732
-
-theorem OMA.solution : type_of% @OMA.S_mo_186732.main := MO186732.solution

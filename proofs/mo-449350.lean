@@ -1,40 +1,14 @@
 import OMAStatements.S_mo_449350
 import Mathlib
-
 open OMA.S_mo_449350
 
 theorem OMA.solution : type_of% @OMA.S_mo_449350.main := by
-  classical
   intro I hI
-  letI : I.IsPrime := hI
-  let R := TargetCoordinates ⧸ I
-  let F := FractionRing R
-  let K := AlgebraicClosure F
-  letI : Algebra ℂ F := ((algebraMap R F).comp (algebraMap ℂ R)).toAlgebra
-  letI : Algebra ℂ K := ((algebraMap F K).comp (algebraMap ℂ F)).toAlgebra
-  let j : R →+* K := (algebraMap F K).comp (algebraMap R F)
-  have hj : Function.Injective j :=
-    (algebraMap F K).injective.comp (IsFractionRing.injective R F)
-  let x : Fin 3 → K := fun i => j (Ideal.Quotient.mk I (MvPolynomial.X i))
-  have hy (i : Fin 3) : ∃ y : K, y ^ 2 = x i ^ 3 - x i :=
-    IsAlgClosed.exists_pow_nat_eq _ (by decide)
-  choose y hy using hy
-  let e : ProductCoordinates →ₐ[ℂ] K := MvPolynomial.aeval (Sum.elim x y)
-  let J : Ideal ProductCoordinates := RingHom.ker e.toRingHom
-  refine ⟨J, RingHom.ker_isPrime _, ?_, ?_⟩
-  · intro i
-    change e (weierstrass i) = 0
-    simp [e, weierstrass, hy i]
-  · have he : e.toRingHom.comp xPullback.toRingHom = j.comp (Ideal.Quotient.mk I) := by
-      let q : TargetCoordinates →ₐ[ℂ] K :=
-        { j.comp (Ideal.Quotient.mk I) with
-          commutes' := fun c => rfl }
-      have he' : e.comp xPullback = q := by
-        ext i
-        simp [xPullback, e, q, x]
-      exact congrArg AlgHom.toRingHom he'
-    ext p
-    change e (xPullback p) = 0 ↔ p ∈ I
-    have hep := DFunLike.congr_fun he p
-    change e (xPullback p) = j (Ideal.Quotient.mk I p) at hep
-    rw [hep, ← map_zero j, hj.eq_iff, Ideal.Quotient.eq_zero_iff_mem]
+  let f : TargetCoordinates →ₐ[ℂ] AlgebraicClosure (FractionRing (TargetCoordinates ⧸ I)) := (IsScalarTower.toAlgHom ℂ (TargetCoordinates ⧸ I) _).comp (Ideal.Quotient.mkₐ ℂ I)
+  choose y hy using fun i => IsAlgClosed.exists_pow_nat_eq (f (.X i) ^ 3 - f (.X i)) two_pos
+  refine ⟨RingHom.ker (MvPolynomial.aeval (Sum.elim (fun i => f (.X i)) y)).toRingHom, RingHom.ker_isPrime _, fun i => by simp [weierstrass, hy], ?_⟩
+  ext p
+  simp [xPullback, MvPolynomial.aeval_rename, Function.comp_def]
+  rw [show (MvPolynomial.aeval fun i => f (.X i)) = f from (MvPolynomial.aeval_unique f).symm]
+  simp only [f, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, IsScalarTower.coe_toAlgHom']
+  rw [IsScalarTower.algebraMap_apply _ (FractionRing (TargetCoordinates ⧸ I)), map_eq_zero, IsFractionRing.to_map_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem]

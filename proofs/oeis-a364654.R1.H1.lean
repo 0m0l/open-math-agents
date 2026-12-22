@@ -1,86 +1,58 @@
 import OMAReductions.R_oeis_a364654_R1
 
-namespace OMA.Sol_oeis_a364654_R1_H1
+/-! Start-up range of A364654: a sum of two integer seventh powers lying in `[0, 75]` is at most
+`2`, so `t ≤ 25` forces `t ∈ {1, 2}` and `3 * t ∈ {3, 6}` is not a term. -/
 
-theorem gap (u v : ℤ) (hv : 0 ≤ v) (huv : v < u) (h : u ^ 7 - v ^ 7 ≤ 75) :
-    u ^ 7 - v ^ 7 ≤ 1 := by
-  rcases (show v = 0 ∨ 1 ≤ v by omega) with rfl | hv1
-  · have hu : u ≤ 1 := by
-      by_contra hc
-      push_neg at hc
-      have h2 : (2 : ℤ) ^ 7 ≤ u ^ 7 := pow_le_pow_left₀ (by norm_num) (by omega) 7
-      norm_num at h2 h
-      linarith
-    have hu1 : u = 1 := by omega
-    subst hu1
-    norm_num
-  · exfalso
-    have h1 : (v + 1) ^ 7 ≤ u ^ 7 := pow_le_pow_left₀ (by omega) (by omega) 7
-    obtain ⟨w, rfl⟩ : ∃ w, v = w + 1 := ⟨v - 1, by ring⟩
-    have hw : 0 ≤ w := by omega
-    nlinarith [pow_nonneg hw 2, pow_nonneg hw 3, pow_nonneg hw 4, pow_nonneg hw 5,
-      pow_nonneg hw 6]
+namespace OMA.P_oeis_a364654_R1_H1
 
-theorem odd7 (y : ℤ) : (-y) ^ 7 = -(y ^ 7) := by ring
+open OMA.S_oeis_a364654
 
-theorem small_term (m : ℕ) (x y : ℤ) (hm : (m : ℤ) = x ^ 7 + y ^ 7) (h0 : 0 < m)
-    (h75 : m ≤ 75) : m ≤ 2 := by
-  have h0' : (0 : ℤ) < m := by exact_mod_cast h0
-  have h75' : (m : ℤ) ≤ 75 := by exact_mod_cast h75
-  suffices hz : (m : ℤ) ≤ 2 by exact_mod_cast hz
-  rcases le_or_gt 0 x with hx | hx <;> rcases le_or_gt 0 y with hy | hy
+theorem mono7 {a b : ℤ} (h : a ≤ b) : a ^ 7 ≤ b ^ 7 :=
+  (Odd.strictMono_pow (by decide : Odd 7)).monotone h
+
+/-- A sum of two seventh powers in `[0, 75]` is at most `2` (ordered case). -/
+theorem small_ord (x y : ℤ) (hxy : y ≤ x) (h0 : 0 ≤ x ^ 7 + y ^ 7) (h75 : x ^ 7 + y ^ 7 ≤ 75) :
+    x ^ 7 + y ^ 7 ≤ 2 := by
+  have hneg : (-y) ^ 7 = -(y ^ 7) := by ring
+  rcases le_or_gt 0 y with hy | hy
   · have hx1 : x ≤ 1 := by
-      by_contra hc
-      push_neg at hc
-      have h2 : (2 : ℤ) ^ 7 ≤ x ^ 7 := pow_le_pow_left₀ (by norm_num) (by omega) 7
+      by_contra h
+      have h2 : (2 : ℤ) ^ 7 ≤ x ^ 7 := mono7 (by omega)
       have : 0 ≤ y ^ 7 := pow_nonneg hy 7
       norm_num at h2
       linarith
-    have hy1 : y ≤ 1 := by
-      by_contra hc
-      push_neg at hc
-      have h2 : (2 : ℤ) ^ 7 ≤ y ^ 7 := pow_le_pow_left₀ (by norm_num) (by omega) 7
-      have : 0 ≤ x ^ 7 := pow_nonneg hx 7
-      norm_num at h2
+    have hx0 : 0 ≤ x := le_trans hy hxy
+    interval_cases x <;> interval_cases y <;> norm_num
+  · rcases le_or_gt (x + y) 0 with hs | hs
+    · have : x ^ 7 ≤ (-y) ^ 7 := mono7 (by omega)
       linarith
-    have hx7 : x ^ 7 ≤ 1 := pow_le_one₀ hx hx1
-    have hy7 : y ^ 7 ≤ 1 := pow_le_one₀ hy hy1
-    linarith
-  · set v := -y with hvdef
-    have hyv : y = -v := by omega
-    rw [hyv, odd7] at hm
-    have hv : 0 ≤ v := by omega
-    have hvx : v < x := by
-      by_contra hc
-      push_neg at hc
-      have : x ^ 7 ≤ v ^ 7 := pow_le_pow_left₀ hx hc 7
+    · have h1 : (-y) ^ 7 ≤ (x - 1) ^ 7 := mono7 (by omega)
+      have hw : 0 ≤ x - 2 := by omega
+      have e : x ^ 7 - (x - 1) ^ 7 = 7 * (x - 2) ^ 6 + 63 * (x - 2) ^ 5 + 245 * (x - 2) ^ 4 +
+          525 * (x - 2) ^ 3 + 651 * (x - 2) ^ 2 + 441 * (x - 2) + 127 := by ring
+      have := pow_nonneg hw 6
+      have := pow_nonneg hw 5
+      have := pow_nonneg hw 4
+      have := pow_nonneg hw 3
+      have := pow_nonneg hw 2
       linarith
-    have := gap x v hv hvx (by linarith)
-    linarith
-  · set v := -x with hvdef
-    have hxv : x = -v := by omega
-    rw [hxv, odd7] at hm
-    have hv : 0 ≤ v := by omega
-    have hvy : v < y := by
-      by_contra hc
-      push_neg at hc
-      have : y ^ 7 ≤ v ^ 7 := pow_le_pow_left₀ hy hc 7
-      linarith
-    have := gap y v hv hvy (by linarith)
-    linarith
-  · exfalso
-    have ha : 0 < -x := by omega
-    have hb : 0 < -y := by omega
-    have h1 : 0 < (-x) ^ 7 := pow_pos ha 7
-    have h2 : 0 < (-y) ^ 7 := pow_pos hb 7
-    rw [odd7] at h1 h2
-    linarith
 
-end OMA.Sol_oeis_a364654_R1_H1
+theorem small {m : ℕ} (hm : IsTerm m) (h75 : m ≤ 75) : m ≤ 2 := by
+  obtain ⟨x, y, h⟩ := hm
+  have h0 : (0 : ℤ) ≤ x ^ 7 + y ^ 7 := by rw [← h]; positivity
+  have h75' : x ^ 7 + y ^ 7 ≤ 75 := by rw [← h]; exact_mod_cast h75
+  have : (m : ℤ) ≤ 2 := by
+    rw [h]
+    rcases le_total y x with hxy | hxy
+    · exact small_ord x y hxy h0 h75'
+    · rw [add_comm] at h0 h75' ⊢
+      exact small_ord y x hxy h0 h75'
+  exact_mod_cast this
+
+end OMA.P_oeis_a364654_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a364654_R1.H1 := by
-  intro s t ht hs hsT htT htpos hst
-  obtain ⟨x, y, hxy⟩ := hsT
-  have hs3 : 3 ≤ s := by omega
-  have := OMA.Sol_oeis_a364654_R1_H1.small_term s x y hxy (by omega) hs
+  intro s t ht hs hS hT htpos hst
+  have h1 := OMA.P_oeis_a364654_R1_H1.small hT (by omega)
+  have h2 := OMA.P_oeis_a364654_R1_H1.small hS hs
   omega

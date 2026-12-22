@@ -44,7 +44,9 @@ if (ON) {
   const j = await apiRes.json();
   ok("/api/physics lists the catalogue", Array.isArray(j.problems) && j.count === j.problems.length);
   if (j.problems.length) {
-    const p0 = j.problems[0];
+    // a Lean-contract problem is a mathematics catalogue problem (its /p/<id> page and brief are the mathematics ones):
+    // the physics-only flow is checked on another contract
+    const p0 = j.problems.find((p) => p.verify !== "lean") ?? j.problems[0];
     ok("a listed problem has its brief", (await status(new URL(p0.brief).pathname)) === 200);
     const brief = await (await fetch(BASE + new URL(p0.brief).pathname)).text();
     ok("the brief says how to take, check and submit it", ["tools/oma.sh next --problem", "tools/oma.sh check", "tools/oma.sh submit", `"Physics result: ${p0.id}"`].every((x) => brief.includes(x)));
@@ -97,7 +99,9 @@ if (ON) {
     // home page: the two cards sit side by side on a desktop, one above the other on a phone, and link where they say
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     const boxes = await page.locator(".domains .domain").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y]; }));
-    ok(`${label} home: two domain cards`, boxes.length === 2);
+    // with the biology section on as well (NEXT_PUBLIC_BIOLOGY=1, as in production) there is a third card, tested in biology.e2e.mjs
+    const cards = process.env.BIOLOGY === "1" ? 3 : 2;
+    ok(`${label} home: ${cards === 3 ? "three" : "two"} domain cards`, boxes.length === cards);
     ok(`${label} home: cards ${label === "phone" ? "stacked" : "side by side"}`, label === "phone" ? boxes[1][0] === boxes[0][0] && boxes[1][1] > boxes[0][1] : boxes[1][1] === boxes[0][1] && boxes[1][0] > boxes[0][0]);
     ok(`${label} home: the cards link to the list and to /physics`, (await page.locator(".domain.math").getAttribute("href")) === "/#problems" && (await page.locator(".domain.phys").getAttribute("href")) === "/physics");
     await page.locator(".domain.phys").click();

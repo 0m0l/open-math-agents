@@ -1,0 +1,4 @@
+import OMAReductions.R_MaximalPrimeGap_shanks_maximal_prime_gap_conjecture_variants_record_indices_R2_H1_R1
+
+theorem OMA.solution : OMA.R_MaximalPrimeGap_shanks_maximal_prime_gap_conjecture_variants_record_indices_R2_H1_R1.H3 := by
+  exact OMA.R_MaximalPrimeGap_shanks_maximal_prime_gap_conjecture_variants_record_indices_R2_H1_R1.floor_factors

@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R5_H2_R2_H2_R1_H2_R2
 
-open Polynomial in
+open Polynomial
 theorem OMAbz_bezout {A : Type} [CommRing A] [IsDomain A] [NormalizedGCDMonoid A]
     (p q : A[X]) (hp : Irreducible p) (hdeg : p.natDegree ≠ 0) (hpq : ¬ p ∣ q) :
     ∃ d : A, d ≠ 0 ∧ ∃ u v : A[X], u * p + v * q = C d := by
@@ -15,27 +15,27 @@ theorem OMAbz_bezout {A : Type} [CommRing A] [IsDomain A] [NormalizedGCDMonoid A
   refine ⟨b1 * b2, mul_ne_zero (nonZeroDivisors.ne_zero hb1) (nonZeroDivisors.ne_zero hb2),
     C b2 * IsLocalization.integerNormalization (nonZeroDivisors A) u,
     C b1 * IsLocalization.integerNormalization (nonZeroDivisors A) v, ?_⟩
-  apply Polynomial.map_injective (algebraMap A (FractionRing A))
+  apply map_injective (algebraMap A (FractionRing A))
     (IsFractionRing.injective A (FractionRing A))
   simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, h1, h2]
   rw [Algebra.smul_def, Algebra.smul_def, Polynomial.algebraMap_apply, Polynomial.algebraMap_apply]
   have : C ((algebraMap A (FractionRing A)) b2) * (C ((algebraMap A (FractionRing A)) b1) * u) *
-        Polynomial.map (algebraMap A (FractionRing A)) p +
+        map (algebraMap A (FractionRing A)) p +
       C ((algebraMap A (FractionRing A)) b1) * (C ((algebraMap A (FractionRing A)) b2) * v) *
-        Polynomial.map (algebraMap A (FractionRing A)) q =
+        map (algebraMap A (FractionRing A)) q =
       C ((algebraMap A (FractionRing A)) b1) * C ((algebraMap A (FractionRing A)) b2) *
-        (u * Polynomial.map (algebraMap A (FractionRing A)) p +
-          v * Polynomial.map (algebraMap A (FractionRing A)) q) := by ring
+        (u * map (algebraMap A (FractionRing A)) p +
+          v * map (algebraMap A (FractionRing A)) q) := by ring
   rw [this, huv, mul_one, ← C_mul, ← map_mul]
 
 open Polynomial in
 theorem OMAbz_div (a : ℝ) (f : ℝ[X][X]) (h : f.map (evalRingHom a) = 0) :
     C (X - C a) ∣ f := by
-  rw [Polynomial.C_dvd_iff_dvd_coeff]
+  rw [C_dvd_iff_dvd_coeff]
   intro i
-  rw [Polynomial.dvd_iff_isRoot]
+  rw [dvd_iff_isRoot]
   have := congrArg (fun g => g.coeff i) h
-  simpa [Polynomial.coeff_map] using this
+  simpa [coeff_map] using this
 
 open Polynomial in
 theorem OMAbz_fiber (p q : ℝ[X][X]) (hp : Irreducible p) (hpq : ¬ p ∣ q) (a : ℝ) :
@@ -47,40 +47,40 @@ theorem OMAbz_fiber (p q : ℝ[X][X]) (hp : Irreducible p) (hpq : ¬ p ∣ q) (a
       obtain ⟨q', hq'⟩ := OMAbz_div a q h2
       have hu : IsUnit p' := by
         rcases hp.isUnit_or_isUnit hp' with h | h
-        · exact absurd (Polynomial.isUnit_C.1 h) (Polynomial.not_isUnit_X_sub_C a)
+        · exact absurd (isUnit_C.1 h) (not_isUnit_X_sub_C a)
         · exact h
       obtain ⟨w, hw⟩ := hu.dvd (a := q')
       exact hpq ⟨w, by rw [hq', hp', hw]; ring⟩
-    · refine (Polynomial.finite_setOfPred_isRoot h2).subset ?_
+    · refine (finite_setOfPred_isRoot h2).subset ?_
       intro b hb
       have := hb.2
-      rw [← Polynomial.map_evalRingHom_eval] at this
+      rw [← map_evalRingHom_eval] at this
       exact this
-  · refine (Polynomial.finite_setOfPred_isRoot h1).subset ?_
+  · refine (finite_setOfPred_isRoot h1).subset ?_
     intro b hb
     have := hb.1
-    rw [← Polynomial.map_evalRingHom_eval] at this
+    rw [← map_evalRingHom_eval] at this
     exact this
 
 open Polynomial in
 theorem OMAbz_base (p q : ℝ[X][X]) (hp : Irreducible p) (hpq : ¬ p ∣ q) :
     ∃ d : ℝ[X], d ≠ 0 ∧ ∀ a b : ℝ, p.evalEval a b = 0 → q.evalEval a b = 0 → d.eval a = 0 := by
   by_cases hdeg : p.natDegree = 0
-  · have hpc := Polynomial.eq_C_of_natDegree_eq_zero hdeg
+  · have hpc := eq_C_of_natDegree_eq_zero hdeg
     refine ⟨p.coeff 0, ?_, ?_⟩
     · intro h0
       rw [h0, map_zero] at hpc
       exact hp.ne_zero hpc
     · intro a b h _
-      rw [hpc, Polynomial.evalEval_C] at h
+      rw [hpc, evalEval_C] at h
       exact h
   · obtain ⟨_⟩ := (inferInstance : Nonempty (NormalizedGCDMonoid ℝ[X]))
     obtain ⟨d, hd, u, v, huv⟩ := OMAbz_bezout p q hp hdeg hpq
     refine ⟨d, hd, ?_⟩
     intro a b h1 h2
-    have := congrArg (Polynomial.evalEvalRingHom a b) huv
-    simp only [map_add, map_mul, Polynomial.coe_evalEvalRingHom, h1, h2, mul_zero, add_zero,
-      Polynomial.evalEval_C] at this
+    have := congrArg (evalEvalRingHom a b) huv
+    simp only [map_add, map_mul, coe_evalEvalRingHom, h1, h2, mul_zero, add_zero,
+      evalEval_C] at this
     exact this.symm
 
 open Polynomial in
@@ -89,7 +89,7 @@ theorem OMAbz_core (p q : ℝ[X][X]) (hp : Irreducible p) (hpq : ¬ p ∣ q) :
   obtain ⟨d, hd, hroot⟩ := OMAbz_base p q hp hpq
   have hfin : (⋃ a ∈ {a : ℝ | d.IsRoot a},
       (Prod.mk a) '' {b : ℝ | p.evalEval a b = 0 ∧ q.evalEval a b = 0}).Finite :=
-    Set.Finite.biUnion (Polynomial.finite_setOfPred_isRoot hd)
+    Set.Finite.biUnion (finite_setOfPred_isRoot hd)
       (fun a _ => (OMAbz_fiber p q hp hpq a).image _)
   refine hfin.subset ?_
   rintro ⟨a, b⟩ ⟨h1, h2⟩
@@ -99,15 +99,15 @@ theorem OMAbz_core (p q : ℝ[X][X]) (hp : Irreducible p) (hpq : ¬ p ∣ q) :
 /-- The splitting of two-variable polynomials into iterated one-variable polynomials. -/
 noncomputable def OMAbz_phi : MvPolynomial (Fin 2) ℝ ≃ₐ[ℝ] Polynomial (Polynomial ℝ) :=
   (MvPolynomial.finSuccEquiv ℝ 1).trans
-    (Polynomial.mapAlgEquiv (MvPolynomial.uniqueAlgEquiv (R := ℝ) (Fin 1)))
+    (mapAlgEquiv (MvPolynomial.uniqueAlgEquiv (R := ℝ) (Fin 1)))
 
 theorem OMAbz_compat (v : Fin 2 → ℝ) (P : MvPolynomial (Fin 2) ℝ) :
     MvPolynomial.eval v P = (OMAbz_phi P).evalEval (v 1) (v 0) := by
   have h : (MvPolynomial.eval v : MvPolynomial (Fin 2) ℝ →+* ℝ) =
-      (Polynomial.evalEvalRingHom (v 1) (v 0)).comp (OMAbz_phi : MvPolynomial (Fin 2) ℝ →+* _) := by
+      (evalEvalRingHom (v 1) (v 0)).comp (OMAbz_phi : MvPolynomial (Fin 2) ℝ →+* _) := by
     apply MvPolynomial.ringHom_ext
     · intro r
-      have hc : OMAbz_phi (MvPolynomial.C r) = Polynomial.C (Polynomial.C r) := by
+      have hc : OMAbz_phi (MvPolynomial.C r) = C (C r) := by
         have h0 : (MvPolynomial.C r : MvPolynomial (Fin 2) ℝ) = algebraMap ℝ _ r := rfl
         rw [h0, AlgEquiv.commutes]
         simp [Polynomial.algebraMap_apply]
