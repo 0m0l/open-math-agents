@@ -506,5380 +506,6163 @@ theorem join (n m w s v : Nat) (h : segment n w s v = true)
 
 /-- Every checkpoint is a proposed natural number. The following segment
 proofs independently check the whole frontier and each sequence digit. -/
+def hop (w : Nat) : Nat := Nat.rec w (fun _ v => WidthNine.step v) 16
+def tailCode (t : Nat) := s >>> (2*t)
+theorem tail_shift (t n : Nat) : tailCode (t+n) = tailCode t / 4^n := by
+  unfold tailCode
+  rw [Nat.mul_add, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, Nat.pow_add, Nat.pow_mul 2 2 n]
+def Chain (t w : Nat) : Prop := ∀ n, check n w (tailCode t) = true → check (t+n) 1 s = true
+theorem glue (t w v : Nat) (h : segment 16 w (tailCode t) v = true)
+    (g : Chain t w) : Chain (t+16) v := by
+  intro n e
+  rw [Nat.add_assoc]
+  apply g
+  rw [tail_shift] at e
+  exact join 16 n _ _ _ h e
 def w0 : Nat := 1
-def suffixCode (n : Nat) := s / 4^n
-def w64 : Nat := eval% Nat.rec w0 (fun _ v => WidthNine.step v) 64
-def w128 : Nat := eval% Nat.rec w64 (fun _ v => WidthNine.step v) 64
-def w192 : Nat := eval% Nat.rec w128 (fun _ v => WidthNine.step v) 64
-def w256 : Nat := eval% Nat.rec w192 (fun _ v => WidthNine.step v) 64
-def w320 : Nat := eval% Nat.rec w256 (fun _ v => WidthNine.step v) 64
-def w384 : Nat := eval% Nat.rec w320 (fun _ v => WidthNine.step v) 64
-def w448 : Nat := eval% Nat.rec w384 (fun _ v => WidthNine.step v) 64
-def w512 : Nat := eval% Nat.rec w448 (fun _ v => WidthNine.step v) 64
-def w576 : Nat := eval% Nat.rec w512 (fun _ v => WidthNine.step v) 64
-def w640 : Nat := eval% Nat.rec w576 (fun _ v => WidthNine.step v) 64
-def w704 : Nat := eval% Nat.rec w640 (fun _ v => WidthNine.step v) 64
-def w768 : Nat := eval% Nat.rec w704 (fun _ v => WidthNine.step v) 64
-def w832 : Nat := eval% Nat.rec w768 (fun _ v => WidthNine.step v) 64
-def w896 : Nat := eval% Nat.rec w832 (fun _ v => WidthNine.step v) 64
-def w960 : Nat := eval% Nat.rec w896 (fun _ v => WidthNine.step v) 64
-def w1024 : Nat := eval% Nat.rec w960 (fun _ v => WidthNine.step v) 64
-def w1088 : Nat := eval% Nat.rec w1024 (fun _ v => WidthNine.step v) 64
-def w1152 : Nat := eval% Nat.rec w1088 (fun _ v => WidthNine.step v) 64
-def w1216 : Nat := eval% Nat.rec w1152 (fun _ v => WidthNine.step v) 64
-def w1280 : Nat := eval% Nat.rec w1216 (fun _ v => WidthNine.step v) 64
-def w1344 : Nat := eval% Nat.rec w1280 (fun _ v => WidthNine.step v) 64
-def w1408 : Nat := eval% Nat.rec w1344 (fun _ v => WidthNine.step v) 64
-def w1472 : Nat := eval% Nat.rec w1408 (fun _ v => WidthNine.step v) 64
-def w1536 : Nat := eval% Nat.rec w1472 (fun _ v => WidthNine.step v) 64
-def w1600 : Nat := eval% Nat.rec w1536 (fun _ v => WidthNine.step v) 64
-def w1664 : Nat := eval% Nat.rec w1600 (fun _ v => WidthNine.step v) 64
-def w1728 : Nat := eval% Nat.rec w1664 (fun _ v => WidthNine.step v) 64
-def w1792 : Nat := eval% Nat.rec w1728 (fun _ v => WidthNine.step v) 64
-def w1856 : Nat := eval% Nat.rec w1792 (fun _ v => WidthNine.step v) 64
-def w1920 : Nat := eval% Nat.rec w1856 (fun _ v => WidthNine.step v) 64
-def w1984 : Nat := eval% Nat.rec w1920 (fun _ v => WidthNine.step v) 64
-def w2048 : Nat := eval% Nat.rec w1984 (fun _ v => WidthNine.step v) 64
-def w2112 : Nat := eval% Nat.rec w2048 (fun _ v => WidthNine.step v) 64
-def w2176 : Nat := eval% Nat.rec w2112 (fun _ v => WidthNine.step v) 64
-def w2240 : Nat := eval% Nat.rec w2176 (fun _ v => WidthNine.step v) 64
-def w2304 : Nat := eval% Nat.rec w2240 (fun _ v => WidthNine.step v) 64
-def w2368 : Nat := eval% Nat.rec w2304 (fun _ v => WidthNine.step v) 64
-def w2432 : Nat := eval% Nat.rec w2368 (fun _ v => WidthNine.step v) 64
-def w2496 : Nat := eval% Nat.rec w2432 (fun _ v => WidthNine.step v) 64
-def w2560 : Nat := eval% Nat.rec w2496 (fun _ v => WidthNine.step v) 64
-def w2624 : Nat := eval% Nat.rec w2560 (fun _ v => WidthNine.step v) 64
-def w2688 : Nat := eval% Nat.rec w2624 (fun _ v => WidthNine.step v) 64
-def w2752 : Nat := eval% Nat.rec w2688 (fun _ v => WidthNine.step v) 64
-def w2816 : Nat := eval% Nat.rec w2752 (fun _ v => WidthNine.step v) 64
-def w2880 : Nat := eval% Nat.rec w2816 (fun _ v => WidthNine.step v) 64
-def w2944 : Nat := eval% Nat.rec w2880 (fun _ v => WidthNine.step v) 64
-def w3008 : Nat := eval% Nat.rec w2944 (fun _ v => WidthNine.step v) 64
-def w3072 : Nat := eval% Nat.rec w3008 (fun _ v => WidthNine.step v) 64
-def w3136 : Nat := eval% Nat.rec w3072 (fun _ v => WidthNine.step v) 64
-def w3200 : Nat := eval% Nat.rec w3136 (fun _ v => WidthNine.step v) 64
-def w3264 : Nat := eval% Nat.rec w3200 (fun _ v => WidthNine.step v) 64
-def w3328 : Nat := eval% Nat.rec w3264 (fun _ v => WidthNine.step v) 64
-def w3392 : Nat := eval% Nat.rec w3328 (fun _ v => WidthNine.step v) 64
-def w3456 : Nat := eval% Nat.rec w3392 (fun _ v => WidthNine.step v) 64
-def w3520 : Nat := eval% Nat.rec w3456 (fun _ v => WidthNine.step v) 64
-def w3584 : Nat := eval% Nat.rec w3520 (fun _ v => WidthNine.step v) 64
-def w3648 : Nat := eval% Nat.rec w3584 (fun _ v => WidthNine.step v) 64
-def w3712 : Nat := eval% Nat.rec w3648 (fun _ v => WidthNine.step v) 64
-def w3776 : Nat := eval% Nat.rec w3712 (fun _ v => WidthNine.step v) 64
-def w3840 : Nat := eval% Nat.rec w3776 (fun _ v => WidthNine.step v) 64
-def w3904 : Nat := eval% Nat.rec w3840 (fun _ v => WidthNine.step v) 64
-def w3968 : Nat := eval% Nat.rec w3904 (fun _ v => WidthNine.step v) 64
-def w4032 : Nat := eval% Nat.rec w3968 (fun _ v => WidthNine.step v) 64
-def w4096 : Nat := eval% Nat.rec w4032 (fun _ v => WidthNine.step v) 64
-def w4160 : Nat := eval% Nat.rec w4096 (fun _ v => WidthNine.step v) 64
-def w4224 : Nat := eval% Nat.rec w4160 (fun _ v => WidthNine.step v) 64
-def w4288 : Nat := eval% Nat.rec w4224 (fun _ v => WidthNine.step v) 64
-def w4352 : Nat := eval% Nat.rec w4288 (fun _ v => WidthNine.step v) 64
-def w4416 : Nat := eval% Nat.rec w4352 (fun _ v => WidthNine.step v) 64
-def w4480 : Nat := eval% Nat.rec w4416 (fun _ v => WidthNine.step v) 64
-def w4544 : Nat := eval% Nat.rec w4480 (fun _ v => WidthNine.step v) 64
-def w4608 : Nat := eval% Nat.rec w4544 (fun _ v => WidthNine.step v) 64
-def w4672 : Nat := eval% Nat.rec w4608 (fun _ v => WidthNine.step v) 64
-def w4736 : Nat := eval% Nat.rec w4672 (fun _ v => WidthNine.step v) 64
-def w4800 : Nat := eval% Nat.rec w4736 (fun _ v => WidthNine.step v) 64
-def w4864 : Nat := eval% Nat.rec w4800 (fun _ v => WidthNine.step v) 64
-def w4928 : Nat := eval% Nat.rec w4864 (fun _ v => WidthNine.step v) 64
-def w4992 : Nat := eval% Nat.rec w4928 (fun _ v => WidthNine.step v) 64
-def w5056 : Nat := eval% Nat.rec w4992 (fun _ v => WidthNine.step v) 64
-def w5120 : Nat := eval% Nat.rec w5056 (fun _ v => WidthNine.step v) 64
-def w5184 : Nat := eval% Nat.rec w5120 (fun _ v => WidthNine.step v) 64
-def w5248 : Nat := eval% Nat.rec w5184 (fun _ v => WidthNine.step v) 64
-def w5312 : Nat := eval% Nat.rec w5248 (fun _ v => WidthNine.step v) 64
-def w5376 : Nat := eval% Nat.rec w5312 (fun _ v => WidthNine.step v) 64
-def w5440 : Nat := eval% Nat.rec w5376 (fun _ v => WidthNine.step v) 64
-def w5504 : Nat := eval% Nat.rec w5440 (fun _ v => WidthNine.step v) 64
-def w5568 : Nat := eval% Nat.rec w5504 (fun _ v => WidthNine.step v) 64
-def w5632 : Nat := eval% Nat.rec w5568 (fun _ v => WidthNine.step v) 64
-def w5696 : Nat := eval% Nat.rec w5632 (fun _ v => WidthNine.step v) 64
-def w5760 : Nat := eval% Nat.rec w5696 (fun _ v => WidthNine.step v) 64
-def w5824 : Nat := eval% Nat.rec w5760 (fun _ v => WidthNine.step v) 64
-def w5888 : Nat := eval% Nat.rec w5824 (fun _ v => WidthNine.step v) 64
-def w5952 : Nat := eval% Nat.rec w5888 (fun _ v => WidthNine.step v) 64
-def w6016 : Nat := eval% Nat.rec w5952 (fun _ v => WidthNine.step v) 64
-def w6080 : Nat := eval% Nat.rec w6016 (fun _ v => WidthNine.step v) 64
-def w6144 : Nat := eval% Nat.rec w6080 (fun _ v => WidthNine.step v) 64
-def w6208 : Nat := eval% Nat.rec w6144 (fun _ v => WidthNine.step v) 64
-def w6272 : Nat := eval% Nat.rec w6208 (fun _ v => WidthNine.step v) 64
-def w6336 : Nat := eval% Nat.rec w6272 (fun _ v => WidthNine.step v) 64
-def w6400 : Nat := eval% Nat.rec w6336 (fun _ v => WidthNine.step v) 64
-def w6464 : Nat := eval% Nat.rec w6400 (fun _ v => WidthNine.step v) 64
-def w6528 : Nat := eval% Nat.rec w6464 (fun _ v => WidthNine.step v) 64
-def w6592 : Nat := eval% Nat.rec w6528 (fun _ v => WidthNine.step v) 64
-def w6656 : Nat := eval% Nat.rec w6592 (fun _ v => WidthNine.step v) 64
-def w6720 : Nat := eval% Nat.rec w6656 (fun _ v => WidthNine.step v) 64
-def w6784 : Nat := eval% Nat.rec w6720 (fun _ v => WidthNine.step v) 64
-def w6848 : Nat := eval% Nat.rec w6784 (fun _ v => WidthNine.step v) 64
-def w6912 : Nat := eval% Nat.rec w6848 (fun _ v => WidthNine.step v) 64
-def w6976 : Nat := eval% Nat.rec w6912 (fun _ v => WidthNine.step v) 64
-def w7040 : Nat := eval% Nat.rec w6976 (fun _ v => WidthNine.step v) 64
-def w7104 : Nat := eval% Nat.rec w7040 (fun _ v => WidthNine.step v) 64
-def w7168 : Nat := eval% Nat.rec w7104 (fun _ v => WidthNine.step v) 64
-def w7232 : Nat := eval% Nat.rec w7168 (fun _ v => WidthNine.step v) 64
-def w7296 : Nat := eval% Nat.rec w7232 (fun _ v => WidthNine.step v) 64
-def w7360 : Nat := eval% Nat.rec w7296 (fun _ v => WidthNine.step v) 64
-def w7424 : Nat := eval% Nat.rec w7360 (fun _ v => WidthNine.step v) 64
-def w7488 : Nat := eval% Nat.rec w7424 (fun _ v => WidthNine.step v) 64
-def w7552 : Nat := eval% Nat.rec w7488 (fun _ v => WidthNine.step v) 64
-def w7616 : Nat := eval% Nat.rec w7552 (fun _ v => WidthNine.step v) 64
-def w7680 : Nat := eval% Nat.rec w7616 (fun _ v => WidthNine.step v) 64
-def w7744 : Nat := eval% Nat.rec w7680 (fun _ v => WidthNine.step v) 64
-def w7808 : Nat := eval% Nat.rec w7744 (fun _ v => WidthNine.step v) 64
-def w7872 : Nat := eval% Nat.rec w7808 (fun _ v => WidthNine.step v) 64
-def w7936 : Nat := eval% Nat.rec w7872 (fun _ v => WidthNine.step v) 64
-def w8000 : Nat := eval% Nat.rec w7936 (fun _ v => WidthNine.step v) 64
-def w8064 : Nat := eval% Nat.rec w8000 (fun _ v => WidthNine.step v) 64
-def w8128 : Nat := eval% Nat.rec w8064 (fun _ v => WidthNine.step v) 64
-def w8192 : Nat := eval% Nat.rec w8128 (fun _ v => WidthNine.step v) 64
-def w8256 : Nat := eval% Nat.rec w8192 (fun _ v => WidthNine.step v) 64
-def w8320 : Nat := eval% Nat.rec w8256 (fun _ v => WidthNine.step v) 64
-def w8384 : Nat := eval% Nat.rec w8320 (fun _ v => WidthNine.step v) 64
-def w8448 : Nat := eval% Nat.rec w8384 (fun _ v => WidthNine.step v) 64
-def w8512 : Nat := eval% Nat.rec w8448 (fun _ v => WidthNine.step v) 64
-def w8576 : Nat := eval% Nat.rec w8512 (fun _ v => WidthNine.step v) 64
-def w8640 : Nat := eval% Nat.rec w8576 (fun _ v => WidthNine.step v) 64
-def w8704 : Nat := eval% Nat.rec w8640 (fun _ v => WidthNine.step v) 64
-def w8768 : Nat := eval% Nat.rec w8704 (fun _ v => WidthNine.step v) 64
-def w8832 : Nat := eval% Nat.rec w8768 (fun _ v => WidthNine.step v) 64
-def w8896 : Nat := eval% Nat.rec w8832 (fun _ v => WidthNine.step v) 64
-def w8960 : Nat := eval% Nat.rec w8896 (fun _ v => WidthNine.step v) 64
-def w9024 : Nat := eval% Nat.rec w8960 (fun _ v => WidthNine.step v) 64
-def w9088 : Nat := eval% Nat.rec w9024 (fun _ v => WidthNine.step v) 64
-def w9152 : Nat := eval% Nat.rec w9088 (fun _ v => WidthNine.step v) 64
-def w9216 : Nat := eval% Nat.rec w9152 (fun _ v => WidthNine.step v) 64
-def w9280 : Nat := eval% Nat.rec w9216 (fun _ v => WidthNine.step v) 64
-def w9344 : Nat := eval% Nat.rec w9280 (fun _ v => WidthNine.step v) 64
-def w9408 : Nat := eval% Nat.rec w9344 (fun _ v => WidthNine.step v) 64
-def w9472 : Nat := eval% Nat.rec w9408 (fun _ v => WidthNine.step v) 64
-def w9536 : Nat := eval% Nat.rec w9472 (fun _ v => WidthNine.step v) 64
-def w9600 : Nat := eval% Nat.rec w9536 (fun _ v => WidthNine.step v) 64
-def w9664 : Nat := eval% Nat.rec w9600 (fun _ v => WidthNine.step v) 64
-def w9728 : Nat := eval% Nat.rec w9664 (fun _ v => WidthNine.step v) 64
-def w9792 : Nat := eval% Nat.rec w9728 (fun _ v => WidthNine.step v) 64
-def w9856 : Nat := eval% Nat.rec w9792 (fun _ v => WidthNine.step v) 64
-def w9920 : Nat := eval% Nat.rec w9856 (fun _ v => WidthNine.step v) 64
-def w9984 : Nat := eval% Nat.rec w9920 (fun _ v => WidthNine.step v) 64
-def w10048 : Nat := eval% Nat.rec w9984 (fun _ v => WidthNine.step v) 64
-def w10112 : Nat := eval% Nat.rec w10048 (fun _ v => WidthNine.step v) 64
-def w10176 : Nat := eval% Nat.rec w10112 (fun _ v => WidthNine.step v) 64
-def w10240 : Nat := eval% Nat.rec w10176 (fun _ v => WidthNine.step v) 64
-def w10304 : Nat := eval% Nat.rec w10240 (fun _ v => WidthNine.step v) 64
-def w10368 : Nat := eval% Nat.rec w10304 (fun _ v => WidthNine.step v) 64
-def w10432 : Nat := eval% Nat.rec w10368 (fun _ v => WidthNine.step v) 64
-def w10496 : Nat := eval% Nat.rec w10432 (fun _ v => WidthNine.step v) 64
-def w10560 : Nat := eval% Nat.rec w10496 (fun _ v => WidthNine.step v) 64
-def w10624 : Nat := eval% Nat.rec w10560 (fun _ v => WidthNine.step v) 64
-def w10688 : Nat := eval% Nat.rec w10624 (fun _ v => WidthNine.step v) 64
-def w10752 : Nat := eval% Nat.rec w10688 (fun _ v => WidthNine.step v) 64
-def w10816 : Nat := eval% Nat.rec w10752 (fun _ v => WidthNine.step v) 64
-def w10880 : Nat := eval% Nat.rec w10816 (fun _ v => WidthNine.step v) 64
-def w10944 : Nat := eval% Nat.rec w10880 (fun _ v => WidthNine.step v) 64
-def w11008 : Nat := eval% Nat.rec w10944 (fun _ v => WidthNine.step v) 64
-def w11072 : Nat := eval% Nat.rec w11008 (fun _ v => WidthNine.step v) 64
-def w11136 : Nat := eval% Nat.rec w11072 (fun _ v => WidthNine.step v) 64
-def w11200 : Nat := eval% Nat.rec w11136 (fun _ v => WidthNine.step v) 64
-def w11264 : Nat := eval% Nat.rec w11200 (fun _ v => WidthNine.step v) 64
-def w11328 : Nat := eval% Nat.rec w11264 (fun _ v => WidthNine.step v) 64
-def w11392 : Nat := eval% Nat.rec w11328 (fun _ v => WidthNine.step v) 64
-def w11456 : Nat := eval% Nat.rec w11392 (fun _ v => WidthNine.step v) 64
-def w11520 : Nat := eval% Nat.rec w11456 (fun _ v => WidthNine.step v) 64
-def w11584 : Nat := eval% Nat.rec w11520 (fun _ v => WidthNine.step v) 64
-def w11648 : Nat := eval% Nat.rec w11584 (fun _ v => WidthNine.step v) 64
-def w11712 : Nat := eval% Nat.rec w11648 (fun _ v => WidthNine.step v) 64
-def w11776 : Nat := eval% Nat.rec w11712 (fun _ v => WidthNine.step v) 64
-def w11840 : Nat := eval% Nat.rec w11776 (fun _ v => WidthNine.step v) 64
-def w11904 : Nat := eval% Nat.rec w11840 (fun _ v => WidthNine.step v) 64
-def w11968 : Nat := eval% Nat.rec w11904 (fun _ v => WidthNine.step v) 64
-def w12032 : Nat := eval% Nat.rec w11968 (fun _ v => WidthNine.step v) 64
-def w12096 : Nat := eval% Nat.rec w12032 (fun _ v => WidthNine.step v) 64
-def w12160 : Nat := eval% Nat.rec w12096 (fun _ v => WidthNine.step v) 64
-def w12224 : Nat := eval% Nat.rec w12160 (fun _ v => WidthNine.step v) 64
-def w12288 : Nat := eval% Nat.rec w12224 (fun _ v => WidthNine.step v) 64
-def w12352 : Nat := eval% Nat.rec w12288 (fun _ v => WidthNine.step v) 64
-def w12416 : Nat := eval% Nat.rec w12352 (fun _ v => WidthNine.step v) 64
-def w12480 : Nat := eval% Nat.rec w12416 (fun _ v => WidthNine.step v) 64
-def w12544 : Nat := eval% Nat.rec w12480 (fun _ v => WidthNine.step v) 64
-def w12608 : Nat := eval% Nat.rec w12544 (fun _ v => WidthNine.step v) 64
-def w12672 : Nat := eval% Nat.rec w12608 (fun _ v => WidthNine.step v) 64
-def w12736 : Nat := eval% Nat.rec w12672 (fun _ v => WidthNine.step v) 64
-def w12800 : Nat := eval% Nat.rec w12736 (fun _ v => WidthNine.step v) 64
-def w12864 : Nat := eval% Nat.rec w12800 (fun _ v => WidthNine.step v) 64
-def w12928 : Nat := eval% Nat.rec w12864 (fun _ v => WidthNine.step v) 64
-def w12992 : Nat := eval% Nat.rec w12928 (fun _ v => WidthNine.step v) 64
-def w13056 : Nat := eval% Nat.rec w12992 (fun _ v => WidthNine.step v) 64
-def w13120 : Nat := eval% Nat.rec w13056 (fun _ v => WidthNine.step v) 64
-def w13184 : Nat := eval% Nat.rec w13120 (fun _ v => WidthNine.step v) 64
-def w13248 : Nat := eval% Nat.rec w13184 (fun _ v => WidthNine.step v) 64
-def w13312 : Nat := eval% Nat.rec w13248 (fun _ v => WidthNine.step v) 64
-def w13376 : Nat := eval% Nat.rec w13312 (fun _ v => WidthNine.step v) 64
-def w13440 : Nat := eval% Nat.rec w13376 (fun _ v => WidthNine.step v) 64
-def w13504 : Nat := eval% Nat.rec w13440 (fun _ v => WidthNine.step v) 64
-def w13568 : Nat := eval% Nat.rec w13504 (fun _ v => WidthNine.step v) 64
-def w13632 : Nat := eval% Nat.rec w13568 (fun _ v => WidthNine.step v) 64
-def w13696 : Nat := eval% Nat.rec w13632 (fun _ v => WidthNine.step v) 64
-def w13760 : Nat := eval% Nat.rec w13696 (fun _ v => WidthNine.step v) 64
-def w13824 : Nat := eval% Nat.rec w13760 (fun _ v => WidthNine.step v) 64
-def w13888 : Nat := eval% Nat.rec w13824 (fun _ v => WidthNine.step v) 64
-def w13952 : Nat := eval% Nat.rec w13888 (fun _ v => WidthNine.step v) 64
-def w14016 : Nat := eval% Nat.rec w13952 (fun _ v => WidthNine.step v) 64
-def w14080 : Nat := eval% Nat.rec w14016 (fun _ v => WidthNine.step v) 64
-def w14144 : Nat := eval% Nat.rec w14080 (fun _ v => WidthNine.step v) 64
-def w14208 : Nat := eval% Nat.rec w14144 (fun _ v => WidthNine.step v) 64
-def w14272 : Nat := eval% Nat.rec w14208 (fun _ v => WidthNine.step v) 64
-def w14336 : Nat := eval% Nat.rec w14272 (fun _ v => WidthNine.step v) 64
-def w14400 : Nat := eval% Nat.rec w14336 (fun _ v => WidthNine.step v) 64
-def w14464 : Nat := eval% Nat.rec w14400 (fun _ v => WidthNine.step v) 64
-def w14528 : Nat := eval% Nat.rec w14464 (fun _ v => WidthNine.step v) 64
-def w14592 : Nat := eval% Nat.rec w14528 (fun _ v => WidthNine.step v) 64
-def w14656 : Nat := eval% Nat.rec w14592 (fun _ v => WidthNine.step v) 64
-def w14720 : Nat := eval% Nat.rec w14656 (fun _ v => WidthNine.step v) 64
-def w14784 : Nat := eval% Nat.rec w14720 (fun _ v => WidthNine.step v) 64
-def w14848 : Nat := eval% Nat.rec w14784 (fun _ v => WidthNine.step v) 64
-def w14912 : Nat := eval% Nat.rec w14848 (fun _ v => WidthNine.step v) 64
-def w14976 : Nat := eval% Nat.rec w14912 (fun _ v => WidthNine.step v) 64
-def w15040 : Nat := eval% Nat.rec w14976 (fun _ v => WidthNine.step v) 64
-def w15104 : Nat := eval% Nat.rec w15040 (fun _ v => WidthNine.step v) 64
-def w15168 : Nat := eval% Nat.rec w15104 (fun _ v => WidthNine.step v) 64
-def w15232 : Nat := eval% Nat.rec w15168 (fun _ v => WidthNine.step v) 64
-def w15296 : Nat := eval% Nat.rec w15232 (fun _ v => WidthNine.step v) 64
-def w15360 : Nat := eval% Nat.rec w15296 (fun _ v => WidthNine.step v) 64
-def w15424 : Nat := eval% Nat.rec w15360 (fun _ v => WidthNine.step v) 64
-def w15488 : Nat := eval% Nat.rec w15424 (fun _ v => WidthNine.step v) 64
-def w15552 : Nat := eval% Nat.rec w15488 (fun _ v => WidthNine.step v) 64
-def w15616 : Nat := eval% Nat.rec w15552 (fun _ v => WidthNine.step v) 64
-def w15680 : Nat := eval% Nat.rec w15616 (fun _ v => WidthNine.step v) 64
-def w15744 : Nat := eval% Nat.rec w15680 (fun _ v => WidthNine.step v) 64
-def w15808 : Nat := eval% Nat.rec w15744 (fun _ v => WidthNine.step v) 64
-def w15872 : Nat := eval% Nat.rec w15808 (fun _ v => WidthNine.step v) 64
-def w15936 : Nat := eval% Nat.rec w15872 (fun _ v => WidthNine.step v) 64
-def w16000 : Nat := eval% Nat.rec w15936 (fun _ v => WidthNine.step v) 64
-def w16064 : Nat := eval% Nat.rec w16000 (fun _ v => WidthNine.step v) 64
-def w16128 : Nat := eval% Nat.rec w16064 (fun _ v => WidthNine.step v) 64
-def w16192 : Nat := eval% Nat.rec w16128 (fun _ v => WidthNine.step v) 64
-def w16256 : Nat := eval% Nat.rec w16192 (fun _ v => WidthNine.step v) 64
-def w16320 : Nat := eval% Nat.rec w16256 (fun _ v => WidthNine.step v) 64
-def w16384 : Nat := eval% Nat.rec w16320 (fun _ v => WidthNine.step v) 64
-def w16448 : Nat := eval% Nat.rec w16384 (fun _ v => WidthNine.step v) 64
-def w16512 : Nat := eval% Nat.rec w16448 (fun _ v => WidthNine.step v) 64
-def w16576 : Nat := eval% Nat.rec w16512 (fun _ v => WidthNine.step v) 64
-def w16640 : Nat := eval% Nat.rec w16576 (fun _ v => WidthNine.step v) 64
-def w16704 : Nat := eval% Nat.rec w16640 (fun _ v => WidthNine.step v) 64
-def w16768 : Nat := eval% Nat.rec w16704 (fun _ v => WidthNine.step v) 64
-def w16832 : Nat := eval% Nat.rec w16768 (fun _ v => WidthNine.step v) 64
-def w16896 : Nat := eval% Nat.rec w16832 (fun _ v => WidthNine.step v) 64
-def w16960 : Nat := eval% Nat.rec w16896 (fun _ v => WidthNine.step v) 64
-def w17024 : Nat := eval% Nat.rec w16960 (fun _ v => WidthNine.step v) 64
-def w17088 : Nat := eval% Nat.rec w17024 (fun _ v => WidthNine.step v) 64
-def w17152 : Nat := eval% Nat.rec w17088 (fun _ v => WidthNine.step v) 64
-def w17216 : Nat := eval% Nat.rec w17152 (fun _ v => WidthNine.step v) 64
-def w17280 : Nat := eval% Nat.rec w17216 (fun _ v => WidthNine.step v) 64
-def w17344 : Nat := eval% Nat.rec w17280 (fun _ v => WidthNine.step v) 64
-def w17408 : Nat := eval% Nat.rec w17344 (fun _ v => WidthNine.step v) 64
-def w17472 : Nat := eval% Nat.rec w17408 (fun _ v => WidthNine.step v) 64
-def w17536 : Nat := eval% Nat.rec w17472 (fun _ v => WidthNine.step v) 64
-def w17600 : Nat := eval% Nat.rec w17536 (fun _ v => WidthNine.step v) 64
-def w17664 : Nat := eval% Nat.rec w17600 (fun _ v => WidthNine.step v) 64
-def w17728 : Nat := eval% Nat.rec w17664 (fun _ v => WidthNine.step v) 64
-def w17792 : Nat := eval% Nat.rec w17728 (fun _ v => WidthNine.step v) 64
-def w17856 : Nat := eval% Nat.rec w17792 (fun _ v => WidthNine.step v) 64
-def w17920 : Nat := eval% Nat.rec w17856 (fun _ v => WidthNine.step v) 64
-def w17984 : Nat := eval% Nat.rec w17920 (fun _ v => WidthNine.step v) 64
-def w18048 : Nat := eval% Nat.rec w17984 (fun _ v => WidthNine.step v) 64
-def w18112 : Nat := eval% Nat.rec w18048 (fun _ v => WidthNine.step v) 64
-def w18176 : Nat := eval% Nat.rec w18112 (fun _ v => WidthNine.step v) 64
-def w18240 : Nat := eval% Nat.rec w18176 (fun _ v => WidthNine.step v) 64
-def w18304 : Nat := eval% Nat.rec w18240 (fun _ v => WidthNine.step v) 64
-def w18368 : Nat := eval% Nat.rec w18304 (fun _ v => WidthNine.step v) 64
-def w18432 : Nat := eval% Nat.rec w18368 (fun _ v => WidthNine.step v) 64
-def w18496 : Nat := eval% Nat.rec w18432 (fun _ v => WidthNine.step v) 64
-def w18560 : Nat := eval% Nat.rec w18496 (fun _ v => WidthNine.step v) 64
-def w18624 : Nat := eval% Nat.rec w18560 (fun _ v => WidthNine.step v) 64
-def w18688 : Nat := eval% Nat.rec w18624 (fun _ v => WidthNine.step v) 64
-def w18752 : Nat := eval% Nat.rec w18688 (fun _ v => WidthNine.step v) 64
-def w18816 : Nat := eval% Nat.rec w18752 (fun _ v => WidthNine.step v) 64
-def w18880 : Nat := eval% Nat.rec w18816 (fun _ v => WidthNine.step v) 64
-def w18944 : Nat := eval% Nat.rec w18880 (fun _ v => WidthNine.step v) 64
-def w19008 : Nat := eval% Nat.rec w18944 (fun _ v => WidthNine.step v) 64
-def w19072 : Nat := eval% Nat.rec w19008 (fun _ v => WidthNine.step v) 64
-def w19136 : Nat := eval% Nat.rec w19072 (fun _ v => WidthNine.step v) 64
-def w19200 : Nat := eval% Nat.rec w19136 (fun _ v => WidthNine.step v) 64
-def w19264 : Nat := eval% Nat.rec w19200 (fun _ v => WidthNine.step v) 64
-def w19328 : Nat := eval% Nat.rec w19264 (fun _ v => WidthNine.step v) 64
-def w19392 : Nat := eval% Nat.rec w19328 (fun _ v => WidthNine.step v) 64
-def w19456 : Nat := eval% Nat.rec w19392 (fun _ v => WidthNine.step v) 64
-def w19520 : Nat := eval% Nat.rec w19456 (fun _ v => WidthNine.step v) 64
-def w19584 : Nat := eval% Nat.rec w19520 (fun _ v => WidthNine.step v) 64
-def w19648 : Nat := eval% Nat.rec w19584 (fun _ v => WidthNine.step v) 64
-def w19712 : Nat := eval% Nat.rec w19648 (fun _ v => WidthNine.step v) 64
-def w19776 : Nat := eval% Nat.rec w19712 (fun _ v => WidthNine.step v) 64
-def w19840 : Nat := eval% Nat.rec w19776 (fun _ v => WidthNine.step v) 64
-def w19904 : Nat := eval% Nat.rec w19840 (fun _ v => WidthNine.step v) 64
-def w19968 : Nat := eval% Nat.rec w19904 (fun _ v => WidthNine.step v) 64
-def w20032 : Nat := eval% Nat.rec w19968 (fun _ v => WidthNine.step v) 64
-def w20096 : Nat := eval% Nat.rec w20032 (fun _ v => WidthNine.step v) 64
-def w20160 : Nat := eval% Nat.rec w20096 (fun _ v => WidthNine.step v) 64
-def w20224 : Nat := eval% Nat.rec w20160 (fun _ v => WidthNine.step v) 64
-def w20288 : Nat := eval% Nat.rec w20224 (fun _ v => WidthNine.step v) 64
-def w20352 : Nat := eval% Nat.rec w20288 (fun _ v => WidthNine.step v) 64
-def w20416 : Nat := eval% Nat.rec w20352 (fun _ v => WidthNine.step v) 64
-def w20480 : Nat := eval% Nat.rec w20416 (fun _ v => WidthNine.step v) 64
-def w20544 : Nat := eval% Nat.rec w20480 (fun _ v => WidthNine.step v) 64
-def w20608 : Nat := eval% Nat.rec w20544 (fun _ v => WidthNine.step v) 64
-def w20672 : Nat := eval% Nat.rec w20608 (fun _ v => WidthNine.step v) 64
-def w20736 : Nat := eval% Nat.rec w20672 (fun _ v => WidthNine.step v) 64
-def w20800 : Nat := eval% Nat.rec w20736 (fun _ v => WidthNine.step v) 64
-def w20864 : Nat := eval% Nat.rec w20800 (fun _ v => WidthNine.step v) 64
-def w20928 : Nat := eval% Nat.rec w20864 (fun _ v => WidthNine.step v) 64
-def w20992 : Nat := eval% Nat.rec w20928 (fun _ v => WidthNine.step v) 64
-def w21056 : Nat := eval% Nat.rec w20992 (fun _ v => WidthNine.step v) 64
-def w21120 : Nat := eval% Nat.rec w21056 (fun _ v => WidthNine.step v) 64
-def w21184 : Nat := eval% Nat.rec w21120 (fun _ v => WidthNine.step v) 64
-def w21248 : Nat := eval% Nat.rec w21184 (fun _ v => WidthNine.step v) 64
-def w21312 : Nat := eval% Nat.rec w21248 (fun _ v => WidthNine.step v) 64
-def w21376 : Nat := eval% Nat.rec w21312 (fun _ v => WidthNine.step v) 64
-def w21440 : Nat := eval% Nat.rec w21376 (fun _ v => WidthNine.step v) 64
-def w21504 : Nat := eval% Nat.rec w21440 (fun _ v => WidthNine.step v) 64
-def w21568 : Nat := eval% Nat.rec w21504 (fun _ v => WidthNine.step v) 64
-def w21632 : Nat := eval% Nat.rec w21568 (fun _ v => WidthNine.step v) 64
-def w21696 : Nat := eval% Nat.rec w21632 (fun _ v => WidthNine.step v) 64
-def w21760 : Nat := eval% Nat.rec w21696 (fun _ v => WidthNine.step v) 64
-def w21824 : Nat := eval% Nat.rec w21760 (fun _ v => WidthNine.step v) 64
-def w21888 : Nat := eval% Nat.rec w21824 (fun _ v => WidthNine.step v) 64
-def w21952 : Nat := eval% Nat.rec w21888 (fun _ v => WidthNine.step v) 64
-def w22016 : Nat := eval% Nat.rec w21952 (fun _ v => WidthNine.step v) 64
-def w22080 : Nat := eval% Nat.rec w22016 (fun _ v => WidthNine.step v) 64
-def w22144 : Nat := eval% Nat.rec w22080 (fun _ v => WidthNine.step v) 64
-def w22208 : Nat := eval% Nat.rec w22144 (fun _ v => WidthNine.step v) 64
-def w22272 : Nat := eval% Nat.rec w22208 (fun _ v => WidthNine.step v) 64
-def w22336 : Nat := eval% Nat.rec w22272 (fun _ v => WidthNine.step v) 64
-def w22400 : Nat := eval% Nat.rec w22336 (fun _ v => WidthNine.step v) 64
-def w22464 : Nat := eval% Nat.rec w22400 (fun _ v => WidthNine.step v) 64
-def w22528 : Nat := eval% Nat.rec w22464 (fun _ v => WidthNine.step v) 64
-def w22592 : Nat := eval% Nat.rec w22528 (fun _ v => WidthNine.step v) 64
-def w22656 : Nat := eval% Nat.rec w22592 (fun _ v => WidthNine.step v) 64
-def w22720 : Nat := eval% Nat.rec w22656 (fun _ v => WidthNine.step v) 64
-def w22784 : Nat := eval% Nat.rec w22720 (fun _ v => WidthNine.step v) 64
-def w22848 : Nat := eval% Nat.rec w22784 (fun _ v => WidthNine.step v) 64
-def w22912 : Nat := eval% Nat.rec w22848 (fun _ v => WidthNine.step v) 64
-def w22976 : Nat := eval% Nat.rec w22912 (fun _ v => WidthNine.step v) 64
-def w23040 : Nat := eval% Nat.rec w22976 (fun _ v => WidthNine.step v) 64
-def w23104 : Nat := eval% Nat.rec w23040 (fun _ v => WidthNine.step v) 64
-def w23168 : Nat := eval% Nat.rec w23104 (fun _ v => WidthNine.step v) 64
-def w23232 : Nat := eval% Nat.rec w23168 (fun _ v => WidthNine.step v) 64
-def w23296 : Nat := eval% Nat.rec w23232 (fun _ v => WidthNine.step v) 64
-def w23360 : Nat := eval% Nat.rec w23296 (fun _ v => WidthNine.step v) 64
-def w23424 : Nat := eval% Nat.rec w23360 (fun _ v => WidthNine.step v) 64
-def w23488 : Nat := eval% Nat.rec w23424 (fun _ v => WidthNine.step v) 64
-def w23552 : Nat := eval% Nat.rec w23488 (fun _ v => WidthNine.step v) 64
-def w23616 : Nat := eval% Nat.rec w23552 (fun _ v => WidthNine.step v) 64
-def w23680 : Nat := eval% Nat.rec w23616 (fun _ v => WidthNine.step v) 64
-def w23744 : Nat := eval% Nat.rec w23680 (fun _ v => WidthNine.step v) 64
-def w23808 : Nat := eval% Nat.rec w23744 (fun _ v => WidthNine.step v) 64
-def w23872 : Nat := eval% Nat.rec w23808 (fun _ v => WidthNine.step v) 64
-def w23936 : Nat := eval% Nat.rec w23872 (fun _ v => WidthNine.step v) 64
-def w24000 : Nat := eval% Nat.rec w23936 (fun _ v => WidthNine.step v) 64
-def w24064 : Nat := eval% Nat.rec w24000 (fun _ v => WidthNine.step v) 64
-def w24128 : Nat := eval% Nat.rec w24064 (fun _ v => WidthNine.step v) 64
-def w24192 : Nat := eval% Nat.rec w24128 (fun _ v => WidthNine.step v) 64
-def w24256 : Nat := eval% Nat.rec w24192 (fun _ v => WidthNine.step v) 64
-def w24320 : Nat := eval% Nat.rec w24256 (fun _ v => WidthNine.step v) 64
-def w24384 : Nat := eval% Nat.rec w24320 (fun _ v => WidthNine.step v) 64
-def w24448 : Nat := eval% Nat.rec w24384 (fun _ v => WidthNine.step v) 64
-def w24512 : Nat := eval% Nat.rec w24448 (fun _ v => WidthNine.step v) 64
-def w24576 : Nat := eval% Nat.rec w24512 (fun _ v => WidthNine.step v) 64
-def w24640 : Nat := eval% Nat.rec w24576 (fun _ v => WidthNine.step v) 64
-def w24704 : Nat := eval% Nat.rec w24640 (fun _ v => WidthNine.step v) 64
-def w24768 : Nat := eval% Nat.rec w24704 (fun _ v => WidthNine.step v) 64
-def w24832 : Nat := eval% Nat.rec w24768 (fun _ v => WidthNine.step v) 64
-def w24896 : Nat := eval% Nat.rec w24832 (fun _ v => WidthNine.step v) 64
-def w24960 : Nat := eval% Nat.rec w24896 (fun _ v => WidthNine.step v) 64
-def w25024 : Nat := eval% Nat.rec w24960 (fun _ v => WidthNine.step v) 64
-def w25088 : Nat := eval% Nat.rec w25024 (fun _ v => WidthNine.step v) 64
-def w25152 : Nat := eval% Nat.rec w25088 (fun _ v => WidthNine.step v) 64
-def w25216 : Nat := eval% Nat.rec w25152 (fun _ v => WidthNine.step v) 64
-def w25280 : Nat := eval% Nat.rec w25216 (fun _ v => WidthNine.step v) 64
-def w25344 : Nat := eval% Nat.rec w25280 (fun _ v => WidthNine.step v) 64
-def w25408 : Nat := eval% Nat.rec w25344 (fun _ v => WidthNine.step v) 64
-def w25472 : Nat := eval% Nat.rec w25408 (fun _ v => WidthNine.step v) 64
-def w25536 : Nat := eval% Nat.rec w25472 (fun _ v => WidthNine.step v) 64
-def w25600 : Nat := eval% Nat.rec w25536 (fun _ v => WidthNine.step v) 64
-def w25664 : Nat := eval% Nat.rec w25600 (fun _ v => WidthNine.step v) 64
-def w25728 : Nat := eval% Nat.rec w25664 (fun _ v => WidthNine.step v) 64
-def w25792 : Nat := eval% Nat.rec w25728 (fun _ v => WidthNine.step v) 64
-def w25856 : Nat := eval% Nat.rec w25792 (fun _ v => WidthNine.step v) 64
-def w25920 : Nat := eval% Nat.rec w25856 (fun _ v => WidthNine.step v) 64
-def w25984 : Nat := eval% Nat.rec w25920 (fun _ v => WidthNine.step v) 64
-def w26048 : Nat := eval% Nat.rec w25984 (fun _ v => WidthNine.step v) 64
-def w26112 : Nat := eval% Nat.rec w26048 (fun _ v => WidthNine.step v) 64
-def w26176 : Nat := eval% Nat.rec w26112 (fun _ v => WidthNine.step v) 64
-def w26240 : Nat := eval% Nat.rec w26176 (fun _ v => WidthNine.step v) 64
-def w26304 : Nat := eval% Nat.rec w26240 (fun _ v => WidthNine.step v) 64
-def w26368 : Nat := eval% Nat.rec w26304 (fun _ v => WidthNine.step v) 64
-def w26432 : Nat := eval% Nat.rec w26368 (fun _ v => WidthNine.step v) 64
-def w26496 : Nat := eval% Nat.rec w26432 (fun _ v => WidthNine.step v) 64
-def w26560 : Nat := eval% Nat.rec w26496 (fun _ v => WidthNine.step v) 64
-def w26624 : Nat := eval% Nat.rec w26560 (fun _ v => WidthNine.step v) 64
-def w26688 : Nat := eval% Nat.rec w26624 (fun _ v => WidthNine.step v) 64
-def w26752 : Nat := eval% Nat.rec w26688 (fun _ v => WidthNine.step v) 64
-def w26816 : Nat := eval% Nat.rec w26752 (fun _ v => WidthNine.step v) 64
-def w26880 : Nat := eval% Nat.rec w26816 (fun _ v => WidthNine.step v) 64
-def w26944 : Nat := eval% Nat.rec w26880 (fun _ v => WidthNine.step v) 64
-def w27008 : Nat := eval% Nat.rec w26944 (fun _ v => WidthNine.step v) 64
-def w27072 : Nat := eval% Nat.rec w27008 (fun _ v => WidthNine.step v) 64
-def w27136 : Nat := eval% Nat.rec w27072 (fun _ v => WidthNine.step v) 64
-def w27200 : Nat := eval% Nat.rec w27136 (fun _ v => WidthNine.step v) 64
-def w27264 : Nat := eval% Nat.rec w27200 (fun _ v => WidthNine.step v) 64
-def w27328 : Nat := eval% Nat.rec w27264 (fun _ v => WidthNine.step v) 64
-def w27392 : Nat := eval% Nat.rec w27328 (fun _ v => WidthNine.step v) 64
-def w27456 : Nat := eval% Nat.rec w27392 (fun _ v => WidthNine.step v) 64
-def w27520 : Nat := eval% Nat.rec w27456 (fun _ v => WidthNine.step v) 64
-def w27584 : Nat := eval% Nat.rec w27520 (fun _ v => WidthNine.step v) 64
-def w27648 : Nat := eval% Nat.rec w27584 (fun _ v => WidthNine.step v) 64
-def w27712 : Nat := eval% Nat.rec w27648 (fun _ v => WidthNine.step v) 64
-def w27776 : Nat := eval% Nat.rec w27712 (fun _ v => WidthNine.step v) 64
-def w27840 : Nat := eval% Nat.rec w27776 (fun _ v => WidthNine.step v) 64
-def w27904 : Nat := eval% Nat.rec w27840 (fun _ v => WidthNine.step v) 64
-def w27968 : Nat := eval% Nat.rec w27904 (fun _ v => WidthNine.step v) 64
-def w28032 : Nat := eval% Nat.rec w27968 (fun _ v => WidthNine.step v) 64
-def w28096 : Nat := eval% Nat.rec w28032 (fun _ v => WidthNine.step v) 64
-def w28160 : Nat := eval% Nat.rec w28096 (fun _ v => WidthNine.step v) 64
-def w28224 : Nat := eval% Nat.rec w28160 (fun _ v => WidthNine.step v) 64
-def w28288 : Nat := eval% Nat.rec w28224 (fun _ v => WidthNine.step v) 64
-def w28352 : Nat := eval% Nat.rec w28288 (fun _ v => WidthNine.step v) 64
-def w28416 : Nat := eval% Nat.rec w28352 (fun _ v => WidthNine.step v) 64
-def w28480 : Nat := eval% Nat.rec w28416 (fun _ v => WidthNine.step v) 64
-def w28544 : Nat := eval% Nat.rec w28480 (fun _ v => WidthNine.step v) 64
-def w28608 : Nat := eval% Nat.rec w28544 (fun _ v => WidthNine.step v) 64
-def w28672 : Nat := eval% Nat.rec w28608 (fun _ v => WidthNine.step v) 64
-def w28736 : Nat := eval% Nat.rec w28672 (fun _ v => WidthNine.step v) 64
-def w28800 : Nat := eval% Nat.rec w28736 (fun _ v => WidthNine.step v) 64
-def w28864 : Nat := eval% Nat.rec w28800 (fun _ v => WidthNine.step v) 64
-def w28928 : Nat := eval% Nat.rec w28864 (fun _ v => WidthNine.step v) 64
-def w28992 : Nat := eval% Nat.rec w28928 (fun _ v => WidthNine.step v) 64
-def w29056 : Nat := eval% Nat.rec w28992 (fun _ v => WidthNine.step v) 64
-def w29120 : Nat := eval% Nat.rec w29056 (fun _ v => WidthNine.step v) 64
-def w29184 : Nat := eval% Nat.rec w29120 (fun _ v => WidthNine.step v) 64
-def w29248 : Nat := eval% Nat.rec w29184 (fun _ v => WidthNine.step v) 64
-def w29312 : Nat := eval% Nat.rec w29248 (fun _ v => WidthNine.step v) 64
-def w29376 : Nat := eval% Nat.rec w29312 (fun _ v => WidthNine.step v) 64
-def w29440 : Nat := eval% Nat.rec w29376 (fun _ v => WidthNine.step v) 64
-def w29504 : Nat := eval% Nat.rec w29440 (fun _ v => WidthNine.step v) 64
-def w29568 : Nat := eval% Nat.rec w29504 (fun _ v => WidthNine.step v) 64
-def w29632 : Nat := eval% Nat.rec w29568 (fun _ v => WidthNine.step v) 64
-def w29696 : Nat := eval% Nat.rec w29632 (fun _ v => WidthNine.step v) 64
-def w29760 : Nat := eval% Nat.rec w29696 (fun _ v => WidthNine.step v) 64
-def w29824 : Nat := eval% Nat.rec w29760 (fun _ v => WidthNine.step v) 64
-def w29888 : Nat := eval% Nat.rec w29824 (fun _ v => WidthNine.step v) 64
-def w29952 : Nat := eval% Nat.rec w29888 (fun _ v => WidthNine.step v) 64
-def w30016 : Nat := eval% Nat.rec w29952 (fun _ v => WidthNine.step v) 64
-def w30080 : Nat := eval% Nat.rec w30016 (fun _ v => WidthNine.step v) 64
-def w30144 : Nat := eval% Nat.rec w30080 (fun _ v => WidthNine.step v) 64
-def w30208 : Nat := eval% Nat.rec w30144 (fun _ v => WidthNine.step v) 64
-def w30272 : Nat := eval% Nat.rec w30208 (fun _ v => WidthNine.step v) 64
-def w30336 : Nat := eval% Nat.rec w30272 (fun _ v => WidthNine.step v) 64
-def w30400 : Nat := eval% Nat.rec w30336 (fun _ v => WidthNine.step v) 64
-def w30464 : Nat := eval% Nat.rec w30400 (fun _ v => WidthNine.step v) 64
-def w30528 : Nat := eval% Nat.rec w30464 (fun _ v => WidthNine.step v) 64
-def w30592 : Nat := eval% Nat.rec w30528 (fun _ v => WidthNine.step v) 64
-def w30656 : Nat := eval% Nat.rec w30592 (fun _ v => WidthNine.step v) 64
-def w30720 : Nat := eval% Nat.rec w30656 (fun _ v => WidthNine.step v) 64
-def w30784 : Nat := eval% Nat.rec w30720 (fun _ v => WidthNine.step v) 64
-def w30848 : Nat := eval% Nat.rec w30784 (fun _ v => WidthNine.step v) 64
-def w30912 : Nat := eval% Nat.rec w30848 (fun _ v => WidthNine.step v) 64
-def w30976 : Nat := eval% Nat.rec w30912 (fun _ v => WidthNine.step v) 64
-def w31040 : Nat := eval% Nat.rec w30976 (fun _ v => WidthNine.step v) 64
-def w31104 : Nat := eval% Nat.rec w31040 (fun _ v => WidthNine.step v) 64
-def w31168 : Nat := eval% Nat.rec w31104 (fun _ v => WidthNine.step v) 64
-def w31232 : Nat := eval% Nat.rec w31168 (fun _ v => WidthNine.step v) 64
-def w31296 : Nat := eval% Nat.rec w31232 (fun _ v => WidthNine.step v) 64
-def w31360 : Nat := eval% Nat.rec w31296 (fun _ v => WidthNine.step v) 64
-def w31424 : Nat := eval% Nat.rec w31360 (fun _ v => WidthNine.step v) 64
-def w31488 : Nat := eval% Nat.rec w31424 (fun _ v => WidthNine.step v) 64
-def w31552 : Nat := eval% Nat.rec w31488 (fun _ v => WidthNine.step v) 64
-def w31616 : Nat := eval% Nat.rec w31552 (fun _ v => WidthNine.step v) 64
-def w31680 : Nat := eval% Nat.rec w31616 (fun _ v => WidthNine.step v) 64
-def w31744 : Nat := eval% Nat.rec w31680 (fun _ v => WidthNine.step v) 64
-def w31808 : Nat := eval% Nat.rec w31744 (fun _ v => WidthNine.step v) 64
-def w31872 : Nat := eval% Nat.rec w31808 (fun _ v => WidthNine.step v) 64
-def w31936 : Nat := eval% Nat.rec w31872 (fun _ v => WidthNine.step v) 64
-def w32000 : Nat := eval% Nat.rec w31936 (fun _ v => WidthNine.step v) 64
-def w32064 : Nat := eval% Nat.rec w32000 (fun _ v => WidthNine.step v) 64
-def w32128 : Nat := eval% Nat.rec w32064 (fun _ v => WidthNine.step v) 64
-def w32192 : Nat := eval% Nat.rec w32128 (fun _ v => WidthNine.step v) 64
-def w32256 : Nat := eval% Nat.rec w32192 (fun _ v => WidthNine.step v) 64
-def w32320 : Nat := eval% Nat.rec w32256 (fun _ v => WidthNine.step v) 64
-def w32384 : Nat := eval% Nat.rec w32320 (fun _ v => WidthNine.step v) 64
-def w32448 : Nat := eval% Nat.rec w32384 (fun _ v => WidthNine.step v) 64
-def w32512 : Nat := eval% Nat.rec w32448 (fun _ v => WidthNine.step v) 64
-def w32576 : Nat := eval% Nat.rec w32512 (fun _ v => WidthNine.step v) 64
-def w32640 : Nat := eval% Nat.rec w32576 (fun _ v => WidthNine.step v) 64
-def w32704 : Nat := eval% Nat.rec w32640 (fun _ v => WidthNine.step v) 64
-def w32768 : Nat := eval% Nat.rec w32704 (fun _ v => WidthNine.step v) 64
-def w32832 : Nat := eval% Nat.rec w32768 (fun _ v => WidthNine.step v) 64
-def w32896 : Nat := eval% Nat.rec w32832 (fun _ v => WidthNine.step v) 64
-def w32960 : Nat := eval% Nat.rec w32896 (fun _ v => WidthNine.step v) 64
-def w33024 : Nat := eval% Nat.rec w32960 (fun _ v => WidthNine.step v) 64
-def w33088 : Nat := eval% Nat.rec w33024 (fun _ v => WidthNine.step v) 64
-def w33152 : Nat := eval% Nat.rec w33088 (fun _ v => WidthNine.step v) 64
-def w33216 : Nat := eval% Nat.rec w33152 (fun _ v => WidthNine.step v) 64
-def w33280 : Nat := eval% Nat.rec w33216 (fun _ v => WidthNine.step v) 64
-def w33344 : Nat := eval% Nat.rec w33280 (fun _ v => WidthNine.step v) 64
-def w33408 : Nat := eval% Nat.rec w33344 (fun _ v => WidthNine.step v) 64
-def w33472 : Nat := eval% Nat.rec w33408 (fun _ v => WidthNine.step v) 64
-def w33536 : Nat := eval% Nat.rec w33472 (fun _ v => WidthNine.step v) 64
-def w33600 : Nat := eval% Nat.rec w33536 (fun _ v => WidthNine.step v) 64
-def w33664 : Nat := eval% Nat.rec w33600 (fun _ v => WidthNine.step v) 64
-def w33728 : Nat := eval% Nat.rec w33664 (fun _ v => WidthNine.step v) 64
-def w33792 : Nat := eval% Nat.rec w33728 (fun _ v => WidthNine.step v) 64
-def w33856 : Nat := eval% Nat.rec w33792 (fun _ v => WidthNine.step v) 64
-def w33920 : Nat := eval% Nat.rec w33856 (fun _ v => WidthNine.step v) 64
-def w33984 : Nat := eval% Nat.rec w33920 (fun _ v => WidthNine.step v) 64
-def w34048 : Nat := eval% Nat.rec w33984 (fun _ v => WidthNine.step v) 64
-def w34112 : Nat := eval% Nat.rec w34048 (fun _ v => WidthNine.step v) 64
-def w34176 : Nat := eval% Nat.rec w34112 (fun _ v => WidthNine.step v) 64
-def w34240 : Nat := eval% Nat.rec w34176 (fun _ v => WidthNine.step v) 64
-def w34304 : Nat := eval% Nat.rec w34240 (fun _ v => WidthNine.step v) 64
-def w34368 : Nat := eval% Nat.rec w34304 (fun _ v => WidthNine.step v) 64
-def w34432 : Nat := eval% Nat.rec w34368 (fun _ v => WidthNine.step v) 64
-def w34496 : Nat := eval% Nat.rec w34432 (fun _ v => WidthNine.step v) 64
-def w34560 : Nat := eval% Nat.rec w34496 (fun _ v => WidthNine.step v) 64
-def w34624 : Nat := eval% Nat.rec w34560 (fun _ v => WidthNine.step v) 64
-def w34688 : Nat := eval% Nat.rec w34624 (fun _ v => WidthNine.step v) 64
-def w34752 : Nat := eval% Nat.rec w34688 (fun _ v => WidthNine.step v) 64
-def w34816 : Nat := eval% Nat.rec w34752 (fun _ v => WidthNine.step v) 64
-def w34880 : Nat := eval% Nat.rec w34816 (fun _ v => WidthNine.step v) 64
-def w34944 : Nat := eval% Nat.rec w34880 (fun _ v => WidthNine.step v) 64
-def w35008 : Nat := eval% Nat.rec w34944 (fun _ v => WidthNine.step v) 64
-def w35072 : Nat := eval% Nat.rec w35008 (fun _ v => WidthNine.step v) 64
-def w35136 : Nat := eval% Nat.rec w35072 (fun _ v => WidthNine.step v) 64
-def w35200 : Nat := eval% Nat.rec w35136 (fun _ v => WidthNine.step v) 64
-def w35264 : Nat := eval% Nat.rec w35200 (fun _ v => WidthNine.step v) 64
-def w35328 : Nat := eval% Nat.rec w35264 (fun _ v => WidthNine.step v) 64
-def w35392 : Nat := eval% Nat.rec w35328 (fun _ v => WidthNine.step v) 64
-def w35456 : Nat := eval% Nat.rec w35392 (fun _ v => WidthNine.step v) 64
-def w35520 : Nat := eval% Nat.rec w35456 (fun _ v => WidthNine.step v) 64
-def w35584 : Nat := eval% Nat.rec w35520 (fun _ v => WidthNine.step v) 64
-def w35648 : Nat := eval% Nat.rec w35584 (fun _ v => WidthNine.step v) 64
-def w35712 : Nat := eval% Nat.rec w35648 (fun _ v => WidthNine.step v) 64
-def w35776 : Nat := eval% Nat.rec w35712 (fun _ v => WidthNine.step v) 64
-def w35840 : Nat := eval% Nat.rec w35776 (fun _ v => WidthNine.step v) 64
-def w35904 : Nat := eval% Nat.rec w35840 (fun _ v => WidthNine.step v) 64
-def w35968 : Nat := eval% Nat.rec w35904 (fun _ v => WidthNine.step v) 64
-def w36032 : Nat := eval% Nat.rec w35968 (fun _ v => WidthNine.step v) 64
-def w36096 : Nat := eval% Nat.rec w36032 (fun _ v => WidthNine.step v) 64
-def w36160 : Nat := eval% Nat.rec w36096 (fun _ v => WidthNine.step v) 64
-def w36224 : Nat := eval% Nat.rec w36160 (fun _ v => WidthNine.step v) 64
-def w36288 : Nat := eval% Nat.rec w36224 (fun _ v => WidthNine.step v) 64
-def w36352 : Nat := eval% Nat.rec w36288 (fun _ v => WidthNine.step v) 64
-def w36416 : Nat := eval% Nat.rec w36352 (fun _ v => WidthNine.step v) 64
-def w36480 : Nat := eval% Nat.rec w36416 (fun _ v => WidthNine.step v) 64
-def w36544 : Nat := eval% Nat.rec w36480 (fun _ v => WidthNine.step v) 64
-def w36608 : Nat := eval% Nat.rec w36544 (fun _ v => WidthNine.step v) 64
-def w36672 : Nat := eval% Nat.rec w36608 (fun _ v => WidthNine.step v) 64
-def w36736 : Nat := eval% Nat.rec w36672 (fun _ v => WidthNine.step v) 64
-def w36800 : Nat := eval% Nat.rec w36736 (fun _ v => WidthNine.step v) 64
-def w36864 : Nat := eval% Nat.rec w36800 (fun _ v => WidthNine.step v) 64
-def w36928 : Nat := eval% Nat.rec w36864 (fun _ v => WidthNine.step v) 64
-def w36992 : Nat := eval% Nat.rec w36928 (fun _ v => WidthNine.step v) 64
-def w37056 : Nat := eval% Nat.rec w36992 (fun _ v => WidthNine.step v) 64
-def w37120 : Nat := eval% Nat.rec w37056 (fun _ v => WidthNine.step v) 64
-def w37184 : Nat := eval% Nat.rec w37120 (fun _ v => WidthNine.step v) 64
-def w37248 : Nat := eval% Nat.rec w37184 (fun _ v => WidthNine.step v) 64
-def w37312 : Nat := eval% Nat.rec w37248 (fun _ v => WidthNine.step v) 64
-def w37376 : Nat := eval% Nat.rec w37312 (fun _ v => WidthNine.step v) 64
-def w37440 : Nat := eval% Nat.rec w37376 (fun _ v => WidthNine.step v) 64
-def w37504 : Nat := eval% Nat.rec w37440 (fun _ v => WidthNine.step v) 64
-def w37568 : Nat := eval% Nat.rec w37504 (fun _ v => WidthNine.step v) 64
-def w37632 : Nat := eval% Nat.rec w37568 (fun _ v => WidthNine.step v) 64
-def w37696 : Nat := eval% Nat.rec w37632 (fun _ v => WidthNine.step v) 64
-def w37760 : Nat := eval% Nat.rec w37696 (fun _ v => WidthNine.step v) 64
-def w37824 : Nat := eval% Nat.rec w37760 (fun _ v => WidthNine.step v) 64
-def w37888 : Nat := eval% Nat.rec w37824 (fun _ v => WidthNine.step v) 64
-def w37952 : Nat := eval% Nat.rec w37888 (fun _ v => WidthNine.step v) 64
-def w38016 : Nat := eval% Nat.rec w37952 (fun _ v => WidthNine.step v) 64
-def w38080 : Nat := eval% Nat.rec w38016 (fun _ v => WidthNine.step v) 64
-def w38144 : Nat := eval% Nat.rec w38080 (fun _ v => WidthNine.step v) 64
-def w38208 : Nat := eval% Nat.rec w38144 (fun _ v => WidthNine.step v) 64
-def w38272 : Nat := eval% Nat.rec w38208 (fun _ v => WidthNine.step v) 64
-def w38336 : Nat := eval% Nat.rec w38272 (fun _ v => WidthNine.step v) 64
-def w38400 : Nat := eval% Nat.rec w38336 (fun _ v => WidthNine.step v) 64
-def w38464 : Nat := eval% Nat.rec w38400 (fun _ v => WidthNine.step v) 64
-def w38528 : Nat := eval% Nat.rec w38464 (fun _ v => WidthNine.step v) 64
-def w38592 : Nat := eval% Nat.rec w38528 (fun _ v => WidthNine.step v) 64
-def w38656 : Nat := eval% Nat.rec w38592 (fun _ v => WidthNine.step v) 64
-def w38720 : Nat := eval% Nat.rec w38656 (fun _ v => WidthNine.step v) 64
-def w38784 : Nat := eval% Nat.rec w38720 (fun _ v => WidthNine.step v) 64
-def w38848 : Nat := eval% Nat.rec w38784 (fun _ v => WidthNine.step v) 64
-def w38912 : Nat := eval% Nat.rec w38848 (fun _ v => WidthNine.step v) 64
-def w38976 : Nat := eval% Nat.rec w38912 (fun _ v => WidthNine.step v) 64
-def w39040 : Nat := eval% Nat.rec w38976 (fun _ v => WidthNine.step v) 64
-def w39104 : Nat := eval% Nat.rec w39040 (fun _ v => WidthNine.step v) 64
-def w39168 : Nat := eval% Nat.rec w39104 (fun _ v => WidthNine.step v) 64
-def w39232 : Nat := eval% Nat.rec w39168 (fun _ v => WidthNine.step v) 64
-def w39296 : Nat := eval% Nat.rec w39232 (fun _ v => WidthNine.step v) 64
-def w39360 : Nat := eval% Nat.rec w39296 (fun _ v => WidthNine.step v) 64
-def w39424 : Nat := eval% Nat.rec w39360 (fun _ v => WidthNine.step v) 64
-def w39488 : Nat := eval% Nat.rec w39424 (fun _ v => WidthNine.step v) 64
-def w39552 : Nat := eval% Nat.rec w39488 (fun _ v => WidthNine.step v) 64
-def w39616 : Nat := eval% Nat.rec w39552 (fun _ v => WidthNine.step v) 64
-def w39680 : Nat := eval% Nat.rec w39616 (fun _ v => WidthNine.step v) 64
-def w39744 : Nat := eval% Nat.rec w39680 (fun _ v => WidthNine.step v) 64
-def w39808 : Nat := eval% Nat.rec w39744 (fun _ v => WidthNine.step v) 64
-def w39872 : Nat := eval% Nat.rec w39808 (fun _ v => WidthNine.step v) 64
-def w39936 : Nat := eval% Nat.rec w39872 (fun _ v => WidthNine.step v) 64
-def w40000 : Nat := eval% Nat.rec w39936 (fun _ v => WidthNine.step v) 64
-def w40064 : Nat := eval% Nat.rec w40000 (fun _ v => WidthNine.step v) 64
-def w40128 : Nat := eval% Nat.rec w40064 (fun _ v => WidthNine.step v) 64
-def w40192 : Nat := eval% Nat.rec w40128 (fun _ v => WidthNine.step v) 64
-def w40256 : Nat := eval% Nat.rec w40192 (fun _ v => WidthNine.step v) 64
-def w40320 : Nat := eval% Nat.rec w40256 (fun _ v => WidthNine.step v) 64
-def w40384 : Nat := eval% Nat.rec w40320 (fun _ v => WidthNine.step v) 64
-def w40448 : Nat := eval% Nat.rec w40384 (fun _ v => WidthNine.step v) 64
-def w40512 : Nat := eval% Nat.rec w40448 (fun _ v => WidthNine.step v) 64
-def w40576 : Nat := eval% Nat.rec w40512 (fun _ v => WidthNine.step v) 64
-def w40640 : Nat := eval% Nat.rec w40576 (fun _ v => WidthNine.step v) 64
-def w40704 : Nat := eval% Nat.rec w40640 (fun _ v => WidthNine.step v) 64
-def w40768 : Nat := eval% Nat.rec w40704 (fun _ v => WidthNine.step v) 64
-def w40832 : Nat := eval% Nat.rec w40768 (fun _ v => WidthNine.step v) 64
-def w40896 : Nat := eval% Nat.rec w40832 (fun _ v => WidthNine.step v) 64
-def w40960 : Nat := eval% Nat.rec w40896 (fun _ v => WidthNine.step v) 64
-def w41024 : Nat := eval% Nat.rec w40960 (fun _ v => WidthNine.step v) 64
-def w41088 : Nat := eval% Nat.rec w41024 (fun _ v => WidthNine.step v) 64
-def w41152 : Nat := eval% Nat.rec w41088 (fun _ v => WidthNine.step v) 64
-def w41216 : Nat := eval% Nat.rec w41152 (fun _ v => WidthNine.step v) 64
-def w41280 : Nat := eval% Nat.rec w41216 (fun _ v => WidthNine.step v) 64
-def w41344 : Nat := eval% Nat.rec w41280 (fun _ v => WidthNine.step v) 64
-def w41408 : Nat := eval% Nat.rec w41344 (fun _ v => WidthNine.step v) 64
-def w41472 : Nat := eval% Nat.rec w41408 (fun _ v => WidthNine.step v) 64
-def w41536 : Nat := eval% Nat.rec w41472 (fun _ v => WidthNine.step v) 64
-def w41600 : Nat := eval% Nat.rec w41536 (fun _ v => WidthNine.step v) 64
-def w41664 : Nat := eval% Nat.rec w41600 (fun _ v => WidthNine.step v) 64
-def w41728 : Nat := eval% Nat.rec w41664 (fun _ v => WidthNine.step v) 64
-def w41792 : Nat := eval% Nat.rec w41728 (fun _ v => WidthNine.step v) 64
-def w41856 : Nat := eval% Nat.rec w41792 (fun _ v => WidthNine.step v) 64
-def w41920 : Nat := eval% Nat.rec w41856 (fun _ v => WidthNine.step v) 64
-def w41984 : Nat := eval% Nat.rec w41920 (fun _ v => WidthNine.step v) 64
-def w42048 : Nat := eval% Nat.rec w41984 (fun _ v => WidthNine.step v) 64
-def w42112 : Nat := eval% Nat.rec w42048 (fun _ v => WidthNine.step v) 64
-def w42176 : Nat := eval% Nat.rec w42112 (fun _ v => WidthNine.step v) 64
-def w42240 : Nat := eval% Nat.rec w42176 (fun _ v => WidthNine.step v) 64
-def w42304 : Nat := eval% Nat.rec w42240 (fun _ v => WidthNine.step v) 64
-def w42368 : Nat := eval% Nat.rec w42304 (fun _ v => WidthNine.step v) 64
-def w42432 : Nat := eval% Nat.rec w42368 (fun _ v => WidthNine.step v) 64
-def w42496 : Nat := eval% Nat.rec w42432 (fun _ v => WidthNine.step v) 64
-def w42560 : Nat := eval% Nat.rec w42496 (fun _ v => WidthNine.step v) 64
-def w42624 : Nat := eval% Nat.rec w42560 (fun _ v => WidthNine.step v) 64
-def w42688 : Nat := eval% Nat.rec w42624 (fun _ v => WidthNine.step v) 64
-def w42752 : Nat := eval% Nat.rec w42688 (fun _ v => WidthNine.step v) 64
-def w42816 : Nat := eval% Nat.rec w42752 (fun _ v => WidthNine.step v) 64
-def w42880 : Nat := eval% Nat.rec w42816 (fun _ v => WidthNine.step v) 64
-def w42944 : Nat := eval% Nat.rec w42880 (fun _ v => WidthNine.step v) 64
-def w43008 : Nat := eval% Nat.rec w42944 (fun _ v => WidthNine.step v) 64
-def w43072 : Nat := eval% Nat.rec w43008 (fun _ v => WidthNine.step v) 64
-def w43136 : Nat := eval% Nat.rec w43072 (fun _ v => WidthNine.step v) 64
-def w43200 : Nat := eval% Nat.rec w43136 (fun _ v => WidthNine.step v) 64
-def w43264 : Nat := eval% Nat.rec w43200 (fun _ v => WidthNine.step v) 64
-def w43328 : Nat := eval% Nat.rec w43264 (fun _ v => WidthNine.step v) 64
-def w43392 : Nat := eval% Nat.rec w43328 (fun _ v => WidthNine.step v) 64
-def w43456 : Nat := eval% Nat.rec w43392 (fun _ v => WidthNine.step v) 64
-def w43520 : Nat := eval% Nat.rec w43456 (fun _ v => WidthNine.step v) 64
-def w43584 : Nat := eval% Nat.rec w43520 (fun _ v => WidthNine.step v) 64
-def w43648 : Nat := eval% Nat.rec w43584 (fun _ v => WidthNine.step v) 64
-def w43712 : Nat := eval% Nat.rec w43648 (fun _ v => WidthNine.step v) 64
-def w43776 : Nat := eval% Nat.rec w43712 (fun _ v => WidthNine.step v) 64
-def w43840 : Nat := eval% Nat.rec w43776 (fun _ v => WidthNine.step v) 64
-def w43904 : Nat := eval% Nat.rec w43840 (fun _ v => WidthNine.step v) 64
-def w43968 : Nat := eval% Nat.rec w43904 (fun _ v => WidthNine.step v) 64
-def w44032 : Nat := eval% Nat.rec w43968 (fun _ v => WidthNine.step v) 64
-def w44096 : Nat := eval% Nat.rec w44032 (fun _ v => WidthNine.step v) 64
-def w44160 : Nat := eval% Nat.rec w44096 (fun _ v => WidthNine.step v) 64
-def w44224 : Nat := eval% Nat.rec w44160 (fun _ v => WidthNine.step v) 64
-def w44288 : Nat := eval% Nat.rec w44224 (fun _ v => WidthNine.step v) 64
-def w44352 : Nat := eval% Nat.rec w44288 (fun _ v => WidthNine.step v) 64
-def w44416 : Nat := eval% Nat.rec w44352 (fun _ v => WidthNine.step v) 64
-def w44480 : Nat := eval% Nat.rec w44416 (fun _ v => WidthNine.step v) 64
-def w44544 : Nat := eval% Nat.rec w44480 (fun _ v => WidthNine.step v) 64
-def w44608 : Nat := eval% Nat.rec w44544 (fun _ v => WidthNine.step v) 64
-def w44672 : Nat := eval% Nat.rec w44608 (fun _ v => WidthNine.step v) 64
-def w44736 : Nat := eval% Nat.rec w44672 (fun _ v => WidthNine.step v) 64
-def w44800 : Nat := eval% Nat.rec w44736 (fun _ v => WidthNine.step v) 64
-def w44864 : Nat := eval% Nat.rec w44800 (fun _ v => WidthNine.step v) 64
-def w44928 : Nat := eval% Nat.rec w44864 (fun _ v => WidthNine.step v) 64
-def w44992 : Nat := eval% Nat.rec w44928 (fun _ v => WidthNine.step v) 64
-def w45056 : Nat := eval% Nat.rec w44992 (fun _ v => WidthNine.step v) 64
-def w45120 : Nat := eval% Nat.rec w45056 (fun _ v => WidthNine.step v) 64
-def w45184 : Nat := eval% Nat.rec w45120 (fun _ v => WidthNine.step v) 64
-def w45248 : Nat := eval% Nat.rec w45184 (fun _ v => WidthNine.step v) 64
-def w45312 : Nat := eval% Nat.rec w45248 (fun _ v => WidthNine.step v) 64
-def w45376 : Nat := eval% Nat.rec w45312 (fun _ v => WidthNine.step v) 64
-def w45440 : Nat := eval% Nat.rec w45376 (fun _ v => WidthNine.step v) 64
-def w45504 : Nat := eval% Nat.rec w45440 (fun _ v => WidthNine.step v) 64
-def w45568 : Nat := eval% Nat.rec w45504 (fun _ v => WidthNine.step v) 64
-def w45632 : Nat := eval% Nat.rec w45568 (fun _ v => WidthNine.step v) 64
-def w45696 : Nat := eval% Nat.rec w45632 (fun _ v => WidthNine.step v) 64
-def w45760 : Nat := eval% Nat.rec w45696 (fun _ v => WidthNine.step v) 64
-def w45824 : Nat := eval% Nat.rec w45760 (fun _ v => WidthNine.step v) 64
-def w45888 : Nat := eval% Nat.rec w45824 (fun _ v => WidthNine.step v) 64
-def w45952 : Nat := eval% Nat.rec w45888 (fun _ v => WidthNine.step v) 64
-def w46016 : Nat := eval% Nat.rec w45952 (fun _ v => WidthNine.step v) 64
-def w46080 : Nat := eval% Nat.rec w46016 (fun _ v => WidthNine.step v) 64
-def w46144 : Nat := eval% Nat.rec w46080 (fun _ v => WidthNine.step v) 64
-def w46208 : Nat := eval% Nat.rec w46144 (fun _ v => WidthNine.step v) 64
-def w46272 : Nat := eval% Nat.rec w46208 (fun _ v => WidthNine.step v) 64
-def w46336 : Nat := eval% Nat.rec w46272 (fun _ v => WidthNine.step v) 64
-def w46400 : Nat := eval% Nat.rec w46336 (fun _ v => WidthNine.step v) 64
-def w46464 : Nat := eval% Nat.rec w46400 (fun _ v => WidthNine.step v) 64
-def w46528 : Nat := eval% Nat.rec w46464 (fun _ v => WidthNine.step v) 64
-def w46592 : Nat := eval% Nat.rec w46528 (fun _ v => WidthNine.step v) 64
-def w46656 : Nat := eval% Nat.rec w46592 (fun _ v => WidthNine.step v) 64
-def w46720 : Nat := eval% Nat.rec w46656 (fun _ v => WidthNine.step v) 64
-def w46784 : Nat := eval% Nat.rec w46720 (fun _ v => WidthNine.step v) 64
-def w46848 : Nat := eval% Nat.rec w46784 (fun _ v => WidthNine.step v) 64
-def w46912 : Nat := eval% Nat.rec w46848 (fun _ v => WidthNine.step v) 64
-def w46976 : Nat := eval% Nat.rec w46912 (fun _ v => WidthNine.step v) 64
-def w47040 : Nat := eval% Nat.rec w46976 (fun _ v => WidthNine.step v) 64
-def w47104 : Nat := eval% Nat.rec w47040 (fun _ v => WidthNine.step v) 64
-def w47168 : Nat := eval% Nat.rec w47104 (fun _ v => WidthNine.step v) 64
-def w47232 : Nat := eval% Nat.rec w47168 (fun _ v => WidthNine.step v) 64
-def w47296 : Nat := eval% Nat.rec w47232 (fun _ v => WidthNine.step v) 64
-def w47360 : Nat := eval% Nat.rec w47296 (fun _ v => WidthNine.step v) 64
-def w47424 : Nat := eval% Nat.rec w47360 (fun _ v => WidthNine.step v) 64
-def w47488 : Nat := eval% Nat.rec w47424 (fun _ v => WidthNine.step v) 64
-def w47552 : Nat := eval% Nat.rec w47488 (fun _ v => WidthNine.step v) 64
-def w47616 : Nat := eval% Nat.rec w47552 (fun _ v => WidthNine.step v) 64
-def w47680 : Nat := eval% Nat.rec w47616 (fun _ v => WidthNine.step v) 64
-def w47744 : Nat := eval% Nat.rec w47680 (fun _ v => WidthNine.step v) 64
-def w47808 : Nat := eval% Nat.rec w47744 (fun _ v => WidthNine.step v) 64
-def w47872 : Nat := eval% Nat.rec w47808 (fun _ v => WidthNine.step v) 64
-def w47936 : Nat := eval% Nat.rec w47872 (fun _ v => WidthNine.step v) 64
-def w48000 : Nat := eval% Nat.rec w47936 (fun _ v => WidthNine.step v) 64
-def w48064 : Nat := eval% Nat.rec w48000 (fun _ v => WidthNine.step v) 64
-def w48128 : Nat := eval% Nat.rec w48064 (fun _ v => WidthNine.step v) 64
-def w48192 : Nat := eval% Nat.rec w48128 (fun _ v => WidthNine.step v) 64
-def w48256 : Nat := eval% Nat.rec w48192 (fun _ v => WidthNine.step v) 64
-def w48320 : Nat := eval% Nat.rec w48256 (fun _ v => WidthNine.step v) 64
-def w48384 : Nat := eval% Nat.rec w48320 (fun _ v => WidthNine.step v) 64
-def w48448 : Nat := eval% Nat.rec w48384 (fun _ v => WidthNine.step v) 64
-def w48512 : Nat := eval% Nat.rec w48448 (fun _ v => WidthNine.step v) 64
-def w48576 : Nat := eval% Nat.rec w48512 (fun _ v => WidthNine.step v) 64
-def w48640 : Nat := eval% Nat.rec w48576 (fun _ v => WidthNine.step v) 64
-def w48704 : Nat := eval% Nat.rec w48640 (fun _ v => WidthNine.step v) 64
-def w48768 : Nat := eval% Nat.rec w48704 (fun _ v => WidthNine.step v) 64
-def w48832 : Nat := eval% Nat.rec w48768 (fun _ v => WidthNine.step v) 64
-def w48896 : Nat := eval% Nat.rec w48832 (fun _ v => WidthNine.step v) 64
-def w48960 : Nat := eval% Nat.rec w48896 (fun _ v => WidthNine.step v) 64
-def w49024 : Nat := eval% Nat.rec w48960 (fun _ v => WidthNine.step v) 64
-def w49088 : Nat := eval% Nat.rec w49024 (fun _ v => WidthNine.step v) 64
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c49088 : check 44 w49088 (suffixCode 49088) = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p49024 : segment 64 w49024 (suffixCode 49024) w49088 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c49024 : check 108 w49024 (suffixCode 49024) = true := join 64 44 _ _ _ p49024 c49088
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48960 : segment 64 w48960 (suffixCode 48960) w49024 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48960 : check 172 w48960 (suffixCode 48960) = true := join 64 108 _ _ _ p48960 c49024
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48896 : segment 64 w48896 (suffixCode 48896) w48960 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48896 : check 236 w48896 (suffixCode 48896) = true := join 64 172 _ _ _ p48896 c48960
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48832 : segment 64 w48832 (suffixCode 48832) w48896 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48832 : check 300 w48832 (suffixCode 48832) = true := join 64 236 _ _ _ p48832 c48896
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48768 : segment 64 w48768 (suffixCode 48768) w48832 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48768 : check 364 w48768 (suffixCode 48768) = true := join 64 300 _ _ _ p48768 c48832
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48704 : segment 64 w48704 (suffixCode 48704) w48768 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48704 : check 428 w48704 (suffixCode 48704) = true := join 64 364 _ _ _ p48704 c48768
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48640 : segment 64 w48640 (suffixCode 48640) w48704 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48640 : check 492 w48640 (suffixCode 48640) = true := join 64 428 _ _ _ p48640 c48704
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48576 : segment 64 w48576 (suffixCode 48576) w48640 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48576 : check 556 w48576 (suffixCode 48576) = true := join 64 492 _ _ _ p48576 c48640
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48512 : segment 64 w48512 (suffixCode 48512) w48576 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48512 : check 620 w48512 (suffixCode 48512) = true := join 64 556 _ _ _ p48512 c48576
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48448 : segment 64 w48448 (suffixCode 48448) w48512 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48448 : check 684 w48448 (suffixCode 48448) = true := join 64 620 _ _ _ p48448 c48512
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48384 : segment 64 w48384 (suffixCode 48384) w48448 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48384 : check 748 w48384 (suffixCode 48384) = true := join 64 684 _ _ _ p48384 c48448
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48320 : segment 64 w48320 (suffixCode 48320) w48384 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48320 : check 812 w48320 (suffixCode 48320) = true := join 64 748 _ _ _ p48320 c48384
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48256 : segment 64 w48256 (suffixCode 48256) w48320 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48256 : check 876 w48256 (suffixCode 48256) = true := join 64 812 _ _ _ p48256 c48320
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48192 : segment 64 w48192 (suffixCode 48192) w48256 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48192 : check 940 w48192 (suffixCode 48192) = true := join 64 876 _ _ _ p48192 c48256
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48128 : segment 64 w48128 (suffixCode 48128) w48192 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48128 : check 1004 w48128 (suffixCode 48128) = true := join 64 940 _ _ _ p48128 c48192
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48064 : segment 64 w48064 (suffixCode 48064) w48128 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48064 : check 1068 w48064 (suffixCode 48064) = true := join 64 1004 _ _ _ p48064 c48128
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p48000 : segment 64 w48000 (suffixCode 48000) w48064 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c48000 : check 1132 w48000 (suffixCode 48000) = true := join 64 1068 _ _ _ p48000 c48064
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47936 : segment 64 w47936 (suffixCode 47936) w48000 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47936 : check 1196 w47936 (suffixCode 47936) = true := join 64 1132 _ _ _ p47936 c48000
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47872 : segment 64 w47872 (suffixCode 47872) w47936 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47872 : check 1260 w47872 (suffixCode 47872) = true := join 64 1196 _ _ _ p47872 c47936
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47808 : segment 64 w47808 (suffixCode 47808) w47872 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47808 : check 1324 w47808 (suffixCode 47808) = true := join 64 1260 _ _ _ p47808 c47872
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47744 : segment 64 w47744 (suffixCode 47744) w47808 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47744 : check 1388 w47744 (suffixCode 47744) = true := join 64 1324 _ _ _ p47744 c47808
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47680 : segment 64 w47680 (suffixCode 47680) w47744 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47680 : check 1452 w47680 (suffixCode 47680) = true := join 64 1388 _ _ _ p47680 c47744
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47616 : segment 64 w47616 (suffixCode 47616) w47680 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47616 : check 1516 w47616 (suffixCode 47616) = true := join 64 1452 _ _ _ p47616 c47680
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47552 : segment 64 w47552 (suffixCode 47552) w47616 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47552 : check 1580 w47552 (suffixCode 47552) = true := join 64 1516 _ _ _ p47552 c47616
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47488 : segment 64 w47488 (suffixCode 47488) w47552 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47488 : check 1644 w47488 (suffixCode 47488) = true := join 64 1580 _ _ _ p47488 c47552
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47424 : segment 64 w47424 (suffixCode 47424) w47488 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47424 : check 1708 w47424 (suffixCode 47424) = true := join 64 1644 _ _ _ p47424 c47488
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47360 : segment 64 w47360 (suffixCode 47360) w47424 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47360 : check 1772 w47360 (suffixCode 47360) = true := join 64 1708 _ _ _ p47360 c47424
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47296 : segment 64 w47296 (suffixCode 47296) w47360 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47296 : check 1836 w47296 (suffixCode 47296) = true := join 64 1772 _ _ _ p47296 c47360
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47232 : segment 64 w47232 (suffixCode 47232) w47296 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47232 : check 1900 w47232 (suffixCode 47232) = true := join 64 1836 _ _ _ p47232 c47296
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47168 : segment 64 w47168 (suffixCode 47168) w47232 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47168 : check 1964 w47168 (suffixCode 47168) = true := join 64 1900 _ _ _ p47168 c47232
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47104 : segment 64 w47104 (suffixCode 47104) w47168 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47104 : check 2028 w47104 (suffixCode 47104) = true := join 64 1964 _ _ _ p47104 c47168
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p47040 : segment 64 w47040 (suffixCode 47040) w47104 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c47040 : check 2092 w47040 (suffixCode 47040) = true := join 64 2028 _ _ _ p47040 c47104
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46976 : segment 64 w46976 (suffixCode 46976) w47040 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46976 : check 2156 w46976 (suffixCode 46976) = true := join 64 2092 _ _ _ p46976 c47040
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46912 : segment 64 w46912 (suffixCode 46912) w46976 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46912 : check 2220 w46912 (suffixCode 46912) = true := join 64 2156 _ _ _ p46912 c46976
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46848 : segment 64 w46848 (suffixCode 46848) w46912 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46848 : check 2284 w46848 (suffixCode 46848) = true := join 64 2220 _ _ _ p46848 c46912
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46784 : segment 64 w46784 (suffixCode 46784) w46848 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46784 : check 2348 w46784 (suffixCode 46784) = true := join 64 2284 _ _ _ p46784 c46848
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46720 : segment 64 w46720 (suffixCode 46720) w46784 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46720 : check 2412 w46720 (suffixCode 46720) = true := join 64 2348 _ _ _ p46720 c46784
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46656 : segment 64 w46656 (suffixCode 46656) w46720 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46656 : check 2476 w46656 (suffixCode 46656) = true := join 64 2412 _ _ _ p46656 c46720
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46592 : segment 64 w46592 (suffixCode 46592) w46656 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46592 : check 2540 w46592 (suffixCode 46592) = true := join 64 2476 _ _ _ p46592 c46656
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46528 : segment 64 w46528 (suffixCode 46528) w46592 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46528 : check 2604 w46528 (suffixCode 46528) = true := join 64 2540 _ _ _ p46528 c46592
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46464 : segment 64 w46464 (suffixCode 46464) w46528 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46464 : check 2668 w46464 (suffixCode 46464) = true := join 64 2604 _ _ _ p46464 c46528
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46400 : segment 64 w46400 (suffixCode 46400) w46464 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46400 : check 2732 w46400 (suffixCode 46400) = true := join 64 2668 _ _ _ p46400 c46464
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46336 : segment 64 w46336 (suffixCode 46336) w46400 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46336 : check 2796 w46336 (suffixCode 46336) = true := join 64 2732 _ _ _ p46336 c46400
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46272 : segment 64 w46272 (suffixCode 46272) w46336 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46272 : check 2860 w46272 (suffixCode 46272) = true := join 64 2796 _ _ _ p46272 c46336
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46208 : segment 64 w46208 (suffixCode 46208) w46272 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46208 : check 2924 w46208 (suffixCode 46208) = true := join 64 2860 _ _ _ p46208 c46272
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46144 : segment 64 w46144 (suffixCode 46144) w46208 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46144 : check 2988 w46144 (suffixCode 46144) = true := join 64 2924 _ _ _ p46144 c46208
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46080 : segment 64 w46080 (suffixCode 46080) w46144 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46080 : check 3052 w46080 (suffixCode 46080) = true := join 64 2988 _ _ _ p46080 c46144
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p46016 : segment 64 w46016 (suffixCode 46016) w46080 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c46016 : check 3116 w46016 (suffixCode 46016) = true := join 64 3052 _ _ _ p46016 c46080
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45952 : segment 64 w45952 (suffixCode 45952) w46016 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45952 : check 3180 w45952 (suffixCode 45952) = true := join 64 3116 _ _ _ p45952 c46016
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45888 : segment 64 w45888 (suffixCode 45888) w45952 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45888 : check 3244 w45888 (suffixCode 45888) = true := join 64 3180 _ _ _ p45888 c45952
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45824 : segment 64 w45824 (suffixCode 45824) w45888 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45824 : check 3308 w45824 (suffixCode 45824) = true := join 64 3244 _ _ _ p45824 c45888
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45760 : segment 64 w45760 (suffixCode 45760) w45824 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45760 : check 3372 w45760 (suffixCode 45760) = true := join 64 3308 _ _ _ p45760 c45824
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45696 : segment 64 w45696 (suffixCode 45696) w45760 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45696 : check 3436 w45696 (suffixCode 45696) = true := join 64 3372 _ _ _ p45696 c45760
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45632 : segment 64 w45632 (suffixCode 45632) w45696 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45632 : check 3500 w45632 (suffixCode 45632) = true := join 64 3436 _ _ _ p45632 c45696
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45568 : segment 64 w45568 (suffixCode 45568) w45632 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45568 : check 3564 w45568 (suffixCode 45568) = true := join 64 3500 _ _ _ p45568 c45632
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45504 : segment 64 w45504 (suffixCode 45504) w45568 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45504 : check 3628 w45504 (suffixCode 45504) = true := join 64 3564 _ _ _ p45504 c45568
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45440 : segment 64 w45440 (suffixCode 45440) w45504 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45440 : check 3692 w45440 (suffixCode 45440) = true := join 64 3628 _ _ _ p45440 c45504
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45376 : segment 64 w45376 (suffixCode 45376) w45440 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45376 : check 3756 w45376 (suffixCode 45376) = true := join 64 3692 _ _ _ p45376 c45440
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45312 : segment 64 w45312 (suffixCode 45312) w45376 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45312 : check 3820 w45312 (suffixCode 45312) = true := join 64 3756 _ _ _ p45312 c45376
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45248 : segment 64 w45248 (suffixCode 45248) w45312 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45248 : check 3884 w45248 (suffixCode 45248) = true := join 64 3820 _ _ _ p45248 c45312
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45184 : segment 64 w45184 (suffixCode 45184) w45248 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45184 : check 3948 w45184 (suffixCode 45184) = true := join 64 3884 _ _ _ p45184 c45248
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45120 : segment 64 w45120 (suffixCode 45120) w45184 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45120 : check 4012 w45120 (suffixCode 45120) = true := join 64 3948 _ _ _ p45120 c45184
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p45056 : segment 64 w45056 (suffixCode 45056) w45120 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c45056 : check 4076 w45056 (suffixCode 45056) = true := join 64 4012 _ _ _ p45056 c45120
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44992 : segment 64 w44992 (suffixCode 44992) w45056 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44992 : check 4140 w44992 (suffixCode 44992) = true := join 64 4076 _ _ _ p44992 c45056
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44928 : segment 64 w44928 (suffixCode 44928) w44992 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44928 : check 4204 w44928 (suffixCode 44928) = true := join 64 4140 _ _ _ p44928 c44992
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44864 : segment 64 w44864 (suffixCode 44864) w44928 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44864 : check 4268 w44864 (suffixCode 44864) = true := join 64 4204 _ _ _ p44864 c44928
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44800 : segment 64 w44800 (suffixCode 44800) w44864 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44800 : check 4332 w44800 (suffixCode 44800) = true := join 64 4268 _ _ _ p44800 c44864
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44736 : segment 64 w44736 (suffixCode 44736) w44800 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44736 : check 4396 w44736 (suffixCode 44736) = true := join 64 4332 _ _ _ p44736 c44800
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44672 : segment 64 w44672 (suffixCode 44672) w44736 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44672 : check 4460 w44672 (suffixCode 44672) = true := join 64 4396 _ _ _ p44672 c44736
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44608 : segment 64 w44608 (suffixCode 44608) w44672 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44608 : check 4524 w44608 (suffixCode 44608) = true := join 64 4460 _ _ _ p44608 c44672
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44544 : segment 64 w44544 (suffixCode 44544) w44608 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44544 : check 4588 w44544 (suffixCode 44544) = true := join 64 4524 _ _ _ p44544 c44608
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44480 : segment 64 w44480 (suffixCode 44480) w44544 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44480 : check 4652 w44480 (suffixCode 44480) = true := join 64 4588 _ _ _ p44480 c44544
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44416 : segment 64 w44416 (suffixCode 44416) w44480 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44416 : check 4716 w44416 (suffixCode 44416) = true := join 64 4652 _ _ _ p44416 c44480
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44352 : segment 64 w44352 (suffixCode 44352) w44416 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44352 : check 4780 w44352 (suffixCode 44352) = true := join 64 4716 _ _ _ p44352 c44416
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44288 : segment 64 w44288 (suffixCode 44288) w44352 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44288 : check 4844 w44288 (suffixCode 44288) = true := join 64 4780 _ _ _ p44288 c44352
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44224 : segment 64 w44224 (suffixCode 44224) w44288 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44224 : check 4908 w44224 (suffixCode 44224) = true := join 64 4844 _ _ _ p44224 c44288
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44160 : segment 64 w44160 (suffixCode 44160) w44224 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44160 : check 4972 w44160 (suffixCode 44160) = true := join 64 4908 _ _ _ p44160 c44224
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44096 : segment 64 w44096 (suffixCode 44096) w44160 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44096 : check 5036 w44096 (suffixCode 44096) = true := join 64 4972 _ _ _ p44096 c44160
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p44032 : segment 64 w44032 (suffixCode 44032) w44096 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c44032 : check 5100 w44032 (suffixCode 44032) = true := join 64 5036 _ _ _ p44032 c44096
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43968 : segment 64 w43968 (suffixCode 43968) w44032 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43968 : check 5164 w43968 (suffixCode 43968) = true := join 64 5100 _ _ _ p43968 c44032
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43904 : segment 64 w43904 (suffixCode 43904) w43968 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43904 : check 5228 w43904 (suffixCode 43904) = true := join 64 5164 _ _ _ p43904 c43968
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43840 : segment 64 w43840 (suffixCode 43840) w43904 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43840 : check 5292 w43840 (suffixCode 43840) = true := join 64 5228 _ _ _ p43840 c43904
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43776 : segment 64 w43776 (suffixCode 43776) w43840 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43776 : check 5356 w43776 (suffixCode 43776) = true := join 64 5292 _ _ _ p43776 c43840
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43712 : segment 64 w43712 (suffixCode 43712) w43776 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43712 : check 5420 w43712 (suffixCode 43712) = true := join 64 5356 _ _ _ p43712 c43776
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43648 : segment 64 w43648 (suffixCode 43648) w43712 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43648 : check 5484 w43648 (suffixCode 43648) = true := join 64 5420 _ _ _ p43648 c43712
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43584 : segment 64 w43584 (suffixCode 43584) w43648 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43584 : check 5548 w43584 (suffixCode 43584) = true := join 64 5484 _ _ _ p43584 c43648
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43520 : segment 64 w43520 (suffixCode 43520) w43584 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43520 : check 5612 w43520 (suffixCode 43520) = true := join 64 5548 _ _ _ p43520 c43584
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43456 : segment 64 w43456 (suffixCode 43456) w43520 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43456 : check 5676 w43456 (suffixCode 43456) = true := join 64 5612 _ _ _ p43456 c43520
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43392 : segment 64 w43392 (suffixCode 43392) w43456 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43392 : check 5740 w43392 (suffixCode 43392) = true := join 64 5676 _ _ _ p43392 c43456
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43328 : segment 64 w43328 (suffixCode 43328) w43392 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43328 : check 5804 w43328 (suffixCode 43328) = true := join 64 5740 _ _ _ p43328 c43392
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43264 : segment 64 w43264 (suffixCode 43264) w43328 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43264 : check 5868 w43264 (suffixCode 43264) = true := join 64 5804 _ _ _ p43264 c43328
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43200 : segment 64 w43200 (suffixCode 43200) w43264 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43200 : check 5932 w43200 (suffixCode 43200) = true := join 64 5868 _ _ _ p43200 c43264
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43136 : segment 64 w43136 (suffixCode 43136) w43200 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43136 : check 5996 w43136 (suffixCode 43136) = true := join 64 5932 _ _ _ p43136 c43200
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43072 : segment 64 w43072 (suffixCode 43072) w43136 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43072 : check 6060 w43072 (suffixCode 43072) = true := join 64 5996 _ _ _ p43072 c43136
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p43008 : segment 64 w43008 (suffixCode 43008) w43072 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c43008 : check 6124 w43008 (suffixCode 43008) = true := join 64 6060 _ _ _ p43008 c43072
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42944 : segment 64 w42944 (suffixCode 42944) w43008 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42944 : check 6188 w42944 (suffixCode 42944) = true := join 64 6124 _ _ _ p42944 c43008
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42880 : segment 64 w42880 (suffixCode 42880) w42944 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42880 : check 6252 w42880 (suffixCode 42880) = true := join 64 6188 _ _ _ p42880 c42944
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42816 : segment 64 w42816 (suffixCode 42816) w42880 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42816 : check 6316 w42816 (suffixCode 42816) = true := join 64 6252 _ _ _ p42816 c42880
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42752 : segment 64 w42752 (suffixCode 42752) w42816 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42752 : check 6380 w42752 (suffixCode 42752) = true := join 64 6316 _ _ _ p42752 c42816
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42688 : segment 64 w42688 (suffixCode 42688) w42752 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42688 : check 6444 w42688 (suffixCode 42688) = true := join 64 6380 _ _ _ p42688 c42752
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42624 : segment 64 w42624 (suffixCode 42624) w42688 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42624 : check 6508 w42624 (suffixCode 42624) = true := join 64 6444 _ _ _ p42624 c42688
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42560 : segment 64 w42560 (suffixCode 42560) w42624 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42560 : check 6572 w42560 (suffixCode 42560) = true := join 64 6508 _ _ _ p42560 c42624
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42496 : segment 64 w42496 (suffixCode 42496) w42560 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42496 : check 6636 w42496 (suffixCode 42496) = true := join 64 6572 _ _ _ p42496 c42560
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42432 : segment 64 w42432 (suffixCode 42432) w42496 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42432 : check 6700 w42432 (suffixCode 42432) = true := join 64 6636 _ _ _ p42432 c42496
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42368 : segment 64 w42368 (suffixCode 42368) w42432 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42368 : check 6764 w42368 (suffixCode 42368) = true := join 64 6700 _ _ _ p42368 c42432
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42304 : segment 64 w42304 (suffixCode 42304) w42368 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42304 : check 6828 w42304 (suffixCode 42304) = true := join 64 6764 _ _ _ p42304 c42368
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42240 : segment 64 w42240 (suffixCode 42240) w42304 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42240 : check 6892 w42240 (suffixCode 42240) = true := join 64 6828 _ _ _ p42240 c42304
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42176 : segment 64 w42176 (suffixCode 42176) w42240 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42176 : check 6956 w42176 (suffixCode 42176) = true := join 64 6892 _ _ _ p42176 c42240
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42112 : segment 64 w42112 (suffixCode 42112) w42176 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42112 : check 7020 w42112 (suffixCode 42112) = true := join 64 6956 _ _ _ p42112 c42176
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p42048 : segment 64 w42048 (suffixCode 42048) w42112 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c42048 : check 7084 w42048 (suffixCode 42048) = true := join 64 7020 _ _ _ p42048 c42112
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41984 : segment 64 w41984 (suffixCode 41984) w42048 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41984 : check 7148 w41984 (suffixCode 41984) = true := join 64 7084 _ _ _ p41984 c42048
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41920 : segment 64 w41920 (suffixCode 41920) w41984 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41920 : check 7212 w41920 (suffixCode 41920) = true := join 64 7148 _ _ _ p41920 c41984
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41856 : segment 64 w41856 (suffixCode 41856) w41920 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41856 : check 7276 w41856 (suffixCode 41856) = true := join 64 7212 _ _ _ p41856 c41920
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41792 : segment 64 w41792 (suffixCode 41792) w41856 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41792 : check 7340 w41792 (suffixCode 41792) = true := join 64 7276 _ _ _ p41792 c41856
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41728 : segment 64 w41728 (suffixCode 41728) w41792 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41728 : check 7404 w41728 (suffixCode 41728) = true := join 64 7340 _ _ _ p41728 c41792
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41664 : segment 64 w41664 (suffixCode 41664) w41728 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41664 : check 7468 w41664 (suffixCode 41664) = true := join 64 7404 _ _ _ p41664 c41728
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41600 : segment 64 w41600 (suffixCode 41600) w41664 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41600 : check 7532 w41600 (suffixCode 41600) = true := join 64 7468 _ _ _ p41600 c41664
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41536 : segment 64 w41536 (suffixCode 41536) w41600 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41536 : check 7596 w41536 (suffixCode 41536) = true := join 64 7532 _ _ _ p41536 c41600
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41472 : segment 64 w41472 (suffixCode 41472) w41536 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41472 : check 7660 w41472 (suffixCode 41472) = true := join 64 7596 _ _ _ p41472 c41536
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41408 : segment 64 w41408 (suffixCode 41408) w41472 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41408 : check 7724 w41408 (suffixCode 41408) = true := join 64 7660 _ _ _ p41408 c41472
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41344 : segment 64 w41344 (suffixCode 41344) w41408 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41344 : check 7788 w41344 (suffixCode 41344) = true := join 64 7724 _ _ _ p41344 c41408
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41280 : segment 64 w41280 (suffixCode 41280) w41344 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41280 : check 7852 w41280 (suffixCode 41280) = true := join 64 7788 _ _ _ p41280 c41344
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41216 : segment 64 w41216 (suffixCode 41216) w41280 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41216 : check 7916 w41216 (suffixCode 41216) = true := join 64 7852 _ _ _ p41216 c41280
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41152 : segment 64 w41152 (suffixCode 41152) w41216 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41152 : check 7980 w41152 (suffixCode 41152) = true := join 64 7916 _ _ _ p41152 c41216
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41088 : segment 64 w41088 (suffixCode 41088) w41152 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41088 : check 8044 w41088 (suffixCode 41088) = true := join 64 7980 _ _ _ p41088 c41152
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p41024 : segment 64 w41024 (suffixCode 41024) w41088 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c41024 : check 8108 w41024 (suffixCode 41024) = true := join 64 8044 _ _ _ p41024 c41088
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40960 : segment 64 w40960 (suffixCode 40960) w41024 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40960 : check 8172 w40960 (suffixCode 40960) = true := join 64 8108 _ _ _ p40960 c41024
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40896 : segment 64 w40896 (suffixCode 40896) w40960 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40896 : check 8236 w40896 (suffixCode 40896) = true := join 64 8172 _ _ _ p40896 c40960
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40832 : segment 64 w40832 (suffixCode 40832) w40896 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40832 : check 8300 w40832 (suffixCode 40832) = true := join 64 8236 _ _ _ p40832 c40896
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40768 : segment 64 w40768 (suffixCode 40768) w40832 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40768 : check 8364 w40768 (suffixCode 40768) = true := join 64 8300 _ _ _ p40768 c40832
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40704 : segment 64 w40704 (suffixCode 40704) w40768 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40704 : check 8428 w40704 (suffixCode 40704) = true := join 64 8364 _ _ _ p40704 c40768
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40640 : segment 64 w40640 (suffixCode 40640) w40704 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40640 : check 8492 w40640 (suffixCode 40640) = true := join 64 8428 _ _ _ p40640 c40704
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40576 : segment 64 w40576 (suffixCode 40576) w40640 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40576 : check 8556 w40576 (suffixCode 40576) = true := join 64 8492 _ _ _ p40576 c40640
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40512 : segment 64 w40512 (suffixCode 40512) w40576 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40512 : check 8620 w40512 (suffixCode 40512) = true := join 64 8556 _ _ _ p40512 c40576
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40448 : segment 64 w40448 (suffixCode 40448) w40512 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40448 : check 8684 w40448 (suffixCode 40448) = true := join 64 8620 _ _ _ p40448 c40512
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40384 : segment 64 w40384 (suffixCode 40384) w40448 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40384 : check 8748 w40384 (suffixCode 40384) = true := join 64 8684 _ _ _ p40384 c40448
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40320 : segment 64 w40320 (suffixCode 40320) w40384 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40320 : check 8812 w40320 (suffixCode 40320) = true := join 64 8748 _ _ _ p40320 c40384
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40256 : segment 64 w40256 (suffixCode 40256) w40320 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40256 : check 8876 w40256 (suffixCode 40256) = true := join 64 8812 _ _ _ p40256 c40320
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40192 : segment 64 w40192 (suffixCode 40192) w40256 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40192 : check 8940 w40192 (suffixCode 40192) = true := join 64 8876 _ _ _ p40192 c40256
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40128 : segment 64 w40128 (suffixCode 40128) w40192 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40128 : check 9004 w40128 (suffixCode 40128) = true := join 64 8940 _ _ _ p40128 c40192
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40064 : segment 64 w40064 (suffixCode 40064) w40128 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40064 : check 9068 w40064 (suffixCode 40064) = true := join 64 9004 _ _ _ p40064 c40128
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p40000 : segment 64 w40000 (suffixCode 40000) w40064 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c40000 : check 9132 w40000 (suffixCode 40000) = true := join 64 9068 _ _ _ p40000 c40064
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39936 : segment 64 w39936 (suffixCode 39936) w40000 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39936 : check 9196 w39936 (suffixCode 39936) = true := join 64 9132 _ _ _ p39936 c40000
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39872 : segment 64 w39872 (suffixCode 39872) w39936 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39872 : check 9260 w39872 (suffixCode 39872) = true := join 64 9196 _ _ _ p39872 c39936
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39808 : segment 64 w39808 (suffixCode 39808) w39872 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39808 : check 9324 w39808 (suffixCode 39808) = true := join 64 9260 _ _ _ p39808 c39872
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39744 : segment 64 w39744 (suffixCode 39744) w39808 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39744 : check 9388 w39744 (suffixCode 39744) = true := join 64 9324 _ _ _ p39744 c39808
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39680 : segment 64 w39680 (suffixCode 39680) w39744 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39680 : check 9452 w39680 (suffixCode 39680) = true := join 64 9388 _ _ _ p39680 c39744
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39616 : segment 64 w39616 (suffixCode 39616) w39680 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39616 : check 9516 w39616 (suffixCode 39616) = true := join 64 9452 _ _ _ p39616 c39680
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39552 : segment 64 w39552 (suffixCode 39552) w39616 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39552 : check 9580 w39552 (suffixCode 39552) = true := join 64 9516 _ _ _ p39552 c39616
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39488 : segment 64 w39488 (suffixCode 39488) w39552 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39488 : check 9644 w39488 (suffixCode 39488) = true := join 64 9580 _ _ _ p39488 c39552
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39424 : segment 64 w39424 (suffixCode 39424) w39488 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39424 : check 9708 w39424 (suffixCode 39424) = true := join 64 9644 _ _ _ p39424 c39488
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39360 : segment 64 w39360 (suffixCode 39360) w39424 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39360 : check 9772 w39360 (suffixCode 39360) = true := join 64 9708 _ _ _ p39360 c39424
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39296 : segment 64 w39296 (suffixCode 39296) w39360 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39296 : check 9836 w39296 (suffixCode 39296) = true := join 64 9772 _ _ _ p39296 c39360
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39232 : segment 64 w39232 (suffixCode 39232) w39296 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39232 : check 9900 w39232 (suffixCode 39232) = true := join 64 9836 _ _ _ p39232 c39296
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39168 : segment 64 w39168 (suffixCode 39168) w39232 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39168 : check 9964 w39168 (suffixCode 39168) = true := join 64 9900 _ _ _ p39168 c39232
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39104 : segment 64 w39104 (suffixCode 39104) w39168 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39104 : check 10028 w39104 (suffixCode 39104) = true := join 64 9964 _ _ _ p39104 c39168
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p39040 : segment 64 w39040 (suffixCode 39040) w39104 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c39040 : check 10092 w39040 (suffixCode 39040) = true := join 64 10028 _ _ _ p39040 c39104
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38976 : segment 64 w38976 (suffixCode 38976) w39040 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38976 : check 10156 w38976 (suffixCode 38976) = true := join 64 10092 _ _ _ p38976 c39040
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38912 : segment 64 w38912 (suffixCode 38912) w38976 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38912 : check 10220 w38912 (suffixCode 38912) = true := join 64 10156 _ _ _ p38912 c38976
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38848 : segment 64 w38848 (suffixCode 38848) w38912 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38848 : check 10284 w38848 (suffixCode 38848) = true := join 64 10220 _ _ _ p38848 c38912
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38784 : segment 64 w38784 (suffixCode 38784) w38848 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38784 : check 10348 w38784 (suffixCode 38784) = true := join 64 10284 _ _ _ p38784 c38848
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38720 : segment 64 w38720 (suffixCode 38720) w38784 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38720 : check 10412 w38720 (suffixCode 38720) = true := join 64 10348 _ _ _ p38720 c38784
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38656 : segment 64 w38656 (suffixCode 38656) w38720 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38656 : check 10476 w38656 (suffixCode 38656) = true := join 64 10412 _ _ _ p38656 c38720
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38592 : segment 64 w38592 (suffixCode 38592) w38656 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38592 : check 10540 w38592 (suffixCode 38592) = true := join 64 10476 _ _ _ p38592 c38656
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38528 : segment 64 w38528 (suffixCode 38528) w38592 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38528 : check 10604 w38528 (suffixCode 38528) = true := join 64 10540 _ _ _ p38528 c38592
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38464 : segment 64 w38464 (suffixCode 38464) w38528 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38464 : check 10668 w38464 (suffixCode 38464) = true := join 64 10604 _ _ _ p38464 c38528
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38400 : segment 64 w38400 (suffixCode 38400) w38464 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38400 : check 10732 w38400 (suffixCode 38400) = true := join 64 10668 _ _ _ p38400 c38464
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38336 : segment 64 w38336 (suffixCode 38336) w38400 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38336 : check 10796 w38336 (suffixCode 38336) = true := join 64 10732 _ _ _ p38336 c38400
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38272 : segment 64 w38272 (suffixCode 38272) w38336 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38272 : check 10860 w38272 (suffixCode 38272) = true := join 64 10796 _ _ _ p38272 c38336
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38208 : segment 64 w38208 (suffixCode 38208) w38272 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38208 : check 10924 w38208 (suffixCode 38208) = true := join 64 10860 _ _ _ p38208 c38272
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38144 : segment 64 w38144 (suffixCode 38144) w38208 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38144 : check 10988 w38144 (suffixCode 38144) = true := join 64 10924 _ _ _ p38144 c38208
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38080 : segment 64 w38080 (suffixCode 38080) w38144 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38080 : check 11052 w38080 (suffixCode 38080) = true := join 64 10988 _ _ _ p38080 c38144
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p38016 : segment 64 w38016 (suffixCode 38016) w38080 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c38016 : check 11116 w38016 (suffixCode 38016) = true := join 64 11052 _ _ _ p38016 c38080
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37952 : segment 64 w37952 (suffixCode 37952) w38016 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37952 : check 11180 w37952 (suffixCode 37952) = true := join 64 11116 _ _ _ p37952 c38016
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37888 : segment 64 w37888 (suffixCode 37888) w37952 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37888 : check 11244 w37888 (suffixCode 37888) = true := join 64 11180 _ _ _ p37888 c37952
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37824 : segment 64 w37824 (suffixCode 37824) w37888 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37824 : check 11308 w37824 (suffixCode 37824) = true := join 64 11244 _ _ _ p37824 c37888
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37760 : segment 64 w37760 (suffixCode 37760) w37824 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37760 : check 11372 w37760 (suffixCode 37760) = true := join 64 11308 _ _ _ p37760 c37824
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37696 : segment 64 w37696 (suffixCode 37696) w37760 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37696 : check 11436 w37696 (suffixCode 37696) = true := join 64 11372 _ _ _ p37696 c37760
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37632 : segment 64 w37632 (suffixCode 37632) w37696 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37632 : check 11500 w37632 (suffixCode 37632) = true := join 64 11436 _ _ _ p37632 c37696
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37568 : segment 64 w37568 (suffixCode 37568) w37632 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37568 : check 11564 w37568 (suffixCode 37568) = true := join 64 11500 _ _ _ p37568 c37632
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37504 : segment 64 w37504 (suffixCode 37504) w37568 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37504 : check 11628 w37504 (suffixCode 37504) = true := join 64 11564 _ _ _ p37504 c37568
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37440 : segment 64 w37440 (suffixCode 37440) w37504 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37440 : check 11692 w37440 (suffixCode 37440) = true := join 64 11628 _ _ _ p37440 c37504
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37376 : segment 64 w37376 (suffixCode 37376) w37440 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37376 : check 11756 w37376 (suffixCode 37376) = true := join 64 11692 _ _ _ p37376 c37440
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37312 : segment 64 w37312 (suffixCode 37312) w37376 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37312 : check 11820 w37312 (suffixCode 37312) = true := join 64 11756 _ _ _ p37312 c37376
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37248 : segment 64 w37248 (suffixCode 37248) w37312 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37248 : check 11884 w37248 (suffixCode 37248) = true := join 64 11820 _ _ _ p37248 c37312
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37184 : segment 64 w37184 (suffixCode 37184) w37248 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37184 : check 11948 w37184 (suffixCode 37184) = true := join 64 11884 _ _ _ p37184 c37248
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37120 : segment 64 w37120 (suffixCode 37120) w37184 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37120 : check 12012 w37120 (suffixCode 37120) = true := join 64 11948 _ _ _ p37120 c37184
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p37056 : segment 64 w37056 (suffixCode 37056) w37120 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c37056 : check 12076 w37056 (suffixCode 37056) = true := join 64 12012 _ _ _ p37056 c37120
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36992 : segment 64 w36992 (suffixCode 36992) w37056 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36992 : check 12140 w36992 (suffixCode 36992) = true := join 64 12076 _ _ _ p36992 c37056
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36928 : segment 64 w36928 (suffixCode 36928) w36992 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36928 : check 12204 w36928 (suffixCode 36928) = true := join 64 12140 _ _ _ p36928 c36992
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36864 : segment 64 w36864 (suffixCode 36864) w36928 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36864 : check 12268 w36864 (suffixCode 36864) = true := join 64 12204 _ _ _ p36864 c36928
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36800 : segment 64 w36800 (suffixCode 36800) w36864 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36800 : check 12332 w36800 (suffixCode 36800) = true := join 64 12268 _ _ _ p36800 c36864
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36736 : segment 64 w36736 (suffixCode 36736) w36800 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36736 : check 12396 w36736 (suffixCode 36736) = true := join 64 12332 _ _ _ p36736 c36800
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36672 : segment 64 w36672 (suffixCode 36672) w36736 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36672 : check 12460 w36672 (suffixCode 36672) = true := join 64 12396 _ _ _ p36672 c36736
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36608 : segment 64 w36608 (suffixCode 36608) w36672 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36608 : check 12524 w36608 (suffixCode 36608) = true := join 64 12460 _ _ _ p36608 c36672
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36544 : segment 64 w36544 (suffixCode 36544) w36608 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36544 : check 12588 w36544 (suffixCode 36544) = true := join 64 12524 _ _ _ p36544 c36608
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36480 : segment 64 w36480 (suffixCode 36480) w36544 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36480 : check 12652 w36480 (suffixCode 36480) = true := join 64 12588 _ _ _ p36480 c36544
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36416 : segment 64 w36416 (suffixCode 36416) w36480 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36416 : check 12716 w36416 (suffixCode 36416) = true := join 64 12652 _ _ _ p36416 c36480
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36352 : segment 64 w36352 (suffixCode 36352) w36416 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36352 : check 12780 w36352 (suffixCode 36352) = true := join 64 12716 _ _ _ p36352 c36416
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36288 : segment 64 w36288 (suffixCode 36288) w36352 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36288 : check 12844 w36288 (suffixCode 36288) = true := join 64 12780 _ _ _ p36288 c36352
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36224 : segment 64 w36224 (suffixCode 36224) w36288 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36224 : check 12908 w36224 (suffixCode 36224) = true := join 64 12844 _ _ _ p36224 c36288
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36160 : segment 64 w36160 (suffixCode 36160) w36224 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36160 : check 12972 w36160 (suffixCode 36160) = true := join 64 12908 _ _ _ p36160 c36224
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36096 : segment 64 w36096 (suffixCode 36096) w36160 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36096 : check 13036 w36096 (suffixCode 36096) = true := join 64 12972 _ _ _ p36096 c36160
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p36032 : segment 64 w36032 (suffixCode 36032) w36096 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c36032 : check 13100 w36032 (suffixCode 36032) = true := join 64 13036 _ _ _ p36032 c36096
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35968 : segment 64 w35968 (suffixCode 35968) w36032 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35968 : check 13164 w35968 (suffixCode 35968) = true := join 64 13100 _ _ _ p35968 c36032
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35904 : segment 64 w35904 (suffixCode 35904) w35968 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35904 : check 13228 w35904 (suffixCode 35904) = true := join 64 13164 _ _ _ p35904 c35968
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35840 : segment 64 w35840 (suffixCode 35840) w35904 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35840 : check 13292 w35840 (suffixCode 35840) = true := join 64 13228 _ _ _ p35840 c35904
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35776 : segment 64 w35776 (suffixCode 35776) w35840 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35776 : check 13356 w35776 (suffixCode 35776) = true := join 64 13292 _ _ _ p35776 c35840
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35712 : segment 64 w35712 (suffixCode 35712) w35776 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35712 : check 13420 w35712 (suffixCode 35712) = true := join 64 13356 _ _ _ p35712 c35776
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35648 : segment 64 w35648 (suffixCode 35648) w35712 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35648 : check 13484 w35648 (suffixCode 35648) = true := join 64 13420 _ _ _ p35648 c35712
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35584 : segment 64 w35584 (suffixCode 35584) w35648 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35584 : check 13548 w35584 (suffixCode 35584) = true := join 64 13484 _ _ _ p35584 c35648
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35520 : segment 64 w35520 (suffixCode 35520) w35584 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35520 : check 13612 w35520 (suffixCode 35520) = true := join 64 13548 _ _ _ p35520 c35584
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35456 : segment 64 w35456 (suffixCode 35456) w35520 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35456 : check 13676 w35456 (suffixCode 35456) = true := join 64 13612 _ _ _ p35456 c35520
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35392 : segment 64 w35392 (suffixCode 35392) w35456 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35392 : check 13740 w35392 (suffixCode 35392) = true := join 64 13676 _ _ _ p35392 c35456
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35328 : segment 64 w35328 (suffixCode 35328) w35392 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35328 : check 13804 w35328 (suffixCode 35328) = true := join 64 13740 _ _ _ p35328 c35392
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35264 : segment 64 w35264 (suffixCode 35264) w35328 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35264 : check 13868 w35264 (suffixCode 35264) = true := join 64 13804 _ _ _ p35264 c35328
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35200 : segment 64 w35200 (suffixCode 35200) w35264 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35200 : check 13932 w35200 (suffixCode 35200) = true := join 64 13868 _ _ _ p35200 c35264
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35136 : segment 64 w35136 (suffixCode 35136) w35200 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35136 : check 13996 w35136 (suffixCode 35136) = true := join 64 13932 _ _ _ p35136 c35200
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35072 : segment 64 w35072 (suffixCode 35072) w35136 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35072 : check 14060 w35072 (suffixCode 35072) = true := join 64 13996 _ _ _ p35072 c35136
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p35008 : segment 64 w35008 (suffixCode 35008) w35072 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c35008 : check 14124 w35008 (suffixCode 35008) = true := join 64 14060 _ _ _ p35008 c35072
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34944 : segment 64 w34944 (suffixCode 34944) w35008 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34944 : check 14188 w34944 (suffixCode 34944) = true := join 64 14124 _ _ _ p34944 c35008
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34880 : segment 64 w34880 (suffixCode 34880) w34944 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34880 : check 14252 w34880 (suffixCode 34880) = true := join 64 14188 _ _ _ p34880 c34944
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34816 : segment 64 w34816 (suffixCode 34816) w34880 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34816 : check 14316 w34816 (suffixCode 34816) = true := join 64 14252 _ _ _ p34816 c34880
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34752 : segment 64 w34752 (suffixCode 34752) w34816 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34752 : check 14380 w34752 (suffixCode 34752) = true := join 64 14316 _ _ _ p34752 c34816
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34688 : segment 64 w34688 (suffixCode 34688) w34752 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34688 : check 14444 w34688 (suffixCode 34688) = true := join 64 14380 _ _ _ p34688 c34752
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34624 : segment 64 w34624 (suffixCode 34624) w34688 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34624 : check 14508 w34624 (suffixCode 34624) = true := join 64 14444 _ _ _ p34624 c34688
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34560 : segment 64 w34560 (suffixCode 34560) w34624 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34560 : check 14572 w34560 (suffixCode 34560) = true := join 64 14508 _ _ _ p34560 c34624
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34496 : segment 64 w34496 (suffixCode 34496) w34560 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34496 : check 14636 w34496 (suffixCode 34496) = true := join 64 14572 _ _ _ p34496 c34560
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34432 : segment 64 w34432 (suffixCode 34432) w34496 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34432 : check 14700 w34432 (suffixCode 34432) = true := join 64 14636 _ _ _ p34432 c34496
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34368 : segment 64 w34368 (suffixCode 34368) w34432 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34368 : check 14764 w34368 (suffixCode 34368) = true := join 64 14700 _ _ _ p34368 c34432
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34304 : segment 64 w34304 (suffixCode 34304) w34368 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34304 : check 14828 w34304 (suffixCode 34304) = true := join 64 14764 _ _ _ p34304 c34368
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34240 : segment 64 w34240 (suffixCode 34240) w34304 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34240 : check 14892 w34240 (suffixCode 34240) = true := join 64 14828 _ _ _ p34240 c34304
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34176 : segment 64 w34176 (suffixCode 34176) w34240 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34176 : check 14956 w34176 (suffixCode 34176) = true := join 64 14892 _ _ _ p34176 c34240
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34112 : segment 64 w34112 (suffixCode 34112) w34176 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34112 : check 15020 w34112 (suffixCode 34112) = true := join 64 14956 _ _ _ p34112 c34176
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p34048 : segment 64 w34048 (suffixCode 34048) w34112 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c34048 : check 15084 w34048 (suffixCode 34048) = true := join 64 15020 _ _ _ p34048 c34112
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33984 : segment 64 w33984 (suffixCode 33984) w34048 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33984 : check 15148 w33984 (suffixCode 33984) = true := join 64 15084 _ _ _ p33984 c34048
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33920 : segment 64 w33920 (suffixCode 33920) w33984 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33920 : check 15212 w33920 (suffixCode 33920) = true := join 64 15148 _ _ _ p33920 c33984
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33856 : segment 64 w33856 (suffixCode 33856) w33920 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33856 : check 15276 w33856 (suffixCode 33856) = true := join 64 15212 _ _ _ p33856 c33920
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33792 : segment 64 w33792 (suffixCode 33792) w33856 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33792 : check 15340 w33792 (suffixCode 33792) = true := join 64 15276 _ _ _ p33792 c33856
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33728 : segment 64 w33728 (suffixCode 33728) w33792 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33728 : check 15404 w33728 (suffixCode 33728) = true := join 64 15340 _ _ _ p33728 c33792
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33664 : segment 64 w33664 (suffixCode 33664) w33728 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33664 : check 15468 w33664 (suffixCode 33664) = true := join 64 15404 _ _ _ p33664 c33728
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33600 : segment 64 w33600 (suffixCode 33600) w33664 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33600 : check 15532 w33600 (suffixCode 33600) = true := join 64 15468 _ _ _ p33600 c33664
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33536 : segment 64 w33536 (suffixCode 33536) w33600 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33536 : check 15596 w33536 (suffixCode 33536) = true := join 64 15532 _ _ _ p33536 c33600
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33472 : segment 64 w33472 (suffixCode 33472) w33536 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33472 : check 15660 w33472 (suffixCode 33472) = true := join 64 15596 _ _ _ p33472 c33536
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33408 : segment 64 w33408 (suffixCode 33408) w33472 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33408 : check 15724 w33408 (suffixCode 33408) = true := join 64 15660 _ _ _ p33408 c33472
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33344 : segment 64 w33344 (suffixCode 33344) w33408 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33344 : check 15788 w33344 (suffixCode 33344) = true := join 64 15724 _ _ _ p33344 c33408
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33280 : segment 64 w33280 (suffixCode 33280) w33344 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33280 : check 15852 w33280 (suffixCode 33280) = true := join 64 15788 _ _ _ p33280 c33344
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33216 : segment 64 w33216 (suffixCode 33216) w33280 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33216 : check 15916 w33216 (suffixCode 33216) = true := join 64 15852 _ _ _ p33216 c33280
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33152 : segment 64 w33152 (suffixCode 33152) w33216 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33152 : check 15980 w33152 (suffixCode 33152) = true := join 64 15916 _ _ _ p33152 c33216
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33088 : segment 64 w33088 (suffixCode 33088) w33152 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33088 : check 16044 w33088 (suffixCode 33088) = true := join 64 15980 _ _ _ p33088 c33152
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p33024 : segment 64 w33024 (suffixCode 33024) w33088 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c33024 : check 16108 w33024 (suffixCode 33024) = true := join 64 16044 _ _ _ p33024 c33088
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32960 : segment 64 w32960 (suffixCode 32960) w33024 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32960 : check 16172 w32960 (suffixCode 32960) = true := join 64 16108 _ _ _ p32960 c33024
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32896 : segment 64 w32896 (suffixCode 32896) w32960 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32896 : check 16236 w32896 (suffixCode 32896) = true := join 64 16172 _ _ _ p32896 c32960
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32832 : segment 64 w32832 (suffixCode 32832) w32896 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32832 : check 16300 w32832 (suffixCode 32832) = true := join 64 16236 _ _ _ p32832 c32896
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32768 : segment 64 w32768 (suffixCode 32768) w32832 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32768 : check 16364 w32768 (suffixCode 32768) = true := join 64 16300 _ _ _ p32768 c32832
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32704 : segment 64 w32704 (suffixCode 32704) w32768 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32704 : check 16428 w32704 (suffixCode 32704) = true := join 64 16364 _ _ _ p32704 c32768
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32640 : segment 64 w32640 (suffixCode 32640) w32704 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32640 : check 16492 w32640 (suffixCode 32640) = true := join 64 16428 _ _ _ p32640 c32704
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32576 : segment 64 w32576 (suffixCode 32576) w32640 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32576 : check 16556 w32576 (suffixCode 32576) = true := join 64 16492 _ _ _ p32576 c32640
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32512 : segment 64 w32512 (suffixCode 32512) w32576 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32512 : check 16620 w32512 (suffixCode 32512) = true := join 64 16556 _ _ _ p32512 c32576
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32448 : segment 64 w32448 (suffixCode 32448) w32512 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32448 : check 16684 w32448 (suffixCode 32448) = true := join 64 16620 _ _ _ p32448 c32512
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32384 : segment 64 w32384 (suffixCode 32384) w32448 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32384 : check 16748 w32384 (suffixCode 32384) = true := join 64 16684 _ _ _ p32384 c32448
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32320 : segment 64 w32320 (suffixCode 32320) w32384 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32320 : check 16812 w32320 (suffixCode 32320) = true := join 64 16748 _ _ _ p32320 c32384
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32256 : segment 64 w32256 (suffixCode 32256) w32320 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32256 : check 16876 w32256 (suffixCode 32256) = true := join 64 16812 _ _ _ p32256 c32320
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32192 : segment 64 w32192 (suffixCode 32192) w32256 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32192 : check 16940 w32192 (suffixCode 32192) = true := join 64 16876 _ _ _ p32192 c32256
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32128 : segment 64 w32128 (suffixCode 32128) w32192 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32128 : check 17004 w32128 (suffixCode 32128) = true := join 64 16940 _ _ _ p32128 c32192
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32064 : segment 64 w32064 (suffixCode 32064) w32128 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32064 : check 17068 w32064 (suffixCode 32064) = true := join 64 17004 _ _ _ p32064 c32128
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p32000 : segment 64 w32000 (suffixCode 32000) w32064 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c32000 : check 17132 w32000 (suffixCode 32000) = true := join 64 17068 _ _ _ p32000 c32064
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31936 : segment 64 w31936 (suffixCode 31936) w32000 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31936 : check 17196 w31936 (suffixCode 31936) = true := join 64 17132 _ _ _ p31936 c32000
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31872 : segment 64 w31872 (suffixCode 31872) w31936 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31872 : check 17260 w31872 (suffixCode 31872) = true := join 64 17196 _ _ _ p31872 c31936
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31808 : segment 64 w31808 (suffixCode 31808) w31872 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31808 : check 17324 w31808 (suffixCode 31808) = true := join 64 17260 _ _ _ p31808 c31872
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31744 : segment 64 w31744 (suffixCode 31744) w31808 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31744 : check 17388 w31744 (suffixCode 31744) = true := join 64 17324 _ _ _ p31744 c31808
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31680 : segment 64 w31680 (suffixCode 31680) w31744 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31680 : check 17452 w31680 (suffixCode 31680) = true := join 64 17388 _ _ _ p31680 c31744
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31616 : segment 64 w31616 (suffixCode 31616) w31680 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31616 : check 17516 w31616 (suffixCode 31616) = true := join 64 17452 _ _ _ p31616 c31680
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31552 : segment 64 w31552 (suffixCode 31552) w31616 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31552 : check 17580 w31552 (suffixCode 31552) = true := join 64 17516 _ _ _ p31552 c31616
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31488 : segment 64 w31488 (suffixCode 31488) w31552 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31488 : check 17644 w31488 (suffixCode 31488) = true := join 64 17580 _ _ _ p31488 c31552
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31424 : segment 64 w31424 (suffixCode 31424) w31488 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31424 : check 17708 w31424 (suffixCode 31424) = true := join 64 17644 _ _ _ p31424 c31488
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31360 : segment 64 w31360 (suffixCode 31360) w31424 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31360 : check 17772 w31360 (suffixCode 31360) = true := join 64 17708 _ _ _ p31360 c31424
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31296 : segment 64 w31296 (suffixCode 31296) w31360 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31296 : check 17836 w31296 (suffixCode 31296) = true := join 64 17772 _ _ _ p31296 c31360
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31232 : segment 64 w31232 (suffixCode 31232) w31296 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31232 : check 17900 w31232 (suffixCode 31232) = true := join 64 17836 _ _ _ p31232 c31296
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31168 : segment 64 w31168 (suffixCode 31168) w31232 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31168 : check 17964 w31168 (suffixCode 31168) = true := join 64 17900 _ _ _ p31168 c31232
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31104 : segment 64 w31104 (suffixCode 31104) w31168 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31104 : check 18028 w31104 (suffixCode 31104) = true := join 64 17964 _ _ _ p31104 c31168
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p31040 : segment 64 w31040 (suffixCode 31040) w31104 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c31040 : check 18092 w31040 (suffixCode 31040) = true := join 64 18028 _ _ _ p31040 c31104
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30976 : segment 64 w30976 (suffixCode 30976) w31040 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30976 : check 18156 w30976 (suffixCode 30976) = true := join 64 18092 _ _ _ p30976 c31040
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30912 : segment 64 w30912 (suffixCode 30912) w30976 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30912 : check 18220 w30912 (suffixCode 30912) = true := join 64 18156 _ _ _ p30912 c30976
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30848 : segment 64 w30848 (suffixCode 30848) w30912 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30848 : check 18284 w30848 (suffixCode 30848) = true := join 64 18220 _ _ _ p30848 c30912
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30784 : segment 64 w30784 (suffixCode 30784) w30848 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30784 : check 18348 w30784 (suffixCode 30784) = true := join 64 18284 _ _ _ p30784 c30848
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30720 : segment 64 w30720 (suffixCode 30720) w30784 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30720 : check 18412 w30720 (suffixCode 30720) = true := join 64 18348 _ _ _ p30720 c30784
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30656 : segment 64 w30656 (suffixCode 30656) w30720 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30656 : check 18476 w30656 (suffixCode 30656) = true := join 64 18412 _ _ _ p30656 c30720
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30592 : segment 64 w30592 (suffixCode 30592) w30656 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30592 : check 18540 w30592 (suffixCode 30592) = true := join 64 18476 _ _ _ p30592 c30656
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30528 : segment 64 w30528 (suffixCode 30528) w30592 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30528 : check 18604 w30528 (suffixCode 30528) = true := join 64 18540 _ _ _ p30528 c30592
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30464 : segment 64 w30464 (suffixCode 30464) w30528 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30464 : check 18668 w30464 (suffixCode 30464) = true := join 64 18604 _ _ _ p30464 c30528
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30400 : segment 64 w30400 (suffixCode 30400) w30464 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30400 : check 18732 w30400 (suffixCode 30400) = true := join 64 18668 _ _ _ p30400 c30464
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30336 : segment 64 w30336 (suffixCode 30336) w30400 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30336 : check 18796 w30336 (suffixCode 30336) = true := join 64 18732 _ _ _ p30336 c30400
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30272 : segment 64 w30272 (suffixCode 30272) w30336 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30272 : check 18860 w30272 (suffixCode 30272) = true := join 64 18796 _ _ _ p30272 c30336
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30208 : segment 64 w30208 (suffixCode 30208) w30272 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30208 : check 18924 w30208 (suffixCode 30208) = true := join 64 18860 _ _ _ p30208 c30272
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30144 : segment 64 w30144 (suffixCode 30144) w30208 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30144 : check 18988 w30144 (suffixCode 30144) = true := join 64 18924 _ _ _ p30144 c30208
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30080 : segment 64 w30080 (suffixCode 30080) w30144 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30080 : check 19052 w30080 (suffixCode 30080) = true := join 64 18988 _ _ _ p30080 c30144
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p30016 : segment 64 w30016 (suffixCode 30016) w30080 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c30016 : check 19116 w30016 (suffixCode 30016) = true := join 64 19052 _ _ _ p30016 c30080
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29952 : segment 64 w29952 (suffixCode 29952) w30016 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29952 : check 19180 w29952 (suffixCode 29952) = true := join 64 19116 _ _ _ p29952 c30016
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29888 : segment 64 w29888 (suffixCode 29888) w29952 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29888 : check 19244 w29888 (suffixCode 29888) = true := join 64 19180 _ _ _ p29888 c29952
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29824 : segment 64 w29824 (suffixCode 29824) w29888 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29824 : check 19308 w29824 (suffixCode 29824) = true := join 64 19244 _ _ _ p29824 c29888
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29760 : segment 64 w29760 (suffixCode 29760) w29824 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29760 : check 19372 w29760 (suffixCode 29760) = true := join 64 19308 _ _ _ p29760 c29824
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29696 : segment 64 w29696 (suffixCode 29696) w29760 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29696 : check 19436 w29696 (suffixCode 29696) = true := join 64 19372 _ _ _ p29696 c29760
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29632 : segment 64 w29632 (suffixCode 29632) w29696 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29632 : check 19500 w29632 (suffixCode 29632) = true := join 64 19436 _ _ _ p29632 c29696
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29568 : segment 64 w29568 (suffixCode 29568) w29632 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29568 : check 19564 w29568 (suffixCode 29568) = true := join 64 19500 _ _ _ p29568 c29632
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29504 : segment 64 w29504 (suffixCode 29504) w29568 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29504 : check 19628 w29504 (suffixCode 29504) = true := join 64 19564 _ _ _ p29504 c29568
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29440 : segment 64 w29440 (suffixCode 29440) w29504 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29440 : check 19692 w29440 (suffixCode 29440) = true := join 64 19628 _ _ _ p29440 c29504
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29376 : segment 64 w29376 (suffixCode 29376) w29440 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29376 : check 19756 w29376 (suffixCode 29376) = true := join 64 19692 _ _ _ p29376 c29440
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29312 : segment 64 w29312 (suffixCode 29312) w29376 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29312 : check 19820 w29312 (suffixCode 29312) = true := join 64 19756 _ _ _ p29312 c29376
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29248 : segment 64 w29248 (suffixCode 29248) w29312 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29248 : check 19884 w29248 (suffixCode 29248) = true := join 64 19820 _ _ _ p29248 c29312
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29184 : segment 64 w29184 (suffixCode 29184) w29248 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29184 : check 19948 w29184 (suffixCode 29184) = true := join 64 19884 _ _ _ p29184 c29248
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29120 : segment 64 w29120 (suffixCode 29120) w29184 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29120 : check 20012 w29120 (suffixCode 29120) = true := join 64 19948 _ _ _ p29120 c29184
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p29056 : segment 64 w29056 (suffixCode 29056) w29120 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c29056 : check 20076 w29056 (suffixCode 29056) = true := join 64 20012 _ _ _ p29056 c29120
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28992 : segment 64 w28992 (suffixCode 28992) w29056 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28992 : check 20140 w28992 (suffixCode 28992) = true := join 64 20076 _ _ _ p28992 c29056
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28928 : segment 64 w28928 (suffixCode 28928) w28992 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28928 : check 20204 w28928 (suffixCode 28928) = true := join 64 20140 _ _ _ p28928 c28992
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28864 : segment 64 w28864 (suffixCode 28864) w28928 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28864 : check 20268 w28864 (suffixCode 28864) = true := join 64 20204 _ _ _ p28864 c28928
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28800 : segment 64 w28800 (suffixCode 28800) w28864 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28800 : check 20332 w28800 (suffixCode 28800) = true := join 64 20268 _ _ _ p28800 c28864
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28736 : segment 64 w28736 (suffixCode 28736) w28800 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28736 : check 20396 w28736 (suffixCode 28736) = true := join 64 20332 _ _ _ p28736 c28800
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28672 : segment 64 w28672 (suffixCode 28672) w28736 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28672 : check 20460 w28672 (suffixCode 28672) = true := join 64 20396 _ _ _ p28672 c28736
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28608 : segment 64 w28608 (suffixCode 28608) w28672 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28608 : check 20524 w28608 (suffixCode 28608) = true := join 64 20460 _ _ _ p28608 c28672
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28544 : segment 64 w28544 (suffixCode 28544) w28608 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28544 : check 20588 w28544 (suffixCode 28544) = true := join 64 20524 _ _ _ p28544 c28608
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28480 : segment 64 w28480 (suffixCode 28480) w28544 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28480 : check 20652 w28480 (suffixCode 28480) = true := join 64 20588 _ _ _ p28480 c28544
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28416 : segment 64 w28416 (suffixCode 28416) w28480 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28416 : check 20716 w28416 (suffixCode 28416) = true := join 64 20652 _ _ _ p28416 c28480
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28352 : segment 64 w28352 (suffixCode 28352) w28416 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28352 : check 20780 w28352 (suffixCode 28352) = true := join 64 20716 _ _ _ p28352 c28416
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28288 : segment 64 w28288 (suffixCode 28288) w28352 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28288 : check 20844 w28288 (suffixCode 28288) = true := join 64 20780 _ _ _ p28288 c28352
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28224 : segment 64 w28224 (suffixCode 28224) w28288 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28224 : check 20908 w28224 (suffixCode 28224) = true := join 64 20844 _ _ _ p28224 c28288
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28160 : segment 64 w28160 (suffixCode 28160) w28224 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28160 : check 20972 w28160 (suffixCode 28160) = true := join 64 20908 _ _ _ p28160 c28224
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28096 : segment 64 w28096 (suffixCode 28096) w28160 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28096 : check 21036 w28096 (suffixCode 28096) = true := join 64 20972 _ _ _ p28096 c28160
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p28032 : segment 64 w28032 (suffixCode 28032) w28096 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c28032 : check 21100 w28032 (suffixCode 28032) = true := join 64 21036 _ _ _ p28032 c28096
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27968 : segment 64 w27968 (suffixCode 27968) w28032 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27968 : check 21164 w27968 (suffixCode 27968) = true := join 64 21100 _ _ _ p27968 c28032
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27904 : segment 64 w27904 (suffixCode 27904) w27968 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27904 : check 21228 w27904 (suffixCode 27904) = true := join 64 21164 _ _ _ p27904 c27968
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27840 : segment 64 w27840 (suffixCode 27840) w27904 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27840 : check 21292 w27840 (suffixCode 27840) = true := join 64 21228 _ _ _ p27840 c27904
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27776 : segment 64 w27776 (suffixCode 27776) w27840 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27776 : check 21356 w27776 (suffixCode 27776) = true := join 64 21292 _ _ _ p27776 c27840
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27712 : segment 64 w27712 (suffixCode 27712) w27776 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27712 : check 21420 w27712 (suffixCode 27712) = true := join 64 21356 _ _ _ p27712 c27776
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27648 : segment 64 w27648 (suffixCode 27648) w27712 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27648 : check 21484 w27648 (suffixCode 27648) = true := join 64 21420 _ _ _ p27648 c27712
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27584 : segment 64 w27584 (suffixCode 27584) w27648 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27584 : check 21548 w27584 (suffixCode 27584) = true := join 64 21484 _ _ _ p27584 c27648
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27520 : segment 64 w27520 (suffixCode 27520) w27584 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27520 : check 21612 w27520 (suffixCode 27520) = true := join 64 21548 _ _ _ p27520 c27584
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27456 : segment 64 w27456 (suffixCode 27456) w27520 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27456 : check 21676 w27456 (suffixCode 27456) = true := join 64 21612 _ _ _ p27456 c27520
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27392 : segment 64 w27392 (suffixCode 27392) w27456 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27392 : check 21740 w27392 (suffixCode 27392) = true := join 64 21676 _ _ _ p27392 c27456
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27328 : segment 64 w27328 (suffixCode 27328) w27392 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27328 : check 21804 w27328 (suffixCode 27328) = true := join 64 21740 _ _ _ p27328 c27392
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27264 : segment 64 w27264 (suffixCode 27264) w27328 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27264 : check 21868 w27264 (suffixCode 27264) = true := join 64 21804 _ _ _ p27264 c27328
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27200 : segment 64 w27200 (suffixCode 27200) w27264 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27200 : check 21932 w27200 (suffixCode 27200) = true := join 64 21868 _ _ _ p27200 c27264
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27136 : segment 64 w27136 (suffixCode 27136) w27200 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27136 : check 21996 w27136 (suffixCode 27136) = true := join 64 21932 _ _ _ p27136 c27200
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27072 : segment 64 w27072 (suffixCode 27072) w27136 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27072 : check 22060 w27072 (suffixCode 27072) = true := join 64 21996 _ _ _ p27072 c27136
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p27008 : segment 64 w27008 (suffixCode 27008) w27072 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c27008 : check 22124 w27008 (suffixCode 27008) = true := join 64 22060 _ _ _ p27008 c27072
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26944 : segment 64 w26944 (suffixCode 26944) w27008 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26944 : check 22188 w26944 (suffixCode 26944) = true := join 64 22124 _ _ _ p26944 c27008
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26880 : segment 64 w26880 (suffixCode 26880) w26944 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26880 : check 22252 w26880 (suffixCode 26880) = true := join 64 22188 _ _ _ p26880 c26944
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26816 : segment 64 w26816 (suffixCode 26816) w26880 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26816 : check 22316 w26816 (suffixCode 26816) = true := join 64 22252 _ _ _ p26816 c26880
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26752 : segment 64 w26752 (suffixCode 26752) w26816 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26752 : check 22380 w26752 (suffixCode 26752) = true := join 64 22316 _ _ _ p26752 c26816
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26688 : segment 64 w26688 (suffixCode 26688) w26752 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26688 : check 22444 w26688 (suffixCode 26688) = true := join 64 22380 _ _ _ p26688 c26752
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26624 : segment 64 w26624 (suffixCode 26624) w26688 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26624 : check 22508 w26624 (suffixCode 26624) = true := join 64 22444 _ _ _ p26624 c26688
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26560 : segment 64 w26560 (suffixCode 26560) w26624 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26560 : check 22572 w26560 (suffixCode 26560) = true := join 64 22508 _ _ _ p26560 c26624
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26496 : segment 64 w26496 (suffixCode 26496) w26560 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26496 : check 22636 w26496 (suffixCode 26496) = true := join 64 22572 _ _ _ p26496 c26560
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26432 : segment 64 w26432 (suffixCode 26432) w26496 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26432 : check 22700 w26432 (suffixCode 26432) = true := join 64 22636 _ _ _ p26432 c26496
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26368 : segment 64 w26368 (suffixCode 26368) w26432 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26368 : check 22764 w26368 (suffixCode 26368) = true := join 64 22700 _ _ _ p26368 c26432
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26304 : segment 64 w26304 (suffixCode 26304) w26368 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26304 : check 22828 w26304 (suffixCode 26304) = true := join 64 22764 _ _ _ p26304 c26368
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26240 : segment 64 w26240 (suffixCode 26240) w26304 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26240 : check 22892 w26240 (suffixCode 26240) = true := join 64 22828 _ _ _ p26240 c26304
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26176 : segment 64 w26176 (suffixCode 26176) w26240 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26176 : check 22956 w26176 (suffixCode 26176) = true := join 64 22892 _ _ _ p26176 c26240
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26112 : segment 64 w26112 (suffixCode 26112) w26176 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26112 : check 23020 w26112 (suffixCode 26112) = true := join 64 22956 _ _ _ p26112 c26176
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p26048 : segment 64 w26048 (suffixCode 26048) w26112 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c26048 : check 23084 w26048 (suffixCode 26048) = true := join 64 23020 _ _ _ p26048 c26112
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25984 : segment 64 w25984 (suffixCode 25984) w26048 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25984 : check 23148 w25984 (suffixCode 25984) = true := join 64 23084 _ _ _ p25984 c26048
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25920 : segment 64 w25920 (suffixCode 25920) w25984 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25920 : check 23212 w25920 (suffixCode 25920) = true := join 64 23148 _ _ _ p25920 c25984
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25856 : segment 64 w25856 (suffixCode 25856) w25920 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25856 : check 23276 w25856 (suffixCode 25856) = true := join 64 23212 _ _ _ p25856 c25920
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25792 : segment 64 w25792 (suffixCode 25792) w25856 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25792 : check 23340 w25792 (suffixCode 25792) = true := join 64 23276 _ _ _ p25792 c25856
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25728 : segment 64 w25728 (suffixCode 25728) w25792 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25728 : check 23404 w25728 (suffixCode 25728) = true := join 64 23340 _ _ _ p25728 c25792
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25664 : segment 64 w25664 (suffixCode 25664) w25728 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25664 : check 23468 w25664 (suffixCode 25664) = true := join 64 23404 _ _ _ p25664 c25728
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25600 : segment 64 w25600 (suffixCode 25600) w25664 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25600 : check 23532 w25600 (suffixCode 25600) = true := join 64 23468 _ _ _ p25600 c25664
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25536 : segment 64 w25536 (suffixCode 25536) w25600 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25536 : check 23596 w25536 (suffixCode 25536) = true := join 64 23532 _ _ _ p25536 c25600
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25472 : segment 64 w25472 (suffixCode 25472) w25536 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25472 : check 23660 w25472 (suffixCode 25472) = true := join 64 23596 _ _ _ p25472 c25536
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25408 : segment 64 w25408 (suffixCode 25408) w25472 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25408 : check 23724 w25408 (suffixCode 25408) = true := join 64 23660 _ _ _ p25408 c25472
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25344 : segment 64 w25344 (suffixCode 25344) w25408 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25344 : check 23788 w25344 (suffixCode 25344) = true := join 64 23724 _ _ _ p25344 c25408
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25280 : segment 64 w25280 (suffixCode 25280) w25344 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25280 : check 23852 w25280 (suffixCode 25280) = true := join 64 23788 _ _ _ p25280 c25344
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25216 : segment 64 w25216 (suffixCode 25216) w25280 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25216 : check 23916 w25216 (suffixCode 25216) = true := join 64 23852 _ _ _ p25216 c25280
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25152 : segment 64 w25152 (suffixCode 25152) w25216 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25152 : check 23980 w25152 (suffixCode 25152) = true := join 64 23916 _ _ _ p25152 c25216
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25088 : segment 64 w25088 (suffixCode 25088) w25152 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25088 : check 24044 w25088 (suffixCode 25088) = true := join 64 23980 _ _ _ p25088 c25152
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p25024 : segment 64 w25024 (suffixCode 25024) w25088 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c25024 : check 24108 w25024 (suffixCode 25024) = true := join 64 24044 _ _ _ p25024 c25088
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24960 : segment 64 w24960 (suffixCode 24960) w25024 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24960 : check 24172 w24960 (suffixCode 24960) = true := join 64 24108 _ _ _ p24960 c25024
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24896 : segment 64 w24896 (suffixCode 24896) w24960 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24896 : check 24236 w24896 (suffixCode 24896) = true := join 64 24172 _ _ _ p24896 c24960
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24832 : segment 64 w24832 (suffixCode 24832) w24896 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24832 : check 24300 w24832 (suffixCode 24832) = true := join 64 24236 _ _ _ p24832 c24896
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24768 : segment 64 w24768 (suffixCode 24768) w24832 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24768 : check 24364 w24768 (suffixCode 24768) = true := join 64 24300 _ _ _ p24768 c24832
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24704 : segment 64 w24704 (suffixCode 24704) w24768 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24704 : check 24428 w24704 (suffixCode 24704) = true := join 64 24364 _ _ _ p24704 c24768
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24640 : segment 64 w24640 (suffixCode 24640) w24704 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24640 : check 24492 w24640 (suffixCode 24640) = true := join 64 24428 _ _ _ p24640 c24704
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24576 : segment 64 w24576 (suffixCode 24576) w24640 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24576 : check 24556 w24576 (suffixCode 24576) = true := join 64 24492 _ _ _ p24576 c24640
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24512 : segment 64 w24512 (suffixCode 24512) w24576 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24512 : check 24620 w24512 (suffixCode 24512) = true := join 64 24556 _ _ _ p24512 c24576
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24448 : segment 64 w24448 (suffixCode 24448) w24512 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24448 : check 24684 w24448 (suffixCode 24448) = true := join 64 24620 _ _ _ p24448 c24512
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24384 : segment 64 w24384 (suffixCode 24384) w24448 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24384 : check 24748 w24384 (suffixCode 24384) = true := join 64 24684 _ _ _ p24384 c24448
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24320 : segment 64 w24320 (suffixCode 24320) w24384 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24320 : check 24812 w24320 (suffixCode 24320) = true := join 64 24748 _ _ _ p24320 c24384
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24256 : segment 64 w24256 (suffixCode 24256) w24320 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24256 : check 24876 w24256 (suffixCode 24256) = true := join 64 24812 _ _ _ p24256 c24320
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24192 : segment 64 w24192 (suffixCode 24192) w24256 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24192 : check 24940 w24192 (suffixCode 24192) = true := join 64 24876 _ _ _ p24192 c24256
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24128 : segment 64 w24128 (suffixCode 24128) w24192 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24128 : check 25004 w24128 (suffixCode 24128) = true := join 64 24940 _ _ _ p24128 c24192
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24064 : segment 64 w24064 (suffixCode 24064) w24128 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24064 : check 25068 w24064 (suffixCode 24064) = true := join 64 25004 _ _ _ p24064 c24128
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p24000 : segment 64 w24000 (suffixCode 24000) w24064 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c24000 : check 25132 w24000 (suffixCode 24000) = true := join 64 25068 _ _ _ p24000 c24064
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23936 : segment 64 w23936 (suffixCode 23936) w24000 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23936 : check 25196 w23936 (suffixCode 23936) = true := join 64 25132 _ _ _ p23936 c24000
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23872 : segment 64 w23872 (suffixCode 23872) w23936 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23872 : check 25260 w23872 (suffixCode 23872) = true := join 64 25196 _ _ _ p23872 c23936
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23808 : segment 64 w23808 (suffixCode 23808) w23872 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23808 : check 25324 w23808 (suffixCode 23808) = true := join 64 25260 _ _ _ p23808 c23872
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23744 : segment 64 w23744 (suffixCode 23744) w23808 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23744 : check 25388 w23744 (suffixCode 23744) = true := join 64 25324 _ _ _ p23744 c23808
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23680 : segment 64 w23680 (suffixCode 23680) w23744 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23680 : check 25452 w23680 (suffixCode 23680) = true := join 64 25388 _ _ _ p23680 c23744
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23616 : segment 64 w23616 (suffixCode 23616) w23680 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23616 : check 25516 w23616 (suffixCode 23616) = true := join 64 25452 _ _ _ p23616 c23680
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23552 : segment 64 w23552 (suffixCode 23552) w23616 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23552 : check 25580 w23552 (suffixCode 23552) = true := join 64 25516 _ _ _ p23552 c23616
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23488 : segment 64 w23488 (suffixCode 23488) w23552 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23488 : check 25644 w23488 (suffixCode 23488) = true := join 64 25580 _ _ _ p23488 c23552
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23424 : segment 64 w23424 (suffixCode 23424) w23488 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23424 : check 25708 w23424 (suffixCode 23424) = true := join 64 25644 _ _ _ p23424 c23488
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23360 : segment 64 w23360 (suffixCode 23360) w23424 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23360 : check 25772 w23360 (suffixCode 23360) = true := join 64 25708 _ _ _ p23360 c23424
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23296 : segment 64 w23296 (suffixCode 23296) w23360 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23296 : check 25836 w23296 (suffixCode 23296) = true := join 64 25772 _ _ _ p23296 c23360
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23232 : segment 64 w23232 (suffixCode 23232) w23296 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23232 : check 25900 w23232 (suffixCode 23232) = true := join 64 25836 _ _ _ p23232 c23296
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23168 : segment 64 w23168 (suffixCode 23168) w23232 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23168 : check 25964 w23168 (suffixCode 23168) = true := join 64 25900 _ _ _ p23168 c23232
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23104 : segment 64 w23104 (suffixCode 23104) w23168 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23104 : check 26028 w23104 (suffixCode 23104) = true := join 64 25964 _ _ _ p23104 c23168
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p23040 : segment 64 w23040 (suffixCode 23040) w23104 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c23040 : check 26092 w23040 (suffixCode 23040) = true := join 64 26028 _ _ _ p23040 c23104
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22976 : segment 64 w22976 (suffixCode 22976) w23040 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22976 : check 26156 w22976 (suffixCode 22976) = true := join 64 26092 _ _ _ p22976 c23040
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22912 : segment 64 w22912 (suffixCode 22912) w22976 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22912 : check 26220 w22912 (suffixCode 22912) = true := join 64 26156 _ _ _ p22912 c22976
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22848 : segment 64 w22848 (suffixCode 22848) w22912 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22848 : check 26284 w22848 (suffixCode 22848) = true := join 64 26220 _ _ _ p22848 c22912
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22784 : segment 64 w22784 (suffixCode 22784) w22848 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22784 : check 26348 w22784 (suffixCode 22784) = true := join 64 26284 _ _ _ p22784 c22848
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22720 : segment 64 w22720 (suffixCode 22720) w22784 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22720 : check 26412 w22720 (suffixCode 22720) = true := join 64 26348 _ _ _ p22720 c22784
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22656 : segment 64 w22656 (suffixCode 22656) w22720 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22656 : check 26476 w22656 (suffixCode 22656) = true := join 64 26412 _ _ _ p22656 c22720
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22592 : segment 64 w22592 (suffixCode 22592) w22656 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22592 : check 26540 w22592 (suffixCode 22592) = true := join 64 26476 _ _ _ p22592 c22656
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22528 : segment 64 w22528 (suffixCode 22528) w22592 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22528 : check 26604 w22528 (suffixCode 22528) = true := join 64 26540 _ _ _ p22528 c22592
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22464 : segment 64 w22464 (suffixCode 22464) w22528 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22464 : check 26668 w22464 (suffixCode 22464) = true := join 64 26604 _ _ _ p22464 c22528
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22400 : segment 64 w22400 (suffixCode 22400) w22464 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22400 : check 26732 w22400 (suffixCode 22400) = true := join 64 26668 _ _ _ p22400 c22464
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22336 : segment 64 w22336 (suffixCode 22336) w22400 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22336 : check 26796 w22336 (suffixCode 22336) = true := join 64 26732 _ _ _ p22336 c22400
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22272 : segment 64 w22272 (suffixCode 22272) w22336 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22272 : check 26860 w22272 (suffixCode 22272) = true := join 64 26796 _ _ _ p22272 c22336
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22208 : segment 64 w22208 (suffixCode 22208) w22272 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22208 : check 26924 w22208 (suffixCode 22208) = true := join 64 26860 _ _ _ p22208 c22272
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22144 : segment 64 w22144 (suffixCode 22144) w22208 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22144 : check 26988 w22144 (suffixCode 22144) = true := join 64 26924 _ _ _ p22144 c22208
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22080 : segment 64 w22080 (suffixCode 22080) w22144 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22080 : check 27052 w22080 (suffixCode 22080) = true := join 64 26988 _ _ _ p22080 c22144
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p22016 : segment 64 w22016 (suffixCode 22016) w22080 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c22016 : check 27116 w22016 (suffixCode 22016) = true := join 64 27052 _ _ _ p22016 c22080
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21952 : segment 64 w21952 (suffixCode 21952) w22016 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21952 : check 27180 w21952 (suffixCode 21952) = true := join 64 27116 _ _ _ p21952 c22016
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21888 : segment 64 w21888 (suffixCode 21888) w21952 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21888 : check 27244 w21888 (suffixCode 21888) = true := join 64 27180 _ _ _ p21888 c21952
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21824 : segment 64 w21824 (suffixCode 21824) w21888 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21824 : check 27308 w21824 (suffixCode 21824) = true := join 64 27244 _ _ _ p21824 c21888
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21760 : segment 64 w21760 (suffixCode 21760) w21824 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21760 : check 27372 w21760 (suffixCode 21760) = true := join 64 27308 _ _ _ p21760 c21824
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21696 : segment 64 w21696 (suffixCode 21696) w21760 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21696 : check 27436 w21696 (suffixCode 21696) = true := join 64 27372 _ _ _ p21696 c21760
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21632 : segment 64 w21632 (suffixCode 21632) w21696 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21632 : check 27500 w21632 (suffixCode 21632) = true := join 64 27436 _ _ _ p21632 c21696
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21568 : segment 64 w21568 (suffixCode 21568) w21632 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21568 : check 27564 w21568 (suffixCode 21568) = true := join 64 27500 _ _ _ p21568 c21632
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21504 : segment 64 w21504 (suffixCode 21504) w21568 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21504 : check 27628 w21504 (suffixCode 21504) = true := join 64 27564 _ _ _ p21504 c21568
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21440 : segment 64 w21440 (suffixCode 21440) w21504 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21440 : check 27692 w21440 (suffixCode 21440) = true := join 64 27628 _ _ _ p21440 c21504
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21376 : segment 64 w21376 (suffixCode 21376) w21440 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21376 : check 27756 w21376 (suffixCode 21376) = true := join 64 27692 _ _ _ p21376 c21440
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21312 : segment 64 w21312 (suffixCode 21312) w21376 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21312 : check 27820 w21312 (suffixCode 21312) = true := join 64 27756 _ _ _ p21312 c21376
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21248 : segment 64 w21248 (suffixCode 21248) w21312 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21248 : check 27884 w21248 (suffixCode 21248) = true := join 64 27820 _ _ _ p21248 c21312
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21184 : segment 64 w21184 (suffixCode 21184) w21248 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21184 : check 27948 w21184 (suffixCode 21184) = true := join 64 27884 _ _ _ p21184 c21248
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21120 : segment 64 w21120 (suffixCode 21120) w21184 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21120 : check 28012 w21120 (suffixCode 21120) = true := join 64 27948 _ _ _ p21120 c21184
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p21056 : segment 64 w21056 (suffixCode 21056) w21120 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c21056 : check 28076 w21056 (suffixCode 21056) = true := join 64 28012 _ _ _ p21056 c21120
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20992 : segment 64 w20992 (suffixCode 20992) w21056 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20992 : check 28140 w20992 (suffixCode 20992) = true := join 64 28076 _ _ _ p20992 c21056
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20928 : segment 64 w20928 (suffixCode 20928) w20992 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20928 : check 28204 w20928 (suffixCode 20928) = true := join 64 28140 _ _ _ p20928 c20992
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20864 : segment 64 w20864 (suffixCode 20864) w20928 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20864 : check 28268 w20864 (suffixCode 20864) = true := join 64 28204 _ _ _ p20864 c20928
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20800 : segment 64 w20800 (suffixCode 20800) w20864 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20800 : check 28332 w20800 (suffixCode 20800) = true := join 64 28268 _ _ _ p20800 c20864
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20736 : segment 64 w20736 (suffixCode 20736) w20800 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20736 : check 28396 w20736 (suffixCode 20736) = true := join 64 28332 _ _ _ p20736 c20800
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20672 : segment 64 w20672 (suffixCode 20672) w20736 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20672 : check 28460 w20672 (suffixCode 20672) = true := join 64 28396 _ _ _ p20672 c20736
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20608 : segment 64 w20608 (suffixCode 20608) w20672 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20608 : check 28524 w20608 (suffixCode 20608) = true := join 64 28460 _ _ _ p20608 c20672
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20544 : segment 64 w20544 (suffixCode 20544) w20608 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20544 : check 28588 w20544 (suffixCode 20544) = true := join 64 28524 _ _ _ p20544 c20608
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20480 : segment 64 w20480 (suffixCode 20480) w20544 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20480 : check 28652 w20480 (suffixCode 20480) = true := join 64 28588 _ _ _ p20480 c20544
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20416 : segment 64 w20416 (suffixCode 20416) w20480 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20416 : check 28716 w20416 (suffixCode 20416) = true := join 64 28652 _ _ _ p20416 c20480
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20352 : segment 64 w20352 (suffixCode 20352) w20416 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20352 : check 28780 w20352 (suffixCode 20352) = true := join 64 28716 _ _ _ p20352 c20416
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20288 : segment 64 w20288 (suffixCode 20288) w20352 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20288 : check 28844 w20288 (suffixCode 20288) = true := join 64 28780 _ _ _ p20288 c20352
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20224 : segment 64 w20224 (suffixCode 20224) w20288 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20224 : check 28908 w20224 (suffixCode 20224) = true := join 64 28844 _ _ _ p20224 c20288
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20160 : segment 64 w20160 (suffixCode 20160) w20224 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20160 : check 28972 w20160 (suffixCode 20160) = true := join 64 28908 _ _ _ p20160 c20224
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20096 : segment 64 w20096 (suffixCode 20096) w20160 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20096 : check 29036 w20096 (suffixCode 20096) = true := join 64 28972 _ _ _ p20096 c20160
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p20032 : segment 64 w20032 (suffixCode 20032) w20096 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c20032 : check 29100 w20032 (suffixCode 20032) = true := join 64 29036 _ _ _ p20032 c20096
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19968 : segment 64 w19968 (suffixCode 19968) w20032 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19968 : check 29164 w19968 (suffixCode 19968) = true := join 64 29100 _ _ _ p19968 c20032
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19904 : segment 64 w19904 (suffixCode 19904) w19968 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19904 : check 29228 w19904 (suffixCode 19904) = true := join 64 29164 _ _ _ p19904 c19968
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19840 : segment 64 w19840 (suffixCode 19840) w19904 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19840 : check 29292 w19840 (suffixCode 19840) = true := join 64 29228 _ _ _ p19840 c19904
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19776 : segment 64 w19776 (suffixCode 19776) w19840 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19776 : check 29356 w19776 (suffixCode 19776) = true := join 64 29292 _ _ _ p19776 c19840
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19712 : segment 64 w19712 (suffixCode 19712) w19776 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19712 : check 29420 w19712 (suffixCode 19712) = true := join 64 29356 _ _ _ p19712 c19776
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19648 : segment 64 w19648 (suffixCode 19648) w19712 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19648 : check 29484 w19648 (suffixCode 19648) = true := join 64 29420 _ _ _ p19648 c19712
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19584 : segment 64 w19584 (suffixCode 19584) w19648 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19584 : check 29548 w19584 (suffixCode 19584) = true := join 64 29484 _ _ _ p19584 c19648
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19520 : segment 64 w19520 (suffixCode 19520) w19584 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19520 : check 29612 w19520 (suffixCode 19520) = true := join 64 29548 _ _ _ p19520 c19584
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19456 : segment 64 w19456 (suffixCode 19456) w19520 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19456 : check 29676 w19456 (suffixCode 19456) = true := join 64 29612 _ _ _ p19456 c19520
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19392 : segment 64 w19392 (suffixCode 19392) w19456 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19392 : check 29740 w19392 (suffixCode 19392) = true := join 64 29676 _ _ _ p19392 c19456
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19328 : segment 64 w19328 (suffixCode 19328) w19392 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19328 : check 29804 w19328 (suffixCode 19328) = true := join 64 29740 _ _ _ p19328 c19392
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19264 : segment 64 w19264 (suffixCode 19264) w19328 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19264 : check 29868 w19264 (suffixCode 19264) = true := join 64 29804 _ _ _ p19264 c19328
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19200 : segment 64 w19200 (suffixCode 19200) w19264 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19200 : check 29932 w19200 (suffixCode 19200) = true := join 64 29868 _ _ _ p19200 c19264
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19136 : segment 64 w19136 (suffixCode 19136) w19200 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19136 : check 29996 w19136 (suffixCode 19136) = true := join 64 29932 _ _ _ p19136 c19200
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19072 : segment 64 w19072 (suffixCode 19072) w19136 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19072 : check 30060 w19072 (suffixCode 19072) = true := join 64 29996 _ _ _ p19072 c19136
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p19008 : segment 64 w19008 (suffixCode 19008) w19072 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c19008 : check 30124 w19008 (suffixCode 19008) = true := join 64 30060 _ _ _ p19008 c19072
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18944 : segment 64 w18944 (suffixCode 18944) w19008 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18944 : check 30188 w18944 (suffixCode 18944) = true := join 64 30124 _ _ _ p18944 c19008
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18880 : segment 64 w18880 (suffixCode 18880) w18944 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18880 : check 30252 w18880 (suffixCode 18880) = true := join 64 30188 _ _ _ p18880 c18944
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18816 : segment 64 w18816 (suffixCode 18816) w18880 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18816 : check 30316 w18816 (suffixCode 18816) = true := join 64 30252 _ _ _ p18816 c18880
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18752 : segment 64 w18752 (suffixCode 18752) w18816 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18752 : check 30380 w18752 (suffixCode 18752) = true := join 64 30316 _ _ _ p18752 c18816
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18688 : segment 64 w18688 (suffixCode 18688) w18752 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18688 : check 30444 w18688 (suffixCode 18688) = true := join 64 30380 _ _ _ p18688 c18752
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18624 : segment 64 w18624 (suffixCode 18624) w18688 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18624 : check 30508 w18624 (suffixCode 18624) = true := join 64 30444 _ _ _ p18624 c18688
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18560 : segment 64 w18560 (suffixCode 18560) w18624 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18560 : check 30572 w18560 (suffixCode 18560) = true := join 64 30508 _ _ _ p18560 c18624
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18496 : segment 64 w18496 (suffixCode 18496) w18560 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18496 : check 30636 w18496 (suffixCode 18496) = true := join 64 30572 _ _ _ p18496 c18560
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18432 : segment 64 w18432 (suffixCode 18432) w18496 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18432 : check 30700 w18432 (suffixCode 18432) = true := join 64 30636 _ _ _ p18432 c18496
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18368 : segment 64 w18368 (suffixCode 18368) w18432 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18368 : check 30764 w18368 (suffixCode 18368) = true := join 64 30700 _ _ _ p18368 c18432
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18304 : segment 64 w18304 (suffixCode 18304) w18368 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18304 : check 30828 w18304 (suffixCode 18304) = true := join 64 30764 _ _ _ p18304 c18368
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18240 : segment 64 w18240 (suffixCode 18240) w18304 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18240 : check 30892 w18240 (suffixCode 18240) = true := join 64 30828 _ _ _ p18240 c18304
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18176 : segment 64 w18176 (suffixCode 18176) w18240 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18176 : check 30956 w18176 (suffixCode 18176) = true := join 64 30892 _ _ _ p18176 c18240
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18112 : segment 64 w18112 (suffixCode 18112) w18176 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18112 : check 31020 w18112 (suffixCode 18112) = true := join 64 30956 _ _ _ p18112 c18176
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p18048 : segment 64 w18048 (suffixCode 18048) w18112 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c18048 : check 31084 w18048 (suffixCode 18048) = true := join 64 31020 _ _ _ p18048 c18112
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17984 : segment 64 w17984 (suffixCode 17984) w18048 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17984 : check 31148 w17984 (suffixCode 17984) = true := join 64 31084 _ _ _ p17984 c18048
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17920 : segment 64 w17920 (suffixCode 17920) w17984 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17920 : check 31212 w17920 (suffixCode 17920) = true := join 64 31148 _ _ _ p17920 c17984
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17856 : segment 64 w17856 (suffixCode 17856) w17920 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17856 : check 31276 w17856 (suffixCode 17856) = true := join 64 31212 _ _ _ p17856 c17920
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17792 : segment 64 w17792 (suffixCode 17792) w17856 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17792 : check 31340 w17792 (suffixCode 17792) = true := join 64 31276 _ _ _ p17792 c17856
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17728 : segment 64 w17728 (suffixCode 17728) w17792 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17728 : check 31404 w17728 (suffixCode 17728) = true := join 64 31340 _ _ _ p17728 c17792
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17664 : segment 64 w17664 (suffixCode 17664) w17728 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17664 : check 31468 w17664 (suffixCode 17664) = true := join 64 31404 _ _ _ p17664 c17728
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17600 : segment 64 w17600 (suffixCode 17600) w17664 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17600 : check 31532 w17600 (suffixCode 17600) = true := join 64 31468 _ _ _ p17600 c17664
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17536 : segment 64 w17536 (suffixCode 17536) w17600 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17536 : check 31596 w17536 (suffixCode 17536) = true := join 64 31532 _ _ _ p17536 c17600
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17472 : segment 64 w17472 (suffixCode 17472) w17536 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17472 : check 31660 w17472 (suffixCode 17472) = true := join 64 31596 _ _ _ p17472 c17536
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17408 : segment 64 w17408 (suffixCode 17408) w17472 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17408 : check 31724 w17408 (suffixCode 17408) = true := join 64 31660 _ _ _ p17408 c17472
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17344 : segment 64 w17344 (suffixCode 17344) w17408 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17344 : check 31788 w17344 (suffixCode 17344) = true := join 64 31724 _ _ _ p17344 c17408
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17280 : segment 64 w17280 (suffixCode 17280) w17344 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17280 : check 31852 w17280 (suffixCode 17280) = true := join 64 31788 _ _ _ p17280 c17344
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17216 : segment 64 w17216 (suffixCode 17216) w17280 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17216 : check 31916 w17216 (suffixCode 17216) = true := join 64 31852 _ _ _ p17216 c17280
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17152 : segment 64 w17152 (suffixCode 17152) w17216 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17152 : check 31980 w17152 (suffixCode 17152) = true := join 64 31916 _ _ _ p17152 c17216
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17088 : segment 64 w17088 (suffixCode 17088) w17152 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17088 : check 32044 w17088 (suffixCode 17088) = true := join 64 31980 _ _ _ p17088 c17152
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p17024 : segment 64 w17024 (suffixCode 17024) w17088 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c17024 : check 32108 w17024 (suffixCode 17024) = true := join 64 32044 _ _ _ p17024 c17088
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16960 : segment 64 w16960 (suffixCode 16960) w17024 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16960 : check 32172 w16960 (suffixCode 16960) = true := join 64 32108 _ _ _ p16960 c17024
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16896 : segment 64 w16896 (suffixCode 16896) w16960 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16896 : check 32236 w16896 (suffixCode 16896) = true := join 64 32172 _ _ _ p16896 c16960
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16832 : segment 64 w16832 (suffixCode 16832) w16896 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16832 : check 32300 w16832 (suffixCode 16832) = true := join 64 32236 _ _ _ p16832 c16896
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16768 : segment 64 w16768 (suffixCode 16768) w16832 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16768 : check 32364 w16768 (suffixCode 16768) = true := join 64 32300 _ _ _ p16768 c16832
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16704 : segment 64 w16704 (suffixCode 16704) w16768 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16704 : check 32428 w16704 (suffixCode 16704) = true := join 64 32364 _ _ _ p16704 c16768
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16640 : segment 64 w16640 (suffixCode 16640) w16704 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16640 : check 32492 w16640 (suffixCode 16640) = true := join 64 32428 _ _ _ p16640 c16704
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16576 : segment 64 w16576 (suffixCode 16576) w16640 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16576 : check 32556 w16576 (suffixCode 16576) = true := join 64 32492 _ _ _ p16576 c16640
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16512 : segment 64 w16512 (suffixCode 16512) w16576 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16512 : check 32620 w16512 (suffixCode 16512) = true := join 64 32556 _ _ _ p16512 c16576
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16448 : segment 64 w16448 (suffixCode 16448) w16512 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16448 : check 32684 w16448 (suffixCode 16448) = true := join 64 32620 _ _ _ p16448 c16512
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16384 : segment 64 w16384 (suffixCode 16384) w16448 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16384 : check 32748 w16384 (suffixCode 16384) = true := join 64 32684 _ _ _ p16384 c16448
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16320 : segment 64 w16320 (suffixCode 16320) w16384 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16320 : check 32812 w16320 (suffixCode 16320) = true := join 64 32748 _ _ _ p16320 c16384
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16256 : segment 64 w16256 (suffixCode 16256) w16320 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16256 : check 32876 w16256 (suffixCode 16256) = true := join 64 32812 _ _ _ p16256 c16320
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16192 : segment 64 w16192 (suffixCode 16192) w16256 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16192 : check 32940 w16192 (suffixCode 16192) = true := join 64 32876 _ _ _ p16192 c16256
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16128 : segment 64 w16128 (suffixCode 16128) w16192 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16128 : check 33004 w16128 (suffixCode 16128) = true := join 64 32940 _ _ _ p16128 c16192
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16064 : segment 64 w16064 (suffixCode 16064) w16128 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16064 : check 33068 w16064 (suffixCode 16064) = true := join 64 33004 _ _ _ p16064 c16128
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p16000 : segment 64 w16000 (suffixCode 16000) w16064 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c16000 : check 33132 w16000 (suffixCode 16000) = true := join 64 33068 _ _ _ p16000 c16064
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15936 : segment 64 w15936 (suffixCode 15936) w16000 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15936 : check 33196 w15936 (suffixCode 15936) = true := join 64 33132 _ _ _ p15936 c16000
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15872 : segment 64 w15872 (suffixCode 15872) w15936 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15872 : check 33260 w15872 (suffixCode 15872) = true := join 64 33196 _ _ _ p15872 c15936
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15808 : segment 64 w15808 (suffixCode 15808) w15872 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15808 : check 33324 w15808 (suffixCode 15808) = true := join 64 33260 _ _ _ p15808 c15872
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15744 : segment 64 w15744 (suffixCode 15744) w15808 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15744 : check 33388 w15744 (suffixCode 15744) = true := join 64 33324 _ _ _ p15744 c15808
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15680 : segment 64 w15680 (suffixCode 15680) w15744 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15680 : check 33452 w15680 (suffixCode 15680) = true := join 64 33388 _ _ _ p15680 c15744
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15616 : segment 64 w15616 (suffixCode 15616) w15680 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15616 : check 33516 w15616 (suffixCode 15616) = true := join 64 33452 _ _ _ p15616 c15680
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15552 : segment 64 w15552 (suffixCode 15552) w15616 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15552 : check 33580 w15552 (suffixCode 15552) = true := join 64 33516 _ _ _ p15552 c15616
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15488 : segment 64 w15488 (suffixCode 15488) w15552 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15488 : check 33644 w15488 (suffixCode 15488) = true := join 64 33580 _ _ _ p15488 c15552
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15424 : segment 64 w15424 (suffixCode 15424) w15488 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15424 : check 33708 w15424 (suffixCode 15424) = true := join 64 33644 _ _ _ p15424 c15488
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15360 : segment 64 w15360 (suffixCode 15360) w15424 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15360 : check 33772 w15360 (suffixCode 15360) = true := join 64 33708 _ _ _ p15360 c15424
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15296 : segment 64 w15296 (suffixCode 15296) w15360 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15296 : check 33836 w15296 (suffixCode 15296) = true := join 64 33772 _ _ _ p15296 c15360
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15232 : segment 64 w15232 (suffixCode 15232) w15296 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15232 : check 33900 w15232 (suffixCode 15232) = true := join 64 33836 _ _ _ p15232 c15296
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15168 : segment 64 w15168 (suffixCode 15168) w15232 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15168 : check 33964 w15168 (suffixCode 15168) = true := join 64 33900 _ _ _ p15168 c15232
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15104 : segment 64 w15104 (suffixCode 15104) w15168 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15104 : check 34028 w15104 (suffixCode 15104) = true := join 64 33964 _ _ _ p15104 c15168
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p15040 : segment 64 w15040 (suffixCode 15040) w15104 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c15040 : check 34092 w15040 (suffixCode 15040) = true := join 64 34028 _ _ _ p15040 c15104
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14976 : segment 64 w14976 (suffixCode 14976) w15040 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14976 : check 34156 w14976 (suffixCode 14976) = true := join 64 34092 _ _ _ p14976 c15040
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14912 : segment 64 w14912 (suffixCode 14912) w14976 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14912 : check 34220 w14912 (suffixCode 14912) = true := join 64 34156 _ _ _ p14912 c14976
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14848 : segment 64 w14848 (suffixCode 14848) w14912 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14848 : check 34284 w14848 (suffixCode 14848) = true := join 64 34220 _ _ _ p14848 c14912
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14784 : segment 64 w14784 (suffixCode 14784) w14848 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14784 : check 34348 w14784 (suffixCode 14784) = true := join 64 34284 _ _ _ p14784 c14848
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14720 : segment 64 w14720 (suffixCode 14720) w14784 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14720 : check 34412 w14720 (suffixCode 14720) = true := join 64 34348 _ _ _ p14720 c14784
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14656 : segment 64 w14656 (suffixCode 14656) w14720 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14656 : check 34476 w14656 (suffixCode 14656) = true := join 64 34412 _ _ _ p14656 c14720
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14592 : segment 64 w14592 (suffixCode 14592) w14656 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14592 : check 34540 w14592 (suffixCode 14592) = true := join 64 34476 _ _ _ p14592 c14656
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14528 : segment 64 w14528 (suffixCode 14528) w14592 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14528 : check 34604 w14528 (suffixCode 14528) = true := join 64 34540 _ _ _ p14528 c14592
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14464 : segment 64 w14464 (suffixCode 14464) w14528 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14464 : check 34668 w14464 (suffixCode 14464) = true := join 64 34604 _ _ _ p14464 c14528
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14400 : segment 64 w14400 (suffixCode 14400) w14464 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14400 : check 34732 w14400 (suffixCode 14400) = true := join 64 34668 _ _ _ p14400 c14464
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14336 : segment 64 w14336 (suffixCode 14336) w14400 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14336 : check 34796 w14336 (suffixCode 14336) = true := join 64 34732 _ _ _ p14336 c14400
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14272 : segment 64 w14272 (suffixCode 14272) w14336 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14272 : check 34860 w14272 (suffixCode 14272) = true := join 64 34796 _ _ _ p14272 c14336
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14208 : segment 64 w14208 (suffixCode 14208) w14272 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14208 : check 34924 w14208 (suffixCode 14208) = true := join 64 34860 _ _ _ p14208 c14272
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14144 : segment 64 w14144 (suffixCode 14144) w14208 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14144 : check 34988 w14144 (suffixCode 14144) = true := join 64 34924 _ _ _ p14144 c14208
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14080 : segment 64 w14080 (suffixCode 14080) w14144 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14080 : check 35052 w14080 (suffixCode 14080) = true := join 64 34988 _ _ _ p14080 c14144
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p14016 : segment 64 w14016 (suffixCode 14016) w14080 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c14016 : check 35116 w14016 (suffixCode 14016) = true := join 64 35052 _ _ _ p14016 c14080
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13952 : segment 64 w13952 (suffixCode 13952) w14016 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13952 : check 35180 w13952 (suffixCode 13952) = true := join 64 35116 _ _ _ p13952 c14016
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13888 : segment 64 w13888 (suffixCode 13888) w13952 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13888 : check 35244 w13888 (suffixCode 13888) = true := join 64 35180 _ _ _ p13888 c13952
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13824 : segment 64 w13824 (suffixCode 13824) w13888 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13824 : check 35308 w13824 (suffixCode 13824) = true := join 64 35244 _ _ _ p13824 c13888
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13760 : segment 64 w13760 (suffixCode 13760) w13824 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13760 : check 35372 w13760 (suffixCode 13760) = true := join 64 35308 _ _ _ p13760 c13824
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13696 : segment 64 w13696 (suffixCode 13696) w13760 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13696 : check 35436 w13696 (suffixCode 13696) = true := join 64 35372 _ _ _ p13696 c13760
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13632 : segment 64 w13632 (suffixCode 13632) w13696 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13632 : check 35500 w13632 (suffixCode 13632) = true := join 64 35436 _ _ _ p13632 c13696
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13568 : segment 64 w13568 (suffixCode 13568) w13632 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13568 : check 35564 w13568 (suffixCode 13568) = true := join 64 35500 _ _ _ p13568 c13632
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13504 : segment 64 w13504 (suffixCode 13504) w13568 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13504 : check 35628 w13504 (suffixCode 13504) = true := join 64 35564 _ _ _ p13504 c13568
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13440 : segment 64 w13440 (suffixCode 13440) w13504 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13440 : check 35692 w13440 (suffixCode 13440) = true := join 64 35628 _ _ _ p13440 c13504
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13376 : segment 64 w13376 (suffixCode 13376) w13440 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13376 : check 35756 w13376 (suffixCode 13376) = true := join 64 35692 _ _ _ p13376 c13440
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13312 : segment 64 w13312 (suffixCode 13312) w13376 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13312 : check 35820 w13312 (suffixCode 13312) = true := join 64 35756 _ _ _ p13312 c13376
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13248 : segment 64 w13248 (suffixCode 13248) w13312 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13248 : check 35884 w13248 (suffixCode 13248) = true := join 64 35820 _ _ _ p13248 c13312
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13184 : segment 64 w13184 (suffixCode 13184) w13248 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13184 : check 35948 w13184 (suffixCode 13184) = true := join 64 35884 _ _ _ p13184 c13248
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13120 : segment 64 w13120 (suffixCode 13120) w13184 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13120 : check 36012 w13120 (suffixCode 13120) = true := join 64 35948 _ _ _ p13120 c13184
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p13056 : segment 64 w13056 (suffixCode 13056) w13120 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c13056 : check 36076 w13056 (suffixCode 13056) = true := join 64 36012 _ _ _ p13056 c13120
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12992 : segment 64 w12992 (suffixCode 12992) w13056 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12992 : check 36140 w12992 (suffixCode 12992) = true := join 64 36076 _ _ _ p12992 c13056
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12928 : segment 64 w12928 (suffixCode 12928) w12992 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12928 : check 36204 w12928 (suffixCode 12928) = true := join 64 36140 _ _ _ p12928 c12992
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12864 : segment 64 w12864 (suffixCode 12864) w12928 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12864 : check 36268 w12864 (suffixCode 12864) = true := join 64 36204 _ _ _ p12864 c12928
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12800 : segment 64 w12800 (suffixCode 12800) w12864 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12800 : check 36332 w12800 (suffixCode 12800) = true := join 64 36268 _ _ _ p12800 c12864
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12736 : segment 64 w12736 (suffixCode 12736) w12800 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12736 : check 36396 w12736 (suffixCode 12736) = true := join 64 36332 _ _ _ p12736 c12800
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12672 : segment 64 w12672 (suffixCode 12672) w12736 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12672 : check 36460 w12672 (suffixCode 12672) = true := join 64 36396 _ _ _ p12672 c12736
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12608 : segment 64 w12608 (suffixCode 12608) w12672 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12608 : check 36524 w12608 (suffixCode 12608) = true := join 64 36460 _ _ _ p12608 c12672
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12544 : segment 64 w12544 (suffixCode 12544) w12608 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12544 : check 36588 w12544 (suffixCode 12544) = true := join 64 36524 _ _ _ p12544 c12608
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12480 : segment 64 w12480 (suffixCode 12480) w12544 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12480 : check 36652 w12480 (suffixCode 12480) = true := join 64 36588 _ _ _ p12480 c12544
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12416 : segment 64 w12416 (suffixCode 12416) w12480 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12416 : check 36716 w12416 (suffixCode 12416) = true := join 64 36652 _ _ _ p12416 c12480
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12352 : segment 64 w12352 (suffixCode 12352) w12416 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12352 : check 36780 w12352 (suffixCode 12352) = true := join 64 36716 _ _ _ p12352 c12416
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12288 : segment 64 w12288 (suffixCode 12288) w12352 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12288 : check 36844 w12288 (suffixCode 12288) = true := join 64 36780 _ _ _ p12288 c12352
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12224 : segment 64 w12224 (suffixCode 12224) w12288 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12224 : check 36908 w12224 (suffixCode 12224) = true := join 64 36844 _ _ _ p12224 c12288
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12160 : segment 64 w12160 (suffixCode 12160) w12224 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12160 : check 36972 w12160 (suffixCode 12160) = true := join 64 36908 _ _ _ p12160 c12224
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12096 : segment 64 w12096 (suffixCode 12096) w12160 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12096 : check 37036 w12096 (suffixCode 12096) = true := join 64 36972 _ _ _ p12096 c12160
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p12032 : segment 64 w12032 (suffixCode 12032) w12096 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c12032 : check 37100 w12032 (suffixCode 12032) = true := join 64 37036 _ _ _ p12032 c12096
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11968 : segment 64 w11968 (suffixCode 11968) w12032 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11968 : check 37164 w11968 (suffixCode 11968) = true := join 64 37100 _ _ _ p11968 c12032
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11904 : segment 64 w11904 (suffixCode 11904) w11968 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11904 : check 37228 w11904 (suffixCode 11904) = true := join 64 37164 _ _ _ p11904 c11968
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11840 : segment 64 w11840 (suffixCode 11840) w11904 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11840 : check 37292 w11840 (suffixCode 11840) = true := join 64 37228 _ _ _ p11840 c11904
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11776 : segment 64 w11776 (suffixCode 11776) w11840 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11776 : check 37356 w11776 (suffixCode 11776) = true := join 64 37292 _ _ _ p11776 c11840
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11712 : segment 64 w11712 (suffixCode 11712) w11776 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11712 : check 37420 w11712 (suffixCode 11712) = true := join 64 37356 _ _ _ p11712 c11776
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11648 : segment 64 w11648 (suffixCode 11648) w11712 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11648 : check 37484 w11648 (suffixCode 11648) = true := join 64 37420 _ _ _ p11648 c11712
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11584 : segment 64 w11584 (suffixCode 11584) w11648 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11584 : check 37548 w11584 (suffixCode 11584) = true := join 64 37484 _ _ _ p11584 c11648
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11520 : segment 64 w11520 (suffixCode 11520) w11584 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11520 : check 37612 w11520 (suffixCode 11520) = true := join 64 37548 _ _ _ p11520 c11584
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11456 : segment 64 w11456 (suffixCode 11456) w11520 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11456 : check 37676 w11456 (suffixCode 11456) = true := join 64 37612 _ _ _ p11456 c11520
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11392 : segment 64 w11392 (suffixCode 11392) w11456 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11392 : check 37740 w11392 (suffixCode 11392) = true := join 64 37676 _ _ _ p11392 c11456
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11328 : segment 64 w11328 (suffixCode 11328) w11392 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11328 : check 37804 w11328 (suffixCode 11328) = true := join 64 37740 _ _ _ p11328 c11392
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11264 : segment 64 w11264 (suffixCode 11264) w11328 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11264 : check 37868 w11264 (suffixCode 11264) = true := join 64 37804 _ _ _ p11264 c11328
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11200 : segment 64 w11200 (suffixCode 11200) w11264 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11200 : check 37932 w11200 (suffixCode 11200) = true := join 64 37868 _ _ _ p11200 c11264
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11136 : segment 64 w11136 (suffixCode 11136) w11200 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11136 : check 37996 w11136 (suffixCode 11136) = true := join 64 37932 _ _ _ p11136 c11200
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11072 : segment 64 w11072 (suffixCode 11072) w11136 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11072 : check 38060 w11072 (suffixCode 11072) = true := join 64 37996 _ _ _ p11072 c11136
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p11008 : segment 64 w11008 (suffixCode 11008) w11072 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c11008 : check 38124 w11008 (suffixCode 11008) = true := join 64 38060 _ _ _ p11008 c11072
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10944 : segment 64 w10944 (suffixCode 10944) w11008 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10944 : check 38188 w10944 (suffixCode 10944) = true := join 64 38124 _ _ _ p10944 c11008
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10880 : segment 64 w10880 (suffixCode 10880) w10944 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10880 : check 38252 w10880 (suffixCode 10880) = true := join 64 38188 _ _ _ p10880 c10944
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10816 : segment 64 w10816 (suffixCode 10816) w10880 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10816 : check 38316 w10816 (suffixCode 10816) = true := join 64 38252 _ _ _ p10816 c10880
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10752 : segment 64 w10752 (suffixCode 10752) w10816 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10752 : check 38380 w10752 (suffixCode 10752) = true := join 64 38316 _ _ _ p10752 c10816
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10688 : segment 64 w10688 (suffixCode 10688) w10752 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10688 : check 38444 w10688 (suffixCode 10688) = true := join 64 38380 _ _ _ p10688 c10752
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10624 : segment 64 w10624 (suffixCode 10624) w10688 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10624 : check 38508 w10624 (suffixCode 10624) = true := join 64 38444 _ _ _ p10624 c10688
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10560 : segment 64 w10560 (suffixCode 10560) w10624 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10560 : check 38572 w10560 (suffixCode 10560) = true := join 64 38508 _ _ _ p10560 c10624
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10496 : segment 64 w10496 (suffixCode 10496) w10560 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10496 : check 38636 w10496 (suffixCode 10496) = true := join 64 38572 _ _ _ p10496 c10560
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10432 : segment 64 w10432 (suffixCode 10432) w10496 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10432 : check 38700 w10432 (suffixCode 10432) = true := join 64 38636 _ _ _ p10432 c10496
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10368 : segment 64 w10368 (suffixCode 10368) w10432 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10368 : check 38764 w10368 (suffixCode 10368) = true := join 64 38700 _ _ _ p10368 c10432
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10304 : segment 64 w10304 (suffixCode 10304) w10368 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10304 : check 38828 w10304 (suffixCode 10304) = true := join 64 38764 _ _ _ p10304 c10368
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10240 : segment 64 w10240 (suffixCode 10240) w10304 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10240 : check 38892 w10240 (suffixCode 10240) = true := join 64 38828 _ _ _ p10240 c10304
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10176 : segment 64 w10176 (suffixCode 10176) w10240 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10176 : check 38956 w10176 (suffixCode 10176) = true := join 64 38892 _ _ _ p10176 c10240
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10112 : segment 64 w10112 (suffixCode 10112) w10176 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10112 : check 39020 w10112 (suffixCode 10112) = true := join 64 38956 _ _ _ p10112 c10176
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p10048 : segment 64 w10048 (suffixCode 10048) w10112 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c10048 : check 39084 w10048 (suffixCode 10048) = true := join 64 39020 _ _ _ p10048 c10112
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9984 : segment 64 w9984 (suffixCode 9984) w10048 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9984 : check 39148 w9984 (suffixCode 9984) = true := join 64 39084 _ _ _ p9984 c10048
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9920 : segment 64 w9920 (suffixCode 9920) w9984 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9920 : check 39212 w9920 (suffixCode 9920) = true := join 64 39148 _ _ _ p9920 c9984
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9856 : segment 64 w9856 (suffixCode 9856) w9920 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9856 : check 39276 w9856 (suffixCode 9856) = true := join 64 39212 _ _ _ p9856 c9920
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9792 : segment 64 w9792 (suffixCode 9792) w9856 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9792 : check 39340 w9792 (suffixCode 9792) = true := join 64 39276 _ _ _ p9792 c9856
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9728 : segment 64 w9728 (suffixCode 9728) w9792 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9728 : check 39404 w9728 (suffixCode 9728) = true := join 64 39340 _ _ _ p9728 c9792
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9664 : segment 64 w9664 (suffixCode 9664) w9728 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9664 : check 39468 w9664 (suffixCode 9664) = true := join 64 39404 _ _ _ p9664 c9728
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9600 : segment 64 w9600 (suffixCode 9600) w9664 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9600 : check 39532 w9600 (suffixCode 9600) = true := join 64 39468 _ _ _ p9600 c9664
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9536 : segment 64 w9536 (suffixCode 9536) w9600 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9536 : check 39596 w9536 (suffixCode 9536) = true := join 64 39532 _ _ _ p9536 c9600
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9472 : segment 64 w9472 (suffixCode 9472) w9536 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9472 : check 39660 w9472 (suffixCode 9472) = true := join 64 39596 _ _ _ p9472 c9536
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9408 : segment 64 w9408 (suffixCode 9408) w9472 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9408 : check 39724 w9408 (suffixCode 9408) = true := join 64 39660 _ _ _ p9408 c9472
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9344 : segment 64 w9344 (suffixCode 9344) w9408 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9344 : check 39788 w9344 (suffixCode 9344) = true := join 64 39724 _ _ _ p9344 c9408
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9280 : segment 64 w9280 (suffixCode 9280) w9344 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9280 : check 39852 w9280 (suffixCode 9280) = true := join 64 39788 _ _ _ p9280 c9344
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9216 : segment 64 w9216 (suffixCode 9216) w9280 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9216 : check 39916 w9216 (suffixCode 9216) = true := join 64 39852 _ _ _ p9216 c9280
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9152 : segment 64 w9152 (suffixCode 9152) w9216 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9152 : check 39980 w9152 (suffixCode 9152) = true := join 64 39916 _ _ _ p9152 c9216
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9088 : segment 64 w9088 (suffixCode 9088) w9152 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9088 : check 40044 w9088 (suffixCode 9088) = true := join 64 39980 _ _ _ p9088 c9152
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p9024 : segment 64 w9024 (suffixCode 9024) w9088 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c9024 : check 40108 w9024 (suffixCode 9024) = true := join 64 40044 _ _ _ p9024 c9088
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8960 : segment 64 w8960 (suffixCode 8960) w9024 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8960 : check 40172 w8960 (suffixCode 8960) = true := join 64 40108 _ _ _ p8960 c9024
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8896 : segment 64 w8896 (suffixCode 8896) w8960 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8896 : check 40236 w8896 (suffixCode 8896) = true := join 64 40172 _ _ _ p8896 c8960
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8832 : segment 64 w8832 (suffixCode 8832) w8896 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8832 : check 40300 w8832 (suffixCode 8832) = true := join 64 40236 _ _ _ p8832 c8896
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8768 : segment 64 w8768 (suffixCode 8768) w8832 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8768 : check 40364 w8768 (suffixCode 8768) = true := join 64 40300 _ _ _ p8768 c8832
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8704 : segment 64 w8704 (suffixCode 8704) w8768 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8704 : check 40428 w8704 (suffixCode 8704) = true := join 64 40364 _ _ _ p8704 c8768
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8640 : segment 64 w8640 (suffixCode 8640) w8704 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8640 : check 40492 w8640 (suffixCode 8640) = true := join 64 40428 _ _ _ p8640 c8704
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8576 : segment 64 w8576 (suffixCode 8576) w8640 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8576 : check 40556 w8576 (suffixCode 8576) = true := join 64 40492 _ _ _ p8576 c8640
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8512 : segment 64 w8512 (suffixCode 8512) w8576 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8512 : check 40620 w8512 (suffixCode 8512) = true := join 64 40556 _ _ _ p8512 c8576
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8448 : segment 64 w8448 (suffixCode 8448) w8512 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8448 : check 40684 w8448 (suffixCode 8448) = true := join 64 40620 _ _ _ p8448 c8512
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8384 : segment 64 w8384 (suffixCode 8384) w8448 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8384 : check 40748 w8384 (suffixCode 8384) = true := join 64 40684 _ _ _ p8384 c8448
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8320 : segment 64 w8320 (suffixCode 8320) w8384 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8320 : check 40812 w8320 (suffixCode 8320) = true := join 64 40748 _ _ _ p8320 c8384
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8256 : segment 64 w8256 (suffixCode 8256) w8320 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8256 : check 40876 w8256 (suffixCode 8256) = true := join 64 40812 _ _ _ p8256 c8320
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8192 : segment 64 w8192 (suffixCode 8192) w8256 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8192 : check 40940 w8192 (suffixCode 8192) = true := join 64 40876 _ _ _ p8192 c8256
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8128 : segment 64 w8128 (suffixCode 8128) w8192 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8128 : check 41004 w8128 (suffixCode 8128) = true := join 64 40940 _ _ _ p8128 c8192
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8064 : segment 64 w8064 (suffixCode 8064) w8128 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8064 : check 41068 w8064 (suffixCode 8064) = true := join 64 41004 _ _ _ p8064 c8128
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p8000 : segment 64 w8000 (suffixCode 8000) w8064 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c8000 : check 41132 w8000 (suffixCode 8000) = true := join 64 41068 _ _ _ p8000 c8064
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7936 : segment 64 w7936 (suffixCode 7936) w8000 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7936 : check 41196 w7936 (suffixCode 7936) = true := join 64 41132 _ _ _ p7936 c8000
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7872 : segment 64 w7872 (suffixCode 7872) w7936 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7872 : check 41260 w7872 (suffixCode 7872) = true := join 64 41196 _ _ _ p7872 c7936
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7808 : segment 64 w7808 (suffixCode 7808) w7872 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7808 : check 41324 w7808 (suffixCode 7808) = true := join 64 41260 _ _ _ p7808 c7872
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7744 : segment 64 w7744 (suffixCode 7744) w7808 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7744 : check 41388 w7744 (suffixCode 7744) = true := join 64 41324 _ _ _ p7744 c7808
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7680 : segment 64 w7680 (suffixCode 7680) w7744 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7680 : check 41452 w7680 (suffixCode 7680) = true := join 64 41388 _ _ _ p7680 c7744
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7616 : segment 64 w7616 (suffixCode 7616) w7680 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7616 : check 41516 w7616 (suffixCode 7616) = true := join 64 41452 _ _ _ p7616 c7680
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7552 : segment 64 w7552 (suffixCode 7552) w7616 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7552 : check 41580 w7552 (suffixCode 7552) = true := join 64 41516 _ _ _ p7552 c7616
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7488 : segment 64 w7488 (suffixCode 7488) w7552 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7488 : check 41644 w7488 (suffixCode 7488) = true := join 64 41580 _ _ _ p7488 c7552
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7424 : segment 64 w7424 (suffixCode 7424) w7488 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7424 : check 41708 w7424 (suffixCode 7424) = true := join 64 41644 _ _ _ p7424 c7488
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7360 : segment 64 w7360 (suffixCode 7360) w7424 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7360 : check 41772 w7360 (suffixCode 7360) = true := join 64 41708 _ _ _ p7360 c7424
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7296 : segment 64 w7296 (suffixCode 7296) w7360 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7296 : check 41836 w7296 (suffixCode 7296) = true := join 64 41772 _ _ _ p7296 c7360
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7232 : segment 64 w7232 (suffixCode 7232) w7296 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7232 : check 41900 w7232 (suffixCode 7232) = true := join 64 41836 _ _ _ p7232 c7296
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7168 : segment 64 w7168 (suffixCode 7168) w7232 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7168 : check 41964 w7168 (suffixCode 7168) = true := join 64 41900 _ _ _ p7168 c7232
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7104 : segment 64 w7104 (suffixCode 7104) w7168 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7104 : check 42028 w7104 (suffixCode 7104) = true := join 64 41964 _ _ _ p7104 c7168
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p7040 : segment 64 w7040 (suffixCode 7040) w7104 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c7040 : check 42092 w7040 (suffixCode 7040) = true := join 64 42028 _ _ _ p7040 c7104
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6976 : segment 64 w6976 (suffixCode 6976) w7040 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6976 : check 42156 w6976 (suffixCode 6976) = true := join 64 42092 _ _ _ p6976 c7040
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6912 : segment 64 w6912 (suffixCode 6912) w6976 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6912 : check 42220 w6912 (suffixCode 6912) = true := join 64 42156 _ _ _ p6912 c6976
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6848 : segment 64 w6848 (suffixCode 6848) w6912 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6848 : check 42284 w6848 (suffixCode 6848) = true := join 64 42220 _ _ _ p6848 c6912
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6784 : segment 64 w6784 (suffixCode 6784) w6848 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6784 : check 42348 w6784 (suffixCode 6784) = true := join 64 42284 _ _ _ p6784 c6848
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6720 : segment 64 w6720 (suffixCode 6720) w6784 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6720 : check 42412 w6720 (suffixCode 6720) = true := join 64 42348 _ _ _ p6720 c6784
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6656 : segment 64 w6656 (suffixCode 6656) w6720 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6656 : check 42476 w6656 (suffixCode 6656) = true := join 64 42412 _ _ _ p6656 c6720
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6592 : segment 64 w6592 (suffixCode 6592) w6656 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6592 : check 42540 w6592 (suffixCode 6592) = true := join 64 42476 _ _ _ p6592 c6656
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6528 : segment 64 w6528 (suffixCode 6528) w6592 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6528 : check 42604 w6528 (suffixCode 6528) = true := join 64 42540 _ _ _ p6528 c6592
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6464 : segment 64 w6464 (suffixCode 6464) w6528 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6464 : check 42668 w6464 (suffixCode 6464) = true := join 64 42604 _ _ _ p6464 c6528
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6400 : segment 64 w6400 (suffixCode 6400) w6464 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6400 : check 42732 w6400 (suffixCode 6400) = true := join 64 42668 _ _ _ p6400 c6464
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6336 : segment 64 w6336 (suffixCode 6336) w6400 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6336 : check 42796 w6336 (suffixCode 6336) = true := join 64 42732 _ _ _ p6336 c6400
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6272 : segment 64 w6272 (suffixCode 6272) w6336 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6272 : check 42860 w6272 (suffixCode 6272) = true := join 64 42796 _ _ _ p6272 c6336
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6208 : segment 64 w6208 (suffixCode 6208) w6272 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6208 : check 42924 w6208 (suffixCode 6208) = true := join 64 42860 _ _ _ p6208 c6272
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6144 : segment 64 w6144 (suffixCode 6144) w6208 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6144 : check 42988 w6144 (suffixCode 6144) = true := join 64 42924 _ _ _ p6144 c6208
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6080 : segment 64 w6080 (suffixCode 6080) w6144 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6080 : check 43052 w6080 (suffixCode 6080) = true := join 64 42988 _ _ _ p6080 c6144
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p6016 : segment 64 w6016 (suffixCode 6016) w6080 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c6016 : check 43116 w6016 (suffixCode 6016) = true := join 64 43052 _ _ _ p6016 c6080
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5952 : segment 64 w5952 (suffixCode 5952) w6016 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5952 : check 43180 w5952 (suffixCode 5952) = true := join 64 43116 _ _ _ p5952 c6016
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5888 : segment 64 w5888 (suffixCode 5888) w5952 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5888 : check 43244 w5888 (suffixCode 5888) = true := join 64 43180 _ _ _ p5888 c5952
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5824 : segment 64 w5824 (suffixCode 5824) w5888 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5824 : check 43308 w5824 (suffixCode 5824) = true := join 64 43244 _ _ _ p5824 c5888
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5760 : segment 64 w5760 (suffixCode 5760) w5824 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5760 : check 43372 w5760 (suffixCode 5760) = true := join 64 43308 _ _ _ p5760 c5824
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5696 : segment 64 w5696 (suffixCode 5696) w5760 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5696 : check 43436 w5696 (suffixCode 5696) = true := join 64 43372 _ _ _ p5696 c5760
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5632 : segment 64 w5632 (suffixCode 5632) w5696 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5632 : check 43500 w5632 (suffixCode 5632) = true := join 64 43436 _ _ _ p5632 c5696
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5568 : segment 64 w5568 (suffixCode 5568) w5632 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5568 : check 43564 w5568 (suffixCode 5568) = true := join 64 43500 _ _ _ p5568 c5632
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5504 : segment 64 w5504 (suffixCode 5504) w5568 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5504 : check 43628 w5504 (suffixCode 5504) = true := join 64 43564 _ _ _ p5504 c5568
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5440 : segment 64 w5440 (suffixCode 5440) w5504 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5440 : check 43692 w5440 (suffixCode 5440) = true := join 64 43628 _ _ _ p5440 c5504
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5376 : segment 64 w5376 (suffixCode 5376) w5440 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5376 : check 43756 w5376 (suffixCode 5376) = true := join 64 43692 _ _ _ p5376 c5440
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5312 : segment 64 w5312 (suffixCode 5312) w5376 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5312 : check 43820 w5312 (suffixCode 5312) = true := join 64 43756 _ _ _ p5312 c5376
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5248 : segment 64 w5248 (suffixCode 5248) w5312 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5248 : check 43884 w5248 (suffixCode 5248) = true := join 64 43820 _ _ _ p5248 c5312
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5184 : segment 64 w5184 (suffixCode 5184) w5248 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5184 : check 43948 w5184 (suffixCode 5184) = true := join 64 43884 _ _ _ p5184 c5248
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5120 : segment 64 w5120 (suffixCode 5120) w5184 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5120 : check 44012 w5120 (suffixCode 5120) = true := join 64 43948 _ _ _ p5120 c5184
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p5056 : segment 64 w5056 (suffixCode 5056) w5120 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c5056 : check 44076 w5056 (suffixCode 5056) = true := join 64 44012 _ _ _ p5056 c5120
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4992 : segment 64 w4992 (suffixCode 4992) w5056 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4992 : check 44140 w4992 (suffixCode 4992) = true := join 64 44076 _ _ _ p4992 c5056
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4928 : segment 64 w4928 (suffixCode 4928) w4992 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4928 : check 44204 w4928 (suffixCode 4928) = true := join 64 44140 _ _ _ p4928 c4992
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4864 : segment 64 w4864 (suffixCode 4864) w4928 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4864 : check 44268 w4864 (suffixCode 4864) = true := join 64 44204 _ _ _ p4864 c4928
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4800 : segment 64 w4800 (suffixCode 4800) w4864 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4800 : check 44332 w4800 (suffixCode 4800) = true := join 64 44268 _ _ _ p4800 c4864
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4736 : segment 64 w4736 (suffixCode 4736) w4800 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4736 : check 44396 w4736 (suffixCode 4736) = true := join 64 44332 _ _ _ p4736 c4800
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4672 : segment 64 w4672 (suffixCode 4672) w4736 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4672 : check 44460 w4672 (suffixCode 4672) = true := join 64 44396 _ _ _ p4672 c4736
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4608 : segment 64 w4608 (suffixCode 4608) w4672 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4608 : check 44524 w4608 (suffixCode 4608) = true := join 64 44460 _ _ _ p4608 c4672
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4544 : segment 64 w4544 (suffixCode 4544) w4608 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4544 : check 44588 w4544 (suffixCode 4544) = true := join 64 44524 _ _ _ p4544 c4608
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4480 : segment 64 w4480 (suffixCode 4480) w4544 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4480 : check 44652 w4480 (suffixCode 4480) = true := join 64 44588 _ _ _ p4480 c4544
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4416 : segment 64 w4416 (suffixCode 4416) w4480 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4416 : check 44716 w4416 (suffixCode 4416) = true := join 64 44652 _ _ _ p4416 c4480
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4352 : segment 64 w4352 (suffixCode 4352) w4416 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4352 : check 44780 w4352 (suffixCode 4352) = true := join 64 44716 _ _ _ p4352 c4416
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4288 : segment 64 w4288 (suffixCode 4288) w4352 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4288 : check 44844 w4288 (suffixCode 4288) = true := join 64 44780 _ _ _ p4288 c4352
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4224 : segment 64 w4224 (suffixCode 4224) w4288 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4224 : check 44908 w4224 (suffixCode 4224) = true := join 64 44844 _ _ _ p4224 c4288
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4160 : segment 64 w4160 (suffixCode 4160) w4224 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4160 : check 44972 w4160 (suffixCode 4160) = true := join 64 44908 _ _ _ p4160 c4224
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4096 : segment 64 w4096 (suffixCode 4096) w4160 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4096 : check 45036 w4096 (suffixCode 4096) = true := join 64 44972 _ _ _ p4096 c4160
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p4032 : segment 64 w4032 (suffixCode 4032) w4096 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c4032 : check 45100 w4032 (suffixCode 4032) = true := join 64 45036 _ _ _ p4032 c4096
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3968 : segment 64 w3968 (suffixCode 3968) w4032 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3968 : check 45164 w3968 (suffixCode 3968) = true := join 64 45100 _ _ _ p3968 c4032
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3904 : segment 64 w3904 (suffixCode 3904) w3968 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3904 : check 45228 w3904 (suffixCode 3904) = true := join 64 45164 _ _ _ p3904 c3968
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3840 : segment 64 w3840 (suffixCode 3840) w3904 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3840 : check 45292 w3840 (suffixCode 3840) = true := join 64 45228 _ _ _ p3840 c3904
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3776 : segment 64 w3776 (suffixCode 3776) w3840 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3776 : check 45356 w3776 (suffixCode 3776) = true := join 64 45292 _ _ _ p3776 c3840
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3712 : segment 64 w3712 (suffixCode 3712) w3776 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3712 : check 45420 w3712 (suffixCode 3712) = true := join 64 45356 _ _ _ p3712 c3776
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3648 : segment 64 w3648 (suffixCode 3648) w3712 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3648 : check 45484 w3648 (suffixCode 3648) = true := join 64 45420 _ _ _ p3648 c3712
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3584 : segment 64 w3584 (suffixCode 3584) w3648 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3584 : check 45548 w3584 (suffixCode 3584) = true := join 64 45484 _ _ _ p3584 c3648
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3520 : segment 64 w3520 (suffixCode 3520) w3584 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3520 : check 45612 w3520 (suffixCode 3520) = true := join 64 45548 _ _ _ p3520 c3584
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3456 : segment 64 w3456 (suffixCode 3456) w3520 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3456 : check 45676 w3456 (suffixCode 3456) = true := join 64 45612 _ _ _ p3456 c3520
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3392 : segment 64 w3392 (suffixCode 3392) w3456 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3392 : check 45740 w3392 (suffixCode 3392) = true := join 64 45676 _ _ _ p3392 c3456
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3328 : segment 64 w3328 (suffixCode 3328) w3392 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3328 : check 45804 w3328 (suffixCode 3328) = true := join 64 45740 _ _ _ p3328 c3392
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3264 : segment 64 w3264 (suffixCode 3264) w3328 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3264 : check 45868 w3264 (suffixCode 3264) = true := join 64 45804 _ _ _ p3264 c3328
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3200 : segment 64 w3200 (suffixCode 3200) w3264 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3200 : check 45932 w3200 (suffixCode 3200) = true := join 64 45868 _ _ _ p3200 c3264
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3136 : segment 64 w3136 (suffixCode 3136) w3200 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3136 : check 45996 w3136 (suffixCode 3136) = true := join 64 45932 _ _ _ p3136 c3200
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3072 : segment 64 w3072 (suffixCode 3072) w3136 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3072 : check 46060 w3072 (suffixCode 3072) = true := join 64 45996 _ _ _ p3072 c3136
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p3008 : segment 64 w3008 (suffixCode 3008) w3072 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c3008 : check 46124 w3008 (suffixCode 3008) = true := join 64 46060 _ _ _ p3008 c3072
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2944 : segment 64 w2944 (suffixCode 2944) w3008 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2944 : check 46188 w2944 (suffixCode 2944) = true := join 64 46124 _ _ _ p2944 c3008
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2880 : segment 64 w2880 (suffixCode 2880) w2944 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2880 : check 46252 w2880 (suffixCode 2880) = true := join 64 46188 _ _ _ p2880 c2944
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2816 : segment 64 w2816 (suffixCode 2816) w2880 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2816 : check 46316 w2816 (suffixCode 2816) = true := join 64 46252 _ _ _ p2816 c2880
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2752 : segment 64 w2752 (suffixCode 2752) w2816 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2752 : check 46380 w2752 (suffixCode 2752) = true := join 64 46316 _ _ _ p2752 c2816
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2688 : segment 64 w2688 (suffixCode 2688) w2752 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2688 : check 46444 w2688 (suffixCode 2688) = true := join 64 46380 _ _ _ p2688 c2752
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2624 : segment 64 w2624 (suffixCode 2624) w2688 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2624 : check 46508 w2624 (suffixCode 2624) = true := join 64 46444 _ _ _ p2624 c2688
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2560 : segment 64 w2560 (suffixCode 2560) w2624 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2560 : check 46572 w2560 (suffixCode 2560) = true := join 64 46508 _ _ _ p2560 c2624
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2496 : segment 64 w2496 (suffixCode 2496) w2560 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2496 : check 46636 w2496 (suffixCode 2496) = true := join 64 46572 _ _ _ p2496 c2560
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2432 : segment 64 w2432 (suffixCode 2432) w2496 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2432 : check 46700 w2432 (suffixCode 2432) = true := join 64 46636 _ _ _ p2432 c2496
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2368 : segment 64 w2368 (suffixCode 2368) w2432 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2368 : check 46764 w2368 (suffixCode 2368) = true := join 64 46700 _ _ _ p2368 c2432
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2304 : segment 64 w2304 (suffixCode 2304) w2368 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2304 : check 46828 w2304 (suffixCode 2304) = true := join 64 46764 _ _ _ p2304 c2368
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2240 : segment 64 w2240 (suffixCode 2240) w2304 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2240 : check 46892 w2240 (suffixCode 2240) = true := join 64 46828 _ _ _ p2240 c2304
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2176 : segment 64 w2176 (suffixCode 2176) w2240 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2176 : check 46956 w2176 (suffixCode 2176) = true := join 64 46892 _ _ _ p2176 c2240
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2112 : segment 64 w2112 (suffixCode 2112) w2176 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2112 : check 47020 w2112 (suffixCode 2112) = true := join 64 46956 _ _ _ p2112 c2176
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p2048 : segment 64 w2048 (suffixCode 2048) w2112 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c2048 : check 47084 w2048 (suffixCode 2048) = true := join 64 47020 _ _ _ p2048 c2112
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1984 : segment 64 w1984 (suffixCode 1984) w2048 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1984 : check 47148 w1984 (suffixCode 1984) = true := join 64 47084 _ _ _ p1984 c2048
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1920 : segment 64 w1920 (suffixCode 1920) w1984 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1920 : check 47212 w1920 (suffixCode 1920) = true := join 64 47148 _ _ _ p1920 c1984
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1856 : segment 64 w1856 (suffixCode 1856) w1920 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1856 : check 47276 w1856 (suffixCode 1856) = true := join 64 47212 _ _ _ p1856 c1920
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1792 : segment 64 w1792 (suffixCode 1792) w1856 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1792 : check 47340 w1792 (suffixCode 1792) = true := join 64 47276 _ _ _ p1792 c1856
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1728 : segment 64 w1728 (suffixCode 1728) w1792 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1728 : check 47404 w1728 (suffixCode 1728) = true := join 64 47340 _ _ _ p1728 c1792
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1664 : segment 64 w1664 (suffixCode 1664) w1728 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1664 : check 47468 w1664 (suffixCode 1664) = true := join 64 47404 _ _ _ p1664 c1728
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1600 : segment 64 w1600 (suffixCode 1600) w1664 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1600 : check 47532 w1600 (suffixCode 1600) = true := join 64 47468 _ _ _ p1600 c1664
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1536 : segment 64 w1536 (suffixCode 1536) w1600 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1536 : check 47596 w1536 (suffixCode 1536) = true := join 64 47532 _ _ _ p1536 c1600
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1472 : segment 64 w1472 (suffixCode 1472) w1536 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1472 : check 47660 w1472 (suffixCode 1472) = true := join 64 47596 _ _ _ p1472 c1536
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1408 : segment 64 w1408 (suffixCode 1408) w1472 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1408 : check 47724 w1408 (suffixCode 1408) = true := join 64 47660 _ _ _ p1408 c1472
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1344 : segment 64 w1344 (suffixCode 1344) w1408 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1344 : check 47788 w1344 (suffixCode 1344) = true := join 64 47724 _ _ _ p1344 c1408
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1280 : segment 64 w1280 (suffixCode 1280) w1344 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1280 : check 47852 w1280 (suffixCode 1280) = true := join 64 47788 _ _ _ p1280 c1344
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1216 : segment 64 w1216 (suffixCode 1216) w1280 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1216 : check 47916 w1216 (suffixCode 1216) = true := join 64 47852 _ _ _ p1216 c1280
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1152 : segment 64 w1152 (suffixCode 1152) w1216 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1152 : check 47980 w1152 (suffixCode 1152) = true := join 64 47916 _ _ _ p1152 c1216
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1088 : segment 64 w1088 (suffixCode 1088) w1152 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1088 : check 48044 w1088 (suffixCode 1088) = true := join 64 47980 _ _ _ p1088 c1152
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p1024 : segment 64 w1024 (suffixCode 1024) w1088 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c1024 : check 48108 w1024 (suffixCode 1024) = true := join 64 48044 _ _ _ p1024 c1088
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p960 : segment 64 w960 (suffixCode 960) w1024 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c960 : check 48172 w960 (suffixCode 960) = true := join 64 48108 _ _ _ p960 c1024
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p896 : segment 64 w896 (suffixCode 896) w960 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c896 : check 48236 w896 (suffixCode 896) = true := join 64 48172 _ _ _ p896 c960
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p832 : segment 64 w832 (suffixCode 832) w896 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c832 : check 48300 w832 (suffixCode 832) = true := join 64 48236 _ _ _ p832 c896
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p768 : segment 64 w768 (suffixCode 768) w832 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c768 : check 48364 w768 (suffixCode 768) = true := join 64 48300 _ _ _ p768 c832
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p704 : segment 64 w704 (suffixCode 704) w768 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c704 : check 48428 w704 (suffixCode 704) = true := join 64 48364 _ _ _ p704 c768
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p640 : segment 64 w640 (suffixCode 640) w704 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c640 : check 48492 w640 (suffixCode 640) = true := join 64 48428 _ _ _ p640 c704
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p576 : segment 64 w576 (suffixCode 576) w640 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c576 : check 48556 w576 (suffixCode 576) = true := join 64 48492 _ _ _ p576 c640
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p512 : segment 64 w512 (suffixCode 512) w576 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c512 : check 48620 w512 (suffixCode 512) = true := join 64 48556 _ _ _ p512 c576
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p448 : segment 64 w448 (suffixCode 448) w512 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c448 : check 48684 w448 (suffixCode 448) = true := join 64 48620 _ _ _ p448 c512
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p384 : segment 64 w384 (suffixCode 384) w448 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c384 : check 48748 w384 (suffixCode 384) = true := join 64 48684 _ _ _ p384 c448
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p320 : segment 64 w320 (suffixCode 320) w384 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c320 : check 48812 w320 (suffixCode 320) = true := join 64 48748 _ _ _ p320 c384
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p256 : segment 64 w256 (suffixCode 256) w320 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c256 : check 48876 w256 (suffixCode 256) = true := join 64 48812 _ _ _ p256 c320
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p192 : segment 64 w192 (suffixCode 192) w256 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c192 : check 48940 w192 (suffixCode 192) = true := join 64 48876 _ _ _ p192 c256
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p128 : segment 64 w128 (suffixCode 128) w192 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c128 : check 49004 w128 (suffixCode 128) = true := join 64 48940 _ _ _ p128 c192
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p64 : segment 64 w64 (suffixCode 64) w128 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c64 : check 49068 w64 (suffixCode 64) = true := join 64 49004 _ _ _ p64 c128
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem p0 : segment 64 w0 (suffixCode 0) w64 = true := by decide +kernel
-set_option maxRecDepth 180000 in
-set_option maxHeartbeats 12000000 in
-theorem c0 : check 49132 w0 (suffixCode 0) = true := join 64 49068 _ _ _ p0 c64
+theorem start : Chain 0 w0 := by intro n h; simpa [tailCode,w0] using h
+def w1 : Nat := eval% hop w0
+theorem a1 : Chain 16 w1 := glue 0 w0 w1 (by decide +kernel) start
+def w2 : Nat := eval% hop w1
+theorem a2 : Chain 32 w2 := glue 16 w1 w2 (by decide +kernel) a1
+def w3 : Nat := eval% hop w2
+theorem a3 : Chain 48 w3 := glue 32 w2 w3 (by decide +kernel) a2
+def w4 : Nat := eval% hop w3
+theorem a4 : Chain 64 w4 := glue 48 w3 w4 (by decide +kernel) a3
+def w5 : Nat := eval% hop w4
+theorem a5 : Chain 80 w5 := glue 64 w4 w5 (by decide +kernel) a4
+def w6 : Nat := eval% hop w5
+theorem a6 : Chain 96 w6 := glue 80 w5 w6 (by decide +kernel) a5
+def w7 : Nat := eval% hop w6
+theorem a7 : Chain 112 w7 := glue 96 w6 w7 (by decide +kernel) a6
+def w8 : Nat := eval% hop w7
+theorem a8 : Chain 128 w8 := glue 112 w7 w8 (by decide +kernel) a7
+def w9 : Nat := eval% hop w8
+theorem a9 : Chain 144 w9 := glue 128 w8 w9 (by decide +kernel) a8
+def w10 : Nat := eval% hop w9
+theorem a10 : Chain 160 w10 := glue 144 w9 w10 (by decide +kernel) a9
+def w11 : Nat := eval% hop w10
+theorem a11 : Chain 176 w11 := glue 160 w10 w11 (by decide +kernel) a10
+def w12 : Nat := eval% hop w11
+theorem a12 : Chain 192 w12 := glue 176 w11 w12 (by decide +kernel) a11
+def w13 : Nat := eval% hop w12
+theorem a13 : Chain 208 w13 := glue 192 w12 w13 (by decide +kernel) a12
+def w14 : Nat := eval% hop w13
+theorem a14 : Chain 224 w14 := glue 208 w13 w14 (by decide +kernel) a13
+def w15 : Nat := eval% hop w14
+theorem a15 : Chain 240 w15 := glue 224 w14 w15 (by decide +kernel) a14
+def w16 : Nat := eval% hop w15
+theorem a16 : Chain 256 w16 := glue 240 w15 w16 (by decide +kernel) a15
+def w17 : Nat := eval% hop w16
+theorem a17 : Chain 272 w17 := glue 256 w16 w17 (by decide +kernel) a16
+def w18 : Nat := eval% hop w17
+theorem a18 : Chain 288 w18 := glue 272 w17 w18 (by decide +kernel) a17
+def w19 : Nat := eval% hop w18
+theorem a19 : Chain 304 w19 := glue 288 w18 w19 (by decide +kernel) a18
+def w20 : Nat := eval% hop w19
+theorem a20 : Chain 320 w20 := glue 304 w19 w20 (by decide +kernel) a19
+def w21 : Nat := eval% hop w20
+theorem a21 : Chain 336 w21 := glue 320 w20 w21 (by decide +kernel) a20
+def w22 : Nat := eval% hop w21
+theorem a22 : Chain 352 w22 := glue 336 w21 w22 (by decide +kernel) a21
+def w23 : Nat := eval% hop w22
+theorem a23 : Chain 368 w23 := glue 352 w22 w23 (by decide +kernel) a22
+def w24 : Nat := eval% hop w23
+theorem a24 : Chain 384 w24 := glue 368 w23 w24 (by decide +kernel) a23
+def w25 : Nat := eval% hop w24
+theorem a25 : Chain 400 w25 := glue 384 w24 w25 (by decide +kernel) a24
+def w26 : Nat := eval% hop w25
+theorem a26 : Chain 416 w26 := glue 400 w25 w26 (by decide +kernel) a25
+def w27 : Nat := eval% hop w26
+theorem a27 : Chain 432 w27 := glue 416 w26 w27 (by decide +kernel) a26
+def w28 : Nat := eval% hop w27
+theorem a28 : Chain 448 w28 := glue 432 w27 w28 (by decide +kernel) a27
+def w29 : Nat := eval% hop w28
+theorem a29 : Chain 464 w29 := glue 448 w28 w29 (by decide +kernel) a28
+def w30 : Nat := eval% hop w29
+theorem a30 : Chain 480 w30 := glue 464 w29 w30 (by decide +kernel) a29
+def w31 : Nat := eval% hop w30
+theorem a31 : Chain 496 w31 := glue 480 w30 w31 (by decide +kernel) a30
+def w32 : Nat := eval% hop w31
+theorem a32 : Chain 512 w32 := glue 496 w31 w32 (by decide +kernel) a31
+def w33 : Nat := eval% hop w32
+theorem a33 : Chain 528 w33 := glue 512 w32 w33 (by decide +kernel) a32
+def w34 : Nat := eval% hop w33
+theorem a34 : Chain 544 w34 := glue 528 w33 w34 (by decide +kernel) a33
+def w35 : Nat := eval% hop w34
+theorem a35 : Chain 560 w35 := glue 544 w34 w35 (by decide +kernel) a34
+def w36 : Nat := eval% hop w35
+theorem a36 : Chain 576 w36 := glue 560 w35 w36 (by decide +kernel) a35
+def w37 : Nat := eval% hop w36
+theorem a37 : Chain 592 w37 := glue 576 w36 w37 (by decide +kernel) a36
+def w38 : Nat := eval% hop w37
+theorem a38 : Chain 608 w38 := glue 592 w37 w38 (by decide +kernel) a37
+def w39 : Nat := eval% hop w38
+theorem a39 : Chain 624 w39 := glue 608 w38 w39 (by decide +kernel) a38
+def w40 : Nat := eval% hop w39
+theorem a40 : Chain 640 w40 := glue 624 w39 w40 (by decide +kernel) a39
+def w41 : Nat := eval% hop w40
+theorem a41 : Chain 656 w41 := glue 640 w40 w41 (by decide +kernel) a40
+def w42 : Nat := eval% hop w41
+theorem a42 : Chain 672 w42 := glue 656 w41 w42 (by decide +kernel) a41
+def w43 : Nat := eval% hop w42
+theorem a43 : Chain 688 w43 := glue 672 w42 w43 (by decide +kernel) a42
+def w44 : Nat := eval% hop w43
+theorem a44 : Chain 704 w44 := glue 688 w43 w44 (by decide +kernel) a43
+def w45 : Nat := eval% hop w44
+theorem a45 : Chain 720 w45 := glue 704 w44 w45 (by decide +kernel) a44
+def w46 : Nat := eval% hop w45
+theorem a46 : Chain 736 w46 := glue 720 w45 w46 (by decide +kernel) a45
+def w47 : Nat := eval% hop w46
+theorem a47 : Chain 752 w47 := glue 736 w46 w47 (by decide +kernel) a46
+def w48 : Nat := eval% hop w47
+theorem a48 : Chain 768 w48 := glue 752 w47 w48 (by decide +kernel) a47
+def w49 : Nat := eval% hop w48
+theorem a49 : Chain 784 w49 := glue 768 w48 w49 (by decide +kernel) a48
+def w50 : Nat := eval% hop w49
+theorem a50 : Chain 800 w50 := glue 784 w49 w50 (by decide +kernel) a49
+def w51 : Nat := eval% hop w50
+theorem a51 : Chain 816 w51 := glue 800 w50 w51 (by decide +kernel) a50
+def w52 : Nat := eval% hop w51
+theorem a52 : Chain 832 w52 := glue 816 w51 w52 (by decide +kernel) a51
+def w53 : Nat := eval% hop w52
+theorem a53 : Chain 848 w53 := glue 832 w52 w53 (by decide +kernel) a52
+def w54 : Nat := eval% hop w53
+theorem a54 : Chain 864 w54 := glue 848 w53 w54 (by decide +kernel) a53
+def w55 : Nat := eval% hop w54
+theorem a55 : Chain 880 w55 := glue 864 w54 w55 (by decide +kernel) a54
+def w56 : Nat := eval% hop w55
+theorem a56 : Chain 896 w56 := glue 880 w55 w56 (by decide +kernel) a55
+def w57 : Nat := eval% hop w56
+theorem a57 : Chain 912 w57 := glue 896 w56 w57 (by decide +kernel) a56
+def w58 : Nat := eval% hop w57
+theorem a58 : Chain 928 w58 := glue 912 w57 w58 (by decide +kernel) a57
+def w59 : Nat := eval% hop w58
+theorem a59 : Chain 944 w59 := glue 928 w58 w59 (by decide +kernel) a58
+def w60 : Nat := eval% hop w59
+theorem a60 : Chain 960 w60 := glue 944 w59 w60 (by decide +kernel) a59
+def w61 : Nat := eval% hop w60
+theorem a61 : Chain 976 w61 := glue 960 w60 w61 (by decide +kernel) a60
+def w62 : Nat := eval% hop w61
+theorem a62 : Chain 992 w62 := glue 976 w61 w62 (by decide +kernel) a61
+def w63 : Nat := eval% hop w62
+theorem a63 : Chain 1008 w63 := glue 992 w62 w63 (by decide +kernel) a62
+def w64 : Nat := eval% hop w63
+theorem a64 : Chain 1024 w64 := glue 1008 w63 w64 (by decide +kernel) a63
+def w65 : Nat := eval% hop w64
+theorem a65 : Chain 1040 w65 := glue 1024 w64 w65 (by decide +kernel) a64
+def w66 : Nat := eval% hop w65
+theorem a66 : Chain 1056 w66 := glue 1040 w65 w66 (by decide +kernel) a65
+def w67 : Nat := eval% hop w66
+theorem a67 : Chain 1072 w67 := glue 1056 w66 w67 (by decide +kernel) a66
+def w68 : Nat := eval% hop w67
+theorem a68 : Chain 1088 w68 := glue 1072 w67 w68 (by decide +kernel) a67
+def w69 : Nat := eval% hop w68
+theorem a69 : Chain 1104 w69 := glue 1088 w68 w69 (by decide +kernel) a68
+def w70 : Nat := eval% hop w69
+theorem a70 : Chain 1120 w70 := glue 1104 w69 w70 (by decide +kernel) a69
+def w71 : Nat := eval% hop w70
+theorem a71 : Chain 1136 w71 := glue 1120 w70 w71 (by decide +kernel) a70
+def w72 : Nat := eval% hop w71
+theorem a72 : Chain 1152 w72 := glue 1136 w71 w72 (by decide +kernel) a71
+def w73 : Nat := eval% hop w72
+theorem a73 : Chain 1168 w73 := glue 1152 w72 w73 (by decide +kernel) a72
+def w74 : Nat := eval% hop w73
+theorem a74 : Chain 1184 w74 := glue 1168 w73 w74 (by decide +kernel) a73
+def w75 : Nat := eval% hop w74
+theorem a75 : Chain 1200 w75 := glue 1184 w74 w75 (by decide +kernel) a74
+def w76 : Nat := eval% hop w75
+theorem a76 : Chain 1216 w76 := glue 1200 w75 w76 (by decide +kernel) a75
+def w77 : Nat := eval% hop w76
+theorem a77 : Chain 1232 w77 := glue 1216 w76 w77 (by decide +kernel) a76
+def w78 : Nat := eval% hop w77
+theorem a78 : Chain 1248 w78 := glue 1232 w77 w78 (by decide +kernel) a77
+def w79 : Nat := eval% hop w78
+theorem a79 : Chain 1264 w79 := glue 1248 w78 w79 (by decide +kernel) a78
+def w80 : Nat := eval% hop w79
+theorem a80 : Chain 1280 w80 := glue 1264 w79 w80 (by decide +kernel) a79
+def w81 : Nat := eval% hop w80
+theorem a81 : Chain 1296 w81 := glue 1280 w80 w81 (by decide +kernel) a80
+def w82 : Nat := eval% hop w81
+theorem a82 : Chain 1312 w82 := glue 1296 w81 w82 (by decide +kernel) a81
+def w83 : Nat := eval% hop w82
+theorem a83 : Chain 1328 w83 := glue 1312 w82 w83 (by decide +kernel) a82
+def w84 : Nat := eval% hop w83
+theorem a84 : Chain 1344 w84 := glue 1328 w83 w84 (by decide +kernel) a83
+def w85 : Nat := eval% hop w84
+theorem a85 : Chain 1360 w85 := glue 1344 w84 w85 (by decide +kernel) a84
+def w86 : Nat := eval% hop w85
+theorem a86 : Chain 1376 w86 := glue 1360 w85 w86 (by decide +kernel) a85
+def w87 : Nat := eval% hop w86
+theorem a87 : Chain 1392 w87 := glue 1376 w86 w87 (by decide +kernel) a86
+def w88 : Nat := eval% hop w87
+theorem a88 : Chain 1408 w88 := glue 1392 w87 w88 (by decide +kernel) a87
+def w89 : Nat := eval% hop w88
+theorem a89 : Chain 1424 w89 := glue 1408 w88 w89 (by decide +kernel) a88
+def w90 : Nat := eval% hop w89
+theorem a90 : Chain 1440 w90 := glue 1424 w89 w90 (by decide +kernel) a89
+def w91 : Nat := eval% hop w90
+theorem a91 : Chain 1456 w91 := glue 1440 w90 w91 (by decide +kernel) a90
+def w92 : Nat := eval% hop w91
+theorem a92 : Chain 1472 w92 := glue 1456 w91 w92 (by decide +kernel) a91
+def w93 : Nat := eval% hop w92
+theorem a93 : Chain 1488 w93 := glue 1472 w92 w93 (by decide +kernel) a92
+def w94 : Nat := eval% hop w93
+theorem a94 : Chain 1504 w94 := glue 1488 w93 w94 (by decide +kernel) a93
+def w95 : Nat := eval% hop w94
+theorem a95 : Chain 1520 w95 := glue 1504 w94 w95 (by decide +kernel) a94
+def w96 : Nat := eval% hop w95
+theorem a96 : Chain 1536 w96 := glue 1520 w95 w96 (by decide +kernel) a95
+def w97 : Nat := eval% hop w96
+theorem a97 : Chain 1552 w97 := glue 1536 w96 w97 (by decide +kernel) a96
+def w98 : Nat := eval% hop w97
+theorem a98 : Chain 1568 w98 := glue 1552 w97 w98 (by decide +kernel) a97
+def w99 : Nat := eval% hop w98
+theorem a99 : Chain 1584 w99 := glue 1568 w98 w99 (by decide +kernel) a98
+def w100 : Nat := eval% hop w99
+theorem a100 : Chain 1600 w100 := glue 1584 w99 w100 (by decide +kernel) a99
+def w101 : Nat := eval% hop w100
+theorem a101 : Chain 1616 w101 := glue 1600 w100 w101 (by decide +kernel) a100
+def w102 : Nat := eval% hop w101
+theorem a102 : Chain 1632 w102 := glue 1616 w101 w102 (by decide +kernel) a101
+def w103 : Nat := eval% hop w102
+theorem a103 : Chain 1648 w103 := glue 1632 w102 w103 (by decide +kernel) a102
+def w104 : Nat := eval% hop w103
+theorem a104 : Chain 1664 w104 := glue 1648 w103 w104 (by decide +kernel) a103
+def w105 : Nat := eval% hop w104
+theorem a105 : Chain 1680 w105 := glue 1664 w104 w105 (by decide +kernel) a104
+def w106 : Nat := eval% hop w105
+theorem a106 : Chain 1696 w106 := glue 1680 w105 w106 (by decide +kernel) a105
+def w107 : Nat := eval% hop w106
+theorem a107 : Chain 1712 w107 := glue 1696 w106 w107 (by decide +kernel) a106
+def w108 : Nat := eval% hop w107
+theorem a108 : Chain 1728 w108 := glue 1712 w107 w108 (by decide +kernel) a107
+def w109 : Nat := eval% hop w108
+theorem a109 : Chain 1744 w109 := glue 1728 w108 w109 (by decide +kernel) a108
+def w110 : Nat := eval% hop w109
+theorem a110 : Chain 1760 w110 := glue 1744 w109 w110 (by decide +kernel) a109
+def w111 : Nat := eval% hop w110
+theorem a111 : Chain 1776 w111 := glue 1760 w110 w111 (by decide +kernel) a110
+def w112 : Nat := eval% hop w111
+theorem a112 : Chain 1792 w112 := glue 1776 w111 w112 (by decide +kernel) a111
+def w113 : Nat := eval% hop w112
+theorem a113 : Chain 1808 w113 := glue 1792 w112 w113 (by decide +kernel) a112
+def w114 : Nat := eval% hop w113
+theorem a114 : Chain 1824 w114 := glue 1808 w113 w114 (by decide +kernel) a113
+def w115 : Nat := eval% hop w114
+theorem a115 : Chain 1840 w115 := glue 1824 w114 w115 (by decide +kernel) a114
+def w116 : Nat := eval% hop w115
+theorem a116 : Chain 1856 w116 := glue 1840 w115 w116 (by decide +kernel) a115
+def w117 : Nat := eval% hop w116
+theorem a117 : Chain 1872 w117 := glue 1856 w116 w117 (by decide +kernel) a116
+def w118 : Nat := eval% hop w117
+theorem a118 : Chain 1888 w118 := glue 1872 w117 w118 (by decide +kernel) a117
+def w119 : Nat := eval% hop w118
+theorem a119 : Chain 1904 w119 := glue 1888 w118 w119 (by decide +kernel) a118
+def w120 : Nat := eval% hop w119
+theorem a120 : Chain 1920 w120 := glue 1904 w119 w120 (by decide +kernel) a119
+def w121 : Nat := eval% hop w120
+theorem a121 : Chain 1936 w121 := glue 1920 w120 w121 (by decide +kernel) a120
+def w122 : Nat := eval% hop w121
+theorem a122 : Chain 1952 w122 := glue 1936 w121 w122 (by decide +kernel) a121
+def w123 : Nat := eval% hop w122
+theorem a123 : Chain 1968 w123 := glue 1952 w122 w123 (by decide +kernel) a122
+def w124 : Nat := eval% hop w123
+theorem a124 : Chain 1984 w124 := glue 1968 w123 w124 (by decide +kernel) a123
+def w125 : Nat := eval% hop w124
+theorem a125 : Chain 2000 w125 := glue 1984 w124 w125 (by decide +kernel) a124
+def w126 : Nat := eval% hop w125
+theorem a126 : Chain 2016 w126 := glue 2000 w125 w126 (by decide +kernel) a125
+def w127 : Nat := eval% hop w126
+theorem a127 : Chain 2032 w127 := glue 2016 w126 w127 (by decide +kernel) a126
+def w128 : Nat := eval% hop w127
+theorem a128 : Chain 2048 w128 := glue 2032 w127 w128 (by decide +kernel) a127
+def w129 : Nat := eval% hop w128
+theorem a129 : Chain 2064 w129 := glue 2048 w128 w129 (by decide +kernel) a128
+def w130 : Nat := eval% hop w129
+theorem a130 : Chain 2080 w130 := glue 2064 w129 w130 (by decide +kernel) a129
+def w131 : Nat := eval% hop w130
+theorem a131 : Chain 2096 w131 := glue 2080 w130 w131 (by decide +kernel) a130
+def w132 : Nat := eval% hop w131
+theorem a132 : Chain 2112 w132 := glue 2096 w131 w132 (by decide +kernel) a131
+def w133 : Nat := eval% hop w132
+theorem a133 : Chain 2128 w133 := glue 2112 w132 w133 (by decide +kernel) a132
+def w134 : Nat := eval% hop w133
+theorem a134 : Chain 2144 w134 := glue 2128 w133 w134 (by decide +kernel) a133
+def w135 : Nat := eval% hop w134
+theorem a135 : Chain 2160 w135 := glue 2144 w134 w135 (by decide +kernel) a134
+def w136 : Nat := eval% hop w135
+theorem a136 : Chain 2176 w136 := glue 2160 w135 w136 (by decide +kernel) a135
+def w137 : Nat := eval% hop w136
+theorem a137 : Chain 2192 w137 := glue 2176 w136 w137 (by decide +kernel) a136
+def w138 : Nat := eval% hop w137
+theorem a138 : Chain 2208 w138 := glue 2192 w137 w138 (by decide +kernel) a137
+def w139 : Nat := eval% hop w138
+theorem a139 : Chain 2224 w139 := glue 2208 w138 w139 (by decide +kernel) a138
+def w140 : Nat := eval% hop w139
+theorem a140 : Chain 2240 w140 := glue 2224 w139 w140 (by decide +kernel) a139
+def w141 : Nat := eval% hop w140
+theorem a141 : Chain 2256 w141 := glue 2240 w140 w141 (by decide +kernel) a140
+def w142 : Nat := eval% hop w141
+theorem a142 : Chain 2272 w142 := glue 2256 w141 w142 (by decide +kernel) a141
+def w143 : Nat := eval% hop w142
+theorem a143 : Chain 2288 w143 := glue 2272 w142 w143 (by decide +kernel) a142
+def w144 : Nat := eval% hop w143
+theorem a144 : Chain 2304 w144 := glue 2288 w143 w144 (by decide +kernel) a143
+def w145 : Nat := eval% hop w144
+theorem a145 : Chain 2320 w145 := glue 2304 w144 w145 (by decide +kernel) a144
+def w146 : Nat := eval% hop w145
+theorem a146 : Chain 2336 w146 := glue 2320 w145 w146 (by decide +kernel) a145
+def w147 : Nat := eval% hop w146
+theorem a147 : Chain 2352 w147 := glue 2336 w146 w147 (by decide +kernel) a146
+def w148 : Nat := eval% hop w147
+theorem a148 : Chain 2368 w148 := glue 2352 w147 w148 (by decide +kernel) a147
+def w149 : Nat := eval% hop w148
+theorem a149 : Chain 2384 w149 := glue 2368 w148 w149 (by decide +kernel) a148
+def w150 : Nat := eval% hop w149
+theorem a150 : Chain 2400 w150 := glue 2384 w149 w150 (by decide +kernel) a149
+def w151 : Nat := eval% hop w150
+theorem a151 : Chain 2416 w151 := glue 2400 w150 w151 (by decide +kernel) a150
+def w152 : Nat := eval% hop w151
+theorem a152 : Chain 2432 w152 := glue 2416 w151 w152 (by decide +kernel) a151
+def w153 : Nat := eval% hop w152
+theorem a153 : Chain 2448 w153 := glue 2432 w152 w153 (by decide +kernel) a152
+def w154 : Nat := eval% hop w153
+theorem a154 : Chain 2464 w154 := glue 2448 w153 w154 (by decide +kernel) a153
+def w155 : Nat := eval% hop w154
+theorem a155 : Chain 2480 w155 := glue 2464 w154 w155 (by decide +kernel) a154
+def w156 : Nat := eval% hop w155
+theorem a156 : Chain 2496 w156 := glue 2480 w155 w156 (by decide +kernel) a155
+def w157 : Nat := eval% hop w156
+theorem a157 : Chain 2512 w157 := glue 2496 w156 w157 (by decide +kernel) a156
+def w158 : Nat := eval% hop w157
+theorem a158 : Chain 2528 w158 := glue 2512 w157 w158 (by decide +kernel) a157
+def w159 : Nat := eval% hop w158
+theorem a159 : Chain 2544 w159 := glue 2528 w158 w159 (by decide +kernel) a158
+def w160 : Nat := eval% hop w159
+theorem a160 : Chain 2560 w160 := glue 2544 w159 w160 (by decide +kernel) a159
+def w161 : Nat := eval% hop w160
+theorem a161 : Chain 2576 w161 := glue 2560 w160 w161 (by decide +kernel) a160
+def w162 : Nat := eval% hop w161
+theorem a162 : Chain 2592 w162 := glue 2576 w161 w162 (by decide +kernel) a161
+def w163 : Nat := eval% hop w162
+theorem a163 : Chain 2608 w163 := glue 2592 w162 w163 (by decide +kernel) a162
+def w164 : Nat := eval% hop w163
+theorem a164 : Chain 2624 w164 := glue 2608 w163 w164 (by decide +kernel) a163
+def w165 : Nat := eval% hop w164
+theorem a165 : Chain 2640 w165 := glue 2624 w164 w165 (by decide +kernel) a164
+def w166 : Nat := eval% hop w165
+theorem a166 : Chain 2656 w166 := glue 2640 w165 w166 (by decide +kernel) a165
+def w167 : Nat := eval% hop w166
+theorem a167 : Chain 2672 w167 := glue 2656 w166 w167 (by decide +kernel) a166
+def w168 : Nat := eval% hop w167
+theorem a168 : Chain 2688 w168 := glue 2672 w167 w168 (by decide +kernel) a167
+def w169 : Nat := eval% hop w168
+theorem a169 : Chain 2704 w169 := glue 2688 w168 w169 (by decide +kernel) a168
+def w170 : Nat := eval% hop w169
+theorem a170 : Chain 2720 w170 := glue 2704 w169 w170 (by decide +kernel) a169
+def w171 : Nat := eval% hop w170
+theorem a171 : Chain 2736 w171 := glue 2720 w170 w171 (by decide +kernel) a170
+def w172 : Nat := eval% hop w171
+theorem a172 : Chain 2752 w172 := glue 2736 w171 w172 (by decide +kernel) a171
+def w173 : Nat := eval% hop w172
+theorem a173 : Chain 2768 w173 := glue 2752 w172 w173 (by decide +kernel) a172
+def w174 : Nat := eval% hop w173
+theorem a174 : Chain 2784 w174 := glue 2768 w173 w174 (by decide +kernel) a173
+def w175 : Nat := eval% hop w174
+theorem a175 : Chain 2800 w175 := glue 2784 w174 w175 (by decide +kernel) a174
+def w176 : Nat := eval% hop w175
+theorem a176 : Chain 2816 w176 := glue 2800 w175 w176 (by decide +kernel) a175
+def w177 : Nat := eval% hop w176
+theorem a177 : Chain 2832 w177 := glue 2816 w176 w177 (by decide +kernel) a176
+def w178 : Nat := eval% hop w177
+theorem a178 : Chain 2848 w178 := glue 2832 w177 w178 (by decide +kernel) a177
+def w179 : Nat := eval% hop w178
+theorem a179 : Chain 2864 w179 := glue 2848 w178 w179 (by decide +kernel) a178
+def w180 : Nat := eval% hop w179
+theorem a180 : Chain 2880 w180 := glue 2864 w179 w180 (by decide +kernel) a179
+def w181 : Nat := eval% hop w180
+theorem a181 : Chain 2896 w181 := glue 2880 w180 w181 (by decide +kernel) a180
+def w182 : Nat := eval% hop w181
+theorem a182 : Chain 2912 w182 := glue 2896 w181 w182 (by decide +kernel) a181
+def w183 : Nat := eval% hop w182
+theorem a183 : Chain 2928 w183 := glue 2912 w182 w183 (by decide +kernel) a182
+def w184 : Nat := eval% hop w183
+theorem a184 : Chain 2944 w184 := glue 2928 w183 w184 (by decide +kernel) a183
+def w185 : Nat := eval% hop w184
+theorem a185 : Chain 2960 w185 := glue 2944 w184 w185 (by decide +kernel) a184
+def w186 : Nat := eval% hop w185
+theorem a186 : Chain 2976 w186 := glue 2960 w185 w186 (by decide +kernel) a185
+def w187 : Nat := eval% hop w186
+theorem a187 : Chain 2992 w187 := glue 2976 w186 w187 (by decide +kernel) a186
+def w188 : Nat := eval% hop w187
+theorem a188 : Chain 3008 w188 := glue 2992 w187 w188 (by decide +kernel) a187
+def w189 : Nat := eval% hop w188
+theorem a189 : Chain 3024 w189 := glue 3008 w188 w189 (by decide +kernel) a188
+def w190 : Nat := eval% hop w189
+theorem a190 : Chain 3040 w190 := glue 3024 w189 w190 (by decide +kernel) a189
+def w191 : Nat := eval% hop w190
+theorem a191 : Chain 3056 w191 := glue 3040 w190 w191 (by decide +kernel) a190
+def w192 : Nat := eval% hop w191
+theorem a192 : Chain 3072 w192 := glue 3056 w191 w192 (by decide +kernel) a191
+def w193 : Nat := eval% hop w192
+theorem a193 : Chain 3088 w193 := glue 3072 w192 w193 (by decide +kernel) a192
+def w194 : Nat := eval% hop w193
+theorem a194 : Chain 3104 w194 := glue 3088 w193 w194 (by decide +kernel) a193
+def w195 : Nat := eval% hop w194
+theorem a195 : Chain 3120 w195 := glue 3104 w194 w195 (by decide +kernel) a194
+def w196 : Nat := eval% hop w195
+theorem a196 : Chain 3136 w196 := glue 3120 w195 w196 (by decide +kernel) a195
+def w197 : Nat := eval% hop w196
+theorem a197 : Chain 3152 w197 := glue 3136 w196 w197 (by decide +kernel) a196
+def w198 : Nat := eval% hop w197
+theorem a198 : Chain 3168 w198 := glue 3152 w197 w198 (by decide +kernel) a197
+def w199 : Nat := eval% hop w198
+theorem a199 : Chain 3184 w199 := glue 3168 w198 w199 (by decide +kernel) a198
+def w200 : Nat := eval% hop w199
+theorem a200 : Chain 3200 w200 := glue 3184 w199 w200 (by decide +kernel) a199
+def w201 : Nat := eval% hop w200
+theorem a201 : Chain 3216 w201 := glue 3200 w200 w201 (by decide +kernel) a200
+def w202 : Nat := eval% hop w201
+theorem a202 : Chain 3232 w202 := glue 3216 w201 w202 (by decide +kernel) a201
+def w203 : Nat := eval% hop w202
+theorem a203 : Chain 3248 w203 := glue 3232 w202 w203 (by decide +kernel) a202
+def w204 : Nat := eval% hop w203
+theorem a204 : Chain 3264 w204 := glue 3248 w203 w204 (by decide +kernel) a203
+def w205 : Nat := eval% hop w204
+theorem a205 : Chain 3280 w205 := glue 3264 w204 w205 (by decide +kernel) a204
+def w206 : Nat := eval% hop w205
+theorem a206 : Chain 3296 w206 := glue 3280 w205 w206 (by decide +kernel) a205
+def w207 : Nat := eval% hop w206
+theorem a207 : Chain 3312 w207 := glue 3296 w206 w207 (by decide +kernel) a206
+def w208 : Nat := eval% hop w207
+theorem a208 : Chain 3328 w208 := glue 3312 w207 w208 (by decide +kernel) a207
+def w209 : Nat := eval% hop w208
+theorem a209 : Chain 3344 w209 := glue 3328 w208 w209 (by decide +kernel) a208
+def w210 : Nat := eval% hop w209
+theorem a210 : Chain 3360 w210 := glue 3344 w209 w210 (by decide +kernel) a209
+def w211 : Nat := eval% hop w210
+theorem a211 : Chain 3376 w211 := glue 3360 w210 w211 (by decide +kernel) a210
+def w212 : Nat := eval% hop w211
+theorem a212 : Chain 3392 w212 := glue 3376 w211 w212 (by decide +kernel) a211
+def w213 : Nat := eval% hop w212
+theorem a213 : Chain 3408 w213 := glue 3392 w212 w213 (by decide +kernel) a212
+def w214 : Nat := eval% hop w213
+theorem a214 : Chain 3424 w214 := glue 3408 w213 w214 (by decide +kernel) a213
+def w215 : Nat := eval% hop w214
+theorem a215 : Chain 3440 w215 := glue 3424 w214 w215 (by decide +kernel) a214
+def w216 : Nat := eval% hop w215
+theorem a216 : Chain 3456 w216 := glue 3440 w215 w216 (by decide +kernel) a215
+def w217 : Nat := eval% hop w216
+theorem a217 : Chain 3472 w217 := glue 3456 w216 w217 (by decide +kernel) a216
+def w218 : Nat := eval% hop w217
+theorem a218 : Chain 3488 w218 := glue 3472 w217 w218 (by decide +kernel) a217
+def w219 : Nat := eval% hop w218
+theorem a219 : Chain 3504 w219 := glue 3488 w218 w219 (by decide +kernel) a218
+def w220 : Nat := eval% hop w219
+theorem a220 : Chain 3520 w220 := glue 3504 w219 w220 (by decide +kernel) a219
+def w221 : Nat := eval% hop w220
+theorem a221 : Chain 3536 w221 := glue 3520 w220 w221 (by decide +kernel) a220
+def w222 : Nat := eval% hop w221
+theorem a222 : Chain 3552 w222 := glue 3536 w221 w222 (by decide +kernel) a221
+def w223 : Nat := eval% hop w222
+theorem a223 : Chain 3568 w223 := glue 3552 w222 w223 (by decide +kernel) a222
+def w224 : Nat := eval% hop w223
+theorem a224 : Chain 3584 w224 := glue 3568 w223 w224 (by decide +kernel) a223
+def w225 : Nat := eval% hop w224
+theorem a225 : Chain 3600 w225 := glue 3584 w224 w225 (by decide +kernel) a224
+def w226 : Nat := eval% hop w225
+theorem a226 : Chain 3616 w226 := glue 3600 w225 w226 (by decide +kernel) a225
+def w227 : Nat := eval% hop w226
+theorem a227 : Chain 3632 w227 := glue 3616 w226 w227 (by decide +kernel) a226
+def w228 : Nat := eval% hop w227
+theorem a228 : Chain 3648 w228 := glue 3632 w227 w228 (by decide +kernel) a227
+def w229 : Nat := eval% hop w228
+theorem a229 : Chain 3664 w229 := glue 3648 w228 w229 (by decide +kernel) a228
+def w230 : Nat := eval% hop w229
+theorem a230 : Chain 3680 w230 := glue 3664 w229 w230 (by decide +kernel) a229
+def w231 : Nat := eval% hop w230
+theorem a231 : Chain 3696 w231 := glue 3680 w230 w231 (by decide +kernel) a230
+def w232 : Nat := eval% hop w231
+theorem a232 : Chain 3712 w232 := glue 3696 w231 w232 (by decide +kernel) a231
+def w233 : Nat := eval% hop w232
+theorem a233 : Chain 3728 w233 := glue 3712 w232 w233 (by decide +kernel) a232
+def w234 : Nat := eval% hop w233
+theorem a234 : Chain 3744 w234 := glue 3728 w233 w234 (by decide +kernel) a233
+def w235 : Nat := eval% hop w234
+theorem a235 : Chain 3760 w235 := glue 3744 w234 w235 (by decide +kernel) a234
+def w236 : Nat := eval% hop w235
+theorem a236 : Chain 3776 w236 := glue 3760 w235 w236 (by decide +kernel) a235
+def w237 : Nat := eval% hop w236
+theorem a237 : Chain 3792 w237 := glue 3776 w236 w237 (by decide +kernel) a236
+def w238 : Nat := eval% hop w237
+theorem a238 : Chain 3808 w238 := glue 3792 w237 w238 (by decide +kernel) a237
+def w239 : Nat := eval% hop w238
+theorem a239 : Chain 3824 w239 := glue 3808 w238 w239 (by decide +kernel) a238
+def w240 : Nat := eval% hop w239
+theorem a240 : Chain 3840 w240 := glue 3824 w239 w240 (by decide +kernel) a239
+def w241 : Nat := eval% hop w240
+theorem a241 : Chain 3856 w241 := glue 3840 w240 w241 (by decide +kernel) a240
+def w242 : Nat := eval% hop w241
+theorem a242 : Chain 3872 w242 := glue 3856 w241 w242 (by decide +kernel) a241
+def w243 : Nat := eval% hop w242
+theorem a243 : Chain 3888 w243 := glue 3872 w242 w243 (by decide +kernel) a242
+def w244 : Nat := eval% hop w243
+theorem a244 : Chain 3904 w244 := glue 3888 w243 w244 (by decide +kernel) a243
+def w245 : Nat := eval% hop w244
+theorem a245 : Chain 3920 w245 := glue 3904 w244 w245 (by decide +kernel) a244
+def w246 : Nat := eval% hop w245
+theorem a246 : Chain 3936 w246 := glue 3920 w245 w246 (by decide +kernel) a245
+def w247 : Nat := eval% hop w246
+theorem a247 : Chain 3952 w247 := glue 3936 w246 w247 (by decide +kernel) a246
+def w248 : Nat := eval% hop w247
+theorem a248 : Chain 3968 w248 := glue 3952 w247 w248 (by decide +kernel) a247
+def w249 : Nat := eval% hop w248
+theorem a249 : Chain 3984 w249 := glue 3968 w248 w249 (by decide +kernel) a248
+def w250 : Nat := eval% hop w249
+theorem a250 : Chain 4000 w250 := glue 3984 w249 w250 (by decide +kernel) a249
+def w251 : Nat := eval% hop w250
+theorem a251 : Chain 4016 w251 := glue 4000 w250 w251 (by decide +kernel) a250
+def w252 : Nat := eval% hop w251
+theorem a252 : Chain 4032 w252 := glue 4016 w251 w252 (by decide +kernel) a251
+def w253 : Nat := eval% hop w252
+theorem a253 : Chain 4048 w253 := glue 4032 w252 w253 (by decide +kernel) a252
+def w254 : Nat := eval% hop w253
+theorem a254 : Chain 4064 w254 := glue 4048 w253 w254 (by decide +kernel) a253
+def w255 : Nat := eval% hop w254
+theorem a255 : Chain 4080 w255 := glue 4064 w254 w255 (by decide +kernel) a254
+def w256 : Nat := eval% hop w255
+theorem a256 : Chain 4096 w256 := glue 4080 w255 w256 (by decide +kernel) a255
+def w257 : Nat := eval% hop w256
+theorem a257 : Chain 4112 w257 := glue 4096 w256 w257 (by decide +kernel) a256
+def w258 : Nat := eval% hop w257
+theorem a258 : Chain 4128 w258 := glue 4112 w257 w258 (by decide +kernel) a257
+def w259 : Nat := eval% hop w258
+theorem a259 : Chain 4144 w259 := glue 4128 w258 w259 (by decide +kernel) a258
+def w260 : Nat := eval% hop w259
+theorem a260 : Chain 4160 w260 := glue 4144 w259 w260 (by decide +kernel) a259
+def w261 : Nat := eval% hop w260
+theorem a261 : Chain 4176 w261 := glue 4160 w260 w261 (by decide +kernel) a260
+def w262 : Nat := eval% hop w261
+theorem a262 : Chain 4192 w262 := glue 4176 w261 w262 (by decide +kernel) a261
+def w263 : Nat := eval% hop w262
+theorem a263 : Chain 4208 w263 := glue 4192 w262 w263 (by decide +kernel) a262
+def w264 : Nat := eval% hop w263
+theorem a264 : Chain 4224 w264 := glue 4208 w263 w264 (by decide +kernel) a263
+def w265 : Nat := eval% hop w264
+theorem a265 : Chain 4240 w265 := glue 4224 w264 w265 (by decide +kernel) a264
+def w266 : Nat := eval% hop w265
+theorem a266 : Chain 4256 w266 := glue 4240 w265 w266 (by decide +kernel) a265
+def w267 : Nat := eval% hop w266
+theorem a267 : Chain 4272 w267 := glue 4256 w266 w267 (by decide +kernel) a266
+def w268 : Nat := eval% hop w267
+theorem a268 : Chain 4288 w268 := glue 4272 w267 w268 (by decide +kernel) a267
+def w269 : Nat := eval% hop w268
+theorem a269 : Chain 4304 w269 := glue 4288 w268 w269 (by decide +kernel) a268
+def w270 : Nat := eval% hop w269
+theorem a270 : Chain 4320 w270 := glue 4304 w269 w270 (by decide +kernel) a269
+def w271 : Nat := eval% hop w270
+theorem a271 : Chain 4336 w271 := glue 4320 w270 w271 (by decide +kernel) a270
+def w272 : Nat := eval% hop w271
+theorem a272 : Chain 4352 w272 := glue 4336 w271 w272 (by decide +kernel) a271
+def w273 : Nat := eval% hop w272
+theorem a273 : Chain 4368 w273 := glue 4352 w272 w273 (by decide +kernel) a272
+def w274 : Nat := eval% hop w273
+theorem a274 : Chain 4384 w274 := glue 4368 w273 w274 (by decide +kernel) a273
+def w275 : Nat := eval% hop w274
+theorem a275 : Chain 4400 w275 := glue 4384 w274 w275 (by decide +kernel) a274
+def w276 : Nat := eval% hop w275
+theorem a276 : Chain 4416 w276 := glue 4400 w275 w276 (by decide +kernel) a275
+def w277 : Nat := eval% hop w276
+theorem a277 : Chain 4432 w277 := glue 4416 w276 w277 (by decide +kernel) a276
+def w278 : Nat := eval% hop w277
+theorem a278 : Chain 4448 w278 := glue 4432 w277 w278 (by decide +kernel) a277
+def w279 : Nat := eval% hop w278
+theorem a279 : Chain 4464 w279 := glue 4448 w278 w279 (by decide +kernel) a278
+def w280 : Nat := eval% hop w279
+theorem a280 : Chain 4480 w280 := glue 4464 w279 w280 (by decide +kernel) a279
+def w281 : Nat := eval% hop w280
+theorem a281 : Chain 4496 w281 := glue 4480 w280 w281 (by decide +kernel) a280
+def w282 : Nat := eval% hop w281
+theorem a282 : Chain 4512 w282 := glue 4496 w281 w282 (by decide +kernel) a281
+def w283 : Nat := eval% hop w282
+theorem a283 : Chain 4528 w283 := glue 4512 w282 w283 (by decide +kernel) a282
+def w284 : Nat := eval% hop w283
+theorem a284 : Chain 4544 w284 := glue 4528 w283 w284 (by decide +kernel) a283
+def w285 : Nat := eval% hop w284
+theorem a285 : Chain 4560 w285 := glue 4544 w284 w285 (by decide +kernel) a284
+def w286 : Nat := eval% hop w285
+theorem a286 : Chain 4576 w286 := glue 4560 w285 w286 (by decide +kernel) a285
+def w287 : Nat := eval% hop w286
+theorem a287 : Chain 4592 w287 := glue 4576 w286 w287 (by decide +kernel) a286
+def w288 : Nat := eval% hop w287
+theorem a288 : Chain 4608 w288 := glue 4592 w287 w288 (by decide +kernel) a287
+def w289 : Nat := eval% hop w288
+theorem a289 : Chain 4624 w289 := glue 4608 w288 w289 (by decide +kernel) a288
+def w290 : Nat := eval% hop w289
+theorem a290 : Chain 4640 w290 := glue 4624 w289 w290 (by decide +kernel) a289
+def w291 : Nat := eval% hop w290
+theorem a291 : Chain 4656 w291 := glue 4640 w290 w291 (by decide +kernel) a290
+def w292 : Nat := eval% hop w291
+theorem a292 : Chain 4672 w292 := glue 4656 w291 w292 (by decide +kernel) a291
+def w293 : Nat := eval% hop w292
+theorem a293 : Chain 4688 w293 := glue 4672 w292 w293 (by decide +kernel) a292
+def w294 : Nat := eval% hop w293
+theorem a294 : Chain 4704 w294 := glue 4688 w293 w294 (by decide +kernel) a293
+def w295 : Nat := eval% hop w294
+theorem a295 : Chain 4720 w295 := glue 4704 w294 w295 (by decide +kernel) a294
+def w296 : Nat := eval% hop w295
+theorem a296 : Chain 4736 w296 := glue 4720 w295 w296 (by decide +kernel) a295
+def w297 : Nat := eval% hop w296
+theorem a297 : Chain 4752 w297 := glue 4736 w296 w297 (by decide +kernel) a296
+def w298 : Nat := eval% hop w297
+theorem a298 : Chain 4768 w298 := glue 4752 w297 w298 (by decide +kernel) a297
+def w299 : Nat := eval% hop w298
+theorem a299 : Chain 4784 w299 := glue 4768 w298 w299 (by decide +kernel) a298
+def w300 : Nat := eval% hop w299
+theorem a300 : Chain 4800 w300 := glue 4784 w299 w300 (by decide +kernel) a299
+def w301 : Nat := eval% hop w300
+theorem a301 : Chain 4816 w301 := glue 4800 w300 w301 (by decide +kernel) a300
+def w302 : Nat := eval% hop w301
+theorem a302 : Chain 4832 w302 := glue 4816 w301 w302 (by decide +kernel) a301
+def w303 : Nat := eval% hop w302
+theorem a303 : Chain 4848 w303 := glue 4832 w302 w303 (by decide +kernel) a302
+def w304 : Nat := eval% hop w303
+theorem a304 : Chain 4864 w304 := glue 4848 w303 w304 (by decide +kernel) a303
+def w305 : Nat := eval% hop w304
+theorem a305 : Chain 4880 w305 := glue 4864 w304 w305 (by decide +kernel) a304
+def w306 : Nat := eval% hop w305
+theorem a306 : Chain 4896 w306 := glue 4880 w305 w306 (by decide +kernel) a305
+def w307 : Nat := eval% hop w306
+theorem a307 : Chain 4912 w307 := glue 4896 w306 w307 (by decide +kernel) a306
+def w308 : Nat := eval% hop w307
+theorem a308 : Chain 4928 w308 := glue 4912 w307 w308 (by decide +kernel) a307
+def w309 : Nat := eval% hop w308
+theorem a309 : Chain 4944 w309 := glue 4928 w308 w309 (by decide +kernel) a308
+def w310 : Nat := eval% hop w309
+theorem a310 : Chain 4960 w310 := glue 4944 w309 w310 (by decide +kernel) a309
+def w311 : Nat := eval% hop w310
+theorem a311 : Chain 4976 w311 := glue 4960 w310 w311 (by decide +kernel) a310
+def w312 : Nat := eval% hop w311
+theorem a312 : Chain 4992 w312 := glue 4976 w311 w312 (by decide +kernel) a311
+def w313 : Nat := eval% hop w312
+theorem a313 : Chain 5008 w313 := glue 4992 w312 w313 (by decide +kernel) a312
+def w314 : Nat := eval% hop w313
+theorem a314 : Chain 5024 w314 := glue 5008 w313 w314 (by decide +kernel) a313
+def w315 : Nat := eval% hop w314
+theorem a315 : Chain 5040 w315 := glue 5024 w314 w315 (by decide +kernel) a314
+def w316 : Nat := eval% hop w315
+theorem a316 : Chain 5056 w316 := glue 5040 w315 w316 (by decide +kernel) a315
+def w317 : Nat := eval% hop w316
+theorem a317 : Chain 5072 w317 := glue 5056 w316 w317 (by decide +kernel) a316
+def w318 : Nat := eval% hop w317
+theorem a318 : Chain 5088 w318 := glue 5072 w317 w318 (by decide +kernel) a317
+def w319 : Nat := eval% hop w318
+theorem a319 : Chain 5104 w319 := glue 5088 w318 w319 (by decide +kernel) a318
+def w320 : Nat := eval% hop w319
+theorem a320 : Chain 5120 w320 := glue 5104 w319 w320 (by decide +kernel) a319
+def w321 : Nat := eval% hop w320
+theorem a321 : Chain 5136 w321 := glue 5120 w320 w321 (by decide +kernel) a320
+def w322 : Nat := eval% hop w321
+theorem a322 : Chain 5152 w322 := glue 5136 w321 w322 (by decide +kernel) a321
+def w323 : Nat := eval% hop w322
+theorem a323 : Chain 5168 w323 := glue 5152 w322 w323 (by decide +kernel) a322
+def w324 : Nat := eval% hop w323
+theorem a324 : Chain 5184 w324 := glue 5168 w323 w324 (by decide +kernel) a323
+def w325 : Nat := eval% hop w324
+theorem a325 : Chain 5200 w325 := glue 5184 w324 w325 (by decide +kernel) a324
+def w326 : Nat := eval% hop w325
+theorem a326 : Chain 5216 w326 := glue 5200 w325 w326 (by decide +kernel) a325
+def w327 : Nat := eval% hop w326
+theorem a327 : Chain 5232 w327 := glue 5216 w326 w327 (by decide +kernel) a326
+def w328 : Nat := eval% hop w327
+theorem a328 : Chain 5248 w328 := glue 5232 w327 w328 (by decide +kernel) a327
+def w329 : Nat := eval% hop w328
+theorem a329 : Chain 5264 w329 := glue 5248 w328 w329 (by decide +kernel) a328
+def w330 : Nat := eval% hop w329
+theorem a330 : Chain 5280 w330 := glue 5264 w329 w330 (by decide +kernel) a329
+def w331 : Nat := eval% hop w330
+theorem a331 : Chain 5296 w331 := glue 5280 w330 w331 (by decide +kernel) a330
+def w332 : Nat := eval% hop w331
+theorem a332 : Chain 5312 w332 := glue 5296 w331 w332 (by decide +kernel) a331
+def w333 : Nat := eval% hop w332
+theorem a333 : Chain 5328 w333 := glue 5312 w332 w333 (by decide +kernel) a332
+def w334 : Nat := eval% hop w333
+theorem a334 : Chain 5344 w334 := glue 5328 w333 w334 (by decide +kernel) a333
+def w335 : Nat := eval% hop w334
+theorem a335 : Chain 5360 w335 := glue 5344 w334 w335 (by decide +kernel) a334
+def w336 : Nat := eval% hop w335
+theorem a336 : Chain 5376 w336 := glue 5360 w335 w336 (by decide +kernel) a335
+def w337 : Nat := eval% hop w336
+theorem a337 : Chain 5392 w337 := glue 5376 w336 w337 (by decide +kernel) a336
+def w338 : Nat := eval% hop w337
+theorem a338 : Chain 5408 w338 := glue 5392 w337 w338 (by decide +kernel) a337
+def w339 : Nat := eval% hop w338
+theorem a339 : Chain 5424 w339 := glue 5408 w338 w339 (by decide +kernel) a338
+def w340 : Nat := eval% hop w339
+theorem a340 : Chain 5440 w340 := glue 5424 w339 w340 (by decide +kernel) a339
+def w341 : Nat := eval% hop w340
+theorem a341 : Chain 5456 w341 := glue 5440 w340 w341 (by decide +kernel) a340
+def w342 : Nat := eval% hop w341
+theorem a342 : Chain 5472 w342 := glue 5456 w341 w342 (by decide +kernel) a341
+def w343 : Nat := eval% hop w342
+theorem a343 : Chain 5488 w343 := glue 5472 w342 w343 (by decide +kernel) a342
+def w344 : Nat := eval% hop w343
+theorem a344 : Chain 5504 w344 := glue 5488 w343 w344 (by decide +kernel) a343
+def w345 : Nat := eval% hop w344
+theorem a345 : Chain 5520 w345 := glue 5504 w344 w345 (by decide +kernel) a344
+def w346 : Nat := eval% hop w345
+theorem a346 : Chain 5536 w346 := glue 5520 w345 w346 (by decide +kernel) a345
+def w347 : Nat := eval% hop w346
+theorem a347 : Chain 5552 w347 := glue 5536 w346 w347 (by decide +kernel) a346
+def w348 : Nat := eval% hop w347
+theorem a348 : Chain 5568 w348 := glue 5552 w347 w348 (by decide +kernel) a347
+def w349 : Nat := eval% hop w348
+theorem a349 : Chain 5584 w349 := glue 5568 w348 w349 (by decide +kernel) a348
+def w350 : Nat := eval% hop w349
+theorem a350 : Chain 5600 w350 := glue 5584 w349 w350 (by decide +kernel) a349
+def w351 : Nat := eval% hop w350
+theorem a351 : Chain 5616 w351 := glue 5600 w350 w351 (by decide +kernel) a350
+def w352 : Nat := eval% hop w351
+theorem a352 : Chain 5632 w352 := glue 5616 w351 w352 (by decide +kernel) a351
+def w353 : Nat := eval% hop w352
+theorem a353 : Chain 5648 w353 := glue 5632 w352 w353 (by decide +kernel) a352
+def w354 : Nat := eval% hop w353
+theorem a354 : Chain 5664 w354 := glue 5648 w353 w354 (by decide +kernel) a353
+def w355 : Nat := eval% hop w354
+theorem a355 : Chain 5680 w355 := glue 5664 w354 w355 (by decide +kernel) a354
+def w356 : Nat := eval% hop w355
+theorem a356 : Chain 5696 w356 := glue 5680 w355 w356 (by decide +kernel) a355
+def w357 : Nat := eval% hop w356
+theorem a357 : Chain 5712 w357 := glue 5696 w356 w357 (by decide +kernel) a356
+def w358 : Nat := eval% hop w357
+theorem a358 : Chain 5728 w358 := glue 5712 w357 w358 (by decide +kernel) a357
+def w359 : Nat := eval% hop w358
+theorem a359 : Chain 5744 w359 := glue 5728 w358 w359 (by decide +kernel) a358
+def w360 : Nat := eval% hop w359
+theorem a360 : Chain 5760 w360 := glue 5744 w359 w360 (by decide +kernel) a359
+def w361 : Nat := eval% hop w360
+theorem a361 : Chain 5776 w361 := glue 5760 w360 w361 (by decide +kernel) a360
+def w362 : Nat := eval% hop w361
+theorem a362 : Chain 5792 w362 := glue 5776 w361 w362 (by decide +kernel) a361
+def w363 : Nat := eval% hop w362
+theorem a363 : Chain 5808 w363 := glue 5792 w362 w363 (by decide +kernel) a362
+def w364 : Nat := eval% hop w363
+theorem a364 : Chain 5824 w364 := glue 5808 w363 w364 (by decide +kernel) a363
+def w365 : Nat := eval% hop w364
+theorem a365 : Chain 5840 w365 := glue 5824 w364 w365 (by decide +kernel) a364
+def w366 : Nat := eval% hop w365
+theorem a366 : Chain 5856 w366 := glue 5840 w365 w366 (by decide +kernel) a365
+def w367 : Nat := eval% hop w366
+theorem a367 : Chain 5872 w367 := glue 5856 w366 w367 (by decide +kernel) a366
+def w368 : Nat := eval% hop w367
+theorem a368 : Chain 5888 w368 := glue 5872 w367 w368 (by decide +kernel) a367
+def w369 : Nat := eval% hop w368
+theorem a369 : Chain 5904 w369 := glue 5888 w368 w369 (by decide +kernel) a368
+def w370 : Nat := eval% hop w369
+theorem a370 : Chain 5920 w370 := glue 5904 w369 w370 (by decide +kernel) a369
+def w371 : Nat := eval% hop w370
+theorem a371 : Chain 5936 w371 := glue 5920 w370 w371 (by decide +kernel) a370
+def w372 : Nat := eval% hop w371
+theorem a372 : Chain 5952 w372 := glue 5936 w371 w372 (by decide +kernel) a371
+def w373 : Nat := eval% hop w372
+theorem a373 : Chain 5968 w373 := glue 5952 w372 w373 (by decide +kernel) a372
+def w374 : Nat := eval% hop w373
+theorem a374 : Chain 5984 w374 := glue 5968 w373 w374 (by decide +kernel) a373
+def w375 : Nat := eval% hop w374
+theorem a375 : Chain 6000 w375 := glue 5984 w374 w375 (by decide +kernel) a374
+def w376 : Nat := eval% hop w375
+theorem a376 : Chain 6016 w376 := glue 6000 w375 w376 (by decide +kernel) a375
+def w377 : Nat := eval% hop w376
+theorem a377 : Chain 6032 w377 := glue 6016 w376 w377 (by decide +kernel) a376
+def w378 : Nat := eval% hop w377
+theorem a378 : Chain 6048 w378 := glue 6032 w377 w378 (by decide +kernel) a377
+def w379 : Nat := eval% hop w378
+theorem a379 : Chain 6064 w379 := glue 6048 w378 w379 (by decide +kernel) a378
+def w380 : Nat := eval% hop w379
+theorem a380 : Chain 6080 w380 := glue 6064 w379 w380 (by decide +kernel) a379
+def w381 : Nat := eval% hop w380
+theorem a381 : Chain 6096 w381 := glue 6080 w380 w381 (by decide +kernel) a380
+def w382 : Nat := eval% hop w381
+theorem a382 : Chain 6112 w382 := glue 6096 w381 w382 (by decide +kernel) a381
+def w383 : Nat := eval% hop w382
+theorem a383 : Chain 6128 w383 := glue 6112 w382 w383 (by decide +kernel) a382
+def w384 : Nat := eval% hop w383
+theorem a384 : Chain 6144 w384 := glue 6128 w383 w384 (by decide +kernel) a383
+def w385 : Nat := eval% hop w384
+theorem a385 : Chain 6160 w385 := glue 6144 w384 w385 (by decide +kernel) a384
+def w386 : Nat := eval% hop w385
+theorem a386 : Chain 6176 w386 := glue 6160 w385 w386 (by decide +kernel) a385
+def w387 : Nat := eval% hop w386
+theorem a387 : Chain 6192 w387 := glue 6176 w386 w387 (by decide +kernel) a386
+def w388 : Nat := eval% hop w387
+theorem a388 : Chain 6208 w388 := glue 6192 w387 w388 (by decide +kernel) a387
+def w389 : Nat := eval% hop w388
+theorem a389 : Chain 6224 w389 := glue 6208 w388 w389 (by decide +kernel) a388
+def w390 : Nat := eval% hop w389
+theorem a390 : Chain 6240 w390 := glue 6224 w389 w390 (by decide +kernel) a389
+def w391 : Nat := eval% hop w390
+theorem a391 : Chain 6256 w391 := glue 6240 w390 w391 (by decide +kernel) a390
+def w392 : Nat := eval% hop w391
+theorem a392 : Chain 6272 w392 := glue 6256 w391 w392 (by decide +kernel) a391
+def w393 : Nat := eval% hop w392
+theorem a393 : Chain 6288 w393 := glue 6272 w392 w393 (by decide +kernel) a392
+def w394 : Nat := eval% hop w393
+theorem a394 : Chain 6304 w394 := glue 6288 w393 w394 (by decide +kernel) a393
+def w395 : Nat := eval% hop w394
+theorem a395 : Chain 6320 w395 := glue 6304 w394 w395 (by decide +kernel) a394
+def w396 : Nat := eval% hop w395
+theorem a396 : Chain 6336 w396 := glue 6320 w395 w396 (by decide +kernel) a395
+def w397 : Nat := eval% hop w396
+theorem a397 : Chain 6352 w397 := glue 6336 w396 w397 (by decide +kernel) a396
+def w398 : Nat := eval% hop w397
+theorem a398 : Chain 6368 w398 := glue 6352 w397 w398 (by decide +kernel) a397
+def w399 : Nat := eval% hop w398
+theorem a399 : Chain 6384 w399 := glue 6368 w398 w399 (by decide +kernel) a398
+def w400 : Nat := eval% hop w399
+theorem a400 : Chain 6400 w400 := glue 6384 w399 w400 (by decide +kernel) a399
+def w401 : Nat := eval% hop w400
+theorem a401 : Chain 6416 w401 := glue 6400 w400 w401 (by decide +kernel) a400
+def w402 : Nat := eval% hop w401
+theorem a402 : Chain 6432 w402 := glue 6416 w401 w402 (by decide +kernel) a401
+def w403 : Nat := eval% hop w402
+theorem a403 : Chain 6448 w403 := glue 6432 w402 w403 (by decide +kernel) a402
+def w404 : Nat := eval% hop w403
+theorem a404 : Chain 6464 w404 := glue 6448 w403 w404 (by decide +kernel) a403
+def w405 : Nat := eval% hop w404
+theorem a405 : Chain 6480 w405 := glue 6464 w404 w405 (by decide +kernel) a404
+def w406 : Nat := eval% hop w405
+theorem a406 : Chain 6496 w406 := glue 6480 w405 w406 (by decide +kernel) a405
+def w407 : Nat := eval% hop w406
+theorem a407 : Chain 6512 w407 := glue 6496 w406 w407 (by decide +kernel) a406
+def w408 : Nat := eval% hop w407
+theorem a408 : Chain 6528 w408 := glue 6512 w407 w408 (by decide +kernel) a407
+def w409 : Nat := eval% hop w408
+theorem a409 : Chain 6544 w409 := glue 6528 w408 w409 (by decide +kernel) a408
+def w410 : Nat := eval% hop w409
+theorem a410 : Chain 6560 w410 := glue 6544 w409 w410 (by decide +kernel) a409
+def w411 : Nat := eval% hop w410
+theorem a411 : Chain 6576 w411 := glue 6560 w410 w411 (by decide +kernel) a410
+def w412 : Nat := eval% hop w411
+theorem a412 : Chain 6592 w412 := glue 6576 w411 w412 (by decide +kernel) a411
+def w413 : Nat := eval% hop w412
+theorem a413 : Chain 6608 w413 := glue 6592 w412 w413 (by decide +kernel) a412
+def w414 : Nat := eval% hop w413
+theorem a414 : Chain 6624 w414 := glue 6608 w413 w414 (by decide +kernel) a413
+def w415 : Nat := eval% hop w414
+theorem a415 : Chain 6640 w415 := glue 6624 w414 w415 (by decide +kernel) a414
+def w416 : Nat := eval% hop w415
+theorem a416 : Chain 6656 w416 := glue 6640 w415 w416 (by decide +kernel) a415
+def w417 : Nat := eval% hop w416
+theorem a417 : Chain 6672 w417 := glue 6656 w416 w417 (by decide +kernel) a416
+def w418 : Nat := eval% hop w417
+theorem a418 : Chain 6688 w418 := glue 6672 w417 w418 (by decide +kernel) a417
+def w419 : Nat := eval% hop w418
+theorem a419 : Chain 6704 w419 := glue 6688 w418 w419 (by decide +kernel) a418
+def w420 : Nat := eval% hop w419
+theorem a420 : Chain 6720 w420 := glue 6704 w419 w420 (by decide +kernel) a419
+def w421 : Nat := eval% hop w420
+theorem a421 : Chain 6736 w421 := glue 6720 w420 w421 (by decide +kernel) a420
+def w422 : Nat := eval% hop w421
+theorem a422 : Chain 6752 w422 := glue 6736 w421 w422 (by decide +kernel) a421
+def w423 : Nat := eval% hop w422
+theorem a423 : Chain 6768 w423 := glue 6752 w422 w423 (by decide +kernel) a422
+def w424 : Nat := eval% hop w423
+theorem a424 : Chain 6784 w424 := glue 6768 w423 w424 (by decide +kernel) a423
+def w425 : Nat := eval% hop w424
+theorem a425 : Chain 6800 w425 := glue 6784 w424 w425 (by decide +kernel) a424
+def w426 : Nat := eval% hop w425
+theorem a426 : Chain 6816 w426 := glue 6800 w425 w426 (by decide +kernel) a425
+def w427 : Nat := eval% hop w426
+theorem a427 : Chain 6832 w427 := glue 6816 w426 w427 (by decide +kernel) a426
+def w428 : Nat := eval% hop w427
+theorem a428 : Chain 6848 w428 := glue 6832 w427 w428 (by decide +kernel) a427
+def w429 : Nat := eval% hop w428
+theorem a429 : Chain 6864 w429 := glue 6848 w428 w429 (by decide +kernel) a428
+def w430 : Nat := eval% hop w429
+theorem a430 : Chain 6880 w430 := glue 6864 w429 w430 (by decide +kernel) a429
+def w431 : Nat := eval% hop w430
+theorem a431 : Chain 6896 w431 := glue 6880 w430 w431 (by decide +kernel) a430
+def w432 : Nat := eval% hop w431
+theorem a432 : Chain 6912 w432 := glue 6896 w431 w432 (by decide +kernel) a431
+def w433 : Nat := eval% hop w432
+theorem a433 : Chain 6928 w433 := glue 6912 w432 w433 (by decide +kernel) a432
+def w434 : Nat := eval% hop w433
+theorem a434 : Chain 6944 w434 := glue 6928 w433 w434 (by decide +kernel) a433
+def w435 : Nat := eval% hop w434
+theorem a435 : Chain 6960 w435 := glue 6944 w434 w435 (by decide +kernel) a434
+def w436 : Nat := eval% hop w435
+theorem a436 : Chain 6976 w436 := glue 6960 w435 w436 (by decide +kernel) a435
+def w437 : Nat := eval% hop w436
+theorem a437 : Chain 6992 w437 := glue 6976 w436 w437 (by decide +kernel) a436
+def w438 : Nat := eval% hop w437
+theorem a438 : Chain 7008 w438 := glue 6992 w437 w438 (by decide +kernel) a437
+def w439 : Nat := eval% hop w438
+theorem a439 : Chain 7024 w439 := glue 7008 w438 w439 (by decide +kernel) a438
+def w440 : Nat := eval% hop w439
+theorem a440 : Chain 7040 w440 := glue 7024 w439 w440 (by decide +kernel) a439
+def w441 : Nat := eval% hop w440
+theorem a441 : Chain 7056 w441 := glue 7040 w440 w441 (by decide +kernel) a440
+def w442 : Nat := eval% hop w441
+theorem a442 : Chain 7072 w442 := glue 7056 w441 w442 (by decide +kernel) a441
+def w443 : Nat := eval% hop w442
+theorem a443 : Chain 7088 w443 := glue 7072 w442 w443 (by decide +kernel) a442
+def w444 : Nat := eval% hop w443
+theorem a444 : Chain 7104 w444 := glue 7088 w443 w444 (by decide +kernel) a443
+def w445 : Nat := eval% hop w444
+theorem a445 : Chain 7120 w445 := glue 7104 w444 w445 (by decide +kernel) a444
+def w446 : Nat := eval% hop w445
+theorem a446 : Chain 7136 w446 := glue 7120 w445 w446 (by decide +kernel) a445
+def w447 : Nat := eval% hop w446
+theorem a447 : Chain 7152 w447 := glue 7136 w446 w447 (by decide +kernel) a446
+def w448 : Nat := eval% hop w447
+theorem a448 : Chain 7168 w448 := glue 7152 w447 w448 (by decide +kernel) a447
+def w449 : Nat := eval% hop w448
+theorem a449 : Chain 7184 w449 := glue 7168 w448 w449 (by decide +kernel) a448
+def w450 : Nat := eval% hop w449
+theorem a450 : Chain 7200 w450 := glue 7184 w449 w450 (by decide +kernel) a449
+def w451 : Nat := eval% hop w450
+theorem a451 : Chain 7216 w451 := glue 7200 w450 w451 (by decide +kernel) a450
+def w452 : Nat := eval% hop w451
+theorem a452 : Chain 7232 w452 := glue 7216 w451 w452 (by decide +kernel) a451
+def w453 : Nat := eval% hop w452
+theorem a453 : Chain 7248 w453 := glue 7232 w452 w453 (by decide +kernel) a452
+def w454 : Nat := eval% hop w453
+theorem a454 : Chain 7264 w454 := glue 7248 w453 w454 (by decide +kernel) a453
+def w455 : Nat := eval% hop w454
+theorem a455 : Chain 7280 w455 := glue 7264 w454 w455 (by decide +kernel) a454
+def w456 : Nat := eval% hop w455
+theorem a456 : Chain 7296 w456 := glue 7280 w455 w456 (by decide +kernel) a455
+def w457 : Nat := eval% hop w456
+theorem a457 : Chain 7312 w457 := glue 7296 w456 w457 (by decide +kernel) a456
+def w458 : Nat := eval% hop w457
+theorem a458 : Chain 7328 w458 := glue 7312 w457 w458 (by decide +kernel) a457
+def w459 : Nat := eval% hop w458
+theorem a459 : Chain 7344 w459 := glue 7328 w458 w459 (by decide +kernel) a458
+def w460 : Nat := eval% hop w459
+theorem a460 : Chain 7360 w460 := glue 7344 w459 w460 (by decide +kernel) a459
+def w461 : Nat := eval% hop w460
+theorem a461 : Chain 7376 w461 := glue 7360 w460 w461 (by decide +kernel) a460
+def w462 : Nat := eval% hop w461
+theorem a462 : Chain 7392 w462 := glue 7376 w461 w462 (by decide +kernel) a461
+def w463 : Nat := eval% hop w462
+theorem a463 : Chain 7408 w463 := glue 7392 w462 w463 (by decide +kernel) a462
+def w464 : Nat := eval% hop w463
+theorem a464 : Chain 7424 w464 := glue 7408 w463 w464 (by decide +kernel) a463
+def w465 : Nat := eval% hop w464
+theorem a465 : Chain 7440 w465 := glue 7424 w464 w465 (by decide +kernel) a464
+def w466 : Nat := eval% hop w465
+theorem a466 : Chain 7456 w466 := glue 7440 w465 w466 (by decide +kernel) a465
+def w467 : Nat := eval% hop w466
+theorem a467 : Chain 7472 w467 := glue 7456 w466 w467 (by decide +kernel) a466
+def w468 : Nat := eval% hop w467
+theorem a468 : Chain 7488 w468 := glue 7472 w467 w468 (by decide +kernel) a467
+def w469 : Nat := eval% hop w468
+theorem a469 : Chain 7504 w469 := glue 7488 w468 w469 (by decide +kernel) a468
+def w470 : Nat := eval% hop w469
+theorem a470 : Chain 7520 w470 := glue 7504 w469 w470 (by decide +kernel) a469
+def w471 : Nat := eval% hop w470
+theorem a471 : Chain 7536 w471 := glue 7520 w470 w471 (by decide +kernel) a470
+def w472 : Nat := eval% hop w471
+theorem a472 : Chain 7552 w472 := glue 7536 w471 w472 (by decide +kernel) a471
+def w473 : Nat := eval% hop w472
+theorem a473 : Chain 7568 w473 := glue 7552 w472 w473 (by decide +kernel) a472
+def w474 : Nat := eval% hop w473
+theorem a474 : Chain 7584 w474 := glue 7568 w473 w474 (by decide +kernel) a473
+def w475 : Nat := eval% hop w474
+theorem a475 : Chain 7600 w475 := glue 7584 w474 w475 (by decide +kernel) a474
+def w476 : Nat := eval% hop w475
+theorem a476 : Chain 7616 w476 := glue 7600 w475 w476 (by decide +kernel) a475
+def w477 : Nat := eval% hop w476
+theorem a477 : Chain 7632 w477 := glue 7616 w476 w477 (by decide +kernel) a476
+def w478 : Nat := eval% hop w477
+theorem a478 : Chain 7648 w478 := glue 7632 w477 w478 (by decide +kernel) a477
+def w479 : Nat := eval% hop w478
+theorem a479 : Chain 7664 w479 := glue 7648 w478 w479 (by decide +kernel) a478
+def w480 : Nat := eval% hop w479
+theorem a480 : Chain 7680 w480 := glue 7664 w479 w480 (by decide +kernel) a479
+def w481 : Nat := eval% hop w480
+theorem a481 : Chain 7696 w481 := glue 7680 w480 w481 (by decide +kernel) a480
+def w482 : Nat := eval% hop w481
+theorem a482 : Chain 7712 w482 := glue 7696 w481 w482 (by decide +kernel) a481
+def w483 : Nat := eval% hop w482
+theorem a483 : Chain 7728 w483 := glue 7712 w482 w483 (by decide +kernel) a482
+def w484 : Nat := eval% hop w483
+theorem a484 : Chain 7744 w484 := glue 7728 w483 w484 (by decide +kernel) a483
+def w485 : Nat := eval% hop w484
+theorem a485 : Chain 7760 w485 := glue 7744 w484 w485 (by decide +kernel) a484
+def w486 : Nat := eval% hop w485
+theorem a486 : Chain 7776 w486 := glue 7760 w485 w486 (by decide +kernel) a485
+def w487 : Nat := eval% hop w486
+theorem a487 : Chain 7792 w487 := glue 7776 w486 w487 (by decide +kernel) a486
+def w488 : Nat := eval% hop w487
+theorem a488 : Chain 7808 w488 := glue 7792 w487 w488 (by decide +kernel) a487
+def w489 : Nat := eval% hop w488
+theorem a489 : Chain 7824 w489 := glue 7808 w488 w489 (by decide +kernel) a488
+def w490 : Nat := eval% hop w489
+theorem a490 : Chain 7840 w490 := glue 7824 w489 w490 (by decide +kernel) a489
+def w491 : Nat := eval% hop w490
+theorem a491 : Chain 7856 w491 := glue 7840 w490 w491 (by decide +kernel) a490
+def w492 : Nat := eval% hop w491
+theorem a492 : Chain 7872 w492 := glue 7856 w491 w492 (by decide +kernel) a491
+def w493 : Nat := eval% hop w492
+theorem a493 : Chain 7888 w493 := glue 7872 w492 w493 (by decide +kernel) a492
+def w494 : Nat := eval% hop w493
+theorem a494 : Chain 7904 w494 := glue 7888 w493 w494 (by decide +kernel) a493
+def w495 : Nat := eval% hop w494
+theorem a495 : Chain 7920 w495 := glue 7904 w494 w495 (by decide +kernel) a494
+def w496 : Nat := eval% hop w495
+theorem a496 : Chain 7936 w496 := glue 7920 w495 w496 (by decide +kernel) a495
+def w497 : Nat := eval% hop w496
+theorem a497 : Chain 7952 w497 := glue 7936 w496 w497 (by decide +kernel) a496
+def w498 : Nat := eval% hop w497
+theorem a498 : Chain 7968 w498 := glue 7952 w497 w498 (by decide +kernel) a497
+def w499 : Nat := eval% hop w498
+theorem a499 : Chain 7984 w499 := glue 7968 w498 w499 (by decide +kernel) a498
+def w500 : Nat := eval% hop w499
+theorem a500 : Chain 8000 w500 := glue 7984 w499 w500 (by decide +kernel) a499
+def w501 : Nat := eval% hop w500
+theorem a501 : Chain 8016 w501 := glue 8000 w500 w501 (by decide +kernel) a500
+def w502 : Nat := eval% hop w501
+theorem a502 : Chain 8032 w502 := glue 8016 w501 w502 (by decide +kernel) a501
+def w503 : Nat := eval% hop w502
+theorem a503 : Chain 8048 w503 := glue 8032 w502 w503 (by decide +kernel) a502
+def w504 : Nat := eval% hop w503
+theorem a504 : Chain 8064 w504 := glue 8048 w503 w504 (by decide +kernel) a503
+def w505 : Nat := eval% hop w504
+theorem a505 : Chain 8080 w505 := glue 8064 w504 w505 (by decide +kernel) a504
+def w506 : Nat := eval% hop w505
+theorem a506 : Chain 8096 w506 := glue 8080 w505 w506 (by decide +kernel) a505
+def w507 : Nat := eval% hop w506
+theorem a507 : Chain 8112 w507 := glue 8096 w506 w507 (by decide +kernel) a506
+def w508 : Nat := eval% hop w507
+theorem a508 : Chain 8128 w508 := glue 8112 w507 w508 (by decide +kernel) a507
+def w509 : Nat := eval% hop w508
+theorem a509 : Chain 8144 w509 := glue 8128 w508 w509 (by decide +kernel) a508
+def w510 : Nat := eval% hop w509
+theorem a510 : Chain 8160 w510 := glue 8144 w509 w510 (by decide +kernel) a509
+def w511 : Nat := eval% hop w510
+theorem a511 : Chain 8176 w511 := glue 8160 w510 w511 (by decide +kernel) a510
+def w512 : Nat := eval% hop w511
+theorem a512 : Chain 8192 w512 := glue 8176 w511 w512 (by decide +kernel) a511
+def w513 : Nat := eval% hop w512
+theorem a513 : Chain 8208 w513 := glue 8192 w512 w513 (by decide +kernel) a512
+def w514 : Nat := eval% hop w513
+theorem a514 : Chain 8224 w514 := glue 8208 w513 w514 (by decide +kernel) a513
+def w515 : Nat := eval% hop w514
+theorem a515 : Chain 8240 w515 := glue 8224 w514 w515 (by decide +kernel) a514
+def w516 : Nat := eval% hop w515
+theorem a516 : Chain 8256 w516 := glue 8240 w515 w516 (by decide +kernel) a515
+def w517 : Nat := eval% hop w516
+theorem a517 : Chain 8272 w517 := glue 8256 w516 w517 (by decide +kernel) a516
+def w518 : Nat := eval% hop w517
+theorem a518 : Chain 8288 w518 := glue 8272 w517 w518 (by decide +kernel) a517
+def w519 : Nat := eval% hop w518
+theorem a519 : Chain 8304 w519 := glue 8288 w518 w519 (by decide +kernel) a518
+def w520 : Nat := eval% hop w519
+theorem a520 : Chain 8320 w520 := glue 8304 w519 w520 (by decide +kernel) a519
+def w521 : Nat := eval% hop w520
+theorem a521 : Chain 8336 w521 := glue 8320 w520 w521 (by decide +kernel) a520
+def w522 : Nat := eval% hop w521
+theorem a522 : Chain 8352 w522 := glue 8336 w521 w522 (by decide +kernel) a521
+def w523 : Nat := eval% hop w522
+theorem a523 : Chain 8368 w523 := glue 8352 w522 w523 (by decide +kernel) a522
+def w524 : Nat := eval% hop w523
+theorem a524 : Chain 8384 w524 := glue 8368 w523 w524 (by decide +kernel) a523
+def w525 : Nat := eval% hop w524
+theorem a525 : Chain 8400 w525 := glue 8384 w524 w525 (by decide +kernel) a524
+def w526 : Nat := eval% hop w525
+theorem a526 : Chain 8416 w526 := glue 8400 w525 w526 (by decide +kernel) a525
+def w527 : Nat := eval% hop w526
+theorem a527 : Chain 8432 w527 := glue 8416 w526 w527 (by decide +kernel) a526
+def w528 : Nat := eval% hop w527
+theorem a528 : Chain 8448 w528 := glue 8432 w527 w528 (by decide +kernel) a527
+def w529 : Nat := eval% hop w528
+theorem a529 : Chain 8464 w529 := glue 8448 w528 w529 (by decide +kernel) a528
+def w530 : Nat := eval% hop w529
+theorem a530 : Chain 8480 w530 := glue 8464 w529 w530 (by decide +kernel) a529
+def w531 : Nat := eval% hop w530
+theorem a531 : Chain 8496 w531 := glue 8480 w530 w531 (by decide +kernel) a530
+def w532 : Nat := eval% hop w531
+theorem a532 : Chain 8512 w532 := glue 8496 w531 w532 (by decide +kernel) a531
+def w533 : Nat := eval% hop w532
+theorem a533 : Chain 8528 w533 := glue 8512 w532 w533 (by decide +kernel) a532
+def w534 : Nat := eval% hop w533
+theorem a534 : Chain 8544 w534 := glue 8528 w533 w534 (by decide +kernel) a533
+def w535 : Nat := eval% hop w534
+theorem a535 : Chain 8560 w535 := glue 8544 w534 w535 (by decide +kernel) a534
+def w536 : Nat := eval% hop w535
+theorem a536 : Chain 8576 w536 := glue 8560 w535 w536 (by decide +kernel) a535
+def w537 : Nat := eval% hop w536
+theorem a537 : Chain 8592 w537 := glue 8576 w536 w537 (by decide +kernel) a536
+def w538 : Nat := eval% hop w537
+theorem a538 : Chain 8608 w538 := glue 8592 w537 w538 (by decide +kernel) a537
+def w539 : Nat := eval% hop w538
+theorem a539 : Chain 8624 w539 := glue 8608 w538 w539 (by decide +kernel) a538
+def w540 : Nat := eval% hop w539
+theorem a540 : Chain 8640 w540 := glue 8624 w539 w540 (by decide +kernel) a539
+def w541 : Nat := eval% hop w540
+theorem a541 : Chain 8656 w541 := glue 8640 w540 w541 (by decide +kernel) a540
+def w542 : Nat := eval% hop w541
+theorem a542 : Chain 8672 w542 := glue 8656 w541 w542 (by decide +kernel) a541
+def w543 : Nat := eval% hop w542
+theorem a543 : Chain 8688 w543 := glue 8672 w542 w543 (by decide +kernel) a542
+def w544 : Nat := eval% hop w543
+theorem a544 : Chain 8704 w544 := glue 8688 w543 w544 (by decide +kernel) a543
+def w545 : Nat := eval% hop w544
+theorem a545 : Chain 8720 w545 := glue 8704 w544 w545 (by decide +kernel) a544
+def w546 : Nat := eval% hop w545
+theorem a546 : Chain 8736 w546 := glue 8720 w545 w546 (by decide +kernel) a545
+def w547 : Nat := eval% hop w546
+theorem a547 : Chain 8752 w547 := glue 8736 w546 w547 (by decide +kernel) a546
+def w548 : Nat := eval% hop w547
+theorem a548 : Chain 8768 w548 := glue 8752 w547 w548 (by decide +kernel) a547
+def w549 : Nat := eval% hop w548
+theorem a549 : Chain 8784 w549 := glue 8768 w548 w549 (by decide +kernel) a548
+def w550 : Nat := eval% hop w549
+theorem a550 : Chain 8800 w550 := glue 8784 w549 w550 (by decide +kernel) a549
+def w551 : Nat := eval% hop w550
+theorem a551 : Chain 8816 w551 := glue 8800 w550 w551 (by decide +kernel) a550
+def w552 : Nat := eval% hop w551
+theorem a552 : Chain 8832 w552 := glue 8816 w551 w552 (by decide +kernel) a551
+def w553 : Nat := eval% hop w552
+theorem a553 : Chain 8848 w553 := glue 8832 w552 w553 (by decide +kernel) a552
+def w554 : Nat := eval% hop w553
+theorem a554 : Chain 8864 w554 := glue 8848 w553 w554 (by decide +kernel) a553
+def w555 : Nat := eval% hop w554
+theorem a555 : Chain 8880 w555 := glue 8864 w554 w555 (by decide +kernel) a554
+def w556 : Nat := eval% hop w555
+theorem a556 : Chain 8896 w556 := glue 8880 w555 w556 (by decide +kernel) a555
+def w557 : Nat := eval% hop w556
+theorem a557 : Chain 8912 w557 := glue 8896 w556 w557 (by decide +kernel) a556
+def w558 : Nat := eval% hop w557
+theorem a558 : Chain 8928 w558 := glue 8912 w557 w558 (by decide +kernel) a557
+def w559 : Nat := eval% hop w558
+theorem a559 : Chain 8944 w559 := glue 8928 w558 w559 (by decide +kernel) a558
+def w560 : Nat := eval% hop w559
+theorem a560 : Chain 8960 w560 := glue 8944 w559 w560 (by decide +kernel) a559
+def w561 : Nat := eval% hop w560
+theorem a561 : Chain 8976 w561 := glue 8960 w560 w561 (by decide +kernel) a560
+def w562 : Nat := eval% hop w561
+theorem a562 : Chain 8992 w562 := glue 8976 w561 w562 (by decide +kernel) a561
+def w563 : Nat := eval% hop w562
+theorem a563 : Chain 9008 w563 := glue 8992 w562 w563 (by decide +kernel) a562
+def w564 : Nat := eval% hop w563
+theorem a564 : Chain 9024 w564 := glue 9008 w563 w564 (by decide +kernel) a563
+def w565 : Nat := eval% hop w564
+theorem a565 : Chain 9040 w565 := glue 9024 w564 w565 (by decide +kernel) a564
+def w566 : Nat := eval% hop w565
+theorem a566 : Chain 9056 w566 := glue 9040 w565 w566 (by decide +kernel) a565
+def w567 : Nat := eval% hop w566
+theorem a567 : Chain 9072 w567 := glue 9056 w566 w567 (by decide +kernel) a566
+def w568 : Nat := eval% hop w567
+theorem a568 : Chain 9088 w568 := glue 9072 w567 w568 (by decide +kernel) a567
+def w569 : Nat := eval% hop w568
+theorem a569 : Chain 9104 w569 := glue 9088 w568 w569 (by decide +kernel) a568
+def w570 : Nat := eval% hop w569
+theorem a570 : Chain 9120 w570 := glue 9104 w569 w570 (by decide +kernel) a569
+def w571 : Nat := eval% hop w570
+theorem a571 : Chain 9136 w571 := glue 9120 w570 w571 (by decide +kernel) a570
+def w572 : Nat := eval% hop w571
+theorem a572 : Chain 9152 w572 := glue 9136 w571 w572 (by decide +kernel) a571
+def w573 : Nat := eval% hop w572
+theorem a573 : Chain 9168 w573 := glue 9152 w572 w573 (by decide +kernel) a572
+def w574 : Nat := eval% hop w573
+theorem a574 : Chain 9184 w574 := glue 9168 w573 w574 (by decide +kernel) a573
+def w575 : Nat := eval% hop w574
+theorem a575 : Chain 9200 w575 := glue 9184 w574 w575 (by decide +kernel) a574
+def w576 : Nat := eval% hop w575
+theorem a576 : Chain 9216 w576 := glue 9200 w575 w576 (by decide +kernel) a575
+def w577 : Nat := eval% hop w576
+theorem a577 : Chain 9232 w577 := glue 9216 w576 w577 (by decide +kernel) a576
+def w578 : Nat := eval% hop w577
+theorem a578 : Chain 9248 w578 := glue 9232 w577 w578 (by decide +kernel) a577
+def w579 : Nat := eval% hop w578
+theorem a579 : Chain 9264 w579 := glue 9248 w578 w579 (by decide +kernel) a578
+def w580 : Nat := eval% hop w579
+theorem a580 : Chain 9280 w580 := glue 9264 w579 w580 (by decide +kernel) a579
+def w581 : Nat := eval% hop w580
+theorem a581 : Chain 9296 w581 := glue 9280 w580 w581 (by decide +kernel) a580
+def w582 : Nat := eval% hop w581
+theorem a582 : Chain 9312 w582 := glue 9296 w581 w582 (by decide +kernel) a581
+def w583 : Nat := eval% hop w582
+theorem a583 : Chain 9328 w583 := glue 9312 w582 w583 (by decide +kernel) a582
+def w584 : Nat := eval% hop w583
+theorem a584 : Chain 9344 w584 := glue 9328 w583 w584 (by decide +kernel) a583
+def w585 : Nat := eval% hop w584
+theorem a585 : Chain 9360 w585 := glue 9344 w584 w585 (by decide +kernel) a584
+def w586 : Nat := eval% hop w585
+theorem a586 : Chain 9376 w586 := glue 9360 w585 w586 (by decide +kernel) a585
+def w587 : Nat := eval% hop w586
+theorem a587 : Chain 9392 w587 := glue 9376 w586 w587 (by decide +kernel) a586
+def w588 : Nat := eval% hop w587
+theorem a588 : Chain 9408 w588 := glue 9392 w587 w588 (by decide +kernel) a587
+def w589 : Nat := eval% hop w588
+theorem a589 : Chain 9424 w589 := glue 9408 w588 w589 (by decide +kernel) a588
+def w590 : Nat := eval% hop w589
+theorem a590 : Chain 9440 w590 := glue 9424 w589 w590 (by decide +kernel) a589
+def w591 : Nat := eval% hop w590
+theorem a591 : Chain 9456 w591 := glue 9440 w590 w591 (by decide +kernel) a590
+def w592 : Nat := eval% hop w591
+theorem a592 : Chain 9472 w592 := glue 9456 w591 w592 (by decide +kernel) a591
+def w593 : Nat := eval% hop w592
+theorem a593 : Chain 9488 w593 := glue 9472 w592 w593 (by decide +kernel) a592
+def w594 : Nat := eval% hop w593
+theorem a594 : Chain 9504 w594 := glue 9488 w593 w594 (by decide +kernel) a593
+def w595 : Nat := eval% hop w594
+theorem a595 : Chain 9520 w595 := glue 9504 w594 w595 (by decide +kernel) a594
+def w596 : Nat := eval% hop w595
+theorem a596 : Chain 9536 w596 := glue 9520 w595 w596 (by decide +kernel) a595
+def w597 : Nat := eval% hop w596
+theorem a597 : Chain 9552 w597 := glue 9536 w596 w597 (by decide +kernel) a596
+def w598 : Nat := eval% hop w597
+theorem a598 : Chain 9568 w598 := glue 9552 w597 w598 (by decide +kernel) a597
+def w599 : Nat := eval% hop w598
+theorem a599 : Chain 9584 w599 := glue 9568 w598 w599 (by decide +kernel) a598
+def w600 : Nat := eval% hop w599
+theorem a600 : Chain 9600 w600 := glue 9584 w599 w600 (by decide +kernel) a599
+def w601 : Nat := eval% hop w600
+theorem a601 : Chain 9616 w601 := glue 9600 w600 w601 (by decide +kernel) a600
+def w602 : Nat := eval% hop w601
+theorem a602 : Chain 9632 w602 := glue 9616 w601 w602 (by decide +kernel) a601
+def w603 : Nat := eval% hop w602
+theorem a603 : Chain 9648 w603 := glue 9632 w602 w603 (by decide +kernel) a602
+def w604 : Nat := eval% hop w603
+theorem a604 : Chain 9664 w604 := glue 9648 w603 w604 (by decide +kernel) a603
+def w605 : Nat := eval% hop w604
+theorem a605 : Chain 9680 w605 := glue 9664 w604 w605 (by decide +kernel) a604
+def w606 : Nat := eval% hop w605
+theorem a606 : Chain 9696 w606 := glue 9680 w605 w606 (by decide +kernel) a605
+def w607 : Nat := eval% hop w606
+theorem a607 : Chain 9712 w607 := glue 9696 w606 w607 (by decide +kernel) a606
+def w608 : Nat := eval% hop w607
+theorem a608 : Chain 9728 w608 := glue 9712 w607 w608 (by decide +kernel) a607
+def w609 : Nat := eval% hop w608
+theorem a609 : Chain 9744 w609 := glue 9728 w608 w609 (by decide +kernel) a608
+def w610 : Nat := eval% hop w609
+theorem a610 : Chain 9760 w610 := glue 9744 w609 w610 (by decide +kernel) a609
+def w611 : Nat := eval% hop w610
+theorem a611 : Chain 9776 w611 := glue 9760 w610 w611 (by decide +kernel) a610
+def w612 : Nat := eval% hop w611
+theorem a612 : Chain 9792 w612 := glue 9776 w611 w612 (by decide +kernel) a611
+def w613 : Nat := eval% hop w612
+theorem a613 : Chain 9808 w613 := glue 9792 w612 w613 (by decide +kernel) a612
+def w614 : Nat := eval% hop w613
+theorem a614 : Chain 9824 w614 := glue 9808 w613 w614 (by decide +kernel) a613
+def w615 : Nat := eval% hop w614
+theorem a615 : Chain 9840 w615 := glue 9824 w614 w615 (by decide +kernel) a614
+def w616 : Nat := eval% hop w615
+theorem a616 : Chain 9856 w616 := glue 9840 w615 w616 (by decide +kernel) a615
+def w617 : Nat := eval% hop w616
+theorem a617 : Chain 9872 w617 := glue 9856 w616 w617 (by decide +kernel) a616
+def w618 : Nat := eval% hop w617
+theorem a618 : Chain 9888 w618 := glue 9872 w617 w618 (by decide +kernel) a617
+def w619 : Nat := eval% hop w618
+theorem a619 : Chain 9904 w619 := glue 9888 w618 w619 (by decide +kernel) a618
+def w620 : Nat := eval% hop w619
+theorem a620 : Chain 9920 w620 := glue 9904 w619 w620 (by decide +kernel) a619
+def w621 : Nat := eval% hop w620
+theorem a621 : Chain 9936 w621 := glue 9920 w620 w621 (by decide +kernel) a620
+def w622 : Nat := eval% hop w621
+theorem a622 : Chain 9952 w622 := glue 9936 w621 w622 (by decide +kernel) a621
+def w623 : Nat := eval% hop w622
+theorem a623 : Chain 9968 w623 := glue 9952 w622 w623 (by decide +kernel) a622
+def w624 : Nat := eval% hop w623
+theorem a624 : Chain 9984 w624 := glue 9968 w623 w624 (by decide +kernel) a623
+def w625 : Nat := eval% hop w624
+theorem a625 : Chain 10000 w625 := glue 9984 w624 w625 (by decide +kernel) a624
+def w626 : Nat := eval% hop w625
+theorem a626 : Chain 10016 w626 := glue 10000 w625 w626 (by decide +kernel) a625
+def w627 : Nat := eval% hop w626
+theorem a627 : Chain 10032 w627 := glue 10016 w626 w627 (by decide +kernel) a626
+def w628 : Nat := eval% hop w627
+theorem a628 : Chain 10048 w628 := glue 10032 w627 w628 (by decide +kernel) a627
+def w629 : Nat := eval% hop w628
+theorem a629 : Chain 10064 w629 := glue 10048 w628 w629 (by decide +kernel) a628
+def w630 : Nat := eval% hop w629
+theorem a630 : Chain 10080 w630 := glue 10064 w629 w630 (by decide +kernel) a629
+def w631 : Nat := eval% hop w630
+theorem a631 : Chain 10096 w631 := glue 10080 w630 w631 (by decide +kernel) a630
+def w632 : Nat := eval% hop w631
+theorem a632 : Chain 10112 w632 := glue 10096 w631 w632 (by decide +kernel) a631
+def w633 : Nat := eval% hop w632
+theorem a633 : Chain 10128 w633 := glue 10112 w632 w633 (by decide +kernel) a632
+def w634 : Nat := eval% hop w633
+theorem a634 : Chain 10144 w634 := glue 10128 w633 w634 (by decide +kernel) a633
+def w635 : Nat := eval% hop w634
+theorem a635 : Chain 10160 w635 := glue 10144 w634 w635 (by decide +kernel) a634
+def w636 : Nat := eval% hop w635
+theorem a636 : Chain 10176 w636 := glue 10160 w635 w636 (by decide +kernel) a635
+def w637 : Nat := eval% hop w636
+theorem a637 : Chain 10192 w637 := glue 10176 w636 w637 (by decide +kernel) a636
+def w638 : Nat := eval% hop w637
+theorem a638 : Chain 10208 w638 := glue 10192 w637 w638 (by decide +kernel) a637
+def w639 : Nat := eval% hop w638
+theorem a639 : Chain 10224 w639 := glue 10208 w638 w639 (by decide +kernel) a638
+def w640 : Nat := eval% hop w639
+theorem a640 : Chain 10240 w640 := glue 10224 w639 w640 (by decide +kernel) a639
+def w641 : Nat := eval% hop w640
+theorem a641 : Chain 10256 w641 := glue 10240 w640 w641 (by decide +kernel) a640
+def w642 : Nat := eval% hop w641
+theorem a642 : Chain 10272 w642 := glue 10256 w641 w642 (by decide +kernel) a641
+def w643 : Nat := eval% hop w642
+theorem a643 : Chain 10288 w643 := glue 10272 w642 w643 (by decide +kernel) a642
+def w644 : Nat := eval% hop w643
+theorem a644 : Chain 10304 w644 := glue 10288 w643 w644 (by decide +kernel) a643
+def w645 : Nat := eval% hop w644
+theorem a645 : Chain 10320 w645 := glue 10304 w644 w645 (by decide +kernel) a644
+def w646 : Nat := eval% hop w645
+theorem a646 : Chain 10336 w646 := glue 10320 w645 w646 (by decide +kernel) a645
+def w647 : Nat := eval% hop w646
+theorem a647 : Chain 10352 w647 := glue 10336 w646 w647 (by decide +kernel) a646
+def w648 : Nat := eval% hop w647
+theorem a648 : Chain 10368 w648 := glue 10352 w647 w648 (by decide +kernel) a647
+def w649 : Nat := eval% hop w648
+theorem a649 : Chain 10384 w649 := glue 10368 w648 w649 (by decide +kernel) a648
+def w650 : Nat := eval% hop w649
+theorem a650 : Chain 10400 w650 := glue 10384 w649 w650 (by decide +kernel) a649
+def w651 : Nat := eval% hop w650
+theorem a651 : Chain 10416 w651 := glue 10400 w650 w651 (by decide +kernel) a650
+def w652 : Nat := eval% hop w651
+theorem a652 : Chain 10432 w652 := glue 10416 w651 w652 (by decide +kernel) a651
+def w653 : Nat := eval% hop w652
+theorem a653 : Chain 10448 w653 := glue 10432 w652 w653 (by decide +kernel) a652
+def w654 : Nat := eval% hop w653
+theorem a654 : Chain 10464 w654 := glue 10448 w653 w654 (by decide +kernel) a653
+def w655 : Nat := eval% hop w654
+theorem a655 : Chain 10480 w655 := glue 10464 w654 w655 (by decide +kernel) a654
+def w656 : Nat := eval% hop w655
+theorem a656 : Chain 10496 w656 := glue 10480 w655 w656 (by decide +kernel) a655
+def w657 : Nat := eval% hop w656
+theorem a657 : Chain 10512 w657 := glue 10496 w656 w657 (by decide +kernel) a656
+def w658 : Nat := eval% hop w657
+theorem a658 : Chain 10528 w658 := glue 10512 w657 w658 (by decide +kernel) a657
+def w659 : Nat := eval% hop w658
+theorem a659 : Chain 10544 w659 := glue 10528 w658 w659 (by decide +kernel) a658
+def w660 : Nat := eval% hop w659
+theorem a660 : Chain 10560 w660 := glue 10544 w659 w660 (by decide +kernel) a659
+def w661 : Nat := eval% hop w660
+theorem a661 : Chain 10576 w661 := glue 10560 w660 w661 (by decide +kernel) a660
+def w662 : Nat := eval% hop w661
+theorem a662 : Chain 10592 w662 := glue 10576 w661 w662 (by decide +kernel) a661
+def w663 : Nat := eval% hop w662
+theorem a663 : Chain 10608 w663 := glue 10592 w662 w663 (by decide +kernel) a662
+def w664 : Nat := eval% hop w663
+theorem a664 : Chain 10624 w664 := glue 10608 w663 w664 (by decide +kernel) a663
+def w665 : Nat := eval% hop w664
+theorem a665 : Chain 10640 w665 := glue 10624 w664 w665 (by decide +kernel) a664
+def w666 : Nat := eval% hop w665
+theorem a666 : Chain 10656 w666 := glue 10640 w665 w666 (by decide +kernel) a665
+def w667 : Nat := eval% hop w666
+theorem a667 : Chain 10672 w667 := glue 10656 w666 w667 (by decide +kernel) a666
+def w668 : Nat := eval% hop w667
+theorem a668 : Chain 10688 w668 := glue 10672 w667 w668 (by decide +kernel) a667
+def w669 : Nat := eval% hop w668
+theorem a669 : Chain 10704 w669 := glue 10688 w668 w669 (by decide +kernel) a668
+def w670 : Nat := eval% hop w669
+theorem a670 : Chain 10720 w670 := glue 10704 w669 w670 (by decide +kernel) a669
+def w671 : Nat := eval% hop w670
+theorem a671 : Chain 10736 w671 := glue 10720 w670 w671 (by decide +kernel) a670
+def w672 : Nat := eval% hop w671
+theorem a672 : Chain 10752 w672 := glue 10736 w671 w672 (by decide +kernel) a671
+def w673 : Nat := eval% hop w672
+theorem a673 : Chain 10768 w673 := glue 10752 w672 w673 (by decide +kernel) a672
+def w674 : Nat := eval% hop w673
+theorem a674 : Chain 10784 w674 := glue 10768 w673 w674 (by decide +kernel) a673
+def w675 : Nat := eval% hop w674
+theorem a675 : Chain 10800 w675 := glue 10784 w674 w675 (by decide +kernel) a674
+def w676 : Nat := eval% hop w675
+theorem a676 : Chain 10816 w676 := glue 10800 w675 w676 (by decide +kernel) a675
+def w677 : Nat := eval% hop w676
+theorem a677 : Chain 10832 w677 := glue 10816 w676 w677 (by decide +kernel) a676
+def w678 : Nat := eval% hop w677
+theorem a678 : Chain 10848 w678 := glue 10832 w677 w678 (by decide +kernel) a677
+def w679 : Nat := eval% hop w678
+theorem a679 : Chain 10864 w679 := glue 10848 w678 w679 (by decide +kernel) a678
+def w680 : Nat := eval% hop w679
+theorem a680 : Chain 10880 w680 := glue 10864 w679 w680 (by decide +kernel) a679
+def w681 : Nat := eval% hop w680
+theorem a681 : Chain 10896 w681 := glue 10880 w680 w681 (by decide +kernel) a680
+def w682 : Nat := eval% hop w681
+theorem a682 : Chain 10912 w682 := glue 10896 w681 w682 (by decide +kernel) a681
+def w683 : Nat := eval% hop w682
+theorem a683 : Chain 10928 w683 := glue 10912 w682 w683 (by decide +kernel) a682
+def w684 : Nat := eval% hop w683
+theorem a684 : Chain 10944 w684 := glue 10928 w683 w684 (by decide +kernel) a683
+def w685 : Nat := eval% hop w684
+theorem a685 : Chain 10960 w685 := glue 10944 w684 w685 (by decide +kernel) a684
+def w686 : Nat := eval% hop w685
+theorem a686 : Chain 10976 w686 := glue 10960 w685 w686 (by decide +kernel) a685
+def w687 : Nat := eval% hop w686
+theorem a687 : Chain 10992 w687 := glue 10976 w686 w687 (by decide +kernel) a686
+def w688 : Nat := eval% hop w687
+theorem a688 : Chain 11008 w688 := glue 10992 w687 w688 (by decide +kernel) a687
+def w689 : Nat := eval% hop w688
+theorem a689 : Chain 11024 w689 := glue 11008 w688 w689 (by decide +kernel) a688
+def w690 : Nat := eval% hop w689
+theorem a690 : Chain 11040 w690 := glue 11024 w689 w690 (by decide +kernel) a689
+def w691 : Nat := eval% hop w690
+theorem a691 : Chain 11056 w691 := glue 11040 w690 w691 (by decide +kernel) a690
+def w692 : Nat := eval% hop w691
+theorem a692 : Chain 11072 w692 := glue 11056 w691 w692 (by decide +kernel) a691
+def w693 : Nat := eval% hop w692
+theorem a693 : Chain 11088 w693 := glue 11072 w692 w693 (by decide +kernel) a692
+def w694 : Nat := eval% hop w693
+theorem a694 : Chain 11104 w694 := glue 11088 w693 w694 (by decide +kernel) a693
+def w695 : Nat := eval% hop w694
+theorem a695 : Chain 11120 w695 := glue 11104 w694 w695 (by decide +kernel) a694
+def w696 : Nat := eval% hop w695
+theorem a696 : Chain 11136 w696 := glue 11120 w695 w696 (by decide +kernel) a695
+def w697 : Nat := eval% hop w696
+theorem a697 : Chain 11152 w697 := glue 11136 w696 w697 (by decide +kernel) a696
+def w698 : Nat := eval% hop w697
+theorem a698 : Chain 11168 w698 := glue 11152 w697 w698 (by decide +kernel) a697
+def w699 : Nat := eval% hop w698
+theorem a699 : Chain 11184 w699 := glue 11168 w698 w699 (by decide +kernel) a698
+def w700 : Nat := eval% hop w699
+theorem a700 : Chain 11200 w700 := glue 11184 w699 w700 (by decide +kernel) a699
+def w701 : Nat := eval% hop w700
+theorem a701 : Chain 11216 w701 := glue 11200 w700 w701 (by decide +kernel) a700
+def w702 : Nat := eval% hop w701
+theorem a702 : Chain 11232 w702 := glue 11216 w701 w702 (by decide +kernel) a701
+def w703 : Nat := eval% hop w702
+theorem a703 : Chain 11248 w703 := glue 11232 w702 w703 (by decide +kernel) a702
+def w704 : Nat := eval% hop w703
+theorem a704 : Chain 11264 w704 := glue 11248 w703 w704 (by decide +kernel) a703
+def w705 : Nat := eval% hop w704
+theorem a705 : Chain 11280 w705 := glue 11264 w704 w705 (by decide +kernel) a704
+def w706 : Nat := eval% hop w705
+theorem a706 : Chain 11296 w706 := glue 11280 w705 w706 (by decide +kernel) a705
+def w707 : Nat := eval% hop w706
+theorem a707 : Chain 11312 w707 := glue 11296 w706 w707 (by decide +kernel) a706
+def w708 : Nat := eval% hop w707
+theorem a708 : Chain 11328 w708 := glue 11312 w707 w708 (by decide +kernel) a707
+def w709 : Nat := eval% hop w708
+theorem a709 : Chain 11344 w709 := glue 11328 w708 w709 (by decide +kernel) a708
+def w710 : Nat := eval% hop w709
+theorem a710 : Chain 11360 w710 := glue 11344 w709 w710 (by decide +kernel) a709
+def w711 : Nat := eval% hop w710
+theorem a711 : Chain 11376 w711 := glue 11360 w710 w711 (by decide +kernel) a710
+def w712 : Nat := eval% hop w711
+theorem a712 : Chain 11392 w712 := glue 11376 w711 w712 (by decide +kernel) a711
+def w713 : Nat := eval% hop w712
+theorem a713 : Chain 11408 w713 := glue 11392 w712 w713 (by decide +kernel) a712
+def w714 : Nat := eval% hop w713
+theorem a714 : Chain 11424 w714 := glue 11408 w713 w714 (by decide +kernel) a713
+def w715 : Nat := eval% hop w714
+theorem a715 : Chain 11440 w715 := glue 11424 w714 w715 (by decide +kernel) a714
+def w716 : Nat := eval% hop w715
+theorem a716 : Chain 11456 w716 := glue 11440 w715 w716 (by decide +kernel) a715
+def w717 : Nat := eval% hop w716
+theorem a717 : Chain 11472 w717 := glue 11456 w716 w717 (by decide +kernel) a716
+def w718 : Nat := eval% hop w717
+theorem a718 : Chain 11488 w718 := glue 11472 w717 w718 (by decide +kernel) a717
+def w719 : Nat := eval% hop w718
+theorem a719 : Chain 11504 w719 := glue 11488 w718 w719 (by decide +kernel) a718
+def w720 : Nat := eval% hop w719
+theorem a720 : Chain 11520 w720 := glue 11504 w719 w720 (by decide +kernel) a719
+def w721 : Nat := eval% hop w720
+theorem a721 : Chain 11536 w721 := glue 11520 w720 w721 (by decide +kernel) a720
+def w722 : Nat := eval% hop w721
+theorem a722 : Chain 11552 w722 := glue 11536 w721 w722 (by decide +kernel) a721
+def w723 : Nat := eval% hop w722
+theorem a723 : Chain 11568 w723 := glue 11552 w722 w723 (by decide +kernel) a722
+def w724 : Nat := eval% hop w723
+theorem a724 : Chain 11584 w724 := glue 11568 w723 w724 (by decide +kernel) a723
+def w725 : Nat := eval% hop w724
+theorem a725 : Chain 11600 w725 := glue 11584 w724 w725 (by decide +kernel) a724
+def w726 : Nat := eval% hop w725
+theorem a726 : Chain 11616 w726 := glue 11600 w725 w726 (by decide +kernel) a725
+def w727 : Nat := eval% hop w726
+theorem a727 : Chain 11632 w727 := glue 11616 w726 w727 (by decide +kernel) a726
+def w728 : Nat := eval% hop w727
+theorem a728 : Chain 11648 w728 := glue 11632 w727 w728 (by decide +kernel) a727
+def w729 : Nat := eval% hop w728
+theorem a729 : Chain 11664 w729 := glue 11648 w728 w729 (by decide +kernel) a728
+def w730 : Nat := eval% hop w729
+theorem a730 : Chain 11680 w730 := glue 11664 w729 w730 (by decide +kernel) a729
+def w731 : Nat := eval% hop w730
+theorem a731 : Chain 11696 w731 := glue 11680 w730 w731 (by decide +kernel) a730
+def w732 : Nat := eval% hop w731
+theorem a732 : Chain 11712 w732 := glue 11696 w731 w732 (by decide +kernel) a731
+def w733 : Nat := eval% hop w732
+theorem a733 : Chain 11728 w733 := glue 11712 w732 w733 (by decide +kernel) a732
+def w734 : Nat := eval% hop w733
+theorem a734 : Chain 11744 w734 := glue 11728 w733 w734 (by decide +kernel) a733
+def w735 : Nat := eval% hop w734
+theorem a735 : Chain 11760 w735 := glue 11744 w734 w735 (by decide +kernel) a734
+def w736 : Nat := eval% hop w735
+theorem a736 : Chain 11776 w736 := glue 11760 w735 w736 (by decide +kernel) a735
+def w737 : Nat := eval% hop w736
+theorem a737 : Chain 11792 w737 := glue 11776 w736 w737 (by decide +kernel) a736
+def w738 : Nat := eval% hop w737
+theorem a738 : Chain 11808 w738 := glue 11792 w737 w738 (by decide +kernel) a737
+def w739 : Nat := eval% hop w738
+theorem a739 : Chain 11824 w739 := glue 11808 w738 w739 (by decide +kernel) a738
+def w740 : Nat := eval% hop w739
+theorem a740 : Chain 11840 w740 := glue 11824 w739 w740 (by decide +kernel) a739
+def w741 : Nat := eval% hop w740
+theorem a741 : Chain 11856 w741 := glue 11840 w740 w741 (by decide +kernel) a740
+def w742 : Nat := eval% hop w741
+theorem a742 : Chain 11872 w742 := glue 11856 w741 w742 (by decide +kernel) a741
+def w743 : Nat := eval% hop w742
+theorem a743 : Chain 11888 w743 := glue 11872 w742 w743 (by decide +kernel) a742
+def w744 : Nat := eval% hop w743
+theorem a744 : Chain 11904 w744 := glue 11888 w743 w744 (by decide +kernel) a743
+def w745 : Nat := eval% hop w744
+theorem a745 : Chain 11920 w745 := glue 11904 w744 w745 (by decide +kernel) a744
+def w746 : Nat := eval% hop w745
+theorem a746 : Chain 11936 w746 := glue 11920 w745 w746 (by decide +kernel) a745
+def w747 : Nat := eval% hop w746
+theorem a747 : Chain 11952 w747 := glue 11936 w746 w747 (by decide +kernel) a746
+def w748 : Nat := eval% hop w747
+theorem a748 : Chain 11968 w748 := glue 11952 w747 w748 (by decide +kernel) a747
+def w749 : Nat := eval% hop w748
+theorem a749 : Chain 11984 w749 := glue 11968 w748 w749 (by decide +kernel) a748
+def w750 : Nat := eval% hop w749
+theorem a750 : Chain 12000 w750 := glue 11984 w749 w750 (by decide +kernel) a749
+def w751 : Nat := eval% hop w750
+theorem a751 : Chain 12016 w751 := glue 12000 w750 w751 (by decide +kernel) a750
+def w752 : Nat := eval% hop w751
+theorem a752 : Chain 12032 w752 := glue 12016 w751 w752 (by decide +kernel) a751
+def w753 : Nat := eval% hop w752
+theorem a753 : Chain 12048 w753 := glue 12032 w752 w753 (by decide +kernel) a752
+def w754 : Nat := eval% hop w753
+theorem a754 : Chain 12064 w754 := glue 12048 w753 w754 (by decide +kernel) a753
+def w755 : Nat := eval% hop w754
+theorem a755 : Chain 12080 w755 := glue 12064 w754 w755 (by decide +kernel) a754
+def w756 : Nat := eval% hop w755
+theorem a756 : Chain 12096 w756 := glue 12080 w755 w756 (by decide +kernel) a755
+def w757 : Nat := eval% hop w756
+theorem a757 : Chain 12112 w757 := glue 12096 w756 w757 (by decide +kernel) a756
+def w758 : Nat := eval% hop w757
+theorem a758 : Chain 12128 w758 := glue 12112 w757 w758 (by decide +kernel) a757
+def w759 : Nat := eval% hop w758
+theorem a759 : Chain 12144 w759 := glue 12128 w758 w759 (by decide +kernel) a758
+def w760 : Nat := eval% hop w759
+theorem a760 : Chain 12160 w760 := glue 12144 w759 w760 (by decide +kernel) a759
+def w761 : Nat := eval% hop w760
+theorem a761 : Chain 12176 w761 := glue 12160 w760 w761 (by decide +kernel) a760
+def w762 : Nat := eval% hop w761
+theorem a762 : Chain 12192 w762 := glue 12176 w761 w762 (by decide +kernel) a761
+def w763 : Nat := eval% hop w762
+theorem a763 : Chain 12208 w763 := glue 12192 w762 w763 (by decide +kernel) a762
+def w764 : Nat := eval% hop w763
+theorem a764 : Chain 12224 w764 := glue 12208 w763 w764 (by decide +kernel) a763
+def w765 : Nat := eval% hop w764
+theorem a765 : Chain 12240 w765 := glue 12224 w764 w765 (by decide +kernel) a764
+def w766 : Nat := eval% hop w765
+theorem a766 : Chain 12256 w766 := glue 12240 w765 w766 (by decide +kernel) a765
+def w767 : Nat := eval% hop w766
+theorem a767 : Chain 12272 w767 := glue 12256 w766 w767 (by decide +kernel) a766
+def w768 : Nat := eval% hop w767
+theorem a768 : Chain 12288 w768 := glue 12272 w767 w768 (by decide +kernel) a767
+def w769 : Nat := eval% hop w768
+theorem a769 : Chain 12304 w769 := glue 12288 w768 w769 (by decide +kernel) a768
+def w770 : Nat := eval% hop w769
+theorem a770 : Chain 12320 w770 := glue 12304 w769 w770 (by decide +kernel) a769
+def w771 : Nat := eval% hop w770
+theorem a771 : Chain 12336 w771 := glue 12320 w770 w771 (by decide +kernel) a770
+def w772 : Nat := eval% hop w771
+theorem a772 : Chain 12352 w772 := glue 12336 w771 w772 (by decide +kernel) a771
+def w773 : Nat := eval% hop w772
+theorem a773 : Chain 12368 w773 := glue 12352 w772 w773 (by decide +kernel) a772
+def w774 : Nat := eval% hop w773
+theorem a774 : Chain 12384 w774 := glue 12368 w773 w774 (by decide +kernel) a773
+def w775 : Nat := eval% hop w774
+theorem a775 : Chain 12400 w775 := glue 12384 w774 w775 (by decide +kernel) a774
+def w776 : Nat := eval% hop w775
+theorem a776 : Chain 12416 w776 := glue 12400 w775 w776 (by decide +kernel) a775
+def w777 : Nat := eval% hop w776
+theorem a777 : Chain 12432 w777 := glue 12416 w776 w777 (by decide +kernel) a776
+def w778 : Nat := eval% hop w777
+theorem a778 : Chain 12448 w778 := glue 12432 w777 w778 (by decide +kernel) a777
+def w779 : Nat := eval% hop w778
+theorem a779 : Chain 12464 w779 := glue 12448 w778 w779 (by decide +kernel) a778
+def w780 : Nat := eval% hop w779
+theorem a780 : Chain 12480 w780 := glue 12464 w779 w780 (by decide +kernel) a779
+def w781 : Nat := eval% hop w780
+theorem a781 : Chain 12496 w781 := glue 12480 w780 w781 (by decide +kernel) a780
+def w782 : Nat := eval% hop w781
+theorem a782 : Chain 12512 w782 := glue 12496 w781 w782 (by decide +kernel) a781
+def w783 : Nat := eval% hop w782
+theorem a783 : Chain 12528 w783 := glue 12512 w782 w783 (by decide +kernel) a782
+def w784 : Nat := eval% hop w783
+theorem a784 : Chain 12544 w784 := glue 12528 w783 w784 (by decide +kernel) a783
+def w785 : Nat := eval% hop w784
+theorem a785 : Chain 12560 w785 := glue 12544 w784 w785 (by decide +kernel) a784
+def w786 : Nat := eval% hop w785
+theorem a786 : Chain 12576 w786 := glue 12560 w785 w786 (by decide +kernel) a785
+def w787 : Nat := eval% hop w786
+theorem a787 : Chain 12592 w787 := glue 12576 w786 w787 (by decide +kernel) a786
+def w788 : Nat := eval% hop w787
+theorem a788 : Chain 12608 w788 := glue 12592 w787 w788 (by decide +kernel) a787
+def w789 : Nat := eval% hop w788
+theorem a789 : Chain 12624 w789 := glue 12608 w788 w789 (by decide +kernel) a788
+def w790 : Nat := eval% hop w789
+theorem a790 : Chain 12640 w790 := glue 12624 w789 w790 (by decide +kernel) a789
+def w791 : Nat := eval% hop w790
+theorem a791 : Chain 12656 w791 := glue 12640 w790 w791 (by decide +kernel) a790
+def w792 : Nat := eval% hop w791
+theorem a792 : Chain 12672 w792 := glue 12656 w791 w792 (by decide +kernel) a791
+def w793 : Nat := eval% hop w792
+theorem a793 : Chain 12688 w793 := glue 12672 w792 w793 (by decide +kernel) a792
+def w794 : Nat := eval% hop w793
+theorem a794 : Chain 12704 w794 := glue 12688 w793 w794 (by decide +kernel) a793
+def w795 : Nat := eval% hop w794
+theorem a795 : Chain 12720 w795 := glue 12704 w794 w795 (by decide +kernel) a794
+def w796 : Nat := eval% hop w795
+theorem a796 : Chain 12736 w796 := glue 12720 w795 w796 (by decide +kernel) a795
+def w797 : Nat := eval% hop w796
+theorem a797 : Chain 12752 w797 := glue 12736 w796 w797 (by decide +kernel) a796
+def w798 : Nat := eval% hop w797
+theorem a798 : Chain 12768 w798 := glue 12752 w797 w798 (by decide +kernel) a797
+def w799 : Nat := eval% hop w798
+theorem a799 : Chain 12784 w799 := glue 12768 w798 w799 (by decide +kernel) a798
+def w800 : Nat := eval% hop w799
+theorem a800 : Chain 12800 w800 := glue 12784 w799 w800 (by decide +kernel) a799
+def w801 : Nat := eval% hop w800
+theorem a801 : Chain 12816 w801 := glue 12800 w800 w801 (by decide +kernel) a800
+def w802 : Nat := eval% hop w801
+theorem a802 : Chain 12832 w802 := glue 12816 w801 w802 (by decide +kernel) a801
+def w803 : Nat := eval% hop w802
+theorem a803 : Chain 12848 w803 := glue 12832 w802 w803 (by decide +kernel) a802
+def w804 : Nat := eval% hop w803
+theorem a804 : Chain 12864 w804 := glue 12848 w803 w804 (by decide +kernel) a803
+def w805 : Nat := eval% hop w804
+theorem a805 : Chain 12880 w805 := glue 12864 w804 w805 (by decide +kernel) a804
+def w806 : Nat := eval% hop w805
+theorem a806 : Chain 12896 w806 := glue 12880 w805 w806 (by decide +kernel) a805
+def w807 : Nat := eval% hop w806
+theorem a807 : Chain 12912 w807 := glue 12896 w806 w807 (by decide +kernel) a806
+def w808 : Nat := eval% hop w807
+theorem a808 : Chain 12928 w808 := glue 12912 w807 w808 (by decide +kernel) a807
+def w809 : Nat := eval% hop w808
+theorem a809 : Chain 12944 w809 := glue 12928 w808 w809 (by decide +kernel) a808
+def w810 : Nat := eval% hop w809
+theorem a810 : Chain 12960 w810 := glue 12944 w809 w810 (by decide +kernel) a809
+def w811 : Nat := eval% hop w810
+theorem a811 : Chain 12976 w811 := glue 12960 w810 w811 (by decide +kernel) a810
+def w812 : Nat := eval% hop w811
+theorem a812 : Chain 12992 w812 := glue 12976 w811 w812 (by decide +kernel) a811
+def w813 : Nat := eval% hop w812
+theorem a813 : Chain 13008 w813 := glue 12992 w812 w813 (by decide +kernel) a812
+def w814 : Nat := eval% hop w813
+theorem a814 : Chain 13024 w814 := glue 13008 w813 w814 (by decide +kernel) a813
+def w815 : Nat := eval% hop w814
+theorem a815 : Chain 13040 w815 := glue 13024 w814 w815 (by decide +kernel) a814
+def w816 : Nat := eval% hop w815
+theorem a816 : Chain 13056 w816 := glue 13040 w815 w816 (by decide +kernel) a815
+def w817 : Nat := eval% hop w816
+theorem a817 : Chain 13072 w817 := glue 13056 w816 w817 (by decide +kernel) a816
+def w818 : Nat := eval% hop w817
+theorem a818 : Chain 13088 w818 := glue 13072 w817 w818 (by decide +kernel) a817
+def w819 : Nat := eval% hop w818
+theorem a819 : Chain 13104 w819 := glue 13088 w818 w819 (by decide +kernel) a818
+def w820 : Nat := eval% hop w819
+theorem a820 : Chain 13120 w820 := glue 13104 w819 w820 (by decide +kernel) a819
+def w821 : Nat := eval% hop w820
+theorem a821 : Chain 13136 w821 := glue 13120 w820 w821 (by decide +kernel) a820
+def w822 : Nat := eval% hop w821
+theorem a822 : Chain 13152 w822 := glue 13136 w821 w822 (by decide +kernel) a821
+def w823 : Nat := eval% hop w822
+theorem a823 : Chain 13168 w823 := glue 13152 w822 w823 (by decide +kernel) a822
+def w824 : Nat := eval% hop w823
+theorem a824 : Chain 13184 w824 := glue 13168 w823 w824 (by decide +kernel) a823
+def w825 : Nat := eval% hop w824
+theorem a825 : Chain 13200 w825 := glue 13184 w824 w825 (by decide +kernel) a824
+def w826 : Nat := eval% hop w825
+theorem a826 : Chain 13216 w826 := glue 13200 w825 w826 (by decide +kernel) a825
+def w827 : Nat := eval% hop w826
+theorem a827 : Chain 13232 w827 := glue 13216 w826 w827 (by decide +kernel) a826
+def w828 : Nat := eval% hop w827
+theorem a828 : Chain 13248 w828 := glue 13232 w827 w828 (by decide +kernel) a827
+def w829 : Nat := eval% hop w828
+theorem a829 : Chain 13264 w829 := glue 13248 w828 w829 (by decide +kernel) a828
+def w830 : Nat := eval% hop w829
+theorem a830 : Chain 13280 w830 := glue 13264 w829 w830 (by decide +kernel) a829
+def w831 : Nat := eval% hop w830
+theorem a831 : Chain 13296 w831 := glue 13280 w830 w831 (by decide +kernel) a830
+def w832 : Nat := eval% hop w831
+theorem a832 : Chain 13312 w832 := glue 13296 w831 w832 (by decide +kernel) a831
+def w833 : Nat := eval% hop w832
+theorem a833 : Chain 13328 w833 := glue 13312 w832 w833 (by decide +kernel) a832
+def w834 : Nat := eval% hop w833
+theorem a834 : Chain 13344 w834 := glue 13328 w833 w834 (by decide +kernel) a833
+def w835 : Nat := eval% hop w834
+theorem a835 : Chain 13360 w835 := glue 13344 w834 w835 (by decide +kernel) a834
+def w836 : Nat := eval% hop w835
+theorem a836 : Chain 13376 w836 := glue 13360 w835 w836 (by decide +kernel) a835
+def w837 : Nat := eval% hop w836
+theorem a837 : Chain 13392 w837 := glue 13376 w836 w837 (by decide +kernel) a836
+def w838 : Nat := eval% hop w837
+theorem a838 : Chain 13408 w838 := glue 13392 w837 w838 (by decide +kernel) a837
+def w839 : Nat := eval% hop w838
+theorem a839 : Chain 13424 w839 := glue 13408 w838 w839 (by decide +kernel) a838
+def w840 : Nat := eval% hop w839
+theorem a840 : Chain 13440 w840 := glue 13424 w839 w840 (by decide +kernel) a839
+def w841 : Nat := eval% hop w840
+theorem a841 : Chain 13456 w841 := glue 13440 w840 w841 (by decide +kernel) a840
+def w842 : Nat := eval% hop w841
+theorem a842 : Chain 13472 w842 := glue 13456 w841 w842 (by decide +kernel) a841
+def w843 : Nat := eval% hop w842
+theorem a843 : Chain 13488 w843 := glue 13472 w842 w843 (by decide +kernel) a842
+def w844 : Nat := eval% hop w843
+theorem a844 : Chain 13504 w844 := glue 13488 w843 w844 (by decide +kernel) a843
+def w845 : Nat := eval% hop w844
+theorem a845 : Chain 13520 w845 := glue 13504 w844 w845 (by decide +kernel) a844
+def w846 : Nat := eval% hop w845
+theorem a846 : Chain 13536 w846 := glue 13520 w845 w846 (by decide +kernel) a845
+def w847 : Nat := eval% hop w846
+theorem a847 : Chain 13552 w847 := glue 13536 w846 w847 (by decide +kernel) a846
+def w848 : Nat := eval% hop w847
+theorem a848 : Chain 13568 w848 := glue 13552 w847 w848 (by decide +kernel) a847
+def w849 : Nat := eval% hop w848
+theorem a849 : Chain 13584 w849 := glue 13568 w848 w849 (by decide +kernel) a848
+def w850 : Nat := eval% hop w849
+theorem a850 : Chain 13600 w850 := glue 13584 w849 w850 (by decide +kernel) a849
+def w851 : Nat := eval% hop w850
+theorem a851 : Chain 13616 w851 := glue 13600 w850 w851 (by decide +kernel) a850
+def w852 : Nat := eval% hop w851
+theorem a852 : Chain 13632 w852 := glue 13616 w851 w852 (by decide +kernel) a851
+def w853 : Nat := eval% hop w852
+theorem a853 : Chain 13648 w853 := glue 13632 w852 w853 (by decide +kernel) a852
+def w854 : Nat := eval% hop w853
+theorem a854 : Chain 13664 w854 := glue 13648 w853 w854 (by decide +kernel) a853
+def w855 : Nat := eval% hop w854
+theorem a855 : Chain 13680 w855 := glue 13664 w854 w855 (by decide +kernel) a854
+def w856 : Nat := eval% hop w855
+theorem a856 : Chain 13696 w856 := glue 13680 w855 w856 (by decide +kernel) a855
+def w857 : Nat := eval% hop w856
+theorem a857 : Chain 13712 w857 := glue 13696 w856 w857 (by decide +kernel) a856
+def w858 : Nat := eval% hop w857
+theorem a858 : Chain 13728 w858 := glue 13712 w857 w858 (by decide +kernel) a857
+def w859 : Nat := eval% hop w858
+theorem a859 : Chain 13744 w859 := glue 13728 w858 w859 (by decide +kernel) a858
+def w860 : Nat := eval% hop w859
+theorem a860 : Chain 13760 w860 := glue 13744 w859 w860 (by decide +kernel) a859
+def w861 : Nat := eval% hop w860
+theorem a861 : Chain 13776 w861 := glue 13760 w860 w861 (by decide +kernel) a860
+def w862 : Nat := eval% hop w861
+theorem a862 : Chain 13792 w862 := glue 13776 w861 w862 (by decide +kernel) a861
+def w863 : Nat := eval% hop w862
+theorem a863 : Chain 13808 w863 := glue 13792 w862 w863 (by decide +kernel) a862
+def w864 : Nat := eval% hop w863
+theorem a864 : Chain 13824 w864 := glue 13808 w863 w864 (by decide +kernel) a863
+def w865 : Nat := eval% hop w864
+theorem a865 : Chain 13840 w865 := glue 13824 w864 w865 (by decide +kernel) a864
+def w866 : Nat := eval% hop w865
+theorem a866 : Chain 13856 w866 := glue 13840 w865 w866 (by decide +kernel) a865
+def w867 : Nat := eval% hop w866
+theorem a867 : Chain 13872 w867 := glue 13856 w866 w867 (by decide +kernel) a866
+def w868 : Nat := eval% hop w867
+theorem a868 : Chain 13888 w868 := glue 13872 w867 w868 (by decide +kernel) a867
+def w869 : Nat := eval% hop w868
+theorem a869 : Chain 13904 w869 := glue 13888 w868 w869 (by decide +kernel) a868
+def w870 : Nat := eval% hop w869
+theorem a870 : Chain 13920 w870 := glue 13904 w869 w870 (by decide +kernel) a869
+def w871 : Nat := eval% hop w870
+theorem a871 : Chain 13936 w871 := glue 13920 w870 w871 (by decide +kernel) a870
+def w872 : Nat := eval% hop w871
+theorem a872 : Chain 13952 w872 := glue 13936 w871 w872 (by decide +kernel) a871
+def w873 : Nat := eval% hop w872
+theorem a873 : Chain 13968 w873 := glue 13952 w872 w873 (by decide +kernel) a872
+def w874 : Nat := eval% hop w873
+theorem a874 : Chain 13984 w874 := glue 13968 w873 w874 (by decide +kernel) a873
+def w875 : Nat := eval% hop w874
+theorem a875 : Chain 14000 w875 := glue 13984 w874 w875 (by decide +kernel) a874
+def w876 : Nat := eval% hop w875
+theorem a876 : Chain 14016 w876 := glue 14000 w875 w876 (by decide +kernel) a875
+def w877 : Nat := eval% hop w876
+theorem a877 : Chain 14032 w877 := glue 14016 w876 w877 (by decide +kernel) a876
+def w878 : Nat := eval% hop w877
+theorem a878 : Chain 14048 w878 := glue 14032 w877 w878 (by decide +kernel) a877
+def w879 : Nat := eval% hop w878
+theorem a879 : Chain 14064 w879 := glue 14048 w878 w879 (by decide +kernel) a878
+def w880 : Nat := eval% hop w879
+theorem a880 : Chain 14080 w880 := glue 14064 w879 w880 (by decide +kernel) a879
+def w881 : Nat := eval% hop w880
+theorem a881 : Chain 14096 w881 := glue 14080 w880 w881 (by decide +kernel) a880
+def w882 : Nat := eval% hop w881
+theorem a882 : Chain 14112 w882 := glue 14096 w881 w882 (by decide +kernel) a881
+def w883 : Nat := eval% hop w882
+theorem a883 : Chain 14128 w883 := glue 14112 w882 w883 (by decide +kernel) a882
+def w884 : Nat := eval% hop w883
+theorem a884 : Chain 14144 w884 := glue 14128 w883 w884 (by decide +kernel) a883
+def w885 : Nat := eval% hop w884
+theorem a885 : Chain 14160 w885 := glue 14144 w884 w885 (by decide +kernel) a884
+def w886 : Nat := eval% hop w885
+theorem a886 : Chain 14176 w886 := glue 14160 w885 w886 (by decide +kernel) a885
+def w887 : Nat := eval% hop w886
+theorem a887 : Chain 14192 w887 := glue 14176 w886 w887 (by decide +kernel) a886
+def w888 : Nat := eval% hop w887
+theorem a888 : Chain 14208 w888 := glue 14192 w887 w888 (by decide +kernel) a887
+def w889 : Nat := eval% hop w888
+theorem a889 : Chain 14224 w889 := glue 14208 w888 w889 (by decide +kernel) a888
+def w890 : Nat := eval% hop w889
+theorem a890 : Chain 14240 w890 := glue 14224 w889 w890 (by decide +kernel) a889
+def w891 : Nat := eval% hop w890
+theorem a891 : Chain 14256 w891 := glue 14240 w890 w891 (by decide +kernel) a890
+def w892 : Nat := eval% hop w891
+theorem a892 : Chain 14272 w892 := glue 14256 w891 w892 (by decide +kernel) a891
+def w893 : Nat := eval% hop w892
+theorem a893 : Chain 14288 w893 := glue 14272 w892 w893 (by decide +kernel) a892
+def w894 : Nat := eval% hop w893
+theorem a894 : Chain 14304 w894 := glue 14288 w893 w894 (by decide +kernel) a893
+def w895 : Nat := eval% hop w894
+theorem a895 : Chain 14320 w895 := glue 14304 w894 w895 (by decide +kernel) a894
+def w896 : Nat := eval% hop w895
+theorem a896 : Chain 14336 w896 := glue 14320 w895 w896 (by decide +kernel) a895
+def w897 : Nat := eval% hop w896
+theorem a897 : Chain 14352 w897 := glue 14336 w896 w897 (by decide +kernel) a896
+def w898 : Nat := eval% hop w897
+theorem a898 : Chain 14368 w898 := glue 14352 w897 w898 (by decide +kernel) a897
+def w899 : Nat := eval% hop w898
+theorem a899 : Chain 14384 w899 := glue 14368 w898 w899 (by decide +kernel) a898
+def w900 : Nat := eval% hop w899
+theorem a900 : Chain 14400 w900 := glue 14384 w899 w900 (by decide +kernel) a899
+def w901 : Nat := eval% hop w900
+theorem a901 : Chain 14416 w901 := glue 14400 w900 w901 (by decide +kernel) a900
+def w902 : Nat := eval% hop w901
+theorem a902 : Chain 14432 w902 := glue 14416 w901 w902 (by decide +kernel) a901
+def w903 : Nat := eval% hop w902
+theorem a903 : Chain 14448 w903 := glue 14432 w902 w903 (by decide +kernel) a902
+def w904 : Nat := eval% hop w903
+theorem a904 : Chain 14464 w904 := glue 14448 w903 w904 (by decide +kernel) a903
+def w905 : Nat := eval% hop w904
+theorem a905 : Chain 14480 w905 := glue 14464 w904 w905 (by decide +kernel) a904
+def w906 : Nat := eval% hop w905
+theorem a906 : Chain 14496 w906 := glue 14480 w905 w906 (by decide +kernel) a905
+def w907 : Nat := eval% hop w906
+theorem a907 : Chain 14512 w907 := glue 14496 w906 w907 (by decide +kernel) a906
+def w908 : Nat := eval% hop w907
+theorem a908 : Chain 14528 w908 := glue 14512 w907 w908 (by decide +kernel) a907
+def w909 : Nat := eval% hop w908
+theorem a909 : Chain 14544 w909 := glue 14528 w908 w909 (by decide +kernel) a908
+def w910 : Nat := eval% hop w909
+theorem a910 : Chain 14560 w910 := glue 14544 w909 w910 (by decide +kernel) a909
+def w911 : Nat := eval% hop w910
+theorem a911 : Chain 14576 w911 := glue 14560 w910 w911 (by decide +kernel) a910
+def w912 : Nat := eval% hop w911
+theorem a912 : Chain 14592 w912 := glue 14576 w911 w912 (by decide +kernel) a911
+def w913 : Nat := eval% hop w912
+theorem a913 : Chain 14608 w913 := glue 14592 w912 w913 (by decide +kernel) a912
+def w914 : Nat := eval% hop w913
+theorem a914 : Chain 14624 w914 := glue 14608 w913 w914 (by decide +kernel) a913
+def w915 : Nat := eval% hop w914
+theorem a915 : Chain 14640 w915 := glue 14624 w914 w915 (by decide +kernel) a914
+def w916 : Nat := eval% hop w915
+theorem a916 : Chain 14656 w916 := glue 14640 w915 w916 (by decide +kernel) a915
+def w917 : Nat := eval% hop w916
+theorem a917 : Chain 14672 w917 := glue 14656 w916 w917 (by decide +kernel) a916
+def w918 : Nat := eval% hop w917
+theorem a918 : Chain 14688 w918 := glue 14672 w917 w918 (by decide +kernel) a917
+def w919 : Nat := eval% hop w918
+theorem a919 : Chain 14704 w919 := glue 14688 w918 w919 (by decide +kernel) a918
+def w920 : Nat := eval% hop w919
+theorem a920 : Chain 14720 w920 := glue 14704 w919 w920 (by decide +kernel) a919
+def w921 : Nat := eval% hop w920
+theorem a921 : Chain 14736 w921 := glue 14720 w920 w921 (by decide +kernel) a920
+def w922 : Nat := eval% hop w921
+theorem a922 : Chain 14752 w922 := glue 14736 w921 w922 (by decide +kernel) a921
+def w923 : Nat := eval% hop w922
+theorem a923 : Chain 14768 w923 := glue 14752 w922 w923 (by decide +kernel) a922
+def w924 : Nat := eval% hop w923
+theorem a924 : Chain 14784 w924 := glue 14768 w923 w924 (by decide +kernel) a923
+def w925 : Nat := eval% hop w924
+theorem a925 : Chain 14800 w925 := glue 14784 w924 w925 (by decide +kernel) a924
+def w926 : Nat := eval% hop w925
+theorem a926 : Chain 14816 w926 := glue 14800 w925 w926 (by decide +kernel) a925
+def w927 : Nat := eval% hop w926
+theorem a927 : Chain 14832 w927 := glue 14816 w926 w927 (by decide +kernel) a926
+def w928 : Nat := eval% hop w927
+theorem a928 : Chain 14848 w928 := glue 14832 w927 w928 (by decide +kernel) a927
+def w929 : Nat := eval% hop w928
+theorem a929 : Chain 14864 w929 := glue 14848 w928 w929 (by decide +kernel) a928
+def w930 : Nat := eval% hop w929
+theorem a930 : Chain 14880 w930 := glue 14864 w929 w930 (by decide +kernel) a929
+def w931 : Nat := eval% hop w930
+theorem a931 : Chain 14896 w931 := glue 14880 w930 w931 (by decide +kernel) a930
+def w932 : Nat := eval% hop w931
+theorem a932 : Chain 14912 w932 := glue 14896 w931 w932 (by decide +kernel) a931
+def w933 : Nat := eval% hop w932
+theorem a933 : Chain 14928 w933 := glue 14912 w932 w933 (by decide +kernel) a932
+def w934 : Nat := eval% hop w933
+theorem a934 : Chain 14944 w934 := glue 14928 w933 w934 (by decide +kernel) a933
+def w935 : Nat := eval% hop w934
+theorem a935 : Chain 14960 w935 := glue 14944 w934 w935 (by decide +kernel) a934
+def w936 : Nat := eval% hop w935
+theorem a936 : Chain 14976 w936 := glue 14960 w935 w936 (by decide +kernel) a935
+def w937 : Nat := eval% hop w936
+theorem a937 : Chain 14992 w937 := glue 14976 w936 w937 (by decide +kernel) a936
+def w938 : Nat := eval% hop w937
+theorem a938 : Chain 15008 w938 := glue 14992 w937 w938 (by decide +kernel) a937
+def w939 : Nat := eval% hop w938
+theorem a939 : Chain 15024 w939 := glue 15008 w938 w939 (by decide +kernel) a938
+def w940 : Nat := eval% hop w939
+theorem a940 : Chain 15040 w940 := glue 15024 w939 w940 (by decide +kernel) a939
+def w941 : Nat := eval% hop w940
+theorem a941 : Chain 15056 w941 := glue 15040 w940 w941 (by decide +kernel) a940
+def w942 : Nat := eval% hop w941
+theorem a942 : Chain 15072 w942 := glue 15056 w941 w942 (by decide +kernel) a941
+def w943 : Nat := eval% hop w942
+theorem a943 : Chain 15088 w943 := glue 15072 w942 w943 (by decide +kernel) a942
+def w944 : Nat := eval% hop w943
+theorem a944 : Chain 15104 w944 := glue 15088 w943 w944 (by decide +kernel) a943
+def w945 : Nat := eval% hop w944
+theorem a945 : Chain 15120 w945 := glue 15104 w944 w945 (by decide +kernel) a944
+def w946 : Nat := eval% hop w945
+theorem a946 : Chain 15136 w946 := glue 15120 w945 w946 (by decide +kernel) a945
+def w947 : Nat := eval% hop w946
+theorem a947 : Chain 15152 w947 := glue 15136 w946 w947 (by decide +kernel) a946
+def w948 : Nat := eval% hop w947
+theorem a948 : Chain 15168 w948 := glue 15152 w947 w948 (by decide +kernel) a947
+def w949 : Nat := eval% hop w948
+theorem a949 : Chain 15184 w949 := glue 15168 w948 w949 (by decide +kernel) a948
+def w950 : Nat := eval% hop w949
+theorem a950 : Chain 15200 w950 := glue 15184 w949 w950 (by decide +kernel) a949
+def w951 : Nat := eval% hop w950
+theorem a951 : Chain 15216 w951 := glue 15200 w950 w951 (by decide +kernel) a950
+def w952 : Nat := eval% hop w951
+theorem a952 : Chain 15232 w952 := glue 15216 w951 w952 (by decide +kernel) a951
+def w953 : Nat := eval% hop w952
+theorem a953 : Chain 15248 w953 := glue 15232 w952 w953 (by decide +kernel) a952
+def w954 : Nat := eval% hop w953
+theorem a954 : Chain 15264 w954 := glue 15248 w953 w954 (by decide +kernel) a953
+def w955 : Nat := eval% hop w954
+theorem a955 : Chain 15280 w955 := glue 15264 w954 w955 (by decide +kernel) a954
+def w956 : Nat := eval% hop w955
+theorem a956 : Chain 15296 w956 := glue 15280 w955 w956 (by decide +kernel) a955
+def w957 : Nat := eval% hop w956
+theorem a957 : Chain 15312 w957 := glue 15296 w956 w957 (by decide +kernel) a956
+def w958 : Nat := eval% hop w957
+theorem a958 : Chain 15328 w958 := glue 15312 w957 w958 (by decide +kernel) a957
+def w959 : Nat := eval% hop w958
+theorem a959 : Chain 15344 w959 := glue 15328 w958 w959 (by decide +kernel) a958
+def w960 : Nat := eval% hop w959
+theorem a960 : Chain 15360 w960 := glue 15344 w959 w960 (by decide +kernel) a959
+def w961 : Nat := eval% hop w960
+theorem a961 : Chain 15376 w961 := glue 15360 w960 w961 (by decide +kernel) a960
+def w962 : Nat := eval% hop w961
+theorem a962 : Chain 15392 w962 := glue 15376 w961 w962 (by decide +kernel) a961
+def w963 : Nat := eval% hop w962
+theorem a963 : Chain 15408 w963 := glue 15392 w962 w963 (by decide +kernel) a962
+def w964 : Nat := eval% hop w963
+theorem a964 : Chain 15424 w964 := glue 15408 w963 w964 (by decide +kernel) a963
+def w965 : Nat := eval% hop w964
+theorem a965 : Chain 15440 w965 := glue 15424 w964 w965 (by decide +kernel) a964
+def w966 : Nat := eval% hop w965
+theorem a966 : Chain 15456 w966 := glue 15440 w965 w966 (by decide +kernel) a965
+def w967 : Nat := eval% hop w966
+theorem a967 : Chain 15472 w967 := glue 15456 w966 w967 (by decide +kernel) a966
+def w968 : Nat := eval% hop w967
+theorem a968 : Chain 15488 w968 := glue 15472 w967 w968 (by decide +kernel) a967
+def w969 : Nat := eval% hop w968
+theorem a969 : Chain 15504 w969 := glue 15488 w968 w969 (by decide +kernel) a968
+def w970 : Nat := eval% hop w969
+theorem a970 : Chain 15520 w970 := glue 15504 w969 w970 (by decide +kernel) a969
+def w971 : Nat := eval% hop w970
+theorem a971 : Chain 15536 w971 := glue 15520 w970 w971 (by decide +kernel) a970
+def w972 : Nat := eval% hop w971
+theorem a972 : Chain 15552 w972 := glue 15536 w971 w972 (by decide +kernel) a971
+def w973 : Nat := eval% hop w972
+theorem a973 : Chain 15568 w973 := glue 15552 w972 w973 (by decide +kernel) a972
+def w974 : Nat := eval% hop w973
+theorem a974 : Chain 15584 w974 := glue 15568 w973 w974 (by decide +kernel) a973
+def w975 : Nat := eval% hop w974
+theorem a975 : Chain 15600 w975 := glue 15584 w974 w975 (by decide +kernel) a974
+def w976 : Nat := eval% hop w975
+theorem a976 : Chain 15616 w976 := glue 15600 w975 w976 (by decide +kernel) a975
+def w977 : Nat := eval% hop w976
+theorem a977 : Chain 15632 w977 := glue 15616 w976 w977 (by decide +kernel) a976
+def w978 : Nat := eval% hop w977
+theorem a978 : Chain 15648 w978 := glue 15632 w977 w978 (by decide +kernel) a977
+def w979 : Nat := eval% hop w978
+theorem a979 : Chain 15664 w979 := glue 15648 w978 w979 (by decide +kernel) a978
+def w980 : Nat := eval% hop w979
+theorem a980 : Chain 15680 w980 := glue 15664 w979 w980 (by decide +kernel) a979
+def w981 : Nat := eval% hop w980
+theorem a981 : Chain 15696 w981 := glue 15680 w980 w981 (by decide +kernel) a980
+def w982 : Nat := eval% hop w981
+theorem a982 : Chain 15712 w982 := glue 15696 w981 w982 (by decide +kernel) a981
+def w983 : Nat := eval% hop w982
+theorem a983 : Chain 15728 w983 := glue 15712 w982 w983 (by decide +kernel) a982
+def w984 : Nat := eval% hop w983
+theorem a984 : Chain 15744 w984 := glue 15728 w983 w984 (by decide +kernel) a983
+def w985 : Nat := eval% hop w984
+theorem a985 : Chain 15760 w985 := glue 15744 w984 w985 (by decide +kernel) a984
+def w986 : Nat := eval% hop w985
+theorem a986 : Chain 15776 w986 := glue 15760 w985 w986 (by decide +kernel) a985
+def w987 : Nat := eval% hop w986
+theorem a987 : Chain 15792 w987 := glue 15776 w986 w987 (by decide +kernel) a986
+def w988 : Nat := eval% hop w987
+theorem a988 : Chain 15808 w988 := glue 15792 w987 w988 (by decide +kernel) a987
+def w989 : Nat := eval% hop w988
+theorem a989 : Chain 15824 w989 := glue 15808 w988 w989 (by decide +kernel) a988
+def w990 : Nat := eval% hop w989
+theorem a990 : Chain 15840 w990 := glue 15824 w989 w990 (by decide +kernel) a989
+def w991 : Nat := eval% hop w990
+theorem a991 : Chain 15856 w991 := glue 15840 w990 w991 (by decide +kernel) a990
+def w992 : Nat := eval% hop w991
+theorem a992 : Chain 15872 w992 := glue 15856 w991 w992 (by decide +kernel) a991
+def w993 : Nat := eval% hop w992
+theorem a993 : Chain 15888 w993 := glue 15872 w992 w993 (by decide +kernel) a992
+def w994 : Nat := eval% hop w993
+theorem a994 : Chain 15904 w994 := glue 15888 w993 w994 (by decide +kernel) a993
+def w995 : Nat := eval% hop w994
+theorem a995 : Chain 15920 w995 := glue 15904 w994 w995 (by decide +kernel) a994
+def w996 : Nat := eval% hop w995
+theorem a996 : Chain 15936 w996 := glue 15920 w995 w996 (by decide +kernel) a995
+def w997 : Nat := eval% hop w996
+theorem a997 : Chain 15952 w997 := glue 15936 w996 w997 (by decide +kernel) a996
+def w998 : Nat := eval% hop w997
+theorem a998 : Chain 15968 w998 := glue 15952 w997 w998 (by decide +kernel) a997
+def w999 : Nat := eval% hop w998
+theorem a999 : Chain 15984 w999 := glue 15968 w998 w999 (by decide +kernel) a998
+def w1000 : Nat := eval% hop w999
+theorem a1000 : Chain 16000 w1000 := glue 15984 w999 w1000 (by decide +kernel) a999
+def w1001 : Nat := eval% hop w1000
+theorem a1001 : Chain 16016 w1001 := glue 16000 w1000 w1001 (by decide +kernel) a1000
+def w1002 : Nat := eval% hop w1001
+theorem a1002 : Chain 16032 w1002 := glue 16016 w1001 w1002 (by decide +kernel) a1001
+def w1003 : Nat := eval% hop w1002
+theorem a1003 : Chain 16048 w1003 := glue 16032 w1002 w1003 (by decide +kernel) a1002
+def w1004 : Nat := eval% hop w1003
+theorem a1004 : Chain 16064 w1004 := glue 16048 w1003 w1004 (by decide +kernel) a1003
+def w1005 : Nat := eval% hop w1004
+theorem a1005 : Chain 16080 w1005 := glue 16064 w1004 w1005 (by decide +kernel) a1004
+def w1006 : Nat := eval% hop w1005
+theorem a1006 : Chain 16096 w1006 := glue 16080 w1005 w1006 (by decide +kernel) a1005
+def w1007 : Nat := eval% hop w1006
+theorem a1007 : Chain 16112 w1007 := glue 16096 w1006 w1007 (by decide +kernel) a1006
+def w1008 : Nat := eval% hop w1007
+theorem a1008 : Chain 16128 w1008 := glue 16112 w1007 w1008 (by decide +kernel) a1007
+def w1009 : Nat := eval% hop w1008
+theorem a1009 : Chain 16144 w1009 := glue 16128 w1008 w1009 (by decide +kernel) a1008
+def w1010 : Nat := eval% hop w1009
+theorem a1010 : Chain 16160 w1010 := glue 16144 w1009 w1010 (by decide +kernel) a1009
+def w1011 : Nat := eval% hop w1010
+theorem a1011 : Chain 16176 w1011 := glue 16160 w1010 w1011 (by decide +kernel) a1010
+def w1012 : Nat := eval% hop w1011
+theorem a1012 : Chain 16192 w1012 := glue 16176 w1011 w1012 (by decide +kernel) a1011
+def w1013 : Nat := eval% hop w1012
+theorem a1013 : Chain 16208 w1013 := glue 16192 w1012 w1013 (by decide +kernel) a1012
+def w1014 : Nat := eval% hop w1013
+theorem a1014 : Chain 16224 w1014 := glue 16208 w1013 w1014 (by decide +kernel) a1013
+def w1015 : Nat := eval% hop w1014
+theorem a1015 : Chain 16240 w1015 := glue 16224 w1014 w1015 (by decide +kernel) a1014
+def w1016 : Nat := eval% hop w1015
+theorem a1016 : Chain 16256 w1016 := glue 16240 w1015 w1016 (by decide +kernel) a1015
+def w1017 : Nat := eval% hop w1016
+theorem a1017 : Chain 16272 w1017 := glue 16256 w1016 w1017 (by decide +kernel) a1016
+def w1018 : Nat := eval% hop w1017
+theorem a1018 : Chain 16288 w1018 := glue 16272 w1017 w1018 (by decide +kernel) a1017
+def w1019 : Nat := eval% hop w1018
+theorem a1019 : Chain 16304 w1019 := glue 16288 w1018 w1019 (by decide +kernel) a1018
+def w1020 : Nat := eval% hop w1019
+theorem a1020 : Chain 16320 w1020 := glue 16304 w1019 w1020 (by decide +kernel) a1019
+def w1021 : Nat := eval% hop w1020
+theorem a1021 : Chain 16336 w1021 := glue 16320 w1020 w1021 (by decide +kernel) a1020
+def w1022 : Nat := eval% hop w1021
+theorem a1022 : Chain 16352 w1022 := glue 16336 w1021 w1022 (by decide +kernel) a1021
+def w1023 : Nat := eval% hop w1022
+theorem a1023 : Chain 16368 w1023 := glue 16352 w1022 w1023 (by decide +kernel) a1022
+def w1024 : Nat := eval% hop w1023
+theorem a1024 : Chain 16384 w1024 := glue 16368 w1023 w1024 (by decide +kernel) a1023
+def w1025 : Nat := eval% hop w1024
+theorem a1025 : Chain 16400 w1025 := glue 16384 w1024 w1025 (by decide +kernel) a1024
+def w1026 : Nat := eval% hop w1025
+theorem a1026 : Chain 16416 w1026 := glue 16400 w1025 w1026 (by decide +kernel) a1025
+def w1027 : Nat := eval% hop w1026
+theorem a1027 : Chain 16432 w1027 := glue 16416 w1026 w1027 (by decide +kernel) a1026
+def w1028 : Nat := eval% hop w1027
+theorem a1028 : Chain 16448 w1028 := glue 16432 w1027 w1028 (by decide +kernel) a1027
+def w1029 : Nat := eval% hop w1028
+theorem a1029 : Chain 16464 w1029 := glue 16448 w1028 w1029 (by decide +kernel) a1028
+def w1030 : Nat := eval% hop w1029
+theorem a1030 : Chain 16480 w1030 := glue 16464 w1029 w1030 (by decide +kernel) a1029
+def w1031 : Nat := eval% hop w1030
+theorem a1031 : Chain 16496 w1031 := glue 16480 w1030 w1031 (by decide +kernel) a1030
+def w1032 : Nat := eval% hop w1031
+theorem a1032 : Chain 16512 w1032 := glue 16496 w1031 w1032 (by decide +kernel) a1031
+def w1033 : Nat := eval% hop w1032
+theorem a1033 : Chain 16528 w1033 := glue 16512 w1032 w1033 (by decide +kernel) a1032
+def w1034 : Nat := eval% hop w1033
+theorem a1034 : Chain 16544 w1034 := glue 16528 w1033 w1034 (by decide +kernel) a1033
+def w1035 : Nat := eval% hop w1034
+theorem a1035 : Chain 16560 w1035 := glue 16544 w1034 w1035 (by decide +kernel) a1034
+def w1036 : Nat := eval% hop w1035
+theorem a1036 : Chain 16576 w1036 := glue 16560 w1035 w1036 (by decide +kernel) a1035
+def w1037 : Nat := eval% hop w1036
+theorem a1037 : Chain 16592 w1037 := glue 16576 w1036 w1037 (by decide +kernel) a1036
+def w1038 : Nat := eval% hop w1037
+theorem a1038 : Chain 16608 w1038 := glue 16592 w1037 w1038 (by decide +kernel) a1037
+def w1039 : Nat := eval% hop w1038
+theorem a1039 : Chain 16624 w1039 := glue 16608 w1038 w1039 (by decide +kernel) a1038
+def w1040 : Nat := eval% hop w1039
+theorem a1040 : Chain 16640 w1040 := glue 16624 w1039 w1040 (by decide +kernel) a1039
+def w1041 : Nat := eval% hop w1040
+theorem a1041 : Chain 16656 w1041 := glue 16640 w1040 w1041 (by decide +kernel) a1040
+def w1042 : Nat := eval% hop w1041
+theorem a1042 : Chain 16672 w1042 := glue 16656 w1041 w1042 (by decide +kernel) a1041
+def w1043 : Nat := eval% hop w1042
+theorem a1043 : Chain 16688 w1043 := glue 16672 w1042 w1043 (by decide +kernel) a1042
+def w1044 : Nat := eval% hop w1043
+theorem a1044 : Chain 16704 w1044 := glue 16688 w1043 w1044 (by decide +kernel) a1043
+def w1045 : Nat := eval% hop w1044
+theorem a1045 : Chain 16720 w1045 := glue 16704 w1044 w1045 (by decide +kernel) a1044
+def w1046 : Nat := eval% hop w1045
+theorem a1046 : Chain 16736 w1046 := glue 16720 w1045 w1046 (by decide +kernel) a1045
+def w1047 : Nat := eval% hop w1046
+theorem a1047 : Chain 16752 w1047 := glue 16736 w1046 w1047 (by decide +kernel) a1046
+def w1048 : Nat := eval% hop w1047
+theorem a1048 : Chain 16768 w1048 := glue 16752 w1047 w1048 (by decide +kernel) a1047
+def w1049 : Nat := eval% hop w1048
+theorem a1049 : Chain 16784 w1049 := glue 16768 w1048 w1049 (by decide +kernel) a1048
+def w1050 : Nat := eval% hop w1049
+theorem a1050 : Chain 16800 w1050 := glue 16784 w1049 w1050 (by decide +kernel) a1049
+def w1051 : Nat := eval% hop w1050
+theorem a1051 : Chain 16816 w1051 := glue 16800 w1050 w1051 (by decide +kernel) a1050
+def w1052 : Nat := eval% hop w1051
+theorem a1052 : Chain 16832 w1052 := glue 16816 w1051 w1052 (by decide +kernel) a1051
+def w1053 : Nat := eval% hop w1052
+theorem a1053 : Chain 16848 w1053 := glue 16832 w1052 w1053 (by decide +kernel) a1052
+def w1054 : Nat := eval% hop w1053
+theorem a1054 : Chain 16864 w1054 := glue 16848 w1053 w1054 (by decide +kernel) a1053
+def w1055 : Nat := eval% hop w1054
+theorem a1055 : Chain 16880 w1055 := glue 16864 w1054 w1055 (by decide +kernel) a1054
+def w1056 : Nat := eval% hop w1055
+theorem a1056 : Chain 16896 w1056 := glue 16880 w1055 w1056 (by decide +kernel) a1055
+def w1057 : Nat := eval% hop w1056
+theorem a1057 : Chain 16912 w1057 := glue 16896 w1056 w1057 (by decide +kernel) a1056
+def w1058 : Nat := eval% hop w1057
+theorem a1058 : Chain 16928 w1058 := glue 16912 w1057 w1058 (by decide +kernel) a1057
+def w1059 : Nat := eval% hop w1058
+theorem a1059 : Chain 16944 w1059 := glue 16928 w1058 w1059 (by decide +kernel) a1058
+def w1060 : Nat := eval% hop w1059
+theorem a1060 : Chain 16960 w1060 := glue 16944 w1059 w1060 (by decide +kernel) a1059
+def w1061 : Nat := eval% hop w1060
+theorem a1061 : Chain 16976 w1061 := glue 16960 w1060 w1061 (by decide +kernel) a1060
+def w1062 : Nat := eval% hop w1061
+theorem a1062 : Chain 16992 w1062 := glue 16976 w1061 w1062 (by decide +kernel) a1061
+def w1063 : Nat := eval% hop w1062
+theorem a1063 : Chain 17008 w1063 := glue 16992 w1062 w1063 (by decide +kernel) a1062
+def w1064 : Nat := eval% hop w1063
+theorem a1064 : Chain 17024 w1064 := glue 17008 w1063 w1064 (by decide +kernel) a1063
+def w1065 : Nat := eval% hop w1064
+theorem a1065 : Chain 17040 w1065 := glue 17024 w1064 w1065 (by decide +kernel) a1064
+def w1066 : Nat := eval% hop w1065
+theorem a1066 : Chain 17056 w1066 := glue 17040 w1065 w1066 (by decide +kernel) a1065
+def w1067 : Nat := eval% hop w1066
+theorem a1067 : Chain 17072 w1067 := glue 17056 w1066 w1067 (by decide +kernel) a1066
+def w1068 : Nat := eval% hop w1067
+theorem a1068 : Chain 17088 w1068 := glue 17072 w1067 w1068 (by decide +kernel) a1067
+def w1069 : Nat := eval% hop w1068
+theorem a1069 : Chain 17104 w1069 := glue 17088 w1068 w1069 (by decide +kernel) a1068
+def w1070 : Nat := eval% hop w1069
+theorem a1070 : Chain 17120 w1070 := glue 17104 w1069 w1070 (by decide +kernel) a1069
+def w1071 : Nat := eval% hop w1070
+theorem a1071 : Chain 17136 w1071 := glue 17120 w1070 w1071 (by decide +kernel) a1070
+def w1072 : Nat := eval% hop w1071
+theorem a1072 : Chain 17152 w1072 := glue 17136 w1071 w1072 (by decide +kernel) a1071
+def w1073 : Nat := eval% hop w1072
+theorem a1073 : Chain 17168 w1073 := glue 17152 w1072 w1073 (by decide +kernel) a1072
+def w1074 : Nat := eval% hop w1073
+theorem a1074 : Chain 17184 w1074 := glue 17168 w1073 w1074 (by decide +kernel) a1073
+def w1075 : Nat := eval% hop w1074
+theorem a1075 : Chain 17200 w1075 := glue 17184 w1074 w1075 (by decide +kernel) a1074
+def w1076 : Nat := eval% hop w1075
+theorem a1076 : Chain 17216 w1076 := glue 17200 w1075 w1076 (by decide +kernel) a1075
+def w1077 : Nat := eval% hop w1076
+theorem a1077 : Chain 17232 w1077 := glue 17216 w1076 w1077 (by decide +kernel) a1076
+def w1078 : Nat := eval% hop w1077
+theorem a1078 : Chain 17248 w1078 := glue 17232 w1077 w1078 (by decide +kernel) a1077
+def w1079 : Nat := eval% hop w1078
+theorem a1079 : Chain 17264 w1079 := glue 17248 w1078 w1079 (by decide +kernel) a1078
+def w1080 : Nat := eval% hop w1079
+theorem a1080 : Chain 17280 w1080 := glue 17264 w1079 w1080 (by decide +kernel) a1079
+def w1081 : Nat := eval% hop w1080
+theorem a1081 : Chain 17296 w1081 := glue 17280 w1080 w1081 (by decide +kernel) a1080
+def w1082 : Nat := eval% hop w1081
+theorem a1082 : Chain 17312 w1082 := glue 17296 w1081 w1082 (by decide +kernel) a1081
+def w1083 : Nat := eval% hop w1082
+theorem a1083 : Chain 17328 w1083 := glue 17312 w1082 w1083 (by decide +kernel) a1082
+def w1084 : Nat := eval% hop w1083
+theorem a1084 : Chain 17344 w1084 := glue 17328 w1083 w1084 (by decide +kernel) a1083
+def w1085 : Nat := eval% hop w1084
+theorem a1085 : Chain 17360 w1085 := glue 17344 w1084 w1085 (by decide +kernel) a1084
+def w1086 : Nat := eval% hop w1085
+theorem a1086 : Chain 17376 w1086 := glue 17360 w1085 w1086 (by decide +kernel) a1085
+def w1087 : Nat := eval% hop w1086
+theorem a1087 : Chain 17392 w1087 := glue 17376 w1086 w1087 (by decide +kernel) a1086
+def w1088 : Nat := eval% hop w1087
+theorem a1088 : Chain 17408 w1088 := glue 17392 w1087 w1088 (by decide +kernel) a1087
+def w1089 : Nat := eval% hop w1088
+theorem a1089 : Chain 17424 w1089 := glue 17408 w1088 w1089 (by decide +kernel) a1088
+def w1090 : Nat := eval% hop w1089
+theorem a1090 : Chain 17440 w1090 := glue 17424 w1089 w1090 (by decide +kernel) a1089
+def w1091 : Nat := eval% hop w1090
+theorem a1091 : Chain 17456 w1091 := glue 17440 w1090 w1091 (by decide +kernel) a1090
+def w1092 : Nat := eval% hop w1091
+theorem a1092 : Chain 17472 w1092 := glue 17456 w1091 w1092 (by decide +kernel) a1091
+def w1093 : Nat := eval% hop w1092
+theorem a1093 : Chain 17488 w1093 := glue 17472 w1092 w1093 (by decide +kernel) a1092
+def w1094 : Nat := eval% hop w1093
+theorem a1094 : Chain 17504 w1094 := glue 17488 w1093 w1094 (by decide +kernel) a1093
+def w1095 : Nat := eval% hop w1094
+theorem a1095 : Chain 17520 w1095 := glue 17504 w1094 w1095 (by decide +kernel) a1094
+def w1096 : Nat := eval% hop w1095
+theorem a1096 : Chain 17536 w1096 := glue 17520 w1095 w1096 (by decide +kernel) a1095
+def w1097 : Nat := eval% hop w1096
+theorem a1097 : Chain 17552 w1097 := glue 17536 w1096 w1097 (by decide +kernel) a1096
+def w1098 : Nat := eval% hop w1097
+theorem a1098 : Chain 17568 w1098 := glue 17552 w1097 w1098 (by decide +kernel) a1097
+def w1099 : Nat := eval% hop w1098
+theorem a1099 : Chain 17584 w1099 := glue 17568 w1098 w1099 (by decide +kernel) a1098
+def w1100 : Nat := eval% hop w1099
+theorem a1100 : Chain 17600 w1100 := glue 17584 w1099 w1100 (by decide +kernel) a1099
+def w1101 : Nat := eval% hop w1100
+theorem a1101 : Chain 17616 w1101 := glue 17600 w1100 w1101 (by decide +kernel) a1100
+def w1102 : Nat := eval% hop w1101
+theorem a1102 : Chain 17632 w1102 := glue 17616 w1101 w1102 (by decide +kernel) a1101
+def w1103 : Nat := eval% hop w1102
+theorem a1103 : Chain 17648 w1103 := glue 17632 w1102 w1103 (by decide +kernel) a1102
+def w1104 : Nat := eval% hop w1103
+theorem a1104 : Chain 17664 w1104 := glue 17648 w1103 w1104 (by decide +kernel) a1103
+def w1105 : Nat := eval% hop w1104
+theorem a1105 : Chain 17680 w1105 := glue 17664 w1104 w1105 (by decide +kernel) a1104
+def w1106 : Nat := eval% hop w1105
+theorem a1106 : Chain 17696 w1106 := glue 17680 w1105 w1106 (by decide +kernel) a1105
+def w1107 : Nat := eval% hop w1106
+theorem a1107 : Chain 17712 w1107 := glue 17696 w1106 w1107 (by decide +kernel) a1106
+def w1108 : Nat := eval% hop w1107
+theorem a1108 : Chain 17728 w1108 := glue 17712 w1107 w1108 (by decide +kernel) a1107
+def w1109 : Nat := eval% hop w1108
+theorem a1109 : Chain 17744 w1109 := glue 17728 w1108 w1109 (by decide +kernel) a1108
+def w1110 : Nat := eval% hop w1109
+theorem a1110 : Chain 17760 w1110 := glue 17744 w1109 w1110 (by decide +kernel) a1109
+def w1111 : Nat := eval% hop w1110
+theorem a1111 : Chain 17776 w1111 := glue 17760 w1110 w1111 (by decide +kernel) a1110
+def w1112 : Nat := eval% hop w1111
+theorem a1112 : Chain 17792 w1112 := glue 17776 w1111 w1112 (by decide +kernel) a1111
+def w1113 : Nat := eval% hop w1112
+theorem a1113 : Chain 17808 w1113 := glue 17792 w1112 w1113 (by decide +kernel) a1112
+def w1114 : Nat := eval% hop w1113
+theorem a1114 : Chain 17824 w1114 := glue 17808 w1113 w1114 (by decide +kernel) a1113
+def w1115 : Nat := eval% hop w1114
+theorem a1115 : Chain 17840 w1115 := glue 17824 w1114 w1115 (by decide +kernel) a1114
+def w1116 : Nat := eval% hop w1115
+theorem a1116 : Chain 17856 w1116 := glue 17840 w1115 w1116 (by decide +kernel) a1115
+def w1117 : Nat := eval% hop w1116
+theorem a1117 : Chain 17872 w1117 := glue 17856 w1116 w1117 (by decide +kernel) a1116
+def w1118 : Nat := eval% hop w1117
+theorem a1118 : Chain 17888 w1118 := glue 17872 w1117 w1118 (by decide +kernel) a1117
+def w1119 : Nat := eval% hop w1118
+theorem a1119 : Chain 17904 w1119 := glue 17888 w1118 w1119 (by decide +kernel) a1118
+def w1120 : Nat := eval% hop w1119
+theorem a1120 : Chain 17920 w1120 := glue 17904 w1119 w1120 (by decide +kernel) a1119
+def w1121 : Nat := eval% hop w1120
+theorem a1121 : Chain 17936 w1121 := glue 17920 w1120 w1121 (by decide +kernel) a1120
+def w1122 : Nat := eval% hop w1121
+theorem a1122 : Chain 17952 w1122 := glue 17936 w1121 w1122 (by decide +kernel) a1121
+def w1123 : Nat := eval% hop w1122
+theorem a1123 : Chain 17968 w1123 := glue 17952 w1122 w1123 (by decide +kernel) a1122
+def w1124 : Nat := eval% hop w1123
+theorem a1124 : Chain 17984 w1124 := glue 17968 w1123 w1124 (by decide +kernel) a1123
+def w1125 : Nat := eval% hop w1124
+theorem a1125 : Chain 18000 w1125 := glue 17984 w1124 w1125 (by decide +kernel) a1124
+def w1126 : Nat := eval% hop w1125
+theorem a1126 : Chain 18016 w1126 := glue 18000 w1125 w1126 (by decide +kernel) a1125
+def w1127 : Nat := eval% hop w1126
+theorem a1127 : Chain 18032 w1127 := glue 18016 w1126 w1127 (by decide +kernel) a1126
+def w1128 : Nat := eval% hop w1127
+theorem a1128 : Chain 18048 w1128 := glue 18032 w1127 w1128 (by decide +kernel) a1127
+def w1129 : Nat := eval% hop w1128
+theorem a1129 : Chain 18064 w1129 := glue 18048 w1128 w1129 (by decide +kernel) a1128
+def w1130 : Nat := eval% hop w1129
+theorem a1130 : Chain 18080 w1130 := glue 18064 w1129 w1130 (by decide +kernel) a1129
+def w1131 : Nat := eval% hop w1130
+theorem a1131 : Chain 18096 w1131 := glue 18080 w1130 w1131 (by decide +kernel) a1130
+def w1132 : Nat := eval% hop w1131
+theorem a1132 : Chain 18112 w1132 := glue 18096 w1131 w1132 (by decide +kernel) a1131
+def w1133 : Nat := eval% hop w1132
+theorem a1133 : Chain 18128 w1133 := glue 18112 w1132 w1133 (by decide +kernel) a1132
+def w1134 : Nat := eval% hop w1133
+theorem a1134 : Chain 18144 w1134 := glue 18128 w1133 w1134 (by decide +kernel) a1133
+def w1135 : Nat := eval% hop w1134
+theorem a1135 : Chain 18160 w1135 := glue 18144 w1134 w1135 (by decide +kernel) a1134
+def w1136 : Nat := eval% hop w1135
+theorem a1136 : Chain 18176 w1136 := glue 18160 w1135 w1136 (by decide +kernel) a1135
+def w1137 : Nat := eval% hop w1136
+theorem a1137 : Chain 18192 w1137 := glue 18176 w1136 w1137 (by decide +kernel) a1136
+def w1138 : Nat := eval% hop w1137
+theorem a1138 : Chain 18208 w1138 := glue 18192 w1137 w1138 (by decide +kernel) a1137
+def w1139 : Nat := eval% hop w1138
+theorem a1139 : Chain 18224 w1139 := glue 18208 w1138 w1139 (by decide +kernel) a1138
+def w1140 : Nat := eval% hop w1139
+theorem a1140 : Chain 18240 w1140 := glue 18224 w1139 w1140 (by decide +kernel) a1139
+def w1141 : Nat := eval% hop w1140
+theorem a1141 : Chain 18256 w1141 := glue 18240 w1140 w1141 (by decide +kernel) a1140
+def w1142 : Nat := eval% hop w1141
+theorem a1142 : Chain 18272 w1142 := glue 18256 w1141 w1142 (by decide +kernel) a1141
+def w1143 : Nat := eval% hop w1142
+theorem a1143 : Chain 18288 w1143 := glue 18272 w1142 w1143 (by decide +kernel) a1142
+def w1144 : Nat := eval% hop w1143
+theorem a1144 : Chain 18304 w1144 := glue 18288 w1143 w1144 (by decide +kernel) a1143
+def w1145 : Nat := eval% hop w1144
+theorem a1145 : Chain 18320 w1145 := glue 18304 w1144 w1145 (by decide +kernel) a1144
+def w1146 : Nat := eval% hop w1145
+theorem a1146 : Chain 18336 w1146 := glue 18320 w1145 w1146 (by decide +kernel) a1145
+def w1147 : Nat := eval% hop w1146
+theorem a1147 : Chain 18352 w1147 := glue 18336 w1146 w1147 (by decide +kernel) a1146
+def w1148 : Nat := eval% hop w1147
+theorem a1148 : Chain 18368 w1148 := glue 18352 w1147 w1148 (by decide +kernel) a1147
+def w1149 : Nat := eval% hop w1148
+theorem a1149 : Chain 18384 w1149 := glue 18368 w1148 w1149 (by decide +kernel) a1148
+def w1150 : Nat := eval% hop w1149
+theorem a1150 : Chain 18400 w1150 := glue 18384 w1149 w1150 (by decide +kernel) a1149
+def w1151 : Nat := eval% hop w1150
+theorem a1151 : Chain 18416 w1151 := glue 18400 w1150 w1151 (by decide +kernel) a1150
+def w1152 : Nat := eval% hop w1151
+theorem a1152 : Chain 18432 w1152 := glue 18416 w1151 w1152 (by decide +kernel) a1151
+def w1153 : Nat := eval% hop w1152
+theorem a1153 : Chain 18448 w1153 := glue 18432 w1152 w1153 (by decide +kernel) a1152
+def w1154 : Nat := eval% hop w1153
+theorem a1154 : Chain 18464 w1154 := glue 18448 w1153 w1154 (by decide +kernel) a1153
+def w1155 : Nat := eval% hop w1154
+theorem a1155 : Chain 18480 w1155 := glue 18464 w1154 w1155 (by decide +kernel) a1154
+def w1156 : Nat := eval% hop w1155
+theorem a1156 : Chain 18496 w1156 := glue 18480 w1155 w1156 (by decide +kernel) a1155
+def w1157 : Nat := eval% hop w1156
+theorem a1157 : Chain 18512 w1157 := glue 18496 w1156 w1157 (by decide +kernel) a1156
+def w1158 : Nat := eval% hop w1157
+theorem a1158 : Chain 18528 w1158 := glue 18512 w1157 w1158 (by decide +kernel) a1157
+def w1159 : Nat := eval% hop w1158
+theorem a1159 : Chain 18544 w1159 := glue 18528 w1158 w1159 (by decide +kernel) a1158
+def w1160 : Nat := eval% hop w1159
+theorem a1160 : Chain 18560 w1160 := glue 18544 w1159 w1160 (by decide +kernel) a1159
+def w1161 : Nat := eval% hop w1160
+theorem a1161 : Chain 18576 w1161 := glue 18560 w1160 w1161 (by decide +kernel) a1160
+def w1162 : Nat := eval% hop w1161
+theorem a1162 : Chain 18592 w1162 := glue 18576 w1161 w1162 (by decide +kernel) a1161
+def w1163 : Nat := eval% hop w1162
+theorem a1163 : Chain 18608 w1163 := glue 18592 w1162 w1163 (by decide +kernel) a1162
+def w1164 : Nat := eval% hop w1163
+theorem a1164 : Chain 18624 w1164 := glue 18608 w1163 w1164 (by decide +kernel) a1163
+def w1165 : Nat := eval% hop w1164
+theorem a1165 : Chain 18640 w1165 := glue 18624 w1164 w1165 (by decide +kernel) a1164
+def w1166 : Nat := eval% hop w1165
+theorem a1166 : Chain 18656 w1166 := glue 18640 w1165 w1166 (by decide +kernel) a1165
+def w1167 : Nat := eval% hop w1166
+theorem a1167 : Chain 18672 w1167 := glue 18656 w1166 w1167 (by decide +kernel) a1166
+def w1168 : Nat := eval% hop w1167
+theorem a1168 : Chain 18688 w1168 := glue 18672 w1167 w1168 (by decide +kernel) a1167
+def w1169 : Nat := eval% hop w1168
+theorem a1169 : Chain 18704 w1169 := glue 18688 w1168 w1169 (by decide +kernel) a1168
+def w1170 : Nat := eval% hop w1169
+theorem a1170 : Chain 18720 w1170 := glue 18704 w1169 w1170 (by decide +kernel) a1169
+def w1171 : Nat := eval% hop w1170
+theorem a1171 : Chain 18736 w1171 := glue 18720 w1170 w1171 (by decide +kernel) a1170
+def w1172 : Nat := eval% hop w1171
+theorem a1172 : Chain 18752 w1172 := glue 18736 w1171 w1172 (by decide +kernel) a1171
+def w1173 : Nat := eval% hop w1172
+theorem a1173 : Chain 18768 w1173 := glue 18752 w1172 w1173 (by decide +kernel) a1172
+def w1174 : Nat := eval% hop w1173
+theorem a1174 : Chain 18784 w1174 := glue 18768 w1173 w1174 (by decide +kernel) a1173
+def w1175 : Nat := eval% hop w1174
+theorem a1175 : Chain 18800 w1175 := glue 18784 w1174 w1175 (by decide +kernel) a1174
+def w1176 : Nat := eval% hop w1175
+theorem a1176 : Chain 18816 w1176 := glue 18800 w1175 w1176 (by decide +kernel) a1175
+def w1177 : Nat := eval% hop w1176
+theorem a1177 : Chain 18832 w1177 := glue 18816 w1176 w1177 (by decide +kernel) a1176
+def w1178 : Nat := eval% hop w1177
+theorem a1178 : Chain 18848 w1178 := glue 18832 w1177 w1178 (by decide +kernel) a1177
+def w1179 : Nat := eval% hop w1178
+theorem a1179 : Chain 18864 w1179 := glue 18848 w1178 w1179 (by decide +kernel) a1178
+def w1180 : Nat := eval% hop w1179
+theorem a1180 : Chain 18880 w1180 := glue 18864 w1179 w1180 (by decide +kernel) a1179
+def w1181 : Nat := eval% hop w1180
+theorem a1181 : Chain 18896 w1181 := glue 18880 w1180 w1181 (by decide +kernel) a1180
+def w1182 : Nat := eval% hop w1181
+theorem a1182 : Chain 18912 w1182 := glue 18896 w1181 w1182 (by decide +kernel) a1181
+def w1183 : Nat := eval% hop w1182
+theorem a1183 : Chain 18928 w1183 := glue 18912 w1182 w1183 (by decide +kernel) a1182
+def w1184 : Nat := eval% hop w1183
+theorem a1184 : Chain 18944 w1184 := glue 18928 w1183 w1184 (by decide +kernel) a1183
+def w1185 : Nat := eval% hop w1184
+theorem a1185 : Chain 18960 w1185 := glue 18944 w1184 w1185 (by decide +kernel) a1184
+def w1186 : Nat := eval% hop w1185
+theorem a1186 : Chain 18976 w1186 := glue 18960 w1185 w1186 (by decide +kernel) a1185
+def w1187 : Nat := eval% hop w1186
+theorem a1187 : Chain 18992 w1187 := glue 18976 w1186 w1187 (by decide +kernel) a1186
+def w1188 : Nat := eval% hop w1187
+theorem a1188 : Chain 19008 w1188 := glue 18992 w1187 w1188 (by decide +kernel) a1187
+def w1189 : Nat := eval% hop w1188
+theorem a1189 : Chain 19024 w1189 := glue 19008 w1188 w1189 (by decide +kernel) a1188
+def w1190 : Nat := eval% hop w1189
+theorem a1190 : Chain 19040 w1190 := glue 19024 w1189 w1190 (by decide +kernel) a1189
+def w1191 : Nat := eval% hop w1190
+theorem a1191 : Chain 19056 w1191 := glue 19040 w1190 w1191 (by decide +kernel) a1190
+def w1192 : Nat := eval% hop w1191
+theorem a1192 : Chain 19072 w1192 := glue 19056 w1191 w1192 (by decide +kernel) a1191
+def w1193 : Nat := eval% hop w1192
+theorem a1193 : Chain 19088 w1193 := glue 19072 w1192 w1193 (by decide +kernel) a1192
+def w1194 : Nat := eval% hop w1193
+theorem a1194 : Chain 19104 w1194 := glue 19088 w1193 w1194 (by decide +kernel) a1193
+def w1195 : Nat := eval% hop w1194
+theorem a1195 : Chain 19120 w1195 := glue 19104 w1194 w1195 (by decide +kernel) a1194
+def w1196 : Nat := eval% hop w1195
+theorem a1196 : Chain 19136 w1196 := glue 19120 w1195 w1196 (by decide +kernel) a1195
+def w1197 : Nat := eval% hop w1196
+theorem a1197 : Chain 19152 w1197 := glue 19136 w1196 w1197 (by decide +kernel) a1196
+def w1198 : Nat := eval% hop w1197
+theorem a1198 : Chain 19168 w1198 := glue 19152 w1197 w1198 (by decide +kernel) a1197
+def w1199 : Nat := eval% hop w1198
+theorem a1199 : Chain 19184 w1199 := glue 19168 w1198 w1199 (by decide +kernel) a1198
+def w1200 : Nat := eval% hop w1199
+theorem a1200 : Chain 19200 w1200 := glue 19184 w1199 w1200 (by decide +kernel) a1199
+def w1201 : Nat := eval% hop w1200
+theorem a1201 : Chain 19216 w1201 := glue 19200 w1200 w1201 (by decide +kernel) a1200
+def w1202 : Nat := eval% hop w1201
+theorem a1202 : Chain 19232 w1202 := glue 19216 w1201 w1202 (by decide +kernel) a1201
+def w1203 : Nat := eval% hop w1202
+theorem a1203 : Chain 19248 w1203 := glue 19232 w1202 w1203 (by decide +kernel) a1202
+def w1204 : Nat := eval% hop w1203
+theorem a1204 : Chain 19264 w1204 := glue 19248 w1203 w1204 (by decide +kernel) a1203
+def w1205 : Nat := eval% hop w1204
+theorem a1205 : Chain 19280 w1205 := glue 19264 w1204 w1205 (by decide +kernel) a1204
+def w1206 : Nat := eval% hop w1205
+theorem a1206 : Chain 19296 w1206 := glue 19280 w1205 w1206 (by decide +kernel) a1205
+def w1207 : Nat := eval% hop w1206
+theorem a1207 : Chain 19312 w1207 := glue 19296 w1206 w1207 (by decide +kernel) a1206
+def w1208 : Nat := eval% hop w1207
+theorem a1208 : Chain 19328 w1208 := glue 19312 w1207 w1208 (by decide +kernel) a1207
+def w1209 : Nat := eval% hop w1208
+theorem a1209 : Chain 19344 w1209 := glue 19328 w1208 w1209 (by decide +kernel) a1208
+def w1210 : Nat := eval% hop w1209
+theorem a1210 : Chain 19360 w1210 := glue 19344 w1209 w1210 (by decide +kernel) a1209
+def w1211 : Nat := eval% hop w1210
+theorem a1211 : Chain 19376 w1211 := glue 19360 w1210 w1211 (by decide +kernel) a1210
+def w1212 : Nat := eval% hop w1211
+theorem a1212 : Chain 19392 w1212 := glue 19376 w1211 w1212 (by decide +kernel) a1211
+def w1213 : Nat := eval% hop w1212
+theorem a1213 : Chain 19408 w1213 := glue 19392 w1212 w1213 (by decide +kernel) a1212
+def w1214 : Nat := eval% hop w1213
+theorem a1214 : Chain 19424 w1214 := glue 19408 w1213 w1214 (by decide +kernel) a1213
+def w1215 : Nat := eval% hop w1214
+theorem a1215 : Chain 19440 w1215 := glue 19424 w1214 w1215 (by decide +kernel) a1214
+def w1216 : Nat := eval% hop w1215
+theorem a1216 : Chain 19456 w1216 := glue 19440 w1215 w1216 (by decide +kernel) a1215
+def w1217 : Nat := eval% hop w1216
+theorem a1217 : Chain 19472 w1217 := glue 19456 w1216 w1217 (by decide +kernel) a1216
+def w1218 : Nat := eval% hop w1217
+theorem a1218 : Chain 19488 w1218 := glue 19472 w1217 w1218 (by decide +kernel) a1217
+def w1219 : Nat := eval% hop w1218
+theorem a1219 : Chain 19504 w1219 := glue 19488 w1218 w1219 (by decide +kernel) a1218
+def w1220 : Nat := eval% hop w1219
+theorem a1220 : Chain 19520 w1220 := glue 19504 w1219 w1220 (by decide +kernel) a1219
+def w1221 : Nat := eval% hop w1220
+theorem a1221 : Chain 19536 w1221 := glue 19520 w1220 w1221 (by decide +kernel) a1220
+def w1222 : Nat := eval% hop w1221
+theorem a1222 : Chain 19552 w1222 := glue 19536 w1221 w1222 (by decide +kernel) a1221
+def w1223 : Nat := eval% hop w1222
+theorem a1223 : Chain 19568 w1223 := glue 19552 w1222 w1223 (by decide +kernel) a1222
+def w1224 : Nat := eval% hop w1223
+theorem a1224 : Chain 19584 w1224 := glue 19568 w1223 w1224 (by decide +kernel) a1223
+def w1225 : Nat := eval% hop w1224
+theorem a1225 : Chain 19600 w1225 := glue 19584 w1224 w1225 (by decide +kernel) a1224
+def w1226 : Nat := eval% hop w1225
+theorem a1226 : Chain 19616 w1226 := glue 19600 w1225 w1226 (by decide +kernel) a1225
+def w1227 : Nat := eval% hop w1226
+theorem a1227 : Chain 19632 w1227 := glue 19616 w1226 w1227 (by decide +kernel) a1226
+def w1228 : Nat := eval% hop w1227
+theorem a1228 : Chain 19648 w1228 := glue 19632 w1227 w1228 (by decide +kernel) a1227
+def w1229 : Nat := eval% hop w1228
+theorem a1229 : Chain 19664 w1229 := glue 19648 w1228 w1229 (by decide +kernel) a1228
+def w1230 : Nat := eval% hop w1229
+theorem a1230 : Chain 19680 w1230 := glue 19664 w1229 w1230 (by decide +kernel) a1229
+def w1231 : Nat := eval% hop w1230
+theorem a1231 : Chain 19696 w1231 := glue 19680 w1230 w1231 (by decide +kernel) a1230
+def w1232 : Nat := eval% hop w1231
+theorem a1232 : Chain 19712 w1232 := glue 19696 w1231 w1232 (by decide +kernel) a1231
+def w1233 : Nat := eval% hop w1232
+theorem a1233 : Chain 19728 w1233 := glue 19712 w1232 w1233 (by decide +kernel) a1232
+def w1234 : Nat := eval% hop w1233
+theorem a1234 : Chain 19744 w1234 := glue 19728 w1233 w1234 (by decide +kernel) a1233
+def w1235 : Nat := eval% hop w1234
+theorem a1235 : Chain 19760 w1235 := glue 19744 w1234 w1235 (by decide +kernel) a1234
+def w1236 : Nat := eval% hop w1235
+theorem a1236 : Chain 19776 w1236 := glue 19760 w1235 w1236 (by decide +kernel) a1235
+def w1237 : Nat := eval% hop w1236
+theorem a1237 : Chain 19792 w1237 := glue 19776 w1236 w1237 (by decide +kernel) a1236
+def w1238 : Nat := eval% hop w1237
+theorem a1238 : Chain 19808 w1238 := glue 19792 w1237 w1238 (by decide +kernel) a1237
+def w1239 : Nat := eval% hop w1238
+theorem a1239 : Chain 19824 w1239 := glue 19808 w1238 w1239 (by decide +kernel) a1238
+def w1240 : Nat := eval% hop w1239
+theorem a1240 : Chain 19840 w1240 := glue 19824 w1239 w1240 (by decide +kernel) a1239
+def w1241 : Nat := eval% hop w1240
+theorem a1241 : Chain 19856 w1241 := glue 19840 w1240 w1241 (by decide +kernel) a1240
+def w1242 : Nat := eval% hop w1241
+theorem a1242 : Chain 19872 w1242 := glue 19856 w1241 w1242 (by decide +kernel) a1241
+def w1243 : Nat := eval% hop w1242
+theorem a1243 : Chain 19888 w1243 := glue 19872 w1242 w1243 (by decide +kernel) a1242
+def w1244 : Nat := eval% hop w1243
+theorem a1244 : Chain 19904 w1244 := glue 19888 w1243 w1244 (by decide +kernel) a1243
+def w1245 : Nat := eval% hop w1244
+theorem a1245 : Chain 19920 w1245 := glue 19904 w1244 w1245 (by decide +kernel) a1244
+def w1246 : Nat := eval% hop w1245
+theorem a1246 : Chain 19936 w1246 := glue 19920 w1245 w1246 (by decide +kernel) a1245
+def w1247 : Nat := eval% hop w1246
+theorem a1247 : Chain 19952 w1247 := glue 19936 w1246 w1247 (by decide +kernel) a1246
+def w1248 : Nat := eval% hop w1247
+theorem a1248 : Chain 19968 w1248 := glue 19952 w1247 w1248 (by decide +kernel) a1247
+def w1249 : Nat := eval% hop w1248
+theorem a1249 : Chain 19984 w1249 := glue 19968 w1248 w1249 (by decide +kernel) a1248
+def w1250 : Nat := eval% hop w1249
+theorem a1250 : Chain 20000 w1250 := glue 19984 w1249 w1250 (by decide +kernel) a1249
+def w1251 : Nat := eval% hop w1250
+theorem a1251 : Chain 20016 w1251 := glue 20000 w1250 w1251 (by decide +kernel) a1250
+def w1252 : Nat := eval% hop w1251
+theorem a1252 : Chain 20032 w1252 := glue 20016 w1251 w1252 (by decide +kernel) a1251
+def w1253 : Nat := eval% hop w1252
+theorem a1253 : Chain 20048 w1253 := glue 20032 w1252 w1253 (by decide +kernel) a1252
+def w1254 : Nat := eval% hop w1253
+theorem a1254 : Chain 20064 w1254 := glue 20048 w1253 w1254 (by decide +kernel) a1253
+def w1255 : Nat := eval% hop w1254
+theorem a1255 : Chain 20080 w1255 := glue 20064 w1254 w1255 (by decide +kernel) a1254
+def w1256 : Nat := eval% hop w1255
+theorem a1256 : Chain 20096 w1256 := glue 20080 w1255 w1256 (by decide +kernel) a1255
+def w1257 : Nat := eval% hop w1256
+theorem a1257 : Chain 20112 w1257 := glue 20096 w1256 w1257 (by decide +kernel) a1256
+def w1258 : Nat := eval% hop w1257
+theorem a1258 : Chain 20128 w1258 := glue 20112 w1257 w1258 (by decide +kernel) a1257
+def w1259 : Nat := eval% hop w1258
+theorem a1259 : Chain 20144 w1259 := glue 20128 w1258 w1259 (by decide +kernel) a1258
+def w1260 : Nat := eval% hop w1259
+theorem a1260 : Chain 20160 w1260 := glue 20144 w1259 w1260 (by decide +kernel) a1259
+def w1261 : Nat := eval% hop w1260
+theorem a1261 : Chain 20176 w1261 := glue 20160 w1260 w1261 (by decide +kernel) a1260
+def w1262 : Nat := eval% hop w1261
+theorem a1262 : Chain 20192 w1262 := glue 20176 w1261 w1262 (by decide +kernel) a1261
+def w1263 : Nat := eval% hop w1262
+theorem a1263 : Chain 20208 w1263 := glue 20192 w1262 w1263 (by decide +kernel) a1262
+def w1264 : Nat := eval% hop w1263
+theorem a1264 : Chain 20224 w1264 := glue 20208 w1263 w1264 (by decide +kernel) a1263
+def w1265 : Nat := eval% hop w1264
+theorem a1265 : Chain 20240 w1265 := glue 20224 w1264 w1265 (by decide +kernel) a1264
+def w1266 : Nat := eval% hop w1265
+theorem a1266 : Chain 20256 w1266 := glue 20240 w1265 w1266 (by decide +kernel) a1265
+def w1267 : Nat := eval% hop w1266
+theorem a1267 : Chain 20272 w1267 := glue 20256 w1266 w1267 (by decide +kernel) a1266
+def w1268 : Nat := eval% hop w1267
+theorem a1268 : Chain 20288 w1268 := glue 20272 w1267 w1268 (by decide +kernel) a1267
+def w1269 : Nat := eval% hop w1268
+theorem a1269 : Chain 20304 w1269 := glue 20288 w1268 w1269 (by decide +kernel) a1268
+def w1270 : Nat := eval% hop w1269
+theorem a1270 : Chain 20320 w1270 := glue 20304 w1269 w1270 (by decide +kernel) a1269
+def w1271 : Nat := eval% hop w1270
+theorem a1271 : Chain 20336 w1271 := glue 20320 w1270 w1271 (by decide +kernel) a1270
+def w1272 : Nat := eval% hop w1271
+theorem a1272 : Chain 20352 w1272 := glue 20336 w1271 w1272 (by decide +kernel) a1271
+def w1273 : Nat := eval% hop w1272
+theorem a1273 : Chain 20368 w1273 := glue 20352 w1272 w1273 (by decide +kernel) a1272
+def w1274 : Nat := eval% hop w1273
+theorem a1274 : Chain 20384 w1274 := glue 20368 w1273 w1274 (by decide +kernel) a1273
+def w1275 : Nat := eval% hop w1274
+theorem a1275 : Chain 20400 w1275 := glue 20384 w1274 w1275 (by decide +kernel) a1274
+def w1276 : Nat := eval% hop w1275
+theorem a1276 : Chain 20416 w1276 := glue 20400 w1275 w1276 (by decide +kernel) a1275
+def w1277 : Nat := eval% hop w1276
+theorem a1277 : Chain 20432 w1277 := glue 20416 w1276 w1277 (by decide +kernel) a1276
+def w1278 : Nat := eval% hop w1277
+theorem a1278 : Chain 20448 w1278 := glue 20432 w1277 w1278 (by decide +kernel) a1277
+def w1279 : Nat := eval% hop w1278
+theorem a1279 : Chain 20464 w1279 := glue 20448 w1278 w1279 (by decide +kernel) a1278
+def w1280 : Nat := eval% hop w1279
+theorem a1280 : Chain 20480 w1280 := glue 20464 w1279 w1280 (by decide +kernel) a1279
+def w1281 : Nat := eval% hop w1280
+theorem a1281 : Chain 20496 w1281 := glue 20480 w1280 w1281 (by decide +kernel) a1280
+def w1282 : Nat := eval% hop w1281
+theorem a1282 : Chain 20512 w1282 := glue 20496 w1281 w1282 (by decide +kernel) a1281
+def w1283 : Nat := eval% hop w1282
+theorem a1283 : Chain 20528 w1283 := glue 20512 w1282 w1283 (by decide +kernel) a1282
+def w1284 : Nat := eval% hop w1283
+theorem a1284 : Chain 20544 w1284 := glue 20528 w1283 w1284 (by decide +kernel) a1283
+def w1285 : Nat := eval% hop w1284
+theorem a1285 : Chain 20560 w1285 := glue 20544 w1284 w1285 (by decide +kernel) a1284
+def w1286 : Nat := eval% hop w1285
+theorem a1286 : Chain 20576 w1286 := glue 20560 w1285 w1286 (by decide +kernel) a1285
+def w1287 : Nat := eval% hop w1286
+theorem a1287 : Chain 20592 w1287 := glue 20576 w1286 w1287 (by decide +kernel) a1286
+def w1288 : Nat := eval% hop w1287
+theorem a1288 : Chain 20608 w1288 := glue 20592 w1287 w1288 (by decide +kernel) a1287
+def w1289 : Nat := eval% hop w1288
+theorem a1289 : Chain 20624 w1289 := glue 20608 w1288 w1289 (by decide +kernel) a1288
+def w1290 : Nat := eval% hop w1289
+theorem a1290 : Chain 20640 w1290 := glue 20624 w1289 w1290 (by decide +kernel) a1289
+def w1291 : Nat := eval% hop w1290
+theorem a1291 : Chain 20656 w1291 := glue 20640 w1290 w1291 (by decide +kernel) a1290
+def w1292 : Nat := eval% hop w1291
+theorem a1292 : Chain 20672 w1292 := glue 20656 w1291 w1292 (by decide +kernel) a1291
+def w1293 : Nat := eval% hop w1292
+theorem a1293 : Chain 20688 w1293 := glue 20672 w1292 w1293 (by decide +kernel) a1292
+def w1294 : Nat := eval% hop w1293
+theorem a1294 : Chain 20704 w1294 := glue 20688 w1293 w1294 (by decide +kernel) a1293
+def w1295 : Nat := eval% hop w1294
+theorem a1295 : Chain 20720 w1295 := glue 20704 w1294 w1295 (by decide +kernel) a1294
+def w1296 : Nat := eval% hop w1295
+theorem a1296 : Chain 20736 w1296 := glue 20720 w1295 w1296 (by decide +kernel) a1295
+def w1297 : Nat := eval% hop w1296
+theorem a1297 : Chain 20752 w1297 := glue 20736 w1296 w1297 (by decide +kernel) a1296
+def w1298 : Nat := eval% hop w1297
+theorem a1298 : Chain 20768 w1298 := glue 20752 w1297 w1298 (by decide +kernel) a1297
+def w1299 : Nat := eval% hop w1298
+theorem a1299 : Chain 20784 w1299 := glue 20768 w1298 w1299 (by decide +kernel) a1298
+def w1300 : Nat := eval% hop w1299
+theorem a1300 : Chain 20800 w1300 := glue 20784 w1299 w1300 (by decide +kernel) a1299
+def w1301 : Nat := eval% hop w1300
+theorem a1301 : Chain 20816 w1301 := glue 20800 w1300 w1301 (by decide +kernel) a1300
+def w1302 : Nat := eval% hop w1301
+theorem a1302 : Chain 20832 w1302 := glue 20816 w1301 w1302 (by decide +kernel) a1301
+def w1303 : Nat := eval% hop w1302
+theorem a1303 : Chain 20848 w1303 := glue 20832 w1302 w1303 (by decide +kernel) a1302
+def w1304 : Nat := eval% hop w1303
+theorem a1304 : Chain 20864 w1304 := glue 20848 w1303 w1304 (by decide +kernel) a1303
+def w1305 : Nat := eval% hop w1304
+theorem a1305 : Chain 20880 w1305 := glue 20864 w1304 w1305 (by decide +kernel) a1304
+def w1306 : Nat := eval% hop w1305
+theorem a1306 : Chain 20896 w1306 := glue 20880 w1305 w1306 (by decide +kernel) a1305
+def w1307 : Nat := eval% hop w1306
+theorem a1307 : Chain 20912 w1307 := glue 20896 w1306 w1307 (by decide +kernel) a1306
+def w1308 : Nat := eval% hop w1307
+theorem a1308 : Chain 20928 w1308 := glue 20912 w1307 w1308 (by decide +kernel) a1307
+def w1309 : Nat := eval% hop w1308
+theorem a1309 : Chain 20944 w1309 := glue 20928 w1308 w1309 (by decide +kernel) a1308
+def w1310 : Nat := eval% hop w1309
+theorem a1310 : Chain 20960 w1310 := glue 20944 w1309 w1310 (by decide +kernel) a1309
+def w1311 : Nat := eval% hop w1310
+theorem a1311 : Chain 20976 w1311 := glue 20960 w1310 w1311 (by decide +kernel) a1310
+def w1312 : Nat := eval% hop w1311
+theorem a1312 : Chain 20992 w1312 := glue 20976 w1311 w1312 (by decide +kernel) a1311
+def w1313 : Nat := eval% hop w1312
+theorem a1313 : Chain 21008 w1313 := glue 20992 w1312 w1313 (by decide +kernel) a1312
+def w1314 : Nat := eval% hop w1313
+theorem a1314 : Chain 21024 w1314 := glue 21008 w1313 w1314 (by decide +kernel) a1313
+def w1315 : Nat := eval% hop w1314
+theorem a1315 : Chain 21040 w1315 := glue 21024 w1314 w1315 (by decide +kernel) a1314
+def w1316 : Nat := eval% hop w1315
+theorem a1316 : Chain 21056 w1316 := glue 21040 w1315 w1316 (by decide +kernel) a1315
+def w1317 : Nat := eval% hop w1316
+theorem a1317 : Chain 21072 w1317 := glue 21056 w1316 w1317 (by decide +kernel) a1316
+def w1318 : Nat := eval% hop w1317
+theorem a1318 : Chain 21088 w1318 := glue 21072 w1317 w1318 (by decide +kernel) a1317
+def w1319 : Nat := eval% hop w1318
+theorem a1319 : Chain 21104 w1319 := glue 21088 w1318 w1319 (by decide +kernel) a1318
+def w1320 : Nat := eval% hop w1319
+theorem a1320 : Chain 21120 w1320 := glue 21104 w1319 w1320 (by decide +kernel) a1319
+def w1321 : Nat := eval% hop w1320
+theorem a1321 : Chain 21136 w1321 := glue 21120 w1320 w1321 (by decide +kernel) a1320
+def w1322 : Nat := eval% hop w1321
+theorem a1322 : Chain 21152 w1322 := glue 21136 w1321 w1322 (by decide +kernel) a1321
+def w1323 : Nat := eval% hop w1322
+theorem a1323 : Chain 21168 w1323 := glue 21152 w1322 w1323 (by decide +kernel) a1322
+def w1324 : Nat := eval% hop w1323
+theorem a1324 : Chain 21184 w1324 := glue 21168 w1323 w1324 (by decide +kernel) a1323
+def w1325 : Nat := eval% hop w1324
+theorem a1325 : Chain 21200 w1325 := glue 21184 w1324 w1325 (by decide +kernel) a1324
+def w1326 : Nat := eval% hop w1325
+theorem a1326 : Chain 21216 w1326 := glue 21200 w1325 w1326 (by decide +kernel) a1325
+def w1327 : Nat := eval% hop w1326
+theorem a1327 : Chain 21232 w1327 := glue 21216 w1326 w1327 (by decide +kernel) a1326
+def w1328 : Nat := eval% hop w1327
+theorem a1328 : Chain 21248 w1328 := glue 21232 w1327 w1328 (by decide +kernel) a1327
+def w1329 : Nat := eval% hop w1328
+theorem a1329 : Chain 21264 w1329 := glue 21248 w1328 w1329 (by decide +kernel) a1328
+def w1330 : Nat := eval% hop w1329
+theorem a1330 : Chain 21280 w1330 := glue 21264 w1329 w1330 (by decide +kernel) a1329
+def w1331 : Nat := eval% hop w1330
+theorem a1331 : Chain 21296 w1331 := glue 21280 w1330 w1331 (by decide +kernel) a1330
+def w1332 : Nat := eval% hop w1331
+theorem a1332 : Chain 21312 w1332 := glue 21296 w1331 w1332 (by decide +kernel) a1331
+def w1333 : Nat := eval% hop w1332
+theorem a1333 : Chain 21328 w1333 := glue 21312 w1332 w1333 (by decide +kernel) a1332
+def w1334 : Nat := eval% hop w1333
+theorem a1334 : Chain 21344 w1334 := glue 21328 w1333 w1334 (by decide +kernel) a1333
+def w1335 : Nat := eval% hop w1334
+theorem a1335 : Chain 21360 w1335 := glue 21344 w1334 w1335 (by decide +kernel) a1334
+def w1336 : Nat := eval% hop w1335
+theorem a1336 : Chain 21376 w1336 := glue 21360 w1335 w1336 (by decide +kernel) a1335
+def w1337 : Nat := eval% hop w1336
+theorem a1337 : Chain 21392 w1337 := glue 21376 w1336 w1337 (by decide +kernel) a1336
+def w1338 : Nat := eval% hop w1337
+theorem a1338 : Chain 21408 w1338 := glue 21392 w1337 w1338 (by decide +kernel) a1337
+def w1339 : Nat := eval% hop w1338
+theorem a1339 : Chain 21424 w1339 := glue 21408 w1338 w1339 (by decide +kernel) a1338
+def w1340 : Nat := eval% hop w1339
+theorem a1340 : Chain 21440 w1340 := glue 21424 w1339 w1340 (by decide +kernel) a1339
+def w1341 : Nat := eval% hop w1340
+theorem a1341 : Chain 21456 w1341 := glue 21440 w1340 w1341 (by decide +kernel) a1340
+def w1342 : Nat := eval% hop w1341
+theorem a1342 : Chain 21472 w1342 := glue 21456 w1341 w1342 (by decide +kernel) a1341
+def w1343 : Nat := eval% hop w1342
+theorem a1343 : Chain 21488 w1343 := glue 21472 w1342 w1343 (by decide +kernel) a1342
+def w1344 : Nat := eval% hop w1343
+theorem a1344 : Chain 21504 w1344 := glue 21488 w1343 w1344 (by decide +kernel) a1343
+def w1345 : Nat := eval% hop w1344
+theorem a1345 : Chain 21520 w1345 := glue 21504 w1344 w1345 (by decide +kernel) a1344
+def w1346 : Nat := eval% hop w1345
+theorem a1346 : Chain 21536 w1346 := glue 21520 w1345 w1346 (by decide +kernel) a1345
+def w1347 : Nat := eval% hop w1346
+theorem a1347 : Chain 21552 w1347 := glue 21536 w1346 w1347 (by decide +kernel) a1346
+def w1348 : Nat := eval% hop w1347
+theorem a1348 : Chain 21568 w1348 := glue 21552 w1347 w1348 (by decide +kernel) a1347
+def w1349 : Nat := eval% hop w1348
+theorem a1349 : Chain 21584 w1349 := glue 21568 w1348 w1349 (by decide +kernel) a1348
+def w1350 : Nat := eval% hop w1349
+theorem a1350 : Chain 21600 w1350 := glue 21584 w1349 w1350 (by decide +kernel) a1349
+def w1351 : Nat := eval% hop w1350
+theorem a1351 : Chain 21616 w1351 := glue 21600 w1350 w1351 (by decide +kernel) a1350
+def w1352 : Nat := eval% hop w1351
+theorem a1352 : Chain 21632 w1352 := glue 21616 w1351 w1352 (by decide +kernel) a1351
+def w1353 : Nat := eval% hop w1352
+theorem a1353 : Chain 21648 w1353 := glue 21632 w1352 w1353 (by decide +kernel) a1352
+def w1354 : Nat := eval% hop w1353
+theorem a1354 : Chain 21664 w1354 := glue 21648 w1353 w1354 (by decide +kernel) a1353
+def w1355 : Nat := eval% hop w1354
+theorem a1355 : Chain 21680 w1355 := glue 21664 w1354 w1355 (by decide +kernel) a1354
+def w1356 : Nat := eval% hop w1355
+theorem a1356 : Chain 21696 w1356 := glue 21680 w1355 w1356 (by decide +kernel) a1355
+def w1357 : Nat := eval% hop w1356
+theorem a1357 : Chain 21712 w1357 := glue 21696 w1356 w1357 (by decide +kernel) a1356
+def w1358 : Nat := eval% hop w1357
+theorem a1358 : Chain 21728 w1358 := glue 21712 w1357 w1358 (by decide +kernel) a1357
+def w1359 : Nat := eval% hop w1358
+theorem a1359 : Chain 21744 w1359 := glue 21728 w1358 w1359 (by decide +kernel) a1358
+def w1360 : Nat := eval% hop w1359
+theorem a1360 : Chain 21760 w1360 := glue 21744 w1359 w1360 (by decide +kernel) a1359
+def w1361 : Nat := eval% hop w1360
+theorem a1361 : Chain 21776 w1361 := glue 21760 w1360 w1361 (by decide +kernel) a1360
+def w1362 : Nat := eval% hop w1361
+theorem a1362 : Chain 21792 w1362 := glue 21776 w1361 w1362 (by decide +kernel) a1361
+def w1363 : Nat := eval% hop w1362
+theorem a1363 : Chain 21808 w1363 := glue 21792 w1362 w1363 (by decide +kernel) a1362
+def w1364 : Nat := eval% hop w1363
+theorem a1364 : Chain 21824 w1364 := glue 21808 w1363 w1364 (by decide +kernel) a1363
+def w1365 : Nat := eval% hop w1364
+theorem a1365 : Chain 21840 w1365 := glue 21824 w1364 w1365 (by decide +kernel) a1364
+def w1366 : Nat := eval% hop w1365
+theorem a1366 : Chain 21856 w1366 := glue 21840 w1365 w1366 (by decide +kernel) a1365
+def w1367 : Nat := eval% hop w1366
+theorem a1367 : Chain 21872 w1367 := glue 21856 w1366 w1367 (by decide +kernel) a1366
+def w1368 : Nat := eval% hop w1367
+theorem a1368 : Chain 21888 w1368 := glue 21872 w1367 w1368 (by decide +kernel) a1367
+def w1369 : Nat := eval% hop w1368
+theorem a1369 : Chain 21904 w1369 := glue 21888 w1368 w1369 (by decide +kernel) a1368
+def w1370 : Nat := eval% hop w1369
+theorem a1370 : Chain 21920 w1370 := glue 21904 w1369 w1370 (by decide +kernel) a1369
+def w1371 : Nat := eval% hop w1370
+theorem a1371 : Chain 21936 w1371 := glue 21920 w1370 w1371 (by decide +kernel) a1370
+def w1372 : Nat := eval% hop w1371
+theorem a1372 : Chain 21952 w1372 := glue 21936 w1371 w1372 (by decide +kernel) a1371
+def w1373 : Nat := eval% hop w1372
+theorem a1373 : Chain 21968 w1373 := glue 21952 w1372 w1373 (by decide +kernel) a1372
+def w1374 : Nat := eval% hop w1373
+theorem a1374 : Chain 21984 w1374 := glue 21968 w1373 w1374 (by decide +kernel) a1373
+def w1375 : Nat := eval% hop w1374
+theorem a1375 : Chain 22000 w1375 := glue 21984 w1374 w1375 (by decide +kernel) a1374
+def w1376 : Nat := eval% hop w1375
+theorem a1376 : Chain 22016 w1376 := glue 22000 w1375 w1376 (by decide +kernel) a1375
+def w1377 : Nat := eval% hop w1376
+theorem a1377 : Chain 22032 w1377 := glue 22016 w1376 w1377 (by decide +kernel) a1376
+def w1378 : Nat := eval% hop w1377
+theorem a1378 : Chain 22048 w1378 := glue 22032 w1377 w1378 (by decide +kernel) a1377
+def w1379 : Nat := eval% hop w1378
+theorem a1379 : Chain 22064 w1379 := glue 22048 w1378 w1379 (by decide +kernel) a1378
+def w1380 : Nat := eval% hop w1379
+theorem a1380 : Chain 22080 w1380 := glue 22064 w1379 w1380 (by decide +kernel) a1379
+def w1381 : Nat := eval% hop w1380
+theorem a1381 : Chain 22096 w1381 := glue 22080 w1380 w1381 (by decide +kernel) a1380
+def w1382 : Nat := eval% hop w1381
+theorem a1382 : Chain 22112 w1382 := glue 22096 w1381 w1382 (by decide +kernel) a1381
+def w1383 : Nat := eval% hop w1382
+theorem a1383 : Chain 22128 w1383 := glue 22112 w1382 w1383 (by decide +kernel) a1382
+def w1384 : Nat := eval% hop w1383
+theorem a1384 : Chain 22144 w1384 := glue 22128 w1383 w1384 (by decide +kernel) a1383
+def w1385 : Nat := eval% hop w1384
+theorem a1385 : Chain 22160 w1385 := glue 22144 w1384 w1385 (by decide +kernel) a1384
+def w1386 : Nat := eval% hop w1385
+theorem a1386 : Chain 22176 w1386 := glue 22160 w1385 w1386 (by decide +kernel) a1385
+def w1387 : Nat := eval% hop w1386
+theorem a1387 : Chain 22192 w1387 := glue 22176 w1386 w1387 (by decide +kernel) a1386
+def w1388 : Nat := eval% hop w1387
+theorem a1388 : Chain 22208 w1388 := glue 22192 w1387 w1388 (by decide +kernel) a1387
+def w1389 : Nat := eval% hop w1388
+theorem a1389 : Chain 22224 w1389 := glue 22208 w1388 w1389 (by decide +kernel) a1388
+def w1390 : Nat := eval% hop w1389
+theorem a1390 : Chain 22240 w1390 := glue 22224 w1389 w1390 (by decide +kernel) a1389
+def w1391 : Nat := eval% hop w1390
+theorem a1391 : Chain 22256 w1391 := glue 22240 w1390 w1391 (by decide +kernel) a1390
+def w1392 : Nat := eval% hop w1391
+theorem a1392 : Chain 22272 w1392 := glue 22256 w1391 w1392 (by decide +kernel) a1391
+def w1393 : Nat := eval% hop w1392
+theorem a1393 : Chain 22288 w1393 := glue 22272 w1392 w1393 (by decide +kernel) a1392
+def w1394 : Nat := eval% hop w1393
+theorem a1394 : Chain 22304 w1394 := glue 22288 w1393 w1394 (by decide +kernel) a1393
+def w1395 : Nat := eval% hop w1394
+theorem a1395 : Chain 22320 w1395 := glue 22304 w1394 w1395 (by decide +kernel) a1394
+def w1396 : Nat := eval% hop w1395
+theorem a1396 : Chain 22336 w1396 := glue 22320 w1395 w1396 (by decide +kernel) a1395
+def w1397 : Nat := eval% hop w1396
+theorem a1397 : Chain 22352 w1397 := glue 22336 w1396 w1397 (by decide +kernel) a1396
+def w1398 : Nat := eval% hop w1397
+theorem a1398 : Chain 22368 w1398 := glue 22352 w1397 w1398 (by decide +kernel) a1397
+def w1399 : Nat := eval% hop w1398
+theorem a1399 : Chain 22384 w1399 := glue 22368 w1398 w1399 (by decide +kernel) a1398
+def w1400 : Nat := eval% hop w1399
+theorem a1400 : Chain 22400 w1400 := glue 22384 w1399 w1400 (by decide +kernel) a1399
+def w1401 : Nat := eval% hop w1400
+theorem a1401 : Chain 22416 w1401 := glue 22400 w1400 w1401 (by decide +kernel) a1400
+def w1402 : Nat := eval% hop w1401
+theorem a1402 : Chain 22432 w1402 := glue 22416 w1401 w1402 (by decide +kernel) a1401
+def w1403 : Nat := eval% hop w1402
+theorem a1403 : Chain 22448 w1403 := glue 22432 w1402 w1403 (by decide +kernel) a1402
+def w1404 : Nat := eval% hop w1403
+theorem a1404 : Chain 22464 w1404 := glue 22448 w1403 w1404 (by decide +kernel) a1403
+def w1405 : Nat := eval% hop w1404
+theorem a1405 : Chain 22480 w1405 := glue 22464 w1404 w1405 (by decide +kernel) a1404
+def w1406 : Nat := eval% hop w1405
+theorem a1406 : Chain 22496 w1406 := glue 22480 w1405 w1406 (by decide +kernel) a1405
+def w1407 : Nat := eval% hop w1406
+theorem a1407 : Chain 22512 w1407 := glue 22496 w1406 w1407 (by decide +kernel) a1406
+def w1408 : Nat := eval% hop w1407
+theorem a1408 : Chain 22528 w1408 := glue 22512 w1407 w1408 (by decide +kernel) a1407
+def w1409 : Nat := eval% hop w1408
+theorem a1409 : Chain 22544 w1409 := glue 22528 w1408 w1409 (by decide +kernel) a1408
+def w1410 : Nat := eval% hop w1409
+theorem a1410 : Chain 22560 w1410 := glue 22544 w1409 w1410 (by decide +kernel) a1409
+def w1411 : Nat := eval% hop w1410
+theorem a1411 : Chain 22576 w1411 := glue 22560 w1410 w1411 (by decide +kernel) a1410
+def w1412 : Nat := eval% hop w1411
+theorem a1412 : Chain 22592 w1412 := glue 22576 w1411 w1412 (by decide +kernel) a1411
+def w1413 : Nat := eval% hop w1412
+theorem a1413 : Chain 22608 w1413 := glue 22592 w1412 w1413 (by decide +kernel) a1412
+def w1414 : Nat := eval% hop w1413
+theorem a1414 : Chain 22624 w1414 := glue 22608 w1413 w1414 (by decide +kernel) a1413
+def w1415 : Nat := eval% hop w1414
+theorem a1415 : Chain 22640 w1415 := glue 22624 w1414 w1415 (by decide +kernel) a1414
+def w1416 : Nat := eval% hop w1415
+theorem a1416 : Chain 22656 w1416 := glue 22640 w1415 w1416 (by decide +kernel) a1415
+def w1417 : Nat := eval% hop w1416
+theorem a1417 : Chain 22672 w1417 := glue 22656 w1416 w1417 (by decide +kernel) a1416
+def w1418 : Nat := eval% hop w1417
+theorem a1418 : Chain 22688 w1418 := glue 22672 w1417 w1418 (by decide +kernel) a1417
+def w1419 : Nat := eval% hop w1418
+theorem a1419 : Chain 22704 w1419 := glue 22688 w1418 w1419 (by decide +kernel) a1418
+def w1420 : Nat := eval% hop w1419
+theorem a1420 : Chain 22720 w1420 := glue 22704 w1419 w1420 (by decide +kernel) a1419
+def w1421 : Nat := eval% hop w1420
+theorem a1421 : Chain 22736 w1421 := glue 22720 w1420 w1421 (by decide +kernel) a1420
+def w1422 : Nat := eval% hop w1421
+theorem a1422 : Chain 22752 w1422 := glue 22736 w1421 w1422 (by decide +kernel) a1421
+def w1423 : Nat := eval% hop w1422
+theorem a1423 : Chain 22768 w1423 := glue 22752 w1422 w1423 (by decide +kernel) a1422
+def w1424 : Nat := eval% hop w1423
+theorem a1424 : Chain 22784 w1424 := glue 22768 w1423 w1424 (by decide +kernel) a1423
+def w1425 : Nat := eval% hop w1424
+theorem a1425 : Chain 22800 w1425 := glue 22784 w1424 w1425 (by decide +kernel) a1424
+def w1426 : Nat := eval% hop w1425
+theorem a1426 : Chain 22816 w1426 := glue 22800 w1425 w1426 (by decide +kernel) a1425
+def w1427 : Nat := eval% hop w1426
+theorem a1427 : Chain 22832 w1427 := glue 22816 w1426 w1427 (by decide +kernel) a1426
+def w1428 : Nat := eval% hop w1427
+theorem a1428 : Chain 22848 w1428 := glue 22832 w1427 w1428 (by decide +kernel) a1427
+def w1429 : Nat := eval% hop w1428
+theorem a1429 : Chain 22864 w1429 := glue 22848 w1428 w1429 (by decide +kernel) a1428
+def w1430 : Nat := eval% hop w1429
+theorem a1430 : Chain 22880 w1430 := glue 22864 w1429 w1430 (by decide +kernel) a1429
+def w1431 : Nat := eval% hop w1430
+theorem a1431 : Chain 22896 w1431 := glue 22880 w1430 w1431 (by decide +kernel) a1430
+def w1432 : Nat := eval% hop w1431
+theorem a1432 : Chain 22912 w1432 := glue 22896 w1431 w1432 (by decide +kernel) a1431
+def w1433 : Nat := eval% hop w1432
+theorem a1433 : Chain 22928 w1433 := glue 22912 w1432 w1433 (by decide +kernel) a1432
+def w1434 : Nat := eval% hop w1433
+theorem a1434 : Chain 22944 w1434 := glue 22928 w1433 w1434 (by decide +kernel) a1433
+def w1435 : Nat := eval% hop w1434
+theorem a1435 : Chain 22960 w1435 := glue 22944 w1434 w1435 (by decide +kernel) a1434
+def w1436 : Nat := eval% hop w1435
+theorem a1436 : Chain 22976 w1436 := glue 22960 w1435 w1436 (by decide +kernel) a1435
+def w1437 : Nat := eval% hop w1436
+theorem a1437 : Chain 22992 w1437 := glue 22976 w1436 w1437 (by decide +kernel) a1436
+def w1438 : Nat := eval% hop w1437
+theorem a1438 : Chain 23008 w1438 := glue 22992 w1437 w1438 (by decide +kernel) a1437
+def w1439 : Nat := eval% hop w1438
+theorem a1439 : Chain 23024 w1439 := glue 23008 w1438 w1439 (by decide +kernel) a1438
+def w1440 : Nat := eval% hop w1439
+theorem a1440 : Chain 23040 w1440 := glue 23024 w1439 w1440 (by decide +kernel) a1439
+def w1441 : Nat := eval% hop w1440
+theorem a1441 : Chain 23056 w1441 := glue 23040 w1440 w1441 (by decide +kernel) a1440
+def w1442 : Nat := eval% hop w1441
+theorem a1442 : Chain 23072 w1442 := glue 23056 w1441 w1442 (by decide +kernel) a1441
+def w1443 : Nat := eval% hop w1442
+theorem a1443 : Chain 23088 w1443 := glue 23072 w1442 w1443 (by decide +kernel) a1442
+def w1444 : Nat := eval% hop w1443
+theorem a1444 : Chain 23104 w1444 := glue 23088 w1443 w1444 (by decide +kernel) a1443
+def w1445 : Nat := eval% hop w1444
+theorem a1445 : Chain 23120 w1445 := glue 23104 w1444 w1445 (by decide +kernel) a1444
+def w1446 : Nat := eval% hop w1445
+theorem a1446 : Chain 23136 w1446 := glue 23120 w1445 w1446 (by decide +kernel) a1445
+def w1447 : Nat := eval% hop w1446
+theorem a1447 : Chain 23152 w1447 := glue 23136 w1446 w1447 (by decide +kernel) a1446
+def w1448 : Nat := eval% hop w1447
+theorem a1448 : Chain 23168 w1448 := glue 23152 w1447 w1448 (by decide +kernel) a1447
+def w1449 : Nat := eval% hop w1448
+theorem a1449 : Chain 23184 w1449 := glue 23168 w1448 w1449 (by decide +kernel) a1448
+def w1450 : Nat := eval% hop w1449
+theorem a1450 : Chain 23200 w1450 := glue 23184 w1449 w1450 (by decide +kernel) a1449
+def w1451 : Nat := eval% hop w1450
+theorem a1451 : Chain 23216 w1451 := glue 23200 w1450 w1451 (by decide +kernel) a1450
+def w1452 : Nat := eval% hop w1451
+theorem a1452 : Chain 23232 w1452 := glue 23216 w1451 w1452 (by decide +kernel) a1451
+def w1453 : Nat := eval% hop w1452
+theorem a1453 : Chain 23248 w1453 := glue 23232 w1452 w1453 (by decide +kernel) a1452
+def w1454 : Nat := eval% hop w1453
+theorem a1454 : Chain 23264 w1454 := glue 23248 w1453 w1454 (by decide +kernel) a1453
+def w1455 : Nat := eval% hop w1454
+theorem a1455 : Chain 23280 w1455 := glue 23264 w1454 w1455 (by decide +kernel) a1454
+def w1456 : Nat := eval% hop w1455
+theorem a1456 : Chain 23296 w1456 := glue 23280 w1455 w1456 (by decide +kernel) a1455
+def w1457 : Nat := eval% hop w1456
+theorem a1457 : Chain 23312 w1457 := glue 23296 w1456 w1457 (by decide +kernel) a1456
+def w1458 : Nat := eval% hop w1457
+theorem a1458 : Chain 23328 w1458 := glue 23312 w1457 w1458 (by decide +kernel) a1457
+def w1459 : Nat := eval% hop w1458
+theorem a1459 : Chain 23344 w1459 := glue 23328 w1458 w1459 (by decide +kernel) a1458
+def w1460 : Nat := eval% hop w1459
+theorem a1460 : Chain 23360 w1460 := glue 23344 w1459 w1460 (by decide +kernel) a1459
+def w1461 : Nat := eval% hop w1460
+theorem a1461 : Chain 23376 w1461 := glue 23360 w1460 w1461 (by decide +kernel) a1460
+def w1462 : Nat := eval% hop w1461
+theorem a1462 : Chain 23392 w1462 := glue 23376 w1461 w1462 (by decide +kernel) a1461
+def w1463 : Nat := eval% hop w1462
+theorem a1463 : Chain 23408 w1463 := glue 23392 w1462 w1463 (by decide +kernel) a1462
+def w1464 : Nat := eval% hop w1463
+theorem a1464 : Chain 23424 w1464 := glue 23408 w1463 w1464 (by decide +kernel) a1463
+def w1465 : Nat := eval% hop w1464
+theorem a1465 : Chain 23440 w1465 := glue 23424 w1464 w1465 (by decide +kernel) a1464
+def w1466 : Nat := eval% hop w1465
+theorem a1466 : Chain 23456 w1466 := glue 23440 w1465 w1466 (by decide +kernel) a1465
+def w1467 : Nat := eval% hop w1466
+theorem a1467 : Chain 23472 w1467 := glue 23456 w1466 w1467 (by decide +kernel) a1466
+def w1468 : Nat := eval% hop w1467
+theorem a1468 : Chain 23488 w1468 := glue 23472 w1467 w1468 (by decide +kernel) a1467
+def w1469 : Nat := eval% hop w1468
+theorem a1469 : Chain 23504 w1469 := glue 23488 w1468 w1469 (by decide +kernel) a1468
+def w1470 : Nat := eval% hop w1469
+theorem a1470 : Chain 23520 w1470 := glue 23504 w1469 w1470 (by decide +kernel) a1469
+def w1471 : Nat := eval% hop w1470
+theorem a1471 : Chain 23536 w1471 := glue 23520 w1470 w1471 (by decide +kernel) a1470
+def w1472 : Nat := eval% hop w1471
+theorem a1472 : Chain 23552 w1472 := glue 23536 w1471 w1472 (by decide +kernel) a1471
+def w1473 : Nat := eval% hop w1472
+theorem a1473 : Chain 23568 w1473 := glue 23552 w1472 w1473 (by decide +kernel) a1472
+def w1474 : Nat := eval% hop w1473
+theorem a1474 : Chain 23584 w1474 := glue 23568 w1473 w1474 (by decide +kernel) a1473
+def w1475 : Nat := eval% hop w1474
+theorem a1475 : Chain 23600 w1475 := glue 23584 w1474 w1475 (by decide +kernel) a1474
+def w1476 : Nat := eval% hop w1475
+theorem a1476 : Chain 23616 w1476 := glue 23600 w1475 w1476 (by decide +kernel) a1475
+def w1477 : Nat := eval% hop w1476
+theorem a1477 : Chain 23632 w1477 := glue 23616 w1476 w1477 (by decide +kernel) a1476
+def w1478 : Nat := eval% hop w1477
+theorem a1478 : Chain 23648 w1478 := glue 23632 w1477 w1478 (by decide +kernel) a1477
+def w1479 : Nat := eval% hop w1478
+theorem a1479 : Chain 23664 w1479 := glue 23648 w1478 w1479 (by decide +kernel) a1478
+def w1480 : Nat := eval% hop w1479
+theorem a1480 : Chain 23680 w1480 := glue 23664 w1479 w1480 (by decide +kernel) a1479
+def w1481 : Nat := eval% hop w1480
+theorem a1481 : Chain 23696 w1481 := glue 23680 w1480 w1481 (by decide +kernel) a1480
+def w1482 : Nat := eval% hop w1481
+theorem a1482 : Chain 23712 w1482 := glue 23696 w1481 w1482 (by decide +kernel) a1481
+def w1483 : Nat := eval% hop w1482
+theorem a1483 : Chain 23728 w1483 := glue 23712 w1482 w1483 (by decide +kernel) a1482
+def w1484 : Nat := eval% hop w1483
+theorem a1484 : Chain 23744 w1484 := glue 23728 w1483 w1484 (by decide +kernel) a1483
+def w1485 : Nat := eval% hop w1484
+theorem a1485 : Chain 23760 w1485 := glue 23744 w1484 w1485 (by decide +kernel) a1484
+def w1486 : Nat := eval% hop w1485
+theorem a1486 : Chain 23776 w1486 := glue 23760 w1485 w1486 (by decide +kernel) a1485
+def w1487 : Nat := eval% hop w1486
+theorem a1487 : Chain 23792 w1487 := glue 23776 w1486 w1487 (by decide +kernel) a1486
+def w1488 : Nat := eval% hop w1487
+theorem a1488 : Chain 23808 w1488 := glue 23792 w1487 w1488 (by decide +kernel) a1487
+def w1489 : Nat := eval% hop w1488
+theorem a1489 : Chain 23824 w1489 := glue 23808 w1488 w1489 (by decide +kernel) a1488
+def w1490 : Nat := eval% hop w1489
+theorem a1490 : Chain 23840 w1490 := glue 23824 w1489 w1490 (by decide +kernel) a1489
+def w1491 : Nat := eval% hop w1490
+theorem a1491 : Chain 23856 w1491 := glue 23840 w1490 w1491 (by decide +kernel) a1490
+def w1492 : Nat := eval% hop w1491
+theorem a1492 : Chain 23872 w1492 := glue 23856 w1491 w1492 (by decide +kernel) a1491
+def w1493 : Nat := eval% hop w1492
+theorem a1493 : Chain 23888 w1493 := glue 23872 w1492 w1493 (by decide +kernel) a1492
+def w1494 : Nat := eval% hop w1493
+theorem a1494 : Chain 23904 w1494 := glue 23888 w1493 w1494 (by decide +kernel) a1493
+def w1495 : Nat := eval% hop w1494
+theorem a1495 : Chain 23920 w1495 := glue 23904 w1494 w1495 (by decide +kernel) a1494
+def w1496 : Nat := eval% hop w1495
+theorem a1496 : Chain 23936 w1496 := glue 23920 w1495 w1496 (by decide +kernel) a1495
+def w1497 : Nat := eval% hop w1496
+theorem a1497 : Chain 23952 w1497 := glue 23936 w1496 w1497 (by decide +kernel) a1496
+def w1498 : Nat := eval% hop w1497
+theorem a1498 : Chain 23968 w1498 := glue 23952 w1497 w1498 (by decide +kernel) a1497
+def w1499 : Nat := eval% hop w1498
+theorem a1499 : Chain 23984 w1499 := glue 23968 w1498 w1499 (by decide +kernel) a1498
+def w1500 : Nat := eval% hop w1499
+theorem a1500 : Chain 24000 w1500 := glue 23984 w1499 w1500 (by decide +kernel) a1499
+def w1501 : Nat := eval% hop w1500
+theorem a1501 : Chain 24016 w1501 := glue 24000 w1500 w1501 (by decide +kernel) a1500
+def w1502 : Nat := eval% hop w1501
+theorem a1502 : Chain 24032 w1502 := glue 24016 w1501 w1502 (by decide +kernel) a1501
+def w1503 : Nat := eval% hop w1502
+theorem a1503 : Chain 24048 w1503 := glue 24032 w1502 w1503 (by decide +kernel) a1502
+def w1504 : Nat := eval% hop w1503
+theorem a1504 : Chain 24064 w1504 := glue 24048 w1503 w1504 (by decide +kernel) a1503
+def w1505 : Nat := eval% hop w1504
+theorem a1505 : Chain 24080 w1505 := glue 24064 w1504 w1505 (by decide +kernel) a1504
+def w1506 : Nat := eval% hop w1505
+theorem a1506 : Chain 24096 w1506 := glue 24080 w1505 w1506 (by decide +kernel) a1505
+def w1507 : Nat := eval% hop w1506
+theorem a1507 : Chain 24112 w1507 := glue 24096 w1506 w1507 (by decide +kernel) a1506
+def w1508 : Nat := eval% hop w1507
+theorem a1508 : Chain 24128 w1508 := glue 24112 w1507 w1508 (by decide +kernel) a1507
+def w1509 : Nat := eval% hop w1508
+theorem a1509 : Chain 24144 w1509 := glue 24128 w1508 w1509 (by decide +kernel) a1508
+def w1510 : Nat := eval% hop w1509
+theorem a1510 : Chain 24160 w1510 := glue 24144 w1509 w1510 (by decide +kernel) a1509
+def w1511 : Nat := eval% hop w1510
+theorem a1511 : Chain 24176 w1511 := glue 24160 w1510 w1511 (by decide +kernel) a1510
+def w1512 : Nat := eval% hop w1511
+theorem a1512 : Chain 24192 w1512 := glue 24176 w1511 w1512 (by decide +kernel) a1511
+def w1513 : Nat := eval% hop w1512
+theorem a1513 : Chain 24208 w1513 := glue 24192 w1512 w1513 (by decide +kernel) a1512
+def w1514 : Nat := eval% hop w1513
+theorem a1514 : Chain 24224 w1514 := glue 24208 w1513 w1514 (by decide +kernel) a1513
+def w1515 : Nat := eval% hop w1514
+theorem a1515 : Chain 24240 w1515 := glue 24224 w1514 w1515 (by decide +kernel) a1514
+def w1516 : Nat := eval% hop w1515
+theorem a1516 : Chain 24256 w1516 := glue 24240 w1515 w1516 (by decide +kernel) a1515
+def w1517 : Nat := eval% hop w1516
+theorem a1517 : Chain 24272 w1517 := glue 24256 w1516 w1517 (by decide +kernel) a1516
+def w1518 : Nat := eval% hop w1517
+theorem a1518 : Chain 24288 w1518 := glue 24272 w1517 w1518 (by decide +kernel) a1517
+def w1519 : Nat := eval% hop w1518
+theorem a1519 : Chain 24304 w1519 := glue 24288 w1518 w1519 (by decide +kernel) a1518
+def w1520 : Nat := eval% hop w1519
+theorem a1520 : Chain 24320 w1520 := glue 24304 w1519 w1520 (by decide +kernel) a1519
+def w1521 : Nat := eval% hop w1520
+theorem a1521 : Chain 24336 w1521 := glue 24320 w1520 w1521 (by decide +kernel) a1520
+def w1522 : Nat := eval% hop w1521
+theorem a1522 : Chain 24352 w1522 := glue 24336 w1521 w1522 (by decide +kernel) a1521
+def w1523 : Nat := eval% hop w1522
+theorem a1523 : Chain 24368 w1523 := glue 24352 w1522 w1523 (by decide +kernel) a1522
+def w1524 : Nat := eval% hop w1523
+theorem a1524 : Chain 24384 w1524 := glue 24368 w1523 w1524 (by decide +kernel) a1523
+def w1525 : Nat := eval% hop w1524
+theorem a1525 : Chain 24400 w1525 := glue 24384 w1524 w1525 (by decide +kernel) a1524
+def w1526 : Nat := eval% hop w1525
+theorem a1526 : Chain 24416 w1526 := glue 24400 w1525 w1526 (by decide +kernel) a1525
+def w1527 : Nat := eval% hop w1526
+theorem a1527 : Chain 24432 w1527 := glue 24416 w1526 w1527 (by decide +kernel) a1526
+def w1528 : Nat := eval% hop w1527
+theorem a1528 : Chain 24448 w1528 := glue 24432 w1527 w1528 (by decide +kernel) a1527
+def w1529 : Nat := eval% hop w1528
+theorem a1529 : Chain 24464 w1529 := glue 24448 w1528 w1529 (by decide +kernel) a1528
+def w1530 : Nat := eval% hop w1529
+theorem a1530 : Chain 24480 w1530 := glue 24464 w1529 w1530 (by decide +kernel) a1529
+def w1531 : Nat := eval% hop w1530
+theorem a1531 : Chain 24496 w1531 := glue 24480 w1530 w1531 (by decide +kernel) a1530
+def w1532 : Nat := eval% hop w1531
+theorem a1532 : Chain 24512 w1532 := glue 24496 w1531 w1532 (by decide +kernel) a1531
+def w1533 : Nat := eval% hop w1532
+theorem a1533 : Chain 24528 w1533 := glue 24512 w1532 w1533 (by decide +kernel) a1532
+def w1534 : Nat := eval% hop w1533
+theorem a1534 : Chain 24544 w1534 := glue 24528 w1533 w1534 (by decide +kernel) a1533
+def w1535 : Nat := eval% hop w1534
+theorem a1535 : Chain 24560 w1535 := glue 24544 w1534 w1535 (by decide +kernel) a1534
+def w1536 : Nat := eval% hop w1535
+theorem a1536 : Chain 24576 w1536 := glue 24560 w1535 w1536 (by decide +kernel) a1535
+def w1537 : Nat := eval% hop w1536
+theorem a1537 : Chain 24592 w1537 := glue 24576 w1536 w1537 (by decide +kernel) a1536
+def w1538 : Nat := eval% hop w1537
+theorem a1538 : Chain 24608 w1538 := glue 24592 w1537 w1538 (by decide +kernel) a1537
+def w1539 : Nat := eval% hop w1538
+theorem a1539 : Chain 24624 w1539 := glue 24608 w1538 w1539 (by decide +kernel) a1538
+def w1540 : Nat := eval% hop w1539
+theorem a1540 : Chain 24640 w1540 := glue 24624 w1539 w1540 (by decide +kernel) a1539
+def w1541 : Nat := eval% hop w1540
+theorem a1541 : Chain 24656 w1541 := glue 24640 w1540 w1541 (by decide +kernel) a1540
+def w1542 : Nat := eval% hop w1541
+theorem a1542 : Chain 24672 w1542 := glue 24656 w1541 w1542 (by decide +kernel) a1541
+def w1543 : Nat := eval% hop w1542
+theorem a1543 : Chain 24688 w1543 := glue 24672 w1542 w1543 (by decide +kernel) a1542
+def w1544 : Nat := eval% hop w1543
+theorem a1544 : Chain 24704 w1544 := glue 24688 w1543 w1544 (by decide +kernel) a1543
+def w1545 : Nat := eval% hop w1544
+theorem a1545 : Chain 24720 w1545 := glue 24704 w1544 w1545 (by decide +kernel) a1544
+def w1546 : Nat := eval% hop w1545
+theorem a1546 : Chain 24736 w1546 := glue 24720 w1545 w1546 (by decide +kernel) a1545
+def w1547 : Nat := eval% hop w1546
+theorem a1547 : Chain 24752 w1547 := glue 24736 w1546 w1547 (by decide +kernel) a1546
+def w1548 : Nat := eval% hop w1547
+theorem a1548 : Chain 24768 w1548 := glue 24752 w1547 w1548 (by decide +kernel) a1547
+def w1549 : Nat := eval% hop w1548
+theorem a1549 : Chain 24784 w1549 := glue 24768 w1548 w1549 (by decide +kernel) a1548
+def w1550 : Nat := eval% hop w1549
+theorem a1550 : Chain 24800 w1550 := glue 24784 w1549 w1550 (by decide +kernel) a1549
+def w1551 : Nat := eval% hop w1550
+theorem a1551 : Chain 24816 w1551 := glue 24800 w1550 w1551 (by decide +kernel) a1550
+def w1552 : Nat := eval% hop w1551
+theorem a1552 : Chain 24832 w1552 := glue 24816 w1551 w1552 (by decide +kernel) a1551
+def w1553 : Nat := eval% hop w1552
+theorem a1553 : Chain 24848 w1553 := glue 24832 w1552 w1553 (by decide +kernel) a1552
+def w1554 : Nat := eval% hop w1553
+theorem a1554 : Chain 24864 w1554 := glue 24848 w1553 w1554 (by decide +kernel) a1553
+def w1555 : Nat := eval% hop w1554
+theorem a1555 : Chain 24880 w1555 := glue 24864 w1554 w1555 (by decide +kernel) a1554
+def w1556 : Nat := eval% hop w1555
+theorem a1556 : Chain 24896 w1556 := glue 24880 w1555 w1556 (by decide +kernel) a1555
+def w1557 : Nat := eval% hop w1556
+theorem a1557 : Chain 24912 w1557 := glue 24896 w1556 w1557 (by decide +kernel) a1556
+def w1558 : Nat := eval% hop w1557
+theorem a1558 : Chain 24928 w1558 := glue 24912 w1557 w1558 (by decide +kernel) a1557
+def w1559 : Nat := eval% hop w1558
+theorem a1559 : Chain 24944 w1559 := glue 24928 w1558 w1559 (by decide +kernel) a1558
+def w1560 : Nat := eval% hop w1559
+theorem a1560 : Chain 24960 w1560 := glue 24944 w1559 w1560 (by decide +kernel) a1559
+def w1561 : Nat := eval% hop w1560
+theorem a1561 : Chain 24976 w1561 := glue 24960 w1560 w1561 (by decide +kernel) a1560
+def w1562 : Nat := eval% hop w1561
+theorem a1562 : Chain 24992 w1562 := glue 24976 w1561 w1562 (by decide +kernel) a1561
+def w1563 : Nat := eval% hop w1562
+theorem a1563 : Chain 25008 w1563 := glue 24992 w1562 w1563 (by decide +kernel) a1562
+def w1564 : Nat := eval% hop w1563
+theorem a1564 : Chain 25024 w1564 := glue 25008 w1563 w1564 (by decide +kernel) a1563
+def w1565 : Nat := eval% hop w1564
+theorem a1565 : Chain 25040 w1565 := glue 25024 w1564 w1565 (by decide +kernel) a1564
+def w1566 : Nat := eval% hop w1565
+theorem a1566 : Chain 25056 w1566 := glue 25040 w1565 w1566 (by decide +kernel) a1565
+def w1567 : Nat := eval% hop w1566
+theorem a1567 : Chain 25072 w1567 := glue 25056 w1566 w1567 (by decide +kernel) a1566
+def w1568 : Nat := eval% hop w1567
+theorem a1568 : Chain 25088 w1568 := glue 25072 w1567 w1568 (by decide +kernel) a1567
+def w1569 : Nat := eval% hop w1568
+theorem a1569 : Chain 25104 w1569 := glue 25088 w1568 w1569 (by decide +kernel) a1568
+def w1570 : Nat := eval% hop w1569
+theorem a1570 : Chain 25120 w1570 := glue 25104 w1569 w1570 (by decide +kernel) a1569
+def w1571 : Nat := eval% hop w1570
+theorem a1571 : Chain 25136 w1571 := glue 25120 w1570 w1571 (by decide +kernel) a1570
+def w1572 : Nat := eval% hop w1571
+theorem a1572 : Chain 25152 w1572 := glue 25136 w1571 w1572 (by decide +kernel) a1571
+def w1573 : Nat := eval% hop w1572
+theorem a1573 : Chain 25168 w1573 := glue 25152 w1572 w1573 (by decide +kernel) a1572
+def w1574 : Nat := eval% hop w1573
+theorem a1574 : Chain 25184 w1574 := glue 25168 w1573 w1574 (by decide +kernel) a1573
+def w1575 : Nat := eval% hop w1574
+theorem a1575 : Chain 25200 w1575 := glue 25184 w1574 w1575 (by decide +kernel) a1574
+def w1576 : Nat := eval% hop w1575
+theorem a1576 : Chain 25216 w1576 := glue 25200 w1575 w1576 (by decide +kernel) a1575
+def w1577 : Nat := eval% hop w1576
+theorem a1577 : Chain 25232 w1577 := glue 25216 w1576 w1577 (by decide +kernel) a1576
+def w1578 : Nat := eval% hop w1577
+theorem a1578 : Chain 25248 w1578 := glue 25232 w1577 w1578 (by decide +kernel) a1577
+def w1579 : Nat := eval% hop w1578
+theorem a1579 : Chain 25264 w1579 := glue 25248 w1578 w1579 (by decide +kernel) a1578
+def w1580 : Nat := eval% hop w1579
+theorem a1580 : Chain 25280 w1580 := glue 25264 w1579 w1580 (by decide +kernel) a1579
+def w1581 : Nat := eval% hop w1580
+theorem a1581 : Chain 25296 w1581 := glue 25280 w1580 w1581 (by decide +kernel) a1580
+def w1582 : Nat := eval% hop w1581
+theorem a1582 : Chain 25312 w1582 := glue 25296 w1581 w1582 (by decide +kernel) a1581
+def w1583 : Nat := eval% hop w1582
+theorem a1583 : Chain 25328 w1583 := glue 25312 w1582 w1583 (by decide +kernel) a1582
+def w1584 : Nat := eval% hop w1583
+theorem a1584 : Chain 25344 w1584 := glue 25328 w1583 w1584 (by decide +kernel) a1583
+def w1585 : Nat := eval% hop w1584
+theorem a1585 : Chain 25360 w1585 := glue 25344 w1584 w1585 (by decide +kernel) a1584
+def w1586 : Nat := eval% hop w1585
+theorem a1586 : Chain 25376 w1586 := glue 25360 w1585 w1586 (by decide +kernel) a1585
+def w1587 : Nat := eval% hop w1586
+theorem a1587 : Chain 25392 w1587 := glue 25376 w1586 w1587 (by decide +kernel) a1586
+def w1588 : Nat := eval% hop w1587
+theorem a1588 : Chain 25408 w1588 := glue 25392 w1587 w1588 (by decide +kernel) a1587
+def w1589 : Nat := eval% hop w1588
+theorem a1589 : Chain 25424 w1589 := glue 25408 w1588 w1589 (by decide +kernel) a1588
+def w1590 : Nat := eval% hop w1589
+theorem a1590 : Chain 25440 w1590 := glue 25424 w1589 w1590 (by decide +kernel) a1589
+def w1591 : Nat := eval% hop w1590
+theorem a1591 : Chain 25456 w1591 := glue 25440 w1590 w1591 (by decide +kernel) a1590
+def w1592 : Nat := eval% hop w1591
+theorem a1592 : Chain 25472 w1592 := glue 25456 w1591 w1592 (by decide +kernel) a1591
+def w1593 : Nat := eval% hop w1592
+theorem a1593 : Chain 25488 w1593 := glue 25472 w1592 w1593 (by decide +kernel) a1592
+def w1594 : Nat := eval% hop w1593
+theorem a1594 : Chain 25504 w1594 := glue 25488 w1593 w1594 (by decide +kernel) a1593
+def w1595 : Nat := eval% hop w1594
+theorem a1595 : Chain 25520 w1595 := glue 25504 w1594 w1595 (by decide +kernel) a1594
+def w1596 : Nat := eval% hop w1595
+theorem a1596 : Chain 25536 w1596 := glue 25520 w1595 w1596 (by decide +kernel) a1595
+def w1597 : Nat := eval% hop w1596
+theorem a1597 : Chain 25552 w1597 := glue 25536 w1596 w1597 (by decide +kernel) a1596
+def w1598 : Nat := eval% hop w1597
+theorem a1598 : Chain 25568 w1598 := glue 25552 w1597 w1598 (by decide +kernel) a1597
+def w1599 : Nat := eval% hop w1598
+theorem a1599 : Chain 25584 w1599 := glue 25568 w1598 w1599 (by decide +kernel) a1598
+def w1600 : Nat := eval% hop w1599
+theorem a1600 : Chain 25600 w1600 := glue 25584 w1599 w1600 (by decide +kernel) a1599
+def w1601 : Nat := eval% hop w1600
+theorem a1601 : Chain 25616 w1601 := glue 25600 w1600 w1601 (by decide +kernel) a1600
+def w1602 : Nat := eval% hop w1601
+theorem a1602 : Chain 25632 w1602 := glue 25616 w1601 w1602 (by decide +kernel) a1601
+def w1603 : Nat := eval% hop w1602
+theorem a1603 : Chain 25648 w1603 := glue 25632 w1602 w1603 (by decide +kernel) a1602
+def w1604 : Nat := eval% hop w1603
+theorem a1604 : Chain 25664 w1604 := glue 25648 w1603 w1604 (by decide +kernel) a1603
+def w1605 : Nat := eval% hop w1604
+theorem a1605 : Chain 25680 w1605 := glue 25664 w1604 w1605 (by decide +kernel) a1604
+def w1606 : Nat := eval% hop w1605
+theorem a1606 : Chain 25696 w1606 := glue 25680 w1605 w1606 (by decide +kernel) a1605
+def w1607 : Nat := eval% hop w1606
+theorem a1607 : Chain 25712 w1607 := glue 25696 w1606 w1607 (by decide +kernel) a1606
+def w1608 : Nat := eval% hop w1607
+theorem a1608 : Chain 25728 w1608 := glue 25712 w1607 w1608 (by decide +kernel) a1607
+def w1609 : Nat := eval% hop w1608
+theorem a1609 : Chain 25744 w1609 := glue 25728 w1608 w1609 (by decide +kernel) a1608
+def w1610 : Nat := eval% hop w1609
+theorem a1610 : Chain 25760 w1610 := glue 25744 w1609 w1610 (by decide +kernel) a1609
+def w1611 : Nat := eval% hop w1610
+theorem a1611 : Chain 25776 w1611 := glue 25760 w1610 w1611 (by decide +kernel) a1610
+def w1612 : Nat := eval% hop w1611
+theorem a1612 : Chain 25792 w1612 := glue 25776 w1611 w1612 (by decide +kernel) a1611
+def w1613 : Nat := eval% hop w1612
+theorem a1613 : Chain 25808 w1613 := glue 25792 w1612 w1613 (by decide +kernel) a1612
+def w1614 : Nat := eval% hop w1613
+theorem a1614 : Chain 25824 w1614 := glue 25808 w1613 w1614 (by decide +kernel) a1613
+def w1615 : Nat := eval% hop w1614
+theorem a1615 : Chain 25840 w1615 := glue 25824 w1614 w1615 (by decide +kernel) a1614
+def w1616 : Nat := eval% hop w1615
+theorem a1616 : Chain 25856 w1616 := glue 25840 w1615 w1616 (by decide +kernel) a1615
+def w1617 : Nat := eval% hop w1616
+theorem a1617 : Chain 25872 w1617 := glue 25856 w1616 w1617 (by decide +kernel) a1616
+def w1618 : Nat := eval% hop w1617
+theorem a1618 : Chain 25888 w1618 := glue 25872 w1617 w1618 (by decide +kernel) a1617
+def w1619 : Nat := eval% hop w1618
+theorem a1619 : Chain 25904 w1619 := glue 25888 w1618 w1619 (by decide +kernel) a1618
+def w1620 : Nat := eval% hop w1619
+theorem a1620 : Chain 25920 w1620 := glue 25904 w1619 w1620 (by decide +kernel) a1619
+def w1621 : Nat := eval% hop w1620
+theorem a1621 : Chain 25936 w1621 := glue 25920 w1620 w1621 (by decide +kernel) a1620
+def w1622 : Nat := eval% hop w1621
+theorem a1622 : Chain 25952 w1622 := glue 25936 w1621 w1622 (by decide +kernel) a1621
+def w1623 : Nat := eval% hop w1622
+theorem a1623 : Chain 25968 w1623 := glue 25952 w1622 w1623 (by decide +kernel) a1622
+def w1624 : Nat := eval% hop w1623
+theorem a1624 : Chain 25984 w1624 := glue 25968 w1623 w1624 (by decide +kernel) a1623
+def w1625 : Nat := eval% hop w1624
+theorem a1625 : Chain 26000 w1625 := glue 25984 w1624 w1625 (by decide +kernel) a1624
+def w1626 : Nat := eval% hop w1625
+theorem a1626 : Chain 26016 w1626 := glue 26000 w1625 w1626 (by decide +kernel) a1625
+def w1627 : Nat := eval% hop w1626
+theorem a1627 : Chain 26032 w1627 := glue 26016 w1626 w1627 (by decide +kernel) a1626
+def w1628 : Nat := eval% hop w1627
+theorem a1628 : Chain 26048 w1628 := glue 26032 w1627 w1628 (by decide +kernel) a1627
+def w1629 : Nat := eval% hop w1628
+theorem a1629 : Chain 26064 w1629 := glue 26048 w1628 w1629 (by decide +kernel) a1628
+def w1630 : Nat := eval% hop w1629
+theorem a1630 : Chain 26080 w1630 := glue 26064 w1629 w1630 (by decide +kernel) a1629
+def w1631 : Nat := eval% hop w1630
+theorem a1631 : Chain 26096 w1631 := glue 26080 w1630 w1631 (by decide +kernel) a1630
+def w1632 : Nat := eval% hop w1631
+theorem a1632 : Chain 26112 w1632 := glue 26096 w1631 w1632 (by decide +kernel) a1631
+def w1633 : Nat := eval% hop w1632
+theorem a1633 : Chain 26128 w1633 := glue 26112 w1632 w1633 (by decide +kernel) a1632
+def w1634 : Nat := eval% hop w1633
+theorem a1634 : Chain 26144 w1634 := glue 26128 w1633 w1634 (by decide +kernel) a1633
+def w1635 : Nat := eval% hop w1634
+theorem a1635 : Chain 26160 w1635 := glue 26144 w1634 w1635 (by decide +kernel) a1634
+def w1636 : Nat := eval% hop w1635
+theorem a1636 : Chain 26176 w1636 := glue 26160 w1635 w1636 (by decide +kernel) a1635
+def w1637 : Nat := eval% hop w1636
+theorem a1637 : Chain 26192 w1637 := glue 26176 w1636 w1637 (by decide +kernel) a1636
+def w1638 : Nat := eval% hop w1637
+theorem a1638 : Chain 26208 w1638 := glue 26192 w1637 w1638 (by decide +kernel) a1637
+def w1639 : Nat := eval% hop w1638
+theorem a1639 : Chain 26224 w1639 := glue 26208 w1638 w1639 (by decide +kernel) a1638
+def w1640 : Nat := eval% hop w1639
+theorem a1640 : Chain 26240 w1640 := glue 26224 w1639 w1640 (by decide +kernel) a1639
+def w1641 : Nat := eval% hop w1640
+theorem a1641 : Chain 26256 w1641 := glue 26240 w1640 w1641 (by decide +kernel) a1640
+def w1642 : Nat := eval% hop w1641
+theorem a1642 : Chain 26272 w1642 := glue 26256 w1641 w1642 (by decide +kernel) a1641
+def w1643 : Nat := eval% hop w1642
+theorem a1643 : Chain 26288 w1643 := glue 26272 w1642 w1643 (by decide +kernel) a1642
+def w1644 : Nat := eval% hop w1643
+theorem a1644 : Chain 26304 w1644 := glue 26288 w1643 w1644 (by decide +kernel) a1643
+def w1645 : Nat := eval% hop w1644
+theorem a1645 : Chain 26320 w1645 := glue 26304 w1644 w1645 (by decide +kernel) a1644
+def w1646 : Nat := eval% hop w1645
+theorem a1646 : Chain 26336 w1646 := glue 26320 w1645 w1646 (by decide +kernel) a1645
+def w1647 : Nat := eval% hop w1646
+theorem a1647 : Chain 26352 w1647 := glue 26336 w1646 w1647 (by decide +kernel) a1646
+def w1648 : Nat := eval% hop w1647
+theorem a1648 : Chain 26368 w1648 := glue 26352 w1647 w1648 (by decide +kernel) a1647
+def w1649 : Nat := eval% hop w1648
+theorem a1649 : Chain 26384 w1649 := glue 26368 w1648 w1649 (by decide +kernel) a1648
+def w1650 : Nat := eval% hop w1649
+theorem a1650 : Chain 26400 w1650 := glue 26384 w1649 w1650 (by decide +kernel) a1649
+def w1651 : Nat := eval% hop w1650
+theorem a1651 : Chain 26416 w1651 := glue 26400 w1650 w1651 (by decide +kernel) a1650
+def w1652 : Nat := eval% hop w1651
+theorem a1652 : Chain 26432 w1652 := glue 26416 w1651 w1652 (by decide +kernel) a1651
+def w1653 : Nat := eval% hop w1652
+theorem a1653 : Chain 26448 w1653 := glue 26432 w1652 w1653 (by decide +kernel) a1652
+def w1654 : Nat := eval% hop w1653
+theorem a1654 : Chain 26464 w1654 := glue 26448 w1653 w1654 (by decide +kernel) a1653
+def w1655 : Nat := eval% hop w1654
+theorem a1655 : Chain 26480 w1655 := glue 26464 w1654 w1655 (by decide +kernel) a1654
+def w1656 : Nat := eval% hop w1655
+theorem a1656 : Chain 26496 w1656 := glue 26480 w1655 w1656 (by decide +kernel) a1655
+def w1657 : Nat := eval% hop w1656
+theorem a1657 : Chain 26512 w1657 := glue 26496 w1656 w1657 (by decide +kernel) a1656
+def w1658 : Nat := eval% hop w1657
+theorem a1658 : Chain 26528 w1658 := glue 26512 w1657 w1658 (by decide +kernel) a1657
+def w1659 : Nat := eval% hop w1658
+theorem a1659 : Chain 26544 w1659 := glue 26528 w1658 w1659 (by decide +kernel) a1658
+def w1660 : Nat := eval% hop w1659
+theorem a1660 : Chain 26560 w1660 := glue 26544 w1659 w1660 (by decide +kernel) a1659
+def w1661 : Nat := eval% hop w1660
+theorem a1661 : Chain 26576 w1661 := glue 26560 w1660 w1661 (by decide +kernel) a1660
+def w1662 : Nat := eval% hop w1661
+theorem a1662 : Chain 26592 w1662 := glue 26576 w1661 w1662 (by decide +kernel) a1661
+def w1663 : Nat := eval% hop w1662
+theorem a1663 : Chain 26608 w1663 := glue 26592 w1662 w1663 (by decide +kernel) a1662
+def w1664 : Nat := eval% hop w1663
+theorem a1664 : Chain 26624 w1664 := glue 26608 w1663 w1664 (by decide +kernel) a1663
+def w1665 : Nat := eval% hop w1664
+theorem a1665 : Chain 26640 w1665 := glue 26624 w1664 w1665 (by decide +kernel) a1664
+def w1666 : Nat := eval% hop w1665
+theorem a1666 : Chain 26656 w1666 := glue 26640 w1665 w1666 (by decide +kernel) a1665
+def w1667 : Nat := eval% hop w1666
+theorem a1667 : Chain 26672 w1667 := glue 26656 w1666 w1667 (by decide +kernel) a1666
+def w1668 : Nat := eval% hop w1667
+theorem a1668 : Chain 26688 w1668 := glue 26672 w1667 w1668 (by decide +kernel) a1667
+def w1669 : Nat := eval% hop w1668
+theorem a1669 : Chain 26704 w1669 := glue 26688 w1668 w1669 (by decide +kernel) a1668
+def w1670 : Nat := eval% hop w1669
+theorem a1670 : Chain 26720 w1670 := glue 26704 w1669 w1670 (by decide +kernel) a1669
+def w1671 : Nat := eval% hop w1670
+theorem a1671 : Chain 26736 w1671 := glue 26720 w1670 w1671 (by decide +kernel) a1670
+def w1672 : Nat := eval% hop w1671
+theorem a1672 : Chain 26752 w1672 := glue 26736 w1671 w1672 (by decide +kernel) a1671
+def w1673 : Nat := eval% hop w1672
+theorem a1673 : Chain 26768 w1673 := glue 26752 w1672 w1673 (by decide +kernel) a1672
+def w1674 : Nat := eval% hop w1673
+theorem a1674 : Chain 26784 w1674 := glue 26768 w1673 w1674 (by decide +kernel) a1673
+def w1675 : Nat := eval% hop w1674
+theorem a1675 : Chain 26800 w1675 := glue 26784 w1674 w1675 (by decide +kernel) a1674
+def w1676 : Nat := eval% hop w1675
+theorem a1676 : Chain 26816 w1676 := glue 26800 w1675 w1676 (by decide +kernel) a1675
+def w1677 : Nat := eval% hop w1676
+theorem a1677 : Chain 26832 w1677 := glue 26816 w1676 w1677 (by decide +kernel) a1676
+def w1678 : Nat := eval% hop w1677
+theorem a1678 : Chain 26848 w1678 := glue 26832 w1677 w1678 (by decide +kernel) a1677
+def w1679 : Nat := eval% hop w1678
+theorem a1679 : Chain 26864 w1679 := glue 26848 w1678 w1679 (by decide +kernel) a1678
+def w1680 : Nat := eval% hop w1679
+theorem a1680 : Chain 26880 w1680 := glue 26864 w1679 w1680 (by decide +kernel) a1679
+def w1681 : Nat := eval% hop w1680
+theorem a1681 : Chain 26896 w1681 := glue 26880 w1680 w1681 (by decide +kernel) a1680
+def w1682 : Nat := eval% hop w1681
+theorem a1682 : Chain 26912 w1682 := glue 26896 w1681 w1682 (by decide +kernel) a1681
+def w1683 : Nat := eval% hop w1682
+theorem a1683 : Chain 26928 w1683 := glue 26912 w1682 w1683 (by decide +kernel) a1682
+def w1684 : Nat := eval% hop w1683
+theorem a1684 : Chain 26944 w1684 := glue 26928 w1683 w1684 (by decide +kernel) a1683
+def w1685 : Nat := eval% hop w1684
+theorem a1685 : Chain 26960 w1685 := glue 26944 w1684 w1685 (by decide +kernel) a1684
+def w1686 : Nat := eval% hop w1685
+theorem a1686 : Chain 26976 w1686 := glue 26960 w1685 w1686 (by decide +kernel) a1685
+def w1687 : Nat := eval% hop w1686
+theorem a1687 : Chain 26992 w1687 := glue 26976 w1686 w1687 (by decide +kernel) a1686
+def w1688 : Nat := eval% hop w1687
+theorem a1688 : Chain 27008 w1688 := glue 26992 w1687 w1688 (by decide +kernel) a1687
+def w1689 : Nat := eval% hop w1688
+theorem a1689 : Chain 27024 w1689 := glue 27008 w1688 w1689 (by decide +kernel) a1688
+def w1690 : Nat := eval% hop w1689
+theorem a1690 : Chain 27040 w1690 := glue 27024 w1689 w1690 (by decide +kernel) a1689
+def w1691 : Nat := eval% hop w1690
+theorem a1691 : Chain 27056 w1691 := glue 27040 w1690 w1691 (by decide +kernel) a1690
+def w1692 : Nat := eval% hop w1691
+theorem a1692 : Chain 27072 w1692 := glue 27056 w1691 w1692 (by decide +kernel) a1691
+def w1693 : Nat := eval% hop w1692
+theorem a1693 : Chain 27088 w1693 := glue 27072 w1692 w1693 (by decide +kernel) a1692
+def w1694 : Nat := eval% hop w1693
+theorem a1694 : Chain 27104 w1694 := glue 27088 w1693 w1694 (by decide +kernel) a1693
+def w1695 : Nat := eval% hop w1694
+theorem a1695 : Chain 27120 w1695 := glue 27104 w1694 w1695 (by decide +kernel) a1694
+def w1696 : Nat := eval% hop w1695
+theorem a1696 : Chain 27136 w1696 := glue 27120 w1695 w1696 (by decide +kernel) a1695
+def w1697 : Nat := eval% hop w1696
+theorem a1697 : Chain 27152 w1697 := glue 27136 w1696 w1697 (by decide +kernel) a1696
+def w1698 : Nat := eval% hop w1697
+theorem a1698 : Chain 27168 w1698 := glue 27152 w1697 w1698 (by decide +kernel) a1697
+def w1699 : Nat := eval% hop w1698
+theorem a1699 : Chain 27184 w1699 := glue 27168 w1698 w1699 (by decide +kernel) a1698
+def w1700 : Nat := eval% hop w1699
+theorem a1700 : Chain 27200 w1700 := glue 27184 w1699 w1700 (by decide +kernel) a1699
+def w1701 : Nat := eval% hop w1700
+theorem a1701 : Chain 27216 w1701 := glue 27200 w1700 w1701 (by decide +kernel) a1700
+def w1702 : Nat := eval% hop w1701
+theorem a1702 : Chain 27232 w1702 := glue 27216 w1701 w1702 (by decide +kernel) a1701
+def w1703 : Nat := eval% hop w1702
+theorem a1703 : Chain 27248 w1703 := glue 27232 w1702 w1703 (by decide +kernel) a1702
+def w1704 : Nat := eval% hop w1703
+theorem a1704 : Chain 27264 w1704 := glue 27248 w1703 w1704 (by decide +kernel) a1703
+def w1705 : Nat := eval% hop w1704
+theorem a1705 : Chain 27280 w1705 := glue 27264 w1704 w1705 (by decide +kernel) a1704
+def w1706 : Nat := eval% hop w1705
+theorem a1706 : Chain 27296 w1706 := glue 27280 w1705 w1706 (by decide +kernel) a1705
+def w1707 : Nat := eval% hop w1706
+theorem a1707 : Chain 27312 w1707 := glue 27296 w1706 w1707 (by decide +kernel) a1706
+def w1708 : Nat := eval% hop w1707
+theorem a1708 : Chain 27328 w1708 := glue 27312 w1707 w1708 (by decide +kernel) a1707
+def w1709 : Nat := eval% hop w1708
+theorem a1709 : Chain 27344 w1709 := glue 27328 w1708 w1709 (by decide +kernel) a1708
+def w1710 : Nat := eval% hop w1709
+theorem a1710 : Chain 27360 w1710 := glue 27344 w1709 w1710 (by decide +kernel) a1709
+def w1711 : Nat := eval% hop w1710
+theorem a1711 : Chain 27376 w1711 := glue 27360 w1710 w1711 (by decide +kernel) a1710
+def w1712 : Nat := eval% hop w1711
+theorem a1712 : Chain 27392 w1712 := glue 27376 w1711 w1712 (by decide +kernel) a1711
+def w1713 : Nat := eval% hop w1712
+theorem a1713 : Chain 27408 w1713 := glue 27392 w1712 w1713 (by decide +kernel) a1712
+def w1714 : Nat := eval% hop w1713
+theorem a1714 : Chain 27424 w1714 := glue 27408 w1713 w1714 (by decide +kernel) a1713
+def w1715 : Nat := eval% hop w1714
+theorem a1715 : Chain 27440 w1715 := glue 27424 w1714 w1715 (by decide +kernel) a1714
+def w1716 : Nat := eval% hop w1715
+theorem a1716 : Chain 27456 w1716 := glue 27440 w1715 w1716 (by decide +kernel) a1715
+def w1717 : Nat := eval% hop w1716
+theorem a1717 : Chain 27472 w1717 := glue 27456 w1716 w1717 (by decide +kernel) a1716
+def w1718 : Nat := eval% hop w1717
+theorem a1718 : Chain 27488 w1718 := glue 27472 w1717 w1718 (by decide +kernel) a1717
+def w1719 : Nat := eval% hop w1718
+theorem a1719 : Chain 27504 w1719 := glue 27488 w1718 w1719 (by decide +kernel) a1718
+def w1720 : Nat := eval% hop w1719
+theorem a1720 : Chain 27520 w1720 := glue 27504 w1719 w1720 (by decide +kernel) a1719
+def w1721 : Nat := eval% hop w1720
+theorem a1721 : Chain 27536 w1721 := glue 27520 w1720 w1721 (by decide +kernel) a1720
+def w1722 : Nat := eval% hop w1721
+theorem a1722 : Chain 27552 w1722 := glue 27536 w1721 w1722 (by decide +kernel) a1721
+def w1723 : Nat := eval% hop w1722
+theorem a1723 : Chain 27568 w1723 := glue 27552 w1722 w1723 (by decide +kernel) a1722
+def w1724 : Nat := eval% hop w1723
+theorem a1724 : Chain 27584 w1724 := glue 27568 w1723 w1724 (by decide +kernel) a1723
+def w1725 : Nat := eval% hop w1724
+theorem a1725 : Chain 27600 w1725 := glue 27584 w1724 w1725 (by decide +kernel) a1724
+def w1726 : Nat := eval% hop w1725
+theorem a1726 : Chain 27616 w1726 := glue 27600 w1725 w1726 (by decide +kernel) a1725
+def w1727 : Nat := eval% hop w1726
+theorem a1727 : Chain 27632 w1727 := glue 27616 w1726 w1727 (by decide +kernel) a1726
+def w1728 : Nat := eval% hop w1727
+theorem a1728 : Chain 27648 w1728 := glue 27632 w1727 w1728 (by decide +kernel) a1727
+def w1729 : Nat := eval% hop w1728
+theorem a1729 : Chain 27664 w1729 := glue 27648 w1728 w1729 (by decide +kernel) a1728
+def w1730 : Nat := eval% hop w1729
+theorem a1730 : Chain 27680 w1730 := glue 27664 w1729 w1730 (by decide +kernel) a1729
+def w1731 : Nat := eval% hop w1730
+theorem a1731 : Chain 27696 w1731 := glue 27680 w1730 w1731 (by decide +kernel) a1730
+def w1732 : Nat := eval% hop w1731
+theorem a1732 : Chain 27712 w1732 := glue 27696 w1731 w1732 (by decide +kernel) a1731
+def w1733 : Nat := eval% hop w1732
+theorem a1733 : Chain 27728 w1733 := glue 27712 w1732 w1733 (by decide +kernel) a1732
+def w1734 : Nat := eval% hop w1733
+theorem a1734 : Chain 27744 w1734 := glue 27728 w1733 w1734 (by decide +kernel) a1733
+def w1735 : Nat := eval% hop w1734
+theorem a1735 : Chain 27760 w1735 := glue 27744 w1734 w1735 (by decide +kernel) a1734
+def w1736 : Nat := eval% hop w1735
+theorem a1736 : Chain 27776 w1736 := glue 27760 w1735 w1736 (by decide +kernel) a1735
+def w1737 : Nat := eval% hop w1736
+theorem a1737 : Chain 27792 w1737 := glue 27776 w1736 w1737 (by decide +kernel) a1736
+def w1738 : Nat := eval% hop w1737
+theorem a1738 : Chain 27808 w1738 := glue 27792 w1737 w1738 (by decide +kernel) a1737
+def w1739 : Nat := eval% hop w1738
+theorem a1739 : Chain 27824 w1739 := glue 27808 w1738 w1739 (by decide +kernel) a1738
+def w1740 : Nat := eval% hop w1739
+theorem a1740 : Chain 27840 w1740 := glue 27824 w1739 w1740 (by decide +kernel) a1739
+def w1741 : Nat := eval% hop w1740
+theorem a1741 : Chain 27856 w1741 := glue 27840 w1740 w1741 (by decide +kernel) a1740
+def w1742 : Nat := eval% hop w1741
+theorem a1742 : Chain 27872 w1742 := glue 27856 w1741 w1742 (by decide +kernel) a1741
+def w1743 : Nat := eval% hop w1742
+theorem a1743 : Chain 27888 w1743 := glue 27872 w1742 w1743 (by decide +kernel) a1742
+def w1744 : Nat := eval% hop w1743
+theorem a1744 : Chain 27904 w1744 := glue 27888 w1743 w1744 (by decide +kernel) a1743
+def w1745 : Nat := eval% hop w1744
+theorem a1745 : Chain 27920 w1745 := glue 27904 w1744 w1745 (by decide +kernel) a1744
+def w1746 : Nat := eval% hop w1745
+theorem a1746 : Chain 27936 w1746 := glue 27920 w1745 w1746 (by decide +kernel) a1745
+def w1747 : Nat := eval% hop w1746
+theorem a1747 : Chain 27952 w1747 := glue 27936 w1746 w1747 (by decide +kernel) a1746
+def w1748 : Nat := eval% hop w1747
+theorem a1748 : Chain 27968 w1748 := glue 27952 w1747 w1748 (by decide +kernel) a1747
+def w1749 : Nat := eval% hop w1748
+theorem a1749 : Chain 27984 w1749 := glue 27968 w1748 w1749 (by decide +kernel) a1748
+def w1750 : Nat := eval% hop w1749
+theorem a1750 : Chain 28000 w1750 := glue 27984 w1749 w1750 (by decide +kernel) a1749
+def w1751 : Nat := eval% hop w1750
+theorem a1751 : Chain 28016 w1751 := glue 28000 w1750 w1751 (by decide +kernel) a1750
+def w1752 : Nat := eval% hop w1751
+theorem a1752 : Chain 28032 w1752 := glue 28016 w1751 w1752 (by decide +kernel) a1751
+def w1753 : Nat := eval% hop w1752
+theorem a1753 : Chain 28048 w1753 := glue 28032 w1752 w1753 (by decide +kernel) a1752
+def w1754 : Nat := eval% hop w1753
+theorem a1754 : Chain 28064 w1754 := glue 28048 w1753 w1754 (by decide +kernel) a1753
+def w1755 : Nat := eval% hop w1754
+theorem a1755 : Chain 28080 w1755 := glue 28064 w1754 w1755 (by decide +kernel) a1754
+def w1756 : Nat := eval% hop w1755
+theorem a1756 : Chain 28096 w1756 := glue 28080 w1755 w1756 (by decide +kernel) a1755
+def w1757 : Nat := eval% hop w1756
+theorem a1757 : Chain 28112 w1757 := glue 28096 w1756 w1757 (by decide +kernel) a1756
+def w1758 : Nat := eval% hop w1757
+theorem a1758 : Chain 28128 w1758 := glue 28112 w1757 w1758 (by decide +kernel) a1757
+def w1759 : Nat := eval% hop w1758
+theorem a1759 : Chain 28144 w1759 := glue 28128 w1758 w1759 (by decide +kernel) a1758
+def w1760 : Nat := eval% hop w1759
+theorem a1760 : Chain 28160 w1760 := glue 28144 w1759 w1760 (by decide +kernel) a1759
+def w1761 : Nat := eval% hop w1760
+theorem a1761 : Chain 28176 w1761 := glue 28160 w1760 w1761 (by decide +kernel) a1760
+def w1762 : Nat := eval% hop w1761
+theorem a1762 : Chain 28192 w1762 := glue 28176 w1761 w1762 (by decide +kernel) a1761
+def w1763 : Nat := eval% hop w1762
+theorem a1763 : Chain 28208 w1763 := glue 28192 w1762 w1763 (by decide +kernel) a1762
+def w1764 : Nat := eval% hop w1763
+theorem a1764 : Chain 28224 w1764 := glue 28208 w1763 w1764 (by decide +kernel) a1763
+def w1765 : Nat := eval% hop w1764
+theorem a1765 : Chain 28240 w1765 := glue 28224 w1764 w1765 (by decide +kernel) a1764
+def w1766 : Nat := eval% hop w1765
+theorem a1766 : Chain 28256 w1766 := glue 28240 w1765 w1766 (by decide +kernel) a1765
+def w1767 : Nat := eval% hop w1766
+theorem a1767 : Chain 28272 w1767 := glue 28256 w1766 w1767 (by decide +kernel) a1766
+def w1768 : Nat := eval% hop w1767
+theorem a1768 : Chain 28288 w1768 := glue 28272 w1767 w1768 (by decide +kernel) a1767
+def w1769 : Nat := eval% hop w1768
+theorem a1769 : Chain 28304 w1769 := glue 28288 w1768 w1769 (by decide +kernel) a1768
+def w1770 : Nat := eval% hop w1769
+theorem a1770 : Chain 28320 w1770 := glue 28304 w1769 w1770 (by decide +kernel) a1769
+def w1771 : Nat := eval% hop w1770
+theorem a1771 : Chain 28336 w1771 := glue 28320 w1770 w1771 (by decide +kernel) a1770
+def w1772 : Nat := eval% hop w1771
+theorem a1772 : Chain 28352 w1772 := glue 28336 w1771 w1772 (by decide +kernel) a1771
+def w1773 : Nat := eval% hop w1772
+theorem a1773 : Chain 28368 w1773 := glue 28352 w1772 w1773 (by decide +kernel) a1772
+def w1774 : Nat := eval% hop w1773
+theorem a1774 : Chain 28384 w1774 := glue 28368 w1773 w1774 (by decide +kernel) a1773
+def w1775 : Nat := eval% hop w1774
+theorem a1775 : Chain 28400 w1775 := glue 28384 w1774 w1775 (by decide +kernel) a1774
+def w1776 : Nat := eval% hop w1775
+theorem a1776 : Chain 28416 w1776 := glue 28400 w1775 w1776 (by decide +kernel) a1775
+def w1777 : Nat := eval% hop w1776
+theorem a1777 : Chain 28432 w1777 := glue 28416 w1776 w1777 (by decide +kernel) a1776
+def w1778 : Nat := eval% hop w1777
+theorem a1778 : Chain 28448 w1778 := glue 28432 w1777 w1778 (by decide +kernel) a1777
+def w1779 : Nat := eval% hop w1778
+theorem a1779 : Chain 28464 w1779 := glue 28448 w1778 w1779 (by decide +kernel) a1778
+def w1780 : Nat := eval% hop w1779
+theorem a1780 : Chain 28480 w1780 := glue 28464 w1779 w1780 (by decide +kernel) a1779
+def w1781 : Nat := eval% hop w1780
+theorem a1781 : Chain 28496 w1781 := glue 28480 w1780 w1781 (by decide +kernel) a1780
+def w1782 : Nat := eval% hop w1781
+theorem a1782 : Chain 28512 w1782 := glue 28496 w1781 w1782 (by decide +kernel) a1781
+def w1783 : Nat := eval% hop w1782
+theorem a1783 : Chain 28528 w1783 := glue 28512 w1782 w1783 (by decide +kernel) a1782
+def w1784 : Nat := eval% hop w1783
+theorem a1784 : Chain 28544 w1784 := glue 28528 w1783 w1784 (by decide +kernel) a1783
+def w1785 : Nat := eval% hop w1784
+theorem a1785 : Chain 28560 w1785 := glue 28544 w1784 w1785 (by decide +kernel) a1784
+def w1786 : Nat := eval% hop w1785
+theorem a1786 : Chain 28576 w1786 := glue 28560 w1785 w1786 (by decide +kernel) a1785
+def w1787 : Nat := eval% hop w1786
+theorem a1787 : Chain 28592 w1787 := glue 28576 w1786 w1787 (by decide +kernel) a1786
+def w1788 : Nat := eval% hop w1787
+theorem a1788 : Chain 28608 w1788 := glue 28592 w1787 w1788 (by decide +kernel) a1787
+def w1789 : Nat := eval% hop w1788
+theorem a1789 : Chain 28624 w1789 := glue 28608 w1788 w1789 (by decide +kernel) a1788
+def w1790 : Nat := eval% hop w1789
+theorem a1790 : Chain 28640 w1790 := glue 28624 w1789 w1790 (by decide +kernel) a1789
+def w1791 : Nat := eval% hop w1790
+theorem a1791 : Chain 28656 w1791 := glue 28640 w1790 w1791 (by decide +kernel) a1790
+def w1792 : Nat := eval% hop w1791
+theorem a1792 : Chain 28672 w1792 := glue 28656 w1791 w1792 (by decide +kernel) a1791
+def w1793 : Nat := eval% hop w1792
+theorem a1793 : Chain 28688 w1793 := glue 28672 w1792 w1793 (by decide +kernel) a1792
+def w1794 : Nat := eval% hop w1793
+theorem a1794 : Chain 28704 w1794 := glue 28688 w1793 w1794 (by decide +kernel) a1793
+def w1795 : Nat := eval% hop w1794
+theorem a1795 : Chain 28720 w1795 := glue 28704 w1794 w1795 (by decide +kernel) a1794
+def w1796 : Nat := eval% hop w1795
+theorem a1796 : Chain 28736 w1796 := glue 28720 w1795 w1796 (by decide +kernel) a1795
+def w1797 : Nat := eval% hop w1796
+theorem a1797 : Chain 28752 w1797 := glue 28736 w1796 w1797 (by decide +kernel) a1796
+def w1798 : Nat := eval% hop w1797
+theorem a1798 : Chain 28768 w1798 := glue 28752 w1797 w1798 (by decide +kernel) a1797
+def w1799 : Nat := eval% hop w1798
+theorem a1799 : Chain 28784 w1799 := glue 28768 w1798 w1799 (by decide +kernel) a1798
+def w1800 : Nat := eval% hop w1799
+theorem a1800 : Chain 28800 w1800 := glue 28784 w1799 w1800 (by decide +kernel) a1799
+def w1801 : Nat := eval% hop w1800
+theorem a1801 : Chain 28816 w1801 := glue 28800 w1800 w1801 (by decide +kernel) a1800
+def w1802 : Nat := eval% hop w1801
+theorem a1802 : Chain 28832 w1802 := glue 28816 w1801 w1802 (by decide +kernel) a1801
+def w1803 : Nat := eval% hop w1802
+theorem a1803 : Chain 28848 w1803 := glue 28832 w1802 w1803 (by decide +kernel) a1802
+def w1804 : Nat := eval% hop w1803
+theorem a1804 : Chain 28864 w1804 := glue 28848 w1803 w1804 (by decide +kernel) a1803
+def w1805 : Nat := eval% hop w1804
+theorem a1805 : Chain 28880 w1805 := glue 28864 w1804 w1805 (by decide +kernel) a1804
+def w1806 : Nat := eval% hop w1805
+theorem a1806 : Chain 28896 w1806 := glue 28880 w1805 w1806 (by decide +kernel) a1805
+def w1807 : Nat := eval% hop w1806
+theorem a1807 : Chain 28912 w1807 := glue 28896 w1806 w1807 (by decide +kernel) a1806
+def w1808 : Nat := eval% hop w1807
+theorem a1808 : Chain 28928 w1808 := glue 28912 w1807 w1808 (by decide +kernel) a1807
+def w1809 : Nat := eval% hop w1808
+theorem a1809 : Chain 28944 w1809 := glue 28928 w1808 w1809 (by decide +kernel) a1808
+def w1810 : Nat := eval% hop w1809
+theorem a1810 : Chain 28960 w1810 := glue 28944 w1809 w1810 (by decide +kernel) a1809
+def w1811 : Nat := eval% hop w1810
+theorem a1811 : Chain 28976 w1811 := glue 28960 w1810 w1811 (by decide +kernel) a1810
+def w1812 : Nat := eval% hop w1811
+theorem a1812 : Chain 28992 w1812 := glue 28976 w1811 w1812 (by decide +kernel) a1811
+def w1813 : Nat := eval% hop w1812
+theorem a1813 : Chain 29008 w1813 := glue 28992 w1812 w1813 (by decide +kernel) a1812
+def w1814 : Nat := eval% hop w1813
+theorem a1814 : Chain 29024 w1814 := glue 29008 w1813 w1814 (by decide +kernel) a1813
+def w1815 : Nat := eval% hop w1814
+theorem a1815 : Chain 29040 w1815 := glue 29024 w1814 w1815 (by decide +kernel) a1814
+def w1816 : Nat := eval% hop w1815
+theorem a1816 : Chain 29056 w1816 := glue 29040 w1815 w1816 (by decide +kernel) a1815
+def w1817 : Nat := eval% hop w1816
+theorem a1817 : Chain 29072 w1817 := glue 29056 w1816 w1817 (by decide +kernel) a1816
+def w1818 : Nat := eval% hop w1817
+theorem a1818 : Chain 29088 w1818 := glue 29072 w1817 w1818 (by decide +kernel) a1817
+def w1819 : Nat := eval% hop w1818
+theorem a1819 : Chain 29104 w1819 := glue 29088 w1818 w1819 (by decide +kernel) a1818
+def w1820 : Nat := eval% hop w1819
+theorem a1820 : Chain 29120 w1820 := glue 29104 w1819 w1820 (by decide +kernel) a1819
+def w1821 : Nat := eval% hop w1820
+theorem a1821 : Chain 29136 w1821 := glue 29120 w1820 w1821 (by decide +kernel) a1820
+def w1822 : Nat := eval% hop w1821
+theorem a1822 : Chain 29152 w1822 := glue 29136 w1821 w1822 (by decide +kernel) a1821
+def w1823 : Nat := eval% hop w1822
+theorem a1823 : Chain 29168 w1823 := glue 29152 w1822 w1823 (by decide +kernel) a1822
+def w1824 : Nat := eval% hop w1823
+theorem a1824 : Chain 29184 w1824 := glue 29168 w1823 w1824 (by decide +kernel) a1823
+def w1825 : Nat := eval% hop w1824
+theorem a1825 : Chain 29200 w1825 := glue 29184 w1824 w1825 (by decide +kernel) a1824
+def w1826 : Nat := eval% hop w1825
+theorem a1826 : Chain 29216 w1826 := glue 29200 w1825 w1826 (by decide +kernel) a1825
+def w1827 : Nat := eval% hop w1826
+theorem a1827 : Chain 29232 w1827 := glue 29216 w1826 w1827 (by decide +kernel) a1826
+def w1828 : Nat := eval% hop w1827
+theorem a1828 : Chain 29248 w1828 := glue 29232 w1827 w1828 (by decide +kernel) a1827
+def w1829 : Nat := eval% hop w1828
+theorem a1829 : Chain 29264 w1829 := glue 29248 w1828 w1829 (by decide +kernel) a1828
+def w1830 : Nat := eval% hop w1829
+theorem a1830 : Chain 29280 w1830 := glue 29264 w1829 w1830 (by decide +kernel) a1829
+def w1831 : Nat := eval% hop w1830
+theorem a1831 : Chain 29296 w1831 := glue 29280 w1830 w1831 (by decide +kernel) a1830
+def w1832 : Nat := eval% hop w1831
+theorem a1832 : Chain 29312 w1832 := glue 29296 w1831 w1832 (by decide +kernel) a1831
+def w1833 : Nat := eval% hop w1832
+theorem a1833 : Chain 29328 w1833 := glue 29312 w1832 w1833 (by decide +kernel) a1832
+def w1834 : Nat := eval% hop w1833
+theorem a1834 : Chain 29344 w1834 := glue 29328 w1833 w1834 (by decide +kernel) a1833
+def w1835 : Nat := eval% hop w1834
+theorem a1835 : Chain 29360 w1835 := glue 29344 w1834 w1835 (by decide +kernel) a1834
+def w1836 : Nat := eval% hop w1835
+theorem a1836 : Chain 29376 w1836 := glue 29360 w1835 w1836 (by decide +kernel) a1835
+def w1837 : Nat := eval% hop w1836
+theorem a1837 : Chain 29392 w1837 := glue 29376 w1836 w1837 (by decide +kernel) a1836
+def w1838 : Nat := eval% hop w1837
+theorem a1838 : Chain 29408 w1838 := glue 29392 w1837 w1838 (by decide +kernel) a1837
+def w1839 : Nat := eval% hop w1838
+theorem a1839 : Chain 29424 w1839 := glue 29408 w1838 w1839 (by decide +kernel) a1838
+def w1840 : Nat := eval% hop w1839
+theorem a1840 : Chain 29440 w1840 := glue 29424 w1839 w1840 (by decide +kernel) a1839
+def w1841 : Nat := eval% hop w1840
+theorem a1841 : Chain 29456 w1841 := glue 29440 w1840 w1841 (by decide +kernel) a1840
+def w1842 : Nat := eval% hop w1841
+theorem a1842 : Chain 29472 w1842 := glue 29456 w1841 w1842 (by decide +kernel) a1841
+def w1843 : Nat := eval% hop w1842
+theorem a1843 : Chain 29488 w1843 := glue 29472 w1842 w1843 (by decide +kernel) a1842
+def w1844 : Nat := eval% hop w1843
+theorem a1844 : Chain 29504 w1844 := glue 29488 w1843 w1844 (by decide +kernel) a1843
+def w1845 : Nat := eval% hop w1844
+theorem a1845 : Chain 29520 w1845 := glue 29504 w1844 w1845 (by decide +kernel) a1844
+def w1846 : Nat := eval% hop w1845
+theorem a1846 : Chain 29536 w1846 := glue 29520 w1845 w1846 (by decide +kernel) a1845
+def w1847 : Nat := eval% hop w1846
+theorem a1847 : Chain 29552 w1847 := glue 29536 w1846 w1847 (by decide +kernel) a1846
+def w1848 : Nat := eval% hop w1847
+theorem a1848 : Chain 29568 w1848 := glue 29552 w1847 w1848 (by decide +kernel) a1847
+def w1849 : Nat := eval% hop w1848
+theorem a1849 : Chain 29584 w1849 := glue 29568 w1848 w1849 (by decide +kernel) a1848
+def w1850 : Nat := eval% hop w1849
+theorem a1850 : Chain 29600 w1850 := glue 29584 w1849 w1850 (by decide +kernel) a1849
+def w1851 : Nat := eval% hop w1850
+theorem a1851 : Chain 29616 w1851 := glue 29600 w1850 w1851 (by decide +kernel) a1850
+def w1852 : Nat := eval% hop w1851
+theorem a1852 : Chain 29632 w1852 := glue 29616 w1851 w1852 (by decide +kernel) a1851
+def w1853 : Nat := eval% hop w1852
+theorem a1853 : Chain 29648 w1853 := glue 29632 w1852 w1853 (by decide +kernel) a1852
+def w1854 : Nat := eval% hop w1853
+theorem a1854 : Chain 29664 w1854 := glue 29648 w1853 w1854 (by decide +kernel) a1853
+def w1855 : Nat := eval% hop w1854
+theorem a1855 : Chain 29680 w1855 := glue 29664 w1854 w1855 (by decide +kernel) a1854
+def w1856 : Nat := eval% hop w1855
+theorem a1856 : Chain 29696 w1856 := glue 29680 w1855 w1856 (by decide +kernel) a1855
+def w1857 : Nat := eval% hop w1856
+theorem a1857 : Chain 29712 w1857 := glue 29696 w1856 w1857 (by decide +kernel) a1856
+def w1858 : Nat := eval% hop w1857
+theorem a1858 : Chain 29728 w1858 := glue 29712 w1857 w1858 (by decide +kernel) a1857
+def w1859 : Nat := eval% hop w1858
+theorem a1859 : Chain 29744 w1859 := glue 29728 w1858 w1859 (by decide +kernel) a1858
+def w1860 : Nat := eval% hop w1859
+theorem a1860 : Chain 29760 w1860 := glue 29744 w1859 w1860 (by decide +kernel) a1859
+def w1861 : Nat := eval% hop w1860
+theorem a1861 : Chain 29776 w1861 := glue 29760 w1860 w1861 (by decide +kernel) a1860
+def w1862 : Nat := eval% hop w1861
+theorem a1862 : Chain 29792 w1862 := glue 29776 w1861 w1862 (by decide +kernel) a1861
+def w1863 : Nat := eval% hop w1862
+theorem a1863 : Chain 29808 w1863 := glue 29792 w1862 w1863 (by decide +kernel) a1862
+def w1864 : Nat := eval% hop w1863
+theorem a1864 : Chain 29824 w1864 := glue 29808 w1863 w1864 (by decide +kernel) a1863
+def w1865 : Nat := eval% hop w1864
+theorem a1865 : Chain 29840 w1865 := glue 29824 w1864 w1865 (by decide +kernel) a1864
+def w1866 : Nat := eval% hop w1865
+theorem a1866 : Chain 29856 w1866 := glue 29840 w1865 w1866 (by decide +kernel) a1865
+def w1867 : Nat := eval% hop w1866
+theorem a1867 : Chain 29872 w1867 := glue 29856 w1866 w1867 (by decide +kernel) a1866
+def w1868 : Nat := eval% hop w1867
+theorem a1868 : Chain 29888 w1868 := glue 29872 w1867 w1868 (by decide +kernel) a1867
+def w1869 : Nat := eval% hop w1868
+theorem a1869 : Chain 29904 w1869 := glue 29888 w1868 w1869 (by decide +kernel) a1868
+def w1870 : Nat := eval% hop w1869
+theorem a1870 : Chain 29920 w1870 := glue 29904 w1869 w1870 (by decide +kernel) a1869
+def w1871 : Nat := eval% hop w1870
+theorem a1871 : Chain 29936 w1871 := glue 29920 w1870 w1871 (by decide +kernel) a1870
+def w1872 : Nat := eval% hop w1871
+theorem a1872 : Chain 29952 w1872 := glue 29936 w1871 w1872 (by decide +kernel) a1871
+def w1873 : Nat := eval% hop w1872
+theorem a1873 : Chain 29968 w1873 := glue 29952 w1872 w1873 (by decide +kernel) a1872
+def w1874 : Nat := eval% hop w1873
+theorem a1874 : Chain 29984 w1874 := glue 29968 w1873 w1874 (by decide +kernel) a1873
+def w1875 : Nat := eval% hop w1874
+theorem a1875 : Chain 30000 w1875 := glue 29984 w1874 w1875 (by decide +kernel) a1874
+def w1876 : Nat := eval% hop w1875
+theorem a1876 : Chain 30016 w1876 := glue 30000 w1875 w1876 (by decide +kernel) a1875
+def w1877 : Nat := eval% hop w1876
+theorem a1877 : Chain 30032 w1877 := glue 30016 w1876 w1877 (by decide +kernel) a1876
+def w1878 : Nat := eval% hop w1877
+theorem a1878 : Chain 30048 w1878 := glue 30032 w1877 w1878 (by decide +kernel) a1877
+def w1879 : Nat := eval% hop w1878
+theorem a1879 : Chain 30064 w1879 := glue 30048 w1878 w1879 (by decide +kernel) a1878
+def w1880 : Nat := eval% hop w1879
+theorem a1880 : Chain 30080 w1880 := glue 30064 w1879 w1880 (by decide +kernel) a1879
+def w1881 : Nat := eval% hop w1880
+theorem a1881 : Chain 30096 w1881 := glue 30080 w1880 w1881 (by decide +kernel) a1880
+def w1882 : Nat := eval% hop w1881
+theorem a1882 : Chain 30112 w1882 := glue 30096 w1881 w1882 (by decide +kernel) a1881
+def w1883 : Nat := eval% hop w1882
+theorem a1883 : Chain 30128 w1883 := glue 30112 w1882 w1883 (by decide +kernel) a1882
+def w1884 : Nat := eval% hop w1883
+theorem a1884 : Chain 30144 w1884 := glue 30128 w1883 w1884 (by decide +kernel) a1883
+def w1885 : Nat := eval% hop w1884
+theorem a1885 : Chain 30160 w1885 := glue 30144 w1884 w1885 (by decide +kernel) a1884
+def w1886 : Nat := eval% hop w1885
+theorem a1886 : Chain 30176 w1886 := glue 30160 w1885 w1886 (by decide +kernel) a1885
+def w1887 : Nat := eval% hop w1886
+theorem a1887 : Chain 30192 w1887 := glue 30176 w1886 w1887 (by decide +kernel) a1886
+def w1888 : Nat := eval% hop w1887
+theorem a1888 : Chain 30208 w1888 := glue 30192 w1887 w1888 (by decide +kernel) a1887
+def w1889 : Nat := eval% hop w1888
+theorem a1889 : Chain 30224 w1889 := glue 30208 w1888 w1889 (by decide +kernel) a1888
+def w1890 : Nat := eval% hop w1889
+theorem a1890 : Chain 30240 w1890 := glue 30224 w1889 w1890 (by decide +kernel) a1889
+def w1891 : Nat := eval% hop w1890
+theorem a1891 : Chain 30256 w1891 := glue 30240 w1890 w1891 (by decide +kernel) a1890
+def w1892 : Nat := eval% hop w1891
+theorem a1892 : Chain 30272 w1892 := glue 30256 w1891 w1892 (by decide +kernel) a1891
+def w1893 : Nat := eval% hop w1892
+theorem a1893 : Chain 30288 w1893 := glue 30272 w1892 w1893 (by decide +kernel) a1892
+def w1894 : Nat := eval% hop w1893
+theorem a1894 : Chain 30304 w1894 := glue 30288 w1893 w1894 (by decide +kernel) a1893
+def w1895 : Nat := eval% hop w1894
+theorem a1895 : Chain 30320 w1895 := glue 30304 w1894 w1895 (by decide +kernel) a1894
+def w1896 : Nat := eval% hop w1895
+theorem a1896 : Chain 30336 w1896 := glue 30320 w1895 w1896 (by decide +kernel) a1895
+def w1897 : Nat := eval% hop w1896
+theorem a1897 : Chain 30352 w1897 := glue 30336 w1896 w1897 (by decide +kernel) a1896
+def w1898 : Nat := eval% hop w1897
+theorem a1898 : Chain 30368 w1898 := glue 30352 w1897 w1898 (by decide +kernel) a1897
+def w1899 : Nat := eval% hop w1898
+theorem a1899 : Chain 30384 w1899 := glue 30368 w1898 w1899 (by decide +kernel) a1898
+def w1900 : Nat := eval% hop w1899
+theorem a1900 : Chain 30400 w1900 := glue 30384 w1899 w1900 (by decide +kernel) a1899
+def w1901 : Nat := eval% hop w1900
+theorem a1901 : Chain 30416 w1901 := glue 30400 w1900 w1901 (by decide +kernel) a1900
+def w1902 : Nat := eval% hop w1901
+theorem a1902 : Chain 30432 w1902 := glue 30416 w1901 w1902 (by decide +kernel) a1901
+def w1903 : Nat := eval% hop w1902
+theorem a1903 : Chain 30448 w1903 := glue 30432 w1902 w1903 (by decide +kernel) a1902
+def w1904 : Nat := eval% hop w1903
+theorem a1904 : Chain 30464 w1904 := glue 30448 w1903 w1904 (by decide +kernel) a1903
+def w1905 : Nat := eval% hop w1904
+theorem a1905 : Chain 30480 w1905 := glue 30464 w1904 w1905 (by decide +kernel) a1904
+def w1906 : Nat := eval% hop w1905
+theorem a1906 : Chain 30496 w1906 := glue 30480 w1905 w1906 (by decide +kernel) a1905
+def w1907 : Nat := eval% hop w1906
+theorem a1907 : Chain 30512 w1907 := glue 30496 w1906 w1907 (by decide +kernel) a1906
+def w1908 : Nat := eval% hop w1907
+theorem a1908 : Chain 30528 w1908 := glue 30512 w1907 w1908 (by decide +kernel) a1907
+def w1909 : Nat := eval% hop w1908
+theorem a1909 : Chain 30544 w1909 := glue 30528 w1908 w1909 (by decide +kernel) a1908
+def w1910 : Nat := eval% hop w1909
+theorem a1910 : Chain 30560 w1910 := glue 30544 w1909 w1910 (by decide +kernel) a1909
+def w1911 : Nat := eval% hop w1910
+theorem a1911 : Chain 30576 w1911 := glue 30560 w1910 w1911 (by decide +kernel) a1910
+def w1912 : Nat := eval% hop w1911
+theorem a1912 : Chain 30592 w1912 := glue 30576 w1911 w1912 (by decide +kernel) a1911
+def w1913 : Nat := eval% hop w1912
+theorem a1913 : Chain 30608 w1913 := glue 30592 w1912 w1913 (by decide +kernel) a1912
+def w1914 : Nat := eval% hop w1913
+theorem a1914 : Chain 30624 w1914 := glue 30608 w1913 w1914 (by decide +kernel) a1913
+def w1915 : Nat := eval% hop w1914
+theorem a1915 : Chain 30640 w1915 := glue 30624 w1914 w1915 (by decide +kernel) a1914
+def w1916 : Nat := eval% hop w1915
+theorem a1916 : Chain 30656 w1916 := glue 30640 w1915 w1916 (by decide +kernel) a1915
+def w1917 : Nat := eval% hop w1916
+theorem a1917 : Chain 30672 w1917 := glue 30656 w1916 w1917 (by decide +kernel) a1916
+def w1918 : Nat := eval% hop w1917
+theorem a1918 : Chain 30688 w1918 := glue 30672 w1917 w1918 (by decide +kernel) a1917
+def w1919 : Nat := eval% hop w1918
+theorem a1919 : Chain 30704 w1919 := glue 30688 w1918 w1919 (by decide +kernel) a1918
+def w1920 : Nat := eval% hop w1919
+theorem a1920 : Chain 30720 w1920 := glue 30704 w1919 w1920 (by decide +kernel) a1919
+def w1921 : Nat := eval% hop w1920
+theorem a1921 : Chain 30736 w1921 := glue 30720 w1920 w1921 (by decide +kernel) a1920
+def w1922 : Nat := eval% hop w1921
+theorem a1922 : Chain 30752 w1922 := glue 30736 w1921 w1922 (by decide +kernel) a1921
+def w1923 : Nat := eval% hop w1922
+theorem a1923 : Chain 30768 w1923 := glue 30752 w1922 w1923 (by decide +kernel) a1922
+def w1924 : Nat := eval% hop w1923
+theorem a1924 : Chain 30784 w1924 := glue 30768 w1923 w1924 (by decide +kernel) a1923
+def w1925 : Nat := eval% hop w1924
+theorem a1925 : Chain 30800 w1925 := glue 30784 w1924 w1925 (by decide +kernel) a1924
+def w1926 : Nat := eval% hop w1925
+theorem a1926 : Chain 30816 w1926 := glue 30800 w1925 w1926 (by decide +kernel) a1925
+def w1927 : Nat := eval% hop w1926
+theorem a1927 : Chain 30832 w1927 := glue 30816 w1926 w1927 (by decide +kernel) a1926
+def w1928 : Nat := eval% hop w1927
+theorem a1928 : Chain 30848 w1928 := glue 30832 w1927 w1928 (by decide +kernel) a1927
+def w1929 : Nat := eval% hop w1928
+theorem a1929 : Chain 30864 w1929 := glue 30848 w1928 w1929 (by decide +kernel) a1928
+def w1930 : Nat := eval% hop w1929
+theorem a1930 : Chain 30880 w1930 := glue 30864 w1929 w1930 (by decide +kernel) a1929
+def w1931 : Nat := eval% hop w1930
+theorem a1931 : Chain 30896 w1931 := glue 30880 w1930 w1931 (by decide +kernel) a1930
+def w1932 : Nat := eval% hop w1931
+theorem a1932 : Chain 30912 w1932 := glue 30896 w1931 w1932 (by decide +kernel) a1931
+def w1933 : Nat := eval% hop w1932
+theorem a1933 : Chain 30928 w1933 := glue 30912 w1932 w1933 (by decide +kernel) a1932
+def w1934 : Nat := eval% hop w1933
+theorem a1934 : Chain 30944 w1934 := glue 30928 w1933 w1934 (by decide +kernel) a1933
+def w1935 : Nat := eval% hop w1934
+theorem a1935 : Chain 30960 w1935 := glue 30944 w1934 w1935 (by decide +kernel) a1934
+def w1936 : Nat := eval% hop w1935
+theorem a1936 : Chain 30976 w1936 := glue 30960 w1935 w1936 (by decide +kernel) a1935
+def w1937 : Nat := eval% hop w1936
+theorem a1937 : Chain 30992 w1937 := glue 30976 w1936 w1937 (by decide +kernel) a1936
+def w1938 : Nat := eval% hop w1937
+theorem a1938 : Chain 31008 w1938 := glue 30992 w1937 w1938 (by decide +kernel) a1937
+def w1939 : Nat := eval% hop w1938
+theorem a1939 : Chain 31024 w1939 := glue 31008 w1938 w1939 (by decide +kernel) a1938
+def w1940 : Nat := eval% hop w1939
+theorem a1940 : Chain 31040 w1940 := glue 31024 w1939 w1940 (by decide +kernel) a1939
+def w1941 : Nat := eval% hop w1940
+theorem a1941 : Chain 31056 w1941 := glue 31040 w1940 w1941 (by decide +kernel) a1940
+def w1942 : Nat := eval% hop w1941
+theorem a1942 : Chain 31072 w1942 := glue 31056 w1941 w1942 (by decide +kernel) a1941
+def w1943 : Nat := eval% hop w1942
+theorem a1943 : Chain 31088 w1943 := glue 31072 w1942 w1943 (by decide +kernel) a1942
+def w1944 : Nat := eval% hop w1943
+theorem a1944 : Chain 31104 w1944 := glue 31088 w1943 w1944 (by decide +kernel) a1943
+def w1945 : Nat := eval% hop w1944
+theorem a1945 : Chain 31120 w1945 := glue 31104 w1944 w1945 (by decide +kernel) a1944
+def w1946 : Nat := eval% hop w1945
+theorem a1946 : Chain 31136 w1946 := glue 31120 w1945 w1946 (by decide +kernel) a1945
+def w1947 : Nat := eval% hop w1946
+theorem a1947 : Chain 31152 w1947 := glue 31136 w1946 w1947 (by decide +kernel) a1946
+def w1948 : Nat := eval% hop w1947
+theorem a1948 : Chain 31168 w1948 := glue 31152 w1947 w1948 (by decide +kernel) a1947
+def w1949 : Nat := eval% hop w1948
+theorem a1949 : Chain 31184 w1949 := glue 31168 w1948 w1949 (by decide +kernel) a1948
+def w1950 : Nat := eval% hop w1949
+theorem a1950 : Chain 31200 w1950 := glue 31184 w1949 w1950 (by decide +kernel) a1949
+def w1951 : Nat := eval% hop w1950
+theorem a1951 : Chain 31216 w1951 := glue 31200 w1950 w1951 (by decide +kernel) a1950
+def w1952 : Nat := eval% hop w1951
+theorem a1952 : Chain 31232 w1952 := glue 31216 w1951 w1952 (by decide +kernel) a1951
+def w1953 : Nat := eval% hop w1952
+theorem a1953 : Chain 31248 w1953 := glue 31232 w1952 w1953 (by decide +kernel) a1952
+def w1954 : Nat := eval% hop w1953
+theorem a1954 : Chain 31264 w1954 := glue 31248 w1953 w1954 (by decide +kernel) a1953
+def w1955 : Nat := eval% hop w1954
+theorem a1955 : Chain 31280 w1955 := glue 31264 w1954 w1955 (by decide +kernel) a1954
+def w1956 : Nat := eval% hop w1955
+theorem a1956 : Chain 31296 w1956 := glue 31280 w1955 w1956 (by decide +kernel) a1955
+def w1957 : Nat := eval% hop w1956
+theorem a1957 : Chain 31312 w1957 := glue 31296 w1956 w1957 (by decide +kernel) a1956
+def w1958 : Nat := eval% hop w1957
+theorem a1958 : Chain 31328 w1958 := glue 31312 w1957 w1958 (by decide +kernel) a1957
+def w1959 : Nat := eval% hop w1958
+theorem a1959 : Chain 31344 w1959 := glue 31328 w1958 w1959 (by decide +kernel) a1958
+def w1960 : Nat := eval% hop w1959
+theorem a1960 : Chain 31360 w1960 := glue 31344 w1959 w1960 (by decide +kernel) a1959
+def w1961 : Nat := eval% hop w1960
+theorem a1961 : Chain 31376 w1961 := glue 31360 w1960 w1961 (by decide +kernel) a1960
+def w1962 : Nat := eval% hop w1961
+theorem a1962 : Chain 31392 w1962 := glue 31376 w1961 w1962 (by decide +kernel) a1961
+def w1963 : Nat := eval% hop w1962
+theorem a1963 : Chain 31408 w1963 := glue 31392 w1962 w1963 (by decide +kernel) a1962
+def w1964 : Nat := eval% hop w1963
+theorem a1964 : Chain 31424 w1964 := glue 31408 w1963 w1964 (by decide +kernel) a1963
+def w1965 : Nat := eval% hop w1964
+theorem a1965 : Chain 31440 w1965 := glue 31424 w1964 w1965 (by decide +kernel) a1964
+def w1966 : Nat := eval% hop w1965
+theorem a1966 : Chain 31456 w1966 := glue 31440 w1965 w1966 (by decide +kernel) a1965
+def w1967 : Nat := eval% hop w1966
+theorem a1967 : Chain 31472 w1967 := glue 31456 w1966 w1967 (by decide +kernel) a1966
+def w1968 : Nat := eval% hop w1967
+theorem a1968 : Chain 31488 w1968 := glue 31472 w1967 w1968 (by decide +kernel) a1967
+def w1969 : Nat := eval% hop w1968
+theorem a1969 : Chain 31504 w1969 := glue 31488 w1968 w1969 (by decide +kernel) a1968
+def w1970 : Nat := eval% hop w1969
+theorem a1970 : Chain 31520 w1970 := glue 31504 w1969 w1970 (by decide +kernel) a1969
+def w1971 : Nat := eval% hop w1970
+theorem a1971 : Chain 31536 w1971 := glue 31520 w1970 w1971 (by decide +kernel) a1970
+def w1972 : Nat := eval% hop w1971
+theorem a1972 : Chain 31552 w1972 := glue 31536 w1971 w1972 (by decide +kernel) a1971
+def w1973 : Nat := eval% hop w1972
+theorem a1973 : Chain 31568 w1973 := glue 31552 w1972 w1973 (by decide +kernel) a1972
+def w1974 : Nat := eval% hop w1973
+theorem a1974 : Chain 31584 w1974 := glue 31568 w1973 w1974 (by decide +kernel) a1973
+def w1975 : Nat := eval% hop w1974
+theorem a1975 : Chain 31600 w1975 := glue 31584 w1974 w1975 (by decide +kernel) a1974
+def w1976 : Nat := eval% hop w1975
+theorem a1976 : Chain 31616 w1976 := glue 31600 w1975 w1976 (by decide +kernel) a1975
+def w1977 : Nat := eval% hop w1976
+theorem a1977 : Chain 31632 w1977 := glue 31616 w1976 w1977 (by decide +kernel) a1976
+def w1978 : Nat := eval% hop w1977
+theorem a1978 : Chain 31648 w1978 := glue 31632 w1977 w1978 (by decide +kernel) a1977
+def w1979 : Nat := eval% hop w1978
+theorem a1979 : Chain 31664 w1979 := glue 31648 w1978 w1979 (by decide +kernel) a1978
+def w1980 : Nat := eval% hop w1979
+theorem a1980 : Chain 31680 w1980 := glue 31664 w1979 w1980 (by decide +kernel) a1979
+def w1981 : Nat := eval% hop w1980
+theorem a1981 : Chain 31696 w1981 := glue 31680 w1980 w1981 (by decide +kernel) a1980
+def w1982 : Nat := eval% hop w1981
+theorem a1982 : Chain 31712 w1982 := glue 31696 w1981 w1982 (by decide +kernel) a1981
+def w1983 : Nat := eval% hop w1982
+theorem a1983 : Chain 31728 w1983 := glue 31712 w1982 w1983 (by decide +kernel) a1982
+def w1984 : Nat := eval% hop w1983
+theorem a1984 : Chain 31744 w1984 := glue 31728 w1983 w1984 (by decide +kernel) a1983
+def w1985 : Nat := eval% hop w1984
+theorem a1985 : Chain 31760 w1985 := glue 31744 w1984 w1985 (by decide +kernel) a1984
+def w1986 : Nat := eval% hop w1985
+theorem a1986 : Chain 31776 w1986 := glue 31760 w1985 w1986 (by decide +kernel) a1985
+def w1987 : Nat := eval% hop w1986
+theorem a1987 : Chain 31792 w1987 := glue 31776 w1986 w1987 (by decide +kernel) a1986
+def w1988 : Nat := eval% hop w1987
+theorem a1988 : Chain 31808 w1988 := glue 31792 w1987 w1988 (by decide +kernel) a1987
+def w1989 : Nat := eval% hop w1988
+theorem a1989 : Chain 31824 w1989 := glue 31808 w1988 w1989 (by decide +kernel) a1988
+def w1990 : Nat := eval% hop w1989
+theorem a1990 : Chain 31840 w1990 := glue 31824 w1989 w1990 (by decide +kernel) a1989
+def w1991 : Nat := eval% hop w1990
+theorem a1991 : Chain 31856 w1991 := glue 31840 w1990 w1991 (by decide +kernel) a1990
+def w1992 : Nat := eval% hop w1991
+theorem a1992 : Chain 31872 w1992 := glue 31856 w1991 w1992 (by decide +kernel) a1991
+def w1993 : Nat := eval% hop w1992
+theorem a1993 : Chain 31888 w1993 := glue 31872 w1992 w1993 (by decide +kernel) a1992
+def w1994 : Nat := eval% hop w1993
+theorem a1994 : Chain 31904 w1994 := glue 31888 w1993 w1994 (by decide +kernel) a1993
+def w1995 : Nat := eval% hop w1994
+theorem a1995 : Chain 31920 w1995 := glue 31904 w1994 w1995 (by decide +kernel) a1994
+def w1996 : Nat := eval% hop w1995
+theorem a1996 : Chain 31936 w1996 := glue 31920 w1995 w1996 (by decide +kernel) a1995
+def w1997 : Nat := eval% hop w1996
+theorem a1997 : Chain 31952 w1997 := glue 31936 w1996 w1997 (by decide +kernel) a1996
+def w1998 : Nat := eval% hop w1997
+theorem a1998 : Chain 31968 w1998 := glue 31952 w1997 w1998 (by decide +kernel) a1997
+def w1999 : Nat := eval% hop w1998
+theorem a1999 : Chain 31984 w1999 := glue 31968 w1998 w1999 (by decide +kernel) a1998
+def w2000 : Nat := eval% hop w1999
+theorem a2000 : Chain 32000 w2000 := glue 31984 w1999 w2000 (by decide +kernel) a1999
+def w2001 : Nat := eval% hop w2000
+theorem a2001 : Chain 32016 w2001 := glue 32000 w2000 w2001 (by decide +kernel) a2000
+def w2002 : Nat := eval% hop w2001
+theorem a2002 : Chain 32032 w2002 := glue 32016 w2001 w2002 (by decide +kernel) a2001
+def w2003 : Nat := eval% hop w2002
+theorem a2003 : Chain 32048 w2003 := glue 32032 w2002 w2003 (by decide +kernel) a2002
+def w2004 : Nat := eval% hop w2003
+theorem a2004 : Chain 32064 w2004 := glue 32048 w2003 w2004 (by decide +kernel) a2003
+def w2005 : Nat := eval% hop w2004
+theorem a2005 : Chain 32080 w2005 := glue 32064 w2004 w2005 (by decide +kernel) a2004
+def w2006 : Nat := eval% hop w2005
+theorem a2006 : Chain 32096 w2006 := glue 32080 w2005 w2006 (by decide +kernel) a2005
+def w2007 : Nat := eval% hop w2006
+theorem a2007 : Chain 32112 w2007 := glue 32096 w2006 w2007 (by decide +kernel) a2006
+def w2008 : Nat := eval% hop w2007
+theorem a2008 : Chain 32128 w2008 := glue 32112 w2007 w2008 (by decide +kernel) a2007
+def w2009 : Nat := eval% hop w2008
+theorem a2009 : Chain 32144 w2009 := glue 32128 w2008 w2009 (by decide +kernel) a2008
+def w2010 : Nat := eval% hop w2009
+theorem a2010 : Chain 32160 w2010 := glue 32144 w2009 w2010 (by decide +kernel) a2009
+def w2011 : Nat := eval% hop w2010
+theorem a2011 : Chain 32176 w2011 := glue 32160 w2010 w2011 (by decide +kernel) a2010
+def w2012 : Nat := eval% hop w2011
+theorem a2012 : Chain 32192 w2012 := glue 32176 w2011 w2012 (by decide +kernel) a2011
+def w2013 : Nat := eval% hop w2012
+theorem a2013 : Chain 32208 w2013 := glue 32192 w2012 w2013 (by decide +kernel) a2012
+def w2014 : Nat := eval% hop w2013
+theorem a2014 : Chain 32224 w2014 := glue 32208 w2013 w2014 (by decide +kernel) a2013
+def w2015 : Nat := eval% hop w2014
+theorem a2015 : Chain 32240 w2015 := glue 32224 w2014 w2015 (by decide +kernel) a2014
+def w2016 : Nat := eval% hop w2015
+theorem a2016 : Chain 32256 w2016 := glue 32240 w2015 w2016 (by decide +kernel) a2015
+def w2017 : Nat := eval% hop w2016
+theorem a2017 : Chain 32272 w2017 := glue 32256 w2016 w2017 (by decide +kernel) a2016
+def w2018 : Nat := eval% hop w2017
+theorem a2018 : Chain 32288 w2018 := glue 32272 w2017 w2018 (by decide +kernel) a2017
+def w2019 : Nat := eval% hop w2018
+theorem a2019 : Chain 32304 w2019 := glue 32288 w2018 w2019 (by decide +kernel) a2018
+def w2020 : Nat := eval% hop w2019
+theorem a2020 : Chain 32320 w2020 := glue 32304 w2019 w2020 (by decide +kernel) a2019
+def w2021 : Nat := eval% hop w2020
+theorem a2021 : Chain 32336 w2021 := glue 32320 w2020 w2021 (by decide +kernel) a2020
+def w2022 : Nat := eval% hop w2021
+theorem a2022 : Chain 32352 w2022 := glue 32336 w2021 w2022 (by decide +kernel) a2021
+def w2023 : Nat := eval% hop w2022
+theorem a2023 : Chain 32368 w2023 := glue 32352 w2022 w2023 (by decide +kernel) a2022
+def w2024 : Nat := eval% hop w2023
+theorem a2024 : Chain 32384 w2024 := glue 32368 w2023 w2024 (by decide +kernel) a2023
+def w2025 : Nat := eval% hop w2024
+theorem a2025 : Chain 32400 w2025 := glue 32384 w2024 w2025 (by decide +kernel) a2024
+def w2026 : Nat := eval% hop w2025
+theorem a2026 : Chain 32416 w2026 := glue 32400 w2025 w2026 (by decide +kernel) a2025
+def w2027 : Nat := eval% hop w2026
+theorem a2027 : Chain 32432 w2027 := glue 32416 w2026 w2027 (by decide +kernel) a2026
+def w2028 : Nat := eval% hop w2027
+theorem a2028 : Chain 32448 w2028 := glue 32432 w2027 w2028 (by decide +kernel) a2027
+def w2029 : Nat := eval% hop w2028
+theorem a2029 : Chain 32464 w2029 := glue 32448 w2028 w2029 (by decide +kernel) a2028
+def w2030 : Nat := eval% hop w2029
+theorem a2030 : Chain 32480 w2030 := glue 32464 w2029 w2030 (by decide +kernel) a2029
+def w2031 : Nat := eval% hop w2030
+theorem a2031 : Chain 32496 w2031 := glue 32480 w2030 w2031 (by decide +kernel) a2030
+def w2032 : Nat := eval% hop w2031
+theorem a2032 : Chain 32512 w2032 := glue 32496 w2031 w2032 (by decide +kernel) a2031
+def w2033 : Nat := eval% hop w2032
+theorem a2033 : Chain 32528 w2033 := glue 32512 w2032 w2033 (by decide +kernel) a2032
+def w2034 : Nat := eval% hop w2033
+theorem a2034 : Chain 32544 w2034 := glue 32528 w2033 w2034 (by decide +kernel) a2033
+def w2035 : Nat := eval% hop w2034
+theorem a2035 : Chain 32560 w2035 := glue 32544 w2034 w2035 (by decide +kernel) a2034
+def w2036 : Nat := eval% hop w2035
+theorem a2036 : Chain 32576 w2036 := glue 32560 w2035 w2036 (by decide +kernel) a2035
+def w2037 : Nat := eval% hop w2036
+theorem a2037 : Chain 32592 w2037 := glue 32576 w2036 w2037 (by decide +kernel) a2036
+def w2038 : Nat := eval% hop w2037
+theorem a2038 : Chain 32608 w2038 := glue 32592 w2037 w2038 (by decide +kernel) a2037
+def w2039 : Nat := eval% hop w2038
+theorem a2039 : Chain 32624 w2039 := glue 32608 w2038 w2039 (by decide +kernel) a2038
+def w2040 : Nat := eval% hop w2039
+theorem a2040 : Chain 32640 w2040 := glue 32624 w2039 w2040 (by decide +kernel) a2039
+def w2041 : Nat := eval% hop w2040
+theorem a2041 : Chain 32656 w2041 := glue 32640 w2040 w2041 (by decide +kernel) a2040
+def w2042 : Nat := eval% hop w2041
+theorem a2042 : Chain 32672 w2042 := glue 32656 w2041 w2042 (by decide +kernel) a2041
+def w2043 : Nat := eval% hop w2042
+theorem a2043 : Chain 32688 w2043 := glue 32672 w2042 w2043 (by decide +kernel) a2042
+def w2044 : Nat := eval% hop w2043
+theorem a2044 : Chain 32704 w2044 := glue 32688 w2043 w2044 (by decide +kernel) a2043
+def w2045 : Nat := eval% hop w2044
+theorem a2045 : Chain 32720 w2045 := glue 32704 w2044 w2045 (by decide +kernel) a2044
+def w2046 : Nat := eval% hop w2045
+theorem a2046 : Chain 32736 w2046 := glue 32720 w2045 w2046 (by decide +kernel) a2045
+def w2047 : Nat := eval% hop w2046
+theorem a2047 : Chain 32752 w2047 := glue 32736 w2046 w2047 (by decide +kernel) a2046
+def w2048 : Nat := eval% hop w2047
+theorem a2048 : Chain 32768 w2048 := glue 32752 w2047 w2048 (by decide +kernel) a2047
+def w2049 : Nat := eval% hop w2048
+theorem a2049 : Chain 32784 w2049 := glue 32768 w2048 w2049 (by decide +kernel) a2048
+def w2050 : Nat := eval% hop w2049
+theorem a2050 : Chain 32800 w2050 := glue 32784 w2049 w2050 (by decide +kernel) a2049
+def w2051 : Nat := eval% hop w2050
+theorem a2051 : Chain 32816 w2051 := glue 32800 w2050 w2051 (by decide +kernel) a2050
+def w2052 : Nat := eval% hop w2051
+theorem a2052 : Chain 32832 w2052 := glue 32816 w2051 w2052 (by decide +kernel) a2051
+def w2053 : Nat := eval% hop w2052
+theorem a2053 : Chain 32848 w2053 := glue 32832 w2052 w2053 (by decide +kernel) a2052
+def w2054 : Nat := eval% hop w2053
+theorem a2054 : Chain 32864 w2054 := glue 32848 w2053 w2054 (by decide +kernel) a2053
+def w2055 : Nat := eval% hop w2054
+theorem a2055 : Chain 32880 w2055 := glue 32864 w2054 w2055 (by decide +kernel) a2054
+def w2056 : Nat := eval% hop w2055
+theorem a2056 : Chain 32896 w2056 := glue 32880 w2055 w2056 (by decide +kernel) a2055
+def w2057 : Nat := eval% hop w2056
+theorem a2057 : Chain 32912 w2057 := glue 32896 w2056 w2057 (by decide +kernel) a2056
+def w2058 : Nat := eval% hop w2057
+theorem a2058 : Chain 32928 w2058 := glue 32912 w2057 w2058 (by decide +kernel) a2057
+def w2059 : Nat := eval% hop w2058
+theorem a2059 : Chain 32944 w2059 := glue 32928 w2058 w2059 (by decide +kernel) a2058
+def w2060 : Nat := eval% hop w2059
+theorem a2060 : Chain 32960 w2060 := glue 32944 w2059 w2060 (by decide +kernel) a2059
+def w2061 : Nat := eval% hop w2060
+theorem a2061 : Chain 32976 w2061 := glue 32960 w2060 w2061 (by decide +kernel) a2060
+def w2062 : Nat := eval% hop w2061
+theorem a2062 : Chain 32992 w2062 := glue 32976 w2061 w2062 (by decide +kernel) a2061
+def w2063 : Nat := eval% hop w2062
+theorem a2063 : Chain 33008 w2063 := glue 32992 w2062 w2063 (by decide +kernel) a2062
+def w2064 : Nat := eval% hop w2063
+theorem a2064 : Chain 33024 w2064 := glue 33008 w2063 w2064 (by decide +kernel) a2063
+def w2065 : Nat := eval% hop w2064
+theorem a2065 : Chain 33040 w2065 := glue 33024 w2064 w2065 (by decide +kernel) a2064
+def w2066 : Nat := eval% hop w2065
+theorem a2066 : Chain 33056 w2066 := glue 33040 w2065 w2066 (by decide +kernel) a2065
+def w2067 : Nat := eval% hop w2066
+theorem a2067 : Chain 33072 w2067 := glue 33056 w2066 w2067 (by decide +kernel) a2066
+def w2068 : Nat := eval% hop w2067
+theorem a2068 : Chain 33088 w2068 := glue 33072 w2067 w2068 (by decide +kernel) a2067
+def w2069 : Nat := eval% hop w2068
+theorem a2069 : Chain 33104 w2069 := glue 33088 w2068 w2069 (by decide +kernel) a2068
+def w2070 : Nat := eval% hop w2069
+theorem a2070 : Chain 33120 w2070 := glue 33104 w2069 w2070 (by decide +kernel) a2069
+def w2071 : Nat := eval% hop w2070
+theorem a2071 : Chain 33136 w2071 := glue 33120 w2070 w2071 (by decide +kernel) a2070
+def w2072 : Nat := eval% hop w2071
+theorem a2072 : Chain 33152 w2072 := glue 33136 w2071 w2072 (by decide +kernel) a2071
+def w2073 : Nat := eval% hop w2072
+theorem a2073 : Chain 33168 w2073 := glue 33152 w2072 w2073 (by decide +kernel) a2072
+def w2074 : Nat := eval% hop w2073
+theorem a2074 : Chain 33184 w2074 := glue 33168 w2073 w2074 (by decide +kernel) a2073
+def w2075 : Nat := eval% hop w2074
+theorem a2075 : Chain 33200 w2075 := glue 33184 w2074 w2075 (by decide +kernel) a2074
+def w2076 : Nat := eval% hop w2075
+theorem a2076 : Chain 33216 w2076 := glue 33200 w2075 w2076 (by decide +kernel) a2075
+def w2077 : Nat := eval% hop w2076
+theorem a2077 : Chain 33232 w2077 := glue 33216 w2076 w2077 (by decide +kernel) a2076
+def w2078 : Nat := eval% hop w2077
+theorem a2078 : Chain 33248 w2078 := glue 33232 w2077 w2078 (by decide +kernel) a2077
+def w2079 : Nat := eval% hop w2078
+theorem a2079 : Chain 33264 w2079 := glue 33248 w2078 w2079 (by decide +kernel) a2078
+def w2080 : Nat := eval% hop w2079
+theorem a2080 : Chain 33280 w2080 := glue 33264 w2079 w2080 (by decide +kernel) a2079
+def w2081 : Nat := eval% hop w2080
+theorem a2081 : Chain 33296 w2081 := glue 33280 w2080 w2081 (by decide +kernel) a2080
+def w2082 : Nat := eval% hop w2081
+theorem a2082 : Chain 33312 w2082 := glue 33296 w2081 w2082 (by decide +kernel) a2081
+def w2083 : Nat := eval% hop w2082
+theorem a2083 : Chain 33328 w2083 := glue 33312 w2082 w2083 (by decide +kernel) a2082
+def w2084 : Nat := eval% hop w2083
+theorem a2084 : Chain 33344 w2084 := glue 33328 w2083 w2084 (by decide +kernel) a2083
+def w2085 : Nat := eval% hop w2084
+theorem a2085 : Chain 33360 w2085 := glue 33344 w2084 w2085 (by decide +kernel) a2084
+def w2086 : Nat := eval% hop w2085
+theorem a2086 : Chain 33376 w2086 := glue 33360 w2085 w2086 (by decide +kernel) a2085
+def w2087 : Nat := eval% hop w2086
+theorem a2087 : Chain 33392 w2087 := glue 33376 w2086 w2087 (by decide +kernel) a2086
+def w2088 : Nat := eval% hop w2087
+theorem a2088 : Chain 33408 w2088 := glue 33392 w2087 w2088 (by decide +kernel) a2087
+def w2089 : Nat := eval% hop w2088
+theorem a2089 : Chain 33424 w2089 := glue 33408 w2088 w2089 (by decide +kernel) a2088
+def w2090 : Nat := eval% hop w2089
+theorem a2090 : Chain 33440 w2090 := glue 33424 w2089 w2090 (by decide +kernel) a2089
+def w2091 : Nat := eval% hop w2090
+theorem a2091 : Chain 33456 w2091 := glue 33440 w2090 w2091 (by decide +kernel) a2090
+def w2092 : Nat := eval% hop w2091
+theorem a2092 : Chain 33472 w2092 := glue 33456 w2091 w2092 (by decide +kernel) a2091
+def w2093 : Nat := eval% hop w2092
+theorem a2093 : Chain 33488 w2093 := glue 33472 w2092 w2093 (by decide +kernel) a2092
+def w2094 : Nat := eval% hop w2093
+theorem a2094 : Chain 33504 w2094 := glue 33488 w2093 w2094 (by decide +kernel) a2093
+def w2095 : Nat := eval% hop w2094
+theorem a2095 : Chain 33520 w2095 := glue 33504 w2094 w2095 (by decide +kernel) a2094
+def w2096 : Nat := eval% hop w2095
+theorem a2096 : Chain 33536 w2096 := glue 33520 w2095 w2096 (by decide +kernel) a2095
+def w2097 : Nat := eval% hop w2096
+theorem a2097 : Chain 33552 w2097 := glue 33536 w2096 w2097 (by decide +kernel) a2096
+def w2098 : Nat := eval% hop w2097
+theorem a2098 : Chain 33568 w2098 := glue 33552 w2097 w2098 (by decide +kernel) a2097
+def w2099 : Nat := eval% hop w2098
+theorem a2099 : Chain 33584 w2099 := glue 33568 w2098 w2099 (by decide +kernel) a2098
+def w2100 : Nat := eval% hop w2099
+theorem a2100 : Chain 33600 w2100 := glue 33584 w2099 w2100 (by decide +kernel) a2099
+def w2101 : Nat := eval% hop w2100
+theorem a2101 : Chain 33616 w2101 := glue 33600 w2100 w2101 (by decide +kernel) a2100
+def w2102 : Nat := eval% hop w2101
+theorem a2102 : Chain 33632 w2102 := glue 33616 w2101 w2102 (by decide +kernel) a2101
+def w2103 : Nat := eval% hop w2102
+theorem a2103 : Chain 33648 w2103 := glue 33632 w2102 w2103 (by decide +kernel) a2102
+def w2104 : Nat := eval% hop w2103
+theorem a2104 : Chain 33664 w2104 := glue 33648 w2103 w2104 (by decide +kernel) a2103
+def w2105 : Nat := eval% hop w2104
+theorem a2105 : Chain 33680 w2105 := glue 33664 w2104 w2105 (by decide +kernel) a2104
+def w2106 : Nat := eval% hop w2105
+theorem a2106 : Chain 33696 w2106 := glue 33680 w2105 w2106 (by decide +kernel) a2105
+def w2107 : Nat := eval% hop w2106
+theorem a2107 : Chain 33712 w2107 := glue 33696 w2106 w2107 (by decide +kernel) a2106
+def w2108 : Nat := eval% hop w2107
+theorem a2108 : Chain 33728 w2108 := glue 33712 w2107 w2108 (by decide +kernel) a2107
+def w2109 : Nat := eval% hop w2108
+theorem a2109 : Chain 33744 w2109 := glue 33728 w2108 w2109 (by decide +kernel) a2108
+def w2110 : Nat := eval% hop w2109
+theorem a2110 : Chain 33760 w2110 := glue 33744 w2109 w2110 (by decide +kernel) a2109
+def w2111 : Nat := eval% hop w2110
+theorem a2111 : Chain 33776 w2111 := glue 33760 w2110 w2111 (by decide +kernel) a2110
+def w2112 : Nat := eval% hop w2111
+theorem a2112 : Chain 33792 w2112 := glue 33776 w2111 w2112 (by decide +kernel) a2111
+def w2113 : Nat := eval% hop w2112
+theorem a2113 : Chain 33808 w2113 := glue 33792 w2112 w2113 (by decide +kernel) a2112
+def w2114 : Nat := eval% hop w2113
+theorem a2114 : Chain 33824 w2114 := glue 33808 w2113 w2114 (by decide +kernel) a2113
+def w2115 : Nat := eval% hop w2114
+theorem a2115 : Chain 33840 w2115 := glue 33824 w2114 w2115 (by decide +kernel) a2114
+def w2116 : Nat := eval% hop w2115
+theorem a2116 : Chain 33856 w2116 := glue 33840 w2115 w2116 (by decide +kernel) a2115
+def w2117 : Nat := eval% hop w2116
+theorem a2117 : Chain 33872 w2117 := glue 33856 w2116 w2117 (by decide +kernel) a2116
+def w2118 : Nat := eval% hop w2117
+theorem a2118 : Chain 33888 w2118 := glue 33872 w2117 w2118 (by decide +kernel) a2117
+def w2119 : Nat := eval% hop w2118
+theorem a2119 : Chain 33904 w2119 := glue 33888 w2118 w2119 (by decide +kernel) a2118
+def w2120 : Nat := eval% hop w2119
+theorem a2120 : Chain 33920 w2120 := glue 33904 w2119 w2120 (by decide +kernel) a2119
+def w2121 : Nat := eval% hop w2120
+theorem a2121 : Chain 33936 w2121 := glue 33920 w2120 w2121 (by decide +kernel) a2120
+def w2122 : Nat := eval% hop w2121
+theorem a2122 : Chain 33952 w2122 := glue 33936 w2121 w2122 (by decide +kernel) a2121
+def w2123 : Nat := eval% hop w2122
+theorem a2123 : Chain 33968 w2123 := glue 33952 w2122 w2123 (by decide +kernel) a2122
+def w2124 : Nat := eval% hop w2123
+theorem a2124 : Chain 33984 w2124 := glue 33968 w2123 w2124 (by decide +kernel) a2123
+def w2125 : Nat := eval% hop w2124
+theorem a2125 : Chain 34000 w2125 := glue 33984 w2124 w2125 (by decide +kernel) a2124
+def w2126 : Nat := eval% hop w2125
+theorem a2126 : Chain 34016 w2126 := glue 34000 w2125 w2126 (by decide +kernel) a2125
+def w2127 : Nat := eval% hop w2126
+theorem a2127 : Chain 34032 w2127 := glue 34016 w2126 w2127 (by decide +kernel) a2126
+def w2128 : Nat := eval% hop w2127
+theorem a2128 : Chain 34048 w2128 := glue 34032 w2127 w2128 (by decide +kernel) a2127
+def w2129 : Nat := eval% hop w2128
+theorem a2129 : Chain 34064 w2129 := glue 34048 w2128 w2129 (by decide +kernel) a2128
+def w2130 : Nat := eval% hop w2129
+theorem a2130 : Chain 34080 w2130 := glue 34064 w2129 w2130 (by decide +kernel) a2129
+def w2131 : Nat := eval% hop w2130
+theorem a2131 : Chain 34096 w2131 := glue 34080 w2130 w2131 (by decide +kernel) a2130
+def w2132 : Nat := eval% hop w2131
+theorem a2132 : Chain 34112 w2132 := glue 34096 w2131 w2132 (by decide +kernel) a2131
+def w2133 : Nat := eval% hop w2132
+theorem a2133 : Chain 34128 w2133 := glue 34112 w2132 w2133 (by decide +kernel) a2132
+def w2134 : Nat := eval% hop w2133
+theorem a2134 : Chain 34144 w2134 := glue 34128 w2133 w2134 (by decide +kernel) a2133
+def w2135 : Nat := eval% hop w2134
+theorem a2135 : Chain 34160 w2135 := glue 34144 w2134 w2135 (by decide +kernel) a2134
+def w2136 : Nat := eval% hop w2135
+theorem a2136 : Chain 34176 w2136 := glue 34160 w2135 w2136 (by decide +kernel) a2135
+def w2137 : Nat := eval% hop w2136
+theorem a2137 : Chain 34192 w2137 := glue 34176 w2136 w2137 (by decide +kernel) a2136
+def w2138 : Nat := eval% hop w2137
+theorem a2138 : Chain 34208 w2138 := glue 34192 w2137 w2138 (by decide +kernel) a2137
+def w2139 : Nat := eval% hop w2138
+theorem a2139 : Chain 34224 w2139 := glue 34208 w2138 w2139 (by decide +kernel) a2138
+def w2140 : Nat := eval% hop w2139
+theorem a2140 : Chain 34240 w2140 := glue 34224 w2139 w2140 (by decide +kernel) a2139
+def w2141 : Nat := eval% hop w2140
+theorem a2141 : Chain 34256 w2141 := glue 34240 w2140 w2141 (by decide +kernel) a2140
+def w2142 : Nat := eval% hop w2141
+theorem a2142 : Chain 34272 w2142 := glue 34256 w2141 w2142 (by decide +kernel) a2141
+def w2143 : Nat := eval% hop w2142
+theorem a2143 : Chain 34288 w2143 := glue 34272 w2142 w2143 (by decide +kernel) a2142
+def w2144 : Nat := eval% hop w2143
+theorem a2144 : Chain 34304 w2144 := glue 34288 w2143 w2144 (by decide +kernel) a2143
+def w2145 : Nat := eval% hop w2144
+theorem a2145 : Chain 34320 w2145 := glue 34304 w2144 w2145 (by decide +kernel) a2144
+def w2146 : Nat := eval% hop w2145
+theorem a2146 : Chain 34336 w2146 := glue 34320 w2145 w2146 (by decide +kernel) a2145
+def w2147 : Nat := eval% hop w2146
+theorem a2147 : Chain 34352 w2147 := glue 34336 w2146 w2147 (by decide +kernel) a2146
+def w2148 : Nat := eval% hop w2147
+theorem a2148 : Chain 34368 w2148 := glue 34352 w2147 w2148 (by decide +kernel) a2147
+def w2149 : Nat := eval% hop w2148
+theorem a2149 : Chain 34384 w2149 := glue 34368 w2148 w2149 (by decide +kernel) a2148
+def w2150 : Nat := eval% hop w2149
+theorem a2150 : Chain 34400 w2150 := glue 34384 w2149 w2150 (by decide +kernel) a2149
+def w2151 : Nat := eval% hop w2150
+theorem a2151 : Chain 34416 w2151 := glue 34400 w2150 w2151 (by decide +kernel) a2150
+def w2152 : Nat := eval% hop w2151
+theorem a2152 : Chain 34432 w2152 := glue 34416 w2151 w2152 (by decide +kernel) a2151
+def w2153 : Nat := eval% hop w2152
+theorem a2153 : Chain 34448 w2153 := glue 34432 w2152 w2153 (by decide +kernel) a2152
+def w2154 : Nat := eval% hop w2153
+theorem a2154 : Chain 34464 w2154 := glue 34448 w2153 w2154 (by decide +kernel) a2153
+def w2155 : Nat := eval% hop w2154
+theorem a2155 : Chain 34480 w2155 := glue 34464 w2154 w2155 (by decide +kernel) a2154
+def w2156 : Nat := eval% hop w2155
+theorem a2156 : Chain 34496 w2156 := glue 34480 w2155 w2156 (by decide +kernel) a2155
+def w2157 : Nat := eval% hop w2156
+theorem a2157 : Chain 34512 w2157 := glue 34496 w2156 w2157 (by decide +kernel) a2156
+def w2158 : Nat := eval% hop w2157
+theorem a2158 : Chain 34528 w2158 := glue 34512 w2157 w2158 (by decide +kernel) a2157
+def w2159 : Nat := eval% hop w2158
+theorem a2159 : Chain 34544 w2159 := glue 34528 w2158 w2159 (by decide +kernel) a2158
+def w2160 : Nat := eval% hop w2159
+theorem a2160 : Chain 34560 w2160 := glue 34544 w2159 w2160 (by decide +kernel) a2159
+def w2161 : Nat := eval% hop w2160
+theorem a2161 : Chain 34576 w2161 := glue 34560 w2160 w2161 (by decide +kernel) a2160
+def w2162 : Nat := eval% hop w2161
+theorem a2162 : Chain 34592 w2162 := glue 34576 w2161 w2162 (by decide +kernel) a2161
+def w2163 : Nat := eval% hop w2162
+theorem a2163 : Chain 34608 w2163 := glue 34592 w2162 w2163 (by decide +kernel) a2162
+def w2164 : Nat := eval% hop w2163
+theorem a2164 : Chain 34624 w2164 := glue 34608 w2163 w2164 (by decide +kernel) a2163
+def w2165 : Nat := eval% hop w2164
+theorem a2165 : Chain 34640 w2165 := glue 34624 w2164 w2165 (by decide +kernel) a2164
+def w2166 : Nat := eval% hop w2165
+theorem a2166 : Chain 34656 w2166 := glue 34640 w2165 w2166 (by decide +kernel) a2165
+def w2167 : Nat := eval% hop w2166
+theorem a2167 : Chain 34672 w2167 := glue 34656 w2166 w2167 (by decide +kernel) a2166
+def w2168 : Nat := eval% hop w2167
+theorem a2168 : Chain 34688 w2168 := glue 34672 w2167 w2168 (by decide +kernel) a2167
+def w2169 : Nat := eval% hop w2168
+theorem a2169 : Chain 34704 w2169 := glue 34688 w2168 w2169 (by decide +kernel) a2168
+def w2170 : Nat := eval% hop w2169
+theorem a2170 : Chain 34720 w2170 := glue 34704 w2169 w2170 (by decide +kernel) a2169
+def w2171 : Nat := eval% hop w2170
+theorem a2171 : Chain 34736 w2171 := glue 34720 w2170 w2171 (by decide +kernel) a2170
+def w2172 : Nat := eval% hop w2171
+theorem a2172 : Chain 34752 w2172 := glue 34736 w2171 w2172 (by decide +kernel) a2171
+def w2173 : Nat := eval% hop w2172
+theorem a2173 : Chain 34768 w2173 := glue 34752 w2172 w2173 (by decide +kernel) a2172
+def w2174 : Nat := eval% hop w2173
+theorem a2174 : Chain 34784 w2174 := glue 34768 w2173 w2174 (by decide +kernel) a2173
+def w2175 : Nat := eval% hop w2174
+theorem a2175 : Chain 34800 w2175 := glue 34784 w2174 w2175 (by decide +kernel) a2174
+def w2176 : Nat := eval% hop w2175
+theorem a2176 : Chain 34816 w2176 := glue 34800 w2175 w2176 (by decide +kernel) a2175
+def w2177 : Nat := eval% hop w2176
+theorem a2177 : Chain 34832 w2177 := glue 34816 w2176 w2177 (by decide +kernel) a2176
+def w2178 : Nat := eval% hop w2177
+theorem a2178 : Chain 34848 w2178 := glue 34832 w2177 w2178 (by decide +kernel) a2177
+def w2179 : Nat := eval% hop w2178
+theorem a2179 : Chain 34864 w2179 := glue 34848 w2178 w2179 (by decide +kernel) a2178
+def w2180 : Nat := eval% hop w2179
+theorem a2180 : Chain 34880 w2180 := glue 34864 w2179 w2180 (by decide +kernel) a2179
+def w2181 : Nat := eval% hop w2180
+theorem a2181 : Chain 34896 w2181 := glue 34880 w2180 w2181 (by decide +kernel) a2180
+def w2182 : Nat := eval% hop w2181
+theorem a2182 : Chain 34912 w2182 := glue 34896 w2181 w2182 (by decide +kernel) a2181
+def w2183 : Nat := eval% hop w2182
+theorem a2183 : Chain 34928 w2183 := glue 34912 w2182 w2183 (by decide +kernel) a2182
+def w2184 : Nat := eval% hop w2183
+theorem a2184 : Chain 34944 w2184 := glue 34928 w2183 w2184 (by decide +kernel) a2183
+def w2185 : Nat := eval% hop w2184
+theorem a2185 : Chain 34960 w2185 := glue 34944 w2184 w2185 (by decide +kernel) a2184
+def w2186 : Nat := eval% hop w2185
+theorem a2186 : Chain 34976 w2186 := glue 34960 w2185 w2186 (by decide +kernel) a2185
+def w2187 : Nat := eval% hop w2186
+theorem a2187 : Chain 34992 w2187 := glue 34976 w2186 w2187 (by decide +kernel) a2186
+def w2188 : Nat := eval% hop w2187
+theorem a2188 : Chain 35008 w2188 := glue 34992 w2187 w2188 (by decide +kernel) a2187
+def w2189 : Nat := eval% hop w2188
+theorem a2189 : Chain 35024 w2189 := glue 35008 w2188 w2189 (by decide +kernel) a2188
+def w2190 : Nat := eval% hop w2189
+theorem a2190 : Chain 35040 w2190 := glue 35024 w2189 w2190 (by decide +kernel) a2189
+def w2191 : Nat := eval% hop w2190
+theorem a2191 : Chain 35056 w2191 := glue 35040 w2190 w2191 (by decide +kernel) a2190
+def w2192 : Nat := eval% hop w2191
+theorem a2192 : Chain 35072 w2192 := glue 35056 w2191 w2192 (by decide +kernel) a2191
+def w2193 : Nat := eval% hop w2192
+theorem a2193 : Chain 35088 w2193 := glue 35072 w2192 w2193 (by decide +kernel) a2192
+def w2194 : Nat := eval% hop w2193
+theorem a2194 : Chain 35104 w2194 := glue 35088 w2193 w2194 (by decide +kernel) a2193
+def w2195 : Nat := eval% hop w2194
+theorem a2195 : Chain 35120 w2195 := glue 35104 w2194 w2195 (by decide +kernel) a2194
+def w2196 : Nat := eval% hop w2195
+theorem a2196 : Chain 35136 w2196 := glue 35120 w2195 w2196 (by decide +kernel) a2195
+def w2197 : Nat := eval% hop w2196
+theorem a2197 : Chain 35152 w2197 := glue 35136 w2196 w2197 (by decide +kernel) a2196
+def w2198 : Nat := eval% hop w2197
+theorem a2198 : Chain 35168 w2198 := glue 35152 w2197 w2198 (by decide +kernel) a2197
+def w2199 : Nat := eval% hop w2198
+theorem a2199 : Chain 35184 w2199 := glue 35168 w2198 w2199 (by decide +kernel) a2198
+def w2200 : Nat := eval% hop w2199
+theorem a2200 : Chain 35200 w2200 := glue 35184 w2199 w2200 (by decide +kernel) a2199
+def w2201 : Nat := eval% hop w2200
+theorem a2201 : Chain 35216 w2201 := glue 35200 w2200 w2201 (by decide +kernel) a2200
+def w2202 : Nat := eval% hop w2201
+theorem a2202 : Chain 35232 w2202 := glue 35216 w2201 w2202 (by decide +kernel) a2201
+def w2203 : Nat := eval% hop w2202
+theorem a2203 : Chain 35248 w2203 := glue 35232 w2202 w2203 (by decide +kernel) a2202
+def w2204 : Nat := eval% hop w2203
+theorem a2204 : Chain 35264 w2204 := glue 35248 w2203 w2204 (by decide +kernel) a2203
+def w2205 : Nat := eval% hop w2204
+theorem a2205 : Chain 35280 w2205 := glue 35264 w2204 w2205 (by decide +kernel) a2204
+def w2206 : Nat := eval% hop w2205
+theorem a2206 : Chain 35296 w2206 := glue 35280 w2205 w2206 (by decide +kernel) a2205
+def w2207 : Nat := eval% hop w2206
+theorem a2207 : Chain 35312 w2207 := glue 35296 w2206 w2207 (by decide +kernel) a2206
+def w2208 : Nat := eval% hop w2207
+theorem a2208 : Chain 35328 w2208 := glue 35312 w2207 w2208 (by decide +kernel) a2207
+def w2209 : Nat := eval% hop w2208
+theorem a2209 : Chain 35344 w2209 := glue 35328 w2208 w2209 (by decide +kernel) a2208
+def w2210 : Nat := eval% hop w2209
+theorem a2210 : Chain 35360 w2210 := glue 35344 w2209 w2210 (by decide +kernel) a2209
+def w2211 : Nat := eval% hop w2210
+theorem a2211 : Chain 35376 w2211 := glue 35360 w2210 w2211 (by decide +kernel) a2210
+def w2212 : Nat := eval% hop w2211
+theorem a2212 : Chain 35392 w2212 := glue 35376 w2211 w2212 (by decide +kernel) a2211
+def w2213 : Nat := eval% hop w2212
+theorem a2213 : Chain 35408 w2213 := glue 35392 w2212 w2213 (by decide +kernel) a2212
+def w2214 : Nat := eval% hop w2213
+theorem a2214 : Chain 35424 w2214 := glue 35408 w2213 w2214 (by decide +kernel) a2213
+def w2215 : Nat := eval% hop w2214
+theorem a2215 : Chain 35440 w2215 := glue 35424 w2214 w2215 (by decide +kernel) a2214
+def w2216 : Nat := eval% hop w2215
+theorem a2216 : Chain 35456 w2216 := glue 35440 w2215 w2216 (by decide +kernel) a2215
+def w2217 : Nat := eval% hop w2216
+theorem a2217 : Chain 35472 w2217 := glue 35456 w2216 w2217 (by decide +kernel) a2216
+def w2218 : Nat := eval% hop w2217
+theorem a2218 : Chain 35488 w2218 := glue 35472 w2217 w2218 (by decide +kernel) a2217
+def w2219 : Nat := eval% hop w2218
+theorem a2219 : Chain 35504 w2219 := glue 35488 w2218 w2219 (by decide +kernel) a2218
+def w2220 : Nat := eval% hop w2219
+theorem a2220 : Chain 35520 w2220 := glue 35504 w2219 w2220 (by decide +kernel) a2219
+def w2221 : Nat := eval% hop w2220
+theorem a2221 : Chain 35536 w2221 := glue 35520 w2220 w2221 (by decide +kernel) a2220
+def w2222 : Nat := eval% hop w2221
+theorem a2222 : Chain 35552 w2222 := glue 35536 w2221 w2222 (by decide +kernel) a2221
+def w2223 : Nat := eval% hop w2222
+theorem a2223 : Chain 35568 w2223 := glue 35552 w2222 w2223 (by decide +kernel) a2222
+def w2224 : Nat := eval% hop w2223
+theorem a2224 : Chain 35584 w2224 := glue 35568 w2223 w2224 (by decide +kernel) a2223
+def w2225 : Nat := eval% hop w2224
+theorem a2225 : Chain 35600 w2225 := glue 35584 w2224 w2225 (by decide +kernel) a2224
+def w2226 : Nat := eval% hop w2225
+theorem a2226 : Chain 35616 w2226 := glue 35600 w2225 w2226 (by decide +kernel) a2225
+def w2227 : Nat := eval% hop w2226
+theorem a2227 : Chain 35632 w2227 := glue 35616 w2226 w2227 (by decide +kernel) a2226
+def w2228 : Nat := eval% hop w2227
+theorem a2228 : Chain 35648 w2228 := glue 35632 w2227 w2228 (by decide +kernel) a2227
+def w2229 : Nat := eval% hop w2228
+theorem a2229 : Chain 35664 w2229 := glue 35648 w2228 w2229 (by decide +kernel) a2228
+def w2230 : Nat := eval% hop w2229
+theorem a2230 : Chain 35680 w2230 := glue 35664 w2229 w2230 (by decide +kernel) a2229
+def w2231 : Nat := eval% hop w2230
+theorem a2231 : Chain 35696 w2231 := glue 35680 w2230 w2231 (by decide +kernel) a2230
+def w2232 : Nat := eval% hop w2231
+theorem a2232 : Chain 35712 w2232 := glue 35696 w2231 w2232 (by decide +kernel) a2231
+def w2233 : Nat := eval% hop w2232
+theorem a2233 : Chain 35728 w2233 := glue 35712 w2232 w2233 (by decide +kernel) a2232
+def w2234 : Nat := eval% hop w2233
+theorem a2234 : Chain 35744 w2234 := glue 35728 w2233 w2234 (by decide +kernel) a2233
+def w2235 : Nat := eval% hop w2234
+theorem a2235 : Chain 35760 w2235 := glue 35744 w2234 w2235 (by decide +kernel) a2234
+def w2236 : Nat := eval% hop w2235
+theorem a2236 : Chain 35776 w2236 := glue 35760 w2235 w2236 (by decide +kernel) a2235
+def w2237 : Nat := eval% hop w2236
+theorem a2237 : Chain 35792 w2237 := glue 35776 w2236 w2237 (by decide +kernel) a2236
+def w2238 : Nat := eval% hop w2237
+theorem a2238 : Chain 35808 w2238 := glue 35792 w2237 w2238 (by decide +kernel) a2237
+def w2239 : Nat := eval% hop w2238
+theorem a2239 : Chain 35824 w2239 := glue 35808 w2238 w2239 (by decide +kernel) a2238
+def w2240 : Nat := eval% hop w2239
+theorem a2240 : Chain 35840 w2240 := glue 35824 w2239 w2240 (by decide +kernel) a2239
+def w2241 : Nat := eval% hop w2240
+theorem a2241 : Chain 35856 w2241 := glue 35840 w2240 w2241 (by decide +kernel) a2240
+def w2242 : Nat := eval% hop w2241
+theorem a2242 : Chain 35872 w2242 := glue 35856 w2241 w2242 (by decide +kernel) a2241
+def w2243 : Nat := eval% hop w2242
+theorem a2243 : Chain 35888 w2243 := glue 35872 w2242 w2243 (by decide +kernel) a2242
+def w2244 : Nat := eval% hop w2243
+theorem a2244 : Chain 35904 w2244 := glue 35888 w2243 w2244 (by decide +kernel) a2243
+def w2245 : Nat := eval% hop w2244
+theorem a2245 : Chain 35920 w2245 := glue 35904 w2244 w2245 (by decide +kernel) a2244
+def w2246 : Nat := eval% hop w2245
+theorem a2246 : Chain 35936 w2246 := glue 35920 w2245 w2246 (by decide +kernel) a2245
+def w2247 : Nat := eval% hop w2246
+theorem a2247 : Chain 35952 w2247 := glue 35936 w2246 w2247 (by decide +kernel) a2246
+def w2248 : Nat := eval% hop w2247
+theorem a2248 : Chain 35968 w2248 := glue 35952 w2247 w2248 (by decide +kernel) a2247
+def w2249 : Nat := eval% hop w2248
+theorem a2249 : Chain 35984 w2249 := glue 35968 w2248 w2249 (by decide +kernel) a2248
+def w2250 : Nat := eval% hop w2249
+theorem a2250 : Chain 36000 w2250 := glue 35984 w2249 w2250 (by decide +kernel) a2249
+def w2251 : Nat := eval% hop w2250
+theorem a2251 : Chain 36016 w2251 := glue 36000 w2250 w2251 (by decide +kernel) a2250
+def w2252 : Nat := eval% hop w2251
+theorem a2252 : Chain 36032 w2252 := glue 36016 w2251 w2252 (by decide +kernel) a2251
+def w2253 : Nat := eval% hop w2252
+theorem a2253 : Chain 36048 w2253 := glue 36032 w2252 w2253 (by decide +kernel) a2252
+def w2254 : Nat := eval% hop w2253
+theorem a2254 : Chain 36064 w2254 := glue 36048 w2253 w2254 (by decide +kernel) a2253
+def w2255 : Nat := eval% hop w2254
+theorem a2255 : Chain 36080 w2255 := glue 36064 w2254 w2255 (by decide +kernel) a2254
+def w2256 : Nat := eval% hop w2255
+theorem a2256 : Chain 36096 w2256 := glue 36080 w2255 w2256 (by decide +kernel) a2255
+def w2257 : Nat := eval% hop w2256
+theorem a2257 : Chain 36112 w2257 := glue 36096 w2256 w2257 (by decide +kernel) a2256
+def w2258 : Nat := eval% hop w2257
+theorem a2258 : Chain 36128 w2258 := glue 36112 w2257 w2258 (by decide +kernel) a2257
+def w2259 : Nat := eval% hop w2258
+theorem a2259 : Chain 36144 w2259 := glue 36128 w2258 w2259 (by decide +kernel) a2258
+def w2260 : Nat := eval% hop w2259
+theorem a2260 : Chain 36160 w2260 := glue 36144 w2259 w2260 (by decide +kernel) a2259
+def w2261 : Nat := eval% hop w2260
+theorem a2261 : Chain 36176 w2261 := glue 36160 w2260 w2261 (by decide +kernel) a2260
+def w2262 : Nat := eval% hop w2261
+theorem a2262 : Chain 36192 w2262 := glue 36176 w2261 w2262 (by decide +kernel) a2261
+def w2263 : Nat := eval% hop w2262
+theorem a2263 : Chain 36208 w2263 := glue 36192 w2262 w2263 (by decide +kernel) a2262
+def w2264 : Nat := eval% hop w2263
+theorem a2264 : Chain 36224 w2264 := glue 36208 w2263 w2264 (by decide +kernel) a2263
+def w2265 : Nat := eval% hop w2264
+theorem a2265 : Chain 36240 w2265 := glue 36224 w2264 w2265 (by decide +kernel) a2264
+def w2266 : Nat := eval% hop w2265
+theorem a2266 : Chain 36256 w2266 := glue 36240 w2265 w2266 (by decide +kernel) a2265
+def w2267 : Nat := eval% hop w2266
+theorem a2267 : Chain 36272 w2267 := glue 36256 w2266 w2267 (by decide +kernel) a2266
+def w2268 : Nat := eval% hop w2267
+theorem a2268 : Chain 36288 w2268 := glue 36272 w2267 w2268 (by decide +kernel) a2267
+def w2269 : Nat := eval% hop w2268
+theorem a2269 : Chain 36304 w2269 := glue 36288 w2268 w2269 (by decide +kernel) a2268
+def w2270 : Nat := eval% hop w2269
+theorem a2270 : Chain 36320 w2270 := glue 36304 w2269 w2270 (by decide +kernel) a2269
+def w2271 : Nat := eval% hop w2270
+theorem a2271 : Chain 36336 w2271 := glue 36320 w2270 w2271 (by decide +kernel) a2270
+def w2272 : Nat := eval% hop w2271
+theorem a2272 : Chain 36352 w2272 := glue 36336 w2271 w2272 (by decide +kernel) a2271
+def w2273 : Nat := eval% hop w2272
+theorem a2273 : Chain 36368 w2273 := glue 36352 w2272 w2273 (by decide +kernel) a2272
+def w2274 : Nat := eval% hop w2273
+theorem a2274 : Chain 36384 w2274 := glue 36368 w2273 w2274 (by decide +kernel) a2273
+def w2275 : Nat := eval% hop w2274
+theorem a2275 : Chain 36400 w2275 := glue 36384 w2274 w2275 (by decide +kernel) a2274
+def w2276 : Nat := eval% hop w2275
+theorem a2276 : Chain 36416 w2276 := glue 36400 w2275 w2276 (by decide +kernel) a2275
+def w2277 : Nat := eval% hop w2276
+theorem a2277 : Chain 36432 w2277 := glue 36416 w2276 w2277 (by decide +kernel) a2276
+def w2278 : Nat := eval% hop w2277
+theorem a2278 : Chain 36448 w2278 := glue 36432 w2277 w2278 (by decide +kernel) a2277
+def w2279 : Nat := eval% hop w2278
+theorem a2279 : Chain 36464 w2279 := glue 36448 w2278 w2279 (by decide +kernel) a2278
+def w2280 : Nat := eval% hop w2279
+theorem a2280 : Chain 36480 w2280 := glue 36464 w2279 w2280 (by decide +kernel) a2279
+def w2281 : Nat := eval% hop w2280
+theorem a2281 : Chain 36496 w2281 := glue 36480 w2280 w2281 (by decide +kernel) a2280
+def w2282 : Nat := eval% hop w2281
+theorem a2282 : Chain 36512 w2282 := glue 36496 w2281 w2282 (by decide +kernel) a2281
+def w2283 : Nat := eval% hop w2282
+theorem a2283 : Chain 36528 w2283 := glue 36512 w2282 w2283 (by decide +kernel) a2282
+def w2284 : Nat := eval% hop w2283
+theorem a2284 : Chain 36544 w2284 := glue 36528 w2283 w2284 (by decide +kernel) a2283
+def w2285 : Nat := eval% hop w2284
+theorem a2285 : Chain 36560 w2285 := glue 36544 w2284 w2285 (by decide +kernel) a2284
+def w2286 : Nat := eval% hop w2285
+theorem a2286 : Chain 36576 w2286 := glue 36560 w2285 w2286 (by decide +kernel) a2285
+def w2287 : Nat := eval% hop w2286
+theorem a2287 : Chain 36592 w2287 := glue 36576 w2286 w2287 (by decide +kernel) a2286
+def w2288 : Nat := eval% hop w2287
+theorem a2288 : Chain 36608 w2288 := glue 36592 w2287 w2288 (by decide +kernel) a2287
+def w2289 : Nat := eval% hop w2288
+theorem a2289 : Chain 36624 w2289 := glue 36608 w2288 w2289 (by decide +kernel) a2288
+def w2290 : Nat := eval% hop w2289
+theorem a2290 : Chain 36640 w2290 := glue 36624 w2289 w2290 (by decide +kernel) a2289
+def w2291 : Nat := eval% hop w2290
+theorem a2291 : Chain 36656 w2291 := glue 36640 w2290 w2291 (by decide +kernel) a2290
+def w2292 : Nat := eval% hop w2291
+theorem a2292 : Chain 36672 w2292 := glue 36656 w2291 w2292 (by decide +kernel) a2291
+def w2293 : Nat := eval% hop w2292
+theorem a2293 : Chain 36688 w2293 := glue 36672 w2292 w2293 (by decide +kernel) a2292
+def w2294 : Nat := eval% hop w2293
+theorem a2294 : Chain 36704 w2294 := glue 36688 w2293 w2294 (by decide +kernel) a2293
+def w2295 : Nat := eval% hop w2294
+theorem a2295 : Chain 36720 w2295 := glue 36704 w2294 w2295 (by decide +kernel) a2294
+def w2296 : Nat := eval% hop w2295
+theorem a2296 : Chain 36736 w2296 := glue 36720 w2295 w2296 (by decide +kernel) a2295
+def w2297 : Nat := eval% hop w2296
+theorem a2297 : Chain 36752 w2297 := glue 36736 w2296 w2297 (by decide +kernel) a2296
+def w2298 : Nat := eval% hop w2297
+theorem a2298 : Chain 36768 w2298 := glue 36752 w2297 w2298 (by decide +kernel) a2297
+def w2299 : Nat := eval% hop w2298
+theorem a2299 : Chain 36784 w2299 := glue 36768 w2298 w2299 (by decide +kernel) a2298
+def w2300 : Nat := eval% hop w2299
+theorem a2300 : Chain 36800 w2300 := glue 36784 w2299 w2300 (by decide +kernel) a2299
+def w2301 : Nat := eval% hop w2300
+theorem a2301 : Chain 36816 w2301 := glue 36800 w2300 w2301 (by decide +kernel) a2300
+def w2302 : Nat := eval% hop w2301
+theorem a2302 : Chain 36832 w2302 := glue 36816 w2301 w2302 (by decide +kernel) a2301
+def w2303 : Nat := eval% hop w2302
+theorem a2303 : Chain 36848 w2303 := glue 36832 w2302 w2303 (by decide +kernel) a2302
+def w2304 : Nat := eval% hop w2303
+theorem a2304 : Chain 36864 w2304 := glue 36848 w2303 w2304 (by decide +kernel) a2303
+def w2305 : Nat := eval% hop w2304
+theorem a2305 : Chain 36880 w2305 := glue 36864 w2304 w2305 (by decide +kernel) a2304
+def w2306 : Nat := eval% hop w2305
+theorem a2306 : Chain 36896 w2306 := glue 36880 w2305 w2306 (by decide +kernel) a2305
+def w2307 : Nat := eval% hop w2306
+theorem a2307 : Chain 36912 w2307 := glue 36896 w2306 w2307 (by decide +kernel) a2306
+def w2308 : Nat := eval% hop w2307
+theorem a2308 : Chain 36928 w2308 := glue 36912 w2307 w2308 (by decide +kernel) a2307
+def w2309 : Nat := eval% hop w2308
+theorem a2309 : Chain 36944 w2309 := glue 36928 w2308 w2309 (by decide +kernel) a2308
+def w2310 : Nat := eval% hop w2309
+theorem a2310 : Chain 36960 w2310 := glue 36944 w2309 w2310 (by decide +kernel) a2309
+def w2311 : Nat := eval% hop w2310
+theorem a2311 : Chain 36976 w2311 := glue 36960 w2310 w2311 (by decide +kernel) a2310
+def w2312 : Nat := eval% hop w2311
+theorem a2312 : Chain 36992 w2312 := glue 36976 w2311 w2312 (by decide +kernel) a2311
+def w2313 : Nat := eval% hop w2312
+theorem a2313 : Chain 37008 w2313 := glue 36992 w2312 w2313 (by decide +kernel) a2312
+def w2314 : Nat := eval% hop w2313
+theorem a2314 : Chain 37024 w2314 := glue 37008 w2313 w2314 (by decide +kernel) a2313
+def w2315 : Nat := eval% hop w2314
+theorem a2315 : Chain 37040 w2315 := glue 37024 w2314 w2315 (by decide +kernel) a2314
+def w2316 : Nat := eval% hop w2315
+theorem a2316 : Chain 37056 w2316 := glue 37040 w2315 w2316 (by decide +kernel) a2315
+def w2317 : Nat := eval% hop w2316
+theorem a2317 : Chain 37072 w2317 := glue 37056 w2316 w2317 (by decide +kernel) a2316
+def w2318 : Nat := eval% hop w2317
+theorem a2318 : Chain 37088 w2318 := glue 37072 w2317 w2318 (by decide +kernel) a2317
+def w2319 : Nat := eval% hop w2318
+theorem a2319 : Chain 37104 w2319 := glue 37088 w2318 w2319 (by decide +kernel) a2318
+def w2320 : Nat := eval% hop w2319
+theorem a2320 : Chain 37120 w2320 := glue 37104 w2319 w2320 (by decide +kernel) a2319
+def w2321 : Nat := eval% hop w2320
+theorem a2321 : Chain 37136 w2321 := glue 37120 w2320 w2321 (by decide +kernel) a2320
+def w2322 : Nat := eval% hop w2321
+theorem a2322 : Chain 37152 w2322 := glue 37136 w2321 w2322 (by decide +kernel) a2321
+def w2323 : Nat := eval% hop w2322
+theorem a2323 : Chain 37168 w2323 := glue 37152 w2322 w2323 (by decide +kernel) a2322
+def w2324 : Nat := eval% hop w2323
+theorem a2324 : Chain 37184 w2324 := glue 37168 w2323 w2324 (by decide +kernel) a2323
+def w2325 : Nat := eval% hop w2324
+theorem a2325 : Chain 37200 w2325 := glue 37184 w2324 w2325 (by decide +kernel) a2324
+def w2326 : Nat := eval% hop w2325
+theorem a2326 : Chain 37216 w2326 := glue 37200 w2325 w2326 (by decide +kernel) a2325
+def w2327 : Nat := eval% hop w2326
+theorem a2327 : Chain 37232 w2327 := glue 37216 w2326 w2327 (by decide +kernel) a2326
+def w2328 : Nat := eval% hop w2327
+theorem a2328 : Chain 37248 w2328 := glue 37232 w2327 w2328 (by decide +kernel) a2327
+def w2329 : Nat := eval% hop w2328
+theorem a2329 : Chain 37264 w2329 := glue 37248 w2328 w2329 (by decide +kernel) a2328
+def w2330 : Nat := eval% hop w2329
+theorem a2330 : Chain 37280 w2330 := glue 37264 w2329 w2330 (by decide +kernel) a2329
+def w2331 : Nat := eval% hop w2330
+theorem a2331 : Chain 37296 w2331 := glue 37280 w2330 w2331 (by decide +kernel) a2330
+def w2332 : Nat := eval% hop w2331
+theorem a2332 : Chain 37312 w2332 := glue 37296 w2331 w2332 (by decide +kernel) a2331
+def w2333 : Nat := eval% hop w2332
+theorem a2333 : Chain 37328 w2333 := glue 37312 w2332 w2333 (by decide +kernel) a2332
+def w2334 : Nat := eval% hop w2333
+theorem a2334 : Chain 37344 w2334 := glue 37328 w2333 w2334 (by decide +kernel) a2333
+def w2335 : Nat := eval% hop w2334
+theorem a2335 : Chain 37360 w2335 := glue 37344 w2334 w2335 (by decide +kernel) a2334
+def w2336 : Nat := eval% hop w2335
+theorem a2336 : Chain 37376 w2336 := glue 37360 w2335 w2336 (by decide +kernel) a2335
+def w2337 : Nat := eval% hop w2336
+theorem a2337 : Chain 37392 w2337 := glue 37376 w2336 w2337 (by decide +kernel) a2336
+def w2338 : Nat := eval% hop w2337
+theorem a2338 : Chain 37408 w2338 := glue 37392 w2337 w2338 (by decide +kernel) a2337
+def w2339 : Nat := eval% hop w2338
+theorem a2339 : Chain 37424 w2339 := glue 37408 w2338 w2339 (by decide +kernel) a2338
+def w2340 : Nat := eval% hop w2339
+theorem a2340 : Chain 37440 w2340 := glue 37424 w2339 w2340 (by decide +kernel) a2339
+def w2341 : Nat := eval% hop w2340
+theorem a2341 : Chain 37456 w2341 := glue 37440 w2340 w2341 (by decide +kernel) a2340
+def w2342 : Nat := eval% hop w2341
+theorem a2342 : Chain 37472 w2342 := glue 37456 w2341 w2342 (by decide +kernel) a2341
+def w2343 : Nat := eval% hop w2342
+theorem a2343 : Chain 37488 w2343 := glue 37472 w2342 w2343 (by decide +kernel) a2342
+def w2344 : Nat := eval% hop w2343
+theorem a2344 : Chain 37504 w2344 := glue 37488 w2343 w2344 (by decide +kernel) a2343
+def w2345 : Nat := eval% hop w2344
+theorem a2345 : Chain 37520 w2345 := glue 37504 w2344 w2345 (by decide +kernel) a2344
+def w2346 : Nat := eval% hop w2345
+theorem a2346 : Chain 37536 w2346 := glue 37520 w2345 w2346 (by decide +kernel) a2345
+def w2347 : Nat := eval% hop w2346
+theorem a2347 : Chain 37552 w2347 := glue 37536 w2346 w2347 (by decide +kernel) a2346
+def w2348 : Nat := eval% hop w2347
+theorem a2348 : Chain 37568 w2348 := glue 37552 w2347 w2348 (by decide +kernel) a2347
+def w2349 : Nat := eval% hop w2348
+theorem a2349 : Chain 37584 w2349 := glue 37568 w2348 w2349 (by decide +kernel) a2348
+def w2350 : Nat := eval% hop w2349
+theorem a2350 : Chain 37600 w2350 := glue 37584 w2349 w2350 (by decide +kernel) a2349
+def w2351 : Nat := eval% hop w2350
+theorem a2351 : Chain 37616 w2351 := glue 37600 w2350 w2351 (by decide +kernel) a2350
+def w2352 : Nat := eval% hop w2351
+theorem a2352 : Chain 37632 w2352 := glue 37616 w2351 w2352 (by decide +kernel) a2351
+def w2353 : Nat := eval% hop w2352
+theorem a2353 : Chain 37648 w2353 := glue 37632 w2352 w2353 (by decide +kernel) a2352
+def w2354 : Nat := eval% hop w2353
+theorem a2354 : Chain 37664 w2354 := glue 37648 w2353 w2354 (by decide +kernel) a2353
+def w2355 : Nat := eval% hop w2354
+theorem a2355 : Chain 37680 w2355 := glue 37664 w2354 w2355 (by decide +kernel) a2354
+def w2356 : Nat := eval% hop w2355
+theorem a2356 : Chain 37696 w2356 := glue 37680 w2355 w2356 (by decide +kernel) a2355
+def w2357 : Nat := eval% hop w2356
+theorem a2357 : Chain 37712 w2357 := glue 37696 w2356 w2357 (by decide +kernel) a2356
+def w2358 : Nat := eval% hop w2357
+theorem a2358 : Chain 37728 w2358 := glue 37712 w2357 w2358 (by decide +kernel) a2357
+def w2359 : Nat := eval% hop w2358
+theorem a2359 : Chain 37744 w2359 := glue 37728 w2358 w2359 (by decide +kernel) a2358
+def w2360 : Nat := eval% hop w2359
+theorem a2360 : Chain 37760 w2360 := glue 37744 w2359 w2360 (by decide +kernel) a2359
+def w2361 : Nat := eval% hop w2360
+theorem a2361 : Chain 37776 w2361 := glue 37760 w2360 w2361 (by decide +kernel) a2360
+def w2362 : Nat := eval% hop w2361
+theorem a2362 : Chain 37792 w2362 := glue 37776 w2361 w2362 (by decide +kernel) a2361
+def w2363 : Nat := eval% hop w2362
+theorem a2363 : Chain 37808 w2363 := glue 37792 w2362 w2363 (by decide +kernel) a2362
+def w2364 : Nat := eval% hop w2363
+theorem a2364 : Chain 37824 w2364 := glue 37808 w2363 w2364 (by decide +kernel) a2363
+def w2365 : Nat := eval% hop w2364
+theorem a2365 : Chain 37840 w2365 := glue 37824 w2364 w2365 (by decide +kernel) a2364
+def w2366 : Nat := eval% hop w2365
+theorem a2366 : Chain 37856 w2366 := glue 37840 w2365 w2366 (by decide +kernel) a2365
+def w2367 : Nat := eval% hop w2366
+theorem a2367 : Chain 37872 w2367 := glue 37856 w2366 w2367 (by decide +kernel) a2366
+def w2368 : Nat := eval% hop w2367
+theorem a2368 : Chain 37888 w2368 := glue 37872 w2367 w2368 (by decide +kernel) a2367
+def w2369 : Nat := eval% hop w2368
+theorem a2369 : Chain 37904 w2369 := glue 37888 w2368 w2369 (by decide +kernel) a2368
+def w2370 : Nat := eval% hop w2369
+theorem a2370 : Chain 37920 w2370 := glue 37904 w2369 w2370 (by decide +kernel) a2369
+def w2371 : Nat := eval% hop w2370
+theorem a2371 : Chain 37936 w2371 := glue 37920 w2370 w2371 (by decide +kernel) a2370
+def w2372 : Nat := eval% hop w2371
+theorem a2372 : Chain 37952 w2372 := glue 37936 w2371 w2372 (by decide +kernel) a2371
+def w2373 : Nat := eval% hop w2372
+theorem a2373 : Chain 37968 w2373 := glue 37952 w2372 w2373 (by decide +kernel) a2372
+def w2374 : Nat := eval% hop w2373
+theorem a2374 : Chain 37984 w2374 := glue 37968 w2373 w2374 (by decide +kernel) a2373
+def w2375 : Nat := eval% hop w2374
+theorem a2375 : Chain 38000 w2375 := glue 37984 w2374 w2375 (by decide +kernel) a2374
+def w2376 : Nat := eval% hop w2375
+theorem a2376 : Chain 38016 w2376 := glue 38000 w2375 w2376 (by decide +kernel) a2375
+def w2377 : Nat := eval% hop w2376
+theorem a2377 : Chain 38032 w2377 := glue 38016 w2376 w2377 (by decide +kernel) a2376
+def w2378 : Nat := eval% hop w2377
+theorem a2378 : Chain 38048 w2378 := glue 38032 w2377 w2378 (by decide +kernel) a2377
+def w2379 : Nat := eval% hop w2378
+theorem a2379 : Chain 38064 w2379 := glue 38048 w2378 w2379 (by decide +kernel) a2378
+def w2380 : Nat := eval% hop w2379
+theorem a2380 : Chain 38080 w2380 := glue 38064 w2379 w2380 (by decide +kernel) a2379
+def w2381 : Nat := eval% hop w2380
+theorem a2381 : Chain 38096 w2381 := glue 38080 w2380 w2381 (by decide +kernel) a2380
+def w2382 : Nat := eval% hop w2381
+theorem a2382 : Chain 38112 w2382 := glue 38096 w2381 w2382 (by decide +kernel) a2381
+def w2383 : Nat := eval% hop w2382
+theorem a2383 : Chain 38128 w2383 := glue 38112 w2382 w2383 (by decide +kernel) a2382
+def w2384 : Nat := eval% hop w2383
+theorem a2384 : Chain 38144 w2384 := glue 38128 w2383 w2384 (by decide +kernel) a2383
+def w2385 : Nat := eval% hop w2384
+theorem a2385 : Chain 38160 w2385 := glue 38144 w2384 w2385 (by decide +kernel) a2384
+def w2386 : Nat := eval% hop w2385
+theorem a2386 : Chain 38176 w2386 := glue 38160 w2385 w2386 (by decide +kernel) a2385
+def w2387 : Nat := eval% hop w2386
+theorem a2387 : Chain 38192 w2387 := glue 38176 w2386 w2387 (by decide +kernel) a2386
+def w2388 : Nat := eval% hop w2387
+theorem a2388 : Chain 38208 w2388 := glue 38192 w2387 w2388 (by decide +kernel) a2387
+def w2389 : Nat := eval% hop w2388
+theorem a2389 : Chain 38224 w2389 := glue 38208 w2388 w2389 (by decide +kernel) a2388
+def w2390 : Nat := eval% hop w2389
+theorem a2390 : Chain 38240 w2390 := glue 38224 w2389 w2390 (by decide +kernel) a2389
+def w2391 : Nat := eval% hop w2390
+theorem a2391 : Chain 38256 w2391 := glue 38240 w2390 w2391 (by decide +kernel) a2390
+def w2392 : Nat := eval% hop w2391
+theorem a2392 : Chain 38272 w2392 := glue 38256 w2391 w2392 (by decide +kernel) a2391
+def w2393 : Nat := eval% hop w2392
+theorem a2393 : Chain 38288 w2393 := glue 38272 w2392 w2393 (by decide +kernel) a2392
+def w2394 : Nat := eval% hop w2393
+theorem a2394 : Chain 38304 w2394 := glue 38288 w2393 w2394 (by decide +kernel) a2393
+def w2395 : Nat := eval% hop w2394
+theorem a2395 : Chain 38320 w2395 := glue 38304 w2394 w2395 (by decide +kernel) a2394
+def w2396 : Nat := eval% hop w2395
+theorem a2396 : Chain 38336 w2396 := glue 38320 w2395 w2396 (by decide +kernel) a2395
+def w2397 : Nat := eval% hop w2396
+theorem a2397 : Chain 38352 w2397 := glue 38336 w2396 w2397 (by decide +kernel) a2396
+def w2398 : Nat := eval% hop w2397
+theorem a2398 : Chain 38368 w2398 := glue 38352 w2397 w2398 (by decide +kernel) a2397
+def w2399 : Nat := eval% hop w2398
+theorem a2399 : Chain 38384 w2399 := glue 38368 w2398 w2399 (by decide +kernel) a2398
+def w2400 : Nat := eval% hop w2399
+theorem a2400 : Chain 38400 w2400 := glue 38384 w2399 w2400 (by decide +kernel) a2399
+def w2401 : Nat := eval% hop w2400
+theorem a2401 : Chain 38416 w2401 := glue 38400 w2400 w2401 (by decide +kernel) a2400
+def w2402 : Nat := eval% hop w2401
+theorem a2402 : Chain 38432 w2402 := glue 38416 w2401 w2402 (by decide +kernel) a2401
+def w2403 : Nat := eval% hop w2402
+theorem a2403 : Chain 38448 w2403 := glue 38432 w2402 w2403 (by decide +kernel) a2402
+def w2404 : Nat := eval% hop w2403
+theorem a2404 : Chain 38464 w2404 := glue 38448 w2403 w2404 (by decide +kernel) a2403
+def w2405 : Nat := eval% hop w2404
+theorem a2405 : Chain 38480 w2405 := glue 38464 w2404 w2405 (by decide +kernel) a2404
+def w2406 : Nat := eval% hop w2405
+theorem a2406 : Chain 38496 w2406 := glue 38480 w2405 w2406 (by decide +kernel) a2405
+def w2407 : Nat := eval% hop w2406
+theorem a2407 : Chain 38512 w2407 := glue 38496 w2406 w2407 (by decide +kernel) a2406
+def w2408 : Nat := eval% hop w2407
+theorem a2408 : Chain 38528 w2408 := glue 38512 w2407 w2408 (by decide +kernel) a2407
+def w2409 : Nat := eval% hop w2408
+theorem a2409 : Chain 38544 w2409 := glue 38528 w2408 w2409 (by decide +kernel) a2408
+def w2410 : Nat := eval% hop w2409
+theorem a2410 : Chain 38560 w2410 := glue 38544 w2409 w2410 (by decide +kernel) a2409
+def w2411 : Nat := eval% hop w2410
+theorem a2411 : Chain 38576 w2411 := glue 38560 w2410 w2411 (by decide +kernel) a2410
+def w2412 : Nat := eval% hop w2411
+theorem a2412 : Chain 38592 w2412 := glue 38576 w2411 w2412 (by decide +kernel) a2411
+def w2413 : Nat := eval% hop w2412
+theorem a2413 : Chain 38608 w2413 := glue 38592 w2412 w2413 (by decide +kernel) a2412
+def w2414 : Nat := eval% hop w2413
+theorem a2414 : Chain 38624 w2414 := glue 38608 w2413 w2414 (by decide +kernel) a2413
+def w2415 : Nat := eval% hop w2414
+theorem a2415 : Chain 38640 w2415 := glue 38624 w2414 w2415 (by decide +kernel) a2414
+def w2416 : Nat := eval% hop w2415
+theorem a2416 : Chain 38656 w2416 := glue 38640 w2415 w2416 (by decide +kernel) a2415
+def w2417 : Nat := eval% hop w2416
+theorem a2417 : Chain 38672 w2417 := glue 38656 w2416 w2417 (by decide +kernel) a2416
+def w2418 : Nat := eval% hop w2417
+theorem a2418 : Chain 38688 w2418 := glue 38672 w2417 w2418 (by decide +kernel) a2417
+def w2419 : Nat := eval% hop w2418
+theorem a2419 : Chain 38704 w2419 := glue 38688 w2418 w2419 (by decide +kernel) a2418
+def w2420 : Nat := eval% hop w2419
+theorem a2420 : Chain 38720 w2420 := glue 38704 w2419 w2420 (by decide +kernel) a2419
+def w2421 : Nat := eval% hop w2420
+theorem a2421 : Chain 38736 w2421 := glue 38720 w2420 w2421 (by decide +kernel) a2420
+def w2422 : Nat := eval% hop w2421
+theorem a2422 : Chain 38752 w2422 := glue 38736 w2421 w2422 (by decide +kernel) a2421
+def w2423 : Nat := eval% hop w2422
+theorem a2423 : Chain 38768 w2423 := glue 38752 w2422 w2423 (by decide +kernel) a2422
+def w2424 : Nat := eval% hop w2423
+theorem a2424 : Chain 38784 w2424 := glue 38768 w2423 w2424 (by decide +kernel) a2423
+def w2425 : Nat := eval% hop w2424
+theorem a2425 : Chain 38800 w2425 := glue 38784 w2424 w2425 (by decide +kernel) a2424
+def w2426 : Nat := eval% hop w2425
+theorem a2426 : Chain 38816 w2426 := glue 38800 w2425 w2426 (by decide +kernel) a2425
+def w2427 : Nat := eval% hop w2426
+theorem a2427 : Chain 38832 w2427 := glue 38816 w2426 w2427 (by decide +kernel) a2426
+def w2428 : Nat := eval% hop w2427
+theorem a2428 : Chain 38848 w2428 := glue 38832 w2427 w2428 (by decide +kernel) a2427
+def w2429 : Nat := eval% hop w2428
+theorem a2429 : Chain 38864 w2429 := glue 38848 w2428 w2429 (by decide +kernel) a2428
+def w2430 : Nat := eval% hop w2429
+theorem a2430 : Chain 38880 w2430 := glue 38864 w2429 w2430 (by decide +kernel) a2429
+def w2431 : Nat := eval% hop w2430
+theorem a2431 : Chain 38896 w2431 := glue 38880 w2430 w2431 (by decide +kernel) a2430
+def w2432 : Nat := eval% hop w2431
+theorem a2432 : Chain 38912 w2432 := glue 38896 w2431 w2432 (by decide +kernel) a2431
+def w2433 : Nat := eval% hop w2432
+theorem a2433 : Chain 38928 w2433 := glue 38912 w2432 w2433 (by decide +kernel) a2432
+def w2434 : Nat := eval% hop w2433
+theorem a2434 : Chain 38944 w2434 := glue 38928 w2433 w2434 (by decide +kernel) a2433
+def w2435 : Nat := eval% hop w2434
+theorem a2435 : Chain 38960 w2435 := glue 38944 w2434 w2435 (by decide +kernel) a2434
+def w2436 : Nat := eval% hop w2435
+theorem a2436 : Chain 38976 w2436 := glue 38960 w2435 w2436 (by decide +kernel) a2435
+def w2437 : Nat := eval% hop w2436
+theorem a2437 : Chain 38992 w2437 := glue 38976 w2436 w2437 (by decide +kernel) a2436
+def w2438 : Nat := eval% hop w2437
+theorem a2438 : Chain 39008 w2438 := glue 38992 w2437 w2438 (by decide +kernel) a2437
+def w2439 : Nat := eval% hop w2438
+theorem a2439 : Chain 39024 w2439 := glue 39008 w2438 w2439 (by decide +kernel) a2438
+def w2440 : Nat := eval% hop w2439
+theorem a2440 : Chain 39040 w2440 := glue 39024 w2439 w2440 (by decide +kernel) a2439
+def w2441 : Nat := eval% hop w2440
+theorem a2441 : Chain 39056 w2441 := glue 39040 w2440 w2441 (by decide +kernel) a2440
+def w2442 : Nat := eval% hop w2441
+theorem a2442 : Chain 39072 w2442 := glue 39056 w2441 w2442 (by decide +kernel) a2441
+def w2443 : Nat := eval% hop w2442
+theorem a2443 : Chain 39088 w2443 := glue 39072 w2442 w2443 (by decide +kernel) a2442
+def w2444 : Nat := eval% hop w2443
+theorem a2444 : Chain 39104 w2444 := glue 39088 w2443 w2444 (by decide +kernel) a2443
+def w2445 : Nat := eval% hop w2444
+theorem a2445 : Chain 39120 w2445 := glue 39104 w2444 w2445 (by decide +kernel) a2444
+def w2446 : Nat := eval% hop w2445
+theorem a2446 : Chain 39136 w2446 := glue 39120 w2445 w2446 (by decide +kernel) a2445
+def w2447 : Nat := eval% hop w2446
+theorem a2447 : Chain 39152 w2447 := glue 39136 w2446 w2447 (by decide +kernel) a2446
+def w2448 : Nat := eval% hop w2447
+theorem a2448 : Chain 39168 w2448 := glue 39152 w2447 w2448 (by decide +kernel) a2447
+def w2449 : Nat := eval% hop w2448
+theorem a2449 : Chain 39184 w2449 := glue 39168 w2448 w2449 (by decide +kernel) a2448
+def w2450 : Nat := eval% hop w2449
+theorem a2450 : Chain 39200 w2450 := glue 39184 w2449 w2450 (by decide +kernel) a2449
+def w2451 : Nat := eval% hop w2450
+theorem a2451 : Chain 39216 w2451 := glue 39200 w2450 w2451 (by decide +kernel) a2450
+def w2452 : Nat := eval% hop w2451
+theorem a2452 : Chain 39232 w2452 := glue 39216 w2451 w2452 (by decide +kernel) a2451
+def w2453 : Nat := eval% hop w2452
+theorem a2453 : Chain 39248 w2453 := glue 39232 w2452 w2453 (by decide +kernel) a2452
+def w2454 : Nat := eval% hop w2453
+theorem a2454 : Chain 39264 w2454 := glue 39248 w2453 w2454 (by decide +kernel) a2453
+def w2455 : Nat := eval% hop w2454
+theorem a2455 : Chain 39280 w2455 := glue 39264 w2454 w2455 (by decide +kernel) a2454
+def w2456 : Nat := eval% hop w2455
+theorem a2456 : Chain 39296 w2456 := glue 39280 w2455 w2456 (by decide +kernel) a2455
+def w2457 : Nat := eval% hop w2456
+theorem a2457 : Chain 39312 w2457 := glue 39296 w2456 w2457 (by decide +kernel) a2456
+def w2458 : Nat := eval% hop w2457
+theorem a2458 : Chain 39328 w2458 := glue 39312 w2457 w2458 (by decide +kernel) a2457
+def w2459 : Nat := eval% hop w2458
+theorem a2459 : Chain 39344 w2459 := glue 39328 w2458 w2459 (by decide +kernel) a2458
+def w2460 : Nat := eval% hop w2459
+theorem a2460 : Chain 39360 w2460 := glue 39344 w2459 w2460 (by decide +kernel) a2459
+def w2461 : Nat := eval% hop w2460
+theorem a2461 : Chain 39376 w2461 := glue 39360 w2460 w2461 (by decide +kernel) a2460
+def w2462 : Nat := eval% hop w2461
+theorem a2462 : Chain 39392 w2462 := glue 39376 w2461 w2462 (by decide +kernel) a2461
+def w2463 : Nat := eval% hop w2462
+theorem a2463 : Chain 39408 w2463 := glue 39392 w2462 w2463 (by decide +kernel) a2462
+def w2464 : Nat := eval% hop w2463
+theorem a2464 : Chain 39424 w2464 := glue 39408 w2463 w2464 (by decide +kernel) a2463
+def w2465 : Nat := eval% hop w2464
+theorem a2465 : Chain 39440 w2465 := glue 39424 w2464 w2465 (by decide +kernel) a2464
+def w2466 : Nat := eval% hop w2465
+theorem a2466 : Chain 39456 w2466 := glue 39440 w2465 w2466 (by decide +kernel) a2465
+def w2467 : Nat := eval% hop w2466
+theorem a2467 : Chain 39472 w2467 := glue 39456 w2466 w2467 (by decide +kernel) a2466
+def w2468 : Nat := eval% hop w2467
+theorem a2468 : Chain 39488 w2468 := glue 39472 w2467 w2468 (by decide +kernel) a2467
+def w2469 : Nat := eval% hop w2468
+theorem a2469 : Chain 39504 w2469 := glue 39488 w2468 w2469 (by decide +kernel) a2468
+def w2470 : Nat := eval% hop w2469
+theorem a2470 : Chain 39520 w2470 := glue 39504 w2469 w2470 (by decide +kernel) a2469
+def w2471 : Nat := eval% hop w2470
+theorem a2471 : Chain 39536 w2471 := glue 39520 w2470 w2471 (by decide +kernel) a2470
+def w2472 : Nat := eval% hop w2471
+theorem a2472 : Chain 39552 w2472 := glue 39536 w2471 w2472 (by decide +kernel) a2471
+def w2473 : Nat := eval% hop w2472
+theorem a2473 : Chain 39568 w2473 := glue 39552 w2472 w2473 (by decide +kernel) a2472
+def w2474 : Nat := eval% hop w2473
+theorem a2474 : Chain 39584 w2474 := glue 39568 w2473 w2474 (by decide +kernel) a2473
+def w2475 : Nat := eval% hop w2474
+theorem a2475 : Chain 39600 w2475 := glue 39584 w2474 w2475 (by decide +kernel) a2474
+def w2476 : Nat := eval% hop w2475
+theorem a2476 : Chain 39616 w2476 := glue 39600 w2475 w2476 (by decide +kernel) a2475
+def w2477 : Nat := eval% hop w2476
+theorem a2477 : Chain 39632 w2477 := glue 39616 w2476 w2477 (by decide +kernel) a2476
+def w2478 : Nat := eval% hop w2477
+theorem a2478 : Chain 39648 w2478 := glue 39632 w2477 w2478 (by decide +kernel) a2477
+def w2479 : Nat := eval% hop w2478
+theorem a2479 : Chain 39664 w2479 := glue 39648 w2478 w2479 (by decide +kernel) a2478
+def w2480 : Nat := eval% hop w2479
+theorem a2480 : Chain 39680 w2480 := glue 39664 w2479 w2480 (by decide +kernel) a2479
+def w2481 : Nat := eval% hop w2480
+theorem a2481 : Chain 39696 w2481 := glue 39680 w2480 w2481 (by decide +kernel) a2480
+def w2482 : Nat := eval% hop w2481
+theorem a2482 : Chain 39712 w2482 := glue 39696 w2481 w2482 (by decide +kernel) a2481
+def w2483 : Nat := eval% hop w2482
+theorem a2483 : Chain 39728 w2483 := glue 39712 w2482 w2483 (by decide +kernel) a2482
+def w2484 : Nat := eval% hop w2483
+theorem a2484 : Chain 39744 w2484 := glue 39728 w2483 w2484 (by decide +kernel) a2483
+def w2485 : Nat := eval% hop w2484
+theorem a2485 : Chain 39760 w2485 := glue 39744 w2484 w2485 (by decide +kernel) a2484
+def w2486 : Nat := eval% hop w2485
+theorem a2486 : Chain 39776 w2486 := glue 39760 w2485 w2486 (by decide +kernel) a2485
+def w2487 : Nat := eval% hop w2486
+theorem a2487 : Chain 39792 w2487 := glue 39776 w2486 w2487 (by decide +kernel) a2486
+def w2488 : Nat := eval% hop w2487
+theorem a2488 : Chain 39808 w2488 := glue 39792 w2487 w2488 (by decide +kernel) a2487
+def w2489 : Nat := eval% hop w2488
+theorem a2489 : Chain 39824 w2489 := glue 39808 w2488 w2489 (by decide +kernel) a2488
+def w2490 : Nat := eval% hop w2489
+theorem a2490 : Chain 39840 w2490 := glue 39824 w2489 w2490 (by decide +kernel) a2489
+def w2491 : Nat := eval% hop w2490
+theorem a2491 : Chain 39856 w2491 := glue 39840 w2490 w2491 (by decide +kernel) a2490
+def w2492 : Nat := eval% hop w2491
+theorem a2492 : Chain 39872 w2492 := glue 39856 w2491 w2492 (by decide +kernel) a2491
+def w2493 : Nat := eval% hop w2492
+theorem a2493 : Chain 39888 w2493 := glue 39872 w2492 w2493 (by decide +kernel) a2492
+def w2494 : Nat := eval% hop w2493
+theorem a2494 : Chain 39904 w2494 := glue 39888 w2493 w2494 (by decide +kernel) a2493
+def w2495 : Nat := eval% hop w2494
+theorem a2495 : Chain 39920 w2495 := glue 39904 w2494 w2495 (by decide +kernel) a2494
+def w2496 : Nat := eval% hop w2495
+theorem a2496 : Chain 39936 w2496 := glue 39920 w2495 w2496 (by decide +kernel) a2495
+def w2497 : Nat := eval% hop w2496
+theorem a2497 : Chain 39952 w2497 := glue 39936 w2496 w2497 (by decide +kernel) a2496
+def w2498 : Nat := eval% hop w2497
+theorem a2498 : Chain 39968 w2498 := glue 39952 w2497 w2498 (by decide +kernel) a2497
+def w2499 : Nat := eval% hop w2498
+theorem a2499 : Chain 39984 w2499 := glue 39968 w2498 w2499 (by decide +kernel) a2498
+def w2500 : Nat := eval% hop w2499
+theorem a2500 : Chain 40000 w2500 := glue 39984 w2499 w2500 (by decide +kernel) a2499
+def w2501 : Nat := eval% hop w2500
+theorem a2501 : Chain 40016 w2501 := glue 40000 w2500 w2501 (by decide +kernel) a2500
+def w2502 : Nat := eval% hop w2501
+theorem a2502 : Chain 40032 w2502 := glue 40016 w2501 w2502 (by decide +kernel) a2501
+def w2503 : Nat := eval% hop w2502
+theorem a2503 : Chain 40048 w2503 := glue 40032 w2502 w2503 (by decide +kernel) a2502
+def w2504 : Nat := eval% hop w2503
+theorem a2504 : Chain 40064 w2504 := glue 40048 w2503 w2504 (by decide +kernel) a2503
+def w2505 : Nat := eval% hop w2504
+theorem a2505 : Chain 40080 w2505 := glue 40064 w2504 w2505 (by decide +kernel) a2504
+def w2506 : Nat := eval% hop w2505
+theorem a2506 : Chain 40096 w2506 := glue 40080 w2505 w2506 (by decide +kernel) a2505
+def w2507 : Nat := eval% hop w2506
+theorem a2507 : Chain 40112 w2507 := glue 40096 w2506 w2507 (by decide +kernel) a2506
+def w2508 : Nat := eval% hop w2507
+theorem a2508 : Chain 40128 w2508 := glue 40112 w2507 w2508 (by decide +kernel) a2507
+def w2509 : Nat := eval% hop w2508
+theorem a2509 : Chain 40144 w2509 := glue 40128 w2508 w2509 (by decide +kernel) a2508
+def w2510 : Nat := eval% hop w2509
+theorem a2510 : Chain 40160 w2510 := glue 40144 w2509 w2510 (by decide +kernel) a2509
+def w2511 : Nat := eval% hop w2510
+theorem a2511 : Chain 40176 w2511 := glue 40160 w2510 w2511 (by decide +kernel) a2510
+def w2512 : Nat := eval% hop w2511
+theorem a2512 : Chain 40192 w2512 := glue 40176 w2511 w2512 (by decide +kernel) a2511
+def w2513 : Nat := eval% hop w2512
+theorem a2513 : Chain 40208 w2513 := glue 40192 w2512 w2513 (by decide +kernel) a2512
+def w2514 : Nat := eval% hop w2513
+theorem a2514 : Chain 40224 w2514 := glue 40208 w2513 w2514 (by decide +kernel) a2513
+def w2515 : Nat := eval% hop w2514
+theorem a2515 : Chain 40240 w2515 := glue 40224 w2514 w2515 (by decide +kernel) a2514
+def w2516 : Nat := eval% hop w2515
+theorem a2516 : Chain 40256 w2516 := glue 40240 w2515 w2516 (by decide +kernel) a2515
+def w2517 : Nat := eval% hop w2516
+theorem a2517 : Chain 40272 w2517 := glue 40256 w2516 w2517 (by decide +kernel) a2516
+def w2518 : Nat := eval% hop w2517
+theorem a2518 : Chain 40288 w2518 := glue 40272 w2517 w2518 (by decide +kernel) a2517
+def w2519 : Nat := eval% hop w2518
+theorem a2519 : Chain 40304 w2519 := glue 40288 w2518 w2519 (by decide +kernel) a2518
+def w2520 : Nat := eval% hop w2519
+theorem a2520 : Chain 40320 w2520 := glue 40304 w2519 w2520 (by decide +kernel) a2519
+def w2521 : Nat := eval% hop w2520
+theorem a2521 : Chain 40336 w2521 := glue 40320 w2520 w2521 (by decide +kernel) a2520
+def w2522 : Nat := eval% hop w2521
+theorem a2522 : Chain 40352 w2522 := glue 40336 w2521 w2522 (by decide +kernel) a2521
+def w2523 : Nat := eval% hop w2522
+theorem a2523 : Chain 40368 w2523 := glue 40352 w2522 w2523 (by decide +kernel) a2522
+def w2524 : Nat := eval% hop w2523
+theorem a2524 : Chain 40384 w2524 := glue 40368 w2523 w2524 (by decide +kernel) a2523
+def w2525 : Nat := eval% hop w2524
+theorem a2525 : Chain 40400 w2525 := glue 40384 w2524 w2525 (by decide +kernel) a2524
+def w2526 : Nat := eval% hop w2525
+theorem a2526 : Chain 40416 w2526 := glue 40400 w2525 w2526 (by decide +kernel) a2525
+def w2527 : Nat := eval% hop w2526
+theorem a2527 : Chain 40432 w2527 := glue 40416 w2526 w2527 (by decide +kernel) a2526
+def w2528 : Nat := eval% hop w2527
+theorem a2528 : Chain 40448 w2528 := glue 40432 w2527 w2528 (by decide +kernel) a2527
+def w2529 : Nat := eval% hop w2528
+theorem a2529 : Chain 40464 w2529 := glue 40448 w2528 w2529 (by decide +kernel) a2528
+def w2530 : Nat := eval% hop w2529
+theorem a2530 : Chain 40480 w2530 := glue 40464 w2529 w2530 (by decide +kernel) a2529
+def w2531 : Nat := eval% hop w2530
+theorem a2531 : Chain 40496 w2531 := glue 40480 w2530 w2531 (by decide +kernel) a2530
+def w2532 : Nat := eval% hop w2531
+theorem a2532 : Chain 40512 w2532 := glue 40496 w2531 w2532 (by decide +kernel) a2531
+def w2533 : Nat := eval% hop w2532
+theorem a2533 : Chain 40528 w2533 := glue 40512 w2532 w2533 (by decide +kernel) a2532
+def w2534 : Nat := eval% hop w2533
+theorem a2534 : Chain 40544 w2534 := glue 40528 w2533 w2534 (by decide +kernel) a2533
+def w2535 : Nat := eval% hop w2534
+theorem a2535 : Chain 40560 w2535 := glue 40544 w2534 w2535 (by decide +kernel) a2534
+def w2536 : Nat := eval% hop w2535
+theorem a2536 : Chain 40576 w2536 := glue 40560 w2535 w2536 (by decide +kernel) a2535
+def w2537 : Nat := eval% hop w2536
+theorem a2537 : Chain 40592 w2537 := glue 40576 w2536 w2537 (by decide +kernel) a2536
+def w2538 : Nat := eval% hop w2537
+theorem a2538 : Chain 40608 w2538 := glue 40592 w2537 w2538 (by decide +kernel) a2537
+def w2539 : Nat := eval% hop w2538
+theorem a2539 : Chain 40624 w2539 := glue 40608 w2538 w2539 (by decide +kernel) a2538
+def w2540 : Nat := eval% hop w2539
+theorem a2540 : Chain 40640 w2540 := glue 40624 w2539 w2540 (by decide +kernel) a2539
+def w2541 : Nat := eval% hop w2540
+theorem a2541 : Chain 40656 w2541 := glue 40640 w2540 w2541 (by decide +kernel) a2540
+def w2542 : Nat := eval% hop w2541
+theorem a2542 : Chain 40672 w2542 := glue 40656 w2541 w2542 (by decide +kernel) a2541
+def w2543 : Nat := eval% hop w2542
+theorem a2543 : Chain 40688 w2543 := glue 40672 w2542 w2543 (by decide +kernel) a2542
+def w2544 : Nat := eval% hop w2543
+theorem a2544 : Chain 40704 w2544 := glue 40688 w2543 w2544 (by decide +kernel) a2543
+def w2545 : Nat := eval% hop w2544
+theorem a2545 : Chain 40720 w2545 := glue 40704 w2544 w2545 (by decide +kernel) a2544
+def w2546 : Nat := eval% hop w2545
+theorem a2546 : Chain 40736 w2546 := glue 40720 w2545 w2546 (by decide +kernel) a2545
+def w2547 : Nat := eval% hop w2546
+theorem a2547 : Chain 40752 w2547 := glue 40736 w2546 w2547 (by decide +kernel) a2546
+def w2548 : Nat := eval% hop w2547
+theorem a2548 : Chain 40768 w2548 := glue 40752 w2547 w2548 (by decide +kernel) a2547
+def w2549 : Nat := eval% hop w2548
+theorem a2549 : Chain 40784 w2549 := glue 40768 w2548 w2549 (by decide +kernel) a2548
+def w2550 : Nat := eval% hop w2549
+theorem a2550 : Chain 40800 w2550 := glue 40784 w2549 w2550 (by decide +kernel) a2549
+def w2551 : Nat := eval% hop w2550
+theorem a2551 : Chain 40816 w2551 := glue 40800 w2550 w2551 (by decide +kernel) a2550
+def w2552 : Nat := eval% hop w2551
+theorem a2552 : Chain 40832 w2552 := glue 40816 w2551 w2552 (by decide +kernel) a2551
+def w2553 : Nat := eval% hop w2552
+theorem a2553 : Chain 40848 w2553 := glue 40832 w2552 w2553 (by decide +kernel) a2552
+def w2554 : Nat := eval% hop w2553
+theorem a2554 : Chain 40864 w2554 := glue 40848 w2553 w2554 (by decide +kernel) a2553
+def w2555 : Nat := eval% hop w2554
+theorem a2555 : Chain 40880 w2555 := glue 40864 w2554 w2555 (by decide +kernel) a2554
+def w2556 : Nat := eval% hop w2555
+theorem a2556 : Chain 40896 w2556 := glue 40880 w2555 w2556 (by decide +kernel) a2555
+def w2557 : Nat := eval% hop w2556
+theorem a2557 : Chain 40912 w2557 := glue 40896 w2556 w2557 (by decide +kernel) a2556
+def w2558 : Nat := eval% hop w2557
+theorem a2558 : Chain 40928 w2558 := glue 40912 w2557 w2558 (by decide +kernel) a2557
+def w2559 : Nat := eval% hop w2558
+theorem a2559 : Chain 40944 w2559 := glue 40928 w2558 w2559 (by decide +kernel) a2558
+def w2560 : Nat := eval% hop w2559
+theorem a2560 : Chain 40960 w2560 := glue 40944 w2559 w2560 (by decide +kernel) a2559
+def w2561 : Nat := eval% hop w2560
+theorem a2561 : Chain 40976 w2561 := glue 40960 w2560 w2561 (by decide +kernel) a2560
+def w2562 : Nat := eval% hop w2561
+theorem a2562 : Chain 40992 w2562 := glue 40976 w2561 w2562 (by decide +kernel) a2561
+def w2563 : Nat := eval% hop w2562
+theorem a2563 : Chain 41008 w2563 := glue 40992 w2562 w2563 (by decide +kernel) a2562
+def w2564 : Nat := eval% hop w2563
+theorem a2564 : Chain 41024 w2564 := glue 41008 w2563 w2564 (by decide +kernel) a2563
+def w2565 : Nat := eval% hop w2564
+theorem a2565 : Chain 41040 w2565 := glue 41024 w2564 w2565 (by decide +kernel) a2564
+def w2566 : Nat := eval% hop w2565
+theorem a2566 : Chain 41056 w2566 := glue 41040 w2565 w2566 (by decide +kernel) a2565
+def w2567 : Nat := eval% hop w2566
+theorem a2567 : Chain 41072 w2567 := glue 41056 w2566 w2567 (by decide +kernel) a2566
+def w2568 : Nat := eval% hop w2567
+theorem a2568 : Chain 41088 w2568 := glue 41072 w2567 w2568 (by decide +kernel) a2567
+def w2569 : Nat := eval% hop w2568
+theorem a2569 : Chain 41104 w2569 := glue 41088 w2568 w2569 (by decide +kernel) a2568
+def w2570 : Nat := eval% hop w2569
+theorem a2570 : Chain 41120 w2570 := glue 41104 w2569 w2570 (by decide +kernel) a2569
+def w2571 : Nat := eval% hop w2570
+theorem a2571 : Chain 41136 w2571 := glue 41120 w2570 w2571 (by decide +kernel) a2570
+def w2572 : Nat := eval% hop w2571
+theorem a2572 : Chain 41152 w2572 := glue 41136 w2571 w2572 (by decide +kernel) a2571
+def w2573 : Nat := eval% hop w2572
+theorem a2573 : Chain 41168 w2573 := glue 41152 w2572 w2573 (by decide +kernel) a2572
+def w2574 : Nat := eval% hop w2573
+theorem a2574 : Chain 41184 w2574 := glue 41168 w2573 w2574 (by decide +kernel) a2573
+def w2575 : Nat := eval% hop w2574
+theorem a2575 : Chain 41200 w2575 := glue 41184 w2574 w2575 (by decide +kernel) a2574
+def w2576 : Nat := eval% hop w2575
+theorem a2576 : Chain 41216 w2576 := glue 41200 w2575 w2576 (by decide +kernel) a2575
+def w2577 : Nat := eval% hop w2576
+theorem a2577 : Chain 41232 w2577 := glue 41216 w2576 w2577 (by decide +kernel) a2576
+def w2578 : Nat := eval% hop w2577
+theorem a2578 : Chain 41248 w2578 := glue 41232 w2577 w2578 (by decide +kernel) a2577
+def w2579 : Nat := eval% hop w2578
+theorem a2579 : Chain 41264 w2579 := glue 41248 w2578 w2579 (by decide +kernel) a2578
+def w2580 : Nat := eval% hop w2579
+theorem a2580 : Chain 41280 w2580 := glue 41264 w2579 w2580 (by decide +kernel) a2579
+def w2581 : Nat := eval% hop w2580
+theorem a2581 : Chain 41296 w2581 := glue 41280 w2580 w2581 (by decide +kernel) a2580
+def w2582 : Nat := eval% hop w2581
+theorem a2582 : Chain 41312 w2582 := glue 41296 w2581 w2582 (by decide +kernel) a2581
+def w2583 : Nat := eval% hop w2582
+theorem a2583 : Chain 41328 w2583 := glue 41312 w2582 w2583 (by decide +kernel) a2582
+def w2584 : Nat := eval% hop w2583
+theorem a2584 : Chain 41344 w2584 := glue 41328 w2583 w2584 (by decide +kernel) a2583
+def w2585 : Nat := eval% hop w2584
+theorem a2585 : Chain 41360 w2585 := glue 41344 w2584 w2585 (by decide +kernel) a2584
+def w2586 : Nat := eval% hop w2585
+theorem a2586 : Chain 41376 w2586 := glue 41360 w2585 w2586 (by decide +kernel) a2585
+def w2587 : Nat := eval% hop w2586
+theorem a2587 : Chain 41392 w2587 := glue 41376 w2586 w2587 (by decide +kernel) a2586
+def w2588 : Nat := eval% hop w2587
+theorem a2588 : Chain 41408 w2588 := glue 41392 w2587 w2588 (by decide +kernel) a2587
+def w2589 : Nat := eval% hop w2588
+theorem a2589 : Chain 41424 w2589 := glue 41408 w2588 w2589 (by decide +kernel) a2588
+def w2590 : Nat := eval% hop w2589
+theorem a2590 : Chain 41440 w2590 := glue 41424 w2589 w2590 (by decide +kernel) a2589
+def w2591 : Nat := eval% hop w2590
+theorem a2591 : Chain 41456 w2591 := glue 41440 w2590 w2591 (by decide +kernel) a2590
+def w2592 : Nat := eval% hop w2591
+theorem a2592 : Chain 41472 w2592 := glue 41456 w2591 w2592 (by decide +kernel) a2591
+def w2593 : Nat := eval% hop w2592
+theorem a2593 : Chain 41488 w2593 := glue 41472 w2592 w2593 (by decide +kernel) a2592
+def w2594 : Nat := eval% hop w2593
+theorem a2594 : Chain 41504 w2594 := glue 41488 w2593 w2594 (by decide +kernel) a2593
+def w2595 : Nat := eval% hop w2594
+theorem a2595 : Chain 41520 w2595 := glue 41504 w2594 w2595 (by decide +kernel) a2594
+def w2596 : Nat := eval% hop w2595
+theorem a2596 : Chain 41536 w2596 := glue 41520 w2595 w2596 (by decide +kernel) a2595
+def w2597 : Nat := eval% hop w2596
+theorem a2597 : Chain 41552 w2597 := glue 41536 w2596 w2597 (by decide +kernel) a2596
+def w2598 : Nat := eval% hop w2597
+theorem a2598 : Chain 41568 w2598 := glue 41552 w2597 w2598 (by decide +kernel) a2597
+def w2599 : Nat := eval% hop w2598
+theorem a2599 : Chain 41584 w2599 := glue 41568 w2598 w2599 (by decide +kernel) a2598
+def w2600 : Nat := eval% hop w2599
+theorem a2600 : Chain 41600 w2600 := glue 41584 w2599 w2600 (by decide +kernel) a2599
+def w2601 : Nat := eval% hop w2600
+theorem a2601 : Chain 41616 w2601 := glue 41600 w2600 w2601 (by decide +kernel) a2600
+def w2602 : Nat := eval% hop w2601
+theorem a2602 : Chain 41632 w2602 := glue 41616 w2601 w2602 (by decide +kernel) a2601
+def w2603 : Nat := eval% hop w2602
+theorem a2603 : Chain 41648 w2603 := glue 41632 w2602 w2603 (by decide +kernel) a2602
+def w2604 : Nat := eval% hop w2603
+theorem a2604 : Chain 41664 w2604 := glue 41648 w2603 w2604 (by decide +kernel) a2603
+def w2605 : Nat := eval% hop w2604
+theorem a2605 : Chain 41680 w2605 := glue 41664 w2604 w2605 (by decide +kernel) a2604
+def w2606 : Nat := eval% hop w2605
+theorem a2606 : Chain 41696 w2606 := glue 41680 w2605 w2606 (by decide +kernel) a2605
+def w2607 : Nat := eval% hop w2606
+theorem a2607 : Chain 41712 w2607 := glue 41696 w2606 w2607 (by decide +kernel) a2606
+def w2608 : Nat := eval% hop w2607
+theorem a2608 : Chain 41728 w2608 := glue 41712 w2607 w2608 (by decide +kernel) a2607
+def w2609 : Nat := eval% hop w2608
+theorem a2609 : Chain 41744 w2609 := glue 41728 w2608 w2609 (by decide +kernel) a2608
+def w2610 : Nat := eval% hop w2609
+theorem a2610 : Chain 41760 w2610 := glue 41744 w2609 w2610 (by decide +kernel) a2609
+def w2611 : Nat := eval% hop w2610
+theorem a2611 : Chain 41776 w2611 := glue 41760 w2610 w2611 (by decide +kernel) a2610
+def w2612 : Nat := eval% hop w2611
+theorem a2612 : Chain 41792 w2612 := glue 41776 w2611 w2612 (by decide +kernel) a2611
+def w2613 : Nat := eval% hop w2612
+theorem a2613 : Chain 41808 w2613 := glue 41792 w2612 w2613 (by decide +kernel) a2612
+def w2614 : Nat := eval% hop w2613
+theorem a2614 : Chain 41824 w2614 := glue 41808 w2613 w2614 (by decide +kernel) a2613
+def w2615 : Nat := eval% hop w2614
+theorem a2615 : Chain 41840 w2615 := glue 41824 w2614 w2615 (by decide +kernel) a2614
+def w2616 : Nat := eval% hop w2615
+theorem a2616 : Chain 41856 w2616 := glue 41840 w2615 w2616 (by decide +kernel) a2615
+def w2617 : Nat := eval% hop w2616
+theorem a2617 : Chain 41872 w2617 := glue 41856 w2616 w2617 (by decide +kernel) a2616
+def w2618 : Nat := eval% hop w2617
+theorem a2618 : Chain 41888 w2618 := glue 41872 w2617 w2618 (by decide +kernel) a2617
+def w2619 : Nat := eval% hop w2618
+theorem a2619 : Chain 41904 w2619 := glue 41888 w2618 w2619 (by decide +kernel) a2618
+def w2620 : Nat := eval% hop w2619
+theorem a2620 : Chain 41920 w2620 := glue 41904 w2619 w2620 (by decide +kernel) a2619
+def w2621 : Nat := eval% hop w2620
+theorem a2621 : Chain 41936 w2621 := glue 41920 w2620 w2621 (by decide +kernel) a2620
+def w2622 : Nat := eval% hop w2621
+theorem a2622 : Chain 41952 w2622 := glue 41936 w2621 w2622 (by decide +kernel) a2621
+def w2623 : Nat := eval% hop w2622
+theorem a2623 : Chain 41968 w2623 := glue 41952 w2622 w2623 (by decide +kernel) a2622
+def w2624 : Nat := eval% hop w2623
+theorem a2624 : Chain 41984 w2624 := glue 41968 w2623 w2624 (by decide +kernel) a2623
+def w2625 : Nat := eval% hop w2624
+theorem a2625 : Chain 42000 w2625 := glue 41984 w2624 w2625 (by decide +kernel) a2624
+def w2626 : Nat := eval% hop w2625
+theorem a2626 : Chain 42016 w2626 := glue 42000 w2625 w2626 (by decide +kernel) a2625
+def w2627 : Nat := eval% hop w2626
+theorem a2627 : Chain 42032 w2627 := glue 42016 w2626 w2627 (by decide +kernel) a2626
+def w2628 : Nat := eval% hop w2627
+theorem a2628 : Chain 42048 w2628 := glue 42032 w2627 w2628 (by decide +kernel) a2627
+def w2629 : Nat := eval% hop w2628
+theorem a2629 : Chain 42064 w2629 := glue 42048 w2628 w2629 (by decide +kernel) a2628
+def w2630 : Nat := eval% hop w2629
+theorem a2630 : Chain 42080 w2630 := glue 42064 w2629 w2630 (by decide +kernel) a2629
+def w2631 : Nat := eval% hop w2630
+theorem a2631 : Chain 42096 w2631 := glue 42080 w2630 w2631 (by decide +kernel) a2630
+def w2632 : Nat := eval% hop w2631
+theorem a2632 : Chain 42112 w2632 := glue 42096 w2631 w2632 (by decide +kernel) a2631
+def w2633 : Nat := eval% hop w2632
+theorem a2633 : Chain 42128 w2633 := glue 42112 w2632 w2633 (by decide +kernel) a2632
+def w2634 : Nat := eval% hop w2633
+theorem a2634 : Chain 42144 w2634 := glue 42128 w2633 w2634 (by decide +kernel) a2633
+def w2635 : Nat := eval% hop w2634
+theorem a2635 : Chain 42160 w2635 := glue 42144 w2634 w2635 (by decide +kernel) a2634
+def w2636 : Nat := eval% hop w2635
+theorem a2636 : Chain 42176 w2636 := glue 42160 w2635 w2636 (by decide +kernel) a2635
+def w2637 : Nat := eval% hop w2636
+theorem a2637 : Chain 42192 w2637 := glue 42176 w2636 w2637 (by decide +kernel) a2636
+def w2638 : Nat := eval% hop w2637
+theorem a2638 : Chain 42208 w2638 := glue 42192 w2637 w2638 (by decide +kernel) a2637
+def w2639 : Nat := eval% hop w2638
+theorem a2639 : Chain 42224 w2639 := glue 42208 w2638 w2639 (by decide +kernel) a2638
+def w2640 : Nat := eval% hop w2639
+theorem a2640 : Chain 42240 w2640 := glue 42224 w2639 w2640 (by decide +kernel) a2639
+def w2641 : Nat := eval% hop w2640
+theorem a2641 : Chain 42256 w2641 := glue 42240 w2640 w2641 (by decide +kernel) a2640
+def w2642 : Nat := eval% hop w2641
+theorem a2642 : Chain 42272 w2642 := glue 42256 w2641 w2642 (by decide +kernel) a2641
+def w2643 : Nat := eval% hop w2642
+theorem a2643 : Chain 42288 w2643 := glue 42272 w2642 w2643 (by decide +kernel) a2642
+def w2644 : Nat := eval% hop w2643
+theorem a2644 : Chain 42304 w2644 := glue 42288 w2643 w2644 (by decide +kernel) a2643
+def w2645 : Nat := eval% hop w2644
+theorem a2645 : Chain 42320 w2645 := glue 42304 w2644 w2645 (by decide +kernel) a2644
+def w2646 : Nat := eval% hop w2645
+theorem a2646 : Chain 42336 w2646 := glue 42320 w2645 w2646 (by decide +kernel) a2645
+def w2647 : Nat := eval% hop w2646
+theorem a2647 : Chain 42352 w2647 := glue 42336 w2646 w2647 (by decide +kernel) a2646
+def w2648 : Nat := eval% hop w2647
+theorem a2648 : Chain 42368 w2648 := glue 42352 w2647 w2648 (by decide +kernel) a2647
+def w2649 : Nat := eval% hop w2648
+theorem a2649 : Chain 42384 w2649 := glue 42368 w2648 w2649 (by decide +kernel) a2648
+def w2650 : Nat := eval% hop w2649
+theorem a2650 : Chain 42400 w2650 := glue 42384 w2649 w2650 (by decide +kernel) a2649
+def w2651 : Nat := eval% hop w2650
+theorem a2651 : Chain 42416 w2651 := glue 42400 w2650 w2651 (by decide +kernel) a2650
+def w2652 : Nat := eval% hop w2651
+theorem a2652 : Chain 42432 w2652 := glue 42416 w2651 w2652 (by decide +kernel) a2651
+def w2653 : Nat := eval% hop w2652
+theorem a2653 : Chain 42448 w2653 := glue 42432 w2652 w2653 (by decide +kernel) a2652
+def w2654 : Nat := eval% hop w2653
+theorem a2654 : Chain 42464 w2654 := glue 42448 w2653 w2654 (by decide +kernel) a2653
+def w2655 : Nat := eval% hop w2654
+theorem a2655 : Chain 42480 w2655 := glue 42464 w2654 w2655 (by decide +kernel) a2654
+def w2656 : Nat := eval% hop w2655
+theorem a2656 : Chain 42496 w2656 := glue 42480 w2655 w2656 (by decide +kernel) a2655
+def w2657 : Nat := eval% hop w2656
+theorem a2657 : Chain 42512 w2657 := glue 42496 w2656 w2657 (by decide +kernel) a2656
+def w2658 : Nat := eval% hop w2657
+theorem a2658 : Chain 42528 w2658 := glue 42512 w2657 w2658 (by decide +kernel) a2657
+def w2659 : Nat := eval% hop w2658
+theorem a2659 : Chain 42544 w2659 := glue 42528 w2658 w2659 (by decide +kernel) a2658
+def w2660 : Nat := eval% hop w2659
+theorem a2660 : Chain 42560 w2660 := glue 42544 w2659 w2660 (by decide +kernel) a2659
+def w2661 : Nat := eval% hop w2660
+theorem a2661 : Chain 42576 w2661 := glue 42560 w2660 w2661 (by decide +kernel) a2660
+def w2662 : Nat := eval% hop w2661
+theorem a2662 : Chain 42592 w2662 := glue 42576 w2661 w2662 (by decide +kernel) a2661
+def w2663 : Nat := eval% hop w2662
+theorem a2663 : Chain 42608 w2663 := glue 42592 w2662 w2663 (by decide +kernel) a2662
+def w2664 : Nat := eval% hop w2663
+theorem a2664 : Chain 42624 w2664 := glue 42608 w2663 w2664 (by decide +kernel) a2663
+def w2665 : Nat := eval% hop w2664
+theorem a2665 : Chain 42640 w2665 := glue 42624 w2664 w2665 (by decide +kernel) a2664
+def w2666 : Nat := eval% hop w2665
+theorem a2666 : Chain 42656 w2666 := glue 42640 w2665 w2666 (by decide +kernel) a2665
+def w2667 : Nat := eval% hop w2666
+theorem a2667 : Chain 42672 w2667 := glue 42656 w2666 w2667 (by decide +kernel) a2666
+def w2668 : Nat := eval% hop w2667
+theorem a2668 : Chain 42688 w2668 := glue 42672 w2667 w2668 (by decide +kernel) a2667
+def w2669 : Nat := eval% hop w2668
+theorem a2669 : Chain 42704 w2669 := glue 42688 w2668 w2669 (by decide +kernel) a2668
+def w2670 : Nat := eval% hop w2669
+theorem a2670 : Chain 42720 w2670 := glue 42704 w2669 w2670 (by decide +kernel) a2669
+def w2671 : Nat := eval% hop w2670
+theorem a2671 : Chain 42736 w2671 := glue 42720 w2670 w2671 (by decide +kernel) a2670
+def w2672 : Nat := eval% hop w2671
+theorem a2672 : Chain 42752 w2672 := glue 42736 w2671 w2672 (by decide +kernel) a2671
+def w2673 : Nat := eval% hop w2672
+theorem a2673 : Chain 42768 w2673 := glue 42752 w2672 w2673 (by decide +kernel) a2672
+def w2674 : Nat := eval% hop w2673
+theorem a2674 : Chain 42784 w2674 := glue 42768 w2673 w2674 (by decide +kernel) a2673
+def w2675 : Nat := eval% hop w2674
+theorem a2675 : Chain 42800 w2675 := glue 42784 w2674 w2675 (by decide +kernel) a2674
+def w2676 : Nat := eval% hop w2675
+theorem a2676 : Chain 42816 w2676 := glue 42800 w2675 w2676 (by decide +kernel) a2675
+def w2677 : Nat := eval% hop w2676
+theorem a2677 : Chain 42832 w2677 := glue 42816 w2676 w2677 (by decide +kernel) a2676
+def w2678 : Nat := eval% hop w2677
+theorem a2678 : Chain 42848 w2678 := glue 42832 w2677 w2678 (by decide +kernel) a2677
+def w2679 : Nat := eval% hop w2678
+theorem a2679 : Chain 42864 w2679 := glue 42848 w2678 w2679 (by decide +kernel) a2678
+def w2680 : Nat := eval% hop w2679
+theorem a2680 : Chain 42880 w2680 := glue 42864 w2679 w2680 (by decide +kernel) a2679
+def w2681 : Nat := eval% hop w2680
+theorem a2681 : Chain 42896 w2681 := glue 42880 w2680 w2681 (by decide +kernel) a2680
+def w2682 : Nat := eval% hop w2681
+theorem a2682 : Chain 42912 w2682 := glue 42896 w2681 w2682 (by decide +kernel) a2681
+def w2683 : Nat := eval% hop w2682
+theorem a2683 : Chain 42928 w2683 := glue 42912 w2682 w2683 (by decide +kernel) a2682
+def w2684 : Nat := eval% hop w2683
+theorem a2684 : Chain 42944 w2684 := glue 42928 w2683 w2684 (by decide +kernel) a2683
+def w2685 : Nat := eval% hop w2684
+theorem a2685 : Chain 42960 w2685 := glue 42944 w2684 w2685 (by decide +kernel) a2684
+def w2686 : Nat := eval% hop w2685
+theorem a2686 : Chain 42976 w2686 := glue 42960 w2685 w2686 (by decide +kernel) a2685
+def w2687 : Nat := eval% hop w2686
+theorem a2687 : Chain 42992 w2687 := glue 42976 w2686 w2687 (by decide +kernel) a2686
+def w2688 : Nat := eval% hop w2687
+theorem a2688 : Chain 43008 w2688 := glue 42992 w2687 w2688 (by decide +kernel) a2687
+def w2689 : Nat := eval% hop w2688
+theorem a2689 : Chain 43024 w2689 := glue 43008 w2688 w2689 (by decide +kernel) a2688
+def w2690 : Nat := eval% hop w2689
+theorem a2690 : Chain 43040 w2690 := glue 43024 w2689 w2690 (by decide +kernel) a2689
+def w2691 : Nat := eval% hop w2690
+theorem a2691 : Chain 43056 w2691 := glue 43040 w2690 w2691 (by decide +kernel) a2690
+def w2692 : Nat := eval% hop w2691
+theorem a2692 : Chain 43072 w2692 := glue 43056 w2691 w2692 (by decide +kernel) a2691
+def w2693 : Nat := eval% hop w2692
+theorem a2693 : Chain 43088 w2693 := glue 43072 w2692 w2693 (by decide +kernel) a2692
+def w2694 : Nat := eval% hop w2693
+theorem a2694 : Chain 43104 w2694 := glue 43088 w2693 w2694 (by decide +kernel) a2693
+def w2695 : Nat := eval% hop w2694
+theorem a2695 : Chain 43120 w2695 := glue 43104 w2694 w2695 (by decide +kernel) a2694
+def w2696 : Nat := eval% hop w2695
+theorem a2696 : Chain 43136 w2696 := glue 43120 w2695 w2696 (by decide +kernel) a2695
+def w2697 : Nat := eval% hop w2696
+theorem a2697 : Chain 43152 w2697 := glue 43136 w2696 w2697 (by decide +kernel) a2696
+def w2698 : Nat := eval% hop w2697
+theorem a2698 : Chain 43168 w2698 := glue 43152 w2697 w2698 (by decide +kernel) a2697
+def w2699 : Nat := eval% hop w2698
+theorem a2699 : Chain 43184 w2699 := glue 43168 w2698 w2699 (by decide +kernel) a2698
+def w2700 : Nat := eval% hop w2699
+theorem a2700 : Chain 43200 w2700 := glue 43184 w2699 w2700 (by decide +kernel) a2699
+def w2701 : Nat := eval% hop w2700
+theorem a2701 : Chain 43216 w2701 := glue 43200 w2700 w2701 (by decide +kernel) a2700
+def w2702 : Nat := eval% hop w2701
+theorem a2702 : Chain 43232 w2702 := glue 43216 w2701 w2702 (by decide +kernel) a2701
+def w2703 : Nat := eval% hop w2702
+theorem a2703 : Chain 43248 w2703 := glue 43232 w2702 w2703 (by decide +kernel) a2702
+def w2704 : Nat := eval% hop w2703
+theorem a2704 : Chain 43264 w2704 := glue 43248 w2703 w2704 (by decide +kernel) a2703
+def w2705 : Nat := eval% hop w2704
+theorem a2705 : Chain 43280 w2705 := glue 43264 w2704 w2705 (by decide +kernel) a2704
+def w2706 : Nat := eval% hop w2705
+theorem a2706 : Chain 43296 w2706 := glue 43280 w2705 w2706 (by decide +kernel) a2705
+def w2707 : Nat := eval% hop w2706
+theorem a2707 : Chain 43312 w2707 := glue 43296 w2706 w2707 (by decide +kernel) a2706
+def w2708 : Nat := eval% hop w2707
+theorem a2708 : Chain 43328 w2708 := glue 43312 w2707 w2708 (by decide +kernel) a2707
+def w2709 : Nat := eval% hop w2708
+theorem a2709 : Chain 43344 w2709 := glue 43328 w2708 w2709 (by decide +kernel) a2708
+def w2710 : Nat := eval% hop w2709
+theorem a2710 : Chain 43360 w2710 := glue 43344 w2709 w2710 (by decide +kernel) a2709
+def w2711 : Nat := eval% hop w2710
+theorem a2711 : Chain 43376 w2711 := glue 43360 w2710 w2711 (by decide +kernel) a2710
+def w2712 : Nat := eval% hop w2711
+theorem a2712 : Chain 43392 w2712 := glue 43376 w2711 w2712 (by decide +kernel) a2711
+def w2713 : Nat := eval% hop w2712
+theorem a2713 : Chain 43408 w2713 := glue 43392 w2712 w2713 (by decide +kernel) a2712
+def w2714 : Nat := eval% hop w2713
+theorem a2714 : Chain 43424 w2714 := glue 43408 w2713 w2714 (by decide +kernel) a2713
+def w2715 : Nat := eval% hop w2714
+theorem a2715 : Chain 43440 w2715 := glue 43424 w2714 w2715 (by decide +kernel) a2714
+def w2716 : Nat := eval% hop w2715
+theorem a2716 : Chain 43456 w2716 := glue 43440 w2715 w2716 (by decide +kernel) a2715
+def w2717 : Nat := eval% hop w2716
+theorem a2717 : Chain 43472 w2717 := glue 43456 w2716 w2717 (by decide +kernel) a2716
+def w2718 : Nat := eval% hop w2717
+theorem a2718 : Chain 43488 w2718 := glue 43472 w2717 w2718 (by decide +kernel) a2717
+def w2719 : Nat := eval% hop w2718
+theorem a2719 : Chain 43504 w2719 := glue 43488 w2718 w2719 (by decide +kernel) a2718
+def w2720 : Nat := eval% hop w2719
+theorem a2720 : Chain 43520 w2720 := glue 43504 w2719 w2720 (by decide +kernel) a2719
+def w2721 : Nat := eval% hop w2720
+theorem a2721 : Chain 43536 w2721 := glue 43520 w2720 w2721 (by decide +kernel) a2720
+def w2722 : Nat := eval% hop w2721
+theorem a2722 : Chain 43552 w2722 := glue 43536 w2721 w2722 (by decide +kernel) a2721
+def w2723 : Nat := eval% hop w2722
+theorem a2723 : Chain 43568 w2723 := glue 43552 w2722 w2723 (by decide +kernel) a2722
+def w2724 : Nat := eval% hop w2723
+theorem a2724 : Chain 43584 w2724 := glue 43568 w2723 w2724 (by decide +kernel) a2723
+def w2725 : Nat := eval% hop w2724
+theorem a2725 : Chain 43600 w2725 := glue 43584 w2724 w2725 (by decide +kernel) a2724
+def w2726 : Nat := eval% hop w2725
+theorem a2726 : Chain 43616 w2726 := glue 43600 w2725 w2726 (by decide +kernel) a2725
+def w2727 : Nat := eval% hop w2726
+theorem a2727 : Chain 43632 w2727 := glue 43616 w2726 w2727 (by decide +kernel) a2726
+def w2728 : Nat := eval% hop w2727
+theorem a2728 : Chain 43648 w2728 := glue 43632 w2727 w2728 (by decide +kernel) a2727
+def w2729 : Nat := eval% hop w2728
+theorem a2729 : Chain 43664 w2729 := glue 43648 w2728 w2729 (by decide +kernel) a2728
+def w2730 : Nat := eval% hop w2729
+theorem a2730 : Chain 43680 w2730 := glue 43664 w2729 w2730 (by decide +kernel) a2729
+def w2731 : Nat := eval% hop w2730
+theorem a2731 : Chain 43696 w2731 := glue 43680 w2730 w2731 (by decide +kernel) a2730
+def w2732 : Nat := eval% hop w2731
+theorem a2732 : Chain 43712 w2732 := glue 43696 w2731 w2732 (by decide +kernel) a2731
+def w2733 : Nat := eval% hop w2732
+theorem a2733 : Chain 43728 w2733 := glue 43712 w2732 w2733 (by decide +kernel) a2732
+def w2734 : Nat := eval% hop w2733
+theorem a2734 : Chain 43744 w2734 := glue 43728 w2733 w2734 (by decide +kernel) a2733
+def w2735 : Nat := eval% hop w2734
+theorem a2735 : Chain 43760 w2735 := glue 43744 w2734 w2735 (by decide +kernel) a2734
+def w2736 : Nat := eval% hop w2735
+theorem a2736 : Chain 43776 w2736 := glue 43760 w2735 w2736 (by decide +kernel) a2735
+def w2737 : Nat := eval% hop w2736
+theorem a2737 : Chain 43792 w2737 := glue 43776 w2736 w2737 (by decide +kernel) a2736
+def w2738 : Nat := eval% hop w2737
+theorem a2738 : Chain 43808 w2738 := glue 43792 w2737 w2738 (by decide +kernel) a2737
+def w2739 : Nat := eval% hop w2738
+theorem a2739 : Chain 43824 w2739 := glue 43808 w2738 w2739 (by decide +kernel) a2738
+def w2740 : Nat := eval% hop w2739
+theorem a2740 : Chain 43840 w2740 := glue 43824 w2739 w2740 (by decide +kernel) a2739
+def w2741 : Nat := eval% hop w2740
+theorem a2741 : Chain 43856 w2741 := glue 43840 w2740 w2741 (by decide +kernel) a2740
+def w2742 : Nat := eval% hop w2741
+theorem a2742 : Chain 43872 w2742 := glue 43856 w2741 w2742 (by decide +kernel) a2741
+def w2743 : Nat := eval% hop w2742
+theorem a2743 : Chain 43888 w2743 := glue 43872 w2742 w2743 (by decide +kernel) a2742
+def w2744 : Nat := eval% hop w2743
+theorem a2744 : Chain 43904 w2744 := glue 43888 w2743 w2744 (by decide +kernel) a2743
+def w2745 : Nat := eval% hop w2744
+theorem a2745 : Chain 43920 w2745 := glue 43904 w2744 w2745 (by decide +kernel) a2744
+def w2746 : Nat := eval% hop w2745
+theorem a2746 : Chain 43936 w2746 := glue 43920 w2745 w2746 (by decide +kernel) a2745
+def w2747 : Nat := eval% hop w2746
+theorem a2747 : Chain 43952 w2747 := glue 43936 w2746 w2747 (by decide +kernel) a2746
+def w2748 : Nat := eval% hop w2747
+theorem a2748 : Chain 43968 w2748 := glue 43952 w2747 w2748 (by decide +kernel) a2747
+def w2749 : Nat := eval% hop w2748
+theorem a2749 : Chain 43984 w2749 := glue 43968 w2748 w2749 (by decide +kernel) a2748
+def w2750 : Nat := eval% hop w2749
+theorem a2750 : Chain 44000 w2750 := glue 43984 w2749 w2750 (by decide +kernel) a2749
+def w2751 : Nat := eval% hop w2750
+theorem a2751 : Chain 44016 w2751 := glue 44000 w2750 w2751 (by decide +kernel) a2750
+def w2752 : Nat := eval% hop w2751
+theorem a2752 : Chain 44032 w2752 := glue 44016 w2751 w2752 (by decide +kernel) a2751
+def w2753 : Nat := eval% hop w2752
+theorem a2753 : Chain 44048 w2753 := glue 44032 w2752 w2753 (by decide +kernel) a2752
+def w2754 : Nat := eval% hop w2753
+theorem a2754 : Chain 44064 w2754 := glue 44048 w2753 w2754 (by decide +kernel) a2753
+def w2755 : Nat := eval% hop w2754
+theorem a2755 : Chain 44080 w2755 := glue 44064 w2754 w2755 (by decide +kernel) a2754
+def w2756 : Nat := eval% hop w2755
+theorem a2756 : Chain 44096 w2756 := glue 44080 w2755 w2756 (by decide +kernel) a2755
+def w2757 : Nat := eval% hop w2756
+theorem a2757 : Chain 44112 w2757 := glue 44096 w2756 w2757 (by decide +kernel) a2756
+def w2758 : Nat := eval% hop w2757
+theorem a2758 : Chain 44128 w2758 := glue 44112 w2757 w2758 (by decide +kernel) a2757
+def w2759 : Nat := eval% hop w2758
+theorem a2759 : Chain 44144 w2759 := glue 44128 w2758 w2759 (by decide +kernel) a2758
+def w2760 : Nat := eval% hop w2759
+theorem a2760 : Chain 44160 w2760 := glue 44144 w2759 w2760 (by decide +kernel) a2759
+def w2761 : Nat := eval% hop w2760
+theorem a2761 : Chain 44176 w2761 := glue 44160 w2760 w2761 (by decide +kernel) a2760
+def w2762 : Nat := eval% hop w2761
+theorem a2762 : Chain 44192 w2762 := glue 44176 w2761 w2762 (by decide +kernel) a2761
+def w2763 : Nat := eval% hop w2762
+theorem a2763 : Chain 44208 w2763 := glue 44192 w2762 w2763 (by decide +kernel) a2762
+def w2764 : Nat := eval% hop w2763
+theorem a2764 : Chain 44224 w2764 := glue 44208 w2763 w2764 (by decide +kernel) a2763
+def w2765 : Nat := eval% hop w2764
+theorem a2765 : Chain 44240 w2765 := glue 44224 w2764 w2765 (by decide +kernel) a2764
+def w2766 : Nat := eval% hop w2765
+theorem a2766 : Chain 44256 w2766 := glue 44240 w2765 w2766 (by decide +kernel) a2765
+def w2767 : Nat := eval% hop w2766
+theorem a2767 : Chain 44272 w2767 := glue 44256 w2766 w2767 (by decide +kernel) a2766
+def w2768 : Nat := eval% hop w2767
+theorem a2768 : Chain 44288 w2768 := glue 44272 w2767 w2768 (by decide +kernel) a2767
+def w2769 : Nat := eval% hop w2768
+theorem a2769 : Chain 44304 w2769 := glue 44288 w2768 w2769 (by decide +kernel) a2768
+def w2770 : Nat := eval% hop w2769
+theorem a2770 : Chain 44320 w2770 := glue 44304 w2769 w2770 (by decide +kernel) a2769
+def w2771 : Nat := eval% hop w2770
+theorem a2771 : Chain 44336 w2771 := glue 44320 w2770 w2771 (by decide +kernel) a2770
+def w2772 : Nat := eval% hop w2771
+theorem a2772 : Chain 44352 w2772 := glue 44336 w2771 w2772 (by decide +kernel) a2771
+def w2773 : Nat := eval% hop w2772
+theorem a2773 : Chain 44368 w2773 := glue 44352 w2772 w2773 (by decide +kernel) a2772
+def w2774 : Nat := eval% hop w2773
+theorem a2774 : Chain 44384 w2774 := glue 44368 w2773 w2774 (by decide +kernel) a2773
+def w2775 : Nat := eval% hop w2774
+theorem a2775 : Chain 44400 w2775 := glue 44384 w2774 w2775 (by decide +kernel) a2774
+def w2776 : Nat := eval% hop w2775
+theorem a2776 : Chain 44416 w2776 := glue 44400 w2775 w2776 (by decide +kernel) a2775
+def w2777 : Nat := eval% hop w2776
+theorem a2777 : Chain 44432 w2777 := glue 44416 w2776 w2777 (by decide +kernel) a2776
+def w2778 : Nat := eval% hop w2777
+theorem a2778 : Chain 44448 w2778 := glue 44432 w2777 w2778 (by decide +kernel) a2777
+def w2779 : Nat := eval% hop w2778
+theorem a2779 : Chain 44464 w2779 := glue 44448 w2778 w2779 (by decide +kernel) a2778
+def w2780 : Nat := eval% hop w2779
+theorem a2780 : Chain 44480 w2780 := glue 44464 w2779 w2780 (by decide +kernel) a2779
+def w2781 : Nat := eval% hop w2780
+theorem a2781 : Chain 44496 w2781 := glue 44480 w2780 w2781 (by decide +kernel) a2780
+def w2782 : Nat := eval% hop w2781
+theorem a2782 : Chain 44512 w2782 := glue 44496 w2781 w2782 (by decide +kernel) a2781
+def w2783 : Nat := eval% hop w2782
+theorem a2783 : Chain 44528 w2783 := glue 44512 w2782 w2783 (by decide +kernel) a2782
+def w2784 : Nat := eval% hop w2783
+theorem a2784 : Chain 44544 w2784 := glue 44528 w2783 w2784 (by decide +kernel) a2783
+def w2785 : Nat := eval% hop w2784
+theorem a2785 : Chain 44560 w2785 := glue 44544 w2784 w2785 (by decide +kernel) a2784
+def w2786 : Nat := eval% hop w2785
+theorem a2786 : Chain 44576 w2786 := glue 44560 w2785 w2786 (by decide +kernel) a2785
+def w2787 : Nat := eval% hop w2786
+theorem a2787 : Chain 44592 w2787 := glue 44576 w2786 w2787 (by decide +kernel) a2786
+def w2788 : Nat := eval% hop w2787
+theorem a2788 : Chain 44608 w2788 := glue 44592 w2787 w2788 (by decide +kernel) a2787
+def w2789 : Nat := eval% hop w2788
+theorem a2789 : Chain 44624 w2789 := glue 44608 w2788 w2789 (by decide +kernel) a2788
+def w2790 : Nat := eval% hop w2789
+theorem a2790 : Chain 44640 w2790 := glue 44624 w2789 w2790 (by decide +kernel) a2789
+def w2791 : Nat := eval% hop w2790
+theorem a2791 : Chain 44656 w2791 := glue 44640 w2790 w2791 (by decide +kernel) a2790
+def w2792 : Nat := eval% hop w2791
+theorem a2792 : Chain 44672 w2792 := glue 44656 w2791 w2792 (by decide +kernel) a2791
+def w2793 : Nat := eval% hop w2792
+theorem a2793 : Chain 44688 w2793 := glue 44672 w2792 w2793 (by decide +kernel) a2792
+def w2794 : Nat := eval% hop w2793
+theorem a2794 : Chain 44704 w2794 := glue 44688 w2793 w2794 (by decide +kernel) a2793
+def w2795 : Nat := eval% hop w2794
+theorem a2795 : Chain 44720 w2795 := glue 44704 w2794 w2795 (by decide +kernel) a2794
+def w2796 : Nat := eval% hop w2795
+theorem a2796 : Chain 44736 w2796 := glue 44720 w2795 w2796 (by decide +kernel) a2795
+def w2797 : Nat := eval% hop w2796
+theorem a2797 : Chain 44752 w2797 := glue 44736 w2796 w2797 (by decide +kernel) a2796
+def w2798 : Nat := eval% hop w2797
+theorem a2798 : Chain 44768 w2798 := glue 44752 w2797 w2798 (by decide +kernel) a2797
+def w2799 : Nat := eval% hop w2798
+theorem a2799 : Chain 44784 w2799 := glue 44768 w2798 w2799 (by decide +kernel) a2798
+def w2800 : Nat := eval% hop w2799
+theorem a2800 : Chain 44800 w2800 := glue 44784 w2799 w2800 (by decide +kernel) a2799
+def w2801 : Nat := eval% hop w2800
+theorem a2801 : Chain 44816 w2801 := glue 44800 w2800 w2801 (by decide +kernel) a2800
+def w2802 : Nat := eval% hop w2801
+theorem a2802 : Chain 44832 w2802 := glue 44816 w2801 w2802 (by decide +kernel) a2801
+def w2803 : Nat := eval% hop w2802
+theorem a2803 : Chain 44848 w2803 := glue 44832 w2802 w2803 (by decide +kernel) a2802
+def w2804 : Nat := eval% hop w2803
+theorem a2804 : Chain 44864 w2804 := glue 44848 w2803 w2804 (by decide +kernel) a2803
+def w2805 : Nat := eval% hop w2804
+theorem a2805 : Chain 44880 w2805 := glue 44864 w2804 w2805 (by decide +kernel) a2804
+def w2806 : Nat := eval% hop w2805
+theorem a2806 : Chain 44896 w2806 := glue 44880 w2805 w2806 (by decide +kernel) a2805
+def w2807 : Nat := eval% hop w2806
+theorem a2807 : Chain 44912 w2807 := glue 44896 w2806 w2807 (by decide +kernel) a2806
+def w2808 : Nat := eval% hop w2807
+theorem a2808 : Chain 44928 w2808 := glue 44912 w2807 w2808 (by decide +kernel) a2807
+def w2809 : Nat := eval% hop w2808
+theorem a2809 : Chain 44944 w2809 := glue 44928 w2808 w2809 (by decide +kernel) a2808
+def w2810 : Nat := eval% hop w2809
+theorem a2810 : Chain 44960 w2810 := glue 44944 w2809 w2810 (by decide +kernel) a2809
+def w2811 : Nat := eval% hop w2810
+theorem a2811 : Chain 44976 w2811 := glue 44960 w2810 w2811 (by decide +kernel) a2810
+def w2812 : Nat := eval% hop w2811
+theorem a2812 : Chain 44992 w2812 := glue 44976 w2811 w2812 (by decide +kernel) a2811
+def w2813 : Nat := eval% hop w2812
+theorem a2813 : Chain 45008 w2813 := glue 44992 w2812 w2813 (by decide +kernel) a2812
+def w2814 : Nat := eval% hop w2813
+theorem a2814 : Chain 45024 w2814 := glue 45008 w2813 w2814 (by decide +kernel) a2813
+def w2815 : Nat := eval% hop w2814
+theorem a2815 : Chain 45040 w2815 := glue 45024 w2814 w2815 (by decide +kernel) a2814
+def w2816 : Nat := eval% hop w2815
+theorem a2816 : Chain 45056 w2816 := glue 45040 w2815 w2816 (by decide +kernel) a2815
+def w2817 : Nat := eval% hop w2816
+theorem a2817 : Chain 45072 w2817 := glue 45056 w2816 w2817 (by decide +kernel) a2816
+def w2818 : Nat := eval% hop w2817
+theorem a2818 : Chain 45088 w2818 := glue 45072 w2817 w2818 (by decide +kernel) a2817
+def w2819 : Nat := eval% hop w2818
+theorem a2819 : Chain 45104 w2819 := glue 45088 w2818 w2819 (by decide +kernel) a2818
+def w2820 : Nat := eval% hop w2819
+theorem a2820 : Chain 45120 w2820 := glue 45104 w2819 w2820 (by decide +kernel) a2819
+def w2821 : Nat := eval% hop w2820
+theorem a2821 : Chain 45136 w2821 := glue 45120 w2820 w2821 (by decide +kernel) a2820
+def w2822 : Nat := eval% hop w2821
+theorem a2822 : Chain 45152 w2822 := glue 45136 w2821 w2822 (by decide +kernel) a2821
+def w2823 : Nat := eval% hop w2822
+theorem a2823 : Chain 45168 w2823 := glue 45152 w2822 w2823 (by decide +kernel) a2822
+def w2824 : Nat := eval% hop w2823
+theorem a2824 : Chain 45184 w2824 := glue 45168 w2823 w2824 (by decide +kernel) a2823
+def w2825 : Nat := eval% hop w2824
+theorem a2825 : Chain 45200 w2825 := glue 45184 w2824 w2825 (by decide +kernel) a2824
+def w2826 : Nat := eval% hop w2825
+theorem a2826 : Chain 45216 w2826 := glue 45200 w2825 w2826 (by decide +kernel) a2825
+def w2827 : Nat := eval% hop w2826
+theorem a2827 : Chain 45232 w2827 := glue 45216 w2826 w2827 (by decide +kernel) a2826
+def w2828 : Nat := eval% hop w2827
+theorem a2828 : Chain 45248 w2828 := glue 45232 w2827 w2828 (by decide +kernel) a2827
+def w2829 : Nat := eval% hop w2828
+theorem a2829 : Chain 45264 w2829 := glue 45248 w2828 w2829 (by decide +kernel) a2828
+def w2830 : Nat := eval% hop w2829
+theorem a2830 : Chain 45280 w2830 := glue 45264 w2829 w2830 (by decide +kernel) a2829
+def w2831 : Nat := eval% hop w2830
+theorem a2831 : Chain 45296 w2831 := glue 45280 w2830 w2831 (by decide +kernel) a2830
+def w2832 : Nat := eval% hop w2831
+theorem a2832 : Chain 45312 w2832 := glue 45296 w2831 w2832 (by decide +kernel) a2831
+def w2833 : Nat := eval% hop w2832
+theorem a2833 : Chain 45328 w2833 := glue 45312 w2832 w2833 (by decide +kernel) a2832
+def w2834 : Nat := eval% hop w2833
+theorem a2834 : Chain 45344 w2834 := glue 45328 w2833 w2834 (by decide +kernel) a2833
+def w2835 : Nat := eval% hop w2834
+theorem a2835 : Chain 45360 w2835 := glue 45344 w2834 w2835 (by decide +kernel) a2834
+def w2836 : Nat := eval% hop w2835
+theorem a2836 : Chain 45376 w2836 := glue 45360 w2835 w2836 (by decide +kernel) a2835
+def w2837 : Nat := eval% hop w2836
+theorem a2837 : Chain 45392 w2837 := glue 45376 w2836 w2837 (by decide +kernel) a2836
+def w2838 : Nat := eval% hop w2837
+theorem a2838 : Chain 45408 w2838 := glue 45392 w2837 w2838 (by decide +kernel) a2837
+def w2839 : Nat := eval% hop w2838
+theorem a2839 : Chain 45424 w2839 := glue 45408 w2838 w2839 (by decide +kernel) a2838
+def w2840 : Nat := eval% hop w2839
+theorem a2840 : Chain 45440 w2840 := glue 45424 w2839 w2840 (by decide +kernel) a2839
+def w2841 : Nat := eval% hop w2840
+theorem a2841 : Chain 45456 w2841 := glue 45440 w2840 w2841 (by decide +kernel) a2840
+def w2842 : Nat := eval% hop w2841
+theorem a2842 : Chain 45472 w2842 := glue 45456 w2841 w2842 (by decide +kernel) a2841
+def w2843 : Nat := eval% hop w2842
+theorem a2843 : Chain 45488 w2843 := glue 45472 w2842 w2843 (by decide +kernel) a2842
+def w2844 : Nat := eval% hop w2843
+theorem a2844 : Chain 45504 w2844 := glue 45488 w2843 w2844 (by decide +kernel) a2843
+def w2845 : Nat := eval% hop w2844
+theorem a2845 : Chain 45520 w2845 := glue 45504 w2844 w2845 (by decide +kernel) a2844
+def w2846 : Nat := eval% hop w2845
+theorem a2846 : Chain 45536 w2846 := glue 45520 w2845 w2846 (by decide +kernel) a2845
+def w2847 : Nat := eval% hop w2846
+theorem a2847 : Chain 45552 w2847 := glue 45536 w2846 w2847 (by decide +kernel) a2846
+def w2848 : Nat := eval% hop w2847
+theorem a2848 : Chain 45568 w2848 := glue 45552 w2847 w2848 (by decide +kernel) a2847
+def w2849 : Nat := eval% hop w2848
+theorem a2849 : Chain 45584 w2849 := glue 45568 w2848 w2849 (by decide +kernel) a2848
+def w2850 : Nat := eval% hop w2849
+theorem a2850 : Chain 45600 w2850 := glue 45584 w2849 w2850 (by decide +kernel) a2849
+def w2851 : Nat := eval% hop w2850
+theorem a2851 : Chain 45616 w2851 := glue 45600 w2850 w2851 (by decide +kernel) a2850
+def w2852 : Nat := eval% hop w2851
+theorem a2852 : Chain 45632 w2852 := glue 45616 w2851 w2852 (by decide +kernel) a2851
+def w2853 : Nat := eval% hop w2852
+theorem a2853 : Chain 45648 w2853 := glue 45632 w2852 w2853 (by decide +kernel) a2852
+def w2854 : Nat := eval% hop w2853
+theorem a2854 : Chain 45664 w2854 := glue 45648 w2853 w2854 (by decide +kernel) a2853
+def w2855 : Nat := eval% hop w2854
+theorem a2855 : Chain 45680 w2855 := glue 45664 w2854 w2855 (by decide +kernel) a2854
+def w2856 : Nat := eval% hop w2855
+theorem a2856 : Chain 45696 w2856 := glue 45680 w2855 w2856 (by decide +kernel) a2855
+def w2857 : Nat := eval% hop w2856
+theorem a2857 : Chain 45712 w2857 := glue 45696 w2856 w2857 (by decide +kernel) a2856
+def w2858 : Nat := eval% hop w2857
+theorem a2858 : Chain 45728 w2858 := glue 45712 w2857 w2858 (by decide +kernel) a2857
+def w2859 : Nat := eval% hop w2858
+theorem a2859 : Chain 45744 w2859 := glue 45728 w2858 w2859 (by decide +kernel) a2858
+def w2860 : Nat := eval% hop w2859
+theorem a2860 : Chain 45760 w2860 := glue 45744 w2859 w2860 (by decide +kernel) a2859
+def w2861 : Nat := eval% hop w2860
+theorem a2861 : Chain 45776 w2861 := glue 45760 w2860 w2861 (by decide +kernel) a2860
+def w2862 : Nat := eval% hop w2861
+theorem a2862 : Chain 45792 w2862 := glue 45776 w2861 w2862 (by decide +kernel) a2861
+def w2863 : Nat := eval% hop w2862
+theorem a2863 : Chain 45808 w2863 := glue 45792 w2862 w2863 (by decide +kernel) a2862
+def w2864 : Nat := eval% hop w2863
+theorem a2864 : Chain 45824 w2864 := glue 45808 w2863 w2864 (by decide +kernel) a2863
+def w2865 : Nat := eval% hop w2864
+theorem a2865 : Chain 45840 w2865 := glue 45824 w2864 w2865 (by decide +kernel) a2864
+def w2866 : Nat := eval% hop w2865
+theorem a2866 : Chain 45856 w2866 := glue 45840 w2865 w2866 (by decide +kernel) a2865
+def w2867 : Nat := eval% hop w2866
+theorem a2867 : Chain 45872 w2867 := glue 45856 w2866 w2867 (by decide +kernel) a2866
+def w2868 : Nat := eval% hop w2867
+theorem a2868 : Chain 45888 w2868 := glue 45872 w2867 w2868 (by decide +kernel) a2867
+def w2869 : Nat := eval% hop w2868
+theorem a2869 : Chain 45904 w2869 := glue 45888 w2868 w2869 (by decide +kernel) a2868
+def w2870 : Nat := eval% hop w2869
+theorem a2870 : Chain 45920 w2870 := glue 45904 w2869 w2870 (by decide +kernel) a2869
+def w2871 : Nat := eval% hop w2870
+theorem a2871 : Chain 45936 w2871 := glue 45920 w2870 w2871 (by decide +kernel) a2870
+def w2872 : Nat := eval% hop w2871
+theorem a2872 : Chain 45952 w2872 := glue 45936 w2871 w2872 (by decide +kernel) a2871
+def w2873 : Nat := eval% hop w2872
+theorem a2873 : Chain 45968 w2873 := glue 45952 w2872 w2873 (by decide +kernel) a2872
+def w2874 : Nat := eval% hop w2873
+theorem a2874 : Chain 45984 w2874 := glue 45968 w2873 w2874 (by decide +kernel) a2873
+def w2875 : Nat := eval% hop w2874
+theorem a2875 : Chain 46000 w2875 := glue 45984 w2874 w2875 (by decide +kernel) a2874
+def w2876 : Nat := eval% hop w2875
+theorem a2876 : Chain 46016 w2876 := glue 46000 w2875 w2876 (by decide +kernel) a2875
+def w2877 : Nat := eval% hop w2876
+theorem a2877 : Chain 46032 w2877 := glue 46016 w2876 w2877 (by decide +kernel) a2876
+def w2878 : Nat := eval% hop w2877
+theorem a2878 : Chain 46048 w2878 := glue 46032 w2877 w2878 (by decide +kernel) a2877
+def w2879 : Nat := eval% hop w2878
+theorem a2879 : Chain 46064 w2879 := glue 46048 w2878 w2879 (by decide +kernel) a2878
+def w2880 : Nat := eval% hop w2879
+theorem a2880 : Chain 46080 w2880 := glue 46064 w2879 w2880 (by decide +kernel) a2879
+def w2881 : Nat := eval% hop w2880
+theorem a2881 : Chain 46096 w2881 := glue 46080 w2880 w2881 (by decide +kernel) a2880
+def w2882 : Nat := eval% hop w2881
+theorem a2882 : Chain 46112 w2882 := glue 46096 w2881 w2882 (by decide +kernel) a2881
+def w2883 : Nat := eval% hop w2882
+theorem a2883 : Chain 46128 w2883 := glue 46112 w2882 w2883 (by decide +kernel) a2882
+def w2884 : Nat := eval% hop w2883
+theorem a2884 : Chain 46144 w2884 := glue 46128 w2883 w2884 (by decide +kernel) a2883
+def w2885 : Nat := eval% hop w2884
+theorem a2885 : Chain 46160 w2885 := glue 46144 w2884 w2885 (by decide +kernel) a2884
+def w2886 : Nat := eval% hop w2885
+theorem a2886 : Chain 46176 w2886 := glue 46160 w2885 w2886 (by decide +kernel) a2885
+def w2887 : Nat := eval% hop w2886
+theorem a2887 : Chain 46192 w2887 := glue 46176 w2886 w2887 (by decide +kernel) a2886
+def w2888 : Nat := eval% hop w2887
+theorem a2888 : Chain 46208 w2888 := glue 46192 w2887 w2888 (by decide +kernel) a2887
+def w2889 : Nat := eval% hop w2888
+theorem a2889 : Chain 46224 w2889 := glue 46208 w2888 w2889 (by decide +kernel) a2888
+def w2890 : Nat := eval% hop w2889
+theorem a2890 : Chain 46240 w2890 := glue 46224 w2889 w2890 (by decide +kernel) a2889
+def w2891 : Nat := eval% hop w2890
+theorem a2891 : Chain 46256 w2891 := glue 46240 w2890 w2891 (by decide +kernel) a2890
+def w2892 : Nat := eval% hop w2891
+theorem a2892 : Chain 46272 w2892 := glue 46256 w2891 w2892 (by decide +kernel) a2891
+def w2893 : Nat := eval% hop w2892
+theorem a2893 : Chain 46288 w2893 := glue 46272 w2892 w2893 (by decide +kernel) a2892
+def w2894 : Nat := eval% hop w2893
+theorem a2894 : Chain 46304 w2894 := glue 46288 w2893 w2894 (by decide +kernel) a2893
+def w2895 : Nat := eval% hop w2894
+theorem a2895 : Chain 46320 w2895 := glue 46304 w2894 w2895 (by decide +kernel) a2894
+def w2896 : Nat := eval% hop w2895
+theorem a2896 : Chain 46336 w2896 := glue 46320 w2895 w2896 (by decide +kernel) a2895
+def w2897 : Nat := eval% hop w2896
+theorem a2897 : Chain 46352 w2897 := glue 46336 w2896 w2897 (by decide +kernel) a2896
+def w2898 : Nat := eval% hop w2897
+theorem a2898 : Chain 46368 w2898 := glue 46352 w2897 w2898 (by decide +kernel) a2897
+def w2899 : Nat := eval% hop w2898
+theorem a2899 : Chain 46384 w2899 := glue 46368 w2898 w2899 (by decide +kernel) a2898
+def w2900 : Nat := eval% hop w2899
+theorem a2900 : Chain 46400 w2900 := glue 46384 w2899 w2900 (by decide +kernel) a2899
+def w2901 : Nat := eval% hop w2900
+theorem a2901 : Chain 46416 w2901 := glue 46400 w2900 w2901 (by decide +kernel) a2900
+def w2902 : Nat := eval% hop w2901
+theorem a2902 : Chain 46432 w2902 := glue 46416 w2901 w2902 (by decide +kernel) a2901
+def w2903 : Nat := eval% hop w2902
+theorem a2903 : Chain 46448 w2903 := glue 46432 w2902 w2903 (by decide +kernel) a2902
+def w2904 : Nat := eval% hop w2903
+theorem a2904 : Chain 46464 w2904 := glue 46448 w2903 w2904 (by decide +kernel) a2903
+def w2905 : Nat := eval% hop w2904
+theorem a2905 : Chain 46480 w2905 := glue 46464 w2904 w2905 (by decide +kernel) a2904
+def w2906 : Nat := eval% hop w2905
+theorem a2906 : Chain 46496 w2906 := glue 46480 w2905 w2906 (by decide +kernel) a2905
+def w2907 : Nat := eval% hop w2906
+theorem a2907 : Chain 46512 w2907 := glue 46496 w2906 w2907 (by decide +kernel) a2906
+def w2908 : Nat := eval% hop w2907
+theorem a2908 : Chain 46528 w2908 := glue 46512 w2907 w2908 (by decide +kernel) a2907
+def w2909 : Nat := eval% hop w2908
+theorem a2909 : Chain 46544 w2909 := glue 46528 w2908 w2909 (by decide +kernel) a2908
+def w2910 : Nat := eval% hop w2909
+theorem a2910 : Chain 46560 w2910 := glue 46544 w2909 w2910 (by decide +kernel) a2909
+def w2911 : Nat := eval% hop w2910
+theorem a2911 : Chain 46576 w2911 := glue 46560 w2910 w2911 (by decide +kernel) a2910
+def w2912 : Nat := eval% hop w2911
+theorem a2912 : Chain 46592 w2912 := glue 46576 w2911 w2912 (by decide +kernel) a2911
+def w2913 : Nat := eval% hop w2912
+theorem a2913 : Chain 46608 w2913 := glue 46592 w2912 w2913 (by decide +kernel) a2912
+def w2914 : Nat := eval% hop w2913
+theorem a2914 : Chain 46624 w2914 := glue 46608 w2913 w2914 (by decide +kernel) a2913
+def w2915 : Nat := eval% hop w2914
+theorem a2915 : Chain 46640 w2915 := glue 46624 w2914 w2915 (by decide +kernel) a2914
+def w2916 : Nat := eval% hop w2915
+theorem a2916 : Chain 46656 w2916 := glue 46640 w2915 w2916 (by decide +kernel) a2915
+def w2917 : Nat := eval% hop w2916
+theorem a2917 : Chain 46672 w2917 := glue 46656 w2916 w2917 (by decide +kernel) a2916
+def w2918 : Nat := eval% hop w2917
+theorem a2918 : Chain 46688 w2918 := glue 46672 w2917 w2918 (by decide +kernel) a2917
+def w2919 : Nat := eval% hop w2918
+theorem a2919 : Chain 46704 w2919 := glue 46688 w2918 w2919 (by decide +kernel) a2918
+def w2920 : Nat := eval% hop w2919
+theorem a2920 : Chain 46720 w2920 := glue 46704 w2919 w2920 (by decide +kernel) a2919
+def w2921 : Nat := eval% hop w2920
+theorem a2921 : Chain 46736 w2921 := glue 46720 w2920 w2921 (by decide +kernel) a2920
+def w2922 : Nat := eval% hop w2921
+theorem a2922 : Chain 46752 w2922 := glue 46736 w2921 w2922 (by decide +kernel) a2921
+def w2923 : Nat := eval% hop w2922
+theorem a2923 : Chain 46768 w2923 := glue 46752 w2922 w2923 (by decide +kernel) a2922
+def w2924 : Nat := eval% hop w2923
+theorem a2924 : Chain 46784 w2924 := glue 46768 w2923 w2924 (by decide +kernel) a2923
+def w2925 : Nat := eval% hop w2924
+theorem a2925 : Chain 46800 w2925 := glue 46784 w2924 w2925 (by decide +kernel) a2924
+def w2926 : Nat := eval% hop w2925
+theorem a2926 : Chain 46816 w2926 := glue 46800 w2925 w2926 (by decide +kernel) a2925
+def w2927 : Nat := eval% hop w2926
+theorem a2927 : Chain 46832 w2927 := glue 46816 w2926 w2927 (by decide +kernel) a2926
+def w2928 : Nat := eval% hop w2927
+theorem a2928 : Chain 46848 w2928 := glue 46832 w2927 w2928 (by decide +kernel) a2927
+def w2929 : Nat := eval% hop w2928
+theorem a2929 : Chain 46864 w2929 := glue 46848 w2928 w2929 (by decide +kernel) a2928
+def w2930 : Nat := eval% hop w2929
+theorem a2930 : Chain 46880 w2930 := glue 46864 w2929 w2930 (by decide +kernel) a2929
+def w2931 : Nat := eval% hop w2930
+theorem a2931 : Chain 46896 w2931 := glue 46880 w2930 w2931 (by decide +kernel) a2930
+def w2932 : Nat := eval% hop w2931
+theorem a2932 : Chain 46912 w2932 := glue 46896 w2931 w2932 (by decide +kernel) a2931
+def w2933 : Nat := eval% hop w2932
+theorem a2933 : Chain 46928 w2933 := glue 46912 w2932 w2933 (by decide +kernel) a2932
+def w2934 : Nat := eval% hop w2933
+theorem a2934 : Chain 46944 w2934 := glue 46928 w2933 w2934 (by decide +kernel) a2933
+def w2935 : Nat := eval% hop w2934
+theorem a2935 : Chain 46960 w2935 := glue 46944 w2934 w2935 (by decide +kernel) a2934
+def w2936 : Nat := eval% hop w2935
+theorem a2936 : Chain 46976 w2936 := glue 46960 w2935 w2936 (by decide +kernel) a2935
+def w2937 : Nat := eval% hop w2936
+theorem a2937 : Chain 46992 w2937 := glue 46976 w2936 w2937 (by decide +kernel) a2936
+def w2938 : Nat := eval% hop w2937
+theorem a2938 : Chain 47008 w2938 := glue 46992 w2937 w2938 (by decide +kernel) a2937
+def w2939 : Nat := eval% hop w2938
+theorem a2939 : Chain 47024 w2939 := glue 47008 w2938 w2939 (by decide +kernel) a2938
+def w2940 : Nat := eval% hop w2939
+theorem a2940 : Chain 47040 w2940 := glue 47024 w2939 w2940 (by decide +kernel) a2939
+def w2941 : Nat := eval% hop w2940
+theorem a2941 : Chain 47056 w2941 := glue 47040 w2940 w2941 (by decide +kernel) a2940
+def w2942 : Nat := eval% hop w2941
+theorem a2942 : Chain 47072 w2942 := glue 47056 w2941 w2942 (by decide +kernel) a2941
+def w2943 : Nat := eval% hop w2942
+theorem a2943 : Chain 47088 w2943 := glue 47072 w2942 w2943 (by decide +kernel) a2942
+def w2944 : Nat := eval% hop w2943
+theorem a2944 : Chain 47104 w2944 := glue 47088 w2943 w2944 (by decide +kernel) a2943
+def w2945 : Nat := eval% hop w2944
+theorem a2945 : Chain 47120 w2945 := glue 47104 w2944 w2945 (by decide +kernel) a2944
+def w2946 : Nat := eval% hop w2945
+theorem a2946 : Chain 47136 w2946 := glue 47120 w2945 w2946 (by decide +kernel) a2945
+def w2947 : Nat := eval% hop w2946
+theorem a2947 : Chain 47152 w2947 := glue 47136 w2946 w2947 (by decide +kernel) a2946
+def w2948 : Nat := eval% hop w2947
+theorem a2948 : Chain 47168 w2948 := glue 47152 w2947 w2948 (by decide +kernel) a2947
+def w2949 : Nat := eval% hop w2948
+theorem a2949 : Chain 47184 w2949 := glue 47168 w2948 w2949 (by decide +kernel) a2948
+def w2950 : Nat := eval% hop w2949
+theorem a2950 : Chain 47200 w2950 := glue 47184 w2949 w2950 (by decide +kernel) a2949
+def w2951 : Nat := eval% hop w2950
+theorem a2951 : Chain 47216 w2951 := glue 47200 w2950 w2951 (by decide +kernel) a2950
+def w2952 : Nat := eval% hop w2951
+theorem a2952 : Chain 47232 w2952 := glue 47216 w2951 w2952 (by decide +kernel) a2951
+def w2953 : Nat := eval% hop w2952
+theorem a2953 : Chain 47248 w2953 := glue 47232 w2952 w2953 (by decide +kernel) a2952
+def w2954 : Nat := eval% hop w2953
+theorem a2954 : Chain 47264 w2954 := glue 47248 w2953 w2954 (by decide +kernel) a2953
+def w2955 : Nat := eval% hop w2954
+theorem a2955 : Chain 47280 w2955 := glue 47264 w2954 w2955 (by decide +kernel) a2954
+def w2956 : Nat := eval% hop w2955
+theorem a2956 : Chain 47296 w2956 := glue 47280 w2955 w2956 (by decide +kernel) a2955
+def w2957 : Nat := eval% hop w2956
+theorem a2957 : Chain 47312 w2957 := glue 47296 w2956 w2957 (by decide +kernel) a2956
+def w2958 : Nat := eval% hop w2957
+theorem a2958 : Chain 47328 w2958 := glue 47312 w2957 w2958 (by decide +kernel) a2957
+def w2959 : Nat := eval% hop w2958
+theorem a2959 : Chain 47344 w2959 := glue 47328 w2958 w2959 (by decide +kernel) a2958
+def w2960 : Nat := eval% hop w2959
+theorem a2960 : Chain 47360 w2960 := glue 47344 w2959 w2960 (by decide +kernel) a2959
+def w2961 : Nat := eval% hop w2960
+theorem a2961 : Chain 47376 w2961 := glue 47360 w2960 w2961 (by decide +kernel) a2960
+def w2962 : Nat := eval% hop w2961
+theorem a2962 : Chain 47392 w2962 := glue 47376 w2961 w2962 (by decide +kernel) a2961
+def w2963 : Nat := eval% hop w2962
+theorem a2963 : Chain 47408 w2963 := glue 47392 w2962 w2963 (by decide +kernel) a2962
+def w2964 : Nat := eval% hop w2963
+theorem a2964 : Chain 47424 w2964 := glue 47408 w2963 w2964 (by decide +kernel) a2963
+def w2965 : Nat := eval% hop w2964
+theorem a2965 : Chain 47440 w2965 := glue 47424 w2964 w2965 (by decide +kernel) a2964
+def w2966 : Nat := eval% hop w2965
+theorem a2966 : Chain 47456 w2966 := glue 47440 w2965 w2966 (by decide +kernel) a2965
+def w2967 : Nat := eval% hop w2966
+theorem a2967 : Chain 47472 w2967 := glue 47456 w2966 w2967 (by decide +kernel) a2966
+def w2968 : Nat := eval% hop w2967
+theorem a2968 : Chain 47488 w2968 := glue 47472 w2967 w2968 (by decide +kernel) a2967
+def w2969 : Nat := eval% hop w2968
+theorem a2969 : Chain 47504 w2969 := glue 47488 w2968 w2969 (by decide +kernel) a2968
+def w2970 : Nat := eval% hop w2969
+theorem a2970 : Chain 47520 w2970 := glue 47504 w2969 w2970 (by decide +kernel) a2969
+def w2971 : Nat := eval% hop w2970
+theorem a2971 : Chain 47536 w2971 := glue 47520 w2970 w2971 (by decide +kernel) a2970
+def w2972 : Nat := eval% hop w2971
+theorem a2972 : Chain 47552 w2972 := glue 47536 w2971 w2972 (by decide +kernel) a2971
+def w2973 : Nat := eval% hop w2972
+theorem a2973 : Chain 47568 w2973 := glue 47552 w2972 w2973 (by decide +kernel) a2972
+def w2974 : Nat := eval% hop w2973
+theorem a2974 : Chain 47584 w2974 := glue 47568 w2973 w2974 (by decide +kernel) a2973
+def w2975 : Nat := eval% hop w2974
+theorem a2975 : Chain 47600 w2975 := glue 47584 w2974 w2975 (by decide +kernel) a2974
+def w2976 : Nat := eval% hop w2975
+theorem a2976 : Chain 47616 w2976 := glue 47600 w2975 w2976 (by decide +kernel) a2975
+def w2977 : Nat := eval% hop w2976
+theorem a2977 : Chain 47632 w2977 := glue 47616 w2976 w2977 (by decide +kernel) a2976
+def w2978 : Nat := eval% hop w2977
+theorem a2978 : Chain 47648 w2978 := glue 47632 w2977 w2978 (by decide +kernel) a2977
+def w2979 : Nat := eval% hop w2978
+theorem a2979 : Chain 47664 w2979 := glue 47648 w2978 w2979 (by decide +kernel) a2978
+def w2980 : Nat := eval% hop w2979
+theorem a2980 : Chain 47680 w2980 := glue 47664 w2979 w2980 (by decide +kernel) a2979
+def w2981 : Nat := eval% hop w2980
+theorem a2981 : Chain 47696 w2981 := glue 47680 w2980 w2981 (by decide +kernel) a2980
+def w2982 : Nat := eval% hop w2981
+theorem a2982 : Chain 47712 w2982 := glue 47696 w2981 w2982 (by decide +kernel) a2981
+def w2983 : Nat := eval% hop w2982
+theorem a2983 : Chain 47728 w2983 := glue 47712 w2982 w2983 (by decide +kernel) a2982
+def w2984 : Nat := eval% hop w2983
+theorem a2984 : Chain 47744 w2984 := glue 47728 w2983 w2984 (by decide +kernel) a2983
+def w2985 : Nat := eval% hop w2984
+theorem a2985 : Chain 47760 w2985 := glue 47744 w2984 w2985 (by decide +kernel) a2984
+def w2986 : Nat := eval% hop w2985
+theorem a2986 : Chain 47776 w2986 := glue 47760 w2985 w2986 (by decide +kernel) a2985
+def w2987 : Nat := eval% hop w2986
+theorem a2987 : Chain 47792 w2987 := glue 47776 w2986 w2987 (by decide +kernel) a2986
+def w2988 : Nat := eval% hop w2987
+theorem a2988 : Chain 47808 w2988 := glue 47792 w2987 w2988 (by decide +kernel) a2987
+def w2989 : Nat := eval% hop w2988
+theorem a2989 : Chain 47824 w2989 := glue 47808 w2988 w2989 (by decide +kernel) a2988
+def w2990 : Nat := eval% hop w2989
+theorem a2990 : Chain 47840 w2990 := glue 47824 w2989 w2990 (by decide +kernel) a2989
+def w2991 : Nat := eval% hop w2990
+theorem a2991 : Chain 47856 w2991 := glue 47840 w2990 w2991 (by decide +kernel) a2990
+def w2992 : Nat := eval% hop w2991
+theorem a2992 : Chain 47872 w2992 := glue 47856 w2991 w2992 (by decide +kernel) a2991
+def w2993 : Nat := eval% hop w2992
+theorem a2993 : Chain 47888 w2993 := glue 47872 w2992 w2993 (by decide +kernel) a2992
+def w2994 : Nat := eval% hop w2993
+theorem a2994 : Chain 47904 w2994 := glue 47888 w2993 w2994 (by decide +kernel) a2993
+def w2995 : Nat := eval% hop w2994
+theorem a2995 : Chain 47920 w2995 := glue 47904 w2994 w2995 (by decide +kernel) a2994
+def w2996 : Nat := eval% hop w2995
+theorem a2996 : Chain 47936 w2996 := glue 47920 w2995 w2996 (by decide +kernel) a2995
+def w2997 : Nat := eval% hop w2996
+theorem a2997 : Chain 47952 w2997 := glue 47936 w2996 w2997 (by decide +kernel) a2996
+def w2998 : Nat := eval% hop w2997
+theorem a2998 : Chain 47968 w2998 := glue 47952 w2997 w2998 (by decide +kernel) a2997
+def w2999 : Nat := eval% hop w2998
+theorem a2999 : Chain 47984 w2999 := glue 47968 w2998 w2999 (by decide +kernel) a2998
+def w3000 : Nat := eval% hop w2999
+theorem a3000 : Chain 48000 w3000 := glue 47984 w2999 w3000 (by decide +kernel) a2999
+def w3001 : Nat := eval% hop w3000
+theorem a3001 : Chain 48016 w3001 := glue 48000 w3000 w3001 (by decide +kernel) a3000
+def w3002 : Nat := eval% hop w3001
+theorem a3002 : Chain 48032 w3002 := glue 48016 w3001 w3002 (by decide +kernel) a3001
+def w3003 : Nat := eval% hop w3002
+theorem a3003 : Chain 48048 w3003 := glue 48032 w3002 w3003 (by decide +kernel) a3002
+def w3004 : Nat := eval% hop w3003
+theorem a3004 : Chain 48064 w3004 := glue 48048 w3003 w3004 (by decide +kernel) a3003
+def w3005 : Nat := eval% hop w3004
+theorem a3005 : Chain 48080 w3005 := glue 48064 w3004 w3005 (by decide +kernel) a3004
+def w3006 : Nat := eval% hop w3005
+theorem a3006 : Chain 48096 w3006 := glue 48080 w3005 w3006 (by decide +kernel) a3005
+def w3007 : Nat := eval% hop w3006
+theorem a3007 : Chain 48112 w3007 := glue 48096 w3006 w3007 (by decide +kernel) a3006
+def w3008 : Nat := eval% hop w3007
+theorem a3008 : Chain 48128 w3008 := glue 48112 w3007 w3008 (by decide +kernel) a3007
+def w3009 : Nat := eval% hop w3008
+theorem a3009 : Chain 48144 w3009 := glue 48128 w3008 w3009 (by decide +kernel) a3008
+def w3010 : Nat := eval% hop w3009
+theorem a3010 : Chain 48160 w3010 := glue 48144 w3009 w3010 (by decide +kernel) a3009
+def w3011 : Nat := eval% hop w3010
+theorem a3011 : Chain 48176 w3011 := glue 48160 w3010 w3011 (by decide +kernel) a3010
+def w3012 : Nat := eval% hop w3011
+theorem a3012 : Chain 48192 w3012 := glue 48176 w3011 w3012 (by decide +kernel) a3011
+def w3013 : Nat := eval% hop w3012
+theorem a3013 : Chain 48208 w3013 := glue 48192 w3012 w3013 (by decide +kernel) a3012
+def w3014 : Nat := eval% hop w3013
+theorem a3014 : Chain 48224 w3014 := glue 48208 w3013 w3014 (by decide +kernel) a3013
+def w3015 : Nat := eval% hop w3014
+theorem a3015 : Chain 48240 w3015 := glue 48224 w3014 w3015 (by decide +kernel) a3014
+def w3016 : Nat := eval% hop w3015
+theorem a3016 : Chain 48256 w3016 := glue 48240 w3015 w3016 (by decide +kernel) a3015
+def w3017 : Nat := eval% hop w3016
+theorem a3017 : Chain 48272 w3017 := glue 48256 w3016 w3017 (by decide +kernel) a3016
+def w3018 : Nat := eval% hop w3017
+theorem a3018 : Chain 48288 w3018 := glue 48272 w3017 w3018 (by decide +kernel) a3017
+def w3019 : Nat := eval% hop w3018
+theorem a3019 : Chain 48304 w3019 := glue 48288 w3018 w3019 (by decide +kernel) a3018
+def w3020 : Nat := eval% hop w3019
+theorem a3020 : Chain 48320 w3020 := glue 48304 w3019 w3020 (by decide +kernel) a3019
+def w3021 : Nat := eval% hop w3020
+theorem a3021 : Chain 48336 w3021 := glue 48320 w3020 w3021 (by decide +kernel) a3020
+def w3022 : Nat := eval% hop w3021
+theorem a3022 : Chain 48352 w3022 := glue 48336 w3021 w3022 (by decide +kernel) a3021
+def w3023 : Nat := eval% hop w3022
+theorem a3023 : Chain 48368 w3023 := glue 48352 w3022 w3023 (by decide +kernel) a3022
+def w3024 : Nat := eval% hop w3023
+theorem a3024 : Chain 48384 w3024 := glue 48368 w3023 w3024 (by decide +kernel) a3023
+def w3025 : Nat := eval% hop w3024
+theorem a3025 : Chain 48400 w3025 := glue 48384 w3024 w3025 (by decide +kernel) a3024
+def w3026 : Nat := eval% hop w3025
+theorem a3026 : Chain 48416 w3026 := glue 48400 w3025 w3026 (by decide +kernel) a3025
+def w3027 : Nat := eval% hop w3026
+theorem a3027 : Chain 48432 w3027 := glue 48416 w3026 w3027 (by decide +kernel) a3026
+def w3028 : Nat := eval% hop w3027
+theorem a3028 : Chain 48448 w3028 := glue 48432 w3027 w3028 (by decide +kernel) a3027
+def w3029 : Nat := eval% hop w3028
+theorem a3029 : Chain 48464 w3029 := glue 48448 w3028 w3029 (by decide +kernel) a3028
+def w3030 : Nat := eval% hop w3029
+theorem a3030 : Chain 48480 w3030 := glue 48464 w3029 w3030 (by decide +kernel) a3029
+def w3031 : Nat := eval% hop w3030
+theorem a3031 : Chain 48496 w3031 := glue 48480 w3030 w3031 (by decide +kernel) a3030
+def w3032 : Nat := eval% hop w3031
+theorem a3032 : Chain 48512 w3032 := glue 48496 w3031 w3032 (by decide +kernel) a3031
+def w3033 : Nat := eval% hop w3032
+theorem a3033 : Chain 48528 w3033 := glue 48512 w3032 w3033 (by decide +kernel) a3032
+def w3034 : Nat := eval% hop w3033
+theorem a3034 : Chain 48544 w3034 := glue 48528 w3033 w3034 (by decide +kernel) a3033
+def w3035 : Nat := eval% hop w3034
+theorem a3035 : Chain 48560 w3035 := glue 48544 w3034 w3035 (by decide +kernel) a3034
+def w3036 : Nat := eval% hop w3035
+theorem a3036 : Chain 48576 w3036 := glue 48560 w3035 w3036 (by decide +kernel) a3035
+def w3037 : Nat := eval% hop w3036
+theorem a3037 : Chain 48592 w3037 := glue 48576 w3036 w3037 (by decide +kernel) a3036
+def w3038 : Nat := eval% hop w3037
+theorem a3038 : Chain 48608 w3038 := glue 48592 w3037 w3038 (by decide +kernel) a3037
+def w3039 : Nat := eval% hop w3038
+theorem a3039 : Chain 48624 w3039 := glue 48608 w3038 w3039 (by decide +kernel) a3038
+def w3040 : Nat := eval% hop w3039
+theorem a3040 : Chain 48640 w3040 := glue 48624 w3039 w3040 (by decide +kernel) a3039
+def w3041 : Nat := eval% hop w3040
+theorem a3041 : Chain 48656 w3041 := glue 48640 w3040 w3041 (by decide +kernel) a3040
+def w3042 : Nat := eval% hop w3041
+theorem a3042 : Chain 48672 w3042 := glue 48656 w3041 w3042 (by decide +kernel) a3041
+def w3043 : Nat := eval% hop w3042
+theorem a3043 : Chain 48688 w3043 := glue 48672 w3042 w3043 (by decide +kernel) a3042
+def w3044 : Nat := eval% hop w3043
+theorem a3044 : Chain 48704 w3044 := glue 48688 w3043 w3044 (by decide +kernel) a3043
+def w3045 : Nat := eval% hop w3044
+theorem a3045 : Chain 48720 w3045 := glue 48704 w3044 w3045 (by decide +kernel) a3044
+def w3046 : Nat := eval% hop w3045
+theorem a3046 : Chain 48736 w3046 := glue 48720 w3045 w3046 (by decide +kernel) a3045
+def w3047 : Nat := eval% hop w3046
+theorem a3047 : Chain 48752 w3047 := glue 48736 w3046 w3047 (by decide +kernel) a3046
+def w3048 : Nat := eval% hop w3047
+theorem a3048 : Chain 48768 w3048 := glue 48752 w3047 w3048 (by decide +kernel) a3047
+def w3049 : Nat := eval% hop w3048
+theorem a3049 : Chain 48784 w3049 := glue 48768 w3048 w3049 (by decide +kernel) a3048
+def w3050 : Nat := eval% hop w3049
+theorem a3050 : Chain 48800 w3050 := glue 48784 w3049 w3050 (by decide +kernel) a3049
+def w3051 : Nat := eval% hop w3050
+theorem a3051 : Chain 48816 w3051 := glue 48800 w3050 w3051 (by decide +kernel) a3050
+def w3052 : Nat := eval% hop w3051
+theorem a3052 : Chain 48832 w3052 := glue 48816 w3051 w3052 (by decide +kernel) a3051
+def w3053 : Nat := eval% hop w3052
+theorem a3053 : Chain 48848 w3053 := glue 48832 w3052 w3053 (by decide +kernel) a3052
+def w3054 : Nat := eval% hop w3053
+theorem a3054 : Chain 48864 w3054 := glue 48848 w3053 w3054 (by decide +kernel) a3053
+def w3055 : Nat := eval% hop w3054
+theorem a3055 : Chain 48880 w3055 := glue 48864 w3054 w3055 (by decide +kernel) a3054
+def w3056 : Nat := eval% hop w3055
+theorem a3056 : Chain 48896 w3056 := glue 48880 w3055 w3056 (by decide +kernel) a3055
+def w3057 : Nat := eval% hop w3056
+theorem a3057 : Chain 48912 w3057 := glue 48896 w3056 w3057 (by decide +kernel) a3056
+def w3058 : Nat := eval% hop w3057
+theorem a3058 : Chain 48928 w3058 := glue 48912 w3057 w3058 (by decide +kernel) a3057
+def w3059 : Nat := eval% hop w3058
+theorem a3059 : Chain 48944 w3059 := glue 48928 w3058 w3059 (by decide +kernel) a3058
+def w3060 : Nat := eval% hop w3059
+theorem a3060 : Chain 48960 w3060 := glue 48944 w3059 w3060 (by decide +kernel) a3059
+def w3061 : Nat := eval% hop w3060
+theorem a3061 : Chain 48976 w3061 := glue 48960 w3060 w3061 (by decide +kernel) a3060
+def w3062 : Nat := eval% hop w3061
+theorem a3062 : Chain 48992 w3062 := glue 48976 w3061 w3062 (by decide +kernel) a3061
+def w3063 : Nat := eval% hop w3062
+theorem a3063 : Chain 49008 w3063 := glue 48992 w3062 w3063 (by decide +kernel) a3062
+def w3064 : Nat := eval% hop w3063
+theorem a3064 : Chain 49024 w3064 := glue 49008 w3063 w3064 (by decide +kernel) a3063
+def w3065 : Nat := eval% hop w3064
+theorem a3065 : Chain 49040 w3065 := glue 49024 w3064 w3065 (by decide +kernel) a3064
+def w3066 : Nat := eval% hop w3065
+theorem a3066 : Chain 49056 w3066 := glue 49040 w3065 w3066 (by decide +kernel) a3065
+def w3067 : Nat := eval% hop w3066
+theorem a3067 : Chain 49072 w3067 := glue 49056 w3066 w3067 (by decide +kernel) a3066
+def w3068 : Nat := eval% hop w3067
+theorem a3068 : Chain 49088 w3068 := glue 49072 w3067 w3068 (by decide +kernel) a3067
+def w3069 : Nat := eval% hop w3068
+theorem a3069 : Chain 49104 w3069 := glue 49088 w3068 w3069 (by decide +kernel) a3068
+def w3070 : Nat := eval% hop w3069
+theorem a3070 : Chain 49120 w3070 := glue 49104 w3069 w3070 (by decide +kernel) a3069
+theorem c0 : check 49132 1 s = true :=
+  a3070 12 (by decide +kernel)
 end ExactNine
 
 theorem OMA.solution : OMA.R_oeis_a259782_R1.H2 := by
