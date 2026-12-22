@@ -476,6 +476,18 @@ def target(sec):
     return clean(sec.get("problem or step id", ""), 200).strip("` "), sec.get("finding", "").lower()
 
 
+def tallied(allc):
+    """From the bot's last tally of a report: (logins counted there, logins it names as authors of the proof), lower
+    case. None without one. They decide only whether the authors must be read again, never a record."""
+    mine = [c["body"] for c in allc if MARK in (c.get("body") or "") and (c.get("user") or {}).get("login") == "github-actions[bot]"]
+    if not mine or "\n- Confirmations: " not in mine[-1]:
+        return None
+    counted = " ".join(re.findall(r"^- (?:Confirmations|Objections): (.*)$", mine[-1], re.M))
+    names = lambda x: {n.lower() for n in x}
+    return (names(re.findall(r"@([A-Za-z0-9-]+)", counted)),
+            names(re.findall(r"@([A-Za-z0-9-]+) \(authored the proof\)", mine[-1])))
+
+
 def process(issue, ids, reviewed):
     num, reporter = issue["number"], issue["user"]["login"]
     labels = {l["name"] for l in issue.get("labels", [])}
@@ -525,24 +537,10 @@ def process(issue, ids, reviewed):
                                            "review are decided by a maintainer, who will read this report."]))
             return
 
-    authors = set()
     if check:
         if not exists_on_main(f"proofs/{pid}.lean"):
             comment(num, "\n".join(head + [f"`{pid}` has no accepted proof on main, so there is no result to confirm yet. "
                                            "A statement that is wrong can be reported with the first option of the form."]))
-            return
-        authors = proof_authors(pid)
-        if authors is None:
-            print(f"#{num}: proof authors unreadable, retry later")
-            issue["_no_authors"] = pid
-            return "retry"
-        if authors == UNNAMED:
-            comment(num, "\n".join(head + ["An author of this proof on main cannot be matched to a GitHub account, so the vote cannot "
-                                           "rule out a check by its own author. A maintainer decides this one."]))
-            return
-        if reporter.lower() in authors:
-            comment(num, "\n".join(head + ["You authored this proof: a check of your own result is not counted. "
-                                           "Ask someone else to open the report."]))
             return
 
     cmds, allc = {}, []
@@ -559,23 +557,50 @@ def process(issue, ids, reviewed):
             t = (line.strip().lower().split() or [""])[0].rstrip(".,:;")
             if t in ("/confirm", "/object"):
                 cmds[u["login"]] = t
-    confirms, objections, ignored = [], [], []
-    for login, cmd in sorted(cmds.items()):
-        if login.lower() == reporter.lower():
-            continue
-        if login.lower() in authors:
-            ignored.append(f"@{login} (authored the proof)")
-            continue
-        # an /object needs only the lighter rule: a stricter rule must not let a contested report through
-        ok, why = pv.qualifies(login, strict=cmd == "/confirm")
-        if pv.unsure(why):   # never drop a potential objection or keep querying a throttled API
-            raise RuntimeError(f"@{login} ({why})")
-        if not ok:
-            ignored.append(f"@{login} ({why})")
-        elif cmd == "/confirm":
-            confirms.append(login)
-        else:
-            objections.append(login)
+
+    def count(authors):
+        confirms, objections, ignored = [], [], []
+        for login, cmd in sorted(cmds.items()):
+            if login.lower() == reporter.lower():
+                continue
+            if login.lower() in authors:
+                ignored.append(f"@{login} (authored the proof)")
+                continue
+            # an /object needs only the lighter rule: a stricter rule must not let a contested report through
+            ok, why = pv.qualifies(login, strict=cmd == "/confirm")
+            if pv.unsure(why):   # never drop a potential objection or keep querying a throttled API
+                raise RuntimeError(f"@{login} ({why})")
+            if not ok:
+                ignored.append(f"@{login} ({why})")
+            elif cmd == "/confirm":
+                confirms.append(login)
+            else:
+                objections.append(login)
+        return confirms, objections, ignored
+
+    # Who wrote the proof is a git-backend read, the kind GitHub throttles here. It is made whenever it can change what is
+    # said or done: at the first tally, for a voter the bot's last tally did not name, and always before a record.
+    before = tallied(allc) if check else None
+    votes = count(before[1]) if before else None
+    if not check:
+        votes = count(set())
+    elif votes is None or len(votes[0]) >= CONFIRMS or {x.lower() for x in votes[0] + votes[1]} - before[0]:
+        authors = proof_authors(pid)
+        if authors is None:
+            print(f"#{num}: proof authors unreadable, retry later")
+            issue["_no_authors"] = pid
+            return "retry"
+        if authors == UNNAMED:
+            print(f"#{num}: an author of {pid} has no GitHub account on record: a maintainer decides")
+            comment(num, "\n".join(head + ["An author of this proof on main cannot be matched to a GitHub account, so the vote cannot "
+                                           "rule out a check by its own author. A maintainer decides this one."]), allc)
+            return
+        if reporter.lower() in authors:
+            comment(num, "\n".join(head + ["You authored this proof: a check of your own result is not counted. "
+                                           "Ask someone else to open the report."]), allc)
+            return
+        votes = count(authors)
+    confirms, objections, ignored = votes
     # for the next pass's order (main): confirmations counted now, whether something blocks until a new comment, and
     # the number of comments listed when they were counted
     issue["_votes"] = {"c": len(confirms), "b": int(bool(objections)), "n": issue.get("comments", 0)}
@@ -897,6 +922,7 @@ def main():
             # stop in time to read again, commit, tell and close what waits (about 6 s a finding, 60 s for the commit and its
             # retries: 5 + 10 + 15 s of backoff between the attempts)
             reserve = (60 + 6 * len(PENDING)) if PENDING else 0
+            pv.SEARCH_UNTIL = start + MAX_SECONDS - reserve if MAX_SECONDS else None
             if MAX_SECONDS and time.monotonic() - start > MAX_SECONDS - reserve:
                 print(f"time budget of {MAX_SECONDS:.0f} s reached after {k} reports: the rest waits for the next pass")
                 break

@@ -1237,7 +1237,7 @@ class UnreadableAuthors(Base):
     def test_backoff_doubles_and_is_capped(self):
         self.assertEqual(len(self.run_at(0)), 1)
         self.assertEqual(self.saved()["7"]["f"], 1)
-        self.assertEqual([c for c in self.calls if c[0] != "GET" or "comments" in c[1]], [], "nothing read or said")
+        self.assertEqual([c for c in self.calls if c[0] != "GET"], [], "nothing said")
         self.report = dict(self.report, updated_at=iso(NOW + dt.timedelta(hours=1)))   # a vote does not lift it
         self.assertEqual(self.run_at(1), [])
         self.assertEqual(len(self.run_at(2.1)), 1)
@@ -1264,6 +1264,80 @@ class UnreadableAuthors(Base):
         posted = [c for c in self.calls if c[0] == "POST" and c[1].endswith("/comments")]
         self.assertEqual(len(posted), 1)   # "you authored this proof"
         self.assertNotIn("f", self.saved()["7"])
+
+
+class AuthorsReadWhenTheyMatter(Base):
+    """The commits listing of a proof is a git-backend read: skipped only when the bot's last tally already covers every
+    voter and there are too few confirmations to record."""
+
+    def setUp(self):
+        super().setUp()
+        self.report = report(7, created=NOW - dt.timedelta(days=3), comments=2,
+                             finding="The statement is faithful and the result is genuinely new")
+        self.comments, self.said, self.asked, self.author = [], [], 0, "solver"
+        for p in (mock.patch.object(rv.proposal_check, "known_catalogue", return_value=({"p-7"}, None)),
+                  mock.patch.object(rv, "exists_on_main", return_value=True),
+                  mock.patch.object(rv.pv, "qualifies", return_value=(True, "contributor")),
+                  mock.patch.object(rv, "PENDING", []),
+                  mock.patch.object(rv, "api", self.api)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def api(self, path, method="GET", fields=None, paginate=False):
+        if "commits?" in path:
+            self.asked += 1
+            return [{"author": {"login": self.author}}]
+        if method != "GET" and "body" in (fields or {}):
+            self.said.append(fields["body"])
+        return list(self.comments) if "/comments?" in path else {}
+
+    def vote(self, login, text="/confirm checked"):
+        self.comments.append({"id": len(self.comments) + 1, "user": {"login": login, "type": "User"}, "body": text})
+
+    def run_once(self):
+        """Processes the report, then puts the bot's tally among the comments, as GitHub would."""
+        self.asked, self.said[:] = 0, []
+        r = rv.process(self.report, {"p-7"}, {})
+        if self.said:
+            self.comments = [c for c in self.comments if c["user"]["login"] != "github-actions[bot]"]
+            self.comments.append({"id": 999, "user": {"login": "github-actions[bot]", "type": "Bot"}, "body": self.said[-1]})
+        return r, self.asked
+
+    def test_read_at_the_first_tally_then_only_for_a_new_voter_or_a_record(self):
+        self.vote("alice")
+        self.assertEqual(self.run_once(), (None, 1))
+        self.assertEqual(self.run_once(), (None, 0), "nothing new: not read")
+        self.assertEqual(self.said, [], "and the tally is the same text")
+        self.vote("Bob")
+        self.assertEqual(self.run_once(), ("pending", 1), "never recorded without them")
+
+    def test_the_author_is_never_counted_and_stays_not_counted(self):
+        self.author = "solver"
+        self.vote("alice")
+        self.run_once()
+        self.vote("Solver")
+        self.assertEqual(self.run_once(), (None, 1))
+        self.assertIn("@Solver (authored the proof)", self.said[-1])
+        self.assertEqual(self.run_once(), (None, 0))
+        self.assertEqual(self.said, [], "still not counted, same text")
+
+    def test_an_author_found_later_is_excluded_before_the_record(self):
+        self.vote("alice")
+        self.run_once()
+        self.author = "alice"   # alice replaced the proof meanwhile
+        self.vote("bob")
+        self.assertEqual(self.run_once(), (None, 1))
+        self.assertIn("Confirmations: 1/2 (@bob)", self.said[-1])
+
+    def test_reporter_who_is_the_author_is_told_at_the_first_tally(self):
+        self.author = "rep"
+        self.assertEqual(self.run_once(), (None, 1))
+        self.assertIn("You authored this proof", self.said[-1])
+
+    def test_a_tally_copied_by_someone_else_is_ignored(self):
+        self.vote("mallory", rv.MARK + "\n- Confirmations: 1/2 (@alice)")
+        self.vote("alice")
+        self.assertEqual(self.run_once(), (None, 1))
 
 
 class FewerReads(Base):
