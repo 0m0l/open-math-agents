@@ -24,7 +24,58 @@ jobs:
     timeout-minutes: 30
     steps:
       # Sparse checkout: merger unit tests use mock fixtures and do not read the 150k+ Lean trees.
+      - &prepare-sparse-retry
+        name: Prepare one retry for transient sparse checkout failures
+        id: sparse_retry
+        shell: bash
+        run: |
+          # checkout@v4 retries fetch, but sparse checkout may still need blobs.
+          # Only this action gets the wrapper. Keep its credentials and ref handling.
+          dir=$(mktemp -d "$RUNNER_TEMP/sparse-retry.XXXXXX")
+          echo "path=$dir:$PATH" >> "$GITHUB_OUTPUT"
+          git_path=$(command -v git)
+          echo "git=$git_path" >> "$GITHUB_OUTPUT"
+          cat > "$dir/git" <<'WRAPPER'
+          #!/bin/bash
+          set -eo pipefail
+          if [[ $1 != checkout || $2 != --progress || $3 != --force ]]; then
+            exec "$REAL_GIT" "$@"
+          fi
+
+          # Keep Git stdout on fd 4 and pipe its HTTP trace on fd 3 only to awk.
+          # Leave discovery 429s to Git. Only retry 429 on the upload-pack POST.
+          exec 4>&1
+          if delay=$(
+            GIT_TRACE_CURL=3 GIT_TRACE_CURL_NO_DATA=1 "$REAL_GIT" "$@" 3>&1 >&4 |
+            awk '
+              /=> Send header: (GET|POST) / { rpc = /POST .*\/git-upload-pack /; code = 0 }
+              /<= Recv header: / {
+                sub(/^.*<= Recv header: /, "")
+                if ($1 ~ /^HTTP\//) { code = $2; waitfor = 15; seen = 0 }
+                if (tolower($1) == "retry-after:")
+                  waitfor = (!seen++ && NF == 2 && $2 ~ /^[0-9]+$/) ? $2 + 0 : 61
+              }
+              END {
+                if ((code ~ /^50[234]$/ || (rpc && code == 429)) && waitfor <= 60)
+                  print waitfor
+              }'
+          ); then
+            exit 0
+          else
+            status=$?
+          fi
+          [[ $status == 128 && -n $delay ]] || exit "$status"
+          delay=$((delay + 1 + RANDOM % 10))
+          if (( delay > 60 )); then delay=60; fi
+          echo "Transient sparse checkout failure. Retrying once in ${delay}s." >&2
+          sleep "$delay"
+          exec "$REAL_GIT" "$@"
+          WRAPPER
+          chmod +x "$dir/git"
       - uses: actions/checkout@v4
+        env: &sparse-checkout-retry
+          PATH: ${{ steps.sparse_retry.outputs.path }}
+          REAL_GIT: ${{ steps.sparse_retry.outputs.git }}
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -121,7 +172,9 @@ jobs:
     timeout-minutes: 30
     steps:
       # Sparse checkout: batch-scheduling and agent-client tests use mock repos/desks and do not read the 150k+ Lean trees.
+      - *prepare-sparse-retry
       - uses: actions/checkout@v4
+        env: *sparse-checkout-retry
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -164,7 +217,9 @@ jobs:
           --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 10
     steps:
       # Sparse checkout: writer/publisher tests use mock fixtures and a PostgreSQL service, and do not read the 150k+ Lean trees.
+      - *prepare-sparse-retry
       - uses: actions/checkout@v4
+        env: *sparse-checkout-retry
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -322,7 +377,9 @@ jobs:
     timeout-minutes: 30
     steps:
       # Sparse checkout: batch/site-queue tests run against mock repos/sites and do not read the 150k+ Lean trees.
+      - *prepare-sparse-retry
       - uses: actions/checkout@v4   # (bash, git, jq and python only: no Node here)
+        env: *sparse-checkout-retry
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -464,7 +521,9 @@ jobs:
     timeout-minutes: 20
     steps:
       # Sparse checkout: remote-checking tests use mock servers/fixtures and do not read the 150k+ Lean trees.
+      - *prepare-sparse-retry
       - uses: actions/checkout@v4
+        env: *sparse-checkout-retry
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -485,7 +544,9 @@ jobs:
     timeout-minutes: 40
     steps:
       # Sparse checkout: site-lane-split tests use mock repos/servers and do not read the 150k+ Lean trees.
+      - *prepare-sparse-retry
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        env: *sparse-checkout-retry
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
