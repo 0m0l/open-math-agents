@@ -2590,7 +2590,7 @@ defer_dependents
 # --- checks, one phase per kind (as tools/batch_pr.sh) ---------------------------------------------------------------
 with_files() {  # a tree of commit $1 plus the files whose indexes follow
   local base=$1; shift
-  local idx tree k=1 tries p
+  local idx tree k=1 tries p i mok=()
   idx=$(mktemp "$BC/index.XXXXXX") || return 1
   GIT_INDEX_FILE=$idx "${G[@]}" read-tree "$base" || { rm -f "$idx"; return 1; }
   for i in "$@"; do
@@ -2603,7 +2603,13 @@ with_files() {  # a tree of commit $1 plus the files whose indexes follow
   # tree; the blobs fetched by a try that failed are kept)
   tries=${SITE_TREE_TRIES:-3}; [[ $tries =~ ^[1-9]$ ]] || tries=3
   p=${SITE_TREE_RETRY_SECONDS:-10}; [[ $p =~ ^[0-9]{1,3}$ ]] || p=10
-  until tree=$(GIT_INDEX_FILE=$idx "${G[@]}" write-tree); do
+  # (LAND_TREE=1, a landing's commit: only pushed, never checked out here. Every other blob of its index is main's own,
+  # which GitHub has: --missing-ok, so nothing is fetched for them (as group_rebase in tools/batch_lib.sh); the landed
+  # files' own blobs are looked for first (one not here is fetched). The trees of the checks: as before)
+  if [[ ${LAND_TREE:-0} == 1 ]]; then
+    mok=(--missing-ok); for i in "$@"; do "${G[@]}" cat-file -e "${BLOB[$i]}" || { rm -f "$idx"; return 1; }; done
+  fi
+  until tree=$(GIT_INDEX_FILE=$idx "${G[@]}" write-tree "${mok[@]}"); do
     (( k < tries )) || { rm -f "$idx"; return 1; }
     log "the tree on ${base:0:12} could not be written (main's files not fetched?): try $(( k + 1 )) of $tries in $(( 10#$p * k )) s"
     sleep $(( 10#$p * k )); k=$(( k + 1 ))
@@ -3113,10 +3119,11 @@ yield_capped() {  # 0 while this landing may still wait for the merger's turn: S
 yield_stamp() { (( ${yield_t0:-0} > 0 )) || yield_t0=$(date +%s); }   # (the landing's first wait for the merger's turn)
 lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_until (none set: as before, no limit of its own)
   local w
+  main_tips
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
-    timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
-  else "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi
+    timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
+  else "${G[@]}" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi
 }
 # retip (land_accepted, right before a push): main moved since this landing was planned (the plan's renewal, review
 # flags and checks take tens of seconds; the merger and the other lanes push to main every few seconds, so the push of
@@ -3130,8 +3137,9 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
 # on a main that went back it would bring back what was removed), the caller plans again.
 retip() {
   local new ch i p pre watch=$'content/open_review.json\ncontent/community_review.json' t c rc w
+  main_tips
   if (( land_until > 0 )); then lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
-  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
+  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
   { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
   [[ $new != "$LIVE" ]] || return 0
@@ -3156,7 +3164,7 @@ retip() {
   rc=0; grep -qxF -f <(printf '%s\n' "$watch") <<< "$ch" || rc=$?
   if (( rc == 0 )); then log "main moved since the plan, on a path of this landing: planned again"; return 2; fi
   (( rc == 1 )) || { log "main moved since the plan, its paths could not be compared: planned again"; return 2; }
-  t=$(with_files "$new" "${LANDED[@]}") || return 2
+  t=$(LAND_TREE=1 with_files "$new" "${LANDED[@]}") || return 2
   c=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
        "${G[@]}" commit-tree "$t" -p "$new" -m "$(message)") || return 2
   [[ $SPLIT != land ]] || split_diff_ok "$new" "$c" "${LANDED[@]}" || return 2
@@ -3464,7 +3472,7 @@ lane_land_site() {
       done
     fi
     if (( again )); then continue; fi
-    t=$(with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
+    t=$(LAND_TREE=1 with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
     c=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
          "${G[@]}" commit-tree "$t" -p "$LIVE" -m "$(message)") || die "cannot commit"
     [[ $SPLIT != land ]] || split_diff_ok "$LIVE" "$c" "${LANDED[@]}" || die "the landing commit is not exactly the gated files: nothing offered"
@@ -3685,7 +3693,7 @@ if (( has_accepted )); then
       done
       (( lo )) && continue
     fi
-    tree=$(with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
+    tree=$(LAND_TREE=1 with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
     C=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
          "${G[@]}" commit-tree "$tree" -p "$LIVE" -m "$(message)") || die "cannot commit"
     # (SITE_SPLIT=land: the commit's diff against main, checked before it is pushed: the gated files, added (a replacing
