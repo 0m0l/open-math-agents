@@ -1010,7 +1010,24 @@ main_prefetch_on() {
   read -r mode 2>/dev/null < "$ROOT/base/.github/merger-main-prefetch" || :
   [[ ${mode,,} != off* ]]
 }
-main_prefetch_fetch() {  # $1 an empty directory; runs in the background
+# The live main without asking GitHub for it: a group's leader has just read or pushed it, so its slot has every object.
+# What changed since base's main is packed from the slots into $1 (diff-tree names it all: base has the rest). Git ids
+# are the check: the commit is the one GitHub's API names as live, and base's own fetch from $1 verifies every object. Not
+# in a slot, or not whole there: 1, and GitHub is asked. 22 Dec 13:27-14:00Z: every background read of main was refused,
+# base stood still for over 30 minutes while a new main landed from a slot every 4.
+main_from_slots() {  # $1 the new repository, $2 base's main, $3 the live main
+  local dir=$1 have=$2 sha=$3 tree slots
+  [[ $sha =~ ^[0-9a-f]{40}$ && $ROOT != *:* ]] || return 1
+  slots=$(compgen -G "$ROOT/base_*/.git/objects" | paste -sd:) && [[ -n $slots ]] || return 1
+  ( set -o pipefail
+    export GIT_ALTERNATE_OBJECT_DIRECTORIES=$slots GIT_NO_LAZY_FETCH=1 GIT_DIR=$dir
+    timeout 20 git cat-file -e "$sha^{commit}" && tree=$(git rev-parse --verify "$sha^{tree}") &&
+      timeout 60 git diff-tree -r -t --no-renames --raw "$have^{tree}" "$tree" > "$dir/changed" &&
+      { printf '%s\n' "$sha" "$tree"; awk '$2 != "160000" && $4 !~ /^0+$/ { print $4 }' "$dir/changed"; } | sort -u |
+        timeout 60 git pack-objects -q "$dir/objects/pack/pack" ) > /dev/null 2>&1 || return 1
+  printf '%s\n' "$sha" >> "$dir/shallow" && git --git-dir="$dir" update-ref refs/heads/main "$sha" && : > "$dir/from-slot"
+}
+main_prefetch_fetch() {  # $1 an empty directory, $2 the live main when GitHub's API named it; runs in the background
   local dir=$1 head objects config url shallow limit=${MERGER_MAIN_PREFETCH_SECONDS:-600} t end
   [[ $limit =~ ^[1-9][0-9]{1,3}$ ]] || limit=600
   head=$(git -C "$ROOT/base" rev-parse --verify 'HEAD^{commit}') &&
@@ -1022,6 +1039,7 @@ main_prefetch_fetch() {  # $1 an empty directory; runs in the background
   # into parents nobody has ("Failed to traverse parents") and refuses the read
   git init -q --bare "$dir" && printf '%s\n' "$objects" > "$dir/objects/info/alternates" &&
     { cat "$shallow" 2>/dev/null; printf '%s\n' "$head"; } | sort -u > "$dir/shallow" && git --git-dir="$dir" update-ref refs/heads/have "$head" || return 1
+  ! main_from_slots "$dir" "$head" "${2:-}" || return 0
   # A refusal by GitHub comes back within a second: asked up to five times before the back-off (30 s, then 60, 120, 240 s),
   # during which base grows old and every review reads main itself (22 Dec 13:05-13:12Z).
   end=$(( SECONDS + limit ))
@@ -1039,7 +1057,7 @@ main_prefetch_drop() {
 # 0: refresh() may go on (a main read here is ready, main has not moved, or this is off); 1: a read is under way or
 # failed, REFRESH_RETRY_AT says when to look again.
 main_prefetch() {
-  local rc=0 back current live
+  local rc=0 back current live="" from=""
   [[ -z $MAIN_PREFETCHED ]] || return 0   # read already, waiting for base.lock
   if [[ -n $MAIN_PREFETCH_PID ]]; then
     if kill -0 "$MAIN_PREFETCH_PID" 2>/dev/null; then REFRESH_RETRY_AT=$(( NOW + 5 )); return 1; fi
@@ -1047,12 +1065,12 @@ main_prefetch() {
     MAIN_PREFETCH_PID=""
     if (( rc == 0 )); then
       MAIN_PREFETCHED=$MAIN_PREFETCH_DIR MAIN_PREFETCHED_AT=$MAIN_PREFETCH_AT
-      echo "$(date -u +%H:%M:%S) refresh: main read in the background in $(( NOW - MAIN_PREFETCH_AT ))s" >> "$ROOT/merger_out.txt"
+      [[ ! -e $MAIN_PREFETCHED/from-slot ]] || from=" from a slot"
+      echo "$(date -u +%H:%M:%S) refresh: main read in the background in $(( NOW - MAIN_PREFETCH_AT ))s$from" >> "$ROOT/merger_out.txt"
       return 0
     fi
     rm -rf -- "${MAIN_PREFETCH_DIR:?}"
-    REFRESH_FAILS=$(( REFRESH_FAILS + 1 )); back=$(( 30 << (REFRESH_FAILS < 5 ? REFRESH_FAILS - 1 : 4) ))
-    (( back <= 300 )) || back=300
+    REFRESH_FAILS=$(( REFRESH_FAILS + 1 )); back=$(( REFRESH_FAILS > 1 ? 60 : 30 ))   # (soon again: a slot may have it by then)
     REFRESH_RETRY_AT=$(( NOW + back ))
     echo "$(date -u +%H:%M:%S) refresh: background read of main failed (exit $rc), retried in ${back}s" >> "$ROOT/merger_out.txt"
     return 1
@@ -1067,7 +1085,7 @@ main_prefetch() {
   find "$ROOT" -maxdepth 1 -name 'main-prefetch.??????' -type d -mmin +30 -exec rm -rf -- {} + 2>/dev/null || :   # (a merger restarted in place)
   MAIN_PREFETCH_DIR=$(mktemp -d "$ROOT/main-prefetch.XXXXXX") || return 0
   MAIN_PREFETCH_AT=$NOW
-  main_prefetch_fetch "$MAIN_PREFETCH_DIR" > /dev/null 2>&1 &
+  main_prefetch_fetch "$MAIN_PREFETCH_DIR" "${live%%$'\t'*}" > /dev/null 2>&1 &
   MAIN_PREFETCH_PID=$!
   REFRESH_RETRY_AT=$(( NOW + 5 ))
   return 1
