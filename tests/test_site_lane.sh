@@ -342,7 +342,12 @@ m = job["strategy"]["matrix"]["shard"]
 assert "inputs.lane && format('[{0}]', toJSON(inputs.lane))" in m and "'[0]'" in m and "'[0, 1, 2, 3, 4, 5]'" in m and "site-" not in m, m
 steps = {s.get("name"): s for s in job["steps"]}
 names = [s.get("name") or s.get("uses") for s in job["steps"]]
-assert names[:5] == ["Rented runner, this repository's main only", "Lean on this runner (SITE_NO_LOCAL_LEAN)", "The site lane asked for", "Start the site lanes", "actions/checkout@v4"], names
+assert names[:7] == ["Rented runner, this repository's main only", "The job's start", "Lean on this runner (SITE_NO_LOCAL_LEAN)", "The site lane asked for", "Start the site lanes", "Stagger the checkout", "actions/checkout@v4"], names
+# (22 Dec) the job's start is noted before the checkout and its wait; the checkouts spread out, a maintainer's run at once;
+# git waits out an HTTP 429 of the checkout itself
+assert steps["The job's start"]["run"].strip() == 'date +%s > "$RUNNER_TEMP/job-start"' and "if" not in steps["The job's start"], steps["The job's start"]
+assert steps["Stagger the checkout"]["if"] == "${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}", steps["Stagger the checkout"]
+assert job["steps"][6]["env"] == {"GIT_HTTP_MAX_RETRIES": "4", "GIT_HTTP_RETRY_AFTER": "20", "GIT_HTTP_MAX_RETRY_TIME": "120"}, job["steps"][6]
 # the rented runner's guard: first, only off GitHub-hosted runners (hosted runs unchanged)
 guard = steps["Rented runner, this repository's main only"]
 assert guard["if"] == "${{ runner.environment != 'github-hosted' }}", guard
@@ -378,7 +383,7 @@ stagger = steps["Stagger the loop's start"]
 assert names.index("Sandbox (bubblewrap)") < names.index("Stagger the loop's start") < names.index("Pinned formal-conjectures") < names.index("Main with history, for the checks and the batch commit"), names
 assert stagger["if"] == "${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}", stagger
 assert stagger["env"]["SHARD"] == "${{ matrix.shard }}" and stagger["timeout-minutes"] <= 50, stagger
-assert "BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6" in run, run
+assert "BATCH_LOOP_MINUTES=$(( 200 - (${LOOP_START_DELAY:-0} + 59) / 60 )) BATCH_SHARDS=6" in run, run
 nxt, again = steps["Start the next loop"], steps["Start this lane again"]
 assert "!inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-')" in nxt["if"]
 assert "inputs.lane && startsWith(format('{0}', matrix.shard), 'site-')" in again["if"] and "!cancelled()" in again["if"]
@@ -494,7 +499,7 @@ mkdir -p "$fx/sbin"; printf '%s\n' '#!/usr/bin/env bash' "echo \"\$*\" >> '$fx/s
 for nl in 1 0; do
   rm -rf "${fx:?}/mnt" "$fx/sudo.log"
   step workdir NOLOCAL=$nl MNT_OMA="$fx/mnt/oma" BC="$fx/mnt/oma/batch" PATH="$fx/sbin:$PATH"
-  (( RC == 0 )) && [[ -d $fx/mnt/oma/batch && -s $fx/rt/job-start ]] || fail "work directory, nolocal=$nl: rc $RC $(cat "$fx/out")"
+  (( RC == 0 )) && [[ -d $fx/mnt/oma/batch ]] || fail "work directory, nolocal=$nl: rc $RC $(cat "$fx/out")"
   if (( nl )); then [[ ! -e $fx/sudo.log ]] || fail "work directory, nolocal=1: sudo ran: $(cat "$fx/sudo.log")"
   else grep -q '^mkdir -p ' "$fx/sudo.log" || fail "work directory, nolocal=0: no sudo mkdir"; fi
 done
