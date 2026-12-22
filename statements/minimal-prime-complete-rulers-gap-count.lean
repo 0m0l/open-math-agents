@@ -32,7 +32,7 @@ Modelling choices:
 namespace OMA.S_minimal_prime_complete_rulers_gap_count
 
 /-- The i-th prime, 0-indexed: primeAt 0 = 2, primeAt 1 = 3, and so on. -/
-def primeAt (i : ℕ) : ℕ :=
+noncomputable def primeAt (i : ℕ) : ℕ :=
   Nat.nth Nat.Prime i
 
 /-- A prime-complete ruler for the first n primes, as a list of gaps. -/
