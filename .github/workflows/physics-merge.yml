@@ -35,7 +35,7 @@ concurrency:
 jobs:
   merge:
     # a workflow_run of a skipped or failed check has nothing to merge; the schedule still re-triggers skipped ones
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.repository == 'lefttosolve2/open-math-agents' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

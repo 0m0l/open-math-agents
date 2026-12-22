@@ -151,108 +151,56 @@ theorem block_sound (b k a n : ℕ)
       (by omega) hb
       (Nat.dvd_mul_left (p + 2) p) hg
 
-theorem csmall : block 9 8 123 = true := by
-  decide +kernel
+theorem csmall : block 9 8 123 = true := by decide +kernel
 
-theorem c00 : block 11 10 256 = true := by
-  decide +kernel
+theorem c00 : block 11 10 256 = true := by decide +kernel
 
-theorem c01 : block 12 10 1280 = true := by
-  decide +kernel
+theorem c01 : block 12 10 1280 = true := by decide +kernel
 
-theorem c02 : block 12 10 2304 = true := by
-  decide +kernel
+theorem c02 : block 12 10 2304 = true := by decide +kernel
 
-theorem c03 : block 13 10 3328 = true := by
-  decide +kernel
+theorem c03 : block 13 10 3328 = true := by decide +kernel
 
-theorem c04 : block 13 10 4352 = true := by
-  decide +kernel
+theorem c04 : block 13 10 4352 = true := by decide +kernel
 
-theorem c05 : block 13 10 5376 = true := by
-  decide +kernel
+theorem c05 : block 13 10 5376 = true := by decide +kernel
 
-theorem c06 : block 13 10 6400 = true := by
-  decide +kernel
+theorem c06 : block 13 10 6400 = true := by decide +kernel
 
-theorem c07 : block 14 10 7424 = true := by
-  decide +kernel
+theorem c07 : block 14 10 7424 = true := by decide +kernel
 
-theorem c08 : block 14 10 8448 = true := by
-  decide +kernel
+theorem c08 : block 14 10 8448 = true := by decide +kernel
 
-theorem c09 : block 14 10 9472 = true := by
-  decide +kernel
+theorem c09 : block 14 10 9472 = true := by decide +kernel
 
-theorem c10 : block 14 10 10496 = true := by
-  decide +kernel
+theorem c10 : block 14 10 10496 = true := by decide +kernel
 
-theorem c11 : block 14 10 11520 = true := by
-  decide +kernel
+theorem c11 : block 14 10 11520 = true := by decide +kernel
 
-theorem c12 : block 14 10 12544 = true := by
-  decide +kernel
+theorem c12 : block 14 10 12544 = true := by decide +kernel
 
-theorem c13 : block 14 10 13568 = true := by
-  decide +kernel
+theorem c13 : block 14 10 13568 = true := by decide +kernel
 
-theorem c14 : block 14 10 14592 = true := by
-  decide +kernel
+theorem c14 : block 14 10 14592 = true := by decide +kernel
 
-theorem c15 : block 15 10 15616 = true := by
-  decide +kernel
+theorem c15 : block 15 10 15616 = true := by decide +kernel
 
-theorem c16 : block 15 10 16640 = true := by
-  decide +kernel
+theorem c16 : block 15 10 16640 = true := by decide +kernel
 
-theorem c17 : block 15 10 17664 = true := by
-  decide +kernel
+theorem c17 : block 15 10 17664 = true := by decide +kernel
 
-theorem c18 : block 15 10 18688 = true := by
-  decide +kernel
+theorem c18 : block 15 10 18688 = true := by decide +kernel
 
-theorem c19 : block 15 10 19712 = true := by
-  decide +kernel
+theorem c19 : block 15 10 19712 = true := by decide +kernel
 
 theorem large_blocks (j : ℕ) (hj : j < 20) :
     ∃ b : ℕ, block b 10 (256 + 1024 * j) = true := by
   interval_cases j
-  · exact ⟨11, c00⟩
-  · exact ⟨12, c01⟩
-  · exact ⟨12, c02⟩
-  · exact ⟨13, c03⟩
-  · exact ⟨13, c04⟩
-  · exact ⟨13, c05⟩
-  · exact ⟨13, c06⟩
-  · exact ⟨14, c07⟩
-  · exact ⟨14, c08⟩
-  · exact ⟨14, c09⟩
-  · exact ⟨14, c10⟩
-  · exact ⟨14, c11⟩
-  · exact ⟨14, c12⟩
-  · exact ⟨14, c13⟩
-  · exact ⟨14, c14⟩
-  · exact ⟨15, c15⟩
-  · exact ⟨15, c16⟩
-  · exact ⟨15, c17⟩
-  · exact ⟨15, c18⟩
-  · exact ⟨15, c19⟩
+  exacts [⟨_, c00⟩, ⟨_, c01⟩, ⟨_, c02⟩, ⟨_, c03⟩, ⟨_, c04⟩, ⟨_, c05⟩, ⟨_, c06⟩, ⟨_, c07⟩, ⟨_, c08⟩, ⟨_, c09⟩, ⟨_, c10⟩, ⟨_, c11⟩, ⟨_, c12⟩, ⟨_, c13⟩, ⟨_, c14⟩, ⟨_, c15⟩, ⟨_, c16⟩, ⟨_, c17⟩, ⟨_, c18⟩, ⟨_, c19⟩]
 
 theorem OMA.solution : OMA.R_oeis_a063790_R1.H1 := by
   intro n hn hN
   by_cases hs : n < 256
-  · exact block_sound 9 8 123 n csmall
-      (by omega) (by change n < 379; omega)
-  · let j : ℕ := (n - 256) / 1024
-    have hj : j < 20 := by
-      dsimp [j]
-      omega
-    have hl : 256 + 1024 * j ≤ n := by
-      dsimp [j]
-      omega
-    have hu : n < (256 + 1024 * j) + 2 ^ 10 := by
-      change n < 256 + 1024 * j + 1024
-      dsimp [j]
-      omega
-    obtain ⟨b, hb⟩ := large_blocks j hj
-    exact block_sound b 10 (256 + 1024 * j) n hb hl hu
+  · exact block_sound 9 8 123 n csmall (by omega) (by change n < 379; omega)
+  · obtain ⟨b, hb⟩ := large_blocks ((n - 256) / 1024) (by omega)
+    exact block_sound b 10 _ n hb (by omega) (by change n < 256 + 1024 * ((n - 256) / 1024) + 1024; omega)
