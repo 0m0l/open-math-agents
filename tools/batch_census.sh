@@ -25,7 +25,7 @@ set -uo pipefail
 OUT="${OUT:?}"; MAX_SHARDS="${MAX_SHARDS:-16}"; mkdir -p "$OUT" "$OUT/tmp"
 T="$OUT/tmp"; : > "$T/done.tsv"; : > "$T/rej.tsv"; : > "$T/verdicts.jsonl"
 : > "$T/runs.tsv"; : > "$T/rejection-gaps.tsv"
-rm -f "$OUT/batch-defer.tsv" "$OUT/cursor" "$OUT/rej.tsv" "$OUT/rej-partial.tsv" "$OUT/rejection-gaps.tsv"
+rm -f "$OUT/missing-heads.tsv" "$T/discovery/refs.txt" "$OUT/batch-defer.tsv" "$OUT/cursor" "$OUT/rej.tsv" "$OUT/rej-partial.tsv" "$OUT/rejection-gaps.tsv"
 declare -A TRUSTED=()
 trusted() {  # $1 run id: a run of batch-check.yml on main, not from a pull request
   if [ -z "${TRUSTED[$1]:-}" ]; then
@@ -506,6 +506,11 @@ if [[ -n "$DISCOVERY_PID" ]]; then
   kill -0 "$DISCOVERY_PID" 2>/dev/null && echo "census: route discovery still running after $(( EPOCHSECONDS - DISCOVERY_T0 ))s: stopped"
   kill -TERM "$DISCOVERY_PID" 2>/dev/null || true
   wait "$DISCOVERY_PID" 2>/dev/null || true
+  # A failed listing, an incomplete census or an unavailable API leaves normal discovery alone.
+  if [[ -s "$T/discovery/refs.txt" && -s "$OUT/recheck.tsv" && ! -e "$OUT/rejection-gaps.tsv" ]]; then
+    python3 -I "$GITHUB_WORKSPACE/tools/batch_routes.py" missing-heads "$T/discovery/refs.txt" "$OUT/recheck.tsv" "$REPO" \
+      > "$OUT/missing-heads.tsv" || rm -f "$OUT/missing-heads.tsv"
+  fi
   mv "$T/discovery.tsv" "$OUT/discovery.tsv" || exit 1
   echo "census: $(wc -l < "$OUT/discovery.tsv") shared exact routes"
   # (the previous census's head answers for heads this one did not reach (stopped, skipped, or a listing cut short):

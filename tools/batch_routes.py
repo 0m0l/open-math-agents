@@ -39,6 +39,40 @@ def latest_answers(directory, active=None):
     return answers
 
 
+def missing_heads(repository, refs, rechecks):
+    """One bounded lookup across all shards, using only the census's existing Git listing."""
+    wanted = {}
+    for line in rechecks:
+        fields = line.split()
+        if len(fields) == 3 and PR.fullmatch(fields[0]) and OID.fullmatch(fields[1]):
+            wanted.setdefault(fields[0], set()).add(fields[1])
+    merges = {}
+    if not wanted:
+        return
+    for line in refs:
+        sha, _, ref = line.strip().partition(b"\trefs/pull/")
+        pr, _, kind = ref.partition(b"/")
+        if pr in wanted:
+            if kind == b"head":
+                del wanted[pr]  # Never override an advertised head, even a different one.
+            elif kind == b"merge" and OID.fullmatch(sha):
+                merges[pr] = sha
+    candidates = sorted(merges.keys() & wanted.keys(), key=int)
+    if len(candidates) > 64:
+        # Rotate the window so a stale group cannot monopolize every census.
+        start = (int(time.time()) // 1800 * 64) % len(candidates)
+        candidates = (candidates[start:] + candidates[:start])[:64]
+    if not candidates:
+        return
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from verify_writer_head import confirmed_heads
+    current = confirmed_heads(repository, {p.decode(): merges[p].decode() for p in candidates}, paths=True)
+    for p in candidates:
+        head, path = current.get(p.decode(), ("", ""))
+        if head.encode() in wanted[p] and FILE.fullmatch(path.encode()):
+            yield b"\t".join((p, head.encode(), merges[p], path.encode())) + b"\n"
+
+
 def routes(source, publishing, shard, shards):
     paths = {}
     for line in source:
@@ -263,6 +297,10 @@ if __name__ == '__main__' and sys.argv[1:2] == ['priority']:
 
 if __name__ == "__main__":
     mode, source, target, *extra = sys.argv[1:]
+    if mode == "missing-heads":
+        with open(source, "rb") as refs, open(target, "rb") as rechecks:
+            sys.stdout.buffer.writelines(missing_heads(extra[0], refs, rechecks))
+        sys.exit()
     if mode == "publish-exact":
         for line in publish_exact(source, target):
             sys.stdout.buffer.write(line)
@@ -293,6 +331,11 @@ if __name__ == "__main__":
                         and FILE.fullmatch(fields[2]):
                     mine = zlib.crc32(fields[2]) % shards == shard
                     out.write(b"\t".join((*fields, b"own" if mine else b"other")) + b"\n")
+        elif mode == "load-missing":
+            shard, shards = map(int, extra)
+            for revision, path in exact_routes(records).items():
+                if FILE.fullmatch(path) and zlib.crc32(path) % shards == shard:
+                    out.write(b"\t".join(revision) + b"\n")
         elif mode in ("load-exact", "filter-exact"):
             exact = exact_routes(records)
             if mode == "load-exact":

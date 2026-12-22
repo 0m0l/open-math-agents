@@ -123,7 +123,11 @@ for file, url, requested in sources():
         if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or (t < floor and requested is None):
             continue
         if check_refs and head.get(pr) != h:
-            continue   # updated since: nothing to say about this head
+            # A trusted recheck can still have its exact test merge but no advertised
+            # head. Queue only that result for the merger's live PR and diff checks.
+            if not (requested is None and pr not in head and pr in merge and
+                    v.get("rechecked") is True and v.get("merge") == merge[pr]):
+                continue
         if check_refs and pr not in merge and t < start:
             continue   # given before this merger started and merged or closed since (or in conflict): not again
         vid = "b%d-%s" % (pr, h[:12])

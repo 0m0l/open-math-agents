@@ -76,3 +76,52 @@ grep -q '^101 ' "$BC/new.txt"
 awk '$1 == 100 {print $1 "\t" $2 "\t1"}' "$BC/open.txt" > "$BC/done.tsv"
 [[ $(pick 2) == 101\ * ]]
 echo "shared discovery: exact routing, owner verification, staleness and filing order passed."
+
+# A trusted census may recover an omitted head only for an outstanding recheck,
+# while the fork and GitHub's merge still agree. No per-worker API calls.
+h=$(git -C "$source_repo" rev-parse refs/pull/101/head)
+m=$(git -C "$source_repo" rev-parse refs/pull/101/merge)
+git -C "$source_repo" update-ref -d refs/pull/101/head
+read_open_refs
+! grep -q '^101 ' "$BC/open.txt" || exit 1
+mkdir "$scratch/bin"
+cat > "$scratch/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+echo query >> "$calls"
+jq -e --arg m "$m" '.query | contains($m) and contains("files(first:2)")' >/dev/null
+jq -n --arg h "$h" --arg m "$m" --arg live "$live" '
+  {data:{repository:{nameWithOwner:"a/b",p101:{number:101,state:"OPEN",baseRefName:"main",isDraft:false,
+    headRefName:"branch",headRefOid:$h,headRepository:{nameWithOwner:"solver/fork"},
+    headRef:{name:"branch",repository:{nameWithOwner:"solver/fork"},target:{oid:$live}},
+    files:{totalCount:1,nodes:[{path:"proofs/target.lean"}]}},m101:{oid:$m,parents:{totalCount:2,nodes:[{}, {oid:$h}]}}}}}'
+STUB
+chmod +x "$scratch/bin/gh"
+export h m calls="$scratch/calls" PATH="$scratch/bin:$PATH"
+missing() {
+  live="$1" python3 -I "$repo/tools/batch_routes.py" missing-heads "$BC/refs.txt" "$BC/recheck.tsv" a/b > "$BATCH_CENSUS/missing-heads.tsv"
+}
+printf '100\t%s\t1\n' "$h" > "$BC/recheck.tsv"
+missing "$h"
+[[ ! -e $calls ]]
+printf '101\t%s\t1\n101\t%s\t1\n' "$h" "$base" >> "$BC/recheck.tsv"
+missing "$base"
+[[ ! -s $BATCH_CENSUS/missing-heads.tsv ]]
+missing "$h"
+[[ $(wc -l < "$calls") == 2 ]]
+SHARD=$other; load_worker_routes; read_open_refs
+! grep -q '^101 ' "$BC/open.txt" || exit 1
+SHARD=$owner; load_worker_routes; read_open_refs
+grep -qx "101 $h $m" "$BC/open.txt"
+: > "$BC/meta.tsv"
+describe
+[[ $(pick 2) == "101 $h $m" ]]
+git -C "$source_repo" update-ref refs/pull/101/merge refs/pull/100/merge
+read_open_refs
+! grep -q '^101 ' "$BC/open.txt" || exit 1
+git -C "$source_repo" update-ref refs/pull/101/merge "$m"
+git -C "$source_repo" update-ref refs/pull/101/head "$base"
+read_open_refs
+grep -qx "101 $base $m" "$BC/open.txt"
+missing "$h"
+[[ ! -s $BATCH_CENSUS/missing-heads.tsv && $(wc -l < "$calls") == 2 ]]

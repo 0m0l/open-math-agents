@@ -783,6 +783,11 @@ load_worker_routes() {
     python3 -I "$WS/tools/batch_routes.py" load-exact "$census/discovery.tsv" "$BC/other_exact.tsv" "$SHARD" "$SHARDS" ||
       rm -f "$BC/other_exact.tsv"
   fi
+  [[ ! -e "$BC/missing.tsv" ]] || rm -f "$BC/missing.tsv"
+  if [[ -s "$census/missing-heads.tsv" ]]; then
+    python3 -I "$WS/tools/batch_routes.py" load-missing "$census/missing-heads.tsv" "$BC/missing.tsv" "$SHARD" "$SHARDS" ||
+      rm -f "$BC/missing.tsv"
+  fi
   if [[ -s "$census/head-routes.tsv" ]] && head_routes_on; then
     python3 -I "$WS/tools/batch_routes.py" load-heads "$census/head-routes.tsv" "$BC/head_routes.tsv" "$SHARD" "$SHARDS" ||
       rm -f "$BC/head_routes.tsv"
@@ -1048,16 +1053,22 @@ PY
 }
 
 read_open_refs() {
-  git -C "$WS" ls-remote origin 'refs/pull/*/head' 'refs/pull/*/merge' > "$BC/refs.txt" 2>/dev/null || return 1
+  git -C "$WS" ls-remote origin 'refs/pull/*/head' 'refs/pull/*/merge' > "$BC/refs.tmp" 2>/dev/null && mv "$BC/refs.tmp" "$BC/refs.txt" || return 1
   # Census head routes (load_worker_routes): an open pull request with no merge ref at the routed head is listed with
   # its head in place of the merge commit. One with a merge ref, or whose head moved, is listed as before or not at all.
-  local heads="$BC/head_routes.tsv"
+  local heads="$BC/head_routes.tsv" missing="$BC/missing.tsv"
+  [[ -s $missing ]] || missing=/dev/null
   [[ -s $heads ]] && head_routes_on || heads=/dev/null
+  # Only the owning shard gets the hint. A changed merge or a restored head supersedes it.
   awk 'FILENAME == ARGV[1] {r[$1] = $2; next}
+       FILENAME == ARGV[2] {fallback[$1] = $2; expected[$1] = $3; next}
        {split($2, a, "/"); if (a[4] == "head") h[a[3]] = $1; else m[a[3]] = $1}
-       END {for (p in m) if (p in h) print p, h[p], m[p]
+       END {for (p in m) {
+              if (p in h) print p, h[p], m[p]
+              else if (p in fallback && ("m" m[p]) == ("m" expected[p])) print p, fallback[p], m[p]
+            }
             for (p in r) if (!(p in m) && h[p] == r[p]) print p, r[p], r[p]}' \
-    "$heads" "$BC/refs.txt" | sort -n > "$BC/open.txt"
+    "$heads" "$missing" "$BC/refs.txt" | sort -n > "$BC/open.txt"
 }
 
 # The owner's own pull requests with no merge ref: the head with its parent (depth 2), proved again here

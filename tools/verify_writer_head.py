@@ -102,16 +102,22 @@ def alternate_refs(origin, repository, numbers):
         raise ValueError("invalid pull numbers")
     refs = [f"refs/pull/{n}/{kind}" for n in numbers for kind in ("head", "merge")]
     live = advertised_refs(origin, repository, refs)
-    heads = {}
     missing = {n: live[f"refs/pull/{n}/merge"] for n in numbers
                if f"refs/pull/{n}/head" not in live and f"refs/pull/{n}/merge" in live}
+    return confirmed_heads(repository, missing)
+
+
+def confirmed_heads(repository, missing, *, paths=False):
+    """Match the live fork, PR and listed merge. Only the census needs a routing hint."""
+    heads = {}
     if not missing:
         return heads
     # Look up the Git-advertised merge object by immutable ID. A PR cached
     # at an old revision cannot authorize it if the contributor branch moved.
     fields = []
     for n, merge in missing.items():
-        fields.append(f"p{n}:pullRequest(number:{n})" + """{number state isDraft baseRefName headRefOid
+        selection = "files(first:2){totalCount nodes{path}}" if paths else ""
+        fields.append(f"p{n}:pullRequest(number:{n})" + "{" + selection + """number state isDraft baseRefName headRefOid
             headRefName headRepository{nameWithOwner} headRef{name repository{nameWithOwner} target{oid}}}""")
         fields.append(f'm{n}:object(oid:"{merge}")' + "{... on Commit{oid parents(first:3){totalCount nodes{oid}}}}")
     owner, name = repository.split("/")
@@ -137,7 +143,12 @@ def alternate_refs(origin, repository, numbers):
                 and source["target"]["oid"] == head and obj["oid"] == merge
                 and parents["totalCount"] == 2 and len(parents["nodes"]) == 2
                 and parents["nodes"][1]["oid"] == head):
-            heads[f"refs/pull/{n}/head"] = head
+            if paths:
+                files = pr["files"]["nodes"]
+                if pr["files"]["totalCount"] == len(files) == 1:
+                    heads[n] = head, files[0]["path"]
+            else:
+                heads[f"refs/pull/{n}/head"] = head
     return heads
 
 
