@@ -17,10 +17,13 @@ loop="$repo/tools/merger_loop.sh"
 ROOT=$(mktemp -d); export ROOT
 WD=""; OTHER=""; SPPID=""
 cleanup() {
-  local f; for f in "$ROOT"/*.pid; do [[ -s $f ]] && kill -KILL "$(cut -d' ' -f1 < "$f")" 2>/dev/null || :; done
-  # An early assertion can fail before OTHER starts. Never signal pid 0 (the process group).
-  local p
-  for p in "$WD" "$OTHER" "$SPPID"; do [[ -n $p ]] && kill -KILL "$p" 2>/dev/null || :; done
+  local f p
+  for f in "$ROOT"/*.pid; do
+    [[ -s $f ]] && read -r p _ < "$f" && [[ $p =~ ^[1-9][0-9]*$ ]] && kill -KILL "$p" 2>/dev/null || :
+  done
+  # The watchdog's sleep holds the output pipe open even after its shell exits.
+  [[ $WD =~ ^[1-9][0-9]*$ ]] && pkill -KILL -P "$WD" sleep 2>/dev/null || :
+  for p in "$WD" "$OTHER" "$SPPID"; do [[ $p =~ ^[1-9][0-9]*$ ]] && kill -KILL "$p" 2>/dev/null || :; done
   rm -rf "$ROOT"
 }
 trap cleanup EXIT

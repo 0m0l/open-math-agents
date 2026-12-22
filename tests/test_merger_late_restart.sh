@@ -41,7 +41,10 @@ state_save() { c "state_save \$(awk 'NF' queue.tsv | tr '\n' ' ')"; }
 backlog_pass_stop() { c "backlog_pass_stop \$1"; sleep $3; }
 wait_durable_writer() { c wait_durable_writer; }
 final_drain() { c final_drain; }
-sleep 300 & LLOOP=\$!
+# Record ledger shutdown without leaving a background process across the early exec.
+LLOOP=ledger
+kill() { c kill "\$@"; }
+wait() { c wait "\$@"; }
 STUBS
     echo 'while :; do'
     echo "$block"
@@ -69,7 +72,9 @@ wait_durable_writer
 final_drain
 backlog_pass_stop final drain
 state_save kept-row-1 kept-row-2 
-ledger once'
+kill ledger
+ledger once
+wait ledger'
 [[ $(grep -v '^request_durable_writer_stop$' "$R/calls.log") == "$expected" ]] ||
   { echo "late restart: unexpected shutdown sequence" >&2; cat "$R/calls.log" >&2; exit 1; }
 for f in request_durable_writer_stop stop_pollers wait_durable_writer; do
@@ -84,7 +89,7 @@ run early 3600 0
 R=$tmp/early
 [[ $(cat "$R/rc") == 0 ]] || { echo "early restart: rc $(cat "$R/rc")" >&2; cat "$R/out" >&2; exit 1; }
 [[ $(tail -n 1 "$R/calls.log") == exec ]] || { echo "a restart before END did not exec the new version" >&2; cat "$R/calls.log" >&2; exit 1; }
-rc=0; grep -e '^final_drain$' -e '^ledger' "$R/calls.log" || rc=$?
+rc=0; grep -e '^final_drain$' -e 'ledger' "$R/calls.log" || rc=$?
 [[ $rc == 1 ]]
 [[ $(grep -c '^state_save' "$R/calls.log") == 1 ]]
 grep -q 'new version started' "$R/out"

@@ -7,8 +7,15 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(mktemp -d); export ROOT
 cleanup() {
-  local f; for f in "$ROOT"/*.pid "$ROOT"/work_*/*.pid; do [[ -s $f ]] && kill -KILL "$(cat "$f")" 2>/dev/null || :; done
-  pkill -KILL -P "${WD:-0}" sleep 2>/dev/null || :; kill -KILL "${WD:-0}" 2>/dev/null || :; rm -rf "$ROOT"
+  local f p
+  for f in "$ROOT"/*.pid "$ROOT"/work_*/*.pid; do
+    [[ -s $f ]] && read -r p _ < "$f" && [[ $p =~ ^[1-9][0-9]*$ ]] && kill -KILL "$p" 2>/dev/null || :
+  done
+  if [[ ${WD:-} =~ ^[1-9][0-9]*$ ]]; then
+    pkill -KILL -P "$WD" sleep 2>/dev/null || :
+    kill -KILL "$WD" 2>/dev/null || :
+  fi
+  rm -rf "$ROOT"
 }
 trap cleanup EXIT
 ( sleep 120; echo "restart drain test: hung" >&2; kill -KILL $$ ) & WD=$!
