@@ -52,6 +52,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 
@@ -126,6 +127,13 @@ def trusted():
     return _trusted
 
 
+def contribution_search(query):
+    result = api(f"search/issues?{query}")
+    if not result or result.get("incomplete_results") or "total_count" not in result:
+        raise RuntimeError("incomplete contribution search")
+    return result
+
+
 def merge_history(login):
     """(days, first): the distinct UTC days on which a pull request of `login` was merged here, and the first merge
     time (None when there is none). One search page of the 100 oldest is enough for nearly everyone; the 100 newest are
@@ -135,8 +143,8 @@ def merge_history(login):
     q = urllib.parse.quote(f"repo:{REPO} is:pr is:merged author:{login}")
     days, first = set(), None
     for order in ("asc", "desc"):
-        r = api(f"search/issues?q={q}&per_page=100&sort=created&order={order}") or {}
-        items = r.get("items") or []
+        r = contribution_search(f"q={q}&per_page=100&sort=created&order={order}")
+        items = r["items"]
         for it in items:
             m = (it.get("pull_request") or {}).get("merged_at") or it.get("closed_at")
             if m:
@@ -154,7 +162,7 @@ def has_merged(login):
     if login in _hist:
         return _hist[login][1] is not None
     q = urllib.parse.quote(f"repo:{REPO} is:pr is:merged author:{login}")
-    return api(f"search/issues?q={q}&per_page=1")["total_count"] > 0
+    return contribution_search(f"q={q}&per_page=1")["total_count"] > 0
 
 
 def qualifies(login, strict=True):
@@ -165,7 +173,14 @@ def qualifies(login, strict=True):
         return _qual[key]
     res = (False, "unknown")
     try:
-        u = api(f"users/{login}")
+        try:
+            u = api(f"users/{login}")
+        except RuntimeError as e:
+            # A missing account is definitive. A 404/422 from a later search says nothing about the voter.
+            if re.search(r"HTTP 404\b", str(e)) and not THROTTLED.search(str(e)):
+                _qual[key] = (False, "account not found")
+                return _qual[key]
+            raise
         if u.get("type") != "User":
             res = (False, "not a user account")
         elif login.lower() in trusted():
@@ -173,12 +188,13 @@ def qualifies(login, strict=True):
         elif (NOW - ts(u["created_at"])).days < MIN_ACCOUNT_DAYS:
             res = (False, f"account younger than {MIN_ACCOUNT_DAYS} days")
         else:
-            perm = None
+            perm = permission_error = None
             try:
                 perm = api(f"repos/{REPO}/collaborators/{login}/permission").get("permission")
             except RuntimeError as e:
                 if not re.search(r"HTTP 40[34]", str(e)) or THROTTLED.search(str(e)):
                     raise
+                permission_error = e
             if perm in ("admin", "maintain", "write"):
                 res = (True, "maintainer")
             elif not strict:
@@ -194,6 +210,9 @@ def qualifies(login, strict=True):
                     res = (False, f"first merged pull request here less than {MIN_FIRST_MERGE_DAYS} days ago")
                 else:
                     res = (True, "contributor")
+            # A positive contribution history suffices. Missing permission information cannot rule out a maintainer.
+            if permission_error and not res[0]:
+                raise permission_error
     except RuntimeError as e:
         res = (False, f"lookup failed ({e})")
     if not unsure(res[1]):
@@ -202,8 +221,7 @@ def qualifies(login, strict=True):
 
 
 def unsure(why):
-    """The voter's lookup failed for now (404/422: no such account, that is an answer)."""
-    return "lookup failed" in why and not re.search(r"HTTP 4(04|22)", why)
+    return "lookup failed" in why
 
 
 def rule_text():
@@ -254,24 +272,33 @@ def tally_comment(pr, body, comments=None):
         return write(f"repos/{REPO}/issues/{pr}/comments", "POST", {"body": body})
 
 
-def read_pr(num):
-    """The reads of one pull request that are safe to make ahead, in a thread (no writes, no shared caches, nothing
-    from the git backend)."""
-    pr = api(f"repos/{REPO}/pulls/{num}")
+def read_pr(num, stop=None):
+    """Speculative reads share a stop signal. A throttled worker stops the others before their next request."""
+    def get(path, paginate=False):
+        if stop is not None and stop.is_set():
+            raise RuntimeError("API rate limit on an earlier read")
+        try:
+            return api(path, paginate=paginate)
+        except RuntimeError as e:
+            if stop is not None and THROTTLED.search(str(e)):
+                stop.set()
+            raise
+
+    pr = get(f"repos/{REPO}/pulls/{num}")
     if pr["state"] != "open":
         return {"pr": pr}
     return {"pr": pr,
-            "files": api(f"repos/{REPO}/pulls/{num}/files?per_page=10") or [],
-            "reviews": api(f"repos/{REPO}/pulls/{num}/reviews?per_page=100", paginate=True) or [],
+            "files": get(f"repos/{REPO}/pulls/{num}/files?per_page=10") or [],
+            "reviews": get(f"repos/{REPO}/pulls/{num}/reviews?per_page=100", paginate=True) or [],
             # the pull request says how many comments it has: with none, there is no tally to look for
-            "comments": list_comments(num) if pr.get("comments", 1) and not DRY else []}
+            "comments": get(f"repos/{REPO}/issues/{num}/comments?per_page=100", paginate=True)
+            if pr.get("comments", 1) and not DRY else []}
 
 
 def process(num, kind="proposal", data=None, info=None):
     """kind: 'proposal' (content/proposals/<id>.json) or 'writeup' (content/papers/<slug>.md), both with the same vote.
     data: what read_pr() returned earlier (None: read now). info: filled with what the next pass needs to know."""
     info = {} if info is None else info
-    early = data is not None
     data = data or read_pr(num)
     pr = data["pr"]
     if pr["state"] != "open":
@@ -326,6 +353,8 @@ def process(num, kind="proposal", data=None, info=None):
             continue
         # an objection needs only the lighter rule: a stricter rule must not let a contested item through
         ok, why = qualifies(login, strict=r["state"] != "CHANGES_REQUESTED")
+        if unsure(why):  # Do not drop a possible objection or keep querying a throttled API.
+            raise RuntimeError(f"@{login} ({why})")
         if not ok:
             ignored.append(f"@{login} ({why})")
             continue
@@ -336,9 +365,6 @@ def process(num, kind="proposal", data=None, info=None):
                 approvals.append(f"@{login}")
             else:
                 ignored.append(f"@{login} (approved an earlier version; approve the current one again)")
-
-    if any(unsure(x) for x in ignored):  # an objection must not be dropped, nor a tally written, on a failed lookup
-        raise RuntimeError(next(x for x in ignored if unsure(x)))
 
     hours = (NOW - ts(pr["created_at"])).total_seconds() / 3600
     if len(approvals) < APPROVALS:
@@ -357,9 +383,6 @@ def process(num, kind="proposal", data=None, info=None):
     # b: something other than votes and time holds it (format, draft, hold), so it is not "ready"
     info.update(a=len(approvals), o=bool(objections), b=any(
         not x.startswith((f"{len(approvals)} of ", "changes requested", f"the {MIN_OPEN_HOURS} h")) for x in blockers))
-    if not blockers and early and not DRY:
-        # everything is met on reads made a little while ago: read again, so an objection filed since then counts
-        return process(num, kind, info=info)
     comments = data["comments"]
 
     lines.append(MARK)
@@ -389,7 +412,7 @@ def process(num, kind="proposal", data=None, info=None):
             info["w"] = True  # tally still owed; the pass goes on reading, to find what can merge
         print(f"#{num}: waiting ({'; '.join(blockers)[:200]})")
         return
-    lines.append("All conditions met: merging. It appears on the site after the next deploy.")
+    lines.append("Approval threshold met. The pull request and votes will be checked again before merging.")
     try:
         tally_comment(num, "\n".join(lines), comments)
     except WriteBudget:
@@ -397,31 +420,31 @@ def process(num, kind="proposal", data=None, info=None):
     if DRY:
         print(f"#{num}: would merge")
         return
+    # A tally write can wait for the write budget. Check mutable inputs after it. The blob is immutable,
+    # and the merge itself is pinned to the head that passed validation.
+    live = api(f"repos/{REPO}/pulls/{num}")
+    if (live["state"] != "open" or live.get("draft") or live["head"]["sha"] != head
+            or live.get("title") != pr.get("title") or live.get("base", {}).get("ref") != pr.get("base", {}).get("ref")
+            or any(label["name"] == HOLD for label in live["labels"])
+            or api(f"repos/{REPO}/pulls/{num}/reviews?per_page=100", paginate=True) != data["reviews"]):
+        raise RuntimeError("pull request or votes changed, recheck next pass")
     try:
         merge(num, head, f"Add community problem {fname[:-5]} (#{num})" if kind == "proposal" else f"Add write-up {fname[:-3]} (#{num})")
     except RuntimeError as e:
-        info["f"] = not THROTTLED.search(str(e))  # refused (conflict, rule, permission): goes behind the others
+        # A moving base is transient. A standing refusal (conflict, rule, permission) goes behind the others.
+        if not re.search(r"base branch was modified|try the merge again", str(e), re.I):
+            info["f"] = True
         raise
     print(f"#{num}: merged")
     return True
 
 
 def merge(num, head, title):
-    """Squash-merge `head`. As tools/verdict_one.sh: "Base branch was modified" is a race with another merge, and REST
-    answers "Resource not accessible by integration" for some pull requests that `gh pr merge` (GraphQL) can merge."""
-    for wait in (3, 6, None):
-        try:
-            return api(f"repos/{REPO}/pulls/{num}/merge", "PUT", {"merge_method": "squash", "sha": head, "commit_title": title})
-        except RuntimeError as e:
-            if "not accessible by integration" in str(e):
-                r = subprocess.run(["gh", "pr", "merge", str(num), "--repo", REPO, "--squash", "--match-head-commit", head,
-                                    "--subject", title], capture_output=True, text=True)
-                if r.returncode:
-                    raise RuntimeError(f"gh pr merge {num}: {r.stderr.strip()[:300]}")
-                return None
-            if wait is None or not re.search(r"base branch was modified|try the merge again", str(e), re.I):
-                raise
-            time.sleep(wait)
+    """Each attempt needs fresh votes and holds. Leave failures to the next pass."""
+    result = api(f"repos/{REPO}/pulls/{num}/merge", "PUT",
+                 {"merge_method": "squash", "sha": head, "commit_title": title})
+    if not result or result.get("merged") is not True:
+        raise RuntimeError("merge not confirmed")
 
 
 def open_prs(phrase):
@@ -439,9 +462,12 @@ def open_prs(phrase):
             try:
                 items = api(f"search/issues?q={q}&per_page=100&page={page}&sort=created&order={order}")["items"]
                 break
-            except Exception as e:  # secondary rate limit: wait, then retry
+            except Exception as e:
+                if THROTTLED.search(str(e)):
+                    raise
                 print(f"search {phrase!r} page {page}: {e}")
-                time.sleep(20 * (attempt + 1))
+                if attempt < 2:
+                    time.sleep(20 * (attempt + 1))
         if items is None:
             print(f"search {phrase!r}: stopped at page {page}, the rest waits for the next pass")
             break
@@ -467,9 +493,12 @@ def load_state():
 def save_state(state):
     if not STATE_PATH or DRY:
         return
-    with open(STATE_PATH + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(state, f)
-    os.replace(STATE_PATH + ".tmp", STATE_PATH)
+    try:
+        with open(STATE_PATH + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(state, f)
+        os.replace(STATE_PATH + ".tmp", STATE_PATH)
+    except OSError as e:  # losing a read cache must not prevent deployment of proposals already merged
+        print(f"could not save proposal read state: {e}")
 
 
 def is_ready(item, st):
@@ -515,42 +544,53 @@ def order(todo, state):
 
 def main():
     start = time.monotonic()
-    merged = done = throttled = 0
+    merged = done = 0
+    throttled = threading.Event()
+
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # the outer limit: still run the finally below
     todo = []
     kinds = [("problem proposal", "problem proposal", "proposal"), ("write-up", "write-up:", "writeup")]
-    for phrase, prefix, kind in kinds:
-        todo += [(it, kind) for it in open_prs(phrase) if it["title"].lower().startswith(prefix)]
+    try:
+        for phrase, prefix, kind in kinds:
+            todo += [(it, kind) for it in open_prs(phrase) if it["title"].lower().startswith(prefix)]
+    except RuntimeError as e:
+        if not THROTTLED.search(str(e)):
+            raise
+        print(f"GitHub throttled the listing: {e}")
+        return
     state = load_state()
     listed = {str(it["number"]) for it, _ in todo}
     found = order(todo, state)
     print(f"{len(todo)} open, {len(todo) - len(found)} unchanged skipped, {len(found)} to read")
     # a page that failed to list keeps its state: drop entries only when they are older than any skip
     state = {k: v for k, v in state.items() if k in listed or (NOW - ts(v["t"])).total_seconds() < 86400}
-    reader = ReadAhead(read_pr, [it["number"] for it, _ in found], READ_AHEAD)
+    reader = ReadAhead(lambda n: read_pr(n, throttled), [it["number"] for it, _ in found], READ_AHEAD)
     try:
         for it, kind in found:
+            if throttled.is_set():
+                print("GitHub throttled a background read: the rest waits for the next pass")
+                break
             if MAX_SECONDS and time.monotonic() - start > MAX_SECONDS:
                 print(f"time budget of {MAX_SECONDS:.0f} s reached: the rest waits for the next pass")
                 break
             num, info, failed = it["number"], {}, False
             old = state.get(str(num)) or {}
             try:
-                merged += bool(process(num, kind, reader.get(num), info))
+                data = reader.get(num)
+                if throttled.is_set() or (MAX_SECONDS and time.monotonic() - start > MAX_SECONDS):
+                    print("Throttled or out of time after reading, stopping the pass")
+                    break
+                merged += bool(process(num, kind, data, info))
             except WriteBudget:
                 print(f"write budget of {MAX_WRITES} reached: the rest waits for the next pass")
                 break
             except Exception as e:  # one bad pull request must not stop the others
                 print(f"#{num}: error {e}")
-                throttled = throttled + 1 if THROTTLED.search(str(e)) else 0
-                if throttled:
-                    info.pop("f", None)
-                if throttled >= 3:
+                if THROTTLED.search(str(e)):
+                    throttled.set()
                     print("GitHub is throttling this repository: the rest waits for the next pass")
                     break
                 failed = True
-            else:
-                throttled = 0
             done += 1
             if info.get("w") or (failed and "f" not in info):
                 # not counted as read; it still goes behind the never-read ones, so it cannot hold the queue

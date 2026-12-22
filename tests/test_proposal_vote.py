@@ -34,7 +34,7 @@ class FakeSearch:
         phrase = q.split('in:title "', 1)[1].rstrip('"')
         if self.fail.get((phrase, page), 0) > 0:
             self.fail[(phrase, page)] -= 1
-            raise RuntimeError("403 secondary rate limit")
+            raise RuntimeError("HTTP 502")
         rows = self.by_phrase.get(phrase, [])
         return {"items": rows[(page - 1) * per: page * per]}
 
@@ -77,7 +77,7 @@ class OpenPrs(unittest.TestCase):
             "physics proposal": [pr(n, f"Physics proposal: q{n}") for n in range(600, 660)],  # no longer voted on
         })
         done = []
-        with mock.patch.object(pv, "api", fake), mock.patch.object(pv, "read_pr", lambda n: {}), \
+        with mock.patch.object(pv, "api", fake), mock.patch.object(pv, "read_pr", lambda n, *_: {}), \
                 mock.patch.object(pv, "process", lambda n, kind, *_: done.append((n, kind))):
             pv.main()
         kinds = {}
@@ -119,27 +119,8 @@ class Order(unittest.TestCase):
         self.assertEqual(self.numbers([self.item(1), self.item(2)], {"1": self.state(u=None)}), [2, 1])
 
 
-class Merge(unittest.TestCase):
-    """A merge is only ever made on reads made just before it."""
-
-    def test_objection_filed_after_the_read_ahead_blocks(self):
-        head = {"sha": "h"}
-        pr_ = {"state": "open", "user": {"login": "a"}, "head": head, "labels": [{"name": "writeup"}],
-               "created_at": day(5), "comments": 0}
-        approve = [{"state": "APPROVED", "commit_id": "h", "user": {"login": x}} for x in "bcd"]
-        data = {"pr": pr_, "files": [], "reviews": approve, "comments": []}
-        fresh = dict(data, reviews=approve + [{"state": "CHANGES_REQUESTED", "user": {"login": "e"}}])
-        writes = []
-        with mock.patch.object(pv, "read_pr", lambda n: fresh), \
-                mock.patch.object(pv, "qualifies", lambda login, strict=True: (True, "contributor")), \
-                mock.patch.object(pv, "write", lambda *a: writes.append(a)), \
-                mock.patch.object(pv.writeup_check, "check", lambda *a: []), \
-                mock.patch.object(pv, "api", side_effect=AssertionError("no merge")):
-            self.assertIsNone(pv.process(1, "writeup", data))
-
-
 class Safety(unittest.TestCase):
-    """Failed lookups, the write cap, merge fallbacks and bad state."""
+    """Fresh votes, failed lookups, the write cap and bad state."""
     PR = {"state": "open", "user": {"login": "a"}, "head": {"sha": "h"}, "labels": [{"name": "writeup"}],
           "draft": False, "comments": 0}
 
@@ -149,6 +130,7 @@ class Safety(unittest.TestCase):
             self.addCleanup(d.clear)
         for p in (mock.patch.object(pv.time, "sleep"), mock.patch.object(pv, "WRITE_GAP", 0),
                   mock.patch.dict(pv._writes, {"n": 0, "last": 0.0}),
+                  mock.patch.object(pv.writeup_check, "confirmed_results", return_value=set()),
                   mock.patch.object(pv.writeup_check, "check", lambda *a: [])):
             p.start()
             self.addCleanup(p.stop)
@@ -181,31 +163,76 @@ class Safety(unittest.TestCase):
                         pv.process(1, "writeup", data)
                 self.assertNotIn(("e", False), pv._qual)   # asked again next time
 
-    def test_base_branch_race_is_retried(self):
-        answers = [RuntimeError("HTTP 405: Base branch was modified. Review and try the merge again."), {"merged": True}]
-        with mock.patch.object(pv, "api", side_effect=answers) as api:
-            pv.merge(1, "h", "t")
-        self.assertEqual(api.call_count, 2)
+    def test_failed_or_incomplete_search_does_not_disqualify_an_objector(self):
+        for result in (RuntimeError("HTTP 422"), RuntimeError("HTTP 404"),
+                       {"total_count": 0, "items": [], "incomplete_results": True}):
+            with self.subTest(result=result), mock.patch.object(pv, "api", side_effect=[
+                    {"type": "User", "created_at": day(400)}, {"permission": "read"}, result]):
+                ok, why = pv.qualifies("e", strict=False)
+                self.assertFalse(ok)
+                self.assertTrue(pv.unsure(why))
+                self.assertNotIn(("e", False), pv._qual)
 
-    def test_integration_refusal_falls_back_to_the_same_head(self):
-        done = mock.Mock(returncode=0, stderr="")
-        with mock.patch.object(pv, "api", side_effect=RuntimeError("HTTP 403: Resource not accessible by integration")), \
-                mock.patch.object(pv.subprocess, "run", return_value=done) as run:
-            pv.merge(1, "h", "t")
-        cmd = run.call_args[0][0]
-        self.assertEqual(cmd[cmd.index("--match-head-commit") + 1], "h")
+    def test_permission_failure_cannot_disqualify_a_potential_maintainer(self):
+        for count in (0, 1):
+            with self.subTest(count=count), mock.patch.object(pv, "api", side_effect=[
+                    {"type": "User", "created_at": day(400)}, RuntimeError("HTTP 403"), {"total_count": count}]):
+                ok, why = pv.qualifies("e", strict=False)
+                self.assertEqual(ok, bool(count))
+                self.assertEqual(pv.unsure(why), not ok)
 
-    def test_other_refusals_are_not_retried(self):
-        with mock.patch.object(pv, "api", side_effect=RuntimeError("HTTP 409: Head branch was modified")) as api:
-            with self.assertRaises(RuntimeError):
-                pv.merge(1, "h", "t")
-        self.assertEqual(api.call_count, 1)
+    def test_merge_uses_fresh_votes_and_holds_but_one_blob(self):
+        for change in ("none", "objection", "withdraw", "hold", "draft", "head", "closed"):
+            with self.subTest(change=change):
+                data = self.data()
+                calls = []
+
+                def api(path, method="GET", fields=None, paginate=False):
+                    calls.append((method, path))
+                    if "/git/blobs/" in path:
+                        return {"size": 1, "content": "eA=="}
+                    if path.endswith("/pulls/1"):
+                        edits = {"hold": {"labels": [{"name": pv.HOLD}]}, "draft": {"draft": True},
+                                 "head": {"head": {"sha": "new"}}, "closed": {"state": "closed"}}
+                        return dict(data["pr"], **edits.get(change, {}))
+                    if "/reviews?" in path and paginate:
+                        if change == "objection":
+                            return self.data("e")["reviews"]
+                        return data["reviews"][:-1] if change == "withdraw" else data["reviews"]
+                    if path.endswith("/merge") and method == "PUT":
+                        self.assertEqual(fields["sha"], "h")
+                        return {"merged": True}
+                    raise AssertionError((method, path))
+
+                with mock.patch.object(pv, "api", api), mock.patch.object(pv, "tally_comment"), \
+                        mock.patch.object(pv, "qualifies", return_value=(True, "ok")):
+                    if change == "none":
+                        self.assertTrue(pv.process(1, "writeup", data))
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "changed"):
+                            pv.process(1, "writeup", data)
+                self.assertEqual(sum(m == "PUT" for m, _ in calls), int(change == "none"))
+                self.assertEqual(sum("/git/blobs/" in path for _, path in calls), 1)
+
+    def test_merge_failure_waits_for_another_vote_check(self):
+        for reason in ("HTTP 405: Base branch was modified", "HTTP 403: Resource not accessible by integration",
+                       "HTTP 409: Head branch was modified"):
+            with self.subTest(reason=reason), mock.patch.object(pv, "api", side_effect=RuntimeError(reason)) as api, \
+                    mock.patch.object(pv.subprocess, "run") as run:
+                with self.assertRaises(RuntimeError):
+                    pv.merge(1, "h", "t")
+                self.assertEqual(api.call_count, 1)
+                run.assert_not_called()
+
+    def test_unconfirmed_merge_is_not_success(self):
+        with mock.patch.object(pv, "api", return_value={"merged": False}), self.assertRaises(RuntimeError):
+            pv.merge(1, "h", "t")
 
     def run_main(self, items, process, state):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "s.json")
             Path(path).write_text(state)
-            with mock.patch.object(pv, "STATE_PATH", path), mock.patch.object(pv, "read_pr", lambda n: {}), \
+            with mock.patch.object(pv, "STATE_PATH", path), mock.patch.object(pv, "read_pr", lambda n, *_: {}), \
                     mock.patch.object(pv, "api", FakeSearch({"problem proposal": items})), \
                     mock.patch.object(pv, "process", process):
                 pv.main()
@@ -221,25 +248,49 @@ class Safety(unittest.TestCase):
             self.run_main(self.items(3), lambda n, *_: seen.append(n), state)
             self.assertEqual(seen, [1, 2, 3])
 
-    def test_one_throttled_pull_request_does_not_stop_the_pass(self):
-        seen = []
+    def test_throttled_voter_lookup_stops_before_next_voter(self):
+        with mock.patch.object(pv, "api", side_effect=[{"size": 1, "content": "eA=="}, RuntimeError("HTTP 429")]) as api:
+            with self.assertRaisesRegex(RuntimeError, "HTTP 429"):
+                pv.process(1, "writeup", self.data())
+        self.assertEqual(api.call_count, 2)
 
-        def process(n, *_):
-            seen.append(n)
-            if n == 1:
-                raise RuntimeError("HTTP 429")
-        state = self.run_main(self.items(4), process, "{}")
-        self.assertEqual(seen, [1, 2, 3, 4])
-        self.assertIsNone(state["1"]["u"])
+    def test_expired_budget_after_read_stops_before_processing(self):
+        process = mock.Mock()
+        with mock.patch.object(pv, "MAX_SECONDS", 1), mock.patch.object(pv.time, "monotonic", side_effect=[0, 0, 2, 2]):
+            self.run_main(self.items(1), process, "{}")
+        process.assert_not_called()
 
-    def test_general_throttling_stops_the_pass(self):
+    def test_listing_throttle_does_not_repeat_the_request(self):
+        with mock.patch.object(pv, "api", side_effect=RuntimeError("HTTP 403 secondary rate limit")) as api:
+            pv.main()
+        self.assertEqual(api.call_count, 1)
+
+    def test_throttled_worker_stops_other_reads(self):
+        stopped = pv.threading.Event()
+        with mock.patch.object(pv, "api", side_effect=RuntimeError("HTTP 429")) as api:
+            with self.assertRaises(RuntimeError):
+                pv.read_pr(1, stopped)
+            with self.assertRaises(RuntimeError):
+                pv.read_pr(2, stopped)
+        self.assertEqual(api.call_count, 1)
+
+    def test_first_throttle_stops_the_pass(self):
         seen = []
 
         def process(n, *_):
             seen.append(n)
             raise RuntimeError("HTTP 429")
         self.run_main(self.items(10), process, "{}")
-        self.assertEqual(len(seen), 3)
+        self.assertEqual(seen, [1])
+
+    def test_deploy_survives_cache_save_failure(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pv, "STATE_PATH", d + "/missing/state.json"), \
+                mock.patch.object(pv, "open_prs", side_effect=[self.items(1), []]), \
+                mock.patch.object(pv, "read_pr", return_value={}), mock.patch.object(pv, "process", return_value=True), \
+                mock.patch.object(pv, "api") as api:
+            pv.main()
+        api.assert_called_once_with(f"repos/{pv.REPO}/actions/workflows/deploy-cloudflare.yml/dispatches",
+                                    "POST", {"ref": "main"})
 
     def test_write_cap_does_not_stop_the_reading(self):
         data = self.data()
