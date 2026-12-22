@@ -16,7 +16,9 @@ globalThis.__deskStub = state;
 
 const STUBS = {
   // the site's index of main (lib/mainindex.ts): the files a test puts in onMain; null (no usable index) when onMain is null
+  // (indexDelay: ms the read takes)
   "@/lib/mainindex": `export const freshMainSnapshot = async (store, paths) => { globalThis.__deskStub.reads = (globalThis.__deskStub.reads ?? 0) + 1;
+    if (globalThis.__deskStub.indexDelay) await new Promise((r) => setTimeout(r, globalThis.__deskStub.indexDelay));
     return globalThis.__deskStub.onMain === null ? null : { files: new Set(paths.filter((p) => globalThis.__deskStub.onMain.includes(p))) }; };`,
   "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
@@ -26,9 +28,10 @@ const STUBS = {
   // -> the earliest outstanding receipt, without the asker's own unless accepted, as lib/submitcore.ts), or throws
   // the site's queue: a store that is live unless a test says otherwise; its holds come from the test's queue (path -> a
   // receipt): accepted/checked ones in the shared final set, the others in their path's window when recent enough.
-  // queueDown: every read throws; queueHang: every read never answers
+  // queueDown: every read throws; queueHang: every read never answers; queueDelay: ms each read takes
   "@/lib/submitenv": `const S = () => globalThis.__deskStub;
-    const go = (f) => { S().queueReads = (S().queueReads ?? 0) + 1; if (S().queueHang) return new Promise(() => {}); if (S().queueDown) return Promise.reject(new Error("down")); return Promise.resolve(f()); };
+    const go = (f) => { S().queueReads = (S().queueReads ?? 0) + 1; if (S().queueHang) return new Promise(() => {}); if (S().queueDown) return Promise.reject(new Error("down"));
+      if (S().queueDelay) return new Promise((r) => setTimeout(() => r(f()), S().queueDelay)); return Promise.resolve(f()); };
     const q = () => Object.entries(S().queue ?? {});
     export const submitStore = () => ({
       deskFinalHolds: (acc) => go(() => ({ holds: new Map(q().filter(([, e]) => e.accepted || e.checked)), truncated: S().truncated === true })),
@@ -56,7 +59,7 @@ const STUBS = {
     export const getElsewhereReports = async () => ({}), getLiveMap = async () => new Map();
     export const getStats = async () => { const d = globalThis.__deskStub.statsDelay; if (d) await new Promise((r) => setTimeout(r, d));
       return { solved: globalThis.__deskStub.solved }; };
-    export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].filter((s) => !id || s.id === id);`,
+    export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].concat(globalThis.__deskStub.moreSteps ?? []).filter((s) => !id || s.id === id);`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
   "@/lib/points": `export const points = () => 10, quotePoints = points, utilityOf = () => 1;`,
@@ -202,7 +205,7 @@ test("fail closed (21 Dec): the queue's read failing or hanging = 503 queue_hold
       assert.equal(r.status, 503, JSON.stringify(extra) + q);
       assert.equal(r.body.error, "queue_holds_unavailable");
     }
-    assert.ok(Date.now() - t0 < 8000, `took ${Date.now() - t0} ms`);
+    assert.ok(Date.now() - t0 < 14000, `took ${Date.now() - t0} ms`);   // (5 s a request: STRICT_BUDGET_MS)
   }
   // shadow mode: the queue holds nothing, the desk hands out (both, receipts and all, as when nothing waits)
   reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { live: false });
@@ -251,3 +254,33 @@ test("r1 P1-B: a path read once is answered from memory by the next requests (no
   assert.equal(state.queueReads, after, "no new reads within the memory's time");
 });
 
+// 22 Dec: 13,000 answers 503 in a day, nearly all of them "cannot tell" on a queue and an index that were healthy: the
+// reads' clocks (1.5 s and 2 s, set when a clock that ran out still handed out) were shorter than the reads take from
+// Asia, or ran out while the draws used the processor.
+test("a healthy queue far away (600 ms a read) is waited for: the held step skipped, the free one handed out; named, the held one refused", async () => {
+  reset({ [STEP_A]: recent() }, { queueDelay: 600 });
+  const r = await ask("kind=step");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.problem.id, STEP_B, "STEP_A held: never handed out");
+  reset({ [STEP_A]: recent() }, { queueDelay: 600 });
+  const n = await ask(`problem=${STEP_A}`);
+  assert.equal(n.status, 409, JSON.stringify(n.body));
+  assert.equal(n.body.error, "proof_pending");
+});
+
+test("a healthy index of main that takes 2.5 s is waited for: the step on main is not handed out, the other is", async () => {
+  reset({}, { indexDelay: 2500, onMain: [`proofs/${STEP_A}.lean`] });
+  const r = await ask("kind=step");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.problem.id, STEP_B);
+});
+
+test("a draw does not weigh every open step again: 3,000 steps read a few times each, not once per draw", async () => {
+  let weighed = 0;
+  const moreSteps = Array.from({ length: 3000 }, (_, i) => ({ id: `Fine.many_${i}.R1.H1`, parent: `Fine.many_${i}`, reduction: `Fine.many_${i}.R1`, k: 1,
+    statement: "True", module: "", created_at: "", solved: false, reduction_pr: "#1", reduction_by: "x", get points() { weighed++; return 5; } }));
+  reset({}, { moreSteps });
+  const r = await ask("kind=step");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(weighed < 5 * moreSteps.length, `${weighed} reads of a step's points for ${moreSteps.length} steps`);
+});

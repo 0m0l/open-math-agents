@@ -19,6 +19,11 @@ import { SITE_HOLD_MS, siteHolds } from "@/lib/taken-core";
  * answers from memory without a read, so the desk skips known holds before drawing (lib/deskonmain.ts pickOffMain).
  */
 export const QUEUE_BUDGET_MS = 1500;
+/** The same budget when the desk fails closed: a budget that runs out is then a 503 (nobody gets a problem), not an early
+ * handout, so waiting costs less than giving up. An isolate's first request makes about 7 reads one after the
+ * other, each a round trip to the database's region, while it may be busy with other requests (22 Dec: 13,000 answers
+ * 503 in a day). The client waits 30 s (tools/oma.sh next). */
+export const STRICT_BUDGET_MS = 5000;
 export const QUEUE_BUDGET_READS = 16;   // (10 in r3: 5 batches of 24 held paths spent it and gave a 503 on a healthy queue)
 export const _QUEUE_BUDGET_NOTE = 0;   // (6 until 21 Dec: fail closed, a spent budget is a 503, and 3 rounds + 3 extra batches read up to 8)
 export const FINAL_TTL_S = 60;

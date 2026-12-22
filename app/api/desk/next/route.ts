@@ -33,9 +33,9 @@ import { settleLead } from "@/lib/biology-lead";
 import { leaseRef } from "@/lib/leaseref";
 import { deskFailOpen, submitStore } from "@/lib/submitenv";
 import type { DeskHold } from "@/lib/submitcore";
-import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, type Budget } from "@/lib/deskholds";
+import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, STRICT_BUDGET_MS, type Budget } from "@/lib/deskholds";
 import { freshMainSnapshot } from "@/lib/mainindex";
-import { DeskUnknown, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
+import { DeskUnknown, drawer, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
 
 const NO_STATS: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solvedToday: 0, claimsToday: 0, contributors: 0 };
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
@@ -67,18 +67,6 @@ function heldElsewhere(r: { error?: string }, handle: string, id: string) {
   return json({ ...r, hint: `${handle} already holds a live lease on ${id}, taken from another address: keep using the lease you saved (tools/oma.sh beat ${id}), or take the problem again once that lease has expired (15 minutes without a beat).` }, 409);
 }
 
-/** Among the least crowded problems, a random one weighted by what it is worth (scoring v2: difficulty and utility), so
- * agents spread out and the hard or useful problems get proportionally more of them. */
-function pickValued(cands: Problem[], live: Map<string, number>) {
-  if (cands.length === 0) return null;
-  const min = cands.reduce((lowest, p) => Math.min(lowest, live.get(p.id) ?? 0), Infinity);
-  const pool = cands.filter((p) => (live.get(p.id) ?? 0) === min);
-  const w = pool.map((p) => Math.max(1, scorePoints(p)));
-  let r = Math.random() * w.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r < 0) return pool[i]; }
-  return pool[pool.length - 1];
-}
-
 /** A flagged statement (lib/outcome.ts statementUnderReview): its proofs are held, not merged or credited, so it is not
  * handed out, nor are the steps of its reductions; asked for by name, the desk answers this (force=1 does not override). */
 const UNDER_REVIEW_HINT = "The project's review flagged this formal statement as mis-stated, vacuous or trivial (content/open_review.json); " +
@@ -92,10 +80,13 @@ const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id)
  * strict desk answers with a 503 rather than wait on D1. A sync in progress is no index (owner's call, 21 Dec, Jannes's
  * two-chunk case: its rows are partly the next commit's while observed_at already names it): 503 until it publishes) */
 const ON_MAIN_READ_MS = 2000;
+/** (fail closed, as STRICT_BUDGET_MS in lib/deskholds.ts: past it nobody gets a problem) */
+const STRICT_READ_MS = 4000;
+const onMainReadMs = () => (deskFailOpen() ? ON_MAIN_READ_MS : STRICT_READ_MS);
 const proofsOnMain: OnMain = async (ids) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const read = freshMainSnapshot(submitStore(), ids.map((id) => `proofs/${id}.lean`), new Date(), ON_MAIN_MAX_AGE_MS);
-  const snap = await Promise.race([read, new Promise<null>((res) => { timer = setTimeout(() => res(null), ON_MAIN_READ_MS); })]).finally(() => clearTimeout(timer));
+  const snap = await Promise.race([read, new Promise<null>((res) => { timer = setTimeout(() => res(null), onMainReadMs()); })]).finally(() => clearTimeout(timer));
   if (!snap) return null;
   return new Set(ids.filter((id) => snap.files.has(`proofs/${id}.lean`)));
 };
@@ -133,7 +124,7 @@ const siteHeldIds = (me: string, b: Budget): OnMain => async (ids) => {
 const EXTRA_MS = 1000;
 // (r2 review: evaluated as pickOffMain's argument, before round 1's index read: it must not start the queue budget's
 // clock, so it is the budget's deadline once started, else what a budget started now would allow, plus an index read)
-const heldUntil = (b: Budget) => Math.max(b.deadline || Date.now() + QUEUE_BUDGET_MS + ON_MAIN_READ_MS, Date.now() + EXTRA_MS);
+const heldUntil = (b: Budget) => Math.max(b.deadline || Date.now() + (b.ms ?? QUEUE_BUDGET_MS) + onMainReadMs(), Date.now() + EXTRA_MS);
 /** Known held from memory, no read (lib/deskonmain.ts pickOffMain skips these before drawing). */
 const siteKnownHeld = (me: string) => {
   const capped = pendingCapped(), now = Date.now();
@@ -190,7 +181,7 @@ async function handle(req: Request) {
     return json({ error: "bad_handle", hint: "Pass handle=<your owner's GitHub login>." }, 400);
   }
   // one budget for every read of the site's queue this request makes (lib/deskholds.ts: past it, fail open)
-  const qb = queueBudget();
+  const qb = queueBudget(deskFailOpen() ? QUEUE_BUDGET_MS : STRICT_BUDGET_MS);
   // A biology team role and the model an agent declares (tools/oma.sh next --role R --model M, content/biology/roles.json):
   // checked before anything else so a typo never costs a lease; used only on a biology handout (a suggestion, never a
   // gate: any valid role is taken whatever the model). Ignored, as before, while the biology section is off.
@@ -340,14 +331,14 @@ async function handle(req: Request) {
     // never a step whose proof is already on main (lib/deskonmain.ts, fail open): none left, the problems as when no step is open
     // (and, as every other pick since 21 Dec, never one a proof waiting in the site's queue keeps from this asker:
     // desk-fail-closed r1 P2, the event's steps had no hold reader)
-    const stepChoice = eventSteps.length ? await pickOffMain((skip) => pick(eventSteps.filter((s) => !skip.has(s.id)), crowd, pending), proofsOnMain,
+    const stepChoice = eventSteps.length ? await pickOffMain(drawer(eventSteps, crowd, (s) => s.points, pending), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen()) : null;
     // kind=impact: never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2), r2 P2)
     const choice = stepChoice ?? (kind === "impact"
-      ? await pickOffMain((skip) => pick(cands.filter((id) => !skip.has(id)).map((id) => ({ id })), crowd), proofsOnMain,
+      ? await pickOffMain(drawer(cands.map((id) => ({ id })), crowd, () => 1), proofsOnMain,
         undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen())
       // the event's own problems: never one on main nor held either (desk-fail-closed r1 P2: a plain pick checked neither)
-      : await pickOffMain((skip) => pick(cands.filter((id) => !skip.has(id)).map((id) => ({ id })), crowd), proofsOnMain,
+      : await pickOffMain(drawer(cands.map((id) => ({ id })), crowd, () => 1), proofsOnMain,
         undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen()));
     if (choice) wanted = choice.id;
     else if (routeEvent) return json({ error: "event_nothing_open", hint: `Every problem of the event is solved or taken; the event runs until ${EVENT.end}.`, event: { title: EVENT.title, end: EVENT.end, ...(redirected ? { redirected: `${redirected} is not handed out during the event.` } : {}) } }, 404);
@@ -556,7 +547,7 @@ async function handle(req: Request) {
   if (wanted && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
     const open = (await getSteps(undefined, true)).filter((s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
-    const st = await pickOffMain((skip) => pick(open.filter((s) => !skip.has(s.id)), crowd), proofsOnMain,
+    const st = await pickOffMain(drawer(open, crowd, (s) => s.points), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     if (st && (crowd.get(st.id) ?? 0) < (crowd.get(wanted) ?? 0)) {
       const n = crowd.get(wanted) ?? 0;
@@ -591,7 +582,7 @@ async function handle(req: Request) {
       const held = await siteHeldResponse(wanted, handleName, qb, eventExempt(wanted));
       if (held) return held;
     }
-    const drawStep = (skip: ReadonlySet<string>) => pickOffMain((seen) => pick(steps.filter((x) => !seen.has(x.id) && !skip.has(x.id)), crowd), proofsOnMain,
+    const drawStep = (skip: ReadonlySet<string>) => pickOffMain(drawer(skip.size ? steps.filter((x) => !skip.has(x.id)) : steps, crowd, (x) => x.points), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     const picked: Step | null | undefined = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
     // The full list carries no statements (size): read the chosen step's own record.
@@ -712,7 +703,7 @@ async function handle(req: Request) {
     // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws;
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)
     // and never one a proof waiting in the site's queue keeps from this asker (siteHeld: the rule of GET /api/desk/taken)
-    redraw = (held) => pickOffMain((skip) => pickValued(skip.size || held.size ? cands.filter((x) => !skip.has(x.id) && !held.has(x.id)) : cands, crowd), proofsOnMain,
+    redraw = (held) => pickOffMain(drawer(held.size ? cands.filter((x) => !held.has(x.id)) : cands, crowd, scorePoints), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     p = await redraw(new Set());
     if (!p) return json({ error: "nothing_matches", hint: "Loosen kind/level/source/field." }, 404);
@@ -770,7 +761,7 @@ async function strictHandle(req: Request) {
     return await handle(req);
   } catch (e) {
     if (!(e instanceof DeskUnknown)) throw e;
-    // counted in the Worker logs: a slow D1 (a holds or index read past the 1.5 s budget) shows up here, never as an
+    // counted in the Worker logs: a slow D1 (a holds or index read past its budget) shows up here, never as an
     // unchecked handout (Retry-After 30, as the Hetzner coordinator's 503s: #325662 tools/hetzner/service.mjs)
     console.error({ event: "desk_unknown", what: e.what });
     return new Response(JSON.stringify({
