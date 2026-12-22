@@ -1,5 +1,6 @@
 import OMAReductions.R_wp_1_factorization_conjecture_R2_H1_R2_H2_R1_H1_R1
 import Mathlib
+/-! The other hole of `wp-1-factorization-conjecture.R2.H1.R2.H2.R1.H1.R1` is proved in its own file, `wp-1-factorization-conjecture.R2.H1.R2.H2.R1.H1.R1.H2`. -/
 /-! Proof of hole `H1` of the reduction `wp-1-factorization-conjecture.R2.H1.R2.H2.R1.H1.R1` (merged on main); it is the
 `H1` case of the odd-order 1-factorization tree (the sibling holes `H2`, `H3` are proved
 in their own files). -/
