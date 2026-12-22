@@ -234,8 +234,12 @@ grep -q 'writer requeue: .* reason=live-refs-unavailable' "$ws/merger_out.txt" |
 # the light reads stay on. (22 Dec 13:01Z: they went off for the rest of the run.)
 rm -f "$fixture/refuse.thin" "$ws/thin-heads-off" "$fixture"/ticks?; : > "$fixture/server.log"
 : > "$ws/intake/28.$(seed rev-parse pr28).off"; echo $(( $(date +%s) - 150 )) > "$fixture/clock"
-# Keep the timeout PID so a missing tick can stop the whole worker before fixture teardown.
-exec_worker 1 28 proofs/p28.lean new OMA_API_BLOB="$(api 1 28 proofs/p28.lean)" OMA_THIN_PAUSE=0 & first=$!
+# The outer timeout runs through env. Keep nested Git timeouts in its process group for cancellation.
+(
+  timeout() { command timeout --foreground "$@"; }
+  export -f timeout
+  exec_worker 1 28 proofs/p28.lean new OMA_API_BLOB="$(api 1 28 proofs/p28.lean)" OMA_THIN_PAUSE=0
+) & first=$!
 # Both workers must join the same turn, due in 30 seconds.
 deadline=$(( SECONDS + 30 ))
 until grep -q '^gmheadgot' "$fixture/ticks1" 2>/dev/null; do
@@ -244,8 +248,9 @@ until grep -q '^gmheadgot' "$fixture/ticks1" 2>/dev/null; do
     die "#28 exited $rc before gmheadgot"
   fi
   if (( SECONDS >= deadline )); then
-    kill "$first" 2>/dev/null || :
-    wait "$first" || :
+    # The supervisor owns this group once exec_worker has finished preparing the checkout.
+    kill -KILL -- "-$first" 2>/dev/null || kill "$first" 2>/dev/null || :
+    wait "$first" 2>/dev/null || :
     die "#28 did not reach gmheadgot before the turn"
   fi
   sleep 0.2
