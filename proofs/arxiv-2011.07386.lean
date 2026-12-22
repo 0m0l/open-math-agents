@@ -1,4 +1,19 @@
 import OMAStatements.S_arxiv_2011_07386
+open Bool renaming false_eq_true → 𝔖,true_eq_false → 𝖄
+open Complex renaming abs_re_le_norm → 𝓛,abs_im_le_norm → 𝓩,star_def → 𝓰,sub_re → 𝔌,normSq_eq_norm_sq → 𝔓,conj_re → 𝔟,conj_im → 𝔡,sub_im → 𝔥,normSq_apply → 𝔧,norm_le_abs_re_add_abs_im → 𝔳,ofReal_re → 𝕰,mul_im → 𝖉,ext → 𝖘,re → Ě,ofReal_im → ě,norm_real → Ĝ,normSq_pos → ĝ,normSq → Ğ,mul_re → ğ,im → Ġ,div_ofReal_im → ġ,div_im → Ģ,continuous_re → ģ,continuous_ofReal → Ĥ,conj_mul' → ĥ
+open Finset renaming sum_congr → 𝒠,sum_le_sum → 𝒡,univ → 𝒢,mem_filter → 𝒣,expect_le_expect → 𝒧,mem_univ → 𝒪,mem_range → 𝒬,mul_sum → 𝒰,sum_comm → 𝒱,sum_const → 𝒴,range → 𝒵,sum_add_distrib → 𝒸,sum_mul → 𝒹,expect_sub_distrib → 𝒽,mem_biUnion → 𝓀,sum_sub_distrib → 𝓁,mem_image → 𝓂,card_univ → 𝓃,sum_le_sum_of_subset_of_nonneg → 𝓄,single_le_sum → 𝓅,card_pos → 𝓈,sum_nonneg → 𝓋,expect_sum_comm → 𝓏,sum_filter → 𝓐,mul_expect → 𝓓,expect_add_distrib → 𝓖,card_image_of_injective → 𝓘,mem_insert_of_mem → 𝓥,sum_coe_sort → 𝓧,sum_neg_distrib → 𝓪,card_range → 𝓬,sum_div → 𝓮,induction_on → 𝓳,card_le_card → 𝓴,univ_product_univ → 𝓵,sum_ite_eq' → 𝓷,subset_univ → 𝓸,prod_nonneg → 𝓹,sum_insert → 𝓻,mem_insert_self → 𝓼,sum_const_zero → 𝔁,expect_product → 𝔂,Icc → 𝔄,sum_eq_single → 𝔈,expect_nonneg → 𝔉,sum_subtype → 𝔏,sum_eq_zero → 𝔐,mem_sort → 𝔤,univ_nonempty → 𝔪,exists_ne_zero_of_sum_ne_zero → 𝔬,mem_product → 𝔱,expect_comm → 𝔲,sum_ite_eq → 𝔷,prod_congr → 𝔸,exists_le_of_le_expect → 𝕅,prod_pos → 𝕉,prod_dvd_of_coprime → 𝕑,filter_mem_eq_inter → 𝕒,expect → 𝕖,subset_union_left → 𝕗,exists_max_image → 𝕙,mem_union_right → 𝕝,dvd_prod_of_mem → 𝕞,sum_range_sub' → 𝕡,prod_const_one → 𝕢,biUnion_insert → 𝕣,sum_range_sub → 𝕥,filter_subset → 𝕦,prod_eq_zero → 𝕪,notMem_empty → 𝕫,card_filter → 𝕯,univ_inter → 𝕷,sum_subset → 𝕸,prod_const → 𝕹,mem_insert → 𝕺,expect_mul → 𝕻,sum_empty → 𝖁,sum_boole → 𝖂,mem_erase → 𝖃,sum_pos' → 𝖈,univ_eq_empty → Ĭ,union_subset_union_left → ĭ,union_subset → Į,union_comm → į,sum_union_inter → İ,sum_range_succ → ı,sum_nonpos → Ĳ,sum_image_le_of_nonneg → ĳ,sum_image → Ĵ,sum_fiberwise_of_maps_to → ĵ,sum_erase_add → Ķ,sum_bij → ķ,sum_biUnion → ĸ,sortedGT_sort → Ĺ,range_mono → ĺ,range_add_one → Ļ,prod_subtype → ļ,prod_mul_distrib → Ľ,prod_le_prod → ľ,prod_filter_mul_prod_filter_not → Ŀ,prod_dvd_prod_of_subset → ŀ,nonempty_range_iff → Ł,mem_union → ł,mem_singleton → Ń,mem_Ico → ń,mem_Icc → Ņ,length_sort → ņ,induction_on_max → Ň,expect_neg_distrib → ň
+open Fintype renaming card → 𝒞,sum_prod_type → 𝒨,expect_const → 𝒳,card_fin → 𝓉,sum_bool → 𝓗,expect_equiv → 𝓙,card_pos → 𝓜,card_coe → 𝓯,ofFinite → 𝔀,expect_eq_sum_div_card → 𝔃,card_ne_zero → 𝔅,prod_sum → 𝔜,card_prod → 𝔴,card_fun → 𝔿,card_bool → 𝕮,equivFin → 𝕶,card_pi → 𝖀,sum_pow → ĕ,prod_subtype_mul_prod_subtype → Ė,card_pos_iff → ė,card_mul_expect → Ę,card_le_of_surjective → ę
+open Function renaming Injective → 𝒤,comp_def → 𝓎,Surjective → 𝕠,eval → ē,comp_apply → Ĕ
+open Int renaming natAbs_mul → 𝔘,prime_iff_natAbs_prime → 𝔚,floor_mono → 𝔮,lt_floor_add_one → 𝔯,natCast_nonneg → 𝔺,natCast_natAbs → 𝔾,floor_le → 𝕂,cast_abs → 𝕃,isCoprime_iff_gcd_eq_one → 𝕕,cast_sub → 𝕩,natAbs_natCast → 𝖆,card_Icc_of_le → 𝖇,floor_nonneg → 𝖓,cast_natCast → 𝖔,cast_nonneg → 𝖖,castRingHom → 𝖗,le_of_dvd → 𝖟,cast_le → Ĉ
+open List renaming length_append → 𝓢,append_assoc → 𝓭,ofFn → 𝔆,flatMap_append → 𝔰,flatMap_cons → 𝕀,mem_flatMap → 𝕆,length_ofFn → 𝕇,length_cons → 𝕈,nil_append → 𝕎,mem_append → 𝕏,append_nil → 𝕐,sum_cons → 𝕜,mem_cons_of_mem → 𝕭,mem_cons_self → 𝕿,cons_append → 𝖍,foldl_cons → 𝖒,mem_ofFn → 𝖜
+open NNReal renaming coe_ofNat → 𝕾,coe_pow → 𝖋,coe_div → 𝖌,coe_sum → Ħ
+open Nat renaming cast_nonneg → 𝒥,cast_add → 𝒿,cast_one → 𝓊,add_assoc → 𝓌,cast_ofNat → 𝓒,lt_floor_add_one → 𝓚,cast_zero → 𝓦,dist → 𝓨,card_eq_fintype_card → 𝓺,cast_pow → 𝓾,cast_mul → 𝓿,Prime → 𝔊,zero_le → 𝔋,ceil_lt_add_one → 𝔎,floor_le → 𝔑,add_zero → 𝔒,mod_lt → 𝔗,pos_of_ne_zero → 𝔙,le_floor_iff → 𝔣,one_le_iff_ne_zero → 𝔦,mul_div_cancel → 𝔹,le_of_lt → 𝕁,le_of_lt_succ → 𝕄,le_ceil → 𝕍,mod_add_div → 𝕓,lt_succ_iff → 𝕔,finite_of_card_ne_zero → 𝕘,dvd_prime → 𝕟,ceil_pos → 𝕧,cast_sub → 𝕨,card → 𝕱,div_le_div_right → 𝕵,add_sub_cancel → 𝖅,succ_ne_zero → 𝖏,mem_primesLE → 𝖐,cast_eq_zero → 𝖑,add_eq_left → 𝖕,isUnit_iff → 𝖚,floor_mono → 𝖛,floor_pos → 𝖝,cast_prod → 𝖞,zero_div → Ă,zero_add → ă,mul_comm → Ą,le_succ → Ć,Coprime → ć,sub_le → ĉ
+open Option.some renaming injEq → 𝓶
+open Polynomial renaming eval → 𝓑,eval_eq_sum → 𝔛,sum_def → 𝔩,X → 𝔫,C → 𝕽,eval_sub → Č,eval_pow → č,eval_one → Ď,eval_mul → ď,eval_X → Đ,eval_C → đ
+open Real renaming log → 𝒜,exp → 𝒝,exp_le_exp → 𝒦,exp_nonneg → 𝒩,log_le_log → 𝒭,exp_pos → 𝒯,binEntropy → 𝒲,negMulLog → 𝒶,log_le_sub_one_of_pos → 𝒷,log_pow → 𝒺,log_mul → 𝒻,exp_add → 𝒼,log_nonneg → 𝒾,exp_log → 𝓆,add_one_le_exp → 𝓇,log_exp → 𝓍,one_le_exp_iff → 𝓔,tendsto_exp_atTop → 𝓠,exp_nat_mul → 𝓡,binEntropy_eq_negMulLog_add_negMulLog_one_sub → 𝓣,log_pos → 𝓫,log_inv → 𝓱,log_div → 𝓲,exp_neg → 𝓽,exp_ne_zero → 𝔇,exp_le_one_iff → 𝔍,log_two_lt_d9 → 𝔕,log_prod → 𝔝,log_two_gt_d9 → 𝔶,one_sub_inv_le_log_of_pos → 𝕊,strictConcave_binEntropy → 𝕌,log_rpow → 𝕚,exp_zero → 𝕛,exp_sub → 𝕤,binEntropy_zero → 𝕬,norm_of_nonneg → 𝕲,negMulLog_zero → 𝕳,log_le_log_iff → 𝕴,negMulLog_mul → 𝕼,norm_eq_abs → 𝖊
+open Set renaming range → 𝔔,mem_ofPred_eq → 𝔞,finite_Icc → 𝔭,mem_iUnion → 𝖙
+open ZMod renaming intCast_eq_intCast_iff_dvd_sub → 𝔵
+
 
 -- Problem: arxiv-2011.07386. Credit: @apullin.
 -- The finite sieve adapts OpenAI,Bounded-Step Walks on Gaussian Primes
@@ -63,7 +78,7 @@ private theorem nearest_remainder (a:L) {b:L} (hb:b≠ 0) :
     rw [hfac,abs_mul]
     simpa using mul_lt_mul_of_pos_left hlt (abs_pos.mpr hnr)
   change r.norm.natAbs< b.norm.natAbs
-  rw [← Nat.cast_lt (α:=ℤ),Int.natCast_natAbs,Int.natCast_natAbs]
+  rw [← Nat.cast_lt (α:=ℤ),𝔾,𝔾]
   exact_mod_cast habs
 instance:EuclideanDomain L where
   quotient:=nearest
@@ -74,7 +89,7 @@ instance:EuclideanDomain L where
   r_wellFounded:=(measure (Int.natAbs ∘ Zsqrtd.norm)).wf
   remainder_lt:=nearest_remainder
   mul_left_not_lt a b hb:=by
-    rw [Zsqrtd.norm_mul,Int.natAbs_mul]
+    rw [Zsqrtd.norm_mul,𝔘]
     exact not_lt_of_ge (Nat.le_mul_of_pos_right _ (Int.natAbs_pos.mpr (norm_ne hb)))
 theorem split_factor {p:ℕ} (hp:p.Prime) (hm:p % 8= 1) :
     ∃ z:L,Irreducible z∧ z.norm= (p:ℤ):=by
@@ -98,18 +113,18 @@ theorem split_factor {p:ℕ} (hp:p.Prime) (hm:p % 8= 1) :
   have no (z:L) (hz:z.im= 1) : ¬ (p:L)∣ z:=by
     rintro ⟨c,rfl⟩
     have:(p:ℤ)∣ 1:=⟨c.im,by simpa using hz.symm⟩
-    exact (Int.prime_iff_natAbs_prime.mpr (by simpa using hp)).not_isUnit
+    exact (𝔚.mpr (by simpa using hp)).not_isUnit
       (isUnit_of_dvd_one this)
   have hnp : ¬ Irreducible (p:L):=fun h =>
     (h.prime.dvd_or_dvd hdiv).elim (no a rfl) (no b rfl)
   have hnu : ¬ IsUnit (p:L):=by
-    rw [← Zsqrtd.norm_eq_one_iff,Zsqrtd.norm_natCast,Int.natAbs_mul]
+    rw [← Zsqrtd.norm_eq_one_iff,Zsqrtd.norm_natCast,𝔘]
     simpa [mul_eq_one] using hp.ne_one
   obtain ⟨c,d,hcd,hc,hd⟩ : ∃ c d:L,(p:L)= c*d∧ ¬ IsUnit c∧ ¬ IsUnit d:=by
     simpa [irreducible_iff,hnu,not_forall,Classical.not_imp,not_or] using hnp
   have hprod:c.norm.natAbs* d.norm.natAbs= p* p:=by
-    rw [← Int.natAbs_mul,← Zsqrtd.norm_mul,← hcd]
-    simp [Int.natAbs_mul]
+    rw [← 𝔘,← Zsqrtd.norm_mul,← hcd]
+    simp [𝔘]
   have habs:c.norm.natAbs= p :=
     (hp.mul_eq_prime_sq_iff (mt Zsqrtd.norm_eq_one_iff.mp hc)
       (mt Zsqrtd.norm_eq_one_iff.mp hd)).mp (by simpa [pow_two] using hprod) |>.1
@@ -125,14 +140,14 @@ theorem split_factor {p:ℕ} (hp:p.Prime) (hm:p % 8= 1) :
   refine ⟨z,⟨fun h=>hp.ne_one (hzb.symm.trans (Zsqrtd.norm_eq_one_iff.mpr h)),?_⟩,hn⟩
   intro c d hcd
   have hcd' : c.norm.natAbs* d.norm.natAbs= p:=by
-    rw [← Int.natAbs_mul,← Zsqrtd.norm_mul,← hcd,hzb]
+    rw [← 𝔘,← Zsqrtd.norm_mul,← hcd,hzb]
   exact (Nat.irreducible_iff_nat_prime p |>.mpr hp).isUnit_or_isUnit hcd'.symm |>.imp
-    (fun h=>Zsqrtd.norm_eq_one_iff.mp (Nat.isUnit_iff.mp h))
-    (fun h=>Zsqrtd.norm_eq_one_iff.mp (Nat.isUnit_iff.mp h))
+    (fun h=>Zsqrtd.norm_eq_one_iff.mp (𝖚.mp h))
+    (fun h=>Zsqrtd.norm_eq_one_iff.mp (𝖚.mp h))
 noncomputable def plane:L →+ ℂ where
   toFun z:=⟨2* z.re,2* z.im⟩
-  map_zero' := by apply Complex.ext <;> simp
-  map_add' z w:=by apply Complex.ext <;> simp <;> ring
+  map_zero' := by apply 𝖘 <;> simp
+  map_add' z w:=by apply 𝖘 <;> simp <;> ring
 noncomputable instance:Coe L ℂ:=⟨plane⟩
 @[simp] theorem plane_re (z:L):(z:ℂ).re= 2* z.re:=rfl
 @[simp] theorem plane_im (z:L):(z:ℂ).im= 2* z.im:=rfl
@@ -143,10 +158,10 @@ noncomputable instance:Coe L ℂ:=⟨plane⟩
 @[simp] theorem plane_zmul (n:ℤ) (z:L):(((n:L)* z:L):ℂ)= (n:ℂ)* (z:ℂ):=by
   rw [← zsmul_eq_mul,← zsmul_eq_mul]
   exact plane.map_zsmul n z
-theorem plane_inj:Function.Injective (fun z:L=>(z:ℂ)):=by
+theorem plane_inj:𝒤 (fun z:L=>(z:ℂ)):=by
   intro z w h
-  have hr:=congrArg Complex.re h
-  have hi:=congrArg Complex.im h
+  have hr:=congrArg Ě h
+  have hi:=congrArg Ġ h
   simp only [plane_re,plane_im] at hr hi
   ext
   · exact_mod_cast (show (z.re:ℝ)= w.re by linarith)
@@ -154,11 +169,11 @@ theorem plane_inj:Function.Injective (fun z:L=>(z:ℂ)):=by
 @[simp] theorem plane_eq_zero (z:L):(z:ℂ)= 0↔ z= 0:=by
   rw [← plane_zero,plane_inj.eq_iff]
 theorem plane_norm_sq (z:L) : ‖(z:ℂ)‖^2= 4* ((z.re:ℝ)^2+ (z.im:ℝ)^2):=by
-  rw [← Complex.normSq_eq_norm_sq]
-  simp [Complex.normSq_apply]
+  rw [← 𝔓]
+  simp [𝔧]
   ring
 theorem size_le_square (z:L):(size z:ℝ)≤ ‖(z:ℂ)‖^2:=by
-  rw [plane_norm_sq,size,Int.cast_abs,Zsqrtd.norm_def]
+  rw [plane_norm_sq,size,𝕃,Zsqrtd.norm_def]
   push_cast
   apply abs_le.mpr
   constructor <;> nlinarith [sq_nonneg (z.re:ℝ),sq_nonneg (z.im:ℝ)]
@@ -168,13 +183,13 @@ theorem qm136 {a z:L} (ha : ¬ IsUnit a) (hz:Irreducible z)
   rcases hz.isUnit_or_isUnit rfl with hw | hw
   · exact (ha hw).elim
   · have he : |w.norm| = 1:=by
-      rw [← Int.natCast_natAbs,Zsqrtd.norm_eq_one_iff.mpr hw]
+      rw [← 𝔾,Zsqrtd.norm_eq_one_iff.mpr hw]
       rfl
     simp only [size,Zsqrtd.norm_mul,abs_mul,he,mul_one]
 private theorem finite_rect (A B:ℤ):{z:L | |z.re| ≤ A∧ |z.im| ≤ B}.Finite:=by
-  have hi:Function.Injective (fun z:L=>(z.re,z.im)):=fun _ _ h =>
+  have hi:𝒤 (fun z:L=>(z.re,z.im)):=fun _ _ h =>
     Zsqrtd.ext (congrArg Prod.fst h) (congrArg Prod.snd h)
-  apply (((Set.finite_Icc (-A) A).prod (Set.finite_Icc (-B) B)).preimage hi.injOn).subset
+  apply (((𝔭 (-A) A).prod (𝔭 (-B) B)).preimage hi.injOn).subset
   exact fun _ h=>⟨abs_le.mp h.1,abs_le.mp h.2⟩
 private theorem finite_two_sizes_fixed {u:L} (hu:u≠ 0) (H:ℤ) :
     {z:L | size z≤ H∧ size (z+ u)≤ H}.Finite:=by
@@ -184,7 +199,7 @@ private theorem finite_two_sizes_fixed {u:L} (hu:u≠ 0) (H:ℤ) :
   have hB:1≤ B:=by
     dsimp [B]
     linarith [sq_nonneg A,mul_nonneg (abs_nonneg H) (size_nonneg u)]
-  have hi:Function.Injective (fun z:L=>z* star u):=fun _ _ h =>
+  have hi:𝒤 (fun z:L=>z* star u):=fun _ _ h =>
     mul_right_cancel₀ (fun e=>hu (star_eq_zero.mp e)) h
   apply ((finite_rect A B).preimage hi.injOn).subset
   intro z hz
@@ -220,7 +235,7 @@ theorem finite_two_sizes (H:ℤ) {E:Set L} (hE:E.Finite) :
   apply (hE'.biUnion
     (fun u hu=>finite_two_sizes_fixed (show u≠ 0 from hu.2) H)).subset
   rintro z ⟨hz,u,hu,hne,hzu⟩
-  exact Set.mem_iUnion.mpr ⟨u,Set.mem_iUnion.mpr ⟨⟨hu,hne⟩,⟨hz,hzu⟩⟩⟩
+  exact 𝖙.mpr ⟨u,𝖙.mpr ⟨⟨hu,hne⟩,⟨hz,hzu⟩⟩⟩
 end MoatTwo
 section
 -- Model
@@ -253,12 +268,12 @@ theorem qm102 {a z w:L}
   by_contra hne
   have hpos:0< |determinant z w| := abs_pos.mpr hne
   have hdiv:a.norm∣ |determinant z w| := (dvd_abs _ _).mpr (norm_dvd_determinant hz hw)
-  have hle:=Int.le_of_dvd hpos hdiv
+  have hle:=𝖟 hpos hdiv
   omega
 structure SplitSieve where
   primes:Finset ℕ
   factor:ℕ→ L
-  prime_mem : ∀ p∈ primes,Nat.Prime p
+  prime_mem : ∀ p∈ primes,𝔊 p
   mod_eight : ∀ p∈ primes,p % 8= 1
   factor_irreducible : ∀ p∈ primes,Irreducible (factor p)
   factor_norm : ∀ p∈ primes,(factor p).norm= (p:ℤ)
@@ -266,14 +281,14 @@ def SplitSieve.avoiding (s:SplitSieve):Set L :=
   {z | ∀ p∈ s.primes,¬s.factor p∣ z∧ ¬star (s.factor p)∣ z}
 def qm230:Prop :=
   ∀ D:ℝ,1≤ D→ ∃ s:SplitSieve,
-    ∀ z:ℕ→ L,(∀ t,z t∈ s.avoiding)→ Function.Injective z →
+    ∀ z:ℕ→ L,(∀ t,z t∈ s.avoiding)→ 𝒤 z →
       (∀ t,dist (z (t+ 1):ℂ) (z t:ℂ)≤ D)→ False
 theorem finite_box (N:ℤ) :
     {z:L | |z.re| ≤ N∧ |z.im| ≤ N}.Finite:=by
-  have hinj:Function.Injective (fun z:L=>(z.re,z.im)):=by
+  have hinj:𝒤 (fun z:L=>(z.re,z.im)):=by
     intro z w h
     exact Zsqrtd.ext (congrArg Prod.fst h) (congrArg Prod.snd h)
-  have hf:=(Set.finite_Icc (-N) N).prod (Set.finite_Icc (-N) N)
+  have hf:=(𝔭 (-N) N).prod (𝔭 (-N) N)
   apply (hf.preimage hinj.injOn).subset
   intro z hz
   exact ⟨abs_le.mp hz.1,abs_le.mp hz.2⟩
@@ -292,14 +307,14 @@ theorem qm186 (c:L) (D:ℝ) :
       _≤ D+ ‖(c:ℂ)‖ := add_le_add_left hz _
       _≤ (N:ℝ):=Int.le_ceil _
   constructor
-  · have h:=(Complex.abs_re_le_norm (z:ℂ)).trans hnorm
-    rw [plane_re,abs_mul,abs_of_nonneg (by norm_num:(0:ℝ)≤ 2),← Int.cast_abs] at h
-    apply (Int.cast_le (R:=ℝ)).mp
-    linarith only [h,Int.cast_nonneg (R:=ℝ) (abs_nonneg z.re)]
-  · have h:=(Complex.abs_im_le_norm (z:ℂ)).trans hnorm
-    rw [plane_im,abs_mul,abs_of_nonneg (by norm_num:(0:ℝ)≤ 2),← Int.cast_abs] at h
-    apply (Int.cast_le (R:=ℝ)).mp
-    linarith only [h,Int.cast_nonneg (R:=ℝ) (abs_nonneg z.im)]
+  · have h:=(𝓛 (z:ℂ)).trans hnorm
+    rw [plane_re,abs_mul,abs_of_nonneg (by norm_num:(0:ℝ)≤ 2),← 𝕃] at h
+    apply (Ĉ (R:=ℝ)).mp
+    linarith only [h,𝖖 (R:=ℝ) (abs_nonneg z.re)]
+  · have h:=(𝓩 (z:ℂ)).trans hnorm
+    rw [plane_im,abs_mul,abs_of_nonneg (by norm_num:(0:ℝ)≤ 2),← 𝕃] at h
+    apply (Ĉ (R:=ℝ)).mp
+    linarith only [h,𝖖 (R:=ℝ) (abs_nonneg z.im)]
 theorem norm_le_of_dvd {a z:L} (hz:z≠ 0) (h:a∣ z) :
     size a≤ size z:=by
   obtain ⟨w,rfl⟩:=h
@@ -345,13 +360,13 @@ theorem lattice_walk_dist {A:Set L} {D:ℝ} {z w:L}
         dist_triangle _ _ _
       _≤ D+ (p.length:ℝ)* max D 0:=add_le_add huv.2.2.2 ih
       _≤ ((p.cons huv).length:ℝ)* max D 0:=by
-        simp only [SimpleGraph.Walk.length_cons,Nat.cast_add,Nat.cast_one]
+        simp only [SimpleGraph.Walk.length_cons,𝒿,𝓊]
         nlinarith [le_max_left D 0]
 structure LatticePrefix (A:Set L) (D:ℝ) (root:L) (n:ℕ) where
   point:Fin (n+ 1)→ L
   mem : ∀ i,point i∈ A
   start:point 0= root
-  injective:Function.Injective point
+  injective:𝒤 point
   step : ∀ i j,j.val= i.val+ 1→ dist (point j:ℂ) (point i:ℂ)≤ D
 theorem LatticePrefix.ext {A:Set L} {D:ℝ} {root:L} {n:ℕ}
     {p q:LatticePrefix A D root n} (h:p.point= q.point):p= q:=by
@@ -368,7 +383,7 @@ theorem LatticePrefix.dist_le {A:Set L} {D:ℝ} {root:L}
             dist (p.point i.castSucc:ℂ) (root:ℂ):=dist_triangle _ _ _
       _≤ D+ (i.val:ℝ)* max D 0:=add_le_add (p.step _ _ rfl) ih
       _≤ (i.succ.val:ℝ)* max D 0:=by
-        simp only [Fin.val_succ,Nat.cast_add,Nat.cast_one]
+        simp only [Fin.val_succ,𝒿,𝓊]
         nlinarith [le_max_left D 0]
 instance LatticePrefix.finite (A:Set L) (D:ℝ) (root:L) (n:ℕ) :
     Finite (LatticePrefix A D root n):=by
@@ -378,7 +393,7 @@ instance LatticePrefix.finite (A:Set L) (D:ℝ) (root:L) (n:ℕ) :
   let:=hS.to_subtype
   let f:LatticePrefix A D root n→ S:=fun p=>⟨p.point,fun i =>
     (p.dist_le i).trans (mul_le_mul_of_nonneg_right
-      (by exact_mod_cast Nat.le_of_lt_succ i.isLt) (le_max_right D 0))⟩
+      (by exact_mod_cast 𝕄 i.isLt) (le_max_right D 0))⟩
   exact Finite.of_injective f (fun p q h=>LatticePrefix.ext (congrArg Subtype.val h))
 def LatticePrefix.restrict {A:Set L} {D:ℝ} {root:L}
     {n m:ℕ} (h:n≤ m) (p:LatticePrefix A D root m):LatticePrefix A D root n where
@@ -389,7 +404,7 @@ def LatticePrefix.restrict {A:Set L} {D:ℝ} {root:L}
   step i j hij:=p.step _ _ hij
 theorem qm222 {A:Set L} {D:ℝ} {root:L}
     (hroot:root∈ A) (hinfinite:{w | (qm38 A D).Reachable root w}.Infinite) :
-    ∃ z:ℕ→ L,(∀ n,z n∈ A)∧ Function.Injective z ∧
+    ∃ z:ℕ→ L,(∀ n,z n∈ A)∧ 𝒤 z ∧
       ∀ n,dist (z (n+ 1):ℂ) (z n:ℂ)≤ D:=by
   classical
   have hne (n:ℕ):Nonempty (LatticePrefix A D root n):=by
@@ -414,8 +429,8 @@ theorem qm222 {A:Set L} {D:ℝ} {root:L}
       mem:=fun i=>lattice_walk_mem p hroot _
       start:=p.getVert_zero
       injective:=fun i j h=>Fin.ext (path.isPath.getVert_injOn
-        (show i.val≤ p.length from (Nat.le_of_lt_succ i.isLt).trans hn)
-        (show j.val≤ p.length from (Nat.le_of_lt_succ j.isLt).trans hn) h)
+        (show i.val≤ p.length from (𝕄 i.isLt).trans hn)
+        (show j.val≤ p.length from (𝕄 j.isLt).trans hn) h)
       step:=fun i j h=>by
         have hadj:=p.adj_getVert_succ (i:=i.val) (by omega)
         simpa only [h,dist_comm] using hadj.2.2.2
@@ -441,7 +456,7 @@ theorem qm222 {A:Set L} {D:ℝ} {root:L}
     have h:=(p (n+ 1)).step ⟨n,by omega⟩ (Fin.last (n+ 1)) rfl
     simpa only [hagree n (n+ 1) (by omega)] using h
 theorem lattice_component_finite {A:Set L} {D:ℝ}
-    (hno : ∀ z:ℕ→ L,(∀ n,z n∈ A)→ Function.Injective z →
+    (hno : ∀ z:ℕ→ L,(∀ n,z n∈ A)→ 𝒤 z →
       (∀ n,dist (z (n+ 1):ℂ) (z n:ℂ)≤ D)→ False)
     {root:L} (hroot:root∈ A) :
     {w | (qm38 A D).Reachable root w}.Finite:=by
@@ -476,7 +491,7 @@ theorem qm183 {A:Set L} {D:ℝ}
       have hh:=hreach.trans ht
       change (qm38 A D).Reachable x ((x+ n • v)+ v) at hh
       simpa only [succ_nsmul,add_assoc] using hh
-  have hinj:Function.Injective (fun n:ℕ=>x+ n • v):=by
+  have hinj:𝒤 (fun n:ℕ=>x+ n • v):=by
     intro n m h
     have hh:=add_left_cancel h
     simp only [nsmul_eq_mul] at hh
@@ -485,14 +500,14 @@ theorem qm183 {A:Set L} {D:ℝ}
   exact hfinite.subset (by rintro _ ⟨n,rfl⟩; exact hx.trans (hall n))
 def SplitSieve.period (s:SplitSieve):ℕ := ∏ p∈ s.primes,p
 theorem SplitSieve.period_pos (s:SplitSieve):0< s.period:=by
-  exact Finset.prod_pos (fun p hp=>(s.prime_mem p hp).pos)
+  exact 𝕉 (fun p hp=>(s.prime_mem p hp).pos)
 theorem SplitSieve.factor_dvd_period (s:SplitSieve) {p:ℕ} (hp:p∈ s.primes) :
     s.factor p∣ (s.period:L)∧ star (s.factor p)∣ (s.period:L):=by
   have hn:(p:L)= s.factor p* star (s.factor p):=by
     rw [← Zsqrtd.norm_eq_mul_conj,s.factor_norm p hp]
     simp
   have hd:(p:L)∣ (s.period:L):=by
-    have hh:p∣ s.period:=Finset.dvd_prod_of_mem (fun p:ℕ=>p) hp
+    have hh:p∣ s.period:=𝕞 (fun p:ℕ=>p) hp
     exact map_dvd (Nat.castRingHom L) hh
   constructor
   · apply dvd_trans _ hd
@@ -518,8 +533,8 @@ def residue (Q:ℕ) (z:L):ZMod Q× ZMod Q:=(z.re,z.im)
 theorem qm217 {Q:ℕ} {x y:L}
     (h:residue Q x= residue Q y) :
     ∃ v:L,y= x+ (Q:L)* v:=by
-  have hx:=(ZMod.intCast_eq_intCast_iff_dvd_sub x.re y.re Q).mp (congrArg Prod.fst h)
-  have hy:=(ZMod.intCast_eq_intCast_iff_dvd_sub x.im y.im Q).mp (congrArg Prod.snd h)
+  have hx:=(𝔵 x.re y.re Q).mp (congrArg Prod.fst h)
+  have hy:=(𝔵 x.im y.im Q).mp (congrArg Prod.snd h)
   obtain ⟨a,ha⟩:=hx
   obtain ⟨b,hb⟩:=hy
   refine ⟨⟨a,b⟩,?_⟩
@@ -578,9 +593,9 @@ theorem norm_dvd_norm {a b:L} (h:a∣ b):a.norm∣ b.norm:=by
   obtain ⟨u,rfl⟩:=h
   rw [Zsqrtd.norm_mul]
   exact dvd_mul_right _ _
-theorem qm54 {p:ℕ} {π:L} (hp:Nat.Prime p)
+theorem qm54 {p:ℕ} {π:L} (hp:𝔊 p)
     (hπ:π.norm= (p:ℤ)) (a:ℤ):π∣ (a:L)↔ (p:ℤ)∣ a:=by
-  have hp' : Prime (p:ℤ):=Int.prime_iff_natAbs_prime.mpr (by simpa using hp)
+  have hp' : Prime (p:ℤ):=𝔚.mpr (by simpa using hp)
   constructor
   · intro h
     have hn:=norm_dvd_norm h
@@ -593,9 +608,9 @@ theorem qm54 {p:ℕ} {π:L} (hp:Nat.Prime p)
         simp
       rw [he]
       exact dvd_mul_right _ _
-    exact hd.trans (map_dvd (Int.castRingHom L) h)
+    exact hd.trans (map_dvd (𝖗 L) h)
 theorem qm171 {p:ℕ} {π v:L}
-    (hp:Nat.Prime p) (hpodd:p≠ 2) (hπ:π.norm= (p:ℤ))
+    (hp:𝔊 p) (hpodd:p≠ 2) (hπ:π.norm= (p:ℤ))
     (hv:qm40 v) : ¬ (π∣ v∧ star π∣ v):=by
   rintro ⟨h1,h2⟩
   have hs:π∣ star v:=by
@@ -615,11 +630,11 @@ theorem qm171 {p:ℕ} {π v:L}
       ring
     rw [heq]
     exact dvd_mul_of_dvd_right (dvd_sub h1 hs) _
-  have hp' : Prime (p:ℤ):=Int.prime_iff_natAbs_prime.mpr (by simpa using hp)
+  have hp' : Prime (p:ℤ):=𝔚.mpr (by simpa using hp)
   have hp2 : ¬ (p:ℤ)∣ 2:=by
     intro h
     have hn:p∣ 2:=by exact_mod_cast h
-    have hh:=(Nat.dvd_prime Nat.prime_two).mp hn
+    have hh:=(𝕟 Nat.prime_two).mp hn
     exact hh.elim hp.ne_one hpodd
   have hr:(p:ℤ)∣ v.re :=
     (hp'.dvd_mul.mp ((qm54 hp hπ _).mp hreal)).resolve_left hp2
@@ -638,30 +653,30 @@ theorem qm126 {π:L} (hπ:Irreducible π) (b:Bool) :
   · exact (MulEquiv.irreducible_iff (starRingAut:RingAut L)).mpr hπ
   · exact hπ
 theorem qm166 {p q:ℕ} {π ρ:L}
-    (hp:Nat.Prime p) (hq:Nat.Prime q) (hpq:p≠ q)
+    (hp:𝔊 p) (hq:𝔊 q) (hpq:p≠ q)
     (hπ:π.norm= (p:ℤ)) (hρ:ρ.norm= (q:ℤ)):IsCoprime π ρ:=by
-  have hc:Nat.Coprime p q:=(hp.coprime_iff_not_dvd).mpr (by
+  have hc:ć p q:=(hp.coprime_iff_not_dvd).mpr (by
     intro hd
-    have hh:=(Nat.dvd_prime hq).mp hd
+    have hh:=(𝕟 hq).mp hd
     exact hh.elim hp.ne_one hpq)
   have hcz:IsCoprime (p:ℤ) (q:ℤ):=by
-    apply Int.isCoprime_iff_gcd_eq_one.mpr
+    apply 𝕕.mpr
     simpa using hc
-  have hcg:=hcz.map (Int.castRingHom L)
+  have hcg:=hcz.map (𝖗 L)
   have hdπ:π∣ (p:L):=(qm54 hp hπ _).mpr (dvd_refl _)
   have hdρ:ρ∣ (q:L):=(qm54 hq hρ _).mpr (dvd_refl _)
   exact hcg.of_isCoprime_of_dvd_left hdπ |>.of_isCoprime_of_dvd_right hdρ
 theorem norm_finset_prod {ι:Type uIota} (s:Finset ι) (f:ι→ L) :
     (∏ i∈ s,f i).norm= ∏ i∈ s,(f i).norm:=by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓳 with
   | empty=>simp
   | @insert i s hi ih=>simp [hi,Zsqrtd.norm_mul,ih]
 theorem SplitSieve.prod_factors_dvd (s:SplitSieve) (t:Finset ℕ) (ht:t⊆ s.primes)
     (σ:ℕ→ Bool) {v:L}
     (hd : ∀ p∈ t,qm12 (s.factor p) (σ p)∣ v) :
     (∏ p∈ t,qm12 (s.factor p) (σ p))∣ v:=by
-  apply Finset.prod_dvd_of_coprime _ hd
+  apply 𝕑 _ hd
   intro p hp q hq hpq
   exact qm166 (s.prime_mem p (ht hp)) (s.prime_mem q (ht hq)) hpq
     ((qm45 _ _).trans (s.factor_norm p (ht hp)))
@@ -673,8 +688,8 @@ theorem SplitSieve.qm281 (s:SplitSieve) (t:Finset ℕ)
   have hle:=norm_le_of_dvd hv (s.prod_factors_dvd t ht σ hd)
   have he:(∏ p∈ t,qm12 (s.factor p) (σ p)).norm= ∏ p∈ t,(p:ℤ):=by
     rw [norm_finset_prod]
-    exact Finset.prod_congr rfl fun p hp=>(qm45 _ _).trans (s.factor_norm p (ht hp))
-  have hn:0≤ ∏ p∈ t,(p:ℤ):=Finset.prod_nonneg (fun _ _=>Int.natCast_nonneg _)
+    exact 𝔸 rfl fun p hp=>(qm45 _ _).trans (s.factor_norm p (ht hp))
+  have hn:0≤ ∏ p∈ t,(p:ℤ):=𝓹 (fun _ _=>𝔺 _)
   simpa only [size,he,abs_of_nonneg hn] using hle
 open scoped Classical in
 theorem SplitSieve.qm128 (s:SplitSieve)
@@ -682,19 +697,19 @@ theorem SplitSieve.qm128 (s:SplitSieve)
     (hw:(∏ p∈ t,qm12 (s.factor p) (σ p))∣ (a:L)* v) :
     (∏ p∈ t.filter (fun p => ¬ qm12 (s.factor p) (σ p)∣ v),(p:ℤ))∣ a:=by
   classical
-  apply Finset.prod_dvd_of_coprime
+  apply 𝕑
   · intro p hp q hq hpq
-    have hp' := s.prime_mem p (ht (Finset.mem_filter.mp hp).1)
-    have hq' := s.prime_mem q (ht (Finset.mem_filter.mp hq).1)
-    apply Int.isCoprime_iff_gcd_eq_one.mpr
-    change Nat.Coprime p q
+    have hp' := s.prime_mem p (ht (𝒣.mp hp).1)
+    have hq' := s.prime_mem q (ht (𝒣.mp hq).1)
+    apply 𝕕.mpr
+    change ć p q
     exact (hp'.coprime_iff_not_dvd).mpr (fun h =>
-      ((Nat.dvd_prime hq').mp h).elim hp'.ne_one hpq)
+      ((𝕟 hq').mp h).elim hp'.ne_one hpq)
   · intro p hp
-    obtain ⟨hpt,hpv⟩:=Finset.mem_filter.mp hp
+    obtain ⟨hpt,hpv⟩:=𝒣.mp hp
     have hpp:=ht hpt
     have hd:qm12 (s.factor p) (σ p)∣ (a:L)* v :=
-      (Finset.dvd_prod_of_mem _ hpt).trans hw
+      (𝕞 _ hpt).trans hw
     have ha:=((qm126 (s.factor_irreducible p hpp) (σ p)).prime.dvd_mul.mp hd).resolve_right hpv
     exact (qm54 (s.prime_mem p hpp)
       ((qm45 _ _).trans (s.factor_norm p hpp)) a).mp ha
@@ -711,9 +726,8 @@ theorem SplitSieve.line_witness_norm_lower (s:SplitSieve)
   have ha:a≠ 0:=by intro h; simp [h] at hw
   have hd:=s.qm128 t ht σ v a hdiv
   have habs:0< |a| := abs_pos.mpr ha
-  have hle:=Int.le_of_dvd habs ((dvd_abs _ _).mpr hd)
-  have hprod:0≤ ∏ p∈ t.filter (fun p => ¬ qm12 (s.factor p) (σ p)∣ v),(p:ℤ) :=
-    Finset.prod_nonneg (fun _ _=>Int.natCast_nonneg _)
+  have hle:=𝖟 habs ((dvd_abs _ _).mpr hd)
+  have hprod:0≤ ∏ p∈ t.filter (fun p => ¬ qm12 (s.factor p) (σ p)∣ v),(p:ℤ) := 𝓹 (fun _ _=>𝔺 _)
   have hs:(∏ p∈ t.filter (fun p => ¬ qm12 (s.factor p) (σ p)∣ v),(p:ℤ))^ 2≤ a^ 2:=by
     nlinarith [sq_abs a]
   simp only [size,Zsqrtd.norm_mul,Zsqrtd.norm_intCast,abs_mul,
@@ -753,7 +767,7 @@ theorem fairCoin_mean (f:Bool→ ℝ) : ∫ b,f b ∂fairCoin= (f false+ f true)
 theorem sign_hoeffding {ι:Type uIota} [Fintype ι] (f:ι→ Bool→ ℝ) (w:ι→ ℝ)
     (hf : ∀ i b,f i b∈ Set.Icc 0 (w i)) {ε:ℝ} (hε:0≤ ε) :
     (signMeasure ι).real {σ | ε+ ∑ i,(f i false+ f i true)/ 2≤ ∑ i,f i (σ i)}
-      ≤ Real.exp (-ε^ 2/ (2* ∑ i,(((‖w i‖₊ / 2)^ 2:ℝ≥0):ℝ))):=by
+      ≤ 𝒝 (-ε^ 2/ (2* ∑ i,(((‖w i‖₊ / 2)^ 2:ℝ≥0):ℝ))):=by
   classical
   let X:ι→ (ι→ Bool)→ ℝ:=fun i σ=>f i (σ i)- (f i false+ f i true)/ 2
   have hsub (i:ι):HasSubgaussianMGF (X i) ((‖w i‖₊ / 2)^ 2) (signMeasure ι):=by
@@ -763,28 +777,28 @@ theorem sign_hoeffding {ι:Type uIota} [Fintype ι] (f:ι→ Bool→ ℝ) (w:ι�
     simp only [sub_zero] at h
     have he:=(measurePreserving_eval (fun _:ι=>fairCoin) i).map_eq
     rw [← he] at h
-    have heval:AEMeasurable (Function.eval i:(ι→ Bool)→ Bool) (signMeasure ι) :=
+    have heval:AEMeasurable (ē i:(ι→ Bool)→ Bool) (signMeasure ι) :=
       (measurable_pi_apply i).aemeasurable
     exact HasSubgaussianMGF.of_map heval h
   have hind:iIndepFun X (signMeasure ι) :=
     iIndepFun_pi (X:=fun i b=>f i b- (f i false+ f i true)/ 2) (fun _=>by fun_prop)
   have h:=HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun hind
-    (s:=Finset.univ) (fun i _=>hsub i) hε
-  simpa only [X,Finset.sum_sub_distrib,le_sub_iff_add_le,NNReal.coe_sum] using h
+    (s:=𝒢) (fun i _=>hsub i) hε
+  simpa only [X,𝓁,le_sub_iff_add_le,Ħ] using h
 open scoped Classical in
 noncomputable def SplitSieve.eligible (s:SplitSieve) (v:L):Finset ℕ :=
   s.primes.filter (fun p=>s.factor p∣ v∨ star (s.factor p)∣ v)
 noncomputable def SplitSieve.lineLog (s:SplitSieve) (v:L) (p:ℕ) (b:Bool):ℝ:=by
   classical
-  exact if qm12 (s.factor p) b∣ v then Real.log p else 0
+  exact if qm12 (s.factor p) b∣ v then 𝒜 p else 0
 theorem SplitSieve.eligible_log_bound (s:SplitSieve) {v:L} (hv:v≠ 0) :
-    ∑ p∈ s.eligible v,Real.log (p:ℝ)≤ Real.log (size v:ℝ):=by
+    ∑ p∈ s.eligible v,𝒜 (p:ℝ)≤ 𝒜 (size v:ℝ):=by
   classical
   let σ:ℕ→ Bool:=fun p=>decide (s.factor p∣ v)
   have hnorm:=s.qm281 (s.eligible v)
-    (Finset.filter_subset _ _) σ hv (by
+    (𝕦 _ _) σ hv (by
       intro p hp
-      obtain ⟨_,hleft | hright⟩:=Finset.mem_filter.mp hp
+      obtain ⟨_,hleft | hright⟩:=𝒣.mp hp
       · simp [σ,qm12,hleft]
       · by_cases hd:s.factor p∣ v
         · simp [σ,qm12,hd]
@@ -794,41 +808,40 @@ theorem SplitSieve.eligible_log_bound (s:SplitSieve) {v:L} (hv:v≠ 0) :
     push_cast at h
     exact h
   have hpos (p:ℕ) (hp:p∈ s.eligible v):0< (p:ℝ):=by
-    exact_mod_cast (s.prime_mem p (Finset.mem_filter.mp hp).1).pos
-  have hlog:=Real.log_le_log (Finset.prod_pos hpos) hnorm'
-  rw [Real.log_prod (fun p hp=>(hpos p hp).ne')] at hlog
+    exact_mod_cast (s.prime_mem p (𝒣.mp hp).1).pos
+  have hlog:=𝒭 (𝕉 hpos) hnorm'
+  rw [𝔝 (fun p hp=>(hpos p hp).ne')] at hlog
   exact hlog
 theorem SplitSieve.lineLog_mean (s:SplitSieve) {v:L}
     (hv:qm40 v) (hv0:v≠ 0) :
-    ∑ p:s.primes,(s.lineLog v p false+ s.lineLog v p true)/ 2 ≤
-      Real.log (size v:ℝ)/ 2:=by
+    ∑ p:s.primes,(s.lineLog v p false+ s.lineLog v p true)/ 2 ≤ 𝒜 (size v:ℝ)/ 2:=by
   classical
   have heq : ∑ p:s.primes,(s.lineLog v p false+ s.lineLog v p true) =
-      ∑ p∈ s.eligible v,Real.log (p:ℝ):=by
-    rw [Finset.sum_coe_sort s.primes (fun p=>s.lineLog v p false+ s.lineLog v p true),
-      SplitSieve.eligible,Finset.sum_filter]
-    apply Finset.sum_congr rfl
+      ∑ p∈ s.eligible v,𝒜 (p:ℝ):=by
+    rw [𝓧 s.primes (fun p=>s.lineLog v p false+ s.lineLog v p true),
+      SplitSieve.eligible,𝓐]
+    apply 𝒠 rfl
     intro p hp
     have hp2:p≠ 2:=by have hm:=s.mod_eight p hp; omega
     have hnot:=qm171 (s.prime_mem p hp) hp2 (s.factor_norm p hp) hv
     by_cases h1:s.factor p∣ v <;> by_cases h2:star (s.factor p)∣ v
     · exact False.elim (hnot ⟨h1,h2⟩)
     all_goals simp [SplitSieve.lineLog,qm12,h1,h2]
-  rw [← Finset.sum_div,heq]
+  rw [← 𝓮,heq]
   exact div_le_div_of_nonneg_right (s.eligible_log_bound hv0) (by norm_num)
 theorem SplitSieve.lineLog_tail (s:SplitSieve) {v:L}
     (hv:qm40 v) (hv0:v≠ 0) {ε:ℝ} (hε:0≤ ε) :
     (signMeasure s.primes).real {σ |
-      Real.log (size v:ℝ)/ 2+ ε≤ ∑ p:s.primes,s.lineLog v p (σ p)}
-    ≤ Real.exp (-ε^ 2/ (2* ∑ p:s.primes,
-      (((‖Real.log (p:ℝ)‖₊ / 2)^ 2:ℝ≥0):ℝ))):=by
+      𝒜 (size v:ℝ)/ 2+ ε≤ ∑ p:s.primes,s.lineLog v p (σ p)}
+    ≤ 𝒝 (-ε^ 2/ (2* ∑ p:s.primes,
+      (((‖𝒜 (p:ℝ)‖₊ / 2)^ 2:ℝ≥0):ℝ))):=by
   classical
   apply le_trans (measureReal_mono (s₂:={σ |
     ε+ ∑ p:s.primes,(s.lineLog v p false+ s.lineLog v p true)/ 2 ≤
       ∑ p:s.primes,s.lineLog v p (σ p)}) ?_)
-  · apply sign_hoeffding (fun p:s.primes=>s.lineLog v p) (fun p=>Real.log (p:ℝ))
+  · apply sign_hoeffding (fun p:s.primes=>s.lineLog v p) (fun p=>𝒜 (p:ℝ))
     · intro p b
-      have hp:0≤ Real.log (p:ℝ):=Real.log_nonneg (by
+      have hp:0≤ 𝒜 (p:ℝ):=𝒾 (by
         exact_mod_cast (s.prime_mem p p.property).one_lt.le)
       unfold SplitSieve.lineLog
       split_ifs
@@ -837,7 +850,7 @@ theorem SplitSieve.lineLog_tail (s:SplitSieve) {v:L}
     · exact hε
   · intro σ hσ
     have hmean:=s.lineLog_mean hv hv0
-    change Real.log (size v:ℝ)/ 2+ ε≤ _ at hσ
+    change 𝒜 (size v:ℝ)/ 2+ ε≤ _ at hσ
     change ε+ _≤ _
     linarith
 end GaussianMoat
@@ -904,22 +917,21 @@ noncomputable def cubeCross {n:ℕ} (A B:Cube n→ Prop):ℕ:=by
 theorem cubeSize_succ {n:ℕ} (S:Cube (n+1)→ Prop) :
     cubeSize S= cubeSize (fun x=>S (false,x))+ cubeSize (fun x=>S (true,x)):=by
   classical
-  simp only [cubeSize,Fintype.sum_prod_type,Fintype.sum_bool]
+  simp only [cubeSize,𝒨,𝓗]
   ac_rfl
 theorem cubeBoundary_succ {n:ℕ} (S:Cube (n+1)→ Prop) :
     qm74 S= qm74 (fun x=>S (false,x))+ qm74 (fun x=>S (true,x)) +
       cubeCross (fun x=>S (false,x)) (fun x=>S (true,x)) +
       cubeCross (fun x=>S (true,x)) (fun x=>S (false,x)):=by
   classical
-  simp only [qm74,cubeCross,Fintype.sum_prod_type,Fintype.sum_bool,cubeDist,
-    Bool.false_eq_true,Bool.true_eq_false,↓reduceIte,zero_add,Nat.add_eq_left,
-    cubeDist_zero_iff,Finset.sum_add_distrib]
-  simp only [and_assoc,and_left_comm,and_comm,ite_and,Finset.sum_ite_eq,Finset.mem_univ,↓reduceIte]
+  simp only [qm74,cubeCross,𝒨,𝓗,cubeDist, 𝔖,𝖄,↓reduceIte,zero_add,𝖕,
+    cubeDist_zero_iff,𝒸]
+  simp only [and_assoc,and_left_comm,and_comm,ite_and,𝔷,𝒪,↓reduceIte]
   omega
 theorem cubeCross_card_le {n:ℕ} (A B:Cube n→ Prop):cubeSize A≤ cubeSize B+ cubeCross A B:=by
   classical
-  rw [cubeSize,cubeSize,cubeCross,← Finset.sum_add_distrib]
-  apply Finset.sum_le_sum
+  rw [cubeSize,cubeSize,cubeCross,← 𝒸]
+  apply 𝒡
   intro x _
   by_cases ha:A x <;> by_cases hb:B x <;> simp [ha,hb]
 theorem cube_degree (n:ℕ) (x:Cube n):(∑ y,if cubeDist n x y= 1 then 1 else 0)= n:=by
@@ -928,20 +940,19 @@ theorem cube_degree (n:ℕ) (x:Cube n):(∑ y,if cubeDist n x y= 1 then 1 else 0
   | zero=>simp [cubeDist]
   | succ n ih =>
     obtain ⟨b,x⟩:=x
-    cases b <;> simp only [Fintype.sum_prod_type,Fintype.sum_bool,cubeDist,
-      Bool.false_eq_true,Bool.true_eq_false,↓reduceIte,zero_add,Nat.add_eq_left,
-      cubeDist_zero_iff,Finset.sum_ite_eq,Finset.mem_univ,↓reduceIte,ih]
+    cases b <;> simp only [𝒨,𝓗,cubeDist, 𝔖,𝖄,↓reduceIte,zero_add,𝖕,
+      cubeDist_zero_iff,𝔷,𝒪,↓reduceIte,ih]
     omega
 theorem binEntropy_ge_two_mul {p:ℝ} (hp0:0≤ p) (hp2:p≤ 1/2) :
-    2* p* Real.log 2≤ Real.binEntropy p:=by
-  have hc:ConcaveOn ℝ (Set.Icc 0 1) Real.binEntropy:=Real.strictConcave_binEntropy.concaveOn
+    2* p* 𝒜 2≤ 𝒲 p:=by
+  have hc:ConcaveOn ℝ (Set.Icc 0 1) 𝒲:=𝕌.concaveOn
   have h:=hc.2 (show (0:ℝ)∈ Set.Icc 0 1 by norm_num)
     (show (2:ℝ)⁻¹∈ Set.Icc 0 1 by norm_num)
     (show 0≤ 1- 2*p by linarith) (show 0≤ 2*p by positivity) (by ring)
-  simpa only [smul_eq_mul,Real.binEntropy_zero,Real.binEntropy_two_inv,
+  simpa only [smul_eq_mul,𝕬,Real.binEntropy_two_inv,
     mul_zero,zero_add,show 2*p*(2:ℝ)⁻¹= p by ring] using h
 theorem qm233 {a b:ℝ} (ha:0≤ a) (hab:a≤ b) :
-    2* a* Real.log 2≤ (a+b)*Real.log (a+b)- a*Real.log a- b*Real.log b:=by
+    2* a* 𝒜 2≤ (a+b)*𝒜 (a+b)- a*𝒜 a- b*𝒜 b:=by
   by_cases ha0:a= 0
   · simp [ha0]
   have hap:0< a:=lt_of_le_of_ne ha (Ne.symm ha0)
@@ -950,19 +961,18 @@ theorem qm233 {a b:ℝ} (ha:0≤ a) (hab:a≤ b) :
   have hp0:0≤ a/(a+b):=by positivity
   have hp2:a/(a+b)≤ 1/2:=(div_le_iff₀ ht).mpr (by linarith)
   have h:=mul_le_mul_of_nonneg_left (binEntropy_ge_two_mul hp0 hp2) ht.le
-  have heq:(a+b)* Real.binEntropy (a/(a+b)) =
-      (a+b)*Real.log (a+b)- a*Real.log a- b*Real.log b:=by
+  have heq:(a+b)* 𝒲 (a/(a+b)) =
+      (a+b)*𝒜 (a+b)- a*𝒜 a- b*𝒜 b:=by
     have hsub:1-a/(a+b)= b/(a+b):=by field_simp; ring
-    rw [Real.binEntropy,hsub,Real.log_inv,Real.log_inv,
-      Real.log_div hap.ne' ht.ne',Real.log_div hbp.ne' ht.ne']
+    rw [𝒲,hsub,𝓱,𝓱, 𝓲 hap.ne' ht.ne',𝓲 hbp.ne' ht.ne']
     field_simp
     ring
   rw [heq] at h
-  have heq' : (a+b)* (2* (a/(a+b))* Real.log 2)= 2*a*Real.log 2:=by
+  have heq' : (a+b)* (2* (a/(a+b))* 𝒜 2)= 2*a*𝒜 2:=by
     field_simp
   rwa [heq'] at h
 theorem entropy_merge {a b:ℝ} (ha:0≤ a) (hb:0≤ b) :
-    2* min a b* Real.log 2≤ (a+b)*Real.log (a+b)- a*Real.log a- b*Real.log b:=by
+    2* min a b* 𝒜 2≤ (a+b)*𝒜 (a+b)- a*𝒜 a- b*𝒜 b:=by
   rcases le_total a b with hab | hba
   · simpa [min_eq_left hab] using qm233 ha hab
   · have h:=qm233 hb hba
@@ -971,8 +981,8 @@ theorem entropy_merge {a b:ℝ} (ha:0≤ a) (hb:0≤ b) :
     rw [add_comm b a]
     ring
 theorem cube_edge_isoperimetric (n:ℕ) (S:Cube n→ Prop) :
-    (cubeSize S:ℝ)* ((n:ℝ)* Real.log 2- Real.log (cubeSize S)) ≤
-      (qm74 S:ℝ)* Real.log 2:=by
+    (cubeSize S:ℝ)* ((n:ℝ)* 𝒜 2- 𝒜 (cubeSize S)) ≤
+      (qm74 S:ℝ)* 𝒜 2:=by
   classical
   induction n with
   | zero =>
@@ -990,7 +1000,7 @@ theorem cube_edge_isoperimetric (n:ℕ) (S:Cube n→ Prop) :
       exact_mod_cast hbc
     have he:=entropy_merge (a:=(cubeSize (fun x=>S (false,x)):ℝ))
       (b:=(cubeSize (fun x=>S (true,x)):ℝ)) (by positivity) (by positivity)
-    have hl:0≤ Real.log 2:=Real.log_nonneg (by norm_num)
+    have hl:0≤ 𝒜 2:=𝒾 (by norm_num)
     rw [cubeSize_succ,cubeBoundary_succ]
     push_cast
     rcases le_total (cubeSize (fun x=>S (false,x)):ℝ) (cubeSize (fun x=>S (true,x)):ℝ) with hab | hba
@@ -1008,17 +1018,17 @@ def qm24 {n:ℕ} (S:Cube n→ Prop):ℕ→ Cube n→ Prop
 theorem cubeSize_mono {n:ℕ} {S T:Cube n→ Prop} (h : ∀ x,S x→ T x) :
     cubeSize S≤ cubeSize T:=by
   classical
-  apply Finset.sum_le_sum
+  apply 𝒡
   intro x _
   by_cases hs:S x
   · simp [hs,h x hs]
   · simp [hs]
-theorem cube_card (n:ℕ):Fintype.card (Cube n)= 2^n:=by
+theorem cube_card (n:ℕ):𝒞 (Cube n)= 2^n:=by
   induction n with
   | zero=>rfl
   | succ n ih =>
-    change Fintype.card (Bool× Cube n)= _
-    rw [Fintype.card_prod,Fintype.card_bool,ih,pow_succ]
+    change 𝒞 (Bool× Cube n)= _
+    rw [𝔴,𝕮,ih,pow_succ]
     omega
 theorem qm259 {n:ℕ} (S:Cube n→ Prop) :
     qm74 S+ n* cubeSize S≤ n* cubeSize (cubeExpand S):=by
@@ -1030,29 +1040,29 @@ theorem qm259 {n:ℕ} (S:Cube n→ Prop) :
     · rw [if_pos hy,mul_one]
       calc
         _≤ ∑ x,if cubeDist n y x= 1 then 1 else 0:=by
-          apply Finset.sum_le_sum
+          apply 𝒡
           intro x _
           by_cases h:S x∧ ¬ S y∧ cubeDist n x y= 1
           · simp [h,cubeDist_symm n y x]
           · simp [h]
         _= n:=cube_degree n y
     · simp only [hy,↓reduceIte,mul_zero,Nat.le_zero]
-      apply Finset.sum_eq_zero
+      apply 𝔐
       intro x _
       have hnot : ¬(S x∧ ¬S y∧ cubeDist n x y= 1):=by
         rintro ⟨hs,hns,hd⟩
         exact hy ⟨hns,x,hs,hd⟩
       simp [hnot]
-  have hb:=Finset.sum_le_sum (s:=Finset.univ) (fun y _=>hdegree y)
-  rw [← Finset.mul_sum] at hb
+  have hb:=𝒡 (s:=𝒢) (fun y _=>hdegree y)
+  rw [← 𝒰] at hb
   have heq:cubeSize (cubeExpand S)= cubeSize S +
       ∑ y,if ¬S y∧ (∃ x,S x∧ cubeDist n x y= 1) then 1 else 0:=by
-    rw [cubeSize,cubeSize,← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [cubeSize,cubeSize,← 𝒸]
+    apply 𝒠 rfl
     intro y _
     by_cases hs:S y <;> simp [cubeExpand,hs]
   unfold qm74
-  rw [Finset.sum_comm,heq,Nat.mul_add]
+  rw [𝒱,heq,Nat.mul_add]
   omega
 theorem qm152 {n h:ℕ} {S:Cube n→ Prop} {x:Cube n}
     (hx:qm24 S h x) : ∃ y,S y∧ cubeDist n y x≤ h:=by
@@ -1079,14 +1089,14 @@ theorem cubeSize_sum_le {n:ℕ} {ι:Type uIota} [Fintype ι] (S:ι→ Cube n→ 
     ∑ i,cubeSize (S i)≤ 2^n:=by
   classical
   unfold cubeSize
-  rw [Finset.sum_comm]
+  rw [𝒱]
   calc
     _≤ ∑ _:Cube n,1:=by
-      apply Finset.sum_le_sum
+      apply 𝒡
       intro x _
       by_cases he : ∃ i,S i x
       · obtain ⟨i,hi⟩:=he
-        rw [Finset.sum_eq_single i]
+        rw [𝔈 i]
         · simp [hi]
         · intro j _ hji
           have hnot : ¬S j x:=fun hj=>hd j i hji x ⟨hj,hi⟩
@@ -1096,16 +1106,16 @@ theorem cubeSize_sum_le {n:ℕ} {ι:Type uIota} [Fintype ι] (S:ι→ Cube n→ 
         simp [hh]
     _= 2^n:=by simp [cube_card]
 theorem cube_growth {n:ℕ} (hn:0< n) (S:Cube n→ Prop) {a E:ℝ}
-    (hE:0< E) (hlogE:Real.log E≤ (n:ℝ)* Real.log 2- a)
+    (hE:0< E) (hlogE:𝒜 E≤ (n:ℝ)* 𝒜 2- a)
     (hsize:(cubeSize S:ℝ)≤ E) :
-    (1+ a/ ((n:ℝ)* Real.log 2))* cubeSize S≤ cubeSize (cubeExpand S):=by
+    (1+ a/ ((n:ℝ)* 𝒜 2))* cubeSize S≤ cubeSize (cubeExpand S):=by
   by_cases hz:cubeSize S= 0
   · simp [hz]
-  have hpos:(0:ℝ)< cubeSize S:=by exact_mod_cast Nat.pos_of_ne_zero hz
+  have hpos:(0:ℝ)< cubeSize S:=by exact_mod_cast 𝔙 hz
   have hnpos:(0:ℝ)< n:=by exact_mod_cast hn
-  have hlogtwo:0< Real.log 2:=Real.log_pos (by norm_num)
-  have hden:0< (n:ℝ)* Real.log 2:=mul_pos hnpos hlogtwo
-  have hl:=((Real.log_le_log_iff hpos hE).mpr hsize).trans hlogE
+  have hlogtwo:0< 𝒜 2:=𝓫 (by norm_num)
+  have hden:0< (n:ℝ)* 𝒜 2:=mul_pos hnpos hlogtwo
+  have hl:=((𝕴 hpos hE).mpr hsize).trans hlogE
   have hi:=cube_edge_isoperimetric n S
   have hb:(qm74 S:ℝ)+ n* cubeSize S≤ n* cubeSize (cubeExpand S):=by
     exact_mod_cast qm259 S
@@ -1138,19 +1148,19 @@ theorem cube_iter_growth {n:ℕ} (S:Cube n→ Prop) {δ E:ℝ} (hδ:0≤ δ)
       simpa only [pow_succ,mul_assoc,mul_left_comm,qm24] using hmul.trans hg
 theorem cube_separated_bound {n h:ℕ} (hn:0< n) {ι:Type uIota} [Fintype ι]
     (S:ι→ Cube n→ Prop) {a E A:ℝ} (ha:0≤ a) (hE:0< E)
-    (hlogE:Real.log E≤ (n:ℝ)* Real.log 2- a)
+    (hlogE:𝒜 E≤ (n:ℝ)* 𝒜 2- a)
     (hseed : ∀ i,A* cubeSize (S i)≤ E)
-    (hfactor:A≤ (1+ a/ ((n:ℝ)*Real.log 2))^h)
+    (hfactor:A≤ (1+ a/ ((n:ℝ)*𝒜 2))^h)
     (hsep : ∀ i j,i≠ j→ ∀ x,S i x→ ∀ y,S j y→ 2*h< cubeDist n x y) :
     A* (∑ i,(cubeSize (S i):ℝ))≤ (2:ℝ)^n:=by
-  have hδ:0≤ a/ ((n:ℝ)*Real.log 2):=by
+  have hδ:0≤ a/ ((n:ℝ)*𝒜 2):=by
     apply div_nonneg ha
-    exact mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg (by norm_num))
+    exact mul_nonneg (𝒥 _) (𝒾 (by norm_num))
   have hlarge (i:ι):A* cubeSize (S i)≤ cubeSize (qm24 (S i) h):=by
-    apply le_trans (le_min (hseed i) (mul_le_mul_of_nonneg_right hfactor (Nat.cast_nonneg _)))
+    apply le_trans (le_min (hseed i) (mul_le_mul_of_nonneg_right hfactor (𝒥 _)))
     exact cube_iter_growth (S i) hδ (fun T ht=>cube_growth hn T hE hlogE ht) h
-  rw [Finset.mul_sum]
-  apply (Finset.sum_le_sum (fun i _=>hlarge i)).trans
+  rw [𝒰]
+  apply (𝒡 (fun i _=>hlarge i)).trans
   have hd : ∀ i j,i≠ j→ ∀ x,¬(qm24 (S i) h x∧ qm24 (S j) h x):=by
     intro i j hij
     exact cubeExpandIter_disjoint (hsep i j hij)
@@ -1174,9 +1184,9 @@ def cubeEquiv:(n:ℕ)→ Cube n ≃ (Fin n→ Bool)
       left_inv:=fun x=>by cases x; rfl
       right_inv:=fun f=>by funext i; exact Fin.elim0 i }
   | n+1=>(Equiv.prodCongr (Equiv.refl Bool) (cubeEquiv n)).trans (Fin.consEquiv (fun _=>Bool))
-noncomputable def qm60 (ι:Type uIota) [Fintype ι]:Cube (Fintype.card ι) ≃ (ι→ Bool) :=
-  (cubeEquiv (Fintype.card ι)).trans
-    (Equiv.arrowCongr (Fintype.equivFin ι).symm (Equiv.refl Bool))
+noncomputable def qm60 (ι:Type uIota) [Fintype ι]:Cube (𝒞 ι) ≃ (ι→ Bool) :=
+  (cubeEquiv (𝒞 ι)).trans
+    (Equiv.arrowCongr (𝕶 ι).symm (Equiv.refl Bool))
 noncomputable def signDist {ι:Type uIota} [Fintype ι] (σ τ:ι→ Bool):ℕ:=by
   classical
   exact ∑ i,if σ i= τ i then 0 else 1
@@ -1193,38 +1203,38 @@ theorem cubeEquiv_dist (n:ℕ) (x y:Cube n) :
       Fin.cons_succ,cubeDist]
     congr 1
     exact ih x y
-theorem cubeSignEquiv_dist (ι:Type uIota) [Fintype ι] (x y:Cube (Fintype.card ι)) :
-    signDist (qm60 ι x) (qm60 ι y)= cubeDist (Fintype.card ι) x y:=by
+theorem cubeSignEquiv_dist (ι:Type uIota) [Fintype ι] (x y:Cube (𝒞 ι)) :
+    signDist (qm60 ι x) (qm60 ι y)= cubeDist (𝒞 ι) x y:=by
   classical
   rw [← cubeEquiv_dist]
   unfold signDist qm60
   simp only [Equiv.trans_apply,Equiv.arrowCongr_apply,Equiv.symm_symm]
-  exact (Fintype.equivFin ι).sum_comp (fun i=>if cubeEquiv (Fintype.card ι) x i =
-    cubeEquiv (Fintype.card ι) y i then (0:ℕ) else 1)
+  exact (𝕶 ι).sum_comp (fun i=>if cubeEquiv (𝒞 ι) x i =
+    cubeEquiv (𝒞 ι) y i then (0:ℕ) else 1)
 theorem qm251 {ι:Type uIota} [Fintype ι] (σ:ι→ Bool) :
-    (signMeasure ι).real {σ}= ((2:ℝ)^Fintype.card ι)⁻¹:=by
+    (signMeasure ι).real {σ}= ((2:ℝ)^𝒞 ι)⁻¹:=by
   simp [measureReal_def,signMeasure,Measure.pi_singleton,fairCoin,
     PMF.uniformOfFintype_apply]
 open scoped Classical in
 theorem qm211 {ι:Type uIota} [Fintype ι] (S:Set (ι→ Bool)) :
     (signMeasure ι).real S= (∑ σ,if σ∈ S then (1:ℝ) else 0) /
-      (2:ℝ)^Fintype.card ι:=by
+      (2:ℝ)^𝒞 ι:=by
   classical
-  have he:S= (↑(Finset.univ.filter (· ∈ S)):Set (ι→ Bool)):=by ext; simp
+  have he:S= (↑(𝒢.filter (· ∈ S)):Set (ι→ Bool)):=by ext; simp
   conv_lhs=>rw [he,← sum_measureReal_singleton]
-  rw [Finset.sum_filter,Finset.sum_div]
-  apply Finset.sum_congr rfl
+  rw [𝓐,𝓮]
+  apply 𝒠 rfl
   intro σ _
   by_cases hσ:σ∈ S <;> simp [hσ,qm251]
 theorem qm176 {ι:Type uIota} [Fintype ι] (S:(ι→ Bool)→ Prop) :
     (signMeasure ι).real {σ | S σ} =
-      (cubeSize (fun x=>S (qm60 ι x)):ℝ)/ (2:ℝ)^Fintype.card ι:=by
+      (cubeSize (fun x=>S (qm60 ι x)):ℝ)/ (2:ℝ)^𝒞 ι:=by
   classical
   rw [qm211]
   congr 1
-  simp only [Set.mem_ofPred_eq]
+  simp only [𝔞]
   rw [← (qm60 ι).sum_comp (fun σ=>if S σ then (1:ℝ) else 0)]
-  simp only [cubeSize,Nat.cast_sum,Nat.cast_ite,Nat.cast_one,Nat.cast_zero]
+  simp only [cubeSize,Nat.cast_sum,Nat.cast_ite,𝓊,𝓦]
 noncomputable def SplitSieve.extendSigns (s:SplitSieve) (σ:s.primes→ Bool) (p:ℕ):Bool:=by
   classical
   exact if hp:p∈ s.primes then σ ⟨p,hp⟩ else false
@@ -1237,13 +1247,13 @@ theorem SplitSieve.line_witness_log_lower (s:SplitSieve) (σ:s.primes→ Bool)
     {v w:L} (hv:qm40 v) (hv0:v≠ 0) (hw:w≠ 0)
     (hline:determinant v w= 0) (hdiv:s.qm72 σ∣ w)
     {B:ℝ} (hbound:(size w:ℝ)≤ B) :
-    Real.log (size v:ℝ)/ 2+ (∑ p:s.primes,Real.log (p:ℝ))- Real.log B/ 2 ≤
+    𝒜 (size v:ℝ)/ 2+ (∑ p:s.primes,𝒜 (p:ℝ))- 𝒜 B/ 2 ≤
       ∑ p:s.primes,s.lineLog v p (σ p):=by
   classical
   let t:=s.primes.filter (fun p => ¬qm12 (s.factor p) (s.extendSigns σ p)∣ v)
   have hp (p:ℕ) (hp:p∈ t):0< (p:ℝ):=by
-    exact_mod_cast (s.prime_mem p (Finset.mem_filter.mp hp).1).pos
-  have hprod:0< ∏ p∈ t,(p:ℝ):=Finset.prod_pos hp
+    exact_mod_cast (s.prime_mem p (𝒣.mp hp).1).pos
+  have hprod:0< ∏ p∈ t,(p:ℝ):=𝕉 hp
   have hvpos:0< (size v:ℝ):=by exact_mod_cast (size_pos hv0)
   have hlo:=s.line_witness_norm_lower s.primes (fun _ h=>h) (s.extendSigns σ) hv hw hline hdiv
   have hlow:(size v:ℝ)* (∏ p∈ t,(p:ℝ))^2≤ B:=by
@@ -1251,25 +1261,24 @@ theorem SplitSieve.line_witness_log_lower (s:SplitSieve) (σ:s.primes→ Bool)
     have hc:((size v* (∏ p∈ t,(p:ℤ))^2:ℤ):ℝ)≤ (size w:ℝ):=by exact_mod_cast hlo
     push_cast at hc
     exact hc
-  have hlog:=Real.log_le_log (mul_pos hvpos (sq_pos_of_pos hprod)) hlow
-  rw [Real.log_mul hvpos.ne' (sq_pos_of_pos hprod).ne',Real.log_pow,
-    Real.log_prod (fun p hp' => (hp p hp').ne')] at hlog
-  have hsum:(∑ p∈ t,Real.log (p:ℝ)) =
-      (∑ p:s.primes,Real.log (p:ℝ))- ∑ p:s.primes,s.lineLog v p (σ p):=by
+  have hlog:=𝒭 (mul_pos hvpos (sq_pos_of_pos hprod)) hlow
+  rw [𝒻 hvpos.ne' (sq_pos_of_pos hprod).ne',𝒺, 𝔝 (fun p hp' => (hp p hp').ne')] at hlog
+  have hsum:(∑ p∈ t,𝒜 (p:ℝ)) =
+      (∑ p:s.primes,𝒜 (p:ℝ))- ∑ p:s.primes,s.lineLog v p (σ p):=by
     calc
-      _= ∑ p∈ s.primes,(Real.log (p:ℝ)- s.lineLog v p (s.extendSigns σ p)):=by
+      _= ∑ p∈ s.primes,(𝒜 (p:ℝ)- s.lineLog v p (s.extendSigns σ p)):=by
         unfold t
-        rw [Finset.sum_filter]
-        apply Finset.sum_congr rfl
+        rw [𝓐]
+        apply 𝒠 rfl
         intro p hp'
         unfold SplitSieve.lineLog
         split_ifs <;> simp_all
       _= _:=by
-        rw [← Finset.sum_coe_sort s.primes
-          (fun p=>Real.log (p:ℝ)- s.lineLog v p (s.extendSigns σ p))]
-        simp [SplitSieve.extendSigns,Finset.sum_sub_distrib]
+        rw [← 𝓧 s.primes
+          (fun p=>𝒜 (p:ℝ)- s.lineLog v p (s.extendSigns σ p))]
+        simp [SplitSieve.extendSigns,𝓁]
   rw [hsum] at hlog
-  norm_num only [Nat.cast_ofNat] at hlog
+  norm_num only [𝓒] at hlog
   linarith only [hlog]
 def SplitSieve.lineEvent (s:SplitSieve) (Q:Set L) (v:L)
     (σ:s.primes→ Bool):Prop :=
@@ -1277,16 +1286,15 @@ def SplitSieve.lineEvent (s:SplitSieve) (Q:Set L) (v:L)
 theorem SplitSieve.line_event_tail (s:SplitSieve) {Q:Set L}
     {v:L} (hv:qm40 v) (hv0:v≠ 0) {B ε:ℝ}
     (hQ : ∀ w∈ Q,(size w:ℝ)≤ B) (hε:0≤ ε)
-    (hexcess:ε≤ (∑ p:s.primes,Real.log (p:ℝ))- Real.log B/ 2) :
-    (signMeasure s.primes).real {σ | s.lineEvent Q v σ} ≤
-      Real.exp (-ε^2/ (2* ∑ p:s.primes,
-        (((‖Real.log (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ))):=by
+    (hexcess:ε≤ (∑ p:s.primes,𝒜 (p:ℝ))- 𝒜 B/ 2) :
+    (signMeasure s.primes).real {σ | s.lineEvent Q v σ} ≤ 𝒝 (-ε^2/ (2* ∑ p:s.primes,
+        (((‖𝒜 (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ))):=by
   apply le_trans (measureReal_mono (s₂:={σ |
-    Real.log (size v:ℝ)/ 2+ ε≤ ∑ p:s.primes,s.lineLog v p (σ p)}) ?_)
+    𝒜 (size v:ℝ)/ 2+ ε≤ ∑ p:s.primes,s.lineLog v p (σ p)}) ?_)
   · exact s.lineLog_tail hv hv0 hε
   · rintro σ ⟨w,hwQ,hw,hline,hd⟩
     have hl:=s.line_witness_log_lower σ hv hv0 hw hline hd (hQ w hwQ)
-    change Real.log (size v:ℝ)/ 2+ ε≤ _
+    change 𝒜 (size v:ℝ)/ 2+ ε≤ _
     linarith
 open scoped Classical in
 noncomputable def SplitSieve.qm66 (s:SplitSieve) (σ τ:s.primes→ Bool):L :=
@@ -1295,16 +1303,16 @@ noncomputable def SplitSieve.qm66 (s:SplitSieve) (σ τ:s.primes→ Bool):L :=
 theorem SplitSieve.qm151 (s:SplitSieve) (σ τ:s.primes→ Bool) :
     s.qm66 σ τ∣ s.qm72 σ:=by
   classical
-  exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ _)
+  exact ŀ _ _ _ (𝕦 _ _)
 theorem SplitSieve.commonProduct_comm (s:SplitSieve) (σ τ:s.primes→ Bool) :
     s.qm66 σ τ= s.qm66 τ σ:=by
   classical
   unfold SplitSieve.qm66
-  apply Finset.prod_congr
+  apply 𝔸
   · ext p
-    simp only [Finset.mem_filter,eq_comm]
+    simp only [𝒣,eq_comm]
   · intro p hp
-    rw [(Finset.mem_filter.mp hp).2]
+    rw [(𝒣.mp hp).2]
 theorem SplitSieve.commonProduct_dvd_right (s:SplitSieve) (σ τ:s.primes→ Bool) :
     s.qm66 σ τ∣ s.qm72 τ:=by
   rw [s.commonProduct_comm]
@@ -1313,10 +1321,10 @@ open scoped Classical in
 theorem SplitSieve.signDist_eq_card (s:SplitSieve) (σ τ:s.primes→ Bool) :
     signDist σ τ= (s.primes.filter (fun p=>s.extendSigns σ p≠ s.extendSigns τ p)).card:=by
   classical
-  rw [Finset.card_eq_sum_ones,Finset.sum_filter,← Finset.sum_coe_sort s.primes
+  rw [Finset.card_eq_sum_ones,𝓐,← 𝓧 s.primes
     (fun p=>if s.extendSigns σ p≠ s.extendSigns τ p then 1 else 0)]
   unfold signDist
-  apply Finset.sum_congr rfl
+  apply 𝒠 rfl
   intro p _
   simp [SplitSieve.extendSigns]
 theorem SplitSieve.period_le_common_norm (s:SplitSieve) (σ τ:s.primes→ Bool)
@@ -1328,21 +1336,21 @@ theorem SplitSieve.period_le_common_norm (s:SplitSieve) (σ τ:s.primes→ Bool)
   have hc:((s.qm66 σ τ).norm:ℝ)= ∏ p∈ c,(p:ℝ):=by
     unfold SplitSieve.qm66
     rw [norm_finset_prod,Int.cast_prod]
-    apply Finset.prod_congr rfl
+    apply 𝔸 rfl
     intro p hp
-    rw [qm45,s.factor_norm p (Finset.mem_filter.mp hp).1]
+    rw [qm45,s.factor_norm p (𝒣.mp hp).1]
     exact_mod_cast (rfl:(p:ℝ)= p)
   have hd:(∏ p∈ d,(p:ℝ))≤ U^d.card:=by
-    rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun p _=>Nat.cast_nonneg p)
-      (fun p hp=>hpU p (Finset.mem_filter.mp hp).1)
+    rw [← 𝕹]
+    exact ľ (fun p _=>𝒥 p)
+      (fun p hp=>hpU p (𝒣.mp hp).1)
   have hp:(s.period:ℝ)= (∏ p∈ c,(p:ℝ))* (∏ p∈ d,(p:ℝ)):=by
     unfold SplitSieve.period
     push_cast
-    exact (Finset.prod_filter_mul_prod_filter_not s.primes
+    exact (Ŀ s.primes
       (fun p=>s.extendSigns σ p= s.extendSigns τ p) (fun p=>(p:ℝ))).symm
   rw [hp,hc,s.signDist_eq_card]
-  exact mul_le_mul_of_nonneg_left hd (Finset.prod_nonneg (fun p _=>Nat.cast_nonneg p))
+  exact mul_le_mul_of_nonneg_left hd (𝓹 (fun p _=>𝒥 p))
 theorem SplitSieve.near_witnesses_collinear (s:SplitSieve) (σ τ:s.primes→ Bool)
     {w w' : L} (hw:s.qm72 σ∣ w) (hw' : s.qm72 τ∣ w')
     {U B:ℝ} (hU:0< U) (hpU : ∀ p∈ s.primes,(p:ℝ)≤ U)
@@ -1390,8 +1398,7 @@ theorem SplitSieve.qm148 (s:SplitSieve) (Q:Set L)
     (σ:{σ:s.primes→ Bool // s.badSign Q σ}) :
     s.badWitness Q σ∈ Q∧ s.badWitness Q σ≠ 0∧ s.qm72 σ.val∣ s.badWitness Q σ :=
   σ.property.choose_spec
-def SplitSieve.badLines (s:SplitSieve) (Q:Set L):Set (Set L) :=
-  Set.range (fun σ:{σ:s.primes→ Bool // s.badSign Q σ}=>witnessLine (s.badWitness Q σ))
+def SplitSieve.badLines (s:SplitSieve) (Q:Set L):Set (Set L) := 𝔔 (fun σ:{σ:s.primes→ Bool // s.badSign Q σ}=>witnessLine (s.badWitness Q σ))
 instance SplitSieve.badLines_finite (s:SplitSieve) (Q:Set L) :
     Finite (s.badLines Q):=by
   unfold SplitSieve.badLines
@@ -1450,54 +1457,53 @@ theorem cubeSize_exists_le_sum {n:ℕ} {ι:Type uIota} [Fintype ι]
     (S:ι→ Cube n→ Prop):cubeSize (fun x => ∃ i,S i x)≤ ∑ i,cubeSize (S i):=by
   classical
   unfold cubeSize
-  rw [Finset.sum_comm]
-  apply Finset.sum_le_sum
+  rw [𝒱]
+  apply 𝒡
   intro x _
   by_cases hx : ∃ i,S i x
   · obtain ⟨i,hi⟩:=hx
     rw [if_pos ⟨i,hi⟩]
-    have h:(if S i x then 1 else 0)≤ ∑ j:ι,if S j x then 1 else 0 :=
-      Finset.single_le_sum (f:=fun j=>if S j x then (1:ℕ) else 0)
-        (fun _ _=>Nat.zero_le _) (Finset.mem_univ i)
+    have h:(if S i x then 1 else 0)≤ ∑ j:ι,if S j x then 1 else 0 := 𝓅 (f:=fun j=>if S j x then (1:ℕ) else 0)
+        (fun _ _=>𝔋 _) (𝒪 i)
     simpa only [if_pos hi] using h
   · simp only [if_neg hx]
-    exact Nat.zero_le _
+    exact 𝔋 _
 theorem SplitSieve.signed_region_bound (s:SplitSieve) (Q:Set L)
     (hr:0< s.primes.card) {U B N ε a E A:ℝ} {h:ℕ}
     (hU:1≤ U) (hpU : ∀ p∈ s.primes,(p:ℝ)≤ U)
     (hB:0≤ B) (hdet : ∀ w∈ Q,∀ w' ∈ Q,(|determinant w w'| : ℝ)≤ B)
     (hsmall:B* U^(2*h)< (s.period:ℝ))
     (hQ : ∀ w∈ Q,(size w:ℝ)≤ N) (hε:0≤ ε)
-    (hexcess:ε≤ (∑ p:s.primes,Real.log (p:ℝ))- Real.log N/ 2)
+    (hexcess:ε≤ (∑ p:s.primes,𝒜 (p:ℝ))- 𝒜 N/ 2)
     (ha:0≤ a) (hE:0< E) (hA:0< A)
-    (hlogE:Real.log E≤ (s.primes.card:ℝ)* Real.log 2- a)
-    (hseed:A* Real.exp (-ε^2/ (2* ∑ p:s.primes,
-      (((‖Real.log (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ)))* (2:ℝ)^s.primes.card≤ E)
-    (hfactor:A≤ (1+ a/ ((s.primes.card:ℝ)*Real.log 2))^h) :
+    (hlogE:𝒜 E≤ (s.primes.card:ℝ)* 𝒜 2- a)
+    (hseed:A* 𝒝 (-ε^2/ (2* ∑ p:s.primes,
+      (((‖𝒜 (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ)))* (2:ℝ)^s.primes.card≤ E)
+    (hfactor:A≤ (1+ a/ ((s.primes.card:ℝ)*𝒜 2))^h) :
     (signMeasure s.primes).real {σ | s.badSign Q σ}≤ A⁻¹:=by
   classical
-  let:Fintype (s.badLines Q):=Fintype.ofFinite _
-  let S:s.badLines Q→ Cube (Fintype.card s.primes)→ Prop :=
+  let:Fintype (s.badLines Q):=𝔀 _
+  let S:s.badLines Q→ Cube (𝒞 s.primes)→ Prop :=
     fun wL x=>s.lineClass Q wL (qm60 s.primes x)
-  have hcard:Fintype.card s.primes= s.primes.card:=Fintype.card_coe _
-  have hpow:0< (2:ℝ)^Fintype.card s.primes:=pow_pos (by norm_num) _
+  have hcard:𝒞 s.primes= s.primes.card:=𝓯 _
+  have hpow:0< (2:ℝ)^𝒞 s.primes:=pow_pos (by norm_num) _
   have hseed' (wL:s.badLines Q):A* cubeSize (S wL)≤ E:=by
     obtain ⟨v,hv,hv0,hvL⟩:=s.badLine_primitive Q wL
     have hm:=(measureReal_mono (s.lineClass_subset_event Q wL hvL)).trans
       (s.line_event_tail hv hv0 hQ hε hexcess)
     rw [qm176] at hm
-    have hc:(cubeSize (S wL):ℝ)≤ Real.exp (-ε^2/ (2* ∑ p:s.primes,
-        (((‖Real.log (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ)))* (2:ℝ)^Fintype.card s.primes :=
+    have hc:(cubeSize (S wL):ℝ)≤ 𝒝 (-ε^2/ (2* ∑ p:s.primes,
+        (((‖𝒜 (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ)))* (2:ℝ)^𝒞 s.primes :=
       (div_le_iff₀ hpow).mp hm
     have hh:=mul_le_mul_of_nonneg_left hc hA.le
     exact hh.trans (by simpa only [hcard,mul_assoc] using hseed)
   have hsep : ∀ wL wL' : s.badLines Q,wL≠ wL' → ∀ x,S wL x→ ∀ y,S wL' y →
-      2*h< cubeDist (Fintype.card s.primes) x y:=by
+      2*h< cubeDist (𝒞 s.primes) x y:=by
     intro wL wL' hLL x hx y hy
     have hh:=s.lineClasses_separated Q hU hpU hdet hsmall hB wL wL' hLL
       (qm60 s.primes x) hx (qm60 s.primes y) hy
     simpa only [cubeSignEquiv_dist] using hh
-  have hpack:=cube_separated_bound (n:=Fintype.card s.primes) (h:=h)
+  have hpack:=cube_separated_bound (n:=𝒞 s.primes) (h:=h)
     (by simpa only [hcard] using hr) S ha hE (by simpa only [hcard] using hlogE)
     hseed' (by simpa only [hcard] using hfactor) hsep
   have hunion:(cubeSize (fun x=>s.badSign Q (qm60 s.primes x)):ℝ) ≤
@@ -1510,7 +1516,7 @@ theorem SplitSieve.signed_region_bound (s:SplitSieve) (Q:Set L)
   rw [qm176,div_le_iff₀ hpow]
   have hh:=(mul_le_mul_of_nonneg_left hunion hA.le).trans hpack
   calc
-    _≤ (2:ℝ)^Fintype.card s.primes/ A:=(le_div_iff₀ hA).mpr (by simpa only [mul_comm] using hh)
+    _≤ (2:ℝ)^𝒞 s.primes/ A:=(le_div_iff₀ hA).mpr (by simpa only [mul_comm] using hh)
     _= _:=by rw [div_eq_mul_inv,mul_comm]
 theorem SplitSieve.signed_region_exp_bound (s:SplitSieve) (Q:Set L)
     (hr:0< s.primes.card) {U B N ε a b:ℝ} {h:ℕ}
@@ -1518,36 +1524,35 @@ theorem SplitSieve.signed_region_exp_bound (s:SplitSieve) (Q:Set L)
     (hB:0≤ B) (hdet : ∀ w∈ Q,∀ w' ∈ Q,(|determinant w w'| : ℝ)≤ B)
     (hsmall:B* U^(2*h)< (s.period:ℝ))
     (hQ : ∀ w∈ Q,(size w:ℝ)≤ N) (hε:0≤ ε)
-    (hexcess:ε≤ (∑ p:s.primes,Real.log (p:ℝ))- Real.log N/ 2)
+    (hexcess:ε≤ (∑ p:s.primes,𝒜 (p:ℝ))- 𝒜 N/ 2)
     (ha:0≤ a) (hb:b≤ a)
     (htail:2*a≤ ε^2/ (2* ∑ p:s.primes,
-      (((‖Real.log (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ)))
-    (hgrowth:b≤ (h:ℝ)* Real.log (1+ a/ ((s.primes.card:ℝ)*Real.log 2))) :
-    (signMeasure s.primes).real {σ | s.badSign Q σ}≤ Real.exp (-b):=by
-  have htwo:0< Real.log 2:=Real.log_pos (by norm_num)
+      (((‖𝒜 (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ)))
+    (hgrowth:b≤ (h:ℝ)* 𝒜 (1+ a/ ((s.primes.card:ℝ)*𝒜 2))) :
+    (signMeasure s.primes).real {σ | s.badSign Q σ}≤ 𝒝 (-b):=by
+  have htwo:0< 𝒜 2:=𝓫 (by norm_num)
   have hr' : 0< (s.primes.card:ℝ):=by exact_mod_cast hr
-  have hbase:0< 1+ a/ ((s.primes.card:ℝ)*Real.log 2):=by
+  have hbase:0< 1+ a/ ((s.primes.card:ℝ)*𝒜 2):=by
     have:=div_nonneg ha (mul_pos hr' htwo).le
     linarith
-  have hbexp:Real.exp b≤ (1+ a/ ((s.primes.card:ℝ)*Real.log 2))^h:=by
-    rw [← Real.exp_log (pow_pos hbase h)]
-    apply Real.exp_le_exp.mpr
-    simpa only [Real.log_pow] using hgrowth
+  have hbexp:𝒝 b≤ (1+ a/ ((s.primes.card:ℝ)*𝒜 2))^h:=by
+    rw [← 𝓆 (pow_pos hbase h)]
+    apply 𝒦.mpr
+    simpa only [𝒺] using hgrowth
   have hh:=s.signed_region_bound Q hr hU hpU hB hdet hsmall hQ hε hexcess ha
-    (E:=(2:ℝ)^s.primes.card* Real.exp (-a))
-    (A:=Real.exp b) (h:=h) (mul_pos (pow_pos (by norm_num) _) (Real.exp_pos _))
-    (Real.exp_pos _) (by
-      rw [Real.log_mul (pow_pos (by norm_num:(0:ℝ)< 2) _).ne' (Real.exp_pos _).ne',
-        Real.log_pow,Real.log_exp]
+    (E:=(2:ℝ)^s.primes.card* 𝒝 (-a))
+    (A:=𝒝 b) (h:=h) (mul_pos (pow_pos (by norm_num) _) (𝒯 _))
+    (𝒯 _) (by
+      rw [𝒻 (pow_pos (by norm_num:(0:ℝ)< 2) _).ne' (𝒯 _).ne', 𝒺,𝓍]
       linarith) (by
-      rw [← Real.exp_add]
+      rw [← 𝒼]
       have he:b+ -ε^2/ (2* ∑ p:s.primes,
-          (((‖Real.log (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ))≤ -a:=by
+          (((‖𝒜 (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ))≤ -a:=by
         rw [neg_div]
         linarith
-      exact (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr he)
+      exact (mul_le_mul_of_nonneg_right (𝒦.mpr he)
         (pow_nonneg (by norm_num) _)).trans_eq (mul_comm _ _)) hbexp
-  simpa only [Real.exp_neg] using hh
+  simpa only [𝓽] using hh
 def qm27 (e:ℂ) (R W:ℝ):Set L :=
   {z | |(star e* (z:ℂ)).re| ≤ R∧ |(star e* (z:ℂ)).im| ≤ W}
 theorem rectangle_norm_bound {e:ℂ} (he : ‖e‖ = 1) {R W:ℝ}
@@ -1556,7 +1561,7 @@ theorem rectangle_norm_bound {e:ℂ} (he : ‖e‖ = 1) {R W:ℝ}
   have hnorm : ‖star e* (z:ℂ)‖ = ‖(z:ℂ)‖ := by
     rw [norm_mul,norm_star,he,one_mul]
   refine (size_le_square z).trans ?_
-  rw [← hnorm,← Complex.normSq_eq_norm_sq,Complex.normSq_apply]
+  rw [← hnorm,← 𝔓,𝔧]
   have hx:(star e* (z:ℂ)).re^ 2≤ R^2:=by
     simpa only [sq_abs] using (sq_le_sq₀ (abs_nonneg ((star e* (z:ℂ)).re))
       (hW.trans hWR)).mpr hz.1
@@ -1569,11 +1574,11 @@ theorem determinant_rotated (e:ℂ) (he : ‖e‖ = 1) (z w:L) :
       (star e* (z:ℂ)).re* (star e* (w:ℂ)).im -
       (star e* (z:ℂ)).im* (star e* (w:ℂ)).re:=by
   have hsq:e.re^2+ e.im^2= 1:=by
-    have hh:=Complex.normSq_eq_norm_sq e
+    have hh:=𝔓 e
     rw [he] at hh
-    simpa [Complex.normSq_apply,pow_two] using hh
-  simp only [Complex.mul_re,Complex.mul_im,Complex.star_def,Complex.conj_re,Complex.conj_im,
-    plane_re,plane_im,determinant,Int.cast_sub,Int.cast_mul]
+    simpa [𝔧,pow_two] using hh
+  simp only [ğ,𝖉,𝓰,𝔟,𝔡,
+    plane_re,plane_im,determinant,𝕩,Int.cast_mul]
   nlinarith [congrArg (fun x:ℝ=>x* ((z.re:ℝ)* w.im- z.im* w.re)) hsq]
 theorem qm227 {e:ℂ} (he : ‖e‖ = 1) {R W:ℝ}
     (hR:0≤ R) (hW:0≤ W) {z w:L}
@@ -1589,27 +1594,27 @@ theorem qm227 {e:ℂ} (he : ‖e‖ = 1) {R W:ℝ}
 theorem rectangle_cube_growth {r:ℕ} {d:ℝ} (hd:0< d) (hd1:d≤ 1/4)
     (hlarge:1000≤ d^3* r) :
     let h := ⌊d* r/ 10⌋₊
-    d^3* r/ 5120≤ (h:ℝ)* Real.log (1+ (d^2* r/ 64)/ ((r:ℝ)* Real.log 2)):=by
+    d^3* r/ 5120≤ (h:ℝ)* 𝒜 (1+ (d^2* r/ 64)/ ((r:ℝ)* 𝒜 2)):=by
   dsimp only
   have hr:0< (r:ℝ):=by
     by_contra h
-    have hr0:(r:ℝ)= 0:=le_antisymm (le_of_not_gt h) (Nat.cast_nonneg _)
+    have hr0:(r:ℝ)= 0:=le_antisymm (le_of_not_gt h) (𝒥 _)
     rw [hr0,mul_zero] at hlarge
     norm_num at hlarge
-  have loglo:(1/2:ℝ)≤ Real.log 2:=by linarith [Real.log_two_gt_d9]
-  have loghi:Real.log 2≤ 1:=by linarith [Real.log_two_lt_d9]
-  have hlog:0< Real.log 2:=lt_of_lt_of_le (by norm_num) loglo
+  have loglo:(1/2:ℝ)≤ 𝒜 2:=by linarith [𝔶]
+  have loghi:𝒜 2≤ 1:=by linarith [𝔕]
+  have hlog:0< 𝒜 2:=lt_of_lt_of_le (by norm_num) loglo
   have hdle:d≤ 1:=by linarith
   have hsq:d^2≤ 1:=by nlinarith
   have hdr:d^3* r≤ d* r:=by
     exact mul_le_mul_of_nonneg_right (by nlinarith [mul_nonneg hd.le (sub_nonneg.mpr hsq)]) hr.le
   have hfloor:d* r/ 20≤ (⌊d* r/ 10⌋₊ : ℝ):=by
-    have hh:=Nat.lt_floor_add_one (d* r/ 10)
+    have hh:=𝓚 (d* r/ 10)
     have hdrl:1000≤ d* r:=hlarge.trans hdr
     linarith
-  have heq:(d^2* r/ 64)/ ((r:ℝ)* Real.log 2)= d^2/ (64* Real.log 2):=by
+  have heq:(d^2* r/ 64)/ ((r:ℝ)* 𝒜 2)= d^2/ (64* 𝒜 2):=by
     field_simp
-  let δ:=d^2/ (64* Real.log 2)
+  let δ:=d^2/ (64* 𝒜 2)
   have hδ:0≤ δ:=div_nonneg (sq_nonneg _) (by positivity)
   have hδ1:δ≤ 1:=by
     apply (div_le_iff₀ (mul_pos (by norm_num) hlog)).mpr
@@ -1617,13 +1622,13 @@ theorem rectangle_cube_growth {r:ℕ} {d:ℝ} (hd:0< d) (hd1:d≤ 1/4)
   have hδlo:d^2/ 64≤ δ:=by
     apply (le_div_iff₀ (mul_pos (by norm_num) hlog)).mpr
     nlinarith [mul_nonneg (sq_nonneg d) (sub_nonneg.mpr loghi)]
-  have hlogδ:δ/2≤ Real.log (1+δ):=by
+  have hlogδ:δ/2≤ 𝒜 (1+δ):=by
     apply le_trans ?_ (Real.le_log_one_add_of_nonneg hδ)
     apply (le_div_iff₀ (by linarith:0< δ+2)).mpr
     nlinarith [mul_nonneg hδ (sub_nonneg.mpr hδ1)]
   rw [heq]
-  change _≤ (⌊d* r/ 10⌋₊ : ℝ)* Real.log (1+δ)
-  have hm:=mul_le_mul hfloor hlogδ (by linarith) (Nat.cast_nonneg _)
+  change _≤ (⌊d* r/ 10⌋₊ : ℝ)* 𝒜 (1+δ)
+  have hm:=mul_le_mul hfloor hlogδ (by linarith) (𝒥 _)
   have hm' : d^3* r/ 2560≤ (d*r/20)* (δ/2):=by
     have:=mul_le_mul_of_nonneg_left hδlo (by positivity:0≤ d*r/40)
     nlinarith
@@ -1637,9 +1642,9 @@ theorem qm161 {r d:ℝ} (hr:0≤ r) (hd:0≤ d) (hd1:d≤ 1)
 theorem rectangle_log_small {r:ℕ} {d t u l:ℝ}
     (hd:0< d) (hd1:d≤ 1/4) (ht:1/2≤ t) (hu:0≤ u) (hutu:u≤ 2*t)
     (hl:(r:ℝ)*t≤ l) (hlarge:1000≤ d^3* r) :
-    Real.log 2+ (1-d)*l+ (2*⌊d*r/10⌋₊ : ℕ)*u< l:=by
-  have hdr:1000≤ d*r:=qm161 (Nat.cast_nonneg _) hd.le (by linarith) hlarge
-  have hf:(⌊d*r/10⌋₊ : ℝ)≤ d*r/10:=Nat.floor_le (by positivity)
+    𝒜 2+ (1-d)*l+ (2*⌊d*r/10⌋₊ : ℕ)*u< l:=by
+  have hdr:1000≤ d*r:=qm161 (𝒥 _) hd.le (by linarith) hlarge
+  have hf:(⌊d*r/10⌋₊ : ℝ)≤ d*r/10:=𝔑 (by positivity)
   have hm:(2*⌊d*r/10⌋₊ : ℕ)*u≤ (d*r/5)*(2*t):=by
     push_cast
     apply mul_le_mul (by linarith) hutu hu
@@ -1648,15 +1653,15 @@ theorem rectangle_log_small {r:ℕ} {d t u l:ℝ}
   have hdt:500≤ d*r*t:=by
     have hh:=mul_le_mul_of_nonneg_left ht (by positivity:0≤ d*r)
     nlinarith
-  have hlog:Real.log 2≤ 1:=by linarith [Real.log_two_lt_d9]
+  have hlog:𝒜 2≤ 1:=by linarith [𝔕]
   nlinarith
 theorem rectangle_log_excess {r:ℕ} {d t l:ℝ} (hd:0< d) (hd1:d≤ 1/4)
     (ht:1/2≤ t) (hl:(r:ℝ)*t≤ l) (hlarge:1000≤ d^3* r) :
-    d*l/2≤ l- ((1-d)*l+ Real.log 2/2):=by
-  have hdr:1000≤ d*r:=qm161 (Nat.cast_nonneg _) hd.le (by linarith) hlarge
+    d*l/2≤ l- ((1-d)*l+ 𝒜 2/2):=by
+  have hdr:1000≤ d*r:=qm161 (𝒥 _) hd.le (by linarith) hlarge
   have h1:=mul_le_mul_of_nonneg_left hl hd.le
   have h2:=mul_le_mul_of_nonneg_left ht (by positivity:0≤ d*r)
-  have hlog:Real.log 2≤ 1:=by linarith [Real.log_two_lt_d9]
+  have hlog:𝒜 2≤ 1:=by linarith [𝔕]
   nlinarith
 theorem qm209 {r d t l V:ℝ} (hr:0< r) (hd:0≤ d)
     (ht:0< t) (hl:r*t≤ l) (hV:0< V) (hVup:V≤ r*t^2) :
@@ -1671,51 +1676,50 @@ theorem qm209 {r d t l V:ℝ} (hr:0< r) (hd:0≤ d)
     _≤ (d*l/2)^2/ (2*r*t^2):=div_le_div_of_nonneg_right hs hden.le
     _≤ (d*l/2)^2/ (2*V):=div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by nlinarith)
 theorem SplitSieve.log_period (s:SplitSieve) :
-    Real.log (s.period:ℝ)= ∑ p:s.primes,Real.log (p:ℝ):=by
+    𝒜 (s.period:ℝ)= ∑ p:s.primes,𝒜 (p:ℝ):=by
   classical
   unfold SplitSieve.period
   push_cast
-  rw [Real.log_prod (fun p hp=>by
+  rw [𝔝 (fun p hp=>by
     exact_mod_cast (s.prime_mem p hp).ne_zero)]
-  exact (Finset.sum_coe_sort s.primes (fun p=>Real.log (p:ℝ))).symm
+  exact (𝓧 s.primes (fun p=>𝒜 (p:ℝ))).symm
 noncomputable def SplitSieve.logVariance (s:SplitSieve):ℝ :=
-  ∑ p:s.primes,(((‖Real.log (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ)
+  ∑ p:s.primes,(((‖𝒜 (p:ℝ)‖₊ / 2)^2:ℝ≥0):ℝ)
 theorem SplitSieve.logVariance_pos (s:SplitSieve) (hr:0< s.primes.card) :
     0< s.logVariance:=by
   classical
-  obtain ⟨p,hp⟩:=Finset.card_pos.mp hr
-  have hlog:0< Real.log (p:ℝ):=Real.log_pos (by exact_mod_cast (s.prime_mem p hp).one_lt)
-  apply Finset.sum_pos' (fun _ _=>by positivity)
-  refine ⟨⟨p,hp⟩,Finset.mem_univ _,?_⟩
-  simp only [NNReal.coe_pow,NNReal.coe_div,NNReal.coe_ofNat,coe_nnnorm,Real.norm_eq_abs,
+  obtain ⟨p,hp⟩:=𝓈.mp hr
+  have hlog:0< 𝒜 (p:ℝ):=𝓫 (by exact_mod_cast (s.prime_mem p hp).one_lt)
+  apply 𝖈 (fun _ _=>by positivity)
+  refine ⟨⟨p,hp⟩,𝒪 _,?_⟩
+  simp only [𝖋,𝖌,𝕾,coe_nnnorm,𝖊,
     abs_of_pos hlog]
   positivity
 theorem SplitSieve.logVariance_le (s:SplitSieve) {U:ℝ}
     (hU:1≤ U) (hpU : ∀ p∈ s.primes,(p:ℝ)≤ U) :
-    s.logVariance≤ (s.primes.card:ℝ)* (Real.log U/ 2)^2:=by
+    s.logVariance≤ (s.primes.card:ℝ)* (𝒜 U/ 2)^2:=by
   classical
   calc
-    _≤ ∑ _p:s.primes,(Real.log U/ 2)^2:=by
-      apply Finset.sum_le_sum
+    _≤ ∑ _p:s.primes,(𝒜 U/ 2)^2:=by
+      apply 𝒡
       intro p _
       have hp:0< (p:ℝ):=by exact_mod_cast (s.prime_mem p p.property).pos
-      have hlog:0≤ Real.log (p:ℝ):=Real.log_nonneg (by exact_mod_cast (s.prime_mem p p.property).one_le)
-      have hle:=Real.log_le_log hp (hpU p p.property)
-      simp only [NNReal.coe_pow,NNReal.coe_div,NNReal.coe_ofNat,coe_nnnorm,Real.norm_eq_abs,
+      have hlog:0≤ 𝒜 (p:ℝ):=𝒾 (by exact_mod_cast (s.prime_mem p p.property).one_le)
+      have hle:=𝒭 hp (hpU p p.property)
+      simp only [𝖋,𝖌,𝕾,coe_nnnorm,𝖊,
         abs_of_nonneg hlog]
-      exact (sq_le_sq₀ (by positivity) (div_nonneg (Real.log_nonneg hU) (by norm_num))).mpr (by linarith)
+      exact (sq_le_sq₀ (by positivity) (div_nonneg (𝒾 hU) (by norm_num))).mpr (by linarith)
     _= _:=by simp [nsmul_eq_mul]
 theorem SplitSieve.signed_rectangle (s:SplitSieve)
     {T R W d:ℝ} {e:ℂ} (he : ‖e‖ = 1) (hT:5≤ T)
     (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T)
     (hW:1≤ W) (hWR:W≤ R) (hd:0< d) (hd1:d< 1/4)
     (harea:R*W≤ (s.period:ℝ)^(1-d)) (hlarge:1000≤ d^3*s.primes.card) :
-    (signMeasure s.primes).real {σ | s.badSign (qm27 e R W) σ} ≤
-      Real.exp (-(d^3*s.primes.card/5120)):=by
+    (signMeasure s.primes).real {σ | s.badSign (qm27 e R W) σ} ≤ 𝒝 (-(d^3*s.primes.card/5120)):=by
   have hr:0< s.primes.card:=by
     by_contra h
     have hz:s.primes.card= 0:=Nat.eq_zero_of_not_pos h
-    rw [hz,Nat.cast_zero,mul_zero] at hlarge
+    rw [hz,𝓦,mul_zero] at hlarge
     norm_num at hlarge
   have hr' : 0< (s.primes.card:ℝ):=by exact_mod_cast hr
   have hP:0< (s.period:ℝ):=by exact_mod_cast s.period_pos
@@ -1725,51 +1729,51 @@ theorem SplitSieve.signed_rectangle (s:SplitSieve)
   have hWpos:0< W:=by linarith
   have hRpos:0< R:=lt_of_lt_of_le hWpos hWR
   have hRW:0< R*W:=mul_pos hRpos hWpos
-  have hlogT:1/2≤ Real.log T:=by
-    have hlog2T:=Real.log_le_log (by norm_num:(0:ℝ)< 2) (by linarith:2≤ T)
-    linarith [Real.log_two_gt_d9]
-  have hlogU:Real.log (2*T)≤ 2*Real.log T:=by
-    rw [Real.log_mul (by norm_num) hTpos.ne']
-    have hh:=Real.log_le_log (by norm_num:(0:ℝ)< 2) (by linarith:2≤ T)
+  have hlogT:1/2≤ 𝒜 T:=by
+    have hlog2T:=𝒭 (by norm_num:(0:ℝ)< 2) (by linarith:2≤ T)
+    linarith [𝔶]
+  have hlogU:𝒜 (2*T)≤ 2*𝒜 T:=by
+    rw [𝒻 (by norm_num) hTpos.ne']
+    have hh:=𝒭 (by norm_num:(0:ℝ)< 2) (by linarith:2≤ T)
     linarith
-  have hlogP:(s.primes.card:ℝ)*Real.log T≤ Real.log (s.period:ℝ):=by
+  have hlogP:(s.primes.card:ℝ)*𝒜 T≤ 𝒜 (s.period:ℝ):=by
     rw [s.log_period]
     calc
-      _= ∑ _p:s.primes,Real.log T:=by simp [nsmul_eq_mul]
-      _≤ _:=Finset.sum_le_sum (fun p _=>Real.log_le_log hTpos (hpT p p.property).1)
-  have hlogPpos:0< Real.log (s.period:ℝ) :=
-    (mul_pos hr' (by linarith:0< Real.log T)).trans_le hlogP
+      _= ∑ _p:s.primes,𝒜 T:=by simp [nsmul_eq_mul]
+      _≤ _:=𝒡 (fun p _=>𝒭 hTpos (hpT p p.property).1)
+  have hlogPpos:0< 𝒜 (s.period:ℝ) :=
+    (mul_pos hr' (by linarith:0< 𝒜 T)).trans_le hlogP
   have hRarea:R≤ R*W:=by nlinarith
-  have hlogR:Real.log R≤ (1-d)*Real.log (s.period:ℝ):=by
-    have hh:=Real.log_le_log hRpos (hRarea.trans harea)
-    simpa only [Real.log_rpow hP] using hh
-  have hlogB:Real.log (2*R*W)≤ Real.log 2+ (1-d)*Real.log (s.period:ℝ):=by
-    have hh:=Real.log_le_log hRW harea
-    rw [Real.log_rpow hP] at hh
+  have hlogR:𝒜 R≤ (1-d)*𝒜 (s.period:ℝ):=by
+    have hh:=𝒭 hRpos (hRarea.trans harea)
+    simpa only [𝕚 hP] using hh
+  have hlogB:𝒜 (2*R*W)≤ 𝒜 2+ (1-d)*𝒜 (s.period:ℝ):=by
+    have hh:=𝒭 hRW harea
+    rw [𝕚 hP] at hh
     have heq:2*R*W= 2*(R*W):=by ring
-    rw [heq,Real.log_mul (by norm_num) hRW.ne']
+    rw [heq,𝒻 (by norm_num) hRW.ne']
     linarith
-  have hlogN:Real.log (2*R^2)/2≤ (1-d)*Real.log (s.period:ℝ)+ Real.log 2/2:=by
-    rw [Real.log_mul (by norm_num) (pow_pos hRpos 2).ne',Real.log_pow]
-    norm_num only [Nat.cast_ofNat]
+  have hlogN:𝒜 (2*R^2)/2≤ (1-d)*𝒜 (s.period:ℝ)+ 𝒜 2/2:=by
+    rw [𝒻 (by norm_num) (pow_pos hRpos 2).ne',𝒺]
+    norm_num only [𝓒]
     linarith
   let h:ℕ := ⌊d*s.primes.card/10⌋₊
   have hsmall:(2*R*W)* (2*T)^(2*h)< (s.period:ℝ):=by
     apply (Real.log_lt_log_iff (mul_pos (by positivity) (pow_pos hUpos _)) hP).mp
-    rw [Real.log_mul (by positivity:2*R*W≠ 0) (pow_pos hUpos _).ne',Real.log_pow]
-    have hh:=rectangle_log_small hd hd1.le hlogT (Real.log_nonneg hU) hlogU hlogP hlarge
+    rw [𝒻 (by positivity:2*R*W≠ 0) (pow_pos hUpos _).ne',𝒺]
+    have hh:=rectangle_log_small hd hd1.le hlogT (𝒾 hU) hlogU hlogP hlarge
     exact (add_le_add_left hlogB _).trans_lt hh
   have hV:=s.logVariance_pos hr
-  have hVup:s.logVariance≤ (s.primes.card:ℝ)*(Real.log T)^2:=by
+  have hVup:s.logVariance≤ (s.primes.card:ℝ)*(𝒜 T)^2:=by
     apply (s.logVariance_le hU (fun p hp=>(hpT p hp).2)).trans
     apply mul_le_mul_of_nonneg_left ?_ hr'.le
-    apply (sq_le_sq₀ (div_nonneg (Real.log_nonneg hU) (by norm_num)) (by linarith:0≤ Real.log T)).mpr
+    apply (sq_le_sq₀ (div_nonneg (𝒾 hU) (by norm_num)) (by linarith:0≤ 𝒜 T)).mpr
     linarith
   apply s.signed_region_exp_bound (qm27 e R W) hr hU
     (fun p hp=>(hpT p hp).2) (by positivity) (fun _ hw _ hw' =>
       qm227 he hRpos.le hWpos.le hw hw') hsmall
     (fun _ hz=>rectangle_norm_bound he hWpos.le hWR hz)
-    (ε:=d*Real.log (s.period:ℝ)/2) (a:=d^2*s.primes.card/64) (h:=h)
+    (ε:=d*𝒜 (s.period:ℝ)/2) (a:=d^2*s.primes.card/64) (h:=h)
   · positivity
   · rw [← s.log_period]
     have hh:=rectangle_log_excess hd hd1.le hlogT hlogP hlarge
@@ -1795,43 +1799,40 @@ open scoped NNReal
 open scoped BigOperators
 open scoped Classical
 noncomputable def entropySum {α:Type uAlpha} [Fintype α] (p:α→ ℝ):ℝ :=
-  ∑ a,Real.negMulLog (p a)
+  ∑ a,𝒶 (p a)
 theorem gibbs_point {p q:ℝ} (hp:0≤ p) (hq:0≤ q) (habs:q= 0→ p= 0) :
-    p- q≤ p* (Real.log p- Real.log q):=by
+    p- q≤ p* (𝒜 p- 𝒜 q):=by
   by_cases hp0:p= 0
   · simp [hp0,hq]
   have hpp:0< p:=lt_of_le_of_ne hp (Ne.symm hp0)
   have hqp:0< q:=lt_of_le_of_ne hq (Ne.symm (fun h=>hp0 (habs h)))
   have h:=mul_le_mul_of_nonneg_left
     (Real.self_sub_one_le_mul_log (div_nonneg hp hq)) hq
-  rw [Real.log_div hp0 hqp.ne'] at h
+  rw [𝓲 hp0 hqp.ne'] at h
   have h1:q*(p/q-1)= p-q:=by field_simp
-  have h2:q*(p/q*(Real.log p-Real.log q))= p*(Real.log p-Real.log q):=by field_simp
+  have h2:q*(p/q*(𝒜 p-𝒜 q))= p*(𝒜 p-𝒜 q):=by field_simp
   rwa [h1,h2] at h
 theorem gibbs_sum {α:Type uAlpha} [Fintype α] (p q:α→ ℝ)
     (hp : ∀ a,0≤ p a) (hq : ∀ a,0≤ q a)
     (habs : ∀ a,q a= 0→ p a= 0) (hsum : ∑ a,p a= ∑ a,q a) :
-    0≤ ∑ a,p a* (Real.log (p a)- Real.log (q a)):=by
-  have h:=Finset.sum_le_sum (s:=Finset.univ) (fun a _=>gibbs_point (hp a) (hq a) (habs a))
-  simpa [Finset.sum_sub_distrib,hsum] using h
+    0≤ ∑ a,p a* (𝒜 (p a)- 𝒜 (q a)):=by
+  have h:=𝒡 (s:=𝒢) (fun a _=>gibbs_point (hp a) (hq a) (habs a))
+  simpa [𝓁,hsum] using h
 theorem entropySum_subadd {α:Type uAlpha} {β:Type uBeta} [Fintype α] [Fintype β]
     (p:α→ β→ ℝ) (hp : ∀ a b,0≤ p a b) :
-    (∑ a,∑ b,Real.negMulLog (p a b))+ Real.negMulLog (∑ a,∑ b,p a b) ≤
-      (∑ a,Real.negMulLog (∑ b,p a b))+ ∑ b,Real.negMulLog (∑ a,p a b):=by
+    (∑ a,∑ b,𝒶 (p a b))+ 𝒶 (∑ a,∑ b,p a b) ≤
+      (∑ a,𝒶 (∑ b,p a b))+ ∑ b,𝒶 (∑ a,p a b):=by
   classical
   let r:=fun a => ∑ b,p a b
   let c:=fun b => ∑ a,p a b
   let m := ∑ a,r a
-  have hr : ∀ a,0≤ r a:=fun a=>Finset.sum_nonneg (fun b _=>hp a b)
-  have hc : ∀ b,0≤ c b:=fun b=>Finset.sum_nonneg (fun a _=>hp a b)
-  have hm:0≤ m:=Finset.sum_nonneg (fun a _=>hr a)
-  have hpr : ∀ a b,p a b≤ r a:=fun a b =>
-    Finset.single_le_sum (fun b' _=>hp a b') (Finset.mem_univ b)
-  have hpc : ∀ a b,p a b≤ c b:=fun a b =>
-    Finset.single_le_sum (fun a' _=>hp a' b) (Finset.mem_univ a)
-  have hrm : ∀ a,r a≤ m:=fun a =>
-    Finset.single_le_sum (fun a' _=>hr a') (Finset.mem_univ a)
-  have hcm : ∑ b,c b= m:=Finset.sum_comm
+  have hr : ∀ a,0≤ r a:=fun a=>𝓋 (fun b _=>hp a b)
+  have hc : ∀ b,0≤ c b:=fun b=>𝓋 (fun a _=>hp a b)
+  have hm:0≤ m:=𝓋 (fun a _=>hr a)
+  have hpr : ∀ a b,p a b≤ r a:=fun a b => 𝓅 (fun b' _=>hp a b') (𝒪 b)
+  have hpc : ∀ a b,p a b≤ c b:=fun a b => 𝓅 (fun a' _=>hp a' b) (𝒪 a)
+  have hrm : ∀ a,r a≤ m:=fun a => 𝓅 (fun a' _=>hr a') (𝒪 a)
+  have hcm : ∑ b,c b= m:=𝒱
   by_cases hm0:m= 0
   · have hz : ∀ a b,p a b= 0:=fun a b=>le_antisymm (by simpa [hm0] using (hpr a b).trans (hrm a)) (hp a b)
     simp [hz]
@@ -1846,19 +1847,19 @@ theorem entropySum_subadd {α:Type uAlpha} {β:Type uBeta} [Fintype α] [Fintype
     have hcp:0< c ab.2:=hpp.trans_le (hpc _ _)
     exact (div_pos (mul_pos hrp hcp) hmp).ne' hh
   have hqsum : ∑ ab,q ab= m:=by
-    rw [Fintype.sum_prod_type]
+    rw [𝒨]
     change (∑ a,∑ b,r a*c b/m)= m
     have hi : ∀ a,(∑ b,r a*c b/m)= r a:=by
       intro a
       calc
-        _= (r a*(∑ b,c b))/m:=by rw [Finset.mul_sum,Finset.sum_div]
+        _= (r a*(∑ b,c b))/m:=by rw [𝒰,𝓮]
         _= r a:=by rw [hcm,mul_div_cancel_right₀ _ hm0]
     simp_rw [hi]
     rfl
   have hg:=gibbs_sum (fun ab:α× β=>p ab.1 ab.2) q (fun _=>hp _ _) hq habs
-    (by rw [hqsum,Fintype.sum_prod_type])
-  have ht : ∀ a b,p a b* (Real.log (p a b)- Real.log (q (a,b))) =
-      p a b*Real.log (p a b)- p a b*Real.log (r a)- p a b*Real.log (c b)+ p a b*Real.log m:=by
+    (by rw [hqsum,𝒨])
+  have ht : ∀ a b,p a b* (𝒜 (p a b)- 𝒜 (q (a,b))) =
+      p a b*𝒜 (p a b)- p a b*𝒜 (r a)- p a b*𝒜 (c b)+ p a b*𝒜 m:=by
     intro a b
     by_cases hz:p a b= 0
     · simp [hz]
@@ -1866,38 +1867,38 @@ theorem entropySum_subadd {α:Type uAlpha} {β:Type uBeta} [Fintype α] [Fintype
     have hrp:0< r a:=hpp.trans_le (hpr _ _)
     have hcp:0< c b:=hpp.trans_le (hpc _ _)
     dsimp [q]
-    rw [Real.log_div (mul_pos hrp hcp).ne' hm0,Real.log_mul hrp.ne' hcp.ne']
+    rw [𝓲 (mul_pos hrp hcp).ne' hm0,𝒻 hrp.ne' hcp.ne']
     ring
-  have hrow:(∑ a,∑ b,p a b* Real.log (r a))= ∑ a,r a*Real.log (r a):=by
-    simp_rw [← Finset.sum_mul]
+  have hrow:(∑ a,∑ b,p a b* 𝒜 (r a))= ∑ a,r a*𝒜 (r a):=by
+    simp_rw [← 𝒹]
     rfl
-  have hcol:(∑ a,∑ b,p a b* Real.log (c b))= ∑ b,c b*Real.log (c b):=by
-    rw [Finset.sum_comm]
-    simp_rw [← Finset.sum_mul]
+  have hcol:(∑ a,∑ b,p a b* 𝒜 (c b))= ∑ b,c b*𝒜 (c b):=by
+    rw [𝒱]
+    simp_rw [← 𝒹]
     rfl
-  have htot:(∑ a,∑ b,p a b* Real.log m)= m*Real.log m:=by
-    simp_rw [← Finset.sum_mul]
+  have htot:(∑ a,∑ b,p a b* 𝒜 m)= m*𝒜 m:=by
+    simp_rw [← 𝒹]
     rfl
-  rw [Fintype.sum_prod_type] at hg
-  simp_rw [ht,Finset.sum_add_distrib,Finset.sum_sub_distrib] at hg
+  rw [𝒨] at hg
+  simp_rw [ht,𝒸,𝓁] at hg
   rw [hrow,hcol,htot] at hg
-  change (∑ a,∑ b,Real.negMulLog (p a b))+ Real.negMulLog m ≤
-    (∑ a,Real.negMulLog (r a))+ ∑ b,Real.negMulLog (c b)
-  simp only [Real.negMulLog,neg_mul,Finset.sum_neg_distrib]
+  change (∑ a,∑ b,𝒶 (p a b))+ 𝒶 m ≤
+    (∑ a,𝒶 (r a))+ ∑ b,𝒶 (c b)
+  simp only [𝒶,neg_mul,𝓪]
   linarith
 theorem negMulLog_sum_le {α:Type uAlpha} [Fintype α] (p:α→ ℝ) (hp : ∀ a,0≤ p a) :
-    Real.negMulLog (∑ a,p a)≤ ∑ a,Real.negMulLog (p a):=by
-  have ht : ∀ a,-p a* Real.log (∑ b,p b)≤ Real.negMulLog (p a):=by
+    𝒶 (∑ a,p a)≤ ∑ a,𝒶 (p a):=by
+  have ht : ∀ a,-p a* 𝒜 (∑ b,p b)≤ 𝒶 (p a):=by
     intro a
     by_cases hz:p a= 0
     · simp [hz]
     have hpos:=lt_of_le_of_ne (hp a) (Ne.symm hz)
-    have hle:p a≤ ∑ b,p b:=Finset.single_le_sum (fun b _=>hp b) (Finset.mem_univ a)
-    have hh:=mul_le_mul_of_nonneg_left (Real.log_le_log hpos hle) (hp a)
-    unfold Real.negMulLog
+    have hle:p a≤ ∑ b,p b:=𝓅 (fun b _=>hp b) (𝒪 a)
+    have hh:=mul_le_mul_of_nonneg_left (𝒭 hpos hle) (hp a)
+    unfold 𝒶
     linarith
-  have hh:=Finset.sum_le_sum (s:=Finset.univ) (fun a _=>ht a)
-  simpa only [← Finset.sum_mul,Finset.sum_neg_distrib,Real.negMulLog] using hh
+  have hh:=𝒡 (s:=𝒢) (fun a _=>ht a)
+  simpa only [← 𝒹,𝓪,𝒶] using hh
 structure FinLaw (α:Type uAlpha) [Fintype α] where
   mass:α→ ℝ
   nonneg : ∀ a,0≤ mass a
@@ -1909,26 +1910,25 @@ theorem ext {p q:FinLaw α} (h : ∀ a,p a= q a):p= q:=by
   cases p; cases q; congr; exact funext h
 theorem le_one (p:FinLaw α) (a:α):p a≤ 1:=by
   rw [← p.sum_one]
-  exact Finset.single_le_sum (fun x _=>p.nonneg x) (Finset.mem_univ a)
+  exact 𝓅 (fun x _=>p.nonneg x) (𝒪 a)
 theorem nonempty (p:FinLaw α):Nonempty α:=by
   by_contra h
   have:IsEmpty α:=not_nonempty_iff.mp h
   simpa using p.sum_one
 noncomputable def entropy (p:FinLaw α):ℝ:=entropySum p
-theorem entropy_nonneg (p:FinLaw α):0≤ p.entropy :=
-  Finset.sum_nonneg (fun a _=>Real.negMulLog_nonneg (p.nonneg a) (p.le_one a))
-theorem qm118 (p:FinLaw α):p.entropy≤ Real.log (Fintype.card α):=by
+theorem entropy_nonneg (p:FinLaw α):0≤ p.entropy := 𝓋 (fun a _=>Real.negMulLog_nonneg (p.nonneg a) (p.le_one a))
+theorem qm118 (p:FinLaw α):p.entropy≤ 𝒜 (𝒞 α):=by
   have:=p.nonempty
-  have hn:0< (Fintype.card α:ℝ):=by exact_mod_cast Fintype.card_pos
-  have h:=gibbs_sum (fun a=>p a) (fun _=>(Fintype.card α:ℝ)⁻¹) p.nonneg
+  have hn:0< (𝒞 α:ℝ):=by exact_mod_cast 𝓜
+  have h:=gibbs_sum (fun a=>p a) (fun _=>(𝒞 α:ℝ)⁻¹) p.nonneg
     (fun _=>by positivity) (fun _ h=>False.elim ((inv_pos.mpr hn).ne' h)) (by simp [p.sum_one,hn.ne'])
-  have heq:(∑ a,p a* (Real.log (p a)- Real.log (Fintype.card α:ℝ)⁻¹)) =
-      -p.entropy+ Real.log (Fintype.card α):=by
-    simp only [Real.log_inv,sub_neg_eq_add,mul_add,Finset.sum_add_distrib,
-      ← Finset.sum_mul,p.sum_one,one_mul,entropy,entropySum,Real.negMulLog]
-    rw [← Finset.sum_neg_distrib]
+  have heq:(∑ a,p a* (𝒜 (p a)- 𝒜 (𝒞 α:ℝ)⁻¹)) =
+      -p.entropy+ 𝒜 (𝒞 α):=by
+    simp only [𝓱,sub_neg_eq_add,mul_add,𝒸,
+      ← 𝒹,p.sum_one,one_mul,entropy,entropySum,𝒶]
+    rw [← 𝓪]
     congr 1
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro a _
     ring
   rw [heq] at h
@@ -1937,8 +1937,8 @@ noncomputable def map (p:FinLaw α) (f:α→ β):FinLaw β:=by
   classical
   exact {
     mass:=fun b => ∑ a,if f a= b then p a else 0
-    nonneg:=fun b=>Finset.sum_nonneg (fun a _=>by split_ifs; exact p.nonneg a; exact le_rfl)
-    sum_one:=by rw [Finset.sum_comm]; simpa using p.sum_one }
+    nonneg:=fun b=>𝓋 (fun a _=>by split_ifs; exact p.nonneg a; exact le_rfl)
+    sum_one:=by rw [𝒱]; simpa using p.sum_one }
 @[simp] theorem map_mass (p:FinLaw α) (f:α→ β) (b:β) :
     p.map f b= ∑ a,if f a= b then p a else 0:=by
   classical
@@ -1956,38 +1956,38 @@ noncomputable def map (p:FinLaw α) (f:α→ β):FinLaw β:=by
       ∑ a,if f a= b∧ g b= c then p a else 0:=by
     by_cases h:g b= c <;> simp [h]
   simp_rw [he]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [𝒱]
+  apply 𝒠 rfl
   intro a _
   simp [ite_and]
 noncomputable def H (p:FinLaw Ω) (X:Ω→ α):ℝ:=(p.map X).entropy
 noncomputable def condH (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β):ℝ :=
   p.H (fun ω=>(X ω,Y ω))- p.H Y
 theorem H_eq_sum (p:FinLaw Ω) (X:Ω→ α) :
-    p.H X= -∑ ω,p ω* Real.log (p.map X (X ω)):=by
+    p.H X= -∑ ω,p ω* 𝒜 (p.map X (X ω)):=by
   classical
   unfold H entropy entropySum
-  simp only [Real.negMulLog,neg_mul,Finset.sum_neg_distrib]
+  simp only [𝒶,neg_mul,𝓪]
   congr 1
   calc
-    _= ∑ a,∑ ω,(if X ω= a then p ω else 0)* Real.log (p.map X a):=by
-      apply Finset.sum_congr rfl
+    _= ∑ a,∑ ω,(if X ω= a then p ω else 0)* 𝒜 (p.map X a):=by
+      apply 𝒠 rfl
       intro a _
-      rw [map_mass,Finset.sum_mul]
+      rw [map_mass,𝒹]
     _= _:=by
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
+      rw [𝒱]
+      apply 𝒠 rfl
       intro ω _
       simp [ite_mul]
 theorem H_eq_of_fibers (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β)
     (hf : ∀ ω ω',X ω= X ω' ↔ Y ω= Y ω'):p.H X= p.H Y:=by
   rw [H_eq_sum,H_eq_sum]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒠 rfl
   intro ω _
   have hh:p.map X (X ω)= p.map Y (Y ω):=by
     simp only [map_mass]
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro ω' _
     rw [hf]
   rw [hh]
@@ -1999,30 +1999,30 @@ theorem H_pair_comm (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) :
     (p.map X).H f= p.H (f ∘ X):=by simp [H]
 @[simp] theorem map_fst_mass (p:FinLaw (α× β)) (a:α) :
     p.map Prod.fst a= ∑ b,p (a,b):=by
-  rw [map_mass,Fintype.sum_prod_type,Finset.sum_comm]
+  rw [map_mass,𝒨,𝒱]
   simp
 @[simp] theorem map_snd_mass (p:FinLaw (α× β)) (b:β) :
     p.map Prod.snd b= ∑ a,p (a,b):=by
-  simp [map_mass,Fintype.sum_prod_type]
+  simp [map_mass,𝒨]
 theorem entropy_ge_snd (p:FinLaw (α× β)):(p.map Prod.snd).entropy≤ p.entropy:=by
-  have h:=Finset.sum_le_sum (s:=Finset.univ)
+  have h:=𝒡 (s:=𝒢)
     (fun b _=>negMulLog_sum_le (fun a=>p (a,b)) (fun _=>p.nonneg _))
-  rw [Finset.sum_comm] at h
-  simpa only [entropy,entropySum,map_snd_mass,Fintype.sum_prod_type] using h
+  rw [𝒱] at h
+  simpa only [entropy,entropySum,map_snd_mass,𝒨] using h
 theorem entropy_subadd (p:FinLaw (α× β)) :
     p.entropy≤ (p.map Prod.fst).entropy+ (p.map Prod.snd).entropy:=by
   have h:=entropySum_subadd (fun a b=>p (a,b)) (fun _ _=>p.nonneg _)
-  have hs:(∑ a,∑ b,p (a,b))= 1:=by simpa only [Fintype.sum_prod_type] using p.sum_one
+  have hs:(∑ a,∑ b,p (a,b))= 1:=by simpa only [𝒨] using p.sum_one
   rw [hs,Real.negMulLog_one,add_zero] at h
-  simpa only [entropy,entropySum,map_fst_mass,map_snd_mass,Fintype.sum_prod_type] using h
+  simpa only [entropy,entropySum,map_fst_mass,map_snd_mass,𝒨] using h
 theorem H_pair_ge_snd (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) :
     p.H Y≤ p.H (fun ω=>(X ω,Y ω)):=by
   have h:=(p.map (fun ω=>(X ω,Y ω))).entropy_ge_snd
-  simpa only [map_comp,Function.comp_def,H] using h
+  simpa only [map_comp,𝓎,H] using h
 theorem H_pair_subadd (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) :
     p.H (fun ω=>(X ω,Y ω))≤ p.H X+ p.H Y:=by
   have h:=(p.map (fun ω=>(X ω,Y ω))).entropy_subadd
-  simpa only [map_comp,Function.comp_def,H] using h
+  simpa only [map_comp,𝓎,H] using h
 theorem H_le_condH_add (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) :
     p.H X≤ p.condH X Y+ p.H Y:=by
   have h:=p.H_pair_ge_snd Y X
@@ -2031,54 +2031,54 @@ theorem H_le_condH_add (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) :
 theorem entropy_strong_subadd (p:FinLaw (α× (β× γ))) :
     p.entropy+ (p.map (fun x=>x.2.1)).entropy ≤
       (p.map (fun x=>(x.1,x.2.1))).entropy+ (p.map Prod.snd).entropy:=by
-  have h:=Finset.sum_le_sum (s:=Finset.univ) (fun b _ =>
+  have h:=𝒡 (s:=𝒢) (fun b _ =>
     entropySum_subadd (fun a c=>p (a,(b,c))) (fun _ _=>p.nonneg _))
   have hmid (b:β):p.map (fun x=>x.2.1) b= ∑ a,∑ c,p (a,(b,c)):=by
-    simp only [map_mass,Fintype.sum_prod_type]
-    apply Finset.sum_congr rfl
+    simp only [map_mass,𝒨]
+    apply 𝒠 rfl
     intro a _
-    rw [Finset.sum_comm]
+    rw [𝒱]
     simp
   have hleft (a:α) (b:β):p.map (fun x=>(x.1,x.2.1)) (a,b)= ∑ c,p (a,(b,c)):=by
-    simp [map_mass,Fintype.sum_prod_type,Prod.mk.injEq,ite_and]
-    rw [Finset.sum_comm]
+    simp [map_mass,𝒨,Prod.mk.injEq,ite_and]
+    rw [𝒱]
     simp
-  have hfull:(∑ b,∑ a,∑ c,Real.negMulLog (p (a,(b,c))))= p.entropy:=by
-    rw [Finset.sum_comm]
-    simp only [entropy,entropySum,Fintype.sum_prod_type]
-  have hxy:(∑ b,∑ a,Real.negMulLog (∑ c,p (a,(b,c)))) =
+  have hfull:(∑ b,∑ a,∑ c,𝒶 (p (a,(b,c))))= p.entropy:=by
+    rw [𝒱]
+    simp only [entropy,entropySum,𝒨]
+  have hxy:(∑ b,∑ a,𝒶 (∑ c,p (a,(b,c)))) =
       (p.map (fun x=>(x.1,x.2.1))).entropy:=by
-    rw [Finset.sum_comm]
-    simp only [entropy,entropySum,Fintype.sum_prod_type,hleft]
-  simp only [Finset.sum_add_distrib] at h
+    rw [𝒱]
+    simp only [entropy,entropySum,𝒨,hleft]
+  simp only [𝒸] at h
   rw [hfull,hxy] at h
-  simpa only [entropy,entropySum,Fintype.sum_prod_type,hmid,map_snd_mass] using h
+  simpa only [entropy,entropySum,𝒨,hmid,map_snd_mass] using h
 theorem H_strong_subadd (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) (Z:Ω→ γ) :
     p.H (fun ω=>(X ω,(Y ω,Z ω)))+ p.H Y ≤
       p.H (fun ω=>(X ω,Y ω))+ p.H (fun ω=>(Y ω,Z ω)):=by
   have h:=(p.map (fun ω=>(X ω,(Y ω,Z ω)))).entropy_strong_subadd
-  simpa only [map_comp,Function.comp_def,H] using h
+  simpa only [map_comp,𝓎,H] using h
 theorem entropySum_scale (p:α→ ℝ) (c:ℝ) :
-    entropySum (fun a=>c*p a)= c*entropySum p+ (∑ a,p a)*Real.negMulLog c:=by
-  simp only [entropySum,Real.negMulLog_mul,Finset.sum_add_distrib,
-    ← Finset.mul_sum,← Finset.sum_mul]
+    entropySum (fun a=>c*p a)= c*entropySum p+ (∑ a,p a)*𝒶 c:=by
+  simp only [entropySum,𝕼,𝒸,
+    ← 𝒰,← 𝒹]
   ring
 theorem qm216 (p:α→ ℝ) (hp : ∀ a,0≤ p a) :
-    entropySum p≤ (∑ a,p a)*Real.log (Fintype.card α)+ Real.negMulLog (∑ a,p a):=by
+    entropySum p≤ (∑ a,p a)*𝒜 (𝒞 α)+ 𝒶 (∑ a,p a):=by
   let m := ∑ a,p a
-  have hm:0≤ m:=Finset.sum_nonneg (fun a _=>hp a)
+  have hm:0≤ m:=𝓋 (fun a _=>hp a)
   by_cases hm0:m= 0
   · have hz : ∀ a,p a= 0:=by
       intro a
-      have hle:p a≤ m:=Finset.single_le_sum (fun b _=>hp b) (Finset.mem_univ a)
+      have hle:p a≤ m:=𝓅 (fun b _=>hp b) (𝒪 a)
       exact le_antisymm (by simpa [hm0] using hle) (hp a)
     simp [entropySum,hz]
   let q:FinLaw α:={
     mass:=fun a=>p a/m
     nonneg:=fun a=>div_nonneg (hp a) hm
-    sum_one:=by rw [← Finset.sum_div]; exact div_self hm0 }
+    sum_one:=by rw [← 𝓮]; exact div_self hm0 }
   have h:=mul_le_mul_of_nonneg_left q.qm118 hm
-  have he:entropySum p= m*q.entropy+ Real.negMulLog m:=by
+  have he:entropySum p= m*q.entropy+ 𝒶 m:=by
     have hs:(fun a=>m*q a)= p:=by ext a; dsimp [q]; field_simp
     rw [← hs,entropySum_scale,q.sum_one,one_mul]
     rfl
@@ -2086,27 +2086,27 @@ theorem qm216 (p:α→ ℝ) (hp : ∀ a,0≤ p a) :
   exact add_le_add_left h _
 theorem qm168 (p:α→ ℝ) (hp : ∀ a,0≤ p a)
     (S:Finset α) (hs : ∀ a,a∉ S→ p a= 0) :
-    entropySum p≤ (∑ a,p a)*Real.log S.card+ Real.negMulLog (∑ a,p a):=by
+    entropySum p≤ (∑ a,p a)*𝒜 S.card+ 𝒶 (∑ a,p a):=by
   classical
   have he:entropySum p= entropySum (fun a:S=>p a):=by
     unfold entropySum
-    rw [← Finset.sum_subtype S (fun _=>Iff.rfl) (fun a=>Real.negMulLog (p a))]
-    exact (Finset.sum_subset (Finset.subset_univ S) (fun a _ ha=>by rw [hs a ha,Real.negMulLog_zero])).symm
+    rw [← 𝔏 S (fun _=>Iff.rfl) (fun a=>𝒶 (p a))]
+    exact (𝕸 (𝓸 S) (fun a _ ha=>by rw [hs a ha,𝕳])).symm
   have hm:(∑ a,p a)= ∑ a:S,p a:=by
-    rw [← Finset.sum_subtype S (fun _=>Iff.rfl) p]
-    exact (Finset.sum_subset (Finset.subset_univ S) (fun a _ ha=>hs a ha)).symm
+    rw [← 𝔏 S (fun _=>Iff.rfl) p]
+    exact (𝕸 (𝓸 S) (fun a _ ha=>hs a ha)).symm
   rw [he,hm]
   simpa using qm216 (fun a:S=>p a) (fun a=>hp a)
 theorem condH_le_support (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β)
     (wL:β→ Finset α) (hs : ∀ ω,p ω≠ 0→ X ω∈ wL (Y ω)) :
-    p.condH X Y≤ ∑ b,p.map Y b* Real.log (wL b).card:=by
+    p.condH X Y≤ ∑ b,p.map Y b* 𝒜 (wL b).card:=by
   classical
   let q:=p.map (fun ω=>(X ω,Y ω))
   have hzero : ∀ b a,a∉ wL b→ q (a,b)= 0:=by
     intro b a ha
     change p.map (fun ω=>(X ω,Y ω)) (a,b)= 0
     rw [map_mass]
-    apply Finset.sum_eq_zero
+    apply 𝔐
     intro ω _
     split_ifs with he
     · have he' := Prod.mk.inj he
@@ -2115,39 +2115,38 @@ theorem condH_le_support (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β)
       rw [he'.1,he'.2] at hmem
       exact ha hmem
     · rfl
-  have h:=Finset.sum_le_sum (s:=Finset.univ) (fun b _ =>
+  have h:=𝒡 (s:=𝒢) (fun b _ =>
     qm168 (fun a=>q (a,b)) (fun a=>q.nonneg _) (wL b) (hzero b))
   have hm (b:β):(∑ a,q (a,b))= p.map Y b:=by
     rw [← map_snd_mass,map_comp]
     rfl
   simp_rw [hm] at h
-  rw [Finset.sum_add_distrib] at h
+  rw [𝒸] at h
   have hfull:(∑ b,entropySum (fun a=>q (a,b)))= p.H (fun ω=>(X ω,Y ω)):=by
     unfold entropySum
-    rw [Finset.sum_comm]
-    simp only [H,entropy,entropySum,Fintype.sum_prod_type,q]
+    rw [𝒱]
+    simp only [H,entropy,entropySum,𝒨,q]
   rw [hfull] at h
   change p.condH X Y≤ _
   unfold condH
-  have hh:(∑ b,Real.negMulLog (p.map Y b))= p.H Y:=rfl
+  have hh:(∑ b,𝒶 (p.map Y b))= p.H Y:=rfl
   rw [hh] at h
   linarith
 noncomputable def mix (p:FinLaw Ω) (q:Ω→ FinLaw α):FinLaw α:={
   mass:=fun a => ∑ ω,p ω* q ω a
-  nonneg:=fun a=>Finset.sum_nonneg (fun ω _=>mul_nonneg (p.nonneg ω) ((q ω).nonneg a))
-  sum_one:=by rw [Finset.sum_comm]; simp_rw [← Finset.mul_sum,sum_one,mul_one]; exact p.sum_one }
+  nonneg:=fun a=>𝓋 (fun ω _=>mul_nonneg (p.nonneg ω) ((q ω).nonneg a))
+  sum_one:=by rw [𝒱]; simp_rw [← 𝒰,sum_one,mul_one]; exact p.sum_one }
 @[simp] theorem mix_mass (p:FinLaw Ω) (q:Ω→ FinLaw α) (a:α) :
     p.mix q a= ∑ ω,p ω* q ω a:=rfl
 @[simp] theorem H_const (p:FinLaw Ω) (a:α):p.H (fun _=>a)= 0:=by
   rw [H_eq_sum]
   simp [p.sum_one]
 theorem H_bool (p:FinLaw Ω) (E:Ω→ Bool) :
-    p.H E= Real.binEntropy (p.map E true):=by
+    p.H E= 𝒲 (p.map E true):=by
   have hs:=(p.map E).sum_one
-  simp only [Fintype.sum_bool] at hs
+  simp only [𝓗] at hs
   have hf:p.map E false= 1- p.map E true:=by linarith
-  simp only [H,entropy,entropySum,Fintype.sum_bool,hf,
-    Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+  simp only [H,entropy,entropySum,𝓗,hf, 𝓣]
 theorem condH_le_reveal (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) (Z:Ω→ γ) :
     p.condH X Y≤ p.H Z+ p.condH X (fun ω=>(Y ω,Z ω)):=by
   have h1:=p.H_pair_ge_snd Z (fun ω=>(X ω,Y ω))
@@ -2161,18 +2160,18 @@ theorem condH_le_reveal (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) (Z:Ω→ γ) :
   linarith
 omit [Fintype α] in
 theorem log_card_le_real (S:Finset α) {b:ℝ} (hb:1≤ b) (hs:(S.card:ℝ)≤ b) :
-    Real.log S.card≤ Real.log b:=by
+    𝒜 S.card≤ 𝒜 b:=by
   by_cases hz:S.card= 0
-  · simpa [hz] using Real.log_nonneg hb
-  · exact Real.log_le_log (by exact_mod_cast Nat.pos_of_ne_zero hz) hs
+  · simpa [hz] using 𝒾 hb
+  · exact 𝒭 (by exact_mod_cast 𝔙 hz) hs
 theorem short_list (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β)
     (wL:β→ Finset α) (E:Ω→ Bool) {b:ℝ} (hb:1≤ b)
     (hs : ∀ ω,p ω≠ 0→ E ω= true→ X ω∈ wL (Y ω)∧ ((wL (Y ω)).card:ℝ)≤ b) :
-    p.condH X Y≤ Real.binEntropy (p.map E true) +
-      p.map E true* Real.log b+ (1-p.map E true)*Real.log (Fintype.card α):=by
+    p.condH X Y≤ 𝒲 (p.map E true) +
+      p.map E true* 𝒜 b+ (1-p.map E true)*𝒜 (𝒞 α):=by
   classical
   let wL' : β× Bool→ Finset α:=fun ye =>
-    if ye.2= true then if ((wL ye.1).card:ℝ)≤ b then wL ye.1 else ∅ else Finset.univ
+    if ye.2= true then if ((wL ye.1).card:ℝ)≤ b then wL ye.1 else ∅ else 𝒢
   have hs' : ∀ ω,p ω≠ 0→ X ω∈ wL' (Y ω,E ω):=by
     intro ω hn
     by_cases he:E ω= true
@@ -2181,25 +2180,25 @@ theorem short_list (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β)
     · simp [wL',he]
   have hc:=p.condH_le_support X (fun ω=>(Y ω,E ω)) wL' hs'
   have hcard (y:β) (e:Bool) :
-      Real.log (wL' (y,e)).card≤ if e= true then Real.log b else Real.log (Fintype.card α):=by
+      𝒜 (wL' (y,e)).card≤ if e= true then 𝒜 b else 𝒜 (𝒞 α):=by
     cases e
     · simp [wL']
     · simp only [wL',ite_true]
       split_ifs with hh
       · exact log_card_le_real _ hb hh
-      · simpa using Real.log_nonneg hb
-  have hh:=Finset.sum_le_sum (s:=Finset.univ) (fun ye _ =>
+      · simpa using 𝒾 hb
+  have hh:=𝒡 (s:=𝒢) (fun ye _ =>
     mul_le_mul_of_nonneg_left (hcard ye.1 ye.2) ((p.map (fun ω=>(Y ω,E ω))).nonneg ye))
   have hm (e:Bool):(∑ y,p.map (fun ω=>(Y ω,E ω)) (y,e))= p.map E e:=by
     rw [← map_snd_mass,map_comp]
     rfl
   have hsum:(∑ ye:β× Bool,p.map (fun ω=>(Y ω,E ω)) ye *
-      (if ye.2= true then Real.log b else Real.log (Fintype.card α))) =
-      p.map E true*Real.log b+ (1-p.map E true)*Real.log (Fintype.card α):=by
-    rw [Fintype.sum_prod_type,Finset.sum_comm,Fintype.sum_bool]
-    simp only [Bool.false_eq_true,ite_false,ite_true,← Finset.sum_mul,hm]
+      (if ye.2= true then 𝒜 b else 𝒜 (𝒞 α))) =
+      p.map E true*𝒜 b+ (1-p.map E true)*𝒜 (𝒞 α):=by
+    rw [𝒨,𝒱,𝓗]
+    simp only [𝔖,ite_false,ite_true,← 𝒹,hm]
     have htotal:=(p.map E).sum_one
-    simp only [Fintype.sum_bool] at htotal
+    simp only [𝓗] at htotal
     congr 2
     linarith
   rw [hsum] at hh
@@ -2209,45 +2208,45 @@ theorem short_list (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β)
 theorem short_list_deficit (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β)
     (wL:β→ Finset α) (E:Ω→ Bool) {b:ℝ} (hb:1≤ b)
     (hs : ∀ ω,p ω≠ 0→ E ω= true→ X ω∈ wL (Y ω)∧ ((wL (Y ω)).card:ℝ)≤ b) :
-    p.map E true* (Real.log (Fintype.card α)- Real.log b)- Real.binEntropy (p.map E true)
-      ≤ Real.log (Fintype.card α)- p.condH X Y:=by
+    p.map E true* (𝒜 (𝒞 α)- 𝒜 b)- 𝒲 (p.map E true)
+      ≤ 𝒜 (𝒞 α)- p.condH X Y:=by
   have h:=p.short_list X Y wL E hb hs
   nlinarith
 theorem low_mass_deficit (p:FinLaw α) (S:Finset α)
-    (hs : ∀ a∈ S,p a≤ 3/ (8* (Fintype.card α:ℝ))) :
-    (S.card:ℝ)/ (8* (Fintype.card α:ℝ))≤ Real.log (Fintype.card α)- p.entropy:=by
+    (hs : ∀ a∈ S,p a≤ 3/ (8* (𝒞 α:ℝ))) :
+    (S.card:ℝ)/ (8* (𝒞 α:ℝ))≤ 𝒜 (𝒞 α)- p.entropy:=by
   classical
   have:=p.nonempty
-  have hn:0< (Fintype.card α:ℝ):=by exact_mod_cast Fintype.card_pos
-  let u:ℝ:=(Fintype.card α:ℝ)⁻¹
+  have hn:0< (𝒞 α:ℝ):=by exact_mod_cast 𝓜
+  let u:ℝ:=(𝒞 α:ℝ)⁻¹
   have hu:0< u:=inv_pos.mpr hn
-  let d:=fun a=>p a* (Real.log (p a)- Real.log u)- p a+ u
+  let d:=fun a=>p a* (𝒜 (p a)- 𝒜 u)- p a+ u
   have hd : ∀ a,0≤ d a:=by
     intro a
     have h:=gibbs_point (p.nonneg a) hu.le (fun hz=>False.elim (hu.ne' hz))
     dsimp [d]
     linarith
-  have hlog2:Real.log 2≤ 1:=by have h:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)< 2); norm_num at h ⊢; exact h
+  have hlog2:𝒜 2≤ 1:=by have h:=𝒷 (by norm_num:(0:ℝ)< 2); norm_num at h ⊢; exact h
   have hlow : ∀ a∈ S,u/8≤ d a:=by
     intro a ha
     have h:=gibbs_point (p.nonneg a) (show 0≤ u/2 by positivity)
       (fun hz=>False.elim ((div_pos hu (by norm_num:(0:ℝ)<2)).ne' hz))
-    rw [Real.log_div hu.ne' (by norm_num:(2:ℝ)≠ 0)] at h
+    rw [𝓲 hu.ne' (by norm_num:(2:ℝ)≠ 0)] at h
     have hlog:=mul_le_mul_of_nonneg_left hlog2 (p.nonneg a)
     have hpa:p a≤ 3*u/8:=by simpa only [u,div_eq_mul_inv,mul_inv_rev,mul_assoc] using hs a ha
     dsimp [d]
     nlinarith
-  have hsum:(∑ a,d a)= Real.log (Fintype.card α)- p.entropy:=by
-    simp only [d,mul_sub,Finset.sum_add_distrib,Finset.sum_sub_distrib,
-      ← Finset.sum_mul,p.sum_one,one_mul,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,u,Real.log_inv]
+  have hsum:(∑ a,d a)= 𝒜 (𝒞 α)- p.entropy:=by
+    simp only [d,mul_sub,𝒸,𝓁,
+      ← 𝒹,p.sum_one,one_mul,𝒴,𝓃,nsmul_eq_mul,u,𝓱]
     rw [mul_inv_cancel₀ hn.ne']
-    simp only [entropy,entropySum,Real.negMulLog,neg_mul,Finset.sum_neg_distrib]
+    simp only [entropy,entropySum,𝒶,neg_mul,𝓪]
     ring
-  have hh:=Finset.sum_le_sum (s:=S) hlow
-  have hsub:=Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S) (fun a _ _=>hd a)
+  have hh:=𝒡 (s:=S) hlow
+  have hsub:=𝓄 (𝓸 S) (fun a _ _=>hd a)
   have hfinal:=hh.trans hsub
   rw [hsum] at hfinal
-  simpa only [Finset.sum_const,nsmul_eq_mul,u,div_eq_mul_inv,mul_inv_rev,mul_assoc] using hfinal
+  simpa only [𝒴,nsmul_eq_mul,u,div_eq_mul_inv,mul_inv_rev,mul_assoc] using hfinal
 end FinLaw
 end GaussianMoat
 end OAI
@@ -2295,37 +2294,36 @@ theorem qm239 (c:ℕ→ ℕ→ Fin 3) (m n:ℕ)
     have he1:=colorEdge_add h1
     have he2:=colorEdge_add h2
     omega
-  have hsum:=Finset.sum_congr (s₁:=Finset.range n) rfl (fun j hj =>
-    Finset.sum_congr (s₁:=Finset.range m) rfl (fun i hi =>
-      hcell i j (Finset.mem_range.mp hi) (Finset.mem_range.mp hj)))
-  have hl:(∑ j∈ Finset.range n,∑ i∈ Finset.range m,
+  have hsum:=𝒠 (s₁:=𝒵 n) rfl (fun j hj => 𝒠 (s₁:=𝒵 m) rfl (fun i hi =>
+      hcell i j (𝒬.mp hi) (𝒬.mp hj)))
+  have hl:(∑ j∈ 𝒵 n,∑ i∈ 𝒵 m,
       (colorEdge (c i j) (c (i+1) j)- colorEdge (c i (j+1)) (c (i+1) (j+1))))= 0:=by
-    rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
+    rw [𝒱]
+    apply 𝔐
     intro i hi
-    rw [Finset.sum_range_sub']
-    rw [hbottom i (Nat.le_of_lt (Finset.mem_range.mp hi)),
-      hbottom (i+1) (Finset.mem_range.mp hi)]
-    rw [colorEdge_zero_left _ _ (htop i (Nat.le_of_lt (Finset.mem_range.mp hi)))
-      (htop (i+1) (Finset.mem_range.mp hi))]
+    rw [𝕡]
+    rw [hbottom i (𝕁 (𝒬.mp hi)),
+      hbottom (i+1) (𝒬.mp hi)]
+    rw [colorEdge_zero_left _ _ (htop i (𝕁 (𝒬.mp hi)))
+      (htop (i+1) (𝒬.mp hi))]
     rfl
-  have hr:(∑ j∈ Finset.range n,∑ i∈ Finset.range m,
+  have hr:(∑ j∈ 𝒵 n,∑ i∈ 𝒵 m,
       (colorEdge (c i j) (c i (j+1))- colorEdge (c (i+1) j) (c (i+1) (j+1))))= 1:=by
-    have he (j:ℕ) (hj:j∈ Finset.range n) :
-        (∑ i∈ Finset.range m,(colorEdge (c i j) (c i (j+1)) -
+    have he (j:ℕ) (hj:j∈ 𝒵 n) :
+        (∑ i∈ 𝒵 m,(colorEdge (c i j) (c i (j+1)) -
           colorEdge (c (i+1) j) (c (i+1) (j+1))))= ((c 0 (j+1)).val:ℤ)- (c 0 j).val:=by
-      rw [Finset.sum_range_sub']
-      rw [colorEdge_zero_one _ _ (hright j (Nat.le_of_lt (Finset.mem_range.mp hj)))
-        (hright (j+1) (Finset.mem_range.mp hj)),sub_zero,
-        colorEdge_binary _ _ (hleft j (Nat.le_of_lt (Finset.mem_range.mp hj)))
-          (hleft (j+1) (Finset.mem_range.mp hj))]
-    rw [Finset.sum_congr rfl he,Finset.sum_range_sub (fun j=>((c 0 j).val:ℤ))]
+      rw [𝕡]
+      rw [colorEdge_zero_one _ _ (hright j (𝕁 (𝒬.mp hj)))
+        (hright (j+1) (𝒬.mp hj)),sub_zero,
+        colorEdge_binary _ _ (hleft j (𝕁 (𝒬.mp hj)))
+          (hleft (j+1) (𝒬.mp hj))]
+    rw [𝒠 rfl he,𝕥 (fun j=>((c 0 j).val:ℤ))]
     have hend:c 0 n= 1:=by
-      have h0:=htop 0 (Nat.zero_le m)
+      have h0:=htop 0 (𝔋 m)
       have h2:=hleft n le_rfl
       have hone : ∀ x:Fin 3,x≠ 0→ x≠ 2→ x= 1:=by decide
       exact hone _ h0 h2
-    rw [hend,hbottom 0 (Nat.zero_le m)]
+    rw [hend,hbottom 0 (𝔋 m)]
     norm_num
   rw [hl,hr] at hsum
   omega
@@ -2369,11 +2367,11 @@ theorem qm180 {x y z:ℂ} {r:ℝ} (hr:0≤ r)
   have hc2:=pointColor_two h2
   have hRe (w:ℂ) (hd:dist x w≤ r) : -r≤ x.re-w.re∧ x.re-w.re≤ r:=by
     apply abs_le.mp
-    have hh : |x.re-w.re| ≤ dist x w:=by simpa only [Complex.sub_re,dist_eq_norm] using Complex.abs_re_le_norm (x-w)
+    have hh : |x.re-w.re| ≤ dist x w:=by simpa only [𝔌,dist_eq_norm] using 𝓛 (x-w)
     exact hh.trans hd
   have hIm (w:ℂ) (hd:dist x w≤ r) : -r≤ x.im-w.im∧ x.im-w.im≤ r:=by
     apply abs_le.mp
-    have hh : |x.im-w.im| ≤ dist x w:=by simpa only [Complex.sub_im,dist_eq_norm] using Complex.abs_im_le_norm (x-w)
+    have hh : |x.im-w.im| ≤ dist x w:=by simpa only [𝔥,dist_eq_norm] using 𝓩 (x-w)
     exact hh.trans hd
   have hR1:=hRe w1 hd1
   have hR2:=hRe w2 hd2
@@ -2381,7 +2379,7 @@ theorem qm180 {x y z:ℂ} {r:ℝ} (hr:0≤ r)
   have hI1:=hIm w1 hd1
   have hrx : |x.re| ≤ r:=abs_le.mpr ⟨by linarith,by linarith⟩
   have hix : |x.im| ≤ r:=abs_le.mpr ⟨by linarith,by linarith⟩
-  have h:=Complex.norm_le_abs_re_add_abs_im x
+  have h:=𝔳 x
   linarith
 theorem qm167 (f:ℕ→ ℕ→ ℂ) (m n:ℕ) {D:ℝ} (hD:0≤ D)
     (hhor : ∀ i< m,∀ j≤ n,dist (f i j) (f (i+1) j)≤ D)
@@ -2427,13 +2425,13 @@ theorem repeatPath_step (v:ℕ→ ℂ) {n:ℕ} (hn:0< n) (a:ℂ)
     (hv0:v 0= 0) (hvn:v n= a) {D:ℝ}
     (hstep : ∀ i< n,dist (v i) (v (i+1))≤ D) (t:ℕ) :
     dist (repeatPath v n a t) (repeatPath v n a (t+1))≤ D:=by
-  have hr:=Nat.mod_lt t hn
-  have hdiv:=Nat.mod_add_div t n
+  have hr:=𝔗 t hn
+  have hdiv:=𝕓 t n
   by_cases hh:t % n+ 1= n
   · have ht:t+1= (t/n+1)*n:=by nlinarith
     rw [ht,repeatPath_multiple v hn]
     have he:repeatPath v n a t= v (t%n)+ ((t/n:ℕ):ℂ)*a:=rfl
-    rw [he,hv0,zero_add,Nat.cast_add,Nat.cast_one,add_mul,one_mul,add_comm (((t/n:ℕ):ℂ)*a) a]
+    rw [he,hv0,zero_add,𝒿,𝓊,add_mul,one_mul,add_comm (((t/n:ℕ):ℂ)*a) a]
     rw [dist_add_right]
     simpa [hh,hvn] using hstep (t%n) hr
   · have hr' : t%n+1< n:=by omega
@@ -2458,13 +2456,13 @@ theorem qm116 (f:ℕ→ ℕ→ ℂ) (m n:ℕ) {D:ℝ} (hD:0≤ D)
     simpa only [dist_star_star] using hver i hi j hj
   have hb : ∀ i≤ m,(star (f i 0)).im< 0:=by
     intro i hi
-    simpa only [Complex.star_def,Complex.conj_im,neg_lt_zero] using hbottom i hi
+    simpa only [𝓰,𝔡,neg_lt_zero] using hbottom i hi
   have ht : ∀ i≤ m,0≤ (star (f i n)).im:=by
     intro i hi
-    simpa only [Complex.star_def,Complex.conj_im,neg_nonneg] using htop i hi
+    simpa only [𝓰,𝔡,neg_nonneg] using htop i hi
   obtain ⟨i,hi,j,hj,hz⟩:=qm167 (fun i j=>star (f i j)) m n
-    hD hh hv hb ht (by simpa only [Complex.star_def,Complex.conj_re] using hleft)
-      (by simpa only [Complex.star_def,Complex.conj_re] using hright)
+    hD hh hv hb ht (by simpa only [𝓰,𝔟] using hleft)
+      (by simpa only [𝓰,𝔟] using hright)
   exact ⟨i,hi,j,hj,by simpa only [norm_star] using hz⟩
 theorem qm178 (v u:ℕ→ ℂ) {n m:ℕ} (hn:0< n) (hm:0< m)
     (a b:ℂ) (hv0:v 0= 0) (hu0:u 0= 0) (hvn:v n= a) (hum:u m= b)
@@ -2473,12 +2471,10 @@ theorem qm178 (v u:ℕ→ ℂ) {n m:ℕ} (hn:0< n) (hm:0< m)
     (hu : ∀ j< m,dist (u j) (u (j+1))≤ D) (w:ℂ) :
     ∃ i< n,∃ j< m,∃ s t:ℤ,
       ‖v i-u j+(s:ℂ)*a+(t:ℂ)*b-w‖ ≤ 4*D:=by
-  let H:ℝ:=(∑ i∈ Finset.range n,‖v i‖)+ (∑ j∈ Finset.range m,‖u j‖)+ ‖w‖
+  let H:ℝ:=(∑ i∈ 𝒵 n,‖v i‖)+ (∑ j∈ 𝒵 m,‖u j‖)+ ‖w‖
   have hH:0≤ H:=by dsimp [H]; positivity
-  have hvb (i:ℕ) : ‖v (i%n)‖ ≤ ∑ k∈ Finset.range n,‖v k‖ :=
-    Finset.single_le_sum (fun k _=>norm_nonneg (v k)) (Finset.mem_range.mpr (Nat.mod_lt i hn))
-  have hub (j:ℕ) : ‖u (j%m)‖ ≤ ∑ k∈ Finset.range m,‖u k‖ :=
-    Finset.single_le_sum (fun k _=>norm_nonneg (u k)) (Finset.mem_range.mpr (Nat.mod_lt j hm))
+  have hvb (i:ℕ) : ‖v (i%n)‖ ≤ ∑ k∈ 𝒵 n,‖v k‖ := 𝓅 (fun k _=>norm_nonneg (v k)) (𝒬.mpr (𝔗 i hn))
+  have hub (j:ℕ) : ‖u (j%m)‖ ≤ ∑ k∈ 𝒵 m,‖u k‖ := 𝓅 (fun k _=>norm_nonneg (u k)) (𝒬.mpr (𝔗 j hm))
   have herr (i j:ℕ) : ‖v (i%n)-u (j%m)-w‖ ≤ H:=by
     have h1:=norm_sub_le (v (i%n)) (u (j%m))
     have h2:=norm_sub_le (v (i%n)-u (j%m)) w
@@ -2486,10 +2482,10 @@ theorem qm178 (v u:ℕ→ ℂ) {n m:ℕ} (hn:0< n) (hm:0< m)
     linarith [hvb i,hub j]
   have hrerr (i j:ℕ) : -H≤ (v (i%n)-u (j%m)-w).re ∧
       (v (i%n)-u (j%m)-w).re≤ H :=
-    abs_le.mp ((Complex.abs_re_le_norm _).trans (herr i j))
+    abs_le.mp ((𝓛 _).trans (herr i j))
   have hierr (i j:ℕ) : -H≤ (v (i%n)-u (j%m)-w).im ∧
       (v (i%n)-u (j%m)-w).im≤ H :=
-    abs_le.mp ((Complex.abs_im_le_norm _).trans (herr i j))
+    abs_le.mp ((𝓩 _).trans (herr i j))
   obtain ⟨N,hN⟩:=exists_nat_gt (H/b.im)
   have hN' : H< (N:ℝ)*b.im:=(div_lt_iff₀ hb).mp hN
   obtain ⟨M,hM⟩:=exists_nat_gt ((H+(N:ℝ)*|b.re|)/a.re)
@@ -2515,16 +2511,16 @@ theorem qm178 (v u:ℕ→ ℂ) {n m:ℕ} (hn:0< n) (hm:0< m)
     simpa only [f,dist_sub_right,dist_add_right,dist_sub_left] using repeatPath_step u hm b hu0 hum hu j
   have hbottom (i:ℕ) (_:i≤ 2*M*n):0< (f i 0).im:=by
     rw [hfi]
-    simpa only [Nat.zero_div,Nat.cast_zero,sub_zero] using (show
+    simpa only [Ă,𝓦,sub_zero] using (show
       0< (v (i%n)-u (0%m)-w).im+(N:ℝ)*b.im by linarith [(hierr i 0).1])
   have htop (i:ℕ) (_:i≤ 2*M*n):(f i (2*N*m)).im≤ 0:=by
-    rw [hfi,Nat.mul_div_cancel _ hm,Nat.cast_mul,Nat.cast_ofNat]
+    rw [hfi,𝔹 _ hm,𝓿,𝓒]
     linarith [(hierr i (2*N*m)).2]
   have hcoef (j:ℕ) (hj:j≤ 2*N*m) :
       |(N:ℝ)-((j/m:ℕ):ℝ)| ≤ N:=by
-    have hq:j/m≤ 2*N:=(Nat.div_le_div_right hj).trans_eq (Nat.mul_div_cancel _ hm)
+    have hq:j/m≤ 2*N:=(𝕵 hj).trans_eq (𝔹 _ hm)
     have hqr:((j/m:ℕ):ℝ)≤ 2*(N:ℝ):=by exact_mod_cast hq
-    exact abs_le.mpr ⟨by linarith,by linarith [Nat.cast_nonneg (α:=ℝ) (j/m)]⟩
+    exact abs_le.mpr ⟨by linarith,by linarith [𝒥 (α:=ℝ) (j/m)]⟩
   have hprod (j:ℕ) (hj:j≤ 2*N*m) :
       -(N:ℝ)*|b.re| ≤ ((N:ℝ)-((j/m:ℕ):ℝ))*b.re ∧
       ((N:ℝ)-((j/m:ℕ):ℝ))*b.re≤ (N:ℝ)*|b.re| := by
@@ -2534,17 +2530,17 @@ theorem qm178 (v u:ℕ→ ℂ) {n m:ℕ} (hn:0< n) (hm:0< m)
     simpa only [neg_mul] using abs_le.mp hh
   have hleft (j:ℕ) (hj:j≤ 2*N*m):(f 0 j).re< 0:=by
     rw [hfr]
-    simp only [Nat.zero_div,Nat.cast_zero,zero_sub]
+    simp only [Ă,𝓦,zero_sub]
     nlinarith [(hrerr 0 j).2,(hprod j hj).2]
   have hright (j:ℕ) (hj:j≤ 2*N*m):0≤ (f (2*M*n) j).re:=by
-    rw [hfr,Nat.mul_div_cancel _ hn,Nat.cast_mul,Nat.cast_ofNat]
+    rw [hfr,𝔹 _ hn,𝓿,𝓒]
     nlinarith [(hrerr (2*M*n) j).1,(hprod j hj).1]
   obtain ⟨i,_,j,_,hz⟩:=qm116 f (2*M*n) (2*N*m)
     hD hhor hver hbottom htop hleft hright
-  refine ⟨i%n,Nat.mod_lt i hn,j%m,Nat.mod_lt j hm,((i/n:ℕ):ℤ)-(M:ℤ),(N:ℤ)-((j/m:ℕ):ℤ),?_⟩
+  refine ⟨i%n,𝔗 i hn,j%m,𝔗 j hm,((i/n:ℕ):ℤ)-(M:ℤ),(N:ℤ)-((j/m:ℕ):ℤ),?_⟩
   convert hz using 1
   rw [hf]
-  simp only [Int.cast_sub,Int.cast_natCast]
+  simp only [𝕩,𝖔]
   congr 1
   ring
 theorem qm145 (v u:ℕ→ ℂ) {n m:ℕ} (hn:0< n) (hm:0< m)
@@ -2627,7 +2623,7 @@ noncomputable def qm39 (a b:L):L →ₗ[ℤ] L :=
   rw [← LinearMap.det_toMatrix latticeBasis,qm39,LinearMap.toMatrix_toLin]
   simp [Matrix.det_fin_two,mul_comm]
 theorem qm164 {a b:L} (h:a.re*b.im-a.im*b.re≠ 0) :
-    Function.Injective (qm39 a b):=by
+    𝒤 (qm39 a b):=by
   intro z w hzw
   have h1:=congrArg Zsqrtd.re hzw
   have h2:=congrArg Zsqrtd.im hzw
@@ -2639,7 +2635,7 @@ theorem qm164 {a b:L} (h:a.re*b.im-a.im*b.re≠ 0) :
   · exact sub_eq_zero.mp ((mul_eq_zero.mp hr).resolve_left h)
   · exact sub_eq_zero.mp ((mul_eq_zero.mp hi).resolve_left h)
 theorem qm99 {a b:L} (h:a.re*b.im-a.im*b.re≠ 0) :
-    Nat.card (L ⧸ (qm39 a b).range)= (a.re*b.im-a.im*b.re).natAbs:=by
+    𝕱 (L ⧸ (qm39 a b).range)= (a.re*b.im-a.im*b.re).natAbs:=by
   have hh:=Submodule.natAbs_det_equiv (qm39 a b).range
     (LinearEquiv.ofInjective (qm39 a b) (qm164 h))
   have he:(qm39 a b).range.subtype ∘ₗ
@@ -2656,8 +2652,8 @@ theorem complex_div_im_ne_zero {a b:L} (h:a.re*b.im-a.im*b.re≠ 0) :
     ((b:ℂ)/(a:ℂ)).im≠ 0:=by
   have ha:a≠ 0:=by intro hh; simp [hh] at h
   have hac:(a:ℂ)≠ 0:=by simpa using ha
-  have hn:Complex.normSq (a:ℂ)≠ 0:=(Complex.normSq_pos.mpr hac).ne'
-  rw [Complex.div_im,← sub_div]
+  have hn:Ğ (a:ℂ)≠ 0:=(ĝ.mpr hac).ne'
+  rw [Ģ,← sub_div]
   intro hh
   have hh' := (div_eq_zero_iff.mp hh).resolve_right hn
   have hz:(a.re:ℝ)*(b.im:ℝ)-(a.im:ℝ)*(b.re:ℝ)= 0:=by
@@ -2689,13 +2685,13 @@ theorem qm200 (v u:ℕ→ L) {n m:ℕ}
     (a.re*b.im-a.im*b.re).natAbs≤ E.card*(latticeBall (4*D)).card:=by
   classical
   let Q:=(qm39 a b).range
-  have hcard:Nat.card (L ⧸ Q)= (a.re*b.im-a.im*b.re).natAbs :=
+  have hcard:𝕱 (L ⧸ Q)= (a.re*b.im-a.im*b.re).natAbs :=
     qm99 hab
-  have:Finite (L ⧸ Q):=Nat.finite_of_card_ne_zero (by rw [hcard]; simpa using hab)
-  let:Fintype (L ⧸ Q):=Fintype.ofFinite _
+  have:Finite (L ⧸ Q):=𝕘 (by rw [hcard]; simpa using hab)
+  let:Fintype (L ⧸ Q):=𝔀 _
   let F:E× (latticeBall (4*D))→ L ⧸ Q :=
     fun x=>Q.mkQ (x.1.val+x.2.val)
-  have hf:Function.Surjective F:=by
+  have hf:𝕠 F:=by
     intro q
     obtain ⟨w,rfl⟩:=Q.mkQ_surjective q
     obtain ⟨i,hi,j,hj,s,t,hh⟩:=qm187 v u hn hm a b hv0 hu0 hvn hum hab hD hv hu w
@@ -2714,10 +2710,10 @@ theorem qm200 (v u:ℕ→ L) {n m:ℕ}
     simp only [zsmul_eq_mul,Int.cast_neg]
     dsimp [r]
     ring
-  have hh:=Fintype.card_le_of_surjective F hf
-  have hQ:Fintype.card (L ⧸ Q)= (a.re*b.im-a.im*b.re).natAbs:=by
-    rw [← Nat.card_eq_fintype_card,hcard]
-  simpa only [Fintype.card_prod,Fintype.card_coe,hQ] using hh
+  have hh:=ę F hf
+  have hQ:𝒞 (L ⧸ Q)= (a.re*b.im-a.im*b.re).natAbs:=by
+    rw [← 𝓺,hcard]
+  simpa only [𝔴,𝓯,hQ] using hh
 theorem lattice_norm_ge_one {z:L} (hz:z≠ 0):1≤ ‖(z:ℂ)‖ := by
   have hi:1≤ size z:=by have:=size_pos hz; omega
   have hr:(1:ℝ)≤ (size z:ℝ):=by exact_mod_cast hi
@@ -2729,20 +2725,20 @@ theorem qm236 {z w:L} (h:z≠ w) :
 noncomputable def latticePixel (e c:ℂ) (z:L):ℤ× ℤ :=
   (⌊2*(e*((z:ℂ)-c)).re⌋,⌊2*(e*((z:ℂ)-c)).im⌋)
 theorem qm90 {x y:ℝ} (h : ⌊2*x⌋ = ⌊2*y⌋) : |x-y| < 1/2:=by
-  have h1:=Int.floor_le (2*x)
-  have h2:=Int.lt_floor_add_one (2*x)
-  have h3:=Int.floor_le (2*y)
-  have h4:=Int.lt_floor_add_one (2*y)
+  have h1:=𝕂 (2*x)
+  have h2:=𝔯 (2*x)
+  have h3:=𝕂 (2*y)
+  have h4:=𝔯 (2*y)
   rw [h] at h1 h2
   exact abs_lt.mpr ⟨by linarith,by linarith⟩
 theorem latticePixel_injective {e:ℂ} (he : ‖e‖ = 1) (c:ℂ) :
-    Function.Injective (latticePixel e c):=by
+    𝒤 (latticePixel e c):=by
   intro z w h
   have hr:=qm90 (congrArg Prod.fst h)
   have hi:=qm90 (congrArg Prod.snd h)
   have hn : ‖e*((z:ℂ)-c)-e*((w:ℂ)-c)‖ < 1:=by
-    have hh:=Complex.norm_le_abs_re_add_abs_im (e*((z:ℂ)-c)-e*((w:ℂ)-c))
-    simp only [Complex.sub_re,Complex.sub_im] at hh
+    have hh:=𝔳 (e*((z:ℂ)-c)-e*((w:ℂ)-c))
+    simp only [𝔌,𝔥] at hh
     change |(e*((z:ℂ)-c)).re-(e*((w:ℂ)-c)).re| < 1/2 at hr
     change |(e*((z:ℂ)-c)).im-(e*((w:ℂ)-c)).im| < 1/2 at hi
     linarith
@@ -2756,45 +2752,45 @@ theorem qm159 (E:Finset L) {e c:ℂ} (he : ‖e‖ = 1)
       |(e*((z:ℂ)-c)).im| ≤ W) :
     (E.card:ℝ)≤ 18*R*W:=by
   classical
-  let B:Finset (ℤ× ℤ):=Finset.Icc 0 ⌊2*R⌋ ×ˢ Finset.Icc ⌊-2*W⌋ ⌊2*W⌋
+  let B:Finset (ℤ× ℤ):=𝔄 0 ⌊2*R⌋ ×ˢ 𝔄 ⌊-2*W⌋ ⌊2*W⌋
   have hb:E.image (latticePixel e c)⊆ B:=by
     intro x hx
-    obtain ⟨z,hz,rfl⟩:=Finset.mem_image.mp hx
+    obtain ⟨z,hz,rfl⟩:=𝓂.mp hx
     obtain ⟨hz0,hzR,hzW⟩:=hE z hz
     have hzw:=abs_le.mp hzW
-    simp only [B,Finset.mem_product,Finset.mem_Icc,latticePixel]
-    refine ⟨⟨?_,Int.floor_mono (by linarith)⟩,
-      ⟨Int.floor_mono (by linarith),Int.floor_mono (by linarith)⟩⟩
-    exact Int.floor_nonneg.mpr (by linarith)
+    simp only [B,𝔱,Ņ,latticePixel]
+    refine ⟨⟨?_,𝔮 (by linarith)⟩,
+      ⟨𝔮 (by linarith),𝔮 (by linarith)⟩⟩
+    exact 𝖓.mpr (by linarith)
   have hcard:E.card≤ B.card:=by
     rw [← Finset.card_image_iff.mpr (latticePixel_injective he c).injOn]
-    exact Finset.card_le_card hb
+    exact 𝓴 hb
   have hR0:(0:ℤ)≤ ⌊2*R⌋+1:=by
-    have hh:(0:ℤ)≤ ⌊2*R⌋ := Int.floor_nonneg.mpr (by linarith)
+    have hh:(0:ℤ)≤ ⌊2*R⌋ := 𝖓.mpr (by linarith)
     omega
   have hW0 : ⌊-2*W⌋ ≤ ⌊2*W⌋+1:=by
-    have hh : ⌊-2*W⌋ ≤ ⌊2*W⌋ := Int.floor_mono (by linarith)
+    have hh : ⌊-2*W⌋ ≤ ⌊2*W⌋ := 𝔮 (by linarith)
     omega
-  have hcr:((Finset.Icc (0:ℤ) ⌊2*R⌋).card:ℝ)= (⌊2*R⌋:ℝ)+1:=by
-    have h:=Int.card_Icc_of_le 0 ⌊2*R⌋ hR0
+  have hcr:((𝔄 (0:ℤ) ⌊2*R⌋).card:ℝ)= (⌊2*R⌋:ℝ)+1:=by
+    have h:=𝖇 0 ⌊2*R⌋ hR0
     simp only [sub_zero] at h
     exact_mod_cast h
-  have hcw:((Finset.Icc ⌊-2*W⌋ ⌊2*W⌋).card:ℝ)= (⌊2*W⌋:ℝ)+1-(⌊-2*W⌋:ℝ):=by
-    exact_mod_cast Int.card_Icc_of_le ⌊-2*W⌋ ⌊2*W⌋ hW0
-  have hrb:((Finset.Icc (0:ℤ) ⌊2*R⌋).card:ℝ)≤ 3*R:=by
+  have hcw:((𝔄 ⌊-2*W⌋ ⌊2*W⌋).card:ℝ)= (⌊2*W⌋:ℝ)+1-(⌊-2*W⌋:ℝ):=by
+    exact_mod_cast 𝖇 ⌊-2*W⌋ ⌊2*W⌋ hW0
+  have hrb:((𝔄 (0:ℤ) ⌊2*R⌋).card:ℝ)≤ 3*R:=by
     rw [hcr]
-    linarith [Int.floor_le (2*R)]
-  have hwb:((Finset.Icc ⌊-2*W⌋ ⌊2*W⌋).card:ℝ)≤ 6*W:=by
+    linarith [𝕂 (2*R)]
+  have hwb:((𝔄 ⌊-2*W⌋ ⌊2*W⌋).card:ℝ)≤ 6*W:=by
     rw [hcw]
-    linarith [Int.floor_le (2*W),Int.lt_floor_add_one (-2*W)]
-  have hh:(E.card:ℝ)≤ ((Finset.Icc (0:ℤ) ⌊2*R⌋).card:ℝ)*
-      ((Finset.Icc ⌊-2*W⌋ ⌊2*W⌋).card:ℝ):=by
+    linarith [𝕂 (2*W),𝔯 (-2*W)]
+  have hh:(E.card:ℝ)≤ ((𝔄 (0:ℤ) ⌊2*R⌋).card:ℝ)*
+      ((𝔄 ⌊-2*W⌋ ⌊2*W⌋).card:ℝ):=by
     dsimp only [B] at hcard
     rw [Finset.card_product] at hcard
     exact_mod_cast hcard
   calc
     (E.card:ℝ)≤ _:=hh
-    _≤ (3*R)*(6*W):=mul_le_mul hrb hwb (Nat.cast_nonneg _) (by linarith)
+    _≤ (3*R)*(6*W):=mul_le_mul hrb hwb (𝒥 _) (by linarith)
     _= 18*R*W:=by ring
 end GaussianMoat
 end OAI
@@ -2806,26 +2802,26 @@ namespace OAI
 namespace GaussianMoat
 open MoatTwo
 noncomputable def walkSegment (z:ℕ→ L) (n:ℕ):Finset L :=
-  (Finset.range (n+1)).image z
+  (𝒵 (n+1)).image z
 noncomputable def differences (E:Finset L):Finset L :=
   (E ×ˢ E).image (fun p=>p.1-p.2)
 @[simp] theorem mem_walkSegment (z:ℕ→ L) (n:ℕ) (w:L) :
     w∈ walkSegment z n↔ ∃ i≤ n,z i= w:=by
-  simp [walkSegment,Finset.mem_image]
+  simp [walkSegment,𝓂]
 @[simp] theorem mem_differences (E:Finset L) (w:L) :
     w∈ differences E↔ ∃ a∈ E,∃ b∈ E,a-b= w:=by
-  simp [differences,Finset.mem_image,Prod.exists,and_assoc]
+  simp [differences,𝓂,Prod.exists,and_assoc]
 theorem qm278 {E:Finset L} (hE:E.Nonempty) :
     E.card≤ (differences E).card:=by
   classical
   obtain ⟨a,ha⟩:=hE
   have hs:E.image (fun b=>b-a)⊆ differences E:=by
     intro w hw
-    obtain ⟨b,hb,rfl⟩:=Finset.mem_image.mp hw
+    obtain ⟨b,hb,rfl⟩:=𝓂.mp hw
     exact mem_differences E (b-a) |>.mpr ⟨b,hb,a,ha,rfl⟩
-  have hi:Function.Injective (fun b:L=>b-a):=sub_left_injective
-  rw [← Finset.card_image_of_injective E hi]
-  exact Finset.card_le_card hs
+  have hi:𝒤 (fun b:L=>b-a):=sub_left_injective
+  rw [← 𝓘 E hi]
+  exact 𝓴 hs
 theorem qm238 (z:ℕ→ L) {n:ℕ} {D:ℝ} (hD:0≤ D)
     (hz : ∀ i< n,dist (z i:ℂ) (z (i+1):ℂ)≤ D) {i j:ℕ} (hi:i≤ n) (hj:j≤ n) :
     dist (z i:ℂ) (z j:ℂ)≤ D*n:=by
@@ -2834,29 +2830,29 @@ theorem qm238 (z:ℕ→ L) {n:ℕ} {D:ℝ} (hD:0≤ D)
     exact this hj hi (by omega)
   have h:=dist_le_Ico_sum_of_dist_le (f:=fun k=>(z k:ℂ)) hij
     (d:=fun _=>D) (fun {k} _ hk=>hz k (lt_of_lt_of_le hk hj))
-  simp only [Finset.sum_const,Nat.card_Ico,nsmul_eq_mul] at h
+  simp only [𝒴,Nat.card_Ico,nsmul_eq_mul] at h
   calc
     dist (z i:ℂ) (z j:ℂ)≤ (j-i:ℕ)*D:=h
     _≤ (n:ℝ)*D:=mul_le_mul_of_nonneg_right (by exact_mod_cast (show j-i≤ n by omega)) hD
     _= D*n:=mul_comm _ _
 def joinedPath (z:ℕ→ L) (t:ℕ) (i:ℕ):L :=
-  z (Nat.dist t i)-z t
+  z (𝓨 t i)-z t
 @[simp] theorem joinedPath_zero (z:ℕ→ L) (t:ℕ):joinedPath z t 0= 0:=by
-  simp [joinedPath,Nat.dist]
+  simp [joinedPath,𝓨]
 @[simp] theorem joinedPath_end (z:ℕ→ L) (t s:ℕ) :
-    joinedPath z t (t+s)= z s-z t:=by simp [joinedPath,Nat.dist]
+    joinedPath z t (t+s)= z s-z t:=by simp [joinedPath,𝓨]
 theorem joinedPath_step (z:ℕ→ L) {n t s:ℕ} (ht:t≤ n) (hs:s≤ n)
     {D:ℝ} (hz : ∀ i< n,dist (z i:ℂ) (z (i+1):ℂ)≤ D) :
     ∀ i< t+s,dist (joinedPath z t i:ℂ) (joinedPath z t (i+1):ℂ)≤ D:=by
   intro i hi
   simp only [joinedPath,plane_sub,dist_sub_right]
   by_cases hit:i< t
-  · have he:Nat.dist t i= Nat.dist t (i+1)+1:=by simp only [Nat.dist]; omega
+  · have he:𝓨 t i= 𝓨 t (i+1)+1:=by simp only [𝓨]; omega
     rw [he,dist_comm]
-    exact hz _ (by simp only [Nat.dist]; omega)
-  · have he:Nat.dist t (i+1)= Nat.dist t i+1:=by simp only [Nat.dist]; omega
+    exact hz _ (by simp only [𝓨]; omega)
+  · have he:𝓨 t (i+1)= 𝓨 t i+1:=by simp only [𝓨]; omega
     rw [he]
-    exact hz _ (by simp only [Nat.dist]; omega)
+    exact hz _ (by simp only [𝓨]; omega)
 theorem qm196 (z:ℕ→ L) {n t s u:ℕ}
     (ht:t≤ n) (hs:s≤ n) (hu:u≤ n) {D:ℝ} (hD:0≤ D)
     (hz : ∀ i< n,dist (z i:ℂ) (z (i+1):ℂ)≤ D)
@@ -2879,19 +2875,19 @@ theorem qm196 (z:ℕ→ L) {n t s u:ℕ}
     (joinedPath_step z ht hs hz) (joinedPath_step z ht hu hz)
   intro i hi j hj
   apply (mem_differences _ _).mpr
-  refine ⟨z (Nat.dist t i),(mem_walkSegment _ _ _).mpr ⟨_,?_,rfl⟩,
-    z (Nat.dist t j),(mem_walkSegment _ _ _).mpr ⟨_,?_,rfl⟩,?_⟩
-  · simp only [Nat.dist]; omega
-  · simp only [Nat.dist]; omega
+  refine ⟨z (𝓨 t i),(mem_walkSegment _ _ _).mpr ⟨_,?_,rfl⟩,
+    z (𝓨 t j),(mem_walkSegment _ _ _).mpr ⟨_,?_,rfl⟩,?_⟩
+  · simp only [𝓨]; omega
+  · simp only [𝓨]; omega
   · simp only [joinedPath]; ring
 noncomputable def qm29 (a:ℂ):ℂ:=star a/ (‖a‖:ℂ)
 theorem qm95 {a:ℂ} (ha:a≠ 0) : ‖qm29 a‖ = 1:=by
-  simp [qm29,Complex.norm_real,norm_ne_zero_iff.mpr ha]
+  simp [qm29,Ĝ,norm_ne_zero_iff.mpr ha]
 theorem diameterRotation_mul (a:ℂ):qm29 a*a= (‖a‖:ℂ):=by
   by_cases ha:a=0
   · simp [ha,qm29]
   have hn:(‖a‖:ℂ)≠ 0:=by exact_mod_cast norm_ne_zero_iff.mpr ha
-  have hm:star a*a= (‖a‖:ℂ)^2:=Complex.conj_mul' a
+  have hm:star a*a= (‖a‖:ℂ)^2:=ĥ a
   rw [qm29,div_mul_eq_mul_div,hm]
   field_simp
 theorem diameter_rectangle {a v:ℂ} (ha:a≠ 0) (hv : ‖v‖ ≤ ‖a‖)
@@ -2903,10 +2899,10 @@ theorem diameter_rectangle {a v:ℂ} (ha:a≠ 0) (hv : ‖v‖ ≤ ‖a‖)
   have hna : ‖u-(‖a‖:ℂ)‖ ≤ ‖a‖ := by
     rw [← diameterRotation_mul a,← mul_sub]
     simpa [norm_mul,qm95 ha] using hva
-  have hr:=Complex.abs_re_le_norm u
-  have hi:=Complex.abs_im_le_norm u
-  have hra:=Complex.abs_re_le_norm (u-(‖a‖:ℂ))
-  simp only [Complex.sub_re,Complex.ofReal_re] at hra
+  have hr:=𝓛 u
+  have hi:=𝓩 u
+  have hra:=𝓛 (u-(‖a‖:ℂ))
+  simp only [𝔌,𝕰] at hra
   have hl:=(abs_le.mp (hra.trans hna)).1
   exact ⟨by dsimp [u] at *; linarith,(le_abs_self u.re).trans (hr.trans hn),hi.trans hn⟩
 theorem diameter_height (a b:L) :
@@ -2917,15 +2913,14 @@ theorem diameter_height (a b:L) :
   have hna : ‖(a:ℂ)‖ ≠ 0:=norm_ne_zero_iff.mpr (by simpa using ha)
   have he:(qm29 (a:ℂ)*(b:ℂ)).im =
       (4*((a.re:ℝ)*(b.im:ℝ)-(a.im:ℝ)*(b.re:ℝ)))/‖(a:ℂ)‖ := by
-    simp only [qm29,div_mul_eq_mul_div,Complex.div_ofReal_im,
-      Complex.mul_im,Complex.star_def,Complex.conj_re,Complex.conj_im,
+    simp only [qm29,div_mul_eq_mul_div,ġ, 𝖉,𝓰,𝔟,𝔡,
       plane_re,plane_im]
     ring
   rw [he,abs_div,abs_mul,abs_of_nonneg (by norm_num:(0:ℝ)≤ 4),abs_of_nonneg (norm_nonneg (a:ℂ))]
   push_cast
   field_simp
 theorem walk_many_differences (z:ℕ→ L) {n:ℕ} (hn:1≤ n)
-    (hinj:Function.Injective z) {D:ℝ} (hD:1≤ D)
+    (hinj:𝒤 z) {D:ℝ} (hD:1≤ D)
     (hz : ∀ i< n,dist (z i:ℂ) (z (i+1):ℂ)≤ D) :
     ∃ (R W:ℝ) (e c:ℂ),1≤ W∧ W≤ R∧ ‖e‖ = 1 ∧
       (∀ p∈ walkSegment z n,0≤ (e*((p:ℂ)-c)).re ∧
@@ -2933,12 +2928,12 @@ theorem walk_many_differences (z:ℕ→ L) {n:ℕ} (hn:1≤ n)
       (n:ℝ)≤ 18*(R*W)∧ R*W≤ D^2*(n:ℝ)^2 ∧
       R*W≤ max D (4*((latticeBall (4*D)).card:ℝ))*(differences (walkSegment z n)).card:=by
   classical
-  let I:=Finset.range (n+1)
+  let I:=𝒵 (n+1)
   have hI:I.Nonempty:=⟨0,by simp [I]⟩
-  obtain ⟨⟨t,s⟩,hts,hmax⟩:=Finset.exists_max_image (I ×ˢ I)
+  obtain ⟨⟨t,s⟩,hts,hmax⟩:=𝕙 (I ×ˢ I)
     (fun q=>dist (z q.1:ℂ) (z q.2:ℂ)) (hI.product hI)
-  have ht:t≤ n:=by simpa [I] using (Finset.mem_product.mp hts).1
-  have hs:s≤ n:=by simpa [I] using (Finset.mem_product.mp hts).2
+  have ht:t≤ n:=by simpa [I] using (𝔱.mp hts).1
+  have hs:s≤ n:=by simpa [I] using (𝔱.mp hts).2
   let a:=z s-z t
   let R := ‖(a:ℂ)‖
   have hdiam : ∀ i≤ n,∀ j≤ n,dist (z i:ℂ) (z j:ℂ)≤ R:=by
@@ -2960,7 +2955,7 @@ theorem walk_many_differences (z:ℕ→ L) {n:ℕ} (hn:1≤ n)
       rw [hh,← dist_eq_norm]
       exact hdiam i hi s hs
     exact diameter_rectangle hac hv hva
-  obtain ⟨u,hu,humax⟩:=Finset.exists_max_image I
+  obtain ⟨u,hu,humax⟩:=𝕙 I
     (fun i => |(e*((z i:ℂ)-c)).im|) hI
   have hu' : u≤ n:=by simpa [I] using hu
   let W:=max 1 |(e*((z u:ℂ)-c)).im|
@@ -2972,14 +2967,14 @@ theorem walk_many_differences (z:ℕ→ L) {n:ℕ} (hn:1≤ n)
     obtain ⟨i,hi,rfl⟩:=(mem_walkSegment _ _ _).mp hp
     exact ⟨(hr i hi).1,(hr i hi).2.1,(humax i (by simpa [I] using hi)).trans (le_max_right _ _)⟩
   have hcard:(walkSegment z n).card= n+1:=by
-    rw [walkSegment,Finset.card_image_of_injective _ hinj,Finset.card_range]
+    rw [walkSegment,𝓘 _ hinj,𝓬]
   have hcount:(n:ℝ)+1≤ 18*R*W:=by
     have h:=qm159 (walkSegment z n) he hR hW hrect
-    simpa only [hcard,Nat.cast_add,Nat.cast_one] using h
+    simpa only [hcard,𝒿,𝓊] using h
   have hRD:R≤ D*n:=by
     simpa only [R,a,plane_sub,← dist_eq_norm] using qm238 z (by linarith) hz hs ht
   have hAupper:R*W≤ D^2*(n:ℝ)^2:=by
-    have hn0:(0:ℝ)≤ n:=Nat.cast_nonneg _
+    have hn0:(0:ℝ)≤ n:=𝒥 _
     have hm:=mul_le_mul hRD hRD (by linarith:0≤ R) (by positivity:0≤ D*n)
     have hw:=mul_le_mul_of_nonneg_left hWR (by linarith:0≤ R)
     nlinarith
@@ -3011,7 +3006,7 @@ theorem walk_many_differences (z:ℕ→ L) {n:ℕ} (hn:1≤ n)
       have hh:((a.re*b.im-a.im*b.re).natAbs:ℝ) ≤
           ((differences (walkSegment z n)).card:ℝ)*((latticeBall (4*D)).card:ℝ):=by
         exact_mod_cast hcd
-      simpa only [Nat.cast_natAbs,Int.cast_abs] using hh
+      simpa only [Nat.cast_natAbs,𝕃] using hh
     have hh:=mul_le_mul_of_nonneg_left hcd' (by norm_num:(0:ℝ)≤ 4)
     rw [hdet] at hh
     calc
@@ -3033,7 +3028,7 @@ section
 variable {Ω:Type uOmega} [Fintype Ω]
 noncomputable def Hf {α:Type uAlpha} (p:FinLaw Ω) (X:Ω→ α):ℝ:=by
   classical
-  exact -∑ ω,p ω* Real.log (∑ ν,if X ν= X ω then p ν else 0)
+  exact -∑ ω,p ω* 𝒜 (∑ ν,if X ν= X ω then p ν else 0)
 noncomputable def cHf {α:Type uAlpha} {β:Type uBeta} (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β):ℝ :=
   p.Hf (fun ω=>(X ω,Y ω))-p.Hf Y
 theorem Hf_eq_H {α:Type uAlpha} [Fintype α] (p:FinLaw Ω) (X:Ω→ α):p.Hf X= p.H X:=by
@@ -3045,15 +3040,15 @@ theorem qm4 {α:Type uAlpha} {β:Type uBeta} (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→
   classical
   unfold Hf
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒠 rfl
   intro ω _
   congr 2
-  apply Finset.sum_congr rfl
+  apply 𝒠 rfl
   intro ν _
   rw [hf]
 noncomputable def outputRange {α:Type uAlpha} (X:Ω→ α):Finset α:=by
   classical
-  exact Finset.univ.image X
+  exact 𝒢.image X
 noncomputable def outputCode {α:Type uAlpha} (X:Ω→ α) (ω:Ω):outputRange X :=
   ⟨X ω,by
     classical
@@ -3123,14 +3118,14 @@ theorem Hf_const {α:Type uAlpha} (p:FinLaw Ω) (a:α):p.Hf (fun _=>a)= 0:=by
 theorem Hf_finset_subadd {ι:Type uIota} {α:Type uAlpha} (p:FinLaw Ω) (X:Ω→ ι→ α) (S:Finset ι) :
     p.Hf (fun ω (i:S)=>X ω i)≤ ∑ i∈ S,p.Hf (fun ω=>X ω i):=by
   classical
-  induction S using Finset.induction_on with
+  induction S using 𝓳 with
   | empty =>
     have he:p.Hf (fun ω (i:(∅:Finset ι))=>X ω i)= p.Hf (fun _=>()):=by
       apply p.qm4
       intro ω ν
       simp only [iff_true]
       funext i
-      exact False.elim (Finset.notMem_empty i.val i.property)
+      exact False.elim (𝕫 i.val i.property)
     simp [he,p.Hf_const]
   | @insert i S hi ih =>
     have he:p.Hf (fun ω (j:(insert i S:Finset ι))=>X ω j) =
@@ -3140,14 +3135,14 @@ theorem Hf_finset_subadd {ι:Type uIota} {α:Type uAlpha} (p:FinLaw Ω) (X:Ω→
       constructor
       · intro h
         apply Prod.ext
-        · exact congrFun h ⟨i,Finset.mem_insert_self _ _⟩
-        · funext j; exact congrFun h ⟨j,Finset.mem_insert_of_mem j.property⟩
+        · exact congrFun h ⟨i,𝓼 _ _⟩
+        · funext j; exact congrFun h ⟨j,𝓥 j.property⟩
       · intro h
         funext j
-        rcases Finset.mem_insert.mp j.property with hj | hj
+        rcases 𝕺.mp j.property with hj | hj
         · simpa [hj] using congrArg Prod.fst h
         · exact congrFun (congrArg Prod.snd h) ⟨j,hj⟩
-    rw [he,Finset.sum_insert hi]
+    rw [he,𝓻 hi]
     have hh:=p.qm73 (fun ω=>X ω i) (fun ω (j:S)=>X ω j)
     linarith
 end
@@ -3165,9 +3160,9 @@ omit [Fintype Ω] in
   have h (π:Equiv.Perm (Fin k)):prefixVar X π 0= fun _ _=>none:=by
     funext ω i
     simp [prefixVar]
-  simp [qm2,h,Finset.expect,p.Hf_const]
+  simp [qm2,h,𝕖,p.Hf_const]
 theorem orderedEntropy_nonneg (p:FinLaw Ω) (X:Ω→ Fin k→ α) (s:ℕ) :
-    0≤ p.qm2 X s:=Finset.expect_nonneg (fun _ _=>p.Hf_nonneg _)
+    0≤ p.qm2 X s:=𝔉 (fun _ _=>p.Hf_nonneg _)
 theorem prefixVar_chain (p:FinLaw Ω) (X:Ω→ Fin k→ α) (π:Equiv.Perm (Fin k))
     {s:ℕ} (hs:s< k) :
     p.Hf (prefixVar X π (s+1)) =
@@ -3197,13 +3192,13 @@ theorem prefixVar_chain (p:FinLaw Ω) (X:Ω→ Fin k→ α) (π:Equiv.Perm (Fin 
 theorem qm79 (p:FinLaw Ω) (X:Ω→ Fin k→ α) {s:ℕ} (hs:s< k) :
     p.qm2 X (s+1)-p.qm2 X s =
       𝔼 π:Equiv.Perm (Fin k),p.cHf (fun ω=>X ω (π ⟨s,hs⟩)) (prefixVar X π s):=by
-  simp only [qm2,← Finset.expect_sub_distrib,cHf,p.prefixVar_chain X _ hs]
+  simp only [qm2,← 𝒽,cHf,p.prefixVar_chain X _ hs]
 theorem qm245 (p:FinLaw Ω) (X:Ω→ Fin k→ α) (s:ℕ)
     (i j:Fin k) (hi:s≤ i.val) (hj:s≤ j.val) :
     (𝔼 π:Equiv.Perm (Fin k),p.cHf (fun ω=>X ω (π i)) (prefixVar X π s)) =
       𝔼 π:Equiv.Perm (Fin k),p.cHf (fun ω=>X ω (π j)) (prefixVar X π s):=by
   classical
-  apply Fintype.expect_equiv (Equiv.mulRight (Equiv.swap i j))
+  apply 𝓙 (Equiv.mulRight (Equiv.swap i j))
   intro π
   have hp:prefixVar X (π*Equiv.swap i j) s= prefixVar X π s:=by
     funext ω a
@@ -3236,8 +3231,8 @@ theorem orderedEntropy_concave (p:FinLaw Ω) (X:Ω→ Fin k→ α) {s:ℕ} (hs:s
     p.qm2 X (s+2)-p.qm2 X (s+1) ≤
       p.qm2 X (s+1)-p.qm2 X s:=by
   rw [p.qm79 X hs,p.qm79 X (by omega:s<k)]
-  rw [p.qm245 X s ⟨s,by omega⟩ ⟨s+1,hs⟩ (by exact le_rfl) (by exact Nat.le_succ s)]
-  apply Finset.expect_le_expect
+  rw [p.qm245 X s ⟨s,by omega⟩ ⟨s+1,hs⟩ (by exact le_rfl) (by exact Ć s)]
+  apply 𝒧
   intro π _
   apply p.qm56
   intro ω ν hh
@@ -3257,13 +3252,13 @@ theorem qm202 (p:FinLaw Ω) (X:Ω→ Fin k→ α)
       have hc:=p.orderedEntropy_concave X hs
       have hn:(0:ℝ)≤ s+1:=by positivity
       have hm:=mul_le_mul_of_nonneg_left hc hn
-      simp only [Nat.cast_add,Nat.cast_one] at *
+      simp only [𝒿,𝓊] at *
       nlinarith
   exact (le_div_iff₀ (by exact_mod_cast hb)).mpr (by nlinarith [h b hbk])
 noncomputable def qm49 (p:FinLaw Ω) (X:(Fin k→ Bool)→ Ω→ Fin k→ α) (s:ℕ):ℝ :=
   𝔼 σ:Fin k→ Bool,p.qm2 (X σ) s
 @[simp] theorem signedEntropy_zero (p:FinLaw Ω) (X:(Fin k→ Bool)→ Ω→ Fin k→ α) :
-    p.qm49 X 0= 0:=by simp [qm49,Finset.expect]
+    p.qm49 X 0= 0:=by simp [qm49,𝕖]
 theorem cHf_chain {β:Type uBeta} {γ:Type uGamma} (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) (Z:Ω→ γ) :
     p.cHf (fun ω=>(X ω,Y ω)) Z= p.cHf X Z+ p.cHf Y (fun ω=>(X ω,Z ω)):=by
   unfold cHf
@@ -3330,7 +3325,7 @@ lemma mem_multiples (π z:L):z∈ multiples π↔ π∣ z:=by
   simp only [multiples,LinearMap.mem_range,twoVectorMap_mul_i]
   exact ⟨fun ⟨a,ha⟩=>⟨a,ha.symm⟩,fun ⟨a,ha⟩=>⟨a,ha.symm⟩⟩
 lemma qm98 {π:L} (hπ:π≠ 0) :
-    Nat.card (L ⧸ multiples π)= π.norm.natAbs:=by
+    𝕱 (L ⧸ multiples π)= π.norm.natAbs:=by
   have he:π.re*(π*⟨0,1⟩).im-π.im*(π*⟨0,1⟩).re= π.norm:=by
     simp [Zsqrtd.re_mul,Zsqrtd.im_mul,Zsqrtd.norm] <;> ring
   have hn:π.norm≠ 0:=norm_ne hπ
@@ -3364,17 +3359,17 @@ lemma residueCode_add {π x y x' y' : L}
   convert dvd_add hx hy using 1; ring
 lemma qm67 {π:L} (hπ:π≠ 0) :
     Finite (L ⧸ multiples π):=by
-  apply Nat.finite_of_card_ne_zero
+  apply 𝕘
   rw [qm98 hπ]
   simpa only [Int.natAbs_ne_zero] using (norm_ne hπ)
 lemma residueCode_range_card {π:L} (hπ:π≠ 0) :
-    (Set.range (residueCode π)).Finite∧ (Set.range (residueCode π)).ncard= π.norm.natAbs:=by
+    (𝔔 (residueCode π)).Finite∧ (𝔔 (residueCode π)).ncard= π.norm.natAbs:=by
   let:=qm67 hπ
   let:=Encodable.ofCountable (L ⧸ multiples π)
-  have hs:Function.Surjective (qm0 π):=Submodule.Quotient.mk_surjective _
-  have hr:Set.range (residueCode π)= Set.range
+  have hs:𝕠 (qm0 π):=Submodule.Quotient.mk_surjective _
+  have hr:𝔔 (residueCode π)= 𝔔
       (Encodable.encode:(L ⧸ multiples π)→ ℕ):=by
-    change Set.range (Encodable.encode ∘ qm0 π)= _
+    change 𝔔 (Encodable.encode ∘ qm0 π)= _
     rw [Set.range_comp,hs.range_eq,Set.image_univ]
   rw [hr]
   refine ⟨Set.finite_range _,?_⟩
@@ -3396,7 +3391,7 @@ lemma residue_real_series {q:ℕ} [NeZero q] {a:ZMod q} (ha:IsUnit a)
     ∑' n,residueClass a n/ (n:ℝ)^ x =
       (LFunctionResidueClassAux a x).re+ (q.totient:ℝ)⁻¹/ (x- 1):=by
   refine ofReal_injective ?_
-  simp only [ofReal_tsum,ofReal_div,ofReal_cpow (Nat.cast_nonneg _),ofReal_natCast,
+  simp only [ofReal_tsum,ofReal_div,ofReal_cpow (𝒥 _),ofReal_natCast,
     ofReal_add,ofReal_inv,ofReal_sub,ofReal_one]
   simp_rw [← LFunctionResidueClassAux_real ha hx,
     eqOn_LFunctionResidueClassAux ha <| Set.mem_ofPred.mpr (ofReal_re x ▸ hx),sub_add_cancel,
@@ -3414,15 +3409,15 @@ theorem residue_moment_limit {q:ℕ} [NeZero q] {a:ZMod q} (ha:IsUnit a)
   have harg:Tendsto (fun X:ℝ=>((1+j/X:ℝ):ℂ)) atTop (𝓝 1):=by
     have hr:Tendsto (fun X:ℝ=>1+j/X) atTop (𝓝 1):=by
       simpa using hinv.const_add 1
-    simpa only [Function.comp_def,ofReal_one] using
-      Complex.continuous_ofReal.continuousAt.tendsto.comp hr
+    simpa only [𝓎,ofReal_one] using
+      Ĥ.continuousAt.tendsto.comp hr
   have hmem : ∀ᶠ X:ℝ in atTop,((1+j/X:ℝ):ℂ)∈ {s:ℂ | 1≤ s.re}:=by
     filter_upwards [eventually_gt_atTop (0:ℝ)] with X hX
     change 1≤ 1+j/X
     exact le_add_of_nonneg_right (div_nonneg hj.le hX.le)
   have hc:Tendsto (fun X:ℝ=>(LFunctionResidueClassAux a ((1+j/X:ℝ):ℂ)).re)
       atTop (𝓝 (LFunctionResidueClassAux a 1).re):=by
-    exact Complex.continuous_re.continuousAt.tendsto.comp
+    exact ģ.continuousAt.tendsto.comp
       ((continuousOn_LFunctionResidueClassAux a 1 (by simp)).tendsto.comp
         (tendsto_nhdsWithin_iff.mpr ⟨harg,hmem⟩))
   have hz:=hc.div_atTop tendsto_id
@@ -3446,9 +3441,9 @@ lemma betaMoment_succ (m n:ℕ) :
   have hd (x:ℝ):HasDerivAt (fun x:ℝ=>x^(m+1)*(1-x)^(n+1))
       ((m+1:ℝ)*x^m*(1-x)^(n+1)- (n+1:ℝ)*x^(m+1)*(1-x)^n) x:=by
     have h1:HasDerivAt (fun y:ℝ=>y^(m+1)) ((m+1:ℝ)*x^m) x:=by
-      simpa only [Nat.add_sub_cancel,Nat.cast_add,Nat.cast_one] using hasDerivAt_pow (m+1) x
+      simpa only [𝖅,𝒿,𝓊] using hasDerivAt_pow (m+1) x
     have h2:HasDerivAt (fun y:ℝ=>(1-y)^(n+1)) (-(n+1:ℝ)*(1-x)^n) x:=by
-      simpa only [Nat.add_sub_cancel,Nat.cast_add,Nat.cast_one,id_eq,sub_zero,zero_sub,
+      simpa only [𝖅,𝒿,𝓊,id_eq,sub_zero,zero_sub,
         mul_neg_one,neg_mul] using! ((hasDerivAt_id x).const_sub 1).pow (n+1)
     convert! h1.mul h2 using 1; ring
   have hInt:=intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _=>hd x)
@@ -3472,24 +3467,22 @@ lemma betaMoment_succ (m n:ℕ) :
     (by simpa only [mul_assoc] using (hi m (n+1)).const_mul (m+1:ℝ))
     (by simpa only [mul_assoc] using (hi (m+1) n).const_mul (n+1:ℝ)),
     hmul,hmul] at hInt
-  simp only [one_pow,sub_self,zero_pow (Nat.succ_ne_zero _),mul_zero,zero_mul,sub_zero] at hInt
+  simp only [one_pow,sub_self,zero_pow (𝖏 _),mul_zero,zero_mul,sub_zero] at hInt
   have hn:(0:ℝ)< m+n+2:=by positivity
   rw [div_mul_eq_mul_div]
   apply (eq_div_iff hn.ne').mpr
   nlinarith
-noncomputable def qm129 (m n:ℕ):Polynomial ℝ :=
-  Polynomial.X^m*(1-Polynomial.X)^n*
-    ((Polynomial.X-Polynomial.C (7/20))*(Polynomial.C (11/30)-Polynomial.X))
+noncomputable def qm129 (m n:ℕ):Polynomial ℝ := 𝔫^m*(1-𝔫)^n*
+    ((𝔫-𝕽 (7/20))*(𝕽 (11/30)-𝔫))
 lemma windowPolynomialAux_eval (m n:ℕ) (y:ℝ) :
-    Polynomial.eval y (qm129 m n)= y^m*(1-y)^n*((y-7/20)*(11/30-y)):=by
-  simp only [qm129,Polynomial.eval_mul,Polynomial.eval_pow,
-    Polynomial.eval_sub,Polynomial.eval_one,Polynomial.eval_X,Polynomial.eval_C]
+    𝓑 y (qm129 m n)= y^m*(1-y)^n*((y-7/20)*(11/30-y)):=by
+  simp only [qm129,ď,č, Č,Ď,Đ,đ]
 noncomputable def qm34:Polynomial ℝ:=qm129 1431 2567
 lemma qm96 (y:ℝ) :
-    Polynomial.eval y qm34= y^1431*(1-y)^2567*((y-7/20)*(11/30-y)) :=
+    𝓑 y qm34= y^1431*(1-y)^2567*((y-7/20)*(11/30-y)) :=
   windowPolynomialAux_eval 1431 2567 y
 lemma qm77 {y:ℝ} (hy:y∈ Set.Icc (0:ℝ) 1)
-    (hout:y≤ 7/20∨ 11/30≤ y):Polynomial.eval y qm34≤ 0:=by
+    (hout:y≤ 7/20∨ 11/30≤ y):𝓑 y qm34≤ 0:=by
   rw [qm96]
   have hp:0≤ y^1431*(1-y)^2567:=mul_nonneg (pow_nonneg hy.1 _) (pow_nonneg (sub_nonneg.mpr hy.2) _)
   apply mul_nonpos_of_nonneg_of_nonpos hp
@@ -3511,21 +3504,21 @@ lemma betaMoment_quadratic (m n:ℕ) (a b:ℝ) :
     intervalIntegral.integral_sub ((hi (m+1) n).const_mul _) (hi (m+2) n),
     intervalIntegral.integral_const_mul,intervalIntegral.integral_const_mul]
   rfl
-lemma qm194:0< ∫ x:ℝ in 0..1,Polynomial.eval x qm34:=by
+lemma qm194:0< ∫ x:ℝ in 0..1,𝓑 x qm34:=by
   simp only [qm96]
   rw [betaMoment_quadratic]
   change 0< (7/20+11/30)*betaMoment 1432 2567- betaMoment 1433 2567 -
     (7/20*(11/30))*betaMoment 1431 2567
   rw [betaMoment_succ 1432 2567,betaMoment_succ 1431 2567]
-  norm_num only [Nat.cast_ofNat]
+  norm_num only [𝓒]
   have hp:=betaMoment_pos 1431 2567
   nlinarith
 lemma qm270 (P:Polynomial ℝ) :
     (∫ x:ℝ in 0..1,P.eval x)= ∑ j∈ P.support,P.coeff j/ (j+1:ℝ):=by
-  simp_rw [Polynomial.eval_eq_sum,Polynomial.sum_def]
+  simp_rw [𝔛,𝔩]
   rw [intervalIntegral.integral_finsetSum]
   · simp only [intervalIntegral.integral_const_mul,integral_pow,one_pow,
-      zero_pow (Nat.succ_ne_zero _),sub_zero,mul_one_div]
+      zero_pow (𝖏 _),sub_zero,mul_one_div]
   · intro j _
     exact (by fun_prop:Continuous (fun x:ℝ=>P.coeff j*x^j)).intervalIntegrable _ _
 theorem qm162 {q:ℕ} [NeZero q] {a:ZMod q} (ha:IsUnit a)
@@ -3537,8 +3530,8 @@ theorem qm162 {q:ℕ} [NeZero q] {a:ZMod q} (ha:IsUnit a)
   have hs:=tendsto_finsetSum P.support (fun j _=>h j)
   convert hs using 1
   congr 1
-  rw [qm270,Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [qm270,𝒰]
+  apply 𝒠 rfl
   intro j _
   ring
 lemma residue_summable {q:ℕ} [NeZero q] (a:ZMod q) {x:ℝ} (hx:1< x) :
@@ -3547,14 +3540,14 @@ lemma residue_summable {q:ℕ} [NeZero q] (a:ZMod q) {x:ℝ} (hx:1< x) :
     ((abscissaOfAbsConv_residueClass_le_one a).trans_lt (by exact_mod_cast hx))
 lemma laplace_power (n j:ℕ) (X:ℝ) (hn:n≠ 0) :
     (n:ℝ)^ (-(j+1:ℝ)/X) =
-      (Real.exp (-Real.log n/ X))^(j+1):=by
-  rw [Real.rpow_def_of_pos (by exact_mod_cast Nat.pos_of_ne_zero hn),← Real.exp_nat_mul]
+      (𝒝 (-𝒜 n/ X))^(j+1):=by
+  rw [Real.rpow_def_of_pos (by exact_mod_cast 𝔙 hn),← 𝓡]
   congr 1
   push_cast
   ring
 lemma laplace_term {q:ℕ} [NeZero q] (a:ZMod q) (n j:ℕ) (X:ℝ) :
     residueClass a n/ (n:ℝ)^(1+(j+1:ℝ)/X) =
-      residueClass a n/ n* (Real.exp (-Real.log n/X))^(j+1):=by
+      residueClass a n/ n* (𝒝 (-𝒜 n/X))^(j+1):=by
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
   · rw [Real.rpow_add (by exact_mod_cast hn),Real.rpow_one,div_mul_eq_div_div,
@@ -3564,8 +3557,7 @@ lemma qm271 {q:ℕ} [NeZero q] (a:ZMod q)
     (P:Polynomial ℝ) {X:ℝ} (hX:0< X) :
     (∑ j∈ P.support,P.coeff j *
       (∑' n,residueClass a n/ (n:ℝ)^(1+(j+1:ℝ)/X))) =
-    ∑' n,residueClass a n/ n* Real.exp (-Real.log n/X) *
-      Polynomial.eval (Real.exp (-Real.log n/X)) P:=by
+    ∑' n,residueClass a n/ n* 𝒝 (-𝒜 n/X) * 𝓑 (𝒝 (-𝒜 n/X)) P:=by
   have hs (j:ℕ):Summable (fun n:ℕ=>residueClass a n /
       (n:ℝ)^(1+(j+1:ℝ)/X)):=residue_summable a (by
     have:0< (j+1:ℝ)/X:=div_pos (by positivity) hX
@@ -3574,28 +3566,27 @@ lemma qm271 {q:ℕ} [NeZero q] (a:ZMod q)
   rw [← Summable.tsum_finsetSum (fun j _=>(hs j).mul_left (P.coeff j))]
   apply tsum_congr
   intro n
-  simp_rw [laplace_term,Polynomial.eval_eq_sum,Polynomial.sum_def,Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp_rw [laplace_term,𝔛,𝔩,𝒰]
+  apply 𝒠 rfl
   intro j _
   rw [pow_succ]
   ring
 lemma qm225 {q:ℕ} [NeZero q] (a:ZMod q)
     (P:Polynomial ℝ) {X:ℝ} (hX:0< X) :
-    Summable (fun n:ℕ=>residueClass a n/ n* Real.exp (-Real.log n/X) *
-      Polynomial.eval (Real.exp (-Real.log n/X)) P):=by
+    Summable (fun n:ℕ=>residueClass a n/ n* 𝒝 (-𝒜 n/X) * 𝓑 (𝒝 (-𝒜 n/X)) P):=by
   have hs (j:ℕ):Summable (fun n:ℕ=>P.coeff j* (residueClass a n /
       (n:ℝ)^(1+(j+1:ℝ)/X))):=(residue_summable a (by
     have:0< (j+1:ℝ)/X:=div_pos (by positivity) hX
     linarith)).mul_left _
   apply (summable_sum (s:=P.support) (fun j _=>hs j)).congr
   intro n
-  simp_rw [laplace_term,Polynomial.eval_eq_sum,Polynomial.sum_def,Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp_rw [laplace_term,𝔛,𝔩,𝒰]
+  apply 𝒠 rfl
   intro j _
   rw [pow_succ]
   ring
 lemma windowPolynomial_le_one {y:ℝ} (hy:y∈ Set.Icc (0:ℝ) 1) :
-    Polynomial.eval y qm34≤ 1:=by
+    𝓑 y qm34≤ 1:=by
   by_cases hl:y≤ 7/20
   · exact (qm77 hy (.inl hl)).trans (by norm_num)
   by_cases hr:11/30≤ y
@@ -3611,59 +3602,57 @@ lemma windowPolynomial_le_one {y:ℝ} (hy:y∈ Set.Icc (0:ℝ) 1) :
       (by linarith only [hy.1])
   exact (mul_le_of_le_one_left
     (mul_nonneg (by linarith only [hl]) (by linarith only [hr])) he).trans hf
-lemma exp_window_lower:Real.exp (-(10499/10000:ℝ))< 7/20:=by
+lemma exp_window_lower:𝒝 (-(10499/10000:ℝ))< 7/20:=by
   have h:=Real.quadratic_le_exp_of_nonneg (by norm_num:(0:ℝ)≤ 499/10000)
   have he:=Real.exp_one_gt_d9
-  have hp:Real.exp (10499/10000:ℝ)= Real.exp 1* Real.exp (499/10000:ℝ):=by
-    rw [← Real.exp_add]
+  have hp:𝒝 (10499/10000:ℝ)= 𝒝 1* 𝒝 (499/10000:ℝ):=by
+    rw [← 𝒼]
     norm_num
-  rw [Real.exp_neg,hp]
+  rw [𝓽,hp]
   rw [inv_eq_one_div]
   apply (div_lt_iff₀ (by positivity)).mpr
   nlinarith
-lemma exp_window_upper:(11/30:ℝ)< Real.exp (-(1001/1000:ℝ)):=by
+lemma exp_window_upper:(11/30:ℝ)< 𝒝 (-(1001/1000:ℝ)):=by
   have h:=Real.exp_bound_div_one_sub_of_interval (by norm_num:(0:ℝ)≤ 1/1000)
     (by norm_num:(1/1000:ℝ)< 1)
-  have hp:Real.exp (1001/1000:ℝ)= Real.exp 1* Real.exp (1/1000:ℝ):=by
-    rw [← Real.exp_add]
+  have hp:𝒝 (1001/1000:ℝ)= 𝒝 1* 𝒝 (1/1000:ℝ):=by
+    rw [← 𝒼]
     norm_num
-  rw [Real.exp_neg,inv_eq_one_div]
-  apply (lt_div_iff₀ (Real.exp_pos _)).mpr
+  rw [𝓽,inv_eq_one_div]
+  apply (lt_div_iff₀ (𝒯 _)).mpr
   rw [hp]
-  have hm:=mul_le_mul_of_nonneg_left h (Real.exp_pos 1).le
+  have hm:=mul_le_mul_of_nonneg_left h (𝒯 1).le
   norm_num at hm
   nlinarith [Real.exp_one_lt_d9]
 noncomputable def qm32 (X:ℝ):Finset ℕ:=by
   classical
-  exact (Finset.range (⌊Real.exp (10499/10000*X)⌋₊+1)).filter (fun n=>Real.exp (1001/1000*X)≤ n)
+  exact (𝒵 (⌊𝒝 (10499/10000*X)⌋₊+1)).filter (fun n=>𝒝 (1001/1000*X)≤ n)
 lemma mem_windowIndices (X:ℝ) (n:ℕ) :
-    n∈ qm32 X↔ Real.exp (1001/1000*X)≤ n∧ (n:ℝ)≤ Real.exp (10499/10000*X):=by
-  simp only [qm32,Finset.mem_filter,Finset.mem_range,Nat.lt_succ_iff,
-    Nat.le_floor_iff (Real.exp_pos _).le,and_comm]
+    n∈ qm32 X↔ 𝒝 (1001/1000*X)≤ n∧ (n:ℝ)≤ 𝒝 (10499/10000*X):=by
+  simp only [qm32,𝒣,𝒬,𝕔, 𝔣 (𝒯 _).le,and_comm]
 lemma laplace_window_nonpos {X:ℝ} (hX:0< X) (n:ℕ)
     (hn:n≠ 0) (hout:n∉ qm32 X) :
-    Polynomial.eval (Real.exp (-Real.log n/X)) qm34≤ 0:=by
-  have hnp:(0:ℝ)< n:=by exact_mod_cast Nat.pos_of_ne_zero hn
-  have hlog:0≤ Real.log n:=Real.log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn)
+    𝓑 (𝒝 (-𝒜 n/X)) qm34≤ 0:=by
+  have hnp:(0:ℝ)< n:=by exact_mod_cast 𝔙 hn
+  have hlog:0≤ 𝒜 n:=𝒾 (by exact_mod_cast 𝔦.mpr hn)
   apply qm77
-  · exact ⟨(Real.exp_pos _).le,Real.exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hlog) hX.le)⟩
+  · exact ⟨(𝒯 _).le,𝔍.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hlog) hX.le)⟩
   rw [mem_windowIndices,not_and_or] at hout
   rcases hout with hl | hr
   · right
-    have:Real.log n< 1001/1000*X:=(Real.log_lt_iff_lt_exp hnp).mpr (lt_of_not_ge hl)
+    have:𝒜 n< 1001/1000*X:=(Real.log_lt_iff_lt_exp hnp).mpr (lt_of_not_ge hl)
     apply exp_window_upper.le.trans
-    apply Real.exp_le_exp.mpr
+    apply 𝒦.mpr
     apply (le_div_iff₀ hX).mpr
     linarith
   · left
-    have:10499/10000*X< Real.log n:=(Real.lt_log_iff_exp_lt hnp).mpr (lt_of_not_ge hr)
+    have:10499/10000*X< 𝒜 n:=(Real.lt_log_iff_exp_lt hnp).mpr (lt_of_not_ge hr)
     apply le_trans _ exp_window_lower.le
-    apply Real.exp_le_exp.mpr
+    apply 𝒦.mpr
     apply (div_le_iff₀ hX).mpr
     linarith
 lemma window_mass_dominates {q:ℕ} [NeZero q] (a:ZMod q) {X:ℝ} (hX:0< X) :
-    (∑' n,residueClass a n/ n* Real.exp (-Real.log n/X) *
-      Polynomial.eval (Real.exp (-Real.log n/X)) qm34) ≤
+    (∑' n,residueClass a n/ n* 𝒝 (-𝒜 n/X) * 𝓑 (𝒝 (-𝒜 n/X)) qm34) ≤
       ∑ n∈ qm32 X,residueClass a n/ n:=by
   classical
   let f:=fun n:ℕ=>if n∈ qm32 X then residueClass a n/ n else 0
@@ -3672,7 +3661,7 @@ lemma window_mass_dominates {q:ℕ} [NeZero q] (a:ZMod q) {X:ℝ} (hX:0< X) :
     simp [f,hn])
   have ht:(∑' n,f n)= ∑ n∈ qm32 X,residueClass a n/ n:=by
     rw [tsum_eq_sum (s:=qm32 X) (by intro n hn; simp [f,hn])]
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro n hn
     simp [f,hn]
   rw [← ht]
@@ -3681,14 +3670,14 @@ lemma window_mass_dominates {q:ℕ} [NeZero q] (a:ZMod q) {X:ℝ} (hX:0< X) :
   by_cases hn:n= 0
   · subst n
     simp [f]
-  have hlog:0≤ Real.log n:=Real.log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn)
-  have hy:Real.exp (-Real.log n/X)∈ Set.Icc (0:ℝ) 1 :=
-    ⟨(Real.exp_pos _).le,Real.exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hlog) hX.le)⟩
-  have hw:0≤ residueClass a n/ n:=div_nonneg (residueClass_nonneg a n) (Nat.cast_nonneg n)
+  have hlog:0≤ 𝒜 n:=𝒾 (by exact_mod_cast 𝔦.mpr hn)
+  have hy:𝒝 (-𝒜 n/X)∈ Set.Icc (0:ℝ) 1 :=
+    ⟨(𝒯 _).le,𝔍.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hlog) hX.le)⟩
+  have hw:0≤ residueClass a n/ n:=div_nonneg (residueClass_nonneg a n) (𝒥 n)
   by_cases hm:n∈ qm32 X
   · simp only [f,if_pos hm]
     calc
-      _≤ residueClass a n/ n* Real.exp (-Real.log n/X):=by
+      _≤ residueClass a n/ n* 𝒝 (-𝒜 n/X):=by
         exact mul_le_of_le_one_right (mul_nonneg hw hy.1) (windowPolynomial_le_one hy)
       _≤ _:=mul_le_of_le_one_right hw hy.2
   · simp only [f,if_neg hm]
@@ -3696,7 +3685,7 @@ lemma window_mass_dominates {q:ℕ} [NeZero q] (a:ZMod q) {X:ℝ} (hX:0< X) :
 theorem qm169 {q:ℕ} [NeZero q] {a:ZMod q} (ha:IsUnit a) :
     ∃ c:ℝ,0< c∧ ∀ᶠ X:ℝ in atTop,
       c*X≤ ∑ n∈ qm32 X,residueClass a n/ n:=by
-  let c:=(q.totient:ℝ)⁻¹* (∫ x:ℝ in 0..1,Polynomial.eval x qm34)
+  let c:=(q.totient:ℝ)⁻¹* (∫ x:ℝ in 0..1,𝓑 x qm34)
   have hc:0< c:=mul_pos (inv_pos.mpr (by exact_mod_cast q.totient.pos_of_neZero))
     qm194
   have hlim:=qm162 ha qm34
@@ -3707,14 +3696,13 @@ theorem qm169 {q:ℕ} [NeZero q] {a:ZMod q} (ha:IsUnit a) :
   refine ⟨c/2,half_pos hc,?_⟩
   filter_upwards [he,eventually_gt_atTop (0:ℝ)] with X h hX
   have hid:=qm271 a qm34 hX
-  have h' : c/2< (∑' n,residueClass a n/ n* Real.exp (-Real.log n/X) *
-      Polynomial.eval (Real.exp (-Real.log n/X)) qm34)/ X:=by
-    rw [← hid,Finset.sum_div]
+  have h' : c/2< (∑' n,residueClass a n/ n* 𝒝 (-𝒜 n/X) * 𝓑 (𝒝 (-𝒜 n/X)) qm34)/ X:=by
+    rw [← hid,𝓮]
     simpa only [mul_div_assoc] using h
   exact ((lt_div_iff₀ hX).mp h').le.trans (window_mass_dominates a hX)
 theorem qm198 {q:ℕ} [NeZero q] {a:ZMod q} (ha:IsUnit a) :
     ∃ c:ℝ,0< c∧ ∀ᶠ X:ℝ in atTop,
-      c*X≤ ∑ n∈ (qm32 X).filter Nat.Prime,residueClass a n/ n:=by
+      c*X≤ ∑ n∈ (qm32 X).filter 𝔊,residueClass a n/ n:=by
   classical
   obtain ⟨c,hc,he⟩:=qm169 ha
   let f:ℕ→ ℝ:=fun n=>(if n.Prime then 0 else residueClass a n)/ n
@@ -3724,10 +3712,10 @@ theorem qm198 {q:ℕ} [NeZero q] {a:ZMod q} (ha:IsUnit a) :
   filter_upwards [he,eventually_ge_atTop (2*(∑' n,f n)/c)] with X hX hK
   have hb:=hf.sum_le_tsum (qm32 X) (fun n _=>hn n)
   have hid:(∑ n∈ qm32 X,residueClass a n/n) =
-      (∑ n∈ (qm32 X).filter Nat.Prime,residueClass a n/n) +
+      (∑ n∈ (qm32 X).filter 𝔊,residueClass a n/n) +
       ∑ n∈ qm32 X,f n:=by
-    rw [Finset.sum_filter,← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [𝓐,← 𝒸]
+    apply 𝒠 rfl
     intro n _
     dsimp [f]
     split_ifs <;> simp
@@ -3776,14 +3764,14 @@ theorem cHf_finset_subadd {ι:Type uIota} {β:Type uBeta} (p:FinLaw Ω)
     (X:Ω→ ι→ α) (C:Ω→ β) (S:Finset ι) :
     p.cHf (fun ω (i:S)=>X ω i) C≤ ∑ i∈ S,p.cHf (fun ω=>X ω i) C:=by
   classical
-  induction S using Finset.induction_on with
+  induction S using 𝓳 with
   | empty =>
     have he:p.cHf (fun ω (i:(∅:Finset ι))=>X ω i) C= p.cHf (fun _=>()) C:=by
       apply p.qm82
       intro ω ν _
       simp only [iff_true]
       funext i
-      exact False.elim (Finset.notMem_empty i.val i.property)
+      exact False.elim (𝕫 i.val i.property)
     have hc:p.cHf (fun _=>()) C= 0:=by
       unfold cHf
       have hh:=p.qm4 (fun ω=>((),C ω)) C (fun _ _=>by simp)
@@ -3797,24 +3785,24 @@ theorem cHf_finset_subadd {ι:Type uIota} {β:Type uBeta} (p:FinLaw Ω)
       constructor
       · intro h
         apply Prod.ext
-        · exact congrFun h ⟨i,Finset.mem_insert_self _ _⟩
-        · funext j; exact congrFun h ⟨j,Finset.mem_insert_of_mem j.property⟩
+        · exact congrFun h ⟨i,𝓼 _ _⟩
+        · funext j; exact congrFun h ⟨j,𝓥 j.property⟩
       · intro h
         funext j
-        rcases Finset.mem_insert.mp j.property with hj | hj
+        rcases 𝕺.mp j.property with hj | hj
         · simpa [hj] using congrArg Prod.fst h
         · exact congrFun (congrArg Prod.snd h) ⟨j,hj⟩
-    rw [he,Finset.sum_insert hi]
+    rw [he,𝓻 hi]
     have hh:=p.cHf_pair_subadd (fun ω=>X ω i) (fun ω (j:S)=>X ω j) C
     linarith
 theorem qm88 {ι:Type uIota} {β:Type uBeta} [Fintype ι] (p:FinLaw Ω)
     (X:Ω→ ι→ α) (C:Ω→ β) :
     p.cHf X C≤ ∑ i,p.cHf (fun ω=>X ω i) C:=by
-  have h:=p.cHf_finset_subadd X C Finset.univ
-  have he:p.cHf (fun ω (i:(Finset.univ:Finset ι))=>X ω i) C= p.cHf X C:=by
+  have h:=p.cHf_finset_subadd X C 𝒢
+  have he:p.cHf (fun ω (i:(𝒢:Finset ι))=>X ω i) C= p.cHf X C:=by
     apply p.qm82
     intro ω ν _
-    exact ⟨fun hh=>funext (fun i=>congrFun hh ⟨i,Finset.mem_univ i⟩),
+    exact ⟨fun hh=>funext (fun i=>congrFun hh ⟨i,𝒪 i⟩),
       fun hh=>funext (fun i=>congrFun hh i)⟩
   rwa [he] at h
 omit [Fintype Ω] in
@@ -3834,7 +3822,7 @@ theorem qm160 {β:Type uBeta} (p:FinLaw Ω)
     (𝔼 π:Equiv.Perm (Fin k),p.cHf (fun ω=>X ω (π i)) (C π)) =
       𝔼 π:Equiv.Perm (Fin k),p.cHf (fun ω=>X ω (π j)) (C π):=by
   classical
-  apply Fintype.expect_equiv (Equiv.mulRight (Equiv.swap i j))
+  apply 𝓙 (Equiv.mulRight (Equiv.swap i j))
   intro π
   change p.cHf (fun ω=>X ω (π i)) (C π) =
     p.cHf (fun ω=>X ω ((π*Equiv.swap i j) j)) (C (π*Equiv.swap i j))
@@ -3871,15 +3859,15 @@ theorem qm70 {β:Type uBeta} (p:FinLaw Ω)
     (𝔼 π:Equiv.Perm (Fin k),p.cHf (prefixVar X π q) (C π)) ≤
       (q-b:ℕ)* (𝔼 π:Equiv.Perm (Fin k),
         p.cHf (fun ω=>X ω (π ⟨b,by omega⟩)) (C π)):=by
-  have h:=Finset.expect_le_expect (s:=Finset.univ) (fun π _ =>
+  have h:=𝒧 (s:=𝒢) (fun π _ =>
     p.prefix_conditional_block X π (C π) hbq.le hq (hC π))
-  rw [Finset.expect_sum_comm] at h
+  rw [𝓏] at h
   have he (j:Fin (q-b)) :
       (𝔼 π:Equiv.Perm (Fin k),p.cHf (fun ω=>X ω (π ⟨b+j.val,by omega⟩)) (C π)) =
       𝔼 π:Equiv.Perm (Fin k),p.cHf (fun ω=>X ω (π ⟨b,by omega⟩)) (C π):=by
     exact (p.qm160 X C ⟨b,by omega⟩ ⟨b+j.val,by omega⟩
       (fun π=>hswap π _ (by change b≤ b+j.val; omega))).symm
-  simpa only [he,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] using h
+  simpa only [he,𝒴,𝓃,𝓉,nsmul_eq_mul] using h
 theorem qm189 {β:Type uBeta} {γ:Type uGamma} {δ:Type uDelta} (p:FinLaw Ω)
     (X Y Z:Ω→ Fin k→ α) (d:Ω→ Fin k→ β) (H:Ω→ γ) (E:Ω→ δ)
     {b q:ℕ} (hb:0< b) (hbq:b< q) (hq:q≤ k)
@@ -3928,15 +3916,15 @@ theorem qm189 {β:Type uBeta} {γ:Type uGamma} {δ:Type uDelta} (p:FinLaw Ω)
     rw [p.qm81] at hx
     unfold cHf
     linarith
-  have hav:=Finset.expect_le_expect (s:=Finset.univ) (fun π _=>hlow π)
-  simp only [Finset.expect_sub_distrib,Fintype.expect_const] at hav
+  have hav:=𝒧 (s:=𝒢) (fun π _=>hlow π)
+  simp only [𝒽,𝒳] at hav
   have hal:p.qm2 Z q-p.Hf E-p.qm2 X b-
       p.qm2 Y b-p.Hf H≤ (q-b:ℕ)*A:=hav.trans hblock
-  have hchain:=Finset.expect_le_expect (s:=Finset.univ) (fun π _ =>
+  have hchain:=𝒧 (s:=𝒢) (fun π _ =>
     p.enrichment_chain (fun ω=>X ω (π ⟨b,by omega⟩)) (fun ω=>Y ω (π ⟨b,by omega⟩))
       (prefixVar X π b) (prefixVar Y π b) (fun ω=>d ω (π ⟨b,by omega⟩)) H
       (hd _) (hY _) (hH _))
-  simp only [Finset.expect_sub_distrib,Finset.expect_add_distrib] at hchain
+  simp only [𝒽,𝓖] at hchain
   have hchain' : F≤ (p.qm2 X (b+1)-p.qm2 X b)+
       (p.qm2 Y (b+1)-p.qm2 Y b)-A:=by
     rwa [p.qm79 X (by omega),p.qm79 Y (by omega)]
@@ -3949,7 +3937,7 @@ theorem qm189 {β:Type uBeta} {γ:Type uGamma} {δ:Type uDelta} (p:FinLaw Ω)
   have hqR:(0:ℝ)≤(q-b:ℕ):=by positivity
   have hm:=mul_le_mul_of_nonneg_left haux hqR
   have hbmul:=mul_le_mul_of_nonneg_left hm hbR.le
-  have hn:((q-b:ℕ):ℝ)= q-b:=by rw [Nat.cast_sub hbq.le]
+  have hn:((q-b:ℕ):ℝ)= q-b:=by rw [𝕨 hbq.le]
   have hdiv:(b:ℝ)*((q-b:ℕ)*((p.qm2 X b+p.qm2 Y b)/b)) =
       (q-b:ℕ)*(p.qm2 X b+p.qm2 Y b):=by field_simp
   rw [hdiv] at hbmul
@@ -3962,7 +3950,7 @@ open scoped BigOperators
 lemma qm206 {ι:Type uIota} [Fintype ι] [DecidableEq ι] (f:ι→ ℝ) (i j:ι) :
     (𝔼 π:Equiv.Perm ι,f (π i))= 𝔼 π:Equiv.Perm ι,f (π j):=by
   classical
-  apply Fintype.expect_equiv (Equiv.mulRight (Equiv.swap i j))
+  apply 𝓙 (Equiv.mulRight (Equiv.swap i j))
   intro π
   change f (π i)= f ((π*Equiv.swap i j) j)
   simp only [Equiv.Perm.mul_apply,Equiv.swap_apply_right]
@@ -3970,13 +3958,13 @@ theorem perm_covariance_nonpos {ι:Type uIota} [Fintype ι] [DecidableEq ι] (f:
     (hf : ∑ i,f i= 0) {i j:ι} (hij:i≠ j) :
     (𝔼 π:Equiv.Perm ι,f (π i)*f (π j))≤ 0:=by
   classical
-  let S:=Finset.univ.erase i
-  have hS:S.Nonempty:=⟨j,Finset.mem_erase.mpr ⟨hij.symm,Finset.mem_univ _⟩⟩
+  let S:=𝒢.erase i
+  have hS:S.Nonempty:=⟨j,𝖃.mpr ⟨hij.symm,𝒪 _⟩⟩
   have hex (a:ι) (ha:a∈ S) :
       (𝔼 π:Equiv.Perm ι,f (π i)*f (π a)) =
         𝔼 π:Equiv.Perm ι,f (π i)*f (π j):=by
-    have hai:i≠ a:=(Finset.mem_erase.mp ha).1.symm
-    apply Fintype.expect_equiv (Equiv.mulRight (Equiv.swap a j))
+    have hai:i≠ a:=(𝖃.mp ha).1.symm
+    apply 𝓙 (Equiv.mulRight (Equiv.swap a j))
     intro π
     change f (π i)*f (π a)= f ((π*Equiv.swap a j) i)*f ((π*Equiv.swap a j) j)
     simp only [Equiv.Perm.mul_apply,Equiv.swap_apply_right,
@@ -3984,8 +3972,8 @@ theorem perm_covariance_nonpos {ι:Type uIota} [Fintype ι] [DecidableEq ι] (f:
   have hsum (π:Equiv.Perm ι):(∑ a∈ S,f (π a))= -f (π i):=by
     have h:=Equiv.sum_comp π f
     rw [hf] at h
-    have hi:=Finset.sum_erase_add (s:=Finset.univ) (f:=fun a=>f (π a))
-      (Finset.mem_univ i)
+    have hi:=Ķ (s:=𝒢) (f:=fun a=>f (π a))
+      (𝒪 i)
     dsimp [S]
     linarith
   have hid:(S.card:ℝ)*(𝔼 π:Equiv.Perm ι,f (π i)*f (π j)) =
@@ -3994,37 +3982,36 @@ theorem perm_covariance_nonpos {ι:Type uIota} [Fintype ι] [DecidableEq ι] (f:
       _= ∑ a∈ S,(𝔼 π:Equiv.Perm ι,f (π i)*f (π a)):=by
         rw [show (∑ a∈ S,(𝔼 π:Equiv.Perm ι,f (π i)*f (π a))) =
             ∑ _a∈ S,(𝔼 π:Equiv.Perm ι,f (π i)*f (π j)) from
-              Finset.sum_congr rfl (fun a ha=>hex a ha)]
+              𝒠 rfl (fun a ha=>hex a ha)]
         simp [nsmul_eq_mul]
       _= 𝔼 π:Equiv.Perm ι,∑ a∈ S,f (π i)*f (π a) :=
-        (Finset.expect_sum_comm _ _ _).symm
+        (𝓏 _ _ _).symm
       _= -(𝔼 π:Equiv.Perm ι,f (π i)^2):=by
-        simp_rw [← Finset.mul_sum,hsum,mul_neg,← sq]
-        rw [Finset.expect_neg_distrib]
-  have hvar:0≤ (𝔼 π:Equiv.Perm ι,f (π i)^2) :=
-    Finset.expect_nonneg (fun _ _=>sq_nonneg _)
+        simp_rw [← 𝒰,hsum,mul_neg,← sq]
+        rw [ň]
+  have hvar:0≤ (𝔼 π:Equiv.Perm ι,f (π i)^2) := 𝔉 (fun _ _=>sq_nonneg _)
   have hc:(0:ℝ)< S.card:=by exact_mod_cast hS.card_pos
   nlinarith
 theorem qm269 {ι:Type uIota} [Fintype ι] [DecidableEq ι] (f:ι→ ℝ)
     (hf : ∑ i,f i= 0) (S:Finset ι) {M:ℝ} (hM : ∀ i,(f i)^2≤ M) :
     (𝔼 π:Equiv.Perm ι,(∑ i∈ S,f (π i))^2)≤ S.card*M:=by
   classical
-  induction S using Finset.induction_on with
+  induction S using 𝓳 with
   | empty=>simp
   | @insert i S hi ih =>
     have hsqr (π:Equiv.Perm ι):(∑ j∈ insert i S,f (π j))^2 =
         (f (π i))^2+(∑ j∈ S,f (π j))^2+2*(∑ j∈ S,f (π i)*f (π j)):=by
-      rw [Finset.sum_insert hi,← Finset.mul_sum]
+      rw [𝓻 hi,← 𝒰]
       ring
-    simp_rw [hsqr,Finset.expect_add_distrib,← Finset.mul_expect,Finset.expect_sum_comm]
+    simp_rw [hsqr,𝓖,← 𝓓,𝓏]
     have hb:(𝔼 π:Equiv.Perm ι,f (π i)^2)≤ M :=
-      (Finset.expect_le_expect (s:=Finset.univ) (fun π _=>hM (π i))).trans_eq
-        (Fintype.expect_const _)
+      (𝒧 (s:=𝒢) (fun π _=>hM (π i))).trans_eq
+        (𝒳 _)
     have hc:(∑ j∈ S,(𝔼 π:Equiv.Perm ι,f (π i)*f (π j)))≤ 0:=by
-      apply Finset.sum_nonpos
+      apply Ĳ
       intro j hj
       exact perm_covariance_nonpos f hf (fun he=>hi (he.symm ▸ hj))
-    rw [Finset.card_insert_of_notMem hi,Nat.cast_add,Nat.cast_one]
+    rw [Finset.card_insert_of_notMem hi,𝒿,𝓊]
     nlinarith
 theorem expect_lower_tail_le {Ω:Type uOmega} [Fintype Ω] [Nonempty Ω]
     (Z:Ω→ ℝ) {a δ V:ℝ} (hδ:0< δ)
@@ -4036,8 +4023,8 @@ theorem expect_lower_tail_le {Ω:Type uOmega} [Fintype Ω] [Nonempty Ω]
     split_ifs with hh
     · nlinarith
     · simpa using sq_nonneg (Z ω-a)
-  have h:=Finset.expect_le_expect (s:=Finset.univ) (fun ω _=>he ω)
-  rw [← Finset.mul_expect] at h
+  have h:=𝒧 (s:=𝒢) (fun ω _=>he ω)
+  rw [← 𝓓] at h
   exact (le_div_iff₀ (sq_pos_of_pos hδ)).mpr (by nlinarith)
 theorem qm268 {ι:Type uIota} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     (f:ι→ ℝ) (S:Finset ι) {a M δ:ℝ} (hδ:0< δ)
@@ -4047,14 +4034,14 @@ theorem qm268 {ι:Type uIota} [Fintype ι] [DecidableEq ι] [Nonempty ι]
       S.card*M^2/δ^2:=by
   let μ:=𝔼 i,f i
   have hlo:a≤ μ:=by
-    have h:=Finset.expect_le_expect (s:=Finset.univ) (fun i _=>(hf i).1)
-    simpa only [Fintype.expect_const] using h
+    have h:=𝒧 (s:=𝒢) (fun i _=>(hf i).1)
+    simpa only [𝒳] using h
   have hhi:μ≤ a+M:=by
-    have h:=Finset.expect_le_expect (s:=Finset.univ) (fun i _=>(hf i).2)
-    simpa only [Fintype.expect_const] using h
+    have h:=𝒧 (s:=𝒢) (fun i _=>(hf i).2)
+    simpa only [𝒳] using h
   have hsum : ∑ i,(f i-μ)= 0:=by
-    simp only [Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,nsmul_eq_mul]
-    rw [show (Fintype.card ι:ℝ)*μ= ∑ i,f i from Fintype.card_mul_expect f]
+    simp only [𝓁,𝒴,𝓃,nsmul_eq_mul]
+    rw [show (𝒞 ι:ℝ)*μ= ∑ i,f i from Ę f]
     ring
   have hsq (i:ι):(f i-μ)^2≤ M^2:=by
     have h:=hf i
@@ -4062,35 +4049,34 @@ theorem qm268 {ι:Type uIota} [Fintype ι] [DecidableEq ι] [Nonempty ι]
   have hvar:=qm269 (fun i=>f i-μ) hsum S hsq
   have hid (π:Equiv.Perm ι):(∑ i∈ S,(f (π i)-μ)) =
       (∑ i∈ S,f (π i))-S.card*μ:=by
-    simp only [Finset.sum_sub_distrib,Finset.sum_const,nsmul_eq_mul]
+    simp only [𝓁,𝒴,nsmul_eq_mul]
   simp_rw [hid] at hvar
   exact expect_lower_tail_le _ hδ hvar
 namespace FinLaw
 open scoped BigOperators
 variable {Ω:Type uOmega} {α:Type uAlpha} [Fintype Ω] {k:ℕ}
 noncomputable def uniform (Ω:Type uOmega) [Fintype Ω] [Nonempty Ω]:FinLaw Ω where
-  mass:=fun _=>(Fintype.card Ω:ℝ)⁻¹
-  nonneg:=fun _=>inv_nonneg.mpr (Nat.cast_nonneg _)
+  mass:=fun _=>(𝒞 Ω:ℝ)⁻¹
+  nonneg:=fun _=>inv_nonneg.mpr (𝒥 _)
   sum_one:=by
-    simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul]
-    exact mul_inv_cancel₀ (by exact_mod_cast (Fintype.card_pos:0< Fintype.card Ω).ne')
+    simp only [𝒴,𝓃,nsmul_eq_mul]
+    exact mul_inv_cancel₀ (by exact_mod_cast (𝓜:0< 𝒞 Ω).ne')
 @[simp] theorem uniform_mass [Nonempty Ω] (ω:Ω) :
-    uniform Ω ω= (Fintype.card Ω:ℝ)⁻¹:=rfl
+    uniform Ω ω= (𝒞 Ω:ℝ)⁻¹:=rfl
 theorem uniform_Hf_injective {β:Type uBeta} [Nonempty Ω] (X:Ω→ β)
-    (hX:Function.Injective X):(uniform Ω).Hf X= Real.log (Fintype.card Ω):=by
+    (hX:𝒤 X):(uniform Ω).Hf X= 𝒜 (𝒞 Ω):=by
   classical
-  have hN:(Fintype.card Ω:ℝ)≠ 0:=by exact_mod_cast (Fintype.card_pos:0< Fintype.card Ω).ne'
+  have hN:(𝒞 Ω:ℝ)≠ 0:=by exact_mod_cast (𝓜:0< 𝒞 Ω).ne'
   unfold Hf
-  simp only [hX.eq_iff,uniform_mass,Finset.sum_ite_eq',Finset.mem_univ,ite_true,
-    Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Real.log_inv]
+  simp only [hX.eq_iff,uniform_mass,𝓷,𝒪,ite_true, 𝒴,𝓃,nsmul_eq_mul,𝓱]
   rw [← mul_assoc,mul_inv_cancel₀ hN]
   ring
 theorem qm65 {β:Type uBeta} [Fintype β] (p:FinLaw Ω) (X:Ω→ β) :
-    p.Hf X≤ Real.log (Fintype.card β):=by
+    p.Hf X≤ 𝒜 (𝒞 β):=by
   rw [p.Hf_eq_H]
   exact (p.map X).qm118
 theorem qm255 {β:Type uBeta} (p:FinLaw Ω) (X:Ω→ β)
-    (S:Finset β) (hX : ∀ ω,X ω∈ S):p.Hf X≤ Real.log S.card:=by
+    (S:Finset β) (hX : ∀ ω,X ω∈ S):p.Hf X≤ 𝒜 S.card:=by
   classical
   let Y:=fun ω=>(⟨X ω,hX ω⟩:S)
   have he:p.Hf X= p.Hf Y:=by
@@ -4102,17 +4088,17 @@ theorem qm255 {β:Type uBeta} (p:FinLaw Ω) (X:Ω→ β)
 theorem Hf_fintype_subadd {ι:Type uIota} {β:Type uBeta} [Fintype ι] (p:FinLaw Ω)
     (X:Ω→ ι→ β):p.Hf X≤ ∑ i,p.Hf (fun ω=>X ω i):=by
   classical
-  have he:p.Hf (fun ω (i:(Finset.univ:Finset ι))=>X ω i)= p.Hf X:=by
+  have he:p.Hf (fun ω (i:(𝒢:Finset ι))=>X ω i)= p.Hf X:=by
     apply p.qm4
     intro ω ν
     constructor
     · intro hh
       funext i
-      exact congrFun hh ⟨i,Finset.mem_univ _⟩
+      exact congrFun hh ⟨i,𝒪 _⟩
     · intro hh
       funext i
       exact congrFun hh i
-  simpa only [he] using p.Hf_finset_subadd X Finset.univ
+  simpa only [he] using p.Hf_finset_subadd X 𝒢
 theorem Hf_prefix_le_sum (p:FinLaw Ω) (X:Ω→ Fin k→ α)
     (wL:Fin k→ ℝ) (hL : ∀ i,p.Hf (fun ω=>X ω i)≤ wL i)
     (π:Equiv.Perm (Fin k)) {s:ℕ} (hs:s≤ k) :
@@ -4133,7 +4119,7 @@ theorem Hf_prefix_le_sum (p:FinLaw Ω) (X:Ω→ Fin k→ α)
         simpa [prefixVar,hj,Y] using congrArg some h
       · simp [prefixVar,hj]
   rw [he]
-  exact (p.Hf_fintype_subadd Y).trans (Finset.sum_le_sum (fun j _=>hL _))
+  exact (p.Hf_fintype_subadd Y).trans (𝒡 (fun j _=>hL _))
 theorem qm265 {β:Type uBeta} (p:FinLaw Ω)
     (X Y:Ω→ Fin k→ α) (d:Ω→ Fin k→ β) {b s:ℕ}
     (hbs:b< s) (hs:s≤ k)
@@ -4149,7 +4135,7 @@ theorem qm265 {β:Type uBeta} (p:FinLaw Ω)
     by_cases hi:i.val< b
     · have hx:=congrFun (congrArg Prod.fst hh) i
       have hy:=congrFun (congrArg Prod.snd hh) i
-      simp only [C,prefixVar,hi,if_pos,Option.some.injEq] at hx hy
+      simp only [C,prefixVar,hi,if_pos,𝓶] at hx hy
       simpa only [prefixVar,hi,if_pos] using congrArg some (hd (π i) ω ν hx hy)
     · simp [prefixVar,hi]
   have hblock:=p.qm70 d C hbs hs hdet (by
@@ -4166,8 +4152,8 @@ theorem qm265 {β:Type uBeta} (p:FinLaw Ω)
     dsimp [C] at *
     unfold cHf
     linarith
-  have hav:=Finset.expect_le_expect (s:=Finset.univ) (fun π _=>hlow π)
-  simp only [Finset.expect_sub_distrib] at hav
+  have hav:=𝒧 (s:=𝒢) (fun π _=>hlow π)
+  simp only [𝒽] at hav
   exact hav.trans hblock
 end FinLaw
 end GaussianMoat
@@ -4189,7 +4175,7 @@ def dyadicBatch (j:ℕ):Finset ℕ :=
   (Finset.Ico (2^j) (2^(j+1))).filter (fun p=>p.Prime∧ p % 8= 1)
 lemma qm44 (j p:ℕ):p∈ dyadicBatch j ↔
     2^j≤ p∧ p< 2^(j+1)∧ p.Prime∧ p % 8= 1:=by
-  simp only [dyadicBatch,Finset.mem_filter,Finset.mem_Ico]
+  simp only [dyadicBatch,𝒣,ń]
   tauto
 lemma logBin_mem (p:ℕ) (hp:p.Prime) (hm:p % 8= 1) :
     p∈ dyadicBatch (Nat.log 2 p):=by
@@ -4198,26 +4184,26 @@ lemma logBin_mem (p:ℕ) (hp:p.Prime) (hm:p % 8= 1) :
     Nat.lt_pow_succ_log_self (by norm_num) p,hp,hm⟩
 lemma qm134 (S:Finset ℕ) {U:ℝ} (hU:0≤ U)
     (hp : ∀ p∈ S,p.Prime∧ (p:ℝ)≤ U) :
-    (∑ p∈ S,Real.log p)≤ Real.log 4*U:=by
+    (∑ p∈ S,𝒜 p)≤ 𝒜 4*U:=by
   apply le_trans _ (Chebyshev.theta_le_log4_mul_x hU)
   rw [Chebyshev.theta_eq_sum_primesLE]
-  apply Finset.sum_le_sum_of_subset_of_nonneg
+  apply 𝓄
   · intro p hpS
-    rw [Nat.mem_primesLE]
-    exact ⟨(Nat.le_floor_iff hU).mpr (hp p hpS).2,(hp p hpS).1⟩
+    rw [𝖐]
+    exact ⟨(𝔣 hU).mpr (hp p hpS).2,(hp p hpS).1⟩
   · intro p hpS _
-    exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hpS).2.one_le)
+    exact 𝒾 (by exact_mod_cast (𝖐.mp hpS).2.one_le)
 noncomputable def dyadicMass (j:ℕ):ℝ :=
-  ∑ p∈ dyadicBatch j,Real.log p/p
-lemma dyadicMass_le (j:ℕ):dyadicMass j≤ 2*Real.log 4:=by
+  ∑ p∈ dyadicBatch j,𝒜 p/p
+lemma dyadicMass_le (j:ℕ):dyadicMass j≤ 2*𝒜 4:=by
   have hT:(0:ℝ)< 2^j:=pow_pos (by norm_num) _
-  have hs:dyadicMass j≤ (∑ p∈ dyadicBatch j,Real.log p)/(2^j:ℝ):=by
-    rw [Finset.sum_div]
-    apply Finset.sum_le_sum
+  have hs:dyadicMass j≤ (∑ p∈ dyadicBatch j,𝒜 p)/(2^j:ℝ):=by
+    rw [𝓮]
+    apply 𝒡
     intro p hp
     have h:=(qm44 j p).mp hp
     apply div_le_div_of_nonneg_left
-    · exact Real.log_nonneg (by exact_mod_cast h.2.2.1.one_le)
+    · exact 𝒾 (by exact_mod_cast h.2.2.1.one_le)
     · exact hT
     · exact_mod_cast h.1
   have ht:=qm134 (dyadicBatch j) (U:=(2:ℝ)^(j+1))
@@ -4228,56 +4214,56 @@ lemma dyadicMass_le (j:ℕ):dyadicMass j≤ 2*Real.log 4:=by
   rw [pow_succ] at ht
   nlinarith
 lemma dyadicMass_le_card (j:ℕ):dyadicMass j ≤
-    (dyadicBatch j).card* Real.log ((2:ℝ)^(j+1))/ (2:ℝ)^j:=by
+    (dyadicBatch j).card* 𝒜 ((2:ℝ)^(j+1))/ (2:ℝ)^j:=by
   rw [dyadicMass]
   have hT:(0:ℝ)< 2^j:=pow_pos (by norm_num) _
   have hp (p:ℕ) (hp:p∈ dyadicBatch j) :
-      Real.log p/p≤ Real.log ((2:ℝ)^(j+1))/(2:ℝ)^j:=by
+      𝒜 p/p≤ 𝒜 ((2:ℝ)^(j+1))/(2:ℝ)^j:=by
     have h:=(qm44 j p).mp hp
     apply le_trans (div_le_div_of_nonneg_left
-      (Real.log_nonneg (by exact_mod_cast h.2.2.1.one_le)) hT (by exact_mod_cast h.1))
+      (𝒾 (by exact_mod_cast h.2.2.1.one_le)) hT (by exact_mod_cast h.1))
     apply div_le_div_of_nonneg_right _ hT.le
-    exact Real.log_le_log (by exact_mod_cast h.2.2.1.pos) (by exact_mod_cast h.2.1.le)
-  have hs:=Finset.sum_le_sum (s:=dyadicBatch j) hp
-  simpa [Finset.sum_const,nsmul_eq_mul,mul_div_assoc] using hs
+    exact 𝒭 (by exact_mod_cast h.2.2.1.pos) (by exact_mod_cast h.2.1.le)
+  have hs:=𝒡 (s:=dyadicBatch j) hp
+  simpa [𝒴,nsmul_eq_mul,mul_div_assoc] using hs
 theorem many_dense_bins (J:Finset ℕ) {X c A:ℝ} (hc:0< c)
     (hA:0< A) (hcard:(J.card:ℝ)≤ A*X)
     (hmass:c*X≤ ∑ j∈ J,dyadicMass j) :
-    c*X/(4*Real.log 4) ≤
+    c*X/(4*𝒜 4) ≤
       ((J.filter (fun j=>c/(2*A)≤ dyadicMass j)).card:ℝ) ∧
     ∀ j∈ J.filter (fun j=>c/(2*A)≤ dyadicMass j),
-      c/(2*A)*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1))≤ (dyadicBatch j).card:=by
+      c/(2*A)*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1))≤ (dyadicBatch j).card:=by
   classical
   let G:=J.filter (fun j=>c/(2*A)≤ dyadicMass j)
-  have hlog:0< Real.log (4:ℝ):=Real.log_pos (by norm_num)
+  have hlog:0< 𝒜 (4:ℝ):=𝓫 (by norm_num)
   have hδ:0< c/(2*A):=div_pos hc (by positivity)
   have ht (j:ℕ) (hj:j∈ J):dyadicMass j ≤
-      (if j∈ G then 2*Real.log 4 else 0)+c/(2*A):=by
+      (if j∈ G then 2*𝒜 4 else 0)+c/(2*A):=by
     by_cases hg:j∈ G
     · simp only [hg,if_pos]
       linarith [dyadicMass_le j]
     · rw [if_neg hg,zero_add]
-      exact (not_le.mp (fun h=>hg (Finset.mem_filter.mpr ⟨hj,h⟩))).le
-  have hs:=Finset.sum_le_sum (s:=J) ht
-  have he:(∑ j∈ J,if j∈ G then 2*Real.log 4 else 0)= G.card*(2*Real.log 4):=by
-    rw [← Finset.sum_filter]
+      exact (not_le.mp (fun h=>hg (𝒣.mpr ⟨hj,h⟩))).le
+  have hs:=𝒡 (s:=J) ht
+  have he:(∑ j∈ J,if j∈ G then 2*𝒜 4 else 0)= G.card*(2*𝒜 4):=by
+    rw [← 𝓐]
     have hG:J.filter (fun j=>j∈ G)= G:=by
       ext j
-      simp only [G,Finset.mem_filter]
+      simp only [G,𝒣]
       tauto
     rw [hG]
     simp [nsmul_eq_mul]
-  rw [Finset.sum_add_distrib,he,Finset.sum_const,nsmul_eq_mul] at hs
+  rw [𝒸,he,𝒴,nsmul_eq_mul] at hs
   have hsmall:(J.card:ℝ)*(c/(2*A))≤ c*X/2:=by
     have h:=mul_le_mul_of_nonneg_right hcard hδ.le
     have he:A*X*(c/(2*A))=c*X/2:=by field_simp
     rwa [he] at h
   refine ⟨(div_le_iff₀ (by positivity)).mpr (by dsimp [G] at hs; nlinarith),?_⟩
   intro j hj
-  have hg:=(Finset.mem_filter.mp hj).2
+  have hg:=(𝒣.mp hj).2
   have h:=dyadicMass_le_card j
   have hT:(0:ℝ)< 2^j:=pow_pos (by norm_num) _
-  have hL:0< Real.log ((2:ℝ)^(j+1)):=Real.log_pos (one_lt_pow₀ (by norm_num) (by omega))
+  have hL:0< 𝒜 ((2:ℝ)^(j+1)):=𝓫 (one_lt_pow₀ (by norm_num) (by omega))
   apply (div_le_iff₀ hL).mpr
   have h' := (le_div_iff₀ hT).mp (hg.trans h)
   exact h'
@@ -4286,81 +4272,81 @@ noncomputable def splitWindow (X:ℝ):Finset ℕ :=
 noncomputable def windowBins (X:ℝ):Finset ℕ :=
   (splitWindow X).image (Nat.log 2)
 lemma split_residue_mass (p:ℕ) (hp:p.Prime) :
-    residueClass (1:ZMod 8) p= if p % 8= 1 then Real.log p else 0:=by
+    residueClass (1:ZMod 8) p= if p % 8= 1 then 𝒜 p else 0:=by
   have he:(p:ZMod 8)= 1↔ p % 8= 1:=by
     rw [show (1:ZMod 8)= (1:ℕ) from rfl,ZMod.natCast_eq_natCast_iff]
     rfl
-  simp only [residueClass,Set.indicator_apply,Set.mem_ofPred_eq,he,
+  simp only [residueClass,Set.indicator_apply,𝔞,he,
     ArithmeticFunction.vonMangoldt_apply_prime hp]
 lemma window_mass_le_bins (X:ℝ) :
-    (∑ p∈ (qm32 X).filter Nat.Prime,residueClass (1:ZMod 8) p/p) ≤
+    (∑ p∈ (qm32 X).filter 𝔊,residueClass (1:ZMod 8) p/p) ≤
       ∑ j∈ windowBins X,dyadicMass j:=by
   classical
-  have hres:(∑ p∈ (qm32 X).filter Nat.Prime,residueClass (1:ZMod 8) p/p) =
-      ∑ p∈ splitWindow X,Real.log p/p:=by
-    rw [splitWindow,Finset.sum_filter,Finset.sum_filter]
-    apply Finset.sum_congr rfl
+  have hres:(∑ p∈ (qm32 X).filter 𝔊,residueClass (1:ZMod 8) p/p) =
+      ∑ p∈ splitWindow X,𝒜 p/p:=by
+    rw [splitWindow,𝓐,𝓐]
+    apply 𝒠 rfl
     intro p _
     by_cases hp:p.Prime
     · rw [if_pos hp,split_residue_mass p hp]
       by_cases hm:p % 8=1 <;> simp [hp,hm]
     · simp [hp]
-  rw [hres,← Finset.sum_fiberwise_of_maps_to
+  rw [hres,← ĵ
     (s:=splitWindow X) (t:=windowBins X) (g:=Nat.log 2)
-    (fun p hp=>Finset.mem_image.mpr ⟨p,hp,rfl⟩)]
-  apply Finset.sum_le_sum
+    (fun p hp=>𝓂.mpr ⟨p,hp,rfl⟩)]
+  apply 𝒡
   intro j _
   dsimp [dyadicMass]
-  apply Finset.sum_le_sum_of_subset_of_nonneg
+  apply 𝓄
   · intro p hp
-    rcases Finset.mem_filter.mp hp with ⟨hp,hj⟩
-    obtain ⟨_,hpp,hpm⟩:=Finset.mem_filter.mp hp
+    rcases 𝒣.mp hp with ⟨hp,hj⟩
+    obtain ⟨_,hpp,hpm⟩:=𝒣.mp hp
     rw [← hj]
     exact logBin_mem p hpp hpm
   · intro p hp _
     have hpp:=((qm44 j p).mp hp).2.2.1
-    exact div_nonneg (Real.log_nonneg (by exact_mod_cast hpp.one_le)) (Nat.cast_nonneg p)
+    exact div_nonneg (𝒾 (by exact_mod_cast hpp.one_le)) (𝒥 p)
 lemma windowBin_bounds {X:ℝ} (hX:1000≤ X) {j:ℕ} (hj:j∈ windowBins X) :
-    X≤ j*Real.log 2∧ j*Real.log 2≤ 21/20*X:=by
-  obtain ⟨p,hp,rfl⟩:=Finset.mem_image.mp hj
-  obtain ⟨hpW,hpP,hpM⟩:=Finset.mem_filter.mp hp
+    X≤ j*𝒜 2∧ j*𝒜 2≤ 21/20*X:=by
+  obtain ⟨p,hp,rfl⟩:=𝓂.mp hj
+  obtain ⟨hpW,hpP,hpM⟩:=𝒣.mp hp
   have hw:=(mem_windowIndices X p).mp hpW
   have hp0:(0:ℝ)< p:=by exact_mod_cast hpP.pos
   have hlb:=(Real.le_log_iff_exp_le hp0).mpr hw.1
   have hub:=(Real.log_le_iff_le_exp hp0).mpr hw.2
   have hbin:=(qm44 _ _).mp (logBin_mem p hpP hpM)
-  have hlow:=Real.log_le_log (pow_pos (by norm_num:(0:ℝ)<2) (Nat.log 2 p))
+  have hlow:=𝒭 (pow_pos (by norm_num:(0:ℝ)<2) (Nat.log 2 p))
     (by exact_mod_cast hbin.1:(2:ℝ)^Nat.log 2 p≤ p)
   have hhigh:=Real.log_lt_log hp0
     (by exact_mod_cast hbin.2.1:(p:ℝ)< (2:ℝ)^(Nat.log 2 p+1))
-  rw [Real.log_pow] at hlow hhigh
-  simp only [Nat.cast_add,Nat.cast_one] at hhigh
+  rw [𝒺] at hlow hhigh
+  simp only [𝒿,𝓊] at hhigh
   constructor
-  · nlinarith [Real.log_two_lt_d9]
+  · nlinarith [𝔕]
   · nlinarith
 lemma windowBins_card {X:ℝ} (hX:1000≤ X):(windowBins X).card≤ 3*X:=by
   classical
   have hX0:0≤ X:=by linarith
-  have hs:windowBins X⊆ Finset.range (⌊2*X⌋₊+1):=by
+  have hs:windowBins X⊆ 𝒵 (⌊2*X⌋₊+1):=by
     intro j hj
     have h:=(windowBin_bounds hX hj).2
-    have hlog:=Real.log_two_gt_d9
-    have hj0:(0:ℝ)≤j:=Nat.cast_nonneg _
+    have hlog:=𝔶
+    have hj0:(0:ℝ)≤j:=𝒥 _
     have hjX:(j:ℝ)≤2*X:=by nlinarith
-    rw [Finset.mem_range,Nat.lt_succ_iff,Nat.le_floor_iff (by positivity:(0:ℝ)≤2*X)]
+    rw [𝒬,𝕔,𝔣 (by positivity:(0:ℝ)≤2*X)]
     exact hjX
   have hc:(windowBins X).card≤ ⌊2*X⌋₊+1 :=
-    (Finset.card_le_card hs).trans_eq (Finset.card_range _)
+    (𝓴 hs).trans_eq (𝓬 _)
   have hcR:((windowBins X).card:ℝ)≤ ⌊2*X⌋₊+1:=by exact_mod_cast hc
-  have hf:=Nat.floor_le (show (0:ℝ)≤2*X by positivity)
+  have hf:=𝔑 (show (0:ℝ)≤2*X by positivity)
   nlinarith
 theorem qm218 : ∃ c δ:ℝ,0< c∧ 0< δ ∧
     ∀ᶠ X:ℝ in atTop,∃ J:Finset ℕ,
       c*X≤ J.card ∧
-      ∀ j∈ J,X≤ j*Real.log 2∧ j*Real.log 2≤ 21/20*X ∧
-        δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1))≤ (dyadicBatch j).card:=by
+      ∀ j∈ J,X≤ j*𝒜 2∧ j*𝒜 2≤ 21/20*X ∧
+        δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1))≤ (dyadicBatch j).card:=by
   obtain ⟨c,hc,he⟩:=qm198 (show IsUnit (1:ZMod 8) from isUnit_one)
-  refine ⟨c/(4*Real.log 4),c/6,div_pos hc (by positivity),div_pos hc (by norm_num),?_⟩
+  refine ⟨c/(4*𝒜 4),c/6,div_pos hc (by positivity),div_pos hc (by norm_num),?_⟩
   filter_upwards [he,eventually_ge_atTop (1000:ℝ)] with X hmass hX
   let J:=(windowBins X).filter (fun j=>c/6≤ dyadicMass j)
   have hh:=many_dense_bins (windowBins X) hc (by norm_num:(0:ℝ)<3)
@@ -4368,7 +4354,7 @@ theorem qm218 : ∃ c δ:ℝ,0< c∧ 0< δ ∧
   refine ⟨J,?_,?_⟩
   · simpa only [show (2:ℝ)*3=6 by norm_num,div_mul_eq_mul_div] using hh.1
   · intro j hj
-    have hb:=windowBin_bounds hX (Finset.mem_filter.mp hj).1
+    have hb:=windowBin_bounds hX (𝒣.mp hj).1
     have hd:=hh.2 j (by simpa only [show (2:ℝ)*3=6 by norm_num] using hj)
     exact ⟨hb.1,hb.2,by simpa only [show (2:ℝ)*3=6 by norm_num] using hd⟩
 end PrimeLogMass
@@ -4390,48 +4376,48 @@ theorem expect_restrict {κ:Type uKappa} {β:Type uBeta} [Fintype κ] [Fintype �
   let e:=Equiv.piEquivPiSubtypeProd (fun x=>x∈ s) (fun _=>β)
   calc
     _= 𝔼 pair:(s→ β)× ({x:κ // x∉ s}→ β),F pair.1:=by
-      exact Fintype.expect_equiv e _ _ (fun _=>rfl)
+      exact 𝓙 e _ _ (fun _=>rfl)
     _= _:=by
-      rw [← Finset.univ_product_univ,Finset.expect_product]
-      simp only [Fintype.expect_const]
+      rw [← 𝓵,𝔂]
+      simp only [𝒳]
 theorem expect_precomp_injective {ι:Type uIota} {κ:Type uKappa} {β:Type uBeta} [Fintype ι] [Fintype κ]
-    [Fintype β] [Nonempty β] (e:ι→ κ) (he:Function.Injective e)
+    [Fintype β] [Nonempty β] (e:ι→ κ) (he:𝒤 e)
     (F:(ι→ β)→ ℝ) :
     (𝔼 σ:κ→ β,F (σ ∘ e))= 𝔼 τ:ι→ β,F τ:=by
   classical
-  let s:=Finset.univ.image e
-  let ee:ι ≃ s:=Equiv.ofBijective (fun i=>⟨e i,Finset.mem_image.mpr
-    ⟨i,Finset.mem_univ _,rfl⟩⟩) ⟨fun i j h=>he (congrArg Subtype.val h),by
+  let s:=𝒢.image e
+  let ee:ι ≃ s:=Equiv.ofBijective (fun i=>⟨e i,𝓂.mpr
+    ⟨i,𝒪 _,rfl⟩⟩) ⟨fun i j h=>he (congrArg Subtype.val h),by
       rintro ⟨y,hy⟩
-      obtain ⟨i,_,hi⟩:=Finset.mem_image.mp hy
+      obtain ⟨i,_,hi⟩:=𝓂.mp hy
       exact ⟨i,Subtype.ext hi⟩⟩
   calc
     _= 𝔼 τ:s→ β,F (fun i=>τ (ee i)):=expect_restrict s _
     _= _:=by
-      exact Fintype.expect_equiv (Equiv.arrowCongr ee.symm (Equiv.refl β)) _ _ (fun _=>rfl)
+      exact 𝓙 (Equiv.arrowCongr ee.symm (Equiv.refl β)) _ _ (fun _=>rfl)
 lemma qm250 {ι:Type uIota} [Fintype ι] (S:Set (ι→ Bool)) :
     (signMeasure ι).real S= 𝔼 σ:ι→ Bool,if σ∈ S then (1:ℝ) else 0:=by
   rw [qm211]
-  simp [Finset.expect,NNRat.smul_def,div_eq_inv_mul]
+  simp [𝕖,NNRat.smul_def,div_eq_inv_mul]
 lemma expect_sign_restriction {ι:Type uIota} {κ:Type uKappa} [Fintype ι] [Fintype κ]
-    (e:ι→ κ) (he:Function.Injective e) (S:Set (ι→ Bool)) :
+    (e:ι→ κ) (he:𝒤 e) (S:Set (ι→ Bool)) :
     (𝔼 σ:κ→ Bool,if σ ∘ e∈ S then (1:ℝ) else 0) =
       (signMeasure ι).real S:=by
   exact (expect_precomp_injective e he (fun τ=>if τ∈ S then (1:ℝ) else 0)).trans
     (qm250 S).symm
 lemma qm229 {Ω:Type uOmega} {Ξ:Type uXi} {α:Type uAlpha} [Fintype Ω] [Nonempty Ω]
     [Fintype Ξ] [Nonempty Ξ] (X:Ξ→ Ω→ α) (bad:Ξ→ Prop)
-    (hg : ∀ σ,¬bad σ→ Function.Injective (X σ)) :
-    (1-(𝔼 σ,if bad σ then (1:ℝ) else 0))*Real.log (Fintype.card Ω) ≤
+    (hg : ∀ σ,¬bad σ→ 𝒤 (X σ)) :
+    (1-(𝔼 σ,if bad σ then (1:ℝ) else 0))*𝒜 (𝒞 Ω) ≤
       𝔼 σ,(FinLaw.uniform Ω).Hf (X σ):=by
-  have hp (σ:Ξ):(1-(if bad σ then (1:ℝ) else 0))*Real.log (Fintype.card Ω) ≤
+  have hp (σ:Ξ):(1-(if bad σ then (1:ℝ) else 0))*𝒜 (𝒞 Ω) ≤
       (FinLaw.uniform Ω).Hf (X σ):=by
     by_cases hb:bad σ
     · simpa [hb] using (FinLaw.uniform Ω).Hf_nonneg (X σ)
     · simp only [hb,ite_false,sub_zero,one_mul]
       rw [FinLaw.uniform_Hf_injective _ (hg σ hb)]
-  have h:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _=>hp σ)
-  simpa only [← Finset.expect_mul,Finset.expect_sub_distrib,Fintype.expect_const] using h
+  have h:=𝒧 (s:=𝒢) (fun σ _=>hp σ)
+  simpa only [← 𝕻,𝒽,𝒳] using h
 abbrev SplitSieve.restrict (s:SplitSieve) (Q:Finset ℕ) (hQ:Q⊆ s.primes):SplitSieve where
   primes:=Q
   factor:=s.factor
@@ -4442,18 +4428,18 @@ abbrev SplitSieve.restrict (s:SplitSieve) (Q:Finset ℕ) (hQ:Q⊆ s.primes):Spli
 noncomputable def SplitSieve.enumeration (s:SplitSieve):Fin s.primes.card ≃ s.primes :=
   s.primes.equivFin.symm
 noncomputable def qm85 (k r:ℕ):Finset (Fin k) :=
-  Finset.univ.filter (fun i=>i.val< r)
+  𝒢.filter (fun i=>i.val< r)
 lemma mem_prefixIndices {k r:ℕ} (i:Fin k):i∈ qm85 k r↔ i.val< r:=by
   simp [qm85]
 lemma qm273 {k r:ℕ} (hr:r≤ k):(qm85 k r).card= r:=by
-  have he:qm85 k r= (Finset.univ:Finset (Fin r)).image
+  have he:qm85 k r= (𝒢:Finset (Fin r)).image
       (fun i=>(⟨i.val,by omega⟩:Fin k)):=by
     ext i
-    simp only [mem_prefixIndices,Finset.mem_image,Finset.mem_univ,true_and]
+    simp only [mem_prefixIndices,𝓂,𝒪,true_and]
     exact ⟨fun hi=>⟨⟨i.val,hi⟩,rfl⟩,fun ⟨j,hj⟩=>by cases hj; exact j.isLt⟩
-  have hinj:Function.Injective (fun i:Fin r=>(⟨i.val,by omega⟩:Fin k)) :=
+  have hinj:𝒤 (fun i:Fin r=>(⟨i.val,by omega⟩:Fin k)) :=
     fun i j h=>Fin.ext (congrArg (fun j:Fin k=>j.val) h)
-  rw [he,Finset.card_image_of_injective _ hinj]
+  rw [he,𝓘 _ hinj]
   exact Finset.card_fin r
 noncomputable def SplitSieve.prefixSet (s:SplitSieve)
     (π:Equiv.Perm (Fin s.primes.card)) (r:ℕ):Finset ℕ :=
@@ -4461,14 +4447,14 @@ noncomputable def SplitSieve.prefixSet (s:SplitSieve)
 lemma SplitSieve.qm208 (s:SplitSieve)
     (π:Equiv.Perm (Fin s.primes.card)) (r:ℕ):s.prefixSet π r⊆ s.primes:=by
   intro p hp
-  obtain ⟨i,_,rfl⟩:=Finset.mem_image.mp hp
+  obtain ⟨i,_,rfl⟩:=𝓂.mp hp
   exact (s.enumeration (π i)).property
 lemma SplitSieve.prefixSet_card (s:SplitSieve)
     (π:Equiv.Perm (Fin s.primes.card)) {r:ℕ} (hr:r≤ s.primes.card) :
     (s.prefixSet π r).card= r:=by
-  have hinj:Function.Injective (fun i=>(s.enumeration (π i)).val) :=
+  have hinj:𝒤 (fun i=>(s.enumeration (π i)).val) :=
     Subtype.val_injective.comp (s.enumeration.injective.comp π.injective)
-  rw [SplitSieve.prefixSet,Finset.card_image_of_injective _ hinj]
+  rw [SplitSieve.prefixSet,𝓘 _ hinj]
   exact qm273 hr
 noncomputable abbrev SplitSieve.prefixSieve (s:SplitSieve)
     (π:Equiv.Perm (Fin s.primes.card)) (r:ℕ):SplitSieve :=
@@ -4480,7 +4466,7 @@ noncomputable def SplitSieve.prefixIndex (s:SplitSieve)
     (π:Equiv.Perm (Fin s.primes.card)) (r:ℕ) (p:(s.prefixSet π r)):Fin s.primes.card :=
   s.enumeration.symm ⟨p.val,s.qm208 π r p.property⟩
 lemma SplitSieve.prefixIndex_injective (s:SplitSieve)
-    (π:Equiv.Perm (Fin s.primes.card)) (r:ℕ):Function.Injective (s.prefixIndex π r):=by
+    (π:Equiv.Perm (Fin s.primes.card)) (r:ℕ):𝒤 (s.prefixIndex π r):=by
   intro p q hpq
   apply Subtype.ext
   exact congrArg (fun y:s.primes=>(y:ℕ)) (s.enumeration.symm.injective hpq)
@@ -4489,7 +4475,7 @@ lemma SplitSieve.qm248 (s:SplitSieve)
     (σ:Fin s.primes.card→ Bool) (Δ:Finset L) (Q:Set L)
     (hΔ : ∀ x∈ Δ,∀ y∈ Δ,x-y∈ Q)
     (hb : ¬(s.prefixSieve π r).badSign Q (σ ∘ s.prefixIndex π r)) :
-    Function.Injective (fun x:Δ=>FinLaw.prefixVar (fun x:Δ=>s.qm3 σ x) π r x):=by
+    𝒤 (fun x:Δ=>FinLaw.prefixVar (fun x:Δ=>s.qm3 σ x) π r x):=by
   intro x y hxy
   apply Subtype.ext
   by_contra hne
@@ -4497,10 +4483,10 @@ lemma SplitSieve.qm248 (s:SplitSieve)
   refine ⟨x-y,hΔ x x.property y y.property,sub_ne_zero.mpr hne,?_⟩
   apply (s.prefixSieve π r).prod_factors_dvd _ (fun _ h=>h)
   intro p hp
-  obtain ⟨i,hi,hp'⟩:=Finset.mem_image.mp hp
+  obtain ⟨i,hi,hp'⟩:=𝓂.mp hp
   have hres:=congrFun hxy i
   have hiv:=(mem_prefixIndices i).mp hi
-  simp only [FinLaw.prefixVar,hiv,if_pos,Option.some.injEq] at hres
+  simp only [FinLaw.prefixVar,hiv,if_pos,𝓶] at hres
   have hidx:s.prefixIndex π r ⟨p,hp⟩= π i:=by
     apply s.enumeration.injective
     apply Subtype.ext
@@ -4520,7 +4506,7 @@ theorem SplitSieve.prefix_entropy_rectangle (s:SplitSieve)
     (hlarge:1000≤ d^3*r)
     (hΔ : ∀ x∈ Δ,∀ y∈ Δ,x-y∈ qm27 e R W) :
     let:=hΔne.to_subtype
-    (1-Real.exp (-(d^3*r/5120)))*Real.log Δ.card ≤
+    (1-𝒝 (-(d^3*r/5120)))*𝒜 Δ.card ≤
       𝔼 σ:Fin s.primes.card→ Bool,
         (FinLaw.uniform Δ).Hf (FinLaw.prefixVar (fun x:Δ=>s.qm3 σ x) π r):=by
   let:=hΔne.to_subtype
@@ -4528,8 +4514,7 @@ theorem SplitSieve.prefix_entropy_rectangle (s:SplitSieve)
   let Q:=qm27 e R W
   have hc:t.primes.card=r:=s.prefixSet_card π hr
   have hprob:(𝔼 σ:Fin s.primes.card→ Bool,
-      if t.badSign Q (σ ∘ s.prefixIndex π r) then (1:ℝ) else 0) ≤
-      Real.exp (-(d^3*r/5120)):=by
+      if t.badSign Q (σ ∘ s.prefixIndex π r) then (1:ℝ) else 0) ≤ 𝒝 (-(d^3*r/5120)):=by
     calc
       _= (signMeasure t.primes).real {τ | t.badSign Q τ}:=by
         convert expect_sign_restriction (s.prefixIndex π r) (s.prefixIndex_injective π r)
@@ -4544,36 +4529,36 @@ theorem SplitSieve.prefix_entropy_rectangle (s:SplitSieve)
     (fun σ=>FinLaw.prefixVar (fun x:Δ=>s.qm3 σ x) π r)
     (fun σ=>t.badSign Q (σ ∘ s.prefixIndex π r))
     (fun σ hb=>s.qm248 π r σ Δ Q hΔ hb)
-  simp only [Fintype.card_coe] at hg
-  have hl:0≤ Real.log (Δ.card:ℝ):=Real.log_nonneg (by exact_mod_cast hΔne.card_pos)
+  simp only [𝓯] at hg
+  have hl:0≤ 𝒜 (Δ.card:ℝ):=𝒾 (by exact_mod_cast hΔne.card_pos)
   exact (mul_le_mul_of_nonneg_right (sub_le_sub_left hprob 1) hl).trans hg
 noncomputable def SplitSieve.meanLog (s:SplitSieve):ℝ :=
-  𝔼 i:Fin s.primes.card,Real.log (s.enumeration i:ℕ)
+  𝔼 i:Fin s.primes.card,𝒜 (s.enumeration i:ℕ)
 lemma SplitSieve.prefix_log_period (s:SplitSieve)
     (π:Equiv.Perm (Fin s.primes.card)) (r:ℕ) :
-    Real.log ((s.prefixSieve π r).period:ℝ) =
-      ∑ i∈ qm85 s.primes.card r,Real.log (s.enumeration (π i):ℕ):=by
+    𝒜 ((s.prefixSieve π r).period:ℝ) =
+      ∑ i∈ qm85 s.primes.card r,𝒜 (s.enumeration (π i):ℕ):=by
   rw [SplitSieve.log_period]
-  rw [Finset.sum_coe_sort (s.prefixSieve π r).primes (fun p:ℕ=>Real.log (p:ℝ))]
-  change (∑ p∈ s.prefixSet π r,Real.log (p:ℝ))= _
+  rw [𝓧 (s.prefixSieve π r).primes (fun p:ℕ=>𝒜 (p:ℝ))]
+  change (∑ p∈ s.prefixSet π r,𝒜 (p:ℝ))= _
   unfold SplitSieve.prefixSet
-  exact Finset.sum_image (Subtype.val_injective.comp
+  exact Ĵ (Subtype.val_injective.comp
     (s.enumeration.injective.comp π.injective)).injOn
 lemma SplitSieve.prefix_product_tail (s:SplitSieve) (hk:0< s.primes.card)
     {r:ℕ} (hr:r≤ s.primes.card) {T δ:ℝ} (hT:0< T) (hδ:0< δ)
     (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T) :
     (𝔼 π:Equiv.Perm (Fin s.primes.card),
-      if Real.log ((s.prefixSieve π r).period:ℝ)< r*s.meanLog-δ then (1:ℝ) else 0) ≤
-      r*(Real.log 2)^2/δ^2:=by
+      if 𝒜 ((s.prefixSieve π r).period:ℝ)< r*s.meanLog-δ then (1:ℝ) else 0) ≤
+      r*(𝒜 2)^2/δ^2:=by
   let:Nonempty (Fin s.primes.card):=⟨⟨0,hk⟩⟩
-  have hb (i:Fin s.primes.card):Real.log T≤ Real.log (s.enumeration i:ℕ) ∧
-      Real.log (s.enumeration i:ℕ)≤ Real.log T+Real.log 2:=by
+  have hb (i:Fin s.primes.card):𝒜 T≤ 𝒜 (s.enumeration i:ℕ) ∧
+      𝒜 (s.enumeration i:ℕ)≤ 𝒜 T+𝒜 2:=by
     have hh:=hpT (s.enumeration i) (s.enumeration i).property
     constructor
-    · exact Real.log_le_log hT hh.1
-    · have h:=Real.log_le_log (hT.trans_le hh.1) hh.2
-      rwa [Real.log_mul (by norm_num:(2:ℝ)≠0) hT.ne',add_comm] at h
-  have h:=qm268 (fun i=>Real.log (s.enumeration i:ℕ))
+    · exact 𝒭 hT hh.1
+    · have h:=𝒭 (hT.trans_le hh.1) hh.2
+      rwa [𝒻 (by norm_num:(2:ℝ)≠0) hT.ne',add_comm] at h
+  have h:=qm268 (fun i=>𝒜 (s.enumeration i:ℕ))
     (qm85 s.primes.card r) hδ hb
   convert h using 1 <;>
     simp only [qm273 hr,SplitSieve.meanLog,← s.prefix_log_period]
@@ -4583,76 +4568,73 @@ theorem SplitSieve.signed_prefix_entropy (s:SplitSieve)
     {T R W d δ:ℝ} {e:ℂ} (he : ‖e‖=1) (hT:5≤ T)
     (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T)
     (hW:1≤ W) (hWR:W≤ R) (hd:0< d) (hd1:d< 1/4)
-    (hδ:0< δ) (hgap:Real.log (R*W)≤ (1-d)*(r*s.meanLog-δ))
+    (hδ:0< δ) (hgap:𝒜 (R*W)≤ (1-d)*(r*s.meanLog-δ))
     (hlarge:1000≤ d^3*r)
     (hΔ : ∀ x∈ Δ,∀ y∈ Δ,x-y∈ qm27 e R W) :
     let:=hΔne.to_subtype
-    (1-r*(Real.log 2)^2/δ^2-Real.exp (-(d^3*r/5120)))*Real.log Δ.card ≤
+    (1-r*(𝒜 2)^2/δ^2-𝒝 (-(d^3*r/5120)))*𝒜 Δ.card ≤
       (FinLaw.uniform Δ).qm49 (fun σ x=>s.qm3 σ x) r:=by
   let:=hΔne.to_subtype
   have hk:0< s.primes.card:=by
     by_contra hn
     have hz:r=0:=by omega
-    simp only [hz,Nat.cast_zero,mul_zero] at hlarge
+    simp only [hz,𝓦,mul_zero] at hlarge
     norm_num at hlarge
   have hRW:0< R*W:=mul_pos (by linarith) (by linarith)
-  have hlog:0≤ Real.log (Δ.card:ℝ):=Real.log_nonneg (by exact_mod_cast hΔne.card_pos)
-  let ε:=Real.exp (-(d^3*r/5120))
-  let bad (π:Equiv.Perm (Fin s.primes.card)) :=
-    Real.log ((s.prefixSieve π r).period:ℝ)< r*s.meanLog-δ
+  have hlog:0≤ 𝒜 (Δ.card:ℝ):=𝒾 (by exact_mod_cast hΔne.card_pos)
+  let ε:=𝒝 (-(d^3*r/5120))
+  let bad (π:Equiv.Perm (Fin s.primes.card)) := 𝒜 ((s.prefixSieve π r).period:ℝ)< r*s.meanLog-δ
   have hp (π:Equiv.Perm (Fin s.primes.card)) :
-      (1-(if bad π then (1:ℝ) else 0)-ε)*Real.log Δ.card ≤
+      (1-(if bad π then (1:ℝ) else 0)-ε)*𝒜 Δ.card ≤
       𝔼 σ:Fin s.primes.card→ Bool,
         (FinLaw.uniform Δ).Hf (FinLaw.prefixVar (fun x:Δ=>s.qm3 σ x) π r):=by
     by_cases hb:bad π
     · have hn:0≤ (𝔼 σ:Fin s.primes.card→ Bool,
-          (FinLaw.uniform Δ).Hf (FinLaw.prefixVar (fun x:Δ=>s.qm3 σ x) π r)) :=
-        Finset.expect_nonneg (fun _ _=>(FinLaw.uniform Δ).Hf_nonneg _)
+          (FinLaw.uniform Δ).Hf (FinLaw.prefixVar (fun x:Δ=>s.qm3 σ x) π r)) := 𝔉 (fun _ _=>(FinLaw.uniform Δ).Hf_nonneg _)
       simp only [hb,if_pos,sub_self,zero_sub]
-      exact (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (Real.exp_pos _).le) hlog).trans hn
+      exact (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (𝒯 _).le) hlog).trans hn
     · simp only [hb,ite_false,sub_zero]
       apply s.prefix_entropy_rectangle π hr Δ hΔne he hT hpT hW hWR hd hd1 ?_ hlarge hΔ
       have hP:0< ((s.prefixSieve π r).period:ℝ):=by
         exact_mod_cast (s.prefixSieve π r).period_pos
-      apply (Real.log_le_log_iff hRW (Real.rpow_pos_of_pos hP _)).mp
-      rw [Real.log_rpow hP]
+      apply (𝕴 hRW (Real.rpow_pos_of_pos hP _)).mp
+      rw [𝕚 hP]
       exact hgap.trans (mul_le_mul_of_nonneg_left (le_of_not_gt hb) (by linarith))
-  have hav:=Finset.expect_le_expect (s:=Finset.univ) (fun π _=>hp π)
-  simp only [← Finset.expect_mul,Finset.expect_sub_distrib,Fintype.expect_const] at hav
+  have hav:=𝒧 (s:=𝒢) (fun π _=>hp π)
+  simp only [← 𝕻,𝒽,𝒳] at hav
   have hb:=s.prefix_product_tail hk hr (by linarith:(0:ℝ)<T) hδ hpT
   have hlow:=mul_le_mul_of_nonneg_right (sub_le_sub_right (sub_le_sub_left hb 1) ε) hlog
   apply hlow.trans
   convert hav using 1
   unfold FinLaw.qm49 FinLaw.qm2
-  exact Finset.expect_comm _ _ _
+  exact 𝔲 _ _ _
 lemma SplitSieve.residueVector_entropy_le {Ω:Type uOmega} [Fintype Ω]
     (s:SplitSieve) (P:FinLaw Ω) (Z:Ω→ L)
     (σ:Fin s.primes.card→ Bool) (i:Fin s.primes.card) :
-    P.Hf (fun ω=>s.qm3 σ (Z ω) i)≤ Real.log (s.enumeration i:ℕ):=by
+    P.Hf (fun ω=>s.qm3 σ (Z ω) i)≤ 𝒜 (s.enumeration i:ℕ):=by
   let π:=qm12 (s.factor (s.enumeration i)) (σ i)
   have hπ:π≠ 0:=(qm126
     (s.factor_irreducible _ (s.enumeration i).property) _).ne_zero
   obtain ⟨hfin,hcard⟩:=residueCode_range_card hπ
   have h:=P.qm255 (fun ω=>residueCode π (Z ω)) hfin.toFinset
     (fun ω=>hfin.mem_toFinset.mpr ⟨Z ω,rfl⟩)
-  rw [← Set.ncard_eq_toFinset_card (Set.range (residueCode π)) hfin,hcard] at h
+  rw [← Set.ncard_eq_toFinset_card (𝔔 (residueCode π)) hfin,hcard] at h
   have hn:π.norm.natAbs=(s.enumeration i:ℕ):=by
     dsimp [π]
-    rw [qm45,s.factor_norm _ (s.enumeration i).property,Int.natAbs_natCast]
+    rw [qm45,s.factor_norm _ (s.enumeration i).property,𝖆]
   rw [hn] at h
   exact h
 lemma SplitSieve.qm107 {Ω:Type uOmega} [Fintype Ω]
     (s:SplitSieve) (P:FinLaw Ω) (Z:Ω→ L)
     (σ:Fin s.primes.card→ Bool) {b:ℕ} (hb:b≤ s.primes.card)
-    {U:ℝ} (hU : ∀ p∈ s.primes,Real.log (p:ℝ)≤ U) :
+    {U:ℝ} (hU : ∀ p∈ s.primes,𝒜 (p:ℝ)≤ U) :
     P.qm2 (fun ω=>s.qm3 σ (Z ω)) b≤ b*U:=by
   have h (π:Equiv.Perm (Fin s.primes.card)):=P.Hf_prefix_le_sum
     (fun ω=>s.qm3 σ (Z ω)) (fun _=>U)
     (fun i=>(s.residueVector_entropy_le P Z σ i).trans
       (hU _ (s.enumeration i).property)) π hb
-  have hh:=Finset.expect_le_expect (s:=Finset.univ) (fun π _=>h π)
-  simpa only [FinLaw.qm2,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
-      Fintype.expect_const] using hh
+  have hh:=𝒧 (s:=𝒢) (fun π _=>h π)
+  simpa only [FinLaw.qm2,𝒴,𝓃,𝓉,nsmul_eq_mul, 𝒳] using hh
 theorem SplitSieve.actual_fresh_entropy (s:SplitSieve)
     {b r:ℕ} (hbr:b< r) (hr:r≤ s.primes.card)
     (Δ:Finset L) (hΔne:Δ.Nonempty)
@@ -4660,12 +4642,12 @@ theorem SplitSieve.actual_fresh_entropy (s:SplitSieve)
     {T R W d δ:ℝ} {e:ℂ} (he : ‖e‖=1) (hT:5≤ T)
     (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T)
     (hW:1≤ W) (hWR:W≤ R) (hd:0< d) (hd1:d< 1/4)
-    (hδ:0< δ) (hgap:Real.log (R*W)≤ (1-d)*(r*s.meanLog-δ))
+    (hδ:0< δ) (hgap:𝒜 (R*W)≤ (1-d)*(r*s.meanLog-δ))
     (hlarge:1000≤ d^3*r)
     (hΔ : ∀ x∈ Δ,∀ y∈ Δ,x-y∈ qm27 e R W) :
     let:=hΔne.to_subtype
-    (1-r*(Real.log 2)^2/δ^2-Real.exp (-(d^3*r/5120)))*Real.log Δ.card-
-        2*b*Real.log (2*T) ≤
+    (1-r*(𝒜 2)^2/δ^2-𝒝 (-(d^3*r/5120)))*𝒜 Δ.card-
+        2*b*𝒜 (2*T) ≤
       (r-b:ℕ)*(𝔼 σ:Fin s.primes.card→ Bool,
         𝔼 π:Equiv.Perm (Fin s.primes.card),
           (FinLaw.uniform Δ).cHf (fun ω=>s.qm3 σ ω (π ⟨b,by omega⟩))
@@ -4673,8 +4655,7 @@ theorem SplitSieve.actual_fresh_entropy (s:SplitSieve)
               FinLaw.prefixVar (fun x=>s.qm3 σ (Y x)) π b ω))):=by
   let:=hΔne.to_subtype
   let P:=FinLaw.uniform Δ
-  have hU (p:ℕ) (hp:p∈ s.primes):Real.log (p:ℝ)≤ Real.log (2*T) :=
-    Real.log_le_log (by have:=(hpT p hp).1; linarith) (hpT p hp).2
+  have hU (p:ℕ) (hp:p∈ s.primes):𝒜 (p:ℝ)≤ 𝒜 (2*T) := 𝒭 (by have:=(hpT p hp).1; linarith) (hpT p hp).2
   have hp (σ:Fin s.primes.card→ Bool):=P.qm265
     (fun ω=>s.qm3 σ (X ω)) (fun ω=>s.qm3 σ (Y ω))
     (fun ω=>s.qm3 σ ω) hbr hr (by
@@ -4685,14 +4666,14 @@ theorem SplitSieve.actual_fresh_entropy (s:SplitSieve)
   have hX σ:=s.qm107 P X σ (by omega:b≤ s.primes.card) hU
   have hY σ:=s.qm107 P Y σ (by omega:b≤ s.primes.card) hU
   have hl (σ:Fin s.primes.card→ Bool) :
-      P.qm2 (fun ω=>s.qm3 σ ω) r-2*b*Real.log (2*T) ≤
+      P.qm2 (fun ω=>s.qm3 σ ω) r-2*b*𝒜 (2*T) ≤
       (r-b:ℕ)*(𝔼 π:Equiv.Perm (Fin s.primes.card),
         P.cHf (fun ω=>s.qm3 σ ω (π ⟨b,by omega⟩))
           (fun ω=>(FinLaw.prefixVar (fun x=>s.qm3 σ (X x)) π b ω,
             FinLaw.prefixVar (fun x=>s.qm3 σ (Y x)) π b ω))):=by
     linarith [hp σ,hX σ,hY σ]
-  have hh:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _=>hl σ)
-  simp only [Finset.expect_sub_distrib,Fintype.expect_const,← Finset.mul_expect] at hh
+  have hh:=𝒧 (s:=𝒢) (fun σ _=>hl σ)
+  simp only [𝒽,𝒳,← 𝓓] at hh
   have hg:=s.signed_prefix_entropy hr Δ hΔne he hT hpT hW hWR hd hd1 hδ hgap hlarge hΔ
   exact (sub_le_sub_right hg _).trans hh
 end GaussianMoat
@@ -4713,21 +4694,19 @@ theorem qm235 {R:ℝ} (hR:1≤ R) :
     (by simp) (R:=2*R) (by linarith) hR (by
       intro z hz
       have hn:=(mem_latticeBall R z).mp hz
-      have hr:=abs_le.mp ((Complex.abs_re_le_norm (z:ℂ)).trans hn)
-      have hi:=(Complex.abs_im_le_norm (z:ℂ)).trans hn
-      simp only [one_mul,Complex.sub_re,Complex.ofReal_re,sub_neg_eq_add,
-        Complex.sub_im,Complex.ofReal_im,sub_zero]
+      have hr:=abs_le.mp ((𝓛 (z:ℂ)).trans hn)
+      have hi:=(𝓩 (z:ℂ)).trans hn
+      simp only [one_mul,𝔌,𝕰,sub_neg_eq_add, 𝔥,ě,sub_zero]
       exact ⟨by linarith,by linarith,hi⟩)
   nlinarith
 theorem qm64 {Ω:Type uOmega} [Fintype Ω] (P:FinLaw Ω)
     (Z:Ω→ L) {R:ℝ} (hR:1≤ R) (hZ : ∀ ω,‖(Z ω:ℂ)‖ ≤ R) :
-    P.Hf Z≤ Real.log 36+2*Real.log R:=by
+    P.Hf Z≤ 𝒜 36+2*𝒜 R:=by
   have h:=P.qm255 Z (latticeBall R) (fun ω=>(mem_latticeBall R _).mpr (hZ ω))
   have hc:0< ((latticeBall R).card:ℝ):=by
-    exact_mod_cast Finset.card_pos.mpr ⟨0,by simpa using (show 0≤ R by linarith)⟩
-  have hl:=Real.log_le_log hc (qm235 hR)
-  rw [Real.log_mul (by norm_num:(36:ℝ)≠0) (pow_ne_zero _ (by linarith:R≠0)),
-    Real.log_pow] at hl
+    exact_mod_cast 𝓈.mpr ⟨0,by simpa using (show 0≤ R by linarith)⟩
+  have hl:=𝒭 hc (qm235 hR)
+  rw [𝒻 (by norm_num:(36:ℝ)≠0) (pow_ne_zero _ (by linarith:R≠0)), 𝒺] at hl
   exact h.trans hl
 theorem differences_rectangle (E:Finset L) {e c:ℂ} {R W:ℝ}
     (hE : ∀ p∈ E,0≤ (e*((p:ℂ)-c)).re ∧
@@ -4744,7 +4723,7 @@ theorem differences_rectangle (E:Finset L) {e c:ℂ} {R W:ℝ}
   have heq:e*((a:ℂ)-(b:ℂ)-((a':ℂ)-(b':ℂ))) =
       e*((a:ℂ)-c)-e*((b:ℂ)-c)-(e*((a':ℂ)-c)-e*((b':ℂ)-c)):=by ring
   rw [qm27]
-  simp only [Set.mem_ofPred_eq,star_star,plane_sub,heq,Complex.sub_re,Complex.sub_im]
+  simp only [𝔞,star_star,plane_sub,heq,𝔌,𝔥]
   obtain ⟨h1i,h1i'⟩:=abs_le.mp h1.2.2
   obtain ⟨h2i,h2i'⟩:=abs_le.mp h2.2.2
   obtain ⟨h3i,h3i'⟩:=abs_le.mp h3.2.2
@@ -4776,34 +4755,33 @@ noncomputable def joint (p:FinLaw ι) (q:ι→ FinLaw Ω):FinLaw (ι× Ω) where
   mass:=fun v=>p v.1*q v.1 v.2
   nonneg:=fun v=>mul_nonneg (p.nonneg _) ((q _).nonneg _)
   sum_one:=by
-    simp only [Fintype.sum_prod_type,← Finset.mul_sum,FinLaw.sum_one,mul_one]
+    simp only [𝒨,← 𝒰,FinLaw.sum_one,mul_one]
 @[simp] theorem joint_mass (p:FinLaw ι) (q:ι→ FinLaw Ω) (i:ι) (ω:Ω) :
     p.joint q (i,ω)= p i*q i ω:=rfl
 @[simp] theorem joint_map_fst (p:FinLaw ι) (q:ι→ FinLaw Ω) :
     (p.joint q).map Prod.fst= p:=by
   apply FinLaw.ext; intro i
-  simp only [map_mass,Fintype.sum_prod_type,joint_mass]
-  rw [Finset.sum_comm]
-  simp only [Finset.sum_ite_eq',Finset.mem_univ,ite_true,← Finset.mul_sum,
+  simp only [map_mass,𝒨,joint_mass]
+  rw [𝒱]
+  simp only [𝓷,𝒪,ite_true,← 𝒰,
     sum_one,mul_one]
 @[simp] theorem joint_map_snd (p:FinLaw ι) (q:ι→ FinLaw Ω) :
     (p.joint q).map Prod.snd= p.mix q:=by
   apply FinLaw.ext; intro ω
-  simp [map_mass,Fintype.sum_prod_type,joint_mass,mix_mass]
+  simp [map_mass,𝒨,joint_mass,mix_mass]
 @[simp] theorem joint_map_second (p:FinLaw ι) (q:ι→ FinLaw Ω) (f:Ω→ κ) :
     (p.joint q).map (fun v=>(v.1,f v.2))= p.joint (fun i=>(q i).map f):=by
   apply FinLaw.ext; rintro ⟨i,x⟩
-  simp only [map_mass,Fintype.sum_prod_type,joint_mass,Prod.mk.injEq,ite_and]
-  rw [Finset.sum_comm]
-  simp only [Finset.sum_ite_eq',Finset.mem_univ,ite_true]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp only [map_mass,𝒨,joint_mass,Prod.mk.injEq,ite_and]
+  rw [𝒱]
+  simp only [𝓷,𝒪,ite_true]
+  rw [𝒰]
+  apply 𝒠 rfl
   intro ω _
   split_ifs <;> simp
 theorem entropy_joint (p:FinLaw ι) (q:ι→ FinLaw Ω) :
     (p.joint q).entropy= p.entropy+∑ i,p i*(q i).entropy:=by
-  simp only [entropy,entropySum,Fintype.sum_prod_type,joint_mass,Real.negMulLog_mul,
-    Finset.sum_add_distrib,← Finset.mul_sum,← Finset.sum_mul,FinLaw.sum_one,one_mul]
+  simp only [entropy,entropySum,𝒨,joint_mass,𝕼, 𝒸,← 𝒰,← 𝒹,FinLaw.sum_one,one_mul]
 theorem Hf_map (p:FinLaw Ω) (f:Ω→ κ) (X:κ→ α) :
     (p.map f).Hf X= p.Hf (X ∘ f):=by
   rw [Hf_code,H,map_comp]
@@ -4813,15 +4791,15 @@ theorem Hf_map (p:FinLaw Ω) (f:Ω→ κ) (X:κ→ α) :
   exact outputCode_eq_iff X (f ω) (f ν)
 theorem cHf_map (p:FinLaw Ω) (f:Ω→ κ) (X:κ→ α) (Y:κ→ β) :
     (p.map f).cHf X Y= p.cHf (X ∘ f) (Y ∘ f):=by
-  simp only [cHf,Hf_map,Function.comp_def]
+  simp only [cHf,Hf_map,𝓎]
 theorem qm149 (p:FinLaw ι) (q:ι→ FinLaw Ω) (f:ι→ Ω→ κ) :
     (p.joint q).map (fun v=>(v.1,f v.1 v.2))= p.joint (fun i=>(q i).map (f i)):=by
   apply FinLaw.ext; rintro ⟨i,x⟩
-  simp only [map_mass,Fintype.sum_prod_type,joint_mass,Prod.mk.injEq,ite_and]
-  rw [Finset.sum_comm]
-  simp only [Finset.sum_ite_eq',Finset.mem_univ,ite_true]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp only [map_mass,𝒨,joint_mass,Prod.mk.injEq,ite_and]
+  rw [𝒱]
+  simp only [𝓷,𝒪,ite_true]
+  rw [𝒰]
+  apply 𝒠 rfl
   intro ω _
   split_ifs <;> simp
 theorem qm137 (p:FinLaw ι) (q:ι→ FinLaw Ω) (X:ι→ Ω→ α) :
@@ -4855,7 +4833,7 @@ theorem cHf_joint_ge (p:FinLaw ι) (q:ι→ FinLaw Ω)
       tauto
     rw [h1,qm137 p q (fun i ω=>(X i ω,Y i ω)),
       qm81 (p.joint q) (fun v=>Y v.1 v.2) Prod.fst,qm137]
-    simp only [mul_sub,Finset.sum_sub_distrib]
+    simp only [mul_sub,𝓁]
     ring
   rwa [hid] at hm
 theorem Hf_pair_const_right (p:FinLaw Ω) (X:Ω→ α) (c:β) :
@@ -4884,7 +4862,7 @@ lemma SplitSieve.freshCoordinate_map {Ω:Type uOmega} {Κ:Type uCapitalKappa} [F
     (b:ℕ) (hb:b< s.primes.card) :
     s.qm17 (p.map f) X Y b hb= s.qm17 p (X ∘ f) (Y ∘ f) b hb:=by
   unfold SplitSieve.qm17
-  simp only [FinLaw.cHf_map,Function.comp_def]
+  simp only [FinLaw.cHf_map,𝓎]
   rfl
 noncomputable def qm53 (z:ℕ→ L) (n:ℕ) :
     FinLaw (Fin (n+1)× Fin (n+1)):=by
@@ -4895,12 +4873,11 @@ theorem differenceLaw_fresh (s:SplitSieve) (z:ℕ→ L) (n:ℕ)
     {T R W d δ:ℝ} {e:ℂ} (he : ‖e‖=1) (hT:5≤ T)
     (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T)
     (hW:1≤ W) (hWR:W≤ R) (hd:0< d) (hd1:d< 1/4)
-    (hδ:0< δ) (hgap:Real.log (R*W)≤ (1-d)*(r*s.meanLog-δ))
+    (hδ:0< δ) (hgap:𝒜 (R*W)≤ (1-d)*(r*s.meanLog-δ))
     (hlarge:1000≤ d^3*r)
     (hΔ : ∀ x∈ differences (walkSegment z n),∀ y∈ differences (walkSegment z n),
       x-y∈ qm27 e R W) :
-    (1-r*(Real.log 2)^2/δ^2-Real.exp (-(d^3*r/5120)))*
-        Real.log (differences (walkSegment z n)).card-2*b*Real.log (2*T) ≤
+    (1-r*(𝒜 2)^2/δ^2-𝒝 (-(d^3*r/5120)))* 𝒜 (differences (walkSegment z n)).card-2*b*𝒜 (2*T) ≤
       (r-b:ℕ)*s.qm17 (qm53 z n)
         (fun ij=>z ij.1.val) (fun ij=>z ij.2.val) b (by omega):=by
   let Δ:=differences (walkSegment z n)
@@ -4921,23 +4898,20 @@ theorem SplitSieve.freshCoordinate_joint_ge {ι:Type uIota} {Ω:Type uOmega} [Fi
     (X Y:ι→ Ω→ L) {b:ℕ} (hb:b< s.primes.card) :
     (∑ i,p i*s.qm17 (q i) (X i) (Y i) b hb) ≤
       s.qm17 (p.joint q) (fun v=>X v.1 v.2) (fun v=>Y v.1 v.2) b hb:=by
-  have h:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _ =>
-    Finset.expect_le_expect (s:=Finset.univ) (fun π _ =>
+  have h:=𝒧 (s:=𝒢) (fun σ _ => 𝒧 (s:=𝒢) (fun π _ =>
       p.cHf_joint_ge q (fun i ω=>s.qm3 σ (X i ω-Y i ω) (π ⟨b,hb⟩))
         (fun i ω=>(FinLaw.prefixVar (fun x=>s.qm3 σ (X i x)) π b ω,
           FinLaw.prefixVar (fun x=>s.qm3 σ (Y i x)) π b ω))))
-  simpa only [SplitSieve.qm17,Finset.expect_sum_comm,Finset.mul_expect] using! h
+  simpa only [SplitSieve.qm17,𝓏,𝓓] using! h
 lemma qm246 {Ω:Type uOmega} [Fintype Ω] (s:SplitSieve)
     (p:FinLaw Ω) (X Y:Ω→ L) (b:ℕ) :
     s.qm1 p X b+s.qm1 p Y b ≤
       2*s.qm1 ((FinLaw.uniform Bool).joint (fun _=>p))
         (fun v=>if v.1 then X v.2 else Y v.2) b:=by
-  have h:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _ =>
-    Finset.expect_le_expect (s:=Finset.univ) (fun π _ =>
+  have h:=𝒧 (s:=𝒢) (fun σ _ => 𝒧 (s:=𝒢) (fun π _ =>
       (FinLaw.uniform Bool).Hf_joint_ge (fun _=>p)
         (fun c ω=>FinLaw.prefixVar (fun x=>s.qm3 σ (if c then X x else Y x)) π b ω)))
-  simp only [Fintype.sum_bool,FinLaw.uniform_mass,Fintype.card_bool,Nat.cast_ofNat,
-    Bool.false_eq_true,ite_false,ite_true,Finset.expect_add_distrib,← Finset.mul_expect] at h
+  simp only [𝓗,FinLaw.uniform_mass,𝕮,𝓒, 𝔖,ite_false,ite_true,𝓖,← 𝓓] at h
   change (2:ℝ)⁻¹*s.qm1 p X b+(2:ℝ)⁻¹*s.qm1 p Y b ≤
     s.qm1 ((FinLaw.uniform Bool).joint (fun _=>p))
       (fun v=>if v.1 then X v.2 else Y v.2) b at h
@@ -4962,38 +4936,37 @@ theorem SplitSieve.qm224 {Ω:Type uOmega} [Fintype Ω]
       intro i ω ν hx he
       have h:=qm76 hx (congrArg (residueCode _) he)
       simpa only [sub_sub_cancel,SplitSieve.qm3] using h)
-  have hh:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _=>h σ)
-  simpa only [SplitSieve.qm1,FinLaw.qm49,SplitSieve.qm17,
-    Finset.expect_sub_distrib,Finset.expect_add_distrib,← Finset.mul_expect,Fintype.expect_const] using hh
+  have hh:=𝒧 (s:=𝒢) (fun σ _=>h σ)
+  simpa only [SplitSieve.qm1,FinLaw.qm49,SplitSieve.qm17, 𝒽,𝓖,← 𝓓,𝒳] using hh
 theorem SplitSieve.actual_enrichment {Ω:Type uOmega} [Fintype Ω]
     (s:SplitSieve) (p:FinLaw Ω) (X Y Z:Ω→ L)
     {b q:ℕ} (hb:0< b) (hbq:b< q) (hq:q≤ s.primes.card)
     {F R:ℝ} (hF:F≤ s.qm17 p X Y b (by omega))
     (hR:1≤ R) (hXY : ∀ ω,‖((X ω-Y ω:L):ℂ)‖ ≤ R)
     (hXZ : ∀ ω,‖((X ω-Z ω:L):ℂ)‖ ≤ R) :
-    (b:ℝ)*((q-b:ℕ)*F+s.qm1 p Z q-2*(Real.log 36+2*Real.log R)) ≤
+    (b:ℝ)*((q-b:ℕ)*F+s.qm1 p Z q-2*(𝒜 36+2*𝒜 R)) ≤
       2*(q:ℝ)*s.qm1 ((FinLaw.uniform Bool).joint (fun _=>p))
         (fun v=>if v.1 then X v.2 else Y v.2) b:=by
   have hc:=s.qm224 p X Y Z hb hbq hq
   have h1:=qm64 p (fun ω=>X ω-Y ω) hR hXY
   have h2:=qm64 p (fun ω=>X ω-Z ω) hR hXZ
   have he:=qm246 s p X Y b
-  have hm:=mul_le_mul_of_nonneg_left he (Nat.cast_nonneg q)
+  have hm:=mul_le_mul_of_nonneg_left he (𝒥 q)
   have hf:=mul_le_mul_of_nonneg_left hF (show (0:ℝ)≤ (q-b:ℕ) by positivity)
-  have hsub:(q-b:ℕ)*F+s.qm1 p Z q-2*(Real.log 36+2*Real.log R) ≤
+  have hsub:(q-b:ℕ)*F+s.qm1 p Z q-2*(𝒜 36+2*𝒜 R) ≤
       (q-b:ℕ)*s.qm17 p X Y b (by omega)+s.qm1 p Z q-
         p.Hf (fun ω=>X ω-Y ω)-p.Hf (fun ω=>X ω-Z ω):=by linarith
-  have hmul:=mul_le_mul_of_nonneg_left hsub (Nat.cast_nonneg b)
+  have hmul:=mul_le_mul_of_nonneg_left hsub (𝒥 b)
   nlinarith
 open scoped BigOperators Classical
 lemma fresh_error_bounds {g wL r:ℝ} (hg:0< g) (hg1:g≤ 1/100)
     (hL:1≤ wL) (hr:0< r) (hlarge:5120≤ g^4*r) :
-    r*(Real.log 2)^2/(2*g*r*wL)^2≤ g∧ Real.exp (-(g^3*r/5120))≤ g:=by
-  have hlog:0≤ Real.log 2:=Real.log_nonneg (by norm_num)
-  have hlog1:Real.log 2≤ 1:=by
-    have h:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
+    r*(𝒜 2)^2/(2*g*r*wL)^2≤ g∧ 𝒝 (-(g^3*r/5120))≤ g:=by
+  have hlog:0≤ 𝒜 2:=𝒾 (by norm_num)
+  have hlog1:𝒜 2≤ 1:=by
+    have h:=𝒷 (by norm_num:(0:ℝ)<2)
     linarith
-  have hl2:(Real.log 2)^2≤ 1:=by nlinarith
+  have hl2:(𝒜 2)^2≤ 1:=by nlinarith
   have hg4:0< g^4:=pow_pos hg _
   have hg3:0< g^3:=pow_pos hg _
   have hgL:0< 2*g*r*wL:=by positivity
@@ -5011,13 +4984,13 @@ lemma fresh_error_bounds {g wL r:ℝ} (hg:0< g) (hg1:g≤ 1/100)
   · have hpow:1/g≤ g^3*r/5120:=by
       apply (div_le_iff₀ hg).mpr
       nlinarith
-    have hlogg : -(1/g)≤ Real.log g:=by
-      have h:=Real.log_le_sub_one_of_pos (inv_pos.mpr hg)
-      rw [Real.log_inv] at h
+    have hlogg : -(1/g)≤ 𝒜 g:=by
+      have h:=𝒷 (inv_pos.mpr hg)
+      rw [𝓱] at h
       simp only [one_div] at h ⊢
       linarith
-    exact (Real.exp_le_exp.mpr (by linarith : -(g^3*r/5120)≤ Real.log g)).trans_eq
-      (Real.exp_log hg)
+    exact (𝒦.mpr (by linarith : -(g^3*r/5120)≤ 𝒜 g)).trans_eq
+      (𝓆 hg)
 lemma fresh_gap_bound {g a wL r:ℝ} (hg:0< g) (hg1:g≤ 1/100)
     (ha:0≤ a) (hlow:(1+10*g)*a≤ r*wL) :
     a≤ (1-g)*(r*wL-2*g*r*wL):=by
@@ -5035,11 +5008,11 @@ theorem SplitSieve.qm260 (s:SplitSieve)
     {T R W g a:ℝ} {e:ℂ} (he : ‖e‖=1) (hT:5≤ T)
     (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T)
     (hW:1≤ W) (hWR:W≤ R) (hg:0< g) (hg1:g≤ 1/100)
-    (hmean:1≤ s.meanLog) (ha:a= Real.log (R*W)) (ha0:0≤ a)
+    (hmean:1≤ s.meanLog) (ha:a= 𝒜 (R*W)) (ha0:0≤ a)
     (hlow:(1+10*g)*a≤ r*s.meanLog) (hhigh:r*s.meanLog≤ (1+11*g)*a)
     (hlarge:5120≤ g^4*r)
-    (hsize:(1-g)*a≤ Real.log (differences (walkSegment z n)).card)
-    (hcost:2*b*Real.log (2*T)≤ 8*g*a)
+    (hsize:(1-g)*a≤ 𝒜 (differences (walkSegment z n)).card)
+    (hcost:2*b*𝒜 (2*T)≤ 8*g*a)
     (hΔ : ∀ x∈ differences (walkSegment z n),∀ y∈ differences (walkSegment z n),
       x-y∈ qm27 e R W) :
     (1-30*g)*s.meanLog≤ s.qm17 (qm53 z n)
@@ -5047,7 +5020,7 @@ theorem SplitSieve.qm260 (s:SplitSieve)
   have hr0:(0:ℝ)< r:=by exact_mod_cast (show 0< r by omega)
   have hg14:g< 1/4:=by linarith
   have hδ:0< 2*g*r*s.meanLog:=by positivity
-  have hgap:Real.log (R*W)≤ (1-g)*(r*s.meanLog-2*g*r*s.meanLog):=by
+  have hgap:𝒜 (R*W)≤ (1-g)*(r*s.meanLog-2*g*r*s.meanLog):=by
     rw [← ha]
     exact fresh_gap_bound hg hg1 ha0 hlow
   have hlarge' : 1000≤ g^3*(r:ℝ):=by
@@ -5057,12 +5030,11 @@ theorem SplitSieve.qm260 (s:SplitSieve)
   have herr:=fresh_error_bounds hg hg1 hmean hr0 hlarge
   have h:=differenceLaw_fresh s z n hbr hr he hT hpT hW hWR hg hg14 hδ
     hgap hlarge' hΔ
-  have hsize0:0≤ Real.log (differences (walkSegment z n)).card:=by
+  have hsize0:0≤ 𝒜 (differences (walkSegment z n)).card:=by
     have hh:0≤ (1-g)*a:=mul_nonneg (by linarith) ha0
     linarith
   have he:=mul_le_mul_of_nonneg_right (show 1-2*g ≤
-      1-(r:ℝ)*(Real.log 2)^2/(2*g*r*s.meanLog)^2-
-        Real.exp (-(g^3*r/5120)) by linarith [herr.1,herr.2]) hsize0
+      1-(r:ℝ)*(𝒜 2)^2/(2*g*r*s.meanLog)^2- 𝒝 (-(g^3*r/5120)) by linarith [herr.1,herr.2]) hsize0
   have hs:=mul_le_mul_of_nonneg_left hsize (show 0≤ 1-2*g by linarith)
   have hnum:(1-11*g)*a≤ (r-b:ℕ)*s.qm17 (qm53 z n)
       (fun ij=>z ij.1.val) (fun ij=>z ij.2.val) b (by omega):=by
@@ -5074,35 +5046,34 @@ theorem SplitSieve.qm260 (s:SplitSieve)
     have h1:0≤ g*a:=mul_nonneg hg.le ha0
     have h2:0≤ g^2*a:=mul_nonneg (sq_nonneg _) ha0
     nlinarith
-  have hbrR:(r-b:ℕ)≤ (r:ℝ):=by exact_mod_cast Nat.sub_le r b
+  have hbrR:(r-b:ℕ)≤ (r:ℝ):=by exact_mod_cast ĉ r b
   have hb0:(0:ℝ)< (r-b:ℕ):=by exact_mod_cast Nat.sub_pos_of_lt hbr
   have hm:=mul_le_mul_of_nonneg_right hbrR (mul_nonneg hp0 (by linarith:0≤ s.meanLog))
   nlinarith
 lemma SplitSieve.qm120 (s:SplitSieve) (hne:s.primes.Nonempty) {T:ℝ}
     (hT:0< T) (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T) :
-    Real.log T≤ s.meanLog∧ s.meanLog≤ Real.log (2*T):=by
-  have:Nonempty (Fin s.primes.card):=Fin.pos_iff_nonempty.mp (Finset.card_pos.mpr hne)
+    𝒜 T≤ s.meanLog∧ s.meanLog≤ 𝒜 (2*T):=by
+  have:Nonempty (Fin s.primes.card):=Fin.pos_iff_nonempty.mp (𝓈.mpr hne)
   constructor
-  · have h:=Finset.expect_le_expect (s:=Finset.univ) (fun i _ =>
-      Real.log_le_log hT (hpT _ (s.enumeration i).property).1)
-    simpa only [SplitSieve.meanLog,Fintype.expect_const] using h
-  · apply Finset.expect_le (Finset.univ_nonempty)
+  · have h:=𝒧 (s:=𝒢) (fun i _ => 𝒭 hT (hpT _ (s.enumeration i).property).1)
+    simpa only [SplitSieve.meanLog,𝒳] using h
+  · apply Finset.expect_le (𝔪)
     intro i _
-    exact Real.log_le_log (lt_of_lt_of_le hT (hpT _ (s.enumeration i).property).1)
+    exact 𝒭 (lt_of_lt_of_le hT (hpT _ (s.enumeration i).property).1)
       (hpT _ (s.enumeration i).property).2
 theorem SplitSieve.walk_fresh_lower (s:SplitSieve) (hne:s.primes.Nonempty)
-    (z:ℕ→ L) {n:ℕ} (hn:1≤ n) (hinj:Function.Injective z)
+    (z:ℕ→ L) {n:ℕ} (hn:1≤ n) (hinj:𝒤 z)
     {D T g:ℝ} (hD:1≤ D) (hT:5≤ T)
     (hz : ∀ i< n,dist (z i:ℂ) (z (i+1):ℂ)≤ D)
     (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T)
     (hg:0< g) (hg1:g≤ 1/100) (hL:1≤ s.meanLog)
-    {b:ℕ} (hu:0< Real.log n-Real.log 18)
-    (hround:s.meanLog≤ g*(Real.log n-Real.log 18))
-    (hlarge:5120*s.meanLog≤ g^4*(Real.log n-Real.log 18))
-    (hcost:(b:ℝ)*s.meanLog≤ g*(Real.log n-Real.log 18))
-    (hsize:Real.log 16+Real.log (max D (4*((latticeBall (4*D)).card:ℝ))) ≤
-      g*(Real.log n-Real.log 18))
-    (hcap:2*(2*Real.log n+Real.log 16+2*Real.log D)≤ s.primes.card*s.meanLog) :
+    {b:ℕ} (hu:0< 𝒜 n-𝒜 18)
+    (hround:s.meanLog≤ g*(𝒜 n-𝒜 18))
+    (hlarge:5120*s.meanLog≤ g^4*(𝒜 n-𝒜 18))
+    (hcost:(b:ℝ)*s.meanLog≤ g*(𝒜 n-𝒜 18))
+    (hsize:𝒜 16+𝒜 (max D (4*((latticeBall (4*D)).card:ℝ))) ≤
+      g*(𝒜 n-𝒜 18))
+    (hcap:2*(2*𝒜 n+𝒜 16+2*𝒜 D)≤ s.primes.card*s.meanLog) :
     ∃ hb:b< s.primes.card,
       (1-30*g)*s.meanLog≤ s.qm17 (qm53 z n)
         (fun ij=>z ij.1.val) (fun ij=>z ij.2.val) b hb:=by
@@ -5113,30 +5084,29 @@ theorem SplitSieve.walk_fresh_lower (s:SplitSieve) (hne:s.primes.Nonempty)
   have hA:0< R*W:=mul_pos hRp hWp
   have hnR:(0:ℝ)< n:=by exact_mod_cast hn
   have hLp:0< s.meanLog:=by linarith
-  let a:=Real.log (16*(R*W))
-  let u:=Real.log n-Real.log 18
+  let a:=𝒜 (16*(R*W))
+  let u:=𝒜 n-𝒜 18
   have hua:u≤ a:=by
-    have h:=Real.log_le_log hnR hnA
-    rw [Real.log_mul (by norm_num:(18:ℝ)≠0) hA.ne'] at h
-    have hl16:0≤ Real.log 16:=Real.log_nonneg (by norm_num)
+    have h:=𝒭 hnR hnA
+    rw [𝒻 (by norm_num:(18:ℝ)≠0) hA.ne'] at h
+    have hl16:0≤ 𝒜 16:=𝒾 (by norm_num)
     dsimp [u,a]
-    rw [Real.log_mul (by norm_num:(16:ℝ)≠0) hA.ne']
+    rw [𝒻 (by norm_num:(16:ℝ)≠0) hA.ne']
     linarith
   have ha0:0< a:=lt_of_lt_of_le hu hua
-  have hav:a≤ 2*Real.log n+Real.log 16+2*Real.log D:=by
-    have h:=Real.log_le_log hA hAup
-    rw [Real.log_mul (pow_ne_zero _ (by linarith:D≠0)) (pow_ne_zero _ hnR.ne'),
-      Real.log_pow,Real.log_pow] at h
+  have hav:a≤ 2*𝒜 n+𝒜 16+2*𝒜 D:=by
+    have h:=𝒭 hA hAup
+    rw [𝒻 (pow_ne_zero _ (by linarith:D≠0)) (pow_ne_zero _ hnR.ne'), 𝒺,𝒺] at h
     dsimp [a]
-    rw [Real.log_mul (by norm_num:(16:ℝ)≠0) hA.ne']
+    rw [𝒻 (by norm_num:(16:ℝ)≠0) hA.ne']
     norm_num at h
     linarith only [h]
   let r := ⌈(1+10*g)*a/s.meanLog⌉₊
   have hlo:(1+10*g)*a≤ (r:ℝ)*s.meanLog:=by
-    exact (div_le_iff₀ hLp).mp (Nat.le_ceil _)
+    exact (div_le_iff₀ hLp).mp (𝕍 _)
   have hhi:(r:ℝ)*s.meanLog≤ (1+11*g)*a:=by
     have hx:0≤ (1+10*g)*a/s.meanLog:=by positivity
-    have hc:=Nat.ceil_lt_add_one hx
+    have hc:=𝔎 hx
     have hh:=mul_lt_mul_of_pos_right hc hLp
     have heq:((1+10*g)*a/s.meanLog+1)*s.meanLog= (1+10*g)*a+s.meanLog:=by
       rw [add_mul,div_mul_cancel₀ _ hLp.ne',one_mul]
@@ -5159,22 +5129,22 @@ theorem SplitSieve.walk_fresh_lower (s:SplitSieve) (hne:s.primes.Nonempty)
     nlinarith only [h2,hlarge,hLp]
   have hC:0< max D (4*((latticeBall (4*D)).card:ℝ)):=lt_of_lt_of_le (by linarith) (le_max_left _ _)
   have hdc:(0:ℝ)< (differences (walkSegment z n)).card:=by
-    exact_mod_cast Finset.card_pos.mpr (qm50 z n)
-  have hsz:(1-g)*a≤ Real.log (differences (walkSegment z n)).card:=by
-    have h:=Real.log_le_log hA hAΔ
-    rw [Real.log_mul hC.ne' hdc.ne'] at h
+    exact_mod_cast 𝓈.mpr (qm50 z n)
+  have hsz:(1-g)*a≤ 𝒜 (differences (walkSegment z n)).card:=by
+    have h:=𝒭 hA hAΔ
+    rw [𝒻 hC.ne' hdc.ne'] at h
     have hgu:=mul_le_mul_of_nonneg_left hua hg.le
-    have haeq:a= Real.log 16+Real.log (R*W):=by
-      exact Real.log_mul (by norm_num) hA.ne'
+    have haeq:a= 𝒜 16+𝒜 (R*W):=by
+      exact 𝒻 (by norm_num) hA.ne'
     nlinarith only [h,hgu,haeq,hsize]
-  have hlog2:Real.log (2*T)≤ 2*s.meanLog:=by
+  have hlog2:𝒜 (2*T)≤ 2*s.meanLog:=by
     have hm:=s.qm120 hne (by linarith) hpT
-    have hlog2:Real.log 2≤ 1:=by
-      have h:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
+    have hlog2:𝒜 2≤ 1:=by
+      have h:=𝒷 (by norm_num:(0:ℝ)<2)
       linarith
-    rw [Real.log_mul (by norm_num:(2:ℝ)≠0) (by linarith:T≠0)]
+    rw [𝒻 (by norm_num:(2:ℝ)≠0) (by linarith:T≠0)]
     linarith only [hm.1,hlog2,hL]
-  have hbc:2*(b:ℝ)*Real.log (2*T)≤ 8*g*a:=by
+  have hbc:2*(b:ℝ)*𝒜 (2*T)≤ 8*g*a:=by
     have h:=mul_le_mul_of_nonneg_left hlog2 (by positivity:(0:ℝ)≤2*b)
     have hgu:=mul_le_mul_of_nonneg_left hua hg.le
     have hga:0≤ g*a:=by positivity
@@ -5219,14 +5189,14 @@ lemma SplitSieve.qm84 {Ω:Type uOmega} {Κ:Type uCapitalKappa} [Fintype Ω] [Fin
   have h:=s.qm122 (p.joint q) Prod.fst Z b
   rw [FinLaw.joint_map_fst] at h
   exact h.symm
-lemma shifted_walk_injective (z:ℕ→ L) (hz:Function.Injective z) (a:ℕ) :
-    Function.Injective (fun t=>z (a+t)):=by intro i j h; have:=hz h; omega
+lemma shifted_walk_injective (z:ℕ→ L) (hz:𝒤 z) (a:ℕ) :
+    𝒤 (fun t=>z (a+t)):=by intro i j h; have:=hz h; omega
 lemma qm47 (z:ℕ→ L) {D:ℝ} (hD:0≤ D)
     (hstep : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤ D) (a n i j:ℕ)
     (hi:i≤ n) (hj:j≤ n) :
     ‖((z (a+i)-z (a+j):L):ℂ)‖ ≤ D*n:=by
   have h:=qm238 (fun t=>z (a+t)) hD
-    (fun t _=>by simpa only [Nat.add_assoc] using hstep (a+t)) hi hj
+    (fun t _=>by simpa only [𝓌] using hstep (a+t)) hi hj
   simpa only [dist_eq_norm,plane_sub] using h
 theorem TimeLaw.step_enrichment (P:TimeLaw) (s:SplitSieve)
     (z:ℕ→ L) {D F:ℝ} (hD:1≤ D)
@@ -5236,7 +5206,7 @@ theorem TimeLaw.step_enrichment (P:TimeLaw) (s:SplitSieve)
       (qm53 (fun t=>z (a.val+t)) n)
       (fun ij=>z (a.val+ij.1.val)) (fun ij=>z (a.val+ij.2.val)) b (by omega)) :
     (b:ℝ)*((q-b:ℕ)*F+s.qm1 P.law (fun a=>z a.val) q-
-      2*(Real.log 36+2*Real.log (D*n))) ≤
+      2*(𝒜 36+2*𝒜 (D*n))) ≤
       2*(q:ℝ)*s.qm1 (P.step z n).law (fun a=>z a.val) b:=by
   let K:=P.law.joint (fun a=>qm53 (fun t=>z (a.val+t)) n)
   let X:=fun v:Fin (P.last+1)× (Fin (n+1)× Fin (n+1))=>z (v.1.val+v.2.1.val)
@@ -5247,15 +5217,15 @@ theorem TimeLaw.step_enrichment (P:TimeLaw) (s:SplitSieve)
       (fun a=>qm53 (fun t=>z (a.val+t)) n)
       (fun a ij=>z (a.val+ij.1.val)) (fun a ij=>z (a.val+ij.2.val)) (by omega:b< s.primes.card)
     apply le_trans _ hh
-    have hsum:=Finset.sum_le_sum (s:=Finset.univ) (fun a _ =>
+    have hsum:=𝒡 (s:=𝒢) (fun a _ =>
       mul_le_mul_of_nonneg_left (hF a) (P.law.nonneg a))
-    simpa only [← Finset.sum_mul,P.law.sum_one,one_mul] using hsum
+    simpa only [← 𝒹,P.law.sum_one,one_mul] using hsum
   have hDn:1≤ D*n:=one_le_mul_of_one_le_of_one_le hD (by exact_mod_cast hn)
   have h:=s.actual_enrichment K X Y Z hb hbq hq hF' hDn
     (fun v=>qm47 z (by linarith) hstep _ _ _ _ (by omega) (by omega))
     (fun v=>by
       change ‖((z (v.1.val+v.2.1.val)-z v.1.val:L):ℂ)‖ ≤ D*n
-      simpa only [Nat.add_zero] using
+      simpa only [𝔒] using
         qm47 z (by linarith) hstep v.1.val n v.2.1.val 0 (by omega) (by omega))
   have hZ:=s.qm84 P.law
     (fun a=>qm53 (fun t=>z (a.val+t)) n) (fun a=>z a.val) q
@@ -5268,7 +5238,7 @@ theorem TimeLaw.step_enrichment (P:TimeLaw) (s:SplitSieve)
     rw [s.qm122]
     apply congrArg (fun F=>s.qm1 ((FinLaw.uniform Bool).joint (fun _=>K)) F b)
     funext v
-    simp only [Function.comp_def,endpointTime,X,Y]
+    simp only [𝓎,endpointTime,X,Y]
     split_ifs <;> rfl
   rw [hout]
   exact h
@@ -5279,32 +5249,32 @@ open scoped BigOperators Classical
 variable {Ω:Type uOmega} [Fintype Ω]
 noncomputable def prob (p:FinLaw Ω) (E:Ω→ Prop):ℝ := ∑ ω,if E ω then p ω else 0
 lemma prob_nonneg (p:FinLaw Ω) (E:Ω→ Prop):0≤ p.prob E:=by
-  exact Finset.sum_nonneg (fun ω _=>by split_ifs <;> simp [p.nonneg ω])
+  exact 𝓋 (fun ω _=>by split_ifs <;> simp [p.nonneg ω])
 lemma prob_le_one (p:FinLaw Ω) (E:Ω→ Prop):p.prob E≤ 1:=by
   rw [← p.sum_one]
-  exact Finset.sum_le_sum (fun ω _=>by split_ifs <;> simp [p.nonneg ω])
+  exact 𝒡 (fun ω _=>by split_ifs <;> simp [p.nonneg ω])
 lemma prob_mono (p:FinLaw Ω) {E F:Ω→ Prop} (h : ∀ ω,E ω→ F ω) :
     p.prob E≤ p.prob F:=by
-  apply Finset.sum_le_sum
+  apply 𝒡
   intro ω _
   by_cases he:E ω
   · simp [he,h ω he]
   · by_cases hf:F ω <;> simp [he,hf,p.nonneg ω]
 noncomputable def iid (p:FinLaw Ω) (n:ℕ):FinLaw (Fin n→ Ω) where
   mass:=fun x => ∏ i,p (x i)
-  nonneg:=fun x=>Finset.prod_nonneg (fun i _=>p.nonneg _)
+  nonneg:=fun x=>𝓹 (fun i _=>p.nonneg _)
   sum_one:=by
-    rw [← Fintype.prod_sum]
-    simp only [p.sum_one,Finset.prod_const_one]
+    rw [← 𝔜]
+    simp only [p.sum_one,𝕢]
 @[simp] lemma iid_mass (p:FinLaw Ω) (n:ℕ) (x:Fin n→ Ω) :
     p.iid n x= ∏ i,p (x i):=rfl
 lemma iid_product (p:FinLaw Ω) (n:ℕ) (f:Ω→ ℝ) :
     (∑ x:Fin n→ Ω,p.iid n x* ∏ i,f (x i))= (∑ ω,p ω*f ω)^n:=by
-  simp only [iid_mass,← Finset.prod_mul_distrib]
-  exact (Fintype.sum_pow (fun ω=>p ω*f ω) n).symm
-lemma exp_neg_le_quadratic {t:ℝ} (ht:0≤ t):Real.exp (-t)≤ 1-t+t^2/2:=by
-  have hm:Monotone (fun x:ℝ=>1-x+x^2/2-Real.exp (-x)):=by
-    apply monotone_of_hasDerivAt_nonneg (f' := fun x => -1+x+Real.exp (-x))
+  simp only [iid_mass,← Ľ]
+  exact (ĕ (fun ω=>p ω*f ω) n).symm
+lemma exp_neg_le_quadratic {t:ℝ} (ht:0≤ t):𝒝 (-t)≤ 1-t+t^2/2:=by
+  have hm:Monotone (fun x:ℝ=>1-x+x^2/2-𝒝 (-x)):=by
+    apply monotone_of_hasDerivAt_nonneg (f' := fun x => -1+x+𝒝 (-x))
     · intro x
       convert! (((hasDerivAt_const x (1:ℝ)).sub (hasDerivAt_id x)).add
         (((hasDerivAt_id x).pow 2).div_const 2)).sub
@@ -5312,64 +5282,61 @@ lemma exp_neg_le_quadratic {t:ℝ} (ht:0≤ t):Real.exp (-t)≤ 1-t+t^2/2:=by
       simp only [Pi.neg_apply,id_eq]
       ring
     · intro x
-      have h:=Real.add_one_le_exp (-x)
-      change 0≤ -1+x+Real.exp (-x)
+      have h:=𝓇 (-x)
+      change 0≤ -1+x+𝒝 (-x)
       linarith
   have h:=hm ht
   simpa using h
 lemma prob_le_exp_moment (p:FinLaw Ω) (S:Ω→ ℝ) {t a:ℝ} (ht:0≤ t) :
-    p.prob (fun ω=>S ω≤ a)≤ Real.exp (t*a)* ∑ ω,p ω*Real.exp (-t*S ω):=by
-  have h (ω:Ω):(if S ω≤ a then p ω else 0) ≤
-      Real.exp (t*a)*(p ω*Real.exp (-t*S ω)):=by
+    p.prob (fun ω=>S ω≤ a)≤ 𝒝 (t*a)* ∑ ω,p ω*𝒝 (-t*S ω):=by
+  have h (ω:Ω):(if S ω≤ a then p ω else 0) ≤ 𝒝 (t*a)*(p ω*𝒝 (-t*S ω)):=by
     by_cases hh:S ω≤ a
     · rw [if_pos hh]
-      have he:1≤ Real.exp (t*a+-t*S ω):=Real.one_le_exp_iff.mpr (by nlinarith)
+      have he:1≤ 𝒝 (t*a+-t*S ω):=𝓔.mpr (by nlinarith)
       calc
         p ω= p ω*1:=by ring
-        _≤ p ω*Real.exp (t*a+-t*S ω):=mul_le_mul_of_nonneg_left he (p.nonneg ω)
-        _= Real.exp (t*a)*(p ω*Real.exp (-t*S ω)):=by rw [Real.exp_add]; ring
+        _≤ p ω*𝒝 (t*a+-t*S ω):=mul_le_mul_of_nonneg_left he (p.nonneg ω)
+        _= 𝒝 (t*a)*(p ω*𝒝 (-t*S ω)):=by rw [𝒼]; ring
     · rw [if_neg hh]
-      exact mul_nonneg (Real.exp_pos _).le (mul_nonneg (p.nonneg ω) (Real.exp_pos _).le)
-  simpa only [prob,Finset.mul_sum] using Finset.sum_le_sum (s:=Finset.univ) (fun ω _=>h ω)
+      exact mul_nonneg (𝒯 _).le (mul_nonneg (p.nonneg ω) (𝒯 _).le)
+  simpa only [prob,𝒰] using 𝒡 (s:=𝒢) (fun ω _=>h ω)
 lemma bernoulli_moment (p:FinLaw Ω) (E:Ω→ Prop) (t:ℝ) :
-    (∑ ω,p ω*Real.exp (-t*(if E ω then 1 else 0))) =
-      1+p.prob E*(Real.exp (-t)-1):=by
-  have he (ω:Ω):p ω*Real.exp (-t*(if E ω then 1 else 0)) =
-      p ω+(if E ω then p ω else 0)*(Real.exp (-t)-1):=by
-    split_ifs <;> simp only [mul_one,mul_zero,Real.exp_zero,zero_mul,add_zero]
+    (∑ ω,p ω*𝒝 (-t*(if E ω then 1 else 0))) =
+      1+p.prob E*(𝒝 (-t)-1):=by
+  have he (ω:Ω):p ω*𝒝 (-t*(if E ω then 1 else 0)) =
+      p ω+(if E ω then p ω else 0)*(𝒝 (-t)-1):=by
+    split_ifs <;> simp only [mul_one,mul_zero,𝕛,zero_mul,add_zero]
     ring
-  simp only [he,Finset.sum_add_distrib,← Finset.sum_mul,p.sum_one,prob]
+  simp only [he,𝒸,← 𝒹,p.sum_one,prob]
 theorem iid_lower_tail (p:FinLaw Ω) (E:Ω→ Prop) (n:ℕ)
     {μ δ:ℝ} (hμ:0< μ) (hδ:0≤ δ) (hp:μ≤ p.prob E) :
-    (p.iid n).prob (fun x=>(∑ i:Fin n,if E (x i) then (1:ℝ) else 0)≤ n*(μ-δ)) ≤
-      Real.exp (- (n:ℝ)*δ^2/(2*μ)):=by
+    (p.iid n).prob (fun x=>(∑ i:Fin n,if E (x i) then (1:ℝ) else 0)≤ n*(μ-δ)) ≤ 𝒝 (- (n:ℝ)*δ^2/(2*μ)):=by
   let t:=δ/μ
   have ht:0≤ t:=div_nonneg hδ hμ.le
   have hm:=prob_le_exp_moment (p.iid n)
     (fun x => ∑ i:Fin n,if E (x i) then (1:ℝ) else 0) ht (a:=n*(μ-δ))
-  have hfactor:(∑ x:Fin n→ Ω,p.iid n x *
-      Real.exp (-t*∑ i:Fin n,if E (x i) then 1 else 0)) =
-      (1+p.prob E*(Real.exp (-t)-1))^n:=by
-    simp_rw [Finset.mul_sum,Real.exp_sum]
-    rw [iid_product p n (fun ω=>Real.exp (-t*(if E ω then 1 else 0))),bernoulli_moment]
+  have hfactor:(∑ x:Fin n→ Ω,p.iid n x * 𝒝 (-t*∑ i:Fin n,if E (x i) then 1 else 0)) =
+      (1+p.prob E*(𝒝 (-t)-1))^n:=by
+    simp_rw [𝒰,Real.exp_sum]
+    rw [iid_product p n (fun ω=>𝒝 (-t*(if E ω then 1 else 0))),bernoulli_moment]
   rw [hfactor] at hm
-  have hbase0:0≤ 1+p.prob E*(Real.exp (-t)-1):=by
+  have hbase0:0≤ 1+p.prob E*(𝒝 (-t)-1):=by
     rw [← bernoulli_moment]
-    exact Finset.sum_nonneg (fun ω _=>mul_nonneg (p.nonneg ω) (Real.exp_pos _).le)
-  have hbase:1+p.prob E*(Real.exp (-t)-1)≤ Real.exp (μ*(Real.exp (-t)-1)):=by
-    have hn:Real.exp (-t)-1≤ 0:=by
-      have h:=Real.exp_le_one_iff.mpr (neg_nonpos.mpr ht)
+    exact 𝓋 (fun ω _=>mul_nonneg (p.nonneg ω) (𝒯 _).le)
+  have hbase:1+p.prob E*(𝒝 (-t)-1)≤ 𝒝 (μ*(𝒝 (-t)-1)):=by
+    have hn:𝒝 (-t)-1≤ 0:=by
+      have h:=𝔍.mpr (neg_nonpos.mpr ht)
       linarith
     have h1:=mul_le_mul_of_nonpos_right hp hn
-    have h2:=Real.add_one_le_exp (μ*(Real.exp (-t)-1))
+    have h2:=𝓇 (μ*(𝒝 (-t)-1))
     linarith
   have hpw:=pow_le_pow_left₀ hbase0 hbase n
-  have hmul:=mul_le_mul_of_nonneg_left hpw (Real.exp_pos (t*(n*(μ-δ)))).le
+  have hmul:=mul_le_mul_of_nonneg_left hpw (𝒯 (t*(n*(μ-δ)))).le
   apply hm.trans (hmul.trans ?_)
-  rw [← Real.exp_nat_mul,← Real.exp_add]
-  apply Real.exp_le_exp.mpr
+  rw [← 𝓡,← 𝒼]
+  apply 𝒦.mpr
   have he:=exp_neg_le_quadratic ht
-  have h:=mul_le_mul_of_nonneg_left he (mul_nonneg (Nat.cast_nonneg n) hμ.le)
+  have h:=mul_le_mul_of_nonneg_left he (mul_nonneg (𝒥 n) hμ.le)
   have hid:t*((n:ℝ)*(μ-δ))+(n:ℝ)*μ*(-t+t^2/2)= -(n:ℝ)*δ^2/(2*μ):=by
     dsimp [t]
     field_simp
@@ -5381,9 +5348,9 @@ section
 open scoped BigOperators Classical
 variable {Ω:Type uOmega} {α:Type uAlpha} {β:Type uBeta} {γ:Type uGamma} [Fintype Ω] [Fintype α] [Fintype β] [Fintype γ]
 lemma le_map_apply (p:FinLaw Ω) (X:Ω→ α) (ω:Ω):p ω≤ p.map X (X ω):=by
-  have h:=Finset.single_le_sum (s:=Finset.univ)
+  have h:=𝓅 (s:=𝒢)
     (f:=fun ν=>if X ν=X ω then p ν else 0)
-    (fun ν _=>by split_ifs <;> simp [p.nonneg ν]) (Finset.mem_univ ω)
+    (fun ν _=>by split_ifs <;> simp [p.nonneg ν]) (𝒪 ω)
   simpa only [ite_true,map_mass] using h
 noncomputable def conditionOn (p:FinLaw Ω) (X:Ω→ α) (a:α):FinLaw Ω :=
   if h:p.map X a= 0 then p else {
@@ -5392,8 +5359,8 @@ noncomputable def conditionOn (p:FinLaw Ω) (X:Ω→ α) (a:α):FinLaw Ω :=
     sum_one:=by
       have he:(∑ ω,if X ω=a then p ω/(p.map X a) else 0) =
           (∑ ω,if X ω=a then p ω else 0)/(p.map X a):=by
-        rw [Finset.sum_div]
-        apply Finset.sum_congr rfl
+        rw [𝓮]
+        apply 𝒠 rfl
         intro ω _
         split_ifs <;> simp
       rw [he,← map_mass,div_self h] }
@@ -5418,7 +5385,7 @@ lemma disintegration (p:FinLaw Ω) (X:Ω→ α) :
   apply FinLaw.ext; rintro ⟨a,ω⟩
   rw [joint_mass,qm141,map_mass]
   simp only [Prod.mk.injEq]
-  rw [Finset.sum_eq_single ω]
+  rw [𝔈 ω]
   · simp
   · intro ν _ hn
     simp [hn]
@@ -5430,16 +5397,16 @@ lemma prob_map (p:FinLaw Ω) (f:Ω→ α) (E:α→ Prop) :
       ∑ ω,if f ω=a then (if E a then p ω else 0) else 0:=by
     by_cases he:E a <;> simp [he]
   simp_rw [h]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [𝒱]
+  apply 𝒠 rfl
   intro ω _
   simp
 lemma prob_joint (p:FinLaw Ω) (q:Ω→ FinLaw α) (E:Ω× α→ Prop) :
     (p.joint q).prob E= ∑ ω,p ω*(q ω).prob (fun a=>E (ω,a)):=by
-  simp only [prob,Fintype.sum_prod_type,joint_mass,Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp only [prob,𝒨,joint_mass,𝒰]
+  apply 𝒠 rfl
   intro ω _
-  apply Finset.sum_congr rfl
+  apply 𝒠 rfl
   intro a _
   split_ifs <;> simp
 lemma conditionOn_prob (p:FinLaw Ω) (X:Ω→ α) (E:Ω→ Prop) :
@@ -5449,8 +5416,8 @@ lemma qm274 (p:FinLaw Ω) (f:Ω→ ℝ) (hf : ∀ ω,0≤ f ω)
     {a:ℝ} (ha:0< a) :
     p.prob (fun ω=>a< f ω)≤ (∑ ω,p ω*f ω)/a:=by
   apply (le_div_iff₀ ha).mpr
-  rw [prob,Finset.sum_mul]
-  apply Finset.sum_le_sum
+  rw [prob,𝒹]
+  apply 𝒡
   intro ω _
   by_cases hh:a< f ω
   · simp only [if_pos hh]
@@ -5460,38 +5427,38 @@ lemma qm274 (p:FinLaw Ω) (f:Ω→ ℝ) (hf : ∀ ω,0≤ f ω)
 lemma prob_compl (p:FinLaw Ω) (E:Ω→ Prop) :
     p.prob (fun ω => ¬ E ω)= 1-p.prob E:=by
   have h:p.prob (fun ω => ¬ E ω)+p.prob E= 1:=by
-    rw [prob,prob,← Finset.sum_add_distrib,← p.sum_one]
-    apply Finset.sum_congr rfl
+    rw [prob,prob,← 𝒸,← p.sum_one]
+    apply 𝒠 rfl
     intro ω _
     by_cases he:E ω <;> simp [he]
   linarith
 lemma prob_inter_ge (p:FinLaw Ω) (E F:Ω→ Prop) :
     p.prob E-p.prob (fun ω => ¬ F ω)≤ p.prob (fun ω=>E ω∧ F ω):=by
-  rw [prob,prob,prob,← Finset.sum_sub_distrib]
-  apply Finset.sum_le_sum
+  rw [prob,prob,prob,← 𝓁]
+  apply 𝒡
   intro ω _
   by_cases he:E ω <;> by_cases hf:F ω <;> simp [he,hf,p.nonneg ω]
 lemma prob_exists_le_sum {ι:Type uIota} [Fintype ι] (p:FinLaw Ω) (E:ι→ Ω→ Prop) :
     p.prob (fun ω => ∃ i,E i ω)≤ ∑ i,p.prob (E i):=by
   simp only [prob]
-  rw [Finset.sum_comm]
-  apply Finset.sum_le_sum
+  rw [𝒱]
+  apply 𝒡
   intro ω _
   by_cases hh : ∃ i,E i ω
   · obtain ⟨i,hi⟩:=hh
     rw [if_pos ⟨i,hi⟩]
-    have h:=Finset.single_le_sum (s:=Finset.univ)
+    have h:=𝓅 (s:=𝒢)
       (f:=fun i=>if E i ω then p ω else 0)
-      (fun j _=>by split_ifs <;> simp [p.nonneg ω]) (Finset.mem_univ i)
+      (fun j _=>by split_ifs <;> simp [p.nonneg ω]) (𝒪 i)
     simpa only [if_pos hi] using h
   · simp only [if_neg hh]
-    exact Finset.sum_nonneg (fun i _=>by split_ifs <;> simp [p.nonneg ω])
+    exact 𝓋 (fun i _=>by split_ifs <;> simp [p.nonneg ω])
 end
 open scoped BigOperators Classical
 variable {Ω:Type uOmega} {Κ:Type uCapitalKappa} {ι:Type uIota} {α:Type uAlpha} {β:Type uBeta} [Fintype Ω] [Fintype Κ] [Fintype ι]
 lemma qm188 (p:FinLaw Ω) (e:Ω ≃ Κ) (x:Κ) :
     p.map e x= p (e.symm x):=by
-  rw [map_mass,Finset.sum_eq_single (e.symm x)]
+  rw [map_mass,𝔈 (e.symm x)]
   · simp
   · intro ω _ hn
     have hh:e ω≠ x:=by intro h; exact hn (e.injective (by simpa using h))
@@ -5500,7 +5467,7 @@ lemma qm188 (p:FinLaw Ω) (e:Ω ≃ Κ) (x:Κ) :
 lemma entropy_map_equiv (p:FinLaw Ω) (e:Ω ≃ Κ) :
     (p.map e).entropy= p.entropy:=by
   simp only [entropy,entropySum,qm188]
-  exact e.symm.sum_comp (fun ω=>Real.negMulLog (p ω))
+  exact e.symm.sum_comp (fun ω=>𝒶 (p ω))
 lemma iid_succ (p:FinLaw Ω) (n:ℕ) :
     p.iid (n+1)= (p.joint (fun _=>p.iid n)).map
       (Fin.consEquiv (fun _:Fin (n+1)=>Ω)):=by
@@ -5517,27 +5484,27 @@ lemma entropy_iid (p:FinLaw Ω) (n:ℕ) :
     simp [entropy,entropySum,uniform_mass]
   | succ n ih =>
     rw [iid_succ,entropy_map_equiv,entropy_joint]
-    simp only [ih,← Finset.sum_mul,p.sum_one,one_mul,Nat.cast_add,Nat.cast_one]
+    simp only [ih,← 𝒹,p.sum_one,one_mul,𝒿,𝓊]
     ring
 lemma iid_split (p:FinLaw Ω) (n:ℕ) (i:Fin n) :
     p.iid n= (p.joint (fun _ =>
       ({ mass:=fun x:(j:{j:Fin n // j≠ i})→ Ω => ∏ j,p (x j)
-         nonneg:=fun x=>Finset.prod_nonneg (fun j _=>p.nonneg _)
-         sum_one:=by rw [← Fintype.prod_sum]; simp only [p.sum_one,Finset.prod_const_one] } :
+         nonneg:=fun x=>𝓹 (fun j _=>p.nonneg _)
+         sum_one:=by rw [← 𝔜]; simp only [p.sum_one,𝕢] } :
             FinLaw ((j:{j:Fin n // j≠ i})→ Ω)))).map
       (Equiv.piSplitAt i (fun _:Fin n=>Ω)).symm:=by
   apply FinLaw.ext; intro x
   rw [qm188]
   change (∏ j:Fin n,p (x j))= p (x i)*(∏ j:{j:Fin n // j≠ i},p (x j))
-  rw [← Fintype.prod_subtype_mul_prod_subtype (p:=fun j:Fin n=>j=i)]
+  rw [← Ė (p:=fun j:Fin n=>j=i)]
   have he:(∏ j:{j:Fin n // j=i},p (x j))= p (x i):=by
-    have hsub:=Finset.prod_subtype (F:=inferInstance) (p:=fun j:Fin n=>j=i) ({i}:Finset (Fin n)) (by simp) (fun j=>p (x j))
+    have hsub:=ļ (F:=inferInstance) (p:=fun j:Fin n=>j=i) ({i}:Finset (Fin n)) (by simp) (fun j=>p (x j))
     simpa using hsub.symm
   convert! congrArg (fun v=>v*(∏ j:{j:Fin n // j≠ i},p (x j))) he using 1
   congr 1
   congr 1
   ext j
-  simp only [Finset.mem_univ]
+  simp only [𝒪]
 lemma iid_map_eval (p:FinLaw Ω) (n:ℕ) (i:Fin n) :
     (p.iid n).map (fun x=>x i)= p:=by
   rw [iid_split p n i,map_comp]
@@ -5563,17 +5530,17 @@ variable {Ω:Type uOmega} {α:Type uAlpha} {β:Type uBeta} {γ:Type uGamma} [Fin
 lemma mix_map_left (p:FinLaw Ω) (f:Ω→ α) (q:α→ FinLaw β) :
     (p.map f).mix q= p.mix (fun ω=>q (f ω)):=by
   apply FinLaw.ext; intro b
-  simp only [mix_mass,map_mass,Finset.sum_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp only [mix_mass,map_mass,𝒹]
+  rw [𝒱]
+  apply 𝒠 rfl
   intro ω _
   simp only [ite_mul,zero_mul]
-  rw [Finset.sum_ite_eq]
+  rw [𝔷]
   simp
 lemma joint_observation (p:FinLaw Ω) (q:Ω→ FinLaw α) (F:Ω→ α→ β) :
     (p.joint q).map (fun v=>F v.1 v.2)= p.mix (fun ω=>(q ω).map (F ω)):=by
   have h:=congrArg (fun r:FinLaw (Ω× β)=>r.map Prod.snd) (qm149 p q F)
-  simpa only [map_comp,joint_map_snd,Function.comp_def] using h
+  simpa only [map_comp,joint_map_snd,𝓎] using h
 end FinLaw
 structure ForwardKernel where
   bound:ℕ
@@ -5599,7 +5566,7 @@ noncomputable def qm7 (z:ℕ→ L) (ns:List ℕ) (N:ℕ):ForwardKernel :=
   | nil=>simp [qm7,qm19]
   | cons n ns ih =>
     change n+(qm7 z ns N).bound= _
-    rw [ih,List.sum_cons,Nat.add_assoc]
+    rw [ih,𝕜,𝓌]
 @[simp] lemma commonSchedule_cons (z:ℕ→ L) (n:ℕ) (ns:List ℕ) (N:ℕ) :
     qm7 z (n::ns) N= (qm115 z n).then (qm7 z ns N):=rfl
 noncomputable def TimeLaw.advance (P:TimeLaw) (K:ForwardKernel):TimeLaw where
@@ -5614,7 +5581,7 @@ lemma entropy_step_deficit {b q:ℕ} {wL F E E' g e C:ℝ}
   have hqr:(0:ℝ)< q:=by exact_mod_cast hq
   have hbqr:(b:ℝ)≤ q:=by nlinarith only [hbq,hg1,hqr]
   have hbqnat:b≤ q:=by exact_mod_cast hbqr
-  rw [Nat.cast_sub hbqnat] at hstep
+  rw [𝕨 hbqnat] at hstep
   have hqbn:0≤ (q:ℝ)-b:=by linarith only [hbqr]
   have hFb:=mul_le_mul_of_nonneg_left hF hqbn
   have hgl:0≤ (1-30*g)*wL:=mul_nonneg (by linarith only [hg1]) hL
@@ -5623,7 +5590,7 @@ lemma entropy_step_deficit {b q:ℕ} {wL F E E' g e C:ℝ}
   have hgql:0≤ g*(q:ℝ)*wL:=by positivity
   have hcore:(2-e-40*g)*(q:ℝ)*wL≤ ((q:ℝ)-b)*F+E-C:=by
     nlinarith only [hFb,hbL,hE,hC,hgg,hgql]
-  have hm:=mul_le_mul_of_nonneg_left hcore (Nat.cast_nonneg b:(0:ℝ)≤ b)
+  have hm:=mul_le_mul_of_nonneg_left hcore (𝒥 b:(0:ℝ)≤ b)
   apply (mul_le_mul_iff_right₀ (mul_pos (by norm_num:(0:ℝ)<2) hqr)).mp
   calc
     _= (b:ℝ)*((2-e-40*g)*(q:ℝ)*wL):=by ring
@@ -5639,7 +5606,7 @@ theorem TimeLaw.step_deficit (P:TimeLaw) (s:SplitSieve)
       (qm53 (fun t=>z (a.val+t)) n)
       (fun ij=>z (a.val+ij.1.val)) (fun ij=>z (a.val+ij.2.val)) b (by omega))
     (hE:(1-e)*(q:ℝ)*s.meanLog≤ s.qm1 P.law (fun a=>z a.val) q)
-    (hcost:2*(Real.log 36+2*Real.log (D*n))≤ 8*g*q*s.meanLog) :
+    (hcost:2*(𝒜 36+2*𝒜 (D*n))≤ 8*g*q*s.meanLog) :
     (1-e/2-20*g)*(b:ℝ)*s.meanLog ≤
       s.qm1 (P.step z n).law (fun a=>z a.val) b:=by
   exact entropy_step_deficit (by omega) hL hg hg1 hratio le_rfl hE hcost
@@ -5655,11 +5622,11 @@ lemma qm33 (p:FinLaw Ω) (q:Ω→ FinLaw α) (F:Ω× α→ β) :
 lemma mix_comm (p:FinLaw Ω) (q:FinLaw α) (r:Ω→ α→ FinLaw β) :
     p.mix (fun ω=>q.mix (r ω))= q.mix (fun a=>p.mix (fun ω=>r ω a)):=by
   apply FinLaw.ext; intro b
-  simp only [mix_mass,Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp only [mix_mass,𝒰]
+  rw [𝒱]
+  apply 𝒠 rfl
   intro a _
-  apply Finset.sum_congr rfl
+  apply 𝒠 rfl
   intro ω _
   ring
 end FinLaw
@@ -5680,7 +5647,7 @@ lemma TimeLaw.advance_difference (P:TimeLaw) (z:ℕ→ L) (n:ℕ) :
   apply congrArg
   funext ij
   apply Fin.ext
-  dsimp only [Function.comp_def,addOffsets,endpointTime]
+  dsimp only [𝓎,addOffsets,endpointTime]
   split_ifs <;> rfl
 end
 namespace FinLaw
@@ -5798,10 +5765,8 @@ theorem SplitSieve.pointEntropy_shift {Ω:Type uOmega} [Fintype Ω]
       simpa only [sub_sub_cancel,SplitSieve.qm3,FinLaw.prefixVar,hi,if_pos]
         using congrArg some hx
     · simp [FinLaw.prefixVar,hi]
-  have hh:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _ =>
-    Finset.expect_le_expect (s:=Finset.univ) (fun π _=>h σ π))
-  simpa only [SplitSieve.qm1,FinLaw.qm49,FinLaw.qm2,
-    Finset.expect_add_distrib,Fintype.expect_const] using hh
+  have hh:=𝒧 (s:=𝒢) (fun σ _ => 𝒧 (s:=𝒢) (fun π _=>h σ π))
+  simpa only [SplitSieve.qm1,FinLaw.qm49,FinLaw.qm2, 𝓖,𝒳] using hh
 lemma qm71 {Ω:Type uOmega} {ι:Type uIota} (f:ι→ L)
     (X Y:Ω→ L) (ω ν:Ω) :
     ((fun i=>residueCode (f i) (X ω)),Y ω-X ω)=
@@ -5837,16 +5802,16 @@ structure EnrichmentMargins (s:SplitSieve) (D g:ℝ) (n b q:ℕ):Prop where
   decreases:b< q
   input_cap:q≤ s.primes.card
   ratio:(b:ℝ)≤ g*q
-  log_pos:0< Real.log n-Real.log 18
-  rounding:s.meanLog≤ g*(Real.log n-Real.log 18)
-  large:5120*s.meanLog≤ g^4*(Real.log n-Real.log 18)
-  output_cost:(b:ℝ)*s.meanLog≤ g*(Real.log n-Real.log 18)
-  lattice_cost:Real.log 16+Real.log (max D (4*((latticeBall (4*D)).card:ℝ))) ≤
-    g*(Real.log n-Real.log 18)
-  geometry_cap:2*(2*Real.log n+Real.log 16+2*Real.log D)≤ s.primes.card*s.meanLog
-  displacement_cost:2*(Real.log 36+2*Real.log (D*n))≤ 8*g*q*s.meanLog
+  log_pos:0< 𝒜 n-𝒜 18
+  rounding:s.meanLog≤ g*(𝒜 n-𝒜 18)
+  large:5120*s.meanLog≤ g^4*(𝒜 n-𝒜 18)
+  output_cost:(b:ℝ)*s.meanLog≤ g*(𝒜 n-𝒜 18)
+  lattice_cost:𝒜 16+𝒜 (max D (4*((latticeBall (4*D)).card:ℝ))) ≤
+    g*(𝒜 n-𝒜 18)
+  geometry_cap:2*(2*𝒜 n+𝒜 16+2*𝒜 D)≤ s.primes.card*s.meanLog
+  displacement_cost:2*(𝒜 36+2*𝒜 (D*n))≤ 8*g*q*s.meanLog
 theorem TimeLaw.geometric_step_deficit (P:TimeLaw) (s:SplitSieve)
-    (hne:s.primes.Nonempty) (z:ℕ→ L) (hinj:Function.Injective z)
+    (hne:s.primes.Nonempty) (z:ℕ→ L) (hinj:𝒤 z)
     {D T g e:ℝ} (hD:1≤ D) (hT:5≤ T)
     (hstep : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤ D)
     (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T)
@@ -5860,14 +5825,14 @@ theorem TimeLaw.geometric_step_deficit (P:TimeLaw) (s:SplitSieve)
   intro a
   obtain ⟨hb,hh⟩:=s.walk_fresh_lower hne (fun t=>z (a.val+t)) hm.length_pos
     (shifted_walk_injective z hinj a.val) hD hT
-    (fun t _=>by simpa only [Nat.add_assoc] using hstep (a.val+t)) hpT hg hg1 hL
+    (fun t _=>by simpa only [𝓌] using hstep (a.val+t)) hpT hg hg1 hL
     hm.log_pos hm.rounding hm.large hm.output_cost hm.lattice_cost hm.geometry_cap
   exact hh
 lemma SplitSieve.pointEntropy_nonneg {Ω:Type uOmega} [Fintype Ω]
     (s:SplitSieve) (p:FinLaw Ω) (Z:Ω→ L) (b:ℕ) :
     0≤ s.qm1 p Z b:=by
   unfold qm1 FinLaw.qm49
-  exact Finset.expect_nonneg (fun _ _=>p.orderedEntropy_nonneg _ _)
+  exact 𝔉 (fun _ _=>p.orderedEntropy_nonneg _ _)
 noncomputable def TimeLaw.run (P:TimeLaw) (z:ℕ→ L) (n:ℕ→ ℕ):ℕ→ TimeLaw
   | 0=>P
   | j+1=>(P.run z n j).step z (n j)
@@ -5876,7 +5841,7 @@ noncomputable def TimeLaw.run (P:TimeLaw) (z:ℕ→ L) (n:ℕ→ ℕ):ℕ→ Tim
 @[simp] lemma TimeLaw.run_succ (P:TimeLaw) (z:ℕ→ L) (n:ℕ→ ℕ) (j:ℕ) :
     P.run z n (j+1)=(P.run z n j).step z (n j):=rfl
 theorem TimeLaw.run_entropy (P:TimeLaw) (s:SplitSieve) (hne:s.primes.Nonempty)
-    (z:ℕ→ L) (hinj:Function.Injective z) {D T g:ℝ}
+    (z:ℕ→ L) (hinj:𝒤 z) {D T g:ℝ}
     (hD:1≤ D) (hT:5≤ T) (hstep : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤ D)
     (hpT : ∀ p∈ s.primes,T≤ (p:ℝ)∧ (p:ℝ)≤ 2*T)
     (hg:0< g) (hg1:g≤ 1/100) (hL:1≤ s.meanLog)
@@ -5889,7 +5854,7 @@ theorem TimeLaw.run_entropy (P:TimeLaw) (s:SplitSieve) (hne:s.primes.Nonempty)
     simp only [pow_zero,sub_self,zero_sub,TimeLaw.run_zero]
     have hneg : -(40*g)*(q 0:ℝ)*s.meanLog≤ 0:=by
       apply mul_nonpos_of_nonpos_of_nonneg
-      · exact mul_nonpos_of_nonpos_of_nonneg (by linarith only [hg]) (Nat.cast_nonneg (q 0))
+      · exact mul_nonpos_of_nonpos_of_nonneg (by linarith only [hg]) (𝒥 (q 0))
       · linarith only [hL]
     exact hneg.trans hh
   | succ l ih =>
@@ -5932,11 +5897,11 @@ lemma ForwardKernel.qm212 {α:Type uAlpha} [Fintype α]
   funext t
   congr 1
   funext u
-  simp only [Function.comp_def,addOffsets,Nat.add_assoc]
+  simp only [𝓎,addOffsets,𝓌]
 lemma TimeLaw.advance_then (P:TimeLaw) (K R:ForwardKernel) :
     P.advance (K.then R)=(P.advance K).advance R:=by
   apply TimeLaw.ext_observe
-  · exact (Nat.add_assoc _ _ _).symm
+  · exact (𝓌 _ _ _).symm
   · intro α _ f
     rw [TimeLaw.observe_advance,TimeLaw.observe_advance]
     change P.law.mix _= (((P.law.joint (fun a=>K.law a.val)).map
@@ -5951,7 +5916,7 @@ lemma TimeLaw.advance_then (P:TimeLaw) (K R:ForwardKernel) :
       P.law.mix (fun a=>(K.law a.val).mix
         (fun t=>(R.law (a.val+t.val)).map (fun u=>f (a.val+t.val+u.val)))):=by
       apply FinLaw.ext; intro x
-      simp only [FinLaw.mix_mass,FinLaw.joint_mass,Fintype.sum_prod_type,Finset.mul_sum,mul_assoc]
+      simp only [FinLaw.mix_mass,FinLaw.joint_mass,𝒨,𝒰,mul_assoc]
     change P.law.mix _= (P.law.joint (fun a=>K.law a.val)).mix
       (fun v=>(R.law (v.1.val+v.2.val)).map (fun u=>f (v.1.val+v.2.val+u.val)))
     rw [hmix]
@@ -5969,46 +5934,46 @@ lemma TimeLaw.qm175 (P:TimeLaw) (z:ℕ→ L)
   induction ns generalizing P with
   | nil=>rfl
   | cons k ks hk =>
-    rw [List.cons_append,TimeLaw.advance_common_cons,hk,List.foldl_cons]
+    rw [𝖍,TimeLaw.advance_common_cons,hk,𝖒]
 lemma TimeLaw.foldl_ofFn (P:TimeLaw) (z:ℕ→ L)
     (n:ℕ→ ℕ) (l:ℕ) :
-    (List.ofFn (fun i:Fin l=>n i.val)).foldl (fun Q k=>Q.step z k) P=P.run z n l:=by
+    (𝔆 (fun i:Fin l=>n i.val)).foldl (fun Q k=>Q.step z k) P=P.run z n l:=by
   induction l with
   | zero=>rfl
   | succ l hl =>
-    rw [List.ofFn_succ_last,List.foldl_append,List.foldl_cons,List.foldl_nil]
+    rw [List.ofFn_succ_last,List.foldl_append,𝖒,List.foldl_nil]
     simp only [Fin.val_castSucc,Fin.val_last]
     rw [hl,TimeLaw.run_succ]
 lemma log_floor_exp {x:ℝ} (hx:2≤ x) :
-    1≤ ⌊Real.exp x⌋₊ ∧ x-1≤ Real.log (⌊Real.exp x⌋₊:ℝ) ∧
-      Real.log (⌊Real.exp x⌋₊:ℝ)≤ x:=by
-  have he:2≤ Real.exp x:=by linarith only [Real.add_one_le_exp x,hx]
-  have hn:1≤ ⌊Real.exp x⌋₊ := Nat.floor_pos.mpr (by linarith only [he])
-  have hnp:(0:ℝ)<⌊Real.exp x⌋₊ := by exact_mod_cast hn
-  have hlow:Real.exp x/2≤ (⌊Real.exp x⌋₊:ℝ):=by
-    have h:=Nat.lt_floor_add_one (Real.exp x)
+    1≤ ⌊𝒝 x⌋₊ ∧ x-1≤ 𝒜 (⌊𝒝 x⌋₊:ℝ) ∧
+      𝒜 (⌊𝒝 x⌋₊:ℝ)≤ x:=by
+  have he:2≤ 𝒝 x:=by linarith only [𝓇 x,hx]
+  have hn:1≤ ⌊𝒝 x⌋₊ := 𝖝.mpr (by linarith only [he])
+  have hnp:(0:ℝ)<⌊𝒝 x⌋₊ := by exact_mod_cast hn
+  have hlow:𝒝 x/2≤ (⌊𝒝 x⌋₊:ℝ):=by
+    have h:=𝓚 (𝒝 x)
     linarith only [he,h]
-  have hlo:=Real.log_le_log (div_pos (Real.exp_pos x) (by norm_num:(0:ℝ)<2)) hlow
-  rw [Real.log_div (Real.exp_ne_zero x) (by norm_num:(2:ℝ)≠0),Real.log_exp] at hlo
-  have hl2:Real.log 2≤ 1:=by
-    have h:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
+  have hlo:=𝒭 (div_pos (𝒯 x) (by norm_num:(0:ℝ)<2)) hlow
+  rw [𝓲 (𝔇 x) (by norm_num:(2:ℝ)≠0),𝓍] at hlo
+  have hl2:𝒜 2≤ 1:=by
+    have h:=𝒷 (by norm_num:(0:ℝ)<2)
     linarith only [h]
-  have hhi:=Real.log_le_log hnp (Nat.floor_le (Real.exp_nonneg x))
-  rw [Real.log_exp] at hhi
+  have hhi:=𝒭 hnp (𝔑 (𝒩 x))
+  rw [𝓍] at hhi
   exact ⟨hn,by linarith only [hlo,hl2],hhi⟩
 theorem EnrichmentMargins.from_scale (s:SplitSieve) {D U g:ℝ}
     (hD:1≤ D) (hg:0< g) (hg1:g≤ 1/200) (hL:1≤ s.meanLog)
     (hU:0< U)
-    (hlog:2*(1+Real.log 18)≤ g*U)
+    (hlog:2*(1+𝒜 18)≤ g*U)
     (hlarge:640*s.meanLog≤ g^5*U)
-    (hsize:Real.log 16+Real.log (max D (4*((latticeBall (4*D)).card:ℝ)))≤ g^2*U)
-    (hdisp:4*Real.log D+2*Real.log 36≤ 4*g*U)
-    (hgeom:2*Real.log 16+4*Real.log D≤ U/4)
+    (hsize:𝒜 16+𝒜 (max D (4*((latticeBall (4*D)).card:ℝ)))≤ g^2*U)
+    (hdisp:4*𝒜 D+2*𝒜 36≤ 4*g*U)
+    (hgeom:2*𝒜 16+4*𝒜 D≤ U/4)
     (hcap : ⌊U/s.meanLog⌋₊ ≤ s.primes.card) :
-    EnrichmentMargins s D (2*g) ⌊Real.exp (g*U)⌋₊
+    EnrichmentMargins s D (2*g) ⌊𝒝 (g*U)⌋₊
       ⌊g^2*U/s.meanLog⌋₊ ⌊U/s.meanLog⌋₊ := by
   let wL:=s.meanLog
-  let n := ⌊Real.exp (g*U)⌋₊
+  let n := ⌊𝒝 (g*U)⌋₊
   let q := ⌊U/wL⌋₊
   let b := ⌊g^2*U/wL⌋₊
   have hLp:0< wL:=by dsimp [wL]; linarith only [hL]
@@ -6027,16 +5992,16 @@ theorem EnrichmentMargins.from_scale (s:SplitSieve) {D U g:ℝ}
     change 640*wL≤ g^5*U at hlarge
     linarith only [hlarge,h52,hLp]
   have he2:2≤ g*U:=by
-    have hh:=Real.log_nonneg (by norm_num:(1:ℝ)≤18)
+    have hh:=𝒾 (by norm_num:(1:ℝ)≤18)
     linarith only [hh,hlog]
   obtain ⟨hn,hnlo,hnhi⟩:=log_floor_exp he2
-  have hnlo' : g*U/2≤ Real.log n-Real.log 18:=by
-    change g*U-1≤ Real.log n at hnlo
+  have hnlo' : g*U/2≤ 𝒜 n-𝒜 18:=by
+    change g*U-1≤ 𝒜 n at hnlo
     linarith only [hnlo,hlog]
-  have hu:0< Real.log n-Real.log 18 :=
+  have hu:0< 𝒜 n-𝒜 18 :=
     lt_of_lt_of_le (div_pos (mul_pos hg hU) (by norm_num)) hnlo'
   have hqL:U-wL≤ (q:ℝ)*wL:=by
-    have hf:=Nat.lt_floor_add_one (U/wL)
+    have hf:=𝓚 (U/wL)
     have hm:=mul_lt_mul_of_pos_right hf hLp
     rw [div_mul_cancel₀ _ hLp.ne',add_mul,one_mul] at hm
     linarith only [hm]
@@ -6045,10 +6010,10 @@ theorem EnrichmentMargins.from_scale (s:SplitSieve) {D U g:ℝ}
     have:(0:ℝ)<q:=by nlinarith only [hqU,hU,hLp]
     exact_mod_cast this
   have hbpos:0< b:=by
-    apply Nat.floor_pos.mpr
+    apply 𝖝.mpr
     exact (le_div_iff₀ hLp).mpr (by simpa only [one_mul] using hbL)
   have hbup:(b:ℝ)*wL≤ g^2*U:=by
-    exact (le_div_iff₀ hLp).mp (Nat.floor_le (by positivity:0≤ g^2*U/wL))
+    exact (le_div_iff₀ hLp).mp (𝔑 (by positivity:0≤ g^2*U/wL))
   have hratio:(b:ℝ)≤ (2*g)*q:=by
     have h1:=mul_le_mul_of_nonneg_left hqU (show 0≤ 2*g by positivity)
     have h2:g^2*U≤ g*U:=by
@@ -6075,18 +6040,18 @@ theorem EnrichmentMargins.from_scale (s:SplitSieve) {D U g:ℝ}
   · have hqcap:(q:ℝ)*wL≤ s.primes.card*wL :=
       mul_le_mul_of_nonneg_right (by exact_mod_cast hcap) hLp.le
     have hgU:=mul_le_mul_of_nonneg_right hg1 hU.le
-    change 2*(2*Real.log n+Real.log 16+2*Real.log D)≤ s.primes.card*wL
-    change Real.log n≤ g*U at hnhi
+    change 2*(2*𝒜 n+𝒜 16+2*𝒜 D)≤ s.primes.card*wL
+    change 𝒜 n≤ g*U at hnhi
     nlinarith only [hnhi,hgeom,hqU,hqcap,hgU,hU]
   · have hm:=mul_le_mul_of_nonneg_left hqU (show 0≤ 16*g by positivity)
     have hDn:D≠0:=by linarith only [hD]
     have hnR:(n:ℝ)≠0:=by exact_mod_cast (show n≠0 by omega)
-    rw [Real.log_mul hDn hnR]
-    change Real.log n≤ g*U at hnhi
-    change 2*(Real.log 36+2*(Real.log D+Real.log n))≤ 8*(2*g)*q*wL
+    rw [𝒻 hDn hnR]
+    change 𝒜 n≤ g*U at hnhi
+    change 2*(𝒜 36+2*(𝒜 D+𝒜 n))≤ 8*(2*g)*q*wL
     nlinarith only [hnhi,hdisp,hm]
 noncomputable def bandScale (g U:ℝ) (j:ℕ):ℝ:=(g^2)^j*U
-noncomputable def bandLength (g U:ℝ) (j:ℕ):ℕ := ⌊Real.exp (g*bandScale g U j)⌋₊
+noncomputable def bandLength (g U:ℝ) (j:ℕ):ℕ := ⌊𝒝 (g*bandScale g U j)⌋₊
 noncomputable def bandSize (s:SplitSieve) (g U:ℝ) (j:ℕ):ℕ := ⌊bandScale g U j/s.meanLog⌋₊
 lemma qm104 {g U:ℝ} (hg:0<g) (hU:0<U) (j:ℕ) :
     0<bandScale g U j:=mul_pos (pow_pos (sq_pos_of_pos hg) _) hU
@@ -6102,18 +6067,18 @@ lemma bandScale_succ (g U:ℝ) (j:ℕ) :
   ring
 theorem geometric_band_margins (s:SplitSieve) {D U g:ℝ} {l:ℕ}
     (hD:1≤D) (hg:0<g) (hg1:g≤1/200) (hL:1≤ s.meanLog) (hU:0<U)
-    (hlog:2*(1+Real.log 18)≤ g*bandScale g U l)
+    (hlog:2*(1+𝒜 18)≤ g*bandScale g U l)
     (hlarge:640*s.meanLog≤ g^5*bandScale g U l)
-    (hsize:Real.log 16+Real.log (max D (4*((latticeBall (4*D)).card:ℝ)))≤ g^2*bandScale g U l)
-    (hdisp:4*Real.log D+2*Real.log 36≤ 4*g*bandScale g U l)
-    (hgeom:2*Real.log 16+4*Real.log D≤ bandScale g U l/4)
+    (hsize:𝒜 16+𝒜 (max D (4*((latticeBall (4*D)).card:ℝ)))≤ g^2*bandScale g U l)
+    (hdisp:4*𝒜 D+2*𝒜 36≤ 4*g*bandScale g U l)
+    (hgeom:2*𝒜 16+4*𝒜 D≤ bandScale g U l/4)
     (hcap : ⌊U/s.meanLog⌋₊ ≤ s.primes.card) :
     ∀ j<l,EnrichmentMargins s D (2*g) (bandLength g U j)
       (bandSize s g U (j+1)) (bandSize s g U j):=by
   intro j hj
   have hmono:=qm138 hg.le (show g≤1 by linarith only [hg1]) hU.le
   have hlow:=hmono hj.le
-  have hhigh:=hmono (Nat.zero_le j)
+  have hhigh:=hmono (𝔋 j)
   simp only [bandScale,pow_zero,one_mul] at hhigh
   unfold bandLength bandSize
   rw [bandScale_succ]
@@ -6123,18 +6088,18 @@ theorem geometric_band_margins (s:SplitSieve) {D U g:ℝ} {l:ℕ}
   · exact hsize.trans (mul_le_mul_of_nonneg_left hlow (sq_nonneg g))
   · exact hdisp.trans (mul_le_mul_of_nonneg_left hlow (by positivity))
   · exact hgeom.trans (div_le_div_of_nonneg_right hlow (by norm_num))
-  · exact (Nat.floor_mono (div_le_div_of_nonneg_right hhigh (by linarith only [hL]))).trans hcap
+  · exact (𝖛 (div_le_div_of_nonneg_right hhigh (by linarith only [hL]))).trans hcap
 theorem TimeLaw.geometric_band_entropy (P:TimeLaw) (s:SplitSieve)
-    (hne:s.primes.Nonempty) (z:ℕ→ L) (hinj:Function.Injective z)
+    (hne:s.primes.Nonempty) (z:ℕ→ L) (hinj:𝒤 z)
     {D T U g:ℝ} {l:ℕ} (hD:1≤D) (hT:5≤T)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
     (hpT : ∀ p∈s.primes,T≤(p:ℝ)∧ (p:ℝ)≤2*T)
     (hg:0<g) (hg1:g≤1/200) (hL:1≤ s.meanLog) (hU:0<U)
-    (hlog:2*(1+Real.log 18)≤ g*bandScale g U l)
+    (hlog:2*(1+𝒜 18)≤ g*bandScale g U l)
     (hlarge:640*s.meanLog≤ g^5*bandScale g U l)
-    (hsize:Real.log 16+Real.log (max D (4*((latticeBall (4*D)).card:ℝ)))≤ g^2*bandScale g U l)
-    (hdisp:4*Real.log D+2*Real.log 36≤ 4*g*bandScale g U l)
-    (hgeom:2*Real.log 16+4*Real.log D≤ bandScale g U l/4)
+    (hsize:𝒜 16+𝒜 (max D (4*((latticeBall (4*D)).card:ℝ)))≤ g^2*bandScale g U l)
+    (hdisp:4*𝒜 D+2*𝒜 36≤ 4*g*bandScale g U l)
+    (hgeom:2*𝒜 16+4*𝒜 D≤ bandScale g U l/4)
     (hcap : ⌊U/s.meanLog⌋₊ ≤ s.primes.card) :
     (1-(1/2:ℝ)^l-80*g)*(bandSize s g U l:ℝ)*s.meanLog ≤
       s.qm1 (P.run z (bandLength g U) l).law (fun a=>z a.val) (bandSize s g U l):=by
@@ -6143,28 +6108,28 @@ theorem TimeLaw.geometric_band_entropy (P:TimeLaw) (s:SplitSieve)
     (by linarith only [hg1]:2*g≤1/100) hL (bandLength g U) (bandSize s g U) l hm
   convert hh using 1; ring
 lemma qm279 (z:ℕ→ L) (ns:List ℕ) (N:ℕ) {x:ℝ}
-    (hns : ∀ n∈ns,(n:ℝ)≤Real.exp x) (hN:(N:ℝ)≤Real.exp x)
-    (hlen:(ns.length+2:ℝ)≤Real.exp x) :
-    Real.log (1+(qm7 z ns N).bound:ℝ)≤ 2*x:=by
-  have hsum:(ns.sum:ℝ)≤(ns.length:ℝ)*Real.exp x:=by
+    (hns : ∀ n∈ns,(n:ℝ)≤𝒝 x) (hN:(N:ℝ)≤𝒝 x)
+    (hlen:(ns.length+2:ℝ)≤𝒝 x) :
+    𝒜 (1+(qm7 z ns N).bound:ℝ)≤ 2*x:=by
+  have hsum:(ns.sum:ℝ)≤(ns.length:ℝ)*𝒝 x:=by
     induction ns with
     | nil=>simp
     | cons n ns ih =>
       have hn:=hns n (by simp)
       have ht:=ih (fun k hk=>hns k (by simp [hk]))
-        (by simp only [List.length_cons,Nat.cast_add,Nat.cast_one] at hlen; linarith only [hlen])
-      simp only [List.sum_cons,List.length_cons,Nat.cast_add,Nat.cast_one]
+        (by simp only [𝕈,𝒿,𝓊] at hlen; linarith only [hlen])
+      simp only [𝕜,𝕈,𝒿,𝓊]
       nlinarith only [hn,ht]
-  have hx:(1:ℝ)≤Real.exp x:=by
-    have hlen0:(0:ℝ)≤ns.length:=Nat.cast_nonneg _
+  have hx:(1:ℝ)≤𝒝 x:=by
+    have hlen0:(0:ℝ)≤ns.length:=𝒥 _
     linarith only [hlen,hlen0]
-  have hall:(1+(qm7 z ns N).bound:ℝ)≤Real.exp (2*x):=by
-    rw [commonSchedule_bound,Nat.cast_add]
-    have hm:=mul_le_mul_of_nonneg_right hlen (Real.exp_nonneg x)
-    rw [show 2*x=x+x by ring,Real.exp_add]
+  have hall:(1+(qm7 z ns N).bound:ℝ)≤𝒝 (2*x):=by
+    rw [commonSchedule_bound,𝒿]
+    have hm:=mul_le_mul_of_nonneg_right hlen (𝒩 x)
+    rw [show 2*x=x+x by ring,𝒼]
     nlinarith only [hsum,hN,hm,hx]
-  have hlog:=Real.log_le_log (by positivity:(0:ℝ)<1+(qm7 z ns N).bound) hall
-  simpa only [Real.log_exp] using hlog
+  have hlog:=𝒭 (by positivity:(0:ℝ)<1+(qm7 z ns N).bound) hall
+  simpa only [𝓍] using hlog
 end GaussianMoat
 end OAI
 end
@@ -6213,7 +6178,7 @@ theorem TimeLaw.advance_entropy_succ (P:TimeLaw) (K:ForwardKernel) (s:SplitSieve
     (z:ℕ→ L) {D:ℝ} (hD:1≤D)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D) (b:ℕ) :
     s.qm1 P.law (fun a=>z a.val) b-
-      (Real.log 36+2*Real.log (D*(K.bound+1))) ≤
+      (𝒜 36+2*𝒜 (D*(K.bound+1))) ≤
     s.qm1 (P.advance K).law (fun a=>z a.val) b:=by
   let Q:=P.law.joint (fun a=>K.law a.val)
   have hh:=s.pointEntropy_shift Q (fun v=>z v.1.val)
@@ -6226,36 +6191,35 @@ theorem TimeLaw.advance_entropy_succ (P:TimeLaw) (K:ForwardKernel) (s:SplitSieve
     unfold TimeLaw.advance
     rw [s.qm122]
     rfl
-  have hc:Q.Hf (fun v=>z (v.1.val+v.2.val)-z v.1.val) ≤
-      Real.log 36+2*Real.log (D*(K.bound+1)):=by
+  have hc:Q.Hf (fun v=>z (v.1.val+v.2.val)-z v.1.val) ≤ 𝒜 36+2*𝒜 (D*(K.bound+1)):=by
     apply qm64
     · exact one_le_mul_of_one_le_of_one_le hD (by exact_mod_cast Nat.le_add_left 1 K.bound)
     · intro v
       have hd:=qm47 z (by linarith only [hD]) hs
         v.1.val (K.bound+1) v.2.val 0 (by omega) (by omega)
-      simpa only [Nat.add_zero,Nat.cast_add,Nat.cast_one] using hd
+      simpa only [𝔒,𝒿,𝓊] using hd
   rw [he]
   linarith only [hh,hc]
 theorem qm165 (s:SplitSieve) (hne:s.primes.Nonempty)
-    (z:ℕ→ L) (hinj:Function.Injective z)
+    (z:ℕ→ L) (hinj:𝒤 z)
     (pre post:List ℕ) (a N:ℕ) {D T U g e:ℝ} {l:ℕ}
     (hD:1≤D) (hT:5≤T) (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
     (hpT : ∀ p∈s.primes,T≤(p:ℝ)∧ (p:ℝ)≤2*T)
     (hg:0<g) (hg1:g≤1/200) (hL:1≤ s.meanLog) (hU:0<U)
-    (hlog:2*(1+Real.log 18)≤g*bandScale g U l)
+    (hlog:2*(1+𝒜 18)≤g*bandScale g U l)
     (hlarge:640*s.meanLog≤g^5*bandScale g U l)
-    (hsize:Real.log 16+Real.log (max D (4*((latticeBall (4*D)).card:ℝ)))≤g^2*bandScale g U l)
-    (hdisp:4*Real.log D+2*Real.log 36≤4*g*bandScale g U l)
-    (hgeom:2*Real.log 16+4*Real.log D≤bandScale g U l/4)
+    (hsize:𝒜 16+𝒜 (max D (4*((latticeBall (4*D)).card:ℝ)))≤g^2*bandScale g U l)
+    (hdisp:4*𝒜 D+2*𝒜 36≤4*g*bandScale g U l)
+    (hgeom:2*𝒜 16+4*𝒜 D≤bandScale g U l/4)
     (hcap : ⌊U/s.meanLog⌋₊≤ s.primes.card)
-    (hcost:Real.log 36+2*Real.log (D*((post.sum+N:ℕ)+1)) ≤
+    (hcost:𝒜 36+2*𝒜 (D*((post.sum+N:ℕ)+1)) ≤
       e*(bandSize s g U l:ℝ)*s.meanLog) :
     (1-(1/2:ℝ)^l-80*g-e)*(bandSize s g U l:ℝ)*s.meanLog ≤
       s.qm1 ((qm7 z
-        (pre++List.ofFn (fun i:Fin l=>bandLength g U i.val)++post) N).law a)
+        (pre++𝔆 (fun i:Fin l=>bandLength g U i.val)++post) N).law a)
           (fun t=>z (a+t.val)) (bandSize s g U l):=by
   rw [← s.qm121]
-  rw [List.append_assoc,TimeLaw.qm175,TimeLaw.qm175,
+  rw [𝓭,TimeLaw.qm175,TimeLaw.qm175,
     TimeLaw.foldl_ofFn]
   let P:=pre.foldl (fun Q k=>Q.step z k) (TimeLaw.at a)
   have h1:=P.geometric_band_entropy s hne z hinj hD hT hs hpT hg hg1 hL hU
@@ -6265,7 +6229,7 @@ theorem qm165 (s:SplitSieve) (hne:s.primes.Nonempty)
   rw [commonSchedule_bound] at h2
   change _≤ s.qm1 ((P.run z (bandLength g U) l).advance (qm7 z post N)).law
     (fun a=>z a.val) (bandSize s g U l)
-  simp only [Nat.cast_add] at hcost h2
+  simp only [𝒿] at hcost h2
   nlinarith only [h1,h2,hcost]
 lemma ForwardKernel.ext_observe (K R:ForwardKernel) (hb:K.bound=R.bound)
     (h : ∀ (a:ℕ) {α:Type} [Fintype α] (f:ℕ→ α),
@@ -6287,7 +6251,7 @@ lemma ForwardKernel.ext_observe (K R:ForwardKernel) (hb:K.bound=R.bound)
 lemma ForwardKernel.then_assoc (K R S:ForwardKernel) :
     (K.then R).then S=K.then (R.then S):=by
   apply ForwardKernel.ext_observe
-  · exact Nat.add_assoc _ _ _
+  · exact 𝓌 _ _ _
   · intro a α _ f
     rw [ForwardKernel.qm212,ForwardKernel.qm212]
     have hl:((K.then R).law a).mix
@@ -6297,8 +6261,8 @@ lemma ForwardKernel.then_assoc (K R S:ForwardKernel) :
       unfold ForwardKernel.then
       rw [FinLaw.mix_map_left]
       apply FinLaw.ext; intro x
-      simp only [FinLaw.mix_mass,FinLaw.joint_mass,Fintype.sum_prod_type,Finset.mul_sum,
-        addOffsets,Nat.add_assoc,mul_assoc]
+      simp only [FinLaw.mix_mass,FinLaw.joint_mass,𝒨,𝒰,
+        addOffsets,𝓌,mul_assoc]
     rw [hl]
     congr 1
     funext t
@@ -6311,7 +6275,7 @@ lemma smoothingKernel_zero_law (a:ℕ) :
   simp [FinLaw.uniform,FinLaw.pure,hx]
 lemma ForwardKernel.zero_then (K:ForwardKernel):(qm19 0).then K=K:=by
   apply ForwardKernel.ext_observe
-  · exact Nat.zero_add _
+  · exact ă _
   · intro a α _ f
     rw [ForwardKernel.qm212]
     change (FinLaw.uniform (Fin 1)).mix
@@ -6324,7 +6288,7 @@ lemma qm93 (z:ℕ→ L) (ns ms:List ℕ) (N:ℕ) :
   induction ns with
   | nil=>exact (ForwardKernel.zero_then _).symm
   | cons n ns ih =>
-    rw [List.cons_append,commonSchedule_cons,commonSchedule_cons,ih,ForwardKernel.then_assoc]
+    rw [𝖍,commonSchedule_cons,commonSchedule_cons,ih,ForwardKernel.then_assoc]
 end GaussianMoat
 end OAI
 end
@@ -6342,31 +6306,31 @@ noncomputable def qm59 (K E:Finset G) (x:G):ℕ :=
   (E.filter (fun y=>x+y∈ K)).card
 lemma overlapCount_sum (K E:Finset G) :
     (∑ x:G,qm59 K E x)= K.card*E.card:=by
-  simp only [qm59,Finset.card_filter]
-  rw [Finset.sum_comm]
+  simp only [qm59,𝕯]
+  rw [𝒱]
   have hh (y:G):(∑ x:G,if x+y∈ K then (1:ℕ) else 0)= K.card:=by
     calc
       _= ∑ x:G,if x∈ K then (1:ℕ) else 0 :=
         Equiv.sum_comp (Equiv.addRight y) (fun x=>if x∈ K then (1:ℕ) else 0)
       _= K.card:=by simp
-  simp only [hh,Finset.sum_const,smul_eq_mul]
+  simp only [hh,𝒴,smul_eq_mul]
   ring
 noncomputable def qm22 (K E:Finset G) (δ:ℝ):Finset G :=
-  Finset.univ.filter (fun x=>δ*K.card< qm59 K E x)
+  𝒢.filter (fun x=>δ*K.card< qm59 K E x)
 lemma overlapExceptions_card (K E:Finset G) (hK:K.Nonempty) {δ:ℝ} (hδ:0< δ) :
     ((qm22 K E δ).card:ℝ)≤ E.card/δ:=by
-  have hKp:(0:ℝ)< K.card:=by exact_mod_cast Finset.card_pos.mpr hK
+  have hKp:(0:ℝ)< K.card:=by exact_mod_cast 𝓈.mpr hK
   have hs:((qm22 K E δ).card:ℝ)*(δ*K.card) ≤
       ∑ x:G,(qm59 K E x:ℝ):=by
     have h1 : ∑ x∈ qm22 K E δ,δ*K.card ≤
         ∑ x∈ qm22 K E δ,(qm59 K E x:ℝ):=by
-      apply Finset.sum_le_sum
+      apply 𝒡
       intro x hx
-      exact (Finset.mem_filter.mp hx).2.le
-    have h2:=Finset.sum_le_sum_of_subset_of_nonneg
-      (Finset.subset_univ (qm22 K E δ))
-      (fun x _ _=>(Nat.cast_nonneg (qm59 K E x): (0:ℝ)≤_))
-    simpa only [Finset.sum_const,nsmul_eq_mul] using h1.trans h2
+      exact (𝒣.mp hx).2.le
+    have h2:=𝓄
+      (𝓸 (qm22 K E δ))
+      (fun x _ _=>(𝒥 (qm59 K E x): (0:ℝ)≤_))
+    simpa only [𝒴,nsmul_eq_mul] using h1.trans h2
   have he:(∑ x:G,(qm59 K E x:ℝ))= (K.card:ℝ)*E.card:=by
     exact_mod_cast overlapCount_sum K E
   rw [he] at hs
@@ -6374,89 +6338,88 @@ lemma overlapExceptions_card (K E:Finset G) (hK:K.Nonempty) {δ:ℝ} (hδ:0< δ)
   nlinarith only [hs,hKp]
 lemma coverage_hit_lower (q:FinLaw G) (K E:Finset G) {τ δ:ℝ}
     (hτ:0≤ τ) (hτ1:τ≤ 3/8) (hδ:0< δ) (hδ1:δ≤ 1/64)
-    (hq : ∀ y∉ E,(τ+4*δ)/(Fintype.card G:ℝ)≤ q y)
+    (hq : ∀ y∉ E,(τ+4*δ)/(𝒞 G:ℝ)≤ q y)
     {x:G} (hx:x∉ qm22 K E δ) :
-    (τ+2*δ)*(K.card:ℝ)/(Fintype.card G:ℝ)≤ q.prob (fun y=>x+y∈ K):=by
+    (τ+2*δ)*(K.card:ℝ)/(𝒞 G:ℝ)≤ q.prob (fun y=>x+y∈ K):=by
   have hne:=q.nonempty
-  have hp:(0:ℝ)< Fintype.card G:=by exact_mod_cast Fintype.card_pos
+  have hp:(0:ℝ)< 𝒞 G:=by exact_mod_cast 𝓜
   have hoc:(qm59 K E x:ℝ)≤ δ*K.card:=by
-    simpa only [qm22,Finset.mem_filter,Finset.mem_univ,true_and,not_lt] using hx
-  let S:=Finset.univ.filter (fun y:G=>x+y∈ K∧ y∉ E)
+    simpa only [qm22,𝒣,𝒪,true_and,not_lt] using hx
+  let S:=𝒢.filter (fun y:G=>x+y∈ K∧ y∉ E)
   have hcount:(S.card:ℝ)+(qm59 K E x:ℝ)= K.card:=by
     have ht:S.card+qm59 K E x=K.card:=by
-      have hbase:(Finset.univ.filter (fun y:G=>x+y∈ K)).card= K.card:=by
-        simp only [Finset.card_filter]
+      have hbase:(𝒢.filter (fun y:G=>x+y∈ K)).card= K.card:=by
+        simp only [𝕯]
         calc
           _= ∑ y:G,if y∈ K then (1:ℕ) else 0 :=
             Equiv.sum_comp (Equiv.addLeft x) (fun y=>if y∈ K then (1:ℕ) else 0)
           _= K.card:=by simp
       have hsplit:=Finset.card_filter_add_card_filter_not
-        (s:=Finset.univ.filter (fun y:G=>x+y∈ K)) (p:=fun y=>y∈ E)
-      have hE:((Finset.univ.filter (fun y:G=>x+y∈ K)).filter (fun y=>y∈ E)).card =
+        (s:=𝒢.filter (fun y:G=>x+y∈ K)) (p:=fun y=>y∈ E)
+      have hE:((𝒢.filter (fun y:G=>x+y∈ K)).filter (fun y=>y∈ E)).card =
           qm59 K E x:=by
         unfold qm59
         congr 1
         ext y
-        simp only [Finset.mem_filter,Finset.mem_univ,true_and]
+        simp only [𝒣,𝒪,true_and]
         tauto
-      have hS:(Finset.univ.filter (fun y:G=>x+y∈ K)).filter (fun y=>y∉ E)= S:=by
+      have hS:(𝒢.filter (fun y:G=>x+y∈ K)).filter (fun y=>y∉ E)= S:=by
         ext y
         simp [S]
       rw [hE,hS,hbase] at hsplit
       omega
     exact_mod_cast ht
-  have h1:(S.card:ℝ)*((τ+4*δ)/(Fintype.card G:ℝ))≤ ∑ y∈ S,q y:=by
-    simpa only [Finset.sum_const,nsmul_eq_mul] using Finset.sum_le_sum (s:=S)
-      (fun y hy=>hq y (Finset.mem_filter.mp hy).2.2)
+  have h1:(S.card:ℝ)*((τ+4*δ)/(𝒞 G:ℝ))≤ ∑ y∈ S,q y:=by
+    simpa only [𝒴,nsmul_eq_mul] using 𝒡 (s:=S)
+      (fun y hy=>hq y (𝒣.mp hy).2.2)
   have h2:(∑ y∈ S,q y)≤ q.prob (fun y=>x+y∈ K):=by
     have he:q.prob (fun y=>x+y∈ K) =
-        ∑ y∈ Finset.univ.filter (fun y:G=>x+y∈ K),q y:=by
-      simp only [FinLaw.prob,Finset.sum_filter]
-      apply Finset.sum_congr rfl
+        ∑ y∈ 𝒢.filter (fun y:G=>x+y∈ K),q y:=by
+      simp only [FinLaw.prob,𝓐]
+      apply 𝒠 rfl
       intro y _
       by_cases hy:x+y∈ K <;> simp only [hy,ite_true,ite_false]
     rw [he]
-    apply Finset.sum_le_sum_of_subset_of_nonneg
+    apply 𝓄
     · intro y hy
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ y,(Finset.mem_filter.mp hy).2.1⟩
+      exact 𝒣.mpr ⟨𝒪 y,(𝒣.mp hy).2.1⟩
     · intro y _ _
       exact q.nonneg y
   have h3:(τ+2*δ)*K.card≤ S.card*(τ+4*δ):=by
-    have hc:(0:ℝ)≤ K.card:=Nat.cast_nonneg _
+    have hc:(0:ℝ)≤ K.card:=𝒥 _
     have hd:τ+2*δ≤ (1-δ)*(τ+4*δ):=by nlinarith only [hτ1,hδ1,hδ]
     have hm:=mul_le_mul_of_nonneg_right hd hc
     have hs:(1-δ)*(K.card:ℝ)≤ S.card:=by linarith only [hcount,hoc]
     have ht:=mul_le_mul_of_nonneg_right hs (by positivity:(0:ℝ)≤ τ+4*δ)
     nlinarith only [hm,ht]
   calc
-    _≤ (S.card:ℝ)*((τ+4*δ)/(Fintype.card G:ℝ)):=by
+    _≤ (S.card:ℝ)*((τ+4*δ)/(𝒞 G:ℝ)):=by
       simpa only [mul_div_assoc] using (div_le_div_iff_of_pos_right hp).mpr h3
     _≤ _:=h1.trans h2
 noncomputable def qm46 (K:Finset G) (n:ℕ) (τ δ:ℝ) (h:Fin n→ G):Finset G :=
-  Finset.univ.filter (fun x =>
+  𝒢.filter (fun x =>
     (∑ i:Fin n,if x+h i∈ K then (1:ℝ) else 0) ≤
-      n*(τ+δ)*K.card/(Fintype.card G:ℝ))
+      n*(τ+δ)*K.card/(𝒞 G:ℝ))
 theorem coverageList_tail (q:FinLaw G) (K E:Finset G) (hK:K.Nonempty)
     {τ δ:ℝ} (hτ:0≤ τ) (hτ1:τ≤ 3/8) (hδ:0< δ) (hδ1:δ≤ 1/64)
-    (hq : ∀ y∉ E,(τ+4*δ)/(Fintype.card G:ℝ)≤ q y) (n:ℕ) :
+    (hq : ∀ y∉ E,(τ+4*δ)/(𝒞 G:ℝ)≤ q y) (n:ℕ) :
     (q.iid n).prob (fun h => ¬ qm46 K n τ δ h⊆ qm22 K E δ) ≤
-      (Fintype.card G:ℝ)*Real.exp (-(n:ℝ)*δ^2*K.card/(2*(Fintype.card G:ℝ))):=by
+      (𝒞 G:ℝ)*𝒝 (-(n:ℝ)*δ^2*K.card/(2*(𝒞 G:ℝ))):=by
   have hne:=q.nonempty
-  have hp:(0:ℝ)< Fintype.card G:=by exact_mod_cast Fintype.card_pos
-  have hKp:(0:ℝ)< K.card:=by exact_mod_cast Finset.card_pos.mpr hK
-  let μ:=(τ+2*δ)*(K.card:ℝ)/(Fintype.card G:ℝ)
-  let d:=δ*(K.card:ℝ)/(Fintype.card G:ℝ)
+  have hp:(0:ℝ)< 𝒞 G:=by exact_mod_cast 𝓜
+  have hKp:(0:ℝ)< K.card:=by exact_mod_cast 𝓈.mpr hK
+  let μ:=(τ+2*δ)*(K.card:ℝ)/(𝒞 G:ℝ)
+  let d:=δ*(K.card:ℝ)/(𝒞 G:ℝ)
   have hμ:0< μ:=by dsimp [μ]; positivity
   have hd:0≤ d:=by dsimp [d]; positivity
   have hx (x:G):(q.iid n).prob (fun h=>x∈ qm46 K n τ δ h ∧
-      x∉ qm22 K E δ) ≤
-      Real.exp (-(n:ℝ)*δ^2*K.card/(2*(Fintype.card G:ℝ))):=by
+      x∉ qm22 K E δ) ≤ 𝒝 (-(n:ℝ)*δ^2*K.card/(2*(𝒞 G:ℝ))):=by
     by_cases he:x∈ qm22 K E δ
-    · simp only [he,not_true_eq_false,and_false,FinLaw.prob,ite_false,Finset.sum_const_zero]
-      exact (Real.exp_pos _).le
+    · simp only [he,not_true_eq_false,and_false,FinLaw.prob,ite_false,𝔁]
+      exact (𝒯 _).le
     · have hh:=q.iid_lower_tail (fun y=>x+y∈ K) n hμ hd
         (coverage_hit_lower q K E hτ hτ1 hδ hδ1 hq he)
-      have hth:(n:ℝ)*(μ-d)= (n:ℝ)*(τ+δ)*K.card/(Fintype.card G:ℝ):=by
+      have hth:(n:ℝ)*(μ-d)= (n:ℝ)*(τ+δ)*K.card/(𝒞 G:ℝ):=by
         dsimp [μ,d]
         ring
       rw [hth] at hh
@@ -6464,32 +6427,32 @@ theorem coverageList_tail (q:FinLaw G) (K E:Finset G) (hK:K.Nonempty)
           x∉ qm22 K E δ) ≤
           (q.iid n).prob (fun h =>
             (∑ i:Fin n,if x+h i∈ K then (1:ℝ) else 0) ≤
-              n*(τ+δ)*K.card/(Fintype.card G:ℝ)):=by
+              n*(τ+δ)*K.card/(𝒞 G:ℝ)):=by
         apply FinLaw.prob_mono
         intro h hh
-        exact (Finset.mem_filter.mp hh.1).2
+        exact (𝒣.mp hh.1).2
       apply (hm.trans (by
         convert! hh using 1
         congr 1
         funext v
         congr 1
-        apply Finset.sum_congr rfl
+        apply 𝒠 rfl
         intro i _
         by_cases hi:x+v i∈ K <;> simp only [hi,ite_true,ite_false])).trans
-      apply Real.exp_le_exp.mpr
-      have heq:d^2/μ= δ^2*(K.card:ℝ)/((τ+2*δ)*(Fintype.card G:ℝ)):=by
+      apply 𝒦.mpr
+      have heq:d^2/μ= δ^2*(K.card:ℝ)/((τ+2*δ)*(𝒞 G:ℝ)):=by
         dsimp [d,μ]
         field_simp
       have ht:0< τ+2*δ:=by positivity
       have ht1:τ+2*δ≤ 1:=by linarith only [hτ1,hδ1]
-      have hratio:δ^2*(K.card:ℝ)/(Fintype.card G:ℝ)≤ d^2/μ:=by
+      have hratio:δ^2*(K.card:ℝ)/(𝒞 G:ℝ)≤ d^2/μ:=by
         rw [heq]
         apply div_le_div_of_nonneg_left (by positivity) (mul_pos ht hp)
         exact mul_le_of_le_one_left hp.le ht1
       have hmul:=mul_le_mul_of_nonneg_left hratio (show (0:ℝ)≤ n/2 by positivity)
       calc
         _= -((n:ℝ)/2*(d^2/μ)):=by simp only [div_eq_mul_inv,mul_inv_rev]; ring
-        _≤ -((n:ℝ)/2*(δ^2*(K.card:ℝ)/(Fintype.card G:ℝ))):=neg_le_neg hmul
+        _≤ -((n:ℝ)/2*(δ^2*(K.card:ℝ)/(𝒞 G:ℝ))):=neg_le_neg hmul
         _= _:=by ring
   have hu:=(q.iid n).prob_exists_le_sum (fun x h=>x∈ qm46 K n τ δ h ∧
     x∉ qm22 K E δ)
@@ -6503,8 +6466,7 @@ theorem coverageList_tail (q:FinLaw G) (K E:Finset G) (hK:K.Nonempty)
     by_contra he
     exact hn ⟨x,hx,he⟩
   apply (hm.trans hu).trans
-  simpa only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul] using
-    Finset.sum_le_sum (s:=Finset.univ) (fun x _=>hx x)
+  simpa only [𝒴,𝓃,nsmul_eq_mul] using 𝒡 (s:=𝒢) (fun x _=>hx x)
 end
 namespace FinLaw
 section
@@ -6517,13 +6479,13 @@ lemma prod_ite_forall {ι:Type uIota} [Fintype ι] (P:ι→ Prop) (f:ι→ ℝ) 
   · rw [if_neg h]
     push Not at h
     obtain ⟨i,hi⟩:=h
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)
+    exact 𝕪 (𝒪 i) (if_neg hi)
 lemma iid_map (p:FinLaw Ω) (f:Ω→ α) (n:ℕ) :
     (p.iid n).map (fun x i=>f (x i))= (p.map f).iid n:=by
   apply FinLaw.ext; intro y
   simp only [map_mass,iid_mass]
-  rw [Fintype.prod_sum]
-  apply Finset.sum_congr rfl
+  rw [𝔜]
+  apply 𝒠 rfl
   intro x _
   rw [prod_ite_forall]
   congr 1
@@ -6533,34 +6495,34 @@ lemma iid_prob_forall (p:FinLaw Ω) (E:Ω→ Prop) (n:ℕ) :
   simp only [prob,iid_mass]
   calc
     _= ∑ x:Fin n→ Ω,∏ i,if E (x i) then p (x i) else 0:=by
-      apply Finset.sum_congr rfl
+      apply 𝒠 rfl
       intro x _
       have h:=prod_ite_forall (fun i=>E (x i)) (fun i=>p (x i))
       by_cases hh : ∀ i,E (x i) <;> simpa only [hh,ite_true,ite_false] using h.symm
     _= _:=by
-      rw [← Fintype.prod_sum (fun (_:Fin n) (ω:Ω)=>if E ω then p ω else (0:ℝ))]
-      simp only [Finset.prod_const,Finset.card_univ,Fintype.card_fin]
+      rw [← 𝔜 (fun (_:Fin n) (ω:Ω)=>if E ω then p ω else (0:ℝ))]
+      simp only [𝕹,𝓃,𝓉]
 lemma iid_survival_exp (p:FinLaw Ω) (E:Ω→ Prop) (n:ℕ) {c:ℝ}
     (hp:c≤ 1-p.prob E) :
-    (p.iid n).prob (fun x => ∀ i,E (x i))≤ Real.exp (-(n:ℝ)*c):=by
-  have hbase:p.prob E≤ Real.exp (-c):=by
-    have h:=Real.add_one_le_exp (-c)
+    (p.iid n).prob (fun x => ∀ i,E (x i))≤ 𝒝 (-(n:ℝ)*c):=by
+  have hbase:p.prob E≤ 𝒝 (-c):=by
+    have h:=𝓇 (-c)
     linarith only [hp,h]
   rw [iid_prob_forall]
   calc
-    _≤ (Real.exp (-c))^n:=pow_le_pow_left₀ (p.prob_nonneg E) hbase n
-    _= _:=by rw [← Real.exp_nat_mul]; congr 1; ring
+    _≤ (𝒝 (-c))^n:=pow_le_pow_left₀ (p.prob_nonneg E) hbase n
+    _= _:=by rw [← 𝓡]; congr 1; ring
 lemma expect_map (p:FinLaw Ω) (f:Ω→ α) (g:α→ ℝ) :
     (∑ a,p.map f a*g a)= ∑ ω,p ω*g (f ω):=by
-  simp only [map_mass,Finset.sum_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp only [map_mass,𝒹]
+  rw [𝒱]
+  apply 𝒠 rfl
   intro ω _
   simp only [ite_mul,zero_mul]
   simp
 lemma joint_expect_snd (p:FinLaw Ω) (q:Ω→ FinLaw α) (f:Ω→ α→ ℝ) :
     (∑ v,p.joint q v*f v.1 v.2)= ∑ ω,p ω*(∑ a,q ω a*f ω a):=by
-  simp only [Fintype.sum_prod_type,joint_mass,Finset.mul_sum,mul_assoc]
+  simp only [𝒨,joint_mass,𝒰,mul_assoc]
 lemma prob_le_of_expect (p:FinLaw Ω) (f:Ω→ ℝ)
     (hf : ∀ ω,0≤ f ω) {c t:ℝ} (ht:0< t)
     (hc:(∑ ω,p ω*f ω)≤ c) :
@@ -6574,50 +6536,50 @@ open scoped BigOperators Classical
 variable {Ω:Type uOmega} {α:Type uAlpha} {β:Type uBeta} [Fintype Ω] [Fintype α] [Fintype β]
 lemma H_sub_H_of_agree (p:FinLaw Ω) (X Y:Ω→ α) (E:Ω→ Bool)
     (hE : ∀ ω,p ω≠ 0→ E ω= true→ X ω=Y ω) :
-    p.H X-p.H Y≤ Real.binEntropy (p.map E true)+
-      (1-p.map E true)*Real.log (Fintype.card α):=by
+    p.H X-p.H Y≤ 𝒲 (p.map E true)+
+      (1-p.map E true)*𝒜 (𝒞 α):=by
   have h:=p.short_list X Y (fun y=>{y}) E (b:=1) le_rfl (by
     intro ω hp he
-    simp only [Finset.mem_singleton,Finset.card_singleton,Nat.cast_one,le_refl,and_true]
+    simp only [Ń,Finset.card_singleton,𝓊,le_refl,and_true]
     exact hE ω hp he)
   rw [Real.log_one,mul_zero,add_zero] at h
   have hc:=p.H_le_condH_add X Y
   linarith only [h,hc]
 lemma qm280 (p:FinLaw Ω) (X X' : Ω→ α) (O O' : Ω→ β)
     (E:Ω→ Bool) (hE : ∀ ω,p ω≠ 0→ E ω=true→ X ω=X' ω∧ O ω=O' ω) :
-    p.condH X O-p.condH X' O' ≤ 2*Real.binEntropy (p.map E true)+
-      (1-p.map E true)*(Real.log (Fintype.card α)+2*Real.log (Fintype.card β)):=by
+    p.condH X O-p.condH X' O' ≤ 2*𝒲 (p.map E true)+
+      (1-p.map E true)*(𝒜 (𝒞 α)+2*𝒜 (𝒞 β)):=by
   have h1:=p.H_sub_H_of_agree (fun ω=>(X ω,O ω)) (fun ω=>(X' ω,O' ω)) E
     (fun ω hp he=>Prod.ext (hE ω hp he).1 (hE ω hp he).2)
   have h2:=p.H_sub_H_of_agree O' O E (fun ω hp he=>(hE ω hp he).2.symm)
   have hn:=p.nonempty
   have ha:Nonempty α:=⟨X (Classical.arbitrary Ω)⟩
   have hb:Nonempty β:=⟨O (Classical.arbitrary Ω)⟩
-  have hca:(Fintype.card α:ℝ)≠ 0:=by exact_mod_cast Fintype.card_ne_zero
-  have hcb:(Fintype.card β:ℝ)≠ 0:=by exact_mod_cast Fintype.card_ne_zero
-  rw [Fintype.card_prod,Nat.cast_mul,Real.log_mul hca hcb] at h1
+  have hca:(𝒞 α:ℝ)≠ 0:=by exact_mod_cast 𝔅
+  have hcb:(𝒞 β:ℝ)≠ 0:=by exact_mod_cast 𝔅
+  rw [𝔴,𝓿,𝒻 hca hcb] at h1
   unfold condH
   linarith only [h1,h2]
 lemma qm257 {a:ℝ} (ha:0< a) (ha1:a≤ 1) :
-    Real.binEntropy a≤ a*(1-Real.log a):=by
-  have h:Real.negMulLog (1-a)≤ a:=by
+    𝒲 a≤ a*(1-𝒜 a):=by
+  have h:𝒶 (1-a)≤ a:=by
     by_cases hz:1-a=0
-    · simp only [hz,Real.negMulLog_zero]
+    · simp only [hz,𝕳]
       exact ha.le
     · have hp:0< 1-a:=lt_of_le_of_ne (by linarith) (Ne.symm hz)
-      have hh:=Real.log_le_sub_one_of_pos (inv_pos.mpr hp)
-      rw [Real.log_inv] at hh
+      have hh:=𝒷 (inv_pos.mpr hp)
+      rw [𝓱] at hh
       have hm:=mul_le_mul_of_nonneg_left hh hp.le
       rw [mul_sub,mul_inv_cancel₀ hz,mul_one] at hm
-      unfold Real.negMulLog
+      unfold 𝒶
       nlinarith only [hm]
-  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-  dsimp only [Real.negMulLog] at h ⊢
+  rw [𝓣]
+  dsimp only [𝒶] at h ⊢
   nlinarith only [h]
 lemma binEntropy_sum_le {ι:Type uIota} [Fintype ι] (w:FinLaw ι) (a:ι→ ℝ)
     (ha : ∀ i,a i∈ Set.Icc (0:ℝ) 1) :
-    (∑ i,w i*Real.binEntropy (a i))≤ Real.binEntropy (∑ i,w i*a i):=by
-  exact Real.strictConcave_binEntropy.concaveOn.le_map_sum (fun i _=>w.nonneg i) w.sum_one (fun i _=>ha i)
+    (∑ i,w i*𝒲 (a i))≤ 𝒲 (∑ i,w i*a i):=by
+  exact 𝕌.concaveOn.le_map_sum (fun i _=>w.nonneg i) w.sum_one (fun i _=>ha i)
 end FinLaw
 open scoped BigOperators Classical
 namespace FinLaw
@@ -6632,12 +6594,12 @@ lemma joint_prob_le_bad_add (p:FinLaw Ω) (q:Ω→ FinLaw Γ)
     by_cases hb:Bad ω
     · simpa only [hb,ite_true] using (q ω).prob_le_one (fun a=>E (ω,a)) |>.trans (by linarith only [hε])
     · simpa only [hb,ite_false,zero_add] using hg ω hb
-  have hh:=Finset.sum_le_sum (s:=Finset.univ) (fun ω _ =>
+  have hh:=𝒡 (s:=𝒢) (fun ω _ =>
     mul_le_mul_of_nonneg_left (h ω) (p.nonneg ω))
   convert! hh using 1
-  simp only [mul_add,Finset.sum_add_distrib,← Finset.sum_mul,p.sum_one,one_mul,prob]
+  simp only [mul_add,𝒸,← 𝒹,p.sum_one,one_mul,prob]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒠 rfl
   intro ω _
   split_ifs <;> simp
 omit [Fintype G] in
@@ -6654,51 +6616,51 @@ lemma iid_true_hit_expect (p:FinLaw Ω) (q:Ω→ FinLaw Γ)
     rw [← expect_map ((q ω).iid n) (fun v=>v i) (fun a=>if Y ω+h a∈ K then (1:ℝ) else 0),
       iid_map_eval]
     unfold prob
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro a _
     split_ifs <;> simp
   have hh (ω:Ω) :
       (∑ v,(q ω).iid n v*(∑ i:Fin n,if Y ω+h (v i)∈ K then (1:ℝ) else 0)) =
         n*(q ω).prob (fun a=>Y ω+h a∈ K):=by
-    simp only [Finset.mul_sum]
-    rw [Finset.sum_comm]
-    simp only [he,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+    simp only [𝒰]
+    rw [𝒱]
+    simp only [he,𝒴,𝓃,𝓉,nsmul_eq_mul]
   simp only [hh,mul_left_comm (p _) (n:ℝ)]
-  rw [← Finset.mul_sum,prob_joint p q (fun v=>Y v.1+h v.2∈K)]
+  rw [← 𝒰,prob_joint p q (fun v=>Y v.1+h v.2∈K)]
 lemma qm193 (p:FinLaw Ω) (q:Ω→ FinLaw Γ)
     (Y:Ω→ G) (h:Γ→ G) (K:Finset G) (hK:K.Nonempty)
     {τ δ:ℝ} (hτ:0≤ τ) (hδ:0< δ) {n:ℕ} (hn:0< n)
     (hp:(p.joint q).prob (fun v=>Y v.1+h v.2∈ K) ≤
-      τ*K.card/(Fintype.card G:ℝ)) :
+      τ*K.card/(𝒞 G:ℝ)) :
     δ/(τ+δ)≤ (p.joint (fun ω=>(q ω).iid n)).prob
       (fun v=>Y v.1∈ qm46 K n τ δ (fun i=>h (v.2 i))):=by
   have hG:Nonempty G:=⟨Y (Classical.choice p.nonempty)⟩
-  have hcard:(0:ℝ)< Fintype.card G:=by exact_mod_cast Fintype.card_pos
-  have hkc:(0:ℝ)< K.card:=by exact_mod_cast Finset.card_pos.mpr hK
+  have hcard:(0:ℝ)< 𝒞 G:=by exact_mod_cast 𝓜
+  have hkc:(0:ℝ)< K.card:=by exact_mod_cast 𝓈.mpr hK
   have hnc:(0:ℝ)< n:=by exact_mod_cast hn
   have htd:0< τ+δ:=by linarith
   have hb:(∑ v,p.joint (fun ω=>(q ω).iid n) v *
       (∑ i:Fin n,if Y v.1+h (v.2 i)∈ K then (1:ℝ) else 0)) ≤
-        n*(τ*K.card/(Fintype.card G:ℝ)):=by
+        n*(τ*K.card/(𝒞 G:ℝ)):=by
     rw [iid_true_hit_expect]
     exact mul_le_mul_of_nonneg_left hp hnc.le
   have hh:=(p.joint (fun ω=>(q ω).iid n)).prob_le_of_expect
     (fun v => ∑ i:Fin n,if Y v.1+h (v.2 i)∈ K then (1:ℝ) else 0)
-    (fun _=>Finset.sum_nonneg (fun _ _=>by split_ifs <;> norm_num))
-    (t:=n*(τ+δ)*K.card/(Fintype.card G:ℝ)) (by positivity) hb
-  have he:1-(n*(τ*K.card/(Fintype.card G:ℝ)))/(n*(τ+δ)*K.card/(Fintype.card G:ℝ)) =
+    (fun _=>𝓋 (fun _ _=>by split_ifs <;> norm_num))
+    (t:=n*(τ+δ)*K.card/(𝒞 G:ℝ)) (by positivity) hb
+  have he:1-(n*(τ*K.card/(𝒞 G:ℝ)))/(n*(τ+δ)*K.card/(𝒞 G:ℝ)) =
       δ/(τ+δ):=by field_simp; ring
   rw [he] at hh
-  simpa only [qm46,Finset.mem_filter,Finset.mem_univ,true_and] using hh
+  simpa only [qm46,𝒣,𝒪,true_and] using hh
 lemma qm181 (p:FinLaw Ω) (q:Ω→ FinLaw Γ)
     (h:Γ→ G) (K:Finset G) (hK:K.Nonempty) (E:Ω→ Finset G)
     (Bad:Ω→ Prop) {τ δ ε b:ℝ}
     (hτ:0≤ τ) (hτ1:τ≤ 3/8) (hδ:0< δ) (hδ1:δ≤ 1/64)
     (hε:0≤ ε) (n:ℕ)
     (hq : ∀ ω,¬ Bad ω→ ∀ y∉ E ω,
-      (τ+4*δ)/(Fintype.card G:ℝ)≤ (q ω).map h y)
+      (τ+4*δ)/(𝒞 G:ℝ)≤ (q ω).map h y)
     (hE : ∀ ω,¬ Bad ω→ ((E ω).card:ℝ)/δ≤ b)
-    (herr:(Fintype.card G:ℝ)*Real.exp (-(n:ℝ)*δ^2*K.card/(2*(Fintype.card G:ℝ)))≤ ε) :
+    (herr:(𝒞 G:ℝ)*𝒝 (-(n:ℝ)*δ^2*K.card/(2*(𝒞 G:ℝ)))≤ ε) :
     (p.joint (fun ω=>(q ω).iid n)).prob (fun v =>
       b< ((qm46 K n τ δ (fun i=>h (v.2 i))).card:ℝ))≤ p.prob Bad+ε:=by
   apply joint_prob_le_bad_add p _ Bad _ hε
@@ -6707,7 +6669,7 @@ lemma qm181 (p:FinLaw Ω) (q:Ω→ FinLaw Γ)
   rw [← iid_map,prob_map] at ha
   apply (prob_mono _ ?_).trans ha
   intro x hx hs
-  have hc:=Finset.card_le_card hs
+  have hc:=𝓴 hs
   have hcR:((qm46 K n τ δ (fun i=>h (x i))).card:ℝ) ≤
       ((qm22 K (E ω) δ).card:ℝ):=by exact_mod_cast hc
   have hb:=(overlapExceptions_card K (E ω) hK hδ).trans (hE ω hg)
@@ -6729,8 +6691,7 @@ variable {Ω:Type uOmega} {α:Type uAlpha} {β:Type uBeta} [Fintype Ω] [Fintype
 lemma qm173 (p:FinLaw Ω) (X:Ω→ α) (C:Ω→ β)
     (wL:β→ Finset α) {b:ℝ} (hb:1≤ b) :
     let a:=p.prob (fun ω=>X ω∈ wL (C ω)∧ ((wL (C ω)).card:ℝ)≤ b)
-    a*(Real.log (Fintype.card α)-Real.log b)-Real.binEntropy a ≤
-      Real.log (Fintype.card α)-p.cHf X C:=by
+    a*(𝒜 (𝒞 α)-𝒜 b)-𝒲 a ≤ 𝒜 (𝒞 α)-p.cHf X C:=by
   dsimp only
   have hh:=p.short_list_deficit X C wL
     (fun ω=>decide (X ω∈ wL (C ω)∧ ((wL (C ω)).card:ℝ)≤ b)) hb
@@ -6738,7 +6699,7 @@ lemma qm173 (p:FinLaw Ω) (X:Ω→ α) (C:Ω→ β)
   have ha:(p.map (fun ω=>decide (X ω∈ wL (C ω)∧ ((wL (C ω)).card:ℝ)≤ b))) true =
       p.prob (fun ω=>X ω∈ wL (C ω)∧ ((wL (C ω)).card:ℝ)≤ b):=by
     simp only [map_mass,decide_eq_true_eq,prob]
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro ω _
     split_ifs <;> rfl
   rw [ha] at hh
@@ -6746,30 +6707,30 @@ lemma qm173 (p:FinLaw Ω) (X:Ω→ α) (C:Ω→ β)
 lemma average_deficit_lower {ι:Type uIota} [Fintype ι] (w:FinLaw ι)
     (a d:ι→ ℝ) {a₀ v:ℝ} (ha : ∀ i,a i∈ Set.Icc (0:ℝ) 1)
     (ha₀:0< a₀) (hav:a₀≤ ∑ i,w i*a i)
-    (hv:2*(1-Real.log a₀)≤ v)
-    (hdef : ∀ i,a i*v-Real.binEntropy (a i)≤ d i) :
+    (hv:2*(1-𝒜 a₀)≤ v)
+    (hdef : ∀ i,a i*v-𝒲 (a i)≤ d i) :
     a₀*v/2≤ ∑ i,w i*d i:=by
   let A := ∑ i,w i*a i
   have hA:0< A:=lt_of_lt_of_le ha₀ hav
   have hA1:A≤ 1:=by
-    have hh:=Finset.sum_le_sum (s:=Finset.univ) (fun i _ =>
+    have hh:=𝒡 (s:=𝒢) (fun i _ =>
       mul_le_mul_of_nonneg_left (ha i).2 (w.nonneg i))
     simpa only [mul_one,w.sum_one] using hh
   have ha₀1:a₀≤ 1:=hav.trans hA1
-  have hl:Real.log a₀≤ Real.log A:=Real.log_le_log ha₀ hav
-  have hl0:Real.log a₀≤ 0:=Real.log_nonpos ha₀.le ha₀1
+  have hl:𝒜 a₀≤ 𝒜 A:=𝒭 ha₀ hav
+  have hl0:𝒜 a₀≤ 0:=Real.log_nonpos ha₀.le ha₀1
   have hv0:0≤ v:=by linarith only [hv,hl0]
   have hh:=w.binEntropy_sum_le a ha
   have hp:=qm257 hA hA1
-  have hdl:=Finset.sum_le_sum (s:=Finset.univ) (fun i _ =>
+  have hdl:=𝒡 (s:=𝒢) (fun i _ =>
     mul_le_mul_of_nonneg_left (hdef i) (w.nonneg i))
-  rw [show (∑ i,w i*(a i*v-Real.binEntropy (a i))) =
-      A*v-∑ i,w i*Real.binEntropy (a i) by
-        simp only [mul_sub,Finset.sum_sub_distrib,← mul_assoc,← Finset.sum_mul,A]] at hdl
+  rw [show (∑ i,w i*(a i*v-𝒲 (a i))) =
+      A*v-∑ i,w i*𝒲 (a i) by
+        simp only [mul_sub,𝓁,← mul_assoc,← 𝒹,A]] at hdl
   have hlog:=mul_le_mul_of_nonneg_left hl hA.le
   have hmult:=mul_le_mul_of_nonneg_left hv hA.le
   have ham:=mul_le_mul_of_nonneg_right hav hv0
-  change (∑ i,w i*Real.binEntropy (a i))≤ Real.binEntropy A at hh
+  change (∑ i,w i*𝒲 (a i))≤ 𝒲 A at hh
   nlinarith only [hdl,hh,hp,hlog,hmult,ham]
 theorem shared_coverage_deficit {Γ:Type uCapitalGamma} {G:Type uGroup} [Fintype Γ] [Fintype G] [AddCommGroup G]
     (p:FinLaw Ω) (q:Ω→ FinLaw Γ) (Y:Ω→ G) (h:Γ→ G)
@@ -6777,16 +6738,15 @@ theorem shared_coverage_deficit {Γ:Type uCapitalGamma} {G:Type uGroup} [Fintype
     {τ δ ε b:ℝ} {n:ℕ} (hn:0<n)
     (hτ:0≤τ) (hτ1:τ≤3/8) (hδ:0<δ) (hδ1:δ≤1/64)
     (hε:0≤ε) (hb:1≤b)
-    (hp:(p.joint q).prob (fun v=>Y v.1+h v.2∈K)≤ τ*K.card/(Fintype.card G:ℝ))
-    (hq : ∀ ω,¬ Bad ω→ ∀ y∉ E ω,(τ+4*δ)/(Fintype.card G:ℝ)≤ (q ω).map h y)
+    (hp:(p.joint q).prob (fun v=>Y v.1+h v.2∈K)≤ τ*K.card/(𝒞 G:ℝ))
+    (hq : ∀ ω,¬ Bad ω→ ∀ y∉ E ω,(τ+4*δ)/(𝒞 G:ℝ)≤ (q ω).map h y)
     (hE : ∀ ω,¬ Bad ω→ ((E ω).card:ℝ)/δ≤b)
-    (herr:(Fintype.card G:ℝ)*Real.exp (-(n:ℝ)*δ^2*K.card/(2*(Fintype.card G:ℝ)))≤ε) :
+    (herr:(𝒞 G:ℝ)*𝒝 (-(n:ℝ)*δ^2*K.card/(2*(𝒞 G:ℝ)))≤ε) :
     let P:=p.joint (fun ω=>(q ω).iid n)
     let wL:=fun v:Fin n→ Γ=>qm46 K n τ δ (fun i=>h (v i))
     let a:=P.prob (fun v=>Y v.1∈ wL v.2∧ ((wL v.2).card:ℝ)≤b)
     δ/(τ+δ)-p.prob Bad-ε≤ a ∧
-      a*(Real.log (Fintype.card G)-Real.log b)-Real.binEntropy a ≤
-        Real.log (Fintype.card G)-P.cHf (fun v=>Y v.1) Prod.snd:=by
+      a*(𝒜 (𝒞 G)-𝒜 b)-𝒲 a ≤ 𝒜 (𝒞 G)-P.cHf (fun v=>Y v.1) Prod.snd:=by
   dsimp only
   constructor
   · have htrue:=p.qm193 q Y h K hK hτ hδ hn hp
@@ -6808,12 +6768,11 @@ lemma perm_expect_apply {ι:Type uIota} [Fintype ι] [DecidableEq ι] (f:ι→ �
       rw [show (fun j:ι=>𝔼 π:Equiv.Perm ι,f (π j)) =
         (fun _=>𝔼 π:Equiv.Perm ι,f (π i)) by
           funext j; exact qm206 f j i]
-      simp only [Fintype.expect_const]
-    _= 𝔼 π:Equiv.Perm ι,𝔼 j:ι,f (π j):=Finset.expect_comm _ _ _
+      simp only [𝒳]
+    _= 𝔼 π:Equiv.Perm ι,𝔼 j:ι,f (π j):=𝔲 _ _ _
     _= _:=by
-      have he (π:Equiv.Perm ι):(𝔼 j,f (π j))= 𝔼 j,f j :=
-        Fintype.expect_equiv π _ _ (fun _=>rfl)
-      simp only [he,Fintype.expect_const]
+      have he (π:Equiv.Perm ι):(𝔼 j,f (π j))= 𝔼 j,f j := 𝓙 π _ _ (fun _=>rfl)
+      simp only [he,𝒳]
 namespace FinLaw
 variable {Ω:Type uOmega} {α:Type uAlpha} {β:Type uBeta} [Fintype Ω] {k:ℕ}
 lemma Hf_sub_le_cHf (p:FinLaw Ω) (X:Ω→ α) (Y:Ω→ β) :
@@ -6837,22 +6796,19 @@ lemma qm223 (p:FinLaw Ω) (X:Ω→ Fin k→ α)
     by_cases hi:i.val<b
     · simpa only [prefixVar,hi,if_pos] using congrArg some (congrFun hx ⟨i.val,hi⟩)
     · simp only [prefixVar,hi,ite_false]
-  have hav:=Finset.expect_le_expect (s:=Finset.univ) (fun π _=>hh π)
+  have hav:=𝒧 (s:=𝒢) (fun π _=>hh π)
   have he (i:Fin b) :
       (𝔼 π:Equiv.Perm (Fin k),p.cHf (fun ω=>X ω (π ⟨i.val,lt_of_lt_of_le i.isLt hb⟩)) C) =
         𝔼 j:Fin k,p.cHf (fun ω=>X ω j) C :=
     perm_expect_apply (fun j=>p.cHf (fun ω=>X ω j) C) _
-  simpa only [qm2,Finset.expect_sub_distrib,Fintype.expect_const,
-    Finset.expect_sum_comm,he,Finset.sum_const,Finset.card_univ,
-    Fintype.card_fin,nsmul_eq_mul] using hav
+  simpa only [qm2,𝒽,𝒳, 𝓏,he,𝒴,𝓃, 𝓉,nsmul_eq_mul] using hav
 lemma qm252 (p:FinLaw Ω) (X:(Fin k→ Bool)→ Ω→ Fin k→ α)
     (C:Ω→ β) {b:ℕ} (hb:b≤ k) :
     p.qm49 X b-p.Hf C ≤
       b*(𝔼 σ:Fin k→ Bool,𝔼 i:Fin k,p.cHf (fun ω=>X σ ω i) C):=by
-  have h:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _ =>
+  have h:=𝒧 (s:=𝒢) (fun σ _ =>
     p.qm223 (X σ) C hb)
-  simpa only [qm49,Finset.expect_sub_distrib,Fintype.expect_const,
-    Finset.mul_expect] using h
+  simpa only [qm49,𝒽,𝒳, 𝓓] using h
 end FinLaw
 theorem SplitSieve.coverage_conditioning {Ω:Type uOmega} {β:Type uBeta} [Fintype Ω]
     (s:SplitSieve) (p:FinLaw Ω) (Y:Ω→ L) (C:Ω→ β)
@@ -6874,26 +6830,25 @@ theorem backward_coverage_step {Ω:Type uOmega} {Γ:Type uCapitalGamma} {ι:Type
     (hδ:0< δ) (hδ1:δ≤ 1/64) (hε:0≤ ε) (hη:0< η)
     (hnext : ∑ i,w i*p.prob (Bad₁ i)≤ η')
     (hsmall:η'+ε≤ η*δ/2)
-    (hscale:2*(1-Real.log (η*δ/2))≤ v)
+    (hscale:2*(1-𝒜 (η*δ/2))≤ v)
     (hgap:e< η*δ*v/4)
-    (hdata:(∑ i,w i*(Real.log (Fintype.card (G i))-
+    (hdata:(∑ i,w i*(𝒜 (𝒞 (G i))-
       (p.joint (fun ω=>(q ω).iid n)).cHf (fun x=>Y i x.1) Prod.snd))≤ e)
     (hK : ∀ i,Bad₀ i→ (K i).Nonempty)
     (hb : ∀ i,Bad₀ i→ 1≤ b i)
-    (hv : ∀ i,Bad₀ i→ v≤ Real.log (Fintype.card (G i))-Real.log (b i))
+    (hv : ∀ i,Bad₀ i→ v≤ 𝒜 (𝒞 (G i))-𝒜 (b i))
     (hp : ∀ i,Bad₀ i→ (p.joint q).prob (fun x=>Y i x.1+h i x.2∈ K i) ≤
-      τ*(K i).card/(Fintype.card (G i):ℝ))
+      τ*(K i).card/(𝒞 (G i):ℝ))
     (hq : ∀ i,Bad₀ i→ ∀ ω,¬Bad₁ i ω→ ∀ y∉ E i ω,
-      (τ+4*δ)/(Fintype.card (G i):ℝ)≤ (q ω).map (h i) y)
+      (τ+4*δ)/(𝒞 (G i):ℝ)≤ (q ω).map (h i) y)
     (hE : ∀ i,Bad₀ i→ ∀ ω,¬Bad₁ i ω→ ((E i ω).card:ℝ)/δ≤ b i)
-    (herr : ∀ i,Bad₀ i→ (Fintype.card (G i):ℝ)*
-      Real.exp (-(n:ℝ)*δ^2*(K i).card/(2*(Fintype.card (G i):ℝ)))≤ ε) :
+    (herr : ∀ i,Bad₀ i→ (𝒞 (G i):ℝ)* 𝒝 (-(n:ℝ)*δ^2*(K i).card/(2*(𝒞 (G i):ℝ)))≤ ε) :
     w.prob Bad₀≤ η:=by
   let P:=p.joint (fun ω=>(q ω).iid n)
   let wL:=fun i (x:Fin n→ Γ)=>qm46 (K i) n τ δ (fun j=>h i (x j))
   let a:=fun i=>if Bad₀ i then P.prob
     (fun x=>Y i x.1∈ wL i x.2∧ ((wL i x.2).card:ℝ)≤ b i) else 0
-  let d:=fun i=>Real.log (Fintype.card (G i))-P.cHf (fun x=>Y i x.1) Prod.snd
+  let d:=fun i=>𝒜 (𝒞 (G i))-P.cHf (fun x=>Y i x.1) Prod.snd
   have hd (i:ι):0≤ d i:=by
     exact sub_nonneg.mpr ((P.cHf_le_Hf _ _).trans (P.qm65 _))
   have ha (i:ι):a i∈ Set.Icc (0:ℝ) 1:=by
@@ -6902,12 +6857,12 @@ theorem backward_coverage_step {Ω:Type uOmega} {Γ:Type uCapitalGamma} {ι:Type
     · exact ⟨P.prob_nonneg _,P.prob_le_one _⟩
     · norm_num
   have hstep (i:ι) (hi:Bad₀ i) :
-      δ-p.prob (Bad₁ i)-ε≤ a i∧ a i*v-Real.binEntropy (a i)≤ d i:=by
+      δ-p.prob (Bad₁ i)-ε≤ a i∧ a i*v-𝒲 (a i)≤ d i:=by
     have hh:=shared_coverage_deficit p q (Y i) (h i) (K i) (hK i hi) (E i) (Bad₁ i)
       hn hτ hτ1 hδ hδ1 hε (hb i hi) (hp i hi) (hq i hi) (hE i hi) (herr i hi)
     dsimp only at hh
     have hh' : δ/(τ+δ)-p.prob (Bad₁ i)-ε≤ a i ∧
-        a i*(Real.log (Fintype.card (G i))-Real.log (b i))-Real.binEntropy (a i)≤ d i:=by
+        a i*(𝒜 (𝒞 (G i))-𝒜 (b i))-𝒲 (a i)≤ d i:=by
       simpa only [a,hi,if_pos,P,wL,d] using hh
     constructor
     · have htd:0< τ+δ:=by linarith only [hτ,hδ]
@@ -6921,20 +6876,19 @@ theorem backward_coverage_step {Ω:Type uOmega} {Γ:Type uCapitalGamma} {ι:Type
     · simpa only [hi,ite_true,mul_one] using (hstep i hi).1
     · simp only [hi,ite_false,mul_zero,a]
       linarith only [p.prob_nonneg (Bad₁ i),hε]
-  have hdef (i:ι):a i*v-Real.binEntropy (a i)≤ d i:=by
+  have hdef (i:ι):a i*v-𝒲 (a i)≤ d i:=by
     by_cases hi:Bad₀ i
     · exact (hstep i hi).2
-    · simpa only [a,hi,ite_false,Real.binEntropy_zero,zero_mul,sub_zero] using hd i
+    · simpa only [a,hi,ite_false,𝕬,zero_mul,sub_zero] using hd i
   by_contra hc
   have hθη:η< w.prob Bad₀:=lt_of_not_ge hc
-  have hlavg:=Finset.sum_le_sum (s:=Finset.univ) (fun i _ =>
+  have hlavg:=𝒡 (s:=𝒢) (fun i _ =>
     mul_le_mul_of_nonneg_left (hl i) (w.nonneg i))
   have heq:(∑ i,w i*(δ*(if Bad₀ i then (1:ℝ) else 0)-p.prob (Bad₁ i)-ε)) =
       δ*w.prob Bad₀-(∑ i,w i*p.prob (Bad₁ i))-ε:=by
-    simp only [mul_sub,Finset.sum_sub_distrib,← Finset.sum_mul,w.sum_one,one_mul,prob,
-      Finset.mul_sum]
+    simp only [mul_sub,𝓁,← 𝒹,w.sum_one,one_mul,prob, 𝒰]
     congr 2
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro i _
     split_ifs <;> ring
   rw [heq] at hlavg
@@ -6950,12 +6904,11 @@ theorem low_mass_average {ι:Type uIota} [Fintype ι]
     (w:FinLaw ι) (p:(i:ι)→ FinLaw (G i))
     (K:(i:ι)→ Finset (G i)) (Bad:ι→ Prop) {b e:ℝ}
     (hb:0< b)
-    (hK : ∀ i,∀ x∈ K i,p i x≤ (3/8:ℝ)/(Fintype.card (G i):ℝ))
-    (hbad : ∀ i,Bad i→ b≤ ((K i).card:ℝ)/(8*(Fintype.card (G i):ℝ)))
-    (hdef:(∑ i,w i*(Real.log (Fintype.card (G i))-(p i).entropy))≤ e) :
+    (hK : ∀ i,∀ x∈ K i,p i x≤ (3/8:ℝ)/(𝒞 (G i):ℝ))
+    (hbad : ∀ i,Bad i→ b≤ ((K i).card:ℝ)/(8*(𝒞 (G i):ℝ)))
+    (hdef:(∑ i,w i*(𝒜 (𝒞 (G i))-(p i).entropy))≤ e) :
     w.prob Bad≤ e/b:=by
-  have h (i:ι):b*(if Bad i then (1:ℝ) else 0) ≤
-      Real.log (Fintype.card (G i))-(p i).entropy:=by
+  have h (i:ι):b*(if Bad i then (1:ℝ) else 0) ≤ 𝒜 (𝒞 (G i))-(p i).entropy:=by
     by_cases hi:Bad i
     · simp only [hi,ite_true,mul_one]
       exact (hbad i hi).trans ((p i).low_mass_deficit (K i) (by
@@ -6963,11 +6916,11 @@ theorem low_mass_average {ι:Type uIota} [Fintype ι]
         convert hK i x hx using 1; ring))
     · simp only [hi,ite_false,mul_zero]
       exact sub_nonneg.mpr (p i).qm118
-  have hs:=Finset.sum_le_sum (s:=Finset.univ) (fun i _ =>
+  have hs:=𝒡 (s:=𝒢) (fun i _ =>
     mul_le_mul_of_nonneg_left (h i) (w.nonneg i))
   have he:(∑ i,w i*(b*(if Bad i then (1:ℝ) else 0)))=b*w.prob Bad:=by
-    rw [prob,Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [prob,𝒰]
+    apply 𝒠 rfl
     intro i _
     split_ifs <;> ring
   rw [he] at hs
@@ -6980,22 +6933,22 @@ lemma uniform_map_perm [Nonempty Ω] (e:Equiv.Perm Ω):(uniform Ω).map e= unifo
   rw [qm188]
   rfl
 lemma prob_uniform (E:Ω→ Prop) [Nonempty Ω] :
-    (uniform Ω).prob E= ((Finset.univ.filter E).card:ℝ)/(Fintype.card Ω:ℝ):=by
+    (uniform Ω).prob E= ((𝒢.filter E).card:ℝ)/(𝒞 Ω:ℝ):=by
   simp only [prob,uniform_mass,div_eq_mul_inv]
-  rw [← Finset.sum_boole]
-  rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [← 𝖂]
+  rw [𝒹]
+  apply 𝒠 rfl
   intro ω _
   split_ifs <;> simp
 lemma uniform_no_wrap (n a:ℕ) (ha:a≤ n+1) :
     (uniform (Fin (n+1))).prob (fun i=>i.val+a<n+1)= 1-(a:ℝ)/(n+1):=by
   rw [prob_uniform]
-  have he:(Finset.univ.filter (fun i:Fin (n+1)=>i.val+a<n+1)) =
-      Finset.univ.filter (fun i:Fin (n+1)=>i.val<n+1-a):=by
+  have he:(𝒢.filter (fun i:Fin (n+1)=>i.val+a<n+1)) =
+      𝒢.filter (fun i:Fin (n+1)=>i.val<n+1-a):=by
     ext i
-    simp only [Finset.mem_filter,Finset.mem_univ,true_and]
+    simp only [𝒣,𝒪,true_and]
     omega
-  have hcard:(Finset.univ.filter (fun i:Fin (n+1)=>i.val+a<n+1)).card= n+1-a:=by
+  have hcard:(𝒢.filter (fun i:Fin (n+1)=>i.val+a<n+1)).card= n+1-a:=by
     rw [he,Fin.card_filter_val_lt,Nat.min_eq_right (by omega)]
   calc
     _= ((n+1-a:ℕ):ℝ)/(n+1):=by
@@ -7006,7 +6959,7 @@ lemma uniform_no_wrap (n a:ℕ) (ha:a≤ n+1) :
         simp
       · simp
     _= _:=by
-      rw [Nat.cast_sub ha,Nat.cast_add,Nat.cast_one]
+      rw [𝕨 ha,𝒿,𝓊]
       field_simp
 lemma joint_perm_second (p:FinLaw Ω) {Γ:Type uCapitalGamma} [Fintype Γ] [Nonempty Γ]
     (e:Equiv.Perm Γ) :
@@ -7027,7 +6980,7 @@ lemma smoothing_prob (p:FinLaw Ω) (t:Ω→ ℕ) (n a:ℕ) (ha:a≤n)
     simpa only [prob_map] using hh
   have hgood:P.prob (fun v=>v.2.val+a<n+1)= 1-(a:ℝ)/(n+1):=by
     rw [prob_joint]
-    simp only [uniform_no_wrap n a (by omega),← Finset.sum_mul,p.sum_one,one_mul]
+    simp only [uniform_no_wrap n a (by omega),← 𝒹,p.sum_one,one_mul]
   have hE:P.prob (fun v=>E (t v.1+(e v.2).val)∧ v.2.val+a<n+1) ≤
       P.prob (fun v=>E (t v.1+v.2.val+a)):=by
     apply P.prob_mono
@@ -7035,7 +6988,7 @@ lemma smoothing_prob (p:FinLaw Ω) (t:Ω→ ℕ) (n a:ℕ) (ha:a≤n)
     have he:(e v.2).val= v.2.val+a:=by
       change (v.2+(⟨a,by omega⟩:Fin (n+1))).val= _
       exact Fin.val_add_eq_of_add_lt hv.2
-    simpa only [he,Nat.add_assoc] using hv.1
+    simpa only [he,𝓌] using hv.1
   have hh:=P.prob_inter_ge (fun v=>E (t v.1+(e v.2).val)) (fun v=>v.2.val+a<n+1)
   have hc:=P.prob_compl (fun v=>v.2.val+a<n+1)
   rw [hgood] at hc
@@ -7047,32 +7000,32 @@ lemma smoothing_condH (p:FinLaw Ω) (t:Ω→ ℕ) (n a:ℕ) (ha:a≤n)
       (fun v=>X (t v.1+v.2.val+a)) (fun v=>C (t v.1+v.2.val+a)) ≤
     (p.joint (fun _=>uniform (Fin (n+1)))).condH
       (fun v=>X (t v.1+v.2.val)) (fun v=>C (t v.1+v.2.val)) +
-      2*Real.binEntropy ((a:ℝ)/(n+1))+
-        ((a:ℝ)/(n+1))*(Real.log (Fintype.card α)+2*Real.log (Fintype.card β)):=by
+      2*𝒲 ((a:ℝ)/(n+1))+
+        ((a:ℝ)/(n+1))*(𝒜 (𝒞 α)+2*𝒜 (𝒞 β)):=by
   let e:Equiv.Perm (Fin (n+1)):=Equiv.addRight ⟨a,by omega⟩
   let P:=p.joint (fun _=>uniform (Fin (n+1)))
   let good:=fun v:Ω× Fin (n+1)=>decide (v.2.val+a<n+1)
   have hm:P.map good true=1-(a:ℝ)/(n+1):=by
     have hh:P.map good true=P.prob (fun v=>v.2.val+a<n+1):=by
       simp only [map_mass,good,prob,decide_eq_true_eq]
-      apply Finset.sum_congr rfl
+      apply 𝒠 rfl
       intro v _
       split_ifs <;> rfl
     rw [hh,prob_joint]
     simp only [uniform_no_wrap n a (by omega),
-      ← Finset.sum_mul,p.sum_one,one_mul]
+      ← 𝒹,p.sum_one,one_mul]
   have he:P.condH (fun v=>X (t v.1+(e v.2).val)) (fun v=>C (t v.1+(e v.2).val)) =
       P.condH (fun v=>X (t v.1+v.2.val)) (fun v=>C (t v.1+v.2.val)):=by
     have hh:=congrArg (fun Q:FinLaw (Ω× Fin (n+1)) =>
       Q.condH (fun v=>X (t v.1+v.2.val)) (fun v=>C (t v.1+v.2.val))) (p.joint_perm_second e)
-    simpa only [condH,H_map,Function.comp_def] using hh
+    simpa only [condH,H_map,𝓎] using hh
   have h:=P.qm280
     (fun v=>X (t v.1+v.2.val+a)) (fun v=>X (t v.1+(e v.2).val))
     (fun v=>C (t v.1+v.2.val+a)) (fun v=>C (t v.1+(e v.2).val)) good (by
       intro v _ hv
       have hlt:v.2.val+a<n+1:=of_decide_eq_true hv
       have hev:(e v.2).val=v.2.val+a:=Fin.val_add_eq_of_add_lt hlt
-      simp only [hev,Nat.add_assoc,and_self])
+      simp only [hev,𝓌,and_self])
   rw [hm,he,Real.binEntropy_one_sub] at h
   linarith only [h]
 end FinLaw
@@ -7091,8 +7044,8 @@ open scoped BigOperators Classical
 variable {Ω:Type uOmega} {α:Type uAlpha} {Γ:Type uCapitalGamma} {G:Type uGroup} [Fintype Ω] [Fintype α] [Fintype Γ] [Fintype G]
 lemma prob_and_split (p:FinLaw Ω) (A B:Ω→ Prop) :
     p.prob (fun ω=>A ω∧ B ω)+p.prob (fun ω=>A ω∧ ¬B ω)=p.prob A:=by
-  simp only [prob,← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  simp only [prob,← 𝒸]
+  apply 𝒠 rfl
   intro ω _
   by_cases ha:A ω <;> by_cases hb:B ω <;> simp [ha,hb]
 lemma prob_mix (p:FinLaw Ω) (q:Ω→ FinLaw Γ) (E:Γ→ Prop) :
@@ -7107,46 +7060,45 @@ lemma posterior_unfavorable (p:FinLaw Ω) (C:Ω→ α) (Bad:Ω→ Prop) :
 lemma mixed_exception_card (p:FinLaw Ω) (Good:Ω→ Prop) (E:Ω→ Finset G)
     {e:ℝ} (he:0≤e) (hE : ∀ ω,Good ω→ ((E ω).card:ℝ)≤e)
     (hG:(1/2:ℝ)≤p.prob Good) :
-    ((Finset.univ.filter (fun x:G =>
+    ((𝒢.filter (fun x:G =>
       p.prob (fun ω=>Good ω∧ x∉E ω)<1/4)).card:ℝ)≤ 4*e:=by
   let u:=fun x=>p.prob (fun ω=>Good ω∧ x∉E ω)
   let f:=fun x=>p.prob (fun ω=>Good ω∧ x∈E ω)
-  let K:=Finset.univ.filter (fun x:G=>u x<1/4)
+  let K:=𝒢.filter (fun x:G=>u x<1/4)
   have hsum:(∑ x:G,f x)≤ e:=by
     simp only [f,prob]
-    rw [Finset.sum_comm]
+    rw [𝒱]
     have hh (ω:Ω):(∑ x:G,if Good ω∧ x∈E ω then p ω else 0)≤ p ω*e:=by
       by_cases hg:Good ω
       · have hc:(∑ x:G,if Good ω∧ x∈E ω then p ω else 0)= p ω*(E ω).card:=by
           simp only [hg,true_and]
           calc
             _= ∑ x:G,p ω*(if x∈E ω then (1:ℝ) else 0):=by
-              apply Finset.sum_congr rfl
+              apply 𝒠 rfl
               intro x _
               split_ifs <;> simp
-            _= _:=by rw [← Finset.mul_sum]; simp
+            _= _:=by rw [← 𝒰]; simp
         rw [hc]
         exact mul_le_mul_of_nonneg_left (hE ω hg) (p.nonneg ω)
-      · simp only [hg,false_and,ite_false,Finset.sum_const_zero]
+      · simp only [hg,false_and,ite_false,𝔁]
         exact mul_nonneg (p.nonneg ω) he
-    have ht:=Finset.sum_le_sum (s:=Finset.univ) (fun ω _=>hh ω)
-    simp only [← Finset.sum_mul,p.sum_one,one_mul] at ht
+    have ht:=𝒡 (s:=𝒢) (fun ω _=>hh ω)
+    simp only [← 𝒹,p.sum_one,one_mul] at ht
     refine le_trans (le_of_eq ?_) ht
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro ω _
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro x _
     split_ifs <;> rfl
   have hk (x:G) (hx:x∈K):(1/4:ℝ)≤f x:=by
     have h:=p.prob_and_split Good (fun ω=>x∈E ω)
-    have hu:u x<1/4:=(Finset.mem_filter.mp hx).2
+    have hu:u x<1/4:=(𝒣.mp hx).2
     change f x+u x=p.prob Good at h
     linarith only [hu,h,hG]
   have hl:(K.card:ℝ)/4≤ ∑ x∈K,f x:=by
-    have h:=Finset.sum_le_sum (s:=K) (fun x hx=>hk x hx)
-    simpa only [Finset.sum_const,nsmul_eq_mul,div_eq_mul_inv,one_mul] using h
-  have hr:(∑ x∈K,f x)≤ ∑ x:G,f x :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ K)
+    have h:=𝒡 (s:=K) (fun x hx=>hk x hx)
+    simpa only [𝒴,nsmul_eq_mul,div_eq_mul_inv,one_mul] using h
+  have hr:(∑ x∈K,f x)≤ ∑ x:G,f x := 𝓄 (𝓸 K)
       (fun x _ _=>p.prob_nonneg _)
   change (K.card:ℝ)≤4*e
   linarith only [hl,hr,hsum]
@@ -7163,12 +7115,12 @@ lemma mixed_floor (p:FinLaw Ω) (q:Ω→ FinLaw Γ) (Good:Ω→ Prop)
       exact hq ω hg.1 x hg.2
     · rw [if_neg hg,mul_zero]
       exact (q ω).prob_nonneg _
-  have hh:=Finset.sum_le_sum (s:=Finset.univ) (fun ω _ =>
+  have hh:=𝒡 (s:=𝒢) (fun ω _ =>
     mul_le_mul_of_nonneg_left (h ω) (p.nonneg ω))
   have he:(∑ ω,p ω*(τ*(if Good ω∧ x∉E ω then (1:ℝ) else 0))) =
       τ*p.prob (fun ω=>Good ω∧ x∉E ω):=by
-    rw [prob,Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [prob,𝒰]
+    apply 𝒠 rfl
     intro ω _
     split_ifs <;> ring
   rw [he] at hh
@@ -7179,19 +7131,19 @@ lemma qm226 {ι:Type uIota} [Fintype ι]
     (h : ∀ ω i j,E i ω→ E j ω→ i=j) :
     p.prob (fun ω => ∃ i,E i ω)= ∑ i,p.prob (E i):=by
   simp only [prob]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [𝒱]
+  apply 𝒠 rfl
   intro ω _
   by_cases he : ∃ i,E i ω
   · obtain ⟨i,hi⟩:=he
-    rw [if_pos ⟨i,hi⟩,Finset.sum_eq_single i]
+    rw [if_pos ⟨i,hi⟩,𝔈 i]
     · simp [hi]
     · intro j _ hji
       exact if_neg (fun hj=>hji (h ω j i hj hi))
     · simp
   · simp only [if_neg he]
     symm
-    apply Finset.sum_eq_zero
+    apply 𝔐
     intro i _
     exact if_neg (fun hi=>he ⟨i,hi⟩)
 end FinLaw
@@ -7226,14 +7178,14 @@ theorem qm213 (p:FinLaw (α× β)) (q:α× β→ FinLaw Ω) (n:ℕ) :
     have h:=P.cHf_map (fun v=>(v.1,v.2 i)) Prod.snd (fun v=>v.1.1)
     rw [joint_iid_eval] at h
     exact h.symm
-  simp only [hmarg,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] at hsub
+  simp only [hmarg,𝒴,𝓃,𝓉,nsmul_eq_mul] at hsub
   have hcond:P.cHf Prod.snd (fun v=>(v.1.1,v.1.2)) =
       (n:ℝ)*Q.cHf Prod.snd (fun v=>(v.1.1,v.1.2)):=by
     change P.cHf Prod.snd Prod.fst= (n:ℝ)*Q.cHf Prod.snd Prod.fst
     rw [cHf_joint_fst p (fun a=>(q a).iid n) (fun _ x=>x),
       cHf_joint_fst p q (fun _ x=>x)]
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [𝒰]
+    apply 𝒠 rfl
     intro a _
     change p a*((q a).iid n).Hf id= (n:ℝ)*(p a*(q a).Hf id)
     rw [Hf_id,Hf_id,entropy_iid]
@@ -7248,86 +7200,84 @@ open scoped BigOperators Classical
 namespace FinLaw
 variable {Ω:Type uOmega} {α:Type uAlpha} {Γ:Type uCapitalGamma} {G:Type uGroup} [Fintype Ω] [Fintype α] [Fintype Γ] [Fintype G]
 noncomputable def passingList (hit:Γ→ G→ Prop) (n:ℕ) (v:Fin n→ Γ):Finset G :=
-  Finset.univ.filter (fun x => ∀ i,¬ hit (v i) x)
+  𝒢.filter (fun x => ∀ i,¬ hit (v i) x)
 lemma expect_card_passingList (q:FinLaw Γ) (hit:Γ→ G→ Prop)
     (E:Finset G) {c:ℝ} (hhit : ∀ x∉ E,c≤q.prob (fun v=>hit v x)) (n:ℕ) :
     (∑ v,q.iid n v*((passingList hit n v).card:ℝ)) ≤
-      (E.card:ℝ)+(Fintype.card G:ℝ)*Real.exp (-(n:ℝ)*c):=by
+      (E.card:ℝ)+(𝒞 G:ℝ)*𝒝 (-(n:ℝ)*c):=by
   have hprob (x:G) (hx:x∉ E) :
-      (q.iid n).prob (fun v=>x∈passingList hit n v)≤ Real.exp (-(n:ℝ)*c):=by
+      (q.iid n).prob (fun v=>x∈passingList hit n v)≤ 𝒝 (-(n:ℝ)*c):=by
     have hh:=q.iid_survival_exp (fun v => ¬hit v x) n (c:=c) (by
       rw [q.prob_compl]; linarith only [hhit x hx])
-    simpa only [passingList,Finset.mem_filter,Finset.mem_univ,true_and] using hh
+    simpa only [passingList,𝒣,𝒪,true_and] using hh
   have he:(∑ v,q.iid n v*((passingList hit n v).card:ℝ)) =
       ∑ x:G,(q.iid n).prob (fun v=>x∈passingList hit n v):=by
     have hc (v:Fin n→ Γ):((passingList hit n v).card:ℝ) =
         ∑ x:G,if x∈passingList hit n v then (1:ℝ) else 0:=by simp
-    simp only [hc,Finset.mul_sum,prob]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    simp only [hc,𝒰,prob]
+    rw [𝒱]
+    apply 𝒠 rfl
     intro x _
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro v _
     by_cases hx:x∈passingList hit n v <;> simp only [hx,ite_true,ite_false,mul_one,mul_zero]
   rw [he]
   have hh (x:G):(q.iid n).prob (fun v=>x∈passingList hit n v) ≤
-      (if x∈E then (1:ℝ) else 0)+Real.exp (-(n:ℝ)*c):=by
+      (if x∈E then (1:ℝ) else 0)+𝒝 (-(n:ℝ)*c):=by
     by_cases hx:x∈E
     · simp only [hx,ite_true]
-      exact ((q.iid n).prob_le_one _).trans (le_add_of_nonneg_right (Real.exp_nonneg _))
+      exact ((q.iid n).prob_le_one _).trans (le_add_of_nonneg_right (𝒩 _))
     · simp only [hx,ite_false,zero_add]
       exact hprob x hx
-  have hs:=Finset.sum_le_sum (s:=Finset.univ) (fun x _=>hh x)
-  simpa only [Finset.sum_add_distrib,Finset.sum_boole,Finset.filter_mem_eq_inter,
-    Finset.univ_inter,Finset.sum_const,Finset.card_univ,nsmul_eq_mul] using hs
+  have hs:=𝒡 (s:=𝒢) (fun x _=>hh x)
+  simpa only [𝒸,𝖂,𝕒, 𝕷,𝒴,𝓃,nsmul_eq_mul] using hs
 lemma qm205 (q:FinLaw Γ) (hit:Γ→ G→ Prop) (x:G)
     (h : ∀ v,q v≠0→ ¬hit v x) (n:ℕ) :
     ∀ v,q.iid n v≠0→ x∈passingList hit n v:=by
   intro v hv
-  simp only [passingList,Finset.mem_filter,Finset.mem_univ,true_and]
+  simp only [passingList,𝒣,𝒪,true_and]
   intro i
   apply h
   intro hz
   apply hv
   change (∏ j:Fin n,q (v j))= 0
-  exact Finset.prod_eq_zero (Finset.mem_univ i) hz
+  exact 𝕪 (𝒪 i) hz
 lemma expect_log_le_log_expect (p:FinLaw Ω) (f:Ω→ ℝ)
     (hf : ∀ ω,p ω≠0→ 0<f ω) :
-    (∑ ω,p ω*Real.log (f ω))≤ Real.log (∑ ω,p ω*f ω):=by
+    (∑ ω,p ω*𝒜 (f ω))≤ 𝒜 (∑ ω,p ω*f ω):=by
   let f' := fun ω=>if p ω=0 then (1:ℝ) else f ω
   have hh:=strictConcaveOn_log_Ioi.concaveOn.le_map_sum
     (fun ω _=>p.nonneg ω) p.sum_one (fun ω _=>show 0<f' ω from by
       dsimp only [f']; split_ifs with hz; norm_num; exact hf ω hz)
   have he (ω:Ω):p ω*f' ω=p ω*f ω:=by
     dsimp only [f']; split_ifs with hz; simp [hz]; rfl
-  have hl (ω:Ω):p ω*Real.log (f' ω)=p ω*Real.log (f ω):=by
+  have hl (ω:Ω):p ω*𝒜 (f' ω)=p ω*𝒜 (f ω):=by
     dsimp only [f']; split_ifs with hz; simp [hz]; rfl
   simpa only [smul_eq_mul,he,hl] using hh
 lemma qm185 (q:FinLaw Γ) (hit:Γ→ G→ Prop)
     (x:G) (htrue : ∀ v,q v≠0→ ¬hit v x)
     (E:Finset G) {c:ℝ} (hhit : ∀ y∉ E,c≤q.prob (fun v=>hit v y)) (n:ℕ) :
-    (∑ v,q.iid n v*Real.log (passingList hit n v).card) ≤
-      Real.log ((E.card:ℝ)+(Fintype.card G:ℝ)*Real.exp (-(n:ℝ)*c)):=by
+    (∑ v,q.iid n v*𝒜 (passingList hit n v).card) ≤ 𝒜 ((E.card:ℝ)+(𝒞 G:ℝ)*𝒝 (-(n:ℝ)*c)):=by
   have hp (v:Fin n→ Γ) (hv:q.iid n v≠0):(0:ℝ)<(passingList hit n v).card:=by
-    exact_mod_cast Finset.card_pos.mpr ⟨x,q.qm205 hit x htrue n v hv⟩
+    exact_mod_cast 𝓈.mpr ⟨x,q.qm205 hit x htrue n v hv⟩
   apply ((q.iid n).expect_log_le_log_expect (fun v=>((passingList hit n v).card:ℝ)) hp).trans
-  apply Real.log_le_log ?_ (q.expect_card_passingList hit E hhit n)
+  apply 𝒭 ?_ (q.expect_card_passingList hit E hhit n)
   have hex : ∃ v,0< q.iid n v:=by
     by_contra hh
     push Not at hh
     have hz : ∀ v,q.iid n v=0:=fun v=>le_antisymm (hh v) ((q.iid n).nonneg v)
     have hs:=(q.iid n).sum_one
-    simp only [hz,Finset.sum_const_zero] at hs
+    simp only [hz,𝔁] at hs
     norm_num at hs
   obtain ⟨v,hv⟩:=hex
-  exact Finset.sum_pos' (fun v _=>mul_nonneg ((q.iid n).nonneg v) (Nat.cast_nonneg _))
-    ⟨v,Finset.mem_univ v,mul_pos hv (hp v hv.ne')⟩
+  exact 𝖈 (fun v _=>mul_nonneg ((q.iid n).nonneg v) (𝒥 _))
+    ⟨v,𝒪 v,mul_pos hv (hp v hv.ne')⟩
 lemma qm214 (p:FinLaw Ω) (X:Ω→ G) (C:Ω→ α)
     (hit:α→ G→ Prop) (hs : ∀ ω,p ω≠0→ ¬hit (C ω) (X ω)) :
-    p.cHf X C≤ ∑ a,p.map C a*Real.log ((Finset.univ.filter (fun x => ¬hit a x)).card):=by
-  have h:=p.condH_le_support X C (fun a=>Finset.univ.filter (fun x => ¬hit a x)) (by
+    p.cHf X C≤ ∑ a,p.map C a*𝒜 ((𝒢.filter (fun x => ¬hit a x)).card):=by
+  have h:=p.condH_le_support X C (fun a=>𝒢.filter (fun x => ¬hit a x)) (by
     intro ω hw
-    simp only [Finset.mem_filter,Finset.mem_univ,true_and]
+    simp only [𝒣,𝒪,true_and]
     exact hs ω hw)
   simpa only [condH,← Hf_eq_H,cHf] using h
 end FinLaw
@@ -7379,7 +7329,7 @@ lemma cHf_blocks_le (p:FinLaw Ω) {n:ℕ} (X:Ω→ Fin n→ α)
           intro ω ν
           simp only [prefixVar_zero,Prod.mk.injEq,true_and]
         rw [hh,sub_self]
-      simp only [he,Finset.univ_eq_empty,Finset.sum_empty,le_refl]
+      simp only [he,Ĭ,𝖁,le_refl]
     | succ k ih =>
       rw [p.cHf_prefix_step X C (by omega),Fin.sum_univ_castSucc]
       have hm:=p.qm56 (fun ω=>X ω ⟨k,by omega⟩)
@@ -7416,8 +7366,7 @@ lemma qm170 (z:ℕ→ L) (wL t:ℕ) :
     ∑ i,qm5 z wL t i=z (t+wL)-z t:=by
   simp only [qm5]
   rw [Fin.sum_univ_eq_sum_range (fun i=>z (t+i+1)-z (t+i))]
-  simpa only [Nat.add_assoc,Nat.add_zero] using
-    Finset.sum_range_sub (fun i=>z (t+i)) wL
+  simpa only [𝓌,𝔒] using 𝕥 (fun i=>z (t+i)) wL
 lemma block_displacement (z:ℕ→ L) (wL k t u:ℕ)
     (h : ∀ j<k,qm5 z wL (t+j*wL)=qm5 z wL (u+j*wL)) :
     z (t+k*wL)-z t=z (u+k*wL)-z u:=by
@@ -7455,19 +7404,19 @@ theorem qm199 {Ω:Type uOmega} {ι:Type uIota} [Fintype Ω]
     intro ω ν h _
     funext i
     let j:Fin n:=⟨i.val/wL,(Nat.div_lt_iff_lt_mul hL).mpr i.isLt⟩
-    let a:Fin wL:=⟨i.val%wL,Nat.mod_lt _ hL⟩
+    let a:Fin wL:=⟨i.val%wL,𝔗 _ hL⟩
     have hh:=congrFun (congrFun h j) a
     have he:j.val*wL+a.val=i.val:=by
       dsimp only [j,a]
-      simpa only [Nat.mul_comm] using Nat.div_add_mod i.val wL
-    simpa only [W,qm5,Nat.add_assoc,he] using hh
+      simpa only [Ą] using Nat.div_add_mod i.val wL
+    simpa only [W,qm5,𝓌,he] using hh
   apply hvec.trans
   apply p.cHf_blocks_le W Q
   intro j ω ν hW hQ
   apply residue_block_update f z wL j.val (t ω) (t ν) hQ
   intro k hk
   have hh:=congrFun hW ⟨k,lt_trans hk j.isLt⟩
-  simpa only [FinLaw.prefixVar,Equiv.refl_apply,hk,if_pos,Option.some.injEq,W] using hh
+  simpa only [FinLaw.prefixVar,Equiv.refl_apply,hk,if_pos,𝓶,W] using hh
 noncomputable def boundedWord (z:ℕ→ L) {D:ℝ}
     (hz : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D) (wL t:ℕ):Fin wL→ latticeBall D :=
   fun i=>⟨qm5 z wL t i,by
@@ -7485,21 +7434,21 @@ lemma qm139 (z:ℕ→ L) {D:ℝ}
     exact Subtype.ext (congrFun h i)
 lemma boundedWord_entropy_le {Ω:Type uOmega} [Fintype Ω] (p:FinLaw Ω) (t:Ω→ ℕ)
     (z:ℕ→ L) {D:ℝ} (hz : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D) (wL:ℕ) :
-    p.Hf (fun ω=>qm5 z wL (t ω))≤ (wL:ℝ)*Real.log (latticeBall D).card:=by
+    p.Hf (fun ω=>qm5 z wL (t ω))≤ (wL:ℝ)*𝒜 (latticeBall D).card:=by
   have he:p.Hf (fun ω=>qm5 z wL (t ω))=p.Hf (fun ω=>boundedWord z hz wL (t ω)):=by
     apply p.qm4
     intro ω ν
     exact (qm139 z hz wL (t ω) (t ν)).symm
   rw [he]
   have h:=p.qm65 (fun ω=>boundedWord z hz wL (t ω))
-  simpa only [Fintype.card_fun,Fintype.card_fin,Fintype.card_coe,Nat.cast_pow,Real.log_pow] using h
+  simpa only [𝔿,𝓉,𝓯,𝓾,𝒺] using h
 @[simp] lemma gaussianResidue_add (π z w:L) :
     qm0 π (z+w)=qm0 π z+qm0 π w:=rfl
 @[simp] lemma gaussianResidue_sub (π z w:L) :
     qm0 π (z-w)=qm0 π z-qm0 π w:=rfl
 @[simp] lemma gaussianResidue_zero (π:L):qm0 π 0=0:=rfl
 lemma qm228 (π:L) (z:ℕ→ L)
-    (hz:Function.Injective z) {D:ℝ} (hD:0≤ D)
+    (hz:𝒤 z) {D:ℝ} (hD:0≤ D)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤ D) {wL:ℕ}
     (hshort:(D*wL)^2< (π.norm:ℝ)) (a t:ℕ)
     (x:L ⧸ multiples π) (i j:Fin wL)
@@ -7515,12 +7464,12 @@ lemma qm228 (π:L) (z:ℕ→ L)
   have hh:=qm47 z hD hs t wL i.val j.val (by omega) (by omega)
   rw [plane_sub,← dist_eq_norm] at hh
   have hd:dist (z (t+i.val):ℂ) (z (t+j.val):ℂ)^2< (π.norm:ℝ):=by
-    exact (sq_le_sq₀ dist_nonneg (mul_nonneg hD (Nat.cast_nonneg wL))).mpr hh |>.trans_lt hshort
+    exact (sq_le_sq₀ dist_nonneg (mul_nonneg hD (𝒥 wL))).mpr hh |>.trans_lt hshort
   have hres:qm0 π (z (t+i.val))=qm0 π (z (t+j.val)):=by
     simpa only [gaussianResidue_sub,sub_left_inj] using hi.trans hj.symm
   exact qm266 hneq hd ((qm61 _ _ _).mp hres)
 lemma short_residue_hit_prob {Ω:Type uOmega} [Fintype Ω] (p:FinLaw Ω)
-    (π:L) (z:ℕ→ L) (hz:Function.Injective z)
+    (π:L) (z:ℕ→ L) (hz:𝒤 z)
     {D:ℝ} (hD:0≤ D) (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤ D)
     {wL:ℕ} (hshort:(D*wL)^2< (π.norm:ℝ)) (a:ℕ) (t:Ω→ ℕ)
     (x:L ⧸ multiples π) :
@@ -7530,7 +7479,7 @@ lemma short_residue_hit_prob {Ω:Type uOmega} [Fintype Ω] (p:FinLaw Ω)
   intro ω i j hi hj
   exact qm228 π z hz hD hs hshort a (t ω) x i j hi hj
 theorem qm253 {Ω:Type uOmega} [Fintype Ω] (p:FinLaw Ω)
-    (π:L) (z:ℕ→ L) (hz:Function.Injective z)
+    (π:L) (z:ℕ→ L) (hz:𝒤 z)
     {D c:ℝ} (hD:0≤ D) (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤ D)
     {wL N:ℕ} (hshort:(D*wL)^2< (π.norm:ℝ)) (hLN:wL≤ N)
     (herr:(wL:ℝ)/(N+1)≤ c/2) (a:ℕ) (t:Ω→ ℕ)
@@ -7549,8 +7498,8 @@ theorem qm253 {Ω:Type uOmega} [Fintype Ω] (p:FinLaw Ω)
       apply le_trans _ herr
       exact div_le_div_of_nonneg_right (by exact_mod_cast i.isLt.le) (by positivity)
     linarith only [hp,hfloor,he]
-  have h:=Finset.sum_le_sum (s:=Finset.univ) (fun i _=>hh i)
-  simpa only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,mul_div_assoc] using h
+  have h:=𝒡 (s:=𝒢) (fun i _=>hh i)
+  simpa only [𝒴,𝓃,𝓉,nsmul_eq_mul,mul_div_assoc] using h
 lemma true_residue_no_hit (π:L) (z:ℕ→ L)
     (havoid : ∀ t,¬π∣ z t) (a t wL:ℕ) :
     ¬∃ i:Fin wL,qm0 π (z (t+i.val)-z a)= -qm0 π (z a):=by
@@ -7587,11 +7536,11 @@ theorem word_residue_smoothing {Ω:Type uOmega} {ι:Type uIota} [Fintype Ω] [Fi
       (fun v i=>residueCode (f i) (z (t v.1+v.2.val+a))) ≤
     P.cHf (fun v=>qm5 z wL (t v.1+v.2.val))
       (fun v i=>residueCode (f i) (z (t v.1+v.2.val)))+
-      2*Real.binEntropy ((a:ℝ)/(N+1))+
-      ((a:ℝ)/(N+1))*((wL:ℝ)*Real.log (latticeBall D).card+
-        2*∑ i,Real.log (f i).norm.natAbs):=by
+      2*𝒲 ((a:ℝ)/(N+1))+
+      ((a:ℝ)/(N+1))*((wL:ℝ)*𝒜 (latticeBall D).card+
+        2*∑ i,𝒜 (f i).norm.natAbs):=by
   let (i:ι):Finite (L ⧸ multiples (f i)):=qm67 (hf i)
-  let (i:ι):Fintype (L ⧸ multiples (f i)):=Fintype.ofFinite _
+  let (i:ι):Fintype (L ⧸ multiples (f i)):=𝔀 _
   dsimp only
   let P:=p.joint (fun _=>FinLaw.uniform (Fin (N+1)))
   have he (u:Ω× Fin (N+1)→ ℕ) :
@@ -7607,18 +7556,17 @@ theorem word_residue_smoothing {Ω:Type uOmega} {ι:Type uIota} [Fintype Ω] [Fi
     · intro v w; exact qm106 f _ _
   have h:=p.smoothing_condH t N a ha (boundedWord z hz wL)
     (fun t i=>qm0 (f i) (z t))
-  have hc:Real.log (Fintype.card ((i:ι)→ L ⧸ multiples (f i))) =
-      ∑ i,Real.log (f i).norm.natAbs:=by
-    rw [Fintype.card_pi,Nat.cast_prod,Real.log_prod]
-    · apply Finset.sum_congr rfl
+  have hc:𝒜 (𝒞 ((i:ι)→ L ⧸ multiples (f i))) =
+      ∑ i,𝒜 (f i).norm.natAbs:=by
+    rw [𝖀,𝖞,𝔝]
+    · apply 𝒠 rfl
       intro i _
-      rw [← Nat.card_eq_fintype_card,qm98 (hf i)]
+      rw [← 𝓺,qm98 (hf i)]
     · intro i _
-      exact_mod_cast Fintype.card_ne_zero
+      exact_mod_cast 𝔅
   change P.cHf _ _≤ P.cHf _ _+_+_
   rw [he,he]
-  simpa only [Fintype.card_fun,Fintype.card_fin,Fintype.card_coe,Nat.cast_pow,
-    Real.log_pow,hc] using h
+  simpa only [𝔿,𝓉,𝓯,𝓾, 𝒺,hc] using h
 end GaussianMoat
 end OAI
 end
@@ -7647,17 +7595,17 @@ lemma SplitSieve.qm163 (s:SplitSieve) (i:s.SignedIndex) :
   have hp:=(s.prime_mem _ (s.enumeration i.2).property).ne_zero
   apply hp
   change s.signedPrime i= 0
-  simpa only [Zsqrtd.norm_zero,Nat.cast_eq_zero] using hn.symm
+  simpa only [Zsqrtd.norm_zero,𝖑] using hn.symm
 abbrev SplitSieve.Residue (s:SplitSieve) (i:s.SignedIndex) :=
   L ⧸ multiples (s.qm31 i)
 noncomputable instance SplitSieve.residueFintype (s:SplitSieve) (i:s.SignedIndex) :
     Fintype (s.Residue i):=by
   let:=qm67 (s.qm163 i)
-  exact Fintype.ofFinite _
+  exact 𝔀 _
 lemma SplitSieve.qm103 (s:SplitSieve) (i:s.SignedIndex) :
-    Fintype.card (s.Residue i)=s.signedPrime i:=by
-  rw [← Nat.card_eq_fintype_card]
-  change Nat.card (L ⧸ multiples (s.qm31 i))= _
+    𝒞 (s.Residue i)=s.signedPrime i:=by
+  rw [← 𝓺]
+  change 𝕱 (L ⧸ multiples (s.qm31 i))= _
   rw [qm98 (s.qm163 i),s.qm125]
   simp
 noncomputable def SplitSieve.residue (s:SplitSieve) (i:s.SignedIndex) :
@@ -7669,8 +7617,8 @@ lemma SplitSieve.residue_fibers (s:SplitSieve) (i:s.SignedIndex) (z w:L) :
   rfl
 lemma FinLaw.uniform_expect {ι:Type uIota} [Fintype ι] [Nonempty ι] (f:ι→ ℝ) :
     (∑ i,FinLaw.uniform ι i*f i)=𝔼 i,f i:=by
-  rw [Fintype.expect_eq_sum_div_card]
-  simp only [FinLaw.uniform_mass,← Finset.mul_sum,div_eq_inv_mul]
+  rw [𝔃]
+  simp only [FinLaw.uniform_mass,← 𝒰,div_eq_inv_mul]
 lemma SplitSieve.qm14 (s:SplitSieve) (hne:s.primes.Nonempty) :
     Nonempty s.SignedIndex:=by
   have hk:=hne.card_pos
@@ -7682,7 +7630,7 @@ theorem SplitSieve.qm135 {Ω:Type uOmega} {α:Type uAlpha} [Fintype Ω]
     (hH:(1-e)*(b:ℝ)*s.meanLog≤ s.qm1 p Z b)
     (hC:p.Hf C≤E) :
     letI:=s.qm14 hne
-    (∑ i:s.SignedIndex,FinLaw.uniform _ i*(Real.log (Fintype.card (s.Residue i))-
+    (∑ i:s.SignedIndex,FinLaw.uniform _ i*(𝒜 (𝒞 (s.Residue i))-
       p.cHf (fun ω=>s.residue i (Z ω-a)) C))≤ e*s.meanLog+E/b:=by
   let:=s.qm14 hne
   have hc:=s.coverage_conditioning p Z C hbk
@@ -7696,13 +7644,13 @@ theorem SplitSieve.qm135 {Ω:Type uOmega} {α:Type uAlpha} [Fintype Ω]
       exact s.residue_fibers i _ _
     · intro ω ν; rfl
   have hd:(∑ i:s.SignedIndex,FinLaw.uniform _ i*
-      (Real.log (Fintype.card (s.Residue i))-p.cHf (fun ω=>s.residue i (Z ω-a)) C)) =
+      (𝒜 (𝒞 (s.Residue i))-p.cHf (fun ω=>s.residue i (Z ω-a)) C)) =
       s.meanLog-(𝔼 σ:Fin s.primes.card→ Bool,𝔼 i:Fin s.primes.card,
         p.cHf (fun ω=>s.qm3 σ (Z ω) i) C):=by
     rw [FinLaw.uniform_expect]
-    simp only [s.qm103,he,Finset.expect_sub_distrib]
-    simp only [← Finset.univ_product_univ,Finset.expect_product]
-    simp only [signedPrime,meanLog,Fintype.expect_const]
+    simp only [s.qm103,he,𝒽]
+    simp only [← 𝓵,𝔂]
+    simp only [signedPrime,meanLog,𝒳]
   rw [hd]
   have hbp:(0:ℝ)<b:=by exact_mod_cast hb
   apply (mul_le_mul_iff_left₀ hbp).mp
@@ -7715,43 +7663,43 @@ theorem SplitSieve.qm135 {Ω:Type uOmega} {α:Type uAlpha} [Fintype Ω]
 namespace FinLaw
 variable {G:Type uGroup} [Fintype G]
 noncomputable def lowResidues (p:FinLaw G) (τ:ℝ):Finset G :=
-  Finset.univ.filter (fun x=>p x<τ/(Fintype.card G:ℝ))
+  𝒢.filter (fun x=>p x<τ/(𝒞 G:ℝ))
 lemma qm237 (p:FinLaw G) (τ:ℝ) (x:G) :
-    x∉p.lowResidues τ↔ τ/(Fintype.card G:ℝ)≤p x:=by
-  simp only [lowResidues,Finset.mem_filter,Finset.mem_univ,true_and,not_lt]
+    x∉p.lowResidues τ↔ τ/(𝒞 G:ℝ)≤p x:=by
+  simp only [lowResidues,𝒣,𝒪,true_and,not_lt]
 lemma lowResidues_prob (p:FinLaw G) (τ:ℝ) :
-    p.prob (fun x=>x∈p.lowResidues τ)≤ τ*(p.lowResidues τ).card/(Fintype.card G:ℝ):=by
+    p.prob (fun x=>x∈p.lowResidues τ)≤ τ*(p.lowResidues τ).card/(𝒞 G:ℝ):=by
   have he:p.prob (fun x=>x∈p.lowResidues τ)=∑ x∈p.lowResidues τ,p x:=by
     unfold prob
     trans ∑ x,if x∈p.lowResidues τ then p.mass x else 0
-    · apply Finset.sum_congr rfl
+    · apply 𝒠 rfl
       intro x _
       split_ifs <;> rfl
-    · rw [← Finset.sum_filter]
-      simp only [Finset.filter_mem_eq_inter,Finset.univ_inter]
+    · rw [← 𝓐]
+      simp only [𝕒,𝕷]
   rw [he]
-  have hh:=Finset.sum_le_sum (s:=p.lowResidues τ) (fun x hx =>
-    ((Finset.mem_filter.mp hx).2).le)
-  simp only [Finset.sum_const,nsmul_eq_mul] at hh
-  have heq:((p.lowResidues τ).card:ℝ)*(τ/(Fintype.card G:ℝ)) =
-      τ*(p.lowResidues τ).card/(Fintype.card G:ℝ):=by ring
+  have hh:=𝒡 (s:=p.lowResidues τ) (fun x hx =>
+    ((𝒣.mp hx).2).le)
+  simp only [𝒴,nsmul_eq_mul] at hh
+  have heq:((p.lowResidues τ).card:ℝ)*(τ/(𝒞 G:ℝ)) =
+      τ*(p.lowResidues τ).card/(𝒞 G:ℝ):=by ring
   rw [heq] at hh
   exact hh
 theorem lowResidues_base {ι:Type uIota} [Fintype ι]
     (G:ι→ Type uGroup) [∀ i,Fintype (G i)] (w:FinLaw ι)
     (p:(i:ι)→ FinLaw (G i)) (u:ι→ ℝ) {τ b e:ℝ}
     (hτ:τ≤3/8) (hb:0<b)
-    (hu : ∀ i,8*b*(Fintype.card (G i):ℝ)≤ u i)
-    (hdef:(∑ i,w i*(Real.log (Fintype.card (G i))-(p i).entropy))≤e) :
+    (hu : ∀ i,8*b*(𝒞 (G i):ℝ)≤ u i)
+    (hdef:(∑ i,w i*(𝒜 (𝒞 (G i))-(p i).entropy))≤e) :
     w.prob (fun i=>u i≤((p i).lowResidues τ).card)≤ e/b:=by
   apply low_mass_average G w p (fun i=>(p i).lowResidues τ) _ hb
   · intro i x hx
-    exact ((Finset.mem_filter.mp hx).2).le.trans
-      (div_le_div_of_nonneg_right hτ (Nat.cast_nonneg _))
+    exact ((𝒣.mp hx).2).le.trans
+      (div_le_div_of_nonneg_right hτ (𝒥 _))
   · intro i hi
     have hne:=(p i).nonempty
-    have hp:(0:ℝ)<Fintype.card (G i):=by exact_mod_cast Fintype.card_pos
-    apply (le_div_iff₀ (by positivity:(0:ℝ)<8*(Fintype.card (G i):ℝ))).mpr
+    have hp:(0:ℝ)<𝒞 (G i):=by exact_mod_cast 𝓜
+    apply (le_div_iff₀ (by positivity:(0:ℝ)<8*(𝒞 (G i):ℝ))).mpr
     nlinarith only [hu i,hi]
   · exact hdef
 theorem lowResidues_backward {Ω:Type uOmega} {Γ:Type uCapitalGamma} {ι:Type uIota} [Fintype Ω] [Fintype Γ] [Fintype ι]
@@ -7763,15 +7711,14 @@ theorem lowResidues_backward {Ω:Type uOmega} {Γ:Type uCapitalGamma} {ι:Type u
     (hε:0≤ε) (hη:0<η) (hu : ∀ i,0<u i)
     (hnext : ∑ i,w i*p.prob (fun ω=>u' i≤
       (((q ω).map (h i)).lowResidues (τ+4*δ)).card)≤ η')
-    (hsmall:η'+ε≤η*δ/2) (hscale:2*(1-Real.log (η*δ/2))≤v)
+    (hsmall:η'+ε≤η*δ/2) (hscale:2*(1-𝒜 (η*δ/2))≤v)
     (hgap:e<η*δ*v/4)
-    (hdata:(∑ i,w i*(Real.log (Fintype.card (G i))-
+    (hdata:(∑ i,w i*(𝒜 (𝒞 (G i))-
       (p.joint (fun ω=>(q ω).iid n)).cHf (fun x=>Y i x.1) Prod.snd))≤e)
     (hb : ∀ i,1≤b i)
-    (hv : ∀ i,v≤Real.log (Fintype.card (G i))-Real.log (b i))
+    (hv : ∀ i,v≤𝒜 (𝒞 (G i))-𝒜 (b i))
     (hu' : ∀ i,u' i/δ≤b i)
-    (herr : ∀ i,(Fintype.card (G i):ℝ)*
-      Real.exp (-(n:ℝ)*δ^2*u i/(2*(Fintype.card (G i):ℝ)))≤ε) :
+    (herr : ∀ i,(𝒞 (G i):ℝ)* 𝒝 (-(n:ℝ)*δ^2*u i/(2*(𝒞 (G i):ℝ)))≤ε) :
     w.prob (fun i=>u i≤(((p.joint q).map (fun x=>Y i x.1+h i x.2)).lowResidues τ).card)≤ η:=by
   let P:=fun i=>(p.joint q).map (fun x=>Y i x.1+h i x.2)
   let K:=fun i=>(P i).lowResidues τ
@@ -7781,7 +7728,7 @@ theorem lowResidues_backward {Ω:Type uOmega} {Γ:Type uCapitalGamma} {ι:Type u
   apply backward_coverage_step G w p q Y h B₀ B₁ K E b hn hτ hτ1 hδ hδ1
     hε hη hnext hsmall hscale hgap hdata
   · intro i hi
-    apply Finset.card_pos.mp
+    apply 𝓈.mp
     have hh:(0:ℝ)<(K i).card:=(hu i).trans_le hi
     exact_mod_cast hh
   · intro i _; exact hb i
@@ -7797,11 +7744,11 @@ theorem lowResidues_backward {Ω:Type uOmega} {Γ:Type uCapitalGamma} {ι:Type u
     exact (div_le_div_of_nonneg_right hh.le hδ.le).trans (hu' i)
   · intro i hi
     apply le_trans _ (herr i)
-    apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-    apply Real.exp_le_exp.mpr
+    apply mul_le_mul_of_nonneg_left _ (𝒥 _)
+    apply 𝒦.mpr
     have hh:=mul_le_mul_of_nonneg_left hi (show 0≤(n:ℝ)*δ^2 by positivity)
     have hd:=div_le_div_of_nonneg_right hh
-      (show 0≤2*(Fintype.card (G i):ℝ) by positivity)
+      (show 0≤2*(𝒞 (G i):ℝ) by positivity)
     simpa only [neg_mul,neg_div] using neg_le_neg hd
 end FinLaw
 end GaussianMoat
@@ -7820,7 +7767,7 @@ noncomputable def ForwardKernel.qm142 (K:ForwardKernel)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D) (a:ℕ) :
     Fin (K.bound+1)→ latticeBall (D*K.bound):=fun i =>
   ⟨z (a+i.val)-z a,(mem_latticeBall _ _).mpr (by
-    simpa only [Nat.add_zero] using qm47 z hD hs a K.bound i.val 0
+    simpa only [𝔒] using qm47 z hD hs a K.bound i.val 0
       (by omega) (by omega))⟩
 noncomputable def ForwardKernel.qm51 (K:ForwardKernel)
     (z:ℕ→ L) {D:ℝ} (hD:0≤D)
@@ -7831,17 +7778,17 @@ theorem qm258 {Ω:Type uOmega} [Fintype Ω] (p:FinLaw Ω)
     (a:Ω→ ℕ) (K:ForwardKernel) (z:ℕ→ L) {D:ℝ}
     (hD:1≤D) (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D) (hK:1≤K.bound) (n:ℕ) :
     (p.joint (fun ω=>(K.qm51 z (by linarith only [hD]) hs (a ω)).iid n)).Hf
-      Prod.snd≤ n*(Real.log 36+2*Real.log (D*K.bound)):=by
+      Prod.snd≤ n*(𝒜 36+2*𝒜 (D*K.bound)):=by
   let q:=fun ω=>(K.qm51 z (by linarith only [hD]) hs (a ω)).iid n
   have hh:=(p.joint q).qm65 Prod.snd
-  simp only [Fintype.card_fun,Fintype.card_fin,Fintype.card_coe,Nat.cast_pow,Real.log_pow] at hh
+  simp only [𝔿,𝓉,𝓯,𝓾,𝒺] at hh
   have hR:1≤D*K.bound:=one_le_mul_of_one_le_of_one_le hD (by exact_mod_cast hK)
   have hc:(0:ℝ)<(latticeBall (D*K.bound)).card:=by
-    exact_mod_cast Finset.card_pos.mpr ⟨0,by simpa using (show 0≤D*K.bound by positivity)⟩
-  have hl:=Real.log_le_log hc (qm235 hR)
-  rw [Real.log_mul (by norm_num:(36:ℝ)≠0)
-    (pow_ne_zero _ (by linarith only [hR]:D*K.bound≠0)),Real.log_pow] at hl
-  exact hh.trans (mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg _))
+    exact_mod_cast 𝓈.mpr ⟨0,by simpa using (show 0≤D*K.bound by positivity)⟩
+  have hl:=𝒭 hc (qm235 hR)
+  rw [𝒻 (by norm_num:(36:ℝ)≠0)
+    (pow_ne_zero _ (by linarith only [hR]:D*K.bound≠0)),𝒺] at hl
+  exact hh.trans (mul_le_mul_of_nonneg_left hl (𝒥 _))
 noncomputable def ForwardKernel.qm8 (K:ForwardKernel)
     (s:SplitSieve) (z:ℕ→ L) (a:ℕ) (i:s.SignedIndex):FinLaw (s.Residue i) :=
   (K.law a).map (fun t=>s.residue i (z (a+t.val)-z a))
@@ -7870,7 +7817,7 @@ lemma ForwardKernel.then_relativeResidueLaw (K R:ForwardKernel)
   unfold SplitSieve.residue
   rw [← gaussianResidue_add]
   congr 1
-  rw [Nat.add_assoc]
+  rw [𝓌]
   abel
 lemma FinLaw.cHf_const_right {Ω:Type uOmega} {α:Type uAlpha} {β:Type uBeta} [Fintype Ω]
     (p:FinLaw Ω) (X:Ω→ α) (c:β):p.cHf X (fun _=>c)=p.Hf X:=by
@@ -7884,13 +7831,13 @@ lemma ForwardKernel.residue_deficit (K:ForwardKernel)
     {b:ℕ} (hb:0<b) (hbk:b≤ s.primes.card) {e:ℝ}
     (hH:(1-e)*(b:ℝ)*s.meanLog≤ s.qm1 (K.law a) (fun t=>z (a+t.val)) b) :
     letI:=s.qm14 hne
-    (∑ i:s.SignedIndex,FinLaw.uniform _ i*(Real.log (Fintype.card (s.Residue i))-
+    (∑ i:s.SignedIndex,FinLaw.uniform _ i*(𝒜 (𝒞 (s.Residue i))-
       (K.qm8 s z a i).entropy))≤e*s.meanLog:=by
   let:=s.qm14 hne
   have hh:=s.qm135 hne (K.law a) (fun t=>z (a+t.val))
     (fun _=>()) (z a) hb hbk hH (E:=0) (by rw [FinLaw.Hf_const])
   simp only [FinLaw.cHf_const_right,zero_div,add_zero] at hh
-  change (∑ i,FinLaw.uniform _ i*(Real.log (Fintype.card (s.Residue i))-
+  change (∑ i,FinLaw.uniform _ i*(𝒜 (𝒞 (s.Residue i))-
     (K.law a).H (fun t=>s.residue i (z (a+t.val)-z a))))≤_
   simpa only [FinLaw.Hf_eq_H] using hh
 theorem ForwardKernel.coverage_base (K:ForwardKernel)
@@ -7913,10 +7860,10 @@ lemma ForwardKernel.coverage_data_deficit (K R:ForwardKernel)
     (a n:ℕ) {b:ℕ} (hb:0<b) (hbk:b≤ s.primes.card) {e:ℝ}
     (hH:(1-e)*(b:ℝ)*s.meanLog≤ s.qm1 (K.law a) (fun t=>z (a+t.val)) b) :
     letI:=s.qm14 hne
-    (∑ i:s.SignedIndex,FinLaw.uniform _ i*(Real.log (Fintype.card (s.Residue i))-
+    (∑ i:s.SignedIndex,FinLaw.uniform _ i*(𝒜 (𝒞 (s.Residue i))-
       ((K.law a).joint (fun t=>(R.qm51 z (by linarith only [hD]) hs (a+t.val)).iid n)).cHf
         (fun v=>s.residue i (z (a+v.1.val)-z a)) Prod.snd)) ≤
-      e*s.meanLog+n*(Real.log 36+2*Real.log (D*R.bound))/b:=by
+      e*s.meanLog+n*(𝒜 36+2*𝒜 (D*R.bound))/b:=by
   let:=s.qm14 hne
   let q:=fun t:Fin (K.bound+1) =>
     (R.qm51 z (by linarith only [hD]) hs (a+t.val)).iid n
@@ -7939,11 +7886,11 @@ theorem ForwardKernel.coverage_backward (K R:ForwardKernel)
     (hnext : ∀ t,letI:=s.qm14 hne
       (FinLaw.uniform s.SignedIndex).prob (fun i=>u' i≤
         ((R.qm8 s z t i).lowResidues (τ+4*δ)).card)≤η')
-    (hsmall:η'+ε≤η*δ/2) (hscale:2*(1-Real.log (η*δ/2))≤v)
-    (hgap:e*s.meanLog+n*(Real.log 36+2*Real.log (D*R.bound))/b<η*δ*v/4)
-    (hc : ∀ i,1≤c i) (hv : ∀ i,v≤Real.log (s.signedPrime i)-Real.log (c i))
+    (hsmall:η'+ε≤η*δ/2) (hscale:2*(1-𝒜 (η*δ/2))≤v)
+    (hgap:e*s.meanLog+n*(𝒜 36+2*𝒜 (D*R.bound))/b<η*δ*v/4)
+    (hc : ∀ i,1≤c i) (hv : ∀ i,v≤𝒜 (s.signedPrime i)-𝒜 (c i))
     (hu' : ∀ i,u' i/δ≤c i)
-    (herr : ∀ i,(s.signedPrime i:ℝ)*Real.exp
+    (herr : ∀ i,(s.signedPrime i:ℝ)*𝒝
       (-(n:ℝ)*δ^2*u i/(2*(s.signedPrime i:ℝ)))≤ε) :
     letI:=s.qm14 hne
     (FinLaw.uniform s.SignedIndex).prob (fun i =>
@@ -7953,23 +7900,23 @@ theorem ForwardKernel.coverage_backward (K R:ForwardKernel)
   let q:=fun t:Fin (K.bound+1)=>R.qm51 z (by linarith only [hD]) hs (a+t.val)
   have hnxt:(∑ i,w i*(K.law a).prob (fun t=>u' i≤
       (((q t).map (fun d=>s.residue i d.val)).lowResidues (τ+4*δ)).card))≤η' := by
-    simp only [q,ForwardKernel.displacementLaw_residue,FinLaw.prob,Finset.mul_sum]
-    rw [Finset.sum_comm]
+    simp only [q,ForwardKernel.displacementLaw_residue,FinLaw.prob,𝒰]
+    rw [𝒱]
     have he:(∑ t,∑ i,w i*(if u' i≤
         ((R.qm8 s z (a+t.val) i).lowResidues (τ+4*δ)).card then K.law a t else 0)) =
         ∑ t,K.law a t*w.prob (fun i=>u' i≤
           ((R.qm8 s z (a+t.val) i).lowResidues (τ+4*δ)).card):=by
       unfold FinLaw.prob
-      simp only [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      simp only [𝒰]
+      apply 𝒠 rfl
       intro t _
-      apply Finset.sum_congr rfl
+      apply 𝒠 rfl
       intro i _
       split_ifs <;> ring
     rw [he]
-    have hh:=Finset.sum_le_sum (s:=Finset.univ) (fun t _ =>
+    have hh:=𝒡 (s:=𝒢) (fun t _ =>
       mul_le_mul_of_nonneg_left (hnext (a+t.val)) ((K.law a).nonneg t))
-    simpa only [← Finset.sum_mul,(K.law a).sum_one,one_mul] using hh
+    simpa only [← 𝒹,(K.law a).sum_one,one_mul] using hh
   have hd:=K.coverage_data_deficit R s hne z hD hs hR a n hb hbk hH
   have hh:=FinLaw.lowResidues_backward s.Residue w (K.law a) q
     (fun i t=>s.residue i (z (a+t.val)-z a)) (fun i d=>s.residue i d.val)
@@ -7986,22 +7933,22 @@ structure EntropyBand (s:SplitSieve) (D:ℝ) (ns:List ℕ) (N b:ℕ) (δ:ℝ) wh
   U:ℝ
   l:ℕ
   e:ℝ
-  schedule:ns=pre++List.ofFn (fun i:Fin l=>bandLength g U i.val)++post
+  schedule:ns=pre++𝔆 (fun i:Fin l=>bandLength g U i.val)++post
   size:b=bandSize s g U l
   positive:0<g
   small:g≤1/200
   scale:0<U
-  logarithmic:2*(1+Real.log 18)≤g*bandScale g U l
+  logarithmic:2*(1+𝒜 18)≤g*bandScale g U l
   large:640*s.meanLog≤g^5*bandScale g U l
-  alphabet:Real.log 16+Real.log (max D (4*((latticeBall (4*D)).card:ℝ)))≤g^2*bandScale g U l
-  displacement:4*Real.log D+2*Real.log 36≤4*g*bandScale g U l
-  geometry:2*Real.log 16+4*Real.log D≤bandScale g U l/4
+  alphabet:𝒜 16+𝒜 (max D (4*((latticeBall (4*D)).card:ℝ)))≤g^2*bandScale g U l
+  displacement:4*𝒜 D+2*𝒜 36≤4*g*bandScale g U l
+  geometry:2*𝒜 16+4*𝒜 D≤bandScale g U l/4
   cap : ⌊U/s.meanLog⌋₊≤ s.primes.card
-  cost:Real.log 36+2*Real.log (D*((post.sum+N:ℕ)+1))≤e*(bandSize s g U l:ℝ)*s.meanLog
+  cost:𝒜 36+2*𝒜 (D*((post.sum+N:ℕ)+1))≤e*(bandSize s g U l:ℝ)*s.meanLog
   deficit:(1/2:ℝ)^l+80*g+e≤δ
 theorem EntropyBand.sound {s:SplitSieve} {D T:ℝ} {ns:List ℕ} {N b:ℕ} {δ:ℝ}
     (q:EntropyBand s D ns N b δ) (hne:s.primes.Nonempty)
-    (z:ℕ→ L) (hz:Function.Injective z) (hD:1≤D) (hT:5≤T)
+    (z:ℕ→ L) (hz:𝒤 z) (hD:1≤D) (hT:5≤T)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
     (hpT : ∀ p∈s.primes,T≤(p:ℝ)∧ (p:ℝ)≤2*T) (hL:1≤ s.meanLog) (a:ℕ) :
     (1-δ)*(b:ℝ)*s.meanLog≤
@@ -8010,7 +7957,7 @@ theorem EntropyBand.sound {s:SplitSieve} {D T:ℝ} {ns:List ℕ} {N b:ℕ} {δ:�
   subst ns b
   have hh:=qm165 s hne z hz pre post a N hD hT hs hpT
     hg hg1 hL hU hlog hlarge hsize hdisp hgeom hcap hcost
-  have hn:0≤(bandSize s g U l:ℝ)*s.meanLog:=mul_nonneg (Nat.cast_nonneg _) (by linarith only [hL])
+  have hn:0≤(bandSize s g U l:ℝ)*s.meanLog:=mul_nonneg (𝒥 _) (by linarith only [hL])
   nlinarith only [hh,hδ,hn]
 inductive CoverageDerivation (s:SplitSieve) (D:ℝ) (N:ℕ) :
     List ℕ→ ℝ→ (s.SignedIndex→ ℝ)→ ℝ→ Prop
@@ -8026,17 +7973,17 @@ inductive CoverageDerivation (s:SplitSieve) (D:ℝ) (N:ℕ) :
       (hR:1≤rest.sum+N) (hn:0<n) (hb:0<b) (hbk:b≤ s.primes.card)
       (hτ:0≤τ) (hτ1:τ≤3/8) (hδ:0<δ) (hδ1:δ≤1/64)
       (hε:0≤ε) (hη:0<η) (hu : ∀ i,0<u i)
-      (hsmall:η'+ε≤η*δ/2) (hscale:2*(1-Real.log (η*δ/2))≤v)
-      (hgap:e*s.meanLog+n*(Real.log 36+2*Real.log (D*(rest.sum+N)))/b<η*δ*v/4)
-      (hc : ∀ i,1≤c i) (hv : ∀ i,v≤Real.log (s.signedPrime i)-Real.log (c i))
+      (hsmall:η'+ε≤η*δ/2) (hscale:2*(1-𝒜 (η*δ/2))≤v)
+      (hgap:e*s.meanLog+n*(𝒜 36+2*𝒜 (D*(rest.sum+N)))/b<η*δ*v/4)
+      (hc : ∀ i,1≤c i) (hv : ∀ i,v≤𝒜 (s.signedPrime i)-𝒜 (c i))
       (hu' : ∀ i,u' i/δ≤c i)
-      (herr : ∀ i,(s.signedPrime i:ℝ)*Real.exp
+      (herr : ∀ i,(s.signedPrime i:ℝ)*𝒝
         (-(n:ℝ)*δ^2*u i/(2*(s.signedPrime i:ℝ)))≤ε) :
       CoverageDerivation s D N (ns++rest) τ u η
 theorem CoverageDerivation.sound {s:SplitSieve} {D T:ℝ} {N:ℕ}
     {ns:List ℕ} {τ η:ℝ} {u:s.SignedIndex→ ℝ}
     (q:CoverageDerivation s D N ns τ u η) (hne:s.primes.Nonempty)
-    (z:ℕ→ L) (hz:Function.Injective z) (hD:1≤D) (hT:5≤T)
+    (z:ℕ→ L) (hz:𝒤 z) (hD:1≤D) (hT:5≤T)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
     (hpT : ∀ p∈s.primes,T≤(p:ℝ)∧ (p:ℝ)≤2*T) (hL:1≤ s.meanLog) :
     ∀ a,letI:=s.qm14 hne
@@ -8055,7 +8002,7 @@ theorem CoverageDerivation.sound {s:SplitSieve} {D T:ℝ} {N:ℕ}
     apply (qm7 z ns 0).coverage_backward (qm7 z rest N) s hne z
       hD hs (by simpa only [commonSchedule_bound] using hR) a u u' c hn hb hbk hτ hτ1 hδ hδ1 hε hη hu
       (band.sound hne z hz hD hT hs hpT hL a) ih hsmall hscale
-    · simpa only [commonSchedule_bound,Nat.cast_add] using hgap
+    · simpa only [commonSchedule_bound,𝒿] using hgap
     · exact hc
     · exact hv
     · exact hu'
@@ -8085,7 +8032,7 @@ lemma cHf_dpi_subadd {Ω:Type uOmega} {ι:Type uIota} [Fintype Ω] [Fintype ι]
     · intro ω ν; rfl
   rw [he]
   apply (p.qm88 Y C).trans
-  apply Finset.sum_le_sum
+  apply 𝒡
   intro i _
   apply le_of_eq
   apply p.qm52 _ _ _ _
@@ -8099,36 +8046,36 @@ lemma joint_passing_entropy {ι:Type uIota} {O:Type uOutput} {Γ:Type uCapitalGa
     (htrue : ∀ a,p a≠0→ ∀ v,q a v≠0→ ∀ i,¬ hit i v (a.2 i)) :
     (p.joint (fun a=>(q a).iid n)).cHf (fun v=>v.1.2)
       (fun v=>(v.1.1,v.2)) ≤
-      ∑ a,p a*(∑ i,∑ v,(q a).iid n v*Real.log (passingList (hit i) n v).card):=by
+      ∑ a,p a*(∑ i,∑ v,(q a).iid n v*𝒜 (passingList (hit i) n v).card):=by
   let P:=p.joint (fun a=>(q a).iid n)
   let C:=fun v:(O× (∀ i,G i))× (Fin n→ Γ)=>(v.1.1,v.2)
   have hcoordinate (i:ι) :
-      P.cHf (fun v=>v.1.2 i) C≤ ∑ v,P v*Real.log (passingList (hit i) n v.2).card:=by
+      P.cHf (fun v=>v.1.2 i) C≤ ∑ v,P v*𝒜 (passingList (hit i) n v.2).card:=by
     have hh:=P.qm214 (fun v=>v.1.2 i) C
       (fun c x => ∃ j,hit i (c.2 j) x) (by
         intro v hv
         have hm:p v.1≠0∧ (q v.1).iid n v.2≠0:=mul_ne_zero_iff.mp hv
         have hx:=(q v.1).qm205 (hit i) (v.1.2 i)
           (fun a ha=>htrue v.1 hm.1 a ha i) n v.2 hm.2
-        simpa only [passingList,Finset.mem_filter,Finset.mem_univ,true_and,not_exists] using hx)
+        simpa only [passingList,𝒣,𝒪,true_and,not_exists] using hx)
     have hh' : P.cHf (fun v=>v.1.2 i) C ≤
-        ∑ c,(P.map C) c* Real.log (passingList (hit i) n c.2).card:=by
+        ∑ c,(P.map C) c* 𝒜 (passingList (hit i) n c.2).card:=by
       convert hh using 1
-      apply Finset.sum_congr rfl
+      apply 𝒠 rfl
       intro c _
       simp only [passingList,not_exists]
     rw [expect_map] at hh'
     exact hh'
   have hs:=P.cHf_dpi_subadd G (fun i v=>v.1.2 i) C
   apply hs.trans
-  apply (Finset.sum_le_sum (s:=Finset.univ) (fun i _=>hcoordinate i)).trans
+  apply (𝒡 (s:=𝒢) (fun i _=>hcoordinate i)).trans
   apply le_of_eq
-  rw [Finset.sum_comm]
-  simp only [Finset.mul_sum,← mul_assoc]
-  rw [Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
+  rw [𝒱]
+  simp only [𝒰,← mul_assoc]
+  rw [𝒨]
+  apply 𝒠 rfl
   intro a _
-  rw [Finset.sum_comm]
+  rw [𝒱]
   simp only [P,joint_mass]
 theorem qm267 {ι:Type uIota} {O:Type uOutput} {Γ:Type uCapitalGamma} [Fintype ι] [Fintype O] [Fintype Γ]
     (G:ι→ Type uGroup) [∀ i,Fintype (G i)]
@@ -8136,50 +8083,48 @@ theorem qm267 {ι:Type uIota} {O:Type uOutput} {Γ:Type uCapitalGamma} [Fintype 
     (hit:(i:ι)→ Γ→ G i→ Prop) (n:ℕ)
     (htrue : ∀ a,p a≠0→ ∀ v,q a v≠0→ ∀ i,¬ hit i v (a.2 i))
     (Bad:ι→ O× (∀ i,G i)→ Prop) {A e η:ℝ} (hA:0≤A)
-    (hH:(∑ i,Real.log (Fintype.card (G i)))-e≤ p.cHf Prod.snd Prod.fst)
+    (hH:(∑ i,𝒜 (𝒞 (G i)))-e≤ p.cHf Prod.snd Prod.fst)
     (hBad:(∑ i,p.prob (Bad i))≤ η)
     (hlist : ∀ a,p a≠0→ ∀ i,
-      (∑ v,(q a).iid n v*Real.log (passingList (hit i) n v).card) ≤
-        Real.log (Fintype.card (G i))-A*(if Bad i a then 0 else 1)) :
-    A*((Fintype.card ι:ℝ)-η)-e ≤
+      (∑ v,(q a).iid n v*𝒜 (passingList (hit i) n v).card) ≤ 𝒜 (𝒞 (G i))-A*(if Bad i a then 0 else 1)) :
+    A*((𝒞 ι:ℝ)-η)-e ≤
       (n:ℝ)*(p.joint q).cIf (fun v=>v.1.2) Prod.snd (fun v=>v.1.1):=by
   let P:=p.joint (fun a=>(q a).iid n)
   have hcond:=joint_passing_entropy G p q hit n htrue
-  have hsum:(∑ a,p a*(∑ i,∑ v,(q a).iid n v*Real.log (passingList (hit i) n v).card)) ≤
-      (∑ i,Real.log (Fintype.card (G i)))-A*((Fintype.card ι:ℝ)-∑ i,p.prob (Bad i)):=by
+  have hsum:(∑ a,p a*(∑ i,∑ v,(q a).iid n v*𝒜 (passingList (hit i) n v).card)) ≤
+      (∑ i,𝒜 (𝒞 (G i)))-A*((𝒞 ι:ℝ)-∑ i,p.prob (Bad i)):=by
     calc
-      _≤ ∑ a,p a*(∑ i,(Real.log (Fintype.card (G i))-A*(if Bad i a then 0 else 1))):=by
-        apply Finset.sum_le_sum
+      _≤ ∑ a,p a*(∑ i,(𝒜 (𝒞 (G i))-A*(if Bad i a then 0 else 1))):=by
+        apply 𝒡
         intro a _
         by_cases ha:p a=0
         · simp only [ha,zero_mul,le_refl]
-        · exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum (fun i _=>hlist a ha i)) (p.nonneg a)
+        · exact mul_le_mul_of_nonneg_left (𝒡 (fun i _=>hlist a ha i)) (p.nonneg a)
       _= _:=by
-        simp only [Finset.sum_sub_distrib,mul_sub,
-          ← Finset.sum_mul,p.sum_one,one_mul]
+        simp only [𝓁,mul_sub,
+          ← 𝒹,p.sum_one,one_mul]
         congr 1
         rw [mul_comm]
-        simp only [Finset.mul_sum]
-        rw [Finset.sum_comm]
+        simp only [𝒰]
+        rw [𝒱]
         have hh (i:ι):(∑ a,p a*(if Bad i a then (0:ℝ) else 1))=1-p.prob (Bad i):=by
           rw [← p.prob_compl]
           unfold prob
-          apply Finset.sum_congr rfl
+          apply 𝒠 rfl
           intro a _
           by_cases hb:Bad i a <;> simp [hb]
         have hh' (i:ι):(∑ a,p a*(A*(if Bad i a then (0:ℝ) else 1)))=
             A*(1-p.prob (Bad i)):=by
-          rw [← hh i,Finset.mul_sum]
-          apply Finset.sum_congr rfl
+          rw [← hh i,𝒰]
+          apply 𝒠 rfl
           intro a _
           ring
-        simp only [hh',mul_sub,mul_one,Finset.sum_sub_distrib,Finset.sum_const,
-          Finset.card_univ,nsmul_eq_mul]
+        simp only [hh',mul_sub,mul_one,𝓁,𝒴, 𝓃,nsmul_eq_mul]
   have hinit:P.cHf (fun v=>v.1.2) (fun v=>v.1.1)=p.cHf Prod.snd Prod.fst:=by
     have hh:=P.cHf_map Prod.fst Prod.snd Prod.fst
     rw [joint_map_fst] at hh
     exact hh.symm
-  have hlow:A*((Fintype.card ι:ℝ)-η)-e ≤
+  have hlow:A*((𝒞 ι:ℝ)-η)-e ≤
       P.cIf (fun v=>v.1.2) Prod.snd (fun v=>v.1.1):=by
     unfold cIf
     rw [hinit]
@@ -8202,34 +8147,34 @@ lemma joint_conditionOn_mix (p:FinLaw Ω) (C:Ω→ α) (q:Ω→ FinLaw Γ) :
     (p.map C).joint (fun a=>(p.conditionOn C a).mix q)=
       (p.joint q).map (fun v=>(C v.1,v.2)):=by
   apply FinLaw.ext; rintro ⟨a,v⟩
-  rw [joint_mass,mix_mass,Finset.mul_sum]
-  conv_rhs=>rw [map_mass,Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
+  rw [joint_mass,mix_mass,𝒰]
+  conv_rhs=>rw [map_mass,𝒨]
+  apply 𝒠 rfl
   intro ω _
   rw [← mul_assoc,qm141]
   simp only [joint_mass,Prod.mk.injEq]
   by_cases hc:C ω=a
-  · simp only [hc,true_and,ite_true,Finset.sum_ite_eq',Finset.mem_univ]
-  · simp only [hc,false_and,ite_false,zero_mul,Finset.sum_const_zero]
+  · simp only [hc,true_and,ite_true,𝓷,𝒪]
+  · simp only [hc,false_and,ite_false,zero_mul,𝔁]
 lemma mix_support (p:FinLaw Ω) (q:Ω→ FinLaw Γ) (v:Γ)
     (hv:p.mix q v≠0) : ∃ ω,p ω≠0∧ q ω v≠0:=by
   rw [mix_mass] at hv
-  obtain ⟨ω,_,hω⟩:=Finset.exists_ne_zero_of_sum_ne_zero hv
+  obtain ⟨ω,_,hω⟩:=𝔬 hv
   exact ⟨ω,(mul_ne_zero_iff.mp hω)⟩
 lemma qm143 {G:Type uGroup} [Fintype G]
     (q:FinLaw Γ) (hit:Γ→ G→ Prop) (x:G)
     (htrue : ∀ v,q v≠0→ ¬hit v x) (n:ℕ) :
-    (∑ v,q.iid n v*Real.log (passingList hit n v).card)≤ Real.log (Fintype.card G):=by
-  have hh (v:Fin n→ Γ):q.iid n v*Real.log (passingList hit n v).card ≤
-      q.iid n v*Real.log (Fintype.card G):=by
+    (∑ v,q.iid n v*𝒜 (passingList hit n v).card)≤ 𝒜 (𝒞 G):=by
+  have hh (v:Fin n→ Γ):q.iid n v*𝒜 (passingList hit n v).card ≤
+      q.iid n v*𝒜 (𝒞 G):=by
     by_cases hv:q.iid n v=0
     · simp only [hv,zero_mul,le_refl]
     · apply mul_le_mul_of_nonneg_left _ ((q.iid n).nonneg v)
-      apply Real.log_le_log
-      · exact_mod_cast Finset.card_pos.mpr ⟨x,q.qm205 hit x htrue n v hv⟩
+      apply 𝒭
+      · exact_mod_cast 𝓈.mpr ⟨x,q.qm205 hit x htrue n v hv⟩
       · exact_mod_cast Finset.card_le_univ (passingList hit n v)
-  have hs:=Finset.sum_le_sum (s:=Finset.univ) (fun v _=>hh v)
-  simpa only [← Finset.sum_mul,(q.iid n).sum_one,one_mul] using hs
+  have hs:=𝒡 (s:=𝒢) (fun v _=>hh v)
+  simpa only [← 𝒹,(q.iid n).sum_one,one_mul] using hs
 lemma cIf_map {β:Type uBeta} {γ:Type uGamma} {δ:Type uDelta} (p:FinLaw Ω) (F:Ω→ α)
     (X:α→ β) (Y:α→ γ) (Z:α→ δ) :
     (p.map F).cIf X Y Z=p.cIf (X ∘ F) (Y ∘ F) (Z ∘ F):=by
@@ -8245,11 +8190,10 @@ theorem qm109 {ι:Type uIota} {O:Type uOutput} [Fintype ι] [Fintype O]
     (htrue : ∀ ω,p ω≠0→ ∀ v,q ω v≠0→ ∀ i,¬hit i v (X ω i))
     (hE : ∀ i ω,Good i ω→ ((E i ω).card:ℝ)≤e i)
     (hhit : ∀ i ω,Good i ω→ ∀ x∉E i ω,c i≤(q ω).prob (fun v=>hit i v x))
-    (hH:(∑ i,Real.log (Fintype.card (G i)))-H≤ p.cHf X old)
+    (hH:(∑ i,𝒜 (𝒞 (G i)))-H≤ p.cHf X old)
     (hBad:(∑ i,p.prob (fun ω => ¬Good i ω))≤η)
-    (hnum : ∀ i,Real.log (4*e i+(Fintype.card (G i):ℝ)*Real.exp (-(n:ℝ)*(c i/4))) ≤
-      Real.log (Fintype.card (G i))-A) :
-    A*((Fintype.card ι:ℝ)-2*η)-H ≤
+    (hnum : ∀ i,𝒜 (4*e i+(𝒞 (G i):ℝ)*𝒝 (-(n:ℝ)*(c i/4))) ≤ 𝒜 (𝒞 (G i))-A) :
+    A*((𝒞 ι:ℝ)-2*η)-H ≤
       (n:ℝ)*(p.joint q).cIf (fun v=>X v.1) Prod.snd (fun v=>old v.1):=by
   let C:=fun ω=>(old ω,X ω)
   let μ:=p.map C
@@ -8262,17 +8206,16 @@ theorem qm109 {ι:Type uIota} {O:Type uOutput} [Fintype ι] [Fintype O]
     have hx:X ω=a.2:=congrArg Prod.snd hw.2
     rw [← hx]
     exact htrue ω hw.1 v hv i
-  have hH' : (∑ i,Real.log (Fintype.card (G i)))-H≤ μ.cHf Prod.snd Prod.fst:=by
+  have hH' : (∑ i,𝒜 (𝒞 (G i)))-H≤ μ.cHf Prod.snd Prod.fst:=by
     rw [cHf_map]
     exact hH
   have hBad' : (∑ i,μ.prob (Bad i))≤2*η:=by
-    have hh:=Finset.sum_le_sum (s:=Finset.univ) (fun i _ =>
+    have hh:=𝒡 (s:=𝒢) (fun i _ =>
       p.posterior_unfavorable C (fun ω => ¬Good i ω))
-    simp only [← Finset.mul_sum] at hh
+    simp only [← 𝒰] at hh
     exact hh.trans (mul_le_mul_of_nonneg_left hBad (by norm_num))
   have hlist (a:O× (∀ i,G i)) (ha:μ a≠0) (i:ι) :
-      (∑ v,(Q a).iid n v*Real.log (passingList (hit i) n v).card) ≤
-        Real.log (Fintype.card (G i))-A*(if Bad i a then 0 else 1):=by
+      (∑ v,(Q a).iid n v*𝒜 (passingList (hit i) n v).card) ≤ 𝒜 (𝒞 (G i))-A*(if Bad i a then 0 else 1):=by
     by_cases hb:Bad i a
     · rw [if_pos hb,mul_zero,sub_zero]
       exact (Q a).qm143 (hit i) (a.2 i)
@@ -8283,23 +8226,23 @@ theorem qm109 {ι:Type uIota} {O:Type uOutput} [Fintype ι] [Fintype O]
         dsimp only [Bad] at hb
         push Not at hb
         linarith only [hh,hb]
-      let F:=Finset.univ.filter (fun x:G i =>
+      let F:=𝒢.filter (fun x:G i =>
         (p.conditionOn C a).prob (fun ω=>Good i ω∧ x∉E i ω)<1/4)
       have hf:(F.card:ℝ)≤4*e i :=
         (p.conditionOn C a).mixed_exception_card (Good i) (E i) (he i) (hE i) hg
       have hm (x:G i) (hx:x∉F):c i/4≤(Q a).prob (fun v=>hit i v x):=by
         apply (p.conditionOn C a).mixed_floor q (Good i) (E i) (hit i) (hc i) (hhit i) x
         have hh : ¬(p.conditionOn C a).prob (fun ω=>Good i ω∧ x∉E i ω)<1/4:=by
-          simpa only [F,Finset.mem_filter,Finset.mem_univ,true_and] using hx
+          simpa only [F,𝒣,𝒪,true_and] using hx
         exact le_of_not_gt hh
       have ht:=(Q a).qm185 (hit i) (a.2 i)
         (fun v hv=>hsurv a ha v hv i) F hm n
-      have hpos:(0:ℝ)<(Fintype.card (G i):ℝ)*Real.exp (-(n:ℝ)*(c i/4)):=by
-        have hcard:0<Fintype.card (G i):=Fintype.card_pos_iff.mpr ⟨a.2 i⟩
-        exact mul_pos (by exact_mod_cast hcard) (Real.exp_pos _)
-      have hl:=Real.log_le_log (by positivity:(0:ℝ)<(F.card:ℝ)+
-        (Fintype.card (G i):ℝ)*Real.exp (-(n:ℝ)*(c i/4)))
-        (add_le_add hf (le_refl ((Fintype.card (G i):ℝ)*Real.exp (-(n:ℝ)*(c i/4)))))
+      have hpos:(0:ℝ)<(𝒞 (G i):ℝ)*𝒝 (-(n:ℝ)*(c i/4)):=by
+        have hcard:0<𝒞 (G i):=ė.mpr ⟨a.2 i⟩
+        exact mul_pos (by exact_mod_cast hcard) (𝒯 _)
+      have hl:=𝒭 (by positivity:(0:ℝ)<(F.card:ℝ)+
+        (𝒞 (G i):ℝ)*𝒝 (-(n:ℝ)*(c i/4)))
+        (add_le_add hf (le_refl ((𝒞 (G i):ℝ)*𝒝 (-(n:ℝ)*(c i/4)))))
       exact ht.trans (hl.trans (hnum i))
   have hh:=qm267 G μ Q hit n hsurv Bad hA hH' hBad' hlist
   have hdist:μ.joint Q=(p.joint q).map (fun v=>(C v.1,v.2)) :=
@@ -8348,7 +8291,7 @@ lemma ForwardKernel.package_true_survives (K:ForwardKernel)
     ∀ v,K.packageLaw z hD hs a wL v≠0→ ¬WalkPackage.Hits π v (qm0 π (z a)):=by
   intro v hv
   rw [packageLaw,FinLaw.map_mass] at hv
-  obtain ⟨u,_,hu⟩:=Finset.exists_ne_zero_of_sum_ne_zero hv
+  obtain ⟨u,_,hu⟩:=𝔬 hv
   have he:K.qm105 z hD hs a wL u=v:=by
     by_contra he
     simp only [if_neg he,ne_self_iff_false] at hu
@@ -8357,7 +8300,7 @@ lemma ForwardKernel.package_true_survives (K:ForwardKernel)
 lemma FinLaw.mass_map_eq_prob {Ω:Type uOmega} {α:Type uAlpha} [Fintype Ω] [Fintype α]
     (p:FinLaw Ω) (f:Ω→ α) (x:α):p.map f x=p.prob (fun ω=>f ω=x):=rfl
 theorem ForwardKernel.smoothed_package_floor (R:ForwardKernel)
-    (π:L) (z:ℕ→ L) (hz:Function.Injective z)
+    (π:L) (z:ℕ→ L) (hz:𝒤 z)
     {D τ:ℝ} (hD:0≤D) (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
     {wL N:ℕ} (hshort:(D*wL)^2<(π.norm:ℝ)) (hLN:wL≤N)
     (herr:(wL:ℝ)/(N+1)≤τ/2) (a:ℕ) (x:L ⧸ multiples π)
@@ -8370,7 +8313,7 @@ theorem ForwardKernel.smoothed_package_floor (R:ForwardKernel)
     change τ≤(((R.law a).joint (fun _=>FinLaw.uniform (Fin (N+1)))).map (addOffsets R.bound N)).prob
       (fun (u:Fin (R.bound+N+1))=>qm0 π (z (a+u.val)-z a)= -x) at hfloor
     rw [FinLaw.prob_map] at hfloor
-    simpa only [addOffsets,Nat.add_assoc] using hfloor
+    simpa only [addOffsets,𝓌] using hfloor
   have hh:=qm253 (R.law a) π z hz hD hs hshort hLN herr a
     (fun u=>a+u.val) (-x) hf
   rw [packageLaw,FinLaw.prob_map]
@@ -8378,14 +8321,14 @@ theorem ForwardKernel.smoothed_package_floor (R:ForwardKernel)
   change _≤(((R.law a).joint (fun _=>FinLaw.uniform (Fin (N+1)))).map (addOffsets R.bound N)).prob
     (fun (u:Fin (R.bound+N+1)) => ∃ l:Fin wL,qm0 π (z (a+u.val+l.val)-z a)= -x)
   rw [FinLaw.prob_map]
-  simpa only [addOffsets,Nat.add_assoc] using hh
+  simpa only [addOffsets,𝓌] using hh
 noncomputable def ForwardKernel.qm204 (K:ForwardKernel)
     (s:SplitSieve) (z:ℕ→ L) (a:ℕ) (i:s.SignedIndex) (τ:ℝ) :
     Finset (s.Residue i):=((K.qm8 s z a i).lowResidues τ).image Neg.neg
 lemma ForwardKernel.passingException_card (K:ForwardKernel)
     (s:SplitSieve) (z:ℕ→ L) (a:ℕ) (i:s.SignedIndex) (τ:ℝ) :
     (K.qm204 s z a i τ).card=((K.qm8 s z a i).lowResidues τ).card:=by
-  apply Finset.card_image_of_injective
+  apply 𝓘
   exact neg_injective
 lemma ForwardKernel.not_mem_passingException (K:ForwardKernel)
     (s:SplitSieve) (z:ℕ→ L) (a:ℕ) (i:s.SignedIndex) (τ:ℝ) (x:s.Residue i)
@@ -8393,7 +8336,7 @@ lemma ForwardKernel.not_mem_passingException (K:ForwardKernel)
     τ/(s.signedPrime i:ℝ)≤(K.qm8 s z a i) (-x):=by
   have hh : -x∉(K.qm8 s z a i).lowResidues τ:=by
     intro h
-    exact hx (Finset.mem_image.mpr ⟨-x,h,neg_neg x⟩)
+    exact hx (𝓂.mpr ⟨-x,h,neg_neg x⟩)
   have he:=(K.qm8 s z a i).qm237 τ (-x) |>.mp hh
   simpa only [s.qm103] using he
 lemma SplitSieve.avoids_signed (s:SplitSieve) (z:L)
@@ -8406,21 +8349,20 @@ theorem qm127 {Ω:Type uOmega} {O:Type uOutput} {ι:Type uIota}
     [Fintype Ω] [Fintype O] [Fintype ι]
     (s:SplitSieve) (p:FinLaw Ω) (a:Ω→ ℕ) (old:Ω→ O)
     (I:ι→ s.SignedIndex) (R:ForwardKernel)
-    (z:ℕ→ L) (hz:Function.Injective z)
+    (z:ℕ→ L) (hz:𝒤 z)
     (ha : ∀ t,z t∈s.avoiding) {D τ A H η:ℝ} {wL N n:ℕ}
     (hD:0≤D) (hτ:0≤τ) (hA:0≤A)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
     (e:ι→ ℝ) (he : ∀ i,0≤e i)
     (hshort : ∀ i,(D*wL)^2<(s.signedPrime (I i):ℝ)) (hLN:wL≤N)
     (herr : ∀ i,(wL:ℝ)/(N+1)≤(τ/(s.signedPrime (I i):ℝ))/2)
-    (hH:(∑ i,Real.log (s.signedPrime (I i)))-H ≤
+    (hH:(∑ i,𝒜 (s.signedPrime (I i)))-H ≤
       p.cHf (fun ω i=>s.residue (I i) (z (a ω))) old)
     (hBad:(∑ i,p.prob (fun ω=>e i≤
       (((R.then (qm19 N)).qm8 s z (a ω) (I i)).lowResidues τ).card))≤η)
-    (hnum : ∀ i,Real.log (4*e i+(s.signedPrime (I i):ℝ)*Real.exp
-      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime (I i):ℝ))/2)/4))) ≤
-        Real.log (s.signedPrime (I i))-A) :
-    A*((Fintype.card ι:ℝ)-2*η)-H≤ (n:ℝ)*
+    (hnum : ∀ i,𝒜 (4*e i+(s.signedPrime (I i):ℝ)*𝒝
+      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime (I i):ℝ))/2)/4))) ≤ 𝒜 (s.signedPrime (I i))-A) :
+    A*((𝒞 ι:ℝ)-2*η)-H≤ (n:ℝ)*
       (p.joint (fun ω=>(R.then (qm19 N)).packageLaw z hD hs (a ω) wL)).cIf
         (fun v i=>s.residue (I i) (z (a v.1))) Prod.snd (fun v=>old v.1):=by
   let K:=R.then (qm19 N)
@@ -8441,7 +8383,7 @@ theorem qm127 {Ω:Type uOmega} {O:Type uOutput} {ι:Type uIota}
     exact hg.le
   · intro i ω _ x hx
     apply R.smoothed_package_floor (s.qm31 (I i)) z hz hD hs
-      (by simpa only [s.qm125,Int.cast_natCast] using hshort i) hLN (herr i) (a ω) x
+      (by simpa only [s.qm125,𝖔] using hshort i) hLN (herr i) (a ω) x
     have hh:=K.not_mem_passingException s z (a ω) (I i) τ x hx
     simpa only [ForwardKernel.qm8,FinLaw.mass_map_eq_prob,SplitSieve.residue] using hh
   · simpa only [s.qm103] using hH
@@ -8479,7 +8421,7 @@ theorem ForwardKernel.qm190 {Ω:Type uOmega} {ι:Type uIota} {κ:Type uKappa} [F
       (fun v i=>residueCode (f i) (z (a v.1+v.2.val)))
       (fun v=>qm5 z wL (a v.1+v.2.val))
       (fun v i=>residueCode (g i) (z (a v.1+v.2.val)))+
-      2*(Real.log 36+2*Real.log (D*K.bound)):=by
+      2*(𝒜 36+2*𝒜 (D*K.bound)):=by
   let P:=p.joint (fun ω=>K.law (a ω))
   let X:=fun v:Ω× Fin (K.bound+1)=>z (a v.1)
   let Y:=fun v:Ω× Fin (K.bound+1)=>z (a v.1+v.2.val)
@@ -8510,24 +8452,24 @@ theorem ForwardKernel.qm190 {Ω:Type uOmega} {ι:Type uIota} {κ:Type uKappa} [F
       have hg:=qm71 g X Y v w
       simp only [Prod.mk.injEq,S] at hf hg ⊢
       tauto)
-  have hc:P.Hf S≤Real.log 36+2*Real.log (D*K.bound):=by
+  have hc:P.Hf S≤𝒜 36+2*𝒜 (D*K.bound):=by
     apply qm64
     · exact one_le_mul_of_one_le_of_one_le hD (by exact_mod_cast hK)
     · intro v
-      simpa only [S,X,Y,Nat.add_zero] using qm47 z (by linarith only [hD]) hs
+      simpa only [S,X,Y,𝔒] using qm47 z (by linarith only [hD]) hs
         (a v.1) K.bound v.2.val 0 (by omega) (by omega)
   exact ht.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left hc (show (0:ℝ)≤2 by norm_num)))
 lemma perm_expect_uniform {ι:Type uIota} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     (f:ι→ ℝ) (i:ι) :
     (𝔼 π:Equiv.Perm ι,f (π i))=𝔼 j,f j:=by
   have hf (π:Equiv.Perm ι):(𝔼 j,f (π j))=𝔼 j,f j:=by
-    rw [Fintype.expect_eq_sum_div_card,Fintype.expect_eq_sum_div_card,Equiv.sum_comp π]
+    rw [𝔃,𝔃,Equiv.sum_comp π]
   calc
     _= 𝔼 j:ι,𝔼 π:Equiv.Perm ι,f (π j):=by
       simp_rw [← qm206 f i]
-      rw [Fintype.expect_const]
-    _= 𝔼 π:Equiv.Perm ι,𝔼 j,f (π j):=Finset.expect_comm _ _ _
-    _= _:=by simp_rw [hf]; rw [Fintype.expect_const]
+      rw [𝒳]
+    _= 𝔼 π:Equiv.Perm ι,𝔼 j,f (π j):=𝔲 _ _ _
+    _= _:=by simp_rw [hf]; rw [𝒳]
 noncomputable def SplitSieve.qm25 (s:SplitSieve) {b:ℕ} (hb:b≤ s.primes.card)
     (σ:Fin s.primes.card→ Bool) (π:Equiv.Perm (Fin s.primes.card)) (j:Fin b) :
     s.SignedIndex:=(σ,π ⟨j.val,lt_of_lt_of_le j.isLt hb⟩)
@@ -8541,8 +8483,7 @@ lemma SplitSieve.qm210 (s:SplitSieve) (hne:s.primes.Nonempty)
       (𝔼 π:Equiv.Perm (Fin s.primes.card),f (s.qm25 hb σ π j))=
         𝔼 i:Fin s.primes.card,f (σ,i):=by
     exact perm_expect_uniform (fun i=>f (σ,i)) ⟨j.val,lt_of_lt_of_le j.isLt hb⟩
-  simp only [Finset.expect_sum_comm,hf,Finset.sum_const,Finset.card_univ,
-    Fintype.card_fin,nsmul_eq_mul,← Finset.mul_expect,← Finset.univ_product_univ,Finset.expect_product]
+  simp only [𝓏,hf,𝒴,𝓃, 𝓉,nsmul_eq_mul,← 𝓓,← 𝓵,𝔂]
 lemma selected_prefix_fibers {Ω:Type uOmega} {α:Type uAlpha} {k b:ℕ} (hb:b≤k)
     (X:Ω→ Fin k→ α) (π:Equiv.Perm (Fin k)) (ω ν:Ω) :
     (fun j:Fin b=>X ω (π ⟨j.val,lt_of_lt_of_le j.isLt hb⟩))=
@@ -8553,12 +8494,12 @@ lemma selected_prefix_fibers {Ω:Type uOmega} {α:Type uAlpha} {k b:ℕ} (hb:b�
     funext i
     by_cases hi:i.val<b
     · have hh:=congrFun h ⟨i.val,hi⟩
-      simpa only [FinLaw.prefixVar,hi,ite_true,Option.some.injEq] using hh
+      simpa only [FinLaw.prefixVar,hi,ite_true,𝓶] using hh
     · simp only [FinLaw.prefixVar,hi,ite_false]
   · intro h
     funext j
     have hh:=congrFun h ⟨j.val,lt_of_lt_of_le j.isLt hb⟩
-    simpa only [FinLaw.prefixVar,j.isLt,ite_true,Option.some.injEq] using hh
+    simpa only [FinLaw.prefixVar,j.isLt,ite_true,𝓶] using hh
 lemma SplitSieve.selected_residue_fibers {Ω:Type uOmega} (s:SplitSieve)
     {b:ℕ} (hb:b≤ s.primes.card) (σ:Fin s.primes.card→ Bool)
     (π:Equiv.Perm (Fin s.primes.card)) (Z:Ω→ L) (ω ν:Ω) :
@@ -8584,15 +8525,15 @@ lemma SplitSieve.selected_entropy_average {Ω:Type uOmega} [Fintype Ω]
 lemma SplitSieve.selected_log_average (s:SplitSieve) (hne:s.primes.Nonempty)
     {b:ℕ} (hb:b≤ s.primes.card) :
     (𝔼 σ:Fin s.primes.card→ Bool,𝔼 π:Equiv.Perm (Fin s.primes.card),
-      ∑ j:Fin b,Real.log (s.signedPrime (s.qm25 hb σ π j))) =
+      ∑ j:Fin b,𝒜 (s.signedPrime (s.qm25 hb σ π j))) =
     (b:ℝ)*s.meanLog:=by
-  rw [s.qm210 hne hb (fun i=>Real.log (s.signedPrime i))]
-  simp only [← Finset.univ_product_univ,Finset.expect_product,
-    SplitSieve.signedPrime,Fintype.expect_const,SplitSieve.meanLog]
+  rw [s.qm210 hne hb (fun i=>𝒜 (s.signedPrime i))]
+  simp only [← 𝓵,𝔂,
+    SplitSieve.signedPrime,𝒳,SplitSieve.meanLog]
 theorem qm113 {Ω:Type uOmega} {O:Type uOutput} [Fintype Ω] [Fintype O]
     (s:SplitSieve) (hne:s.primes.Nonempty) (p:FinLaw Ω) (a:Ω→ ℕ)
     (old:Ω→ O) (R:ForwardKernel) (z:ℕ→ L)
-    (hz:Function.Injective z) (ha : ∀ t,z t∈s.avoiding)
+    (hz:𝒤 z) (ha : ∀ t,z t∈s.avoiding)
     {b wL N n:ℕ} (hb:b≤ s.primes.card) {D τ A η δ E:ℝ}
     (hD:0≤D) (hτ:0≤τ) (hA:0≤A)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
@@ -8603,9 +8544,8 @@ theorem qm113 {Ω:Type uOmega} {O:Type uOutput} [Fintype Ω] [Fintype O]
     (hO:p.Hf old≤E)
     (hBad:(𝔼 i:s.SignedIndex,p.prob (fun ω=>e i≤
       (((R.then (qm19 N)).qm8 s z (a ω) i).lowResidues τ).card))≤η)
-    (hnum : ∀ i,Real.log (4*e i+(s.signedPrime i:ℝ)*Real.exp
-      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime i:ℝ))/2)/4))) ≤
-        Real.log (s.signedPrime i)-A) :
+    (hnum : ∀ i,𝒜 (4*e i+(s.signedPrime i:ℝ)*𝒝
+      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime i:ℝ))/2)/4))) ≤ 𝒜 (s.signedPrime i)-A) :
     (b:ℝ)*(A*(1-2*η)-δ*s.meanLog)-E≤ (n:ℝ)*
       (𝔼 σ:Fin s.primes.card→ Bool,𝔼 π:Equiv.Perm (Fin s.primes.card),
         (p.joint (fun ω=>(R.then (qm19 N)).packageLaw z hD hs (a ω) wL)).cIf
@@ -8619,30 +8559,27 @@ theorem qm113 {Ω:Type uOmega} {O:Type uOutput} [Fintype Ω] [Fintype O]
     qm127 s p a old (s.qm25 hb σ π) R z hz ha
       hD hτ hA hs (fun j=>e (s.qm25 hb σ π j))
       (fun j=>he _) (fun j=>hshort _) hLN (fun j=>herr _)
-      (H:=(∑ j,Real.log (s.signedPrime (s.qm25 hb σ π j)))-p.cHf (X σ π) old)
+      (H:=(∑ j,𝒜 (s.signedPrime (s.qm25 hb σ π j)))-p.cHf (X σ π) old)
       (by dsimp only [X]; linarith)
       (η := ∑ j,Bad (s.qm25 hb σ π j)) le_rfl (fun j=>hnum _)
-  have hav:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _ =>
-    Finset.expect_le_expect (s:=Finset.univ) (fun π _=>hi σ π))
-  simp only [Fintype.card_fin,Finset.expect_sub_distrib,← Finset.mul_expect,Fintype.expect_const,
-    Finset.expect_sum_comm] at hav
+  have hav:=𝒧 (s:=𝒢) (fun σ _ => 𝒧 (s:=𝒢) (fun π _=>hi σ π))
+  simp only [𝓉,𝒽,← 𝓓,𝒳, 𝓏] at hav
   have hx (σ:Fin s.primes.card→ Bool) (π:Equiv.Perm (Fin s.primes.card)) :
       p.Hf (X σ π)-E≤p.cHf (X σ π) old:=by
     have h:=p.qm86 old (X σ π)
     rw [p.qm81] at h
     unfold FinLaw.cHf
     linarith only [h,hO]
-  have hxa:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _ =>
-    Finset.expect_le_expect (s:=Finset.univ) (fun π _=>hx σ π))
-  simp only [Finset.expect_sub_distrib,Fintype.expect_const] at hxa
+  have hxa:=𝒧 (s:=𝒢) (fun σ _ => 𝒧 (s:=𝒢) (fun π _=>hx σ π))
+  simp only [𝒽,𝒳] at hxa
   have hxe:=s.selected_entropy_average p (fun ω=>z (a ω)) hb
   change (𝔼 σ,𝔼 π,p.Hf (X σ π))=_ at hxe
   rw [hxe] at hxa
   have hlog:=s.selected_log_average hne hb
   have hbad:=s.qm210 hne hb Bad
-  have hbR:0≤(b:ℝ):=Nat.cast_nonneg _
+  have hbR:0≤(b:ℝ):=𝒥 _
   have hbadle:(b:ℝ)*(𝔼 i,Bad i)≤b*η:=mul_le_mul_of_nonneg_left hBad hbR
-  simp only [Finset.expect_sum_comm] at hlog hbad
+  simp only [𝓏] at hlog hbad
   rw [hlog,hbad] at hav
   have hprod:=mul_le_mul_of_nonneg_left hbadle hA
   nlinarith only [hav,hxa,hH,hprod]
@@ -8660,7 +8597,7 @@ open scoped BigOperators Classical
 theorem exists_batch_information {Ω:Type uOmega} {κ:Type uKappa} [Fintype Ω]
     (s:SplitSieve) (hne:s.primes.Nonempty) (p:FinLaw Ω) (a:Ω→ ℕ)
     (g:κ→ L) (R:ForwardKernel) (z:ℕ→ L)
-    (hz:Function.Injective z) (ha : ∀ t,z t∈s.avoiding)
+    (hz:𝒤 z) (ha : ∀ t,z t∈s.avoiding)
     {b wL N n:ℕ} (hb:b≤ s.primes.card) (hn:0<n) (hL:0<wL)
     {D τ A η δ E r:ℝ} (hD:1≤D) (hτ:0≤τ) (hA:0≤A)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
@@ -8671,10 +8608,9 @@ theorem exists_batch_information {Ω:Type uOmega} {κ:Type uKappa} [Fintype Ω]
     (hO:p.Hf (fun ω i=>residueCode (g i) (z (a ω)))≤E)
     (hBad:(𝔼 i:s.SignedIndex,p.prob (fun ω=>e i≤
       (((R.then (qm19 N)).qm8 s z (a ω) i).lowResidues τ).card))≤η)
-    (hnum : ∀ i,Real.log (4*e i+(s.signedPrime i:ℝ)*Real.exp
-      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime i:ℝ))/2)/4))) ≤
-        Real.log (s.signedPrime i)-A)
-    (hrate:(n:ℝ)*((wL:ℝ)*r+2*(Real.log 36+2*Real.log (D*(R.bound+N)))) ≤
+    (hnum : ∀ i,𝒜 (4*e i+(s.signedPrime i:ℝ)*𝒝
+      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime i:ℝ))/2)/4))) ≤ 𝒜 (s.signedPrime i)-A)
+    (hrate:(n:ℝ)*((wL:ℝ)*r+2*(𝒜 36+2*𝒜 (D*(R.bound+N)))) ≤
       (b:ℝ)*(A*(1-2*η)-δ*s.meanLog)-E) :
     ∃ σ:Fin s.primes.card→ Bool,∃ π:Equiv.Perm (Fin s.primes.card),
       r≤ (p.joint (fun ω=>(R.then (qm19 N)).law (a ω))).cIf
@@ -8699,7 +8635,7 @@ theorem exists_batch_information {Ω:Type uOmega} {κ:Type uKappa} [Fintype Ω]
   have ht (σ:Fin s.primes.card→ Bool) (π:Equiv.Perm (Fin s.primes.card)) :
       (p.joint (fun ω=>K.packageLaw z hD0 hs (a ω) wL)).cIf
         (fun v j=>s.residue (s.qm25 hb σ π j) (z (a v.1))) Prod.snd
-        (fun v=>old' v.1)≤ Info σ π+2*(Real.log 36+2*Real.log (D*K.bound)):=by
+        (fun v=>old' v.1)≤ Info σ π+2*(𝒜 36+2*𝒜 (D*K.bound)):=by
     have hc:=(p.joint (fun ω=>K.packageLaw z hD0 hs (a ω) wL)).cIf_congr_fibers
       (fun v j=>s.residue (s.qm25 hb σ π j) (z (a v.1)))
       (fun v j=>residueCode (s.qm31 (s.qm25 hb σ π j)) (z (a v.1)))
@@ -8710,32 +8646,31 @@ theorem exists_batch_information {Ω:Type uOmega} {κ:Type uKappa} [Fintype Ω]
     rw [hc]
     exact K.qm190 p a (fun j=>s.qm31 (s.qm25 hb σ π j))
       g z hD hs hK wL
-  have hav:=Finset.expect_le_expect (s:=Finset.univ) (fun σ _ =>
-    Finset.expect_le_expect (s:=Finset.univ) (fun π _=>ht σ π))
-  simp only [Finset.expect_add_distrib,Fintype.expect_const] at hav
-  have hmul:=mul_le_mul_of_nonneg_left hav (Nat.cast_nonneg n)
+  have hav:=𝒧 (s:=𝒢) (fun σ _ => 𝒧 (s:=𝒢) (fun π _=>ht σ π))
+  simp only [𝓖,𝒳] at hav
+  have hmul:=mul_le_mul_of_nonneg_left hav (𝒥 n)
   have hnR:0<(n:ℝ):=by exact_mod_cast hn
   have hrate' : (wL:ℝ)*r≤𝔼 σ,𝔼 π,Info σ π:=by
-    have heK:(K.bound:ℝ)=R.bound+N:=by simp only [K,ForwardKernel.then,qm19,Nat.cast_add]
+    have heK:(K.bound:ℝ)=R.bound+N:=by simp only [K,ForwardKernel.then,qm19,𝒿]
     conv at hmul=>rhs; rw [heK]
     have hh:=hrate.trans (hlower.trans hmul)
     apply (mul_le_mul_iff_right₀ hnR).mp
     nlinarith only [hh]
-  obtain ⟨σ,_,hσ⟩:=Finset.exists_le_of_le_expect Finset.univ_nonempty hrate'
-  obtain ⟨π,_,hπ⟩:=Finset.exists_le_of_le_expect Finset.univ_nonempty hσ
+  obtain ⟨σ,_,hσ⟩:=𝕅 𝔪 hrate'
+  obtain ⟨π,_,hπ⟩:=𝕅 𝔪 hσ
   refine ⟨σ,π,?_⟩
   exact (le_div_iff₀ (show (0:ℝ)<wL by exact_mod_cast hL)).mpr (by simpa only [mul_comm] using hπ)
 lemma finite_entropy_telescope (n:ℕ) (a b:ℕ→ ℝ) (ε:ℝ)
     (hnext : ∀ j<n,a (j+1)≤b j+ε) (hb:0≤b n) :
-    (∑ j∈Finset.range (n+1),(a j-b j))≤ a 0+n*ε:=by
-  have h:(∑ j∈Finset.range (n+1),(a j-b j))≤ a 0+n*ε-b n:=by
+    (∑ j∈𝒵 (n+1),(a j-b j))≤ a 0+n*ε:=by
+  have h:(∑ j∈𝒵 (n+1),(a j-b j))≤ a 0+n*ε-b n:=by
     clear hb
     induction n with
     | zero=>simp
     | succ n ih =>
       have hn:=ih (fun j hj=>hnext j (by omega))
       have hh:=hnext n (by omega)
-      rw [Finset.sum_range_succ,Nat.cast_add,Nat.cast_one]
+      rw [ı,𝒿,𝓊]
       linarith only [hn,hh]
   linarith only [h,hb]
 theorem qm254 {Ω:Type uOmega} {ι:Type uIota} [Fintype Ω] [Fintype ι]
@@ -8743,9 +8678,9 @@ theorem qm254 {Ω:Type uOmega} {ι:Type uIota} [Fintype Ω] [Fintype ι]
     (hz : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
     (f:ι→ L) (hf : ∀ i,f i≠0) {wL K N:ℕ}
     (hL:0<wL) (hK:0<K) (hdiv:wL∣K) (hKN:K≤N) {ε:ℝ} (hε:0≤ε)
-    (herr : ∀ a<K,2*Real.binEntropy ((a:ℝ)/(N+1))+
-      ((a:ℝ)/(N+1))*((wL:ℝ)*Real.log (latticeBall D).card+
-        2*∑ i,Real.log (f i).norm.natAbs)≤ ε) :
+    (herr : ∀ a<K,2*𝒲 ((a:ℝ)/(N+1))+
+      ((a:ℝ)/(N+1))*((wL:ℝ)*𝒜 (latticeBall D).card+
+        2*∑ i,𝒜 (f i).norm.natAbs)≤ ε) :
     let P:=p.joint (fun _=>FinLaw.uniform (Fin (N+1)))
     P.cHf (fun v=>qm5 z K (t v.1+v.2.val))
       (fun v i=>residueCode (f i) (z (t v.1+v.2.val)))/ K ≤
@@ -8757,7 +8692,7 @@ theorem qm254 {Ω:Type uOmega} {ι:Type uIota} [Fintype Ω] [Fintype ι]
   let Q:=fun v i=>residueCode (f i) (z (u v))
   let H:=P.cHf (fun v=>qm5 z wL (u v)) Q
   obtain ⟨m,hm⟩:=hdiv
-  have hm' : K=m*wL:=by simpa [Nat.mul_comm] using hm
+  have hm' : K=m*wL:=by simpa [Ą] using hm
   have hmp:0< m:=by nlinarith only [hK,hm]
   have hLp:(0:ℝ)<wL:=by exact_mod_cast hL
   have hmR:(0:ℝ)< m:=by exact_mod_cast hmp
@@ -8772,14 +8707,14 @@ theorem qm254 {Ω:Type uOmega} {ι:Type uIota} [Fintype Ω] [Fintype ι]
       change P.cHf _ _≤ H+_+_ at hs
       have he:=herr (j.val*wL) hj
       linarith only [hs,he]
-    have hh' := Finset.sum_le_sum (s:=Finset.univ) (fun j _=>hh j)
-    simpa only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] using hh'
+    have hh' := 𝒡 (s:=𝒢) (fun j _=>hh j)
+    simpa only [𝒴,𝓃,𝓉,nsmul_eq_mul] using hh'
   have htotal:=hblock.trans hsum
   have hd:=div_le_div_of_nonneg_right htotal (show (0:ℝ)≤ m*wL by positivity)
   have he:(m:ℝ)*(H+ε)/((m:ℝ)*wL)=(H+ε)/wL:=by field_simp
   rw [he,add_div] at hd
   have hel:ε/(wL:ℝ)≤ε:=div_le_self hε (by exact_mod_cast hL)
-  rw [hm',Nat.cast_mul]
+  rw [hm',𝓿]
   change P.cHf (fun v=>qm5 z (m*wL) (u v)) Q/ ((m:ℝ)*wL)≤ H/wL+ε
   linarith only [hd,hel]
 lemma FinLaw.cIf_refinement {Ω:Type uOmega} {α:Type uAlpha} {β:Type uBeta} {γ:Type uGamma} [Fintype Ω]
@@ -8802,16 +8737,15 @@ theorem qm140 {Ω:Type uOmega} [Fintype Ω]
     (hL : ∀ j≤ n,0< wL j) (hdiv : ∀ j< n,wL j∣ wL (j+1))
     (hN : ∀ j≤ n,wL j≤ N) {ε:ℝ} (hε:0≤ ε)
     (herr : ∀ j< n,∀ a< wL (j+1),
-      2*Real.binEntropy ((a:ℝ)/(N+1))+ ((a:ℝ)/(N+1))*
-        ((wL j:ℝ)*Real.log (latticeBall D).card +
-          2*∑ f∈ F (j+1),Real.log f.norm.natAbs)≤ ε) :
+      2*𝒲 ((a:ℝ)/(N+1))+ ((a:ℝ)/(N+1))*
+        ((wL j:ℝ)*𝒜 (latticeBall D).card +
+          2*∑ f∈ F (j+1),𝒜 f.norm.natAbs)≤ ε) :
     let P:=p.joint (fun _=>FinLaw.uniform (Fin (N+1)))
     let u:=fun v:Ω× Fin (N+1)=>t v.1+v.2.val
-    (∑ j∈ Finset.range (n+1),
+    (∑ j∈ 𝒵 (n+1),
       P.cIf (fun v (f:F (j+1))=>residueCode f.val (z (u v)))
         (fun v=>qm5 z (wL j) (u v))
-        (fun v (f:F j)=>residueCode f.val (z (u v)))/ wL j) ≤
-      Real.log (latticeBall D).card+ n*ε:=by
+        (fun v (f:F j)=>residueCode f.val (z (u v)))/ wL j) ≤ 𝒜 (latticeBall D).card+ n*ε:=by
   dsimp only
   let P:=p.joint (fun _=>FinLaw.uniform (Fin (N+1)))
   let u:=fun v:Ω× Fin (N+1)=>t v.1+v.2.val
@@ -8825,8 +8759,8 @@ theorem qm140 {Ω:Type uOmega} [Fintype Ω]
       (hdiv j hj) (hN (j+1) (by omega)) hε
     intro k hk
     convert herr j hj k hk using 1
-    rw [Finset.sum_coe_sort (F (j+1)) (fun f:L=>Real.log f.norm.natAbs)]
-  have hb:0≤ b n:=div_nonneg (P.cHf_nonneg _ _) (Nat.cast_nonneg _)
+    rw [𝓧 (F (j+1)) (fun f:L=>𝒜 f.norm.natAbs)]
+  have hb:0≤ b n:=div_nonneg (P.cHf_nonneg _ _) (𝒥 _)
   have hi (j:ℕ):P.cIf (Q (j+1)) (fun v=>qm5 z (wL j) (u v)) (Q j) /
       wL j= a j-b j:=by
     rw [P.cIf_refinement,sub_div]
@@ -8834,12 +8768,12 @@ theorem qm140 {Ω:Type uOmega} [Fintype Ω]
     funext f
     exact congrFun hv ⟨f.val,hF j f.property⟩
   have ht:=finite_entropy_telescope n a b ε hnext hb
-  have ha:a 0≤ Real.log (latticeBall D).card:=by
+  have ha:a 0≤ 𝒜 (latticeBall D).card:=by
     apply (div_le_iff₀ (show (0:ℝ)< wL 0 by exact_mod_cast hL 0 (by omega))).mpr
     have hh:=(P.cHf_le_Hf (fun v=>qm5 z (wL 0) (u v)) (Q 0)).trans
       (boundedWord_entropy_le P u z hz (wL 0))
     simpa only [mul_comm] using hh
-  change (∑ j∈ Finset.range (n+1),P.cIf (Q (j+1))
+  change (∑ j∈ 𝒵 (n+1),P.cIf (Q (j+1))
     (fun v=>qm5 z (wL j) (u v)) (Q j)/ wL j)≤ _
   simp only [hi]
   linarith only [ht,ha]
@@ -8856,21 +8790,20 @@ lemma TimeLaw.advance_info {α:Type uAlpha} {β:Type uBeta} {γ:Type uGamma} (P:
   rfl
 lemma qm94 (z:ℕ→ L) (ns:List ℕ) (N:ℕ) :
     qm7 z ns N=(qm7 z ns 0).then (qm19 N):=by
-  simpa only [List.append_nil,qm7,List.foldr_nil] using qm93 z ns [] N
+  simpa only [𝕐,qm7,List.foldr_nil] using qm93 z ns [] N
 theorem qm172 (z:ℕ→ L) {D:ℝ}
     (hz : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D) (ns:List ℕ) (N n:ℕ)
     (F:ℕ→ Finset L) (hF : ∀ j,F j⊆F (j+1))
     (hf : ∀ j,∀ f∈F j,f≠0) (wL:ℕ→ ℕ)
     (hL : ∀ j≤n,0<wL j) (hdiv : ∀ j<n,wL j∣wL (j+1)) (hN : ∀ j≤n,wL j≤N)
     {ε:ℝ} (hε:0≤ε)
-    (herr : ∀ j<n,∀ a<wL (j+1),2*Real.binEntropy ((a:ℝ)/(N+1))+
-      ((a:ℝ)/(N+1))*((wL j:ℝ)*Real.log (latticeBall D).card+
-        2*∑ f∈F (j+1),Real.log f.norm.natAbs)≤ε) :
+    (herr : ∀ j<n,∀ a<wL (j+1),2*𝒲 ((a:ℝ)/(N+1))+
+      ((a:ℝ)/(N+1))*((wL j:ℝ)*𝒜 (latticeBall D).card+
+        2*∑ f∈F (j+1),𝒜 f.norm.natAbs)≤ε) :
     let P:=(TimeLaw.at 0).advance (qm7 z ns N)
-    (∑ j∈Finset.range (n+1),P.info
+    (∑ j∈𝒵 (n+1),P.info
       (fun a (f:F (j+1))=>residueCode f.val (z a)) (qm5 z (wL j))
-      (fun a (f:F j)=>residueCode f.val (z a))/ wL j)≤
-        Real.log (latticeBall D).card+n*ε:=by
+      (fun a (f:F j)=>residueCode f.val (z a))/ wL j)≤ 𝒜 (latticeBall D).card+n*ε:=by
   let Q:=(TimeLaw.at 0).advance (qm7 z ns 0)
   have h:=qm140 Q.law (fun t=>t.val) z hz F hF hf wL n N
     hL hdiv hN hε herr
@@ -8879,7 +8812,7 @@ theorem qm172 (z:ℕ→ L) {D:ℝ}
   simp only [TimeLaw.advance_info]
   exact h
 theorem qm249 (s:SplitSieve) (hne:s.primes.Nonempty)
-    (z:ℕ→ L) (hz:Function.Injective z) (ha : ∀ t,z t∈s.avoiding)
+    (z:ℕ→ L) (hz:𝒤 z) (ha : ∀ t,z t∈s.avoiding)
     (pre rest:List ℕ) {N b wL n:ℕ} {D T τ A η δ E r:ℝ}
     (hD:1≤D) (hT:5≤T) (hML:1≤ s.meanLog)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
@@ -8892,9 +8825,9 @@ theorem qm249 (s:SplitSieve) (hne:s.primes.Nonempty)
     (hb:b≤ s.primes.card) (hn:0<n) (hL:0<wL) (hτ:0≤τ) (hA:0≤A)
     (hu : ∀ i,0≤u i) (hshort : ∀ i,(D*wL)^2<(s.signedPrime i:ℝ)) (hLN:wL≤N)
     (herr : ∀ i,(wL:ℝ)/(N+1)≤(τ/(s.signedPrime i:ℝ))/2)
-    (hnum : ∀ i,Real.log (4*u i+(s.signedPrime i:ℝ)*Real.exp
-      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime i:ℝ))/2)/4)))≤Real.log (s.signedPrime i)-A)
-    (hrate:(n:ℝ)*((wL:ℝ)*r+2*(Real.log 36+2*Real.log (D*(rest.sum+N))))≤
+    (hnum : ∀ i,𝒜 (4*u i+(s.signedPrime i:ℝ)*𝒝
+      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime i:ℝ))/2)/4)))≤𝒜 (s.signedPrime i)-A)
+    (hrate:(n:ℝ)*((wL:ℝ)*r+2*(𝒜 36+2*𝒜 (D*(rest.sum+N))))≤
       (b:ℝ)*(A*(1-2*η)-δ*s.meanLog)-E) :
     ∃ σ:Fin s.primes.card→ Bool,∃ π:Equiv.Perm (Fin s.primes.card),
       r≤((TimeLaw.at 0).advance (qm7 z (pre++rest) N)).info
@@ -8904,24 +8837,24 @@ theorem qm249 (s:SplitSieve) (hne:s.primes.Nonempty)
   let R:=qm7 z rest 0
   have hH:(1-δ)*(b:ℝ)*s.meanLog≤ s.qm1 P.law (fun t=>z t.val) b:=by
     rw [SplitSieve.qm121]
-    simpa only [Nat.zero_add] using band.sound hne z hz hD hT hs hpT hML 0
+    simpa only [ă] using band.sound hne z hz hD hT hs hpT hML 0
   have hc:=coverage.sound hne z hz hD hT hs hpT hML
   have hBad:(𝔼 i:s.SignedIndex,P.law.prob (fun ω=>u i≤
       (((R.then (qm19 N)).qm8 s z ω.val i).lowResidues τ).card))≤η:=by
     let:=s.qm14 hne
-    have hh:=Finset.sum_le_sum (s:=Finset.univ) (fun ω _ =>
+    have hh:=𝒡 (s:=𝒢) (fun ω _ =>
       mul_le_mul_of_nonneg_left (hc ω.val) (P.law.nonneg ω))
-    simp only [← Finset.sum_mul,P.law.sum_one,one_mul] at hh
+    simp only [← 𝒹,P.law.sum_one,one_mul] at hh
     rw [← qm94]
     unfold FinLaw.prob at hh ⊢
     rw [Finset.expect_eq_sum_div_card]
-    simp only [FinLaw.uniform,Finset.mul_sum,mul_ite,mul_zero] at hh
-    rw [Finset.sum_comm] at hh
+    simp only [FinLaw.uniform,𝒰,mul_ite,mul_zero] at hh
+    rw [𝒱] at hh
     convert hh using 1
-    all_goals first | rfl | simp only [Finset.card_univ,div_eq_mul_inv,Finset.sum_mul,ite_mul,zero_mul]
+    all_goals first | rfl | simp only [𝓃,div_eq_mul_inv,𝒹,ite_mul,zero_mul]
   obtain ⟨σ,π,hh⟩:=exists_batch_information s hne P.law (fun t=>t.val) f R z hz ha
     hb hn hL hD hτ hA hs u hu hshort hLN herr hH hOld hBad hnum
-    (by simpa only [R,commonSchedule_bound,Nat.add_zero] using hrate)
+    (by simpa only [R,commonSchedule_bound,𝔒] using hrate)
   refine ⟨σ,π,?_⟩
   have heR:qm7 z rest N=R.then (qm19 N):=qm94 z rest N
   rw [qm93,TimeLaw.advance_then,TimeLaw.advance_info,heR]
@@ -8955,67 +8888,65 @@ noncomputable def dyadicSieve (j:ℕ):SplitSieve :=
   splitSieveOf (PrimeLogMass.dyadicBatch j) (fun p hp=>by
     have h:=(PrimeLogMass.qm44 j p).mp hp
     exact ⟨h.2.2.1,h.2.2.2⟩)
-lemma qm75 (f:L):0≤Real.log f.norm.natAbs:=by
+lemma qm75 (f:L):0≤𝒜 f.norm.natAbs:=by
   by_cases h:f.norm.natAbs=0
-  · simp only [h,Nat.cast_zero,Real.log_zero,le_refl]
-  · exact Real.log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr h)
+  · simp only [h,𝓦,Real.log_zero,le_refl]
+  · exact 𝒾 (by exact_mod_cast 𝔦.mpr h)
 noncomputable def qm11 (F:Finset L):ℝ :=
-  ∑ f∈F,Real.log f.norm.natAbs
-lemma qm146 {F G:Finset L} (h:F⊆G):qm11 F≤qm11 G :=
-  Finset.sum_le_sum_of_subset_of_nonneg h (fun f _ _=>qm75 f)
-lemma residueWeight_nonneg (F:Finset L):0≤qm11 F :=
-  Finset.sum_nonneg (fun f _=>qm75 f)
+  ∑ f∈F,𝒜 f.norm.natAbs
+lemma qm146 {F G:Finset L} (h:F⊆G):qm11 F≤qm11 G := 𝓄 h (fun f _ _=>qm75 f)
+lemma residueWeight_nonneg (F:Finset L):0≤qm11 F := 𝓋 (fun f _=>qm75 f)
 theorem residue_vector_entropy {Ω:Type uOmega} {ι:Type uIota} [Fintype Ω] [Fintype ι]
     (p:FinLaw Ω) (z:Ω→ L) (f:ι→ L) (hf : ∀ i,f i≠0) :
-    p.Hf (fun ω i=>residueCode (f i) (z ω))≤∑ i,Real.log (f i).norm.natAbs:=by
+    p.Hf (fun ω i=>residueCode (f i) (z ω))≤∑ i,𝒜 (f i).norm.natAbs:=by
   let (i:ι):Finite (L ⧸ multiples (f i)):=qm67 (hf i)
-  let (i:ι):Fintype (L ⧸ multiples (f i)):=Fintype.ofFinite _
+  let (i:ι):Fintype (L ⧸ multiples (f i)):=𝔀 _
   rw [p.qm4 _ (fun ω i=>qm0 (f i) (z ω))
     (fun ω ν=>qm106 f (z ω) (z ν))]
   have hh:=p.qm65 (fun ω i=>qm0 (f i) (z ω))
-  rw [Fintype.card_pi,Nat.cast_prod,Real.log_prod] at hh
+  rw [𝖀,𝖞,𝔝] at hh
   · convert hh using 1
-    apply Finset.sum_congr rfl
+    apply 𝒠 rfl
     intro i _
-    rw [← Nat.card_eq_fintype_card,qm98 (hf i)]
+    rw [← 𝓺,qm98 (hf i)]
   · intro i _
-    exact_mod_cast Fintype.card_ne_zero
+    exact_mod_cast 𝔅
 lemma residue_finset_entropy {Ω:Type uOmega} [Fintype Ω] (p:FinLaw Ω)
     (z:Ω→ L) (F:Finset L) (hf : ∀ f∈F,f≠0) :
     p.Hf (fun ω (f:F)=>residueCode f.val (z ω))≤qm11 F:=by
   have h:=residue_vector_entropy p z (fun f:F=>f.val) (fun f=>hf f.val f.property)
-  exact h.trans_eq (Finset.sum_subtype F (fun _=>Iff.rfl)
-    (fun f:L=>Real.log f.norm.natAbs)).symm
+  exact h.trans_eq (𝔏 F (fun _=>Iff.rfl)
+    (fun f:L=>𝒜 f.norm.natAbs)).symm
 noncomputable def SplitSieve.qm23 (s:SplitSieve):Finset L :=
-  Finset.univ.image (fun i:s.primes× Bool=>qm12 (s.factor i.1.val) i.2)
+  𝒢.image (fun i:s.primes× Bool=>qm12 (s.factor i.1.val) i.2)
 lemma SplitSieve.signed_mem_available (s:SplitSieve) (i:s.SignedIndex) :
     s.qm31 i∈s.qm23:=by
-  exact Finset.mem_image.mpr ⟨(s.enumeration i.2,i.1 i.2),Finset.mem_univ _,rfl⟩
+  exact 𝓂.mpr ⟨(s.enumeration i.2,i.1 i.2),𝒪 _,rfl⟩
 lemma SplitSieve.available_ne_zero (s:SplitSieve) {f:L} (hf:f∈s.qm23) :
     f≠0:=by
-  obtain ⟨⟨p,b⟩,_,rfl⟩:=Finset.mem_image.mp hf
+  obtain ⟨⟨p,b⟩,_,rfl⟩:=𝓂.mp hf
   intro h
   have hn:=(qm45 (s.factor p.val) b).trans (s.factor_norm p.val p.property)
   rw [h] at hn
   have hp:=(s.prime_mem p.val p.property).ne_zero
   apply hp
-  simpa only [Zsqrtd.norm_zero,Nat.cast_eq_zero] using hn.symm
+  simpa only [Zsqrtd.norm_zero,𝖑] using hn.symm
 lemma SplitSieve.available_weight (s:SplitSieve) :
-    qm11 s.qm23≤2*∑ p∈s.primes,Real.log (p:ℝ):=by
-  have hh:=Finset.sum_image_le_of_nonneg (s:=(Finset.univ:Finset (s.primes× Bool)))
+    qm11 s.qm23≤2*∑ p∈s.primes,𝒜 (p:ℝ):=by
+  have hh:=ĳ (s:=(𝒢:Finset (s.primes× Bool)))
     (g:=fun i:s.primes× Bool=>qm12 (s.factor i.1.val) i.2)
-    (f:=fun f:L=>Real.log f.norm.natAbs) (fun f _=>qm75 f)
+    (f:=fun f:L=>𝒜 f.norm.natAbs) (fun f _=>qm75 f)
   change qm11 s.qm23≤_ at hh
   apply hh.trans_eq
-  simp only [Fintype.sum_prod_type,qm45]
-  simp only [s.factor_norm _ (Subtype.property _),Int.natAbs_natCast]
-  simp only [Fintype.sum_bool,Finset.sum_add_distrib]
-  rw [← Finset.sum_subtype s.primes (fun _=>Iff.rfl) (fun p:ℕ=>Real.log (p:ℝ))]
+  simp only [𝒨,qm45]
+  simp only [s.factor_norm _ (Subtype.property _),𝖆]
+  simp only [𝓗,𝒸]
+  rw [← 𝔏 s.primes (fun _=>Iff.rfl) (fun p:ℕ=>𝒜 (p:ℝ))]
   ring
 lemma FinLaw.cIf_finset_union {Ω:Type uOmega} {ι:Type uIota} {β:Type uBeta} [Fintype Ω] [Fintype ι]
     (p:FinLaw Ω) (z:Ω→ L) (Y:Ω→ β)
     (F:Finset L) (f:ι→ L) :
-    p.cIf (fun ω (g : ↥(F∪Finset.univ.image f))=>residueCode g.val (z ω)) Y
+    p.cIf (fun ω (g : ↥(F∪𝒢.image f))=>residueCode g.val (z ω)) Y
       (fun ω (g:F)=>residueCode g.val (z ω))=
     p.cIf (fun ω i=>residueCode (f i) (z ω)) Y
       (fun ω (g:F)=>residueCode g.val (z ω)):=by
@@ -9029,12 +8960,12 @@ lemma FinLaw.cIf_finset_union {Ω:Type uOmega} {ι:Type uIota} {β:Type uBeta} [
     constructor
     · rintro ⟨hO,hU⟩
       refine ⟨hO,funext fun i => ?_⟩
-      exact congrFun hU ⟨f i,Finset.mem_union_right F (Finset.mem_image.mpr ⟨i,Finset.mem_univ _,rfl⟩)⟩
+      exact congrFun hU ⟨f i,𝕝 F (𝓂.mpr ⟨i,𝒪 _,rfl⟩)⟩
     · rintro ⟨hO,hU⟩
       refine ⟨hO,funext fun g => ?_⟩
-      rcases Finset.mem_union.mp g.property with hg|hg
+      rcases ł.mp g.property with hg|hg
       · exact congrFun hO ⟨g.val,hg⟩
-      · obtain ⟨i,_,hi⟩:=Finset.mem_image.mp hg
+      · obtain ⟨i,_,hi⟩:=𝓂.mp hg
         simpa only [hi] using congrFun hU i
 end GaussianMoat
 end OAI
@@ -9075,13 +9006,13 @@ structure BatchCertificate (D:ℝ) (ns:List ℕ) (N:ℕ) (s:SplitSieve)
   short : ∀ i,(D*wL)^2<(s.signedPrime i:ℝ)
   smooth_length:wL≤N
   smooth_error : ∀ i,(wL:ℝ)/(N+1)≤(τ/(s.signedPrime i:ℝ))/2
-  list : ∀ i,Real.log (4*u i+(s.signedPrime i:ℝ)*Real.exp
-      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime i:ℝ))/2)/4)))≤Real.log (s.signedPrime i)-A
-  rate:(n:ℝ)*((wL:ℝ)*r+2*(Real.log 36+2*Real.log (D*(rest.sum+N))))≤
+  list : ∀ i,𝒜 (4*u i+(s.signedPrime i:ℝ)*𝒝
+      (-(n:ℝ)*(((wL:ℝ)*(τ/(s.signedPrime i:ℝ))/2)/4)))≤𝒜 (s.signedPrime i)-A
+  rate:(n:ℝ)*((wL:ℝ)*r+2*(𝒜 36+2*𝒜 (D*(rest.sum+N))))≤
       (b:ℝ)*(A*(1-2*η)-δ*s.meanLog)-E
 theorem BatchCertificate.sound {D E r:ℝ} {ns:List ℕ} {N wL:ℕ} {s:SplitSieve}
     (q:BatchCertificate D ns N s wL E r) (hD:1≤D)
-    (z:ℕ→ L) (hz:Function.Injective z) (ha : ∀ t,z t∈s.avoiding)
+    (z:ℕ→ L) (hz:𝒤 z) (ha : ∀ t,z t∈s.avoiding)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D)
     (F:Finset L) (hf : ∀ f∈F,f≠0) (hF:qm11 F≤E) :
     ∃ G:Finset L,F⊆G∧ G⊆F∪s.qm23 ∧
@@ -9096,12 +9027,12 @@ theorem BatchCertificate.sound {D E r:ℝ} {ns:List ℕ} {N wL:ℕ} {s:SplitSiev
     q.cap q.repetitions q.length q.floor q.gain q.exceptions q.short q.smooth_length
     q.smooth_error q.list q.rate
   let f:=fun j=>s.qm31 (s.qm25 q.cap σ π j)
-  let G:=F∪Finset.univ.image f
-  refine ⟨G,Finset.subset_union_left,?_,?_⟩
-  · apply Finset.union_subset Finset.subset_union_left
+  let G:=F∪𝒢.image f
+  refine ⟨G,𝕗,?_,?_⟩
+  · apply Į 𝕗
     intro g hg
-    obtain ⟨j,_,rfl⟩:=Finset.mem_image.mp hg
-    exact Finset.mem_union_right F (s.signed_mem_available _)
+    obtain ⟨j,_,rfl⟩:=𝓂.mp hg
+    exact 𝕝 F (s.signed_mem_available _)
   · rw [q.schedule]
     unfold TimeLaw.info
     rw [FinLaw.cIf_finset_union]
@@ -9127,30 +9058,30 @@ theorem greedy_finite_selection (A:ℕ→ Finset L)
   · intro j hj
     exact (step j (F j)).choose_spec.2 hj
 noncomputable def qm30 (s:ℕ→ SplitSieve) (j:ℕ):Finset L :=
-  (Finset.range j).biUnion (fun i=>(s i).qm23)
+  (𝒵 j).biUnion (fun i=>(s i).qm23)
 lemma qm179 (s:ℕ→ SplitSieve) {i j:ℕ} (h:i≤j) :
     qm30 s i⊆qm30 s j :=
 by
   intro f hf
-  obtain ⟨k,hk,hf⟩:=Finset.mem_biUnion.mp hf
-  exact Finset.mem_biUnion.mpr ⟨k,(Finset.range_mono h) hk,hf⟩
+  obtain ⟨k,hk,hf⟩:=𝓀.mp hf
+  exact 𝓀.mpr ⟨k,(ĺ h) hk,hf⟩
 lemma precedingFactors_succ (s:ℕ→ SplitSieve) (j:ℕ) :
     qm30 s (j+1)=qm30 s j∪(s j).qm23:=by
-  simp only [qm30,Finset.range_add_one,Finset.biUnion_insert,Finset.union_comm]
+  simp only [qm30,Ļ,𝕣,į]
 lemma qm123 (s:ℕ→ SplitSieve) {j:ℕ} {f:L}
     (h:f∈qm30 s j):f≠0:=by
-  obtain ⟨i,_,hi⟩:=Finset.mem_biUnion.mp h
+  obtain ⟨i,_,hi⟩:=𝓀.mp h
   exact (s i).available_ne_zero hi
 theorem certificate_no_walk {D ε:ℝ} (hD:1≤D) (ns:List ℕ) (N n:ℕ)
     (s:ℕ→ SplitSieve) (wL:ℕ→ ℕ) (r:ℕ→ ℝ)
     (cert : ∀ j≤n,BatchCertificate D ns N (s j) (wL j)
       (qm11 (qm30 s j)) (r j))
     (hdiv : ∀ j<n,wL j∣wL (j+1)) (hε:0≤ε)
-    (herr : ∀ j<n,∀ a<wL (j+1),2*Real.binEntropy ((a:ℝ)/(N+1))+
-      ((a:ℝ)/(N+1))*((wL j:ℝ)*Real.log (latticeBall D).card+
+    (herr : ∀ j<n,∀ a<wL (j+1),2*𝒲 ((a:ℝ)/(N+1))+
+      ((a:ℝ)/(N+1))*((wL j:ℝ)*𝒜 (latticeBall D).card+
         2*qm11 (qm30 s (n+1)))≤ε)
-    (hexcess:Real.log (latticeBall D).card+n*ε<∑ j∈Finset.range (n+1),r j)
-    (z:ℕ→ L) (hz:Function.Injective z)
+    (hexcess:𝒜 (latticeBall D).card+n*ε<∑ j∈𝒵 (n+1),r j)
+    (z:ℕ→ L) (hz:𝒤 z)
     (ha : ∀ j≤n,∀ t,z t∈(s j).avoiding)
     (hs : ∀ t,dist (z t:ℂ) (z (t+1):ℂ)≤D):False:=by
   let P:=(TimeLaw.at 0).advance (qm7 z ns N)
@@ -9158,14 +9089,14 @@ theorem certificate_no_walk {D ε:ℝ} (hD:1≤D) (ns:List ℕ) (N n:ℕ)
     (fun a (f:G)=>residueCode f.val (z a)) (qm5 z (wL j))
     (fun a (f:F)=>residueCode f.val (z a))/ wL j
   obtain ⟨F,hFA,hFF,hR⟩:=greedy_finite_selection (qm30 s)
-    (fun j=>qm179 s (Nat.le_succ j)) n
+    (fun j=>qm179 s (Ć j)) n
     (fun j F G=>r j≤rate j F G) (by
       intro j hj F hF
       obtain ⟨G,hFG,hG,hI⟩:=(cert j hj).sound hD z hz (ha j hj) hs F
         (fun f hf=>qm123 s (hF hf)) (qm146 hF)
       refine ⟨G,hFG,?_,hI⟩
       rw [precedingFactors_succ]
-      exact hG.trans (Finset.union_subset_union_left hF))
+      exact hG.trans (ĭ hF))
   have ht:=qm172 z hs ns N n F hFF
     (fun j f hf=>qm123 s (hFA j hf)) wL
     (fun j hj=>(cert j hj).length) hdiv (fun j hj=>(cert j hj).smooth_length) hε (by
@@ -9175,7 +9106,7 @@ theorem certificate_no_walk {D ε:ℝ} (hD:1≤D) (ns:List ℕ) (N n:ℕ)
       have hx:0≤(a:ℝ)/(N+1):=by positivity
       change _+_* (_+2*qm11 (F (j+1)))≤ε
       nlinarith only [hw,hh,hx])
-  have hh:=Finset.sum_le_sum (s:=Finset.range (n+1)) (fun j hj=>hR j (by simpa only [Finset.mem_range,Nat.lt_succ_iff] using hj))
+  have hh:=𝒡 (s:=𝒵 (n+1)) (fun j hj=>hR j (by simpa only [𝒬,𝕔] using hj))
   exact (not_lt_of_ge (hh.trans ht)) hexcess
 open scoped BigOperators Classical
 open Filter
@@ -9183,54 +9114,53 @@ theorem thin_bins (J:Finset ℕ) {K:ℕ} (hK:0<K) :
     ∃ a<K,((J.card:ℝ)/K)≤(J.filter (fun j=>j%K=a)).card ∧
       ∀ i∈J.filter (fun j=>j%K=a),∀ j∈J.filter (fun j=>j%K=a),
         i<j→ i+K≤j:=by
-  have hh:(Finset.range K).card • ((J.card:ℝ)/K)≤(J.card:ℝ):=by
-    rw [Finset.card_range,nsmul_eq_mul,mul_div_cancel₀ _ (by exact_mod_cast hK.ne')]
+  have hh:(𝒵 K).card • ((J.card:ℝ)/K)≤(J.card:ℝ):=by
+    rw [𝓬,nsmul_eq_mul,mul_div_cancel₀ _ (by exact_mod_cast hK.ne')]
   obtain ⟨a,ha,hc⟩:=Finset.exists_le_card_fiber_of_nsmul_le_card_of_maps_to
-    (s:=J) (t:=Finset.range K) (f:=fun j=>j%K)
-    (fun j _=>Finset.mem_range.mpr (Nat.mod_lt _ hK))
-    (Finset.nonempty_range_iff.mpr hK.ne') hh
-  refine ⟨a,Finset.mem_range.mp ha,hc,?_⟩
+    (s:=J) (t:=𝒵 K) (f:=fun j=>j%K)
+    (fun j _=>𝒬.mpr (𝔗 _ hK))
+    (Ł.mpr hK.ne') hh
+  refine ⟨a,𝒬.mp ha,hc,?_⟩
   intro i hi j hj hij
-  have hi' := (Finset.mem_filter.mp hi).2
-  have hj' := (Finset.mem_filter.mp hj).2
+  have hi' := (𝒣.mp hi).2
+  have hj' := (𝒣.mp hj).2
   have hd:i%K=j%K:=hi'.trans hj'.symm
-  have hei:=Nat.mod_add_div i K
-  have hej:=Nat.mod_add_div j K
+  have hei:=𝕓 i K
+  have hej:=𝕓 j K
   have hq:i/K<j/K:=by nlinarith only [hei,hej,hd,hij]
   nlinarith only [hei,hej,hd,hq]
 lemma qm83 (j:ℕ) :
-    qm11 (dyadicSieve j).qm23≤4*Real.log 4*(2:ℝ)^j:=by
-  have hp:(∑ p∈PrimeLogMass.dyadicBatch j,Real.log (p:ℝ))≤Real.log 4*(2:ℝ)^(j+1) :=
+    qm11 (dyadicSieve j).qm23≤4*𝒜 4*(2:ℝ)^j:=by
+  have hp:(∑ p∈PrimeLogMass.dyadicBatch j,𝒜 (p:ℝ))≤𝒜 4*(2:ℝ)^(j+1) :=
     PrimeLogMass.qm134 _ (by positivity) (by
       intro p hp
       have h:=(PrimeLogMass.qm44 j p).mp hp
       exact ⟨h.2.2.1,by exact_mod_cast h.2.1.le⟩)
   have hh:=(dyadicSieve j).available_weight
-  change qm11 (dyadicSieve j).qm23≤2*∑ p∈PrimeLogMass.dyadicBatch j,Real.log (p:ℝ) at hh
+  change qm11 (dyadicSieve j).qm23≤2*∑ p∈PrimeLogMass.dyadicBatch j,𝒜 (p:ℝ) at hh
   rw [pow_succ] at hp
   nlinarith only [hh,hp]
 end
 open scoped BigOperators Classical
 theorem schedule_log_bound (ns:List ℕ) (N:ℕ) {H:ℝ} (hH:0≤H)
-    (hns : ∀ n∈ns,(n:ℝ)≤Real.exp H) :
-    Real.log ((ns.sum+N:ℕ)+1)≤Real.log ((ns.length:ℝ)+1)+H+Real.log ((N:ℝ)+1):=by
-  have hs:(ns.sum:ℝ)≤(ns.length:ℝ)*Real.exp H:=by
+    (hns : ∀ n∈ns,(n:ℝ)≤𝒝 H) :
+    𝒜 ((ns.sum+N:ℕ)+1)≤𝒜 ((ns.length:ℝ)+1)+H+𝒜 ((N:ℝ)+1):=by
+  have hs:(ns.sum:ℝ)≤(ns.length:ℝ)*𝒝 H:=by
     induction ns with
     | nil=>simp
     | cons n ns ih =>
-      have hn:=hns n (List.mem_cons_self ..)
-      have hi:=ih (fun m hm=>hns m (List.mem_cons_of_mem n hm))
-      simp only [List.sum_cons,List.length_cons,Nat.cast_add,Nat.cast_one]
+      have hn:=hns n (𝕿 ..)
+      have hi:=ih (fun m hm=>hns m (𝕭 n hm))
+      simp only [𝕜,𝕈,𝒿,𝓊]
       nlinarith only [hn,hi]
-  have he:1≤Real.exp H:=Real.one_le_exp_iff.mpr hH
-  have hc:0≤(ns.length:ℝ)*Real.exp H:=mul_nonneg (Nat.cast_nonneg _) (Real.exp_nonneg _)
-  have hN:1≤(N:ℝ)+1:=by linarith only [(Nat.cast_nonneg N:(0:ℝ)≤N)]
-  have hle:((ns.sum+N:ℕ)+1:ℝ)≤((ns.length:ℝ)+1)*Real.exp H*((N:ℝ)+1):=by
-    simp only [Nat.cast_add]
-    nlinarith only [hs,he,hc,hN,(Nat.cast_nonneg N:(0:ℝ)≤N)]
-  have hh:=Real.log_le_log (show (0:ℝ)<((ns.sum+N:ℕ)+1) by positivity) hle
-  rw [Real.log_mul (by positivity) (by positivity),Real.log_mul (by positivity) (Real.exp_ne_zero _),
-    Real.log_exp] at hh
+  have he:1≤𝒝 H:=𝓔.mpr hH
+  have hc:0≤(ns.length:ℝ)*𝒝 H:=mul_nonneg (𝒥 _) (𝒩 _)
+  have hN:1≤(N:ℝ)+1:=by linarith only [(𝒥 N:(0:ℝ)≤N)]
+  have hle:((ns.sum+N:ℕ)+1:ℝ)≤((ns.length:ℝ)+1)*𝒝 H*((N:ℝ)+1):=by
+    simp only [𝒿]
+    nlinarith only [hs,he,hc,hN,(𝒥 N:(0:ℝ)≤N)]
+  have hh:=𝒭 (show (0:ℝ)<((ns.sum+N:ℕ)+1) by positivity) hle
+  rw [𝒻 (by positivity) (by positivity),𝒻 (by positivity) (𝔇 _), 𝓍] at hh
   exact hh
 end GaussianMoat
 end OAI
@@ -9254,16 +9184,16 @@ structure SieveCertificate (D:ℝ) where
     (qm11 (qm30 (fun i=>dyadicSieve (batches i)) j)) (rates j)
   divides : ∀ j<last,lengths j∣lengths (j+1)
   nonneg:0≤error
-  smooth : ∀ j<last,∀ a<lengths (j+1),2*Real.binEntropy ((a:ℝ)/(smoothing+1))+
-    ((a:ℝ)/(smoothing+1))*((lengths j:ℝ)*Real.log (latticeBall D).card+
+  smooth : ∀ j<last,∀ a<lengths (j+1),2*𝒲 ((a:ℝ)/(smoothing+1))+
+    ((a:ℝ)/(smoothing+1))*((lengths j:ℝ)*𝒜 (latticeBall D).card+
       2*qm11 (qm30 (fun i=>dyadicSieve (batches i)) (last+1)))≤error
-  excess:Real.log (latticeBall D).card+last*error<∑ j∈Finset.range (last+1),rates j
+  excess:𝒜 (latticeBall D).card+last*error<∑ j∈𝒵 (last+1),rates j
 noncomputable def SieveCertificate.primes {D:ℝ} (q:SieveCertificate D):Finset ℕ :=
-  (Finset.range (q.last+1)).biUnion (fun j=>PrimeLogMass.dyadicBatch (q.batches j))
+  (𝒵 (q.last+1)).biUnion (fun j=>PrimeLogMass.dyadicBatch (q.batches j))
 lemma SieveCertificate.primes_spec {D:ℝ} (q:SieveCertificate D) :
     ∀ p∈q.primes,p.Prime∧ p% 8=1:=by
   intro p hp
-  obtain ⟨j,_,hj⟩:=Finset.mem_biUnion.mp hp
+  obtain ⟨j,_,hj⟩:=𝓀.mp hp
   exact (PrimeLogMass.qm44 _ _ |>.mp hj).2.2
 noncomputable def SieveCertificate.sieve {D:ℝ} (q:SieveCertificate D):SplitSieve :=
   splitSieveOf q.primes q.primes_spec
@@ -9271,9 +9201,9 @@ lemma SieveCertificate.avoiding_batch {D:ℝ} (q:SieveCertificate D)
     {z:L} (hz:z∈q.sieve.avoiding) {j:ℕ} (hj:j≤q.last) :
     z∈(dyadicSieve (q.batches j)).avoiding:=by
   intro p hp
-  exact hz p (Finset.mem_biUnion.mpr ⟨j,Finset.mem_range.mpr (by omega),hp⟩)
+  exact hz p (𝓀.mpr ⟨j,𝒬.mpr (by omega),hp⟩)
 theorem SieveCertificate.sound {D:ℝ} (q:SieveCertificate D) (hD:1≤D) :
-    ∀ z:ℕ→ L,(∀ t,z t∈q.sieve.avoiding)→ Function.Injective z →
+    ∀ z:ℕ→ L,(∀ t,z t∈q.sieve.avoiding)→ 𝒤 z →
       (∀ t,dist (z (t+1):ℂ) (z t:ℂ)≤D)→ False:=by
   intro z ha hz hs
   exact certificate_no_walk hD q.schedule q.smoothing q.last
@@ -9288,19 +9218,19 @@ theorem qm221
 theorem entropyBand_from_suffix (s:SplitSieve) (pre post:List ℕ) (N l:ℕ)
     {D g U δ:ℝ} (hD:1≤D) (hg:0<g) (hg1:g≤1/200) (hU:0<U)
     (hL:1≤ s.meanLog)
-    (hlog:2*(1+Real.log 18)≤g*bandScale g U l)
+    (hlog:2*(1+𝒜 18)≤g*bandScale g U l)
     (hlarge:640*s.meanLog≤g^5*bandScale g U l)
-    (hsize:Real.log 16+Real.log (max D (4*((latticeBall (4*D)).card:ℝ)))≤g^2*bandScale g U l)
-    (hdisp:4*Real.log D+2*Real.log 36≤4*g*bandScale g U l)
-    (hgeom:2*Real.log 16+4*Real.log D≤bandScale g U l/4)
+    (hsize:𝒜 16+𝒜 (max D (4*((latticeBall (4*D)).card:ℝ)))≤g^2*bandScale g U l)
+    (hdisp:4*𝒜 D+2*𝒜 36≤4*g*bandScale g U l)
+    (hgeom:2*𝒜 16+4*𝒜 D≤bandScale g U l/4)
     (hcap : ⌊U/s.meanLog⌋₊≤ s.primes.card)
-    (hpost : ∀ n∈post,(n:ℝ)≤Real.exp (g*bandScale g U l))
-    (hN:(N:ℝ)≤Real.exp (g*bandScale g U l))
-    (hlen:(post.length+2:ℝ)≤Real.exp (g*bandScale g U l))
-    (hconst:Real.log 36+2*Real.log D≤g*bandScale g U l)
+    (hpost : ∀ n∈post,(n:ℝ)≤𝒝 (g*bandScale g U l))
+    (hN:(N:ℝ)≤𝒝 (g*bandScale g U l))
+    (hlen:(post.length+2:ℝ)≤𝒝 (g*bandScale g U l))
+    (hconst:𝒜 36+2*𝒜 D≤g*bandScale g U l)
     (hδ:(1/2:ℝ)^l+90*g≤δ) :
     Nonempty (EntropyBand s D
-      (pre++List.ofFn (fun i:Fin l=>bandLength g U i.val)++post)
+      (pre++𝔆 (fun i:Fin l=>bandLength g U i.val)++post)
       N (bandSize s g U l) δ):=by
   let V:=bandScale g U l
   have hV:0<V:=qm104 hg hU l
@@ -9311,28 +9241,28 @@ theorem entropyBand_from_suffix (s:SplitSieve) (pre post:List ℕ) (N l:ℕ)
     change 640*s.meanLog≤g^5*V at hlarge
     nlinarith only [hlarge,hh,hLp]
   have hfloor:V/2≤(bandSize s g U l:ℝ)*s.meanLog:=by
-    have hh:=Nat.lt_floor_add_one (V/s.meanLog)
+    have hh:=𝓚 (V/s.meanLog)
     have hm:=mul_lt_mul_of_pos_right hh hLp
     rw [div_mul_cancel₀ _ hLp.ne',add_mul,one_mul] at hm
     change V/2≤(⌊V/s.meanLog⌋₊:ℝ)*s.meanLog
     linarith only [hm,hVL]
   have hshift:=qm279 (fun _=>(0:L)) post N hpost hN hlen
-  simp only [commonSchedule_bound,Nat.cast_add] at hshift
+  simp only [commonSchedule_bound,𝒿] at hshift
   rw [show 1+((post.sum:ℝ)+N)=(post.sum:ℝ)+N+1 by ring] at hshift
-  have hcost:Real.log 36+2*Real.log (D*((post.sum+N:ℕ)+1))≤
+  have hcost:𝒜 36+2*𝒜 (D*((post.sum+N:ℕ)+1))≤
       (10*g)*(bandSize s g U l:ℝ)*s.meanLog:=by
-    rw [Real.log_mul (by linarith only [hD]:D≠0) (by positivity)]
-    simp only [Nat.cast_add]
-    have hc:Real.log 36+2*Real.log D≤g*V:=hconst
+    rw [𝒻 (by linarith only [hD]:D≠0) (by positivity)]
+    simp only [𝒿]
+    have hc:𝒜 36+2*𝒜 D≤g*V:=hconst
     have hm:=mul_le_mul_of_nonneg_left hfloor (show 0≤10*g by positivity)
     nlinarith only [hshift,hc,hm]
   exact ⟨⟨pre,post,g,U,l,10*g,rfl,rfl,hg,hg1,hU,hlog,hlarge,hsize,hdisp,hgeom,
     hcap,hcost,by linarith only [hδ]⟩⟩
 lemma qm132 {g U:ℝ} (hg:0≤g) (hg1:g≤1) (hU:0≤U) (j:ℕ) :
-    (bandLength g U j:ℝ)≤Real.exp (g*U):=by
-  apply (Nat.floor_le (Real.exp_nonneg _)).trans
-  apply Real.exp_le_exp.mpr
-  have hh:=qm138 hg hg1 hU (Nat.zero_le j)
+    (bandLength g U j:ℝ)≤𝒝 (g*U):=by
+  apply (𝔑 (𝒩 _)).trans
+  apply 𝒦.mpr
+  have hh:=qm138 hg hg1 hU (𝔋 j)
   simpa only [bandScale,pow_zero,one_mul] using mul_le_mul_of_nonneg_left hh hg
 end GaussianMoat
 end OAI
@@ -9346,7 +9276,7 @@ open MoatTwo
 section
 open scoped BigOperators Classical
 noncomputable def qm42 (D:ℝ):ℝ :=
-  10000+100*|Real.log D|+100*|Real.log (max D (4*((latticeBall (4*D)).card:ℝ)))|
+  10000+100*|𝒜 D|+100*|𝒜 (max D (4*((latticeBall (4*D)).card:ℝ)))|
 lemma qm195 (D:ℝ):0<qm42 D:=by
   unfold qm42
   positivity
@@ -9355,12 +9285,12 @@ theorem qm133 (s:SplitSieve) (pre post:List ℕ) (N l:ℕ)
     (hL:1≤ s.meanLog)
     (hmargin:qm42 D*s.meanLog≤g^5*bandScale g U l)
     (hcap : ⌊U/s.meanLog⌋₊≤ s.primes.card)
-    (hpost : ∀ n∈post,(n:ℝ)≤Real.exp (g*bandScale g U l))
-    (hN:(N:ℝ)≤Real.exp (g*bandScale g U l))
-    (hlen:(post.length+2:ℝ)≤Real.exp (g*bandScale g U l))
+    (hpost : ∀ n∈post,(n:ℝ)≤𝒝 (g*bandScale g U l))
+    (hN:(N:ℝ)≤𝒝 (g*bandScale g U l))
+    (hlen:(post.length+2:ℝ)≤𝒝 (g*bandScale g U l))
     (hδ:(1/2:ℝ)^l+90*g≤δ) :
     Nonempty (EntropyBand s D
-      (pre++List.ofFn (fun i:Fin l=>bandLength g U i.val)++post)
+      (pre++𝔆 (fun i:Fin l=>bandLength g U i.val)++post)
       N (bandSize s g U l) δ):=by
   let V:=bandScale g U l
   have hV:0<V:=qm104 hg hU l
@@ -9382,13 +9312,13 @@ theorem qm133 (s:SplitSieve) (pre post:List ℕ) (N l:ℕ)
   have hCg:=hC.trans (mul_le_mul_of_nonneg_right hg5 hV.le)
   have hCg2:=hC.trans (mul_le_mul_of_nonneg_right hg52 hV.le)
   have hCV:=hCg.trans (by nlinarith only [hg01,hV]:g*V≤V)
-  have hl16:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<16)
-  have hl18:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<18)
-  have hl36:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<36)
-  have hld:=le_abs_self (Real.log D)
-  have hla:=le_abs_self (Real.log (max D (4*((latticeBall (4*D)).card:ℝ))))
-  have ha:=abs_nonneg (Real.log D)
-  have hb:=abs_nonneg (Real.log (max D (4*((latticeBall (4*D)).card:ℝ))))
+  have hl16:=𝒷 (by norm_num:(0:ℝ)<16)
+  have hl18:=𝒷 (by norm_num:(0:ℝ)<18)
+  have hl36:=𝒷 (by norm_num:(0:ℝ)<36)
+  have hld:=le_abs_self (𝒜 D)
+  have hla:=le_abs_self (𝒜 (max D (4*((latticeBall (4*D)).card:ℝ))))
+  have ha:=abs_nonneg (𝒜 D)
+  have hb:=abs_nonneg (𝒜 (max D (4*((latticeBall (4*D)).card:ℝ))))
   have hC640:640≤qm42 D:=by unfold qm42; linarith only [ha,hb]
   apply entropyBand_from_suffix s pre post N l hD hg hg1 hU hL
   · dsimp only [qm42] at hCg
@@ -9410,16 +9340,16 @@ theorem qm133 (s:SplitSieve) (pre post:List ℕ) (N l:ℕ)
 open scoped BigOperators Classical
 open Filter
 theorem qm35 (C:ℝ) {a:ℝ} (ha:0<a) (d:ℕ) :
-    ∀ᶠ y:ℝ in atTop,C*y^d≤a*Real.exp y:=by
+    ∀ᶠ y:ℝ in atTop,C*y^d≤a*𝒝 y:=by
   by_cases hC:0<C
   · have hh:=(Real.isLittleO_pow_exp_atTop (n:=d)).bound (div_pos ha hC)
     filter_upwards [hh,eventually_ge_atTop (0:ℝ)] with y hy hy0
-    rw [Real.norm_of_nonneg (pow_nonneg hy0 _),Real.norm_of_nonneg (Real.exp_nonneg _)] at hy
+    rw [𝕲 (pow_nonneg hy0 _),𝕲 (𝒩 _)] at hy
     have hm:=mul_le_mul_of_nonneg_left hy hC.le
     rwa [←mul_assoc,mul_div_cancel₀ _ hC.ne'] at hm
   · filter_upwards [eventually_ge_atTop (0:ℝ)] with y hy
     exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt hC) (pow_nonneg hy _)).trans
-      (mul_nonneg ha.le (Real.exp_nonneg _))
+      (mul_nonneg ha.le (𝒩 _))
 theorem qm92 (A B:ℝ) :
     ∀ᶠ y:ℝ in atTop,A*y+B≤y^2:=by
   filter_upwards [eventually_ge_atTop (max (|A|+|B|+1) 1)] with y hy
@@ -9428,36 +9358,34 @@ theorem qm92 (A B:ℝ) :
   have h3:A≤|A| := le_abs_self _
   have h4:B≤|B| := le_abs_self _
   nlinarith only [h1,h2,h3,h4,abs_nonneg A,abs_nonneg B]
-noncomputable def qm13 (m:ℕ):ℝ:=Real.exp (-((m:ℝ)^2))
+noncomputable def qm13 (m:ℕ):ℝ:=𝒝 (-((m:ℝ)^2))
 def qm15 (m:ℕ):ℕ:=4*m^2
-lemma qm112 (m:ℕ):0<qm13 m:=Real.exp_pos _
+lemma qm112 (m:ℕ):0<qm13 m:=𝒯 _
 lemma qm55 (m:ℕ):qm13 m≤1:=by
-  exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr (sq_nonneg _))
+  exact 𝔍.mpr (neg_nonpos.mpr (sq_nonneg _))
 lemma qm277 (m:ℕ) :
     (1/2:ℝ)^(qm15 m)+90*qm13 m≤91*qm13 m:=by
-  have hl:(1/2:ℝ)≤Real.log 2:=by
-    have hh:=Real.one_sub_inv_le_log_of_pos (by norm_num:(0:ℝ)<2)
+  have hl:(1/2:ℝ)≤𝒜 2:=by
+    have hh:=𝕊 (by norm_num:(0:ℝ)<2)
     norm_num at hh
     exact hh
   have he:(1/2:ℝ)^(qm15 m)≤qm13 m:=by
-    rw [show (1/2:ℝ)=Real.exp (-Real.log 2) by rw [Real.exp_neg,Real.exp_log (by norm_num)]; norm_num]
-    rw [←Real.exp_nat_mul]
-    apply Real.exp_le_exp.mpr
-    simp only [qm15,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
+    rw [show (1/2:ℝ)=𝒝 (-𝒜 2) by rw [𝓽,𝓆 (by norm_num)]; norm_num]
+    rw [←𝓡]
+    apply 𝒦.mpr
+    simp only [qm15,𝓿,𝓾,𝓒]
     nlinarith only [sq_nonneg (m:ℝ),hl]
   linarith only [he]
 lemma accurateGrid_scale (m:ℕ) (a:ℝ) :
-    bandScale (qm13 m) (Real.exp (a*Real.exp m)) (qm15 m)=
-      Real.exp (a*Real.exp m-8*(m:ℝ)^4):=by
+    bandScale (qm13 m) (𝒝 (a*𝒝 m)) (qm15 m)= 𝒝 (a*𝒝 m-8*(m:ℝ)^4):=by
   unfold bandScale qm13 qm15
-  rw [←Real.exp_nat_mul,←Real.exp_nat_mul,←Real.exp_add]
+  rw [←𝓡,←𝓡,←𝒼]
   congr 1
   push_cast
   ring
 theorem qm69 {a:ℝ} (ha:0<a) (k:ℕ) :
-    ∀ᶠ m:ℕ in atTop,
-      Real.exp ((a/2)*Real.exp m)≤(qm13 m)^k *
-        bandScale (qm13 m) (Real.exp (a*Real.exp m)) (qm15 m):=by
+    ∀ᶠ m:ℕ in atTop, 𝒝 ((a/2)*𝒝 m)≤(qm13 m)^k *
+        bandScale (qm13 m) (𝒝 (a*𝒝 m)) (qm15 m):=by
   have h4:=qm35 8 (a:=a/4) (by positivity) 4
   have h2:=qm35 (k:ℝ) (a:=a/4) (by positivity) 2
   have hh:=(h4.and h2).filter_mono (show Filter.map ((↑):ℕ→ ℝ) atTop≤atTop from tendsto_natCast_atTop_atTop)
@@ -9465,73 +9393,72 @@ theorem qm69 {a:ℝ} (ha:0<a) (k:ℕ) :
   filter_upwards [hh] with m hm
   rw [accurateGrid_scale]
   unfold qm13
-  rw [←Real.exp_nat_mul,←Real.exp_add]
-  apply Real.exp_le_exp.mpr
+  rw [←𝓡,←𝒼]
+  apply 𝒦.mpr
   nlinarith only [hm.1,hm.2]
 theorem qm262 (C:ℝ) {ε:ℝ} (hε:0<ε) :
-    ∀ᶠ m:ℕ in atTop,91*qm13 m*(C*Real.exp m)≤ε:=by
+    ∀ᶠ m:ℕ in atTop,91*qm13 m*(C*𝒝 m)≤ε:=by
   by_cases hC:0<C
-  · have hh:=qm92 1 (Real.log (91*C/ε))
+  · have hh:=qm92 1 (𝒜 (91*C/ε))
     have hh' := hh.filter_mono (show Filter.map ((↑):ℕ→ ℝ) atTop≤atTop from tendsto_natCast_atTop_atTop)
     filter_upwards [hh'] with m hm
-    change 1*(m:ℝ)+Real.log (91*C/ε)≤(m:ℝ)^2 at hm
-    have he:Real.exp ((m:ℝ)-(m:ℝ)^2)≤ε/(91*C):=by
-      rw [←Real.exp_log (show 0<ε/(91*C) by positivity)]
-      apply Real.exp_le_exp.mpr
-      rw [Real.log_div (by positivity) (by positivity)]
-      rw [Real.log_div (by positivity) hε.ne'] at hm
+    change 1*(m:ℝ)+𝒜 (91*C/ε)≤(m:ℝ)^2 at hm
+    have he:𝒝 ((m:ℝ)-(m:ℝ)^2)≤ε/(91*C):=by
+      rw [←𝓆 (show 0<ε/(91*C) by positivity)]
+      apply 𝒦.mpr
+      rw [𝓲 (by positivity) (by positivity)]
+      rw [𝓲 (by positivity) hε.ne'] at hm
       linarith only [hm]
     have hmul:=(le_div_iff₀ (show 0<91*C by positivity)).mp he
     unfold qm13
-    rw [show 91*Real.exp (-((m:ℝ)^2))*(C*Real.exp m)=
-      Real.exp ((m:ℝ)-(m:ℝ)^2)*(91*C) by rw [Real.exp_sub,Real.exp_neg]; ring]
+    rw [show 91*𝒝 (-((m:ℝ)^2))*(C*𝒝 m)= 𝒝 ((m:ℝ)-(m:ℝ)^2)*(91*C) by rw [𝕤,𝓽]; ring]
     exact hmul
   · filter_upwards [] with m
-    have:C*Real.exp (m:ℝ)≤0:=mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt hC) (Real.exp_nonneg _)
+    have:C*𝒝 (m:ℝ)≤0:=mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt hC) (𝒩 _)
     exact (mul_nonpos_of_nonneg_of_nonpos (by exact mul_nonneg (by norm_num) (qm112 m).le:0≤91*qm13 m) this).trans hε.le
 end
 section
 open scoped BigOperators Classical
 open Filter
 lemma qm91 {a:ℝ} (ha:0<a) (C:ℝ) :
-    ∀ᶠ m:ℕ in atTop,C≤a*Real.exp m:=by
-  have hh:Tendsto (fun m:ℕ=>Real.exp (m:ℝ)*a) atTop atTop :=
-    (Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop).atTop_mul_const ha
+    ∀ᶠ m:ℕ in atTop,C≤a*𝒝 m:=by
+  have hh:Tendsto (fun m:ℕ=>𝒝 (m:ℝ)*a) atTop atTop :=
+    (𝓠.comp tendsto_natCast_atTop_atTop).atTop_mul_const ha
   simpa only [mul_comm] using hh.eventually (eventually_ge_atTop C)
 lemma qm37 {a:ℝ} (ha:0<a) (C:ℝ) :
-    ∀ᶠ m:ℕ in atTop,C*Real.exp m≤Real.exp (a*Real.exp m):=by
+    ∀ᶠ m:ℕ in atTop,C*𝒝 m≤𝒝 (a*𝒝 m):=by
   have hh:=qm35 (C/a) (a:=1) (by norm_num) 1
-  have ht:Tendsto (fun m:ℕ=>a*Real.exp m) atTop atTop:=by
-    simpa only [Function.comp_apply] using Filter.Tendsto.const_mul_atTop ha
-      (Real.tendsto_exp_atTop.comp (tendsto_natCast_atTop_atTop (R:=ℝ)))
+  have ht:Tendsto (fun m:ℕ=>a*𝒝 m) atTop atTop:=by
+    simpa only [Ĕ] using Filter.Tendsto.const_mul_atTop ha
+      (𝓠.comp (tendsto_natCast_atTop_atTop (R:=ℝ)))
   filter_upwards [ht.eventually hh] with m hm
   simpa only [pow_one,one_mul,←mul_assoc,div_mul_cancel₀ _ ha.ne'] using hm
 lemma qm263 {ε:ℝ} (hε:0<ε) :
     ∀ᶠ m:ℕ in atTop,qm13 m≤ε:=by
-  have hh:=qm92 0 (-Real.log ε)
+  have hh:=qm92 0 (-𝒜 ε)
   filter_upwards [tendsto_natCast_atTop_atTop.eventually hh] with m hm
-  change 0*(m:ℝ)-Real.log ε≤(m:ℝ)^2 at hm
+  change 0*(m:ℝ)-𝒜 ε≤(m:ℝ)^2 at hm
   unfold qm13
-  rw [←Real.exp_log hε]
-  apply Real.exp_le_exp.mpr
+  rw [←𝓆 hε]
+  apply 𝒦.mpr
   linarith only [hm]
 lemma dense_sieve_cap (s:SplitSieve) (hne:s.primes.Nonempty) {T δ U:ℝ}
     (hT:2≤T)
     (hp : ∀ p∈s.primes,T≤(p:ℝ)∧ (p:ℝ)≤2*T)
-    (hdense:δ*T/Real.log (2*T)≤ s.primes.card)
+    (hdense:δ*T/𝒜 (2*T)≤ s.primes.card)
     (hsize:2*U≤δ*T) : ⌊U/s.meanLog⌋₊≤ s.primes.card:=by
   have hT0:0<T:=by linarith only [hT]
-  have hlogT:0<Real.log T:=Real.log_pos (by linarith only [hT])
+  have hlogT:0<𝒜 T:=𝓫 (by linarith only [hT])
   have hm:=s.qm120 hne hT0 hp
   have hmean:0<s.meanLog:=hlogT.trans_le hm.1
-  have hl2:Real.log 2≤Real.log T:=Real.log_le_log (by norm_num) hT
-  have hhlog:Real.log (2*T)≤2*s.meanLog:=by
-    rw [Real.log_mul (by norm_num) hT0.ne']
+  have hl2:𝒜 2≤𝒜 T:=𝒭 (by norm_num) hT
+  have hhlog:𝒜 (2*T)≤2*s.meanLog:=by
+    rw [𝒻 (by norm_num) hT0.ne']
     linarith only [hl2,hm.1]
-  have hlo:0<Real.log (2*T):=Real.log_pos (by linarith only [hT])
-  have hd:δ*T≤(s.primes.card:ℝ)*Real.log (2*T):=(div_le_iff₀ hlo).mp hdense
+  have hlo:0<𝒜 (2*T):=𝓫 (by linarith only [hT])
+  have hd:δ*T≤(s.primes.card:ℝ)*𝒜 (2*T):=(div_le_iff₀ hlo).mp hdense
   have hk:δ*T≤(s.primes.card:ℝ)*(2*s.meanLog):=hd.trans
-    (mul_le_mul_of_nonneg_left hhlog (Nat.cast_nonneg _))
+    (mul_le_mul_of_nonneg_left hhlog (𝒥 _))
   apply Nat.floor_le_of_le
   apply (div_le_iff₀ hmean).mpr
   nlinarith only [hsize,hk]
@@ -9541,59 +9468,59 @@ theorem qm119 {D A B a b δ:ℝ}
     ∀ᶠ m:ℕ in atTop,∀ (s:SplitSieve) (T:ℝ) (pre post:List ℕ) (N:ℕ),
       s.primes.Nonempty →
       (∀ p∈s.primes,T≤(p:ℝ)∧ (p:ℝ)≤2*T) →
-      δ*T/Real.log (2*T)≤ s.primes.card →
-      Real.exp (A*Real.exp m)≤T→ Real.log T≤B*Real.exp m →
-      (∀ n∈post,(n:ℝ)≤Real.exp (Real.exp (b*Real.exp m))) →
-      (N:ℝ)≤Real.exp (Real.exp (b*Real.exp m)) →
-      (post.length+2:ℝ)≤Real.exp (Real.exp (b*Real.exp m)) →
+      δ*T/𝒜 (2*T)≤ s.primes.card →
+      𝒝 (A*𝒝 m)≤T→ 𝒜 T≤B*𝒝 m →
+      (∀ n∈post,(n:ℝ)≤𝒝 (𝒝 (b*𝒝 m))) →
+      (N:ℝ)≤𝒝 (𝒝 (b*𝒝 m)) →
+      (post.length+2:ℝ)≤𝒝 (𝒝 (b*𝒝 m)) →
       Nonempty (EntropyBand s D
-        (pre++List.ofFn (fun i:Fin (qm15 m) =>
-          bandLength (qm13 m) (Real.exp (a*Real.exp m)) i.val)++post)
-        N (bandSize s (qm13 m) (Real.exp (a*Real.exp m)) (qm15 m))
+        (pre++𝔆 (fun i:Fin (qm15 m) =>
+          bandLength (qm13 m) (𝒝 (a*𝒝 m)) i.val)++post)
+        N (bandSize s (qm13 m) (𝒝 (a*𝒝 m)) (qm15 m))
         (91*qm13 m)):=by
   have hlarge:=qm37 (a:=a/2) (by positivity)
     (qm42 D*(B+1))
-  have hgap:=qm91 (a:=A-a) (by linarith only [haA]) (Real.log (2/δ))
+  have hgap:=qm91 (a:=A-a) (by linarith only [haA]) (𝒜 (2/δ))
   have htwo:=qm91 hA 2
   filter_upwards [qm69 ha 5,qm69 ha 1,
     qm263 (show (0:ℝ)<1/200 by norm_num),hlarge,hgap,htwo]
     with m hm5 hm1 hsmall hlarge hgap htwo
   intro s T pre post N hne hp hdense hT hThi hpost hN hlen
-  have he1:1≤Real.exp (m:ℝ):=Real.one_le_exp_iff.mpr (Nat.cast_nonneg _)
-  have hT0:0<T:=(Real.exp_pos _).trans_le hT
+  have he1:1≤𝒝 (m:ℝ):=𝓔.mpr (𝒥 _)
+  have hT0:0<T:=(𝒯 _).trans_le hT
   have hT2:2≤T:=by
-    have hh:=Real.add_one_le_exp (A*Real.exp m)
+    have hh:=𝓇 (A*𝒝 m)
     linarith only [hh,htwo,hT]
   have hm:=s.qm120 hne hT0 hp
   have hmean:1≤ s.meanLog:=by
-    have hh:=Real.log_le_log (Real.exp_pos _) hT
-    rw [Real.log_exp] at hh
+    have hh:=𝒭 (𝒯 _) hT
+    rw [𝓍] at hh
     linarith only [hh,hm.1,htwo]
-  have hl2:Real.log 2≤1:=by
-    have hh:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
+  have hl2:𝒜 2≤1:=by
+    have hh:=𝒷 (by norm_num:(0:ℝ)<2)
     linarith only [hh]
-  have hmean' : s.meanLog≤(B+1)*Real.exp m:=by
-    rw [Real.log_mul (by norm_num) hT0.ne'] at hm
+  have hmean' : s.meanLog≤(B+1)*𝒝 m:=by
+    rw [𝒻 (by norm_num) hT0.ne'] at hm
     nlinarith only [hm.2,hThi,hl2,he1]
   have hmargin:=(mul_le_mul_of_nonneg_left hmean' (qm195 D).le).trans
     (by simpa only [mul_assoc] using hlarge.trans hm5)
-  have hsize:2*Real.exp (a*Real.exp m)≤δ*T:=by
-    have he:Real.exp (a*Real.exp m+Real.log (2/δ))≤Real.exp (A*Real.exp m):=by
-      apply Real.exp_le_exp.mpr
+  have hsize:2*𝒝 (a*𝒝 m)≤δ*T:=by
+    have he:𝒝 (a*𝒝 m+𝒜 (2/δ))≤𝒝 (A*𝒝 m):=by
+      apply 𝒦.mpr
       nlinarith only [hgap]
-    rw [Real.exp_add,Real.exp_log (div_pos (by norm_num) hδ)] at he
+    rw [𝒼,𝓆 (div_pos (by norm_num) hδ)] at he
     have hh:=mul_le_mul_of_nonneg_left (he.trans hT) hδ.le
-    have heq:δ*(Real.exp (a*Real.exp m)*(2/δ))=2*Real.exp (a*Real.exp m):=by field_simp
+    have heq:δ*(𝒝 (a*𝒝 m)*(2/δ))=2*𝒝 (a*𝒝 m):=by field_simp
     rwa [heq] at hh
   have hcap:=dense_sieve_cap s hne hT2 hp hdense hsize
-  have htail:Real.exp (b*Real.exp m)≤qm13 m*
-      bandScale (qm13 m) (Real.exp (a*Real.exp m)) (qm15 m):=by
-    simpa only [pow_one] using ((Real.exp_le_exp.mpr
-      (mul_le_mul_of_nonneg_right hba (Real.exp_nonneg _))).trans hm1)
+  have htail:𝒝 (b*𝒝 m)≤qm13 m*
+      bandScale (qm13 m) (𝒝 (a*𝒝 m)) (qm15 m):=by
+    simpa only [pow_one] using ((𝒦.mpr
+      (mul_le_mul_of_nonneg_right hba (𝒩 _))).trans hm1)
   exact qm133 s pre post N (qm15 m) hD (qm112 m)
-    hsmall (Real.exp_pos _) hmean hmargin hcap
-    (fun n hn=>(hpost n hn).trans (Real.exp_le_exp.mpr htail))
-    (hN.trans (Real.exp_le_exp.mpr htail)) (hlen.trans (Real.exp_le_exp.mpr htail))
+    hsmall (𝒯 _) hmean hmargin hcap
+    (fun n hn=>(hpost n hn).trans (𝒦.mpr htail))
+    (hN.trans (𝒦.mpr htail)) (hlen.trans (𝒦.mpr htail))
     (qm277 m)
 end
 open scoped BigOperators Classical
@@ -9601,9 +9528,9 @@ lemma EntropyBand.size_cap {s:SplitSieve} {D δ:ℝ} {ns:List ℕ} {N b:ℕ}
     (q:EntropyBand s D ns N b δ) (hmean:0< s.meanLog):b≤ s.primes.card:=by
   rw [q.size]
   apply le_trans _ q.cap
-  apply Nat.floor_mono
+  apply 𝖛
   apply div_le_div_of_nonneg_right _ hmean.le
-  have hh:=qm138 q.positive.le (by linarith only [q.small]) q.scale.le (Nat.zero_le q.l)
+  have hh:=qm138 q.positive.le (by linarith only [q.small]) q.scale.le (𝔋 q.l)
   simpa only [bandScale,pow_zero,one_mul] using hh
 lemma EntropyBand.size_lower {s:SplitSieve} {D δ:ℝ} {ns:List ℕ} {N b:ℕ}
     (q:EntropyBand s D ns N b δ) (hmean:0< s.meanLog) :
@@ -9613,7 +9540,7 @@ lemma EntropyBand.size_lower {s:SplitSieve} {D δ:ℝ} {ns:List ℕ} {N b:ℕ}
   have hh:=mul_le_mul_of_nonneg_right hg5 hV.le
   have hlarge:=q.large
   have hVL:2*s.meanLog≤bandScale q.g q.U q.l:=by nlinarith only [hh,hlarge,hmean]
-  have hf:=Nat.lt_floor_add_one (bandScale q.g q.U q.l/s.meanLog)
+  have hf:=𝓚 (bandScale q.g q.U q.l/s.meanLog)
   have hm:=mul_lt_mul_of_pos_right hf hmean
   rw [div_mul_cancel₀ _ hmean.ne',add_mul,one_mul] at hm
   have ht:bandScale q.g q.U q.l/2≤(⌊bandScale q.g q.U q.l/s.meanLog⌋₊:ℝ)*s.meanLog:=by
@@ -9629,18 +9556,18 @@ lemma EntropyBand.size_pos {s:SplitSieve} {D δ:ℝ} {ns:List ℕ} {N b:ℕ}
   rw [he,zero_mul] at hh
   linarith only [hh,hV]
 lemma bandSize_lower_of_scale {s:SplitSieve} {g U C T:ℝ} {l:ℕ}
-    (hmean:0< s.meanLog) (hlog:0<Real.log T)
-    (hm:s.meanLog≤2*Real.log T)
+    (hmean:0< s.meanLog) (hlog:0<𝒜 T)
+    (hm:s.meanLog≤2*𝒜 T)
     (hV:2*s.meanLog≤bandScale g U l)
     (hscale:C*T≤bandScale g U l) :
-    C*T/(4*Real.log T)≤(bandSize s g U l:ℝ):=by
-  have hf:=Nat.lt_floor_add_one (bandScale g U l/s.meanLog)
+    C*T/(4*𝒜 T)≤(bandSize s g U l:ℝ):=by
+  have hf:=𝓚 (bandScale g U l/s.meanLog)
   have hh:=mul_lt_mul_of_pos_right hf hmean
   rw [div_mul_cancel₀ _ hmean.ne',add_mul,one_mul] at hh
   have hlo:bandScale g U l/2≤(bandSize s g U l:ℝ)*s.meanLog:=by
     change _≤(⌊bandScale g U l/s.meanLog⌋₊:ℝ)*_
     linarith only [hh,hV]
-  have hu:=mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg (bandSize s g U l))
+  have hu:=mul_le_mul_of_nonneg_left hm (𝒥 (bandSize s g U l))
   apply (div_le_iff₀ (by positivity)).mpr
   nlinarith only [hlo,hu,hscale]
 end GaussianMoat
@@ -9669,105 +9596,103 @@ theorem eventually_top_band {D a δ:ℝ} (hD:1≤D) (ha:0<a)
     (haδ:2*a≤δ) :
     ∀ᶠ x:ℝ in atTop,∀ (s:SplitSieve) (pre post:List ℕ),
       s.primes.Nonempty →
-      (∀ p∈s.primes,Real.exp x≤(p:ℝ)∧ (p:ℝ)≤2*Real.exp x) →
-      δ*Real.exp x/Real.log (2*Real.exp x)≤ s.primes.card →
-      (∀ n∈post,(n:ℝ)≤Real.exp (qm10*qm9 a*Real.exp x)) →
-      (post.length+2:ℝ)≤Real.exp (qm10*qm9 a*Real.exp x) →
+      (∀ p∈s.primes,𝒝 x≤(p:ℝ)∧ (p:ℝ)≤2*𝒝 x) →
+      δ*𝒝 x/𝒜 (2*𝒝 x)≤ s.primes.card →
+      (∀ n∈post,(n:ℝ)≤𝒝 (qm10*qm9 a*𝒝 x)) →
+      (post.length+2:ℝ)≤𝒝 (qm10*qm9 a*𝒝 x) →
       Nonempty (EntropyBand s D
-        (pre++List.ofFn (fun i:Fin qm26 =>
-          bandLength qm10 (a*Real.exp x) i.val)++post)
-        0 (bandSize s qm10 (a*Real.exp x) qm26) (1/10000)) ∧
-      qm9 a*Real.exp x/(4*x)≤
-        (bandSize s qm10 (a*Real.exp x) qm26:ℝ):=by
+        (pre++𝔆 (fun i:Fin qm26 =>
+          bandLength qm10 (a*𝒝 x) i.val)++post)
+        0 (bandSize s qm10 (a*𝒝 x) qm26) (1/10000)) ∧
+      qm9 a*𝒝 x/(4*x)≤
+        (bandSize s qm10 (a*𝒝 x) qm26:ℝ):=by
   have hc:=qm62 ha
   have hlarge:=qm35 (2*qm42 D)
     (a:=qm10^5*qm9 a) (mul_pos (pow_pos qm48 _) hc) 1
   filter_upwards [hlarge,eventually_ge_atTop (2:ℝ)] with x hlarge hx
   intro s pre post hne hp hdense hpost hlen
-  have hT2:2≤Real.exp x:=by linarith only [Real.add_one_le_exp x,hx]
-  have hm:=s.qm120 hne (Real.exp_pos x) hp
-  rw [Real.log_exp] at hm
+  have hT2:2≤𝒝 x:=by linarith only [𝓇 x,hx]
+  have hm:=s.qm120 hne (𝒯 x) hp
+  rw [𝓍] at hm
   have hmean:1≤ s.meanLog:=by linarith only [hm.1,hx]
   have hmean0:0< s.meanLog:=by linarith only [hmean]
-  have hlog2:Real.log 2≤x:=by
-    have hh:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
+  have hlog2:𝒜 2≤x:=by
+    have hh:=𝒷 (by norm_num:(0:ℝ)<2)
     linarith only [hh,hx]
   have hmean' : s.meanLog≤2*x:=by
-    rw [Real.log_mul (by norm_num) (Real.exp_ne_zero _),Real.log_exp] at hm
+    rw [𝒻 (by norm_num) (𝔇 _),𝓍] at hm
     linarith only [hm.2,hlog2]
-  have hscale:bandScale qm10 (a*Real.exp x) qm26=qm9 a*Real.exp x:=by
+  have hscale:bandScale qm10 (a*𝒝 x) qm26=qm9 a*𝒝 x:=by
     unfold bandScale qm9; ring
   have hmargin:qm42 D*s.meanLog≤qm10^5*
-      bandScale qm10 (a*Real.exp x) qm26:=by
+      bandScale qm10 (a*𝒝 x) qm26:=by
     have hh:=mul_le_mul_of_nonneg_left hmean' (qm195 D).le
     rw [hscale]
     simp only [pow_one] at hlarge
     nlinarith only [hh,hlarge]
   have hcap:=dense_sieve_cap s hne hT2 hp hdense
-    (by nlinarith only [haδ,Real.exp_pos x]:2*(a*Real.exp x)≤δ*Real.exp x)
+    (by nlinarith only [haδ,𝒯 x]:2*(a*𝒝 x)≤δ*𝒝 x)
   have hband:=qm133 s pre post 0 qm26 hD qm48
-    topParameter_small (mul_pos ha (Real.exp_pos _)) hmean hmargin hcap
+    topParameter_small (mul_pos ha (𝒯 _)) hmean hmargin hcap
     (by simpa only [hscale,mul_assoc] using hpost)
-    (by simp only [Nat.cast_zero]; positivity)
+    (by simp only [𝓦]; positivity)
     (by simpa only [hscale,mul_assoc] using hlen) top_deficit
   refine ⟨hband,?_⟩
   have hg5:qm10^5≤1:=pow_le_one₀ qm48.le (by norm_num [qm10])
-  have hVpos:=qm104 qm48 (mul_pos ha (Real.exp_pos x)) qm26
+  have hVpos:=qm104 qm48 (mul_pos ha (𝒯 x)) qm26
   have hn:=mul_le_mul_of_nonneg_right hg5 hVpos.le
   have hC:2≤qm42 D:=by
     unfold qm42
-    linarith only [abs_nonneg (Real.log D),abs_nonneg (Real.log (max D (4*((latticeBall (4*D)).card:ℝ))))]
+    linarith only [abs_nonneg (𝒜 D),abs_nonneg (𝒜 (max D (4*((latticeBall (4*D)).card:ℝ))))]
   have hm2:=mul_le_mul_of_nonneg_right hC hmean0.le
-  have hV:2*s.meanLog≤bandScale qm10 (a*Real.exp x) qm26:=by
+  have hV:2*s.meanLog≤bandScale qm10 (a*𝒝 x) qm26:=by
     nlinarith only [hmargin,hn,hm2]
   have hh:=bandSize_lower_of_scale hmean0
-    (show 0<Real.log (Real.exp x) by rw [Real.log_exp]; linarith only [hx])
-    (by simpa only [Real.log_exp] using hmean') hV (le_of_eq hscale.symm)
-  simpa only [Real.log_exp] using hh
+    (show 0<𝒜 (𝒝 x) by rw [𝓍]; linarith only [hx])
+    (by simpa only [𝓍] using hmean') hV (le_of_eq hscale.symm)
+  simpa only [𝓍] using hh
 end
 open scoped BigOperators Classical
-noncomputable def topBlock (a:ℝ) (j:ℕ):List ℕ :=
-  List.ofFn (fun i:Fin qm26=>bandLength qm10 (a*(2:ℝ)^j) i.val)
+noncomputable def topBlock (a:ℝ) (j:ℕ):List ℕ := 𝔆 (fun i:Fin qm26=>bandLength qm10 (a*(2:ℝ)^j) i.val)
 noncomputable def topBlocks (a:ℝ) (J:Finset ℕ):List ℕ :=
   (J.sort (·≥·)).flatMap (topBlock a)
-noncomputable def qm16 (m:ℕ) (a:ℝ):List ℕ :=
-  List.ofFn (fun i:Fin (qm15 m) =>
-    bandLength (qm13 m) (Real.exp (a*Real.exp m)) i.val)
+noncomputable def qm16 (m:ℕ) (a:ℝ):List ℕ := 𝔆 (fun i:Fin (qm15 m) =>
+    bandLength (qm13 m) (𝒝 (a*𝒝 m)) i.val)
 lemma topBlocks_length (a:ℝ) (J:Finset ℕ) :
     (topBlocks a J).length=J.card*qm26:=by
   unfold topBlocks
   rw [List.length_flatMap]
-  simp only [topBlock,List.length_ofFn,List.map_const',List.sum_replicate,Finset.length_sort,
+  simp only [topBlock,𝕇,List.map_const',List.sum_replicate,ņ,
     smul_eq_mul]
 lemma topBlock_bound {a H:ℝ} (ha:0≤a) (j:ℕ)
     (h:qm10*a*(2:ℝ)^j≤H) :
-    ∀ n∈topBlock a j,(n:ℝ)≤Real.exp H:=by
+    ∀ n∈topBlock a j,(n:ℝ)≤𝒝 H:=by
   intro n hn
-  obtain ⟨i,rfl⟩:=List.mem_ofFn.mp hn
+  obtain ⟨i,rfl⟩:=𝖜.mp hn
   exact (qm132 qm48.le
     (by norm_num [qm10]) (mul_nonneg ha (by positivity)) i.val).trans
-    (Real.exp_le_exp.mpr (by simpa only [mul_assoc] using h))
+    (𝒦.mpr (by simpa only [mul_assoc] using h))
 lemma qm111 {a H:ℝ} {m:ℕ} (hg:qm13 m≤1)
-    (h:qm13 m*Real.exp (a*Real.exp m)≤H) :
-    ∀ n∈qm16 m a,(n:ℝ)≤Real.exp H:=by
+    (h:qm13 m*𝒝 (a*𝒝 m)≤H) :
+    ∀ n∈qm16 m a,(n:ℝ)≤𝒝 H:=by
   intro n hn
-  obtain ⟨i,rfl⟩:=List.mem_ofFn.mp hn
-  exact (qm132 (qm112 m).le hg (Real.exp_nonneg _) i.val).trans
-    (Real.exp_le_exp.mpr h)
+  obtain ⟨i,rfl⟩:=𝖜.mp hn
+  exact (qm132 (qm112 m).le hg (𝒩 _) i.val).trans
+    (𝒦.mpr h)
 lemma sorted_split {J:Finset ℕ} {j:ℕ} (hj:j∈J) :
     ∃ pre post:List ℕ,J.sort (·≥·)=pre++j::post ∧
       (∀ i∈post,i∈J∧ i< j)∧ (∀ i∈pre,i∈J∧ j< i):=by
-  have hm:j∈J.sort (·≥·):=(Finset.mem_sort (·≥·)).mpr hj
+  have hm:j∈J.sort (·≥·):=(𝔤 (·≥·)).mpr hj
   obtain ⟨pre,post,he⟩:=List.mem_iff_append.mp hm
   have hp:(J.sort (·≥·)).Pairwise (·>·):=by
-    exact (Finset.sortedGT_sort J).pairwise
+    exact (Ĺ J).pairwise
   rw [he,List.pairwise_append,List.pairwise_cons] at hp
   refine ⟨pre,post,he,?_,?_⟩
   · intro i hi
-    refine ⟨(Finset.mem_sort (·≥·)).mp ?_,hp.2.1.1 i hi⟩
-    rw [he]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hi)
+    refine ⟨(𝔤 (·≥·)).mp ?_,hp.2.1.1 i hi⟩
+    rw [he]; exact List.mem_append_right _ (𝕭 _ hi)
   · intro i hi
-    refine ⟨(Finset.mem_sort (·≥·)).mp ?_,hp.2.2 i hi j (List.mem_cons_self ..)⟩
+    refine ⟨(𝔤 (·≥·)).mp ?_,hp.2.2 i hi j (𝕿 ..)⟩
     rw [he]; exact List.mem_append_left _ hi
 lemma topBlocks_split {a:ℝ} {J:Finset ℕ} {j:ℕ} (hj:j∈J) :
     ∃ pre post:List ℕ,topBlocks a J=pre++topBlock a j++post ∧
@@ -9775,13 +9700,13 @@ lemma topBlocks_split {a:ℝ} {J:Finset ℕ} {j:ℕ} (hj:j∈J) :
       (∀ n∈post,∃ i∈J,i<j∧ n∈topBlock a i):=by
   obtain ⟨A,B,he,hB,_⟩:=sorted_split hj
   refine ⟨A.flatMap (topBlock a),B.flatMap (topBlock a),?_,?_,?_⟩
-  · simp only [topBlocks,he,List.flatMap_append,List.flatMap_cons,List.append_assoc]
+  · simp only [topBlocks,he,𝔰,𝕀,𝓭]
   · have hh:(B.flatMap (topBlock a)).length≤(topBlocks a J).length:=by
-      simp only [topBlocks,he,List.flatMap_append,List.flatMap_cons,List.length_append]
+      simp only [topBlocks,he,𝔰,𝕀,𝓢]
       omega
     simpa only [topBlocks_length] using hh
   · intro n hn
-    obtain ⟨i,hi,hn⟩:=List.mem_flatMap.mp hn
+    obtain ⟨i,hi,hn⟩:=𝕆.mp hn
     exact ⟨i,(hB i hi).1,(hB i hi).2,hn⟩
 noncomputable def qm36 (a:ℝ) (m:ℕ) (J:ℕ→ Finset ℕ) (W:ℕ):List ℕ :=
   ((List.range W).reverse).flatMap (fun w =>
@@ -9789,8 +9714,7 @@ noncomputable def qm36 (a:ℝ) (m:ℕ) (J:ℕ→ Finset ℕ) (W:ℕ):List ℕ :=
 lemma windowBlocks_succ (a:ℝ) (m:ℕ) (J:ℕ→ Finset ℕ) (W:ℕ) :
     qm36 a m J (W+1)=topBlocks a (J W)++qm16 m ((100:ℝ)^W/4)++
       qm36 a m J W:=by
-  simp only [qm36,List.range_succ,List.reverse_append,List.reverse_singleton,
-    List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.append_nil,List.append_assoc]
+  simp only [qm36,List.range_succ,List.reverse_append,List.reverse_singleton, 𝔰,𝕀,List.flatMap_nil,𝕐,𝓭]
 lemma qm147 (a:ℝ) (m:ℕ) (J:ℕ→ Finset ℕ) {W w:ℕ} (hw:w<W) :
     ∃ pre,qm36 a m J W=pre++topBlocks a (J w)++
       qm16 m ((100:ℝ)^w/4)++qm36 a m J w:=by
@@ -9799,15 +9723,15 @@ lemma qm147 (a:ℝ) (m:ℕ) (J:ℕ→ Finset ℕ) {W w:ℕ} (hw:w<W) :
   | succ W ih =>
     rw [windowBlocks_succ]
     by_cases he:w=W
-    · subst w; exact ⟨[],by simp only [List.nil_append]⟩
+    · subst w; exact ⟨[],by simp only [𝕎]⟩
     · obtain ⟨pre,hp⟩:=ih (by omega)
       rw [hp]
-      exact ⟨topBlocks a (J W)++qm16 m ((100:ℝ)^W/4)++pre,by simp only [List.append_assoc]⟩
+      exact ⟨topBlocks a (J W)++qm16 m ((100:ℝ)^W/4)++pre,by simp only [𝓭]⟩
 lemma windowBlocks_mem (a:ℝ) (m:ℕ) (J:ℕ→ Finset ℕ) {W n:ℕ}
     (hn:n∈qm36 a m J W) :
     ∃ w<W,n∈topBlocks a (J w)∨ n∈qm16 m ((100:ℝ)^w/4):=by
-  obtain ⟨w,hw,hn⟩:=List.mem_flatMap.mp hn
-  exact ⟨w,List.mem_range.mp (List.mem_reverse.mp hw),List.mem_append.mp hn⟩
+  obtain ⟨w,hw,hn⟩:=𝕆.mp hn
+  exact ⟨w,List.mem_range.mp (List.mem_reverse.mp hw),𝕏.mp hn⟩
 theorem separated_power_sum (J:Finset ℕ) {K j:ℕ} (hK:0<K)
     (hsep : ∀ a∈J,∀ b∈J,a<b→ a+K≤b)
     (hcap : ∀ a∈J,a+K≤j) :
@@ -9815,18 +9739,18 @@ theorem separated_power_sum (J:Finset ℕ) {K j:ℕ} (hK:0<K)
   have hden:0<(2:ℝ)^K-1:=by
     have hh:=one_lt_pow₀ (by norm_num:(1:ℝ)<2) (by omega:K≠0)
     linarith only [hh]
-  induction J using Finset.induction_on_max generalizing j with
-  | empty=>simp only [Finset.sum_empty]; positivity
+  induction J using Ň generalizing j with
+  | empty=>simp only [𝖁]; positivity
   | @insert a J hmax ih =>
     have ha:a∉J:=fun h=>(lt_irrefl a) (hmax a h)
     have hci : ∀ b∈J,b+K≤a:=by
       intro b hb
-      exact hsep b (Finset.mem_insert_of_mem hb) a (Finset.mem_insert_self ..)
+      exact hsep b (𝓥 hb) a (𝓼 ..)
         (hmax b hb)
-    have hi:=ih (fun b hb c hc hbc=>hsep b (Finset.mem_insert_of_mem hb)
-      c (Finset.mem_insert_of_mem hc) hbc) hci
-    rw [Finset.sum_insert ha]
-    have hp:=pow_le_pow_right₀ (by norm_num:(1:ℝ)≤2) (hcap a (Finset.mem_insert_self ..))
+    have hi:=ih (fun b hb c hc hbc=>hsep b (𝓥 hb)
+      c (𝓥 hc) hbc) hci
+    rw [𝓻 ha]
+    have hp:=pow_le_pow_right₀ (by norm_num:(1:ℝ)≤2) (hcap a (𝓼 ..))
     have hd:=(div_le_div_iff_of_pos_right hden).mpr hp
     rw [pow_add] at hd
     have he:(2:ℝ)^a+(2:ℝ)^a/((2:ℝ)^K-1)=(2:ℝ)^a*2^K/(2^K-1):=by
@@ -9835,53 +9759,53 @@ theorem separated_power_sum (J:Finset ℕ) {K j:ℕ} (hK:0<K)
 lemma residueWeight_union_le (F G:Finset L) :
     qm11 (F∪G)≤qm11 F+qm11 G:=by
   classical
-  have hh:=Finset.sum_union_inter (s₁:=F) (s₂:=G) (f:=fun f:L=>Real.log f.norm.natAbs)
+  have hh:=İ (s₁:=F) (s₂:=G) (f:=fun f:L=>𝒜 f.norm.natAbs)
   change qm11 (F∪G)+qm11 (F∩G)=qm11 F+qm11 G at hh
   linarith only [hh,residueWeight_nonneg (F∩G)]
 lemma qm124 {ι:Type uIota} (J:Finset ι) (F:ι→ Finset L) :
     qm11 (J.biUnion F)≤∑ j∈J,qm11 (F j):=by
-  induction J using Finset.induction_on with
+  induction J using 𝓳 with
   | empty=>simp [qm11]
   | @insert j J hj ih =>
-    rw [Finset.biUnion_insert,Finset.sum_insert hj]
+    rw [𝕣,𝓻 hj]
     exact (residueWeight_union_le _ _).trans (add_le_add (le_refl _) ih)
 lemma separated_factor_cost (J:Finset ℕ) {K j:ℕ} (hK:0<K)
     (hsep : ∀ a∈J,∀ b∈J,a<b→ a+K≤b)
     (hcap : ∀ a∈J,a+K≤j) :
     qm11 (J.biUnion (fun a=>(dyadicSieve a).qm23))≤
-      (4*Real.log 4/((2:ℝ)^K-1))*(2:ℝ)^j:=by
-  have hsum:=Finset.sum_le_sum (fun a (_:a∈J)=>qm83 a)
-  rw [←Finset.mul_sum] at hsum
+      (4*𝒜 4/((2:ℝ)^K-1))*(2:ℝ)^j:=by
+  have hsum:=𝒡 (fun a (_:a∈J)=>qm83 a)
+  rw [←𝒰] at hsum
   have hh:=mul_le_mul_of_nonneg_left (separated_power_sum J hK hsep hcap)
-    (show 0≤4*Real.log 4 by positivity)
+    (show 0≤4*𝒜 4 by positivity)
   have ht:=(qm124 J (fun a=>(dyadicSieve a).qm23)).trans (hsum.trans hh)
   calc
-    _≤ 4*Real.log 4*((2:ℝ)^j/(2^K-1)):=ht
+    _≤ 4*𝒜 4*((2:ℝ)^j/(2^K-1)):=ht
     _= _:=by ring
 open scoped BigOperators Classical
 open Filter
-lemma log_two_lower:(1/2:ℝ)≤Real.log 2:=by
-  have hh:=Real.one_sub_inv_le_log_of_pos (by norm_num:(0:ℝ)<2)
+lemma log_two_lower:(1/2:ℝ)≤𝒜 2:=by
+  have hh:=𝕊 (by norm_num:(0:ℝ)<2)
   norm_num at hh
   exact hh
 lemma qm201 {X:ℝ} (hX:2≤X) (J:Finset ℕ)
-    (hJ : ∀ j∈J,(j:ℝ)*Real.log 2≤21/20*X) :
+    (hJ : ∀ j∈J,(j:ℝ)*𝒜 2≤21/20*X) :
     (J.card:ℝ)≤3*X:=by
   have hj : ∀ j∈J,(j:ℝ)≤21/10*X:=by
     intro j hj
-    have hh:=mul_le_mul_of_nonneg_left log_two_lower (Nat.cast_nonneg j)
+    have hh:=mul_le_mul_of_nonneg_left log_two_lower (𝒥 j)
     linarith only [hh,hJ j hj]
-  have hs:J⊆Finset.range (⌊21/10*X⌋₊+1):=by
+  have hs:J⊆𝒵 (⌊21/10*X⌋₊+1):=by
     intro j hj'
-    apply Finset.mem_range.mpr
-    exact Nat.lt_succ_of_le ((Nat.le_floor_iff (by positivity)).mpr (hj j hj'))
+    apply 𝒬.mpr
+    exact Nat.lt_succ_of_le ((𝔣 (by positivity)).mpr (hj j hj'))
   have hc:(J.card:ℝ)≤(⌊21/10*X⌋₊:ℝ)+1:=by
-    exact_mod_cast (Finset.card_le_card hs).trans_eq (Finset.card_range _)
-  have hf:=Nat.floor_le (show 0≤21/10*X by linarith only [hX])
+    exact_mod_cast (𝓴 hs).trans_eq (𝓬 _)
+  have hf:=𝔑 (show 0≤21/10*X by linarith only [hX])
   linarith only [hc,hf,hX]
 lemma topBlock_separated {a:ℝ} (ha:0<a) {i j K:ℕ}
     (hgap:a≤(2:ℝ)^K*qm9 a) (hij:i+K≤j) :
-    ∀ n∈topBlock a i,(n:ℝ)≤Real.exp (qm10*qm9 a*(2:ℝ)^j):=by
+    ∀ n∈topBlock a i,(n:ℝ)≤𝒝 (qm10*qm9 a*(2:ℝ)^j):=by
   apply topBlock_bound ha.le
   have hh:=mul_le_mul_of_nonneg_left hgap (show 0≤(2:ℝ)^i by positivity)
   rw [←mul_assoc,←pow_add] at hh
@@ -9894,11 +9818,11 @@ theorem eventually_window_top {D a δ:ℝ} {K:ℕ}
     (hgap:a≤(2:ℝ)^K*qm9 a) :
     ∀ᶠ X:ℝ in atTop,∀ (J:Finset ℕ) (initial:List ℕ),
       (∀ i∈J,∀ j∈J,i<j→ i+K≤j) →
-      (∀ j∈J,X≤j*Real.log 2∧ j*Real.log 2≤21/20*X ∧
-        δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) →
+      (∀ j∈J,X≤j*𝒜 2∧ j*𝒜 2≤21/20*X ∧
+        δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) →
       ∀ j∈J,Nonempty (EntropyBand (dyadicSieve j) D (initial++topBlocks a J)
         0 (bandSize (dyadicSieve j) qm10 (a*(2:ℝ)^j) qm26) (1/10000)) ∧
-        qm9 a*(2:ℝ)^j/(4*Real.log ((2:ℝ)^j))≤
+        qm9 a*(2:ℝ)^j/(4*𝒜 ((2:ℝ)^j))≤
           (bandSize (dyadicSieve j) qm10 (a*(2:ℝ)^j) qm26:ℝ):=by
   have hδ:0<δ:=by linarith only [ha,haδ]
   have htop:=eventually_top_band hD ha haδ
@@ -9911,27 +9835,27 @@ theorem eventually_window_top {D a δ:ℝ} {K:ℕ}
   have hX0:x0≤X:=(le_max_left _ _).trans hX
   have hlog:=(hJ j hj).1
   have hlog' := (hJ j hj).2.1
-  obtain ⟨hband,hlen⟩:=h0 (j*Real.log 2) (hX0.trans hlog)
+  obtain ⟨hband,hlen⟩:=h0 (j*𝒜 2) (hX0.trans hlog)
   have hn:(dyadicSieve j).primes.Nonempty:=by
-    apply Finset.card_pos.mp
-    have hlogp:0<Real.log ((2:ℝ)^(j+1)):=by
-      rw [Real.log_pow]
+    apply 𝓈.mp
+    have hlogp:0<𝒜 ((2:ℝ)^(j+1)):=by
+      rw [𝒺]
       positivity
     have hh:=(hJ j hj).2.2
-    have hp:0<δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1)):=div_pos (by positivity) hlogp
+    have hp:0<δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1)):=div_pos (by positivity) hlogp
     have hc:(0:ℝ)<(PrimeLogMass.dyadicBatch j).card:=hp.trans_le hh
     exact_mod_cast hc
   obtain ⟨pre,post,he,hpl,hpm⟩:=topBlocks_split (a:=a) hj
-  have hT:Real.exp (j*Real.log 2)=(2:ℝ)^j:=by rw [Real.exp_nat_mul,Real.exp_log (by norm_num:(0:ℝ)<2)]
+  have hT:𝒝 (j*𝒜 2)=(2:ℝ)^j:=by rw [𝓡,𝓆 (by norm_num:(0:ℝ)<2)]
   have hcard:=qm201 hX2 J (fun i hi=>(hJ i hi).2.1)
-  have hlen' : (post.length+2:ℝ)≤Real.exp (qm10*qm9 a*(2:ℝ)^j):=by
+  have hlen' : (post.length+2:ℝ)≤𝒝 (qm10*qm9 a*(2:ℝ)^j):=by
     have hp:(post.length:ℝ)≤(J.card:ℝ)*qm26:=by exact_mod_cast hpl
     simp only [pow_one,hT] at hlen
-    have he:=Real.add_one_le_exp (qm10*qm9 a*(2:ℝ)^j)
-    norm_num only [qm26,Nat.cast_ofNat] at hp
+    have he:=𝓇 (qm10*qm9 a*(2:ℝ)^j)
+    norm_num only [qm26,𝓒] at hp
     nlinarith only [hp,hcard,hlen,he,hlog,hX2]
-  have hprime : ∀ p∈(dyadicSieve j).primes,Real.exp (j*Real.log 2)≤(p:ℝ) ∧
-      (p:ℝ)≤2*Real.exp (j*Real.log 2):=by
+  have hprime : ∀ p∈(dyadicSieve j).primes,𝒝 (j*𝒜 2)≤(p:ℝ) ∧
+      (p:ℝ)≤2*𝒝 (j*𝒜 2):=by
     intro p hp
     rw [hT]
     have hh:=(PrimeLogMass.qm44 j p).mp hp
@@ -9940,12 +9864,12 @@ theorem eventually_window_top {D a δ:ℝ} {K:ℕ}
     · have hh' : p≤2^(j+1):=hh.2.1.le
       rw [pow_succ] at hh'
       exact_mod_cast (by simpa only [mul_comm] using hh' : p≤2*2^j)
-  have hdense:δ*Real.exp (j*Real.log 2)/Real.log (2*Real.exp (j*Real.log 2))≤
+  have hdense:δ*𝒝 (j*𝒜 2)/𝒜 (2*𝒝 (j*𝒜 2))≤
       (dyadicSieve j).primes.card:=by
-    change δ*Real.exp (j*Real.log 2)/Real.log (2*Real.exp (j*Real.log 2))≤
+    change δ*𝒝 (j*𝒜 2)/𝒜 (2*𝒝 (j*𝒜 2))≤
       (PrimeLogMass.dyadicBatch j).card
     simpa only [hT,pow_succ,mul_comm] using (hJ j hj).2.2
-  have hpst : ∀ n∈post,(n:ℝ)≤Real.exp (qm10*qm9 a*Real.exp (j*Real.log 2)):=by
+  have hpst : ∀ n∈post,(n:ℝ)≤𝒝 (qm10*qm9 a*𝒝 (j*𝒜 2)):=by
     intro n hnp
     obtain ⟨i,hi,hij,hni⟩:=hpm n hnp
     rw [hT]
@@ -9953,8 +9877,8 @@ theorem eventually_window_top {D a δ:ℝ} {K:ℕ}
   obtain ⟨hb,hbsize⟩:=hband (dyadicSieve j) (initial++pre) post hn hprime hdense hpst
     (by simpa only [hT] using hlen')
   refine ⟨?_,?_⟩
-  · simpa only [hT,he,topBlock,List.append_assoc] using hb
-  · simpa only [hT,Real.log_pow] using hbsize
+  · simpa only [hT,he,topBlock,𝓭] using hb
+  · simpa only [hT,𝒺] using hbsize
 end GaussianMoat
 end OAI
 end
@@ -9972,16 +9896,16 @@ theorem one_step_coverage (s:SplitSieve) (D:ℝ) (N:ℕ)
     (hb:EntropyBand s D bot N q ebase)
     (hb0:0<b) (hbk:b≤ s.primes.card) (hq0:0<q) (hqk:q≤ s.primes.card)
     (hN:1≤bot.sum+N) (hn:0<n)
-    (hprime : ∀ i,Real.exp 100≤(s.signedPrime i:ℝ))
+    (hprime : ∀ i,𝒝 100≤(s.signedPrime i:ℝ))
     (hu : ∀ i,0<u i)
-    (hbase:ebase*s.meanLog≤Real.exp (-100)/(512*640000))
-    (hgap:e*s.meanLog+n*(Real.log 36+2*Real.log (D*(bot.sum+N)))/b<1/256)
-    (herr : ∀ i,(s.signedPrime i:ℝ)*Real.exp
+    (hbase:ebase*s.meanLog≤𝒝 (-100)/(512*640000))
+    (hgap:e*s.meanLog+n*(𝒜 36+2*𝒜 (D*(bot.sum+N)))/b<1/256)
+    (herr : ∀ i,(s.signedPrime i:ℝ)*𝒝
       (-(n:ℝ)*(1/64)^2*u i/(2*(s.signedPrime i:ℝ)))≤1/640000) :
     CoverageDerivation s D N (mid++bot) (1/4) u (1/100):=by
-  let c:ℝ:=Real.exp (-100)/512
-  let u' : s.SignedIndex→ ℝ:=fun i=>Real.exp (-100)/64*(s.signedPrime i:ℝ)
-  let C:s.SignedIndex→ ℝ:=fun i=>Real.exp (-100)*(s.signedPrime i:ℝ)
+  let c:ℝ:=𝒝 (-100)/512
+  let u' : s.SignedIndex→ ℝ:=fun i=>𝒝 (-100)/64*(s.signedPrime i:ℝ)
+  let C:s.SignedIndex→ ℝ:=fun i=>𝒝 (-100)*(s.signedPrime i:ℝ)
   have hc:0<c:=by dsimp [c]; positivity
   have htail:CoverageDerivation s D N bot (1/4+4*(1/64)) u' (1/640000):=by
     apply CoverageDerivation.base bot q (1/4+4*(1/64)) c ebase (1/640000) u' hb hq0 hqk
@@ -10002,127 +9926,126 @@ theorem one_step_coverage (s:SplitSieve) (D:ℝ) (N:ℕ)
   · exact hu
   · norm_num
   · norm_num only [mul_one,one_mul,div_div]
-    have hl2:Real.log 2≤1:=by simpa only [show (2:ℝ)-1=1 by norm_num] using Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
-    have hl:Real.log (12800:ℝ)≤14:=by
-      have hh:=Real.log_le_log (by norm_num:(0:ℝ)<12800) (by norm_num:(12800:ℝ)≤2^14)
-      rw [Real.log_pow] at hh
+    have hl2:𝒜 2≤1:=by simpa only [show (2:ℝ)-1=1 by norm_num] using 𝒷 (by norm_num:(0:ℝ)<2)
+    have hl:𝒜 (12800:ℝ)≤14:=by
+      have hh:=𝒭 (by norm_num:(0:ℝ)<12800) (by norm_num:(12800:ℝ)≤2^14)
+      rw [𝒺] at hh
       norm_num at hh
       linarith only [hh,hl2]
-    rw [show (1:ℝ)/12800=(12800:ℝ)⁻¹ by rw [one_div],Real.log_inv]
+    rw [show (1:ℝ)/12800=(12800:ℝ)⁻¹ by rw [one_div],𝓱]
     linarith only [hl]
-  · norm_num only [Nat.cast_ofNat] at hgap ⊢
+  · norm_num only [𝓒] at hgap ⊢
     convert hgap using 1
   · intro i
-    have hh:=mul_le_mul_of_nonneg_left (hprime i) (Real.exp_nonneg (-100))
+    have hh:=mul_le_mul_of_nonneg_left (hprime i) (𝒩 (-100))
     dsimp [C]
-    rw [←Real.exp_add] at hh
+    rw [←𝒼] at hh
     norm_num at hh
     exact hh
   · intro i
     dsimp [C]
-    rw [Real.log_mul (Real.exp_ne_zero _) (ne_of_gt ((Real.exp_pos 100).trans_le (hprime i))),Real.log_exp]
+    rw [𝒻 (𝔇 _) (ne_of_gt ((𝒯 100).trans_le (hprime i))),𝓍]
     linarith
   · intro i; dsimp [u',C]; ring_nf; exact le_rfl
   · exact herr
 lemma package_list_arithmetic {X T p wL n:ℝ} (hX:1600≤X)
-    (hT:Real.exp X≤T) (hp0:0<p) (hp:p≤2*T)
-    (hn:256*T*Real.log (2*T)≤n*wL) :
-    Real.log (4*(p*Real.exp (-X/200))+p*Real.exp (-(n:ℝ)*(wL*((1/4)/p)/2)/4))≤
-      Real.log p-X/400:=by
+    (hT:𝒝 X≤T) (hp0:0<p) (hp:p≤2*T)
+    (hn:256*T*𝒜 (2*T)≤n*wL) :
+    𝒜 (4*(p*𝒝 (-X/200))+p*𝒝 (-(n:ℝ)*(wL*((1/4)/p)/2)/4))≤ 𝒜 p-X/400:=by
   have hX0:0≤X:=by linarith only [hX]
-  have hT0:0<T:=(Real.exp_pos X).trans_le hT
-  have hlog:X≤Real.log T:=by
-    exact (Real.log_exp X).symm ▸ Real.log_le_log (Real.exp_pos X) hT
-  have hlog2:X≤Real.log (2*T):=hlog.trans (Real.log_le_log hT0 (by linarith only [hT0]))
-  have hl8:Real.log 8≤3:=by
-    have hh:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
-    rw [show (8:ℝ)=2^3 by norm_num,Real.log_pow]
+  have hT0:0<T:=(𝒯 X).trans_le hT
+  have hlog:X≤𝒜 T:=by
+    exact (𝓍 X).symm ▸ 𝒭 (𝒯 X) hT
+  have hlog2:X≤𝒜 (2*T):=hlog.trans (𝒭 hT0 (by linarith only [hT0]))
+  have hl8:𝒜 8≤3:=by
+    have hh:=𝒷 (by norm_num:(0:ℝ)<2)
+    rw [show (8:ℝ)=2^3 by norm_num,𝒺]
     norm_num at hh ⊢
     linarith only [hh]
-  have hhalf:4*Real.exp (-X/200)≤Real.exp (-X/400)/2:=by
-    have he : -X/200≤-X/400-Real.log 8:=by linarith only [hX,hl8]
-    have hh:=Real.exp_le_exp.mpr he
-    rw [Real.exp_sub,Real.exp_log (by norm_num:(0:ℝ)<8)] at hh
+  have hhalf:4*𝒝 (-X/200)≤𝒝 (-X/400)/2:=by
+    have he : -X/200≤-X/400-𝒜 8:=by linarith only [hX,hl8]
+    have hh:=𝒦.mpr he
+    rw [𝕤,𝓆 (by norm_num:(0:ℝ)<8)] at hh
     linarith only [hh]
-  have hlarge:4*Real.log (2*T)≤n*wL/(32*p):=by
+  have hlarge:4*𝒜 (2*T)≤n*wL/(32*p):=by
     apply (le_div_iff₀ (by positivity)).mpr
-    have hp' := mul_le_mul_of_nonneg_right hp (show 0≤128*Real.log (2*T) by linarith only [hlog2,hX0])
+    have hp' := mul_le_mul_of_nonneg_right hp (show 0≤128*𝒜 (2*T) by linarith only [hlog2,hX0])
     nlinarith only [hn,hp']
-  have hsmall:Real.exp (-n*(wL*((1/4)/p)/2)/4)≤Real.exp (-X/400)/2:=by
-    have hl2:Real.log 2≤1:=by
-      have hh:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
+  have hsmall:𝒝 (-n*(wL*((1/4)/p)/2)/4)≤𝒝 (-X/400)/2:=by
+    have hl2:𝒜 2≤1:=by
+      have hh:=𝒷 (by norm_num:(0:ℝ)<2)
       linarith only [hh]
-    have he : -n*(wL*((1/4)/p)/2)/4≤-X/400-Real.log 2:=by
+    have he : -n*(wL*((1/4)/p)/2)/4≤-X/400-𝒜 2:=by
       have heq : -n*(wL*((1/4)/p)/2)/4= -(n*wL/(32*p)):=by ring
       rw [heq]
       linarith only [hlarge,hlog2,hX,hl2]
-    have hh:=Real.exp_le_exp.mpr he
-    rwa [Real.exp_sub,Real.exp_log (by norm_num:(0:ℝ)<2)] at hh
-  have harg:4*(p*Real.exp (-X/200))+p*Real.exp (-n*(wL*((1/4)/p)/2)/4)≤
-      p*Real.exp (-X/400):=by
+    have hh:=𝒦.mpr he
+    rwa [𝕤,𝓆 (by norm_num:(0:ℝ)<2)] at hh
+  have harg:4*(p*𝒝 (-X/200))+p*𝒝 (-n*(wL*((1/4)/p)/2)/4)≤
+      p*𝒝 (-X/400):=by
     have h1:=mul_le_mul_of_nonneg_left hhalf hp0.le
     have h2:=mul_le_mul_of_nonneg_left hsmall hp0.le
     nlinarith only [h1,h2]
-  have hh:=Real.log_le_log (by positivity:0<4*(p*Real.exp (-X/200))+p*Real.exp (-n*(wL*((1/4)/p)/2)/4)) harg
-  rw [Real.log_mul hp0.ne' (Real.exp_ne_zero _),Real.log_exp] at hh
+  have hh:=𝒭 (by positivity:0<4*(p*𝒝 (-X/200))+p*𝒝 (-n*(wL*((1/4)/p)/2)/4)) harg
+  rw [𝒻 hp0.ne' (𝔇 _),𝓍] at hh
   linarith only [hh]
 lemma package_rate_arithmetic {X T wL n b H E c mean:ℝ}
     (hX:1≤X) (hT:0<T) (hc:0<c)
-    (hlog:X≤Real.log T) (hlog' : Real.log T≤21/20*X)
-    (hmean:mean≤2*X) (hb:c*T/Real.log T≤b)
-    (hn:n*wL≤1024*T*Real.log T)
+    (hlog:X≤𝒜 T) (hlog' : 𝒜 T≤21/20*X)
+    (hmean:mean≤2*X) (hb:c*T/𝒜 T≤b)
+    (hn:n*wL≤1024*T*𝒜 T)
     (hshift:2*n*H≤c*T/5000) (hE:E≤c*T/10000) :
-    n*(wL*(c/(10000000*Real.log T))+2*H)≤
+    n*(wL*(c/(10000000*𝒜 T))+2*H)≤
       b*((X/400)*(1-2*(1/100))-(1/10000)*mean)-E:=by
-  have hlog0:0<Real.log T:=by linarith only [hX,hlog]
+  have hlog0:0<𝒜 T:=by linarith only [hX,hlog]
   have hb0:0<b:=(div_pos (mul_pos hc hT) hlog0).trans_le hb
-  have hbg:c*T≤b*Real.log T:=(div_le_iff₀ hlog0).mp hb
+  have hbg:c*T≤b*𝒜 T:=(div_le_iff₀ hlog0).mp hb
   have hbg' : c*T≤b*(21/20*X):=hbg.trans (mul_le_mul_of_nonneg_left hlog' hb0.le)
   have hgain:X/500≤(X/400)*(1-2*(1/100))-(1/10000)*mean:=by
     nlinarith only [hmean,hX]
   have hrev:=mul_le_mul_of_nonneg_left hgain hb0.le
-  have hcost:=mul_le_mul_of_nonneg_right hn (show 0≤c/(10000000*Real.log T) by positivity)
-  have heq:(1024*T*Real.log T)*(c/(10000000*Real.log T))=1024*c*T/10000000:=by
+  have hcost:=mul_le_mul_of_nonneg_right hn (show 0≤c/(10000000*𝒜 T) by positivity)
+  have heq:(1024*T*𝒜 T)*(c/(10000000*𝒜 T))=1024*c*T/10000000:=by
     field_simp
   rw [heq] at hcost
   nlinarith only [hbg',hrev,hcost,hshift,hE,mul_pos hc hT]
 open scoped BigOperators Classical
 open Filter
 lemma qm18 (C:ℝ) {a:ℝ} (ha:0<a) (d:ℕ) :
-    ∀ᶠ X:ℝ in atTop,C*X^d≤Real.exp (a*X):=by
+    ∀ᶠ X:ℝ in atTop,C*X^d≤𝒝 (a*X):=by
   have h:=qm35 (C/a^d) (a:=1) (by norm_num) d
   have ht:Tendsto (fun x:ℝ=>a*x) atTop atTop:=tendsto_id.const_mul_atTop ha
   filter_upwards [ht.eventually h] with X hX
   simp only [one_mul,mul_pow] at hX
   convert hX using 1; field_simp
 lemma qm57 {a b:ℝ} (hab:a<b) (C:ℝ) :
-    ∀ᶠ X:ℝ in atTop,C*Real.exp (a*X)≤Real.exp (b*X):=by
+    ∀ᶠ X:ℝ in atTop,C*𝒝 (a*X)≤𝒝 (b*X):=by
   have h:=qm18 C (sub_pos.mpr hab) 0
   filter_upwards [h] with X hX
   simp only [pow_zero,mul_one] at hX
-  have hh:=mul_le_mul_of_nonneg_right hX (Real.exp_nonneg (a*X))
-  rw [←Real.exp_add] at hh
+  have hh:=mul_le_mul_of_nonneg_right hX (𝒩 (a*X))
+  rw [←𝒼] at hh
   convert hh using 1
   congr 1
   ring_nf
 noncomputable def qm6 (j:ℕ):ℕ:=2^(2*j/5)
 noncomputable def qm28 (j:ℕ):ℕ :=
-  ⌈256*(2:ℝ)^j*Real.log (2*(2:ℝ)^j)/qm6 j⌉₊
+  ⌈256*(2:ℝ)^j*𝒜 (2*(2:ℝ)^j)/qm6 j⌉₊
 lemma qm232 (j:ℕ):0<qm6 j:=by
   unfold qm6; positivity
 lemma batchWordLength_dvd {i j:ℕ} (hij:i≤j):qm6 i∣qm6 j:=by
-  exact pow_dvd_pow 2 (Nat.div_le_div_right (Nat.mul_le_mul_left 2 hij))
+  exact pow_dvd_pow 2 (𝕵 (Nat.mul_le_mul_left 2 hij))
 lemma batchWordLength_log (j:ℕ) :
-    (2/5:ℝ)*(j*Real.log 2)-Real.log 2≤Real.log (qm6 j:ℝ) ∧
-    Real.log (qm6 j:ℝ)≤(2/5:ℝ)*(j*Real.log 2):=by
-  have hp:0<Real.log (2:ℝ):=Real.log_pos (by norm_num)
+    (2/5:ℝ)*(j*𝒜 2)-𝒜 2≤𝒜 (qm6 j:ℝ) ∧
+    𝒜 (qm6 j:ℝ)≤(2/5:ℝ)*(j*𝒜 2):=by
+  have hp:0<𝒜 (2:ℝ):=𝓫 (by norm_num)
   have h1:5*(2*j/5)≤2*j:=Nat.mul_div_le _ _
   have h2:2*j<5*(2*j/5+1):=Nat.lt_mul_div_succ _ (by norm_num)
   have h1' : 5*(2*j/5:ℕ)≤(2:ℝ)*j:=by exact_mod_cast h1
   have h2' : (2:ℝ)*j<5*((2*j/5:ℕ)+1):=by exact_mod_cast h2
   have hh1:=mul_le_mul_of_nonneg_right h1' hp.le
   have hh2:=mul_lt_mul_of_pos_right h2' hp
-  simp only [qm6,Nat.cast_pow,Nat.cast_ofNat,Real.log_pow]
+  simp only [qm6,𝓾,𝓒,𝒺]
   constructor <;> nlinarith only [hh1,hh2]
 lemma qm114 (j:ℕ):(qm6 j:ℝ)≤(2:ℝ)^j:=by
   unfold qm6
@@ -10131,97 +10054,95 @@ lemma qm114 (j:ℕ):(qm6 j:ℝ)≤(2:ℝ)^j:=by
   omega
 theorem qm155 {D:ℝ} (hD:1≤D) :
     ∀ᶠ X:ℝ in atTop,∀ j:ℕ,
-      X≤j*Real.log 2→ j*Real.log 2≤21/20*X →
+      X≤j*𝒜 2→ j*𝒜 2≤21/20*X →
       0<qm28 j ∧
       (D*(qm6 j:ℝ))^2<(2:ℝ)^j ∧
-      256*(2:ℝ)^j*Real.log (2*(2:ℝ)^j)≤
+      256*(2:ℝ)^j*𝒜 (2*(2:ℝ)^j)≤
         (qm28 j:ℝ)*qm6 j ∧
-      (qm28 j:ℝ)*qm6 j≤1024*(2:ℝ)^j*Real.log ((2:ℝ)^j) ∧
-      (qm28 j:ℝ)≤Real.exp (7/10*X) ∧
-      (qm6 j:ℝ)≤Real.exp (21/50*X):=by
+      (qm28 j:ℝ)*qm6 j≤1024*(2:ℝ)^j*𝒜 ((2:ℝ)^j) ∧
+      (qm28 j:ℝ)≤𝒝 (7/10*X) ∧
+      (qm6 j:ℝ)≤𝒝 (21/50*X):=by
   have hpoly:=qm18 (1024:ℝ) (a:=1/100) (by norm_num) 1
   have hshort' := qm57 (a:=0) (b:=4/25) (by norm_num) (2*D^2)
   filter_upwards [hpoly,hshort',eventually_ge_atTop (100:ℝ)] with X hpoly hshort' hX
   intro j hlo hhi
-  have hl2:Real.log (2:ℝ)≤1:=by
-    have hh:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
+  have hl2:𝒜 (2:ℝ)≤1:=by
+    have hh:=𝒷 (by norm_num:(0:ℝ)<2)
     linarith only [hh]
-  have hT:Real.log ((2:ℝ)^j)=(j:ℝ)*Real.log 2:=Real.log_pow _ _
+  have hT:𝒜 ((2:ℝ)^j)=(j:ℝ)*𝒜 2:=𝒺 _ _
   have hTpos:0<(2:ℝ)^j:=by positivity
   have hLpos:0<(qm6 j:ℝ):=by exact_mod_cast qm232 j
   have hLlog:=batchWordLength_log j
-  have hLlo:Real.exp (39/100*X)≤(qm6 j:ℝ):=by
-    rw [←Real.exp_log hLpos]
-    apply Real.exp_le_exp.mpr
+  have hLlo:𝒝 (39/100*X)≤(qm6 j:ℝ):=by
+    rw [←𝓆 hLpos]
+    apply 𝒦.mpr
     nlinarith only [hLlog.1,hlo,hl2,hX]
-  have hLhi:(qm6 j:ℝ)≤Real.exp (21/50*X):=by
-    rw [←Real.exp_log hLpos]
-    apply Real.exp_le_exp.mpr
+  have hLhi:(qm6 j:ℝ)≤𝒝 (21/50*X):=by
+    rw [←𝓆 hLpos]
+    apply 𝒦.mpr
     nlinarith only [hLlog.2,hhi]
-  have hThe:(2:ℝ)^j≤Real.exp (21/20*X):=by
-    rw [←Real.exp_log hTpos,hT]
-    exact Real.exp_le_exp.mpr hhi
-  have hTel:Real.exp X≤(2:ℝ)^j:=by
-    rw [←Real.exp_log hTpos,hT]
-    exact Real.exp_le_exp.mpr hlo
-  have hlogT:1≤Real.log ((2:ℝ)^j):=by rw [hT]; linarith only [hlo,hX]
-  have hlog2T:Real.log (2*(2:ℝ)^j)=Real.log 2+Real.log ((2:ℝ)^j) :=
-    Real.log_mul (by norm_num) hTpos.ne'
-  have hnum:0<256*(2:ℝ)^j*Real.log (2*(2:ℝ)^j):=by
+  have hThe:(2:ℝ)^j≤𝒝 (21/20*X):=by
+    rw [←𝓆 hTpos,hT]
+    exact 𝒦.mpr hhi
+  have hTel:𝒝 X≤(2:ℝ)^j:=by
+    rw [←𝓆 hTpos,hT]
+    exact 𝒦.mpr hlo
+  have hlogT:1≤𝒜 ((2:ℝ)^j):=by rw [hT]; linarith only [hlo,hX]
+  have hlog2T:𝒜 (2*(2:ℝ)^j)=𝒜 2+𝒜 ((2:ℝ)^j) := 𝒻 (by norm_num) hTpos.ne'
+  have hnum:0<256*(2:ℝ)^j*𝒜 (2*(2:ℝ)^j):=by
     rw [hlog2T]; positivity
-  have hnlo:256*(2:ℝ)^j*Real.log (2*(2:ℝ)^j)≤
+  have hnlo:256*(2:ℝ)^j*𝒜 (2*(2:ℝ)^j)≤
       (qm28 j:ℝ)*qm6 j:=by
-    exact (div_le_iff₀ hLpos).mp (Nat.le_ceil _)
+    exact (div_le_iff₀ hLpos).mp (𝕍 _)
   have hnhi:(qm28 j:ℝ)*qm6 j≤
-      256*(2:ℝ)^j*Real.log (2*(2:ℝ)^j)+(qm6 j:ℝ):=by
-    have hh:=(Nat.ceil_lt_add_one (show 0≤256*(2:ℝ)^j*Real.log (2*(2:ℝ)^j)/qm6 j by positivity)).le
+      256*(2:ℝ)^j*𝒜 (2*(2:ℝ)^j)+(qm6 j:ℝ):=by
+    have hh:=(𝔎 (show 0≤256*(2:ℝ)^j*𝒜 (2*(2:ℝ)^j)/qm6 j by positivity)).le
     have hm:=mul_le_mul_of_nonneg_right hh hLpos.le
     rw [add_mul,one_mul,div_mul_cancel₀ _ hLpos.ne'] at hm
     exact hm
-  have hprod:(qm28 j:ℝ)*qm6 j≤1024*(2:ℝ)^j*Real.log ((2:ℝ)^j):=by
+  have hprod:(qm28 j:ℝ)*qm6 j≤1024*(2:ℝ)^j*𝒜 ((2:ℝ)^j):=by
     have hL:=qm114 j
     rw [hlog2T] at hnhi
     have hh:=mul_le_mul_of_nonneg_left hl2 (show 0≤256*(2:ℝ)^j by positivity)
     have hh' := mul_le_mul_of_nonneg_left hlogT (show 0≤(2:ℝ)^j by positivity)
     nlinarith only [hnhi,hL,hh,hh',hTpos]
-  have hnbound:(qm28 j:ℝ)≤Real.exp (7/10*X):=by
+  have hnbound:(qm28 j:ℝ)≤𝒝 (7/10*X):=by
     have hrough:(qm28 j:ℝ)*(qm6 j:ℝ)≤
-        1024*Real.exp (21/20*X)*(21/20*X):=by
+        1024*𝒝 (21/20*X)*(21/20*X):=by
       apply hprod.trans
       gcongr
       rw [hT]; exact hhi
-    have hn' := mul_le_mul_of_nonneg_left hLlo (Nat.cast_nonneg (qm28 j))
-    have hc:1024*(21/20*X)≤Real.exp (4/100*X):=by
-      have he:=Real.add_one_le_exp (3/100*X)
-      have he' : (21/20:ℝ)≤Real.exp (3/100*X):=by linarith only [he,hX]
-      have hm:=mul_le_mul hpoly he' (by norm_num) (Real.exp_nonneg _)
+    have hn' := mul_le_mul_of_nonneg_left hLlo (𝒥 (qm28 j))
+    have hc:1024*(21/20*X)≤𝒝 (4/100*X):=by
+      have he:=𝓇 (3/100*X)
+      have he' : (21/20:ℝ)≤𝒝 (3/100*X):=by linarith only [he,hX]
+      have hm:=mul_le_mul hpoly he' (by norm_num) (𝒩 _)
       simp only [pow_one] at hm
-      rw [←Real.exp_add] at hm
+      rw [←𝒼] at hm
       rw [show 1/100*X+3/100*X=4/100*X by ring] at hm
       linarith only [hm]
-    have hh:=mul_le_mul_of_nonneg_right hc (Real.exp_nonneg (21/20*X))
-    rw [←Real.exp_add] at hh
-    have hlast:(qm28 j:ℝ)*Real.exp (39/100*X)≤
-        Real.exp (7/10*X)*Real.exp (39/100*X):=by
+    have hh:=mul_le_mul_of_nonneg_right hc (𝒩 (21/20*X))
+    rw [←𝒼] at hh
+    have hlast:(qm28 j:ℝ)*𝒝 (39/100*X)≤ 𝒝 (7/10*X)*𝒝 (39/100*X):=by
       apply hn'.trans (hrough.trans _)
-      rw [←Real.exp_add]
+      rw [←𝒼]
       rw [show 4/100*X+21/20*X=7/10*X+39/100*X by ring] at hh
       nlinarith only [hh]
-    nlinarith only [hlast,Real.exp_pos (39/100*X)]
+    nlinarith only [hlast,𝒯 (39/100*X)]
   refine ⟨?_,?_,hnlo,hprod,hnbound,hLhi⟩
-  · exact Nat.ceil_pos.mpr (div_pos hnum hLpos)
-  · have hsquare:=mul_le_mul hLhi hLhi hLpos.le (Real.exp_nonneg _)
-    rw [←Real.exp_add] at hsquare
+  · exact 𝕧.mpr (div_pos hnum hLpos)
+  · have hsquare:=mul_le_mul hLhi hLhi hLpos.le (𝒩 _)
+    rw [←𝒼] at hsquare
     have hh:=mul_le_mul_of_nonneg_left hsquare (sq_nonneg D)
-    have hstrict:D^2<Real.exp (4/25*X):=by
-      simp only [zero_mul,Real.exp_zero,mul_one] at hshort'
+    have hstrict:D^2<𝒝 (4/25*X):=by
+      simp only [zero_mul,𝕛,mul_one] at hshort'
       have hDpos:0<D^2:=sq_pos_of_pos (by linarith only [hD])
       linarith only [hshort',hDpos]
-    have hs:=mul_lt_mul_of_pos_right hstrict (Real.exp_pos (21/50*X+21/50*X))
-    rw [←Real.exp_add] at hs
+    have hs:=mul_lt_mul_of_pos_right hstrict (𝒯 (21/50*X+21/50*X))
+    rw [←𝒼] at hs
     have he:4/25*X+(21/50*X+21/50*X)=X:=by ring
     rw [he] at hs
-    have hsq:(D*(qm6 j:ℝ))^2≤D^2*Real.exp (21/50*X+21/50*X):=by
+    have hsq:(D*(qm6 j:ℝ))^2≤D^2*𝒝 (21/50*X+21/50*X):=by
       nlinarith only [hh]
     exact (hsq.trans_lt hs).trans_le hTel
 end GaussianMoat
@@ -10243,19 +10164,19 @@ lemma qm174 {i w:ℕ} (hi:i<w) :
 lemma qm63 (w:ℕ):(1:ℝ)≤100^w:=one_le_pow₀ (by norm_num)
 lemma qm108 {a:ℝ} (ha:0≤a) (ha1:a≤1)
     (m w:ℕ) (J:ℕ→ Finset ℕ)
-    (hJ : ∀ i<w,∀ j∈J i,(j:ℝ)*Real.log 2≤21/20*((100:ℝ)^i*Real.exp m)) :
+    (hJ : ∀ i<w,∀ j∈J i,(j:ℝ)*𝒜 2≤21/20*((100:ℝ)^i*𝒝 m)) :
     ∀ n∈qm36 a m J w,
-      (n:ℝ)≤Real.exp (Real.exp (((100:ℝ)^w/50)*Real.exp m)):=by
+      (n:ℝ)≤𝒝 (𝒝 (((100:ℝ)^w/50)*𝒝 m)):=by
   intro n hn
   obtain ⟨i,hi,hni⟩:=windowBlocks_mem a m J hn
-  have hh:=mul_le_mul_of_nonneg_right (qm174 hi) (Real.exp_nonneg (m:ℝ))
-  have hi0:0≤(100:ℝ)^i*Real.exp m:=by positivity
+  have hh:=mul_le_mul_of_nonneg_right (qm174 hi) (𝒩 (m:ℝ))
+  have hi0:0≤(100:ℝ)^i*𝒝 m:=by positivity
   rcases hni with hni|hni
-  · obtain ⟨j,hj,hnj⟩:=List.mem_flatMap.mp hni
-    have hj' : j∈J i:=(Finset.mem_sort (·≥·)).mp hj
-    have hp:(2:ℝ)^j≤Real.exp (((100:ℝ)^w/50)*Real.exp m):=by
-      rw [←Real.exp_log (by positivity:(0:ℝ)<2^j),Real.log_pow]
-      apply Real.exp_le_exp.mpr
+  · obtain ⟨j,hj,hnj⟩:=𝕆.mp hni
+    have hj' : j∈J i:=(𝔤 (·≥·)).mp hj
+    have hp:(2:ℝ)^j≤𝒝 (((100:ℝ)^w/50)*𝒝 m):=by
+      rw [←𝓆 (by positivity:(0:ℝ)<2^j),𝒺]
+      apply 𝒦.mpr
       nlinarith only [hJ i hi j hj',hh,hi0]
     apply topBlock_bound ha j _ n hnj
     have hc:qm10*a≤1:=by
@@ -10263,10 +10184,10 @@ lemma qm108 {a:ℝ} (ha:0≤a) (ha1:a≤1)
       exact (mul_le_mul_of_nonneg_left ha1 qm48.le).trans (by simpa only [mul_one] using hg)
     exact (mul_le_of_le_one_left (by positivity:(0:ℝ)≤2^j) hc).trans hp
   · apply qm111 (qm55 m) _ n hni
-    have he:Real.exp (((100:ℝ)^i/4)*Real.exp m)≤Real.exp (((100:ℝ)^w/50)*Real.exp m):=by
-      apply Real.exp_le_exp.mpr
+    have he:𝒝 (((100:ℝ)^i/4)*𝒝 m)≤𝒝 (((100:ℝ)^w/50)*𝒝 m):=by
+      apply 𝒦.mpr
       nlinarith only [hh,hi0]
-    exact (mul_le_of_le_one_left (Real.exp_nonneg _) (qm55 m)).trans he
+    exact (mul_le_of_le_one_left (𝒩 _) (qm55 m)).trans he
 lemma qm275 {C:ℝ} {a:ℝ} (m W:ℕ)
     (J:ℕ→ Finset ℕ) (hJ : ∀ w<W,((J w).card:ℝ)≤C) :
     ((qm36 a m J W).length:ℝ)≤(W:ℝ)*(20*C+4*(m:ℝ)^2):=by
@@ -10274,145 +10195,144 @@ lemma qm275 {C:ℝ} {a:ℝ} (m W:ℕ)
   | zero=>simp [qm36]
   | succ W ih =>
     have hi:=ih (fun w hw=>hJ w (by omega))
-    rw [windowBlocks_succ,List.length_append,List.length_append]
-    simp only [topBlocks_length,Nat.cast_add,Nat.cast_mul,qm26,Nat.cast_ofNat,
-      qm16,List.length_ofFn,qm15,Nat.cast_pow]
+    rw [windowBlocks_succ,𝓢,𝓢]
+    simp only [topBlocks_length,𝒿,𝓿,qm26,𝓒,
+      qm16,𝕇,qm15,𝓾]
     have hh:=hJ W (by omega)
     have hW:(W:ℝ)+1=(W+1:ℕ):=by push_cast; rfl
     push_cast
     nlinarith only [hi,hh]
 lemma qm131 {a:ℝ} {m W:ℕ}
-    (J:ℕ→ Finset ℕ) (hm:2≤Real.exp m)
-    (hJ : ∀ w<W,∀ j∈J w,(j:ℝ)*Real.log 2≤21/20*((100:ℝ)^w*Real.exp m)) :
+    (J:ℕ→ Finset ℕ) (hm:2≤𝒝 m)
+    (hJ : ∀ w<W,∀ j∈J w,(j:ℝ)*𝒜 2≤21/20*((100:ℝ)^w*𝒝 m)) :
     ((qm36 a m J W).length:ℝ)≤
-      (W:ℝ)*(60*(100:ℝ)^W*Real.exp m+4*(m:ℝ)^2):=by
-  have hb : ∀ w<W,((J w).card:ℝ)≤3*(100:ℝ)^W*Real.exp m:=by
+      (W:ℝ)*(60*(100:ℝ)^W*𝒝 m+4*(m:ℝ)^2):=by
+  have hb : ∀ w<W,((J w).card:ℝ)≤3*(100:ℝ)^W*𝒝 m:=by
     intro w hw
     have hw1:=qm63 w
-    have hs:2≤(100:ℝ)^w*Real.exp m:=by nlinarith only [hw1,hm]
+    have hs:2≤(100:ℝ)^w*𝒝 m:=by nlinarith only [hw1,hm]
     have hh:=qm201 hs (J w) (hJ w hw)
     have hp:(100:ℝ)^w≤(100:ℝ)^W:=pow_le_pow_right₀ (by norm_num) hw.le
-    have he:=mul_le_mul_of_nonneg_right hp (Real.exp_nonneg (m:ℝ))
+    have he:=mul_le_mul_of_nonneg_right hp (𝒩 (m:ℝ))
     nlinarith only [hh,he]
   have hh:=qm275 (a:=a) m W J hb
   nlinarith only [hh]
 lemma eventually_window_length (W:ℕ) :
     ∀ᶠ m:ℕ in atTop,
-      (W:ℝ)*(60*(100:ℝ)^W*Real.exp m+4*(m:ℝ)^2)+4*(m:ℝ)^2+2≤Real.exp (Real.exp m):=by
+      (W:ℝ)*(60*(100:ℝ)^W*𝒝 m+4*(m:ℝ)^2)+4*(m:ℝ)^2+2≤𝒝 (𝒝 m):=by
   have hp:=qm35 (4*((W:ℝ)+1)) (a:=1) (by norm_num) 2
   have ht:=(qm37 (a:=1) (by norm_num) (60*W*(100:ℝ)^W+3))
   filter_upwards [tendsto_natCast_atTop_atTop.eventually hp,ht] with m hm ht
   simp only [one_mul] at hm ht
-  have he:1≤Real.exp (m:ℝ):=Real.one_le_exp_iff.mpr (Nat.cast_nonneg _)
+  have he:1≤𝒝 (m:ℝ):=𝓔.mpr (𝒥 _)
   nlinarith only [hm,ht,he]
 noncomputable def qm20 (W m:ℕ):ℕ :=
-  ⌈Real.exp (20*(100:ℝ)^W*Real.exp m)⌉₊
+  ⌈𝒝 (20*(100:ℝ)^W*𝒝 m)⌉₊
 lemma qm130 (W m:ℕ):0<qm20 W m :=
-  Nat.ceil_pos.mpr (Real.exp_pos _)
+  𝕧.mpr (𝒯 _)
 lemma qm68 (W m:ℕ) :
-    Real.exp (20*(100:ℝ)^W*Real.exp m)≤(qm20 W m:ℝ) ∧
-    (qm20 W m:ℝ)+1≤Real.exp ((20*(100:ℝ)^W+2)*Real.exp m):=by
-  refine ⟨Nat.le_ceil _,?_⟩
-  have hh:=(Nat.ceil_lt_add_one (Real.exp_nonneg (20*(100:ℝ)^W*Real.exp m))).le
-  have he:1≤Real.exp (m:ℝ):=Real.one_le_exp_iff.mpr (Nat.cast_nonneg _)
-  have he' : 3≤Real.exp (2*Real.exp (m:ℝ)):=by
-    have hh:=Real.add_one_le_exp (2*Real.exp (m:ℝ))
+    𝒝 (20*(100:ℝ)^W*𝒝 m)≤(qm20 W m:ℝ) ∧
+    (qm20 W m:ℝ)+1≤𝒝 ((20*(100:ℝ)^W+2)*𝒝 m):=by
+  refine ⟨𝕍 _,?_⟩
+  have hh:=(𝔎 (𝒩 (20*(100:ℝ)^W*𝒝 m))).le
+  have he:1≤𝒝 (m:ℝ):=𝓔.mpr (𝒥 _)
+  have he' : 3≤𝒝 (2*𝒝 (m:ℝ)):=by
+    have hh:=𝓇 (2*𝒝 (m:ℝ))
     linarith only [hh,he]
-  have hbase:1≤Real.exp (20*(100:ℝ)^W*Real.exp m):=Real.one_le_exp_iff.mpr (by positivity)
-  have hmul:=mul_le_mul_of_nonneg_left he' (Real.exp_nonneg (20*(100:ℝ)^W*Real.exp m))
-  rw [←Real.exp_add] at hmul
-  change (⌈Real.exp (20*(100:ℝ)^W*Real.exp m)⌉₊:ℝ)+1≤_
-  rw [show (20*(100:ℝ)^W+2)*Real.exp m=20*(100:ℝ)^W*Real.exp m+2*Real.exp m by ring]
+  have hbase:1≤𝒝 (20*(100:ℝ)^W*𝒝 m):=𝓔.mpr (by positivity)
+  have hmul:=mul_le_mul_of_nonneg_left he' (𝒩 (20*(100:ℝ)^W*𝒝 m))
+  rw [←𝒼] at hmul
+  change (⌈𝒝 (20*(100:ℝ)^W*𝒝 m)⌉₊:ℝ)+1≤_
+  rw [show (20*(100:ℝ)^W+2)*𝒝 m=20*(100:ℝ)^W*𝒝 m+2*𝒝 m by ring]
   linarith only [hh,hbase,hmul]
 theorem qm157 {D a b C:ℝ} (hD:0<D) (ha:0<a) (hab:a<b) :
     ∀ᶠ X:ℝ in atTop,∀ ns:List ℕ,∀ N:ℕ,
-      1≤ns.sum+N→ (ns.length+2:ℝ)≤Real.exp X →
-      (∀ n∈ns,(n:ℝ)≤Real.exp (Real.exp (a*X))) →
-      (N:ℝ)+1≤Real.exp (C*X) →
-      Real.log 36+2*Real.log (D*(ns.sum+N))≤Real.exp (b*X):=by
+      1≤ns.sum+N→ (ns.length+2:ℝ)≤𝒝 X →
+      (∀ n∈ns,(n:ℝ)≤𝒝 (𝒝 (a*X))) →
+      (N:ℝ)+1≤𝒝 (C*X) →
+      𝒜 36+2*𝒜 (D*(ns.sum+N))≤𝒝 (b*X):=by
   have hp:=qm18
-    (|Real.log 36|+2*|Real.log D|+2*|1+C|) ha 1
+    (|𝒜 36|+2*|𝒜 D|+2*|1+C|) ha 1
   have hres:=qm57 hab 3
   filter_upwards [hp,hres,eventually_ge_atTop (1:ℝ)] with X hp hres hX
   intro ns N hs hl ho hN
-  have hlog:=schedule_log_bound ns N (Real.exp_nonneg (a*X)) ho
-  have hl' : Real.log ((ns.length:ℝ)+1)≤X:=by
-    have hh:=Real.log_le_log (by positivity:0<(ns.length:ℝ)+1) (by linarith only [hl]:(ns.length:ℝ)+1≤Real.exp X)
-    rwa [Real.log_exp] at hh
-  have hN' : Real.log ((N:ℝ)+1)≤C*X:=by
-    have hh:=Real.log_le_log (by positivity:0<(N:ℝ)+1) hN
-    rwa [Real.log_exp] at hh
+  have hlog:=schedule_log_bound ns N (𝒩 (a*X)) ho
+  have hl' : 𝒜 ((ns.length:ℝ)+1)≤X:=by
+    have hh:=𝒭 (by positivity:0<(ns.length:ℝ)+1) (by linarith only [hl]:(ns.length:ℝ)+1≤𝒝 X)
+    rwa [𝓍] at hh
+  have hN' : 𝒜 ((N:ℝ)+1)≤C*X:=by
+    have hh:=𝒭 (by positivity:0<(N:ℝ)+1) hN
+    rwa [𝓍] at hh
   have hspos:(0:ℝ)<(ns.sum+N:ℕ):=by exact_mod_cast (show 0<ns.sum+N by omega)
-  have hs' : Real.log ((ns.sum+N:ℕ):ℝ)≤Real.log ((ns.sum+N:ℕ)+1) :=
-    Real.log_le_log hspos (by push_cast; linarith)
-  simp only [Nat.cast_add] at hspos hs' hlog
-  rw [Real.log_mul hD.ne' hspos.ne']
-  have hc:Real.log 36+2*Real.log D+2*(1+C)*X≤Real.exp (a*X):=by
+  have hs' : 𝒜 ((ns.sum+N:ℕ):ℝ)≤𝒜 ((ns.sum+N:ℕ)+1) := 𝒭 hspos (by push_cast; linarith)
+  simp only [𝒿] at hspos hs' hlog
+  rw [𝒻 hD.ne' hspos.ne']
+  have hc:𝒜 36+2*𝒜 D+2*(1+C)*X≤𝒝 (a*X):=by
     simp only [pow_one] at hp
-    have h1:=le_abs_self (Real.log (36:ℝ))
-    have h2:=le_abs_self (Real.log D)
+    have h1:=le_abs_self (𝒜 (36:ℝ))
+    have h2:=le_abs_self (𝒜 D)
     have h3:=le_abs_self (1+C)
-    nlinarith only [hp,hX,h1,h2,h3,abs_nonneg (Real.log (36:ℝ)),abs_nonneg (Real.log D)]
+    nlinarith only [hp,hX,h1,h2,h3,abs_nonneg (𝒜 (36:ℝ)),abs_nonneg (𝒜 D)]
   nlinarith only [hlog,hl',hN',hs',hc,hres]
-noncomputable def qm21 (X:ℝ):ℕ := ⌈Real.exp (X/100)⌉₊
+noncomputable def qm21 (X:ℝ):ℕ := ⌈𝒝 (X/100)⌉₊
 lemma coverageRepetitions_pos (X:ℝ):0<qm21 X :=
-  Nat.ceil_pos.mpr (Real.exp_pos _)
+  𝕧.mpr (𝒯 _)
 lemma qm97 {X:ℝ} (hX:0≤X) :
-    Real.exp (X/100)≤(qm21 X:ℝ) ∧
-    (qm21 X:ℝ)≤2*Real.exp (X/100):=by
-  refine ⟨Nat.le_ceil _,?_⟩
-  have hh:=(Nat.ceil_lt_add_one (Real.exp_nonneg (X/100))).le
-  have he:1≤Real.exp (X/100):=Real.one_le_exp_iff.mpr (by positivity)
-  change (⌈Real.exp (X/100)⌉₊:ℝ)≤2*Real.exp (X/100)
+    𝒝 (X/100)≤(qm21 X:ℝ) ∧
+    (qm21 X:ℝ)≤2*𝒝 (X/100):=by
+  refine ⟨𝕍 _,?_⟩
+  have hh:=(𝔎 (𝒩 (X/100))).le
+  have he:1≤𝒝 (X/100):=𝓔.mpr (by positivity)
+  change (⌈𝒝 (X/100)⌉₊:ℝ)≤2*𝒝 (X/100)
   linarith only [hh,he]
 lemma qm240 :
-    ∀ᶠ X:ℝ in atTop,∀ p:ℝ,0<p→ p≤2*Real.exp (21/20*X) →
-      p*Real.exp (-(qm21 X:ℝ)*(1/64)^2*
-        (p*Real.exp (-X/200))/(2*p))≤1/640000:=by
-  have hp:=qm18 (8192*(21/20+Real.log (1280000:ℝ)))
+    ∀ᶠ X:ℝ in atTop,∀ p:ℝ,0<p→ p≤2*𝒝 (21/20*X) →
+      p*𝒝 (-(qm21 X:ℝ)*(1/64)^2*
+        (p*𝒝 (-X/200))/(2*p))≤1/640000:=by
+  have hp:=qm18 (8192*(21/20+𝒜 (1280000:ℝ)))
     (a:=1/200) (by norm_num) 1
   filter_upwards [hp,eventually_ge_atTop (1:ℝ)] with X hpoly hX
   intro p hp0 hp
-  have hlog:0≤Real.log (1280000:ℝ):=Real.log_nonneg (by norm_num)
-  have hmargin:8192*(21/20*X+Real.log (1280000:ℝ))≤Real.exp (X/200):=by
+  have hlog:0≤𝒜 (1280000:ℝ):=𝒾 (by norm_num)
+  have hmargin:8192*(21/20*X+𝒜 (1280000:ℝ))≤𝒝 (X/200):=by
     simp only [pow_one,show (1:ℝ)/200*X=X/200 by ring] at hpoly
     nlinarith only [hpoly,hX,hlog]
   have hn:=(qm97 (by linarith only [hX])).1
-  have hn' := mul_le_mul_of_nonneg_right hn (Real.exp_nonneg (-X/200))
-  rw [←Real.exp_add] at hn'
+  have hn' := mul_le_mul_of_nonneg_right hn (𝒩 (-X/200))
+  rw [←𝒼] at hn'
   have he:X/100+-X/200=X/200:=by ring
   rw [he] at hn'
-  have harg : -(qm21 X:ℝ)*(1/64)^2*(p*Real.exp (-X/200))/(2*p)≤
-      -(21/20*X)-Real.log (1280000:ℝ):=by
-    have hEq : -(qm21 X:ℝ)*(1/64)^2*(p*Real.exp (-X/200))/(2*p)=
-        -(qm21 X:ℝ)*Real.exp (-X/200)/8192:=by field_simp; ring
+  have harg : -(qm21 X:ℝ)*(1/64)^2*(p*𝒝 (-X/200))/(2*p)≤
+      -(21/20*X)-𝒜 (1280000:ℝ):=by
+    have hEq : -(qm21 X:ℝ)*(1/64)^2*(p*𝒝 (-X/200))/(2*p)=
+        -(qm21 X:ℝ)*𝒝 (-X/200)/8192:=by field_simp; ring
     rw [hEq]
     linarith only [hmargin,hn']
-  have hh:=mul_le_mul hp (Real.exp_le_exp.mpr harg) (Real.exp_nonneg _) (by positivity:0≤2*Real.exp (21/20*X))
-  simp only [mul_assoc,←Real.exp_add] at hh
-  have he' : 21/20*X+(-(21/20*X)-Real.log (1280000:ℝ))=-Real.log (1280000:ℝ):=by ring
-  rw [he',Real.exp_neg,Real.exp_log (by norm_num:(0:ℝ)<1280000)] at hh
+  have hh:=mul_le_mul hp (𝒦.mpr harg) (𝒩 _) (by positivity:0≤2*𝒝 (21/20*X))
+  simp only [mul_assoc,←𝒼] at hh
+  have he' : 21/20*X+(-(21/20*X)-𝒜 (1280000:ℝ))=-𝒜 (1280000:ℝ):=by ring
+  rw [he',𝓽,𝓆 (by norm_num:(0:ℝ)<1280000)] at hh
   norm_num at hh ⊢
   simpa only [mul_assoc] using hh
 lemma qm184 :
     ∀ᶠ X:ℝ in atTop,∀ H b:ℝ,
-      H≤Real.exp (3/50*X)→ Real.exp (X/8)/(4*X)≤b →
+      H≤𝒝 (3/50*X)→ 𝒝 (X/8)/(4*X)≤b →
       (qm21 X:ℝ)*H/b≤1/1024:=by
   have hp:=qm18 (8192:ℝ) (a:=11/200) (by norm_num) 1
   filter_upwards [hp,eventually_ge_atTop (1:ℝ)] with X hpoly hX
   intro H b hH hb
   have hXp:0<X:=by linarith only [hX]
-  have hbp:0<b:=(div_pos (Real.exp_pos _) (by positivity)).trans_le hb
+  have hbp:0<b:=(div_pos (𝒯 _) (by positivity)).trans_le hb
   have hn:=(qm97 hXp.le).2
-  have hmul:=(mul_le_mul_of_nonneg_left hH (Nat.cast_nonneg (qm21 X))).trans
-    (mul_le_mul_of_nonneg_right hn (Real.exp_nonneg (3/50*X)))
-  simp only [mul_assoc,←Real.exp_add] at hmul
+  have hmul:=(mul_le_mul_of_nonneg_left hH (𝒥 (qm21 X))).trans
+    (mul_le_mul_of_nonneg_right hn (𝒩 (3/50*X)))
+  simp only [mul_assoc,←𝒼] at hmul
   have hEq:X/100+3/50*X=7/100*X:=by ring
   rw [hEq] at hmul
   have hb' := (div_le_iff₀ (show 0<4*X by positivity)).mp hb
   simp only [pow_one] at hpoly
-  have hh:=mul_le_mul_of_nonneg_right hpoly (Real.exp_nonneg (7/100*X))
-  rw [←Real.exp_add] at hh
+  have hh:=mul_le_mul_of_nonneg_right hpoly (𝒩 (7/100*X))
+  rw [←𝒼] at hh
   have he:11/200*X+7/100*X=X/8:=by ring
   rw [he] at hh
   have hnH:(qm21 X:ℝ)*H*(4096*X)≤b*(4*X):=by
@@ -10422,14 +10342,14 @@ lemma qm184 :
   nlinarith only [hnH,hXp]
 lemma qm156 {c:ℝ} (hc:0<c) :
     ∀ᶠ X:ℝ in atTop,∀ n H T:ℝ,
-      0≤n→ n≤Real.exp (7/10*X)→ H≤Real.exp (13/50*X)→ Real.exp X≤T →
+      0≤n→ n≤𝒝 (7/10*X)→ H≤𝒝 (13/50*X)→ 𝒝 X≤T →
       2*n*H≤c*T/5000:=by
   have hh:=qm57 (a:=24/25) (b:=1) (by norm_num) (10000/c)
   filter_upwards [hh] with X hX
   intro n H T hn0 hn hH hT
   have hmul:=(mul_le_mul_of_nonneg_left hH hn0).trans
-    (mul_le_mul_of_nonneg_right hn (Real.exp_nonneg (13/50*X)))
-  rw [←Real.exp_add] at hmul
+    (mul_le_mul_of_nonneg_right hn (𝒩 (13/50*X)))
+  rw [←𝒼] at hmul
   have he:7/10*X+13/50*X=24/25*X:=by ring
   rw [he] at hmul
   simp only [one_mul] at hX
@@ -10441,95 +10361,94 @@ theorem qm215 (s:SplitSieve) (D X:ℝ) (N:ℕ)
     (hm:EntropyBand s D mid 0 b e) (hb:EntropyBand s D bot N q e)
     (hmean:0< s.meanLog) (hN:1≤bot.sum+N)
     (hX:100≤X)
-    (hp : ∀ i,Real.exp X≤(s.signedPrime i:ℝ) ∧
-      (s.signedPrime i:ℝ)≤2*Real.exp (21/20*X))
-    (hbase:e*s.meanLog≤Real.exp (-100)/(512*640000))
+    (hp : ∀ i,𝒝 X≤(s.signedPrime i:ℝ) ∧
+      (s.signedPrime i:ℝ)≤2*𝒝 (21/20*X))
+    (hbase:e*s.meanLog≤𝒝 (-100)/(512*640000))
     (hmid:e*s.meanLog≤1/1024)
-    (hcost:(qm21 X:ℝ)*(Real.log 36+2*Real.log (D*(bot.sum+N)))/b≤1/1024)
-    (hhazard : ∀ i,(s.signedPrime i:ℝ)*Real.exp
+    (hcost:(qm21 X:ℝ)*(𝒜 36+2*𝒜 (D*(bot.sum+N)))/b≤1/1024)
+    (hhazard : ∀ i,(s.signedPrime i:ℝ)*𝒝
       (-(qm21 X:ℝ)*(1/64)^2*
-        ((s.signedPrime i:ℝ)*Real.exp (-X/200))/(2*(s.signedPrime i:ℝ)))≤1/640000) :
+        ((s.signedPrime i:ℝ)*𝒝 (-X/200))/(2*(s.signedPrime i:ℝ)))≤1/640000) :
     CoverageDerivation s D N (mid++bot) (1/4)
-      (fun i=>(s.signedPrime i:ℝ)*Real.exp (-X/200)) (1/100):=by
+      (fun i=>(s.signedPrime i:ℝ)*𝒝 (-X/200)) (1/100):=by
   exact one_step_coverage s D N mid bot b q (qm21 X) e e _ hm hb
     (hm.size_pos hmean) (hm.size_cap hmean) (hb.size_pos hmean) (hb.size_cap hmean)
     hN (coverageRepetitions_pos X)
-    (fun i=>(Real.exp_le_exp.mpr hX).trans (hp i).1)
-    (fun i=>mul_pos ((Real.exp_pos X).trans_le (hp i).1) (Real.exp_pos _)) hbase
+    (fun i=>(𝒦.mpr hX).trans (hp i).1)
+    (fun i=>mul_pos ((𝒯 X).trans_le (hp i).1) (𝒯 _)) hbase
     (by linarith only [hmid,hcost]) hhazard
 lemma binEntropy_small_exp {t Y:ℝ} (ht:0≤t) (hY:1≤Y)
-    (htY:t≤Real.exp (-Y)) :
-    Real.binEntropy t≤(Y+1)*Real.exp (-Y):=by
-  have heY:2≤Real.exp Y:=by linarith only [Real.add_one_le_exp Y,hY]
-  have hu:Real.exp (-Y)≤(1/2:ℝ):=by
-    rw [Real.exp_neg]
+    (htY:t≤𝒝 (-Y)) :
+    𝒲 t≤(Y+1)*𝒝 (-Y):=by
+  have heY:2≤𝒝 Y:=by linarith only [𝓇 Y,hY]
+  have hu:𝒝 (-Y)≤(1/2:ℝ):=by
+    rw [𝓽]
     exact inv_le_of_inv_le₀ (by norm_num) (by simpa using heY)
   have hm:=Real.binEntropy_strictMonoOn.monotoneOn
     (show t∈Set.Icc 0 (2:ℝ)⁻¹ by norm_num; exact ⟨ht,htY.trans hu⟩)
-    (show Real.exp (-Y)∈Set.Icc 0 (2:ℝ)⁻¹ by norm_num; exact ⟨(Real.exp_pos _).le,hu⟩) htY
-  have hn:=Real.negMulLog_le_one_sub_self (show 0≤1-Real.exp (-Y) by linarith only [hu])
-  simp only [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub,
-    Real.negMulLog,Real.log_exp] at hm ⊢
-  have hh : -(1-Real.exp (-Y))*Real.log (1-Real.exp (-Y))≤Real.exp (-Y):=by
-    simpa only [Real.negMulLog,sub_sub_cancel] using hn
+    (show 𝒝 (-Y)∈Set.Icc 0 (2:ℝ)⁻¹ by norm_num; exact ⟨(𝒯 _).le,hu⟩) htY
+  have hn:=Real.negMulLog_le_one_sub_self (show 0≤1-𝒝 (-Y) by linarith only [hu])
+  simp only [𝓣, 𝒶,𝓍] at hm ⊢
+  have hh : -(1-𝒝 (-Y))*𝒜 (1-𝒝 (-Y))≤𝒝 (-Y):=by
+    simpa only [𝒶,sub_sub_cancel] using hn
   nlinarith only [hm,hh]
-lemma exp_ratio_bound {a N X A:ℝ} (ha:a≤Real.exp (A*X))
-    (hN:Real.exp (10*A*X)≤N) :
-    a/(N+1)≤Real.exp (-9*A*X):=by
-  have hNp:0<N+1:=by linarith only [hN,Real.exp_pos (10*A*X)]
+lemma exp_ratio_bound {a N X A:ℝ} (ha:a≤𝒝 (A*X))
+    (hN:𝒝 (10*A*X)≤N) :
+    a/(N+1)≤𝒝 (-9*A*X):=by
+  have hNp:0<N+1:=by linarith only [hN,𝒯 (10*A*X)]
   apply (div_le_iff₀ hNp).mpr
-  have hh:=mul_le_mul_of_nonneg_left hN (Real.exp_nonneg (-9*A*X))
-  rw [←Real.exp_add] at hh
+  have hh:=mul_le_mul_of_nonneg_left hN (𝒩 (-9*A*X))
+  rw [←𝒼] at hh
   rw [show -9*A*X+10*A*X=A*X by ring] at hh
-  nlinarith only [ha,hh,Real.exp_nonneg (-9*A*X)]
+  nlinarith only [ha,hh,𝒩 (-9*A*X)]
 theorem qm241 {A H:ℝ} (hA:1≤A) :
     ∀ᶠ X:ℝ in atTop,∀ a wL E N:ℝ,
-      0≤a→ a≤Real.exp (A*X)→ 0≤wL→ wL≤Real.exp (A*X) →
-      E≤Real.exp (A*X)→ Real.exp (10*A*X)≤N →
-      2*Real.binEntropy (a/(N+1))+(a/(N+1))*(wL*H+2*E)≤Real.exp (-X):=by
+      0≤a→ a≤𝒝 (A*X)→ 0≤wL→ wL≤𝒝 (A*X) →
+      E≤𝒝 (A*X)→ 𝒝 (10*A*X)≤N →
+      2*𝒲 (a/(N+1))+(a/(N+1))*(wL*H+2*E)≤𝒝 (-X):=by
   have hpoly:=qm18 (4*(9*A+1))
     (a:=9*A-1) (by linarith only [hA]) 1
   have hcost:=qm18 (2*(max H 0+2))
     (a:=8*A-1) (by linarith only [hA]) 0
   filter_upwards [hpoly,hcost,eventually_ge_atTop (1:ℝ)] with X hpoly hcost hX
   intro a wL E N ha0 ha hL0 hL hE hN
-  have hNpos:0<N+1:=by linarith only [hN,Real.exp_pos (10*A*X)]
+  have hNpos:0<N+1:=by linarith only [hN,𝒯 (10*A*X)]
   have ht0:0≤a/(N+1):=div_nonneg ha0 hNpos.le
   have ht:=exp_ratio_bound ha hN
   have hAX:1≤A*X:=by nlinarith only [hA,hX]
   have hbin:=binEntropy_small_exp ht0 (by nlinarith only [hAX]:1≤9*A*X)
     (by simpa only [neg_mul] using ht)
-  have hbin' : 2*Real.binEntropy (a/(N+1))≤Real.exp (-X)/2:=by
+  have hbin' : 2*𝒲 (a/(N+1))≤𝒝 (-X)/2:=by
     simp only [pow_one] at hpoly
-    have hc:4*(9*A*X+1)≤Real.exp ((9*A-1)*X):=by nlinarith only [hpoly,hX]
-    have hh:=mul_le_mul_of_nonneg_right hc (Real.exp_nonneg (-(9*A*X)))
-    rw [←Real.exp_add,show (9*A-1)*X+-(9*A*X)= -X by ring] at hh
+    have hc:4*(9*A*X+1)≤𝒝 ((9*A-1)*X):=by nlinarith only [hpoly,hX]
+    have hh:=mul_le_mul_of_nonneg_right hc (𝒩 (-(9*A*X)))
+    rw [←𝒼,show (9*A-1)*X+-(9*A*X)= -X by ring] at hh
     linarith only [hh,hbin]
-  have hK:wL*H+2*E≤(max H 0+2)*Real.exp (A*X):=by
+  have hK:wL*H+2*E≤(max H 0+2)*𝒝 (A*X):=by
     have hh:=mul_le_mul_of_nonneg_left (le_max_left H 0) hL0
     have hh' := mul_le_mul_of_nonneg_right hL (le_max_right H 0)
     nlinarith only [hh,hh',hE]
   have hKt:=(mul_le_mul_of_nonneg_left hK ht0).trans
-    (mul_le_mul_of_nonneg_right ht (show 0≤(max H 0+2)*Real.exp (A*X) by positivity))
-  have hprod:Real.exp (-9*A*X)*((max H 0+2)*Real.exp (A*X))=
-      (max H 0+2)*Real.exp (-8*A*X):=by
-    rw [mul_left_comm,←Real.exp_add]
+    (mul_le_mul_of_nonneg_right ht (show 0≤(max H 0+2)*𝒝 (A*X) by positivity))
+  have hprod:𝒝 (-9*A*X)*((max H 0+2)*𝒝 (A*X))=
+      (max H 0+2)*𝒝 (-8*A*X):=by
+    rw [mul_left_comm,←𝒼]
     congr 1
     ring_nf
   rw [hprod] at hKt
-  have hlast:(max H 0+2)*Real.exp (-8*A*X)≤Real.exp (-X)/2:=by
+  have hlast:(max H 0+2)*𝒝 (-8*A*X)≤𝒝 (-X)/2:=by
     simp only [pow_zero,mul_one] at hcost
-    have hh:=mul_le_mul_of_nonneg_right hcost (Real.exp_nonneg (-8*A*X))
-    rw [←Real.exp_add,show (8*A-1)*X+-8*A*X= -X by ring] at hh
+    have hh:=mul_le_mul_of_nonneg_right hcost (𝒩 (-8*A*X))
+    rw [←𝒼,show (8*A-1)*X+-8*A*X= -X by ring] at hh
     linarith only [hh]
   linarith only [hbin',hKt,hlast]
 lemma qm242 (C:ℝ) :
-    ∀ᶠ X:ℝ in atTop,C*X*Real.exp (-X)≤1:=by
+    ∀ᶠ X:ℝ in atTop,C*X*𝒝 (-X)≤1:=by
   have hh:=qm35 C (a:=1) (by norm_num) 1
   filter_upwards [hh] with X hX
   simp only [pow_one,one_mul] at hX
-  have hm:=mul_le_mul_of_nonneg_right hX (Real.exp_nonneg (-X))
-  simpa only [←Real.exp_add,add_neg_cancel,Real.exp_zero] using hm
+  have hm:=mul_le_mul_of_nonneg_right hX (𝒩 (-X))
+  simpa only [←𝒼,add_neg_cancel,𝕛] using hm
 end GaussianMoat
 end OAI
 end
@@ -10546,8 +10465,8 @@ noncomputable def qm43 (a:ℝ) (m W:ℕ) (J:ℕ→ Finset ℕ):List ℕ :=
 noncomputable def qm58 (a:ℝ) (m w:ℕ) (J:ℕ→ Finset ℕ):List ℕ :=
   qm16 m ((100:ℝ)^w/4)++qm36 a m J w
 lemma qm80 (w:ℕ) :
-    Tendsto (fun m:ℕ=>(100:ℝ)^w*Real.exp m) atTop atTop :=
-  (Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop (by positivity)
+    Tendsto (fun m:ℕ=>(100:ℝ)^w*𝒝 m) atTop atTop :=
+  (𝓠.comp tendsto_natCast_atTop_atTop).const_mul_atTop (by positivity)
 lemma qm117 (j:ℕ) :
     ∀ p∈(dyadicSieve j).primes,(2:ℝ)^j≤(p:ℝ)∧ (p:ℝ)≤2*(2:ℝ)^j:=by
   intro p hp
@@ -10558,43 +10477,41 @@ lemma qm117 (j:ℕ) :
     rw [pow_succ] at hh'
     exact_mod_cast (by simpa only [mul_comm] using hh' : p≤2*2^j)
 lemma qm177 {δ:ℝ} (hδ:0<δ) {j:ℕ}
-    (hd:δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) :
+    (hd:δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) :
     (dyadicSieve j).primes.Nonempty:=by
-  apply Finset.card_pos.mp
-  have hp:0<δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1)):=by rw [Real.log_pow]; positivity
+  apply 𝓈.mp
+  have hp:0<δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1)):=by rw [𝒺]; positivity
   exact_mod_cast hp.trans_le hd
 lemma qm261 {X:ℝ} (hX:2≤X) {j:ℕ}
     (hne:(dyadicSieve j).primes.Nonempty)
-    (hlo:X≤j*Real.log 2) (hhi:j*Real.log 2≤21/20*X) :
+    (hlo:X≤j*𝒜 2) (hhi:j*𝒜 2≤21/20*X) :
     1≤(dyadicSieve j).meanLog∧ (dyadicSieve j).meanLog≤2*X:=by
   have hh:=(dyadicSieve j).qm120 hne (by positivity) (qm117 j)
-  rw [Real.log_mul (by norm_num) (by positivity),Real.log_pow] at hh
-  have hl2:=Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<2)
+  rw [𝒻 (by norm_num) (by positivity),𝒺] at hh
+  have hl2:=𝒷 (by norm_num:(0:ℝ)<2)
   constructor <;> linarith only [hh.1,hh.2,hlo,hhi,hX,hl2]
-lemma commonBlocks_length {a:ℝ} {m W:ℕ} (J:ℕ→ Finset ℕ) (hm:2≤Real.exp m)
-    (hJ : ∀ w<W,∀ j∈J w,(j:ℝ)*Real.log 2≤21/20*((100:ℝ)^w*Real.exp m)) :
+lemma commonBlocks_length {a:ℝ} {m W:ℕ} (J:ℕ→ Finset ℕ) (hm:2≤𝒝 m)
+    (hJ : ∀ w<W,∀ j∈J w,(j:ℝ)*𝒜 2≤21/20*((100:ℝ)^w*𝒝 m)) :
     ((qm43 a m W J).length:ℝ)+2≤
-      (W:ℝ)*(60*(100:ℝ)^W*Real.exp m+4*(m:ℝ)^2)+4*(m:ℝ)^2+2:=by
+      (W:ℝ)*(60*(100:ℝ)^W*𝒝 m+4*(m:ℝ)^2)+4*(m:ℝ)^2+2:=by
   have hh:=qm131 (a:=a) J hm hJ
-  simp only [qm43,List.length_append,qm16,List.length_ofFn,
-    qm15,Nat.cast_add,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
+  simp only [qm43,𝓢,qm16,𝕇,
+    qm15,𝒿,𝓿,𝓾,𝓒]
   linarith only [hh]
 lemma middleBlocks_length_le {a:ℝ} {m W w:ℕ} (J:ℕ→ Finset ℕ) (hw:w<W) :
     (qm58 a m w J).length≤(qm36 a m J W).length:=by
   obtain ⟨pre,he⟩:=qm147 a m J hw
-  simp only [qm58,he,List.length_append]
+  simp only [qm58,he,𝓢]
   omega
 theorem qm78 {D a:ℝ} (hD:1≤D) (ha:0≤a) (ha1:a≤1)
     (W w:ℕ) (hw:w<W) :
     ∀ᶠ m:ℕ in atTop,∀ J:ℕ→ Finset ℕ,
-      (∀ i<W,∀ j∈J i,(j:ℝ)*Real.log 2≤21/20*((100:ℝ)^i*Real.exp m)) →
-      ((qm43 a m W J).length:ℝ)+2≤Real.exp (Real.exp m) ∧
-      (qm20 W m:ℝ)≤Real.exp (Real.exp ((1/100)*Real.exp m)) ∧
-      ((qm36 a m J w).length+2:ℝ)≤Real.exp (Real.exp (((100:ℝ)^w/50)*Real.exp m)) ∧
-      Real.log 36+2*Real.log (D*((qm16 m (1/20)).sum+qm20 W m))≤
-        Real.exp (3/50*((100:ℝ)^w*Real.exp m)) ∧
-      Real.log 36+2*Real.log (D*((qm58 a m w J++qm16 m (1/20)).sum+qm20 W m))≤
-        Real.exp (13/50*((100:ℝ)^w*Real.exp m)):=by
+      (∀ i<W,∀ j∈J i,(j:ℝ)*𝒜 2≤21/20*((100:ℝ)^i*𝒝 m)) →
+      ((qm43 a m W J).length:ℝ)+2≤𝒝 (𝒝 m) ∧
+      (qm20 W m:ℝ)≤𝒝 (𝒝 ((1/100)*𝒝 m)) ∧
+      ((qm36 a m J w).length+2:ℝ)≤𝒝 (𝒝 (((100:ℝ)^w/50)*𝒝 m)) ∧
+      𝒜 36+2*𝒜 (D*((qm16 m (1/20)).sum+qm20 W m))≤ 𝒝 (3/50*((100:ℝ)^w*𝒝 m)) ∧
+      𝒜 36+2*𝒜 (D*((qm58 a m w J++qm16 m (1/20)).sum+qm20 W m))≤ 𝒝 (13/50*((100:ℝ)^w*𝒝 m)):=by
   have hN:=qm37 (a:=1/100) (by norm_num) (20*(100:ℝ)^W+2)
   have hlen:=qm37 (a:=1/100) (by norm_num) 1
   have ht:=qm80 w
@@ -10609,71 +10526,71 @@ theorem qm78 {D a:ℝ} (hD:1≤D) (ha:0≤a) (ha1:a≤1)
   simp only [pow_zero,one_mul] at hm2
   have hl:=(commonBlocks_length (a:=a) J hm2 hJ).trans hm
   have hpow:=qm63 w
-  have hX:Real.exp (m:ℝ)≤(100:ℝ)^w*Real.exp m:=by nlinarith only [hpow,Real.exp_pos (m:ℝ)]
-  have hNsmall:(qm20 W m:ℝ)≤Real.exp (Real.exp ((1/100)*Real.exp m)):=by
-    have hN' := (qm68 W m).2.trans (Real.exp_le_exp.mpr hN)
+  have hX:𝒝 (m:ℝ)≤(100:ℝ)^w*𝒝 m:=by nlinarith only [hpow,𝒯 (m:ℝ)]
+  have hNsmall:(qm20 W m:ℝ)≤𝒝 (𝒝 ((1/100)*𝒝 m)):=by
+    have hN' := (qm68 W m).2.trans (𝒦.mpr hN)
     linarith only [hN']
-  have hlw:((qm36 a m J w).length+2:ℝ)≤Real.exp (Real.exp (((100:ℝ)^w/50)*Real.exp m)):=by
+  have hlw:((qm36 a m J w).length+2:ℝ)≤𝒝 (𝒝 (((100:ℝ)^w/50)*𝒝 m)):=by
     have hh:(qm36 a m J w).length≤(qm43 a m W J).length:=by
       obtain ⟨pre,he⟩:=qm147 a m J hw
-      simp only [qm43,he,List.length_append]; omega
-    have harg:Real.exp (m:ℝ)≤Real.exp (((100:ℝ)^w/50)*Real.exp m):=by
-      apply hlen.trans (Real.exp_le_exp.mpr _)
-      nlinarith only [hpow,Real.exp_pos (m:ℝ)]
-    exact (add_le_add (by exact_mod_cast hh:((qm36 a m J w).length:ℝ)≤(qm43 a m W J).length) (le_refl (2:ℝ))) |>.trans (hl.trans (Real.exp_le_exp.mpr harg))
-  have hNs:(qm20 W m:ℝ)+1≤Real.exp ((20*(100:ℝ)^W+2)*((100:ℝ)^w*Real.exp m)) :=
-    (qm68 W m).2.trans (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hX (by positivity)))
-  have hbLen:((qm16 m (1/20)).length+2:ℝ)≤Real.exp ((100:ℝ)^w*Real.exp m):=by
+      simp only [qm43,he,𝓢]; omega
+    have harg:𝒝 (m:ℝ)≤𝒝 (((100:ℝ)^w/50)*𝒝 m):=by
+      apply hlen.trans (𝒦.mpr _)
+      nlinarith only [hpow,𝒯 (m:ℝ)]
+    exact (add_le_add (by exact_mod_cast hh:((qm36 a m J w).length:ℝ)≤(qm43 a m W J).length) (le_refl (2:ℝ))) |>.trans (hl.trans (𝒦.mpr harg))
+  have hNs:(qm20 W m:ℝ)+1≤𝒝 ((20*(100:ℝ)^W+2)*((100:ℝ)^w*𝒝 m)) :=
+    (qm68 W m).2.trans (𝒦.mpr (mul_le_mul_of_nonneg_left hX (by positivity)))
+  have hbLen:((qm16 m (1/20)).length+2:ℝ)≤𝒝 ((100:ℝ)^w*𝒝 m):=by
     have hh:(qm16 m (1/20)).length≤(qm43 a m W J).length:=by simp [qm43]
-    exact (add_le_add (by exact_mod_cast hh:((qm16 m (1/20)).length:ℝ)≤(qm43 a m W J).length) (le_refl (2:ℝ))) |>.trans (hl.trans (Real.exp_le_exp.mpr hX))
-  have hrLen:((qm58 a m w J++qm16 m (1/20)).length+2:ℝ)≤Real.exp ((100:ℝ)^w*Real.exp m):=by
+    exact (add_le_add (by exact_mod_cast hh:((qm16 m (1/20)).length:ℝ)≤(qm43 a m W J).length) (le_refl (2:ℝ))) |>.trans (hl.trans (𝒦.mpr hX))
+  have hrLen:((qm58 a m w J++qm16 m (1/20)).length+2:ℝ)≤𝒝 ((100:ℝ)^w*𝒝 m):=by
     have hh:=middleBlocks_length_le (a:=a) (m:=m) J hw
     have hh' : (qm58 a m w J++qm16 m (1/20)).length≤(qm43 a m W J).length:=by
-      simp only [qm43,List.length_append]; omega
-    exact (add_le_add (by exact_mod_cast hh' : ((qm58 a m w J++qm16 m (1/20)).length:ℝ)≤(qm43 a m W J).length) (le_refl (2:ℝ))) |>.trans (hl.trans (Real.exp_le_exp.mpr hX))
-  have hbOps : ∀ n∈qm16 m (1/20),(n:ℝ)≤Real.exp (Real.exp ((1/20)*((100:ℝ)^w*Real.exp m))):=by
+      simp only [qm43,𝓢]; omega
+    exact (add_le_add (by exact_mod_cast hh' : ((qm58 a m w J++qm16 m (1/20)).length:ℝ)≤(qm43 a m W J).length) (le_refl (2:ℝ))) |>.trans (hl.trans (𝒦.mpr hX))
+  have hbOps : ∀ n∈qm16 m (1/20),(n:ℝ)≤𝒝 (𝒝 ((1/20)*((100:ℝ)^w*𝒝 m))):=by
     apply qm111 (qm55 m)
-    exact (mul_le_of_le_one_left (Real.exp_nonneg _) (qm55 m)).trans
-      (Real.exp_le_exp.mpr (by linarith only [hX]))
-  have hrOps : ∀ n∈qm58 a m w J++qm16 m (1/20),(n:ℝ)≤Real.exp (Real.exp ((1/4)*((100:ℝ)^w*Real.exp m))):=by
+    exact (mul_le_of_le_one_left (𝒩 _) (qm55 m)).trans
+      (𝒦.mpr (by linarith only [hX]))
+  have hrOps : ∀ n∈qm58 a m w J++qm16 m (1/20),(n:ℝ)≤𝒝 (𝒝 ((1/4)*((100:ℝ)^w*𝒝 m))):=by
     intro n hn
-    rcases List.mem_append.mp hn with hn|hn
-    · rcases List.mem_append.mp hn with hn|hn
+    rcases 𝕏.mp hn with hn|hn
+    · rcases 𝕏.mp hn with hn|hn
       · apply qm111 (qm55 m) _ n hn
         simpa only [div_mul_eq_mul_div,mul_assoc,one_mul] using
-          (mul_le_of_le_one_left (Real.exp_nonneg (((100:ℝ)^w/4)*Real.exp m)) (qm55 m))
+          (mul_le_of_le_one_left (𝒩 (((100:ℝ)^w/4)*𝒝 m)) (qm55 m))
       · exact (qm108 ha ha1 m w J (fun i hi=>hJ i (hi.trans hw)) n hn).trans
-          (Real.exp_le_exp.mpr (Real.exp_le_exp.mpr (by nlinarith only [show 0≤(100:ℝ)^w*Real.exp m by positivity]:((100:ℝ)^w/50)*Real.exp m≤(1/4)*((100:ℝ)^w*Real.exp m))))
-    · exact (hbOps n hn).trans (Real.exp_le_exp.mpr (Real.exp_le_exp.mpr (by nlinarith only [show 0≤(100:ℝ)^w*Real.exp m by positivity]:(1/20)*((100:ℝ)^w*Real.exp m)≤(1/4)*((100:ℝ)^w*Real.exp m))))
+          (𝒦.mpr (𝒦.mpr (by nlinarith only [show 0≤(100:ℝ)^w*𝒝 m by positivity]:((100:ℝ)^w/50)*𝒝 m≤(1/4)*((100:ℝ)^w*𝒝 m))))
+    · exact (hbOps n hn).trans (𝒦.mpr (𝒦.mpr (by nlinarith only [show 0≤(100:ℝ)^w*𝒝 m by positivity]:(1/20)*((100:ℝ)^w*𝒝 m)≤(1/4)*((100:ℝ)^w*𝒝 m))))
   exact ⟨hl,hNsmall,hlw,
     hbot _ _ (by have:=qm130 W m; omega) hbLen hbOps hNs,
     hrest _ _ (by have:=qm130 W m; omega) hrLen hrOps hNs⟩
 lemma floor_size_lower {s:SplitSieve} {g U X:ℝ} {l:ℕ}
     (hX:0<X) (hm:0<s.meanLog) (hm' : s.meanLog≤2*X)
-    (hscale:Real.exp (X/8)≤bandScale g U l) (hlarge:4*X≤Real.exp (X/8)) :
-    Real.exp (X/8)/(4*X)≤(bandSize s g U l:ℝ):=by
-  have hf:=Nat.lt_floor_add_one (bandScale g U l/s.meanLog)
+    (hscale:𝒝 (X/8)≤bandScale g U l) (hlarge:4*X≤𝒝 (X/8)) :
+    𝒝 (X/8)/(4*X)≤(bandSize s g U l:ℝ):=by
+  have hf:=𝓚 (bandScale g U l/s.meanLog)
   have hh:=mul_lt_mul_of_pos_right hf hm
   rw [div_mul_cancel₀ _ hm.ne',add_mul,one_mul] at hh
-  have hb:=mul_le_mul_of_nonneg_left hm' (Nat.cast_nonneg (bandSize s g U l))
+  have hb:=mul_le_mul_of_nonneg_left hm' (𝒥 (bandSize s g U l))
   change (bandScale g U l)<((bandSize s g U l:ℝ)*s.meanLog)+s.meanLog at hh
   apply (div_le_iff₀ (by positivity)).mpr
   nlinarith only [hf,hh,hb,hscale,hlarge,hm']
 theorem eventually_window_bands {D a δ:ℝ} (hD:1≤D) (ha:0≤a) (ha1:a≤1)
     (hδ:0<δ) (W w:ℕ) (hw:w<W) :
     ∀ᶠ m:ℕ in atTop,∀ J:ℕ→ Finset ℕ,
-      (∀ i<W,∀ j∈J i,((100:ℝ)^i*Real.exp m)≤j*Real.log 2 ∧
-        j*Real.log 2≤21/20*((100:ℝ)^i*Real.exp m) ∧
-        δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) →
+      (∀ i<W,∀ j∈J i,((100:ℝ)^i*𝒝 m)≤j*𝒜 2 ∧
+        j*𝒜 2≤21/20*((100:ℝ)^i*𝒝 m) ∧
+        δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) →
       ∀ j∈J w,
         Nonempty (EntropyBand (dyadicSieve j) D (qm58 a m w J) 0
-          (bandSize (dyadicSieve j) (qm13 m) (Real.exp (((100:ℝ)^w/4)*Real.exp m)) (qm15 m))
+          (bandSize (dyadicSieve j) (qm13 m) (𝒝 (((100:ℝ)^w/4)*𝒝 m)) (qm15 m))
           (91*qm13 m)) ∧
         Nonempty (EntropyBand (dyadicSieve j) D (qm16 m (1/20)) (qm20 W m)
-          (bandSize (dyadicSieve j) (qm13 m) (Real.exp ((1/20)*Real.exp m)) (qm15 m))
+          (bandSize (dyadicSieve j) (qm13 m) (𝒝 ((1/20)*𝒝 m)) (qm15 m))
           (91*qm13 m)) ∧
-        Real.exp (((100:ℝ)^w*Real.exp m)/8)/(4*((100:ℝ)^w*Real.exp m))≤
-          (bandSize (dyadicSieve j) (qm13 m) (Real.exp (((100:ℝ)^w/4)*Real.exp m)) (qm15 m):ℝ):=by
+        𝒝 (((100:ℝ)^w*𝒝 m)/8)/(4*((100:ℝ)^w*𝒝 m))≤
+          (bandSize (dyadicSieve j) (qm13 m) (𝒝 (((100:ℝ)^w/4)*𝒝 m)) (qm15 m):ℝ):=by
   have hwp:=qm63 w
   have hp:(0:ℝ)<100^w:=by positivity
   have hmid:=qm119 (D:=D) (A:=(100:ℝ)^w) (B:=2*(100:ℝ)^w)
@@ -10690,34 +10607,34 @@ theorem eventually_window_bands {D a δ:ℝ} (hD:1≤D) (ha:0≤a) (ha1:a≤1)
   simp only [pow_zero,one_mul] at hm2
   have hdata:=hJ w hw j hj
   have hne:=qm177 hδ hdata.2.2
-  have hX2:2≤(100:ℝ)^w*Real.exp m:=by nlinarith only [hm2,hwp]
+  have hX2:2≤(100:ℝ)^w*𝒝 m:=by nlinarith only [hm2,hwp]
   have hm:=qm261 hX2 hne hdata.1 hdata.2.1
   have hpj:=qm117 j
-  have hdense:δ*(2:ℝ)^j/Real.log (2*(2:ℝ)^j)≤(dyadicSieve j).primes.card:=by
-    change δ*(2:ℝ)^j/Real.log (2*(2:ℝ)^j)≤(PrimeLogMass.dyadicBatch j).card
+  have hdense:δ*(2:ℝ)^j/𝒜 (2*(2:ℝ)^j)≤(dyadicSieve j).primes.card:=by
+    change δ*(2:ℝ)^j/𝒜 (2*(2:ℝ)^j)≤(PrimeLogMass.dyadicBatch j).card
     simpa only [pow_succ,mul_comm] using hdata.2.2
-  have hT:Real.exp ((100:ℝ)^w*Real.exp m)≤(2:ℝ)^j:=by
-    rw [←Real.exp_log (by positivity:(0:ℝ)<2^j),Real.log_pow]
-    exact Real.exp_le_exp.mpr hdata.1
-  have hThi:Real.log ((2:ℝ)^j)≤(2*(100:ℝ)^w)*Real.exp m:=by
-    rw [Real.log_pow]
+  have hT:𝒝 ((100:ℝ)^w*𝒝 m)≤(2:ℝ)^j:=by
+    rw [←𝓆 (by positivity:(0:ℝ)<2^j),𝒺]
+    exact 𝒦.mpr hdata.1
+  have hThi:𝒜 ((2:ℝ)^j)≤(2*(100:ℝ)^w)*𝒝 m:=by
+    rw [𝒺]
     nlinarith only [hdata.2.1,hX2]
   obtain ⟨_,hN,hlen,_,_⟩:=htail J (fun i hi k hk=>(hJ i hi k hk).2.1)
   have hmid' := hmid (dyadicSieve j) ((2:ℝ)^j) [] (qm36 a m J w) 0
     hne hpj hdense hT hThi
     (qm108 ha ha1 m w J (fun i hi k hk=>(hJ i (hi.trans hw) k hk).2.1))
-    (by simp only [Nat.cast_zero]; positivity) hlen
-  have hTwo:(2:ℝ)≤Real.exp (Real.exp ((1/100)*Real.exp m)):=by
-    have he:1≤Real.exp ((1/100)*Real.exp (m:ℝ)):=Real.one_le_exp_iff.mpr (by positivity)
-    linarith only [Real.add_one_le_exp (Real.exp ((1/100)*Real.exp (m:ℝ))),he]
+    (by simp only [𝓦]; positivity) hlen
+  have hTwo:(2:ℝ)≤𝒝 (𝒝 ((1/100)*𝒝 m)):=by
+    have he:1≤𝒝 ((1/100)*𝒝 (m:ℝ)):=𝓔.mpr (by positivity)
+    linarith only [𝓇 (𝒝 ((1/100)*𝒝 (m:ℝ))),he]
   have hbot' := hbot (dyadicSieve j) ((2:ℝ)^j) [] [] (qm20 W m)
     hne hpj hdense
-    ((Real.exp_le_exp.mpr (by nlinarith only [hwp,Real.exp_pos (m:ℝ)]:1*Real.exp m≤(100:ℝ)^w*Real.exp m)).trans hT)
+    ((𝒦.mpr (by nlinarith only [hwp,𝒯 (m:ℝ)]:1*𝒝 m≤(100:ℝ)^w*𝒝 m)).trans hT)
     hThi (by simp only [List.not_mem_nil,IsEmpty.forall_iff,implies_true]) hN
-    (by simpa only [List.length_nil,Nat.cast_zero,zero_add] using hTwo)
+    (by simpa only [List.length_nil,𝓦,zero_add] using hTwo)
   refine ⟨?_,?_,?_⟩
-  · simpa only [List.nil_append,qm16,qm58] using hmid'
-  · simpa only [List.nil_append,List.append_nil,qm16] using hbot'
+  · simpa only [𝕎,qm16,qm58] using hmid'
+  · simpa only [𝕎,𝕐,qm16] using hbot'
   · apply floor_size_lower (by linarith only [hX2]) (by linarith only [hm.1]) hm.2
     · simpa only [pow_zero,one_mul,div_div,show (4:ℝ)*2=8 by norm_num,div_mul_eq_mul_div] using hscale
     · simpa only [mul_assoc,div_mul_eq_mul_div] using hlarge
@@ -10734,15 +10651,15 @@ open scoped BigOperators Classical
 open Filter
 lemma qm219 :
     ∀ᶠ X:ℝ in atTop,∀ p wL N:ℝ,
-      0<p→ p≤2*Real.exp (21/20*X)→ 0≤wL→ wL≤Real.exp (21/50*X) →
-      Real.exp (20*X)≤N→ wL≤N∧ wL/(N+1)≤((1/4)/p)/2:=by
+      0<p→ p≤2*𝒝 (21/20*X)→ 0≤wL→ wL≤𝒝 (21/50*X) →
+      𝒝 (20*X)≤N→ wL≤N∧ wL/(N+1)≤((1/4)/p)/2:=by
   have hh:=qm57 (a:=147/100) (b:=20) (by norm_num) 16
   filter_upwards [hh,eventually_ge_atTop (1:ℝ)] with X hh hX
   intro p wL N hp hp' hL hL' hN
-  have hNpos:0<N+1:=by linarith only [hN,Real.exp_pos (20*X)]
-  have hm:=mul_le_mul hp' hL' hL (by positivity:0≤2*Real.exp (21/20*X))
-  rw [mul_assoc,←Real.exp_add,show 21/20*X+21/50*X=147/100*X by ring] at hm
-  refine ⟨hL'.trans ((Real.exp_le_exp.mpr (by linarith only [hX])).trans hN),?_⟩
+  have hNpos:0<N+1:=by linarith only [hN,𝒯 (20*X)]
+  have hm:=mul_le_mul hp' hL' hL (by positivity:0≤2*𝒝 (21/20*X))
+  rw [mul_assoc,←𝒼,show 21/20*X+21/50*X=147/100*X by ring] at hm
+  refine ⟨hL'.trans ((𝒦.mpr (by linarith only [hX])).trans hN),?_⟩
   apply (div_le_iff₀ hNpos).mpr
   have he:((1/4:ℝ)/p)/2=(1/8)/p:=by ring
   rw [he]
@@ -10754,18 +10671,18 @@ theorem eventually_window_batch {D a δ:ℝ} {K:ℕ}
     (hD:1≤D) (ha:0<a) (ha1:a≤1) (haδ:2*a≤δ)
     (hgap:a≤(2:ℝ)^K*qm9 a) (W w:ℕ) (hw:w<W) :
     ∀ᶠ m:ℕ in atTop,∀ J:ℕ→ Finset ℕ,
-      (∀ i<W,∀ j∈J i,((100:ℝ)^i*Real.exp m)≤j*Real.log 2 ∧
-        j*Real.log 2≤21/20*((100:ℝ)^i*Real.exp m) ∧
-        δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) →
+      (∀ i<W,∀ j∈J i,((100:ℝ)^i*𝒝 m)≤j*𝒜 2 ∧
+        j*𝒜 2≤21/20*((100:ℝ)^i*𝒝 m) ∧
+        δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) →
       (∀ i∈J w,∀ j∈J w,i<j→ i+K≤j) →
       ∀ j∈J w,∀ E:ℝ,E≤(qm9 a/4)*(2:ℝ)^j/10000 →
         Nonempty (BatchCertificate D (qm43 a m W J) (qm20 W m)
           (dyadicSieve j) (qm6 j) E
-          ((qm9 a/4)/(10000000*Real.log ((2:ℝ)^j)))):=by
+          ((qm9 a/4)/(10000000*𝒜 ((2:ℝ)^j)))):=by
   have hδ:0<δ:=by linarith only [ha,haδ]
   have hc:0<qm9 a/4:=by exact div_pos (qm62 ha) (by norm_num)
   have ht:=qm80 w
-  have hε:0< min (1/1024:ℝ) (Real.exp (-100)/(512*640000)):=by positivity
+  have hε:0< min (1/1024:ℝ) (𝒝 (-100)/(512*640000)):=by positivity
   have herr:=qm262 (2*(100:ℝ)^w) hε
   filter_upwards [eventually_window_bands hD ha.le ha1 hδ W w hw,
     qm78 hD ha.le ha1 W w hw,
@@ -10776,24 +10693,24 @@ theorem eventually_window_batch {D a δ:ℝ} {K:ℕ}
     ht.eventually qm219,herr,ht.eventually (eventually_ge_atTop (1600:ℝ))]
     with m hbands htail htop hint hhazard hccost hpcost hsmooth herr hX
   intro J hJ hsep j hj E hE
-  let X:ℝ:=(100:ℝ)^w*Real.exp m
+  let X:ℝ:=(100:ℝ)^w*𝒝 m
   let s:=dyadicSieve j
   have hdata:=hJ w hw j hj
   have hne:s.primes.Nonempty:=qm177 hδ hdata.2.2
   have hpj:=qm117 j
   have hm:=qm261 (by linarith only [hX]) hne hdata.1 hdata.2.1
   have hTpos:(0:ℝ)<2^j:=by positivity
-  have hT:Real.exp X≤(2:ℝ)^j:=by
-    rw [←Real.exp_log hTpos,Real.log_pow]
-    exact Real.exp_le_exp.mpr hdata.1
-  have hprime : ∀ i:s.SignedIndex,Real.exp X≤(s.signedPrime i:ℝ) ∧
-      (s.signedPrime i:ℝ)≤2*Real.exp (21/20*X):=by
+  have hT:𝒝 X≤(2:ℝ)^j:=by
+    rw [←𝓆 hTpos,𝒺]
+    exact 𝒦.mpr hdata.1
+  have hprime : ∀ i:s.SignedIndex,𝒝 X≤(s.signedPrime i:ℝ) ∧
+      (s.signedPrime i:ℝ)≤2*𝒝 (21/20*X):=by
     intro i
     have hp:=hpj _ (s.enumeration i.2).property
     refine ⟨hT.trans hp.1,hp.2.trans ?_⟩
     apply mul_le_mul_of_nonneg_left _ (by norm_num)
-    rw [←Real.exp_log hTpos,Real.log_pow]
-    exact Real.exp_le_exp.mpr hdata.2.1
+    rw [←𝓆 hTpos,𝒺]
+    exact 𝒦.mpr hdata.2.1
   obtain ⟨pre,hpre⟩:=qm147 a m J hw
   obtain ⟨hband,hbsize⟩:=htop (J w) pre hsep (hJ w hw) j hj
   obtain ⟨qtop⟩:=hband
@@ -10801,7 +10718,7 @@ theorem eventually_window_batch {D a δ:ℝ} {K:ℕ}
   obtain ⟨qmid⟩:=hmid
   obtain ⟨qbot⟩:=hbot
   obtain ⟨_,_,_,hbotcost,hrestcost⟩:=htail J (fun i hi k hk=>(hJ i hi k hk).2.1)
-  have herrors:(91*qm13 m)*s.meanLog≤ min (1/1024:ℝ) (Real.exp (-100)/(512*640000)):=by
+  have herrors:(91*qm13 m)*s.meanLog≤ min (1/1024:ℝ) (𝒝 (-100)/(512*640000)):=by
     have hh:=mul_le_mul_of_nonneg_left hm.2 (by have:=qm112 m; positivity:0≤91*qm13 m)
     exact hh.trans (by simpa only [mul_assoc] using herr)
   have hcoverage:=qm215 s D X (qm20 W m)
@@ -10809,31 +10726,31 @@ theorem eventually_window_batch {D a δ:ℝ} {K:ℕ}
     (by linarith only [hm.1]) (by have:=qm130 W m; omega)
     (by linarith only [hX]) hprime
     (herrors.trans (min_le_right _ _)) (herrors.trans (min_le_left _ _))
-    (hccost _ _ hbotcost hbmid) (fun i=>hhazard _ ((Real.exp_pos X).trans_le (hprime i).1) (hprime i).2)
+    (hccost _ _ hbotcost hbmid) (fun i=>hhazard _ ((𝒯 X).trans_le (hprime i).1) (hprime i).2)
   obtain ⟨hn,hshort,hnL,hnL',hnmax,hLmax⟩:=hint j hdata.1 hdata.2.1
-  have hN:Real.exp (20*X)≤(qm20 W m:ℝ):=by
+  have hN:𝒝 (20*X)≤(qm20 W m:ℝ):=by
     apply le_trans _ (qm68 W m).1
-    apply Real.exp_le_exp.mpr
-    have hh:=mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num:(1:ℝ)≤100) hw.le) (Real.exp_nonneg (m:ℝ))
+    apply 𝒦.mpr
+    have hh:=mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num:(1:ℝ)≤100) hw.le) (𝒩 (m:ℝ))
     dsimp only [X]
     nlinarith only [hh]
   have hNLength:qm6 j≤qm20 W m:=by
     have h:=hsmooth ((2:ℝ)^j) (qm6 j) (qm20 W m) hTpos
       (by
-        have hh:(2:ℝ)^j≤Real.exp (21/20*X):=by
-          rw [←Real.exp_log hTpos,Real.log_pow]
-          exact Real.exp_le_exp.mpr hdata.2.1
-        linarith only [hh,Real.exp_nonneg (21/20*X)])
-      (Nat.cast_nonneg _) hLmax hN
+        have hh:(2:ℝ)^j≤𝒝 (21/20*X):=by
+          rw [←𝓆 hTpos,𝒺]
+          exact 𝒦.mpr hdata.2.1
+        linarith only [hh,𝒩 (21/20*X)])
+      (𝒥 _) hLmax hN
     exact_mod_cast h.1
   refine ⟨{
     pre:=pre++topBlocks a (J w)
     rest:=qm58 a m w J++qm16 m (1/20)
-    schedule:=by simp only [qm43,qm58,hpre,List.append_assoc]
+    schedule:=by simp only [qm43,qm58,hpre,𝓭]
     T:=(2:ℝ)^j
     nonempty:=hne
     prime_scale:=hpj
-    large:=by linarith only [hT,Real.add_one_le_exp X,hX]
+    large:=by linarith only [hT,𝓇 X,hX]
     mean:=hm.1
     b:=bandSize s qm10 (a*(2:ℝ)^j) qm26
     n:=qm28 j
@@ -10841,7 +10758,7 @@ theorem eventually_window_batch {D a δ:ℝ} {K:ℕ}
     A:=X/400
     η:=1/100
     δ:=1/10000
-    u:=fun i=>(s.signedPrime i:ℝ)*Real.exp (-X/200)
+    u:=fun i=>(s.signedPrime i:ℝ)*𝒝 (-X/200)
     band:=qtop
     coverage:=hcoverage
     cap:=qtop.size_cap (by linarith only [hm.1])
@@ -10852,21 +10769,21 @@ theorem eventually_window_batch {D a δ:ℝ} {K:ℕ}
     exceptions:=fun i=>by positivity
     short:=fun i=>hshort.trans_le (hpj _ (s.enumeration i.2).property).1
     smooth_length:=hNLength
-    smooth_error:=fun i=>(hsmooth _ _ _ ((Real.exp_pos X).trans_le (hprime i).1)
-      (hprime i).2 (Nat.cast_nonneg _) hLmax hN).2
+    smooth_error:=fun i=>(hsmooth _ _ _ ((𝒯 X).trans_le (hprime i).1)
+      (hprime i).2 (𝒥 _) hLmax hN).2
     list := ?_
     rate := ?_
   }⟩
   · intro i
-    have hh:=package_list_arithmetic hX hT ((Real.exp_pos X).trans_le (hprime i).1)
+    have hh:=package_list_arithmetic hX hT ((𝒯 X).trans_le (hprime i).1)
       (hpj _ (s.enumeration i.2).property).2 hnL
     dsimp only [s] at hh
     convert hh using 1; congr 2; ring_nf
   · apply package_rate_arithmetic (by linarith only [hX]) hTpos hc
-      (by simpa only [Real.log_pow] using hdata.1)
-      (by simpa only [Real.log_pow] using hdata.2.1) hm.2
+      (by simpa only [𝒺] using hdata.1)
+      (by simpa only [𝒺] using hdata.2.1) hm.2
       (by convert hbsize using 1; ring) hnL'
-      (hpcost _ _ _ (Nat.cast_nonneg _) hnmax hrestcost hT) hE
+      (hpcost _ _ _ (𝒥 _) hnmax hrestcost hT) hE
 end GaussianMoat
 end OAI
 end
@@ -10891,89 +10808,89 @@ lemma qm87 (J:Finset ℕ) {n k:ℕ} (hnk:n<k) (hk:k<J.card) :
   exact (J.orderEmbOfFin rfl).strictMono hnk
 lemma binEnum_surj (J:Finset ℕ) {j:ℕ} (hj:j∈J) :
     ∃ n<J.card,binEnum J n=j:=by
-  have hh:j∈Set.range (J.orderEmbOfFin rfl):=by rw [J.range_orderEmbOfFin rfl]; exact hj
+  have hh:j∈𝔔 (J.orderEmbOfFin rfl):=by rw [J.range_orderEmbOfFin rfl]; exact hj
   obtain ⟨i,hi⟩:=hh
   exact ⟨i.val,i.isLt,(binEnum_eq J i.isLt).trans hi⟩
 lemma binEnum_sum (J:Finset ℕ) (f:ℕ→ ℝ) :
-    (∑ n∈Finset.range J.card,f (binEnum J n))=∑ j∈J,f j:=by
-  apply Finset.sum_bij (fun n _=>binEnum J n)
-  · intro n hn; exact binEnum_mem J (Finset.mem_range.mp hn)
+    (∑ n∈𝒵 J.card,f (binEnum J n))=∑ j∈J,f j:=by
+  apply ķ (fun n _=>binEnum J n)
+  · intro n hn; exact binEnum_mem J (𝒬.mp hn)
   · intro n hn k hk he
-    have hn' := Finset.mem_range.mp hn
-    have hk' := Finset.mem_range.mp hk
+    have hn' := 𝒬.mp hn
+    have hk' := 𝒬.mp hk
     rcases lt_trichotomy n k with h|h|h
     · exact (ne_of_lt (qm87 J h hk') he).elim
     · exact h
     · exact (ne_of_lt (qm87 J h hn') he.symm).elim
   · intro j hj
     obtain ⟨n,hn,he⟩:=binEnum_surj J hj
-    exact ⟨n,Finset.mem_range.mpr hn,he⟩
+    exact ⟨n,𝒬.mpr hn,he⟩
   · intro n hn; rfl
 lemma qm207 (J:Finset ℕ) {n:ℕ} (hn:n<J.card) :
     qm30 (fun k=>dyadicSieve (binEnum J k)) n⊆
       (J.filter (·<binEnum J n)).biUnion (fun j=>(dyadicSieve j).qm23):=by
   intro f hf
-  obtain ⟨k,hk,hf⟩:=Finset.mem_biUnion.mp hf
-  have hk' := Finset.mem_range.mp hk
-  apply Finset.mem_biUnion.mpr
-  exact ⟨binEnum J k,Finset.mem_filter.mpr ⟨binEnum_mem J (hk'.trans hn),qm87 J hk' hn⟩,hf⟩
+  obtain ⟨k,hk,hf⟩:=𝓀.mp hf
+  have hk' := 𝒬.mp hk
+  apply 𝓀.mpr
+  exact ⟨binEnum J k,𝒣.mpr ⟨binEnum_mem J (hk'.trans hn),qm87 J hk' hn⟩,hf⟩
 lemma qm247 (J:Finset ℕ) {K n:ℕ} (hK:0<K) (hn:n<J.card)
     (hsep : ∀ a∈J,∀ b∈J,a<b→ a+K≤b) :
     qm11 (qm30 (fun k=>dyadicSieve (binEnum J k)) n)≤
-      (4*Real.log 4/((2:ℝ)^K-1))*(2:ℝ)^(binEnum J n):=by
+      (4*𝒜 4/((2:ℝ)^K-1))*(2:ℝ)^(binEnum J n):=by
   apply (qm146 (qm207 J hn)).trans
   apply separated_factor_cost _ hK
   · intro a ha b hb hab
-    exact hsep a (Finset.mem_filter.mp ha).1 b (Finset.mem_filter.mp hb).1 hab
+    exact hsep a (𝒣.mp ha).1 b (𝒣.mp hb).1 hab
   · intro a ha
-    exact hsep a (Finset.mem_filter.mp ha).1 (binEnum J n) (binEnum_mem J hn) (Finset.mem_filter.mp ha).2
+    exact hsep a (𝒣.mp ha).1 (binEnum J n) (binEnum_mem J hn) (𝒣.mp ha).2
 lemma qm272 (J:Finset ℕ) :
     qm30 (fun k=>dyadicSieve (binEnum J k)) J.card=
       J.biUnion (fun j=>(dyadicSieve j).qm23):=by
   ext f
   constructor
   · intro hf
-    obtain ⟨k,hk,hf⟩:=Finset.mem_biUnion.mp hf
-    exact Finset.mem_biUnion.mpr ⟨binEnum J k,binEnum_mem J (Finset.mem_range.mp hk),hf⟩
+    obtain ⟨k,hk,hf⟩:=𝓀.mp hf
+    exact 𝓀.mpr ⟨binEnum J k,binEnum_mem J (𝒬.mp hk),hf⟩
   · intro hf
-    obtain ⟨j,hj,hf⟩:=Finset.mem_biUnion.mp hf
+    obtain ⟨j,hj,hf⟩:=𝓀.mp hf
     obtain ⟨n,hn,he⟩:=binEnum_surj J hj
-    exact Finset.mem_biUnion.mpr ⟨n,Finset.mem_range.mpr hn,by simpa only [he] using hf⟩
+    exact 𝓀.mpr ⟨n,𝒬.mpr hn,by simpa only [he] using hf⟩
 open scoped BigOperators Classical
 open Filter
 noncomputable def allBins (W:ℕ) (J:ℕ→ Finset ℕ):Finset ℕ :=
-  (Finset.range W).biUnion J
+  (𝒵 W).biUnion J
 lemma bin_window_gap {X:ℝ} {K u v i j:ℕ} (hX:0<X)
-    (hK:K*Real.log 2≤X) (huv:u<v)
-    (hi:i*Real.log 2≤21/20*((100:ℝ)^u*X))
-    (hj:(100:ℝ)^v*X≤j*Real.log 2):i+K≤j:=by
+    (hK:K*𝒜 2≤X) (huv:u<v)
+    (hi:i*𝒜 2≤21/20*((100:ℝ)^u*X))
+    (hj:(100:ℝ)^v*X≤j*𝒜 2):i+K≤j:=by
   have hp:=mul_le_mul_of_nonneg_right (qm174 huv) hX.le
   have ho:=qm63 u
   have hu:X≤(100:ℝ)^u*X:=by nlinarith only [ho,hX]
-  have hh:((i+K:ℕ):ℝ)*Real.log 2≤(j:ℝ)*Real.log 2:=by
+  have hh:((i+K:ℕ):ℝ)*𝒜 2≤(j:ℝ)*𝒜 2:=by
     push_cast
     nlinarith only [hp,hu,hK,hi,hj,hX]
-  have hl:0<Real.log 2:=Real.log_pos (by norm_num)
+  have hl:0<𝒜 2:=𝓫 (by norm_num)
   have hn:(i+K:ℕ)≤(j:ℝ):=(mul_le_mul_iff_left₀ hl).mp hh
   exact_mod_cast hn
 lemma allBins_separated {X:ℝ} {K W:ℕ} (J:ℕ→ Finset ℕ) (hX:0<X)
-    (hK:K*Real.log 2≤X)
-    (hb : ∀ w<W,∀ j∈J w,(100:ℝ)^w*X≤j*Real.log 2∧ j*Real.log 2≤21/20*((100:ℝ)^w*X))
+    (hK:K*𝒜 2≤X)
+    (hb : ∀ w<W,∀ j∈J w,(100:ℝ)^w*X≤j*𝒜 2∧ j*𝒜 2≤21/20*((100:ℝ)^w*X))
     (hsep : ∀ w<W,∀ i∈J w,∀ j∈J w,i<j→ i+K≤j) :
     ∀ i∈allBins W J,∀ j∈allBins W J,i<j→ i+K≤j:=by
   intro i hi j hj hij
-  obtain ⟨u,hu,hi⟩:=Finset.mem_biUnion.mp hi
-  obtain ⟨v,hv,hj⟩:=Finset.mem_biUnion.mp hj
-  have hu' := Finset.mem_range.mp hu
-  have hv' := Finset.mem_range.mp hv
+  obtain ⟨u,hu,hi⟩:=𝓀.mp hi
+  obtain ⟨v,hv,hj⟩:=𝓀.mp hj
+  have hu' := 𝒬.mp hu
+  have hv' := 𝒬.mp hv
   rcases lt_trichotomy u v with huv|rfl|hvu
   · exact bin_window_gap hX hK huv (hb u hu' i hi).2 (hb v hv' j hj).1
   · exact hsep u hu' i hi j hj hij
   · have hh:=bin_window_gap hX hK hvu (hb v hv' j hj).2 (hb u hu' i hi).1
     omega
 lemma bins_disjoint {X:ℝ} {W:ℕ} (J:ℕ→ Finset ℕ) (hX:0<X)
-    (hb : ∀ w<W,∀ j∈J w,(100:ℝ)^w*X≤j*Real.log 2∧ j*Real.log 2≤21/20*((100:ℝ)^w*X)) :
-    (↑(Finset.range W):Set ℕ).PairwiseDisjoint J:=by
+    (hb : ∀ w<W,∀ j∈J w,(100:ℝ)^w*X≤j*𝒜 2∧ j*𝒜 2≤21/20*((100:ℝ)^w*X)) :
+    (↑(𝒵 W):Set ℕ).PairwiseDisjoint J:=by
   intro u hu v hv hne
   apply Finset.disjoint_left.mpr
   intro j hju hjv
@@ -10984,63 +10901,63 @@ lemma bins_disjoint {X:ℝ} {W:ℕ} (J:ℕ→ Finset ℕ) (hX:0<X)
     have hz:0<(100:ℝ)^k*X:=by positivity
     nlinarith only [hh,hlo,hhi,hz]
   rcases lt_or_gt_of_ne hne with h|h
-  · exact hp u v h hju hjv (Finset.mem_range.mp hu) (Finset.mem_range.mp hv)
-  · exact hp v u h hjv hju (Finset.mem_range.mp hv) (Finset.mem_range.mp hu)
-lemma qm256 {m W:ℕ} (J:ℕ→ Finset ℕ) (hm:2≤Real.exp m)
-    (hb : ∀ w<W,∀ j∈J w,j*Real.log 2≤21/20*((100:ℝ)^w*Real.exp m)) :
-    ((allBins W J).card:ℝ)≤3*(W:ℝ)*(100:ℝ)^W*Real.exp m:=by
-  have hh:=Finset.card_biUnion_le (s:=Finset.range W) (t:=J)
-  have hs:(∑ w∈Finset.range W,((J w).card:ℝ))≤(W:ℝ)*(3*(100:ℝ)^W*Real.exp m):=by
+  · exact hp u v h hju hjv (𝒬.mp hu) (𝒬.mp hv)
+  · exact hp v u h hjv hju (𝒬.mp hv) (𝒬.mp hu)
+lemma qm256 {m W:ℕ} (J:ℕ→ Finset ℕ) (hm:2≤𝒝 m)
+    (hb : ∀ w<W,∀ j∈J w,j*𝒜 2≤21/20*((100:ℝ)^w*𝒝 m)) :
+    ((allBins W J).card:ℝ)≤3*(W:ℝ)*(100:ℝ)^W*𝒝 m:=by
+  have hh:=Finset.card_biUnion_le (s:=𝒵 W) (t:=J)
+  have hs:(∑ w∈𝒵 W,((J w).card:ℝ))≤(W:ℝ)*(3*(100:ℝ)^W*𝒝 m):=by
     calc
-      _≤ ∑ w∈Finset.range W,3*(100:ℝ)^W*Real.exp m:=by
-        apply Finset.sum_le_sum
+      _≤ ∑ w∈𝒵 W,3*(100:ℝ)^W*𝒝 m:=by
+        apply 𝒡
         intro w hw
-        have hw' := Finset.mem_range.mp hw
+        have hw' := 𝒬.mp hw
         have hp:=qm63 w
-        have he:2≤(100:ℝ)^w*Real.exp m:=by nlinarith only [hp,hm]
+        have he:2≤(100:ℝ)^w*𝒝 m:=by nlinarith only [hp,hm]
         have hc:=qm201 he (J w) (hb w hw')
-        have hp' := mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num:(1:ℝ)≤100) hw'.le) (Real.exp_nonneg (m:ℝ))
+        have hp' := mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num:(1:ℝ)≤100) hw'.le) (𝒩 (m:ℝ))
         nlinarith only [hc,hp']
-      _= _:=by simp only [Finset.sum_const,Finset.card_range,nsmul_eq_mul]
-  have hh' : ((allBins W J).card:ℝ)≤∑ w∈Finset.range W,((J w).card:ℝ):=by exact_mod_cast hh
+      _= _:=by simp only [𝒴,𝓬,nsmul_eq_mul]
+  have hh' : ((allBins W J).card:ℝ)≤∑ w∈𝒵 W,((J w).card:ℝ):=by exact_mod_cast hh
   nlinarith only [hh',hs]
 lemma allBins_rate {X c t:ℝ} {W:ℕ} (J:ℕ→ Finset ℕ) (hX:0<X) (hc:0<c)
-    (hb : ∀ w<W,∀ j∈J w,(100:ℝ)^w*X≤j*Real.log 2∧ j*Real.log 2≤21/20*((100:ℝ)^w*X))
+    (hb : ∀ w<W,∀ j∈J w,(100:ℝ)^w*X≤j*𝒜 2∧ j*𝒜 2≤21/20*((100:ℝ)^w*X))
     (hdense : ∀ w<W,t*((100:ℝ)^w*X)≤(J w).card) :
-    (W:ℝ)*(c*t/10500000)≤∑ j∈allBins W J,c/(10000000*Real.log ((2:ℝ)^j)):=by
-  rw [allBins,Finset.sum_biUnion (bins_disjoint J hX hb)]
-  have hs : ∀ w<W,c*t/10500000≤∑ j∈J w,c/(10000000*Real.log ((2:ℝ)^j)):=by
+    (W:ℝ)*(c*t/10500000)≤∑ j∈allBins W J,c/(10000000*𝒜 ((2:ℝ)^j)):=by
+  rw [allBins,ĸ (bins_disjoint J hX hb)]
+  have hs : ∀ w<W,c*t/10500000≤∑ j∈J w,c/(10000000*𝒜 ((2:ℝ)^j)):=by
     intro w hw
     have hwX:0<(100:ℝ)^w*X:=by positivity
-    have hl : ∀ j∈J w,0<Real.log ((2:ℝ)^j):=by
-      intro j hj; rw [Real.log_pow]; exact hwX.trans_le (hb w hw j hj).1
+    have hl : ∀ j∈J w,0<𝒜 ((2:ℝ)^j):=by
+      intro j hj; rw [𝒺]; exact hwX.trans_le (hb w hw j hj).1
     have ht' := hdense w hw
-    have hh:(J w).card*(c/(10500000*((100:ℝ)^w*X)))≤∑ j∈J w,c/(10000000*Real.log ((2:ℝ)^j)):=by
+    have hh:(J w).card*(c/(10500000*((100:ℝ)^w*X)))≤∑ j∈J w,c/(10000000*𝒜 ((2:ℝ)^j)):=by
       calc
-        _= ∑ _j∈J w,c/(10500000*((100:ℝ)^w*X)):=by simp only [Finset.sum_const,nsmul_eq_mul]
+        _= ∑ _j∈J w,c/(10500000*((100:ℝ)^w*X)):=by simp only [𝒴,nsmul_eq_mul]
         _≤ _:=by
-          apply Finset.sum_le_sum
+          apply 𝒡
           intro j hj
-          apply div_le_div_of_nonneg_left hc.le (by have:=hl j hj; positivity:0<10000000*Real.log ((2:ℝ)^j))
-          rw [Real.log_pow]
+          apply div_le_div_of_nonneg_left hc.le (by have:=hl j hj; positivity:0<10000000*𝒜 ((2:ℝ)^j))
+          rw [𝒺]
           nlinarith only [(hb w hw j hj).2]
     have hm:=mul_le_mul_of_nonneg_right ht' (show 0≤c/(10500000*((100:ℝ)^w*X)) by positivity)
     have he:t*((100:ℝ)^w*X)*(c/(10500000*((100:ℝ)^w*X)))=c*t/10500000:=by field_simp
     rw [he] at hm
     exact hm.trans hh
-  have hh:=Finset.sum_le_sum (s:=Finset.range W) (fun w hw=>hs w (Finset.mem_range.mp hw))
-  simpa only [Finset.sum_const,Finset.card_range,nsmul_eq_mul] using hh
+  have hh:=𝒡 (s:=𝒵 W) (fun w hw=>hs w (𝒬.mp hw))
+  simpa only [𝒴,𝓬,nsmul_eq_mul] using hh
 end
 open scoped BigOperators Classical
 open Filter
 lemma qm220 : ∃ a δ t:ℝ,∃ K:ℕ,
     0<a∧ a≤1∧ 2*a≤δ∧ 0<t∧ 0<K ∧
     a≤(2:ℝ)^K*qm9 a ∧
-    4*Real.log 4/((2:ℝ)^K-1)≤(qm9 a/4)/10000 ∧
+    4*𝒜 4/((2:ℝ)^K-1)≤(qm9 a/4)/10000 ∧
     ∀ᶠ X:ℝ in atTop,∃ J:Finset ℕ,
       t*X≤J.card∧ (∀ i∈J,∀ j∈J,i<j→ i+K≤j) ∧
-      ∀ j∈J,X≤j*Real.log 2∧ j*Real.log 2≤21/20*X ∧
-        δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card:=by
+      ∀ j∈J,X≤j*𝒜 2∧ j*𝒜 2≤21/20*X ∧
+        δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card:=by
   obtain ⟨c,δ,hc,hδ,he⟩:=PrimeLogMass.qm218
   let a:=min (δ/4) 1
   have ha:0<a:=lt_min (by positivity) (by norm_num)
@@ -11048,7 +10965,7 @@ lemma qm220 : ∃ a δ t:ℝ,∃ K:ℕ,
   have haδ:2*a≤δ:=by have:=min_le_left (δ/4) 1; dsimp only [a]; linarith only [this,hδ]
   have hv:0<qm9 a:=qm62 ha
   have powtop:=tendsto_pow_atTop_atTop_of_one_lt (by norm_num:(1:ℝ)<2)
-  have hn:=powtop.eventually (eventually_ge_atTop (max (a/qm9 a) (1+160000*Real.log 4/qm9 a)))
+  have hn:=powtop.eventually (eventually_ge_atTop (max (a/qm9 a) (1+160000*𝒜 4/qm9 a)))
   obtain ⟨K,hK,hpow⟩:=(eventually_gt_atTop 0 |>.and hn).exists
   have hlo:=(le_max_left _ _).trans hpow
   have hhi:=(le_max_right _ _).trans hpow
@@ -11056,8 +10973,8 @@ lemma qm220 : ∃ a δ t:ℝ,∃ K:ℕ,
   have hden:0<(2:ℝ)^K-1:=by
     have:=one_lt_pow₀ (by norm_num:(1:ℝ)<2) (by omega:K≠0)
     linarith only [this]
-  have hcost:4*Real.log 4/((2:ℝ)^K-1)≤(qm9 a/4)/10000:=by
-    have hh:160000*Real.log 4≤((2:ℝ)^K-1)*qm9 a:=by
+  have hcost:4*𝒜 4/((2:ℝ)^K-1)≤(qm9 a/4)/10000:=by
+    have hh:160000*𝒜 4≤((2:ℝ)^K-1)*qm9 a:=by
       apply (div_le_iff₀ hv).mp
       linarith only [hhi]
     apply (div_le_iff₀ hden).mpr
@@ -11067,10 +10984,10 @@ lemma qm220 : ∃ a δ t:ℝ,∃ K:ℕ,
   obtain ⟨J,hJ,hp⟩:=hX
   obtain ⟨b,_,hcard,hsep⟩:=thin_bins J hK
   refine ⟨J.filter (fun j=>j%K=b),?_,hsep,?_⟩
-  · have hh:=(div_le_div_of_nonneg_right hJ (Nat.cast_nonneg K)).trans hcard
+  · have hh:=(div_le_div_of_nonneg_right hJ (𝒥 K)).trans hcard
     simpa only [div_mul_eq_mul_div] using hh
   · intro j hj
-    exact hp j (Finset.mem_filter.mp hj).1
+    exact hp j (𝒣.mp hj).1
 end GaussianMoat
 end OAI
 end
@@ -11083,82 +11000,80 @@ open MoatTwo
 open scoped BigOperators Classical
 open Filter
 lemma qm231 {m W:ℕ} (J:ℕ→ Finset ℕ)
-    (hb : ∀ w<W,∀ j∈J w,j*Real.log 2≤21/20*((100:ℝ)^w*Real.exp m))
+    (hb : ∀ w<W,∀ j∈J w,j*𝒜 2≤21/20*((100:ℝ)^w*𝒝 m))
     {j:ℕ} (hj:j∈allBins W J) :
-    (2:ℝ)^j≤Real.exp (21/20*(100:ℝ)^W*Real.exp m):=by
-  obtain ⟨w,hw,hj⟩:=Finset.mem_biUnion.mp hj
-  have hw' := Finset.mem_range.mp hw
+    (2:ℝ)^j≤𝒝 (21/20*(100:ℝ)^W*𝒝 m):=by
+  obtain ⟨w,hw,hj⟩:=𝓀.mp hj
+  have hw' := 𝒬.mp hw
   have hp:=mul_le_mul_of_nonneg_right
-    (pow_le_pow_right₀ (by norm_num:(1:ℝ)≤100) hw'.le) (Real.exp_nonneg (m:ℝ))
-  rw [←Real.exp_log (by positivity:(0:ℝ)<2^j),Real.log_pow]
-  apply Real.exp_le_exp.mpr
+    (pow_le_pow_right₀ (by norm_num:(1:ℝ)≤100) hw'.le) (𝒩 (m:ℝ))
+  rw [←𝓆 (by positivity:(0:ℝ)<2^j),𝒺]
+  apply 𝒦.mpr
   nlinarith only [hb w hw' j hj,hp]
 lemma qm264 (W:ℕ) :
     ∀ᶠ m:ℕ in atTop,∀ J:ℕ→ Finset ℕ,
-      (∀ w<W,∀ j∈J w,j*Real.log 2≤21/20*((100:ℝ)^w*Real.exp m)) →
-      qm11 ((allBins W J).biUnion (fun j=>(dyadicSieve j).qm23))≤
-        Real.exp ((2*(100:ℝ)^W)*Real.exp m):=by
-  have hp:=qm18 (4*Real.log 4*(3*(W:ℝ)*(100:ℝ)^W))
+      (∀ w<W,∀ j∈J w,j*𝒜 2≤21/20*((100:ℝ)^w*𝒝 m)) →
+      qm11 ((allBins W J).biUnion (fun j=>(dyadicSieve j).qm23))≤ 𝒝 ((2*(100:ℝ)^W)*𝒝 m):=by
+  have hp:=qm18 (4*𝒜 4*(3*(W:ℝ)*(100:ℝ)^W))
     (a:=(19/20)*(100:ℝ)^W) (by positivity) 1
-  have ht:Tendsto (fun m:ℕ=>Real.exp (m:ℝ)) atTop atTop :=
-    Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop
+  have ht:Tendsto (fun m:ℕ=>𝒝 (m:ℝ)) atTop atTop :=
+    𝓠.comp tendsto_natCast_atTop_atTop
   filter_upwards [ht.eventually hp,ht.eventually (eventually_ge_atTop (2:ℝ))] with m hp hm
   intro J hJ
   have he:=fun (j:ℕ) (hj:j∈allBins W J)=>qm231 J hJ hj
   have hcard:=qm256 J hm hJ
   have hs:(∑ j∈allBins W J,qm11 (dyadicSieve j).qm23)≤
-      (4*Real.log 4)*((allBins W J).card:ℝ)*Real.exp (21/20*(100:ℝ)^W*Real.exp m):=by
+      (4*𝒜 4)*((allBins W J).card:ℝ)*𝒝 (21/20*(100:ℝ)^W*𝒝 m):=by
     calc
-      _≤ ∑ _j∈allBins W J,(4*Real.log 4)*Real.exp (21/20*(100:ℝ)^W*Real.exp m):=by
-        apply Finset.sum_le_sum
+      _≤ ∑ _j∈allBins W J,(4*𝒜 4)*𝒝 (21/20*(100:ℝ)^W*𝒝 m):=by
+        apply 𝒡
         intro j hj
         exact (qm83 j).trans
           (mul_le_mul_of_nonneg_left (he j hj) (by positivity))
-      _= _:=by simp only [Finset.sum_const,nsmul_eq_mul]; ring
+      _= _:=by simp only [𝒴,nsmul_eq_mul]; ring
   have hcard' := mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left hcard (show 0≤4*Real.log 4 by positivity))
-    (Real.exp_nonneg (21/20*(100:ℝ)^W*Real.exp m))
-  have hh:=mul_le_mul_of_nonneg_right hp (Real.exp_nonneg (21/20*(100:ℝ)^W*Real.exp m))
-  rw [←Real.exp_add] at hh
+    (mul_le_mul_of_nonneg_left hcard (show 0≤4*𝒜 4 by positivity))
+    (𝒩 (21/20*(100:ℝ)^W*𝒝 m))
+  have hh:=mul_le_mul_of_nonneg_right hp (𝒩 (21/20*(100:ℝ)^W*𝒝 m))
+  rw [←𝒼] at hh
   simp only [pow_one] at hh
-  have heq:(19/20)*100^W*Real.exp (m:ℝ)+21/20*100^W*Real.exp m=
-      (2*(100:ℝ)^W)*Real.exp m:=by ring
+  have heq:(19/20)*100^W*𝒝 (m:ℝ)+21/20*100^W*𝒝 m=
+      (2*(100:ℝ)^W)*𝒝 m:=by ring
   rw [heq] at hh
   apply (qm124 _ _).trans (hs.trans (hcard'.trans _))
   convert hh using 1; ring
 theorem qm197 (D:ℝ) (W:ℕ) :
     ∀ᶠ m:ℕ in atTop,∀ J:ℕ→ Finset ℕ,
-      (∀ w<W,∀ j∈J w,j*Real.log 2≤21/20*((100:ℝ)^w*Real.exp m)) →
+      (∀ w<W,∀ j∈J w,j*𝒜 2≤21/20*((100:ℝ)^w*𝒝 m)) →
       (∀ i∈allBins W J,∀ j∈allBins W J,∀ a<qm6 j,
-        2*Real.binEntropy ((a:ℝ)/(qm20 W m+1))+
-          ((a:ℝ)/(qm20 W m+1))*((qm6 i:ℝ)*Real.log (latticeBall D).card+
-            2*qm11 ((allBins W J).biUnion (fun j=>(dyadicSieve j).qm23)))≤
-          Real.exp (-Real.exp m)) ∧
-      ((allBins W J).card:ℝ)*Real.exp (-Real.exp m)≤1:=by
+        2*𝒲 ((a:ℝ)/(qm20 W m+1))+
+          ((a:ℝ)/(qm20 W m+1))*((qm6 i:ℝ)*𝒜 (latticeBall D).card+
+            2*qm11 ((allBins W J).biUnion (fun j=>(dyadicSieve j).qm23)))≤ 𝒝 (-𝒝 m)) ∧
+      ((allBins W J).card:ℝ)*𝒝 (-𝒝 m)≤1:=by
   have hA:1≤2*(100:ℝ)^W:=by have:=qm63 W; linarith only [this]
-  have ht:Tendsto (fun m:ℕ=>Real.exp (m:ℝ)) atTop atTop :=
-    Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop
+  have ht:Tendsto (fun m:ℕ=>𝒝 (m:ℝ)) atTop atTop :=
+    𝓠.comp tendsto_natCast_atTop_atTop
   filter_upwards [qm264 W,
-    ht.eventually (qm241 (H:=Real.log (latticeBall D).card) hA),
+    ht.eventually (qm241 (H:=𝒜 (latticeBall D).card) hA),
     ht.eventually (qm242 (3*(W:ℝ)*(100:ℝ)^W)),
     ht.eventually (eventually_ge_atTop (2:ℝ))] with m hweight hsmooth htotal hm
   intro J hJ
   have hL (j:ℕ) (hj:j∈allBins W J) :
-      (qm6 j:ℝ)≤Real.exp ((2*(100:ℝ)^W)*Real.exp m):=by
+      (qm6 j:ℝ)≤𝒝 ((2*(100:ℝ)^W)*𝒝 m):=by
     apply (qm114 j).trans ((qm231 J hJ hj).trans _)
-    apply Real.exp_le_exp.mpr
-    have:0≤(100:ℝ)^W*Real.exp m:=by positivity
+    apply 𝒦.mpr
+    have:0≤(100:ℝ)^W*𝒝 m:=by positivity
     nlinarith only [this]
   constructor
   · intro i hi j hj a ha
-    apply hsmooth _ _ _ _ (Nat.cast_nonneg _)
+    apply hsmooth _ _ _ _ (𝒥 _)
       ((show (a:ℝ)≤qm6 j by exact_mod_cast ha.le).trans (hL j hj))
-      (Nat.cast_nonneg _) (hL i hi) (hweight J hJ)
+      (𝒥 _) (hL i hi) (hweight J hJ)
     convert (qm68 W m).1 using 1
     congr 1
     ring
   · exact (mul_le_mul_of_nonneg_right (qm256 J hm hJ)
-      (Real.exp_nonneg _)).trans htotal
+      (𝒩 _)).trans htotal
 end GaussianMoat
 end OAI
 end
@@ -11176,53 +11091,53 @@ theorem exists_sieveCertificate (D:ℝ) (hD:1≤D):Nonempty (SieveCertificate D)
   have hc:0<c:=div_pos (qm62 ha) (by norm_num)
   let rate:=c*t/10500000
   have hrate:0<rate:=by dsimp only [rate]; positivity
-  obtain ⟨W,hW⟩:=exists_nat_gt (max 0 ((Real.log (latticeBall D).card+1)/rate))
+  obtain ⟨W,hW⟩:=exists_nat_gt (max 0 ((𝒜 (latticeBall D).card+1)/rate))
   have hW0:0<W:=by exact_mod_cast (lt_of_le_of_lt (le_max_left _ _) hW)
-  have hWrate:Real.log (latticeBall D).card+1<(W:ℝ)*rate :=
+  have hWrate:𝒜 (latticeBall D).card+1<(W:ℝ)*rate :=
     (div_lt_iff₀ hrate).mp ((le_max_right _ _).trans_lt hW)
-  have hbatch : ∀ᶠ m:ℕ in atTop,∀ w∈Finset.range W,∀ J:ℕ→ Finset ℕ,
-      (∀ i<W,∀ j∈J i,((100:ℝ)^i*Real.exp m)≤j*Real.log 2 ∧
-        j*Real.log 2≤21/20*((100:ℝ)^i*Real.exp m) ∧
-        δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) →
+  have hbatch : ∀ᶠ m:ℕ in atTop,∀ w∈𝒵 W,∀ J:ℕ→ Finset ℕ,
+      (∀ i<W,∀ j∈J i,((100:ℝ)^i*𝒝 m)≤j*𝒜 2 ∧
+        j*𝒜 2≤21/20*((100:ℝ)^i*𝒝 m) ∧
+        δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card) →
       (∀ i∈J w,∀ j∈J w,i<j→ i+K≤j) →
       ∀ j∈J w,∀ E:ℝ,E≤c*(2:ℝ)^j/10000 →
         Nonempty (BatchCertificate D (qm43 a m W J) (qm20 W m)
-          (dyadicSieve j) (qm6 j) E (c/(10000000*Real.log ((2:ℝ)^j)))):=by
-    apply (Finset.eventually_all (Finset.range W)).mpr
+          (dyadicSieve j) (qm6 j) E (c/(10000000*𝒜 ((2:ℝ)^j)))):=by
+    apply (Finset.eventually_all (𝒵 W)).mpr
     intro w hw
-    exact eventually_window_batch hD ha ha1 haδ hgap W w (Finset.mem_range.mp hw)
+    exact eventually_window_batch hD ha ha1 haδ hgap W w (𝒬.mp hw)
   obtain ⟨X0,hX0⟩:=eventually_atTop.mp hdensity
-  have hexp:Tendsto (fun m:ℕ=>Real.exp (m:ℝ)) atTop atTop :=
-    Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop
+  have hexp:Tendsto (fun m:ℕ=>𝒝 (m:ℝ)) atTop atTop :=
+    𝓠.comp tendsto_natCast_atTop_atTop
   obtain ⟨m,hbatch,hsmooth,hm⟩ :=
     (hbatch.and ((qm197 D W).and
-      (hexp.eventually (eventually_ge_atTop (max X0 (K*Real.log 2)))))).exists
-  have hmX:X0≤Real.exp (m:ℝ):=(le_max_left _ _).trans hm
-  have hmK:K*Real.log 2≤Real.exp (m:ℝ):=(le_max_right _ _).trans hm
+      (hexp.eventually (eventually_ge_atTop (max X0 (K*𝒜 2)))))).exists
+  have hmX:X0≤𝒝 (m:ℝ):=(le_max_left _ _).trans hm
+  have hmK:K*𝒜 2≤𝒝 (m:ℝ):=(le_max_right _ _).trans hm
   have hbexists : ∀ w:ℕ,∃ J:Finset ℕ,
-      t*((100:ℝ)^w*Real.exp m)≤J.card ∧
+      t*((100:ℝ)^w*𝒝 m)≤J.card ∧
       (∀ i∈J,∀ j∈J,i<j→ i+K≤j) ∧
-      ∀ j∈J,(100:ℝ)^w*Real.exp m≤j*Real.log 2 ∧
-        j*Real.log 2≤21/20*((100:ℝ)^w*Real.exp m) ∧
-        δ*(2:ℝ)^j/Real.log ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card:=by
+      ∀ j∈J,(100:ℝ)^w*𝒝 m≤j*𝒜 2 ∧
+        j*𝒜 2≤21/20*((100:ℝ)^w*𝒝 m) ∧
+        δ*(2:ℝ)^j/𝒜 ((2:ℝ)^(j+1))≤(PrimeLogMass.dyadicBatch j).card:=by
     intro w
     apply hX0 _ (hmX.trans _)
     have:=qm63 w
-    nlinarith only [this,Real.exp_pos (m:ℝ)]
+    nlinarith only [this,𝒯 (m:ℝ)]
   choose J hdense hsep hbounds using hbexists
   let U:=allBins W J
-  have hJ : ∀ w<W,∀ j∈J w,(100:ℝ)^w*Real.exp m≤j*Real.log 2 ∧
-      j*Real.log 2≤21/20*((100:ℝ)^w*Real.exp m):=by
+  have hJ : ∀ w<W,∀ j∈J w,(100:ℝ)^w*𝒝 m≤j*𝒜 2 ∧
+      j*𝒜 2≤21/20*((100:ℝ)^w*𝒝 m):=by
     intro w _ j hj; exact ⟨(hbounds w j hj).1,(hbounds w j hj).2.1⟩
   have hU:U.Nonempty:=by
     have hCard0:0<(J 0).card:=by
-      have hpos:0<t*((100:ℝ)^0*Real.exp m):=by positivity
+      have hpos:0<t*((100:ℝ)^0*𝒝 m):=by positivity
       exact_mod_cast hpos.trans_le (hdense 0)
-    obtain ⟨j,hj⟩:=Finset.card_pos.mp hCard0
-    exact ⟨j,Finset.mem_biUnion.mpr ⟨0,Finset.mem_range.mpr hW0,hj⟩⟩
-  have hUcard:0<U.card:=Finset.card_pos.mpr hU
+    obtain ⟨j,hj⟩:=𝓈.mp hCard0
+    exact ⟨j,𝓀.mpr ⟨0,𝒬.mpr hW0,hj⟩⟩
+  have hUcard:0<U.card:=𝓈.mpr hU
   have hUlast:U.card-1+1=U.card:=by omega
-  have hUsep:=allBins_separated J (Real.exp_pos (m:ℝ)) hmK hJ (fun w _=>hsep w)
+  have hUsep:=allBins_separated J (𝒯 (m:ℝ)) hmK hJ (fun w _=>hsep w)
   obtain ⟨hsmooth,htotal⟩:=hsmooth J (fun w hw j hj=>(hJ w hw j hj).2)
   refine ⟨{
     schedule:=qm43 a m W J
@@ -11230,11 +11145,11 @@ theorem exists_sieveCertificate (D:ℝ) (hD:1≤D):Nonempty (SieveCertificate D)
     batches:=binEnum U
     last:=U.card-1
     lengths:=fun n=>qm6 (binEnum U n)
-    rates:=fun n=>c/(10000000*Real.log ((2:ℝ)^(binEnum U n)))
-    error:=Real.exp (-Real.exp m)
+    rates:=fun n=>c/(10000000*𝒜 ((2:ℝ)^(binEnum U n)))
+    error:=𝒝 (-𝒝 m)
     batch := ?_
     divides := ?_
-    nonneg:=(Real.exp_pos _).le
+    nonneg:=(𝒯 _).le
     smooth := ?_
     excess := ?_
   }⟩
@@ -11242,7 +11157,7 @@ theorem exists_sieveCertificate (D:ℝ) (hD:1≤D):Nonempty (SieveCertificate D)
     apply Classical.choice
     have hn' : n<U.card:=by omega
     have hmem:=binEnum_mem U hn'
-    obtain ⟨w,hw,hjw⟩:=Finset.mem_biUnion.mp hmem
+    obtain ⟨w,hw,hjw⟩:=𝓀.mp hmem
     apply (hbatch w hw J (fun w _=>hbounds w) (hsep w) _ hjw _)
     have hh:=qm247 U hK hn' hUsep
     have hm:=mul_le_mul_of_nonneg_right hcost (show (0:ℝ)≤2^(binEnum U n) by positivity)
@@ -11252,11 +11167,11 @@ theorem exists_sieveCertificate (D:ℝ) (hD:1≤D):Nonempty (SieveCertificate D)
   · intro n hn a ha'
     rw [hUlast,qm272]
     exact hsmooth _ (binEnum_mem U (by omega)) _ (binEnum_mem U (by omega)) a ha'
-  · rw [hUlast,binEnum_sum U (fun j=>c/(10000000*Real.log ((2:ℝ)^j)))]
-    have hsum:=allBins_rate J (Real.exp_pos (m:ℝ)) hc hJ (fun w _=>hdense w)
-    have hcost' : ((U.card-1:ℕ):ℝ)*Real.exp (-Real.exp m)≤1 :=
-      (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.sub_le U.card 1:((U.card-1:ℕ):ℝ)≤U.card)
-        (Real.exp_nonneg _)).trans htotal
+  · rw [hUlast,binEnum_sum U (fun j=>c/(10000000*𝒜 ((2:ℝ)^j)))]
+    have hsum:=allBins_rate J (𝒯 (m:ℝ)) hc hJ (fun w _=>hdense w)
+    have hcost' : ((U.card-1:ℕ):ℝ)*𝒝 (-𝒝 m)≤1 :=
+      (mul_le_mul_of_nonneg_right (by exact_mod_cast ĉ U.card 1:((U.card-1:ℕ):ℝ)≤U.card)
+        (𝒩 _)).trans htotal
     have hh:=hWrate.trans_le hsum
     linarith only [hcost',hh]
 theorem qm244:qm230 :=
@@ -11280,16 +11195,16 @@ theorem OMA.solution:type_of% @OMA.S_arxiv_2011_07386.main:=by
     refine le_trans ?_ (le_max_left _ _)
     apply (sq_le_sq₀ dist_nonneg (by positivity)).mp
     rw [dist_eq_norm,← plane_sub,plane_norm_sq]
-    simp only [Zsqrtd.re_sub,Zsqrtd.im_sub,Int.cast_sub]
+    simp only [Zsqrtd.re_sub,Zsqrtd.im_sub,𝕩]
     nlinarith only [hc]
   obtain ⟨S,hS⟩:=qm244 D hD
   let W:=S.period^2+ 1
   have hW:0< W:=Nat.succ_pos _
   let H:ℤ := ∑ p∈ S.primes,(p:ℤ)
   have small {i:ℕ} (hi:z i∉ S.avoiding):size (z i)≤ H:=by
-    simp only [SplitSieve.avoiding,Set.mem_ofPred_eq,not_forall,not_and,not_not] at hi
+    simp only [SplitSieve.avoiding,𝔞,not_forall,not_and,not_not] at hi
     obtain ⟨p,hp,hd⟩:=hi
-    have hle:(p:ℤ)≤ H:=Finset.single_le_sum (fun q _=>Int.natCast_nonneg q) hp
+    have hle:(p:ℤ)≤ H:=𝓅 (fun q _=>𝔺 q) hp
     have hf:=S.factor_irreducible p hp
     have hsize:size (S.factor p)= (p:ℤ):=by simp [size,S.factor_norm p hp]
     by_cases hdiv:S.factor p∣ z i
@@ -11315,10 +11230,10 @@ theorem OMA.solution:type_of% @OMA.S_arxiv_2011_07386.main:=by
         have hi' : i< W:=by omega
         have he:G.Adj (z (t+i)) (z (t+i.succ)):=by
           refine ⟨hinj.ne (by omega),ha i hi',ha _ hi,?_⟩
-          simpa only [Nat.succ_eq_add_one,Nat.add_assoc,dist_comm] using step (t+i)
+          simpa only [Nat.succ_eq_add_one,𝓌,dist_comm] using step (t+i)
         exact (ih hi').trans he.reachable
     let f:Fin W→ C:=fun i=>⟨z (t+i),reach i i.isLt⟩
-    have hfi:Function.Injective f:=fun i j h =>
+    have hfi:𝒤 f:=fun i j h =>
       Fin.ext (Nat.add_left_cancel (hinj (congrArg Subtype.val h)))
     let:Finite C:=hf.to_subtype
     have hb:=Nat.card_le_card_of_injective f hfi
@@ -11347,7 +11262,7 @@ theorem OMA.solution:type_of% @OMA.S_arxiv_2011_07386.main:=by
     have h:=(across n (1+j)).trans (mul_le_mul_of_nonneg_right
       hle (by linarith:0≤ D))
     change dist (u:ℂ) ((0:L):ℂ)≤ _
-    simpa only [u,plane_zero,dist_zero_right,plane_sub,← dist_eq_norm,Nat.add_assoc] using h
+    simpa only [u,plane_zero,dist_zero_right,plane_sub,← dist_eq_norm,𝓌] using h
   have hzu:z n+ u= z (n+1+j):=by dsimp [u]; abel
   have hmem:n∈ z ⁻¹' F :=
     ⟨small hi,u,huE,sub_ne_zero.mpr (hinj.ne (by omega)),by rw [hzu]; exact small hj⟩

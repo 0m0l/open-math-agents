@@ -1,958 +1,811 @@
 import OMAStatements.S_mo_437949
-import Mathlib
-namespace OMA.Aux437949
-universe u
-
-/-- Neutral plane, with congruence written as equality of lengths. -/
-class Geo (X : Type u) where
-  B : X → X → X → Prop
-  L : Type u
-  d : X → X → L
-  cm : ∀ a b, d a b = d b a
-  ident : ∀ a b c, d a b = d c c → a = b
-  seg : ∀ q a b c, ∃ x, B q a x ∧ d a x = d b c
-  five : ∀ a b c e a' b' c' e', a ≠ b → B a b c → B a' b' c' →
-    d a b = d a' b' → d b c = d b' c' → d a e = d a' e' → d b e = d b' e' → d c e = d c' e'
-  bid : ∀ a b, B a b a → a = b
-  pasch : ∀ a b c p q, B a p c → B b q c → ∃ x, B p x b ∧ B q x a
-  lower : ∃ a b c, ¬ B a b c ∧ ¬ B b c a ∧ ¬ B c a b
-  upper : ∀ a b c p q, d a p = d a q → d b p = d b q → d c p = d c q → p ≠ q →
-    B a b c ∨ B b c a ∨ B c a b
-
-open Geo
-variable {X : Type u} [Geo X]
-
-theorem br (a b : X) : B a b b := by
-  obtain ⟨x, h1, h2⟩ := seg a b b b
-  have := ident _ _ _ h2; subst this; exact h1
-
-theorem dself (a b : X) : d a a = d b b := by
-  obtain ⟨x, h1, h2⟩ := seg a a b b
-  have := ident _ _ _ h2; subst this; exact h2
-
-theorem sy {a b c : X} (h : B a b c) : B c b a := by
-  obtain ⟨x, h1, h2⟩ := pasch _ _ _ _ _ h (br b c)
-  have := bid _ _ h1; subst this; exact h2
-
-theorem bl (a b : X) : B a a b := sy (br b a)
-
-theorem anti {a b c : X} (h : B a b c) (h' : B b a c) : a = b := by
-  obtain ⟨x, h1, h2⟩ := pasch _ _ _ _ _ h h'
-  have e1 := bid _ _ h1; have e2 := bid _ _ h2; rw [e2, e1]
-
-theorem it {a b c e : X} (h : B a b e) (h' : B b c e) : B a b c := by
-  obtain ⟨x, h1, h2⟩ := pasch _ _ _ _ _ h h'
-  have e1 := bid _ _ h1; subst e1; exact sy h2
-
-/-- abc, acd gives bcd -/
-theorem t361 {a b c e : X} (h : B a b c) (h' : B a c e) : B b c e := sy (it (sy h') (sy h))
-
-theorem add {a b c a' b' c' : X} (h : B a b c) (h' : B a' b' c') (e1 : d a b = d a' b')
-    (e2 : d b c = d b' c') : d a c = d a' c' := by
-  by_cases e : a = b
-  · subst e
-    have := ident _ _ _ e1.symm; subst this; exact e2
-  · have := five a b c a a' b' c' a' e h h' e1 e2 (dself _ _) (by rw [cm b, cm b', e1])
-    rw [cm a, cm a', this]
-
-theorem uniq {q a x y : X} (hq : q ≠ a) (h : B q a x) (h' : B q a y) (e : d a x = d a y) : x = y := by
-  have h1 := add h h' rfl e
-  have := five q a x x q a x y hq h h rfl rfl h1 e
-  exact ident _ _ _ this.symm
-
-theorem ot {a b c e : X} (h : B a b c) (h' : B b c e) (n : b ≠ c) : B a c e := by
-  obtain ⟨x, h1, h2⟩ := seg a c c e
-  have : x = e := uniq n (t361 h h1) h' h2
-  subst this; exact h1
-
-theorem t352 {a b c e : X} (h : B a b e) (h' : B b c e) : B a c e := by
-  by_cases n : b = c
-  · subst n; exact h
-  · exact ot (it h h') h' n
-
-theorem t362 {a b c e : X} (h : B a b c) (h' : B a c e) : B a b e := sy (t352 (sy h') (sy h))
-
-theorem ot2 {a b c e : X} (h : B a b c) (h' : B b c e) (n : b ≠ c) : B a b e := t362 h (ot h h' n)
-
-theorem l317 {a b c a' b' p : X} (h : B a b c) (h' : B a' b' c) (hp : B a p a') :
-    ∃ q, B p q c ∧ B b q b' := by
-  obtain ⟨x, h1, h2⟩ := pasch _ _ _ _ _ (sy h') hp
-  obtain ⟨y, h3, h4⟩ := pasch _ _ _ _ _ (sy h) h1
-  exact ⟨y, t352 h2 h4, h3⟩
-
-theorem other (a : X) : ∃ b, a ≠ b := by
-  obtain ⟨x, y, z, h, -⟩ := lower (X := X)
-  by_cases e : a = x
-  · refine ⟨y, fun e2 => h ?_⟩; rw [← e, ← e2]; exact bl _ _
-  · exact ⟨x, e⟩
-
-theorem ext (a b : X) : ∃ c, B a b c ∧ b ≠ c := by
-  obtain ⟨y, hy⟩ := other b
-  obtain ⟨x, h1, h2⟩ := seg a b b y
-  refine ⟨x, h1, fun e => hy ?_⟩
-  subst e; exact ident _ _ _ h2.symm
-
-theorem l42 {a b c e a' b' c' e' : X} (h : B a b c) (h' : B a' b' c') (e1 : d a c = d a' c')
-    (e2 : d b c = d b' c') (e3 : d a e = d a' e') (e4 : d c e = d c' e') : d b e = d b' e' := by
-  by_cases n : a = c
-  · subst n
-    have := bid _ _ h; subst this
-    have := ident _ _ _ e1.symm; subst this
-    have := bid _ _ h'; subst this; exact e3
-  · obtain ⟨x, h1, h2⟩ := ext a c
-    obtain ⟨x', h1', h2'⟩ := seg a' c' c x
-    have h3 := five _ _ _ _ _ _ _ _ n h1 h1' e1 h2'.symm e3 e4
-    exact five x c b e x' c' b' e' h2.symm (sy (t361 h h1)) (sy (t361 h' h1'))
-      (by rw [cm x, cm x', h2']) (by rw [cm c, cm c', e2]) h3 e4
-
-theorem l43 {a b c a' b' c' : X} (h : B a b c) (h' : B a' b' c') (e1 : d a c = d a' c')
-    (e2 : d b c = d b' c') : d a b = d a' b' := by
-  have := l42 (e := a) (e' := a') h h' e1 e2 (dself _ _) (by rw [cm c, cm c', e1])
-  rw [cm a, cm a', this]
-
-theorem l45 {a b c a' c' : X} (h : B a b c) (e : d a c = d a' c') :
-    ∃ b', B a' b' c' ∧ d a b = d a' b' ∧ d b c = d b' c' := by
-  obtain ⟨x, h1, h2⟩ := ext c' a'
-  obtain ⟨b', h3, h4⟩ := seg x a' a b
-  obtain ⟨c'', h5, h6⟩ := seg x b' b c
-  have h7 : B a' b' c'' := t361 h3 h5
-  have h8 := add h7 h h4 h6
-  have : c'' = c' := uniq h2.symm (t362 h3 h5) (sy h1) (by rw [h8, e])
-  subst this
-  exact ⟨b', h7, h4.symm, h6.symm⟩
-
-theorem l46 {a b c a' b' c' : X} (h : B a b c) (e1 : d a b = d a' b') (e2 : d b c = d b' c')
-    (e3 : d a c = d a' c') : B a' b' c' := by
-  obtain ⟨x, h1, h2, h3⟩ := l45 h e3
-  have := l42 (e := b) (e' := b') h h1 e3 h3 e1 (by rw [cm c, cm c', e2])
-  have := ident _ _ _ this.symm; subst this; exact h1
-
-def Col (a b c : X) : Prop := B a b c ∨ B b c a ∨ B c a b
-
-theorem Col.s1 {a b c : X} (h : Col a b c) : Col b c a := by unfold Col at *; tauto
-theorem Col.s2 {a b c : X} (h : Col a b c) : Col b a c := by
-  rcases h with h | h | h
-  · exact Or.inr (Or.inr (sy h))
-  · exact Or.inr (Or.inl (sy h))
-  · exact Or.inl (sy h)
-
-theorem colc {a b c a' b' c' : X} (h : Col a b c) (e1 : d a b = d a' b') (e2 : d b c = d b' c')
-    (e3 : d a c = d a' c') : Col a' b' c' := by
-  rcases h with h | h | h
-  · exact Or.inl (l46 h e1 e2 e3)
-  · exact Or.inr (Or.inl (l46 h e2 (by rw [cm c, cm c', e3]) (by rw [cm b, cm b', e1])))
-  · exact Or.inr (Or.inr (l46 h (by rw [cm c, cm c', e3]) e1 (by rw [cm c, cm c', e2])))
-
-theorem l416 {a b c e a' b' c' e' : X} (n : a ≠ b) (h : Col a b c) (e1 : d a b = d a' b')
-    (e2 : d b c = d b' c') (e3 : d a c = d a' c') (e4 : d a e = d a' e') (e5 : d b e = d b' e') :
-    d c e = d c' e' := by
-  have h' := colc h e1 e2 e3
-  rcases h with h | h | h
-  · exact five _ _ _ _ _ _ _ _ n h (l46 h e1 e2 e3) e1 e2 e4 e5
-  · exact l42 h (l46 h e2 (by rw [cm c, cm c', e3]) (by rw [cm b, cm b', e1]))
-      (by rw [cm b, cm b', e1]) (by rw [cm c, cm c', e3]) e5 e4
-  · exact five _ _ _ _ _ _ _ _ n.symm (sy h)
-      (sy (l46 h (by rw [cm c, cm c', e3]) e1 (by rw [cm c, cm c', e2])))
-      (by rw [cm b, cm b', e1]) e3 e5 e4
-
-theorem l417 {a b c p q : X} (n : a ≠ b) (h : Col a b c) (e1 : d a p = d a q) (e2 : d b p = d b q) :
-    d c p = d c q := l416 n h rfl rfl rfl e1 e2
-
-theorem l418 {a b c c' : X} (n : a ≠ b) (h : Col a b c) (e1 : d a c = d a c') (e2 : d b c = d b c') :
-    c = c' := ident _ _ _ (l417 n h e1 e2).symm
-
-theorem l51 {a b c e : X} (n : a ≠ b) (h1 : B a b c) (h2 : B a b e) : B a c e ∨ B a e c := by
-  by_cases hbc : b = c
-  · subst hbc; exact Or.inl h2
-  by_cases hce : c = e
-  · subst hce; exact Or.inl (br _ _)
-  obtain ⟨c', hc1, hc2⟩ := seg a e c e
-  obtain ⟨e', he1, he2⟩ := seg a c c e
-  obtain ⟨b', hb1, hb2⟩ := seg a c' c b
-  obtain ⟨b2, hb3, hb4⟩ := seg a e' e b
-  have x1 : B b c e' := t361 h1 he1
-  have x2 : B b e c' := t361 h2 hc1
-  have x3 : B b e' b2 := t361 (t362 h1 he1) hb3
-  have x4 : B b c' b' := t361 (t362 h2 hc1) hb1
-  have x5 : B c e' b2 := t361 he1 hb3
-  have x6 : B e c' b' := t361 hc1 hb1
-  have s1 : d b2 c = d b c' := add (sy x5) x2 (by rw [cm b2, hb4, cm]) (by rw [cm e', he2, hc2])
-  have x7 : B b c b2 := t362 x1 x3
-  have s2 : d b2 b = d b b' := add (sy x7) x4 s1 hb2.symm
-  have : b2 = b' := uniq n (t362 (t362 h1 he1) hb3) (t362 (t362 h2 hc1) hb1) (by rw [cm b, s2])
-  subst this
-  have s3 : d e' c' = d e c := five b c e' c' b2 c' e c hbc x1 (sy x6) (by rw [cm b, ← hb2, cm])
-    (by rw [he2, cm c', hc2]) s1.symm (cm _ _)
-  obtain ⟨x, hx1, hx2⟩ := pasch _ _ _ _ _ (sy x1) (sy x2)
-  have s4 : d x c = d x c' := l42 hx2 hx2 rfl rfl (by grind [cm]) (by grind [cm])
-  have s5 : d x e = d x e' := l42 hx1 hx1 rfl rfl (by grind [cm]) (by grind [cm])
-  by_cases hcc : c = c'
-  · subst hcc; exact Or.inr hc1
-  by_cases hxe : e' = x
-  · have := ident x e e' (by rw [s5, hxe]); left; rw [← this, ← hxe]; exact he1
-  have hce' : c ≠ e' := fun h => hce (ident c e e' (by rw [← he2, ← h]; ))
-  obtain ⟨p, hp1, hp2⟩ := seg c' c c e'
-  obtain ⟨r, hr1, hr2⟩ := seg e' c c x
-  obtain ⟨q, hq1, hq2⟩ := seg p r r p
-  have s6 : d r p = d x e' := five e' c r p p c x e' hce'.symm hr1 (it (sy hp1) hx1)
-    (by grind [cm]) hr2 (by grind [cm]) hp2
-  have s7 : d e c = d q c := five e' x e c p r q c hxe (sy hx2) hq1
-    (by grind [cm]) (by grind [cm]) (by grind [cm]) (by grind [cm])
-  have hrc : r ≠ c := fun h => by
-    subst h
-    have := ident _ _ _ hr2.symm; subst this
-    exact hcc (ident _ _ _ s4.symm)
-  have s8 : d e' p = d e' q := l417 hrc (Or.inl (sy hr1)) (by grind [cm]) (by grind [cm])
-  have s9 : d c p = d c q := by grind [cm]
-  have s10 : d b p = d b q := l417 hce' (Or.inr (Or.inr x1)) s9 s8
-  have s11 : d b2 p = d b2 q := l417 hce' (Or.inl x5) s9 s8
-  by_cases hbb : b = b2
-  · subst hbb
-    have := bid _ _ x4; subst this
-    have := bid _ _ x2; subst this; exact Or.inr h1
-  have s12 : d c' p = d c' q := l417 hbb (Or.inr (Or.inl (sy x4))) s10 s11
-  have s13 : d p p = d p q := l417 hcc (Or.inr (Or.inr (sy hp1) |> fun h => h)) s9 s12
-  have := ident _ _ _ s13.symm; subst this
-  have := bid _ _ hq1; subst this
-  exact absurd (ident _ _ _ s6.symm).symm hxe
-
-theorem l52 {a b c e : X} (n : a ≠ b) (h1 : B a b c) (h2 : B a b e) : B b c e ∨ B b e c := by
-  rcases l51 n h1 h2 with h | h
-  · exact Or.inl (t361 h1 h)
-  · exact Or.inr (t361 h2 h)
-
-theorem l53 {a b c e : X} (h1 : B a b e) (h2 : B a c e) : B a b c ∨ B a c b := by
-  obtain ⟨p, hp, n⟩ := ext e a
-  exact l52 n.symm (sy (it (sy hp) h1 |> fun h => sy h)) (sy (it (sy hp) h2 |> fun h => sy h))
-
-theorem cr1 (a b : X) : Col a a b := Or.inl (bl _ _)
-theorem cr2 (a b : X) : Col a b b := Or.inl (br _ _)
-theorem cr3 (a b : X) : Col a b a := (cr1 a b).s1
-
-theorem ct {a b c e : X} (n : a ≠ b) (h1 : Col a b c) (h2 : Col a b e) : Col a c e := by
-  rcases h1 with h1 | h1 | h1 <;> rcases h2 with h2 | h2 | h2
-  · rcases l51 n h1 h2 with h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inl (sy h))
-  · exact Or.inr (Or.inl (sy (t362 (sy h2) h1)))
-  · exact Or.inr (Or.inr (ot2 h2 h1 n))
-  · exact Or.inl (t362 (sy h1) h2)
-  · rcases l53 (sy h1) (sy h2) with h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inl (sy h))
-  · exact Or.inr (Or.inr (it h2 (sy h1)))
-  · exact Or.inr (Or.inr (sy (ot2 h1 h2 n)))
-  · exact Or.inr (Or.inr (sy (it h1 (sy h2))))
-  · rcases l52 n.symm (sy h1) (sy h2) with h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inl (sy h))
-
-theorem c3 {x y a b c : X} (n : x ≠ y) (h1 : Col x y a) (h2 : Col x y b) (h3 : Col x y c) :
-    Col a b c := by
-  by_cases h : x = a
-  · subst h; exact ct n h2 h3
-  · exact ct (Ne.symm h) (ct n h1 h2).s2 (ct n h1 h3).s2
-
-theorem inter {a b c e x y : X} (n : ¬ Col a b c) (nab : c ≠ e) (h1 : Col a b x) (h2 : Col a b y)
-    (h3 : Col c e x) (h4 : Col c e y) : x = y := by
-  by_contra h
-  have nn : a ≠ b := fun h => n (h ▸ cr1 _ _)
-  have a1 : Col x y a := c3 nn h1 h2 (cr3 _ _)
-  have a2 : Col x y b := c3 nn h1 h2 (cr2 _ _)
-  have a3 : Col x y c := c3 nab h3 h4 (cr3 _ _)
-  exact n (c3 h a1 a2 a3)
-
-theorem Col.s3 {a b c : X} (h : Col a b c) : Col a c b := h.s2.s1
-theorem Col.s4 {a b c : X} (h : Col a b c) : Col c a b := h.s1.s1
-theorem Col.s5 {a b c : X} (h : Col a b c) : Col c b a := h.s1.s2
-
-theorem bcol {a b c : X} (h : B a b c) : Col a b c := Or.inl h
-
-noncomputable def S (m p : X) : X := Classical.choose (seg p m m p)
-theorem Sb (m p : X) : B p m (S m p) := (Classical.choose_spec (seg p m m p)).1
-theorem Sd (m p : X) : d m (S m p) = d m p := (Classical.choose_spec (seg p m m p)).2
-
-def Mi (p m q : X) : Prop := B p m q ∧ d p m = d m q
-
-theorem Smi (m p : X) : Mi p m (S m p) := ⟨Sb m p, by rw [cm p, Sd]⟩
-theorem Mi.s {p m q : X} (h : Mi p m q) : Mi q m p := ⟨sy h.1, by rw [cm q, ← h.2, cm]⟩
-theorem Mi.eq {p m q : X} (h : Mi p m q) : q = S m p := by
-  by_cases e : p = m
-  · subst e
-    have h1 := ident _ _ _ h.2.symm
-    have h2 := ident _ _ _ (Sd p p)
-    rw [← h1, ← h2]
-  · exact uniq e h.1 (Sb m p) (by rw [Sd, ← h.2, cm])
-theorem SS (m p : X) : S m (S m p) = p := (Smi m p).s.eq.symm
-theorem Smm (m : X) : S m m = m := (ident _ _ _ (Sd m m)).symm
-theorem Sinj {m p q : X} (h : S m p = S m q) : p = q := by rw [← SS m p, h, SS]
-theorem Scol (m p : X) : Col p m (S m p) := Or.inl (Sb m p)
-theorem Sfix {m p : X} (h : S m p = p) : p = m := by
-  have := Sb m p; rw [h] at this; exact bid _ _ this
-
-theorem Siso (a p q : X) : d (S a p) (S a q) = d p q := by
-  by_cases hp : p = a
-  · subst hp; rw [Smm, Sd]
-  by_cases hq : q = a
-  · subst hq; rw [Smm, cm, Sd, cm]
-  have b1 := Sb a p; have b2 := Sb a q; have d1 := Sd a p; have d2 := Sd a q
-  have hp' : S a p ≠ a := fun h => hp (by have := SS a p; rw [h, Smm] at this; exact this.symm)
-  have hq' : S a q ≠ a := fun h => hq (by have := SS a q; rw [h, Smm] at this; exact this.symm)
-  generalize S a p = p' at *
-  generalize S a q = q' at *
-  obtain ⟨x, x1, x2⟩ := seg p' p q a
-  obtain ⟨x', x3, x4⟩ := seg p p' q a
-  obtain ⟨y, y1, y2⟩ := seg q' q p a
-  obtain ⟨y', y3, y4⟩ := seg q q' p a
-  have u1 : B x p a := sy (t361 (sy b1) x1)
-  have u2 : B x' p' a := sy (t361 b1 x3)
-  have u3 : B y q a := sy (t361 (sy b2) y1)
-  have u4 : B y' q' a := sy (t361 b2 y3)
-  have v0 : d x a = d a y := add u1 (sy u3) (by grind [cm]) (by grind [cm])
-  have v1 : d x a = d x' a := add u1 u2 (by grind [cm]) (by grind [cm])
-  have v2 : d y a = d y' a := add u3 u4 (by grind [cm]) (by grind [cm])
-  have w0 : B x a x' := by
-    exact ot2 (ot u1 b1 hp) (sy u2) hp'.symm
-  have w1 : B y a y' := by
-    exact ot2 (ot u3 b2 hq) (sy u4) hq'.symm
-  have hxa : x ≠ a := fun h => by subst h; exact hp ((bid _ _ u1)).symm
-  have k1 : d x' y' = d y x := five x a x' y' y' a y x hxa w0 (sy w1) (by grind [cm]) (by grind [cm])
-    (by grind [cm]) (by grind [cm])
-  have k2 : d q x = d q' x' := l42 u3 u4 (by grind [cm]) (by grind [cm]) (by grind [cm]) (by grind [cm])
-  have k3 : d p q = d p' q' := l42 u1 u2 (by grind [cm]) (by grind [cm]) (by grind [cm]) (by grind [cm])
-  exact k3.symm
-
-theorem SB {a b c : X} (m : X) (h : B a b c) : B (S m a) (S m b) (S m c) :=
-  l46 h (Siso _ _ _).symm (Siso _ _ _).symm (Siso _ _ _).symm
-theorem SMi {a b c : X} (m : X) (h : Mi a b c) : Mi (S m a) (S m b) (S m c) :=
-  ⟨SB m h.1, by rw [Siso, Siso, h.2]⟩
-
-theorem Muniq {p q x y : X} (h1 : Mi p x q) (h2 : Mi p y q) : x = y := by
-  have e1 := h1.eq; have e2 := h2.eq
-  have a0 := Siso x p y
-  have a1 := Siso x q y
-  have e3 := h1.s.eq
-  rw [← e1] at a0; rw [← e3] at a1
-  have hp := h2.2
-  have hB : B p (S x y) q := by
-    have := SB x (sy h2.1); rwa [← e1, ← e3] at this
-  have hne : S x y = y := by
-    by_cases n : p = q
-    · subst n; rw [← bid _ _ hB, ← bid _ _ h2.1]
-    · exact (l418 n (Col.s3 (Or.inl hB)) (by grind [cm]) (by grind [cm]))
-  exact (Sfix hne).symm
-
-theorem bac {m a b : X} (h : B m b a) (e : d m a = d m b) : a = b := by
-  obtain ⟨p, hp, n⟩ := ext a m
-  exact uniq n.symm (sy hp) (sy (t361 (sy h) hp)) e
-
-theorem l720 {a m b : X} (h : Col a m b) (e : d a m = d m b) : a = b ∨ Mi a m b := by
-  rcases h with h | h | h
-  · exact Or.inr ⟨h, e⟩
-  · exact Or.inl (bac h (by grind [cm]))
-  · exact Or.inl (bac (sy h) (by grind [cm])).symm
-
-theorem l721 {a b c e p : X} (n : ¬ Col a b c) (nbe : b ≠ e) (e1 : d a b = d c e) (e2 : d b c = d e a)
-    (h1 : Col a p c) (h2 : Col b p e) : Mi a p c ∧ Mi b p e := by
-  -- p' is the image of p under b e -> e b
-  have ⟨p', k1, k2, k3⟩ : ∃ p', d b p = d e p' ∧ d e p = d b p' ∧ Col b p' e := by
-    rcases h2 with h | h | h
-    · obtain ⟨r, r1, r2, r3⟩ := l45 h (cm b e)
-      exact ⟨r, r2, by grind [cm], Col.s5 (Or.inl r1)⟩
-    · obtain ⟨r, r1, r2⟩ := seg e b e p
-      refine ⟨r, ?_, r2.symm, by grind [→ bcol, → Col.s1, → Col.s2]⟩
-      have := add (sy h |> fun h => h) r1 (cm b e) r2.symm
-      exact this
-    · obtain ⟨r, r1, r2⟩ := seg b e b p
-      refine ⟨r, r2.symm, ?_, Col.s3 (Or.inl r1)⟩
-      exact add h r1 (cm e b) r2.symm
-  have m1 : d p a = d p' c := l416 (a' := e) (b' := b) (c' := p') nbe h2.s3 (cm _ _) k2 k1 (by grind [cm]) (by grind [cm])
-  have m2 : d p c = d p' a := l416 (a' := e) (b' := b) (c' := p') nbe h2.s3 (cm _ _) k2 k1 (by grind [cm]) (by grind [cm])
-  have m3 : Col c p' a := colc h1 (by grind [cm]) (by grind [cm]) (cm _ _)
-  have nac : a ≠ c := fun h => n (h ▸ cr3 _ _)
-  have : p = p' := inter (a := a) (b := c) (c := b) (e := e) (fun h => n h.s3) nbe h1.s3 (by grind [→ bcol, → Col.s1, → Col.s2]) h2.s3 k3.s3
-  subst this
-  constructor
-  · rcases l720 h1 (by grind [cm]) with h | h
-    · exact absurd h nac
-    · exact h
-  · rcases l720 h2 (by grind [cm]) with h | h
-    · exact absurd h nbe
-    · exact h
-
-/-- isosceles triangles have midpoints of the base -/
-theorem l725 {a b c : X} (e : d c a = d c b) : ∃ x, Mi a x b := by
-  by_cases hab : a = b
-  · subst hab; exact ⟨a, bl _ _, rfl⟩
-  by_cases hc : Col a c b
-  · rcases l720 hc (by grind [cm]) with h | h
-    · exact absurd h hab
-    · exact ⟨_, h⟩
-  have hca : c ≠ a := fun h => hc (h ▸ cr1 _ _)
-  have hcb : c ≠ b := fun h => hc (h ▸ cr2 _ _)
-  obtain ⟨p, p1, p2⟩ := ext c a
-  obtain ⟨q, q1, q2⟩ := seg c b a p
-  obtain ⟨r, r1, r2⟩ := pasch _ _ _ _ _ (sy p1) (sy q1)
-  obtain ⟨x, x1, x2⟩ := pasch _ _ _ _ _ p1 r2
-  have s1 : d p b = d q a := five c a p b c b q a hca p1 q1 e q2.symm e.symm (cm _ _)
-  obtain ⟨r', t1, t2, t3⟩ := l45 r1 (show d a q = d b p by grind [cm])
-  have u1 : d r b = d r' a := l42 r1 t1 (by grind [cm]) t3 (cm _ _) (by grind [cm])
-  have u2 : d r p = d r' q := l42 r1 t1 (by grind [cm]) t3 (by grind [cm]) (cm _ _)
-  have t4 : B a r' q := l46 r2 (by grind [cm]) u2 (by grind [cm])
-  have hbq : b ≠ q := fun h => p2 (ident _ _ _ (by rw [← q2, h]))
-  have haq : a ≠ q := fun h => hc (by rw [h]; exact (bcol q1).s1.s1.s1.s4.s4.s1.s2.s1.s1.s1.s4 |> fun k => by grind [→ bcol, → Col.s1, → Col.s2])
-  have hbp : b ≠ p := fun h => hc (by rw [h]; have := bcol p1; grind [→ bcol, → Col.s1, → Col.s2])
-  have hrr : r = r' := by
-    refine inter (a := a) (b := q) (c := b) (e := p) ?_ hbp (Col.s3 (Or.inl r1)) (Col.s3 (Or.inl t4)) (Col.s3 (Or.inl r2)) (Col.s3 (Or.inl t1))
-    intro h
-    exact hc (c3 hbq (a := a) (b := c) (c := b) (by grind [→ bcol, → Col.s1, → Col.s2]) (by grind [→ bcol, → Col.s1, → Col.s2]) (cr3 _ _))
-  subst hrr
-  have hcr : c ≠ r := fun h => by
-    subst h
-    have hcq : c ≠ q := fun h => by subst h; exact hcb (bid _ _ q1)
-    exact hc (c3 hcq (by grind [→ bcol, → Col.s1, → Col.s2]) (cr3 _ _) (by grind [→ bcol, → Col.s1, → Col.s2]))
-  have v : d x a = d x b := l417 hcr (by grind [→ bcol, → Col.s1, → Col.s2]) e (by grind [cm])
-  exact ⟨x, x1, by grind [cm]⟩
-
-theorem krip_core {a1 a2 b1 b2 c m1 m2 : X} (_ha : B a1 c a2) (hb : B b1 c b2) (e1 : d c a1 = d c b1)
-    (e2 : d c a2 = d c b2) (h1 : Mi a1 m1 b1) (h2 : Mi a2 m2 b2) (n : b2 ≠ c)
-    (hl : B c a1 (S c a2)) : B m1 c m2 := by
-  have e3 : d c (S c a2) = d c (S c b2) := by rw [Sd, Sd, e2]
-  have hm := SMi c h2
-  have hb' : B c b1 (S c b2) := by
-    obtain ⟨y, y1, y2, y3⟩ := l45 hl e3
-    have : b1 = y := uniq n (sy hb) (it (sy (sy (Sb c b2)) |> fun h => h) y1 |> fun h => h) (by rw [← e1, y2])
-    subst this; exact y1
-  have hcm := Sb c m2
-  generalize S c a2 = a at *
-  generalize S c b2 = b at *
-  generalize S c m2 = m at *
-  obtain ⟨q, q1, q2⟩ := l317 (sy hl) (sy hb') hm.1
-  have k1 : d a a1 = d b b1 := l43 (sy hl) (sy hb') (by grind [cm]) (by grind [cm])
-  have hm2 := hm.2
-  have k2 : d a1 m = d b1 m := l42 hl hb' e3 (by grind [cm]) rfl (by grind [cm])
-  have k3 : d q a1 = d q b1 := by
-    by_cases h : c = m
-    · subst h; rw [← bid _ _ q1]; exact e1
-    · exact l417 h (by grind [→ bcol, → Col.s1, → Col.s2]) e1 (by grind [cm])
-  have : m1 = q := Muniq h1 ⟨q2, by grind [cm]⟩
-  subst this
-  exact t361 q1 (sy hcm)
-
-theorem krippen {a1 a2 b1 b2 c m1 m2 : X} (ha : B a1 c a2) (hb : B b1 c b2) (e1 : d c a1 = d c b1)
-    (e2 : d c a2 = d c b2) (h1 : Mi a1 m1 b1) (h2 : Mi a2 m2 b2) : B m1 c m2 := by
-  by_cases n2 : b2 = c
-  · subst n2
-    have := ident _ _ _ e2; subst this
-    rw [← bid _ _ h2.1]; exact br _ _
-  by_cases n1 : b1 = c
-  · subst n1
-    have := ident _ _ _ e1; subst this
-    rw [← bid _ _ h1.1]; exact bl _ _
-  have na2 : a2 ≠ c := fun h => n2 (by rw [h] at e2; exact (ident _ _ _ e2.symm).symm)
-  rcases l52 na2 (sy ha) (Sb c a2) with h | h
-  · exact krip_core ha hb e1 e2 h1 h2 n2 h
-  · have := SB c h
-    rw [Smm, SS] at this
-    exact sy (krip_core (sy ha) (sy hb) e2 e1 h2 h1 n1 this)
-
-def Per (a b c : X) : Prop := d a c = d a (S b c)
-
-theorem Per.s {a b c : X} (h : Per a b c) : Per c b a := by
-  unfold Per at *
-  have := Siso b a (S b c)
-  rw [SS] at this
-  rw [cm c, h, ← this, cm]
-
-theorem l87 {a b c : X} (h1 : Per a b c) (h2 : Per a c b) : b = c := by
-  by_contra n
-  have h3 := h2.s
-  unfold Per at h1 h3
-  have k0 := Sd c a
-  have k : d (S b c) a = d (S b c) (S c a) :=
-    l417 n (bcol (Sb b c)).s2 h3 k0.symm
-  by_cases ha : a = S c a
-  · have := Sfix ha.symm; subst this
-    have := ident _ _ _ h1.symm
-    exact n (Sfix this.symm).symm
-  · have := l417 (c := c) ha (by grind [→ bcol, → Col.s1, → Col.s2, Sb]) h1 (by grind [cm])
-    have := ident _ _ _ this.symm
-    exact n (Sfix this.symm).symm
-
-theorem per_col {a b c w : X} (h : Per a b c) (n : a ≠ b) (hc : Col a b w) : Per w b c :=
-  l417 n hc h (by rw [Sd])
-
-theorem per_col' {a b c w : X} (h : Per a b c) (n : c ≠ b) (hc : Col c b w) : Per a b w :=
-  (per_col h.s n hc).s
-
-theorem l89 {a b c : X} (h : Per a b c) (hc : Col a b c) : a = b ∨ c = b := by
-  by_cases n : a = b
-  · exact Or.inl n
-  · have := ident _ _ _ (per_col h n hc).symm
-    exact Or.inr (Sfix this.symm)
-
-theorem foot {a b c : X} (h : ¬ Col a b c) : ∃ x, Col a b x ∧ Per a x c ∧ Per b x c := by
-  have nab : a ≠ b := fun e => h (e ▸ cr1 _ _)
-  have nac : a ≠ c := fun e => h (e ▸ cr3 _ _)
-  obtain ⟨y, y1, y2⟩ := seg b a a c
-  have nay : a ≠ y := fun e => nac (ident _ _ _ (by rw [← y2, e]))
-  have hy := bcol y1
-  obtain ⟨p, hp⟩ := l725 (c := a) (a := c) (b := y) y2.symm
-  have nyc : c ≠ y := fun e => h (by rw [e]; grind [→ Col.s1, → Col.s2])
-  have npy : p ≠ y := fun e => by subst e; exact nyc (ident _ _ _ hp.2)
-  have npc : p ≠ c := fun e => by subst e; exact nyc (ident _ _ _ hp.2.symm)
-  obtain ⟨z, z1, z2⟩ := seg a y y p
-  obtain ⟨q, q1, q2⟩ := seg p y y a
-  have nyz : y ≠ z := fun e => npy (ident _ _ _ (by rw [cm, ← z2, e]))
-  have nyq : y ≠ q := fun e => nay (ident _ _ _ (by rw [cm, ← q2, e]))
-  obtain ⟨c', c1, c2⟩ := seg (S z q) y y c
-  have s1 : d z q = d p a := five a y z q q y p a nay z1 (sy q1) (by grind [cm]) (by grind [cm]) (cm _ _) (by grind [cm])
-  have npa : p ≠ a := fun e => by
-    subst e
-    have := bcol hp.1
-    exact h (c3 nay (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]))
-  have e1 := Siso p a c
-  rw [← hp.eq] at e1
-  have s2 : d (S p a) y = d (S z q) y := five a p (S p a) y q z (S z q) y npa.symm (Sb _ _) (Sb _ _)
-    (by grind [cm]) (by grind [cm, Sd]) (by grind [cm]) (by grind [cm])
-  obtain ⟨x, hx⟩ := l725 (c := y) (a := c) (b := c') c2.symm
-  have hcyq : B c y q := ot hp.1 q1 npy
-  have hB := krippen hcyq (sy c1) c2.symm (by grind [cm]) hx (Smi z q)
-  have ca : Col y z a := by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]
-  have cb : Col y z b := c3 nay (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-  have cx : Col y z x := by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]
-  have cab : Col a b x := c3 nyz ca cb cx
-  have hP : Per y x c := by unfold Per; rw [← hx.eq]; exact c2.symm
-  have nxy : y ≠ x := fun e => by
-    subst e
-    have nyc' : y ≠ c' := fun e => nyc (ident _ _ _ (by rw [← e] at c2; rw [cm, ← c2]))
-    have i1 : Col y c q := by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]
-    have i2 : Col y c c' := by have := bcol hx.1; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]
-    have i3 : Col y c (S z q) := c3 (x := y) (y := c') nyc' (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-    have nq : q ≠ S z q := fun e => by
-      have := Sfix e.symm
-      subst this
-      exact npa (ident _ _ _ s1.symm)
-    have i4 : Col y c z := c3 (x := q) (y := S z q) nq (c3 nyc.symm (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])) (c3 nyc.symm (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])) (by have := Scol z q; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-    exact h (c3 nyz ca cb (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]))
-  have key : ∀ w, Col a b w → Per w x c := fun w hw =>
-    per_col hP nxy (c3 nab (c3 nyz ca cb (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) |> fun k => k) cab hw)
-  exact ⟨x, cab, key a (cr3 _ _), key b (cr2 _ _)⟩
-
-/-- a perpendicular at `a`, on the other side from `c` -/
-theorem erect {a b c : X} (h : ¬ Col a b c) : ∃ p t, Per b a p ∧ p ≠ a ∧ Col a b t ∧ B c t p := by
-  have nab : a ≠ b := fun e => h (e ▸ cr1 _ _)
-  have nac : a ≠ c := fun e => h (e ▸ cr3 _ _)
-  obtain ⟨x, hx, p1, p2⟩ := foot h
-  by_cases e : x = a
-  · subst e
-    refine ⟨S x c, x, ?_, ?_, cr3 _ _, Sb _ _⟩
-    · unfold Per at *; rw [SS, p2]
-    · intro e; exact nac (by have := SS x c; rw [e, Smm] at this; exact this)
-  have nxc : x ≠ c := fun e => h (e ▸ hx)
-  unfold Per at p1
-  obtain ⟨p, hp⟩ := l725 (c := a) (a := S x c) (b := S a c) (by rw [← p1, Sd])
-  obtain ⟨t, t1, t2⟩ := l317 (sy (Sb x c)) (sy (Sb a c)) hp.1
-  have npa : p ≠ a := fun e => by
-    subst e
-    have := hp.eq
-    have := Sinj this
-    exact nxc (Sfix this.symm).symm
-  have hper : Per x a p := by
-    unfold Per
-    have g := SMi a hp
-    rw [SS] at g
-    have g1 := hp.2
-    have g2 := g.2
-    have i0 := Siso a (S x c) p
-    have i1 := Siso a (S a c) (S x c)
-    have i2 := Siso a (S a c) x
-    have i3 := Siso a (S x c) (S a x)
-    have i4 := Siso a x p
-    rw [SS] at i1 i2 i3
-    have i5 : Per (S a x) x c := per_col p1 (Ne.symm e) (by have := Scol a x; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-    unfold Per at i5
-    have i6 := Sd x c
-    have : d p x = d (S a p) x := l42 (sy hp.1) g.1 (by grind [cm]) (by grind [cm]) (by grind [cm]) (by grind [cm])
-    rw [cm x p, this, cm]
-  exact ⟨p, t, per_col hper e (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]), npa, c3 e (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]), sy t1⟩
-
-theorem l824 {a b p q t : X} (hab : a ≠ b) (hq : Per a b q) (hqb : q ≠ b) (hp : Per b a p) (hpa : p ≠ a)
-    (ht : Col a b t) (hb : B q t p) {r : X} (hr : B b r q) (hl : d b r = d a p) : ∃ x, Mi a x b := by
-  have hrb : r ≠ b := fun e => hpa (by subst e; exact (ident _ _ _ hl.symm).symm)
-  obtain ⟨x, x1, x2⟩ := pasch _ _ _ _ _ (sy hb) hr
-  have hxc : Col a b x := by
-    by_cases e : t = b
-    · subst e; have := bid _ _ x1; rw [← this]; exact cr2 _ _
-    · exact c3 e (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-  have prb : Per a b r := per_col' hq hqb (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-  have prb' : Per r b a := prb.s
-  have nxa : x ≠ a := fun e => by
-    subst e
-    have := (per_col' hp hpa (w := r) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])).s
-    exact hab (l87 this prb')
-  have nxb : x ≠ b := fun e => by
-    subst e
-    have : Per a x p := per_col' prb hrb (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-    exact hab (l87 hp.s this.s)
-  have nbr : ¬ Col a b r := fun k => by
-    rcases l89 prb k with k | k
-    · exact hab k
-    · exact hrb k
-  have nap : ¬ Col a b p := fun k => by
-    rcases l89 hp k.s2 with k | k
-    · exact hab k.symm
-    · exact hpa k
-  have hxp : Per x a p := per_col hp hab.symm hxc.s2
-  unfold Per at hxp
-  obtain ⟨r', r1, r2⟩ := seg (S a p) x x r
-  obtain ⟨m, hm⟩ := l725 (c := x) (a := r) (b := r') r2.symm
-  have hk := krippen x2 (sy r1) r2.symm hxp hm (Smi a p)
-  have pxm : Per x m r := by unfold Per; rw [← hm.eq]; exact r2.symm
-  have nxm : x ≠ m := fun e => by
-    subst e
-    have npp : p ≠ S a p := fun e => hpa (Sfix e.symm)
-    have nxr : x ≠ r := fun e => nbr (e ▸ hxc)
-    have nxr' : x ≠ r' := fun e => nxr (ident _ _ _ (by rw [← r2, e]) |> fun k => k)
-    have o1 : Col x r r' := by have := bcol hm.1; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]
-    have o2 : Col x r p := by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]
-    have o3 : Col x r (S a p) := c3 (x := x) (y := r') nxr' (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-    have o4 : Col x r a := c3 (x := p) (y := S a p) npp (c3 nxr (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])) (c3 nxr (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])) (by have := Scol a p; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-    exact nbr (c3 nxa (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]))
-  have hmb : m = b := by
-    by_contra hne
-    have q1 : Per m b r := per_col prb hab (c3 nxa (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]))
-    have q2 : Per b m r := per_col pxm nxm (c3 nxa (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]))
-    exact hne (l87 q1.s q2.s).symm
-  subst hmb
-  have w0 := Sd a p
-  have w1 := hm.2
-  have npx : p ≠ x := fun e => nap (e ▸ hxc)
-  have w2 : d r (S a p) = d r' p := five p x r (S a p) (S a p) x r' p npx (sy x2) r1 (by grind [cm]) r2.symm (cm _ _) hxp.symm
-  have w3 : d p (S a p) = d r r' := add (Sb a p) hm.1 (by grind [cm]) (by grind [cm])
-  have w4 : d a r = d m p := l42 (Sb a p) hm.1 w3 (by grind [cm]) (cm _ _) (by grind [cm])
-  exact ⟨x, (l721 (a := a) (b := p) (c := m) (e := r) (p := x) (fun k => nap k.s3)
-    (fun e => npx (by subst e; exact bid _ _ x2)) (by grind [cm]) (by grind [cm]) hxc.s3 (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])).1⟩
-
-theorem letot (a b c e : X) : (∃ r, B c r e ∧ d c r = d a b) ∨ (∃ r, B a r b ∧ d a r = d c e) := by
-  obtain ⟨f, f1, f2⟩ := ext e c
-  obtain ⟨x, x1, x2⟩ := seg f c a b
-  rcases l52 f2.symm x1 (sy f1) with h | h
-  · exact Or.inl ⟨x, h, x2⟩
-  · obtain ⟨r, r1, r2, -⟩ := l45 h x2
-    exact Or.inr ⟨r, r1, r2.symm⟩
-
-theorem mid (a b : X) : ∃ x, Mi a x b := by
-  by_cases hab : a = b
-  · subst hab; exact ⟨a, bl _ _, rfl⟩
-  obtain ⟨c, hc⟩ : ∃ c, ¬ Col a b c := by
-    by_contra k
-    push Not at k
-    obtain ⟨u, v, w, h1, h2, h3⟩ := lower (X := X)
-    rcases c3 hab (k u) (k v) (k w) with h | h | h <;> contradiction
-  obtain ⟨q, t0, q1, q2, -, -⟩ := erect (fun h : Col b a c => hc h.s2)
-  have hq : ¬ Col a b q := fun k => by
-    rcases l89 q1 k with k | k
-    · exact hab k
-    · exact q2 k
-  obtain ⟨p, t, p1, p2, t1, t2⟩ := erect hq
-  rcases letot a p b q with ⟨r, r1, r2⟩ | ⟨r, r1, r2⟩
-  · exact l824 hab q1 q2 p1 p2 t1 t2 r1 r2
-  · obtain ⟨x, hx⟩ := l824 (Ne.symm hab) p1 p2 q1 q2 t1.s2 (sy t2) r1 r2
-    exact ⟨x, hx.s⟩
-
-theorem dbl {b y y' x x' : X} (h : B b y y') (h1 : Mi b y x) (h2 : Mi b y' x') : B b x x' := by
-  by_cases n : b = y
-  · subst n
-    rw [← ident _ _ _ h1.2.symm]; exact bl _ _
-  have g := SB y' h
-  rw [Smm, ← h2.eq] at g
-  have e0 := Siso y' b y
-  rw [← h2.eq] at e0
-  have k1 : B y y' x' := t361 h h2.1
-  have k2 : B x' (S y' y) y := t362 g (sy k1)
-  obtain ⟨v, v1, v2, v3⟩ := l45 k2 (cm x' y)
-  have k3 : B b y x' := t362 h h2.1
-  have : v = x := uniq n (it k3 v1) h1.1 (by rw [← v2, e0, h1.2])
-  subst this
-  exact t352 k3 v1
-
-theorem hlv {b y y' x x' : X} (h : B b x x') (h1 : Mi b y x) (h2 : Mi b y' x') : B b y y' := by
-  rcases l53 (t362 h1.1 h) h2.1 with k | k
-  · exact k
-  · have := dbl k h2 h1
-    have : x = x' := anti (sy this) (sy h)
-    subst this
-    rw [Muniq h1 h2]; exact br _ _
-
-theorem half {a m b a' m' b' : X} (h1 : Mi a m b) (h2 : Mi a' m' b') (e : d a b = d a' b') :
-    d a m = d a' m' := by
-  obtain ⟨v, v1, v2, v3⟩ := l45 h1.1 e
-  have : v = m' := Muniq ⟨v1, by rw [← v2, h1.2, v3]⟩ h2
-  subst this; exact v2
-
-theorem triB {p x y b : X} (h1 : Mi p x y) (h2 : Mi x y b) : B p x b := by
-  by_cases n : x = y
-  · subst n; rw [ident _ _ _ h1.2]; exact bl _ _
-  · exact ot2 h1.1 h2.1 n
-
-theorem tri_core {p x y x' y' b : X} (h1 : Mi p x y) (h2 : Mi x y b) (h3 : Mi p x' y')
-    (h4 : Mi x' y' b) (h : B p x x') : x = x' := by
-  have b1 := triB h1 h2
-  have b2 := triB h3 h4
-  have a1 := h1.2; have a2 := h2.2; have a3 := h3.2; have a4 := h4.2
-  obtain ⟨v, v1, v2, v3⟩ := l45 h (show d p x' = d b y' by grind [cm])
-  have c1 : B b y p := t362 h2.s.1 (sy b1)
-  have c2 : B b v p := t362 v1 (t362 h4.s.1 (sy b2))
-  have e : d b y = d b v := by grind [cm]
-  have : v = y := by
-    rcases l53 c1 c2 with k | k
-    · exact bac k e.symm
-    · exact (bac k e).symm
-  subst this
-  exact anti (t361 h b2) (sy (dbl v1 h2.s h4.s))
-
-theorem tri_uniq {p x y x' y' b : X} (h1 : Mi p x y) (h2 : Mi x y b) (h3 : Mi p x' y')
-    (h4 : Mi x' y' b) : x = x' := by
-  rcases l53 (triB h1 h2) (triB h3 h4) with h | h
-  · exact tri_core h1 h2 h3 h4 h
-  · exact (tri_core h3 h4 h1 h2 h).symm
-
-theorem mc1 {a b c x y z : X} (h : B a b c) (h1 : Mi a x b) (h2 : Mi b y c) (h3 : Mi c z a) :
-    d x y = d a z := by
-  by_cases n : a = x
-  · subst n
-    have := ident _ _ _ h1.2.symm; subst this
-    rw [Muniq h2 h3.s]
-  have a1 : B x b c := t361 h1.1 h
-  have a2 : B x b y := it a1 h2.1
-  have a3 : B x y c := t352 a1 h2.1
-  obtain ⟨w, w1, w2, w3⟩ := l45 (sy a3) (cm c x)
-  have a4 : B a x c := t362 h1.1 h
-  have e1 := h1.2; have e2 := h2.2
-  have e : d a w = d x y := add (it a4 w1) a2 h1.2 (by grind [cm])
-  have : w = z := Muniq ⟨t352 a4 w1, by grind [cm]⟩ h3.s
-  subst this; exact e.symm
-
-theorem mc2 {a b c x y z : X} (h : B a c b) (h1 : Mi a x b) (h2 : Mi b y c) (h3 : Mi c z a) :
-    d x y = d a z := by
-  have e := mc1 h h3.s h2.s h1.s
-  have k := hlv (sy h) h2 h1.s
-  have k1 : B y x a := t361 k (sy h1.1)
-  have k2 : B a z y := t362 h3.s.1 (it h (sy h2.1))
-  rw [cm x y]
-  exact l43 k1 k2 (cm _ _) (by rw [e, cm])
-
-theorem mcol {a b c x y z : X} (h : Col a b c) (h1 : Mi a x b) (h2 : Mi b y c) (h3 : Mi c z a) :
-    d x y = d a z := by
-  rcases h with h | h | h
-  · exact mc1 h h1 h2 h3
-  · exact mc2 (sy h) h1 h2 h3
-  · have := mc2 h h2.s h1.s h3.s
-    rw [cm x, this, h3.2, cm]
-
-def GML (X : Type u) [Geo X] : Prop := ∀ a b c x y z : X, Mi a x b → Mi b y c → Mi c z a → d x y = d a z
-def GCE (X : Type u) [Geo X] : Prop := ∀ a b c : X, ∃ p q x y, Mi a p c ∧ Mi b q c ∧ B a x q ∧ Mi p x y ∧ Mi x y b
-
-theorem ml_of_ce (H : GCE X) : GML X := by
-  intro a b c x y z h1 h2 h3
-  by_cases hc : Col a b c
-  · exact mcol hc h1 h2 h3
-  have nab : a ≠ b := fun e => hc (e ▸ cr1 _ _)
-  obtain ⟨p, hp⟩ := mid a x
-  obtain ⟨M, hM⟩ := mid x b
-  have e1 : d p x = d x M := by rw [← hp.2]; exact half hp hM h1.2
-  have m1 : Mi p x M := ⟨it (t361 hp.1 h1.1) hM.1, e1⟩
-  have hA : Mi (S p c) p c := (Smi p c).s
-  have hAp : p ≠ S p c := fun e => by
-    have := Sinj (m := p) (p := p) (q := c) (by rw [Smm]; exact e)
-    subst this
-    exact hc (by have := bcol (t362 hp.1 h1.1); grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-  have npb : p ≠ b := fun e => by
-    subst e
-    have := anti (sy h1.1 |> fun k => sy k |> sy) (sy hp.1)
-    subst this
-    exact nab (ident _ _ _ h1.2)
-  have nA : ¬ Col b p (S p c) := fun k => by
-    have k1 : Col b p c := c3 hAp (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by have := Scol p c; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-    have k2 := bcol (t362 hp.1 h1.1)
-    exact hc (c3 npb.symm (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) k1)
-  obtain ⟨p0, q0, x0, y0, g1, g2, g3, g4, g5⟩ := H (S p c) b c
-  obtain rfl := Muniq g1 hA
-  obtain rfl := Muniq g2 h2
-  obtain rfl := tri_uniq g4 g5 m1 hM
-  obtain ⟨p1, q1, x1, y1, i1, i2, i3, i4, i5⟩ := H b (S p0 c) c
-  obtain rfl := Muniq i1 h2
-  obtain rfl := Muniq i2 hA
-  have b1 := triB i4 i5
-  have b0 := triB g4 g5
-  have : x1 = x0 := inter (fun k => nA k) (c := S q1 c) (e := p1) (a := b) (b := q1) (fun e => nA (by rw [← e] at g3; rw [← bid _ _ g3] at b0; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by have := triB g4 g5; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-  subst this
-  have f := SMi q1 i5
-  rw [SS, ← hp.s.eq] at f
-  have f2 := Muniq f h3.s
-  rw [cm, i4.2, ← Siso q1, f2, ← hp.s.eq]
-
-theorem ce_nd (H : GML X) {a b c : X} (hc : ¬ Col a b c) :
-    ∃ p q x y, Mi a p c ∧ Mi b q c ∧ B a x q ∧ Mi p x y ∧ Mi x y b := by
-  obtain ⟨p, hp⟩ := mid a c
-  obtain ⟨q, hq⟩ := mid b c
-  obtain ⟨x, x1, x2⟩ := pasch _ _ _ _ _ hp.1 hq.1
-  obtain ⟨y, hy⟩ := mid x b
-  obtain ⟨n, hn⟩ := mid x a
-  obtain ⟨m, hm⟩ := mid a b
-  obtain ⟨k, hk⟩ := mid c x
-  have e1 := H _ _ _ _ _ _ hq hp.s hm
-  have e2 := H _ _ _ _ _ _ hy.s hn hm
-  have e3 := H _ _ _ _ _ _ hy hq hk
-  have e4 := H _ _ _ _ _ _ hn hp hk
-  have b1 : B p x y := it x1 hy.1
-  have b2 : B q x n := it x2 hn.1
-  have npb : p ≠ b := fun e => hc (by have := bcol hp.1; subst e; exact this)
-  have nqb : q ≠ b := fun e => hc (by
-    subst e; rw [ident _ _ _ hq.2.symm] ; exact cr2 _ _)
-  have nac : a ≠ c := fun e => hc (e ▸ cr3 _ _)
-  have npc : p ≠ c := fun e => by subst e; exact nac (ident _ _ _ hp.2)
-  have hpbq : ¬ Col p b q := fun h => by
-    have k1 : Col p b c := c3 nqb (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by have := bcol hq.1; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-    have := bcol hp.1
-    exact hc (c3 npc (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]))
-  have hpqy : ¬ Col p q y := fun h => by
-    by_cases e : y = p
-    · subst e
-      have := bid _ _ b1; subst this
-      exact npb (ident _ _ _ hy.2.symm)
-    · have : Col y p b := by
-        have := bcol (t352 x1 hy.1); grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]
-      exact hpbq (c3 (Ne.symm e) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]))
-  have nqn : q ≠ n := fun e => by
-    subst e
-    have := bid _ _ b2; subst this
-    have := ident _ _ _ hn.2.symm; subst this
-    exact hc (by have := bcol hq.1; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-  have := (l721 (a := p) (b := q) (c := y) (e := n) (p := x) hpqy nqn (by grind [cm]) (by grind [cm]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])).1
-  exact ⟨p, q, x, y, hp, hq, sy x2, this, hy⟩
-
-theorem ce_of_ml (H : GML X) : GCE X := by
-  intro a b c
-  by_cases hc : Col a b c
-  swap
-  · exact ce_nd H hc
-  obtain ⟨p, hp⟩ := mid a c
-  obtain ⟨q, hq⟩ := mid b c
-  by_cases hbp : b = p
-  · subst hbp
-    exact ⟨b, q, b, b, hp, hq, it hp.1 hq.1, ⟨bl _ _, rfl⟩, ⟨bl _ _, rfl⟩⟩
-  obtain ⟨A, hA⟩ : ∃ A, ¬ Col b p A := by
-    by_contra k
-    push Not at k
-    obtain ⟨u, v, w, h1, h2, h3⟩ := lower (X := X)
-    rcases c3 hbp (k u) (k v) (k w) with h | h | h <;> contradiction
-  have npA : p ≠ A := fun e => hA (e ▸ cr2 _ _)
-  obtain ⟨p', q', x, y, g1, -, -, g4, g5⟩ := ce_nd H (a := A) (b := b) (c := S p A) (fun k => hA (by
-    have nn : A ≠ S p A := fun e => npA (Sfix e.symm).symm
-    exact c3 nn (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by have := Scol p A; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])))
-  obtain rfl := Muniq g1 (Smi p A)
-  obtain ⟨n, hn⟩ := mid x a
-  obtain ⟨m, hm⟩ := mid a b
-  obtain ⟨k, hk⟩ := mid c x
-  have e1 := H _ _ _ _ _ _ hq hp.s hm
-  have e2 := H _ _ _ _ _ _ g5.s hn hm
-  have e3 := H _ _ _ _ _ _ g5 hq hk
-  have e4 := H _ _ _ _ _ _ hn hp hk
-  have f1 := Siso x y n
-  rw [← g4.s.eq] at f1
-  have f2 := Siso x p' n
-  rw [← g4.eq] at f2
-  have hBx := triB g4 g5
-  have nyp : p' ≠ y := fun e => by
-    subst e
-    have := bid _ _ g4.1; subst this
-    exact hbp (ident _ _ _ g5.2.symm).symm
-  have cq : Col p' y q := by
-    have ca : Col p' b y := by
-      have := bcol (t352 hBx g5.1); grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]
-    have cc : Col p' b q := by
-      have o1 := bcol hp.1
-      have o2 := bcol hq.1
-      have o : Col p' b c := by
-        by_cases e : a = c
-        · subst e
-          rw [← bid _ _ hp.1]; grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]
-        · exact c3 e (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-      by_cases e : b = c
-      · subst e
-        rw [← bid _ _ hq.1]; exact cr2 _ _
-      · exact c3 e (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3])
-    exact c3 (Ne.symm hbp) (by grind [→ bcol, → Col.s1, → Col.s2, cr1, cr2, cr3]) ca cc
-  have hqq : q = S x n := l418 nyp cq (by grind [cm]) (by grind [cm])
-  refine ⟨p', q, x, y, hp, hq, ?_, g4, g5⟩
-  by_cases e : n = x
-  · subst e; rw [ident _ _ _ hn.2.symm]; exact bl _ _
-  · have := Sb x n; rw [← hqq] at this
-    exact ot hn.s.1 this e
-
-section inst
+/-!
+# The middle-line and centroid properties of a neutral Tarski plane
+
+Source: Taras Banakh, MathOverflow 437949. Proof for the registered statement
+by yuka30240. The neutral foundations follow the constructions in
+Schwabhäuser–Szmielew–Tarski, chapters 2–7, with original Lean proofs.
+Geometric precedents: GeoCoq Ch03–Ch07 (neutral betweenness and Gupta's
+isosceles midpoint). We prove ray connectivity using A9 on a bisector. For
+ML we do not need general neutral midpoint existence (SST 8.22): a middle
+line of an isosceles configuration transports bisection to arbitrary lengths.
+For CE it follows immediately from its witnesses. After constructing the
+midpoint loop, we prove its associativity by central translations and
+injectivity of tripling. All arguments include the non-strict/degenerate cases.
+-/
+namespace OMA.Tarski437949
 open OMA.S_mo_437949
+universe u
+-- Use abstract segment lengths only as equality classes for Cong. They have
+-- no order, no scalar operations, and no Archimedean assumption.
+private theorem segment_quotient {X : Type u} {B : X → X → X → Prop} {C : X → X → X → X → Prop} (T : IsTarskiPlane B C) :
+    ∃ (L : Type u) (d : X → X → L), (∀ a b c e, C a b c e ↔ d a b = d c e) ∧
+    (∀ a b, d a b = d b a) ∧ (∀ a b, d a a = d b b) ∧ (∀ t, ∃ a b, d a b = t) := by
+  have re (a b : X) := T.cong_inner_trans b a a b a b (T.cong_pseudo_refl b a) (T.cong_pseudo_refl b a)
+  have sy (a b c e : X) (h : C a b c e) := T.cong_inner_trans a b c e a b h (re a b)
+  let s : Setoid (X × X) := ⟨fun p q => C p.1 p.2 q.1 q.2,
+    ⟨fun p => re p.1 p.2, fun {_ _} h => sy _ _ _ _ h,
+     fun {p q r} h k => T.cong_inner_trans q.1 q.2 p.1 p.2 r.1 r.2 (sy _ _ _ _ h) k⟩⟩
+  refine ⟨Quotient s, fun a b => Quotient.mk s (a,b), fun a b c e => ⟨@Quotient.sound _ s (a,b) (c,e),@Quotient.exact _ s (a,b) (c,e)⟩,
+    fun a b => @Quotient.sound _ s (a,b) (b,a) (T.cong_pseudo_refl a b), ?_,
+    fun t => Quotient.inductionOn t (fun p => ⟨p.1,p.2,rfl⟩)⟩
+  intro a b
+  obtain ⟨v,_,hv⟩ := T.segment_construction a a b b
+  obtain rfl := T.cong_identity _ _ _ hv
+  exact @Quotient.sound _ s (a,a) (b,b) hv
 
-variable {Y : Type u} {B' : Y → Y → Y → Prop} {Cong : Y → Y → Y → Y → Prop}
+section Metric
+variable {X L : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop} {d : X → X → L}
+variable (T : IsTarskiPlane B C) (D : ∀ a b c e, C a b c e ↔ d a b = d c e)
+variable (rev : ∀ a b, d a b = d b a) (zero : ∀ a b, d a a = d b b)
+include T D
+private theorem nullseg {a b c : X} (h : d a b = d c c) : a = b := T.cong_identity _ _ _ ((D ..).2 h)
+private theorem grow (a b c e : X) : ∃ x, B a b x ∧ d b x = d c e := by
+  obtain ⟨x,h,k⟩ := T.segment_construction a b c e; exact ⟨x,h,(D ..).1 k⟩
+private theorem five {a b c p A E F Q : X} (ne : a ≠ b) (h : B a b c) (k : B A E F)
+    (ab : d a b = d A E) (bc : d b c = d E F) (ap : d a p = d A Q) (bp : d b p = d E Q) : d c p = d F Q :=
+  (D ..).1 (T.five_segment _ _ _ _ _ _ _ _ ne h k ((D ..).2 ab) ((D ..).2 bc) ((D ..).2 ap) ((D ..).2 bp))
+private theorem endbet (a b : X) : B a b b := by
+  obtain ⟨x,h,k⟩ := grow T D a b b b
+  rwa [← nullseg T D k] at h
+private theorem back {a b c : X} (h : B a b c) : B c b a := by
+  obtain ⟨x,hx,k⟩ := T.inner_pasch a b c b c h (endbet T D b c)
+  rwa [← T.between_identity _ _ hx] at k
+private theorem startbet (a b : X) : B a a b := back T D (endbet T D b a)
+private theorem neGrow (a b : X) : ∃ x, B a b x ∧ b ≠ x := by
+  obtain ⟨i,j,k,h,_,_⟩ := T.lower_dim
+  obtain ⟨x,hx,kx⟩ := grow T D a b i j
+  exact ⟨x,hx, fun e => h (by have ij : i = j := nullseg T D (by simpa only [e] using kx.symm); subst j; exact startbet T D _ _)⟩
+include rev zero
+private theorem glue {a b c A E F : X} (h : B a b c) (k : B A E F)
+    (ab : d a b = d A E) (bc : d b c = d E F) : d a c = d A F := by
+  by_cases ne : a = b
+  · subst b; have := nullseg T D ab.symm; subst E; exact bc
+  have v := five T D (p := a) (Q := A) ne h k ab bc (zero ..) (by grind)
+  grind
+private theorem enduniq {a b p q : X} (ne : a ≠ b) (h : B a b p) (k : B a b q)
+    (le : d b p = d b q) : p = q := by
+  apply nullseg T D (c := q)
+  exact five T D ne h k rfl le rfl rfl
+omit rev zero in
+private theorem backwards {a b c e : X} (h : B a b c) (k : B a c e) : B b c e := by
+  obtain ⟨x,hx,kx⟩ := T.inner_pasch c e a b c (back T D h) (back T D k)
+  rwa [← T.between_identity _ _ kx] at hx
+omit rev zero in
+private theorem innerB {a b c e : X} (h : B a b e) (k : B b c e) : B a b c := by
+  obtain ⟨x,hx,kx⟩ := T.inner_pasch a b e b c h k
+  rw [← T.between_identity _ _ hx] at kx
+  exact back T D kx
+private theorem extendB {a b c e : X} (h : B a b c) (k : B b c e) (ne : b ≠ c) : B a c e := by
+  obtain ⟨x,hx,kx⟩ := grow T D a c c e
+  have eq := enduniq T D rev zero ne (backwards T D h hx) k kx
+  rwa [eq] at hx
+private theorem outerB {a b c e : X} (h : B a b c) (k : B b c e) (ne : b ≠ c) : B a b e :=
+  back T D (extendB T D rev zero (back T D k) (back T D h) ne.symm)
+private theorem through {a b c e : X} (h : B a b c) (k : B a c e) : B a b e := by
+  by_cases ne : b = c
+  · simpa only [ne] using k
+  exact outerB T D rev zero h (backwards T D h k) ne
+private theorem insideB {a b c e : X} (h : B a b e) (k : B b c e) : B a c e :=
+  back T D (through T D rev zero (back T D k) (back T D h))
+private theorem innerFive {a b c p A E F Q : X} (h : B a b c) (k : B A E F)
+    (ac : d a c = d A F) (bc : d b c = d E F) (ap : d a p = d A Q) (cp : d c p = d F Q) : d b p = d E Q := by
+  by_cases ne : a = c
+  · subst c; obtain rfl := T.between_identity _ _ h
+    have eq := nullseg T D ac.symm; subst F; obtain rfl := T.between_identity _ _ k; exact ap
+  obtain ⟨x,hx,nx⟩ := neGrow T D a c
+  obtain ⟨y,hy,ly⟩ := grow T D A F c x
+  have xp := five T D ne hx hy ac ly.symm ap cp
+  exact five T D nx.symm (back T D (backwards T D h hx)) (back T D (backwards T D k hy))
+    (by grind) (by grind) xp cp
+private theorem rigid_point {a b x y : X} (hx : B a x b) (ax : d a x = d a y) (bx : d b x = d b y) : x = y := by
+  apply nullseg T D (c := x)
+  exact (innerFive T D rev zero hx hx rfl rfl ax bx).symm
+private theorem split_segment {a b c A F : X} (h : B a b c) (le : d a c = d A F) :
+    ∃ E, B A E F ∧ d a b = d A E ∧ d b c = d E F := by
+  obtain ⟨t,ht,nt⟩ := neGrow T D F A
+  obtain ⟨v,hv,lv⟩ := grow T D t A a b
+  obtain ⟨w,hw,lw⟩ := grow T D t v b c
+  have hvw : B A v w := backwards T D hv hw
+  have htw := through T D rev zero hv hw
+  have law := glue T D rev zero hvw h lv lw
+  have ef := enduniq T D rev zero nt.symm htw (back T D ht) (law.trans le)
+  exact ⟨v, ef ▸ hvw,lv.symm, ef ▸ lw.symm⟩
+private theorem congr_bet {a b c A E F : X} (h : B a b c) (ab : d a b = d A E) (bc : d b c = d E F) (ac : d a c = d A F) : B A E F := by
+  obtain ⟨v,hv,lv,kv⟩ := split_segment T D rev zero h ac
+  have : v = E := rigid_point T D rev zero hv (lv.symm.trans ab) (by grind)
+  rwa [this] at hv
 
-theorem crefl (h : IsTarskiPlane B' Cong) (a b : Y) : Cong a b a b :=
-  h.cong_inner_trans _ _ _ _ _ _ (h.cong_pseudo_refl b a) (h.cong_pseudo_refl b a)
+private theorem halfturn_iso {a b o A E : X} (ha : Mid B C a o A) (hb : Mid B C b o E) : d a b = d A E := by
+  obtain ⟨ba,la⟩ := ha; obtain ⟨bb,lb⟩ := hb
+  have da := (D ..).1 la; have db := (D ..).1 lb
+  by_cases oa : o = a
+  · subst a; have oo := nullseg T D (by exact da.symm); subst A; grind
+  by_cases ob : o = b
+  · subst b; have oo := nullseg T D (by exact db.symm); subst E; grind
+  have oa' : o ≠ A := by rintro rfl; exact oa (nullseg T D da).symm
+  have ob' : o ≠ E := by rintro rfl; exact ob (nullseg T D db).symm
+  obtain ⟨u,ou,au⟩ := grow T D o a o b
+  obtain ⟨U,oU,AU⟩ := grow T D o A o b
+  obtain ⟨v,ov,bv⟩ := grow T D o b o a
+  obtain ⟨V,oV,EV⟩ := grow T D o E o a
+  have rau := glue T D rev zero ou oU (by grind) (by grind)
+  have rbv := glue T D rev zero ov oV (by grind) (by grind)
+  have rab := glue T D rev zero (back T D ou) ov (by grind) (by grind)
+  have uu : B u o U := outerB T D rev zero (back T D (outerB T D rev zero (back T D ba) ou oa)) oU oa'
+  have vv : B v o V := outerB T D rev zero (back T D (outerB T D rev zero (back T D bb) ov ob)) oV ob'
+  have uo : u ≠ o := fun h => oa (T.between_identity _ _ (h ▸ ou))
+  have diagon := five T D (p := V) (Q := u) uo uu (back T D vv) (by grind) (by grind) (by grind) (by grind)
+  have av := innerFive T D rev zero (p := v) (Q := V) ou oU rau (by grind) rbv (by grind)
+  have ab := innerFive T D rev zero (p := a) (Q := A) ov oV rbv (by grind) (by grind) (by grind)
+  grind
 
-theorem csymm (h : IsTarskiPlane B' Cong) {a b p q : Y} (k : Cong a b p q) : Cong p q a b :=
-  h.cong_inner_trans _ _ _ _ _ _ k (crefl h a b)
+private theorem revmid {a b c : X} (h : Mid B C a b c) : Mid B C c b a := by
+  exact ⟨back T D h.1, (D ..).2 (by have := (D ..).1 h.2; grind)⟩
+private theorem reflect_exists (a p : X) : ∃ q, Mid B C a p q := by
+  obtain ⟨q,h,l⟩ := grow T D a p a p
+  exact ⟨q,h,(D ..).2 l.symm⟩
+private theorem reflect_unique {a p b c : X} (h : Mid B C a p b) (k : Mid B C a p c) : b = c := by
+  have hb := (D ..).1 h.2; have hc := (D ..).1 k.2
+  by_cases ap : a = p
+  · subst a; have t := nullseg T D hb.symm; have s := nullseg T D hc.symm; exact t.symm.trans s
+  exact enduniq T D rev zero ap h.1 k.1 (hb.symm.trans hc)
+private theorem mid_unique {a b x y : X} (h : Mid B C a x b) (k : Mid B C a y b) : x = y := by
+  obtain ⟨v,hv⟩ := reflect_exists T D rev zero y x
+  have av := halfturn_iso T D rev zero h hv
+  have bv := halfturn_iso T D rev zero (revmid T D rev zero h) hv
+  have ky := (D ..).1 k.2
+  have yv := rigid_point T D rev zero k.1 (by grind) (by grind) (y := v)
+  exact (T.between_identity _ _ (yv ▸ hv.1)).symm
+private theorem half_cong {a b x A E y : X} (h : Mid B C a x b) (k : Mid B C A y E) (le : d a b = d A E) : d a x = d A y := by
+  obtain ⟨v,bv,lv,kv⟩ := split_segment T D rev zero h.1 le
+  have hv : Mid B C A v E := ⟨bv, (D ..).2 (lv.symm.trans (((D ..).1 h.2).trans kv))⟩
+  rwa [mid_unique T D rev zero hv k] at lv
+end Metric
 
-theorem diff (h : IsTarskiPlane B' Cong) (a b p q : Y) :
-    ({x | Cong a b x.1 x.2} : Set (Y × Y)) = {x | Cong p q x.1 x.2} ↔ Cong a b p q := by
-  constructor
-  · intro e
-    have : (p, q) ∈ ({x | Cong p q x.1 x.2} : Set (Y × Y)) := crefl h p q
-    rw [← e] at this; exact this
-  · intro k
-    ext ⟨x, y⟩
-    exact ⟨fun r => h.cong_inner_trans _ _ _ _ _ _ k r,
-      fun r => h.cong_inner_trans _ _ _ _ _ _ (csymm h k) r⟩
+private theorem midpoint_calculus {X : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop}
+    (T : IsTarskiPlane B C) (ex : ∀ a b, ∃ x, Mid B C a x b) : ∃ m r : X → X → X,
+    (∀ a x b, Mid B C a x b ↔ x = m a b) ∧
+    (∀ a b, m a b = m b a) ∧ (∀ a, m a a = a) ∧
+    (∀ a x b, m a x = b ↔ x = r b a) ∧
+    (∀ o a b, r o (m a b) = m (r o a) (r o b)) ∧
+    (∀ o a b, C (r o a) (r o b) a b) ∧
+    (∀ a b c e, C a b c e → C a (m a b) c (m c e)) ∧
+    (∀ a b x, C a x a (m a b) → C b x b (m a b) → x = m a b) := by
+  classical
+  obtain ⟨L,d,D,rev,zero,_⟩ := segment_quotient T
+  choose m hm using ex
+  have rex (o a : X) := reflect_exists T D rev zero a o
+  choose r hr using rex
+  have mu := @mid_unique X L B C d T D rev zero
+  have isom (o a b : X) := halfturn_iso T D rev zero (hr o a) (hr o b)
+  refine ⟨m,r,fun a x b => ⟨fun h => mu h (hm ..),fun h => h ▸ hm ..⟩,
+    fun a b => mu (revmid T D rev zero (hm a b)) (hm b a),
+    fun a => (T.between_identity _ _ (hm a a).1).symm, ?_, ?_,
+    fun o a b => (D ..).2 (isom o a b).symm, fun a b c e h => (D ..).2 (half_cong T D rev zero (hm ..) (hm ..) ((D ..).1 h)), ?_⟩
+  · intro a x b; constructor
+    · intro h; exact reflect_unique T D rev zero (h ▸ hm a x) (hr b a)
+    · rintro rfl; exact mu (hm ..) (hr ..)
+  · intro o a b
+    apply mu _ (hm ..)
+    refine ⟨congr_bet T D rev zero (hm a b).1 (isom ..) (isom ..) (isom ..),(D ..).2 ?_⟩
+    exact (isom o a (m a b)).symm.trans (((D ..).1 (hm a b).2).trans (isom o (m a b) b))
+  · intro a b x ax bx
+    exact (rigid_point T D rev zero (hm a b).1 ((D ..).1 ax).symm ((D ..).1 bx).symm).symm
 
-abbrev toGeo (h : IsTarskiPlane B' Cong) : Geo Y where
-  B := B'
-  L := Set (Y × Y)
-  d a b := {x | Cong a b x.1 x.2}
-  cm a b := (diff h _ _ _ _).2 (h.cong_pseudo_refl a b)
-  ident a b c e := h.cong_identity a b c ((diff h _ _ _ _).1 e)
-  seg q a b c := by
-    obtain ⟨x, h1, h2⟩ := h.segment_construction q a b c
-    exact ⟨x, h1, (diff h _ _ _ _).2 h2⟩
-  five a b c e a' b' c' e' n h1 h2 k1 k2 k3 k4 := (diff h _ _ _ _).2
-    (h.five_segment a b c e a' b' c' e' n h1 h2 ((diff h _ _ _ _).1 k1) ((diff h _ _ _ _).1 k2)
-      ((diff h _ _ _ _).1 k3) ((diff h _ _ _ _).1 k4))
-  bid := h.between_identity
-  pasch := h.inner_pasch
-  lower := h.lower_dim
-  upper a b c p q k1 k2 k3 n := h.upper_dim a b c p q ((diff h _ _ _ _).1 k1)
-    ((diff h _ _ _ _).1 k2) ((diff h _ _ _ _).1 k3) n
-
-theorem final (h : IsTarskiPlane B' Cong) : ML B' Cong ↔ CE B' Cong := by
-  letI := toGeo h
-  have hm : ∀ x y z : Y, OMA.S_mo_437949.Mid B' Cong x y z ↔ Mi x y z := fun x y z =>
-    and_congr Iff.rfl (diff h _ _ _ _).symm
-  have e1 : ML B' Cong ↔ GML Y := by
-    unfold ML GML
-    simp only [hm]
+section Lengths
+variable {X L : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop} {d : X → X → L}
+private theorem length_arithmetic (T : IsTarskiPlane B C) (D : ∀ a b c e, C a b c e ↔ d a b = d c e)
+    (rev : ∀ a b, d a b = d b a) (zero : ∀ a b, d a a = d b b) (surj : ∀ t, ∃ a b, d a b = t)
+    (conn : ∀ a b p q, a ≠ b → B a b p → B a b q → B b p q ∨ B b q p) :
+    ∃ g : AddCancelCommMonoid L, letI := g; ∃ o : LinearOrder L, letI := o;
+      IsOrderedCancelAddMonoid L ∧ (∀ a b, 0 ≤ d a b) ∧ (∀ a, d a a = 0) ∧
+      (∀ a b c, B a b c → d a b + d b c = d a c) := by
+  classical
+  obtain ⟨i,j,k,ij,_,_⟩ := T.lower_dim
+  have place (a b : X) (v : L) : ∃ c, B a b c ∧ d b c = v := by
+    obtain ⟨q,t,rfl⟩ := surj v; exact grow T D _ _ _ _
+  have span (u v : L) : ∃ a b c, B a b c ∧ d a b = u ∧ d b c = v := by
+    obtain ⟨a,b,h⟩ := surj u; obtain ⟨c,hc,l⟩ := place a b v; exact ⟨a,b,c,hc,h,l⟩
+  have span' := span
+  choose A E F seg ab bc using span'
+  letI : Zero L := ⟨d i i⟩
+  letI : Add L := ⟨fun u v => d (A u v) (F u v)⟩
+  have sum (a b c : X) (h : B a b c) : d a b + d b c = d a c :=
+    glue T D rev zero (seg ..) h (ab ..) (bc ..)
+  have zlen (a : X) : d a a = 0 := zero a i
+  have comm (u v : L) : u + v = v + u := by
+    obtain ⟨a,b,c,h,rfl,rfl⟩ := span u v
+    have ha := sum _ _ _ h; have hb := sum _ _ _ (back T D h); grind
+  have unit (u : L) : u + 0 = u := by
+    obtain ⟨a,b,rfl⟩ := surj u; rw [← zlen b]; exact sum _ _ _ (endbet T D ..)
+  have assoc (u v w : L) : u + v + w = u + (v + w) := by
+    obtain ⟨a,b,c,h,rfl,rfl⟩ := span u v
+    obtain ⟨e,k,rfl⟩ := place a c w
+    rw [sum _ _ _ h, sum _ _ _ k, sum _ _ _ (backwards T D h k), sum _ _ _ (through T D rev zero h k)]
+  have cancel (u v w : L) (eq : u + v = u + w) : v = w := by
+    obtain ⟨a,b,rfl⟩ := surj u
+    obtain ⟨c,h,rfl⟩ := place a b v; obtain ⟨e,k,rfl⟩ := place a b w
+    rw [sum _ _ _ h, sum _ _ _ k] at eq
+    exact innerFive T D rev zero (back T D h) (back T D k) (by grind) rfl (zero ..) eq
+  letI g : AddCancelCommMonoid L := { add_assoc := assoc, add_zero := unit, zero_add := fun x => (comm ..).trans (unit x), nsmul := nsmulRec, add_comm := comm, add_left_cancel := fun x _ _ => cancel x _ _ }
+  have conical (u v : L) (eq : u + v = 0) : u = 0 := by
+    obtain ⟨a,b,c,h,rfl,rfl⟩ := span u v
+    rw [sum _ _ _ h, ← zlen a] at eq
+    obtain rfl := nullseg T D eq
+    obtain rfl := T.between_identity _ _ h; exact zlen _
+  have total (u v : L) : (∃ w, u+w=v) ∨ (∃ w, v+w=u) := by
+    have ine : i ≠ j := by rintro rfl; exact ij (startbet T D _ _)
+    obtain ⟨p,hp,rfl⟩ := place i j u; obtain ⟨q,hq,rfl⟩ := place i j v
+    rcases conn _ _ _ _ ine hp hq with h|h
+    · exact Or.inl ⟨_,sum _ _ _ h⟩
+    · exact Or.inr ⟨_,sum _ _ _ h⟩
+  letI o : LinearOrder L := {
+    le := fun u v => ∃ w, u+w=v
+    le_refl := fun u => ⟨0,add_zero u⟩
+    le_trans := fun u v w ⟨t,h⟩ ⟨s,k⟩ => ⟨t+s, by rw [← add_assoc,h,k]⟩
+    le_antisymm := by
+      intro u v ⟨s,h⟩ ⟨t,k⟩
+      have eq : u + (s+t) = u+0 := by rw [← add_assoc,h,k,add_zero]
+      have se := conical _ _ (add_left_cancel eq)
+      simpa only [se,add_zero] using h
+    le_total := total
+    toDecidableLE := Classical.decRel _ }
+  have mono : IsOrderedAddMonoid L := by
+    constructor <;> intro a b h c <;> obtain ⟨w,hw⟩ := h <;> exact ⟨w, by rw [← hw]; ac_rfl⟩
+  have ord : IsOrderedCancelAddMonoid L := by
+    letI := mono
     constructor
-    · intro k a b c x y z h1 h2 h3; exact (diff h _ _ _ _).2 (k a b c x y z h1 h2 h3)
-    · intro k a b c x y z h1 h2 h3; exact (diff h _ _ _ _).1 (k a b c x y z h1 h2 h3)
-  have e2 : CE B' Cong ↔ GCE Y := by
-    unfold CE GCE
-    simp only [hm]
-    exact Iff.rfl
-  rw [e1, e2]
-  exact ⟨ce_of_ml, ml_of_ce⟩
+    intro a b c h
+    obtain ⟨w,hw⟩ := h
+    exact ⟨w, add_left_cancel (by simpa only [add_assoc] using hw : a + (b+w) = a+c)⟩
+    intro a b c h
+    obtain ⟨w,hw⟩ := h
+    exact ⟨w, add_right_cancel (by calc (b+w)+a = (b+a)+w := by ac_rfl
+                                        _ = c+a := hw)⟩
+  exact ⟨g,o,ord,fun a b => ⟨d a b,zero_add _⟩,zlen,sum⟩
+end Lengths
 
-end inst
+section SegmentOrder
+variable {X L : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop} {d : X → X → L}
+private theorem compare_inside (T : IsTarskiPlane B C) (D : ∀ a b c e, C a b c e ↔ d a b = d c e)
+    (conn : ∀ a b p q, a ≠ b → B a b p → B a b q → B b p q ∨ B b q p)
+    {o a b e : X} (h : B o a e) (k : B o b e) : B o a b ∨ B o b a := by
+  obtain ⟨s,hs,ns⟩ := neGrow T D e o
+  have f := back T D hs
+  exact conn _ _ _ _ ns.symm (innerB T D f h) (innerB T D f k)
 
-end OMA.Aux437949
+private theorem oneline (T : IsTarskiPlane B C)
+    (conn : ∀ a b p q, a ≠ b → B a b p → B a b q → B b p q ∨ B b q p) :
+    (∀ a x y b, Mid B C a x y → Mid B C x y b → B a x b ∧ B a y b) ∧
+    (∀ a b x y x' y', Mid B C a x y → Mid B C x y b → Mid B C a x' y' → Mid B C x' y' b → x = x') ∧
+    (∀ a b c x y z, (B a b c ∨ B b c a ∨ B c a b) → Mid B C a x b → Mid B C b y c → Mid B C c z a → C x y a z) := by
+  obtain ⟨L,d,D,rev,zero,surj⟩ := segment_quotient T
+  obtain ⟨g,o,ord,nn,zl,add⟩ := length_arithmetic T D rev zero surj conn
+  letI := g; letI := o; letI := ord
+  have chain (a x y b : X) (h : Mid B C a x y) (k : Mid B C x y b) : B a x b ∧ B a y b := by
+    by_cases n : x = y
+    · subst y; have ax := nullseg T D ((D ..).1 h.2); subst a; exact ⟨k.1,k.1⟩
+    exact ⟨outerB T D rev zero h.1 k.1 n,extendB T D rev zero h.1 k.1 n⟩
+  have triple (a x y b : X) (h : Mid B C a x y) (k : Mid B C x y b) : d a x + d a x + d a x = d a b := by
+    have ha := (D ..).1 h.2; have hb := (D ..).1 k.2
+    have hc := add _ _ _ (chain _ _ _ _ h k).1; have hh := add _ _ _ k.1
+    grind only
+  refine ⟨chain, ?_, ?_⟩
+  · intro a b x y v w h k i j
+    have ha := triple _ _ _ _ h k; have hb := triple _ _ _ _ i j
+    have h₁ := (chain _ _ _ _ h k).1; have h₂ := (chain _ _ _ _ i j).1
+    have la := add _ _ _ h₁; have lb := add _ _ _ h₂
+    exact rigid_point T D rev zero h₁ (by grind only) (by rw [rev b x,rev b v]; grind only)
+  · intro a b c x y z col hx hy hz
+    have endpoints : ∃ s t, B s a t ∧ B s b t ∧ B s c t := by
+      rcases col with h|h|h
+      · exact ⟨a,c,startbet T D ..,h,endbet T D ..⟩
+      · exact ⟨b,a,endbet T D ..,startbet T D ..,h⟩
+      · exact ⟨c,b,h,endbet T D ..,startbet T D ..⟩
+    obtain ⟨s,t,sa,sb,sc⟩ := endpoints
+    have liner (a x b : X) (ha : B s a t) (hb : B s b t) (hm : Mid B C a x b) : B s x t ∧ d s x + d s x = d s a + d s b := by
+      have aux (u v : X) (huv : B s u v) (hv : B s v t) (h : Mid B C u x v) : B s x t ∧ d s x + d s x = d s u + d s v := by
+        have sx := insideB T D rev zero huv h.1
+        have e := add _ _ _ (innerB T D huv h.1)
+        have f := add _ _ _ sx; have k := (D ..).1 h.2
+        exact ⟨through T D rev zero sx hv,by grind only⟩
+      rcases compare_inside T D conn ha hb with h|h
+      · exact aux _ _ h hb hm
+      · simpa only [add_comm (d s b) (d s a)] using aux _ _ h ha (revmid T D rev zero hm)
+    obtain ⟨sx,ex⟩ := liner _ _ _ sa sb hx
+    obtain ⟨sy,ey⟩ := liner _ _ _ sb sc hy
+    obtain ⟨sz,ez⟩ := liner _ _ _ sc sa hz
+    have dist (u v : X) (a : B s u t) (b : B s v t) : d s u + d u v = d s v ∨ d s v + d u v = d s u := by
+      rcases compare_inside T D conn a b with h|h
+      · exact Or.inl (add _ _ _ h)
+      · right; rw [rev u v]; exact add _ _ _ h
+    have eq₁ := dist _ _ sx sy; have eq₂ := dist _ _ sa sz
+    have pos₁ := nn x y; have pos₂ := nn a z
+    exact (D ..).2 (by grind only)
+end SegmentOrder
+
+private theorem neutral_lines {X : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop}
+    (T : IsTarskiPlane B C) (conn : ∀ a b p q, a ≠ b → B a b p → B a b q → B b p q ∨ B b q p) : ∃ lines : Set (Set X),
+  (∀ a b, ∃ s ∈ lines, a ∈ s ∧ b ∈ s) ∧
+  (∀ s ∈ lines, ∀ t ∈ lines, s ≠ t → (s ∩ t).Subsingleton) ∧
+  (∀ s ∈ lines, ∃ a, a ∉ s) ∧
+  (∀ s ∈ lines, ∀ a ∈ s, ∀ b ∈ s, ∀ c ∈ s, B a b c ∨ B b c a ∨ B c a b) ∧
+  (∀ s ∈ lines, ∀ a x b, a ∈ s → b ∈ s → B a x b → x ∈ s) ∧
+  (∀ s ∈ lines, ∀ a x b, a ∈ s → x ∈ s → Mid B C a x b → b ∈ s) := by
+  classical
+  obtain ⟨L,d,D,rev,zero,_⟩ := segment_quotient T
+  let col (a b c : X) := B a b c ∨ B b c a ∨ B c a b
+  have last (a b c : X) : col a b c ↔ col a c b := by
+    dsimp [col]; have bk := @back X L B C d T D; grind
+  have swap (a b c : X) : col a b c ↔ col b a c := by
+    dsimp [col]; have bk := @back X L B C d T D; grind
+  have tr₁ (a b : X) : col a b a := Or.inr (Or.inr (startbet T D ..))
+  have tr₂ (a b : X) : col a b b := Or.inl (endbet T D ..)
+  have gen (p q a b : X) (pq : p ≠ q) (ha : col p q a) (hb : col p q b) : col p a b := by
+    have pos (h : B p q a) (k : B p q b) : col p a b := by
+      rcases conn _ _ _ _ pq h k with o|o
+      · by_cases eq : q = a
+        · exact Or.inl (eq ▸ k)
+        exact Or.inl (extendB T D rev zero h o eq)
+      · by_cases eq : q = b
+        · exact (last ..).2 (Or.inl (eq ▸ h))
+        exact (last ..).2 (Or.inl (extendB T D rev zero k o eq))
+    rcases ha with ha|ha|ha <;> rcases hb with hb|hb|hb
+    · exact pos ha hb
+    · exact (last ..).2 (Or.inl (through T D rev zero (back T D hb) ha))
+    · exact Or.inr (Or.inr (outerB T D rev zero hb ha pq))
+    · exact Or.inl (through T D rev zero (back T D ha) hb)
+    · rcases compare_inside T D conn (back T D ha) (back T D hb) with h|h
+      · exact Or.inl h
+      · exact (last ..).2 (Or.inl h)
+    · exact Or.inr (Or.inr (innerB T D hb (back T D ha)))
+    · exact (last ..).2 (Or.inr (Or.inr (outerB T D rev zero ha hb pq)))
+    · exact (last ..).2 (Or.inr (Or.inr (innerB T D ha (back T D hb))))
+    · rcases conn _ _ _ _ pq.symm (back T D ha) (back T D hb) with h|h
+      · exact Or.inl h
+      · exact (last ..).2 (Or.inl h)
+  let S (a b : X) : Set X := {x | col a b x}
+  have exchange {p q a : X} (pq : p ≠ q) (pa : p ≠ a) (h : a ∈ S p q) : S p q = S p a := by
+    ext x; exact ⟨gen _ _ _ _ pq h,gen _ _ _ _ pa ((last ..).1 h)⟩
+  have symmetry (p q : X) : S p q = S q p := Set.ext (fun x => swap p q x)
+  have rebase {p q a b : X} (pq : p ≠ q) (ab : a ≠ b) (ha : a ∈ S p q) (hb : b ∈ S p q) : S p q = S a b := by
+    by_cases pa : p = a
+    · subst a; exact exchange pq ab hb
+    have eq := (exchange pq pa ha).trans (symmetry p a)
+    exact eq.trans (exchange (Ne.symm pa) ab (eq ▸ hb))
+  let lines : Set (Set X) := {s | ∃ p q, p ≠ q ∧ s = S p q}
+  have seteq {s : Set X} (hs : s ∈ lines) {a b : X} (ne : a ≠ b) (ha : a ∈ s) (hb : b ∈ s) : s = S a b := by
+    obtain ⟨p,q,pq,rfl⟩ := hs; exact rebase pq ne ha hb
+  have triple {s : Set X} (hs : s ∈ lines) {a b c : X} (ha : a ∈ s) (hb : b ∈ s) (hc : c ∈ s) : col a b c := by
+    by_cases ab : a = b
+    · subst b; exact Or.inl (startbet T D ..)
+    change c ∈ S a b
+    rwa [← seteq hs ab ha hb]
+  refine ⟨lines, ?_, ?_, ?_, fun _ hs _ ha _ hb _ hc => triple hs ha hb hc, ?_, ?_⟩
+  · intro a b; by_cases ab : a = b
+    · subst b; obtain ⟨v,_,nv⟩ := neGrow T D a a
+      exact ⟨S a v,⟨a,v,nv,rfl⟩,tr₁ ..,tr₁ ..⟩
+    exact ⟨S a b,⟨a,b,ab,rfl⟩,tr₁ ..,tr₂ ..⟩
+  · intro s hs t ht ne a ha b hb
+    by_contra ab; exact ne ((seteq hs ab ha.1 hb.1).trans (seteq ht ab ha.2 hb.2).symm)
+  · intro s hs; by_contra! h
+    obtain ⟨a,b,c,ha,hb,hc⟩ := T.lower_dim
+    exact (triple hs (h a) (h b) (h c)).elim ha (fun h' => h'.elim hb hc)
+  · intro s hs a x b ha hb h
+    by_cases ab : a = b
+    · subst b; exact T.between_identity _ _ h ▸ ha
+    rw [seteq hs ab ha hb]; exact (last ..).2 (Or.inl h)
+  · intro s hs a x b ha hx h
+    by_cases ax : a = x
+    · subst x; exact nullseg T D ((D ..).1 h.2).symm ▸ ha
+    rw [seteq hs ax ha hx]; exact Or.inl h.1
+
+-- If two different points of a bisector are available, A9 totally orders
+-- lengths laid off on their ray. The five-segment axiom then transports this
+-- comparison to any ray, even before general line incidence is available.
+private theorem from_bisector {X L : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop} {d : X → X → L}
+    (T : IsTarskiPlane B C) (D : ∀ a b c e, C a b c e ↔ d a b = d c e)
+    (rev : ∀ a b, d a b = d b a) (zero : ∀ a b, d a a = d b b)
+    {i j p q : X} (ij : i ≠ j) (pq : p ≠ q) (hi : d i p = d i q) (hj : d j p = d j q)
+    {a b c e : X} (ab : a ≠ b) (hc : B a b c) (he : B a b e) : B b c e ∨ B b e c := by
+  obtain ⟨u,hu,lu⟩ := grow T D i j b c
+  obtain ⟨v,hv,lv⟩ := grow T D i j b e
+  have up := five T D ij hu hu rfl rfl hi hj
+  have vp := five T D ij hv hv rfl rfl hi hj
+  have order : B j u v ∨ B j v u := by
+    rcases T.upper_dim i u v p q ((D ..).2 hi) ((D ..).2 up) ((D ..).2 vp) pq with h|h|h
+    · exact Or.inl (backwards T D hu h)
+    · exact Or.inr (backwards T D hv (back T D h))
+    · have t := backwards T D (back T D hv) h
+      obtain ⟨x,hx,kx⟩ := T.inner_pasch j i u i j t hu
+      exact (ij ((T.between_identity _ _ hx).trans (T.between_identity _ _ kx).symm)).elim
+  have transfer {c e u v : X} (hc : B a b c) (he : B a b e) (lu : d j u = d b c) (lv : d j v = d b e) (h : B j u v) : B b c e := by
+    obtain ⟨t,ht,lt⟩ := grow T D a c u v
+    have k := backwards T D hc ht
+    have bt := glue T D rev zero k h lu.symm lt
+    have z := enduniq T D rev zero ab (through T D rev zero hc ht) he (bt.trans lv)
+    rwa [z] at k
+  exact order.imp (transfer hc he lu lv) (transfer he hc lv lu)
+
+private theorem ray_connected {X : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop}
+    (T : IsTarskiPlane B C) (a b c e : X) (ab : a ≠ b) (hc : B a b c) (he : B a b e) : B b c e ∨ B b e c := by
+  obtain ⟨L,d,D,rev,zero,_⟩ := segment_quotient T
+  by_cases bc : b = c
+  · subst c; exact Or.inl (startbet T D ..)
+  by_cases beq : b = e
+  · subst e; exact Or.inr (startbet T D ..)
+  by_cases ce : c = e
+  · subst e; exact Or.inl (endbet T D ..)
+  obtain ⟨u,hu,lu⟩ := grow T D a e c e
+  obtain ⟨v,hv,lv⟩ := grow T D a c c e
+  obtain ⟨w,hw,lw⟩ := grow T D a u c b
+  obtain ⟨z,hz,lz⟩ := grow T D a v e b
+  have aub := through T D rev zero he hu; have avb := through T D rev zero hc hv
+  have eu := backwards T D he hu; have cv := backwards T D hc hv
+  have uw := backwards T D aub hw; have vz := backwards T D avb hz
+  have cu := backwards T D hu hw; have ev := backwards T D hv hz
+  have bv' := through T D rev zero cv vz
+  have la := glue T D rev zero eu (back T D ev) (by grind) (by grind)
+  have lb := glue T D rev zero uw (back T D bv') la (by grind)
+  have zw := enduniq T D rev zero ab (through T D rev zero aub hw) (through T D rev zero avb hz) (by grind)
+  subst z
+  have diag := five T D (p := u) (Q := c) bc cv (back T D cu) (by grind) (by grind) la (rev ..)
+  by_cases cu' : c = u
+  · exact Or.inr (cu' ▸ eu)
+  by_cases ev' : e = v
+  · exact Or.inl (ev' ▸ cv)
+  exact from_bisector T D rev zero (i:=e) (j:=v) (p:=c) (q:=u) ev' cu' (by grind) (by grind) ab hc he
+
+-- A base with an equidistant apex can be bisected using Pasch twice. This
+-- lemma precedes general midpoint existence; see SST 7.25 (Gupta).
+private theorem isosceles_mid {X : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop}
+    (T : IsTarskiPlane B C) {a b w : X} (equ : C w a w b) : ∃ x, Mid B C a x b := by
+  obtain ⟨L,d,D,rev,zero,surj⟩ := segment_quotient T
+  have conn := ray_connected T
+  obtain ⟨g,o,ord,nn,zl,add⟩ := length_arithmetic T D rev zero surj conn
+  letI := g; letI := o; letI := ord
+  have eq := (D ..).1 equ
+  have triv (a : X) : Mid B C a a a := ⟨endbet T D ..,(D ..).2 rfl⟩
+  by_cases ab : a = b
+  · subst b; exact ⟨a,triv a⟩
+  by_cases col : B a b w ∨ B b w a ∨ B w a b
+  · rcases col with h|h|h
+    · have k := add _ _ _ h
+      exact (ab (nullseg T D (c:=a) (by rw [zl]; have := rev a w; have := rev b w; grind only))).elim
+    · exact ⟨w,back T D h,(D ..).2 ((rev ..).trans eq)⟩
+    · have k := add _ _ _ h
+      exact (ab (nullseg T D (c:=a) (by rw [zl]; grind only))).elim
+  obtain ⟨p,hp⟩ := reflect_exists T D rev zero w a
+  obtain ⟨q,hq⟩ := reflect_exists T D rev zero w b
+  have ap := (D ..).1 hp.2; have bq := (D ..).1 hq.2
+  have wa : w ≠ a := by rintro rfl; exact col (Or.inr (Or.inr (startbet T D ..)))
+  have diag := five T D (p:=b) (Q:=a) wa hp.1 hq.1 eq (by grind) eq.symm (rev ..)
+  obtain ⟨r,hr1,hr2⟩ := T.inner_pasch p q w a b (back T D hp.1) (back T D hq.1)
+  obtain ⟨r',k,lo,hi⟩ := split_segment T D rev zero hr2 (show d b p = d a q by grind)
+  have ra := innerFive T D rev zero (p:=a) (Q:=b) hr2 k (by grind) hi (rev ..) (by grind)
+  have rq := innerFive T D rev zero (p:=q) (Q:=p) hr2 k (by grind) hi (by grind) (rev ..)
+  have hr' := congr_bet T D rev zero (A:=b) (E:=r') (F:=p) hr1 (by grind) rq (by grind)
+  obtain ⟨lines,join,meet,_,coll,inside,extend⟩ := neutral_lines T conn
+  obtain ⟨s,hs,as',qs⟩ := join a q
+  obtain ⟨l,hl,bl,pl⟩ := join b p
+  have ne : s ≠ l := by
+    rintro rfl
+    have ws := extend _ hs _ _ _ pl as' (revmid T D rev zero hp)
+    exact col (coll _ hs _ as' _ bl _ ws)
+  have same : r = r' := meet _ hs _ hl ne ⟨inside _ hs _ _ _ as' qs hr1,inside _ hl _ _ _ bl pl hr2⟩
+    ⟨inside _ hs _ _ _ as' qs k,inside _ hl _ _ _ bl pl hr'⟩
+  subst r'
+  obtain ⟨z,hz,hz'⟩ := T.inner_pasch w b p a r hp.1 hr2
+  have zc := innerFive T D rev zero hz' hz' rfl rfl ra eq
+  exact ⟨z,hz,(D ..).2 ((rev ..).trans zc)⟩
+
+-- Propagate equality of two endpoint distances along their whole line.
+private theorem bisector_col {X L : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop} {d : X → X → L}
+    (T : IsTarskiPlane B C) (D : ∀ a b c e, C a b c e ↔ d a b = d c e)
+    (rev : ∀ a b, d a b = d b a) (zero : ∀ a b, d a a = d b b)
+    {i j v p q : X} (ne : i ≠ j) (col : B i j v ∨ B j v i ∨ B v i j)
+    (hi : d i p = d i q) (hj : d j p = d j q) : d v p = d v q := by
+  rcases col with h|h|h
+  · exact five T D ne h h rfl rfl hi hj
+  · exact innerFive T D rev zero h h rfl rfl hj hi
+  · exact five T D ne.symm (back T D h) (back T D h) rfl rfl hj hi
+
+-- ML supplies arbitrary bisection from the much more elementary isosceles
+-- construction. Lay off equal radii on two perpendicular axes. The equal
+-- halves of two adjacent equal chords produce a bisectible middle line of
+-- exactly the requested length. No use of general midpoint existence occurs.
+private theorem midpoints_of_ml {X : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop}
+    (T : IsTarskiPlane B C) (ml : ML B C) (s t : X) : ∃ u, Mid B C s u t := by
+  obtain ⟨L,d,D,rev,zero,_⟩ := segment_quotient T
+  by_cases st : s = t
+  · subst t; exact ⟨s,endbet T D ..,(D ..).2 rfl⟩
+  obtain ⟨w,i,j,c₁,c₂,c₃⟩ := T.lower_dim
+  obtain ⟨u,hu,lu⟩ := grow T D w i w j
+  obtain ⟨v,hv,lv⟩ := grow T D w j w i
+  have radius : d w u = d w v := by
+    have := glue T D rev zero (back T D hu) hv (by grind) (by grind); grind
+  obtain ⟨o,mo⟩ := isosceles_mid T ((D ..).2 radius)
+  obtain ⟨lines,join,_,_,coll,inside,_⟩ := neutral_lines T (ray_connected T)
+  have offline (l : Set X) (hl : l ∈ lines) (wl : w ∈ l) (ul : u ∈ l) (vl : v ∈ l) : False :=
+    (coll _ hl _ wl _ (inside _ hl _ _ _ wl ul hu) _ (inside _ hl _ _ _ wl vl hv)).elim c₁ (fun h => h.elim c₂ c₃)
+  have uv : u ≠ v := by
+    rintro rfl; obtain ⟨l,hl,wl,ul⟩ := join w u; exact offline _ hl wl ul ul
+  have wo : w ≠ o := by
+    rintro rfl; obtain ⟨l,hl,ul,vl⟩ := join u v; exact offline _ hl (inside _ hl _ _ _ ul vl mo.1) ul vl
+  have uo : u ≠ o := by
+    rintro rfl; exact uv (nullseg T D ((D ..).1 mo.2).symm)
+  obtain ⟨a,ha,la⟩ := grow T D u o s t
+  obtain ⟨b,hb,lb⟩ := grow T D w o s t
+  obtain ⟨a',ma⟩ := reflect_exists T D rev zero a o
+  obtain ⟨b',mb⟩ := reflect_exists T D rev zero b o
+  have halfu := (D ..).1 mo.2
+  have halfa := (D ..).1 ma.2
+  have halfb := (D ..).1 mb.2
+  have ub := five T D (p:=u) (Q:=v) wo hb hb rfl rfl radius (by grind)
+  have vb := halfturn_iso T D rev zero (revmid T D rev zero mo) mb
+  have ab := five T D (p:=b) (Q:=b') uo ha ha rfl rfl (by grind) (by grind)
+  have a'b := halfturn_iso T D rev zero ma (revmid T D rev zero mb)
+  obtain ⟨m,hm⟩ := isosceles_mid T (a:=a) (b:=b) ((D o a o b).2 (by grind))
+  obtain ⟨n,hn⟩ := isosceles_mid T (a:=b) (b:=a') ((D o b o a').2 (by grind))
+  have side := ml a b a' m n o hm hn (revmid T D rev zero ma)
+  have halves := half_cong T D rev zero (revmid T D rev zero hm) hn (by grind)
+  obtain ⟨k,hk⟩ := isosceles_mid T ((D ..).2 halves)
+  obtain ⟨x,hx,lx,rx⟩ := split_segment T D rev zero (A:=s) (F:=t) hk.1 (by have := (D ..).1 side; grind)
+  exact ⟨x,hx,(D ..).2 (lx.symm.trans (((D ..).1 hk.2).trans rx))⟩
+
+
+private theorem eqcong {X : Type*} {B : X → X → X → Prop} {C : X → X → X → X → Prop}
+    (T : IsTarskiPlane B C) :
+    (∀ a b, C a b a b) ∧ (∀ a b c d, C a b c d → C c d a b) ∧
+    (∀ a b c d e f, C a b c d → C c d e f → C a b e f) ∧
+    (∀ a b c d, C a b c d → C b a c d) := by
+  have refl' (a b : X) : C a b a b := T.cong_inner_trans b a a b a b (T.cong_pseudo_refl b a) (T.cong_pseudo_refl b a)
+  have sym' (a b c d : X) (h : C a b c d) : C c d a b := T.cong_inner_trans a b c d a b h (refl' a b)
+  have trans' (a b c d e f : X) (h : C a b c d) (k : C c d e f) : C a b e f := T.cong_inner_trans c d a b e f (sym' _ _ _ _ h) k
+  exact ⟨refl', sym', trans', fun a b c d h => trans' _ _ _ _ _ _ (T.cong_pseudo_refl b a) h⟩
+
+
+/- Commutative Moufang translations. Joint algebraic groundwork by the preflight scout. -/
+theorem assoc_of_midpoint_loop {X : Type*} (e : X) (L : X → Equiv.Perm X) (neg : X → X)
+    (he : L e = 1) (hc : ∀ x y, L x y = L y x)
+    (hneg : ∀ x, L x (neg x) = e)
+    (negMap : ∀ x y, neg (L x y) = L (neg x) (neg y))
+    (hm : ∀ x y z, L (L x x) (L y z) = L (L x y) (L x z))
+    (tripInj : Function.Injective (fun x => L x (L x x))) :
+    ∀ x y z, L (L x y) z = L x (L y z) := by
+  have unit (x : X) : L x e = x := by rw [hc, he]; rfl
+  have dup (x : X) : L (L x x) = L x * L x := by
+    ext z
+    have h := hm x e z
+    rw [he, unit] at h
+    exact h
+  have formula (x y : X) : L (L x y) = (L x * L x) * L y * (L x)⁻¹ := by
+    apply (eq_mul_inv_iff_mul_eq).2
+    ext z
+    simpa only [dup, Equiv.Perm.mul_apply] using (hm x y z).symm
+  have invL (x : X) : L (neg x) = (L x)⁻¹ := by
+    have h := formula x (neg x)
+    rw [hneg, he] at h
+    calc
+      L (neg x) = (L x)⁻¹ * (L x)⁻¹ * ((L x * L x) * L (neg x) * (L x)⁻¹) * L x := by group
+      _ = (L x)⁻¹ := by rw [← h]; group
+  have comm3 (x y : X) : Commute ((L x)^3) (L y) := by
+    have h := invL (L x y)
+    rw [negMap, formula, invL, invL, formula] at h
+    have h' : ((L x)^3) * (L y)⁻¹ = (L y)⁻¹ * ((L x)^3) := by
+      calc
+        _ = (L x)^2 * (((L x * L x) * L y * (L x)⁻¹)⁻¹) * (L x)^2 := by group
+        _ = _ := by rw [← h]; group
+    exact (Commute.inv_right_iff).1 h'
+  let t (x : X) := L x (L x x)
+  have tL (x : X) : L (t x) = (L x)^3 := by
+    dsimp [t]; rw [formula, dup]; group; simp [pow_succ]
+  have central (x y : X) : L (L (t x) y) = L (t x) * L y := by
+    rw [formula, tL]
+    let A := (L x)^3
+    change A * A * L y * A⁻¹ = A * L y
+    calc
+      _ = A * (A * L y) * A⁻¹ := by rw [mul_assoc A A]
+      _ = A * (L y * A) * A⁻¹ := by rw [(comm3 x y).eq]
+      _ = _ := by group
+  have dist (x y : X) : t (L x y) = L (t x) (t y) := by
+    have two : L (L x y) (L x y) = L (L x x) (L y y) := (hm x y y).symm
+    calc
+      t (L x y) = L (L x y) (L (L x x) (L y y)) := by rw [← two]
+      _ = (L x) ((L x) (L y (L x (L y y)))) := by rw [formula, dup]; simp [Equiv.Perm.mul_apply]
+      _ = (L x) ((L x) (((L y)^3) x)) := by rw [hc x (L y y), dup]; simp [pow_succ, Equiv.Perm.mul_apply]
+      _ = ((L x * L x) * (L y)^3 * L x) e := by simp [Equiv.Perm.mul_apply, unit]
+      _ = ((L x)^3 * (L y)^3) e := by rw [mul_assoc, (comm3 y x).eq, ← mul_assoc, pow_succ (L x) 2, pow_two]
+      _ = L (t x) (t y) := by rw [← tL, ← tL]; simp [Equiv.Perm.mul_apply, unit]
+  intro x y z
+  apply tripInj
+  change t (L (L x y) z) = t (L x (L y z))
+  simp only [dist, central, Equiv.Perm.mul_apply]
+
+
+private theorem group_at {X : Type u} {B : X → X → X → Prop} {C : X → X → X → X → Prop}
+    (T : IsTarskiPlane B C) (ml : ML B C) (o : X) :
+    ∃ g : AddCommGroup X, letI := g; (0 : X) = o ∧
+      ∀ a x b, Mid B C a x b ↔ x + x = a + b := by
+  classical
+  obtain ⟨m, r, mid, comm, idem, inv, rm, _, half, rigid⟩ := midpoint_calculus T (midpoints_of_ml T ml)
+  obtain ⟨_, unique, _⟩ := oneline T (ray_connected T)
+  obtain ⟨_, sym, trans, _⟩ := eqcong T
+  have ms (a b : X) : Mid B C a (m a b) b := (mid ..).2 rfl
+  have halfDist (a b c : X) : C (m a b) (m a c) b (m b c) :=
+    ml b a c _ _ _ ((mid ..).2 (comm ..)) (ms ..) ((mid ..).2 (comm ..))
+  have distM (a b c : X) : m a (m b c) = m (m a b) (m a c) := by
+    have aux (b c : X) : C (m a b) (m a (m b c)) (m a b) (m (m a b) (m a c)) :=
+      trans _ _ _ _ _ _ (halfDist a b (m b c)) (sym _ _ _ _ (half _ _ _ _ (halfDist a b c)))
+    apply rigid _ _ _ (aux b c)
+    simpa only [comm c b, comm (m a c) (m a b)] using aux c b
+  have mi (a b : X) : m a (r b a) = b := (inv ..).2 rfl
+  have ri (a x : X) : r (m a x) a = x := ((inv ..).1 rfl).symm
+  have mbij (a : X) : Function.Bijective (m a) := ⟨fun x y h => by rw [← ri a x, h, ri], fun b => ⟨r b a, mi ..⟩⟩
+  let D (x : X) := r x o
+  let neg (x : X) := r o x
+  have hD (x : X) : m o (D x) = x := mi ..
+  have Dh (x : X) : D (m o x) = x := ri ..
+  have Dinj : Function.Injective D := fun a b h => by rw [← hD a, h, hD]
+  have Dbij : Function.Bijective D := ⟨Dinj, fun x => ⟨m o x, Dh x⟩⟩
+  have Dm (x y : X) : D (m x y) = m (D x) (D y) := by
+    apply (mbij o).1
+    rw [hD, distM, hD, hD]
+  have Do : D o = o := by rw [← idem o, Dh]; rw [idem]
+  have no : neg o = o := Do
+  have negD (x : X) : neg (D x) = D (neg x) := by
+    apply (mbij o).1
+    have h := rm o o (D x)
+    change neg (m o (D x)) = m (neg o) (neg (D x)) at h
+    rw [no, hD] at h
+    rw [← h, hD]
+  let L (x : X) : Equiv.Perm X := Equiv.ofBijective (fun y => D (m x y)) (Dbij.comp (mbij x))
+  have Lval (x y : X) : L x y = D (m x y) := rfl
+  have he : L o = 1 := by ext x; exact Dh x
+  have hc (x y : X) : L x y = L y x := by rw [Lval, Lval, comm]
+  have hneg (x : X) : L x (neg x) = o := by rw [Lval, show m x (neg x) = o from mi .., Do]
+  have negMap (x y : X) : neg (L x y) = L (neg x) (neg y) := by rw [Lval, negD, Lval]; exact congrArg D (rm ..)
+  have double (x : X) : L x x = D x := by rw [Lval, idem]
+  have hm (x y z : X) : L (L x x) (L y z) = L (L x y) (L x z) := by
+    simp only [Lval, idem, ← Dm]
+    rw [distM x y z]
+  have diag (x z : X) : L (L x x) z = L x (L x z) := by
+    have h := hm x o z
+    rw [hc x o, he] at h
+    exact h
+  have tri (x : X) : Mid B C o x (L x x) ∧ Mid B C x (L x x) (L x (L x x)) := by
+    refine ⟨(mid ..).2 (by rw [double, hD]), (mid ..).2 ?_⟩
+    apply Dinj
+    change D (L x x) = L x (L x (L x x))
+    rw [← diag, double (L x x)]
+  have tripInj : Function.Injective (fun x => L x (L x x)) := by
+    intro x y h
+    change L x (L x x) = L y (L y y) at h
+    exact unique _ _ _ _ _ _ (tri x).1 (tri x).2 (tri y).1 (by rw [h]; exact (tri y).2)
+  have asso := assoc_of_midpoint_loop o L neg he hc hneg negMap hm tripInj
+  letI : Add X := ⟨fun x y => L x y⟩
+  letI : Neg X := ⟨neg⟩
+  letI : Zero X := ⟨o⟩
+  letI : AddGroup X := AddGroup.ofLeftAxioms asso (fun x => by change L o x = x; rw [he]; rfl)
+    (fun x => (hc _ _).trans (hneg x))
+  let g : AddCommGroup X := { add_comm := hc }
+  refine ⟨g, rfl, fun a x b => ?_⟩
+  change Mid B C a x b ↔ L x x = L a b
+  rw [mid, double, Lval, Dinj.eq_iff]
+
+private theorem middle_of_centroid {X : Type u} {B : X → X → X → Prop} {C : X → X → X → X → Prop}
+    (T : IsTarskiPlane B C) (ce : CE B C) : ML B C := by
+  obtain ⟨m, r, mid, comm, idem, inv, rm, iso, half, _⟩ := midpoint_calculus T (fun a b => by obtain ⟨p,_,_,_,hp,_⟩ := ce a a b; exact ⟨p,hp⟩)
+  obtain ⟨chain, unique, flat⟩ := oneline T (ray_connected T)
+  obtain ⟨lines, join, meet, _, col, inside, extend⟩ := neutral_lines T (ray_connected T)
+  obtain ⟨_, _, trans, flip⟩ := eqcong T
+  intro a b c o q z ho hq hz
+  by_cases aligned : B a b c ∨ B b c a ∨ B c a b
+  · exact flat _ _ _ _ _ _ aligned ho hq hz
+  have ms (a b : X) : Mid B C a (m a b) b := (mid ..).2 rfl
+  have rev (a x b : X) (h : Mid B C a x b) : Mid B C b x a :=
+    (mid ..).2 (((mid ..).1 h).trans (comm ..))
+  let p := m o a
+  let t := r p c
+  let w := m o b
+  have hp : Mid B C o p a := ms ..
+  have htc : Mid B C t p c := rev _ _ _ ((mid ..).2 ((inv c t p).2 rfl).symm)
+  have hwb : Mid B C o w b := ms ..
+  have ha : r o a = b := ((inv ..).1 ((mid ..).1 ho).symm).symm
+  have hoo : r o o = o := ((inv ..).1 (idem o)).symm
+  have hpw : Mid B C p o w := by
+    apply (mid ..).2
+    symm
+    apply (inv ..).2
+    change m o b = r o (m o a)
+    rw [rm, hoo, ha]
+  obtain ⟨p₁,q₁,x₁,y₁,hp₁,hq₁,hbet₁,hx₁,hy₁⟩ := ce t b c
+  have ep₁ : p₁ = p := ((mid ..).1 hp₁).trans ((mid ..).1 htc).symm
+  have eq₁ : q₁ = q := ((mid ..).1 hq₁).trans ((mid ..).1 hq).symm
+  subst p₁; subst q₁
+  have eo : x₁ = o := unique _ _ _ _ _ _ hx₁ hy₁ hpw hwb
+  subst x₁
+  obtain ⟨q₂,p₂,x,y,hq₂,hp₂,hbet₂,hx,hy⟩ := ce b t c
+  have ep₂ : p₂ = p := ((mid ..).1 hp₂).trans ((mid ..).1 htc).symm
+  have eq₂ : q₂ = q := ((mid ..).1 hq₂).trans ((mid ..).1 hq).symm
+  subst p₂; subst q₂
+  obtain ⟨s,hs,bs,ps⟩ := join b p
+  obtain ⟨l,hl,tl,ql⟩ := join t q
+  have os : o ∈ s := inside s hs _ _ _ ps bs (chain _ _ _ _ hpw hwb).1
+  have ol : o ∈ l := inside l hl _ _ _ tl ql hbet₁
+  have xs : x ∈ s := inside s hs _ _ _ bs ps hbet₂
+  have xl : x ∈ l := inside l hl _ _ _ ql tl (chain _ _ _ _ hx hy).1
+  have sl : s ≠ l := by
+    rintro rfl
+    have cs := extend _ hs _ _ _ tl ps htc
+    have aas := extend _ hs _ _ _ bs os (rev _ _ _ ho)
+    exact aligned (col _ hs _ aas _ bs _ cs)
+  have xo : x = o := meet _ hs _ hl sl ⟨xs,xl⟩ ⟨os,ol⟩
+  subst x
+  have roa : r p a = o := ((inv ..).1 ((mid ..).1 (rev _ _ _ hp)).symm).symm
+  have ot : C o t a c := by simpa only [roa] using iso p a c
+  have oy : C o y a z := by
+    rw [(mid ..).1 hy, (mid ..).1 hz, comm c a]
+    exact half _ _ _ _ ot
+  exact trans _ _ _ _ _ _ (flip _ _ _ _ hx.2) oy
+
+private theorem centroid_of_middle {X : Type u} {B : X → X → X → Prop} {C : X → X → X → X → Prop}
+    (T : IsTarskiPlane B C) (ml : ML B C) : CE B C := by
+  classical
+  obtain ⟨m,r,mid,comm,idem,inv,_⟩ := midpoint_calculus T (midpoints_of_ml T ml)
+  obtain ⟨chain, _, _⟩ := oneline T (ray_connected T)
+  obtain ⟨lines,join,meet,outside,_,inside,extend⟩ := neutral_lines T (ray_connected T)
+  have ms (a b : X) : Mid B C a (m a b) b := (mid ..).2 rfl
+  have self (a : X) : Mid B C a a a := (mid ..).2 (idem a).symm
+  have trisect (p b : X) : ∃ x y, Mid B C p x y ∧ Mid B C x y b := by
+    by_cases pb : p = b
+    · subst b; exact ⟨p,p,self p,self p⟩
+    obtain ⟨s,hs,ps,bs⟩ := join p b
+    obtain ⟨a,ha⟩ := outside s hs
+    let c := r p a
+    have hp : Mid B C a p c := (mid ..).2 ((inv a c p).2 rfl).symm
+    let q := m b c
+    have hq : Mid B C b q c := ms ..
+    obtain ⟨l,hl,al,ql⟩ := join a q
+    have sl : s ≠ l := fun h => ha (h ▸ al)
+    obtain ⟨x,xs',xl'⟩ := T.inner_pasch a b c p q hp.1 hq.1
+    have xs : x ∈ s := inside _ hs _ _ _ ps bs xs'
+    have xl : x ∈ l := inside _ hl _ _ _ ql al xl'
+    obtain ⟨g,zx,coord⟩ := group_at T ml x
+    letI := g
+    subst x
+    have plus {j : Set X} (hj : j ∈ lines) (zj : (0:X) ∈ j) {u v : X} (uj : u ∈ j) (vj : v ∈ j) : u + v ∈ j := by
+      have wj := inside _ hj _ _ _ uj vj (ms u v).1
+      apply extend _ hj _ _ _ zj wj
+      exact (coord ..).2 (by rw [zero_add]; exact (coord ..).1 (ms u v))
+    have eqs : a + (q+q) = b + (p+p) := by rw [(coord ..).1 hp, (coord ..).1 hq]; abel
+    have both : b + (p+p) ∈ s ∩ l := ⟨plus hs xs bs (plus hs xs ps ps), eqs ▸ plus hl xl al (plus hl xl ql ql)⟩
+    have cancel : b + (p+p) = 0 := meet _ hs _ hl sl both ⟨xs,xl⟩
+    have hb : b = -(p+p) := eq_neg_of_add_eq_zero_left cancel
+    refine ⟨0,-p,(coord ..).2 (by abel),(coord ..).2 ?_⟩
+    rw [hb]; abel
+  intro a b c
+  let p := m a c
+  let q := m b c
+  have hp : Mid B C a p c := ms ..
+  have hq : Mid B C b q c := ms ..
+  obtain ⟨x,y,hx,hy⟩ := trisect p b
+  obtain ⟨g,zx,coord⟩ := group_at T ml x
+  letI := g
+  subst x
+  have yp : y = -p := eq_neg_of_add_eq_zero_right (by simpa only [zero_add] using ((coord ..).1 hx).symm)
+  have bb : y+y = b := by simpa only [zero_add] using (coord ..).1 hy
+  have eqs : a + (q+q) = b + (p+p) := by rw [(coord ..).1 hp, (coord ..).1 hq]; abel
+  have acancel : a + (q+q) = 0 := by rw [eqs, ← bb, yp]; abel
+  have ha : a = -(q+q) := eq_neg_of_add_eq_zero_left acancel
+  have m1 : Mid B C a (-q) 0 := (coord ..).2 (by rw [ha]; abel)
+  have m2 : Mid B C (-q) 0 q := (coord ..).2 (by abel)
+  exact ⟨p,q,0,y,hp,hq,(chain _ _ _ _ m1 m2).2,hx,hy⟩
+
+
+end OMA.Tarski437949
 
 theorem OMA.solution : type_of% @OMA.S_mo_437949.main := by
-  intro X B Cong h
-  exact OMA.Aux437949.final h
+  intro X B C T
+  exact ⟨Tarski437949.centroid_of_middle T, Tarski437949.middle_of_centroid T⟩

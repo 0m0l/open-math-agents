@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_294217
-import Mathlib
 
-open OMA.S_mo_294217 in
 theorem OMA.solution : type_of% @OMA.S_mo_294217.main := by
   intro G _ A _ f ρ h
   refine ⟨

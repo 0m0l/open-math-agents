@@ -16,12 +16,15 @@ registerHooks({
   resolve(name, ctx, next) {
     if (Object.hasOwn(stubs, name)) return { url: "stub:" + name, shortCircuit: true, format: "module" };
     if (!name.startsWith("@/")) return next(name, ctx);
+    // .txt files are Workers Text modules in the build (lib/catalog.ts imports data/gen/cards.txt): the text as default export
+    if (name.endsWith(".txt")) return { url: new URL(name.slice(2), root).href, shortCircuit: true, format: "module" };
     const json = name.endsWith(".json");
     const result = next(new URL(name.slice(2) + (json ? "" : ".ts"), root).href, ctx);
     return json ? { ...result, importAttributes: { type: "json" } } : result;
   },
   load(url, ctx, next) {
     if (url.startsWith("stub:")) return { source: stubs[url.slice(5)], shortCircuit: true, format: "module" };
+    if (url.endsWith(".txt")) return { source: `export default ${JSON.stringify(readFileSync(new URL(url), "utf8"))};`, shortCircuit: true, format: "module" };
     return next(url, ctx);
   },
 });
@@ -48,6 +51,12 @@ test("cards keep fields, declaration semantics and order within every source", (
     assert.ok(p.erdos === null || typeof p.erdos === "number");
   }
   for (const src of SOURCES) assert.deepEqual(sourceProblems(src), ps.filter(p => p.source === src));
+});
+test("the map shows the same difficulty level as each problem page", () => {
+  const { rows } = JSON.parse(readFileSync(new URL("public/map-data.json", root), "utf8"));
+  assert.equal(rows.length, ps.length);
+  const mapLevels = new Map(rows.map(([id, , , , level]) => [id, level]));
+  for (const p of ps) assert.equal(mapLevels.get(p.id), p.level, p.id);
 });
 test("paged searches match the reference sort, including eviction and changes to live and solved data", async () => {
   const solved = new Set(ps.filter((_,i) => i % 3 === 0).map(p => p.id));

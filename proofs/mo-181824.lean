@@ -1,24 +1,9 @@
 import OMAStatements.S_mo_181824
 import Mathlib
-
-/-!
-The first part is linearity of the inner product in its first argument. For the other two
-parts take the unit vector x in the direction of a - b, which gives a positive value of
-the inner product with a - b, and its opposite -x.
--/
-
 theorem OMA.solution : type_of% @OMA.S_mo_181824.main := by
-  intro a b hab
-  have hv : a - b ≠ 0 := sub_ne_zero.mpr hab
-  have key : ∀ x, (inner ℝ a x > inner ℝ b x ↔ 0 < inner ℝ (a - b) x) := by
-    intro x
-    rw [inner_sub_left, sub_pos]
-  have hp : 0 < ‖a - b‖ := norm_pos_iff.mpr hv
-  have hn : ‖(‖a - b‖⁻¹ : ℝ) • (a - b)‖ = 1 := norm_smul_inv_norm hv
-  have hpos : 0 < inner ℝ (a - b) ((‖a - b‖⁻¹ : ℝ) • (a - b)) := by
-    rw [real_inner_smul_right, real_inner_self_eq_norm_sq]
-    exact mul_pos (inv_pos.mpr hp) (pow_pos hp 2)
-  refine ⟨key, ⟨_, hn, (key _).mpr hpos⟩, ⟨-((‖a - b‖⁻¹ : ℝ) • (a - b)), ?_, ?_⟩⟩
-  · rw [norm_neg, hn]
-  · rw [inner_neg_right, inner_neg_right, neg_lt_neg_iff]
-    exact (key _).mpr hpos
+  intro a b h
+  have v := sub_ne_zero.2 h
+  have k : ∀ x, (inner ℝ a x > inner ℝ b x ↔ 0 < inner ℝ (a-b) x) := fun x => by rw [inner_sub_left, sub_pos]
+  have n := norm_smul_inv_norm (𝕜 := ℝ) v
+  have p : 0 < inner ℝ (a-b) ((‖a-b‖⁻¹ : ℝ) • (a-b)) := by simp [real_inner_smul_right, v]
+  exact ⟨k, ⟨_, n, (k _).2 p⟩, -(‖a-b‖⁻¹ • (a-b)), (norm_neg _).trans n, by have := (k _).2 p; simp only [inner_neg_right]; linarith⟩

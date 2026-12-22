@@ -1,130 +1,81 @@
 import OMAStatements.S_mo_128672
-import Mathlib
 
-namespace OMA.H2_mo_128672
+-- Credit: @menelikbaye-digitalmethod
 
-noncomputable def phi (x : ℕ → ℝ) (n : ℕ) (T : ℝ) : ℝ :=
-  ∑ i ∈ Finset.range n, x i * Real.exp (x i / T)
+open OMA.S_mo_128672
 
-lemma term_anti (a T1 T2 : ℝ) (h1 : 0 < T1) (h12 : T1 ≤ T2) :
-    a * Real.exp (a / T2) ≤ a * Real.exp (a / T1) := by
-  have h2 : 0 < T2 := lt_of_lt_of_le h1 h12
-  rcases le_or_gt 0 a with ha | ha
-  · apply mul_le_mul_of_nonneg_left _ ha
-    apply Real.exp_le_exp.mpr
-    exact div_le_div_of_nonneg_left ha h1 h12
-  · apply mul_le_mul_of_nonpos_left _ ha.le
-    apply Real.exp_le_exp.mpr
-    rw [div_le_div_iff₀ h1 h2]
-    nlinarith
+private theorem term_strict {z s t : ℝ} (hz : z ≠ 0) (hs : 0 < s) (hst : s < t) :
+    z * Real.exp (z / t) < z * Real.exp (z / s) := by
+  have hi : t⁻¹ < s⁻¹ := by simpa using one_div_lt_one_div_of_lt hs hst
+  simp only [div_eq_mul_inv]
+  rcases lt_or_gt_of_ne hz with hn | hp
+  · exact mul_lt_mul_of_neg_left (Real.exp_lt_exp.mpr (mul_lt_mul_of_neg_left hi hn)) hn
+  · exact mul_lt_mul_of_pos_left (Real.exp_lt_exp.mpr (mul_lt_mul_of_pos_left hi hp)) hp
 
-lemma term_strict (a T1 T2 : ℝ) (ha0 : a ≠ 0) (h1 : 0 < T1) (h12 : T1 < T2) :
-    a * Real.exp (a / T2) < a * Real.exp (a / T1) := by
-  have h2 : 0 < T2 := lt_trans h1 h12
-  rcases lt_or_gt_of_ne ha0 with ha | ha
-  · apply mul_lt_mul_of_neg_left _ ha
-    apply Real.exp_lt_exp.mpr
-    rw [div_lt_div_iff₀ h1 h2]
-    nlinarith
-  · apply mul_lt_mul_of_pos_left _ ha
-    apply Real.exp_lt_exp.mpr
-    exact div_lt_div_of_pos_left ha h1 h12
+private theorem bracket {m : ℕ} (s : Fin (m+2) → ℝ) {C : ℝ}
+    (hl : s (Fin.last (m+1)) ≤ C) (h0 : C ≤ s 0) :
+    ∃ j : Fin (m+1), s j.succ ≤ C ∧ C ≤ s j.castSucc := by
+  by_contra h
+  have step (j : Fin (m+1)) (hj : C ≤ s j.castSucc) : C < s j.succ :=
+    lt_of_not_ge (fun hj' => h ⟨j, hj', hj⟩)
+  have all (j : Fin (m+2)) : C ≤ s j :=
+    Fin.induction h0 (fun i ih => (step i ih).le) j
+  exact (not_lt_of_ge hl) (by simpa using step (Fin.last m) (all _))
 
-lemma phi_anti (x : ℕ → ℝ) (n : ℕ) (T1 T2 : ℝ) (h1 : 0 < T1) (h12 : T1 ≤ T2) :
-    phi x n T2 ≤ phi x n T1 :=
-  Finset.sum_le_sum fun i _ => term_anti (x i) T1 T2 h1 h12
-
-lemma phi_strict (x : ℕ → ℝ) (n : ℕ) (hx : ∃ i < n, x i ≠ 0) (T1 T2 : ℝ) (h1 : 0 < T1)
-    (h12 : T1 < T2) : phi x n T2 < phi x n T1 := by
-  obtain ⟨i, hi, hxi⟩ := hx
-  exact Finset.sum_lt_sum (fun j _ => term_anti (x j) T1 T2 h1 h12.le)
-    ⟨i, Finset.mem_range.mpr hi, term_strict (x i) T1 T2 hxi h1 h12⟩
-
-lemma phi_cont (x : ℕ → ℝ) (n : ℕ) (a b : ℝ) (ha : 0 < a) :
-    ContinuousOn (phi x n) (Set.Icc a b) := by
-  unfold phi
-  apply continuousOn_finsetSum
-  intro i _
-  apply ContinuousOn.mul continuousOn_const
-  apply ContinuousOn.rexp
-  apply ContinuousOn.div continuousOn_const continuousOn_id
-  intro T hT
-  exact (lt_of_lt_of_le ha hT.1).ne'
-
-end OMA.H2_mo_128672
-
-open OMA.S_mo_128672 OMA.H2_mo_128672 in
 theorem OMA.solution : type_of% @OMA.S_mo_128672.main := by
-  intro m grid hpos hmono
-  refine ⟨fun _ => 0, fun s y k => s k + y * Real.exp (y / grid k), ?_⟩
-  intro x n C state
-  have hstate : ∀ k, state k = phi x n (grid k) := by
-    intro k
-    simp only [state, phi]
+  intro m grid hpos hgrid
+  let init : Fin (m+2) → ℝ := fun _ => 0
+  let upd := fun (s : Fin (m+2) → ℝ) (z : ℝ) (k : Fin (m+2)) =>
+    s k + z * Real.exp (z / grid k)
+  refine ⟨init, upd, ?_⟩
+  intro x n C
+  dsimp only
+  let F (t : ℝ) := ∑ i ∈ Finset.range n, x i * Real.exp (x i / t)
+  have state (k : Fin (m+2)) : streamState init upd x n k = F (grid k) := by
+    dsimp [F]
     induction n with
-    | zero => simp [streamState]
-    | succ n ih => rw [streamState, ih, Finset.sum_range_succ]
-  have hgmono : ∀ a b : Fin (m + 2), a ≤ b → state b ≤ state a := by
-    intro a b hab
-    rw [hstate, hstate]
-    exact phi_anti x n _ _ (hpos a) (hmono.monotone hab)
-  refine ⟨fun k => hstate k, ?_, ?_, ?_⟩
-  · rintro ⟨hlast, h0⟩
-    -- discrete search
-    let g : ℕ → ℝ := fun k => state ⟨min k (m + 1), by omega⟩
-    have hQ : ∃ k, g k ≤ C := ⟨m + 1, by
-      simp only [g, min_self]; exact hlast⟩
-    classical
-    let k0 := Nat.find hQ
-    have hk0 : g k0 ≤ C := Nat.find_spec hQ
-    have hk0le : k0 ≤ m + 1 := Nat.find_min' hQ (by simp only [g, min_self]; exact hlast)
-    obtain ⟨j, hj1, hj2⟩ : ∃ j : Fin (m + 1), state j.succ ≤ C ∧ C ≤ state j.castSucc := by
-      rcases Nat.eq_zero_or_pos k0 with h | h
-      · refine ⟨0, ?_, h0⟩
-        have : g k0 = state 0 := by simp only [g, h]; rfl
-        calc state (0 : Fin (m + 1)).succ ≤ state 0 := hgmono _ _ (Fin.zero_le _)
-          _ = g k0 := this.symm
-          _ ≤ C := hk0
-      · obtain ⟨k', hk'⟩ : ∃ k', k0 = k' + 1 := ⟨k0 - 1, by omega⟩
-        have hk'm : k' ≤ m := by omega
-        refine ⟨⟨k', by omega⟩, ?_, ?_⟩
-        · have : g k0 = state (⟨k', by omega⟩ : Fin (m + 1)).succ := by
-            simp only [g, hk']
-            congr 1
-            ext
-            simp [Fin.succ, min_eq_left (show k' + 1 ≤ m + 1 by omega)]
-          rw [← this]; exact hk0
-        · have hmin := Nat.find_min hQ (show k' < k0 by omega)
-          push Not at hmin
-          have : g k' = state (⟨k', by omega⟩ : Fin (m + 1)).castSucc := by
-            simp only [g]
-            congr 1
-            ext
-            simp [min_eq_left (show k' ≤ m + 1 by omega)]
-          rw [← this]; exact hmin.le
-    have hle : grid j.castSucc ≤ grid j.succ := hmono.monotone (Fin.castSucc_le_succ j)
-    have hmem : C ∈ Set.Icc (phi x n (grid j.succ)) (phi x n (grid j.castSucc)) := by
-      rw [← hstate, ← hstate]; exact ⟨hj1, hj2⟩
-    obtain ⟨T, hT, hTC⟩ := intermediate_value_Icc' hle (phi_cont x n _ _ (hpos _)) hmem
-    refine ⟨j, hj1, hj2, T, hT, hTC, ?_, ?_⟩
-    · rw [abs_le]; constructor <;> linarith [hT.1, hT.2]
-    · intro hx T' hT' hT'C
-      have hTpos : 0 < T := lt_of_lt_of_le (hpos _) hT.1
-      rcases lt_trichotomy T' T with h | h | h
-      · have := phi_strict x n hx T' T hT' h
-        unfold phi at this hTC; linarith
-      · exact h
-      · have := phi_strict x n hx T T' hTpos h
-        unfold phi at this hTC; linarith
-  · intro hC T hT
-    have := phi_anti x n (grid 0) T (hpos 0) hT
-    rw [← hstate] at this
-    intro h
-    unfold phi at this
-    linarith
-  · intro hC T hT0 hTl
-    have := phi_anti x n T (grid (Fin.last (m + 1))) hT0 hTl
-    rw [← hstate] at this
-    intro h
-    unfold phi at this
-    linarith
+    | zero => simp [streamState, init]
+    | succ n ih =>
+      rw [Finset.sum_range_succ]
+      exact congrArg (· + x n * Real.exp (x n / grid k)) ih
+  have weakTerm (i : ℕ) {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) :
+      x i * Real.exp (x i / t) ≤ x i * Real.exp (x i / s) := by
+    rcases hst.eq_or_lt with rfl | lt
+    · rfl
+    by_cases hz : x i = 0
+    · simp [hz]
+    exact (term_strict hz hs lt).le
+  have decreasing {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) : F t ≤ F s :=
+    Finset.sum_le_sum (fun i _ => weakTerm i hs hst)
+  have strict (hn : ∃ i < n, x i ≠ 0) {s t : ℝ} (hs : 0 < s) (hst : s < t) :
+      F t < F s := by
+    obtain ⟨i, hin, hi⟩ := hn
+    exact Finset.sum_lt_sum (fun j _ => weakTerm j hs hst.le)
+      ⟨i, Finset.mem_range.mpr hin, term_strict hi hs hst⟩
+  refine ⟨state, ?_, ?_, ?_⟩
+  · rintro ⟨hl, h0⟩
+    obtain ⟨j, hj, hj'⟩ := bracket _ hl h0
+    refine ⟨j, hj, hj', ?_⟩
+    rw [state] at hj hj'
+    have order := (hgrid j.castSucc_lt_succ).le
+    have hc : ContinuousOn F (Set.Icc (grid j.castSucc) (grid j.succ)) := by
+      apply continuousOn_finsetSum
+      intro i _
+      exact continuousOn_const.mul (Real.continuous_exp.continuousOn.comp
+        (continuousOn_const.div continuousOn_id (fun t ht => ((hpos _).trans_le ht.1).ne'))
+        (fun _ _ => Set.mem_univ _))
+    obtain ⟨T, hT, heq⟩ := intermediate_value_Icc' order hc (show C ∈ Set.Icc _ _ from ⟨hj,hj'⟩)
+    refine ⟨T, hT, heq, abs_le.mpr ⟨by linarith [hT.1], by linarith [hT.2]⟩, ?_⟩
+    intro hn T' ht' hT'
+    change F T' = C at hT'
+    have ht := (hpos _).trans_le hT.1
+    rcases lt_trichotomy T' T with lt | eq | gt
+    · exact False.elim ((strict hn ht' lt).ne (heq.trans hT'.symm))
+    · exact eq
+    · exact False.elim ((strict hn ht gt).ne (hT'.trans heq.symm))
+  · intro h T ht
+    rw [state] at h
+    exact ((decreasing (hpos _) ht).trans_lt h).ne
+  · intro h T ht hlast
+    rw [state] at h
+    exact (h.trans_le (decreasing ht hlast)).ne'

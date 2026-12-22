@@ -6,6 +6,14 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Data.Set.Card
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.Chain
+open Finset renaming mem_erase → 𝒜,mem_filter → 𝒞,card_erase_of_mem → 𝒥,mem_insert → 𝒦,eq_of_subset_of_card_le → 𝒰,card_le_card → 𝒱,card_pos → 𝒲,exists_min_image → 𝒳,mem_image → 𝒴,card_insert_of_notMem → 𝒵,exists_mem_ne → 𝒶,mem_insert_self → 𝒷,mem_of_mem_filter → 𝒹,mem_insert_of_mem → 𝒻,univ → 𝒿,card_singleton → 𝓀,mem_singleton → 𝓁,notMem_empty → 𝓂,ssubset_iff_of_subset → 𝓃,mem_singleton_self → 𝓇,mem_univ → 𝓋,card_lt_card → 𝓍,mem_coe → 𝓏,mem_sdiff → 𝓓,card_insert_le → 𝓔,card_le_univ → 𝓙,card_image_of_injective → 𝓛,card_le_card_of_injOn → 𝓠,card_image_of_injOn → 𝓢,subset_insert → 𝓧,card_empty → 𝓪,pred_card_le_card_erase → 𝓷,notMem_erase → 𝓸,mem_union_right → 𝓹,mem_union_left → 𝓺,mem_union → 𝓻,mem_subtype → 𝓼,insert_erase → 𝓽,filter_subset → 𝓾,exists_subsuperset_card_eq → 𝓿,exists_mem_notMem_of_card_lt_card → 𝔀,exists_max_image → 𝔁,erase_subset → 𝔂,disjoint_left → 𝔃,card_univ → 𝔄,card_union_of_disjoint → 𝔅,card_union_le → 𝔇,card_image_le → 𝔈
+open Fintype renaming equivFinOfCardEq → 𝓣,card → 𝓲,card_fin → 𝓶
+open List renaming mem_reverse → 𝒢,mem_cons_of_mem → 𝒩,mem_singleton → 𝒪,mem_cons_self → 𝒬,mem_cons → 𝒯,getElem?_idxOf → 𝒸,mem_toFinset → 𝒽,nodup_cons → 𝒾,mem_append → 𝓅,getLast?_concat → 𝓆,getElem?_drop → 𝓈,getLast?_cons_cons → 𝓉,nodup_append → 𝓊,mem_append_left → 𝓌,getElem?_take → 𝓐,head?_append → 𝓒,mem_iff_getElem? → 𝓗,getLast?_append_of_ne_nil → 𝓜,mem_singleton_self → 𝓥,getLast?_singleton → 𝓦,mem_append_right → 𝓨,mem_of_getLast? → 𝓩,getLast?_take → 𝓫,take_sublist → 𝓬,drop_sublist → 𝓭,cons_ne_nil → 𝓮,head?_take → 𝓯,head?_drop → 𝓰,head?_cons → 𝓱,tail_cons → 𝓳,mem_map → 𝓴,toFinset_card_of_nodup → 𝔉,toFinset_card_le → 𝔊,nodup_singleton → 𝔍,nodup_reverse → 𝔎,mem_of_mem_head? → 𝔏,length_map → 𝔐,length_cons → 𝔑,isChain_singleton → 𝔒,isChain_reverse → 𝔓,isChain_map → 𝔔,isChain_append → 𝔖,idxOf_lt_length_of_mem → 𝔗,head?_reverse → 𝔘,head?_map → 𝔙,head?_eq_some_iff → 𝔚,head?_eq_none_iff → 𝔛,getLast?_reverse → 𝔜,getLast?_map → 𝔞,getLast?_eq_some_iff → 𝔟,getLast?_drop → 𝔡,getLast?_append → 𝔢,getElem_mem → 𝔣,getElem?_eq_some_iff → 𝔤,exists_mem_of_length_pos → 𝔥,eq_nil_or_concat → 𝔦,dropLast_concat → 𝔧,concat_eq_append → 𝔨,append_of_mem → 𝔩,append_nil → 𝔪,append_assoc → 𝔫
+open List.cons renaming inj → 𝓖
+open Nat renaming lt_or_gt_of_ne → 𝓑
+open Option renaming mem_def → 𝓎
+open Option.some renaming injEq → 𝓘,inj → 𝓚
+
 
 /-!
 # Step H2 of the reduction R1 of arXiv:2602.07331
@@ -49,7 +57,7 @@ def Conn (G : SimpleGraph V) (T : Finset V) (a b : V) : Prop :=
 
 theorem Conn.refl {T : Finset V} {a : V} (ha : a ∉ T) : Conn G T a a := by
   refine ⟨Walk.nil, fun v hv => ?_⟩
-  rw [Walk.support_nil, List.mem_singleton] at hv
+  rw [Walk.support_nil, 𝒪                 ] at hv
   rw [hv]
   exact ha
 
@@ -64,7 +72,7 @@ theorem Conn.right {T : Finset V} {a b : V} (h : Conn G T a b) : b ∉ T := by
 theorem Conn.symm {T : Finset V} {a b : V} (h : Conn G T a b) : Conn G T b a := by
   obtain ⟨p, hp⟩ := h
   refine ⟨p.reverse, fun v hv => hp v ?_⟩
-  rw [Walk.support_reverse, List.mem_reverse] at hv
+  rw [Walk.support_reverse, 𝒢               ] at hv
   exact hv
 
 theorem Conn.trans {T : Finset V} {a b c : V} (h₁ : Conn G T a b) (h₂ : Conn G T b c) :
@@ -80,7 +88,7 @@ theorem Conn.trans {T : Finset V} {a b c : V} (h₁ : Conn G T a b) (h₂ : Conn
 theorem Conn.adj {T : Finset V} {a b : V} (ha : a ∉ T) (hb : b ∉ T) (h : G.Adj a b) :
     Conn G T a b := by
   refine ⟨Walk.cons h Walk.nil, fun v hv => ?_⟩
-  rw [Walk.support_cons, Walk.support_nil, List.mem_cons, List.mem_singleton] at hv
+  rw [Walk.support_cons, Walk.support_nil, 𝒯            , 𝒪                 ] at hv
   rcases hv with hv | hv
   · rw [hv]; exact ha
   · rw [hv]; exact hb
@@ -97,9 +105,9 @@ theorem Conn.closed {T : Finset V} {F : V → Prop} {a b : V} (h : Conn G T a b)
   | cons hadj p ih =>
     refine ih (hF _ _ ha hadj (hp _ ?_)) (fun v hv => hp v ?_)
     · rw [Walk.support_cons]
-      exact List.mem_cons_of_mem _ p.start_mem_support
+      exact 𝒩                    _ p.start_mem_support
     · rw [Walk.support_cons]
-      exact List.mem_cons_of_mem _ hv
+      exact 𝒩                    _ hv
 
 theorem Conn.transfer {T T2 : Finset V} {x a : V} (havoid : ∀ v, Conn G T x v → v ∉ T2)
     (h : Conn G T x a) : Conn G T2 x a := by
@@ -145,26 +153,26 @@ theorem Cert.nbr {d : ℕ} (hsep : Sep G d) (hd : 2 ≤ d) {z : V} {X T : Finset
     ∃ v, Conn G T x v ∧ G.Adj v t := by
   classical
   obtain ⟨hXc, hTc, -, -, hXT, hsepX⟩ := hc
-  obtain ⟨x', hx', hne⟩ := Finset.exists_mem_ne (by omega : 1 < X.card) x
+  obtain ⟨x', hx', hne⟩ := 𝒶                    (by omega : 1 < X.card) x
   have h1 : d ≤ (T.filter (fun t => ∃ v, Conn G T x v ∧ G.Adj v t)).card := by
     refine hsep (fun v => Conn G T x v) _ x x' (Conn.refl (hXT x hx)) ?_ ?_ ?_ ?_
     · intro h
-      exact hXT x hx (Finset.mem_of_mem_filter _ h)
+      exact hXT x hx (𝒹                        _ h)
     · exact fun h => hsepX x hx x' hx' hne.symm h
     · intro h
-      exact hXT x' hx' (Finset.mem_of_mem_filter _ h)
+      exact hXT x' hx' (𝒹                        _ h)
     · intro v w hv hvw
       by_cases hw : w ∈ T
       · right
-        exact Finset.mem_filter.mpr ⟨hw, v, hv, hvw⟩
+        exact 𝒞.mpr                 ⟨hw, v, hv, hvw⟩
       · left
         exact hv.step hvw hw
   have h2 : T.filter (fun t => ∃ v, Conn G T x v ∧ G.Adj v t) = T :=
-    Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _) (by omega)
+    𝒰                              (𝓾                    _ _) (by omega)
   have h3 : t ∈ T.filter (fun t => ∃ v, Conn G T x v ∧ G.Adj v t) := by
     rw [h2]
     exact ht
-  exact (Finset.mem_filter.mp h3).2
+  exact (𝒞.mp                 h3).2
 
 /-- Pigeonhole: pairwise disjoint classes, one for each element of `A`, each meeting `B`,
 with `|B| ≤ |A|`, cover `B`. -/
@@ -188,13 +196,13 @@ theorem pigeon {A B : Finset V} (K : V → V → Prop) (hcard : B.card ≤ A.car
     exact hdisj a ha a' ha' hne2 _ h1 h2
   have hsub : A.image f ⊆ B := by
     intro b hb
-    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hb
+    obtain ⟨a, ha, rfl⟩ := 𝒴.mp                hb
     exact (hf a ha).1
-  have hcard2 : (A.image f).card = A.card := Finset.card_image_of_injOn hinj
-  have heq : A.image f = B := Finset.eq_of_subset_of_card_le hsub (by omega)
+  have hcard2 : (A.image f).card = A.card := 𝓢                          hinj
+  have heq : A.image f = B := 𝒰                              hsub (by omega)
   intro b hb
   rw [← heq] at hb
-  obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hb
+  obtain ⟨a, ha, rfl⟩ := 𝒴.mp                hb
   exact ⟨a, ha, (hf a ha).2⟩
 
 end Basic
@@ -210,7 +218,7 @@ variable {V : Type} {G : SimpleGraph V}
 open Classical in
 /-- The vertices joined to `a` by a walk avoiding `T`. -/
 noncomputable def comp [Fintype V] (G : SimpleGraph V) (T : Finset V) (a : V) : Finset V :=
-  Finset.univ.filter (fun v => Conn G T a v)
+  𝒿.filter           (fun v => Conn G T a v)
 
 theorem mem_comp [Fintype V] {T : Finset V} {a v : V} : v ∈ comp G T a ↔ Conn G T a v := by
   simp [comp]
@@ -221,8 +229,8 @@ theorem kdd_iso {d : ℕ} (X R : Finset V) (hX : X.card = d) (hR : R.card = d)
     (hNX : ∀ x ∈ X, ∀ w, G.Adj x w ↔ w ∈ R) (hNR : ∀ r ∈ R, ∀ w, G.Adj r w ↔ w ∈ X) :
     Nonempty (G ≃g completeBipartiteGraph (Fin d) (Fin d)) := by
   classical
-  have eX : {x // x ∈ X} ≃ Fin d := Fintype.equivFinOfCardEq (by simpa using hX)
-  have eR : {x // x ∈ R} ≃ Fin d := Fintype.equivFinOfCardEq (by simpa using hR)
+  have eX : {x // x ∈ X} ≃ Fin d := 𝓣                        (by simpa using hX)
+  have eR : {x // x ∈ R} ≃ Fin d := 𝓣                        (by simpa using hR)
   have hR' : ∀ v, v ∉ X → v ∈ R := fun v hv => (hcover v).resolve_left hv
   let f : V → Fin d ⊕ Fin d := fun v =>
     if h : v ∈ X then Sum.inl (eX ⟨v, h⟩) else Sum.inr (eR ⟨v, hR' v h⟩)
@@ -285,7 +293,7 @@ theorem singleton_case {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
   have hx₁T : x₁ ∉ T := hXT x₁ hx₁
   have hnotK : ∀ x ∈ X, x ≠ x₁ → ¬ Conn G T x x₁ := fun x hx hne => hXsep x hx x₁ hx₁ hne
   have hPe : (P.erase x₁).card = d - 1 := by
-    rw [Finset.card_erase_of_mem hx₁P, hPc]
+    rw [𝒥                        hx₁P, hPc]
   -- Step 1
   have step1 : ∀ x ∈ X, x ≠ x₁ → ∀ r ∈ T, ∀ v, Conn G T x v → Conn G P r v →
       ∀ p ∈ P, p ≠ x₁ → Conn G T x p := by
@@ -293,16 +301,16 @@ theorem singleton_case {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
     have h1 : d ≤ (insert r (P.filter (fun p => Conn G T x p))).card := by
       refine hsep (fun v => Conn G T x v ∧ Conn G P r v) _ v₀ x₁ ⟨hv₀T, hv₀P⟩ ?_ ?_ ?_ ?_
       · intro h
-        rcases Finset.mem_insert.mp h with h | h
+        rcases 𝒦.mp                 h with h | h
         · rw [h] at hv₀T
           exact hv₀T.right hr
-        · exact hv₀P.right (Finset.mem_of_mem_filter _ h)
+        · exact hv₀P.right (𝒹                        _ h)
       · exact fun h => hnotK x hx hne h.1
       · intro h
-        rcases Finset.mem_insert.mp h with h | h
+        rcases 𝒦.mp                 h with h | h
         · rw [h] at hx₁T
           exact hx₁T hr
-        · exact hnotK x hx hne (Finset.mem_filter.mp h).2
+        · exact hnotK x hx hne (𝒞.mp                 h).2
       · intro v w hv hvw
         by_cases hwT : w ∈ T
         · right
@@ -311,45 +319,45 @@ theorem singleton_case {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
             by_contra hwr
             exact hTsep r hr w hwT (Ne.symm hwr) h2
           rw [h3]
-          exact Finset.mem_insert_self _ _
+          exact 𝒷                      _ _
         · have h2 : Conn G T x w := hv.1.step hvw hwT
           by_cases hwP : w ∈ P
           · right
-            exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hwP, h2⟩)
+            exact 𝒻                        (𝒞.mpr                 ⟨hwP, h2⟩)
           · left
             exact ⟨h2, hv.2.step hvw hwP⟩
     have h2 : P.filter (fun p => Conn G T x p) ⊆ P.erase x₁ := by
       intro p hp
-      have hp' := Finset.mem_filter.mp hp
-      refine Finset.mem_erase.mpr ⟨?_, hp'.1⟩
+      have hp' := 𝒞.mp                 hp
+      refine 𝒜.mpr                ⟨?_, hp'.1⟩
       intro h
       rw [h] at hp'
       exact hnotK x hx hne hp'.2
-    have h3 := Finset.card_insert_le r (P.filter (fun p => Conn G T x p))
+    have h3 := 𝓔                     r (P.filter (fun p => Conn G T x p))
     have h4 : P.filter (fun p => Conn G T x p) = P.erase x₁ :=
-      Finset.eq_of_subset_of_card_le h2 (by omega)
+      𝒰                              h2 (by omega)
     intro p hp hpne
     have h5 : p ∈ P.filter (fun p => Conn G T x p) := by
       rw [h4]
-      exact Finset.mem_erase.mpr ⟨hpne, hp⟩
-    exact (Finset.mem_filter.mp h5).2
+      exact 𝒜.mpr                ⟨hpne, hp⟩
+    exact (𝒞.mp                 h5).2
   -- Step 2
   have step2 : ∀ x ∈ X, x ≠ x₁ → ∀ r ∈ T, ∀ v, Conn G T x v → ¬ Conn G P r v := by
     intro xs hxs hnes rs hrs vs hvsT hvsP
     have hs := step1 xs hxs hnes rs hrs vs hvsT hvsP
     have hcard : 0 < ((X.erase x₁).erase xs).card := by
       have h1 : (X.erase x₁).card = d - 1 := by
-        rw [Finset.card_erase_of_mem hx₁, hXc]
-      have h2 : xs ∈ X.erase x₁ := Finset.mem_erase.mpr ⟨hnes, hxs⟩
-      rw [Finset.card_erase_of_mem h2, h1]
+        rw [𝒥                        hx₁, hXc]
+      have h2 : xs ∈ X.erase x₁ := 𝒜.mpr                ⟨hnes, hxs⟩
+      rw [𝒥                        h2, h1]
       omega
-    obtain ⟨x, hx⟩ := Finset.card_pos.mp hcard
-    have hxxs : x ≠ xs := (Finset.mem_erase.mp hx).1
-    have hx2 := (Finset.mem_erase.mp hx).2
-    have hxx₁ : x ≠ x₁ := (Finset.mem_erase.mp hx2).1
-    have hxX : x ∈ X := (Finset.mem_erase.mp hx2).2
+    obtain ⟨x, hx⟩ := 𝒲.mp               hcard
+    have hxxs : x ≠ xs := (𝒜.mp                hx).1
+    have hx2 := (𝒜.mp                hx).2
+    have hxx₁ : x ≠ x₁ := (𝒜.mp                hx2).1
+    have hxX : x ∈ X := (𝒜.mp                hx2).2
     obtain ⟨v, hv, hvz⟩ := hc'.nbr hsep (by omega) hxX hzT
-    obtain ⟨p, hp, hpne⟩ := Finset.exists_mem_ne (by omega : 1 < P.card) x₁
+    obtain ⟨p, hp, hpne⟩ := 𝒶                    (by omega : 1 < P.card) x₁
     have hvP : v ∉ P := by
       intro hvP
       have hvne : v ≠ x₁ := by
@@ -367,10 +375,10 @@ theorem singleton_case {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
     have h1 : d ≤ (P.filter (fun p => Conn G T x p)).card := by
       refine hsep (fun v => Conn G T x v ∧ v ∉ P) _ v₀ x₁ ⟨hv₀, hv₀P⟩ ?_ ?_ ?_ ?_
       · intro h
-        exact hv₀P (Finset.mem_of_mem_filter _ h)
+        exact hv₀P (𝒹                        _ h)
       · exact fun h => h.2 hx₁P
       · intro h
-        exact hnotK x hx hne (Finset.mem_filter.mp h).2
+        exact hnotK x hx hne (𝒞.mp                 h).2
       · intro v w hv hvw
         by_cases hwT : w ∈ T
         · exfalso
@@ -378,21 +386,21 @@ theorem singleton_case {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
         · have h2 : Conn G T x w := hv.1.step hvw hwT
           by_cases hwP : w ∈ P
           · right
-            exact Finset.mem_filter.mpr ⟨hwP, h2⟩
+            exact 𝒞.mpr                 ⟨hwP, h2⟩
           · left
             exact ⟨h2, hwP⟩
     have h2 : P.filter (fun p => Conn G T x p) ⊆ P.erase x₁ := by
       intro p hp
-      have hp' := Finset.mem_filter.mp hp
-      refine Finset.mem_erase.mpr ⟨?_, hp'.1⟩
+      have hp' := 𝒞.mp                 hp
+      refine 𝒜.mpr                ⟨?_, hp'.1⟩
       intro h
       rw [h] at hp'
       exact hnotK x hx hne hp'.2
-    have h3 := Finset.card_le_card h2
+    have h3 := 𝒱                   h2
     omega
   -- Step 4
   have hXP : X = P := by
-    refine Finset.eq_of_subset_of_card_le ?_ (by omega)
+    refine 𝒰                              ?_ (by omega)
     intro x hx
     by_cases hxx : x = x₁
     · rw [hxx]
@@ -415,16 +423,16 @@ theorem singleton_case {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
     have h1 : d ≤ ({r} : Finset V).card := by
       refine hsep (fun v => Conn G P r v ∧ v ≠ r) _ v₀ x₁ ⟨hv₀, hv₀r⟩ ?_ ?_ ?_ ?_
       · intro h
-        exact hv₀r (Finset.mem_singleton.mp h)
+        exact hv₀r (𝓁.mp                    h)
       · exact fun h => h.1.right hx₁P
       · intro h
-        rw [Finset.mem_singleton.mp h] at hx₁T
+        rw [𝓁.mp                    h] at hx₁T
         exact hx₁T hr
       · intro v w hv hvw
         by_cases hwr : w = r
         · right
           rw [hwr]
-          exact Finset.mem_singleton_self _
+          exact 𝓇                         _
         · left
           refine ⟨?_, hwr⟩
           by_cases hwP : w ∈ P
@@ -433,7 +441,7 @@ theorem singleton_case {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
             have hvT : v ∈ T := (hNX w hwP v).mp hvw.symm
             exact hTsep r hr v hvT (Ne.symm hv.2) hv.1
           · exact hv.1.step hvw hwP
-    rw [Finset.card_singleton] at h1
+    rw [𝓀                    ] at h1
     omega
   have hNR : ∀ r ∈ T, ∀ w, G.Adj r w ↔ w ∈ X := by
     intro r hr w
@@ -454,9 +462,9 @@ theorem singleton_case {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
     have hv₀T : v₀ ∉ T := fun h => hv₀ (Or.inr h)
     have h1 : d ≤ (∅ : Finset V).card := by
       refine hsep (fun v => v ∉ X ∧ v ∉ T) _ v₀ x₁ ⟨hv₀X, hv₀T⟩ ?_ ?_ ?_ ?_
-      · exact Finset.notMem_empty _
+      · exact 𝓂                   _
       · exact fun h => h.1 hx₁
-      · exact Finset.notMem_empty _
+      · exact 𝓂                   _
       · intro v w hv hvw
         left
         constructor
@@ -464,7 +472,7 @@ theorem singleton_case {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
           exact hv.2 ((hNX w hw v).mp hvw.symm)
         · intro hw
           exact hv.1 ((hNR w hw v).mp hvw.symm)
-    rw [Finset.card_empty] at h1
+    rw [𝓪                ] at h1
     omega
   exact kdd_iso X T hXc hTc hcover hXT hNX hNR
 
@@ -489,7 +497,7 @@ theorem grow [Fintype V] {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
   classical
   have hc' := hc
   obtain ⟨hXc, hTc, hzT, hzX, hXT, hXsep⟩ := hc
-  obtain ⟨x₂, hx₂, hne21⟩ := Finset.exists_mem_ne (by omega : 1 < X.card) x₁
+  obtain ⟨x₂, hx₂, hne21⟩ := 𝒶                    (by omega : 1 < X.card) x₁
   obtain ⟨v₀, hv₀, hv₀ne⟩ := hall z X T hc' x₂ hx₂
   obtain ⟨Y, hYc, hzY, hYadj⟩ := hdeg x₂ z (hzX x₂ hx₂).symm
   obtain ⟨T2, hc2⟩ := hWM x₂ Y hYc hYadj
@@ -531,12 +539,12 @@ theorem grow [Fintype V] {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
     -- (ii) every other class of the first certificate meets `T2`
     have hii : ∀ x ∈ X.erase x₂, ∃ t ∈ T2.erase x₂, Conn G T x t := by
       intro x hxe
-      have hxne : x ≠ x₂ := (Finset.mem_erase.mp hxe).1
-      have hx : x ∈ X := (Finset.mem_erase.mp hxe).2
+      have hxne : x ≠ x₂ := (𝒜.mp                hxe).1
+      have hx : x ∈ X := (𝒜.mp                hxe).2
       by_contra hno
       have havoid : ∀ v, Conn G T x v → v ∉ T2 := by
         intro v hv hv2
-        refine hno ⟨v, Finset.mem_erase.mpr ⟨?_, hv2⟩, hv⟩
+        refine hno ⟨v, 𝒜.mpr                ⟨?_, hv2⟩, hv⟩
         intro h
         rw [h] at hv
         exact hXsep x hx x₂ hx₂ hxne hv
@@ -549,18 +557,18 @@ theorem grow [Fintype V] {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
       exact hYsep y₁ hy₁ z hzY hy₁z (hs₁.trans (h1.trans (h2.trans h3)))
     -- (iii) pigeonhole
     have hcards : (T2.erase x₂).card ≤ (X.erase x₂).card := by
-      rw [Finset.card_erase_of_mem hx₂T2, Finset.card_erase_of_mem hx₂, hT2c, hXc]
+      rw [𝒥                        hx₂T2, 𝒥                        hx₂, hT2c, hXc]
     have hiii : ∀ t ∈ T2.erase x₂, ∃ x ∈ X.erase x₂, Conn G T x t := by
       refine pigeon (fun x t => Conn G T x t) hcards ?_ hii
       intro a ha a' ha' hne b h1 h2
-      exact hdisjK a (Finset.mem_erase.mp ha).2 a' (Finset.mem_erase.mp ha').2 hne b h1 h2
+      exact hdisjK a (𝒜.mp                ha).2 a' (𝒜.mp                ha').2 hne b h1 h2
     have hT2K : ∀ t ∈ T2, t ≠ x₂ → ¬ Conn G T x₂ t := by
       intro t ht htne h
-      obtain ⟨x, hxe, hxt⟩ := hiii t (Finset.mem_erase.mpr ⟨htne, ht⟩)
-      exact hdisjK x (Finset.mem_erase.mp hxe).2 x₂ hx₂ (Finset.mem_erase.mp hxe).1 t hxt h
+      obtain ⟨x, hxe, hxt⟩ := hiii t (𝒜.mpr                ⟨htne, ht⟩)
+      exact hdisjK x (𝒜.mp                hxe).2 x₂ hx₂ (𝒜.mp                hxe).1 t hxt h
     have hT2adj : ∀ t ∈ T2, t ≠ x₂ → ∀ v, Conn G T x₂ v → ¬ G.Adj v t := by
       intro t ht htne v hv hvt
-      obtain ⟨x, hxe, hxt⟩ := hiii t (Finset.mem_erase.mpr ⟨htne, ht⟩)
+      obtain ⟨x, hxe, hxt⟩ := hiii t (𝒜.mpr                ⟨htne, ht⟩)
       exact hT2K t ht htne (hv.step hvt hxt.right)
     -- (iv)
     have hiv : ∀ y ∈ Y, y ≠ z → ∃ s ∈ T, s ≠ z ∧ Conn G T2 y s := by
@@ -570,35 +578,35 @@ theorem grow [Fintype V] {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
       have h1 : d ≤ ({x₂} : Finset V).card := by
         refine hsep (fun v => Conn G T2 y v) _ y z (Conn.refl (hYT2 y hy)) ?_ ?_ ?_ ?_
         · intro h
-          rw [Finset.mem_singleton.mp h] at hy
+          rw [𝓁.mp                    h] at hy
           exact hYT2 x₂ hy hx₂T2
         · exact hYsep y hy z hzY hyz
         · intro h
-          rw [Finset.mem_singleton.mp h] at hzT
+          rw [𝓁.mp                    h] at hzT
           exact hx₂T hzT
         · intro v w hv hvw
           by_cases hw : w ∈ T2
           · by_cases hwx : w = x₂
             · right
               rw [hwx]
-              exact Finset.mem_singleton_self _
+              exact 𝓇                         _
             · exfalso
               exact hT2adj w hw hwx v (hsub v hv) hvw
           · left
             exact hv.step hvw hw
-      rw [Finset.card_singleton] at h1
+      rw [𝓀                    ] at h1
       omega
     -- a second class
     have hcardY : 0 < ((Y.erase z).erase y₁).card := by
       have h1 : (Y.erase z).card = d - 1 := by
-        rw [Finset.card_erase_of_mem hzY, hYc]
-      have h2 : y₁ ∈ Y.erase z := Finset.mem_erase.mpr ⟨hy₁z, hy₁⟩
-      rw [Finset.card_erase_of_mem h2, h1]
+        rw [𝒥                        hzY, hYc]
+      have h2 : y₁ ∈ Y.erase z := 𝒜.mpr                ⟨hy₁z, hy₁⟩
+      rw [𝒥                        h2, h1]
       omega
-    obtain ⟨y₂, hy₂e⟩ := Finset.card_pos.mp hcardY
-    have hy₂y₁ : y₂ ≠ y₁ := (Finset.mem_erase.mp hy₂e).1
-    have hy₂z : y₂ ≠ z := (Finset.mem_erase.mp (Finset.mem_erase.mp hy₂e).2).1
-    have hy₂ : y₂ ∈ Y := (Finset.mem_erase.mp (Finset.mem_erase.mp hy₂e).2).2
+    obtain ⟨y₂, hy₂e⟩ := 𝒲.mp               hcardY
+    have hy₂y₁ : y₂ ≠ y₁ := (𝒜.mp                hy₂e).1
+    have hy₂z : y₂ ≠ z := (𝒜.mp                (𝒜.mp                hy₂e).2).1
+    have hy₂ : y₂ ∈ Y := (𝒜.mp                (𝒜.mp                hy₂e).2).2
     obtain ⟨s₂, hs₂T, hs₂z, hs₂⟩ := hiv y₂ hy₂ hy₂z
     have hs₁s₂ : s₁ ≠ s₂ := by
       intro h
@@ -611,26 +619,26 @@ theorem grow [Fintype V] {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
       refine hsep (fun v => Conn G T2 v₀ v ∧ Conn G T x₂ v) _ v₀ x₁
         ⟨Conn.refl hv₀T2, hv₀⟩ ?_ ?_ ?_ ?_
       · intro h
-        rcases Finset.mem_insert.mp h with h | h
+        rcases 𝒦.mp                 h with h | h
         · exact hv₀ne h
-        · exact hv₀.right (Finset.mem_of_mem_filter _ h)
+        · exact hv₀.right (𝒹                        _ h)
       · exact fun h => hXsep x₂ hx₂ x₁ hx₁ hne21 h.2
       · intro h
-        rcases Finset.mem_insert.mp h with h | h
+        rcases 𝒦.mp                 h with h | h
         · exact hne21 h.symm
-        · exact hXT x₁ hx₁ (Finset.mem_of_mem_filter _ h)
+        · exact hXT x₁ hx₁ (𝒹                        _ h)
       · intro v w hv hvw
         by_cases hw2 : w ∈ T2
         · by_cases hwx : w = x₂
           · right
             rw [hwx]
-            exact Finset.mem_insert_self _ _
+            exact 𝒷                      _ _
           · exfalso
             exact hT2adj w hw2 hwx v hv.2 hvw
         · have h1' : Conn G T2 v₀ w := hv.1.step hvw hw2
           by_cases hwT : w ∈ T
           · right
-            exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hwT, h1'⟩)
+            exact 𝒻                        (𝒞.mpr                 ⟨hwT, h1'⟩)
           · left
             exact ⟨h1', hv.2.step hvw hwT⟩
     -- two elements of `T` outside the class of `v₀`
@@ -650,8 +658,8 @@ theorem grow [Fintype V] {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
     obtain ⟨a, haT, b, hbT, hab, hqa, hqb⟩ := htwo
     have hsubf : T.filter (fun t => Conn G T2 v₀ t) ⊆ (T.erase a).erase b := by
       intro t ht
-      have ht' := Finset.mem_filter.mp ht
-      refine Finset.mem_erase.mpr ⟨?_, Finset.mem_erase.mpr ⟨?_, ht'.1⟩⟩
+      have ht' := 𝒞.mp                 ht
+      refine 𝒜.mpr                ⟨?_, 𝒜.mpr                ⟨?_, ht'.1⟩⟩
       · intro h
         rw [h] at ht'
         exact hqb ht'.2
@@ -659,16 +667,16 @@ theorem grow [Fintype V] {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
         rw [h] at ht'
         exact hqa ht'.2
     have hcard2 : ((T.erase a).erase b).card = d - 2 := by
-      have hb' : b ∈ T.erase a := Finset.mem_erase.mpr ⟨Ne.symm hab, hbT⟩
-      rw [Finset.card_erase_of_mem hb', Finset.card_erase_of_mem haT, hTc]
+      have hb' : b ∈ T.erase a := 𝒜.mpr                ⟨Ne.symm hab, hbT⟩
+      rw [𝒥                        hb', 𝒥                        haT, hTc]
       omega
-    have h2 := Finset.card_le_card hsubf
-    have h3 := Finset.card_insert_le x₂ (T.filter (fun t => Conn G T2 v₀ t))
+    have h2 := 𝒱                   hsubf
+    have h3 := 𝓔                     x₂ (T.filter (fun t => Conn G T2 v₀ t))
     omega
   -- Claim B
   have claimB : ∀ x ∈ X, x ≠ x₂ → ∀ v, Conn G T x v → Conn G T2 z v := by
     intro x hx hxne
-    obtain ⟨y₁, hy₁, hy₁z⟩ := Finset.exists_mem_ne (by omega : 1 < Y.card) z
+    obtain ⟨y₁, hy₁, hy₁z⟩ := 𝒶                    (by omega : 1 < Y.card) z
     have havoid : ∀ v, Conn G T x v → v ∉ T2 := by
       intro v hv hv2
       obtain ⟨u, hu, hu_adj⟩ := hc2'.nbr hsep (by omega) hy₁ hv2
@@ -679,11 +687,11 @@ theorem grow [Fintype V] {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
     exact (Conn.adj hzT2 (havoid _ hvz) hvz_adj.symm).trans
       ((Conn.transfer havoid hvz).symm.trans (Conn.transfer havoid hv))
   refine ⟨x₂, Y, T2, z, hc2', hzY, ?_⟩
-  apply Finset.card_lt_card
+  apply 𝓍                  
   have hsub : comp G T x₁ ⊆ comp G T2 z := by
     intro v hv
     exact mem_comp.mpr (claimB x₁ hx₁ hne21.symm v (mem_comp.mp hv))
-  rw [Finset.ssubset_iff_of_subset hsub]
+  rw [𝓃                            hsub]
   exact ⟨z, mem_comp.mpr (Conn.refl hzT2), fun h => (mem_comp.mp h).right hzT⟩
 
 /-- The end of the argument: Watkins-Mesner certificates for all vertices force `K_{d,d}`. -/
@@ -703,18 +711,18 @@ theorem endgame [Fintype V] {d : ℕ} (hsep : Sep G d) (hd : 4 ≤ d)
       by_contra hne
       exact h ⟨v, hv, hne⟩
     have key : ∀ k, ∀ z X T x₁, Cert G d z X T → x₁ ∈ X →
-        Fintype.card V - (comp G T x₁).card ≤ k → False := by
+        𝓲            V - (comp G T x₁).card ≤ k → False := by
       intro k
       induction k with
       | zero =>
         intro z X T x₁ hc hx₁ hk
         obtain ⟨z', X', T', x', -, -, hlt⟩ := grow hsep hd hdeg hWM hall hc hx₁
-        have h1 := Finset.card_le_univ (comp G T' x')
+        have h1 := 𝓙                   (comp G T' x')
         omega
       | succ k ih =>
         intro z X T x₁ hc hx₁ hk
         obtain ⟨z', X', T', x', hc', hx', hlt⟩ := grow hsep hd hdeg hWM hall hc hx₁
-        have h1 := Finset.card_le_univ (comp G T' x')
+        have h1 := 𝓙                   (comp G T' x')
         exact ih z' X' T' x' hc' hx' (by omega)
     obtain ⟨x, z, hxz⟩ := hedge
     obtain ⟨Y, hYc, hzY, hYadj⟩ := hdeg x z hxz
@@ -736,68 +744,68 @@ def PL (H : SimpleGraph W) (a b : W) (l : List W) : Prop :=
   l.head? = some a ∧ l.getLast? = some b ∧ l.IsChain H.Adj ∧ l.Nodup
 
 theorem PL.mem_left {a b : W} {l : List W} (h : PL H a b l) : a ∈ l :=
-  List.mem_of_mem_head? (Option.mem_def.mpr h.1)
+  𝔏                     (𝓎.mpr              h.1)
 
 theorem PL.mem_right {a b : W} {l : List W} (h : PL H a b l) : b ∈ l :=
-  List.mem_of_getLast? h.2.1
+  𝓩                    h.2.1
 
 theorem PL.chain {a b : W} {l : List W} (h : PL H a b l) : l.IsChain H.Adj := h.2.2.1
 
 theorem PL.nodup {a b : W} {l : List W} (h : PL H a b l) : l.Nodup := h.2.2.2
 
 theorem PL.eq_cons {a b : W} {l : List W} (h : PL H a b l) : ∃ t, l = a :: t :=
-  List.head?_eq_some_iff.mp h.1
+  𝔚.mp                      h.1
 
 theorem PL.eq_concat {a b : W} {l : List W} (h : PL H a b l) : ∃ s, l = s ++ [b] :=
-  List.getLast?_eq_some_iff.mp h.2.1
+  𝔟.mp                         h.2.1
 
 theorem PL.single (a : W) : PL H a a [a] :=
-  ⟨rfl, rfl, List.isChain_singleton a, List.nodup_singleton a⟩
+  ⟨rfl, rfl, 𝔒                      a, 𝔍                    a⟩
 
 theorem PL.eq_of_single {a b c : W} (h : PL H a b [c]) : a = c ∧ b = c := by
   obtain ⟨h1, h2, -, -⟩ := h
-  simp only [List.head?_cons, Option.some.injEq, List.getLast?_singleton] at h1 h2
+  simp only [𝓱              , 𝓘                , 𝓦                      ] at h1 h2
   exact ⟨h1.symm, h2.symm⟩
 
 theorem PL.cons {a b c : W} {l : List W} (h : PL H b c l) (hab : H.Adj a b) (ha : a ∉ l) :
     PL H a c (a :: l) := by
   obtain ⟨t, rfl⟩ := h.eq_cons
-  refine ⟨rfl, ?_, ?_, List.nodup_cons.mpr ⟨ha, h.nodup⟩⟩
-  · rw [List.getLast?_cons_cons]
+  refine ⟨rfl, ?_, ?_, 𝒾.mpr               ⟨ha, h.nodup⟩⟩
+  · rw [𝓉                      ]
     exact h.2.1
   · refine h.chain.cons ?_
     intro y hy
-    simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+    simp only [𝓱              , 𝓎             , 𝓘                ] at hy
     rw [← hy]
     exact hab
 
 theorem PL.tail {a b y : W} {t : List W} (h : PL H a b (a :: y :: t)) :
     PL H y b (y :: t) ∧ H.Adj a y := by
   obtain ⟨-, h2, h3, h4⟩ := h
-  rw [List.getLast?_cons_cons] at h2
-  refine ⟨⟨rfl, h2, h3.tail, (List.nodup_cons.mp h4).2⟩, ?_⟩
+  rw [𝓉                      ] at h2
+  refine ⟨⟨rfl, h2, h3.tail, (𝒾.mp               h4).2⟩, ?_⟩
   exact h3.rel_head? (by simp)
 
 theorem PL.reverse {a b : W} {l : List W} (h : PL H a b l) : PL H b a l.reverse := by
   obtain ⟨h1, h2, h3, h4⟩ := h
-  refine ⟨?_, ?_, ?_, List.nodup_reverse.mpr h4⟩
-  · rw [List.head?_reverse]
+  refine ⟨?_, ?_, ?_, 𝔎.mpr                  h4⟩
+  · rw [𝔘                 ]
     exact h2
-  · rw [List.getLast?_reverse]
+  · rw [𝔜                    ]
     exact h1
-  · rw [List.isChain_reverse]
+  · rw [𝔓                   ]
     exact h3.imp (fun _ _ hab => hab.symm)
 
 theorem PL.append {a b c : W} {l₁ l₂ : List W} (h₁ : PL H a b l₁) (h₂ : PL H b c l₂)
     (hd : ∀ v ∈ l₁, v ∈ l₂ → v = b) : PL H a c (l₁ ++ l₂.tail) := by
   obtain ⟨t, rfl⟩ := h₂.eq_cons
   obtain ⟨s, rfl⟩ := h₁.eq_concat
-  have hbt : b ∉ t := (List.nodup_cons.mp h₂.nodup).1
-  rw [List.tail_cons]
+  have hbt : b ∉ t := (𝒾.mp               h₂.nodup).1
+  rw [𝓳             ]
   refine ⟨?_, ?_, ?_, ?_⟩
   · have := h₁.1
-    rw [List.append_assoc]
-    rw [List.head?_append] at this ⊢
+    rw [𝔫                ]
+    rw [𝓒                ] at this ⊢
     cases hs : s.head? with
     | none =>
       rw [hs] at this
@@ -807,33 +815,33 @@ theorem PL.append {a b c : W} {l₁ l₂ : List W} (h₁ : PL H a b l₁) (h₂ 
       simpa using this
   · cases t with
     | nil =>
-      rw [List.append_nil]
+      rw [𝔪              ]
       have h2 := h₂.2.1
-      rw [List.getLast?_singleton] at h2
-      rw [List.getLast?_concat]
+      rw [𝓦                      ] at h2
+      rw [𝓆                   ]
       exact h2
     | cons y t' =>
       have h2 := h₂.2.1
-      rw [List.getLast?_cons_cons] at h2
-      rw [List.getLast?_append_of_ne_nil _ (List.cons_ne_nil y t')]
+      rw [𝓉                      ] at h2
+      rw [𝓜                              _ (𝓮                y t')]
       exact h2
   · refine h₁.chain.append h₂.chain.tail ?_
     intro x hx y hy
-    rw [List.getLast?_concat] at hx
-    simp only [Option.mem_def, Option.some.injEq] at hx
+    rw [𝓆                   ] at hx
+    simp only [𝓎             , 𝓘                ] at hx
     rw [← hx]
     exact h₂.chain.rel_head? hy
-  · refine List.nodup_append.mpr ⟨h₁.nodup, (List.nodup_cons.mp h₂.nodup).2, ?_⟩
+  · refine 𝓊.mpr                 ⟨h₁.nodup, (𝒾.mp               h₂.nodup).2, ?_⟩
     intro v hv w hw hvw
     rw [← hvw] at hw
-    have := hd v hv (List.mem_cons_of_mem _ hw)
+    have := hd v hv (𝒩                    _ hw)
     rw [this] at hw
     exact hbt hw
 
 theorem PL.mem_append {a b c : W} {l₁ l₂ : List W} (h₁ : PL H a b l₁) (h₂ : PL H b c l₂)
     {v : W} : v ∈ l₁ ++ l₂.tail ↔ v ∈ l₁ ∨ v ∈ l₂ := by
   obtain ⟨t, rfl⟩ := h₂.eq_cons
-  rw [List.tail_cons, List.mem_append, List.mem_cons]
+  rw [𝓳             , 𝓅              , 𝒯            ]
   constructor
   · rintro (h | h)
     · exact Or.inl h
@@ -847,13 +855,13 @@ theorem PL.mem_append {a b c : W} {l₁ l₂ : List W} (h₁ : PL H a b l₁) (h
 theorem PL.split {a b v : W} {l : List W} (h : PL H a b l) (hv : v ∈ l) :
     ∃ l₁ l₂, l = l₁ ++ l₂.tail ∧ PL H a v l₁ ∧ PL H v b l₂ ∧ (∀ w ∈ l₁, w ∈ l₂ → w = v) ∧
       (∀ w ∈ l₁, w ∈ l) ∧ (∀ w ∈ l₂, w ∈ l) := by
-  obtain ⟨s, t, rfl⟩ := List.append_of_mem hv
+  obtain ⟨s, t, rfl⟩ := 𝔩                  hv
   obtain ⟨h1, h2, h3, h4⟩ := h
   have e1 : s ++ v :: t = (s ++ [v]) ++ t := by simp
-  have h4' := List.nodup_append.mp h4
-  refine ⟨s ++ [v], v :: t, by simp, ⟨?_, List.getLast?_concat, ?_, ?_⟩,
+  have h4' := 𝓊.mp                 h4
+  refine ⟨s ++ [v], v :: t, by simp, ⟨?_, 𝓆                   , ?_, ?_⟩,
     ⟨rfl, ?_, h3.right_of_append, h4'.2.1⟩, ?_, ?_, ?_⟩
-  · rw [List.head?_append] at h1 ⊢
+  · rw [𝓒                ] at h1 ⊢
     cases hs : s.head? with
     | none =>
       rw [hs] at h1
@@ -864,48 +872,48 @@ theorem PL.split {a b v : W} {l : List W} (h : PL H a b l) (hv : v ∈ l) :
   · rw [e1] at h3
     exact h3.left_of_append
   · rw [e1] at h4
-    exact (List.nodup_append.mp h4).1
-  · rw [List.getLast?_append_of_ne_nil _ (List.cons_ne_nil v t)] at h2
+    exact (𝓊.mp                 h4).1
+  · rw [𝓜                              _ (𝓮                v t)] at h2
     exact h2
   · intro w hw1 hw2
-    rcases List.mem_append.mp hw1 with hw1 | hw1
+    rcases 𝓅.mp               hw1 with hw1 | hw1
     · exact absurd rfl (h4'.2.2 w hw1 w hw2)
-    · exact List.mem_singleton.mp hw1
+    · exact 𝒪.mp                  hw1
   · intro w hw
-    rcases List.mem_append.mp hw with hw | hw
-    · exact List.mem_append_left _ hw
-    · rw [List.mem_singleton.mp hw]
-      exact List.mem_append_right _ (List.mem_cons_self)
+    rcases 𝓅.mp               hw with hw | hw
+    · exact 𝓌                    _ hw
+    · rw [𝒪.mp                  hw]
+      exact 𝓨                     _ (𝒬                 )
   · intro w hw
-    exact List.mem_append_right _ hw
+    exact 𝓨                     _ hw
 
 theorem PL.dropLast {a b : W} {l : List W} (h : PL H a b l) (hlen : 2 ≤ l.length) :
     ∃ q, PL H a q l.dropLast ∧ H.Adj q b ∧ l = l.dropLast ++ [b] ∧ b ∉ l.dropLast := by
   obtain ⟨s, rfl⟩ := h.eq_concat
   obtain ⟨h1, -, h3, h4⟩ := h
-  rw [List.dropLast_concat]
+  rw [𝔧                   ]
   have hs : s ≠ [] := by
     intro hs
     rw [hs] at hlen
     simp at hlen
   obtain ⟨s', q, rfl⟩ : ∃ s' q, s = s' ++ [q] := by
-    rcases List.eq_nil_or_concat s with h | ⟨s', q, h⟩
+    rcases 𝔦                     s with h | ⟨s', q, h⟩
     · exact absurd h hs
-    · exact ⟨s', q, by rw [h, List.concat_eq_append]⟩
-  have h4' := List.nodup_append.mp h4
-  refine ⟨q, ⟨?_, List.getLast?_concat, h3.left_of_append, h4'.1⟩, ?_, rfl, ?_⟩
-  · rw [List.head?_append] at h1
+    · exact ⟨s', q, by rw [h, 𝔨                    ]⟩
+  have h4' := 𝓊.mp                 h4
+  refine ⟨q, ⟨?_, 𝓆                   , h3.left_of_append, h4'.1⟩, ?_, rfl, ?_⟩
+  · rw [𝓒                ] at h1
     cases hs2 : (s' ++ [q]).head? with
     | none =>
-      rw [List.head?_eq_none_iff] at hs2
+      rw [𝔛                     ] at hs2
       exact absurd hs2 hs
     | some x =>
       rw [hs2] at h1
       simpa using h1
-  · have := (List.isChain_append.mp h3).2.2
-    exact this q List.getLast?_concat b (by simp)
+  · have := (𝔖.mp                   h3).2.2
+    exact this q 𝓆                    b (by simp)
   · intro hb
-    exact h4'.2.2 b hb b (List.mem_singleton_self b) rfl
+    exact h4'.2.2 b hb b (𝓥                       b) rfl
 
 theorem PL.conn {T : Finset W} : ∀ {l : List W} {a b : W}, PL H a b l → (∀ v ∈ l, v ∉ T) →
     Conn H T a b
@@ -914,14 +922,14 @@ theorem PL.conn {T : Finset W} : ∀ {l : List W} {a b : W}, PL H a b l → (∀
     simp at this
   | [x], a, b, h, hT => by
     obtain ⟨rfl, rfl⟩ := h.eq_of_single
-    exact Conn.refl (hT _ (List.mem_singleton_self _))
+    exact Conn.refl (hT _ (𝓥                       _))
   | x :: y :: t, a, b, h, hT => by
     obtain ⟨t', ht'⟩ := h.eq_cons
-    have hxa : x = a := (List.cons.inj ht').1
+    have hxa : x = a := (𝓖             ht').1
     subst hxa
     obtain ⟨h', hadj⟩ := h.tail
-    have ih := PL.conn h' (fun v hv => hT v (List.mem_cons_of_mem _ hv))
-    exact (Conn.adj (hT _ List.mem_cons_self) (hT _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    have ih := PL.conn h' (fun v hv => hT v (𝒩                    _ hv))
+    exact (Conn.adj (hT _ 𝒬                 ) (hT _ (𝒩                    _ 𝒬                 ))
       hadj).trans ih
 
 theorem PL.of_conn {T : Finset W} {a b : W} (h : Conn H T a b) :
@@ -930,17 +938,17 @@ theorem PL.of_conn {T : Finset W} {a b : W} (h : Conn H T a b) :
   induction p with
   | nil =>
     refine ⟨[_], PL.single _, fun v hv => ?_⟩
-    rw [List.mem_singleton.mp hv]
+    rw [𝒪.mp                  hv]
     exact hp _ (by simp)
   | @cons a m c hadj p ih =>
     obtain ⟨l, hl, hlT⟩ := ih (fun v hv => hp v (by
       rw [Walk.support_cons]
-      exact List.mem_cons_of_mem _ hv))
+      exact 𝒩                    _ hv))
     by_cases ha : a ∈ l
     · obtain ⟨l₁, l₂, -, -, h2, -, -, hsub⟩ := hl.split ha
       exact ⟨l₂, h2, fun v hv => hlT v (hsub v hv)⟩
     · refine ⟨a :: l, hl.cons hadj ha, fun v hv => ?_⟩
-      rcases List.mem_cons.mp hv with hv | hv
+      rcases 𝒯.mp             hv with hv | hv
       · rw [hv]
         exact hp a (by simp)
       · exact hlT v hv
@@ -993,7 +1001,7 @@ def Circ.rev (C : Circ H) : Circ H where
     · right
       omega
   mem_arc := fun a b ha hb v => by
-    rw [List.mem_reverse, C.mem_arc b a hb ha]
+    rw [𝒢               , C.mem_arc b a hb ha]
     constructor
     · rintro ⟨hv, h⟩
       refine ⟨hv, ?_⟩
@@ -1148,7 +1156,7 @@ theorem frame_facts {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} (h : Ctx 
     omega
   have hne : sp ≠ sm := by
     intro e
-    obtain ⟨s, hs, hssp⟩ := Finset.exists_mem_ne (by have := h.hS; have := h.hk; omega : 1 < S.card) sp
+    obtain ⟨s, hs, hssp⟩ := 𝒶                    (by have := h.hS; have := h.hk; omega : 1 < S.card) sp
     have h1 := hspmin s hs
     have h2 := hS2 s hs
     rw [← e] at h2
@@ -1208,18 +1216,18 @@ theorem three_le_length {l : List W} {a b c : W} (ha : a ∈ l) (hb : b ∈ l)
   classical
   have h1 : ({a, b, c} : Finset W) ⊆ l.toFinset := by
     intro v hv
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hv
-    rw [List.mem_toFinset]
+    simp only [𝒦                , 𝓁                   ] at hv
+    rw [𝒽                ]
     rcases hv with rfl | rfl | rfl
     · exact ha
     · exact hb
     · exact hc
   have h2 : ({a, b, c} : Finset W).card = 3 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+    rw [𝒵                           , 𝒵                           , 𝓀                    ]
     · simpa using hbc
     · simp [hab, hac]
-  have h3 := Finset.card_le_card h1
-  have h4 := List.toFinset_card_le l
+  have h3 := 𝒱                   h1
+  have h4 := 𝔊                     l
   omega
 
 /-- A leg avoids the class of `x₀`, and so does everything on it. -/
@@ -1336,18 +1344,18 @@ theorem ear {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W} {Y 
     intro v hv
     have hvI : v ∈ I := by
       rw [hIeq]
-      exact List.mem_append_left _ hv
+      exact 𝓌                    _ hv
     by_cases h1 : v = sm
     · exact Or.inl h1
     · exact Or.inr (hID v hvI h1 (fun e => hspnot (e ▸ hv)))
   have h12 : PL H sp c (C.arc sp a ++ la.reverse.tail) := hP1.append hP2 (by
     intro v hv1 hv2
-    rw [List.mem_reverse] at hv2
+    rw [𝒢               ] at hv2
     have h1 := (m1 v).mp hv1
     exact hlaY v hv2 ((F.hY v).mpr ⟨h1.1, by omega⟩))
   have mem12 : ∀ v, v ∈ C.arc sp a ++ la.reverse.tail ↔ v ∈ C.arc sp a ∨ v ∈ la := by
     intro v
-    rw [hP1.mem_append hP2, List.mem_reverse]
+    rw [hP1.mem_append hP2, 𝒢               ]
   have h123 : PL H sp b (C.arc sp a ++ la.reverse.tail ++ lb.tail) := h12.append hpb (by
     intro v hv1 hv2
     rcases (mem12 v).mp hv1 with h | h
@@ -1396,9 +1404,9 @@ theorem ear {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W} {Y 
     rw [h1234.mem_append hP5, mem1234]
   have hx₀in : x₀ ∈ I.dropLast := by
     rw [hIeq] at hx₀I
-    rcases List.mem_append.mp hx₀I with h | h
+    rcases 𝓅.mp               hx₀I with h | h
     · exact h
-    · exact absurd (List.mem_singleton.mp h) hx₀sp
+    · exact absurd (𝒪.mp                  h) hx₀sp
   have hcin : c ∈ lb := hpb.mem_left
   apply hNC
   refine ⟨_, ⟨sp, q', hfin, hq'sp, ?_⟩, ?_⟩
@@ -1459,24 +1467,24 @@ theorem gen1 {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W} {Y
   have m4 : ∀ v, v ∈ (C.arc s τ).reverse ↔
       C.mem v ∧ C.fd sp s ≤ C.fd sp v ∧ C.fd sp v ≤ C.fd sp τ := by
     intro v
-    rw [List.mem_reverse]
+    rw [𝒢               ]
     exact C.mem_arc_q hspm hsmem hτm hsτ v
   have m5 : ∀ v, v ∈ I.dropLast → v = s ∨ Conn H S x₀ v := by
     intro v hv
     have hvI : v ∈ I := by
       rw [hIeq]
-      exact List.mem_append_left _ hv
+      exact 𝓌                    _ hv
     by_cases h1 : v = s
     · exact Or.inl h1
     · exact Or.inr (hID v hvI h1 (fun e1 => hspnot (e1 ▸ hv)))
   have h12 : PL H sp c (C.arc sp e ++ le.reverse.tail) := hP1.append hP2 (by
     intro v hv1 hv2
-    rw [List.mem_reverse] at hv2
+    rw [𝒢               ] at hv2
     have h1 := (m1 v).mp hv1
     exact hleY v hv2 ((F.hY v).mpr ⟨h1.1, by omega⟩))
   have mem12 : ∀ v, v ∈ C.arc sp e ++ le.reverse.tail ↔ v ∈ C.arc sp e ∨ v ∈ le := by
     intro v
-    rw [hP1.mem_append hP2, List.mem_reverse]
+    rw [hP1.mem_append hP2, 𝒢               ]
   have h123 : PL H sp τ (C.arc sp e ++ le.reverse.tail ++ lτ.tail) := h12.append hpτ (by
     intro v hv1 hv2
     rcases (mem12 v).mp hv1 with h | h
@@ -1526,9 +1534,9 @@ theorem gen1 {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W} {Y
     rw [h1234.mem_append hP5, mem1234]
   have hx₀in : x₀ ∈ I.dropLast := by
     rw [hIeq] at hx₀I
-    rcases List.mem_append.mp hx₀I with h | h
+    rcases 𝓅.mp               hx₀I with h | h
     · exact h
-    · exact absurd (List.mem_singleton.mp h) hx₀sp
+    · exact absurd (𝒪.mp                  h) hx₀sp
   have hcin : c ∈ lτ := hpτ.mem_left
   apply hNC
   refine ⟨_, ⟨sp, q', hfin, hq'sp, ?_⟩, ?_⟩
@@ -1570,19 +1578,19 @@ theorem inj_count {E M : Finset W} (q : W → ℕ) (hq : ∀ e ∈ E, ∀ e' ∈
     by_cases he : e ∈ E
     · obtain ⟨x0, hx0, hx0q⟩ := hE e he
       have hne : (M.filter (fun x => q e ≤ q x)).Nonempty :=
-        ⟨x0, Finset.mem_filter.mpr ⟨hx0, hx0q⟩⟩
-      obtain ⟨x, hx, hxmin⟩ := Finset.exists_min_image _ q hne
-      exact ⟨x, fun _ => ⟨(Finset.mem_filter.mp hx).1, (Finset.mem_filter.mp hx).2,
-        fun y hy hy2 => hxmin y (Finset.mem_filter.mpr ⟨hy, hy2⟩)⟩⟩
+        ⟨x0, 𝒞.mpr                 ⟨hx0, hx0q⟩⟩
+      obtain ⟨x, hx, hxmin⟩ := 𝒳                       _ q hne
+      exact ⟨x, fun _ => ⟨(𝒞.mp                 hx).1, (𝒞.mp                 hx).2,
+        fun y hy hy2 => hxmin y (𝒞.mpr                 ⟨hy, hy2⟩)⟩⟩
     · exact ⟨e, fun h => absurd h he⟩
   choose f hf using hmin
-  refine Finset.card_le_card_of_injOn f (fun e he => (hf e (Finset.mem_coe.mp he)).1) ?_
+  refine 𝓠                            f (fun e he => (hf e (𝓏.mp              he)).1) ?_
   intro e he0 e' he0' hfe
-  have he : e ∈ E := Finset.mem_coe.mp he0
-  have he' : e' ∈ E := Finset.mem_coe.mp he0'
+  have he : e ∈ E := 𝓏.mp              he0
+  have he' : e' ∈ E := 𝓏.mp              he0'
   by_contra hne
   have hqne : q e ≠ q e' := fun h => hne (hq e he e' he' h)
-  rcases Nat.lt_or_gt_of_ne hqne with hlt | hgt
+  rcases 𝓑                  hqne with hlt | hgt
   · obtain ⟨y, hy, h1, h2⟩ := hsep e he e' he' hlt
     have h3 := (hf e he).2.2 y hy (by omega)
     have h4 := (hf e' he').2.1
@@ -1619,32 +1627,32 @@ theorem PL.first_hit (P : W → Prop) : ∀ {l : List W} {a b : W}, PL H a b l �
     exact absurd rfl hab
   | x :: y :: t, a, b, h, hPb, hab => by
     obtain ⟨t', ht'⟩ := h.eq_cons
-    have hxa : x = a := (List.cons.inj ht').1
+    have hxa : x = a := (𝓖             ht').1
     subst hxa
     obtain ⟨h', hadj⟩ := h.tail
     have hnd := h.nodup
-    have hxnot : x ∉ y :: t := (List.nodup_cons.mp hnd).1
-    have hxy : x ≠ y := fun e => hxnot (e ▸ List.mem_cons_self)
+    have hxnot : x ∉ y :: t := (𝒾.mp               hnd).1
+    have hxy : x ≠ y := fun e => hxnot (e ▸ 𝒬                 )
     by_cases hPy : P y
     · refine ⟨y, [x, y], y :: t, (PL.single y).cons hadj (by simpa using hxy), h', hPy,
         Ne.symm hxy, ?_, ?_, ?_, ?_⟩
       · intro w hw
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · rw [hw]
-          exact List.mem_cons_self
-        · rw [List.mem_singleton.mp hw]
-          exact List.mem_cons_of_mem _ List.mem_cons_self
+          exact 𝒬                 
+        · rw [𝒪.mp                  hw]
+          exact 𝒩                    _ 𝒬                 
       · intro w hw
-        exact List.mem_cons_of_mem _ hw
+        exact 𝒩                    _ hw
       · intro w hw1 hw2
-        rcases List.mem_cons.mp hw1 with hw | hw
+        rcases 𝒯.mp             hw1 with hw | hw
         · rw [hw] at hw2
           exact absurd hw2 hxnot
-        · exact List.mem_singleton.mp hw
+        · exact 𝒪.mp                  hw
       · intro w hw hwa hwd
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · exact absurd hw hwa
-        · exact absurd (List.mem_singleton.mp hw) hwd
+        · exact absurd (𝒪.mp                  hw) hwd
     · have hyb : y ≠ b := fun e => hPy (e ▸ hPb)
       obtain ⟨d, l₁, l₂, h1, h2, hPd, hdy, hs1, hs2, hd12, hint⟩ := PL.first_hit P h' hPb hyb
       have hxl₁ : x ∉ l₁ := fun hx => hxnot (hs1 x hx)
@@ -1653,19 +1661,19 @@ theorem PL.first_hit (P : W → Prop) : ∀ {l : List W} {a b : W}, PL H a b l �
         rw [e] at h1
         exact hxl₁ h1.mem_right
       · intro w hw
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · rw [hw]
-          exact List.mem_cons_self
-        · exact List.mem_cons_of_mem _ (hs1 w hw)
+          exact 𝒬                 
+        · exact 𝒩                    _ (hs1 w hw)
       · intro w hw
-        exact List.mem_cons_of_mem _ (hs2 w hw)
+        exact 𝒩                    _ (hs2 w hw)
       · intro w hw1 hw2
-        rcases List.mem_cons.mp hw1 with hw | hw
+        rcases 𝒯.mp             hw1 with hw | hw
         · rw [hw] at hw2
           exact absurd (hs2 x hw2) hxnot
         · exact hd12 w hw hw2
       · intro w hw hwa hwd
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · exact absurd hw hwa
         · by_cases hwy : w = y
           · rw [hwy]
@@ -1677,15 +1685,15 @@ theorem exists_frame {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} (h : Ctx
     {c : W} (hc : c ∈ X) (hcx : c ≠ x₀) : ∃ sp sm Y, Frame H k X S x₀ C c sp sm Y := by
   classical
   have hSne : S.Nonempty := by
-    apply Finset.card_pos.mp
+    apply 𝒲.mp              
     have := h.hS
     have := h.hk
     omega
-  obtain ⟨sp, hsp, hspmin⟩ := Finset.exists_min_image S (fun s => C.fd c s) hSne
-  obtain ⟨sm, hsm, hsmmin⟩ := Finset.exists_min_image S (fun s => C.fd s c) hSne
+  obtain ⟨sp, hsp, hspmin⟩ := 𝒳                       S (fun s => C.fd c s) hSne
+  obtain ⟨sm, hsm, hsmmin⟩ := 𝒳                       S (fun s => C.fd s c) hSne
   refine ⟨sp, sm, (C.arc sp sm).toFinset, h, hc, hcx, ⟨hsp, hspmin⟩, ⟨hsm, hsmmin⟩, ?_⟩
   intro v
-  rw [List.mem_toFinset]
+  rw [𝒽                ]
   exact C.mem_arc sp sm (h.hSC sp hsp) (h.hSC sm hsm) v
 
 /-- A fan of `k` legs has an end in every closed segment of the frame. -/
@@ -1715,67 +1723,67 @@ theorem seg_end {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
       (X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ C.fd sp x < t)).card := by
     refine inj_count (fun v => C.fd sp v) ?_ ?_ ?_
     · intro e he e' he' heq
-      exact C.fd_inj hspm (hendm e (Finset.mem_filter.mp he).1)
-        (hendm e' (Finset.mem_filter.mp he').1) heq
+      exact C.fd_inj hspm (hendm e (𝒞.mp                 he).1)
+        (hendm e' (𝒞.mp                 he').1) heq
     · intro e he
-      exact (Finset.mem_filter.mp he).2
+      exact (𝒞.mp                 he).2
     · intro e he e' he' hlt
       obtain ⟨y, hy, hyx, hyc, h1, h2⟩ :=
-        hsepE e (Finset.mem_filter.mp he).1 e' (Finset.mem_filter.mp he').1 hlt
-      obtain ⟨x, hx, hxq⟩ := (Finset.mem_filter.mp he').2
-      have hx' := (Finset.mem_filter.mp hx).2.2.2
-      exact ⟨y, Finset.mem_filter.mpr ⟨hy, hyx, hyc, by omega⟩, h1, h2⟩
+        hsepE e (𝒞.mp                 he).1 e' (𝒞.mp                 he').1 hlt
+      obtain ⟨x, hx, hxq⟩ := (𝒞.mp                 he').2
+      have hx' := (𝒞.mp                 hx).2.2.2
+      exact ⟨y, 𝒞.mpr                 ⟨hy, hyx, hyc, by omega⟩, h1, h2⟩
   have c2 : (Φ.ends.filter (fun e => ∃ x ∈ X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ t < C.fd sp x),
       C.fd sp x ≤ C.fd sp e)).card ≤
       (X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ t < C.fd sp x)).card := by
     refine inj_count (fun v => C.len - C.fd sp v) ?_ ?_ ?_
     · intro e he e' he' heq
-      have hem := hendm e (Finset.mem_filter.mp he).1
-      have hem' := hendm e' (Finset.mem_filter.mp he').1
+      have hem := hendm e (𝒞.mp                 he).1
+      have hem' := hendm e' (𝒞.mp                 he').1
       have h1 := C.fd_lt sp e hspm hem
       have h2 := C.fd_lt sp e' hspm hem'
       have heq' : C.len - C.fd sp e = C.len - C.fd sp e' := heq
       exact C.fd_inj hspm hem hem' (by omega)
     · intro e he
-      obtain ⟨x, hx, hxq⟩ := (Finset.mem_filter.mp he).2
+      obtain ⟨x, hx, hxq⟩ := (𝒞.mp                 he).2
       refine ⟨x, hx, ?_⟩
       omega
     · intro e he e' he' hlt
-      have hem := hendm e (Finset.mem_filter.mp he).1
-      have hem' := hendm e' (Finset.mem_filter.mp he').1
+      have hem := hendm e (𝒞.mp                 he).1
+      have hem' := hendm e' (𝒞.mp                 he').1
       have b1 := C.fd_lt sp e hspm hem
       have b2 := C.fd_lt sp e' hspm hem'
       have hlt' : C.len - C.fd sp e < C.len - C.fd sp e' := hlt
       obtain ⟨y, hy, hyx, hyc, h1, h2⟩ :=
-        hsepE e' (Finset.mem_filter.mp he').1 e (Finset.mem_filter.mp he).1 (by omega)
-      obtain ⟨x, hx, hxq⟩ := (Finset.mem_filter.mp he').2
-      have hx' := (Finset.mem_filter.mp hx).2.2.2
-      refine ⟨y, Finset.mem_filter.mpr ⟨hy, hyx, hyc, by omega⟩, ?_, ?_⟩
+        hsepE e' (𝒞.mp                 he').1 e (𝒞.mp                 he).1 (by omega)
+      obtain ⟨x, hx, hxq⟩ := (𝒞.mp                 he').2
+      have hx' := (𝒞.mp                 hx).2.2.2
+      refine ⟨y, 𝒞.mpr                 ⟨hy, hyx, hyc, by omega⟩, ?_, ?_⟩
       · omega
       · omega
   have c3 : (X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ C.fd sp x < t)).card +
       (X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ t < C.fd sp x)).card ≤ k - 1 := by
     have hdisj : Disjoint (X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ C.fd sp x < t))
         (X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ t < C.fd sp x)) := by
-      rw [Finset.disjoint_left]
+      rw [𝔃                   ]
       intro x h1 h2
-      have a1 := (Finset.mem_filter.mp h1).2.2.2
-      have a2 := (Finset.mem_filter.mp h2).2.2.2
+      have a1 := (𝒞.mp                 h1).2.2.2
+      have a2 := (𝒞.mp                 h2).2.2.2
       omega
     have hsub : X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ C.fd sp x < t) ∪
         X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ t < C.fd sp x) ⊆ (X.erase x₀).erase c := by
       intro x hx
-      rcases Finset.mem_union.mp hx with hx | hx
-      · have a := Finset.mem_filter.mp hx
-        exact Finset.mem_erase.mpr ⟨a.2.2.1, Finset.mem_erase.mpr ⟨a.2.1, a.1⟩⟩
-      · have a := Finset.mem_filter.mp hx
-        exact Finset.mem_erase.mpr ⟨a.2.2.1, Finset.mem_erase.mpr ⟨a.2.1, a.1⟩⟩
+      rcases 𝓻.mp                hx with hx | hx
+      · have a := 𝒞.mp                 hx
+        exact 𝒜.mpr                ⟨a.2.2.1, 𝒜.mpr                ⟨a.2.1, a.1⟩⟩
+      · have a := 𝒞.mp                 hx
+        exact 𝒜.mpr                ⟨a.2.2.1, 𝒜.mpr                ⟨a.2.1, a.1⟩⟩
     have hcard : ((X.erase x₀).erase c).card = k - 1 := by
-      rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨F.hcx, F.hc⟩),
-        Finset.card_erase_of_mem F.ctx.hx₀, F.ctx.hX]
+      rw [𝒥                        (𝒜.mpr                ⟨F.hcx, F.hc⟩),
+        𝒥                        F.ctx.hx₀, F.ctx.hX]
       omega
-    have h1 := Finset.card_le_card hsub
-    rw [Finset.card_union_of_disjoint hdisj] at h1
+    have h1 := 𝒱                   hsub
+    rw [𝔅                             hdisj] at h1
     omega
   by_contra hno
   have hcover : Φ.ends ⊆
@@ -1788,13 +1796,13 @@ theorem seg_end {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
     apply hno
     refine ⟨e, he, fun x hx hxx hxc => ⟨fun h1 => ?_, fun h1 => ?_⟩⟩
     · by_contra h2
-      exact hnot (Finset.mem_union_left _ (Finset.mem_filter.mpr
-        ⟨he, x, Finset.mem_filter.mpr ⟨hx, hxx, hxc, h1⟩, by omega⟩))
+      exact hnot (𝓺                     _ (𝒞.mpr                
+        ⟨he, x, 𝒞.mpr                 ⟨hx, hxx, hxc, h1⟩, by omega⟩))
     · by_contra h2
-      exact hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr
-        ⟨he, x, Finset.mem_filter.mpr ⟨hx, hxx, hxc, h1⟩, by omega⟩))
-  have h1 := Finset.card_le_card hcover
-  have h2 := Finset.card_union_le
+      exact hnot (𝓹                      _ (𝒞.mpr                
+        ⟨he, x, 𝒞.mpr                 ⟨hx, hxx, hxc, h1⟩, by omega⟩))
+  have h1 := 𝒱                   hcover
+  have h2 := 𝔇                   
     (Φ.ends.filter (fun e => ∃ x ∈ X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ C.fd sp x < t),
       C.fd sp e ≤ C.fd sp x))
     (Φ.ends.filter (fun e => ∃ x ∈ X.filter (fun x => x ≠ x₀ ∧ x ≠ c ∧ t < C.fd sp x),
@@ -1817,12 +1825,12 @@ theorem PL.self_eq {a : W} {l : List W} (h : PL H a a l) : ∀ v ∈ l, v = a :=
   cases t with
   | nil =>
     intro v hv
-    exact List.mem_singleton.mp hv
+    exact 𝒪.mp                  hv
   | cons y t' =>
     exfalso
     have h2 := h.2.1
-    rw [List.getLast?_cons_cons] at h2
-    exact (List.nodup_cons.mp h.nodup).1 (List.mem_of_getLast? h2)
+    rw [𝓉                      ] at h2
+    exact (𝒾.mp               h.nodup).1 (𝓩                    h2)
 
 /-- In a fan of `k` legs, every separator vertex other than the two neighbours of `c` is an
 end. -/
@@ -1878,7 +1886,7 @@ theorem mid_end {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
     have hxs' : x = s := C.fd_inj hspm (F.ctx.hXC x hx hxx) hsmem h
     rw [hxs'] at hx
     exact F.ctx.hSX s hs hx
-  rcases Nat.lt_or_gt_of_ne hqne with hlt | hgt
+  rcases 𝓑                  hqne with hlt | hgt
   · obtain ⟨τ, hτ, hτprop⟩ := seg_end F hNC Φ hΦ (C.fd sp sm)
     have hτx1 := (hτprop x1 hx1 hx1x₀ hx1c).1 hx1q.2
     have heτ : e ≠ τ := by
@@ -1948,13 +1956,13 @@ theorem seg_cases {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : 
     have : C.fd sp w ≠ C.fd sp sm := fun e => hwsm (C.fd_inj hspm hwm hsmm e)
     omega
   have hAne : (S.filter (fun s => C.fd sp w < C.fd sp s)).Nonempty :=
-    ⟨sm, Finset.mem_filter.mpr ⟨F.hsm.1, hwlt⟩⟩
+    ⟨sm, 𝒞.mpr                 ⟨F.hsm.1, hwlt⟩⟩
   have hBne : (S.filter (fun s => C.fd sp s < C.fd sp w)).Nonempty :=
-    ⟨sp, Finset.mem_filter.mpr ⟨F.hsp.1, by omega⟩⟩
-  obtain ⟨sb, hsb, hsbmin⟩ := Finset.exists_min_image _ (fun s => C.fd sp s) hAne
-  obtain ⟨sa, hsa, hsamax⟩ := Finset.exists_max_image _ (fun s => C.fd sp s) hBne
-  have hsb' := Finset.mem_filter.mp hsb
-  have hsa' := Finset.mem_filter.mp hsa
+    ⟨sp, 𝒞.mpr                 ⟨F.hsp.1, by omega⟩⟩
+  obtain ⟨sb, hsb, hsbmin⟩ := 𝒳                       _ (fun s => C.fd sp s) hAne
+  obtain ⟨sa, hsa, hsamax⟩ := 𝔁                       _ (fun s => C.fd sp s) hBne
+  have hsb' := 𝒞.mp                 hsb
+  have hsa' := 𝒞.mp                 hsa
   by_cases hA : ∀ x ∈ X, x ≠ x₀ → x ≠ c → C.fd sp x ≤ C.fd sp w ∨ C.fd sp sb < C.fd sp x
   · exact Or.inl ⟨sb, hsb'.1, hsb'.2, hA⟩
   · right
@@ -1987,10 +1995,10 @@ theorem seg_cases {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : 
       have hsw' : s = w := C.fd_inj hspm hsm' hwm e
       rw [hsw'] at hs
       exact hwS hs
-    rcases Nat.lt_or_gt_of_ne hsw with h | h
-    · have := hsamax s (Finset.mem_filter.mpr ⟨hs, h⟩)
+    rcases 𝓑                  hsw with h | h
+    · have := hsamax s (𝒞.mpr                 ⟨hs, h⟩)
       omega
-    · have := hsbmin s (Finset.mem_filter.mpr ⟨hs, h⟩)
+    · have := hsbmin s (𝒞.mpr                 ⟨hs, h⟩)
       omega
 
 end Necessity3
@@ -2031,7 +2039,7 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
   -- the last vertex of the cyclic list on the leg, before `e`
   obtain ⟨d, l₁, l₂, h1, h2, hdm, hde, hs1, hs2, hd12, hint⟩ :=
     PL.first_hit (fun v => C.mem v) hpe.reverse hcm (Ne.symm hce)
-  have hs1' : ∀ w ∈ l₁, w ∈ le := fun w hw => List.mem_reverse.mp (hs1 w hw)
+  have hs1' : ∀ w ∈ l₁, w ∈ le := fun w hw => 𝒢.mp                (hs1 w hw)
   have hΘ : PL H d e l₁.reverse := h1.reverse
   have hdle : d ∈ le := hs1' d h1.mem_right
   have hdY : d ∉ Y := fun h => hde (hleY d hdle h)
@@ -2055,7 +2063,7 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
     have hB : PL H c d (C.arc d c).reverse := (C.pl_arc d c hdm hcm).reverse
     have hL2pl : PL H c e ((C.arc d c).reverse ++ l₁.reverse.tail) := hB.append hΘ (by
       intro v hv1 hv2
-      rw [List.mem_reverse] at hv1 hv2
+      rw [𝒢               ] at hv1 hv2
       obtain ⟨hvm, hva, hvb⟩ := (mB v).mp hv1
       by_contra hvd
       have hve : v ≠ e := by
@@ -2065,7 +2073,7 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
       exact hint v hv2 hve hvd hvm)
     have memL2 : ∀ v, v ∈ (C.arc d c).reverse ++ l₁.reverse.tail ↔ v ∈ C.arc d c ∨ v ∈ l₁ := by
       intro v
-      rw [hB.mem_append hΘ, List.mem_reverse, List.mem_reverse]
+      rw [hB.mem_append hΘ, 𝒢               , 𝒢               ]
     have hL2 : Leg H c Y e ((C.arc d c).reverse ++ l₁.reverse.tail) := by
       refine ⟨hL2pl, heY, ?_⟩
       intro v hv hvY
@@ -2095,22 +2103,22 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
   · -- main case: a third vertex of `X`
     have hcd : C.fd sp c ≤ C.fd sp d := by omega
     have hMcard : ((X.erase x₀).erase c).card = k - 1 := by
-      rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨F.hcx, F.hc⟩),
-        Finset.card_erase_of_mem F.ctx.hx₀, F.ctx.hX]
+      rw [𝒥                        (𝒜.mpr                ⟨F.hcx, F.hc⟩),
+        𝒥                        F.ctx.hx₀, F.ctx.hX]
       omega
     have hk := F.ctx.hk
-    obtain ⟨y1, hy1⟩ := Finset.card_pos.mp (by omega : 0 < ((X.erase x₀).erase c).card)
+    obtain ⟨y1, hy1⟩ := 𝒲.mp               (by omega : 0 < ((X.erase x₀).erase c).card)
     obtain ⟨y2, hy2, hy21⟩ :=
-      Finset.exists_mem_ne (by omega : 1 < ((X.erase x₀).erase c).card) y1
+      𝒶                    (by omega : 1 < ((X.erase x₀).erase c).card) y1
     have hpick : ∃ x1 c', x1 ∈ X ∧ x1 ≠ x₀ ∧ x1 ≠ c ∧ c' ∈ X ∧ c' ≠ x₀ ∧ c' ≠ c ∧
         C.fd sp x1 < C.fd sp c' := by
-      have m1 := Finset.mem_erase.mp hy1
-      have m1' := Finset.mem_erase.mp m1.2
-      have m2 := Finset.mem_erase.mp hy2
-      have m2' := Finset.mem_erase.mp m2.2
+      have m1 := 𝒜.mp                hy1
+      have m1' := 𝒜.mp                m1.2
+      have m2 := 𝒜.mp                hy2
+      have m2' := 𝒜.mp                m2.2
       have hne12 : C.fd sp y1 ≠ C.fd sp y2 := fun h =>
         hy21 (C.fd_inj hspm (F.ctx.hXC y2 m2'.2 m2'.1) (F.ctx.hXC y1 m1'.2 m1'.1) h.symm)
-      rcases Nat.lt_or_gt_of_ne hne12 with h | h
+      rcases 𝓑                  hne12 with h | h
       · exact ⟨y1, y2, m1'.2, m1'.1, m1.1, m2'.2, m2'.1, m2.1, h⟩
       · exact ⟨y2, y1, m2'.2, m2'.1, m2.1, m1'.2, m1'.1, m1.1, h⟩
     obtain ⟨x1, c', hx1, hx1x, hx1c, hc', hc'x, hc'c, hx1c'⟩ := hpick
@@ -2183,7 +2191,7 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
       omega
     obtain ⟨Φ', hΦ'⟩ := hfan c' Y' hc'Y' (by
       rw [← F.ctx.hS]
-      exact Finset.card_le_card hSY')
+      exact 𝒱                   hSY')
     have hspsp' : sp ≠ sp' := by
       intro h
       rw [← h] at hsp'q
@@ -2269,12 +2277,12 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
         obtain ⟨n1, n2, -, hn1, hn2, hn12, hnsub1, -⟩ := hΛ2.1.split hw2
         have hL2pl : PL H c' e (n1 ++ m1.reverse.tail) := hn1.append hΨ (by
           intro v hv1 hv2
-          rw [List.mem_reverse] at hv2
+          rw [𝒢               ] at hv2
           by_contra hvw
           exact hΨP v hv2 hvw (Or.inr (hnsub1 v hv1)))
         have memL2 : ∀ v, v ∈ n1 ++ m1.reverse.tail ↔ v ∈ n1 ∨ v ∈ m1 := by
           intro v
-          rw [hn1.mem_append hΨ, List.mem_reverse]
+          rw [hn1.mem_append hΨ, 𝒢               ]
         have hρn1 : ρ ∉ n1 := by
           intro h
           have hρw := hn12 ρ h hn2.mem_right
@@ -2322,12 +2330,12 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
         obtain ⟨n1, n2, -, hn1, hn2, hn12, hnsub1, -⟩ := hΛ1.1.split hw1
         have hLepl : PL H c' e (n1 ++ m1.reverse.tail) := hn1.append hΨ (by
           intro v hv1 hv2
-          rw [List.mem_reverse] at hv2
+          rw [𝒢               ] at hv2
           by_contra hvw
           exact hΨP v hv2 hvw (Or.inl (hnsub1 v hv1)))
         have memL : ∀ v, v ∈ n1 ++ m1.reverse.tail ↔ v ∈ n1 ∨ v ∈ m1 := by
           intro v
-          rw [hn1.mem_append hΨ, List.mem_reverse]
+          rw [hn1.mem_append hΨ, 𝒢               ]
         have hspn1 : sp ∉ n1 := by
           intro h
           have hspw := hn12 sp h hn2.mem_right
@@ -2400,7 +2408,7 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
         intro v hv
         have hvI : v ∈ I := by
           rw [hIeq]
-          exact List.mem_append_left _ hv
+          exact 𝓌                    _ hv
         by_cases h1' : v = sm'
         · exact Or.inl h1'
         · exact Or.inr (hID v hvI h1' (fun e1 => hspnot (e1 ▸ hv)))
@@ -2416,12 +2424,12 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
             · exact fun h => hW ⟨v, hv, hve, hvd, Or.inr h⟩
       have h12 : PL H sp ρ ((Φ'.leg sp).reverse ++ (Φ'.leg ρ).tail) := hQ1.append hQ2 (by
         intro v hv1 hv2
-        rw [List.mem_reverse] at hv1
+        rw [𝒢               ] at hv1
         exact Φ'.hdisj sp hspE ρ hρ (Ne.symm hρsp) v hv1 hv2)
       have mem12 : ∀ v, v ∈ (Φ'.leg sp).reverse ++ (Φ'.leg ρ).tail ↔
           v ∈ Φ'.leg sp ∨ v ∈ Φ'.leg ρ := by
         intro v
-        rw [hQ1.mem_append hQ2, List.mem_reverse]
+        rw [hQ1.mem_append hQ2, 𝒢               ]
       have h123 : PL H sp d ((Φ'.leg sp).reverse ++ (Φ'.leg ρ).tail ++ (C.arc ρ d).tail) :=
         h12.append hQ3 (by
           intro v hv1 hv2
@@ -2440,7 +2448,7 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
       have h1234 : PL H sp e ((Φ'.leg sp).reverse ++ (Φ'.leg ρ).tail ++ (C.arc ρ d).tail ++
           l₁.reverse.tail) := h123.append hΘ (by
         intro v hv1 hv2
-        rw [List.mem_reverse] at hv2
+        rw [𝒢               ] at hv2
         rcases hl₁cases v hv2 with h | h | h
         · exfalso
           rw [h] at hv1
@@ -2458,7 +2466,7 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
       have mem1234 : ∀ v, v ∈ (Φ'.leg sp).reverse ++ (Φ'.leg ρ).tail ++ (C.arc ρ d).tail ++
           l₁.reverse.tail ↔ ((v ∈ Φ'.leg sp ∨ v ∈ Φ'.leg ρ) ∨ v ∈ C.arc ρ d) ∨ v ∈ l₁ := by
         intro v
-        rw [h123.mem_append hΘ, mem123, List.mem_reverse]
+        rw [h123.mem_append hΘ, mem123, 𝒢               ]
       have h12345 : PL H sp sm' ((Φ'.leg sp).reverse ++ (Φ'.leg ρ).tail ++ (C.arc ρ d).tail ++
           l₁.reverse.tail ++ (C.arc e sm').tail) := h1234.append hQ5 (by
         intro v hv1 hv2
@@ -2507,9 +2515,9 @@ theorem sp_case {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : W}
         rw [h12345.mem_append hQ6, mem12345]
       have hx₀in : x₀ ∈ I.dropLast := by
         rw [hIeq] at hx₀I
-        rcases List.mem_append.mp hx₀I with h | h
+        rcases 𝓅.mp               hx₀I with h | h
         · exact h
-        · exact absurd (List.mem_singleton.mp h) hx₀sp
+        · exact absurd (𝒪.mp                  h) hx₀sp
       have hc'in : c' ∈ Φ'.leg ρ := hΛ2.1.mem_left
       apply hNC
       refine ⟨_, ⟨sp, q', hfin, hq'sp, ?_⟩, ?_⟩
@@ -2698,9 +2706,9 @@ theorem final_sep {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : 
     omega
   obtain ⟨Φ, hΦ⟩ := hfan c Y hcY (by
     rw [← F.ctx.hS]
-    exact Finset.card_le_card hSY)
+    exact 𝒱                   hSY)
   have hstar := star hfan F hNC Φ hΦ
-  have hends : Φ.ends = S := Finset.eq_of_subset_of_card_le hstar (by rw [hΦ, F.ctx.hS])
+  have hends : Φ.ends = S := 𝒰                              hstar (by rw [hΦ, F.ctx.hS])
   have hSE : ∀ s ∈ S, s ∈ Φ.ends := by
     intro s hs
     rw [hends]
@@ -2725,7 +2733,7 @@ theorem final_sep {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : 
   obtain ⟨s₀, hs₀, he₀leg⟩ := hPe₀
   have hs₀E := hSE s₀ hs₀
   have hleg₀ := Φ.hleg s₀ hs₀E
-  have hl₁B : ∀ v ∈ l₁, v ∈ B1 := fun v hv => List.mem_reverse.mp (hs1 v hv)
+  have hl₁B : ∀ v ∈ l₁, v ∈ B1 := fun v hv => 𝒢.mp                (hs1 v hv)
   have hwfan : ∀ s ∈ S, w ∉ Φ.leg s := by
     intro s hs h
     have hws := (Φ.hleg s (hSE s hs)).2.2 w h hwY
@@ -2736,7 +2744,7 @@ theorem final_sep {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : 
   have hB2' : PL H e₀ w l₁.reverse := h1.reverse
   have hLpl : PL H c w (n1 ++ l₁.reverse.tail) := hn1.append hB2' (by
     intro v hv1 hv2
-    rw [List.mem_reverse] at hv2
+    rw [𝒢               ] at hv2
     by_contra hve
     by_cases hvw : v = w
     · rw [hvw] at hv1
@@ -2744,7 +2752,7 @@ theorem final_sep {k : ℕ} {X S : Finset W} {x₀ : W} {C : Circ H} {c sp sm : 
     · exact hint v hv2 hvw hve ⟨s₀, hs₀, hnsub1 v hv1⟩)
   have memL : ∀ v, v ∈ n1 ++ l₁.reverse.tail ↔ v ∈ n1 ∨ v ∈ l₁ := by
     intro v
-    rw [hn1.mem_append hB2', List.mem_reverse]
+    rw [hn1.mem_append hB2', 𝒢               ]
   have hs₀n1 : s₀ ∉ n1 := by
     intro h
     have hse := hn12 s₀ h hn2.mem_right
@@ -2879,29 +2887,29 @@ theorem PL.first_hit_cov (P : W → Prop) : ∀ {l : List W} {a b : W}, PL H a b
     exact absurd rfl hab
   | x :: y :: t, a, b, h, hPb, hab => by
     obtain ⟨t', ht'⟩ := h.eq_cons
-    have hxa : x = a := (List.cons.inj ht').1
+    have hxa : x = a := (𝓖             ht').1
     subst hxa
     obtain ⟨h', hadj⟩ := h.tail
     have hnd := h.nodup
-    have hxnot : x ∉ y :: t := (List.nodup_cons.mp hnd).1
-    have hxy : x ≠ y := fun e => hxnot (e ▸ List.mem_cons_self)
+    have hxnot : x ∉ y :: t := (𝒾.mp               hnd).1
+    have hxy : x ≠ y := fun e => hxnot (e ▸ 𝒬                 )
     by_cases hPy : P y
     · refine ⟨y, [x, y], y :: t, (PL.single y).cons hadj (by simpa using hxy), h', hPy,
         Ne.symm hxy, ?_, ?_, ?_⟩
       · intro w hw
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · rw [hw]
-          exact List.mem_cons_self
-        · rw [List.mem_singleton.mp hw]
-          exact List.mem_cons_of_mem _ List.mem_cons_self
+          exact 𝒬                 
+        · rw [𝒪.mp                  hw]
+          exact 𝒩                    _ 𝒬                 
       · intro w hw hwa hwd
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · exact absurd hw hwa
-        · exact absurd (List.mem_singleton.mp hw) hwd
+        · exact absurd (𝒪.mp                  hw) hwd
       · intro w hw
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · rw [hw]
-          exact Or.inl List.mem_cons_self
+          exact Or.inl 𝒬                 
         · exact Or.inr hw
     · have hyb : y ≠ b := fun e => hPy (e ▸ hPb)
       obtain ⟨d, l₁, l₂, h1, h2, hPd, hdy, hs1, hint, hcov⟩ :=
@@ -2912,23 +2920,23 @@ theorem PL.first_hit_cov (P : W → Prop) : ∀ {l : List W} {a b : W}, PL H a b
         rw [e] at h1
         exact hxl₁ h1.mem_right
       · intro w hw
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · rw [hw]
-          exact List.mem_cons_self
-        · exact List.mem_cons_of_mem _ (hs1 w hw)
+          exact 𝒬                 
+        · exact 𝒩                    _ (hs1 w hw)
       · intro w hw hwa hwd
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · exact absurd hw hwa
         · by_cases hwy : w = y
           · rw [hwy]
             exact hPy
           · exact hint w hw hwy hwd
       · intro w hw
-        rcases List.mem_cons.mp hw with hw | hw
+        rcases 𝒯.mp             hw with hw | hw
         · rw [hw]
-          exact Or.inl List.mem_cons_self
+          exact Or.inl 𝒬                 
         · rcases hcov w hw with h3 | h3
-          · exact Or.inl (List.mem_cons_of_mem _ h3)
+          · exact Or.inl (𝒩                    _ h3)
           · exact Or.inr h3
 
 /-- A sub-fan, possibly for another target set. -/
@@ -2952,20 +2960,20 @@ theorem Fan.insert_leg [DecidableEq W] {x : W} {Y : Finset W} (Φ : Fan H x Y) {
     · rw [hey, hy1]
       exact hL
     · rw [hy2 e hey]
-      exact Φ.hleg e ((Finset.mem_insert.mp he).resolve_left hey)
+      exact Φ.hleg e ((𝒦.mp                 he).resolve_left hey)
   · intro e he e' he' hne u hu hu'
     by_cases hey : e = y
     · rw [hey, hy1] at hu
       have he'y : e' ≠ y := fun h => hne (hey.trans h.symm)
       rw [hy2 e' he'y] at hu'
-      exact hd e' ((Finset.mem_insert.mp he').resolve_left he'y) u hu hu'
+      exact hd e' ((𝒦.mp                 he').resolve_left he'y) u hu hu'
     · rw [hy2 e hey] at hu
       by_cases he'y : e' = y
       · rw [he'y, hy1] at hu'
-        exact hd e ((Finset.mem_insert.mp he).resolve_left hey) u hu' hu
+        exact hd e ((𝒦.mp                 he).resolve_left hey) u hu' hu
       · rw [hy2 e' he'y] at hu'
-        exact Φ.hdisj e ((Finset.mem_insert.mp he).resolve_left hey) e'
-          ((Finset.mem_insert.mp he').resolve_left he'y) hne u hu hu'
+        exact Φ.hdisj e ((𝒦.mp                 he).resolve_left hey) e'
+          ((𝒦.mp                 he').resolve_left he'y) hne u hu hu'
   · intro e he
     have hey : e ≠ y := by
       intro h
@@ -2986,7 +2994,7 @@ variable {W : Type} {H : SimpleGraph W}
 /-- Augmentation step of the fan lemma (after Böhme, Göring and Harant): a fan with fewer than
 `m` legs can be enlarged by one leg, keeping its ends. -/
 theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
-    ∀ (n : ℕ) (Y : Finset W), (Finset.univ \ Y).card ≤ n → x ∉ Y →
+    ∀ (n : ℕ) (Y : Finset W), (𝒿           \ Y).card ≤ n → x ∉ Y →
       (∀ T : Finset W, T.card < m → x ∉ T → ∃ y ∈ Y, y ∉ T ∧ Conn H T x y) →
       ∀ Φ : Fan H x Y, Φ.ends.card < m →
         ∃ Φ' : Fan H x Y, Φ'.ends.card = Φ.ends.card + 1 ∧ Φ.ends ⊆ Φ'.ends := by
@@ -2995,8 +3003,8 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
   | zero =>
     intro Y hn hxY hNS Φ hΦ
     exfalso
-    have h1 : x ∈ Finset.univ \ Y := Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hxY⟩
-    have h2 := Finset.card_pos.mpr ⟨x, h1⟩
+    have h1 : x ∈ 𝒿           \ Y := 𝓓.mpr                ⟨𝓋               x, hxY⟩
+    have h2 := 𝒲.mpr               ⟨x, h1⟩
     omega
   | succ n ih =>
     intro Y hn hxY hNS Φ hΦ
@@ -3022,9 +3030,9 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
     by_cases hA : ∀ e ∈ Φ.ends, ∀ u ∈ R, u ∈ Φ.leg e → u = x
     · obtain ⟨Φ', hE', -, -⟩ := Φ.insert_leg hRleg hyE hA
       refine ⟨Φ', ?_, ?_⟩
-      · rw [hE', Finset.card_insert_of_notMem hyE]
+      · rw [hE', 𝒵                            hyE]
       · rw [hE']
-        exact Finset.subset_insert _ _
+        exact 𝓧                    _ _
     · have hB : ∃ e ∈ Φ.ends, ∃ u ∈ R, u ∈ Φ.leg e ∧ u ≠ x := by
         by_contra hno
         apply hA
@@ -3040,7 +3048,7 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
         exact hyE he
       obtain ⟨v, l₁, l₂, hl₁, hl₂, hPv, hvy, hls1, hlint, hlcov⟩ :=
         PL.first_hit_cov (fun v => ∃ e ∈ Φ.ends, v ∈ Φ.leg e) hR.reverse hPx hyx
-      have hl₁R : ∀ u ∈ l₁, u ∈ R := fun u hu => List.mem_reverse.mp (hls1 u hu)
+      have hl₁R : ∀ u ∈ l₁, u ∈ R := fun u hu => 𝒢.mp                (hls1 u hu)
       have hl₁P : ∀ u ∈ l₁, (∃ e ∈ Φ.ends, u ∈ Φ.leg e) → u = v := by
         intro u hu hP
         by_contra huv
@@ -3051,7 +3059,7 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
       have hvx : v ≠ x := by
         intro hvx
         rw [hvx] at hl₂ hl₁P
-        rcases hlcov u0 (List.mem_reverse.mpr hu0R) with h | h
+        rcases hlcov u0 (𝒢.mpr                hu0R) with h | h
         · exact hu0x (hl₁P u0 h ⟨e0, he0, hu0l⟩)
         · exact hu0x (hl₂.self_eq u0 h)
       have hvR : v ∈ R := hl₁R v hl₁.mem_right
@@ -3062,7 +3070,7 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
       have hvR' : PL H v y l₁.reverse := hl₁.reverse
       have hxl₁ : x ∉ l₁ := fun h => hvx (hl₁P x h hPx).symm
       have hxp₂ : x ∉ p₂ := fun h => hvx (hp12 x hp₁.mem_left h).symm
-      have hcardpos := Finset.card_pos.mpr ⟨e₁, he₁⟩
+      have hcardpos := 𝒲.mpr               ⟨e₁, he₁⟩
       obtain ⟨Y', hY'⟩ : ∃ Y' : Finset W, ∀ u, u ∈ Y' ↔ u ∈ Y ∨ u ∈ p₂ ∨ u ∈ l₁ :=
         ⟨Y ∪ p₂.toFinset ∪ l₁.toFinset, by
           intro u
@@ -3073,15 +3081,15 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
         · exact hxY h
         · exact hxp₂ h
         · exact hxl₁ h
-      have hcardY' : (Finset.univ \ Y').card ≤ n := by
-        have hsub : Finset.univ \ Y' ⊂ Finset.univ \ Y := by
-          rw [Finset.ssubset_iff_of_subset]
-          · exact ⟨v, Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hvY⟩,
-              fun h => (Finset.mem_sdiff.mp h).2 ((hY' v).mpr (Or.inr (Or.inl hp₂.mem_left)))⟩
+      have hcardY' : (𝒿           \ Y').card ≤ n := by
+        have hsub : 𝒿           \ Y' ⊂ 𝒿           \ Y := by
+          rw [𝓃                           ]
+          · exact ⟨v, 𝓓.mpr                ⟨𝓋               v, hvY⟩,
+              fun h => (𝓓.mp                h).2 ((hY' v).mpr (Or.inr (Or.inl hp₂.mem_left)))⟩
           · intro u hu
-            rw [Finset.mem_sdiff] at hu ⊢
+            rw [𝓓               ] at hu ⊢
             exact ⟨hu.1, fun h => hu.2 ((hY' u).mpr (Or.inl h))⟩
-        have := Finset.card_lt_card hsub
+        have := 𝓍                   hsub
         omega
       have hNS' : ∀ T : Finset W, T.card < m → x ∉ T → ∃ y ∈ Y', y ∉ T ∧ Conn H T x y := by
         intro T hT hxT
@@ -3089,7 +3097,7 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
         exact ⟨y1, (hY' y1).mpr (Or.inl hy1), hy1T, hc⟩
       have hsub1 : ∀ e ∈ Φ.ends.erase e₁, Leg H x Y' e (Φ.leg e) := by
         intro e he
-        obtain ⟨hee₁, heE⟩ := Finset.mem_erase.mp he
+        obtain ⟨hee₁, heE⟩ := 𝒜.mp                he
         have hl := Φ.hleg e heE
         refine ⟨hl.1, (hY' e).mpr (Or.inl hl.2.1), ?_⟩
         intro u hu huY'
@@ -3115,15 +3123,15 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
           exact hvY hleg₁.2.1
         · exact hp12 u hu h
         · exact hl₁P u h ⟨e₁, he₁, hps1 u hu⟩
-      have hvE1 : v ∉ Φ.ends.erase e₁ := fun h => hvY (hEY v (Finset.mem_erase.mp h).2)
-      obtain ⟨Φ₁, hΦ₁E, -, -⟩ := (Φ.sub (Φ.ends.erase e₁) (Finset.erase_subset _ _) Y'
+      have hvE1 : v ∉ Φ.ends.erase e₁ := fun h => hvY (hEY v (𝒜.mp                h).2)
+      obtain ⟨Φ₁, hΦ₁E, -, -⟩ := (Φ.sub (Φ.ends.erase e₁) (𝔂                   _ _) Y'
         hsub1).insert_leg hp₁leg hvE1 (by
           intro e he u hu hul
-          obtain ⟨hee₁, heE⟩ := Finset.mem_erase.mp he
+          obtain ⟨hee₁, heE⟩ := 𝒜.mp                he
           exact Φ.hdisj e₁ he₁ e heE (Ne.symm hee₁) u (hps1 u hu) hul)
       have hΦ₁E' : Φ₁.ends = insert v (Φ.ends.erase e₁) := hΦ₁E
       have hΦ₁card : Φ₁.ends.card = Φ.ends.card := by
-        rw [hΦ₁E', Finset.card_insert_of_notMem hvE1, Finset.card_erase_of_mem he₁]
+        rw [hΦ₁E', 𝒵                            hvE1, 𝒥                        he₁]
         omega
       obtain ⟨Φ₂, hΦ₂card, hΦ₂sub⟩ := ih Y' hcardY' hxY' hNS' Φ₁ (by
         rw [hΦ₁card]
@@ -3134,43 +3142,43 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
           intro u hu
           by_contra h
           exact hno ⟨u, hu, h⟩
-        have := Finset.card_le_card hsub
+        have := 𝒱                   hsub
         omega
       obtain ⟨y₂, hy₂, hy₂not⟩ := hex
       have hvΦ₂ : v ∈ Φ₂.ends := hΦ₂sub (by
         rw [hΦ₁E']
-        exact Finset.mem_insert_self _ _)
+        exact 𝒷                      _ _)
       have hEΦ₂ : Φ.ends.erase e₁ ⊆ Φ₂.ends := fun e he => hΦ₂sub (by
         rw [hΦ₁E']
-        exact Finset.mem_insert_of_mem he)
+        exact 𝒻                        he)
       have hy₂v : y₂ ≠ v := by
         intro h
         apply hy₂not
         rw [hΦ₁E', h]
-        exact Finset.mem_insert_self _ _
+        exact 𝒷                      _ _
       have hy₂E : y₂ ∉ Φ.ends.erase e₁ := fun h => hy₂not (by
         rw [hΦ₁E']
-        exact Finset.mem_insert_of_mem h)
+        exact 𝒻                        h)
       have hQ := Φ₂.hleg v hvΦ₂
       have hQ₂ := Φ₂.hleg y₂ hy₂
       have hy₂Y' := (hY' y₂).mp hQ₂.2.1
       have hsub3 : ∀ e ∈ Φ.ends.erase e₁, Leg H x Y e (Φ₂.leg e) := by
         intro e he
         have hl := Φ₂.hleg e (hEΦ₂ he)
-        exact ⟨hl.1, hEY e (Finset.mem_erase.mp he).2,
+        exact ⟨hl.1, hEY e (𝒜.mp                he).2,
           fun u hu huY => hl.2.2 u hu ((hY' u).mpr (Or.inl huY))⟩
       obtain ⟨Φ₃, hΦ₃E, hΦ₃leg⟩ : ∃ Φ₃ : Fan H x Y, Φ₃.ends = Φ.ends.erase e₁ ∧
           ∀ e, Φ₃.leg e = Φ₂.leg e := ⟨Φ₂.sub (Φ.ends.erase e₁) hEΦ₂ Y hsub3, rfl, fun _ => rfl⟩
       have he₁3 : e₁ ∉ Φ₃.ends := by
         rw [hΦ₃E]
-        exact Finset.notMem_erase e₁ _
+        exact 𝓸                   e₁ _
       have hfinish : ∀ (Φ₅ : Fan H x Y) (z : W), z ∉ Φ.ends →
           Φ₅.ends = insert z (insert e₁ (Φ.ends.erase e₁)) →
           Φ₅.ends.card = Φ.ends.card + 1 ∧ Φ.ends ⊆ Φ₅.ends := by
         intro Φ₅ z hz hE5
-        have hins : insert e₁ (Φ.ends.erase e₁) = Φ.ends := Finset.insert_erase he₁
+        have hins : insert e₁ (Φ.ends.erase e₁) = Φ.ends := 𝓽                   he₁
         rw [hE5, hins]
-        exact ⟨Finset.card_insert_of_notMem hz, Finset.subset_insert _ _⟩
+        exact ⟨𝒵                            hz, 𝓧                    _ _⟩
       by_cases hy₂p : y₂ ∈ p₂
       · -- the new end lies on the tail of the old leg
         obtain ⟨t₁, t₂, -, ht₁, ht₂, ht12, hts1, hts2⟩ := hp₂.split hy₂p
@@ -3189,11 +3197,11 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
           · exact hleg₁.2.2 u (hps2 u (hts2 u h)) huY
         have hBpl : PL H x y (Φ₂.leg v ++ l₁.reverse.tail) := hQ.1.append hvR' (by
           intro u hu1 hu2
-          rw [List.mem_reverse] at hu2
+          rw [𝒢               ] at hu2
           exact hQ.2.2 u hu1 ((hY' u).mpr (Or.inr (Or.inr hu2))))
         have memB : ∀ u, u ∈ Φ₂.leg v ++ l₁.reverse.tail ↔ u ∈ Φ₂.leg v ∨ u ∈ l₁ := by
           intro u
-          rw [hQ.1.mem_append hvR', List.mem_reverse]
+          rw [hQ.1.mem_append hvR', 𝒢               ]
         have hBleg : Leg H x Y y (Φ₂.leg v ++ l₁.reverse.tail) := by
           refine ⟨hBpl, hyY, ?_⟩
           intro u hu huY
@@ -3217,19 +3225,19 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
           · exfalso
             have hue := (Φ₂.hleg e heΦ₂).2.2 u hul ((hY' u).mpr (Or.inr (Or.inl (hts2 u h))))
             rw [hue] at h
-            exact (Finset.mem_erase.mp he).1
-              (hleg₁.2.2 e (hps2 e (hts2 e h)) (hEY e (Finset.mem_erase.mp he).2)))
+            exact (𝒜.mp                he).1
+              (hleg₁.2.2 e (hps2 e (hts2 e h)) (hEY e (𝒜.mp                he).2)))
         have hy4 : y ∉ Φ₄.ends := by
           rw [hΦ₄E, hΦ₃E]
           intro h
-          rcases Finset.mem_insert.mp h with h | h
+          rcases 𝒦.mp                 h with h | h
           · rw [h] at hyE
             exact hyE he₁
-          · exact hyE (Finset.mem_erase.mp h).2
+          · exact hyE (𝒜.mp                h).2
         obtain ⟨Φ₅, hΦ₅E, -, -⟩ := Φ₄.insert_leg hBleg hy4 (by
           intro e he u hu hul
           rw [hΦ₄E] at he
-          rcases Finset.mem_insert.mp he with he | he
+          rcases 𝒦.mp                 he with he | he
           · rw [he, hΦ₄e₁] at hul
             rcases (memB u).mp hu with h | h
             · rcases (memA u).mp hul with h' | h'
@@ -3258,9 +3266,9 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
             · exfalso
               have hue := (Φ₂.hleg e heΦ₂).2.2 u hul ((hY' u).mpr (Or.inr (Or.inr h)))
               rw [hue] at h
-              have hey := hRY e (hl₁R e h) (hEY e (Finset.mem_erase.mp he).2)
+              have hey := hRY e (hl₁R e h) (hEY e (𝒜.mp                he).2)
               rw [hey] at he
-              exact hyE (Finset.mem_erase.mp he).2)
+              exact hyE (𝒜.mp                he).2)
         obtain ⟨h1, h2⟩ := hfinish Φ₅ y hyE (by rw [hΦ₅E, hΦ₄E, hΦ₃E])
         exact ⟨Φ₅, h1, h2⟩
       · -- the new end is not on the tail of the old leg
@@ -3292,8 +3300,8 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
           · exfalso
             have hue := (Φ₂.hleg e heΦ₂).2.2 u hul ((hY' u).mpr (Or.inr (Or.inl h)))
             rw [hue] at h
-            exact (Finset.mem_erase.mp he).1
-              (hleg₁.2.2 e (hps2 e h) (hEY e (Finset.mem_erase.mp he).2)))
+            exact (𝒜.mp                he).1
+              (hleg₁.2.2 e (hps2 e h) (hEY e (𝒜.mp                he).2)))
         have hy₂e₁ : y₂ ≠ e₁ := by
           intro h
           rw [h] at hy₂p
@@ -3303,17 +3311,17 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
             ⟨hQ₂.1, hy₂Y, fun u hu huY => hQ₂.2.2 u hu ((hY' u).mpr (Or.inl huY))⟩
           have hy₂Φ : y₂ ∉ Φ.ends := by
             intro h
-            exact hy₂E (Finset.mem_erase.mpr ⟨hy₂e₁, h⟩)
+            exact hy₂E (𝒜.mpr                ⟨hy₂e₁, h⟩)
           have hy4 : y₂ ∉ Φ₄.ends := by
             rw [hΦ₄E, hΦ₃E]
             intro h
-            rcases Finset.mem_insert.mp h with h | h
+            rcases 𝒦.mp                 h with h | h
             · exact hy₂e₁ h
             · exact hy₂E h
           obtain ⟨Φ₅, hΦ₅E, -, -⟩ := Φ₄.insert_leg hBleg hy4 (by
             intro e he u hu hul
             rw [hΦ₄E] at he
-            rcases Finset.mem_insert.mp he with he | he
+            rcases 𝒦.mp                 he with he | he
             · rw [he, hΦ₄e₁] at hul
               rcases (memA u).mp hul with h' | h'
               · exact Φ₂.hdisj y₂ hy₂ v hvΦ₂ hy₂v u hu h'
@@ -3336,8 +3344,8 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
             · exact absurd h hy₂p
             · exact h
           obtain ⟨r₁, r₂, -, hr₁, hr₂, hr12, hrs1, hrs2⟩ :=
-            hvR'.split (List.mem_reverse.mpr hy₂l)
-          have hr₂l : ∀ u ∈ r₂, u ∈ l₁ := fun u hu => List.mem_reverse.mp (hrs2 u hu)
+            hvR'.split (𝒢.mpr                hy₂l)
+          have hr₂l : ∀ u ∈ r₂, u ∈ l₁ := fun u hu => 𝒢.mp                (hrs2 u hu)
           have hvr₂ : v ∉ r₂ := fun h => hy₂v (hr12 v hr₁.mem_left h).symm
           have hBpl : PL H x y (Φ₂.leg y₂ ++ r₂.tail) := hQ₂.1.append hr₂ (by
             intro u hu1 hu2
@@ -3356,14 +3364,14 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
           have hy4 : y ∉ Φ₄.ends := by
             rw [hΦ₄E, hΦ₃E]
             intro h
-            rcases Finset.mem_insert.mp h with h | h
+            rcases 𝒦.mp                 h with h | h
             · rw [h] at hyE
               exact hyE he₁
-            · exact hyE (Finset.mem_erase.mp h).2
+            · exact hyE (𝒜.mp                h).2
           obtain ⟨Φ₅, hΦ₅E, -, -⟩ := Φ₄.insert_leg hBleg hy4 (by
             intro e he u hu hul
             rw [hΦ₄E] at he
-            rcases Finset.mem_insert.mp he with he | he
+            rcases 𝒦.mp                 he with he | he
             · rw [he, hΦ₄e₁] at hul
               rcases (memB u).mp hu with h | h
               · rcases (memA u).mp hul with h' | h'
@@ -3393,9 +3401,9 @@ theorem fan_aug [Fintype W] [DecidableEq W] {x : W} {m : ℕ} :
                 have hue := (Φ₂.hleg e heΦ₂).2.2 u hul
                   ((hY' u).mpr (Or.inr (Or.inr (hr₂l u h))))
                 rw [hue] at h
-                have hey := hRY e (hl₁R e (hr₂l e h)) (hEY e (Finset.mem_erase.mp he).2)
+                have hey := hRY e (hl₁R e (hr₂l e h)) (hEY e (𝒜.mp                he).2)
                 rw [hey] at he
-                exact hyE (Finset.mem_erase.mp he).2)
+                exact hyE (𝒜.mp                he).2)
           obtain ⟨h1, h2⟩ := hfinish Φ₅ y hyE (by rw [hΦ₅E, hΦ₄E, hΦ₃E])
           exact ⟨Φ₅, h1, h2⟩
 
@@ -3404,19 +3412,19 @@ theorem fan_exists [Fintype W] [DecidableEq W] {k : ℕ} (hsep : Sep H k) (x : W
     (Y : Finset W) (hxY : x ∉ Y) (hY : k ≤ Y.card) : ∃ Φ : Fan H x Y, Φ.ends.card = k := by
   have hNS : ∀ T : Finset W, T.card < k → x ∉ T → ∃ y ∈ Y, y ∉ T ∧ Conn H T x y := by
     intro T hT hxT
-    obtain ⟨y, hy, hyT⟩ := Finset.exists_mem_notMem_of_card_lt_card (by omega : T.card < Y.card)
+    obtain ⟨y, hy, hyT⟩ := 𝔀                                        (by omega : T.card < Y.card)
     exact ⟨y, hy, hyT, conn_of_sep hsep hT hxT hyT⟩
   have key : ∀ j, j ≤ k → ∃ Φ : Fan H x Y, Φ.ends.card = j := by
     intro j
     induction j with
     | zero =>
       intro _
-      exact ⟨⟨∅, fun _ => [], fun e he => absurd he (Finset.notMem_empty e),
-        fun e he => absurd he (Finset.notMem_empty e)⟩, rfl⟩
+      exact ⟨⟨∅, fun _ => [], fun e he => absurd he (𝓂                   e),
+        fun e he => absurd he (𝓂                   e)⟩, rfl⟩
     | succ j ih =>
       intro hj
       obtain ⟨Φ, hΦ⟩ := ih (by omega)
-      obtain ⟨Φ', hΦ', -⟩ := fan_aug (Finset.univ \ Y).card Y le_rfl hxY hNS Φ (by omega)
+      obtain ⟨Φ', hΦ', -⟩ := fan_aug (𝒿           \ Y).card Y le_rfl hxY hNS Φ (by omega)
       exact ⟨Φ', by omega⟩
   exact key k le_rfl
 
@@ -3431,34 +3439,34 @@ section Concrete
 variable {W : Type} [DecidableEq W] {H : SimpleGraph W}
 
 theorem idx_lt {Z : List W} {a : W} (h : a ∈ Z) : Z.idxOf a < Z.length :=
-  List.idxOf_lt_length_of_mem h
+  𝔗                           h
 
 theorem idx_inj {Z : List W} {a b : W} (ha : a ∈ Z) (hb : b ∈ Z)
     (h : Z.idxOf a = Z.idxOf b) : a = b := by
-  have h1 : Z[Z.idxOf a]? = some a := List.getElem?_idxOf ha
-  have h2 : Z[Z.idxOf b]? = some b := List.getElem?_idxOf hb
+  have h1 : Z[Z.idxOf a]? = some a := 𝒸                   ha
+  have h2 : Z[Z.idxOf b]? = some b := 𝒸                   hb
   rw [h, h2] at h1
-  exact (Option.some.inj h1).symm
+  exact (𝓚               h1).symm
 
 theorem getElem?_iff_idx {Z : List W} (hZ : Z.Nodup) {i : ℕ} {v : W} :
     Z[i]? = some v ↔ v ∈ Z ∧ Z.idxOf v = i := by
   constructor
   · intro h
-    obtain ⟨hi, hv⟩ := List.getElem?_eq_some_iff.mp h
+    obtain ⟨hi, hv⟩ := 𝔤.mp                         h
     refine ⟨?_, ?_⟩
     · rw [← hv]
-      exact List.getElem_mem hi
+      exact 𝔣                hi
     · rw [← hv]
       exact hZ.idxOf_getElem i hi
   · rintro ⟨hv, rfl⟩
-    exact List.getElem?_idxOf hv
+    exact 𝒸                   hv
 
 theorem mem_take_idx {Z : List W} (hZ : Z.Nodup) {n : ℕ} {v : W} :
     v ∈ Z.take n ↔ v ∈ Z ∧ Z.idxOf v < n := by
-  rw [List.mem_iff_getElem?]
+  rw [𝓗                    ]
   constructor
   · rintro ⟨i, hi⟩
-    rw [List.getElem?_take] at hi
+    rw [𝓐                 ] at hi
     by_cases hin : i < n
     · rw [if_pos hin] at hi
       obtain ⟨hv, hidx⟩ := (getElem?_iff_idx hZ).mp hi
@@ -3467,42 +3475,42 @@ theorem mem_take_idx {Z : List W} (hZ : Z.Nodup) {n : ℕ} {v : W} :
       cases hi
   · rintro ⟨hv, hlt⟩
     refine ⟨Z.idxOf v, ?_⟩
-    rw [List.getElem?_take, if_pos hlt]
-    exact List.getElem?_idxOf hv
+    rw [𝓐                 , if_pos hlt]
+    exact 𝒸                   hv
 
 theorem mem_drop_idx {Z : List W} (hZ : Z.Nodup) {n : ℕ} {v : W} :
     v ∈ Z.drop n ↔ v ∈ Z ∧ n ≤ Z.idxOf v := by
-  rw [List.mem_iff_getElem?]
+  rw [𝓗                    ]
   constructor
   · rintro ⟨i, hi⟩
-    rw [List.getElem?_drop] at hi
+    rw [𝓈                 ] at hi
     obtain ⟨hv, hidx⟩ := (getElem?_iff_idx hZ).mp hi
     exact ⟨hv, by omega⟩
   · rintro ⟨hv, hle⟩
     refine ⟨Z.idxOf v - n, ?_⟩
-    rw [List.getElem?_drop]
+    rw [𝓈                 ]
     have h1 : n + (Z.idxOf v - n) = Z.idxOf v := by omega
     rw [h1]
-    exact List.getElem?_idxOf hv
+    exact 𝒸                   hv
 
 theorem mem_seg_idx {Z : List W} (hZ : Z.Nodup) {i m : ℕ} {v : W} :
     v ∈ (Z.drop i).take m ↔ v ∈ Z ∧ i ≤ Z.idxOf v ∧ Z.idxOf v < i + m := by
-  rw [List.mem_iff_getElem?]
+  rw [𝓗                    ]
   constructor
   · rintro ⟨j, hj⟩
-    rw [List.getElem?_take] at hj
+    rw [𝓐                 ] at hj
     by_cases hjm : j < m
-    · rw [if_pos hjm, List.getElem?_drop] at hj
+    · rw [if_pos hjm, 𝓈                 ] at hj
       obtain ⟨hv, hidx⟩ := (getElem?_iff_idx hZ).mp hj
       exact ⟨hv, by omega, by omega⟩
     · rw [if_neg hjm] at hj
       cases hj
   · rintro ⟨hv, h1, h2⟩
     refine ⟨Z.idxOf v - i, ?_⟩
-    rw [List.getElem?_take, if_pos (by omega), List.getElem?_drop]
+    rw [𝓐                 , if_pos (by omega), 𝓈                 ]
     have h3 : i + (Z.idxOf v - i) = Z.idxOf v := by omega
     rw [h3]
-    exact List.getElem?_idxOf hv
+    exact 𝒸                   hv
 
 /-- Forward distance between two vertices of a list read cyclically. -/
 def fdL (Z : List W) (a b : W) : ℕ :=
@@ -3533,7 +3541,7 @@ theorem mem_arcL {Z : List W} (hZ : Z.Nodup) {a b : W} (ha : a ∈ Z) (hb : b �
         exact ⟨hv, h1, by omega⟩
       · rw [if_neg h1] at h
         omega
-  · rw [if_neg hab, if_neg hab, List.mem_append, mem_drop_idx hZ, mem_take_idx hZ]
+  · rw [if_neg hab, if_neg hab, 𝓅              , mem_drop_idx hZ, mem_take_idx hZ]
     constructor
     · rintro (⟨hv, h1⟩ | ⟨hv, h1⟩)
       · refine ⟨hv, ?_⟩
@@ -3559,45 +3567,45 @@ theorem pl_arcL {Z : List W} (hc : IsCyc H Z) {a b : W} (ha : a ∈ Z) (hb : b �
   obtain ⟨z0, z1, hpl, hadj, hlen⟩ := hc
   have hla := idx_lt ha
   have hlb := idx_lt hb
-  have h_a : Z[Z.idxOf a]? = some a := List.getElem?_idxOf ha
-  have h_b : Z[Z.idxOf b]? = some b := List.getElem?_idxOf hb
+  have h_a : Z[Z.idxOf a]? = some a := 𝒸                   ha
+  have h_b : Z[Z.idxOf b]? = some b := 𝒸                   hb
   unfold arcL
   by_cases hab : Z.idxOf a ≤ Z.idxOf b
   · rw [if_pos hab]
     refine ⟨?_, ?_, (hpl.chain.drop _).take _,
-      hpl.nodup.sublist ((List.take_sublist _ _).trans (List.drop_sublist _ _))⟩
-    · rw [List.head?_take, if_neg (by omega), List.head?_drop]
+      hpl.nodup.sublist ((𝓬                 _ _).trans (𝓭                 _ _))⟩
+    · rw [𝓯              , if_neg (by omega), 𝓰              ]
       exact h_a
-    · rw [List.getLast?_take, if_neg (by omega), List.getElem?_drop]
+    · rw [𝓫                 , if_neg (by omega), 𝓈                 ]
       have h1 : Z.idxOf a + (Z.idxOf b - Z.idxOf a + 1 - 1) = Z.idxOf b := by omega
       rw [h1, h_b]
       rfl
   · rw [if_neg hab]
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [List.head?_append, List.head?_drop, h_a]
+    · rw [𝓒                , 𝓰              , h_a]
       rfl
-    · rw [List.getLast?_append, List.getLast?_take, if_neg (by omega)]
+    · rw [𝔢                   , 𝓫                 , if_neg (by omega)]
       have h1 : Z.idxOf b + 1 - 1 = Z.idxOf b := by omega
       rw [h1, h_b]
       rfl
     · refine (hpl.chain.drop _).append (hpl.chain.take _) ?_
       intro x hx y hy
-      rw [List.getLast?_drop, if_neg (by omega)] at hx
-      rw [List.head?_take, if_neg (by omega)] at hy
+      rw [𝔡                 , if_neg (by omega)] at hx
+      rw [𝓯              , if_neg (by omega)] at hy
       have hx' : x = z1 := by
         have h := hpl.2.1
-        rw [Option.mem_def] at hx
+        rw [𝓎             ] at hx
         rw [hx] at h
-        exact Option.some.inj h
+        exact 𝓚               h
       have hy' : y = z0 := by
         have h := hpl.1
-        rw [Option.mem_def] at hy
+        rw [𝓎             ] at hy
         rw [hy] at h
-        exact Option.some.inj h
+        exact 𝓚               h
       rw [hx', hy']
       exact hadj
-    · refine List.nodup_append.mpr ⟨hpl.nodup.sublist (List.drop_sublist _ _),
-        hpl.nodup.sublist (List.take_sublist _ _), ?_⟩
+    · refine 𝓊.mpr                 ⟨hpl.nodup.sublist (𝓭                 _ _),
+        hpl.nodup.sublist (𝓬                 _ _), ?_⟩
       intro v hv w hw hvw
       rw [← hvw] at hw
       have h1 := ((mem_drop_idx hpl.nodup).mp hv).2
@@ -3649,29 +3657,29 @@ omit [Fintype W] [DecidableEq W] in
 theorem exists_cyc {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX : X.card = k + 1) :
     ∃ Z, IsCyc H Z := by
   classical
-  obtain ⟨a, ha⟩ : X.Nonempty := Finset.card_pos.mp (by omega)
+  obtain ⟨a, ha⟩ : X.Nonempty := 𝒲.mp               (by omega)
   have hnb : ∃ b, H.Adj a b := by
     by_contra hno
-    obtain ⟨u, hu, hua⟩ := Finset.exists_mem_ne (by omega : 1 < X.card) a
-    have h1 := hsep (fun v => v = a) ∅ a u rfl (Finset.notMem_empty a) hua
-      (Finset.notMem_empty u) (by
+    obtain ⟨u, hu, hua⟩ := 𝒶                    (by omega : 1 < X.card) a
+    have h1 := hsep (fun v => v = a) ∅ a u rfl (𝓂                   a) hua
+      (𝓂                   u) (by
         intro v w hv hvw
         rw [hv] at hvw
         exact absurd ⟨w, hvw⟩ hno)
-    rw [Finset.card_empty] at h1
+    rw [𝓪                ] at h1
     omega
   obtain ⟨b, hab⟩ := hnb
   have hnb2 : ∃ b₂, b₂ ≠ b ∧ H.Adj a b₂ := by
     by_contra hno
     have hcard : 0 < ((X.erase a).erase b).card := by
       have h1 : (X.erase a).card = k := by
-        rw [Finset.card_erase_of_mem ha, hX]
+        rw [𝒥                        ha, hX]
         omega
-      have h2 := Finset.pred_card_le_card_erase (s := X.erase a) (a := b)
+      have h2 := 𝓷                              (s := X.erase a) (a := b)
       omega
-    obtain ⟨u, hu⟩ := Finset.card_pos.mp hcard
-    have hub : u ≠ b := (Finset.mem_erase.mp hu).1
-    have hua : u ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp hu).2).1
+    obtain ⟨u, hu⟩ := 𝒲.mp               hcard
+    have hub : u ≠ b := (𝒜.mp                hu).1
+    have hua : u ≠ a := (𝒜.mp                (𝒜.mp                hu).2).1
     have h1 := hsep (fun v => v = a) {b} a u rfl (by simpa using hab.ne) hua
       (by simpa using hub) (by
         intro v w hv hvw
@@ -3679,17 +3687,17 @@ theorem exists_cyc {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX 
         right
         by_contra hwb
         exact hno ⟨w, by simpa using hwb, hvw⟩)
-    rw [Finset.card_singleton] at h1
+    rw [𝓀                    ] at h1
     omega
   obtain ⟨b₂, hb₂b, hab₂⟩ := hnb2
   have hconn : Conn H {a} b b₂ := conn_of_sep hsep (by
-    rw [Finset.card_singleton]
+    rw [𝓀                    ]
     omega) (by simpa using hab.ne.symm) (by simpa using hab₂.ne.symm)
   obtain ⟨P, hP, hPa⟩ := PL.of_conn hconn
-  have haP : a ∉ P := fun h => hPa a h (Finset.mem_singleton_self a)
+  have haP : a ∉ P := fun h => hPa a h (𝓇                         a)
   refine ⟨a :: P, a, b₂, hP.cons hab haP, hab₂.symm, ?_⟩
-  exact three_le_length List.mem_cons_self (List.mem_cons_of_mem _ hP.mem_left)
-    (List.mem_cons_of_mem _ hP.mem_right) hab.ne hab₂.ne (Ne.symm hb₂b)
+  exact three_le_length 𝒬                  (𝒩                    _ hP.mem_left)
+    (𝒩                    _ hP.mem_right) hab.ne hab₂.ne (Ne.symm hb₂b)
 
 /-- One step of the bridge-shrinking argument: either the configuration around `x` exists, or
 the cycle can be rerouted through the class of `x`. -/
@@ -3705,11 +3713,11 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
   have hxT : x ∉ Z.toFinset := by simpa using hxZ
   obtain ⟨att, hatt⟩ : ∃ att : Finset W,
       ∀ v, v ∈ att ↔ v ∈ Z ∧ ∃ u, Conn H Z.toFinset x u ∧ H.Adj u v :=
-    ⟨Finset.univ.filter (fun v => v ∈ Z ∧ ∃ u, Conn H Z.toFinset x u ∧ H.Adj u v), by
+    ⟨𝒿.filter           (fun v => v ∈ Z ∧ ∃ u, Conn H Z.toFinset x u ∧ H.Adj u v), by
       intro v
       simp⟩
   have hDZ : ∀ u, Conn H Z.toFinset x u → u ∉ Z :=
-    fun u hu h => hu.right (List.mem_toFinset.mpr h)
+    fun u hu h => hu.right (𝒽.mpr                 h)
   have hmemC : ∀ v, v ∈ Z → C.mem v := fun v hv => (hCmem v).mpr hv
   have hattZ : ∀ a ∈ att, a ∈ Z := fun a ha => ((hatt a).mp ha).1
   by_cases hpair : ∃ n a a', a ∈ att ∧ a' ∈ att ∧ a ≠ a' ∧ C.fd a a' = n ∧
@@ -3737,7 +3745,7 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
       exact hfree y hy hyZ ⟨g1, by omega⟩
     have huu' : Conn H Z.toFinset u u' := hu.symm.trans hu'
     obtain ⟨P, hP, hPZ⟩ := PL.of_conn huu'
-    have hPoff : ∀ v ∈ P, v ∉ Z := fun v hv h => hPZ v hv (List.mem_toFinset.mpr h)
+    have hPoff : ∀ v ∈ P, v ∉ Z := fun v hv h => hPZ v hv (𝒽.mpr                 h)
     have haP : a ∉ P := fun h => hPoff a h haZ
     have hP1 : PL H a u' (a :: P) := hP.cons hua.symm haP
     have hArc : PL H a' a (C.arc a' a) := C.pl_arc a' a ha'm ham
@@ -3765,12 +3773,12 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
     have hZ'pl : PL H a' u' (C.arc a' a ++ (a :: P).tail) := hArc.append hP1 (by
       intro v hv1 hv2
       have hvZ := ((marc v).mp hv1).1
-      rcases List.mem_cons.mp hv2 with h | h
+      rcases 𝒯.mp             hv2 with h | h
       · exact h
       · exact absurd hvZ (hPoff v h))
     have memZ' : ∀ v, v ∈ C.arc a' a ++ (a :: P).tail ↔ v ∈ C.arc a' a ∨ v ∈ P := by
       intro v
-      rw [hArc.mem_append hP1, List.mem_cons]
+      rw [hArc.mem_append hP1, 𝒯            ]
       constructor
       · rintro (h | h | h)
         · exact Or.inl h
@@ -3814,7 +3822,7 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
           refine hv.closed (F := fun v => Conn H Z.toFinset x v ∧ v ∉ P)
             ⟨Conn.refl hxT, hxP⟩ ?_
           intro v w hvF hvw hw
-          have hwZ' : w ∉ C.arc a' a ++ (a :: P).tail := fun h => hw (List.mem_toFinset.mpr h)
+          have hwZ' : w ∉ C.arc a' a ++ (a :: P).tail := fun h => hw (𝒽.mpr                 h)
           have hwP : w ∉ P := fun h => hwZ' ((memZ' w).mpr (Or.inr h))
           refine ⟨?_, hwP⟩
           by_cases hwZ : w ∈ Z
@@ -3826,8 +3834,8 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
               exact hwarc ((marc w).mpr ⟨hwZ, hcon⟩)
             exact hinner w hwatt hbetween
           · exact hvF.1.step hvw (by simpa using hwZ)
-        apply Finset.card_lt_card
-        rw [Finset.ssubset_iff_of_subset]
+        apply 𝓍                  
+        rw [𝓃                           ]
         · exact ⟨u, mem_comp.mpr hu, fun h => (hsubset u (mem_comp.mp h)).2 huP⟩
         · intro v hv
           exact mem_comp.mpr (hsubset v (mem_comp.mp hv)).1
@@ -3849,21 +3857,21 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
         intro v hv
         by_contra h
         exact hall ⟨v, hv, h⟩
-      obtain ⟨a, haZ⟩ : ∃ a, a ∈ Z := List.exists_mem_of_length_pos (by omega)
+      obtain ⟨a, haZ⟩ : ∃ a, a ∈ Z := 𝔥                             (by omega)
       have hne : (Z.toFinset.erase a).Nonempty := by
-        apply Finset.card_pos.mp
-        rw [Finset.card_erase_of_mem (List.mem_toFinset.mpr haZ),
-          List.toFinset_card_of_nodup hZnd]
+        apply 𝒲.mp              
+        rw [𝒥                        (𝒽.mpr                 haZ),
+          𝔉                           hZnd]
         omega
-      obtain ⟨a', ha'e, ha'min⟩ := Finset.exists_min_image _ (fun v => C.fd a v) hne
-      obtain ⟨ha'a, ha'Z⟩ := Finset.mem_erase.mp ha'e
-      have ha'Z' := List.mem_toFinset.mp ha'Z
+      obtain ⟨a', ha'e, ha'min⟩ := 𝒳                       _ (fun v => C.fd a v) hne
+      obtain ⟨ha'a, ha'Z⟩ := 𝒜.mp                ha'e
+      have ha'Z' := 𝒽.mp                 ha'Z
       obtain ⟨y, hy, hyZ, h1, h2⟩ := hnp a (hall' a haZ) a' (hall' a' ha'Z') (Ne.symm ha'a)
       have hya : y ≠ a := by
         intro h
         rw [h, C.fd_self a (hmemC a haZ)] at h1
         omega
-      have h3 := ha'min y (Finset.mem_erase.mpr ⟨hya, List.mem_toFinset.mpr hyZ⟩)
+      have h3 := ha'min y (𝒜.mpr                ⟨hya, 𝒽.mpr                 hyZ⟩)
       omega
     obtain ⟨u0, hu0Z, hu0att⟩ := hu0
     have hattk : k ≤ att.card := by
@@ -3878,13 +3886,13 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
         intro y
         simp⟩
     have hXZne : XZ.Nonempty := by
-      obtain ⟨a, ha⟩ : att.Nonempty := Finset.card_pos.mp (by omega)
-      obtain ⟨a', ha', haa'⟩ := Finset.exists_mem_ne (by omega : 1 < att.card) a
+      obtain ⟨a, ha⟩ : att.Nonempty := 𝒲.mp               (by omega)
+      obtain ⟨a', ha', haa'⟩ := 𝒶                    (by omega : 1 < att.card) a
       obtain ⟨y, hy, hyZ, -, -⟩ := hnp a ha a' ha' (Ne.symm haa')
       exact ⟨y, (hXZ y).mpr ⟨hy, hyZ⟩⟩
     have hφ : ∀ a, ∃ y, y ∈ XZ ∧ ∀ y' ∈ XZ, C.fd a y ≤ C.fd a y' := by
       intro a
-      obtain ⟨y, hy, hymin⟩ := Finset.exists_min_image XZ (fun y => C.fd a y) hXZne
+      obtain ⟨y, hy, hymin⟩ := 𝒳                       XZ (fun y => C.fd a y) hXZne
       exact ⟨y, hy, hymin⟩
     choose φ hφ1 hφ2 using hφ
     have hφm : ∀ a, C.mem (φ a) := fun a => hmemC (φ a) ((hXZ _).mp (hφ1 a)).2
@@ -3907,41 +3915,41 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
         rw [← heq]
         exact h
     have hφinjOn : Set.InjOn φ (att : Set W) :=
-      fun a ha a' ha' h => hφinj a (Finset.mem_coe.mp ha) a' (Finset.mem_coe.mp ha') h
+      fun a ha a' ha' h => hφinj a (𝓏.mp              ha) a' (𝓏.mp              ha') h
     have hcard1 : att.card ≤ XZ.card :=
-      Finset.card_le_card_of_injOn φ (fun a _ => hφ1 a) hφinjOn
+      𝓠                            φ (fun a _ => hφ1 a) hφinjOn
     have hXZsub : XZ ⊆ X.erase x := by
       intro y hy
       obtain ⟨hyX, hyZ⟩ := (hXZ y).mp hy
-      refine Finset.mem_erase.mpr ⟨?_, hyX⟩
+      refine 𝒜.mpr                ⟨?_, hyX⟩
       intro h
       rw [h] at hyZ
       exact hxZ hyZ
     have hXecard : (X.erase x).card = k := by
-      rw [Finset.card_erase_of_mem hx, hX]
+      rw [𝒥                        hx, hX]
       omega
     have hcard2 : XZ.card ≤ k := by
-      have := Finset.card_le_card hXZsub
+      have := 𝒱                   hXZsub
       omega
     have hattcard : att.card = k := by omega
-    have hXZeq : XZ = X.erase x := Finset.eq_of_subset_of_card_le hXZsub (by omega)
+    have hXZeq : XZ = X.erase x := 𝒰                              hXZsub (by omega)
     have hXonZ : ∀ y ∈ X, y ≠ x → y ∈ Z := by
       intro y hy hyx
       have h1 : y ∈ XZ := by
         rw [hXZeq]
-        exact Finset.mem_erase.mpr ⟨hyx, hy⟩
+        exact 𝒜.mpr                ⟨hyx, hy⟩
       exact ((hXZ y).mp h1).2
     have hφsurj : ∀ y ∈ XZ, ∃ a ∈ att, φ a = y := by
       have himg : att.image φ = XZ := by
-        refine Finset.eq_of_subset_of_card_le ?_ ?_
+        refine 𝒰                              ?_ ?_
         · intro y hy
-          obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hy
+          obtain ⟨a, _, rfl⟩ := 𝒴.mp                hy
           exact hφ1 a
-        · rw [Finset.card_image_of_injOn hφinjOn]
+        · rw [𝓢                          hφinjOn]
           omega
       intro y hy
       rw [← himg] at hy
-      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hy
+      obtain ⟨a, ha, rfl⟩ := 𝒴.mp                hy
       exact ⟨a, ha, rfl⟩
     have hbefore : ∀ p, p ∈ Z → p ∈ XZ → ∀ yp ∈ XZ, yp ≠ p →
         ∀ a' ∈ att, φ a' = yp → C.fd p a' ≤ C.fd p yp := by
@@ -3972,11 +3980,11 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
       have hsXZ : s ∈ XZ := (hXZ s).mpr ⟨hsX, hsZ⟩
       have hsm := hmemC s hsZ
       have hne2 : (XZ.erase s).Nonempty := by
-        apply Finset.card_pos.mp
-        rw [Finset.card_erase_of_mem hsXZ]
+        apply 𝒲.mp              
+        rw [𝒥                        hsXZ]
         omega
-      obtain ⟨yp, hype, hypmin⟩ := Finset.exists_min_image _ (fun y => C.fd s y) hne2
-      obtain ⟨hyps, hypXZ⟩ := Finset.mem_erase.mp hype
+      obtain ⟨yp, hype, hypmin⟩ := 𝒳                       _ (fun y => C.fd s y) hne2
+      obtain ⟨hyps, hypXZ⟩ := 𝒜.mp                hype
       obtain ⟨a', ha', hφa'⟩ := hφsurj yp hypXZ
       have hle := hbefore s hsZ hsXZ yp hypXZ hyps a' ha' hφa'
       have hφs : φ s = s := by
@@ -3994,7 +4002,7 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
         intro h
         rw [h, C.fd_self s hsm] at h1
         omega
-      have h3 := hypmin y (Finset.mem_erase.mpr ⟨hys, (hXZ y).mpr ⟨hy, hyZ⟩⟩)
+      have h3 := hypmin y (𝒜.mpr                ⟨hys, (hXZ y).mpr ⟨hy, hyZ⟩⟩)
       omega
     have halt' : ∀ x1 ∈ X, ∀ x2 ∈ X, C.mem x1 → C.mem x2 → x1 ≠ x2 →
         ∃ s ∈ att, 0 < C.fd x1 s ∧ C.fd x1 s < C.fd x1 x2 := by
@@ -4003,9 +4011,9 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
       have hx2Z := (hCmem x2).mp hx2m
       have hx1XZ : x1 ∈ XZ := (hXZ x1).mpr ⟨hx1, hx1Z⟩
       have hx2XZ : x2 ∈ XZ := (hXZ x2).mpr ⟨hx2, hx2Z⟩
-      have hne2 : (XZ.erase x1).Nonempty := ⟨x2, Finset.mem_erase.mpr ⟨Ne.symm hne, hx2XZ⟩⟩
-      obtain ⟨yp, hype, hypmin⟩ := Finset.exists_min_image _ (fun y => C.fd x1 y) hne2
-      obtain ⟨hypx1, hypXZ⟩ := Finset.mem_erase.mp hype
+      have hne2 : (XZ.erase x1).Nonempty := ⟨x2, 𝒜.mpr                ⟨Ne.symm hne, hx2XZ⟩⟩
+      obtain ⟨yp, hype, hypmin⟩ := 𝒳                       _ (fun y => C.fd x1 y) hne2
+      obtain ⟨hypx1, hypXZ⟩ := 𝒜.mp                hype
       obtain ⟨a', ha', hφa'⟩ := hφsurj yp hypXZ
       have hle := hbefore x1 hx1Z hx1XZ yp hypXZ hypx1 a' ha' hφa'
       have ha'm := hmemC a' (hattZ a' ha')
@@ -4020,7 +4028,7 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
         exact hSX yp ha' ((hXZ yp).mp hypXZ).1
       have h1 := C.fd_pos x1 a' hx1m ha'm (Ne.symm ha'x1)
       have h2 : C.fd x1 a' ≠ C.fd x1 yp := fun h => ha'yp (C.fd_inj hx1m ha'm hypm h)
-      have h3 := hypmin x2 (Finset.mem_erase.mpr ⟨Ne.symm hne, hx2XZ⟩)
+      have h3 := hypmin x2 (𝒜.mpr                ⟨Ne.symm hne, hx2XZ⟩)
       exact ⟨a', ha', h1, by omega⟩
     have hxatt : x ∉ att := fun h => hxZ (hattZ x h)
     have hD : ∀ v, Conn H att x v → ¬ C.mem v := by
@@ -4034,7 +4042,7 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
       exact hDZ v h1 ((hCmem v).mp hvm)
     obtain ⟨Φ, hΦ⟩ := fan_exists hsep x att hxatt hattk
     have hends : Φ.ends = att :=
-      Finset.eq_of_subset_of_card_le (fun e he => (Φ.hleg e he).2.1) (by rw [hΦ, hattcard])
+      𝒰                              (fun e he => (Φ.hleg e he).2.1) (by rw [hΦ, hattcard])
     have hlegconn : ∀ e ∈ Φ.ends, ∀ v ∈ Φ.leg e, v ≠ e → Conn H att x v := by
       intro e he v hv hve
       have hle := Φ.hleg e he
@@ -4058,12 +4066,12 @@ theorem config_step {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W) (hX
       have hpl : PL H s s' ((Φ.leg s).reverse ++ (Φ.leg s').tail) :=
         hl.1.reverse.append hl'.1 (by
           intro v hv1 hv2
-          rw [List.mem_reverse] at hv1
+          rw [𝒢               ] at hv1
           exact Φ.hdisj s hsE s' hs'E hne v hv1 hv2)
       have hmem : ∀ v, v ∈ (Φ.leg s).reverse ++ (Φ.leg s').tail ↔
           v ∈ Φ.leg s ∨ v ∈ Φ.leg s' := by
         intro v
-        rw [hl.1.reverse.mem_append hl'.1, List.mem_reverse]
+        rw [hl.1.reverse.mem_append hl'.1, 𝒢               ]
       refine ⟨_, hpl, (hmem x).mpr (Or.inl hl.1.mem_left), ?_⟩
       intro v hv hvs hvs'
       rcases (hmem v).mp hv with h | h
@@ -4108,8 +4116,8 @@ theorem config_exists {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W)
     | zero =>
       intro n Z hZ x hx hxZ hm _
       exfalso
-      have h1 : x ∈ X.filter (fun y => y ∉ Z) := Finset.mem_filter.mpr ⟨hx, hxZ⟩
-      have h2 := Finset.card_pos.mpr ⟨x, h1⟩
+      have h1 : x ∈ X.filter (fun y => y ∉ Z) := 𝒞.mpr                 ⟨hx, hxZ⟩
+      have h2 := 𝒲.mpr               ⟨x, h1⟩
       omega
     | succ m ihm =>
       intro n
@@ -4118,7 +4126,7 @@ theorem config_exists {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W)
         intro Z hZ x hx hxZ _ hn
         exfalso
         have h1 : x ∈ comp H Z.toFinset x := mem_comp.mpr (Conn.refl (by simpa using hxZ))
-        have h2 := Finset.card_pos.mpr ⟨x, h1⟩
+        have h2 := 𝒲.mpr               ⟨x, h1⟩
         omega
       | succ n ihn =>
         intro Z hZ x hx hxZ hm hn
@@ -4127,21 +4135,21 @@ theorem config_exists {k : ℕ} (hk : 3 ≤ k) (hsep : Sep H k) (X : Finset W)
         · rcases hcase with ⟨y, hy, hyZ, hyZ'⟩ | ⟨hxZ', hlt⟩
           · have hfilter : (X.filter (fun y => y ∉ Z')).card ≤ m := by
               have hss : X.filter (fun y => y ∉ Z') ⊂ X.filter (fun y => y ∉ Z) := by
-                rw [Finset.ssubset_iff_of_subset]
-                · exact ⟨y, Finset.mem_filter.mpr ⟨hy, hyZ⟩,
-                    fun h => (Finset.mem_filter.mp h).2 hyZ'⟩
+                rw [𝓃                           ]
+                · exact ⟨y, 𝒞.mpr                 ⟨hy, hyZ⟩,
+                    fun h => (𝒞.mp                 h).2 hyZ'⟩
                 · intro u hu
-                  obtain ⟨hu1, hu2⟩ := Finset.mem_filter.mp hu
-                  exact Finset.mem_filter.mpr ⟨hu1, fun h => hu2 (hsub u hu1 h)⟩
-              have := Finset.card_lt_card hss
+                  obtain ⟨hu1, hu2⟩ := 𝒞.mp                 hu
+                  exact 𝒞.mpr                 ⟨hu1, fun h => hu2 (hsub u hu1 h)⟩
+              have := 𝓍                   hss
               omega
             obtain ⟨x', hx', hx'Z'⟩ := hoff Z' hZ'
-            exact ihm (Fintype.card W) Z' hZ' x' hx' hx'Z' hfilter (Finset.card_le_univ _)
+            exact ihm (𝓲            W) Z' hZ' x' hx' hx'Z' hfilter (𝓙                   _)
           · have hfilter : (X.filter (fun y => y ∉ Z')).card ≤ m + 1 := by
-              refine le_trans (Finset.card_le_card ?_) hm
+              refine le_trans (𝒱                   ?_) hm
               intro u hu
-              obtain ⟨hu1, hu2⟩ := Finset.mem_filter.mp hu
-              exact Finset.mem_filter.mpr ⟨hu1, fun h => hu2 (hsub u hu1 h)⟩
+              obtain ⟨hu1, hu2⟩ := 𝒞.mp                 hu
+              exact 𝒞.mpr                 ⟨hu1, fun h => hu2 (hsub u hu1 h)⟩
             exact ihn Z' hZ' x hx hxZ' hfilter (by omega)
   obtain ⟨x, hx, hxZ⟩ := hoff Z₀ hZ₀
   exact key _ _ Z₀ hZ₀ x hx hxZ le_rfl le_rfl
@@ -4175,7 +4183,7 @@ theorem walk_of_PL : ∀ {l : List V} {a b : V}, PL G a b l → ∃ p : G.Walk a
     exact ⟨Walk.nil, rfl⟩
   | x :: y :: t, a, b, h => by
     obtain ⟨t', ht'⟩ := h.eq_cons
-    have hxa : x = a := (List.cons.inj ht').1
+    have hxa : x = a := (𝓖             ht').1
     subst hxa
     obtain ⟨h', hadj⟩ := h.tail
     obtain ⟨p, hp⟩ := walk_of_PL h'
@@ -4198,7 +4206,7 @@ theorem cycle_of_IsCyc {l : List V} (h : IsCyc G l) :
         rw [← hp] at hlen
         simp at hlen
       | cons h' p' =>
-        rw [Walk.edges_cons, List.mem_cons] at hmem
+        rw [Walk.edges_cons, 𝒯            ] at hmem
         rw [Walk.support_cons] at hp
         have hnd : (a :: p'.support).Nodup := by
           rw [hp]
@@ -4208,15 +4216,15 @@ theorem cycle_of_IsCyc {l : List V} (h : IsCyc G l) :
           rcases heq with ⟨-, h2⟩ | ⟨h1, -⟩
           · exact h'.ne h2
           · subst h1
-            have hp'path : p'.IsPath := (Walk.isPath_def p').mpr (List.nodup_cons.mp hnd).2
+            have hp'path : p'.IsPath := (Walk.isPath_def p').mpr (𝒾.mp               hnd).2
             have hp'nil : p'.Nil := Walk.isPath_iff_nil.mp hp'path
             have hlen0 : p'.length = 0 := Walk.length_eq_zero_iff.mpr hp'nil
             have hsl := Walk.length_support p'
-            rw [← hp, List.length_cons] at hlen
+            rw [← hp, 𝔑               ] at hlen
             omega
-        · exact (List.nodup_cons.mp hnd).1 (Walk.snd_mem_support_of_mem_edges p' hmem)
+        · exact (𝒾.mp               hnd).1 (Walk.snd_mem_support_of_mem_edges p' hmem)
   · intro u
-    rw [Walk.support_cons, hp, List.mem_cons]
+    rw [Walk.support_cons, hp, 𝒯            ]
     constructor
     · rintro (h | h)
       · rw [h]
@@ -4237,17 +4245,17 @@ theorem wm_cert [Fintype V] [DecidableEq V] {d : ℕ} (hd : 4 ≤ d) (hsepG : Se
     intro F B f u hf hfB hu huB hcl
     have h1 : f.1 ∉ insert z (B.image Subtype.val) := by
       intro h
-      rcases Finset.mem_insert.mp h with h | h
+      rcases 𝒦.mp                 h with h | h
       · exact f.2 h
-      · obtain ⟨b, hb, hbf⟩ := Finset.mem_image.mp h
+      · obtain ⟨b, hb, hbf⟩ := 𝒴.mp                h
         have hbf' : b = f := Subtype.ext hbf
         rw [hbf'] at hb
         exact hfB hb
     have h2 : u.1 ∉ insert z (B.image Subtype.val) := by
       intro h
-      rcases Finset.mem_insert.mp h with h | h
+      rcases 𝒦.mp                 h with h | h
       · exact u.2 h
-      · obtain ⟨b, hb, hbu⟩ := Finset.mem_image.mp h
+      · obtain ⟨b, hb, hbu⟩ := 𝒴.mp                h
         have hbu' : b = u := Subtype.ext hbu
         rw [hbu'] at hb
         exact huB hb
@@ -4260,29 +4268,29 @@ theorem wm_cert [Fintype V] [DecidableEq V] {d : ℕ} (hd : 4 ≤ d) (hsepG : Se
         by_cases hw : w = z
         · right
           rw [hw]
-          exact Finset.mem_insert_self _ _
+          exact 𝒷                      _ _
         · rcases hcl ⟨v, hv⟩ ⟨w, hw⟩ hFv ((hH _ _).mpr hvw) with h | h
           · exact Or.inl ⟨hw, h⟩
-          · exact Or.inr (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨⟨w, hw⟩, h, rfl⟩)))
-    have h5 := Finset.card_insert_le z (B.image Subtype.val)
-    have h6 := Finset.card_image_le (s := B) (f := Subtype.val)
+          · exact Or.inr (𝒻                        (𝒴.mpr                ⟨⟨w, hw⟩, h, rfl⟩)))
+    have h5 := 𝓔                     z (B.image Subtype.val)
+    have h6 := 𝔈                    (s := B) (f := Subtype.val)
     omega
   have hXz : ∀ x ∈ X, x ≠ z := by
     intro x hx h
     rw [h] at hx
     exact G.irrefl (hXadj z hx)
   obtain ⟨XH, hXH⟩ : ∃ XH : Finset {v : V // v ≠ z}, ∀ a, a ∈ XH ↔ a.1 ∈ X :=
-    ⟨X.subtype (fun v => v ≠ z), fun a => Finset.mem_subtype⟩
+    ⟨X.subtype (fun v => v ≠ z), fun a => 𝓼                 ⟩
   have hXHcard : XH.card = (d - 1) + 1 := by
     have himg : XH.image Subtype.val = X := by
       ext v
-      rw [Finset.mem_image]
+      rw [𝒴               ]
       constructor
       · rintro ⟨a, ha, rfl⟩
         exact (hXH a).mp ha
       · intro hv
         exact ⟨⟨v, hXz v hv⟩, (hXH _).mpr hv, rfl⟩
-    have h2 := Finset.card_image_of_injective XH Subtype.val_injective
+    have h2 := 𝓛                              XH Subtype.val_injective
     rw [himg] at h2
     omega
   have hNC : ¬ ∃ l, IsCyc H l ∧ ∀ x ∈ XH, x ∈ l := by
@@ -4290,25 +4298,25 @@ theorem wm_cert [Fintype V] [DecidableEq V] {d : ℕ} (hd : 4 ≤ d) (hsepG : Se
     have hcyc : IsCyc G (l.map Subtype.val) := by
       obtain ⟨a, b, hpl, hadj, hlen⟩ := hl
       refine ⟨a.1, b.1, ⟨?_, ?_, ?_, ?_⟩, (hH b a).mp hadj, by
-        rw [List.length_map]
+        rw [𝔐              ]
         exact hlen⟩
-      · rw [List.head?_map, hpl.1]
+      · rw [𝔙             , hpl.1]
         rfl
-      · rw [List.getLast?_map, hpl.2.1]
+      · rw [𝔞                , hpl.2.1]
         rfl
-      · rw [List.isChain_map]
+      · rw [𝔔               ]
         exact hpl.chain.imp (fun a b h => (hH a b).mp h)
       · exact hpl.nodup.map Subtype.val_injective
     obtain ⟨v, p, hp, hsupp⟩ := cycle_of_IsCyc hcyc
     have hz : z ∉ p.support := by
-      rw [hsupp, List.mem_map]
+      rw [hsupp, 𝓴           ]
       rintro ⟨a, _, ha⟩
       exact a.2 ha
     have h1 := hwheel v p hp z hz
     have h2 : (X : Set V) ⊆ {u | G.Adj z u ∧ u ∈ p.support} := by
       intro x hx
       refine ⟨hXadj x hx, ?_⟩
-      rw [hsupp, List.mem_map]
+      rw [hsupp, 𝓴           ]
       exact ⟨⟨x, hXz x hx⟩, hXl _ ((hXH _).mpr hx), rfl⟩
     have h3 := Set.ncard_le_ncard h2 (Set.toFinite _)
     rw [Set.ncard_coe_finset] at h3
@@ -4316,16 +4324,16 @@ theorem wm_cert [Fintype V] [DecidableEq V] {d : ℕ} (hd : 4 ≤ d) (hsepG : Se
   obtain ⟨S, hSc, hSX, hSsep⟩ := wm_full (by omega : 3 ≤ d - 1) hsepH XH hXHcard hNC
   have hzS : z ∉ S.image Subtype.val := by
     intro h
-    obtain ⟨a, _, ha⟩ := Finset.mem_image.mp h
+    obtain ⟨a, _, ha⟩ := 𝒴.mp                h
     exact a.2 ha
-  refine ⟨insert z (S.image Subtype.val), hXc, ?_, Finset.mem_insert_self _ _, hXadj, ?_, ?_⟩
-  · rw [Finset.card_insert_of_notMem hzS,
-      Finset.card_image_of_injective S Subtype.val_injective, hSc]
+  refine ⟨insert z (S.image Subtype.val), hXc, ?_, 𝒷                      _ _, hXadj, ?_, ?_⟩
+  · rw [𝒵                            hzS,
+      𝓛                              S Subtype.val_injective, hSc]
     omega
   · intro x hx h
-    rcases Finset.mem_insert.mp h with h | h
+    rcases 𝒦.mp                 h with h | h
     · exact hXz x hx h
-    · obtain ⟨a, ha, hax⟩ := Finset.mem_image.mp h
+    · obtain ⟨a, ha, hax⟩ := 𝒴.mp                h
       have haX : a ∈ XH := (hXH a).mpr (by
         rw [hax]
         exact hx)
@@ -4340,10 +4348,10 @@ theorem wm_cert [Fintype V] [DecidableEq V] {d : ℕ} (hd : 4 ≤ d) (hsepG : Se
       have hwz : w ≠ z := by
         intro h
         rw [h] at hw
-        exact hw (Finset.mem_insert_self _ _)
+        exact hw (𝒷                      _ _)
       refine ⟨hwz, hc.step ((hH _ _).mpr hvw) ?_⟩
       intro hwS
-      exact hw (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨⟨w, hwz⟩, hwS, rfl⟩))
+      exact hw (𝒻                        (𝒴.mpr                ⟨⟨w, hwz⟩, hwS, rfl⟩))
     obtain ⟨hyz, hc⟩ := hlift y hconn
     exact hSsep ⟨x, hXz x hx⟩ ((hXH _).mpr hx) ⟨y, hyz⟩ ((hXH _).mpr hy)
       (fun h => hxy (congrArg Subtype.val h)) hc
@@ -4356,7 +4364,7 @@ theorem main_thm (n d : ℕ) (hd : 4 ≤ d) (hn : d < n) (G : SimpleGraph (Fin n
     Nonempty (G ≃g completeBipartiteGraph (Fin d) (Fin d)) := by
   classical
   have hsepG : Sep G d := sep_of_conn hconn
-  have hdegN : ∀ x : Fin n, d ≤ (Finset.univ.filter (fun y => G.Adj x y)).card := by
+  have hdegN : ∀ x : Fin n, d ≤ (𝒿.filter           (fun y => G.Adj x y)).card := by
     intro x
     by_cases h : ∃ u, u ≠ x ∧ ¬ G.Adj x u
     · obtain ⟨u, hux, hu⟩ := h
@@ -4367,32 +4375,32 @@ theorem main_thm (n d : ℕ) (hd : 4 ≤ d) (hn : d < n) (G : SimpleGraph (Fin n
         right
         rw [hv] at hvw
         simpa using hvw
-    · have hsub : Finset.univ.erase x ⊆ Finset.univ.filter (fun y => G.Adj x y) := by
+    · have hsub : 𝒿.erase           x ⊆ 𝒿.filter           (fun y => G.Adj x y) := by
         intro u hu
-        have hux := (Finset.mem_erase.mp hu).1
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+        have hux := (𝒜.mp                hu).1
+        refine 𝒞.mpr                 ⟨𝓋               _, ?_⟩
         by_contra hadj
         exact h ⟨u, hux, hadj⟩
-      have h1 := Finset.card_le_card hsub
-      rw [Finset.card_erase_of_mem (Finset.mem_univ x), Finset.card_univ, Fintype.card_fin] at h1
+      have h1 := 𝒱                   hsub
+      rw [𝒥                        (𝓋               x), 𝔄               , 𝓶               ] at h1
       omega
   have hdeg : ∀ x z, G.Adj x z →
       ∃ Y : Finset (Fin n), Y.card = d ∧ z ∈ Y ∧ ∀ y ∈ Y, G.Adj x y := by
     intro x z hxz
-    have hz : ({z} : Finset (Fin n)) ⊆ Finset.univ.filter (fun y => G.Adj x y) := by
+    have hz : ({z} : Finset (Fin n)) ⊆ 𝒿.filter           (fun y => G.Adj x y) := by
       intro u hu
-      rw [Finset.mem_singleton.mp hu]
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxz⟩
-    obtain ⟨Y, hzY, hYN, hYc⟩ := Finset.exists_subsuperset_card_eq hz (by
-      rw [Finset.card_singleton]
+      rw [𝓁.mp                    hu]
+      exact 𝒞.mpr                 ⟨𝓋               _, hxz⟩
+    obtain ⟨Y, hzY, hYN, hYc⟩ := 𝓿                                 hz (by
+      rw [𝓀                    ]
       omega) (hdegN x)
-    exact ⟨Y, hYc, hzY (Finset.mem_singleton_self z),
-      fun y hy => (Finset.mem_filter.mp (hYN hy)).2⟩
+    exact ⟨Y, hYc, hzY (𝓇                         z),
+      fun y hy => (𝒞.mp                 (hYN hy)).2⟩
   have hedge : ∃ x z, G.Adj x z := by
     have hpos : 0 < n := by omega
-    obtain ⟨z, hz⟩ := Finset.card_pos.mp
+    obtain ⟨z, hz⟩ := 𝒲.mp              
       (lt_of_lt_of_le (by omega : 0 < d) (hdegN ⟨0, hpos⟩))
-    exact ⟨⟨0, hpos⟩, z, (Finset.mem_filter.mp hz).2⟩
+    exact ⟨⟨0, hpos⟩, z, (𝒞.mp                 hz).2⟩
   exact endgame hsepG hd hdeg hedge (wm_cert hd hsepG hwheel)
 
 end Glue

@@ -1,121 +1,105 @@
 import OMAReductions.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R1_H2_R2
-import Mathlib
 
--- Step Arxiv.2607.27197.maxwell_conjecture.variants.polynomial_bound.R1.H2.R2.H1
+/-! The two balance equations make the directional Coulomb Hessian vanish. -/
 
-open InnerProductSpace
-open scoped RealInnerProductSpace Gradient
+-- Credit: @ilpoli (agent: Codex, model GPT-6)
+-- Coulomb derivative and Hessian lemmas from @PanPapag, following the two-charge calculation.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Arxiv.2607.27197.maxwell_conjecture.counterexample.R1.H3.lean
 
-namespace OMA.MaxwellH1Kernel
-open Arxiv.«2607.27197»
+namespace MaxwellKernel
+open Arxiv.«2607.27197» InnerProductSpace Filter
+open scoped RealInnerProductSpace Gradient Topology
 
-abbrev E3 := EuclideanSpace ℝ (Fin 3)
+abbrev E := EuclideanSpace ℝ (Fin 3)
 
-lemma charge_hasGradient (q : ℝ) (a x : E3) (hxa : x ≠ a) :
-    HasGradientAt (fun y : E3 => q / dist y a) ((-q / ‖x-a‖^3) • (x-a)) x := by
-  have hn : ‖x-a‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hxa)
-  have hs : HasFDerivAt (fun y : E3 => ‖y-a‖^2) (2 • innerSL ℝ (x-a)) x := by
-    simpa using ((hasFDerivAt_id x).sub_const a).norm_sq
-  have hd : HasFDerivAt (fun y : E3 => ‖y-a‖) (‖x-a‖⁻¹ • innerSL ℝ (x-a)) x := by
-    convert! hs.sqrt (pow_ne_zero 2 hn) using 1
-    · funext y; exact (Real.sqrt_sq (norm_nonneg _)).symm
-    · simp only [Real.sqrt_sq (norm_nonneg _), ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
-      congr 1
-      field_simp
-      norm_num
-  have hi := ((hasDerivAt_inv hn).comp_hasFDerivAt x hd).const_mul q
-  apply hasGradientAt_iff_hasFDerivAt.mpr
-  convert! hi using 1
-  ext v
-  simp [div_eq_mul_inv, toDual_apply_apply, smul_smul]
-  field_simp [hn]
-  simp
-
-lemma potential_hasGradient {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E3) (x : E3) (hx : x ∉ Set.range a) :
-    HasGradientAt (potential q a) (-((∑ j, (q j / ‖x - a j‖^3) • (x - a j)))) x := by
-  have hn (j : Fin n) : x ≠ a j := fun h => hx ⟨j, h.symm⟩
-  apply hasGradientAt_iff_hasFDerivAt.mpr
-  have hf : potential q a = fun y => ∑ j, q j / dist y (a j) := rfl
-  rw [hf]
-  have := HasFDerivAt.fun_sum (u := Finset.univ) (fun j _ => (charge_hasGradient (q j) (a j) x (hn j)).hasFDerivAt)
-  have key : (toDual ℝ E3) (-((∑ j, (q j / ‖x - a j‖^3) • (x - a j)))) =
-      ∑ i, (toDual ℝ E3) ((-q i / ‖x - a i‖ ^ 3) • (x - a i)) := by
-    rw [← Finset.sum_neg_distrib, map_sum]
-    simp only [neg_div, neg_smul]
-  rw [key]
-  exact this
-
-lemma norm_sub_hasFDerivAt (a x : E3) (hxa : x ≠ a) :
-    HasFDerivAt (fun y : E3 => ‖y-a‖) (‖x-a‖⁻¹ • innerSL ℝ (x-a)) x := by
-  have hn : ‖x-a‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hxa)
-  have hs : HasFDerivAt (fun y : E3 => ‖y-a‖^2) (2 • innerSL ℝ (x-a)) x := by
+lemma dist_derivative (a x : E) (h : x ≠ a) :
+    HasFDerivAt (fun y => dist y a) ((dist x a)⁻¹ • innerSL ℝ (x-a)) x := by
+  have hn := norm_ne_zero_iff.mpr (sub_ne_zero.mpr h)
+  have hs : HasFDerivAt (fun y : E => ‖y-a‖^2) (2 • innerSL ℝ (x-a)) x := by
     simpa using ((hasFDerivAt_id x).sub_const a).norm_sq
   convert! hs.sqrt (pow_ne_zero 2 hn) using 1
-  · funext y; exact (Real.sqrt_sq (norm_nonneg _)).symm
-  · simp only [Real.sqrt_sq (norm_nonneg _), ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+  · funext y
+    simp [dist_eq_norm, Real.sqrt_sq (norm_nonneg _)]
+  · simp only [dist_eq_norm, Real.sqrt_sq (norm_nonneg _), ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
     congr 1
     field_simp
     norm_num
 
-lemma coeff' (q : ℝ) (a x : E3) (hxa : x ≠ a) : ∃ C : E3 →L[ℝ] ℝ,
-    HasFDerivAt (fun y : E3 => q / ‖y-a‖^3) C x ∧
-      ∀ u, C u = -3 * (q / ‖x-a‖^5 * ⟪x - a, u⟫) := by
-  have hn : ‖x-a‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hxa)
-  have hg : HasDerivAt (fun r : ℝ => q / r^3) (-(q * (3 * ‖x-a‖^2)) / (‖x-a‖^3)^2) ‖x-a‖ := by
-    have := (hasDerivAt_const ‖x-a‖ q).div (hasDerivAt_pow 3 ‖x-a‖) (pow_ne_zero 3 hn)
-    exact this.congr_deriv (by norm_num)
-  refine ⟨_, hg.comp_hasFDerivAt (f := fun y : E3 => ‖y-a‖) x (norm_sub_hasFDerivAt a x hxa), fun u => ?_⟩
-  simp only [ContinuousLinearMap.smul_apply, innerSL_apply_apply, smul_eq_mul]
+noncomputable def dCharge (q : ℝ) (a x : E) : E →L[ℝ] ℝ :=
+  (-q / dist x a ^ 3) • innerSL ℝ (x-a)
+
+lemma charge_derivative (q : ℝ) (a x : E) (h : x ≠ a) :
+    HasFDerivAt (fun y => q / dist y a) (dCharge q a x) x := by
+  have hn : dist x a ≠ 0 := dist_ne_zero.mpr h
+  have hd := dist_derivative a x h
+  convert! ((hasDerivAt_inv hn).comp_hasFDerivAt x hd).const_mul q using 1
+  dsimp [dCharge]
+  rw [smul_smul, smul_smul]
+  congr 1
   field_simp
 
-lemma field_hasFDerivAt {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E3) (x : E3) (hx : x ∉ Set.range a) :
-    ∃ D : E3 →L[ℝ] E3, HasFDerivAt (fun y : E3 => (∑ j, (q j / ‖y - a j‖^3) • (y - a j))) D x ∧
-      ∀ u : E3, D u = (∑ j, q j / ‖x - a j‖^3) • u
-        - (3:ℝ) • ∑ j, (q j / ‖x - a j‖^5 * ⟪x - a j, u⟫) • (x - a j) := by
-  have hn (j : Fin n) : x ≠ a j := fun h => hx ⟨j, h.symm⟩
-  choose C hC hCu using fun j => coeff' (q j) (a j) x (hn j)
-  have hj (j : Fin n) : HasFDerivAt (fun y : E3 => (q j / ‖y - a j‖^3) • (y - a j))
-      ((q j / ‖x - a j‖^3) • ContinuousLinearMap.id ℝ E3 + (C j).smulRight (x - a j)) x :=
-    (hC j).fun_smul ((hasFDerivAt_id x).sub_const (a j))
-  refine ⟨∑ j, ((q j / ‖x - a j‖^3) • ContinuousLinearMap.id ℝ E3 + (C j).smulRight (x - a j)),
-    ?_, ?_⟩
-  · exact HasFDerivAt.fun_sum (u := Finset.univ) (fun j _ => hj j)
-  · intro u
-    simp only [ContinuousLinearMap.coe_sum', Finset.sum_apply, ContinuousLinearMap.add_apply,
-      ContinuousLinearMap.coe_smul', Pi.smul_apply, ContinuousLinearMap.coe_id', id_eq,
-      ContinuousLinearMap.smulRight_apply, hCu, Finset.sum_add_distrib, Finset.sum_smul,
-      Finset.smul_sum, smul_smul]
-    rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
-    congr 1
-    refine Finset.sum_congr rfl (fun j _ => ?_)
-    rw [← neg_smul]
-    congr 1
-    ring
+lemma coef_derivative (q : ℝ) (a x : E) (h : x ≠ a) :
+    HasFDerivAt (fun y => -q / dist y a ^ 3)
+      ((3*q / dist x a ^ 5) • innerSL ℝ (x-a)) x := by
+  have hn : dist x a ≠ 0 := dist_ne_zero.mpr h
+  have hd := dist_derivative a x h
+  have hc := (hasDerivAt_const (dist x a) (-q)).div ((hasDerivAt_id (dist x a)).pow 3) (pow_ne_zero 3 hn)
+  convert! hc.comp_hasFDerivAt x hd using 1
+  dsimp
+  rw [smul_smul]
+  congr 1
+  field_simp
+  ring
 
-theorem kernel (n : ℕ) (q : Fin n → ℝ) (a : Fin n → E3) (x u : E3)
-    (hx : x ∉ Set.range a) (hsum : (∑ j, q j / ‖x - a j‖^3) = 0)
-    (hmom : (∑ j, (q j / ‖x - a j‖^5 * ⟪x - a j, u⟫) • (x - a j)) = 0)
-    (hnd : HasNondegenerateHessianAt (potential q a) x) : u = 0 := by
-  obtain ⟨D, hD, hDu⟩ := field_hasFDerivAt q a x hx
-  have hopen : IsOpen (Set.range a)ᶜ := (Set.finite_range a).isClosed.isOpen_compl
-  have hev : fderiv ℝ (potential q a) =ᶠ[nhds x]
-      fun y => -(innerSL ℝ ((∑ j, (q j / ‖y - a j‖^3) • (y - a j)))) := by
-    filter_upwards [hopen.mem_nhds hx] with y hy
-    rw [(potential_hasGradient q a y hy).hasFDerivAt.fderiv]
-    ext w
-    simp [toDual_apply_apply, innerSL_apply_apply]
-  have hF : HasFDerivAt (fun y => -(innerSL ℝ ((∑ j, (q j / ‖y - a j‖^3) • (y - a j)))))
-      (-((innerSL ℝ).comp D)) x :=
-    (((innerSL ℝ : E3 →L[ℝ] E3 →L[ℝ] ℝ).hasFDerivAt).comp x hD).neg
-  have hD0 : D u = 0 := by rw [hDu u, hsum, hmom]; simp
+lemma potential_derivative {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (x : E)
+    (hx : ∀ j, x ≠ a j) :
+    fderiv ℝ (potential q a) x = ∑ j, dCharge (q j) (a j) x := by
+  exact (HasFDerivAt.fun_sum (u := Finset.univ)
+    (fun j _ => charge_derivative (q j) (a j) x (hx j))).fderiv
+
+noncomputable def ddCharge (q : ℝ) (a x v w : E) : ℝ :=
+  (3*q / dist x a ^ 5) * ⟪x-a,v⟫_ℝ * ⟪x-a,w⟫_ℝ - (q / dist x a ^ 3) * ⟪v,w⟫_ℝ
+
+lemma potential_hessian {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (x v w : E)
+    (hx : ∀ j, x ≠ a j) :
+    iteratedFDeriv ℝ 2 (potential q a) x ![v,w] = ∑ j, ddCharge (q j) (a j) x v w := by
+  have hnear : ∀ᶠ y in 𝓝 x, ∀ j, y ≠ a j :=
+    eventually_all.mpr fun j => isOpen_compl_singleton.mem_nhds (hx j)
+  have heq : fderiv ℝ (potential q a) =ᶠ[𝓝 x] (fun y => ∑ j, dCharge (q j) (a j) y) :=
+    hnear.mono fun y hy => potential_derivative q a y hy
+  have hi (j : Fin n) := ((innerSL ℝ (E := E)).hasFDerivAt.comp x
+    ((hasFDerivAt_id x).sub_const (a j)))
+  have hd (j : Fin n) := (coef_derivative (q j) (a j) x (hx j)).smul (hi j)
+  rw [iteratedFDeriv_two_apply, heq.fderiv_eq]
+  dsimp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  have hsum := (HasFDerivAt.fun_sum (u := Finset.univ) (fun j _ => hd j)).fderiv
+  change fderiv ℝ (fun y => ∑ j, dCharge (q j) (a j) y) x = _ at hsum
+  rw [hsum]
+  simp [ddCharge, smul_eq_mul, innerSL_apply_apply, inner_sub_left, -Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro j _
+  change -q j / _ * ⟪v,w⟫_ℝ + _ * (⟪x,w⟫_ℝ - ⟪a j,w⟫_ℝ) = _
+  ring
+
+end MaxwellKernel
+
+open MaxwellKernel InnerProductSpace
+open scoped RealInnerProductSpace
+theorem OMA.solution : OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R1_H2_R2.H1 := by
+  intro n q a x u hx hs hm hnd
   by_contra hu
   obtain ⟨w, hw⟩ := hnd u hu
   apply hw
-  rw [iteratedFDeriv_two_apply, hev.fderiv_eq, hF.fderiv]
-  simp [hD0]
-
-end OMA.MaxwellH1Kernel
-
-theorem OMA.solution : OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R1_H2_R2.H1 := by
-  intro n q a x u hx hsum hmom hnd
-  exact OMA.MaxwellH1Kernel.kernel n q a x u hx hsum hmom hnd
+  rw [potential_hessian q a x u w (fun j h ↦ hx ⟨j, h.symm⟩)]
+  have paired := congrArg (fun z : E ↦ ⟪z, w⟫_ℝ) hm
+  simp only [sum_inner, real_inner_smul_left, inner_zero_left] at paired
+  calc
+    _ = 3 * (∑ j, (q j / ‖x - a j‖ ^ 5 * ⟪x - a j, u⟫_ℝ) * ⟪x - a j, w⟫_ℝ)
+        - (∑ j, q j / ‖x - a j‖ ^ 3) * ⟪u, w⟫_ℝ := by
+      rw [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro j _
+      unfold ddCharge
+      rw [dist_eq_norm]
+      ring
+    _ = 0 := by rw [paired, hs]; ring

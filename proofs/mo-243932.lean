@@ -5,46 +5,46 @@ namespace OMA.Mo243932
 
 open Set
 
-def modulus (n : ℕ) : ℤ := ((n + 4).factorial : ℤ)
+def X1 (n : ℕ) : ℤ := ((n + 4).factorial : ℤ)
 
-lemma modulus_pos (n : ℕ) : 0 < modulus n := by
-  unfold modulus
+lemma modulus_pos (n : ℕ) : 0 < X1 n := by
+  unfold X1
   exact_mod_cast Nat.factorial_pos (n + 4)
 
-lemma index_le_modulus (n : ℕ) : (n : ℤ) ≤ modulus n := by
-  unfold modulus
+lemma index_le_modulus (n : ℕ) : (n : ℤ) ≤ X1 n := by
+  unfold X1
   exact_mod_cast (show n ≤ (n + 4).factorial from
     (Nat.le_add_right n 4).trans (Nat.self_le_factorial _))
 
-lemma modulus_dvd {i n : ℕ} (h : i ≤ n) : modulus i ∣ modulus n := by
-  unfold modulus
+lemma modulus_dvd {i n : ℕ} (h : i ≤ n) : X1 i ∣ X1 n := by
+  unfold X1
   exact_mod_cast Nat.factorial_dvd_factorial (Nat.add_le_add_right h 4)
 
-lemma modulus_grows (n : ℕ) : 4 * modulus n ≤ modulus (n + 1) := by
-  unfold modulus
+lemma modulus_grows (n : ℕ) : 4 * X1 n ≤ X1 (n + 1) := by
+  unfold X1
   rw [show n + 1 + 4 = (n + 4) + 1 by omega, Nat.factorial_succ, Nat.cast_mul]
   have h : (4 : ℤ) ≤ (((n + 4).succ : ℕ) : ℤ) := by omega
   exact mul_le_mul_of_nonneg_right h (modulus_pos n).le
 
 /-- The representative in the interval centered at zero. -/
-def residue (x : ℤ) (n : ℕ) : ℤ :=
-  (x + modulus n / 2) % modulus n - modulus n / 2
+def X0 (x : ℤ) (n : ℕ) : ℤ :=
+  (x + X1 n / 2) % X1 n - X1 n / 2
 
 lemma residue_eq_iff (x y : ℤ) (n : ℕ) :
-    residue x n = residue y n ↔ modulus n ∣ y - x := by
-  unfold residue
+    X0 x n = X0 y n ↔ X1 n ∣ y - x := by
+  unfold X0
   rw [sub_left_inj]
-  change Int.ModEq (modulus n) (x + modulus n / 2) (y + modulus n / 2) ↔ _
-  rw [Int.modEq_iff_dvd, show y + modulus n / 2 - (x + modulus n / 2) = y - x by ring]
+  change Int.ModEq (X1 n) (x + X1 n / 2) (y + X1 n / 2) ↔ _
+  rw [Int.modEq_iff_dvd, show y + X1 n / 2 - (x + X1 n / 2) = y - x by ring]
 
 lemma residue_eq_self {x : ℤ} {n : ℕ}
-    (hl : -(modulus n / 2) ≤ x) (hu : x < modulus n - modulus n / 2) :
-    residue x n = x := by
-  unfold residue
+    (hl : -(X1 n / 2) ≤ x) (hu : x < X1 n - X1 n / 2) :
+    X0 x n = x := by
+  unfold X0
   rw [Int.emod_eq_of_lt (by omega) (by omega)]
   omega
 
-lemma residue_injective : Function.Injective residue := by
+lemma residue_injective : Function.Injective X0 := by
   intro x y h
   let n := 2 * (x.natAbs + y.natAbs) + 4
   have hn : (n : ℤ) = 2 * ((x.natAbs : ℤ) + (y.natAbs : ℤ)) + 4 := by
@@ -53,8 +53,8 @@ lemma residue_injective : Function.Injective residue := by
     ring
   have hmod := index_le_modulus n
   rw [hn] at hmod
-  have hx : residue x n = x := residue_eq_self (by omega) (by omega)
-  have hy : residue y n = y := residue_eq_self (by omega) (by omega)
+  have hx : X0 x n = x := residue_eq_self (by omega) (by omega)
+  have hy : X0 y n = y := residue_eq_self (by omega) (by omega)
   exact hx.symm.trans ((congrFun h n).trans hy)
 
 structure OrderedInt where
@@ -71,54 +71,54 @@ instance : Countable OrderedInt := val_injective.countable
 instance : Nonempty OrderedInt := ⟨⟨0⟩⟩
 
 noncomputable instance : LinearOrder OrderedInt :=
-  LinearOrder.lift' (fun x : OrderedInt => toLex (residue x.val))
+  LinearOrder.lift' (fun x : OrderedInt => toLex (X0 x.val))
     (fun _ _ h => val_injective (residue_injective (congrArg ofLex h)))
 
 lemma lt_iff_residue (x y : OrderedInt) :
-    x < y ↔ ∃ n : ℕ, (∀ i < n, residue x.val i = residue y.val i) ∧
-      residue x.val n < residue y.val n := Iff.rfl
+    x < y ↔ ∃ n : ℕ, (∀ i < n, X0 x.val i = X0 y.val i) ∧
+      X0 x.val n < X0 y.val n := Iff.rfl
 
 /-- Every integer has neighbors on both sides with any prescribed initial residues. -/
 lemma neighbors (x : OrderedInt) (k : ℕ) :
     ∃ a b : OrderedInt, a < x ∧ x < b ∧
-      (∀ i ≤ k, residue a.val i = residue x.val i) ∧
-      (∀ i ≤ k, residue x.val i = residue b.val i) := by
+      (∀ i ≤ k, X0 a.val i = X0 x.val i) ∧
+      (∀ i ≤ k, X0 x.val i = X0 b.val i) := by
   let n := 2 * x.val.natAbs + k + 4
   have hk : k ≤ n := by dsimp [n]; omega
   have hn : (n : ℤ) = 2 * (x.val.natAbs : ℤ) + k + 4 := by
     dsimp only [n]
     push_cast
     ring
-  have hmod : 2 * (x.val.natAbs : ℤ) + 4 ≤ modulus n := by
+  have hmod : 2 * (x.val.natAbs : ℤ) + 4 ≤ X1 n := by
     have h := index_le_modulus n
     rw [hn] at h
     omega
   have hg := modulus_grows n
-  have ha : ∀ i ≤ n, residue (x.val - modulus n) i = residue x.val i := by
+  have ha : ∀ i ≤ n, X0 (x.val - X1 n) i = X0 x.val i := by
     intro i hi
     apply (residue_eq_iff _ _ _).2
     convert modulus_dvd hi using 1
     ring
-  have hb : ∀ i ≤ n, residue x.val i = residue (x.val + modulus n) i := by
+  have hb : ∀ i ≤ n, X0 x.val i = X0 (x.val + X1 n) i := by
     intro i hi
     apply (residue_eq_iff _ _ _).2
     convert modulus_dvd hi using 1
     ring
-  have hneg : residue (x.val - modulus n) (n + 1) = x.val - modulus n :=
+  have hneg : X0 (x.val - X1 n) (n + 1) = x.val - X1 n :=
     residue_eq_self (by omega) (by omega)
-  have hzero : residue x.val (n + 1) = x.val :=
+  have hzero : X0 x.val (n + 1) = x.val :=
     residue_eq_self (by omega) (by omega)
-  have hpos : residue (x.val + modulus n) (n + 1) = x.val + modulus n :=
+  have hpos : X0 (x.val + X1 n) (n + 1) = x.val + X1 n :=
     residue_eq_self (by omega) (by omega)
   have hp := modulus_pos n
-  refine ⟨⟨x.val - modulus n⟩, ⟨x.val + modulus n⟩, ?_, ?_,
+  refine ⟨⟨x.val - X1 n⟩, ⟨x.val + X1 n⟩, ?_, ?_,
     fun i hi => ha i (hi.trans hk), fun i hi => hb i (hi.trans hk)⟩
   · exact (lt_iff_residue _ _).2 ⟨n + 1, fun i hi => ha i (by omega), by
-      change residue (x.val - modulus n) (n + 1) < residue x.val (n + 1)
+      change X0 (x.val - X1 n) (n + 1) < X0 x.val (n + 1)
       rw [hneg, hzero]
       omega⟩
   · exact (lt_iff_residue _ _).2 ⟨n + 1, fun i hi => hb i (by omega), by
-      change residue x.val (n + 1) < residue (x.val + modulus n) (n + 1)
+      change X0 x.val (n + 1) < X0 (x.val + X1 n) (n + 1)
       rw [hzero, hpos]
       omega⟩
 
@@ -154,9 +154,9 @@ lemma progression_open (a b : ℤ) (hb : 0 < b) :
   TopologicalSpace.GenerateOpen.basic _ ⟨a, b, hb, rfl⟩
 
 lemma lt_of_agree_left {x y z : OrderedInt} {k : ℕ}
-    (heq : ∀ i < k, residue x.val i = residue y.val i)
-    (hlt : residue x.val k < residue y.val k)
-    (hz : residue x.val k = residue z.val k) : z < y := by
+    (heq : ∀ i < k, X0 x.val i = X0 y.val i)
+    (hlt : X0 x.val k < X0 y.val k)
+    (hz : X0 x.val k = X0 z.val k) : z < y := by
   refine (lt_iff_residue _ _).2 ⟨k, ?_, by rwa [← hz]⟩
   intro i hi
   have hd := (residue_eq_iff _ _ _).1 hz
@@ -164,9 +164,9 @@ lemma lt_of_agree_left {x y z : OrderedInt} {k : ℕ}
   exact h.symm.trans (heq i hi)
 
 lemma lt_of_agree_right {x y z : OrderedInt} {k : ℕ}
-    (heq : ∀ i < k, residue x.val i = residue y.val i)
-    (hlt : residue x.val k < residue y.val k)
-    (hz : residue y.val k = residue z.val k) : x < z := by
+    (heq : ∀ i < k, X0 x.val i = X0 y.val i)
+    (hlt : X0 x.val k < X0 y.val k)
+    (hz : X0 y.val k = X0 z.val k) : x < z := by
   refine (lt_iff_residue _ _).2 ⟨k, ?_, by rwa [← hz]⟩
   intro i hi
   have hd := (residue_eq_iff _ _ _).1 hz
@@ -178,8 +178,8 @@ lemma open_preimage_Ioi (a : OrderedInt) :
   rw [isOpen_iff_forall_mem_open]
   intro x hx
   obtain ⟨k, heq, hlt⟩ := (lt_iff_residue a ⟨x⟩).1 hx
-  refine ⟨progression x (modulus k), ?_, progression_open _ _ (modulus_pos _), by
-    change modulus k ∣ x - x
+  refine ⟨progression x (X1 k), ?_, progression_open _ _ (modulus_pos _), by
+    change X1 k ∣ x - x
     simp⟩
   intro y hy
   exact lt_of_agree_right (z := ⟨y⟩) heq hlt ((residue_eq_iff _ _ _).2 hy)
@@ -190,8 +190,8 @@ lemma open_preimage_Iio (a : OrderedInt) :
   rw [isOpen_iff_forall_mem_open]
   intro x hx
   obtain ⟨k, heq, hlt⟩ := (lt_iff_residue ⟨x⟩ a).1 hx
-  refine ⟨progression x (modulus k), ?_, progression_open _ _ (modulus_pos _), by
-    change modulus k ∣ x - x
+  refine ⟨progression x (X1 k), ?_, progression_open _ _ (modulus_pos _), by
+    change X1 k ∣ x - x
     simp⟩
   intro y hy
   exact lt_of_agree_left (z := ⟨y⟩) heq hlt ((residue_eq_iff _ _ _).2 hy)
@@ -207,15 +207,15 @@ lemma mk_continuous :
 
 /-- A common initial segment of the residue sequences defines an order-convex set. -/
 lemma agree_of_between {a x b z : OrderedInt} {k : ℕ}
-    (ha : ∀ i ≤ k, residue a.val i = residue x.val i)
-    (hb : ∀ i ≤ k, residue x.val i = residue b.val i)
-    (haz : a < z) (hzb : z < b) : residue x.val k = residue z.val k := by
+    (ha : ∀ i ≤ k, X0 a.val i = X0 x.val i)
+    (hb : ∀ i ≤ k, X0 x.val i = X0 b.val i)
+    (haz : a < z) (hzb : z < b) : X0 x.val k = X0 z.val k := by
   by_contra hne
-  have hex : ∃ i, residue x.val i ≠ residue z.val i := ⟨k, hne⟩
+  have hex : ∃ i, X0 x.val i ≠ X0 z.val i := ⟨k, hne⟩
   let i := Nat.find hex
   have hi : i ≤ k := Nat.find_min' hex hne
-  have hdiff : residue x.val i ≠ residue z.val i := Nat.find_spec hex
-  have heq : ∀ j < i, residue x.val j = residue z.val j := by
+  have hdiff : X0 x.val i ≠ X0 z.val i := Nat.find_spec hex
+  have heq : ∀ j < i, X0 x.val j = X0 z.val j := by
     intro j hj
     exact not_ne_iff.mp (Nat.find_min hex hj)
   rcases lt_or_gt_of_ne hdiff with hlt | hgt
@@ -234,9 +234,9 @@ lemma val_continuous :
   rintro s ⟨a, b, hb, rfl⟩
   let k := b.toNat
   have hk : (k : ℤ) = b := Int.toNat_of_nonneg hb.le
-  have hdvd : b ∣ modulus k := by
+  have hdvd : b ∣ X1 k := by
     rw [← hk]
-    unfold modulus
+    unfold X1
     exact_mod_cast Nat.dvd_factorial (show 0 < k by omega) (Nat.le_add_right k 4)
   rw [isOpen_iff_forall_mem_open]
   intro x hx

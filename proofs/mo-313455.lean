@@ -1,153 +1,64 @@
 import OMAStatements.S_mo_313455
 import Mathlib
-
-namespace OMA.W277
-
-lemma grad_zero_max {m : ℕ} (g : EuclideanSpace ℝ (Fin m) → ℝ)
-    (hg : ContDiff ℝ 1 g) (hc : ConcaveOn ℝ Set.univ g) (x : EuclideanSpace ℝ (Fin m))
-    (h0 : gradient g x = 0) (w : EuclideanSpace ℝ (Fin m)) : g w ≤ g x := by
-  by_contra hlt
-  push Not at hlt
-  have hfd : fderiv ℝ g x = 0 := by
-    have : fderiv ℝ g x = (InnerProductSpace.toDual ℝ _) (gradient g x) := by
-      simp [gradient]
-    rw [this, h0, map_zero]
-  have hdiff : DifferentiableAt ℝ g x := (hg.differentiable (by norm_num)) x
-  have hcv : ConvexOn ℝ Set.univ (fun t : ℝ => -(g (AffineMap.lineMap x w t))) := by
-    have h := (hc.comp_affineMap (AffineMap.lineMap x w : ℝ →ᵃ[ℝ] _)).neg
-    rw [Set.preimage_univ] at h
-    exact h
-  have hd : HasDerivAt (fun t : ℝ => -(g (AffineMap.lineMap x w t))) (-(fderiv ℝ g x (w - x))) 0 := by
-    have h1 : HasDerivAt (fun t : ℝ => AffineMap.lineMap x w t) (w - x) 0 := AffineMap.hasDerivAt_lineMap
-    have h2 : HasFDerivAt g (fderiv ℝ g x) (AffineMap.lineMap x w (0:ℝ)) := by
-      simpa using hdiff.hasFDerivAt
-    exact (h2.comp_hasDerivAt 0 h1).neg
-  have := hcv.le_slope_of_hasDerivAt (Set.mem_univ (0:ℝ)) (Set.mem_univ (1:ℝ)) zero_lt_one hd
-  rw [hfd] at this
-  simp [slope] at this
-  linarith
-
-end OMA.W277
-
-open Filter in
-open scoped Topology in
-theorem OMA.solution : type_of% @OMA.S_mo_313455.main := by
-  intro m r g y hr hg hc ⟨z, hz⟩ hb hstep hlim
-  set M := g z with hM
-  have hgc : Continuous g := hg.continuous
-  have hgrad : Continuous (gradient g) := by
-    have : Continuous (fderiv ℝ g) := hg.continuous_fderiv one_ne_zero
-    exact (InnerProductSpace.toDual ℝ _).symm.continuous.comp this
-  have hdiff : Differentiable ℝ g := hg.differentiable (by norm_num)
-  set K := closure (Set.range y) with hK
-  have hKc : IsCompact K := hb.isCompact_closure
-  have hyK : ∀ k, y k ∈ K := fun k => subset_closure (Set.mem_range_self k)
-  -- A
-  have hA : ∀ δ > 0, ∃ η > 0, ∀ x ∈ K, g x ≤ M - δ → η ≤ ‖gradient g x‖ := by
-    intro δ hδ
-    have hSc : IsCompact (K ∩ {x | g x ≤ M - δ}) := hKc.inter_right (isClosed_le hgc continuous_const)
-    by_cases hS : (K ∩ {x | g x ≤ M - δ}).Nonempty
-    · obtain ⟨x0, hx0, hmin⟩ := hSc.exists_isMinOn hS (continuous_norm.comp hgrad).continuousOn
-      refine ⟨‖gradient g x0‖, ?_, fun x hx hgx => hmin ⟨hx, hgx⟩⟩
-      rcases (norm_nonneg (gradient g x0)).lt_or_eq with h | h
-      · exact h
-      · exfalso
-        have h0 : gradient g x0 = 0 := norm_eq_zero.mp h.symm
-        have := OMA.W277.grad_zero_max g hg hc x0 h0 z
-        have := hx0.2
-        simp only [Set.mem_setOf_eq] at this
-        linarith
-    · refine ⟨1, one_pos, fun x hx hgx => ?_⟩
-      exact absurd ⟨x, hx, hgx⟩ hS
-  -- A'
-  have hA' : ∀ ε > 0, ∃ δ > 0, ∀ x ∈ K, ε ≤ ‖gradient g x‖ → g x ≤ M - δ := by
-    intro ε hε
-    have hSc : IsCompact (K ∩ {x | ε ≤ ‖gradient g x‖}) :=
-      hKc.inter_right (isClosed_le continuous_const (continuous_norm.comp hgrad))
-    by_cases hS : (K ∩ {x | ε ≤ ‖gradient g x‖}).Nonempty
-    · obtain ⟨x0, hx0, hmax⟩ := hSc.exists_isMaxOn hS hgc.continuousOn
-      refine ⟨M - g x0, ?_, fun x hx hgx => ?_⟩
-      · by_contra hle
-        push Not at hle
-        have hloc : IsLocalMax g x0 := Filter.Eventually.of_forall (fun w => by
-          have := hz w; linarith)
-        have h0 : gradient g x0 = 0 := by
-          simp [gradient, hloc.fderiv_eq_zero]
-        have := hx0.2
-        simp only [Set.mem_setOf_eq, h0, norm_zero] at this
-        linarith
-      · have := hmax ⟨hx, hgx⟩
-        simp only [Set.mem_setOf_eq] at this
-        linarith
-    · refine ⟨1, one_pos, fun x hx hgx => ?_⟩
-      exact absurd ⟨x, hx, hgx⟩ hS
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨δ, hδ, hδK⟩ := hA' ε hε
-  obtain ⟨η, hη, hηK⟩ := hA (δ / 2) (by linarith)
-  set c := r * η ^ 2 with hc_def
-  have hcpos : 0 < c := by positivity
-  set e := min (c / 2) (δ / 2) with he
-  have hepos : 0 < e := lt_min (by linarith) (by linarith)
-  have he1 : e ≤ c / 2 := min_le_left _ _
-  have he2 : e ≤ δ / 2 := min_le_right _ _
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hlim e hepos
-  have hN' : ∀ k ≥ N, g (OMA.S_mo_313455.step r g (y k)) - e < g (y (k + 1)) := by
-    intro k hk
-    have := hN k hk
-    rw [Real.dist_eq, sub_zero, abs_lt] at this
-    linarith [this.1]
-  have hak : ∀ k, 0 ≤ r * ‖gradient g (y k)‖ ^ 2 := fun k => by positivity
-  have step1 : ∀ k ≥ N, g (y k) ≤ M - δ / 2 → g (y k) + c / 2 < g (y (k + 1)) := by
-    intro k hk hv
-    have hη' : η ≤ ‖gradient g (y k)‖ := hηK _ (hyK k) hv
-    have : c ≤ r * ‖gradient g (y k)‖ ^ 2 := by
-      rw [hc_def]
-      apply mul_le_mul_of_nonneg_left _ hr.le
-      exact pow_le_pow_left₀ hη.le hη' 2
-    have := hstep k
-    have := hN' k hk
-    linarith
-  have step2 : ∀ k ≥ N, M - δ / 2 < g (y k) → M - δ < g (y (k + 1)) := by
-    intro k hk hv
-    have := hstep k
-    have := hN' k hk
-    have := hak k
-    linarith
-  have step3 : ∃ k0 ≥ N, M - δ / 2 < g (y k0) := by
-    by_contra hcon
-    push Not at hcon
-    have hind : ∀ n : ℕ, g (y N) + n * (c / 2) ≤ g (y (N + n)) := by
-      intro n
-      induction n with
+open Filter Set
+open scoped Topology
+private lemma descend (a : ℕ → ℝ) (ha : ∀ n, 0 ≤ a n) (t c : ℝ) (hc : 0 < c) (N : ℕ) (h : ∀ n ≥ N, t ≤ a n → a (n+1) ≤ a n - c) (h' : ∀ n ≥ N, a n < t → a (n+1) < t+c) : ∀ᶠ n in atTop, a n < t+c := by
+  have hex : ∃ n ≥ N, a n < t := by
+    by_contra! hn
+    have hb (k : ℕ) : a (N+k) ≤ a N - k*c := by
+      induction k with
       | zero => simp
-      | succ n ih =>
-        have := step1 (N + n) (by omega) (hcon _ (by omega))
-        push_cast
-        rw [← add_assoc]
-        linarith
-    obtain ⟨n, hn⟩ := exists_nat_gt ((M - g (y N)) / (c / 2))
-    have h1 := hind n
-    have h2 := hz (y (N + n))
-    rw [div_lt_iff₀ (by linarith)] at hn
-    linarith
-  obtain ⟨k0, hk0N, hk0⟩ := step3
-  have step4 : ∀ n : ℕ, M - δ < g (y (k0 + n)) := by
-    intro n
-    induction n with
-    | zero => simpa using (by linarith : M - δ < g (y k0))
-    | succ n ih =>
-      rw [← add_assoc]
-      by_cases hv : g (y (k0 + n)) ≤ M - δ / 2
-      · have := step1 (k0 + n) (by omega) hv
-        linarith
-      · push Not at hv
-        exact step2 (k0 + n) (by omega) hv
-  refine ⟨k0, fun n hn => ?_⟩
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
-  by_contra hge
-  push Not at hge
-  have h1 := hδK _ (hyK n) hge
-  have h2 := step4 (n - k0)
-  rw [Nat.add_sub_cancel' hn] at h2
-  linarith
+      | succ k ih => have := h (N+k) (by omega) (hn _ (by omega)); push_cast; rw [← Nat.add_assoc]; nlinarith 
+    obtain ⟨k,hk⟩ := exists_nat_gt (a N / c)
+    have := (div_lt_iff₀ hc).mp hk
+    linarith [hb k, ha (N+k)]
+  obtain ⟨n,hn,hnt⟩ := hex
+  apply eventually_atTop.2 ⟨n, fun m hm => ?_⟩
+  induction m, hm using Nat.le_induction with
+  | base => linarith
+  | succ k hk ih => by_cases hh : t ≤ a k
+                    · linarith [h k (by omega) hh]
+                    · exact h' k (by omega) (lt_of_not_ge hh)
+
+theorem OMA.solution : type_of% @OMA.S_mo_313455.main := by
+  intro m r g y hr hg hconc hz hy hasc herr
+  obtain ⟨z,hz⟩ := hz
+  obtain ⟨D,hD⟩ := Metric.isBounded_iff_subset_closedBall z |>.mp hy
+  let a := fun n => g z - g (y n)
+  have gap (n : ℕ) : a n ≤ ‖gradient g (y n)‖ * (|D|+1) := by
+    let L := AffineMap.lineMap (k := ℝ) (y n) z
+    have hd := ((hg.differentiable (by decide)).differentiableAt (x := L 0)).hasGradientAt.hasFDerivAt.comp_hasDerivAt 0 (AffineMap.hasDerivAt_lineMap (a := y n) (b := z))
+    have ht := (hconc.comp_affineMap L).slope_le_deriv (x := 0) (y := 1) (by simp) (by simp) zero_lt_one hd.differentiableAt
+    rw [hd.deriv] at ht
+    simp [L, slope_def_field, InnerProductSpace.toDual_apply_apply] at ht
+    have hb := hD (mem_range_self n)
+    rw [Metric.mem_closedBall, dist_comm, dist_eq_norm] at hb
+    have hi := real_inner_le_norm (gradient g (y n)) (z-y n)
+    rw [inner_gradient_left, map_sub] at hi
+    have hm := mul_le_mul_of_nonneg_left (show ‖z-y n‖ ≤ |D|+1 by linarith [le_abs_self D]) (norm_nonneg (gradient g (y n)))
+    dsimp [a]; linarith
+  apply tendsto_order.2
+  constructor
+  · intro b hb; exact Eventually.of_forall fun n => hb.trans_le (norm_nonneg _)
+  intro e he
+  let t := r*e^2/2
+  let B := |D|+1
+  have hB : 0 < B := by dsimp [B]; positivity
+  have ht' : 0 < t := by dsimp [t]; positivity
+  let c := min (t/2) (r*(t/B)^2/2)
+  have hc : 0 < c := by dsimp [c]; positivity
+  obtain ⟨N,hN⟩ := eventually_atTop.mp (herr.eventually_const_lt (show -c < 0 by linarith))
+  have drift (n) (hn : N ≤ n) : a (n+1) < a n - r*‖gradient g (y n)‖^2 + c := by dsimp [a]; linarith [hasc n,hN n hn]
+  have ev := descend a (fun n => sub_nonneg.mpr (hz _)) t c hc N (by
+    intro n hn hh
+    have hq : t/B ≤ ‖gradient g (y n)‖ := (div_le_iff₀ hB).2 (hh.trans (gap n))
+    have hs := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity : 0 ≤ t/B) hq 2) hr.le
+    linarith [drift n hn,min_le_right (t/2) (r*(t/B)^2/2)]) (by
+    intro n hn hh; linarith [drift n hn, mul_nonneg hr.le (sq_nonneg ‖gradient g (y n)‖)])
+  filter_upwards [ev] with n hn
+  by_contra! bad
+  have hs := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ he.le bad 2) hr.le
+  have h := hz (OMA.S_mo_313455.step r g (y n))
+  dsimp [a,t,c] at hn
+  dsimp [t] at *
+  linarith [hasc n,min_le_left (r*e^2/2/2) (r*(r*e^2/2/B)^2/2)]

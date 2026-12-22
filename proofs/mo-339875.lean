@@ -32,111 +32,31 @@ private lemma p_cont : Continuous witness := by
   simp_rw [power_eq]
   fun_prop
 
-private lemma bounded_root (n L : ℝ) (hL : 0 ≤ L)
-    (hlo : L ^ 2 ≤ n) (hhi : n ≤ (L + 1 / 10000) ^ 2) :
-    L ≤ Real.sqrt n ∧ Real.sqrt n ≤ L + 1 / 10000 := by
-  exact ⟨Real.le_sqrt_of_sq_le hlo, Real.sqrt_le_iff.mpr ⟨by linarith, hhi⟩⟩
+private lemma br (n L : ℝ) (h : 0 ≤ L ∧ L ^ 2 ≤ n ∧ n ≤ (L + 1 / 10000) ^ 2) :
+    L ≤ √n ∧ √n ≤ L + 1 / 10000 :=
+  ⟨Real.le_sqrt_of_sq_le h.2.1, Real.sqrt_le_iff.mpr ⟨by linarith [h.1], h.2.2⟩⟩
 
-private lemma sign_n8 : 0 < witness (-8) := by
-  unfold witness p
-  simp only [Nat.cast_one]
-  simp_rw [power_eq]
-  norm_num [Fin.sum_univ_succ, knots, coefficients]
-  have h2hi := (bounded_root 2 (14142 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h5hi := (bounded_root 5 (22360 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h7lo := (bounded_root 7 (26457 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h13lo := (bounded_root 13 (36055 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h14hi := (bounded_root 14 (37416 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  linarith
-
-private lemma sign_n6 : witness (-6) < 0 := by
-  unfold witness p
-  simp only [Nat.cast_one]
-  simp_rw [power_eq]
-  norm_num [Fin.sum_univ_succ, knots, coefficients]
-  have h3lo := (bounded_root 3 (17320 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h5hi := (bounded_root 5 (22360 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h7lo := (bounded_root 7 (26457 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h11hi := (bounded_root 11 (33166 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h12lo := (bounded_root 12 (34641 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  linarith
-
-private lemma sign_n3 : witness (-3) < 0 := by
-  unfold witness p
-  simp only [Nat.cast_one]
-  simp_rw [power_eq]
-  norm_num [Fin.sum_univ_succ, knots, coefficients]
-  have h3lo := (bounded_root 3 (17320 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h2hi := (bounded_root 2 (14142 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h8hi := (bounded_root 8 (28284 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  linarith
-
-private lemma sign_n2 : 0 < witness (-2) := by
-  unfold witness p
-  simp only [Nat.cast_one]
-  simp_rw [power_eq]
-  norm_num [Fin.sum_univ_succ, knots, coefficients]
-  have h3hi := (bounded_root 3 (17320 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h7lo := (bounded_root 7 (26457 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h8hi := (bounded_root 8 (28284 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  linarith
-
-private lemma sign_n1 : witness (-1) < 0 := by
-  unfold witness p
-  simp only [Nat.cast_one]
-  simp_rw [power_eq]
-  norm_num [Fin.sum_univ_succ, knots, coefficients]
-  have h5lo := (bounded_root 5 (22360 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h2lo := (bounded_root 2 (14142 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h6hi := (bounded_root 6 (24494 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h7lo := (bounded_root 7 (26457 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  linarith
-
-private lemma sign_p4 : witness (4) < 0 := by
-  unfold witness p
-  simp only [Nat.cast_one]
-  simp_rw [power_eq]
-  norm_num [Fin.sum_univ_succ, knots, coefficients]
-  have h10lo := (bounded_root 10 (31622 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h7lo := (bounded_root 7 (26457 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h5hi := (bounded_root 5 (22360 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h3lo := (bounded_root 3 (17320 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h2lo := (bounded_root 2 (14142 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  linarith
-
-private lemma sign_p5 : 0 < witness (5) := by
-  unfold witness p
-  simp only [Nat.cast_one]
-  simp_rw [power_eq]
-  norm_num [Fin.sum_univ_succ, knots, coefficients]
-  have h11hi := (bounded_root 11 (33166 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h8hi := (bounded_root 8 (28284 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h6lo := (bounded_root 6 (24494 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  linarith
-
-private lemma sign_p8 : 0 < witness (8) := by
-  unfold witness p
-  simp only [Nat.cast_one]
-  simp_rw [power_eq]
-  norm_num [Fin.sum_univ_succ, knots, coefficients]
-  have h14hi := (bounded_root 14 (37416 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h11hi := (bounded_root 11 (33166 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h7hi := (bounded_root 7 (26457 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h3lo := (bounded_root 3 (17320 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h2hi := (bounded_root 2 (14142 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  linarith
-
-private lemma sign_p9 : witness (9) < 0 := by
-  unfold witness p
-  simp only [Nat.cast_one]
-  simp_rw [power_eq]
-  norm_num [Fin.sum_univ_succ, knots, coefficients]
-  have h15lo := (bounded_root 15 (38729 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h12lo := (bounded_root 12 (34641 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h10hi := (bounded_root 10 (31622 / 10000) (by norm_num) (by norm_num) (by norm_num)).2
-  have h8lo := (bounded_root 8 (28284 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  have h3lo := (bounded_root 3 (17320 / 10000) (by norm_num) (by norm_num) (by norm_num)).1
-  linarith
+private lemma signs : 0 < witness (-8) ∧ witness (-6) < 0 ∧ witness (-3) < 0 ∧ 0 < witness (-2) ∧
+    witness (-1) < 0 ∧ witness 4 < 0 ∧ 0 < witness 5 ∧ 0 < witness 8 ∧ witness 9 < 0 := by
+  have h2 := br 2 1.4142 (by norm_num)
+  have h3 := br 3 1.732 (by norm_num)
+  have h5 := br 5 2.236 (by norm_num)
+  have h6 := br 6 2.4494 (by norm_num)
+  have h7 := br 7 2.6457 (by norm_num)
+  have h8 := br 8 2.8284 (by norm_num)
+  have h10 := br 10 3.1622 (by norm_num)
+  have h11 := br 11 3.3166 (by norm_num)
+  have h12 := br 12 3.4641 (by norm_num)
+  have h13 := br 13 3.6055 (by norm_num)
+  have h14 := br 14 3.7416 (by norm_num)
+  have h15 := br 15 3.8729 (by norm_num)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  · unfold witness p
+    simp only [Nat.cast_one]
+    simp_rw [power_eq]
+    norm_num [Fin.sum_univ_succ, knots, coefficients]
+    linarith [h2.1, h2.2, h3.1, h3.2, h5.1, h5.2, h6.1, h6.2, h7.1, h7.2, h8.1, h8.2, h10.1, h10.2,
+      h11.1, h11.2, h12.1, h12.2, h13.1, h13.2, h14.1, h14.2, h15.1, h15.2]
 
 -- The five open intervals are disjoint and have no shift in their interiors.
 private def lower : Fin 5 → ℝ := ![-8, -3, -2, 4, 8]
@@ -154,11 +74,11 @@ private lemma roots_exist (i : Fin 5) :
   apply rootBetween p_cont
   · fin_cases i <;> norm_num [lower, upper]
   · fin_cases i <;> simp only [lower, upper]
-    · exact Or.inr ⟨sign_n6, sign_n8⟩
-    · exact Or.inl ⟨sign_n3, sign_n2⟩
-    · exact Or.inr ⟨sign_n1, sign_n2⟩
-    · exact Or.inl ⟨sign_p4, sign_p5⟩
-    · exact Or.inr ⟨sign_p9, sign_p8⟩
+    · exact Or.inr ⟨signs.2.1, signs.1⟩
+    · exact Or.inl ⟨signs.2.2.1, signs.2.2.2.1⟩
+    · exact Or.inr ⟨signs.2.2.2.2.1, signs.2.2.2.1⟩
+    · exact Or.inl ⟨signs.2.2.2.2.2.1, signs.2.2.2.2.2.2.1⟩
+    · exact Or.inr ⟨signs.2.2.2.2.2.2.2.2, signs.2.2.2.2.2.2.2.1⟩
 
 private lemma five_roots : 5 ≤ ({x : ℝ | witness x = 0}).encard := by
   choose x hx hz using roots_exist

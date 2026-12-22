@@ -1,84 +1,84 @@
 import OMAStatements.S_mo_295336
 import Mathlib
-namespace OMA.S_mo_295336
 
-theorem pell_inv : ∀ n : Nat, (pellSeq n).1 * (pellSeq n).1 - 2 * ((pellSeq n).2 * (pellSeq n).2) = 1 ∧
-    1 ≤ (pellSeq n).1 ∧ 0 ≤ (pellSeq n).2
-  | 0 => by simp [pellSeq]
-  | n + 1 => by
-    obtain ⟨h1, h2, h3⟩ := pell_inv n
+namespace OMA.Helper295336
+open OMA.S_mo_295336
+
+lemma pell_inv (n : Nat) : (pellSeq n).1 * (pellSeq n).1 - 2 * ((pellSeq n).2 * (pellSeq n).2) = 1 ∧
+    1 ≤ (pellSeq n).1 ∧ 0 ≤ (pellSeq n).2 := by
+  induction n with
+  | zero => simp [pellSeq]
+  | succ n ih =>
+    obtain ⟨h1, h2, h3⟩ := ih
     simp only [pellSeq]
-    refine ⟨by linear_combination h1, by linarith, by linarith⟩
+    refine ⟨by linear_combination h1, by nlinarith, by nlinarith⟩
 
-theorem split_root {k : Type} [Field k] (s : k) (hs : s * s = 2) (u v : k)
-    (h : u * u - 2 * (v * v) = 0) : projEq1 (u, v) (s, 1) ∨ projEq1 (u, v) (-s, 1) := by
-  have : (u - s * v) * (u + s * v) = 0 := by linear_combination h - (v * v) * hs
-  rcases mul_eq_zero.1 this with h | h
-  · left; simp only [projEq1]; linear_combination h
-  · right; simp only [projEq1]; linear_combination h
+lemma sq_two {k : Type} [Field k] (s u v : k) (hs : s * s = 2) (h : u * u - 2 * (v * v) = 0) :
+    u * 1 = s * v ∨ u * 1 = -s * v := by
+  have : (u - s * v) * (u + s * v) = 0 := by linear_combination h - (v*v) * hs
+  rcases mul_eq_zero.mp this with h | h
+  · left; linear_combination h
+  · right; linear_combination h
 
-theorem not_opp {k : Type} [Field k] (s : k) (h2 : (2 : k) ≠ 0) (hs : s * s = 2) :
-    ¬ projEq1 (s, (1 : k)) (-s, 1) := by
+lemma s_ne {k : Type} [Field k] (s : k) (h2 : (2 : k) ≠ 0) (hs : s * s = 2) : ¬ (s * 1 = -s * 1) := by
   intro h
-  simp only [projEq1, mul_one] at h
-  have hs0 : s = 0 := by
-    have : (2 : k) * s = 0 := by linear_combination h
-    exact (mul_eq_zero.1 this).resolve_left h2
-  rw [hs0] at hs
-  exact h2 (by simpa using hs.symm)
+  have : 2 * s = 0 := by linear_combination h
+  rcases mul_eq_zero.mp this with h' | h'
+  · exact h2 h'
+  · rw [h'] at hs; simp at hs; exact h2 hs.symm
 
-end OMA.S_mo_295336
+end OMA.Helper295336
 
-open OMA.S_mo_295336 in
-/-- The parametrizations satisfy the equations by ring identities; points at infinity split as u = ±s v using s^2 = 2; the Pell recursion preserves x^2 - 2y^2 = 1 and increases. -/
+open OMA.S_mo_295336 OMA.Helper295336 in
 theorem OMA.solution : type_of% @OMA.S_mo_295336.main := by
   refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
-  · intro R _ u v; simp only [pellParam, pellHom]; ring
+  · intro R _ u v
+    simp only [pellParam, pellHom]; ring
   · intro k _ s h2 hs
-    refine ⟨?_, ?_, not_opp s h2 hs, ?_⟩
-    · rintro ⟨h, _, _⟩
-      exact not_opp s h2 hs h
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro h; exact s_ne s h2 hs h.1
     · intro X Y _ h
       simp only [pellHom] at h
-      rcases split_root s hs X Y (by linear_combination h) with h' | h'
-      · left; simp only [projEq1] at h'; refine ⟨by linear_combination h', by ring, by ring⟩
-      · right; simp only [projEq1] at h'; refine ⟨by linear_combination h', by ring, by ring⟩
+      rcases sq_two s X Y hs (by linear_combination h) with h' | h'
+      · left; exact ⟨h', by ring, by ring⟩
+      · right; exact ⟨h', by ring, by ring⟩
+    · intro h; exact s_ne s h2 hs h
     · intro u v _ h
       simp only [pellParam] at h
-      exact split_root s hs u v h
+      exact sq_two s u v hs h
   · intro n
     obtain ⟨h1, h2, h3⟩ := pell_inv n
     refine ⟨h1, ?_⟩
-    show (pellSeq n).1 < 3 * (pellSeq n).1 + 4 * (pellSeq n).2
-    linarith
-  · intro R _ u v; simp only [tacParam, tacHom]; ring
+    simp only [pellSeq]; nlinarith
+  · intro R _ u v
+    simp only [tacParam, tacHom]; ring
   · intro k _ u v h2 hu hv hA
-    dsimp only
     simp only [tacParam]
-    have hA2 : u ^ 2 - v ^ 2 * 2 ≠ 0 := by intro h; apply hA; linear_combination h
-    have hA3 : u ^ 2 - 2 * v ^ 2 ≠ 0 := by intro h; apply hA; linear_combination h
+    have hinv : (u ^ 2 - v ^ 2 * 2) * (u ^ 2 - v ^ 2 * 2)⁻¹ = 1 :=
+      mul_inv_cancel₀ (by intro h; apply hA; linear_combination h)
     field_simp
-    ring_nf
+    linear_combination (2 * u ^ 2) * hinv
   · intro k _ h2
     refine ⟨by simp [tacHom], ?_⟩
     intro X Y _ h
     simp only [tacHom] at h
-    have hX : X = 0 := by
-      have : (2 : k) * (X * X * X * X) = 0 := by linear_combination h
-      have := (mul_eq_zero.1 this).resolve_left h2
-      simpa using this
-    subst hX
-    refine ⟨by ring, by ring, by ring⟩
+    have : X = 0 := by
+      have : 2 * (X * X * X * X) = 0 := by linear_combination h
+      rcases mul_eq_zero.mp this with h' | h'
+      · exact absurd h' h2
+      · simpa using h'
+    subst this
+    exact ⟨by ring, by ring, by ring⟩
   · intro k _ s h2 hs
-    refine ⟨?_, ?_, not_opp s h2 hs, ?_⟩
-    · simp only [tacParam]; rw [mul_one, hs]; ring
-    · simp only [tacParam]; rw [mul_one, neg_mul_neg, hs]; ring
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · simp only [tacParam]; rw [hs]; ring
+    · simp only [tacParam]; rw [neg_mul_neg, hs]; ring
+    · intro h; exact s_ne s h2 hs h
     · intro u v _ h
       simp only [tacParam] at h
-      exact split_root s hs u v (mul_self_eq_zero.mp h)
+      exact sq_two s u v hs (mul_self_eq_zero.mp h)
   · intro n
     obtain ⟨h1, h2, h3⟩ := pell_inv n
     simp only [tacIntSeq]
     refine ⟨by linear_combination ((pellSeq n).2 * (pellSeq n).2) * h1, ?_⟩
-    show (pellSeq n).2 < 2 * (pellSeq n).1 + 3 * (pellSeq n).2
-    linarith
+    simp only [pellSeq]; nlinarith

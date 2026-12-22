@@ -5,6 +5,16 @@ import OMAReductions.R_Erdos425_erdos_425_parts_ii_R2_H2_R1
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos425.erdos_425.parts.ii.R4.H1.lean (via LTS Wiki)
 -- The same statement was proved as step Erdos425.erdos_425.parts.ii.R4.H1; its proof is reused here.
 import Mathlib
+open Bool renaming false_eq_true → 𝕌
+open Finset renaming induction_on → 𝔏,erase_insert → 𝔹,prod_pair → 𝕊,sum_le_sum → 𝕮,map_injective → 𝕯,filter_insert → 𝕰,card_union_le → 𝕱,abs_sum_le_sum_abs → 𝕲
+open Fintype renaming card → 𝔫,card_bool → 𝕁,card_fun → 𝕩,card_finset → 𝕪,card_fin → 𝕫,card_coe → 𝕬
+open Function renaming Injective → 𝔳,LeftInverse → 𝕧,Involutive → 𝕨
+open List renaming forall_mem_cons → 𝓶,flatten_cons → 𝕏,toFinset_cons → 𝖄,sum_cons → 𝖅,mem_toFinset → 𝖆,mem_map → 𝖇,mem_flatten → 𝖈,mem_cons_of_mem → 𝖉,map_cons → 𝖊,get_mem → 𝖋,exists_mem_iff_get → 𝖌,append_eq_nil_iff → 𝖍
+open Nat renaming cast_nonneg → 𝒢,mem_primeFactors → 𝒦,mem_primesLE → 𝒪,primesLE → 𝒬,pos_of_ne_zero → 𝒯,prod_primeFactors_of_squarefree → 𝒳,mul_div_cancel' → 𝒸,floor_le → 𝒿,le_of_dvd → 𝓁,mul_le_mul_left → 𝓂,factorization_mul → 𝓅,mul_le_mul_right → 𝓎,le_floor → 𝓑,pow_le_pow_left → 𝓒,nonempty_primeFactors → 𝓔,mul_div_cancel_left → 𝓙,div_mul_cancel → 𝓚,le_div_iff_mul_le → 𝓛,ne_of_gt → 𝓜,primeFactors_mul → 𝓠,mem_primeFactors_of_ne_zero → 𝓡,pow_log_le_self → 𝓣,floor_mono → 𝓥,coprime_of_squarefree_mul → 𝓦,dvd_gcd_iff → 𝓨,cast_one → 𝓩,cast_mul → 𝓪,eq_of_mul_eq_mul_left → 𝓫,div_mul_le_self → 𝓬,Coprime → 𝓯,exists_eq_add_of_le → 𝓰,cast_add → 𝓱,primeFactors_mono → 𝓲,mem_divisors → 𝓵,div_le_self → 𝓷,ceil_lt_add_one → 𝓹,lt_of_floor_lt → 𝓻,log_mono_right → 𝓼,prime_dvd_prime_iff_eq → 𝓽,lt_succ_of_le → 𝔁,lt_pow_succ_log_self → 𝔂,primeFactors → 𝔃,cast_pow → 𝔉,card_Icc → 𝔊,sq_mul_squarefree → 𝔎,isUnit_iff → 𝔐,mul_dvd_mul_left → 𝔑,lt_floor_add_one → 𝔒,mul_assoc → 𝔘,cast_prod → 𝔙,sub_add_cancel → 𝔛,prod_factorization_pow_eq_self → 𝔞,mul_comm → 𝔟,cast_sub → 𝔡,ordProj_mul_ordCompl_eq_self → 𝔢,le_ceil → 𝔤,dvd_gcd → 𝔥,div_pos → 𝔦,mul_lt_mul_of_pos_right → 𝔨,dvd_of_mul_dvd_mul_left → 𝔩,eq_of_factorization_eq → 𝔬,div_eq_of_eq_mul_right → 𝔭,primeFactors_pow_succ → 𝔮,find_spec → 𝔯,strong_induction_on → 𝔲,primeFactors_prod → 𝕀,mul_pos → 𝕂,pow_le_pow_right → 𝕃,gcd_ne_zero_left → 𝕄,add_le_add_right → 𝕆,sub_le → 𝕍,add_sub_cancel → 𝕎,succ_le_of_lt → 𝕒,le_induction → 𝕓,div_lt_self → 𝕖,sqrt → 𝕗,mul_le_mul → 𝕛,floor_pos → 𝕜,factorial → 𝕝,cast_zero → 𝕞,gcd_comm → 𝕟,find_min → 𝕠,add_comm → 𝕡,sqrt_le → 𝕢,mod_lt → 𝕣,Prime → 𝕥,find → 𝕦
+open Rat renaming cast_ofNat → 𝔪,cast_pow → 𝔴,cast_one → 𝔵,cast_mul → 𝔶,cast_div → 𝔷
+open Real renaming log → 𝒜,exp → 𝒞,sqrt → 𝒥,exp_pos → 𝒩,exp_le_exp → 𝒰,rpow_nonneg → 𝒱,log_le_log → 𝒲,sqrt_nonneg → 𝒴,log_nonneg → 𝒵,rpow_mul_natCast → 𝒶,rpow_le_rpow → 𝒷,rpow_def_of_pos → 𝒹,exp_log → 𝒻,log_le_sub_one_of_pos → 𝒽,rpow_le_rpow_of_exponent_le → 𝒾,add_one_le_exp → 𝓀,log_exp → 𝓃,rpow_pos_of_pos → 𝓆,mul_rpow → 𝓇,sq_sqrt → 𝓈,log_pow → 𝓉,log_pos → 𝓊,exp_add → 𝓋,exp_nat_mul → 𝓌,one_le_exp → 𝓍,rpow_le_rpow_of_nonpos → 𝓏,rpow_natCast → 𝓐,rpow_natCast_mul → 𝓓,log_mul → 𝓖,rpow_mul → 𝓗,sqrt_eq_rpow → 𝓘,one_le_rpow → 𝓢,log_prod → 𝓧,sqrt_pos → 𝓭,rpow_add → 𝓮,log_rpow → 𝓴,log_div → 𝓸,log_two_gt_d9 → 𝓺,sqrt_le_sqrt → 𝓾,one_rpow → 𝔀,log_inv → 𝔄,exp_neg → 𝔅,exp_mul → 𝔇,summable_nat_rpow → 𝔈,log_lt_log → 𝔍,log_le_log_iff → 𝔓,rpow_one → 𝔔,rpow_neg → 𝔖,div_rpow → 𝔗,log_injOn_pos → 𝔚,rpow_lt_one_of_one_lt_of_neg → 𝔜,pow_div_factorial_le_exp → 𝔣,exp_lt_exp → 𝔧,le_sqrt → 𝔰,exp_sum → 𝔱,le_sqrt_of_sq_le → 𝔸,finsetProd_rpow → 𝔾,rpow_le_one → 𝕐,zero_rpow → 𝕔,rpow_zero → 𝕕,sqrt_mul → 𝕘,sqrt_div → 𝕙,rpow_two → 𝕚,sqrt_le_iff → 𝕴,sqrt_inv → 𝕵,rpow_sub → 𝕶,rpow_ofNat → 𝕷,rpow_neg_one → 𝕸,rpow_lt_rpow_of_exponent_lt → 𝕹,rpow_le_rpow_of_exponent_ge → 𝕺,rpow_add_of_nonneg → 𝕻,one_lt_exp_iff → 𝕼,norm_eq_abs → 𝕽,mul_self_sqrt → 𝕾,log_sqrt → 𝕿,exp_zero → 𝖀,exp_sub → 𝖁,exp_le_one_iff → 𝖂,concaveOn_rpow → 𝖃
+open Set renaming InjOn → 𝓳,mem_Ioi → 𝓿
+
 section
 namespace Erdos425.AuditoriaTernas
 open Finset
@@ -54,32 +64,32 @@ noncomputable def peso (y n : ℕ) : ℚ :=
 theorem peso_primo {p y m : ℕ} (hp : p.Prime) (hle : p ≤ y) (hm : m ≠ 0)
     (hnd : ¬p ∣ m) : peso y m = 2 * peso y (p*m) := by
   unfold peso
-  have hno : p ∉ m.primeFactors := fun h => hnd (Nat.mem_primeFactors.mp h).2.1
-  rw [Nat.primeFactors_mul hp.ne_zero hm,hp.primeFactors]
+  have hno : p ∉ m.primeFactors := fun h => hnd (𝒦.mp h).2.1
+  rw [𝓠 hp.ne_zero hm,hp.primeFactors]
   simp [filter_insert,hle,hno,pow_succ]
   ring
-theorem traslado_inyectivo {p : ℕ} : Set.InjOn (fun x : ℕ => x/p) {x | p ∣ x} := by
+theorem traslado_inyectivo {p : ℕ} : 𝓳 (fun x : ℕ => x/p) {x | p ∣ x} := by
   intro a ha b hb he
   calc
-    a = a/p*p := (Nat.div_mul_cancel ha).symm
+    a = a/p*p := (𝓚 ha).symm
     _ = b/p*p := congrArg (·*p) he
-    _ = b := Nat.div_mul_cancel hb
+    _ = b := 𝓚 hb
 def Reparto (m P S x v : ℕ) : Prop := x*v=m ∧ P ∣ x ∧ x ∣ P*S
 theorem traslado_suave_derecha {p x v m P S : ℕ} (h : Reparto m P S x v)
-    (hx : p ∣ x) (hc : Nat.Coprime P p) : Reparto m P S (x/p) (p*v) := by
+    (hx : p ∣ x) (hc : 𝓯 P p) : Reparto m P S (x/p) (p*v) := by
   rcases h with ⟨eq,base,lim⟩
-  refine ⟨by rwa [← Nat.mul_assoc,Nat.div_mul_cancel hx],?_,?_⟩
+  refine ⟨by rwa [← 𝔘,𝓚 hx],?_,?_⟩
   · apply hc.dvd_of_dvd_mul_left
-    rwa [Nat.mul_div_cancel' hx]
+    rwa [𝒸 hx]
   · exact (Nat.div_dvd_of_dvd hx).trans lim
 theorem traslado_suave_izquierda {p x v m P S : ℕ} (h : Reparto m P S x v)
-    (hv : p ∣ v) (hp : p ∣ S) (hc : Nat.Coprime p x) :
+    (hv : p ∣ v) (hp : p ∣ S) (hc : 𝓯 p x) :
     Reparto m P S (p*x) (v/p) := by
   rcases h with ⟨eq,base,lim⟩
   refine ⟨?_,base.trans (dvd_mul_left x p),hc.mul_dvd_of_dvd_of_dvd (hp.trans (dvd_mul_left S P)) lim⟩
   calc
     (p*x)*(v/p) = x*((v/p)*p) := by ring
-    _ = m := by rwa [Nat.div_mul_cancel hv]
+    _ = m := by rwa [𝓚 hv]
 def suave (y m : ℕ) : ℕ := (m.primeFactors.filter (· ≤ y)).prod id
 def Grupo (A : Set ℕ) (P : ℕ → ℕ) (y x v : ℕ) : Prop :=
   ∃ m ∈ A, Reparto m (P m) (suave y m) x v
@@ -89,7 +99,7 @@ theorem grupo_derecha {p x v y : ℕ} {A : Set ℕ} {P : ℕ → ℕ}
     Grupo A P y (x/p) (p*v) := by
   rcases arista with ⟨m,hm,h⟩
   have noDivide : ¬p ∣ P m := fun d =>
-    ((lt_of_le_of_lt hy (primos m hm).2).ne) ((Nat.prime_dvd_prime_iff_eq hp (primos m hm).1).mp d)
+    ((lt_of_le_of_lt hy (primos m hm).2).ne) ((𝓽 hp (primos m hm).1).mp d)
   exact ⟨m,hm,traslado_suave_derecha h hx (hp.coprime_iff_not_dvd.mpr noDivide).symm⟩
 theorem grupo_izquierda {p x v y : ℕ} {A : Set ℕ} {P : ℕ → ℕ}
     (libres : ∀ m ∈ A, Squarefree m) (arista : Grupo A P y x v)
@@ -97,20 +107,20 @@ theorem grupo_izquierda {p x v y : ℕ} {A : Set ℕ} {P : ℕ → ℕ}
   rcases arista with ⟨m,hm,h⟩
   have dvdm : p ∣ m := by rw [← h.1]; exact hv.trans (dvd_mul_left v x)
   have mem : p ∈ m.primeFactors.filter (· ≤ y) :=
-    mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨hp,dvdm,(libres m hm).ne_zero⟩,hy⟩
+    mem_filter.mpr ⟨𝒦.mpr ⟨hp,dvdm,(libres m hm).ne_zero⟩,hy⟩
   have dvdS : p ∣ suave y m := dvd_prod_of_mem id mem
   have sq : Squarefree (x*v) := by rw [h.1]; exact libres m hm
-  have ndiv : ¬p ∣ x := fun hx => hp.ne_one (Nat.isUnit_iff.mp (sq p (mul_dvd_mul hx hv)))
+  have ndiv : ¬p ∣ x := fun hx => hp.ne_one (𝔐.mp (sq p (mul_dvd_mul hx hv)))
   exact ⟨m,hm,traslado_suave_izquierda h hv dvdS (hp.coprime_iff_not_dvd.mpr ndiv)⟩
 theorem peso_trasladado {p x y : ℕ} (hp : p.Prime) (hy : p ≤ y) (hx : p ∣ x)
     (hx₀ : x/p ≠ 0) (hlibre : ¬p ∣ x/p) : peso y (x/p) = 2*peso y x := by
-  simpa [Nat.mul_div_cancel' hx] using peso_primo hp hy hx₀ hlibre
+  simpa [𝒸 hx] using peso_primo hp hy hx₀ hlibre
 theorem peso_libre_de_cuadrados {p x y : ℕ} (hp : p.Prime) (hy : p ≤ y)
     (hx : p ∣ x) (sq : Squarefree x) : peso y (x/p) = 2*peso y x := by
-  have eq : p*(x/p)=x := Nat.mul_div_cancel' hx
+  have eq : p*(x/p)=x := 𝒸 hx
   have sq' : Squarefree (p*(x/p)) := by rw [eq]; exact sq
   apply peso_trasladado hp hy hx sq'.of_mul_right.ne_zero
-  exact fun h => hp.ne_one (Nat.isUnit_iff.mp (sq' p (Nat.mul_dvd_mul_left p h)))
+  exact fun h => hp.ne_one (𝔐.mp (sq' p (𝔑 p h)))
 theorem masa_traslado {p y : ℕ} (hp : p.Prime) (hy : p ≤ y) (brazos destino : Finset ℕ)
     (divide : ∀ x ∈ brazos, p ∣ x) (libres : ∀ x ∈ brazos, Squarefree x)
     (imagen : ∀ x ∈ brazos, x/p ∈ destino) :
@@ -167,78 +177,78 @@ end
 section
 namespace Erdos425.AuditoriaTernas.MediaEuler
 open Finset
-theorem log_sobre_e {t : ℝ} (ht : 0<t) : Real.log t ≤ t/Real.exp 1 := by
-  have p := Real.log_le_sub_one_of_pos (div_pos ht (Real.exp_pos 1))
-  rw [Real.log_div ht.ne' (Real.exp_pos _).ne',Real.log_exp] at p
+theorem log_sobre_e {t : ℝ} (ht : 0<t) : 𝒜 t ≤ t/𝒞 1 := by
+  have p := 𝒽 (div_pos ht (𝒩 1))
+  rw [𝓸 ht.ne' (𝒩 _).ne',𝓃] at p
   linarith
-theorem log_hasta_raiz {x : ℝ} (hx : 0<x) : Real.log x≤Real.sqrt x := by
-  have h := (le_div_iff₀ (Real.exp_pos 1)).mp (log_sobre_e (Real.sqrt_pos.mpr hx))
-  have dos : 2≤Real.exp 1 := by linarith [Real.add_one_le_exp (1:ℝ)]
+theorem log_hasta_raiz {x : ℝ} (hx : 0<x) : 𝒜 x≤𝒥 x := by
+  have h := (le_div_iff₀ (𝒩 1)).mp (log_sobre_e (𝓭.mpr hx))
+  have dos : 2≤𝒞 1 := by linarith [𝓀 (1:ℝ)]
   calc
-    _ = Real.log (Real.sqrt x)*2 := by rw [Real.log_sqrt hx.le]; ring
+    _ = 𝒜 (𝒥 x)*2 := by rw [𝕿 hx.le]; ring
     _ ≤ _ := by
-      by_cases hs : 0≤Real.log (Real.sqrt x)
+      by_cases hs : 0≤𝒜 (𝒥 x)
       · exact (mul_le_mul_of_nonneg_left dos hs).trans h
-      · linarith [Real.sqrt_nonneg x]
+      · linarith [𝒴 x]
 theorem corte {U n : ℝ} (hU : 0<U) (hn : 0<n) :
-    (n^2≤U → Real.log U≤U/n) ∧ (U≤n^2 → Real.log U≤2*Real.log n) := by
+    (n^2≤U → 𝒜 U≤U/n) ∧ (U≤n^2 → 𝒜 U≤2*𝒜 n) := by
   constructor
   · intro h
-    have ns : n≤Real.sqrt U := by nlinarith [Real.sq_sqrt hU.le,Real.sqrt_nonneg U]
+    have ns : n≤𝒥 U := by nlinarith [𝓈 hU.le,𝒴 U]
     apply (le_div_iff₀ hn).mpr
     calc
-      _ ≤ Real.sqrt U*n := mul_le_mul_of_nonneg_right (log_hasta_raiz hU) hn.le
-      _ ≤ Real.sqrt U*Real.sqrt U := mul_le_mul_of_nonneg_left ns (Real.sqrt_nonneg U)
-      _ = U := Real.mul_self_sqrt hU.le
+      _ ≤ 𝒥 U*n := mul_le_mul_of_nonneg_right (log_hasta_raiz hU) hn.le
+      _ ≤ 𝒥 U*𝒥 U := mul_le_mul_of_nonneg_left ns (𝒴 U)
+      _ = U := 𝕾 hU.le
   · intro h
-    simpa [Real.log_pow] using Real.log_le_log hU h
+    simpa [𝓉] using 𝒲 hU h
 theorem media_general (S : Finset ℕ) (F : ℕ → ℝ) {U K : ℝ}
     (hU : 1<U) (pos : ∀ n ∈ S, 0<n) (nn : ∀ n ∈ S, 0≤F n)
-    (logaritmica : (∑ n ∈ S, F n * Real.log n) ≤ K*U*(∑ n ∈ S, F n/n)) :
-    (∑ n ∈ S, F n) ≤ (K+1/Real.exp 1)*U/Real.log U*(∑ n ∈ S, F n/n) := by
+    (logaritmica : (∑ n ∈ S, F n * 𝒜 n) ≤ K*U*(∑ n ∈ S, F n/n)) :
+    (∑ n ∈ S, F n) ≤ (K+1/𝒞 1)*U/𝒜 U*(∑ n ∈ S, F n/n) := by
   have h0 : 0<U := by linarith
-  have hlog := Real.log_pos hU
+  have hlog := 𝓊 hU
   have termino (n) (hn : n ∈ S) :
-      Real.log U*F n ≤ F n*Real.log n+(U/Real.exp 1)*(F n/n) := by
+      𝒜 U*F n ≤ F n*𝒜 n+(U/𝒞 1)*(F n/n) := by
     have p : (0:ℝ)<n := by exact_mod_cast pos n hn
     have h := log_sobre_e (div_pos h0 p)
-    rw [Real.log_div h0.ne' p.ne'] at h
+    rw [𝓸 h0.ne' p.ne'] at h
     have h' := mul_le_mul_of_nonneg_right h (nn n hn)
     calc
-      _ = F n*Real.log n + (Real.log U-Real.log n)*F n := by ring
-      _ ≤ F n*Real.log n+(U/n/Real.exp 1)*F n := add_le_add (le_refl _) h'
+      _ = F n*𝒜 n + (𝒜 U-𝒜 n)*F n := by ring
+      _ ≤ F n*𝒜 n+(U/n/𝒞 1)*F n := add_le_add (le_refl _) h'
       _ = _ := by ring
   have sumas := sum_le_sum termino
   rw [←mul_sum,sum_add_distrib,←mul_sum] at sumas
   calc
-    _ ≤ ((K+1/Real.exp 1)*U*(∑ n ∈ S,F n/n))/Real.log U := by
+    _ ≤ ((K+1/𝒞 1)*U*(∑ n ∈ S,F n/n))/𝒜 U := by
       apply (le_div_iff₀ hlog).mpr
       calc
-        _ = Real.log U*(∑ n ∈ S,F n) := mul_comm _ _
+        _ = 𝒜 U*(∑ n ∈ S,F n) := mul_comm _ _
         _ ≤ _ := sumas.trans (add_le_add logaritmica (le_refl _))
         _ = _ := by ring
     _ = _ := by ring
 theorem log_por_primos (m : ℕ) (hm : m≠0) :
-    Real.log m = ∑ p ∈ m.primeFactors, (m.factorization p:ℝ)*Real.log p := by
-  have fac : (∏ p ∈ m.primeFactors, p^m.factorization p)=m := Nat.prod_factorization_pow_eq_self hm
+    𝒜 m = ∑ p ∈ m.primeFactors, (m.factorization p:ℝ)*𝒜 p := by
+  have fac : (∏ p ∈ m.primeFactors, p^m.factorization p)=m := 𝔞 hm
   calc
-    _ = Real.log (∏ p ∈ m.primeFactors, (p:ℝ)^m.factorization p) := by
+    _ = 𝒜 (∏ p ∈ m.primeFactors, (p:ℝ)^m.factorization p) := by
       congr 1
       exact_mod_cast fac.symm
     _ = _ := by
-      rw [Real.log_prod (fun p hp => pow_ne_zero _ (by exact_mod_cast (Nat.mem_primeFactors.mp hp).1.ne_zero))]
-      simp only [Real.log_pow]
-theorem identidad_primaria (F : ℕ → ℝ) (mul : ∀ a b : ℕ, Nat.Coprime a b → F (a*b)=F a*F b)
+      rw [𝓧 (fun p hp => pow_ne_zero _ (by exact_mod_cast (𝒦.mp hp).1.ne_zero))]
+      simp only [𝓉]
+theorem identidad_primaria (F : ℕ → ℝ) (mul : ∀ a b : ℕ, 𝓯 a b → F (a*b)=F a*F b)
     (m : ℕ) (hm : m≠0) :
-    F m*Real.log m = ∑ p ∈ m.primeFactors,
-      F (m/p^m.factorization p)*F (p^m.factorization p)*(m.factorization p:ℝ)*Real.log p := by
+    F m*𝒜 m = ∑ p ∈ m.primeFactors,
+      F (m/p^m.factorization p)*F (p^m.factorization p)*(m.factorization p:ℝ)*𝒜 p := by
   rw [log_por_primos m hm,mul_sum]
   apply sum_congr rfl
   intro p hp
-  have cp : Nat.Coprime (p^m.factorization p) (m/p^m.factorization p) :=
-    (Nat.coprime_ordCompl (Nat.mem_primeFactors.mp hp).1 hm).pow_left _
+  have cp : 𝓯 (p^m.factorization p) (m/p^m.factorization p) :=
+    (Nat.coprime_ordCompl (𝒦.mp hp).1 hm).pow_left _
   have fact := mul _ _ cp
-  rw [Nat.ordProj_mul_ordCompl_eq_self m p] at fact
+  rw [𝔢 m p] at fact
   rw [fact]
   ring
 end Erdos425.AuditoriaTernas.MediaEuler
@@ -248,44 +258,44 @@ namespace Erdos425.AuditoriaTernas.AbsorcionEtapa
 open Finset
 def umbral (C : ℝ) : ℝ := max (205^4) (404*205^2*C)
 private theorem raiz_cuarta {X : ℝ} (grande : (205:ℝ)^4 ≤ X) :
-    ∃ u : ℝ, 205 ≤ u ∧ u^4=X ∧ Real.log X ≤ u := by
+    ∃ u : ℝ, 205 ≤ u ∧ u^4=X ∧ 𝒜 X ≤ u := by
   have hx : 0 < X := lt_of_lt_of_le (by norm_num) grande
-  let u := Real.exp (Real.log X/4)
-  have u0 : 0 < u := Real.exp_pos _
+  let u := 𝒞 (𝒜 X/4)
+  have u0 : 0 < u := 𝒩 _
   have u4 : u^4=X := by
     dsimp [u]
-    rw [←Real.exp_nat_mul]
-    convert Real.exp_log hx using 2
+    rw [←𝓌]
+    convert 𝒻 hx using 2
     push_cast
     ring
   have ug : 205 ≤ u := by
     by_contra! h
     have hp : u^4 < (205:ℝ)^4 := by gcongr
     linarith
-  have rt : (Real.sqrt u)^2=u := Real.sq_sqrt u0.le
-  have r4 : 4 ≤ Real.sqrt u := by nlinarith [Real.sqrt_nonneg u]
-  have dif := mul_nonneg (Real.sqrt_nonneg u) (sub_nonneg.mpr r4)
+  have rt : (𝒥 u)^2=u := 𝓈 u0.le
+  have r4 : 4 ≤ 𝒥 u := by nlinarith [𝒴 u]
+  have dif := mul_nonneg (𝒴 u) (sub_nonneg.mpr r4)
   have lu := MediaEuler.log_hasta_raiz u0
-  have lx : Real.log X=4*Real.log u := by rw [←u4,Real.log_pow]; norm_num
+  have lx : 𝒜 X=4*𝒜 u := by rw [←u4,𝓉]; norm_num
   exact ⟨u,ug,u4,by nlinarith⟩
 theorem controles {C X : ℝ} (hC : 0 ≤ C) (escala : umbral C ≤ X) :
-    2 ≤ 205*Real.log X ∧ 2*(205*Real.log X) ≤ X ∧
-    2*C*(1+(⌈200*Real.log X⌉₊:ℝ))*(205*Real.log X)^2 ≤ X^2 ∧
-    (⌈200*Real.log X⌉₊:ℝ)*(X^100)^2/(4*X^205) ≤ 1/X := by
+    2 ≤ 205*𝒜 X ∧ 2*(205*𝒜 X) ≤ X ∧
+    2*C*(1+(⌈200*𝒜 X⌉₊:ℝ))*(205*𝒜 X)^2 ≤ X^2 ∧
+    (⌈200*𝒜 X⌉₊:ℝ)*(X^100)^2/(4*X^205) ≤ 1/X := by
   obtain ⟨u,ug,u4,lu⟩ := raiz_cuarta ((le_max_left _ _).trans escala)
   have cX : 404*205^2*C ≤ X := (le_max_right _ _).trans escala
   have u1 : 1 ≤ u := by linarith
   have u0 : 0 ≤ u := by linarith
   have x2 : 2 ≤ X := (show (2:ℝ) ≤ 205^4 by norm_num).trans ((le_max_left _ _).trans escala)
   have hx : 0 < X := by linarith
-  have hlog := Real.log_le_sub_one_of_pos (inv_pos.mpr hx)
-  rw [Real.log_inv] at hlog
+  have hlog := 𝒽 (inv_pos.mpr hx)
+  rw [𝔄] at hlog
   have hi : X⁻¹ ≤ 1/2 := by rw [inv_eq_one_div]; exact one_div_le_one_div_of_le (by norm_num) x2
-  have y2 : 2 ≤ 205*Real.log X := by linarith
-  have k := Nat.ceil_lt_add_one (show 0 ≤ 200*Real.log X by linarith)
-  have ku : 1+(⌈200*Real.log X⌉₊:ℝ) ≤ 202*u := by linarith
-  have y0 : 0 ≤ 205*Real.log X := by linarith
-  have yu : 205*Real.log X ≤ 205*u := by linarith
+  have y2 : 2 ≤ 205*𝒜 X := by linarith
+  have k := 𝓹 (show 0 ≤ 200*𝒜 X by linarith)
+  have ku : 1+(⌈200*𝒜 X⌉₊:ℝ) ≤ 202*u := by linarith
+  have y0 : 0 ≤ 205*𝒜 X := by linarith
+  have yu : 205*𝒜 X ≤ 205*u := by linarith
   have uX : u ≤ X := by rw [←u4]; simpa using pow_le_pow_right₀ u1 (by decide : 1 ≤ 4)
   have u3X : u^3 ≤ X := by rw [←u4]; exact pow_le_pow_right₀ u1 (by decide : 3 ≤ 4)
   refine ⟨y2, ?_, ?_, ?_⟩
@@ -301,52 +311,52 @@ theorem controles {C X : ℝ} (hC : 0 ≤ C) (escala : umbral C ≤ X) :
       _ = (404*205^2*C)*u^3 := by ring
       _ ≤ X*X := mul_le_mul cX u3X (by positivity) hx.le
       _ = X^2 := by ring
-  · have kX : (⌈200*Real.log X⌉₊:ℝ) ≤ 4*X^4 := by
+  · have kX : (⌈200*𝒜 X⌉₊:ℝ) ≤ 4*X^4 := by
       have h1 : 202*u ≤ u^2 := by nlinarith [mul_nonneg u0 (show 0≤u-202 by linarith)]
       have h2 : u^2 ≤ X := by rw [←u4]; exact pow_le_pow_right₀ u1 (by decide : 2 ≤ 4)
       have h3 : X ≤ X^4 := by simpa using pow_le_pow_right₀ (by linarith : 1≤X) (by decide : 1 ≤ 4)
       linarith
     apply (div_le_div_iff₀ (by positivity) hx).mpr
     calc
-      _ = (⌈200*Real.log X⌉₊:ℝ)*X^201 := by ring
+      _ = (⌈200*𝒜 X⌉₊:ℝ)*X^201 := by ring
       _ ≤ (4*X^4)*X^201 := mul_le_mul_of_nonneg_right kX (by positivity)
       _ = _ := by ring
 theorem masa {M X C : ℝ} (hm : 0 ≤ M) (hc : 0 ≤ C) (h : umbral C ≤ X) :
-    C*(1+(⌈200*Real.log X⌉₊:ℝ))*(M/X^2+M/X^5) ≤ M/(205*Real.log X)^2 := by
+    C*(1+(⌈200*𝒜 X⌉₊:ℝ))*(M/X^2+M/X^5) ≤ M/(205*𝒜 X)^2 := by
   obtain ⟨hy,_,pres,_⟩ := controles hc h
   have x1 : 1 ≤ X := (show (1:ℝ) ≤ 205^4 by norm_num).trans ((le_max_left _ _).trans h)
   have hx : 0 < X := by linarith
   have h5 : M/X^5 ≤ M/X^2 := div_le_div_of_nonneg_left hm (by positivity)
     (pow_le_pow_right₀ x1 (by decide : 2 ≤ 5))
   calc
-    _ ≤ C*(1+(⌈200*Real.log X⌉₊:ℝ))*(M/X^2+M/X^2) :=
+    _ ≤ C*(1+(⌈200*𝒜 X⌉₊:ℝ))*(M/X^2+M/X^2) :=
       mul_le_mul_of_nonneg_left (add_le_add_right h5 _) (by positivity)
-    _ = M*(2*C*(1+(⌈200*Real.log X⌉₊:ℝ)))/X^2 := by ring
+    _ = M*(2*C*(1+(⌈200*𝒜 X⌉₊:ℝ)))/X^2 := by ring
     _ ≤ _ := by
       apply (div_le_div_iff₀ (by positivity) (sq_pos_of_pos (by linarith))).mpr
       simpa only [mul_assoc] using mul_le_mul_of_nonneg_left pres hm
 theorem cuenta_primos {m : ℕ} (hm : 0 < m) (S : Finset ℕ) (sub : S ⊆ m.primeFactors)
     {Z : ℝ} (hz : 0<Z) (alto : ∀ p∈S, Z≤p) :
-    (S.card:ℝ)*Real.log Z ≤ Real.log m := by
-  have pos (p) (hp : p∈S) : 0 < p := (Nat.mem_primeFactors.mp (sub hp)).1.pos
+    (S.card:ℝ)*𝒜 Z ≤ 𝒜 m := by
+  have pos (p) (hp : p∈S) : 0 < p := (𝒦.mp (sub hp)).1.pos
   have pr : 0 < ∏ p∈S,p := prod_pos (fun p hp => pos p hp)
   have dvd := (prod_dvd_prod_of_subset S m.primeFactors id sub).trans (Nat.prod_primeFactors_dvd m)
-  have le : (∏ p∈S,p) ≤ m := Nat.le_of_dvd hm dvd
+  have le : (∏ p∈S,p) ≤ m := 𝓁 hm dvd
   calc
-    _ = ∑ _p∈S, Real.log Z := by simp
-    _ ≤ ∑ p∈S, Real.log p := sum_le_sum (fun p hp => Real.log_le_log hz (alto p hp))
-    _ = Real.log ((∏ p∈S,p : ℕ):ℝ) := by
+    _ = ∑ _p∈S, 𝒜 Z := by simp
+    _ ≤ ∑ p∈S, 𝒜 p := sum_le_sum (fun p hp => 𝒲 hz (alto p hp))
+    _ = 𝒜 ((∏ p∈S,p        : ℕ):ℝ) := by
       push_cast
-      rw [Real.log_prod (fun p hp => by exact_mod_cast (pos p hp).ne')]
-    _ ≤ _ := Real.log_le_log (by exact_mod_cast pr) (by exact_mod_cast le)
+      rw [𝓧 (fun p hp => by exact_mod_cast (pos p hp).ne')]
+    _ ≤ _ := 𝒲 (by exact_mod_cast pr) (by exact_mod_cast le)
 theorem momento_inicial {m : ℕ} (hm : 0 < m) {X L K E : ℝ} (hx : 0 < X) (hl : 0 < L)
-    (tamano : Real.log m≤L) (hk : 2*L≤K)
-    (listas : E ≤ ((m.primeFactors.filter (⌊Real.exp X⌋₊ < ·)).card:ℝ)/K) :
+    (tamano : 𝒜 m≤L) (hk : 2*L≤K)
+    (listas : E ≤ ((m.primeFactors.filter (⌊𝒞 X⌋₊ < ·)).card:ℝ)/K) :
     E≤1/(2*X) := by
-  let S := m.primeFactors.filter (⌊Real.exp X⌋₊ < ·)
-  have a := cuenta_primos hm S (filter_subset _ _) (Real.exp_pos X)
-    (fun p hp => (Nat.lt_of_floor_lt (mem_filter.mp hp).2).le)
-  rw [Real.log_exp] at a
+  let S := m.primeFactors.filter (⌊𝒞 X⌋₊ < ·)
+  have a := cuenta_primos hm S (filter_subset _ _) (𝒩 X)
+    (fun p hp => (𝓻 (mem_filter.mp hp).2).le)
+  rw [𝓃] at a
   apply listas.trans
   apply (div_le_div_iff₀ (by linarith) (by positivity)).mpr
   change (S.card:ℝ)*(2*X) ≤ 1*K
@@ -385,23 +395,23 @@ theorem cancelar_fibra (m s y t : ℕ) (caminos : m ≤ 2^(s+y)) (hy : y ≤ t) 
     _ ≤ ((2 : ℝ)^s * 2^y) * 2^(t-y) := mul_le_mul_of_nonneg_right hm (by positivity)
     _ = _ := by rw [mul_assoc, ← pow_add, show y+(t-y)=t by omega, one_mul]
 theorem coincidencia_banda (N u v x w : ℕ) (hu : 0 < u) (hv : 0 < v)
-    (hx : 0 < x) (hcop : Nat.Coprime u v) (banda : N < 2*(u*v))
+    (hx : 0 < x) (hcop : 𝓯 u v) (banda : N < 2*(u*v))
     (tope : x*v ≤ N) (eq : x*v = u*w) : x = u ∧ w = v := by
   have du : u ∣ x*v := ⟨w, eq⟩
-  have dv : v ∣ x*v := ⟨x, Nat.mul_comm _ _⟩
+  have dv : v ∣ x*v := ⟨x, 𝔟 _ _⟩
   obtain ⟨k, hk⟩ := hcop.mul_dvd_of_dvd_of_dvd du dv
-  have bpos : 0 < u*v := Nat.mul_pos hu hv
-  have mpos : 0 < x*v := Nat.mul_pos hx hv
+  have bpos : 0 < u*v := 𝕂 hu hv
+  have mpos : 0 < x*v := 𝕂 hx hv
   have hk1 : k = 1 := by
     by_contra hn
     have hk0 : k ≠ 0 := by rintro rfl; simp_all
     have hk2 : 2 ≤ k := by omega
-    have contra := Nat.mul_le_mul_left (u*v) hk2
+    have contra := 𝓂 (u*v) hk2
     omega
   rw [hk1, Nat.mul_one] at hk
   constructor
   · exact Nat.eq_of_mul_eq_mul_right hv hk
-  · exact Nat.eq_of_mul_eq_mul_left hu (eq.symm.trans hk)
+  · exact 𝓫 hu (eq.symm.trans hk)
 theorem masa_sin_retrocesos {A B a b : ℝ} (hA : 8 ≤ A) (hB : 8 ≤ B)
     (ha : a ≤ 1) (hb : b ≤ 1) :
     49*(A*B) ≤ 64*((A-a)*(B-b)) := by
@@ -508,7 +518,7 @@ theorem central_dos_vecindarios {α β : Type*} [DecidableEq α] [DecidableEq β
   have cond' : (∑ z ∈ I ×ˢ J, (f z.1*g z.2)*((s z.1+t z.2 : ℕ) : ℝ)) ≤
       4*∑ z ∈ I ×ˢ J, f z.1*g z.2 := by
     rw [m, sum_product]
-    simp only [Nat.cast_add]
+    simp only [𝓱]
     rw [momento_producto]
     exact cond
   have fin := presupuesto_estructural (I ×ˢ J) (fun z => f z.1*g z.2)
@@ -567,7 +577,7 @@ theorem Omega_libre (Y n : ℕ) (sq : Squarefree n) :
   exact sum_le_sum (fun p _ => sq.natFactorization_le_one p)
 theorem Omega_producto {x w : ℕ} (Y : ℕ) (hx : x ≠ 0) (hw : w ≠ 0) :
     Omega Y (x*w) = Omega Y x + Omega Y w := by
-  simp [Omega, Nat.factorization_mul hx hw, sum_add_distrib]
+  simp [Omega, 𝓅 hx hw, sum_add_distrib]
 theorem Omega_mono {Y y : ℕ} (h : Y ≤ y) (n : ℕ) : Omega Y n ≤ Omega y n := by
   apply sum_le_sum_of_subset_of_nonneg
   · intro p hp
@@ -584,7 +594,7 @@ private theorem comun_dvd_h {a b c h p : ℕ}
     (hh : h ≠ 0) (etiquetas : a*c = h*b) (hp : p.Prime)
     (pa : p ∣ a) (pc : p ∣ c) : p ∣ h := by
   have eq := congrArg (fun z : ℕ => z.factorization p) etiquetas
-  simp only [Nat.factorization_mul sa.ne_zero sc.ne_zero, Nat.factorization_mul hh sb.ne_zero,
+  simp only [𝓅 sa.ne_zero sc.ne_zero, 𝓅 hh sb.ne_zero,
     Finsupp.add_apply] at eq
   have ha := hp.factorization_pos_of_dvd sa.ne_zero pa
   have hc := hp.factorization_pos_of_dvd sc.ne_zero pc
@@ -596,11 +606,11 @@ theorem chicos_le_Omega {Y a b c h : ℕ}
   apply le_trans (card_le_card (t := hasta Y h) ?_) (distintos_le_Omega Y h)
   intro p hp
   obtain ⟨pm, py⟩ := mem_filter.mp hp
-  obtain ⟨pr, pd, _⟩ := Nat.mem_primeFactors.mp pm
+  obtain ⟨pr, pd, _⟩ := 𝒦.mp pm
   change p ∣ Nat.gcd a (Nat.gcd b c) at pd
-  have ps := Nat.dvd_gcd_iff.mp pd
-  have ps' := Nat.dvd_gcd_iff.mp ps.2
-  exact mem_filter.mpr ⟨(Nat.mem_primeFactors_of_ne_zero hh).mpr
+  have ps := 𝓨.mp pd
+  have ps' := 𝓨.mp ps.2
+  exact mem_filter.mpr ⟨(𝓡 hh).mpr
     ⟨pr, comun_dvd_h sa sb sc hh etiquetas pr ps.1 ps'.2⟩, py⟩
 theorem cota_fila {α : Type*} (F : Finset α) (x w : α → ℕ) {Y y a b c h : ℕ}
     (cortes : Y ≤ y) (sa : Squarefree a) (sb : Squarefree b) (sc : Squarefree c)
@@ -614,10 +624,10 @@ theorem cota_fila {α : Type*} (F : Finset α) (x w : α → ℕ) {Y y a b c h :
     have hq := peso_extremos y (x z) (w z) (sx z hz) (sw z hz)
     rw [extremos z hz] at hq
     have hcast := congrArg (fun q : ℚ => (q : ℝ)) hq
-    simpa only [Rat.cast_mul, Rat.cast_pow, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat] using hcast
+    simpa only [𝔶, 𝔴, 𝔷, 𝔵, 𝔪] using hcast
   have e := chicos_le_Omega (Y := Y) sa sb sc hh etiquetas
   have hc : F.card ≤ 2^(grandes Y a b c+Omega Y h) :=
-    cardinal.trans (Nat.pow_le_pow_right (by decide) (Nat.add_le_add_left e _))
+    cardinal.trans (𝕃 (by decide) (Nat.add_le_add_left e _))
   have bound := Amortiguacion.cancelar_fibra F.card (grandes Y a b c) (Omega Y h) (Omega y h)
     hc (Omega_mono cortes h)
   calc
@@ -628,15 +638,15 @@ theorem cota_fila {α : Type*} (F : Finset α) (x w : α → ℕ) {Y y a b c h :
     _ ≤ _ := by simpa [one_div, inv_pow] using bound
 private theorem mem_mayores_gcd (Y a b p : ℕ) (ha : a ≠ 0) :
     p ∈ mayores Y (Nat.gcd a b) ↔ p.Prime ∧ p ∣ a ∧ p ∣ b ∧ Y < p := by
-  have ng := (Nat.gcd_pos_of_pos_left b (Nat.pos_of_ne_zero ha)).ne'
-  simp only [mayores, mem_filter, Nat.mem_primeFactors_of_ne_zero ng, Nat.dvd_gcd_iff]
+  have ng := (Nat.gcd_pos_of_pos_left b (𝒯 ha)).ne'
+  simp only [mayores, mem_filter, 𝓡 ng, 𝓨]
   tauto
 theorem grandes_camino (Y x v u w : ℕ) (hx : x ≠ 0) (hv : v ≠ 0)
-    (hu : u ≠ 0) (hw : w ≠ 0) (cop : Nat.Coprime u v) :
+    (hu : u ≠ 0) (hw : w ≠ 0) (cop : 𝓯 u v) :
     grandes Y (x*v) (u*v) (u*w) =
       (mayores Y (Nat.gcd x u)).card + (mayores Y (Nat.gcd v w)).card := by
   have incompat {p : ℕ} (hp : p.Prime) (pu : p ∣ u) (pv : p ∣ v) : False := by
-    have h := Nat.dvd_gcd pu pv
+    have h := 𝔥 pu pv
     rw [show Nat.gcd u v = 1 from cop] at h
     exact hp.not_dvd_one h
   have sep : Disjoint (mayores Y (Nat.gcd x u)) (mayores Y (Nat.gcd v w)) := by
@@ -649,8 +659,7 @@ theorem grandes_camino (Y x v u w : ℕ) (hx : x ≠ 0) (hv : v ≠ 0)
       mayores Y (Nat.gcd x u) ∪ mayores Y (Nat.gcd v w) := by
     ext p
     rw [comunes, mem_mayores_gcd _ _ _ _ (Nat.mul_ne_zero hx hv),
-      mem_union, mem_mayores_gcd _ _ _ _ hx, mem_mayores_gcd _ _ _ _ hv,
-      Nat.dvd_gcd_iff]
+      mem_union, mem_mayores_gcd _ _ _ _ hx, mem_mayores_gcd _ _ _ _ hv, 𝓨]
     constructor
     · rintro ⟨hp, pa, ⟨pb, pc⟩, py⟩
       rcases hp.dvd_mul.mp pb with pu | pv
@@ -702,13 +711,13 @@ def Traslado (p : ℕ) (e t : Arista) : Prop :=
   ∃ a b : ℕ, (e = (p*a,b) ∧ t = (a,p*b)) ∨ (e = (a,p*b) ∧ t = (p*a,b))
 theorem desde_izquierda {p u v : ℕ} (d : p ∣ u) :
     Traslado p (u,v) (u/p,p*v) :=
-  ⟨u/p,v,Or.inl ⟨Prod.ext (Nat.mul_div_cancel' d).symm rfl,rfl⟩⟩
+  ⟨u/p,v,Or.inl ⟨Prod.ext (𝒸 d).symm rfl,rfl⟩⟩
 theorem desde_derecha {p u v : ℕ} (d : p ∣ v) :
     Traslado p (u,v) (p*u,v/p) :=
-  ⟨u,v/p,Or.inr ⟨Prod.ext rfl (Nat.mul_div_cancel' d).symm,rfl⟩⟩
+  ⟨u,v/p,Or.inr ⟨Prod.ext rfl (𝒸 d).symm,rfl⟩⟩
 theorem etiqueta_igual {p : ℕ} {e t : Arista} (h : Traslado p e t) :
     etiqueta e = etiqueta t := by
-  rcases h with ⟨a,b,⟨rfl,rfl⟩|⟨rfl,rfl⟩⟩ <;> simp [etiqueta,Nat.mul_assoc,Nat.mul_left_comm]
+  rcases h with ⟨a,b,⟨rfl,rfl⟩|⟨rfl,rfl⟩⟩ <;> simp [etiqueta,𝔘,Nat.mul_left_comm]
 def origen (p : ℕ) (t : Arista) : Arista :=
   if p ∣ t.1 then (t.1/p,p*t.2) else (p*t.1,t.2/p)
 theorem recuperar {p : ℕ} {e t : Arista} (libre : Squarefree (etiqueta e))
@@ -716,9 +725,9 @@ theorem recuperar {p : ℕ} {e t : Arista} (libre : Squarefree (etiqueta e))
   rcases h with ⟨a,b,⟨rfl,rfl⟩|⟨rfl,rfl⟩⟩
   · have sq : Squarefree (p*a) := libre.of_mul_left
     have no : ¬p ∣ a := fun d =>
-      primo.ne_one (Nat.isUnit_iff.mp (sq p (Nat.mul_dvd_mul_left p d)))
-    simp [origen,no,Nat.mul_div_cancel_left _ primo.pos]
-  · simp [origen,Nat.mul_div_cancel_left _ primo.pos]
+      primo.ne_one (𝔐.mp (sq p (𝔑 p d)))
+    simp [origen,no,𝓙 _ primo.pos]
+  · simp [origen,𝓙 _ primo.pos]
 theorem masa_etiqueta (y : ℕ) {e : Arista} (h : Squarefree (etiqueta e)) :
     masa y e = (1/2 : ℝ)^(Omega y (etiqueta e)) := by
   have hq := peso_extremos y e.1 e.2 h.of_mul_left h.of_mul_right
@@ -767,7 +776,7 @@ theorem masa_preimagenes (G T : Finset Arista) (Z Y y k : ℕ)
       obtain ⟨p,hp,mov⟩ := (mapa hs).2
       rw [eq] at mov
       have et := etiqueta_igual mov
-      have primo := (Nat.mem_primeFactors.mp (mem_filter.mp (mem_filter.mp hp).1).1).1
+      have primo := (𝒦.mp (mem_filter.mp (mem_filter.mp hp).1).1).1
       exact mem_image.mpr ⟨p,et ▸ hp,recuperar (libre e (datos hs).1) primo mov⟩
     calc
       _ ≤ _ := card_le_card sub
@@ -820,35 +829,35 @@ theorem ahorro_altos {X W M C : ℝ} (hx : 1≤X) (hw : 0≤W) (hm : 0<M) (hc : 
       _ ≤ (C*M*X^(1/6:ℝ))/(X^100*M) :=
         div_le_div_of_nonneg_right total (by positivity)
       _ = _ := by
-        rw [Real.rpow_sub xp]
-        norm_num only [Real.rpow_ofNat]
+        rw [𝕶 xp]
+        norm_num only [𝕷]
         field_simp
   calc
     _ ≤ X^(1/6:ℝ)*(C*X^((1/6:ℝ)-100))^(1/6:ℝ) :=
-      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) h (by norm_num)) (by positivity)
+      mul_le_mul_of_nonneg_left (𝒷 (by positivity) h (by norm_num)) (by positivity)
     _ = _ := by
-      rw [Real.mul_rpow hc (Real.rpow_nonneg xp.le _),←Real.rpow_mul xp.le,mul_left_comm,
-        ←Real.rpow_add xp]
+      rw [𝓇 hc (𝒱 xp.le _),←𝓗 xp.le,mul_left_comm,
+        ←𝓮 xp]
       norm_num
 theorem cola_abundantes {X : ℝ} (hx : 1≤X) :
-    (2:ℝ)^(-(⌈200*Real.log X⌉₊:ℝ)/2) ≤ X^(-68:ℝ) := by
+    (2:ℝ)^(-(⌈200*𝒜 X⌉₊:ℝ)/2) ≤ X^(-68:ℝ) := by
   have xp : 0<X := by linarith
-  have l2 : (17/25:ℝ) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
-  have h0 : 0 ≤ Real.log 2 := by linarith
-  have h1 := mul_le_mul_of_nonneg_left (Nat.le_ceil (200*Real.log X)) h0
-  have h2 := mul_le_mul_of_nonneg_right l2 (Real.log_nonneg hx)
-  rw [Real.rpow_def_of_pos (by norm_num : (0:ℝ)<2),Real.rpow_def_of_pos xp,Real.exp_le_exp]
+  have l2 : (17/25:ℝ) ≤ 𝒜 2 := by linarith [𝓺]
+  have h0 : 0 ≤ 𝒜 2 := by linarith
+  have h1 := mul_le_mul_of_nonneg_left (𝔤 (200*𝒜 X)) h0
+  have h2 := mul_le_mul_of_nonneg_right l2 (𝒵 hx)
+  rw [𝒹 (by norm_num : (0:ℝ)<2),𝒹 xp,𝒰]
   linarith
 theorem ahorro_abundantes {X : ℝ} (hx : 1≤X) :
-    X^(1/6:ℝ)*((2:ℝ)^(-(⌈200*Real.log X⌉₊:ℝ)/2)*X^(1/4:ℝ))^(1/6:ℝ) ≤
+    X^(1/6:ℝ)*((2:ℝ)^(-(⌈200*𝒜 X⌉₊:ℝ)/2)*X^(1/4:ℝ))^(1/6:ℝ) ≤
     X^(-89/8:ℝ) := by
   have xp : 0<X := by linarith
   calc
     _ ≤ X^(1/6:ℝ)*(X^(-68:ℝ)*X^(1/4:ℝ))^(1/6:ℝ) :=
-      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity)
+      mul_le_mul_of_nonneg_left (𝒷 (by positivity)
         (mul_le_mul_of_nonneg_right (cola_abundantes hx) (by positivity)) (by norm_num)) (by positivity)
     _ = _ := by
-      rw [←Real.rpow_add xp,←Real.rpow_mul xp.le,←Real.rpow_add xp]
+      rw [←𝓮 xp,←𝓗 xp.le,←𝓮 xp]
       norm_num
 variable {ι : Type*}
 structure Clases (ι : Type*) where
@@ -859,7 +868,7 @@ structure Estimaciones (I : Finset ι) (y : ι → ℕ) (R : Clases ι) (M X W B
   bajas : masaTotal I y R.bajas ≤ B*(M/X^100)
   altas : masaTotal I y R.altas ≤ H*M*(X^(1/6:ℝ)*(W/(X^100*M))^(1/6:ℝ))
   abundantes : masaTotal I y R.abundantes ≤ P*M*(X^(1/6:ℝ)*
-    ((2:ℝ)^(-(⌈200*Real.log X⌉₊:ℝ)/2)*X^(1/4:ℝ))^(1/6:ℝ))
+    ((2:ℝ)^(-(⌈200*𝒜 X⌉₊:ℝ)/2)*X^(1/4:ℝ))^(1/6:ℝ))
 noncomputable def constante (C B H P : ℝ) : ℝ := B+H*C^(1/6:ℝ)+P
 end Erdos425.AuditoriaTernas.CosteDirecto
 end
@@ -893,7 +902,7 @@ private theorem val_fila {a c h b : ℕ} (sa : Squarefree a) (sc : Squarefree c)
     (sb : Squarefree b) (hh : h ≠ 0) (eq : a*c=h*b) (p : ℕ) :
     a.factorization p + c.factorization p = h.factorization p + b.factorization p := by
   have v := congrArg (fun z : ℕ => z.factorization p) eq
-  simpa [Nat.factorization_mul sa.ne_zero sc.ne_zero, Nat.factorization_mul hh sb.ne_zero] using v
+  simpa [𝓅 sa.ne_zero sc.ne_zero, 𝓅 hh sb.ne_zero] using v
 private theorem transitivo {A : Finset ℕ} {h : ℕ} {r s t : Rep}
     (sq : ∀ x ∈ A, Squarefree x) (hh : h ≠ 0)
     (hr : Valida A (h:ℚ) r) (hs : Valida A (h:ℚ) s) (ht : Valida A (h:ℚ) t)
@@ -915,7 +924,7 @@ private theorem transitivo {A : Finset ℕ} {h : ℕ} {r s t : Rep}
   have st := sq _ ht.2.2.1
   have sz := sq _ hz
   apply hne
-  apply Nat.eq_of_factorization_eq sz.ne_zero ss.ne_zero
+  apply 𝔬 sz.ne_zero ss.ne_zero
   intro p
   have v₁ := val_fila sr sz ss hh e₁ p
   have v₂ := val_fila sr ss st hh e₂ p
@@ -936,7 +945,7 @@ private theorem ciclo {A : Finset ℕ} {h : ℕ} {r s t : Rep}
   have sy := sq _ hy
   have sz := sq _ hz
   have same : r.2.2 = s.2.2 := by
-    apply Nat.eq_of_factorization_eq sr.ne_zero ss.ne_zero
+    apply 𝔬 sr.ne_zero ss.ne_zero
     intro p
     have v₁ := val_fila sr sx ss hh e₁ p
     have v₂ := val_fila ss sy st hh e₂ p
@@ -1023,11 +1032,11 @@ theorem tope_cociente (z : Paso) (N : ℕ)
     (a : (fila z).1 ≤ N) (c : (fila z).2.1 ≤ N)
     (b : N < 2*(fila z).2.2) : cociente z ≤ 2*N := by
   by_contra! neg
-  have h₁ := Nat.mul_le_mul a c
+  have h₁ := 𝕛 a c
   rw [identidad] at h₁
   have hb : 0 < (fila z).2.2 := by omega
-  have h₂ := Nat.mul_lt_mul_of_pos_right neg hb
-  have h₃ := Nat.mul_le_mul_left N (Nat.le_of_lt b)
+  have h₂ := 𝔨 neg hb
+  have h₃ := 𝓂 N (Nat.le_of_lt b)
   nlinarith
 theorem sumar_por_cociente {A : Finset ℕ} (ha : RProductsDistinct 3 A)
     (sq : ∀ n ∈ A, Squarefree n) (P : Finset Paso) (N : ℕ)
@@ -1043,7 +1052,7 @@ theorem sumar_por_cociente {A : Finset ℕ} (ha : RProductsDistinct 3 A)
       have hprod := mul_ne_zero (sq _ (et z hz).1).ne_zero
         (sq _ (et z hz).2.1).ne_zero
       rw [identidad] at hprod
-      exact Nat.pos_of_ne_zero (left_ne_zero_of_mul hprod)
+      exact 𝒯 (left_ne_zero_of_mul hprod)
     exact mem_Icc.mpr ⟨hx,tope_cociente z N a c b⟩
   rw [← sum_fiberwise_of_maps_to (g:=cociente) mapa, mul_sum]
   apply sum_le_sum
@@ -1051,7 +1060,7 @@ theorem sumar_por_cociente {A : Finset ℕ} (ha : RProductsDistinct 3 A)
   let S := P.filter (fun z => cociente z=h)
   let R := S.image fila
   have small : R.card ≤ 4 := by
-    apply orientadas ha sq (Nat.ne_of_gt (mem_Icc.mp hh).1) R
+    apply orientadas ha sq (𝓜 (mem_Icc.mp hh).1) R
     intro r hr
     obtain ⟨z,hz,rfl⟩ := mem_image.mp hr
     obtain ⟨hp,eq⟩ := mem_filter.mp hz
@@ -1078,26 +1087,26 @@ theorem factores_de_u {a b c u v : ℕ} (hb : b ≠ 0) (eq : u*v=b)
     (va : v ∣ a) (uc : u ∣ c) :
     u.primeFactors=(b.primeFactors.filter (fun p => ¬p ∣ a)) ∪ codigo a b c u := by
   have ub : u ∣ b := eq ▸ dvd_mul_right u v
-  have gn : (a.gcd b).gcd c ≠ 0 := Nat.gcd_ne_zero_left (Nat.gcd_ne_zero_right hb)
+  have gn : (a.gcd b).gcd c ≠ 0 := 𝕄 (Nat.gcd_ne_zero_right hb)
   have un : u ≠ 0 := left_ne_zero_of_mul (eq.trans_ne hb)
   ext p
   constructor
   · intro hu
-    obtain ⟨hp,du,_⟩ := Nat.mem_primeFactors.mp hu
+    obtain ⟨hp,du,_⟩ := 𝒦.mp hu
     have db := du.trans ub
     by_cases da : p ∣ a
-    · exact mem_union_right _ (mem_inter.mpr ⟨hu,Nat.mem_primeFactors.mpr
-        ⟨hp,Nat.dvd_gcd (Nat.dvd_gcd da db) (du.trans uc),gn⟩⟩)
-    · exact mem_union_left _ (mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨hp,db,hb⟩,da⟩)
+    · exact mem_union_right _ (mem_inter.mpr ⟨hu,𝒦.mpr
+        ⟨hp,𝔥 (𝔥 da db) (du.trans uc),gn⟩⟩)
+    · exact mem_union_left _ (mem_filter.mpr ⟨𝒦.mpr ⟨hp,db,hb⟩,da⟩)
   · intro h
     rcases mem_union.mp h with h | h
     · rcases mem_filter.mp h with ⟨pb,da⟩
-      obtain ⟨hp,db,_⟩ := Nat.mem_primeFactors.mp pb
+      obtain ⟨hp,db,_⟩ := 𝒦.mp pb
       rw [←eq] at db
-      exact Nat.mem_primeFactors.mpr ⟨hp,(hp.dvd_mul.mp db).resolve_right (fun dv => da (dv.trans va)),un⟩
+      exact 𝒦.mpr ⟨hp,(hp.dvd_mul.mp db).resolve_right (fun dv => da (dv.trans va)),un⟩
     · exact (mem_inter.mp h).1
 theorem inyectivo_repartos {a b c : ℕ} (hb : Squarefree b) :
-    Set.InjOn (fun q : ℕ × ℕ => codigo a b c q.1) (repartos a b c) := by
+    𝓳 (fun q : ℕ × ℕ => codigo a b c q.1) (repartos a b c) := by
   rintro ⟨u,v⟩ hv ⟨u',v'⟩ hv' code
   obtain ⟨eq,va,uc⟩ := (pertenece hb.ne_zero).mp hv
   obtain ⟨eq',va',uc'⟩ := (pertenece hb.ne_zero).mp hv'
@@ -1107,8 +1116,8 @@ theorem inyectivo_repartos {a b c : ℕ} (hb : Squarefree b) :
   have sq : Squarefree (u*v) := eq ▸ hb
   have sq' : Squarefree (u'*v') := eq' ▸ hb
   have uu : u=u' := by
-    rw [←Nat.prod_primeFactors_of_squarefree sq.of_mul_left,
-      ←Nat.prod_primeFactors_of_squarefree sq'.of_mul_left,ps]
+    rw [←𝒳 sq.of_mul_left,
+      ←𝒳 sq'.of_mul_left,ps]
   subst u'
   have vv := mul_left_cancel₀ sq.of_mul_left.ne_zero (eq.trans eq'.symm)
   exact Prod.ext rfl vv
@@ -1122,7 +1131,7 @@ theorem reconstruir_brazos {a b c x v u w : ℕ} (hb : b ≠ 0)
   have un := left_ne_zero_of_mul (eb.trans_ne hb)
   have vn := right_ne_zero_of_mul (eb.trans_ne hb)
   rw [←ea,←ec]
-  simp [Nat.pos_of_ne_zero un,Nat.pos_of_ne_zero vn]
+  simp [𝒯 un,𝒯 vn]
 theorem caminos_etiquetas_fijas {I : Type*} (P : Finset I) (x v u w : I → ℕ)
     {a b c : ℕ} (hb : Squarefree b) (etA : ∀ i ∈ P, x i*v i=a)
     (etB : ∀ i ∈ P, u i*v i=b) (etC : ∀ i ∈ P, u i*w i=c)
@@ -1219,8 +1228,8 @@ theorem propiedades {A : Finset ℕ} {E C : Finset (ℕ × ℕ)} {N : ℕ} (sub 
   have x0 := sx.of_mul_left.ne_zero
   have sep : z.x*z.v ≠ z.u*z.w := by
     intro eq
-    exact xu (Amortiguacion.coincidencia_banda N z.u z.v z.x z.w (Nat.pos_of_ne_zero u0)
-      (Nat.pos_of_ne_zero v0) (Nat.pos_of_ne_zero x0) (Nat.coprime_of_squarefree_mul sb) h₂.1 h₁.2 eq).1
+    exact xu (Amortiguacion.coincidencia_banda N z.u z.v z.x z.w (𝒯 u0)
+      (𝒯 v0) (𝒯 x0) (𝓦 sb) h₂.1 h₁.2 eq).1
   exact ⟨⟨et _ xv,et _ uw,et _ uv,sep,
     fun h => xu (mul_right_cancel₀ v0 h).symm,fun h => wv (mul_left_cancel₀ u0 h).symm⟩,
     h₁.2,h₃.2,h₂.1⟩
@@ -1240,14 +1249,14 @@ private theorem por_arista {A : Finset ℕ} {E : Finset (ℕ × ℕ)} (Y y : ℕ
   have wn (w) (hw : w ∈ V E u) : w ≠ 0 := (sq _ (et _ (mem_V.mp hw))).of_mul_right.ne_zero
   have cnt (x) (hx : x ∈ U E v) (w) (hw : w ∈ V E u) :
       grandes Y (x*v) (u*v) (u*w) = s x+t w :=
-    PesoCociente.grandes_camino _ _ _ _ _ (xn x hx) vn un (wn w hw) (Nat.coprime_of_squarefree_mul sb)
+    PesoCociente.grandes_camino _ _ _ _ _ (xn x hx) vn un (wn w hw) (𝓦 sb)
   have hmax (w) (hw : w ∈ V E u) : t w ≤ t v := by
-    simpa only [t,Nat.gcd_comm v w] using PesoCociente.maximo_brazo Y w v (wn w hw) vn
+    simpa only [t,𝕟 v w] using PesoCociente.maximo_brazo Y w v (wn w hw) vn
   have eqmom : momento E Y y (u,v) =
       ∑ x ∈ U E v, ∑ w ∈ V E u, (peso y x : ℝ)*(peso y w : ℝ)*((s x:ℝ)+(t w:ℝ)) := by
     unfold momento
     apply sum_congr rfl; intro x hx; apply sum_congr rfl; intro w hw
-    simp only [cnt x hx w hw,Nat.cast_add]
+    simp only [cnt x hx w hw,𝓱]
   rw [eqmom] at avg
   have r := Amortiguacion.central_dos_vecindarios (U E v) (V E u) u v (mem_U.mpr he) (mem_V.mpr he)
     (fun x => (peso y x : ℝ)) (fun w => (peso y w : ℝ)) s t
@@ -1415,7 +1424,7 @@ theorem presupuesto_caminos {A : Finset ℕ} (ha : RProductsDistinct 3 A)
     simpa [mayores,hasta,not_lt] using
       n.primeFactors.card_filter_add_card_filter_not (fun p => Y < p)
   rw [Nat.gcd_assoc] at card
-  have bound := cota_fila F Paso.x Paso.w cortes sa sb sc (Nat.ne_of_gt (mem_Icc.mp hh).1)
+  have bound := cota_fila F Paso.x Paso.w cortes sa sb sc (𝓜 (mem_Icc.mp hh).1)
     prodEq (fun z hz => (datos z hz).1)
     (fun z hz => (ax z hz ▸ sa : Squarefree (z.x*z.v)).of_mul_left)
     (fun z hz => (cx z hz ▸ sc : Squarefree (z.u*z.w)).of_mul_right)
@@ -1507,8 +1516,8 @@ theorem bajas_lado (E : Grupo) (y : ℕ) (v : Arista → ℕ) {q : ℝ} (hq : 0 
           exact h (ex ▸ (mem_filter.mp he).2)
         rw [hempty,sum_empty]
         apply mul_nonneg hq
-        apply div_nonneg (div_nonneg (sq_nonneg _) (Nat.cast_nonneg _))
-        exact sum_nonneg (fun i _ => div_nonneg (sq_nonneg _) (Nat.cast_nonneg _))
+        apply div_nonneg (div_nonneg (sq_nonneg _) (𝒢 _))
+        exact sum_nonneg (fun i _ => div_nonneg (sq_nonneg _) (𝒢 _))
     _ ≤ q := by rw [←mul_sum]; simpa using mul_le_mul_of_nonneg_left (proporcion_total E y v) hq
 theorem altas_lado (E : Grupo) (y : ℕ) (v : Arista → ℕ) (q : ℝ) :
     q * ∑ x∈altas E y v q, proporcion E y v x ≤ ∑ e∈E, masa y e := by
@@ -1536,7 +1545,7 @@ theorem bajas_total {ι : Type*} (I : Finset ι) (E : ι → Grupo) (y : ι → 
     _ ≤ q+q := un.trans (add_le_add ha hb)
     _ = _ := by dsimp [q]; ring
 private theorem momento_no_negativo (y x : ℕ) : 0 ≤ momento y x :=
-  div_nonneg (sq_nonneg _) (Nat.cast_nonneg x)
+  div_nonneg (sq_nonneg _) (𝒢 x)
 private theorem momento_sub (E C : Grupo) (sub : C⊆E) (y : ℕ) (v : Arista → ℕ) :
     (∑ x∈C.image v, momento y x) ≤ total E y v :=
   sum_le_sum_of_subset_of_nonneg (image_subset_image sub) (fun x _ _ => momento_no_negativo y x)
@@ -1568,7 +1577,7 @@ theorem dos_cotas {m k r b : ℝ} (hm : 0 ≤ m) (hk : 0 ≤ k) (hr : 0 ≤ r) (
     m ≤ k*r^(1/6:ℝ)*b^(1/6:ℝ) := by
   have both := mul_le_mul ar ab (pow_nonneg hm 3) (mul_nonneg (pow_nonneg hk 3) hr)
   have pr (x : ℝ) (hx : 0 ≤ x) : (x^(1/6:ℝ))^6=x := by
-    rw [←Real.rpow_mul_natCast hx]; norm_num
+    rw [←𝒶 hx]; norm_num
   apply le_of_pow_le_pow_left₀ (n:=6) (by decide) (by positivity)
   rw [mul_pow,mul_pow,pr r hr,pr b hb]
   nlinarith only [both]
@@ -1652,7 +1661,7 @@ theorem central_parametrica {α β : Type*} [DecidableEq α] [DecidableEq β]
   have cond' : (∑ z ∈ I ×ˢ J, (f z.1*g z.2)*((s z.1+t z.2 : ℕ) : ℝ)) ≤
       b*∑ z ∈ I ×ˢ J, f z.1*g z.2 := by
     rw [m, sum_product]
-    simp only [Nat.cast_add]
+    simp only [𝓱]
     rw [momento_producto]
     exact cond
   have fin := retencion (I ×ˢ J) (fun z => f z.1*g z.2)
@@ -1684,14 +1693,14 @@ private theorem arista {A : Finset ℕ} {E : Finset (ℕ × ℕ)} (b : ℝ) (hb 
   have wn (w) (hw : w ∈ V E u) : w ≠ 0 := (sq _ (et _ (mem_V.mp hw))).of_mul_right.ne_zero
   have cnt (x) (hx : x ∈ U E v) (w) (hw : w ∈ V E u) :
       grandes Y (x*v) (u*v) (u*w) = s x+t w :=
-    PesoCociente.grandes_camino _ _ _ _ _ (xn x hx) vn un (wn w hw) (Nat.coprime_of_squarefree_mul sb)
+    PesoCociente.grandes_camino _ _ _ _ _ (xn x hx) vn un (wn w hw) (𝓦 sb)
   have hmax (w) (hw : w ∈ V E u) : t w ≤ t v := by
-    simpa only [t,Nat.gcd_comm v w] using PesoCociente.maximo_brazo Y w v (wn w hw) vn
+    simpa only [t,𝕟 v w] using PesoCociente.maximo_brazo Y w v (wn w hw) vn
   have eqmom : momento E Y y (u,v) =
       ∑ x ∈ U E v, ∑ w ∈ V E u, (peso y x : ℝ)*(peso y w : ℝ)*((s x:ℝ)+(t w:ℝ)) := by
     unfold momento
     apply sum_congr rfl; intro x hx; apply sum_congr rfl; intro w hw
-    simp only [cnt x hx w hw,Nat.cast_add]
+    simp only [cnt x hx w hw,𝓱]
   rw [eqmom] at avg
   have r := central_parametrica b hb (U E v) (V E u) u v (mem_U.mpr he) (mem_V.mpr he)
     (fun x => (peso y x : ℝ)) (fun w => (peso y w : ℝ)) s t
@@ -1737,7 +1746,7 @@ theorem cubo_local (E C : Aristas) (N y : ℕ) (sub : C⊆E)
   let posCoord := fun n : ℕ => (max 1 n : ℕ)
   have pos (e : ℕ × ℕ) (he : e ∈ C) : 1 ≤ e.1 ∧ 1 ≤ e.2 := by
     have hn : 0 < e.1*e.2 := by have := (banda e he).1; omega
-    exact ⟨Nat.pos_of_ne_zero (left_ne_zero_of_mul hn.ne'),Nat.pos_of_ne_zero (right_ne_zero_of_mul hn.ne')⟩
+    exact ⟨𝒯 (left_ne_zero_of_mul hn.ne'),𝒯 (right_ne_zero_of_mul hn.ne')⟩
   have nn (x : ℕ) : (0:ℝ) ≤ peso y x := by
     exact_mod_cast (show (0:ℚ) ≤ peso y x by unfold peso; positivity)
   have positivo (x : ℕ) : (0:ℝ) < posCoord x := by
@@ -1750,7 +1759,7 @@ theorem cubo_local (E C : Aristas) (N y : ℕ) (sub : C⊆E)
     rw [show 2*(B/2)=B by ring]; exact le_rfl
   have hol := Caminos.holder_aristas E C sub (fun x => (peso y x:ℝ)) (fun x => (posCoord x:ℝ))
     (gradoV E y) (fun x => (peso y x:ℝ)) (fun x => (posCoord x:ℝ)) (gradoU E y)
-    nn nn positivo positivo (Nat.cast_nonneg N)
+    nn nn positivo positivo (𝒢 N)
     (by intro v hv; obtain ⟨e,he,rfl⟩ := mem_image.mp hv; linarith [gu e he])
     (by intro u hu; obtain ⟨e,he,rfl⟩ := mem_image.mp hu; linarith [gv e he])
     (fun v _ => (grado_por_fibra_U E y v).le) (fun u _ => (grado_por_fibra_V E y u).le)
@@ -1774,7 +1783,7 @@ def seleccion (C : Aristas) (a b : Marca) := C.filter (fun e => pasa a e ∧ pas
 def clase (a b : Marca) (e : Arista) : Bool × Bool := (decide (e.1∈a.izq),decide (e.1∈b.izq))
 def claves (F : Aristas) (a b : Marca) := F.image (clase a b)
 def fibra (F : Aristas) (a b : Marca) (i : Bool × Bool) := F.filter (fun e => clase a b e=i)
-private theorem momNN (y x : ℕ) : 0 ≤ momento y x := div_nonneg (sq_nonneg _) (Nat.cast_nonneg _)
+private theorem momNN (y x : ℕ) : 0 ≤ momento y x := div_nonneg (sq_nonneg _) (𝒢 _)
 def marcado (E : Aristas) (y : ℕ) (v : Arista → ℕ) (S : Finset ℕ) :=
   ∑ x∈(E.image v)∩S, momento y x
 def productoMarcado (E : Aristas) (y : ℕ) (m : Marca) :=
@@ -1830,7 +1839,7 @@ theorem caminos_compartidos (E C : Aristas) (N y : ℕ) (a b : Marca) (sub : C�
     calc
       _ ≤ _ := h
       _ = caminosDe E (D i) y * (N*(total (D i) y Prod.snd*total (D i) y Prod.fst)) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left prod (Nat.cast_nonneg _)) (caminosNN _ _ _)
+      _ ≤ _ := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left prod (𝒢 _)) (caminosNN _ _ _)
   have hol := Caminos.holder_cubico I (fun i => masaDe (D i) y) (fun i => (masaDe (D i) y)^3)
     (fun _ => 1) (fun _ => 1) (fun i _ => pow_nonneg (masaNN _ _) _)
     (fun _ _ => by norm_num) (fun _ _ => by norm_num) (fun i _ => by ring)
@@ -1865,7 +1874,7 @@ def marcaAlta (E : Aristas) (y : ℕ) (q : ℝ) : Marca :=
 private theorem masaNN (E : Aristas) (y : ℕ) : 0 ≤ masaDe E y :=
   sum_nonneg (fun e _ => by unfold PreimagenesEtapa.masa peso; positivity)
 private theorem totalNN (E : Aristas) (y : ℕ) (v : PreimagenesEtapa.Arista→ℕ) : 0 ≤ total E y v :=
-  sum_nonneg (fun x _ => div_nonneg (sq_nonneg _) (Nat.cast_nonneg x))
+  sum_nonneg (fun x _ => div_nonneg (sq_nonneg _) (𝒢 x))
 private theorem caminosNN (E C : Aristas) (y : ℕ) : 0 ≤ caminosDe E C y :=
   sum_nonneg (fun e _ => by unfold gradoU gradoV peso; positivity)
 private theorem momento_alto (E : Aristas) (y : ℕ) (q : ℝ) (hq : 0≤q) (v : PreimagenesEtapa.Arista→ℕ) :
@@ -1908,21 +1917,21 @@ theorem cotas_de_grupo (E C : Aristas) (y N : ℕ) (cola : Marca) {q P Z r : ℝ
     (sum_le_sum_of_subset_of_nonneg incl (fun e _ _ => by unfold gradoU gradoV peso; positivity)).trans cp
   have nn : (0:ℝ) ≤ 16*P*N*Z := by positivity
   have cube : (factor P Z N)^3=16*P*N*Z := by
-    rw [factor,←Real.rpow_mul_natCast nn]; norm_num
+    rw [factor,←𝒶 nn]; norm_num
   have n : ((claves F cola b).card:ℝ) ≤ 4 := by exact_mod_cast numero_clases F cola b
   have ns : ((claves F cola b).card:ℝ)^2 ≤ 16 := by
-    exact (pow_le_pow_left₀ (Nat.cast_nonneg _) n 2).trans_eq (by norm_num)
+    exact (pow_le_pow_left₀ (𝒢 _) n 2).trans_eq (by norm_num)
   have base (h : ℝ) (cap : min (productoMarcado E y cola) (productoMarcado E y b) ≤ Z*h) :
       (masaDe F y)^3 ≤ (factor P Z N)^3*h := by
     apply (caminos_compartidos E C N y cola b sub banda gu gv).trans
     rw [cube]
     calc
       _ ≤ (16*P)*(N*(Z*h)) := mul_le_mul
-        (mul_le_mul ns cc (caminosNN E F y) (by norm_num)) (mul_le_mul_of_nonneg_left cap (Nat.cast_nonneg N))
-        (mul_nonneg (Nat.cast_nonneg _) (le_min (productoNN ..) (productoNN ..))) (by positivity)
+        (mul_le_mul ns cc (caminosNN E F y) (by norm_num)) (mul_le_mul_of_nonneg_left cap (𝒢 N))
+        (mul_nonneg (𝒢 _) (le_min (productoNN ..) (productoNN ..))) (by positivity)
       _ = _ := by ring
   have wn := div_nonneg (masaNN E y) hq.le
-  exact SumaExcepciones.dos_cotas (masaNN F y) (Real.rpow_nonneg nn _) rn wn
+  exact SumaExcepciones.dos_cotas (masaNN F y) (𝒱 nn _) rn wn
     (base r ((min_le_left ..).trans cr)) (base _ ((min_le_right ..).trans
       ((producto_alto E y hq).trans (mul_le_mul_of_nonneg_right ct wn))))
 end
@@ -1934,14 +1943,14 @@ open Finset
 noncomputable section
 def base (j : ℕ) := ((2:ℝ)^j*(1+j))^(1/3:ℝ)
 def x (j : ℕ) := (2:ℝ)^j/48
-def termino (j : ℕ) := if j=4 then base 4 else if 5 ≤ j then base j*Real.exp (-x j) else 0
+def termino (j : ℕ) := if j=4 then base 4 else if 5 ≤ j then base j*𝒞 (-x j) else 0
 private theorem base_cubo (j : ℕ) : (base j)^3=(2:ℝ)^j*(1+j) := by
-  rw [base,←Real.rpow_mul_natCast (by positivity)]; norm_num
+  rw [base,←𝒶 (by positivity)]; norm_num
 private theorem base_cuatro : base 4 ≤ 5 := by
   apply le_of_pow_le_pow_left₀ (n:=3) (by decide) (by norm_num)
   rw [base_cubo]; norm_num
 private theorem polinomio (j : ℕ) (h : 5 ≤ j) : 125*(1+(j:ℝ)) ≤ ((2:ℝ)^j)^2 := by
-  induction j,h using Nat.le_induction with
+  induction j,h using 𝕓 with
   | base => norm_num
   | succ j hj ih =>
     rw [pow_succ (2:ℝ) j]; push_cast
@@ -1950,22 +1959,22 @@ private theorem base_alta (j : ℕ) (h : 5 ≤ j) : base j ≤ (2:ℝ)^j/5 := by
   apply le_of_pow_le_pow_left₀ (n:=3) (by decide) (by positivity)
   rw [base_cubo]
   nlinarith only [mul_le_mul_of_nonneg_left (polinomio j h) (by positivity : 0 ≤ (2:ℝ)^j)]
-private theorem diferencia (a : ℝ) : a*Real.exp (-a) ≤ 2*(Real.exp (-a/2)-Real.exp (-a)) := by
-  have h := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (a/2)) (Real.exp_pos (-a)).le
-  rw [←Real.exp_add,show a/2+-a= -a/2 by ring] at h
+private theorem diferencia (a : ℝ) : a*𝒞 (-a) ≤ 2*(𝒞 (-a/2)-𝒞 (-a)) := by
+  have h := mul_le_mul_of_nonneg_right (𝓀 (a/2)) (𝒩 (-a)).le
+  rw [←𝓋,show a/2+-a= -a/2 by ring] at h
   linarith
 private theorem cola (j : ℕ) (h : 5 ≤ j) :
-    termino j ≤ (96/5)*(Real.exp (-x j/2)-Real.exp (-x j)) := by
+    termino j ≤ (96/5)*(𝒞 (-x j/2)-𝒞 (-x j)) := by
   rw [termino,if_neg (by omega),if_pos h]
   have eq : (2:ℝ)^j/5=48/5*x j := by unfold x; ring
   calc
-    _ ≤ ((2:ℝ)^j/5)*Real.exp (-x j) := mul_le_mul_of_nonneg_right (base_alta j h) (Real.exp_pos _).le
-    _ = (48/5)*(x j*Real.exp (-x j)) := by rw [eq]; ring
-    _ ≤ (48/5)*(2*(Real.exp (-x j/2)-Real.exp (-x j))) :=
+    _ ≤ ((2:ℝ)^j/5)*𝒞 (-x j) := mul_le_mul_of_nonneg_right (base_alta j h) (𝒩 _).le
+    _ = (48/5)*(x j*𝒞 (-x j)) := by rw [eq]; ring
+    _ ≤ (48/5)*(2*(𝒞 (-x j/2)-𝒞 (-x j))) :=
       mul_le_mul_of_nonneg_left (diferencia _) (by norm_num)
     _ = _ := by ring
 private theorem parcial_j (n : ℕ) :
-    ∑ j∈range (5+n),termino j ≤ 5+(96/5)*(Real.exp (-x 4)-Real.exp (-x (4+n))) := by
+    ∑ j∈range (5+n),termino j ≤ 5+(96/5)*(𝒞 (-x 4)-𝒞 (-x (4+n))) := by
   induction n with
   | zero =>
     norm_num only [Nat.add_zero,sub_self,mul_zero,add_zero]
@@ -1982,21 +1991,21 @@ theorem suma_j (n : ℕ) : ∑ j∈range n,termino j ≤ 121/5 := by
   have ext : range n ⊆ range (5+n) := range_mono (by omega)
   have h := (sum_le_sum_of_subset_of_nonneg ext (fun j _ _ => nn j)).trans (parcial_j n)
   have pos : 0 ≤ x 4 := by unfold x; positivity
-  have h4 : Real.exp (-x 4) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-  linarith [Real.exp_pos (-x (4+n))]
+  have h4 : 𝒞 (-x 4) ≤ 1 := 𝖂.mpr (by linarith)
+  linarith [𝒩 (-x (4+n))]
 private theorem escala {τ : ℝ} (i : ℕ) (hn : 0 ≤ τ) (ht : τ ≤ (1/2:ℝ)^i) :
     τ^(11/36:ℝ) ≤ (6/7:ℝ)^i := by
   rcases hn.eq_or_lt with hz | hp
-  · subst τ; rw [Real.zero_rpow (by norm_num : (11/36:ℝ) ≠ 0)]; positivity
+  · subst τ; rw [𝕔 (by norm_num : (11/36:ℝ) ≠ 0)]; positivity
   have under : τ ≤ 1 := ht.trans (pow_le_one₀ (by norm_num) (by norm_num))
   have root : (1/2:ℝ)^(1/4:ℝ) ≤ 6/7 := by
     apply le_of_pow_le_pow_left₀ (n:=4) (by decide) (by norm_num)
-    rw [←Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 1/2)]; norm_num
+    rw [←𝒶 (by norm_num : (0:ℝ) ≤ 1/2)]; norm_num
   calc
-    _ ≤ τ^(1/4:ℝ) := Real.rpow_le_rpow_of_exponent_ge hp under (by norm_num)
-    _ ≤ ((1/2:ℝ)^i)^(1/4:ℝ) := Real.rpow_le_rpow hn ht (by norm_num)
+    _ ≤ τ^(1/4:ℝ) := 𝕺 hp under (by norm_num)
+    _ ≤ ((1/2:ℝ)^i)^(1/4:ℝ) := 𝒷 hn ht (by norm_num)
     _ = ((1/2:ℝ)^(1/4:ℝ))^i := by
-      rw [←Real.rpow_natCast_mul (by norm_num : (0:ℝ) ≤ 1/2),mul_comm (i:ℝ),Real.rpow_mul_natCast (by norm_num)]
+      rw [←𝓓 (by norm_num : (0:ℝ) ≤ 1/2),mul_comm (i:ℝ),𝒶 (by norm_num)]
     _ ≤ _ := pow_le_pow_left₀ (by positivity) root i
 private theorem suma_i (m : ℕ) : ∑ i∈range m,(6/7:ℝ)^i ≤ 7 := by
   have h := geom_sum_mul (6/7:ℝ) m
@@ -2040,13 +2049,13 @@ private theorem separa {Z Y a b c : ℕ} (ord : Z ≤ Y) (ha : a ≠ 0) (hb : b 
     grandes Z a b c = grandes Y a b c +
       ((franja Z Y b).filter (fun p => p ∣ a ∧ p ∣ c)).card := by
   have hn : comunes a b c ≠ 0 := by
-    exact Nat.gcd_ne_zero_left ha
+    exact 𝕄 ha
   have eq : mayores Z (comunes a b c) = mayores Y (comunes a b c) ∪
       ((franja Z Y b).filter (fun p => p ∣ a ∧ p ∣ c)) := by
     ext p
     simp only [mayores, franja, hasta, mem_filter, mem_union]
-    simp only [Nat.mem_primeFactors_of_ne_zero hn, Nat.mem_primeFactors_of_ne_zero hb]
-    simp only [comunes, Nat.dvd_gcd_iff]
+    simp only [𝓡 hn, 𝓡 hb]
+    simp only [comunes, 𝓨]
     grind
   have dis : Disjoint (mayores Y (comunes a b c))
       ((franja Z Y b).filter (fun p => p ∣ a ∧ p ∣ c)) := by
@@ -2067,7 +2076,7 @@ private theorem ventana (E : Finset (ℕ × ℕ)) {Z Y : ℕ} (y u v : ℕ)
   apply sum_congr rfl; intro x hx
   rw [sum_comm (s:=franja Z Y (u*v)) (t:=V E u), ←sum_add_distrib]
   apply sum_congr rfl; intro w _
-  rw [separa ord (libres (x,v) (mem_U.mp hx)).ne_zero sq.ne_zero, Nat.cast_add, mul_add]
+  rw [separa ord (libres (x,v) (mem_U.mp hx)).ne_zero sq.ne_zero, 𝓱, mul_add]
   congr 1
   rw [←sum_filter]
   simp [mul_comm]
@@ -2075,8 +2084,8 @@ private theorem divisor_un_lado {p u v : ℕ} (hp : p.Prime)
     (h : p ∣ u*v) (sq : Squarefree (u*v)) :
     (p ∣ u ∧ ¬p ∣ v) ∨ (p ∣ v ∧ ¬p ∣ u) := by
   have mutuo (pu : p ∣ u) (pv : p ∣ v) : False := by
-    have hd := Nat.dvd_gcd pu pv
-    rw [show Nat.gcd u v=1 from Nat.coprime_of_squarefree_mul sq] at hd
+    have hd := 𝔥 pu pv
+    rw [show Nat.gcd u v=1 from 𝓦 sq] at hd
     exact hp.not_dvd_one hd
   rcases hp.dvd_mul.mp h with a|a
   · exact Or.inl ⟨a,mutuo a⟩
@@ -2096,7 +2105,7 @@ theorem propagar_momento {E : Finset (ℕ × ℕ)} {Z Y y u v : ℕ} {δ : ℝ}
   calc
     _ ≤ ∑ _p ∈ franja Z Y (u*v), δ*(gradoU E y v*gradoV E y u) := by
       apply sum_le_sum; intro p hp
-      obtain ⟨pp,div, _⟩ := Nat.mem_primeFactors.mp (mem_filter.mp (mem_filter.mp hp).1).1
+      obtain ⟨pp,div, _⟩ := 𝒦.mp (mem_filter.mp (mem_filter.mp hp).1).1
       rcases divisor_un_lado pp div (libres _ he) with ⟨pu,pv⟩|⟨pv,pu⟩
       · simp only [pp.dvd_mul, pu, pv, or_false, true_or, and_true]
         calc
@@ -2125,11 +2134,11 @@ private theorem momento_sin_primos {E : Finset (ℕ × ℕ)} {u v Y : ℕ} (y : 
   have vacio : mayores Y (comunes (x*v) (u*v) (u*w)) = ∅ := by
     apply eq_empty_iff_forall_notMem.mpr
     intro p hp
-    obtain ⟨_,pd,_⟩ := Nat.mem_primeFactors.mp (mem_filter.mp hp).1
-    have dv : p ∣ u*v := (Nat.dvd_gcd_iff.mp (Nat.dvd_gcd_iff.mp pd).2).1
-    exact (not_lt_of_ge ((Nat.le_of_dvd (Nat.pos_of_ne_zero sq.ne_zero) dv).trans alto))
+    obtain ⟨_,pd,_⟩ := 𝒦.mp (mem_filter.mp hp).1
+    have dv : p ∣ u*v := (𝓨.mp (𝓨.mp pd).2).1
+    exact (not_lt_of_ge ((𝓁 (𝒯 sq.ne_zero) dv).trans alto))
       (mem_filter.mp hp).2
-  simp only [grandes, vacio, card_empty, Nat.cast_zero, mul_zero]
+  simp only [grandes, vacio, card_empty, 𝕞, mul_zero]
 theorem momento_inicial {E : Finset (ℕ × ℕ)} {Z y u v : ℕ} {K : ℝ}
     (_hK : 0 < K) (he : (u,v) ∈ E) (libres : ∀ q ∈ E, Squarefree (q.1*q.2))
     (izq : ∀ p ∈ mayores Z (u*v), p ∣ u → masaDiv (U E v) y p ≤ gradoU E y v/K)
@@ -2143,8 +2152,8 @@ theorem momento_inicial {E : Finset (ℕ × ℕ)} {Z y u v : ℕ} {K : ℝ}
     constructor
     · exact fun h => ⟨h.1.1,h.2⟩
     · rintro ⟨hp,lo⟩
-      have div := (Nat.mem_primeFactors.mp hp).2.1
-      exact ⟨⟨hp,(Nat.le_of_dvd (Nat.pos_of_ne_zero (libres _ he).ne_zero) div).trans hY⟩,lo⟩
+      have div := (𝒦.mp hp).2.1
+      exact ⟨⟨hp,(𝓁 (𝒯 (libres _ he).ne_zero) div).trans hY⟩,lo⟩
   have h := propagar_momento (δ:=1/K) (y:=y) (le_max_left Z (u*v)) he libres
     (fun p hp pu => by simpa only [div_eq_inv_mul,mul_one] using izq p (hfr ▸ hp) pu)
     (fun p hp pv => by simpa only [div_eq_inv_mul,mul_one] using der p (hfr ▸ hp) pv)
@@ -2184,7 +2193,7 @@ theorem momento_desde_grados {E : Finset (ℕ × ℕ)} {Z Y y u v : ℕ} {H z γ
       (franja Z Y (u*v)).card * (H^2/(4*z)) * (gradoU E y v*gradoV E y u) := by
   have su : Squarefree (u*v) := libres _ he
   have datos (p) (hp : p ∈ franja Z Y (u*v)) : p.Prime ∧ p ≤ y :=
-    ⟨(Nat.mem_primeFactors.mp (mem_filter.mp (mem_filter.mp hp).1).1).1,
+    ⟨(𝒦.mp (mem_filter.mp (mem_filter.mp hp).1).1).1,
      (mem_filter.mp (mem_filter.mp hp).1).2.trans Yy⟩
   have mono (p) (hp : p ∈ franja Z Y (u*v)) : H^2/(4*(p:ℝ)) ≤ H^2/(4*z) :=
     div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by linarith [corte p hp])
@@ -2192,13 +2201,13 @@ theorem momento_desde_grados {E : Finset (ℕ × ℕ)} {Z Y y u v : ℕ} {H z γ
   · intro p hp pu
     apply le_trans _ (mul_le_mul_of_nonneg_right (mono p hp) gu.le)
     exact desde_grados (U E v) (U E (p*v)) (datos p hp).1 (datos p hp).2
-      (by exact_mod_cast Nat.pos_of_ne_zero su.of_mul_right.ne_zero) hH gu
+      (by exact_mod_cast 𝒯 su.of_mul_right.ne_zero) hH gu
       (fun x hx => (libres (x,v) (mem_U.mp hx)).of_mul_left)
       (fun x hx px => mem_U.mpr (trasU p hp pu x hx px)) rfl bajoU (altoU p hp pu)
   · intro p hp pv
     apply le_trans _ (mul_le_mul_of_nonneg_right (mono p hp) gv.le)
     exact desde_grados (V E u) (V E (p*u)) (datos p hp).1 (datos p hp).2
-      (by exact_mod_cast Nat.pos_of_ne_zero su.of_mul_left.ne_zero) hH gv
+      (by exact_mod_cast 𝒯 su.of_mul_left.ne_zero) hH gv
       (fun w hw => (libres (u,w) (mem_V.mp hw)).of_mul_right)
       (fun w hw pw => mem_V.mpr (trasV p hp pv w hw pw)) rfl bajoV (altoV p hp pv)
 end Erdos425.AuditoriaTernas.GrafoBanda
@@ -2206,9 +2215,9 @@ end
 section
 namespace Erdos425.AuditoriaTernas.DescensoGrafo
 open Finset GrafoBanda PesoCociente
-noncomputable def nivel (x : ℝ) : ℕ := ⌊Real.exp x⌋₊
+noncomputable def nivel (x : ℝ) : ℕ := ⌊𝒞 x⌋₊
 structure Regular (E : Finset (ℕ × ℕ)) (y : ℕ) (e : ℕ × ℕ) (X X' : ℝ) : Prop where
-  cuenta : (hasta (nivel X) (e.1*e.2)).card ≤ ⌈200*Real.log X⌉₊
+  cuenta : (hasta (nivel X) (e.1*e.2)).card ≤ ⌈200*𝒜 X⌉₊
   referencias : ∃ γu γv : ℝ,
     (γu*(peso y e.2:ℝ)/e.2)/X^100 ≤ gradoU E y e.2 ∧
     (γv*(peso y e.1:ℝ)/e.1)/X^100 ≤ gradoV E y e.1 ∧
@@ -2219,28 +2228,27 @@ structure Regular (E : Finset (ℕ × ℕ)) (y : ℕ) (e : ℕ × ℕ) (X X' : �
       (∀ w ∈ V E e.1, p ∣ w → (p*e.1,w/p) ∈ E) ∧
       gradoV E y (p*e.1) ≤ X^100*(γv*((peso y e.1:ℝ)/2)/((p:ℝ)*e.1)))
 theorem paso_de_central {E : Finset (ℕ × ℕ)} {y u v : ℕ} {C X X' : ℝ}
-    (hc : 0≤C) (activo : AbsorcionEtapa.umbral C ≤ X) (sig : X'=205*Real.log X)
+    (hc : 0≤C) (activo : AbsorcionEtapa.umbral C ≤ X) (sig : X'=205*𝒜 X)
     (corte : nivel X ≤ y) (he : (u,v) ∈ E)
     (libres : ∀ q ∈ E, Squarefree (q.1*q.2))
     (gu : 0<gradoU E y v) (gv : 0<gradoV E y u) (r : Regular E y (u,v) X X') :
     momento E (nivel X') y (u,v) ≤ momento E (nivel X) y (u,v) +
-      ((⌈200*Real.log X⌉₊:ℝ)*(X^100)^2/(4*X^205))*(gradoU E y v*gradoV E y u) := by
+      ((⌈200*𝒜 X⌉₊:ℝ)*(X^100)^2/(4*X^205))*(gradoU E y v*gradoV E y u) := by
   obtain ⟨lo,mitad,_,_⟩ := AbsorcionEtapa.controles hc activo
   rw [←sig] at lo mitad
   have xx : X'≤X := by linarith
   have hp : 0<X := by linarith
-  have ord : nivel X'≤nivel X := Nat.floor_mono (Real.exp_le_exp.mpr xx)
-  have ee : Real.exp X' = X^205 := by
-    rw [sig,show (205:ℝ)*Real.log X=(205:ℕ)*Real.log X by norm_num,
-      Real.exp_nat_mul, Real.exp_log hp]
+  have ord : nivel X'≤nivel X := 𝓥 (𝒰.mpr xx)
+  have ee : 𝒞 X' = X^205 := by
+    rw [sig,show (205:ℝ)*𝒜 X=(205:ℕ)*𝒜 X by norm_num, 𝓌, 𝒻 hp]
   have bound (p) (h : p ∈ franja (nivel X') (nivel X) (u*v)) : X^205 ≤ (p:ℝ) := by
     rw [←ee]
-    exact (Nat.lt_of_floor_lt (mem_filter.mp h).2).le
+    exact (𝓻 (mem_filter.mp h).2).le
   obtain ⟨γu,γv,bu,bv,tu,tv⟩ := r.referencias
   have h := momento_desde_grados ord corte (pow_pos hp 205) (pow_pos hp 100) bound he libres gu gv
     bu bv (fun p h d => (tu p h d).1) (fun p h d => (tv p h d).1)
     (fun p h d => (tu p h d).2) (fun p h d => (tv p h d).2)
-  have card : ((franja (nivel X') (nivel X) (u*v)).card:ℝ) ≤ (⌈200*Real.log X⌉₊:ℝ) := by
+  have card : ((franja (nivel X') (nivel X) (u*v)).card:ℝ) ≤ (⌈200*𝒜 X⌉₊:ℝ) := by
     exact_mod_cast (card_le_card (filter_subset _ _)).trans r.cuenta
   apply h.trans
   apply add_le_add_right
@@ -2248,16 +2256,16 @@ theorem paso_de_central {E : Finset (ℕ × ℕ)} {y u v : ℕ} {C X X' : ℝ}
   rw [mul_div_assoc]
   exact mul_le_mul_of_nonneg_right card (by positivity)
 theorem incremento_medio {X C : ℝ} (a : AbsorcionEtapa.umbral C ≤ X) :
-    (⌈200*Real.log X⌉₊:ℝ)*(X^100)^2/(4*X^205) ≤ 1/(2*X) := by
+    (⌈200*𝒜 X⌉₊:ℝ)*(X^100)^2/(4*X^205) ≤ 1/(2*X) := by
   have big : (205:ℝ)^4 ≤ X := (le_max_left _ _).trans a
   have hx : 16≤X := (by norm_num : (16:ℝ)≤205^4).trans big
   have pos : 0<X := by linarith
-  have hl : 0≤Real.log X := Real.log_nonneg (by linarith)
-  have ce := Nat.ceil_lt_add_one (show 0≤200*Real.log X by positivity)
-  have lg := Real.log_le_sub_one_of_pos pos
+  have hl : 0≤𝒜 X := 𝒵 (by linarith)
+  have ce := 𝓹 (show 0≤200*𝒜 X by positivity)
+  have lg := 𝒽 pos
   have h3 : (16:ℝ)^3 ≤ X^3 := pow_le_pow_left₀ (by norm_num) hx 3
   have b4 := mul_le_mul_of_nonneg_right h3 pos.le
-  have hk : (⌈200*Real.log X⌉₊:ℝ) ≤ 2*X^4 := by nlinarith only [ce,lg,b4,hx]
+  have hk : (⌈200*𝒜 X⌉₊:ℝ) ≤ 2*X^4 := by nlinarith only [ce,lg,b4,hx]
   calc
     _ ≤ (2*X^4)*(X^100)^2/(4*X^205) := by
       gcongr
@@ -2274,7 +2282,7 @@ private def valido {α : Type*} (w : α → ℝ) (t : ℝ) (b : List α) : Prop 
 private theorem unir {α : Type*} {w : α → ℝ} {a b : List α} {t : ℝ}
     (ha : valido w t a) (hb : valido w t b) (sum : masa w a+masa w b≤t) :
     valido w t (a++b) := by
-  refine ⟨fun e => ha.1 (List.append_eq_nil_iff.mp e).1,?_,?_⟩
+  refine ⟨fun e => ha.1 (𝖍.mp e).1,?_,?_⟩
   · rw [masa_append]; exact add_nonneg ha.2.1 hb.2.1
   · rwa [masa_append]
 private theorem resto_no_negativo {α : Type*} {w : α → ℝ} {t : ℝ}
@@ -2282,26 +2290,26 @@ private theorem resto_no_negativo {α : Type*} {w : α → ℝ} {t : ℝ}
   induction bs with
   | nil => simp [masa]
   | cons b bs ih =>
-    simp only [List.flatten_cons,masa_append]
-    exact add_nonneg (ok b (by simp)).2.1 (ih fun a ha => ok a (List.mem_cons_of_mem _ ha))
+    simp only [𝕏,masa_append]
+    exact add_nonneg (ok b (by simp)).2.1 (ih fun a ha => ok a (𝖉 _ ha))
 private theorem fusion {α : Type*} (w : α → ℝ) (t : ℝ) (bs : List (List α))
     (ok : ∀ b ∈ bs, valido w t b) (total : masa w bs.flatten≤3*t) (largo : 5<bs.length) :
     ∃ cs : List (List α), cs.length<bs.length ∧ cs.flatten=bs.flatten ∧ ∀ b ∈ cs, valido w t b := by
   match bs with
   | a::b::c::d::e::f::r =>
-    simp only [List.forall_mem_cons] at ok
+    simp only [𝓶] at ok
     obtain ⟨ha,hb,hc,hd,he,hf,hr⟩ := ok
     have nr := resto_no_negativo r hr
-    simp only [List.flatten_cons,masa_append] at total
+    simp only [𝕏,masa_append] at total
     by_cases p : masa w a+masa w b≤t
     · refine ⟨(a++b)::c::d::e::f::r,by simp,by simp,?_⟩
-      simpa only [List.forall_mem_cons] using And.intro (unir ha hb p) ⟨hc,hd,he,hf,hr⟩
+      simpa only [𝓶] using And.intro (unir ha hb p) ⟨hc,hd,he,hf,hr⟩
     by_cases q : masa w c+masa w d≤t
     · refine ⟨a::b::(c++d)::e::f::r,by simp,by simp,?_⟩
-      simpa only [List.forall_mem_cons] using And.intro ha ⟨hb,unir hc hd q,he,hf,hr⟩
+      simpa only [𝓶] using And.intro ha ⟨hb,unir hc hd q,he,hf,hr⟩
     have s : masa w e+masa w f≤t := by linarith
     refine ⟨a::b::c::d::(e++f)::r,by simp,by simp,?_⟩
-    simpa only [List.forall_mem_cons] using And.intro ha ⟨hb,hc,hd,unir he hf s,hr⟩
+    simpa only [𝓶] using And.intro ha ⟨hb,hc,hd,unir he hf s,hr⟩
   | [] | [_] | [_,_] | [_,_,_] | [_,_,_,_] | [_,_,_,_,_] => simp at largo
 private theorem reducir {α : Type*} (w : α → ℝ) (t : ℝ) (bs : List (List α))
     (ok : ∀ b ∈ bs, valido w t b) (total : masa w bs.flatten≤3*t) :
@@ -2324,7 +2332,7 @@ theorem cinco_bloques_capacidad {α : Type*} (xs : List α) (w : α → ℝ) (t 
   have plano : init.flatten=xs := singletons xs
   have ok : ∀ b ∈ init, valido w t b := by
     intro b hb
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hb
+    obtain ⟨x,hx,rfl⟩ := 𝖇.mp hb
     simpa [valido,masa] using elementos x hx
   obtain ⟨bs,len,flat,h⟩ := reducir w t init ok (plano ▸ total)
   exact ⟨bs,len,flat.trans plano,h⟩
@@ -2362,7 +2370,7 @@ private theorem triples (H : Finset Eleccion) (tam : ∀ s ∈ H, s.card = 3)
       by_contra! neg
       exact disjoint_left.mp disj (mem_compl.mpr neg.1) (mem_compl.mpr neg.2)
     have sizes := card_union_add_card_inter s t
-    rw [total, card_univ, Fintype.card_fin, tam s hs, tam t ht] at sizes
+    rw [total, card_univ, 𝕫, tam s hs, tam t ht] at sizes
     have := cruce s hs t ht
     omega
   have bound := erdos_ko_rado cruzan dos (by decide : 2 ≤ 5/2)
@@ -2474,7 +2482,7 @@ theorem doce_pesos_positivos (z : Fin 5 → ℝ) (pos : ∀ i, 0 ≤ z i)
     exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _, le_of_not_gt m, le_of_not_gt p⟩)
 def cambiar (D S : Eleccion) : Eleccion :=
   univ.filter (fun i => (i ∈ D ∧ i ∉ S) ∨ (i ∉ D ∧ i ∈ S))
-theorem involucion (D : Eleccion) : Function.Involutive (cambiar D) := by
+theorem involucion (D : Eleccion) : 𝕨 (cambiar D) := by
   intro S
   ext i
   by_cases hd : i ∈ D <;> simp [cambiar,hd]
@@ -2505,7 +2513,7 @@ theorem doce_pesos_firmados (z : Fin 5 → ℝ) (cota : ∀ i, |z i| ≤ 1/3) :
 theorem promediar_bloques {α : Type*} [Fintype α] [DecidableEq α]
     (orient : Eleccion → Equiv.Perm α) (G : Finset α)
     (doce : ∀ a : α, 12 ≤ (univ.filter (fun S : Eleccion => orient S a ∈ G)).card) :
-    12 * Fintype.card α ≤ 32 * G.card := by
+    12 * 𝔫 α ≤ 32 * G.card := by
   have local_a (a : α) : 12 ≤ ∑ S : Eleccion, if orient S a ∈ G then (1:ℕ) else 0 := by
     simpa only [← sum_filter, sum_const, Nat.nsmul_eq_mul, mul_one] using doce a
   have fijas (S : Eleccion) : (∑ a : α, if orient S a ∈ G then (1:ℕ) else 0) = G.card := by
@@ -2516,7 +2524,7 @@ theorem promediar_bloques {α : Type*} [Fintype α] [DecidableEq α]
   have todo := sum_le_sum (s := (univ : Finset α)) (fun a _ => local_a a)
   rw [sum_comm] at todo
   simp_rw [fijas] at todo
-  simpa [Fintype.card_finset, mul_comm] using todo
+  simpa [𝕪, mul_comm] using todo
 theorem dos_pilas {l r : ℝ} (total : l+r ≤ 1) (menor : -(1/3) ≤ l-r)
     (mayor : l-r ≤ 1/3) : l ≤ 2/3 ∧ r ≤ 2/3 := by constructor <;> linarith
 end Erdos425.AuditoriaTernas.CincoSignos
@@ -2530,7 +2538,7 @@ private theorem suma_lista {I : Type*} [DecidableEq I] (w : I → ℝ) (hw : ∀
   induction l with
   | nil => simp [Equilibrio.masa]
   | cons a l ih =>
-    simp only [List.toFinset_cons,Equilibrio.masa,List.map_cons,List.sum_cons] at *
+    simp only [𝖄,Equilibrio.masa,𝖊,𝖅] at *
     by_cases ha : a ∈ l.toFinset
     · rw [insert_eq_of_mem ha]
       linarith [hw a]
@@ -2546,7 +2554,7 @@ theorem asignar_bloques {I : Type*} [Fintype I] [DecidableEq I] (w : I → ℝ)
   obtain ⟨bs,hl,flat,ok⟩ := Equilibrio.cinco_bloques xs w (fun i _ => hw i) suma
   have cubre (i : I) : ∃ k : Fin bs.length, i∈bs.get k := by
     have hi : i∈bs.flatten := by rw [flat]; simp [xs]
-    exact List.exists_mem_iff_get.mp (List.mem_flatten.mp hi)
+    exact 𝖌.mp (𝖈.mp hi)
   choose k hk using cubre
   let g := fun i => (k i).castLE hl
   refine ⟨g,fun j => ?_⟩
@@ -2556,11 +2564,11 @@ theorem asignar_bloques {I : Type*} [Fintype I] [DecidableEq I] (w : I → ℝ)
       intro i hi
       have eq := (mem_filter.mp hi).2
       have kt : k i=t := Fin.ext (congrArg (fun q : Fin 5 => q.val) eq)
-      exact List.mem_toFinset.mpr (kt ▸ hk i)
+      exact 𝖆.mpr (kt ▸ hk i)
     calc
       _ ≤ ∑ i ∈ (bs.get t).toFinset, w i :=
         sum_le_sum_of_subset_of_nonneg sub (fun i _ _ => (hw i).1)
-      _ ≤ _ := (suma_lista w (fun i => (hw i).1) _).trans (ok _ (List.get_mem _ _)).2.2
+      _ ≤ _ := (suma_lista w (fun i => (hw i).1) _).trans (ok _ (𝖋 _ _)).2.2
   · have vacio : univ.filter (fun i => g i=j)=∅ := by
       apply eq_empty_iff_forall_notMem.mpr
       intro i hi
@@ -2600,10 +2608,10 @@ private theorem reorientar {I : Type*} [Fintype I] (w : I → ℝ) (g : I → Fi
     cases h : a i <;> simp [aporte,rot,gi,hjS,h]
 theorem tres_octavos {I : Type*} [Fintype I] [DecidableEq I] (w : I → ℝ)
     (hw : ∀ i, 0≤w i ∧ w i≤1/3) (total : (∑ i, w i)≤1) :
-    3 * 2^(Fintype.card I) ≤ 8*(buenas w).card := by
+    3 * 2^(𝔫 I) ≤ 8*(buenas w).card := by
   obtain ⟨g,cap⟩ := asignar_bloques w hw total
   have pos (a : I → Bool) (j : Fin 5) : |carga w g a j| ≤ 1/3 := by
-    apply le_trans (Finset.abs_sum_le_sum_abs ..)
+    apply le_trans (𝕲 ..)
     apply le_trans _ (cap j)
     apply sum_le_sum; intro i hi
     cases h : a i <;> simp [aporte,h,abs_of_nonneg (hw i).1]
@@ -2615,15 +2623,15 @@ theorem tres_octavos {I : Type*} [Fintype I] [DecidableEq I] (w : I → ℝ)
     rw [reorientar] at h
     exact mem_filter.mpr ⟨mem_univ _,mem_filter.mpr ⟨mem_univ _,h⟩⟩
   have prob := CincoSignos.promediar_bloques (rot g) (buenas w) doce
-  simp only [Fintype.card_fun,Fintype.card_bool] at prob
+  simp only [𝕩,𝕁] at prob
   omega
 noncomputable def pilas_buenas {I : Type*} [Fintype I] [DecidableEq I] (w : I → ℝ) :
     Finset (I → Bool) :=
   univ.filter (fun a => (∑ i, if a i then w i else 0)≤2/3 ∧ (∑ i, if a i then 0 else w i)≤2/3)
 theorem tres_octavos_pilas {I : Type*} [Fintype I] [DecidableEq I] (w : I → ℝ)
     (hw : ∀ i, 0≤w i ∧ w i≤1/3) (total : (∑ i, w i)≤1) :
-    3 * 2^(Fintype.card I) ≤ 8*(pilas_buenas w).card := by
-  apply (tres_octavos w hw total).trans (Nat.mul_le_mul_left 8 (card_le_card ?_))
+    3 * 2^(𝔫 I) ≤ 8*(pilas_buenas w).card := by
+  apply (tres_octavos w hw total).trans (𝓂 8 (card_le_card ?_))
   intro a ha
   let L := fun i => if a i then w i else 0
   let R := fun i => if a i then 0 else w i
@@ -2645,13 +2653,12 @@ section
 namespace Erdos425.AuditoriaTernas.RepartoPrimos
 open Finset
 abbrev Primos (m : ℕ) := ↥m.primeFactors
-noncomputable def pesoLog (N m : ℕ) (p : Primos m) : ℝ :=
-  Real.log (p.val : ℝ) / Real.log (N : ℝ)
+noncomputable def pesoLog (N m : ℕ) (p : Primos m) : ℝ := 𝒜 (p.val : ℝ) / 𝒜 (N : ℝ)
 def pila {m : ℕ} (a : Primos m → Bool) : ℕ :=
   ∏ p : Primos m, if a p then p.val else 1
 def opuesta {m : ℕ} (a : Primos m → Bool) (p : Primos m) : Bool := !(a p)
 private theorem primo {m : ℕ} (p : Primos m) : p.val.Prime :=
-  (Nat.mem_primeFactors.mp p.property).1
+  (𝒦.mp p.property).1
 theorem positivo {m : ℕ} (a : Primos m → Bool) : 0 < pila a := by
   apply prod_pos
   intro p _
@@ -2666,18 +2673,17 @@ theorem producto_pilas {m : ℕ} (sq : Squarefree m) (a : Primos m → Bool) :
       intro p _
       cases h : a p <;> simp [opuesta,h]
     _ = ∏ p ∈ m.primeFactors, p := prod_coe_sort m.primeFactors id
-    _ = m := Nat.prod_primeFactors_of_squarefree sq
+    _ = m := 𝒳 sq
 theorem log_pila {m : ℕ} (a : Primos m → Bool) :
-    Real.log (pila a : ℝ) = ∑ p : Primos m, if a p then Real.log (p.val:ℝ) else 0 := by
-  rw [pila, Nat.cast_prod, Real.log_prod]
+    𝒜 (pila a : ℝ) = ∑ p : Primos m, if a p then 𝒜 (p.val:ℝ) else 0 := by
+  rw [pila, 𝔙, 𝓧]
   · apply sum_congr rfl
     intro p _
     cases h : a p <;> simp
   · intro p _
-    cases h : a p <;> simp [Nat.ne_of_gt (primo p).pos]
+    cases h : a p <;> simp [𝓜 (primo p).pos]
 theorem peso_pila (N m : ℕ) (a : Primos m → Bool) :
-    (∑ p : Primos m, if a p then pesoLog N m p else 0) =
-      Real.log (pila a : ℝ) / Real.log (N:ℝ) := by
+    (∑ p : Primos m, if a p then pesoLog N m p else 0) = 𝒜 (pila a : ℝ) / 𝒜 (N:ℝ) := by
   rw [log_pila, sum_div]
   apply sum_congr rfl
   intro p _
@@ -2687,38 +2693,38 @@ theorem pesos_admisibles {N m : ℕ} (hN : 2 ≤ N) (sq : Squarefree m) (banda :
     (∀ p : Primos m, 0 ≤ pesoLog N m p ∧ pesoLog N m p ≤ 1/3) ∧
     (∑ p : Primos m, pesoLog N m p) ≤ 1 := by
   have hN' : (1:ℝ) < N := by exact_mod_cast (by omega : 1 < N)
-  have logN := Real.log_pos hN'
+  have logN := 𝓊 hN'
   constructor
   · intro p
     have hp : (1:ℝ) ≤ p.val := by exact_mod_cast (primo p).one_lt.le
     have p3 : (p.val:ℝ)^3 ≤ N := by exact_mod_cast pequenos p.val p.property
     have pp : 0 < (p.val:ℝ)^3 := by positivity
-    have lc := Real.log_le_log pp p3
-    rw [Real.log_pow] at lc
-    change 0 ≤ Real.log (p.val:ℝ) / Real.log (N:ℝ) ∧ _
-    refine ⟨div_nonneg (Real.log_nonneg hp) logN.le, (div_le_iff₀ logN).mpr ?_⟩
+    have lc := 𝒲 pp p3
+    rw [𝓉] at lc
+    change 0 ≤ 𝒜 (p.val:ℝ) / 𝒜 (N:ℝ) ∧ _
+    refine ⟨div_nonneg (𝒵 hp) logN.le, (div_le_iff₀ logN).mpr ?_⟩
     norm_num at lc
     linarith
   · have todos : pila (m := m) (fun _ => true) = m := by
       unfold pila
       simp only [if_true]
-      exact (prod_coe_sort m.primeFactors id).trans (Nat.prod_primeFactors_of_squarefree sq)
+      exact (prod_coe_sort m.primeFactors id).trans (𝒳 sq)
     have eq := peso_pila N m (fun _ => true)
     simp only [if_true, todos] at eq
     rw [eq, div_le_iff₀ logN, one_mul]
-    apply Real.log_le_log (by exact_mod_cast Nat.pos_of_ne_zero sq.ne_zero)
+    apply 𝒲 (by exact_mod_cast 𝒯 sq.ne_zero)
     exact_mod_cast banda
 private theorem cubo_pila {N m : ℕ} (hN : 2 ≤ N) (a : Primos m → Bool)
     (peso : (∑ p : Primos m, if a p then pesoLog N m p else 0) ≤ 2/3) :
     (pila a)^3 ≤ N^2 := by
   have hN' : (1:ℝ) < N := by exact_mod_cast (by omega : 1 < N)
   have hpos : 0 < (pila a : ℝ) := by exact_mod_cast positivo a
-  rw [peso_pila, div_le_iff₀ (Real.log_pos hN')] at peso
-  have log_cubos : Real.log ((pila a:ℝ)^3) ≤ Real.log ((N:ℝ)^2) := by
-    rw [Real.log_pow, Real.log_pow]
+  rw [peso_pila, div_le_iff₀ (𝓊 hN')] at peso
+  have log_cubos : 𝒜 ((pila a:ℝ)^3) ≤ 𝒜 ((N:ℝ)^2) := by
+    rw [𝓉, 𝓉]
     norm_num
     linarith
-  exact_mod_cast (Real.log_le_log_iff (by positivity) (by positivity)).mp log_cubos
+  exact_mod_cast (𝔓 (by positivity) (by positivity)).mp log_cubos
 theorem topes_enteros {N m : ℕ} (hN : 2 ≤ N) (sq : Squarefree m) (a : Primos m → Bool)
     (buena : a ∈ Reorientacion.pilas_buenas (pesoLog N m)) :
     pila a * pila (opuesta a) = m ∧ (pila a)^3 ≤ N^2 ∧ (pila (opuesta a))^3 ≤ N^2 := by
@@ -2739,11 +2745,11 @@ theorem recupera {m : ℕ} (a : Primos m → Bool) (p : Primos m) :
     | false => simp [he] at hq; exact ((primo p).ne_one hq).elim
     | true =>
       simp [he] at hq
-      have eq : p=q := Subtype.ext ((Nat.prime_dvd_prime_iff_eq (primo p) (primo q)).mp hq)
+      have eq : p=q := Subtype.ext ((𝓽 (primo p) (primo q)).mp hq)
       rwa [eq]
   · intro hg
     exact ⟨p,mem_univ _,by simp [hg]⟩
-theorem pila_inyectiva (m : ℕ) : Function.Injective (pila (m:=m)) := by
+theorem pila_inyectiva (m : ℕ) : 𝔳 (pila (m:=m)) := by
   intro a b eq
   funext p
   have misma : a p=true ↔ b p=true := (recupera a p).symm.trans (eq ▸ recupera b p)
@@ -2761,14 +2767,14 @@ theorem tres_octavos_factorizaciones {N m : ℕ} (hN : 2 ≤ N) (sq : Squarefree
   have sub : Reorientacion.pilas_buenas (pesoLog N m) ⊆ U := by
     intro a ha
     exact mem_filter.mpr ⟨mem_univ _,(topes_enteros hN sq a ha).2⟩
-  have inj : Function.Injective (fun a : Primos m → Bool => (pila a,pila (opuesta a))) :=
+  have inj : 𝔳 (fun a : Primos m → Bool => (pila a,pila (opuesta a))) :=
     fun _ _ eq => pila_inyectiva m (congrArg Prod.fst eq)
   have card : (factorizaciones N m).card=U.card := card_image_of_injective _ inj
   constructor
   · rw [card]
     trans 8*(Reorientacion.pilas_buenas (pesoLog N m)).card
-    · simpa only [Primos,Fintype.card_coe] using hcnt
-    · exact Nat.mul_le_mul_left 8 (card_le_card sub)
+    · simpa only [Primos,𝕬] using hcnt
+    · exact 𝓂 8 (card_le_card sub)
   · intro par hp
     obtain ⟨a,ha,rfl⟩ := mem_image.mp hp
     exact ⟨producto_pilas sq a,(mem_filter.mp ha).2⟩
@@ -2798,22 +2804,22 @@ theorem pertenece_factorizaciones {N m u v : ℕ} (sq : Squarefree m) :
       ext p
       constructor
       · intro h
-        obtain ⟨pp,d,_⟩ := Nat.mem_primeFactors.mp h
-        let i : Primos m := ⟨p,Nat.mem_primeFactors.mpr ⟨pp,d.trans dp,sq.ne_zero⟩⟩
+        obtain ⟨pp,d,_⟩ := 𝒦.mp h
+        let i : Primos m := ⟨p,𝒦.mpr ⟨pp,d.trans dp,sq.ne_zero⟩⟩
         have sel := (recupera a i).mp d
-        exact Nat.mem_primeFactors.mpr ⟨pp,of_decide_eq_true sel,su.of_mul_left.ne_zero⟩
+        exact 𝒦.mpr ⟨pp,of_decide_eq_true sel,su.of_mul_left.ne_zero⟩
       · intro h
-        obtain ⟨pp,d,_⟩ := Nat.mem_primeFactors.mp h
-        let i : Primos m := ⟨p,Nat.mem_primeFactors.mpr ⟨pp,d.trans du,sq.ne_zero⟩⟩
+        obtain ⟨pp,d,_⟩ := 𝒦.mp h
+        let i : Primos m := ⟨p,𝒦.mpr ⟨pp,d.trans du,sq.ne_zero⟩⟩
         have sel : a i = true := decide_eq_true d
-        exact Nat.mem_primeFactors.mpr ⟨pp,(recupera a i).mpr sel,sp.of_mul_left.ne_zero⟩
+        exact 𝒦.mpr ⟨pp,(recupera a i).mpr sel,sp.of_mul_left.ne_zero⟩
     have ex : pila a = u := calc
-      _ = (pila a).primeFactors.prod id := (Nat.prod_primeFactors_of_squarefree sp.of_mul_left).symm
+      _ = (pila a).primeFactors.prod id := (𝒳 sp.of_mul_left).symm
       _ = u.primeFactors.prod id := congrArg (fun s : Finset ℕ => s.prod id) mismos
-      _ = _ := Nat.prod_primeFactors_of_squarefree su.of_mul_left
+      _ = _ := 𝒳 su.of_mul_left
     rw [ex] at e
-    have ey : pila (opuesta a)=v := Nat.eq_of_mul_eq_mul_left
-      (Nat.pos_of_ne_zero su.of_mul_left.ne_zero) (e.trans eq.symm)
+    have ey : pila (opuesta a)=v := 𝓫
+      (𝒯 su.of_mul_left.ne_zero) (e.trans eq.symm)
     exact mem_image.mpr ⟨a,mem_filter.mpr ⟨mem_univ _,by simpa only [ex,ey] using And.intro hu hv⟩,
       Prod.ext ex ey⟩
 private theorem peso_del_reparto {N m u v : ℕ} (sq : Squarefree m)
@@ -2824,11 +2830,11 @@ private theorem peso_del_reparto {N m u v : ℕ} (sq : Squarefree m)
   have todos : hasta (2*N) m = m.primeFactors := by
     apply filter_true_of_mem
     intro p hp
-    have le := Nat.le_of_dvd (Nat.pos_of_ne_zero sq.ne_zero) (Nat.mem_primeFactors.mp hp).2.1
+    have le := 𝓁 (𝒯 sq.ne_zero) (𝒦.mp hp).2.1
     omega
   rw [eq,Omega_libre _ _ sq,todos,div_pow,one_pow] at h
   have hr := congrArg (fun q : ℚ => (q:ℝ)) h
-  simpa only [Rat.cast_mul,Rat.cast_div,Rat.cast_pow,Rat.cast_one,Rat.cast_ofNat] using hr
+  simpa only [𝔶,𝔷,𝔴,𝔵,𝔪] using hr
 theorem masa_exacta_por_etiqueta {N m : ℕ} (sq : Squarefree m) (banda : m ≤ N) :
     (∑ e ∈ factorizaciones N m, (peso (2*N) e.1:ℝ)*(peso (2*N) e.2:ℝ)) =
       ((factorizaciones N m).card:ℝ)/(2:ℝ)^m.primeFactors.card := by
@@ -2893,18 +2899,18 @@ theorem mem_adaptativo {A : Finset ℕ} {P : ℕ → ℕ} {y u v : ℕ} (sq : �
     have ex : a=u := congrArg Prod.fst igual
     subst u
     have ey : m/a=v := congrArg Prod.snd igual
-    exact ⟨m,hm,by rw [←ey]; exact Nat.mul_div_cancel' (Nat.mem_divisors.mp div).1,cuentas⟩
+    exact ⟨m,hm,by rw [←ey]; exact 𝒸 (𝓵.mp div).1,cuentas⟩
   · rintro ⟨m,hm,eq,dv,lim⟩
     have nzprod : u*v ≠ 0 := eq ▸ (sq m hm).ne_zero
     have nz : u ≠ 0 := left_ne_zero_of_mul nzprod
     have d : u ∣ m := ⟨v,eq.symm⟩
-    have ey : m/u=v := by rw [←eq,Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero nz)]
+    have ey : m/u=v := by rw [←eq,𝓙 _ (𝒯 nz)]
     exact mem_biUnion.mpr ⟨m,hm,mem_image.mpr ⟨u,mem_filter.mpr
-      ⟨Nat.mem_divisors.mpr ⟨d,(sq m hm).ne_zero⟩,dv,lim⟩,Prod.ext rfl ey⟩⟩
+      ⟨𝓵.mpr ⟨d,(sq m hm).ne_zero⟩,dv,lim⟩,Prod.ext rfl ey⟩⟩
 private theorem info_primo {p Z Y m : ℕ} (h : p ∈ GrafoBanda.franja Z Y m) :
     p.Prime ∧ p ≤ Y := by
   obtain ⟨hh,le⟩ := mem_filter.mp (mem_filter.mp h).1
-  exact ⟨(Nat.mem_primeFactors.mp hh).1,le⟩
+  exact ⟨(𝒦.mp hh).1,le⟩
 structure Brazos (E : Finset Arista) (Z Y u v : ℕ) : Prop where
   der : ∀ p ∈ GrafoBanda.franja Z Y (u*v), p ∣ u →
     ∀ x ∈ U E v, p ∣ x → (x/p,p*v) ∈ E
@@ -2917,18 +2923,18 @@ theorem brazos_equilibrados {A : Finset ℕ} {N Z Y u v : ℕ} (sq : ∀ m ∈ A
   · intro p hp _ x hx d
     obtain ⟨et,tope,_⟩ := (mem_equilibrado sq).mp (mem_U.mp hx)
     apply (mem_equilibrado sq).mpr
-    have eq : x/p*(p*v)=x*v := by rw [←Nat.mul_assoc,Nat.div_mul_cancel d]
-    exact ⟨eq ▸ et,(Nat.pow_le_pow_left (Nat.div_le_self _ _) 3).trans tope,
-      (Nat.pow_le_pow_left (Nat.mul_le_mul_right _ (info_primo hp).2) 3).trans margenV⟩
+    have eq : x/p*(p*v)=x*v := by rw [←𝔘,𝓚 d]
+    exact ⟨eq ▸ et,(𝓒 (𝓷 _ _) 3).trans tope,
+      (𝓒 (𝓎 _ (info_primo hp).2) 3).trans margenV⟩
   · intro p hp _ w hw d
     obtain ⟨et,_,tope⟩ := (mem_equilibrado sq).mp (mem_V.mp hw)
     apply (mem_equilibrado sq).mpr
     have eq : p*u*(w/p)=u*w := by
       calc
         _ = u*(p*(w/p)) := by ring
-        _ = _ := by rw [Nat.mul_div_cancel' d]
-    exact ⟨eq ▸ et,(Nat.pow_le_pow_left (Nat.mul_le_mul_right _ (info_primo hp).2) 3).trans margenU,
-      (Nat.pow_le_pow_left (Nat.div_le_self _ _) 3).trans tope⟩
+        _ = _ := by rw [𝒸 d]
+    exact ⟨eq ▸ et,(𝓒 (𝓎 _ (info_primo hp).2) 3).trans margenU,
+      (𝓒 (𝓷 _ _) 3).trans tope⟩
 theorem brazos_adaptativos {A : Finset ℕ} {P : ℕ → ℕ} {y Z Y u v : ℕ}
     (sq : ∀ m ∈ A, Squarefree m) (dist : ∀ m ∈ A, (P m).Prime ∧ y < P m)
     (corte : Y ≤ y) : Brazos (adaptativo A P y) Z Y u v := by
@@ -2953,7 +2959,7 @@ private theorem mitad_peso {p y z : ℕ} (pr : p.Prime) (py : p ≤ y)
   linarith
 theorem regular_de_marcas {E G T : Finset Arista} {u v y : ℕ} {X X' γu γv : ℝ}
     (eG : (u,v) ∈ G) (eE : (u,v) ∈ E) (libre : Squarefree (u*v))
-    (corte : nivel X ≤ y) (cuenta : (hasta (nivel X) (u*v)).card ≤ ⌈200*Real.log X⌉₊)
+    (corte : nivel X ≤ y) (cuenta : (hasta (nivel X) (u*v)).card ≤ ⌈200*𝒜 X⌉₊)
     (bu : (γu*(peso y v:ℝ)/v)/X^100 ≤ gradoU E y v)
     (bv : (γv*(peso y u:ℝ)/u)/X^100 ≤ gradoV E y u)
     (brazos : Brazos E (nivel X') (nivel X) u v)
@@ -2970,7 +2976,7 @@ theorem regular_de_marcas {E G T : Finset Arista} {u v y : ℕ} {X X' γu γv : 
     exact vive (mem_filter.mpr ⟨eG,t,destino,p,hp,mov⟩)
   have unico (p : ℕ) (pr : p.Prime) : ¬ (p ∣ u ∧ p ∣ v) := by
     rintro ⟨hu,hv⟩
-    exact pr.ne_one (Nat.isUnit_iff.mp (libre p (mul_dvd_mul hu hv)))
+    exact pr.ne_one (𝔐.mp (libre p (mul_dvd_mul hu hv)))
   refine ⟨cuenta,γu,γv,bu,bv,?_,?_⟩
   · intro p hp d
     have tr := brazos.der p hp d
@@ -2980,7 +2986,7 @@ theorem regular_de_marcas {E G T : Finset Arista} {u v y : ℕ} {X X' γu γv : 
     have dato := info_primo hp
     have w := mitad_peso dato.1 (dato.2.trans corte) libre.of_mul_right.ne_zero
       (fun h => unico p dato.1 ⟨d,h⟩)
-    exact ⟨tr,by simpa only [Nat.cast_mul,w] using dg⟩
+    exact ⟨tr,by simpa only [𝓪,w] using dg⟩
   · intro p hp d
     have tr := brazos.izq p hp d
     have hi := noalta (p*u,v/p) (tr v (mem_V.mpr eE) d) p hp
@@ -2989,7 +2995,7 @@ theorem regular_de_marcas {E G T : Finset Arista} {u v y : ℕ} {X X' γu γv : 
     have dato := info_primo hp
     have w := mitad_peso dato.1 (dato.2.trans corte) libre.of_mul_left.ne_zero
       (fun h => unico p dato.1 ⟨h,d⟩)
-    exact ⟨tr,by simpa only [Nat.cast_mul,w] using dg⟩
+    exact ⟨tr,by simpa only [𝓪,w] using dg⟩
 end Erdos425.AuditoriaTernas.TrasladosDelGrupo
 end
 section
@@ -2998,17 +3004,17 @@ open Finset
 def primarias (X : ℕ) : Finset (ℕ × ℕ) :=
   ((Icc 1 X) ×ˢ (Icc 1 X)).filter (fun q => q.1.Prime ∧ q.1^q.2≤X)
 noncomputable def carga (F : ℕ → ℝ) (q : ℕ × ℕ) : ℝ :=
-  F (q.1^q.2)*(q.2:ℝ)*Real.log q.1
+  F (q.1^q.2)*(q.2:ℝ)*𝒜 q.1
 private def separa (z : Σ _ : ℕ, ℕ) : Σ _ : ℕ, ℕ × ℕ :=
   ⟨z.1 / z.2^z.1.factorization z.2,z.2,z.1.factorization z.2⟩
 private def recompone (z : Σ _ : ℕ, ℕ × ℕ) : Σ _ : ℕ, ℕ := ⟨z.1*z.2.1^z.2.2,z.2.1⟩
-private theorem recupera : Function.LeftInverse recompone separa := by
+private theorem recupera : 𝕧 recompone separa := by
   rintro ⟨m,p⟩
   change (⟨m/p^m.factorization p*p^m.factorization p,p⟩ : Σ _ : ℕ, ℕ) = ⟨m,p⟩
-  rw [Nat.div_mul_cancel (Nat.ordProj_dvd m p)]
+  rw [𝓚 (Nat.ordProj_dvd m p)]
 theorem suma_por_cofactores (U : ℕ) (F : ℕ → ℝ) (nn : ∀ m, 0≤F m)
-    (mul : ∀ a b : ℕ, Nat.Coprime a b → F (a*b)=F a*F b) :
-    (∑ m ∈ Icc 1 U, F m*Real.log m) ≤
+    (mul : ∀ a b : ℕ, 𝓯 a b → F (a*b)=F a*F b) :
+    (∑ m ∈ Icc 1 U, F m*𝒜 m) ≤
     ∑ d ∈ Icc 1 U, F d * ∑ q ∈ primarias (U/d), carga F q := by
   let S := (Icc 1 U).sigma (fun m => m.primeFactors)
   let T := (Icc 1 U).sigma (fun d => primarias (U/d))
@@ -3018,22 +3024,22 @@ theorem suma_por_cofactores (U : ℕ) (F : ℕ → ℝ) (nn : ∀ m, 0≤F m)
     obtain ⟨⟨m,p⟩,hs,rfl⟩ := mem_image.mp hz
     obtain ⟨mm,pm⟩ := mem_sigma.mp hs
     obtain ⟨m1,mu⟩ := mem_Icc.mp mm
-    obtain ⟨pp,pd,m0⟩ := Nat.mem_primeFactors.mp pm
+    obtain ⟨pp,pd,m0⟩ := 𝒦.mp pm
     let k := m.factorization p
     let d := m / p^k
     have k1 : 0<k := pp.factorization_pos_of_dvd m0 pd
     have d1 : 0<d := Nat.ordCompl_pos p m0
-    have pe : p^k≤U/d := (Nat.le_div_iff_mul_le d1).mpr
-      (by rw [show p^k*d=m from Nat.ordProj_mul_ordCompl_eq_self m p]; exact mu)
-    have ple : p≤p^k := Nat.le_of_dvd (pow_pos pp.pos _) (dvd_pow_self p (by omega : k≠0))
+    have pe : p^k≤U/d := (𝓛 d1).mpr
+      (by rw [show p^k*d=m from 𝔢 m p]; exact mu)
+    have ple : p≤p^k := 𝓁 (pow_pos pp.pos _) (dvd_pow_self p (by omega : k≠0))
     exact mem_sigma.mpr ⟨mem_Icc.mpr ⟨d1,(Nat.ordCompl_le m p).trans mu⟩,mem_filter.mpr
       ⟨mem_product.mpr ⟨mem_Icc.mpr ⟨pp.pos,ple.trans pe⟩,
         mem_Icc.mpr ⟨k1,(Nat.lt_pow_self pp.one_lt).le.trans pe⟩⟩,pp,pe⟩⟩
-  have suma : (∑ m ∈ Icc 1 U, F m*Real.log m) = ∑ z ∈ S,W (separa z) := by
+  have suma : (∑ m ∈ Icc 1 U, F m*𝒜 m) = ∑ z ∈ S,W (separa z) := by
     rw [sum_sigma]
     apply sum_congr rfl
     intro m hm
-    rw [identidad_primaria F mul m (Nat.ne_of_gt (mem_Icc.mp hm).1)]
+    rw [identidad_primaria F mul m (𝓜 (mem_Icc.mp hm).1)]
     apply sum_congr rfl; intro p hp
     simp only [separa,W,carga]
     ring
@@ -3045,15 +3051,15 @@ theorem suma_por_cofactores (U : ℕ) (F : ℕ → ℝ) (nn : ∀ m, 0≤F m)
       obtain ⟨_,hq⟩ := mem_sigma.mp hz
       have pp := (mem_filter.mp hq).2.1
       have p1 : (1:ℝ)≤z.2.1 := by exact_mod_cast pp.pos
-      exact mul_nonneg (nn _) (mul_nonneg (mul_nonneg (nn _) (Nat.cast_nonneg _)) (Real.log_nonneg p1))
+      exact mul_nonneg (nn _) (mul_nonneg (mul_nonneg (nn _) (𝒢 _)) (𝒵 p1))
     _ = _ := by
       rw [sum_sigma]
       apply sum_congr rfl; intro d hd
       rw [mul_sum]
 theorem media_desde_primarias (U : ℕ) (hU : 2≤U) (F : ℕ → ℝ) (nn : ∀ m, 0≤F m)
-    (mul : ∀ a b : ℕ, Nat.Coprime a b → F (a*b)=F a*F b) {K : ℝ} (hK : 0≤K)
+    (mul : ∀ a b : ℕ, 𝓯 a b → F (a*b)=F a*F b) {K : ℝ} (hK : 0≤K)
     (base : ∀ j : ℕ, j≤U → (∑ q ∈ primarias j, carga F q) ≤ K*j) :
-    (∑ n ∈ Icc 1 U, F n) ≤ (K+1/Real.exp 1)*U/Real.log U*(∑ n ∈ Icc 1 U, F n/n) := by
+    (∑ n ∈ Icc 1 U, F n) ≤ (K+1/𝒞 1)*U/𝒜 U*(∑ n ∈ Icc 1 U, F n/n) := by
   apply media_general _ F (by exact_mod_cast (show 1<U by omega))
     (fun _ h => (mem_Icc.mp h).1) (fun n _ => nn n)
   apply (suma_por_cofactores U F nn mul).trans
@@ -3061,7 +3067,7 @@ theorem media_desde_primarias (U : ℕ) (hU : 2≤U) (F : ℕ → ℝ) (nn : ∀
   apply sum_le_sum
   intro d hd
   calc
-    _ ≤ F d*(K*(U/d:ℕ)) := mul_le_mul_of_nonneg_left (base _ (Nat.div_le_self U d)) (nn d)
+    _ ≤ F d*(K*(U/d:ℕ)) := mul_le_mul_of_nonneg_left (base _ (𝓷 U d)) (nn d)
     _ ≤ F d*(K*((U:ℝ)/d)) := mul_le_mul_of_nonneg_left
       (mul_le_mul_of_nonneg_left Nat.cast_div_le hK) (nn d)
     _ = _ := by ring
@@ -3078,11 +3084,11 @@ theorem numero_altas (X : ℕ) : (altas X).card ≤ X.sqrt*2 := by
     obtain ⟨⟨p,v⟩,h,rfl⟩ := mem_image.mp he
     obtain ⟨hp,b⟩ := (mem_filter.mp (mem_filter.mp h).1).2
     apply mem_product.mpr
-    refine ⟨mem_Icc.mpr ⟨Nat.one_le_pow _ _ hp.pos, Nat.le_sqrt'.mpr ?_⟩,mem_range.mpr (Nat.mod_lt _ (by decide))⟩
+    refine ⟨mem_Icc.mpr ⟨Nat.one_le_pow _ _ hp.pos, Nat.le_sqrt'.mpr ?_⟩,mem_range.mpr (𝕣 _ (by decide))⟩
     change (p^(v/2))^2 ≤ X
     rw [←pow_mul]
-    exact (Nat.pow_le_pow_right hp.pos (by omega : v/2*2 ≤ v)).trans b
-  have inj : Set.InjOn clave (↑(altas X)) := by
+    exact (𝕃 hp.pos (by omega : v/2*2 ≤ v)).trans b
+  have inj : 𝓳 clave (↑(altas X)) := by
     intro a ha b hb eq
     have av := (mem_filter.mp ha).2
     have bv := (mem_filter.mp hb).2
@@ -3092,70 +3098,70 @@ theorem numero_altas (X : ℕ) : (altas X).card ≤ X.sqrt*2 := by
       (congrArg Prod.fst eq)
     have parity : a.2%2=b.2%2 := congrArg Prod.snd eq
     exact Prod.ext same.1 (by have := same.2; omega)
-  simpa [card_image_of_injOn inj,Nat.card_Icc] using card_le_card sub
+  simpa [card_image_of_injOn inj,𝔊] using card_le_card sub
 theorem carga_primaria (X : ℕ) (F : ℕ → ℝ)
-    (lineal : ∀ p : ℕ, p.Prime → F p ≤ Real.exp 1)
+    (lineal : ∀ p : ℕ, p.Prime → F p ≤ 𝒞 1)
     (pot : ∀ p v : ℕ, p.Prime → 2 ≤ v → F (p^v) ≤ ((p^v:ℕ):ℝ)^(1/4:ℝ)) :
-    (∑ q ∈ primarias X, carga F q) ≤ (Real.exp 1 * Real.log 4 + 8 / Real.exp 1)*X := by
+    (∑ q ∈ primarias X, carga F q) ≤ (𝒞 1 * 𝒜 4 + 8 / 𝒞 1)*X := by
   by_cases cero : X=0
   · simp [cero,primarias]
-  have xp : 0 < (X:ℝ) := by exact_mod_cast Nat.pos_of_ne_zero cero
+  have xp : 0 < (X:ℝ) := by exact_mod_cast 𝒯 cero
   have uno : (1:ℝ) ≤ X := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr cero
-  have lx := Real.log_nonneg uno
+  have lx := 𝒵 uno
   let bajas := (primarias X).filter (fun q => ¬2 ≤ q.2)
-  have a : ∑ q ∈ bajas, carga F q ≤ Real.exp 1 * (Real.log 4 * X) := by
-    have sub : bajas ⊆ (Nat.primesLE X).image (fun p => (p,1)) := by
+  have a : ∑ q ∈ bajas, carga F q ≤ 𝒞 1 * (𝒜 4 * X) := by
+    have sub : bajas ⊆ (𝒬 X).image (fun p => (p,1)) := by
       intro q h
       obtain ⟨hp,hv⟩ := (mem_filter.mp (mem_filter.mp h).1).2
       have hv1 := (mem_Icc.mp (mem_product.mp (mem_filter.mp (mem_filter.mp h).1).1).2).1
       have hv2 := (mem_filter.mp h).2
       have v : q.2=1 := by omega
-      refine mem_image.mpr ⟨q.1,Nat.mem_primesLE.mpr ⟨?_,?_⟩,Prod.ext rfl v.symm⟩ <;> first | exact hp | simpa [v] using hv
+      refine mem_image.mpr ⟨q.1,𝒪.mpr ⟨?_,?_⟩,Prod.ext rfl v.symm⟩ <;> first | exact hp | simpa [v] using hv
     calc
-      _ ≤ ∑ q ∈ bajas, Real.exp 1 * Real.log q.1 := by
+      _ ≤ ∑ q ∈ bajas, 𝒞 1 * 𝒜 q.1 := by
         apply sum_le_sum; intro q h
         obtain ⟨p,hp,eq⟩ := mem_image.mp (sub h)
         subst q
-        simp only [carga,pow_one,Nat.cast_one,mul_one]
-        have prime := (Nat.mem_primesLE.mp hp).2
-        exact mul_le_mul_of_nonneg_right (lineal p prime) (Real.log_nonneg (by exact_mod_cast prime.pos))
-      _ ≤ ∑ q ∈ (Nat.primesLE X).image (fun p => (p,1)), Real.exp 1 * Real.log q.1 := by
+        simp only [carga,pow_one,𝓩,mul_one]
+        have prime := (𝒪.mp hp).2
+        exact mul_le_mul_of_nonneg_right (lineal p prime) (𝒵 (by exact_mod_cast prime.pos))
+      _ ≤ ∑ q ∈ (𝒬 X).image (fun p => (p,1)), 𝒞 1 * 𝒜 q.1 := by
         apply sum_le_sum_of_subset_of_nonneg sub
         intro q h _
         obtain ⟨p,hp,rfl⟩ := mem_image.mp h
-        exact mul_nonneg (Real.exp_pos _).le (Real.log_nonneg (by exact_mod_cast ((Nat.mem_primesLE.mp hp).2).pos))
-      _ = Real.exp 1 * Chebyshev.theta X := by
+        exact mul_nonneg (𝒩 _).le (𝒵 (by exact_mod_cast ((𝒪.mp hp).2).pos))
+      _ = 𝒞 1 * Chebyshev.theta X := by
         rw [sum_image (by intro a _ b _ e; exact congrArg Prod.fst e),Chebyshev.theta_eq_sum_primesLE_log, mul_sum]
-      _ ≤ _ := mul_le_mul_of_nonneg_left (Chebyshev.theta_le_log4_mul_x xp.le) (Real.exp_pos _).le
+      _ ≤ _ := mul_le_mul_of_nonneg_left (Chebyshev.theta_le_log4_mul_x xp.le) (𝒩 _).le
   let t := (X:ℝ)^(1/4:ℝ)
-  have tp : 0<t := Real.rpow_pos_of_pos xp _
+  have tp : 0<t := 𝓆 xp _
   have four : t^4=X := by
-    dsimp [t]; rw [← Real.rpow_mul_natCast xp.le]; norm_num
-  have logt : Real.log X = 4*Real.log t := by rw [←four,Real.log_pow]; norm_num
+    dsimp [t]; rw [← 𝒶 xp.le]; norm_num
+  have logt : 𝒜 X = 4*𝒜 t := by rw [←four,𝓉]; norm_num
   have small : (X.sqrt:ℝ) ≤ t^2 := by
-    have h : (X.sqrt:ℝ)*(X.sqrt:ℝ)≤X := by exact_mod_cast Nat.sqrt_le X
+    have h : (X.sqrt:ℝ)*(X.sqrt:ℝ)≤X := by exact_mod_cast 𝕢 X
     apply le_of_sq_le_sq _ (sq_nonneg t)
     nlinarith only [h,four]
-  have b : ∑ q ∈ altas X, carga F q ≤ (8/Real.exp 1)*X := by
+  have b : ∑ q ∈ altas X, carga F q ≤ (8/𝒞 1)*X := by
     calc
-      _ ≤ ∑ _q ∈ altas X, t * Real.log X := by
+      _ ≤ ∑ _q ∈ altas X, t * 𝒜 X := by
         apply sum_le_sum; intro q h
         obtain ⟨pp,pv⟩ := (mem_filter.mp (mem_filter.mp h).1).2
         have v := (mem_filter.mp h).2
         have pos : 0 < ((q.1^q.2:ℕ):ℝ) := by exact_mod_cast pow_pos pp.pos _
         have bound : ((q.1^q.2:ℕ):ℝ) ≤ X := by exact_mod_cast pv
-        have w := (pot _ _ pp v).trans (Real.rpow_le_rpow pos.le bound (by norm_num : (0:ℝ)≤1/4))
-        have lg := Real.log_le_log pos bound
-        simp only [Nat.cast_pow, Real.log_pow] at lg
+        have w := (pot _ _ pp v).trans (𝒷 pos.le bound (by norm_num                 : (0:ℝ)≤1/4))
+        have lg := 𝒲 pos bound
+        simp only [𝔉, 𝓉] at lg
         rw [carga,mul_assoc]
         apply mul_le_mul w lg _ tp.le
-        exact mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg (by exact_mod_cast pp.pos))
-      _ ≤ (t^2*2)*(t * Real.log X) := by
+        exact mul_nonneg (𝒢 _) (𝒵 (by exact_mod_cast pp.pos))
+      _ ≤ (t^2*2)*(t * 𝒜 X) := by
         rw [sum_const,nsmul_eq_mul]
         apply mul_le_mul_of_nonneg_right _ (mul_nonneg tp.le lx)
         have h : ((altas X).card:ℝ) ≤ (X.sqrt:ℝ)*2 := by exact_mod_cast numero_altas X
         linarith
-      _ ≤ (t^2*2)*(t*(4*(t/Real.exp 1))) := by
+      _ ≤ (t^2*2)*(t*(4*(t/𝒞 1))) := by
         rw [logt]; gcongr; exact log_sobre_e tp
       _ = _ := by rw [←four]; ring
   have total := sum_filter_add_sum_filter_not (primarias X) (fun q => 2≤q.2) (carga F)
@@ -3163,25 +3169,25 @@ theorem carga_primaria (X : ℕ) (F : ℕ → ℝ)
   linarith
 theorem media_con_primarias (U : ℕ) (hu : 2 ≤ U) (F : ℕ → ℝ) (nn : ∀ n, 0 ≤ F n)
     (mul : ∀ a b : ℕ, a.Coprime b → F (a*b)=F a*F b)
-    (lineal : ∀ p : ℕ, p.Prime → F p ≤ Real.exp 1)
+    (lineal : ∀ p : ℕ, p.Prime → F p ≤ 𝒞 1)
     (pot : ∀ p v : ℕ, p.Prime → 2 ≤ v → F (p^v) ≤ ((p^v:ℕ):ℝ)^(1/4:ℝ)) :
-    ∑ n ∈ Icc 1 U, F n ≤ (Real.exp 1 * Real.log 4 + 9 / Real.exp 1) *
-      U / Real.log U * (∑ n ∈ Icc 1 U, F n/n) := by
-  convert media_desde_primarias U hu F nn mul (K:=Real.exp 1 * Real.log 4 + 8 / Real.exp 1)
+    ∑ n ∈ Icc 1 U, F n ≤ (𝒞 1 * 𝒜 4 + 9 / 𝒞 1) *
+      U / 𝒜 U * (∑ n ∈ Icc 1 U, F n/n) := by
+  convert media_desde_primarias U hu F nn mul (K:=𝒞 1 * 𝒜 4 + 8 / 𝒞 1)
     (by positivity) (fun j _ => carga_primaria j F lineal pot) using 1
   ring
 noncomputable def pesoUmbral (z : ℝ) (y n : ℕ) := z^((n.primeFactors.filter (·≤y)).card)
 theorem media_del_umbral (U y : ℕ) (hu : 2 ≤ U) {z : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1) :
-    ∑ n ∈ Icc 1 U, pesoUmbral z y n ≤ (Real.exp 1 * Real.log 4 + 9 / Real.exp 1) *
-      U / Real.log U * (∑ n ∈ Icc 1 U, pesoUmbral z y n/n) := by
+    ∑ n ∈ Icc 1 U, pesoUmbral z y n ≤ (𝒞 1 * 𝒜 4 + 9 / 𝒞 1) *
+      U / 𝒜 U * (∑ n ∈ Icc 1 U, pesoUmbral z y n/n) := by
   have unidad (n : ℕ) : pesoUmbral z y n ≤ 1 := pow_le_one₀ hz hz1
   apply media_con_primarias U hu _ (fun n => pow_nonneg hz _)
   · intro a b h
     rw [h.primeFactors_mul,filter_union,card_union_of_disjoint
       (h.disjoint_primeFactors.mono (filter_subset _ _) (filter_subset _ _)),pow_add]
-  · intro p _; exact (unidad p).trans (Real.one_le_exp (by norm_num))
+  · intro p _; exact (unidad p).trans (𝓍 (by norm_num))
   · intro p v hp _
-    exact (unidad _).trans (Real.one_le_rpow (by exact_mod_cast (pow_pos hp.pos v)) (by norm_num))
+    exact (unidad _).trans (𝓢 (by exact_mod_cast (pow_pos hp.pos v)) (by norm_num))
 end Erdos425.AuditoriaTernas.MediaEuler
 end
 section
@@ -3189,64 +3195,64 @@ namespace Erdos425.AuditoriaTernas.FactorialEuler
 open Finset
 theorem cociente {n p : ℕ} (h : 2 ≤ p) (hn : p ≤ n) :
     n-1 ≤ 2*(p-1)*(n/p) := by
-  have q : 1 ≤ n/p := (Nat.le_div_iff_mul_le (by omega)).mpr (by simpa using hn)
+  have q : 1 ≤ n/p := (𝓛 (by omega)).mpr (by simpa using hn)
   have div := Nat.mod_add_div n p
-  have rem := Nat.mod_lt n (by omega : 0<p)
+  have rem := 𝕣 n (by omega : 0<p)
   have ineq : p*(n/p)+p-2 ≤ 2*(p-1)*(n/p) := by
     generalize n/p = k at q ⊢
-    obtain ⟨a,rfl⟩ := Nat.exists_eq_add_of_le h
-    obtain ⟨b,rfl⟩ := Nat.exists_eq_add_of_le q
+    obtain ⟨a,rfl⟩ := 𝓰 h
+    obtain ⟨b,rfl⟩ := 𝓰 q
     simp [Nat.add_mul,Nat.mul_add]
     ring_nf
     omega
   omega
 private theorem factorial_menor (n : ℕ) (hn : 1≤n) :
     n.factorial ≤ n^(n-1) := by
-  induction n, hn using Nat.le_induction with
+  induction n, hn using 𝕓 with
   | base => decide
   | succ n hn ih =>
     rw [Nat.factorial_succ]
     have s : n+1-1 = n-1+1 := by omega
     rw [s,pow_succ']
-    exact Nat.mul_le_mul_left _ (ih.trans (Nat.pow_le_pow_left (by omega) _))
+    exact 𝓂 _ (ih.trans (𝓒 (by omega) _))
 theorem suma_factorial (n : ℕ) :
-    (∑ p ∈ Nat.primesLE n, (n/p:ℕ)*Real.log p) ≤ Real.log n.factorial := by
-  have sub : Nat.primesLE n ⊆ n.factorial.primeFactors := by
+    (∑ p ∈ 𝒬 n, (n/p:ℕ)*𝒜 p) ≤ 𝒜 n.factorial := by
+  have sub : 𝒬 n ⊆ n.factorial.primeFactors := by
     intro p hp
-    obtain ⟨pn,pp⟩ := Nat.mem_primesLE.mp hp
-    exact Nat.mem_primeFactors.mpr ⟨pp,Nat.dvd_factorial pp.pos pn,n.factorial_ne_zero⟩
+    obtain ⟨pn,pp⟩ := 𝒪.mp hp
+    exact 𝒦.mpr ⟨pp,Nat.dvd_factorial pp.pos pn,n.factorial_ne_zero⟩
   rw [MediaEuler.log_por_primos _ n.factorial_ne_zero]
   apply le_trans _ (sum_le_sum_of_subset_of_nonneg sub (fun p hp _ =>
-    mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg (by exact_mod_cast (Nat.mem_primeFactors.mp hp).1.pos))))
+    mul_nonneg (𝒢 _) (𝒵 (by exact_mod_cast (𝒦.mp hp).1.pos))))
   apply sum_le_sum
   intro p hp
-  have pp := (Nat.mem_primesLE.mp hp).2
+  have pp := (𝒪.mp hp).2
   have b : n/p ≤ n.factorial.factorization p := by
     rw [Nat.factorization_factorial pp (show Nat.log p n < Nat.log p n+2 by omega)]
     have := single_le_sum (f:=fun i => n / p^i) (fun _ _ => Nat.zero_le _)
       (show 1∈Ico 1 (Nat.log p n+2) by simp)
     simpa using this
-  exact mul_le_mul_of_nonneg_right (by exact_mod_cast b) (Real.log_nonneg (by exact_mod_cast pp.pos))
+  exact mul_le_mul_of_nonneg_right (by exact_mod_cast b) (𝒵 (by exact_mod_cast pp.pos))
 theorem momento_primos (n : ℕ) (hn : 2 ≤ n) :
-    (∑ p ∈ Nat.primesLE n, Real.log p / ((p:ℝ)-1)) ≤ 2*Real.log n := by
+    (∑ p ∈ 𝒬 n, 𝒜 p / ((p:ℝ)-1)) ≤ 2*𝒜 n := by
   have nr : (1:ℝ)<n := by exact_mod_cast hn
-  have hlog := Real.log_le_log (by exact_mod_cast n.factorial_pos : (0:ℝ)<n.factorial)
+  have hlog := 𝒲 (by exact_mod_cast n.factorial_pos               : (0:ℝ)<n.factorial)
     (by exact_mod_cast factorial_menor n (by omega) : (n.factorial:ℝ)≤(n:ℝ)^(n-1))
-  rw [Real.log_pow, Nat.cast_sub (by omega : 1≤n),Nat.cast_one] at hlog
-  have h : ((n:ℝ)-1)*(∑ p ∈ Nat.primesLE n, Real.log p / ((p:ℝ)-1)) ≤
-      2*(∑ p ∈ Nat.primesLE n, (n/p:ℕ)*Real.log p) := by
+  rw [𝓉, 𝔡 (by omega : 1≤n),𝓩] at hlog
+  have h : ((n:ℝ)-1)*(∑ p ∈ 𝒬 n, 𝒜 p / ((p:ℝ)-1)) ≤
+      2*(∑ p ∈ 𝒬 n, (n/p:ℕ)*𝒜 p) := by
     rw [mul_sum,mul_sum]
     apply sum_le_sum
     intro p hp
-    obtain ⟨pn,pp⟩ := Nat.mem_primesLE.mp hp
+    obtain ⟨pn,pp⟩ := 𝒪.mp hp
     have pr : (1:ℝ)<p := by exact_mod_cast pp.one_lt
     have c := cociente pp.two_le pn
     have cr : (n:ℝ)-1 ≤ 2*((p:ℝ)-1)*(n/p:ℕ) := by
       have cc : ((n-1:ℕ):ℝ) ≤ 2*((p-1:ℕ):ℝ)*(n/p:ℕ) := by exact_mod_cast c
-      simpa [Nat.cast_sub (by omega : 1≤n), Nat.cast_sub pp.pos] using cc
+      simpa [𝔡 (by omega            : 1≤n), 𝔡 pp.pos] using cc
     rw [←mul_div_assoc]
     apply (div_le_iff₀ (by linarith)).mpr
-    nlinarith [mul_le_mul_of_nonneg_right cr (Real.log_nonneg pr.le)]
+    nlinarith [mul_le_mul_of_nonneg_right cr (𝒵 pr.le)]
   have f := suma_factorial n
   nlinarith [mul_le_mul_of_nonneg_left f (by norm_num : (0:ℝ)≤2),
     mul_le_mul_of_nonneg_left hlog (by norm_num : (0:ℝ)≤2),
@@ -3257,74 +3263,72 @@ section
 namespace Erdos425.AuditoriaTernas.ProductoEuler
 open Finset MeasureTheory Set
 open scoped BigOperators
-noncomputable def producto (n : ℕ) : ℝ := ∏ p ∈ Nat.primesLE n, (1-(p:ℝ)⁻¹)⁻¹
+noncomputable def producto (n : ℕ) : ℝ := ∏ p ∈ 𝒬 n, (1-(p:ℝ)⁻¹)⁻¹
 theorem serie {d : ℝ} (hd : 0<d) :
     (∑' n : ℕ, (n:ℝ)^(-1-d)) ≤ 1+1/d := by
   let f := fun x : ℝ => x^(-1-d)
   have ex : -1-d < -1 := by linarith
-  have anti : AntitoneOn f (Ici 1) := fun x hx _ _ h =>
-    Real.rpow_le_rpow_of_nonpos (lt_of_lt_of_le zero_lt_one hx) h (by linarith)
+  have anti : AntitoneOn f (Ici 1) := fun x hx _ _ h => 𝓏 (lt_of_lt_of_le zero_lt_one hx) h (by linarith)
   have h := AntitoneOn.tsum_comp_add_le_integral (f:=f) 1 (by simpa using anti) (integrableOn_Ioi_rpow_of_lt ex (by norm_num))
-    (fun x hx => Real.rpow_nonneg (by have := hx.out; linarith) _)
-  simp only [Nat.cast_one] at h
+    (fun x hx => 𝒱 (by have := hx.out; linarith) _)
+  simp only [𝓩] at h
   change (∑' n : ℕ, ((n+1+1:ℕ):ℝ)^(-1-d)) ≤ ∫ x in Ioi (1:ℝ), x^(-1-d) at h
-  rw [integral_Ioi_rpow_of_lt ex zero_lt_one,Real.one_rpow] at h
-  have sm := Real.summable_nat_rpow.mpr ex
+  rw [integral_Ioi_rpow_of_lt ex zero_lt_one,𝔀] at h
+  have sm := 𝔈.mpr ex
   rw [←sm.sum_add_tsum_nat_add 2]
-  simp only [sum_range_succ,sum_range_zero,zero_add,Nat.cast_zero,Nat.cast_one,
-    Real.zero_rpow (by linarith : -1-d≠0), Real.one_rpow]
+  simp only [sum_range_succ,sum_range_zero,zero_add,𝕞,𝓩, 𝕔 (by linarith : -1-d≠0), 𝔀]
   convert add_le_add_left h 1 using 1 <;> ring
 private noncomputable def coef (d : ℝ) : ℕ →* ℝ where
   toFun n := (n:ℝ)^(-1-d)
   map_one' := by simp
-  map_mul' a b := by simp [Real.mul_rpow (Nat.cast_nonneg a) (Nat.cast_nonneg b)]
+  map_mul' a b := by simp [𝓇 (𝒢 a) (𝒢 b)]
 theorem producto_desplazado (n : ℕ) {d : ℝ} (hd : 0<d) :
-    (∏ p ∈ Nat.primesLE n, (1-(p:ℝ)^(-1-d))⁻¹) ≤ 1+1/d := by
-  have sm : Summable (coef d) := Real.summable_nat_rpow.mpr (by linarith)
+    (∏ p ∈ 𝒬 n, (1-(p:ℝ)^(-1-d))⁻¹) ≤ 1+1/d := by
+  have sm : Summable (coef d) := 𝔈.mpr (by linarith)
   change (∏ p ∈ (n+1).primesBelow, (1-coef d p)⁻¹) ≤ _
   rw [EulerProduct.prod_primesBelow_geometric_eq_tsum_smoothNumbers sm]
   apply le_trans _ (serie hd)
   exact Summable.tsum_le_tsum_of_inj (fun x : (n+1).smoothNumbers => x.val)
-    Subtype.val_injective (fun i _ => Real.rpow_nonneg (Nat.cast_nonneg i) _)
+    Subtype.val_injective (fun i _ => 𝒱 (𝒢 i) _)
     (fun _ => le_rfl) (sm.subtype _) sm
 private theorem local_factor {p d : ℝ} (hp : 1<p) (hd : 0<d) :
-    (1-p⁻¹)⁻¹ ≤ Real.exp (d*(Real.log p/(p-1))) * (1-p^(-1-d))⁻¹ := by
+    (1-p⁻¹)⁻¹ ≤ 𝒞 (d*(𝒜 p/(p-1))) * (1-p^(-1-d))⁻¹ := by
   have pos : 0<p := by linarith
   have b : 0<1-p⁻¹ := sub_pos.mpr (inv_lt_one_of_one_lt₀ hp)
-  have c : 0<1-p^(-1-d) := sub_pos.mpr (Real.rpow_lt_one_of_one_lt_of_neg hp (by linarith))
-  have id : p^(-1-d) = p⁻¹*Real.exp (-(d*Real.log p)) := by
-    rw [sub_eq_add_neg,Real.rpow_add pos,Real.rpow_neg_one,Real.rpow_def_of_pos pos]
+  have c : 0<1-p^(-1-d) := sub_pos.mpr (𝔜 hp (by linarith))
+  have id : p^(-1-d) = p⁻¹*𝒞 (-(d*𝒜 p)) := by
+    rw [sub_eq_add_neg,𝓮 pos,𝕸,𝒹 pos]
     congr 2; ring
   rw [←div_eq_mul_inv,le_div_iff₀ c,mul_comm,←div_eq_mul_inv]
-  apply le_trans _ (Real.add_one_le_exp _)
+  apply le_trans _ (𝓀 _)
   apply (div_le_iff₀ b).mpr
   rw [id]
-  have l := Real.add_one_le_exp (-(d*Real.log p))
+  have l := 𝓀 (-(d*𝒜 p))
   have pp : p-1≠0 := by linarith
   field_simp [pos.ne', pp]
   nlinarith [mul_le_mul_of_nonneg_right l (sub_nonneg.mpr hp.le)]
 theorem techo (n : ℕ) (hn : 2≤n) :
-    producto n ≤ Real.exp 1 * (1+2*Real.log n) := by
-  have lp : 0<Real.log n := Real.log_pos (by exact_mod_cast hn)
-  let d := 1/(2*Real.log n)
+    producto n ≤ 𝒞 1 * (1+2*𝒜 n) := by
+  have lp : 0<𝒜 n := 𝓊 (by exact_mod_cast hn)
+  let d := 1/(2*𝒜 n)
   have hd : 0<d := by dsimp [d]; positivity
   have h := FactorialEuler.momento_primos n hn
-  have e : Real.exp (∑ p ∈ Nat.primesLE n, d*(Real.log p/((p:ℝ)-1))) ≤ Real.exp 1 := by
-    apply Real.exp_le_exp.mpr
+  have e : 𝒞 (∑ p ∈ 𝒬 n, d*(𝒜 p/((p:ℝ)-1))) ≤ 𝒞 1 := by
+    apply 𝒰.mpr
     rw [←mul_sum]
     calc
-      _ ≤ d*(2*Real.log n) := mul_le_mul_of_nonneg_left h hd.le
+      _ ≤ d*(2*𝒜 n) := mul_le_mul_of_nonneg_left h hd.le
       _ = 1 := by dsimp [d]; field_simp
-  have nn (p : ℕ) (hm : p∈Nat.primesLE n) : 1<(p:ℝ) := by exact_mod_cast (Nat.mem_primesLE.mp hm).2.one_lt
+  have nn (p : ℕ) (hm : p∈𝒬 n) : 1<(p:ℝ) := by exact_mod_cast (𝒪.mp hm).2.one_lt
   calc
-    _ ≤ ∏ p ∈ Nat.primesLE n, (Real.exp (d*(Real.log p/((p:ℝ)-1))) * (1-(p:ℝ)^(-1-d))⁻¹) :=
+    _ ≤ ∏ p ∈ 𝒬 n, (𝒞 (d*(𝒜 p/((p:ℝ)-1))) * (1-(p:ℝ)^(-1-d))⁻¹) :=
       prod_le_prod (fun p hp => inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ (nn p hp)).le))
         (fun p hp => local_factor (nn p hp) hd)
-    _ = Real.exp (∑ p ∈ Nat.primesLE n, d*(Real.log p/((p:ℝ)-1))) *
-      (∏ p ∈ Nat.primesLE n, (1-(p:ℝ)^(-1-d))⁻¹) := by rw [prod_mul_distrib,Real.exp_sum]
-    _ ≤ Real.exp 1*(1+1/d) := mul_le_mul e (producto_desplazado n hd)
+    _ = 𝒞 (∑ p ∈ 𝒬 n, d*(𝒜 p/((p:ℝ)-1))) *
+      (∏ p ∈ 𝒬 n, (1-(p:ℝ)^(-1-d))⁻¹) := by rw [prod_mul_distrib,𝔱]
+    _ ≤ 𝒞 1*(1+1/d) := mul_le_mul e (producto_desplazado n hd)
       (prod_nonneg (fun p hp => inv_nonneg.mpr (sub_nonneg.mpr
-        (Real.rpow_lt_one_of_one_lt_of_neg (nn p hp) (by linarith)).le))) (Real.exp_pos _).le
+        (𝔜 (nn p hp) (by linarith)).le))) (𝒩 _).le
     _ = _ := by dsimp [d]; field_simp
 end Erdos425.AuditoriaTernas.ProductoEuler
 end
@@ -3332,20 +3336,20 @@ section
 namespace Erdos425.AuditoriaTernas.AtenuacionEuler
 open Finset
 theorem factor {a p : ℝ} (ha : 0 ≤ a) (a1 : a ≤ 1) (p2 : 2 ≤ p) :
-    Real.log (1-a/p)-a*Real.log (1-1/p) ≤ 1/(p*(p-1)) := by
+    𝒜 (1-a/p)-a*𝒜 (1-1/p) ≤ 1/(p*(p-1)) := by
   have hp : 0<p := by linarith
   have hp1 : 0<p-1 := by linarith
   have u : 0<1-a/p := sub_pos.mpr ((div_lt_one hp).mpr (by linarith))
   have v : 0<1-1/p := sub_pos.mpr ((div_lt_one hp).mpr (by linarith))
-  have l := Real.log_le_sub_one_of_pos u
-  have m := Real.log_le_sub_one_of_pos (inv_pos.mpr v)
-  rw [Real.log_inv] at m
+  have l := 𝒽 u
+  have m := 𝒽 (inv_pos.mpr v)
+  rw [𝔄] at m
   have id : (1-1/p)⁻¹-1=1/(p-1) := by field_simp; ring
   rw [id] at m
   calc
     _ ≤ -a/p + a*(1/(p-1)) := by
       calc
-        _ = Real.log (1-a/p) + a*(-Real.log (1-1/p)) := by ring
+        _ = 𝒜 (1-a/p) + a*(-𝒜 (1-1/p)) := by ring
         _ ≤ (1-a/p-1) + a*(1/(p-1)) := add_le_add l (mul_le_mul_of_nonneg_left m ha)
         _ = _ := by ring
     _ = a/(p*(p-1)) := by field_simp; ring
@@ -3363,10 +3367,10 @@ open Finset MediaEuler ProductoEuler
 private noncomputable def f (z : ℝ) (y n : ℕ) := pesoUmbral z y n / n
 private theorem sin_truncar (n y : ℕ) {z : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1) :
     (∑ k∈Icc 1 n, f z y k) ≤
-    ∏ p ∈ Nat.primesLE n, ((1-(p:ℝ)⁻¹)⁻¹ * (if p≤y then 1-(1-z)/(p:ℝ) else 1)) := by
-  have fn (k : ℕ) : 0≤f z y k := div_nonneg (pow_nonneg hz _) (Nat.cast_nonneg _)
+    ∏ p ∈ 𝒬 n, ((1-(p:ℝ)⁻¹)⁻¹ * (if p≤y then 1-(1-z)/(p:ℝ) else 1)) := by
+  have fn (k : ℕ) : 0≤f z y k := div_nonneg (pow_nonneg hz _) (𝒢 _)
   have fm {a b : ℕ} (h : a.Coprime b) : f z y (a*b)=f z y a*f z y b := by
-    simp only [f,pesoUmbral,Nat.cast_mul,h.primeFactors_mul,filter_union,
+    simp only [f,pesoUmbral,𝓪,h.primeFactors_mul,filter_union,
       card_union_of_disjoint (h.disjoint_primeFactors.mono (filter_subset _ _) (filter_subset _ _)),pow_add]
     ring
   have conv {p : ℕ} (hp : p.Prime) : Summable (fun j : ℕ => ‖f z y (p^j)‖) := by
@@ -3374,8 +3378,8 @@ private theorem sin_truncar (n y : ℕ) {z : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
     apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _
       (summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ pr))
     intro j
-    rw [Real.norm_eq_abs,abs_of_nonneg (fn _),f,inv_pow,←one_div]
-    simp only [Nat.cast_pow]
+    rw [𝕽,abs_of_nonneg (fn _),f,inv_pow,←one_div]
+    simp only [𝔉]
     exact div_le_div_of_nonneg_right (pow_le_one₀ hz hz1) (by positivity)
   have e := EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_tsum
     (f:=f z y) (by simp [f,pesoUmbral]) (fun h => fm h) (fun hp => conv hp) (n+1)
@@ -3392,104 +3396,102 @@ private theorem sin_truncar (n y : ℕ) {z : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
     _ = _ := by
       apply prod_congr rfl
       intro p hp
-      have pp := (Nat.mem_primesLE.mp hp).2
+      have pp := (𝒪.mp hp).2
       have pr : (1:ℝ)<p := by exact_mod_cast pp.one_lt
       have gp := hasSum_geometric_of_lt_one (by positivity : 0≤(p:ℝ)⁻¹) (inv_lt_one_of_one_lt₀ pr)
       rw [(conv pp).of_norm.tsum_eq_zero_add]
       have succ (j : ℕ) : f z y (p^(j+1)) =
           ((if p≤y then z else 1)*(p:ℝ)⁻¹)*((p:ℝ)⁻¹)^j := by
-        simp only [f,pesoUmbral,Nat.primeFactors_pow_succ,pp.primeFactors,Nat.cast_pow]
+        simp only [f,pesoUmbral,𝔮,pp.primeFactors,𝔉]
         by_cases py : p≤y <;> simp [filter_singleton,py,div_eq_mul_inv,pow_succ,mul_comm,mul_assoc]
       simp_rw [succ,tsum_mul_left,gp.tsum_eq]
       have den : 1-(p:ℝ)⁻¹≠0 := ne_of_gt (sub_pos.mpr (inv_lt_one_of_one_lt₀ pr))
-      simp only [pow_zero,f,pesoUmbral,Nat.primeFactors_one,filter_empty,card_empty,Nat.cast_one,div_one]
+      simp only [pow_zero,f,pesoUmbral,Nat.primeFactors_one,filter_empty,card_empty,𝓩,div_one]
       simp only [div_eq_mul_inv]
       generalize (p:ℝ)⁻¹ = v at den ⊢
       by_cases py : p≤y <;> simp [py] <;> field_simp [den] <;> ring
-theorem piso (m : ℕ) : Real.log ((m:ℝ)+1) ≤ producto m := by
+theorem piso (m : ℕ) : 𝒜 ((m:ℝ)+1) ≤ producto m := by
   have h := sin_truncar m m (z:=1) (by norm_num) (by norm_num)
   have l := log_add_one_le_harmonic m
-  simp only [harmonic_eq_sum_Icc,Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast,Nat.cast_add,Nat.cast_one] at l
+  simp only [harmonic_eq_sum_Icc,Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast,𝓱,𝓩] at l
   apply l.trans
   simpa [f,pesoUmbral,producto,one_div] using h
 private theorem inversos (m : ℕ) :
-    (∑ p∈Nat.primesLE m, (1:ℝ)/((p:ℝ)*(p-1:ℝ))) ≤ 1 := by
-  have sub : Nat.primesLE m ⊆ Ico 2 (m+2) := fun p hp =>
-    mem_Ico.mpr ⟨(Nat.mem_primesLE.mp hp).2.two_le, by have := (Nat.mem_primesLE.mp hp).1; omega⟩
+    (∑ p∈𝒬 m, (1:ℝ)/((p:ℝ)*(p-1:ℝ))) ≤ 1 := by
+  have sub : 𝒬 m ⊆ Ico 2 (m+2) := fun p hp =>
+    mem_Ico.mpr ⟨(𝒪.mp hp).2.two_le, by have := (𝒪.mp hp).1; omega⟩
   calc
     _ ≤ ∑ p∈Ico 2 (m+2), (1:ℝ)/((p:ℝ)*(p-1:ℝ)) := by
       apply sum_le_sum_of_subset_of_nonneg sub
       intro p hp _
       have hp' : (2:ℝ)≤p := by exact_mod_cast (mem_Ico.mp hp).1
-      exact div_nonneg (by norm_num) (mul_nonneg (Nat.cast_nonneg _) (by linarith))
+      exact div_nonneg (by norm_num) (mul_nonneg (𝒢 _) (by linarith))
     _ = 1-1/((m:ℝ)+1) := by
       rw [sum_Ico_eq_sum_range, ←AtenuacionEuler.telescopio]
-      simp only [Nat.add_sub_cancel]
+      simp only [𝕎]
       apply sum_congr rfl
       intro i _
       push_cast
       ring
     _ ≤ 1 := sub_le_self _ (by positivity)
 private theorem atenuacion (m : ℕ) {a : ℝ} (ha : 0≤a) (a1 : a≤1) :
-    (∏ p∈Nat.primesLE m, (1-a/(p:ℝ))) ≤ Real.exp 1 * (producto m)^(-a) := by
-  have pp (p : ℕ) (hp : p∈Nat.primesLE m) : (2:ℝ)≤p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.two_le
-  have pos (p : ℕ) (hp : p∈Nat.primesLE m) : 0<1-a/(p:ℝ) := by
+    (∏ p∈𝒬 m, (1-a/(p:ℝ))) ≤ 𝒞 1 * (producto m)^(-a) := by
+  have pp (p : ℕ) (hp : p∈𝒬 m) : (2:ℝ)≤p := by exact_mod_cast (𝒪.mp hp).2.two_le
+  have pos (p : ℕ) (hp : p∈𝒬 m) : 0<1-a/(p:ℝ) := by
     have := pp p hp
     exact sub_pos.mpr ((div_lt_one (by linarith)).mpr (by linarith))
-  have inv (p : ℕ) (hp : p∈Nat.primesLE m) : 0<1-(p:ℝ)⁻¹ := by
+  have inv (p : ℕ) (hp : p∈𝒬 m) : 0<1-(p:ℝ)⁻¹ := by
     have := pp p hp
     exact sub_pos.mpr (inv_lt_one_of_one_lt₀ (by linarith))
   have ppos : 0<producto m := prod_pos (fun p hp => inv_pos.mpr (inv p hp))
-  have err := (sum_le_sum (fun p (hp : p∈Nat.primesLE m) =>
+  have err := (sum_le_sum (fun p (hp : p∈𝒬 m) =>
     AtenuacionEuler.factor ha a1 (pp p hp))).trans (inversos m)
   rw [sum_sub_distrib,←mul_sum] at err
-  apply (Real.log_le_log_iff (prod_pos pos) (mul_pos (Real.exp_pos _) (Real.rpow_pos_of_pos ppos _))).mp
-  rw [Real.log_mul (Real.exp_pos _).ne' (Real.rpow_pos_of_pos ppos _).ne',
-    Real.log_exp,Real.log_rpow ppos,producto,Real.log_prod (fun p hp => (inv_pos.mpr (inv p hp)).ne'),
-    Real.log_prod (fun p hp => (pos p hp).ne')]
-  simp_rw [Real.log_inv, sum_neg_distrib,←one_div]
+  apply (𝔓 (prod_pos pos) (mul_pos (𝒩 _) (𝓆 ppos _))).mp
+  rw [𝓖 (𝒩 _).ne' (𝓆 ppos _).ne', 𝓃,𝓴 ppos,producto,𝓧 (fun p hp => (inv_pos.mpr (inv p hp)).ne'), 𝓧 (fun p hp => (pos p hp).ne')]
+  simp_rw [𝔄, sum_neg_distrib,←one_div]
   linarith
 theorem armonica (n y : ℕ) (hn : 2≤n) (hy : 2≤y) {z : ℝ} (hz : 0≤z) (hz1 : z≤1) :
-    (∑ k∈Icc 1 n, pesoUmbral z y k/k) ≤ (Real.exp 1)^2*(1+2*Real.log n)*
-      (Real.log ((min n y:ℕ)+1:ℝ))^(z-1) := by
+    (∑ k∈Icc 1 n, pesoUmbral z y k/k) ≤ (𝒞 1)^2*(1+2*𝒜 n)*
+      (𝒜 ((min n y:ℕ)+1:ℝ))^(z-1) := by
   let m := min n y
-  have filtro : (Nat.primesLE n).filter (fun p => p≤y)=Nat.primesLE m := by
-    ext p; simp [Nat.mem_primesLE,m]; tauto
+  have filtro : (𝒬 n).filter (fun p => p≤y)=𝒬 m := by
+    ext p; simp [𝒪,m]; tauto
   have h := sin_truncar n y hz hz1
   rw [prod_mul_distrib,←prod_filter,filtro] at h
   have att := atenuacion m (sub_nonneg.mpr hz1) (by linarith : 1-z≤1)
-  have lp : 0<Real.log ((m:ℝ)+1) := by
+  have lp : 0<𝒜 ((m:ℝ)+1) := by
     have : 2≤ m := le_min hn hy
-    apply Real.log_pos; exact_mod_cast (by omega : 1 < m+1)
-  have dec := Real.rpow_le_rpow_of_nonpos lp (piso m) (sub_nonpos.mpr hz1)
+    apply 𝓊; exact_mod_cast (by omega : 1 < m+1)
+  have dec := 𝓏 lp (piso m) (sub_nonpos.mpr hz1)
   rw [show -(1-z)=z-1 by ring] at att
-  have atten := att.trans (mul_le_mul_of_nonneg_left dec (Real.exp_pos _).le)
-  have prodnn : 0≤∏ p ∈ Nat.primesLE m,(1-(1-z)/(p:ℝ)) := by
+  have atten := att.trans (mul_le_mul_of_nonneg_left dec (𝒩 _).le)
+  have prodnn : 0≤∏ p ∈ 𝒬 m,(1-(1-z)/(p:ℝ)) := by
     apply prod_nonneg; intro p hp
-    have pr : (2:ℝ)≤p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.two_le
+    have pr : (2:ℝ)≤p := by exact_mod_cast (𝒪.mp hp).2.two_le
     exact sub_nonneg.mpr ((div_le_one (by linarith)).mpr (by linarith))
   calc
-    _ ≤ producto n * (∏ p∈Nat.primesLE m, (1-(1-z)/(p:ℝ))) := h
-    _ ≤ (Real.exp 1*(1+2*Real.log n)) * (Real.exp 1*(Real.log ((m:ℝ)+1))^(z-1)) :=
-      mul_le_mul (techo n hn) atten prodnn (by have : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast (by omega : 1≤n)); positivity)
+    _ ≤ producto n * (∏ p∈𝒬 m, (1-(1-z)/(p:ℝ))) := h
+    _ ≤ (𝒞 1*(1+2*𝒜 n)) * (𝒞 1*(𝒜 ((m:ℝ)+1))^(z-1)) :=
+      mul_le_mul (techo n hn) atten prodnn (by have : 0 ≤ 𝒜 n := 𝒵 (by exact_mod_cast (by omega : 1≤n)); positivity)
     _ = _ := by dsimp [m]; ring
 theorem media (n y : ℕ) (hn : 2≤n) (hy : 2≤y) {z : ℝ} (hz : 0≤z) (hz1 : z≤1) :
     (∑ k∈Icc 1 n, pesoUmbral z y k) ≤
-      ((Real.exp 1)^2*(2+1/Real.log 2)*(Real.exp 1*Real.log 4+9/Real.exp 1)) *
-        n * (Real.log ((min n y:ℕ)+1:ℝ))^(z-1) := by
-  let C := Real.exp 1*Real.log 4+9/Real.exp 1
-  let w := (Real.log ((min n y:ℕ)+1:ℝ))^(z-1)
-  have l2 : 0<Real.log 2 := Real.log_pos (by norm_num)
-  have ln := Real.log_le_log (by norm_num : (0:ℝ)<2) (by exact_mod_cast hn : (2:ℝ)≤n)
+      ((𝒞 1)^2*(2+1/𝒜 2)*(𝒞 1*𝒜 4+9/𝒞 1)) *
+        n * (𝒜 ((min n y:ℕ)+1:ℝ))^(z-1) := by
+  let C := 𝒞 1*𝒜 4+9/𝒞 1
+  let w := (𝒜 ((min n y:ℕ)+1:ℝ))^(z-1)
+  have l2 : 0<𝒜 2 := 𝓊 (by norm_num)
+  have ln := 𝒲 (by norm_num : (0:ℝ)<2) (by exact_mod_cast hn : (2:ℝ)≤n)
   have il := one_div_le_one_div_of_le l2 ln
-  have wc : 0≤w := Real.rpow_nonneg (Real.log_nonneg (by linarith [Nat.cast_nonneg (α:=ℝ) (min n y)] : (1:ℝ)≤(min n y:ℕ)+1)) _
+  have wc : 0≤w := 𝒱 (𝒵 (by linarith [𝒢 (α:=ℝ) (min n y)] : (1:ℝ)≤(min n y:ℕ)+1)) _
   have cpos : 0≤C := by dsimp [C]; positivity
   have h := (media_del_umbral n y hn hz hz1).trans (mul_le_mul_of_nonneg_left
     (armonica n y hn hy hz hz1) (by have := l2.trans_le ln; positivity))
   calc
-    _ ≤ C*n/Real.log n*((Real.exp 1)^2*(1+2*Real.log n)*w) := h
-    _ = (2+1/Real.log n)*((Real.exp 1)^2*C*n*w) := by field_simp [(l2.trans_le ln).ne']; ring
-    _ ≤ (2+1/Real.log 2)*((Real.exp 1)^2*C*n*w) := by gcongr
+    _ ≤ C*n/𝒜 n*((𝒞 1)^2*(1+2*𝒜 n)*w) := h
+    _ = (2+1/𝒜 n)*((𝒞 1)^2*C*n*w) := by field_simp [(l2.trans_le ln).ne']; ring
+    _ ≤ (2+1/𝒜 2)*((𝒞 1)^2*C*n*w) := by gcongr
     _ = _ := by dsimp [C,w]; ring
 end Erdos425.AuditoriaTernas.ArmonicaUmbral
 end
@@ -3499,141 +3501,141 @@ open Finset MediaEuler ProductoEuler
 noncomputable section
 def pesoPrimos (a : ℕ → ℝ) (d : ℕ) := ∏ p∈d.primeFactors, a p
 theorem subconjuntos (D : Finset ℕ) (y : ℕ) (a : ℕ → ℝ) (an : ∀ p, 0 ≤ a p)
-    (lib : ∀ d∈D, Squarefree d) (suave : ∀ d∈D, d.primeFactors ⊆ Nat.primesLE y) :
-    (∑ d∈D, pesoPrimos a d/d) ≤ Real.exp (∑ p∈Nat.primesLE y,a p/p) := by
+    (lib : ∀ d∈D, Squarefree d) (suave : ∀ d∈D, d.primeFactors ⊆ 𝒬 y) :
+    (∑ d∈D, pesoPrimos a d/d) ≤ 𝒞 (∑ p∈𝒬 y,a p/p) := by
   let f := fun s : Finset ℕ => ∏ p∈s, a p/(p:ℝ)
   calc
     _ = ∑ d∈D,f d.primeFactors := by
       apply sum_congr rfl; intro d hd
-      dsimp [f,pesoPrimos]; rw [prod_div_distrib,←Nat.cast_prod,Nat.prod_primeFactors_of_squarefree (lib d hd)]
-    _ = ∑ s∈D.image Nat.primeFactors, f s := by
+      dsimp [f,pesoPrimos]; rw [prod_div_distrib,←𝔙,𝒳 (lib d hd)]
+    _ = ∑ s∈D.image 𝔃, f s := by
       symm; apply sum_image; intro d hd k hk eq
-      rw [←Nat.prod_primeFactors_of_squarefree (lib d hd),eq,Nat.prod_primeFactors_of_squarefree (lib k hk)]
-    _ ≤ ∑ s∈(Nat.primesLE y).powerset,f s := by
+      rw [←𝒳 (lib d hd),eq,𝒳 (lib k hk)]
+    _ ≤ ∑ s∈(𝒬 y).powerset,f s := by
       apply sum_le_sum_of_subset_of_nonneg
       · intro s hs; obtain ⟨d,hd,rfl⟩ := mem_image.mp hs; exact mem_powerset.mpr (suave d hd)
-      · intro s _ _; exact prod_nonneg (fun p _ => div_nonneg (an p) (Nat.cast_nonneg p))
-    _ = ∏ p∈Nat.primesLE y,(1+a p/p) := (prod_one_add _).symm
-    _ ≤ ∏ p∈Nat.primesLE y,Real.exp (a p/p) := by
+      · intro s _ _; exact prod_nonneg (fun p _ => div_nonneg (an p) (𝒢 p))
+    _ = ∏ p∈𝒬 y,(1+a p/p) := (prod_one_add _).symm
+    _ ≤ ∏ p∈𝒬 y,𝒞 (a p/p) := by
       apply prod_le_prod
-      · intro p _; linarith [div_nonneg (an p) (Nat.cast_nonneg (α:=ℝ) p)]
-      · intro p _; simpa only [add_comm] using Real.add_one_le_exp (a p/p)
-    _ = _ := (Real.exp_sum ..).symm
+      · intro p _; linarith [div_nonneg (an p) (𝒢 (α:=ℝ) p)]
+      · intro p _; simpa only [add_comm] using 𝓀 (a p/p)
+    _ = _ := (𝔱 ..).symm
 private theorem producto_pos (y : ℕ) : 0<producto y := by
   apply prod_pos; intro p hp
-  have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+  have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
   exact inv_pos.mpr (sub_pos.mpr (inv_lt_one_of_one_lt₀ pr))
-private theorem reciprocales (y : ℕ) : (∑ p∈Nat.primesLE y,(1:ℝ)/p) ≤ Real.log (producto y) := by
-  unfold producto; rw [Real.log_prod]
+private theorem reciprocales (y : ℕ) : (∑ p∈𝒬 y,(1:ℝ)/p) ≤ 𝒜 (producto y) := by
+  unfold producto; rw [𝓧]
   · apply sum_le_sum; intro p hp
-    have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
-    have est := Real.log_le_sub_one_of_pos (sub_pos.mpr (inv_lt_one_of_one_lt₀ pr))
-    rw [Real.log_inv,one_div]; linarith
+    have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
+    have est := 𝒽 (sub_pos.mpr (inv_lt_one_of_one_lt₀ pr))
+    rw [𝔄,one_div]; linarith
   · intro p hp
-    have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+    have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
     exact (inv_pos.mpr (sub_pos.mpr (inv_lt_one_of_one_lt₀ pr))).ne'
-private theorem incremento {p y : ℕ} (hp : p∈Nat.primesLE y) {l : ℝ} (hl : 0≤l)
-    (ly : l*Real.log y≤1) :
-    (p:ℝ)^l/p ≤ 1/(p:ℝ)+(Real.exp 1*l)*(Real.log p/((p:ℝ)-1)) := by
-  have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
-  have lp := Real.log_nonneg pr.le
-  have exp1 := Real.exp_le_exp.mpr ((mul_le_mul_of_nonneg_left
-    (Real.log_le_log (by linarith : (0:ℝ)<p) (by exact_mod_cast (Nat.mem_primesLE.mp hp).1)) hl).trans ly)
-  have eb := Real.add_one_le_exp (-(l*Real.log p))
-  rw [Real.exp_neg] at eb
-  have epos := Real.exp_pos (l*Real.log p)
+private theorem incremento {p y : ℕ} (hp : p∈𝒬 y) {l : ℝ} (hl : 0≤l)
+    (ly : l*𝒜 y≤1) :
+    (p:ℝ)^l/p ≤ 1/(p:ℝ)+(𝒞 1*l)*(𝒜 p/((p:ℝ)-1)) := by
+  have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
+  have lp := 𝒵 pr.le
+  have exp1 := 𝒰.mpr ((mul_le_mul_of_nonneg_left
+    (𝒲 (by linarith : (0:ℝ)<p) (by exact_mod_cast (𝒪.mp hp).1)) hl).trans ly)
+  have eb := 𝓀 (-(l*𝒜 p))
+  rw [𝔅] at eb
+  have epos := 𝒩 (l*𝒜 p)
   have step := mul_le_mul_of_nonneg_right eb epos.le
   rw [inv_mul_cancel₀ epos.ne'] at step
-  have grow : (p:ℝ)^l ≤ 1 + (Real.exp 1*l)*Real.log p := by
-    rw [Real.rpow_def_of_pos (by linarith),mul_comm (Real.log p)]
+  have grow : (p:ℝ)^l ≤ 1 + (𝒞 1*l)*𝒜 p := by
+    rw [𝒹 (by linarith),mul_comm (𝒜 p)]
     nlinarith only [step,mul_le_mul_of_nonneg_right exp1 (mul_nonneg hl lp)]
   calc
-    _ ≤ (1+(Real.exp 1*l)*Real.log p)/p := div_le_div_of_nonneg_right grow (Nat.cast_nonneg p)
-    _ = 1/(p:ℝ)+(Real.exp 1*l)*(Real.log p/p) := by ring
+    _ ≤ (1+(𝒞 1*l)*𝒜 p)/p := div_le_div_of_nonneg_right grow (𝒢 p)
+    _ = 1/(p:ℝ)+(𝒞 1*l)*(𝒜 p/p) := by ring
     _ ≤ _ := by gcongr; linarith
 theorem suave_girado (D : Finset ℕ) (y : ℕ) (hy : 2≤y) {z l : ℝ} (hz : 0≤z) (hl : 0≤l)
-    (ly : l*Real.log y≤1) (lib : ∀ d∈D, Squarefree d)
-    (suave : ∀ d∈D, d.primeFactors ⊆ Nat.primesLE y) :
+    (ly : l*𝒜 y≤1) (lib : ∀ d∈D, Squarefree d)
+    (suave : ∀ d∈D, d.primeFactors ⊆ 𝒬 y) :
     (∑ d∈D, z^d.primeFactors.card*(d:ℝ)^l/d) ≤
-      (producto y)^z * Real.exp (2*Real.exp 1*z*(l*Real.log y)) := by
+      (producto y)^z * 𝒞 (2*𝒞 1*z*(l*𝒜 y)) := by
   let a := fun p : ℕ => z*(p:ℝ)^l
-  have base := subconjuntos D y a (fun p => mul_nonneg hz (Real.rpow_nonneg (Nat.cast_nonneg p) _)) lib suave
+  have base := subconjuntos D y a (fun p => mul_nonneg hz (𝒱 (𝒢 p) _)) lib suave
   have id (d : ℕ) (hd : d∈D) : pesoPrimos a d = z^d.primeFactors.card*(d:ℝ)^l := by
-    simp only [pesoPrimos,a,prod_mul_distrib,prod_const,Real.finsetProd_rpow _ _ (fun p _ => Nat.cast_nonneg p)]
+    simp only [pesoPrimos,a,prod_mul_distrib,prod_const,𝔾 _ _ (fun p _ => 𝒢 p)]
     have e : (∏ p∈d.primeFactors,(p:ℝ)) = d := by
-      simpa only [Nat.cast_prod] using congrArg (fun k : ℕ => (k:ℝ)) (Nat.prod_primeFactors_of_squarefree (lib d hd))
+      simpa only [𝔙] using congrArg (fun k : ℕ => (k:ℝ)) (𝒳 (lib d hd))
     rw [e]
-  have ana : (∑ p∈Nat.primesLE y,(p:ℝ)^l/p) ≤ Real.log (producto y)+2*Real.exp 1*(l*Real.log y) := by
-    have est := sum_le_sum (fun p (hp : p∈Nat.primesLE y) => incremento hp hl ly)
+  have ana : (∑ p∈𝒬 y,(p:ℝ)^l/p) ≤ 𝒜 (producto y)+2*𝒞 1*(l*𝒜 y) := by
+    have est := sum_le_sum (fun p (hp : p∈𝒬 y) => incremento hp hl ly)
     rw [sum_add_distrib,←mul_sum] at est
-    have ch := mul_le_mul_of_nonneg_left (FactorialEuler.momento_primos y hy) (mul_nonneg (Real.exp_pos 1).le hl)
+    have ch := mul_le_mul_of_nonneg_left (FactorialEuler.momento_primos y hy) (mul_nonneg (𝒩 1).le hl)
     linarith only [est,reciprocales y,ch]
   calc
     _ = ∑ d∈D, pesoPrimos a d/d := sum_congr rfl (fun d hd => by rw [id d hd])
     _ ≤ _ := base
-    _ ≤ Real.exp (z*(Real.log (producto y)+2*Real.exp 1*(l*Real.log y))) := by
-      apply Real.exp_le_exp.mpr; simpa only [a,mul_div_assoc,mul_sum] using mul_le_mul_of_nonneg_left ana hz
-    _ = _ := by rw [Real.rpow_def_of_pos (producto_pos y),←Real.exp_add]; congr 1; ring
+    _ ≤ 𝒞 (z*(𝒜 (producto y)+2*𝒞 1*(l*𝒜 y))) := by
+      apply 𝒰.mpr; simpa only [a,mul_div_assoc,mul_sum] using mul_le_mul_of_nonneg_left ana hz
+    _ = _ := by rw [𝒹 (producto_pos y),←𝓋]; congr 1; ring
 theorem suave_mixto (D : Finset ℕ) (y t : ℕ) (ty : t≤y) {z : ℝ} (hz : 0≤z)
-    (lib : ∀ d∈D, Squarefree d) (suave : ∀ d∈D, d.primeFactors ⊆ Nat.primesLE y) :
+    (lib : ∀ d∈D, Squarefree d) (suave : ∀ d∈D, d.primeFactors ⊆ 𝒬 y) :
     (∑ d∈D,pesoUmbral 2 t d * z^d.primeFactors.card/d) ≤ (producto y)^z*(producto t)^z := by
   let a := fun p : ℕ => z*(if p≤t then 2 else 1)
   have base := subconjuntos D y a (fun p => by dsimp [a]; split_ifs <;> positivity) lib suave
   have id (d : ℕ) : pesoPrimos a d = pesoUmbral 2 t d * z^d.primeFactors.card := by
     simp only [a,pesoPrimos,pesoUmbral,prod_mul_distrib,prod_const,←prod_filter,mul_comm]
-  have filter : (Nat.primesLE y).filter (fun p => p≤t)=Nat.primesLE t := by
-    ext p; simp only [mem_filter,Nat.mem_primesLE]; exact ⟨fun h => ⟨h.2,h.1.2⟩,fun h => ⟨⟨h.1.trans ty,h.2⟩,h.1⟩⟩
-  have eq : (∑ p∈Nat.primesLE y, a p/(p:ℝ)) =
-      z*((∑ p∈Nat.primesLE y, (1:ℝ)/p)+∑ p∈Nat.primesLE t,(1:ℝ)/p) := by
+  have filter : (𝒬 y).filter (fun p => p≤t)=𝒬 t := by
+    ext p; simp only [mem_filter,𝒪]; exact ⟨fun h => ⟨h.2,h.1.2⟩,fun h => ⟨⟨h.1.trans ty,h.2⟩,h.1⟩⟩
+  have eq : (∑ p∈𝒬 y, a p/(p:ℝ)) =
+      z*((∑ p∈𝒬 y, (1:ℝ)/p)+∑ p∈𝒬 t,(1:ℝ)/p) := by
     rw [←filter,sum_filter,←sum_add_distrib,mul_sum]
     apply sum_congr rfl; intro p _; by_cases h : p≤t <;> simp [a,h] <;> ring
   calc
     _ = ∑ d∈D,pesoPrimos a d/d := sum_congr rfl (fun d _ => by rw [id d])
     _ ≤ _ := base
-    _ ≤ Real.exp (z*(Real.log (producto y)+Real.log (producto t))) := by
-      rw [eq]; exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (add_le_add (reciprocales y) (reciprocales t)) hz)
-    _ = _ := by rw [Real.rpow_def_of_pos (producto_pos y),Real.rpow_def_of_pos (producto_pos t),←Real.exp_add]; congr 1; ring
+    _ ≤ 𝒞 (z*(𝒜 (producto y)+𝒜 (producto t))) := by
+      rw [eq]; exact 𝒰.mpr (mul_le_mul_of_nonneg_left (add_le_add (reciprocales y) (reciprocales t)) hz)
+    _ = _ := by rw [𝒹 (producto_pos y),𝒹 (producto_pos t),←𝓋]; congr 1; ring
 theorem primos_en_caja (P : Finset ℕ) {V L : ℝ} (vp : 0<V) (lp : 0<L)
-    (banda : ∀ p∈P, p.Prime ∧ (p:ℝ)≤V ∧ V≤2*p ∧ L≤Real.log p) :
-    (∑ p∈P, (1:ℝ)/p) ≤ 2*Real.log 4/L := by
+    (banda : ∀ p∈P, p.Prime ∧ (p:ℝ)≤V ∧ V≤2*p ∧ L≤𝒜 p) :
+    (∑ p∈P, (1:ℝ)/p) ≤ 2*𝒜 4/L := by
   apply (le_div_iff₀ lp).mpr
   rw [sum_mul]
-  have sub : P ⊆ Nat.primesLE ⌊V⌋₊ := by
+  have sub : P ⊆ 𝒬 ⌊V⌋₊ := by
     intro p hp
     obtain ⟨pp,cap,_,_⟩ := banda p hp
-    exact Nat.mem_primesLE.mpr ⟨Nat.le_floor cap,pp⟩
-  have theta : (∑ p∈P,Real.log p) ≤ Real.log 4*V := by
+    exact 𝒪.mpr ⟨𝓑 cap,pp⟩
+  have theta : (∑ p∈P,𝒜 p) ≤ 𝒜 4*V := by
     calc
-      _ ≤ ∑ p∈Nat.primesLE ⌊V⌋₊,Real.log p :=
-        sum_le_sum_of_subset_of_nonneg sub (fun p hp _ => Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_le))
+      _ ≤ ∑ p∈𝒬 ⌊V⌋₊,𝒜 p :=
+        sum_le_sum_of_subset_of_nonneg sub (fun p hp _ => 𝒵 (by exact_mod_cast (𝒪.mp hp).2.one_le))
       _ = _ := (Chebyshev.theta_eq_sum_primesLE_log _).symm
-      _ ≤ Real.log 4*(⌊V⌋₊:ℝ) := Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg _)
-      _ ≤ _ := mul_le_mul_of_nonneg_left (Nat.floor_le vp.le) (Real.log_nonneg (by norm_num))
+      _ ≤ 𝒜 4*(⌊V⌋₊:ℝ) := Chebyshev.theta_le_log4_mul_x (𝒢 _)
+      _ ≤ _ := mul_le_mul_of_nonneg_left (𝒿 vp.le) (𝒵 (by norm_num))
   calc
-    _ ≤ ∑ p∈P, (2/V)*Real.log p := by
+    _ ≤ ∑ p∈P, (2/V)*𝒜 p := by
       apply sum_le_sum; intro p hp
       obtain ⟨pp,_,lower,logp⟩ := banda p hp
       have pr : (0:ℝ)<p := by exact_mod_cast pp.pos
       have reci : (1:ℝ)/p ≤ 2/V := (div_le_div_iff₀ pr vp).mpr (by linarith)
       exact mul_le_mul reci logp lp.le (by positivity)
-    _ = (2/V)*∑ p∈P,Real.log p := (mul_sum ..).symm
-    _ ≤ (2/V)*(Real.log 4*V) := mul_le_mul_of_nonneg_left theta (by positivity)
+    _ = (2/V)*∑ p∈P,𝒜 p := (mul_sum ..).symm
+    _ ≤ (2/V)*(𝒜 4*V) := mul_le_mul_of_nonneg_left theta (by positivity)
     _ = _ := by field_simp
 theorem caja_por_cofactor (D : Finset ℕ) (P : ℕ → Finset ℕ) (b : ℕ → ℝ) (bn : ∀ d∈D,0≤b d)
     (V : ℕ → ℝ) {L : ℝ} (lp : 0<L) (vp : ∀ d∈D, 0<V d)
-    (banda : ∀ d∈D,∀ p∈P d, p.Prime ∧ (p:ℝ)≤V d ∧ V d≤2*p ∧ L≤Real.log p) :
-    (∑ d∈D,∑ p∈P d,b d/((p:ℝ)*d)) ≤ (2*Real.log 4/L)*∑ d∈D,b d/d := by
+    (banda : ∀ d∈D,∀ p∈P d, p.Prime ∧ (p:ℝ)≤V d ∧ V d≤2*p ∧ L≤𝒜 p) :
+    (∑ d∈D,∑ p∈P d,b d/((p:ℝ)*d)) ≤ (2*𝒜 4/L)*∑ d∈D,b d/d := by
   rw [mul_sum]; apply sum_le_sum; intro d hd
   calc
     _ = (∑ p∈P d, (1:ℝ)/p)*(b d/d) := by rw [sum_mul]; apply sum_congr rfl; intro p _; ring
     _ ≤ _ := mul_le_mul_of_nonneg_right (primos_en_caja (P d) (vp d hd) lp (banda d hd))
-      (div_nonneg (bn d hd) (Nat.cast_nonneg d))
+      (div_nonneg (bn d hd) (𝒢 d))
 theorem peso_del_extremo {d p y : ℕ} (dp : 0<d) (pp : p.Prime) (yp : y<p)
-    (suave : d.primeFactors⊆Nat.primesLE y) (z : ℝ) :
+    (suave : d.primeFactors⊆𝒬 y) (z : ℝ) :
     pesoUmbral z y (p*d) = z^d.primeFactors.card := by
   have h : d.primeFactors.filter (fun q => q≤y)=d.primeFactors :=
-    filter_eq_self.mpr (fun q hq => (Nat.mem_primesLE.mp (suave hq)).1)
-  simp [pesoUmbral,Nat.primeFactors_mul pp.ne_zero dp.ne',pp.primeFactors,filter_insert,not_le.mpr yp,h]
+    filter_eq_self.mpr (fun q hq => (𝒪.mp (suave hq)).1)
+  simp [pesoUmbral,𝓠 pp.ne_zero dp.ne',pp.primeFactors,filter_insert,not_le.mpr yp,h]
 structure Caja (S : Finset ℕ) (y : ℕ) (U L : ℝ) where
   primo : ℕ → ℕ
   cofactor : ℕ → ℕ
@@ -3641,25 +3643,25 @@ structure Caja (S : Finset ℕ) (y : ℕ) (U L : ℝ) where
   escalaPos : 0<L
   descomp : ∀ u∈S, primo u * cofactor u = u
   pp : ∀ u∈S, (primo u).Prime
-  grande : ∀ u∈S, y<primo u ∧ L≤Real.log (primo u)
+  grande : ∀ u∈S, y<primo u ∧ L≤𝒜 (primo u)
   libre : ∀ u∈S, Squarefree (cofactor u)
-  suave : ∀ u∈S, (cofactor u).primeFactors ⊆ Nat.primesLE y
+  suave : ∀ u∈S, (cofactor u).primeFactors ⊆ 𝒬 y
   rango : ∀ u∈S, (u:ℝ)≤U ∧ U≤2*u
 theorem extremos_por_cofactor {S : Finset ℕ} {y : ℕ} {U L : ℝ} (c : Caja S y U L)
     (b : ℕ → ℝ) (bn : ∀ d, 0≤b d) :
-    (∑ u∈S,b (c.cofactor u)/u) ≤ (2*Real.log 4/L)*∑ d∈S.image c.cofactor,b d/d := by
+    (∑ u∈S,b (c.cofactor u)/u) ≤ (2*𝒜 4/L)*∑ d∈S.image c.cofactor,b d/d := by
   let D := S.image c.cofactor
   let F := fun d => S.filter (fun u => c.cofactor u=d)
   let P := fun d => (F d).image c.primo
   have dp (d : ℕ) (hd : d∈D) : (0:ℝ)<d := by
     obtain ⟨u,hu,rfl⟩ := mem_image.mp hd
-    exact_mod_cast Nat.pos_of_ne_zero (c.libre u hu).ne_zero
+    exact_mod_cast 𝒯 (c.libre u hu).ne_zero
   have aux (d : ℕ) (hd : d∈D) : (∑ u∈F d,b (c.cofactor u)/(u:ℝ)) =
       ∑ p∈P d,b d/((p:ℝ)*d) := by
     rw [show P d=(F d).image c.primo from rfl,sum_image]
     · apply sum_congr rfl; intro u hu
       obtain ⟨hs,eq⟩ := mem_filter.mp hu
-      rw [←eq,←Nat.cast_mul,c.descomp u hs]
+      rw [←eq,←𝓪,c.descomp u hs]
     · intro u hu v hv eq
       obtain ⟨us,ud⟩ := mem_filter.mp hu
       obtain ⟨vs,vd⟩ := mem_filter.mp hv
@@ -3679,15 +3681,15 @@ theorem extremos_por_cofactor {S : Finset ℕ} {y : ℕ} {U L : ℝ} (c : Caja S
       apply (div_le_iff₀ (dp d hd)).mpr
       rw [mul_assoc,prod]; exact (c.rango u hu).2
 theorem extremos_girados {S : Finset ℕ} {y : ℕ} {U L z l : ℝ} (c : Caja S y U L)
-    (hy : 2≤y) (hz : 0≤z) (hl : 0≤l) (ly : l*Real.log y≤1) :
+    (hy : 2≤y) (hz : 0≤z) (hl : 0≤l) (ly : l*𝒜 y≤1) :
     (∑ u∈S, pesoUmbral z y u*(c.cofactor u:ℝ)^l/u) ≤
-      (2*Real.log 4/L)*((producto y)^z*Real.exp (2*Real.exp 1*z*(l*Real.log y))) := by
+      (2*𝒜 4/L)*((producto y)^z*𝒞 (2*𝒞 1*z*(l*𝒜 y))) := by
   have h := extremos_por_cofactor c (fun d => z^d.primeFactors.card*(d:ℝ)^l)
-    (fun d => mul_nonneg (pow_nonneg hz _) (Real.rpow_nonneg (Nat.cast_nonneg d) _))
+    (fun d => mul_nonneg (pow_nonneg hz _) (𝒱 (𝒢 d) _))
   calc
     _ = ∑ u∈S,z^(c.cofactor u).primeFactors.card*(c.cofactor u:ℝ)^l/u := by
       apply sum_congr rfl; intro u hu
-      have eq := peso_del_extremo (Nat.pos_of_ne_zero (c.libre u hu).ne_zero) (c.pp u hu) (c.grande u hu).1 (c.suave u hu) z
+      have eq := peso_del_extremo (𝒯 (c.libre u hu).ne_zero) (c.pp u hu) (c.grande u hu).1 (c.suave u hu) z
       rw [c.descomp u hu] at eq; rw [eq]
     _ ≤ _ := h
     _ ≤ _ := by
@@ -3697,18 +3699,18 @@ theorem extremos_girados {S : Finset ℕ} {y : ℕ} {U L z l : ℝ} (c : Caja S 
       · exact c.suave u hu
 theorem extremos_mixtos {S : Finset ℕ} {y t : ℕ} {U L z : ℝ} (c : Caja S y U L)
     (ty : t≤y) (hz : 0≤z) :
-    (∑ u∈S,pesoUmbral 2 t u*pesoUmbral z y u/u) ≤ (2*Real.log 4/L)*((producto y)^z*(producto t)^z) := by
+    (∑ u∈S,pesoUmbral 2 t u*pesoUmbral z y u/u) ≤ (2*𝒜 4/L)*((producto y)^z*(producto t)^z) := by
   have h := extremos_por_cofactor c (fun d => pesoUmbral 2 t d*z^d.primeFactors.card)
     (fun d => mul_nonneg (pow_nonneg (by norm_num) _) (pow_nonneg hz _))
   calc
     _ = ∑ u∈S,pesoUmbral 2 t (c.cofactor u)*z^(c.cofactor u).primeFactors.card/u := by
       apply sum_congr rfl; intro u hu
       have pp := c.pp u hu
-      have dp := Nat.pos_of_ne_zero (c.libre u hu).ne_zero
+      have dp := 𝒯 (c.libre u hu).ne_zero
       have eq := peso_del_extremo dp pp (c.grande u hu).1 (c.suave u hu) z
       rw [c.descomp u hu] at eq; rw [eq]
       have e2 : pesoUmbral 2 t (c.primo u*c.cofactor u)=pesoUmbral 2 t (c.cofactor u) := by
-        simp [pesoUmbral,Nat.primeFactors_mul pp.ne_zero dp.ne',pp.primeFactors,filter_insert,
+        simp [pesoUmbral,𝓠 pp.ne_zero dp.ne',pp.primeFactors,filter_insert,
           not_le.mpr (ty.trans_lt (c.grande u hu).1)]
       rw [c.descomp u hu] at e2; rw [e2]
     _ ≤ _ := h
@@ -3724,58 +3726,58 @@ section
 namespace Erdos425.AuditoriaTernas.GiroEuler
 open Finset
 private theorem por_primo {p t l : ℝ} (hp : 1<p) (pt : p≤t) (hl : 0≤l)
-    (l4 : l≤1/4) (lt1 : l*Real.log t≤1) :
-    (p-1)/(p-p^l) ≤ Real.exp ((2*Real.exp 1*l)*(Real.log p/(p-1))) := by
+    (l4 : l≤1/4) (lt1 : l*𝒜 t≤1) :
+    (p-1)/(p-p^l) ≤ 𝒞 ((2*𝒞 1*l)*(𝒜 p/(p-1))) := by
   have ppos : 0<p := by linarith
-  have x := mul_nonneg hl (Real.log_nonneg hp.le)
-  have x1 := (mul_le_mul_of_nonneg_left (Real.log_le_log ppos pt) hl).trans lt1
-  have ep := Real.exp_le_exp.mpr x1
-  have eb := Real.add_one_le_exp (-(l*Real.log p))
-  rw [Real.exp_neg] at eb
-  have epos := Real.exp_pos (l*Real.log p)
+  have x := mul_nonneg hl (𝒵 hp.le)
+  have x1 := (mul_le_mul_of_nonneg_left (𝒲 ppos pt) hl).trans lt1
+  have ep := 𝒰.mpr x1
+  have eb := 𝓀 (-(l*𝒜 p))
+  rw [𝔅] at eb
+  have epos := 𝒩 (l*𝒜 p)
   have step := mul_le_mul_of_nonneg_right eb epos.le
   rw [inv_mul_cancel₀ epos.ne'] at step
-  have growth : p^l-1 ≤ Real.exp 1*(l*Real.log p) := by
-    rw [Real.rpow_def_of_pos ppos,mul_comm (Real.log p)]
+  have growth : p^l-1 ≤ 𝒞 1*(l*𝒜 p) := by
+    rw [𝒹 ppos,mul_comm (𝒜 p)]
     nlinarith only [step,mul_le_mul_of_nonneg_right ep x]
-  have small : p^l ≤ Real.sqrt p := by
-    rw [Real.sqrt_eq_rpow]
-    exact Real.rpow_le_rpow_of_exponent_le hp.le (by linarith)
+  have small : p^l ≤ 𝒥 p := by
+    rw [𝓘]
+    exact 𝒾 hp.le (by linarith)
   have cap : 2*p^l ≤ p+1 := by
-    nlinarith only [small,Real.sq_sqrt ppos.le,sq_nonneg (Real.sqrt p-1)]
+    nlinarith only [small,𝓈 ppos.le,sq_nonneg (𝒥 p-1)]
   have den : 0<p-p^l := by linarith
   have den2 : 0<p-1 := by linarith
-  have raw : (p^l-1)/(p-p^l) ≤ 2*(Real.exp 1*(l*Real.log p))/(p-1) := by
+  have raw : (p^l-1)/(p-p^l) ≤ 2*(𝒞 1*(l*𝒜 p))/(p-1) := by
     apply (div_le_div_iff₀ den den2).mpr
-    have posG := mul_nonneg (Real.exp_pos 1).le x
+    have posG := mul_nonneg (𝒩 1).le x
     nlinarith only [mul_le_mul_of_nonneg_right growth den2.le,
       mul_nonneg posG (by linarith : 0≤2*(p-p^l)-(p-1))]
   calc
     _ = (p^l-1)/(p-p^l)+1 := by field_simp; ring
-    _ ≤ (2*Real.exp 1*l)*(Real.log p/(p-1))+1 := by
+    _ ≤ (2*𝒞 1*l)*(𝒜 p/(p-1))+1 := by
       convert add_le_add_left raw 1 using 1
       ring
-    _ ≤ _ := Real.add_one_le_exp _
+    _ ≤ _ := 𝓀 _
 theorem multiplicador (t : ℕ) (ht : 2≤t) {l : ℝ} (hl : 0≤l) (l4 : l≤1/4)
-    (lt1 : l*Real.log t≤1) :
-    ∏ p∈Nat.primesLE t, (((p:ℝ)-1)/(p-(p:ℝ)^l)) ≤ Real.exp (4*Real.exp 1) := by
+    (lt1 : l*𝒜 t≤1) :
+    ∏ p∈𝒬 t, (((p:ℝ)-1)/(p-(p:ℝ)^l)) ≤ 𝒞 (4*𝒞 1) := by
   calc
-    _ ≤ ∏ p∈Nat.primesLE t, Real.exp ((2*Real.exp 1*l)*(Real.log p/((p:ℝ)-1))) := by
+    _ ≤ ∏ p∈𝒬 t, 𝒞 ((2*𝒞 1*l)*(𝒜 p/((p:ℝ)-1))) := by
       apply prod_le_prod
       · intro p hp
-        have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
-        have small := Real.rpow_le_rpow_of_exponent_le pr.le (by linarith : l≤1)
-        rw [Real.rpow_one] at small
+        have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
+        have small := 𝒾 pr.le (by linarith : l≤1)
+        rw [𝔔] at small
         exact div_nonneg (sub_nonneg.mpr pr.le) (sub_nonneg.mpr small)
       · intro p hp
-        obtain ⟨pt,pp⟩ := Nat.mem_primesLE.mp hp
+        obtain ⟨pt,pp⟩ := 𝒪.mp hp
         exact por_primo (by exact_mod_cast pp.one_lt) (by exact_mod_cast pt) hl l4 lt1
-    _ = Real.exp ((2*Real.exp 1*l)*(∑ p∈Nat.primesLE t, Real.log p/((p:ℝ)-1))) := by
-      rw [mul_sum,Real.exp_sum]
+    _ = 𝒞 ((2*𝒞 1*l)*(∑ p∈𝒬 t, 𝒜 p/((p:ℝ)-1))) := by
+      rw [mul_sum,𝔱]
     _ ≤ _ := by
-      apply Real.exp_le_exp.mpr
+      apply 𝒰.mpr
       nlinarith only [mul_le_mul_of_nonneg_left (FactorialEuler.momento_primos t ht)
-        (by positivity : 0≤2*Real.exp 1*l), mul_le_mul_of_nonneg_left lt1 (by positivity : 0≤4*Real.exp 1)]
+        (by positivity : 0≤2*𝒞 1*l), mul_le_mul_of_nonneg_left lt1 (by positivity : 0≤4*𝒞 1)]
 end Erdos425.AuditoriaTernas.GiroEuler
 end
 section
@@ -3792,17 +3794,17 @@ private theorem un_primo (U p : ℕ) (hp : p.Prime) (b : ℕ → ℝ)
   let d := fun n : ℕ => b n * (r^(n.factorization p)-1) / n
   let D := ∑ n ∈ Icc 1 U, d n
   have dn (n : ℕ) : 0 ≤ d n := by
-    exact div_nonneg (mul_nonneg (bn n) (sub_nonneg.mpr (one_le_pow₀ hr))) (Nat.cast_nonneg n)
+    exact div_nonneg (mul_nonneg (bn n) (sub_nonneg.mpr (one_le_pow₀ hr))) (𝒢 n)
   have pr : (0:ℝ)<p := by exact_mod_cast hp.pos
   have local_bound (k : ℕ) (hk : 0<k) :
       (p:ℝ)*d (p*k) ≤ r*d k + (r-1)*(b k/k) := by
     have fac : (p*k).factorization p = k.factorization p + 1 := by
-      simp [Nat.factorization_mul hp.ne_zero hk.ne', hp.factorization, add_comm]
+      simp [𝓅 hp.ne_zero hk.ne', hp.factorization, add_comm]
     have kt : (0:ℝ)<k := by exact_mod_cast hk
     have step := mul_le_mul_of_nonneg_right (bm k hk)
       (sub_nonneg.mpr (one_le_pow₀ hr) : 0≤r^(k.factorization p+1)-1)
     dsimp [d]
-    rw [fac,Nat.cast_mul]
+    rw [fac,𝓪]
     field_simp [pr.ne',kt.ne']
     rw [pow_succ] at step ⊢
     nlinarith only [step]
@@ -3822,73 +3824,72 @@ private theorem un_primo (U p : ℕ) (hp : p.Prime) (b : ℕ → ℝ)
         apply sum_le_sum
         intro n hn
         obtain ⟨hn',hdiv⟩ := mem_filter.mp hn
-        have eq := Nat.mul_div_cancel' hdiv
-        have kp := Nat.div_pos (Nat.le_of_dvd (mem_Icc.mp hn').1 hdiv) hp.pos
+        have eq := 𝒸 hdiv
+        have kp := 𝔦 (𝓁 (mem_Icc.mp hn').1 hdiv) hp.pos
         simpa only [eq] using local_bound (n/p) kp
       _ = ∑ k ∈ S.image (fun n => n/p), (r*d k+(r-1)*(b k/k)) := by
         symm; apply sum_image
         intro a ha c hc eq
-        simpa only [Nat.mul_div_cancel' (mem_filter.mp ha).2,Nat.mul_div_cancel' (mem_filter.mp hc).2]
+        simpa only [𝒸 (mem_filter.mp ha).2,𝒸 (mem_filter.mp hc).2]
           using congrArg (p * ·) eq
       _ ≤ ∑ k ∈ Icc 1 U, (r*d k+(r-1)*(b k/k)) := by
         apply sum_le_sum_of_subset_of_nonneg
         · intro k hk
           obtain ⟨n,hn,rfl⟩ := mem_image.mp hk
           obtain ⟨hi,hdiv⟩ := mem_filter.mp hn
-          exact mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd (mem_Icc.mp hi).1 hdiv) hp.pos,
-            (Nat.div_le_self n p).trans (mem_Icc.mp hi).2⟩
+          exact mem_Icc.mpr ⟨𝔦 (𝓁 (mem_Icc.mp hi).1 hdiv) hp.pos,
+            (𝓷 n p).trans (mem_Icc.mp hi).2⟩
         · intro k _ _
           exact add_nonneg (mul_nonneg (by linarith) (dn k))
-            (mul_nonneg (by linarith) (div_nonneg (bn k) (Nat.cast_nonneg _)))
+            (mul_nonneg (by linarith) (div_nonneg (bn k) (𝒢 _)))
       _ = _ := by rw [sum_add_distrib,←mul_sum,←mul_sum]
   have split : (∑ n ∈ Icc 1 U, b n*r^(n.factorization p)/n) = H+D := by
     dsimp [H,D,d]; rw [←sum_add_distrib]; apply sum_congr rfl; intro n _; ring
   rw [split,div_mul_eq_mul_div,le_div_iff₀ (sub_pos.mpr rp)]
   linarith only [recu]
 private theorem giro_nn (s : Finset ℕ) (l : ℝ) (n : ℕ) : 0 ≤ giro s l n :=
-  prod_nonneg (fun p _ => pow_nonneg (Real.rpow_nonneg (Nat.cast_nonneg p) _) _)
+  prod_nonneg (fun p _ => pow_nonneg (𝒱 (𝒢 p) _) _)
 private theorem primo_ajeno {s : Finset ℕ} {p k : ℕ} (hp : p.Prime) (ps : p∉s)
     (hk : 0<k) (l : ℝ) : giro s l (p*k) = giro s l k := by
   apply prod_congr rfl
   intro q hq
   have neq : p ≠ q := by intro he; exact ps (he ▸ hq)
-  simp [Nat.factorization_mul hp.ne_zero hk.ne',hp.factorization,neq]
+  simp [𝓅 hp.ne_zero hk.ne',hp.factorization,neq]
 private theorem producto_parcial (s : Finset ℕ) (U : ℕ) (l : ℝ) (hl : 0≤l) (l1 : l<1)
-    (hs : ∀ p∈s, Nat.Prime p) (F : ℕ → ℝ) (fn : ∀ n, 0≤F n)
+    (hs : ∀ p∈s, 𝕥 p) (F : ℕ → ℝ) (fn : ∀ n, 0≤F n)
     (fm : ∀ p k : ℕ, p.Prime → 0<k → F (p*k) ≤ F k) :
     (∑ n ∈ Icc 1 U, F n*giro s l n/n) ≤
       (∏ p ∈ s, (((p:ℝ)-1)/(p-(p:ℝ)^l))) * ∑ n ∈ Icc 1 U, F n/n := by
-  induction s using Finset.induction_on with
+  induction s using 𝔏 with
   | empty => simp [giro]
   | @insert p s ps ih =>
     have pp := hs p (mem_insert_self p s)
     have pr : (1:ℝ)<p := by exact_mod_cast pp.one_lt
     have rp : (p:ℝ)^l<p := by
-      simpa using Real.rpow_lt_rpow_of_exponent_lt pr l1
+      simpa using 𝕹 pr l1
     have recu := ih (fun q hq => hs q (mem_insert_of_mem hq))
     have step := un_primo U p pp (fun n => F n*giro s l n)
       (fun k => mul_nonneg (fn k) (giro_nn s l k)) (fun k hk => by
         rw [primo_ajeno pp ps hk]
         exact mul_le_mul_of_nonneg_right (fm p k pp hk) (giro_nn s l k))
-      ((p:ℝ)^l) (Real.one_le_rpow pr.le hl) rp
+      ((p:ℝ)^l) (𝓢 pr.le hl) rp
     rw [prod_insert ps,mul_assoc]
     apply le_trans _ (mul_le_mul_of_nonneg_left recu (div_nonneg (by linarith) (by linarith)))
     simpa only [giro,prod_insert ps,mul_assoc,mul_left_comm,mul_comm] using step
 theorem armonica_relativa (U t : ℕ) (ht : 2≤t) (l : ℝ) (hl : 0≤l)
-    (l4 : l≤1/4) (lt1 : l*Real.log t≤1) (F : ℕ → ℝ) (fn : ∀ n, 0≤F n)
+    (l4 : l≤1/4) (lt1 : l*𝒜 t≤1) (F : ℕ → ℝ) (fn : ∀ n, 0≤F n)
     (fm : ∀ p k : ℕ, p.Prime → 0<k → F (p*k)≤F k) :
-    (∑ n ∈ Icc 1 U, F n * giro (Nat.primesLE t) l n / n) ≤
-      Real.exp (4*Real.exp 1) * ∑ n ∈ Icc 1 U, F n/n := by
-  apply (producto_parcial _ U l hl (by linarith) (fun p hp => (Nat.mem_primesLE.mp hp).2) F fn fm).trans
+    (∑ n ∈ Icc 1 U, F n * giro (𝒬 t) l n / n) ≤ 𝒞 (4*𝒞 1) * ∑ n ∈ Icc 1 U, F n/n := by
+  apply (producto_parcial _ U l hl (by linarith) (fun p hp => (𝒪.mp hp).2) F fn fm).trans
   exact mul_le_mul_of_nonneg_right (GiroEuler.multiplicador t ht hl l4 lt1)
-    (sum_nonneg (fun k _ => div_nonneg (fn k) (Nat.cast_nonneg k)))
+    (sum_nonneg (fun k _ => div_nonneg (fn k) (𝒢 k)))
 private theorem peso_monotono (y : ℕ) {z : ℝ} (hz : 0≤z) (hz1 : z≤1)
     (p k : ℕ) (hp : p.Prime) (hk : 0<k) : pesoUmbral z y (p*k) ≤ pesoUmbral z y k := by
   apply pow_le_pow_of_le_one hz hz1
   apply card_le_card
-  exact filter_subset_filter _ (Nat.primeFactors_mono (dvd_mul_left k p) (Nat.mul_pos hp.pos hk).ne')
+  exact filter_subset_filter _ (𝓲 (dvd_mul_left k p) (𝕂 hp.pos hk).ne')
 private theorem giro_primaria (t p j : ℕ) (hp : p.Prime) (l : ℝ) :
-    giro (Nat.primesLE t) l (p^j) = if p≤t then ((p:ℝ)^l)^j else 1 := by
+    giro (𝒬 t) l (p^j) = if p≤t then ((p:ℝ)^l)^j else 1 := by
   classical
   simp only [giro,Nat.factorization_pow,hp.factorization,Finsupp.smul_single,nsmul_eq_mul,mul_one]
   by_cases pt : p≤t
@@ -3896,11 +3897,11 @@ private theorem giro_primaria (t p j : ℕ) (hp : p.Prime) (l : ℝ) :
     rw [prod_eq_single p]
     · simp
     · intro q _ hq; simp [ Ne.symm hq]
-    · exact fun h => False.elim (h (Nat.mem_primesLE.mpr ⟨pt,hp⟩))
+    · exact fun h => False.elim (h (𝒪.mpr ⟨pt,hp⟩))
   · rw [if_neg pt]
     apply prod_eq_one
     intro q hq
-    have ne : p≠q := by rintro rfl; exact pt (Nat.mem_primesLE.mp hq).1
+    have ne : p≠q := by rintro rfl; exact pt (𝒪.mp hq).1
     simp [ne]
 private theorem giro_mul {a b : ℕ} (hc : a.Coprime b) (s : Finset ℕ) (l : ℝ) :
     giro s l (a*b) = giro s l a * giro s l b := by
@@ -3908,15 +3909,14 @@ private theorem giro_mul {a b : ℕ} (hc : a.Coprime b) (s : Finset ℕ) (l : �
   · subst a; simp_all [giro]
   by_cases hb : b=0
   · subst b; simp_all [giro]
-  simp [giro,Nat.factorization_mul ha hb,pow_add,prod_mul_distrib]
+  simp [giro,𝓅 ha hb,pow_add,prod_mul_distrib]
 theorem media (U y t : ℕ) (hu : 2≤U) (hy : 2≤y) (ht : 2≤t)
     {z l : ℝ} (hz : 0≤z) (hz1 : z≤1) (hl : 0≤l)
-    (l4 : l≤1/4) (lt1 : l*Real.log t≤1) :
-    (∑ n ∈ Icc 1 U, pesoUmbral z y n*giro (Nat.primesLE t) l n) ≤
-      Real.exp (4*Real.exp 1) * ((Real.exp 1)^2*(2+1/Real.log 2)*
-        (Real.exp 1*Real.log 4+9/Real.exp 1)) * U *
-        (Real.log ((min U y:ℕ)+1:ℝ))^(z-1) := by
-  let F := fun n => pesoUmbral z y n * giro (Nat.primesLE t) l n
+    (l4 : l≤1/4) (lt1 : l*𝒜 t≤1) :
+    (∑ n ∈ Icc 1 U, pesoUmbral z y n*giro (𝒬 t) l n) ≤ 𝒞 (4*𝒞 1) * ((𝒞 1)^2*(2+1/𝒜 2)*
+        (𝒞 1*𝒜 4+9/𝒞 1)) * U *
+        (𝒜 ((min U y:ℕ)+1:ℝ))^(z-1) := by
+  let F := fun n => pesoUmbral z y n * giro (𝒬 t) l n
   have fn (n : ℕ) : 0≤F n := mul_nonneg (pow_nonneg hz _) (giro_nn _ _ _)
   have fm (a b : ℕ) (hc : a.Coprime b) : F (a*b)=F a*F b := by
     dsimp [F]
@@ -3924,67 +3924,66 @@ theorem media (U y t : ℕ) (hu : 2≤U) (hy : 2≤y) (ht : 2≤t)
     simp only [pesoUmbral,hc.primeFactors_mul,filter_union,card_union_of_disjoint
       (hc.disjoint_primeFactors.mono (filter_subset _ _) (filter_subset _ _)),pow_add]
     ring
-  have f_le (n : ℕ) : F n ≤ giro (Nat.primesLE t) l n :=
+  have f_le (n : ℕ) : F n ≤ giro (𝒬 t) l n :=
     mul_le_of_le_one_left (giro_nn _ _ _) (pow_le_one₀ hz hz1)
-  have fp (p : ℕ) (hp : p.Prime) : F p ≤ Real.exp 1 := by
+  have fp (p : ℕ) (hp : p.Prime) : F p ≤ 𝒞 1 := by
     apply (f_le p).trans
     rw [←pow_one p,giro_primaria t p 1 hp l]
     split_ifs with pt
-    · rw [pow_one,Real.rpow_def_of_pos (by exact_mod_cast hp.pos)]
-      apply Real.exp_le_exp.mpr
+    · rw [pow_one,𝒹 (by exact_mod_cast hp.pos)]
+      apply 𝒰.mpr
       rw [mul_comm]
-      exact (mul_le_mul_of_nonneg_left (Real.log_le_log (by exact_mod_cast hp.pos)
+      exact (mul_le_mul_of_nonneg_left (𝒲 (by exact_mod_cast hp.pos)
         (by exact_mod_cast pt)) hl).trans lt1
-    · exact Real.one_le_exp (by norm_num)
+    · exact 𝓍 (by norm_num)
   have fj (p j : ℕ) (hp : p.Prime) (_ : 2≤j) : F (p^j) ≤ ((p^j:ℕ):ℝ)^(1/4:ℝ) := by
     apply (f_le _).trans
-    rw [giro_primaria t p j hp l,Nat.cast_pow,←Real.rpow_natCast_mul (Nat.cast_nonneg p)]
+    rw [giro_primaria t p j hp l,𝔉,←𝓓 (𝒢 p)]
     split_ifs
-    · rw [←Real.rpow_mul_natCast (Nat.cast_nonneg p),mul_comm l]
-      apply Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hp.one_le)
-      exact mul_le_mul_of_nonneg_left l4 (Nat.cast_nonneg j)
-    · exact Real.one_le_rpow (by exact_mod_cast hp.one_le) (by positivity)
+    · rw [←𝒶 (𝒢 p),mul_comm l]
+      apply 𝒾 (by exact_mod_cast hp.one_le)
+      exact mul_le_mul_of_nonneg_left l4 (𝒢 j)
+    · exact 𝓢 (by exact_mod_cast hp.one_le) (by positivity)
   have harm := (armonica_relativa U t ht l hl l4 lt1 _ (fun n => pow_nonneg hz _)
     (peso_monotono y hz hz1)).trans (mul_le_mul_of_nonneg_left
-      (ArmonicaUmbral.armonica U y hu hy hz hz1) (Real.exp_pos _).le)
+      (ArmonicaUmbral.armonica U y hu hy hz hz1) (𝒩 _).le)
   have med := media_con_primarias U hu F fn fm fp fj
-  have l2 : 0<Real.log 2 := Real.log_pos (by norm_num)
-  have lu := Real.log_le_log (by norm_num : (0:ℝ)<2) (by exact_mod_cast hu : (2:ℝ)≤U)
-  have C : 0≤Real.exp 1*Real.log 4+9/Real.exp 1 := by positivity
-  have w : 0≤(Real.log ((min U y:ℕ)+1:ℝ))^(z-1) :=
-    Real.rpow_nonneg (Real.log_nonneg (by linarith [Nat.cast_nonneg (α:=ℝ) (min U y)])) _
-  apply (med.trans (mul_le_mul_of_nonneg_left harm (div_nonneg (mul_nonneg C (Nat.cast_nonneg U))
+  have l2 : 0<𝒜 2 := 𝓊 (by norm_num)
+  have lu := 𝒲 (by norm_num : (0:ℝ)<2) (by exact_mod_cast hu : (2:ℝ)≤U)
+  have C : 0≤𝒞 1*𝒜 4+9/𝒞 1 := by positivity
+  have w : 0≤(𝒜 ((min U y:ℕ)+1:ℝ))^(z-1) := 𝒱 (𝒵 (by linarith [𝒢 (α:=ℝ) (min U y)])) _
+  apply (med.trans (mul_le_mul_of_nonneg_left harm (div_nonneg (mul_nonneg C (𝒢 U))
     (l2.trans_le lu).le))).trans
-  let K := Real.exp (4*Real.exp 1) * (Real.exp 1)^2*(Real.exp 1*Real.log 4+9/Real.exp 1) *
-    U * (Real.log ((min U y:ℕ)+1:ℝ))^(z-1)
+  let K := 𝒞 (4*𝒞 1) * (𝒞 1)^2*(𝒞 1*𝒜 4+9/𝒞 1) *
+    U * (𝒜 ((min U y:ℕ)+1:ℝ))^(z-1)
   calc
-    _ = (2+1/Real.log U)*K := by dsimp [K]; field_simp [(l2.trans_le lu).ne']; ring
-    _ ≤ (2+1/Real.log 2)*K := by
+    _ = (2+1/𝒜 U)*K := by dsimp [K]; field_simp [(l2.trans_le lu).ne']; ring
+    _ ≤ (2+1/𝒜 2)*K := by
       apply mul_le_mul_of_nonneg_right (add_le_add_right (one_div_le_one_div_of_le l2 lu) _)
       dsimp [K]; positivity
     _ = _ := by dsimp [K]; ring
-def parte (t n : ℕ) : ℕ := ∏ p ∈ Nat.primesLE t, p^(n.factorization p)
-theorem giro_eq_parte (t n : ℕ) (l : ℝ) : giro (Nat.primesLE t) l n = (parte t n : ℝ)^l := by
-  simp only [parte,Nat.cast_prod,Nat.cast_pow,giro]
-  rw [←Real.finsetProd_rpow _ _ (fun p _ => pow_nonneg (Nat.cast_nonneg p) _) l]
+def parte (t n : ℕ) : ℕ := ∏ p ∈ 𝒬 t, p^(n.factorization p)
+theorem giro_eq_parte (t n : ℕ) (l : ℝ) : giro (𝒬 t) l n = (parte t n : ℝ)^l := by
+  simp only [parte,𝔙,𝔉,giro]
+  rw [←𝔾 _ _ (fun p _ => pow_nonneg (𝒢 p) _) l]
   apply prod_congr rfl; intro p _
-  rw [←Real.rpow_mul_natCast (Nat.cast_nonneg p),←Real.rpow_natCast_mul (Nat.cast_nonneg p),mul_comm]
+  rw [←𝒶 (𝒢 p),←𝓓 (𝒢 p),mul_comm]
 theorem cola (U y t : ℕ) (hu : 2≤U) (hy : 2≤y) (ht : 2≤t)
     {z l R : ℝ} (hz : 0≤z) (hz1 : z≤1) (hl : 0≤l)
-    (l4 : l≤1/4) (lt1 : l*Real.log t≤1) (hR : 0<R) :
+    (l4 : l≤1/4) (lt1 : l*𝒜 t≤1) (hR : 0<R) :
     (∑ n ∈ (Icc 1 U).filter (fun n => R≤(parte t n : ℝ)), pesoUmbral z y n) ≤
-      (Real.exp (4*Real.exp 1) * ((Real.exp 1)^2*(2+1/Real.log 2)*
-        (Real.exp 1*Real.log 4+9/Real.exp 1)) * U *
-        (Real.log ((min U y:ℕ)+1:ℝ))^(z-1)) / R^l := by
-  apply (le_div_iff₀ (Real.rpow_pos_of_pos hR _)).mpr
+      (𝒞 (4*𝒞 1) * ((𝒞 1)^2*(2+1/𝒜 2)*
+        (𝒞 1*𝒜 4+9/𝒞 1)) * U *
+        (𝒜 ((min U y:ℕ)+1:ℝ))^(z-1)) / R^l := by
+  apply (le_div_iff₀ (𝓆 hR _)).mpr
   rw [sum_mul]
   apply le_trans _ (media U y t hu hy ht hz hz1 hl l4 lt1)
-  apply le_trans (sum_le_sum (g:=fun n => pesoUmbral z y n*giro (Nat.primesLE t) l n) _)
+  apply le_trans (sum_le_sum (g:=fun n => pesoUmbral z y n*giro (𝒬 t) l n) _)
   · apply sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
     intro k _ _; exact mul_nonneg (pow_nonneg hz _) (giro_nn _ _ _)
   · intro k hk
     rw [giro_eq_parte]
-    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hR.le (mem_filter.mp hk).2 hl)
+    exact mul_le_mul_of_nonneg_left (𝒷 hR.le (mem_filter.mp hk).2 hl)
       (pow_nonneg hz _)
 end Erdos425.AuditoriaTernas.MediaGirada
 end
@@ -4005,7 +4004,7 @@ private theorem masa_primo (U p : ℕ) (hp : p.Prime) (z : ℝ) (hz : 0≤z)
       (p:ℝ)*d (p*k) ≤ d k + z*(b k/k) := by
     have kt : (0:ℝ)<k := by exact_mod_cast hk
     have base := bm k hk
-    simp only [d,dvd_mul_right,if_true,Nat.cast_mul]
+    simp only [d,dvd_mul_right,if_true,𝓪]
     rw [show (p:ℝ)*(b (p*k) / (p*k))=b (p*k)/k by field_simp]
     by_cases pk : p∣k
     · simp only [pk,if_true] at base ⊢
@@ -4029,24 +4028,24 @@ private theorem masa_primo (U p : ℕ) (hp : p.Prime) (z : ℝ) (hz : 0≤z)
         apply sum_le_sum
         intro n hn
         obtain ⟨hn',hdiv⟩ := mem_filter.mp hn
-        have eq := Nat.mul_div_cancel' hdiv
-        have kp := Nat.div_pos (Nat.le_of_dvd (mem_Icc.mp hn').1 hdiv) hp.pos
+        have eq := 𝒸 hdiv
+        have kp := 𝔦 (𝓁 (mem_Icc.mp hn').1 hdiv) hp.pos
         simpa only [eq] using local_bound (n/p) kp
       _ = ∑ k ∈ S.image (fun n => n/p), (d k+z*(b k/k)) := by
         symm; apply sum_image
         intro a ha c hc eq
-        simpa only [Nat.mul_div_cancel' (mem_filter.mp ha).2,Nat.mul_div_cancel' (mem_filter.mp hc).2]
+        simpa only [𝒸 (mem_filter.mp ha).2,𝒸 (mem_filter.mp hc).2]
           using congrArg (p * ·) eq
       _ ≤ ∑ k ∈ Icc 1 U, (d k+z*(b k/k)) := by
         apply sum_le_sum_of_subset_of_nonneg
         · intro k hk
           obtain ⟨n,hn,rfl⟩ := mem_image.mp hk
           obtain ⟨hi,hdiv⟩ := mem_filter.mp hn
-          exact mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd (mem_Icc.mp hi).1 hdiv) hp.pos,
-            (Nat.div_le_self n p).trans (mem_Icc.mp hi).2⟩
+          exact mem_Icc.mpr ⟨𝔦 (𝓁 (mem_Icc.mp hi).1 hdiv) hp.pos,
+            (𝓷 n p).trans (mem_Icc.mp hi).2⟩
         · intro k _ _
           exact add_nonneg (dn k)
-            (mul_nonneg (by linarith) (div_nonneg (bn k) (Nat.cast_nonneg _)))
+            (mul_nonneg (by linarith) (div_nonneg (bn k) (𝒢 _)))
       _ = _ := by rw [sum_add_distrib,←mul_sum]
   have split : (∑ n ∈ Icc 1 U, (if p∣n then 2 else 1 : ℝ)*b n/n) = H+D := by
     dsimp [H,D,d]; rw [←sum_add_distrib]; apply sum_congr rfl; intro n _
@@ -4060,33 +4059,32 @@ noncomputable def prima (s : Finset ℕ) (n : ℕ) : ℝ :=
   ∏ p ∈ s, (if p∣n then 2 else 1)
 private theorem prima_nn (s : Finset ℕ) (n : ℕ) : 0≤prima s n := by
   apply prod_nonneg; intro p _; split_ifs <;> norm_num
-private theorem prima_ajena (s : Finset ℕ) (hs : ∀ q∈s, Nat.Prime q) (p : ℕ)
+private theorem prima_ajena (s : Finset ℕ) (hs : ∀ q∈s, 𝕥 q) (p : ℕ)
     (hp : p.Prime) (ps : p∉s) (k : ℕ) : prima s (p*k)=prima s k := by
   apply prod_congr rfl; intro q hq
   have ne : q≠p := by rintro rfl; exact ps hq
-  simp [(hs q hq).dvd_mul, (Nat.prime_dvd_prime_iff_eq (hs q hq) hp).not.mpr ne]
+  simp [(hs q hq).dvd_mul, (𝓽 (hs q hq) hp).not.mpr ne]
 private theorem peso_pk (y p k : ℕ) (hp : p.Prime) (py : p≤y) (hk : 0<k) (z : ℝ) :
     pesoUmbral z y (p*k) = if p∣k then pesoUmbral z y k else z*pesoUmbral z y k := by
-  have iff : p ∈ k.primeFactors ↔ p∣k := by simp [Nat.mem_primeFactors,hp,hk.ne']
-  simp only [pesoUmbral,Nat.primeFactors_mul hp.ne_zero hk.ne',hp.primeFactors,singleton_union,
-    Finset.filter_insert,py,if_true]
+  have iff : p ∈ k.primeFactors ↔ p∣k := by simp [𝒦,hp,hk.ne']
+  simp only [pesoUmbral,𝓠 hp.ne_zero hk.ne',hp.primeFactors,singleton_union, 𝕰,py,if_true]
   by_cases pk : p∣k
   · have mem : p∈k.primeFactors.filter (fun a => a≤y) := mem_filter.mpr ⟨iff.mpr pk,py⟩
     simp [pk,insert_eq_of_mem mem]
   · simp [pk,iff,py,pow_succ,mul_comm]
-private theorem parcial (U y : ℕ) (s : Finset ℕ) (hs : s⊆Nat.primesLE y)
+private theorem parcial (U y : ℕ) (s : Finset ℕ) (hs : s⊆𝒬 y)
     {z : ℝ} (hz : 0≤z) :
     (∑ n ∈ Icc 1 U, prima s n*pesoUmbral z y n/n) ≤
       (∏ p ∈ s, (1+z/((p:ℝ)-1))) * ∑ n ∈ Icc 1 U, pesoUmbral z y n/n := by
-  induction s using Finset.induction_on with
+  induction s using 𝔏 with
   | empty => simp [prima]
   | @insert p s ps ih =>
-    have sp : s⊆Nat.primesLE y := (subset_insert _ _).trans hs
-    obtain ⟨py,pp⟩ := Nat.mem_primesLE.mp (hs (mem_insert_self p s))
+    have sp : s⊆𝒬 y := (subset_insert _ _).trans hs
+    obtain ⟨py,pp⟩ := 𝒪.mp (hs (mem_insert_self p s))
     have recu := ih sp
     have step := masa_primo U p pp z hz (fun n => prima s n*pesoUmbral z y n)
       (fun k => mul_nonneg (prima_nn s k) (pow_nonneg hz _)) (fun k hk => by
-        rw [prima_ajena s (fun q hq => (Nat.mem_primesLE.mp (sp hq)).2) p pp ps,
+        rw [prima_ajena s (fun q hq => (𝒪.mp (sp hq)).2) p pp ps,
           peso_pk y p k pp py hk]
         split_ifs <;> apply le_of_eq <;> ring)
     have pr : (1:ℝ)<p := by exact_mod_cast pp.one_lt
@@ -4094,67 +4092,65 @@ private theorem parcial (U y : ℕ) (s : Finset ℕ) (hs : s⊆Nat.primesLE y)
     apply le_trans _ (mul_le_mul_of_nonneg_left recu (by positivity))
     simpa only [prima,prod_insert ps,mul_assoc] using step
 private theorem inversos (m : ℕ) :
-    (∑ p∈Nat.primesLE m, (1:ℝ)/((p:ℝ)*(p-1:ℝ))) ≤ 1 := by
-  have sub : Nat.primesLE m ⊆ Ico 2 (m+2) := fun p hp =>
-    mem_Ico.mpr ⟨(Nat.mem_primesLE.mp hp).2.two_le, by have := (Nat.mem_primesLE.mp hp).1; omega⟩
+    (∑ p∈𝒬 m, (1:ℝ)/((p:ℝ)*(p-1:ℝ))) ≤ 1 := by
+  have sub : 𝒬 m ⊆ Ico 2 (m+2) := fun p hp =>
+    mem_Ico.mpr ⟨(𝒪.mp hp).2.two_le, by have := (𝒪.mp hp).1; omega⟩
   calc
     _ ≤ ∑ p∈Ico 2 (m+2), (1:ℝ)/((p:ℝ)*(p-1:ℝ)) := by
       apply sum_le_sum_of_subset_of_nonneg sub
       intro p hp _
       have hp' : (2:ℝ)≤p := by exact_mod_cast (mem_Ico.mp hp).1
-      exact div_nonneg (by norm_num) (mul_nonneg (Nat.cast_nonneg _) (by linarith))
+      exact div_nonneg (by norm_num) (mul_nonneg (𝒢 _) (by linarith))
     _ = 1-1/((m:ℝ)+1) := by
       rw [sum_Ico_eq_sum_range, ←AtenuacionEuler.telescopio]
-      simp only [Nat.add_sub_cancel]
+      simp only [𝕎]
       apply sum_congr rfl
       intro i _
       push_cast
       ring
     _ ≤ 1 := sub_le_self _ (by positivity)
 private theorem producto_prima (t : ℕ) {z : ℝ} (hz : 0≤z) (hz1 : z≤1) :
-    (∏ p ∈ Nat.primesLE t, (1+z/((p:ℝ)-1))) ≤ Real.exp 1 * (producto t)^z := by
-  let S := Nat.primesLE t
-  have pp (p : ℕ) (hp : p∈S) : (2:ℝ)≤p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.two_le
+    (∏ p ∈ 𝒬 t, (1+z/((p:ℝ)-1))) ≤ 𝒞 1 * (producto t)^z := by
+  let S := 𝒬 t
+  have pp (p : ℕ) (hp : p∈S) : (2:ℝ)≤p := by exact_mod_cast (𝒪.mp hp).2.two_le
   have pos (p : ℕ) (hp : p∈S) : 0<1+z/((p:ℝ)-1) := by
     have := pp p hp; linarith [div_nonneg hz (by linarith : 0≤(p:ℝ)-1)]
   have den (p : ℕ) (hp : p∈S) : 0<1-1/(p:ℝ) := by
     have := pp p hp; exact sub_pos.mpr ((div_lt_one (by linarith)).mpr (by linarith))
   have est (p : ℕ) (hp : p∈S) :
-      Real.log (1+z/((p:ℝ)-1))-z*Real.log ((1-1/(p:ℝ))⁻¹) ≤ 1/((p:ℝ)*(p-1:ℝ)) := by
+      𝒜 (1+z/((p:ℝ)-1))-z*𝒜 ((1-1/(p:ℝ))⁻¹) ≤ 1/((p:ℝ)*(p-1:ℝ)) := by
     have pr := pp p hp
     have h := AtenuacionEuler.factor (p:=(p:ℝ)) (sub_nonneg.mpr hz1) (by linarith : 1-z≤1) pr
     have num : 0 < 1-(1-z)/(p:ℝ) := sub_pos.mpr ((div_lt_one (by linarith)).mpr (by linarith))
     have eq : (1+z/((p:ℝ)-1)) = (1-(1-z)/(p:ℝ))/(1-1/(p:ℝ)) := by
       field_simp [(den p hp).ne',show (p:ℝ)-1≠0 by linarith,show (p:ℝ)≠0 by linarith]; ring
-    rw [eq,Real.log_div num.ne' (den p hp).ne',Real.log_inv]
+    rw [eq,𝓸 num.ne' (den p hp).ne',𝔄]
     linarith only [h]
   have err := (sum_le_sum est).trans (inversos t)
   rw [sum_sub_distrib,←mul_sum] at err
   have tp : 0<producto t := by
     apply prod_pos; intro p hp; simpa [one_div] using inv_pos.mpr (den p hp)
-  apply (Real.log_le_log_iff (prod_pos pos) (mul_pos (Real.exp_pos _) (Real.rpow_pos_of_pos tp _))).mp
-  rw [Real.log_mul (Real.exp_pos _).ne' (Real.rpow_pos_of_pos tp _).ne',Real.log_exp,Real.log_rpow tp,
-    Real.log_prod (fun p hp => (pos p hp).ne'),producto,
-    Real.log_prod (fun p hp => by simpa [one_div] using (inv_pos.mpr (den p hp)).ne')]
-  simpa only [one_div] using (show (∑ p∈S, Real.log (1+z/((p:ℝ)-1))) ≤
-    1+z*∑ p∈S,Real.log ((1-1/(p:ℝ))⁻¹) by linarith only [err])
+  apply (𝔓 (prod_pos pos) (mul_pos (𝒩 _) (𝓆 tp _))).mp
+  rw [𝓖 (𝒩 _).ne' (𝓆 tp _).ne',𝓃,𝓴 tp, 𝓧 (fun p hp => (pos p hp).ne'),producto, 𝓧 (fun p hp => by simpa [one_div] using (inv_pos.mpr (den p hp)).ne')]
+  simpa only [one_div] using (show (∑ p∈S, 𝒜 (1+z/((p:ℝ)-1))) ≤
+    1+z*∑ p∈S,𝒜 ((1-1/(p:ℝ))⁻¹) by linarith only [err])
 theorem armonica (U y t : ℕ) (ty : t≤y) {z : ℝ} (hz : 0≤z) (hz1 : z≤1) :
-    (∑ n ∈ Icc 1 U, prima (Nat.primesLE t) n * pesoUmbral z y n/n) ≤
-      (Real.exp 1 * (producto t)^z) * ∑ n ∈ Icc 1 U, pesoUmbral z y n/n := by
-  apply (parcial U y _ (fun p hp => Nat.mem_primesLE.mpr
-    ⟨(Nat.mem_primesLE.mp hp).1.trans ty,(Nat.mem_primesLE.mp hp).2⟩) hz).trans
+    (∑ n ∈ Icc 1 U, prima (𝒬 t) n * pesoUmbral z y n/n) ≤
+      (𝒞 1 * (producto t)^z) * ∑ n ∈ Icc 1 U, pesoUmbral z y n/n := by
+  apply (parcial U y _ (fun p hp => 𝒪.mpr
+    ⟨(𝒪.mp hp).1.trans ty,(𝒪.mp hp).2⟩) hz).trans
   exact mul_le_mul_of_nonneg_right (producto_prima t hz hz1)
-    (sum_nonneg (fun n _ => div_nonneg (pow_nonneg hz _) (Nat.cast_nonneg n)))
-theorem prima_eq (t n : ℕ) (hn : 0<n) : prima (Nat.primesLE t) n = pesoUmbral 2 t n := by
-  have h : (Nat.primesLE t).filter (fun p => p∣n)=n.primeFactors.filter (fun p => p≤t) := by
-    ext p; simp [Nat.mem_primesLE,Nat.mem_primeFactors,hn.ne']; tauto
+    (sum_nonneg (fun n _ => div_nonneg (pow_nonneg hz _) (𝒢 n)))
+theorem prima_eq (t n : ℕ) (hn : 0<n) : prima (𝒬 t) n = pesoUmbral 2 t n := by
+  have h : (𝒬 t).filter (fun p => p∣n)=n.primeFactors.filter (fun p => p≤t) := by
+    ext p; simp [𝒪,𝒦,hn.ne']; tauto
   simp only [prima,←prod_filter,h,prod_const,pesoUmbral]
 theorem media (U y t : ℕ) (hu : 2≤U) (hy : 2≤y) (ht : 2≤t)
     (ty : t≤y) {z : ℝ} (hz : 0≤z) (z2 : z≤1/2) :
     (∑ n ∈ Icc 1 U, pesoUmbral 2 t n * pesoUmbral z y n) ≤
-      (Real.exp 1 * (Real.exp 1 * (1+2*Real.log t))^z) *
-      ((Real.exp 1)^2*(2+1/Real.log 2)*(Real.exp 1*Real.log 4+9/Real.exp 1)) *
-      U * (Real.log ((min U y:ℕ)+1:ℝ))^(z-1) := by
+      (𝒞 1 * (𝒞 1 * (1+2*𝒜 t))^z) *
+      ((𝒞 1)^2*(2+1/𝒜 2)*(𝒞 1*𝒜 4+9/𝒞 1)) *
+      U * (𝒜 ((min U y:ℕ)+1:ℝ))^(z-1) := by
   let F := fun n => pesoUmbral 2 t n * pesoUmbral z y n
   have nn (n : ℕ) : 0≤F n := mul_nonneg (pow_nonneg (by norm_num) _) (pow_nonneg hz _)
   have fm (a b : ℕ) (hc : a.Coprime b) : F (a*b)=F a*F b := by
@@ -4164,50 +4160,49 @@ theorem media (U y t : ℕ) (hu : 2≤U) (hy : 2≤y) (ht : 2≤t)
     ring
   have pow1 (p j : ℕ) (hp : p.Prime) : F (p^(j+1)) ≤ 1 := by
     dsimp [F,pesoUmbral]
-    simp only [Nat.primeFactors_pow_succ,hp.primeFactors,filter_singleton]
+    simp only [𝔮,hp.primeFactors,filter_singleton]
     by_cases pt : p≤t
     · simp [pt,pt.trans ty]; linarith
     · by_cases py : p≤y <;> simp [pt,py]; linarith
-  have fp (p : ℕ) (hp : p.Prime) : F p ≤ Real.exp 1 := by
-    apply le_trans _ (Real.one_le_exp (by norm_num))
+  have fp (p : ℕ) (hp : p.Prime) : F p ≤ 𝒞 1 := by
+    apply le_trans _ (𝓍 (by norm_num))
     simpa using pow1 p 0 hp
   have fj (p j : ℕ) (hp : p.Prime) (vj : 2≤j) : F (p^j) ≤ ((p^j:ℕ):ℝ)^(1/4:ℝ) := by
-    apply le_trans _ (Real.one_le_rpow (by exact_mod_cast (pow_pos hp.pos j)) (by norm_num))
+    apply le_trans _ (𝓢 (by exact_mod_cast (pow_pos hp.pos j)) (by norm_num))
     cases j with
     | zero => omega
     | succ j => exact pow1 p j hp
-  let A := Real.exp 1*(Real.exp 1*(1+2*Real.log t))^z
+  let A := 𝒞 1*(𝒞 1*(1+2*𝒜 t))^z
   have AP : 0≤A := by
-    have : 0≤Real.log (t:ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1≤t))
+    have : 0≤𝒜 (t:ℝ) := 𝒵 (by exact_mod_cast (by omega : 1≤t))
     dsimp [A]; positivity
   have base := armonica U y t ty hz (by linarith : z≤1)
   have mh : (∑ n ∈ Icc 1 U, F n/n) ≤ A *
-      ((Real.exp 1)^2*(1+2*Real.log U)*(Real.log ((min U y:ℕ)+1:ℝ))^(z-1)) := by
+      ((𝒞 1)^2*(1+2*𝒜 U)*(𝒜 ((min U y:ℕ)+1:ℝ))^(z-1)) := by
     calc
-      _ = ∑ n ∈ Icc 1 U, prima (Nat.primesLE t) n*pesoUmbral z y n/n := by
+      _ = ∑ n ∈ Icc 1 U, prima (𝒬 t) n*pesoUmbral z y n/n := by
         apply sum_congr rfl; intro n hn; rw [prima_eq t n (mem_Icc.mp hn).1]
       _ ≤ _ := base
       _ ≤ _ := by
         apply mul_le_mul _ (ArmonicaUmbral.armonica U y hu hy hz (by linarith))
-          (sum_nonneg (fun n _ => div_nonneg (pow_nonneg hz _) (Nat.cast_nonneg n))) AP
+          (sum_nonneg (fun n _ => div_nonneg (pow_nonneg hz _) (𝒢 n))) AP
         dsimp [A]; gcongr
         · apply prod_nonneg; intro p hp
-          have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+          have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
           exact inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ pr).le)
         · exact techo t ht
   have med := media_con_primarias U hu F nn fm fp fj
-  have l2 : 0<Real.log 2 := Real.log_pos (by norm_num)
-  have lu := Real.log_le_log (by norm_num : (0:ℝ)<2) (by exact_mod_cast hu : (2:ℝ)≤U)
-  have C : 0≤Real.exp 1*Real.log 4+9/Real.exp 1 := by positivity
-  have w : 0≤(Real.log ((min U y:ℕ)+1:ℝ))^(z-1) :=
-    Real.rpow_nonneg (Real.log_nonneg (by linarith [Nat.cast_nonneg (α:=ℝ) (min U y)])) _
-  apply (med.trans (mul_le_mul_of_nonneg_left mh (div_nonneg (mul_nonneg C (Nat.cast_nonneg U))
+  have l2 : 0<𝒜 2 := 𝓊 (by norm_num)
+  have lu := 𝒲 (by norm_num : (0:ℝ)<2) (by exact_mod_cast hu : (2:ℝ)≤U)
+  have C : 0≤𝒞 1*𝒜 4+9/𝒞 1 := by positivity
+  have w : 0≤(𝒜 ((min U y:ℕ)+1:ℝ))^(z-1) := 𝒱 (𝒵 (by linarith [𝒢 (α:=ℝ) (min U y)])) _
+  apply (med.trans (mul_le_mul_of_nonneg_left mh (div_nonneg (mul_nonneg C (𝒢 U))
     (l2.trans_le lu).le))).trans
-  let K := A*(Real.exp 1)^2*(Real.exp 1*Real.log 4+9/Real.exp 1) *
-    U * (Real.log ((min U y:ℕ)+1:ℝ))^(z-1)
+  let K := A*(𝒞 1)^2*(𝒞 1*𝒜 4+9/𝒞 1) *
+    U * (𝒜 ((min U y:ℕ)+1:ℝ))^(z-1)
   calc
-    _ = (2+1/Real.log U)*K := by dsimp [K]; field_simp [(l2.trans_le lu).ne']; ring
-    _ ≤ (2+1/Real.log 2)*K := by
+    _ = (2+1/𝒜 U)*K := by dsimp [K]; field_simp [(l2.trans_le lu).ne']; ring
+    _ ≤ (2+1/𝒜 2)*K := by
       apply mul_le_mul_of_nonneg_right (add_le_add_right (one_div_le_one_div_of_le l2 lu) _)
       dsimp [K]; positivity
     _ = _ := by dsimp [K,A]; ring
@@ -4236,9 +4231,9 @@ private theorem multiplicidades (y t n : ℕ) (ty : t≤y) :
       rw [mul_left_comm,←mul_pow]; norm_num
 theorem anillo (U y t : ℕ) (hu : 2≤U) (hy : 2≤y) (ht : 2≤t) (ty : t≤y) :
     (∑ h ∈ Icc 1 U, (1/2:ℝ)^(PesoCociente.Omega y h-PesoCociente.Omega t h)) ≤
-      (Real.exp 1 * (Real.exp 1 * (1+2*Real.log t))^(1/2:ℝ)) *
-      ((Real.exp 1)^2*(2+1/Real.log 2)*(Real.exp 1*Real.log 4+9/Real.exp 1)) *
-      U * (Real.log ((min U y:ℕ)+1:ℝ))^(-(1/2):ℝ) := by
+      (𝒞 1 * (𝒞 1 * (1+2*𝒜 t))^(1/2:ℝ)) *
+      ((𝒞 1)^2*(2+1/𝒜 2)*(𝒞 1*𝒜 4+9/𝒞 1)) *
+      U * (𝒜 ((min U y:ℕ)+1:ℝ))^(-(1/2):ℝ) := by
   apply (sum_le_sum (fun n _ => multiplicidades y t n ty)).trans
   simpa only [show (1/2:ℝ)-1 = -(1/2) by norm_num] using
     media U y t hu hy ht ty (z:=1/2) (by norm_num) le_rfl
@@ -4255,7 +4250,7 @@ private theorem diadica (S : Finset ℕ) (f : ℕ → ℝ) {C : ℝ}
   induction k with
   | zero =>
     intro B sub V vp ran
-    simpa using caja B sub V vp (fun u hu => ⟨(ran u hu).1,by have h := (ran u hu).2; simp at h; linarith [Nat.cast_nonneg (α:=ℝ) u]⟩)
+    simpa using caja B sub V vp (fun u hu => ⟨(ran u hu).1,by have h := (ran u hu).2; simp at h; linarith [𝒢 (α:=ℝ) u]⟩)
   | succ k ih =>
     intro B sub V vp ran
     let P := fun u : ℕ => V ≤ 2*(u:ℝ)
@@ -4271,29 +4266,29 @@ private theorem diadica (S : Finset ℕ) (f : ℕ → ℝ) {C : ℝ}
     rw [←sum_filter_add_sum_filter_not B P f]
     apply (add_le_add a b).trans_eq; push_cast; ring
 theorem ventana (S : Finset ℕ) (f : ℕ → ℝ) {C V a : ℝ} (cn : 0 ≤ C) (vp : 0 < V)
-    (rango : ∀ u∈S,(u:ℝ) ≤ V ∧ V ≤ Real.exp a*u)
+    (rango : ∀ u∈S,(u:ℝ) ≤ V ∧ V ≤ 𝒞 a*u)
     (caja : ∀ B⊆S,∀ v : ℝ,0 < v → (∀ u∈B,(u:ℝ) ≤ v ∧ v ≤ 2*u) → ∑ u∈B,f u ≤ C) :
-    ∑ u∈S,f u ≤ (2+max 0 a/Real.log 2)*C := by
-  let k := ⌈max 0 a/Real.log 2⌉₊
-  have l2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have exp : Real.exp a ≤ (2:ℝ)^k := by
-    rw [←Real.rpow_natCast,Real.rpow_def_of_pos (by norm_num : (0:ℝ) < 2)]
-    apply Real.exp_le_exp.mpr
-    have h : max 0 a ≤ (k:ℝ)*Real.log 2 := (div_le_iff₀ l2).mp (Nat.le_ceil _)
+    ∑ u∈S,f u ≤ (2+max 0 a/𝒜 2)*C := by
+  let k := ⌈max 0 a/𝒜 2⌉₊
+  have l2 : 0 < 𝒜 2 := 𝓊 (by norm_num)
+  have exp : 𝒞 a ≤ (2:ℝ)^k := by
+    rw [←𝓐,𝒹 (by norm_num : (0:ℝ) < 2)]
+    apply 𝒰.mpr
+    have h : max 0 a ≤ (k:ℝ)*𝒜 2 := (div_le_iff₀ l2).mp (𝔤 _)
     linarith [le_max_right (0:ℝ) a]
   apply (diadica S f caja k S (Subset.rfl) V vp (fun u hu =>
-    ⟨(rango u hu).1,(rango u hu).2.trans (mul_le_mul_of_nonneg_right exp (Nat.cast_nonneg u))⟩)).trans
+    ⟨(rango u hu).1,(rango u hu).2.trans (mul_le_mul_of_nonneg_right exp (𝒢 u))⟩)).trans
   apply mul_le_mul_of_nonneg_right _ cn
-  have h : (k:ℝ) <  max 0 a/Real.log 2+1 := Nat.ceil_lt_add_one (div_nonneg (le_max_left _ _) l2.le)
+  have h : (k:ℝ) <  max 0 a/𝒜 2+1 := 𝓹 (div_nonneg (le_max_left _ _) l2.le)
   linarith
 theorem izquierda {S : Finset ℕ} {y : ℕ} {L a C : ℝ}
     (p d : ℕ → ℕ) (lp : 0 < L) (pd : ∀ u∈S,p u*d u=u) (pp : ∀ u∈S,(p u).Prime)
-    (gr : ∀ u∈S, y < p u ∧ L ≤ Real.log (p u)) (lib : ∀ u∈S,Squarefree (d u))
-    (sm : ∀ u∈S,(d u).primeFactors ⊆ Nat.primesLE y)
-    (v : ℝ) (vp : 0 < v) (rango : ∀ u∈S,(u:ℝ) ≤ v ∧ v ≤ Real.exp a*u)
+    (gr : ∀ u∈S, y < p u ∧ L ≤ 𝒜 (p u)) (lib : ∀ u∈S,Squarefree (d u))
+    (sm : ∀ u∈S,(d u).primeFactors ⊆ 𝒬 y)
+    (v : ℝ) (vp : 0 < v) (rango : ∀ u∈S,(u:ℝ) ≤ v ∧ v ≤ 𝒞 a*u)
     (f : ℕ → ℝ) (cn : 0 ≤ C)
     (locales : ∀ B⊆S,∀ V : ℝ,∀ c : Caja B y V L, c.primo=p → c.cofactor=d → ∑ u∈B,f u ≤ C) :
-    ∑ u∈S,f u ≤ (2+max 0 a/Real.log 2)*C := by
+    ∑ u∈S,f u ≤ (2+max 0 a/𝒜 2)*C := by
   apply ventana S f cn vp rango
   intro B sub V Vp intervalo
   exact locales B sub V ⟨p,d,Vp,lp,fun u h => pd u (sub h),
@@ -4301,18 +4296,18 @@ theorem izquierda {S : Finset ℕ} {y : ℕ} {L a C : ℝ}
     fun u h => sm u (sub h),intervalo⟩ rfl rfl
 theorem derecha (S : Finset ℕ) (m : ℕ) (hm : 1 ≤ m) (f : ℕ → ℝ) {C V a : ℝ}
     (cn : 0 ≤ C) (fn : ∀ n, 0 ≤ f n) (vp : 0 < V) (minimo : ∀ u∈S,m ≤ u)
-    (rango : ∀ u∈S,(u:ℝ) ≤ V ∧ V ≤ Real.exp a*u)
+    (rango : ∀ u∈S,(u:ℝ) ≤ V ∧ V ≤ 𝒞 a*u)
     (media : ∀ n, m ≤ n → ∑ u∈Icc 1 n,f u ≤ C*n) :
-    (∑ u∈S,f u/u) ≤ (2+max 0 a/Real.log 2)*(2*C) := by
+    (∑ u∈S,f u/u) ≤ (2+max 0 a/𝒜 2)*(2*C) := by
   apply ventana S _ (by positivity) vp rango
   intro B sub v vv ran
   by_cases ne : B.Nonempty
   · obtain ⟨u,hu⟩ := ne
-    have mu := (minimo u (sub hu)).trans (Nat.le_floor (ran u hu).1)
+    have mu := (minimo u (sub hu)).trans (𝓑 (ran u hu).1)
     have inclu : B ⊆ Icc 1 ⌊v⌋₊ := fun i hi =>
-      mem_Icc.mpr ⟨hm.trans (minimo i (sub hi)),Nat.le_floor (ran i hi).1⟩
+      mem_Icc.mpr ⟨hm.trans (minimo i (sub hi)),𝓑 (ran i hi).1⟩
     have cnt := (sum_le_sum_of_subset_of_nonneg inclu (fun i _ _ => fn i)).trans (media _ mu)
-    have total := cnt.trans (mul_le_mul_of_nonneg_left (Nat.floor_le vv.le) cn)
+    have total := cnt.trans (mul_le_mul_of_nonneg_left (𝒿 vv.le) cn)
     calc
       _ ≤ ∑ i∈B,(2/v)*f i := by
         apply sum_le_sum; intro i hi
@@ -4325,68 +4320,67 @@ theorem derecha (S : Finset ℕ) (m : ℕ) (hm : 1 ≤ m) (f : ℕ → ℝ) {C V
   · simp [not_nonempty_iff_eq_empty.mp ne,cn]
 private theorem Ppos (y : ℕ) : 0 ≤ producto y := by
   apply prod_nonneg; intro p hp
-  have pr : (1:ℝ) < p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+  have pr : (1:ℝ) < p := by exact_mod_cast (𝒪.mp hp).2.one_lt
   exact inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ pr).le)
 theorem izquierda_girada {S : Finset ℕ} {y : ℕ} {L a z l : ℝ}
     (p d : ℕ → ℕ) (lp : 0 < L) (pd : ∀ u∈S,p u*d u=u) (pp : ∀ u∈S,(p u).Prime)
-    (gr : ∀ u∈S, y < p u ∧ L ≤ Real.log (p u)) (lib : ∀ u∈S,Squarefree (d u))
-    (sm : ∀ u∈S,(d u).primeFactors ⊆ Nat.primesLE y)
-    (v : ℝ) (vp : 0 < v) (rango : ∀ u∈S,(u:ℝ) ≤ v ∧ v ≤ Real.exp a*u)
-    (hy : 2 ≤ y) (hz : 0 ≤ z) (hl : 0 ≤ l) (ly : l*Real.log y ≤ 1) :
-    (∑ u∈S,pesoUmbral z y u*(d u:ℝ)^l/u) ≤ (2+max 0 a/Real.log 2)*
-      ((2*Real.log 4/L)*((producto y)^z*Real.exp (2*Real.exp 1*z*(l*Real.log y)))) := by
+    (gr : ∀ u∈S, y < p u ∧ L ≤ 𝒜 (p u)) (lib : ∀ u∈S,Squarefree (d u))
+    (sm : ∀ u∈S,(d u).primeFactors ⊆ 𝒬 y)
+    (v : ℝ) (vp : 0 < v) (rango : ∀ u∈S,(u:ℝ) ≤ v ∧ v ≤ 𝒞 a*u)
+    (hy : 2 ≤ y) (hz : 0 ≤ z) (hl : 0 ≤ l) (ly : l*𝒜 y ≤ 1) :
+    (∑ u∈S,pesoUmbral z y u*(d u:ℝ)^l/u) ≤ (2+max 0 a/𝒜 2)*
+      ((2*𝒜 4/L)*((producto y)^z*𝒞 (2*𝒞 1*z*(l*𝒜 y)))) := by
   apply izquierda p d lp pd pp gr lib sm v vp rango
-  · exact mul_nonneg (div_nonneg (by positivity) lp.le) (mul_nonneg (Real.rpow_nonneg (Ppos y) _) (Real.exp_pos _).le)
+  · exact mul_nonneg (div_nonneg (by positivity) lp.le) (mul_nonneg (𝒱 (Ppos y) _) (𝒩 _).le)
   · intro B _ V c _ cd
     simpa only [cd] using extremos_girados c hy hz hl ly
 theorem izquierda_mixta {S : Finset ℕ} {y t : ℕ} {L a z : ℝ}
     (p d : ℕ → ℕ) (lp : 0 < L) (pd : ∀ u∈S,p u*d u=u) (pp : ∀ u∈S,(p u).Prime)
-    (gr : ∀ u∈S, y < p u ∧ L ≤ Real.log (p u)) (lib : ∀ u∈S,Squarefree (d u))
-    (sm : ∀ u∈S,(d u).primeFactors ⊆ Nat.primesLE y)
-    (v : ℝ) (vp : 0 < v) (rango : ∀ u∈S,(u:ℝ) ≤ v ∧ v ≤ Real.exp a*u)
+    (gr : ∀ u∈S, y < p u ∧ L ≤ 𝒜 (p u)) (lib : ∀ u∈S,Squarefree (d u))
+    (sm : ∀ u∈S,(d u).primeFactors ⊆ 𝒬 y)
+    (v : ℝ) (vp : 0 < v) (rango : ∀ u∈S,(u:ℝ) ≤ v ∧ v ≤ 𝒞 a*u)
     (ty : t ≤ y) (hz : 0 ≤ z) :
-    (∑ u∈S,pesoUmbral 2 t u*pesoUmbral z y u/u) ≤ (2+max 0 a/Real.log 2)*
-      ((2*Real.log 4/L)*((producto y)^z*(producto t)^z)) := by
+    (∑ u∈S,pesoUmbral 2 t u*pesoUmbral z y u/u) ≤ (2+max 0 a/𝒜 2)*
+      ((2*𝒜 4/L)*((producto y)^z*(producto t)^z)) := by
   apply izquierda p d lp pd pp gr lib sm v vp rango
-  · exact mul_nonneg (div_nonneg (by positivity) lp.le) (mul_nonneg (Real.rpow_nonneg (Ppos y) _) (Real.rpow_nonneg (Ppos t) _))
+  · exact mul_nonneg (div_nonneg (by positivity) lp.le) (mul_nonneg (𝒱 (Ppos y) _) (𝒱 (Ppos t) _))
   · intro B _ V c _ _; exact extremos_mixtos c ty hz
-def K := (Real.exp 1)^2*(2+1/Real.log 2)*(Real.exp 1*Real.log 4+9/Real.exp 1)
-def ahorro (m : ℕ) (z : ℝ) := (Real.log ((m:ℝ)+1))^(z-1)
-private theorem ah_nn (m : ℕ) (z : ℝ) : 0 ≤ ahorro m z :=
-  Real.rpow_nonneg (Real.log_nonneg (by linarith [Nat.cast_nonneg (α:=ℝ) m])) _
+def K := (𝒞 1)^2*(2+1/𝒜 2)*(𝒞 1*𝒜 4+9/𝒞 1)
+def ahorro (m : ℕ) (z : ℝ) := (𝒜 ((m:ℝ)+1))^(z-1)
+private theorem ah_nn (m : ℕ) (z : ℝ) : 0 ≤ ahorro m z := 𝒱 (𝒵 (by linarith [𝒢 (α:=ℝ) m])) _
 private theorem ah_le {m n y : ℕ} {z : ℝ} (hm : 2 ≤ m) (mn : m ≤ n) (my : m ≤ y) (z1 : z ≤ 1) :
     ahorro (min n y) z ≤ ahorro m z := by
-  apply Real.rpow_le_rpow_of_nonpos
-  · apply Real.log_pos; exact_mod_cast (show 1 < m+1 by omega)
-  · apply Real.log_le_log (by positivity); exact_mod_cast Nat.add_le_add_right (le_min mn my) 1
+  apply 𝓏
+  · apply 𝓊; exact_mod_cast (show 1 < m+1 by omega)
+  · apply 𝒲 (by positivity); exact_mod_cast 𝕆 (le_min mn my) 1
   · linarith
 theorem derecha_girada {S : Finset ℕ} {m y t : ℕ} {V a z l : ℝ} (hm : 2 ≤ m) (my : m ≤ y)
-    (ht : 2 ≤ t) (hz : 0 ≤ z) (z1 : z ≤ 1) (hl : 0 ≤ l) (l4 : l ≤ 1/4) (lt1 : l*Real.log t ≤ 1)
-    (vp : 0 < V) (minimo : ∀ u∈S,m ≤ u) (rango : ∀ u∈S,(u:ℝ) ≤ V ∧ V ≤ Real.exp a*u) :
+    (ht : 2 ≤ t) (hz : 0 ≤ z) (z1 : z ≤ 1) (hl : 0 ≤ l) (l4 : l ≤ 1/4) (lt1 : l*𝒜 t ≤ 1)
+    (vp : 0 < V) (minimo : ∀ u∈S,m ≤ u) (rango : ∀ u∈S,(u:ℝ) ≤ V ∧ V ≤ 𝒞 a*u) :
     (∑ u∈S,(pesoUmbral z y u*(MediaGirada.parte t u:ℝ)^l)/u)  ≤
-      (2+max 0 a/Real.log 2)*(2*(Real.exp (4*Real.exp 1)*K*ahorro m z)) := by
+      (2+max 0 a/𝒜 2)*(2*(𝒞 (4*𝒞 1)*K*ahorro m z)) := by
   have kp : 0 ≤ K := by dsimp [K]; positivity
-  apply derecha S m (by omega) _ (mul_nonneg (mul_nonneg (Real.exp_pos _).le kp) (ah_nn _ _))
-    (fun n => mul_nonneg (pow_nonneg hz _) (Real.rpow_nonneg (Nat.cast_nonneg _) _)) vp minimo rango
+  apply derecha S m (by omega) _ (mul_nonneg (mul_nonneg (𝒩 _).le kp) (ah_nn _ _))
+    (fun n => mul_nonneg (pow_nonneg hz _) (𝒱 (𝒢 _) _)) vp minimo rango
   intro n mn
   have h := MediaGirada.media n y t (hm.trans mn) (hm.trans my) ht hz z1 hl l4 lt1
   simp only [MediaGirada.giro_eq_parte] at h
   apply h.trans
   calc
-    _ ≤ (Real.exp (4*Real.exp 1)*K*n)*ahorro m z := mul_le_mul_of_nonneg_left
-      (ah_le hm mn my z1) (mul_nonneg (mul_nonneg (Real.exp_pos _).le kp) (Nat.cast_nonneg n))
+    _ ≤ (𝒞 (4*𝒞 1)*K*n)*ahorro m z := mul_le_mul_of_nonneg_left
+      (ah_le hm mn my z1) (mul_nonneg (mul_nonneg (𝒩 _).le kp) (𝒢 n))
     _ = _ := by ring
 theorem derecha_mixta {S : Finset ℕ} {m y t : ℕ} {V a z : ℝ} (hm : 2 ≤ m) (my : m ≤ y)
     (ht : 2 ≤ t) (ty : t ≤ y) (hz : 0 ≤ z) (z2 : z ≤ 1/2)
-    (vp : 0 < V) (minimo : ∀ u∈S,m ≤ u) (rango : ∀ u∈S,(u:ℝ) ≤ V ∧ V ≤ Real.exp a*u) :
-    let F := Real.exp 1*(Real.exp 1*(1+2*Real.log t))^z
+    (vp : 0 < V) (minimo : ∀ u∈S,m ≤ u) (rango : ∀ u∈S,(u:ℝ) ≤ V ∧ V ≤ 𝒞 a*u) :
+    let F := 𝒞 1*(𝒞 1*(1+2*𝒜 t))^z
     (∑ u∈S,(pesoUmbral 2 t u*pesoUmbral z y u)/u)  ≤
-      (2+max 0 a/Real.log 2)*(2*(F*K*ahorro m z)) := by
+      (2+max 0 a/𝒜 2)*(2*(F*K*ahorro m z)) := by
   dsimp only
-  let F := Real.exp 1*(Real.exp 1*(1+2*Real.log t))^z
+  let F := 𝒞 1*(𝒞 1*(1+2*𝒜 t))^z
   have kp : 0 ≤ K := by dsimp [K]; positivity
   have fp : 0 ≤ F := by
-    have : 0 ≤ Real.log (t:ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ t by omega))
+    have : 0 ≤ 𝒜 (t:ℝ) := 𝒵 (by exact_mod_cast (show 1 ≤ t by omega))
     dsimp [F]; positivity
   apply derecha S m (by omega) _ (mul_nonneg (mul_nonneg fp kp) (ah_nn _ _))
     (fun n => mul_nonneg (pow_nonneg (by norm_num) _) (pow_nonneg hz _)) vp minimo rango
@@ -4394,27 +4388,27 @@ theorem derecha_mixta {S : Finset ℕ} {m y t : ℕ} {V a z : ℝ} (hm : 2 ≤ m
   apply (MediaMixta.media n y t (hm.trans mn) (hm.trans my) ht ty hz z2).trans
   calc
     _ ≤ (F*K*n)*ahorro m z := mul_le_mul_of_nonneg_left (ah_le hm mn my (by linarith : z ≤ 1))
-      (mul_nonneg (mul_nonneg fp kp) (Nat.cast_nonneg n))
+      (mul_nonneg (mul_nonneg fp kp) (𝒢 n))
     _ = _ := by ring
 theorem ventana_opuesta {u v N U a : ℝ} (vp : 0 < v) (cap : 0 < U)
-    (rango : u≤U ∧ U≤Real.exp a*u) (banda : N≤2*(u*v) ∧ u*v≤N) :
-    v ≤ N*Real.exp a/U ∧ N*Real.exp a/U ≤ Real.exp (a+Real.log 2)*v := by
-  rw [Real.exp_add,Real.exp_log (by norm_num : (0:ℝ) < 2)]
+    (rango : u≤U ∧ U≤𝒞 a*u) (banda : N≤2*(u*v) ∧ u*v≤N) :
+    v ≤ N*𝒞 a/U ∧ N*𝒞 a/U ≤ 𝒞 (a+𝒜 2)*v := by
+  rw [𝓋,𝒻 (by norm_num : (0:ℝ) < 2)]
   constructor
   · apply (le_div_iff₀ cap).mpr
     nlinarith only [mul_le_mul_of_nonneg_right rango.2 vp.le,
-      mul_le_mul_of_nonneg_right banda.2 (Real.exp_pos a).le]
+      mul_le_mul_of_nonneg_right banda.2 (𝒩 a).le]
   · apply (div_le_iff₀ cap).mpr
     have h : N≤2*(U*v) := banda.1.trans (mul_le_mul_of_nonneg_left
       (mul_le_mul_of_nonneg_right rango.1 vp.le) (by norm_num))
-    nlinarith only [mul_le_mul_of_nonneg_right h (Real.exp_pos a).le]
+    nlinarith only [mul_le_mul_of_nonneg_right h (𝒩 a).le]
 theorem ventana_adaptativa {M t u : ℝ}
-    (inferior : M*Real.exp (-2*t)≤u) (superior : u≤M*Real.exp (-t/2)) :
-    u≤M*Real.exp (-t/2) ∧ M*Real.exp (-t/2)≤Real.exp (3*t/2)*u := by
+    (inferior : M*𝒞 (-2*t)≤u) (superior : u≤M*𝒞 (-t/2)) :
+    u≤M*𝒞 (-t/2) ∧ M*𝒞 (-t/2)≤𝒞 (3*t/2)*u := by
   refine ⟨superior,?_⟩
-  have id : M*Real.exp (-t/2) = Real.exp (3*t/2)*(M*Real.exp (-2*t)) := by
-    rw [mul_left_comm,←Real.exp_add]; congr 2; ring
-  exact id.le.trans (mul_le_mul_of_nonneg_left inferior (Real.exp_pos _).le)
+  have id : M*𝒞 (-t/2) = 𝒞 (3*t/2)*(M*𝒞 (-2*t)) := by
+    rw [mul_left_comm,←𝓋]; congr 2; ring
+  exact id.le.trans (mul_le_mul_of_nonneg_left inferior (𝒩 _).le)
 end
 end Erdos425.AuditoriaTernas.VentanasMomentos
 end
@@ -4425,15 +4419,15 @@ open MediaGirada (parte)
 noncomputable section
 def distinguido (y u : ℕ) := u / suave y u
 private theorem suaves (y m : ℕ) : (suave y m).primeFactors = m.primeFactors.filter (· ≤ y) := by
-  apply Nat.primeFactors_prod
-  intro p hp; exact (Nat.mem_primeFactors.mp (mem_filter.mp hp).1).1
+  apply 𝕀
+  intro p hp; exact (𝒦.mp (mem_filter.mp hp).1).1
 private theorem suave_pos (y m : ℕ) : 0 < suave y m := by
-  apply prod_pos; intro p hp; exact (Nat.mem_primeFactors.mp (mem_filter.mp hp).1).1.pos
+  apply prod_pos; intro p hp; exact (𝒦.mp (mem_filter.mp hp).1).1.pos
 theorem factores {A : Finset ℕ} {P : ℕ → ℕ} {y u v : ℕ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
     (e : (u,v)∈adaptativo A P y) :
     u*v∈A ∧ distinguido y u=P (u*v) ∧ distinguido y u*suave y u=u ∧
-    Squarefree (suave y u) ∧ (suave y u).primeFactors⊆Nat.primesLE y ∧
+    Squarefree (suave y u) ∧ (suave y u).primeFactors⊆𝒬 y ∧
     (u*v)/P (u*v)=suave y u*v := by
   obtain ⟨m,hm,eq,pu,lim⟩ := (mem_adaptativo sq).mp e
   subst m
@@ -4441,35 +4435,35 @@ theorem factores {A : Finset ℕ} {P : ℕ → ℕ} {y u v : ℕ}
   obtain ⟨d,hd⟩ := pu
   have dm : d ∣ suave y (u*v) := by
     have eqdiv : P (u*v)*d ∣ P (u*v)*suave y (u*v) := (dvd_of_eq hd.symm).trans lim
-    exact Nat.dvd_of_mul_dvd_mul_left pprim.pos eqdiv
-  have sd : Squarefree d := (sq _ hm).of_mul_left.squarefree_of_dvd (show d ∣ u from ⟨P (u*v),hd.trans (Nat.mul_comm ..)⟩)
-  have sm : d.primeFactors⊆Nat.primesLE y := by
+    exact 𝔩 pprim.pos eqdiv
+  have sd : Squarefree d := (sq _ hm).of_mul_left.squarefree_of_dvd (show d ∣ u from ⟨P (u*v),hd.trans (𝔟 ..)⟩)
+  have sm : d.primeFactors⊆𝒬 y := by
     intro x hx
-    have := Nat.primeFactors_mono dm (suave_pos y (u*v)).ne' hx
+    have := 𝓲 dm (suave_pos y (u*v)).ne' hx
     rw [suaves] at this
-    exact Nat.mem_primesLE.mpr ⟨(mem_filter.mp this).2,(Nat.mem_primeFactors.mp hx).1⟩
+    exact 𝒪.mpr ⟨(mem_filter.mp this).2,(𝒦.mp hx).1⟩
   have canon : suave y u=d := by
     have h : d.primeFactors.filter (· ≤ y) = d.primeFactors :=
-      filter_eq_self.mpr (fun x hx => (Nat.mem_primesLE.mp (sm hx)).1)
-    have primes := congrArg Nat.primeFactors hd
-    rw [Nat.primeFactors_mul pprim.ne_zero sd.ne_zero,pprim.primeFactors] at primes
+      filter_eq_self.mpr (fun x hx => (𝒪.mp (sm hx)).1)
+    have primes := congrArg 𝔃 hd
+    rw [𝓠 pprim.ne_zero sd.ne_zero,pprim.primeFactors] at primes
     simp only [suave,primes,singleton_union,filter_insert,not_le.mpr py,if_false,h,id_eq]
-    exact Nat.prod_primeFactors_of_squarefree sd
+    exact 𝒳 sd
   have divp : u/d=P (u*v) := (Nat.div_eq_of_eq_mul_left sd.ne_zero.bot_lt hd)
-  have divid : u*v=P (u*v)*(d*v) := by simpa only [←Nat.mul_assoc] using congrArg (·*v) hd
+  have divid : u*v=P (u*v)*(d*v) := by simpa only [←𝔘] using congrArg (·*v) hd
   refine ⟨hm,by simpa only [distinguido,canon] using divp,?_,canon ▸ sd,canon ▸ sm,?_⟩
   · simpa only [distinguido,canon,divp] using hd.symm
-  · rw [canon]; exact Nat.div_eq_of_eq_mul_right pprim.pos divid
+  · rw [canon]; exact 𝔭 pprim.pos divid
 theorem parte_producto {d v : ℕ} (q : ℕ) (hd : d≠0) (hv : v≠0)
-    (sm : d.primeFactors⊆Nat.primesLE q) : parte q (d*v)=d*parte q v := by
+    (sm : d.primeFactors⊆𝒬 q) : parte q (d*v)=d*parte q v := by
   have id : parte q d=d := by
     calc
       _ = ∏ p∈d.primeFactors,p^(d.factorization p) := by
         symm; apply prod_subset sm; intro p _ hn
         have val : d.factorization p=0 := not_ne_iff.mp (fun h => hn (Finsupp.mem_support_iff.mpr h))
         simp [val]
-      _ = _ := Nat.prod_factorization_pow_eq_self hd
-  simp only [parte,Nat.factorization_mul hd hv,Finsupp.add_apply,pow_add,prod_mul_distrib] at id ⊢
+      _ = _ := 𝔞 hd
+  simp only [parte,𝓅 hd hv,Finsupp.add_apply,pow_add,prod_mul_distrib] at id ⊢
   rw [id]
 def cola (E : Aristas) (y q : ℕ) (R : ℝ) : Marca :=
   ⟨(E.image Prod.fst).filter (fun u => R < (suave y u:ℝ)),
@@ -4482,10 +4476,10 @@ theorem cubre_cola {A : Finset ℕ} {P : ℕ → ℕ} {y q : ℕ} {R : ℝ} (rr 
   obtain ⟨hm,_,_,sd,sm,co⟩ := factores sq pr edge
   have s := previo _ hm
   rw [co,parte_producto q sd.ne_zero (sq _ hm).of_mul_right.ne_zero
-    (fun p hp => Nat.mem_primesLE.mpr ⟨(Nat.mem_primesLE.mp (sm hp)).1.trans yq,(Nat.mem_primesLE.mp (sm hp)).2⟩),Nat.cast_mul] at s
+    (fun p hp => 𝒪.mpr ⟨(𝒪.mp (sm hp)).1.trans yq,(𝒪.mp (sm hp)).2⟩),𝓪] at s
   have or : R < (suave y u:ℝ) ∨ R < (parte q v:ℝ) := by
     by_contra! h
-    have hh := mul_le_mul h.1 h.2 (Nat.cast_nonneg _) rr
+    have hh := mul_le_mul h.1 h.2 (𝒢 _) rr
     nlinarith only [s,hh]
   rcases or with h | h
   · exact Or.inl (mem_filter.mpr ⟨mem_image_of_mem Prod.fst edge,h⟩)
@@ -4496,44 +4490,44 @@ def abundantes (E : Aristas) (Y k : ℕ) : Marca :=
 theorem cubre_abundantes (E : Aristas) {u v Y k : ℕ} (he : (u,v)∈E) (nz : u*v≠0)
     (h : k < (PesoCociente.hasta Y (u*v)).card) : pasa (abundantes E Y k) (u,v) := by
   have card : (PesoCociente.hasta Y (u*v)).card ≤ (PesoCociente.hasta Y u).card+(PesoCociente.hasta Y v).card := by
-    simp only [PesoCociente.hasta,Nat.primeFactors_mul (left_ne_zero_of_mul nz) (right_ne_zero_of_mul nz),filter_union]
-    exact Finset.card_union_le _ _
+    simp only [PesoCociente.hasta,𝓠 (left_ne_zero_of_mul nz) (right_ne_zero_of_mul nz),filter_union]
+    exact 𝕱 _ _
   by_cases hi : k/2 < (PesoCociente.hasta Y u).card
   · exact Or.inl (mem_filter.mpr ⟨mem_image_of_mem Prod.fst he,hi⟩)
   · exact Or.inr (mem_filter.mpr ⟨mem_image_of_mem Prod.snd he,show k/2 < (PesoCociente.hasta Y v).card by omega⟩)
 theorem geometria {A : Finset ℕ} {P : ℕ→ℕ} {y : ℕ} {M t : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
-    (mp : 0 ≤ M) (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
+    (mp : 0 ≤ M) (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
     {u v : ℕ} (e : (u,v)∈adaptativo A P y) :
-    M*Real.exp (-2*t) ≤ u ∧ (u:ℝ) ≤ M*Real.exp (-t/2) := by
+    M*𝒞 (-2*t) ≤ u ∧ (u:ℝ) ≤ M*𝒞 (-t/2) := by
   obtain ⟨hm,ident,reparto,sd,sm,co⟩ := factores sq pr e
   have dpos : (1:ℝ) ≤ suave y u := by exact_mod_cast suave_pos y u
-  have vpos : 0 < parte y v := prod_pos (fun p hp => pow_pos (Nat.mem_primesLE.mp hp).2.pos _)
+  have vpos : 0 < parte y v := prod_pos (fun p hp => pow_pos (𝒪.mp hp).2.pos _)
   have hcap := corte _ hm
-  rw [co,parte_producto y sd.ne_zero (sq _ hm).of_mul_right.ne_zero sm,Nat.cast_mul] at hcap
-  have dcap : (suave y u:ℝ) ≤ Real.exp (t/2) := by
+  rw [co,parte_producto y sd.ne_zero (sq _ hm).of_mul_right.ne_zero sm,𝓪] at hcap
+  have dcap : (suave y u:ℝ) ≤ 𝒞 (t/2) := by
     have one : (1:ℝ) ≤ parte y v := by exact_mod_cast vpos
-    nlinarith only [hcap,mul_le_mul_of_nonneg_left one (Nat.cast_nonneg (α:=ℝ) (suave y u))]
+    nlinarith only [hcap,mul_le_mul_of_nonneg_left one (𝒢 (α:=ℝ) (suave y u))]
   rw [ident] at reparto
   have id : (P (u*v):ℝ)*(suave y u:ℝ)=u := by exact_mod_cast reparto
   refine ⟨(escala _ hm).1.trans ?_,?_⟩
-  · rw [←id]; exact le_mul_of_one_le_right (Nat.cast_nonneg _) dpos
+  · rw [←id]; exact le_mul_of_one_le_right (𝒢 _) dpos
   · calc
       _ = _ := id.symm
-      _ ≤ (M*Real.exp (-t))*Real.exp (t/2) := mul_le_mul (escala _ hm).2 dcap (Nat.cast_nonneg _) (mul_nonneg mp (Real.exp_pos _).le)
-      _ = _ := by rw [mul_assoc,←Real.exp_add]; congr 2; ring
+      _ ≤ (M*𝒞 (-t))*𝒞 (t/2) := mul_le_mul (escala _ hm).2 dcap (𝒢 _) (mul_nonneg mp (𝒩 _).le)
+      _ = _ := by rw [mul_assoc,←𝓋]; congr 2; ring
 private theorem datos {A : Finset ℕ} {P : ℕ→ℕ} {y : ℕ} {M t L : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
-    (mp : 0 < M) (gr : ∀ m∈A,L ≤ Real.log (P m))
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
+    (mp : 0 < M) (gr : ∀ m∈A,L ≤ 𝒜 (P m))
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
     (S : Finset ℕ) (sub : S ⊆ (adaptativo A P y).image Prod.fst)
     (u : ℕ) (hu : u∈S) :
       distinguido y u*suave y u=u ∧ (distinguido y u).Prime ∧
-      (y < distinguido y u ∧ L ≤ Real.log (distinguido y u)) ∧ Squarefree (suave y u) ∧
-      (suave y u).primeFactors⊆Nat.primesLE y ∧
-      ((u:ℝ) ≤ M*Real.exp (-t/2) ∧ M*Real.exp (-t/2) ≤ Real.exp (3*t/2)*u) := by
+      (y < distinguido y u ∧ L ≤ 𝒜 (distinguido y u)) ∧ Squarefree (suave y u) ∧
+      (suave y u).primeFactors⊆𝒬 y ∧
+      ((u:ℝ) ≤ M*𝒞 (-t/2) ∧ M*𝒞 (-t/2) ≤ 𝒞 (3*t/2)*u) := by
     obtain ⟨⟨x,v⟩,he,rfl⟩ := mem_image.mp (sub hu)
     obtain ⟨hm,ident,prod,sd,sm,_⟩ := factores sq pr he
     obtain ⟨lo,hi⟩ := geometria sq pr mp.le escala corte he
@@ -4541,44 +4535,44 @@ private theorem datos {A : Finset ℕ} {P : ℕ→ℕ} {y : ℕ} {M t L : ℝ}
     exact VentanasMomentos.ventana_adaptativa lo hi
 theorem momento_izquierdo {A : Finset ℕ} {P : ℕ→ℕ} {y : ℕ} {M t L z l : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
-    (mp : 0 < M) (lp : 0 < L) (gr : ∀ m∈A,L ≤ Real.log (P m))
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
-    (hy : 2 ≤ y) (hz : 0 ≤ z) (hl : 0 ≤ l) (ly : l*Real.log y ≤ 1)
+    (mp : 0 < M) (lp : 0 < L) (gr : ∀ m∈A,L ≤ 𝒜 (P m))
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
+    (hy : 2 ≤ y) (hz : 0 ≤ z) (hl : 0 ≤ l) (ly : l*𝒜 y ≤ 1)
     (S : Finset ℕ) (sub : S ⊆ (adaptativo A P y).image Prod.fst) :
     (∑ u∈S,MediaEuler.pesoUmbral z y u*(suave y u:ℝ)^l/u)  ≤
-      (2+max 0 (3*t/2)/Real.log 2)*((2*Real.log 4/L)*
-        ((ProductoEuler.producto y)^z*Real.exp (2*Real.exp 1*z*(l*Real.log y)))) := by
+      (2+max 0 (3*t/2)/𝒜 2)*((2*𝒜 4/L)*
+        ((ProductoEuler.producto y)^z*𝒞 (2*𝒞 1*z*(l*𝒜 y)))) := by
   have localU := datos sq pr mp gr escala corte S sub
   exact VentanasMomentos.izquierda_girada (distinguido y) (suave y) lp (fun u hu => (localU u hu).1)
     (fun u hu => (localU u hu).2.1) (fun u hu => (localU u hu).2.2.1)
     (fun u hu => (localU u hu).2.2.2.1) (fun u hu => (localU u hu).2.2.2.2.1)
-    _ (mul_pos mp (Real.exp_pos _)) (fun u hu => (localU u hu).2.2.2.2.2) hy hz hl ly
+    _ (mul_pos mp (𝒩 _)) (fun u hu => (localU u hu).2.2.2.2.2) hy hz hl ly
 theorem momento_izquierdo_mixto {A : Finset ℕ} {P : ℕ→ℕ} {y Y : ℕ} {M t L z : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
-    (mp : 0 < M) (lp : 0 < L) (gr : ∀ m∈A,L ≤ Real.log (P m))
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
+    (mp : 0 < M) (lp : 0 < L) (gr : ∀ m∈A,L ≤ 𝒜 (P m))
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
     (Yy : Y ≤ y) (hz : 0 ≤ z)
     (S : Finset ℕ) (sub : S ⊆ (adaptativo A P y).image Prod.fst) :
     (∑ u∈S,MediaEuler.pesoUmbral 2 Y u*MediaEuler.pesoUmbral z y u/u)  ≤
-      (2+max 0 (3*t/2)/Real.log 2)*((2*Real.log 4/L)*
+      (2+max 0 (3*t/2)/𝒜 2)*((2*𝒜 4/L)*
         ((ProductoEuler.producto y)^z*(ProductoEuler.producto Y)^z)) := by
   have localU := datos sq pr mp gr escala corte S sub
   exact VentanasMomentos.izquierda_mixta (distinguido y) (suave y) lp (fun u hu => (localU u hu).1)
     (fun u hu => (localU u hu).2.1) (fun u hu => (localU u hu).2.2.1)
     (fun u hu => (localU u hu).2.2.2.1) (fun u hu => (localU u hu).2.2.2.2.1)
-    _ (mul_pos mp (Real.exp_pos _)) (fun u hu => (localU u hu).2.2.2.2.2) Yy hz
-def topeDerecho (N : ℕ) (M t : ℝ) := (N:ℝ)*Real.exp (3*t/2)/(M*Real.exp (-t/2))
+    _ (mul_pos mp (𝒩 _)) (fun u hu => (localU u hu).2.2.2.2.2) Yy hz
+def topeDerecho (N : ℕ) (M t : ℝ) := (N:ℝ)*𝒞 (3*t/2)/(M*𝒞 (-t/2))
 private theorem datos_der {A : Finset ℕ} {P : ℕ→ℕ} {y N m₀ : ℕ} {M t : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
     (mp : 0 < M)
-    (base : (2:ℝ)*m₀*(M*Real.exp (-t/2)) ≤ N)
+    (base : (2:ℝ)*m₀*(M*𝒞 (-t/2)) ≤ N)
     (banda : ∀ m∈A,N<2*m ∧ m ≤ N)
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
     (S : Finset ℕ) (sub : S⊆(adaptativo A P y).image Prod.snd) (v : ℕ) (hv : v∈S) :
-    m₀ ≤ v ∧ (v:ℝ) ≤ topeDerecho N M t ∧ topeDerecho N M t ≤ Real.exp (3*t/2+Real.log 2)*v := by
+    m₀ ≤ v ∧ (v:ℝ) ≤ topeDerecho N M t ∧ topeDerecho N M t ≤ 𝒞 (3*t/2+𝒜 2)*v := by
   obtain ⟨⟨u,w⟩,he,rfl⟩ := mem_image.mp (sub hv)
   obtain ⟨hmem,_,_,_,_,_⟩ := factores sq pr he
   obtain ⟨lo,hi⟩ := geometria sq pr mp.le escala corte he
@@ -4586,23 +4580,23 @@ private theorem datos_der {A : Finset ℕ} {P : ℕ→ℕ} {y N m₀ : ℕ} {M t
   have b1 : (N:ℝ) < 2*((u:ℝ)*w) := by exact_mod_cast bnd.1
   have b2 : (u:ℝ)*w ≤ N := by exact_mod_cast bnd.2
   have wp : (0:ℝ)<w := by exact_mod_cast (sq _ hmem).of_mul_right.ne_zero.bot_lt
-  have pos : 0 < M*Real.exp (-t/2) := mul_pos mp (Real.exp_pos _)
+  have pos : 0 < M*𝒞 (-t/2) := mul_pos mp (𝒩 _)
   refine ⟨?_,VentanasMomentos.ventana_opuesta wp pos (VentanasMomentos.ventana_adaptativa lo hi) ⟨b1.le,b2⟩⟩
   change m₀ ≤ w
   have h := mul_le_mul_of_nonneg_right hi wp.le
-  have bound : (m₀:ℝ)*(M*Real.exp (-t/2)) ≤ w*(M*Real.exp (-t/2)) := by nlinarith only [base,b1,h]
+  have bound : (m₀:ℝ)*(M*𝒞 (-t/2)) ≤ w*(M*𝒞 (-t/2)) := by nlinarith only [base,b1,h]
   exact_mod_cast (le_of_mul_le_mul_right bound pos)
 theorem momento_derecho {A : Finset ℕ} {P : ℕ→ℕ} {y q N m₀ : ℕ} {M t z l : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
     (mp : 0 < M) (hN : 0<N) (hm : 2 ≤ m₀) (my : m₀ ≤ y)
-    (base : (2:ℝ)*m₀*(M*Real.exp (-t/2)) ≤ N)
+    (base : (2:ℝ)*m₀*(M*𝒞 (-t/2)) ≤ N)
     (banda : ∀ m∈A,N<2*m ∧ m ≤ N)
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
-    (hq : 2 ≤ q) (hz : 0 ≤ z) (z1 : z ≤ 1) (hl : 0 ≤ l) (l4 : l ≤ 1/4) (lq : l*Real.log q ≤ 1)
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
+    (hq : 2 ≤ q) (hz : 0 ≤ z) (z1 : z ≤ 1) (hl : 0 ≤ l) (l4 : l ≤ 1/4) (lq : l*𝒜 q ≤ 1)
     (S : Finset ℕ) (sub : S⊆(adaptativo A P y).image Prod.snd) :
     (∑ v∈S,MediaEuler.pesoUmbral z y v*(parte q v:ℝ)^l/v)  ≤
-      (2+max 0 (3*t/2+Real.log 2)/Real.log 2)*(2*(Real.exp (4*Real.exp 1)*VentanasMomentos.K*
+      (2+max 0 (3*t/2+𝒜 2)/𝒜 2)*(2*(𝒞 (4*𝒞 1)*VentanasMomentos.K*
       VentanasMomentos.ahorro m₀ z)) := by
   have h := datos_der sq pr mp base banda escala corte S sub
   have pos : 0 < topeDerecho N M t := by unfold topeDerecho; positivity
@@ -4611,14 +4605,14 @@ theorem momento_derecho {A : Finset ℕ} {P : ℕ→ℕ} {y q N m₀ : ℕ} {M t
 theorem momento_derecho_mixto {A : Finset ℕ} {P : ℕ→ℕ} {y Y N m₀ : ℕ} {M t z : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
     (mp : 0 < M) (hN : 0<N) (hm : 2 ≤ m₀) (my : m₀ ≤ y)
-    (base : (2:ℝ)*m₀*(M*Real.exp (-t/2)) ≤ N)
+    (base : (2:ℝ)*m₀*(M*𝒞 (-t/2)) ≤ N)
     (banda : ∀ m∈A,N<2*m ∧ m ≤ N)
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
     (hY : 2 ≤ Y) (Yy : Y ≤ y) (hz : 0 ≤ z) (z2 : z ≤ 1/2)
     (S : Finset ℕ) (sub : S⊆(adaptativo A P y).image Prod.snd) :
     (∑ v∈S,MediaEuler.pesoUmbral 2 Y v*MediaEuler.pesoUmbral z y v/v)  ≤
-      (2+max 0 (3*t/2+Real.log 2)/Real.log 2)*(2*((Real.exp 1*(Real.exp 1*(1+2*Real.log Y))^z)*
+      (2+max 0 (3*t/2+𝒜 2)/𝒜 2)*(2*((𝒞 1*(𝒞 1*(1+2*𝒜 Y))^z)*
       VentanasMomentos.K*VentanasMomentos.ahorro m₀ z)) := by
   have h := datos_der sq pr mp base banda escala corte S sub
   have pos : 0 < topeDerecho N M t := by unfold topeDerecho; positivity
@@ -4633,7 +4627,7 @@ open Finset CruceExcepciones CortesAdaptativos
 open ReferenciasObservadas (total momento)
 open MediaEuler (pesoUmbral)
 noncomputable section
-private theorem nn (y x : ℕ) : 0 ≤ momento y x := div_nonneg (sq_nonneg _) (Nat.cast_nonneg _)
+private theorem nn (y x : ℕ) : 0 ≤ momento y x := div_nonneg (sq_nonneg _) (𝒢 _)
 def ponderado (E : Aristas) (y : ℕ) (v : PreimagenesEtapa.Arista → ℕ) (f : ℕ→ℝ) :=
   ∑ x∈E.image v, f x*momento y x
 def maximo (E : Aristas) (y : ℕ) (f g : ℕ→ℝ) :=
@@ -4664,17 +4658,17 @@ theorem desde_momentos (E : Aristas) (y : ℕ) (m : Marca) (f g : ℕ→ℝ) {B 
 theorem cola_girada (E : Aristas) (y q : ℕ) {R l : ℝ} (rp : 0<R) (hl : 0 ≤ l) :
     productoMarcado E y (cola E y q R) ≤ maximo E y (fun u => (suave y u:ℝ)^l)
       (fun v => (MediaGirada.parte q v:ℝ)^l)/R^l :=
-  desde_momentos E y _ _ _ (Real.rpow_pos_of_pos rp _) (fun u => Real.rpow_nonneg (Nat.cast_nonneg _) _)
-    (fun v => Real.rpow_nonneg (Nat.cast_nonneg _) _) (fun u hu => Real.rpow_le_rpow rp.le (mem_filter.mp hu).2.le hl)
-    (fun v hv => Real.rpow_le_rpow rp.le (mem_filter.mp hv).2.le hl)
+  desde_momentos E y _ _ _ (𝓆 rp _) (fun u => 𝒱 (𝒢 _) _)
+    (fun v => 𝒱 (𝒢 _) _) (fun u hu => 𝒷 rp.le (mem_filter.mp hu).2.le hl)
+    (fun v hv => 𝒷 rp.le (mem_filter.mp hv).2.le hl)
 theorem abundancia_mixta (E : Aristas) (y Y k : ℕ) :
     productoMarcado E y (abundantes E Y k)  ≤
       maximo E y (pesoUmbral 2 Y) (pesoUmbral 2 Y)/(2:ℝ)^(k/2+1) := by
   apply desde_momentos _ _ _ _ _ (by positivity) (fun x => pow_nonneg (by norm_num) _) (fun x => pow_nonneg (by norm_num) _)
   · intro u hu
-    exact pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (Nat.succ_le_of_lt (mem_filter.mp hu).2)
+    exact pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (𝕒 (mem_filter.mp hu).2)
   · intro v hv
-    exact pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (Nat.succ_le_of_lt (mem_filter.mp hv).2)
+    exact pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (𝕒 (mem_filter.mp hv).2)
 theorem identidad_momento (y x : ℕ) : momento y x=pesoUmbral (1/4) y x/x := by
   unfold momento peso pesoUmbral
   push_cast
@@ -4686,38 +4680,38 @@ section
 namespace Erdos425.AuditoriaTernas.EscalaDeAltas
 open Finset
 noncomputable section
-def umbral (a : ℝ) := ⌊Real.exp a⌋₊
+def umbral (a : ℝ) := ⌊𝒞 a⌋₊
 theorem redondeo {a : ℝ} (ha : 2 ≤ a) :
-    2 ≤ umbral a ∧ Real.log (umbral a) ≤ a ∧ a ≤ Real.log ((umbral a:ℝ)+1) := by
-  have u : 2 ≤ umbral a := Nat.le_floor (by push_cast; linarith [Real.add_one_le_exp a])
+    2 ≤ umbral a ∧ 𝒜 (umbral a) ≤ a ∧ a ≤ 𝒜 ((umbral a:ℝ)+1) := by
+  have u : 2 ≤ umbral a := 𝓑 (by push_cast; linarith [𝓀 a])
   refine ⟨u,?_,?_⟩
-  · exact (Real.log_le_log (by exact_mod_cast (by omega : 0 < umbral a)) (Nat.floor_le (Real.exp_pos a).le)).trans_eq (Real.log_exp a)
-  · exact (Real.log_exp a).symm.le.trans (Real.log_le_log (Real.exp_pos _) (Nat.lt_floor_add_one _).le)
+  · exact (𝒲 (by exact_mod_cast (by omega : 0 < umbral a)) (𝒿 (𝒩 a).le)).trans_eq (𝓃 a)
+  · exact (𝓃 a).symm.le.trans (𝒲 (𝒩 _) (𝔒 _).le)
 theorem base_derecha {t L : ℝ} {a : ℝ} (atop : a ≤ t/2) (lp : 3 ≤ L) :
-    2*(umbral a:ℝ)*(Real.exp (2*L/3)*Real.exp (-t/2)) ≤ Real.exp L := by
-  have u : (umbral a:ℝ) ≤ Real.exp a := Nat.floor_le (Real.exp_pos _).le
+    2*(umbral a:ℝ)*(𝒞 (2*L/3)*𝒞 (-t/2)) ≤ 𝒞 L := by
+  have u : (umbral a:ℝ) ≤ 𝒞 a := 𝒿 (𝒩 _).le
   calc
-    _ ≤ 2*Real.exp a*(Real.exp (2*L/3)*Real.exp (-t/2)) := by gcongr
-    _ = 2*Real.exp (a+2*L/3-t/2) := by rw [show a+2*L/3-t/2=a+(2*L/3+-t/2) by ring,Real.exp_add a,Real.exp_add]; ring
-    _ ≤ Real.exp (L/3)*Real.exp (2*L/3) := by
-      apply mul_le_mul _ (Real.exp_le_exp.mpr (by linarith)) (Real.exp_pos _).le (Real.exp_pos _).le
-      linarith [Real.add_one_le_exp (L/3)]
-    _ = _ := by rw [←Real.exp_add]; congr 1; ring
+    _ ≤ 2*𝒞 a*(𝒞 (2*L/3)*𝒞 (-t/2)) := by gcongr
+    _ = 2*𝒞 (a+2*L/3-t/2) := by rw [show a+2*L/3-t/2=a+(2*L/3+-t/2) by ring,𝓋 a,𝓋]; ring
+    _ ≤ 𝒞 (L/3)*𝒞 (2*L/3) := by
+      apply mul_le_mul _ (𝒰.mpr (by linarith)) (𝒩 _).le (𝒩 _).le
+      linarith [𝓀 (L/3)]
+    _ = _ := by rw [←𝓋]; congr 1; ring
 theorem identidad {n t L X D h p z : ℝ} (np : 0<n) (tp : 0<t) (lp : 0<L) (xp : 0<X)
     (dp : 0<D) (hp : 0<h) (pp : 0<p) (zp : 0<z) :
     (16*(p*n*X^(1/2:ℝ)*(t/D)^(-(1/2):ℝ))*n*
       (z*(t/L)*t*(t/D)^(-(1/2):ℝ)))^(1/3:ℝ) /
       ((t/L)^(1/6:ℝ)/h^2)^(1/6:ℝ) =
     (16*p*z)^(1/3:ℝ)*n^(2/3:ℝ)*X^(1/6:ℝ)*(t/L)^(11/36:ℝ)*(D*h)^(1/3:ℝ) := by
-  apply Real.log_injOn_pos (by apply Set.mem_Ioi.mpr; positivity) (by apply Set.mem_Ioi.mpr; positivity)
-  repeat first | rw [Real.log_mul (by positivity) (by positivity)] | rw [Real.log_div (by positivity) (by positivity)]
-               | rw [Real.log_rpow (by positivity)] | rw [Real.log_pow]
+  apply 𝔚 (by apply 𝓿.mpr; positivity) (by apply 𝓿.mpr; positivity)
+  repeat first | rw [𝓖 (by positivity) (by positivity)] | rw [𝓸 (by positivity) (by positivity)]
+               | rw [𝓴 (by positivity)] | rw [𝓉]
   ring
 theorem giro {t D : ℝ} (tp : 0<t) (dp : 0<D) :
-    (Real.exp (t/4))^(1/(2*(t/D)):ℝ) = Real.exp (D/8) := by
-  rw [←Real.exp_mul]; congr 1; field_simp; ring
-theorem sexto (D : ℝ) : (Real.exp (-D/8))^(1/6:ℝ) = Real.exp (-D/48) := by
-  rw [←Real.exp_mul]; congr 1; ring
+    (𝒞 (t/4))^(1/(2*(t/D)):ℝ) = 𝒞 (D/8) := by
+  rw [←𝔇]; congr 1; field_simp; ring
+theorem sexto (D : ℝ) : (𝒞 (-D/8))^(1/6:ℝ) = 𝒞 (-D/48) := by
+  rw [←𝔇]; congr 1; ring
 end
 end Erdos425.AuditoriaTernas.EscalaDeAltas
 end
@@ -4728,14 +4722,14 @@ noncomputable section
 open scoped Classical
 def grande (m : ℕ) := m.primeFactors.sup id
 theorem grande_primo {m : ℕ} (hm : 1 < m) : (grande m).Prime := by
-  have ne : m.primeFactors.Nonempty := Nat.nonempty_primeFactors.mpr hm
+  have ne : m.primeFactors.Nonempty := 𝓔.mpr hm
   obtain ⟨p,hp,eq⟩ := exists_mem_eq_sup _ ne (id : ℕ→ℕ)
-  exact (by simpa [grande,eq] using (Nat.mem_primeFactors.mp hp).1)
+  exact (by simpa [grande,eq] using (𝒦.mp hp).1)
 def y (t : ℝ) (j : ℕ) := umbral (t/(2:ℝ)^j)
 def cumple (m : ℕ) (t : ℝ) (j : ℕ) : Prop :=
-  (MediaGirada.parte (y t j) (m/grande m):ℝ) ≤ Real.exp (t/2)
+  (MediaGirada.parte (y t j) (m/grande m):ℝ) ≤ 𝒞 (t/2)
 def grupo (A : Finset ℕ) (M t : ℝ) (j : ℕ) := A.filter (fun m =>
-  M*Real.exp (-2*t) < grande m ∧ (grande m:ℝ) ≤ M*Real.exp (-t) ∧
+  M*𝒞 (-2*t) < grande m ∧ (grande m:ℝ) ≤ M*𝒞 (-t) ∧
   4≤j ∧ cumple m t j ∧ ∀ h<j,4≤h → ¬ cumple m t h)
 theorem unico {A : Finset ℕ} {m j k : ℕ} {M t : ℝ}
     (a : m∈grupo A M t j) (b : m∈grupo A M t k) : j=k := by
@@ -4746,14 +4740,14 @@ theorem unico {A : Finset ℕ} {m j k : ℕ} {M t : ℝ}
   · exact h
   · exact False.elim (x.2.2.2.2 k h z.2.2.1 z.2.2.2.1)
 theorem cobertura {A : Finset ℕ} {m J : ℕ} {M t : ℝ} (hm : m∈A) (hj : 4≤J)
-    (esc : M*Real.exp (-2*t) < grande m ∧ (grande m:ℝ) ≤ M*Real.exp (-t))
+    (esc : M*𝒞 (-2*t) < grande m ∧ (grande m:ℝ) ≤ M*𝒞 (-t))
     (ultimo : cumple m t J) : ∃ j≤J,m∈grupo A M t j := by
   have ex : ∃ j,4≤j ∧ cumple m t j := ⟨J,hj,ultimo⟩
-  exact ⟨Nat.find ex,Nat.find_min' ex ⟨hj,ultimo⟩,mem_filter.mpr ⟨hm,esc.1,esc.2,
-    (Nat.find_spec ex).1,(Nat.find_spec ex).2,fun h lt lo ok => Nat.find_min ex lt ⟨lo,ok⟩⟩⟩
+  exact ⟨𝕦 ex,Nat.find_min' ex ⟨hj,ultimo⟩,mem_filter.mpr ⟨hm,esc.1,esc.2,
+    (𝔯 ex).1,(𝔯 ex).2,fun h lt lo ok => 𝕠 ex lt ⟨lo,ok⟩⟩⟩
 theorem anterior {A : Finset ℕ} {m j : ℕ} {M t : ℝ}
     (hm : m∈grupo A M t (j+1)) (hj : 4≤j) :
-    Real.exp (t/2)< (MediaGirada.parte (umbral (2*(t/(2:ℝ)^(j+1)))) (m/grande m):ℝ) := by
+    𝒞 (t/2)< (MediaGirada.parte (umbral (2*(t/(2:ℝ)^(j+1)))) (m/grande m):ℝ) := by
   have b := (mem_filter.mp hm).2.2.2.2.2 j (by omega) hj
   have eq : 2*(t/(2:ℝ)^(j+1))=t/(2:ℝ)^j := by rw [pow_succ]; ring
   rw [eq]; exact lt_of_not_ge b
@@ -4764,10 +4758,10 @@ section
 namespace Erdos425.AuditoriaTernas.PresupuestoDeLista
 open Finset CruceExcepciones ReferenciasObservadas MomentosMarcados
 noncomputable section
-def cP := 2*(4096/49:ℝ)*Real.exp 1*(3*Real.exp 1)^(1/2:ℝ)*VentanasMomentos.K
+def cP := 2*(4096/49:ℝ)*𝒞 1*(3*𝒞 1)^(1/2:ℝ)*VentanasMomentos.K
 theorem caminos {A : Finset ℕ} (ha : RProductsDistinct 3 A) (E C : Aristas)
     {N y Y : ℕ} {a X : ℝ} (ny : y≤2*N) (hY : 2≤Y) (yc : Y≤y)
-    (xp : 2≤X) (lx : Real.log Y≤X) (ap : 0<a) (ay : a ≤ Real.log ((y:ℝ)+1))
+    (xp : 2≤X) (lx : 𝒜 Y≤X) (ap : 0<a) (ay : a ≤ 𝒜 ((y:ℝ)+1))
     (sub : C⊆E) (et : ∀ e∈E,e.1*e.2∈A) (sq : ∀ m∈A,Squarefree m)
     (banda : ∀ m∈A,N<2*m ∧ m≤N)
     (gu : ∀ e∈C,8≤GrafoBanda.gradoU E y e.2) (gv : ∀ e∈C,8≤GrafoBanda.gradoV E y e.1)
@@ -4776,35 +4770,35 @@ theorem caminos {A : Finset ℕ} (ha : RProductsDistinct 3 A) (E C : Aristas)
   have u := GrafoBanda.presupuesto_del_grupo ha E C N Y y yc sub et sq (fun e he => banda _ (et e he)) gu gv avg
   have v := MediaMixta.anillo (2*N) y Y (by omega) (hY.trans yc) hY yc
   rw [min_eq_right ny] at v
-  have lY : 0 ≤ Real.log (Y:ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1≤Y))
+  have lY : 0 ≤ 𝒜 (Y:ℝ) := 𝒵 (by exact_mod_cast (by omega : 1≤Y))
   have kn : 0 ≤ VentanasMomentos.K := by unfold VentanasMomentos.K; positivity
   change _ ≤ _*VentanasMomentos.K*(2*N:ℕ)*_ at v
-  have small : (Real.exp 1*(1+2*Real.log Y))^(1/2:ℝ) ≤ ((3*Real.exp 1)*X)^(1/2:ℝ) := by
-    apply Real.rpow_le_rpow (by positivity) _ (by norm_num)
-    nlinarith [mul_le_mul_of_nonneg_left (show 1+2*Real.log Y≤3*X by linarith) (Real.exp_pos 1).le]
+  have small : (𝒞 1*(1+2*𝒜 Y))^(1/2:ℝ) ≤ ((3*𝒞 1)*X)^(1/2:ℝ) := by
+    apply 𝒷 (by positivity) _ (by norm_num)
+    nlinarith [mul_le_mul_of_nonneg_left (show 1+2*𝒜 Y≤3*X by linarith) (𝒩 1).le]
   have logpos := ap.trans_le ay
-  have neg := Real.rpow_le_rpow_of_nonpos ap ay (show (-(1/2):ℝ)≤0 by norm_num)
+  have neg := 𝓏 ap ay (show (-(1/2):ℝ)≤0 by norm_num)
   apply u.trans
   apply (mul_le_mul_of_nonneg_left v (by norm_num : (0:ℝ)≤4096/49)).trans
   push_cast
   calc
-    _ ≤ (4096/49:ℝ)*(Real.exp 1*((3*Real.exp 1)*X)^(1/2:ℝ)*VentanasMomentos.K*(2*N)*a^(-(1/2):ℝ)) := by
+    _ ≤ (4096/49:ℝ)*(𝒞 1*((3*𝒞 1)*X)^(1/2:ℝ)*VentanasMomentos.K*(2*N)*a^(-(1/2):ℝ)) := by
       gcongr
-    _ = _ := by rw [Real.mul_rpow (by positivity) (by linarith : 0≤X)]; unfold cP; ring
+    _ = _ := by rw [𝓇 (by positivity) (by linarith : 0≤X)]; unfold cP; ring
 theorem equilibrado {N : ℕ} (hn : 0<N) (S : Finset ℕ)
     (hs : ∀ x∈S,Squarefree x ∧ x≤2*N) :
     (∑ x∈S,momento (2*N) x) ≤ (ProductoEuler.producto (2*N))^(1/4:ℝ) := by
-  have pr (x : ℕ) (hx : x∈S) : x.primeFactors ⊆ Nat.primesLE (2*N) := by
+  have pr (x : ℕ) (hx : x∈S) : x.primeFactors ⊆ 𝒬 (2*N) := by
     intro p hp
-    obtain ⟨prime,div,nz⟩ := Nat.mem_primeFactors.mp hp
-    exact Nat.mem_primesLE.mpr ⟨(Nat.le_of_dvd nz.bot_lt div).trans (hs x hx).2,prime⟩
+    obtain ⟨prime,div,nz⟩ := 𝒦.mp hp
+    exact 𝒪.mpr ⟨(𝓁 nz.bot_lt div).trans (hs x hx).2,prime⟩
   have h := CofactoresIzquierdos.suave_girado S (2*N) (by omega) (by norm_num : (0:ℝ)≤1/4)
     (le_refl (0:ℝ)) (by simp) (fun x hx => (hs x hx).1) pr
-  simp only [Real.rpow_zero,mul_one,zero_mul,mul_zero,Real.exp_zero] at h
+  simp only [𝕕,mul_one,zero_mul,mul_zero,𝖀] at h
   apply le_trans _ h
   apply sum_le_sum; intro x hx
   have id : x.primeFactors.filter (·≤2*N)=x.primeFactors := filter_eq_self.mpr
-    (fun p hp => (Nat.mem_primesLE.mp (pr x hx hp)).1)
+    (fun p hp => (𝒪.mp (pr x hx hp)).1)
   rw [identidad_momento,MediaEuler.pesoUmbral,id]
 end
 end Erdos425.AuditoriaTernas.PresupuestoDeLista
@@ -4813,69 +4807,69 @@ section
 namespace Erdos425.AuditoriaTernas.MomentosDeAltas
 open Finset CortesAdaptativos MediaGirada MomentosMarcados
 noncomputable section
-def cI := (2+3/2/Real.log 2)*(6*Real.log 4)*(3*Real.exp 1)^(1/4:ℝ)*Real.exp (Real.exp 1/2)
-def cD := (3+3/2/Real.log 2)*(2*(Real.exp (4*Real.exp 1)*VentanasMomentos.K))
+def cI := (2+3/2/𝒜 2)*(6*𝒜 4)*(3*𝒞 1)^(1/4:ℝ)*𝒞 (𝒞 1/2)
+def cD := (3+3/2/𝒜 2)*(2*(𝒞 (4*𝒞 1)*VentanasMomentos.K))
 theorem izquierdo {A : Finset ℕ} {P : ℕ→ℕ} {y : ℕ} {M t L a l : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
-    (mp : 0<M) (lp : 0<L) (gr : ∀ m∈A,L/3 ≤ Real.log (P m))
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
-    (hy : 2≤y) (ht : 1≤t) (ha : 1≤a) (logy : Real.log y ≤ a)
-    (hl : 0≤l) (ly : l*Real.log y≤1) :
+    (mp : 0<M) (lp : 0<L) (gr : ∀ m∈A,L/3 ≤ 𝒜 (P m))
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
+    (hy : 2≤y) (ht : 1≤t) (ha : 1≤a) (logy : 𝒜 y ≤ a)
+    (hl : 0≤l) (ly : l*𝒜 y≤1) :
     ponderado (TrasladosDelGrupo.adaptativo A P y) y Prod.fst (fun u => (suave y u:ℝ)^l) ≤
       cI*(t/L)*a^(1/4:ℝ) := by
   let S := (TrasladosDelGrupo.adaptativo A P y).image Prod.fst
   have m := momento_izquierdo sq pr mp (div_pos lp (by norm_num : (0:ℝ)<3)) gr escala corte hy
     (by norm_num : (0:ℝ)≤1/4) hl ly S Subset.rfl
-  have lp2 : 0<Real.log 2 := Real.log_pos (by norm_num)
-  have win : 2+max 0 (3*t/2)/Real.log 2 ≤ (2+3/2/Real.log 2)*t := by
+  have lp2 : 0<𝒜 2 := 𝓊 (by norm_num)
+  have win : 2+max 0 (3*t/2)/𝒜 2 ≤ (2+3/2/𝒜 2)*t := by
     rw [max_eq_right (by linarith)]; field_simp; nlinarith [mul_le_mul_of_nonneg_left ht lp2.le]
   have pn : 0 ≤ ProductoEuler.producto y := by
     apply prod_nonneg; intro p hp
-    have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+    have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
     exact inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ pr).le)
-  have eu : ProductoEuler.producto y ≤ (3*Real.exp 1)*a := by
+  have eu : ProductoEuler.producto y ≤ (3*𝒞 1)*a := by
     apply (ProductoEuler.techo y hy).trans
     calc
-      _ ≤ Real.exp 1*(3*a) := mul_le_mul_of_nonneg_left (by linarith) (Real.exp_pos _).le
+      _ ≤ 𝒞 1*(3*a) := mul_le_mul_of_nonneg_left (by linarith) (𝒩 _).le
       _ = _ := by ring
-  have ex : Real.exp (2*Real.exp 1*(1/4)*(l*Real.log y)) ≤ Real.exp (Real.exp 1/2) := by
-    apply Real.exp_le_exp.mpr; nlinarith [mul_le_mul_of_nonneg_left ly (Real.exp_pos 1).le]
+  have ex : 𝒞 (2*𝒞 1*(1/4)*(l*𝒜 y)) ≤ 𝒞 (𝒞 1/2) := by
+    apply 𝒰.mpr; nlinarith [mul_le_mul_of_nonneg_left ly (𝒩 1).le]
   change (∑ u∈S, _ * ReferenciasObservadas.momento y u) ≤ _
   calc
     _ = ∑ u∈S,MediaEuler.pesoUmbral (1/4) y u*(suave y u:ℝ)^l/u := by
       apply sum_congr rfl; intro u _; rw [identidad_momento]; ring
     _ ≤ _ := m
-    _ ≤ ((2+3/2/Real.log 2)*t)*((2*Real.log 4/(L/3))*(((3*Real.exp 1)*a)^(1/4:ℝ)*Real.exp (Real.exp 1/2))) := by
+    _ ≤ ((2+3/2/𝒜 2)*t)*((2*𝒜 4/(L/3))*(((3*𝒞 1)*a)^(1/4:ℝ)*𝒞 (𝒞 1/2))) := by
       gcongr
-    _ = _ := by rw [Real.mul_rpow (by positivity) (by linarith : 0≤a)]; unfold cI; ring
+    _ = _ := by rw [𝓇 (by positivity) (by linarith : 0≤a)]; unfold cI; ring
 theorem derecho {A : Finset ℕ} {P : ℕ→ℕ} {y q N : ℕ} {M t a l : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
     (mp : 0<M) (hN : 0<N) (hy : 2≤y) (ht : 1≤t) (ap : 0<a)
-    (base : (2:ℝ)*y*(M*Real.exp (-t/2)) ≤ N)
+    (base : (2:ℝ)*y*(M*𝒞 (-t/2)) ≤ N)
     (banda : ∀ m∈A,N<2*m ∧ m≤N)
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
-    (ay : a ≤ Real.log ((y:ℝ)+1)) (hq : 2≤q) (hl : 0≤l) (l4 : l≤1/4) (lq : l*Real.log q≤1) :
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
+    (ay : a ≤ 𝒜 ((y:ℝ)+1)) (hq : 2≤q) (hl : 0≤l) (l4 : l≤1/4) (lq : l*𝒜 q≤1) :
     ponderado (TrasladosDelGrupo.adaptativo A P y) y Prod.snd (fun v => (parte q v:ℝ)^l) ≤
       cD*t*a^(-(3/4):ℝ) := by
   let S := (TrasladosDelGrupo.adaptativo A P y).image Prod.snd
   have m := momento_derecho sq pr mp hN hy le_rfl base banda escala corte hq (by norm_num : (0:ℝ)≤1/4)
     (by norm_num : (1/4:ℝ)≤1) hl l4 lq S Subset.rfl
-  have lp2 : 0<Real.log 2 := Real.log_pos (by norm_num)
-  have win : 2+max 0 (3*t/2+Real.log 2)/Real.log 2 ≤ (3+3/2/Real.log 2)*t := by
+  have lp2 : 0<𝒜 2 := 𝓊 (by norm_num)
+  have win : 2+max 0 (3*t/2+𝒜 2)/𝒜 2 ≤ (3+3/2/𝒜 2)*t := by
     rw [max_eq_right (by linarith)]; field_simp; nlinarith [mul_le_mul_of_nonneg_left ht lp2.le]
   have saving : VentanasMomentos.ahorro y (1/4) ≤ a^(-(3/4):ℝ) := by
     unfold VentanasMomentos.ahorro; norm_num
-    exact Real.rpow_le_rpow_of_nonpos ap ay (by norm_num)
-  have sn : 0 ≤ VentanasMomentos.ahorro y (1/4) := by unfold VentanasMomentos.ahorro; exact Real.rpow_nonneg ((by linarith : 0≤a).trans ay) _
+    exact 𝓏 ap ay (by norm_num)
+  have sn : 0 ≤ VentanasMomentos.ahorro y (1/4) := by unfold VentanasMomentos.ahorro; exact 𝒱 ((by linarith : 0≤a).trans ay) _
   have kn : 0≤VentanasMomentos.K := by unfold VentanasMomentos.K; positivity
   change (∑ v∈S, _ * ReferenciasObservadas.momento y v) ≤ _
   calc
     _ = ∑ v∈S,MediaEuler.pesoUmbral (1/4) y v*(parte q v:ℝ)^l/v := by
       apply sum_congr rfl; intro v _; rw [identidad_momento]; ring
     _ ≤ _ := m
-    _ ≤ ((3+3/2/Real.log 2)*t)*(2*(Real.exp (4*Real.exp 1)*VentanasMomentos.K*a^(-(3/4):ℝ))) := by
+    _ ≤ ((3+3/2/𝒜 2)*t)*(2*(𝒞 (4*𝒞 1)*VentanasMomentos.K*a^(-(3/4):ℝ))) := by
       gcongr
     _ = _ := by unfold cD; ring
 end
@@ -4888,31 +4882,31 @@ open MomentosMarcados ReferenciasObservadas PrimerCorteDeLista MomentosDeAltas
 open scoped Classical
 noncomputable section
 def todos (E : Aristas) : Marca := ⟨E.image Prod.fst,E.image Prod.snd⟩
-def retencion (j : ℕ) : ℝ := if j=4 then 1 else Real.exp (-((2:ℝ)^j)/8)
+def retencion (j : ℕ) : ℝ := if j=4 then 1 else 𝒞 (-((2:ℝ)^j)/8)
 def inverso (t L : ℝ) (j : ℕ) := (t/L)^(1/6:ℝ)/(1+j:ℝ)^2
 def absoluto := (16*PresupuestoDeLista.cP*(cD*cI))^(1/3:ℝ)
 private theorem tn (E : Aristas) (y : ℕ) (v : PreimagenesEtapa.Arista→ℕ) : 0≤total E y v :=
-  sum_nonneg (fun x _ => div_nonneg (sq_nonneg _) (Nat.cast_nonneg _))
+  sum_nonneg (fun x _ => div_nonneg (sq_nonneg _) (𝒢 _))
 private theorem completo (E : Aristas) (y : ℕ) :
     productoMarcado E y (todos E)=total E y Prod.snd*total E y Prod.fst := by
   simp [productoMarcado,todos,marcado,total]
 theorem adaptativo {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {t L X Q : ℝ}
-    (np : 0<N) (lp : 3≤L) (eqN : Real.exp L=N) (tt : 1≤t) (j : ℕ) (hj : 4≤j)
+    (np : 0<N) (lp : 3≤L) (eqN : 𝒞 L=N) (tt : 1≤t) (j : ℕ) (hj : 4≤j)
     (ax : 2≤X) (xa : X≤t/(2:ℝ)^j) (cL : t/(2:ℝ)^j<L/3) (qp : 0<Q)
     (sq : ∀ m∈A,Squarefree m) (band : ∀ m∈A,N<2*m ∧ m≤N)
-    (pmin : ∀ m∈A,1 < m ∧ L/3≤Real.log (grande m))
+    (pmin : ∀ m∈A,1 < m ∧ L/3≤𝒜 (grande m))
     (C : Aristas)
-    (sub : C⊆TrasladosDelGrupo.adaptativo (grupo A (Real.exp (2*L/3)) t j) grande (y t j))
-    (good : let E := TrasladosDelGrupo.adaptativo (grupo A (Real.exp (2*L/3)) t j) grande (y t j)
+    (sub : C⊆TrasladosDelGrupo.adaptativo (grupo A (𝒞 (2*L/3)) t j) grande (y t j))
+    (good : let E := TrasladosDelGrupo.adaptativo (grupo A (𝒞 (2*L/3)) t j) grande (y t j)
       ∀ e∈C,8≤GrafoBanda.gradoU E (y t j) e.2 ∧ 8≤GrafoBanda.gradoV E (y t j) e.1 ∧
       GrafoBanda.momento E (umbral X) (y t j) e≤4*(GrafoBanda.gradoU E (y t j) e.2*GrafoBanda.gradoV E (y t j) e.1)) :
-    let E := TrasladosDelGrupo.adaptativo (grupo A (Real.exp (2*L/3)) t j) grande (y t j)
+    let E := TrasladosDelGrupo.adaptativo (grupo A (𝒞 (2*L/3)) t j) grande (y t j)
     masaDe (C.filter (pasa (marcaAlta E (y t j) (Q*inverso t L j)))) (y t j) ≤
       absoluto*(N:ℝ)^(2/3:ℝ)*X^(1/6:ℝ)*(t/L)^(11/36:ℝ)*SerieDelCruce.termino j*
         (masaDe E (y t j)/Q)^(1/6:ℝ) := by
   let D := (2:ℝ)^j
   let a := t/D
-  let M := Real.exp (2*L/3)
+  let M := 𝒞 (2*L/3)
   let B := grupo A M t j
   let Y := y t j
   let q := umbral (2*a)
@@ -4926,23 +4920,23 @@ theorem adaptativo {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {t L
   have yr := redondeo ap
   have qr := redondeo (show 2≤2*a by linarith)
   have xr := redondeo ax
-  have sy : Y ≤ q := Nat.floor_mono (Real.exp_le_exp.mpr (by linarith : a≤2*a))
-  have yx : umbral X≤Y := Nat.floor_mono (Real.exp_le_exp.mpr xa)
-  have logy : Real.log (Y:ℝ)≤a := yr.2.1
-  have logq : Real.log (q:ℝ)≤2*a := qr.2.1
+  have sy : Y ≤ q := 𝓥 (𝒰.mpr (by linarith : a≤2*a))
+  have yx : umbral X≤Y := 𝓥 (𝒰.mpr xa)
+  have logy : 𝒜 (Y:ℝ)≤a := yr.2.1
+  have logq : 𝒜 (q:ℝ)≤2*a := qr.2.1
   have parent (m : ℕ) (hm : m∈B) : m∈A := (mem_filter.mp hm).1
   have bs (m : ℕ) (hm : m∈B) := sq m (parent m hm)
   have big (m : ℕ) (hm : m∈B) := (pmin m (parent m hm)).2
   have pr (m : ℕ) (hm : m∈B) : (grande m).Prime ∧ Y<grande m := by
     refine ⟨grande_primo (pmin m (parent m hm)).1,?_⟩
     by_contra! h
-    have hlog := Real.log_le_log (by exact_mod_cast (grande_primo (pmin m (parent m hm)).1).pos)
+    have hlog := 𝒲 (by exact_mod_cast (grande_primo (pmin m (parent m hm)).1).pos)
       (by exact_mod_cast h : (grande m:ℝ)≤Y)
     linarith [big m hm]
   have bnd (m : ℕ) (hm : m∈B) := band m (parent m hm)
-  have sc (m : ℕ) (hm : m∈B) : M*Real.exp (-2*t)≤grande m ∧ (grande m:ℝ)≤M*Real.exp (-t) :=
+  have sc (m : ℕ) (hm : m∈B) : M*𝒞 (-2*t)≤grande m ∧ (grande m:ℝ)≤M*𝒞 (-t) :=
     ⟨(mem_filter.mp hm).2.1.le,(mem_filter.mp hm).2.2.1⟩
-  have ct (m : ℕ) (hm : m∈B) : (MediaGirada.parte Y (m/grande m):ℝ)≤Real.exp (t/2) :=
+  have ct (m : ℕ) (hm : m∈B) : (MediaGirada.parte Y (m/grande m):ℝ)≤𝒞 (t/2) :=
     (mem_filter.mp hm).2.2.2.2.1
   have at2 : a≤t/2 := by
     apply (div_le_iff₀ dp).mpr
@@ -4953,7 +4947,7 @@ theorem adaptativo {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {t L
   rw [eqN] at br
   have et (e : PreimagenesEtapa.Arista) (he : e∈E) : e.1*e.2∈A := parent _ (factores bs pr he).1
   have yn : Y≤2*N := by
-    have less := (Nat.floor_le (Real.exp_pos a).le).trans (Real.exp_le_exp.mpr (show a≤L by linarith))
+    have less := (𝒿 (𝒩 a).le).trans (𝒰.mpr (show a≤L by linarith))
     rw [eqN] at less
     have h : Y≤N := by exact_mod_cast less
     omega
@@ -4963,42 +4957,42 @@ theorem adaptativo {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {t L
   let T := cD*t*a^(-(3/4):ℝ)
   have lk : 0≤l := by dsimp [l]; positivity
   have l4 : l≤1/4 := by dsimp [l]; apply (div_le_div_iff₀ (by positivity) (by norm_num)).mpr; linarith
-  have lq : l*Real.log q≤1 := by dsimp [l]; rw [one_div_mul_eq_div]; exact (div_le_one (by positivity)).mpr logq
-  have ly : l*Real.log Y≤1 := by
+  have lq : l*𝒜 q≤1 := by dsimp [l]; rw [one_div_mul_eq_div]; exact (div_le_one (by positivity)).mpr logq
+  have ly : l*𝒜 Y≤1 := by
     apply (mul_le_mul_of_nonneg_left (logy.trans (by linarith : a≤2*a)) lk).trans
     dsimp [l]; rw [one_div_mul_eq_div,div_self (by positivity)]
-  have si (v : ℝ) (vp : 0≤v) (vy : v*Real.log Y≤1) := izquierdo bs pr (Real.exp_pos _) Lp big sc ct yr.1 tt
+  have si (v : ℝ) (vp : 0≤v) (vy : v*𝒜 Y≤1) := izquierdo bs pr (𝒩 _) Lp big sc ct yr.1 tt
     (by linarith : 1≤a) logy vp vy
-  have td (v : ℝ) (vp : 0≤v) (v4 : v≤1/4) (vq : v*Real.log q≤1) := derecho bs pr (Real.exp_pos _) np yr.1 tt
+  have td (v : ℝ) (vp : 0≤v) (v4 : v≤1/4) (vq : v*𝒜 q≤1) := derecho bs pr (𝒩 _) np yr.1 tt
     apos br bnd sc ct yr.2.2 qr.1 vp v4 vq
   have s0 : total E Y Prod.fst≤S := by simpa [ponderado,total,S,T,E] using si 0 le_rfl (by simp)
   have t0 : total E Y Prod.snd≤T := by simpa [ponderado,total,S,T,E] using td 0 le_rfl (by norm_num) (by simp)
   have sn := (tn E Y Prod.fst).trans s0
   have tn' := (tn E Y Prod.snd).trans t0
   have z0 := mul_le_mul t0 s0 (tn E Y Prod.fst) tn'
-  let mark := if j=4 then todos E else cola E Y q (Real.exp (t/4))
+  let mark := if j=4 then todos E else cola E Y q (𝒞 (t/4))
   have cover : ∀ e∈C,pasa mark e := by
     by_cases eq : j=4
     · intro e he; simpa [mark,eq] using (show pasa (todos E) e from Or.inl (mem_image_of_mem _ (sub he)))
-    · have prev (m : ℕ) (hm : m∈B) : Real.exp (t/4)^2 < (MediaGirada.parte q (m/grande m):ℝ) := by
-        rw [←Real.exp_nat_mul]; norm_num; rw [show 2*(t/4)=t/2 by ring]
+    · have prev (m : ℕ) (hm : m∈B) : 𝒞 (t/4)^2 < (MediaGirada.parte q (m/grande m):ℝ) := by
+        rw [←𝓌]; norm_num; rw [show 2*(t/4)=t/2 by ring]
         cases j with
         | zero => omega
         | succ k => exact anterior hm (by omega)
-      intro e he; simpa [mark,eq] using cubre_cola (Real.exp_pos _).le bs pr sy prev e (sub he)
+      intro e he; simpa [mark,eq] using cubre_cola (𝒩 _).le bs pr sy prev e (sub he)
   have z1 : productoMarcado E Y mark≤(T*S)*retencion j := by
     by_cases eq : j=4
     · simpa [mark,retencion,eq,completo] using z0
     · have maxb : maximo E Y (fun u => (suave Y u:ℝ)^l) (fun v => (MediaGirada.parte q v:ℝ)^l) ≤ T*S :=
         max_le (mul_le_mul t0 (si l lk ly) (sum_nonneg (fun x _ => by dsimp [momento]; positivity)) tn')
           (mul_le_mul (td l lk l4 lq) s0 (tn E Y Prod.fst) tn')
-      have h := (cola_girada E Y q (Real.exp_pos (t/4)) lk).trans
-        (div_le_div_of_nonneg_right maxb (Real.rpow_pos_of_pos (Real.exp_pos _) _).le)
-      have gg : (Real.exp (t/4))^l=Real.exp (D/8) := giro tp dp
+      have h := (cola_girada E Y q (𝒩 (t/4)) lk).trans
+        (div_le_div_of_nonneg_right maxb (𝓆 (𝒩 _) _).le)
+      have gg : (𝒞 (t/4))^l=𝒞 (D/8) := giro tp dp
       rw [gg] at h
       simp only [mark,retencion,if_neg eq]
       apply h.trans_eq
-      rw [div_eq_mul_inv (T*S) (Real.exp (D/8)),←Real.exp_neg]
+      rw [div_eq_mul_inv (T*S) (𝒞 (D/8)),←𝔅]
       congr 2; dsimp only [D]; ring
   have cIp : 0<cI := by unfold cI; positivity
   have cDp : 0<cD := by unfold cD VentanasMomentos.K; positivity
@@ -5014,7 +5008,7 @@ theorem adaptativo {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {t L
   rw [same] at hs
   apply hs.trans_eq
   have zprod : T*S=cD*cI*(t/L)*t*a^(-(1/2):ℝ) := by
-    have eq : a^(-(3/4):ℝ)*a^(1/4:ℝ)=a^(-(1/2):ℝ) := by rw [←Real.rpow_add apos]; norm_num
+    have eq : a^(-(3/4):ℝ)*a^(1/4:ℝ)=a^(-(1/2):ℝ) := by rw [←𝓮 apos]; norm_num
     unfold T S; rw [←eq]; ring
   have alg := identidad nz tp Lp (by linarith : 0<X) dp (by positivity : 0<(1+j:ℝ)) cPp (mul_pos cDp cIp)
   have ww : 0 ≤ masaDe E Y/Q := div_nonneg (sum_nonneg (fun e _ => by unfold PreimagenesEtapa.masa peso; positivity)) qp.le
@@ -5023,7 +5017,7 @@ theorem adaptativo {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {t L
     · simp [eq,D,retencion,SerieDelCruce.termino,SerieDelCruce.base]
     · simp only [retencion,SerieDelCruce.termino,if_neg eq,if_pos (show 5≤j by omega),SerieDelCruce.base,SerieDelCruce.x]
       exact congrArg (fun z : ℝ => (D*(1+j:ℝ))^(1/3:ℝ)*z) (by simpa only [neg_div] using sexto D)
-  rw [←div_div,Real.div_rpow ww wp.le,zprod]
+  rw [←div_div,𝔗 ww wp.le,zprod]
   unfold factor
   change _ = absoluto*_*_*_*_*_
   rw [←rt]
@@ -5036,9 +5030,9 @@ section
 namespace Erdos425.AuditoriaTernas.AltasEquilibradas
 open Finset CruceExcepciones AltasAgregadas ReferenciasObservadas EscalaDeAltas
 noncomputable section
-def cB := (16*PresupuestoDeLista.cP*(5*Real.exp 1)^(1/2:ℝ))^(1/3:ℝ)
+def cB := (16*PresupuestoDeLista.cP*(5*𝒞 1)^(1/2:ℝ))^(1/3:ℝ)
 theorem desde_banda {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {X Q : ℝ}
-    (np : 0<N) (L3 : 3≤Real.log N) (xp : 2≤X) (xl : X≤Real.log N) (qp : 0<Q)
+    (np : 0<N) (L3 : 3≤𝒜 N) (xp : 2≤X) (xl : X≤𝒜 N) (qp : 0<Q)
     (sq : ∀ m∈A,Squarefree m) (band : ∀ m∈A,N<2*m ∧ m≤N) (C : Aristas)
     (sub : C⊆TrasladosDelGrupo.equilibrado A N)
     (good : let E := TrasladosDelGrupo.equilibrado A N
@@ -5047,10 +5041,10 @@ theorem desde_banda {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {X 
     let E := TrasladosDelGrupo.equilibrado A N
     masaDe (C.filter (pasa (marcaAlta E (2*N) Q))) (2*N) ≤
       cB*(N:ℝ)^(2/3:ℝ)*X^(1/6:ℝ)*(masaDe E (2*N)/Q)^(1/6:ℝ) := by
-  let L := Real.log (N:ℝ)
+  let L := 𝒜 (N:ℝ)
   let E := TrasladosDelGrupo.equilibrado A N
   let y := 2*N
-  let S := (5*Real.exp 1*L)^(1/4:ℝ)
+  let S := (5*𝒞 1*L)^(1/4:ℝ)
   have nz : 0<(N:ℝ) := by exact_mod_cast np
   have lp : 0<L := by dsimp [L]; linarith
   have et (e : PreimagenesEtapa.Arista) (he : e∈E) : e.1*e.2∈A := ((TrasladosDelGrupo.mem_equilibrado sq).mp he).1
@@ -5058,20 +5052,20 @@ theorem desde_banda {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {X 
       (Squarefree e.1 ∧ e.1≤y) ∧ (Squarefree e.2 ∧ e.2≤y) := by
     have a := sq _ (et e he)
     have b := (band _ (et e he)).2
-    have u := Nat.le_of_dvd a.ne_zero.bot_lt (dvd_mul_right e.1 e.2)
-    have v := Nat.le_of_dvd a.ne_zero.bot_lt (dvd_mul_left e.2 e.1)
+    have u := 𝓁 a.ne_zero.bot_lt (dvd_mul_right e.1 e.2)
+    have v := 𝓁 a.ne_zero.bot_lt (dvd_mul_left e.2 e.1)
     exact ⟨⟨a.of_mul_left,by dsimp [y]; omega⟩,⟨a.of_mul_right,by dsimp [y]; omega⟩⟩
-  have ye : Real.log (y:ℝ) ≤ 2*L := by
-    dsimp [y,L]; push_cast; rw [Real.log_mul (by norm_num) nz.ne']
-    linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
+  have ye : 𝒜 (y:ℝ) ≤ 2*L := by
+    dsimp [y,L]; push_cast; rw [𝓖 (by norm_num) nz.ne']
+    linarith [𝒽 (by norm_num : (0:ℝ)<2)]
   have eu : (ProductoEuler.producto y)^(1/4:ℝ) ≤ S := by
-    apply Real.rpow_le_rpow _ _ (by norm_num)
+    apply 𝒷 _ _ (by norm_num)
     · apply prod_nonneg; intro p hp
-      have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+      have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
       exact inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ pr).le)
     · apply (ProductoEuler.techo y (by dsimp [y]; omega)).trans
       have ll : 1≤L := by dsimp [L]; linarith
-      nlinarith [mul_le_mul_of_nonneg_left (show 1+2*Real.log y≤5*L by linarith) (Real.exp_pos 1).le]
+      nlinarith [mul_le_mul_of_nonneg_left (show 1+2*𝒜 y≤5*L by linarith) (𝒩 1).le]
   have tt (v : PreimagenesEtapa.Arista→ℕ) (hv : ∀ e∈E,Squarefree (v e) ∧ v e≤y) :
       total E y v≤S := by
     apply (PresupuestoDeLista.equilibrado np (E.image v) _).trans eu
@@ -5079,14 +5073,14 @@ theorem desde_banda {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {X 
   have tt0 := tt Prod.snd (fun e he => (xy e he).2)
   have ss0 := tt Prod.fst (fun e he => (xy e he).1)
   have sn : 0≤S := by dsimp [S]; positivity
-  have z := mul_le_mul tt0 ss0 (by apply sum_nonneg; intro u _; exact div_nonneg (sq_nonneg _) (Nat.cast_nonneg u)) sn
+  have z := mul_le_mul tt0 ss0 (by apply sum_nonneg; intro u _; exact div_nonneg (sq_nonneg _) (𝒢 u)) sn
   have xr := redondeo xp
   have yx : umbral X≤y := by
-    have h := (Nat.floor_le (Real.exp_pos X).le).trans (Real.exp_le_exp.mpr xl)
-    rw [Real.exp_log nz] at h
+    have h := (𝒿 (𝒩 X).le).trans (𝒰.mpr xl)
+    rw [𝒻 nz] at h
     have k : umbral X≤N := by exact_mod_cast h
     dsimp [y]; omega
-  have ly : L≤Real.log ((y:ℝ)+1) := by apply Real.log_le_log nz; dsimp [y]; push_cast; linarith
+  have ly : L≤𝒜 ((y:ℝ)+1) := by apply 𝒲 nz; dsimp [y]; push_cast; linarith
   have pc := PresupuestoDeLista.caminos inj E C (le_refl y) xr.1 yx xp xr.2.1 lp ly sub et sq band
     (fun e h => (good e h).1) (fun e h => (good e h).2.1) (fun e h => (good e h).2.2)
   let mark : Marca := ⟨E.image Prod.fst,E.image Prod.snd⟩
@@ -5098,13 +5092,13 @@ theorem desde_banda {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {X 
   have eq : seleccion C mark (marcaAlta E y Q)=C.filter (pasa (marcaAlta E y Q)) := by
     ext e; simp only [seleccion,mem_filter]
     exact ⟨fun h => ⟨h.1,h.2.2⟩,fun h => ⟨h.1,Or.inl (mem_image_of_mem _ (sub h.1)),h.2⟩⟩
-  rw [eq,Real.one_rpow,mul_one] at hs
+  rw [eq,𝔀,mul_one] at hs
   apply hs.trans_eq
   congr 1
   unfold factor cB S
   have xx : 0<X := by linarith
-  apply Real.log_injOn_pos (by apply Set.mem_Ioi.mpr; positivity) (by apply Set.mem_Ioi.mpr; positivity)
-  repeat first | rw [Real.log_mul (by positivity) (by positivity)] | rw [Real.log_rpow (by positivity)]
+  apply 𝔚 (by apply 𝓿.mpr; positivity) (by apply 𝓿.mpr; positivity)
+  repeat first | rw [𝓖 (by positivity) (by positivity)] | rw [𝓴 (by positivity)]
   ring
 end
 end Erdos425.AuditoriaTernas.AltasEquilibradas
@@ -5115,8 +5109,8 @@ open Finset PrimerCorteDeLista CruceExcepciones AltasAgregadas AltasDeLista Esca
 open scoped Classical
 noncomputable section
 def banda (A : Finset ℕ) (N : ℕ) := A.filter (fun m => Squarefree m ∧ N<2*m ∧ m≤N)
-def equilibradas (A : Finset ℕ) (L : ℝ) := A.filter (fun m => Real.log (grande m) ≤ L/3)
-def grandes (A : Finset ℕ) (L : ℝ) := A.filter (fun m => 1 < m ∧ L/3 < Real.log (grande m))
+def equilibradas (A : Finset ℕ) (L : ℝ) := A.filter (fun m => 𝒜 (grande m) ≤ L/3)
+def grandes (A : Finset ℕ) (L : ℝ) := A.filter (fun m => 1 < m ∧ L/3 < 𝒜 (grande m))
 def buenas (E : Aristas) (y : ℕ) (X : ℝ) := E.filter (fun e =>
   8≤GrafoBanda.gradoU E y e.2 ∧ 8≤GrafoBanda.gradoV E y e.1 ∧
   GrafoBanda.momento E (umbral X) y e≤4*(GrafoBanda.gradoU E y e.2*GrafoBanda.gradoV E y e.1))
@@ -5127,36 +5121,36 @@ private theorem hereda {A B : Finset ℕ} (h : RProductsDistinct 3 A) (sub : B�
     RProductsDistinct 3 B := fun s t ss ts cs ct eq => h (ss.trans sub) (ts.trans sub) cs ct eq
 private theorem masaNN (E : Aristas) (y : ℕ) : 0 ≤ masaDe E y :=
   sum_nonneg (fun e _ => by unfold PreimagenesEtapa.masa peso; positivity)
-theorem amplitud {L : ℝ} (lp : 0<L) (h : 2048≤Real.log L) :
-    7680*(Real.log L)^2 ≤ Real.sqrt L := by
-  let B := Real.log L
+theorem amplitud {L : ℝ} (lp : 0<L) (h : 2048≤𝒜 L) :
+    7680*(𝒜 L)^2 ≤ 𝒥 L := by
+  let B := 𝒜 L
   have pos : 0≤B/2 := by dsimp [B]; linarith
-  have exp := Real.pow_div_factorial_le_exp (B/2) pos 4
+  have exp := 𝔣 (B/2) pos 4
   have bnd : 2048^2 ≤ B^2 := pow_le_pow_left₀ (by norm_num : (0:ℝ)≤2048) h 2
   have ss := mul_le_mul_of_nonneg_right bnd (sq_nonneg B)
-  have eq : Real.sqrt L=Real.exp (B/2) := by
-    rw [Real.sqrt_eq_rpow,Real.rpow_def_of_pos lp]; congr 1; dsimp [B]; ring
-  rw [eq]; norm_num [Nat.factorial] at exp; change 7680*B^2 ≤ _
+  have eq : 𝒥 L=𝒞 (B/2) := by
+    rw [𝓘,𝒹 lp]; congr 1; dsimp [B]; ring
+  rw [eq]; norm_num [𝕝] at exp; change 7680*B^2 ≤ _
   nlinarith only [exp,ss,sq_nonneg B]
-theorem malla_completa {L : ℝ} (lp : 0<L) (larga : 2048≤Real.log L) :
-    ∃ K J : ℕ, (2:ℝ)^K*Real.sqrt L≤L/3 ∧ L/3<(2:ℝ)^(K+1)*Real.sqrt L ∧
-      128*Real.log L≤(2:ℝ)^J ∧ (2:ℝ)^J<256*Real.log L := by
-  have rp := Real.sqrt_pos.mpr lp
-  have l9 : 9≤L := by linarith [Real.log_le_sub_one_of_pos lp]
-  have r3 : 3≤Real.sqrt L := by nlinarith [Real.sq_sqrt lp.le,rp]
-  have rL : Real.sqrt L≤L/3 := by nlinarith [Real.sq_sqrt lp.le,mul_nonneg rp.le (sub_nonneg.mpr r3)]
+theorem malla_completa {L : ℝ} (lp : 0<L) (larga : 2048≤𝒜 L) :
+    ∃ K J : ℕ, (2:ℝ)^K*𝒥 L≤L/3 ∧ L/3<(2:ℝ)^(K+1)*𝒥 L ∧
+      128*𝒜 L≤(2:ℝ)^J ∧ (2:ℝ)^J<256*𝒜 L := by
+  have rp := 𝓭.mpr lp
+  have l9 : 9≤L := by linarith [𝒽 lp]
+  have r3 : 3≤𝒥 L := by nlinarith [𝓈 lp.le,rp]
+  have rL : 𝒥 L≤L/3 := by nlinarith [𝓈 lp.le,mul_nonneg rp.le (sub_nonneg.mpr r3)]
   obtain ⟨K,lo,hi⟩ := exists_nat_pow_near ((one_le_div rp).mpr rL) (by norm_num : (1:ℝ)<2)
-  obtain ⟨j,jlo,jhi⟩ := exists_nat_pow_near (show 1≤128*Real.log L by linarith) (by norm_num : (1:ℝ)<2)
+  obtain ⟨j,jlo,jhi⟩ := exists_nat_pow_near (show 1≤128*𝒜 L by linarith) (by norm_num : (1:ℝ)<2)
   have k1 := (le_div_iff₀ rp).mp lo
   have k2 := (div_lt_iff₀ rp).mp hi
-  by_cases eq : (2:ℝ)^j=128*Real.log L
+  by_cases eq : (2:ℝ)^j=128*𝒜 L
   · exact ⟨K,j,k1,k2,eq.ge,by rw [eq]; linarith⟩
   · refine ⟨K,j+1,k1,k2,jhi.le,?_⟩
     rw [pow_succ]; linarith [lt_of_le_of_ne jlo eq]
-theorem escala_de_etiqueta {L g : ℝ} (lp : 0<L) (ini : Real.sqrt L≤g) (fin : g≤L/3)
-    (K : ℕ) (tope : L/3<(2:ℝ)^(K+1)*Real.sqrt L) :
-    ∃ k≤K,(2:ℝ)^k*Real.sqrt L≤g ∧ g<2*((2:ℝ)^k*Real.sqrt L) := by
-  have rp := Real.sqrt_pos.mpr lp
+theorem escala_de_etiqueta {L g : ℝ} (lp : 0<L) (ini : 𝒥 L≤g) (fin : g≤L/3)
+    (K : ℕ) (tope : L/3<(2:ℝ)^(K+1)*𝒥 L) :
+    ∃ k≤K,(2:ℝ)^k*𝒥 L≤g ∧ g<2*((2:ℝ)^k*𝒥 L) := by
+  have rp := 𝓭.mpr lp
   obtain ⟨k,lo,hi⟩ := exists_nat_pow_near ((one_le_div rp).mpr ini) (by norm_num : (1:ℝ)<2)
   have bot := (le_div_iff₀ rp).mp lo
   refine ⟨k,?_,bot,?_⟩
@@ -5167,46 +5161,46 @@ theorem escala_de_etiqueta {L g : ℝ} (lp : 0<L) (ini : Real.sqrt L≤g) (fin :
   · have hh := (div_lt_iff₀ rp).mp hi
     rw [pow_succ] at hh; linarith
 theorem presupuesto_total (A : Finset ℕ) (inj : RProductsDistinct 3 A) (N K J : ℕ)
-    (np : 0<N) (lp : 3≤Real.log N) (larga : 2048≤Real.log (Real.log N))
-    (kt : (2:ℝ)^K*Real.sqrt (Real.log N)≤Real.log N/3)
-    (jt : (2:ℝ)^J≤256*Real.log (Real.log N)) {X Q : ℝ}
-    (xp : 2≤X) (xB : X≤30*Real.log (Real.log N)) (qp : 0<Q) :
-    let L := Real.log (N:ℝ)
+    (np : 0<N) (lp : 3≤𝒜 N) (larga : 2048≤𝒜 (𝒜 N))
+    (kt : (2:ℝ)^K*𝒥 (𝒜 N)≤𝒜 N/3)
+    (jt : (2:ℝ)^J≤256*𝒜 (𝒜 N)) {X Q : ℝ}
+    (xp : 2≤X) (xB : X≤30*𝒜 (𝒜 N)) (qp : 0<Q) :
+    let L := 𝒜 (N:ℝ)
     let B := banda A N
     let E₀ := TrasladosDelGrupo.equilibrado (equilibradas B L) N
     let I := range (K+1) ×ˢ Icc 4 J
-    let t := fun i : ℕ => (2:ℝ)^(K-i)*Real.sqrt L
+    let t := fun i : ℕ => (2:ℝ)^(K-i)*𝒥 L
     let Y := fun g : ℕ×ℕ => y (t g.1) g.2
     let E := fun g : ℕ×ℕ => TrasladosDelGrupo.adaptativo
-      (grupo (grandes B L) (Real.exp (2*L/3)) (t g.1) g.2) grande (Y g)
+      (grupo (grandes B L) (𝒞 (2*L/3)) (t g.1) g.2) grande (Y g)
     let W := masaDe E₀ (2*N) + ∑ g∈I,masaDe (E g) (Y g)
     altasBuenas E₀ (2*N) X Q + (∑ g∈I,altasBuenas (E g) (Y g) X (Q*inverso (t g.1) L g.2)) ≤
       constante*(N:ℝ)^(2/3:ℝ)*X^(1/6:ℝ)*(W/Q)^(1/6:ℝ) := by
   dsimp only
-  let L := Real.log (N:ℝ)
+  let L := 𝒜 (N:ℝ)
   let B := banda A N
   let G := grandes B L
   let F := equilibradas B L
   let E₀ := TrasladosDelGrupo.equilibrado F N
   let I := range (K+1) ×ˢ Icc 4 J
-  let t := fun i : ℕ => (2:ℝ)^(K-i)*Real.sqrt L
+  let t := fun i : ℕ => (2:ℝ)^(K-i)*𝒥 L
   let Y := fun g : ℕ×ℕ => y (t g.1) g.2
   let E := fun g : ℕ×ℕ => TrasladosDelGrupo.adaptativo
-    (grupo G (Real.exp (2*L/3)) (t g.1) g.2) grande (Y g)
+    (grupo G (𝒞 (2*L/3)) (t g.1) g.2) grande (Y g)
   let W := masaDe E₀ (2*N) + ∑ g∈I,masaDe (E g) (Y g)
   let τ := fun g : ℕ×ℕ => t g.1/L
   have Lp : 0<L := by dsimp [L]; linarith
   have Xp : 0<X := by linarith
-  have eqN : Real.exp L=N := Real.exp_log (by exact_mod_cast np)
-  have bn : 0≤Real.log L := by linarith
-  have sqL := Real.sqrt_nonneg L
-  have root : (1:ℝ)≤Real.sqrt L := by nlinarith [Real.sq_sqrt Lp.le,show 3≤L from lp]
-  have lg : Real.sqrt L ≤ L/3 := by
+  have eqN : 𝒞 L=N := 𝒻 (by exact_mod_cast np)
+  have bn : 0≤𝒜 L := by linarith
+  have sqL := 𝒴 L
+  have root : (1:ℝ)≤𝒥 L := by nlinarith [𝓈 Lp.le,show 3≤L from lp]
+  have lg : 𝒥 L ≤ L/3 := by
     apply le_trans _ kt
     exact le_mul_of_one_le_left sqL (one_le_pow₀ (by norm_num))
   have x0 : X≤L := by
     have h := amplitud Lp larga
-    nlinarith only [xB,h,lg,mul_self_nonneg (Real.log L-1),larga,Lp.le]
+    nlinarith only [xB,h,lg,mul_self_nonneg (𝒜 L-1),larga,Lp.le]
   have sb : B⊆A := filter_subset _ _
   have gb : G⊆B := filter_subset _ _
   have fb : F⊆B := filter_subset _ _
@@ -5228,12 +5222,12 @@ theorem presupuesto_total (A : Finset ℕ) (inj : RProductsDistinct 3 A) (N K J 
   have balanced : altasBuenas E₀ (2*N) X Q≤AltasEquilibradas.cB*Z := by
     apply b0.trans
     unfold Z; rw [←mul_assoc,←mul_assoc]; gcongr <;> first | exact div_nonneg (masaNN ..) qp.le | exact w0
-  have ti (i : ℕ) : Real.sqrt L ≤ t i := le_mul_of_one_le_left sqL (one_le_pow₀ (by norm_num))
+  have ti (i : ℕ) : 𝒥 L ≤ t i := le_mul_of_one_le_left sqL (one_le_pow₀ (by norm_num))
   have top (g : ℕ×ℕ) (hg : g∈I) : t g.1*(2:ℝ)^g.1 ≤ L/3 := by
     have hi := mem_range.mp (mem_product.mp hg).1
     calc
-      _ = (2:ℝ)^K*Real.sqrt L := by
-        dsimp [t]; rw [mul_right_comm,←pow_add,Nat.sub_add_cancel (by omega : g.1≤K)]
+      _ = (2:ℝ)^K*𝒥 L := by
+        dsimp [t]; rw [mul_right_comm,←pow_add,𝔛 (by omega : g.1≤K)]
       _ ≤ _ := kt
   have tof (g : ℕ×ℕ) (hg : g∈I) : t g.1 ≤ L/3 :=
     (le_mul_of_one_le_right (sqL.trans (ti _)) (one_le_pow₀ (by norm_num))).trans (top g hg)
@@ -5241,7 +5235,7 @@ theorem presupuesto_total (A : Finset ℕ) (inj : RProductsDistinct 3 A) (N K J 
       altasBuenas (E g) (Y g) X (Q*inverso (t g.1) L g.2)≤
         (absoluto*Z)*((τ g)^(11/36:ℝ)*SerieDelCruce.termino g.2) := by
     obtain ⟨j4,jj⟩ := mem_Icc.mp (mem_product.mp hg).2
-    have du : (2:ℝ)^g.2≤256*Real.log L := (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) jj).trans jt
+    have du : (2:ℝ)^g.2≤256*𝒜 L := (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) jj).trans jt
     have down : X≤t g.1/(2:ℝ)^g.2 := by
       apply (le_div_iff₀ (by positivity)).mpr
       exact (mul_le_mul xB du (by positivity) (by positivity)).trans
@@ -5285,7 +5279,7 @@ theorem interpolar {α : Type*} [DecidableEq α] (U : Finset α) (f d : α → �
     (a b : ℝ) (ha : 0≤a)
     (cotas : ∀ S ⊆ U, b+(∑ i∈S, d i)≤F (a+S.card)) :
     b+(∑ i∈U, f i*d i) ≤ F (a+∑ i∈U, f i) := by
-  induction U using Finset.induction_on generalizing a b with
+  induction U using 𝔏 generalizing a b with
   | empty => simpa using cotas ∅ (empty_subset _)
   | @insert i T hi ih =>
     have sub : T ⊆ insert i T := subset_insert _ _
@@ -5296,7 +5290,7 @@ theorem interpolar {α : Type*} [DecidableEq α] (U : Finset α) (f d : α → �
       intro S hs
       have xi : i ∉ S := fun h => hi (hs h)
       have z := cotas (insert i S) (insert_subset_insert i hs)
-      rw [sum_insert xi,card_insert_of_notMem xi,Nat.cast_add,Nat.cast_one] at z
+      rw [sum_insert xi,card_insert_of_notMem xi,𝓱,𝓩] at z
       simpa only [add_assoc,add_comm (1:ℝ) (S.card:ℝ)] using z)
     let x := a+∑ j∈T, f j
     have hx : 0≤x := add_nonneg ha (sum_nonneg (fun j h => (hf' j h).1))
@@ -5314,7 +5308,7 @@ private theorem simetria (C x y : ℝ) : techo C x y = techo C y x := by
 private theorem concavidad {C y : ℝ} (hC : 0≤C) (hy : 0≤y) (x t : ℝ)
     (hx : 0≤x) (ht : 0≤t) (ht' : t≤1) :
     (1-t)*techo C x y+t*techo C (x+1) y≤techo C (x+t) y := by
-  have h := (Real.concaveOn_rpow (p:=2/3) (by norm_num) (by norm_num)).2
+  have h := (𝖃 (p:=2/3) (by norm_num) (by norm_num)).2
     (show x*y ∈ Set.Ici 0 from mul_nonneg hx hy)
     (show (x+1)*y ∈ Set.Ici 0 from mul_nonneg (by linarith) hy)
     (sub_nonneg.mpr ht') ht (show 1-t+t=1 by ring)
@@ -5334,7 +5328,7 @@ theorem rectangulo_ponderado {α β : Type*} [DecidableEq α] [DecidableEq β]
       (fun x => techo C x G) (concavidad hC hG) hf 0 0 le_rfl : _)
   intro S hs
   have uno := interpolar V g (fun j => ∑ i∈S, e i j) (fun x => techo C x S.card)
-    (concavidad hC (Nat.cast_nonneg _)) hg 0 0 le_rfl (by
+    (concavidad hC (𝒢 _)) hg 0 0 le_rfl (by
       intro T hT
       rw [zero_add,zero_add,simetria,sum_comm]
       exact rect S hs T hT)
@@ -5359,19 +5353,19 @@ theorem escala_adaptativa {L B a b r t J ell : ℝ}
   apply (div_le_div_iff₀ (by positivity) prof).mpr
   have hL : 0≤L := by linarith
   nlinarith only [mul_le_mul_of_nonneg_left corte hL, mul_le_mul_of_nonneg_right ht hB.le]
-theorem escala_grande {L : ℝ} (lp : 0<L) (h : 256≤Real.log L) :
-    240*Real.log L≤L ∧ 80*Real.log L≤Real.sqrt L ∧ (1+Real.log L)^7 ≤ L := by
-  let B := Real.log L
-  let z := Real.exp (B/16)
+theorem escala_grande {L : ℝ} (lp : 0<L) (h : 256≤𝒜 L) :
+    240*𝒜 L≤L ∧ 80*𝒜 L≤𝒥 L ∧ (1+𝒜 L)^7 ≤ L := by
+  let B := 𝒜 L
+  let z := 𝒞 (B/16)
   have hb : 256 ≤ B := h
-  have z0 : 0 ≤ z := (Real.exp_pos _).le
-  have hz : B/16+1 ≤ z := Real.add_one_le_exp _
+  have z0 : 0 ≤ z := (𝒩 _).le
+  have hz : B/16+1 ≤ z := 𝓀 _
   have hlow : 0 ≤ B/16+1 := by linarith
   have h2 : (B/16+1)^2 ≤ z^2 := pow_le_pow_left₀ hlow hz 2
   have sq : 1+B ≤ z^2 := by nlinarith only [h2,mul_nonneg (by linarith : 0≤B) (by linarith : 0≤B-256)]
   have hx : z^16 = L := by
-    dsimp [z,B]; rw [←Real.exp_nat_mul]
-    convert Real.exp_log lp using 2; ring
+    dsimp [z,B]; rw [←𝓌]
+    convert 𝒻 lp using 2; ring
   have big : (1+B)^8 ≤ L := by
     rw [←hx,show z^16=(z^2)^8 by ring]
     exact pow_le_pow_left₀ (by linarith) sq _
@@ -5381,16 +5375,16 @@ theorem escala_grande {L : ℝ} (lp : 0<L) (h : 256≤Real.log L) :
   have ge : 80*B ≤ (1+B)^2 := by nlinarith [mul_nonneg (by linarith : 0≤B) (by linarith : 0≤B-256)]
   refine ⟨?_,?_,(pow_le_pow_right₀ base (by decide : 7≤8)).trans big⟩
   · nlinarith only [lo2,big,mul_nonneg (by linarith : 0≤B) (by linarith : 0≤B-256)]
-  · apply (Real.le_sqrt (by linarith : 0≤80*B) lp.le).2
+  · apply (𝔰 (by linarith : 0≤80*B) lp.le).2
     calc
       _ ≤ ((1+B)^2)^2 := pow_le_pow_left₀ (by linarith) ge _
       _ = (1+B)^4 := by ring
       _ ≤ _ := lo4.trans big
 theorem absorber_cajas {L B : ℝ} (hL : 0<L) (hB : 0<B) (escala : (1+B)^7≤L) :
-    (1+B)*(Real.sqrt (B/L))^(4/3:ℝ) ≤ Real.sqrt (B/L) := by
-  let z := Real.sqrt (B/L)
-  have z0 : 0<z := Real.sqrt_pos.mpr (div_pos hB hL)
-  have z2 : z^2=B/L := Real.sq_sqrt (div_nonneg hB.le hL.le)
+    (1+B)*(𝒥 (B/L))^(4/3:ℝ) ≤ 𝒥 (B/L) := by
+  let z := 𝒥 (B/L)
+  have z0 : 0<z := 𝓭.mpr (div_pos hB hL)
+  have z2 : z^2=B/L := 𝓈 (div_nonneg hB.le hL.le)
   have h6 : (1+B)^6 * (B/L) ≤ 1 := by
     rw [←mul_div_assoc]
     apply (div_le_one hL).mpr
@@ -5401,15 +5395,15 @@ theorem absorber_cajas {L B : ℝ} (hL : 0<L) (hB : 0<B) (escala : (1+B)^7≤L) 
   have hprod : ((1+B)*z^(1/3:ℝ))^6 ≤ 1 := by
     have pot : (z^(1/3:ℝ))^6 = z^2 := by
       calc
-        _ = (z^(1/3:ℝ))^(6:ℝ) := (Real.rpow_natCast _ 6).symm
-        _ = z^((1/3:ℝ)*6) := (Real.rpow_mul z0.le _ _).symm
+        _ = (z^(1/3:ℝ))^(6:ℝ) := (𝓐 _ 6).symm
+        _ = z^((1/3:ℝ)*6) := (𝓗 z0.le _ _).symm
         _ = _ := by norm_num
     rwa [mul_pow,pot,z2]
   have hroot : (1+B)*z^(1/3:ℝ) ≤ 1 := by
     by_contra! h
     exact (not_lt_of_ge hprod) (one_lt_pow₀ h (by decide : 6≠0))
   change (1+B)*z^(4/3:ℝ)≤z
-  rw [show (4/3:ℝ)=1/3+1 by norm_num, Real.rpow_add z0, Real.rpow_one,←mul_assoc]
+  rw [show (4/3:ℝ)=1/3+1 by norm_num, 𝓮 z0, 𝔔,←mul_assoc]
   simpa only [one_mul] using mul_le_mul_of_nonneg_right hroot z0.le
 theorem cota_de_caja {C K U V x y z M P : ℝ} (hC : 0≤C) (hK : 0≤K)
     (hU : 0≤U) (hV : 0≤V) (hz : 0≤z) (hx : 0≤x) (hy : 0≤y)
@@ -5421,15 +5415,14 @@ theorem cota_de_caja {C K U V x y z M P : ℝ} (hC : 0≤C) (hK : 0≤K)
       _ = _ := by ring
   have pot : (z*z)^(2/3:ℝ) = z^(4/3:ℝ) := by
     calc
-      _ = (z^(2:ℝ))^(2/3:ℝ) := by rw [Real.rpow_two, pow_two]
-      _ = z^((2:ℝ)*(2/3)) := (Real.rpow_mul hz _ _).symm
+      _ = (z^(2:ℝ))^(2/3:ℝ) := by rw [𝕚, pow_two]
+      _ = z^((2:ℝ)*(2/3)) := (𝓗 hz _ _).symm
       _ = _ := by norm_num
-  have mixto := Real.rpow_le_rpow (mul_nonneg hx hy) producto (by norm_num : (0:ℝ)≤2/3)
-  rw [Real.mul_rpow (mul_nonneg (mul_nonneg hK hK) (mul_nonneg hU hV)) (mul_nonneg hz hz),
-      Real.mul_rpow (mul_nonneg hK hK) (mul_nonneg hU hV),pot] at mixto
+  have mixto := 𝒷 (mul_nonneg hx hy) producto (by norm_num                 : (0:ℝ)≤2/3)
+  rw [𝓇 (mul_nonneg (mul_nonneg hK hK) (mul_nonneg hU hV)) (mul_nonneg hz hz), 𝓇 (mul_nonneg hK hK) (mul_nonneg hU hV),pot] at mixto
   have tope := mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left area (Real.rpow_nonneg (mul_nonneg hK hK) (2/3:ℝ)))
-    (Real.rpow_nonneg hz (4/3:ℝ))
+    (mul_le_mul_of_nonneg_left area (𝒱 (mul_nonneg hK hK) (2/3:ℝ)))
+    (𝒱 hz (4/3:ℝ))
   unfold techo
   linarith only [mul_le_mul_of_nonneg_left (add_le_add (add_le_add izq der) (mixto.trans tope)) hC]
 private theorem peso_intervalo (y n : ℕ) : 0≤(peso y n : ℝ) ∧ (peso y n : ℝ)≤1 := by
@@ -5472,13 +5465,13 @@ theorem caja_aritmetica (S T : Finset ℕ) (e : ℕ → ℕ → ℝ) (corte : �
 theorem presupuesto_borde {ι : Type*} (cajas : Finset ι) (peso topes : ι → ℝ)
     {L B A D G H M : ℝ} (hL : 0<L) (hB : 0<B) (escala : (1+B)^7≤L)
     (hA : 0≤A) (hD : 0≤D) (hH : 0≤H) (hM : 0≤M)
-    (por_caja : ∀ i∈cajas, peso i ≤ A*topes i*Real.sqrt (B/L)+D*M*(Real.sqrt (B/L))^(4/3:ℝ))
+    (por_caja : ∀ i∈cajas, peso i ≤ A*topes i*𝒥 (B/L)+D*M*(𝒥 (B/L))^(4/3:ℝ))
     (lineal : ∑ i∈cajas, topes i ≤ G*M) (numero : (cajas.card:ℝ) ≤ H*(1+B)) :
-    ∑ i∈cajas, peso i ≤ (A*G+D*H)*M*Real.sqrt (B/L) := by
-  let z := Real.sqrt (B/L)
-  have hz : 0≤z := Real.sqrt_nonneg _
-  have hp : 0≤z^(4/3:ℝ) := Real.rpow_nonneg hz _
-  have suma := Finset.sum_le_sum por_caja
+    ∑ i∈cajas, peso i ≤ (A*G+D*H)*M*𝒥 (B/L) := by
+  let z := 𝒥 (B/L)
+  have hz : 0≤z := 𝒴 _
+  have hp : 0≤z^(4/3:ℝ) := 𝒱 hz _
+  have suma := 𝕮 por_caja
   change ∑ i∈cajas,peso i ≤ ∑ i∈cajas,(A*topes i*z + D*M*z^(4/3:ℝ)) at suma
   simp only [sum_add_distrib, ← sum_mul, ← mul_sum, sum_const, nsmul_eq_mul] at suma
   have h1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left lineal hA) hz
@@ -5504,7 +5497,7 @@ theorem cuatro_por_extremos {A : Finset ℕ} (adm : RProductsDistinct 3 A)
   let F := C.filter (fun e => (x,w)∈extremos E e)
   let camino (e : Par) : Paso := ⟨x,e.2,e.1,w⟩
   let filaDe (e : Par) := fila (camino e)
-  have iny : Set.InjOn filaDe (F: Set Par) := by
+  have iny : 𝓳 filaDe (F: Set Par) := by
     intro e _ d _ h
     have h1 : x*e.2 = x*d.2 := congrArg Prod.fst h
     have h2 : e.1*w = d.1*w := congrArg (fun r : Rep => r.2.1) h
@@ -5540,7 +5533,7 @@ private theorem hojas {α : Type*} [DecidableEq α] {E : Finset Par} (S : Finset
     (cabe : ∀ e∈E, lado e∈S) :
     (E.filter (fun e => (E.filter (fun q => lado q=lado e)).card<2)).card ≤ S.card := by
   let F := E.filter (fun e => (E.filter (fun q => lado q=lado e)).card<2)
-  have h : Set.InjOn lado (F:Set Par) := by
+  have h : 𝓳 lado (F:Set Par) := by
     intro a ha b hb eq
     have uno := (mem_filter.mp ha).2
     have a' : a∈E.filter (fun q => lado q=lado a) := mem_filter.mpr ⟨(mem_filter.mp ha).1,rfl⟩
@@ -5606,16 +5599,16 @@ theorem rectangulo_cubico {A S T : Finset ℕ} (adm : RProductsDistinct 3 A)
       rw [extremos,card_product,card_erase_of_mem (mem_U.mpr he'),card_erase_of_mem (mem_V.mpr he')]
       generalize (U E e.2).card=i at *
       generalize (V E e.1).card=j at *
-      obtain ⟨i,rfl⟩ := Nat.exists_eq_add_of_le a
-      obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le b
-      simp [Nat.add_comm]; nlinarith
+      obtain ⟨i,rfl⟩ := 𝓰 a
+      obtain ⟨j,rfl⟩ := 𝓰 b
+      simp [𝕡]; nlinarith
     let du := fun v => ((U E v).card:ℝ)
     let dv := fun u => ((V E u).card:ℝ)
     have pasos : ∑ e∈C,du e.2*dv e.1 ≤ 2*(8*((S.card:ℝ)*T.card)) := by
       have h : (∑ e∈C,(U E e.2).card*(V E e.1).card) ≤ 2*(8*(S.card*T.card)) := calc
         _ ≤ ∑ e∈C,4*(extremos E e).card := sum_le_sum local_le
         _ = 4*∑ e∈C,(extremos E e).card := (mul_sum ..).symm
-        _ ≤ 4*(4*(S.card*T.card)) := Nat.mul_le_mul_left 4 caminos_le
+        _ ≤ 4*(4*(S.card*T.card)) := 𝓂 4 caminos_le
         _ = _ := by ring
       dsimp [du,dv]
       exact_mod_cast h
@@ -5649,8 +5642,8 @@ theorem cota_rectangulo {A S T : Finset ℕ} (adm : RProductsDistinct 3 A)
   have potencia (q : ℝ) (hq : 0≤q) (p : ℝ) :
       (q^p)^3=q^(p*3) := by
     calc
-      _ = (q^p)^(3:ℝ) := (Real.rpow_natCast _ 3).symm
-      _ = _ := (Real.rpow_mul hq _ _).symm
+      _ = (q^p)^(3:ℝ) := (𝓐 _ 3).symm
+      _ = _ := (𝓗 hq _ _).symm
   let z := (16:ℝ)^(1/3:ℝ)*((S.card:ℝ)*T.card)^(2/3:ℝ)
   have cubo : z^3=16*((S.card:ℝ)*T.card)^2 := by
     dsimp [z]; rw [mul_pow,potencia 16 (by norm_num),potencia _ (by positivity)]; norm_num
@@ -5677,14 +5670,13 @@ theorem todos_los_rectangulos {A S T : Finset ℕ} (adm : RProductsDistinct 3 A)
       _ = _ := by rw [←sum_filter]; simp [D]
   have tres : (16:ℝ)^(1/3:ℝ)≤3 := by
     calc
-      _ ≤ (27:ℝ)^(1/3:ℝ) := Real.rpow_le_rpow (by norm_num) (by norm_num) (by norm_num)
+      _ ≤ (27:ℝ)^(1/3:ℝ) := 𝒷 (by norm_num) (by norm_num) (by norm_num)
       _ = ((3:ℝ)^3)^(1/3:ℝ) := by norm_num
-      _ = _ := by rw [←Real.rpow_natCast_mul (by norm_num : (0:ℝ)≤3)]; norm_num
+      _ = _ := by rw [←𝓓 (by norm_num                     : (0:ℝ)≤3)]; norm_num
   rw [count]
   unfold RectangulosIniciales.techo
   linarith only [r,mul_le_mul_of_nonneg_right tres
-    (show 0≤((I.card:ℝ)*J.card)^(2/3:ℝ) by positivity),
-    Nat.cast_nonneg (α:=ℝ) I.card,Nat.cast_nonneg (α:=ℝ) J.card]
+    (show 0≤((I.card:ℝ)*J.card)^(2/3:ℝ) by positivity), 𝒢 (α:=ℝ) I.card,𝒢 (α:=ℝ) J.card]
 theorem caja_del_borde {A S T : Finset ℕ} (adm : RProductsDistinct 3 A)
     (sq : ∀ a∈A, Squarefree a) {E : Finset Par} {N : ℕ}
     (et : ∀ e∈E, e.1*e.2∈A) (banda : ∀ e∈E, N<2*(e.1*e.2) ∧ e.1*e.2≤N)
@@ -5707,56 +5699,55 @@ namespace Erdos425.AuditoriaTernas.DescartesDeLista
 open Finset EscalaDeAltas PrimerCorteDeLista MediaGirada
 open scoped Classical
 noncomputable section
-def coste := Real.exp (4*Real.exp 1) * ((Real.exp 1)^2*(2+1/Real.log 2)*
-        (Real.exp 1*Real.log 4+9/Real.exp 1))
+def coste := 𝒞 (4*𝒞 1) * ((𝒞 1)^2*(2+1/𝒜 2)*
+        (𝒞 1*𝒜 4+9/𝒞 1))
 theorem parte_mono {q r : ℕ} (h : q≤r) (b : ℕ) : parte q b≤parte r b := by
-  apply Nat.le_of_dvd _ (prod_dvd_prod_of_subset _ _ _ (Nat.primesLE_mono h))
+  apply 𝓁 _ (prod_dvd_prod_of_subset _ _ _ (Nat.primesLE_mono h))
   apply prod_pos; intro p hp
-  exact pow_pos (Nat.mem_primesLE.mp hp).2.pos _
+  exact pow_pos (𝒪.mp hp).2.pos _
 theorem escala_comun {M P p t : ℝ} (mp : 0<M) (pp : 0<P) (box : P≤p)
-    (lim : p≤2*P) (large : 1≤t) (lo : t≤Real.log (M/p)) (hi : Real.log (M/p)<2*t) :
-    t≤Real.log (M/P) ∧ Real.log (M/P)≤4*t := by
+    (lim : p≤2*P) (large : 1≤t) (lo : t≤𝒜 (M/p)) (hi : 𝒜 (M/p)<2*t) :
+    t≤𝒜 (M/P) ∧ 𝒜 (M/P)≤4*t := by
   have ppos := pp.trans_le box
-  have id : Real.log (M/P)=Real.log (M/p)+Real.log (p/P) := by
-    rw [←Real.log_mul (by positivity) (by positivity)]; congr 1; field_simp
-  have low : 0≤Real.log (p/P) := Real.log_nonneg ((one_le_div pp).mpr box)
-  have up := Real.log_le_log (div_pos ppos pp) ((div_le_iff₀ pp).mpr lim)
+  have id : 𝒜 (M/P)=𝒜 (M/p)+𝒜 (p/P) := by
+    rw [←𝓖 (by positivity) (by positivity)]; congr 1; field_simp
+  have low : 0≤𝒜 (p/P) := 𝒵 ((one_le_div pp).mpr box)
+  have up := 𝒲 (div_pos ppos pp) ((div_le_iff₀ pp).mpr lim)
   rw [id]
-  constructor <;> linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
-def raros (V : ℕ) (G : ℝ) (J : ℕ) := (Icc 1 V).filter (fun b =>
-  Real.exp (G/8)≤(parte (y G J) b:ℝ))
+  constructor <;> linarith [𝒽 (by norm_num : (0:ℝ)<2)]
+def raros (V : ℕ) (G : ℝ) (J : ℕ) := (Icc 1 V).filter (fun b => 𝒞 (G/8)≤(parte (y G J) b:ℝ))
 theorem cubierto {m V J : ℕ} {G t : ℝ} (ran : m/grande m∈Icc 1 V)
     (fail : ¬cumple m t J) (lo : t≤G) (hi : G≤4*t) :
     m/grande m∈raros V G J := by
-  have small : y t J≤y G J := Nat.floor_mono (Real.exp_le_exp.mpr (div_le_div_of_nonneg_right lo (by positivity)))
+  have small : y t J≤y G J := 𝓥 (𝒰.mpr (div_le_div_of_nonneg_right lo (by positivity)))
   apply mem_filter.mpr ⟨ran,?_⟩
   have f := lt_of_not_ge fail
-  exact (Real.exp_le_exp.mpr (by linarith : G/8≤t/2)).trans (f.le.trans (by exact_mod_cast parte_mono small _))
+  exact (𝒰.mpr (by linarith : G/8≤t/2)).trans (f.le.trans (by exact_mod_cast parte_mono small _))
 theorem cuantos (V J : ℕ) (hv : 2≤V) {G : ℝ} (cap : 4≤G/(2:ℝ)^J) :
-    ((raros V G J).card:ℝ)≤coste*V/Real.exp ((2:ℝ)^J/8) := by
+    ((raros V G J).card:ℝ)≤coste*V/𝒞 ((2:ℝ)^J/8) := by
   let a := G/(2:ℝ)^J
   have ap : 0<a := by dsimp [a]; linarith
   have rd := redondeo (by linarith : 2≤a)
   have h := MediaGirada.cola V 2 (y G J) hv (by norm_num) rd.1
-    (z:=1) (l:=1/a) (R:=Real.exp (G/8)) (by norm_num) (by norm_num) (by positivity)
+    (z:=1) (l:=1/a) (R:=𝒞 (G/8)) (by norm_num) (by norm_num) (by positivity)
     ((div_le_div_iff₀ ap (by norm_num : (0:ℝ)<4)).mpr (by dsimp [a]; linarith))
-    (by change (1/a)*Real.log (umbral a)≤1; have q := div_le_div_of_nonneg_right rd.2.1 ap.le; simpa [div_eq_mul_inv,mul_comm,ap.ne'] using q)
-    (Real.exp_pos _)
+    (by change (1/a)*𝒜 (umbral a)≤1; have q := div_le_div_of_nonneg_right rd.2.1 ap.le; simpa [div_eq_mul_inv,mul_comm,ap.ne'] using q)
+    (𝒩 _)
   have gp : G≠0 := by intro hh; simp [a,hh] at ap
-  have eq : Real.exp (G/8)^(1/a:ℝ)=Real.exp ((2:ℝ)^J/8) := by
-    rw [←Real.exp_mul]; congr 1; dsimp [a]; field_simp
+  have eq : 𝒞 (G/8)^(1/a:ℝ)=𝒞 ((2:ℝ)^J/8) := by
+    rw [←𝔇]; congr 1; dsimp [a]; field_simp
   simpa only [raros,y,a,coste,MediaEuler.pesoUmbral,one_pow,sum_const,nsmul_eq_mul,mul_one,
-    sub_self,Real.rpow_zero,eq] using h
+    sub_self,𝕕,eq] using h
 theorem ahorro (V J : ℕ) (hv : 2≤V) {G L : ℝ} (lp : 0<L) (cap : 4≤G/(2:ℝ)^J)
-    (last : 128*Real.log L≤(2:ℝ)^J) : ((raros V G J).card:ℝ)≤coste*V/L^16 := by
+    (last : 128*𝒜 L≤(2:ℝ)^J) : ((raros V G J).card:ℝ)≤coste*V/L^16 := by
   apply (cuantos _ _ hv cap).trans
   apply div_le_div_of_nonneg_left (by unfold coste; positivity) (by positivity)
   calc
-    L^16 = Real.exp (16*Real.log L) := by rw [mul_comm,Real.exp_mul]; simp [Real.exp_log lp]
-    _ ≤ _ := Real.exp_le_exp.mpr (by linarith)
+    L^16 = 𝒞 (16*𝒜 L) := by rw [mul_comm,𝔇]; simp [𝒻 lp]
+    _ ≤ _ := 𝒰.mpr (by linarith)
 theorem cuenta_primos (S : Finset ℕ) {U L : ℝ} (up : 0<U) (lp : 0<L)
-    (box : ∀ p∈S,p.Prime ∧ (p:ℝ)≤U ∧ U≤2*p ∧ L/3≤Real.log p) :
-    (S.card:ℝ) ≤ (6*Real.log 4)*U/L := by
+    (box : ∀ p∈S,p.Prime ∧ (p:ℝ)≤U ∧ U≤2*p ∧ L/3≤𝒜 p) :
+    (S.card:ℝ) ≤ (6*𝒜 4)*U/L := by
   have h := CofactoresIzquierdos.primos_en_caja S up (by linarith : 0<L/3) box
   have ones := sum_le_sum (s:=S) (f:=fun _ => (1:ℝ)) (g:=fun p : ℕ => U*(1/(p:ℝ))) (fun p hp => by
     obtain ⟨pr,lim,_,_⟩ := box p hp
@@ -5785,29 +5776,29 @@ theorem geometria {u v N : ℕ} (banda : N<2*(u*v) ∧ u*v≤N) :
     u≤tope (nivel u) ∧ v≤derecho N (caja (u,v)) ∧
     tope (nivel u)*derecho N (caja (u,v))≤2*N := by
   have uv : 0<u*v := by omega
-  have un := left_ne_zero_of_mul (Nat.ne_of_gt uv)
-  have vn := right_ne_zero_of_mul (Nat.ne_of_gt uv)
-  have a := Nat.pow_log_le_self 2 un
-  have b := Nat.pow_log_le_self 2 vn
-  have c := Nat.lt_pow_succ_log_self (by decide : 1<2) u
-  have d := Nat.lt_pow_succ_log_self (by decide : 1<2) v
-  have lo := (Nat.mul_le_mul a b).trans banda.2
+  have un := left_ne_zero_of_mul (𝓜 uv)
+  have vn := right_ne_zero_of_mul (𝓜 uv)
+  have a := 𝓣 2 un
+  have b := 𝓣 2 vn
+  have c := 𝔂 (by decide : 1<2) u
+  have d := 𝔂 (by decide : 1<2) v
+  have lo := (𝕛 a b).trans banda.2
   rw [←pow_add] at lo
-  have hi := Nat.mul_lt_mul_of_pos_right c (Nat.pos_of_ne_zero vn)
-  have hi' := Nat.mul_le_mul_left (2^(Nat.log 2 u).succ) d.le
+  have hi := 𝔨 c (𝒯 vn)
+  have hi' := 𝓂 (2^(Nat.log 2 u).succ) d.le
   have NN : N<2^(Nat.log 2 u+Nat.log 2 v+3) := by
     calc
       _ < 2*(u*v) := banda.1
-      _ ≤ 2*(2^(Nat.log 2 u).succ*2^(Nat.log 2 v).succ) := Nat.mul_le_mul_left 2 (hi.trans_le hi').le
+      _ ≤ 2*(2^(Nat.log 2 u).succ*2^(Nat.log 2 v).succ) := 𝓂 2 (hi.trans_le hi').le
       _ = _ := by simp only [pow_succ,pow_add]; ring
   have nh : N≠0 := by omega
   have h := Nat.log_lt_of_lt_pow nh NN
   refine ⟨Nat.le_log_of_pow_le (by decide) lo,by unfold nivel; omega,c.le,le_min d.le ?_,?_⟩
-  · apply (Nat.le_div_iff_mul_le (by positivity)).mpr
-    exact (Nat.mul_le_mul_left v a).trans (by simpa [Nat.mul_comm] using banda.2)
+  · apply (𝓛 (by positivity)).mpr
+    exact (𝓂 v a).trans (by simpa [𝔟] using banda.2)
   · change 2^(Nat.log 2 u+1)*min _ (N/2^(Nat.log 2 u))≤2*N
     rw [pow_succ]
-    have cap := (Nat.mul_le_mul_right (2^(Nat.log 2 u)) (min_le_right (tope (nivel v)) (N/2^(Nat.log 2 u)))).trans (Nat.div_mul_le_self N _)
+    have cap := (𝓎 (2^(Nat.log 2 u)) (min_le_right (tope (nivel v)) (N/2^(Nat.log 2 u)))).trans (𝓬 N _)
     change 2^(Nat.log 2 u)*2*min (tope (nivel v)) (N/2^(Nat.log 2 u))≤2*N
     nlinarith only [cap]
 private theorem fibra (C : Finset Par) (l r : Par→ℕ) (k : ℕ)
@@ -5815,7 +5806,7 @@ private theorem fibra (C : Finset Par) (l r : Par→ℕ) (k : ℕ)
     (diag : ∀ a∈C, l a+r a≤k ∧ k≤l a+r a+2) (i : ℕ) :
     (C.filter (fun a=>l a=i)).card≤3 := by
   let F := C.filter (fun a=>l a=i)
-  have inyecta : Set.InjOn r (F:Set Par) := by
+  have inyecta : 𝓳 r (F:Set Par) := by
     intro a ha b hb eq
     exact iny a (mem_filter.mp ha).1 b (mem_filter.mp hb).1
       ((mem_filter.mp ha).2.trans (mem_filter.mp hb).2.symm) eq
@@ -5825,17 +5816,17 @@ private theorem fibra (C : Finset Par) (l r : Par→ℕ) (k : ℕ)
     have e := (mem_filter.mp ha).2
     exact mem_Icc.mpr ⟨by omega,by omega⟩
   have le := (card_image_of_injOn inyecta).symm.le.trans (card_le_card sub)
-  rw [Nat.card_Icc] at le
+  rw [𝔊] at le
   change F.card≤3; omega
 private theorem caps (C : Finset Par) (l : Par→ℕ) (H : ℕ) (hp : 0<H)
     (lim : ∀ a∈C,l a≤nivel H) (tres : ∀ i,(C.filter (fun a=>l a=i)).card≤3) :
     ∑ a∈C,tope (l a) ≤ 12*H := by
-  have mapa := fun a ha => mem_range.mpr (Nat.lt_succ_of_le (lim a ha))
+  have mapa := fun a ha => mem_range.mpr (𝔁 (lim a ha))
   rw [←sum_fiberwise_of_maps_to (g:=l) mapa]
   have localCap (i : ℕ) : (∑ a∈C.filter (fun a=>l a=i),tope (l a)) ≤ 3*tope i := by
     calc
       _ = ∑ _a∈C.filter (fun a=>l a=i),tope i := sum_congr rfl (fun a ha => congrArg tope (mem_filter.mp ha).2)
-      _ ≤ _ := by simpa using Nat.mul_le_mul_right (tope i) (tres i)
+      _ ≤ _ := by simpa using 𝓎 (tope i) (tres i)
   have geo (n : ℕ) : (∑ i∈range n,tope i)+2=2*2^n := by
     induction n with
     | zero => simp
@@ -5844,7 +5835,7 @@ private theorem caps (C : Finset Par) (l : Par→ℕ) (H : ℕ) (hp : 0<H)
   rw [←mul_sum] at h
   have g := geo (nivel H+1)
   rw [pow_succ] at g
-  have bound : 2^(nivel H)≤H := Nat.pow_log_le_self 2 hp.ne'
+  have bound : 2^(nivel H)≤H := 𝓣 2 hp.ne'
   change (∑ i∈range (nivel H+1),∑ a∈C.filter (fun a=>l a=i),tope (l a))≤12*H
   omega
 theorem cobertura (E : Finset Par) (N H : ℕ)
@@ -5865,22 +5856,22 @@ theorem cobertura (E : Finset Par) (N H : ℕ)
       q.1≤nivel H ∧ q.2≤nivel H := by
     obtain ⟨a,ha,rfl⟩ := mem_image.mp hq
     have z := geometria (banda a ha)
-    exact ⟨z.1,z.2.1,Nat.log_mono_right (b:=2) (interior a ha).1,Nat.log_mono_right (b:=2) (interior a ha).2⟩
+    exact ⟨z.1,z.2.1,𝓼 (b:=2) (interior a ha).1,𝓼 (b:=2) (interior a ha).2⟩
   have tres := fibra C Prod.fst Prod.snd (nivel N) (fun _ _ _ _ => Prod.ext)
     (fun q hq => ⟨(datos q hq).1,(datos q hq).2.1⟩)
   have tres' := fibra C Prod.snd Prod.fst (nivel N) (fun _ _ _ _ a b => Prod.ext b a)
-    (fun q hq => by simpa [Nat.add_comm] using (show q.1+q.2≤nivel N ∧ nivel N≤q.1+q.2+2 from
+    (fun q hq => by simpa [𝕡] using (show q.1+q.2≤nivel N ∧ nivel N≤q.1+q.2+2 from
       ⟨(datos q hq).1,(datos q hq).2.1⟩))
   have iz := fun q hq => (datos q hq).2.2.1
   have der := fun q hq => (datos q hq).2.2.2
   refine ⟨?_,caps C Prod.fst H hp iz tres, (sum_le_sum (s:=C) (fun q _ => min_le_left (tope q.2) (N/2^q.1))).trans (caps C Prod.snd H hp der tres')⟩
   have suma := sum_fiberwise_of_maps_to (g:=Prod.fst)
-    (fun q hq => mem_range.mpr (Nat.lt_succ_of_le (iz q hq))) (fun _ => (1:ℕ))
+    (fun q hq => mem_range.mpr (𝔁 (iz q hq))) (fun _ => (1:ℕ))
   have h3 := sum_le_sum (s:=range (nivel H+1)) (fun i _ => tres i)
   simp only [sum_const,nsmul_eq_mul,mul_one,card_range] at suma h3
   change (∑ i∈range (nivel H+1),(C.filter (fun a=>a.1=i)).card)=C.card at suma
   change C.card≤3*(nivel H+1)
-  rw [←suma,Nat.mul_comm 3]
+  rw [←suma,𝔟 3]
   simpa using h3
 end Erdos425.AuditoriaTernas.CoberturaBanda
 end
@@ -5890,7 +5881,7 @@ open Finset
 noncomputable def masa (S : Finset ℕ) (f : ℕ → ℝ) (p : ℕ) :=
   ∑ x∈S.filter (p ∣ ·),f x
 noncomputable def lista (S : Finset ℕ) (f : ℕ → ℝ) (Z K : ℝ) :=
-  (S.biUnion Nat.primeFactors).filter (fun p : ℕ => Z<(p:ℝ) ∧ (∑ x∈S,f x)/K < masa S f p)
+  (S.biUnion 𝔃).filter (fun p : ℕ => Z<(p:ℝ) ∧ (∑ x∈S,f x)/K < masa S f p)
 private theorem masa_le (S : Finset ℕ) (f : ℕ → ℝ) (nn : ∀ x∈S,0≤f x) (p : ℕ) :
     masa S f p ≤ ∑ x∈S,f x := by
   exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun x hx _ => nn x hx)
@@ -5913,12 +5904,12 @@ theorem fuera_de_lista {S : Finset ℕ} {f : ℕ→ℝ} (nn : ∀ x∈S,0≤f x)
     apply eq_empty_iff_forall_notMem.mpr
     intro x hx
     obtain ⟨xs,dvd⟩ := mem_filter.mp hx
-    exact no (mem_biUnion.mpr ⟨x,xs,Nat.mem_primeFactors.mpr ⟨pr,dvd,(pos x xs).ne'⟩⟩)
+    exact no (mem_biUnion.mpr ⟨x,xs,𝒦.mpr ⟨pr,dvd,(pos x xs).ne'⟩⟩)
   simp [masa,vacio] at h
   exact (not_lt_of_ge (div_nonneg (sum_nonneg nn) hk.le)) h
 theorem cuenta_lista {S : Finset ℕ} {f : ℕ→ℝ} {Z K H : ℝ} (hz : 1<Z) (hk : 0<K)
-    (hH : 0≤H) (nn : ∀ x∈S,0≤f x) (pos : ∀ x∈S,0<x) (tope : ∀ x∈S,Real.log x≤H) :
-    ((lista S f Z K).card:ℝ)*Real.log Z ≤ K*H := by
+    (hH : 0≤H) (nn : ∀ x∈S,0≤f x) (pos : ∀ x∈S,0<x) (tope : ∀ x∈S,𝒜 x≤H) :
+    ((lista S f Z K).card:ℝ)*𝒜 Z ≤ K*H := by
   let P := lista S f Z K
   let d := ∑ x∈S,f x
   have dn : 0≤d := sum_nonneg nn
@@ -5927,14 +5918,14 @@ theorem cuenta_lista {S : Finset ℕ} {f : ℕ→ℝ} {Z K H : ℝ} (hz : 1<Z) (
   have dp : 0<d := lt_of_le_of_ne dn (Ne.symm cero)
   have unPrimo (p : ℕ) (hp : p∈P) : p.Prime := by
     obtain ⟨x,_,hx⟩ := mem_biUnion.mp (mem_filter.mp hp).1
-    exact (Nat.mem_primeFactors.mp hx).1
+    exact (𝒦.mp hx).1
   have por_x (x : ℕ) (hx : x∈S) :
-      ((P.filter (· ∣ x)).card:ℝ)*Real.log Z ≤ H := by
+      ((P.filter (· ∣ x)).card:ℝ)*𝒜 Z ≤ H := by
     apply le_trans _ (tope x hx)
     refine AbsorcionEtapa.cuenta_primos (pos x hx) _ ?_ (by linarith : 0<Z) ?_
     · intro p hp
       obtain ⟨pP,dvd⟩ := mem_filter.mp hp
-      exact Nat.mem_primeFactors.mpr ⟨unPrimo p pP,dvd,(pos x hx).ne'⟩
+      exact 𝒦.mpr ⟨unPrimo p pP,dvd,(pos x hx).ne'⟩
     · intro p hp
       exact (mem_filter.mp (mem_filter.mp hp).1).2.1.le
   have identidad : ∑ p∈P,masa S f p = ∑ x∈S,((P.filter (· ∣ x)).card:ℝ)*f x := by
@@ -5946,33 +5937,33 @@ theorem cuenta_lista {S : Finset ℕ} {f : ℕ→ℝ} {Z K H : ℝ} (hz : 1<Z) (
   have inf : (P.card:ℝ)*(d/K) ≤ ∑ p∈P,masa S f p := by
     simpa only [sum_const,nsmul_eq_mul] using
       sum_le_sum (s:=P) (fun p hp => (mem_filter.mp hp).2.2.le)
-  have sup : (∑ p∈P,masa S f p)*Real.log Z ≤ d*H := by
+  have sup : (∑ p∈P,masa S f p)*𝒜 Z ≤ d*H := by
     rw [identidad,sum_mul]
     dsimp [d]; rw [sum_mul]
     apply sum_le_sum
     intro x hx
     simpa only [mul_assoc,mul_left_comm,mul_comm] using mul_le_mul_of_nonneg_right (por_x x hx) (nn x hx)
-  have h := (mul_le_mul_of_nonneg_right inf (Real.log_pos hz).le).trans sup
+  have h := (mul_le_mul_of_nonneg_right inf (𝓊 hz).le).trans sup
   have fin := mul_le_mul_of_nonneg_right h hk.le
   field_simp [hk.ne'] at fin
-  change (P.card:ℝ)*Real.log Z ≤ K*H
+  change (P.card:ℝ)*𝒜 Z ≤ K*H
   exact fin
 theorem lista_en_la_banda {S : Finset ℕ} {f : ℕ→ℝ} {B L K : ℝ}
     (hB : 0<B) (hL : 0≤L) (hk : 0<K) (corte : 2*L≤K)
-    (nn : ∀ x∈S,0≤f x) (pos : ∀ x∈S,0<x) (tope : ∀ x∈S,Real.log x≤2*L/3) :
-    ((lista S f (Real.exp (30*B)) K).card:ℝ) ≤ K^2/(90*B) := by
-  have h := cuenta_lista (Z:=Real.exp (30*B)) (K:=K) (Real.one_lt_exp_iff.mpr (by positivity)) hk
+    (nn : ∀ x∈S,0≤f x) (pos : ∀ x∈S,0<x) (tope : ∀ x∈S,𝒜 x≤2*L/3) :
+    ((lista S f (𝒞 (30*B)) K).card:ℝ) ≤ K^2/(90*B) := by
+  have h := cuenta_lista (Z:=𝒞 (30*B)) (K:=K) (𝕼.mpr (by positivity)) hk
     (by positivity) nn pos tope
-  rw [Real.log_exp] at h
+  rw [𝓃] at h
   apply (le_div_iff₀ (by positivity)).mpr
   nlinarith only [h,mul_le_mul_of_nonneg_left corte hk.le]
 theorem incidencias_en_caja (V P : Finset ℕ) (vecinos : ℕ → Finset ℕ)
     (f : ℕ→ℝ) {B L K : ℝ} (hB : 0<B) (hL : 0≤L) (hk : 0<K) (corte : 2*L≤K)
     (nn : ∀ v∈V, ∀ x∈vecinos v,0≤f x) (pos : ∀ v∈V, ∀ x∈vecinos v,0<x)
-    (tope : ∀ v∈V, ∀ x∈vecinos v,Real.log x≤2*L/3) :
-    (∑ p∈P,((V.filter (fun v => p∈lista (vecinos v) f (Real.exp (30*B)) K)).card:ℝ)) ≤
+    (tope : ∀ v∈V, ∀ x∈vecinos v,𝒜 x≤2*L/3) :
+    (∑ p∈P,((V.filter (fun v => p∈lista (vecinos v) f (𝒞 (30*B)) K)).card:ℝ)) ≤
     V.card*(K^2/(90*B)) := by
-  let F := fun v => lista (vecinos v) f (Real.exp (30*B)) K
+  let F := fun v => lista (vecinos v) f (𝒞 (30*B)) K
   have por_v (v : ℕ) (hv : v∈V) : ((P.filter (·∈F v)).card:ℝ) ≤ K^2/(90*B) := by
     have sub : P.filter (·∈F v) ⊆ F v := fun _ hp => (mem_filter.mp hp).2
     exact le_trans (by exact_mod_cast card_le_card sub)
@@ -5993,8 +5984,8 @@ def divisibles (S : Finset ℕ) (p : ℕ) := S.filter (p ∣ ·)
 theorem grado_de_multiplo {S : Finset ℕ} {U p : ℕ} (hp : 0<p)
     (cabe : S ⊆ Icc 1 U) : ((divisibles S p).card:ℝ) ≤ U/(p:ℝ) := by
   let D := divisibles S p
-  have exacto (x : ℕ) (hx : x∈D) : x/p*p=x := Nat.div_mul_cancel (mem_filter.mp hx).2
-  have iny : Set.InjOn (fun x : ℕ => x/p) (D:Set ℕ) := by
+  have exacto (x : ℕ) (hx : x∈D) : x/p*p=x := 𝓚 (mem_filter.mp hx).2
+  have iny : 𝓳 (fun x : ℕ => x/p) (D:Set ℕ) := by
     intro x hx y hy eq
     exact (exacto x hx).symm.trans ((congrArg (·*p) eq).trans (exacto y hy))
   have sub : D.image (fun x => x/p) ⊆ Icc 1 (U/p) := by
@@ -6002,10 +5993,10 @@ theorem grado_de_multiplo {S : Finset ℕ} {U p : ℕ} (hp : 0<p)
     obtain ⟨x,hx,rfl⟩ := mem_image.mp hn
     obtain ⟨a,b⟩ := mem_Icc.mp (cabe (mem_filter.mp hx).1)
     have pos : x/p≠0 := by intro z; have h := exacto x hx; simp [z] at h; omega
-    exact mem_Icc.mpr ⟨Nat.pos_of_ne_zero pos,Nat.div_le_div_right b⟩
+    exact mem_Icc.mpr ⟨𝒯 pos,Nat.div_le_div_right b⟩
   have bound := (card_image_of_injOn iny).symm.le.trans (card_le_card sub)
-  have bound' : D.card≤U/p := by simpa [Nat.card_Icc] using bound
-  have nat : D.card*p≤U := (Nat.mul_le_mul_right p bound').trans (Nat.div_mul_le_self U p)
+  have bound' : D.card≤U/p := by simpa [𝔊] using bound
+  have nat : D.card*p≤U := (𝓎 p bound').trans (𝓬 U p)
   apply (le_div_iff₀ (by exact_mod_cast hp : (0:ℝ)<p)).mpr
   exact_mod_cast nat
 private theorem serie (Z n : ℕ) (hz : 0<Z) :
@@ -6065,12 +6056,12 @@ theorem sumar_marcas {A S T : Finset ℕ} {E : Finset Par} {N : ℕ}
   let m := fun p => (16*((s p).card:ℝ)^2*((t p).card:ℝ)^2)^(1/3:ℝ)
   have cub (p : ℕ) : (m p)^3=16*((s p).card:ℝ)^2*((t p).card:ℝ)*((t p).card:ℝ) := by
     dsimp [m]
-    rw [←Real.rpow_natCast _ 3,←Real.rpow_mul (by positivity)]
+    rw [←𝓐 _ 3,←𝓗 (by positivity)]
     norm_num; ring
   have mixto := Caminos.holder_cubico P m (fun p=>16*((s p).card:ℝ)^2)
     (fun p=>((t p).card:ℝ)) (fun p=>((t p).card:ℝ))
     (by intros; positivity) (by intros; positivity) (by intros; positivity) (fun p _ => cub p)
-  refine ⟨∑ p∈P,m p,sum_nonneg (fun p _ => Real.rpow_nonneg (by positivity) _),?_,?_⟩
+  refine ⟨∑ p∈P,m p,sum_nonneg (fun p _ => 𝒱 (by positivity) _),?_,?_⟩
   · have c (p : ℕ) : ((D p).card:ℝ) ≤ (s p).card+(t p).card+m p := by
       obtain ⟨k,hk,ck⟩ := rectangulo_cubico adm sq (E:=D p) (N:=N)
         (fun e he => et e (mem_filter.mp he).2) (fun e he => banda e (mem_filter.mp he).2)
@@ -6078,7 +6069,7 @@ theorem sumar_marcas {A S T : Finset ℕ} {E : Finset Par} {N : ℕ}
         (fun w hw => ht w (mem_filter.mp hw).1)
       have km : (k:ℝ) ≤ m p := by
         by_contra! h
-        have z : 0 ≤ m p := Real.rpow_nonneg (by positivity) _
+        have z : 0 ≤ m p := 𝒱 (by positivity) _
         have := pow_lt_pow_left₀ h z (by decide : 3≠0)
         nlinarith only [this,ck,cub p]
       exact (show ((D p).card:ℝ)≤(s p).card+(t p).card+(k:ℝ) by exact_mod_cast hk).trans
@@ -6095,14 +6086,14 @@ theorem sumar_marcas {A S T : Finset ℕ} {E : Finset Par} {N : ℕ}
     change ∑ p∈P,((s p).card:ℝ)^2 ≤ _ at col
     nlinarith only [mixto,top]
 theorem incidencias_divisibles (S P : Finset ℕ) {B L : ℝ} (hb : 0<B)
-    (pos : ∀ x∈S,0<x) (tam : ∀ x∈S,Real.log x≤2*L/3)
-    (pr : ∀ p∈P,p.Prime ∧ Real.exp (30*B)<p) :
+    (pos : ∀ x∈S,0<x) (tam : ∀ x∈S,𝒜 x≤2*L/3)
+    (pr : ∀ p∈P,p.Prime ∧ 𝒞 (30*B)<p) :
     ∑ p∈P,((divisibles S p).card:ℝ) ≤ S.card*(L/(45*B)) := by
   have hx (x : ℕ) (h : x∈S) : ((P.filter (· ∣ x)).card:ℝ) ≤ L/(45*B) := by
     have c := AbsorcionEtapa.cuenta_primos (pos x h) (P.filter (· ∣ x))
-      (fun p hp => Nat.mem_primeFactors.mpr ⟨(pr p (mem_filter.mp hp).1).1,(mem_filter.mp hp).2,(pos x h).ne'⟩)
-      (Real.exp_pos (30*B)) (fun p hp => (pr p (mem_filter.mp hp).1).2.le)
-    rw [Real.log_exp] at c
+      (fun p hp => 𝒦.mpr ⟨(pr p (mem_filter.mp hp).1).1,(mem_filter.mp hp).2,(pos x h).ne'⟩)
+      (𝒩 (30*B)) (fun p hp => (pr p (mem_filter.mp hp).1).2.le)
+    rw [𝓃] at c
     apply (le_div_iff₀ (by positivity)).mpr
     linarith [tam x h]
   calc
@@ -6118,10 +6109,10 @@ theorem caja_de_listas {A S T : Finset ℕ} {E : Finset Par} {N U : ℕ}
     (cabe : S⊆Icc 1 U) (ht : ∀ v∈T,v≠0) (vecinos : ℕ → Finset ℕ)
     (f : ℕ→ℝ) (w : Par→ℝ) (peso : ∀ e∈E,w e≤1)
     {B L K : ℝ} (hb : 0<B) (hl : 0≤L) (hk : 0<K) (corte : 2*L≤K)
-    (tam : ∀ x∈S,Real.log x≤2*L/3)
+    (tam : ∀ x∈S,𝒜 x≤2*L/3)
     (nn : ∀ v∈T, ∀ x∈vecinos v,0≤f x) (pos : ∀ v∈T, ∀ x∈vecinos v,0<x)
-    (tamanos : ∀ v∈T, ∀ x∈vecinos v,Real.log x≤2*L/3) :
-    let y := Real.exp (30*B)
+    (tamanos : ∀ v∈T, ∀ x∈vecinos v,𝒜 x≤2*L/3) :
+    let y := 𝒞 (30*B)
     let F := fun v => ListasInteriores.lista (vecinos v) f y K
     let P := T.biUnion F
     let D := fun p => ((divisibles S p) ×ˢ (T.filter (fun v => p∈F v))).filter (·∈E)
@@ -6129,48 +6120,48 @@ theorem caja_de_listas {A S T : Finset ℕ} {E : Finset Par} {N U : ℕ}
       S.card*(L/(45*B))+T.card*(K^2/(90*B))+R ∧
       R^3 ≤ 16*((U:ℝ)^2/⌊y⌋₊)*(T.card*(K^2/(90*B)))^2 := by
   dsimp only
-  let y := Real.exp (30*B)
+  let y := 𝒞 (30*B)
   let F := fun v => ListasInteriores.lista (vecinos v) f y K
   let P := T.biUnion F
   have pr (p : ℕ) (hp : p∈P) : p.Prime ∧ y<p := by
     obtain ⟨v,_,hv⟩ := mem_biUnion.mp hp
     obtain ⟨x,_,hx⟩ := mem_biUnion.mp (mem_filter.mp hv).1
-    exact ⟨(Nat.mem_primeFactors.mp hx).1,(mem_filter.mp hv).2.1⟩
-  have hz : 0<⌊y⌋₊ := Nat.floor_pos.mpr (Real.one_le_exp (by positivity))
+    exact ⟨(𝒦.mp hx).1,(mem_filter.mp hv).2.1⟩
+  have hz : 0<⌊y⌋₊ := 𝕜.mpr (𝓍 (by positivity))
   obtain ⟨r,r0,masa,cubo⟩ := sumar_marcas adm sq et banda P F U ⌊y⌋₊ hz cabe ht
-    (fun p hp => (Nat.floor_lt (Real.exp_pos _).le).mpr (pr p hp).2) w peso
+    (fun p hp => (Nat.floor_lt (𝒩 _).le).mpr (pr p hp).2) w peso
   have a := incidencias_divisibles S P hb
     (fun x hx => (mem_Icc.mp (cabe hx)).1) tam pr
   have b := ListasInteriores.incidencias_en_caja T P vecinos f hb hl hk corte nn pos tamanos
   refine ⟨r,r0,masa.trans (add_le_add (add_le_add a b) le_rfl),cubo.trans ?_⟩
   apply mul_le_mul_of_nonneg_left _ (by positivity)
-  exact pow_le_pow_left₀ (sum_nonneg (fun _ _ => Nat.cast_nonneg _)) b 2
+  exact pow_le_pow_left₀ (sum_nonneg (fun _ _ => 𝒢 _)) b 2
 end Erdos425.AuditoriaTernas.MarcasPorPrimo
 end
 section
 namespace Erdos425.AuditoriaTernas.GrupoInterior
 open Finset CoberturaBanda
 private theorem cubo_raiz (x : ℝ) (hx : 0≤x) : (x^(1/3:ℝ))^3=x := by
-  rw [←Real.rpow_natCast _ 3,←Real.rpow_mul hx]; norm_num
+  rw [←𝓐 _ 3,←𝓗 hx]; norm_num
 theorem coste_del_grupo {A : Finset ℕ} (E : Finset Par) (N H : ℕ)
     (adm : RProductsDistinct 3 A) (sq : ∀ a∈A,Squarefree a)
     (et : ∀ e∈E,e.1*e.2∈A) (banda : ∀ e∈E,N<2*(e.1*e.2) ∧ e.1*e.2≤N)
     (interior : ∀ e∈E,e.1≤H ∧ e.2≤H)
     (vecinos : ℕ→Finset ℕ) (f : ℕ→ℝ) (w : Par→ℝ) (peso : ∀ e∈E,w e≤1)
     {B L K : ℝ} (hb : 0<B) (hl : 0≤L) (hk : 0<K) (corte : 2*L≤K)
-    (tam : ∀ e∈E,Real.log e.1≤2*L/3)
+    (tam : ∀ e∈E,𝒜 e.1≤2*L/3)
     (nn : ∀ v∈E.image Prod.snd, ∀ x∈vecinos v,0≤f x)
     (pos : ∀ v∈E.image Prod.snd, ∀ x∈vecinos v,0<x)
-    (tamanos : ∀ v∈E.image Prod.snd, ∀ x∈vecinos v,Real.log x≤2*L/3)
-    (marca : ∀ e∈E,∃ p∈ListasInteriores.lista (vecinos e.2) f (Real.exp (30*B)) K,p∣e.1) :
+    (tamanos : ∀ v∈E.image Prod.snd, ∀ x∈vecinos v,𝒜 x≤2*L/3)
+    (marca : ∀ e∈E,∃ p∈ListasInteriores.lista (vecinos e.2) f (𝒞 (30*B)) K,p∣e.1) :
     let Q := K^2/(90*B)
-    let R := (64*(N:ℝ)^2/(⌊Real.exp (30*B)⌋₊:ℝ)*Q^2)^(1/3:ℝ)
+    let R := (64*(N:ℝ)^2/(⌊𝒞 (30*B)⌋₊:ℝ)*Q^2)^(1/3:ℝ)
     ∑ e∈E,w e ≤ 12*H*(L/(45*B)+Q)+3*((nivel H:ℝ)+1)*R := by
   let Q := K^2/(90*B)
-  let Z := ⌊Real.exp (30*B)⌋₊
+  let Z := ⌊𝒞 (30*B)⌋₊
   let R := (64*(N:ℝ)^2/(Z:ℝ)*Q^2)^(1/3:ℝ)
   have q0 : 0≤Q := by dsimp [Q]; positivity
-  have z0 : 0<(Z:ℝ) := by exact_mod_cast Nat.floor_pos.mpr (Real.one_le_exp (by positivity : 0≤30*B))
+  have z0 : 0<(Z:ℝ) := by exact_mod_cast 𝕜.mpr (𝓍 (by positivity : 0≤30*B))
   have r0 : 0≤R := by dsimp [R]; positivity
   let C := ocupadas E
   let cell := fun q => E.filter (fun e=>caja e=q)
@@ -6187,14 +6178,14 @@ theorem coste_del_grupo {A : Finset ℕ} (E : Finset Par) (N H : ℕ)
       have un : e.1≠0 := by intro ne; simp [ne] at uv
       have vn : e.2≠0 := by intro ne; simp [ne] at uv
       rw [←eq]
-      exact ⟨he',mem_Icc.mpr ⟨Nat.pos_of_ne_zero un,g.2.2.1⟩,
-        mem_Icc.mpr ⟨Nat.pos_of_ne_zero vn,g.2.2.2.1⟩⟩
+      exact ⟨he',mem_Icc.mpr ⟨𝒯 un,g.2.2.1⟩,
+        mem_Icc.mpr ⟨𝒯 vn,g.2.2.2.1⟩⟩
     have subS : S⊆Icc 1 (tope q.1) := by
       intro u hu; obtain ⟨e,he,rfl⟩ := mem_image.mp hu; exact (datos e he).2.1
     have subT : T⊆Icc 1 (derecho N q) := by
       intro v hv; obtain ⟨e,he,rfl⟩ := mem_image.mp hv; exact (datos e he).2.2
     have subV : T⊆E.image Prod.snd := image_subset_image (filter_subset _ _)
-    let F := fun v => ListasInteriores.lista (vecinos v) f (Real.exp (30*B)) K
+    let F := fun v => ListasInteriores.lista (vecinos v) f (𝒞 (30*B)) K
     let rect := fun p => ((MarcasPorPrimo.divisibles S p)×ˢ(T.filter (fun v=>p∈F v))).filter (·∈D)
     have union : (T.biUnion F).biUnion rect = D := by
       ext e
@@ -6207,17 +6198,17 @@ theorem coste_del_grupo {A : Finset ℕ} (E : Finset Par) (N H : ℕ)
           ⟨mem_product.mpr ⟨mem_filter.mpr ⟨mem_image_of_mem _ he,dvd⟩,mem_filter.mpr ⟨vT,hp⟩⟩,he⟩⟩
     obtain ⟨r,rr,masa,cub⟩ := MarcasPorPrimo.caja_de_listas (E:=D) adm sq
       (fun e he=>et e (datos e he).1) (fun e he=>banda e (datos e he).1) subS
-      (fun v hv=>(Nat.ne_of_gt (mem_Icc.mp (subT hv)).1)) vecinos f w (fun e he=>peso e (datos e he).1)
+      (fun v hv=>(𝓜 (mem_Icc.mp (subT hv)).1)) vecinos f w (fun e he=>peso e (datos e he).1)
       hb hl hk corte (by intro x hx; obtain ⟨e,he,rfl⟩ := mem_image.mp hx; exact tam e (datos e he).1)
       (fun v hv=>nn v (subV hv)) (fun v hv=>pos v (subV hv)) (fun v hv=>tamanos v (subV hv))
     change ∑ e∈(T.biUnion F).biUnion rect,w e ≤ S.card*(L/(45*B))+T.card*Q+r at masa
     rw [union] at masa
-    have a : (S.card:ℝ)≤tope q.1 := by exact_mod_cast (by simpa [Nat.card_Icc] using card_le_card subS : S.card≤_)
-    have b : (T.card:ℝ)≤derecho N q := by exact_mod_cast (by simpa [Nat.card_Icc] using card_le_card subT : T.card≤_)
+    have a : (S.card:ℝ)≤tope q.1 := by exact_mod_cast (by simpa [𝔊] using card_le_card subS : S.card≤_)
+    have b : (T.card:ℝ)≤derecho N q := by exact_mod_cast (by simpa [𝔊] using card_le_card subT : T.card≤_)
     have area : (tope q.1:ℝ)*(derecho N q:ℝ) ≤ 2*(N:ℝ) := by
       obtain ⟨e,he,rfl⟩ := mem_image.mp hq
       exact_mod_cast (geometria (banda e he)).2.2.2.2
-    have ab := (mul_le_mul_of_nonneg_left b (Nat.cast_nonneg _)).trans area
+    have ab := (mul_le_mul_of_nonneg_left b (𝒢 _)).trans area
     have potencia := pow_le_pow_left₀ (by positivity) ab 2
     have pot := mul_le_mul_of_nonneg_right potencia (show 0≤16/(Z:ℝ)*Q^2 by positivity)
     change r^3≤16*((tope q.1:ℝ)^2/(Z:ℝ))*((T.card:ℝ)*Q)^2 at cub
@@ -6253,8 +6244,8 @@ theorem interior {B L K : ℝ} (hB : 1≤B) (hL : 1≤L) (hK : 1≤K) (kmax : K�
   have k2 := pow_le_pow_left₀ (by linarith : 0≤K) kmax 2
   have k4 : K^(4/3:ℝ)≤(3*L)^2 := by
     calc
-      _ ≤ K^(2:ℝ) := Real.rpow_le_rpow_of_exponent_le hK (by norm_num)
-      _ ≤ _ := by rwa [Real.rpow_two]
+      _ ≤ K^(2:ℝ) := 𝒾 hK (by norm_num)
+      _ ≤ _ := by rwa [𝕚]
   constructor
   · calc
       _ ≤ L*(3*L)^2/L^40 := div_le_div_of_nonneg_right (mul_le_mul b2 k2 (by positivity) lp.le) (by positivity)
@@ -6263,14 +6254,14 @@ theorem interior {B L K : ℝ} (hB : 1≤B) (hL : 1≤L) (hK : 1≤K) (kmax : K�
   · calc
       _ ≤ (L*(2*L))*(3*L)^2/L^10 := div_le_div_of_nonneg_right
         (mul_le_mul (mul_le_mul b2 (by linarith : 1+L≤2*L) (by positivity) lp.le) k4
-          (Real.rpow_nonneg (by linarith) _) (by positivity)) (by positivity)
+          (𝒱 (by linarith) _) (by positivity)) (by positivity)
       _ = _ := by field_simp; ring
 theorem arranque {B L M D C : ℝ} (hB : 1≤B) (hL : 0<L) (hM : 0≤M)
     (escala : (1+B)^7≤L) (constante : 900*C≤B)
-    (masa : D≤C*M*Real.sqrt (B/L)) : D≤M/(30*B)^2 := by
-  let z := Real.sqrt (B/L)
-  have hz : 0≤z := Real.sqrt_nonneg _
-  have z2 : z^2=B/L := Real.sq_sqrt (div_nonneg (by linarith) hL.le)
+    (masa : D≤C*M*𝒥 (B/L)) : D≤M/(30*B)^2 := by
+  let z := 𝒥 (B/L)
+  have hz : 0≤z := 𝒴 _
+  have z2 : z^2=B/L := 𝓈 (div_nonneg (by linarith) hL.le)
   have hp : (1+B)^6*(B/L)≤1 := by
     rw [←mul_div_assoc]
     apply (div_le_one hL).mpr
@@ -6294,23 +6285,23 @@ theorem arranque {B L M D C : ℝ} (hB : 1≤B) (hL : 0<L) (hM : 0≤M)
 theorem desde_las_marcas {B L K M D C A H : ℝ} (hB : 1≤B) (hL : 1≤L)
     (hK : 1≤K) (kmax : K≤3*L) (hM : 0≤M) (hA : 0≤A) (hH : 0≤H)
     (escala : (1+B)^7≤L) (umbral : 900*(C+9*A+18*H)≤B)
-    (masa : D≤C*M*Real.sqrt (B/L) +
+    (masa : D≤C*M*𝒥 (B/L) +
         M*(A*((1+B)^2*K^2/L^40)+H*((1+B)^2*(1+L)*K^(4/3:ℝ)/L^10))) :
     D≤M/(30*B)^2 := by
   obtain ⟨lineal,mixto⟩ := interior hB hL hK kmax escala
   have lp : 0<L := by linarith
   have noNeg : 0≤1/L := by positivity
   have chico : 1/L≤1 := (div_le_one lp).mpr hL
-  have ahorro : 1/L^6 ≤ Real.sqrt (B/L) := by
+  have ahorro : 1/L^6 ≤ 𝒥 (B/L) := by
     calc
       _ ≤ 1/L := div_le_div_of_nonneg_left (by norm_num) lp (le_self_pow₀ hL (by decide : 6≠0))
-      _ ≤ _ := (Real.le_sqrt noNeg (div_nonneg (by linarith) lp.le)).mpr (by
+      _ ≤ _ := (𝔰 noNeg (div_nonneg (by linarith) lp.le)).mpr (by
         have h := mul_le_mul_of_nonneg_left chico noNeg
         have h' := div_le_div_of_nonneg_right hB lp.le
         nlinarith only [h,h'])
-  have a : 9/L^6 ≤ 9*Real.sqrt (B/L) := by
+  have a : 9/L^6 ≤ 9*𝒥 (B/L) := by
     simpa only [div_eq_mul_inv,one_mul] using mul_le_mul_of_nonneg_left ahorro (by norm_num : (0:ℝ)≤9)
-  have b : 18/L^6 ≤ 18*Real.sqrt (B/L) := by
+  have b : 18/L^6 ≤ 18*𝒥 (B/L) := by
     simpa only [div_eq_mul_inv,one_mul] using mul_le_mul_of_nonneg_left ahorro (by norm_num : (0:ℝ)≤18)
   apply arranque hB lp hM escala umbral
   have resto := mul_le_mul_of_nonneg_left (add_le_add
@@ -6322,8 +6313,8 @@ section
 namespace Erdos425.AuditoriaTernas.FamiliaInterior
 open Finset CoberturaBanda
 theorem numero_grupos (G : Finset (Option Par)) {B L : ℝ}
-    (hb : 1≤B) (hL : 1≤L) (logL : Real.log L=B)
-    (indices : ∀ p : Par, some p∈G → (2:ℝ)^p.1*Real.sqrt L≤L ∧ (2:ℝ)^p.2<256*B) :
+    (hb : 1≤B) (hL : 1≤L) (logL : 𝒜 L=B)
+    (indices : ∀ p : Par, some p∈G → (2:ℝ)^p.1*𝒥 L≤L ∧ (2:ℝ)^p.2<256*B) :
     (G.card:ℝ)≤1024*(1+B)^2 := by
   let a := ⌊2*B⌋₊
   let b := ⌊256*B⌋₊
@@ -6334,49 +6325,49 @@ theorem numero_grupos (G : Finset (Option Par)) {B L : ℝ}
     | none => exact mem_insert_self _ _
     | some q =>
       obtain ⟨k,j⟩ := indices q hx
-      have raiz : 1≤Real.sqrt L := (Real.le_sqrt (by norm_num) (by linarith)).mpr (by simpa using hL)
+      have raiz : 1≤𝒥 L := (𝔰 (by norm_num) (by linarith)).mpr (by simpa using hL)
       have p : (2:ℝ)^q.1≤L := le_trans (by simpa using (mul_le_mul_of_nonneg_left raiz (by positivity : 0≤(2:ℝ)^q.1))) k
-      have lp := Real.log_le_log (by positivity) p
-      rw [Real.log_pow,logL] at lp
+      have lp := 𝒲 (by positivity) p
+      rw [𝓉,logL] at lp
       have k' : (q.1:ℝ)≤2*B := by
         nlinarith only [lp,mul_le_mul_of_nonneg_left
-          (show (1/2:ℝ)≤Real.log 2 by linarith [Real.log_two_gt_d9]) (Nat.cast_nonneg (α:=ℝ) q.1)]
+          (show (1/2:ℝ)≤𝒜 2 by linarith [𝓺]) (𝒢 (α:=ℝ) q.1)]
       have jn := Nat.lt_two_pow_self (n:=q.2)
       have j' : (q.2:ℝ)≤256*B := (by exact_mod_cast jn.le : (q.2:ℝ)≤2^q.2).trans j.le
       apply mem_insert_of_mem
-      exact mem_image.mpr ⟨q,mem_product.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le (Nat.le_floor k')),
-        mem_range.mpr (Nat.lt_succ_of_le (Nat.le_floor j'))⟩,rfl⟩
+      exact mem_image.mpr ⟨q,mem_product.mpr ⟨mem_range.mpr (𝔁 (𝓑 k')),
+        mem_range.mpr (𝔁 (𝓑 j'))⟩,rfl⟩
   have ei := (card_le_card sub).trans (card_insert_le _ _)
   have n : G.card≤(a+1)*(b+1)+1 := by
-    exact ei.trans (Nat.add_le_add_right (by simpa only [caja,card_product,card_range] using
+    exact ei.trans (𝕆 (by simpa only [caja,card_product,card_range] using
       (card_image_le (s:=caja) (f:=some))) 1)
-  have ar : (a:ℝ)≤2*B := Nat.floor_le (by positivity)
-  have br : (b:ℝ)≤256*B := Nat.floor_le (by positivity)
+  have ar : (a:ℝ)≤2*B := 𝒿 (by positivity)
+  have br : (b:ℝ)≤256*B := 𝒿 (by positivity)
   have p := mul_le_mul (add_le_add ar (le_refl (1:ℝ))) (add_le_add br (le_refl (1:ℝ)))
     (show (0:ℝ)≤(b:ℝ)+1 by positivity) (by positivity)
   have nr : (G.card:ℝ)≤((a:ℝ)+1)*((b:ℝ)+1)+1 := by exact_mod_cast n
   nlinarith only [nr,p,sq_nonneg B,hb]
-theorem nivel_real (H N : ℕ) (hn : H≤N) {L : ℝ} (l0 : 0≤L) (ln : Real.log N=L) :
+theorem nivel_real (H N : ℕ) (hn : H≤N) {L : ℝ} (l0 : 0≤L) (ln : 𝒜 N=L) :
     (nivel H:ℝ)≤2*L := by
   by_cases cero : H=0
   · simp [cero,nivel]; linarith
-  have p : (2:ℝ)^(nivel H)≤N := by exact_mod_cast (Nat.pow_log_le_self 2 cero).trans hn
-  have lp := Real.log_le_log (by positivity) p
-  rw [Real.log_pow,ln] at lp
+  have p : (2:ℝ)^(nivel H)≤N := by exact_mod_cast (𝓣 2 cero).trans hn
+  have lp := 𝒲 (by positivity) p
+  rw [𝓉,ln] at lp
   nlinarith only [lp,mul_le_mul_of_nonneg_left
-    (show (1/2:ℝ)≤Real.log 2 by linarith [Real.log_two_gt_d9]) (Nat.cast_nonneg (α:=ℝ) (nivel H))]
+    (show (1/2:ℝ)≤𝒜 2 by linarith [𝓺]) (𝒢 (α:=ℝ) (nivel H))]
 theorem resto_normalizado (N : ℕ) {L B M K : ℝ} (hL : 2≤L) (hb : 1≤B)
-    (logL : Real.log L=B) (hm : 0≤M) (m3 : M^3=(N:ℝ)^2) (hk : 0<K) :
-    (64*(N:ℝ)^2/(⌊Real.exp (30*B)⌋₊:ℝ)*(K^2/(90*B))^2)^(1/3:ℝ)
+    (logL : 𝒜 L=B) (hm : 0≤M) (m3 : M^3=(N:ℝ)^2) (hk : 0<K) :
+    (64*(N:ℝ)^2/(⌊𝒞 (30*B)⌋₊:ℝ)*(K^2/(90*B))^2)^(1/3:ℝ)
       ≤ M*K^(4/3:ℝ)/L^10 := by
   have lp : 0<L := by linarith
-  have exp : Real.exp (30*B)=L^30 := by
+  have exp : 𝒞 (30*B)=L^30 := by
     calc
-      _ = (Real.exp B)^30 := Real.exp_nat_mul B 30
-      _ = _ := by rw [←logL,Real.exp_log lp]
+      _ = (𝒞 B)^30 := 𝓌 B 30
+      _ = _ := by rw [←logL,𝒻 lp]
   let z := (⌊L^30⌋₊:ℝ)
   have high : 2≤L^30 := hL.trans (le_self_pow₀ (by linarith) (by decide : 30≠0))
-  have frac := Nat.lt_floor_add_one (L^30)
+  have frac := 𝔒 (L^30)
   have denom : L^30≤2*z := by dsimp [z]; linarith
   have zp : 0<z := by linarith
   rw [exp]
@@ -6393,26 +6384,26 @@ theorem resto_normalizado (N : ℕ) {L B M K : ℝ} (hL : 2≤L) (hb : 1≤B)
     rw [m3]; field_simp [ne_of_gt lp,ne_of_gt zp]
     linarith only [mul_le_mul_of_nonneg_left num (sq_nonneg (N:ℝ))]
   have potencia : (K^(4/3:ℝ))^3=K^4 := by
-    rw [←Real.rpow_natCast _ 3,←Real.rpow_mul hk.le]; norm_num
+    rw [←𝓐 _ 3,←𝓗 hk.le]; norm_num
   let rhs := M*K^(4/3:ℝ)/L^10
   have rep : rhs^3=M^3*K^4/L^30 := by
     dsimp [rhs]; rw [div_pow,mul_pow,potencia,←pow_mul]
   have iz : ((64*(N:ℝ)^2/z*Q^2)^(1/3:ℝ))^3=64*(N:ℝ)^2/z*Q^2 := by
-    rw [←Real.rpow_natCast _ 3,←Real.rpow_mul (by positivity)]; norm_num
+    rw [←𝓐 _ 3,←𝓗 (by positivity)]; norm_num
   change (64*(N:ℝ)^2/z*Q^2)^(1/3:ℝ)≤rhs
   by_contra! malo
   have g := pow_lt_pow_left₀ malo (show 0≤rhs by dsimp [rhs]; positivity) (by decide : 3≠0)
   linarith only [g,rep,iz,norm]
 theorem suma_banda (G : Finset (Option Par)) (N H : ℕ) (d : Option Par→ℝ)
-    {L B M K : ℝ} (hL : 2≤L) (hb : 1≤B) (logL : Real.log L=B)
-    (ln : Real.log N=L) (hn : H≤N) (hm : 0≤M) (m3 : M^3=(N:ℝ)^2)
+    {L B M K : ℝ} (hL : 2≤L) (hb : 1≤B) (logL : 𝒜 L=B)
+    (ln : 𝒜 N=L) (hn : H≤N) (hm : 0≤M) (m3 : M^3=(N:ℝ)^2)
     (hH : (H:ℝ)≤M/L^40) (corte : 2*L≤K)
-    (idx : ∀ p : Par, some p∈G → (2:ℝ)^p.1*Real.sqrt L≤L ∧ (2:ℝ)^p.2<256*B)
+    (idx : ∀ p : Par, some p∈G → (2:ℝ)^p.1*𝒥 L≤L ∧ (2:ℝ)^p.2<256*B)
     (por_grupo : ∀ g∈G,d g≤16*H+
       2*(12*H*(L/(45*B)+K^2/(90*B))+3*((nivel H:ℝ)+1)*
-      (64*(N:ℝ)^2/(⌊Real.exp (30*B)⌋₊:ℝ)*(K^2/(90*B))^2)^(1/3:ℝ))) :
+      (64*(N:ℝ)^2/(⌊𝒞 (30*B)⌋₊:ℝ)*(K^2/(90*B))^2)^(1/3:ℝ))) :
     ∑ g∈G,d g ≤ M*(5120*((1+B)^2*K^2/L^40)+12288*((1+B)^2*(1+L)*K^(4/3:ℝ)/L^10)) := by
-  let R := (64*(N:ℝ)^2/(⌊Real.exp (30*B)⌋₊:ℝ)*(K^2/(90*B))^2)^(1/3:ℝ)
+  let R := (64*(N:ℝ)^2/(⌊𝒞 (30*B)⌋₊:ℝ)*(K^2/(90*B))^2)^(1/3:ℝ)
   have hk : 0<K := by linarith
   have rb := resto_normalizado N hL hb logL hm m3 hk
   change R≤_ at rb
@@ -6424,7 +6415,7 @@ theorem suma_banda (G : Finset (Option Par)) (N H : ℕ) (d : Option Par→ℝ)
   have l2 : 2*L≤K^2 := by nlinarith [sq_nonneg (K-1)]
   have co : 16+24*(L/(45*B)+K^2/(90*B))≤5*K^2 := by linarith only [q,ll,k2,l2]
   have base : 0≤M*K^(4/3:ℝ)/L^10 := by positivity
-  have lino := (mul_le_mul_of_nonneg_left co (Nat.cast_nonneg (α:=ℝ) H)).trans
+  have lino := (mul_le_mul_of_nonneg_left co (𝒢 (α:=ℝ) H)).trans
     (mul_le_mul_of_nonneg_right hH (show 0≤5*K^2 by positivity))
   have mixto := mul_le_mul (a:=6*((nivel H:ℝ)+1)) (b:=12*(1+L))
     (by linarith only [niv]) rb (show 0≤R by dsimp [R]; positivity) (by positivity)
@@ -6445,25 +6436,25 @@ section
 namespace Erdos425.AuditoriaTernas.CoberturaBorde
 open Finset CoberturaBanda
 private theorem cerca (x H : ℕ) {M L B : ℝ} (hh : H≠0) (lp : 0<L)
-    (logL : Real.log L=B) (b0 : 0≤B) (hM : (H:ℝ)≤M) (alto : M/L^40<x) :
+    (logL : 𝒜 L=B) (b0 : 0≤B) (hM : (H:ℝ)≤M) (alto : M/L^40<x) :
     (nivel H:ℝ)-(nivel x:ℝ)≤80*B+1 := by
-  have xi := Nat.lt_pow_succ_log_self (by decide : 1<2) x
-  have ha : (2:ℝ)^(nivel H)≤H := by exact_mod_cast Nat.pow_log_le_self 2 hh
+  have xi := 𝔂 (by decide : 1<2) x
+  have ha : (2:ℝ)^(nivel H)≤H := by exact_mod_cast 𝓣 2 hh
   have cap : (2:ℝ)^(nivel H)<(2:ℝ)^(nivel x+1)*L^40 :=
     (ha.trans hM).trans_lt (((div_lt_iff₀ (by positivity)).mp alto).trans
       (mul_lt_mul_of_pos_right (by exact_mod_cast xi : (x:ℝ)<2^(nivel x+1)) (by positivity)))
-  have l := Real.log_lt_log (by positivity) cap
-  rw [Real.log_mul (by positivity) (by positivity),Real.log_pow,Real.log_pow,Real.log_pow,logL] at l
+  have l := 𝔍 (by positivity) cap
+  rw [𝓖 (by positivity) (by positivity),𝓉,𝓉,𝓉,logL] at l
   push_cast at l
   by_cases pequena : (nivel H:ℝ)-(nivel x:ℝ)-1≤0
   · linarith
-  · nlinarith only [l,mul_le_mul_of_nonneg_left (show (1/2:ℝ)≤Real.log 2 by linarith [Real.log_two_gt_d9])
+  · nlinarith only [l,mul_le_mul_of_nonneg_left (show (1/2:ℝ)≤𝒜 2 by linarith [𝓺])
       (le_of_lt (lt_of_not_ge pequena))]
 private theorem cuenta (C : Finset Par) (k m d : ℕ)
     (datos : ∀ q∈C,q.1+q.2≤k ∧ k≤q.1+q.2+2 ∧
       max q.1 q.2 ≤ m ∧ m-max q.1 q.2≤d) : C.card≤6*(d+1) := by
   let codigo (q : Par) : Bool × (ℕ×ℕ) := (decide (q.2≤q.1),m-max q.1 q.2,k-(q.1+q.2))
-  have inj : Set.InjOn codigo (C:Set Par) := by
+  have inj : 𝓳 codigo (C:Set Par) := by
     intro x hx y hy h
     have a := congrArg Prod.fst h
     have b := congrArg (fun t : Bool×(ℕ×ℕ) => t.2.1) h
@@ -6480,14 +6471,14 @@ private theorem cuenta (C : Finset Par) (k m d : ℕ)
     exact mem_product.mpr ⟨mem_univ _,mem_product.mpr ⟨mem_range.mpr (by dsimp [codigo]; omega),
       mem_range.mpr (by dsimp [codigo]; omega)⟩⟩
   have h := (card_image_of_injOn inj).symm.le.trans (card_le_card sub)
-  simp only [card_product,card_univ,Fintype.card_bool,card_range] at h
+  simp only [card_product,card_univ,𝕁,card_range] at h
   omega
 theorem numero_borde (E : Finset Par) (N H : ℕ) {M L B : ℝ} (lp : 1≤L)
-    (logL : Real.log L=B) (hM : (H:ℝ)≤M)
+    (logL : 𝒜 L=B) (hM : (H:ℝ)≤M)
     (banda : ∀ e∈E,N<2*(e.1*e.2) ∧ e.1*e.2≤N) (topes : ∀ e∈E,e.1≤H ∧ e.2≤H)
     (alto : ∀ e∈E,M/L^40 < max (e.1:ℝ) (e.2:ℝ)) :
     ((ocupadas E).card:ℝ) ≤ 480*(1+B) := by
-  have b0 : 0≤B := logL ▸ Real.log_nonneg lp
+  have b0 : 0≤B := logL ▸ 𝒵 lp
   let d := ⌊80*B+1⌋₊
   have h := cuenta (ocupadas E) (nivel N) (nivel H) d (by
     intro q hq
@@ -6495,37 +6486,37 @@ theorem numero_borde (E : Finset Par) (N H : ℕ) {M L B : ℝ} (lp : 1≤L)
     have z := geometria (banda e he)
     let x := max e.1 e.2
     have ex : nivel x=max (nivel e.1) (nivel e.2) :=
-      (show Monotone nivel from fun _ _ v => Nat.log_mono_right (b:=2) v).map_max
+      (show Monotone nivel from fun _ _ v => 𝓼 (b:=2) v).map_max
     have xh : x≤H := max_le (topes e he).1 (topes e he).2
     have ep : e.1≠0 := by intro v; have h := (banda e he).1; simp [v] at h
-    have xp : x≠0 := Nat.ne_of_gt ((Nat.pos_of_ne_zero ep).trans_le (le_max_left _ _))
+    have xp : x≠0 := 𝓜 ((𝒯 ep).trans_le (le_max_left _ _))
     have hh : H≠0 := by omega
     have d1 := cerca x H hh (by linarith) logL b0 hM (by simpa only [x,Nat.cast_max] using alto e he)
-    have lim := Nat.log_mono_right (b:=2) xh
+    have lim := 𝓼 (b:=2) xh
     change nivel x≤nivel H at lim
-    have bound : nivel H-nivel x≤d := Nat.le_floor (by rwa [Nat.cast_sub lim])
+    have bound : nivel H-nivel x≤d := 𝓑 (by rwa [𝔡 lim])
     rw [ex] at lim bound
     exact ⟨z.1,z.2.1,lim,bound⟩)
-  have dh : (d:ℝ)≤80*B+1 := Nat.floor_le (by positivity)
+  have dh : (d:ℝ)≤80*B+1 := 𝒿 (by positivity)
   have h' : ((ocupadas E).card:ℝ)≤6*((d:ℝ)+1) := by exact_mod_cast h
   linarith
 theorem borde_desde_medias {A : Finset ℕ} (E : Finset Par) (N H a : ℕ) (corte : ℕ→ℕ→ℕ)
-    {M L B K : ℝ} (lp : 1≤L) (hb : 256≤B) (logL : Real.log L=B)
+    {M L B K : ℝ} (lp : 1≤L) (hb : 256≤B) (logL : 𝒜 L=B)
     (hM : (H:ℝ)≤M) (mN : M=(N:ℝ)^(2/3:ℝ)) (hk : 0≤K)
     (adm : RProductsDistinct 3 A) (sq : ∀ n∈A,Squarefree n)
     (et : ∀ e∈E,e.1*e.2∈A) (banda : ∀ e∈E,N<2*(e.1*e.2) ∧ e.1*e.2≤N)
     (t : ∀ e∈E,e.1≤H ∧ e.2≤H) (alto : ∀ e∈E,M/L^40 < max (e.1:ℝ) (e.2:ℝ))
     (com : ∀ e∈E,a≤corte e.1 e.2)
     (media : ∀ q∈ocupadas E,∀ u∈({tope q.1,derecho N q}:Finset ℕ),
-      ∑ i∈Icc 1 u,(peso a i:ℝ)≤K*u*Real.sqrt (B/L)) :
+      ∑ i∈Icc 1 u,(peso a i:ℝ)≤K*u*𝒥 (B/L)) :
     ∑ e∈E,(peso (corte e.1 e.2) e.1:ℝ)*(peso (corte e.1 e.2) e.2:ℝ) ≤
-      (3*K*24+3*(K*K)^(2/3:ℝ)*(2:ℝ)^(2/3:ℝ)*480)*M*Real.sqrt (B/L) := by
+      (3*K*24+3*(K*K)^(2/3:ℝ)*(2:ℝ)^(2/3:ℝ)*480)*M*𝒥 (B/L) := by
   let C := ocupadas E
   let cell := fun q => E.filter (fun e=>caja e=q)
   let w := fun e : Par => (peso (corte e.1 e.2) e.1:ℝ)*(peso (corte e.1 e.2) e.2:ℝ)
   have por (q : Par) (hq : q∈C) : ∑ e∈cell q,w e ≤
-      3*K*((tope q.1:ℝ)+(derecho N q:ℝ))*Real.sqrt (B/L)+
-      (3*(K*K)^(2/3:ℝ)*(2:ℝ)^(2/3:ℝ))*M*(Real.sqrt (B/L))^(4/3:ℝ) := by
+      3*K*((tope q.1:ℝ)+(derecho N q:ℝ))*𝒥 (B/L)+
+      (3*(K*K)^(2/3:ℝ)*(2:ℝ)^(2/3:ℝ))*M*(𝒥 (B/L))^(4/3:ℝ) := by
     let U := tope q.1
     let V := derecho N q
     have sub : cell q⊆(Icc 1 U)×ˢ(Icc 1 V) := by
@@ -6536,18 +6527,18 @@ theorem borde_desde_medias {A : Finset ℕ} (E : Finset Par) (N H a : ℕ) (cort
       have iz : e.1≠0 := by intro h; simp [h] at uv
       have de : e.2≠0 := by intro h; simp [h] at uv
       dsimp [U,V]; rw [←eq]
-      exact mem_product.mpr ⟨mem_Icc.mpr ⟨Nat.pos_of_ne_zero iz,g.2.2.1⟩,
-        mem_Icc.mpr ⟨Nat.pos_of_ne_zero de,g.2.2.2.1⟩⟩
+      exact mem_product.mpr ⟨mem_Icc.mpr ⟨𝒯 iz,g.2.2.1⟩,
+        mem_Icc.mpr ⟨𝒯 de,g.2.2.2.1⟩⟩
     have area : (U:ℝ)*(V:ℝ)≤2*N := by
       obtain ⟨e,he,rfl⟩ := mem_image.mp hq
       exact_mod_cast (geometria (banda e he)).2.2.2.2
-    have ar := Real.rpow_le_rpow (show (0:ℝ)≤U*V by positivity) area (by norm_num : (0:ℝ)≤2/3)
-    rw [Real.mul_rpow (by norm_num : (0:ℝ)≤2) (Nat.cast_nonneg (α:=ℝ) N),←mN] at ar
+    have ar := 𝒷 (show (0:ℝ)≤U*V by positivity) area (by norm_num : (0:ℝ)≤2/3)
+    rw [𝓇 (by norm_num : (0:ℝ)≤2) (𝒢 (α:=ℝ) N),←mN] at ar
     have c := RectanguloBanda.caja_del_borde adm sq (E:=cell q)
       (fun e he=>et e (mem_filter.mp he).1) (fun e he=>banda e (mem_filter.mp he).1)
-      (fun _ h=>Nat.ne_of_gt (mem_Icc.mp h).1) (fun _ h=>Nat.ne_of_gt (mem_Icc.mp h).1)
-      corte a (fun i _ j _ he=>com (i,j) (mem_filter.mp he).1) hk (Nat.cast_nonneg _)
-      (Nat.cast_nonneg _) (Real.sqrt_nonneg _) (media q hq _ (by simp [U]))
+      (fun _ h=>𝓜 (mem_Icc.mp h).1) (fun _ h=>𝓜 (mem_Icc.mp h).1)
+      corte a (fun i _ j _ he=>com (i,j) (mem_filter.mp he).1) hk (𝒢 _)
+      (𝒢 _) (𝒴 _) (media q hq _ (by simp [U]))
       (media q hq _ (by simp [V])) ar
     have igual : (((Icc 1 U)×ˢ(Icc 1 V)).filter (·∈cell q))=cell q := by
       ext e; exact ⟨fun h=>(mem_filter.mp h).2,fun h=>mem_filter.mpr ⟨sub h,h⟩⟩
@@ -6565,7 +6556,7 @@ theorem borde_desde_medias {A : Finset ℕ} (E : Finset Par) (N H a : ℕ) (cort
   rw [logL] at escala
   rw [particion]
   exact BordeInicial.presupuesto_borde C _ _ (by linarith) (by linarith) escala
-    (by positivity) (by positivity) (by norm_num) ((Nat.cast_nonneg H).trans hM)
+    (by positivity) (by positivity) (by norm_num) ((𝒢 H).trans hM)
     por total (numero_borde E N H lp logL hM banda t alto)
 end Erdos425.AuditoriaTernas.CoberturaBorde
 end
@@ -6584,10 +6575,10 @@ private theorem geo {E : Finset Par} {N : ℕ} (band : ∀ e∈E,N<2*(e.1*e.2) �
   obtain ⟨inE,rfl⟩ := mem_filter.mp he
   have h := band e inE
   have nz : 0<e.1*e.2 := by omega
-  have u := Nat.pos_of_ne_zero (left_ne_zero_of_mul nz.ne')
-  have v := Nat.pos_of_ne_zero (right_ne_zero_of_mul nz.ne')
+  have u := 𝒯 (left_ne_zero_of_mul nz.ne')
+  have v := 𝒯 (right_ne_zero_of_mul nz.ne')
   have g := geometria h
-  exact ⟨mem_Icc.mpr ⟨u,g.2.2.1⟩,mem_Icc.mpr ⟨v,g.2.2.2.1⟩,g.2.2.2.2,Nat.pow_log_le_self 2 u.ne'⟩
+  exact ⟨mem_Icc.mpr ⟨u,g.2.2.1⟩,mem_Icc.mpr ⟨v,g.2.2.2.1⟩,g.2.2.2.2,𝓣 2 u.ne'⟩
 private theorem suma {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ m∈A,Squarefree m)
     (E : Finset Par) (N H : ℕ) (et : ∀ e∈E,e.1*e.2∈A)
     (band : ∀ e∈E,N<2*(e.1*e.2) ∧ e.1*e.2≤N) (top : ∀ e∈E,e.1≤H ∧ e.2≤H)
@@ -6607,7 +6598,7 @@ private theorem suma {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ m�
     have x : ((izq E q).card:ℝ)≤tope q.1 := by exact_mod_cast (by simpa using card_le_card xs : (izq E q).card≤tope q.1)
     have y : ((der E q).card:ℝ)≤derecho N q := by exact_mod_cast (by simpa using card_le_card ys : (der E q).card≤derecho N q)
     exact r.trans (add_le_add (add_le_add x y) (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow (by positivity) (mix q hq) (by norm_num)) (by positivity)))
+      (𝒷 (by positivity) (mix q hq) (by norm_num)) (by positivity)))
   have parts := particion E (fun _ => (1:ℝ))
   simp only [sum_const,nsmul_eq_mul,mul_one] at parts
   have z := sum_le_sum row
@@ -6621,10 +6612,10 @@ theorem cerca {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ m∈A,Squ
     (E : Finset Par) (N H : ℕ) (et : ∀ e∈E,e.1*e.2∈A)
     (band : ∀ e∈E,N<2*(e.1*e.2) ∧ e.1*e.2≤N) (top : ∀ e∈E,e.1≤H ∧ e.2≤H)
     {L M : ℝ} (lp : 1≤L) (hm : (H:ℝ)≤M)
-    (pr : ∀ e∈E,e.1.Prime ∧ L/3≤Real.log e.1 ∧ M*Real.exp (-Real.sqrt L)<e.1) :
-    (E.card:ℝ) ≤ 24*H+480*(1+Real.sqrt L)*((16:ℝ)^(1/3:ℝ)*((6*Real.log 4)*(2*N)/L)^(2/3:ℝ)) := by
+    (pr : ∀ e∈E,e.1.Prime ∧ L/3≤𝒜 e.1 ∧ M*𝒞 (-𝒥 L)<e.1) :
+    (E.card:ℝ) ≤ 24*H+480*(1+𝒥 L)*((16:ℝ)^(1/3:ℝ)*((6*𝒜 4)*(2*N)/L)^(2/3:ℝ)) := by
   have ll : 0<L := by linarith
-  have r := suma adm sq E N H et band top (R:=(6*Real.log 4)*(2*N)/L) (by
+  have r := suma adm sq E N H et band top (R:=(6*𝒜 4)*(2*N)/L) (by
     intro q hq
     obtain ⟨w,hw,cq⟩ := mem_image.mp hq
     have witness : w∈fibra E q := mem_filter.mpr ⟨hw,cq⟩
@@ -6634,20 +6625,20 @@ theorem cerca {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ m∈A,Squ
       have h := pr e (mem_filter.mp he).1
       have g := geo band q he
       refine ⟨h.1,by exact_mod_cast (mem_Icc.mp g.1).2,?_,h.2.1⟩
-      exact_mod_cast (by simpa [tope,pow_succ,mul_comm] using Nat.mul_le_mul_left 2 g.2.2.2 : tope q.1≤2*e.1))
+      exact_mod_cast (by simpa [tope,pow_succ,mul_comm] using 𝓂 2 g.2.2.2 : tope q.1≤2*e.1))
     have ys : der E q⊆Icc 1 (derecho N q) := by
       intro v hv; obtain ⟨e,he,rfl⟩ := mem_image.mp hv; exact (geo band q he).2.1
     have y : ((der E q).card:ℝ)≤derecho N q := by exact_mod_cast (by simpa using card_le_card ys : (der E q).card≤derecho N q)
     have a : (tope q.1:ℝ)*derecho N q≤2*N := by exact_mod_cast area
     calc
-      _ ≤ ((6*Real.log 4)*(tope q.1)/L)*(derecho N q) := mul_le_mul x y (by positivity) (by positivity)
-      _ = (6*Real.log 4)*((tope q.1:ℝ)*derecho N q)/L := by ring
+      _ ≤ ((6*𝒜 4)*(tope q.1)/L)*(derecho N q) := mul_le_mul x y (by positivity) (by positivity)
+      _ = (6*𝒜 4)*((tope q.1:ℝ)*derecho N q)/L := by ring
       _ ≤ _ := by gcongr)
-  have root := Real.sqrt_nonneg L
-  have near := CoberturaBorde.numero_borde E N H (L:=Real.exp (Real.sqrt L/40)) (B:=Real.sqrt L/40)
-    (Real.one_le_exp (by positivity)) (Real.log_exp _) hm band top (fun e he => by
+  have root := 𝒴 L
+  have near := CoberturaBorde.numero_borde E N H (L:=𝒞 (𝒥 L/40)) (B:=𝒥 L/40)
+    (𝓍 (by positivity)) (𝓃 _) hm band top (fun e he => by
       apply lt_of_lt_of_le _ (le_max_left _ _)
-      rw [←Real.exp_nat_mul]; push_cast; rw [show (40:ℝ)*(Real.sqrt L/40)=Real.sqrt L by ring,div_eq_mul_inv,←Real.exp_neg]
+      rw [←𝓌]; push_cast; rw [show (40:ℝ)*(𝒥 L/40)=𝒥 L by ring,div_eq_mul_inv,←𝔅]
       exact (pr e he).2.2)
   apply r.trans
   gcongr
@@ -6655,16 +6646,16 @@ theorem cerca {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ m∈A,Squ
 theorem ultimo {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ m∈A,Squarefree m)
     (E : Finset Par) (N H J : ℕ) (et : ∀ e∈E,e.1*e.2∈A)
     (band : ∀ e∈E,N<2*(e.1*e.2) ∧ e.1*e.2≤N) (top : ∀ e∈E,e.1≤H ∧ e.2≤H)
-    {M L : ℝ} (mp : 0<M) (lp : 0<L) (last : 128*Real.log L≤(2:ℝ)^J)
+    {M L : ℝ} (mp : 0<M) (lp : 0<L) (last : 128*𝒜 L≤(2:ℝ)^J)
     (fail : ∀ e∈E,e.1=grande (e.1*e.2) ∧ ∃ t : ℝ,1≤t ∧ 4*(2:ℝ)^J≤t ∧
-      t≤Real.log (M/e.1) ∧ Real.log (M/e.1)<2*t ∧ ¬cumple (e.1*e.2) t J) :
+      t≤𝒜 (M/e.1) ∧ 𝒜 (M/e.1)<2*t ∧ ¬cumple (e.1*e.2) t J) :
     (E.card:ℝ)≤24*H+(3*((nivel H:ℝ)+1))*((16:ℝ)^(1/3:ℝ)*((2*N)*coste/L^16)^(2/3:ℝ)) := by
   have r := suma adm sq E N H et band top (R:=(2*N)*coste/L^16) (by
     intro q hq
     obtain ⟨w,hw,cq⟩ := mem_image.mp hq
     have witness : w∈fibra E q := mem_filter.mpr ⟨hw,cq⟩
     let P := (2:ℝ)^q.1
-    let G := Real.log (M/P)
+    let G := 𝒜 (M/P)
     have info (e : Par) (he : e∈fibra E q) :
         4≤G/(2:ℝ)^J ∧ e.2∈raros (max 2 (derecho N q)) G J := by
       obtain ⟨pe,t,t1,bot,lo,hi,f⟩ := fail e (mem_filter.mp he).1
@@ -6674,7 +6665,7 @@ theorem ultimo {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ m∈A,Sq
         (by simpa [P,tope,pow_succ,mul_comm] using (show (e.1:ℝ)≤tope q.1 by exact_mod_cast (mem_Icc.mp z.1).2))
         t1 lo hi
       have ep : 0<e.1 := (mem_Icc.mp z.1).1
-      have co : e.1*e.2/grande (e.1*e.2)=e.2 := by rw [←pe,Nat.mul_div_cancel_left _ ep]
+      have co : e.1*e.2/grande (e.1*e.2)=e.2 := by rw [←pe,𝓙 _ ep]
       refine ⟨(le_div_iff₀ (by positivity)).mpr (bot.trans bounds.1),?_⟩
       rw [←co]
       apply cubierto _ f bounds.1 bounds.2
@@ -6688,10 +6679,10 @@ theorem ultimo {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ m∈A,Sq
       have pos := (mem_Icc.mp g.1).1
       apply f
       unfold cumple
-      rw [←pe,Nat.mul_div_cancel_left _ pos,one]
+      rw [←pe,𝓙 _ pos,one]
       simp only [MediaGirada.parte,Nat.factorization_one,
-        Finsupp.coe_zero,Pi.zero_apply,pow_zero,prod_const_one,Nat.cast_one]
-      exact Real.one_le_exp (by linarith)
+        Finsupp.coe_zero,Pi.zero_apply,pow_zero,prod_const_one,𝓩]
+      exact 𝓍 (by linarith)
     have ys : der E q⊆raros (derecho N q) G J := by
       intro b hb; obtain ⟨e,he,rfl⟩ := mem_image.mp hb; simpa [max_eq_right v2] using (info e he).2
     have y := (show ((der E q).card:ℝ)≤(raros (derecho N q) G J).card by exact_mod_cast card_le_card ys).trans
@@ -6718,49 +6709,47 @@ noncomputable section
 def fibra (m p y : ℕ) := (m.divisors.filter fun u => p∣u ∧ u∣p*suave y m).image (fun u => (u,m/u))
 private theorem etiqueta {m p y : ℕ} {e : ℕ×ℕ} (h : e∈fibra m p y) : e.1*e.2=m := by
   obtain ⟨u,hu,rfl⟩ := mem_image.mp h
-  exact Nat.mul_div_cancel' (Nat.mem_divisors.mp (mem_filter.mp hu).1).1
+  exact 𝒸 (𝓵.mp (mem_filter.mp hu).1).1
 theorem unidad {m p y : ℕ} (sq : Squarefree m) (pm : p∈m.primeFactors) (yp : y<p) :
     masaDe (fibra m p y) y=1 := by
   let S := hasta y m
   let U := m.divisors.filter fun u => p∣u ∧ u∣p*suave y m
   let v := fun D : Finset ℕ => p*D.prod id
-  have pp := (Nat.mem_primeFactors.mp pm).1
+  have pp := (𝒦.mp pm).1
   have hs : S⊆m.primeFactors := filter_subset _ _
   have notp : p∉S := fun h => (not_le.mpr yp) (mem_filter.mp h).2
-  have ps (D : Finset ℕ) (sub : D⊆S) : (D.prod id).primeFactors=D :=
-    Nat.primeFactors_prod (fun q h => (Nat.mem_primeFactors.mp (hs (sub h))).1)
+  have ps (D : Finset ℕ) (sub : D⊆S) : (D.prod id).primeFactors=D := 𝕀 (fun q h => (𝒦.mp (hs (sub h))).1)
   have ui : U=S.powerset.image v := by
     ext u; constructor
     · intro h
       obtain ⟨div,pd,lim⟩ := mem_filter.mp h
       obtain ⟨d,eq⟩ := pd
-      have dsu : d∣suave y m := Nat.dvd_of_mul_dvd_mul_left pp.pos (eq ▸ lim)
-      have dm : d∣m := (show d∣u from ⟨p,eq.trans (mul_comm ..)⟩).trans (Nat.mem_divisors.mp div).1
+      have dsu : d∣suave y m := 𝔩 pp.pos (eq ▸ lim)
+      have dm : d∣m := (show d∣u from ⟨p,eq.trans (mul_comm ..)⟩).trans (𝓵.mp div).1
       have sd := sq.squarefree_of_dvd dm
-      have spos : 0<suave y m := prod_pos (fun q h => (Nat.mem_primeFactors.mp (hs h)).1.pos)
+      have spos : 0<suave y m := prod_pos (fun q h => (𝒦.mp (hs h)).1.pos)
       have rd : (suave y m).primeFactors=S := ps S Subset.rfl
-      exact mem_image.mpr ⟨d.primeFactors,mem_powerset.mpr (rd ▸ Nat.primeFactors_mono dsu spos.ne'),
-        by dsimp only [v]; exact (congrArg (p*·) (Nat.prod_primeFactors_of_squarefree sd)).trans eq.symm⟩
+      exact mem_image.mpr ⟨d.primeFactors,mem_powerset.mpr (rd ▸ 𝓲 dsu spos.ne'),
+        by dsimp only [v]; exact (congrArg (p*·) (𝒳 sd)).trans eq.symm⟩
     · intro h; obtain ⟨D,hh,rfl⟩ := mem_image.mp h
       have sub := mem_powerset.mp hh
       have ins : insert p D⊆m.primeFactors := insert_subset pm (sub.trans hs)
       have h1 := (prod_dvd_prod_of_subset _ _ id ins).trans m.prod_primeFactors_dvd
       rw [prod_insert (fun h => notp (sub h)),id_eq] at h1
-      exact mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨h1,sq.ne_zero⟩,dvd_mul_right ..,
-        Nat.mul_dvd_mul_left _ (prod_dvd_prod_of_subset _ _ id sub)⟩
+      exact mem_filter.mpr ⟨𝓵.mpr ⟨h1,sq.ne_zero⟩,dvd_mul_right .., 𝔑 _ (prod_dvd_prod_of_subset _ _ id sub)⟩
   have n : (fibra m p y).card=2^S.card := by
     change (U.image _).card=_
     rw [card_image_of_injective _ (fun a b h => congrArg Prod.fst h),ui,card_image_of_injOn,card_powerset]
     intro D h K k eq
-    have same : D.prod id=K.prod id := Nat.eq_of_mul_eq_mul_left pp.pos eq
-    exact (ps D (mem_powerset.mp h)).symm.trans ((congrArg Nat.primeFactors same).trans (ps K (mem_powerset.mp k)))
+    have same : D.prod id=K.prod id := 𝓫 pp.pos eq
+    exact (ps D (mem_powerset.mp h)).symm.trans ((congrArg 𝔃 same).trans (ps K (mem_powerset.mp k)))
   have w (e : ℕ×ℕ) (he : e∈fibra m p y) : PreimagenesEtapa.masa y e=1/(2:ℝ)^S.card := by
     have eq := etiqueta he
     have uv : Squarefree (e.1*e.2) := eq ▸ sq
     have h := peso_extremos y e.1 e.2 uv.of_mul_left uv.of_mul_right
     rw [eq,Omega_libre _ _ sq,div_pow,one_pow] at h
     have hr := congrArg (fun q : ℚ => (q:ℝ)) h
-    simpa only [PreimagenesEtapa.masa,S,Rat.cast_mul,Rat.cast_div,Rat.cast_pow,Rat.cast_one,Rat.cast_ofNat] using hr
+    simpa only [PreimagenesEtapa.masa,S,𝔶,𝔷,𝔴,𝔵,𝔪] using hr
   unfold masaDe; rw [sum_congr rfl w,sum_const,nsmul_eq_mul,n]; push_cast; field_simp
 theorem grupo (A : Finset ℕ) (P : ℕ→ℕ) (y : ℕ) (sq : ∀ m∈A,Squarefree m)
     (val : ∀ m∈A,P m∈m.primeFactors ∧ y<P m) :
@@ -6782,53 +6771,53 @@ open scoped Classical
 noncomputable section
 def asignadas (G : Finset ℕ) (L : ℝ) (K J : ℕ) :=
   ((range (K+1)) ×ˢ (Icc 4 J)).biUnion fun i =>
-    grupo G (Real.exp (2*L/3)) ((2:ℝ)^i.1*Real.sqrt L) i.2
-def costeCerca := 24+960*(16:ℝ)^(1/3:ℝ)*(12*Real.log 4)^(2/3:ℝ)
+    grupo G (𝒞 (2*L/3)) ((2:ℝ)^i.1*𝒥 L) i.2
+def costeCerca := 24+960*(16:ℝ)^(1/3:ℝ)*(12*𝒜 4)^(2/3:ℝ)
 def costeRara := 24+9*(16:ℝ)^(1/3:ℝ)*(2*DescartesDeLista.coste)^(2/3:ℝ)
 theorem descartadas (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ)
-    (np : 0<N) (lp : 3≤Real.log N) (larga : 2048≤Real.log (Real.log N))
-    (kt : Real.log N/3<(2:ℝ)^(K+1)*Real.sqrt (Real.log N))
-    (jb : 128*Real.log (Real.log N)≤(2:ℝ)^J) (jt : (2:ℝ)^J≤256*Real.log (Real.log N)) :
-    let L := Real.log (N:ℝ)
-    let M := Real.exp (2*L/3)
+    (np : 0<N) (lp : 3≤𝒜 N) (larga : 2048≤𝒜 (𝒜 N))
+    (kt : 𝒜 N/3<(2:ℝ)^(K+1)*𝒥 (𝒜 N))
+    (jb : 128*𝒜 (𝒜 N)≤(2:ℝ)^J) (jt : (2:ℝ)^J≤256*𝒜 (𝒜 N)) :
+    let L := 𝒜 (N:ℝ)
+    let M := 𝒞 (2*L/3)
     let B := banda A N
     let G := (grandes B L).filter (fun m => (grande m:ℝ)≤M)
     ((G \ asignadas G L K J).card:ℝ) ≤ (costeCerca+costeRara)*(N:ℝ)^(2/3:ℝ) := by
   dsimp only
-  let L := Real.log (N:ℝ)
-  let M := Real.exp (2*L/3)
+  let L := 𝒜 (N:ℝ)
+  let M := 𝒞 (2*L/3)
   let H := ⌊M⌋₊
   let B := banda A N
   let G := (grandes B L).filter (fun m => (grande m:ℝ)≤M)
   let D := G \ asignadas G L K J
   let f := fun m : ℕ => (grande m,m/grande m)
-  let g := fun m : ℕ => Real.log (M/(grande m))
-  let C := D.filter (fun m => g m<Real.sqrt L)
-  let F := D.filter (fun m => Real.sqrt L≤g m)
+  let g := fun m : ℕ => 𝒜 (M/(grande m))
+  let C := D.filter (fun m => g m<𝒥 L)
+  let F := D.filter (fun m => 𝒥 L≤g m)
   have l3 : 3≤L := lp
   have lpos : 0<L := by linarith
-  have mp : 0<M := Real.exp_pos _
+  have mp : 0<M := 𝒩 _
   have nn : 0<(N:ℝ) := by exact_mod_cast np
-  have nr : Real.exp L=N := Real.exp_log nn
-  have mm : M=(N:ℝ)^(2/3:ℝ) := by rw [Real.rpow_def_of_pos nn]; dsimp [M,L]; congr 1; ring
-  have hH : (H:ℝ)≤M := Nat.floor_le mp.le
+  have nr : 𝒞 L=N := 𝒻 nn
+  have mm : M=(N:ℝ)^(2/3:ℝ) := by rw [𝒹 nn]; dsimp [M,L]; congr 1; ring
+  have hH : (H:ℝ)≤M := 𝒿 mp.le
   have hn : H≤N := by
-    have cap := Real.exp_le_exp.mpr (by linarith : 2*L/3≤L)
+    have cap := 𝒰.mpr (by linarith : 2*L/3≤L)
     exact_mod_cast hH.trans (cap.trans_eq nr)
-  have root := Real.sqrt_nonneg L
-  have r1 : 1≤Real.sqrt L := by nlinarith [Real.sq_sqrt lpos.le]
+  have root := 𝒴 L
+  have r1 : 1≤𝒥 L := by nlinarith [𝓈 lpos.le]
   have j4 : 4≤J := by
     by_contra! hj
     have s := pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) (show J≤3 by omega)
     norm_num at s; linarith
   have datum {m : ℕ} (h : m∈D) :
-      m∈B ∧ 1 < m ∧ L/3<Real.log (grande m) ∧ (grande m:ℝ)≤M := by
+      m∈B ∧ 1 < m ∧ L/3<𝒜 (grande m) ∧ (grande m:ℝ)≤M := by
     have h1 := mem_filter.mp (mem_sdiff.mp h).1
     have h2 := mem_filter.mp h1.1
     exact ⟨h2.1,h2.2.1,h2.2.2,h1.2⟩
   have ident {m : ℕ} (h : m∈D) : (f m).1*(f m).2=m := by
-    obtain ⟨p,hp,eq⟩ := exists_mem_eq_sup _ (Nat.nonempty_primeFactors.mpr (datum h).2.1) (id : ℕ→ℕ)
-    exact Nat.mul_div_cancel' ((Nat.mem_primeFactors.mp (by simpa [grande,eq] using hp : grande m∈m.primeFactors)).2.1)
+    obtain ⟨p,hp,eq⟩ := exists_mem_eq_sup _ (𝓔.mpr (datum h).2.1) (id : ℕ→ℕ)
+    exact 𝒸 ((𝒦.mp (by simpa [grande,eq] using hp : grande m∈m.primeFactors)).2.1)
   have square (m : ℕ) (hm : m∈B) := (mem_filter.mp hm).2.1
   have band (m : ℕ) (hm : m∈B) := (mem_filter.mp hm).2.2
   have jn : RProductsDistinct 3 B := fun _ _ hs ht => adm (hs.trans (filter_subset _ _)) (ht.trans (filter_subset _ _))
@@ -6843,14 +6832,14 @@ theorem descartadas (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ)
     obtain ⟨mb,m1,logp,big⟩ := datum (zs hm)
     have gp := grande_primo m1
     have pp : 0<(grande m:ℝ) := by exact_mod_cast gp.pos
-    have pmin := (Real.exp_le_exp.mpr logp.le).trans_eq (Real.exp_log pp)
+    have pmin := (𝒰.mpr logp.le).trans_eq (𝒻 pp)
     have pr : (grande m:ℝ)*(m/grande m:ℕ)=(m:ℝ) := by exact_mod_cast ident (zs hm)
     have nmax : (m:ℝ)≤N := by exact_mod_cast (band m mb).2
-    have eq : Real.exp (L/3)*M=(N:ℝ) := by dsimp [M]; rw [←Real.exp_add,show L/3+2*L/3=L by ring,nr]
-    refine ⟨Nat.le_floor big,Nat.le_floor ?_⟩
+    have eq : 𝒞 (L/3)*M=(N:ℝ) := by dsimp [M]; rw [←𝓋,show L/3+2*L/3=L by ring,nr]
+    refine ⟨𝓑 big,𝓑 ?_⟩
     change ((m/grande m:ℕ):ℝ)≤M
-    apply le_of_mul_le_mul_left _ (Real.exp_pos (L/3))
-    exact (mul_le_mul_of_nonneg_right pmin (Nat.cast_nonneg _)).trans (pr.le.trans (nmax.trans eq.ge))
+    apply le_of_mul_le_mul_left _ (𝒩 (L/3))
+    exact (mul_le_mul_of_nonneg_right pmin (𝒢 _)).trans (pr.le.trans (nmax.trans eq.ge))
   have hc := props C (filter_subset _ _)
   have hf := props F (filter_subset _ _)
   have near := cerca jn square (C.image f) N H hc.2.1 hc.2.2.1 hc.2.2.2 (by linarith : 1≤L) hH (by
@@ -6858,10 +6847,10 @@ theorem descartadas (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ)
     obtain ⟨h,gl⟩ := mem_filter.mp hm
     obtain ⟨_,m1,low,_⟩ := datum h
     have pp : 0<(grande m:ℝ) := by exact_mod_cast (grande_primo m1).pos
-    have gform : g m=2*L/3-Real.log (grande m) := by simp [g,M,Real.log_div mp.ne' pp.ne']
+    have gform : g m=2*L/3-𝒜 (grande m) := by simp [g,M,𝓸 mp.ne' pp.ne']
     refine ⟨grande_primo m1,low.le,?_⟩
-    change Real.exp (2*L/3)*Real.exp (-Real.sqrt L)<(grande m:ℝ)
-    rw [←Real.exp_add,←Real.exp_log pp]; apply Real.exp_lt_exp.mpr; linarith)
+    change 𝒞 (2*L/3)*𝒞 (-𝒥 L)<(grande m:ℝ)
+    rw [←𝓋,←𝒻 pp]; apply 𝔧.mpr; linarith)
   have far := ultimo jn square (F.image f) N H J hf.2.1 hf.2.2.1 hf.2.2.2 mp lpos jb (by
     intro e he; obtain ⟨m,hm,rfl⟩ := mem_image.mp he
     obtain ⟨h,gl⟩ := mem_filter.mp hm
@@ -6869,52 +6858,52 @@ theorem descartadas (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ)
     rw [idm]
     obtain ⟨_,m1,low,_⟩ := datum h
     have pp : 0<(grande m:ℝ) := by exact_mod_cast (grande_primo m1).pos
-    have gform : g m=2*L/3-Real.log (grande m) := by simp [g,M,Real.log_div mp.ne' pp.ne']
+    have gform : g m=2*L/3-𝒜 (grande m) := by simp [g,M,𝓸 mp.ne' pp.ne']
     obtain ⟨k,kk,lo,hi⟩ := escala_de_etiqueta lpos gl (by linarith : g m≤L/3) K kt
-    let t := (2:ℝ)^k*Real.sqrt L
-    have bot : Real.sqrt L≤t := le_mul_of_one_le_left root (one_le_pow₀ (by norm_num))
-    have deep : 4*(2:ℝ)^J≤Real.sqrt L := by nlinarith only [amplitud lpos larga,jt,show (2048:ℝ)≤Real.log L from larga,sq_nonneg (Real.log L-1)]
+    let t := (2:ℝ)^k*𝒥 L
+    have bot : 𝒥 L≤t := le_mul_of_one_le_left root (one_le_pow₀ (by norm_num))
+    have deep : 4*(2:ℝ)^J≤𝒥 L := by nlinarith only [amplitud lpos larga,jt,show (2048:ℝ)≤𝒜 L from larga,sq_nonneg (𝒜 L-1)]
     refine ⟨rfl,t,r1.trans bot,deep.trans bot,lo,hi,?_⟩
     intro ok
-    have esc : M*Real.exp (-2*t)<(grande m:ℝ) ∧ (grande m:ℝ)≤M*Real.exp (-t) := by
-      change Real.exp (2*L/3)*_< _ ∧ _≤Real.exp (2*L/3)*_
-      rw [←Real.exp_add,←Real.exp_add,←Real.exp_log pp]
+    have esc : M*𝒞 (-2*t)<(grande m:ℝ) ∧ (grande m:ℝ)≤M*𝒞 (-t) := by
+      change 𝒞 (2*L/3)*_< _ ∧ _≤𝒞 (2*L/3)*_
+      rw [←𝓋,←𝓋,←𝒻 pp]
       constructor
-      · apply Real.exp_lt_exp.mpr; change g m<2*t at hi; linarith
-      · apply Real.exp_le_exp.mpr; change t≤g m at lo; linarith
+      · apply 𝔧.mpr; change g m<2*t at hi; linarith
+      · apply 𝒰.mpr; change t≤g m at lo; linarith
     obtain ⟨j,ju,inc⟩ := cobertura (mem_sdiff.mp h).1 j4 esc ok
     apply (mem_sdiff.mp h).2
     exact mem_biUnion.mpr ⟨(k,j),mem_product.mpr ⟨mem_range.mpr (by omega),mem_Icc.mpr ⟨(mem_filter.mp inc).2.2.2.1,ju⟩⟩,inc⟩)
   have union : D⊆C∪F := by
-    intro m hm; rcases lt_or_ge (g m) (Real.sqrt L) with q|q
+    intro m hm; rcases lt_or_ge (g m) (𝒥 L) with q|q
     · exact mem_union_left _ (mem_filter.mpr ⟨hm,q⟩)
     · exact mem_union_right _ (mem_filter.mpr ⟨hm,q⟩)
   have all : (D.card:ℝ)≤C.card+F.card := by exact_mod_cast (card_le_card union).trans (card_union_le ..)
   rw [hc.1] at near; rw [hf.1] at far
-  have niv := FamiliaInterior.nivel_real H N hn lpos.le (rfl : Real.log N=L)
+  have niv := FamiliaInterior.nivel_real H N hn lpos.le (rfl : 𝒜 N=L)
   let a : ℝ := 2/3
   have npos : 0≤(N:ℝ) := nn.le
   have cose : 0≤DescartesDeLista.coste := by unfold DescartesDeLista.coste; positivity
-  have ex1 : ((6*Real.log 4)*(2*N)/L)^a=(12*Real.log 4)^a*(N:ℝ)^a/L^a := by
-    rw [show (6*Real.log 4)*(2*(N:ℝ))=(12*Real.log 4)*N by ring,Real.div_rpow (by positivity) lpos.le,Real.mul_rpow (by positivity) npos]
+  have ex1 : ((6*𝒜 4)*(2*N)/L)^a=(12*𝒜 4)^a*(N:ℝ)^a/L^a := by
+    rw [show (6*𝒜 4)*(2*(N:ℝ))=(12*𝒜 4)*N by ring,𝔗 (by positivity) lpos.le,𝓇 (by positivity) npos]
   have ex2 : ((2*N:ℝ)*DescartesDeLista.coste/L^16)^a=(2*DescartesDeLista.coste)^a*(N:ℝ)^a/(L^16)^a := by
-    rw [show (2*(N:ℝ))*DescartesDeLista.coste=(2*DescartesDeLista.coste)*N by ring,Real.div_rpow (by positivity) (by positivity),Real.mul_rpow (by positivity) npos]
-  change _≤24*H+480*(1+Real.sqrt L)*((16:ℝ)^(1/3:ℝ)*((6*Real.log 4)*(2*(N:ℝ))/L)^a) at near
+    rw [show (2*(N:ℝ))*DescartesDeLista.coste=(2*DescartesDeLista.coste)*N by ring,𝔗 (by positivity) (by positivity),𝓇 (by positivity) npos]
+  change _≤24*H+480*(1+𝒥 L)*((16:ℝ)^(1/3:ℝ)*((6*𝒜 4)*(2*(N:ℝ))/L)^a) at near
   rw [ex1] at near; rw [show (2/3:ℝ)=a from rfl,ex2] at far
-  have cap1 : (1+Real.sqrt L)/L^a≤2 := by
+  have cap1 : (1+𝒥 L)/L^a≤2 := by
     apply (div_le_iff₀ (by positivity)).mpr
-    have lr : Real.sqrt L≤L^a := by rw [Real.sqrt_eq_rpow]; apply Real.rpow_le_rpow_of_exponent_le (by linarith); norm_num [a]
+    have lr : 𝒥 L≤L^a := by rw [𝓘]; apply 𝒾 (by linarith); norm_num [a]
     linarith
   have cap2 : (3*((CoberturaBanda.nivel H:ℝ)+1))/(L^16)^a≤9 := by
     apply (div_le_iff₀ (by positivity)).mpr
     have lr : L≤(L^16)^a := by
-      rw [←Real.rpow_natCast_mul lpos.le]
+      rw [←𝓓 lpos.le]
       calc
-        L = L^(1:ℝ) := (Real.rpow_one L).symm
-        _ ≤ _ := Real.rpow_le_rpow_of_exponent_le (by linarith) (by norm_num [a])
+        L = L^(1:ℝ) := (𝔔 L).symm
+        _ ≤ _ := 𝒾 (by linarith) (by norm_num [a])
     linarith
   let Z := (16:ℝ)^(1/3:ℝ)*(N:ℝ)^a
-  have c1 := mul_le_mul_of_nonneg_right cap1 (show 0≤480*Z*(12*Real.log 4)^a by dsimp [Z,a]; positivity)
+  have c1 := mul_le_mul_of_nonneg_right cap1 (show 0≤480*Z*(12*𝒜 4)^a by dsimp [Z,a]; positivity)
   have c2 := mul_le_mul_of_nonneg_right cap2 (show 0≤Z*(2*DescartesDeLista.coste)^a by dsimp [Z,a]; positivity)
   rw [mm] at hH
   change (D.card:ℝ)≤_
@@ -6928,10 +6917,10 @@ section
 namespace Erdos425.AuditoriaTernas.BordeDesdeFactores
 open Finset CoberturaBanda
 noncomputable def constante : ℝ :=
-  (Real.exp 1)^2*(2+1/Real.log 2)*(Real.exp 1*Real.log 4+9/Real.exp 1)
-noncomputable def umbral (L B : ℝ) := ⌊Real.exp (L/(3072*B))⌋₊
+  (𝒞 1)^2*(2+1/𝒜 2)*(𝒞 1*𝒜 4+9/𝒞 1)
+noncomputable def umbral (L B : ℝ) := ⌊𝒞 (L/(3072*B))⌋₊
 private theorem corte_geometrico {N x v : ℕ} {L B : ℝ} (Lpos : 1≤L) (B0 : 256≤B)
-    (logN : Real.log N=L) (logL : Real.log L=B)
+    (logN : 𝒜 N=L) (logL : 𝒜 L=B)
     (banda : N<2*(x*v) ∧ x*v≤N) (tope : (v:ℝ)≤(N:ℝ)^(2/3:ℝ)) :
     2≤umbral L B ∧ umbral L B ≤ x := by
   have lpos : 0<L := by linarith
@@ -6946,62 +6935,62 @@ private theorem corte_geometrico {N x v : ℕ} {L B : ℝ} (Lpos : 1≤L) (B0 : 
       _ ≤ (1+B)^3 := by gcongr; linarith
       _ ≤ (1+B)^7 := pow_le_pow_right₀ (by linarith) (by decide)
   have uno : 1≤L/(3072*B) := (one_le_div (by positivity)).mpr (base.trans esc.2.2)
-  have inferior : 2≤umbral L B := (Nat.le_floor_iff (Real.exp_pos _).le).mpr
-    (by have := Real.add_one_le_exp (L/(3072*B)); push_cast; linarith)
+  have inferior : 2≤umbral L B := (Nat.le_floor_iff (𝒩 _).le).mpr
+    (by have := 𝓀 (L/(3072*B)); push_cast; linarith)
   have npos : (0:ℝ)<N := by exact_mod_cast (by nlinarith only [banda.1,banda.2] : 0<N)
   have xpos : (0:ℝ)<x := by
-    exact_mod_cast (Nat.pos_of_ne_zero (fun h => by simp [h] at banda) : 0<x)
+    exact_mod_cast (𝒯 (fun h => by simp [h] at banda) : 0<x)
   have vpos : (0:ℝ)<v := by
-    exact_mod_cast (Nat.pos_of_ne_zero (fun h => by simp [h] at banda) : 0<v)
-  have hlog := Real.log_le_log vpos tope
-  rw [Real.log_rpow npos,logN] at hlog
-  have b := Real.log_lt_log npos (by exact_mod_cast banda.1 : (N:ℝ)<2*((x:ℝ)*v))
-  rw [Real.log_mul (by norm_num) (mul_pos xpos vpos).ne',Real.log_mul xpos.ne' vpos.ne',logN] at b
+    exact_mod_cast (𝒯 (fun h => by simp [h] at banda) : 0<v)
+  have hlog := 𝒲 vpos tope
+  rw [𝓴 npos,logN] at hlog
+  have b := 𝔍 npos (by exact_mod_cast banda.1 : (N:ℝ)<2*((x:ℝ)*v))
+  rw [𝓖 (by norm_num) (mul_pos xpos vpos).ne',𝓖 xpos.ne' vpos.ne',logN] at b
   have fr : L/(3072*B)≤L/4 := (div_le_div_iff₀ (by positivity) (by norm_num)).mpr
     (by nlinarith [mul_nonneg (sub_nonneg.mpr B0) lpos.le])
-  have small := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)
-  have lx : L/(3072*B)≤Real.log x := by linarith [esc.1]
-  have realle := Real.exp_le_exp.mpr lx
-  rw [Real.exp_log xpos] at realle
+  have small := 𝒽 (by norm_num : (0:ℝ)<2)
+  have lx : L/(3072*B)≤𝒜 x := by linarith [esc.1]
+  have realle := 𝒰.mpr lx
+  rw [𝒻 xpos] at realle
   exact ⟨inferior, Nat.floor_le_of_le realle⟩
 private theorem media_segmento {u : ℕ} {L B : ℝ} (l : 0<L) (b : 0<B)
     (a2 : 2≤umbral L B) (au : umbral L B≤u) :
-    ∑ i∈Icc 1 u,(peso (umbral L B) i:ℝ) ≤ (constante*Real.sqrt 3072)*u*Real.sqrt (B/L) := by
+    ∑ i∈Icc 1 u,(peso (umbral L B) i:ℝ) ≤ (constante*𝒥 3072)*u*𝒥 (B/L) := by
   let a := umbral L B
   have c := ArmonicaUmbral.media u a (a2.trans au) a2 (z:=1/2) (by norm_num) (by norm_num)
   rw [min_eq_right au,show (1/2:ℝ)-1=-(1/2) by norm_num] at c
-  have flo : Real.exp (L/(3072*B)) < (a:ℝ)+1 := Nat.lt_floor_add_one _
-  have ell := Real.log_lt_log (Real.exp_pos _) flo
-  rw [Real.log_exp] at ell
-  have pos : 0<Real.log ((a:ℝ)+1) := (div_pos l (by positivity : 0<3072*B)).trans ell
-  have ratio : (Real.log ((a:ℝ)+1))⁻¹ ≤ 3072*(B/L) := by
+  have flo : 𝒞 (L/(3072*B)) < (a:ℝ)+1 := 𝔒 _
+  have ell := 𝔍 (𝒩 _) flo
+  rw [𝓃] at ell
+  have pos : 0<𝒜 ((a:ℝ)+1) := (div_pos l (by positivity : 0<3072*B)).trans ell
+  have ratio : (𝒜 ((a:ℝ)+1))⁻¹ ≤ 3072*(B/L) := by
     rw [←one_div,div_le_iff₀ pos]
     have h := (div_le_iff₀ (by positivity : 0<3072*B)).mp ell.le
     field_simp [l.ne']
     linarith
-  have root := Real.sqrt_le_sqrt ratio
-  rw [Real.sqrt_inv,Real.sqrt_mul (by norm_num : (0:ℝ)≤3072)] at root
+  have root := 𝓾 ratio
+  rw [𝕵,𝕘 (by norm_num : (0:ℝ)≤3072)] at root
   have posC : 0≤constante := by unfold constante; positivity
   have eq (i : ℕ) : (peso a i:ℝ) = MediaEuler.pesoUmbral (1/2) a i := by
     unfold peso MediaEuler.pesoUmbral; push_cast; rfl
   change ∑ i∈Icc 1 u,(peso a i:ℝ) ≤ _
   simp_rw [eq]
-  rw [Real.rpow_neg pos.le,← Real.sqrt_eq_rpow] at c
+  rw [𝔖 pos.le,← 𝓘] at c
   calc
-    _ ≤ constante*u*(Real.sqrt (Real.log ((a:ℝ)+1)))⁻¹ := c
-    _ ≤ constante*u*(Real.sqrt 3072*Real.sqrt (B/L)) :=
-      mul_le_mul_of_nonneg_left root (mul_nonneg posC (Nat.cast_nonneg _))
+    _ ≤ constante*u*(𝒥 (𝒜 ((a:ℝ)+1)))⁻¹ := c
+    _ ≤ constante*u*(𝒥 3072*𝒥 (B/L)) :=
+      mul_le_mul_of_nonneg_left root (mul_nonneg posC (𝒢 _))
     _ = _ := by ring
 theorem borde {A : Finset ℕ} (E : Finset Par) (N H : ℕ) (corte : ℕ→ℕ→ℕ)
-    {M L B : ℝ} (lp : 1≤L) (hb : 256≤B) (logL : Real.log L=B) (logN : Real.log N=L)
+    {M L B : ℝ} (lp : 1≤L) (hb : 256≤B) (logL : 𝒜 L=B) (logN : 𝒜 N=L)
     (hM : (H:ℝ)≤M) (mN : M=(N:ℝ)^(2/3:ℝ))
     (adm : RProductsDistinct 3 A) (sq : ∀ n∈A,Squarefree n)
     (et : ∀ e∈E,e.1*e.2∈A) (banda : ∀ e∈E,N<2*(e.1*e.2) ∧ e.1*e.2≤N)
     (t : ∀ e∈E,e.1≤H ∧ e.2≤H) (alto : ∀ e∈E,M/L^40 < max (e.1:ℝ) (e.2:ℝ))
     (com : ∀ e∈E,umbral L B≤corte e.1 e.2) :
-    let K := constante * Real.sqrt 3072
+    let K := constante * 𝒥 3072
     ∑ e∈E,(peso (corte e.1 e.2) e.1:ℝ)*(peso (corte e.1 e.2) e.2:ℝ) ≤
-      (3*K*24+3*(K*K)^(2/3:ℝ)*(2:ℝ)^(2/3:ℝ)*480)*M*Real.sqrt (B/L) := by
+      (3*K*24+3*(K*K)^(2/3:ℝ)*(2:ℝ)^(2/3:ℝ)*480)*M*𝒥 (B/L) := by
   apply CoberturaBorde.borde_desde_medias E N H (umbral L B) corte lp hb logL hM mN
     (by unfold constante; positivity) adm sq et banda t alto com
   intro q hq u hu
@@ -7027,7 +7016,7 @@ open scoped Classical
 noncomputable section
 def transpuesta (E : Aristas) := E.image Prod.swap
 def lista (E : Aristas) (y : ℕ) (B K : ℝ) (v : ℕ) :=
-  ListasInteriores.lista (U E v) (fun x => (peso y x:ℝ)) (Real.exp (30*B)) K
+  ListasInteriores.lista (U E v) (fun x => (peso y x:ℝ)) (𝒞 (30*B)) K
 def bajas (E : Aristas) (y H : ℕ) := E.filter (fun e =>
   e.1≤H ∧ e.2≤H ∧ gradoU E y e.2<8)
 def divisibles (E : Aristas) (y H : ℕ) (B K : ℝ) := E.filter (fun e =>
@@ -7071,17 +7060,17 @@ private theorem por_grado (E : Aristas) (y H : ℕ) (pos : ∀ e∈E,0<e.2) :
   rw [sum_fiberwise_of_maps_to cap] at s
   simpa [D,masaDe,mul_comm] using s
 def unitario (H N : ℕ) (B L K : ℝ) := 12*H*(L/(45*B)+K^2/(90*B))+
-  3*((nivel H:ℝ)+1)*(64*(N:ℝ)^2/(⌊Real.exp (30*B)⌋₊:ℝ)*(K^2/(90*B))^2)^(1/3:ℝ)
+  3*((nivel H:ℝ)+1)*(64*(N:ℝ)^2/(⌊𝒞 (30*B)⌋₊:ℝ)*(K^2/(90*B))^2)^(1/3:ℝ)
 private theorem por_lado {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ m∈A,Squarefree m)
     (E : Aristas) (N y H : ℕ) (et : ∀ e∈E,e.1*e.2∈A)
     (band : ∀ e∈E,N<2*(e.1*e.2) ∧ e.1*e.2≤N)
     {L B K : ℝ} (hb : 0<B) (hl : 0<L) (hk : 2*L≤K)
-    (tam : ∀ e∈E,Real.log e.1≤2*L/3) : masaDe (orientadas E y H B K) y≤8*H+unitario H N B L K := by
+    (tam : ∀ e∈E,𝒜 e.1≤2*L/3) : masaDe (orientadas E y H B K) y≤8*H+unitario H N B L K := by
   let D := divisibles E y H B K
   have sub : D⊆E := filter_subset _ _
   have pos (e) (he : e∈E) : 0<e.1 ∧ 0<e.2 := by
     have h := (band e he).1; have n : 0<e.1*e.2 := by omega
-    exact ⟨Nat.pos_of_ne_zero (left_ne_zero_of_mul n.ne'),Nat.pos_of_ne_zero (right_ne_zero_of_mul n.ne')⟩
+    exact ⟨𝒯 (left_ne_zero_of_mul n.ne'),𝒯 (right_ne_zero_of_mul n.ne')⟩
   have h := GrupoInterior.coste_del_grupo D N H adm sq (fun e he => et _ (sub he))
     (fun e he => band _ (sub he)) (fun e he => ⟨(mem_filter.mp he).2.1,(mem_filter.mp he).2.2.1⟩)
     (U E) (fun x => (peso y x:ℝ)) (PreimagenesEtapa.masa y) (fun e _ =>
@@ -7094,7 +7083,7 @@ theorem coste_interior {A : Finset ℕ} (adm : RProductsDistinct 3 A) (sq : ∀ 
     (E : Aristas) (N y H : ℕ) (et : ∀ e∈E,e.1*e.2∈A)
     (band : ∀ e∈E,N<2*(e.1*e.2) ∧ e.1*e.2≤N)
     {L B K : ℝ} (hb : 0<B) (hl : 0<L) (hk : 2*L≤K)
-    (tam : ∀ e∈E,Real.log e.1≤2*L/3 ∧ Real.log e.2≤2*L/3) :
+    (tam : ∀ e∈E,𝒜 e.1≤2*L/3 ∧ 𝒜 e.2≤2*L/3) :
     masaDe (interior E y H B K) y≤16*H+2*unitario H N B L K := by
   have r := por_lado adm sq E N y H et band hb hl hk (fun e he => (tam _ he).1)
   have t := por_lado adm sq (transpuesta E) N y H (by
@@ -7132,14 +7121,14 @@ theorem superviviente {E : Aristas} {y H u v : ℕ} {B K : ℝ} (hk : 0<K)
   have eq : gradoU (transpuesta E) y u=gradoV E y u := by simp [gradoU,gradoV]
   refine ⟨both,⟨a.1,eq ▸ b.1⟩,?_⟩
   intro p hp
-  have pr := (Nat.mem_primeFactors.mp (mem_filter.mp hp).1).1
-  have z : Real.exp (30*B)<p := Nat.lt_of_floor_lt (mem_filter.mp hp).2
+  have pr := (𝒦.mp (mem_filter.mp hp).1).1
+  have z : 𝒞 (30*B)<p := 𝓻 (mem_filter.mp hp).2
   constructor
   · intro dv
     exact ListasInteriores.fuera_de_lista (fun _ _ => (peso_unidad _ _).1) (fun _ hx => (pos _ (mem_U.mp hx)).1)
       hk pr z (fun h => a.2 _ h dv)
   · intro dv
-    have h : p∉ListasInteriores.lista (V E u) (fun x => (peso y x:ℝ)) (Real.exp (30*B)) K := by
+    have h : p∉ListasInteriores.lista (V E u) (fun x => (peso y x:ℝ)) (𝒞 (30*B)) K := by
       intro h; apply b.2 p _ dv; simpa [lista] using h
     exact ListasInteriores.fuera_de_lista (fun _ _ => (peso_unidad _ _).1) (fun _ hx => (pos _ (mem_V.mp hx)).2) hk pr z h
 end
@@ -7152,24 +7141,24 @@ open scoped Classical
 noncomputable section
 structure Datos (A : Finset ℕ) (E : Aristas) (N y : ℕ) (L : ℝ) : Prop where
   etiquetas : ∀ e∈E,e.1*e.2∈A
-  topes : ∀ e∈E,(e.1:ℝ)≤Real.exp (2*L/3) ∧ (e.2:ℝ)≤Real.exp (2*L/3)
-  corte : ∀ e∈E,Real.exp (2*L/3)/L^40 < max (e.1:ℝ) (e.2:ℝ) →
-    BordeDesdeFactores.umbral L (Real.log L)≤y
+  topes : ∀ e∈E,(e.1:ℝ)≤𝒞 (2*L/3) ∧ (e.2:ℝ)≤𝒞 (2*L/3)
+  corte : ∀ e∈E,𝒞 (2*L/3)/L^40 < max (e.1:ℝ) (e.2:ℝ) →
+    BordeDesdeFactores.umbral L (𝒜 L)≤y
 theorem adaptativo (G : Finset ℕ) (N : ℕ) {t L : ℝ} (j : ℕ)
-    (eqN : Real.exp L=N) (lp : 0<L) (largo : 2048≤Real.log L)
-    (bt : Real.sqrt L≤t) (tp : t≤L/3) (dj : (2:ℝ)^j≤256*Real.log L) (bot : 4≤j)
+    (eqN : 𝒞 L=N) (lp : 0<L) (largo : 2048≤𝒜 L)
+    (bt : 𝒥 L≤t) (tp : t≤L/3) (dj : (2:ℝ)^j≤256*𝒜 L) (bot : 4≤j)
     (sq : ∀ m∈G,Squarefree m) (band : ∀ m∈G,m≤N)
-    (pr : ∀ m∈G,1 < m ∧ L/3<Real.log (grande m)) :
-    let A := grupo G (Real.exp (2*L/3)) t j
+    (pr : ∀ m∈G,1 < m ∧ L/3<𝒜 (grande m)) :
+    let A := grupo G (𝒞 (2*L/3)) t j
     Datos G (TrasladosDelGrupo.adaptativo A grande (y t j)) N (y t j) L := by
   dsimp only
-  let M := Real.exp (2*L/3)
+  let M := 𝒞 (2*L/3)
   let A := grupo G M t j
   let Y := y t j
   let E := TrasladosDelGrupo.adaptativo A grande Y
-  let B := Real.log L
+  let B := 𝒜 L
   have bs (m : ℕ) (h : m∈A) := sq _ (mem_filter.mp h).1
-  have t0 : 0≤t := (Real.sqrt_nonneg L).trans bt
+  have t0 : 0≤t := (𝒴 L).trans bt
   have dp : 0<(2:ℝ)^j := by positivity
   have low : t/(2:ℝ)^j≤L/3 := (div_le_self t0 (one_le_pow₀ (by norm_num))).trans tp
   have params (m : ℕ) (h : m∈A) : (grande m).Prime ∧ Y<grande m := by
@@ -7178,93 +7167,93 @@ theorem adaptativo (G : Finset ℕ) (N : ℕ) {t L : ℝ} (j : ℕ)
     have pos : 0<(grande m:ℝ) := by exact_mod_cast pp.pos
     refine ⟨pp,?_⟩; by_contra! bad
     have less : (grande m:ℝ)≤Y := by exact_mod_cast bad
-    have u := less.trans (Nat.floor_le (Real.exp_pos _).le)
-    have logu := Real.log_le_log pos u
-    rw [Real.log_exp] at logu
+    have u := less.trans (𝒿 (𝒩 _).le)
+    have logu := 𝒲 pos u
+    rw [𝓃] at logu
     linarith
-  have sc (m : ℕ) (h : m∈A) : M*Real.exp (-2*t)≤grande m ∧ (grande m:ℝ)≤M*Real.exp (-t) :=
+  have sc (m : ℕ) (h : m∈A) : M*𝒞 (-2*t)≤grande m ∧ (grande m:ℝ)≤M*𝒞 (-t) :=
     ⟨(mem_filter.mp h).2.1.le,(mem_filter.mp h).2.2.1⟩
-  have co (m : ℕ) (h : m∈A) : (MediaGirada.parte Y (m/grande m):ℝ)≤Real.exp (t/2) :=
+  have co (m : ℕ) (h : m∈A) : (MediaGirada.parte Y (m/grande m):ℝ)≤𝒞 (t/2) :=
     (mem_filter.mp h).2.2.2.2.1
   have info (e : ℕ×ℕ) (he : e∈E) :
-      e.1*e.2∈G ∧ (0<(e.1:ℝ) ∧ 0<(e.2:ℝ)) ∧ Real.log e.1+Real.log e.2≤L ∧
-      (2*L/3-2*t≤Real.log e.1 ∧ Real.log e.1≤2*L/3-t/2) ∧ L/3≤Real.log e.1 := by
+      e.1*e.2∈G ∧ (0<(e.1:ℝ) ∧ 0<(e.2:ℝ)) ∧ 𝒜 e.1+𝒜 e.2≤L ∧
+      (2*L/3-2*t≤𝒜 e.1 ∧ 𝒜 e.1≤2*L/3-t/2) ∧ L/3≤𝒜 e.1 := by
     have f := CortesAdaptativos.factores bs params he
-    have g := CortesAdaptativos.geometria bs params (Real.exp_pos _).le sc co he
+    have g := CortesAdaptativos.geometria bs params (𝒩 _).le sc co he
     have lab := (mem_filter.mp f.1).1
     have sn := (sq _ lab).ne_zero
-    have posU : 0<(e.1:ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (left_ne_zero_of_mul sn)
-    have posV : 0<(e.2:ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (right_ne_zero_of_mul sn)
-    have nmax : (e.1:ℝ)*e.2≤Real.exp L := by rw [eqN]; exact_mod_cast band _ lab
-    have mlog := Real.log_le_log (mul_pos posU posV) nmax
-    rw [Real.log_mul posU.ne' posV.ne',Real.log_exp] at mlog
+    have posU : 0<(e.1:ℝ) := by exact_mod_cast 𝒯 (left_ne_zero_of_mul sn)
+    have posV : 0<(e.2:ℝ) := by exact_mod_cast 𝒯 (right_ne_zero_of_mul sn)
+    have nmax : (e.1:ℝ)*e.2≤𝒞 L := by rw [eqN]; exact_mod_cast band _ lab
+    have mlog := 𝒲 (mul_pos posU posV) nmax
+    rw [𝓖 posU.ne' posV.ne',𝓃] at mlog
     have refl := (pr _ lab).2
     have pdiv := ((TrasladosDelGrupo.mem_adaptativo bs).mp he)
     obtain ⟨m,hm,em,dv,_⟩ := pdiv
     subst m
-    have pl : (grande (e.1*e.2):ℝ)≤e.1 := by exact_mod_cast Nat.le_of_dvd (by exact_mod_cast posU) dv
-    have gt := Real.log_le_log (by exact_mod_cast (params _ hm).1.pos) pl
-    change Real.exp (2*L/3)*Real.exp (-2*t)≤(e.1:ℝ) ∧ (e.1:ℝ)≤Real.exp (2*L/3)*Real.exp (-t/2) at g
-    rw [←Real.exp_add,←Real.exp_add] at g
-    have a := Real.log_le_log (Real.exp_pos _) g.1
-    have b := Real.log_le_log posU g.2
-    rw [Real.log_exp] at a b
+    have pl : (grande (e.1*e.2):ℝ)≤e.1 := by exact_mod_cast 𝓁 (by exact_mod_cast posU) dv
+    have gt := 𝒲 (by exact_mod_cast (params _ hm).1.pos) pl
+    change 𝒞 (2*L/3)*𝒞 (-2*t)≤(e.1:ℝ) ∧ (e.1:ℝ)≤𝒞 (2*L/3)*𝒞 (-t/2) at g
+    rw [←𝓋,←𝓋] at g
+    have a := 𝒲 (𝒩 _) g.1
+    have b := 𝒲 posU g.2
+    rw [𝓃] at a b
     exact ⟨lab,⟨posU,posV⟩,mlog,⟨by linarith,by linarith⟩,refl.le.trans gt⟩
   refine ⟨fun e he => (info e he).1,?_,?_⟩
   · intro e he
     obtain ⟨_,⟨u,v⟩,sum,⟨_,high⟩,low⟩ := info e he
     constructor
-    · exact ((Real.exp_log u).symm.le.trans (Real.exp_le_exp.mpr (by linarith)))
-    · exact ((Real.exp_log v).symm.le.trans (Real.exp_le_exp.mpr (by linarith)))
+    · exact ((𝒻 u).symm.le.trans (𝒰.mpr (by linarith)))
+    · exact ((𝒻 v).symm.le.trans (𝒰.mpr (by linarith)))
   · intro e he edge
     obtain ⟨_,⟨u,v⟩,sum,⟨lower,upper⟩,_⟩ := info e he
-    have eq : Real.exp (2*L/3)/L^40=Real.exp (2*L/3-40*B) := by
-      rw [Real.exp_sub,show 40*B=B*40 by ring,Real.exp_mul]; dsimp [B]; rw [Real.exp_log lp]; norm_num
+    have eq : 𝒞 (2*L/3)/L^40=𝒞 (2*L/3-40*B) := by
+      rw [𝖁,show 40*B=B*40 by ring,𝔇]; dsimp [B]; rw [𝒻 lp]; norm_num
     rw [eq,lt_max_iff] at edge
-    have h (x : ℝ) (xp : 0<x) (cut : Real.exp (2*L/3-40*B)<x) : 2*L/3-40*B<Real.log x := by
-      simpa only [Real.log_exp] using Real.log_lt_log (Real.exp_pos _) cut
-    have z := BordeInicial.escala_grande lp (by linarith : 256≤Real.log L)
-    have depth := BordeInicial.escala_adaptativa (L:=L) (B:=B) (a:=Real.log e.1) (b:=Real.log e.2)
-      (r:=Real.log e.1) (t:=t) (J:=(2:ℝ)^j) (ell:=t/(2:ℝ)^j) (by dsimp [B]; linarith)
+    have h (x : ℝ) (xp : 0<x) (cut : 𝒞 (2*L/3-40*B)<x) : 2*L/3-40*B<𝒜 x := by
+      simpa only [𝓃] using 𝔍 (𝒩 _) cut
+    have z := BordeInicial.escala_grande lp (by linarith : 256≤𝒜 L)
+    have depth := BordeInicial.escala_adaptativa (L:=L) (B:=B) (a:=𝒜 e.1) (b:=𝒜 e.2)
+      (r:=𝒜 e.1) (t:=t) (J:=(2:ℝ)^j) (ell:=t/(2:ℝ)^j) (by dsimp [B]; linarith)
       z.1 (z.2.1.trans bt) upper sum le_rfl (by linarith) dp dj rfl
       (edge.imp (h _ u) (h _ v))
-    exact Nat.floor_mono (Real.exp_le_exp.mpr depth.2.2)
-theorem equilibrado (G : Finset ℕ) (N : ℕ) {L : ℝ} (eqN : Real.exp L=N) (lp : 0<L)
-    (large : 2048≤Real.log L) (sq : ∀ m∈G,Squarefree m) :
+    exact 𝓥 (𝒰.mpr depth.2.2)
+theorem equilibrado (G : Finset ℕ) (N : ℕ) {L : ℝ} (eqN : 𝒞 L=N) (lp : 0<L)
+    (large : 2048≤𝒜 L) (sq : ∀ m∈G,Squarefree m) :
     Datos G (TrasladosDelGrupo.equilibrado G N) N (2*N) L := by
   have bounds (e : ℕ×ℕ) (he : e∈TrasladosDelGrupo.equilibrado G N) := (TrasladosDelGrupo.mem_equilibrado sq).mp he
-  have m3 : (Real.exp (2*L/3))^3=(N:ℝ)^2 := by
-    rw [←Real.exp_nat_mul,←eqN,←Real.exp_nat_mul]; congr 1; push_cast; ring
-  have low (u : ℕ) (pow : u^3≤N^2) : (u:ℝ)≤Real.exp (2*L/3) := by
-    apply le_of_pow_le_pow_left₀ (n:=3) (by decide) (Real.exp_pos _).le
+  have m3 : (𝒞 (2*L/3))^3=(N:ℝ)^2 := by
+    rw [←𝓌,←eqN,←𝓌]; congr 1; push_cast; ring
+  have low (u : ℕ) (pow : u^3≤N^2) : (u:ℝ)≤𝒞 (2*L/3) := by
+    apply le_of_pow_le_pow_left₀ (n:=3) (by decide) (𝒩 _).le
     rw [m3]; exact_mod_cast pow
   refine ⟨fun e he => (bounds e he).1,fun e he => ⟨low _ (bounds e he).2.1,low _ (bounds e he).2.2⟩,?_⟩
   intro _ _ _
-  have div : L/(3072*Real.log L)≤L := div_le_self lp.le (by linarith)
-  have bot : (BordeDesdeFactores.umbral L (Real.log L):ℝ)≤N :=
-    (Nat.floor_le (Real.exp_pos _).le).trans ((Real.exp_le_exp.mpr div).trans_eq eqN)
-  exact (by exact_mod_cast bot : BordeDesdeFactores.umbral L (Real.log L)≤N).trans (by omega)
-def coef := let K := BordeDesdeFactores.constante*Real.sqrt 3072
+  have div : L/(3072*𝒜 L)≤L := div_le_self lp.le (by linarith)
+  have bot : (BordeDesdeFactores.umbral L (𝒜 L):ℝ)≤N :=
+    (𝒿 (𝒩 _).le).trans ((𝒰.mpr div).trans_eq eqN)
+  exact (by exact_mod_cast bot : BordeDesdeFactores.umbral L (𝒜 L)≤N).trans (by omega)
+def coef := let K := BordeDesdeFactores.constante*𝒥 3072
   3*K*24+3*(K*K)^(2/3:ℝ)*(2:ℝ)^(2/3:ℝ)*480
 theorem coste {G : Finset ℕ} {E : Aristas} {N y : ℕ} {L : ℝ} (lp : 1≤L)
-    (large : 256≤Real.log L) (logN : Real.log N=L) (h : Datos G E N y L)
+    (large : 256≤𝒜 L) (logN : 𝒜 N=L) (h : Datos G E N y L)
     (adm : RProductsDistinct 3 G) (sq : ∀ m∈G,Squarefree m) (band : ∀ m∈G,N<2*m ∧ m≤N) :
     let M := (N:ℝ)^(2/3:ℝ)
-    masaDe (borde E ⌊M/L^40⌋₊) y ≤ coef*M*Real.sqrt (Real.log L/L) := by
+    masaDe (borde E ⌊M/L^40⌋₊) y ≤ coef*M*𝒥 (𝒜 L/L) := by
   dsimp only
   let M := (N:ℝ)^(2/3:ℝ)
   have nn : 0<(N:ℝ) := by
-    by_contra! bad; have z : N=0 := by exact_mod_cast (le_antisymm bad (Nat.cast_nonneg N))
+    by_contra! bad; have z : N=0 := by exact_mod_cast (le_antisymm bad (𝒢 N))
     simp [z] at logN; linarith
-  have id : Real.exp (2*L/3)=M := by dsimp [M]; rw [Real.rpow_def_of_pos nn,logN]; congr 1; ring
+  have id : 𝒞 (2*L/3)=M := by dsimp [M]; rw [𝒹 nn,logN]; congr 1; ring
   let F := borde E ⌊M/L^40⌋₊
   have sub : F⊆E := filter_subset _ _
   have edge (e : ℕ×ℕ) (he : e∈F) : M/L^40 < max (e.1:ℝ) (e.2:ℝ) := by
-    have z := Nat.lt_of_floor_lt (mem_filter.mp he).2
+    have z := 𝓻 (mem_filter.mp he).2
     exact_mod_cast z
-  apply BordeDesdeFactores.borde F N ⌊M⌋₊ (fun _ _ => y) lp large rfl logN (Nat.floor_le (by dsimp [M]; positivity)) rfl
+  apply BordeDesdeFactores.borde F N ⌊M⌋₊ (fun _ _ => y) lp large rfl logN (𝒿 (by dsimp [M]; positivity)) rfl
     adm sq (fun e he => h.etiquetas _ (sub he)) (fun e he => band _ (h.etiquetas _ (sub he)))
-    (fun e he => ⟨Nat.le_floor ((h.topes _ (sub he)).1.trans_eq id),Nat.le_floor ((h.topes _ (sub he)).2.trans_eq id)⟩)
+    (fun e he => ⟨𝓑 ((h.topes _ (sub he)).1.trans_eq id),𝓑 ((h.topes _ (sub he)).2.trans_eq id)⟩)
     edge (fun e he => h.corte _ (sub he) (id.symm ▸ edge e he))
 end
 end Erdos425.AuditoriaTernas.BordeDeLista
@@ -7275,43 +7264,43 @@ open Finset CruceExcepciones PrimerCorteDeLista AltasDesdeLaLista BordeDeLista M
 open scoped Classical
 noncomputable section
 def indices (K J : ℕ) := insert none ((range (K+1) ×ˢ Icc 4 J).image some)
-def escala (L : ℝ) (K i : ℕ) := (2:ℝ)^(K-i)*Real.sqrt L
+def escala (L : ℝ) (K i : ℕ) := (2:ℝ)^(K-i)*𝒥 L
 def grafo (A : Finset ℕ) (N K : ℕ) : Option (ℕ×ℕ)→Aristas
-  | none => TrasladosDelGrupo.equilibrado (equilibradas (banda A N) (Real.log N)) N
-  | some (i,j) => let L := Real.log (N:ℝ)
+  | none => TrasladosDelGrupo.equilibrado (equilibradas (banda A N) (𝒜 N)) N
+  | some (i,j) => let L := 𝒜 (N:ℝ)
                    let t := escala L K i
-                   TrasladosDelGrupo.adaptativo (grupo (grandes (banda A N) L) (Real.exp (2*L/3)) t j) grande (y t j)
+                   TrasladosDelGrupo.adaptativo (grupo (grandes (banda A N) L) (𝒞 (2*L/3)) t j) grande (y t j)
 def corte (N K : ℕ) : Option (ℕ×ℕ)→ℕ
   | none => 2*N
-  | some (i,j) => y (escala (Real.log N) K i) j
+  | some (i,j) => y (escala (𝒜 N) K i) j
 def umbral := max 2048 (max (900*(9*10240+18*24576)) (7200*1024*(64*720)*coef))
-private theorem absorbe_borde {B L : ℝ} (lp : 0<L) (logL : Real.log L=B)
+private theorem absorbe_borde {B L : ℝ} (lp : 0<L) (logL : 𝒜 L=B)
     (hb : 1≤B) (h : 7200*1024*(64*720)*coef≤B) :
-    (2*1024*(1+B)^2*coef*Real.sqrt (B/L))*(30*B)^2≤1 := by
+    (2*1024*(1+B)^2*coef*𝒥 (B/L))*(30*B)^2≤1 := by
   have bp : 0<B := by linarith
   have cn : 0≤coef := by unfold coef BordeDesdeFactores.constante; positivity
-  have sB : Real.sqrt B≤B := (Real.sqrt_le_iff.mpr ⟨bp.le,by nlinarith [mul_nonneg bp.le (sub_nonneg.mpr hb)]⟩)
-  have x : Real.sqrt L=Real.exp (B/2) := by
-    rw [Real.sqrt_eq_rpow,Real.rpow_def_of_pos lp,logL]; congr 1; ring
-  have z := Real.pow_div_factorial_le_exp (B/2) (by positivity) 6
-  norm_num [Nat.factorial] at z
+  have sB : 𝒥 B≤B := (𝕴.mpr ⟨bp.le,by nlinarith [mul_nonneg bp.le (sub_nonneg.mpr hb)]⟩)
+  have x : 𝒥 L=𝒞 (B/2) := by
+    rw [𝓘,𝒹 lp,logL]; congr 1; ring
+  have z := 𝔣 (B/2) (by positivity) 6
+  norm_num [𝕝] at z
   have a := mul_le_mul_of_nonneg_right h (show 0≤ B^5 by positivity)
-  have upper : 2*1024*(1+B)^2*coef*Real.sqrt B*(30*B)^2 ≤ 7200*1024*coef*B^5 := by
+  have upper : 2*1024*(1+B)^2*coef*𝒥 B*(30*B)^2 ≤ 7200*1024*coef*B^5 := by
     calc
       _ ≤ 2*1024*(2*B)^2*coef*B*(30*B)^2 := by gcongr <;> linarith
       _ = _ := by ring
-  rw [Real.sqrt_div bp.le,x]
-  have pos := Real.exp_pos (B/2)
+  rw [𝕙 bp.le,x]
+  have pos := 𝒩 (B/2)
   field_simp
   nlinarith only [a,upper,z]
-theorem datos (A : Finset ℕ) (N K J : ℕ) (np : 0<N) (lp : 3≤Real.log N)
-    (larga : 2048≤Real.log (Real.log N)) (kt : (2:ℝ)^K*Real.sqrt (Real.log N)≤Real.log N/3)
-    (jt : (2:ℝ)^J<256*Real.log (Real.log N)) :
-    ∀ g∈indices K J,Datos (banda A N) (grafo A N K g) N (corte N K g) (Real.log N) := by
-  let L := Real.log (N:ℝ)
+theorem datos (A : Finset ℕ) (N K J : ℕ) (np : 0<N) (lp : 3≤𝒜 N)
+    (larga : 2048≤𝒜 (𝒜 N)) (kt : (2:ℝ)^K*𝒥 (𝒜 N)≤𝒜 N/3)
+    (jt : (2:ℝ)^J<256*𝒜 (𝒜 N)) :
+    ∀ g∈indices K J,Datos (banda A N) (grafo A N K g) N (corte N K g) (𝒜 N) := by
+  let L := 𝒜 (N:ℝ)
   let B := banda A N
   have ll : 0<L := by dsimp [L]; linarith
-  have eqN : Real.exp L=N := Real.exp_log (by exact_mod_cast np)
+  have eqN : 𝒞 L=N := 𝒻 (by exact_mod_cast np)
   have sq (m : ℕ) (hm : m∈B) := (mem_filter.mp hm).2.1
   intro g hg
   cases g with
@@ -7323,9 +7312,9 @@ theorem datos (A : Finset ℕ) (N K J : ℕ) (np : 0<N) (lp : 3≤Real.log N)
     obtain ⟨i,j⟩ := g
     have mem : (i,j)∈range (K+1) ×ˢ Icc 4 J := by simpa [indices] using hg
     have jl := mem_Icc.mp (mem_product.mp mem).2
-    have t1 : Real.sqrt L≤escala L K i := le_mul_of_one_le_left (Real.sqrt_nonneg _) (one_le_pow₀ (by norm_num))
+    have t1 : 𝒥 L≤escala L K i := le_mul_of_one_le_left (𝒴 _) (one_le_pow₀ (by norm_num))
     have t2 : escala L K i≤L/3 :=
-      (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) (Nat.sub_le K i)) (Real.sqrt_nonneg _)).trans kt
+      (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) (𝕍 K i)) (𝒴 _)).trans kt
     have jd := (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) jl.2).trans jt.le
     have sub : grandes B L⊆B := filter_subset _ _
     have h := adaptativo (grandes B L) N j eqN ll larga t1 t2 jd jl.1
@@ -7333,18 +7322,18 @@ theorem datos (A : Finset ℕ) (N K J : ℕ) (np : 0<N) (lp : 3≤Real.log N)
       (fun m hm => (mem_filter.mp hm).2)
     exact ⟨fun e he => sub (h.etiquetas e he),h.topes,h.corte⟩
 theorem presupuesto (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (np : 0<N)
-    (lp : 3≤Real.log N) (grande : umbral≤Real.log (Real.log N))
-    (kt : (2:ℝ)^K*Real.sqrt (Real.log N)≤Real.log N/3)
-    (jt : (2:ℝ)^J<256*Real.log (Real.log N)) :
-    let L := Real.log (N:ℝ)
-    let B := Real.log L
+    (lp : 3≤𝒜 N) (grande : umbral≤𝒜 (𝒜 N))
+    (kt : (2:ℝ)^K*𝒥 (𝒜 N)≤𝒜 N/3)
+    (jt : (2:ℝ)^J<256*𝒜 (𝒜 N)) :
+    let L := 𝒜 (N:ℝ)
+    let B := 𝒜 L
     let M := (N:ℝ)^(2/3:ℝ)
     let H := ⌊M/L^40⌋₊
     let k : ℝ := ⌈2*L⌉₊
     ∑ g∈indices K J,masaDe (marcas (grafo A N K g) (corte N K g) H B k) (corte N K g) ≤ M/(30*B)^2 := by
   dsimp only
-  let L := Real.log (N:ℝ)
-  let B := Real.log L
+  let L := 𝒜 (N:ℝ)
+  let B := 𝒜 L
   let M := (N:ℝ)^(2/3:ℝ)
   let H := ⌊M/L^40⌋₊
   let k : ℝ := ⌈2*L⌉₊
@@ -7364,19 +7353,19 @@ theorem presupuesto (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ)
   have inj : RProductsDistinct 3 (banda A N) := fun _ _ ha hb => adm (ha.trans (filter_subset _ _)) (hb.trans (filter_subset _ _))
   have np' : 0<(N:ℝ) := by exact_mod_cast np
   have mp : 0≤M := by dsimp [M]; positivity
-  have hK : 2*L≤k := Nat.le_ceil _
-  have kmax : k≤3*L := (Nat.ceil_lt_add_one (by positivity : 0≤2*L)).le.trans (by linarith)
-  have hx : (H:ℝ)≤M/L^40 := Nat.floor_le (by positivity)
-  have m3 : M^3=(N:ℝ)^2 := by dsimp [M]; rw [←Real.rpow_mul_natCast np'.le]; norm_num
+  have hK : 2*L≤k := 𝔤 _
+  have kmax : k≤3*L := (𝓹 (by positivity : 0≤2*L)).le.trans (by linarith)
+  have hx : (H:ℝ)≤M/L^40 := 𝒿 (by positivity)
+  have m3 : M^3=(N:ℝ)^2 := by dsimp [M]; rw [←𝒶 np'.le]; norm_num
   have hN : H≤N := by
     have n1 : 1≤(N:ℝ) := by exact_mod_cast np
-    have h : M≤(N:ℝ) := (Real.rpow_le_rpow_of_exponent_le n1 (by norm_num : (2/3:ℝ)≤1)).trans_eq (Real.rpow_one _)
+    have h : M≤(N:ℝ) := (𝒾 n1 (by norm_num : (2/3:ℝ)≤1)).trans_eq (𝔔 _)
     exact_mod_cast hx.trans ((div_le_self mp (one_le_pow₀ (by linarith))).trans h)
   have idx (p : ℕ×ℕ) (hp : some p∈G) :
-      (2:ℝ)^p.1*Real.sqrt L≤L ∧ (2:ℝ)^p.2<256*B := by
+      (2:ℝ)^p.1*𝒥 L≤L ∧ (2:ℝ)^p.2<256*B := by
     have mem : p∈range (K+1) ×ˢ Icc 4 J := by simpa [G,indices] using hp
     have i := mem_range.mp (mem_product.mp mem).1
-    exact ⟨(mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) (by omega : p.1≤K)) (Real.sqrt_nonneg _)).trans
+    exact ⟨(mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) (by omega : p.1≤K)) (𝒴 _)).trans
       (kt.trans (by linarith : L/3≤L)), (pow_le_pow_right₀ (by norm_num) (mem_Icc.mp (mem_product.mp mem).2).2).trans_lt jt⟩
   have obs := datos A N K J np lp large kt jt
   have interior_le (g) (hg : g∈G) : I g≤16*H+2*unitario H N B L k := by
@@ -7385,16 +7374,16 @@ theorem presupuesto (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ)
     intro e he
     have caps := z.topes e he
     have nz := (sq _ (z.etiquetas e he)).ne_zero
-    have up : 0<(e.1:ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (left_ne_zero_of_mul nz)
-    have vp : 0<(e.2:ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (right_ne_zero_of_mul nz)
-    exact ⟨(Real.log_le_log up caps.1).trans_eq (Real.log_exp _),(Real.log_le_log vp caps.2).trans_eq (Real.log_exp _)⟩
+    have up : 0<(e.1:ℝ) := by exact_mod_cast 𝒯 (left_ne_zero_of_mul nz)
+    have vp : 0<(e.2:ℝ) := by exact_mod_cast 𝒯 (right_ne_zero_of_mul nz)
+    exact ⟨(𝒲 up caps.1).trans_eq (𝓃 _),(𝒲 vp caps.2).trans_eq (𝓃 _)⟩
   have sint := FamiliaInterior.suma_banda G N H I (by linarith : 2≤L) (by linarith : 1≤B) rfl rfl hN mp m3 hx hK idx interior_le
   have halfI : 2*(∑ g∈G,I g)≤M/(30*B)^2 := by
     apply PresupuestoInicial.desde_las_marcas (C:=0) (A:=10240) (H:=24576) (by linarith) (by linarith)
       (by linarith : 1≤k) kmax mp (by norm_num) (by norm_num) scales.2.2 (by simpa only [zero_add] using coef1)
     linarith only [sint]
   have count := FamiliaInterior.numero_grupos G (by linarith : 1≤B) (by linarith : 1≤L) rfl idx
-  have each (g) (hg : g∈G) : D g≤coef*M*Real.sqrt (B/L) :=
+  have each (g) (hg : g∈G) : D g≤coef*M*𝒥 (B/L) :=
     coste (by linarith) (by linarith) rfl (obs g hg) inj sq bb
   have border := sum_le_sum each
   simp only [sum_const,nsmul_eq_mul] at border
@@ -7418,7 +7407,7 @@ section
 namespace Erdos425.AuditoriaTernas.MasaAbundante
 open Finset CruceExcepciones AltasAgregadas CortesAdaptativos MomentosMarcados ReferenciasObservadas
 noncomputable section
-def recargo (X : ℝ) := Real.exp 1*((3*Real.exp 1)*X)^(1/4:ℝ)
+def recargo (X : ℝ) := 𝒞 1*((3*𝒞 1)*X)^(1/4:ℝ)
 def perdida (X : ℝ) (k : ℕ) := recargo X/(2:ℝ)^(k/2+1)
 def ricas (C : Aristas) (Y k : ℕ) := C.filter (fun e => k < (PesoCociente.hasta Y (e.1*e.2)).card)
 private theorem interseccion (E C F : Aristas) (y N : ℕ) (a m : Marca) {P Z r b : ℝ}
@@ -7435,20 +7424,20 @@ private theorem interseccion (E C F : Aristas) (y N : ℕ) (a m : Marca) {P Z r 
   dsimp only at h
   rw [id] at h
   have d : ((claves F a m).card:ℝ)≤4 := by exact_mod_cast numero_clases F a m
-  have ns := (pow_le_pow_left₀ (Nat.cast_nonneg _) d 2).trans_eq (by norm_num : (4:ℝ)^2=16)
+  have ns := (pow_le_pow_left₀ (𝒢 _) d 2).trans_eq (by norm_num               : (4:ℝ)^2=16)
   have nn (e : PreimagenesEtapa.Arista) : 0≤GrafoBanda.gradoU E y e.2*GrafoBanda.gradoV E y e.1 := by
     unfold GrafoBanda.gradoU GrafoBanda.gradoV peso; positivity
   have path : caminosDe E F y≤P := (sum_le_sum_of_subset_of_nonneg fc (fun e _ _ => nn e)).trans cp
   have marked (v : Marca) : 0≤productoMarcado E y v := by
     apply le_trans _ (le_max_left ..)
-    apply mul_nonneg <;> apply sum_nonneg <;> intro x _ <;> exact div_nonneg (sq_nonneg _) (Nat.cast_nonneg _)
+    apply mul_nonneg <;> apply sum_nonneg <;> intro x _ <;> exact div_nonneg (sq_nonneg _) (𝒢 _)
   have base (p : ℝ) (cap : min (productoMarcado E y a) (productoMarcado E y m)≤Z*p) :
       (masaDe F y)^3≤(factor P Z N)^3*p := by
     apply h.trans
-    rw [factor,←Real.rpow_mul_natCast (by positivity : 0≤16*P*N*Z)]; norm_num
+    rw [factor,←𝒶 (by positivity : 0≤16*P*N*Z)]; norm_num
     calc
       _ ≤ (16*P)*(N*(Z*p)) := mul_le_mul (mul_le_mul ns path (sum_nonneg (fun e _ => nn e)) (by norm_num))
-        (mul_le_mul_of_nonneg_left cap (Nat.cast_nonneg N)) (mul_nonneg (Nat.cast_nonneg _) (le_min (marked _) (marked _))) (by positivity)
+        (mul_le_mul_of_nonneg_left cap (𝒢 N)) (mul_nonneg (𝒢 _) (le_min (marked _) (marked _))) (by positivity)
       _ = _ := by ring
   exact SumaExcepciones.dos_cotas (sum_nonneg (fun e _ => by unfold PreimagenesEtapa.masa peso; positivity))
     (by unfold factor; positivity) rn bn (base r ((min_le_left ..).trans cr)) (base b ((min_le_right ..).trans cb))
@@ -7488,22 +7477,22 @@ theorem producto_mixto (E : Aristas) (y Y k : ℕ) {T S d : ℝ}
     (ti : ponderado E y Prod.snd (MediaEuler.pesoUmbral 2 Y) ≤T*d)
     (si : ponderado E y Prod.fst (MediaEuler.pesoUmbral 2 Y) ≤S*d) :
     productoMarcado E y (abundantes E Y k) ≤ (T*S)*(d/(2:ℝ)^(k/2+1)) := by
-  have tn (v : PreimagenesEtapa.Arista→ℕ) : 0≤total E y v := sum_nonneg (fun x _ => div_nonneg (sq_nonneg _) (Nat.cast_nonneg _))
+  have tn (v : PreimagenesEtapa.Arista→ℕ) : 0≤total E y v := sum_nonneg (fun x _ => div_nonneg (sq_nonneg _) (𝒢 _))
   have pos : 0≤ponderado E y Prod.fst (MediaEuler.pesoUmbral 2 Y) :=
-    sum_nonneg (fun x _ => mul_nonneg (pow_nonneg (by norm_num) _) (div_nonneg (sq_nonneg _) (Nat.cast_nonneg _)))
+    sum_nonneg (fun x _ => mul_nonneg (pow_nonneg (by norm_num) _) (div_nonneg (sq_nonneg _) (𝒢 _)))
   apply (abundancia_mixta E y Y k).trans
   rw [←mul_div_assoc]
   apply div_le_div_of_nonneg_right _ (by positivity)
   exact max_le ((mul_le_mul t0 si pos ((tn _).trans t0)).trans_eq (by ring))
     ((mul_le_mul ti s0 (tn _) (mul_nonneg ((tn _).trans t0) dn)).trans_eq (by ring))
-theorem euler {Y : ℕ} {X : ℝ} (hy : 2≤Y) (hx : 1≤X) (h : Real.log Y≤X) :
-    (ProductoEuler.producto Y)^(1/4:ℝ)≤((3*Real.exp 1)*X)^(1/4:ℝ) := by
-  apply Real.rpow_le_rpow _ _ (by norm_num)
+theorem euler {Y : ℕ} {X : ℝ} (hy : 2≤Y) (hx : 1≤X) (h : 𝒜 Y≤X) :
+    (ProductoEuler.producto Y)^(1/4:ℝ)≤((3*𝒞 1)*X)^(1/4:ℝ) := by
+  apply 𝒷 _ _ (by norm_num)
   · apply prod_nonneg; intro p hp
-    have hp' : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+    have hp' : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
     exact inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ hp').le)
   · apply (ProductoEuler.techo _ hy).trans
-    nlinarith [mul_le_mul_of_nonneg_left (show 1+2*Real.log Y≤3*X by linarith) (Real.exp_pos 1).le]
+    nlinarith [mul_le_mul_of_nonneg_left (show 1+2*𝒜 Y≤3*X by linarith) (𝒩 1).le]
 end
 end Erdos425.AuditoriaTernas.MasaAbundante
 end
@@ -7513,86 +7502,86 @@ open Finset CortesAdaptativos MediaGirada MomentosMarcados MasaAbundante Momento
 noncomputable section
 theorem izquierdo {A : Finset ℕ} {P : ℕ→ℕ} {y Y : ℕ} {M t L a X : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
-    (mp : 0<M) (lp : 0<L) (gr : ∀ m∈A,L/3 ≤ Real.log (P m))
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
-    (hy : 2≤y) (ht : 1≤t) (ha : 1≤a) (logy : Real.log y ≤ a)
-    (hY : 2≤Y) (Yy : Y≤y) (hx : 1≤X) (logY : Real.log Y≤X) :
+    (mp : 0<M) (lp : 0<L) (gr : ∀ m∈A,L/3 ≤ 𝒜 (P m))
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
+    (hy : 2≤y) (ht : 1≤t) (ha : 1≤a) (logy : 𝒜 y ≤ a)
+    (hY : 2≤Y) (Yy : Y≤y) (hx : 1≤X) (logY : 𝒜 Y≤X) :
     ponderado (TrasladosDelGrupo.adaptativo A P y) y Prod.fst (MediaEuler.pesoUmbral 2 Y) ≤
       cI*(t/L)*a^(1/4:ℝ)*recargo X := by
   let S := (TrasladosDelGrupo.adaptativo A P y).image Prod.fst
   have m := momento_izquierdo_mixto sq pr mp (div_pos lp (by norm_num : (0:ℝ)<3)) gr escala corte Yy
     (by norm_num : (0:ℝ)≤1/4) S Subset.rfl
-  have lp2 : 0<Real.log 2 := Real.log_pos (by norm_num)
-  have win : 2+max 0 (3*t/2)/Real.log 2 ≤ (2+3/2/Real.log 2)*t := by
+  have lp2 : 0<𝒜 2 := 𝓊 (by norm_num)
+  have win : 2+max 0 (3*t/2)/𝒜 2 ≤ (2+3/2/𝒜 2)*t := by
     rw [max_eq_right (by linarith)]; field_simp; nlinarith [mul_le_mul_of_nonneg_left ht lp2.le]
   have pn : 0 ≤ ProductoEuler.producto y := by
     apply prod_nonneg; intro p hp
-    have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+    have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
     exact inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ pr).le)
-  have eu : ProductoEuler.producto y ≤ (3*Real.exp 1)*a := by
+  have eu : ProductoEuler.producto y ≤ (3*𝒞 1)*a := by
     apply (ProductoEuler.techo y hy).trans
     calc
-      _ ≤ Real.exp 1*(3*a) := mul_le_mul_of_nonneg_left (by linarith) (Real.exp_pos _).le
+      _ ≤ 𝒞 1*(3*a) := mul_le_mul_of_nonneg_left (by linarith) (𝒩 _).le
       _ = _ := by ring
   have ycap := euler hY hx logY
   have nonY : 0≤ProductoEuler.producto Y := by
     apply prod_nonneg; intro p hp
-    have h : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+    have h : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
     exact inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ h).le)
   change (∑ u∈S, _ * ReferenciasObservadas.momento y u) ≤ _
   calc
     _ = ∑ u∈S,MediaEuler.pesoUmbral 2 Y u*MediaEuler.pesoUmbral (1/4) y u/u := by
       apply sum_congr rfl; intro u _; rw [identidad_momento]; ring
     _ ≤ _ := m
-    _ ≤ ((2+3/2/Real.log 2)*t)*((2*Real.log 4/(L/3))*(((3*Real.exp 1)*a)^(1/4:ℝ)*((3*Real.exp 1)*X)^(1/4:ℝ))) := by
+    _ ≤ ((2+3/2/𝒜 2)*t)*((2*𝒜 4/(L/3))*(((3*𝒞 1)*a)^(1/4:ℝ)*((3*𝒞 1)*X)^(1/4:ℝ))) := by
       gcongr
     _ ≤ _ := by
-      rw [Real.mul_rpow (by positivity) (by linarith : 0≤a)]
+      rw [𝓇 (by positivity) (by linarith : 0≤a)]
       unfold cI MasaAbundante.recargo
-      have h1 : 1≤Real.exp (Real.exp 1/2) := Real.one_le_exp (by positivity)
-      have h2 : 1≤Real.exp 1 := Real.one_le_exp (by norm_num)
+      have h1 : 1≤𝒞 (𝒞 1/2) := 𝓍 (by positivity)
+      have h2 : 1≤𝒞 1 := 𝓍 (by norm_num)
       have xp : 0<X := by linarith
       calc
-        _ = ((2+3/2/Real.log 2)*(6*Real.log 4)*(3*Real.exp 1)^(1/4:ℝ)*(t/L)*a^(1/4:ℝ)*((3*Real.exp 1)*X)^(1/4:ℝ))*1 := by ring
-        _ ≤ _ * (Real.exp (Real.exp 1/2)*Real.exp 1) := by gcongr; exact one_le_mul_of_one_le_of_one_le h1 h2
+        _ = ((2+3/2/𝒜 2)*(6*𝒜 4)*(3*𝒞 1)^(1/4:ℝ)*(t/L)*a^(1/4:ℝ)*((3*𝒞 1)*X)^(1/4:ℝ))*1 := by ring
+        _ ≤ _ * (𝒞 (𝒞 1/2)*𝒞 1) := by gcongr; exact one_le_mul_of_one_le_of_one_le h1 h2
         _ = _ := by ring
 theorem derecho {A : Finset ℕ} {P : ℕ→ℕ} {y Y N : ℕ} {M t a X : ℝ}
     (sq : ∀ m∈A,Squarefree m) (pr : ∀ m∈A,(P m).Prime ∧ y < P m)
     (mp : 0<M) (hN : 0<N) (hy : 2≤y) (ht : 1≤t) (ap : 0<a)
-    (base : (2:ℝ)*y*(M*Real.exp (-t/2)) ≤ N)
+    (base : (2:ℝ)*y*(M*𝒞 (-t/2)) ≤ N)
     (banda : ∀ m∈A,N<2*m ∧ m≤N)
-    (escala : ∀ m∈A,M*Real.exp (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*Real.exp (-t))
-    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ Real.exp (t/2))
-    (ay : a ≤ Real.log ((y:ℝ)+1)) (hY : 2≤Y) (Yy : Y≤y) (hx : 1≤X) (logY : Real.log Y≤X) :
+    (escala : ∀ m∈A,M*𝒞 (-2*t) ≤ P m ∧ (P m:ℝ) ≤ M*𝒞 (-t))
+    (corte : ∀ m∈A,(parte y (m/P m):ℝ) ≤ 𝒞 (t/2))
+    (ay : a ≤ 𝒜 ((y:ℝ)+1)) (hY : 2≤Y) (Yy : Y≤y) (hx : 1≤X) (logY : 𝒜 Y≤X) :
     ponderado (TrasladosDelGrupo.adaptativo A P y) y Prod.snd (MediaEuler.pesoUmbral 2 Y) ≤
       cD*t*a^(-(3/4):ℝ)*recargo X := by
   let S := (TrasladosDelGrupo.adaptativo A P y).image Prod.snd
   have m := momento_derecho_mixto sq pr mp hN hy le_rfl base banda escala corte hY Yy (by norm_num : (0:ℝ)≤1/4)
     (by norm_num : (1/4:ℝ)≤1/2) S Subset.rfl
-  have lp2 : 0<Real.log 2 := Real.log_pos (by norm_num)
-  have win : 2+max 0 (3*t/2+Real.log 2)/Real.log 2 ≤ (3+3/2/Real.log 2)*t := by
+  have lp2 : 0<𝒜 2 := 𝓊 (by norm_num)
+  have win : 2+max 0 (3*t/2+𝒜 2)/𝒜 2 ≤ (3+3/2/𝒜 2)*t := by
     rw [max_eq_right (by linarith)]; field_simp; nlinarith [mul_le_mul_of_nonneg_left ht lp2.le]
   have saving : VentanasMomentos.ahorro y (1/4) ≤ a^(-(3/4):ℝ) := by
     unfold VentanasMomentos.ahorro; norm_num
-    exact Real.rpow_le_rpow_of_nonpos ap ay (by norm_num)
-  have sn : 0 ≤ VentanasMomentos.ahorro y (1/4) := by unfold VentanasMomentos.ahorro; exact Real.rpow_nonneg ((by linarith : 0≤a).trans ay) _
+    exact 𝓏 ap ay (by norm_num)
+  have sn : 0 ≤ VentanasMomentos.ahorro y (1/4) := by unfold VentanasMomentos.ahorro; exact 𝒱 ((by linarith : 0≤a).trans ay) _
   have kn : 0≤VentanasMomentos.K := by unfold VentanasMomentos.K; positivity
   change (∑ v∈S, _ * ReferenciasObservadas.momento y v) ≤ _
   calc
     _ = ∑ v∈S,MediaEuler.pesoUmbral 2 Y v*MediaEuler.pesoUmbral (1/4) y v/v := by
       apply sum_congr rfl; intro v _; rw [identidad_momento]; ring
     _ ≤ _ := m
-    _ ≤ ((3+3/2/Real.log 2)*t)*(2*((Real.exp 1*((3*Real.exp 1)*X)^(1/4:ℝ))*VentanasMomentos.K*a^(-(3/4):ℝ))) := by
-      have lY : 0≤Real.log (Y:ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1≤Y))
-      have cap : Real.exp 1*(1+2*Real.log Y)≤(3*Real.exp 1)*X := by nlinarith [mul_le_mul_of_nonneg_left (show 1+2*Real.log Y≤3*X by linarith) (Real.exp_pos 1).le]
+    _ ≤ ((3+3/2/𝒜 2)*t)*(2*((𝒞 1*((3*𝒞 1)*X)^(1/4:ℝ))*VentanasMomentos.K*a^(-(3/4):ℝ))) := by
+      have lY : 0≤𝒜 (Y:ℝ) := 𝒵 (by exact_mod_cast (by omega : 1≤Y))
+      have cap : 𝒞 1*(1+2*𝒜 Y)≤(3*𝒞 1)*X := by nlinarith [mul_le_mul_of_nonneg_left (show 1+2*𝒜 Y≤3*X by linarith) (𝒩 1).le]
       gcongr
     _ ≤ _ := by
       unfold cD MasaAbundante.recargo
       have xp : 0<X := by linarith
       calc
-        _ = ((3+3/2/Real.log 2)*(2*VentanasMomentos.K)*t*a^(-(3/4):ℝ)*(Real.exp 1*((3*Real.exp 1)*X)^(1/4:ℝ)))*1 := by ring
-        _ ≤ _ * Real.exp (4*Real.exp 1) := by gcongr; exact Real.one_le_exp (by positivity)
+        _ = ((3+3/2/𝒜 2)*(2*VentanasMomentos.K)*t*a^(-(3/4):ℝ)*(𝒞 1*((3*𝒞 1)*X)^(1/4:ℝ)))*1 := by ring
+        _ ≤ _ * 𝒞 (4*𝒞 1) := by gcongr; exact 𝓍 (by positivity)
         _ = _ := by ring
 end
 end Erdos425.AuditoriaTernas.VentanasAbundantes
@@ -7605,27 +7594,27 @@ open scoped Classical
 noncomputable section
 open AltasDeLista MasaAbundante
 private theorem tn (E : Aristas) (y : ℕ) (v : PreimagenesEtapa.Arista→ℕ) : 0≤total E y v :=
-  sum_nonneg (fun x _ => div_nonneg (sq_nonneg _) (Nat.cast_nonneg _))
+  sum_nonneg (fun x _ => div_nonneg (sq_nonneg _) (𝒢 _))
 private theorem completo (E : Aristas) (y : ℕ) :
     productoMarcado E y (todos E)=total E y Prod.snd*total E y Prod.fst := by
   simp [productoMarcado,todos,marcado,total]
 theorem adaptativo (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {t L X : ℝ} (k : ℕ)
-    (np : 0<N) (lp : 3≤L) (eqN : Real.exp L=N) (tt : 1≤t) (j : ℕ) (hj : 4≤j)
+    (np : 0<N) (lp : 3≤L) (eqN : 𝒞 L=N) (tt : 1≤t) (j : ℕ) (hj : 4≤j)
     (ax : 2≤X) (xa : X≤t/(2:ℝ)^j) (cL : t/(2:ℝ)^j<L/3) (tL : t≤L)
     (sq : ∀ m∈A,Squarefree m) (band : ∀ m∈A,N<2*m ∧ m≤N)
-    (pmin : ∀ m∈A,1 < m ∧ L/3≤Real.log (grande m))
+    (pmin : ∀ m∈A,1 < m ∧ L/3≤𝒜 (grande m))
     (C : Aristas)
-    (sub : C⊆TrasladosDelGrupo.adaptativo (grupo A (Real.exp (2*L/3)) t j) grande (y t j))
-    (good : let E := TrasladosDelGrupo.adaptativo (grupo A (Real.exp (2*L/3)) t j) grande (y t j)
+    (sub : C⊆TrasladosDelGrupo.adaptativo (grupo A (𝒞 (2*L/3)) t j) grande (y t j))
+    (good : let E := TrasladosDelGrupo.adaptativo (grupo A (𝒞 (2*L/3)) t j) grande (y t j)
       ∀ e∈C,8≤GrafoBanda.gradoU E (y t j) e.2 ∧ 8≤GrafoBanda.gradoV E (y t j) e.1 ∧
       GrafoBanda.momento E (umbral X) (y t j) e≤4*(GrafoBanda.gradoU E (y t j) e.2*GrafoBanda.gradoV E (y t j) e.1)) :
-    let E := TrasladosDelGrupo.adaptativo (grupo A (Real.exp (2*L/3)) t j) grande (y t j)
+    let E := TrasladosDelGrupo.adaptativo (grupo A (𝒞 (2*L/3)) t j) grande (y t j)
     masaDe (seleccionEtapa todas C (umbral X) k) (y t j) ≤
       absoluto*(N:ℝ)^(2/3:ℝ)*X^(1/6:ℝ)*(t/L)^(11/36:ℝ)*SerieDelCruce.termino j*
         (fraccion todas X k)^(1/6:ℝ) := by
   let D := (2:ℝ)^j
   let a := t/D
-  let M := Real.exp (2*L/3)
+  let M := 𝒞 (2*L/3)
   let B := grupo A M t j
   let Y := y t j
   let q := umbral (2*a)
@@ -7639,23 +7628,23 @@ theorem adaptativo (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A)
   have yr := redondeo ap
   have qr := redondeo (show 2≤2*a by linarith)
   have xr := redondeo ax
-  have sy : Y ≤ q := Nat.floor_mono (Real.exp_le_exp.mpr (by linarith : a≤2*a))
-  have yx : umbral X≤Y := Nat.floor_mono (Real.exp_le_exp.mpr xa)
-  have logy : Real.log (Y:ℝ)≤a := yr.2.1
-  have logq : Real.log (q:ℝ)≤2*a := qr.2.1
+  have sy : Y ≤ q := 𝓥 (𝒰.mpr (by linarith : a≤2*a))
+  have yx : umbral X≤Y := 𝓥 (𝒰.mpr xa)
+  have logy : 𝒜 (Y:ℝ)≤a := yr.2.1
+  have logq : 𝒜 (q:ℝ)≤2*a := qr.2.1
   have parent (m : ℕ) (hm : m∈B) : m∈A := (mem_filter.mp hm).1
   have bs (m : ℕ) (hm : m∈B) := sq m (parent m hm)
   have big (m : ℕ) (hm : m∈B) := (pmin m (parent m hm)).2
   have pr (m : ℕ) (hm : m∈B) : (grande m).Prime ∧ Y<grande m := by
     refine ⟨grande_primo (pmin m (parent m hm)).1,?_⟩
     by_contra! h
-    have hlog := Real.log_le_log (by exact_mod_cast (grande_primo (pmin m (parent m hm)).1).pos)
+    have hlog := 𝒲 (by exact_mod_cast (grande_primo (pmin m (parent m hm)).1).pos)
       (by exact_mod_cast h : (grande m:ℝ)≤Y)
     linarith [big m hm]
   have bnd (m : ℕ) (hm : m∈B) := band m (parent m hm)
-  have sc (m : ℕ) (hm : m∈B) : M*Real.exp (-2*t)≤grande m ∧ (grande m:ℝ)≤M*Real.exp (-t) :=
+  have sc (m : ℕ) (hm : m∈B) : M*𝒞 (-2*t)≤grande m ∧ (grande m:ℝ)≤M*𝒞 (-t) :=
     ⟨(mem_filter.mp hm).2.1.le,(mem_filter.mp hm).2.2.1⟩
-  have ct (m : ℕ) (hm : m∈B) : (MediaGirada.parte Y (m/grande m):ℝ)≤Real.exp (t/2) :=
+  have ct (m : ℕ) (hm : m∈B) : (MediaGirada.parte Y (m/grande m):ℝ)≤𝒞 (t/2) :=
     (mem_filter.mp hm).2.2.2.2.1
   have at2 : a≤t/2 := by
     apply (div_le_iff₀ dp).mpr
@@ -7666,7 +7655,7 @@ theorem adaptativo (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A)
   rw [eqN] at br
   have et (e : PreimagenesEtapa.Arista) (he : e∈E) : e.1*e.2∈A := parent _ (factores bs pr he).1
   have yn : Y≤2*N := by
-    have less := (Nat.floor_le (Real.exp_pos a).le).trans (Real.exp_le_exp.mpr (show a≤L by linarith))
+    have less := (𝒿 (𝒩 a).le).trans (𝒰.mpr (show a≤L by linarith))
     rw [eqN] at less
     have h : Y≤N := by exact_mod_cast less
     omega
@@ -7676,42 +7665,42 @@ theorem adaptativo (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A)
   let T := cD*t*a^(-(3/4):ℝ)
   have lk : 0≤l := by dsimp [l]; positivity
   have l4 : l≤1/4 := by dsimp [l]; apply (div_le_div_iff₀ (by positivity) (by norm_num)).mpr; linarith
-  have lq : l*Real.log q≤1 := by dsimp [l]; rw [one_div_mul_eq_div]; exact (div_le_one (by positivity)).mpr logq
-  have ly : l*Real.log Y≤1 := by
+  have lq : l*𝒜 q≤1 := by dsimp [l]; rw [one_div_mul_eq_div]; exact (div_le_one (by positivity)).mpr logq
+  have ly : l*𝒜 Y≤1 := by
     apply (mul_le_mul_of_nonneg_left (logy.trans (by linarith : a≤2*a)) lk).trans
     dsimp [l]; rw [one_div_mul_eq_div,div_self (by positivity)]
-  have si (v : ℝ) (vp : 0≤v) (vy : v*Real.log Y≤1) := izquierdo bs pr (Real.exp_pos _) Lp big sc ct yr.1 tt
+  have si (v : ℝ) (vp : 0≤v) (vy : v*𝒜 Y≤1) := izquierdo bs pr (𝒩 _) Lp big sc ct yr.1 tt
     (by linarith : 1≤a) logy vp vy
-  have td (v : ℝ) (vp : 0≤v) (v4 : v≤1/4) (vq : v*Real.log q≤1) := derecho bs pr (Real.exp_pos _) np yr.1 tt
+  have td (v : ℝ) (vp : 0≤v) (v4 : v≤1/4) (vq : v*𝒜 q≤1) := derecho bs pr (𝒩 _) np yr.1 tt
     apos br bnd sc ct yr.2.2 qr.1 vp v4 vq
   have s0 : total E Y Prod.fst≤S := by simpa [ponderado,total,S,T,E] using si 0 le_rfl (by simp)
   have t0 : total E Y Prod.snd≤T := by simpa [ponderado,total,S,T,E] using td 0 le_rfl (by norm_num) (by simp)
   have sn := (tn E Y Prod.fst).trans s0
   have tn' := (tn E Y Prod.snd).trans t0
   have z0 := mul_le_mul t0 s0 (tn E Y Prod.fst) tn'
-  let mark := if j=4 then todos E else cola E Y q (Real.exp (t/4))
+  let mark := if j=4 then todos E else cola E Y q (𝒞 (t/4))
   have cover : ∀ e∈C,pasa mark e := by
     by_cases eq : j=4
     · intro e he; simpa [mark,eq] using (show pasa (todos E) e from Or.inl (mem_image_of_mem _ (sub he)))
-    · have prev (m : ℕ) (hm : m∈B) : Real.exp (t/4)^2 < (MediaGirada.parte q (m/grande m):ℝ) := by
-        rw [←Real.exp_nat_mul]; norm_num; rw [show 2*(t/4)=t/2 by ring]
+    · have prev (m : ℕ) (hm : m∈B) : 𝒞 (t/4)^2 < (MediaGirada.parte q (m/grande m):ℝ) := by
+        rw [←𝓌]; norm_num; rw [show 2*(t/4)=t/2 by ring]
         cases j with
         | zero => omega
         | succ k => exact anterior hm (by omega)
-      intro e he; simpa [mark,eq] using cubre_cola (Real.exp_pos _).le bs pr sy prev e (sub he)
+      intro e he; simpa [mark,eq] using cubre_cola (𝒩 _).le bs pr sy prev e (sub he)
   have z1 : productoMarcado E Y mark≤(T*S)*retencion j := by
     by_cases eq : j=4
     · simpa [mark,retencion,eq,completo] using z0
     · have maxb : maximo E Y (fun u => (suave Y u:ℝ)^l) (fun v => (MediaGirada.parte q v:ℝ)^l) ≤ T*S :=
         max_le (mul_le_mul t0 (si l lk ly) (sum_nonneg (fun x _ => by dsimp [momento]; positivity)) tn')
           (mul_le_mul (td l lk l4 lq) s0 (tn E Y Prod.fst) tn')
-      have h := (cola_girada E Y q (Real.exp_pos (t/4)) lk).trans
-        (div_le_div_of_nonneg_right maxb (Real.rpow_pos_of_pos (Real.exp_pos _) _).le)
-      have gg : (Real.exp (t/4))^l=Real.exp (D/8) := giro tp dp
+      have h := (cola_girada E Y q (𝒩 (t/4)) lk).trans
+        (div_le_div_of_nonneg_right maxb (𝓆 (𝒩 _) _).le)
+      have gg : (𝒞 (t/4))^l=𝒞 (D/8) := giro tp dp
       rw [gg] at h
       simp only [mark,retencion,if_neg eq]
       apply h.trans_eq
-      rw [div_eq_mul_inv (T*S) (Real.exp (D/8)),←Real.exp_neg]
+      rw [div_eq_mul_inv (T*S) (𝒞 (D/8)),←𝔅]
       congr 2; dsimp only [D]; ring
   have cIp : 0<cI := by unfold cI; positivity
   have cDp : 0<cD := by unfold cD VentanasMomentos.K; positivity
@@ -7720,9 +7709,9 @@ theorem adaptativo (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A)
   have wp : 0 < inverso t L j := by unfold inverso; positivity
   have rp : 0<retencion j := by unfold retencion; split_ifs <;> positivity
   have rx : 0≤recargo X := by unfold MasaAbundante.recargo; positivity
-  have mi := VentanasAbundantes.izquierdo bs pr (Real.exp_pos _) Lp big sc ct yr.1 tt
+  have mi := VentanasAbundantes.izquierdo bs pr (𝒩 _) Lp big sc ct yr.1 tt
     (by linarith : 1≤a) logy xr.1 yx (by linarith : 1≤X) xr.2.1
-  have md := VentanasAbundantes.derecho bs pr (Real.exp_pos _) np yr.1 tt apos br bnd sc ct
+  have md := VentanasAbundantes.derecho bs pr (𝒩 _) np yr.1 tt apos br bnd sc ct
     yr.2.2 xr.1 yx (by linarith : 1≤X) xr.2.1
   have rich := producto_mixto E Y (umbral X) k t0 s0 rx md mi
   have hs := etapa todas E C Y N (umbral X) k mark (by positivity) (mul_nonneg tn' sn) rp.le
@@ -7734,14 +7723,14 @@ theorem adaptativo (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A)
   have wo : inverso t L j≤1 := by
     unfold inverso
     apply (div_le_one (by positivity)).mpr
-    exact (Real.rpow_le_one (div_nonneg tp.le Lp.le) ((div_le_one Lp).mpr tL) (by norm_num)).trans
-      (one_le_pow₀ (by linarith [Nat.cast_nonneg (α:=ℝ) j]))
-  have root := Real.rpow_le_one wp.le wo (by norm_num : (0:ℝ)≤1/6)
+    exact (𝕐 (div_nonneg tp.le Lp.le) ((div_le_one Lp).mpr tL) (by norm_num)).trans
+      (one_le_pow₀ (by linarith [𝒢 (α:=ℝ) j]))
+  have root := 𝕐 wp.le wo (by norm_num : (0:ℝ)≤1/6)
   have fw : F≤F/(inverso t L j)^(1/6:ℝ) := (le_div_iff₀ (by positivity)).mpr (mul_le_of_le_one_right fn root)
   have bn : 0≤fraccion todas X k := by unfold fraccion; split_ifs; exact zero_le_one; exact div_nonneg rx (by positivity)
-  apply (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right fw (Real.rpow_nonneg rp.le _)) (Real.rpow_nonneg bn (1/6))).trans_eq
+  apply (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right fw (𝒱 rp.le _)) (𝒱 bn (1/6))).trans_eq
   have zprod : T*S=cD*cI*(t/L)*t*a^(-(1/2):ℝ) := by
-    have eq : a^(-(3/4):ℝ)*a^(1/4:ℝ)=a^(-(1/2):ℝ) := by rw [←Real.rpow_add apos]; norm_num
+    have eq : a^(-(3/4):ℝ)*a^(1/4:ℝ)=a^(-(1/2):ℝ) := by rw [←𝓮 apos]; norm_num
     unfold T S; rw [←eq]; ring
   have alg := identidad nz tp Lp (by linarith : 0<X) dp (by positivity : 0<(1+j:ℝ)) cPp (mul_pos cDp cIp)
   have rt : (D*(1+j:ℝ))^(1/3:ℝ)*(retencion j)^(1/6:ℝ)=SerieDelCruce.termino j := by
@@ -7764,15 +7753,15 @@ noncomputable section
 open MasaAbundante MomentosMarcados
 private theorem mixto {N Y : ℕ} (h : Y≤2*N) (S : Finset ℕ) (hs : ∀ x∈S,Squarefree x ∧ x≤2*N) :
     (∑ x∈S,MediaEuler.pesoUmbral 2 Y x*momento (2*N) x) ≤ (ProductoEuler.producto (2*N))^(1/4:ℝ)*(ProductoEuler.producto Y)^(1/4:ℝ) := by
-  have pr (x : ℕ) (hx : x∈S) : x.primeFactors ⊆ Nat.primesLE (2*N) := by
-    intro p hp; obtain ⟨prime,div,nz⟩ := Nat.mem_primeFactors.mp hp
-    exact Nat.mem_primesLE.mpr ⟨(Nat.le_of_dvd nz.bot_lt div).trans (hs x hx).2,prime⟩
+  have pr (x : ℕ) (hx : x∈S) : x.primeFactors ⊆ 𝒬 (2*N) := by
+    intro p hp; obtain ⟨prime,div,nz⟩ := 𝒦.mp hp
+    exact 𝒪.mpr ⟨(𝓁 nz.bot_lt div).trans (hs x hx).2,prime⟩
   apply le_trans _ (CofactoresIzquierdos.suave_mixto S (2*N) Y h (by norm_num : (0:ℝ)≤1/4) (fun x hx => (hs x hx).1) pr)
   apply sum_le_sum; intro x hx
-  have id : x.primeFactors.filter (·≤2*N)=x.primeFactors := filter_eq_self.mpr (fun p hp => (Nat.mem_primesLE.mp (pr x hx hp)).1)
+  have id : x.primeFactors.filter (·≤2*N)=x.primeFactors := filter_eq_self.mpr (fun p hp => (𝒪.mp (pr x hx hp)).1)
   simp only [identidad_momento,MediaEuler.pesoUmbral,id]; exact (mul_div_assoc ..).symm.le
 theorem desde_banda (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A) {N : ℕ} {X : ℝ} (k : ℕ)
-    (np : 0<N) (L3 : 3≤Real.log N) (xp : 2≤X) (xl : X≤Real.log N)
+    (np : 0<N) (L3 : 3≤𝒜 N) (xp : 2≤X) (xl : X≤𝒜 N)
     (sq : ∀ m∈A,Squarefree m) (band : ∀ m∈A,N<2*m ∧ m≤N) (C : Aristas)
     (sub : C⊆TrasladosDelGrupo.equilibrado A N)
     (good : let E := TrasladosDelGrupo.equilibrado A N
@@ -7781,10 +7770,10 @@ theorem desde_banda (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A
     let E := TrasladosDelGrupo.equilibrado A N
     masaDe (seleccionEtapa todas C (umbral X) k) (2*N) ≤
       AltasEquilibradas.cB*(N:ℝ)^(2/3:ℝ)*X^(1/6:ℝ)*(fraccion todas X k)^(1/6:ℝ) := by
-  let L := Real.log (N:ℝ)
+  let L := 𝒜 (N:ℝ)
   let E := TrasladosDelGrupo.equilibrado A N
   let y := 2*N
-  let S := (5*Real.exp 1*L)^(1/4:ℝ)
+  let S := (5*𝒞 1*L)^(1/4:ℝ)
   have nz : 0<(N:ℝ) := by exact_mod_cast np
   have lp : 0<L := by dsimp [L]; linarith
   have et (e : PreimagenesEtapa.Arista) (he : e∈E) : e.1*e.2∈A := ((TrasladosDelGrupo.mem_equilibrado sq).mp he).1
@@ -7792,20 +7781,20 @@ theorem desde_banda (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A
       (Squarefree e.1 ∧ e.1≤y) ∧ (Squarefree e.2 ∧ e.2≤y) := by
     have a := sq _ (et e he)
     have b := (band _ (et e he)).2
-    have u := Nat.le_of_dvd a.ne_zero.bot_lt (dvd_mul_right e.1 e.2)
-    have v := Nat.le_of_dvd a.ne_zero.bot_lt (dvd_mul_left e.2 e.1)
+    have u := 𝓁 a.ne_zero.bot_lt (dvd_mul_right e.1 e.2)
+    have v := 𝓁 a.ne_zero.bot_lt (dvd_mul_left e.2 e.1)
     exact ⟨⟨a.of_mul_left,by dsimp [y]; omega⟩,⟨a.of_mul_right,by dsimp [y]; omega⟩⟩
-  have ye : Real.log (y:ℝ) ≤ 2*L := by
-    dsimp [y,L]; push_cast; rw [Real.log_mul (by norm_num) nz.ne']
-    linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
+  have ye : 𝒜 (y:ℝ) ≤ 2*L := by
+    dsimp [y,L]; push_cast; rw [𝓖 (by norm_num) nz.ne']
+    linarith [𝒽 (by norm_num : (0:ℝ)<2)]
   have eu : (ProductoEuler.producto y)^(1/4:ℝ) ≤ S := by
-    apply Real.rpow_le_rpow _ _ (by norm_num)
+    apply 𝒷 _ _ (by norm_num)
     · apply prod_nonneg; intro p hp
-      have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+      have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
       exact inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ pr).le)
     · apply (ProductoEuler.techo y (by dsimp [y]; omega)).trans
       have ll : 1≤L := by dsimp [L]; linarith
-      nlinarith [mul_le_mul_of_nonneg_left (show 1+2*Real.log y≤5*L by linarith) (Real.exp_pos 1).le]
+      nlinarith [mul_le_mul_of_nonneg_left (show 1+2*𝒜 y≤5*L by linarith) (𝒩 1).le]
   have tt (v : PreimagenesEtapa.Arista→ℕ) (hv : ∀ e∈E,Squarefree (v e) ∧ v e≤y) :
       total E y v≤S := by
     apply (PresupuestoDeLista.equilibrado np (E.image v) _).trans eu
@@ -7813,14 +7802,14 @@ theorem desde_banda (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A
   have tt0 := tt Prod.snd (fun e he => (xy e he).2)
   have ss0 := tt Prod.fst (fun e he => (xy e he).1)
   have sn : 0≤S := by dsimp [S]; positivity
-  have z := mul_le_mul tt0 ss0 (by apply sum_nonneg; intro u _; exact div_nonneg (sq_nonneg _) (Nat.cast_nonneg u)) sn
+  have z := mul_le_mul tt0 ss0 (by apply sum_nonneg; intro u _; exact div_nonneg (sq_nonneg _) (𝒢 u)) sn
   have xr := redondeo xp
   have yx : umbral X≤y := by
-    have h := (Nat.floor_le (Real.exp_pos X).le).trans (Real.exp_le_exp.mpr xl)
-    rw [Real.exp_log nz] at h
+    have h := (𝒿 (𝒩 X).le).trans (𝒰.mpr xl)
+    rw [𝒻 nz] at h
     have k : umbral X≤N := by exact_mod_cast h
     dsimp [y]; omega
-  have ly : L≤Real.log ((y:ℝ)+1) := by apply Real.log_le_log nz; dsimp [y]; push_cast; linarith
+  have ly : L≤𝒜 ((y:ℝ)+1) := by apply 𝒲 nz; dsimp [y]; push_cast; linarith
   have pc := PresupuestoDeLista.caminos inj E C (le_refl y) xr.1 yx xp xr.2.1 lp ly sub et sq band
     (fun e h => (good e h).1) (fun e h => (good e h).2.1) (fun e h => (good e h).2.2)
   let mark : Marca := ⟨E.image Prod.fst,E.image Prod.snd⟩
@@ -7833,21 +7822,21 @@ theorem desde_banda (todas : Bool) {A : Finset ℕ} (inj : RProductsDistinct 3 A
     apply h.trans
     apply mul_le_mul eu _ _ sn
     · apply (MasaAbundante.euler xr.1 (by linarith : 1≤X) xr.2.1).trans
-      exact le_mul_of_one_le_left (by positivity) (Real.one_le_exp (by norm_num))
-    · apply Real.rpow_nonneg; apply prod_nonneg; intro p hp
-      have pr : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
+      exact le_mul_of_one_le_left (by positivity) (𝓍 (by norm_num))
+    · apply 𝒱; apply prod_nonneg; intro p hp
+      have pr : (1:ℝ)<p := by exact_mod_cast (𝒪.mp hp).2.one_lt
       exact inv_nonneg.mpr (sub_nonneg.mpr (inv_lt_one_of_one_lt₀ pr).le)
   have zb := producto_mixto E y (umbral X) k tt0 ss0 rx (sm _ (fun e he => (xy e he).2)) (sm _ (fun e he => (xy e he).1))
   have hs := etapa todas E C y N (umbral X) k mark (by positivity) (mul_nonneg sn sn) (by norm_num : (0:ℝ)≤1)
     (div_nonneg rx (by positivity)) sub (fun e he => band _ (et e (sub he))) (fun e h => by linarith [(good e h).1])
     (fun e h => by linarith [(good e h).2.1]) (fun e he => Or.inl (mem_image_of_mem _ (sub he))) pc zm z zb
-  rw [Real.one_rpow,mul_one] at hs
+  rw [𝔀,mul_one] at hs
   apply hs.trans_eq
   congr 1
   unfold factor AltasEquilibradas.cB S
   have xx : 0<X := by linarith
-  apply Real.log_injOn_pos (by apply Set.mem_Ioi.mpr; positivity) (by apply Set.mem_Ioi.mpr; positivity)
-  repeat first | rw [Real.log_mul (by positivity) (by positivity)] | rw [Real.log_rpow (by positivity)]
+  apply 𝔚 (by apply 𝓿.mpr; positivity) (by apply 𝓿.mpr; positivity)
+  repeat first | rw [𝓖 (by positivity) (by positivity)] | rw [𝓴 (by positivity)]
   ring
 end
 end Erdos425.AuditoriaTernas.AbundantesEquilibradas
@@ -7861,44 +7850,44 @@ def masa (todas : Bool) (E : Aristas) (y : ℕ) (X : ℝ) (k : ℕ) := masaDe (s
 private theorem hereda {A B : Finset ℕ} (h : RProductsDistinct 3 A) (sub : B⊆A) :
     RProductsDistinct 3 B := fun s t ss ts cs ct eq => h (ss.trans sub) (ts.trans sub) cs ct eq
 theorem presupuesto (todas : Bool) (A : Finset ℕ) (inj : RProductsDistinct 3 A) (N K J : ℕ)
-    (np : 0<N) (lp : 3≤Real.log N) (larga : 2048≤Real.log (Real.log N))
-    (kt : (2:ℝ)^K*Real.sqrt (Real.log N)≤Real.log N/3)
-    (jt : (2:ℝ)^J≤256*Real.log (Real.log N)) {X : ℝ} (k : ℕ)
-    (xp : 2≤X) (xB : X≤30*Real.log (Real.log N)) :
-    let L := Real.log (N:ℝ)
+    (np : 0<N) (lp : 3≤𝒜 N) (larga : 2048≤𝒜 (𝒜 N))
+    (kt : (2:ℝ)^K*𝒥 (𝒜 N)≤𝒜 N/3)
+    (jt : (2:ℝ)^J≤256*𝒜 (𝒜 N)) {X : ℝ} (k : ℕ)
+    (xp : 2≤X) (xB : X≤30*𝒜 (𝒜 N)) :
+    let L := 𝒜 (N:ℝ)
     let B := banda A N
     let E₀ := TrasladosDelGrupo.equilibrado (equilibradas B L) N
     let I := range (K+1) ×ˢ Icc 4 J
-    let t := fun i : ℕ => (2:ℝ)^(K-i)*Real.sqrt L
+    let t := fun i : ℕ => (2:ℝ)^(K-i)*𝒥 L
     let Y := fun g : ℕ×ℕ => y (t g.1) g.2
     let E := fun g : ℕ×ℕ => TrasladosDelGrupo.adaptativo
-      (grupo (grandes B L) (Real.exp (2*L/3)) (t g.1) g.2) grande (Y g)
+      (grupo (grandes B L) (𝒞 (2*L/3)) (t g.1) g.2) grande (Y g)
     masa todas E₀ (2*N) X k + (∑ g∈I,masa todas (E g) (Y g) X k) ≤
       constante*(N:ℝ)^(2/3:ℝ)*X^(1/6:ℝ)*(fraccion todas X k)^(1/6:ℝ) := by
   dsimp only
-  let L := Real.log (N:ℝ)
+  let L := 𝒜 (N:ℝ)
   let B := banda A N
   let G := grandes B L
   let F := equilibradas B L
   let E₀ := TrasladosDelGrupo.equilibrado F N
   let I := range (K+1) ×ˢ Icc 4 J
-  let t := fun i : ℕ => (2:ℝ)^(K-i)*Real.sqrt L
+  let t := fun i : ℕ => (2:ℝ)^(K-i)*𝒥 L
   let Y := fun g : ℕ×ℕ => y (t g.1) g.2
   let E := fun g : ℕ×ℕ => TrasladosDelGrupo.adaptativo
-    (grupo G (Real.exp (2*L/3)) (t g.1) g.2) grande (Y g)
+    (grupo G (𝒞 (2*L/3)) (t g.1) g.2) grande (Y g)
   let τ := fun g : ℕ×ℕ => t g.1/L
   have Lp : 0<L := by dsimp [L]; linarith
   have Xp : 0<X := by linarith
-  have eqN : Real.exp L=N := Real.exp_log (by exact_mod_cast np)
-  have bn : 0≤Real.log L := by linarith
-  have sqL := Real.sqrt_nonneg L
-  have root : (1:ℝ)≤Real.sqrt L := by nlinarith [Real.sq_sqrt Lp.le,show 3≤L from lp]
-  have lg : Real.sqrt L ≤ L/3 := by
+  have eqN : 𝒞 L=N := 𝒻 (by exact_mod_cast np)
+  have bn : 0≤𝒜 L := by linarith
+  have sqL := 𝒴 L
+  have root : (1:ℝ)≤𝒥 L := by nlinarith [𝓈 Lp.le,show 3≤L from lp]
+  have lg : 𝒥 L ≤ L/3 := by
     apply le_trans _ kt
     exact le_mul_of_one_le_left sqL (one_le_pow₀ (by norm_num))
   have x0 : X≤L := by
     have h := amplitud Lp larga
-    nlinarith only [xB,h,lg,mul_self_nonneg (Real.log L-1),larga,Lp.le]
+    nlinarith only [xB,h,lg,mul_self_nonneg (𝒜 L-1),larga,Lp.le]
   have sb : B⊆A := filter_subset _ _
   have gb : G⊆B := filter_subset _ _
   have fb : F⊆B := filter_subset _ _
@@ -7914,12 +7903,12 @@ theorem presupuesto (todas : Bool) (A : Finset ℕ) (inj : RProductsDistinct 3 A
   have can : 0≤absoluto := by unfold absoluto PresupuestoDeLista.cP MomentosDeAltas.cD MomentosDeAltas.cI VentanasMomentos.K; positivity
   have balanced : masa todas E₀ (2*N) X k≤AltasEquilibradas.cB*Z := by
     apply b0.trans_eq; unfold Z; ring
-  have ti (i : ℕ) : Real.sqrt L ≤ t i := le_mul_of_one_le_left sqL (one_le_pow₀ (by norm_num))
+  have ti (i : ℕ) : 𝒥 L ≤ t i := le_mul_of_one_le_left sqL (one_le_pow₀ (by norm_num))
   have top (g : ℕ×ℕ) (hg : g∈I) : t g.1*(2:ℝ)^g.1 ≤ L/3 := by
     have hi := mem_range.mp (mem_product.mp hg).1
     calc
-      _ = (2:ℝ)^K*Real.sqrt L := by
-        dsimp [t]; rw [mul_right_comm,←pow_add,Nat.sub_add_cancel (by omega : g.1≤K)]
+      _ = (2:ℝ)^K*𝒥 L := by
+        dsimp [t]; rw [mul_right_comm,←pow_add,𝔛 (by omega : g.1≤K)]
       _ ≤ _ := kt
   have tof (g : ℕ×ℕ) (hg : g∈I) : t g.1 ≤ L/3 :=
     (le_mul_of_one_le_right (sqL.trans (ti _)) (one_le_pow₀ (by norm_num))).trans (top g hg)
@@ -7927,7 +7916,7 @@ theorem presupuesto (todas : Bool) (A : Finset ℕ) (inj : RProductsDistinct 3 A
       masa todas (E g) (Y g) X k≤
         (absoluto*Z)*((τ g)^(11/36:ℝ)*SerieDelCruce.termino g.2) := by
     obtain ⟨j4,jj⟩ := mem_Icc.mp (mem_product.mp hg).2
-    have du : (2:ℝ)^g.2≤256*Real.log L := (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) jj).trans jt
+    have du : (2:ℝ)^g.2≤256*𝒜 L := (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) jj).trans jt
     have down : X≤t g.1/(2:ℝ)^g.2 := by
       apply (le_div_iff₀ (by positivity)).mpr
       exact (mul_le_mul xB du (by positivity) (by positivity)).trans
@@ -7953,72 +7942,72 @@ theorem presupuesto (todas : Bool) (A : Finset ℕ) (inj : RProductsDistinct 3 A
   apply (add_le_add balanced (s.trans fin)).trans_eq
   change _ = constante*(N:ℝ)^(2/3:ℝ)*X^(1/6:ℝ)*(fraccion todas X k)^(1/6:ℝ)
   unfold constante Z; ring
-def cPrima := (Real.exp 1*(3*Real.exp 1)^(1/4:ℝ))^(1/6:ℝ)
+def cPrima := (𝒞 1*(3*𝒞 1)^(1/4:ℝ))^(1/6:ℝ)
 theorem ahorro {X : ℝ} (hx : 1≤X) :
-    X^(1/6:ℝ)*(perdida X ⌈200*Real.log X⌉₊)^(1/6:ℝ) ≤ cPrima*X^(-89/8:ℝ) := by
-  let k := ⌈200*Real.log X⌉₊
+    X^(1/6:ℝ)*(perdida X ⌈200*𝒜 X⌉₊)^(1/6:ℝ) ≤ cPrima*X^(-89/8:ℝ) := by
+  let k := ⌈200*𝒜 X⌉₊
   have xp : 0<X := by linarith
   have eq : k/2+1 ≥ (k+1)/2 := by omega
   have half : (k:ℝ)/2≤((k/2+1:ℕ):ℝ) := by
     have h : k ≤ 2*(k/2+1) := by omega
     exact (div_le_iff₀ (by norm_num)).mpr (by exact_mod_cast (by omega : k≤(k/2+1)*2))
-  have exp := Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ)≤2) half
-  rw [Real.rpow_natCast] at exp
-  let c := Real.exp 1*(3*Real.exp 1)^(1/4:ℝ)
+  have exp := 𝒾 (by norm_num                                : (1:ℝ)≤2) half
+  rw [𝓐] at exp
+  let c := 𝒞 1*(3*𝒞 1)^(1/4:ℝ)
   have cn : 0≤c := by unfold c; positivity
   have u : perdida X k ≤ c*((2:ℝ)^(-(k:ℝ)/2)*X^(1/4:ℝ)) := by
     unfold perdida recargo
-    rw [Real.mul_rpow (by positivity) xp.le]
+    rw [𝓇 (by positivity) xp.le]
     calc
-      _ ≤ (Real.exp 1*((3*Real.exp 1)^(1/4:ℝ)*X^(1/4:ℝ)))/(2:ℝ)^((k:ℝ)/2) :=
+      _ ≤ (𝒞 1*((3*𝒞 1)^(1/4:ℝ)*X^(1/4:ℝ)))/(2:ℝ)^((k:ℝ)/2) :=
         div_le_div_of_nonneg_left (by positivity) (by positivity) exp
-      _ = _ := by rw [neg_div,Real.rpow_neg (by norm_num : (0:ℝ)≤2)]; unfold c; ring
+      _ = _ := by rw [neg_div,𝔖 (by norm_num : (0:ℝ)≤2)]; unfold c; ring
   have p : 0≤perdida X k := by unfold perdida recargo; positivity
   calc
     _ ≤ X^(1/6:ℝ)*(c*((2:ℝ)^(-(k:ℝ)/2)*X^(1/4:ℝ)))^(1/6:ℝ) :=
-      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow p u (by norm_num)) (by positivity)
+      mul_le_mul_of_nonneg_left (𝒷 p u (by norm_num)) (by positivity)
     _ = cPrima*(X^(1/6:ℝ)*((2:ℝ)^(-(k:ℝ)/2)*X^(1/4:ℝ))^(1/6:ℝ)) := by
-      rw [Real.mul_rpow cn (by positivity)]; unfold c cPrima; ring
+      rw [𝓇 cn (by positivity)]; unfold c cPrima; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (CosteDirecto.ahorro_abundantes hx) (by unfold cPrima; positivity)
 theorem presupuesto_de_etapa (A : Finset ℕ) (inj : RProductsDistinct 3 A) (N K J : ℕ)
-    (np : 0<N) (lp : 3≤Real.log N) (larga : 2048≤Real.log (Real.log N))
-    (kt : (2:ℝ)^K*Real.sqrt (Real.log N)≤Real.log N/3)
-    (jt : (2:ℝ)^J≤256*Real.log (Real.log N)) {X : ℝ}
-    (xp : 2≤X) (xB : X≤30*Real.log (Real.log N)) :
-    let k := ⌈200*Real.log X⌉₊
-    let L := Real.log (N:ℝ)
+    (np : 0<N) (lp : 3≤𝒜 N) (larga : 2048≤𝒜 (𝒜 N))
+    (kt : (2:ℝ)^K*𝒥 (𝒜 N)≤𝒜 N/3)
+    (jt : (2:ℝ)^J≤256*𝒜 (𝒜 N)) {X : ℝ}
+    (xp : 2≤X) (xB : X≤30*𝒜 (𝒜 N)) :
+    let k := ⌈200*𝒜 X⌉₊
+    let L := 𝒜 (N:ℝ)
     let B := banda A N
     let E₀ := TrasladosDelGrupo.equilibrado (equilibradas B L) N
     let I := range (K+1) ×ˢ Icc 4 J
-    let t := fun i : ℕ => (2:ℝ)^(K-i)*Real.sqrt L
+    let t := fun i : ℕ => (2:ℝ)^(K-i)*𝒥 L
     let Y := fun g : ℕ×ℕ => y (t g.1) g.2
     let E := fun g : ℕ×ℕ => TrasladosDelGrupo.adaptativo
-      (grupo (grandes B L) (Real.exp (2*L/3)) (t g.1) g.2) grande (Y g)
+      (grupo (grandes B L) (𝒞 (2*L/3)) (t g.1) g.2) grande (Y g)
     masa false E₀ (2*N) X k + (∑ g∈I,masa false (E g) (Y g) X k) ≤
       (constante*cPrima)*(N:ℝ)^(2/3:ℝ)*X^(-89/8:ℝ) := by
   dsimp only
-  have h := presupuesto false A inj N K J np lp larga kt jt ⌈200*Real.log X⌉₊ xp xB
-  dsimp only [fraccion,Bool.false_eq_true,if_false] at h
+  have h := presupuesto false A inj N K J np lp larga kt jt ⌈200*𝒜 X⌉₊ xp xB
+  dsimp only [fraccion,𝕌,if_false] at h
   apply h.trans
   have cn : 0≤constante := by unfold constante AltasEquilibradas.cB absoluto PresupuestoDeLista.cP MomentosDeAltas.cD MomentosDeAltas.cI VentanasMomentos.K; positivity
-  have b := mul_le_mul_of_nonneg_left (ahorro (by linarith : 1≤X)) (mul_nonneg cn (Real.rpow_nonneg (Nat.cast_nonneg N) (2/3)))
-  simpa only [fraccion, if_false, Bool.false_eq_true, mul_assoc, mul_left_comm, mul_comm] using b
+  have b := mul_le_mul_of_nonneg_left (ahorro (by linarith : 1≤X)) (mul_nonneg cn (𝒱 (𝒢 N) (2/3)))
+  simpa only [fraccion, if_false, 𝕌, mul_assoc, mul_left_comm, mul_comm] using b
 theorem masa_buena (A : Finset ℕ) (inj : RProductsDistinct 3 A) (N K J : ℕ)
-    (np : 0<N) (lp : 3≤Real.log N) (larga : 2048≤Real.log (Real.log N))
-    (kt : (2:ℝ)^K*Real.sqrt (Real.log N)≤Real.log N/3)
-    (jt : (2:ℝ)^J≤256*Real.log (Real.log N)) {X : ℝ}
-    (xp : 2≤X) (xB : X≤30*Real.log (Real.log N)) :
-    let L := Real.log (N:ℝ)
+    (np : 0<N) (lp : 3≤𝒜 N) (larga : 2048≤𝒜 (𝒜 N))
+    (kt : (2:ℝ)^K*𝒥 (𝒜 N)≤𝒜 N/3)
+    (jt : (2:ℝ)^J≤256*𝒜 (𝒜 N)) {X : ℝ}
+    (xp : 2≤X) (xB : X≤30*𝒜 (𝒜 N)) :
+    let L := 𝒜 (N:ℝ)
     let B := banda A N
     let E₀ := TrasladosDelGrupo.equilibrado (equilibradas B L) N
     let I := range (K+1) ×ˢ Icc 4 J
-    let t := fun i : ℕ => (2:ℝ)^(K-i)*Real.sqrt L
+    let t := fun i : ℕ => (2:ℝ)^(K-i)*𝒥 L
     let Y := fun g : ℕ×ℕ => y (t g.1) g.2
     let E := fun g : ℕ×ℕ => TrasladosDelGrupo.adaptativo
-      (grupo (grandes B L) (Real.exp (2*L/3)) (t g.1) g.2) grande (Y g)
+      (grupo (grandes B L) (𝒞 (2*L/3)) (t g.1) g.2) grande (Y g)
     masaDe (buenas E₀ (2*N) X) (2*N) + (∑ g∈I,masaDe (buenas (E g) (Y g) X) (Y g)) ≤
       constante*(N:ℝ)^(2/3:ℝ)*X^(1/6:ℝ) := by
-  simpa only [masa,seleccionEtapa,fraccion,if_true,Real.one_rpow,mul_one] using
+  simpa only [masa,seleccionEtapa,fraccion,if_true,𝔀,mul_one] using
     presupuesto true A inj N K J np lp larga kt jt 0 xp xB
 end
 end Erdos425.AuditoriaTernas.AbundanciaDesdeLaLista
@@ -8034,25 +8023,24 @@ def regular (E : Aristas) (y H : ℕ) (X : ℝ) (e : ℕ×ℕ) : Prop :=
   (1/(2*X))*(gradoU E y e.2*gradoV E y e.1)
 def malas (E : Aristas) (y H : ℕ) (X : ℝ) := E.filter (fun e => ¬regular E y H X e)
 def ricas (E : Aristas) (y : ℕ) (X : ℝ) :=
-  MasaAbundante.seleccionEtapa false (buenas E y X) (DescensoGrafo.nivel X) ⌈200*Real.log X⌉₊
+  MasaAbundante.seleccionEtapa false (buenas E y X) (DescensoGrafo.nivel X) ⌈200*𝒜 X⌉₊
 def altas (E : Aristas) (y : ℕ) (q : ℝ) := E.filter (pasa (marcaAlta E y q))
 def directas (E : Aristas) (y : ℕ) (X q : ℝ) :=
   (bajasGrupo E y (q/X^100) ∪ (buenas E y X).filter (pasa (marcaAlta E y (X^100*q)))) ∪ ricas E y X
 def fuentes (E : Aristas) (X : ℝ) :=
-  E.filter (fun e => (PesoCociente.hasta (DescensoGrafo.nivel X) (e.1*e.2)).card≤⌈200*Real.log X⌉₊)
+  E.filter (fun e => (PesoCociente.hasta (DescensoGrafo.nivel X) (e.1*e.2)).card≤⌈200*𝒜 X⌉₊)
 theorem primeras {E : Aristas} {N y H : ℕ} {L B K : ℝ} (lp : 0<L) (bp : 0<B)
-    (logN : Real.log N=L) (hk : 2*L≤K) (sq : ∀ e∈E,Squarefree (e.1*e.2))
+    (logN : 𝒜 N=L) (hk : 2*L≤K) (sq : ∀ e∈E,Squarefree (e.1*e.2))
     (bd : ∀ e∈E,e.1*e.2≤N) : malas E y H (30*B) ⊆ MarcasInicialesReales.marcas E y H B K := by
   intro e he; obtain ⟨u,v⟩ := e; obtain ⟨eE,bad⟩ := mem_filter.mp he
   by_contra alive
-  have hp (e) (h : e∈E) : 0<e.1 ∧ 0<e.2 := ⟨Nat.pos_of_ne_zero (left_ne_zero_of_mul (sq _ h).ne_zero),
-    Nat.pos_of_ne_zero (right_ne_zero_of_mul (sq _ h).ne_zero)⟩
+  have hp (e) (h : e∈E) : 0<e.1 ∧ 0<e.2 := ⟨𝒯 (left_ne_zero_of_mul (sq _ h).ne_zero), 𝒯 (right_ne_zero_of_mul (sq _ h).ne_zero)⟩
   obtain ⟨m,gr,lists⟩ := MarcasInicialesReales.superviviente (by linarith : 0<K) hp eE alive
   have pos : 0<gradoU E y v*gradoV E y u := mul_pos (by linarith [gr.1]) (by linarith [gr.2])
   have q := GrafoBanda.momento_inicial (by linarith : 0<K) eE sq (fun p h => (lists _ h).1) (fun p h => (lists _ h).2)
-  have hl := (Real.log_le_log (by exact_mod_cast Nat.pos_of_ne_zero (sq _ eE).ne_zero :
+  have hl := (𝒲 (by exact_mod_cast 𝒯 (sq _ eE).ne_zero :
     (0:ℝ)<((u*v:ℕ):ℝ)) (by exact_mod_cast bd _ eE : ((u*v:ℕ):ℝ)≤N)).trans_eq logN
-  have t := AbsorcionEtapa.momento_inicial (Nat.pos_of_ne_zero (sq _ eE).ne_zero)
+  have t := AbsorcionEtapa.momento_inicial (𝒯 (sq _ eE).ne_zero)
     (by positivity : 0<30*B) lp hl hk ((div_le_iff₀ pos).mpr q)
   exact bad ⟨m,gr,(div_le_iff₀ pos).mp t⟩
 private theorem cuenta_buena {E : Aristas} {y H : ℕ} {X : ℝ} (xp : 2≤X) {e : ℕ×ℕ}
@@ -8075,11 +8063,11 @@ private theorem referencia (E : Aristas) (y : ℕ) (v : PreimagenesEtapa.Arista�
   unfold proporcion ReferenciasObservadas.momento; ring
 private theorem positivo (y x : ℕ) : 0<(peso y x:ℝ) := by exact_mod_cast (show (0:ℚ)<peso y x by unfold peso; positivity)
 theorem paso {E : Aristas} {y H : ℕ} {X X' C q : ℝ}
-    (hc : 0≤C) (act : AbsorcionEtapa.umbral C≤X) (sig : X'=205*Real.log X)
+    (hc : 0≤C) (act : AbsorcionEtapa.umbral C≤X) (sig : X'=205*𝒜 X)
     (cut : DescensoGrafo.nivel X≤y) (sq : ∀ e∈E,Squarefree (e.1*e.2))
     (brazos : ∀ e∈E,e.1≤H → e.2≤H → TrasladosDelGrupo.Brazos E
       (DescensoGrafo.nivel X') (DescensoGrafo.nivel X) e.1 e.2) :
-    masaDe (malas E y H X') y ≤ (1+(⌈200*Real.log X⌉₊:ℝ))*
+    masaDe (malas E y H X') y ≤ (1+(⌈200*𝒜 X⌉₊:ℝ))*
       (masaDe (malas E y H X) y+masaDe (directas E y X q) y) := by
   let P := malas E y H X
   let D := directas E y X q
@@ -8087,7 +8075,7 @@ theorem paso {E : Aristas} {y H : ℕ} {X X' C q : ℝ}
   let T := altas E y (X^100*q)
   let z := DescensoGrafo.nivel X'
   let b := DescensoGrafo.nivel X
-  let k := ⌈200*Real.log X⌉₊
+  let k := ⌈200*𝒜 X⌉₊
   let γu := q/ReferenciasObservadas.total E y Prod.snd
   let γv := q/ReferenciasObservadas.total E y Prod.fst
   have xx := AbsorcionEtapa.controles hc act
@@ -8168,7 +8156,7 @@ noncomputable section
 abbrev Id := Option (ℕ×ℕ)
 def pesoGrupo (N K : ℕ) : Id→ℝ
   | none => 1
-  | some (i,j) => AltasDeLista.inverso (escala (Real.log N) K i) (Real.log N) j
+  | some (i,j) => AltasDeLista.inverso (escala (𝒜 N) K i) (𝒜 N) j
 theorem suma_indices (K J : ℕ) (F : Id→ℝ) :
     ∑ g∈indices K J,F g = F none + ∑ g∈range (K+1) ×ˢ Icc 4 J,F (some g) := by
   rw [indices,sum_insert (by simp)]
@@ -8180,24 +8168,24 @@ private theorem suma_decae (n : ℕ) : ∑ j∈range n,(1:ℝ)/(1+j:ℝ)^2≤2-2
   | succ n ih =>
     rw [sum_range_succ]; push_cast
     apply (add_le_add_left ih _).trans
-    have p := Nat.cast_nonneg (α:=ℝ) n
+    have p := 𝒢 (α:=ℝ) n
     field_simp <;> nlinarith
-theorem pesos (N K J : ℕ) {L : ℝ} (nl : Real.log N=L) (lp : 0<L)
-    (kt : (2:ℝ)^K*Real.sqrt L≤L/3) : ∑ g∈indices K J,pesoGrupo N K g≤21 := by
+theorem pesos (N K J : ℕ) {L : ℝ} (nl : 𝒜 N=L) (lp : 0<L)
+    (kt : (2:ℝ)^K*𝒥 L≤L/3) : ∑ g∈indices K J,pesoGrupo N K g≤21 := by
   rw [suma_indices]
   let I := range (K+1) ×ˢ Icc 4 J
   have wt (g : ℕ×ℕ) (hg : g∈I) : pesoGrupo N K (some g) ≤ (9/10:ℝ)^g.1*(1/(1+g.2:ℝ)^2) := by
     have i := mem_range.mp (mem_product.mp hg).1
     have t : escala L K g.1*(2:ℝ)^g.1≤L := by
-      unfold escala; rw [mul_right_comm,←pow_add,Nat.sub_add_cancel (by omega : g.1≤K)]; linarith
+      unfold escala; rw [mul_right_comm,←pow_add,𝔛 (by omega : g.1≤K)]; linarith
     have r := SerieDelCruce.tau_del_tope _ lp t
     have pos : 0≤escala L K g.1/L := div_nonneg (by unfold escala; positivity) lp.le
     have base : (1/2:ℝ)^(1/6:ℝ) ≤ 9/10 := by
       apply le_of_pow_le_pow_left₀ (n:=6) (by decide) (by norm_num)
-      rw [←Real.rpow_mul_natCast (by norm_num : (0:ℝ)≤1/2)]; norm_num
-    have v := Real.rpow_le_rpow pos r (by norm_num : 0≤(1/6:ℝ))
-    rw [←Real.rpow_natCast_mul (by norm_num : (0:ℝ)≤1/2),mul_comm (g.1:ℝ),Real.rpow_mul_natCast (by norm_num)] at v
-    change AltasDeLista.inverso (escala (Real.log N) K g.1) (Real.log N) g.2≤_
+      rw [←𝒶 (by norm_num : (0:ℝ)≤1/2)]; norm_num
+    have v := 𝒷 pos r (by norm_num : 0≤(1/6:ℝ))
+    rw [←𝓓 (by norm_num : (0:ℝ)≤1/2),mul_comm (g.1:ℝ),𝒶 (by norm_num)] at v
+    change AltasDeLista.inverso (escala (𝒜 N) K g.1) (𝒜 N) g.2≤_
     rw [nl]; unfold AltasDeLista.inverso; rw [div_eq_mul_one_div]
     exact mul_le_mul_of_nonneg_right (v.trans (pow_le_pow_left₀ (by positivity) base _)) (by positivity)
   have sel : Icc 4 J⊆range (J+1) := fun x h => mem_range.mpr (by have := (mem_Icc.mp h).2; omega)
@@ -8218,22 +8206,22 @@ theorem pesos (N K J : ℕ) {L : ℝ} (nl : Real.log N=L) (lp : 0<L)
 def S (N K J : ℕ) (F : Id→Aristas) := ∑ g∈indices K J,masaDe (F g) (corte N K g)
 def todas (A : Finset ℕ) (N K J : ℕ) := S N K J (grafo A N K)
 def malas (A : Finset ℕ) (N K J : ℕ) (X : ℝ) :=
-  S N K J (fun g => EtapaIntrinseca.malas (grafo A N K g) (corte N K g) ⌊(N:ℝ)^(2/3:ℝ)/(Real.log N)^40⌋₊ X)
+  S N K J (fun g => EtapaIntrinseca.malas (grafo A N K g) (corte N K g) ⌊(N:ℝ)^(2/3:ℝ)/(𝒜 N)^40⌋₊ X)
 def directas (A : Finset ℕ) (N K J : ℕ) (X : ℝ) :=
   S N K J (fun g => EtapaIntrinseca.directas (grafo A N K g) (corte N K g) X ((N:ℝ)^(2/3:ℝ)*pesoGrupo N K g))
 def c := 1+AltasDesdeLaLista.constante
 def perdida := 42+AltasDesdeLaLista.constante*c^(1/6:ℝ)+AltasDesdeLaLista.constante*AbundanciaDesdeLaLista.cPrima
 theorem costes (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (np : 0<N)
-    (lp : 3≤Real.log N) (large : 2048≤Real.log (Real.log N))
-    (kt : (2:ℝ)^K*Real.sqrt (Real.log N)≤Real.log N/3) (jt : (2:ℝ)^J≤256*Real.log (Real.log N))
-    {X : ℝ} (xp : 2≤X) (xt : X≤30*Real.log (Real.log N))
+    (lp : 3≤𝒜 N) (large : 2048≤𝒜 (𝒜 N))
+    (kt : (2:ℝ)^K*𝒥 (𝒜 N)≤𝒜 N/3) (jt : (2:ℝ)^J≤256*𝒜 (𝒜 N))
+    {X : ℝ} (xp : 2≤X) (xt : X≤30*𝒜 (𝒜 N))
     (prev : malas A N K J X≤(N:ℝ)^(2/3:ℝ)/X^2) :
     todas A N K J ≤ c*(N:ℝ)^(2/3:ℝ)*X^(1/6:ℝ) ∧
     directas A N K J X ≤ perdida*((N:ℝ)^(2/3:ℝ)/X^5) := by
   let E := grafo A N K
   let Y := corte N K
   let M := (N:ℝ)^(2/3:ℝ)
-  let H := ⌊M/(Real.log N)^40⌋₊
+  let H := ⌊M/(𝒜 N)^40⌋₊
   let w := pesoGrupo N K
   let I := indices K J
   let W := todas A N K J
@@ -8245,7 +8233,7 @@ theorem costes (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (np 
   have mp : 0<M := by dsimp [M]; positivity
   have xp1 : 1≤X := by linarith
   have x0 : 0<X := by linarith
-  have x6 := Real.one_le_rpow xp1 (by norm_num : 0≤(1/6:ℝ))
+  have x6 := 𝓢 xp1 (by norm_num                : 0≤(1/6:ℝ))
   have cn : 0≤AltasDesdeLaLista.constante := by
     unfold AltasDesdeLaLista.constante AltasEquilibradas.cB AltasDeLista.absoluto PresupuestoDeLista.cP
       MomentosDeAltas.cD MomentosDeAltas.cI VentanasMomentos.K; positivity
@@ -8278,7 +8266,7 @@ theorem costes (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (np 
     | none => norm_num [w,pesoGrupo]
     | some p => dsimp [w,pesoGrupo,AltasDeLista.inverso,escala]; positivity
   have low := ReferenciasObservadas.bajas_total I E Y w mp.le (pow_pos x0 100) weight
-  have wx := pesos N K J rfl (by linarith : 0<Real.log N) kt
+  have wx := pesos N K J rfl (by linarith : 0<𝒜 N) kt
   have low' : S N K J B≤42*(M/X^100) := by
     have z := low.trans (mul_le_mul_of_nonneg_left wx (by positivity))
     have eq : S N K J B=MarcasGrupos.masaTotal I Y (fun g => ReferenciasObservadas.bajasGrupo (E g) (Y g) (M/X^100*w g)) := by
@@ -8288,8 +8276,8 @@ theorem costes (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (np 
   have high' := high.trans (mul_le_mul_of_nonneg_left
     (CosteDirecto.ahorro_altos xp1 wn mp (by unfold c; linarith) wc) (mul_nonneg cn mp.le))
   have xx (a : ℝ) (less : a≤ -5) : X^a≤1/X^5 := by
-    apply (Real.rpow_le_rpow_of_exponent_le xp1 less).trans_eq
-    rw [show (-5:ℝ) = -(5:ℕ) by norm_num,Real.rpow_neg x0.le,Real.rpow_natCast,one_div]
+    apply (𝒾 xp1 less).trans_eq
+    rw [show (-5:ℝ) = -(5:ℕ) by norm_num,𝔖 x0.le,𝓐,one_div]
   have cp : 0≤AbundanciaDesdeLaLista.cPrima := by unfold AbundanciaDesdeLaLista.cPrima; positivity
   have ch : 0≤c^(1/6:ℝ) := by unfold c; positivity
   have ha := mul_le_mul_of_nonneg_left (xx _ (by norm_num : (-593/36:ℝ)≤ -5))
@@ -8317,17 +8305,17 @@ noncomputable section
 def C := max 1 perdida
 def tope := AbsorcionEtapa.umbral C
 private theorem positivo : 0≤C := le_trans (by norm_num : (0:ℝ)≤1) (le_max_left ..)
-theorem brazos (A : Finset ℕ) (N K J : ℕ) (np : 0<N) (lp : 3≤Real.log N)
-    (large : 2048≤Real.log (Real.log N)) (kt : (2:ℝ)^K*Real.sqrt (Real.log N)≤Real.log N/3)
-    (jt : (2:ℝ)^J≤256*Real.log (Real.log N)) {X X' : ℝ} (xp : 2≤X) (xB : X≤30*Real.log (Real.log N)) :
-    let L := Real.log (N:ℝ)
+theorem brazos (A : Finset ℕ) (N K J : ℕ) (np : 0<N) (lp : 3≤𝒜 N)
+    (large : 2048≤𝒜 (𝒜 N)) (kt : (2:ℝ)^K*𝒥 (𝒜 N)≤𝒜 N/3)
+    (jt : (2:ℝ)^J≤256*𝒜 (𝒜 N)) {X X' : ℝ} (xp : 2≤X) (xB : X≤30*𝒜 (𝒜 N)) :
+    let L := 𝒜 (N:ℝ)
     let H := ⌊(N:ℝ)^(2/3:ℝ)/L^40⌋₊
     ∀ g∈indices K J,DescensoGrafo.nivel X≤corte N K g ∧
       ∀ e∈grafo A N K g,e.1≤H → e.2≤H → TrasladosDelGrupo.Brazos (grafo A N K g)
         (DescensoGrafo.nivel X') (DescensoGrafo.nivel X) e.1 e.2 := by
   dsimp only
-  let L := Real.log (N:ℝ)
-  let B := Real.log L
+  let L := 𝒜 (N:ℝ)
+  let B := 𝒜 L
   let M := (N:ℝ)^(2/3:ℝ)
   let Z := DescensoGrafo.nivel X
   have ll : 3≤L := lp
@@ -8335,37 +8323,37 @@ theorem brazos (A : Finset ℕ) (N K J : ℕ) (np : 0<N) (lp : 3≤Real.log N)
   have sq (m : ℕ) (hm : m∈banda A N) := (mem_filter.mp hm).2.1
   have depth := amplitud lpos large
   have hB : 2048≤B := large
-  have eq : Real.exp L=N := Real.exp_log (by exact_mod_cast np)
-  have root : Real.sqrt L≤L/3 := (le_mul_of_one_le_left (Real.sqrt_nonneg _) (one_le_pow₀ (by norm_num : (1:ℝ)≤2))).trans kt
+  have eq : 𝒞 L=N := 𝒻 (by exact_mod_cast np)
+  have root : 𝒥 L≤L/3 := (le_mul_of_one_le_left (𝒴 _) (one_le_pow₀ (by norm_num : (1:ℝ)≤2))).trans kt
   have xn : X≤L := by nlinarith only [depth,root,xB,hB,sq_nonneg (B-1)]
-  have hz : (Z:ℝ)≤Real.exp X := Nat.floor_le (Real.exp_pos _).le
+  have hz : (Z:ℝ)≤𝒞 X := 𝒿 (𝒩 _).le
   intro g hg; cases g with
   | none =>
-    refine ⟨(by exact_mod_cast hz.trans ((Real.exp_le_exp.mpr xn).trans_eq eq) : Z≤N).trans (by omega : N≤2*N),?_⟩
+    refine ⟨(by exact_mod_cast hz.trans ((𝒰.mpr xn).trans_eq eq) : Z≤N).trans (by omega : N≤2*N),?_⟩
     have pow30 : (Z:ℝ)≤L^30 := by
-      have lt := hz.trans (Real.exp_le_exp.mpr xB)
-      rw [show (30:ℝ)*Real.log (Real.log N)=(30:ℕ)*Real.log L by norm_num [L],Real.exp_nat_mul,Real.exp_log lpos] at lt
+      have lt := hz.trans (𝒰.mpr xB)
+      rw [show (30:ℝ)*𝒜 (𝒜 N)=(30:ℕ)*𝒜 L by norm_num [L],𝓌,𝒻 lpos] at lt
       exact lt
     have cap (u : ℕ) (hu : u≤⌊M/L^40⌋₊) : (Z*u)^3≤N^2 := by
-      have hi : (u:ℝ)≤M/L^40 := (by exact_mod_cast hu : (u:ℝ)≤(⌊M/L^40⌋₊:ℕ)).trans (Nat.floor_le (by dsimp [M]; positivity))
+      have hi : (u:ℝ)≤M/L^40 := (by exact_mod_cast hu : (u:ℝ)≤(⌊M/L^40⌋₊:ℕ)).trans (𝒿 (by dsimp [M]; positivity))
       have ztop := pow30.trans (pow_le_pow_right₀ (by linarith : 1≤L) (by decide : 30≤40))
       have m : (Z:ℝ)*u≤M := (mul_le_mul ztop hi (by positivity) (by positivity)).trans_eq (by field_simp)
       have p := pow_le_pow_left₀ (by positivity) m 3
-      dsimp [M] at p; rw [←Real.rpow_mul_natCast (Nat.cast_nonneg N)] at p; norm_num at p; exact_mod_cast p
+      dsimp [M] at p; rw [←𝒶 (𝒢 N)] at p; norm_num at p; exact_mod_cast p
     intro e _ u v
     exact TrasladosDelGrupo.brazos_equilibrados (fun m hm => sq _ (mem_filter.mp hm).1) (cap _ u) (cap _ v)
   | some g =>
     obtain ⟨i,j⟩ := g
     have mem : (i,j)∈range (K+1) ×ˢ Icc 4 J := by simpa [indices] using hg
     let t := escala L K i
-    have bot : Real.sqrt L≤t := le_mul_of_one_le_left (Real.sqrt_nonneg _) (one_le_pow₀ (by norm_num))
-    have top : t≤L/3 := (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) (Nat.sub_le K i)) (Real.sqrt_nonneg _)).trans kt
+    have bot : 𝒥 L≤t := le_mul_of_one_le_left (𝒴 _) (one_le_pow₀ (by norm_num))
+    have top : t≤L/3 := (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) (𝕍 K i)) (𝒴 _)).trans kt
     have dj := (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) (mem_Icc.mp (mem_product.mp mem).2).2).trans jt
     have xl : X≤t/(2:ℝ)^j := by
       apply (le_div_iff₀ (by positivity)).mpr
       apply (mul_le_mul xB dj (by positivity) (by positivity)).trans
       nlinarith only [depth,bot]
-    have cut : Z≤y t j := Nat.floor_mono (Real.exp_le_exp.mpr xl)
+    have cut : Z≤y t j := 𝓥 (𝒰.mpr xl)
     refine ⟨cut,?_⟩
     intro e _ _ _
     apply TrasladosDelGrupo.brazos_adaptativos _ _ cut
@@ -8376,24 +8364,24 @@ theorem brazos (A : Finset ℕ) (N K J : ℕ) (np : 0<N) (lp : 3≤Real.log N)
       refine ⟨pp,?_⟩
       by_contra! bad
       have z : (grande m:ℝ)≤y t j := by exact_mod_cast bad
-      have logz := Real.log_le_log (by exact_mod_cast pp.pos) (z.trans (Nat.floor_le (Real.exp_pos _).le))
-      rw [Real.log_exp] at logz
-      have dn : t/(2:ℝ)^j≤t := div_le_self ((Real.sqrt_nonneg _).trans bot) (one_le_pow₀ (by norm_num))
+      have logz := 𝒲 (by exact_mod_cast pp.pos) (z.trans (𝒿 (𝒩 _).le))
+      rw [𝓃] at logz
+      have dn : t/(2:ℝ)^j≤t := div_le_self ((𝒴 _).trans bot) (one_le_pow₀ (by norm_num))
       linarith [h.2]
 def escalas (b : ℝ) : ℕ→ℝ
   | 0 => b
-  | i+1 => 205*Real.log (escalas b i)
+  | i+1 => 205*𝒜 (escalas b i)
 private theorem primero (x : ℕ→ℝ) (t : ℝ) (ex : ∃ i, x i<t) :
     ∃ j, x j<t ∧ ∀ k < j,t≤x k := by
   classical
-  exact ⟨Nat.find ex,Nat.find_spec ex,fun k hk => le_of_not_gt (Nat.find_min ex hk)⟩
+  exact ⟨𝕦 ex,𝔯 ex,fun k hk => le_of_not_gt (𝕠 ex hk)⟩
 theorem terminal (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (np : 0<N)
-    (lp : 3≤Real.log N) (large : ArranqueDesdeLaLista.umbral≤Real.log (Real.log N))
-    (kt : (2:ℝ)^K*Real.sqrt (Real.log N)≤Real.log N/3) (jt : (2:ℝ)^J<256*Real.log (Real.log N)) :
+    (lp : 3≤𝒜 N) (large : ArranqueDesdeLaLista.umbral≤𝒜 (𝒜 N))
+    (kt : (2:ℝ)^K*𝒥 (𝒜 N)≤𝒜 N/3) (jt : (2:ℝ)^J<256*𝒜 (𝒜 N)) :
     todas A N K J ≤ (c*tope^(1/6:ℝ))*(N:ℝ)^(2/3:ℝ) := by
   let M := (N:ℝ)^(2/3:ℝ)
-  let L := Real.log (N:ℝ)
-  let B := Real.log L
+  let L := 𝒜 (N:ℝ)
+  let B := 𝒜 L
   let E := grafo A N K
   let y := corte N K
   let G := indices K J
@@ -8407,7 +8395,7 @@ theorem terminal (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (n
   have bd (g) (hg : g∈G) (e) (he : e∈E g) := (mem_filter.mp ((obs g hg).etiquetas _ he)).2.2.2
   have mass0 := ArranqueDesdeLaLista.presupuesto A adm N K J np lp large kt jt
   have state : ∀ g∈G,EtapaIntrinseca.malas (E g) (y g) H (30*B) ⊆MarcasInicialesReales.marcas (E g) (y g) H B (⌈2*L⌉₊:ℝ) :=
-    fun g hg => EtapaIntrinseca.primeras lpos (by linarith) rfl (Nat.le_ceil _) (sq g hg) (bd g hg)
+    fun g hg => EtapaIntrinseca.primeras lpos (by linarith) rfl (𝔤 _) (sq g hg) (bd g hg)
   have start : malas A N K J (30*B)≤M/(30*B)^2 := by
     apply le_trans _ mass0; apply sum_le_sum; intro g hg
     exact sum_le_sum_of_subset_of_nonneg (state g hg) (fun e _ _ => mul_nonneg (MarcasInicialesReales.peso_unidad _ _).1 (MarcasInicialesReales.peso_unidad _ _).1)
@@ -8419,12 +8407,12 @@ theorem terminal (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (n
     | succ i ih =>
       intro h; have a := AbsorcionEtapa.controles cx (h i (by omega))
       have ant := ih (fun j hj => h j (by omega))
-      change 205*Real.log (X i)≤_; linarith [a.1,a.2.1]
+      change 205*𝒜 (X i)≤_; linarith [a.1,a.2.1]
   have ex : ∃ i,X i<tope := by
     apply terminacion (by exact le_trans (by norm_num : (0:ℝ)≤205^4) (le_max_left ..))
     intro i h
     have z := AbsorcionEtapa.controles cx h
-    change _≤_ ; change 205*Real.log (X i)≤_; linarith [z.1,z.2.1]
+    change _≤_ ; change 205*𝒜 (X i)≤_; linarith [z.1,z.2.1]
   obtain ⟨I,endX,active⟩ := primero X tope ex
   have keep : ∀ i≤I,2≤X i ∧ malas A N K J (X i)≤M/(X i)^2 := by
     intro i; induction i with
@@ -8440,7 +8428,7 @@ theorem terminal (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (n
         (arm g hg).1 (sq g hg) (arm g hg).2
       have a := sum_le_sum per
       simp only [←mul_sum,sum_add_distrib] at a
-      change malas A N K J (X (i+1))≤(1+(⌈200*Real.log (X i)⌉₊:ℝ))*(malas A N K J (X i)+directas A N K J (X i)) at a
+      change malas A N K J (X (i+1))≤(1+(⌈200*𝒜 (X i)⌉₊:ℝ))*(malas A N K J (X i)+directas A N K J (X i)) at a
       have cmp : malas A N K J (X i)+directas A N K J (X i)≤C*(M/(X i)^2+M/(X i)^5) := by
         have a1 := mul_le_mul_of_nonneg_right (le_max_left 1 perdida) (show 0≤M/(X i)^2 by positivity)
         have xx : 0<X i := by linarith [old.1]
@@ -8455,7 +8443,7 @@ theorem terminal (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N K J : ℕ) (n
   have cn : 0≤c := by unfold c AltasDesdeLaLista.constante AltasEquilibradas.cB AltasDeLista.absoluto PresupuestoDeLista.cP
                              MomentosDeAltas.cD MomentosDeAltas.cI VentanasMomentos.K; positivity
   apply z.trans
-  have h := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by linarith [final.1] : 0≤X I) endX.le (by norm_num : 0≤(1/6:ℝ))) (mul_nonneg cn mp)
+  have h := mul_le_mul_of_nonneg_left (𝒷 (by linarith [final.1] : 0≤X I) endX.le (by norm_num : 0≤(1/6:ℝ))) (mul_nonneg cn mp)
   dsimp only [M] at h; linarith only [h]
 end
 end Erdos425.AuditoriaTernas.DescensoDesdeLaLista
@@ -8475,18 +8463,18 @@ theorem dos_de_tres {A : Finset ℕ} (inj : RProductsDistinct 3 A) (gr : 5≤A.c
   have q := inj (insert_subset he hs) (insert_subset he ht)
     (by rw [card_insert_of_notMem ns,cs]) (by rw [card_insert_of_notMem nt,ct])
     (by rw [prod_insert ns,prod_insert nt,eq])
-  simpa [Finset.erase_insert ns,Finset.erase_insert nt] using congrArg (fun F : Finset ℕ => F.erase e) q
+  simpa [𝔹 ns,𝔹 nt] using congrArg (fun F : Finset ℕ => F.erase e) q
 def grandes (A : Finset ℕ) := A.filter (fun m => 1 < m ∧ m^2 < (grande m)^3)
 def cofactor (m : ℕ) := m/grande m
 private theorem datos {A : Finset ℕ} {m : ℕ} (hm : m∈grandes A) :
     m∈A ∧ (grande m).Prime ∧ grande m*cofactor m=m ∧ 0<cofactor m ∧ (cofactor m)^3≤ m := by
   have ht := (mem_filter.mp hm).2
-  have ne := Nat.nonempty_primeFactors.mpr ht.1
+  have ne := 𝓔.mpr ht.1
   obtain ⟨p,hp,eq⟩ := exists_mem_eq_sup _ ne (id : ℕ→ℕ)
   have inpf : grande m∈m.primeFactors := by simpa [grande,eq] using hp
-  have div := (Nat.mem_primeFactors.mp inpf).2.1
-  have mul : grande m*cofactor m=m := Nat.mul_div_cancel' div
-  have pp := (Nat.mem_primeFactors.mp inpf).1
+  have div := (𝒦.mp inpf).2.1
+  have mul : grande m*cofactor m=m := 𝒸 div
+  have pp := (𝒦.mp inpf).1
   have co : 0<cofactor m := by
     by_contra! h
     have hc : cofactor m=0 := by omega
@@ -8501,7 +8489,7 @@ private theorem datos {A : Finset ℕ} {m : ℕ} (hm : m∈grandes A) :
   refine ⟨(mem_filter.mp hm).1,pp,mul,co,?_⟩
   calc
     _ = (cofactor m)^2*cofactor m := by ring
-    _ ≤ grande m*cofactor m := Nat.mul_le_mul_right _ low.le
+    _ ≤ grande m*cofactor m := 𝓎 _ low.le
     _ = _ := mul
 end
 end Erdos425.AuditoriaTernas.PrimosGlobales
@@ -8513,7 +8501,7 @@ open scoped Classical
 noncomputable section
 theorem dividir {A B : Finset ℕ} {d : ℕ} (hd : 0<d) (adm : RProductsDistinct 3 A)
     (incl : ∀ a∈B,d*a∈A) : RProductsDistinct 3 B := by
-  let f : ℕ ↪ ℕ := ⟨(d*·),fun _ _ h => Nat.eq_of_mul_eq_mul_left hd h⟩
+  let f : ℕ ↪ ℕ := ⟨(d*·),fun _ _ h => 𝓫 hd h⟩
   intro S T hs ht cs ct eq
   have sub (U : Finset ℕ) (hu : U⊆B) : U.map f⊆A := by
     intro x hx
@@ -8525,7 +8513,7 @@ theorem dividir {A B : Finset ℕ} {d : ℕ} (hd : 0<d) (adm : RProductsDistinct
     rw [prod_mul_distrib]; simp
   have same := adm (sub S hs) (sub T ht) (by simpa using cs) (by simpa using ct)
     (by rw [mult,mult,cs,ct,eq])
-  exact Finset.map_injective f same
+  exact 𝕯 f same
 theorem fila_unica {A : Finset ℕ} (adm : RProductsDistinct 2 A) {S : Finset ℕ}
     {T : ℕ→Finset ℕ} (et : ∀ p∈S,∀ b∈T p,p*b∈A)
     (unica : ∀ p∈S,∀ b∈T p,∀ q∈S,∀ c∈T q,p*b=q*c → p=q ∧ b=c)
@@ -8537,14 +8525,14 @@ theorem fila_unica {A : Finset ℕ} (adm : RProductsDistinct 2 A) {S : Finset �
   have eq : ({p*b,q*c}:Finset ℕ)={p*c,q*b} := adm
     (by simp [insert_subset_iff,et _ hp _ hpb,et _ hq _ hqc])
     (by simp [insert_subset_iff,et _ hp _ hpc,et _ hq _ hqb]) (by simp [bc]) (by simp [cb])
-    (by rw [Finset.prod_pair bc,Finset.prod_pair cb]; dsimp; ring)
+    (by rw [𝕊 bc,𝕊 cb]; dsimp; ring)
   have mem : p*b∈({p*c,q*b}:Finset ℕ) := eq ▸ mem_insert_self _ _
   rcases mem_insert.mp mem with h|h
   · exact dif (unica _ hp _ hpb _ hp _ hpc h).2
   · exact np (unica _ hp _ hpb _ hq _ hqb (mem_singleton.mp h)).1
 theorem incidencias (S T : Finset ℕ) (v : ℕ→Finset ℕ) (sub : ∀ p∈S,v p⊆T)
     (unica : ∀ p∈S,∀ q∈S,∀ b∈v p,∀ c∈v p,b∈v q → c∈v q → b≠c → p=q) :
-    (∑ p∈S,((v p).card:ℝ)) ≤ S.card+Real.sqrt S.card*T.card := by
+    (∑ p∈S,((v p).card:ℝ)) ≤ S.card+𝒥 S.card*T.card := by
   let pares := fun p => (v p).offDiag
   let all := S.sigma pares
   have target : all.image Sigma.snd ⊆ T×ˢT := by
@@ -8552,7 +8540,7 @@ theorem incidencias (S T : Finset ℕ) (v : ℕ→Finset ℕ) (sub : ∀ p∈S,v
     obtain ⟨hp,he⟩ := mem_sigma.mp h
     have z := mem_offDiag.mp he
     exact mem_product.mpr ⟨sub _ hp z.1,sub _ hp z.2.1⟩
-  have unique : Set.InjOn Sigma.snd (all : Set ((p:ℕ) × (ℕ×ℕ))) := by
+  have unique : 𝓳 Sigma.snd (all : Set ((p:ℕ) × (ℕ×ℕ))) := by
     rintro ⟨p,b,c⟩ hp ⟨q,x,y⟩ hq eq
     obtain ⟨rfl,rfl⟩ := Prod.mk.inj eq
     obtain ⟨ps,z⟩ := mem_sigma.mp hp
@@ -8577,9 +8565,9 @@ theorem incidencias (S T : Finset ℕ) (v : ℕ→Finset ℕ) (sub : ∀ p∈S,v
     exact_mod_cast (by simpa [pow_two] using size : ∑ p∈S,(pares p).card≤T.card^2)
   have cs := sum_mul_sq_le_sq_mul_sq S (fun _ : ℕ => (1:ℝ)) f
   simp only [one_mul,one_pow,sum_const,nsmul_eq_mul,mul_one] at cs
-  have top : (∑ p∈S,f p)≤Real.sqrt S.card*T.card := by
+  have top : (∑ p∈S,f p)≤𝒥 S.card*T.card := by
     apply le_of_sq_le_sq _ (by positivity)
-    rw [mul_pow,Real.sq_sqrt (by positivity)]
+    rw [mul_pow,𝓈 (by positivity)]
     exact cs.trans (mul_le_mul_of_nonneg_left sumSq (by positivity))
   have per (p : ℕ) : ((v p).card:ℝ)≤1+f p := by
     dsimp [f]; exact_mod_cast (by omega : (v p).card≤1+((v p).card-1))
@@ -8595,10 +8583,10 @@ namespace Erdos425.AuditoriaTernas.CuadradosGlobales
 open Finset PrimerCorteDeLista
 open scoped Classical
 noncomputable section
-def base (m : ℕ) := (Nat.sq_mul_squarefree m).choose
-def raiz (m : ℕ) := (Nat.sq_mul_squarefree m).choose_spec.choose
+def base (m : ℕ) := (𝔎 m).choose
+def raiz (m : ℕ) := (𝔎 m).choose_spec.choose
 theorem descomp (m : ℕ) : raiz m^2*base m=m ∧ Squarefree (base m) :=
-  (Nat.sq_mul_squarefree m).choose_spec.choose_spec
+  (𝔎 m).choose_spec.choose_spec
 def Local (C : ℝ) : Prop := ∀ N : ℕ,∀ A : Finset ℕ,RProductsDistinct 3 A →
   (∀ a∈A,Squarefree a ∧ N<2*a ∧ a≤N ∧ (grande a)^3≤N^2) → (A.card:ℝ)≤C*(N:ℝ)^(2/3:ℝ)
 private theorem hereda {A D : Finset ℕ} (adm : RProductsDistinct 3 A) (sub : D⊆A) :
@@ -8606,7 +8594,7 @@ private theorem hereda {A D : Finset ℕ} (adm : RProductsDistinct 3 A) (sub : D
 theorem prefijo {C : ℝ} (cp : 0≤C) (loc : Local C) (n : ℕ) (A : Finset ℕ)
     (adm : RProductsDistinct 3 A) (ran : ∀ a∈A,0<a ∧ a≤n ∧ Squarefree a ∧ (grande a)^3≤a^2) :
     (A.card:ℝ)≤4*C*(n:ℝ)^(2/3:ℝ) := by
-  induction n using Nat.strong_induction_on generalizing A with
+  induction n using 𝔲 generalizing A with
   | h n ih =>
     by_cases nz : n=0
     · subst n; have emp : A=∅ := eq_empty_iff_forall_notMem.mpr (fun a ha => by have z := ran a ha; omega)
@@ -8615,23 +8603,23 @@ theorem prefijo {C : ℝ} (cp : 0≤C) (loc : Local C) (n : ℕ) (A : Finset ℕ
     let D := A.filter (fun a => 2*a≤n)
     have z := loc n F (hereda adm (filter_subset _ _)) (by
       intro a ha; obtain ⟨h,k⟩ := mem_filter.mp ha; have t := ran _ h
-      exact ⟨t.2.2.1,k,t.2.1,t.2.2.2.trans (Nat.pow_le_pow_left t.2.1 _)⟩)
-    have u := ih (n/2) (Nat.div_lt_self (Nat.pos_of_ne_zero nz) (by decide)) D (hereda adm (filter_subset _ _)) (by
+      exact ⟨t.2.2.1,k,t.2.1,t.2.2.2.trans (𝓒 t.2.1 _)⟩)
+    have u := ih (n/2) (𝕖 (𝒯 nz) (by decide)) D (hereda adm (filter_subset _ _)) (by
       intro a ha; obtain ⟨h,k⟩ := mem_filter.mp ha; have t := ran _ h
-      exact ⟨t.1,(Nat.le_div_iff_mul_le (by decide : 0<2)).mpr (by omega),t.2.2⟩)
+      exact ⟨t.1,(𝓛 (by decide : 0<2)).mpr (by omega),t.2.2⟩)
     have sub : A⊆F∪D := by
       intro a ha; rcases lt_or_ge n (2*a) with h|h
       · exact mem_union_left _ (mem_filter.mpr ⟨ha,h⟩)
       · exact mem_union_right _ (mem_filter.mpr ⟨ha,h⟩)
     have both : (A.card:ℝ)≤F.card+D.card := by exact_mod_cast (card_le_card sub).trans (card_union_le ..)
     have q : ((n/2:ℕ):ℝ)≤(n:ℝ)*(1/2) := by
-      have t : (n/2)*2≤n := Nat.div_mul_le_self _ _
+      have t : (n/2)*2≤n := 𝓬 _ _
       exact (show ((n/2:ℕ):ℝ)*2≤(n:ℝ) by exact_mod_cast t) |> fun h => by linarith
     have half : (1/2:ℝ)^(2/3:ℝ)≤3/4 := by
       apply le_of_pow_le_pow_left₀ (n:=3) (by decide) (by norm_num)
-      rw [←Real.rpow_mul_natCast (by norm_num : (0:ℝ)≤1/2)]; norm_num
-    have small := Real.rpow_le_rpow (Nat.cast_nonneg _) q (by norm_num : 0≤(2/3:ℝ))
-    rw [Real.mul_rpow (Nat.cast_nonneg n) (by norm_num)] at small
+      rw [←𝒶 (by norm_num : (0:ℝ)≤1/2)]; norm_num
+    have small := 𝒷 (𝒢 _) q (by norm_num : 0≤(2/3:ℝ))
+    rw [𝓇 (𝒢 n) (by norm_num)] at small
     have v := small.trans (mul_le_mul_of_nonneg_left half (by positivity))
     have w := mul_le_mul_of_nonneg_left v (show 0≤4*C by positivity)
     linarith only [both,z,u,w]
@@ -8646,7 +8634,7 @@ theorem fibras {C : ℝ} (cp : 0≤C) (loc : Local C) (n : ℕ) (A : Finset ℕ)
   have props (m : ℕ) (hm : m∈F) : 0<raiz m ∧ raiz m≤n ∧ 0<base m := by
     have a := mem_Icc.mp (ran (mem_filter.mp hm).1)
     have id := (descomp m).1
-    have bp := Nat.pos_of_ne_zero (descomp m).2.ne_zero
+    have bp := 𝒯 (descomp m).2.ne_zero
     have sp : 0<raiz m := by
       by_contra! h
       have z : raiz m=0 := by omega
@@ -8663,23 +8651,23 @@ theorem fibras {C : ℝ} (cp : 0≤C) (loc : Local C) (n : ℕ) (A : Finset ℕ)
     have h := prefijo cp loc (n/s^2) T (SalidaPorCofactores.dividir (pow_pos sp _) adm sa) (by
       intro b hb; obtain ⟨m,hm,rfl⟩ := mem_image.mp hb
       have fm := (mem_filter.mp hm).1
-      refine ⟨(props m fm).2.2,(Nat.le_div_iff_mul_le (pow_pos sp _)).mpr ?_,(descomp m).2,(mem_filter.mp fm).2⟩
+      refine ⟨(props m fm).2.2,(𝓛 (pow_pos sp _)).mpr ?_,(descomp m).2,(mem_filter.mp fm).2⟩
       rw [mul_comm,eq m hm]; exact (mem_Icc.mp (ran (mem_filter.mp fm).1)).2)
     have count : T.card=(D s).card := card_image_of_injOn (fun m hm a ha h =>
       (eq m hm).symm.trans ((congrArg (s^2*·) h).trans (eq a ha)))
     rw [count] at h
     have sr : 0<(s:ℝ) := by exact_mod_cast sp
-    have cap : ((n/s^2:ℕ):ℝ)≤(n:ℝ)/(s:ℝ)^2 := (le_div_iff₀ (by positivity)).mpr (by exact_mod_cast Nat.div_mul_le_self n (s^2))
-    apply h.trans ((mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (Nat.cast_nonneg _) cap (by norm_num : 0≤(2/3:ℝ))) (by positivity)).trans_eq _)
-    rw [Real.div_rpow (Nat.cast_nonneg n) (by positivity),←Real.rpow_natCast_mul sr.le]
-    rw [show (-4/3:ℝ)= -(4/3:ℝ) by ring,Real.rpow_neg sr.le]
+    have cap : ((n/s^2:ℕ):ℝ)≤(n:ℝ)/(s:ℝ)^2 := (le_div_iff₀ (by positivity)).mpr (by exact_mod_cast 𝓬 n (s^2))
+    apply h.trans ((mul_le_mul_of_nonneg_left (𝒷 (𝒢 _) cap (by norm_num                               : 0≤(2/3:ℝ))) (by positivity)).trans_eq _)
+    rw [𝔗 (𝒢 n) (by positivity),←𝓓 sr.le]
+    rw [show (-4/3:ℝ)= -(4/3:ℝ) by ring,𝔖 sr.le]
     norm_num; ring
   have part := sum_fiberwise_of_maps_to (s:=F) (t:=I) (g:=raiz)
     (fun m hm => mem_Icc.mpr ⟨(props m hm).1,(props m hm).2.1⟩) (fun _ => (1:ℝ))
   simp only [sum_const,nsmul_eq_mul,mul_one] at part
   have s := sum_le_sum per
   rw [←mul_sum] at s
-  have h := (Real.summable_nat_rpow.mpr (by norm_num : (-4/3:ℝ)< -1)).sum_le_tsum I (fun m _ => Real.rpow_nonneg (Nat.cast_nonneg m) _)
+  have h := (𝔈.mpr (by norm_num : (-4/3:ℝ)< -1)).sum_le_tsum I (fun m _ => 𝒱 (𝒢 m) _)
   have up := mul_le_mul_of_nonneg_left h (show 0≤4*C*(n:ℝ)^(2/3:ℝ) by positivity)
   change ∑ s∈I,((D s).card:ℝ)=(F.card:ℝ) at part
   rw [part] at s
@@ -8696,22 +8684,22 @@ noncomputable section
 def constante := EntradaDesdeLaLista.costeCerca+EntradaDesdeLaLista.costeRara+
     (8/3:ℝ)*(c*DescensoDesdeLaLista.tope^(1/6:ℝ))
 theorem banda_grande (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N : ℕ) (np : 0<N)
-    (lp : 3≤Real.log N) (large : ArranqueDesdeLaLista.umbral≤Real.log (Real.log N))
+    (lp : 3≤𝒜 N) (large : ArranqueDesdeLaLista.umbral≤𝒜 (𝒜 N))
     (sq : ∀ m∈A,Squarefree m) (band : ∀ m∈A,N<2*m ∧ m≤N)
     (lim : ∀ m∈A,(grande m:ℝ)≤(N:ℝ)^(2/3:ℝ)) :
     (A.card:ℝ)≤constante*(N:ℝ)^(2/3:ℝ) := by
-  let L := Real.log (N:ℝ)
-  let B := Real.log L
-  let M := Real.exp (2*L/3)
+  let L := 𝒜 (N:ℝ)
+  let B := 𝒜 L
+  let M := 𝒞 (2*L/3)
   let F := equilibradas A L
   let G := grandes A L
   have l3 : 3≤L := lp
   have ll : 0<L := by linarith
   have lb : 2048≤B := (le_max_left ..).trans large
   have nn : 0<(N:ℝ) := by exact_mod_cast np
-  have eqN := Real.exp_log nn
+  have eqN := 𝒻 nn
   have n2 : 2≤N := by by_contra! h; interval_cases N <;> norm_num at lp
-  have mm : M=(N:ℝ)^(2/3:ℝ) := by rw [Real.rpow_def_of_pos nn]; dsimp [M,L]; congr 1; ring
+  have mm : M=(N:ℝ)^(2/3:ℝ) := by rw [𝒹 nn]; dsimp [M,L]; congr 1; ring
   have ba : banda A N=A := filter_eq_self.mpr (fun m hm => ⟨sq m hm,band m hm⟩)
   obtain ⟨K,J,kt,kt',jb,jt⟩ := malla_completa ll lb
   let t := escala L K
@@ -8728,10 +8716,10 @@ theorem banda_grande (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N : ℕ) (n
   have ge (m : ℕ) (hm : m∈G) := (mem_filter.mp hm).2
   have small (m : ℕ) (hm : m∈F) (p : ℕ) (hp : p∈m.primeFactors) : p^3≤N := by
     have pl : p≤grande m := le_sup (s:=m.primeFactors) (f:=id) hp
-    have pp := (Nat.mem_primeFactors.mp hp).1
-    have q := (Real.log_le_log (by exact_mod_cast pp.pos : 0<(p:ℝ)) (by exact_mod_cast pl)).trans (mem_filter.mp hm).2
-    have r := Real.exp_le_exp.mpr (by push_cast; linarith only [q] : (3:ℕ)*Real.log (p:ℝ)≤L)
-    rw [Real.exp_nat_mul,Real.exp_log (by exact_mod_cast pp.pos),eqN] at r; exact_mod_cast r
+    have pp := (𝒦.mp hp).1
+    have q := (𝒲 (by exact_mod_cast pp.pos : 0<(p:ℝ)) (by exact_mod_cast pl)).trans (mem_filter.mp hm).2
+    have r := 𝒰.mpr (by push_cast; linarith only [q] : (3:ℕ)*𝒜 (p:ℝ)≤L)
+    rw [𝓌,𝒻 (by exact_mod_cast pp.pos),eqN] at r; exact_mod_cast r
   have bal := RepartoPrimos.masa_grupo_equilibrado F n2 (fun m hm => sq _ (mem_filter.mp hm).1)
     (fun m hm => (band m (mem_filter.mp hm).1).2) small
   have exacta (g : ℕ×ℕ) (hg : g∈I) :
@@ -8740,19 +8728,19 @@ theorem banda_grande (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N : ℕ) (n
     change masaDe (TrasladosDelGrupo.adaptativo (grupo (grandes (banda A N) L) M (t i) j) grande (y (t i) j)) _=_
     rw [ba]
     have tp : t i≤L/3 := (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2)
-      (Nat.sub_le K i)) (Real.sqrt_nonneg _)).trans kt
+      (𝕍 K i)) (𝒴 _)).trans kt
     have nt : 0≤t i := by dsimp [t,escala]; positivity
-    have cut : (y (t i) j:ℝ)≤Real.exp (L/3) := (Nat.floor_le (Real.exp_pos _).le).trans
-      (Real.exp_le_exp.mpr ((div_le_self nt (one_le_pow₀ (by norm_num))).trans tp))
+    have cut : (y (t i) j:ℝ)≤𝒞 (L/3) := (𝒿 (𝒩 _).le).trans
+      (𝒰.mpr ((div_le_self nt (one_le_pow₀ (by norm_num))).trans tp))
     apply MasaInicialDeLista.grupo
     · intro m hm; exact sq _ (mem_filter.mp (mem_filter.mp hm).1).1
     · intro m hm
       have h := ge _ (mem_filter.mp hm).1
-      have ne := Nat.nonempty_primeFactors.mpr h.1
+      have ne := 𝓔.mpr h.1
       obtain ⟨p,hp,eq⟩ := exists_mem_eq_sup _ ne (id : ℕ→ℕ)
       have pf : grande m∈m.primeFactors := by simpa [grande,eq] using hp
       refine ⟨pf,?_⟩
-      have zz := cut.trans_lt ((Real.exp_lt_exp.mpr h.2).trans_eq (Real.exp_log (by exact_mod_cast (grande_primo h.1).pos)))
+      have zz := cut.trans_lt ((𝔧.mpr h.2).trans_eq (𝒻 (by exact_mod_cast (grande_primo h.1).pos)))
       exact_mod_cast zz
   have terminal := DescensoDesdeLaLista.terminal A adm N K J np lp large kt jt
   have W : (3/8:ℝ)*F.card+(∑ g∈I,((Z g).card:ℝ))≤todas A N K J := by
@@ -8763,7 +8751,7 @@ theorem banda_grande (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N : ℕ) (n
     intro m hm
     by_cases ef : m∈F
     · exact mem_union_left _ (mem_union_left _ ef)
-    have gt : L/3<Real.log (grande m) := lt_of_not_ge (fun h => ef (mem_filter.mpr ⟨hm,h⟩))
+    have gt : L/3<𝒜 (grande m) := lt_of_not_ge (fun h => ef (mem_filter.mpr ⟨hm,h⟩))
     have m1 : 1 < m := by
       by_contra! x; interval_cases m <;> norm_num [grande] at gt <;> linarith
     have gm : m∈G := mem_filter.mpr ⟨hm,m1,gt⟩
@@ -8777,39 +8765,39 @@ theorem banda_grande (A : Finset ℕ) (adm : RProductsDistinct 3 A) (N : ℕ) (n
   have h : A.card≤F.card+D.card+∑ g∈I,(Z g).card :=
     (card_le_card sub).trans ((card_union_le ..).trans (add_le_add (card_union_le ..) (card_biUnion_le ..)))
   have card : (A.card:ℝ)≤F.card+D.card+∑ g∈I,((Z g).card:ℝ) := by exact_mod_cast h
-  have sn : 0≤∑ g∈I,((Z g).card:ℝ) := sum_nonneg (fun g _ => Nat.cast_nonneg _)
+  have sn : 0≤∑ g∈I,((Z g).card:ℝ) := sum_nonneg (fun g _ => 𝒢 _)
   change (D.card:ℝ)≤_ at lost
   unfold constante; linarith only [card,lost,W.trans terminal,sn]
-def absoluto := max (max 0 constante) (Real.exp 3+Real.exp (Real.exp ArranqueDesdeLaLista.umbral))
+def absoluto := max (max 0 constante) (𝒞 3+𝒞 (𝒞 ArranqueDesdeLaLista.umbral))
 theorem local_completo : CuadradosGlobales.Local absoluto := by
   intro N A adm ran
   by_cases nz : N=0
   · subst N
     have emp : A=∅ := eq_empty_iff_forall_notMem.mpr (fun a ha => by have z := ran a ha; omega)
     simp [emp]
-  have np := Nat.pos_of_ne_zero nz
+  have np := 𝒯 nz
   have nr : 0<(N:ℝ) := by exact_mod_cast np
   have one : 1≤(N:ℝ) := by exact_mod_cast np
-  let L := Real.log (N:ℝ)
-  have z := Real.exp_log nr
+  let L := 𝒜 (N:ℝ)
+  have z := 𝒻 nr
   have cheap (cap : (N:ℝ)≤absoluto) : (A.card:ℝ)≤absoluto*(N:ℝ)^(2/3:ℝ) := by
     have s : A⊆Icc 1 N := by
       intro a ha; obtain ⟨_,lo,hi,_⟩ := ran a ha; exact mem_Icc.mpr ⟨by omega,hi⟩
     have le : (A.card:ℝ)≤N := by exact_mod_cast (by simpa using card_le_card s : A.card≤N)
-    exact (le.trans cap).trans (le_mul_of_one_le_right (nr.le.trans cap) (Real.one_le_rpow one (by norm_num)))
+    exact (le.trans cap).trans (le_mul_of_one_le_right (nr.le.trans cap) (𝓢 one (by norm_num)))
   by_cases lp : 3≤L
-  · by_cases lb : ArranqueDesdeLaLista.umbral≤Real.log L
+  · by_cases lb : ArranqueDesdeLaLista.umbral≤𝒜 L
     · have b := banda_grande A adm N np lp lb (fun a ha => (ran a ha).1)
         (fun a ha => ⟨(ran a ha).2.1,(ran a ha).2.2.1⟩) (fun a ha => by
           apply le_of_pow_le_pow_left₀ (n:=3) (by decide) (by positivity)
-          rw [←Real.rpow_mul_natCast nr.le]; norm_num; exact_mod_cast (ran a ha).2.2.2)
+          rw [←𝒶 nr.le]; norm_num; exact_mod_cast (ran a ha).2.2.2)
       exact b.trans (mul_le_mul_of_nonneg_right ((le_max_right 0 constante).trans (le_max_left ..)) (by positivity))
-    · have logcap := Real.exp_le_exp.mpr (le_of_not_ge lb)
-      rw [Real.exp_log (by linarith : 0<L)] at logcap
+    · have logcap := 𝒰.mpr (le_of_not_ge lb)
+      rw [𝒻 (by linarith : 0<L)] at logcap
       apply cheap
-      exact ((z.symm.le.trans (Real.exp_le_exp.mpr logcap)).trans (le_add_of_nonneg_left (Real.exp_pos _).le)).trans (le_max_right ..)
+      exact ((z.symm.le.trans (𝒰.mpr logcap)).trans (le_add_of_nonneg_left (𝒩 _).le)).trans (le_max_right ..)
   · apply cheap
-    exact ((z.symm.le.trans (Real.exp_le_exp.mpr (le_of_not_ge lp))).trans (le_add_of_nonneg_right (Real.exp_pos _).le)).trans (le_max_right ..)
+    exact ((z.symm.le.trans (𝒰.mpr (le_of_not_ge lp))).trans (le_add_of_nonneg_right (𝒩 _).le)).trans (le_max_right ..)
 end
 end Erdos425.AuditoriaTernas.BandaLocalCompleta
 end
@@ -8818,20 +8806,20 @@ namespace Erdos425.AuditoriaTernas.CofactoresCortos
 open Finset
 open scoped Classical
 noncomputable section
-theorem armonica (h : ℕ) : ∑ b∈Icc 1 h,1/Real.sqrt b≤2*Real.sqrt h := by
+theorem armonica (h : ℕ) : ∑ b∈Icc 1 h,1/𝒥 b≤2*𝒥 h := by
   induction h with
   | zero => simp
   | succ h ih =>
     rw [sum_Icc_succ_top (by omega : 1≤h+1)]
     push_cast
-    let x := Real.sqrt (h:ℝ)
-    let z := Real.sqrt ((h:ℝ)+1)
-    have xp : 0≤x := Real.sqrt_nonneg _
-    have zp : 0<z := Real.sqrt_pos.mpr (by positivity)
-    have sq := Real.sq_sqrt (show 0≤(h:ℝ)+1 by positivity)
-    have sq' := Real.sq_sqrt (Nat.cast_nonneg (α:=ℝ) h)
+    let x := 𝒥 (h:ℝ)
+    let z := 𝒥 ((h:ℝ)+1)
+    have xp : 0≤x := 𝒴 _
+    have zp : 0<z := 𝓭.mpr (by positivity)
+    have sq := 𝓈 (show 0≤(h:ℝ)+1 by positivity)
+    have sq' := 𝓈 (𝒢 (α:=ℝ) h)
     have id : (z-x)*(z+x)=1 := by dsimp [z,x]; nlinarith only [sq,sq']
-    have le : x≤z := Real.sqrt_le_sqrt (by linarith)
+    have le : x≤z := 𝓾 (by linarith)
     have bound : 1/z≤2*(z-x) := (div_le_iff₀ zp).mpr (by nlinarith only [id,mul_self_nonneg (z-x)])
     change _≤2*z
     change _≤2*x at ih
@@ -8839,11 +8827,11 @@ theorem armonica (h : ℕ) : ∑ b∈Icc 1 h,1/Real.sqrt b≤2*Real.sqrt h := by
     linarith only [ih,bound]
 theorem cantidad (T : Finset ℕ) (U n : ℕ) (up : 0<U)
     (rep : ∀ m∈T,∃ s b : ℕ,0<s ∧ 0<b ∧ b^2≤U ∧ m=s^2*b ∧ U*m≤2*n) :
-    (T.card:ℝ)≤2*Real.sqrt (2*n/U)*Real.sqrt (Real.sqrt U) := by
-  let h := Nat.sqrt U
+    (T.card:ℝ)≤2*𝒥 (2*n/U)*𝒥 (𝒥 U) := by
+  let h := 𝕗 U
   let B := Icc 1 h
-  let c := Real.sqrt ((2:ℝ)*n/U)
-  let F := fun b : ℕ => Icc 1 ⌊c/Real.sqrt b⌋₊
+  let c := 𝒥 ((2:ℝ)*n/U)
+  let F := fun b : ℕ => Icc 1 ⌊c/𝒥 b⌋₊
   let pairs := B.sigma F
   let f := fun q : (b : ℕ) × ℕ => q.2^2*q.1
   have sub : T⊆pairs.image f := by
@@ -8852,28 +8840,28 @@ theorem cantidad (T : Finset ℕ) (U n : ℕ) (up : 0<U)
     have br : 0<(b:ℝ) := by exact_mod_cast bp
     have ur : 0<(U:ℝ) := by exact_mod_cast up
     have cap : (U:ℝ)*((s:ℝ)^2*b)≤2*(n:ℝ) := by exact_mod_cast lim
-    have ss : (s:ℝ)*Real.sqrt b≤c := by
-      apply Real.le_sqrt_of_sq_le
-      rw [mul_pow,Real.sq_sqrt br.le]; exact (le_div_iff₀ ur).mpr (by linarith only [cap])
+    have ss : (s:ℝ)*𝒥 b≤c := by
+      apply 𝔸
+      rw [mul_pow,𝓈 br.le]; exact (le_div_iff₀ ur).mpr (by linarith only [cap])
     exact mem_image.mpr ⟨⟨b,s⟩,mem_sigma.mpr ⟨mem_Icc.mpr ⟨bp,bu'⟩,
-      mem_Icc.mpr ⟨sp,Nat.le_floor ((le_div_iff₀ (Real.sqrt_pos.mpr br)).mpr ss)⟩⟩,rfl⟩
+      mem_Icc.mpr ⟨sp,𝓑 ((le_div_iff₀ (𝓭.mpr br)).mpr ss)⟩⟩,rfl⟩
   have bound : (T.card:ℝ)≤∑ b∈B,((F b).card:ℝ) := by
     exact_mod_cast (by simpa only [pairs,card_sigma] using (card_le_card sub).trans card_image_le : T.card≤∑ b∈B,(F b).card)
-  have cc : 0≤c := Real.sqrt_nonneg _
-  have per (b : ℕ) (_ : b∈B) : ((F b).card:ℝ)≤c*(1/Real.sqrt b) := by
-    simpa [F,div_eq_mul_inv] using Nat.floor_le (div_nonneg cc (Real.sqrt_nonneg (b:ℝ)))
+  have cc : 0≤c := 𝒴 _
+  have per (b : ℕ) (_ : b∈B) : ((F b).card:ℝ)≤c*(1/𝒥 b) := by
+    simpa [F,div_eq_mul_inv] using 𝒿 (div_nonneg cc (𝒴 (b:ℝ)))
   have z := bound.trans (sum_le_sum per)
   rw [←mul_sum] at z
-  have hh : (h:ℝ)≤Real.sqrt U := by
-    apply Real.le_sqrt_of_sq_le; exact_mod_cast (by simpa [pow_two] using Nat.sqrt_le U : h^2≤U)
+  have hh : (h:ℝ)≤𝒥 U := by
+    apply 𝔸; exact_mod_cast (by simpa [pow_two] using 𝕢 U : h^2≤U)
   have fin := mul_le_mul_of_nonneg_left (armonica h) cc
-  have uu := mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hh) (show 0≤2*c by positivity)
+  have uu := mul_le_mul_of_nonneg_left (𝓾 hh) (show 0≤2*c by positivity)
   change _≤2*c*_ ; linarith only [z,fin,uu]
 theorem caja {A : Finset ℕ} (adm : RProductsDistinct 2 A) (F : Finset ℕ) (sub : F⊆A)
     (U n : ℕ) (up : 0<U) (p c : ℕ→ℕ)
     (datos : ∀ m∈F,0<p m ∧ p m≤U ∧ p m*c m=m ∧
       ∃ s b : ℕ,0<s ∧ 0<b ∧ b^2≤U ∧ c m=s^2*b ∧ U*c m≤2*n) :
-    (F.card:ℝ)≤U+4*Real.sqrt n*(U:ℝ)^(1/4:ℝ) := by
+    (F.card:ℝ)≤U+4*𝒥 n*(U:ℝ)^(1/4:ℝ) := by
   let S := F.image p
   let T := F.image c
   let row := fun q => (F.filter (fun m => p m=q)).image c
@@ -8900,15 +8888,15 @@ theorem caja {A : Finset ℕ} (adm : RProductsDistinct 2 A) (F : Finset ℕ) (su
   have su : (S.card:ℝ)≤U := by exact_mod_cast (by simpa using card_le_card limS : S.card≤U)
   have tt := cantidad T U n up (by intro m h; obtain ⟨m,hm,rfl⟩ := mem_image.mp h; exact (datos m hm).2.2.2)
   have ur : 0<(U:ℝ) := by exact_mod_cast up
-  have sqr : Real.sqrt (Real.sqrt U)=(U:ℝ)^(1/4:ℝ) := by
-    rw [Real.sqrt_eq_rpow,Real.sqrt_eq_rpow,←Real.rpow_mul ur.le]; norm_num
-  have id : Real.sqrt U*(2*Real.sqrt (2*n/U)*Real.sqrt (Real.sqrt U))=
-      (2*Real.sqrt 2)*Real.sqrt n*(U:ℝ)^(1/4:ℝ) := by
-    rw [Real.sqrt_div (by positivity),Real.sqrt_mul (by norm_num : (0:ℝ)≤2),sqr]; field_simp [(Real.sqrt_pos.mpr ur).ne']
-  have coef : 2*Real.sqrt 2≤4 := by nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ)≤2)]
+  have sqr : 𝒥 (𝒥 U)=(U:ℝ)^(1/4:ℝ) := by
+    rw [𝓘,𝓘,←𝓗 ur.le]; norm_num
+  have id : 𝒥 U*(2*𝒥 (2*n/U)*𝒥 (𝒥 U))=
+      (2*𝒥 2)*𝒥 n*(U:ℝ)^(1/4:ℝ) := by
+    rw [𝕙 (by positivity),𝕘 (by norm_num : (0:ℝ)≤2),sqr]; field_simp [(𝓭.mpr ur).ne']
+  have coef : 2*𝒥 2≤4 := by nlinarith [𝓈 (by norm_num : (0:ℝ)≤2)]
   apply bound.trans (add_le_add su _)
-  exact (mul_le_mul (Real.sqrt_le_sqrt su) tt (by positivity) (Real.sqrt_nonneg _)).trans
-    (id.le.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right coef (Real.sqrt_nonneg _)) (by positivity)))
+  exact (mul_le_mul (𝓾 su) tt (by positivity) (𝒴 _)).trans
+    (id.le.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right coef (𝒴 _)) (by positivity)))
 end
 end Erdos425.AuditoriaTernas.CofactoresCortos
 end
@@ -8921,39 +8909,39 @@ private theorem sumar (A : Finset ℕ) (adm : RProductsDistinct 2 A) (n : ℕ) (
     (U : ℕ) (F : Finset ℕ) (sub : F⊆A)
     (rep : ∀ m∈F,0 < p m ∧ p m ≤ U ∧ p m*c m=m ∧ m ≤ n ∧
       ∃ s b : ℕ,0 < s ∧ 0 < b ∧ b^2 < p m ∧ c m=s^2*b) :
-    (F.card:ℝ) ≤ 2*U+40*Real.sqrt n*(U:ℝ)^(1/4:ℝ) := by
-  induction U using Nat.strong_induction_on generalizing F with
+    (F.card:ℝ) ≤ 2*U+40*𝒥 n*(U:ℝ)^(1/4:ℝ) := by
+  induction U using 𝔲 generalizing F with
   | h U ih =>
     by_cases z : U=0
     · subst U; have emp : F=∅ := eq_empty_iff_forall_notMem.mpr (fun m hm => by have := rep m hm; omega)
       simp [emp]
-    have up := Nat.pos_of_ne_zero z
+    have up := 𝒯 z
     let G := F.filter (fun m => U < 2*p m)
     let D := F.filter (fun m => 2*p m ≤ U)
     have caja := CofactoresCortos.caja adm G ((filter_subset _ _).trans sub) U n up p c (by
       intro m hm; obtain ⟨h,lo⟩ := mem_filter.mp hm
       obtain ⟨pp,pu,id,mn,s,b,sp,bp,bb,eq⟩ := rep m h
       refine ⟨pp,pu,id,s,b,sp,bp,bb.le.trans pu,eq,?_⟩
-      have a := Nat.mul_le_mul_right (c m) lo.le; have b := Nat.mul_le_mul_left 2 mn
+      have a := 𝓎 (c m) lo.le; have b := 𝓂 2 mn
       nlinarith only [a,b,congrArg (2*·) id])
-    have d := ih (U/2) (Nat.div_lt_self up (by decide)) D ((filter_subset _ _).trans sub) (by
+    have d := ih (U/2) (𝕖 up (by decide)) D ((filter_subset _ _).trans sub) (by
       intro m hm; obtain ⟨h,small⟩ := mem_filter.mp hm; have r := rep m h
-      exact ⟨r.1,(Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr (by omega),r.2.2⟩)
+      exact ⟨r.1,(𝓛 (by decide : 0 < 2)).mpr (by omega),r.2.2⟩)
     have all : F⊆D∪G := by
       intro m hm; rcases le_or_gt (2*p m) U with lo|hi
       · exact mem_union_left _ (mem_filter.mpr ⟨hm,lo⟩)
       · exact mem_union_right _ (mem_filter.mpr ⟨hm,hi⟩)
     have count : (F.card:ℝ) ≤ D.card+G.card := by exact_mod_cast (card_le_card all).trans (card_union_le ..)
     have half : ((U/2:ℕ):ℝ) ≤ (U:ℝ)*(1/2) := by
-      have b : ((U/2:ℕ):ℝ)*2 ≤ (U:ℝ) := by exact_mod_cast Nat.div_mul_le_self U 2
+      have b : ((U/2:ℕ):ℝ)*2 ≤ (U:ℝ) := by exact_mod_cast 𝓬 U 2
       linarith
     have root : (1/2:ℝ)^(1/4:ℝ) ≤ 9/10 := by
       apply le_of_pow_le_pow_left₀ (n:=4) (by decide) (by norm_num)
-      rw [←Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 1/2)]; norm_num
-    have h := Real.rpow_le_rpow (Nat.cast_nonneg _) half (by norm_num : 0 ≤ (1/4:ℝ))
-    rw [Real.mul_rpow (Nat.cast_nonneg U) (by norm_num)] at h
+      rw [←𝒶 (by norm_num : (0:ℝ) ≤ 1/2)]; norm_num
+    have h := 𝒷 (𝒢 _) half (by norm_num : 0 ≤ (1/4:ℝ))
+    rw [𝓇 (𝒢 U) (by norm_num)] at h
     have red := mul_le_mul_of_nonneg_left (h.trans (mul_le_mul_of_nonneg_left root (by positivity)))
-      (show 0 ≤ 40*Real.sqrt n by positivity)
+      (show 0 ≤ 40*𝒥 n by positivity)
     linarith only [d,caja,count,half,red]
 def restantes (A : Finset ℕ) := (A \ PrimosGlobales.grandes A) \ pequenos A
 theorem excepciones (A : Finset ℕ) (adm : RProductsDistinct 2 A) (n : ℕ) (ran : A⊆Icc 1 n) :
@@ -8972,7 +8960,7 @@ theorem excepciones (A : Finset ℕ) (adm : RProductsDistinct 2 A) (n : ℕ) (ra
       by_contra! z; interval_cases e : base m <;> simp [p,e,grande] at large
     have pp := grande_primo a1
     have pf : p m∈(base m).primeFactors := by
-      obtain ⟨r,hr,e⟩ := exists_mem_eq_sup _ (Nat.nonempty_primeFactors.mpr a1) (id : ℕ→ℕ)
+      obtain ⟨r,hr,e⟩ := exists_mem_eq_sup _ (𝓔.mpr a1) (id : ℕ→ℕ)
       simpa [p,grande,e] using hr
     have mlim := mem_Icc.mp (ran ma)
     have de := (descomp m).1
@@ -8982,14 +8970,14 @@ theorem excepciones (A : Finset ℕ) (adm : RProductsDistinct 2 A) (n : ℕ) (ra
     have m1 : 1  <  m := lt_of_lt_of_le a1 ((Nat.le_mul_of_pos_left _ (pow_pos sp 2)).trans_eq de)
     have pg : (grande m)^3 ≤ m^2 := le_of_not_gt (fun h => noG (mem_filter.mpr ⟨ma,m1,h⟩))
     have am : base m ∣ m := ⟨raiz m^2,de.symm.trans (mul_comm _ _)⟩
-    have maxp : p m ≤ grande m := le_sup (s:=m.primeFactors) (f:=id) (Nat.primeFactors_mono am (by omega) pf)
+    have maxp : p m ≤ grande m := le_sup (s:=m.primeFactors) (f:=id) (𝓲 am (by omega) pf)
     have lim : (p m:ℝ) ≤ M := by
       apply le_of_pow_le_pow_left₀ (n:=3) (by decide) (by dsimp [M]; positivity)
-      dsimp [M]; rw [←Real.rpow_mul_natCast (Nat.cast_nonneg n)]; norm_num
-      exact_mod_cast (Nat.pow_le_pow_left maxp 3).trans (pg.trans (Nat.pow_le_pow_left mlim.2 2))
-    have div := (Nat.mem_primeFactors.mp pf).2.1
+      dsimp [M]; rw [←𝒶 (𝒢 n)]; norm_num
+      exact_mod_cast (𝓒 maxp 3).trans (pg.trans (𝓒 mlim.2 2))
+    have div := (𝒦.mp pf).2.1
     let b := base m/p m
-    have id : p m*b=base m := Nat.mul_div_cancel' div
+    have id : p m*b=base m := 𝒸 div
     have bp : 0 < b := by
       by_contra! q
       have zero : b = 0 := Nat.eq_zero_of_le_zero q
@@ -9005,12 +8993,12 @@ theorem excepciones (A : Finset ℕ) (adm : RProductsDistinct 2 A) (n : ℕ) (ra
     have mrep : p m*(raiz m^2*b)=m := calc
       _ = raiz m^2*(p m*b) := by ring
       _ = _ := (congrArg (raiz m^2*·) id).trans de
-    have cq : c m=raiz m^2*b := Nat.div_eq_of_eq_mul_right pp.pos mrep.symm
-    exact ⟨pp.pos,Nat.le_floor lim,by rw [cq]; exact mrep,mlim.2,raiz m,b,sp,bp,small,cq⟩)
-  have up : (⌊M⌋₊:ℝ) ≤ M := Nat.floor_le (by dsimp [M]; positivity)
-  have high := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (Nat.cast_nonneg _) up (by norm_num : 0 ≤ (1/4:ℝ))) (show 0 ≤ 40*Real.sqrt n by positivity)
-  have id : Real.sqrt n*M^(1/4:ℝ)=M := by
-    rw [Real.sqrt_eq_rpow]; dsimp [M]; rw [←Real.rpow_mul (Nat.cast_nonneg _),←Real.rpow_add_of_nonneg (Nat.cast_nonneg _) (by norm_num) (by norm_num)]; norm_num
+    have cq : c m=raiz m^2*b := 𝔭 pp.pos mrep.symm
+    exact ⟨pp.pos,𝓑 lim,by rw [cq]; exact mrep,mlim.2,raiz m,b,sp,bp,small,cq⟩)
+  have up : (⌊M⌋₊:ℝ) ≤ M := 𝒿 (by dsimp [M]; positivity)
+  have high := mul_le_mul_of_nonneg_left (𝒷 (𝒢 _) up (by norm_num : 0 ≤ (1/4:ℝ))) (show 0 ≤ 40*𝒥 n by positivity)
+  have id : 𝒥 n*M^(1/4:ℝ)=M := by
+    rw [𝓘]; dsimp [M]; rw [←𝓗 (𝒢 _),←𝕻 (𝒢 _) (by norm_num) (by norm_num)]; norm_num
   change _ ≤ 42*M
   linarith only [h,up,high,congrArg (40*·) id]
 end
@@ -9029,12 +9017,12 @@ theorem grandes_data {A : Finset ℕ} {m : ℕ} (hm : m ∈ grandes A) :
     m ∈ A ∧ (grande m).Prime ∧ grande m * cofactor m = m ∧ 0 < cofactor m ∧
       (cofactor m) ^ 3 ≤ m := by
   have ht := (mem_filter.mp hm).2
-  have ne := Nat.nonempty_primeFactors.mpr ht.1
+  have ne := 𝓔.mpr ht.1
   obtain ⟨p, hp, eq⟩ := exists_mem_eq_sup _ ne (id : ℕ → ℕ)
   have inpf : grande m ∈ m.primeFactors := by simpa [grande, eq] using hp
-  have div := (Nat.mem_primeFactors.mp inpf).2.1
-  have mul : grande m * cofactor m = m := Nat.mul_div_cancel' div
-  have pp := (Nat.mem_primeFactors.mp inpf).1
+  have div := (𝒦.mp inpf).2.1
+  have mul : grande m * cofactor m = m := 𝒸 div
+  have pp := (𝒦.mp inpf).1
   have co : 0 < cofactor m := by
     by_contra! h
     have hc : cofactor m = 0 := by omega
@@ -9049,7 +9037,7 @@ theorem grandes_data {A : Finset ℕ} {m : ℕ} (hm : m ∈ grandes A) :
   refine ⟨(mem_filter.mp hm).1, pp, mul, co, ?_⟩
   calc
     _ = (cofactor m) ^ 2 * cofactor m := by ring
-    _ ≤ grande m * cofactor m := Nat.mul_le_mul_right _ low.le
+    _ ≤ grande m * cofactor m := 𝓎 _ low.le
     _ = _ := mul
 theorem not_grandes_of_residual {n m : ℕ} (hm : 1 < m) (hmn : m ≤ n)
     (h2 : ∀ p : ℕ, p.Prime → p ∣ m → (p : ℝ) ≤ (n : ℝ) ^ ((2 : ℝ) / 3))
@@ -9067,7 +9055,7 @@ theorem not_grandes_of_residual {n m : ℕ} (hm : 1 < m) (hmn : m ≤ n)
     linarith
   have hcle : (cofactor m : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 3) := by
     have hcube : ((n : ℝ) ^ ((1 : ℝ) / 3)) ^ 3 = (n : ℝ) := by
-      rw [← Real.rpow_mul_natCast (Nat.cast_nonneg n)]
+      rw [← 𝒶 (𝒢 n)]
       norm_num
     have h0 : (0 : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 3) := by positivity
     apply le_of_pow_le_pow_left₀ (n := 3) (by decide) h0
@@ -9081,7 +9069,7 @@ theorem not_grandes_of_residual {n m : ℕ} (hm : 1 < m) (hmn : m ≤ n)
   · have h0 : (0 : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 3) := by positivity
     linarith
   · have hco : m / cofactor m = grande m := by
-      have h := Nat.mul_div_cancel_left (grande m) hcpos
+      have h := 𝓙 (grande m) hcpos
       rw [mul_comm (cofactor m) (grande m), hmul] at h
       exact h
     rw [hco]
@@ -9111,7 +9099,7 @@ def Residual (n a : ℕ) : Prop :=
     (∀ p : ℕ, p.Prime → p ∣ a → (p : ℝ) ≤ (n : ℝ) ^ ((2 : ℝ) / 3)) ∧
     (¬ ∃ d : ℕ, d ∣ a ∧ (d : ℝ) ≤ 2 * (n : ℝ) ^ ((1 : ℝ) / 3) ∧
       ((a / d : ℕ) : ℝ) ≤ 2 * (n : ℝ) ^ ((2 : ℝ) / 3)) ∧
-    (¬ ∃ f : ℕ, f ∣ a ∧ f ≤ 2 * Nat.sqrt n ∧ a / f ≤ 2 * Nat.sqrt n) ∧
+    (¬ ∃ f : ℕ, f ∣ a ∧ f ≤ 2 * 𝕗 n ∧ a / f ≤ 2 * 𝕗 n) ∧
     ¬ ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ a = p * q
 theorem residual_bound (n : ℕ) (hn : 1 ≤ n) (A : Finset ℕ)
     (ran : A ⊆ Icc 1 n) (adm : RProductsDistinct 3 A)
@@ -9119,13 +9107,12 @@ theorem residual_bound (n : ℕ) (hn : 1 ≤ n) (A : Finset ℕ)
     (A.card : ℝ) ≤ (4 * BandaLocalCompleta.absoluto * CuadradosGlobales.serie + 42) *
       (n : ℝ) ^ ((2 : ℝ) / 3) := by
   have hnR : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hM1 : (1 : ℝ) ≤ (n : ℝ) ^ ((2 : ℝ) / 3) :=
-    Real.one_le_rpow hnR (by norm_num)
+  have hM1 : (1 : ℝ) ≤ (n : ℝ) ^ ((2 : ℝ) / 3) := 𝓢 hnR (by norm_num)
   have habs : 0 ≤ BandaLocalCompleta.absoluto := by
     unfold BandaLocalCompleta.absoluto
     positivity
   have hser : 0 ≤ CuadradosGlobales.serie :=
-    tsum_nonneg (fun s : ℕ => Real.rpow_nonneg (Nat.cast_nonneg s) _)
+    tsum_nonneg (fun s : ℕ => 𝒱 (𝒢 s) _)
   have hC : 0 ≤ 4 * BandaLocalCompleta.absoluto * CuadradosGlobales.serie + 42 := by
     positivity
   by_cases hcard : 5 ≤ A.card
@@ -9180,7 +9167,7 @@ theorem exact_H1 : OMA.R_Erdos425_erdos_425_parts_ii_R2_H2_R1.H1 := by
   · have habs : (0 : ℝ) ≤ BandaLocalCompleta.absoluto :=
       (le_max_left (0 : ℝ) BandaLocalCompleta.constante).trans (le_max_left _ _)
     have hser : (0 : ℝ) ≤ CuadradosGlobales.serie :=
-      tsum_nonneg fun s => Real.rpow_nonneg (Nat.cast_nonneg s) _
+      tsum_nonneg fun s => 𝒱 (𝒢 s) _
     have hprod : (0 : ℝ) ≤ 4 * BandaLocalCompleta.absoluto * CuadradosGlobales.serie := by
       have := mul_nonneg habs hser
       linarith

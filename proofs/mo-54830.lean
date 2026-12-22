@@ -2,19 +2,17 @@ import OMAStatements.S_mo_54830
 
 open MeasureTheory ProbabilityTheory
 
+-- Conditioning as in #89796. At fixed x the competitors must lie in a product of open rays.
 theorem OMA.solution : type_of% @OMA.S_mo_54830.main := by
-  intro n a b α β ha hb hα hβ
-  letI (j : Fin n) : IsProbabilityMeasure (betaMeasure (α j) (β j)) :=
+  intro n a b α β _ _ hα hβ
+  have (j : Fin n) : IsProbabilityMeasure (betaMeasure (α j) (β j)) :=
     isProbabilityMeasureBeta (hα j) (hβ j)
-  have hEvent : MeasurableSet {p : ℝ × (Fin n → ℝ) | ∀ j, p.2 j < p.1} := by
-    rw [Set.setOf_forall]
-    exact MeasurableSet.iInter fun j =>
-      measurableSet_lt ((measurable_pi_apply j).comp measurable_snd) measurable_fst
-  rw [Measure.prod_apply hEvent]
-  apply lintegral_congr
-  intro x
-  have hs : Prod.mk x ⁻¹' {p : ℝ × (Fin n → ℝ) | ∀ j, p.2 j < p.1} =
-      Set.univ.pi (fun _ : Fin n => Set.Iio x) := by
+  rw [Measure.prod_apply]
+  · refine lintegral_congr fun x => ?_
+    rw [← Measure.pi_pi]
+    congr 1
     ext y
     simp [Set.mem_pi]
-  rw [hs, Measure.pi_pi]
+  · rw [Set.ofPred_forall]
+    exact MeasurableSet.iInter fun j =>
+      measurableSet_lt ((measurable_pi_apply j).comp measurable_snd) measurable_fst

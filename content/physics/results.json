@@ -1,4 +1,21 @@
 {
   "_doc": "Checked contributions to physics problems (lib/physics-core.ts PhysicsResult). Written by the trusted side after a check; never edited by hand except by a maintainer.",
-  "results": []
+  "results": [
+    {
+      "problem": "two-electron-atom-critical-nuclear-charge",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "vince-gonzalez"
+      ],
+      "pr": 290594,
+      "date": "2026-12-21",
+      "summary": "Certified enclosure of Z_c in [1/2, 0.911029]: exact-rational variational bound with a 560-term trial function, lower end from Lieb's bound",
+      "interval": [
+        "1/2",
+        "911029/1000000"
+      ],
+      "signed_off": true
+    }
+  ]
 }

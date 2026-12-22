@@ -1,4 +1,17 @@
 import OMAStatements.S_mo_128754
+
+/-
+Topological dimension of quotient group determined by the inverse limit of discrete free monoids
+Question by Paul Fabel, https://mathoverflow.net/questions/128754
+
+Statement and original Lean counterexample by @bufoproover, retained here in modified form.
+https://github.com/lefttosolve2/open-math-agents/pull/195204
+Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+SPDX-License-Identifier: Apache-2.0
+https://github.com/lefttosolve2/open-math-agents/blob/38b67ff1aa0155fc7ff130df66adf80602ff549f/LICENSE
+Shorter disproof by @science-prince. The new separation argument fixes one coordinate at a
+time and takes two families of finite approximants to the same point.
+-/
 open OMA.S_mo_128754
 open Set Filter Topology
 namespace OMACounter
@@ -7,6 +20,8 @@ abbrev Alpha := ULift.{u} (ℕ ⊕ ((ℕ → ℕ) × ℕ))
 abbrev W := SignedWords Alpha
 abbrev Q := wordToGroup Alpha
 
+-- A nonzero entry d carries mass 1/d. Cost counts the cutoffs from which the
+-- remaining mass in a finite prefix still exceeds the given threshold.
 def eps (j : ℕ) : ℚ := (j+1 : ℚ)⁻¹
 def weight : ℕ → ℚ
   | 0 => 0
@@ -40,32 +55,27 @@ theorem tail_eq (a : ℕ → ℕ) {k m : ℕ} (h : k ≤ m) : tail a k m = mass 
 theorem tail_empty (a : ℕ → ℕ) {k m : ℕ} (h : m ≤ k) : tail a k m = 0 := by
   simp [tail, Finset.Ico_eq_empty_of_le h]
 theorem tail_mono (a : ℕ → ℕ) (k : ℕ) : Monotone (tail a k) := fun _ _ h =>
-  Finset.sum_le_sum_of_subset_of_nonneg (fun _ hi => Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp hi).1,(Finset.mem_Ico.mp hi).2.trans_le h⟩) (fun i _ _ => w_nonneg (a i))
+  Finset.sum_le_sum_of_subset_of_nonneg (Finset.Ico_subset_Ico_right h) (fun i _ _ => w_nonneg (a i))
 theorem tail_anti (a : ℕ → ℕ) (m : ℕ) : Antitone (fun k => tail a k m) := fun _ _ h =>
-  Finset.sum_le_sum_of_subset_of_nonneg (fun _ hi => Finset.mem_Ico.mpr ⟨h.trans (Finset.mem_Ico.mp hi).1,(Finset.mem_Ico.mp hi).2⟩) (fun i _ _ => w_nonneg (a i))
-theorem tail_add (a : ℕ → ℕ) {k l m : ℕ} (h₁ : k ≤ l) (h₂ : l ≤ m) : tail a k l + tail a l m = tail a k m := by
-  rw [tail_eq a h₁, tail_eq a h₂, tail_eq a (h₁.trans h₂)]; ring
+  Finset.sum_le_sum_of_subset_of_nonneg (Finset.Ico_subset_Ico_left h) (fun i _ _ => w_nonneg (a i))
+
 theorem tail_small {a : ℕ → ℕ} (h : Bounded a) {d : ℚ} (hd : 0 < d) : ∃ k, ∀ m, tail a k m ≤ d := by
   obtain ⟨c,hc⟩ := h
-  by_contra! nh
-  choose f hf using nh
-  have fk (k : ℕ) : k ≤ f k := by
-    by_contra! hlt
-    exact (not_lt_of_ge hd.le) (by simpa only [tail_empty a hlt.le] using hf k)
-  let b : ℕ → ℕ := fun n => f^[n] 0
-  have bstep (n : ℕ) : b (n+1) = f (b n) := by simp [b, Function.iterate_succ_apply']
-  have lb (n : ℕ) : n * d ≤ mass a (b n) := by
+  by_contra! H
+  have grow (n : ℕ) : ∃ m, n * d ≤ mass a m := by
     induction n with
-    | zero => simp [b, mass]
+    | zero => exact ⟨0, by simp [mass]⟩
     | succ n ih =>
-      rw [bstep]
-      have h' := hf (b n)
-      rw [tail_eq a (fk (b n))] at h'
-      push_cast
-      linarith
-  obtain ⟨n, hn⟩ := exists_nat_gt (c / d)
-  have := (div_lt_iff₀ hd).mp hn
-  linarith [lb n, hc (b n)]
+      obtain ⟨k,hk⟩ := ih
+      obtain ⟨m,hm⟩ := H k
+      rcases le_total k m with h|h
+      · rw [tail_eq _ h] at hm
+        exact ⟨m, by push_cast; linarith⟩
+      · rw [tail_empty _ h] at hm
+        linarith
+  obtain ⟨n,hn⟩ := exists_nat_gt (c / d)
+  obtain ⟨m,hm⟩ := grow n
+  exact (not_lt_of_ge (hm.trans (hc m))) ((div_lt_iff₀ hd).mp hn)
 
 theorem cost_mono (a : ℕ → ℕ) (j : ℕ) : Monotone (cost a j) := by
   intro m l h
@@ -108,6 +118,8 @@ theorem cost_trim (a : ℕ → ℕ) {n m : ℕ} (h : n ≤ m) (j : ℕ) : cost (
   intro k _
   rw [tail_congr (trim_trim_of_le a h)]
 
+-- Pads survive in the monoid and cancel in the free group. A compatible lift
+-- of a trimmed sequence must pay for its increases in cost at each scale.
 def gen (p : ℕ → ℕ) : Alpha.{u} := ⟨Sum.inr (p, 0)⟩
 def mark (j : ℕ) : Alpha.{u} := ⟨Sum.inl j⟩
 abbrev letter (a : Alpha.{u}) (b : Bool) : W.{u} := FreeMonoid.of (a,b)
@@ -229,15 +241,9 @@ theorem stage_stable (a : ℕ → ℕ) (h : Bounded a) (n : ℕ) : ∃ N, ∀ m 
       have he : N b ≤ m := (Finset.le_sup (f := N) (Finset.mem_range.mpr (show b < n+1 by omega))).trans hm
       simp [patch, ih (by omega), inc, hN b m he, hN b (m+1) (by omega)]
   have hh (m : ℕ) (hm : M ≤ m) : (blocks a n m : W.{u}) = blocks a n M := by
-    induction m with
-    | zero =>
-      have he : M = 0 := by omega
-      rw [he]
-    | succ m ih =>
-      by_cases he : M ≤ m
-      · simp [blocks, hp m he (n+1) le_rfl, ih he]
-      · have he' : M = m+1 := by omega
-        rw [he']
+    induction m, hm using Nat.le_induction with
+    | base => rfl
+    | succ m h ih => simp [blocks, hp m h (n+1) le_rfl, ih]
   exact ⟨M, fun m hm => by simp only [stage, hh m hm]⟩
 
 abbrev M := CompatibleSeq (fun n (w : W.{u}) => r n w)
@@ -296,20 +302,12 @@ theorem len_patch (a : ℕ → ℕ) (b m : ℕ) : len (patch a m b : W.{u}) + 2 
 
 theorem len_blocks (a : ℕ → ℕ) (n m : ℕ) (h : n ≤ m) :
     len (blocks a n m : W.{u}) + 2 * budget a (n+1) n = 2 * budget a (n+1) m := by
-  induction m with
-  | zero =>
-    have he : n = 0 := by omega
-    subst n
-    simp [blocks]
-  | succ m ih =>
-    by_cases h' : n ≤ m
-    · simp only [blocks, if_pos h', len_mul]
-      have h₁ := len_patch.{u} a (n+1) m
-      have h₂ := ih h'
-      omega
-    · have he : n = m+1 := by omega
-      subst n
-      simp [blocks_one a le_rfl]
+  induction m, h using Nat.le_induction with
+  | base => simp [blocks_one a le_rfl]
+  | succ m h ih =>
+    simp only [blocks, if_pos h, len_mul]
+    have := len_patch.{u} a (n+1) m
+    omega
 
 theorem budget_bound (a : ℕ → ℕ) (n m k : ℕ) (h : ∀ j ≤ n, cost a j m ≤ k) : budget a (n+1) m ≤ (n+1)*k := by
   unfold budget
@@ -373,31 +371,14 @@ theorem all_stage (a : ℕ → ℕ) (n m : ℕ) : ∀ x ∈ (stage a n m : W.{u}
   · have he : x = (gen (trim a n), true) := List.mem_singleton.mp hx
     exact Or.inl he
 
-theorem list_inj {A : Type u} : Function.Injective (FreeMonoid.toList : FreeMonoid A → List A) := by
-  intro a b h
-  simpa using congrArg FreeMonoid.ofList h
-
 theorem words_finite {A : Type u} (S : Set A) (hs : S.Finite) (b : ℕ) :
     {w : FreeMonoid A | w.toList.length ≤ b ∧ ∀ a ∈ w.toList, a ∈ S}.Finite := by
-  induction b with
-  | zero =>
-    apply (finite_singleton (1 : FreeMonoid A)).subset
-    intro w hw
-    exact Set.mem_singleton_iff.mpr (list_inj (List.length_eq_zero_iff.mp (Nat.eq_zero_of_le_zero hw.1)))
-  | succ b ih =>
-    have hf := (hs.prod ih).image (fun aw : A × FreeMonoid A => FreeMonoid.of aw.1 * aw.2)
-    apply (hf.insert (1 : FreeMonoid A)).subset
-    intro w hw
-    cases he : w.toList with
-    | nil => exact Or.inl (list_inj he)
-    | cons a l =>
-      refine Or.inr ⟨(a, FreeMonoid.ofList l), ⟨hw.2 a (by simp [he]), ?_⟩, ?_⟩
-      · refine ⟨?_, fun t ht => hw.2 t (by rw [he]; exact List.mem_cons_of_mem _ ht)⟩
-        have h := hw.1
-        rw [he, List.length_cons] at h
-        exact Nat.le_of_succ_le_succ h
-      · apply list_inj
-        simpa [FreeMonoid.toList_mul] using he.symm
+  let _ := hs.to_subtype
+  apply ((List.finite_length_le S b).image (fun l => FreeMonoid.ofList (l.map Subtype.val))).subset
+  rintro w ⟨h,hw⟩
+  refine ⟨w.toList.attachWith (· ∈ S) hw, ?_, ?_⟩
+  · simpa only [mem_ofPred_eq, List.length_attachWith] using h
+  · simp
 
 theorem eventual_discrete {A : Type*} [TopologicalSpace A] [DiscreteTopology A] {g : ℕ → A} {x : A}
     (h : Tendsto g atTop (𝓝 x)) : ∀ᶠ m in atTop, g m = x :=
@@ -420,6 +401,8 @@ theorem product_subseq {A : Type u} [TopologicalSpace A] [DiscreteTopology A]
   obtain ⟨x, _, φ, hφ, ht⟩ := (isCompact_univ_pi fun n => (hT n).isCompact).tendsto_subseq hm
   exact ⟨x,φ,hφ,fun n => eventual_discrete ((continuous_apply n).continuousAt.tendsto.comp ht)⟩
 
+-- Prefix convergence with uniformly small tails gives a subsequence of lifts
+-- in a product of finite sets. This suffices for closed sets in the quotient.
 theorem closed_transfer (C : Set G.{u}) (hC : IsClosed C) (a : E) (b : ℕ → E)
     (hp : ∀ n, ∀ᶠ m in atTop, trim (b m).val n = trim a.val n)
     (ht : ∀ n, ∃ k, ∀ᶠ m in atTop, ∀ l, tail (b m).val k l ≤ eps n)
@@ -450,43 +433,6 @@ theorem closed_transfer (C : Set G.{u}) (hC : IsClosed C) (a : E) (b : ℕ → E
   change Q (x n) = (embedE a : G.{u}).val.val n
   rw [← h₁, ← show (embedE (b (φ m)) : G.{u}).val.val n = Q ((liftE (b (φ m)) : M.{u}).val n) from rfl,
     embed_coord, embed_coord, h₂]
-
-def box (P : E → Prop) (a : E) : Prop :=
-  ∃ k j : ℕ, (∀ m, tail a.val k m ≤ eps j / 2) ∧
-    ∀ b : E, trim b.val k = trim a.val k → (∀ m, tail b.val k m ≤ eps j) → P b
-
-theorem box_of_closed (C : Set G.{u}) (hC : IsClosed C) (a : E) (ha : embedE a ∉ C) :
-    box (fun b => embedE b ∉ C) a := by
-  classical
-  unfold box
-  by_contra! h
-  have step (j : ℕ) : ∃ k : ℕ, j ≤ k ∧ ∃ b : E, trim b.val k = trim a.val k ∧ (∀ m, tail b.val k m ≤ eps j) ∧ embedE b ∈ C := by
-    obtain ⟨k,hk⟩ := tail_small a.property (show 0 < eps j / 2 by linarith [eps_pos j])
-    let l := max j k
-    obtain ⟨b,hb,hb',hb''⟩ := h l j (fun m => (tail_anti a.val m (le_max_right _ _)).trans (hk m))
-    exact ⟨l,le_max_left _ _,b,hb,hb',hb''⟩
-  choose k hj b hp ht hm using step
-  apply ha (closed_transfer C hC a b _ _ hm)
-  · intro n
-    refine eventually_atTop.mpr ⟨n, fun j hnj => ?_⟩
-    have hle := hnj.trans (hj j)
-    rw [← trim_trim_of_le (b j).val hle, hp j, trim_trim_of_le a.val hle]
-  · intro n
-    have ep := eps_pos n
-    obtain ⟨K,hK⟩ := tail_small a.property (show 0 < eps n / 2 by linarith)
-    obtain ⟨J,hJ⟩ := eps_small (show 0 < eps n / 2 by linarith)
-    refine ⟨K,eventually_atTop.mpr ⟨max K J, fun j hj' m => ?_⟩⟩
-    have hKj : K ≤ k j := (le_max_left K J).trans (hj'.trans (hj j))
-    have hd := (eps_anti ((le_max_right K J).trans hj')).trans hJ.le
-    by_cases hkm : k j ≤ m
-    · rw [← tail_add _ hKj hkm, tail_congr (hp j)]
-      linarith [hK (k j), ht j m]
-    · have hle : m ≤ k j := by omega
-      have he := congrArg (fun p => trim p m) (hp j)
-      change trim (trim (b j).val (k j)) m = trim (trim a.val (k j)) m at he
-      rw [trim_trim_of_le _ hle, trim_trim_of_le _ hle] at he
-      rw [tail_congr he]
-      linarith [hK m]
 
 theorem preserves_subword {A B : Type u} (g : FreeMonoid A →* FreeMonoid B) (a b : FreeMonoid A)
     (h : a.toList.Sublist b.toList) : (g a).toList.Sublist (g b).toList := by
@@ -641,173 +587,116 @@ theorem singleton_closed (g : G.{u}) : IsClosed ({g} : Set G.{u}) := by
   rw [he]
   exact isClosed_iInter (fun n => isClosed_singleton.preimage (coord_cont n))
 
-theorem tail_trim_le (a : ℕ → ℕ) (k m l : ℕ) : tail (trim a l) k m ≤ tail a k m := by
-  apply Finset.sum_le_sum
-  intro i _
-  by_cases hi : i < l <;> simp [hi, w_nonneg]
-
-def addEntry (a : ℕ → ℕ) (l j : ℕ) : ℕ → ℕ := Function.update a l (j+1)
-
-theorem sum_entry_le (a : ℕ → ℕ) (l j : ℕ) (s : Finset ℕ) :
-    (∑ i ∈ s, weight (addEntry a l j i)) ≤ (∑ i ∈ s, weight (a i)) + eps j := by
-  by_cases h : l ∈ s
-  · rw [← Finset.sum_erase_add _ _ h, ← Finset.sum_erase_add (f := fun i => weight (a i)) _ h]
-    have he : (∑ i ∈ s.erase l, weight (addEntry a l j i)) = ∑ i ∈ s.erase l, weight (a i) := by
-      apply Finset.sum_congr rfl
-      intro i hi
-      simp [addEntry, (Finset.mem_erase.mp hi).1]
-    rw [he]
-    simp [addEntry]
-    linarith [w_nonneg (a l)]
-  · have he : (∑ i ∈ s, weight (addEntry a l j i)) = ∑ i ∈ s, weight (a i) := by
-      apply Finset.sum_congr rfl
-      intro i hi
-      have hn : i ≠ l := by rintro rfl; exact h hi
-      simp [addEntry, hn]
-    rw [he]
-    linarith [eps_pos j]
-
-def addE (a : E) (l j : ℕ) : E := ⟨addEntry a.val l j, by
-  obtain ⟨c,hc⟩ := a.property
-  exact ⟨c+eps j, fun m => (sum_entry_le a.val l j (Finset.range m)).trans (add_le_add_left (hc m) _)⟩⟩
-
-theorem trim_add {a : ℕ → ℕ} {k l j : ℕ} (h : k ≤ l) : trim (addEntry a l j) k = trim a k := by
-  funext i
-  by_cases hi : i < k
-  · simp [hi, addEntry, show i ≠ l by omega]
-  · simp [hi]
-
-theorem add_mass (a : ℕ → ℕ) {k l j : ℕ} (ha : trim a k = a) (hl : k ≤ l) :
-    mass (addEntry a l j) (l+1) = mass a k + eps j := by
-  rw [mass, Finset.sum_range_succ]
-  have he : mass (addEntry a l j) l = mass a l := mass_congr (trim_add le_rfl)
-  change mass (addEntry a l j) l + weight (addEntry a l j l) = _
-  rw [he]
-  have hz : tail a k l = 0 := by
+-- Keep the first n coordinates, put d in position n, and fill with zeros.
+def probe (a : ℕ → ℕ) (n d : ℕ) : E :=
+  let v := fun i => if i < n then a i else if i = n then d else 0
+  ⟨v, mass v (n+1), fun m => by
+    rcases le_total m (n+1) with h|h
+    · exact mass_mono v h
+    apply sub_nonpos.mp
+    rw [← tail_eq v h]
+    apply le_of_eq
     apply Finset.sum_eq_zero
     intro i hi
-    have hx := congrFun ha i
-    simpa [not_lt.mpr (Finset.mem_Ico.mp hi).1] using congrArg weight hx.symm
-  rw [tail_eq a hl] at hz
-  simp [addEntry, sub_eq_zero.mp hz]
+    have := (Finset.mem_Ico.mp hi).1
+    simp [v, show ¬i < n by omega, show i ≠ n by omega]⟩
 
-theorem no_box_bounded (P : E → Prop)
-    (hyes : ∀ a, P a → box P a) (hno : ∀ a, ¬P a → box (fun b => ¬P b) a)
-    (hP : P z) (hbound : ∀ a, P a → ∀ m, mass a.val m ≤ 1) : False := by
+theorem probe_prefix (a : ℕ → ℕ) {k n : ℕ} (d : ℕ) (h : k ≤ n) :
+    trim (probe a n d).val k = trim a k := by
+  funext i
+  by_cases hi : i < k
+  · simp [hi,probe,hi.trans_le h]
+  · simp [hi]
+
+theorem probe_tail (a : ℕ → ℕ) (n d k m : ℕ) :
+    tail (probe a n d).val k m ≤ tail a k m + weight d := by
+  calc
+    _ ≤ ∑ i ∈ Finset.Ico k m, (weight (a i) + if i = n then weight d else 0) := by
+      apply Finset.sum_le_sum
+      intro i _
+      simp only [probe]
+      split_ifs <;> simp [w_nonneg]
+    _ ≤ _ := by
+      rw [Finset.sum_add_distrib, Finset.sum_ite_eq']
+      exact add_le_add_right (by split <;> simp [w_nonneg]) _
+
+-- A tail perturbation tending to zero preserves membership in every closed set
+-- containing the approximants. We use this both inside and outside the separator.
+theorem probe_limit (a : E) (C : Set G.{u}) (hC : IsClosed C) (n d : ℕ → ℕ)
+    (hn : ∀ j, j ≤ n j) (hd : ∀ j, weight (d j) ≤ eps j)
+    (h : ∀ j, embedE (probe a.val (n j) (d j)) ∈ C) : embedE a ∈ C := by
+  apply closed_transfer C hC a _ _ _ h
+  · intro i
+    filter_upwards [eventually_ge_atTop i] with j hj
+    exact probe_prefix _ _ (hj.trans (hn j))
+  · intro i
+    have hi := half_pos (eps_pos i)
+    obtain ⟨k,hk⟩ := tail_small a.property hi
+    obtain ⟨l,hl⟩ := eps_small hi
+    refine ⟨k, ?_⟩
+    filter_upwards [eventually_ge_atTop l] with j hj m
+    exact (probe_tail _ _ _ _ _).trans (by linarith [hk m, (hd j).trans (eps_anti hj)])
+
+theorem no_separator (C : Set G.{u}) (hC : IsClopen C) (hz : embedE z ∈ C)
+    (hd : Disjoint C heavySet.{u}) : False := by
   classical
-  have move (a : E) (ha : P a) (t : ℕ) : ∃ j l : ℕ, t ≤ l ∧ P (addE a l j) := by
-    obtain ⟨k,j,hk,hbox⟩ := hyes a ha
-    obtain ⟨d,hd⟩ := eps_small (show 0 < eps j / 2 by linarith [eps_pos j])
-    let l := max t k
-    refine ⟨d,l,le_max_left _ _,hbox (addE a l d) (trim_add (le_max_right _ _)) ?_⟩
-    intro m
-    have hh := sum_entry_le a.val l d (Finset.Ico k m)
-    change tail (addEntry a.val l d) k m ≤ tail a.val k m + eps d at hh
-    change tail (addEntry a.val l d) k m ≤ eps j
-    linarith [hk m]
-  let T := {p : E × ℕ // P p.1 ∧ trim p.1.val p.2 = p.1.val}
-  have step (p : T) : ∃ j l : ℕ, p.val.2 ≤ l ∧ P (addE p.val.1 l j) ∧
-      ∀ d t : ℕ, p.val.2 ≤ t → P (addE p.val.1 t d) → j ≤ d := by
-    have he := move p.val.1 p.property.1 p.val.2
-    obtain ⟨l,hl,hpl⟩ := Nat.find_spec he
-    exact ⟨Nat.find he,l,hl,hpl,fun d t ht hpt => Nat.find_min' he ⟨t,ht,hpt⟩⟩
-  choose j l hl hpl hmin using step
-  let next (p : T) : T := ⟨(addE p.val.1 (l p) (j p), l p + 1), hpl p, by
-    funext i
-    by_cases hi : i < l p+1
-    · simp [hi]
-    · have hpi := congrFun p.property.2 i
-      have hnot : ¬i < p.val.2 := by have := hl p; omega
-      have hz : p.val.1.val i = 0 := by simpa [hnot] using hpi.symm
-      change trim (addEntry p.val.1.val (l p) (j p)) (l p + 1) i = addEntry p.val.1.val (l p) (j p) i
-      simp [hi, addEntry, show i ≠ l p by omega, hz]⟩
-  let seq : ℕ → T := fun n => next^[n] ⟨(z,0), hP, by funext k; simp [z]⟩
-  let k (n : ℕ) := (seq n).val.2
-  let a (n : ℕ) := (seq n).val.1
-  have recS (n : ℕ) : seq (n+1) = next (seq n) := by simp [seq, Function.iterate_succ_apply']
-  have rk (n : ℕ) : k (n+1) = l (seq n)+1 := congrArg (fun p : T => p.val.2) (recS n)
-  have ra (n : ℕ) : a (n+1) = addE (a n) (l (seq n)) (j (seq n)) := congrArg (fun p : T => p.val.1) (recS n)
-  have hk : StrictMono k := strictMono_nat_of_lt_succ fun n => by
-    rw [rk]; exact Nat.lt_succ_of_le (hl (seq n))
-  have kn (n : ℕ) : n ≤ k n := by
+  let P (a : E) := (embedE a : G.{u}) ∈ C
+  -- Choose the largest admissible mass at this very coordinate, allowing zero.
+  have step (n : ℕ) (a : ℕ → ℕ) : ∃ d, (P (probe a n 0) → P (probe a n d)) ∧
+      ∀ j, P (probe a n (j+1)) → eps j ≤ weight d := by
+    by_cases h : ∃ j, P (probe a n (j+1))
+    · exact ⟨Nat.find h + 1, fun _ => Nat.find_spec h, fun _ hj => eps_anti (Nat.find_min' h hj)⟩
+    · exact ⟨0, id, fun j hj => (h ⟨j,hj⟩).elim⟩
+  choose pick hp using step
+  let b : ℕ → ℕ := Nat.strongRec fun n f => pick n (fun i => if h : i < n then f i h else 0)
+  have rule (n : ℕ) : (P (probe b n 0) → P (probe b n (b n))) ∧
+      ∀ j, P (probe b n (j+1)) → eps j ≤ weight (b n) := by
+    have hb : b n = pick n (trim b n) := by
+      unfold b
+      rw [Nat.strongRec_eq]
+      congr 1
+    have he : probe (trim b n) n = probe b n := by
+      funext d
+      apply Subtype.ext
+      funext i
+      by_cases h : i < n <;> simp [probe,h]
+    have H := hp n (trim b n)
+    rwa [← hb, he] at H
+  have good (n : ℕ) : P (probe b n 0) := by
     induction n with
-    | zero => exact Nat.zero_le _
-    | succ n ih => exact (Nat.succ_le_succ ih).trans (hk (Nat.lt_succ_self n))
-  have sealed (n : ℕ) : trim (a n).val (k n) = (a n).val := (seq n).property.2
-  have compat (n m : ℕ) (h : n ≤ m) : trim (a m).val (k n) = (a n).val := by
-    induction m, h using Nat.le_induction with
-    | base => exact sealed n
-    | succ m h ih =>
-      rw [ra m]
-      change trim (addEntry (a m).val (l (seq m)) (j (seq m))) (k n) = _
-      rw [trim_add ((hk.monotone h).trans (hl (seq m))), ih]
-  let b (t : ℕ) := (a (t+1)).val t
-  have pref (n : ℕ) : trim b (k n) = (a n).val := by
-    funext t
-    by_cases ht : t < k n
-    · rw [trim_apply,if_pos ht]
-      let m := max n (t+1)
-      have h₁ := congrFun (compat n m (le_max_left _ _)) t
-      have h₂ := congrFun (compat (t+1) m (le_max_right _ _)) t
-      have hh : t < k (t+1) := Nat.lt_of_lt_of_le (Nat.lt_succ_self t) (kn _)
-      simp only [trim_apply, if_pos ht] at h₁
-      simp only [trim_apply, if_pos hh] at h₂
-      exact h₂.symm.trans h₁
-    · simpa [ht] using congrFun (sealed n) t
-  have hb : Bounded b := by
-    refine ⟨1,fun m => ?_⟩
-    have ht : trim b m = trim (a m).val m := by
-      rw [← trim_trim_of_le b (kn m), pref m]
-    rw [mass_congr ht]
-    exact hbound _ (seq m).property.1 m
-  let B : E := ⟨b,hb⟩
-  have hBP : P B := by
-    by_contra h
-    obtain ⟨t,d,ht,hbox⟩ := hno B h
-    have hpre : trim (a t).val t = trim B.val t := by rw [← pref t, trim_trim_of_le _ (kn t)]
-    have htail (m : ℕ) : tail (a t).val t m ≤ eps d := by
-      rw [← pref t]
-      linarith [tail_trim_le b t m (k t), ht m, eps_pos d]
-    exact (hbox (a t) hpre htail) (seq t).property.1
-  obtain ⟨t,d,ht,hbox⟩ := hyes B hBP
-  obtain ⟨e,he⟩ := eps_small (show 0 < eps d / 2 by linarith [eps_pos d])
-  have hgood (n : ℕ) (hn : t ≤ n) : P (addE (a n) (k n) e) := by
-    have ht' := hn.trans (kn n)
-    apply hbox
-    · change trim (addEntry (a n).val (k n) e) t = trim b t
-      rw [trim_add ht', ← pref n, trim_trim_of_le _ ht']
-    · intro m
-      have hh := sum_entry_le (a n).val (k n) e (Finset.Ico t m)
-      change tail (addEntry (a n).val (k n) e) t m ≤ tail (a n).val t m + eps e at hh
-      change tail (addEntry (a n).val (k n) e) t m ≤ eps d
-      have hh' : tail (a n).val t m ≤ tail b t m := by rw [← pref n]; exact tail_trim_le b t m (k n)
-      have htm : tail b t m ≤ eps d / 2 := ht m
-      linarith
-  have hincr (n : ℕ) : mass (a (n+1)).val (k (n+1)) = mass (a n).val (k n) + eps (j (seq n)) := by
-    rw [ra, rk]
-    exact add_mass _ (sealed n) (hl (seq n))
-  have hu (n : ℕ) : n * eps e ≤ mass (a (t+n)).val (k (t+n)) := by
-    induction n with
-    | zero => simpa [mass] using (Finset.sum_nonneg (s := Finset.range (k t)) fun i _ => w_nonneg ((a t).val i))
+    | zero =>
+      have he : probe b 0 0 = z := by ext i; simp [probe,z]
+      rw [he]
+      exact hz
     | succ n ih =>
-      have hj : j (seq (t+n)) ≤ e := hmin _ e (k (t+n)) le_rfl (hgood _ (Nat.le_add_right _ _))
-      change (↑(n+1) : ℚ) * eps e ≤ mass (a (t+n+1)).val (k (t+n+1))
-      rw [hincr]
-      push_cast
-      linarith [eps_anti hj]
-  obtain ⟨N,hN⟩ := exists_nat_gt ((1 : ℚ) / eps e)
-  have := (div_lt_iff₀ (eps_pos e)).mp hN
-  linarith [hu N, hbound (a (t+N)) (seq (t+N)).property.1 (k (t+N))]
-
-theorem no_separator (C : Set G.{u}) (hC : IsClopen C) (hz : embedE z ∈ C) (hd : Disjoint C heavySet.{u}) : False := by
-  refine no_box_bounded (fun a => (embedE a : G.{u}) ∈ C) ?_ ?_ hz ?_
-  · intro a ha
-    have hb := box_of_closed Cᶜ hC.2.isClosed_compl a (by simpa using ha)
-    simpa [box] using hb
-  · exact box_of_closed C hC.1
-  · intro a ha m
-    by_contra! hm
-    exact Set.disjoint_left.mp hd ha ⟨a, fun c hc => ⟨m,hc.trans hm⟩,rfl⟩
+      have he : probe b (n+1) 0 = probe b n (b n) := by
+        apply Subtype.ext
+        funext i
+        simp only [probe]
+        rcases lt_trichotomy i n with h|rfl|h
+        · simp [h,h.trans (Nat.lt_succ_self n)]
+        · simp
+        · simp [not_le.mpr h,not_lt.mpr h.le,h.ne']
+      rw [he]
+      exact (rule n).1 ih
+  have bound : Bounded b := by
+    refine ⟨1, fun n => ?_⟩
+    by_contra! hn
+    rw [← mass_congr (probe_prefix b 0 (le_refl n))] at hn
+    exact Set.disjoint_left.mp hd (good n) ⟨_,fun c hc => ⟨n,hc.trans hn⟩,rfl⟩
+  let a : E := ⟨b,bound⟩
+  have ha := probe_limit a C hC.1 id (fun _ => 0) (fun _ => le_rfl) (fun j => (eps_pos j).le) good
+  -- Far enough out, the selected coordinate has mass below eps j. Replacing
+  -- it by that larger mass forces an approximant in the closed complement.
+  have outside (j : ℕ) : ∃ n, j ≤ n ∧ ¬ P (probe b n (j+1)) := by
+    obtain ⟨k,hk⟩ := tail_small bound (half_pos (eps_pos j))
+    let n := max k j
+    refine ⟨n,le_max_right _ _,fun h => ?_⟩
+    have hw : weight (b n) ≤ eps j / 2 := by
+      simpa [tail] using (tail_anti b (n+1) (show k ≤ n from le_max_left _ _)).trans (hk (n+1))
+    linarith [(rule n).2 j h, eps_pos j]
+  choose n hn hout using outside
+  exact probe_limit a Cᶜ hC.2.isClosed_compl n (·+1) hn (fun _ => le_rfl) hout ha
 
 end OMACounter
 
