@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a173951
 import Mathlib
 
+namespace OMA.S_oeis_a173951.Sol
+
 open OMA.S_oeis_a173951
 
 lemma b_eq (n : ℕ) : b n + 4 = 4 * 9 ^ n := by
@@ -15,6 +17,14 @@ lemma ofDigits_rep (k : ℕ) : Nat.ofDigits 3 (List.replicate k 2) + 1 = 3 ^ k :
     rw [List.replicate_succ, Nat.ofDigits_cons, pow_succ]
     omega
 
+lemma p9 (m : ℕ) : (9 : ℕ) ^ (m + 1) = 9 * 3 ^ (2 * m) := by
+  rw [pow_succ, pow_mul]; norm_num; ring
+
+lemma p3 (m : ℕ) : (3 : ℕ) ^ (0 + 1 + 1 + 2 * m) = 9 * 3 ^ (2 * m) := by
+  rw [show 0 + 1 + 1 + 2 * m = 2 * m + 2 by omega, pow_add]; norm_num; ring
+
+lemma p3' : (3 : ℕ) ^ (0 + 1 + 1) = 9 := by norm_num
+
 /-- Little-endian digits of `b (m+1)`. -/
 def L (m : ℕ) : List ℕ := [2, 1] ++ List.replicate (2 * m) 2 ++ [0, 1]
 
@@ -23,14 +33,8 @@ lemma ofDigits_L (m : ℕ) : Nat.ofDigits 3 (L m) = b (m + 1) := by
   have h2 := ofDigits_rep (2 * m)
   simp only [L, Nat.ofDigits_append, List.length_append, List.length_cons, List.length_nil,
     List.length_replicate, Nat.ofDigits_cons, Nat.ofDigits_nil] at *
-  have h3 : (9 : ℕ) ^ (m + 1) = 9 * 3 ^ (2 * m) := by
-    rw [pow_succ, pow_mul]; norm_num; ring
-  rw [h3] at h1
-  have h4 : (3 : ℕ) ^ (0 + 1 + 1 + 2 * m) = 9 * 3 ^ (2 * m) := by
-    rw [show 0 + 1 + 1 + 2 * m = 2 * m + 2 by omega, pow_add]; norm_num; ring
-  rw [h4]
-  have h5 : (3 : ℕ) ^ (0 + 1 + 1) = 9 := by norm_num
-  rw [h5]
+  rw [p9 m] at h1
+  rw [p3 m, p3']
   nlinarith
 
 lemma digits_b (m : ℕ) : Nat.digits 3 (b (m + 1)) = L m := by
@@ -51,17 +55,11 @@ lemma rev_val (m : ℕ) : Nat.ofDigits 3 (L m).reverse = 2 * b (m + 1) := by
   rw [hr]
   simp only [Nat.ofDigits_append, List.length_append, List.length_cons, List.length_nil,
     List.length_replicate, Nat.ofDigits_cons, Nat.ofDigits_nil] at *
-  have h3 : (9 : ℕ) ^ (m + 1) = 9 * 3 ^ (2 * m) := by
-    rw [pow_succ, pow_mul]; norm_num; ring
-  rw [h3] at h1
-  have h4 : (3 : ℕ) ^ (0 + 1 + 1 + 2 * m) = 9 * 3 ^ (2 * m) := by
-    rw [show 0 + 1 + 1 + 2 * m = 2 * m + 2 by omega, pow_add]; norm_num; ring
-  rw [h4]
-  have h5 : (3 : ℕ) ^ (0 + 1 + 1) = 9 := by norm_num
-  rw [h5]
+  rw [p9 m] at h1
+  rw [p3 m, p3']
   nlinarith
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a173951.main := by
+theorem sol : ∀ n : ℕ, 1 ≤ n → b n ∈ A173951 := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   refine ⟨?_, ?_⟩
@@ -71,3 +69,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a173951.main := by
       omega
     omega
   · rw [digits_b, rev_val]
+
+end OMA.S_oeis_a173951.Sol
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a173951.main := OMA.S_oeis_a173951.Sol.sol

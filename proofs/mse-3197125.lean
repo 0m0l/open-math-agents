@@ -1,7 +1,6 @@
 import OMAStatements.S_mse_3197125
-import Mathlib
 
-private lemma ofDigits_eq_sum_range (b : ℕ) (l : List ℕ) :
+lemma ofDigits_eq_sum_range (b : ℕ) (l : List ℕ) :
     Nat.ofDigits b l = ∑ i ∈ Finset.range l.length, l[i]! * b ^ i := by
   induction l with
   | nil => simp [Nat.ofDigits]
@@ -10,7 +9,7 @@ private lemma ofDigits_eq_sum_range (b : ℕ) (l : List ℕ) :
     simp only [List.getElem!_cons_zero, pow_zero, mul_one, List.getElem!_cons_succ, pow_succ']
     ring_nf
 
-private lemma sum_digits_lt_pow (m : ℕ) (f : ℕ → ℕ) (hf : ∀ i < m, f i < 10) :
+lemma sum_digits_lt_pow (m : ℕ) (f : ℕ → ℕ) (hf : ∀ i < m, f i < 10) :
     ∑ i ∈ Finset.range m, f i * 10 ^ i < 10 ^ m := by
   induction m with
   | zero => simp
@@ -21,31 +20,29 @@ private lemma sum_digits_lt_pow (m : ℕ) (f : ℕ → ℕ) (hf : ∀ i < m, f i
     have h2 : f m < 10 := hf m (Nat.lt_succ_self m)
     nlinarith [pow_pos (by norm_num : 0 < 10) m]
 
-private lemma digits_getElem!_lt {n i : ℕ} : (Nat.digits 10 n)[i]! < 10 := by
+lemma digits_getElem!_lt {n i : ℕ} : (Nat.digits 10 n)[i]! < 10 := by
   by_cases hi : i < (Nat.digits 10 n).length
   · rw [getElem!_pos (Nat.digits 10 n) i hi]
     exact Nat.digits_lt_base (by norm_num) (List.getElem_mem hi)
-  · rw [getElem!_neg (Nat.digits 10 n) i (by omega)]
-    norm_num
+  · aesop
 
-private lemma pal_getElem!_symm {n i : ℕ}
+lemma pal_getElem!_symm {n i : ℕ}
     (hpal : (Nat.digits 10 n).reverse = Nat.digits 10 n)
     (hi : i < (Nat.digits 10 n).length) :
     (Nat.digits 10 n)[(Nat.digits 10 n).length - 1 - i]! = (Nat.digits 10 n)[i]! := by
   have h1 : i < (Nat.digits 10 n).reverse.length := by simpa using hi
   have h2 : (Nat.digits 10 n).length - 1 - i < (Nat.digits 10 n).length := by omega
   rw [getElem!_pos (Nat.digits 10 n) _ h2, getElem!_pos (Nat.digits 10 n) i hi]
-  have hr : (Nat.digits 10 n).reverse[i] = (Nat.digits 10 n)[i] := by
-    simp [hpal]
+  have hr : (Nat.digits 10 n).reverse[i] = (Nat.digits 10 n)[i] := by grind
   simp only [List.getElem_reverse] at hr
   exact hr
 
-private lemma digits_zero_getElem! {n : ℕ} (hn : n ≠ 0) :
+lemma digits_zero_getElem! {n : ℕ} (hn : n ≠ 0) :
     (Nat.digits 10 n)[0]! = n % 10 := by
   rw [Nat.digits_eq_cons_digits_div (by norm_num) hn]
   simp
 
-private lemma div_pow_length_sub_one {n : ℕ} (hn : n ≠ 0) :
+lemma div_pow_length_sub_one {n : ℕ} (hn : n ≠ 0) :
     n / 10 ^ ((Nat.digits 10 n).length - 1) =
       (Nat.digits 10 n)[(Nat.digits 10 n).length - 1]! := by
   set D := Nat.digits 10 n
@@ -54,15 +51,11 @@ private lemma div_pow_length_sub_one {n : ℕ} (hn : n ≠ 0) :
   have hdrop : D.drop (D.length - 1) = [D[D.length - 1]!] := by
     apply List.ext_getElem
     · simp; omega
-    · intro i hi1 hi2
-      have hi0 : i = 0 := by simp at hi2; omega
-      subst hi0
-      rw [List.getElem_drop, getElem!_pos D (D.length - 1) (by omega)]
-      simp
+    · grind
   rw [Nat.self_div_pow_eq_ofDigits_drop (D.length - 1) n (by norm_num), hdrop,
     Nat.ofDigits_singleton]
 
-private lemma pal_div_pow_eq_mod {n : ℕ} (hn : n ≠ 0)
+lemma pal_div_pow_eq_mod {n : ℕ} (hn : n ≠ 0)
     (hpal : (Nat.digits 10 n).reverse = Nat.digits 10 n) :
     n / 10 ^ ((Nat.digits 10 n).length - 1) = n % 10 := by
   have hne : Nat.digits 10 n ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hn
@@ -72,7 +65,7 @@ private lemma pal_div_pow_eq_mod {n : ℕ} (hn : n ≠ 0)
   simp only [Nat.sub_zero] at hsym
   rw [hsym, digits_zero_getElem! hn]
 
-private lemma mod_pow_eq_of_zero_digits {p j : ℕ} (hp : p ≠ 0)
+lemma mod_pow_eq_of_zero_digits {p j : ℕ} (hp : p ≠ 0)
     (hj : 1 ≤ j) (hjL : j ≤ (Nat.digits 10 p).length)
     (hp0 : p % 10 = 3)
     (hzero : ∀ k, 1 ≤ k → k < j → (Nat.digits 10 p)[k]! = 0) :
@@ -97,7 +90,7 @@ private lemma mod_pow_eq_of_zero_digits {p j : ℕ} (hp : p ≠ 0)
     rw [Finset.mem_range]
     omega
 
-private lemma digits_take_eq_nine_zeros {n j : ℕ}
+lemma digits_take_eq_nine_zeros {n j : ℕ}
     (hj : 1 ≤ j) (hjL : j ≤ (Nat.digits 10 n).length)
     (hmod : n % 10 ^ j = 9) :
     (Nat.digits 10 n).take j = 9 :: List.replicate (j - 1) 0 := by
@@ -109,11 +102,7 @@ private lemma digits_take_eq_nine_zeros {n j : ℕ}
   · simp [hjL]; omega
   · intro d hd
     exact Nat.digits_lt_base (by norm_num) (List.mem_of_mem_take hd)
-  · intro d hd
-    rcases List.mem_cons.mp hd with rfl | hd
-    · norm_num
-    · rw [List.mem_replicate.mp hd |>.2]
-      norm_num
+  · simp
   · exact h1
 
 theorem OMA.solution : type_of% @OMA.S_mse_3197125.main := by
@@ -136,39 +125,29 @@ theorem OMA.solution : type_of% @OMA.S_mse_3197125.main := by
   have h5_not_dvd : ¬ 5 ∣ p := by
     intro hd
     rcases hp.eq_one_or_self_of_dvd 5 hd with h | h <;> omega
-  have hpmod_ne2 : p % 10 ≠ 0 ∧ p % 10 ≠ 2 ∧ p % 10 ≠ 4 ∧ p % 10 ≠ 5 ∧ p % 10 ≠ 6 ∧ p % 10 ≠ 8 := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro h
-    · exact h2_not_dvd (Nat.dvd_of_mod_eq_zero (by omega))
-    · exact h2_not_dvd (Nat.dvd_of_mod_eq_zero (by omega))
-    · exact h2_not_dvd (Nat.dvd_of_mod_eq_zero (by omega))
-    · exact h5_not_dvd (Nat.dvd_of_mod_eq_zero (by omega))
-    · exact h2_not_dvd (Nat.dvd_of_mod_eq_zero (by omega))
-    · exact h2_not_dvd (Nat.dvd_of_mod_eq_zero (by omega))
   have hpmod_ne1 : p % 10 ≠ 1 := by
     intro h
     apply h1
     dsimp only [D]
     rw [Nat.digits_eq_cons_digits_div (by norm_num : 1 < 10) hp0, h]
-    exact List.mem_cons_self
-  have hpmod_lt : p % 10 < 10 := Nat.mod_lt p (by norm_num)
+    simp
   have hp_div : p / 10 ^ L = p % 10 := pal_div_pow_eq_mod hp0 hpal
   have hp_lb : (p % 10) * 10 ^ L ≤ p := by
     rw [← hp_div]
     exact Nat.div_mul_le_self p (10 ^ L)
   have hp_ub : p < (p % 10 + 1) * 10 ^ L := by
     have hlt := Nat.lt_mul_div_succ p (pow_pos (by norm_num : 0 < 10) L)
-    rw [hp_div, mul_comm] at hlt
-    exact hlt
+    grind
   have hpow2L : (10 ^ L) ^ 2 = 10 ^ (2 * L) := by ring
   have hpmod_cases : p % 10 = 3 ∨ p % 10 = 7 ∨ p % 10 = 9 := by omega
   rcases hpmod_cases with hmod3 | hmod7 | hmod9
   · -- Case p % 10 = 3
     have hlo : 9 * 10 ^ (2 * L) ≤ p ^ 2 := by
-      have : 3 * 10 ^ L ≤ p := by rwa [hmod3] at hp_lb
-      nlinarith [hpow2L]
+      have : 3 * 10 ^ L ≤ p := by grind
+      nlinarith
     have hhi : p ^ 2 < 16 * 10 ^ (2 * L) := by
-      have : p < 4 * 10 ^ L := by rwa [hmod3] at hp_ub
-      nlinarith [hpow2L]
+      have : p < 4 * 10 ^ L := by grind
+      nlinarith
     have hp2_mod : p ^ 2 % 10 = 9 := by
       rw [pow_two, Nat.mul_mod, hmod3]
     set D2 := Nat.digits 10 (p ^ 2)
@@ -179,21 +158,16 @@ theorem OMA.solution : type_of% @OMA.S_mse_3197125.main := by
     have hD2_le : D2.length ≤ 2 * L + 2 := by
       apply (Nat.digits_length_le_iff (by norm_num) (p ^ 2)).mpr
       calc p ^ 2 < 16 * 10 ^ (2 * L) := hhi
-        _ < 100 * 10 ^ (2 * L) := by nlinarith [pow_pos (by norm_num : 0 < 10) (2 * L)]
+        _ < 100 * 10 ^ (2 * L) := by omega
         _ = 10 ^ (2 * L + 2) := by ring
     have hD2_len : D2.length = 2 * L + 1 := by
       by_contra hne
-      have hlen2 : D2.length = 2 * L + 2 := by omega
       have hdiv2 : p ^ 2 / 10 ^ (2 * L + 1) = 9 := by
         have h := pal_div_pow_eq_mod hp2_0 hpal2
-        have hsub : D2.length - 1 = 2 * L + 1 := by omega
-        rwa [hsub, hp2_mod] at h
+        grind
       have h90 : 9 * 10 ^ (2 * L + 1) ≤ p ^ 2 := by
         rw [← hdiv2]
         exact Nat.div_mul_le_self (p ^ 2) (10 ^ (2 * L + 1))
-      have h90' : 90 * 10 ^ (2 * L) ≤ p ^ 2 := by
-        calc 90 * 10 ^ (2 * L) = 9 * 10 ^ (2 * L + 1) := by ring
-          _ ≤ p ^ 2 := h90
       omega
     -- Examine interior digits of p
     set S := (Finset.Ico 1 L).filter (fun k => D[k]! ≠ 0)
@@ -212,22 +186,12 @@ theorem OMA.solution : type_of% @OMA.S_mse_3197125.main := by
         omega
       have hsym_j : D[L - j]! = D[j]! := by
         have h := pal_getElem!_symm hpal (by omega : j < D.length)
-        have hsub : D.length - 1 - j = L - j := by omega
-        rwa [hsub] at h
-      have hDLj_ne0 : D[L - j]! ≠ 0 := by rwa [hsym_j]
-      have hLj_mem : L - j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, hDLj_ne0⟩
-      have hj_le_Lj : j ≤ L - j := Finset.min'_le S (L - j) hLj_mem
-      have hDLj_ne1 : D[L - j]! ≠ 1 := by
-        intro heq
-        apply h1
-        rw [← heq, getElem!_pos D (L - j) (by omega)]
-        exact List.getElem_mem (by omega)
+        omega
+      have hDLj_ne1 : D[L - j]! ≠ 1 := by grind
       have hDLj_ge2 : 2 ≤ D[L - j]! := by omega
       have hDL_eq3 : D[L]! = 3 := by
         have h := div_pow_length_sub_one hp0
-        have hsub : D.length - 1 = L := by omega
-        rw [hsub] at h
-        rw [← h, hp_div, hmod3]
+        grind
       -- Lower bound on p: p >= 3 * 10^L + 2 * 10^(L - j)
       have hp_sum : p = ∑ i ∈ Finset.range (L + 1), D[i]! * 10 ^ i := by
         rw [← Nat.ofDigits_digits 10 p, ofDigits_eq_sum_range, hD_len]
@@ -269,9 +233,7 @@ theorem OMA.solution : type_of% @OMA.S_mse_3197125.main := by
           rw [getElem!_pos D2 k (by omega), getElem!_pos (D2.take j) k (by simp [hD2_len]; omega),
             List.getElem_take]
         have hk_eq : k = (k - 1) + 1 := by omega
-        rw [htk, hD2_take, getElem!_pos _ _ (by simp; omega)]
-        conv_lhs => arg 2; rw [hk_eq]
-        rw [List.getElem_cons_succ, List.getElem_replicate]
+        grind
       have hD2_zero_high : ∀ i ∈ Finset.Ico (2 * L - j + 1) (2 * L), D2[i]! = 0 := by
         intro i hi
         rw [Finset.mem_Ico] at hi
@@ -292,9 +254,7 @@ theorem OMA.solution : type_of% @OMA.S_mse_3197125.main := by
           omega
         rw [hsub] at h
         have hpal2_div := pal_div_pow_eq_mod hp2_0 hpal2
-        rw [hsub, hp2_mod] at hpal2_div
-        change p ^ 2 / 10 ^ (2 * L) = D2[2 * L]! at h
-        rw [← h, hpal2_div]
+        grind
       have hp2_sum : p ^ 2 = ∑ i ∈ Finset.range (2 * L + 1), D2[i]! * 10 ^ i := by
         rw [← Nat.ofDigits_digits 10 (p ^ 2), ofDigits_eq_sum_range, hD2_len]
       have hp2_split : p ^ 2 =
@@ -319,17 +279,16 @@ theorem OMA.solution : type_of% @OMA.S_mse_3197125.main := by
         mod_pow_eq_of_zero_digits hp0 hL1 (by dsimp only [D] at hD_len; omega) hmod3 h_all_zero
       have hp_eq : p = 3 * 10 ^ L + 3 := by
         have hdiv_mod := Nat.div_add_mod p (10 ^ L)
-        rw [hp_div, hmod3, hp_modL] at hdiv_mod
-        linarith
+        grind
       have h3dvd : 3 ∣ p := ⟨10 ^ L + 1, by linarith⟩
       rcases hp.eq_one_or_self_of_dvd 3 h3dvd with h | h <;> omega
   · -- Case p % 10 = 7
     have hlo : 49 * 10 ^ (2 * L) ≤ p ^ 2 := by
-      have : 7 * 10 ^ L ≤ p := by rwa [hmod7] at hp_lb
-      nlinarith [hpow2L]
+      have : 7 * 10 ^ L ≤ p := by grind
+      nlinarith
     have hhi : p ^ 2 < 64 * 10 ^ (2 * L) := by
-      have : p < 8 * 10 ^ L := by rwa [hmod7] at hp_ub
-      nlinarith [hpow2L]
+      have : p < 8 * 10 ^ L := by grind
+      nlinarith
     have hp2_mod : p ^ 2 % 10 = 9 := by
       rw [pow_two, Nat.mul_mod, hmod7]
     set D2 := Nat.digits 10 (p ^ 2)
@@ -341,26 +300,22 @@ theorem OMA.solution : type_of% @OMA.S_mse_3197125.main := by
     have hD2_le : D2.length ≤ 2 * L + 2 := by
       apply (Nat.digits_length_le_iff (by norm_num) (p ^ 2)).mpr
       calc p ^ 2 < 64 * 10 ^ (2 * L) := hhi
-        _ < 100 * 10 ^ (2 * L) := by nlinarith [pow_pos (by norm_num : 0 < 10) (2 * L)]
+        _ < 100 * 10 ^ (2 * L) := by omega
         _ = 10 ^ (2 * L + 2) := by ring
-    have hD2_sub : D2.length - 1 = 2 * L + 1 := by omega
     have hdiv2 : p ^ 2 / 10 ^ (2 * L + 1) = 9 := by
       have h := pal_div_pow_eq_mod hp2_0 hpal2
-      rwa [hD2_sub, hp2_mod] at h
+      grind
     have h90 : 9 * 10 ^ (2 * L + 1) ≤ p ^ 2 := by
       rw [← hdiv2]
       exact Nat.div_mul_le_self (p ^ 2) (10 ^ (2 * L + 1))
-    have h90' : 90 * 10 ^ (2 * L) ≤ p ^ 2 := by
-      calc 90 * 10 ^ (2 * L) = 9 * 10 ^ (2 * L + 1) := by ring
-        _ ≤ p ^ 2 := h90
     omega
   · -- Case p % 10 = 9
     have hlo : 81 * 10 ^ (2 * L) ≤ p ^ 2 := by
-      have : 9 * 10 ^ L ≤ p := by rwa [hmod9] at hp_lb
-      nlinarith [hpow2L]
+      have : 9 * 10 ^ L ≤ p := by grind
+      nlinarith
     have hhi : p ^ 2 < 100 * 10 ^ (2 * L) := by
-      have : p < 10 * 10 ^ L := by rwa [hmod9] at hp_ub
-      nlinarith [hpow2L]
+      have : p < 10 * 10 ^ L := by grind
+      nlinarith
     have hp2_mod : p ^ 2 % 10 = 1 := by
       rw [pow_two, Nat.mul_mod, hmod9]
     set D2 := Nat.digits 10 (p ^ 2)
@@ -373,15 +328,10 @@ theorem OMA.solution : type_of% @OMA.S_mse_3197125.main := by
       apply (Nat.digits_length_le_iff (by norm_num) (p ^ 2)).mpr
       calc p ^ 2 < 100 * 10 ^ (2 * L) := hhi
         _ = 10 ^ (2 * L + 2) := by ring
-    have hD2_sub : D2.length - 1 = 2 * L + 1 := by omega
     have hdiv2 : p ^ 2 / 10 ^ (2 * L + 1) = 1 := by
       have h := pal_div_pow_eq_mod hp2_0 hpal2
-      rwa [hD2_sub, hp2_mod] at h
+      grind
     have hlt20 : p ^ 2 < 2 * 10 ^ (2 * L + 1) := by
       have hlt := Nat.lt_mul_div_succ (p ^ 2) (pow_pos (by norm_num : 0 < 10) (2 * L + 1))
-      rw [hdiv2, mul_comm] at hlt
-      exact hlt
-    have hlt20' : p ^ 2 < 20 * 10 ^ (2 * L) := by
-      calc p ^ 2 < 2 * 10 ^ (2 * L + 1) := hlt20
-        _ = 20 * 10 ^ (2 * L) := by ring
+      grind
     omega

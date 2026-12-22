@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_425562
 
+-- Credit: @Aryan-Poonacha, original solution and Lean proof in #84482.
+-- Source: https://mathoverflow.net/questions/425562
+
 namespace RadialOperators
 open scoped RealInnerProductSpace Topology
 open InnerProductSpace ContinuousLinearMap Filter
@@ -22,12 +25,6 @@ theorem patch_self {x v : E} (hz : x = 0 → v = 0) : patch x v x = v := by
 theorem patch_adj_self [CompleteSpace E] {x v : E} (h : ⟪v,x⟫ = 0) : (patch x v).adjoint x = 0 := by
   simp [patch,rankOne_apply,h]
 
-theorem patch_away {v : E → E} {x : E} (hx : x ≠ 0) (hv : ContinuousAt v x) :
-    ContinuousAt (fun y => patch y (v y)) x := by
-  unfold patch
-  exact ((continuousAt_id.norm.pow 2).inv₀ (pow_ne_zero _ (norm_ne_zero_iff.mpr hx))).smul
-    (((rankOne ℝ (E := E) (F := E)).continuous.continuousAt.comp hv).clm_apply continuousAt_id)
-
 theorem patch_cont {v : E → E} (away : ∀ x ≠ 0, ContinuousAt v x)
     (small : Tendsto (fun x => ‖x‖⁻¹ * ‖v x‖) (𝓝 0) (𝓝 0)) :
     Continuous (fun x => patch x (v x)) := by
@@ -38,19 +35,22 @@ theorem patch_cont {v : E → E} (away : ∀ x ≠ 0, ContinuousAt v x)
     change Tendsto _ _ (𝓝 (patch (0 : E) (v 0)))
     rw [show patch (0 : E) (v 0) = 0 by simp [patch],tendsto_zero_iff_norm_tendsto_zero]
     simpa only [patch_norm] using small
-  · exact patch_away h (away x h)
+  · unfold patch
+    exact ((continuousAt_id.norm.pow 2).inv₀ (pow_ne_zero _ (norm_ne_zero_iff.mpr h))).smul
+      (((rankOne ℝ (E := E) (F := E)).continuous.continuousAt.comp
+        (away x h)).clm_apply continuousAt_id)
 
 theorem represent {f : E → E} (hf : Continuous f) (h0 : f 0 = 0)
     {D : E →L[ℝ] E} (hd : HasFDerivAt f D 0) :
-    ∃ L : E → (E →L[ℝ] E), Continuous L ∧ L 0 = D ∧ ∀ x, L x x = f x := by
+    ∃ L : E → (E →L[ℝ] E), Continuous L ∧ ∀ x, L x x = f x := by
   let v (x : E) := f x-D x
   have small : Tendsto (fun x => ‖x‖⁻¹ * ‖v x‖) (𝓝 0) (𝓝 0) := by
     simpa [v,h0] using hasFDerivAt_iff_tendsto.mp hd
-  refine ⟨fun x => D + patch x (v x), continuous_const.add (patch_cont (fun _ _ => (hf.sub D.continuous).continuousAt) small),?_,?_⟩
-  · simp [patch]
-  · intro x
-    have eq := patch_self (x := x) (v := v x) (by intro h; simp [v,h,h0])
-    simp [eq,v]
+  refine ⟨fun x => D + patch x (v x),
+    continuous_const.add (patch_cont (fun _ _ => (hf.sub D.continuous).continuousAt) small), ?_⟩
+  intro x
+  have eq := patch_self (x := x) (v := v x) (by intro h; simp [v,h,h0])
+  simp [eq,v]
 
 theorem positive_at_zero {L : E → (E →L[ℝ] E)} (cont : Continuous L)
     (pos : ∀ x, 0 ≤ ⟪L x x,x⟫) (v : E) : 0 ≤ ⟪L 0 v,v⟫ := by
@@ -67,20 +67,15 @@ theorem positive_at_zero {L : E → (E →L[ℝ] E)} (cont : Continuous L)
 
 theorem radius_error {p q e s : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (he : 0 ≤ e)
     (hs : 0 ≤ s) (h : |p-q^2| ≤ e*s^2) : |Real.sqrt p-q| ≤ Real.sqrt e*s := by
-  have a := Real.sq_sqrt hp
-  have b := Real.sq_sqrt he
-  have pe := (abs_le.mp h).2
-  have qe := (abs_le.mp h).1
-  have se := Real.sqrt_nonneg e
-  have sp := Real.sqrt_nonneg p
-  have esq : (Real.sqrt e*s)^2=e*s^2 := by rw [mul_pow,b]
-  rcases le_total q (Real.sqrt p) with hq' | hq'
-  · rw [abs_of_nonneg (sub_nonneg.mpr hq')]
-    nlinarith [mul_nonneg hq (sub_nonneg.mpr hq'),mul_nonneg se hs,
-      sq_nonneg (Real.sqrt e*s-(Real.sqrt p-q))]
-  · rw [abs_of_nonpos (sub_nonpos.mpr hq')]
-    nlinarith [mul_nonneg sp (sub_nonneg.mpr hq'),mul_nonneg se hs,
-      sq_nonneg (Real.sqrt e*s-(q-Real.sqrt p))]
+  -- For nonnegative a, b, the difference |a-b| is at most |a+b|.
+  rw [← sq_le_sq₀ (abs_nonneg _) (mul_nonneg (Real.sqrt_nonneg e) hs),
+    mul_pow, Real.sq_sqrt he]
+  refine le_trans ?_ h
+  conv_rhs => rw [← Real.sq_sqrt hp, sq_sub_sq, abs_mul]
+  rw [sq]
+  refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+  rw [abs_of_nonneg (show 0 ≤ Real.sqrt p + q by positivity), abs_le]
+  constructor <;> linarith [Real.sqrt_nonneg p]
 
 open scoped MatrixOrder in
 theorem positive_root {n : ℕ}
@@ -114,16 +109,16 @@ theorem positive_root {n : ℕ}
   refine ⟨R,fun y => rp.inner_nonneg_left y,fun y => ?_⟩
   rw [← radial,← sq,mul_apply_eq_comp,adjoint_inner_left,real_inner_self_eq_norm_sq]
 
-theorem normed_correction {L : E → (E →L[ℝ] E)} (cont : Continuous L) (D R : E →L[ℝ] E)
-    (l0 : L 0 = D) (rpos : ∀ x, 0 ≤ ⟪R x,x⟫)
-    (rq : ∀ x, ‖R x‖^2 = ⟪D x,x⟫) (pos : ∀ x, 0 ≤ ⟪L x x,x⟫) :
+theorem normed_correction {L : E → (E →L[ℝ] E)} (cont : Continuous L) (R : E →L[ℝ] E)
+    (rpos : ∀ x, 0 ≤ ⟪R x,x⟫)
+    (rq : ∀ x, ‖R x‖^2 = ⟪L 0 x,x⟫) (pos : ∀ x, 0 ≤ ⟪L x x,x⟫) :
     ∃ B : E → (E →L[ℝ] E), Continuous B ∧ B 0 = R ∧ ∀ x, ‖B x x‖^2 = ⟪L x x,x⟫ := by
   let p (x : E) := ⟪L x x,x⟫
-  let e (x : E) := ‖L x-D‖
+  let e (x : E) := ‖L x-L 0‖
   -- The quadratic term makes v nonzero away from the origin. Rescale v to
   -- length √p, then lift the difference from R x by the rank-one correction.
   let v (x : E) := R x + ‖x‖ • x
-  let w (x : E) := (Real.sqrt (p x)/‖v x‖) • v x
+  let w (x : E) := Real.sqrt (p x) • NormedSpace.normalize (v x)
   have cp : Continuous p := (cont.clm_apply continuous_id).inner continuous_id
   have ce : Continuous e := (cont.sub continuous_const).norm
   have cv : Continuous v := R.continuous.add (continuous_id.norm.smul continuous_id)
@@ -136,28 +131,23 @@ theorem normed_correction {L : E → (E →L[ℝ] E)} (cont : Continuous L) (D R
   have wn (x : E) : ‖w x‖ = Real.sqrt (p x) := by
     by_cases hx : x = 0
     · simp [hx,w,v,p]
-    · rw [show ‖w x‖ = |Real.sqrt (p x) / ‖v x‖| * ‖v x‖ by exact norm_smul _ _,
-        abs_of_nonneg (by positivity),div_mul_cancel₀ _ (norm_ne_zero_iff.mpr (nz hx))]
+    · simp [w, norm_smul, NormedSpace.norm_normalize (nz hx),
+        Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
   have estimate x : ‖w x-R x‖ ≤ (Real.sqrt (e x)+2*‖x‖)*‖x‖ := by
     by_cases hx : x = 0
     · simp [hx,w,v,p]
-    have hv := norm_pos_iff.mpr (nz hx)
-    have h1 : ‖w x-v x‖ = |Real.sqrt (p x)-‖v x‖| := by
-      change ‖(Real.sqrt (p x)/‖v x‖) • v x-v x‖ = _
-      rw [show (Real.sqrt (p x)/‖v x‖) • v x-v x =
-          (Real.sqrt (p x)/‖v x‖-1) • v x by rw [sub_smul,one_smul],
-        norm_smul,Real.norm_eq_abs]
-      calc
-        _ = |(Real.sqrt (p x)/‖v x‖-1)*‖v x‖| := by rw [abs_mul,abs_of_nonneg hv.le]
-        _ = _ := by rw [sub_mul,div_mul_cancel₀ _ hv.ne',one_mul]
+    have h1 : ‖w x - v x‖ = |Real.sqrt (p x) - ‖v x‖| := by
+      rw [show w x - v x = (Real.sqrt (p x) - ‖v x‖) • NormedSpace.normalize (v x) by
+        simp only [w, sub_smul, NormedSpace.norm_smul_normalize]]
+      rw [norm_smul, NormedSpace.norm_normalize (nz hx), mul_one, Real.norm_eq_abs]
     have h2 : ‖v x-R x‖ = ‖x‖^2 := by simp [v,norm_smul,sq]
     have h3 : |p x-‖R x‖^2| ≤ e x*‖x‖^2 := by
       rw [rq]
-      change |⟪L x x,x⟫-⟪D x,x⟫| ≤ _
+      change |⟪L x x,x⟫-⟪L 0 x,x⟫| ≤ _
       rw [← inner_sub_left]
       exact (abs_real_inner_le_norm _ _).trans ((mul_le_mul_of_nonneg_right
-        ((L x-D).le_opNorm x) (norm_nonneg x)).trans_eq (by dsimp [e]; ring))
-    have h4 := radius_error (pos x) (norm_nonneg (R x)) (norm_nonneg (L x-D)) (norm_nonneg x) h3
+        ((L x-L 0).le_opNorm x) (norm_nonneg x)).trans_eq (by dsimp [e]; ring))
+    have h4 := radius_error (pos x) (norm_nonneg (R x)) (norm_nonneg (L x-L 0)) (norm_nonneg x) h3
     have h5 := abs_sub_le (Real.sqrt (p x)) ‖R x‖ ‖v x‖
     have h6 := abs_norm_sub_norm_le (v x) (R x)
     rw [abs_sub_comm ‖R x‖ ‖v x‖] at h5
@@ -166,18 +156,17 @@ theorem normed_correction {L : E → (E →L[ℝ] E)} (cont : Continuous L) (D R
     rw [h2] at h6
     nlinarith
   have away (x) (hx : x ≠ 0) : ContinuousAt (fun y => w y-R y) x :=
-    (((cp.sqrt.continuousAt.div cv.norm.continuousAt (norm_ne_zero_iff.mpr (nz hx))).smul
-      cv.continuousAt).sub R.continuous.continuousAt)
+    (cp.sqrt.continuousAt.smul
+      ((cv.norm.continuousAt.inv₀ (norm_ne_zero_iff.mpr (nz hx))).smul cv.continuousAt)).sub
+      R.continuous.continuousAt
   have small : Tendsto (fun x => ‖x‖⁻¹ * ‖w x-R x‖) (𝓝 0) (𝓝 0) := by
     apply squeeze_zero (fun x => by positivity) (g := fun x => Real.sqrt (e x)+2*‖x‖)
     · intro x
-      by_cases hx : x = 0
-      · simp [hx,e,l0]
-      · have h := mul_le_mul_of_nonneg_left (estimate x) (inv_nonneg.mpr (norm_nonneg x))
-        rwa [mul_left_comm,inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx),mul_one] at h
+      exact inv_mul_le_of_le_mul₀ (norm_nonneg x) (by positivity)
+        ((estimate x).trans_eq (mul_comm _ _))
     · have hc : Continuous (fun x : E => Real.sqrt (e x)+2*‖x‖) :=
         ce.sqrt.add (continuous_const.mul continuous_id.norm)
-      simpa only [e,l0,sub_self,norm_zero,Real.sqrt_zero,mul_zero,add_zero] using hc.tendsto (0 : E)
+      simpa only [e,sub_self,norm_zero,Real.sqrt_zero,mul_zero,add_zero] using hc.tendsto (0 : E)
   refine ⟨fun x => R+patch x (w x - R x),continuous_const.add (patch_cont away small),?_,?_⟩
   · simp [patch]
   · intro x
@@ -186,14 +175,14 @@ theorem normed_correction {L : E → (E →L[ℝ] E)} (cont : Continuous L) (D R
     rw [wn,Real.sq_sqrt (pos x)]
 
 theorem skew_finish [CompleteSpace E] {L B : E → (E →L[ℝ] E)} (cL : Continuous L) (cB : Continuous B)
-    (D R : E →L[ℝ] E) (l0 : L 0 = D) (b0 : B 0 = R)
-    (rq : ∀ y, ‖R y‖^2 = ⟪D y,y⟫) (bq : ∀ x, ‖B x x‖^2 = ⟪L x x,x⟫) :
+    (R : E →L[ℝ] E) (b0 : B 0 = R)
+    (rq : ∀ y, ‖R y‖^2 = ⟪L 0 y,y⟫) (bq : ∀ x, ‖B x x‖^2 = ⟪L x x,x⟫) :
     ∃ A : E → (E →L[ℝ] E), Continuous A ∧ (∀ x, A x x=L x x) ∧ ∀ x y, 0 ≤ ⟪A x y,y⟫ := by
   -- Replace the symmetric part by the Gram operator. The remaining error
   -- is perpendicular to x, so a skew-adjoint correction realizes it.
-  let T (x : E) := D + (B x).adjoint * B x - R.adjoint * R
+  let T (x : E) := L 0 + (B x).adjoint * B x - R.adjoint * R
   have cT : Continuous T := (continuous_const.add ((adjoint.continuous.comp cB).mul cB)).sub continuous_const
-  have t0 : T 0 = D := by simp [T,b0]
+  have t0 : T 0 = L 0 := by simp [T,b0]
   have quad x y : ⟪T x y,y⟫ = ‖B x y‖^2 := by
     simp only [T,sub_apply,add_apply,mul_apply_eq_comp,inner_sub_left,inner_add_left,
       adjoint_inner_left,real_inner_self_eq_norm_sq]
@@ -206,11 +195,9 @@ theorem skew_finish [CompleteSpace E] {L B : E → (E →L[ℝ] E)} (cL : Contin
     apply patch_cont (fun _ _ => cv.continuousAt)
     apply squeeze_zero (fun x => by positivity) (g := fun x => ‖L x-T x‖)
     · intro x
-      by_cases hx : x = 0
-      · simp [hx]
-      · have h := mul_le_mul_of_nonneg_left ((L x-T x).le_opNorm x) (inv_nonneg.mpr (norm_nonneg x))
-        rwa [mul_left_comm,inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx),mul_one] at h
-    · simpa [Pi.sub_apply,l0,t0] using (cL.sub cT).norm.tendsto (0 : E)
+      exact inv_mul_le_of_le_mul₀ (norm_nonneg x) (norm_nonneg _)
+        (((L x-T x).le_opNorm x).trans_eq (mul_comm _ _))
+    · simpa [Pi.sub_apply,t0] using (cL.sub cT).norm.tendsto (0 : E)
   refine ⟨fun x => T x + U x - (U x).adjoint,(cT.add cu).sub (adjoint.continuous.comp cu),?_,?_⟩
   · intro x
     have u := patch_self (x := x) (v := v x) (by rintro rfl; simp [v])
@@ -227,13 +214,12 @@ open RadialOperators
 
 theorem OMA.solution : type_of% @OMA.S_mo_425562.main := by
   intro n f hf f0 pos
-  let D := fderiv ℝ f 0
-  obtain ⟨L,cL,l0,lf⟩ := represent hf.continuous f0 ((hf.differentiable (by decide)).differentiableAt (x := 0)).hasFDerivAt
-  have dp y := positive_at_zero cL (fun x => by rw [lf]; exact pos x) y
-  rw [l0] at dp
-  obtain ⟨R,rp,rq⟩ := positive_root D dp
-  obtain ⟨B,cB,b0,bq⟩ := normed_correction cL D R l0 rp rq (fun x => by rw [lf]; exact pos x)
-  obtain ⟨H,cH,hH,posH⟩ := skew_finish cL cB D R l0 b0 rq bq
+  obtain ⟨L,cL,lf⟩ := represent hf.continuous f0
+    ((hf.differentiable (by decide)).differentiableAt (x := 0)).hasFDerivAt
+  have hL : ∀ x, 0 ≤ inner ℝ (L x x) x := fun x => by rw [lf]; exact pos x
+  obtain ⟨R,rp,rq⟩ := positive_root (L 0) (positive_at_zero cL hL)
+  obtain ⟨B,cB,b0,bq⟩ := normed_correction cL R rp rq hL
+  obtain ⟨H,cH,hH,posH⟩ := skew_finish cL cB R b0 rq bq
   let e := Matrix.toEuclideanCLM (𝕜 := ℝ) (n := Fin n)
   refine ⟨fun x => e.symm (H x),e.symm.toAlgEquiv.toLinearEquiv.toContinuousLinearEquiv.continuous.comp cH,?_,?_⟩
   · intro x

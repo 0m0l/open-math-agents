@@ -1,4 +1,7 @@
 import OMAStatements.S_oeis_a211438
+
+/- Expands the denominator once and uses the standard cast tactic for the rational formulation.
+   Refines https://github.com/lefttosolve2/open-math-agents/blob/cf99bea2301236d80efa2033e2e8246cffbb5274/proofs/oeis-a211438.lean -/
 open Finset
 
 /-!
@@ -103,19 +106,16 @@ lemma closed (n : ℕ) :
 
 lemma gf : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 3 * (1 + X) ^ 2 : PowerSeries ℤ) =
     1 + 2 * X + 8 * X ^ 2 + 2 * X ^ 3 + X ^ 4 := by
-  have e : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 3 * (1 + X) ^ 2 : PowerSeries ℤ) =
-      PowerSeries.mk (fun n => (a n : ℤ)) - PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 1
-      - (PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 2 + PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 2)
-      + (PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 3 + PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 3)
-      + PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 4
-      - PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 5 := by
-    ring
-  have hN : (1 + 2 * X + 8 * X ^ 2 + 2 * X ^ 3 + X ^ 4 : PowerSeries ℤ) =
-      C 1 + C 2 * X ^ 1 + C 8 * X ^ 2 + C 2 * X ^ 3 + C 1 * X ^ 4 := by
+  have denom : ((1 - X) ^ 3 * (1 + X) ^ 2 : PowerSeries ℤ) =
+      1 - X ^ 1 - C 2 * X ^ 2 + C 2 * X ^ 3 + X ^ 4 - X ^ 5 := by
     simp
-  rw [e, hN]
+    ring
+  have numerator : (1 + 2 * X + 8 * X ^ 2 + 2 * X ^ 3 + X ^ 4 : PowerSeries ℤ) =
+      C 1 + C 2 * X ^ 1 + C 8 * X ^ 2 + C 2 * X ^ 3 + C 1 * X ^ 4 := by simp
+  rw [denom, numerator]
   ext m
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mk, coeff_C]
+  simp only [mul_add, mul_sub, mul_one, ← mul_assoc, map_add, map_sub, coeff_mul_X_pow',
+    coeff_mul_C, coeff_mk, coeff_C]
   have c0 := closed 0
   have c1 := closed 1
   have c2 := closed 2
@@ -138,20 +138,15 @@ lemma gf : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 3 * (1 + X) ^ 2 : 
       show j + 5 - 3 = j + 2 by omega, show j + 5 - 4 = j + 1 by omega,
       show j + 5 - 5 = j by omega]
     push_cast at d0 d1 d2 d3 d4 d5
-    have : 8 * ((a (j + 5) : ℤ) - a (j + 4) - (a (j + 3) + a (j + 3)) + (a (j + 2) + a (j + 2))
+    have : 8 * ((a (j + 5) : ℤ) - a (j + 4) - a (j + 3) * 2 + a (j + 2) * 2
         + a (j + 1) - a j) = 0 := by
       linear_combination d5 - d4 - 2 * d3 + 2 * d2 + d1 - d0
     omega
 
 theorem sol : type_of% @OMA.S_oeis_a211438.main := by
   refine ⟨fun n => ?_, gf⟩
-  have h := closed n
-  rw [eq_div_iff (by norm_num : (8 : ℚ) ≠ 0)]
-  have h' : ((8 * (a n : ℤ) : ℤ) : ℚ) =
-      ((5 + 3 * (-1) ^ n + 2 * (7 + 3 * (-1) ^ n) * (n : ℤ) + 14 * (n : ℤ) ^ 2 : ℤ) : ℚ) := by
-    rw [h]
-  push_cast at h'
-  linear_combination h'
+  rw [eq_div_iff (by norm_num : (8 : ℚ) ≠ 0), mul_comm]
+  exact_mod_cast closed n
 
 end OMA.P211438
 

@@ -1,66 +1,37 @@
 import OMAStatements.S_oeis_a078251
 import Mathlib
 
-/-!
-# A078251: some repetition `nn…n` is divisible by the `n`-th prime (`n > 3`)
+/-! Amarnath Murthy's A078251, with a divisibility observation by Sascha Kurz.
+Statement #16704, first Lean proof #30434.  Apply Euler's theorem modulo
+p(B−1) and cancel B−1 to obtain one witness for every base coprime to p. -/
 
-For `n > 3` the `n`-th prime `p` exceeds `5`, so `p` is coprime to `B = 10 ^ d`, where `d`
-is the number of digits of `n`.  The `k`-fold repetition of `n` is `n * (1 + B + ⋯ + B^(k-1))`.
+open Finset Nat OMA.S_oeis_a078251
 
-* If `B ≡ 1 (mod p)`, the geometric sum with `k = p` terms is `≡ p ≡ 0`.
-* Otherwise `(1 + B + ⋯ + B^(p-2)) (B - 1) = B^(p-1) - 1 ≡ 0` by Fermat, and `B - 1` is
-  invertible modulo `p`, so `k = p - 1` works.
+private lemma repetition {p B : ℕ} (hp : 0 < p) (hB : 1 < B) (hc : B.Coprime p) :
+    ∃ k > 0, p ∣ ∑ i ∈ range k, B ^ i := by
+  have h : B.Coprime (p * (B - 1)) := Nat.coprime_mul_iff_right.mpr
+    ⟨hc, (Nat.coprime_self_sub_right hB.le).2 (Nat.coprime_one_right _)⟩
+  refine ⟨(p * (B - 1)).totient, Nat.totient_pos.mpr (Nat.mul_pos hp (by omega)), ?_⟩
+  have hd := (Nat.ModEq.pow_totient h).symm.dvd'
+  rwa [← geom_sum_mul_of_one_le hB.le, mul_dvd_mul_iff_right (by omega : B - 1 ≠ 0)] at hd
 
-Hence a valid `k` exists, and the corresponding repetition is a positive number.
--/
-
-namespace OMA.S_oeis_a078251
-
-open Finset
-
-/-- A geometric sum with ratio coprime to `p` is divisible by `p` for a suitable length. -/
-lemma exists_geom_dvd {p B : ℕ} (hp : p.Prime) (hB : ¬ p ∣ B) :
-    ∃ k : ℕ, 0 < k ∧ p ∣ ∑ j ∈ range k, B ^ j := by
-  have : Fact p.Prime := ⟨hp⟩
-  have hx : (B : ZMod p) ≠ 0 := fun h => hB ((ZMod.natCast_eq_zero_iff B p).mp h)
-  by_cases h1 : (B : ZMod p) = 1
-  · refine ⟨p, hp.pos, (ZMod.natCast_eq_zero_iff _ p).mp ?_⟩
-    push_cast
-    simp [h1]
-  · refine ⟨p - 1, Nat.sub_pos_of_lt hp.one_lt, (ZMod.natCast_eq_zero_iff _ p).mp ?_⟩
-    push_cast
-    have hgeo := geom_sum_mul (B : ZMod p) (p - 1)
-    rw [ZMod.pow_card_sub_one_eq_one hx, sub_self] at hgeo
-    rcases mul_eq_zero.mp hgeo with h | h
-    · exact h
-    · exact absurd (sub_eq_zero.mp h) h1
-
-end OMA.S_oeis_a078251
-
-open OMA.S_oeis_a078251 Finset in
 theorem OMA.solution : type_of% @OMA.S_oeis_a078251.main := by
   intro n hn
-  have hp : (Nat.nth Nat.Prime (n - 1)).Prime := Nat.prime_nth_prime _
-  have hp6 : 6 ≤ Nat.nth Nat.Prime (n - 1) := by
-    have h5 : Nat.nth Nat.Prime 2 = 5 := Nat.nth_prime_two_eq_five
-    have hlt : Nat.nth Nat.Prime 2 < Nat.nth Nat.Prime (n - 1) :=
-      Nat.nth_strictMono Nat.infinite_setOfPred_prime (show 2 < n - 1 by omega)
-    omega
-  -- `p` does not divide the base `B = 10 ^ d`
-  have hB : ¬ Nat.nth Nat.Prime (n - 1) ∣ 10 ^ (Nat.digits 10 n).length := by
-    intro h
-    have h10 := hp.dvd_of_dvd_pow h
-    have hle := Nat.le_of_dvd (by norm_num) h10
-    generalize Nat.nth Nat.Prime (n - 1) = p at *
-    interval_cases p <;> norm_num at *
-  obtain ⟨k, hk, hdvd⟩ := exists_geom_dvd hp hB
-  have hex : ∃ k : ℕ, 0 < k ∧ Nat.nth Nat.Prime (n - 1) ∣ repConcat n k :=
-    ⟨k, hk, Dvd.dvd.mul_left hdvd n⟩
-  -- the least such `k` is positive, so the repetition is a positive number
-  have hmem := Nat.sInf_mem (s := {k : ℕ | 0 < k ∧ Nat.nth Nat.Prime (n - 1) ∣ repConcat n k}) hex
+  let p := Nat.nth Nat.Prime (n - 1)
+  have hp : p.Prime := prime_nth_prime _
+  have h5 : 5 < p := nth_prime_two_eq_five ▸
+    nth_strictMono infinite_setOfPred_prime (show 2 < n - 1 by omega)
+  have hc : p.Coprime 10 := by
+    rw [show 10 = 2 * 5 by decide, Nat.coprime_mul_iff_right]
+    exact ⟨(Nat.coprime_primes hp prime_two).2 (by omega),
+      (Nat.coprime_primes hp prime_five).2 (by omega)⟩
+  have hB := Nat.lt_base_pow_length_digits (m := n) (by decide : 1 < 10)
+  obtain ⟨k, hk, hd⟩ := repetition hp.pos (lt_trans (by omega : 1 < n) hB)
+    (hc.symm.pow_left _)
+  have hex : ∃ k > 0, p ∣ repConcat n k := ⟨k, hk, hd.mul_left n⟩
   unfold a
   dsimp only
   rw [dif_pos hex]
   unfold repConcat
-  exact Nat.mul_ne_zero (by omega)
-    (Finset.sum_pos (fun j _ => by positivity) (nonempty_range_iff.mpr hmem.1.ne')).ne'
+  exact Nat.mul_ne_zero (by omega : n ≠ 0) (sum_pos (fun i _ => by positivity)
+    (nonempty_range_iff.mpr (Nat.sInf_mem hex).1.ne')).ne'

@@ -1,21 +1,22 @@
 import OMAStatements.S_mo_261702
 import Mathlib
-open Set Polynomial Filter Topology
+open Set Polynomial
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_261702.main) := by
   intro h
   obtain ⟨r,p,hr,h0,hp⟩ := h 1
   let a := r / 2
-  have ha : 0 < a := by dsimp [a]; linarith
+  have ha : 0 < a := by positivity
   have har : a < r := by dsimp [a]; linarith
   have he (x : ℝ) : (p a).eval x = Real.exp (a*x) := by
-    let f := fun t : ℝ => (p t).eval x * Real.exp (-(t*x))
+    let f := fun t => (p t).eval x * Real.exp (-(t*x))
     have hd (t : ℝ) (ht : t ∈ Ioo (-r) r) : HasDerivAt f 0 t := by
       apply ((hp t ht x).mul (((hasDerivAt_id t).mul_const x).neg.exp)).congr_deriv
-      simp only [id_eq,one_mul,smul_eq_mul]
+      simp [id_eq,one_mul,smul_eq_mul]
       ring
-    have sub : Icc 0 a ⊆ Ioo (-r) r := by intro t ht; exact ⟨by linarith [ht.1],by linarith [ht.2]⟩
-    have eq := constant_of_derivWithin_zero (f := f) (fun t ht => (hd t (sub ht)).differentiableAt.differentiableWithinAt) (fun t ht => (hd t (sub ⟨ht.1, ht.2.le⟩)).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc ha t ⟨ht.1, ht.2.le⟩)) a ⟨ha.le,le_rfl⟩
+    have eq : f a = f 0 := isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
+      (fun t ht => (hd t ht).differentiableAt.differentiableWithinAt) (fun t ht => (hd t ht).deriv)
+      ⟨by linarith, har⟩ ⟨by linarith, hr⟩
     simp [f,h0,Real.exp_neg] at eq
     field_simp at eq
     linarith
@@ -33,3 +34,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_261702.main) := by
   rw [iterate_derivative_eq_zero (by omega : (p a).natDegree < (p a).natDegree+1), eval_zero] at z
   have : (0:ℝ) < a ^ ((p a).natDegree+1) * Real.exp (a*0) := by positivity
   linarith
+

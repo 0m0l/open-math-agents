@@ -1,78 +1,56 @@
 import OMAStatements.S_mo_163465
 
-/-!
-Proof. Write `I = ∫_{x ≥ t} x dP` and `m = E X > 0`; since `X ≥ 0` a.e., `0 ≤ I ≤ m`.
-For `0 ≤ a < t` and `x ≥ t` we have `x (t-a)² ≤ t (x-a)²` (the difference vanishes at `x = t` and
-is increasing for `x ≥ t`), so `I ≤ t E(X-a)² / (t-a)²`. For `b > t` and `x < t` we have
-`x ≤ t (x-b)² / (b-t)²` (`(b-x)² ≥ (b-t)²`, and the right side is nonnegative), so
-`m - I = ∫_{x < t} x dP ≤ t E(X-b)² / (b-t)²`. Dividing by `m` gives the three claims.
--/
-
-namespace OMA.S_mo_163465
-
 open MeasureTheory
+open OMA.S_mo_163465 (mean secondAbout tailShare)
 
-theorem sq_int (P : Measure ℝ) (hx : Integrable (fun x : ℝ => x) P)
-    (hx2 : Integrable (fun x : ℝ => x ^ 2) P) [IsFiniteMeasure P] (c : ℝ) :
-    Integrable (fun x : ℝ => (x - c) ^ 2) P := by
-  have := (hx2.sub (hx.const_mul (2 * c))).add (integrable_const (c ^ 2))
-  refine this.congr (Filter.Eventually.of_forall fun x => ?_)
-  simp only [Pi.add_apply, Pi.sub_apply]; ring
-
-end OMA.S_mo_163465
-
-open MeasureTheory OMA.S_mo_163465 in
 theorem OMA.solution : type_of% @OMA.S_mo_163465.main := by
-  intro P _ hpos hx hx2 hm t ht
-  set m := mean P with hmdef
-  set I := ∫ x in Set.Ici t, x ∂P with hI
-  have hI0 : 0 ≤ I := setIntegral_nonneg measurableSet_Ici (fun x hx => le_trans ht hx)
-  have hIm : I ≤ m := setIntegral_le_integral hx hpos
-  have hshare : tailShare P t = I / m := rfl
-  refine ⟨⟨by rw [hshare]; positivity, by rw [hshare, div_le_one hm]; exact hIm⟩, ?_, ?_⟩
-  · intro a ha hat
-    have hta : 0 < t - a := by linarith
-    have hS := sq_int P hx hx2 a
-    have h1 : I ≤ ∫ x in Set.Ici t, t * (x - a) ^ 2 / (t - a) ^ 2 ∂P := by
-      apply setIntegral_mono_on hx.integrableOn
-        ((hS.const_mul t).div_const _).integrableOn measurableSet_Ici
-      intro x hxt
-      have hxt' : t ≤ x := hxt
-      rw [le_div_iff₀ (by positivity)]
-      nlinarith [mul_nonneg (sub_nonneg.2 hxt') (sub_nonneg.2 hxt'), mul_nonneg ha (sub_nonneg.2 hxt'), hat]
-    have h2 : ∫ x in Set.Ici t, t * (x - a) ^ 2 / (t - a) ^ 2 ∂P ≤
-        ∫ x, t * (x - a) ^ 2 / (t - a) ^ 2 ∂P :=
-      setIntegral_le_integral ((hS.const_mul t).div_const _)
-        (Filter.Eventually.of_forall fun x => by positivity)
-    have h3 : ∫ x, t * (x - a) ^ 2 / (t - a) ^ 2 ∂P = t * secondAbout P a / (t - a) ^ 2 := by
-      rw [integral_div, integral_const_mul]; rfl
-    rw [hshare, div_le_div_iff₀ hm (by positivity)]
-    have := le_trans h1 (le_trans h2 (le_of_eq h3))
-    rw [le_div_iff₀ (by positivity)] at this
-    nlinarith
-  · intro b htb
-    have hbt : 0 < b - t := by linarith
-    have hS := sq_int P hx hx2 b
-    have hsplit : I + ∫ x in (Set.Ici t)ᶜ, x ∂P = m := integral_add_compl measurableSet_Ici hx
-    have h1 : ∫ x in (Set.Ici t)ᶜ, x ∂P ≤ ∫ x in (Set.Ici t)ᶜ, t * (x - b) ^ 2 / (b - t) ^ 2 ∂P := by
-      apply setIntegral_mono_on hx.integrableOn
-        ((hS.const_mul t).div_const _).integrableOn measurableSet_Ici.compl
-      intro x hxt
-      have hxt' : x < t := by simpa using hxt
-      rw [le_div_iff₀ (by positivity)]
-      rcases le_or_gt 0 x with hx0 | hx0
-      · have : (b - t) ^ 2 ≤ (x - b) ^ 2 := by nlinarith
-        nlinarith [mul_le_mul_of_nonneg_left this ht]
-      · nlinarith [sq_nonneg (b - t), sq_nonneg (x - b), mul_nonneg ht (sq_nonneg (x - b))]
-    have h2 : ∫ x in (Set.Ici t)ᶜ, t * (x - b) ^ 2 / (b - t) ^ 2 ∂P ≤
-        ∫ x, t * (x - b) ^ 2 / (b - t) ^ 2 ∂P :=
-      setIntegral_le_integral ((hS.const_mul t).div_const _)
-        (Filter.Eventually.of_forall fun x => by positivity)
-    have h3 : ∫ x, t * (x - b) ^ 2 / (b - t) ^ 2 ∂P = t * secondAbout P b / (b - t) ^ 2 := by
-      rw [integral_div, integral_const_mul]; rfl
-    have key : m - I ≤ t * secondAbout P b / (b - t) ^ 2 := by linarith
-    rw [hshare, le_div_iff₀ hm]
-    have hm' : t * secondAbout P b / ((b - t) ^ 2 * m) * m = t * secondAbout P b / (b - t) ^ 2 := by
-      field_simp
-    rw [sub_mul, one_mul, hm']
-    linarith
+  intro P _ h_nonneg h_first h_second h_mean t ht
+  -- Integrate the pointwise comparison on the chosen side of the threshold.
+  have h_bound {s : Set ℝ} (hs : MeasurableSet s) (c k : ℝ) (hk : 0 < k)
+      (h_pointwise : ∀ x ∈ s, x * k ≤ t * (x - c) ^ 2) :
+      (∫ x in s, x ∂P) / mean P ≤ t * secondAbout P c / (k * mean P) := by
+    have h_centered : Integrable (fun x : ℝ => (x - c) ^ 2) P :=
+      ((h_second.sub (h_first.const_mul (2 * c))).add (integrable_const (c ^ 2))).congr
+        (Filter.Eventually.of_forall fun x => by
+          simp only [Pi.add_apply, Pi.sub_apply]
+          ring)
+    have h_comparison : (∫ x in s, x * k ∂P) ≤ ∫ x in s, t * (x - c) ^ 2 ∂P :=
+      setIntegral_mono_on (h_first.mul_const k).integrableOn (h_centered.const_mul t).integrableOn
+        hs h_pointwise
+    rw [integral_mul_const, integral_const_mul] at h_comparison
+    have h_moment : (∫ x in s, (x - c) ^ 2 ∂P) ≤ secondAbout P c :=
+      setIntegral_le_integral h_centered (Filter.Eventually.of_forall fun x => sq_nonneg (x - c))
+    rw [← div_div]
+    exact div_le_div_of_nonneg_right
+      ((le_div_iff₀ hk).2 (h_comparison.trans (mul_le_mul_of_nonneg_left h_moment ht))) h_mean.le
+
+  unfold tailShare
+  refine ⟨⟨div_nonneg (setIntegral_nonneg_of_ae h_nonneg) h_mean.le,
+    (div_le_one h_mean).2 (setIntegral_le_integral h_first h_nonneg)⟩, ?_, ?_⟩
+  · intro a ha0 ha
+    refine h_bound measurableSet_Ici a ((t - a) ^ 2) (sq_pos_of_pos (sub_pos.mpr ha)) ?_
+    intro x hx
+    have htx : t ≤ x := Set.mem_Ici.mp hx
+    have h_sq : a ^ 2 ≤ t * x := by
+      rw [pow_two]
+      exact mul_le_mul ha.le (ha.le.trans htx) ha0 ht
+    rw [← sub_nonneg]
+    calc
+      0 ≤ (x - t) * (t * x - a ^ 2) := mul_nonneg (sub_nonneg.mpr htx) (sub_nonneg.mpr h_sq)
+      _ = t * (x - a) ^ 2 - x * (t - a) ^ 2 := by ring
+  · intro b hb
+    have h_complement : (∫ x in Set.Iio t, x ∂P) / mean P =
+        1 - (∫ x in Set.Ici t, x ∂P) / mean P := by
+      have h_integral : (∫ x in Set.Iio t, x ∂P) = mean P - (∫ x in Set.Ici t, x ∂P) := by
+        simpa only [Set.compl_Ici, mean] using
+          setIntegral_compl (s := Set.Ici t) measurableSet_Ici h_first
+      rw [h_integral, sub_div, div_self h_mean.ne']
+    rw [sub_le_comm, ← h_complement]
+    refine h_bound measurableSet_Iio b ((b - t) ^ 2) (sq_pos_of_pos (sub_pos.mpr hb)) ?_
+    intro x hx
+    have hxt : x ≤ t := (Set.mem_Iio.mp hx).le
+    have h_sq : (b - t) ^ 2 ≤ (x - b) ^ 2 := by
+      rw [← neg_sub b x, neg_sq]
+      exact pow_le_pow_left₀ (sub_nonneg.mpr hb.le) (sub_le_sub_left hxt b) 2
+    exact (mul_le_mul_of_nonneg_right hxt (sq_nonneg _)).trans
+      (mul_le_mul_of_nonneg_left h_sq ht)

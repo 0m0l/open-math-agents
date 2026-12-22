@@ -57,14 +57,7 @@ lemma at_square (k : ℕ) (hk : 0 < k) (A c : ℝ) (h : Bound (k ^ 2) A c) :
   have hevent : MeasurableSet {s : ℝ | (k : ℝ) / 2 < |f (X s) - (∫ u, f (X u) ∂μ)|} := by
     exact measurableSet_lt measurable_const
       (((hlip.continuous.measurable.comp hX).sub measurable_const).abs)
-  have hmass : μ.real {s : ℝ | (k : ℝ) / 2 < |f (X s) - (∫ u, f (X u) ∂μ)|} = 1 := by
-    have hpos : (1 : ℝ) ∈ {s : ℝ | (k : ℝ) / 2 < |f (X s) - (∫ u, f (X u) ∂μ)|} := by
-      rw [Set.mem_ofPred_eq, hmean, sub_zero, hval, mul_one, abs_of_pos hk']
-      linarith
-    have hneg : (-1 : ℝ) ∈ {s : ℝ | (k : ℝ) / 2 < |f (X s) - (∫ u, f (X u) ∂μ)|} := by
-      rw [Set.mem_ofPred_eq, hmean, sub_zero, hval, mul_neg, mul_one, abs_neg, abs_of_pos hk']
-      linarith
-    exact bernoulliMeasure_real_apply_of_mem_of_mem half hevent hpos hneg
+  have hmass : μ.real {s : ℝ | (k : ℝ) / 2 < |f (X s) - (∫ u, f (X u) ∂μ)|} = 1 := by aesop
   have hb := h ℝ μ X f hX hmgf hlip (integrable_bernoulliMeasure _ _ _ _) (k / 2) (by positivity)
   rwa [hmass] at hb
 
@@ -87,9 +80,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_220311.main := by
     have hb := at_square k hk₀ A c h
     have hlin : 4 * A < (k : ℝ) * c :=
       (div_lt_iff₀ hc).mp (lt_of_le_of_lt (le_max_right _ _) hk)
-    have hsq : A < c * ((k : ℝ) / 2) ^ 2 := by
-      have hkc : 0 < (k : ℝ) * c := by positivity
-      nlinarith [mul_lt_mul_of_pos_left hk₁ hkc]
+    have hsq : A < c * ((k : ℝ) / 2) ^ 2 := by nlinarith
     have hexp : A < Real.exp (c * ((k : ℝ) / 2) ^ 2) :=
       hsq.trans_le (by linarith [Real.add_one_le_exp (c * ((k : ℝ) / 2) ^ 2)])
     rw [neg_mul, Real.exp_neg, ← div_eq_mul_inv] at hb

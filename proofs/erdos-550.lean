@@ -27,15 +27,12 @@ theorem indep_greedy {V : Type} [Fintype V] [DecidableEq V] (C : SimpleGraph V)
   | zero => intro U _; exact ⟨∅, Finset.empty_subset _, rfl, by simp⟩
   | succ s ih =>
     intro U hU
-    have hpos : 0 < U.card := by
-      have : (s + 1) * (d + 1) = s * (d + 1) + d + 1 := by ring
-      omega
+    have hpos : 0 < U.card := by grind
     obtain ⟨v, hv⟩ := Finset.card_pos.mp hpos
     have hcard : s * (d + 1) ≤ ((U.erase v) \ C.neighborFinset v).card := by
       have h1 : (U.erase v).card = U.card - 1 := Finset.card_erase_of_mem hv
       have h2 := Finset.le_card_sdiff (C.neighborFinset v) (U.erase v)
-      have h3 : (C.neighborFinset v).card ≤ d := by
-        rw [card_neighborFinset_eq_degree]; exact hd v
+      have h3 : (C.neighborFinset v).card ≤ d := by tauto
       have : (s + 1) * (d + 1) = s * (d + 1) + d + 1 := by ring
       omega
     obtain ⟨I, hIU, hIc, hIind⟩ := ih _ hcard
@@ -43,14 +40,11 @@ theorem indep_greedy {V : Type} [Fintype V] [DecidableEq V] (C : SimpleGraph V)
       intro x hx
       have := hIU hx
       simp only [Finset.mem_sdiff, Finset.mem_erase, mem_neighborFinset] at this
-      exact ⟨this.1.2, this.1.1, this.2⟩
+      grind
     have hvI : v ∉ I := fun h => (hmem v h).2.1 rfl
     refine ⟨insert v I, ?_, ?_, ?_⟩
-    · intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx
-      · exact hv
-      · exact (hmem x hx).1
-    · rw [Finset.card_insert_of_notMem hvI, hIc]
+    · grind
+    · grind
     · intro x hx y hy
       rcases Finset.mem_insert.mp hx with hxv | hxI <;>
         rcases Finset.mem_insert.mp hy with hyv | hyI
@@ -62,13 +56,13 @@ theorem indep_greedy {V : Type} [Fintype V] [DecidableEq V] (C : SimpleGraph V)
 /-- A vertex of degree at least `k + 1` gives a copy of the star on `k + 2` vertices. -/
 theorem star_contained {N k : ℕ} (C : SimpleGraph (Fin N)) [DecidableRel C.Adj] (v : Fin N)
     (hv : k + 1 ≤ C.degree v) : (starGraph (0 : Fin (k + 2))).IsContained C := by
-  have hcard : k + 1 ≤ (C.neighborFinset v).card := by rwa [card_neighborFinset_eq_degree]
+  have hcard : k + 1 ≤ (C.neighborFinset v).card := by tauto
   obtain ⟨t, ht, htc⟩ := Finset.exists_subset_card_eq hcard
   let e : Fin (k + 1) ≃ t := (Finset.equivFinOfCardEq htc).symm
   let g : Fin (k + 1) → Fin N := fun i => (e i : Fin N)
   have hg : Function.Injective g := by
     intro i j h
-    exact e.injective (Subtype.ext h)
+    aesop
   have hgn : ∀ i, C.Adj v (g i) := by
     intro i
     have := ht (e i).2
@@ -117,7 +111,7 @@ theorem star_mem {β : Type} [Fintype β] (H : SimpleGraph β) (k : ℕ) :
       Equiv.coe_toEmbedding, Function.Embedding.coe_subtype]
     refine ⟨?_, hI _ (e x).2 _ (e y).2⟩
     intro hxy'
-    exact hxy.ne (e.injective (Subtype.ext hxy'))
+    simp_all
 
 theorem ramsey_le {β : Type} [Fintype β] (H : SimpleGraph β) (k : ℕ) :
     OMA.S_erdos_550.graphRamsey (starGraph (0 : Fin (k + 2))) H ≤ Fintype.card β * (k + 1) :=
