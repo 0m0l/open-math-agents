@@ -1,5 +1,6 @@
 import OMAReductions.R_wp_1_factorization_conjecture_R2_H1_R2_H2_R1_H2_R1
 import Mathlib
+/-! Proof of hole `H1` of the palette reduction `wp-1-factorization-conjecture.R2.H1.R2.H2.R1.H2.R1` (merged on main). -/
 section
 namespace Qa.Qd.Q8
 namespace OMA.R_wp_overfull_conjecture_R1_H1_R1_H1_R1_H4_R1
