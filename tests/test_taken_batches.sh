@@ -59,15 +59,15 @@ case " $* " in
 esac
 if [[ -n $op ]]; then
   [[ $* != *dGVzdA* ]]
-  k=$(( GIT_CONFIG_COUNT - 1 ))  # appended after any existing config
-  key=GIT_CONFIG_KEY_$k value=GIT_CONFIG_VALUE_$k
-  [[ ${!key} == http.https://example.invalid/.extraheader && ${!value} == 'AUTHORIZATION: basic dGVzdA==' ]]
+  [[ $GIT_CONFIG_COUNT == 2 && $GIT_CONFIG_KEY_0 == test.marker && $GIT_CONFIG_VALUE_0 == keep ]]
+  [[ $GIT_CONFIG_KEY_1 == http.https://example.invalid/.extraheader && $GIT_CONFIG_VALUE_1 == 'AUTHORIZATION: basic dGVzdA==' ]]
   echo "$op" >> "$SPY_LOG"
 fi
 exec "$REAL_GIT" "$@"
 EOF
 chmod +x "$T/spy/git"; before=$(state)
-PATH="$T/spy:$PATH" REAL_GIT="$real" SPY_LOG="$T/spy.log" bash "$repo/tools/taken_batches.sh" "$T/ws" "$T/out" 2>/dev/null
+GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=test.marker GIT_CONFIG_VALUE_0=keep \
+  PATH="$T/spy:$PATH" REAL_GIT="$real" SPY_LOG="$T/spy.log" bash "$repo/tools/taken_batches.sh" "$T/ws" "$T/out" 2>/dev/null
 grep -qx ls-remote "$T/spy.log"
 grep -qx fetch "$T/spy.log"
 untouched
