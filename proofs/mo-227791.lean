@@ -10,7 +10,7 @@ Then the norm of U q T - U p T - U p T * L_p(q-p) is at most
 (T * ‖B‖)^2 * ‖q-p‖^2. Here v(t) is extended off [0,T] by clamping t.
 -/
 
-open OMA.S_mo_227791
+open OMA.S_mo_227791 Finset Real Matrix ContinuousMap Complex
 open MeasureTheory Set Filter Asymptotics
 open scoped Matrix.Norms.L2Operator Topology
 
@@ -24,7 +24,7 @@ private lemma controlValue_continuous {T : ℝ} (hT : 0 ≤ T) (w : Controls T) 
   w.continuous.comp continuous_projIcc
 
 private lemma unitary_norm {n : ℕ} [Nonempty (Fin n)] {Y : M n}
-    (hy : Y ∈ Matrix.unitaryGroup (Fin n) ℂ) : ‖Y‖ = 1 := by
+    (hy : Y ∈ unitaryGroup (Fin n) ℂ) : ‖Y‖ = 1 := by
   have h := CStarRing.norm_star_mul_self (x := Y)
   rw [Matrix.mem_unitaryGroup_iff'.mp hy, norm_one] at h
   nlinarith [norm_nonneg Y]
@@ -44,7 +44,7 @@ private lemma kernel_bound {n : ℕ} {T : ℝ} (hT : 0 ≤ T) (V W : ℝ → M n
     (B : M n) (v : Controls T) (t : ℝ) :
     ‖kernel hT V W B v t‖ ≤ ‖v‖ * (‖V t‖ * (‖B‖ * ‖W t‖)) := by
   rw [kernel, norm_smul]
-  exact mul_le_mul (ContinuousMap.norm_coe_le_norm _ _)
+  exact mul_le_mul (norm_coe_le_norm _ _)
     ((norm_mul_le _ _).trans (by
       rw [norm_star]
       exact mul_le_mul_of_nonneg_left (norm_mul_le _ _) (norm_nonneg _)))
@@ -69,7 +69,7 @@ private lemma relative_deriv {n : ℕ} {T : ℝ} (hT : 0 ≤ T) {A B : M n}
 private lemma endpoint_deriv {n : ℕ} [Nonempty (Fin n)] {T : ℝ} (hT : 0 < T)
     {A B : M n} (hA : star A = -A) (hB : star B = -B)
     (U : Controls T → ℝ → M n) (h0 : ∀ w, U w 0 = 1)
-    (hu : ∀ w t, t ∈ Icc 0 T → U w t ∈ Matrix.unitaryGroup (Fin n) ℂ)
+    (hu : ∀ w t, t ∈ Icc 0 T → U w t ∈ unitaryGroup (Fin n) ℂ)
     (hode : ∀ w t (ht : t ∈ Icc 0 T), HasDerivWithinAt (U w)
       ((A + w ⟨t, ht⟩ • B) * U w t) (Icc 0 T) t)
     (p : Controls T) :
@@ -123,7 +123,7 @@ private lemma endpoint_deriv {n : ℕ} [Nonempty (Fin n)] {T : ℝ} (hT : 0 < T)
     rw [heq]
     refine (norm_mul_le _ _).trans ?_
     rw [hnorm p t ht, one_mul]
-    simp only [h0, star_one, one_mul, sub_zero, Real.norm_eq_abs, abs_of_nonneg ht.1] at hbound
+    simp only [h0, star_one, one_mul, sub_zero, norm_eq_abs, abs_of_nonneg ht.1] at hbound
     exact hbound.trans (mul_le_mul_of_nonneg_left ht.2 (mul_nonneg (norm_nonneg _) (norm_nonneg _)))
   have hident (q : Controls T) :
       (∫ t in 0..T, kernel hT.le (U p) (U q) B (q - p) t) =
@@ -170,41 +170,41 @@ private lemma endpoint_deriv {n : ℕ} [Nonempty (Fin n)] {T : ℝ} (hT : 0 < T)
   have hbig : (fun q => U q T - U p T - D (q - p)) =O[𝓝 p]
       (fun q => ‖q - p‖ ^ 2) := by
     refine IsBigO.of_bound ((T * ‖B‖)^2) (Eventually.of_forall (fun q => ?_))
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (‖q - p‖ : ℝ))]
+    rw [norm_eq_abs, abs_of_nonneg (sq_nonneg (‖q - p‖ : ℝ))]
     exact herror q
   exact hbig.trans_isLittleO (hsmall.comp_tendsto hn0)
 
 private def tracePair {n : ℕ} (Y : M n) : M n →L[ℝ] ℝ :=
-  Complex.reCLM.comp ((Matrix.traceLinearMap (Fin n) ℝ ℂ).toContinuousLinearMap.comp
+  Complex.reCLM.comp ((traceLinearMap (Fin n) ℝ ℂ).toContinuousLinearMap.comp
     (ContinuousLinearMap.mul ℝ (M n) Y))
 
 private lemma tracePair_apply {n : ℕ} (Y Z : M n) :
-    tracePair Y Z = (Matrix.trace (Y * Z)).re := rfl
+    tracePair Y Z = (trace (Y * Z)).re := rfl
 
 private lemma tracePair_self_ne_zero {n : ℕ} {X : M n} (hx : star X = -X)
     (hnz : X ≠ 0) : tracePair X X ≠ 0 := by
   intro he
-  have htrace : (Matrix.trace (star X * X)).re =
-      ∑ i : Fin n, ∑ j : Fin n, Complex.normSq (X j i) := by
-    have hz (z : ℂ) : (star z * z).re = Complex.normSq z := by
-      rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.ofReal_re]
-    change Complex.reCLM (∑ i : Fin n, ∑ j : Fin n, star (X j i) * X j i) = _
+  have htrace : (trace (star X * X)).re =
+      ∑ i : Fin n, ∑ j : Fin n, normSq (X j i) := by
+    have hz (z : ℂ) : (star z * z).re = normSq z := by
+      rw [mul_comm, star_def, mul_conj, ofReal_re]
+    change reCLM (∑ i : Fin n, ∑ j : Fin n, star (X j i) * X j i) = _
     rw [map_sum]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i _
     rw [map_sum]
-    exact Finset.sum_congr rfl (fun j _ => hz (X j i))
-  rw [hx, neg_mul, Matrix.trace_neg, Complex.neg_re, ← tracePair_apply, he, neg_zero] at htrace
+    exact sum_congr rfl (fun j _ => hz (X j i))
+  rw [hx, neg_mul, trace_neg, neg_re, ← tracePair_apply, he, neg_zero] at htrace
   have hnon (i : Fin n) :
-      0 ≤ ∑ j : Fin n, Complex.normSq (X j i) :=
-    Finset.sum_nonneg (fun _ _ => Complex.normSq_nonneg _)
+      0 ≤ ∑ j : Fin n, normSq (X j i) :=
+    sum_nonneg (fun _ _ => normSq_nonneg _)
   apply hnz
   ext i j
-  have hj := (Finset.sum_eq_zero_iff_of_nonneg (fun k _ => hnon k)).mp
-    htrace.symm j (Finset.mem_univ _)
+  have hj := (sum_eq_zero_iff_of_nonneg (fun k _ => hnon k)).mp
+    htrace.symm j (mem_univ _)
   exact Complex.normSq_eq_zero.mp
-    ((Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => Complex.normSq_nonneg _)).mp
-      hj i (Finset.mem_univ _))
+    ((sum_eq_zero_iff_of_nonneg (fun _ _ => normSq_nonneg _)).mp
+      hj i (mem_univ _))
 
 private lemma choose_annihilator {n : ℕ} (hn : 3 ≤ n) (H B : M n)
     (hH : star H = -H) :
@@ -215,40 +215,40 @@ private lemma choose_annihilator {n : ℕ} (hn : 3 ≤ n) (H B : M n)
   have hij : i ≠ j := fun he => (by decide : (0 : ℕ) ≠ 1) (congrArg Fin.val he)
   have hik : i ≠ k := fun he => (by decide : (0 : ℕ) ≠ 2) (congrArg Fin.val he)
   have hjk : j ≠ k := fun he => (by decide : (1 : ℕ) ≠ 2) (congrArg Fin.val he)
-  let K : M n := Complex.I • H
+  let K : M n := I • H
   have hK : K.IsHermitian := by
-    change star (Complex.I • H) = Complex.I • H
-    simp [star_smul, Complex.star_def, hH]
+    change star (I • H) = I • H
+    simp [star_smul, star_def, hH]
   let S := hK.eigenvectorUnitary
   let E := Unitary.conjStarAlgAut ℂ (M n) S
-  let e (l m : Fin n) : ℂ := if m = l then Complex.I else 0
+  let e (l m : Fin n) : ℂ := if m = l then I else 0
   let d (l : Fin n) : Fin n → ℂ := fun m => e l m - e k m
-  let P := E (Matrix.diagonal (d i))
-  let Q := E (Matrix.diagonal (d j))
-  have hd (l : Fin n) : IsSu (Matrix.diagonal (d l)) := by
+  let P := E (diagonal (d i))
+  let Q := E (diagonal (d j))
+  have hd (l : Fin n) : IsSu (diagonal (d l)) := by
     constructor
     · ext a b
       by_cases hab : a = b
       · subst b
-        simp only [Matrix.star_apply, Matrix.neg_apply, Matrix.diagonal_apply_eq, d, e]
-        split_ifs <;> simp [Complex.star_def]
-      · simp [Matrix.star_apply, Matrix.diagonal_apply_ne, hab, Ne.symm hab]
-    · rw [Matrix.trace_diagonal]
-      simp [d, e, Finset.sum_sub_distrib]
+        simp only [Matrix.star_apply, Matrix.neg_apply, diagonal_apply_eq, d, e]
+        split_ifs <;> simp [star_def]
+      · simp [Matrix.star_apply, diagonal_apply_ne, hab, Ne.symm hab]
+    · rw [trace_diagonal]
+      simp [d, e, sum_sub_distrib]
   have hconj (Y : M n) (hy : IsSu Y) : IsSu (E Y) := by
     constructor
     · rw [← map_star, hy.1, map_neg]
-    · change Matrix.trace ((S : M n) * Y * star (S : M n)) = 0
-      rw [Matrix.trace_mul_cycle, Matrix.mem_unitaryGroup_iff'.mp S.property, one_mul, hy.2]
-  have hcomm (f : Fin n → ℂ) : H * E (Matrix.diagonal f) = E (Matrix.diagonal f) * H := by
-    have hke : K = E (Matrix.diagonal (fun a => (hK.eigenvalues a : ℂ))) :=
+    · change trace ((S : M n) * Y * star (S : M n)) = 0
+      rw [trace_mul_cycle, Matrix.mem_unitaryGroup_iff'.mp S.property, one_mul, hy.2]
+  have hcomm (f : Fin n → ℂ) : H * E (diagonal f) = E (diagonal f) * H := by
+    have hke : K = E (diagonal (fun a => (hK.eigenvalues a : ℂ))) :=
       hK.spectral_theorem
-    have hHK : H = (-Complex.I) • K := by
-      change H = (-Complex.I) • (Complex.I • H)
-      rw [smul_smul, neg_mul, Complex.I_mul_I, neg_neg, one_smul]
+    have hHK : H = (-I) • K := by
+      change H = (-I) • (I • H)
+      rw [smul_smul, neg_mul, I_mul_I, neg_neg, one_smul]
     rw [hHK, smul_mul_assoc, mul_smul_comm, hke, ← map_mul, ← map_mul]
     congr 2
-    simp only [Matrix.diagonal_mul_diagonal]
+    simp only [diagonal_mul_diagonal]
     congr 1
     ext a
     exact mul_comm _ _
@@ -259,15 +259,15 @@ private lemma choose_annihilator {n : ℕ} (hn : 3 ≤ n) (H B : M n)
   have hq : IsSu Q := hconj _ (hd j)
   have hpn : P ≠ 0 := by
     intro hh
-    have hh' : Matrix.diagonal (d i) = 0 := E.injective (by simpa [P] using hh)
+    have hh' : diagonal (d i) = 0 := E.injective (by simpa [P] using hh)
     have he := congrArg (fun Y : M n => Y i i) hh'
     simpa [d, e, hik] using he
   have hqn (r s : ℝ) (hs : s ≠ 0) : r • P - s • Q ≠ 0 := by
     intro hh
-    have hh' : r • Matrix.diagonal (d i) - s • Matrix.diagonal (d j) = 0 :=
+    have hh' : r • diagonal (d i) - s • diagonal (d j) = 0 :=
       E.injective (calc
-        E (r • Matrix.diagonal (d i) - s • Matrix.diagonal (d j)) =
-            E (r • Matrix.diagonal (d i)) - E (s • Matrix.diagonal (d j)) := map_sub E _ _
+        E (r • diagonal (d i) - s • diagonal (d j)) =
+            E (r • diagonal (d i)) - E (s • diagonal (d j)) := map_sub E _ _
         _ = r • P - s • Q := by rw [hsmul, hsmul]
         _ = E 0 := by rw [hh, map_zero])
     have he := congrArg (fun Y : M n => Y j j) hh'
@@ -275,7 +275,7 @@ private lemma choose_annihilator {n : ℕ} (hn : 3 ≤ n) (H B : M n)
   suffices hx : ∃ X : M n, IsSu X ∧ X ≠ 0 ∧ H * X = X * H ∧ tracePair B X = 0 by
     obtain ⟨X, hX, hnX, hcX, htX⟩ := hx
     refine ⟨X, hX, hnX, hcX, ?_⟩
-    simpa only [tracePair_apply, Matrix.trace_mul_comm X B] using htX
+    simpa only [tracePair_apply, trace_mul_comm X B] using htX
   by_cases h : tracePair B P = 0
   · exact ⟨P, hp, hpn, hcomm (d i), h⟩
   · let r := tracePair B Q
@@ -283,7 +283,7 @@ private lemma choose_annihilator {n : ℕ} (hn : 3 ≤ n) (H B : M n)
     refine ⟨r • P - s • Q, ⟨?_, ?_⟩, hqn r s h, ?_, ?_⟩
     · simp only [star_sub, star_smul, star_trivial, hp.1, hq.1, smul_neg]
       abel
-    · simp [Matrix.trace_sub, Matrix.trace_smul, hp.2, hq.2]
+    · simp [trace_sub, trace_smul, hp.2, hq.2]
     · simp only [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc,
         show H * P = P * H from hcomm (d i), show H * Q = Q * H from hcomm (d j)]
     · simp only [map_sub, map_smul, smul_eq_mul, r, s]
@@ -292,13 +292,13 @@ private lemma choose_annihilator {n : ℕ} (hn : 3 ≤ n) (H B : M n)
 private lemma const_singular {n : ℕ} (hn : 3 ≤ n) {T : ℝ} (hT : 0 < T)
     {A B : M n} (hA : IsSu A) (hB : IsSu B)
     (U : Controls T → ℝ → M n) (h0 : ∀ w, U w 0 = 1)
-    (hu : ∀ w t, t ∈ Icc 0 T → U w t ∈ Matrix.unitaryGroup (Fin n) ℂ)
+    (hu : ∀ w t, t ∈ Icc 0 T → U w t ∈ unitaryGroup (Fin n) ℂ)
     (hode : ∀ w t (ht : t ∈ Icc 0 T), HasDerivWithinAt (U w)
       ((A + w ⟨t, ht⟩ • B) * U w t) (Icc 0 T) t)
     (c : ℝ) :
-    DifferentiableAt ℝ (fun w => U w T) (ContinuousMap.const _ c) ∧
-    Singular (fun w => U w T) (ContinuousMap.const _ c) := by
-  let p : Controls T := ContinuousMap.const _ c
+    DifferentiableAt ℝ (fun w => U w T) (const _ c) ∧
+    Singular (fun w => U w T) (const _ c) := by
+  let p : Controls T := const _ c
   let H : M n := A + c • B
   haveI : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   have hH : star H = -H := by
@@ -334,11 +334,11 @@ private lemma const_singular {n : ℕ} (hn : 3 ≤ n) {T : ℝ} (hT : 0 < T)
         intro t ht
         rw [uIcc_of_le hT.le] at ht
         change tracePair X (controlValue hT.le v t • (star (U p t) * (B * U p t))) = 0
-        have he : Matrix.trace (X * (star (U p t) * (B * U p t))) =
-            Matrix.trace (X * B) := by
+        have he : trace (X * (star (U p t) * (B * U p t))) =
+            trace (X * B) := by
           calc
-            _ = Matrix.trace ((X * star (U p t) * B) * U p t) := by simp only [mul_assoc]
-            _ = Matrix.trace (U p t * (X * star (U p t) * B)) := Matrix.trace_mul_comm _ _
+            _ = trace ((X * star (U p t) * B) * U p t) := by simp only [mul_assoc]
+            _ = trace (U p t * (X * star (U p t) * B)) := trace_mul_comm _ _
             _ = _ := by
               rw [← mul_assoc, ← mul_assoc, hCC t ht, mul_assoc X,
                 Matrix.mem_unitaryGroup_iff.mp (hu p t ht), mul_one]
@@ -353,24 +353,24 @@ private lemma const_singular {n : ℕ} (hn : 3 ≤ n) {T : ℝ} (hT : 0 < T)
 theorem OMA.solution : type_of% @OMA.S_mo_227791.main := by
   intro n hn T hT A B hA hB _ U h0 hu hode _ c
   have huu (w : Controls T) (t : ℝ) (ht : t ∈ Icc 0 T) :=
-    Matrix.specialUnitaryGroup_le_unitaryGroup (hu w t ht)
+    specialUnitaryGroup_le_unitaryGroup (hu w t ht)
   refine ⟨(const_singular hn hT hA hB U h0 huu hode c).1,
     (const_singular hn hT hA hB U h0 huu hode c).2, ?_⟩
   intro ε hε
   let c' := c + ε / 2
-  let w : Controls T := ContinuousMap.const _ c'
+  let w : Controls T := const _ c'
   haveI : Nonempty (Icc (0 : ℝ) T) := ⟨⟨0, le_rfl, hT.le⟩⟩
-  have hs : w - ContinuousMap.const _ c = ContinuousMap.const _ (ε / 2) := by
+  have hs : w - const _ c = const _ (ε / 2) := by
     ext t
     change c + ε / 2 - c = ε / 2
     ring
-  have hd : dist w (ContinuousMap.const _ c) = ε / 2 := by
+  have hd : dist w (const _ c) = ε / 2 := by
     rw [dist_eq_norm, hs]
     apply le_antisymm
-    · exact (ContinuousMap.norm_le _ (by positivity)).mpr (fun _ => by
-        simp [Real.norm_eq_abs, abs_of_pos hε])
-    · simpa [Real.norm_eq_abs, abs_of_pos hε] using
-        ContinuousMap.norm_coe_le_norm (ContinuousMap.const (Icc (0 : ℝ) T) (ε / 2))
+    · exact (norm_le _ (by positivity)).mpr (fun _ => by
+        simp [norm_eq_abs, abs_of_pos hε])
+    · simpa [norm_eq_abs, abs_of_pos hε] using
+        norm_coe_le_norm (const (Icc (0 : ℝ) T) (ε / 2))
           ⟨0, le_rfl, hT.le⟩
   exact ⟨w, by rw [hd]; positivity, by rw [hd]; linarith,
     (const_singular hn hT hA hB U h0 huu hode c').2⟩

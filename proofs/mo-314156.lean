@@ -1,6 +1,9 @@
 import OMAStatements.S_mo_314156
 import Mathlib
 
+-- Source: https://mathoverflow.net/questions/314156
+-- Credit: @Kay0k1, #170872. The answer by Fedor Petrov uses a general
+-- diagonal formula. Here the layer cake identity gives the last integral.
 namespace OMA.S_mo_314156
 
 open MeasureTheory Set Filter
@@ -127,40 +130,19 @@ private lemma layer_identity (hm : (∫⁻ x, (x : ℝ≥0∞) ∂π) < ∞)
 omit [IsProbabilityMeasure π] in
 private lemma lintegral_levels [SFinite π] :
     (∫⁻ t, π (level t) ∂layerMeasure) = ∫⁻ x, (x : ℝ≥0∞) ∂π := by
-  let W (t : ℝ) (x : ℝ≥0) := (level t).indicator (fun _ => (1 : ℝ≥0∞)) x
-  have hW : Measurable (Function.uncurry W) := by
-    change Measurable (({z : ℝ × ℝ≥0 | z.1 < (z.2 : ℝ)} : Set _).indicator (fun _ => 1))
-    apply measurable_const.indicator
-    exact measurableSet_lt measurable_fst (measurable_coe_nnreal_real.comp measurable_snd)
-  have ht (t : ℝ) : (∫⁻ x, W t x ∂π) = π (level t) := by
-    change (∫⁻ x, (level t).indicator (fun _ => (1 : ℝ≥0∞)) x ∂π) = _
-    rw [lintegral_indicator_const (measurableSet_level t), one_mul]
-  have hx (x : ℝ≥0) : (∫⁻ t, W t x ∂layerMeasure) = (x : ℝ≥0∞) := by
-    have he (t : ℝ) : W t x = (Iio (x : ℝ)).indicator (fun _ => (1 : ℝ≥0∞)) t := by
-      by_cases ht : t < (x : ℝ) <;> simp [W, level, ht]
-    simp_rw [he, lintegral_indicator_const measurableSet_Iio, one_mul, layerMeasure_Iio]
-    simp
-  simp_rw [← ht]
-  rw [lintegral_lintegral_swap hW.aemeasurable]
-  simp_rw [hx]
+  simpa [level, layerMeasure, restrict_Ioi_eq_restrict_Ici] using
+    (lintegral_eq_lintegral_meas_lt (f := fun x : ℝ≥0 => (x : ℝ)) π
+      (ae_of_all _ fun x => x.coe_nonneg) measurable_coe_nnreal_real.aemeasurable).symm
 
 private lemma basis_countable {ι : Type} (b : HilbertBasis ι ℝ (Lp ℝ 2 π)) : Countable ι := by
   have : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨by norm_num⟩
   have hsep : Pairwise (fun i j => Disjoint (Metric.ball (b i) (1 / 2 : ℝ)) (Metric.ball (b j) (1 / 2 : ℝ))) := by
     intro i j hij
-    refine Set.disjoint_left.mpr fun z hiz hjz => ?_
-    have hdist : 1 ≤ dist (b i) (b j) := by
-      rw [dist_eq_norm]
-      have h := norm_sub_sq_real (b i) (b j)
-      rw [b.orthonormal.norm_eq_one i, b.orthonormal.norm_eq_one j,
-        b.orthonormal.inner_eq_zero hij] at h
-      by_contra! hlt
-      nlinarith [norm_nonneg (b i - b j), mul_nonneg (norm_nonneg (b i - b j)) (sub_nonneg.mpr hlt.le)]
-    have hi := Metric.mem_ball.mp hiz
-    have hj := Metric.mem_ball.mp hjz
-    rw [dist_comm z (b i)] at hi
-    linarith [dist_triangle (b i) z (b j)]
+    apply Metric.ball_disjoint_ball
+    rw [dist_eq_norm, ← sq_le_sq₀ (by norm_num) (norm_nonneg _), norm_sub_sq_real,
+      b.orthonormal.norm_eq_one i, b.orthonormal.norm_eq_one j, b.orthonormal.inner_eq_zero hij]
+    norm_num
   exact hsep.countable_of_isOpen_disjoint (fun _ => Metric.isOpen_ball)
     (fun _ => Metric.nonempty_ball.mpr (by norm_num))
 

@@ -1,10 +1,10 @@
 import OMAReductions.R_Green31_green_31_variants_abelian_R1
 import Mathlib
+-- Step Green31.green_31.variants.abelian.R1.H1: hypothesis H1 of reduction Green31.green_31.variants.abelian.R1
+-- Credit: @ivillar
 
 open Finset ZMod Nat
 
--- Step Green31.green_31.variants.abelian.R1.H1: hypothesis H1 of reduction Green31.green_31.variants.abelian.R1
--- Credit: @ivillar
 
 /-!
 The Erdős–Turán construction. For an odd prime `p` the numbers `2 * p * k + (k ^ 2 % p)`,
@@ -44,26 +44,17 @@ theorem et_sidon (p : ℕ) (hp : p.Prime) (hodd : p ≠ 2) (a b c d : ℕ) (ha :
     simp only [Nat.cast_add, natCast_mod, Nat.cast_pow] at h1
     exact h1
   have hfact : Fact p.Prime := ⟨hp⟩
-  have h2 : (2 : ZMod p) ≠ 0 := by
-    intro h0
-    have h1 : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h0
-    have h3 : p ∣ 2 := (natCast_eq_zero_iff 2 p).mp h1
-    have h4 : p ≤ 2 := le_of_dvd (by norm_num) h3
-    have h5 : 2 ≤ p := hp.two_le
-    omega
+  have h2 : (2 : ZMod p) ≠ 0 := fun h0 =>
+    hodd ((prime_dvd_prime_iff_eq hp prime_two).1 ((natCast_eq_zero_iff 2 p).1 (by exact_mod_cast h0)))
   have hz : ((a : ZMod p) - c) * ((a : ZMod p) - d) = 0 := by
     have h1 : (2 : ZMod p) * (((a : ZMod p) - c) * ((a : ZMod p) - d)) = 0 := by
       linear_combination ((a : ZMod p) - b - c - d) * hs + hq
     exact (mul_eq_zero.mp h1).resolve_left h2
   rcases mul_eq_zero.mp hz with h0 | h0
-  · have h1 : a = c :=
-      ((natCast_eq_natCast_iff a c p).mp (sub_eq_zero.mp h0)).eq_of_lt_of_lt ha hc
-    left
-    exact ⟨h1, by omega⟩
-  · have h1 : a = d :=
-      ((natCast_eq_natCast_iff a d p).mp (sub_eq_zero.mp h0)).eq_of_lt_of_lt ha hd
-    right
-    exact ⟨h1, by omega⟩
+  · have := ((natCast_eq_natCast_iff a c p).mp (sub_eq_zero.mp h0)).eq_of_lt_of_lt ha hc
+    omega
+  · have := ((natCast_eq_natCast_iff a d p).mp (sub_eq_zero.mp h0)).eq_of_lt_of_lt ha hd
+    omega
 
 theorem small_one : IsSidon ((({0} : Finset ℕ)) : Set ℕ) := by
   intro i₁ h1 j₁ h2 i₂ h3 j₂ h4 _
@@ -80,20 +71,8 @@ theorem sidon_exists : ∀ L : ℕ, 0 < L → ∃ A : Finset ℕ,
   intro L hL
   by_cases hsmall : L ≤ 16
   · by_cases hone : L = 1
-    · refine ⟨{0}, ?_, small_one, ?_⟩
-      · intro x hx
-        rw [mem_singleton] at hx
-        rw [mem_range]
-        omega
-      · rw [card_singleton]
-        omega
-    · refine ⟨{0, 1}, ?_, small_two, ?_⟩
-      · intro x hx
-        rw [mem_insert, mem_singleton] at hx
-        rw [mem_range]
-        omega
-      · rw [card_pair (by norm_num)]
-        omega
+    · exact ⟨{0}, by simpa, small_one, by simp; omega⟩
+    · exact ⟨{0, 1}, by simp [insert_subset_iff]; omega, small_two, by simp; omega⟩
   · obtain ⟨n, rfl⟩ : ∃ n, L = n + 1 := ⟨L - 1, by omega⟩
     have hs1 : sqrt n * sqrt n ≤ n := sqrt_le n
     have hs2 : n < (sqrt n + 1) * (sqrt n + 1) := lt_succ_sqrt n
@@ -111,12 +90,8 @@ theorem sidon_exists : ∀ L : ℕ, 0 < L → ∃ A : Finset ℕ,
       omega
     obtain ⟨p, hp, hmp, hp2⟩ := exists_prime_lt_and_le_two_mul m (by omega)
     have hodd : p ≠ 2 := by omega
-    have hne : p ≠ 2 * m := by
-      intro h0
-      have h1 : 2 ∣ p := by
-        rw [h0]
-        exact dvd_mul_right 2 m
-      exact hodd ((prime_dvd_prime_iff_eq prime_two hp).mp h1).symm
+    have hne : p ≠ 2 * m := fun h0 =>
+      hodd ((prime_dvd_prime_iff_eq prime_two hp).1 ⟨m, h0⟩).symm
     have hp3 : p ≤ 2 * m - 1 := by omega
     have hcard : ((range (m + 1)).image (et p)).card = m + 1 := by
       rw [Finset.card_image_of_injOn, card_range]
@@ -127,9 +102,7 @@ theorem sidon_exists : ∀ L : ℕ, 0 < L → ∃ A : Finset ℕ,
       have hb' : b < p := by
         have := mem_range.mp (mem_coe.mp hb)
         omega
-      rcases et_sidon p hp hodd a a b b ha' hb' hb' (by rw [hab]) with ⟨h0, _⟩ | ⟨h0, _⟩
-      · exact h0
-      · exact h0
+      exact (et_sidon p hp hodd a a b b ha' hb' hb' (by rw [hab])).elim (·.1) (·.1)
     refine ⟨(range (m + 1)).image (et p), ?_, ?_, ?_⟩
     · intro x hx
       rw [mem_image] at hx
@@ -153,9 +126,7 @@ theorem sidon_exists : ∀ L : ℕ, 0 < L → ∃ A : Finset ℕ,
       obtain ⟨d, hd, rfl⟩ := h4
       rw [mem_range] at ha hb hc hd
       rcases et_sidon p hp hodd a b c d (by omega) (by omega) (by omega) h with
-        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact Or.inl ⟨rfl, rfl⟩
-      · exact Or.inr ⟨rfl, rfl⟩
+        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
     · rw [hcard]
       nlinarith
 

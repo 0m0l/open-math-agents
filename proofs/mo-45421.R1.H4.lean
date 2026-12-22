@@ -76,8 +76,7 @@ theorem id_zero_of_iso {C : Type*} [Category C] [Preadditive C] {A B : C} (f : A
     [IsIso f] (h : 𝟙 A = 0) : 𝟙 B = 0 := by
   have h1 : f = 0 := by rw [← Category.id_comp f, h, zero_comp]
   calc 𝟙 B = inv f ≫ f := (IsIso.inv_hom_id f).symm
-    _ = inv f ≫ 0 := congrArg (fun k => inv f ≫ k) h1
-    _ = 0 := comp_zero
+    _ = 0 := by simp [h1]
 
 end OMA.P_mo_45421_R1_H4
 
@@ -87,11 +86,8 @@ open OMA.P_mo_45421_R1_H4 in
 theorem OMA.solution : OMA.R_mo_45421_R1.H4 := by
   classical
   intro X hne hss M hM hnz
-  by_contra hall
-  have hall' : ∀ p : M ⟶ SheafOfModules.free (R := ringCatSheaf X) Unit, p = 0 := by
-    intro p
-    by_contra hp
-    exact hall ⟨p, hp⟩
+  by_contra hall'
+  push_neg at hall'
   apply hnz
   -- every morphism from `M` to the unit module vanishes
   have hunit : ∀ p : M ⟶ SheafOfModules.unit (ringCatSheaf X), p = 0 := fun p =>
@@ -109,10 +105,8 @@ theorem OMA.solution : OMA.R_mo_45421_R1.H4 := by
     exact g.le hxV
   have hiso : IsIso (d.generators i).π := hd.isIso i
   -- every morphism from the restriction of `M` to the unit module vanishes
-  have hq : ∀ q : M.over (d.X i) ⟶ SheafOfModules.unit ((ringCatSheaf X).over (d.X i)), q = 0 := by
-    intro q
-    obtain ⟨p, hp⟩ := exists_lift (d.X i) hi M q
-    exact hp (hunit p)
+  have hq : ∀ q : M.over (d.X i) ⟶ SheafOfModules.unit ((ringCatSheaf X).over (d.X i)), q = 0 :=
+    fun q => (exists_lift (d.X i) hi M q).elim fun p hp => hp (hunit p)
   -- hence the free module is zero
   have hι : ∀ j : (d.generators i).I,
       SheafOfModules.ιFree (R := (ringCatSheaf X).over (d.X i)) j = 0 := by
@@ -127,12 +121,6 @@ theorem OMA.solution : OMA.R_mo_45421_R1.H4 := by
     have h2 : pj = 0 :=
       eq_zero_of_inv_comp (d.generators i).π pj (hq (inv (d.generators i).π ≫ pj))
     exact incl_zero_of_proj_zero _ pj h1 h2
-  have hfree : 𝟙 (SheafOfModules.free (R := (ringCatSheaf X).over (d.X i)) (d.generators i).I) = 0 := by
-    apply Sigma.hom_ext
-    intro j
-    exact (Category.comp_id _).trans ((hι j).trans comp_zero.symm)
-  have hover : 𝟙 (M.over (d.X i)) = 0 := id_zero_of_iso (d.generators i).π hfree
-  have hid : 𝟙 M = 0 := by
-    apply over_faithful (d.X i) hi
-    exact ((SheafOfModules.overFunctor (ringCatSheaf X) (d.X i)).map_id M).trans hover
-  exact (IsZero.iff_id_eq_zero M).mpr hid
+  exact (IsZero.iff_id_eq_zero M).2 (over_faithful (d.X i) hi _
+    (((SheafOfModules.overFunctor (ringCatSheaf X) (d.X i)).map_id M).trans (id_zero_of_iso (d.generators i).π
+      (Sigma.hom_ext _ _ fun j => (Category.comp_id _).trans ((hι j).trans comp_zero.symm)))))

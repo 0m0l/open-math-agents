@@ -26,6 +26,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   sweep:
+    if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
