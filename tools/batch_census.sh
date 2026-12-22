@@ -268,6 +268,7 @@ else
 fi
 : > "$OUT/green-queue.tsv"
 export REJ_FROM
+rm -f "$T/git-429"
 CHECKPOINT_TIME="${CHECKPOINT_SAVED:-0}" python3 -I - "$T" "$OUT" "$REJECTION_FILE" "$(dirname "$0")" <<'PY' || exit 1
 import datetime, json, os, re, subprocess, sys, time
 t, out = sys.argv[1], sys.argv[2]
@@ -363,7 +364,16 @@ for key, updated in passed.items():
 def active_holds():
     path = os.path.join(t, "merger-holds")
     def git(*args):
-        return subprocess.check_output(["git", "-C", os.environ["GITHUB_WORKSPACE"], *args], timeout=15)
+        try:
+            return subprocess.check_output(["git", "-C", os.environ["GITHUB_WORKSPACE"], *args],
+                                           timeout=15, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as error:
+            sys.stderr.buffer.write(error.stderr)
+            # Only Git transport errors from the trusted checkout. Do not treat
+            # a failed API call or an unreadable review file as throttling.
+            if re.search(rb"(?m)^(?:error: RPC failed; HTTP 429\b|fatal: unable to access .*returned error: 429\s*$)", error.stderr):
+                open(os.path.join(t, "git-429"), "w").close()
+            raise
     try:
         if not os.path.getsize(path):
             return set()
@@ -519,5 +529,11 @@ if [[ -n "$DISCOVERY_PID" ]]; then
   fi
   mv "$T/heads.tsv" "$OUT/heads.tsv" && mv "$T/head-routes.tsv" "$OUT/head-routes.tsv" || exit 1
   echo "census: $(wc -l < "$OUT/head-routes.tsv") pull requests with no merge ref described from their heads"
+fi
+# Preserve the completed census. The workflow defers dependent shards only
+# when this run has both a Git refusal and no routes from discovery.
+if [[ -n ${GITHUB_OUTPUT:-} && -f $T/git-429 && -n $DISCOVERY_PID &&
+      ! -s $OUT/discovery.tsv && ! -s $OUT/head-routes.tsv ]]; then
+  echo "git_throttled=true" >> "$GITHUB_OUTPUT" || exit 1
 fi
 rm -rf "$T"

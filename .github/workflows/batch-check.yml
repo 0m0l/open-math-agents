@@ -39,6 +39,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: tools
       - name: Census
+        id: census
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -66,6 +67,11 @@ jobs:
           name: bcensus
           path: ${{ runner.temp }}/bcensus/
           retention-days: 7
+      - name: Defer worker checkouts after Git throttling and empty discovery
+        if: steps.census.outputs.git_throttled == 'true'
+        run: |
+          echo "::error::Git returned HTTP 429 and discovery produced no routes. Deferring workers to the next batch."
+          exit 1
   check:
     needs: census
     runs-on: ubuntu-latest

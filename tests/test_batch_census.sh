@@ -341,3 +341,30 @@ grep -q "^43	$H16	" "$T/out/recheck.tsv" || { echo "a head with only a land hold
 grep -q "^44	$H17	" "$T/out/recheck.tsv" || { echo "a land-held head whose flag was lifted not listed"; cat "$T/out/recheck.tsv"; exit 1; }
 grep -q "census: skipped 2 rechecks for flagged statements" "$T/log" || { echo "the doubly held heads not counted as skipped"; cat "$T/log"; exit 1; }
 echo "batch census: newest-first slices, retries, window splits, listing budgets, always-finish (bootstrap and all-fail) and exact-head recovery after a pagination failure passed."
+
+# Preserve the completed checkpoint. Defer the matrix only on a Git 429
+# together with empty discovery, never for a generic read error.
+mkdir -p "$T/fw/tools"
+cp "$T/gw/tools/batch_check.sh" "$T/fw/tools/"
+cat > "$T/bin/git" <<'STUB'
+#!/usr/bin/env bash
+echo "$GIT_FAILURE" >&2
+exit 128
+STUB
+chmod +x "$T/bin/git"
+throttle() {
+  : > "$T/output"
+  run env GITHUB_WORKSPACE="$T/fw" CHECKPOINT_ZIP="$T/flagheld/prev.zip" MERGER_DONE="$T/flagheld/done.list" \
+    MERGER_HOLDS="$T/flagheld/holds.tsv" GIT_FAILURE="$1" GITHUB_OUTPUT="$T/output" CENSUS_DISCOVERY_BUDGET=60
+  [[ -s "$T/out/cursor" && -s "$T/out/recheck.tsv" ]]
+}
+throttle 'error: RPC failed; HTTP 429 curl 22'
+[[ ! -s "$T/output" && -s "$T/out/discovery.tsv" ]]
+echo 'exit 1' > "$T/fw/tools/batch_check.sh"
+throttle 'error: RPC failed; HTTP 502 curl 22'
+[[ ! -s "$T/output" ]]
+for message in 'error: RPC failed; HTTP 429 curl 22' 'fatal: unable to access repo: The requested URL returned error: 429'; do
+  throttle "$message"
+  [[ $(cat "$T/output") == git_throttled=true ]]
+done
+echo 'Git throttling defers empty discovery only, retaining the checkpoint.'
