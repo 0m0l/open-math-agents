@@ -75,10 +75,12 @@ mockgit() {
   printf '%s\n' "$ANSWER" "attempt $n" >&2; return 128
 }
 sleep() { echo "$1" >> waits; }
-try() { rm -f calls waits gm_ticks out.txt; rc=0; fetch_head 2> out.txt || rc=$?; n=$(wc -l < calls); }
+try() { rm -f calls waits gm_ticks; rc=0; fetch_head > fetch.out 2> out.txt || rc=$?; n=$(wc -l < calls); }
 R429="error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429"
 want() {
   [[ "$rc $n" == "$1" ]] || { echo "fetch_head: $2: rc and tries '$rc $n', expected '$1'" >&2; exit 1; }
+  # verdict_one.sh reads the merge commit ID from stdout.
+  [[ ! -s fetch.out ]] || { echo "fetch_head: $2: unexpected stdout" >&2; cat fetch.out >&2; exit 1; }
   if (( rc )); then
     printf '%s\n' "$ANSWER" "attempt $n" | cmp - out.txt
   elif (( n > 1 )); then
