@@ -3,9 +3,7 @@ import FormalConjectures.Millennium.PvsNP
 /-
 The deterministic simulation ignores random bits. Original proof by
 @ashnewmanjones (#469), with prior refinements by @dmae97, @MMexicann and @taco2815.
-Shortening by @science-prince from upstream c78e962c (including its
-simplification of the polynomial bound and stack equalities). Show polynomial monotonicity directly by termwise comparison
-alongside the run-length bound, and compose the three runs.
+Shortening by @science-prince from upstream c78e962c.
 -/
 
 open Turing Computability ComplexityTheory
@@ -69,18 +67,12 @@ def mk (i a : LB) (S : St M) : ∀ k : Bool ⊕ M.K, List (G M k)
 
 variable {M e}
 
-@[simp] lemma u0 (i a : LB) (i' : List (G M (.inl false))) (S : St M) :
-    update (mk M i a S) (.inl false) i' = mk M i' a S := by
-  funext k; rcases k with (_ | _) | _ <;> simp [update, mk]
-
-@[simp] lemma u1 (i a : LB) (a' : List (G M (.inl true))) (S : St M) :
-    update (mk M i a S) (.inl true) a' = mk M i a' S := by
-  funext k; rcases k with (_ | _) | _ <;> simp [update, mk]
-
-@[simp] lemma ur (i a : LB) (S : St M) (k : M.K) (v : List (G M (.inr k))) :
-    update (mk M i a S) (.inr k) v = mk M i a (update S k v) := by
-  funext k'
-  rcases k' with (_ | _) | k' <;> simp [update, mk]
+@[simp] lemma upd (i a : LB) (S : St M) :
+    (∀ i', update (mk M i a S) (.inl false) i' = mk M i' a S) ∧
+    (∀ a', update (mk M i a S) (.inl true) a' = mk M i a' S) ∧
+    (∀ k v, update (mk M i a S) (.inr k) v = mk M i a (update S k v)) := by
+  refine ⟨fun i' => ?_, fun a' => ?_, fun k v => ?_⟩ <;>
+    (funext k'; rcases k' with (_ | _) | _ <;> simp [update, mk])
   split <;> subst_vars <;> rfl
 
 def lC (c : Cfg M.Γ M.Λ M.σ) : (N M e).Cfg := ⟨c.l.map .inl, (c.var, none), mk M [] [] c.stk⟩
@@ -90,7 +82,7 @@ def cf (l : Ph) (o : OB) (i a : LB) (S : St M) : (N M e).Cfg :=
 lemma sA (q : Stmt M.Γ M.Λ M.σ) (v : M.σ) (S : St M) :
     stepAux (lS M q) (v, none) (mk M [] [] S) = lC (e := e) (stepAux q v S) := by
   induction q generalizing v S with
-  | push _ _ _ ih | pop _ _ _ ih => simp only [lS, stepAux, ur]; exact ih _ _
+  | push _ _ _ ih | pop _ _ _ ih => simp only [lS, stepAux, upd]; exact ih _ _
   | peek _ _ _ ih | load _ _ ih => simp only [lS, stepAux]; exact ih _ _
   | branch f _ _ ih₁ ih₂ => simp only [lS, stepAux, ih₁, ih₂]; cases f v <;> rfl
   | goto | halt => rfl
@@ -143,35 +135,37 @@ end PS
 open PS in
 theorem OMA.solution : type_of% @ComplexityTheory.P_subset_BPP := by
   intro L ⟨M⟩
+  let tm := M.tm
+  let ia := M.inputAlphabet
   refine ⟨0, fun q => L q.1, ⟨{
-    tm := N M.tm M.inputAlphabet, inputAlphabet := Equiv.refl Bool,
+    tm := N tm ia, inputAlphabet := Equiv.refl Bool,
     outputAlphabet := M.outputAlphabet, time := X + 2 + M.time,
     outputsFun := fun p => ?_ }⟩, by simp; norm_num⟩
   let s := bitEncode p.1
   let t := bitEncode p.2
   let E := (toEncoding (α := LB × LB)).encode p
   have he : E = delimit s ++ t := rfl
-  have hi : initList (N M.tm M.inputAlphabet) (delimit s ++ t) =
+  have hi : initList (N tm ia) (delimit s ++ t) =
       cf .p none (delimit s ++ t) [] (fun _ => []) := by
     simp only [initList, cf]; congr 1; funext k; rcases k with (_ | _) | _ <;> rfl
-  have hM : update (fun _ => []) M.tm.k₀ (s.map M.inputAlphabet.symm) =
-      (initList M.tm (s.map M.inputAlphabet.invFun)).stk := by
+  have hM : update (fun _ => []) tm.k₀ (s.map ia.symm) =
+      (initList tm (s.map ia.invFun)).stk := by
     funext k
     simp only [initList]
     split <;> subst_vars <;> simp [update, *]
-  have h4 : R (N M.tm M.inputAlphabet).step
-      (lC (initList M.tm (s.map M.inputAlphabet.invFun)))
-      (some (haltList (N M.tm M.inputAlphabet)
+  have h4 : R (N tm ia).step
+      (lC (initList tm (s.map ia.invFun)))
+      (some (haltList (N tm ia)
         ((toEncoding (α := Bool)).encode (L p.1) |>.map M.outputAlphabet.invFun)))
       (M.time.eval s.length) := by
     obtain ⟨⟨k, hk⟩, hkl⟩ := M.outputsFun p.1
     refine ⟨k, hkl, ?_⟩
-    have := it (M := M.tm) (e := M.inputAlphabet) k (some (initList M.tm (s.map M.inputAlphabet.invFun)))
-    change (flip bind (N M.tm M.inputAlphabet).step)^[k] (Option.map lC (some _)) = _
+    have := it (M := tm) (e := ia) k (some (initList tm (s.map ia.invFun)))
+    change (flip bind (N tm ia).step)^[k] (Option.map lC (some _)) = _
     rw [this]; exact (congrArg (Option.map lC) hk).trans (congrArg some (hl _))
-  have h1 := rp (M := M.tm) (e := M.inputAlphabet) s t [] none (fun _ => [])
-  have h2 := rr (M := M.tm) (e := M.inputAlphabet) t s.reverse (some false) (fun _ => [])
-  have h3 := rm (M := M.tm) (e := M.inputAlphabet) s.reverse none (fun _ => [])
+  have h1 := rp (M := tm) (e := ia) s t [] none (fun _ => [])
+  have h2 := rr (M := tm) (e := ia) t s.reverse (some false) (fun _ => [])
+  have h3 := rm (M := tm) (e := ia) s.reverse none (fun _ => [])
   simp only [append_nil, map_reverse, reverse_reverse, length_reverse] at h1 h2 h3
   rw [hM] at h3
   have hrun := hi ▸ ((h1.tr h2).tr h3).tr h4
@@ -182,6 +176,6 @@ theorem OMA.solution : type_of% @ComplexityTheory.P_subset_BPP := by
     refine Nat.add_le_add (by omega) ?_
     simp_rw [eval_eq_sum_range]
     gcongr <;> omega
-  change TM2OutputsInTime (N M.tm M.inputAlphabet) (List.map id E) _ _
+  change TM2OutputsInTime (N tm ia) (List.map id E) _ _
   erw [List.map_id, he]
   exact Classical.choice (let ⟨n, hle, h⟩ := hrun; ⟨⟨⟨n, h⟩, hle.trans hb⟩⟩)
