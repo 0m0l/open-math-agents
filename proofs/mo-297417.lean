@@ -22,12 +22,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_297417.main := by
   rw [P, P] at h
   have : Nonempty (radical g) := ⟨⟨0, fun _ _ => g.map_coord_zero 0 rfl⟩⟩
   have hc := Nat.eq_of_mul_eq_mul_right Nat.card_pos h
-  rw [show radical (0 : Form R V) = Set.univ by ext; simp [radical], Nat.card_congr (Equiv.Set.univ V)] at hc
-  classical
-  have : Fintype V := Fintype.ofFinite V
-  have : Fintype (radical f) := Fintype.ofFinite _
+  simp [radical] at hc
   ext u
   by_contra hu
-  have hx : u 0 ∉ radical f := fun hn => hu (by simpa [show ![u 0, u 1, u 2] = u by ext i; fin_cases i <;> rfl] using hn (u 1) (u 2))
-  simp only [Nat.card_eq_fintype_card] at hc
-  exact (Fintype.card_subtype_lt hx).ne hc
+  exact (Finite.card_subtype_lt (x := u 0) fun hn => hu (by simpa [show ![u 0, u 1, u 2] = u by ext i; fin_cases i <;> rfl] using hn (u 1) (u 2))).ne hc
