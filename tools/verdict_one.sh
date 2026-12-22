@@ -1321,7 +1321,9 @@ local_lint_main() (
   [[ $root == /* && $sha =~ ^[0-9a-f]{40}$ && -d $root/base/.git &&
      -f $root/base.lock && ! base -ef $root/base && ${MERGER_LOCAL_LINT:-1} == 1 ]] || return 1
   exec 7>> "$root/base.lock" || return 1
-  flock -s -n 7 || exit 2   # 2: a refresh holds base.lock (lintmiss_lockbusy)
+  # 2: a refresh has held base.lock for MERGER_LOCAL_LOCK_WAIT (10) seconds (lintmiss_lockbusy). 22 Dec 16:38-17:15Z: 19
+  # reviews that did not wait at all asked GitHub for main, were refused (429) and ended without a verdict.
+  flock -s -w "${MERGER_LOCAL_LOCK_WAIT:-10}" 7 || exit 2
   # 6: the dispatcher's checkout is no longer this commit (a refresh moved it): not a failed copy (lintmiss_basemoved)
   [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]] || exit 6
   # 4: the dispatcher no longer has this slot's main (it keeps recent mains as refs/oma/recent-main/*), so the copy
@@ -1342,6 +1344,12 @@ local_lint_main() (
 # the checkout's HEAD. 13 Dec: GitHub's ls-refs for the live advertisement above times out under gitmon throttling (129
 # of 159 reviews 20:00-22:00Z then fetched main over the network). Not live-confirmed: a lint failure on it is checked
 # again on live main (lint_live_retry). Off: env MERGER_LOCAL_MAIN=0 or .github/merger-local-main 'off'.
+local_lint_try() {  # local_lint_main, and no second wait for base.lock in the same review
+  local began=$SECONDS rc=0
+  local_lint_main "$1" 2>/dev/null || rc=$?
+  (( SECONDS - began < 2 )) || MERGER_LOCAL_LOCK_WAIT=0
+  return "$rc"
+}
 recent_runner_main() {  # sets RECENT_MAIN, or RECENT_MISS to why it was not usable (logged as a tick)
   local root=${GITHUB_WORKSPACE:-} ctl="" at sha max=300
   RECENT_MAIN="" RECENT_MISS=""
@@ -1358,6 +1366,21 @@ recent_runner_main() {  # sets RECENT_MAIN, or RECENT_MISS to why it was not usa
   (( $(date -u +%s) - at < ${MERGER_LOCAL_MAIN_AGE:-$max} )) || { RECENT_MISS=stale; return 1; }
   [[ $(git -C "$root/base" rev-parse --verify -q HEAD) == "$sha" ]] || { RECENT_MISS=headmoved; return 1; }
   RECENT_MAIN=$sha
+}
+# 0: RECENT_MAIN is in this slot. 9: no recent main (RECENT_MISS), else local_lint_main's code. The lock is held by a
+# refresh, which moves main, frees the lock and writes the new stamp just after: main is then read once more (1 s later).
+recent_main_copy() {
+  local again rc
+  recent_runner_main || { [[ $RECENT_MISS == headmoved ]] && sleep 1 && recent_runner_main; } || return 9
+  for again in 1 0; do
+    rc=0
+    if ! git --no-lazy-fetch -C base cat-file -e "$RECENT_MAIN^{commit}" 2>/dev/null; then
+      [[ $RECENT_MAIN != "${local_lint_failed:-}" ]] || return "$local_lint_rc"   # same commit: same reason, no 2nd try
+      local_lint_try "$RECENT_MAIN" || rc=$?
+    fi
+    (( rc == 6 && again )) || return "$rc"
+    sleep 1; recent_runner_main || return 6
+  done
 }
 # main ($1) provably has no content/proposals: its root and content trees are read here without a lazy fetch (an
 # unreadable tree is "unknown", never "absent")
@@ -1587,7 +1610,7 @@ if [ "$VERDICT" = "accepted" ]; then
     if git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null; then
       lint_main=$candidate; tick lintreuse
     else
-      llrc=0; local_lint_main "$candidate" 2>/dev/null || llrc=$?
+      llrc=0; local_lint_try "$candidate" || llrc=$?
       if (( llrc == 0 )); then lint_main=$candidate; tick lintlocal
       elif (( llrc != 2 && llrc != 6 )); then local_lint_failed=$candidate local_lint_rc=$llrc   # not tried again below
       fi
@@ -1595,13 +1618,8 @@ if [ "$VERDICT" = "accepted" ]; then
   fi
   if [[ -z $lint_main ]]; then
     # Why the runner's recent main was not used is logged as a tick (lintmiss_<reason>), on good runs too
-    if recent_runner_main; then
-      lrc=0
-      if ! git --no-lazy-fetch -C base cat-file -e "$RECENT_MAIN^{commit}" 2>/dev/null; then
-        if [[ $RECENT_MAIN == "${local_lint_failed:-}" ]]; then lrc=$local_lint_rc   # same commit: same reason, no 2nd try
-        else local_lint_main "$RECENT_MAIN" 2>/dev/null || lrc=$?
-        fi
-      fi
+    lrc=0; recent_main_copy || lrc=$?
+    if (( lrc != 9 )); then
       if (( lrc == 0 )); then
         lint_main=$RECENT_MAIN; lint_live_main=0; tick lintrecent
       elif (( lrc == 2 )); then tick lintmiss_lockbusy
