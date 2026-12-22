@@ -36,7 +36,7 @@ run() {  # $1 stamp age (s) or '' for none, $2 sha in the stamp; prints rc and t
 mkdir -p "$WS/base/.github"; echo off > "$WS/base/.github/merger-local-main"
 [[ $(run 10 "$SHA") == "1 "* ]] && ok "switch off" || bad "switch off ignored"; rm -f "$WS/base/.github/merger-local-main"
 # local_lint_main: a refresh holding base.lock exclusively is exit 2 (lintmiss_lockbusy), not a failed transfer
-eval "$(sed -n '/^local_lint_main() (/,/^)/p' tools/verdict_one.sh)"
+eval "$(sed -n '/^local_copy_seconds() {/,/^}/p;/^local_lint_main() (/,/^)/p' tools/verdict_one.sh)"
 ( exec 8>> "$WS/base.lock"; flock -x 8; cd "$W"; GITHUB_WORKSPACE=$WS local_lint_main "$SHA"; echo "rc=$?" ) > "$T/lb" 2>&1
 grep -q 'rc=2' "$T/lb" && grep -q 'elif (( lrc == 2 )); then tick lintmiss_lockbusy' tools/verdict_one.sh &&
   ok "busy base.lock: lintmiss_lockbusy" || bad "lock busy: $(cat "$T/lb")"
@@ -138,6 +138,22 @@ git -C "$R/slot/base" checkout -q --detach HEAD   # a detached slot HEAD: only t
 ( cd "$R/slot"; GITHUB_WORKSPACE=$R local_lint_main "$M2"; echo "rc=$?" ) > "$T/k1" 2>&1
 grep -q 'rc=0' "$T/k1" && git -C "$R/slot/base" cat-file -e "$M2^{commit}" && ok "slot main kept: local copy works" || bad "kept: $(cat "$T/k1")"
 grep -q -- '--negotiation-tip="$have" "file://$root/base"' tools/verdict_one.sh && ok "copy offers only the commit found" || bad "negotiation tip"
+# 22 Dec: the copy's limit. .github/merger-local-copy "use N <expiry>" sets it (6-40 s); anything else keeps 6 s
+limit() {  # $1 the file's text ('' for none); prints the limit local_lint_main gives its copy
+  mkdir -p "$R/base/.github"; rm -f "$R/base/.github/merger-local-copy"
+  [[ -z $1 ]] || printf '%s\n' "$1" > "$R/base/.github/merger-local-copy"
+  ( cd "$R/slot"; timeout() { echo "$3" > "$T/limit"; command timeout "$@"; }
+    GITHUB_WORKSPACE=$R local_lint_main "$M2" ) > /dev/null 2>&1; echo "$? $(cat "$T/limit")"; rm -f "$T/limit"
+}
+soon=$(( $(date -u +%s) + 3600 )); past=$(( $(date -u +%s) - 60 ))
+[[ $(limit '') == "0 6" ]] && ok "no control file: 6 s as before" || bad "no file: $(limit '')"
+[[ $(limit "use 20 $soon") == "0 20" ]] && ok "use 20: the copy may take 20 s" || bad "use 20: $(limit "use 20 $soon")"
+wrong=""
+for c in "use 20 $past" "use 5 $soon" "use 41 $soon" "use 020 $soon" "use 20" "use 20 $soon x" "20 $soon" "off 20 $soon" "use x $soon" "use 20 soon"; do
+  [[ $(limit "$c") == "0 6" ]] || wrong+=" [$c]"
+done
+[[ -z $wrong ]] && ok "expired, out of range or malformed: 6 s" || bad "read as valid:$wrong"
+rm -rf "$R/base/.github"
 # 50 min later m1's ref ages out and gc drops m1 (the 3 newest refs always stay)
 for r in $(git -C "$R/base" for-each-ref --format='%(refname)' refs/oma/recent-main/); do git -C "$R/base" update-ref -d "$r"; done
 oldref 3000 "$M1"; oldref 2990 "$M2"; oldref 2980 "$M2"; oldref 2970 "$M2"; gcrun   # 2nd-4th newest: same main

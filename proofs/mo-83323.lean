@@ -1,611 +1,334 @@
 import OMAStatements.S_mo_83323
 
+open MeasureTheory ProbabilityTheory Real Set Matrix
 
-open MeasureTheory ProbabilityTheory Matrix
+namespace OMAH
 
-private lemma dotProduct_self_eq_sum_sq {d : ℕ} (x : Fin d → ℝ) :
-    x ⬝ᵥ x = ∑ i : Fin d, (x i) ^ 2 := by
-  simp [dotProduct, sq]
+lemma K_even (b : ℝ) (hb : 0 < b) (k : ℕ) :
+    ∫ y : ℝ, y ^ (2 * k) * exp (-b * y ^ 2)
+      = b ^ (-((2 * k : ℝ) + 1) / 2) * Gamma (((2 * k : ℝ) + 1) / 2) := by
+  have h1 : (fun y : ℝ => y ^ (2 * k) * exp (-b * y ^ 2))
+      = fun y => (fun z : ℝ => z ^ ((2 * k : ℕ) : ℝ) * exp (-b * z ^ (2:ℝ))) |y| := by
+    funext y
+    simp only [rpow_natCast]
+    rw [show (2:ℝ) = ((2:ℕ):ℝ) by norm_num, rpow_natCast, pow_abs, sq_abs, pow_mul]
+    rw [abs_of_nonneg (by positivity)]
+  rw [h1, integral_comp_abs (f := fun z : ℝ => z ^ ((2 * k : ℕ) : ℝ) * exp (-b * z ^ (2:ℝ))), integral_rpow_mul_exp_neg_mul_rpow (by norm_num)
+    (by have : (0:ℝ) ≤ ((2*k:ℕ):ℝ) := by positivity
+        linarith) hb]
+  push_cast
+  ring
 
-private lemma integrable_sq_gaussianReal :
-    Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=
-  (memLp_id_gaussianReal (μ := 0) (v := 1) 2).integrable_sq
+lemma K_odd (b : ℝ) (k : ℕ) :
+    ∫ y : ℝ, y ^ (2 * k + 1) * exp (-b * y ^ 2) = 0 := by
+  have h := Measure.integral_comp_mul_left (fun y : ℝ => y ^ (2 * k + 1) * exp (-b * y ^ 2)) (-1)
+  simp only [neg_mul, one_mul, inv_neg, inv_one, abs_neg, abs_one, one_smul] at h
+  have : (fun y : ℝ => (-y) ^ (2 * k + 1) * exp (-(b * (-y) ^ 2)))
+      = fun y => -(y ^ (2 * k + 1) * exp (-(b * y ^ 2))) := by
+    funext y; rw [Odd.neg_pow ⟨k, rfl⟩, neg_sq]; ring
+  rw [this, integral_neg] at h
+  simp only [neg_mul]
+  linarith
 
-private lemma integral_sq_gaussianReal :
-    ∫ x : ℝ, x ^ 2 ∂(gaussianReal 0 1) = 1 := by
-  have hv := variance_id_gaussianReal (μ := 0) (v := 1)
-  have hm := integral_id_gaussianReal (μ := 0) (v := 1)
-  rw [variance_eq_integral (memLp_id_gaussianReal 2).aemeasurable] at hv
-  simpa [hm] using hv
 
-private lemma integrable_coord_sq {d : ℕ} (k : Fin d) :
-    Integrable (fun x : Fin d → ℝ => (x k) ^ 2)
+noncomputable def w (t : ℝ) (n : ℕ) : ℝ := ∫ y, y ^ n * exp (-t * y ^ 2) ∂(gaussianReal 0 1)
+
+lemma w_eq (t : ℝ) (n : ℕ) :
+    w t n = (√(2 * π))⁻¹ * ∫ y : ℝ, y ^ n * exp (-(1/2 + t) * y ^ 2) := by
+  unfold w
+  rw [integral_gaussianReal_eq_integral_smul (by norm_num), ← integral_const_mul]
+  congr 1
+  funext y
+  simp only [gaussianPDFReal, smul_eq_mul, NNReal.coe_one, mul_one, sub_zero]
+  have : rexp (-y ^ 2 / 2) * rexp (-t * y ^ 2) = rexp (-(1/2 + t) * y ^ 2) := by
+    rw [← exp_add]; ring_nf
+  rw [← this]; ring
+
+lemma w_odd (t : ℝ) (k : ℕ) : w t (2 * k + 1) = 0 := by
+  rw [w_eq, K_odd, mul_zero]
+
+lemma w_even (t : ℝ) (ht : 0 ≤ t) (k : ℕ) :
+    w t (2 * k) = (√(1 + 2 * t))⁻¹ * ((2 * k - 1 : ℕ).doubleFactorial : ℝ) / (1 + 2 * t) ^ k := by
+  have hb : (0:ℝ) < 1/2 + t := by linarith
+  rw [w_eq, K_even _ hb]
+  have e1 : (1/2 + t) ^ (-((2 * k : ℝ) + 1) / 2) = (√(1/2 + t))⁻¹ * ((1/2 + t) ^ k)⁻¹ := by
+    rw [show -((2 * k : ℝ) + 1) / 2 = -(1/2) + -(k:ℝ) by ring, rpow_add hb, rpow_neg hb.le,
+      rpow_neg hb.le, rpow_natCast, sqrt_eq_rpow]
+  have e2 : Gamma (((2 * k : ℝ) + 1) / 2) = ((2 * k - 1 : ℕ).doubleFactorial : ℝ) * √π / (2 ^ k) := by
+    rw [← Real.Gamma_nat_add_half]; congr 1; ring
+  rw [e1, e2]
+  have e3 : √(2 * π) = √2 * √π := by rw [sqrt_mul (by norm_num)]
+  have e4 : √(1 + 2 * t) = √2 * √(1/2 + t) := by
+    rw [← sqrt_mul (by norm_num)]; congr 1; ring
+  have e5 : (1 + 2 * t) ^ k = 2 ^ k * (1/2 + t) ^ k := by
+    rw [← mul_pow]; congr 1; ring
+  rw [e3, e4, e5]
+  have : 0 < √π := sqrt_pos.mpr pi_pos
+  have : 0 < √(1/2 + t) := sqrt_pos.mpr hb
+  have : (0:ℝ) < √2 := by positivity
+  field_simp
+
+def cnt {d : ℕ} (i j k l m : Fin d) : ℕ :=
+  (if i = m then 1 else 0) + (if j = m then 1 else 0) + (if k = m then 1 else 0) +
+    (if l = m then 1 else 0)
+
+def ν (u : ℝ) (n : ℕ) : ℝ := if n = 0 then 1 else if n = 2 then u else if n = 4 then 3 * u ^ 2 else 0
+
+def δ {d : ℕ} (i j : Fin d) : ℝ := if i = j then 1 else 0
+
+lemma mono_eq {d : ℕ} (x : Fin d → ℝ) (t : ℝ) (i j k l : Fin d) :
+    x i * x j * x k * x l * exp (-t * (x ⬝ᵥ x))
+      = ∏ m, (x m ^ cnt i j k l m * exp (-t * x m ^ 2)) := by
+  rw [Finset.prod_mul_distrib, ← exp_sum]
+  congr 1
+  · simp only [cnt, pow_add, Finset.prod_mul_distrib, pow_ite, pow_one, pow_zero,
+      Finset.prod_ite_eq, Finset.mem_univ, if_true]
+  · congr 1
+    simp [dotProduct, Finset.mul_sum, sq]
+
+lemma prod_nu {d : ℕ} (u : ℝ) (i j k l : Fin d) :
+    ∏ m, ν u (cnt i j k l m) = u ^ 2 * (δ i j * δ k l + δ i k * δ j l + δ i l * δ j k) := by
+  rw [← Finset.prod_subset (Finset.subset_univ {i, j, k, l})]
+  swap
+  · intro m _ hm
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
+    obtain ⟨h1, h2, h3, h4⟩ := hm
+    simp [cnt, ν, Ne.symm h1, Ne.symm h2, Ne.symm h3, Ne.symm h4]
+  by_cases hij : i = j <;> by_cases hik : i = k <;> by_cases hil : i = l <;>
+    by_cases hjk : j = k <;> by_cases hjl : j = l <;> by_cases hkl : k = l <;>
+    simp_all [Finset.prod_insert, cnt, ν, δ, eq_comm] <;> ring
+
+lemma cnt_le {d : ℕ} (i j k l m : Fin d) : cnt i j k l m ≤ 4 := by
+  unfold cnt; split_ifs <;> omega
+
+lemma w_nu (t : ℝ) (ht : 0 ≤ t) (n : ℕ) (hn : n ≤ 4) :
+    w t n = (√(1 + 2 * t))⁻¹ * ν (1 + 2 * t)⁻¹ n := by
+  interval_cases n
+  · have := w_even t ht 0; norm_num at this; rw [this]; simp [ν]
+  · have := w_odd t 0; norm_num at this; rw [this]; simp [ν]
+  · have := w_even t ht 1; norm_num at this; rw [this]; simp [ν]; ring
+  · have := w_odd t 1; norm_num at this; rw [this]; simp [ν]
+  · have := w_even t ht 2; norm_num at this; rw [this]; simp [ν, Nat.doubleFactorial]; ring
+
+lemma mono_int {d : ℕ} (t : ℝ) (ht : 0 ≤ t) (i j k l : Fin d) :
+    ∫ x, x i * x j * x k * x l * exp (-t * (x ⬝ᵥ x)) ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1)
+      = ((√(1 + 2 * t))⁻¹) ^ d * ((1 + 2 * t)⁻¹) ^ 2 *
+          (δ i j * δ k l + δ i k * δ j l + δ i l * δ j k) := by
+  simp_rw [mono_eq]
+  rw [integral_fintype_prod_eq_prod (f := fun m y => y ^ cnt i j k l m * exp (-t * y ^ 2))]
+  have : ∀ m, ∫ y, y ^ cnt i j k l m * exp (-t * y ^ 2) ∂(gaussianReal 0 1)
+      = (√(1 + 2 * t))⁻¹ * ν (1 + 2 * t)⁻¹ (cnt i j k l m) := fun m => w_nu t ht _ (cnt_le ..)
+  simp_rw [this]
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin, prod_nu]
+  ring
+
+lemma mono_integrable {d : ℕ} (t : ℝ) (ht : 0 ≤ t) (i j k l : Fin d) :
+    Integrable (fun x : Fin d → ℝ => x i * x j * x k * x l * exp (-t * (x ⬝ᵥ x)))
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
-  have hmp : MeasurePreserving (Function.eval k)
-      (Measure.pi fun _ : Fin d => gaussianReal 0 1) (gaussianReal 0 1) :=
-    measurePreserving_eval (fun _ : Fin d => gaussianReal 0 1) k
-  exact hmp.integrable_comp_of_integrable integrable_sq_gaussianReal
+  simp_rw [mono_eq]
+  apply Integrable.fintype_prod (f := fun m y => y ^ cnt i j k l m * exp (-t * y ^ 2))
+  intro m
+  have h1 : Integrable (fun y : ℝ => y ^ cnt i j k l m) (gaussianReal 0 1) := by
+    have := (memLp_id_gaussianReal' (μ := 0) (v := 1) ((cnt i j k l m : ℕ) : ENNReal)
+      (ENNReal.natCast_ne_top _)).integrable_norm_pow'
+    refine this.mono' (by fun_prop) (ae_of_all _ fun y => ?_)
+    simp [norm_pow]
+  refine h1.mul_bdd (c := 1) (by fun_prop) (ae_of_all _ fun y => ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_one_iff]
+  have : 0 ≤ t * y ^ 2 := by positivity
+  linarith
 
-private lemma integral_coord_sq {d : ℕ} (k : Fin d) :
-    ∫ x : Fin d → ℝ, (x k) ^ 2 ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) = 1 := by
-  have hmp : MeasurePreserving (Function.eval k)
-      (Measure.pi fun _ : Fin d => gaussianReal 0 1) (gaussianReal 0 1) :=
-    measurePreserving_eval (fun _ : Fin d => gaussianReal 0 1) k
-  have h1 : ∫ t : ℝ, t ^ 2 ∂(Measure.map (Function.eval k)
-      (Measure.pi fun _ : Fin d => gaussianReal 0 1)) =
-      ∫ x : Fin d → ℝ, (x k) ^ 2 ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
-    integral_map hmp.measurable.aemeasurable (by fun_prop)
-  rw [hmp.map_eq] at h1
-  rw [← h1]
-  exact integral_sq_gaussianReal
+lemma sum_id {d : ℕ} (A B : Matrix (Fin d) (Fin d) ℝ) (hB : B.IsSymm) :
+    ∑ i, ∑ j, ∑ k, ∑ l, A i j * B k l * (δ i j * δ k l + δ i k * δ j l + δ i l * δ j k)
+      = A.trace * B.trace + 2 * (A * B).trace := by
+  have hB' : ∀ i j, B i j = B j i := fun i j => by
+    conv_lhs => rw [← hB]
+    rfl
+  simp only [δ, mul_add, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero, ite_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ, if_true, Matrix.trace, Matrix.diag,
+    Matrix.mul_apply, Finset.sum_mul_sum]
+  have h1 : ∀ x : Fin d, (∑ x_1, ∑ x_2, if x = x_1 then A x x_1 * B x_2 x_2 else 0)
+      = ∑ j, A x x * B j j := fun x => by
+    rw [Finset.sum_comm]; simp [Finset.sum_ite_eq]
+  have h3 : ∀ x x_1 : Fin d, (∑ x_2, ∑ x_3, if x_1 = x_2 then if x = x_3 then A x x_1 * B x_2 x_3 else 0 else 0)
+      = A x x_1 * B x_1 x := fun x x_1 => by
+    simp [Finset.sum_ite_eq]
+  simp only [h1, h3]
+  have h4 : ∑ i : Fin d, ∑ j, A i j * B i j = ∑ i : Fin d, ∑ j, A i j * B j i :=
+    Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by rw [hB' i j]
+  rw [h4]; ring
 
-private lemma sq_le_dotProduct_self {d : ℕ} (x : Fin d → ℝ) (i : Fin d) :
-    (x i) ^ 2 ≤ x ⬝ᵥ x := by
-  rw [dotProduct_self_eq_sum_sq]
-  exact Finset.single_le_sum (fun j _ => sq_nonneg (x j)) (Finset.mem_univ i)
+lemma quad_expand {d : ℕ} (A B : Matrix (Fin d) (Fin d) ℝ) (x : Fin d → ℝ) (E : ℝ) :
+    (x ⬝ᵥ A *ᵥ x) * (x ⬝ᵥ B *ᵥ x) * E
+      = ∑ i, ∑ j, ∑ k, ∑ l, A i j * B k l * (x i * x j * x k * x l * E) := by
+  simp only [dotProduct, Matrix.mulVec, Finset.sum_mul_sum, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_congr rfl fun k _ => Finset.sum_comm]
+  rw [Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun i _ => Finset.sum_comm]
+  rw [Finset.sum_comm]
+  rw [Finset.sum_congr rfl fun i _ => Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+    Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+  ring
 
-private lemma abs_mul_le_dotProduct_self {d : ℕ} (x : Fin d → ℝ) (i j : Fin d) :
-    |x i * x j| ≤ x ⬝ᵥ x := by
-  have hi := sq_le_dotProduct_self x i
-  have hj := sq_le_dotProduct_self x j
-  have h1 : |x i * x j| ≤ ((x i) ^ 2 + (x j) ^ 2) / 2 := by
+lemma exp_int (c : ℝ) (hc : 0 < c) : ∫ t in Ioi (0:ℝ), exp (-t * c) = c⁻¹ := by
+  have := integral_exp_mul_Ioi (a := -c) (by linarith) 0
+  simp only [mul_zero, exp_zero] at this
+  rw [show (fun t : ℝ => exp (-t * c)) = fun t => exp (-c * t) by funext t; ring_nf, this]
+  field_simp
+
+lemma exp_integrable (c : ℝ) (hc : 0 < c) : IntegrableOn (fun t : ℝ => exp (-t * c)) (Ioi 0) := by
+  have := integrableOn_exp_mul_Ioi (a := -c) (by linarith) 0
+  convert this using 3; ring
+
+lemma r_int (r c : ℝ) (hc : 0 ≤ c) (h : c = 0 → r = 0) :
+    ∫ t in Ioi (0:ℝ), r * exp (-t * c) = r / c := by
+  rcases hc.lt_or_eq with hc | hc
+  · rw [integral_const_mul, exp_int c hc, div_eq_mul_inv]
+  · subst hc; simp [h rfl]
+
+lemma r_integrable (r c : ℝ) (hc : 0 ≤ c) (h : c = 0 → r = 0) :
+    IntegrableOn (fun t : ℝ => r * exp (-t * c)) (Ioi 0) := by
+  rcases hc.lt_or_eq with hc | hc
+  · exact (exp_integrable c hc).const_mul r
+  · subst hc; simp [h rfl]
+
+lemma quad_bound {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) (x : Fin d → ℝ) :
+    |x ⬝ᵥ A *ᵥ x| ≤ (∑ i, ∑ j, |A i j|) * (x ⬝ᵥ x) := by
+  have hc : ∀ i, x i ^ 2 ≤ x ⬝ᵥ x := fun i => by
+    have := Finset.single_le_sum (f := fun j => x j * x j) (fun j _ => mul_self_nonneg (x j))
+      (Finset.mem_univ i)
+    simpa [dotProduct, sq] using this
+  have hxy : ∀ i j, |x i * x j| ≤ x ⬝ᵥ x := fun i j => by
+    have := hc i; have := hc j
     rw [abs_mul]
-    nlinarith [sq_nonneg (|x i| - |x j|), sq_abs (x i), sq_abs (x j)]
-  linarith
+    nlinarith [sq_abs (x i), sq_abs (x j), sq_nonneg (|x i| - |x j|)]
+  have e : x ⬝ᵥ A *ᵥ x = ∑ i, ∑ j, A i j * (x i * x j) := by
+    simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  rw [e, Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_left (hxy i j) (abs_nonneg _)
 
-private lemma integrable_term {d : ℕ} (i j k l : Fin d) :
-    Integrable (fun x : Fin d → ℝ => x i * x j * x k * x l / (x ⬝ᵥ x))
+lemma sq_integrable {d : ℕ} :
+    Integrable (fun x : Fin d → ℝ => x ⬝ᵥ x) (Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
+  simp only [dotProduct]
+  refine integrable_finset_sum _ fun i _ => ?_
+  have h : Integrable (fun y : ℝ => y * y) (gaussianReal 0 1) := by
+    have := (memLp_id_gaussianReal' (μ := 0) (v := 1) ((2 : ℕ) : ENNReal)
+      (ENNReal.natCast_ne_top _)).integrable_norm_pow'
+    refine this.mono' (by fun_prop) (ae_of_all _ fun y => ?_)
+    simp [abs_mul, sq]
+  exact integrable_comp_eval (μ := fun _ : Fin d => gaussianReal 0 1) (i := i) (f := fun y : ℝ => y * y) h
+
+lemma num_zero {d : ℕ} (A B : Matrix (Fin d) (Fin d) ℝ) (x : Fin d → ℝ) (h : x ⬝ᵥ x = 0) :
+    (x ⬝ᵥ A *ᵥ x) * (x ⬝ᵥ B *ᵥ x) = 0 := by
+  rw [dotProduct_self_eq_zero.mp h]; simp
+
+lemma cont_quad {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) :
+    Continuous (fun x : Fin d → ℝ => x ⬝ᵥ A *ᵥ x) := by
+  simp only [dotProduct, Matrix.mulVec]; fun_prop
+
+lemma cont_self {d : ℕ} : Continuous (fun x : Fin d → ℝ => x ⬝ᵥ x) := by
+  simp only [dotProduct]; fun_prop
+
+lemma f_integrable {d : ℕ} (A B : Matrix (Fin d) (Fin d) ℝ) :
+    Integrable (fun x : Fin d → ℝ => |(x ⬝ᵥ A *ᵥ x) * (x ⬝ᵥ B *ᵥ x)| / (x ⬝ᵥ x))
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
-  have hdom : Integrable (fun x : Fin d → ℝ => (x k) ^ 2 + (x l) ^ 2)
+  refine ((sq_integrable (d := d)).const_mul ((∑ i, ∑ j, |A i j|) * (∑ i, ∑ j, |B i j|))).mono'
+    (((cont_quad A).mul (cont_quad B)).abs.measurable.div
+      (cont_self (d := d)).measurable).aestronglyMeasurable (ae_of_all _ fun x => ?_)
+  have hc : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  have ha := quad_bound A x
+  have hb := quad_bound B x
+  rw [Real.norm_eq_abs, abs_div, abs_abs, abs_of_nonneg hc]
+  rcases hc.lt_or_eq with hc | hc
+  · rw [div_le_iff₀ hc, abs_mul]
+    have : |x ⬝ᵥ A *ᵥ x| * |x ⬝ᵥ B *ᵥ x| ≤
+        ((∑ i, ∑ j, |A i j|) * (x ⬝ᵥ x)) * ((∑ i, ∑ j, |B i j|) * (x ⬝ᵥ x)) :=
+      mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
+    nlinarith
+  · rw [← hc]; simp
+
+lemma inner_int {d : ℕ} (A B : Matrix (Fin d) (Fin d) ℝ) (hB : B.IsSymm) (t : ℝ) (ht : 0 ≤ t) :
+    ∫ x, (x ⬝ᵥ A *ᵥ x) * (x ⬝ᵥ B *ᵥ x) * exp (-t * (x ⬝ᵥ x))
+        ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1)
+      = ((√(1 + 2 * t))⁻¹) ^ d * ((1 + 2 * t)⁻¹) ^ 2 *
+          (A.trace * B.trace + 2 * (A * B).trace) := by
+  have hint : ∀ i j k l : Fin d, Integrable (fun x : Fin d → ℝ =>
+      A i j * B k l * (x i * x j * x k * x l * exp (-t * (x ⬝ᵥ x))))
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
-    (integrable_coord_sq k).add (integrable_coord_sq l)
-  refine hdom.mono' ?_ (Filter.Eventually.of_forall fun x => ?_)
-  · refine Measurable.aestronglyMeasurable ?_
-    have h1 : Measurable (fun x : Fin d → ℝ => x i * x j * x k * x l) := by fun_prop
-    have h2 : Measurable (fun x : Fin d → ℝ => x ⬝ᵥ x) := by
-      simp_rw [dotProduct_self_eq_sum_sq]; fun_prop
-    exact h1.div h2
-  · rw [Real.norm_eq_abs, abs_div]
-    have hnn : 0 ≤ x ⬝ᵥ x := by
-      rw [dotProduct_self_eq_sum_sq]
-      exact Finset.sum_nonneg fun m _ => sq_nonneg (x m)
-    rw [abs_of_nonneg hnn]
-    by_cases h0 : x ⬝ᵥ x = 0
-    · simp only [h0, div_zero]
-      positivity
-    · have hpos : 0 < x ⬝ᵥ x := lt_of_le_of_ne hnn (Ne.symm h0)
-      rw [div_le_iff₀ hpos]
-      have h1 : |x i * x j * x k * x l| = |x i * x j| * |x k * x l| := by
-        rw [mul_assoc (x i * x j), abs_mul]
-      rw [h1]
-      have h2 : |x i * x j| ≤ x ⬝ᵥ x := abs_mul_le_dotProduct_self x i j
-      have h3 : |x k * x l| ≤ (x k) ^ 2 + (x l) ^ 2 := by
-        rw [abs_mul]
-        nlinarith [sq_nonneg (|x k| - |x l|), sq_abs (x k), sq_abs (x l)]
-      nlinarith [abs_nonneg (x k * x l)]
+    fun i j k l => (mono_integrable t ht i j k l).const_mul _
+  simp_rw [quad_expand]
+  rw [← sum_id A B hB, Finset.mul_sum]
+  rw [integral_finset_sum _ (fun i _ => integrable_finset_sum _ fun j _ =>
+    integrable_finset_sum _ fun k _ => integrable_finset_sum _ fun l _ => hint i j k l)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.mul_sum, integral_finset_sum _ (fun j _ =>
+    integrable_finset_sum _ fun k _ => integrable_finset_sum _ fun l _ => hint i j k l)]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Finset.mul_sum, integral_finset_sum _ (fun k _ => integrable_finset_sum _ fun l _ => hint i j k l)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Finset.mul_sum, integral_finset_sum _ (fun l _ => hint i j k l)]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [integral_const_mul, mono_int t ht]
+  ring
 
-private lemma lintegral_pi_prod_fin : ∀ (d : ℕ) (g : Fin d → ℝ → ENNReal),
-    (∀ i, Measurable (g i)) →
-    ∫⁻ x : Fin d → ℝ, (∏ i : Fin d, g i (x i))
-      ∂(Measure.pi fun _ : Fin d => (volume : Measure ℝ)) =
-    ∏ i : Fin d, ∫⁻ t : ℝ, g i t ∂volume
-  | 0, g, _ => by
-      simp
-  | d + 1, g, hg => by
-      have hmp := measurePreserving_piFinSuccAbove (fun _ : Fin (d + 1) => (volume : Measure ℝ)) 0
-      rw [Fin.prod_univ_succ]
-      rw [← lintegral_pi_prod_fin d (fun j => g j.succ) (fun j => hg j.succ)]
-      rw [← lintegral_prod_mul (hg 0).aemeasurable
-        (Finset.measurable_prod _ fun j _ => (hg j.succ).comp (measurable_pi_apply j)).aemeasurable]
-      rw [← hmp.lintegral_comp_emb (MeasurableEquiv.piFinSuccAbove _ 0).measurableEmbedding]
-      congr 1; ext x
-      simp [Fin.prod_univ_succ, MeasurableEquiv.piFinSuccAbove, Fin.tail]
+lemma t_int (d : ℕ) :
+    ∫ t in Ioi (0:ℝ), ((√(1 + 2 * t))⁻¹) ^ d * ((1 + 2 * t)⁻¹) ^ 2 = 1 / ((d:ℝ) + 2) := by
+  have e : EqOn (fun t : ℝ => ((√(1 + 2 * t))⁻¹) ^ d * ((1 + 2 * t)⁻¹) ^ 2)
+      (fun t => (1 + 2 * t) ^ (-((d:ℝ) / 2 + 2))) (Ioi 0) := by
+    intro t ht
+    have hp : (0:ℝ) < 1 + 2 * t := by simp only [mem_Ioi] at ht; linarith
+    simp only
+    rw [neg_add, rpow_add hp, rpow_neg hp.le, rpow_neg hp.le,
+      show (d:ℝ) / 2 = (1/2) * d by ring, rpow_mul hp.le, rpow_natCast, ← sqrt_eq_rpow,
+      show (2:ℝ) = ((2:ℕ):ℝ) by norm_num, rpow_natCast, inv_pow, inv_pow]
+  rw [setIntegral_congr_fun measurableSet_Ioi e]
+  have hd : (0:ℝ) < (d:ℝ) / 2 + 1 := by positivity
+  have key := integral_Ioi_of_hasDerivAt_of_nonneg'
+    (g := fun t : ℝ => -(1 + 2 * t) ^ (-((d:ℝ) / 2 + 1)) / (2 * ((d:ℝ) / 2 + 1)))
+    (g' := fun t : ℝ => (1 + 2 * t) ^ (-((d:ℝ) / 2 + 2))) (a := 0) (l := 0) ?_ ?_ ?_
+  · rw [key]; simp; field_simp
+  · intro t ht
+    have hp : (0:ℝ) < 1 + 2 * t := by simp only [mem_Ici] at ht; linarith
+    have h1 : HasDerivAt (fun t : ℝ => 1 + 2 * t) 2 t := by
+      simpa using ((hasDerivAt_id t).const_mul 2).const_add 1
+    have h2 := (h1.rpow_const (p := -((d:ℝ) / 2 + 1)) (Or.inl hp.ne')).neg.div_const
+      (2 * ((d:ℝ) / 2 + 1))
+    refine h2.congr_deriv ?_
+    rw [show -((d:ℝ) / 2 + 1) - 1 = -((d:ℝ) / 2 + 2) by ring]
+    field_simp
+  · intro t ht
+    have hp : (0:ℝ) < 1 + 2 * t := by simp only [mem_Ioi] at ht; linarith
+    positivity
+  · have h1 : Filter.Tendsto (fun t : ℝ => 1 + 2 * t) Filter.atTop Filter.atTop :=
+      Filter.tendsto_atTop_add_const_left _ _ (Filter.Tendsto.const_mul_atTop (by norm_num) Filter.tendsto_id)
+    have h2 := ((tendsto_rpow_neg_atTop hd).comp h1).neg.div_const (2 * ((d:ℝ) / 2 + 1))
+    simpa using h2
 
-private lemma measure_pi_gaussianReal_eq_withDensity (d : ℕ) :
-    (Measure.pi fun _ : Fin d => gaussianReal 0 1) =
-    volume.withDensity (fun x : Fin d → ℝ => ∏ i : Fin d, gaussianPDF 0 1 (x i)) := by
-  refine Measure.pi_eq (μ := fun _ : Fin d => gaussianReal 0 1) fun s hs => ?_
-  rw [withDensity_apply _ (MeasurableSet.univ_pi hs)]
-  have hprod : ∫⁻ x in Set.univ.pi s, (∏ i : Fin d, gaussianPDF 0 1 (x i)) ∂volume =
-      ∏ i : Fin d, ∫⁻ t in s i, gaussianPDF 0 1 t ∂volume := by
-    rw [← lintegral_indicator (MeasurableSet.univ_pi hs)]
-    have hind : (Set.univ.pi s).indicator (fun x : Fin d → ℝ => ∏ i : Fin d, gaussianPDF 0 1 (x i)) =
-        fun x : Fin d → ℝ => ∏ i : Fin d, (s i).indicator (gaussianPDF 0 1) (x i) := by
-      ext x
-      by_cases hx : x ∈ Set.univ.pi s
-      · rw [Set.indicator_of_mem hx]
-        refine Finset.prod_congr rfl fun i _ => ?_
-        rw [Set.indicator_of_mem (hx i (Set.mem_univ i))]
-      · rw [Set.indicator_of_notMem hx]
-        simp only [Set.mem_univ_pi, not_forall] at hx
-        rcases hx with ⟨i, hi⟩
-        symm
-        exact Finset.prod_eq_zero (Finset.mem_univ i) (Set.indicator_of_notMem hi _)
-    rw [hind]
-    change ∫⁻ x : Fin d → ℝ, (∏ i : Fin d, (s i).indicator (gaussianPDF 0 1) (x i))
-        ∂(Measure.pi fun _ : Fin d => (volume : Measure ℝ)) = _
-    rw [lintegral_pi_prod_fin d (fun i => (s i).indicator (gaussianPDF 0 1))
-      (fun i => (measurable_gaussianPDF 0 1).indicator (hs i))]
-    refine Finset.prod_congr rfl fun i _ => ?_
-    rw [lintegral_indicator (hs i)]
-  rw [hprod]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, withDensity_apply _ (hs i)]
-
-private lemma prod_gaussianPDF_eq_of_dotProduct_eq {d : ℕ} {x y : Fin d → ℝ}
-    (h : x ⬝ᵥ x = y ⬝ᵥ y) :
-    (∏ i : Fin d, gaussianPDF 0 1 (x i)) = (∏ i : Fin d, gaussianPDF 0 1 (y i)) := by
-  simp only [gaussianPDF]
-  rw [← ENNReal.ofReal_prod_of_nonneg (fun i _ => gaussianPDFReal_nonneg 0 1 (x i)),
-      ← ENNReal.ofReal_prod_of_nonneg (fun i _ => gaussianPDFReal_nonneg 0 1 (y i))]
-  congr 1
-  simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
-  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib]
-  congr 1
-  rw [← Real.exp_sum, ← Real.exp_sum]
-  congr 1
-  have hsum : ∀ z : Fin d → ℝ, ∑ i : Fin d, -(z i) ^ 2 / 2 = -(z ⬝ᵥ z) / 2 := by
-    intro z
-    rw [dotProduct_self_eq_sum_sq, ← Finset.sum_neg_distrib, ← Finset.sum_div]
-  rw [hsum x, hsum y, h]
-
-private lemma measurePreserving_linear_involution {d : ℕ}
-    (e : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ))
-    (he_inv : ∀ x, e (e x) = x)
-    (he_dot : ∀ x, e x ⬝ᵥ e x = x ⬝ᵥ x) :
-    MeasurePreserving e
-      (Measure.pi fun _ : Fin d => gaussianReal 0 1)
-      (Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
-  have he_meas : Measurable e := e.toContinuousLinearEquiv.continuous.measurable
-  have hdet : |LinearMap.det e.toLinearMap| = 1 := by
-    have hsq : (LinearMap.det e.toLinearMap) ^ 2 = 1 := by
-      rw [sq, ← LinearMap.det_comp]
-      have hcomp : e.toLinearMap.comp e.toLinearMap = LinearMap.id :=
-        LinearMap.ext fun x => he_inv x
-      rw [hcomp, LinearMap.det_id]
-    rw [← sq_abs] at hsq
-    nlinarith [abs_nonneg (LinearMap.det e.toLinearMap)]
-  have hvol : Measure.map e volume = volume := by
-    change Measure.map e.toLinearMap volume = volume
-    rw [Real.map_linearMap_volume_pi_eq_smul_volume_pi (by
-      intro h0; rw [h0, abs_zero] at hdet; norm_num at hdet)]
-    simp [hdet]
-  refine ⟨he_meas, ?_⟩
-  rw [measure_pi_gaussianReal_eq_withDensity]
-  ext s hs
-  rw [Measure.map_apply he_meas hs, withDensity_apply _ (he_meas hs), withDensity_apply _ hs]
-  have hpre : e ⁻¹' s = e '' s := by
-    ext x; constructor
-    · intro hx; exact ⟨e x, hx, he_inv x⟩
-    · rintro ⟨y, hy, rfl⟩; simpa [he_inv] using hy
-  have hlint : ∫⁻ x in e ⁻¹' s, (∏ i : Fin d, gaussianPDF 0 1 (x i)) ∂volume =
-      ∫⁻ y in s, (∏ i : Fin d, gaussianPDF 0 1 (e y i)) ∂(Measure.map e volume) := by
-    rw [setLIntegral_map hs (by
-      exact Finset.measurable_prod _ fun i _ =>
-        (measurable_gaussianPDF 0 1).comp ((measurable_pi_apply i).comp he_meas)) he_meas]
-    congr 1; ext x
-    exact prod_gaussianPDF_eq_of_dotProduct_eq (by rw [he_inv])
-  rw [hlint, hvol]
-  refine setLIntegral_congr_fun hs fun y _ => ?_
-  exact prod_gaussianPDF_eq_of_dotProduct_eq (he_dot y)
-
-private lemma integral_term_eq_zero_of_odd {d : ℕ} (i j k l m : Fin d)
-    (hodd : ((if i = m then 1 else 0) + (if j = m then 1 else 0) +
-             (if k = m then 1 else 0) + (if l = m then 1 else 0)) % 2 = 1) :
-    ∫ x : Fin d → ℝ, x i * x j * x k * x l / (x ⬝ᵥ x)
-      ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) = 0 := by
-  let μ := Measure.pi fun _ : Fin d => gaussianReal 0 1
-  let e : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) :=
-    { toFun := fun x r => if r = m then -x r else x r
-      invFun := fun x r => if r = m then -x r else x r
-      map_add' := fun x y => by ext r; simp only [Pi.add_apply]; split_ifs <;> ring
-      map_smul' := fun c x => by ext r; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> ring
-      left_inv := fun x => by ext r; dsimp; split_ifs <;> simp
-      right_inv := fun x => by ext r; dsimp; split_ifs <;> simp }
-  have hmp : MeasurePreserving e μ μ :=
-    measurePreserving_linear_involution e
-      (fun x => by ext r; simp [e]; split_ifs <;> simp)
-      (fun x => by
-        simp only [dotProduct_self_eq_sum_sq]
-        refine Finset.sum_congr rfl fun r _ => ?_
-        simp [e])
-  have hcomp := (hmp.integral_comp' (f := e.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv)
-    (g := fun x : Fin d → ℝ => x i * x j * x k * x l / (x ⬝ᵥ x)))
-  have hneg : ∀ x : Fin d → ℝ,
-      (e x) i * (e x) j * (e x) k * (e x) l / (e x ⬝ᵥ e x) =
-      -(x i * x j * x k * x l / (x ⬝ᵥ x)) := by
-    intro x
-    have hdot : e x ⬝ᵥ e x = x ⬝ᵥ x := by
-      simp only [dotProduct_self_eq_sum_sq]
-      refine Finset.sum_congr rfl fun r _ => ?_
-      simp [e]
-    rw [hdot, ← neg_div]
-    congr 1
-    have hval : ∀ r : Fin d, (e x) r = (if r = m then -1 else 1) * x r := by
-      intro r; simp [e]
-    rw [hval i, hval j, hval k, hval l]
-    split_ifs at hodd ⊢ <;> norm_num at hodd <;> ring
-  change ∫ x : Fin d → ℝ, (e x) i * (e x) j * (e x) k * (e x) l / (e x ⬝ᵥ e x) ∂μ =
-    ∫ x : Fin d → ℝ, x i * x j * x k * x l / (x ⬝ᵥ x) ∂μ at hcomp
-  simp_rw [hneg, integral_neg] at hcomp
-  linarith
-
-private lemma integral_term_perm {d : ℕ} (σ : Equiv.Perm (Fin d)) (i j k l : Fin d) :
-    ∫ x : Fin d → ℝ, x (σ i) * x (σ j) * x (σ k) * x (σ l) / (x ⬝ᵥ x)
-      ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) =
-    ∫ x : Fin d → ℝ, x i * x j * x k * x l / (x ⬝ᵥ x)
-      ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
-  let μ := Measure.pi fun _ : Fin d => gaussianReal 0 1
-  let e := MeasurableEquiv.piCongrLeft (fun _ : Fin d => ℝ) σ
-  have hmp : MeasurePreserving e μ μ := by
-    refine ⟨e.measurable, ?_⟩
-    exact Measure.pi_map_piCongrLeft σ (fun _ : Fin d => gaussianReal 0 1)
-  have hcomp := hmp.integral_comp' (g := fun x : Fin d → ℝ => x (σ i) * x (σ j) * x (σ k) * x (σ l) / (x ⬝ᵥ x))
-  rw [← hcomp]
-  congr 1; ext x
-  have he : ∀ r : Fin d, e x (σ r) = x r := fun r => by
-    simp [e, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft]
-  have hdot : e x ⬝ᵥ e x = x ⬝ᵥ x := by
-    simp only [dotProduct_self_eq_sum_sq]
-    rw [← Equiv.sum_comp σ]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [he r]
-  rw [he i, he j, he k, he l, hdot]
-
-private lemma integral_four_eq_three_mul_two_two {d : ℕ} (i j : Fin d) (hij : i ≠ j) :
-    ∫ x : Fin d → ℝ, x i * x i * x i * x i / (x ⬝ᵥ x)
-      ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) =
-    3 * ∫ x : Fin d → ℝ, x i * x i * x j * x j / (x ⬝ᵥ x)
-      ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
-  let μ := Measure.pi fun _ : Fin d => gaussianReal 0 1
-  let c : ℝ := (Real.sqrt 2)⁻¹
-  have hc2 : c ^ 2 = 1 / 2 := by
-    simp [c, inv_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  let f : (Fin d → ℝ) → (Fin d → ℝ) := fun x r =>
-    if r = i then c * (x i + x j)
-    else if r = j then c * (x i - x j)
-    else x r
-  have hf_inv : ∀ x, f (f x) = x := by
-    intro x; ext r
-    by_cases hri : r = i
-    · subst hri; simp only [f, ite_true, if_neg hij.symm]
-      have : c * (c * (x r + x j) + c * (x r - x j)) = 2 * c ^ 2 * x r := by ring
-      rw [this, hc2]; ring
-    · by_cases hrj : r = j
-      · subst hrj; simp only [f, if_neg hri, ite_true, if_neg hij.symm]
-        have : c * (c * (x i + x r) - c * (x i - x r)) = 2 * c ^ 2 * x r := by ring
-        rw [this, hc2]; ring
-      · simp [f, hri, hrj]
-  let e : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) :=
-    { toFun := f
-      invFun := f
-      map_add' := fun x y => by ext r; simp only [f, Pi.add_apply]; split_ifs <;> ring
-      map_smul' := fun a x => by ext r; simp only [f, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> ring
-      left_inv := hf_inv
-      right_inv := hf_inv }
-  have he_dot : ∀ x, e x ⬝ᵥ e x = x ⬝ᵥ x := by
-    intro x
-    simp only [dotProduct_self_eq_sum_sq]
-    have hsplit : ∀ g : Fin d → ℝ,
-        ∑ r : Fin d, g r = g i + g j + ∑ r ∈ (Finset.univ.erase i).erase j, g r := by
-      intro g
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ j⟩)]
-      ring
-    rw [hsplit (fun r => (e x r) ^ 2), hsplit (fun r => (x r) ^ 2)]
-    have hrest : ∑ r ∈ (Finset.univ.erase i).erase j, (e x r) ^ 2 =
-        ∑ r ∈ (Finset.univ.erase i).erase j, (x r) ^ 2 := by
-      refine Finset.sum_congr rfl fun r hr => ?_
-      have hrj : r ≠ j := (Finset.mem_erase.mp hr).1
-      have hri : r ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp hr).2).1
-      simp [e, f, hri, hrj]
-    rw [hrest]
-    simp only [e, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, f, ite_true, if_neg hij.symm]
-    have : (c * (x i + x j)) ^ 2 + (c * (x i - x j)) ^ 2 = 2 * c ^ 2 * ((x i) ^ 2 + (x j) ^ 2) := by ring
-    rw [this, hc2]; ring
-  have hmp : MeasurePreserving e μ μ := measurePreserving_linear_involution e hf_inv he_dot
-  have hcomp := hmp.integral_comp' (f := e.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv)
-    (g := fun x : Fin d → ℝ => x i * x i * x i * x i / (x ⬝ᵥ x))
-  change ∫ x : Fin d → ℝ, e x i * e x i * e x i * e x i / (e x ⬝ᵥ e x) ∂μ =
-    ∫ x : Fin d → ℝ, x i * x i * x i * x i / (x ⬝ᵥ x) ∂μ at hcomp
-  have hexp : ∀ x : Fin d → ℝ,
-      e x i * e x i * e x i * e x i / (e x ⬝ᵥ e x) =
-      (1 / 4 : ℝ) * (x i * x i * x i * x i / (x ⬝ᵥ x)) +
-      (1 : ℝ) * (x i * x i * x i * x j / (x ⬝ᵥ x)) +
-      (3 / 2 : ℝ) * (x i * x i * x j * x j / (x ⬝ᵥ x)) +
-      (1 : ℝ) * (x i * x j * x j * x j / (x ⬝ᵥ x)) +
-      (1 / 4 : ℝ) * (x j * x j * x j * x j / (x ⬝ᵥ x)) := by
-    intro x
-    rw [he_dot x]
-    simp only [e, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, f, ite_true]
-    have hc4 : c ^ 4 = 1 / 4 := by
-      have : c ^ 4 = (c ^ 2) ^ 2 := by ring
-      rw [this, hc2]; norm_num
-    have hnum : (c * (x i + x j)) * (c * (x i + x j)) * (c * (x i + x j)) * (c * (x i + x j)) =
-        c ^ 4 * ((x i + x j) ^ 4) := by ring
-    rw [hnum, hc4]
-    ring
-  simp_rw [hexp] at hcomp
-  have h01 : ∫ x : Fin d → ℝ, x i * x i * x i * x j / (x ⬝ᵥ x) ∂μ = 0 :=
-    integral_term_eq_zero_of_odd i i i j j (by simp [hij])
-  have h02 : ∫ x : Fin d → ℝ, x i * x j * x j * x j / (x ⬝ᵥ x) ∂μ = 0 :=
-    integral_term_eq_zero_of_odd i j j j i (by simp [hij.symm])
-  have hjj : ∫ x : Fin d → ℝ, x j * x j * x j * x j / (x ⬝ᵥ x) ∂μ =
-      ∫ x : Fin d → ℝ, x i * x i * x i * x i / (x ⬝ᵥ x) ∂μ := by
-    have := integral_term_perm (Equiv.swap i j) i i i i
-    simpa [Equiv.swap_apply_left] using this
-  have hint : ∀ a b c d' : Fin d, Integrable (fun x : Fin d → ℝ => x a * x b * x c * x d' / (x ⬝ᵥ x)) μ :=
-    integrable_term
-  have hg1 : Integrable (fun x : Fin d → ℝ => (1 / 4 : ℝ) * (x i * x i * x i * x i / (x ⬝ᵥ x))) μ :=
-    (hint i i i i).const_mul _
-  have hg2 : Integrable (fun x : Fin d → ℝ => (1 : ℝ) * (x i * x i * x i * x j / (x ⬝ᵥ x))) μ :=
-    (hint i i i j).const_mul _
-  have hg3 : Integrable (fun x : Fin d → ℝ => (3 / 2 : ℝ) * (x i * x i * x j * x j / (x ⬝ᵥ x))) μ :=
-    (hint i i j j).const_mul _
-  have hg4 : Integrable (fun x : Fin d → ℝ => (1 : ℝ) * (x i * x j * x j * x j / (x ⬝ᵥ x))) μ :=
-    (hint i j j j).const_mul _
-  have hg5 : Integrable (fun x : Fin d → ℝ => (1 / 4 : ℝ) * (x j * x j * x j * x j / (x ⬝ᵥ x))) μ :=
-    (hint j j j j).const_mul _
-  have hg12 : Integrable (fun x : Fin d → ℝ =>
-      (1 / 4 : ℝ) * (x i * x i * x i * x i / (x ⬝ᵥ x)) +
-      (1 : ℝ) * (x i * x i * x i * x j / (x ⬝ᵥ x))) μ := hg1.add hg2
-  have hg123 : Integrable (fun x : Fin d → ℝ =>
-      (1 / 4 : ℝ) * (x i * x i * x i * x i / (x ⬝ᵥ x)) +
-      (1 : ℝ) * (x i * x i * x i * x j / (x ⬝ᵥ x)) +
-      (3 / 2 : ℝ) * (x i * x i * x j * x j / (x ⬝ᵥ x))) μ := hg12.add hg3
-  have hg1234 : Integrable (fun x : Fin d → ℝ =>
-      (1 / 4 : ℝ) * (x i * x i * x i * x i / (x ⬝ᵥ x)) +
-      (1 : ℝ) * (x i * x i * x i * x j / (x ⬝ᵥ x)) +
-      (3 / 2 : ℝ) * (x i * x i * x j * x j / (x ⬝ᵥ x)) +
-      (1 : ℝ) * (x i * x j * x j * x j / (x ⬝ᵥ x))) μ := hg123.add hg4
-  rw [integral_add hg1234 hg5, integral_add hg123 hg4, integral_add hg12 hg3, integral_add hg1 hg2] at hcomp
-  simp only [integral_const_mul, h01, h02, hjj] at hcomp
-  linarith
-
-private lemma integral_four_val {d : ℕ} (i : Fin d) :
-    ∫ x : Fin d → ℝ, x i * x i * x i * x i / (x ⬝ᵥ x)
-      ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) = 3 / ((d : ℝ) + 2) := by
-  let μ := Measure.pi fun _ : Fin d => gaussianReal 0 1
-  have hsum_pt : ∀ x : Fin d → ℝ,
-      ∑ j : Fin d, (x i * x i * x j * x j / (x ⬝ᵥ x)) = (x i) ^ 2 := by
-    intro x
-    rw [← Finset.sum_div]
-    have hfac : ∑ j : Fin d, x i * x i * x j * x j = (x i) ^ 2 * (x ⬝ᵥ x) := by
-      rw [dotProduct_self_eq_sum_sq, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => by ring
-    rw [hfac]
-    by_cases h0 : x ⬝ᵥ x = 0
-    · have hi0 : (x i) ^ 2 = 0 := le_antisymm (h0 ▸ sq_le_dotProduct_self x i) (sq_nonneg _)
-      simp [h0, hi0]
-    · exact mul_div_cancel_right₀ _ h0
-  have hint_sum : ∑ j : Fin d, ∫ x : Fin d → ℝ, x i * x i * x j * x j / (x ⬝ᵥ x) ∂μ = 1 := by
-    rw [← integral_finsetSum _ (fun j _ => integrable_term i i j j)]
-    simp_rw [hsum_pt]
-    exact integral_coord_sq i
-  have hterm : ∀ j : Fin d,
-      ∫ x : Fin d → ℝ, x i * x i * x j * x j / (x ⬝ᵥ x) ∂μ =
-      (if j = i then (1 : ℝ) else 1 / 3) *
-        ∫ x : Fin d → ℝ, x i * x i * x i * x i / (x ⬝ᵥ x) ∂μ := by
-    intro j
-    by_cases hji : j = i
-    · subst hji; simp
-    · simp only [if_neg hji]
-      have h3 := integral_four_eq_three_mul_two_two i j (Ne.symm hji)
-      linarith
-  rw [Finset.sum_congr rfl fun j _ => hterm j] at hint_sum
-  rw [← Finset.sum_mul] at hint_sum
-  have hcoeff : ∑ j : Fin d, (if j = i then (1 : ℝ) else 1 / 3) = ((d : ℝ) + 2) / 3 := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-    simp only [ite_true]
-    have hrest : ∑ j ∈ Finset.univ.erase i, (if j = i then (1 : ℝ) else 1 / 3) =
-        ((d : ℝ) - 1) / 3 := by
-      rw [Finset.sum_congr rfl (fun j hj => if_neg (Finset.mem_erase.mp hj).1)]
-      simp only [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
-        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      have hd : 1 ≤ d := Fin.pos i
-      rw [Nat.cast_sub hd, Nat.cast_one]
-      ring
-    rw [hrest]; ring
-  rw [hcoeff] at hint_sum
-  have hdpos : (0 : ℝ) < (d : ℝ) + 2 := by positivity
-  field_simp at hint_sum ⊢
-  linarith
-
-private lemma integral_two_two_val {d : ℕ} (i j : Fin d) (hij : i ≠ j) :
-    ∫ x : Fin d → ℝ, x i * x i * x j * x j / (x ⬝ᵥ x)
-      ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) = 1 / ((d : ℝ) + 2) := by
-  have h3 := integral_four_eq_three_mul_two_two i j hij
-  have h4 := integral_four_val i
-  have h5 : (3 : ℝ) / ((d : ℝ) + 2) = 3 * (1 / ((d : ℝ) + 2)) := by ring
-  linarith
-
-private lemma integral_term_val {d : ℕ} (i j k l : Fin d) :
-    ∫ x : Fin d → ℝ, x i * x j * x k * x l / (x ⬝ᵥ x)
-      ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) =
-    ((if i = j ∧ k = l then (1 : ℝ) else 0) +
-     (if i = k ∧ j = l then (1 : ℝ) else 0) +
-     (if i = l ∧ j = k then (1 : ℝ) else 0)) / ((d : ℝ) + 2) := by
-  by_cases hij : i = j
-  · subst hij
-    by_cases hkl : k = l
-    · subst hkl
-      by_cases hik : i = k
-      · subst hik
-        simp only [and_self, ite_true]
-        norm_num
-        exact integral_four_val i
-      · simp only [true_and, ite_true, hik, false_and, ite_false, add_zero]
-        exact integral_two_two_val i k hik
-    · have h0 : ∫ x : Fin d → ℝ, x i * x i * x k * x l / (x ⬝ᵥ x)
-          ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) = 0 := by
-        by_cases hik : i = k
-        · subst hik; exact integral_term_eq_zero_of_odd i i i l l (by simp [hkl])
-        · exact integral_term_eq_zero_of_odd i i k l k (by simp [hik, Ne.symm hkl])
-      rw [h0]
-      simp only [hkl, and_false, ite_false, zero_add]
-      have h1 : ¬ (i = k ∧ i = l) := fun ⟨h1, h2⟩ => hkl (h1.symm.trans h2)
-      have h2 : ¬ (i = l ∧ i = k) := fun ⟨h1, h2⟩ => hkl (h2.symm.trans h1)
-      simp [h1, h2]
-  · by_cases hik : i = k
-    · subst hik
-      by_cases hjl : j = l
-      · subst hjl
-        have hcomm : (fun x : Fin d → ℝ => x i * x j * x i * x j / (x ⬝ᵥ x)) =
-            (fun x : Fin d → ℝ => x i * x i * x j * x j / (x ⬝ᵥ x)) := by
-          ext x; ring
-        rw [hcomm, integral_two_two_val i j hij]
-        simp [hij, Ne.symm hij]
-      · have h0 : ∫ x : Fin d → ℝ, x i * x j * x i * x l / (x ⬝ᵥ x)
-            ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) = 0 :=
-          integral_term_eq_zero_of_odd i j i l j (by simp [hij, Ne.symm hjl])
-        rw [h0]
-        simp [hij, Ne.symm hij, hjl]
-    · by_cases hil : i = l
-      · subst hil
-        by_cases hjk : j = k
-        · subst hjk
-          have hcomm : (fun x : Fin d → ℝ => x i * x j * x j * x i / (x ⬝ᵥ x)) =
-              (fun x : Fin d → ℝ => x i * x i * x j * x j / (x ⬝ᵥ x)) := by
-            ext x; ring
-          rw [hcomm, integral_two_two_val i j hij]
-          simp [hij, hik]
-        · have h0 : ∫ x : Fin d → ℝ, x i * x j * x k * x i / (x ⬝ᵥ x)
-              ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) = 0 :=
-            integral_term_eq_zero_of_odd i j k i j (by simp [hij, Ne.symm hjk])
-          rw [h0]
-          simp [hij, hik, hjk]
-      · have h0 : ∫ x : Fin d → ℝ, x i * x j * x k * x l / (x ⬝ᵥ x)
-            ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) = 0 :=
-          integral_term_eq_zero_of_odd i j k l i (by simp [Ne.symm hij, Ne.symm hik, Ne.symm hil])
-        rw [h0]
-        simp [hij, hik, hil]
+end OMAH
 
 theorem OMA.solution : type_of% @OMA.S_mo_83323.main := by
   intro d A B hA hB
-  let μ := Measure.pi fun _ : Fin d => gaussianReal 0 1
-  have hexp : ∀ x : Fin d → ℝ,
-      (x ⬝ᵥ A *ᵥ x) * (x ⬝ᵥ B *ᵥ x) / (x ⬝ᵥ x) =
-      ∑ i : Fin d, ∑ j : Fin d, ∑ k : Fin d, ∑ l : Fin d,
-        (A i j * B k l) * (x i * x j * x k * x l / (x ⬝ᵥ x)) := by
-    intro x
-    have hAx : x ⬝ᵥ A *ᵥ x = ∑ i : Fin d, ∑ j : Fin d, A i j * (x i * x j) := by
-      simp only [dotProduct, mulVec, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-    have hBx : x ⬝ᵥ B *ᵥ x = ∑ k : Fin d, ∑ l : Fin d, B k l * (x k * x l) := by
-      simp only [dotProduct, mulVec, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
-    rw [hAx, hBx]
-    simp_rw [Finset.sum_mul, Finset.mul_sum, Finset.sum_div]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
-  simp_rw [hexp]
-  have hint1 : ∀ i j k : Fin d,
-      Integrable (fun x : Fin d → ℝ => ∑ l : Fin d, (A i j * B k l) * (x i * x j * x k * x l / (x ⬝ᵥ x))) μ :=
-    fun i j k => integrable_finsetSum _ fun l _ => (integrable_term i j k l).const_mul _
-  have hint2 : ∀ i j : Fin d,
-      Integrable (fun x : Fin d → ℝ => ∑ k : Fin d, ∑ l : Fin d, (A i j * B k l) * (x i * x j * x k * x l / (x ⬝ᵥ x))) μ :=
-    fun i j => integrable_finsetSum _ fun k _ => hint1 i j k
-  have hint3 : ∀ i : Fin d,
-      Integrable (fun x : Fin d → ℝ => ∑ j : Fin d, ∑ k : Fin d, ∑ l : Fin d, (A i j * B k l) * (x i * x j * x k * x l / (x ⬝ᵥ x))) μ :=
-    fun i => integrable_finsetSum _ fun j _ => hint2 i j
-  rw [integral_finsetSum _ fun i _ => hint3 i]
-  have hstep : ∀ i : Fin d,
-      ∫ x : Fin d → ℝ, (∑ j : Fin d, ∑ k : Fin d, ∑ l : Fin d,
-        (A i j * B k l) * (x i * x j * x k * x l / (x ⬝ᵥ x))) ∂μ =
-      ∑ j : Fin d, ∑ k : Fin d, ∑ l : Fin d,
-        (A i j * B k l) * ∫ x : Fin d → ℝ, x i * x j * x k * x l / (x ⬝ᵥ x) ∂μ := by
-    intro i
-    rw [integral_finsetSum _ fun j _ => hint2 i j]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [integral_finsetSum _ fun k _ => hint1 i j k]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [integral_finsetSum _ fun l _ => (integrable_term i j k l).const_mul _]
-    refine Finset.sum_congr rfl fun l _ => integral_const_mul _ _
-  rw [Finset.sum_congr rfl fun i _ => hstep i]
-  rw [Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by rw [integral_term_val]]
-  have hdiv : ∀ (f : Fin d → Fin d → Fin d → Fin d → ℝ),
-      ∑ i, ∑ j, ∑ k, ∑ l, f i j k l / ((d : ℝ) + 2) =
-      (∑ i, ∑ j, ∑ k, ∑ l, f i j k l) / ((d : ℝ) + 2) := by
-    intro f; simp_rw [← Finset.sum_div]
-  have hmuldiv : ∀ i j k l : Fin d,
-      A i j * B k l * (((if i = j ∧ k = l then (1 : ℝ) else 0) +
-        (if i = k ∧ j = l then (1 : ℝ) else 0) +
-        (if i = l ∧ j = k then (1 : ℝ) else 0)) / ((d : ℝ) + 2)) =
-      (A i j * B k l * ((if i = j ∧ k = l then (1 : ℝ) else 0) +
-        (if i = k ∧ j = l then (1 : ℝ) else 0) +
-        (if i = l ∧ j = k then (1 : ℝ) else 0))) / ((d : ℝ) + 2) :=
-    fun i j k l => (mul_div_assoc _ _ _).symm
-  rw [Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => hmuldiv i j k l]
-  rw [hdiv]
-  congr 1
-  have hadd3 : ∀ i j k l : Fin d,
-      A i j * B k l * ((if i = j ∧ k = l then (1 : ℝ) else 0) +
-        (if i = k ∧ j = l then (1 : ℝ) else 0) +
-        (if i = l ∧ j = k then (1 : ℝ) else 0)) =
-      A i j * B k l * (if i = j ∧ k = l then (1 : ℝ) else 0) +
-      A i j * B k l * (if i = k ∧ j = l then (1 : ℝ) else 0) +
-      A i j * B k l * (if i = l ∧ j = k then (1 : ℝ) else 0) :=
-    fun i j k l => by ring
-  rw [Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => hadd3 i j k l]
-  have hsum4_add : ∀ (f1 f2 : Fin d → Fin d → Fin d → Fin d → ℝ),
-      ∑ i, ∑ j, ∑ k, ∑ l, (f1 i j k l + f2 i j k l) =
-      (∑ i, ∑ j, ∑ k, ∑ l, f1 i j k l) + (∑ i, ∑ j, ∑ k, ∑ l, f2 i j k l) := by
-    intro f1 f2
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [← Finset.sum_add_distrib]
-  rw [hsum4_add, hsum4_add]
-  have hS1 : ∑ i : Fin d, ∑ j : Fin d, ∑ k : Fin d, ∑ l : Fin d,
-      A i j * B k l * (if i = j ∧ k = l then (1 : ℝ) else 0) = A.trace * B.trace := by
-    simp only [Matrix.trace, Matrix.diag]
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.mul_sum]
-    rw [Finset.sum_eq_single i]
-    · refine Finset.sum_congr rfl fun k _ => ?_
-      rw [Finset.sum_eq_single k]
-      · simp
-      · intro l _ hlk; simp [Ne.symm hlk]
-      · intro h; exact (h (Finset.mem_univ k)).elim
-    · intro j _ hji
-      refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun l _ => ?_
-      simp [Ne.symm hji]
-    · intro h; exact (h (Finset.mem_univ i)).elim
-  have hS2 : ∑ i : Fin d, ∑ j : Fin d, ∑ k : Fin d, ∑ l : Fin d,
-      A i j * B k l * (if i = k ∧ j = l then (1 : ℝ) else 0) = (A * B).trace := by
-    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_eq_single i]
-    · rw [Finset.sum_eq_single j]
-      · simp [hB.apply j i]
-      · intro l _ hlj; simp [Ne.symm hlj]
-      · intro h; exact (h (Finset.mem_univ j)).elim
-    · intro k _ hki
-      refine Finset.sum_eq_zero fun l _ => ?_
-      simp [Ne.symm hki]
-    · intro h; exact (h (Finset.mem_univ i)).elim
-  have hS3 : ∑ i : Fin d, ∑ j : Fin d, ∑ k : Fin d, ∑ l : Fin d,
-      A i j * B k l * (if i = l ∧ j = k then (1 : ℝ) else 0) = (A * B).trace := by
-    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_eq_single j]
-    · rw [Finset.sum_eq_single i]
-      · simp
-      · intro l _ hli; simp [Ne.symm hli]
-      · intro h; exact (h (Finset.mem_univ i)).elim
-    · intro k _ hkj
-      refine Finset.sum_eq_zero fun l _ => ?_
-      simp [Ne.symm hkj]
-    · intro h; exact (h (Finset.mem_univ j)).elim
-  rw [hS1, hS2, hS3]
-  ring
-
+  have hc : ∀ x : Fin d → ℝ, 0 ≤ x ⬝ᵥ x := fun x => Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  have hpt : ∀ x : Fin d → ℝ, (x ⬝ᵥ A *ᵥ x) * (x ⬝ᵥ B *ᵥ x) / (x ⬝ᵥ x)
+      = ∫ t in Ioi (0:ℝ), (x ⬝ᵥ A *ᵥ x) * (x ⬝ᵥ B *ᵥ x) * exp (-t * (x ⬝ᵥ x)) :=
+    fun x => (OMAH.r_int _ _ (hc x) (OMAH.num_zero A B x)).symm
+  simp_rw [hpt]
+  rw [integral_integral_swap ?_]
+  · rw [setIntegral_congr_fun measurableSet_Ioi
+      (fun t ht => OMAH.inner_int A B hB t (le_of_lt ht)), integral_mul_const, OMAH.t_int]
+    ring
+  · rw [integrable_prod_iff ?_]
+    · refine ⟨ae_of_all _ fun x => OMAH.r_integrable _ _ (hc x) (OMAH.num_zero A B x), ?_⟩
+      refine (OMAH.f_integrable A B).congr (ae_of_all _ fun x => ?_)
+      simp only [Function.uncurry_apply_pair]
+      rw [← OMAH.r_int _ _ (hc x) (fun h => by rw [OMAH.num_zero A B x h, abs_zero])]
+      congr 1; funext t
+      rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (exp_pos _)]
+    · exact Continuous.aestronglyMeasurable
+        ((((OMAH.cont_quad A).comp continuous_fst).mul ((OMAH.cont_quad B).comp continuous_fst)).mul
+          (Real.continuous_exp.comp ((continuous_snd.neg).mul (OMAH.cont_self.comp continuous_fst))))

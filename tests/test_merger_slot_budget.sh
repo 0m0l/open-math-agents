@@ -93,4 +93,15 @@ review_linkable_pack_mib() { echo 2300; }
 [[ $(review_slot_budget "$B" 83194 5557) == 26 ]]
 review_linkable_pack_mib() { return 1; }
 [[ $(review_slot_budget "$B" 83194 5557) == 26 ]]
+# merger-sparse-reserve: the three refreshing copies are priced as sparse ones, and no slot beyond the sparse limit is
+# promised. 22 Dec's sizes: a 7,181 MB copy of main, 34 GB free.
+review_linkable_pack_mib() { echo 960; }
+[[ $(review_slot_budget "$B" 34000 7181) == 6 ]]
+echo on > "$B/.github/merger-sparse-reserve"
+boundary=$(( 3072 + 3 * 2400 + 960 + 20 * 1216 ))
+[[ $(review_slot_budget "$B" "$boundary" 7181) == 20 ]]
+[[ $(review_slot_budget "$B" "$(( boundary - 1 ))" 7181) == 19 ]]
+[[ $(review_slot_budget "$B" 500000 7181) == 54 ]]
+echo "use 40 $(( NOW + 3600 ))" > "$policy"; [[ $(review_slot_budget "$B" 500000 7181) == 40 ]]
+rm "$B/.github/merger-sparse-reserve"; [[ $(review_slot_budget "$B" 500000 7181) == 56 ]]
 echo "slot budget: shared pack growth, cold reserve boundary and link failure passed."
