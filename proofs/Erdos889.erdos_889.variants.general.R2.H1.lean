@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos889_erdos_889_variants_general_R2
+
+theorem OMA.solution : OMA.R_Erdos889_erdos_889_variants_general_R2.H1 :=
+  OMA.R_Erdos889_erdos_889_variants_general_R2.factorial_offsets

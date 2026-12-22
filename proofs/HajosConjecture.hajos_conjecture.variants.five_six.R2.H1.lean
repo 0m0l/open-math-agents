@@ -1,0 +1,4 @@
+import OMAReductions.R_HajosConjecture_hajos_conjecture_variants_five_six_R2
+
+theorem OMA.solution : OMA.R_HajosConjecture_hajos_conjecture_variants_five_six_R2.H1 := by
+  exact OMA.R_HajosConjecture_hajos_conjecture_variants_five_six_R2.h1_proof

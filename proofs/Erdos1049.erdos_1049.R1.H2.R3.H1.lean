@@ -39,40 +39,40 @@ noncomputable def polyRHS (r : ℚ) (m : ℕ) : ℚ[X] :=
 noncomputable def momentLM (r : ℚ) : ℚ[X] →ₗ[ℚ] ℚ :=
   Polynomial.lsum (fun k : ℕ => LinearMap.mulRight ℚ (r ^ (k + 1) / (1 - r ^ (k + 1))))
 
-private lemma zpow_ne_one_of_ne_zero {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1)
+private lemma zf {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1)
     {z : ℤ} (hz : z ≠ 0) : r ^ z ≠ 1 := by
   simpa using (zpow_right_strictAnti₀ hr0 hr1).injective.ne hz
 
-private lemma one_sub_pow_ne_zero {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (n : ℕ) :
+private lemma za {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (n : ℕ) :
     1 - r ^ (n + 1) ≠ 0 :=
   sub_ne_zero.mpr (pow_lt_one₀ hr0.le hr1 (Nat.succ_ne_zero n)).ne'
 
-private lemma one_sub_v_denom_ne_zero {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
+private lemma zd {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     1 - r ^ ((m + 1) ^ 2) ≠ 0 :=
   sub_ne_zero.mpr (pow_lt_one₀ hr0.le hr1 (by positivity)).ne'
 
-private lemma vVal_add_one {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
+private lemma zp {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     vVal r m + 1 = 1 / (1 - r ^ ((m + 1) ^ 2)) := by
-  have h := one_sub_v_denom_ne_zero hr0 hr1 m
+  have h := zd hr0 hr1 m
   dsimp [vVal]
   field_simp
   ring
 
-private lemma vVal_add_one_mul_pow {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
+private lemma zi {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     (vVal r m + 1) * r ^ ((m + 1) ^ 2) = vVal r m := by
-  rw [vVal_add_one hr0 hr1 m]
+  rw [zp hr0 hr1 m]
   dsimp [vVal]
   ring
 
-private lemma sum_range_id_eq (m : ℕ) :
+private lemma zh (m : ℕ) :
     ∑ j ∈ Finset.range (m + 1), j = tri m := by
   rw [Finset.sum_range_id]
   simp [tri, Nat.mul_comm]
 
-private lemma sum_range_succ_add_half (m : ℕ) :
+private lemma zc (m : ℕ) :
     (∑ i ∈ Finset.range (m + 1), (i + 1)) + tri m = (m + 1) ^ 2 := by
   have hid : ∑ i ∈ Finset.range (m + 1), (i + 1) = tri m + (m + 1) := by
-    rw [Finset.sum_add_distrib, sum_range_id_eq, Finset.sum_const, Finset.card_range, smul_eq_mul,
+    rw [Finset.sum_add_distrib, zh, Finset.sum_const, Finset.card_range, smul_eq_mul,
       mul_one]
   have hdvd : 2 ∣ m * (m + 1) := even_iff_two_dvd.mp (Nat.even_mul_succ_self m)
   have htwo : tri m + tri m = m * (m + 1) := by
@@ -82,7 +82,7 @@ private lemma sum_range_succ_add_half (m : ℕ) :
   rw [hid, add_right_comm, htwo]
   ring
 
-private lemma polyA_natDegree_le {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
+private lemma zm {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     (polyA r m).natDegree ≤ m := by
   let P1 : ℚ[X] := ∏ i ∈ Finset.range (m + 1), (X - C ((r ^ (i + 1))⁻¹))
   let P2 : ℚ[X] := ∏ j ∈ Finset.range (m + 1), (X - C (r ^ j))
@@ -148,7 +148,7 @@ private lemma polyA_natDegree_le {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ)
       rw [← zpow_natCast r (∑ i ∈ Finset.range (m + 1), (i + 1)), ← zpow_natCast r ((m + 1) ^ 2),
         ← zpow_add₀ hr0.ne']
       congr 1
-      have hs := sum_range_succ_add_half m
+      have hs := zc m
       omega
     rw [hpow_prod, hexp]
     calc
@@ -156,7 +156,7 @@ private lemma polyA_natDegree_le {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ)
           = (-1 : ℚ) ^ (m + 1) * ((vVal r m + 1) * r ^ ((m + 1) ^ 2)) *
               r ^ (-(tri m : ℤ)) := by ring
       _ = (-1 : ℚ) ^ (m + 1) * vVal r m * r ^ (-(tri m : ℤ)) := by
-        rw [vVal_add_one_mul_pow hr0 hr1 m]
+        rw [zi hr0 hr1 m]
       _ = vVal r m * r ^ (-(tri m : ℤ)) * (-1 : ℚ) ^ (m + 1) := by ring
   let α : ℚ := vVal r m * r ^ (-(tri m : ℤ)) * (-1 : ℚ) ^ (m + 1)
   have hA_eq : polyA r m = C α * (P1 - P2) := by
@@ -187,7 +187,7 @@ private lemma polyA_natDegree_le {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ)
   rw [hA_eq]
   exact (natDegree_C_mul_le α (P1 - P2)).trans hsub_deg
 
-private lemma polyRHS_natDegree_le (r : ℚ) (m : ℕ) :
+private lemma zj (r : ℚ) (m : ℕ) :
     (polyRHS r m).natDegree ≤ m := by
   dsimp [polyRHS]
   refine natDegree_sum_le_of_forall_le _ _ ?_
@@ -203,12 +203,12 @@ private lemma polyRHS_natDegree_le (r : ℚ) (m : ℕ) :
   rw [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_erase_of_mem hk,
     Finset.card_range, Nat.add_sub_cancel]
 
-private lemma polyA_eq_polyRHS {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
+private lemma ze {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     polyA r m = polyRHS r m := by
   have hdeg : (polyA r m - polyRHS r m).natDegree < Fintype.card (Fin (m + 1)) := by
     rw [Fintype.card_fin]
     have hle : (polyA r m - polyRHS r m).natDegree ≤ m :=
-      (natDegree_sub_le _ _).trans (max_le (polyA_natDegree_le hr0 hr1 m) (polyRHS_natDegree_le r m))
+      (natDegree_sub_le _ _).trans (max_le (zm hr0 hr1 m) (zj r m))
     omega
   let nodes : Fin (m + 1) → ℚ := fun k => r ^ (-((k.1 + 1 : ℕ) : ℤ))
   have hnodes_inj : Function.Injective nodes := by
@@ -272,16 +272,16 @@ private lemma polyA_eq_polyRHS {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
       intro i hi
       have hik : i ≠ k.1 := (Finset.mem_erase.mp hi).1
       have hsub : (i : ℤ) - k.1 ≠ 0 := by omega
-      exact sub_ne_zero.mpr (zpow_ne_one_of_ne_zero hr0 hr1 hsub).symm
+      exact sub_ne_zero.mpr (zf hr0 hr1 hsub).symm
     rw [hA_eval, hRHS_eval]
     dsimp [coeffC, t, nodes]
     rw [div_mul_cancel₀ _ hden_ne]
   exact sub_eq_zero.mp
     (Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero _ hnodes_inj heval hdeg)
 
-private lemma sum_coeffC_eq_one {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
+private lemma zb {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     ∑ k ∈ Finset.range (m + 1), coeffC r m k = 1 := by
-  have hev := congrArg (fun T : ℚ[X] => T.eval 0) (polyA_eq_polyRHS hr0 hr1 m)
+  have hev := congrArg (fun T : ℚ[X] => T.eval 0) (ze hr0 hr1 m)
   have hA0 : (polyA r m).eval 0 = 1 := by
     dsimp [polyA]
     rw [eval_sub, eval_mul, eval_C, eval_prod, eval_mul, eval_C, eval_prod]
@@ -295,7 +295,7 @@ private lemma sum_coeffC_eq_one {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) 
             = ∏ j ∈ Finset.range (m + 1), r ^ j :=
               Finset.prod_congr rfl (fun j _ => by simp)
         _ = r ^ (∑ j ∈ Finset.range (m + 1), j) := Finset.prod_pow_eq_pow_sum _ _ _
-        _ = r ^ tri m := by rw [sum_range_id_eq]
+        _ = r ^ tri m := by rw [zh]
     rw [hp1, hp2, mul_one, mul_assoc, ← zpow_natCast r (tri m), ← zpow_add₀ hr0.ne',
       neg_add_cancel, zpow_zero, mul_one]
     ring
@@ -313,23 +313,23 @@ private lemma sum_coeffC_eq_one {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) 
   rw [hA0, hRHS0] at hev
   exact hev.symm
 
-private lemma polyP_natDegree_le (r : ℚ) (m : ℕ) : (polyP r m).natDegree ≤ m := by
+private lemma zl (r : ℚ) (m : ℕ) : (polyP r m).natDegree ≤ m := by
   dsimp [polyP]
   refine natDegree_sum_le_of_forall_le _ _ ?_
   intro k hk
   have hk_le : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
   exact (natDegree_monomial_le _).trans hk_le
 
-private lemma polyP_eval_one {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
+private lemma zk {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     (polyP r m).eval 1 = 1 := by
   dsimp [polyP]
   rw [eval_finsetSum]
-  simpa [eval_monomial] using sum_coeffC_eq_one hr0 hr1 m
+  simpa [eval_monomial] using zb hr0 hr1 m
 
-private lemma exists_polyB {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
+private lemma zq {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     ∃ B : ℚ[X], (1 - X) * B + (polyP r m) ^ 2 = 1 := by
   have hroot : (1 - (polyP r m) ^ 2).IsRoot 1 := by
-    rw [IsRoot, eval_sub, eval_one, eval_pow, polyP_eval_one hr0 hr1 m, one_pow, sub_self]
+    rw [IsRoot, eval_sub, eval_one, eval_pow, zk hr0 hr1 m, one_pow, sub_self]
   obtain ⟨Q, hQ⟩ := Polynomial.dvd_iff_isRoot.mpr hroot
   refine ⟨-Q, ?_⟩
   have h1 : 1 - (polyP r m) ^ 2 = (1 - X) * (-Q) := by
@@ -338,19 +338,15 @@ private lemma exists_polyB {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
   rw [← h1]
   ring
 
-private lemma momentLM_apply (r : ℚ) (T : ℚ[X]) :
-    momentLM r T = ∑ k ∈ T.support, T.coeff k * (r ^ (k + 1) / (1 - r ^ (k + 1))) :=
-  rfl
-
-private lemma momentLM_monomial (r : ℚ) (n : ℕ) (a : ℚ) :
+private lemma zn (r : ℚ) (n : ℕ) (a : ℚ) :
     momentLM r (Polynomial.monomial n a) = a * (r ^ (n + 1) / (1 - r ^ (n + 1))) := by
   change (Polynomial.monomial n a).sum (fun k c => c * (r ^ (k + 1) / (1 - r ^ (k + 1)))) = _
   exact Polynomial.sum_monomial_index a _ (zero_mul _)
 
-private lemma moment_polyP_mul_X_pow {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ)
+private lemma zg {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ)
     {j : ℕ} (hj : j ∈ Finset.range (m + 1)) :
     momentLM r (polyP r m * X ^ j) = vVal r m := by
-  have hev := congrArg (fun T : ℚ[X] => T.eval (r ^ j)) (polyA_eq_polyRHS hr0 hr1 m)
+  have hev := congrArg (fun T : ℚ[X] => T.eval (r ^ j)) (ze hr0 hr1 m)
   have hAj :
       (polyA r m).eval (r ^ j) =
         (vVal r m + 1) * ∏ i ∈ Finset.range (m + 1), (1 - r ^ (i + j + 1)) := by
@@ -383,12 +379,12 @@ private lemma moment_polyP_mul_X_pow {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : 
   have hD_ne : D ≠ 0 := by
     rw [Finset.prod_ne_zero_iff]
     intro i _
-    exact one_sub_pow_ne_zero hr0 hr1 (i + j)
+    exact za hr0 hr1 (i + j)
   have herase (k : ℕ) (hk : k ∈ Finset.range (m + 1)) :
       ∏ i ∈ (Finset.range (m + 1)).erase k, (1 - r ^ (i + j + 1)) = D / (1 - r ^ (k + j + 1)) := by
     have hmul := Finset.mul_prod_erase (Finset.range (m + 1))
       (fun i => 1 - r ^ (i + j + 1)) hk
-    have hne := one_sub_pow_ne_zero hr0 hr1 (k + j)
+    have hne := za hr0 hr1 (k + j)
     exact eq_div_of_mul_eq hne (by rw [mul_comm]; exact hmul)
   have hD_eq :
       D * (vVal r m + 1) =
@@ -423,7 +419,7 @@ private lemma moment_polyP_mul_X_pow {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : 
     rw [hmul, map_sum]
     refine Finset.sum_congr rfl ?_
     intro k _
-    rw [momentLM_monomial]
+    rw [zn]
   have hsplit :
       ∑ k ∈ Finset.range (m + 1), coeffC r m k / (1 - r ^ (k + j + 1)) =
         (∑ k ∈ Finset.range (m + 1), coeffC r m k) +
@@ -431,13 +427,13 @@ private lemma moment_polyP_mul_X_pow {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : 
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl ?_
     intro k _
-    have hne := one_sub_pow_ne_zero hr0 hr1 (k + j)
+    have hne := za hr0 hr1 (k + j)
     field_simp
     ring
-  rw [hsplit, sum_coeffC_eq_one hr0 hr1 m, ← hmoment] at hsum_div
+  rw [hsplit, zb hr0 hr1 m, ← hmoment] at hsum_div
   linarith
 
-private lemma moment_polyP_sq {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
+private lemma zo {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     momentLM r ((polyP r m) ^ 2) = vVal r m := by
   have hsq :
       (polyP r m) ^ 2 =
@@ -467,16 +463,16 @@ private lemma moment_polyP_sq {r : ℚ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) :
     _ = ∑ j ∈ Finset.range (m + 1), coeffC r m j * vVal r m := by
       refine Finset.sum_congr rfl ?_
       intro j hj
-      rw [moment_polyP_mul_X_pow hr0 hr1 m hj]
+      rw [zg hr0 hr1 m hj]
     _ = (∑ j ∈ Finset.range (m + 1), coeffC r m j) * vVal r m := by rw [← Finset.sum_mul]
-    _ = vVal r m := by rw [sum_coeffC_eq_one hr0 hr1 m, one_mul]
+    _ = vVal r m := by rw [zb hr0 hr1 m, one_mul]
 
 private lemma h1_proof : OMA.R_Erdos1049_erdos_1049_R1_H2_R3.H1 := by
   intro r hr0 hr1 m
-  obtain ⟨B, hB⟩ := exists_polyB hr0 hr1 m
-  refine ⟨polyP r m, B, polyP_natDegree_le r m, polyP_eval_one hr0 hr1 m, hB, ?_⟩
+  obtain ⟨B, hB⟩ := zq hr0 hr1 m
+  refine ⟨polyP r m, B, zl r m, zk hr0 hr1 m, hB, ?_⟩
   change momentLM r ((polyP r m) ^ 2) = vVal r m
-  exact moment_polyP_sq hr0 hr1 m
+  exact zo hr0 hr1 m
 
 end OMA.P_Erdos1049_R1_H2_R3_H1
 

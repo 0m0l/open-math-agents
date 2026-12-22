@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_65911
 
+/- Based on @Andyi955's Lean proof in lefttosolve2/open-math-agents #112332.
+The counterexample uses fedja's suggestion in the source discussion
+https://mathoverflow.net/questions/65911#comment166113_65911. -/
 open Complex MeasureTheory Metric Real Set Topology InnerProductSpace
 
 private lemma exp_theta_I_inj_Ioo {θ θ' : ℝ} (hθ : θ ∈ Ioo 0 (2 * π))
@@ -249,68 +252,19 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_65911.main) := by
       have harg := Complex.norm_mul_exp_arg_mul_I w
       rw [hw_norm, Complex.ofReal_one, one_mul] at harg
       simpa [circleMap, θ₀] using harg
-    have h_cont : Continuous (fun θ : ℝ => circleMap 0 1 θ) := continuous_circleMap 0 1
-    have h_pre_open : IsOpen ((fun θ => circleMap 0 1 θ) ⁻¹' W_c) := hW_c_open.preimage h_cont
-    have hS_dense_Icc : ∀ x ∈ Icc 0 (2 * π), ∀ ε > 0, ∃ y ∈ S, |y - x| < ε := by
-      intro x hx ε hε
-      rcases eq_or_lt_of_le hx.1 with rfl | hx1
-      · obtain ⟨y, hy_dist, hyV⟩ :=
-          Metric.dense_iff.1 hV_dense (min ε (2 * π) / 2) (min ε (2 * π) / 2)
-            (by positivity [two_pi_pos])
-        rw [mem_ball, Real.dist_eq] at hy_dist
-        have hy_pos : 0 < y := by linarith [abs_lt.1 hy_dist, lt_min hε two_pi_pos]
-        have hy_lt : y < 2 * π := by linarith [abs_lt.1 hy_dist, min_le_right ε (2 * π)]
-        have hy_eps : |y - 0| < ε := by
-          rw [sub_zero, abs_of_pos hy_pos]
-          linarith [abs_lt.1 hy_dist, min_le_left ε (2 * π)]
-        exact ⟨y, ⟨hyV, hy_pos, hy_lt⟩, hy_eps⟩
-      · rcases eq_or_lt_of_le hx.2 with rfl | hx2
-        · obtain ⟨y, hy_dist, hyV⟩ :=
-            Metric.dense_iff.1 hV_dense (2 * π - min ε (2 * π) / 2) (min ε (2 * π) / 2)
-              (by positivity [two_pi_pos])
-          rw [mem_ball, Real.dist_eq] at hy_dist
-          have hy_pos : 0 < y := by linarith [abs_lt.1 hy_dist, min_le_right ε (2 * π)]
-          have hy_lt : y < 2 * π := by linarith [abs_lt.1 hy_dist, lt_min hε two_pi_pos]
-          have hy_eps : |y - 2 * π| < ε := by
-            rw [abs_sub_comm, abs_of_pos (by linarith)]
-            linarith [abs_lt.1 hy_dist, min_le_left ε (2 * π)]
-          exact ⟨y, ⟨hyV, hy_pos, hy_lt⟩, hy_eps⟩
-        · obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.isOpen_iff.1 isOpen_Ioo x ⟨hx1, hx2⟩
-          obtain ⟨y, hy_dist, hyV⟩ :=
-            Metric.dense_iff.1 hV_dense x (min ε δ) (lt_min hε hδ_pos)
-          rw [mem_ball] at hy_dist
-          have hy_Ioo : y ∈ Ioo 0 (2 * π) :=
-            hδ_sub (mem_ball.2 (lt_of_lt_of_le hy_dist (min_le_right _ _)))
-          exact ⟨y, ⟨hyV, hy_Ioo⟩,
-            by rw [← Real.dist_eq]; exact lt_of_lt_of_le hy_dist (min_le_left _ _)⟩
-    -- Pick θ₁ in [0, 2π] with circleMap 0 1 θ₁ = w
-    have h_periodic : ∃ θ₁ ∈ Icc 0 (2 * π), circleMap 0 1 θ₁ = w := by
-      let k : ℤ := -Int.floor (θ₀ / (2 * π))
-      have hk1 : (Int.floor (θ₀ / (2 * π)) : ℝ) ≤ θ₀ / (2 * π) := Int.floor_le _
-      have hk2 : θ₀ / (2 * π) < (Int.floor (θ₀ / (2 * π)) : ℝ) + 1 := Int.lt_floor_add_one _
-      have h_mem : (k : ℝ) * (2 * π) + θ₀ ∈ Icc 0 (2 * π) := by
-        dsimp [k]
-        rw [Int.cast_neg, mem_Icc]
-        have h_mul1 : (Int.floor (θ₀ / (2 * π)) : ℝ) * (2 * π) ≤ θ₀ :=
-          (le_div_iff₀ two_pi_pos).1 hk1
-        have h_mul2 : θ₀ < ((Int.floor (θ₀ / (2 * π)) : ℝ) + 1) * (2 * π) :=
-          (div_lt_iff₀ two_pi_pos).1 hk2
-        constructor <;> linarith
-      refine ⟨(k : ℝ) * (2 * π) + θ₀, h_mem, ?_⟩
-      rw [← hθ₀_eq]
-      simp only [circleMap, zero_add, Complex.ofReal_one, one_mul, Complex.ofReal_add, add_mul,
-        Complex.exp_add]
-      have hexp : cexp (↑((k : ℝ) * (2 * π)) * I) = 1 := by
-        rw [Complex.exp_eq_one_iff]
-        exact ⟨k, by push_cast; ring⟩
-      rw [hexp, one_mul]
-    obtain ⟨θ₁, hθ₁_Icc, hθ₁_eq⟩ := h_periodic
-    have hθ₁_mem : θ₁ ∈ (fun θ => circleMap 0 1 θ) ⁻¹' W_c := by
+    have hopen : IsOpen (circleMap 0 1 ⁻¹' W_c) :=
+      hW_c_open.preimage (continuous_circleMap 0 1)
+    obtain ⟨θ₁, hθ₁, heq⟩ := (periodic_circleMap 0 1).exists_mem_Ico₀ two_pi_pos θ₀
+    have hθ₁_mem : θ₁ ∈ circleMap 0 1 ⁻¹' W_c := by
       change circleMap 0 1 θ₁ ∈ W_c
-      rwa [hθ₁_eq]
-    obtain ⟨ε, hε_pos, hε_sub⟩ := Metric.isOpen_iff.1 h_pre_open θ₁ hθ₁_mem
-    obtain ⟨θ₂, hθ₂_S, hθ₂_dist⟩ := hS_dense_Icc θ₁ hθ₁_Icc ε hε_pos
-    have hθ₂_Wc : circleMap 0 1 θ₂ ∈ W_c := hε_sub (by simpa [Real.dist_eq] using hθ₂_dist)
+      rwa [← heq, hθ₀_eq]
+    -- The closure also covers the point at the angular cut.
+    have hi : (Ioo 0 (2 * π) ∩ (circleMap 0 1 ⁻¹' W_c)).Nonempty := by
+      rw [← closure_inter_open_nonempty_iff hopen, closure_Ioo two_pi_pos.ne]
+      exact ⟨θ₁, ⟨hθ₁.1, hθ₁.2.le⟩, hθ₁_mem⟩
+    obtain ⟨θ₂, ⟨hθ₂_I, hθ₂_Wc⟩, hθ₂_V⟩ :=
+      dense_iff_inter_open.mp hV_dense _ (isOpen_Ioo.inter hopen) hi
+    have hθ₂_S : θ₂ ∈ S := ⟨hθ₂_V, hθ₂_I⟩
     have hθ₂_B : OnePoint.some (circleMap 0 1 θ₂) ∈ B := by
       dsimp [B]
       rw [onePoint_frontier_ball_zero_one]
@@ -326,21 +280,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_65911.main) := by
     rintro ⟨a, haB⟩ ⟨θ₀, hθ₀_S, rfl⟩
     rw [comap_some_nhdsWithin_ball]
     dsimp [f]
-    obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.isOpen_iff.1 hS_open θ₀ hθ₀_S
-    let K_δ : Set ℝ := Icc 0 (2 * π) \ ball θ₀ δ
-    have hK_δ_comp : IsCompact K_δ := isCompact_Icc.diff isOpen_ball
     let w₀ : ℂ := circleMap 0 1 θ₀
-    have h_pos_dist : ∃ c > 0, ∀ θ ∈ K_δ, c ≤ ‖circleMap 0 1 θ - w₀‖ := by
-      by_cases hne : K_δ.Nonempty
-      · obtain ⟨θm, hθm_mem, hθm_min⟩ :=
-          hK_δ_comp.exists_isMinOn hne (by fun_prop : Continuous fun θ => ‖circleMap 0 1 θ - w₀‖).continuousOn
-        have hne_pt : circleMap 0 1 θm ≠ w₀ := by
-          intro heq
-          have h_eq := exp_theta_I_inj_Ioo hθ₀_S.2 hθm_mem.1 (by simpa [w₀, circleMap] using heq.symm)
-          exact hθm_mem.2 (h_eq ▸ mem_ball_self hδ_pos)
-        refine ⟨‖circleMap 0 1 θm - w₀‖, norm_pos_iff.2 (sub_ne_zero.2 hne_pt), fun θ hθ => hθm_min hθ⟩
-      · exact ⟨1, one_pos, fun θ hθ => (hne ⟨θ, hθ⟩).elim⟩
-    obtain ⟨c, hc_pos, hc_bound⟩ := h_pos_dist
+    have hout : w₀ ∉ K_c := by
+      rintro ⟨θ, hθ, he⟩
+      have heq := exp_theta_I_inj_Ioo hθ₀_S.2 hθ.1 (by simpa [w₀, circleMap] using he.symm)
+      exact hθ.2 (heq ▸ hθ₀_S)
+    obtain ⟨c, hc_pos, hc⟩ :=
+      Metric.isOpen_iff.mp hK_c_compact.isClosed.isOpen_compl w₀ hout
     rw [Metric.tendsto_nhdsWithin_nhds]
     intro ε hε
     have hc2_pos : 0 < (c / 2) ^ 2 := by positivity
@@ -362,28 +308,17 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_65911.main) := by
           poissonKernel 0 w ζ * g ζ ≤ (1 - ‖w‖ ^ 2) / (c / 2) ^ 2 := by
         intro ζ hζ
         by_cases hζ_K : ζ ∈ K_c
-        · obtain ⟨θ, hθK, rfl⟩ := hζ_K
-          have hθ_Kδ : θ ∈ K_δ := by
-            refine ⟨hθK.1, fun hball => hθK.2 (hδ_sub hball)⟩
-          have hc_le : c ≤ ‖circleMap 0 1 θ - w₀‖ := hc_bound θ hθ_Kδ
-          have hc2_le : c / 2 ≤ ‖circleMap 0 1 θ - w‖ := by
-            have htri : ‖circleMap 0 1 θ - w₀‖ ≤ ‖circleMap 0 1 θ - w‖ + ‖w - w₀‖ := by
-              simpa [sub_eq_add_neg, add_assoc] using
-                norm_add_le (circleMap 0 1 θ - w) (w - w₀)
-            rw [← dist_eq_norm w w₀] at htri
-            linarith
-          have hpk_le : poissonKernel 0 w (circleMap 0 1 θ) ≤ (1 - ‖w‖ ^ 2) / (c / 2) ^ 2 := by
-            rw [poissonKernel_def, sub_zero, sub_zero, norm_circleMap_zero, abs_one, one_pow]
-            apply div_le_div_of_nonneg_left
-            · nlinarith [mem_ball_zero_iff.1 hw_ball, norm_nonneg w]
-            · exact hc2_pos
-            · exact pow_le_pow_left₀ (half_pos hc_pos).le hc2_le 2
-          calc poissonKernel 0 w (circleMap 0 1 θ) * g (circleMap 0 1 θ)
-            _ ≤ poissonKernel 0 w (circleMap 0 1 θ) * 1 := by
-                apply mul_le_mul_of_nonneg_left (hg_le_one _)
-                exact hpk_nonneg w hw_ball _ (circleMap_mem_sphere 0 one_pos.le θ)
-            _ = poissonKernel 0 w (circleMap 0 1 θ) := mul_one _
-            _ ≤ (1 - ‖w‖ ^ 2) / (c / 2) ^ 2 := hpk_le
+        · have hsep : c ≤ dist ζ w₀ :=
+            le_of_not_gt fun h => hc (mem_ball.mpr h) hζ_K
+          have hc2_le : c / 2 ≤ ‖ζ - w‖ := by
+            rw [← dist_eq_norm]
+            linarith [dist_triangle ζ w w₀]
+          have hnorm : ‖ζ‖ = 1 := by simpa using hζ
+          have hg1 : g ζ = 1 := indicator_of_mem hζ_K _
+          rw [hg1, mul_one, poissonKernel_def, sub_zero, sub_zero, hnorm, one_pow]
+          exact div_le_div_of_nonneg_left
+            (by nlinarith [mem_ball_zero_iff.1 hw_ball, norm_nonneg w]) hc2_pos
+            (pow_le_pow_left₀ (half_pos hc_pos).le hc2_le 2)
         · have hg0 : g ζ = 0 := indicator_of_notMem hζ_K _
           rw [hg0, mul_zero]
           apply div_nonneg (by nlinarith [mem_ball_zero_iff.1 hw_ball, norm_nonneg w]) hc2_pos.le
@@ -403,64 +338,35 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_65911.main) := by
   have h_all := hmain (ball 0 1) isOpen_ball
     ((convex_ball 0 1).isConnected (nonempty_ball.2 one_pos))
     u hu_harm hu_bounded f (by fun_prop) D hD_dense hu_tendsto_D
-  -- By compactness of sphere 0 1 and the limit 0 on sphere 0 1, u < u 0 / 2 near sphere 0 1.
-  have h_near_sph : ∀ z ∈ sphere (0 : ℂ) 1,
-      ∃ δ > 0, ∀ w ∈ ball 0 1, dist w z < δ → u w < u 0 / 2 := by
-    intro z hz
+  -- The positive superlevel set cannot accumulate on the unit sphere.
+  let E : Set ℂ := {w ∈ ball 0 1 | u 0 / 2 ≤ u w}
+  have hE : E ⊆ closedBall 0 1 := fun _ hw => ball_subset_closedBall hw.1
+  have hzero : (0 : ℂ) ∈ E := ⟨mem_ball_self one_pos, (half_lt_self hu_zero_pos).le⟩
+  obtain ⟨z, hz, hmax⟩ := ((isCompact_closedBall (0 : ℂ) 1).closure_of_subset hE).exists_isMaxOn
+    ⟨0, subset_closure hzero⟩ continuous_norm.continuousOn
+  have hzlt : ‖z‖ < 1 := by
+    have hzle := mem_closedBall_zero_iff.mp (closure_minimal hE isClosed_closedBall hz)
+    refine lt_of_le_of_ne hzle fun heq => ?_
     have hzB : OnePoint.some z ∈ B := by
       dsimp [B]
       rw [onePoint_frontier_ball_zero_one]
-      exact ⟨z, hz, rfl⟩
+      exact ⟨z, by simpa using heq, rfl⟩
     have ht := h_all ⟨OnePoint.some z, hzB⟩
     rw [comap_some_nhdsWithin_ball] at ht
     dsimp [f] at ht
-    obtain ⟨δ, hδ_pos, hδ_lt⟩ := Metric.tendsto_nhdsWithin_nhds.1 ht (u 0 / 2) (half_pos hu_zero_pos)
-    refine ⟨δ, hδ_pos, fun w hw_ball hw_dist => ?_⟩
-    have := hδ_lt hw_ball hw_dist
-    rw [Real.dist_eq, sub_zero] at this
-    exact lt_of_le_of_lt (le_abs_self _) this
-  have h_exist_R : ∃ R ∈ Ioo (0 : ℝ) 1, ∀ w ∈ sphere (0 : ℂ) R, u w < u 0 / 2 := by
-    by_contra! hno
-    have hseq : ∀ n : ℕ, ∃ w : ℂ, ‖w‖ = 1 - 1 / ((n : ℝ) + 2) ∧ u 0 / 2 ≤ u w := by
-      intro n
-      have hRn : 1 - 1 / ((n : ℝ) + 2) ∈ Ioo (0 : ℝ) 1 := by
-        refine ⟨?_, ?_⟩
-        · have : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 / 2 := by
-            apply one_div_le_one_div_of_le (by norm_num) (by linarith)
-          linarith
-        · have : (0 : ℝ) < 1 / ((n : ℝ) + 2) := by positivity
-          linarith
-      obtain ⟨w, hw_sph, hw_ge⟩ := hno (1 - 1 / ((n : ℝ) + 2)) hRn
-      exact ⟨w, by simpa using hw_sph, hw_ge⟩
-    choose w hw_norm hw_ge using hseq
-    have hw_mem : ∀ n, w n ∈ closedBall (0 : ℂ) 1 := fun n => by
-      rw [mem_closedBall_zero_iff, hw_norm n]
-      have : (0 : ℝ) < 1 / ((n : ℝ) + 2) := by positivity
-      linarith
-    obtain ⟨z, hz_cb, φ, hφ_strict, hφ_tend⟩ :=
-      (isCompact_closedBall (0 : ℂ) 1).tendsto_subseq hw_mem
-    have hz_norm : ‖z‖ = 1 := by
-      have h1 : Filter.Tendsto (fun n => ‖w (φ n)‖) Filter.atTop (nhds ‖z‖) :=
-        continuous_norm.continuousAt.tendsto.comp hφ_tend
-      have h2 : Filter.Tendsto (fun n => (1 : ℝ) - 1 / (((φ n : ℕ) : ℝ) + 2)) Filter.atTop (nhds 1) := by
-        have h_inv : Filter.Tendsto (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 2)) Filter.atTop (nhds 0) :=
-          tendsto_const_nhds.div_atTop
-            (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-        simpa using tendsto_const_nhds.sub (h_inv.comp hφ_strict.tendsto_atTop)
-      have h_eq : (fun n => ‖w (φ n)‖) = (fun n => 1 - 1 / (((φ n : ℕ) : ℝ) + 2)) := by
-        ext n; exact hw_norm (φ n)
-      rw [h_eq] at h1
-      exact tendsto_nhds_unique h1 h2
-    have hz_sph : z ∈ sphere (0 : ℂ) 1 := by simpa using hz_norm
-    obtain ⟨δ, hδ_pos, hδ_prop⟩ := h_near_sph z hz_sph
-    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hφ_tend δ hδ_pos
-    have hwN_ball : w (φ N) ∈ ball (0 : ℂ) 1 := by
-      rw [mem_ball_zero_iff, hw_norm]
-      have : (0 : ℝ) < 1 / (((φ N : ℕ) : ℝ) + 2) := by positivity
-      linarith
-    have hwN_lt := hδ_prop (w (φ N)) hwN_ball (hN N le_rfl)
-    linarith [hw_ge (φ N)]
-  obtain ⟨R, hR_Ioo, hR_bound⟩ := h_exist_R
+    obtain ⟨δ, hδ, hlt⟩ := Metric.tendsto_nhdsWithin_nhds.mp ht (u 0 / 2) (half_pos hu_zero_pos)
+    obtain ⟨w, hw, hd⟩ := Metric.mem_closure_iff.mp hz δ hδ
+    have hsmall := hlt hw.1 (by rwa [dist_comm])
+    rw [Real.dist_eq, sub_zero] at hsmall
+    exact (hw.2.trans (le_abs_self _)).not_gt hsmall
+  obtain ⟨R, hzR, hR⟩ := exists_between hzlt
+  have hR_Ioo : R ∈ Ioo (0 : ℝ) 1 := ⟨lt_of_le_of_lt (norm_nonneg _) hzR, hR⟩
+  have hR_bound (w : ℂ) (hw : w ∈ sphere 0 R) : u w < u 0 / 2 := by
+    have hwR : ‖w‖ = R := by simpa using hw
+    by_contra! hge
+    have hmem : w ∈ E := ⟨mem_ball_zero_iff.mpr (by rw [hwR]; exact hR), hge⟩
+    have hle : ‖w‖ ≤ ‖z‖ := hmax (subset_closure hmem)
+    linarith
   have h_harm_R : HarmonicOnNhd u (closedBall 0 |R|) := by
     rw [abs_of_pos hR_Ioo.1]
     exact hu_harm.mono (closedBall_subset_ball hR_Ioo.2)

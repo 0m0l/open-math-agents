@@ -197,17 +197,19 @@ print("#oma_guard %s" % " ".join(spec))
 NONCE="OMA_AUDIT_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 # The audit names every declaration from the root namespace, whatever namespace the file ends in.
 ROOT_SKIP=""; for s in $SKIP; do ROOT_SKIP="$ROOT_SKIP _root_.$s"; done
+# Newline, not `:`. A native Windows Python sees `C:/...`, and split(":") opens "C".
 INSERT=""; [ -n "$GUARD" ] && INSERT="$ROOT/tools/oma_guard.lean"
-[ -n "$SKIP" ] && INSERT="$INSERT:$ROOT/tools/oma_audit.lean"
-if [ -n "$INSERT" ]; then
-  # tools/oma_guard.lean (and, for a value question, tools/oma_audit.lean) goes right after the imports, so it is elaborated before any declaration of the file; the
-  # command that runs it stays at the end. The header is read the way Lean reads it (whitespace, comments, then
-  # `import <module>`): if this split disagreed with Lean, the file would not compile.
-  { { cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE"; } | python3 -I -c '
+[ -n "$SKIP" ] && INSERT="$INSERT"$'\n'"$ROOT/tools/oma_audit.lean"
+stage_submission() {
+  if [ -n "$INSERT" ]; then
+    # tools/oma_guard.lean (and, for a value question, tools/oma_audit.lean) goes right after the imports, so it is elaborated before any declaration of the file; the
+    # command that runs it stays at the end. The header is read the way Lean reads it (whitespace, comments, then
+    # `import <module>`): if this split disagreed with Lean, the file would not compile.
+    { cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE"; } | python3 -I -c '
 import re, sys
 src = sys.stdin.buffer.read().decode("utf-8", "surrogateescape")
 # (the `import Lean` of oma_guard.lean is dropped: Lean is imported already, with Mathlib or formal-conjectures)
-audit = "".join(open(f, encoding="utf-8").read() for f in sys.argv[1].split(":") if f)
+audit = "".join(open(f, encoding="utf-8").read() for f in sys.argv[1].split("\n") if f)
 audit = re.sub(r"\Aimport Lean\n", "", audit)
 i, end, n = 0, 0, len(src)
 module = re.compile(r"(?:«[^»]*»|[^\s«/-])+")
@@ -258,12 +260,22 @@ out = src[:end] + "\n" + audit + "\n" + src[end:]
 sys.stdout.buffer.write(out.encode("utf-8", "surrogateescape"))
 # The line the audit goes after, and how many lines it adds: the log shows the line numbers of the submitted file.
 open(sys.argv[2], "w").write("%d %d" % (src[:end].count("\n") + 1, audit.count("\n") + 2))
-' "$INSERT" "$SUB.lines"
-    if [ -n "$SKIP" ]; then printf '\n%s\n#print "%s"\n#oma_axioms _root_.%s skipping%s\n' "$GUARD" "$NONCE" "$THM" "$ROOT_SKIP"
-    else printf '\n%s\n#print "%s"\n#print axioms _root_.%s\n' "$GUARD" "$NONCE" "$THM"; fi; } > "$SUB"
-else
-  { cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE"; printf '\n%s\n#print "%s"\n#print axioms _root_.%s\n' "$GUARD" "$NONCE" "$THM"; } > "$SUB"
-fi
+' "$INSERT" "$SUB.lines" || return 1
+  else
+    cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE" || return 1
+  fi
+  if [ -n "$SKIP" ]; then
+    printf '\n%s\n#print "%s"\n#oma_axioms _root_.%s skipping%s\n' "$GUARD" "$NONCE" "$THM" "$ROOT_SKIP"
+  else
+    printf '\n%s\n#print "%s"\n#print axioms _root_.%s\n' "$GUARD" "$NONCE" "$THM"
+  fi
+}
+# Capture stderr before opening the source so an open failure also reaches the verdict.
+STAGE_LOG="$(stage_submission 2>&1 > "$SUB")" || {
+  rm -f "$SUB" "$SUB.lines"
+  emit fault "could not stage the submission" "$STAGE_LOG"
+  exit 2
+}
 # the trusted checks could not be put in (an unreadable tools/ file): no check without them
 [ -z "$INSERT" ] || [ -s "$SUB.lines" ] || { rm -f "$SUB" "$SUB.lines"; emit fault "could not insert the trusted checks (tools/oma_guard.lean, tools/oma_audit.lean)" ""; exit 2; }
 # `lake build` compiles with the package's leanOptions (formal-conjectures: autoImplicit = false), `lake env lean` does

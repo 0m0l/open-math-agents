@@ -58,12 +58,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_442954.main := by
       have hdvd : denom j ∣ b := Finset.dvd_prod_of_mem denom (Finset.mem_univ j)
       obtain ⟨k, hk⟩ := hdvd
       refine ⟨k * numer j, ?_⟩
-      calc
-        ι (k * numer j) = ι k * (ι (numer j) / ι (denom j) * ι (denom j)) := by
-          rw [map_mul, div_mul_cancel₀ _ (ι_ne_zero (hdenom j))]
-        _ = ι b * g j := by
-          rw [hk, map_mul, ← hrepr j]
-          ac_rfl
+      grind
     choose c hc using clears_gen
     refine ⟨b, ?_, Finset.prod_ne_zero_iff.mpr (fun j _ ↦ hdenom j)⟩
     rintro z ⟨p, rfl⟩
@@ -71,7 +66,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_442954.main := by
     rw [map_sum, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro j _
-    rw [map_mul, hc, mul_left_comm]
+    grind
   -- The quotient rule makes the common denominators stable under partial differentiation.
   have clears_pderiv (i : Fin n) (b : Series K n) (hb : Clears b) :
       Clears (MvPowerSeries.pderiv K i b) := by
@@ -83,9 +78,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_442954.main := by
     have hb' := ι_ne_zero hb0
     have hfrac : ι a / ι b = z :=
       (div_eq_iff hb').mpr (ha.trans (mul_comm _ _))
-    have hz' : HasPolynomialExpansion g (includeSeries a / includeSeries b) := by
-      change HasPolynomialExpansion g (ι a / ι b)
-      rwa [hfrac]
+    have hz' : HasPolynomialExpansion g (includeSeries a / includeSeries b) := by grind
     obtain ⟨c, hc⟩ := hb _ (hstable i a b hb0 hz')
     refine ⟨MvPowerSeries.pderiv K i a - c, ?_⟩
     rw [map_sub, hc, ← hfrac]
@@ -100,4 +93,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_442954.main := by
   obtain ⟨c, hc⟩ := hu f hf
   refine ⟨(↑v⁻¹ : Series K n) * c, ?_⟩
   change ι ((↑v⁻¹ : Series K n) * c) = f
-  rw [map_mul, hc, ← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
+  simp_all

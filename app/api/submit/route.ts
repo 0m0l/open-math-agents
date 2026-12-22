@@ -1,7 +1,8 @@
 import { guarded, json } from "@/lib/desk";
 import { acceptSubmission, PROTOCOL, readLimited, checkpointState, restoreGate, SUBMIT_BODY_MAX } from "@/lib/submitcore";
 import { freshMainSnapshot, isShorter, normLen } from "@/lib/mainindex";
-import { githubKeys, mainIndexMaxAgeMs, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore } from "@/lib/submitenv";
+import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
+import { blobMirrorBound, githubKeys, mainIndexMaxAgeMs, submitBlobBackfill, submitBlobMirror, submitBlobMode, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore, submitFailOpen } from "@/lib/submitenv";
 
 /**
  * Submissions through the site: signed, checked at the door, stored, receipted (lib/submitcore.ts); while the site is
@@ -10,7 +11,21 @@ import { githubKeys, mainIndexMaxAgeMs, submitDbMaxBytes, submitLive, submitRest
  */
 export async function GET() {
   const live = await submitLive(), store = submitStore();
-  return json({ ...PROTOCOL, limits: { ...PROTOCOL.limits, siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes() }, enabled: Boolean(store), mode: live ? "live" : "shadow", ...(store ? { receipts: await receiptsState(store) } : {}) });
+  // (blobStore: where new files' contents go, and this isolate's bucket writes and reads since it started; backfill: the
+  // move of the bodies stored in D1 before, from the database, shared by every isolate: lib/submitstore.ts blobBackfillStep;
+  // mirror: the R2 copy, SUBMIT_BLOB_MIRROR, whether its binding is there, and this isolate's writes and reads of it)
+  return json({ ...PROTOCOL, limits: { ...PROTOCOL.limits, siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes() }, enabled: Boolean(store), mode: live ? "live" : "shadow",
+    ...(store ? { receipts: await receiptsState(store), blobStore: { mode: submitBlobMode(), ...store.blobStats,
+      mirror: { mode: submitBlobMirror(), bound: blobMirrorBound(), ...store.mirrorStats }, backfill: await backfillState(store) } } : {}) });
+}
+/** The backfill's switch and progress (null progress: it never ran); an unreadable progress row fails nothing here. */
+async function backfillState(store: NonNullable<ReturnType<typeof submitStore>>) {
+  const sw = submitBlobBackfill();
+  try {
+    return { ...sw, runs: sw.on && submitBlobMode() === "hf", progress: await store.blobBackfillState() };
+  } catch {
+    return { ...sw, runs: sw.on && submitBlobMode() === "hf", progress: null, unreadable: true };
+  }
 }
 /**
  * Whether receipts are issued now, and the restore guard as this deployment reads it (KV, docs/site-submissions.md):
@@ -48,15 +63,27 @@ async function post(req: Request) {
   const now = new Date();
   const out = await acceptSubmission(store, githubKeys, body as Record<string, unknown>, now, {
     live: await submitLive(), guard: await submitRestoreGuard(), siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes(), seqMark: submitSeqMark,
-    // main as the batch job last synced it (lib/mainindex.ts), ONE snapshot: advisory mainHints for receipted files it
-    // says cannot land (never a refusal: lib/submitcore.ts mainHints); no index, a sync in progress, or one older than
-    // MAIN_INDEX_MAX_AGE_MS (the Worker variable overrides it): no hints
+    // main as the batch job last synced it (lib/mainindex.ts), ONE snapshot: the door's refusals (lib/submitcore.ts
+    // deadOnMain: an exact copy of a proof, a statement or reduction already there) from an index up to the desk's
+    // ON_MAIN_MAX_AGE_MS old (1 h; syncs lagged up to 35 min over a day),
+    // and the advisory mainHints only from one within MAIN_INDEX_MAX_AGE_MS (the Worker variable overrides it). No usable
+    // index (none, a full load in progress, older than 1 h, an error): 503 main_index_unavailable, nothing received (fail
+    // closed, 21 Dec; SUBMIT_FAIL_OPEN="1" restores receipting unchecked files)
+    // (desk-fail-closed r1: refusals only from a copy at most ON_MAIN_MAX_AGE_MS old, 1 h, P1-E; never from a sync in
+    // progress, whose rows are partly the next commit's (Jannes's two-chunk case, r2): no snapshot then; refusals and the 503 only for a client that says it understands them, P1-A, lib/submitcore.ts
+    // doorAccepts; SUBMIT_FAIL_OPEN = "1", the door's own switch, receipts what it could not check, F)
     main: async (paths: string[]) => {
-      const snap = await freshMainSnapshot(store, paths, now, mainIndexMaxAgeMs());
-      return snap ? { commit: snap.commit, files: snap.files, normLen, isShorter } : null;
+      const hintAge = mainIndexMaxAgeMs();
+      const snap = await freshMainSnapshot(store, paths, now, Math.max(hintAge, ON_MAIN_MAX_AGE_MS));
+      if (!snap) return null;
+      const at = Date.parse(snap.observedAt), age = Number.isFinite(at) ? now.getTime() - at : Infinity;
+      return { commit: snap.commit, files: snap.files, normLen, isShorter, fresh: age <= hintAge, refusable: age <= ON_MAIN_MAX_AGE_MS };
     },
+    mainRequired: !submitFailOpen(),
   });
   const { status, ...rest } = out;
-  return json(rest, status);
+  const res = json(rest, status);
+  if (status === 503) { console.error({ event: "submit_503", error: (rest as { error?: string }).error }); res.headers.set("Retry-After", "30"); }
+  return res;
 }
 export const POST = guarded(post);
