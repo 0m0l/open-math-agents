@@ -203,7 +203,7 @@ realgit=$(command -v git); mkdir -p "$fx/stallbin"
 cat > "$fx/stallbin/git" <<EOF2
 #!/bin/bash
 if [[ " \$* " == *" fetch "* && "\$*" == *refs/batch/main-purge* ]]; then
-  ( trap '' TERM; exec -a oma-purge-helper-$PORT sleep 300 ) &
+  ( trap '' TERM; echo "\$EPOCHSECONDS" > "\$MOCK_SITE/helper-started"; exec -a oma-purge-helper-$PORT sleep 300 ) &
   exec -a oma-purge-stall-$PORT sleep 300
 fi
 exec "$realgit" "\$@"
@@ -212,13 +212,28 @@ chmod +x "$fx/stallbin/git"
 stalled() { pgrep -f "oma-purge-(helper|stall)-$PORT" > /dev/null; }
 lockf="$fx/ws/.git/oma-main-sync.flock"
 rm -f "$MOCK_SITE"/cands.*.json; offer 1 0 "$(cand 81 statements/st.lean "$(blob a)")"
-t=$(date +%s); PATH="$fx/stallbin:$PATH" SITE_PURGE_SECONDS=30 run --main-sync; t=$(( $(date +%s) - t )); sleep 0.3
-! stalled && flock -n "$lockf" true && grep -q "purge: main could not be fetched" "$fx/err" && [[ ! -s $MOCK_SITE/confirm.log ]] &&
+# Give the fetch a head start on the outer watchdog. Otherwise just one second separates
+# the end of its TERM/KILL grace from the watchdog, and a busy runner races the two.
+t=$(date +%s)
+(
+  date() {
+    if [[ ${FUNCNAME[1]:-} == ms_secs && ${FUNCNAME[2]:-} == mgit && -s $MOCK_SITE/candidates.log ]]; then
+      echo "$(( EPOCHSECONDS + 16 ))"   # simulate 16 seconds spent getting candidates
+    else command date "$@"; fi
+  }
+  export -f date
+  PATH="$fx/stallbin:$PATH" SITE_PURGE_SECONDS=30 run --main-sync
+)
+t=$(( $(date +%s) - t )); sleep 0.3
+started=$(cat "$MOCK_SITE/helper-started" 2>/dev/null)
+# At most 8 s for the fetch, 2 s to kill its helper and 8 s of scheduling slack. Ignore sync setup.
+[[ $started =~ ^[0-9]+$ ]] && (( EPOCHSECONDS - started <= 18 )) &&
+  ! stalled && flock -n "$lockf" true && grep -q "purge: main could not be fetched" "$fx/err" && [[ ! -s $MOCK_SITE/confirm.log ]] &&
   ok "a stalled purge fetch, its helper ignoring TERM: stopped at its time ($t s), nothing left, the lock free" ||
   { fail "stalled purge fetch ($t s): $(pgrep -af "oma-purge-.*-$PORT") lock $(flock -n "$lockf" true && echo free || echo held): $(tail -5 "$fx/err")"; pkill -KILL -f "oma-purge-.*-$PORT"; }
 SITE_PURGE=0 run --main-sync
 ! grep -q "another --main-sync runs" "$fx/err" && ok "the next --main-sync takes the lock" || fail "the lock still held: $(cat "$fx/err")"
-rm -f "$MOCK_SITE"/cands.*.json "$MOCK_SITE"/candidates.log; offer 1 0 "$(cand 82 statements/st.lean "$(blob a)")"
+rm -f "$MOCK_SITE"/cands.*.json "$MOCK_SITE"/candidates.log "$MOCK_SITE/helper-started"; offer 1 0 "$(cand 82 statements/st.lean "$(blob a)")"
 PATH="$fx/stallbin:$PATH" WS="$fx/ws" BC="$fx/bc9" ROOT="$fx/repo" bash -c '
   source /dev/stdin <<< "$(sed -n "/^log() /p; /^SUB_RE=/p; /^grp_stop() {/,/^}/p; /^run_grp() {/,/^}/p; /^kill_bounded() {/,/^}/p; /^token() {/,/^}/p; /^SYNC_FETCH=/p; /^MS_DIR=/,/^main_sync_run()/p; /^PG_DIR=/,/^if \[\[ \${1:-} == --main-sync \]\]; then\$/p" "$0" | sed "\$d")"
   exec 9> "$1"; flock -n 9 || { echo "no lock" >&2; exit 3; }
@@ -226,7 +241,7 @@ PATH="$fx/stallbin:$PATH" WS="$fx/ws" BC="$fx/bc9" ROOT="$fx/repo" bash -c '
   ms_secs() { echo 300; }   # (a call whose own time is past the budget: only purge_bounded stops it)
   t0=$(date +%s); purge_bounded 30; echo "took $(( $(date +%s) - t0 ))" >&2' "$fx/repo/tools/site_batch.sh" "$lockf" 2> "$fx/err"
 dt=$(sed -n 's/^took //p' "$fx/err"); sleep 0.3
-[[ $dt =~ ^[0-9]+$ ]] && (( dt <= 31 )) && ! stalled && flock -n "$lockf" true && grep -q "purge: ran out of its 30 s: stopped" "$fx/err" &&
+[[ $dt =~ ^[0-9]+$ ]] && (( dt <= 31 )) && [[ -s $MOCK_SITE/helper-started ]] && ! stalled && flock -n "$lockf" true && grep -q "purge: ran out of its 30 s: stopped" "$fx/err" &&
   ok "the same at purge_bounded's deadline ($dt s): nothing left, the lock free" ||
   { fail "purge deadline: $dt s, $(pgrep -af "oma-purge-.*-$PORT") lock $(flock -n "$lockf" true && echo free || echo held): $(cat "$fx/err")"; pkill -KILL -f "oma-purge-.*-$PORT"; }
 
