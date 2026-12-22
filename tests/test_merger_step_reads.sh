@@ -89,6 +89,64 @@ rm -f "$policy"
 check 1 1 accepted rest
 echo 'Passed bounded workflow step verification, budget and ordinary fallback.'
 
+# A runner shutdown skips the verdict steps. Only the last ordinary download
+# may be replaced by an exact positive read. No synthetic review or rerun.
+(
+  gh() {
+    if [[ $1 == api && $2 == graphql ]]; then
+      echo graph >> "$ROOT/calls"; cat "$ROOT/response.json"
+      if [[ -e "$ROOT/race" ]]; then touch "$ROOT/done/pr.7.$head"; fi
+      [[ ! -e "$ROOT/offline" ]]
+    elif [[ $1 == run && $2 == download ]]; then
+      echo artifact >> "$ROOT/calls"
+      [[ -e "$ROOT/available" ]] || return 1
+      mkdir -p "${!#}"; echo 7 > "${!#}/pr.txt"; echo '{"verdict":"rejected"}' > "${!#}/verdict.json"
+    else echo unexpected >> "$ROOT/calls"; return 1; fi
+  }
+  export -f gh
+  export head
+  jq --arg h "$head" '
+    .data.pr={url:"https://github.com/owner/repo/pull/7",state:"OPEN",isDraft:false,baseRefName:"main",headRefOid:$h} |
+    .data.resource.checkSuite |= (.conclusion="FAILURE" | .checkRuns.nodes[0] |=
+      (.conclusion="FAILURE" | .steps.totalCount=3 | .steps.nodes=(
+        ["Record PR number","Run actions/upload-artifact@v4","Fail unless accepted"] |
+        map({name:.,status:"COMPLETED",conclusion:"SKIPPED"}))))' original.json > interrupted.json
+  run_failed() {
+    : > calls; rm -f observed
+    (set +e; verdict 100 "$head" "${2:-1}" "$url" 0 1 failure "${3:-check-proof #7}" '') >/dev/null
+    [[ $(paste -sd, calls) == "$1" ]] || { cat calls; exit 1; }
+  }
+  rm -f done/pr.*
+  cp interrupted.json response.json
+  run_failed artifact; run_failed artifact
+  [[ ! -e done/fault.7.$head && $(wc -l < watch.txt) == 2 ]]
+  run_failed graph
+  [[ -f done/fault.7.$head && ! -e done/pr.7.$head && ! -e observed && $(wc -l < watch.txt) == 2 ]]
+  run_failed artifact
+  rm "done/fault.7.$head"
+  echo 2 > noart/100.1; touch "done/pr.7.$head"; run_failed artifact; rm "done/pr.7.$head"
+  echo 2 > noart/100.1; touch race; run_failed graph; rm race "done/pr.7.$head"
+  echo 2 > noart/100.1; touch budget_low; run_failed artifact; rm budget_low
+  echo 2 > noart/100.2; run_failed artifact 2
+  echo 2 > noart/100.1; run_failed artifact 1 'old title'
+  touch offline; echo 2 > noart/100.1; run_failed graph,artifact; rm offline
+  for change in '.errors=[{}]' '.data.pr.state="CLOSED"' '.data.pr.headRefOid="moved"' \
+      '.data.pr.baseRefName="other"' '.data.pr.isDraft=true' '.data.resource.runAttempt=2' \
+      '.data.resource.file.path="other"' '.data.resource.displayTitle="check-proof #8"' \
+      '.data.resource.checkSuite.commit.oid="other"' '.data.resource.checkSuite.checkRuns.totalCount=2' \
+      '.data.resource.checkSuite.checkRuns.nodes[0].steps.totalCount=4' \
+      '.data.resource.checkSuite.checkRuns.nodes[0].steps |= (.totalCount=4 | .nodes += [{name:"Run actions/upload-artifact@v5",conclusion:"SUCCESS"}])' \
+      '.data.resource.checkSuite.checkRuns.nodes[0].steps.nodes[1].conclusion="SUCCESS"'; do
+    jq "$change" interrupted.json > response.json
+    echo 2 > noart/100.1; run_failed graph,artifact
+    [[ ! -e done/fault.7.$head && ! -e observed ]]
+  done
+  # The third download is still authoritative when it can deliver a real rejection.
+  touch available; echo 2 > noart/100.1; run_failed graph,artifact
+  [[ $(cat observed) == rejected && ! -e done/fault.7.$head ]]
+)
+echo 'Passed interrupted check handoff and ambiguous download fallback.'
+
 # The PR reader runs in the private work directory at the ordinary PR lookup.
 # The query projects exactly the values used by the worker and its credit writers.
 (

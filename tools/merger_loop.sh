@@ -1369,6 +1369,33 @@ late_credit_without_artifact() {
     grep '^recovered exact late merge credit' "$W/late-credit.log" >> "$ROOT/vlog.txt" || :
   fi
 }
+# A lost runner can skip the verdict upload altogether. The census otherwise
+# treats its failed run as a rejection. On the last download attempt, require
+# positive evidence of a skipped upload, never infer it from a download error.
+skipped_verdict_upload() {
+  local pull="https://github.com/$REPO/pull/$1" response
+  local query='query($url:URI!,$pull:URI!){
+    pr:resource(url:$pull){... on PullRequest{url state isDraft baseRefName headRefOid}}
+    resource(url:$url){... on WorkflowRun{url event runAttempt displayTitle file{path}
+      checkSuite{status conclusion app{slug} repository{nameWithOwner} commit{oid}
+        checkRuns(first:1){totalCount nodes{name status conclusion
+          steps(first:40){totalCount nodes{name status conclusion}}}}}}}}'
+  response=$(timeout -k 1 6 bash -c 'gh "$@"' _ api graphql -f query="$query" -f url="$URL" -f pull="$pull" 2>/dev/null) || return 1
+  jq -es --arg pull "$pull" --arg url "$URL" --arg title "$TITLE" --arg repo "$REPO" --arg head "$SHA" '
+    def failed: .status == "COMPLETED" and .conclusion == "FAILURE";
+    def skipped($name): [.nodes[] | select(.name == $name)] |
+      length == 1 and .[0].status == "COMPLETED" and .[0].conclusion == "SKIPPED";
+    select(length == 1) | .[0] | select(has("errors") | not) |
+    select(.data.pr | .url == $pull and .state == "OPEN" and .isDraft == false and .baseRefName == "main" and .headRefOid == $head) |
+    .data.resource | select(.url == $url and .event == "pull_request" and .runAttempt == 1 and
+      .displayTitle == $title and .file.path == ".github/workflows/check-proof.yml") |
+    .checkSuite | select(failed and .app.slug == "github-actions" and .repository.nameWithOwner == $repo and .commit.oid == $head) |
+    .checkRuns | select(.totalCount == 1 and (.nodes | length) == 1) | .nodes[0] | select(.name == "check" and failed) |
+    .steps | select((.nodes | type) == "array" and .totalCount == (.nodes | length)) |
+    skipped("Record PR number") and skipped("Run actions/upload-artifact@v4") and skipped("Fail unless accepted") and
+    all(.nodes[]; (.name | startswith("Run actions/upload-artifact@") | not) or .conclusion == "SKIPPED")' \
+    <<< "$response" >/dev/null 2>&1
+}
 verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot, $7 conclusion, $8 title, $9 mode
   local ID="$1" SHA="$2" ATT="$3" URL="$4" OLD="$5" B="$ROOT/base_$6" W="$ROOT/work_$6" CONC="$7" TITLE="$8" MODE="${9:-}" PR
   rm -rf "$W" && mkdir -p "$W" && ln -s "$B" "$W/base" || return 1
@@ -1425,14 +1452,24 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     else
       cp -r "$ROOT/batch/$ID" "$W/artifact" || return 1
     fi
+  elif [[ -z $MODE && $CONC == failure && $ATT == 1 && $ID =~ ^[1-9][0-9]*$ &&
+          $SHA =~ ^[0-9a-f]{40}$ && $URL == "https://github.com/$REPO/actions/runs/$ID" &&
+          -f "$ROOT/noart/$ID.$ATT" && $(< "$ROOT/noart/$ID.$ATT") == 2 && ! -e "$ROOT/budget_low" &&
+          $TITLE =~ ^check-proof\ #([1-9][0-9]{0,8})$ ]] && PR=${BASH_REMATCH[1]} &&
+       ! tracked_credit_intent && [[ ! -e "$ROOT/done/pr.$PR.$SHA" && ! -e "$ROOT/done/fault.$PR.$SHA" ]] &&
+       skipped_verdict_upload "$PR"; then
+    [[ ! -e "$ROOT/done/pr.$PR.$SHA" ]] || return 0
+    touch "$ROOT/done/fault.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
+    echo "$(date -u +%H:%M:%S) run $ID.$ATT ($TITLE): verdict upload skipped, fault recorded for $SHA" >> "$ROOT/vlog.txt"
+    return 0
   elif ! gh run download "$ID" --repo "$REPO" -n verdict -D "$W/artifact" >/dev/null 2>&1; then
     late_credit_without_artifact && return 0
     # not finished yet (left the in-progress list for a re-run or a queue) or no artifact: look again later, twice at
-    # most (an artifact that is gone stays gone; the batch checker answers that head instead)
+    # most. A failed download alone says nothing about the verdict.
     local NA; NA=$(( $(cat "$ROOT/noart/$ID.$ATT" 2>/dev/null || echo 0) + 1 )); [ -e "$ROOT/budget_low" ] && NA=$(( NA - 1 )); mkdir -p "$ROOT/noart"; echo "$NA" > "$ROOT/noart/$ID.$ATT"
     if [ "$NA" -ge 3 ]; then
       defer_open_credit_once && return 0
-      echo "$(date -u +%H:%M:%S) run $ID.$ATT ($TITLE): no artifact after $NA tries, left to the batch checker" >> "$ROOT/vlog.txt"; return 0
+      echo "$(date -u +%H:%M:%S) run $ID.$ATT ($TITLE): no artifact after $NA tries, no verdict confirmed" >> "$ROOT/vlog.txt"; return 0
     fi
     echo "$(date -u +%H:%M:%S) run $ID.$ATT ($TITLE): no artifact yet (try $NA)" >> "$ROOT/vlog.txt"
     keep_tracked_credit_intent
