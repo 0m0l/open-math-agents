@@ -65,7 +65,12 @@ jobs:
           FILE: ${{ steps.diff.outputs.file }}
         run: |
           git fetch -q --no-tags --depth 1 origin main
-          if git cat-file -e "origin/main:$FILE" 2>/dev/null; then
+          # In a partial clone, cat-file -e can fetch a blob and mistake a failed fetch for absence.
+          ON_MAIN=$(git --no-lazy-fetch ls-tree --name-only origin/main -- "$FILE") || {
+            echo '{"verdict":"fault","reason":"could not read main tree for duplicate check"}' > verdict.json
+            exit 1
+          }
+          if [ -n "$ON_MAIN" ]; then
             # Shortest-proof rule: a proof already on main is replaced by one at least 5% (and 20 characters) shorter,
             # comments and whitespace not counted (tools/prooflen.py, from main: the pull request changes one file only).
             if printf '%s' "$FILE" | grep -q '^proofs/'; then
