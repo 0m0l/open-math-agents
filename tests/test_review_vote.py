@@ -158,8 +158,8 @@ class SkipUnchanged(Base):
                 raise RuntimeError("boom")
         self.run_main([], [issue(1), issue(2), issue(3)], p)
         st = self.saved()
-        # a failed read keeps only its time (it goes to the back of the queue) and never counts as read
-        self.assertEqual((set(st["1"]), set(st["2"])), ({"t"}, {"t"}))
+        # a failed read keeps only its time and issue revision (it goes to the back of the queue) and never counts as read
+        self.assertEqual((set(st["1"]), set(st["2"])), ({"t", "error"}, {"t", "error"}))
         self.assertIn("u", st["3"])
         seen, _ = self.run_main([], [issue(1), issue(2), issue(3)])
         self.assertEqual(seen, [1, 2])
@@ -660,6 +660,50 @@ class ObjectionsKeepTheLightRule(GroupedCommits):
         self.assertIn(("alice", True), self.asked, "a confirmation is checked with the strict rule")
         self.assertTrue(any("- Objections: @objector" in b and "objection by @objector" in b for b in gh.bodies), gh.bodies)
 
+    def test_an_unresolved_objection_cannot_be_ignored(self):
+        gh = self.Objecting(self.ready[:1], {11: ["alice", "bob", "obj"]})
+
+        def lookup(login, strict=True):
+            return (False, "lookup failed (HTTP 502)") if login == "obj" else (True, "ok")
+
+        with mock.patch.object(rv, "api", gh), mock.patch.object(rv.pv, "qualifies", lookup):
+            rv.main()
+        self.assertEqual((gh.commits, gh.closed()), ([], []))
+        self.assertNotIn("u", self.saved()["11"])
+
+    def test_edited_objection_before_a_prefetched_report_is_processed(self):
+        # Both are due for a routine revisit. The third voter edits an existing comment while the first
+        # report is being processed. The listing count, comment IDs and logins all stay the same.
+        rows = [old_report(1), old_report(2)]
+        self.put({str(n): {"u": "old", "t": iso(NOW), "n": 3, "c": 1} for n in (1, 2)})
+        gh = GitHub(rows, {2: ["alice", "bob", "eve"]})
+        snapshot = threading.Event()
+        real = rv.fetch_comments
+
+        def read(num):
+            comments = real(num)
+            if num == 2:
+                if snapshot.is_set():
+                    comments[-1]["body"] = "/object incorrect"
+                snapshot.set()
+            else:
+                snapshot.wait(5)
+            return comments
+
+        with mock.patch.object(rv, "api", gh), mock.patch.object(rv, "fetch_comments", read), \
+                mock.patch.object(rv, "READ_AHEAD", 2):
+            rv.main()
+        self.assertEqual(len([c for c in gh.calls if "/issues/2/comments?" in c[1]]), 2)
+        self.assertEqual((gh.commits, gh.closed()), ([], []))
+        self.assertNotIn("u", self.saved()["2"])
+
+    def test_ready_reports_use_one_live_read_each(self):
+        gh = GitHub(self.ready, self.votes)
+        with mock.patch.object(rv, "api", gh):
+            rv.main()
+        self.assertEqual(len(gh.closed()), 3)
+        self.assertEqual(len([c for c in gh.calls if "/comments?" in c[1]]), 3)
+
     def test_confirmation_from_the_same_voter_needs_the_strict_rule(self):
         gh = self.Objecting(self.ready[:1], {11: ["alice", "obj-turned-confirmer"]})
         gh.votes[11] = ["alice", "objfan"]
@@ -963,6 +1007,23 @@ class ReadsAhead(unittest.TestCase):
 
 
 class DecidableReportsKeepTheirPlace(Base):
+    def test_repeated_errors_cannot_alternate_ahead_of_an_unread_report(self):
+        def boom(it):
+            raise RuntimeError("HTTP 502")
+
+        rows = [old_report(n, comments=4) for n in (1, 2)]
+        for count in (1, 2):
+            self.put({str(n): {"u": "old", "t": iso(NOW), "c": count, "n": 3} for n in (1, 2)})
+            for h in (0, 1):
+                with mock.patch.object(rv.pv, "NOW", NOW + dt.timedelta(hours=h)):
+                    self.run_main([], rows, boom)
+            with mock.patch.object(rv.pv, "NOW", NOW + dt.timedelta(hours=3)):
+                unseen = old_report(3)
+                found, _, _ = rv.order([], rows + [unseen], self.saved())
+                self.assertEqual(found, [unseen] + rows)
+                edited = dict(rows[0], updated_at=iso(rv.pv.NOW))
+                self.assertEqual(rv.order([], [edited, unseen], self.saved())[0][0], edited)
+
     def test_a_failed_read_keeps_enough_votes(self):
         self.put({"1": {"u": "x", "t": iso(NOW - dt.timedelta(hours=1)), "c": 2, "b": 0, "n": 3},
                   "2": {"u": "x", "t": iso(NOW - dt.timedelta(hours=1)), "c": 1, "b": 0, "n": 3}})
@@ -972,7 +1033,7 @@ class DecidableReportsKeepTheirPlace(Base):
         r = [report(n, created=NOW - dt.timedelta(days=3), comments=3) for n in (1, 2)]
         self.run_main([], r, boom)
         st = self.saved()
-        self.assertEqual((st["1"]["c"], set(st["2"])), (2, {"t"}))
+        self.assertEqual((st["1"]["c"], set(st["2"])), (2, {"t", "error"}))
         self.assertNotIn("u", st["1"])
         found, _, _ = rv.order([], [report(9, created=NOW - dt.timedelta(days=9), comments=3)] + r, st)
         self.assertEqual(found[0]["number"], 1)
@@ -1022,6 +1083,13 @@ class UnreadableAuthors(Base):
         wait = rv.pv.ts(self.saved()["7"]["r"]) - rv.pv.ts(self.saved()["7"]["t"])
         self.assertEqual(wait, dt.timedelta(hours=rv.AUTHORS_BACKOFF_MAX_HOURS))
 
+    def test_backoff_follows_the_proof_not_the_issue(self):
+        self.run_at(0)
+        state = self.saved()
+        for changed in (old_report(7), dict(self.report, body=self.report["body"].replace("p-7", "p-8"))):
+            self.assertEqual(rv.order([], [changed], state)[0], [changed])
+            self.assertEqual(rv.order([changed], [], state)[0], [changed])
+
     def test_self_review_is_still_refused_once_authors_are_readable(self):
         self.run_at(0)
         self.broken = False
@@ -1032,6 +1100,27 @@ class UnreadableAuthors(Base):
 
 
 class FewerReads(Base):
+    def test_throttled_prefetch_stops_the_pass_even_if_its_report_is_skipped(self):
+        rows = [old_report(n, comments=1) for n in range(1, 6)]
+        seen = []
+
+        def read(num):
+            if num == 2:
+                raise RuntimeError("HTTP 429")
+            return []
+
+        def process(it, ids, reviewed):
+            seen.append(it["number"])
+            if it["number"] == 1:
+                rv._ahead.get(1)
+                # Wait until the worker has handled the failure, without asking for the result.
+                rv._ahead.futures[2].exception(timeout=5)
+
+        with mock.patch.object(rv, "list_reports", return_value=([], rows)), mock.patch.object(rv, "process", process), \
+                mock.patch.object(rv, "fetch_comments", read), mock.patch.object(rv, "READ_AHEAD", 2):
+            rv.main()
+        self.assertEqual(seen, [1])
+
     def test_no_comment_read_when_the_listing_counts_none(self):
         for comments, reads in ((0, 0), (2, 1)):
             r = report(1, created=NOW - dt.timedelta(days=3), comments=comments)
