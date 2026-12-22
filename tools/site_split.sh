@@ -233,12 +233,15 @@ split_claim_time() {
 }
 # split_site_commits: the fetched main's landings by the job's identity, "<commit> <claim it names>" a line: first-parent,
 # not a merge (the oldest fetched shows no parent: the fetch's shallow edge), authored and committed by the job's identity,
-# its subject "[site] N files (claim c...)" (as split_landed_here and "landed earlier" believe them)
+# its subject "[site] N files (claim c...)" (as split_landed_here and "landed earlier" believe them), or the publisher's
+# aggregated "[site] N files (claims c1 c2 ...)" of a turn (.github/publisher-lanes): one line for each claim it names
 split_site_commits() {
   git -C "$BC/rel.git" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' refs/heads/main 2> /dev/null |
     awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" \
-      'length($1) == 40 && $2 !~ / / && $3 == n && $4 == e && $5 == n && $6 == e && $7 ~ /^\[site\] [0-9]+ files \(claim c[0-9]+\)$/ {
-         cl = $7; sub(/^.*\(claim /, "", cl); sub(/\)$/, "", cl); print $1, cl }'
+      'length($1) == 40 && $2 !~ / / && $3 == n && $4 == e && $5 == n && $6 == e && $7 ~ /^\[site\] [0-9]+ files \(claims? c[0-9]+( c[0-9]+)*\)$/ {
+         cl = $7; sub(/^.*\(claims? /, "", cl); sub(/\)$/, "", cl)
+         if ($7 ~ /\(claim c/ && cl ~ / /) next   # ("(claim" names one claim only)
+         k = split(cl, all, " "); for (i = 1; i <= k; i++) print $1, all[i] }'
 }
 # split_claim_landings <claim> (release, an older site): the receipt numbers this claim's own landings on main name, one
 # a line, from main's history since the claim (its id is its UTC time, cYYYYMMDDHHMMSS...; an hour's margin). 1: main
@@ -286,7 +289,9 @@ split_verified_landings() {
     [[ $x == 1 ]] || continue
     while read -r s p; do
       [[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" && ${DC[$s]} == *" $cl "* ]] || continue
-      [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "${DB[$s]}" ]] && printf '%s %s\n' "$s" "$h"
+      # (round 12: that version there, and changed by this commit against its first parent: its landing)
+      [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "${DB[$s]}" &&
+         $(git -C "$BC/rel.git" rev-parse -q --verify "$h^1:$p" 2> /dev/null) != "${DB[$s]}" ]] && printf '%s %s\n' "$s" "$h"
     done < <(git -C "$BC/rel.git" log -1 --format=%B "$h" 2> /dev/null | awk '$1 == "Receipt:" && $2 ~ /^[0-9]+$/ && length($2) <= 12 && NF >= 3 { print $2, $3 }')
   done < "$BC/rel.commits"
   return 0
@@ -668,20 +673,27 @@ split_batches() {
 }
 # split_landed_here <index> (land, a file the claim still holds): 0 when this claim's own landing of it is on main (a
 # land job that pushed and then could not report: its rerun), LANDED_AT set to it. Only a "[site] N files (claim
-# <this claim>)" commit on main's first-parent line since START, with one parent, authored and committed by the job's
-# identity, whose Receipt: line names this receipt at its path, and that holds the claim's blob there
+# <this claim>)" (or the publisher's "(claims ... <this claim> ...)") commit on main's first-parent line since START, with one parent, authored and committed by the job's
+# identity, whose Receipt: line names this receipt at its path, and that holds the claim's blob there, changed against
+# its first parent
 split_landed_here() {
   local i=$1 c
   while read -r c; do
     [[ $c =~ ^[0-9a-f]{40}$ ]] || continue
     "${G[@]}" log -1 --format=%B "$c" 2> /dev/null | awk -v s="${SEQ[$i]}" -v p="${PATHS[$i]}" '$1 == "Receipt:" && $2 == s && $3 == p { f = 1 } END { exit !f }' || continue
     [[ $("${G[@]}" rev-parse -q --verify "$c:${PATHS[$i]}" 2> /dev/null) == "${BLOB[$i]}" ]] || continue
+    # (round 12: and changed by that commit against its first parent: its landing, not a commit that still holds it)
+    [[ $("${G[@]}" rev-parse -q --verify "$c^1:${PATHS[$i]}" 2> /dev/null) != "${BLOB[$i]}" ]] || continue
     LANDED_AT[$i]=$c; VERDICT[$i]=accepted; REASON[$i]=""; SPLIT_HERE[$i]=1
     log "${PATHS[$i]} (receipt ${SEQ[$i]}): landed by this claim already ($c): reported landed"
     return 0
-  done < <("${G[@]}" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' "$SPLIT_START..refs/batch/main" -- 2> /dev/null |
-    awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" -v s="[site] " -v t=" files (claim $CLAIM)" \
-      '$2 ~ /^[0-9a-f]+$/ && length($2) == 40 && $3 == n && $4 == e && $5 == n && $6 == e && index($7, s) == 1 && substr($7, length($7) - length(t) + 1) == t { print $1 }')
+  done < <("${G[@]}" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' "$SPLIT_START..${BATCH_MAIN_REF:-refs/batch/main}" -- 2> /dev/null |
+    awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" -v s="[site] " -v t=" files (claim $CLAIM)" -v cl="$CLAIM" \
+      '$2 ~ /^[0-9a-f]+$/ && length($2) == 40 && $3 == n && $4 == e && $5 == n && $6 == e {
+         if (index($7, s) == 1 && substr($7, length($7) - length(t) + 1) == t) { print $1; next }
+         # (the publisher'"'"'s aggregated [site] commit of a turn, .github/publisher-lanes: "(claims c1 c2 ...)" naming this claim)
+         if ($7 ~ /^\[site\] [0-9]+ files \(claims c[0-9]+( c[0-9]+)*\)$/) { x = $7; sub(/^.*\(claims /, "", x); sub(/\)$/, "", x)
+           k = split(x, a, " "); for (j = 1; j <= k; j++) if (a[j] == cl) { print $1; break } } }')
   return 1
 }
 # split_gate (land): only the files the claim still holds; those this claim landed already (split_landed_here) reported
@@ -697,7 +709,7 @@ split_gate() {
     grep -qxF -- "${SEQ[$i]}" <<< "$held" && continue
     SPLIT_GONE[$i]=1; REPORTED[$i]=1   # (not this claim's any more: neither landed, reported nor credited)
   done
-  timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2> /dev/null || log "main could not be fetched: this claim's earlier landing not looked for"
+  timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> /dev/null || log "main could not be fetched: this claim's earlier landing not looked for"
   for (( i = 0; i < N; i++ )); do
     [[ -z ${SPLIT_GONE[$i]:-} && -z ${LANDED_AT[$i]:-} ]] || continue
     split_landed_here "$i" || true
@@ -715,14 +727,15 @@ split_gate() {
   log "land: $(for (( i = 0; i < N; i++ )); do [[ -n ${SPLIT_GONE[$i]:-} ]] && echo gone || echo "${VERDICT[$i]:-waits}"; done | sort | uniq -c | tr '\n' ' ')"
 }
 # split_progress (land, after the landing and the report): progress=1, the job's output, when a file of a batch this job
-# looked up itself was landed by this job or rejected by the server: the lane starts its next run only then (or after a
+# looked up itself was landed by this job, credited at the checking server's accept or rejected by the server: the lane starts its next run only then (or after a
 # claim with nothing for the checking server). A cancel, an old commit, a missing verdict (the box's possible doing), an
 # accept handed back by the landing's own rules (plan), and junk from a "successful" work run: no progress
 split_progress() {
   local i
   for (( i = 0; i < N; i++ )); do
     [[ -n ${RBAT[$i]:-} && -z ${SPLIT_HERE[$i]:-} ]] || continue
-    if [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]:-} == rejected ]]; then split_out progress=1; return 0; fi
+    # (credited at the checking server's accept: decided and final on the site, so progress too, review P1-5)
+    if [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == credited ]]; then split_out progress=1; return 0; fi
   done
 }
 # split_decide (land): every outcome, as tools/site_batch_remote.sh decides it for a claim checked whole, from its own

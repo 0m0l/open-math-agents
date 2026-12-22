@@ -1,158 +1,134 @@
 import OMAStatements.S_mo_297451
 
+open OMA.S_mo_297451
 open CategoryTheory CategoryTheory.Functor CategoryTheory.Limits
-open OMA.S_mo_297451 (G)
+
+namespace OMA.P_mo_297451
+
+noncomputable abbrev Y : G ⥤ Ind G := Ind.yoneda
+abbrev s : G := SingleObj.star _
+def z (a b : G) : a ⟶ b := (0 : ZMod 2)
+lemma z_comp {a b c : G} (f : b ⟶ c) : z a b ≫ f = z a c := by
+  change (show ZMod 2 from f) * 0 = (0 : ZMod 2)
+  simp
+lemma comp_z {a b c : G} (f : a ⟶ b) : f ≫ z b c = z a c := by
+  change 0 * (show ZMod 2 from f) = (0 : ZMod 2)
+  simp
+
+instance : IsFiltered G where
+  nonempty := ⟨s⟩
+  cocone_objs a b := ⟨s, z a s, z b s, trivial⟩
+  cocone_maps {a b} f g := ⟨s, z b s, by rw [comp_z, comp_z]⟩
+
+noncomputable def Z : Ind G := colimit Y
+noncomputable def i (a : G) : Y.obj a ⟶ Z := colimit.ι Y a
+lemma map_i {a b : G} (f : a ⟶ b) : Y.map f ≫ i b = i a :=
+  colimit.w Y f
+
+noncomputable def zeroCocone : Cocone Y where
+  pt := Y.obj s
+  ι :=
+    { app := fun a => Y.map (z a s)
+      naturality := by
+        intro a b f
+        change Y.map f ≫ Y.map (z b s) = Y.map (z a s) ≫ 𝟙 _
+        rw [← Y.map_comp, comp_z, Category.comp_id] }
+
+noncomputable def e : Z ⟶ Y.obj s := colimit.desc Y zeroCocone
+lemma i_e (a : G) : i a ≫ e = Y.map (z a s) := colimit.ι_desc _ _
+lemma e_i : e ≫ i s = 𝟙 Z := by
+  apply colimit.hom_ext
+  intro a
+  change i a ≫ e ≫ i s = i a ≫ 𝟙 Z
+  rw [← Category.assoc, i_e, map_i, Category.comp_id]
+
+lemma hom_to_Z (a : G) (f : Y.obj a ⟶ Z) : f = i a := by
+  obtain ⟨g, hg⟩ := Y.map_surjective (f ≫ e)
+  calc
+    f = (f ≫ e) ≫ i s := by rw [Category.assoc, e_i, Category.comp_id]
+    _ = i a := by rw [← hg, map_i]
+
+noncomputable def terminalMap (X : Ind G) : X ⟶ Z :=
+  X.colimitPresentationCompYoneda.inv ≫ colimit.desc _ {
+    pt := Z
+    ι := {
+      app := fun j => i (X.presentation.F.obj j)
+      naturality := by
+        intro a b f
+        change Y.map (X.presentation.F.map f) ≫ i _ = i _ ≫ 𝟙 Z
+        rw [map_i, Category.comp_id] } }
+
+noncomputable def zTerminal : IsTerminal Z :=
+  IsTerminal.ofUniqueHom terminalMap (by
+    intro X f
+    apply (cancel_epi X.colimitPresentationCompYoneda.hom).1
+    apply colimit.hom_ext
+    intro j
+    exact (hom_to_Z (X.presentation.F.obj j) _).trans (hom_to_Z (X.presentation.F.obj j) _).symm)
+
+noncomputable def initialMap (X : Ind G) : Z ⟶ X := by
+  let A : CostructuredArrow Y X := (IsFiltered.nonempty (C := CostructuredArrow Y X)).some
+  exact e ≫ Y.map (z s A.left) ≫ A.hom
+
+lemma hom_from_Z (X : Ind G) (f g : Z ⟶ X) : f = g := by
+  apply colimit.hom_ext
+  intro a
+  let A := CostructuredArrow.mk (i a ≫ f)
+  let B := CostructuredArrow.mk (i a ≫ g)
+  obtain ⟨D, u, v, _⟩ := IsFilteredOrEmpty.cocone_objs A B
+  have hu := CostructuredArrow.w u
+  have hv := CostructuredArrow.w v
+  change Y.map u.left ≫ D.hom = i a ≫ f at hu
+  change Y.map v.left ≫ D.hom = i a ≫ g at hv
+  have hi : Y.map (z a a) ≫ i a = i a := map_i _
+  change i a ≫ f = i a ≫ g
+  calc
+    i a ≫ f = Y.map (z a a) ≫ (i a ≫ f) := by rw [← Category.assoc, hi]
+    _ = Y.map (z a D.left) ≫ D.hom := by rw [← hu, ← Category.assoc, ← Y.map_comp, z_comp]
+    _ = Y.map (z a a) ≫ (i a ≫ g) := by rw [← hv, ← Category.assoc, ← Y.map_comp, z_comp]
+    _ = i a ≫ g := by rw [← Category.assoc, hi]
+
+noncomputable def zInitial : IsInitial Z :=
+  IsInitial.ofUniqueHom initialMap (fun X f => hom_from_Z X f _)
+
+noncomputable def T : Ind G ⥤ Ind G := (Functor.const (Ind G)).obj Z
+
+noncomputable def adj : T ⊣ T where
+  unit :=
+    { app := fun X => zTerminal.from X
+      naturality := by intros; apply zTerminal.hom_ext }
+  counit :=
+    { app := fun X => zInitial.to X
+      naturality := by intros; apply zInitial.hom_ext }
+  left_triangle_components X := zInitial.hom_ext _ _
+  right_triangle_components X := zInitial.hom_ext _ _
+
+lemma preserves : T.PreservesLeftKanExtensions Y := by
+  intro F
+  constructor
+  intro F' α h
+  constructor
+  refine ⟨IsInitial.ofUniqueHom (fun E => ?_) (fun E m => ?_)⟩
+  · refine StructuredArrow.homMk ?_ ?_
+    · exact { app := fun X => zInitial.to (E.right.obj X)
+              naturality := by intros; apply zInitial.hom_ext }
+    · ext a
+      apply zInitial.hom_ext
+  · apply StructuredArrow.hom_ext
+    ext X
+    apply zInitial.hom_ext
+
+end OMA.P_mo_297451
+
+open OMA.P_mo_297451
 
 theorem OMA.solution : type_of% @OMA.S_mo_297451.main := by
-  classical
-  let point : G := SingleObj.star (ZMod 2)
-  let _ : IsFiltered G :=
-    { nonempty := ⟨point⟩
-      cocone_objs := fun X Y => ⟨point, 0, 0, trivial⟩
-      cocone_maps := by
-        intro X Y f g
-        exact ⟨point, 0, by simp⟩ }
-
-  let P : Gᵒᵖ ⥤ Type := (Functor.const Gᵒᵖ).obj PUnit
-  let toP (X : Gᵒᵖ ⥤ Type) : X ⟶ P :=
-    { app := fun _ => ↾fun _ => PUnit.unit
-      naturality := by
-        intro X Y f
-        ext x
-        exact @Subsingleton.elim PUnit inferInstance _ _ }
-  have toP_unique {X : Gᵒᵖ ⥤ Type} (f g : X ⟶ P) : f = g := by
-    ext c x
-    exact @Subsingleton.elim PUnit inferInstance _ _
-  let sectionAt (j : G) : P ⟶ yoneda.obj j :=
-    { app := fun _ => ↾fun _ => (0 : ZMod 2)
-      naturality := by
-        intro X Y f
-        ext x
-        change (0 : ZMod 2) = 0 * f.unop
-        rw [zero_mul] }
-  let sectionP := sectionAt point
-  have section_comp (X : G) (u : point ⟶ X) :
-      sectionP ≫ yoneda.map u = sectionAt X := by
-    ext c x
-    change (0 : c.unop ⟶ point) ≫ u = 0
-    simp
-  have section_retract : sectionP ≫ toP (yoneda.obj point) = 𝟙 P :=
-    toP_unique _ _
-  have section_zero (j : G) :
-      toP (yoneda.obj j) ≫ sectionP = yoneda.map (0 : j ⟶ point) := by
-    ext c x
-    change (0 : c.unop ⟶ point) = x ≫ (0 : j ⟶ point)
-    simp
-  let c : Cocone (𝟭 G ⋙ yoneda) :=
-    { pt := P
-      ι :=
-        { app := fun j => toP (yoneda.obj j)
-          naturality := fun _ _ _ => toP_unique _ _ } }
-  have c_colimit : IsColimit c :=
-    { desc := fun t => sectionP ≫ t.ι.app point
-      fac := by
-        intro t j
-        change toP (yoneda.obj j) ≫ sectionP ≫ t.ι.app point = t.ι.app j
-        rw [← Category.assoc, section_zero]
-        exact t.w (0 : j ⟶ point)
-      uniq := by
-        intro t m hm
-        have h := congrArg (fun k => sectionP ≫ k) (hm point)
-        change sectionP ≫ (toP (yoneda.obj point) ≫ m) =
-          sectionP ≫ t.ι.app point at h
-        simpa [← Category.assoc, section_retract] using h }
-  have indP : IsIndObject P :=
-    IsIndObject.mk (IndObjectPresentation.ofCocone c c_colimit)
-
-  have fromP_unique {X : Gᵒᵖ ⥤ Type} (hX : IsIndObject X) (f g : P ⟶ X) : f = g := by
-    let _ : IsFiltered (CostructuredArrow yoneda X) := (isIndObject_iff X).mp hX |>.1
-    let a : CostructuredArrow yoneda X :=
-      CostructuredArrow.mk (toP (yoneda.obj point) ≫ f)
-    let b : CostructuredArrow yoneda X :=
-      CostructuredArrow.mk (toP (yoneda.obj point) ≫ g)
-    let u := IsFiltered.leftToMax a b
-    let v := IsFiltered.rightToMax a b
-    have hu := CostructuredArrow.w u
-    have hv := CostructuredArrow.w v
-    have h := calc
-      sectionP ≫ (toP (yoneda.obj point) ≫ f) =
-          sectionP ≫ (yoneda.map u.left ≫ (IsFiltered.max a b).hom) :=
-        congrArg (fun k => sectionP ≫ k) hu.symm
-      _ = sectionP ≫ (yoneda.map v.left ≫ (IsFiltered.max a b).hom) := by
-        rw [← Category.assoc, ← Category.assoc, section_comp, section_comp]
-      _ = sectionP ≫ (toP (yoneda.obj point) ≫ g) :=
-        congrArg (fun k => sectionP ≫ k) hv
-    simpa [← Category.assoc, section_retract] using h
-  have fromP_exists {X : Gᵒᵖ ⥤ Type} (hX : IsIndObject X) : Nonempty (P ⟶ X) := by
-    let _ : IsFiltered (CostructuredArrow yoneda X) := (isIndObject_iff X).mp hX |>.1
-    let a : CostructuredArrow yoneda X := Classical.choice IsFiltered.nonempty
-    have ha : a.left = point := Subsingleton.elim _ _
-    exact ⟨sectionP ≫ yoneda.map (eqToHom ha.symm) ≫ a.hom⟩
-
-  let sub : ObjectProperty.FullSubcategory (IsIndObject (C := G)) := ⟨P, indP⟩
-  let z : Ind G := (Ind.equivalence G).inverse.obj sub
-  have z_rep : (Ind.inclusion G).obj z ≅ P :=
-    (ObjectProperty.ι (IsIndObject (C := G))).mapIso
-      ((Ind.equivalence G).counitIso.app sub)
-  have zero : IsZero z := by
-    let ff := Ind.inclusion.fullyFaithful (C := G)
-    refine ⟨?_, ?_⟩
-    · intro X
-      let a := (fromP_exists (Ind.isIndObject_inclusion_obj X)).some
-      refine ⟨⟨⟨ff.preimage (z_rep.hom ≫ a)⟩, ?_⟩⟩
-      intro f
-      change f = ff.preimage (z_rep.hom ≫ a)
-      apply ff.map_injective
-      rw [ff.map_preimage]
-      apply (cancel_epi z_rep.inv).mp
-      rw [Iso.inv_hom_id_assoc]
-      exact fromP_unique (Ind.isIndObject_inclusion_obj X) _ _
-    · intro X
-      refine ⟨⟨⟨ff.preimage (toP ((Ind.inclusion G).obj X) ≫ z_rep.inv)⟩, ?_⟩⟩
-      intro f
-      change f = ff.preimage (toP ((Ind.inclusion G).obj X) ≫ z_rep.inv)
-      apply ff.map_injective
-      rw [ff.map_preimage]
-      apply (cancel_mono z_rep.hom).mp
-      rw [Category.assoc, z_rep.inv_hom_id, Category.comp_id]
-      exact toP_unique _ _
-
-  let F : Ind G ⥤ Ind G := (Functor.const (Ind G)).obj z
-  refine ⟨F, F, ?_, ?_, ?_⟩
-  · refine ⟨Adjunction.mk ?_ ?_ ?_ ?_⟩
-    · exact
-        { app := fun X => zero.from_ X
-          naturality := fun _ _ _ => zero.eq_of_tgt _ _ }
-    · exact
-        { app := fun X => zero.to_ X
-          naturality := fun _ _ _ => zero.eq_of_src _ _ }
-    · intro X
-      exact zero.eq_of_src _ _
-    · intro X
-      exact zero.eq_of_src _ _
-  · intro lam
-    refine ⟨?_⟩
-    intro T η _
-    refine ⟨⟨?_⟩⟩
-    refine @IsInitial.ofUnique _ _ _ ?_
-    intro E
-    let h : T ⋙ F ⟶ E.right :=
-      { app := fun X => zero.to_ (E.right.obj X)
-        naturality := fun _ _ _ => zero.eq_of_src _ _ }
-    refine ⟨⟨StructuredArrow.homMk h (by
-      ext X
-      exact zero.eq_of_src _ _)⟩, ?_⟩
-    intro f
-    ext X
-    exact zero.eq_of_src _ _
-  · rintro ⟨H, unit, lifting⟩
-    let e : H ⟶ H := SingleObj.natTrans (0 : H.obj point ⟶ H.obj point)
-      (fun a => by simp)
-    have h : unit ≫ whiskerRight e Ind.yoneda =
-        unit ≫ whiskerRight (𝟙 H) Ind.yoneda := by
-      ext X
-      exact zero.eq_of_src _ _
-    have he := (lifting H).1 h
-    have absurd := NatTrans.congr_app he point
-    change (0 : ZMod 2) = 1 at absurd
-    exact zero_ne_one absurd
+  refine ⟨T, T, ⟨adj⟩, preserves, ?_⟩
+  rintro ⟨H, unit, h⟩
+  let η : H ⟶ H :=
+    { app := fun a => z (H.obj a) (H.obj a)
+      naturality := by intros; rw [comp_z, z_comp] }
+  have eq : η = 𝟙 H := (h H).1 (by ext a; apply zInitial.hom_ext)
+  have eq' := NatTrans.congr_app eq s
+  change (0 : ZMod 2) = 1 at eq'
+  exact zero_ne_one eq'

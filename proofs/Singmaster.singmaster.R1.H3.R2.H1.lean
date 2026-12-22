@@ -1,117 +1,93 @@
 import OMAReductions.R_Singmaster_singmaster_R1_H3_R2
 
-/-! Uniform multiplicity when a large prime power divides the binomial value. -/
+/-
+Large prime-power factors in Pascal's triangle.
+The criterion here is the one attributed in the reduction to King and Williams,
+doi:10.7546/nntdm.2026.32.2.430-438. We use an elementary uniform edge bound:
+Kummer gives t ≤ n^r, and if the shorter edge distance exceeds r, the falling
+factorial of length r+1 already forces n-r ≤ (r+1)! * 2^r.
+-/
 
-namespace OMA.SingmasterPrimePower
+open Singmaster
 
-private theorem col_mono {n i j : ℕ} (h : i ≤ j) (hj : j ≤ n / 2) :
+private lemma rising {n i j : ℕ} (h : i ≤ j) (hj : 2*j ≤ n) :
     n.choose i ≤ n.choose j := by
-  induction j with
-  | zero =>
-    have e : i = 0 := by omega
-    subst i
-    exact le_rfl
-  | succ j ih =>
-    rcases eq_or_lt_of_le h with e | e
-    · rw [e]
-    · exact (ih (by omega) (by omega)).trans (Nat.choose_le_succ_of_lt_half_left (by omega))
+  induction h using Nat.decreasingInduction with
+  | self => rfl
+  | of_succ k hk ih => exact (Nat.choose_le_succ_of_lt_half_left (by omega)).trans ih
 
-private theorem row_eq {n m k : ℕ} (hk : 1 ≤ k) (hn : k ≤ n) (hm : k ≤ m)
-    (he : n.choose k = m.choose k) : n = m := by
-  have step (a b : ℕ) (ha : k ≤ a) (hab : a < b) : a.choose k < b.choose k := by
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    have hp : 0 < a.choose j := Nat.choose_pos (by omega)
-    have hs : a.choose (j + 1) < (a + 1).choose (j + 1) := by
-      rw [Nat.choose_succ_succ']; omega
-    exact hs.trans_le (Nat.choose_le_choose _ (by omega))
-  rcases lt_trichotomy n m with h | h | h
-  · exact False.elim ((step n m hn h).ne he)
-  · exact h
-  · exact False.elim ((step m n hm h).ne he.symm)
-
-private theorem edge_bound (r n k t : ℕ) (hhalf : k ≤ n / 2)
-    (ht : n.choose k = t) (hcap : t ≤ n ^ r) :
-    k ≤ 2 ^ (r + 1) * (r + 1).factorial + 2 * (r + 1) := by
-  let s := r + 1
-  let M := 2 ^ s * s.factorial
-  change k ≤ M + 2 * s
-  by_contra! h
-  have hns : s ≤ n := by omega
-  have hsmall : n.choose s ≤ t := (col_mono (by omega) hhalf).trans_eq ht
-  have hdesc : (n + 1 - s) ^ s ≤ s.factorial * t := by
+private lemma edge_bound {n k r : ℕ} (hk : 2*k ≤ n) (ht : n.choose k ≤ n^r) :
+    k ≤ r + (r+1).factorial * 2^r := by
+  by_cases h : k ≤ r
+  · omega
+  have low : (n-r)^(r+1) ≤ (r+1).factorial * 2^r * (n-r)^r := by
     calc
-      _ ≤ n.descFactorial s := Nat.pow_sub_le_descFactorial n s
-      _ = s.factorial * n.choose s := Nat.descFactorial_eq_factorial_mul_choose _ _
-      _ ≤ _ := Nat.mul_le_mul_left _ hsmall
-  have hpow : n ^ s ≤ M * n ^ r := by
-    calc
-      _ ≤ (2 * (n + 1 - s)) ^ s := Nat.pow_le_pow_left (by omega) _
-      _ = 2 ^ s * (n + 1 - s) ^ s := mul_pow ..
-      _ ≤ 2 ^ s * (s.factorial * t) := Nat.mul_le_mul_left _ hdesc
-      _ = M * t := by simp only [M, mul_assoc]
-      _ ≤ _ := Nat.mul_le_mul_left _ hcap
-  have hlt : M * n ^ r < n * n ^ r :=
-    mul_lt_mul_of_pos_right (by omega) (pow_pos (by omega) _)
-  exact hlt.not_ge (by simpa only [s, pow_succ, Nat.mul_comm (n ^ r) n] using hpow)
+      _ = (n+1-(r+1))^(r+1) := by rw [Nat.add_sub_add_right]
+      _ ≤ n.descFactorial (r+1) := Nat.pow_sub_le_descFactorial _ _
+      _ = (r+1).factorial * n.choose (r+1) := Nat.descFactorial_eq_factorial_mul_choose _ _
+      _ ≤ (r+1).factorial * (2*(n-r))^r := by
+        apply Nat.mul_le_mul_left
+        exact (rising (by omega : r+1 ≤ k) hk).trans
+          (ht.trans (Nat.pow_le_pow_left (by omega) _))
+      _ = _ := by rw [mul_pow, mul_assoc]
+  rw [pow_succ'] at low
+  have hn := Nat.le_of_mul_le_mul_right low (Nat.pow_pos (by omega : 0 < n-r))
+  omega
 
-private theorem large_has_few : OMA.R_Singmaster_singmaster_R1_H3_R2.H1 := by
+private lemma strict_row {n m k : ℕ} (hk : 0 < k) (hkn : k ≤ n) (hnm : n < m) :
+    n.choose k < m.choose k := by
+  apply lt_of_lt_of_le _ (Nat.choose_le_choose k (by omega : n+1 ≤ m))
+  rw [Nat.choose_succ_left n k hk]
+  have := Nat.choose_pos (show k-1 ≤ n by omega)
+  omega
+
+theorem OMA.solution : OMA.R_Singmaster_singmaster_R1_H3_R2.H1 := by
   intro r _
-  let N := 2 ^ (r + 1) * (r + 1).factorial + 2 * (r + 1)
-  refine ⟨2 * N + 1, ?_⟩
-  rintro t ht ⟨p, e, hp, _, hdp, htr⟩
-  have cap (n k : ℕ) (hkn : k < n) (heq : n.choose k = t) : t ≤ n ^ r := by
-    have he : e ≤ (n.choose k).factorization p :=
-      (hp.pow_dvd_iff_le_factorization (by omega)).mp (by rwa [heq])
-    have hpn : p ^ e ≤ n :=
-      (pow_le_pow_right₀ hp.one_lt.le he).trans (Nat.pow_factorization_choose_le (by omega))
-    exact htr.trans (Nat.pow_le_pow_left hpn r)
-  have symm (n k : ℕ) (hkn : k < n) (heq : n.choose k = t) : n.choose (n - k) = t := by
-    rw [Nat.choose_symm hkn.le, heq]
-  constructor
-  · apply (Set.finite_Iic (2 * t, t)).subset
-    rintro ⟨n,k⟩ ⟨hk, hkn, heq⟩
-    have b (j : ℕ) (hj : j < n) : j + 1 ≤ n.choose j := by
-      simpa only [Nat.choose_succ_self_right] using Nat.choose_le_choose j hj
-    have hb := b k hkn
-    have hb' := b (n-k) (by omega)
-    rw [heq] at hb
-    rw [symm n k hkn heq] at hb'
-    exact ⟨by omega, by omega⟩
-  · let code : ℕ × ℕ → ℕ := fun x =>
-      if x.2 ≤ x.1 - x.2 then x.2 else N + (x.1 - x.2)
-    have maps : ∀ x ∈ Singmaster.solutions t, code x ∈ Set.Iio (2 * N + 1) := by
-      rintro ⟨n,k⟩ ⟨hk, hkn, heq⟩
-      change (if k ≤ n - k then k else N + (n - k)) < 2 * N + 1
-      split_ifs with h
-      · have hb : k ≤ N := edge_bound r n k t (by omega) heq (cap n k hkn heq)
-        omega
-      · have hb : n - k ≤ N := edge_bound r n (n-k) t (by omega) (symm n k hkn heq)
-          (cap n k hkn heq)
-        omega
-    have inj : Set.InjOn code (Singmaster.solutions t) := by
-      rintro ⟨n,k⟩ ⟨hk, hkn, heq⟩ ⟨m,j⟩ ⟨hj, hjm, hfe⟩ hc
-      change (if k ≤ n - k then k else N + (n - k)) =
-        (if j ≤ m - j then j else N + (m - j)) at hc
-      split_ifs at hc with hn hm hm
-      · subst j
-        have hn' := row_eq hk hkn.le hjm.le (heq.trans hfe.symm)
-        subst m; rfl
-      · have hb : k ≤ N := edge_bound r n k t (by omega) heq (cap n k hkn heq)
-        omega
-      · have hb : j ≤ N := edge_bound r m j t (by omega) hfe (cap m j hjm hfe)
-        omega
-      · have hj' : n - k = m - j := by omega
-        have hchoose : n.choose (n-k) = m.choose (n-k) := by
-          rw [symm n k hkn heq, hj', symm m j hjm hfe]
-        have hnm : n = m := row_eq (by omega) (by omega) (by omega) hchoose
-        subst m
-        have hkj : k = j := by omega
-        subst j; rfl
-    simpa only [Set.ncard_Iio_nat] using Set.ncard_le_ncard_of_injOn code maps inj
-
-end OMA.SingmasterPrimePower
-
-/-- Kummer's valuation bound makes the value at most a fixed power of its row;
-only boundedly many edge columns can satisfy that condition. -/
-theorem OMA.solution : OMA.R_Singmaster_singmaster_R1_H3_R2.H1 :=
-  OMA.SingmasterPrimePower.large_has_few
+  let B := r + (r+1).factorial * 2^r
+  let box : Set (ℕ × ℕ) := Set.Iic (B, 1)
+  refine ⟨box.ncard, ?_⟩
+  rintro t ht ⟨p, e, hp, _, hd, hlarge⟩
+  let code (q : ℕ × ℕ) : ℕ × ℕ := (min q.2 (q.1-q.2), if q.2 ≤ q.1-q.2 then 0 else 1)
+  have folded (q : ℕ × ℕ) (hq : q ∈ solutions t) :
+      0 < (code q).1 ∧ 2*(code q).1 ≤ q.1 ∧ q.1.choose (code q).1 = t := by
+    rcases q with ⟨n,k⟩
+    obtain ⟨hk, hkn, he⟩ := hq
+    dsimp [code]
+    refine ⟨by omega, by omega, ?_⟩
+    rcases le_total k (n-k) with h | h
+    · rw [min_eq_left h, he]
+    · rw [min_eq_right h, Nat.choose_symm hkn.le, he]
+  have hm : Set.MapsTo code (solutions t) box := by
+    intro q hq
+    obtain ⟨hk, hkn, he⟩ := folded q hq
+    have he' := (hp.pow_dvd_iff_le_factorization (by omega : t ≠ 0)).mp hd
+    have hpn : p^e ≤ q.1 := by
+      apply (Nat.pow_le_pow_right hp.pos he').trans
+      rw [← he]
+      exact Nat.pow_factorization_choose_le (by omega)
+    refine ⟨edge_bound (r := r) hkn (he.le.trans (hlarge.trans (Nat.pow_le_pow_left hpn _))), ?_⟩
+    dsimp [code]
+    split <;> omega
+  have hi : Set.InjOn code (solutions t) := by
+    intro a ha b hb eq
+    obtain ⟨ka, ba, ea⟩ := folded a ha
+    obtain ⟨kb, bb, eb⟩ := folded b hb
+    rw [← eq] at kb bb eb
+    have row : a.1 = b.1 := by
+      rcases lt_trichotomy a.1 b.1 with h | h | h
+      · exact ((strict_row ka (by omega) h).ne (ea.trans eb.symm)).elim
+      · exact h
+      · exact ((strict_row ka (by omega) h).ne (eb.trans ea.symm)).elim
+    have ha' : a.2 < a.1 := ha.2.1
+    have hb' : b.2 < b.1 := hb.2.1
+    apply Prod.ext row
+    simp only [code, Prod.mk.injEq] at eq
+    by_cases h : a.2 ≤ a.1-a.2
+    · have h' : b.2 ≤ b.1-b.2 := by by_contra hh; simp [h, hh] at eq
+      exact (min_eq_left h).symm.trans (eq.1.trans (min_eq_left h'))
+    · have h' : ¬ b.2 ≤ b.1-b.2 := by intro hh; simp [h, hh] at eq
+      have e := (min_eq_right (le_of_not_ge h)).symm.trans
+        (eq.1.trans (min_eq_right (le_of_not_ge h')))
+      omega
+  have hf : box.Finite := Set.finite_Iic _
+  exact ⟨Set.Finite.of_injOn hm hi hf, Set.ncard_le_ncard_of_injOn code hm hi hf⟩

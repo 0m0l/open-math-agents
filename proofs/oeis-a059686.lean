@@ -1,7 +1,5 @@
 import OMAStatements.S_oeis_a059686
-import Mathlib
 
-open OMA.S_oeis_a059686
 
 /-- As written, `main` fails at `n = 0`, `m = 1`: the run `{1}` contains no prime, yet `1` has
 no prime factor. (The intended statement, Grimm's conjecture for runs of composites, stays open.) -/

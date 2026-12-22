@@ -23,28 +23,19 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R2_H2_R1_H2_R1
     sum_filter_add_sum_filter_not S (fun p => 2 * δ * (n : ℝ) ≤ deg p) deg
   have low_count : (low.card : ℝ) ≤ n := by
     exact_mod_cast (card_le_card (filter_subset _ S)).trans hs
-  have low_sum : ∑ p ∈ low, deg p ≤ 2 * δ * (n : ℝ) ^ 2 := by
-    calc
-      _ ≤ ∑ _p ∈ low, 2 * δ * (n : ℝ) := sum_le_sum fun p hp =>
-        le_of_lt (lt_of_not_ge (mem_filter.mp hp).2)
-      _ = (low.card : ℝ) * (2 * δ * (n : ℝ)) := by simp [nsmul_eq_mul]
-      _ ≤ (n : ℝ) * (2 * δ * (n : ℝ)) :=
-        mul_le_mul_of_nonneg_right low_count (by positivity)
-      _ = _ := by ring
+  have low_sum : ∑ p ∈ low, deg p ≤ 2 * δ * (n : ℝ) ^ 2 :=
+    (sum_le_sum fun p hp => (lt_of_not_ge (mem_filter.mp hp).2).le).trans (by
+      rw [sum_const, nsmul_eq_mul]
+      nlinarith [mul_le_mul_of_nonneg_right low_count (by positivity : (0 : ℝ) ≤ 2 * δ * n)])
   have high_sum : 2 * δ * (n : ℝ) ^ 2 ≤ ∑ p ∈ high, deg p := by
     linarith only [partition, total, low_sum, hrich]
   refine ⟨?_, high_sum⟩
-  by_cases hn : n = 0
-  · simp [hn]
-  have hn_pos : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
-  apply (mul_le_mul_iff_right₀ hn_pos).mp
-  calc
-    (n : ℝ) * (2 * δ * n) = 2 * δ * (n : ℝ) ^ 2 := by ring
-    _ ≤ ∑ p ∈ high, deg p := high_sum
-    _ ≤ ∑ _p ∈ high, (n : ℝ) := by
-      apply sum_le_sum
-      intro p hp
-      have h := (hcap p (mem_filter.mp hp).1).trans hs
-      dsimp only [deg]
-      exact_mod_cast h
-    _ = (n : ℝ) * high.card := by simp [nsmul_eq_mul, mul_comm]
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  refine (mul_le_mul_iff_right₀ (Nat.cast_pos.2 hn)).mp ?_
+  have := sum_le_sum (s := high) (f := deg) (g := fun _ => (n : ℝ)) fun p hp => by
+    have h := (hcap p (mem_filter.mp hp).1).trans hs
+    show ((A.filter fun L => p ∈ L).card : ℝ) ≤ n
+    exact_mod_cast h
+  rw [sum_const, nsmul_eq_mul] at this
+  nlinarith

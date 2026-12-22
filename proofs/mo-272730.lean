@@ -1,29 +1,34 @@
 import OMAStatements.S_mo_272730
 import Mathlib
-open OMA.S_mo_272730
+
 theorem OMA.solution : type_of% @OMA.S_mo_272730.main := by
-  have hcomp : ∀ i, (fun x : Fin 4 → ℝ => cusp x i) = if i = 0 then (fun x => |x 0|) else (fun _ => 0) := by
-    intro i; fin_cases i <;> rfl
-  refine ⟨?_, ?_, fun x hx => ?_⟩
-  · refine continuous_pi fun i => ?_
-    rw [hcomp i]; split_ifs <;> fun_prop
-  · intro h
-    have h0 := differentiableAt_pi.1 h 0
-    have hl : DifferentiableAt ℝ (fun t : ℝ => (fun _ : Fin 4 => t)) 0 := differentiableAt_pi.2 fun _ => differentiableAt_id
-    have := h0.comp (0:ℝ) hl
-    exact not_differentiableAt_abs_zero (by simpa [cusp, Function.comp_def] using this)
-  · have hd : DifferentiableAt ℝ cusp x := by
-      refine differentiableAt_pi.2 fun i => ?_
-      rw [hcomp i]; split_ifs
-      · exact (differentiableAt_apply 0 x).abs hx
-      · exact differentiableAt_const _
-    refine ⟨hd, ?_⟩
-    refine Matrix.det_eq_zero_of_row_eq_zero 1 fun j => ?_
-    have hc := fderiv_comp x (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1).differentiableAt hd
-    rw [ContinuousLinearMap.fderiv] at hc
-    have hz : (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1) ∘ cusp = fun _ => 0 := by
-      funext y; rfl
-    rw [hz, fderiv_const_apply] at hc
-    have := congrArg (fun L => L (Pi.single j 1)) hc
-    simp only [LinearMap.toMatrix_apply, Pi.basisFun_apply, Pi.basisFun_repr]
-    simpa using this.symm
+  have hcont : Continuous OMA.S_mo_272730.cusp := by
+    unfold OMA.S_mo_272730.cusp
+    fun_prop
+  have hnot : ¬ DifferentiableAt ℝ OMA.S_mo_272730.cusp 0 := by
+    intro h
+    have hc := differentiableAt_pi.mp h 0
+    have hz : ¬ DifferentiableAt ℝ (fun t : ℝ => |t|) 0 := not_differentiableAt_abs_zero
+    apply hz
+    have hg : DifferentiableAt ℝ (fun t : ℝ => (fun _ : Fin 4 => t)) 0 := by fun_prop
+    simpa [Function.comp_def, OMA.S_mo_272730.cusp] using hc.comp 0 hg
+  refine ⟨hcont, hnot, ?_⟩
+  intro x hx
+  have hdiff : DifferentiableAt ℝ OMA.S_mo_272730.cusp x := by
+    unfold OMA.S_mo_272730.cusp
+    apply differentiableAt_pi.mpr
+    intro i
+    fin_cases i
+    · exact (DifferentiableAt.abs (by fun_prop) hx)
+    · simp
+    · simp
+    · simp
+  refine ⟨hdiff, ?_⟩
+  apply Matrix.det_eq_zero_of_row_eq_zero 1
+  intro j
+  simp
+  have hz : fderiv ℝ (fun y : Fin 4 → ℝ => OMA.S_mo_272730.cusp y 1) x = 0 := by
+    simp [OMA.S_mo_272730.cusp]
+  have hh := congrArg (fun L : (Fin 4 → ℝ) →L[ℝ] ℝ => L (Pi.single j 1)) (fderiv_apply hdiff 1)
+  rw [hz] at hh
+  simpa using hh.symm

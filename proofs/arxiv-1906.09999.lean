@@ -1,329 +1,279 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_arxiv_1906_09999
 
 open scoped BigOperators RealInnerProductSpace
-open Set OMA.S_arxiv_1906_09999
+open Set
 
-namespace OMA.P_arxiv_1906_09999
+namespace OMA.Work
 
-def T : Mesh ℝ 1 4 3 where
-  point := ![0, 10, 20, 21]
-  vertex := fun t j => ⟨t.1 + j.1, by omega⟩
+open OMA.S_arxiv_1906_09999
 
-lemma vertices_0 : T.vertices 0 = {0, 1} := by
-  ext i
-  fin_cases i <;> decide
+lemma inner_real (a b : ℝ) : ⟪a, b⟫ = a * b := by
+  first
+  | rfl
+  | exact mul_comm b a
 
-lemma vertices_1 : T.vertices 1 = {1, 2} := by
-  ext i
-  fin_cases i <;> decide
+def mesh : Mesh ℝ 1 5 4 where
+  point i := (i.val : ℝ)
+  vertex t := ![t.castSucc, t.succ]
 
-lemma vertices_2 : T.vertices 2 = {2, 3} := by
-  ext i
-  fin_cases i <;> decide
+lemma mesh_vertices (t : Fin 4) :
+    mesh.vertices t = {t.castSucc, t.succ} := by
+  fin_cases t <;> decide
 
-lemma simplex_0 : T.simplex 0 = Icc (0 : ℝ) 10 := by
-  unfold Mesh.simplex
-  rw [vertices_0]
-  have h : T.point '' (({0, 1} : Finset (Fin 4)) : Set (Fin 4)) = {(0 : ℝ), 10} := by
-    ext x
-    simp [T, eq_comm]
-  rw [h, convexHull_pair, segment_eq_Icc (by norm_num)]
-
-lemma simplex_1 : T.simplex 1 = Icc (10 : ℝ) 20 := by
-  unfold Mesh.simplex
-  rw [vertices_1]
-  have h : T.point '' (({1, 2} : Finset (Fin 4)) : Set (Fin 4)) = {(10 : ℝ), 20} := by
-    ext x
-    simp [T, eq_comm]
-  rw [h, convexHull_pair, segment_eq_Icc (by norm_num)]
-
-lemma simplex_2 : T.simplex 2 = Icc (20 : ℝ) 21 := by
-  unfold Mesh.simplex
-  rw [vertices_2]
-  have h : T.point '' (({2, 3} : Finset (Fin 4)) : Set (Fin 4)) = {(20 : ℝ), 21} := by
-    ext x
-    simp [T, eq_comm]
-  rw [h, convexHull_pair, segment_eq_Icc (by norm_num)]
-
-lemma region_eq : T.region = Icc (0 : ℝ) 21 := by
+lemma mesh_points (t : Fin 4) :
+    mesh.point '' (mesh.vertices t : Set (Fin 5)) =
+      {(t.val : ℝ), (t.val : ℝ) + 1} := by
+  have hs : mesh.point t.succ = (t.val : ℝ) + 1 := by
+    change ((t.val + 1 : ℕ) : ℝ) = (t.val : ℝ) + 1
+    simp only [Nat.cast_add, Nat.cast_one]
+  rw [mesh_vertices]
   ext x
-  simp only [Mesh.region, mem_iUnion, mem_Icc]
+  simp only [Set.mem_image, Finset.mem_coe, Finset.mem_insert,
+    Finset.mem_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
   constructor
-  · rintro ⟨t, ht⟩
-    match t with
-    | 0 => rw [simplex_0, mem_Icc] at ht; constructor <;> linarith
-    | 1 => rw [simplex_1, mem_Icc] at ht; constructor <;> linarith
-    | 2 => rw [simplex_2, mem_Icc] at ht; constructor <;> linarith
-  · rintro ⟨h1, h2⟩
-    by_cases hx1 : x ≤ 10
-    · exact ⟨0, by rw [simplex_0, mem_Icc]; exact ⟨h1, hx1⟩⟩
-    · by_cases hx2 : x ≤ 20
-      · exact ⟨1, by rw [simplex_1, mem_Icc]; exact ⟨by linarith, hx2⟩⟩
-      · exact ⟨2, by rw [simplex_2, mem_Icc]; exact ⟨by linarith, h2⟩⟩
+  · rintro ⟨i, hi, hx⟩
+    rcases hi with rfl | rfl
+    · exact Or.inl hx.symm
+    · exact Or.inr (hx.symm.trans hs)
+  · rintro (hx | hx)
+    · exact ⟨t.castSucc, Or.inl rfl, hx.symm⟩
+    · exact ⟨t.succ, Or.inr rfl, hs.trans hx.symm⟩
 
-lemma interior_region_eq : interior T.region = Ioo (0 : ℝ) 21 := by
-  rw [region_eq, interior_Icc]
+lemma hull_unit (a : ℝ) :
+    convexHull ℝ ({a, a + 1} : Set ℝ) = Icc a (a + 1) := by
+  apply Set.Subset.antisymm
+  · refine convexHull_min ?_ (convex_Icc _ _)
+    intro x hx
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+    rcases hx with rfl | rfl <;> constructor <;> linarith
+  · intro x hx
+    have ha : a ∈ convexHull ℝ ({a, a + 1} : Set ℝ) :=
+      subset_convexHull ℝ _ (by simp)
+    have hb : a + 1 ∈ convexHull ℝ ({a, a + 1} : Set ℝ) :=
+      subset_convexHull ℝ _ (by simp)
+    have hc :
+        (a + 1 - x) • a + (x - a) • (a + 1) ∈
+          convexHull ℝ ({a, a + 1} : Set ℝ) :=
+      (convex_convexHull ℝ _) ha hb
+        (by linarith [hx.2])
+        (by linarith [hx.1])
+        (by ring)
+    have he :
+        (a + 1 - x) • a + (x - a) • (a + 1) = x := by
+      change (a + 1 - x) * a + (x - a) * (a + 1) = x
+      ring
+    simpa only [he] using hc
 
-lemma edge_0 : T.edge 0 0 = 10 := by
-  simp [Mesh.edge, T]
+lemma mesh_simplex (t : Fin 4) :
+    mesh.simplex t = Icc (t.val : ℝ) ((t.val : ℝ) + 1) := by
+  unfold Mesh.simplex
+  rw [mesh_points, hull_unit]
 
-lemma edge_1 : T.edge 1 0 = 10 := by
-  simp [Mesh.edge, T]
-  norm_num
+lemma mesh_vertices_inter (s t : Fin 4) :
+    mesh.vertices s ∩ mesh.vertices t =
+      if s = t then mesh.vertices s
+      else if s.val + 1 = t.val then {t.castSucc}
+      else if t.val + 1 = s.val then {s.castSucc}
+      else ∅ := by
+  fin_cases s <;> fin_cases t <;> decide
 
-lemma edge_2 : T.edge 2 0 = 1 := by
-  simp [Mesh.edge, T]
-  norm_num
+lemma mesh_intersections (s t : Fin 4) :
+    mesh.simplex s ∩ mesh.simplex t =
+      convexHull ℝ
+        (mesh.point ''
+          ((mesh.vertices s ∩ mesh.vertices t : Finset (Fin 5)) :
+            Set (Fin 5))) := by
+  by_cases hst : s = t
+  · subst t
+    simp [Mesh.simplex]
+  · rw [mesh_simplex s, mesh_simplex t, mesh_vertices_inter s t]
+    simp only [if_neg hst]
+    ext x
+    simp only [Set.mem_inter_iff, Set.mem_Icc]
+    constructor
+    · rintro ⟨⟨ha, hb⟩, ⟨hc, hd⟩⟩
+      fin_cases s <;> fin_cases t <;>
+        norm_num [mesh] at hst <;>
+        norm_num [mesh] at ha hb hc hd <;>
+        norm_num [mesh] <;> linarith
+    · intro hx
+      fin_cases s <;> fin_cases t <;>
+        norm_num [mesh] at hst <;>
+        norm_num [mesh] at hx <;>
+        norm_num [mesh] <;> subst x <;> norm_num
 
-lemma gram_det_0 : (T.gram 0).det = 100 := by
+lemma mesh_region : mesh.region = Icc (0 : ℝ) 4 := by
+  ext x
+  simp only [Mesh.region, Set.mem_iUnion, mesh_simplex, Set.mem_Icc]
+  constructor
+  · rintro ⟨t, ha, hb⟩
+    have ht : t.val < 4 := t.isLt
+    have h0 : (0 : ℝ) ≤ (t.val : ℝ) := by positivity
+    have h3 : (t.val : ℝ) ≤ 3 := by
+      exact_mod_cast (show t.val ≤ 3 by omega)
+    constructor <;> linarith only [ha, hb, h0, h3]
+  · intro hx
+    by_cases h1 : x ≤ 1
+    · refine ⟨0, ?_⟩
+      constructor <;> norm_num <;> linarith [hx.1, hx.2]
+    · by_cases h2 : x ≤ 2
+      · refine ⟨1, ?_⟩
+        constructor <;> norm_num <;> linarith [hx.1, hx.2]
+      · by_cases h3 : x ≤ 3
+        · refine ⟨2, ?_⟩
+          constructor <;> norm_num <;> linarith [hx.1, hx.2]
+        · refine ⟨3, ?_⟩
+          constructor <;> norm_num <;> linarith [hx.1, hx.2]
+
+lemma mesh_interior :
+    interior mesh.region = Ioo (0 : ℝ) 4 := by
+  rw [mesh_region, interior_Icc]
+
+lemma mesh_edge (t : Fin 4) (j : Fin 1) :
+    mesh.edge t j = (1 : ℝ) := by
+  fin_cases t <;> fin_cases j <;> norm_num [Mesh.edge, mesh]
+
+lemma mesh_det (t : Fin 4) : (mesh.gram t).det = 1 := by
   rw [Matrix.det_fin_one]
-  simp [Mesh.gram, edge_0]
-  norm_num
+  change ⟪mesh.edge t 0, mesh.edge t 0⟫ = (1 : ℝ)
+  norm_num [mesh_edge, inner_real]
 
-lemma gram_det_1 : (T.gram 1).det = 100 := by
-  rw [Matrix.det_fin_one]
-  simp [Mesh.gram, edge_1]
-  norm_num
-
-lemma gram_det_2 : (T.gram 2).det = 1 := by
-  rw [Matrix.det_fin_one]
-  simp [Mesh.gram, edge_2]
-
-lemma cellVolume_0 : T.cellVolume 0 = 10 := by
+lemma mesh_volume (t : Fin 4) : mesh.cellVolume t = 1 := by
   unfold Mesh.cellVolume
-  rw [gram_det_0]
+  rw [mesh_det]
   norm_num
 
-lemma cellVolume_1 : T.cellVolume 1 = 10 := by
-  unfold Mesh.cellVolume
-  rw [gram_det_1]
-  norm_num
-
-lemma cellVolume_2 : T.cellVolume 2 = 1 := by
-  unfold Mesh.cellVolume
-  rw [gram_det_2]
-  norm_num
-
-lemma conforming_T : T.Conforming := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+lemma mesh_conforming : mesh.Conforming := by
+  refine ⟨?_, ?_, ?_, ?_, mesh_intersections, ?_, ?_⟩
   · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp [T] at hij <;> try rfl
-  · intro i
-    fin_cases i
-    · exact ⟨0, by rw [vertices_0]; simp⟩
-    · exact ⟨0, by rw [vertices_0]; simp⟩
-    · exact ⟨1, by rw [vertices_1]; simp⟩
-    · exact ⟨2, by rw [vertices_2]; simp⟩
+    apply Fin.ext
+    change (i.val : ℝ) = (j.val : ℝ) at hij
+    exact_mod_cast hij
+  · decide
   · intro t
-    match t with
-    | 0 => rw [gram_det_0]; norm_num
-    | 1 => rw [gram_det_1]; norm_num
-    | 2 => rw [gram_det_2]; norm_num
-  · intro s t hst
-    match s, t with
-    | 0, 0 => rfl
-    | 1, 1 => rfl
-    | 2, 2 => rfl
-    | 0, 1 => rw [vertices_0, vertices_1] at hst; exact absurd hst (by decide)
-    | 0, 2 => rw [vertices_0, vertices_2] at hst; exact absurd hst (by decide)
-    | 1, 0 => rw [vertices_1, vertices_0] at hst; exact absurd hst (by decide)
-    | 1, 2 => rw [vertices_1, vertices_2] at hst; exact absurd hst (by decide)
-    | 2, 0 => rw [vertices_2, vertices_0] at hst; exact absurd hst (by decide)
-    | 2, 1 => rw [vertices_2, vertices_1] at hst; exact absurd hst (by decide)
-  · intro s t
-    match s, t with
-    | 0, 0 => simp [Mesh.simplex]
-    | 0, 1 =>
-      rw [simplex_0, simplex_1, vertices_0, vertices_1]
-      have hint : ({0, 1} : Finset (Fin 4)) ∩ {1, 2} = {1} := by decide
-      rw [hint]
-      have himg : T.point '' (({1} : Finset (Fin 4)) : Set (Fin 4)) = {(10 : ℝ)} := by
-        ext x; simp [T]
-      rw [himg, convexHull_singleton]
-      ext x; simp only [mem_inter_iff, mem_Icc, mem_singleton_iff]
-      constructor
-      · rintro ⟨⟨_, h2⟩, ⟨h3, _⟩⟩; linarith
-      · rintro rfl; norm_num
-    | 0, 2 =>
-      rw [simplex_0, simplex_2, vertices_0, vertices_2]
-      have hint : ({0, 1} : Finset (Fin 4)) ∩ {2, 3} = ∅ := by decide
-      rw [hint]
-      simp only [Finset.coe_empty, image_empty, convexHull_empty]
-      ext x; simp only [mem_inter_iff, mem_Icc, mem_empty_iff_false, iff_false]
-      rintro ⟨⟨_, h2⟩, ⟨h3, _⟩⟩; linarith
-    | 1, 0 =>
-      rw [simplex_1, simplex_0, vertices_1, vertices_0]
-      have hint : ({1, 2} : Finset (Fin 4)) ∩ {0, 1} = {1} := by decide
-      rw [hint]
-      have himg : T.point '' (({1} : Finset (Fin 4)) : Set (Fin 4)) = {(10 : ℝ)} := by
-        ext x; simp [T]
-      rw [himg, convexHull_singleton]
-      ext x; simp only [mem_inter_iff, mem_Icc, mem_singleton_iff]
-      constructor
-      · rintro ⟨⟨h1, _⟩, ⟨_, h4⟩⟩; linarith
-      · rintro rfl; norm_num
-    | 1, 1 => simp [Mesh.simplex]
-    | 1, 2 =>
-      rw [simplex_1, simplex_2, vertices_1, vertices_2]
-      have hint : ({1, 2} : Finset (Fin 4)) ∩ {2, 3} = {2} := by decide
-      rw [hint]
-      have himg : T.point '' (({2} : Finset (Fin 4)) : Set (Fin 4)) = {(20 : ℝ)} := by
-        ext x; simp [T]
-      rw [himg, convexHull_singleton]
-      ext x; simp only [mem_inter_iff, mem_Icc, mem_singleton_iff]
-      constructor
-      · rintro ⟨⟨_, h2⟩, ⟨h3, _⟩⟩; linarith
-      · rintro rfl; norm_num
-    | 2, 0 =>
-      rw [simplex_2, simplex_0, vertices_2, vertices_0]
-      have hint : ({2, 3} : Finset (Fin 4)) ∩ {0, 1} = ∅ := by decide
-      rw [hint]
-      simp only [Finset.coe_empty, image_empty, convexHull_empty]
-      ext x; simp only [mem_inter_iff, mem_Icc, mem_empty_iff_false, iff_false]
-      rintro ⟨⟨h1, _⟩, ⟨_, h4⟩⟩; linarith
-    | 2, 1 =>
-      rw [simplex_2, simplex_1, vertices_2, vertices_1]
-      have hint : ({2, 3} : Finset (Fin 4)) ∩ {1, 2} = {2} := by decide
-      rw [hint]
-      have himg : T.point '' (({2} : Finset (Fin 4)) : Set (Fin 4)) = {(20 : ℝ)} := by
-        ext x; simp [T]
-      rw [himg, convexHull_singleton]
-      ext x; simp only [mem_inter_iff, mem_Icc, mem_singleton_iff]
-      constructor
-      · rintro ⟨⟨h1, _⟩, ⟨_, h4⟩⟩; linarith
-      · rintro rfl; norm_num
-    | 2, 2 => simp [Mesh.simplex]
-  · rw [region_eq]
-    exact convex_Icc 0 21
-  · rw [interior_region_eq]
+    rw [mesh_det]
+    norm_num
+  · decide
+  · rw [mesh_region]
+    exact convex_Icc _ _
+  · rw [mesh_interior]
     exact ⟨1, by norm_num⟩
 
-def v : Fin 4 → ℝ := ![0, 7150, 6500, 0]
-def z : Fin 4 → ℝ := ![0, -363, 1920, 0]
-def g : Fin 3 → ℝ := ![715, -65, -6500]
-noncomputable def h : Fin 3 → ℝ := ![-363 / 10, 2283 / 10, -1920]
+def v : Fin 5 → ℝ := ![0, 12, 13, 12, 0]
 
-lemma zeroBoundary_v : T.ZeroBoundary v := by
+def z : Fin 5 → ℝ := ![0, 18, -6, 18, 0]
+
+def g : Fin 4 → ℝ := ![12, 1, -1, -12]
+
+def h : Fin 4 → ℝ := ![18, -24, 24, -18]
+
+lemma v_boundary : mesh.ZeroBoundary v := by
   intro i hi
-  rw [interior_region_eq] at hi
-  fin_cases i
-  · rfl
-  · exfalso; apply hi; simp [T]; norm_num
-  · exfalso; apply hi; simp [T]; norm_num
-  · rfl
+  rw [mesh_interior] at hi
+  fin_cases i <;> norm_num [mesh, v] at *
 
-lemma zeroBoundary_z : T.ZeroBoundary z := by
+lemma z_boundary : mesh.ZeroBoundary z := by
   intro i hi
-  rw [interior_region_eq] at hi
-  fin_cases i
-  · rfl
-  · exfalso; apply hi; simp [T]; norm_num
-  · exfalso; apply hi; simp [T]; norm_num
-  · rfl
+  rw [mesh_interior] at hi
+  fin_cases i <;> norm_num [mesh, z] at *
 
-lemma hasGradients_v : T.HasGradients v g := by
+lemma boundary_values {w : Fin 5 → ℝ} (hw : mesh.ZeroBoundary w) :
+    w 0 = 0 ∧ w 4 = 0 := by
+  constructor
+  · apply hw 0
+    rw [mesh_interior]
+    norm_num [mesh]
+  · apply hw 4
+    rw [mesh_interior]
+    norm_num [mesh]
+
+lemma v_gradients : mesh.HasGradients v g := by
   intro t j
-  fin_cases j
-  fin_cases t <;> simp [Mesh.edge, T, v, g, RCLike.inner_apply] <;> norm_num
+  rw [mesh_edge, inner_real]
+  fin_cases t <;> fin_cases j
+  · change (12 : ℝ) * 1 = 12 - 0
+    norm_num
+  · change (1 : ℝ) * 1 = 13 - 12
+    norm_num
+  · change (-1 : ℝ) * 1 = 12 - 13
+    norm_num
+  · change (-12 : ℝ) * 1 = 0 - 12
+    norm_num
 
-lemma hasGradients_z : T.HasGradients z h := by
+lemma z_gradients : mesh.HasGradients z h := by
   intro t j
-  fin_cases j
-  fin_cases t <;> simp [Mesh.edge, T, z, h, RCLike.inner_apply] <;> norm_num
-
-lemma mass_eq_stiffness : ∀ (w : Fin 4 → ℝ) (k : Fin 3 → ℝ),
-    T.ZeroBoundary w → T.HasGradients w k → T.mass z w = T.stiffness g k := by
-  intro w k hw hk
-  have hw0 : w 0 = 0 := hw 0 (by rw [interior_region_eq]; simp [T])
-  have hw3 : w 3 = 0 := hw 3 (by rw [interior_region_eq]; simp [T])
-  have hk0 : k 0 = w 1 / 10 := by
-    have h0 := hk 0 0
-    rw [edge_0] at h0
-    simp only [RCLike.inner_apply, conj_trivial, T] at h0
-    change 10 * k 0 = w 1 - w 0 at h0
-    linarith
-  have hk1 : k 1 = (w 2 - w 1) / 10 := by
-    have h1 := hk 1 0
-    rw [edge_1] at h1
-    simp only [RCLike.inner_apply, conj_trivial, T] at h1
-    change 10 * k 1 = w 2 - w 1 at h1
-    linarith
-  have hk2 : k 2 = -w 2 := by
-    have h2 := hk 2 0
-    rw [edge_2] at h2
-    simp only [RCLike.inner_apply, conj_trivial, T] at h2
-    change 1 * k 2 = w 3 - w 2 at h2
-    linarith
-  unfold Mesh.mass Mesh.stiffness
-  rw [Fin.sum_univ_three, Fin.sum_univ_three, cellVolume_0, cellVolume_1, cellVolume_2]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, RCLike.inner_apply, conj_trivial,
-    Nat.cast_one]
-  change (10 : ℝ) / ((1 + 1) * (1 + 2)) *
-      ((0 + -363) * (w 0 + w 1) + (0 * w 0 + -363 * w 1)) +
-    10 / ((1 + 1) * (1 + 2)) *
-      ((-363 + 1920) * (w 1 + w 2) + (-363 * w 1 + 1920 * w 2)) +
-    1 / ((1 + 1) * (1 + 2)) *
-      ((1920 + 0) * (w 2 + w 3) + (1920 * w 2 + 0 * w 3)) =
-    10 * (k 0 * 715) + 10 * (k 1 * -65) + 1 * (k 2 * -6500)
-  rw [hw0, hw3, hk0, hk1, hk2]
-  ring
-
-lemma pairing_neg : T.pairing 1 g h < 0 := by
-  unfold Mesh.pairing
-  rw [Fin.sum_univ_three, cellVolume_0, cellVolume_1, cellVolume_2]
-  simp only [RCLike.inner_apply, conj_trivial]
-  have hs0 : Real.sqrt ((715 : ℝ) * 715 + 1 ^ 2) < 716 := by
-    rw [Real.sqrt_lt' (by norm_num)]
+  rw [mesh_edge, inner_real]
+  fin_cases t <;> fin_cases j
+  · change (18 : ℝ) * 1 = 18 - 0
     norm_num
-  have hs0_pos : 0 < Real.sqrt ((715 : ℝ) * 715 + 1 ^ 2) := by
-    apply Real.sqrt_pos.mpr; norm_num
-  have hs1 : Real.sqrt ((-65 : ℝ) * -65 + 1 ^ 2) < 66 := by
-    rw [Real.sqrt_lt' (by norm_num)]
+  · change (-24 : ℝ) * 1 = -6 - 18
     norm_num
-  have hs1_pos : 0 < Real.sqrt ((-65 : ℝ) * -65 + 1 ^ 2) := by
-    apply Real.sqrt_pos.mpr; norm_num
-  have hs2 : (6500 : ℝ) < Real.sqrt ((-6500 : ℝ) * -6500 + 1 ^ 2) := by
-    rw [Real.lt_sqrt (by norm_num)]
+  · change (24 : ℝ) * 1 = 18 - (-6)
     norm_num
-  have ht0 : (-259545 : ℝ) / Real.sqrt (715 * 715 + 1 ^ 2) < -259545 / 716 := by
-    rw [div_lt_div_iff₀ hs0_pos (by norm_num)]
-    linarith
-  have ht1 : (-148395 : ℝ) / Real.sqrt (-65 * -65 + 1 ^ 2) < -148395 / 66 := by
-    rw [div_lt_div_iff₀ hs1_pos (by norm_num)]
-    linarith
-  have ht2 : (12480000 : ℝ) / Real.sqrt (-6500 * -6500 + 1 ^ 2) < 1920 := by
-    rw [div_lt_iff₀ (by linarith)]
-    linarith
-  have hg0 : g 0 = 715 := rfl
-  have hg1 : g 1 = -65 := rfl
-  have hg2 : g 2 = -6500 := rfl
-  have hh0 : h 0 = -363 / 10 := rfl
-  have hh1 : h 1 = 2283 / 10 := rfl
-  have hh2 : h 2 = -1920 := rfl
-  rw [hg0, hg1, hg2, hh0, hh1, hh2]
-  have hgoal :
-      10 * (-363 / 10 * (715 : ℝ)) / Real.sqrt (715 * 715 + 1 ^ 2) +
-      10 * (2283 / 10 * -65) / Real.sqrt (-65 * -65 + 1 ^ 2) +
-      1 * (-1920 * -6500) / Real.sqrt (-6500 * -6500 + 1 ^ 2) =
-      (-259545 : ℝ) / Real.sqrt (715 * 715 + 1 ^ 2) +
-      (-148395 : ℝ) / Real.sqrt (-65 * -65 + 1 ^ 2) +
-      (12480000 : ℝ) / Real.sqrt (-6500 * -6500 + 1 ^ 2) := by
-    ring
-  rw [hgoal]
-  linarith
+  · change (-18 : ℝ) * 1 = 0 - 18
+    norm_num
 
-end OMA.P_arxiv_1906_09999
+lemma gradient_value (w : Fin 5 → ℝ) (k : Fin 4 → ℝ)
+    (hk : mesh.HasGradients w k) (t : Fin 4) :
+    k t = w t.succ - w t.castSucc := by
+  have ht := hk t (0 : Fin 1)
+  rw [mesh_edge, inner_real, mul_one] at ht
+  simpa [mesh] using ht
+
+lemma mass_stiffness (w : Fin 5 → ℝ) (k : Fin 4 → ℝ)
+    (hw : mesh.ZeroBoundary w) (hk : mesh.HasGradients w k) :
+    mesh.mass z w = mesh.stiffness g k := by
+  obtain ⟨hw0, hw4⟩ := boundary_values hw
+  have hw4' : w ((2 : Fin 3).succ.succ) = 0 := hw4
+  have hk' : k = fun t => w t.succ - w t.castSucc := by
+    funext t
+    exact gradient_value w k hk t
+  rw [hk']
+  simp only [Mesh.mass, Mesh.stiffness, mesh_volume, inner_real]
+  norm_num [Fin.sum_univ_succ, mesh, z, g, hw0, hw4] <;>
+    simp only [hw0, hw4, hw4'] <;> ring
+
+lemma pairing_formula :
+    mesh.pairing (3 / 4) g h =
+      432 / Real.sqrt (144 + (3 / 4 : ℝ) ^ 2) -
+        48 / Real.sqrt (1 + (3 / 4 : ℝ) ^ 2) := by
+  simp only [Mesh.pairing, mesh_volume, inner_real]
+  norm_num [Fin.sum_univ_succ, g, h] <;> ring
+
+lemma pairing_negative : mesh.pairing (3 / 4) g h < 0 := by
+  have hsmall :
+      Real.sqrt (1 + (3 / 4 : ℝ) ^ 2) = (5 / 4 : ℝ) := by
+    rw [show (1 : ℝ) + (3 / 4 : ℝ) ^ 2 = (5 / 4 : ℝ) ^ 2 by
+      norm_num]
+    exact Real.sqrt_sq (by norm_num)
+  have hbig :
+      (12 : ℝ) ≤ Real.sqrt (144 + (3 / 4 : ℝ) ^ 2) := by
+    calc
+      (12 : ℝ) = Real.sqrt ((12 : ℝ) ^ 2) :=
+        (Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 12)).symm
+      _ ≤ Real.sqrt (144 + (3 / 4 : ℝ) ^ 2) := by
+        apply Real.sqrt_le_sqrt
+        norm_num
+  have hpos :
+      0 < Real.sqrt (144 + (3 / 4 : ℝ) ^ 2) := by
+    linarith only [hbig]
+  have hbound :
+      432 / Real.sqrt (144 + (3 / 4 : ℝ) ^ 2) ≤ (36 : ℝ) := by
+    apply (div_le_iff₀ hpos).2
+    linarith only [hbig]
+  rw [pairing_formula, hsmall]
+  exact sub_neg.mpr (lt_of_le_of_lt hbound (by norm_num))
+
+end OMA.Work
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1906_09999.main) := by
   intro H
-  have h0 := H ℝ 1 4 3 (le_refl 1) (Module.finrank_self ℝ)
-    OMA.P_arxiv_1906_09999.T OMA.P_arxiv_1906_09999.conforming_T
-    OMA.P_arxiv_1906_09999.v OMA.P_arxiv_1906_09999.z
-    OMA.P_arxiv_1906_09999.g OMA.P_arxiv_1906_09999.h
-    1 (by norm_num)
-    OMA.P_arxiv_1906_09999.zeroBoundary_v
-    OMA.P_arxiv_1906_09999.zeroBoundary_z
-    OMA.P_arxiv_1906_09999.hasGradients_v
-    OMA.P_arxiv_1906_09999.hasGradients_z
-    OMA.P_arxiv_1906_09999.mass_eq_stiffness
-  linarith [OMA.P_arxiv_1906_09999.pairing_neg]
+  have hp := H ℝ 1 5 4 (by norm_num) (by simp)
+    OMA.Work.mesh OMA.Work.mesh_conforming
+    OMA.Work.v OMA.Work.z OMA.Work.g OMA.Work.h (3 / 4)
+    (by norm_num)
+    OMA.Work.v_boundary OMA.Work.z_boundary
+    OMA.Work.v_gradients OMA.Work.z_gradients
+    OMA.Work.mass_stiffness
+  exact (not_le_of_gt OMA.Work.pairing_negative) hp

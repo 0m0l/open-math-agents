@@ -954,217 +954,6 @@ lemma leftoverM_card {r : ℕ} (hr : 1 ≤ r) {𝒜 : Finset (Finset (Fin (3 * r
   omega
 
 /-- **Theorem 1.1(1a):** If `𝒜` is down-shifted, then `ℳ(𝒜)` is automatically up-shifted. -/
-theorem leftoverM_isUpShifted {r : ℕ} {𝒜 : Finset (Finset (Fin (3 * r - 1)))}
-    (hsh : IsDownShifted 𝒜) :
-    IsUpShifted (leftoverM r 𝒜) := by
-  intro M hM i j hij hi hj
-  obtain ⟨⟨E₁, E₂⟩, hp, rfl⟩ := mem_image.mp hM
-  obtain ⟨hprod, hdis⟩ := mem_filter.mp hp
-  obtain ⟨h1, h2⟩ := mem_product.mp hprod
-  have hi12 : i ∉ E₁ ∧ i ∉ E₂ := by
-    have := (mem_sdiff.mp hi).2
-    simpa [mem_union, not_or] using this
-  have hj12 : j ∈ E₁ ∨ j ∈ E₂ := by
-    by_contra h
-    exact hj (mem_sdiff.mpr ⟨mem_univ _, by simpa [mem_union] using h⟩)
-  have hne : i ≠ j := ne_of_lt hij
-  rcases hj12 with hj1 | hj2
-  · have hE₁' : insert i (E₁.erase j) ∈ 𝒜 := hsh E₁ h1 i j hij hi12.1 hj1
-    have hdis' : Disjoint (insert i (E₁.erase j)) E₂ :=
-      disjoint_insert_left.mpr ⟨hi12.2, hdis.mono_left (erase_subset _ _)⟩
-    have hj2' : j ∉ E₂ := fun h => disjoint_left.mp hdis hj1 h
-    have heq : (univ : Finset (Fin (3 * r - 1))) \ (insert i (E₁.erase j) ∪ E₂) =
-        insert j (((univ : Finset (Fin (3 * r - 1))) \ (E₁ ∪ E₂)).erase i) := by
-      ext x
-      simp only [mem_sdiff, mem_univ, true_and, mem_union, mem_insert, mem_erase, not_or, not_and]
-      by_cases hxi : x = i
-      · subst hxi; simp [hne]
-      · by_cases hxj : x = j
-        · subst hxj; simp [hj2', hxi]
-        · simp [hxi, hxj]
-    rw [← heq]
-    exact mem_image.mpr ⟨(insert i (E₁.erase j), E₂),
-      mem_filter.mpr ⟨mem_product.mpr ⟨hE₁', h2⟩, hdis'⟩, rfl⟩
-  · have hE₂' : insert i (E₂.erase j) ∈ 𝒜 := hsh E₂ h2 i j hij hi12.2 hj2
-    have hdis' : Disjoint E₁ (insert i (E₂.erase j)) :=
-      disjoint_insert_right.mpr ⟨hi12.1, hdis.mono_right (erase_subset _ _)⟩
-    have hj1' : j ∉ E₁ := fun h => disjoint_left.mp hdis h hj2
-    have heq : (univ : Finset (Fin (3 * r - 1))) \ (E₁ ∪ insert i (E₂.erase j)) =
-        insert j (((univ : Finset (Fin (3 * r - 1))) \ (E₁ ∪ E₂)).erase i) := by
-      ext x
-      simp only [mem_sdiff, mem_univ, true_and, mem_union, mem_insert, mem_erase, not_or, not_and]
-      by_cases hxi : x = i
-      · subst hxi; simp [hne]
-      · by_cases hxj : x = j
-        · subst hxj; simp [hj1', hxi]
-        · simp [hxi, hxj]
-    rw [← heq]
-    exact mem_image.mpr ⟨(E₁, insert i (E₂.erase j)),
-      mem_filter.mpr ⟨mem_product.mpr ⟨h1, hE₂'⟩, hdis'⟩, rfl⟩
-
-/-- **Theorem 1.1(1b):** If `𝒜` is down-shifted, then `D(𝒜) = ∂ℳ(𝒜)` is automatically
-shift-up-closed. -/
-theorem deadSet_isUpShifted {r : ℕ} {𝒜 : Finset (Finset (Fin (3 * r - 1)))}
-    (hsh : IsDownShifted 𝒜) :
-    IsUpShifted (deadSet r 𝒜) := by
-  intro Q hQ i j hij hi hj
-  obtain ⟨hQcard, M, hM, hQM⟩ := mem_filter.mp hQ
-  have hQc : Q.card = r - 2 := (mem_powersetCard.mp hQcard).2
-  have hne : i ≠ j := ne_of_lt hij
-  have hcard' : (insert j (Q.erase i)).card = r - 2 := by
-    have hjnot : j ∉ Q.erase i := fun h => hj (mem_of_mem_erase h)
-    rw [card_insert_of_notMem hjnot, card_erase_of_mem hi, hQc]
-    have hpos : 0 < Q.card := card_pos.mpr ⟨i, hi⟩
-    omega
-  refine mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _, hcard'⟩, ?_⟩
-  by_cases hjM : j ∈ M
-  · refine ⟨M, hM, ?_⟩
-    intro x hx
-    rcases mem_insert.mp hx with rfl | hx
-    · exact hjM
-    · exact hQM (mem_of_mem_erase hx)
-  · refine ⟨insert j (M.erase i), leftoverM_isUpShifted hsh M hM i j hij (hQM hi) hjM, ?_⟩
-    intro x hx
-    rcases mem_insert.mp hx with rfl | hx
-    · exact mem_insert_self _ _
-    · obtain ⟨hxi, hxQ⟩ := mem_erase.mp hx
-      exact mem_insert_of_mem (mem_erase.mpr ⟨hxi, hQM hxQ⟩)
-
-/-- **Theorem 1.1(2a) (Min collapse for `fplus`):** For an up-shifted family `𝒟` of `(r - 2)`-sets,
-an `(r - 1)`-set `M` lies in `fplus r 𝒟` iff `M.erase (M.min' hM) ∈ 𝒟`. -/
-theorem mem_fplus_iff_erase_min {r : ℕ} (hr : 2 ≤ r)
-    {𝒟 : Finset (Finset (Fin (3 * r - 1)))}
-    (h𝒟sub : 𝒟 ⊆ (univ : Finset (Fin (3 * r - 1))).powersetCard (r - 2))
-    (h𝒟up : IsUpShifted 𝒟)
-    {M : Finset (Fin (3 * r - 1))} (hMcard : M.card = r - 1)
-    (hMne : M.Nonempty) :
-    M ∈ fplus r 𝒟 ↔ M.erase (M.min' hMne) ∈ 𝒟 := by
-  constructor
-  · intro hMf
-    obtain ⟨_, Q, hQ𝒟, hQM⟩ := mem_filter.mp hMf
-    have hQc : Q.card = r - 2 := (mem_powersetCard.mp (h𝒟sub hQ𝒟)).2
-    have hdiff : (M \ Q).card = 1 := by
-      rw [card_sdiff_of_subset hQM, hMcard, hQc]; omega
-    obtain ⟨x, hx⟩ := card_eq_one.mp hdiff
-    have hxM : x ∈ M := (mem_sdiff.mp (hx ▸ mem_singleton_self x)).1
-    have hQeq : Q = M.erase x := by
-      ext y
-      simp only [mem_erase]
-      constructor
-      · intro hyQ
-        refine ⟨?_, hQM hyQ⟩
-        intro rfl
-        exact (mem_sdiff.mp (hx ▸ mem_singleton_self y)).2 hyQ
-      · rintro ⟨hyx, hyM⟩
-        by_contra hyQ
-        have : y ∈ M \ Q := mem_sdiff.mpr ⟨hyM, hyQ⟩
-        rw [hx, mem_singleton] at this
-        exact hyx this
-    subst hQeq
-    set m := M.min' hMne
-    have hmM : m ∈ M := min'_mem M hMne
-    have hle : m ≤ x := min'_le M x hxM
-    rcases eq_or_lt_of_le hle with rfl | hlt
-    · exact hQ𝒟
-    · have hmIn : m ∈ M.erase x := mem_erase.mpr ⟨ne_of_lt hlt, hmM⟩
-      have hxNot : x ∉ M.erase x := notMem_erase x M
-      have hshift := h𝒟up (M.erase x) hQ𝒟 m x hlt hmIn hxNot
-      have heq : insert x ((M.erase x).erase m) = M.erase m := by
-        ext y
-        simp only [mem_insert, mem_erase]
-        by_cases hyx : y = x
-        · subst hyx; simp [ne_of_gt hlt, hxM]
-        · simp [hyx]
-      rwa [heq] at hshift
-  · intro hmin
-    refine mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _, hMcard⟩,
-      M.erase (M.min' hMne), hmin, erase_subset _ _⟩
-
-/-- **Theorem 1.1(2b) (Min/max collapse for `full`):** For an up-shifted family `𝒟` of `(r - 2)`-sets,
-an `r`-set `Z` lies in `full r 𝒟` iff `(Z.erase (Z.max' hZ)).erase (Z.min' hZ) ∈ 𝒟`. -/
-theorem mem_full_iff_erase_min_max {r : ℕ} (hr : 2 ≤ r)
-    {𝒟 : Finset (Finset (Fin (3 * r - 1)))}
-    (h𝒟sub : 𝒟 ⊆ (univ : Finset (Fin (3 * r - 1))).powersetCard (r - 2))
-    (h𝒟up : IsUpShifted 𝒟)
-    {Z : Finset (Fin (3 * r - 1))} (hZcard : Z.card = r)
-    (hZne : Z.Nonempty) :
-    Z ∈ full r 𝒟 ↔ (Z.erase (Z.max' hZne)).erase (Z.min' hZne) ∈ 𝒟 := by
-  set lo := Z.min' hZne
-  set hi := Z.max' hZne
-  have hloZ : lo ∈ Z := min'_mem Z hZne
-  have hhiZ : hi ∈ Z := max'_mem Z hZne
-  have hlohi : lo < hi := by
-    have hle : lo ≤ hi := min'_le Z hi hhiZ
-    refine lt_of_le_of_ne hle ?_
-    intro heq
-    have hsub : Z ⊆ {lo} := by
-      intro x hx
-      rw [mem_singleton]
-      exact le_antisymm ((le_max' Z x hx).trans heq.symm.le) (min'_le Z x hx)
-    have := card_le_card hsub
-    rw [card_singleton, hZcard] at this
-    omega
-  constructor
-  · intro hZf
-    have hhi_fp : Z.erase hi ∈ fplus r 𝒟 := (mem_filter.mp hZf).2 hi hhiZ
-    have hne : (Z.erase hi).Nonempty := ⟨lo, mem_erase.mpr ⟨ne_of_lt hlohi, hloZ⟩⟩
-    have hc : (Z.erase hi).card = r - 1 := by rw [card_erase_of_mem hhiZ, hZcard]
-    have hmin_eq : (Z.erase hi).min' hne = lo := by
-      apply le_antisymm
-      · exact min'_le _ lo (mem_erase.mpr ⟨ne_of_lt hlohi, hloZ⟩)
-      · exact min'_le Z _ (mem_of_mem_erase (min'_mem _ hne))
-    have := (mem_fplus_iff_erase_min hr h𝒟sub h𝒟up hc hne).mp hhi_fp
-    rwa [hmin_eq] at this
-  · intro hQ₀
-    refine mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _, hZcard⟩, ?_⟩
-    intro x hxZ
-    have hxc : (Z.erase x).card = r - 1 := by rw [card_erase_of_mem hxZ, hZcard]
-    have hxne : (Z.erase x).Nonempty := by rw [← card_pos, hxc]; omega
-    rw [mem_fplus_iff_erase_min hr h𝒟sub h𝒟up hxc hxne]
-    set m := (Z.erase x).min' hxne
-    have hm_in : m ∈ Z.erase x := min'_mem _ hxne
-    have hmZ : m ∈ Z := mem_of_mem_erase hm_in
-    by_cases hxeq_hi : x = hi
-    · subst hxeq_hi
-      have hm_eq : m = lo := by
-        apply le_antisymm
-        · exact min'_le _ lo (mem_erase.mpr ⟨ne_of_lt hlohi, hloZ⟩)
-        · exact min'_le Z m hmZ
-      rw [hm_eq]; exact hQ₀
-    · by_cases hxeq_lo : x = lo
-      · subst hxeq_lo
-        have hmle : m ≤ hi := le_max' Z m hmZ
-        rcases eq_or_lt_of_le hmle with hmhi | hmlt
-        · rw [hmhi, erase_right_comm]; exact hQ₀
-        · have hmQ₀ : m ∈ (Z.erase hi).erase lo :=
-            mem_erase.mpr ⟨(mem_erase.mp hm_in).1, mem_erase.mpr ⟨ne_of_lt hmlt, hmZ⟩⟩
-          have hhiQ₀ : hi ∉ (Z.erase hi).erase lo := fun h => (mem_erase.mp (mem_erase.mp h).2).1 rfl
-          have hshift := h𝒟up _ hQ₀ m hi hmlt hmQ₀ hhiQ₀
-          have heq : insert hi (((Z.erase hi).erase lo).erase m) = (Z.erase lo).erase m := by
-            ext y
-            simp only [mem_insert, mem_erase]
-            by_cases hyhi : y = hi
-            · subst hyhi; simp [ne_of_gt hmlt, ne_of_gt hlohi, hhiZ]
-            · tauto
-          rwa [heq] at hshift
-      · have hlo_in : lo ∈ Z.erase x := mem_erase.mpr ⟨Ne.symm hxeq_lo, hloZ⟩
-        have hm_eq : m = lo := le_antisymm (min'_le _ lo hlo_in) (min'_le Z m hmZ)
-        rw [hm_eq]
-        have hxlt : x < hi := lt_of_le_of_ne (le_max' Z x hxZ) hxeq_hi
-        have hxQ₀ : x ∈ (Z.erase hi).erase lo :=
-          mem_erase.mpr ⟨hxeq_lo, mem_erase.mpr ⟨hxeq_hi, hxZ⟩⟩
-        have hhiQ₀ : hi ∉ (Z.erase hi).erase lo := fun h => (mem_erase.mp (mem_erase.mp h).2).1 rfl
-        have hshift := h𝒟up _ hQ₀ x hi hxlt hxQ₀ hhiQ₀
-        have heq : insert hi (((Z.erase hi).erase lo).erase x) = (Z.erase x).erase lo := by
-          ext y
-          simp only [mem_insert, mem_erase]
-          by_cases hyhi : y = hi
-          · subst hyhi; simp [ne_of_gt hlohi, ne_of_gt hxlt, hhiZ]
-          · tauto
-        rwa [heq] at hshift
-
-/- ### Bonus: Exact proof of `(A-pure)` at rank `r = 3` (Theorem 1.3, arbitrary `𝒜`) -/
-
 private theorem choose_r3_bound : ∀ t ≤ 8, (8 - t).choose 3 * t.choose 2 ≤ 10 * t := by
   decide
 
@@ -1476,11 +1265,6 @@ def shift2 (r : ℕ) : Fin (3 * r - 1) ↪ Fin (3 * r + 1) :=
 @[simp] lemma shift2_val {r : ℕ} (x : Fin (3 * r - 1)) :
     (shift2 r x).val = x.val + 2 := rfl
 
-lemma shift2_lt_iff {r : ℕ} (x y : Fin (3 * r - 1)) :
-    shift2 r x < shift2 r y ↔ x < y := by
-  simp only [Fin.lt_def, shift2_val]
-  omega
-
 lemma shift2_ne_zero {r : ℕ} (x : Fin (3 * r - 1)) :
     shift2 r x ≠ ⟨0, by omega⟩ := by
   intro h
@@ -1542,25 +1326,10 @@ lemma map_shift2_insert {r : ℕ} (x : Fin (3 * r - 1)) (A : Finset (Fin (3 * r 
     · exact ⟨x, Or.inl rfl, rfl⟩
     · exact ⟨z, Or.inr hz, rfl⟩
 
-lemma map_shift2_erase {r : ℕ} (x : Fin (3 * r - 1)) (A : Finset (Fin (3 * r - 1))) :
-    (A.erase x).map (shift2 r) = (A.map (shift2 r)).erase (shift2 r x) := by
-  ext y
-  simp only [mem_map, mem_erase]
-  constructor
-  · rintro ⟨z, ⟨hzx, hzA⟩, rfl⟩
-    exact ⟨(shift2 r).injective.ne hzx, ⟨z, hzA, rfl⟩⟩
-  · rintro ⟨hy, ⟨z, hzA, rfl⟩⟩
-    exact ⟨z, ⟨fun h => hy (congrArg (shift2 r) h), hzA⟩, rfl⟩
-
-/-- Pullback of the escapes `escapes F 0 1` to `Fin (3*r - 1)` via `shift2 r`. -/
 def pullbackEscapes (r : ℕ) (F : Finset (Finset (Fin (3 * r + 1)))) :
     Finset (Finset (Fin (3 * r - 1))) :=
   ((univ : Finset (Fin (3 * r - 1))).powersetCard r).filter
     (fun E => E.map (shift2 r) ∈ F)
-
-lemma pullbackEscapes_subset (r : ℕ) (F : Finset (Finset (Fin (3 * r + 1)))) :
-    pullbackEscapes r F ⊆ (univ : Finset (Fin (3 * r - 1))).powersetCard r :=
-  filter_subset _ _
 
 lemma pullbackEscapes_image_eq {r : ℕ} (hr : 1 ≤ r)
     (F : Finset (Finset (Fin (3 * r + 1)))) (rank : ∀ X ∈ F, X.card = r) :
@@ -1583,67 +1352,6 @@ lemma pullbackEscapes_image_eq {r : ℕ} (hr : 1 ≤ r)
 
 /-- If `F` is down-shifted on `Fin (3*r + 1)`, then `pullbackEscapes r F` is down-shifted
 on `Fin (3*r - 1)`. -/
-theorem pullbackEscapes_isDownShifted {r : ℕ}
-    (F : Finset (Finset (Fin (3 * r + 1)))) (hsh : IsDownShifted F) :
-    IsDownShifted (pullbackEscapes r F) := by
-  intro E hE i j hij hi hj
-  obtain ⟨hEc, hEF⟩ := mem_filter.mp hE
-  have hcard : E.card = r := (mem_powersetCard.mp hEc).2
-  have hi' : shift2 r i ∉ E.map (shift2 r) := by
-    intro h; obtain ⟨x, hx, heq⟩ := mem_map.mp h; exact hi ((shift2 r).injective heq ▸ hx)
-  have hj' : shift2 r j ∈ E.map (shift2 r) := mem_map.mpr ⟨j, hj, rfl⟩
-  have hlt : shift2 r i < shift2 r j := (shift2_lt_iff i j).mpr hij
-  have hmemF : insert (shift2 r i) ((E.map (shift2 r)).erase (shift2 r j)) ∈ F :=
-    hsh (E.map (shift2 r)) hEF (shift2 r i) (shift2 r j) hlt hi' hj'
-  have heq : (insert i (E.erase j)).map (shift2 r) =
-      insert (shift2 r i) ((E.map (shift2 r)).erase (shift2 r j)) := by
-    rw [map_shift2_insert, map_shift2_erase]
-  have hcard' : (insert i (E.erase j)).card = r := by
-    have hinot : i ∉ E.erase j := fun h => hi (mem_of_mem_erase h)
-    rw [card_insert_of_notMem hinot, card_erase_of_mem hj, hcard]
-    have hpos : 0 < E.card := card_pos.mpr ⟨j, hj⟩
-    omega
-  exact mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _, hcard'⟩, heq ▸ hmemF⟩
-
-/-- `dp` is preserved by pulling escapes back via `shift2 r`. -/
-theorem dp_pullbackEscapes {r : ℕ} (hr : 1 ≤ r)
-    (F : Finset (Finset (Fin (3 * r + 1)))) (rank : ∀ X ∈ F, X.card = r) :
-    dp (pullbackEscapes r F) =
-      dp (escapes F (⟨0, by omega⟩ : Fin (3 * r + 1)) ⟨1, by omega⟩) := by
-  set 𝒜 := pullbackEscapes r F
-  set 𝒜Y := escapes F (⟨0, by omega⟩ : Fin (3 * r + 1)) ⟨1, by omega⟩
-  have hne1 : ∀ E ∈ 𝒜, E.Nonempty := by
-    intro E hE; rw [← card_pos, (mem_powersetCard.mp (mem_filter.mp hE).1).2]; omega
-  have hne2 : ∀ E ∈ 𝒜Y, E.Nonempty := by
-    intro E hE; rw [← card_pos, rank E (mem_filter.mp hE).1]; omega
-  have h1 := dp2_eq_two_mul_dp 𝒜 hne1
-  have h2 := dp2_eq_two_mul_dp 𝒜Y hne2
-  have himg : 𝒜.image (Finset.map (shift2 r)) = 𝒜Y :=
-    pullbackEscapes_image_eq hr F rank
-  have hdp2 : dp2 𝒜 = dp2 𝒜Y := by
-    unfold dp2 orderedDisjPairs
-    apply card_bij (fun p _ => (p.1.map (shift2 r), p.2.map (shift2 r)))
-    · intro p hp
-      obtain ⟨hprod, hdis⟩ := mem_filter.mp hp
-      obtain ⟨hp1, hp2⟩ := mem_product.mp hprod
-      refine mem_filter.mpr ⟨mem_product.mpr ⟨?_, ?_⟩, (disjoint_map (shift2 r)).mpr hdis⟩
-      · rw [← himg]; exact mem_image.mpr ⟨p.1, hp1, rfl⟩
-      · rw [← himg]; exact mem_image.mpr ⟨p.2, hp2, rfl⟩
-    · intro p _ q _ heq
-      have h1' : p.1 = q.1 := map_injective (shift2 r) (Prod.mk.inj heq).1
-      have h2' : p.2 = q.2 := map_injective (shift2 r) (Prod.mk.inj heq).2
-      exact Prod.ext h1' h2'
-    · rintro ⟨q1, q2⟩ hq
-      obtain ⟨hprod, hdis⟩ := mem_filter.mp hq
-      obtain ⟨hq1, hq2⟩ := mem_product.mp hprod
-      rw [← himg] at hq1 hq2
-      obtain ⟨E₁, hE₁, rfl⟩ := mem_image.mp hq1
-      obtain ⟨E₂, hE₂, rfl⟩ := mem_image.mp hq2
-      refine ⟨(E₁, E₂), mem_filter.mpr ⟨mem_product.mpr ⟨hE₁, hE₂⟩,
-        (disjoint_map (shift2 r)).mp hdis⟩, rfl⟩
-  omega
-
-/-- **Lemma B (elementwise):** Every `(r - 2)`-set `Q ∈ D(𝒜)` maps into `H_01 = holesAB r F 0 1`. -/
 theorem deadSet_map_mem_holesAB {r : ℕ} (hr : 2 ≤ r)
     (F : Finset (Finset (Fin (3 * r + 1)))) (rank : ∀ X ∈ F, X.card = r)
     (free : ¬ F.HasHypergraphMatching 3)
@@ -1693,19 +1401,6 @@ theorem deadSet_map_mem_holesAB {r : ℕ} (hr : 2 ≤ r)
   exact no_three F free hE₁F hE₂F hQ01F hne1 hne2 hd12 hd13 hd23
 
 /-- **Lemma B (cardinality):** `|D(𝒜)| ≤ |H_01|`. -/
-theorem card_deadSet_le_holesAB {r : ℕ} (hr : 2 ≤ r)
-    (F : Finset (Finset (Fin (3 * r + 1)))) (rank : ∀ X ∈ F, X.card = r)
-    (free : ¬ F.HasHypergraphMatching 3) :
-    (deadSet r (pullbackEscapes r F)).card ≤
-      (holesAB r F (⟨0, by omega⟩ : Fin (3 * r + 1)) ⟨1, by omega⟩).card := by
-  apply card_le_card_of_injOn (Finset.map (shift2 r))
-  · intro Q hQ
-    exact mem_coe.mpr (deadSet_map_mem_holesAB hr F rank free (mem_coe.mp hQ))
-  · intro Q₁ _ Q₂ _ heq
-    exact map_injective (shift2 r) heq
-
-/-- **Shifted dead-set propagation:** Every `M ∈ fplus r (D(𝒜))` maps to a dead `(r - 1)`-set
-for both `0` and `1`: `insert 0 (M.map shift2) ∉ F` and `insert 1 (M.map shift2) ∉ F`. -/
 theorem fplus_map_notMem_F {r : ℕ} (hr : 2 ≤ r)
     (F : Finset (Finset (Fin (3 * r + 1)))) (rank : ∀ X ∈ F, X.card = r)
     (hsh : IsDownShifted F) (free : ¬ F.HasHypergraphMatching 3)

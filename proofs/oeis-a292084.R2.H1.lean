@@ -1,11 +1,9 @@
 import OMAReductions.R_oeis_a292084_R2
-import Mathlib
 
 /-! If `p < 7` is prime then `2 * p + 1` is `5`, `7` or `11`. A factorization
 `2 * p + 1 = (2 * n - 1) * q` with `n > 1` and `q` prime has `2 * n - 1 ≥ 3` and `q ≥ 2`, so
 `q ≤ 3`, and none of the remaining linear equations has a solution. -/
 
-open OMA.S_oeis_a292084 in
 theorem OMA.solution : OMA.R_oeis_a292084_R2.H1 := by
   intro n hn p hgood
   obtain ⟨hp, q, hq, h⟩ := hgood

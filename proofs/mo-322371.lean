@@ -12,14 +12,14 @@ lemma key {K : Type} [Field K] (g : PowerSeries K) (e : ℕ → ℕ) (he : Stric
     (hgrow : ∀ D d : ℕ, ∃ k0, ∀ k, k0 ≤ k → D + d * e k < e (k+1))
     (p : K[X][X]) (hp : p ≠ 0) : Polynomial.aeval g p ≠ 0 := by
   intro h0
-  set T : ℕ → K[X] := fun k => PowerSeries.trunc (e k + 1) g with hT
+  set T : ℕ → K[X] := fun k => trunc (e k + 1) g with hT
   have hdeg : ∀ k, (T k).natDegree ≤ e k := fun k =>
-    Nat.lt_succ_iff.mp (PowerSeries.natDegree_trunc_lt g (e k))
+    Nat.lt_succ_iff.mp (natDegree_trunc_lt g (e k))
   have hdvd : ∀ k, (PowerSeries.X : K⟦X⟧)^(e (k+1)) ∣ g - (T k : K⟦X⟧) := by
     intro k
     rw [PowerSeries.X_pow_dvd_iff]
     intro m hm
-    rw [map_sub, Polynomial.coeff_coe, PowerSeries.coeff_trunc]
+    rw [map_sub, Polynomial.coeff_coe, coeff_trunc]
     split_ifs with h
     · simp
     · have := hgap k m (by omega) hm
@@ -27,27 +27,26 @@ lemma key {K : Type} [Field K] (g : PowerSeries K) (e : ℕ → ℕ) (he : Stric
   have hev : ∀ k, (PowerSeries.X : K⟦X⟧)^(e (k+1)) ∣ ((p.eval (T k) : K[X]) : K⟦X⟧) := by
     intro k
     have h1 : g - (T k : K⟦X⟧) ∣ Polynomial.aeval g p - Polynomial.aeval (T k : K⟦X⟧) p := by
-      rw [Polynomial.aeval_def, Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map,
-        Polynomial.eval₂_eq_eval_map]
-      exact Polynomial.sub_dvd_eval_sub _ _ _
-    have h2 : Polynomial.aeval (T k : K⟦X⟧) p = ((p.eval (T k) : K[X]) : K⟦X⟧) := by
-      have := Polynomial.aeval_algebraMap_apply (A := K[X]) (K⟦X⟧) (T k) p
-      exact this
+      rw [aeval_def, aeval_def, eval₂_eq_eval_map,
+        eval₂_eq_eval_map]
+      exact sub_dvd_eval_sub _ _ _
+    have h2 : Polynomial.aeval (T k : K⟦X⟧) p = ((p.eval (T k) : K[X]) : K⟦X⟧) :=
+      aeval_algebraMap_apply (A := K[X]) (K⟦X⟧) (T k) p
     rw [h0, zero_sub, h2] at h1
     exact (dvd_neg.mp ((hdvd k).trans h1))
   obtain ⟨k0, hk0⟩ := hgrow (p.support.sup (fun i => (p.coeff i).natDegree)) p.natDegree
   have hbd : ∀ k, (p.eval (T k)).natDegree ≤
       p.support.sup (fun i => (p.coeff i).natDegree) + p.natDegree * e k := by
     intro k
-    rw [Polynomial.eval_eq_sum, Polynomial.sum_def]
-    apply Polynomial.natDegree_sum_le_of_forall_le
+    rw [eval_eq_sum, sum_def]
+    apply natDegree_sum_le_of_forall_le
     intro i hi
-    refine (Polynomial.natDegree_mul_le).trans ?_
+    refine (natDegree_mul_le).trans ?_
     have h1 : (p.coeff i).natDegree ≤ p.support.sup (fun i => (p.coeff i).natDegree) :=
       Finset.le_sup (f := fun i => (p.coeff i).natDegree) hi
     have h2 : (T k ^ i).natDegree ≤ p.natDegree * e k := by
-      refine (Polynomial.natDegree_pow_le).trans ?_
-      exact Nat.mul_le_mul (Polynomial.le_natDegree_of_mem_supp i hi) (hdeg k)
+      refine (natDegree_pow_le).trans ?_
+      exact Nat.mul_le_mul (le_natDegree_of_mem_supp i hi) (hdeg k)
     omega
   have hroot : ∀ k, k0 ≤ k → p.eval (T k) = 0 := by
     intro k hk
@@ -56,13 +55,13 @@ lemma key {K : Type} [Field K] (g : PowerSeries K) (e : ℕ → ℕ) (he : Stric
     rw [PowerSeries.X_pow_dvd_iff] at h1
     have h2 := h1 (p.eval (T k)).natDegree (lt_of_le_of_lt (hbd k) (hk0 k hk))
     rw [Polynomial.coeff_coe] at h2
-    exact hq (Polynomial.leadingCoeff_eq_zero.mp h2)
+    exact hq (leadingCoeff_eq_zero.mp h2)
   have hTinj : ∀ j k, j < k → T j ≠ T k := by
     intro j k hjk hE
     have h1 : (T j).coeff (e k) = 0 :=
-      Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (hdeg j) (he hjk))
+      coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (hdeg j) (he hjk))
     have h2 : (T k).coeff (e k) = PowerSeries.coeff (e k) g := by
-      rw [hT]; simp [PowerSeries.coeff_trunc]
+      rw [hT]; simp [coeff_trunc]
     rw [hE, h2] at h1
     exact hne k h1
   have hinj : Function.Injective (fun k => T (k0 + k)) := by
@@ -71,7 +70,7 @@ lemma key {K : Type} [Field K] (g : PowerSeries K) (e : ℕ → ℕ) (he : Stric
     · exact absurd hjk (hTinj _ _ (by omega))
     · exact h
     · exact absurd hjk.symm (hTinj _ _ (by omega))
-  have hfin := Polynomial.finite_setOfPred_isRoot hp
+  have hfin := finite_setOfPred_isRoot hp
   have hinf := Set.infinite_range_of_injective hinj
   apply hinf
   apply hfin.subset
@@ -91,7 +90,7 @@ lemma transc {K : Type} [Field K] (g : PowerSeries K) (e : ℕ → ℕ) (he : St
     rw [IsScalarTower.algebraMap_apply K[X] (RatFunc K) (LaurentSeries K)]
     have := RatFunc.coe_coe (F := K) q
     exact this.symm
-  have h := Polynomial.aeval_algebraMap_apply (A := K⟦X⟧) (LaurentSeries K) g p
+  have h := aeval_algebraMap_apply (A := K⟦X⟧) (LaurentSeries K) g p
   have h3 : (algebraMap K⟦X⟧ (LaurentSeries K)) g = (g : LaurentSeries K) := rfl
   rw [h3, hpe] at h
   have h4 : Polynomial.aeval g p = 0 := by

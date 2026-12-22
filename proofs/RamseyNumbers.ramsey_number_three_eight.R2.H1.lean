@@ -1,0 +1,4 @@
+import OMAReductions.R_RamseyNumbers_ramsey_number_three_eight_R2
+
+theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_three_eight_R2.H1 :=
+  OMA.R_RamseyNumbers_ramsey_number_three_eight_R2.h1_proved

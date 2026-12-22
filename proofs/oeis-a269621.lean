@@ -11,13 +11,13 @@ import OMAStatements.S_oeis_a269621
 -- x -> m - 1 - x preserves the adjacent equalities and turns v = w + 1 into w = v + 1
 -- (`box_bad`), so the count equals the box sum with the constraint w ∈ {v, v + 1, v + 2}.
 -- In that form every factor has the later variable bare, and `good_sum` evaluates the box sum
--- by repeated `Finset.sum_ite_eq` to (n+1)^5 + 5(n+1)^4 + 7(n+1)^3 + 12(n+1)^2 + 3(n+1).
+-- by repeated `sum_ite_eq` to (n+1)^5 + 5(n+1)^4 + 7(n+1)^3 + 12(n+1)^2 + 3(n+1).
 -- The recurrence and the generating function follow from this quintic closed form: its sixth
 -- difference vanishes, and the first seven coefficients of (1 - x)^6 A(x) are
 -- 0, 28, 54, 42, 2, -6, 0.
 
 namespace OMA.A269621
-open OMA.S_oeis_a269621
+open OMA.S_oeis_a269621 Finset
 
 /-- The indicator `[x = y]`. -/
 def δ (x y : ℕ) : ℚ := if x = y then 1 else 0
@@ -54,7 +54,7 @@ def cr (a b c d e : ℕ) (F : ℕ → ℕ → ℚ) : ℚ :=
   + δ a b * (1 - δ b c) * δ c d * δ d e * F a c
 
 theorem link (x y : ℕ) :
-    (if y = x ∨ y = x + 2 ∨ x = y + 1 then (1 : ℚ) else 0) = δ y x + δ y (x + 2) + δ x (y + 1) := by
+    (if y = x ∨ y = x + 2 ∨ x = y + 1 then 1 else 0) = δ y x + δ y (x + 2) + δ x (y + 1) := by
   unfold δ
   split_ifs <;> first | (norm_num; done) | (exfalso; omega)
 
@@ -62,7 +62,7 @@ theorem δ_one {x y : ℕ} (h : x = y) : δ x y = 1 := by simp [δ, h]
 theorem δ_zero {x y : ℕ} (h : x ≠ y) : δ x y = 0 := by simp [δ, h]
 
 theorem ind_eq (a b c d e : ℕ) :
-    (if allowed (repeatsN a b c d e) then (1 : ℚ) else 0) =
+    (if allowed (repeatsN a b c d e) then 1 else 0) =
       nc a b c d e + cr a b c d e (fun v w => δ w v + δ w (v + 2) + δ v (w + 1)) := by
   unfold nc cr repeatsN
   by_cases h1 : b = a <;> by_cases h2 : c = b <;> by_cases h3 : d = c <;> by_cases h4 : e = d <;>
@@ -88,27 +88,27 @@ theorem ind_eq (a b c d e : ℕ) :
     (try norm_num)
     (try ring)
 
-theorem mem_range_add (x k m : ℕ) : x + k ∈ Finset.range m ↔ x ∈ Finset.range (m - k) := by
-  simp only [Finset.mem_range]; omega
+theorem mem_range_add (x k m : ℕ) : x + k ∈ range m ↔ x ∈ range (m - k) := by
+  simp only [mem_range]; omega
 
-theorem range_inter (p q : ℕ) : Finset.range p ∩ Finset.range q = Finset.range (min p q) := by
-  ext x; simp only [Finset.mem_inter, Finset.mem_range]; omega
+theorem range_inter (p q : ℕ) : range p ∩ range q = range (min p q) := by
+  ext x; simp only [mem_inter, mem_range]; omega
 
 theorem self_ne1 (x : ℕ) : x = x + 1 ↔ False := ⟨fun h => by omega, False.elim⟩
 theorem self_ne2 (x : ℕ) : x = x + 2 ↔ False := ⟨fun h => by omega, False.elim⟩
 
 theorem good_sum (t : ℕ) :
-    (∑ a ∈ Finset.range (t + 2), ∑ b ∈ Finset.range (t + 2), ∑ c ∈ Finset.range (t + 2),
-      ∑ d ∈ Finset.range (t + 2), ∑ e ∈ Finset.range (t + 2),
+    (∑ a ∈ range (t + 2), ∑ b ∈ range (t + 2), ∑ c ∈ range (t + 2),
+      ∑ d ∈ range (t + 2), ∑ e ∈ range (t + 2),
         (nc a b c d e + cr a b c d e (fun v w => δ w v + δ w (v + 2) + δ w (v + 1)))) =
       ((t : ℚ) + 1) ^ 5 + 5 * ((t : ℚ) + 1) ^ 4 + 7 * ((t : ℚ) + 1) ^ 3 + 12 * ((t : ℚ) + 1) ^ 2 +
         3 * ((t : ℚ) + 1) := by
   unfold nc cr δ
   simp only [mul_add, add_mul, mul_sub, sub_mul, mul_one, one_mul, mul_ite, ite_mul, mul_zero, zero_mul,
-    Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.sum_const, nsmul_eq_mul, Finset.sum_ite_mem,
-    Finset.inter_self, Finset.sum_ite_irrel, Finset.sum_const_zero, mem_range_add, range_inter,
-    Finset.card_range]
+    sum_add_distrib, sum_sub_distrib,
+    sum_ite_eq, sum_ite_eq', sum_const, nsmul_eq_mul, sum_ite_mem,
+    inter_self, sum_ite_irrel, sum_const_zero, mem_range_add, range_inter,
+    card_range]
   have m1 : min (t + 2) t = t := by omega
   have m2 : min t (t + 2) = t := by omega
   have m3 : min (t + 2) (t + 1) = t + 1 := by omega
@@ -116,36 +116,36 @@ theorem good_sum (t : ℕ) :
   have m5 : min (t + 1) t = t := by omega
   have m6 : min t (t + 1) = t := by omega
   simp only [if_true, Nat.add_sub_cancel, show t + 2 - 1 = t + 1 by omega, m1, m2, m3, m4, m5, m6,
-    min_self, Finset.card_range, self_ne1, self_ne2, if_false, Finset.sum_const_zero, sub_zero]
+    min_self, card_range, self_ne1, self_ne2, if_false, sum_const_zero, sub_zero]
   push_cast
   ring
 
 /-- The box sum over `{0, ..., m-1}^5`. -/
 def box (m : ℕ) (F : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) : ℚ :=
-  ∑ a ∈ Finset.range m, ∑ b ∈ Finset.range m, ∑ c ∈ Finset.range m, ∑ d ∈ Finset.range m,
-    ∑ e ∈ Finset.range m, F a b c d e
+  ∑ a ∈ range m, ∑ b ∈ range m, ∑ c ∈ range m, ∑ d ∈ range m,
+    ∑ e ∈ range m, F a b c d e
 
 theorem box_add (m : ℕ) (F H : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) :
     box m (fun a b c d e => F a b c d e + H a b c d e) = box m F + box m H := by
-  simp only [box, Finset.sum_add_distrib]
+  simp only [box, sum_add_distrib]
 
 theorem r1 (m : ℕ) (g : ℕ → ℚ) :
-    ∑ x ∈ Finset.range m, g x = ∑ x ∈ Finset.range m, g (m - 1 - x) :=
-  (Finset.sum_range_reflect g m).symm
+    ∑ x ∈ range m, g x = ∑ x ∈ range m, g (m - 1 - x) :=
+  (sum_range_reflect g m).symm
 
 theorem box_reflect (m : ℕ) (F : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) :
     box m F = box m (fun a b c d e => F (m-1-a) (m-1-b) (m-1-c) (m-1-d) (m-1-e)) := by
   unfold box
-  rw [r1 m (fun a => ∑ b ∈ Finset.range m, ∑ c ∈ Finset.range m, ∑ d ∈ Finset.range m,
-    ∑ e ∈ Finset.range m, F a b c d e)]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [r1 m (fun b => ∑ c ∈ Finset.range m, ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range m,
+  rw [r1 m (fun a => ∑ b ∈ range m, ∑ c ∈ range m, ∑ d ∈ range m,
+    ∑ e ∈ range m, F a b c d e)]
+  refine sum_congr rfl fun a _ => ?_
+  rw [r1 m (fun b => ∑ c ∈ range m, ∑ d ∈ range m, ∑ e ∈ range m,
     F (m-1-a) b c d e)]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  rw [r1 m (fun c => ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range m, F (m-1-a) (m-1-b) c d e)]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [r1 m (fun d => ∑ e ∈ Finset.range m, F (m-1-a) (m-1-b) (m-1-c) d e)]
-  refine Finset.sum_congr rfl fun d _ => ?_
+  refine sum_congr rfl fun b _ => ?_
+  rw [r1 m (fun c => ∑ d ∈ range m, ∑ e ∈ range m, F (m-1-a) (m-1-b) c d e)]
+  refine sum_congr rfl fun c _ => ?_
+  rw [r1 m (fun d => ∑ e ∈ range m, F (m-1-a) (m-1-b) (m-1-c) d e)]
+  refine sum_congr rfl fun d _ => ?_
   rw [r1 m (fun e => F (m-1-a) (m-1-b) (m-1-c) (m-1-d) e)]
 
 theorem dr {m x y : ℕ} (hx : x < m) (hy : y < m) : δ (m-1-x) (m-1-y) = δ x y := by
@@ -159,32 +159,32 @@ theorem box_bad (m : ℕ) :
       box m (fun a b c d e => cr a b c d e (fun v w => δ w (v + 1))) := by
   rw [box_reflect]
   unfold box
-  refine Finset.sum_congr rfl fun a ha => Finset.sum_congr rfl fun b hb => Finset.sum_congr rfl
+  refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => sum_congr rfl
     fun c hc => Finset.sum_congr rfl fun d hd => Finset.sum_congr rfl fun e he => ?_
   simp only [Finset.mem_range] at ha hb hc hd he
   simp only [cr, dr ha hb, dr hb hc, dr hc hd, dr hd he, dr1 ha hc, dr1 ha hd, dr1 hb hd]
 
 theorem count_box (k : ℕ) :
-    count k = box (k + 1) (fun a b c d e => if allowed (repeatsN a b c d e) then (1 : ℚ) else 0) := by
+    count k = box (k + 1) (fun a b c d e => if allowed (repeatsN a b c d e) then 1 else 0) := by
   simp only [count, box, repeats_eq]
   rw [Fin.sum_univ_eq_sum_range (fun a => ∑ b : Fin (k+1), ∑ c : Fin (k+1), ∑ d : Fin (k+1),
-    ∑ e : Fin (k+1), if allowed (repeatsN a ↑b ↑c ↑d ↑e) then (1 : ℚ) else 0) (k + 1)]
-  refine Finset.sum_congr rfl fun a _ => ?_
+    ∑ e : Fin (k+1), if allowed (repeatsN a ↑b ↑c ↑d ↑e) then 1 else 0) (k + 1)]
+  refine sum_congr rfl fun a _ => ?_
   rw [Fin.sum_univ_eq_sum_range (fun b => ∑ c : Fin (k+1), ∑ d : Fin (k+1),
-    ∑ e : Fin (k+1), if allowed (repeatsN a b ↑c ↑d ↑e) then (1 : ℚ) else 0) (k + 1)]
-  refine Finset.sum_congr rfl fun b _ => ?_
+    ∑ e : Fin (k+1), if allowed (repeatsN a b ↑c ↑d ↑e) then 1 else 0) (k + 1)]
+  refine sum_congr rfl fun b _ => ?_
   rw [Fin.sum_univ_eq_sum_range (fun c => ∑ d : Fin (k+1),
-    ∑ e : Fin (k+1), if allowed (repeatsN a b c ↑d ↑e) then (1 : ℚ) else 0) (k + 1)]
-  refine Finset.sum_congr rfl fun c _ => ?_
+    ∑ e : Fin (k+1), if allowed (repeatsN a b c ↑d ↑e) then 1 else 0) (k + 1)]
+  refine sum_congr rfl fun c _ => ?_
   rw [Fin.sum_univ_eq_sum_range (fun d =>
-    ∑ e : Fin (k+1), if allowed (repeatsN a b c d ↑e) then (1 : ℚ) else 0) (k + 1)]
-  refine Finset.sum_congr rfl fun d _ => ?_
-  rw [Fin.sum_univ_eq_sum_range (fun e => if allowed (repeatsN a b c d e) then (1 : ℚ) else 0) (k + 1)]
+    ∑ e : Fin (k+1), if allowed (repeatsN a b c d ↑e) then 1 else 0) (k + 1)]
+  refine sum_congr rfl fun d _ => ?_
+  rw [Fin.sum_univ_eq_sum_range (fun e => if allowed (repeatsN a b c d e) then 1 else 0) (k + 1)]
 
 theorem count_succ (n : ℕ) :
     count (n + 1) = ((n:ℚ)+1)^5 + 5*((n:ℚ)+1)^4 + 7*((n:ℚ)+1)^3 + 12*((n:ℚ)+1)^2 + 3*((n:ℚ)+1) := by
   rw [count_box, ← good_sum n]
-  have e1 : (fun a b c d e => if allowed (repeatsN a b c d e) then (1 : ℚ) else 0) =
+  have e1 : (fun a b c d e => if allowed (repeatsN a b c d e) then 1 else 0) =
       fun a b c d e => (nc a b c d e + cr a b c d e (fun v w => δ w v + δ w (v + 2))) +
         cr a b c d e (fun v w => δ v (w + 1)) := by
     funext a b c d e; rw [ind_eq]; unfold cr; ring
@@ -211,8 +211,8 @@ theorem recurrence (n : ℕ) : terms (n+7) = 6*terms (n+6) - 15*terms (n+5) +
   ring
 
 open PowerSeries in
-theorem gf : (1-X)^6 * mk terms = (2*X * (14 + 27*X + 21*X^2 + X^3 - 3*X^4) : PowerSeries ℚ) := by
-  set A := mk terms with hA
+theorem gf : (1-X)^6 * PowerSeries.mk terms = (2*X * (14 + 27*X + 21*X^2 + X^3 - 3*X^4) : PowerSeries ℚ) := by
+  set A := PowerSeries.mk terms with hA
   have hl : (1 - X) ^ 6 * A =
       A - C (6:ℚ) * (A * X ^ 1) + C (15:ℚ) * (A * X ^ 2) - C (20:ℚ) * (A * X ^ 3) +
         C (15:ℚ) * (A * X ^ 4) - C (6:ℚ) * (A * X ^ 5) + A * X ^ 6 := by

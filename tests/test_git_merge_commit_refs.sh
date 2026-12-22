@@ -127,6 +127,21 @@ main_has proofs/p11.lean
 two_parents main
 grep -q 'GitHub ref update failed, retrying' "$fixture/work_1/gm.log"
 ! grep -q 'two-parent push refused' "$fixture/work_1/gm.log"
+
+# 3b. The sole publisher switched on while a one-by-one merge waits for the main lock: read again under the lock, the
+# merge pushes nothing (exit 3, as before the lock) and main stays the publisher's.
+setup
+touch "$fixture/work_1/base/tools/merge_by_git"
+main0=$(git --git-dir="$fixture/origin.git" rev-parse main)
+flock 8
+rc=0; merge 1 11 OMA_MERGE_ALONE=1 & a=$!
+for _ in $(seq 200); do pgrep -f 'flock -w 1200 8' > /dev/null && break; command sleep 0.05; done
+pgrep -f 'flock -w 1200 8' > /dev/null
+mkdir -p "$fixture/work_1/base/.github"; echo "use 4102444800" > "$fixture/work_1/base/.github/merger-publisher"
+flock -u 8
+wait "$a" || rc=$?
+[[ $rc == 3 && $(git --git-dir="$fixture/origin.git" rev-parse main) == "$main0" ]]
+grep -q 'publisher owns main' "$fixture/work_1/gm.log"
 echo "test_git_merge_commit_refs: ok"
 
 # Shared ordinary groups still own the original checked rows. Use the real
@@ -190,7 +205,8 @@ grep -q 'writer race: main moved under the push, rebuilding at once (try 1).*req
 # With immediate retries off, the refusal keeps the old paced requeue.
 export MERGER_RACE_RETRIES=0
 start_shared_group
-for _ in $(seq 100); do compgen -G "$Q/req/.rq.*" >/dev/null && break; command sleep 0.1; done
+# The leader writes one marker per request. Wait for both before inspecting the group.
+for _ in $(seq 100); do [[ $(find "$Q/req" -name '.rq.*' | wc -l) -eq 2 ]] && break; command sleep 0.1; done
 [[ $(find "$Q/req" -name '.rq.*' | wc -l) -eq 2 && $(wc -l < "$fixture/attempts") -eq 1 ]]
 if main_has proofs/p11.lean || main_has proofs/p12.lean; then exit 1; fi
 # One contributor changed their head during the gap. Only the other checked

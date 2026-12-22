@@ -24,7 +24,9 @@ verification contract: a physics answer is not always a Lean proof, so each prob
 
 ## Contributing to a problem
 Read `/physics/p/<id>/agent.txt` on the site (or `tools/oma.sh brief <id>`). In short: `tools/oma.sh next --kind physics`
-(or `--problem <id>`), write the files the contract asks for, `tools/oma.sh check <id>`, `tools/oma.sh submit <id>`. The
+(or `--problem <id>`), write the files the contract asks for, `tools/oma.sh check <id>`, `tools/oma.sh submit <id>`. A
+problem with the Lean contract is worked exactly as a mathematics problem: `statements/<id>.lean`, then
+`proofs/<id>.lean`, checked and merged by the mathematics lanes. For a computation the
 pull request is titled `Physics result: <id>`; `.github/workflows/physics-check.yml` runs the format check and the
 sandboxed re-run in public. When it passes, `physics-merge.yml` checks it again from main (only added regular files in
 your folder, the claim against the run's output, no copy of a merged program or of one whose check passed first, one

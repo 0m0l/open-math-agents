@@ -1,6 +1,6 @@
 import OMAStatements.S_mo_422909
 
-open OMA.S_mo_422909
+open OMA.S_mo_422909 Finset Matrix
 
 namespace OMA.P_mo_422909
 
@@ -8,18 +8,18 @@ open Matrix
 
 theorem det_mul_eq_zero_of_minors {n : ℕ} {m : Type*} [Fintype m] [DecidableEq m]
     (N : Matrix (Fin n) m ℂ) (M : Matrix m (Fin n) ℂ)
-    (h : ∀ r : Fin n → m, (Matrix.of fun (i j : Fin n) => M (r i) j).det = 0) :
+    (h : ∀ r : Fin n → m, (of fun (i j : Fin n) => M (r i) j).det = 0) :
     (N * M).det = 0 := by
-  have hNM : (N * M) = Matrix.of fun i => ∑ a, N i a • M a := by
+  have hNM : (N * M) = of fun i => ∑ a, N i a • M a := by
     ext i j
     simp [Matrix.mul_apply, Finset.sum_apply]
   rw [hNM]
-  change (Matrix.detRowAlternating (R := ℂ) (n := Fin n)).toMultilinearMap
+  change (detRowAlternating (R := ℂ) (n := Fin n)).toMultilinearMap
     (fun i => ∑ a, N i a • M a) = 0
   rw [MultilinearMap.map_sum]
-  refine Finset.sum_eq_zero fun r _ => ?_
+  refine sum_eq_zero fun r _ => ?_
   rw [MultilinearMap.map_smul_univ]
-  change (∏ i, N i (r i)) • (Matrix.of fun (i j : Fin n) => M (r i) j).det = 0
+  change (∏ i, N i (r i)) • (of fun (i j : Fin n) => M (r i) j).det = 0
   rw [h r, smul_zero]
 
 theorem part1 (n : ℕ) (A : Matrix (Fin n) (Fin n) ℂ) (hA : A.IsHermitian) :
@@ -42,8 +42,8 @@ theorem part1 (n : ℕ) (A : Matrix (Fin n) (Fin n) ℂ) (hA : A.IsHermitian) :
       have : (fun k => d k ^ (j + 1)) = fun k => d k ^ j * d k := by
         funext k; ring
       rw [this, ← diagonal_mul_diagonal]
-      simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc (star U) U, hUU, Matrix.one_mul]
+      simp only [mul_assoc]
+      rw [← mul_assoc (star U) U, hUU, one_mul]
   have hent : ∀ (j : ℕ) (a b : Fin n),
       (A ^ j) a b = ∑ k, U a k * d k ^ j * star U k b := by
     intro j a b
@@ -52,8 +52,8 @@ theorem part1 (n : ℕ) (A : Matrix (Fin n) (Fin n) ℂ) (hA : A.IsHermitian) :
   have hconj : ∀ j : ℕ, star U * A ^ j * U = diagonal (fun k => d k ^ j) := by
     intro j
     rw [hpow]
-    simp only [Matrix.mul_assoc]
-    rw [hUU, Matrix.mul_one, ← Matrix.mul_assoc, hUU, Matrix.one_mul]
+    simp only [mul_assoc]
+    rw [hUU, mul_one, ← mul_assoc, hUU, one_mul]
   have hiff : (∃ i j, hA.eigenvalues i = hA.eigenvalues j ∧ i ≠ j) ↔
       (vandermonde d).det = 0 := by
     rw [det_vandermonde_eq_zero_iff]
@@ -66,29 +66,29 @@ theorem part1 (n : ℕ) (A : Matrix (Fin n) (Fin n) ℂ) (hA : A.IsHermitian) :
     rw [← exists_mulVec_eq_zero_iff]
     refine ⟨c, hc0, ?_⟩
     funext i
-    simp only [mulVec, dotProduct, Matrix.of_apply, Pi.zero_apply]
-    simp_rw [hent, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun k _ => ?_
+    simp only [mulVec, dotProduct, of_apply, Pi.zero_apply]
+    simp_rw [hent, sum_mul]
+    rw [sum_comm]
+    refine sum_eq_zero fun k _ => ?_
     have hk := congrFun hc k
     simp only [mulVec, dotProduct, vandermonde_apply, Pi.zero_apply] at hk
     calc ∑ j : Fin n, U (r i).1 k * d k ^ (j : ℕ) * star U k (r i).2 * c j
         = U (r i).1 k * star U k (r i).2 * ∑ j : Fin n, d k ^ (j : ℕ) * c j := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [mul_sum]
+          refine sum_congr rfl fun j _ => ?_
           ring
       _ = 0 := by rw [hk, mul_zero]
   · intro hr
-    let M : Matrix (Fin n × Fin n) (Fin n) ℂ := Matrix.of fun p j => (A ^ (j : ℕ)) p.1 p.2
-    let N : Matrix (Fin n) (Fin n × Fin n) ℂ := Matrix.of fun i p => star U i p.1 * U p.2 i
+    let M : Matrix (Fin n × Fin n) (Fin n) ℂ := of fun p j => (A ^ (j : ℕ)) p.1 p.2
+    let N : Matrix (Fin n) (Fin n × Fin n) ℂ := of fun i p => star U i p.1 * U p.2 i
     have hNM : N * M = vandermonde d := by
       ext i j
       have h1 := congrFun (congrFun (hconj j) i) i
       simp only [diagonal_apply_eq] at h1
       rw [vandermonde_apply, ← h1, mul_apply, Fintype.sum_prod_type]
-      simp only [mul_apply, N, M, Matrix.of_apply, Finset.sum_mul]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => ?_
+      simp only [mul_apply, N, M, of_apply, sum_mul]
+      rw [sum_comm]
+      refine sum_congr rfl fun b _ => sum_congr rfl fun a _ => ?_
       ring
     rw [← hNM]
     exact det_mul_eq_zero_of_minors N M fun r => hr r

@@ -43,10 +43,4 @@ theorem OMA.solution : OMA.R_Mandelbrot_MLC_R1_H2_R1.H1 := by
       linarith
     nlinarith
   refine ⟨n, a, hθ_mem, fun q t hq ht => ?_⟩
-  have hqc : dist (p q) c < 1 / ((k : ℝ) + 1) := hn q hq
-  have htc : dist (p t) c < 1 / ((k : ℝ) + 1) := hn t ht
-  calc dist (p q) (p t)
-      ≤ dist (p q) c + dist c (p t) := dist_triangle (p q) c (p t)
-    _ = dist (p q) c + dist (p t) c := by rw [dist_comm c (p t)]
-    _ < 1 / ((k : ℝ) + 1) + 1 / ((k : ℝ) + 1) := by linarith
-    _ < ε := by linarith
+  exact (dist_triangle_right _ _ c).trans_lt (by linarith [hn q hq, hn t ht])
