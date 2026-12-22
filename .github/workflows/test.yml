@@ -19,12 +19,13 @@ concurrency:
 # client_batch on a fresh copy, same pattern as writer_database (#308105).
 jobs:
   # The run's one read of the repository. GitHub limits the Git reads of a whole repository (HTTP 429): with a checkout in
-  # each job, about half of the runs failed on 22 Dec. This job reads the commit under test once, patiently (.github/read_tree.sh),
-  # and the others open its files: read from GitHub once in this run, checked by SHA-256.
+  # each job, about half of the runs failed on 22 Dec. This job reads the commit under test once, patiently (.github/read_tree.sh:
+  # GitHub's archive of the commit, checked against the commit's id, or else Git), and the others open its files:
+  # read from GitHub once in this run, checked by SHA-256.
   # Like this workflow file, the script comes from the commit under test; nothing else of that commit runs here.
   source:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     outputs:
       tree: ${{ steps.read.outputs.tree }}
       full: ${{ steps.read.outputs.full }}
@@ -33,6 +34,8 @@ jobs:
         id: read
         env:
           GH_TOKEN: ${{ github.token }}
+          # (batch_scope compares the merge with its first parent, and looks only at pull requests of 1 or 3 files)
+          PARENTS: ${{ github.event_name == 'pull_request' && (github.event.pull_request.changed_files == 1 || github.event.pull_request.changed_files == 3) }}
         run: |
           curl -sSf --retry 8 --retry-all-errors --retry-max-time 900 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
@@ -61,11 +64,11 @@ jobs:
           tar=$(ls "$RUNNER_TEMP"/source/*.tar)
           echo "$SHA256  $tar" | sha256sum --quiet -c
           tar -xf "$tar"
+          rm "$tar"
           if [[ $tar == */tree.tar ]]; then
             printf '%s\n' '/*' '!/proofs/' '!/statements/' '!/reductions/' | git sparse-checkout set --no-cone --stdin
           fi
           GIT_NO_LAZY_FETCH=1 git checkout -q --force --detach "$GITHUB_SHA"
-          rm "$tar"
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
@@ -390,11 +393,11 @@ jobs:
           tar=$(ls "$RUNNER_TEMP"/source/*.tar)
           echo "$SHA256  $tar" | sha256sum --quiet -c
           tar -xf "$tar"
+          rm "$tar"
           if [[ $tar == */tree.tar ]]; then
             printf '%s\n' '/*' '!/proofs/' '!/statements/' '!/reductions/' | git sparse-checkout set --no-cone --stdin
           fi
           GIT_NO_LAZY_FETCH=1 git checkout -q --force --detach "$GITHUB_SHA"
-          rm "$tar"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
