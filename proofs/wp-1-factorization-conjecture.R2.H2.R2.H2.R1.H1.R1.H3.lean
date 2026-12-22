@@ -1,5 +1,6 @@
 import OMAReductions.R_wp_1_factorization_conjecture_R2_H2_R2_H2_R1_H1_R1
 import Mathlib
+/-! Proof of hole `H3` of the reduction `wp-1-factorization-conjecture.R2.H2.R2.H2.R1.H1.R1` (merged on main). -/
 /-
 Vizing's theorem (upper bound), vendored into the h25 clean-room project.
 
