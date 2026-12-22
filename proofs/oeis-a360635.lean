@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a360635
 import Mathlib
 
+open Nat Finset Multiset Function Fintype
 /-!
 # OEIS A360635: the least k with p(k+1) - p(k) >= n takes every value except 2, 4 and 6
 
@@ -23,16 +24,16 @@ open OMA.S_oeis_a360635
 
 namespace OMA.A360635Proof
 
-abbrev Q (n : ℕ) := {a : Nat.Partition n // 1 ∉ a.parts}
+abbrev Q (n : ℕ) := {a : Partition n // 1 ∉ a.parts}
 
-def q (n : ℕ) : ℕ := Fintype.card (Q n)
+def q (n : ℕ) : ℕ := card (Q n)
 
 lemma recurrence (n : ℕ) : p (n + 1) = p n + q (n + 1) := by
-  have hc : Fintype.card {a : Nat.Partition (n + 1) // 1 ∈ a.parts} = p n := by
+  have hc : card {a : Partition (n + 1) // 1 ∈ a.parts} = p n := by
     simpa [p] using Fintype.card_congr
-      (Nat.Partition.partitionWithPartEquiv (n := n + 1) (a := 1) (by omega) (by omega))
-  have hq := Fintype.card_subtype_compl (fun a : Nat.Partition (n + 1) => 1 ∈ a.parts)
-  have hl := Fintype.card_subtype_le (fun a : Nat.Partition (n + 1) => 1 ∈ a.parts)
+      (Partition.partitionWithPartEquiv (n := n + 1) (a := 1) (by omega) (by omega))
+  have hq := card_subtype_compl (fun a : Partition (n + 1) => 1 ∈ a.parts)
+  have hl := card_subtype_le (fun a : Partition (n + 1) => 1 ∈ a.parts)
   change q (n + 1) = p (n + 1) - _ at hq
   rw [hc] at hq hl
   change p n ≤ p (n + 1) at hl
@@ -51,10 +52,10 @@ lemma sup_mem (s : Multiset ℕ) (h : s ≠ 0) : s.sup ∈ s := by
     · have hm := ih hs
       rw [Multiset.sup_cons]
       by_cases ha : a ≤ s.sup
-      · simpa [max_eq_right ha] using Multiset.mem_cons_of_mem hm
+      · simpa [max_eq_right ha] using mem_cons_of_mem hm
       · simp [max_eq_left (by omega : s.sup ≤ a)]
 
-lemma parts_ne_zero {n : ℕ} (hn : 0 < n) (a : Q n) : a.1.parts ≠ 0 := by
+lemma zz {n : ℕ} (hn : 0 < n) (a : Q n) : a.1.parts ≠ 0 := by
   intro h
   have := a.1.parts_sum
   simp [h] at this
@@ -66,22 +67,22 @@ lemma two_le_part {n : ℕ} (a : Q n) {i : ℕ} (hi : i ∈ a.1.parts) : 2 ≤ i
   omega
 
 lemma sup_ge_two {n : ℕ} (hn : 0 < n) (a : Q n) : 2 ≤ a.1.parts.sup :=
-  two_le_part a (sup_mem _ (parts_ne_zero hn a))
+  two_le_part a (sup_mem _ (zz hn a))
 
 def raise {n : ℕ} (hn : 0 < n) (a : Q n) : Q (n + 1) := by
   let M := a.1.parts.sup
-  have hm : M ∈ a.1.parts := sup_mem _ (parts_ne_zero hn a)
+  have hm : M ∈ a.1.parts := sup_mem _ (zz hn a)
   have hM : 2 ≤ M := two_le_part a hm
   refine ⟨⟨(M + 1) ::ₘ a.1.parts.erase M, ?_, ?_⟩, ?_⟩
   · intro i hi
     rcases Multiset.mem_cons.mp hi with rfl | hi
     · omega
-    · exact a.1.parts_pos (Multiset.mem_of_mem_erase hi)
-  · have hs := congrArg Multiset.sum (Multiset.cons_erase hm)
+    · exact a.1.parts_pos (mem_of_mem_erase hi)
+  · have hs := congrArg sum (cons_erase hm)
     simp only [Multiset.sum_cons, a.1.parts_sum] at hs ⊢
     omega
   · simp only [Multiset.mem_cons, not_or]
-    exact ⟨by omega, fun h => a.2 (Multiset.mem_of_mem_erase h)⟩
+    exact ⟨by omega, fun h => a.2 (mem_of_mem_erase h)⟩
 
 lemma raise_sup {n : ℕ} (hn : 0 < n) (a : Q n) :
     (raise hn a).1.parts.sup = a.1.parts.sup + 1 := by
@@ -94,9 +95,9 @@ lemma raise_erase {n : ℕ} (hn : 0 < n) (a : Q n) :
     (raise hn a).1.parts.erase ((raise hn a).1.parts.sup) =
       a.1.parts.erase a.1.parts.sup := by
   rw [raise_sup]
-  exact Multiset.erase_cons_head _ _
+  exact erase_cons_head _ _
 
-lemma raise_injective {n : ℕ} (hn : 0 < n) : Function.Injective (raise hn) := by
+lemma raise_injective {n : ℕ} (hn : 0 < n) : Injective (raise hn) := by
   intro a b h
   have hs := congrArg (fun c : Q (n + 1) => c.1.parts.sup) h
   simp only [raise_sup] at hs
@@ -107,23 +108,23 @@ lemma raise_injective {n : ℕ} (hn : 0 < n) : Function.Injective (raise hn) := 
   apply Nat.Partition.ext
   calc
     a.1.parts = a.1.parts.sup ::ₘ a.1.parts.erase a.1.parts.sup :=
-      (Multiset.cons_erase (sup_mem _ (parts_ne_zero hn a))).symm
+      (cons_erase (sup_mem _ (zz hn a))).symm
     _ = b.1.parts.sup ::ₘ b.1.parts.erase b.1.parts.sup := by rw [he, hm]
-    _ = b.1.parts := Multiset.cons_erase (sup_mem _ (parts_ne_zero hn b))
+    _ = b.1.parts := cons_erase (sup_mem _ (zz hn b))
 
 lemma raise_unique {n : ℕ} (hn : 0 < n) (a : Q n) :
     (raise hn a).1.parts.sup ∉ (raise hn a).1.parts.erase (raise hn a).1.parts.sup := by
   rw [raise_erase, raise_sup]
   intro h
-  have := Multiset.le_sup (Multiset.mem_of_mem_erase h)
+  have := le_sup (mem_of_mem_erase h)
   omega
 
 lemma q_le {n : ℕ} (hn : 0 < n) : q n ≤ q (n + 1) :=
-  Fintype.card_le_of_injective _ (raise_injective hn)
+  card_le_of_injective _ (raise_injective hn)
 
 lemma q_lt_of_repeat {n : ℕ} (hn : 0 < n) (b : Q (n + 1))
     (hb : b.1.parts.sup ∈ b.1.parts.erase b.1.parts.sup) : q n < q (n + 1) := by
-  apply Fintype.card_lt_of_injective_of_notMem (raise hn) (raise_injective hn) (b := b)
+  apply card_lt_of_injective_of_notMem (raise hn) (raise_injective hn) (b := b)
   rintro ⟨a, rfl⟩
   exact raise_unique hn a hb
 
@@ -133,40 +134,40 @@ lemma repeated_sup (a : ℕ) (r : Multiset ℕ) (hr : r.sup ≤ a) :
     simp only [Multiset.sup_cons]
     change max a (max a r.sup) = a
     rw [max_eq_left hr, max_self]
-  rw [hs, Multiset.erase_cons_head]
-  exact Multiset.mem_cons_self _ _
+  rw [hs, erase_cons_head]
+  exact mem_cons_self _ _
 
 lemma q_strict_large {n : ℕ} (hn : 7 ≤ n) : q n < q (n + 1) := by
   by_cases he : (n + 1) % 2 = 0
   · let r := (n + 1 - 4) / 2
     have hsum : 4 + r * 2 = n + 1 := by dsimp [r]; omega
-    let b : Q (n + 1) := ⟨⟨2 ::ₘ 2 ::ₘ Multiset.replicate r 2,
+    let b : Q (n + 1) := ⟨⟨2 ::ₘ 2 ::ₘ replicate r 2,
       by
         intro i hi
-        simp only [Multiset.mem_cons, Multiset.mem_replicate] at hi
+        simp only [Multiset.mem_cons, mem_replicate] at hi
         omega,
-      by simpa [← Nat.add_assoc] using hsum⟩, by simp [Multiset.mem_replicate]⟩
+      by simpa [← add_assoc] using hsum⟩, by simp [mem_replicate]⟩
     apply q_lt_of_repeat (by omega) b
     dsimp only [b]
     apply repeated_sup
-    apply Multiset.sup_le.mpr
+    apply sup_le.mpr
     intro i hi
-    simp only [Multiset.mem_replicate] at hi
+    simp only [mem_replicate] at hi
     omega
   · let r := (n + 1 - 9) / 2
     have hsum : 9 + r * 2 = n + 1 := by dsimp [r]; omega
-    let b : Q (n + 1) := ⟨⟨3 ::ₘ 3 ::ₘ 3 ::ₘ Multiset.replicate r 2,
+    let b : Q (n + 1) := ⟨⟨3 ::ₘ 3 ::ₘ 3 ::ₘ replicate r 2,
       by
         intro i hi
-        simp only [Multiset.mem_cons, Multiset.mem_replicate] at hi
+        simp only [Multiset.mem_cons, mem_replicate] at hi
         omega,
-      by simpa [← Nat.add_assoc] using hsum⟩, by simp [Multiset.mem_replicate]⟩
+      by simpa [← add_assoc] using hsum⟩, by simp [mem_replicate]⟩
     apply q_lt_of_repeat (by omega) b
     dsimp only [b]
     apply repeated_sup
-    apply Multiset.sup_le.mpr
+    apply sup_le.mpr
     intro i hi
-    simp only [Multiset.mem_cons, Multiset.mem_replicate] at hi
+    simp only [Multiset.mem_cons, mem_replicate] at hi
     omega
 
 def enumParts : ℕ → Finset (Multiset ℕ)
@@ -185,14 +186,14 @@ lemma mem_enumParts (n : ℕ) (s : Multiset ℕ) :
       constructor
       · rintro rfl; simp
       · rintro ⟨hs, hp⟩
-        apply Multiset.eq_zero_of_forall_notMem
+        apply eq_zero_of_forall_notMem
         intro i hi
-        have := Multiset.le_sum_of_mem hi
+        have := le_sum_of_mem hi
         have := hp i hi
         omega
     | succ n =>
       rw [enumParts]
-      simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_image]
+      simp only [mem_biUnion, Finset.mem_range, mem_image]
       constructor
       · rintro ⟨i, hi, r, hr, rfl⟩
         obtain ⟨hs, hp⟩ := (ih (n - i) (by omega) r).mp hr
@@ -205,12 +206,12 @@ lemma mem_enumParts (n : ℕ) (s : Multiset ℕ) :
       · rintro ⟨hs, hp⟩
         have hne : s ≠ 0 := by intro h; simp [h] at hs
         obtain ⟨a, ha⟩ : ∃ a, a ∈ s := ⟨s.sup, sup_mem s hne⟩
-        obtain ⟨r, rfl⟩ := Multiset.exists_cons_of_mem ha
-        have ha := hp a (Multiset.mem_cons_self _ _)
+        obtain ⟨r, rfl⟩ := exists_cons_of_mem ha
+        have ha := hp a (mem_cons_self _ _)
         have hsum : a + r.sum = n + 1 := by simpa using hs
         refine ⟨a - 1, by omega, r, ?_, by congr 1; omega⟩
         apply (ih (n - (a - 1)) (by omega) r).mpr
-        exact ⟨by omega, fun i hi => hp i (Multiset.mem_cons_of_mem hi)⟩
+        exact ⟨by omega, fun i hi => hp i (mem_cons_of_mem hi)⟩
 
 lemma q_enum (n : ℕ) : q n = ((enumParts n).filter fun s => 1 ∉ s).card := by
   let e : Q n ≃ ↥((enumParts n).filter fun s => 1 ∉ s) :=
@@ -222,7 +223,7 @@ lemma q_enum (n : ℕ) : q n = ((enumParts n).filter fun s => 1 ∉ s).card := b
         (Finset.mem_filter.mp s.2).2⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-  exact (Fintype.card_congr e).trans (Fintype.card_coe _)
+  exact (Fintype.card_congr e).trans (card_coe _)
 
 set_option maxHeartbeats 1000000 in
 lemma q_small : q 1 = 0 ∧ q 2 = 1 ∧ q 3 = 1 ∧ q 4 = 2 ∧
@@ -268,8 +269,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a360635.main := by
     by_cases hz : m = 0
     · subst m
       refine ⟨0, ?_, ?_⟩
-      · exact (OMA.A360635Proof.qualifies _ _).mpr (Nat.zero_le _)
-      · intro k _; exact Nat.zero_le _
+      · exact (OMA.A360635Proof.qualifies _ _).mpr (zero_le _)
+      · intro k _; exact zero_le _
     · have hpos : 0 < m := by omega
       have hstrict := (OMA.A360635Proof.strict_step m hpos).mpr hm
       refine ⟨OMA.A360635Proof.q m + 1, ?_, ?_⟩
