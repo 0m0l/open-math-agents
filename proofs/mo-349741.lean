@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_349741
-import Mathlib
 
-open MvPolynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_349741.main := by
   intro n hn a b x y z S T hS hT

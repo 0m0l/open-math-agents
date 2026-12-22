@@ -144,43 +144,50 @@ theorem pw_step {late : Bool} {n : ℕ} (P Q : Pos n) (m : Move) (Tb Tw : List (
   subst hq
   exact Step.move P m b (fun hg => hg.elim (pw_not_wins h.1) (pw_not_wins h.2.1)) h.2.2
 
-def pwStone : ℕ → Option Stone
-  | 1 => some Stone.black
-  | 2 => some Stone.white
-  | _ => none
+def pwAp {n : ℕ} (P : Pos n) : Move → Pos n
+  | .place r c => ⟨setCell P.board r c (some P.toMove), P.toMove.other⟩
+  | .push r c r' c' => ⟨fun i j => if Captured (pushed P r c r' c') P.toMove.other r' c' i j
+      then none else pushed P r c r' c' i j, P.toMove.other⟩
 
-def mkBoard (n : ℕ) (rows : List (List ℕ)) : Board n :=
-  fun i j => pwStone ((rows.getD i.val []).getD j.val 0)
+def pwT {n : ℕ} (b : Board n) (s : Stone) : List (ℕ × ℕ) :=
+  (fun T => (List.range n ×ˢ List.range n).filter fun p => decide (cell b p.1 p.2 = some s ∧
+    (Edge1 s p.1 p.2 ∨ ∃ q ∈ T, Adjacent q.1 q.2 p.1 p.2)))^[n * n] []
 
-def mkPos (n : ℕ) (rows : List (List ℕ)) (t : Stone) : Pos n := ⟨mkBoard n rows, t⟩
+def pwG {n : ℕ} (M : List Move) (k : ℕ) : Pos n := (M.take k).foldl pwAp (start n)
 
-def pwTL : ℕ → Pos 3
-  | 0 => start 3
-  | 1 => mkPos 3 [[1, 0, 0], [0, 0, 0], [0, 0, 0]] Stone.white
-  | 2 => mkPos 3 [[1, 0, 2], [0, 0, 0], [0, 0, 0]] Stone.black
-  | 3 => mkPos 3 [[1, 0, 2], [0, 1, 0], [0, 0, 0]] Stone.white
-  | 4 => mkPos 3 [[1, 0, 2], [0, 1, 0], [0, 2, 0]] Stone.black
-  | 5 => mkPos 3 [[1, 0, 2], [0, 1, 1], [0, 2, 0]] Stone.white
-  | 6 => mkPos 3 [[1, 0, 2], [0, 1, 1], [0, 2, 2]] Stone.black
-  | 7 => mkPos 3 [[1, 0, 2], [0, 1, 1], [1, 2, 2]] Stone.white
-  | 8 => mkPos 3 [[1, 1, 2], [0, 2, 0], [1, 2, 2]] Stone.black
-  | 9 => mkPos 3 [[1, 1, 2], [2, 1, 0], [1, 0, 2]] Stone.white
-  | _ => mkPos 3 [[1, 0, 2], [2, 2, 1], [1, 0, 2]] Stone.black
+def pwOk {n : ℕ} (late : Bool) (P : Pos n) (m : Move) : Prop :=
+  NoWinCert P.board Stone.black (pwT P.board Stone.black) ∧
+    NoWinCert P.board Stone.white (pwT P.board Stone.white) ∧ Legal late P m (pwAp P m).board
 
-theorem pwT_steps : ∀ k < 11, Step true (pwTL k) (pwTL (if k = 10 then 7 else k + 1)) := by
+instance {n : ℕ} : DecidableEq (Pos n) := fun P Q =>
+  decidable_of_iff (P.board = Q.board ∧ P.toMove = Q.toMove) (by cases P; cases Q; simp)
+
+instance {n : ℕ} (late : Bool) (P : Pos n) (m : Move) : Decidable (pwOk late P m) := by
+  unfold pwOk; infer_instance
+
+theorem pw_steps {late : Bool} {n : ℕ} (M : List Move) (a : ℕ)
+    (e : (pwG M M.length : Pos n) = pwG M a)
+    (h : ∀ k < M.length, pwOk late (pwG M k : Pos n) (M.getD k (.place 0 0))) :
+    ∀ k < M.length, Step late (pwG M k : Pos n) (pwG M (if k + 1 = M.length then a else k + 1)) := by
   intro k hk
-  interval_cases k
-  · exact pw_step _ _ (Move.place 0 0) [] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 0 2) [(0, 0)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 1 1) [(0, 0)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 2 1) [(0, 0)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 1 2) [(0, 0)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 2 2) [(0, 0)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 2 0) [(0, 0)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 1 0 1) [(0, 0)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 1 1 0) [(0, 0), (0, 1)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 1 1 2) [(0, 0), (0, 1), (1, 1)] [(1, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 1 2 1) [(0, 0)] [(1, 0), (1, 1)] rfl (by decide +kernel)
+  have : pwG M (k + 1) = pwAp (pwG M k : Pos n) (M.getD k (.place 0 0)) := by
+    simp only [pwG, List.take_add_one, List.foldl_append, List.getElem?_eq_getElem hk,
+      List.getD_eq_getElem _ _ hk]
+    rfl
+  have key : Step late (pwG M k : Pos n) (pwAp (pwG M k : Pos n) (M.getD k (.place 0 0))) := by
+    have hk' := h k hk
+    generalize M.getD k (.place 0 0) = m at hk'
+    cases m <;> exact pw_step _ _ _ _ _ rfl hk'
+  split_ifs with h1
+  · rw [← e, ← h1, this]; exact key
+  · rw [this]; exact key
+
+def pwMT : List Move := [.place 0 0, .place 0 2, .place 1 1, .place 2 1, .place 1 2, .place 2 2, .place 2 0, .push 1 1 0 1, .push 1 1 1 0, .push 1 1 1 2, .push 1 1 2 1]
+
+def pwTL : ℕ → Pos 3 := pwG pwMT
+
+theorem pwT_steps : ∀ k < 11, Step true (pwTL k) (pwTL (if k + 1 = 11 then 7 else k + 1)) :=
+  pw_steps (late := true) (n := 3) pwMT 7 (by decide +kernel) (by decide +kernel)
 
 def pwTg (k : ℕ) : ℕ := if k < 11 then k else 7 + (k - 7) % 4
 
@@ -190,7 +197,7 @@ theorem pwT_reading : ∃ n : ℕ, 0 < n ∧ ∃ f : ℕ → Pos n, f 0 = start 
   refine ⟨3, by norm_num, fun k => pwTL (pwTg k), rfl, ?_, 4, 7, by norm_num, ?_⟩
   · intro k
     have h1 : pwTg k < 11 := by unfold pwTg; split_ifs <;> omega
-    have h2 : pwTg (k + 1) = (if pwTg k = 10 then 7 else pwTg k + 1) := by
+    have h2 : pwTg (k + 1) = (if pwTg k + 1 = 11 then 7 else pwTg k + 1) := by
       unfold pwTg; split_ifs <;> omega
     simp only
     rw [h2]
@@ -199,128 +206,12 @@ theorem pwT_reading : ∃ n : ℕ, 0 < n ∧ ∃ f : ℕ → Pos n, f 0 = start 
     have : pwTg (k + 4) = pwTg k := by unfold pwTg; split_ifs <;> omega
     simp only [this]
 
-def pwFL : ℕ → Pos 5
-  | 0 => start 5
-  | 1 => mkPos 5 [[1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.white
-  | 2 => mkPos 5 [[2, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.black
-  | 3 => mkPos 5 [[1, 2, 0, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.white
-  | 4 => mkPos 5 [[1, 2, 0, 0, 0], [2, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.black
-  | 5 => mkPos 5 [[1, 1, 0, 0, 0], [2, 2, 0, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.white
-  | 6 => mkPos 5 [[1, 2, 1, 0, 0], [2, 2, 0, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.black
-  | 7 => mkPos 5 [[1, 2, 1, 1, 0], [2, 2, 0, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.white
-  | 8 => mkPos 5 [[1, 2, 2, 1, 0], [2, 2, 1, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.black
-  | 9 => mkPos 5 [[1, 2, 2, 1, 1], [2, 2, 1, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.white
-  | 10 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 1, 1, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.black
-  | 11 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 1, 1, 1], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.white
-  | 12 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 2, 1, 1], [1, 0, 1, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.black
-  | 13 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 2, 1, 1], [1, 1, 1, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.white
-  | 14 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 2, 1, 1], [2, 1, 1, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0]] Stone.black
-  | 15 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 2, 1, 1], [2, 1, 1, 0, 0], [1, 0, 0, 0, 0], [0, 1, 0, 0, 0]] Stone.white
-  | 16 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 2, 1, 1], [2, 1, 1, 0, 2], [1, 0, 0, 0, 0], [0, 1, 0, 0, 0]] Stone.black
-  | 17 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 0, 1, 1], [2, 1, 1, 2, 1], [1, 0, 0, 0, 0], [0, 1, 0, 0, 0]] Stone.white
-  | 18 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 0, 1, 1], [2, 1, 1, 2, 1], [1, 0, 2, 0, 0], [0, 1, 0, 0, 0]] Stone.black
-  | 19 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 1, 1, 1], [2, 1, 1, 2, 1], [1, 0, 2, 0, 0], [0, 1, 0, 0, 0]] Stone.white
-  | 20 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 1, 1, 1], [2, 1, 1, 2, 1], [1, 0, 2, 0, 2], [0, 1, 0, 0, 0]] Stone.black
-  | 21 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 1, 1, 1], [2, 1, 1, 2, 1], [1, 0, 2, 0, 2], [0, 1, 0, 1, 0]] Stone.white
-  | 22 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 1, 1, 1], [2, 1, 0, 2, 0], [1, 0, 2, 1, 2], [0, 1, 0, 2, 0]] Stone.black
-  | 23 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 1, 1, 1], [2, 1, 0, 2, 0], [1, 0, 2, 1, 1], [0, 1, 0, 2, 2]] Stone.white
-  | 24 => mkPos 5 [[1, 2, 2, 2, 1], [2, 2, 1, 1, 1], [2, 1, 0, 2, 0], [1, 0, 2, 0, 1], [0, 2, 1, 2, 2]] Stone.black
-  | 25 => mkPos 5 [[1, 2, 2, 2, 1], [2, 0, 1, 1, 1], [2, 1, 2, 2, 0], [1, 0, 1, 0, 1], [0, 2, 1, 2, 2]] Stone.white
-  | 26 => mkPos 5 [[0, 2, 2, 2, 1], [2, 1, 2, 1, 1], [2, 1, 2, 2, 0], [1, 0, 1, 0, 1], [0, 2, 1, 2, 2]] Stone.black
-  | 27 => mkPos 5 [[0, 2, 2, 2, 1], [2, 1, 2, 1, 1], [0, 1, 0, 2, 0], [1, 2, 1, 0, 1], [0, 1, 1, 2, 2]] Stone.white
-  | 28 => mkPos 5 [[0, 2, 2, 2, 1], [2, 1, 2, 0, 1], [0, 1, 1, 2, 0], [1, 2, 2, 0, 1], [0, 1, 1, 2, 2]] Stone.black
-  | 29 => mkPos 5 [[0, 2, 2, 2, 1], [1, 1, 2, 0, 1], [2, 1, 1, 2, 0], [1, 0, 2, 0, 1], [0, 1, 1, 2, 2]] Stone.white
-  | 30 => mkPos 5 [[0, 2, 2, 2, 1], [1, 1, 2, 0, 1], [2, 1, 0, 2, 0], [1, 0, 2, 1, 2], [0, 1, 0, 2, 2]] Stone.black
-  | 31 => mkPos 5 [[0, 2, 2, 2, 1], [1, 1, 2, 0, 1], [2, 1, 0, 1, 2], [1, 0, 2, 1, 2], [0, 1, 0, 2, 2]] Stone.white
-  | 32 => mkPos 5 [[0, 2, 2, 2, 1], [1, 1, 2, 0, 1], [2, 1, 0, 1, 2], [2, 0, 2, 1, 2], [1, 1, 0, 2, 2]] Stone.black
-  | 33 => mkPos 5 [[0, 2, 2, 1, 1], [1, 1, 2, 2, 1], [2, 1, 0, 1, 0], [2, 0, 2, 1, 2], [1, 1, 0, 2, 2]] Stone.white
-  | 34 => mkPos 5 [[0, 2, 2, 1, 1], [1, 1, 2, 2, 1], [2, 1, 0, 1, 0], [2, 0, 2, 0, 2], [1, 2, 1, 2, 2]] Stone.black
-  | 35 => mkPos 5 [[0, 2, 2, 1, 1], [1, 1, 2, 0, 1], [2, 1, 0, 1, 2], [2, 0, 2, 0, 1], [1, 2, 1, 2, 2]] Stone.white
-  | 36 => mkPos 5 [[0, 2, 2, 1, 1], [1, 1, 2, 0, 1], [2, 2, 0, 1, 2], [2, 1, 2, 0, 1], [0, 2, 0, 2, 2]] Stone.black
-  | 37 => mkPos 5 [[0, 2, 2, 1, 1], [1, 1, 2, 0, 1], [2, 2, 0, 1, 2], [2, 1, 2, 0, 1], [2, 1, 0, 2, 2]] Stone.white
-  | 38 => mkPos 5 [[0, 2, 2, 1, 1], [1, 0, 2, 0, 1], [2, 2, 1, 2, 2], [2, 0, 2, 0, 1], [2, 1, 0, 2, 2]] Stone.black
-  | 39 => mkPos 5 [[0, 2, 2, 1, 1], [1, 0, 2, 0, 1], [2, 2, 1, 2, 2], [2, 0, 1, 0, 1], [2, 1, 2, 2, 2]] Stone.white
-  | 40 => mkPos 5 [[0, 2, 2, 1, 1], [1, 0, 2, 1, 2], [2, 2, 0, 2, 2], [2, 0, 1, 0, 1], [2, 1, 2, 2, 2]] Stone.black
-  | 41 => mkPos 5 [[0, 2, 2, 1, 1], [1, 0, 2, 1, 2], [2, 1, 0, 2, 2], [2, 2, 1, 0, 1], [2, 1, 0, 2, 2]] Stone.white
-  | 42 => mkPos 5 [[2, 2, 2, 1, 1], [1, 0, 2, 1, 2], [2, 1, 0, 2, 2], [2, 2, 1, 0, 1], [2, 1, 0, 2, 2]] Stone.black
-  | 43 => mkPos 5 [[2, 2, 2, 1, 1], [1, 0, 2, 1, 2], [2, 1, 0, 2, 2], [2, 0, 1, 0, 1], [2, 1, 2, 1, 2]] Stone.white
-  | 44 => mkPos 5 [[2, 2, 2, 1, 1], [1, 0, 2, 0, 2], [2, 1, 1, 2, 2], [2, 0, 2, 0, 1], [2, 1, 2, 1, 2]] Stone.black
-  | 45 => mkPos 5 [[2, 2, 2, 1, 1], [1, 2, 1, 0, 2], [0, 1, 1, 2, 2], [2, 0, 2, 0, 1], [2, 1, 2, 1, 2]] Stone.white
-  | 46 => mkPos 5 [[2, 2, 2, 1, 1], [1, 2, 1, 0, 2], [0, 1, 0, 2, 2], [2, 0, 2, 1, 1], [2, 1, 2, 2, 2]] Stone.black
-  | 47 => mkPos 5 [[2, 2, 2, 1, 1], [1, 0, 1, 0, 2], [2, 1, 0, 2, 2], [1, 0, 2, 1, 1], [2, 1, 2, 2, 2]] Stone.white
-  | 48 => mkPos 5 [[2, 2, 2, 1, 1], [1, 0, 1, 0, 2], [2, 2, 1, 2, 2], [1, 0, 2, 0, 1], [2, 1, 2, 2, 2]] Stone.black
-  | 49 => mkPos 5 [[2, 2, 0, 1, 1], [1, 0, 1, 2, 2], [2, 2, 1, 1, 2], [1, 0, 2, 0, 1], [2, 1, 2, 2, 2]] Stone.white
-  | 50 => mkPos 5 [[2, 2, 0, 1, 1], [1, 0, 1, 2, 2], [2, 2, 0, 1, 2], [2, 1, 2, 0, 1], [2, 1, 2, 2, 2]] Stone.black
-  | 51 => mkPos 5 [[2, 1, 2, 1, 1], [1, 0, 1, 0, 2], [2, 2, 0, 1, 2], [2, 1, 2, 0, 1], [2, 1, 2, 2, 2]] Stone.white
-  | 52 => mkPos 5 [[2, 1, 2, 1, 1], [1, 0, 2, 0, 2], [2, 2, 1, 1, 2], [2, 0, 2, 0, 1], [2, 1, 2, 2, 2]] Stone.black
-  | 53 => mkPos 5 [[2, 1, 2, 1, 1], [1, 0, 2, 0, 2], [2, 2, 1, 1, 0], [2, 0, 1, 2, 1], [2, 1, 2, 2, 2]] Stone.white
-  | 54 => mkPos 5 [[2, 2, 2, 1, 1], [1, 1, 2, 0, 2], [2, 2, 0, 1, 0], [2, 0, 1, 2, 1], [2, 1, 2, 2, 2]] Stone.black
-  | 55 => mkPos 5 [[2, 2, 2, 1, 1], [1, 1, 2, 0, 1], [2, 2, 0, 1, 2], [2, 0, 1, 0, 1], [2, 1, 2, 2, 2]] Stone.white
-  | 56 => mkPos 5 [[2, 2, 2, 1, 1], [1, 0, 2, 0, 1], [2, 2, 1, 2, 2], [2, 0, 1, 0, 1], [2, 1, 2, 2, 2]] Stone.black
-  | _ => mkPos 5 [[2, 2, 2, 1, 1], [1, 0, 2, 0, 1], [2, 1, 1, 2, 2], [2, 2, 1, 0, 1], [2, 1, 0, 2, 2]] Stone.white
+def pwMF : List Move := [.place 0 0, .push 0 0 1 0, .push 0 0 0 1, .push 1 0 2 0, .push 0 1 1 1, .push 0 1 0 2, .place 0 3, .push 0 2 1 2, .place 0 4, .push 0 3 1 3, .place 1 4, .push 1 2 2 2, .place 2 1, .push 2 0 3 0, .place 4 1, .place 2 4, .push 2 4 2 3, .place 3 2, .place 1 2, .place 3 4, .place 4 3, .push 4 3 3 3, .push 3 4 4 4, .push 4 1 4 2, .push 3 2 2 2, .push 1 2 1 1, .push 4 1 3 1, .push 3 2 2 2, .push 1 0 2 0, .push 3 4 3 3, .push 2 3 2 4, .push 3 0 4 0, .push 0 3 1 3, .push 4 1 4 2, .push 3 4 2 4, .push 2 1 3 1, .push 4 1 4 0, .push 2 3 2 2, .push 3 2 4 2, .push 1 4 1 3, .push 2 1 3 1, .place 0 0, .push 4 3 4 2, .push 3 2 2 2, .push 1 2 1 1, .push 4 3 3 3, .push 3 0 2 0, .push 2 1 2 2, .push 2 3 1 3, .push 3 0 3 1, .push 0 1 0 2, .push 1 2 2 2, .push 3 2 3 3, .push 0 1 1 1, .push 1 4 2 4, .push 2 3 2 2, .push 2 1 3 1, .push 1 4 1 3]
 
-theorem pwF_steps : ∀ k < 58, Step false (pwFL k) (pwFL (if k = 57 then 42 else k + 1)) := by
-  intro k hk
-  interval_cases k
-  · exact pw_step _ _ (Move.place 0 0) [] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 0 0 1 0) [(0, 0)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 0 0 0 1) [] [(0, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 0 2 0) [(0, 0), (1, 0)] [] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 0 1 1 1) [(0, 0)] [(1, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 0 1 0 2) [(0, 0), (0, 1)] [(1, 0), (1, 1)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 0 3) [(0, 0), (0, 2)] [(0, 1), (1, 0), (1, 1)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 0 2 1 2) [(0, 0), (0, 2), (0, 3)] [(0, 1), (1, 0), (1, 1)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 0 4) [(0, 0), (0, 3)] [(0, 1), (0, 2), (1, 0), (1, 1)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 0 3 1 3) [(0, 0), (0, 3), (0, 4)] [(0, 1), (0, 2), (1, 0), (1, 1)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 1 4) [(0, 0), (0, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 2 2 2) [(0, 0), (0, 4), (1, 2), (1, 3), (1, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 2 1) [(0, 0), (0, 4), (1, 3), (1, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 2)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 0 3 0) [(0, 0), (0, 4), (1, 3), (1, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 2)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 4 1) [(0, 0), (0, 4), (1, 3), (1, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 2), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 2 4) [(0, 0), (0, 4), (1, 3), (1, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 2), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 4 2 3) [(0, 0), (0, 4), (1, 3), (1, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 2), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 3 2) [(0, 0), (0, 4), (1, 3), (1, 4), (2, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 1 2) [(0, 0), (0, 4), (1, 3), (1, 4), (2, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 3 4) [(0, 0), (0, 4), (1, 2), (1, 3), (1, 4), (2, 1), (2, 2), (2, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 4 3) [(0, 0), (0, 4), (1, 2), (1, 3), (1, 4), (2, 1), (2, 2), (2, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 4 3 3 3) [(0, 0), (0, 4), (1, 2), (1, 3), (1, 4), (2, 1), (2, 2), (2, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 4 4 4) [(0, 0), (0, 4), (1, 2), (1, 3), (1, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 4 1 4 2) [(0, 0), (0, 4), (1, 2), (1, 3), (1, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 2 2 2) [(0, 0), (0, 4), (1, 2), (1, 3), (1, 4)] [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 2 1 1) [(0, 0), (0, 4), (1, 2), (1, 3), (1, 4)] [(1, 0), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 4 1 3 1) [(0, 4), (1, 3), (1, 4)] [(1, 0), (2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 2 2 2) [(0, 4), (1, 3), (1, 4)] [(1, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 0 2 0) [(0, 4), (1, 4)] [(1, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 4 3 3) [(0, 4), (1, 4)] [(2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 3 2 4) [(0, 4), (1, 4)] [(2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 0 4 0) [(0, 4), (1, 4)] [(2, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 0 3 1 3) [(0, 4), (1, 4)] [(2, 0), (3, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 4 1 4 2) [(0, 3), (0, 4), (1, 4)] [(2, 0), (3, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 4 2 4) [(0, 3), (0, 4), (1, 4)] [(2, 0), (3, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 1 3 1) [(0, 3), (0, 4), (1, 4)] [(2, 0), (3, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 4 1 4 0) [(0, 3), (0, 4), (1, 4)] [(2, 0), (2, 1), (3, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 3 2 2) [(0, 3), (0, 4), (1, 4)] [(2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 2 4 2) [(0, 3), (0, 4), (1, 4)] [(2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 4 1 3) [(0, 3), (0, 4), (1, 4)] [(2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 1 3 1) [(0, 3), (0, 4), (1, 3)] [(2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.place 0 0) [(0, 3), (0, 4), (1, 3)] [(2, 0), (3, 0), (3, 1), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 4 3 4 2) [(0, 3), (0, 4), (1, 3)] [(0, 0), (0, 1), (0, 2), (1, 2), (2, 0), (3, 0), (3, 1), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 2 2 2) [(0, 3), (0, 4), (1, 3)] [(0, 0), (0, 1), (0, 2), (1, 2), (2, 0), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 2 1 1) [(0, 3), (0, 4)] [(0, 0), (0, 1), (0, 2), (1, 2), (2, 0), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 4 3 3 3) [(0, 3), (0, 4)] [(0, 0), (0, 1), (0, 2), (1, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 0 2 0) [(0, 3), (0, 4)] [(0, 0), (0, 1), (0, 2), (1, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 1 2 2) [(0, 3), (0, 4)] [(0, 0), (0, 1), (0, 2), (2, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 3 1 3) [(0, 3), (0, 4)] [(0, 0), (0, 1), (0, 2), (2, 0), (2, 1), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 0 3 1) [(0, 3), (0, 4)] [(0, 0), (0, 1), (2, 0), (2, 1), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 0 1 0 2) [(0, 3), (0, 4)] [(0, 0), (0, 1), (2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 2 2 2) [(0, 1), (0, 3), (0, 4)] [(0, 0), (2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 3 2 3 3) [(0, 1), (0, 3), (0, 4)] [(0, 0), (2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 0 1 1 1) [(0, 1), (0, 3), (0, 4)] [(0, 0), (2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 4 2 4) [(0, 3), (0, 4)] [(0, 0), (0, 1), (0, 2), (1, 2), (2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 3 2 2) [(0, 3), (0, 4), (1, 4)] [(0, 0), (0, 1), (0, 2), (1, 2), (2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 2 1 3 1) [(0, 3), (0, 4), (1, 4)] [(0, 0), (0, 1), (0, 2), (1, 2), (2, 0), (2, 1), (3, 0), (4, 0)] rfl (by decide +kernel)
-  · exact pw_step _ _ (Move.push 1 4 1 3) [(0, 3), (0, 4), (1, 4)] [(0, 0), (0, 1), (0, 2), (1, 2), (2, 0), (3, 0), (3, 1), (4, 0)] rfl (by decide +kernel)
+def pwFL : ℕ → Pos 5 := pwG pwMF
 
+theorem pwF_steps : ∀ k < 58, Step false (pwFL k) (pwFL (if k + 1 = 58 then 42 else k + 1)) :=
+  pw_steps (late := false) (n := 5) pwMF 42 (by decide +kernel) (by decide +kernel)
 def pwFg (k : ℕ) : ℕ := if k < 58 then k else 42 + (k - 42) % 16
 
 theorem pwF_reading : ∃ n : ℕ, 0 < n ∧ ∃ f : ℕ → Pos n, f 0 = start n ∧
@@ -329,7 +220,7 @@ theorem pwF_reading : ∃ n : ℕ, 0 < n ∧ ∃ f : ℕ → Pos n, f 0 = start 
   refine ⟨5, by norm_num, fun k => pwFL (pwFg k), rfl, ?_, 16, 42, by norm_num, ?_⟩
   · intro k
     have h1 : pwFg k < 58 := by unfold pwFg; split_ifs <;> omega
-    have h2 : pwFg (k + 1) = (if pwFg k = 57 then 42 else pwFg k + 1) := by
+    have h2 : pwFg (k + 1) = (if pwFg k + 1 = 58 then 42 else pwFg k + 1) := by
       unfold pwFg; split_ifs <;> omega
     simp only
     rw [h2]

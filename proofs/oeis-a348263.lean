@@ -1,7 +1,4 @@
 import OMAStatements.S_oeis_a348263
-import Mathlib
-open OMA.S_oeis_a348263
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a348263.main) := by
   rintro ⟨o, -, h⟩
   have := o.le_sup (f := id) <| (h (2 ^ (o.sup id + 1))).2 ⟨GaloisField 2 (o.sup id + 1), inferInstance, inferInstance, GaloisField.card _ _ (by omega), ?_⟩

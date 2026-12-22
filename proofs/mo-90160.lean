@@ -1,9 +1,6 @@
 import OMAStatements.S_mo_90160
-import Mathlib
-open Real
-open Finset
-open OMA.S_mo_90160
-private lemma dotA {n : ℕ} (p : P n) (v : Fin n → ℝ) : (∑ i, rootA p i * v i) = v p.1.1 - v p.1.2 := by
+open Real Finset OMA.S_mo_90160
+lemma dotA {n : ℕ} (p : P n) (v : Fin n → ℝ) : (∑ i, rootA p i * v i) = v p.1.1 - v p.1.2 := by
  simp [rootA, sub_mul, sum_sub_distrib, ite_mul]
 theorem OMA.solution : type_of% @OMA.S_mo_90160.main := by
  intro n t g l α ht

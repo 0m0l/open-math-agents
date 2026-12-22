@@ -1,133 +1,118 @@
 import OMAStatements.S_mo_264811
 
-namespace OMA.S_mo_264811
-
+open OMA.S_mo_264811
 open Set MeasureTheory
 open scoped ENNReal
 
-private def region : Set (ℝ × ℝ) :=
-  {z | 1 < z.1 ∧ 0 < z.2 ∧ z.2 < z.1⁻¹}
+namespace OMA.P_mo_264811
 
-private noncomputable def witness : ℝ × ℝ → ℝ :=
-  region.indicator (fun _ => 1)
+noncomputable def f : ℝ × ℝ → ℝ :=
+  {z : ℝ × ℝ | 0 < z.2 ∧ z.2 < z.1⁻¹}.indicator (fun _ => 1)
 
-private theorem witness_measurable : Measurable witness := by
+lemma mf : Measurable f := by
   apply measurable_const.indicator
-  exact (measurableSet_lt measurable_const measurable_fst).inter
-    ((measurableSet_lt measurable_const measurable_snd).inter
-      (measurableSet_lt measurable_snd measurable_fst.inv))
+  exact (measurableSet_lt measurable_const measurable_snd).inter
+    (measurableSet_lt measurable_snd measurable_fst.inv)
 
-private theorem witness_moment (p : ℝ) (hp : 0 < p) (t : ℝ) :
-    sliceMoment p witness t = if 1 < t then ENNReal.ofReal t⁻¹ else 0 := by
-  classical
-  by_cases ht : 1 < t
-  · have heq : (fun x : ℝ => ‖witness (t, x)‖ₑ ^ p) =
-        (Ioo 0 t⁻¹).indicator (1 : ℝ → ℝ≥0∞) := by
-      funext x
-      by_cases hx : x ∈ Ioo 0 t⁻¹
-      · have htx : (t, x) ∈ region := ⟨ht, hx.1, hx.2⟩
-        simp [witness, htx, hx]
-      · have htx : (t, x) ∉ region := fun h => hx ⟨h.2.1, h.2.2⟩
-        simp [witness, htx, hx, ENNReal.zero_rpow_of_pos hp]
-    rw [sliceMoment, heq, lintegral_indicator_one measurableSet_Ioo, Real.volume_Ioo,
-      sub_zero, if_pos ht]
-  · simp [sliceMoment, witness, region, ht, ENNReal.zero_rpow_of_pos hp]
+lemma moment (p : ℝ) (hp : 0 < p) (t : ℝ) :
+    sliceMoment p f t = ENNReal.ofReal t⁻¹ := by
+  unfold sliceMoment
+  have h : (fun x : ℝ => ‖f (t, x)‖ₑ ^ p) =
+      (Ioo 0 t⁻¹).indicator (fun _ => (1 : ℝ≥0∞)) := by
+    funext x
+    by_cases hx : x ∈ Ioo (0 : ℝ) t⁻¹
+    · simp [f, hx, mem_Ioo.mp hx]
+    · simp [f, hx, show ¬ (0 < x ∧ x < t⁻¹) from hx, ENNReal.zero_rpow_of_pos hp]
+  rw [h, lintegral_indicator_const measurableSet_Ioo, one_mul, Real.volume_Ioo, sub_zero]
 
-private theorem weak_zero (p : ℝ) (hp : 0 < p) :
-    weakMixed p (0 : ℝ × ℝ → ℝ) = 0 := by
-  simp [weakMixed, sliceMoment, ENNReal.zero_rpow_of_pos hp,
-    ENNReal.zero_rpow_of_pos (inv_pos.mpr hp)]
-
-private theorem witness_weak (p : ℝ) (hp : 0 < p) : weakMixed p witness ≤ 1 := by
-  apply ENNReal.rpow_le_one _ (inv_nonneg.mpr hp.le)
-  refine iSup_le fun a => ?_
-  by_cases hzero : a = 0
-  · simp [hzero]
-  by_cases htop : a = ∞
-  · simp [htop]
-  have ha : 0 < a.toReal := ENNReal.toReal_pos hzero htop
-  have hsub : {t : ℝ | a < sliceMoment p witness t} ⊆ Ioo 0 a.toReal⁻¹ := by
-    intro t ht
-    change a < sliceMoment p witness t at ht
-    rw [witness_moment p hp] at ht
-    split at ht
-    next ht1 =>
-      have ht0 : 0 < t := zero_lt_one.trans ht1
-      have hlt : a.toReal < t⁻¹ := ENNReal.toReal_lt_of_lt_ofReal ht
-      exact ⟨ht0, (lt_inv_comm₀ ht0 ha).mpr hlt⟩
-    next => exact (not_lt_of_ge bot_le ht).elim
+lemma weak_le (p : ℝ) (hp : 0 < p) : weakMixed p f ≤ 1 := by
+  unfold weakMixed
+  rw [← ENNReal.one_rpow p⁻¹]
+  apply ENNReal.rpow_le_rpow _ (inv_nonneg.mpr hp.le)
+  apply iSup_le
+  intro a
+  by_cases ha : a = 0
+  · simp [ha]
+  by_cases ht : a = ∞
+  · simp [ht]
+  have hap : 0 < a.toReal := ENNReal.toReal_pos ha ht
+  have hsub : {t : ℝ | a < sliceMoment p f t} ⊆ Ioo 0 a.toReal⁻¹ := by
+    intro t h
+    change a < sliceMoment p f t at h
+    rw [moment p hp, ENNReal.lt_ofReal_iff_toReal_lt ht] at h
+    have htp : 0 < t := inv_pos.mp (hap.trans h)
+    exact ⟨htp, (lt_inv_comm₀ htp hap).2 h⟩
   calc
-    a * volume {t : ℝ | a < sliceMoment p witness t}
+    a * volume {t : ℝ | a < sliceMoment p f t}
         ≤ a * volume (Ioo 0 a.toReal⁻¹) := mul_le_mul_right (measure_mono hsub) a
     _ = 1 := by
-      rw [Real.volume_Ioo, sub_zero, ENNReal.ofReal_inv_of_pos ha,
-        ENNReal.ofReal_toReal htop, ENNReal.mul_inv_cancel hzero htop]
+      rw [Real.volume_Ioo, sub_zero, ENNReal.ofReal_inv_of_pos hap,
+        ENNReal.ofReal_toReal ht, ENNReal.mul_inv_cancel ha ht]
 
-private theorem witness_k_bounds (s : ℝ) :
-    mixedK s witness ≤ 1 ∧ mixedK s witness ≤ ENNReal.ofReal s := by
+lemma weak_zero (p : ℝ) (hp : 0 < p) : weakMixed p 0 = 0 := by
+  have h (t : ℝ) : sliceMoment p 0 t = 0 := by
+    simp [sliceMoment, ENNReal.zero_rpow_of_pos hp]
+  simp [weakMixed, h, ENNReal.zero_rpow_of_pos (inv_pos.mpr hp)]
+
+lemma k_le_one (s : ℝ) : mixedK s f ≤ 1 := by
+  unfold mixedK
+  exact (iInf_le _ ⟨f, mf⟩).trans (by
+    simpa [weak_zero 3 (by norm_num)] using weak_le (3 / 2) (by norm_num))
+
+lemma k_le_s (s : ℝ) : mixedK s f ≤ ENNReal.ofReal s := by
+  unfold mixedK
+  exact (iInf_le _ ⟨0, measurable_const⟩).trans (by
+    simp only [weak_zero (3 / 2) (by norm_num), zero_add, sub_zero]
+    simpa using mul_le_mul_right (weak_le 3 (by norm_num)) (ENNReal.ofReal s))
+
+lemma interpolates : interpolationSquare f < ∞ := by
+  unfold interpolationSquare
+  rw [← Ioc_union_Ioi_eq_Ioi (show (0 : ℝ) ≤ 1 by norm_num),
+    lintegral_union measurableSet_Ioi Ioc_disjoint_Ioi_same]
+  apply ENNReal.add_lt_top.mpr
   constructor
-  · unfold mixedK
-    apply (iInf_le _ ⟨witness, witness_measurable⟩).trans
-    simpa [weak_zero 3 (by norm_num)] using witness_weak (3 / 2) (by norm_num)
-  · unfold mixedK
-    apply (iInf_le _ ⟨0, measurable_const⟩).trans
-    simpa [weak_zero (3 / 2) (by norm_num)] using
-      mul_le_mul_right (witness_weak 3 (by norm_num)) (ENNReal.ofReal s)
+  · calc
+      _ ≤ ∫⁻ _ in Ioc (0 : ℝ) 1, (1 : ℝ≥0∞) := by
+        apply setLIntegral_mono' measurableSet_Ioc
+        intro s hs
+        have h := (ENNReal.div_le_div_right (k_le_s s) (ENNReal.ofReal s)).trans
+          ENNReal.div_self_le_one
+        simpa using pow_le_pow_left' h 2
+      _ < ∞ := by simp [setLIntegral_const, Real.volume_Ioc]
+  · have hi := integrableOn_Ioi_rpow_of_lt (a := (-2 : ℝ)) (by norm_num) (c := 1) (by norm_num)
+    calc
+      _ ≤ ∫⁻ s in Ioi (1 : ℝ), ENNReal.ofReal (s ^ (-2 : ℝ)) := by
+        apply setLIntegral_mono' measurableSet_Ioi
+        intro s hs
+        have hs0 : 0 < s := zero_lt_one.trans hs
+        calc
+          _ ≤ (1 / ENNReal.ofReal s) ^ (2 : ℕ) :=
+            pow_le_pow_left' (ENNReal.div_le_div_right (k_le_one s) (ENNReal.ofReal s)) 2
+          _ = _ := by
+            rw [ENNReal.div_eq_inv_mul, mul_one, ← ENNReal.ofReal_inv_of_pos hs0,
+              ← ENNReal.ofReal_pow (inv_nonneg.mpr hs0.le),
+              Real.rpow_neg_eq_inv_rpow, Real.rpow_two]
+      _ < ∞ := by
+        apply (hasFiniteIntegral_iff_ofReal _).mp hi.2
+        exact (ae_restrict_mem measurableSet_Ioi).mono fun s hs =>
+          Real.rpow_nonneg (zero_lt_one.trans hs).le _
 
-private theorem witness_interpolation : interpolationSquare witness < ∞ := by
-  let F : ℝ → ℝ≥0∞ := fun s => (mixedK s witness / ENNReal.ofReal s) ^ (2 : ℕ)
-  have hsmall : (∫⁻ s in Ioc (0 : ℝ) 1, F s) < ∞ := by
-    apply lt_of_le_of_lt (setLIntegral_mono' measurableSet_Ioc
-      (g := fun _ => 1) ?_)
-    · simp [lintegral_const, Measure.restrict_apply MeasurableSet.univ, Real.volume_Ioc]
-    · intro s _
-      have h : mixedK s witness / ENNReal.ofReal s ≤ 1 :=
-        (ENNReal.div_le_div_right (witness_k_bounds s).2 _).trans ENNReal.div_self_le_one
-      simpa [F] using pow_le_pow_left' h 2
-  have hlarge : (∫⁻ s in Ioi (1 : ℝ), F s) < ∞ := by
-    have hInt := integrableOn_Ioi_rpow_of_lt (a := (-2 : ℝ)) (by norm_num)
-      (c := (1 : ℝ)) zero_lt_one
-    have hnonneg : 0 ≤ᵐ[volume.restrict (Ioi (1 : ℝ))] fun s : ℝ => s ^ (-2 : ℝ) := by
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-      exact Real.rpow_nonneg (zero_lt_one.trans hs).le _
-    apply lt_of_le_of_lt (setLIntegral_mono' measurableSet_Ioi
-      (g := fun s : ℝ => ENNReal.ofReal (s ^ (-2 : ℝ))) ?_)
-      ((hasFiniteIntegral_iff_ofReal hnonneg).mp hInt.hasFiniteIntegral)
-    intro s hs
-    have hs0 : 0 < s := zero_lt_one.trans hs
-    have h := pow_le_pow_left' (ENNReal.div_le_div_right (witness_k_bounds s).1
-      (ENNReal.ofReal s)) 2
-    refine h.trans_eq ?_
-    rw [one_div, ← ENNReal.ofReal_inv_of_pos hs0,
-      ← ENNReal.ofReal_pow (inv_nonneg.mpr hs0.le),
-      Real.rpow_neg hs0.le, Real.rpow_two, inv_pow]
-  have hcover : Ioi (0 : ℝ) = Ioc (0 : ℝ) 1 ∪ Ioi 1 := by
-    ext s
-    simp [mem_Ioi]
-  change (∫⁻ s in Ioi (0 : ℝ), F s) < ∞
-  rw [hcover]
-  exact (lintegral_union_le F _ _).trans_lt (ENNReal.add_lt_top.mpr ⟨hsmall, hlarge⟩)
-
-private theorem witness_not_mixed : ¬ mixedSquare witness < ∞ := by
+lemma not_square : ¬ mixedSquare f < ∞ := by
   intro h
-  have hrestrict : (∫⁻ t in Ioi (1 : ℝ), sliceMoment 2 witness t) < ∞ :=
-    (lintegral_mono' Measure.restrict_le_self le_rfl).trans_lt h
-  have heq : (∫⁻ t in Ioi (1 : ℝ), sliceMoment 2 witness t) =
-      ∫⁻ t in Ioi (1 : ℝ), ENNReal.ofReal t⁻¹ := by
-    exact setLIntegral_congr_fun measurableSet_Ioi fun t ht => by
-      rw [witness_moment 2 (by norm_num), if_pos (show 1 < t from ht)]
-  rw [heq] at hrestrict
-  have hn : 0 ≤ᵐ[volume.restrict (Ioi (1 : ℝ))] fun t : ℝ => t⁻¹ := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-    exact inv_nonneg.mpr (zero_lt_one.trans ht).le
-  apply not_integrableOn_Ioi_inv (a := 1)
-  exact ⟨measurable_id.inv.aestronglyMeasurable,
-    (hasFiniteIntegral_iff_ofReal hn).mpr hrestrict⟩
+  unfold mixedSquare at h
+  simp_rw [moment 2 (by norm_num)] at h
+  apply not_integrableOn_Ioi_inv (a := 0)
+  refine ⟨measurable_id.inv.aestronglyMeasurable, ?_⟩
+  apply (hasFiniteIntegral_iff_ofReal _).mpr
+  · exact (setLIntegral_le_lintegral (Ioi (0 : ℝ)) (fun t => ENNReal.ofReal t⁻¹)).trans_lt h
+  · exact (ae_restrict_mem measurableSet_Ioi).mono fun t ht => inv_nonneg.mpr (le_of_lt ht)
 
-end OMA.S_mo_264811
+end OMA.P_mo_264811
 
-open OMA.S_mo_264811 in
+open OMA.P_mo_264811
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_264811.main) := by
   intro h
-  exact witness_not_mixed ((Set.ext_iff.mp h witness).mp
-    ⟨witness_measurable, witness_interpolation⟩).2
+  have hm : f ∈ {g : ℝ × ℝ → ℝ | Measurable g ∧ interpolationSquare g < ∞} := ⟨mf, interpolates⟩
+  rw [h] at hm
+  exact not_square hm.2

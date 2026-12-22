@@ -1,717 +1,617 @@
+/-
+SPDX-License-Identifier: Apache-2.0
+Formal statement by @shalunov (upstream commit 244f93d02d69821d15caa469f08ff1dd79ac2539).
+Proof from @julianibarz (PR #134276, commit d5a09b51c8384c4334292099008227ee2718ce06).
+Source: https://github.com/lefttosolve2/open-math-agents/blob/d5a09b51c8384c4334292099008227ee2718ce06/proofs/mo-120814.lean
+Changes: added source attribution, normalized line endings, and addressed Lean warnings.
+-/
+
 import OMAStatements.S_mo_120814
-import Mathlib.Combinatorics.SimpleGraph.Metric
-import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.Order.Interval.Finset.Fin
-import Mathlib.Algebra.CharP.Two
-import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Tactic
+
+namespace OMA.Geodesics120814
 
 open OMA.S_mo_120814
 
-/-! A seven-valent vertex with a geodesic in the sense of Stricker, MO 120814. -/
-namespace MO120814
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 
-abbrev Vertex := Fin 8
+-- Taking m = a represents a single edge. Otherwise a–m–c is a two-edge path.
+def Short (G : SimpleGraph V) (v a c m : V) : Prop :=
+  m ≠ v ∧ (m = a ∨ G.Adj a m) ∧ G.Adj m c
 
-/-- The rim is 0,1,…,6, the hub is 7, and the four rim diagonals are
-16, 26, 24 and 46. Each edge is listed once, with its smaller end first. -/
-def edges : List (Vertex × Vertex) :=
-  [(0,1), (1,2), (2,3), (3,4), (4,5), (5,6), (0,6),
-   (0,7), (1,7), (2,7), (3,7), (4,7), (5,7), (6,7),
-   (1,6), (2,6), (2,4), (4,6)]
+def bit (a c x y : V) : ZMod 2 :=
+  (if x = a ∧ y = c then 1 else 0) + (if x = c ∧ y = a then 1 else 0)
 
-def graph : SimpleGraph Vertex where
-  Adj x y := (min x y, max x y) ∈ edges
-  symm := ⟨fun x y h => by simpa only [min_comm y x, max_comm y x] using h⟩
-  loopless := ⟨by decide⟩
+lemma add2 (x : ZMod 2) : x + x = 0 := by
+  have h : (2 : ZMod 2) = 0 := by decide
+  rw [← two_mul, h, zero_mul]
 
-instance : DecidableRel graph.Adj := fun x y =>
-  inferInstanceAs (Decidable ((min x y, max x y) ∈ edges))
+omit [Fintype V] in
+lemma bit_symm (a c x y : V) : bit a c x y = bit a c y x := by
+  unfold bit
+  simp only [and_comm (a := y = _)]
+  rw [add_comm]
 
-theorem hub_degree : graph.degree 7 = 7 := by decide
-theorem hub_geodesic : Geodesic graph 0 7 3 := by
+omit [Fintype V] in
+lemma bit_zero {a c x y : V} (h : a = c ∨ (¬ (x = a ∧ y = c) ∧ ¬ (x = c ∧ y = a))) :
+    bit a c x y = 0 := by
+  rcases h with h | ⟨h₁, h₂⟩
+  · subst c
+    exact add2 _
+  · simp [bit, h₁, h₂]
+
+lemma bit_row (a c x : V) :
+    ∑ y : V, bit a c x y = (if x = a then 1 else 0) + (if x = c then 1 else 0) := by
+  simp only [bit, Finset.sum_add_distrib, ite_and]
+  congr 1
+  · by_cases h : x = a
+    · simp_rw [if_pos h]; simp
+    · simp_rw [if_neg h]; simp
+  · by_cases h : x = c
+    · simp_rw [if_pos h]; simp
+    · simp_rw [if_neg h]; simp
+
+-- The mod-two boundary of v–a–m–c–v. The loop a–a contributes zero when m = a.
+def boundary (v a c m x y : V) : ZMod 2 :=
+  bit v a x y + bit a m x y + bit m c x y + bit c v x y
+
+lemma boundary_even (v a c m x : V) : ∑ y : V, boundary v a c m x y = 0 := by
+  simp only [boundary, Finset.sum_add_distrib, bit_row]
+  abel_nf
+  have h : (2 : ZMod 2) = 0 := by decide
+  simp [h]
+
+omit [Fintype V] in
+lemma boundary_v {v a c m : V} (ha : a ≠ v) (hc : c ≠ v) (hm : m ≠ v)
+    (y : V) : boundary v a c m v y =
+    (if y = a then 1 else 0) + (if y = c then 1 else 0) := by
+  simp [boundary, bit, Ne.symm ha, Ne.symm hc, Ne.symm hm]
+
+def Outside (v a c m x : V) : Prop := x ≠ v ∧ x ≠ a ∧ x ≠ c ∧ x ≠ m
+
+omit [Fintype V] in
+lemma boundary_out {v a c m x : V} (hx : Outside v a c m x) (y : V) :
+    boundary v a c m x y = 0 := by
+  rcases hx with ⟨hv, ha, hc, hm⟩
+  simp [boundary, bit, hv, ha, hc, hm]
+
+abbrev Inside (r : V → V → ℕ) (v a c p : V) : Prop :=
+  r v a < r v p ∧ r v p < r v c
+
+def FaceColors (G : SimpleGraph V) (r : V → V → ℕ) : Prop :=
+  ∀ B : V → V → ZMod 2, (∀ x y, B x y = B y x) →
+    (∀ x y, ¬ G.Adj x y → B x y = 0) → (∀ x, ∑ y, B x y = 0) →
+    ∃ s : V → ZMod 2, ∀ x y, G.Adj x y →
+      corner r B s x y + corner r B s y x = B x y
+
+def DistinctRanks (G : SimpleGraph V) (v : V) (ρ : V → ℕ) : Prop :=
+  ∀ x y, G.Adj v x → G.Adj v y → ρ x = ρ y → x = y
+
+-- The boundary gives opposite colors on the two arcs of spokes at v.
+-- Colors are constant on edges away from the boundary vertices.
+lemma crossing {r : V → V → ℕ} {v a c m p q k : V}
+    (sphere : FaceColors G r) (hne : DistinctRanks G v (r v))
+    (ha : G.Adj v a) (hc : G.Adj v c) (hp : G.Adj v p) (hq : G.Adj v q)
+    (hpath : Short G v a c m) (hother : Short G v p q k)
+    (hopp : Inside r v a c p ↔ ¬ Inside r v a c q)
+    (horder : r v a < r v c)
+    (hop : Outside v a c m p) (hoq : Outside v a c m q)
+    (hok : Outside v a c m k) : False := by
+  have hsupp (x y : V) (h : ¬ G.Adj x y) :
+      boundary v a c m x y = 0 := by
+    have off (u w : V) (he : u = w ∨ G.Adj u w) : bit u w x y = 0 := by
+      refine bit_zero (he.imp_right ?_)
+      intro h'
+      constructor
+      · rintro ⟨rfl, rfl⟩
+        exact h h'
+      · rintro ⟨rfl, rfl⟩
+        exact h h'.symm
+    simp only [boundary, off v a (Or.inr ha), off a m (hpath.2.1.imp_left Eq.symm),
+      off m c (Or.inr hpath.2.2), off c v (Or.inr hc.symm), add_zero]
+  obtain ⟨s, hs⟩ := sphere (boundary v a c m)
+    (fun x y => by simp only [boundary]; rw [bit_symm v a x y, bit_symm a m x y,
+       bit_symm m c x y, bit_symm c v x y])
+    hsupp (boundary_even v a c m)
+  have hcorner {x : V} (hx : Outside v a c m x) (y : V) :
+      corner r (boundary v a c m) s x y = s x := by
+    simp [corner, boundary_out hx]
+  have hequal {x y : V} (hx : Outside v a c m x) (hy : Outside v a c m y)
+      (hxy : G.Adj x y) : s x = s y := by
+    have e := hs x y hxy
+    rw [hcorner hx, hcorner hy, boundary_out hx] at e
+    calc
+      s x = (s x + s y) + s y := by rw [add_assoc, add2, add_zero]
+      _ = s y := by rw [e, zero_add]
+  have hspoke {x : V} (hx : Outside v a c m x) (hvx : G.Adj v x) :
+      s v + (if Inside r v a c x then 1 else 0) + s x = 0 := by
+    have e := hs x v hvx.symm
+    rw [boundary_out hx, hcorner hx] at e
+    rw [add_comm] at e
+    simp only [corner, boundary_v ha.ne.symm hc.ne.symm hpath.1] at e
+    have hsum : (∑ w : V, if r v w ≤ r v x then
+        (if w = a then (1 : ZMod 2) else 0) + (if w = c then 1 else 0) else 0) =
+        (if r v a ≤ r v x then 1 else 0) + (if r v c ≤ r v x then 1 else 0) := by
+      have split (w : V) :
+          (if r v w ≤ r v x then (if w = a then (1 : ZMod 2) else 0) +
+            (if w = c then 1 else 0) else 0) =
+          (if w = a ∧ r v w ≤ r v x then 1 else 0) +
+            (if w = c ∧ r v w ≤ r v x then 1 else 0) := by
+        by_cases h : r v w ≤ r v x <;> simp [h]
+      simp_rw [split, Finset.sum_add_distrib, ite_and]
+      simp
+    rw [hsum] at e
+    have hax : r v a ≠ r v x := fun h => hx.2.1 (hne a x ha hvx h).symm
+    have hcx : r v c ≠ r v x := fun h => hx.2.2.1 (hne c x hc hvx h).symm
+    unfold Inside
+    by_cases h₁ : r v a ≤ r v x
+    · by_cases h₂ : r v c ≤ r v x
+      · rw [if_neg (by omega : ¬ (r v a < r v x ∧ r v x < r v c))]
+        simpa [h₁, h₂, add2] using e
+      · rw [if_pos (by omega : r v a < r v x ∧ r v x < r v c)]
+        simpa [h₁, h₂] using e
+    · rw [if_neg (by omega : ¬ (r v a < r v x ∧ r v x < r v c))]
+      simpa [h₁, show ¬ r v c ≤ r v x by omega] using e
+  have hpq : s p = s q := by
+    rcases hother.2.1 with e | h
+    · exact hequal hop hoq (e ▸ hother.2.2)
+    · exact (hequal hop hok h).trans (hequal hok hoq hother.2.2)
+  have ep := hspoke hop hp
+  have eq := hspoke hoq hq
+  have e01 {x : ZMod 2} (h₀ : s v + 0 + x = 0) (h₁ : s v + 1 + x = 0) : False := by
+    have h : (0 : ZMod 2) = 1 := add_left_cancel (add_right_cancel (h₀.trans h₁.symm))
+    exact zero_ne_one h
+  rw [hpq] at ep
+  by_cases hi : Inside r v a c p
+  · rw [if_neg (hopp.mp hi)] at eq
+    rw [if_pos hi] at ep
+    exact e01 eq ep
+  · have hj : Inside r v a c q := by by_contra h; exact hi (hopp.mpr h)
+    rw [if_neg hi] at ep
+    rw [if_pos hj] at eq
+    exact e01 ep eq
+
+
+def Near (G : SimpleGraph V) (a m : V) : Prop := m = a ∨ G.Adj a m
+
+omit [Fintype V] [DecidableEq V] in
+lemma short_near_left {v a c m : V} (h : Short G v a c m) : Near G a m := h.2.1
+
+omit [Fintype V] [DecidableEq V] in
+lemma short_near_right {v a c m : V} (h : Short G v a c m) : Near G c m :=
+  Or.inr h.2.2.symm
+
+omit [Fintype V] [DecidableEq V] in
+lemma pre_no_near {a v b m : V} (h : PreGeodesic G a v b) (hm : m ≠ v)
+    (ha : Near G a m) (hb : Near G b m) : False := by
+  rcases ha with e | ha
+  · subst m
+    rcases hb with e | hb
+    · exact h.1 e
+    · exact h.2.2.2.1 hb.symm
+  · rcases hb with e | hb
+    · subst m
+      exact h.2.2.2.1 ha
+    · exact hm (h.2.2.2.2 m ha hb.symm)
+
+omit [Fintype V] [DecidableEq V] in
+lemma pre_symm {a v b : V} (h : PreGeodesic G a v b) : PreGeodesic G b v a :=
+  ⟨h.1.symm, h.2.2.1.symm, h.2.1.symm, fun e => h.2.2.2.1 e.symm,
+    fun w hw hw' => h.2.2.2.2 w hw'.symm hw.symm⟩
+
+omit [Fintype V] [DecidableEq V] in
+lemma geo_symm {a v b : V} (h : Geodesic G a v b) : Geodesic G b v a := by
+  refine ⟨pre_symm h.1, fun w hw hwb hwa => ?_⟩
+  exact ⟨fun e => (h.2 w hw hwa hwb).2 (pre_symm e),
+    fun e => (h.2 w hw hwa hwb).1 (pre_symm e)⟩
+
+lemma geo_short {a v b p : V} (h : Geodesic G a v b) (hp : G.Adj v p)
+    (hpa : p ≠ a) (hpb : p ≠ b) : ∃ m, Short G v a p m := by
+  classical
+  by_cases e : G.Adj a p
+  · exact ⟨a, h.1.2.1.ne, Or.inl rfl, e⟩
+  by_contra hn
+  apply (h.2 p hp hpa hpb).1
+  refine ⟨hpa.symm, h.1.2.1, hp, e, fun w haw hwp => ?_⟩
+  by_contra hw
+  exact hn ⟨w, hw, Or.inr haw, hwp⟩
+
+lemma incompatible {r : V → V → ℕ} {v a c p q : V}
+    (sphere : FaceColors G r) (hne : DistinctRanks G v (r v))
+    (h₁ : Geodesic G a v p) (h₂ : Geodesic G c v q)
+    (hac : a ≠ c) (haq : a ≠ q) (hpc : p ≠ c) (hpq : p ≠ q)
+    (horder : r v a < r v c) (hopp : Inside r v a c p ↔ ¬ Inside r v a c q) :
+    False := by
+  obtain ⟨m, hm⟩ := geo_short h₁ h₂.1.2.1.symm hac.symm hpc.symm
+  obtain ⟨k, hk⟩ := geo_short (geo_symm h₁) h₂.1.2.2.1 hpq.symm haq.symm
+  apply crossing sphere hne h₁.1.2.1.symm h₂.1.2.1.symm h₁.1.2.2.1
+    h₂.1.2.2.1 hm hk hopp horder
+  · refine ⟨h₁.1.2.2.1.ne.symm, h₁.1.1.symm, hpc, ?_⟩
+    intro e
+    exact pre_no_near h₁.1 hm.1 (short_near_left hm) (Or.inl e.symm)
+  · refine ⟨h₂.1.2.2.1.ne.symm, haq.symm, h₂.1.1.symm, ?_⟩
+    intro e
+    exact pre_no_near h₂.1 hm.1 (short_near_right hm) (Or.inl e.symm)
+  · refine ⟨hk.1, ?_, ?_, ?_⟩
+    · intro e
+      exact pre_no_near h₁.1 hk.1 (Or.inl e) (short_near_left hk)
+    · intro e
+      exact pre_no_near h₂.1 hk.1 (Or.inl e) (short_near_right hk)
+    · intro e
+      exact pre_no_near h₁.1 hk.1
+        (show Near G a k from e.symm ▸ short_near_left hm) (short_near_left hk)
+
+-- Either nonalternating pairing would force disjoint short paths to meet.
+lemma pair_alternates {r : V → V → ℕ} {v a b p q : V}
+    (sphere : FaceColors G r) (hne : DistinctRanks G v (r v))
+    (h₁ : Geodesic G a v p) (h₂ : Geodesic G b v q)
+    (hab : a ≠ b) (haq : a ≠ q) (hpb : p ≠ b) (hpq : p ≠ q)
+    (hap : r v a < r v p) (hbq : r v b < r v q) (hlt : r v a < r v b) :
+    r v b < r v p ∧ r v p < r v q := by
+  have ne₁ : r v p ≠ r v b := fun h => hpb (hne p b h₁.1.2.2.1 h₂.1.2.1.symm h)
+  have ne₂ : r v p ≠ r v q := fun h => hpq (hne p q h₁.1.2.2.1 h₂.1.2.2.1 h)
+  constructor
+  · by_contra h
+    exact incompatible sphere hne h₁ h₂ hab haq hpb hpq hlt (by unfold Inside; omega)
+  · by_contra h
+    exact incompatible sphere hne h₁ (geo_symm h₂) haq hab hpq hpb
+      (by omega) (by unfold Inside; omega)
+
+-- The mates of a and c lie in the inner arc. To reach t, their short paths
+-- must meet the boundary through the other endpoint, unless t = m.
+lemma outside_adj {r : V → V → ℕ} {v a c m p q t : V}
+    (sphere : FaceColors G r) (hne : DistinctRanks G v (r v))
+    (ha : Geodesic G a v q) (hc : Geodesic G c v p)
+    (hm : Short G v a c m) (ht : G.Adj v t)
+    (hl : r v a < r v p) (hr : r v p < r v c)
+    (hl' : r v a < r v q) (hr' : r v q < r v c)
+    (hout : r v c < r v t) : G.Adj a t ∧ G.Adj c t := by
+  have htne (x : V) (h : r v x < r v t) : t ≠ x := by
+    intro e
+    subst t
+    exact (lt_irrefl _ h)
+  have hpne (x : V) (h : r v x ≠ r v p) : p ≠ x := fun e => h (congrArg (r v) e.symm)
+  have hqne (x : V) (h : r v x ≠ r v q) : q ≠ x := fun e => h (congrArg (r v) e.symm)
+  have hp : Outside v a c m p := by
+    refine ⟨hc.1.2.2.1.ne.symm, hpne a hl.ne, hc.1.1.symm, ?_⟩
+    intro e
+    exact pre_no_near hc.1 hm.1 (short_near_right hm) (Or.inl e.symm)
+  have hq : Outside v a c m q := by
+    refine ⟨ha.1.2.2.1.ne.symm, ha.1.1.symm, hqne c hr'.ne.symm, ?_⟩
+    intro e
+    exact pre_no_near ha.1 hm.1 (short_near_left hm) (Or.inl e.symm)
+  by_cases e : t = m
+  · subst m
+    exact ⟨hm.2.1.resolve_left (htne a (hl.trans (hr.trans hout))), hm.2.2.symm⟩
+  have hto : Outside v a c m t :=
+    ⟨ht.ne.symm, htne a (hl.trans (hr.trans hout)), htne c hout, e⟩
+  have hac : r v a < r v c := hl.trans hr
+  have hcross {x k : V} (hx : G.Adj v x) (hxo : Outside v a c m x)
+      (hi : Inside r v a c x) (hk : Short G v x t k)
+      (hko : Outside v a c m k) : False :=
+    crossing sphere hne ha.1.2.1.symm hc.1.2.1.symm hx ht hm hk
+      (by unfold Inside at *; omega) hac hxo hto hko
+  constructor
+  · by_contra! h
+    obtain ⟨k, hk⟩ := geo_short (geo_symm hc) ht (htne p (hr.trans hout)) hto.2.2.1
+    refine hcross hc.1.2.2.1 hp ⟨hl, hr⟩ hk ⟨hk.1, ?_, ?_, ?_⟩
+    · exact fun eq => h (eq ▸ hk.2.2)
+    · exact fun eq => pre_no_near hc.1 hk.1 (Or.inl eq) (short_near_left hk)
+    · intro eq
+      exact pre_no_near hc.1 hk.1 (eq.symm ▸ short_near_right hm) (short_near_left hk)
+  · by_contra! h
+    obtain ⟨k, hk⟩ := geo_short (geo_symm ha) ht (htne q (hr'.trans hout)) hto.2.1
+    refine hcross ha.1.2.2.1 hq ⟨hl', hr'⟩ hk ⟨hk.1, ?_, ?_, ?_⟩
+    · exact fun eq => pre_no_near ha.1 hk.1 (Or.inl eq) (short_near_left hk)
+    · exact fun eq => h (eq ▸ hk.2.2)
+    · intro eq
+      exact pre_no_near ha.1 hk.1 (eq.symm ▸ short_near_left hm) (short_near_left hk)
+
+lemma no_four {v : V} (hs : Spherical G) : ¬ FourThrough G v := by
+  classical
+  obtain ⟨r, hne, sphere⟩ := hs
+  intro hfour
+  obtain ⟨f, hf, hg⟩ := hfour
+  let left (i : Fin 4) := f (Fin.castAdd 4 i)
+  let right (i : Fin 4) := f (Fin.natAdd 4 i)
+  have apart {i j : Fin 4} (hij : i ≠ j) {x y : V}
+      (hx : x = left i ∨ x = right i) (hy : y = left j ∨ y = right j) : x ≠ y := by
+    rintro rfl
+    rcases hx with h | h <;> rcases hy with h' | h' <;>
+      have he := Fin.val_eq_of_eq (hf (h.symm.trans h')) <;>
+      simp only [Fin.val_castAdd, Fin.val_natAdd] at he <;>
+      first | exact hij (Fin.ext he) | exact hij (Fin.ext (by omega))
+  let lo (i : Fin 4) := if r v (left i) < r v (right i) then left i else right i
+  let hi (i : Fin 4) := if r v (left i) < r v (right i) then right i else left i
+  have lo_mem (i : Fin 4) : lo i = left i ∨ lo i = right i := by
+    dsimp [lo]; split <;> simp
+  have hi_mem (i : Fin 4) : hi i = left i ∨ hi i = right i := by
+    dsimp [hi]; split <;> simp
+  have ge (i : Fin 4) : Geodesic G (lo i) v (hi i) := by
+    have hgi : Geodesic G (left i) v (right i) := hg i
+    by_cases h : r v (left i) < r v (right i)
+    · simpa only [lo, hi, if_pos h] using hgi
+    · simpa only [lo, hi, if_neg h] using geo_symm hgi
+  have ascending (i : Fin 4) : r v (lo i) < r v (hi i) := by
+    have hgi := hg i
+    have ne : r v (left i) ≠ r v (right i) :=
+      fun e => hgi.1.1 (hne v _ _ hgi.1.2.1.symm hgi.1.2.2.1 e)
+    by_cases h : r v (left i) < r v (right i)
+    · simp [lo, hi, h]
+    · simpa [lo, hi, h] using (show r v (right i) < r v (left i) by omega)
+  have inj : Function.Injective (fun i => r v (lo i)) := by
+    intro i j e
+    by_contra h
+    exact apart h (lo_mem i) (lo_mem j)
+      (hne v _ _ (ge i).1.2.1.symm (ge j).1.2.1.symm e)
+  let s := Finset.univ.image (fun i => r v (lo i))
+  have hcard : s.card = 4 := by simp [s, Finset.card_image_of_injective _ inj]
+  let order := s.orderEmbOfFin hcard
+  have hm (i : Fin 4) : ∃ j, r v (lo j) = order i := by
+    obtain ⟨j, _, hj⟩ := Finset.mem_image.1 (s.orderEmbOfFin_mem hcard i)
+    exact ⟨j, hj⟩
+  choose idx hidx using hm
+  let a (i : Fin 4) := lo (idx i)
+  let b (i : Fin 4) := hi (idx i)
+  have ordered : StrictMono (fun i => r v (a i)) := by
+    intro i j h
+    change r v (lo (idx i)) < r v (lo (idx j))
+    rw [hidx, hidx]
+    exact order.strictMono h
+  have hgeo (i : Fin 4) : Geodesic G (a i) v (b i) := ge (idx i)
+  have alt {i j : Fin 4} (hij : i < j) :
+      r v (a j) < r v (b i) ∧ r v (b i) < r v (b j) := by
+    have h : idx i ≠ idx j := by
+      intro e
+      exact (ordered hij).ne (congrArg (fun k => r v (lo k)) e)
+    exact pair_alternates sphere (hne v) (hgeo i) (hgeo j)
+      (apart h (lo_mem _) (lo_mem _)) (apart h (lo_mem _) (hi_mem _))
+      (apart h (hi_mem _) (lo_mem _)) (apart h (hi_mem _) (hi_mem _))
+      (ascending _) (ascending _) (ordered hij)
+  have h01 : r v (a 0) < r v (a 1) := ordered (show (0 : Fin 4) < 1 by decide)
+  have ha03 := (alt (show (0 : Fin 4) < 3 by decide)).1
+  have ha10 : r v (a 1) < r v (b 0) :=
+    (ordered (show (1 : Fin 4) < 3 by decide)).trans ha03
+  have hb01 := (alt (show (0 : Fin 4) < 1 by decide)).2
+  have hb12 := (alt (show (1 : Fin 4) < 2 by decide)).2
+  have hb23 := (alt (show (2 : Fin 4) < 3 by decide)).2
+  have hd {x y : V} (h : r v x < r v y) : x ≠ y := fun e => h.ne (congrArg (r v) e)
+  obtain ⟨m, hm⟩ := geo_short (hgeo 0) (hgeo 1).1.2.2.1
+    (hd (h01.trans (ha10.trans hb01))).symm (hd hb01).symm
+  have edge₂ := outside_adj sphere (hne v) (hgeo 0) (geo_symm (hgeo 1)) hm
+    (hgeo 2).1.2.2.1 h01 (ha10.trans hb01) (h01.trans ha10) hb01 hb12
+  have edge₃ := outside_adj sphere (hne v) (hgeo 0) (geo_symm (hgeo 1)) hm
+    (hgeo 3).1.2.2.1 h01 (ha10.trans hb01) (h01.trans ha10) hb01 (hb12.trans hb23)
+  have h₀₂ := h01.trans (ha10.trans (hb01.trans hb12))
+  have h₀₁ := h01.trans (ha10.trans hb01)
+  exact crossing sphere (hne v) (hgeo 0).1.2.1.symm (hgeo 2).1.2.2.1
+    (hgeo 1).1.2.2.1 (hgeo 3).1.2.2.1
+    (show Short G v (a 0) (b 2) (a 0) from ⟨(hgeo 0).1.2.1.ne, Or.inl rfl, edge₂.1⟩)
+    (show Short G v (b 1) (b 3) (b 1) from ⟨(hgeo 1).1.2.2.1.ne.symm, Or.inl rfl, edge₃.2⟩)
+    (by unfold Inside; omega) h₀₂
+    ⟨(hgeo 1).1.2.2.1.ne.symm, (hd h₀₁).symm, hd hb12, (hd h₀₁).symm⟩
+    ⟨(hgeo 3).1.2.2.1.ne.symm, (hd (h₀₂.trans hb23)).symm, (hd hb23).symm,
+      (hd (h₀₂.trans hb23)).symm⟩
+    ⟨(hgeo 1).1.2.2.1.ne.symm, (hd h₀₁).symm, hd hb12, (hd h₀₁).symm⟩
+
+-- The rim is 0 through 6 in cyclic order, with hub 7 and extra chord 4–6.
+def wheelAdj (x y : Fin 8) : Prop :=
+  x ≠ y ∧ (x = 7 ∨ y = 7 ∨ (x.val + 1) % 7 = y.val ∨
+    (y.val + 1) % 7 = x.val ∨ (x = 4 ∧ y = 6) ∨ (x = 6 ∧ y = 4))
+
+instance (x y : Fin 8) : Decidable (wheelAdj x y) := inferInstanceAs
+  (Decidable (_ ∧ (_ ∨ _ ∨ _ ∨ _ ∨ (_ ∧ _) ∨ (_ ∧ _))))
+
+def wheel : SimpleGraph (Fin 8) where
+  Adj := wheelAdj
+  symm := ⟨fun x y h => by unfold wheelAdj at *; tauto⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
+
+instance : DecidableRel wheel.Adj := fun x y => inferInstanceAs (Decidable (wheelAdj x y))
+
+def wheelRank (x y : Fin 8) : ℕ :=
+  if x = 7 then y.val else if y = 7 then 0 else
+    if (y.val + 1) % 7 = x.val then 1 else if (x.val + 1) % 7 = y.val then 3 else 2
+
+lemma wheel_rank_inj : ∀ x a b, wheelAdj x a → wheelAdj x b →
+    wheelRank x a = wheelRank x b → a = b := by decide
+
+lemma wheel_degree : (wheel.neighborSet 7).ncard = 7 := by
+  have h : wheel.neighborSet 7 = ({7} : Set (Fin 8))ᶜ := by
+    ext x
+    change wheelAdj 7 x ↔ x ≠ 7
+    simp [wheelAdj, ne_comm]
+  rw [h, Set.ncard_compl]
+  simp
+
+lemma wheel_geo : Geodesic wheel 0 7 3 := by
   unfold Geodesic PreGeodesic
   decide
 
-/-- A short connection using only vertices outside S. The endpoints are
-required to be outside S by the caller. -/
-private def short (S : Finset Vertex) (a b : Vertex) : Prop :=
-  a = b ∨ graph.Adj a b ∨ ∃ x, x ∉ S ∧ graph.Adj a x ∧ graph.Adj x b
+def route (p : Fin 8) (i : Fin 7) : Fin 8 :=
+  if p = 7 then ⟨i.val, by omega⟩ else ⟨(p.val + 1 + min i.val 5) % 7, by omega⟩
 
-private instance (S : Finset Vertex) (a b : Vertex) : Decidable (short S a b) :=
-  inferInstanceAs (Decidable (a = b ∨ graph.Adj a b ∨ ∃ x, x ∉ S ∧ graph.Adj a x ∧ graph.Adj x b))
-
-abbrev remaining (S : Finset Vertex) : Set Vertex := (S : Set Vertex)ᶜ
-
-private theorem short_reachable {S : Finset Vertex} (a b : remaining S)
-    (h : short S a b) : (graph.induce (remaining S)).Reachable a b := by
-  rcases h with eq | adj | ⟨x,hx,hax,hxb⟩
-  · exact (Subtype.ext eq) ▸ .rfl
-  · exact (SimpleGraph.induce_adj.mpr adj).reachable
-  · let w : remaining S := ⟨x,hx⟩
-    exact ((SimpleGraph.induce_adj (u:=a) (v:=w)).mpr hax).reachable.trans
-      ((SimpleGraph.induce_adj (u:=w) (v:=b)).mpr hxb).reachable
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 10000000 in
-private theorem survives_check : ∀ S : Finset Vertex, S.card ≤ 2 →
-    ∀ x y : Vertex, x ∉ S → y ∉ S → ∃ w : Vertex, w ∉ S ∧ short S x w ∧ short S w y := by
+lemma route_avoid : ∀ (p : Fin 8) (i : Fin 7), route p i ≠ 7 ∧ route p i ≠ p := by
   decide
 
-set_option maxRecDepth 10000 in
-private theorem any_left : ∀ T : Finset Vertex, T.card ≤ 2 → ∃ x : Vertex, x ∉ T := by
+lemma route_covers : ∀ (p x : Fin 8), x ≠ 7 → x ≠ p → ∃ i : Fin 7, route p i = x := by
   decide
 
-/-- Deleting any set of up to two vertices leaves a connected induced graph. -/
-theorem connected_after_deletion (S : Finset Vertex) (hS : S.card ≤ 2) :
-    (graph.induce (remaining S)).Connected := by
-  obtain ⟨x,hx⟩ := any_left S hS
-  have : Nonempty (remaining S) := ⟨⟨x,hx⟩⟩
-  refine ⟨?_⟩
-  intro x y
-  obtain ⟨w,hw,hx,hy⟩ := survives_check S hS x y x.property y.property
-  let z : remaining S := ⟨w,hw⟩
-  exact (short_reachable x z hx).trans (short_reachable z y hy)
+lemma route_step : ∀ (p : Fin 8) (i : Fin 6),
+    route p i.castSucc = route p i.succ ∨ wheelAdj (route p i.castSucc) (route p i.succ) := by
+  decide
 
-end MO120814
+lemma wheel_delete (S : Finset (Fin 8)) (hs : S.card ≤ 2) :
+    (wheel.induce (S : Set (Fin 8))ᶜ).Connected := by
+  rw [SimpleGraph.connected_iff_exists_forall_reachable]
+  by_cases h : (7 : Fin 8) ∈ S
+  · have hcard : (S.erase 7).card ≤ 1 := by
+      rw [Finset.card_erase_of_mem h]
+      omega
+    have hpick : ∃ p : Fin 8, (p = 7 ∨ p ∈ S) ∧ ∀ z ∈ S, z = 7 ∨ z = p := by
+      by_cases e : (S.erase 7).Nonempty
+      · obtain ⟨p, hp⟩ := e
+        refine ⟨p, Or.inr (Finset.mem_erase.1 hp).2, fun z hz => ?_⟩
+        by_cases hz₇ : z = 7
+        · exact Or.inl hz₇
+        · exact Or.inr (Finset.card_le_one_iff.mp hcard (Finset.mem_erase.mpr ⟨hz₇, hz⟩) hp)
+      · refine ⟨7, Or.inl rfl, fun z hz => Or.inl ?_⟩
+        by_contra hn
+        exact e ⟨z, Finset.mem_erase.mpr ⟨hn, hz⟩⟩
+    obtain ⟨p, hp, hbound⟩ := hpick
+    have avoids (i : Fin 7) : route p i ∉ S := by
+      intro hi
+      exact (hbound _ hi).elim (route_avoid p i).1 (route_avoid p i).2
+    let u (i : Fin 7) : ↥((S : Set (Fin 8))ᶜ) := ⟨route p i, avoids i⟩
+    have step (i : Fin 6) : (wheel.induce (S : Set (Fin 8))ᶜ).Reachable
+        (u i.castSucc) (u i.succ) := by
+      rcases route_step p i with he | he
+      · rw [show u i.castSucc = u i.succ from Subtype.ext he]
+      · exact SimpleGraph.Adj.reachable (show (wheel.induce _).Adj (u i.castSucc) (u i.succ) from he)
+    have reach (i : Fin 7) : (wheel.induce (S : Set (Fin 8))ᶜ).Reachable (u 0) (u i) := by
+      induction i using Fin.induction with
+      | zero => exact SimpleGraph.Reachable.refl _
+      | succ i ih => exact ih.trans (step i)
+    refine ⟨u 0, fun x => ?_⟩
+    have hx₀ : x.val ≠ 7 := fun he => x.property (he.symm ▸ h)
+    have hx₁ : x.val ≠ p := by
+      intro he
+      exact hp.elim (fun e => hx₀ (he.trans e)) (fun hm => x.property (he.symm ▸ hm))
+    obtain ⟨i, hi⟩ := route_covers p x.val hx₀ hx₁
+    exact (Subtype.ext hi : u i = x) ▸ reach i
+  · refine ⟨⟨7, h⟩, fun x => ?_⟩
+    by_cases hx : x.val = 7
+    · exact (Subtype.ext hx.symm : (⟨7, h⟩ : ↥((S : Set (Fin 8))ᶜ)) = x) ▸
+        SimpleGraph.Reachable.refl _
+    · exact SimpleGraph.Adj.reachable
+        (show wheelAdj 7 x.val from ⟨fun e => hx e.symm, Or.inl rfl⟩)
 
-/-! Eight boundary vertices in a disk, and the shortest-path crossing obstruction. -/
-namespace FourCore
-abbrev Label := Fin 8
+lemma wheel_edges : ∀ x y : Fin 8, x < y → wheelAdj x y →
+    (x = 0 ∧ y = 1) ∨
+    (x = 0 ∧ y = 6) ∨
+    (x = 0 ∧ y = 7) ∨
+    (x = 1 ∧ y = 2) ∨
+    (x = 1 ∧ y = 7) ∨
+    (x = 2 ∧ y = 3) ∨
+    (x = 2 ∧ y = 7) ∨
+    (x = 3 ∧ y = 4) ∨
+    (x = 3 ∧ y = 7) ∨
+    (x = 4 ∧ y = 5) ∨
+    (x = 4 ∧ y = 6) ∨
+    (x = 4 ∧ y = 7) ∨
+    (x = 5 ∧ y = 6) ∨
+    (x = 5 ∧ y = 7) ∨
+    (x = 6 ∧ y = 7) := by decide
 
-/-- The two inequalities follow from cutting two crossing shortest paths at an intersection. -/
-structure MetricData where
-  d : Label → Label → ℕ
-  symm : ∀ a b, d a b = d b a
-  triangle : ∀ a b c, d a c ≤ d a b + d b c
-  crossing : ∀ a b c e, a < b → b < c → c < e →
-    d a b + d c e ≤ d a c + d b e ∧ d a e + d b c ≤ d a c + d b e
+-- The rim base colors are prefix sums of spoke coefficients.
+def wheelColor (B : Fin 8 → Fin 8 → ZMod 2) (x : Fin 8) : ZMod 2 :=
+  if x = 7 then 0 else ∑ w : Fin 8, if w.val ≤ x.val then B 7 w else 0
 
-/-- Boundary metric obtained from a graph in a disk. The sole topological
-hypothesis says that shortest paths between alternating endpoints have a common
-point, recorded by their exact length decompositions. -/
-def metricOfCrossingPaths {V : Type*} (v : Label → V) (dist : V → V → ℕ)
-    (hsymm : ∀ x y, dist x y = dist y x)
-    (htriangle : ∀ x y z, dist x z ≤ dist x y + dist y z)
-    (meet : ∀ a b c e : Label, a < b → b < c → c < e →
-      ∃ p : V, dist (v a) (v c) = dist (v a) p + dist p (v c) ∧
-        dist (v b) (v e) = dist (v b) p + dist p (v e)) : MetricData where
-  d a b := dist (v a) (v b)
-  symm a b := hsymm _ _
-  triangle a b c := htriangle _ _ _
-  crossing := by
-    intro a b c e hab hbc hce
-    obtain ⟨p,hac,hbe⟩ := meet a b c e hab hbc hce
-    have hab' := htriangle (v a) p (v b)
-    have hce' := htriangle (v c) p (v e)
-    have hae' := htriangle (v a) p (v e)
-    have hbc' := htriangle (v b) p (v c)
-    rw [hsymm p (v b)] at hab'
-    rw [hsymm (v c) p] at hce'
-    constructor <;> omega
+def wheelEquation (B : Fin 8 → Fin 8 → ZMod 2) (x y : Fin 8) : Prop :=
+  corner wheelRank B (wheelColor B) x y + corner wheelRank B (wheelColor B) y x = B x y
 
-/-- The partners in four hypothetical geodesics are distant after the central
-vertex is removed. Every pair from two different geodesics is close. -/
-structure Matching (D : MetricData) where
-  mate : Label → Label
-  invol : Function.Involutive mate
-  free : ∀ i, mate i ≠ i
-  far : ∀ i, 3 ≤ D.d i (mate i)
-  near : ∀ i j, j ≠ i → j ≠ mate i → D.d i j ≤ 2
+lemma wheel_rim_equations (B : Fin 8 → Fin 8 → ZMod 2)
+    (bsym : ∀ x y, B x y = B y x)
+    (bzero : ∀ x y, ¬ wheel.Adj x y → B x y = 0)
+    (beven : ∀ x, ∑ y, B x y = 0) :
+    wheelEquation B 0 1 ∧
+    wheelEquation B 0 6 ∧
+    wheelEquation B 1 2 ∧
+    wheelEquation B 2 3 ∧
+    wheelEquation B 3 4 ∧
+    wheelEquation B 4 5 ∧
+    wheelEquation B 4 6 ∧
+    wheelEquation B 5 6 := by
+  have off (i j : Fin 8) (h : ¬ wheelAdj i j) : B i j = 0 := bzero i j h
+  have back (i j : Fin 8) (h : j < i) : B i j = B j i := bsym i j
+  have sum8 (f : Fin 8 → ZMod 2) :
+      (∑ i : Fin 8, f i) = f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 := by
+    simp [Fin.sum_univ_succ, add_assoc]
+  have two_zero : (2 : ZMod 2) = 0 := by decide
+  have row0 := beven (0 : Fin 8)
+  have row1 := beven (1 : Fin 8)
+  have row2 := beven (2 : Fin 8)
+  have row3 := beven (3 : Fin 8)
+  have row4 := beven (4 : Fin 8)
+  have row5 := beven (5 : Fin 8)
+  simp (disch := decide) [sum8, off, back] at row0 row1 row2 row3 row4 row5
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals simp (disch := decide) [wheelEquation, wheelColor, corner, wheelRank, sum8, off, back]
+  · linear_combination (norm := (ring_nf; simp [two_zero])) row0
+  · linear_combination (norm := (ring_nf; simp [two_zero])) row0 + row1 + row2 + row3 + row4 + row5
+  · linear_combination (norm := (ring_nf; simp [two_zero])) row1
+  · linear_combination (norm := (ring_nf; simp [two_zero])) row2
+  · linear_combination (norm := (ring_nf; simp [two_zero])) row3
+  · linear_combination (norm := (ring_nf; simp [two_zero])) row4
+  · linear_combination (norm := (ring_nf; simp [two_zero])) row4 + row5
+  · linear_combination (norm := (ring_nf; simp [two_zero])) row5
 
-namespace Matching
-variable {D : MetricData} (M : Matching D)
+lemma wheel_spoke_equations (B : Fin 8 → Fin 8 → ZMod 2)
+    (bsym : ∀ x y, B x y = B y x)
+    (bzero : ∀ x y, ¬ wheel.Adj x y → B x y = 0) :
+    wheelEquation B 0 7 ∧
+    wheelEquation B 1 7 ∧
+    wheelEquation B 2 7 ∧
+    wheelEquation B 3 7 ∧
+    wheelEquation B 4 7 ∧
+    wheelEquation B 5 7 ∧
+    wheelEquation B 6 7 := by
+  have off (i j : Fin 8) (h : ¬ wheelAdj i j) : B i j = 0 := bzero i j h
+  have back (i j : Fin 8) (h : j < i) : B i j = B j i := bsym i j
+  have sum8 (f : Fin 8 → ZMod 2) :
+      (∑ i : Fin 8, f i) = f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 := by
+    simp [Fin.sum_univ_succ, add_assoc]
+  have two_zero : (2 : ZMod 2) = 0 := by decide
+  have three_one : (3 : ZMod 2) = 1 := by decide
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals simp (disch := decide) [wheelEquation, wheelColor, corner, wheelRank, sum8, back]
+  all_goals ring_nf; simp [two_zero, three_one]
 
-private theorem separated {a b c e : Label} (hab : a < b) (hbc : b < c) (hce : c < e)
-    (hp : M.mate a = b) (hq : M.mate c = e) : False := by
-  have h := (D.crossing _ _ _ _ hab hbc hce).1
-  have h1 := M.far a
-  have h2 := M.far c
-  rw [hp] at h1
-  rw [hq] at h2
-  have h3 := M.near a c (hab.trans hbc).ne' (by rw [hp]; grind)
-  have hm : M.mate b = a := hp ▸ M.invol a
-  have h4 := M.near b e (hbc.trans hce).ne' (by rw [hm]; grind)
-  omega
+lemma wheel_colors (B : Fin 8 → Fin 8 → ZMod 2)
+    (bsym : ∀ x y, B x y = B y x)
+    (bzero : ∀ x y, ¬ wheel.Adj x y → B x y = 0)
+    (beven : ∀ x, ∑ y, B x y = 0) :
+    ∀ x y, wheel.Adj x y → wheelEquation B x y := by
+  have sorted : ∀ a b, a < b → wheel.Adj a b → wheelEquation B a b := by
+    obtain ⟨edge01, edge06, edge12, edge23, edge34, edge45, edge46, edge56⟩ := wheel_rim_equations B bsym bzero beven
+    obtain ⟨edge07, edge17, edge27, edge37, edge47, edge57, edge67⟩ := wheel_spoke_equations B bsym bzero
+    intro a b hab hadj
+    rcases wheel_edges a b hab hadj with
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact edge01
+    · exact edge06
+    · exact edge07
+    · exact edge12
+    · exact edge17
+    · exact edge23
+    · exact edge27
+    · exact edge34
+    · exact edge37
+    · exact edge45
+    · exact edge46
+    · exact edge47
+    · exact edge56
+    · exact edge57
+    · exact edge67
+  intro x y h
+  rcases lt_trichotomy x y with hxy | rfl | hyx
+  · exact sorted x y hxy h
+  · exact (wheel.irrefl h).elim
+  · unfold wheelEquation
+    rw [add_comm, bsym x y]
+    exact sorted y x hyx h.symm
 
-private theorem nested {a b c e : Label} (hab : a < b) (hbc : b < c) (hce : c < e)
-    (hp : M.mate a = e) (hq : M.mate b = c) : False := by
-  have h := (D.crossing _ _ _ _ hab hbc hce).2
-  have h1 := M.far a
-  have h2 := M.far b
-  rw [hp] at h1
-  rw [hq] at h2
-  have h3 := M.near a c (hab.trans hbc).ne' (by rw [hp]; grind)
-  have h4 := M.near b e (hbc.trans hce).ne' (by rw [hq]; grind)
-  omega
+lemma wheel_spherical : Spherical wheel := by
+  refine ⟨wheelRank, wheel_rank_inj, fun B hs hz he => ⟨wheelColor B, ?_⟩⟩
+  exact wheel_colors B hs hz he
 
-private theorem switches_sides {a b x y : Label} (hab : a < b)
-    (hp : M.mate a = b) (hq : M.mate x = y) (hxa : x ≠ a) (hxb : x ≠ b) :
-    (a < x ∧ x < b) ↔ ¬ (a < y ∧ y < b) := by
-  have hq' : M.mate y = x := hq ▸ M.invol x
-  have hp' : M.mate b = a := hp ▸ M.invol a
-  have hya : y ≠ a := by intro h; rw [h] at hq'; exact hxb (hq'.symm.trans hp)
-  have hyb : y ≠ b := by intro h; rw [h] at hq'; exact hxa (hq'.symm.trans hp')
-  have hxy : x ≠ y := by intro h; exact M.free x (hq.trans h.symm)
-  constructor
-  · intro hx hy
-    rcases lt_or_gt_of_ne hxy with h|h
-    · exact M.nested hx.1 h hy.2 hp hq
-    · exact M.nested hy.1 h hx.2 hp hq'
-  · intro hy
-    by_contra hx
-    rcases lt_or_gt_of_ne hxy with h|h
-    · rcases (show y < a ∨ b < x ∨ (x < a ∧ b < y) by grind) with H|H|H
-      · exact M.separated h H hab hq hp
-      · exact M.separated hab H h hp hq
-      · exact M.nested H.1 hab H.2 hq hp
-    · rcases (show x < a ∨ b < y ∨ (y < a ∧ b < x) by grind) with H|H|H
-      · exact M.separated h H hab hq' hp
-      · exact M.separated hab H h hp hq'
-      · exact M.nested H.1 hab H.2 hq' hp
-
-/-- Each pair separates the endpoints of each of the remaining three pairs. -/
-theorem antipodal_of_lt {a b : Label} (hab : a < b) (hp : M.mate a = b) :
-    (b : ℕ) = (a : ℕ) + 4 := by
-  classical
-  have link (x : Label) (hxa : x ≠ a) (hxb : x ≠ b) := M.switches_sides hab hp (x:=x) rfl hxa hxb
-  have inva : M.mate b = a := hp ▸ M.invol a
-  have hi (x : Label) (hx : x ∈ Finset.Ioo a b) : M.mate x ∈ (Finset.Icc a b)ᶜ := by
-    obtain ⟨hax,hxb⟩ := Finset.mem_Ioo.mp hx
-    have H := (link x hax.ne' hxb.ne).1 ⟨hax,hxb⟩
-    have HA : M.mate x ≠ a := fun h => hxb.ne (M.invol.injective (h.trans inva.symm))
-    have HB : M.mate x ≠ b := fun h => hax.ne' (M.invol.injective (h.trans hp.symm))
-    rw [Finset.mem_compl,Finset.mem_Icc]
-    grind
-  have ho (x : Label) (hx : x ∈ (Finset.Icc a b)ᶜ) : M.mate x ∈ Finset.Ioo a b := by
-    rw [Finset.mem_compl,Finset.mem_Icc] at hx
-    have H := link (M.mate x)
-      (by intro ha; have H := congrArg M.mate ha; rw [M.invol,hp] at H; grind)
-      (by intro hb; have H := congrArg M.mate hb; rw [M.invol,inva] at H; grind)
-    rw [M.invol] at H
-    exact Finset.mem_Ioo.mpr (H.2 (by grind))
-  have he : (Finset.Ioo a b).card = ((Finset.Icc a b)ᶜ).card :=
-    Finset.card_bij' (fun x _ => M.mate x) (fun x _ => M.mate x) hi ho
-      (fun x _ => M.invol x) (fun x _ => M.invol x)
-  rw [Finset.card_compl,Fin.card_Icc,Fin.card_Ioo] at he
-  have h8 : Fintype.card Label = 8 := Fintype.card_fin _
-  omega
-
-theorem antipodal (a : Label) :
-    (M.mate a : ℕ) = (a : ℕ)+4 ∨ (a : ℕ) = (M.mate a : ℕ)+4 := by
-  rcases lt_or_gt_of_ne (M.free a) with h|h
-  · exact Or.inr (M.antipodal_of_lt h (M.invol a))
-  · exact Or.inl (M.antipodal_of_lt h rfl)
-
-end Matching
-
-/-- Four geodesics through the same vertex cannot coexist in a planar boundary metric. -/
-theorem no_four (D : MetricData) (M : Matching D) : False := by
-  have hm (i : Label) : (M.mate i : ℕ) = (i : ℕ)+4 ∨ (i : ℕ) = (M.mate i : ℕ)+4 :=
-    M.antipodal i
-  have hmate0 : M.mate 0 = 4 := Fin.ext (by have := hm 0; omega)
-  have hmate1 : M.mate 1 = 5 := Fin.ext (by have := hm 1; omega)
-  have hmate2 : M.mate 2 = 6 := Fin.ext (by have := hm 2; omega)
-  have hmate3 : M.mate 3 = 7 := Fin.ext (by have := hm 3; omega)
-  have h04 := hmate0 ▸ M.far 0
-  have h15 := hmate1 ▸ M.far 1
-  have h37 := hmate3 ▸ M.far 3
-  have h03 := M.near 0 3 (by decide) (by rw [hmate0]; decide)
-  have h27 := M.near 2 7 (by decide) (by rw [hmate2]; decide)
-  have h14 := M.near 1 4 (by decide) (by rw [hmate1]; decide)
-  have h25 := M.near 2 5 (by decide) (by rw [hmate2]; decide)
-  have h02 := (D.crossing 0 2 3 7 (by decide) (by decide) (by decide)).1
-  have h24 := (D.crossing 1 2 4 5 (by decide) (by decide) (by decide)).2
-  have htriangle := D.triangle 0 2 4
-  omega
-
-end FourCore
-
-namespace MO120814
-
-abbrev Remaining {V : Type*} (v : V) := {x : V // x ≠ v}
-
-abbrev deleted {V : Type*} (G : SimpleGraph V) (v : V) :
-    SimpleGraph (Remaining v) := G.induce {x | x ≠ v}
-
-theorem preGeodesic_reverse {V : Type*} {G : SimpleGraph V} {a b v : V}
-    (h : PreGeodesic G a v b) : PreGeodesic G b v a := by
-  obtain ⟨hn,hav,hvb,hnab,hu⟩ := h
-  exact ⟨hn.symm,hvb.symm,hav.symm,fun h => hnab h.symm,
-    fun w hb ha => hu w ha.symm hb.symm⟩
-
-theorem geodesic_reverse {V : Type*} {G : SimpleGraph V} {a b v : V}
-    (h : Geodesic G a v b) : Geodesic G b v a := by
-  refine ⟨preGeodesic_reverse h.1,?_⟩
-  intro w hw hwb hwa
-  obtain ⟨ha,hb⟩ := h.2 w hw hwa hwb
-  exact ⟨fun hh => hb (preGeodesic_reverse hh),fun hh => ha (preGeodesic_reverse hh)⟩
-
-/-- The uniqueness of the length-two route through v says precisely that its
-endpoints are more than two steps apart in the graph obtained by deleting v. -/
-theorem preGeodesic_iff_deleted_distance {V : Type*} {G : SimpleGraph V} {v : V}
-    (hconn : (deleted G v).Connected) (a b : Remaining v)
-    (ha : G.Adj a v) (hb : G.Adj v b) :
-    PreGeodesic G a v b ↔ 2 < (deleted G v).dist a b := by
-  let H := deleted G v
-  have hd : 2 < H.dist a b ↔ 2 < H.edist a b := by
-    rw [← (hconn a b).coe_dist_eq_edist]
-    exact_mod_cast Iff.rfl
-  rw [hd,H.two_lt_edist_iff]
-  constructor
-  · rintro ⟨hn,_,_,hab,hu⟩
-    refine ⟨fun h => hn (congrArg Subtype.val h),hab,Set.eq_empty_iff_forall_notMem.mpr ?_⟩
-    intro w hw
-    obtain ⟨haw,hbw⟩ := H.mem_commonNeighbors.mp hw
-    exact w.property (hu w haw hbw.symm)
-  · rintro ⟨hn,hab,hE⟩
-    refine ⟨fun h => hn (Subtype.ext h),ha,hb,hab,?_⟩
-    intro w haw hwb
-    by_contra hw
-    have hm : (⟨w,hw⟩ : Remaining v) ∈ H.commonNeighbors a b :=
-      H.mem_commonNeighbors.mpr ⟨haw,hwb.symm⟩
-    rw [hE] at hm
-    exact hm
-
-/-- Alternating shortest paths in the punctured graph have a common vertex. -/
-def AlternatingMeet {W : Type*} (H : SimpleGraph W) (z : Fin 8 → W) : Prop :=
-  ∀ a b c e : Fin 8, a < b → b < c → c < e →
-    ∃ p : W, H.dist (z a) (z c) = H.dist (z a) p + H.dist p (z c) ∧
-      H.dist (z b) (z e) = H.dist (z b) p + H.dist p (z e)
-
-private abbrev swap : Equiv.Perm (Fin 8) := @finAddFlip 4 4
-
-/-- Given any ordering π of the eight endpoint labels, the actual geodesics
-induce an abstract matching for the deletion distances in that order. -/
-theorem matchingOfFour {V : Type*} {G : SimpleGraph V} {v : V}
-    (hconn : (deleted G v).Connected)
-    (f : Fin 8 → Remaining v) (hf : Function.Injective f)
-    (hgeo : ∀ i : Fin 4, Geodesic G (f (Fin.castAdd 4 i)) v (f (Fin.natAdd 4 i)))
-    (π : Equiv.Perm (Fin 8)) (D : FourCore.MetricData)
-    (hD : ∀ i j, D.d i j = (deleted G v).dist (f (π i)) (f (π j))) :
-    Nonempty (FourCore.Matching D) := by
-  have hs : Function.Involutive swap := by
-    change ∀ i : Fin 8, swap (swap i) = i
-    decide
-  have hfree : ∀ i, swap i ≠ i := by decide
-  have hg (i : Fin 8) : Geodesic G (f i) v (f (swap i)) := by
-    refine Fin.addCases (m:=4) (n:=4) (fun a => ?_) (fun b => ?_) i
-    · have H : ∀ k : Fin 4, swap (Fin.castAdd 4 k) = Fin.natAdd 4 k := by decide
-      rw [H]; exact hgeo a
-    · have H : ∀ k : Fin 4, swap (Fin.natAdd 4 k) = Fin.castAdd 4 k := by decide
-      rw [H]; exact geodesic_reverse (hgeo b)
-  have hadj (i : Fin 8) : G.Adj v (f i) := (hg i).1.2.1.symm
-  let m := fun i => π.symm (swap (π i))
-  have hpi (i) : π (m i) = swap (π i) := π.apply_symm_apply _
-  have hiff (i j : Fin 8) := preGeodesic_iff_deleted_distance hconn
-      (f (π i)) (f (π j)) (hadj _).symm (hadj _)
-  refine ⟨⟨m,?_,?_,?_,?_⟩⟩
-  · intro i
-    dsimp only [m]
-    rw [π.apply_symm_apply, hs, π.symm_apply_apply]
-  · intro i hi
-    exact hfree (π i) ((hpi i).symm.trans (congrArg π hi))
-  · intro i
-    rw [hD]
-    apply (hiff i (m i)).1
-    rw [hpi]
-    exact (hg (π i)).1
-  · intro i j hji hjm
-    rw [hD]
-    apply le_of_not_gt
-    apply mt (hiff i j).2
-    apply ((hg (π i)).2 (f (π j)) (hadj _) ?_ ?_).1
-    · intro he
-      exact hji (π.injective (hf (Subtype.ext he)))
-    · intro he
-      exact hjm (π.injective ((hf (Subtype.ext he)).trans (hpi i).symm))
-
-/-- No four geodesics are possible whenever the neighbors, in their cyclic
-boundary order, have the alternating shortest-path intersection property. -/
-theorem no_four_of_boundary_order {V : Type*} {G : SimpleGraph V} {v : V}
-    (hconn : (deleted G v).Connected)
-    (horder : ∀ f : Fin 8 → Remaining v, Function.Injective f → (∀ i, G.Adj v (f i)) →
-      ∃ π : Equiv.Perm (Fin 8), AlternatingMeet (deleted G v) (f ∘ π)) :
-    ¬ FourThrough G v := by
-  rintro ⟨g,hg,hgeo⟩
-  have hadj (i : Fin 8) : G.Adj v (g i) := by
-    refine Fin.addCases (m:=4) (n:=4) (fun a => ?_) (fun b => ?_) i
-    · exact (hgeo a).1.2.1.symm
-    · exact (hgeo b).1.2.2.1
-  let f : Fin 8 → Remaining v := fun i => ⟨g i,(hadj i).ne'⟩
-  have hf : Function.Injective f := fun i j h => hg (congrArg Subtype.val h)
-  obtain ⟨π,hm⟩ := horder f hf hadj
-  let H := deleted G v
-  let D := FourCore.metricOfCrossingPaths (f ∘ π) H.dist
-    (fun _ _ => H.dist_comm) (fun _ _ _ => hconn.dist_triangle) hm
-  obtain ⟨M⟩ := matchingOfFour hconn f hf hgeo π D (fun _ _ => rfl)
-  exact FourCore.no_four D M
-
-end MO120814
-
-namespace MO120814
-
-/-- Jordan separation in purely graph-theoretic form: graph paths between
-two alternating pairs of boundary vertices share a vertex. -/
-def AlternatingPathsMeet {W : Type*} (H : SimpleGraph W) (z : Fin 8 → W) : Prop :=
-  ∀ a b c e : Fin 8, a < b → b < c → c < e →
-    ∀ (P : H.Walk (z a) (z c)) (Q : H.Walk (z b) (z e)),
-      P.IsPath → Q.IsPath → ∃ x : W, x ∈ P.support ∧ x ∈ Q.support
-
-private theorem shortest_split {W : Type*} {H : SimpleGraph W} (hc : H.Connected)
-    {x y w : W} (p : H.Walk x y) (hp : p.length = H.dist x y) (hw : w ∈ p.support) :
-    H.dist x y = H.dist x w + H.dist w y := by
-  classical
-  have h := congrArg SimpleGraph.Walk.length (p.take_spec hw)
-  rw [SimpleGraph.Walk.length_append,hp] at h
-  have h₁ := SimpleGraph.dist_le (p.takeUntil w hw)
-  have h₂ := SimpleGraph.dist_le (p.dropUntil w hw)
-  have h₃ : H.dist x y ≤ H.dist x w + H.dist w y := hc.dist_triangle
-  omega
-
-theorem alternatingMeet_of_paths {W : Type*} {H : SimpleGraph W} (hc : H.Connected)
-    {z : Fin 8 → W} (h : AlternatingPathsMeet H z) : AlternatingMeet H z := by
-  intro a b c e hab hbc hce
-  obtain ⟨p,hp,hpd⟩ := hc.exists_path_of_dist (z a) (z c)
-  obtain ⟨q,hq,hqd⟩ := hc.exists_path_of_dist (z b) (z e)
-  obtain ⟨w,hpw,hqw⟩ := h a b c e hab hbc hce p q hp hq
-  exact ⟨w,shortest_split hc p hpd hpw,shortest_split hc q hqd hqw⟩
-
-theorem no_four_of_path_order {V : Type*} {G : SimpleGraph V} {v : V}
-    (hconn : (deleted G v).Connected)
-    (horder : ∀ f : Fin 8 → Remaining v, Function.Injective f → (∀ i, G.Adj v (f i)) →
-      ∃ π : Equiv.Perm (Fin 8), AlternatingPathsMeet (deleted G v) (f ∘ π)) :
-    ¬ FourThrough G v := by
-  apply no_four_of_boundary_order hconn
-  intro f hf h
-  obtain ⟨π,hπ⟩ := horder f hf h
-  exact ⟨π,alternatingMeet_of_paths hconn hπ⟩
-
-end MO120814
-
-namespace MO120814
-
-/-- An arbitrary list of eight different incident vertices may be relabeled by
-strictly increasing rotation rank. -/
-theorem sort_incident {V : Type*} {G : SimpleGraph V} {v : V}
-    (rank : Remaining v → ℕ)
-    (hrank : ∀ a b : Remaining v, G.Adj v a → G.Adj v b → rank a = rank b → a = b)
-    (f : Fin 8 → Remaining v) (hf : Function.Injective f) (h : ∀ i, G.Adj v (f i)) :
-    ∃ π : Equiv.Perm (Fin 8), StrictMono (rank ∘ f ∘ π) := by
-  let r : Fin 8 → ℕ := rank ∘ f
-  let π := Tuple.sort r
-  have hi : Function.Injective r := fun i j he => hf (hrank _ _ (h i) (h j) he)
-  have hs := Tuple.monotone_sort r
-  exact ⟨π,fun _ _ hab => lt_of_le_of_ne (hs hab.le)
-    (fun he => hab.ne (π.injective (hi he)))⟩
-
-/-- The graph-theoretic four-geodesic obstruction, with the precise local
-topological input expressed solely as intersection of simple paths in rotation order. -/
-theorem no_four_of_ranked_crossing {V : Type*} {G : SimpleGraph V} {v : V}
-    (hconn : (deleted G v).Connected)
-    (rank : Remaining v → ℕ)
-    (hrank : ∀ a b : Remaining v, G.Adj v a → G.Adj v b → rank a = rank b → a = b)
-    (meet : ∀ a b c e : Remaining v,
-      G.Adj v a → G.Adj v b → G.Adj v c → G.Adj v e →
-      rank a < rank b → rank b < rank c → rank c < rank e →
-      ∀ (P : (deleted G v).Walk a c) (Q : (deleted G v).Walk b e),
-        P.IsPath → Q.IsPath → ∃ x, x ∈ P.support ∧ x ∈ Q.support) :
-    ¬ FourThrough G v := by
-  apply no_four_of_path_order hconn
-  intro f hf h
-  obtain ⟨π,hs⟩ := sort_incident rank hrank f hf h
-  refine ⟨π,?_⟩
-  intro a b c e hab hbc hce
-  apply meet _ _ _ _ (h _) (h _) (h _) (h _) (hs hab) (hs hbc) (hs hce)
-
-end MO120814
-
-namespace MO120814
-namespace EdgeBits
-variable {V : Type*} [DecidableEq V]
-
-private def delta (x a : V) : ZMod 2 := if x = a then 1 else 0
-
-private def edge (a b x y : V) : ZMod 2 :=
-  delta x a * delta y b + delta x b * delta y a
-
-private theorem edge_symm (a b x y : V) : edge a b x y = edge a b y x := by
-  unfold edge; ring
-
-private theorem edge_supported {G : SimpleGraph V} {a b : V} (h : G.Adj a b)
-    {x y : V} (hn : ¬G.Adj x y) : edge a b x y = 0 := by
-  have h₁ : ¬(x=a ∧ y=b) := by rintro ⟨rfl,rfl⟩; exact hn h
-  have h₂ : ¬(x=b ∧ y=a) := by rintro ⟨rfl,rfl⟩; exact hn h.symm
-  by_cases hxa : x=a <;> by_cases hxb : x=b <;>
-    by_cases hya : y=a <;> by_cases hyb : y=b <;> simp_all [edge,delta]
-
-private theorem edge_sum [Fintype V] (a b x : V) :
-    ∑ y, edge a b x y = delta x a + delta x b := by
-  simp [edge,Finset.sum_add_distrib,delta]
-
-/-- Mod-two incidence along the deleted walk. Each internal visit contributes
-two to the row sum, including any repeated vertices of the walk. -/
-private theorem deleted_walk_bits [Fintype V] {G : SimpleGraph V} {v : V}
-    {a c : Remaining v} (P : (deleted G v).Walk a c) :
-    ∃ D : V → V → ZMod 2, (∀ x y, D x y = D y x) ∧
-      (∀ x y, ¬G.Adj x y → D x y = 0) ∧
-      (∀ x, ∑ y, D x y = delta x (a:V) + delta x (c:V)) ∧
-      ∀ x, (∀ t ∈ P.support, (t:V) ≠ x) → ∀ y, D x y = 0 := by
-  induction P with
-  | nil =>
-    refine ⟨fun _ _ => 0,fun _ _ => rfl,fun _ _ _ => rfl,?_,fun _ _ _ => rfl⟩
-    intro x
-    simp [CharTwo.add_self_eq_zero]
-  | @cons a b c hab P ih =>
-    obtain ⟨D,hs,hn,hr,ho⟩ := ih
-    refine ⟨fun x y => edge (a:V) b x y + D x y,?_,?_,?_,?_⟩
-    · intro x y; dsimp only; rw [edge_symm _ _ x y,hs x y]
-    · intro x y h; dsimp only; rw [edge_supported (G:=G) (a:=(a:V)) (b:=(b:V)) hab h,hn _ _ h,zero_add]
-    · intro x
-      rw [Finset.sum_add_distrib,edge_sum,hr]
-      abel_nf
-      simp [show (2 : ZMod 2) = 0 by decide]
-    · intro x hx y
-      have ha := hx a (by simp)
-      have hb := hx b (by simp [P.start_mem_support])
-      have h : ∀ t ∈ P.support, (t:V) ≠ x := fun t ht => hx t (by simp [ht])
-      simp [edge,delta,ha.symm,hb.symm,ho x h y]
-
-end EdgeBits
-
-/-- The closed walk consisting of P and the two spokes carries a mod-two
-edge cycle. It is supported away from all other vertices of the deleted graph. -/
-theorem cycle_bits {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {v : V}
-    (a c : Remaining v) (_hac : a ≠ c) (ha : G.Adj v a) (hc : G.Adj v c)
-    (P : (deleted G v).Walk a c) :
-    ∃ B : V → V → ZMod 2, (∀ x y, B x y = B y x) ∧
-      (∀ x y, ¬G.Adj x y → B x y = 0) ∧ (∀ x, ∑ y, B x y = 0) ∧
-      (∀ u, B v u = (if u=(a:V) then 1 else 0) + (if u=(c:V) then 1 else 0)) ∧
-      ∀ w : Remaining v, w ∉ P.support → ∀ u, B w u = 0 := by
-  obtain ⟨D,hs,hn,hr,ho⟩ := EdgeBits.deleted_walk_bits P
-  refine ⟨fun x y => D x y + EdgeBits.edge v a x y + EdgeBits.edge v c x y,?_,?_,?_,?_,?_⟩
-  · intro x y; dsimp only; rw [hs x y,EdgeBits.edge_symm v a x y,EdgeBits.edge_symm v c x y]
-  · intro x y h
-    dsimp only
-    rw [hn _ _ h,EdgeBits.edge_supported ha h,EdgeBits.edge_supported hc h]; simp
-  · intro x
-    rw [Finset.sum_add_distrib,Finset.sum_add_distrib,hr,EdgeBits.edge_sum,EdgeBits.edge_sum]
-    abel_nf
-    simp [show (2 : ZMod 2) = 0 by decide]
-  · intro u
-    have hv := ho v (fun t _ => t.property) u
-    simp [EdgeBits.edge,EdgeBits.delta,hv,a.property.symm,c.property.symm]
-  · intro w hw u
-    have hh (t : Remaining v) (ht : t ∈ P.support) : (t:V) ≠ w :=
-      fun he => hw (Subtype.ext he ▸ ht)
-    have hwa : (w:V) ≠ a := fun he => hw (Subtype.ext he ▸ P.start_mem_support)
-    have hwc : (w:V) ≠ c := fun he => hw (Subtype.ext he ▸ P.end_mem_support)
-    simp [ho w hh u,EdgeBits.edge,EdgeBits.delta,w.property,hwa,hwc]
-
-end MO120814
-
-namespace MO120814
-private theorem bit_same : ∀ a b : ZMod 2, a+b=0 → a=b := by decide
-private theorem bit_impossible : ∀ i j k : ZMod 2, i+1+j=0 → i+k=0 → j=k → False := by decide
-
-private theorem sum_spikes {V : Type*} [Fintype V] [DecidableEq V]
-    (p : V → Prop) [DecidablePred p] (a c : V) :
-    (∑ w : V, if p w then
-      (if w = a then (1 : ZMod 2) else 0) + (if w = c then 1 else 0) else 0) =
-      (if p a then 1 else 0) + (if p c then 1 else 0) := by
-  have he (w : V) : (if p w then
-        (if w = a then (1 : ZMod 2) else 0) + (if w = c then 1 else 0) else 0) =
-      (if w = a then (if p a then 1 else 0) else 0) +
-      (if w = c then (if p c then 1 else 0) else 0) := by
-    split_ifs <;> simp_all
-  simp_rw [he]
-  rw [Finset.sum_add_distrib]
-  simp
-
-private theorem transport {V : Type*} [Fintype V] {G : SimpleGraph V} {v : V}
-    {a c : Remaining v} (P : (deleted G v).Walk a c)
-    (rank : V → V → ℕ) (B : V → V → ZMod 2) (s : V → ZMod 2)
-    (outside : ∀ w : Remaining v, w ∉ P.support → ∀ u, B w u = 0)
-    (face : ∀ x y, G.Adj x y → corner rank B s x y + corner rank B s y x = B x y)
-    {b d : Remaining v} (Q : (deleted G v).Walk b d)
-    (dis : ∀ x, x ∈ Q.support → x ∉ P.support) : s b = s d := by
-  induction Q with
-  | nil => rfl
-  | @cons x y z hxy q ih =>
-    have hx : x ∉ P.support := dis x (by simp)
-    have hy : y ∉ P.support := dis y (by simp)
-    have h := face x y hxy
-    simp [corner,outside x hx,outside y hy] at h
-    exact (bit_same _ _ h).trans (ih fun w hw => dis w (by simp [hw]))
-
-theorem crossing_of_bits {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {v : V}
-    (rank : V → V → ℕ) (a b c d : Remaining v)
-    (hb : G.Adj v b) (hd : G.Adj v d)
-    (hab : rank v a < rank v b) (hbc : rank v b < rank v c) (hcd : rank v c < rank v d)
-    (P : (deleted G v).Walk a c) (Q : (deleted G v).Walk b d)
-    (B : V → V → ZMod 2) (s : V → ZMod 2)
-    (central : ∀ u, B v u = (if u = (a:V) then 1 else 0) + (if u = (c:V) then 1 else 0))
-    (outside : ∀ w : Remaining v, w ∉ P.support → ∀ u, B w u = 0)
-    (face : ∀ x y, G.Adj x y → corner rank B s x y + corner rank B s y x = B x y) :
-    ∃ x, x ∈ P.support ∧ x ∈ Q.support := by
-  by_contra hn
-  have dis : ∀ x, x ∈ Q.support → x ∉ P.support := fun x hx hp => hn ⟨x,hp,hx⟩
-  have hbo := dis b Q.start_mem_support
-  have hdo := dis d Q.end_mem_support
-  have onhub (u : V) : corner rank B s v u = s v +
-      ((if rank v a ≤ rank v u then 1 else 0) + (if rank v c ≤ rank v u then 1 else 0)) := by
-    unfold corner
-    simp_rw [central]
-    rw [sum_spikes (fun x => rank v x ≤ rank v u)]
-  have hz : (1 : ZMod 2) + 1 = 0 := by decide
-  have h1 := face b v hb.symm
-  have h2 := face d v hd.symm
-  rw [add_comm] at h1 h2
-  rw [onhub] at h1 h2
-  simp [corner,outside b hbo,hab.le,not_le.mpr hbc] at h1
-  simp [corner,outside d hdo,(hab.trans (hbc.trans hcd)).le,hcd.le,hz] at h2
-  exact bit_impossible _ _ _ h1 h2 (transport P rank B s outside face Q dis)
-end MO120814
-
-namespace MO120814
-theorem no_four_spherical {V : Type*} [Fintype V] {G : SimpleGraph V} {v : V}
-    (hconn : (deleted G v).Connected) (hs : Spherical G) : ¬ FourThrough G v := by
-  classical
-  obtain ⟨rank,hinj,hface⟩ := hs
-  apply no_four_of_ranked_crossing hconn (fun x => rank v x)
-      (fun a b ha hb he => Subtype.ext (hinj _ _ _ ha hb he))
-  intro a b c d ha hb hc hd hab hbc hcd P Q _ _
-  have hac : a ≠ c := by
-    rintro rfl
-    exact (lt_asymm hab hbc)
-  obtain ⟨B,hs,hn,hr,hv,ho⟩ := cycle_bits a c hac ha hc P
-  obtain ⟨s,he⟩ := hface B hs hn hr
-  exact crossing_of_bits rank a b c d hb hd hab hbc hcd P Q B s hv ho he
-end MO120814
-
-namespace MO120814
-namespace WitnessSurface
-
-/-- Cyclic counterclockwise neighbor ranks from the integer-coordinate drawing. -/
-def incidentRank : Vertex → Vertex → ℕ :=
-  ![![9, 1, 9, 9, 9, 9, 0, 2], ![1, 9, 3, 9, 9, 9, 2, 0], ![9, 2, 9, 0, 4, 9, 3, 1], ![9, 9, 1, 9, 2, 9, 9, 0], ![9, 9, 2, 1, 9, 4, 3, 0], ![9, 9, 9, 9, 1, 9, 2, 0], ![5, 4, 3, 9, 2, 1, 9, 0], ![0, 1, 2, 3, 4, 5, 6, 9]]
-
-abbrev Basis := Fin 11
-/-- The nonspoke edges. Their associated fundamental cycles are triangles through 7. -/
-def chord : Basis → Vertex × Vertex :=
-  ![(0,1), (1,2), (2,3), (3,4), (4,5), (5,6), (0,6), (1,6), (2,6), (2,4), (4,6)]
-
-def triangle (i : Basis) (x y : Vertex) : ZMod 2 :=
-  let (a,b) := chord i
-  if (x=a ∧ y=b) ∨ (x=b ∧ y=a) ∨ (x=a ∧ y=7) ∨ (x=7 ∧ y=a) ∨
-      (x=b ∧ y=7) ∨ (x=7 ∧ y=b) then 1 else 0
-
-/-- For the eight initial corners, the bit mask records the path from the
-outer face in the dual tree of the eleven nonspoke edges. -/
-def initial (i : Basis) (v : Vertex) : ZMod 2 :=
-  if ((![0, 194, 960, 968, 1488, 1504, 0, 0] : Vertex → ℕ) v).testBit i then 1 else 0
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem ranks_valid : ∀ v a b, graph.Adj v a → graph.Adj v b →
-    incidentRank v a = incidentRank v b → a = b := by decide
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem triangle_laws : ∀ i : Basis,
-    (∀ x, ∑ y, triangle i x y = 0) ∧
-    (∀ x y, triangle i x y = triangle i y x) ∧
-    (∀ x y, ¬graph.Adj x y → triangle i x y = 0) ∧
-    (∀ j, triangle i (chord j).1 (chord j).2 = if j=i then 1 else 0) ∧
-    (∀ x y, graph.Adj x y → corner incidentRank (triangle i) (initial i) x y +
-      corner incidentRank (triangle i) (initial i) y x = triangle i x y) := by decide
-
-private theorem chord_listing : ∀ x y : Vertex, x ≠ 7 → y ≠ 7 → graph.Adj x y →
-    ∃ j, (x=(chord j).1 ∧ y=(chord j).2) ∨ (x=(chord j).2 ∧ y=(chord j).1) := by decide
-
-private theorem corner_linear {V I : Type*} [Fintype V] [Fintype I]
-    (r : V → V → ℕ) (t : I → V → V → ZMod 2)
-    (s : I → V → ZMod 2) (c : I → ZMod 2) (x y : V) :
-    corner r (fun v w => ∑ i, c i * t i v w) (fun v => ∑ i, c i * s i v) x y =
-      ∑ i, c i * corner r (t i) (s i) x y := by
-  classical
-  simp only [corner, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
-  apply congrArg ((∑ i, c i * s i x) + ·)
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro w hw
-  by_cases h : r x w ≤ r x y <;> simp [h]
-
-/-- The star at vertex 7 is a primal spanning tree. A cycle is determined by
-its values on the other eleven edges, since its even-degree condition at
-each rim vertex fixes the only incident spoke. -/
-theorem spherical_witness : Spherical graph := by
-  classical
-  refine ⟨incidentRank,ranks_valid,?_⟩
-  intro B hsym hzero heven
-  let c : Basis → ZMod 2 := fun i => B (chord i).1 (chord i).2
-  let D : Vertex → Vertex → ZMod 2 := fun v w => ∑ i, c i * triangle i v w
-  have dsym (x y : Vertex) : D x y = D y x := by
-    simp only [D, (fun i => (triangle_laws i).2.1 x y)]
-  have dvanish {x y : Vertex} (h : ¬graph.Adj x y) : D x y = 0 := by
-    simp [D, fun i => (triangle_laws i).2.2.1 x y h]
-  have dchord (j : Basis) : D (chord j).1 (chord j).2 = B (chord j).1 (chord j).2 := by
-    simp [D, fun i => (triangle_laws i).2.2.2.1 j, c]
-  have onrim {x y : Vertex} (hx : x ≠ 7) (hy : y ≠ 7) : D x y = B x y := by
-    by_cases h : graph.Adj x y
-    · obtain ⟨j, H|H⟩ := chord_listing x y hx hy h
-      · rw [H.1,H.2]; exact dchord j
-      · rw [dsym, hsym x y,H.1,H.2]; exact dchord j
-    · rw [dvanish h,hzero x y h]
-  have deven (x : Vertex) : ∑ y, D x y = 0 := by
-    simp only [D]
-    rw [Finset.sum_comm]
-    simp [← Finset.mul_sum,fun i => (triangle_laws i).1 x]
-  have onstar (x : Vertex) (hx : x ≠ 7) : D x 7 = B x 7 := by
-    have mo : (∑ y ∈ Finset.univ.erase (7:Vertex), D x y) =
-        ∑ y ∈ Finset.univ.erase (7:Vertex), B x y :=
-      Finset.sum_congr rfl (fun y hy => onrim hx (Finset.ne_of_mem_erase hy))
-    have hD := Finset.sum_erase_add Finset.univ (fun y => D x y) (Finset.mem_univ (7 : Vertex))
-    have hB := Finset.sum_erase_add Finset.univ (fun y => B x y) (Finset.mem_univ (7 : Vertex))
-    rw [deven, mo] at hD
-    rw [heven] at hB
-    exact add_left_cancel (hD.trans hB.symm)
-  have equal : B = D := by
-    funext x y; symm
-    by_cases hy : y=7
-    · subst y; by_cases hx : x=7
-      · subst x; simp [dvanish graph.irrefl,hzero 7 7 graph.irrefl]
-      · exact onstar _ hx
-    · by_cases hx : x=7
-      · subst x; rw [dsym, hsym]; exact onstar _ hy
-      · exact onrim hx hy
-  refine ⟨fun v => ∑ i, c i * initial i v, ?_⟩
-  intro x y hxy
-  rw [equal]
-  change corner incidentRank (fun v w => ∑ i, c i * triangle i v w) _ x y +
-     corner incidentRank (fun v w => ∑ i, c i * triangle i v w) _ y x = _
-  rw [corner_linear,corner_linear,← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl (fun i _ => by
-    rw [← mul_add,(triangle_laws i).2.2.2.2 x y hxy])
-
-end WitnessSurface
-end MO120814
-
-open MO120814
+end OMA.Geodesics120814
 
 theorem OMA.solution : type_of% @OMA.S_mo_120814.main := by
   constructor
-  · refine ⟨8, graph, 7, 0, 3, ⟨by decide, WitnessSurface.spherical_witness,
-        connected_after_deletion⟩, ?_, hub_geodesic⟩
-    rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, SimpleGraph.card_neighborSet_eq_degree]
-    exact hub_degree
-  · intro n G v hG
-    have hconn : (deleted G v).Connected := by
-      have hset : ((({v} : Finset (Fin n)) : Set (Fin n))ᶜ) = {x | x ≠ v} := by
-        ext x
-        change x ∉ ({v} : Finset (Fin n)) ↔ x ≠ v
-        rw [Finset.mem_singleton]
-      have hc := hG.2.2 ({v} : Finset (Fin n)) (by simp)
-      rw [hset] at hc
-      exact hc
-    exact no_four_spherical hconn hG.2.1
+  · exact ⟨8, Geodesics120814.wheel, 7, 0, 3,
+      ⟨by decide, Geodesics120814.wheel_spherical, Geodesics120814.wheel_delete⟩,
+      Geodesics120814.wheel_degree, Geodesics120814.wheel_geo⟩
+  · intro n G v h
+    exact Geodesics120814.no_four h.2.1

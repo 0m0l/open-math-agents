@@ -1,7 +1,5 @@
 import OMAReductions.R_opg_ramsey_properties_of_cayley_graphs_R1
-import Mathlib
 
-open OMA.S_opg_ramsey_properties_of_cayley_graphs
 
 theorem OMA.solution : OMA.R_opg_ramsey_properties_of_cayley_graphs_R1.H1 := by
   rintro ⟨C, hC⟩

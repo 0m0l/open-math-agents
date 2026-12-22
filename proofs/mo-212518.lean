@@ -1,40 +1,18 @@
 import OMAStatements.S_mo_212518
-import Mathlib
+
+-- Credit: @menelikbaye-digitalmethod
 
 open Filter Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_212518.main := by
-  intro P h0 h1 hrec
-  have hdeg : ∀ n, (P n).natDegree ≤ 3 * n + 2 ∧ (P (n + 1)).natDegree ≤ 3 * (n + 1) + 2 := by
-    intro n
-    induction n with
-    | zero =>
-      refine ⟨by simp [h0], ?_⟩
-      rw [h1]
-      refine (natDegree_add_le _ _).trans ?_
-      simp
-    | succ k ih =>
-      refine ⟨ih.2, ?_⟩
-      rw [hrec]
-      refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
-      · refine natDegree_mul_le.trans ?_
-        have : (1 + Polynomial.X : ℝ[X]).natDegree ≤ 1 := (natDegree_add_le _ _).trans (by simp)
-        have := ih.2
-        omega
-      · refine natDegree_mul_le.trans ?_
-        have : (Polynomial.X ^ 3 - Polynomial.X : ℝ[X]).natDegree ≤ 3 := (natDegree_sub_le _ _).trans (by simp)
-        have := ih.1
-        omega
-  rintro ⟨f, hf⟩
-  have hev := hf.eventually (Metric.ball_mem_nhds (1 : ℝ) (by norm_num : (0 : ℝ) < 1 / 2))
-  rw [Filter.eventually_prod_iff] at hev
-  obtain ⟨pa, hpa, pb, hpb, hab⟩ := hev
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hpa
-  obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp hpb
-  have := hab (hN N le_rfl) (hM (max M (3 * N + 3)) (le_max_left _ _))
-  have hc : (P N).coeff (max M (3 * N + 3)) = 0 := by
-    apply coeff_eq_zero_of_natDegree_lt
-    have := (hdeg N).1
-    omega
-  rw [hc, zero_div, Real.dist_eq] at this
-  norm_num at this
+  rintro P _ _ _ ⟨f, limit⟩
+  let k (n : ℕ) := max n ((P n).natDegree + 1)
+  have hk : Tendsto k atTop atTop :=
+    tendsto_atTop_mono (fun n => le_max_left n _) tendsto_id
+  have path : Tendsto (fun n : ℕ => (n, k n)) atTop (atTop ×ˢ atTop) :=
+    tendsto_id.prodMk hk
+  have zero (n : ℕ) : (P n).coeff (k n) = 0 :=
+    coeff_eq_zero_of_natDegree_lt ((Nat.lt_succ_self _).trans_le (le_max_right _ _))
+  have along : Tendsto (fun _ : ℕ => (0 : ℝ)) atTop (nhds 1) := by
+    simpa only [Function.comp_def, zero, zero_div] using limit.comp path
+  exact zero_ne_one (tendsto_nhds_unique tendsto_const_nhds along)

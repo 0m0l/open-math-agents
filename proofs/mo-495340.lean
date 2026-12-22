@@ -1,101 +1,70 @@
 import OMAStatements.S_mo_495340
 
-namespace OMA.P_mo_495340
-
-
-theorem quotients (p : ℕ) [hp : Fact p.Prime] : ∀ (n : ℕ) (P : Type) [Group P] [Finite P],
-    Nat.card P = p ^ n → ∀ k ≤ n, ∃ N : Subgroup P, N.Normal ∧ Nat.card (P ⧸ N) = p ^ k := by
-  intro n
-  induction n with
+private lemma exists_normal_quotient_card_pow (p : ℕ) [hp : Fact p.Prime] :
+    ∀ (d : ℕ) (G : Type) [Group G] [Finite G] (k : ℕ),
+      Nat.card G = p ^ (k + d) →
+      ∃ (N : Subgroup G) (_ : N.Normal), Nat.card (G ⧸ N) = p ^ k := by
+  intro d
+  induction d with
   | zero =>
-    intro P _ _ hP k hk
-    refine ⟨⊤, inferInstance, ?_⟩
-    have : k = 0 := by omega
-    subst this
-    rw [pow_zero]
-    show (⊤ : Subgroup P).index = 1
-    exact Subgroup.index_top
-  | succ n ih =>
-    intro P _ _ hP k hk
-    rcases Nat.lt_or_ge k (n + 1) with hlt | hge
-    · -- quotient by a central subgroup of order `p`
-      have hpg : IsPGroup p P := IsPGroup.of_card hP
-      haveI : Nontrivial P := by
-        rw [← Finite.one_lt_card_iff_nontrivial, hP]
-        exact Nat.one_lt_pow (by omega) hp.out.one_lt
-      haveI : Nontrivial (Subgroup.center P) := hpg.center_nontrivial
-      have hZp : IsPGroup p (Subgroup.center P) := hpg.to_subgroup _
-      obtain ⟨m, hm⟩ := hZp.exists_card_eq
-      have hm0 : m ≠ 0 := by
-        rintro rfl
-        rw [pow_zero] at hm
-        have := Finite.one_lt_card_iff_nontrivial.2 (inferInstance : Nontrivial (Subgroup.center P))
-        omega
-      have hdvd : p ∣ Nat.card (Subgroup.center P) := by
-        rw [hm]; exact dvd_pow_self p hm0
-      obtain ⟨z, hz⟩ := exists_prime_orderOf_dvd_card' (G := Subgroup.center P) p hdvd
-      set N0 : Subgroup P := Subgroup.zpowers (z : P) with hN0
-      have hzc : ∀ g : P, g * (z : P) = (z : P) * g := fun g =>
-        ((Subgroup.mem_center_iff.1 z.2) g)
-      haveI hN0n : N0.Normal := by
-        refine ⟨fun x hx g => ?_⟩
-        obtain ⟨j, rfl⟩ := Subgroup.mem_zpowers_iff.1 hx
-        have hc : Commute g ((z : P) ^ j) := (Commute.zpow_right (hzc g) j)
-        rw [hc.eq, mul_inv_cancel_right]
-        exact Subgroup.zpow_mem_zpowers _ _
-      have hcardN0 : Nat.card N0 = p := by
-        rw [hN0, Nat.card_zpowers, Subgroup.orderOf_coe, hz]
-      have hcardQ : Nat.card (P ⧸ N0) = p ^ n := by
-        have h := Subgroup.card_eq_card_quotient_mul_card_subgroup N0
-        rw [hP, hcardN0, pow_succ] at h
-        exact (Nat.eq_of_mul_eq_mul_right hp.out.pos h).symm
-      obtain ⟨N', hN'n, hN'⟩ := ih (P ⧸ N0) hcardQ k (by omega)
-      set N : Subgroup P := N'.comap (QuotientGroup.mk' N0) with hNdef
-      have hNn : N.Normal := Subgroup.Normal.comap hN'n _
-      have hle : N0 ≤ N := by
-        intro x hx
-        rw [hNdef, Subgroup.mem_comap, QuotientGroup.mk'_apply,
-          (QuotientGroup.eq_one_iff x).2 hx]
-        exact N'.one_mem
-      refine ⟨N, hNn, ?_⟩
-      have hmap : N.map (QuotientGroup.mk' N0) = N' :=
-        Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective N0) N'
-      have e := QuotientGroup.quotientQuotientEquivQuotient N0 N hle
-      rw [← Nat.card_congr e.toEquiv, ← hN']
-      congr 2
-    · have : k = n + 1 := by omega
-      subst this
-      refine ⟨⊥, inferInstance, ?_⟩
-      rw [← hP]
-      exact Nat.card_congr (QuotientGroup.quotientBot).toEquiv
-
-end OMA.P_mo_495340
-
-open OMA.P_mo_495340
+    intro G _ _ k hcard
+    refine ⟨⊥, inferInstance, ?_⟩
+    rw [Nat.card_congr (QuotientGroup.quotientBot.toEquiv), hcard, add_zero]
+  | succ d ih =>
+    intro G _ _ k hcard
+    have hP : IsPGroup p G := IsPGroup.of_card hcard
+    have hcard_gt1 : 1 < Nat.card G := by
+      rw [hcard]
+      exact one_lt_pow₀ hp.out.one_lt (Nat.succ_ne_zero _)
+    have : Nontrivial G := Finite.one_lt_card_iff_nontrivial.mp hcard_gt1
+    have hZ_nontriv : Nontrivial (Subgroup.center G) := hP.center_nontrivial
+    have hp_dvd_Z := (hP.to_subgroup (Subgroup.center G)).card_eq_or_dvd.resolve_left
+      Finite.one_lt_card.ne'
+    obtain ⟨z, hz_ord⟩ := exists_prime_orderOf_dvd_card' p hp_dvd_Z
+    let H : Subgroup G := Subgroup.zpowers z.1
+    have hH_norm : H.Normal := by
+      constructor
+      intro h hh g
+      obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hh
+      have hcomm : g * z.1 ^ m = z.1 ^ m * g :=
+        (Commute.zpow_right (Subgroup.mem_center_iff.mp z.2 g) m).eq
+      rw [hcomm, mul_inv_cancel_right]
+      exact Subgroup.zpow_mem_zpowers z.1 m
+    have hH_card : Nat.card H = p := by
+      rw [Nat.card_zpowers, Subgroup.orderOf_coe, hz_ord]
+    have hQ_card : Nat.card (G ⧸ H) = p ^ (k + d) := by
+      have hlag : Nat.card (G ⧸ H) * Nat.card H = Nat.card G := by
+        rw [← Subgroup.index_eq_card, mul_comm]
+        exact Subgroup.card_mul_index H
+      rw [hH_card, hcard, ← Nat.add_assoc, pow_succ] at hlag
+      exact Nat.eq_of_mul_eq_mul_right hp.out.pos hlag
+    obtain ⟨M, hM, hM_card⟩ := ih (G ⧸ H) k hQ_card
+    let π : G →* (G ⧸ H) ⧸ M := (QuotientGroup.mk' M).comp (QuotientGroup.mk' H)
+    have hπ_surj : Function.Surjective π :=
+      (QuotientGroup.mk'_surjective M).comp (QuotientGroup.mk'_surjective H)
+    refine ⟨π.ker, inferInstance, ?_⟩
+    rw [Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective π hπ_surj).toEquiv, hM_card]
 
 theorem OMA.solution : type_of% @OMA.S_mo_495340.main := by
-  intro p n hp P _ _ hP hexp hgen k hk2 hkn
-  obtain ⟨N, hNn, hN⟩ := quotients p n P hP k hkn
-  refine ⟨N, hNn, hN, ?_, ?_, ?_⟩
+  intro p n hp P _ _ hcard hexp ⟨a, b, hgen⟩ k hk2 hkn
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkn
+  obtain ⟨N, hN, hcardQ⟩ := exists_normal_quotient_card_pow p d P k hcard
+  refine ⟨N, hN, hcardQ, ?_, ?_, ?_⟩
   · intro y
     obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N y
     rw [← map_pow, hexp x, map_one]
-  · obtain ⟨a, b, hab⟩ := hgen
-    refine ⟨QuotientGroup.mk' N a, QuotientGroup.mk' N b, ?_⟩
-    have := MonoidHom.map_closure (QuotientGroup.mk' N) ({a, b} : Set P)
-    rw [hab, Set.image_pair, Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective N)]
-      at this
-    exact this.symm
+  · refine ⟨QuotientGroup.mk' N a, QuotientGroup.mk' N b, ?_⟩
+    rw [← Set.image_pair, ← MonoidHom.map_closure, hgen,
+      Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective N)]
   · intro hcyc
-    obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := P ⧸ N)
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N g
-    have h1 : (QuotientGroup.mk' N x) ^ p = 1 := by rw [← map_pow, hexp x, map_one]
-    have h2 := orderOf_dvd_of_pow_eq_one h1
-    rw [hg, hN] at h2
-    have h3 := Nat.le_of_dvd hp.out.pos h2
-    have h4 : p ^ 2 ≤ p ^ k := Nat.pow_le_pow_right hp.out.pos hk2
-    have h5 : p < p ^ 2 := by
-      have := hp.out.one_lt
-      nlinarith
+    obtain ⟨g, hg⟩ := hcyc.exists_generator
+    have hcard_g := orderOf_eq_card_of_forall_mem_zpowers (g := g)
+      (fun y => Subgroup.mem_zpowers_iff.mpr (hg y))
+    have hgp : g ^ p = 1 := by
+      obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N g
+      rw [← map_pow, hexp x, map_one]
+    have hle : orderOf g ≤ p := Nat.le_of_dvd hp.out.pos (orderOf_dvd_of_pow_eq_one hgp)
+    have hpow : p < p ^ k := by
+      calc p = p ^ 1 := (pow_one p).symm
+        _ < p ^ k := Nat.pow_lt_pow_right hp.out.one_lt (by omega)
     omega
-

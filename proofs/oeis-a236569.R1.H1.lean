@@ -1,306 +1,222 @@
 import OMAReductions.R_oeis_a236569_R1
-import Mathlib
 
-namespace OMA.P_oeis_a236569_R1_H1
+-- Step oeis-a236569.R1.H1: hypothesis H1 of reduction oeis-a236569.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 2 < n → n ≤ 3000 → 0 < a n
+-- Method: for each n with 2 < n ≤ 3000 some p in the 22-element list `ws` (all at most 1621) has p < 2n and 2n - p prime;
+-- `okn` searches `ws` for such a p and is checked for all n in 15 chunks with `decide +kernel`. Every p in `ws` is a
+-- term of A236568: p is prime and prime(p+2) + 2 is prime, where prime(p+2) = `Nat.nth Nat.Prime (p + 1)` (at most 13721)
+-- is pinned by counting primes with trial division (`cnt`, over ranges of at most 2000 between checkpoints) and
+-- `Nat.nth_count`. Such a p lies in the filtered list defining a n, so that list is nonempty and its head is a prime,
+-- hence positive. The trial-division test and the prime-count pinning are adapted from @mkahugu's earlier proofs.
 
-def smallPrimes : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127]
+namespace OMA.A236569H1
 
-def MASK130 : ℕ := 170152392186162032610075049835446806700
+open OMA.S_oeis_a236569
 
-def PRIM130 : ℕ := smallPrimes.prod
+/-- Trial division: `td n fuel d` is `true` when no `k` with `d ≤ k < d + fuel` and `k * k ≤ n` divides `n`. -/
+def td (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => n < d * d || (n % d != 0 && td n fuel (d + 1))
 
-def isP (p : ℕ) : Bool :=
-  if p ≤ 130 then MASK130 / 2 ^ p % 2 == 1
-  else decide (p < 17161) && Nat.gcd p PRIM130 == 1
+/-- Primality by trial division up to the square root. -/
+def isPr (n : ℕ) : Bool := 2 ≤ n && td n n 2
 
-set_option maxRecDepth 4000 in
-lemma small_char : ∀ p, p < 131 →
-    (MASK130 / 2 ^ p % 2 = 1 ↔ (2 ≤ p ∧ ∀ m, m < p → 2 ≤ m → p % m ≠ 0)) := by
-  decide +kernel
+theorem td_sound (n : ℕ) : ∀ fuel d, td n fuel d = true →
+    ∀ k, d ≤ k → k * k ≤ n → k < d + fuel → n % k ≠ 0 := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _ k _ _ h3; omega
+  | succ f ih =>
+    intro d h k hk hkk hkf
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · exact absurd (le_trans (Nat.mul_le_mul hk hk) hkk) (by omega)
+    · rcases Nat.eq_or_lt_of_le hk with rfl | hlt
+      · exact h1
+      · exact ih (d + 1) h2 k hlt hkk (by omega)
 
-lemma small_mem_of_mask : ∀ r, r < 131 → MASK130 / 2 ^ r % 2 = 1 → r ∈ smallPrimes := by
-  decide +kernel
+/-- Soundness of trial division, via `Nat.minFac_sq_le_self`. -/
+theorem isPr_sound {n : ℕ} (h : isPr n = true) : n.Prime := by
+  simp only [isPr, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, ht⟩ := h
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hm : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+  have hkk : n.minFac * n.minFac ≤ n := by nlinarith [hsq]
+  exact td_sound n n 2 ht n.minFac hm hkk (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
 
-lemma smallPrimes_spec : ∀ q ∈ smallPrimes, q ≤ 130 ∧ MASK130 / 2 ^ q % 2 = 1 := by
-  decide +kernel
-
-lemma prim130_pos : 0 < PRIM130 := by
-  decide +kernel
-
-lemma small_prime_iff (p : ℕ) (hp : p ≤ 130) : MASK130 / 2 ^ p % 2 = 1 ↔ p.Prime := by
-  rw [small_char p (by omega), Nat.prime_def_lt']
-  constructor
-  · rintro ⟨h2, h⟩
-    exact ⟨h2, fun m hm2 hm1 hd => h m hm1 hm2 (Nat.mod_eq_zero_of_dvd hd)⟩
-  · rintro ⟨h2, h⟩
-    exact ⟨h2, fun m hm1 hm2 hd => h m hm2 hm1 (Nat.dvd_of_mod_eq_zero hd)⟩
-
-lemma prime_dvd_list_prod {r : ℕ} (hr : r.Prime) :
-    ∀ {l : List ℕ}, r ∣ l.prod → ∃ q ∈ l, r ∣ q
-  | [], h => by simp at h; exact (hr.ne_one h).elim
-  | q :: qs, h => by
-    rw [List.prod_cons] at h
-    rcases hr.dvd_mul.mp h with h1 | h2
-    · exact ⟨q, List.mem_cons_self, h1⟩
-    · obtain ⟨y, hy1, hy2⟩ := prime_dvd_list_prod hr h2
-      exact ⟨y, List.mem_cons_of_mem q hy1, hy2⟩
-
-lemma isP_iff_prime (p : ℕ) (hp : p < 17161) : isP p = true ↔ p.Prime := by
-  unfold isP
-  split_ifs with hle
-  · simpa using small_prime_iff p hle
-  · simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, hp, true_and]
-    constructor
-    · intro hg
-      by_contra hnp
-      have hpos : 0 < p := by omega
-      have hsq := Nat.minFac_sq_le_self hpos hnp
-      have hr : (Nat.minFac p).Prime := Nat.minFac_prime (by omega)
-      have hr130 : Nat.minFac p ≤ 130 := by
-        by_contra hc
-        have h131 := Nat.pow_le_pow_left (show 131 ≤ Nat.minFac p by omega) 2
-        omega
-      have hrM : MASK130 / 2 ^ (Nat.minFac p) % 2 = 1 :=
-        (small_prime_iff _ hr130).mpr hr
-      have hr_mem : Nat.minFac p ∈ smallPrimes :=
-        small_mem_of_mask _ (by omega) hrM
-      have hrP : Nat.minFac p ∣ PRIM130 := List.dvd_prod hr_mem
-      have hd := Nat.dvd_gcd (Nat.minFac_dvd p) hrP
-      rw [hg] at hd
-      exact hr.one_lt.ne' (Nat.dvd_one.mp hd)
-    · intro hprime
-      by_contra hne
-      have hdpos : 0 < Nat.gcd p PRIM130 :=
-        Nat.gcd_pos_of_pos_right p prim130_pos
-      have hd1 : Nat.gcd p PRIM130 ≠ 1 := hne
-      let r := (Nat.gcd p PRIM130).minFac
-      have hr : r.Prime := Nat.minFac_prime hd1
-      have hrd : r ∣ Nat.gcd p PRIM130 := Nat.minFac_dvd _
-      have hrp : r ∣ p := dvd_trans hrd (Nat.gcd_dvd_left p PRIM130)
-      have hrP : r ∣ PRIM130 := dvd_trans hrd (Nat.gcd_dvd_right p PRIM130)
-      obtain ⟨q, hq_mem, hrq⟩ := prime_dvd_list_prod hr hrP
-      have hq_spec := smallPrimes_spec q hq_mem
-      have hq_prime : q.Prime := (small_prime_iff q hq_spec.1).mp hq_spec.2
-      have hreq : r = q := (hq_prime.eq_one_or_self_of_dvd r hrq).resolve_left hr.ne_one
-      have hr_lt : r < p := by omega
-      rcases hprime.eq_one_or_self_of_dvd r hrp with r1 | rp
-      · exact hr.ne_one r1
+theorem td_complete {n : ℕ} (hp : n.Prime) : ∀ fuel d, 2 ≤ d → td n fuel d = true := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _; rfl
+  | succ f ih =>
+    intro d hd
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq]
+    by_cases hlt : n < d * d
+    · exact Or.inl hlt
+    · refine Or.inr ⟨fun h0 => ?_, ih (d + 1) (by omega)⟩
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h
       · omega
+      · subst h; nlinarith
 
-def WIT27 : List (ℕ × ℕ) := [(3, 11), (5, 17), (11, 41), (31, 137), (41, 191), (43, 197), (47, 227), (67, 347), (79, 419), (107, 599), (199, 1229), (223, 1427), (251, 1607), (263, 1697), (311, 2081), (313, 2087), (461, 3299), (467, 3329), (499, 3581), (577, 4229), (599, 4421), (727, 5519), (743, 5657), (919, 7211), (1429, 11939), (1447, 12107), (1621, 13721)]
+theorem isPr_iff (n : ℕ) : isPr n = true ↔ n.Prime :=
+  ⟨isPr_sound, fun hp => by simp [isPr, hp.two_le, td_complete hp n 2 le_rfl]⟩
 
-def RANK27 : List (ℕ × ℕ) := WIT27.map (fun pq => (pq.2, pq.1 + 1))
+/-- `cnt a l` counts the `j < l` with `isPr (a + j)`. -/
+def cnt (a : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | l + 1 => cnt a l + if isPr (a + l) then 1 else 0
 
-def checkRanks : ℕ → ℕ → ℕ → List (ℕ × ℕ) → Bool
-  | _, _, _, [] => true
-  | 0, _, _, _ :: _ => false
-  | fuel + 1, cur, cnt, (q, target) :: rest =>
-    if cur == q then
-      (cnt == target) && isP cur && checkRanks fuel (cur + 1) (cnt + 1) rest
-    else
-      checkRanks fuel (cur + 1) (if isP cur then cnt + 1 else cnt) ((q, target) :: rest)
+theorem cnt_eq (a : ℕ) : ∀ l, cnt a l = Nat.count (fun j => Nat.Prime (a + j)) l
+  | 0 => by simp [cnt]
+  | l + 1 => by
+    rw [Nat.count_succ, cnt, cnt_eq a l]
+    by_cases h : (a + l).Prime <;> simp [h, isPr_iff]
 
-lemma checkRanks_sound : ∀ (fuel cur cnt : ℕ) (ps : List (ℕ × ℕ)),
-    checkRanks fuel cur cnt ps = true →
-    cnt = Nat.count Nat.Prime cur →
-    cur + fuel ≤ 17161 →
-    ∀ pq ∈ ps, Nat.nth Nat.Prime pq.2 = pq.1
-  | 0, _, _, [], _, _, _, _, hmem => by simp at hmem
-  | 0, _, _, _ :: _, h, _, _, _, _ => by simp [checkRanks] at h
-  | fuel + 1, cur, cnt, [], _, _, _, _, hmem => by simp at hmem
-  | fuel + 1, cur, cnt, (q, target) :: rest, h, hcnt, hbound, pq, hmem => by
-    have hcur_lt : cur < 17161 := by omega
-    have hsucc_cnt : (if isP cur then cnt + 1 else cnt) = Nat.count Nat.Prime (cur + 1) := by
-      rw [Nat.count_succ, hcnt]
-      by_cases hp : cur.Prime
-      · have his : isP cur = true := (isP_iff_prime cur hcur_lt).mpr hp
-        simp [his, hp]
-      · have his : isP cur = false := by
-          cases hb : isP cur
-          · rfl
-          · exact (hp ((isP_iff_prime cur hcur_lt).mp hb)).elim
-        simp [his, hp]
-    rcases eq_or_ne cur q with rfl | hne
-    · simp only [checkRanks, beq_self_eq_true, ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at h
-      obtain ⟨⟨hct, hqis⟩, hrest⟩ := h
-      have hq_prime : cur.Prime := (isP_iff_prime cur hcur_lt).mp hqis
-      have hcnt_q : Nat.count Nat.Prime cur = target := by rw [← hcnt, hct]
-      have hnth_q : Nat.nth Nat.Prime target = cur := by rw [← hcnt_q]; exact Nat.nth_count hq_prime
-      have hsucc_q : cnt + 1 = Nat.count Nat.Prime (cur + 1) := by simpa [hqis] using hsucc_cnt
-      rcases List.mem_cons.mp hmem with rfl | hmem_rest
-      · exact hnth_q
-      · exact checkRanks_sound fuel (cur + 1) (cnt + 1) rest hrest hsucc_q (by omega) pq hmem_rest
-    · have hbeq : (cur == q) = false := beq_false_of_ne hne
-      simp only [checkRanks, hbeq, Bool.false_eq_true, ↓reduceIte] at h
-      exact checkRanks_sound fuel (cur + 1) (if isP cur then cnt + 1 else cnt)
-        ((q, target) :: rest) h hsucc_cnt (by omega) pq hmem
+/-- Extends a prime count over the range `[a, a + l)`. -/
+theorem step {a c l d x e : ℕ} (h : Nat.count Nat.Prime a = c) (h2 : cnt a l = d) (hx : a + l = x)
+    (he : c + d = e) : Nat.count Nat.Prime x = e := by
+  rw [← hx, ← he, Nat.count_add, h, ← h2, cnt_eq]
 
-set_option maxRecDepth 20000 in
-lemma ranks_ok : checkRanks 13730 0 0 RANK27 = true := by
-  decide +kernel
+theorem c0 : Nat.count Nat.Prime 0 = 0 := Nat.count_zero _
+theorem c1 : Nat.count Nat.Prime 11 = 4 := step (l := 11) (d := 4) c0 (by decide +kernel) rfl rfl
+theorem c2 : Nat.count Nat.Prime 17 = 6 := step (l := 6) (d := 2) c1 (by decide +kernel) rfl rfl
+theorem c3 : Nat.count Nat.Prime 41 = 12 := step (l := 24) (d := 6) c2 (by decide +kernel) rfl rfl
+theorem c4 : Nat.count Nat.Prime 137 = 32 := step (l := 96) (d := 20) c3 (by decide +kernel) rfl rfl
+theorem c5 : Nat.count Nat.Prime 197 = 44 := step (l := 60) (d := 12) c4 (by decide +kernel) rfl rfl
+theorem c6 : Nat.count Nat.Prime 227 = 48 := step (l := 30) (d := 4) c5 (by decide +kernel) rfl rfl
+theorem c7 : Nat.count Nat.Prime 347 = 68 := step (l := 120) (d := 20) c6 (by decide +kernel) rfl rfl
+theorem c8 : Nat.count Nat.Prime 419 = 80 := step (l := 72) (d := 12) c7 (by decide +kernel) rfl rfl
+theorem c9 : Nat.count Nat.Prime 599 = 108 := step (l := 180) (d := 28) c8 (by decide +kernel) rfl rfl
+theorem c10 : Nat.count Nat.Prime 1229 = 200 := step (l := 630) (d := 92) c9 (by decide +kernel) rfl rfl
+theorem c11 : Nat.count Nat.Prime 1427 = 224 := step (l := 198) (d := 24) c10 (by decide +kernel) rfl rfl
+theorem c12 : Nat.count Nat.Prime 2081 = 312 := step (l := 654) (d := 88) c11 (by decide +kernel) rfl rfl
+theorem c13 : Nat.count Nat.Prime 2087 = 314 := step (l := 6) (d := 2) c12 (by decide +kernel) rfl rfl
+theorem c14 : Nat.count Nat.Prime 3299 = 462 := step (l := 1212) (d := 148) c13 (by decide +kernel) rfl rfl
+theorem c15 : Nat.count Nat.Prime 4229 = 578 := step (l := 930) (d := 116) c14 (by decide +kernel) rfl rfl
+theorem c16 : Nat.count Nat.Prime 4421 = 600 := step (l := 192) (d := 22) c15 (by decide +kernel) rfl rfl
+theorem c17 : Nat.count Nat.Prime 5519 = 728 := step (l := 1098) (d := 128) c16 (by decide +kernel) rfl rfl
+theorem c18 : Nat.count Nat.Prime 5657 = 744 := step (l := 138) (d := 16) c17 (by decide +kernel) rfl rfl
+theorem c19 : Nat.count Nat.Prime 7657 = 971 := step (l := 2000) (d := 227) c18 (by decide +kernel) rfl rfl
+theorem c20 : Nat.count Nat.Prime 9657 = 1192 := step (l := 2000) (d := 221) c19 (by decide +kernel) rfl rfl
+theorem c21 : Nat.count Nat.Prime 11657 = 1399 := step (l := 2000) (d := 207) c20 (by decide +kernel) rfl rfl
+theorem c22 : Nat.count Nat.Prime 11939 = 1430 := step (l := 282) (d := 31) c21 (by decide +kernel) rfl rfl
+theorem c23 : Nat.count Nat.Prime 12107 = 1448 := step (l := 168) (d := 18) c22 (by decide +kernel) rfl rfl
+theorem c24 : Nat.count Nat.Prime 13679 = 1614 := step (l := 1572) (d := 166) c23 (by decide +kernel) rfl rfl
+theorem c25 : Nat.count Nat.Prime 13721 = 1622 := step (l := 42) (d := 8) c24 (by decide +kernel) rfl rfl
 
-def checkWitPairs : List (ℕ × ℕ) → Bool
-  | [] => true
-  | (p, q) :: rest => decide (p < 17161) && decide (q + 2 < 17161) && isP p && isP (q + 2) && checkWitPairs rest
+/-- If `q` is prime and there are `k` primes below it, then `Nat.nth Nat.Prime k = q`. -/
+theorem pr_eq {k q : ℕ} (hq : isPr q = true) (hc : Nat.count Nat.Prime q = k) : Nat.nth Nat.Prime k = q := by
+  rw [← hc, Nat.nth_count (isPr_sound hq)]
 
-lemma witPairs_ok : checkWitPairs WIT27 = true := by
-  decide +kernel
+theorem good_of {p q : ℕ} (hq : Nat.nth Nat.Prime (p + 1) = q) (hp : isPr p = true) (h2 : isPr (q + 2) = true) :
+    InA236568 p :=
+  ⟨isPr_sound hp, by rw [hq]; exact isPr_sound h2⟩
 
-lemma witPairs_sound : ∀ ps : List (ℕ × ℕ), checkWitPairs ps = true →
-    ∀ pq ∈ ps, pq.1.Prime ∧ (pq.2 + 2).Prime
-  | [], _, _, h => by simp at h
-  | (p, q) :: rest, h, pq, hmem => by
-    simp only [checkWitPairs, Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨⟨hp_lt, hq_lt⟩, hp_is⟩, hq_is⟩, hrest⟩ := h
-    rcases List.mem_cons.mp hmem with rfl | hmem_rest
-    · exact ⟨(isP_iff_prime p hp_lt).mp hp_is, (isP_iff_prime (q + 2) hq_lt).mp hq_is⟩
-    · exact witPairs_sound rest hrest pq hmem_rest
+/-- The witnesses p, in the order a greedy cover of 3 ≤ n ≤ 3000 picked them. -/
+def ws : List ℕ := [3, 11, 79, 47, 67, 43, 5, 31, 107, 743, 1429, 313, 461, 727, 1613, 199, 311, 223, 599, 1621, 577, 1447]
 
-lemma wit27_valid : ∀ pq ∈ WIT27, OMA.S_oeis_a236569.InA236568 pq.1 := by
-  intro pq hmem
-  have hpr := witPairs_sound WIT27 witPairs_ok pq hmem
-  have hmem_r : (pq.2, pq.1 + 1) ∈ RANK27 :=
-    List.mem_map.mpr ⟨pq, hmem, rfl⟩
-  have hnth := checkRanks_sound 13730 0 0 RANK27 ranks_ok (Nat.count_zero Nat.Prime).symm (by omega)
-    (pq.2, pq.1 + 1) hmem_r
-  refine ⟨hpr.1, ?_⟩
-  rw [hnth]
-  exact hpr.2
+theorem good_of_mem {p : ℕ} (h : p ∈ ws) : InA236568 p := by
+  simp only [ws, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact good_of (pr_eq (by decide +kernel) c1) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c3) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c8) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c6) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c7) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c5) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c2) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c4) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c9) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c18) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c22) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c13) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c14) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c17) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c24) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c10) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c12) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c11) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c16) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c25) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c15) (by decide +kernel) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c23) (by decide +kernel) (by decide +kernel)
 
-def witIdx : List ℕ := [
-    0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 2, 0, 0, 1, 3, 0, 1, 0, 0, 1, 0, 1, 2, 0, 1, 3, 0, 0, 1, 3, 0, 1, 0, 0, 1, 5, 0, 1,
-    0, 1, 2, 0, 1, 5, 3, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 2, 5, 2, 5, 3, 0, 1, 0, 1, 2, 0, 0, 1, 5, 2, 2, 0, 0, 1, 3, 0, 1, 7,
-    0, 1, 0, 1, 2, 0, 1, 3, 0, 0, 1, 3, 2, 2, 0, 0, 1, 0, 0, 1, 5, 2, 2, 3, 0, 1, 7, 4, 2, 3, 0, 1, 0, 0, 1, 0, 1, 2, 0, 0,
-    1, 7, 2, 2, 0, 1, 3, 0, 1, 3, 0, 1, 3, 0, 0, 1, 7, 0, 1, 0, 0, 1, 7, 2, 2, 0, 1, 3, 3, 2, 5, 3, 0, 1, 0, 0, 1, 0, 1, 2,
-    5, 2, 6, 11, 0, 1, 3, 0, 1, 3, 9, 2, 0, 0, 1, 0, 1, 2, 0, 1, 10, 3, 0, 1, 5, 0, 1, 3, 0, 1, 0, 1, 2, 0, 1, 5, 3, 0, 1, 0,
-    1, 2, 3, 0, 1, 5, 9, 2, 0, 0, 1, 3, 2, 2, 0, 0, 1, 3, 0, 1, 0, 1, 2, 0, 1, 6, 8, 0, 1, 0, 0, 1, 0, 1, 2, 5, 2, 3, 0, 1,
-    5, 3, 0, 1, 0, 1, 2, 5, 0, 1, 0, 1, 2, 0, 1, 7, 3, 2, 3, 0, 0, 1, 3, 2, 2, 8, 6, 3, 5, 0, 1, 10, 0, 1, 3, 6, 2, 0, 1, 4,
-    0, 1, 6, 0, 0, 1, 3, 0, 1, 5, 9, 2, 0, 1, 3, 0, 1, 3, 0, 0, 1, 3, 0, 1, 5, 0, 1, 0, 0, 1, 8, 2, 2, 3, 0, 1, 3, 4, 2, 0,
-    0, 1, 0, 1, 2, 0, 1, 4, 0, 0, 1, 7, 2, 2, 3, 0, 1, 0, 1, 2, 0, 1, 3, 3, 0, 1, 7, 4, 2, 0, 1, 3, 7, 0, 1, 5, 4, 2, 0, 1,
-    5, 7, 0, 1, 5, 0, 1, 3, 0, 1, 0, 1, 2, 5, 0, 1, 3, 0, 1, 0, 1, 2, 3, 0, 1, 0, 1, 2, 3, 2, 5, 3, 0, 1, 5, 20, 2, 0, 1, 3,
-    7, 2, 4, 0, 0, 1, 3, 2, 2, 0, 0, 1, 0, 0, 1, 7, 2, 2, 0, 1, 9, 8, 2, 3, 3, 0, 1, 0, 0, 1, 0, 1, 2, 5, 2, 6, 7, 0, 1, 0,
-    0, 1, 0, 1, 2, 5, 2, 4, 5, 4, 5, 3, 0, 1, 0, 1, 2, 5, 0, 1, 5, 4, 2, 0, 1, 8, 3, 0, 1, 0, 1, 2, 0, 1, 5, 0, 1, 3, 5, 2,
-    6, 3, 0, 1, 0, 1, 2, 0, 1, 3, 0, 1, 5, 11, 0, 1, 3, 0, 1, 7, 13, 2, 5, 0, 1, 0, 1, 2, 0, 0, 1, 3, 2, 2, 0, 0, 1, 3, 0, 1,
-    8, 9, 2, 0, 0, 1, 7, 2, 2, 0, 0, 1, 3, 0, 1, 5, 6, 2, 3, 9, 6, 7, 0, 1, 0, 0, 1, 0, 1, 2, 0, 1, 4, 0, 1, 6, 3, 0, 1, 3,
-    0, 1, 5, 0, 1, 5, 4, 2, 8, 4, 5, 3, 4, 5, 0, 0, 1, 3, 2, 2, 0, 1, 4, 5, 0, 1, 19, 12, 2, 0, 1, 8, 0, 1, 3, 0, 1, 6, 3, 0,
-    1, 8, 6, 2, 5, 0, 1, 0, 1, 2, 0, 1, 5, 0, 0, 1, 7, 0, 1, 3, 13, 2, 8, 0, 1, 5, 4, 2, 0, 1, 5, 3, 2, 4, 5, 6, 4, 0, 0, 1,
-    0, 1, 2, 0, 0, 1, 7, 0, 1, 0, 0, 1, 0, 1, 2, 7, 2, 3, 0, 0, 1, 3, 0, 1, 3, 6, 2, 5, 4, 4, 5, 4, 3, 3, 6, 7, 3, 4, 4, 0,
-    1, 4, 0, 1, 6, 0, 1, 8, 8, 0, 1, 7, 9, 2, 7, 9, 3, 8, 0, 1, 8, 4, 2, 0, 1, 5, 18, 2, 4, 5, 0, 1, 0, 0, 1, 0, 1, 2, 0, 1,
-    6, 7, 0, 1, 0, 0, 1, 3, 0, 1, 5, 4, 2, 5, 0, 1, 3, 4, 2, 0, 0, 1, 0, 0, 1, 0, 1, 2, 0, 1, 6, 8, 2, 3, 0, 1, 3, 3, 2, 3,
-    0, 1, 3, 5, 0, 1, 7, 4, 2, 11, 0, 1, 7, 0, 1, 0, 1, 2, 0, 1, 5, 8, 0, 1, 0, 1, 2, 3, 0, 1, 0, 1, 2, 5, 2, 5, 3, 0, 1, 0,
-    1, 2, 0, 0, 1, 0, 1, 2, 0, 0, 1, 3, 0, 1, 7, 13, 2, 0, 1, 3, 7, 2, 3, 3, 4, 5, 3, 0, 1, 5, 0, 1, 0, 0, 1, 7, 2, 2, 10, 6,
-    7, 3, 9, 8, 3, 0, 1, 0, 0, 1, 5, 2, 2, 0, 1, 6, 21, 2, 10, 0, 0, 1, 3, 2, 2, 0, 1, 3, 5, 0, 1, 8, 0, 1, 3, 0, 1, 7, 0, 1,
-    5, 6, 2, 3, 4, 5, 3, 0, 1, 3, 0, 1, 0, 0, 1, 5, 2, 2, 5, 0, 1, 3, 12, 2, 0, 1, 3, 3, 2, 4, 0, 1, 4, 3, 0, 1, 8, 9, 2, 5,
-    13, 6, 0, 1, 3, 7, 2, 9, 3, 0, 1, 7, 0, 1, 0, 0, 1, 0, 0, 1, 11, 2, 2, 0, 1, 9, 3, 2, 3, 0, 1, 3, 0, 1, 4, 0, 1, 3, 5, 2,
-    6, 7, 4, 3, 0, 0, 1, 7, 2, 2, 7, 4, 5, 0, 0, 1, 8, 2, 2, 3, 17, 7, 11, 4, 4, 0, 1, 3, 0, 1, 8, 10, 0, 1, 5, 0, 1, 0, 0, 1,
-    0, 1, 2, 8, 0, 1, 3, 0, 1, 3, 6, 2, 0, 0, 1, 5, 2, 2, 0, 1, 5, 3, 2, 4, 5, 0, 1, 3, 12, 2, 0, 1, 3, 0, 1, 6, 7, 2, 5, 0,
-    0, 1, 0, 0, 1, 5, 2, 2, 0, 1, 5, 8, 2, 3, 0, 0, 1, 3, 2, 2, 5, 4, 3, 0, 0, 1, 24, 0, 1, 0, 0, 1, 7, 2, 2, 0, 1, 3, 3, 0,
-    1, 3, 4, 2, 3, 6, 4, 5, 0, 1, 5, 6, 2, 3, 4, 5, 7, 6, 4, 5, 0, 1, 0, 1, 2, 0, 1, 4, 5, 0, 1, 7, 12, 2, 3, 9, 3, 0, 0, 1,
-    0, 1, 2, 3, 0, 1, 8, 6, 2, 5, 13, 3, 0, 0, 1, 0, 1, 2, 3, 0, 1, 7, 0, 1, 5, 0, 1, 0, 1, 2, 7, 2, 4, 0, 0, 1, 3, 2, 2, 3,
-    13, 3, 5, 12, 4, 0, 1, 3, 0, 0, 1, 7, 0, 1, 0, 1, 2, 0, 1, 3, 8, 2, 3, 3, 0, 1, 3, 0, 1, 0, 0, 1, 5, 0, 1, 0, 1, 2, 0, 1,
-    7, 3, 2, 3, 0, 1, 4, 0, 1, 3, 0, 1, 3, 5, 2, 5, 7, 0, 1, 0, 1, 2, 0, 1, 3, 7, 2, 5, 0, 1, 5, 3, 0, 1, 11, 0, 1, 0, 1, 2,
-    10, 2, 3, 10, 6, 8, 3, 4, 5, 3, 0, 1, 5, 20, 2, 5, 4, 5, 24, 0, 1, 18, 9, 2, 0, 1, 8, 7, 0, 1, 0, 1, 2, 0, 0, 1, 21, 0, 1, 5,
-    9, 2, 3, 4, 3, 10, 6, 3, 0, 1, 5, 3, 2, 4, 0, 0, 1, 5, 2, 2, 7, 12, 3, 0, 1, 7, 7, 0, 1, 0, 1, 2, 8, 2, 4, 0, 1, 3, 18, 2,
-    7, 3, 0, 1, 15, 6, 2, 0, 0, 1, 0, 1, 2, 8, 0, 1, 3, 0, 1, 7, 0, 1, 0, 0, 1, 0, 1, 2, 0, 1, 5, 3, 0, 1, 0, 0, 1, 3, 0, 1,
-    5, 4, 2, 0, 0, 1, 3, 2, 2, 0, 1, 4, 3, 0, 1, 0, 1, 2, 3, 2, 6, 8, 0, 1, 5, 6, 2, 0, 1, 3, 7, 2, 4, 0, 0, 1, 3, 0, 1, 0,
-    0, 1, 5, 2, 2, 7, 4, 3, 0, 1, 9, 3, 2, 3, 3, 0, 1, 0, 1, 2, 0, 1, 3, 15, 0, 1, 7, 0, 1, 0, 1, 2, 7, 2, 3, 5, 4, 5, 0, 1,
-    5, 3, 0, 1, 5, 9, 2, 0, 1, 5, 0, 1, 3, 0, 1, 8, 3, 0, 1, 7, 6, 2, 0, 1, 3, 8, 2, 3, 0, 1, 5, 3, 2, 5, 7, 0, 1, 0, 1, 2,
-    0, 1, 3, 0, 0, 1, 21, 2, 2, 3, 6, 3, 10, 12, 3, 5, 4, 3, 0, 0, 1, 21, 2, 2, 0, 1, 6, 7, 0, 1, 0, 1, 2, 3, 2, 7, 7, 0, 1, 0,
-    1, 2, 3, 0, 1, 10, 6, 2, 5, 0, 1, 3, 0, 1, 11, 9, 2, 3, 0, 1, 0, 1, 2, 0, 1, 6, 3, 2, 4, 5, 9, 4, 3, 0, 1, 7, 9, 2, 0, 0,
-    1, 7, 2, 2, 7, 6, 10, 0, 1, 9, 7, 2, 3, 3, 12, 6, 8, 4, 4, 5, 0, 1, 0, 0, 1, 7, 2, 2, 18, 0, 1, 7, 0, 1, 0, 1, 2, 3, 2, 4,
-    0, 1, 4, 0, 1, 6, 3, 0, 1, 0, 1, 2, 5, 0, 1, 7, 6, 2, 8, 4, 5, 3, 4, 3, 0, 0, 1, 0, 0, 1, 8, 2, 2, 5, 0, 1, 10, 14, 2, 3,
-    13, 3, 3, 4, 4, 5, 4, 4, 0, 0, 1, 8, 0, 1, 5, 0, 1, 7, 0, 1, 0, 1, 2, 0, 0, 1, 3, 2, 2, 3, 0, 1, 0, 1, 2, 5, 2, 3, 0, 0,
-    1, 7, 2, 2, 0, 0, 1, 7, 2, 2, 5, 4, 3, 0, 0, 1, 7, 2, 2, 3, 6, 6, 0, 1, 4, 0, 1, 3, 3, 2, 7, 7, 4, 4, 5, 0, 1, 7, 12, 2,
-    21, 4, 5, 0, 1, 5, 7, 0, 1, 0, 0, 1, 0, 0, 1, 5, 2, 2, 11, 13, 8, 3, 4, 3, 0, 1, 3, 3, 0, 1, 5, 4, 2, 5, 0, 1, 10, 0, 1, 7,
-    20, 2, 0, 0, 1, 0, 1, 2, 0, 0, 1, 3, 0, 1, 5, 9, 2, 0, 0, 1, 7, 2, 2, 3, 0, 1, 3, 4, 2, 0, 0, 1, 3, 2, 2, 0, 1, 4, 3, 2,
-    6, 7, 0, 1, 3, 0, 1, 0, 1, 2, 0, 1, 6, 10, 0, 1, 3, 0, 1, 3, 0, 1, 5, 13, 2, 5, 4, 5, 0, 1, 5, 3, 2, 4, 0, 0, 1, 0, 1, 2,
-    5, 2, 3, 8, 0, 1, 7, 0, 1, 0, 1, 2, 7, 0, 1, 5, 4, 2, 0, 1, 7, 3, 0, 1, 5, 0, 1, 3, 0, 1, 10, 6, 2, 5, 13, 6, 3, 4, 5, 0,
-    1, 4, 0, 0, 1, 5, 2, 2, 0, 1, 6, 8, 2, 3, 7, 0, 1, 0, 1, 2, 0, 1, 3, 5, 2, 6, 8, 4, 5, 0, 0, 1, 10, 2, 2, 0, 1, 5, 10, 2,
-    5, 8, 0, 1, 0, 0, 1, 7, 2, 2, 0, 1, 6, 8, 2, 5, 3, 0, 1, 0, 1, 2, 5, 0, 1, 5, 6, 2, 8, 4, 5, 3, 0, 1, 0, 1, 2, 0, 0, 1,
-    0, 1, 2, 0, 0, 1, 3, 2, 2, 7, 0, 1, 0, 1, 2, 7, 2, 3, 3, 4, 5, 8, 0, 1, 3, 6, 2, 21, 13, 4, 5, 4, 5, 0, 1, 7, 3, 2, 8, 0,
-    0, 1, 0, 1, 2, 0, 1, 3, 0, 0, 1, 18, 0, 1, 3, 6, 2, 15, 4, 3, 5, 4, 3, 0, 0, 1, 3, 0, 1, 5, 6, 2, 5, 12, 6, 0, 1, 3, 0, 1,
-    7, 3, 2, 4, 0, 0, 1, 5, 0, 1, 8, 9, 2, 11, 0, 1, 7, 4, 2, 3, 6, 8, 0, 0, 1, 0, 1, 2, 0, 1, 6, 19, 2, 4, 5, 0, 1, 0, 0, 1,
-    7, 2, 2, 5, 4, 5, 7, 0, 1, 3, 6, 2, 3, 13, 4, 5, 4, 4, 5, 0, 1, 3, 13, 2, 0, 1, 4, 0, 0, 1, 7, 2, 2, 0, 0, 1, 8, 2, 2, 0,
-    0, 1, 3, 2, 2, 0, 1, 3, 0, 0, 1, 7, 2, 2, 0, 0, 1, 8, 2, 2, 0, 1, 3, 0, 1, 5, 7, 0, 1, 3, 6, 2, 7, 4, 3, 5, 6, 3, 8, 4,
-    5, 3, 0, 1, 11, 6, 2, 0, 0, 1, 18, 2, 2, 0, 1, 7, 3, 0, 1, 7, 0, 1, 3, 16, 2, 0, 1, 3, 5, 2, 6, 3, 4, 5, 0, 1, 4, 0, 1, 3,
-    5, 2, 6, 0, 1, 5, 8, 2, 3, 0, 0, 1, 7, 2, 2, 8, 4, 3, 8, 0, 1, 23, 0, 1, 0, 1, 2, 0, 1, 4, 0, 1, 6, 3, 2, 7, 3, 9, 3, 0,
-    0, 1, 5, 2, 2, 0, 1, 5, 8, 2, 5, 7, 0, 1, 3, 0, 1, 0, 0, 1, 0, 1, 2, 15, 2, 5, 3, 6, 8, 3, 13, 3, 0, 0, 1, 5, 2, 2, 5, 0,
-    1, 25, 0, 1, 7, 22, 2, 3, 14, 7, 0, 1, 4, 3, 0, 1, 3, 0, 1, 5, 0, 1, 5, 13, 2, 7, 16, 9, 3, 0, 1, 3, 6, 2, 3, 13, 4, 0, 0, 1,
-    0, 1, 2, 0, 0, 1, 7, 0, 1, 5, 0, 1, 3, 12, 2, 0, 1, 3, 0, 1, 5, 3, 2, 4, 0, 1, 4, 5, 2, 3, 0, 1, 3, 10, 2, 5, 7, 4, 3, 0,
-    0, 1, 7, 0, 1, 0, 1, 2, 8, 2, 5, 10, 6, 3, 0, 1, 7, 3, 0, 1, 5, 6, 2, 5, 4, 5, 19, 6, 3, 11, 0, 1, 0, 0, 1, 0, 1, 2, 0, 0,
-    1, 8, 2, 2, 3, 0, 1, 0, 1, 2, 5, 2, 3, 3, 0, 1, 8, 4, 2, 3, 6, 3, 7, 16, 4, 5, 4, 5, 3, 0, 1, 7, 16, 2, 0, 1, 6, 0, 1, 7,
-    11, 2, 9, 0, 1, 8, 7, 2, 3, 5, 0, 1, 8, 0, 1, 15, 4, 2, 0, 1, 11, 7, 2, 5, 0, 0, 1, 0, 1, 2, 0, 1, 3, 5, 0, 1, 10, 0, 1, 3,
-    6, 2, 0, 0, 1, 0, 1, 2, 3, 2, 5, 3, 0, 1, 5, 0, 1, 3, 0, 1, 0, 1, 2, 0, 0, 1, 3, 2, 2, 0, 0, 1, 3, 2, 2, 5, 9, 3, 0, 1,
-    5, 8, 2, 3, 0, 1, 6, 7, 0, 1, 5, 6, 2, 8, 9, 7, 7, 0, 1, 0, 1, 2, 0, 1, 5, 15, 2, 4, 0, 0, 1, 3, 0, 1, 15, 0, 1, 5, 0, 1,
-    7, 4, 2, 3, 6, 10, 3, 4, 4, 3, 6, 4, 0, 1, 4, 0, 1, 4, 5, 2, 6, 7, 0, 1, 0, 1, 2, 7, 0, 1, 7, 4, 2, 0, 1, 5, 3, 0, 1, 26,
-    9, 2, 3, 0, 1, 11, 6, 2, 5, 12, 6, 3, 0, 1, 0, 0, 1, 0, 1, 2, 7, 2, 4, 5, 9, 6, 3, 9, 3, 0, 1, 3, 5, 2, 4, 0, 1, 5, 0, 0,
-    1, 8, 2, 2, 7, 9, 7, 0, 1, 3, 0, 1, 3, 0, 1, 5, 10, 2, 4, 5, 0, 1, 11, 12, 2, 0, 1, 3, 11, 2, 5, 7, 0, 1, 0, 1, 2, 8, 2, 3,
-    5, 9, 6, 15, 4, 5, 3, 6, 3, 0, 1, 4, 0, 1, 5, 0, 1, 7, 0, 1, 21, 10, 0, 1, 7, 0, 1, 0, 0, 1, 8, 2, 2, 10, 0, 1, 3, 0, 1, 0,
-    0, 1, 3, 0, 1, 5, 4, 2, 3, 6, 6, 3, 16, 3, 0, 1, 4, 0, 0, 1, 0, 1, 2, 5, 2, 6, 7, 9, 3, 0, 0, 1, 0, 1, 2, 7, 2, 4, 0, 0,
-    1, 8, 0, 1, 0, 1, 2, 15, 2, 4, 5, 4, 3, 3, 6, 8, 3, 0, 1, 5, 0, 1, 5, 0, 1, 0, 1, 2, 8, 0, 1, 3, 9, 2, 0, 1, 4, 3, 2, 3,
-    5, 9, 4, 3, 4, 5, 10, 6, 3, 5, 0, 1, 7, 4, 2, 7, 6, 7, 0, 0, 1, 7, 0, 1, 0, 0, 1, 0, 0, 1, 5, 2, 2, 0, 1, 9, 3, 2, 3, 3,
-    0, 1, 3, 0, 1, 0, 1, 2, 5, 0, 1, 7, 4, 2, 0, 1, 7, 0, 1, 3, 5, 2, 4, 3, 4, 5, 8, 0, 1, 0, 0, 1, 7, 0, 1, 7, 4, 2, 8, 6,
-    9, 3, 12, 3, 3, 9, 4, 3, 0, 1, 0, 1, 2, 5, 0, 1, 26, 9, 2, 0, 1, 7, 0, 1, 3, 0, 1, 4, 3, 0, 1, 8, 0, 1, 5, 13, 2, 10, 0, 1,
-    0, 1, 2, 0, 0, 1, 3, 0, 1, 0, 1, 2, 0, 0, 1, 11, 2, 2, 0, 0, 1, 3, 2, 2, 5, 6, 3, 0, 1, 5, 0, 1, 3, 3, 2, 6, 7, 4, 4, 5,
-    0, 1, 0, 1, 2, 7, 2, 5, 0, 1, 5, 7, 2, 12, 3, 0, 1, 8, 12, 2, 5, 4, 3, 11, 6, 8, 10, 4, 5, 0, 1, 9, 0, 1, 4, 5, 2, 6
-  ]
+/-- `n` has a witness in `ws`. -/
+def okn (n : ℕ) : Bool := ws.any fun p => decide (p < 2 * n) && isPr (2 * n - p)
 
-def checkTable : ℕ → List ℕ → Bool
-  | _, [] => true
-  | n, idx :: rest =>
-    match WIT27[idx]? with
-    | none => false
-    | some pq => decide (pq.1 < 2 * n) && decide (2 * n - pq.1 < 17161) && isP (2 * n - pq.1) && checkTable (n + 1) rest
+/-- Checks `okn n` for `b ≤ n < b + c`. -/
+def chk (b c : ℕ) : Bool := (List.range c).all fun i => okn (b + i)
 
-lemma checkTable_sound : ∀ (base : ℕ) (xs : List ℕ),
-    checkTable base xs = true →
-    ∀ n, base ≤ n → n < base + xs.length →
-      ∃ pq ∈ WIT27, pq.1 < 2 * n ∧ (2 * n - pq.1).Prime
-  | _, [], _, _, h1, h2 => by simp at h2; omega
-  | base, idx :: rest, h, n, h1, h2 => by
-    simp only [checkTable] at h
-    cases hget : WIT27[idx]? with
-    | none => simp [hget] at h
-    | some pq =>
-      simp only [hget, Bool.and_eq_true, decide_eq_true_eq] at h
-      obtain ⟨⟨⟨hlt1, hlt2⟩, his⟩, hrest⟩ := h
-      rcases Nat.eq_or_lt_of_le h1 with rfl | hgt
-      · exact ⟨pq, List.mem_of_getElem? hget, hlt1, (isP_iff_prime (2 * base - pq.1) hlt2).mp his⟩
-      · simp only [List.length_cons] at h2
-        exact checkTable_sound (base + 1) rest hrest n (by omega) (by omega)
+theorem chk_sound {b c : ℕ} (h : chk b c = true) (n : ℕ) (h1 : b ≤ n) (h2 : n < b + c) : okn n = true := by
+  have := List.all_eq_true.1 h (n - b) (List.mem_range.2 (by omega))
+  rwa [show b + (n - b) = n by omega] at this
 
-lemma table_ok : checkTable 3 witIdx = true := by
-  decide +kernel
+theorem ch0 : chk 3 200 = true := by decide +kernel
+theorem ch1 : chk 203 200 = true := by decide +kernel
+theorem ch2 : chk 403 200 = true := by decide +kernel
+theorem ch3 : chk 603 200 = true := by decide +kernel
+theorem ch4 : chk 803 200 = true := by decide +kernel
+theorem ch5 : chk 1003 200 = true := by decide +kernel
+theorem ch6 : chk 1203 200 = true := by decide +kernel
+theorem ch7 : chk 1403 200 = true := by decide +kernel
+theorem ch8 : chk 1603 200 = true := by decide +kernel
+theorem ch9 : chk 1803 200 = true := by decide +kernel
+theorem ch10 : chk 2003 200 = true := by decide +kernel
+theorem ch11 : chk 2203 200 = true := by decide +kernel
+theorem ch12 : chk 2403 200 = true := by decide +kernel
+theorem ch13 : chk 2603 200 = true := by decide +kernel
+theorem ch14 : chk 2803 198 = true := by decide +kernel
 
-lemma pos_of_witness {n p : ℕ} (hp_lt : p < 2 * n)
-    (h1 : OMA.S_oeis_a236569.InA236568 p) (h2 : (2 * n - p).Prime) :
-    0 < OMA.S_oeis_a236569.a n := by
-  classical
-  unfold OMA.S_oeis_a236569.a
-  let L := (List.range (2 * n)).filter
-    (fun q => decide (OMA.S_oeis_a236569.InA236568 q ∧ Nat.Prime (2 * n - q)))
-  have hmem_L : p ∈ L := by
-    rw [List.mem_filter]
-    exact ⟨List.mem_range.mpr hp_lt, decide_eq_true ⟨h1, h2⟩⟩
-  change 0 < L.head?.getD 0
-  cases hL : L with
-  | nil =>
-    rw [hL] at hmem_L
-    simp at hmem_L
-  | cons q qs =>
-    have hq_mem : q ∈ L := hL ▸ List.mem_cons_self
-    rw [List.mem_filter] at hq_mem
-    have hq_cond := of_decide_eq_true hq_mem.2
-    exact hq_cond.1.1.pos
+theorem exists_ok (n : ℕ) (h1 : 2 < n) (h2 : n ≤ 3000) : okn n = true := by
+  by_cases h0 : n < 203
+  · exact chk_sound ch0 n (by omega) (by omega)
+  by_cases h1 : n < 403
+  · exact chk_sound ch1 n (by omega) (by omega)
+  by_cases h2 : n < 603
+  · exact chk_sound ch2 n (by omega) (by omega)
+  by_cases h3 : n < 803
+  · exact chk_sound ch3 n (by omega) (by omega)
+  by_cases h4 : n < 1003
+  · exact chk_sound ch4 n (by omega) (by omega)
+  by_cases h5 : n < 1203
+  · exact chk_sound ch5 n (by omega) (by omega)
+  by_cases h6 : n < 1403
+  · exact chk_sound ch6 n (by omega) (by omega)
+  by_cases h7 : n < 1603
+  · exact chk_sound ch7 n (by omega) (by omega)
+  by_cases h8 : n < 1803
+  · exact chk_sound ch8 n (by omega) (by omega)
+  by_cases h9 : n < 2003
+  · exact chk_sound ch9 n (by omega) (by omega)
+  by_cases h10 : n < 2203
+  · exact chk_sound ch10 n (by omega) (by omega)
+  by_cases h11 : n < 2403
+  · exact chk_sound ch11 n (by omega) (by omega)
+  by_cases h12 : n < 2603
+  · exact chk_sound ch12 n (by omega) (by omega)
+  by_cases h13 : n < 2803
+  · exact chk_sound ch13 n (by omega) (by omega)
+  exact chk_sound ch14 n (by omega) (by omega)
 
-end OMA.P_oeis_a236569_R1_H1
+/-- A list with a member, all of whose members are positive, has a positive head. -/
+theorem pos_of_mem {l : List ℕ} {p : ℕ} (hp : p ∈ l) (hpos : ∀ q ∈ l, 0 < q) : 0 < l.head?.getD 0 := by
+  cases l with
+  | nil => simp at hp
+  | cons q t => exact hpos q (List.mem_cons_self ..)
+
+end OMA.A236569H1
 
 theorem OMA.solution : OMA.R_oeis_a236569_R1.H1 := by
-  intro n hn1 hn2
-  have hlen : OMA.P_oeis_a236569_R1_H1.witIdx.length = 2998 := by decide +kernel
-  obtain ⟨pq, hpq_mem, hpq_lt, hpq_prime⟩ :=
-    OMA.P_oeis_a236569_R1_H1.checkTable_sound 3 OMA.P_oeis_a236569_R1_H1.witIdx
-      OMA.P_oeis_a236569_R1_H1.table_ok n hn1 (by omega)
-  exact OMA.P_oeis_a236569_R1_H1.pos_of_witness hpq_lt
-    (OMA.P_oeis_a236569_R1_H1.wit27_valid pq hpq_mem) hpq_prime
-
+  intro n h1 h2
+  have hk := OMA.A236569H1.exists_ok n h1 h2
+  simp only [OMA.A236569H1.okn, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hk
+  obtain ⟨p, hpw, hp2, hpr⟩ := hk
+  rw [OMA.S_oeis_a236569.a]
+  apply OMA.A236569H1.pos_of_mem (p := p)
+  · simp only [List.mem_filter, List.mem_range, decide_eq_true_eq]
+    exact ⟨hp2, OMA.A236569H1.good_of_mem hpw, OMA.A236569H1.isPr_sound hpr⟩
+  · intro q hq
+    simp only [List.mem_filter, decide_eq_true_eq] at hq
+    exact hq.2.1.1.pos

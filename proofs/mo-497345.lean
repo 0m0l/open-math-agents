@@ -17,14 +17,10 @@ lemma memLp_of_abs_le_one (f : ℝ → ℝ) (hf : Continuous f)
   intro x hx
   simpa [Real.norm_eq_abs] using hb x hx
 
-theorem solution : ¬ (∀ w ξ : ℝ → ℝ,
-      MemLp w 2 (volume.restrict (Ioo (0:ℝ) 1)) →
-      MemLp ξ 2 (volume.restrict (Ioo (0:ℝ) 1)) →
-      (∀ φ : ℝ → ℝ, AbsolutelyContinuousOnInterval φ 0 1 →
-        MemLp (deriv φ) 2 (volume.restrict (Ioo (0:ℝ) 1)) →
-        (∀ x ∈ Icc (0:ℝ) 1, 0 ≤ φ x) →
-        0 ≤ (∫ x in (0:ℝ)..1, w x * φ x) + ∫ x in (0:ℝ)..1, ξ x * deriv φ x) →
-      ∀ᵐ x ∂(volume.restrict (Ioo (0:ℝ) 1)), 0 ≤ w x) := by
+end OMA.P_mo_497345
+
+open OMA.P_mo_497345 MeasureTheory Set in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_497345.main) := by
   intro h
   let ξ : ℝ → ℝ := fun x => x * (1 - x)
   let w : ℝ → ℝ := fun x => 1 - 2 * x
@@ -74,7 +70,3 @@ theorem solution : ¬ (∀ w ξ : ℝ → ℝ,
   rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero] at h4
   simp at h4
   norm_num at h4
-
-end OMA.P_mo_497345
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_497345.main) := OMA.P_mo_497345.solution

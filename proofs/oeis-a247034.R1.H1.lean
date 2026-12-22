@@ -1,451 +1,431 @@
 import OMAReductions.R_oeis_a247034_R1
 
-/-! Step oeis-a247034.R1.H1: every `n ≤ 100` is a value of `count`.
+-- Step oeis-a247034.R1.H1: hypothesis H1 of reduction oeis-a247034.R1
+-- Credit: @shanyao114
 
-A table gives for each `n` some `x` (the largest is `10440`, for `n = 46`) and `σ(x)`.
-Since `abundancy x < abundancy y ↔ σ(x) * y < σ(y) * x`, `count x` is computed by a loop over
-`y < x`, where `σ(y)` is computed by trial division: strip the factor `2`, then try odd `d` while
-`d * d ≤ c`, stripping full prime powers and multiplying by `1 + d + ⋯ + d^e`; the cofactor left
-at the end is `1` or prime. This computation is proved equal to `ArithmeticFunction.sigma 1` for
-every `y ≥ 1` (multiplicativity, with fuel bounds), and the kernel checks each row. -/
-
-namespace OMA.P_oeis_a247034_R1_H1
+namespace A247034H1
 
 open OMA.S_oeis_a247034
 
-/-! ### Divisor sums by trial division -/
+lemma blt_iff (a b : ℕ) : Nat.blt a b = true ↔ a < b := by
+  simp [Nat.blt]
 
-/-- Strip the factor `d` from `c`, updating `pw = d^k` and `s = 1 + d + ⋯ + d^k`. -/
-noncomputable def strip (d : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ :=
-  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ × ℕ) (fun c _ s => (c, s))
-    (fun _ ih c pw s => cond (Nat.beq (c % d) 0) (ih (c / d) (pw * d) (s + pw * d)) (c, s))
+lemma beq_iff (a b : ℕ) : Nat.beq a b = true ↔ a = b := by
+  simp
 
-theorem strip_spec (d : ℕ) (hd : 2 ≤ d) : ∀ (f c k pw s : ℕ), 1 ≤ c → c ≤ f → pw = d ^ k →
-    s = ∑ j ∈ Finset.range (k + 1), d ^ j →
-    ∃ e, c = d ^ e * (strip d f c pw s).1 ∧
-      (strip d f c pw s).2 = ∑ j ∈ Finset.range (k + e + 1), d ^ j ∧
-      ¬ d ∣ (strip d f c pw s).1 ∧ 1 ≤ (strip d f c pw s).1 := by
-  intro f
-  induction f with
-  | zero => intro c k pw s h1 h2; omega
-  | succ f ih =>
-    intro c k pw s h1 h2 hpw hs
-    show ∃ e, c = d ^ e * (cond (Nat.beq (c % d) 0) (strip d f (c / d) (pw * d) (s + pw * d))
-        (c, s)).1 ∧ (cond (Nat.beq (c % d) 0) (strip d f (c / d) (pw * d) (s + pw * d))
-        (c, s)).2 = ∑ j ∈ Finset.range (k + e + 1), d ^ j ∧
-        ¬ d ∣ (cond (Nat.beq (c % d) 0) (strip d f (c / d) (pw * d) (s + pw * d)) (c, s)).1 ∧
-        1 ≤ (cond (Nat.beq (c % d) 0) (strip d f (c / d) (pw * d) (s + pw * d)) (c, s)).1
-    cases hb : Nat.beq (c % d) 0
-    · simp only [cond_false]
-      refine ⟨0, by simp, by simp [hs], ?_, h1⟩
-      intro h
-      have := Nat.mod_eq_zero_of_dvd (show d ∣ c from h)
-      rw [this] at hb
-      simp at hb
-    · simp only [cond_true]
-      have hdc : d ∣ c := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hb)
-      have hcd : d ≤ c := Nat.le_of_dvd (by omega) hdc
-      have h1' : 1 ≤ c / d := (Nat.one_le_div_iff (by omega)).mpr hcd
-      have h2' : c / d ≤ f := by
-        have : c / d < c := Nat.div_lt_self (by omega) (by omega)
+lemma abundancy_lt_iff {x y : ℕ} (hx : 0 < x) (hy : 0 < y) :
+    abundancy x < abundancy y ↔
+      ArithmeticFunction.sigma 1 x * y < ArithmeticFunction.sigma 1 y * x := by
+  unfold abundancy
+  have hx' : (0 : ℚ) < x := Nat.cast_pos.mpr hx
+  have hy' : (0 : ℚ) < y := Nat.cast_pos.mpr hy
+  rw [div_lt_div_iff₀ hx' hy']
+  norm_cast
+
+def primes101 : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101]
+
+def covers (lo hi : ℕ) : List ℕ → Prop
+  | [] => ∀ q < hi, lo ≤ q → ¬ q.Prime
+  | p :: ps => p.Prime ∧ lo ≤ p ∧ (∀ q < p, lo ≤ q → ¬ q.Prime) ∧ covers (p + 1) hi ps
+
+lemma not_beq_iff (a b : ℕ) : (!Nat.beq a b) = true ↔ a ≠ b := by
+  cases h : Nat.beq a b
+  · simp only [Bool.not_false, true_iff]
+    intro hab
+    have ht := (beq_iff a b).mpr hab
+    rw [h] at ht
+    cases ht
+  · simp only [Bool.not_true, Bool.false_eq_true, false_iff]
+    intro hne
+    exact hne ((beq_iff a b).mp h)
+
+def noDiv (q : ℕ) : ℕ → Bool
+  | 0 => true
+  | 1 => true
+  | d + 2 => !Nat.beq (Nat.mod q (d + 2)) 0 && noDiv q (d + 1)
+
+lemma noDiv_iff (q : ℕ) : ∀ m, noDiv q m = true ↔ ∀ d, 2 ≤ d → d ≤ m → ¬ d ∣ q
+  | 0 => by simp only [noDiv, true_iff]; intro d _ _; omega
+  | 1 => by simp only [noDiv, true_iff]; intro d _ _; omega
+  | d + 2 => by
+    simp only [noDiv, Bool.and_eq_true, not_beq_iff]
+    rw [noDiv_iff q (d + 1)]
+    constructor
+    · rintro ⟨h1, h2⟩ x hx1 hx2
+      rcases Nat.lt_or_eq_of_le hx2 with hlt | rfl
+      · exact h2 x hx1 (by omega)
+      · exact fun hd => h1 (Nat.mod_eq_zero_of_dvd hd)
+    · intro h
+      refine ⟨fun hm => h (d + 2) (by omega) le_rfl (Nat.dvd_of_mod_eq_zero hm),
+        fun x hx1 hx2 => h x hx1 (by omega)⟩
+
+def isPrimeB (q : ℕ) : Bool :=
+  Nat.blt 1 q && noDiv q (q - 1)
+
+lemma isPrimeB_iff (q : ℕ) : isPrimeB q = true ↔ q.Prime := by
+  simp only [isPrimeB, Bool.and_eq_true, blt_iff, noDiv_iff]
+  constructor
+  · rintro ⟨h1, hnd⟩
+    have hmp : q.minFac.Prime := Nat.minFac_prime (by omega)
+    have hdvd : q.minFac ∣ q := Nat.minFac_dvd q
+    have hle : q.minFac ≤ q := Nat.le_of_dvd (by omega) hdvd
+    have h2 : 2 ≤ q.minFac := hmp.two_le
+    have heq : q.minFac = q := by
+      by_contra hne
+      exact hnd q.minFac h2 (by omega) hdvd
+    rwa [← heq]
+  · intro hp
+    refine ⟨hp.one_lt, fun d hd2 hdl hd => ?_⟩
+    rcases hp.eq_one_or_self_of_dvd d hd with rfl | rfl <;> omega
+
+def noPrimeIn (lo : ℕ) : ℕ → Bool
+  | 0 => true
+  | k + 1 =>
+    if Nat.ble lo k then !isPrimeB k && noPrimeIn lo k else true
+
+lemma noPrimeIn_sound (lo : ℕ) : ∀ hi, noPrimeIn lo hi = true → ∀ q < hi, lo ≤ q → ¬ q.Prime
+  | 0, _, q, hq, _ => by omega
+  | k + 1, h, q, hq, hlo => by
+    unfold noPrimeIn at h
+    have hble : Nat.ble lo k = true := by
+      have : lo ≤ k := by omega
+      simpa using this
+    simp only [hble, ↓reduceIte, Bool.and_eq_true] at h
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hq with hlt | rfl
+    · exact noPrimeIn_sound lo k h.2 q hlt hlo
+    · intro hp
+      have h2 := (isPrimeB_iff q).mpr hp
+      have h1 := h.1
+      rw [h2] at h1
+      cases h1
+
+def coversB (lo hi : ℕ) : List ℕ → Bool
+  | [] => noPrimeIn lo hi
+  | p :: ps => isPrimeB p && (Nat.ble lo p && (noPrimeIn lo p && coversB (p + 1) hi ps))
+
+lemma coversB_sound : ∀ (lo hi : ℕ) (ps : List ℕ), coversB lo hi ps = true → covers lo hi ps
+  | lo, hi, [], h => noPrimeIn_sound lo hi h
+  | lo, hi, p :: ps, h => by
+    simp only [coversB, Bool.and_eq_true] at h
+    rcases h with ⟨hpr, hle, hno, hrest⟩
+    exact ⟨(isPrimeB_iff p).mp hpr, by simpa using hle,
+      noPrimeIn_sound lo p hno, coversB_sound (p + 1) hi ps hrest⟩
+
+lemma covers_primes101 : covers 2 103 primes101 :=
+  coversB_sound 2 103 primes101 (by decide +kernel)
+
+def peel (p : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ
+  | 0, r, _, s => (r, s)
+  | fuel + 1, r, pw, s =>
+    if Nat.beq (Nat.mod r p) 0 then
+      let pw' := Nat.mul pw p
+      peel p fuel (Nat.div r p) pw' (Nat.add s pw')
+    else (r, s)
+
+lemma peel_spec {p : ℕ} (hp : p.Prime) :
+    ∀ (fuel r k : ℕ), 0 < r → r < 2 ^ fuel →
+      0 < (peel p fuel r (p ^ k) (∑ i ∈ Finset.range (k + 1), p ^ i)).1 ∧
+      (peel p fuel r (p ^ k) (∑ i ∈ Finset.range (k + 1), p ^ i)).1 ≤ r ∧
+      ¬ p ∣ (peel p fuel r (p ^ k) (∑ i ∈ Finset.range (k + 1), p ^ i)).1 ∧
+      ∃ a, r = p ^ a * (peel p fuel r (p ^ k) (∑ i ∈ Finset.range (k + 1), p ^ i)).1 ∧
+        (peel p fuel r (p ^ k) (∑ i ∈ Finset.range (k + 1), p ^ i)).2 =
+          ∑ i ∈ Finset.range (k + a + 1), p ^ i
+  | 0, r, k, hr, hlt => by simp at hlt; omega
+  | fuel + 1, r, k, hr, hlt => by
+    unfold peel
+    by_cases h : Nat.beq (Nat.mod r p) 0 = true
+    · simp only [h, ↓reduceIte]
+      have hmod : r % p = 0 := (beq_iff _ _).mp h
+      have hdvd : p ∣ r := Nat.dvd_of_mod_eq_zero hmod
+      have hp2 : 2 ≤ p := hp.two_le
+      have hdiv_pos : 0 < r / p := Nat.div_pos (Nat.le_of_dvd hr hdvd) (by omega)
+      have hdiv_lt : r / p < 2 ^ fuel := by
+        have h1 : 2 * (r / p) ≤ p * (r / p) := Nat.mul_le_mul_right _ hp2
+        have h2 : p * (r / p) = r := Nat.mul_div_cancel' hdvd
+        have h3 : 2 ^ (fuel + 1) = 2 * 2 ^ fuel := by ring
         omega
-      obtain ⟨e, he1, he2, he3, he4⟩ := ih (c / d) (k + 1) (pw * d) (s + pw * d) h1' h2'
-        (by rw [hpw, pow_succ]) (by rw [hs, hpw, Finset.sum_range_succ _ (k + 1), pow_succ])
-      refine ⟨e + 1, ?_, ?_, he3, he4⟩
-      · rw [pow_succ, mul_comm (d ^ e) d, mul_assoc, ← he1, Nat.mul_div_cancel' hdc]
-      · rw [he2, show k + 1 + e + 1 = k + (e + 1) + 1 by omega]
+      have hdiv : Nat.div r p = r / p := rfl
+      have hpow : Nat.mul (p ^ k) p = p ^ (k + 1) := by change p ^ k * p = p ^ (k + 1); ring
+      have hsum : Nat.add (∑ i ∈ Finset.range (k + 1), p ^ i) (p ^ (k + 1)) =
+          ∑ i ∈ Finset.range (k + 1 + 1), p ^ i :=
+        (Finset.sum_range_succ (fun i => p ^ i) (k + 1)).symm
+      rw [hdiv, hpow, hsum]
+      obtain ⟨hpos, hle, hnd, a, ha, hs⟩ := peel_spec hp fuel (r / p) (k + 1) hdiv_pos hdiv_lt
+      refine ⟨hpos, le_trans hle (Nat.div_le_self r p), hnd, a + 1, ?_, ?_⟩
+      · calc r = p * (r / p) := (Nat.mul_div_cancel' hdvd).symm
+          _ = p * (p ^ a * _) := by rw [ha]
+          _ = p ^ (a + 1) * _ := by ring
+      · rw [hs]; congr 2; omega
+    · simp only [h, Bool.false_eq_true, ↓reduceIte]
+      have hmod : r % p ≠ 0 := fun hm => h ((beq_iff _ _).mpr hm)
+      refine ⟨hr, le_rfl, fun hd => hmod (Nat.mod_eq_zero_of_dvd hd), 0, by simp, by simp⟩
 
-/-- A number `c < d * d` with no divisor in `[2, d)` is `1` or prime. -/
-theorem stop_ok {c d : ℕ} (h1 : 1 ≤ c) (hq : ∀ q, 2 ≤ q → q < d → ¬ q ∣ c) (hc : c < d * d) :
-    cond (Nat.beq c 1) 1 (c + 1) = ArithmeticFunction.sigma 1 c := by
-  cases hb : Nat.beq c 1
-  · have hc1 : c ≠ 1 := Nat.ne_of_beq_eq_false hb
-    have hp : c.Prime := by
-      by_contra hnp
-      have hsq := Nat.minFac_sq_le_self (by omega : 0 < c) hnp
-      have hm2 : 2 ≤ c.minFac := (Nat.minFac_prime hc1).two_le
-      have hmd : d ≤ c.minFac := by
-        by_contra hlt
-        exact hq _ hm2 (by omega) (Nat.minFac_dvd c)
-      have : d * d ≤ c.minFac ^ 2 := by rw [pow_two]; exact Nat.mul_le_mul hmd hmd
+lemma peel_sigma {p r : ℕ} (hp : p.Prime) (hr : 0 < r) (hlt : r < 2 ^ 14) :
+    0 < (peel p 14 r 1 1).1 ∧ (peel p 14 r 1 1).1 ≤ r ∧ (peel p 14 r 1 1).1 ∣ r ∧
+      ¬ p ∣ (peel p 14 r 1 1).1 ∧
+      ArithmeticFunction.sigma 1 r = (peel p 14 r 1 1).2 * ArithmeticFunction.sigma 1 (peel p 14 r 1 1).1 := by
+  have hspec := peel_spec hp 14 r 0 hr hlt
+  simp only [pow_zero, zero_add, Finset.range_one, Finset.sum_singleton] at hspec
+  obtain ⟨hpos, hle, hnd, a, ha, hs⟩ := hspec
+  refine ⟨hpos, hle, ⟨p ^ a, ha.trans (mul_comm _ _)⟩, hnd, ?_⟩
+  have hcop : Nat.Coprime (p ^ a) (peel p 14 r 1 1).1 :=
+    (hp.coprime_iff_not_dvd.mpr hnd).pow_left a
+  calc ArithmeticFunction.sigma 1 r
+      = ArithmeticFunction.sigma 1 (p ^ a * (peel p 14 r 1 1).1) :=
+        congrArg (ArithmeticFunction.sigma 1) ha
+    _ = ArithmeticFunction.sigma 1 (p ^ a) * ArithmeticFunction.sigma 1 (peel p 14 r 1 1).1 :=
+        ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop
+    _ = (peel p 14 r 1 1).2 * ArithmeticFunction.sigma 1 (peel p 14 r 1 1).1 := by
+        rw [ArithmeticFunction.sigma_apply_prime_pow hp, hs]
+        simp
+
+lemma prime_of_no_small_prime {r B : ℕ} (hr1 : 1 < r) (hrB : r < B * B)
+    (hnd : ∀ q, q.Prime → q < B → ¬ q ∣ r) : r.Prime := by
+  by_contra hnp
+  have hmp : r.minFac.Prime := Nat.minFac_prime (by omega)
+  have hsq : r.minFac * r.minFac ≤ r := by
+    have := Nat.minFac_sq_le_self (by omega) hnp
+    simpa [sq] using this
+  have hlt : r.minFac < B := by nlinarith
+  exact hnd r.minFac hmp hlt (Nat.minFac_dvd r)
+
+lemma sigma_end {r B acc : ℕ} (hr : 0 < r) (hrB : r < B * B)
+    (hnd : ∀ q, q.Prime → q < B → ¬ q ∣ r) :
+    (if Nat.blt 1 r then Nat.mul acc (Nat.add r 1) else acc) =
+      acc * ArithmeticFunction.sigma 1 r := by
+  by_cases h1 : 1 < r
+  · have hb : Nat.blt 1 r = true := (blt_iff 1 r).mpr h1
+    simp only [hb, ↓reduceIte]
+    have hp : r.Prime := prime_of_no_small_prime h1 hrB hnd
+    have hsig : ArithmeticFunction.sigma 1 r = r + 1 := by
+      have := ArithmeticFunction.sigma_apply_prime_pow (k := 1) (i := 1) hp
+      simp [Finset.sum_range_succ] at this
       omega
-    simp only [cond_false]
-    have := ArithmeticFunction.sigma_one_apply_prime_pow (i := 1) hp
-    rw [pow_one] at this
-    rw [this, Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, add_comm]
-  · have hc1 : c = 1 := Nat.eq_of_beq_eq_true hb
-    subst hc1
-    simp
+    change acc * (r + 1) = acc * ArithmeticFunction.sigma 1 r
+    rw [hsig]
+  · have hr1 : r = 1 := by omega
+    subst hr1
+    simp [Nat.blt, ArithmeticFunction.sigma_apply]
 
-/-- One stripping step: continue with the cofactor and the multiplied accumulator. -/
-noncomputable def stepS (ih : ℕ → ℕ → ℕ → ℕ) (d : ℕ) (r : ℕ × ℕ) (acc : ℕ) : ℕ :=
-  ih r.1 (d + 2) (acc * r.2)
+def sigmaLoop : List ℕ → ℕ → ℕ → ℕ
+  | [], r, acc => if Nat.blt 1 r then Nat.mul acc (Nat.add r 1) else acc
+  | p :: ps, r, acc =>
+    if Nat.blt r (Nat.mul p p) then
+      if Nat.blt 1 r then Nat.mul acc (Nat.add r 1) else acc
+    else if Nat.beq (Nat.mod r p) 0 then
+      match peel p 14 r 1 1 with
+      | (r', s') => sigmaLoop ps r' (Nat.mul acc s')
+    else
+      sigmaLoop ps r acc
 
-/-- Trial division by odd `d`, `d + 2`, … while `d * d ≤ c`; `lp f c d acc = acc * σ(c)`. -/
-noncomputable def lp : ℕ → ℕ → ℕ → ℕ → ℕ :=
-  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ) (fun c _ acc => acc * cond (Nat.beq c 1) 1 (c + 1))
-    (fun _ ih c d acc => cond (Nat.blt c (d * d)) (acc * cond (Nat.beq c 1) 1 (c + 1))
-      (cond (Nat.beq (c % d) 0) (stepS ih d (strip d c c 1 1) acc) (ih c (d + 2) acc)))
+lemma sigmaLoop_eq : ∀ (ps : List ℕ) (lo hi r acc : ℕ),
+    covers lo hi ps → 0 < r → r < hi * hi → r < 2 ^ 14 →
+    (∀ q, q.Prime → q < lo → ¬ q ∣ r) →
+    sigmaLoop ps r acc = acc * ArithmeticFunction.sigma 1 r
+  | [], lo, hi, r, acc, hc, hr, hrhi, _, hnd => by
+    unfold sigmaLoop
+    refine sigma_end hr hrhi (fun q hqp hqhi => ?_)
+    by_cases hql : q < lo
+    · exact hnd q hqp hql
+    · exact False.elim (hc q hqhi (by omega) hqp)
+  | p :: ps, lo, hi, r, acc, hc, hr, hrhi, hr2, hnd => by
+    obtain ⟨hp, hlo, hgap, hc'⟩ := hc
+    have hnd_p : ∀ q, q.Prime → q < p → ¬ q ∣ r := by
+      intro q hqp hqp_lt
+      by_cases hql : q < lo
+      · exact hnd q hqp hql
+      · exact False.elim (hgap q hqp_lt (by omega) hqp)
+    unfold sigmaLoop
+    by_cases hlt : Nat.blt r (Nat.mul p p) = true
+    · simp only [hlt, ↓reduceIte]
+      have hrp : r < p * p := (blt_iff _ _).mp hlt
+      exact sigma_end hr hrp hnd_p
+    · simp only [hlt, Bool.false_eq_true, ↓reduceIte]
+      by_cases hd : Nat.beq (Nat.mod r p) 0 = true
+      · simp only [hd, ↓reduceIte]
+        have hpeel := peel_sigma hp hr hr2
+        rcases hres : peel p 14 r 1 1 with ⟨r', s'⟩
+        simp only [hres] at hpeel
+        obtain ⟨hpos, hle, hdvd, hndp, hsig⟩ := hpeel
+        have hnd' : ∀ q, q.Prime → q < p + 1 → ¬ q ∣ r' := by
+          intro q hqp hqlt hq
+          by_cases hqp' : q < p
+          · exact hnd_p q hqp hqp' (dvd_trans hq hdvd)
+          · have : q = p := by omega
+            subst this; exact hndp hq
+        have hih := sigmaLoop_eq ps (p + 1) hi r' (Nat.mul acc s') hc' hpos
+          (by omega) (by omega) hnd'
+        rw [hih, hsig]
+        change acc * s' * _ = _
+        ring
+      · simp only [hd, Bool.false_eq_true, ↓reduceIte]
+        have hndp : ¬ p ∣ r := fun h => hd ((beq_iff _ _).mpr (Nat.mod_eq_zero_of_dvd h))
+        have hnd' : ∀ q, q.Prime → q < p + 1 → ¬ q ∣ r := by
+          intro q hqp hqlt
+          by_cases hqp' : q < p
+          · exact hnd_p q hqp hqp'
+          · have : q = p := by omega
+            subst this; exact hndp
+        exact sigmaLoop_eq ps (p + 1) hi r acc hc' hr hrhi hr2 hnd'
 
-theorem lp_spec : ∀ (f c d acc : ℕ), 1 ≤ c → 3 ≤ d → d % 2 = 1 →
-    (∀ q, 2 ≤ q → q < d → ¬ q ∣ c) → c < f + d →
-    lp f c d acc = acc * ArithmeticFunction.sigma 1 c := by
-  intro f
-  induction f with
-  | zero =>
-    intro c d acc h1 hd hd2 hq hc
-    show acc * cond (Nat.beq c 1) 1 (c + 1) = _
-    rw [stop_ok h1 hq (lt_of_lt_of_le (by omega) (Nat.le_mul_self d))]
-  | succ f ih =>
-    intro c d acc h1 hd hd2 hq hc
-    show cond (Nat.blt c (d * d)) (acc * cond (Nat.beq c 1) 1 (c + 1))
-      (cond (Nat.beq (c % d) 0) (stepS (lp f) d (strip d c c 1 1) acc) (lp f c (d + 2) acc)) = _
-    have h2 : ¬ 2 ∣ c := hq 2 le_rfl (by omega)
-    have h2d : 2 ∣ d + 1 := Nat.dvd_of_mod_eq_zero (by omega)
-    cases hlt : Nat.blt c (d * d)
-    · simp only [cond_false]
-      cases hm : Nat.beq (c % d) 0
-      · simp only [cond_false]
-        have hnd : ¬ d ∣ c := by
-          intro h
-          rw [Nat.mod_eq_zero_of_dvd h] at hm
-          simp at hm
-        have hq' : ∀ q, 2 ≤ q → q < d + 2 → ¬ q ∣ c := by
-          intro q hq2 hqd hqc
-          rcases (by omega : q < d ∨ q = d ∨ q = d + 1) with h | h | h
-          · exact hq q hq2 h hqc
-          · subst h; exact hnd hqc
-          · subst h; exact h2 (h2d.trans hqc)
-        exact ih c (d + 2) acc h1 (by omega) (by omega) hq' (by omega)
-      · simp only [cond_true]
-        have hdc : d ∣ c := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hm)
-        have hdp : d.Prime := by
-          rw [Nat.prime_def_lt']
-          exact ⟨by omega, fun m hm2 hmd hmdv => hq m hm2 hmd (hmdv.trans hdc)⟩
-        obtain ⟨e, he1, he2, he3, he4⟩ := strip_spec d (by omega) c c 0 1 1 h1 le_rfl
-          (by simp) (by simp)
-        show lp f (strip d c c 1 1).1 (d + 2) (acc * (strip d c c 1 1).2) = _
-        have hle : (strip d c c 1 1).1 ≤ c :=
-          (Nat.le_mul_of_pos_left (strip d c c 1 1).1 (pow_pos (by omega : 0 < d) e)).trans_eq
-            he1.symm
-        have hq' : ∀ q, 2 ≤ q → q < d + 2 → ¬ q ∣ (strip d c c 1 1).1 := by
-          intro q hq2 hqd hqc
-          have hqc' : q ∣ c := by
-            rw [he1]; exact Dvd.dvd.mul_left hqc _
-          rcases (by omega : q < d ∨ q = d ∨ q = d + 1) with h | h | h
-          · exact hq q hq2 h hqc'
-          · subst h; exact he3 hqc
-          · subst h; exact h2 (h2d.trans hqc')
-        rw [ih _ (d + 2) _ he4 (by omega) (by omega) hq' (by omega)]
-        have hcop : Nat.Coprime (d ^ e) (strip d c c 1 1).1 :=
-          Nat.Coprime.pow_left e ((Nat.Prime.coprime_iff_not_dvd hdp).2 he3)
-        conv_rhs => rw [he1]
-        rw [ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop,
-          ArithmeticFunction.sigma_one_apply_prime_pow hdp, he2, zero_add, mul_assoc]
-    · simp only [cond_true]
-      rw [stop_ok h1 hq (by simpa using hlt)]
+def sigmaFast (m : ℕ) : ℕ := sigmaLoop primes101 m 1
 
-/-- `σ(y)` from the pair produced by stripping the factor `2`. -/
-noncomputable def sigF (y : ℕ) (r : ℕ × ℕ) : ℕ := lp y r.1 3 r.2
+lemma sigmaFast_eq {m : ℕ} (hm : 0 < m) (hM : m ≤ 10440) :
+    sigmaFast m = ArithmeticFunction.sigma 1 m := by
+  have h := sigmaLoop_eq primes101 2 103 m 1 covers_primes101 hm (by omega) (by omega)
+    (fun q hqp hq2 => by have := hqp.two_le; omega)
+  simpa [sigmaFast] using h
 
-/-- `σ(y)` by trial division. -/
-noncomputable def sigT (y : ℕ) : ℕ := sigF y (strip 2 y y 1 1)
+def buildSig : ℕ → List (ℕ × ℕ)
+  | 0 => []
+  | k + 1 =>
+    match sigmaFast (k + 1) with
+    | 0 => (k + 1, 0) :: buildSig k
+    | s + 1 => (k + 1, s + 1) :: buildSig k
 
-theorem sigT_eq (y : ℕ) (hy : 1 ≤ y) : sigT y = ArithmeticFunction.sigma 1 y := by
-  obtain ⟨e, he1, he2, he3, he4⟩ := strip_spec 2 le_rfl y y 0 1 1 hy le_rfl (by simp) (by simp)
-  show lp y (strip 2 y y 1 1).1 3 (strip 2 y y 1 1).2 = _
-  have hle : (strip 2 y y 1 1).1 ≤ y :=
-    (Nat.le_mul_of_pos_left (strip 2 y y 1 1).1 (pow_pos (by omega : 0 < 2) e)).trans_eq
-      he1.symm
-  have hq : ∀ q, 2 ≤ q → q < 3 → ¬ q ∣ (strip 2 y y 1 1).1 := by
-    intro q hq2 hq3 hqd
-    have : q = 2 := by omega
-    subst this
-    exact he3 hqd
-  rw [lp_spec y _ 3 _ he4 le_rfl (by norm_num) hq (by omega)]
-  have hcop : Nat.Coprime (2 ^ e) (strip 2 y y 1 1).1 :=
-    Nat.Coprime.pow_left e ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).2 he3)
-  conv_rhs => rw [he1]
-  rw [ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop,
-    ArithmeticFunction.sigma_one_apply_prime_pow Nat.prime_two, he2, zero_add]
+def sigList : ℕ → List (ℕ × ℕ)
+  | 0 => []
+  | k + 1 => (k + 1, ArithmeticFunction.sigma 1 (k + 1)) :: sigList k
 
-/-! ### The count loop -/
+lemma buildSig_eq : ∀ k ≤ 10440, buildSig k = sigList k
+  | 0, _ => rfl
+  | k + 1, hk => by
+    have hsf : sigmaFast (k + 1) = ArithmeticFunction.sigma 1 (k + 1) :=
+      sigmaFast_eq (Nat.succ_pos k) hk
+    have hih : buildSig k = sigList k := buildSig_eq k (by omega)
+    unfold buildSig sigList
+    rw [hih]
+    cases hs : sigmaFast (k + 1) <;> simp [← hs, hsf]
 
-/-- `cnt x sx f y acc = acc + #{z ∈ [y, y + f) | sx * z < σ(z) * x}`. -/
-noncomputable def cnt (x sx : ℕ) : ℕ → ℕ → ℕ → ℕ :=
-  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ) (fun _ acc => acc)
-    (fun _ ih y acc => cond (Nat.blt (sx * y) (sigT y * x)) (ih (y + 1) (acc + 1))
-      (ih (y + 1) acc))
+def countGt (x sx : ℕ) : List (ℕ × ℕ) → ℕ → ℕ
+  | [], acc => acc
+  | (y, sy) :: rest, acc =>
+    if Nat.blt (Nat.mul sx y) (Nat.mul sy x) then
+      countGt x sx rest (Nat.add acc 1)
+    else
+      countGt x sx rest acc
 
-theorem cnt_spec (x sx : ℕ) : ∀ (f y acc : ℕ), cnt x sx f y acc =
-    acc + ∑ z ∈ Finset.Ico y (y + f), if sx * z < sigT z * x then 1 else 0 := by
-  intro f
-  induction f with
-  | zero => intro y acc; show acc = _; simp
-  | succ f ih =>
-    intro y acc
-    show cond (Nat.blt (sx * y) (sigT y * x)) (cnt x sx f (y + 1) (acc + 1))
-      (cnt x sx f (y + 1) acc) = _
-    rw [Finset.sum_eq_sum_Ico_succ_bot (by omega : y < y + (f + 1)),
-      show y + (f + 1) = y + 1 + f by omega]
-    cases hb : Nat.blt (sx * y) (sigT y * x)
-    · have : ¬ sx * y < sigT y * x := by
-        intro h
-        have h' : Nat.blt (sx * y) (sigT y * x) = true := by simpa using h
-        rw [h'] at hb
-        cases hb
-      simp only [cond_false, ih, if_neg this]
+lemma countGt_sigList (x : ℕ) (hx : 0 < x) :
+    ∀ (m acc : ℕ),
+      countGt x (ArithmeticFunction.sigma 1 x) (sigList m) acc =
+        acc + ((Finset.Ico 1 (m + 1)).filter (fun y => abundancy x < abundancy y)).card
+  | 0, acc => by simp [sigList, countGt]
+  | m + 1, acc => by
+    simp only [sigList, countGt]
+    have hIco : Finset.Ico 1 (m + 2) = insert (m + 1) (Finset.Ico 1 (m + 1)) := by
+      ext y; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
+    have hnotmem : m + 1 ∉ Finset.Ico 1 (m + 1) := by simp
+    have hiff : Nat.blt (Nat.mul (ArithmeticFunction.sigma 1 x) (m + 1))
+        (Nat.mul (ArithmeticFunction.sigma 1 (m + 1)) x) = true ↔
+        abundancy x < abundancy (m + 1) := by
+      rw [blt_iff, abundancy_lt_iff hx (Nat.succ_pos m)]
+      rfl
+    rw [hIco]
+    by_cases h : abundancy x < abundancy (m + 1)
+    · have hb : Nat.blt (Nat.mul (ArithmeticFunction.sigma 1 x) (m + 1))
+          (Nat.mul (ArithmeticFunction.sigma 1 (m + 1)) x) = true := hiff.mpr h
+      simp only [hb, ↓reduceIte, Finset.filter_insert, h]
+      rw [Finset.card_insert_of_notMem (fun hm => hnotmem (Finset.mem_filter.mp hm).1)]
+      rw [countGt_sigList x hx m (Nat.add acc 1)]
+      change acc + 1 + _ = _
       omega
-    · have : sx * y < sigT y * x := by simpa using hb
-      simp only [cond_true, ih, if_pos this]
-      omega
+    · have hb : Nat.blt (Nat.mul (ArithmeticFunction.sigma 1 x) (m + 1))
+          (Nat.mul (ArithmeticFunction.sigma 1 (m + 1)) x) = false :=
+        Bool.eq_false_iff.mpr (fun ht => h (hiff.mp ht))
+      simp only [hb, Bool.false_eq_true, ↓reduceIte, Finset.filter_insert, h]
+      rw [countGt_sigList x hx m acc]
 
-/-! ### Rows -/
+def checkDesc : List (ℕ × ℕ) → List (ℕ × ℕ) → Bool
+  | [], _ => true
+  | _, [] => false
+  | (x, n) :: ws, (y, sy) :: rest =>
+    if Nat.beq x y then
+      if Nat.beq (countGt x sy rest 0) n then
+        checkDesc ws rest
+      else false
+    else
+      checkDesc ((x, n) :: ws) rest
 
-/-- Row `n` of the table: `x`, `σ(x)` is the stored pair, and `count x = n`. -/
-noncomputable def rowOK (XL : List (ℕ × ℕ)) (n : ℕ) : Bool :=
-  Nat.ble 1 (XL.getD n (1, 1)).1 && Nat.beq (sigT (XL.getD n (1, 1)).1) (XL.getD n (1, 1)).2 &&
-    Nat.beq (cnt (XL.getD n (1, 1)).1 (XL.getD n (1, 1)).2 ((XL.getD n (1, 1)).1 - 1) 1 0) n
+lemma checkDesc_sound : ∀ (m : ℕ) (ws : List (ℕ × ℕ)),
+    checkDesc ws (sigList m) = true →
+    ∀ p ∈ ws, 1 ≤ p.1 ∧ count p.1 = p.2
+  | 0, [], _, _, hp => by cases hp
+  | 0, _ :: _, h, _, _ => by simp [sigList, checkDesc] at h
+  | m + 1, [], _, _, hp => by cases hp
+  | m + 1, (x, n) :: ws, h, p, hp => by
+    simp only [sigList, checkDesc] at h
+    by_cases hxy : Nat.beq x (m + 1) = true
+    · simp only [hxy, ↓reduceIte] at h
+      have hx : x = m + 1 := (beq_iff x (m + 1)).mp hxy
+      split at h
+      · rename_i hcnt
+        have hc : countGt x (ArithmeticFunction.sigma 1 (m + 1)) (sigList m) 0 = n :=
+          (beq_iff _ _).mp hcnt
+        rcases List.mem_cons.mp hp with rfl | hmem
+        · subst hx
+          refine ⟨Nat.succ_pos m, ?_⟩
+          have hgt := countGt_sigList (m + 1) (Nat.succ_pos m) m 0
+          rw [hc, zero_add] at hgt
+          exact hgt.symm
+        · exact checkDesc_sound m ws h p hmem
+      · contradiction
+    · simp only [hxy, Bool.false_eq_true, ↓reduceIte] at h
+      exact checkDesc_sound m ((x, n) :: ws) h p hp
 
-theorem count_eq (x : ℕ) (hx : 1 ≤ x) :
-    count x = cnt x (ArithmeticFunction.sigma 1 x) (x - 1) 1 0 := by
-  rw [cnt_spec, zero_add, show 1 + (x - 1) = x by omega, count, Finset.card_filter]
-  apply Finset.sum_congr rfl
-  intro y hy
-  rw [Finset.mem_Ico] at hy
-  have hy0 : (0 : ℚ) < y := by exact_mod_cast (by omega : 0 < y)
-  have hx0 : (0 : ℚ) < x := by exact_mod_cast (by omega : 0 < x)
-  have hiff : abundancy x < abundancy y ↔
-      ArithmeticFunction.sigma 1 x * y < sigT y * x := by
-    unfold abundancy
-    rw [div_lt_div_iff₀ hx0 hy0, sigT_eq y hy.1]
-    constructor <;> intro h <;> exact_mod_cast h
-  by_cases hc : abundancy x < abundancy y
-  · rw [if_pos hc, if_pos (hiff.1 hc)]
-  · rw [if_neg hc, if_neg (fun h => hc (hiff.2 h))]
+def wsDesc : List (ℕ × ℕ) :=
+  [(10440, 46), (4896, 90), (1944, 68), (1392, 72), (1170, 40), (1040, 84), (980, 91),
+   (804, 98), (800, 75), (744, 52), (728, 96), (616, 74), (558, 83), (520, 50), (368, 86),
+   (352, 61), (350, 62), (310, 97), (296, 82), (260, 34), (250, 76), (244, 92), (234, 26),
+   (224, 30), (222, 48), (220, 28), (212, 79), (198, 20), (196, 42), (190, 55), (188, 70),
+   (182, 58), (178, 100), (171, 94), (165, 63), (154, 47), (148, 53), (146, 80), (142, 78),
+   (136, 33), (132, 8), (129, 85), (125, 89), (121, 93), (119, 88), (118, 64), (111, 73),
+   (101, 99), (97, 95), (95, 67), (94, 49), (93, 60), (91, 66), (89, 87), (87, 56),
+   (83, 81), (82, 43), (79, 77), (77, 54), (76, 25), (74, 38), (73, 71), (71, 69),
+   (70, 13), (69, 44), (67, 65), (62, 31), (61, 59), (59, 57), (57, 36), (55, 37),
+   (53, 51), (52, 14), (51, 32), (47, 45), (46, 23), (44, 12), (43, 41), (41, 39),
+   (39, 24), (38, 18), (37, 35), (35, 22), (33, 19), (32, 7), (31, 29), (29, 27),
+   (25, 16), (23, 21), (21, 10), (19, 17), (17, 15), (15, 6), (13, 11), (11, 9),
+   (10, 2), (9, 4), (7, 5), (5, 3), (3, 1), (1, 0)]
 
-theorem row_sound (XL : List (ℕ × ℕ)) (n : ℕ) (h : rowOK XL n = true) :
-    ∃ x : ℕ, 1 ≤ x ∧ count x = n := by
-  simp only [rowOK, Bool.and_eq_true] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  have hx : 1 ≤ (XL.getD n (1, 1)).1 := by simpa using h1
-  have hs := Nat.eq_of_beq_eq_true h2
-  refine ⟨_, hx, ?_⟩
-  rw [count_eq _ hx, ← sigT_eq _ hx, hs]
-  exact Nat.eq_of_beq_eq_true h3
+def hasN (n : ℕ) : List (ℕ × ℕ) → Bool
+  | [] => false
+  | p :: ps => Nat.beq p.2 n || hasN n ps
 
+def coversN : ℕ → Bool
+  | 0 => true
+  | k + 1 => hasN k wsDesc && coversN k
 
-/-- `(x, σ x)` for `n = 0, …, 100`. -/
-def XL : List (ℕ × ℕ) := [(1, 1), (3, 4), (10, 18), (5, 6), (9, 13), (7, 8), (15, 24), (32, 63), (132, 336), (11, 12), (21, 32), (13, 14), (44, 84), (70, 144), (52, 98), (17, 18), (25, 31), (19, 20), (38, 60), (33, 48), (198, 468), (23, 24), (35, 48), (46, 72), (39, 56), (76, 140), (234, 546), (29, 30), (220, 504), (31, 32), (224, 504), (62, 96), (51, 72), (136, 270), (260, 588), (37, 38), (57, 80), (55, 72), (74, 114), (41, 42), (1170, 3276), (43, 44), (196, 399), (82, 126), (69, 96), (47, 48), (10440, 35100), (154, 288), (222, 456), (94, 144), (520, 1260), (53, 54), (744, 1920), (148, 266), (77, 96), (190, 360), (87, 120), (59, 60), (182, 336), (61, 62), (93, 128), (352, 756), (350, 744), (165, 288), (118, 180), (67, 68), (91, 112), (95, 120), (1944, 5460), (71, 72), (188, 336), (73, 74), (1392, 3720), (111, 152), (616, 1440), (800, 1953), (250, 468), (79, 80), (142, 216), (212, 378), (146, 222), (83, 84), (296, 570), (558, 1248), (1040, 2604), (129, 176), (368, 744), (89, 90), (119, 144), (125, 156), (4896, 14742), (980, 2394), (244, 434), (121, 133), (171, 260), (97, 98), (728, 1680), (310, 576), (804, 1904), (101, 102), (178, 270)]
+lemma hasN_sound (n : ℕ) : ∀ ws, hasN n ws = true → ∃ p ∈ ws, p.2 = n
+  | [], h => by simp [hasN] at h
+  | p :: ps, h => by
+    simp only [hasN, Bool.or_eq_true] at h
+    rcases h with h1 | h2
+    · exact ⟨p, List.mem_cons.mpr (Or.inl rfl), (beq_iff _ _).mp h1⟩
+    · obtain ⟨q, hq, hqn⟩ := hasN_sound n ps h2
+      exact ⟨q, List.mem_cons.mpr (Or.inr hq), hqn⟩
 
+lemma coversN_sound : ∀ k, coversN k = true → ∀ n < k, ∃ p ∈ wsDesc, p.2 = n
+  | 0, _, n, hn => by omega
+  | k + 1, h, n, hn => by
+    simp only [coversN, Bool.and_eq_true] at h
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hn with hlt | rfl
+    · exact coversN_sound k h.2 n hlt
+    · exact hasN_sound n wsDesc h.1
 
-theorem r0 : rowOK XL 0 = true := by decide +kernel
-theorem r1 : rowOK XL 1 = true := by decide +kernel
-theorem r2 : rowOK XL 2 = true := by decide +kernel
-theorem r3 : rowOK XL 3 = true := by decide +kernel
-theorem r4 : rowOK XL 4 = true := by decide +kernel
-theorem r5 : rowOK XL 5 = true := by decide +kernel
-theorem r6 : rowOK XL 6 = true := by decide +kernel
-theorem r7 : rowOK XL 7 = true := by decide +kernel
-theorem r8 : rowOK XL 8 = true := by decide +kernel
-theorem r9 : rowOK XL 9 = true := by decide +kernel
-theorem r10 : rowOK XL 10 = true := by decide +kernel
-theorem r11 : rowOK XL 11 = true := by decide +kernel
-theorem r12 : rowOK XL 12 = true := by decide +kernel
-theorem r13 : rowOK XL 13 = true := by decide +kernel
-theorem r14 : rowOK XL 14 = true := by decide +kernel
-theorem r15 : rowOK XL 15 = true := by decide +kernel
-theorem r16 : rowOK XL 16 = true := by decide +kernel
-theorem r17 : rowOK XL 17 = true := by decide +kernel
-theorem r18 : rowOK XL 18 = true := by decide +kernel
-theorem r19 : rowOK XL 19 = true := by decide +kernel
-theorem r20 : rowOK XL 20 = true := by decide +kernel
-theorem r21 : rowOK XL 21 = true := by decide +kernel
-theorem r22 : rowOK XL 22 = true := by decide +kernel
-theorem r23 : rowOK XL 23 = true := by decide +kernel
-theorem r24 : rowOK XL 24 = true := by decide +kernel
-theorem r25 : rowOK XL 25 = true := by decide +kernel
-theorem r26 : rowOK XL 26 = true := by decide +kernel
-theorem r27 : rowOK XL 27 = true := by decide +kernel
-theorem r28 : rowOK XL 28 = true := by decide +kernel
-theorem r29 : rowOK XL 29 = true := by decide +kernel
-theorem r30 : rowOK XL 30 = true := by decide +kernel
-theorem r31 : rowOK XL 31 = true := by decide +kernel
-theorem r32 : rowOK XL 32 = true := by decide +kernel
-theorem r33 : rowOK XL 33 = true := by decide +kernel
-theorem r34 : rowOK XL 34 = true := by decide +kernel
-theorem r35 : rowOK XL 35 = true := by decide +kernel
-theorem r36 : rowOK XL 36 = true := by decide +kernel
-theorem r37 : rowOK XL 37 = true := by decide +kernel
-theorem r38 : rowOK XL 38 = true := by decide +kernel
-theorem r39 : rowOK XL 39 = true := by decide +kernel
-theorem r40 : rowOK XL 40 = true := by decide +kernel
-theorem r41 : rowOK XL 41 = true := by decide +kernel
-theorem r42 : rowOK XL 42 = true := by decide +kernel
-theorem r43 : rowOK XL 43 = true := by decide +kernel
-theorem r44 : rowOK XL 44 = true := by decide +kernel
-theorem r45 : rowOK XL 45 = true := by decide +kernel
-theorem r46 : rowOK XL 46 = true := by decide +kernel
-theorem r47 : rowOK XL 47 = true := by decide +kernel
-theorem r48 : rowOK XL 48 = true := by decide +kernel
-theorem r49 : rowOK XL 49 = true := by decide +kernel
-theorem r50 : rowOK XL 50 = true := by decide +kernel
-theorem r51 : rowOK XL 51 = true := by decide +kernel
-theorem r52 : rowOK XL 52 = true := by decide +kernel
-theorem r53 : rowOK XL 53 = true := by decide +kernel
-theorem r54 : rowOK XL 54 = true := by decide +kernel
-theorem r55 : rowOK XL 55 = true := by decide +kernel
-theorem r56 : rowOK XL 56 = true := by decide +kernel
-theorem r57 : rowOK XL 57 = true := by decide +kernel
-theorem r58 : rowOK XL 58 = true := by decide +kernel
-theorem r59 : rowOK XL 59 = true := by decide +kernel
-theorem r60 : rowOK XL 60 = true := by decide +kernel
-theorem r61 : rowOK XL 61 = true := by decide +kernel
-theorem r62 : rowOK XL 62 = true := by decide +kernel
-theorem r63 : rowOK XL 63 = true := by decide +kernel
-theorem r64 : rowOK XL 64 = true := by decide +kernel
-theorem r65 : rowOK XL 65 = true := by decide +kernel
-theorem r66 : rowOK XL 66 = true := by decide +kernel
-theorem r67 : rowOK XL 67 = true := by decide +kernel
-theorem r68 : rowOK XL 68 = true := by decide +kernel
-theorem r69 : rowOK XL 69 = true := by decide +kernel
-theorem r70 : rowOK XL 70 = true := by decide +kernel
-theorem r71 : rowOK XL 71 = true := by decide +kernel
-theorem r72 : rowOK XL 72 = true := by decide +kernel
-theorem r73 : rowOK XL 73 = true := by decide +kernel
-theorem r74 : rowOK XL 74 = true := by decide +kernel
-theorem r75 : rowOK XL 75 = true := by decide +kernel
-theorem r76 : rowOK XL 76 = true := by decide +kernel
-theorem r77 : rowOK XL 77 = true := by decide +kernel
-theorem r78 : rowOK XL 78 = true := by decide +kernel
-theorem r79 : rowOK XL 79 = true := by decide +kernel
-theorem r80 : rowOK XL 80 = true := by decide +kernel
-theorem r81 : rowOK XL 81 = true := by decide +kernel
-theorem r82 : rowOK XL 82 = true := by decide +kernel
-theorem r83 : rowOK XL 83 = true := by decide +kernel
-theorem r84 : rowOK XL 84 = true := by decide +kernel
-theorem r85 : rowOK XL 85 = true := by decide +kernel
-theorem r86 : rowOK XL 86 = true := by decide +kernel
-theorem r87 : rowOK XL 87 = true := by decide +kernel
-theorem r88 : rowOK XL 88 = true := by decide +kernel
-theorem r89 : rowOK XL 89 = true := by decide +kernel
-theorem r90 : rowOK XL 90 = true := by decide +kernel
-theorem r91 : rowOK XL 91 = true := by decide +kernel
-theorem r92 : rowOK XL 92 = true := by decide +kernel
-theorem r93 : rowOK XL 93 = true := by decide +kernel
-theorem r94 : rowOK XL 94 = true := by decide +kernel
-theorem r95 : rowOK XL 95 = true := by decide +kernel
-theorem r96 : rowOK XL 96 = true := by decide +kernel
-theorem r97 : rowOK XL 97 = true := by decide +kernel
-theorem r98 : rowOK XL 98 = true := by decide +kernel
-theorem r99 : rowOK XL 99 = true := by decide +kernel
-theorem r100 : rowOK XL 100 = true := by decide +kernel
+lemma wsDesc_ok : checkDesc wsDesc (buildSig 10440) = true := by
+  decide +kernel
 
-theorem h1_holds : OMA.R_oeis_a247034_R1.H1 := by
+lemma wsDesc_covers : ∀ n < 101, ∃ p ∈ wsDesc, p.2 = n :=
+  coversN_sound 101 (by decide +kernel)
+
+end A247034H1
+
+theorem OMA.solution : OMA.R_oeis_a247034_R1.H1 := by
   intro n hn
-  interval_cases n
-  · exact row_sound XL 0 r0
-  · exact row_sound XL 1 r1
-  · exact row_sound XL 2 r2
-  · exact row_sound XL 3 r3
-  · exact row_sound XL 4 r4
-  · exact row_sound XL 5 r5
-  · exact row_sound XL 6 r6
-  · exact row_sound XL 7 r7
-  · exact row_sound XL 8 r8
-  · exact row_sound XL 9 r9
-  · exact row_sound XL 10 r10
-  · exact row_sound XL 11 r11
-  · exact row_sound XL 12 r12
-  · exact row_sound XL 13 r13
-  · exact row_sound XL 14 r14
-  · exact row_sound XL 15 r15
-  · exact row_sound XL 16 r16
-  · exact row_sound XL 17 r17
-  · exact row_sound XL 18 r18
-  · exact row_sound XL 19 r19
-  · exact row_sound XL 20 r20
-  · exact row_sound XL 21 r21
-  · exact row_sound XL 22 r22
-  · exact row_sound XL 23 r23
-  · exact row_sound XL 24 r24
-  · exact row_sound XL 25 r25
-  · exact row_sound XL 26 r26
-  · exact row_sound XL 27 r27
-  · exact row_sound XL 28 r28
-  · exact row_sound XL 29 r29
-  · exact row_sound XL 30 r30
-  · exact row_sound XL 31 r31
-  · exact row_sound XL 32 r32
-  · exact row_sound XL 33 r33
-  · exact row_sound XL 34 r34
-  · exact row_sound XL 35 r35
-  · exact row_sound XL 36 r36
-  · exact row_sound XL 37 r37
-  · exact row_sound XL 38 r38
-  · exact row_sound XL 39 r39
-  · exact row_sound XL 40 r40
-  · exact row_sound XL 41 r41
-  · exact row_sound XL 42 r42
-  · exact row_sound XL 43 r43
-  · exact row_sound XL 44 r44
-  · exact row_sound XL 45 r45
-  · exact row_sound XL 46 r46
-  · exact row_sound XL 47 r47
-  · exact row_sound XL 48 r48
-  · exact row_sound XL 49 r49
-  · exact row_sound XL 50 r50
-  · exact row_sound XL 51 r51
-  · exact row_sound XL 52 r52
-  · exact row_sound XL 53 r53
-  · exact row_sound XL 54 r54
-  · exact row_sound XL 55 r55
-  · exact row_sound XL 56 r56
-  · exact row_sound XL 57 r57
-  · exact row_sound XL 58 r58
-  · exact row_sound XL 59 r59
-  · exact row_sound XL 60 r60
-  · exact row_sound XL 61 r61
-  · exact row_sound XL 62 r62
-  · exact row_sound XL 63 r63
-  · exact row_sound XL 64 r64
-  · exact row_sound XL 65 r65
-  · exact row_sound XL 66 r66
-  · exact row_sound XL 67 r67
-  · exact row_sound XL 68 r68
-  · exact row_sound XL 69 r69
-  · exact row_sound XL 70 r70
-  · exact row_sound XL 71 r71
-  · exact row_sound XL 72 r72
-  · exact row_sound XL 73 r73
-  · exact row_sound XL 74 r74
-  · exact row_sound XL 75 r75
-  · exact row_sound XL 76 r76
-  · exact row_sound XL 77 r77
-  · exact row_sound XL 78 r78
-  · exact row_sound XL 79 r79
-  · exact row_sound XL 80 r80
-  · exact row_sound XL 81 r81
-  · exact row_sound XL 82 r82
-  · exact row_sound XL 83 r83
-  · exact row_sound XL 84 r84
-  · exact row_sound XL 85 r85
-  · exact row_sound XL 86 r86
-  · exact row_sound XL 87 r87
-  · exact row_sound XL 88 r88
-  · exact row_sound XL 89 r89
-  · exact row_sound XL 90 r90
-  · exact row_sound XL 91 r91
-  · exact row_sound XL 92 r92
-  · exact row_sound XL 93 r93
-  · exact row_sound XL 94 r94
-  · exact row_sound XL 95 r95
-  · exact row_sound XL 96 r96
-  · exact row_sound XL 97 r97
-  · exact row_sound XL 98 r98
-  · exact row_sound XL 99 r99
-  · exact row_sound XL 100 r100
-
-end OMA.P_oeis_a247034_R1_H1
-
-theorem OMA.solution : OMA.R_oeis_a247034_R1.H1 := OMA.P_oeis_a247034_R1_H1.h1_holds
+  obtain ⟨p, hp, hpeq⟩ := A247034H1.wsDesc_covers n (Nat.lt_succ_of_le hn)
+  have hchk : A247034H1.checkDesc A247034H1.wsDesc (A247034H1.sigList 10440) = true := by
+    rw [← A247034H1.buildSig_eq 10440 le_rfl]
+    exact A247034H1.wsDesc_ok
+  have ⟨h1, h2⟩ := A247034H1.checkDesc_sound 10440 A247034H1.wsDesc hchk p hp
+  exact ⟨p.1, h1, h2.trans hpeq⟩
