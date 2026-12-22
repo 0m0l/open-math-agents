@@ -5,11 +5,15 @@ on:
     paths: &checker_paths
       - .github/workflows/checker-staging.yml
       - .github/workflows/check-proof.yml
+      - .github/workflows/check-source.yml
+      - .github/check_source.py
       - tools/check.sh
       - tools/lint.py
       - tools/oma_stage.lean
       - tools/oma_guard.lean
       - tools/proof_checkout.py
+      - tools/prooflen.py
+      - tests/test_check_source.py
       - tests/test_check_staging.py
   pull_request:
     paths: *checker_paths
@@ -24,6 +28,9 @@ jobs:
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.github/check_source.py
+            /.github/workflows/check-proof.yml
+            /.github/workflows/check-source.yml
             /data/catalog.json
             /data/extra.json
             /tools/check.sh
@@ -31,7 +38,11 @@ jobs:
             /tools/oma_stage.lean
             /tools/oma_guard.lean
             /tools/proof_checkout.py
+            /tools/prooflen.py
+            /tests/test_check_source.py
             /tests/test_check_staging.py
+      - name: check-proof's steps against a stand-in for GitHub (refused reads, duplicates, altered copies)
+        run: python3 -I tests/test_check_source.py
       - name: Install the pinned Lean toolchain
         run: |
           set -euo pipefail
