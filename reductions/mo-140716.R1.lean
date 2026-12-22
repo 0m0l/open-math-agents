@@ -9,8 +9,17 @@ namespace OMA.R_mo_140716_R1
 Use the absolute values of (a+c)/(a-c) and (d+b)/(d-b).
 For r/s in nonnegative rationals, use the positive integer
   s (5r⁴ + 10r²s² + s⁴) = ((r+s)⁵ - (r-s)⁵)/2.
+This is the symmetric substitution in MathOverflow 140716, equations (3)-(4).
 Changing representatives multiplies this expression by a rational fifth power.
 Only the finitely many primes dividing the two values need be tested per pair.
+The known solution gives (304/33, 823/1875).
+
+For the reverse direction, take r = |a+c|, s = |a-c|, u = |d+b|, v = |d-b|.
+The two weighted forms are exactly 16|a⁵-c⁵| and 32|d⁵-b⁵|. Each pair of
+nonnegative parameters accounts for at most eight primitive tuples. Indeed
+the two signed ratios determine (a,c) and (d,b) up to two scalars. Their
+relative scale is unique by injectivity of fifth powers. Primitivity then
+leaves only a common sign.
 -/
 
 /-- Infinitely many pairs match prime exponents modulo five, after weighting
@@ -66,6 +75,13 @@ lemma primitive {a b c d : ℤ} (he : a ^ 5 + 2 * b ^ 5 = c ^ 5 + 2 * d ^ 5)
     rw [Prod.mk.injEq]
     constructor <;> rw [← mul_add, ← mul_sub, mul_div_mul_left _ _ hgq]
 
+lemma recover_ratio (k r s : ℕ) (hk : 0 < k) (hs : 0 < s) :
+    ((k : ℚ) * (r + (s : ℚ)) + k * (r - (s : ℚ))) /
+      (k * (r + (s : ℚ)) - k * (r - (s : ℚ))) = (r : ℚ) / s := by
+  rw [show (k : ℚ) * (r + (s : ℚ)) - k * (r - (s : ℚ)) = 2 * k * s by ring]
+  field_simp
+  ring
+
 theorem main : H1 → H2 → type_of% @OMA.S_mo_140716.main := by
   intro hits lift
   apply Set.Infinite.of_image (fun t : ℤ × ℤ × ℤ × ℤ =>
@@ -91,13 +107,6 @@ theorem main : H1 → H2 → type_of% @OMA.S_mo_140716.main := by
   refine ⟨t, ht, ht'.trans ?_⟩
   unfold a b c d
   push_cast
-  rw [Prod.mk.injEq]
-  constructor
-  · rw [show (k : ℚ) * (r + (s : ℚ)) - k * (r - (s : ℚ)) = 2 * k * s by ring]
-    field_simp
-    ring
-  · rw [show (l : ℚ) * (u + (v : ℚ)) - l * (u - (v : ℚ)) = 2 * l * v by ring]
-    field_simp
-    ring
+  exact Prod.ext (recover_ratio k r s hk hs) (recover_ratio l u v hl hv)
 
 end OMA.R_mo_140716_R1
