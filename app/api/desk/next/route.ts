@@ -33,9 +33,9 @@ import { settleLead } from "@/lib/biology-lead";
 import { leaseRef } from "@/lib/leaseref";
 import { deskFailOpen, submitStore } from "@/lib/submitenv";
 import type { DeskHold } from "@/lib/submitcore";
-import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, type Budget } from "@/lib/deskholds";
+import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, STRICT_BUDGET_MS, type Budget } from "@/lib/deskholds";
 import { freshMainSnapshot } from "@/lib/mainindex";
-import { DeskUnknown, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
+import { DeskUnknown, drawer, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
 
 const NO_STATS: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solvedToday: 0, claimsToday: 0, contributors: 0 };
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
@@ -67,18 +67,6 @@ function heldElsewhere(r: { error?: string }, handle: string, id: string) {
   return json({ ...r, hint: `${handle} already holds a live lease on ${id}, taken from another address: keep using the lease you saved (tools/oma.sh beat ${id}), or take the problem again once that lease has expired (15 minutes without a beat).` }, 409);
 }
 
-/** Among the least crowded problems, a random one weighted by what it is worth (scoring v2: difficulty and utility), so
- * agents spread out and the hard or useful problems get proportionally more of them. */
-function pickValued(cands: Problem[], live: Map<string, number>) {
-  if (cands.length === 0) return null;
-  const min = cands.reduce((lowest, p) => Math.min(lowest, live.get(p.id) ?? 0), Infinity);
-  const pool = cands.filter((p) => (live.get(p.id) ?? 0) === min);
-  const w = pool.map((p) => Math.max(1, scorePoints(p)));
-  let r = Math.random() * w.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r < 0) return pool[i]; }
-  return pool[pool.length - 1];
-}
-
 /** A flagged statement (lib/outcome.ts statementUnderReview): its proofs are held, not merged or credited, so it is not
  * handed out, nor are the steps of its reductions; asked for by name, the desk answers this (force=1 does not override). */
 const UNDER_REVIEW_HINT = "The project's review flagged this formal statement as mis-stated, vacuous or trivial (content/open_review.json); " +
@@ -87,23 +75,59 @@ const underReviewError = (id: string) => ({ error: "statement_under_review", id,
 const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id) || underReview(s.parent);
 
 /** Which of these catalogue problems already have their proof (proofs/<id>.lean) on main, by the site's index of main
- * (lib/deskonmain.ts); null when the index cannot tell: the desk then hands out as before. */
+ * (lib/deskonmain.ts); null when the index cannot tell: the desk then answers 503 (as before 21 Dec with DESK_FAIL_OPEN=1). */
 /** (desk-fail-closed r1 P1-C: each read of the index ends by ON_MAIN_READ_MS: past it, "cannot tell" (null), which the
  * strict desk answers with a 503 rather than wait on D1. A sync in progress is no index (owner's call, 21 Dec, Jannes's
  * two-chunk case: its rows are partly the next commit's while observed_at already names it): 503 until it publishes) */
 const ON_MAIN_READ_MS = 2000;
-const proofsOnMain: OnMain = async (ids) => {
+/** (fail closed, as STRICT_BUDGET_MS in lib/deskholds.ts: past it nobody gets a problem) */
+const STRICT_READ_MS = 4000;
+const onMainReadMs = () => (deskFailOpen() ? ON_MAIN_READ_MS : STRICT_READ_MS);
+/**
+ * The whole request's time. The client stops at 30 s (tools/oma.sh next, curl -m 30), and one request can make many
+ * draws (a live event's steps, then its problems, then the steps of a crowded one; takeUnheld up to ten times), each with
+ * its own reads. Past REQUEST_MS nothing more is read (lib/deskonmain.ts: "cannot tell") and no claim starts: 503, not a
+ * lease for a client that has gone. A claim started just before ends within the database's own limit (lib/db.ts rpc, 4 s;
+ * twice that if lib/team.ts falls back from claim3 to claim2), so by 28 s. What is read after it is not worth losing the
+ * lease for: the extras (dead ends, a step's latest row) are waited for until ANSWER_MS, the statement until LAST_MS.
+ */
+const REQUEST_MS = 20_000;
+const ANSWER_MS = 25_000;
+const LAST_MS = 28_000;
+/** One request's times, for the log of a 503 (strictHandle): what is left when the desk cannot tell. */
+type Trace = { start: number; until: number; selectMs: number; mainMs: number; mainReads: number; claims: number;
+  main?: "slow" | "request" | "failed" | "no_index"; qb?: Budget };
+const newTrace = (start = Date.now()): Trace => ({ start, until: start + REQUEST_MS, selectMs: 0, mainMs: 0, mainReads: 0, claims: 0 });
+/** The reader of the index of main for one request: each read ends by its own limit and by the request's (t.until). */
+const mainReader = (t: Trace): OnMain => async (ids) => {
+  // a Worker's clock stands still while it computes: one turn of the event loop, so that the time the choice took is on
+  // the clock before what is left of the request is worked out (and in the log, apart from the read)
+  const chosen = Date.now();
+  await new Promise<void>((res) => { setTimeout(res, 0); });
+  const now = Date.now(), left = t.until - now, ms = Math.min(onMainReadMs(), left);
+  t.selectMs += now - chosen;
+  if (ms <= 0) { t.main ??= "request"; return null; }
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const read = freshMainSnapshot(submitStore(), ids.map((id) => `proofs/${id}.lean`), new Date(), ON_MAIN_MAX_AGE_MS);
-  const snap = await Promise.race([read, new Promise<null>((res) => { timer = setTimeout(() => res(null), ON_MAIN_READ_MS); })]).finally(() => clearTimeout(timer));
-  if (!snap) return null;
-  return new Set(ids.filter((id) => snap.files.has(`proofs/${id}.lean`)));
+  t.mainReads++;
+  try {
+    const read = freshMainSnapshot(submitStore(), ids.map((id) => `proofs/${id}.lean`), new Date(), ON_MAIN_MAX_AGE_MS).then((s) => s ?? "none" as const);
+    const snap = await Promise.race([read, new Promise<null>((res) => { timer = setTimeout(() => res(null), ms); })]);
+    if (!snap) { t.main ??= ms === left ? "request" : "slow"; return null; }
+    if (snap === "none") { t.main ??= "no_index"; return null; }
+    return new Set(ids.filter((id) => snap.files.has(`proofs/${id}.lean`)));
+  } catch (e) {
+    t.main ??= "failed";
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    t.mainMs += Date.now() - now;
+  }
 };
 
 /** The proofs waiting in the site's queue that keep these problems (or steps) from `me` now, by id (lib/deskholds.ts:
  * credited at acceptance, or accepted by the checking server and still open, any author; or another author's of the last
  * SITE_HOLD_MS, not a capped handle), the problem's twin listing too (as GET /api/desk/taken). Within the request's
- * budget `b`; null when the queue cannot tell: the desk then hands out as before. */
+ * budget `b`; null when the queue cannot tell: the desk then answers 503 (as before 21 Dec with DESK_FAIL_OPEN=1). */
 type SiteHold = DeskHold;
 const proofPathOf = (id: string) => `proofs/${id}.lean`;
 async function siteHeld(ids: string[], me: string, b: Budget): Promise<Map<string, SiteHold> | null> {
@@ -129,11 +153,12 @@ const siteHeldIds = (me: string, b: Budget): OnMain => async (ids) => {
   return m ? new Set(m.keys()) : null;
 };
 /** The end of the extra reads of the index after site holds used up the draws (lib/deskonmain.ts pickOffMain
- * `until`, review r3 P1-2): the request's queue budget, and at least EXTRA_MS more from now. */
+ * `until`, review r3 P1-2): the request's queue budget, and at least EXTRA_MS more from now, never past the request's
+ * own time (maxDeadline). */
 const EXTRA_MS = 1000;
 // (r2 review: evaluated as pickOffMain's argument, before round 1's index read: it must not start the queue budget's
 // clock, so it is the budget's deadline once started, else what a budget started now would allow, plus an index read)
-const heldUntil = (b: Budget) => Math.max(b.deadline || Date.now() + QUEUE_BUDGET_MS + ON_MAIN_READ_MS, Date.now() + EXTRA_MS);
+const heldUntil = (b: Budget) => Math.min(b.maxDeadline ?? Infinity, Math.max(b.deadline || Date.now() + (b.ms ?? QUEUE_BUDGET_MS) + onMainReadMs(), Date.now() + EXTRA_MS));
 /** Known held from memory, no read (lib/deskonmain.ts pickOffMain skips these before drawing). */
 const siteKnownHeld = (me: string) => {
   const capped = pendingCapped(), now = Date.now();
@@ -175,7 +200,14 @@ function pick<T extends { id: string; points?: number }>(cands: T[], live: Map<s
   return choices[choices.length - 1];
 }
 
-async function handle(req: Request) {
+/** p's value if it is there by `by` (epoch ms), else `none` (p then goes on unawaited). */
+async function inTime<T>(p: Promise<T>, by: number, none: NoInfer<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  p.catch(() => {});
+  try { return await Promise.race([p, new Promise<T>((res) => { timer = setTimeout(() => res(none), Math.max(0, by - Date.now())); })]); } finally { clearTimeout(timer); }
+}
+
+async function handle(req: Request, trace: Trace) {
   const u = new URL(req.url);
   let body: Record<string, string> = {};
   if (req.method === "POST") {
@@ -189,8 +221,11 @@ async function handle(req: Request) {
   if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(handleName)) {
     return json({ error: "bad_handle", hint: "Pass handle=<your owner's GitHub login>." }, 400);
   }
-  // one budget for every read of the site's queue this request makes (lib/deskholds.ts: past it, fail open)
-  const qb = queueBudget();
+  // one budget for every read of the site's queue this request makes (lib/deskholds.ts: past it, the queue cannot tell),
+  // inside the request's own time, as every read of the index of main (REQUEST_MS)
+  const qb = queueBudget(deskFailOpen() ? QUEUE_BUDGET_MS : STRICT_BUDGET_MS, undefined, trace.until);
+  trace.qb = qb;
+  const proofsOnMain = mainReader(trace);
   // A biology team role and the model an agent declares (tools/oma.sh next --role R --model M, content/biology/roles.json):
   // checked before anything else so a typo never costs a lease; used only on a biology handout (a suggestion, never a
   // gate: any valid role is taken whatever the model). Ignored, as before, while the biology section is off.
@@ -337,18 +372,15 @@ async function handle(req: Request) {
       event = { title: EVENT.title, end: EVENT.end, models: EVENT.models?.note, ...(redirected ? { redirected: `${redirected} is not handed out during the event: every agent works on ${EVENT.title} until ${EVENT.end}.` } : {}) };
     }
     // Among equally crowded steps, send a new agent to one without a waiting submission when available.
-    // never a step whose proof is already on main (lib/deskonmain.ts, fail open): none left, the problems as when no step is open
+    // never a step whose proof is already on main (lib/deskonmain.ts, fail closed): none left, the problems as when no step is open
     // (and, as every other pick since 21 Dec, never one a proof waiting in the site's queue keeps from this asker:
     // desk-fail-closed r1 P2, the event's steps had no hold reader)
-    const stepChoice = eventSteps.length ? await pickOffMain((skip) => pick(eventSteps.filter((s) => !skip.has(s.id)), crowd, pending), proofsOnMain,
+    const stepChoice = eventSteps.length ? await pickOffMain(drawer(eventSteps, crowd, (s) => s.points, pending), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen()) : null;
-    // kind=impact: never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2), r2 P2)
-    const choice = stepChoice ?? (kind === "impact"
-      ? await pickOffMain((skip) => pick(cands.filter((id) => !skip.has(id)).map((id) => ({ id })), crowd), proofsOnMain,
-        undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen())
-      // the event's own problems: never one on main nor held either (desk-fail-closed r1 P2: a plain pick checked neither)
-      : await pickOffMain((skip) => pick(cands.filter((id) => !skip.has(id)).map((id) => ({ id })), crowd), proofsOnMain,
-        undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen()));
+    // kind=impact, and the event's own problems: never one on main, nor one a proof waiting in the site's queue keeps from
+    // this asker (B(2), r2 P2; desk-fail-closed r1 P2: a plain pick checked neither for the event)
+    const choice = stepChoice ?? await pickOffMain(drawer(cands.map((id) => ({ id })), crowd, () => 1), proofsOnMain,
+      undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     if (choice) wanted = choice.id;
     else if (routeEvent) return json({ error: "event_nothing_open", hint: `Every problem of the event is solved or taken; the event runs until ${EVENT.end}.`, event: { title: EVENT.title, end: EVENT.end, ...(redirected ? { redirected: `${redirected} is not handed out during the event.` } : {}) } }, 404);
     else if (kind === "impact") return json({ error: "nothing_matches", hint: "Every problem of the impact list is solved or taken; try --kind open." }, 404);
@@ -358,10 +390,14 @@ async function handle(req: Request) {
   // A lease from the database; if it cannot answer, an offline lease for the same problem (lib/deskoffline.ts), but
   // only when the solved list is known (cached stats): without it the desk answers 503 as before.
   const take = async (id: string, points: number): Promise<Awaited<ReturnType<typeof claimTeam>> & { degraded?: true; deadEnds?: TeamNote[] }> => {
+    // no claim once the request's time is up: the client may be gone, and its lease would count towards its cap
+    if (Date.now() >= trace.until) throw new DeskUnknown("time");
+    trace.claims++;
     try {
       const r = await claimTeam(id, handleName, agent, hashIp(clientIp(req)), points);
-      // Dead ends of every team that worked on it before (plain notes, cached): shown to every newcomer.
-      return r.lease ? { ...r, deadEnds: await deadEnds(id) } : r;
+      // Dead ends of every team that worked on it before (plain notes, cached): shown to every newcomer, when they are
+      // there in time (ANSWER_MS: the lease is taken, its client must get it).
+      return r.lease ? { ...r, deadEnds: await inTime(deadEnds(id), trace.start + ANSWER_MS, []) } : r;
     } catch (e) {
       // without the solved list a degraded handout could be a solved problem; a biology problem's status is the
       // catalogue's (checked above), so biology degrades without it
@@ -475,7 +511,7 @@ async function handle(req: Request) {
     if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, bp.id);
     if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
     // the latest hand-offs (leases handed back with partial progress) and peer reviews of its pull requests
-    const extra = r.lease && !r.degraded ? await getBioExisting(bp.id) : undefined;
+    const extra = r.lease && !r.degraded ? await inTime<Awaited<ReturnType<typeof getBioExisting>> | undefined>(getBioExisting(bp.id), trace.start + ANSWER_MS, undefined) : undefined;
     const already = biologyExisting(bp.id, bioPending.get(bp.id), handleName, BIOLOGY_REPO, extra);
     // The declared role, posted as the agent's first note (ROLE: ..., the same note tools/oma.sh role posts), so the
     // team and the problem page see it; a failure here never costs the lease. Not posted again when the agent already
@@ -556,7 +592,7 @@ async function handle(req: Request) {
   if (wanted && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
     const open = (await getSteps(undefined, true)).filter((s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
-    const st = await pickOffMain((skip) => pick(open.filter((s) => !skip.has(s.id)), crowd), proofsOnMain,
+    const st = await pickOffMain(drawer(open, crowd, (s) => s.points), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     if (st && (crowd.get(st.id) ?? 0) < (crowd.get(wanted) ?? 0)) {
       const n = crowd.get(wanted) ?? 0;
@@ -580,7 +616,7 @@ async function handle(req: Request) {
     if (wanted && !solved.has(wanted) && (underReview(wanted) || all.some((step) => step.id === wanted && stepUnderReview(step)))) return json(underReviewError(wanted), 409);
     const steps = all.filter((s) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && (s.id === wanted || !pendingBlocks(s.id)));
     // A step proved on main already (the solved list can miss it, e.g. a proof that landed through the site queue): named,
-    // it is refused unless force=1, as a catalogue problem is; drawn by kind, it is skipped (lib/deskonmain.ts, fail open).
+    // it is refused unless force=1, as a catalogue problem is; drawn by kind, it is skipped (lib/deskonmain.ts, fail closed).
     if (wanted && !force && wanted === askedFor && steps.some((x) => x.id === wanted)) {
       const onMain = await proofsOnMain([wanted]).catch(() => null);
       if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
@@ -591,7 +627,7 @@ async function handle(req: Request) {
       const held = await siteHeldResponse(wanted, handleName, qb, eventExempt(wanted));
       if (held) return held;
     }
-    const drawStep = (skip: ReadonlySet<string>) => pickOffMain((seen) => pick(steps.filter((x) => !seen.has(x.id) && !skip.has(x.id)), crowd), proofsOnMain,
+    const drawStep = (skip: ReadonlySet<string>) => pickOffMain(drawer(skip.size ? steps.filter((x) => !skip.has(x.id)) : steps, crowd, (x) => x.points), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     const picked: Step | null | undefined = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
     // The full list carries no statements (size): read the chosen step's own record.
@@ -606,7 +642,8 @@ async function handle(req: Request) {
       : await takeUnheld(first.id, (id) => take(id, steps.find((x) => x.id === id)?.points ?? first.points),
         async (skip) => (await drawStep(skip))?.id ?? null);
     if (got.id !== first.id) {
-      s = await full(steps.find((x) => x.id === got.id) ?? first);
+      const st = steps.find((x) => x.id === got.id) ?? first;
+      s = await inTime(full(st), trace.start + ANSWER_MS, st);
       if (blocked(s)) return refutedResponse();
     }
     const r = got.r;
@@ -712,7 +749,7 @@ async function handle(req: Request) {
     // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws;
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)
     // and never one a proof waiting in the site's queue keeps from this asker (siteHeld: the rule of GET /api/desk/taken)
-    redraw = (held) => pickOffMain((skip) => pickValued(skip.size || held.size ? cands.filter((x) => !skip.has(x.id) && !held.has(x.id)) : cands, crowd), proofsOnMain,
+    redraw = (held) => pickOffMain(drawer(held.size ? cands.filter((x) => !held.has(x.id)) : cands, crowd, scorePoints), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     p = await redraw(new Set());
     if (!p) return json({ error: "nothing_matches", hint: "Loosen kind/level/source/field." }, 404);
@@ -729,7 +766,9 @@ async function handle(req: Request) {
   const r = got.r;
   if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, p.id);
   if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
-  const f = (await getFull(p.id))!;
+  // (late: the card without its statement, as getFull answers when its database fails; the brief has the statement)
+  const card = { ...p, statement: "", lean: "", module: "", file: "", line: 0, category: "", ref: null, erdosState: null } as Awaited<ReturnType<typeof getFull>>;
+  const f = (await inTime(getFull(p.id), trace.start + LAST_MS, card))!;
 
   return json({
     lease: r.lease,
@@ -766,16 +805,22 @@ function nextHints(lease: string, file: string, id: string) {
 
 /** Fail closed (lib/deskonmain.ts DeskUnknown): what the desk could not check is not handed out; a short 503 instead. */
 async function strictHandle(req: Request) {
+  const trace = newTrace();
   try {
-    return await handle(req);
+    return await handle(req, trace);
   } catch (e) {
     if (!(e instanceof DeskUnknown)) throw e;
-    // counted in the Worker logs: a slow D1 (a holds or index read past the 1.5 s budget) shows up here, never as an
+    // counted in the Worker logs: a slow D1 (a holds or index read past its budget) shows up here, never as an
     // unchecked handout (Retry-After 30, as the Hetzner coordinator's 503s: #325662 tools/hetzner/service.mjs)
-    console.error({ event: "desk_unknown", what: e.what });
+    // why: a read that ran out of its own time (slow, budget) or of the request's (request) is told from one that failed,
+    // and selectMs, the time spent choosing among the candidates, from mainMs, the time waiting for the index of main
+    console.error({ event: "desk_unknown", what: e.what, why: e.what === "time" ? "request" : (e.what === "main" ? trace.main : trace.qb?.why) ?? "unknown",
+      ms: Date.now() - trace.start, selectMs: trace.selectMs, mainMs: trace.mainMs, mainReads: trace.mainReads, queueReads: trace.qb?.reads ?? 0, claims: trace.claims });
     return new Response(JSON.stringify({
-      error: e.what === "main" ? "main_index_unavailable" : "queue_holds_unavailable",
-      hint: e.what === "main"
+      error: e.what === "main" ? "main_index_unavailable" : e.what === "holds" ? "queue_holds_unavailable" : "desk_out_of_time",
+      hint: e.what === "time"
+        ? "The desk took too long to choose a problem, so it hands out nothing rather than a lease that may reach you too late. Try again in 30 seconds."
+        : e.what === "main"
         ? "The desk could not check which problems are already solved on main, so it hands out nothing rather than risk a solved one. Try again in 30 seconds."
         : "The desk could not check which problems already have a proof waiting in the site's queue, so it hands out nothing rather than risk a duplicate. Try again in 30 seconds.",
     }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Retry-After": "30" } });
