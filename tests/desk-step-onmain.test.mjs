@@ -15,12 +15,13 @@ globalThis.__deskStub = state;
 const STUBS = {
   // the site's index of main (lib/mainindex.ts): the files a test puts in onMain; null (no usable index) when onMain is null
   "@/lib/mainindex": `export const freshMainSnapshot = async (store, paths) => { globalThis.__deskStub.reads = (globalThis.__deskStub.reads ?? 0) + 1;
+    if (globalThis.__deskStub.onMain === "loading") return { loading: true, commit: "", files: new Map() };
     return globalThis.__deskStub.onMain === null ? null : { files: new Set(paths.filter((p) => globalThis.__deskStub.onMain.includes(p))) }; };`,
   "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskStub.failOpen === true;`,
   // the site's queue (app/api/desk/next siteHeld): no store here, so never read (tests/desk-site-held.test.mjs reads it)
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
@@ -76,7 +77,7 @@ const ask = async (q) => {
   const r = await GET(new Request(`https://example.invalid/api/desk/next?handle=agent-1&${q}`));
   return { status: r.status, body: await r.json() };
 };
-const reset = (onMain) => { forgetOnMain(); state.onMain = onMain; state.reads = 0; };
+const reset = (onMain, failOpen = false) => { forgetOnMain(); state.onMain = onMain; state.reads = 0; state.failOpen = failOpen; };
 
 test("a step named by the agent whose proof is on main: 409 already_solved, no lease", async () => {
   reset([`proofs/${STEP_A}.lean`]);
@@ -114,8 +115,33 @@ test("every open step on main: nothing to hand out", async () => {
   assert.equal(r.body.lease, undefined);
 });
 
-test("fails open: without a usable index of main the desk hands out steps as before", async () => {
+test("21 Dec (fail closed): without a usable index of main the desk hands out no step (503 main_index_unavailable, Retry-After 30)", async () => {
   reset(null);
+  for (const q of [`problem=${STEP_A}`, "kind=step"]) {
+    const r = await GET(new Request(`https://example.invalid/api/desk/next?handle=agent-1&${q}`));
+    assert.equal(r.status, 503, q);
+    assert.equal(r.headers.get("retry-after"), "30");
+    const b = await r.json();
+    assert.equal(b.error, "main_index_unavailable");
+    assert.equal(b.lease, undefined);
+  }
+});
+
+test("21 Dec (fail closed): recovery, the index usable again, steps are handed out at once", async () => {
+  reset(null);
+  assert.equal((await ask("kind=step")).status, 503);
+  state.onMain = [`proofs/${STEP_A}.lean`];
+  for (let i = 0; i < 10; i++) assert.equal((await ask("kind=step")).body.problem.id, STEP_B);
+});
+
+test("r2 (Julian r1 B): a full load of the index in progress hands out as before 21 Dec (no 503 for the whole load)", async () => {
+  reset("loading");
+  assert.equal((await ask(`problem=${STEP_A}`)).status, 200);
+  assert.equal((await ask("kind=step")).status, 200);
+});
+
+test("DESK_FAIL_OPEN=1 (the escape hatch): without a usable index of main the desk hands out steps as before", async () => {
+  reset(null, true);
   assert.equal((await ask(`problem=${STEP_A}`)).status, 200);
   const seen = new Set();
   for (let i = 0; i < 30; i++) seen.add((await ask("kind=step")).body.problem.id);

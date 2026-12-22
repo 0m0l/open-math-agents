@@ -125,7 +125,11 @@ class H(BaseHTTPRequestHandler):
             # test asked for (a file "submit_mode" next to the log: shadow, live or an HTTP status)
             ctl = os.path.join(os.path.dirname(LOG), "submit_mode")
             mode = open(ctl).read().strip() if os.path.exists(ctl) else "shadow"
+            # (the client's X-OMA-Client header, recorded next to the log: tools/oma.sh 2 reads the door's 21 Dec answers)
+            open(os.path.join(os.path.dirname(LOG), "submit_client"), "w").write(self.headers.get("X-OMA-Client") or "")
             if mode.isdigit(): return self.send(int(mode), {"error": "mock says " + mode})
+            if mode == "503-main":   # the door could not check against main (fail closed): nothing received
+                return self.send(503, {"error": "main_index_unavailable", "hint": "send again in a minute (nothing was received)"})
             import subprocess, tempfile
             d = json.loads(body)
             m, files = d["manifest"], d["files"]
@@ -140,6 +144,10 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
                     "receipts": [{"seq": i + 2, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[1:])],
                     "rejected": [{"path": paths[0], "reason": "already_received", "receipt": 1}]})
+            if mode == "live-refused":   # the first file: an exact copy of main, refused (not receipted: never sent again)
+                return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
+                    "receipts": [{"seq": i + 2, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[1:])],
+                    "rejected": [{"path": paths[0], "reason": "already_on_main", "mainCommit": "d" * 40}]})
             if mode in ("live-onmain", "shadow-onmain"):   # every file receipted; the first two hinted as on main
                 # (already_on_main, not_shorter: advisory), decided on main at the commit in the file "main_commit" next
                 # to the log, if any

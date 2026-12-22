@@ -65,7 +65,18 @@ export type MainIndex = { commit: string; syncedAt: string; observedAt: string; 
  * about (a path the index does not hold is left out). Null: no index, a sync in progress, stale, from the future, or any
  * error.
  */
-export type MainSnapshot = { commit: string; gen: number; observedAt: string; files: Map<string, MainFile> };
+export type MainSnapshot = { commit: string; gen: number; observedAt: string; files: Map<string, MainFile>;
+  /** (duringSync only) the commit a delta sync in progress goes to: the files are then main at `commit` with part of the
+   * delta to `pending` applied, each path either side of it (never a full load: that stays null) */
+  pending?: string;
+  /** (duringSync only) a FULL load in progress (the record's commit cleared, the index not readable until it is
+   * published): no files, commit "". The desk and the door then act as before 21 Dec (hand out, receipt) instead of a
+   * 503 for the whole load (Julian's review r1 B), logged; at most maxAgeMs after the load began (pending_at) */
+  loading?: true };
+/** mainSnapshot's options. duringSync: a sync in progress does not make the snapshot null (21 Dec, Julian's review r1
+ * P1-2 / B: the fail-closed desk and door would answer 503 for every sync): a delta (pending, the record's commit kept)
+ * reads as main path by path; a full load (the record's commit cleared until it is published) as `loading`. */
+export type MainSnapshotOpts = { duringSync?: boolean };
 /**
  * A SQL condition with ONE positional parameter (the gen a decision was read at, MainSnapshot.gen): true only while the
  * index is still that complete generation. Appended to a write that acts on index evidence (a conditional UPDATE), whose
@@ -94,7 +105,7 @@ export interface MainIndexReader {
    * The index metadata and these paths' files in ONE read (one D1 batch): null when there is no index usable now (none,
    * a sync in progress, observed longer than maxAgeMs ago or in the future) or on ANY error. Never throws.
    */
-  mainSnapshot(paths: string[], now: Date, maxAgeMs?: number): Promise<MainSnapshot | null>;
+  mainSnapshot(paths: string[], now: Date, maxAgeMs?: number, opts?: MainSnapshotOpts): Promise<MainSnapshot | null>;
 }
 /** One chunk of a sync (POST /api/queue main_sync, validated by parseMainSync). */
 export type MainSyncRequest = {
@@ -214,9 +225,9 @@ export async function freshMainIndex(store: Partial<MainIndexReader> | null | un
 }
 
 /** store.mainSnapshot, failing open: null for a store without the index, or on any error. */
-export async function freshMainSnapshot(store: Partial<MainIndexReader> | null | undefined, paths: string[], now: Date, maxAgeMs = MAIN_INDEX_MAX_AGE_MS): Promise<MainSnapshot | null> {
+export async function freshMainSnapshot(store: Partial<MainIndexReader> | null | undefined, paths: string[], now: Date, maxAgeMs = MAIN_INDEX_MAX_AGE_MS, opts?: MainSnapshotOpts): Promise<MainSnapshot | null> {
   if (!store || typeof store.mainSnapshot !== "function") return null;
-  try { return await store.mainSnapshot(paths, now, maxAgeMs); } catch { return null; }
+  try { return await (opts ? store.mainSnapshot(paths, now, maxAgeMs, opts) : store.mainSnapshot(paths, now, maxAgeMs)); } catch { return null; }
 }
 
 // --- the shortest-proof length ---------------------------------------------------------------------------------------

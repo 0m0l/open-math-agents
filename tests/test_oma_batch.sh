@@ -664,6 +664,21 @@ site_files j k; : > "$GH_LOG"; echo live-already > "$T/submit_mode"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=103 tools/oma.sh send 2>&1)"; RC=$?
 check "OMA_SUBMIT=site: a file the live site already holds (your own receipt, still queued) needs no pull request" \
   '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"proofs/s-j.lean already_received"* ]] && [ ! -e .oma/batch/sending.tsv ]'
+check "OMA_SUBMIT=site: the client announces X-OMA-Client: 2 (the door's 21 Dec answers)" '[ "$(cat "$T/submit_client")" = 2 ]'
+# 21 Dec (fail closed): the door refuses an exact copy of main (already_on_main: never sent again, never by pull request),
+# and answers 503 main_index_unavailable when it cannot check against main (nothing received: the batch is kept)
+site_files dl dm; : > "$GH_LOG"; echo live-refused > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=104 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: a file the site refused as already on main needs no pull request and is not kept" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"proofs/s-dl.lean already_on_main"* ]] && [ ! -e .oma/batch/sending.tsv ]'
+site_files dn; : > "$GH_LOG"; echo 503-main > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=105 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: a 503 main_index_unavailable keeps the batch, no pull request" \
+  '[ $RC -ne 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"batch kept"* ]] && [ -s .oma/batch/sending.tsv ]'
+echo live > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=106 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: the kept batch is sent at the next send once the site can check it (recovery)" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
 # main_has x...: upstream main gets proofs/s-x.lean, the same proof reformatted (another blob, the same counted length:
 # yours is not shorter), after the file was submitted. The site never refuses a file as on main: it receipts every file
 # and answers advisory mainHints (tests/mock_desk.py live-onmain: the first file already_on_main, the second

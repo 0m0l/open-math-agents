@@ -125,6 +125,11 @@ export default defineConfig({
       // mismatch) does the same. Keep it "1" when turning OMA_ACCEPT_CREDIT off while accepted rows are not mirrored yet
       // (their paths stay held as landed: lib/submitstore.ts acceptedUnmirrored).
       OMA_ACCEPT_KILL: bindings.text("0"),
+      // Fail closed on duplicates (21 Dec 2026, lib/submitenv.ts): "1" brings back handing out (desk) or receipting (door)
+      // what could not be checked against main and the site's queue; "0", the default, answers 503 instead. Two switches,
+      // the desk's and the door's. Declared because the hourly deploy (--force) replaces variables set in the dashboard.
+      DESK_FAIL_OPEN: bindings.text("0"),
+      SUBMIT_FAIL_OPEN: bindings.text("0"),
       // (hz1's production key, public, live since 18 Dec 2026: {"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="};
       // docs/accept-at-hz1.md. "{}" trusts no key: set it here only on the owner's decision)
       OMA_HZ1_RECEIPT_KEYS: bindings.text('{"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}'),

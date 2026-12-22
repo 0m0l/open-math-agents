@@ -25,12 +25,15 @@ export const PATH_TTL_MS = 30_000;
 const PATH_MAX = 50_000;
 const WINDOW_SEQ_STEP_MS = 10 * 60_000;
 
-export type Budget = { deadline: number; reads: number; spent: boolean; acc?: boolean; live?: boolean };
-export const queueBudget = (ms = QUEUE_BUDGET_MS, now = Date.now()): Budget => ({ deadline: now + ms, reads: 0, spent: false });
+/** deadline 0: not started. The budget starts at the request's first read of the queue (within), not when the request
+ * starts (Julian's review r1 C: slow stats or routing before it must not spend it and turn a healthy request into a 503). */
+export type Budget = { deadline: number; reads: number; spent: boolean; acc?: boolean; live?: boolean; ms?: number };
+export const queueBudget = (ms = QUEUE_BUDGET_MS): Budget => ({ deadline: 0, reads: 0, spent: false, ms });
 
 /** f() within what is left of the budget; null when it is spent or runs out meanwhile (f then goes on unawaited). */
 async function within<T>(b: Budget, f: () => Promise<T>, counted = true): Promise<T | null> {
   if (b.spent) return null;
+  if (!b.deadline) b.deadline = Date.now() + (b.ms ?? QUEUE_BUDGET_MS);
   const left = b.deadline - Date.now();
   if (left <= 0 || (counted && b.reads >= QUEUE_BUDGET_READS)) { b.spent = true; return null; }
   if (counted) b.reads++;
@@ -61,6 +64,10 @@ export function knownHold(path: string, by: string, capped: ReadonlySet<string>,
   return finalHold(path, now) ?? windowHold(path, by, capped, now) ?? null;
 }
 
+/** After readDeskHolds answered null: true when the site simply has no queue to hold anything (no store, or the live
+ * switch read as off), as opposed to a queue that could not be read in the budget. The fail-closed desk treats the first
+ * as "nothing held" and only the second as unknown (lib/deskonmain.ts DeskUnknown). */
+export const queueOff = (b: Budget): boolean => !submitStore() || b.live === false;
 /**
  * The holds on these paths for `by` (siteHolds applied), reading what memory does not know within the budget. Without
  * `by`: final holds only. null when the queue cannot tell at all (no store, not live, nothing readable in the budget).
@@ -84,6 +91,9 @@ export async function readDeskHolds(paths: string[], by: string, capped: Readonl
   }
   const ps = [...new Set(paths)].slice(0, 200);
   const need = by ? ps.filter((p) => !finalHold(p, now) && windowHold(p, by, capped, now) === undefined) : [];
+  // (a window read that fails, or the budget spent before it: those paths are unknown, so the answer is null, never a map
+  // without them: Julian's review r1 D, a strict desk must not fail open silently once the final holds are loaded)
+  let windowUnknown = need.length > 0;
   if (need.length) {
     try {
       const since = new Date(now - SITE_HOLD_MS).toISOString();
@@ -93,10 +103,12 @@ export async function readDeskHolds(paths: string[], by: string, capped: Readonl
       if (rows) {
         if (WINDOW.size + need.length > PATH_MAX) WINDOW.clear();
         for (const p of need) WINDOW.set(p, { at: now, list: rows.get(p) ?? [] });
+        windowUnknown = false;
       }
     } catch { /* unknown: not held */ }
   }
   if (!FINAL && !ps.some((p) => WINDOW.has(p))) return null;   // (nothing could be read: the queue cannot tell)
+  if (windowUnknown) return null;
   const out = new Map<string, DeskHold>();
   for (const p of ps) {
     const e = knownHold(p, by, capped, now);

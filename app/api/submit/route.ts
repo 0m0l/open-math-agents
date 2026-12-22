@@ -2,7 +2,7 @@ import { guarded, json } from "@/lib/desk";
 import { acceptSubmission, PROTOCOL, readLimited, checkpointState, restoreGate, SUBMIT_BODY_MAX } from "@/lib/submitcore";
 import { freshMainSnapshot, isShorter, normLen } from "@/lib/mainindex";
 import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
-import { blobMirrorBound, deskFailOpen, githubKeys, mainIndexMaxAgeMs, submitBlobBackfill, submitBlobMirror, submitBlobMode, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore } from "@/lib/submitenv";
+import { blobMirrorBound, githubKeys, mainIndexMaxAgeMs, submitBlobBackfill, submitBlobMirror, submitBlobMode, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore, submitFailOpen } from "@/lib/submitenv";
 
 /**
  * Submissions through the site: signed, checked at the door, stored, receipted (lib/submitcore.ts); while the site is
@@ -63,20 +63,25 @@ async function post(req: Request) {
   const now = new Date();
   const out = await acceptSubmission(store, githubKeys, body as Record<string, unknown>, now, {
     live: await submitLive(), guard: await submitRestoreGuard(), siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes(), seqMark: submitSeqMark,
-    // main as the batch job last synced it (lib/mainindex.ts), ONE snapshot: the door's refusals (lib/submitcore.ts
-    // deadOnMain: an exact copy of a proof, a statement or reduction already there) from an index up to the desk's
-    // ON_MAIN_MAX_AGE_MS old (6 h: a file on main then is still one the queue must not take; syncs lag up to ~35 min),
-    // and the advisory mainHints only from one within MAIN_INDEX_MAX_AGE_MS (the Worker variable overrides it). No usable
-    // index (none, a sync in progress, older than 6 h, an error): 503 main_index_unavailable, nothing received (fail
-    // closed, 21 Dec; DESK_FAIL_OPEN="1" restores receipting unchecked files)
+    // main as the batch job last synced it (lib/mainindex.ts), ONE snapshot, read during a sync too (duringSync: a delta
+    // in progress, or a full load, is not "no index": Julian's review r1 B). Fresh (main as it is now: within
+    // MAIN_INDEX_MAX_AGE_MS, the Worker variable overrides it, no sync in progress): the door refuses exact copies
+    // (lib/submitcore.ts deadOnMain) and hints. Older, up to the desk's ON_MAIN_MAX_AGE_MS (6 h), or mid-sync: everything
+    // receipted, no hint (Julian's review r1 E). No usable index (none, older than 6 h, an error): 503
+    // main_index_unavailable to clients 2 and later, nothing received (fail closed, 21 Dec; SUBMIT_FAIL_OPEN="1"
+    // receipts unchecked files as before)
     main: async (paths: string[]) => {
       const hintAge = mainIndexMaxAgeMs();
-      const snap = await freshMainSnapshot(store, paths, now, Math.max(hintAge, ON_MAIN_MAX_AGE_MS));
+      const snap = await freshMainSnapshot(store, paths, now, Math.max(hintAge, ON_MAIN_MAX_AGE_MS), { duringSync: true });
       if (!snap) return null;
+      if (snap.loading) console.log({ event: "submit_main_loading" });
       const at = Date.parse(snap.observedAt);
-      return { commit: snap.commit, files: snap.files, normLen, isShorter, fresh: Number.isFinite(at) && now.getTime() - at <= hintAge };
+      return { commit: snap.commit, files: snap.files, normLen, isShorter, fresh: !snap.pending && !snap.loading && Number.isFinite(at) && now.getTime() - at <= hintAge };
     },
-    mainRequired: !deskFailOpen(),
+    mainRequired: !submitFailOpen(),
+    // tools/oma.sh sends X-OMA-Client: 2 from 21 Dec and reads already_on_main and the 503; an older client is answered
+    // as before 21 Dec, no refusal and no 503 on main (lib/submitcore.ts; Julian's review r1 A)
+    client: clientVersion(req.headers.get("x-oma-client")),
   });
   const { status, ...rest } = out;
   const res = json(rest, status);
@@ -84,3 +89,9 @@ async function post(req: Request) {
   return res;
 }
 export const POST = guarded(post);
+
+/** X-OMA-Client: a whole number from 1 to 99; absent or anything else: 1 (a client older than this header). */
+function clientVersion(v: string | null): number {
+  const n = /^[0-9]{1,2}$/.test(String(v ?? "").trim()) ? Number(String(v).trim()) : 1;
+  return n >= 1 ? n : 1;
+}

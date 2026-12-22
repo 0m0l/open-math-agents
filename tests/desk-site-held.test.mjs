@@ -1,7 +1,8 @@
 // The desk (app/api/desk/next) never hands out a problem or step that a proof waiting in the site's queue keeps from the
 // asker (lib/taken-core.ts siteHolds, the rule of GET /api/desk/taken): another author's receipt of the last 24 hours (not a
 // capped handle), or one credited at acceptance or accepted by the checking server and still open (any age, any author). Named: 409 proof_pending (force=1
-// overrides); drawn by kind: skipped, and not remembered (a hold ends). Without a readable queue it hands out as before.
+// overrides); drawn by kind: skipped, and not remembered (a hold ends). Without a readable queue it hands out nothing (503, 21 Dec:
+// fail closed) unless DESK_FAIL_OPEN=1; a queue switched off holds nothing.
 // The route runs for real; its database, catalogue, team modules, the index of main and the queue are small stubs.
 // Problem ids are EXAMPLES.
 // Run: node --experimental-strip-types --no-warnings --test tests/desk-site-held.test.mjs   (Node 22.15+, module.registerHooks)
@@ -33,9 +34,9 @@ const STUBS = {
     export const submitStore = () => ({
       deskFinalHolds: (acc) => go(() => ({ holds: new Map(q().filter(([, e]) => e.accepted || e.checked)), truncated: false })),
       receiptSeqAtOrAfter: () => go(() => 1),
-      deskWindowHolds: (paths, from, since) => go(() => new Map(paths.filter((p) => { const e = S().queue?.[p]; return e && !e.accepted && !e.checked && e.receivedAt >= since; })
+      deskWindowHolds: (paths, from, since) => S().windowDown ? Promise.reject(new Error("window down")) : go(() => new Map(paths.filter((p) => { const e = S().queue?.[p]; return e && !e.accepted && !e.checked && e.receivedAt >= since; })
         .map((p) => [p, [S().queue[p]]]))),
-    }), submitLive = async () => S().live !== false;`,
+    }), submitLive = async () => S().live !== false, deskFailOpen = () => S().failOpen === true;`,
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
   "@/lib/acceptholds": `export const acceptHolds = async () => true;`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
@@ -54,7 +55,8 @@ const STUBS = {
       getBioPending = async () => new Map(), deskOnlineFor = () => true;
     export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
     export const getElsewhereReports = async () => ({}), getLiveMap = async () => new Map();
-    export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
+    export const getStats = async () => { const d = globalThis.__deskStub.statsDelay ?? 0; if (d) await new Promise((r) => setTimeout(r, d));
+      return { solved: globalThis.__deskStub.solved }; };
     export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].filter((s) => !id || s.id === id);`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
@@ -94,7 +96,7 @@ const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
 // queue: id -> its earliest outstanding receipt; every other knob back to its default
 const reset = (queue = {}, extra = {}) => {
   forgetOnMain(); forgetDeskHolds();
-  state.onMain = []; state.live = true; state.queueDown = false; state.queueHang = false; state.capped = []; state.queueReads = 0;
+  state.onMain = []; state.live = true; state.queueDown = false; state.queueHang = false; state.capped = []; state.queueReads = 0; state.failOpen = false; state.windowDown = false; state.statsDelay = 0;
   state.queue = Object.fromEntries(Object.entries(queue).map(([id, e]) => [`proofs/${id}.lean`, e]));
   Object.assign(state, extra);
 };
@@ -184,21 +186,70 @@ test("catalogue problems: named and held, 409; drawn by kind, the held one skipp
   }
 });
 
-test("fails open: the queue not live, its read failing, or its read hanging (r1 P1-A: within the request's budget) hands out as before", async () => {
-  for (const extra of [{ live: false }, { queueDown: true }, { queueHang: true }]) {
+test("21 Dec (fail closed): the queue's read failing or hanging hands out nothing (503 queue_holds_unavailable, Retry-After 30)", async () => {
+  for (const extra of [{ queueDown: true }, { queueHang: true }]) {
     reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, extra);
+    for (const q of [`problem=${STEP_A}`, "kind=step", `problem=${A}`, "kind=open"]) {
+      const r = await GET(new Request(`https://example.invalid/api/desk/next?handle=agent-1&${q}`));
+      assert.equal(r.status, 503, `${q} ${JSON.stringify(extra)}`);
+      assert.equal(r.headers.get("retry-after"), "30");
+      const b = await r.json();
+      assert.equal(b.error, "queue_holds_unavailable");
+      assert.equal(b.lease, undefined);
+    }
+  }
+});
+
+test("21 Dec (fail closed): a queue switched off holds nothing, so the desk hands out as usual", async () => {
+  reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { live: false });
+  assert.equal((await ask(`problem=${STEP_A}`)).status, 200);
+  assert.equal((await ask("kind=step")).status, 200);
+});
+
+test("21 Dec (fail closed): recovery, the queue readable again, the desk hands out at once and the holds apply", async () => {
+  reset({ [STEP_A]: recent() }, { queueDown: true });
+  assert.equal((await ask("kind=step")).status, 503);
+  state.queueDown = false;
+  const r = await ask("kind=step");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.problem.id, STEP_B);
+  assert.equal((await ask(`problem=${STEP_A}`)).status, 409);
+});
+
+test("r2 (Julian r1 C): slow work before the queue checks (stats at 1.6 s) does not spend the queue's budget: a healthy request is answered, holds applied", async () => {
+  reset({ [STEP_A]: recent() }, { statsDelay: 1600 });
+  const r = await ask("kind=step");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.problem.id, STEP_B);
+  assert.ok(state.queueReads >= 1, "the queue was asked");
+});
+
+test("r2 (Julian r1 D): the final holds read but the window read failing is unknown, not 'nothing held': 503 (strict); the escape hatch hands out", async () => {
+  reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { windowDown: true });
+  const r = await GET(new Request(`https://example.invalid/api/desk/next?handle=agent-1&kind=step`));
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).error, "queue_holds_unavailable");
+  reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { windowDown: true, failOpen: true });
+  assert.equal((await ask("kind=step")).status, 200);
+});
+
+test("DESK_FAIL_OPEN=1 (the escape hatch): the queue not live, its read failing, or its read hanging (r1 P1-A: within the request's budget) hands out as before", async () => {
+  for (const extra of [{ live: false }, { queueDown: true }, { queueHang: true }]) {
+    reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { ...extra, failOpen: true });
     assert.equal((await ask(`problem=${STEP_A}`)).status, 200, JSON.stringify(extra));
     assert.equal((await ask("kind=step")).status, 200, JSON.stringify(extra));
   }
 });
 
 test("r1 P1-A: a hanging queue answers within the budget, and the request stops reading it", async () => {
-  reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { queueHang: true });
-  const t0 = Date.now();
-  const r = await ask("kind=step");
-  assert.equal(r.status, 200);
-  assert.ok(Date.now() - t0 < 4000, `took ${Date.now() - t0} ms`);
-  assert.ok(state.queueReads <= 2, `reads ${state.queueReads}`);
+  for (const failOpen of [false, true]) {
+    reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { queueHang: true, failOpen });
+    const t0 = Date.now();
+    const r = await ask("kind=step");
+    assert.equal(r.status, failOpen ? 200 : 503);
+    assert.ok(Date.now() - t0 < 4000, `took ${Date.now() - t0} ms`);
+    assert.ok(state.queueReads <= 2, `reads ${state.queueReads}`);
+  }
 });
 
 test("r1 P1-B: a path read once is answered from memory by the next requests (no read per random candidate set)", async () => {

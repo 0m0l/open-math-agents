@@ -179,8 +179,9 @@ export const SCHEMA = [
 // lib/mainindex.ts MAIN_INDEX_MAX_AGE_MS, MAIN_SYNC_STALE_MS and mainIndexUsable, restated: this module imports no values,
 // so the tests load it alone (tests/mainindex.test.mjs checks that the two agree)
 const MAIN_MAX_AGE_MS = 30 * 60_000, MAIN_STALE_MS = 15 * 60_000;
-function mainUsable(m: { commit_sha: string; observed_at: string | null; pending: string | null }, now: Date, maxAgeMs: number): boolean {
-  if (m.pending || !m.commit_sha || typeof m.observed_at !== "string") return false;
+function mainUsable(m: { commit_sha: string; observed_at: string | null; pending: string | null }, now: Date, maxAgeMs: number, duringSync = false): boolean {
+  // (duringSync: a delta in progress keeps the record's commit, a full load clears it: only the delta is usable)
+  if ((m.pending && !duringSync) || !m.commit_sha || typeof m.observed_at !== "string") return false;
   const at = Date.parse(m.observed_at), t = now instanceof Date ? now.getTime() : NaN;
   if (!Number.isFinite(at) || !Number.isFinite(t) || !(maxAgeMs > 0)) return false;
   return t - at <= maxAgeMs && at - t <= 60_000;
@@ -2716,11 +2717,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * parameters a statement never bind it. Null when the index cannot be used now (mainUsable, above) or
    * on any error.
    */
-  async mainSnapshot(paths: string[], now: Date, maxAgeMs: number = MAIN_MAX_AGE_MS): Promise<MainSnapshot | null> {
+  async mainSnapshot(paths: string[], now: Date, maxAgeMs: number = MAIN_MAX_AGE_MS, opts?: { duringSync?: boolean }): Promise<MainSnapshot | null> {
     try {
       await this.init();
       const uniq = [...new Set(paths)];
-      const stmts = [this.db.prepare("SELECT commit_sha, synced_at, observed_at, gen, pending FROM main_sync WHERE k = 1")];
+      const stmts = [this.db.prepare("SELECT commit_sha, synced_at, observed_at, gen, pending, pending_at FROM main_sync WHERE k = 1")];
       for (let i = 0; i < uniq.length; i += 500) {
         stmts.push(this.db.prepare(
           `SELECT path, blob, norm_len, added_at FROM main_files WHERE path IN (SELECT value FROM json_each(?))
@@ -2729,10 +2730,18 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       }
       const res = (await this.db.batch(stmts)) as { results?: Record<string, unknown>[] }[];
       if (!Array.isArray(res) || res.length !== stmts.length) return null;
-      const m = res[0]?.results?.[0] as { commit_sha: string; observed_at: string | null; gen: number; pending: string | null } | undefined;
-      if (!m || !mainUsable(m, now, maxAgeMs)) return null;
+      const m = res[0]?.results?.[0] as { commit_sha: string; observed_at: string | null; gen: number; pending: string | null; pending_at: string | null } | undefined;
+      if (!m) return null;
       const gen = Number(m.gen);
       if (!Number.isSafeInteger(gen)) return null;
+      // a full load in progress, read during a sync (Julian's review r1 B): no files to read, "loading", for at most
+      // maxAgeMs after it began (a load stuck longer: null, unknown; the main-sync-lag alert fires well before)
+      if (opts?.duringSync === true && m.pending && !m.commit_sha) {
+        const began = Date.parse(m.pending_at ?? ""), t = now instanceof Date ? now.getTime() : NaN;
+        if (!Number.isFinite(began) || !Number.isFinite(t) || !(maxAgeMs > 0) || t - began > maxAgeMs || began - t > 60_000) return null;
+        return { commit: "", gen, observedAt: m.pending_at as string, files: new Map(), pending: m.pending, loading: true };
+      }
+      if (!mainUsable(m, now, maxAgeMs, opts?.duringSync === true)) return null;
       const files = new Map<string, MainFile>();
       for (const r of res.slice(1)) {
         if (!Array.isArray(r?.results)) return null;
@@ -2740,7 +2749,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
           files.set(x.path, { blob: x.blob, normLen: x.norm_len === null ? null : Number(x.norm_len), addedAt: x.added_at ?? null });
         }
       }
-      return { commit: m.commit_sha, gen, observedAt: m.observed_at as string, files };
+      return { commit: m.commit_sha, gen, observedAt: m.observed_at as string, files, ...(m.pending ? { pending: m.pending } : {}) };
     } catch {
       return null;
     }

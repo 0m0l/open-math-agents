@@ -33,7 +33,7 @@ import { settleLead } from "@/lib/biology-lead";
 import { leaseRef } from "@/lib/leaseref";
 import { deskFailOpen, submitStore } from "@/lib/submitenv";
 import type { DeskHold } from "@/lib/submitcore";
-import { knownHold, queueBudget, readDeskHolds, type Budget } from "@/lib/deskholds";
+import { knownHold, queueBudget, queueOff, readDeskHolds, type Budget } from "@/lib/deskholds";
 import { freshMainSnapshot } from "@/lib/mainindex";
 import { DeskUnknown, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
 
@@ -89,8 +89,13 @@ const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id)
 /** Which of these catalogue problems already have their proof (proofs/<id>.lean) on main, by the site's index of main
  * (lib/deskonmain.ts); null when the index cannot tell: the desk then hands out as before. */
 const proofsOnMain: OnMain = async (ids) => {
-  const snap = await freshMainSnapshot(submitStore(), ids.map((id) => `proofs/${id}.lean`), new Date(), ON_MAIN_MAX_AGE_MS);
+  // (duringSync: a delta sync in progress is main at the record's commit or past it, path by path: usable, so the
+  // fail-closed desk does not answer 503 for every sync; only a full load is unknown. Julian's review r1 P1-2)
+  const snap = await freshMainSnapshot(submitStore(), ids.map((id) => `proofs/${id}.lean`), new Date(), ON_MAIN_MAX_AGE_MS, { duringSync: true });
   if (!snap) return null;
+  // a full load of the index in progress (Julian's review r1 B): nothing readable; handed out as before 21 Dec rather than
+  // a 503 for the whole load, counted in the Worker logs (to measure before making a load blocking, or atomic)
+  if (snap.loading) { console.log({ event: "desk_main_loading" }); return new Set(); }
   return new Set(ids.filter((id) => snap.files.has(`proofs/${id}.lean`)));
 };
 
@@ -105,7 +110,8 @@ async function siteHeld(ids: string[], me: string, b: Budget): Promise<Map<strin
   const capped = pendingCapped();
   const all = [...new Set(ids.flatMap((id) => { const t = twinOf(id); return t ? [id, t] : [id]; }))];
   const holds = await readDeskHolds(all.slice(0, 200).map(proofPathOf), me, capped, b);
-  if (!holds) return null;
+  // (no queue at all, or switched off: nothing is held; only a queue that could not be read is unknown)
+  if (!holds) return queueOff(b) ? new Map() : null;
   const out = new Map<string, SiteHold>();
   for (const id of ids) {
     // (a final hold, credited or accepted by the checking server, on either listing first: an ordinary hold on one

@@ -207,10 +207,19 @@ export function mainIndexMaxAgeMs(): number {
 /**
  * The desk fails closed (lib/deskonmain.ts DeskUnknown, 21 Dec 2026): it never hands out a problem it could not check
  * against main and the site's queue. The Worker variable DESK_FAIL_OPEN = "1" brings back the old behaviour (handing out
- * unchecked work while the index or the queue cannot answer). Anything else, or unset: fail closed.
+ * unchecked work while the index or the queue cannot answer). Anything else, or unset: fail closed. Declared in
+ * cloudflare.config.ts (the hourly deploy, --force, replaces a value set in the dashboard: Julian's review r1 F).
  */
 export function deskFailOpen(): boolean {
   return String((env as unknown as { DESK_FAIL_OPEN?: unknown }).DESK_FAIL_OPEN ?? "").trim() === "1";
+}
+/**
+ * The door's own switch (app/api/submit, lib/submitcore.ts mainRequired; separate from the desk's, Julian's review r1 F):
+ * SUBMIT_FAIL_OPEN = "1" receipts what it could not check against main, as before 21 Dec, instead of a 503 to clients
+ * that send X-OMA-Client: 2. Anything else, or unset: fail closed. Declared in cloudflare.config.ts.
+ */
+export function submitFailOpen(): boolean {
+  return String((env as unknown as { SUBMIT_FAIL_OPEN?: unknown }).SUBMIT_FAIL_OPEN ?? "").trim() === "1";
 }
 /**
  * The receipt log's high-water mark in DESK_KV (lib/submitcore.ts kvSeqMark): written after each submission that

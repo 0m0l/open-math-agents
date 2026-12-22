@@ -19,8 +19,10 @@ const STUBS = {
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false;`,
-  // the site's queue (app/api/desk/next siteHeld): no store here, so never read
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => false;`,
+  // the site's queue (app/api/desk/next siteHeld): no store here, so never read (no queue: nothing held)
+  // the site's index of main: usable and empty (the desk fails closed without one, 21 Dec: tests/desk-step-onmain.test.mjs)
+  "@/lib/mainindex": `export const freshMainSnapshot = async () => ({ files: new Set() });`,
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
   "@/lib/acceptholds": `export const acceptHolds = async () => false;`,

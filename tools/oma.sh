@@ -821,7 +821,9 @@ json.dump({"manifest": open(d + "/manifest", encoding="utf-8", newline="").read(
   if (( $(wc -c < "$d/body.json") > ${OMA_SITE_BODY_MAX:-10064000} )); then
     echo "oma: OMA_SUBMIT: the request would be larger than the site reads; sending the pull request"; exit 1
   fi
-  code=$(curl -sS -m 120 -o "$d/out.json" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @"$d/body.json" "$SITE/api/submit" 2> /dev/null) || code=000
+  # X-OMA-Client 2: this client reads already_on_main and keeps its batch on a 503 main_index_unavailable (an older one
+  # is answered in the reasons it knows)
+  code=$(curl -sS -m 120 -o "$d/out.json" -w '%{http_code}' -H 'Content-Type: application/json' -H 'X-OMA-Client: 2' --data-binary @"$d/body.json" "$SITE/api/submit" 2> /dev/null) || code=000
   # the site could not check the files against main (fail closed, nothing received): kept, sent again later, never by PR
   if [ "$code" = 503 ] && grep -q '"main_index_unavailable"' "$d/out.json" 2>/dev/null; then
     echo "oma: the site cannot check against main right now (nothing received); your batch is kept and sent again at a later submit or next"; exit 11
@@ -840,8 +842,9 @@ print("oma: the site receipted %d files (submission %s, %s mode)%s" % (len(o.get
 open(sys.argv[3], "w").write(o["submission"])
 # taken for good (live): a file with a receipt; one identical to an earlier receipt of it by someone else at that path
 # that LANDED ("identical_to_an_earlier_receipt": theirs came first and is on main); or "already_received", your own
-# earlier receipt of it, still queued or landed; or "already_on_main" (the site refused it: these exact bytes, or this
-# statement or reduction, are on main already; it can never land, so it is neither sent again nor sent by pull request). One identical to a receipt by someone else that is only QUEUED
+# earlier receipt of it, still queued or landed; or "already_on_main" (the site refused it: these exact bytes are
+# on main already; it can never land, so it is neither sent again nor sent by pull request). One identical to a receipt
+# by someone else that is only QUEUED
 # ("identical_to_a_queued_receipt") is not taken yet: that receipt may still be rejected, which frees the file, so it
 # waits here and is sent again later (site.later: path and receipt). The site counts only live receipts that are queued
 # or landed: a shadow-mode receipt, or a rejected one, takes nothing (sent again, a file the site rejected gets a new
