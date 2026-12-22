@@ -27,6 +27,7 @@ MIN_FIRST_MERGE_DAYS (3) (both read by tools/proposal_vote.py), MIN_OPEN_HOURS (
 REVIEW_VOTE_STATE (a JSON file kept between passes: reports unchanged since the last pass are skipped),
 REVISIT_HOURS (6: re-read an unchanged report anyway, e.g. a confirmer's account got old enough),
 AUTHORS_BACKOFF_MAX_HOURS (24: longest wait before retrying a report whose proof authors could not be read),
+READ_AHEAD (4: how many reports' comments are read at once, ahead of their turn; 1 = one at a time),
 WRITE_GAP (1.0 s between two writes), MAX_WRITES (200 writes per pass; GitHub's secondary limit on content
 creation is about 500 per hour, shared by everything that uses the token) and MAX_SECONDS (0 = none: stop the pass
 cleanly after that many seconds, before an outer time limit kills it), FLUSH_EVERY (0 = no count limit: commit after
@@ -52,7 +53,7 @@ waits for the whole of the other. The number of comments does not rank a report:
 unread behind busy ones for as long as the busy ones kept coming back.
 
 A read that fails is stamped with its time, so the report goes to the back of its queue instead of the front of every
-pass. Unreadable proof authors also back off (2 h, doubling to AUTHORS_BACKOFF_MAX_HOURS); nothing is recorded or
+pass (one already counted with enough confirmations keeps its place in that first group). Unreadable proof authors also back off (2 h, doubling to AUTHORS_BACKOFF_MAX_HOURS); nothing is recorded or
 counted for a report until its authors are read, so self-review exclusion is never skipped.
 """
 import base64
@@ -69,6 +70,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("MIN_ACCOUNT_DAYS", "60")
 import proposal_check  # noqa: E402
 import proposal_vote as pv  # noqa: E402  (api, qualifies, ts, NOW, REPO, DRY)
+from read_ahead import ReadAhead  # noqa: E402
 
 REPO, DRY, api = pv.REPO, pv.DRY, pv.api
 CONFIRMS = int(os.environ.get("CONFIRMS", "2"))
@@ -81,6 +83,7 @@ SE_PATH = "data/settled_elsewhere/community_reports.json"
 STATE_PATH = os.environ.get("REVIEW_VOTE_STATE", "")
 REVISIT_HOURS = float(os.environ.get("REVISIT_HOURS", "6"))
 AUTHORS_BACKOFF_MAX_HOURS = float(os.environ.get("AUTHORS_BACKOFF_MAX_HOURS", "24"))
+READ_AHEAD = int(os.environ.get("READ_AHEAD", "4"))
 WRITE_GAP = float(os.environ.get("WRITE_GAP", "1.0"))
 MAX_WRITES = int(os.environ.get("MAX_WRITES", "200"))
 MAX_SECONDS = float(os.environ.get("MAX_SECONDS", "0"))
@@ -105,6 +108,11 @@ class WriteBudget(Exception):
 
 _writes = {"n": 0, "last": 0.0, "reserve": 0}
 PENDING = []   # findings that met every condition, waiting for the next commit (flush)
+_ahead = None  # the pass's ReadAhead of comment lists (main)
+
+
+def fetch_comments(num):
+    return api(f"repos/{REPO}/issues/{num}/comments?per_page=100", paginate=True) or []
 
 
 def write(path, method, body, reserved=False):
@@ -462,7 +470,7 @@ def process(issue, ids, reviewed):
 
     cmds, allc = {}, []
     if issue.get("comments") != 0:   # the listing already says there is nothing to read
-        allc = api(f"repos/{REPO}/issues/{num}/comments?per_page=100", paginate=True) or []
+        allc = _ahead.get(num) if _ahead else fetch_comments(num)
     for c in allc:
         u = c.get("user") or {}
         if u.get("type") != "User":
@@ -724,6 +732,9 @@ def main():
     waiting = {}       # issue number -> its state entry, saved once its finding is on main
     first_wait = None  # when the oldest waiting finding was decided
 
+    global _ahead
+    _ahead = ReadAhead(fetch_comments, [i["number"] for i in found if i.get("comments") != 0], READ_AHEAD)
+
     def remember(it):
         # updated_at as listed: if this pass wrote the tally, the next pass reads the report once more and
         # finds nothing to change, after which it is skipped until someone touches it
@@ -734,6 +745,9 @@ def main():
         # no "u" and no votes, so it is read again; "t" puts it behind the reports not tried since
         key = str(it["number"])
         entry = {"t": pv.NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        votes = it.get("_votes") or state.get(key) or {}
+        if votes.get("c", 0) >= CONFIRMS:   # one blip must not send a decidable report behind the whole backlog
+            entry.update({k: votes[k] for k in ("c", "b", "n", "p") if k in votes})
         if it.get("_no_authors"):
             entry["f"] = (state.get(key) or {}).get("f", 0) + 1
             wait = min(2 ** min(entry["f"], 10), AUTHORS_BACKOFF_MAX_HOURS)
@@ -747,7 +761,8 @@ def main():
             if num in finalized:
                 remember(waiting[num])
             else:
-                state.pop(str(num), None)   # read again next pass
+                # decided but not on main: no "u", so it is read again, and with its votes, so it is read first
+                state[str(num)] = {"t": "", **waiting[num].get("_votes", {})}
         wrote += len(landed)
         waiting.clear()
         first_wait = None
@@ -783,13 +798,16 @@ def main():
             wrote += r is True
             if r == "retry":
                 failed(it)
-                continue
-            remember(it)
-            done += 1
-            if done % SAVE_EVERY == 0 or k + 1 == n_now:  # a pass cut by the job's time limit keeps what it read
+            else:
+                remember(it)
+                done += 1
+            if (k + 1) % SAVE_EVERY == 0 or k + 1 == n_now:  # a pass cut by the job's time limit keeps what it read
                 save_state(state)
     except WriteBudget:
         print(f"write budget of {MAX_WRITES} reached: the rest waits for the next pass")
+    finally:
+        _ahead.close()
+        _ahead = None
     commit_waiting()
     save_state(state)
     print(f"{done} reports read, {wrote} recorded, {_writes['n']} writes, {time.monotonic() - start:.0f} s")
