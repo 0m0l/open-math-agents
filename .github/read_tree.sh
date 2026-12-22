@@ -13,6 +13,8 @@
 #                                PARENTS=true adds the commit's parents and the folders that differ from the first one's.
 #   read_tree.sh whole          the same read, for a job that needs every file, with the Lean ones (1.8 GB, too large to pass
 #                                from job to job): the repository and its files are written to the current directory.
+#   read_tree.sh fill REPOSITORY  one try, from GitHub's archive alone: every file of GITHUB_SHA into a repository that has this
+#                                commit and its folders already. Nothing else of the repository changes. Exit 1: not read.
 #   read_tree.sh sparse [COMMIT [DEPTH]]
 #                                two Git reads: the commit and its folders, then the files that $PATTERNS (sparse-checkout
 #                                lines) selects, all at once. The files are written to the current directory.
@@ -24,7 +26,8 @@ PATIENCE=${READ_PATIENCE:-900} MAX_READ=${READ_MAX:-600}   # seconds: all the tr
 # Seconds without data before a read counts as dead. GitHub says nothing while it prepares a full copy: whole reads took 105 to
 # 262 s on 22 Dec, and a limit of 60 s ended five of the first seven tries.
 SILENCE=300
-export GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1
+# (as actions/checkout: a pull request's .gitattributes cannot have git-lfs, on GitHub's runners, write other contents than Git's)
+export GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1 GIT_LFS_SKIP_SMUDGE=1
 die() { echo "::error::$*"; exit 1; }
 sha=${GITHUB_SHA:?} depth=1
 [[ ${1:-} != sparse ]] || sha=${2:-$sha} depth=${3:-1}
@@ -69,7 +72,7 @@ api() { # <path> <curl arguments...>: one REST answer. The token goes to this ad
 few=(--retry 3 --retry-all-errors --retry-max-time 60 --max-time 60)   # (for the small answers)
 
 read -r -d '' PY <<'EOF' || true
-import calendar, hashlib, json, sys, tarfile, time
+import calendar, gzip, hashlib, json, sys, tarfile, time
 out = sys.stdout.buffer
 def oid(kind, data): return hashlib.sha1(b"%s %d\0" % (kind, len(data)) + data).hexdigest()
 def commit(want):
@@ -99,30 +102,33 @@ def tree(want):
 def files():
     """GitHub's archive (tar.gz) as a git fast-import stream, nothing written to the disk under a name of the archive."""
     out.write(b"commit refs/archive\ncommitter a <a> 0 +0000\ndata 0\n")
-    with tarfile.open(fileobj=sys.stdin.buffer, mode="r|gz") as tar:
+    # (gzip itself says when its data ends too early; tarfile takes a cut at a file's header for the end of the archive)
+    with gzip.GzipFile(fileobj=sys.stdin.buffer) as data_in, tarfile.open(fileobj=data_in, mode="r|") as tar:
         for m in tar:
             path = m.name.partition("/")[2].encode("utf-8", "surrogateescape")
+            tar.members = []   # (or tarfile keeps a record of each of the 175,000 files)
             if m.isfile(): mode, data = b"100755" if m.mode & 0o100 else b"100644", tar.extractfile(m).read()
             elif m.issym(): mode, data = b"120000", m.linkname.encode("utf-8", "surrogateescape")
             else: continue
             quoted = path.replace(b"\\", b"\\\\").replace(b'"', b'\\"').replace(b"\n", b"\\n")
             out.write(b'M %s inline "%s"\ndata %d\n%s\n' % (mode, quoted, len(data), data))
+        while data_in.read(1 << 20): pass
     out.write(b"done\n")
 globals()[sys.argv[1]](*sys.argv[2:])
 EOF
 
 put() { # <commit | tree> <id>: this object from the REST API, into the current repository
-  local kind=$1 id=$2 f rc=0
+  local kind=$1 id=$2 f rc=0   # 1: no answer; 2: an answer, but not this object
   f=$(mktemp)
-  { api "git/${kind}s/$id" "${few[@]}" | python3 -I -c "$PY" "$kind" "$id" > "$f" && [[ $(git hash-object -t "$kind" -w "$f") == "$id" ]]; } || rc=1
-  rm -f "$f"; return $rc
+  api "git/${kind}s/$id" "${few[@]}" > "$f.json" || rc=1
+  (( rc )) || { python3 -I -c "$PY" "$kind" "$id" < "$f.json" > "$f" && [[ $(git hash-object -t "$kind" -w "$f") == "$id" ]]; } || rc=2
+  rm -f "$f" "$f.json"; return $rc
 }
 
 folder_of() { git cat-file commit "$1" | sed -n '1s/^tree //p'; }   # (also when the folder itself is not here)
 
 archive=on
-archive_read() { # one try, in the current, empty repository: the commit, then its files from GitHub's archive
-  put commit "$sha" || return 1
+archive_files() { # the files of $sha, whose commit is here, from GitHub's archive into the current repository
   api "tarball/$sha" --max-time "$MAX_READ" --speed-limit 1 --speed-time "$SILENCE" | python3 -I -c "$PY" files \
     | git -c core.compression=1 fast-import --quiet --done --depth=0 || return 1
   # The files' names, contents and modes, all of them, or this is not the commit under test.
@@ -130,7 +136,13 @@ archive_read() { # one try, in the current, empty repository: the commit, then i
   if [[ $(folder_of refs/archive) != "$want" ]]; then
     archive=off; echo "GitHub's archive is not the commit $sha: not used, Git from here on"; return 1
   fi
-  git update-ref -d refs/archive && echo "$sha" > .git/shallow
+  git update-ref -d refs/archive
+}
+archive_read() { # one try, in the current, empty repository: the commit, then its files
+  local rc=0; put commit "$sha" || rc=$?
+  if (( rc == 2 )); then archive=off; echo "The commit $sha cannot be made again from the API's answer: Git from here on"; fi
+  (( rc == 0 )) || return 1
+  archive_files && echo "$sha" > .git/shallow
 }
 
 share_read() { # <dir>: one try, in a new repository
@@ -198,6 +210,10 @@ whole() {
 }
 
 case ${1:-} in
+  fill)
+    cd "${2:?}" && folder_of "$sha" > /dev/null || die "no repository with the commit $sha"
+    archive_files || { git update-ref -d refs/archive || true; rm -f -- "$(git rev-parse --absolute-git-dir)"/fast_import_crash_*; echo "The files of $sha were not read from GitHub's archive."; exit 1; }
+    echo "The files of $sha, from GitHub's archive (${SECONDS}s)." ;;
   share) share "${2:?}" ;;
   whole) whole ;;
   sparse)
@@ -218,5 +234,5 @@ case ${1:-} in
     rm -f "$list"
     git checkout -q --force --detach "$sha"   # (a file still missing is an error here, never a read)
     [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test" ;;
-  *) die "usage: read_tree.sh share OUT | whole | sparse [COMMIT [DEPTH]]" ;;
+  *) die "usage: read_tree.sh share OUT | whole | fill REPOSITORY | sparse [COMMIT [DEPTH]]" ;;
 esac

@@ -47,7 +47,7 @@ echo "\$*" >> "$T/calls"
 exec python3 -I "$T/api.py" "$real" "$T/srv/o/r" "\${ARCHIVE:-}" "\${TREES:-}" "\${@: -1}"
 EOF
 cat > "$T/api.py" <<'EOF'
-import gzip, io, json, subprocess, sys, tarfile, time
+import gzip, io, json, subprocess, sys, tarfile, time, zlib
 git, repo, archive, trees, url = sys.argv[1:]
 run = lambda *a: subprocess.run([git, "-C", repo, *a], check=True, capture_output=True).stdout
 def refuse(status=429): sys.exit("curl: (22) The requested URL returned error: %d" % status)
@@ -86,6 +86,9 @@ elif base == "https://api.invalid/repos/o/r/tarball":
                     if archive == "extra": dst.addfile(tarfile.TarInfo("o-r-abc/tools/x"))
                 dst.addfile(m, io.BytesIO(body) if m.isfile() else None)
         data = new.getvalue()
+    if archive == "header":   # (cut right before a file's header, always: what "cut" meets by chance, as its place depends on the commit's time)
+        at = [m.offset for m in tarfile.open(fileobj=io.BytesIO(data))][5]; z = zlib.compressobj(wbits=31)
+        sys.stdout.buffer.write(z.compress(data[:at]) + z.flush(zlib.Z_SYNC_FLUSH)); sys.exit()
     data = gzip.compress(data)
     sys.stdout.buffer.write(data[:len(data) // 2] if archive == "cut" else data)
 else: refuse(404)
@@ -190,11 +193,12 @@ same "2: from Git"
 # An archive cut short is a refused read. One that is not the commit (a file's contents, mode, absence or presence) is
 # never used and not asked for again: Git's read is next.
 share cut 0 1 2; same "2: cut"
+share header 0 1 2; same "2: cut at a header"
 for wrong in content mode missing extra; do
   share "$wrong" 0 1 1; grep -q "archive is not the commit $merge" "$T/out" || fail "2: $wrong: no reason given"
   same "2: $wrong"
 done
-share commit 0 1 2; same "2: another commit"
+share commit 0 1 1; grep -q "cannot be made again" "$T/out" || fail "2: another commit: no reason given"; same "2: another commit"
 # The site job's read: every file, from the same archive, or from Git.
 whole "" 0 0 0; whole 429 1 2 5; whole content 0 1 1
 share "" 0 0 0
@@ -228,6 +232,32 @@ sed 's/<= ${REFUSE:-0}/== ${REFUSE:-0}/' "$T/bin/git" > "$T/bin/git2"; chmod +x 
 rm -rf "${T:?}/w4"; REFUSE=2 PATTERNS=/tools/ run "$T/w4" sparse || fail "4: the second read refused"
 [[ $(fetches) == 3 && $(list "$T/w4" | wc -l) == 4 ]] || fail "4: the second read"
 mv "$T/bin/git1" "$T/bin/git"
+
+# 4b. fill: every file into a clone that has the commit and its folders, from the archive in one call, no Git read, nothing
+# else changed; refused, cut or another commit's: an error, and no reference left.
+fill() { # <what the archive has>
+  rm -rf "${T:?}/w8"; "$real" clone -q --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/o/r" "$T/w8"
+  "$real" -C "$T/w8" for-each-ref > "$T/refs"; ARCHIVE=$1 run "$T/w8" fill "$T/w8"
+}
+fill "" || fail "4b: not read"
+[[ $(fetches) == 0 && $(wc -l < "$T/calls") == 1 ]] || fail "4b: $(fetches) fetches, $(wc -l < "$T/calls") calls"
+GIT_NO_LAZY_FETCH=1 "$real" -C "$T/w8" checkout -q --detach "$merge" || fail "4b: a file is missing"
+exact "4b: filled" "$T/w8" '^$'
+for wrong in 429 cut content missing; do
+  fill "$wrong" && fail "4b: $wrong: green"
+  diff "$T/refs" <("$real" -C "$T/w8" for-each-ref) && [[ -z $(find "$T/w8/.git" -name 'fast_import_crash*') && ! -e $T/w8/.git/shallow ]] || fail "4b: $wrong: something is left"
+done
+
+# 4c. A pull request's .gitattributes asks for git-lfs: the files on the disk are still Git's.
+printf '#!/usr/bin/env bash\n[[ ${GIT_LFS_SKIP_SMUDGE:-} == 1 ]] && exec cat\ncat > /dev/null; echo other\n' > "$T/bin/smudge"; chmod +x "$T/bin/smudge"
+( cd "$T/seed"; "$real" checkout -q --detach; echo '*.sh filter=lfs' > .gitattributes; "$real" add -A; "$real" commit -qm lfs; "$real" push -q "$T/srv/o/r" HEAD:refs/heads/lfs )
+lfs=$("$real" -C "$T/seed" rev-parse HEAD); printf '[filter "lfs"]\n\tsmudge = %s\n\trequired = true\n' "$T/bin/smudge" > "$T/lfs.conf"
+rm -rf "${T:?}/w9"; "$real" -c filter.lfs.smudge="$T/bin/smudge" clone -q -b lfs "$T/srv/o/r" "$T/w9" 2> /dev/null; [[ $(cat "$T/w9/tools/t.sh") == other ]] || fail "4c: the test's filter does nothing"
+for how in whole sparse; do
+  rm -rf "${T:?}/w9"; GIT_CONFIG_GLOBAL=$T/lfs.conf GITHUB_SHA=$lfs PATTERNS=/tools/ run "$T/w9" $how || fail "4c: $how"
+  [[ $(cat "$T/w9/tools/t.sh") == t ]] || fail "4c: $how: a file's contents"
+done
+"$real" -C "$T/seed" checkout -q main
 
 # 5. Refused for good: an error after the whole patience (15 minutes by default, 5 at least), never a green step.
 printf '#!/usr/bin/env bash\necho "$1" >> "%s/waits"\nexec %s 1\n' "$T" "$(command -v sleep)" > "$T/bin/sleep"
