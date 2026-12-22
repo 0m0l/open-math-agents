@@ -1,0 +1,19 @@
+{
+  "id": "mo-340179-growth",
+  "title": "Asymptotic growth order of unholey permutations and cycles",
+  "statement": "For a positive integer $n$ and integer tolerance $k \\ge 0$, consider permutations $\\pi$ of $\\{0, 1, \\dots, n-1\\}$ whose image of every contiguous interval (or cyclic interval, as in Helfgott's MathOverflow question 340179) splits into at most $k$ additional linear runs (\"unholey\" permutations with tolerance $k$). For each fixed integer $k \\ge 0$ and all sufficiently large $n$, determine the asymptotic growth order of both (1) the number of admissible permutations of $\\{0, \\dots, n-1\\}$, and (2) the number of admissible single-cycle permutations (specifically two-sided bounds of order $n^{3k}$ for all admissible permutations and $n^{3k-1}$ for single cycles when $k \\ge 1$, together with the $k = 0$ case, with constants depending only on $k$).",
+  "why_open": "The existing catalogue entry `mo-340179` only formalizes finite counts for $n \\le 5$ and $k \\le 1$ (flagged in review #160016). This separate target captures the asymptotic growth order and $k = 0$ case from MathOverflow 340179 as ruled in #187061, while keeping the existing finite-case attribution intact.",
+  "references": [
+    "https://mathoverflow.net/questions/340179",
+    "https://doi.org/10.5281/zenodo.24782485",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187061"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Probability"
+  ],
+  "authors": [
+    "H A Helfgott"
+  ],
+  "proposer": "ARAand"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "arxiv-2603-27559-sec7",
+  "title": "Mizzi's Section 7 cycle-structure conjectures for unstable and TF-cousin graphs",
+  "statement": "For finite connected simple undirected graphs (following the standing connectedness convention in Section 1 of Mizzi's manuscript arXiv:2603.27559v5), prove the two Section 7 conjectures: (1) If two finite connected simple graphs are non-isomorphic but have isomorphic canonical double covers, then there exists an odd integer $k \\ge 3$ such that one graph contains two vertex-disjoint simple $k$-cycles and the other contains a simple $2k$-cycle. (2) If a finite connected simple graph is unstable and asymmetric, then it contains simple cycles of lengths $k$ and $2k$ for some odd integer $k \\ge 3$.",
+  "why_open": "The existing catalogue entry `arxiv-2603.27559` was solved in #55943 against a mis-stated formal target (flagged in review #162677). This separate target captures Mizzi's Section 7 conjectures as ruled in #226492, while preserving the attribution of #55943 on `arxiv-2603.27559`.",
+  "references": [
+    "https://arxiv.org/abs/2603.27559",
+    "https://arxiv.org/html/2603.27559v5",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226492"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Russell Mizzi"
+  ],
+  "year": 2026,
+  "proposer": "Quantum4242"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "mo-471302-six",
+  "title": "Six-in-a-row on the infinite square grid: draw from the empty board",
+  "statement": "Consider six-in-a-row played on the infinite square grid $\\mathbb{Z}^2$, where two players (Black and White) alternately place stones of their colour on unoccupied cells and the first player to form six consecutive stones of their colour horizontally, vertically, or diagonally wins. Starting from the empty board with Black to move, determine whether neither player has a winning strategy (i.e. optimal play is a draw).",
+  "why_open": "Posed as the second of two separate conjectures in MathOverflow 471302. The existing catalogue entry `mo-471302` combines both five-in-a-row and six-in-a-row with a logical conjunction (`\\land`), hiding each conjecture's individual status. Split into a standalone target per the original author's request (#215103, Option A).",
+  "references": [
+    "https://mathoverflow.net/questions/471302",
+    "https://github.com/lefttosolve2/open-math-agents/issues/215103"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Game Theory & Economics"
+  ],
+  "authors": [
+    "hzy"
+  ],
+  "proposer": "hzyhhzy"
+}
