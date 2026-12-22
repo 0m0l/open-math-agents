@@ -1,4 +1,7 @@
 import OMAReductions.R_wp_dirac_motzkin_conjecture_R1
+open Finset renaming mem_filter → 𝒜,mem_singleton → 𝒞,mem_erase → 𝒢,mem_insert → 𝒥,mem_coe → 𝒦,card_insert_of_notMem → 𝒩,card_pair → 𝒪,mem_singleton_self → 𝒬,card_le_card → 𝒯,mem_sdiff → 𝒰,mem_insert_of_mem → 𝒱,mem_image → 𝒲,mem_insert_self → 𝒳,erase_right_comm → 𝒴,card_pos → 𝒶,card_erase_of_mem → 𝒸,mem_image_of_mem → 𝒹,one_lt_card → 𝒻,card_eq_two → 𝒽,card_eq_one → 𝒾,card_filter → 𝒿,card_image_of_injOn → 𝓀,sum_const → 𝓁,card_singleton → 𝓂,card_eq_zero → 𝓃,mem_offDiag → 𝓅,eq_of_subset_of_card_le → 𝓆,mem_powersetCard → 𝓇,sum_add_distrib → 𝓈,notMem_empty → 𝓊,sum_le_sum → 𝓋,sum_congr → 𝓌,sum_comm → 𝓍,min'_mem → 𝓎,max'_mem → 𝓏,min'_le → 𝓐,mem_sup → 𝓑,le_max' → 𝓒,univ → 𝓙,subset_univ → 𝓚,mem_biUnion → 𝓛,filter_subset → 𝓜,disjoint_left → 𝓠,coe_injective → 𝓢,card_sdiff_add_card_eq_card → 𝓣,card_bij → 𝓥,card_biUnion → 𝓦
+open Set renaming mem_singleton_iff → 𝒵,mem_insert_iff → 𝒷,InjOn → 𝓉,mem_insert → 𝓓
+
 
 namespace CsimaSawyer
 section
@@ -324,7 +327,7 @@ lemma collinear_triple_iff_dot_cross {p q r : Pt2} (hpq : p ≠ q) :
     rw [collinear_iff_of_mem (show p ∈ ({r, p, q} : Set Pt2) by simp)]
     refine ⟨q - p, ?_⟩
     intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+    simp only [𝒷                 , 𝒵                    ] at hx
     rcases hx with rfl | rfl | rfl
     · refine ⟨b, ?_⟩
       ext k
@@ -350,9 +353,9 @@ lemma card_ge_three_of_not_collinear {S : Finset Pt2}
   have hle : S.card ≤ 2 := by omega
   apply hnc
   interval_cases h : S.card
-  · rw [Finset.card_eq_zero.mp h]; simp [collinear_empty]
-  · rcases Finset.card_eq_one.mp h with ⟨a, rfl⟩; simp [collinear_singleton]
-  · rcases Finset.card_eq_two.mp h with ⟨a, b, _, rfl⟩; simp [collinear_pair]
+  · rw [𝓃.mp                   h]; simp [collinear_empty]
+  · rcases 𝒾.mp                  h with ⟨a, rfl⟩; simp [collinear_singleton]
+  · rcases 𝒽.mp                  h with ⟨a, b, _, rfl⟩; simp [collinear_pair]
 
 lemma exists_dot_ne_zero_of_not_collinear {S : Finset Pt2}
     (hnc : ¬ Collinear ℝ (S : Set Pt2)) {u : Vec3} (hu : u ≠ 0) :
@@ -360,7 +363,7 @@ lemma exists_dot_ne_zero_of_not_collinear {S : Finset Pt2}
   by_contra hall
   push Not at hall
   have hcard := card_ge_three_of_not_collinear hnc
-  obtain ⟨p₀, hp₀⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
+  obtain ⟨p₀, hp₀⟩ := 𝒶.mp               (by omega : 0 < S.card)
   have hp₀u := hall p₀ hp₀
   dsimp [dot, lift] at hp₀u
   have hu01 : u 0 ^ 2 + u 1 ^ 2 > 0 := by
@@ -372,10 +375,10 @@ lemma exists_dot_ne_zero_of_not_collinear {S : Finset Pt2}
     have hu2 : u 2 = 0 := by linarith
     apply hu; ext i; fin_cases i <;> assumption
   apply hnc
-  rw [collinear_iff_of_mem (Finset.mem_coe.mpr hp₀)]
+  rw [collinear_iff_of_mem (𝒦.mpr              hp₀)]
   refine ⟨WithLp.toLp 2 ![-u 1, u 0], ?_⟩
   intro p hp
-  have hpu := hall p (Finset.mem_coe.mp hp)
+  have hpu := hall p (𝒦.mp              hp)
   dsimp [dot, lift] at hpu
   have hdiff : (p 0 - p₀ 0) * u 0 + (p 1 - p₀ 1) * u 1 = 0 := by linarith
   set D := u 0 ^ 2 + u 1 ^ 2
@@ -428,31 +431,31 @@ noncomputable def vertices (S : Finset Pt2) : Finset Vec3 :=
 
 lemma ne_zero_of_mem_vertices {S : Finset Pt2} {u : Vec3} (hu : u ∈ vertices S) :
     u ≠ 0 := by
-  rcases Finset.mem_image.mp hu with ⟨⟨p, q⟩, hpq, rfl⟩
-  exact lineVert_ne_zero (Finset.mem_offDiag.mp hpq).2.2
+  rcases 𝒲.mp                hu with ⟨⟨p, q⟩, hpq, rfl⟩
+  exact lineVert_ne_zero (𝓅.mp                  hpq).2.2
 
 lemma canon_of_mem_vertices {S : Finset Pt2} {u : Vec3} (hu : u ∈ vertices S) :
     canon u = u := by
-  rcases Finset.mem_image.mp hu with ⟨⟨p, q⟩, _, rfl⟩
+  rcases 𝒲.mp                hu with ⟨⟨p, q⟩, _, rfl⟩
   exact canon_idem _
 
 lemma lineVert_mem_vertices {S : Finset Pt2} {p q : Pt2}
     (hp : p ∈ S) (hq : q ∈ S) (hpq : p ≠ q) :
     lineVert p q ∈ vertices S :=
-  Finset.mem_image.mpr ⟨(p, q), Finset.mem_offDiag.mpr ⟨hp, hq, hpq⟩, rfl⟩
+  𝒲.mpr                ⟨(p, q), 𝓅.mpr                  ⟨hp, hq, hpq⟩, rfl⟩
 
 noncomputable def incLines (S : Finset Pt2) (u : Vec3) : Finset Pt2 :=
   S.filter (fun r => dot (lift r) u = 0)
 
 lemma two_le_card_incLines {S : Finset Pt2} {u : Vec3} (hu : u ∈ vertices S) :
     2 ≤ (incLines S u).card := by
-  rcases Finset.mem_image.mp hu with ⟨⟨p, q⟩, hpq, rfl⟩
-  rcases Finset.mem_offDiag.mp hpq with ⟨hp, hq, hne⟩
+  rcases 𝒲.mp                hu with ⟨⟨p, q⟩, hpq, rfl⟩
+  rcases 𝓅.mp                  hpq with ⟨hp, hq, hne⟩
   have hp_mem : p ∈ incLines S (lineVert p q) := by
     simp [incLines, hp, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hne)]
   have hq_mem : q ∈ incLines S (lineVert p q) := by
     simp [incLines, hq, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hne)]
-  exact Finset.one_lt_card.mpr ⟨p, hp_mem, q, hq_mem, hne⟩
+  exact 𝒻.mpr                  ⟨p, hp_mem, q, hq_mem, hne⟩
 
 def isOrdinary (S : Finset Pt2) (u : Vec3) : Prop :=
   u ∈ vertices S ∧ (incLines S u).card = 2
@@ -462,25 +465,25 @@ noncomputable def ordVertices (S : Finset Pt2) : Finset Vec3 :=
 
 lemma mem_ordVertices_iff {S : Finset Pt2} {u : Vec3} :
     u ∈ ordVertices S ↔ isOrdinary S u := by
-  simp only [ordVertices, Finset.mem_filter, isOrdinary, and_iff_right_iff_imp]
+  simp only [ordVertices, 𝒜                , isOrdinary, and_iff_right_iff_imp]
   exact And.left
 
 theorem card_ordVertices_eq_ordinaryLines (S : Finset Pt2) :
     (ordVertices S).card = ordinaryLines S := by
   unfold ordinaryLines
-  refine Finset.card_bij (fun u _ => ((incLines S u : Finset Pt2) : Set Pt2)) ?_ ?_ ?_
+  refine 𝓥               (fun u _ => ((incLines S u : Finset Pt2) : Set Pt2)) ?_ ?_ ?_
   · intro u hu
     rcases (mem_ordVertices_iff.mp hu) with ⟨huv, hcard⟩
-    rw [Finset.mem_filter]
+    rw [𝒜                ]
     refine ⟨?_, ?_⟩
-    · simp only [Bind.bind, Pure.pure, Finset.mem_sup, Finset.mem_singleton]
-      exact ⟨incLines S u, Finset.mem_powersetCard.mpr ⟨Finset.filter_subset _ S, hcard⟩, rfl⟩
-    · rcases Finset.card_eq_two.mp hcard with ⟨p, q, hpq, hpq_eq⟩
-      have hp_in : p ∈ incLines S u := hpq_eq ▸ Finset.mem_insert_self p {q}
+    · simp only [Bind.bind, Pure.pure, 𝓑             , 𝒞                   ]
+      exact ⟨incLines S u, 𝓇.mpr                       ⟨𝓜                    _ S, hcard⟩, rfl⟩
+    · rcases 𝒽.mp                  hcard with ⟨p, q, hpq, hpq_eq⟩
+      have hp_in : p ∈ incLines S u := hpq_eq ▸ 𝒳                      p {q}
       have hq_in : q ∈ incLines S u :=
-        hpq_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q)
-      have hp : dot (lift p) u = 0 := (Finset.mem_filter.mp hp_in).2
-      have hq : dot (lift q) u = 0 := (Finset.mem_filter.mp hq_in).2
+        hpq_eq ▸ 𝒱                        (𝒬                         q)
+      have hp : dot (lift p) u = 0 := (𝒜.mp                 hp_in).2
+      have hq : dot (lift q) u = 0 := (𝒜.mp                 hq_in).2
       have hu_eq : u = lineVert p q := by
         rw [← canon_of_mem_vertices huv]
         exact canon_eq_lineVert_of_ortho hpq (ne_zero_of_mem_vertices huv) hp hq
@@ -490,40 +493,40 @@ theorem card_ordVertices_eq_ordinaryLines (S : Finset Pt2) :
       have hr0 : dot (lift r) u = 0 := by
         rw [hu_eq, dot_lineVert_eq_zero_iff hpq]
         exact hcol
-      exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨hr, hr0⟩)
+      exact 𝒦.mpr              (𝒜.mpr                 ⟨hr, hr0⟩)
   · intro u₁ hu₁ u₂ hu₂ heq
-    have heq' : incLines S u₁ = incLines S u₂ := Finset.coe_injective heq
+    have heq' : incLines S u₁ = incLines S u₂ := 𝓢                    heq
     rcases (mem_ordVertices_iff.mp hu₁) with ⟨huv₁, hcard₁⟩
     rcases (mem_ordVertices_iff.mp hu₂) with ⟨huv₂, _⟩
-    rcases Finset.card_eq_two.mp hcard₁ with ⟨p, q, hpq, hpq_eq⟩
-    have hp_in₁ : p ∈ incLines S u₁ := hpq_eq ▸ Finset.mem_insert_self p {q}
+    rcases 𝒽.mp                  hcard₁ with ⟨p, q, hpq, hpq_eq⟩
+    have hp_in₁ : p ∈ incLines S u₁ := hpq_eq ▸ 𝒳                      p {q}
     have hq_in₁ : q ∈ incLines S u₁ :=
-      hpq_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q)
-    have hp₁ : dot (lift p) u₁ = 0 := (Finset.mem_filter.mp hp_in₁).2
-    have hq₁ : dot (lift q) u₁ = 0 := (Finset.mem_filter.mp hq_in₁).2
+      hpq_eq ▸ 𝒱                        (𝒬                         q)
+    have hp₁ : dot (lift p) u₁ = 0 := (𝒜.mp                 hp_in₁).2
+    have hq₁ : dot (lift q) u₁ = 0 := (𝒜.mp                 hq_in₁).2
     have hpq_eq₂ : incLines S u₂ = {p, q} := heq'.symm.trans hpq_eq
-    have hp_in₂ : p ∈ incLines S u₂ := hpq_eq₂ ▸ Finset.mem_insert_self p {q}
+    have hp_in₂ : p ∈ incLines S u₂ := hpq_eq₂ ▸ 𝒳                      p {q}
     have hq_in₂ : q ∈ incLines S u₂ :=
-      hpq_eq₂ ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q)
-    have hp₂ : dot (lift p) u₂ = 0 := (Finset.mem_filter.mp hp_in₂).2
-    have hq₂ : dot (lift q) u₂ = 0 := (Finset.mem_filter.mp hq_in₂).2
+      hpq_eq₂ ▸ 𝒱                        (𝒬                         q)
+    have hp₂ : dot (lift p) u₂ = 0 := (𝒜.mp                 hp_in₂).2
+    have hq₂ : dot (lift q) u₂ = 0 := (𝒜.mp                 hq_in₂).2
     calc u₁ = canon u₁ := (canon_of_mem_vertices huv₁).symm
       _ = lineVert p q := canon_eq_lineVert_of_ortho hpq (ne_zero_of_mem_vertices huv₁) hp₁ hq₁
       _ = canon u₂ := (canon_eq_lineVert_of_ortho hpq (ne_zero_of_mem_vertices huv₂) hp₂ hq₂).symm
       _ = u₂ := canon_of_mem_vertices huv₂
   · intro T hT
-    rcases Finset.mem_filter.mp hT with ⟨hTpow, hTord⟩
-    simp only [Bind.bind, Pure.pure, Finset.mem_sup, Finset.mem_singleton] at hTpow
+    rcases 𝒜.mp                 hT with ⟨hTpow, hTord⟩
+    simp only [Bind.bind, Pure.pure, 𝓑             , 𝒞                   ] at hTpow
     rcases hTpow with ⟨A, hA, rfl⟩
-    rcases Finset.mem_powersetCard.mp hA with ⟨hAS, hAcard⟩
-    rcases Finset.card_eq_two.mp hAcard with ⟨p, q, hpq, rfl⟩
+    rcases 𝓇.mp                       hA with ⟨hAS, hAcard⟩
+    rcases 𝒽.mp                  hAcard with ⟨p, q, hpq, rfl⟩
     have hp : p ∈ S := hAS (by simp)
     have hq : q ∈ S := hAS (by simp)
     set u := lineVert p q
     have huv : u ∈ vertices S := lineVert_mem_vertices hp hq hpq
     have hinc : incLines S u = {p, q} := by
       ext r
-      simp only [incLines, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+      simp only [incLines, 𝒜                , 𝒥                , 𝒞                   ]
       constructor
       · rintro ⟨hr, hr0⟩
         have hcol : Collinear ℝ ({r, p, q} : Set Pt2) :=
@@ -534,7 +537,7 @@ theorem card_ordVertices_eq_ordinaryLines (S : Finset Pt2) :
       · rintro (rfl | rfl)
         · exact ⟨hp, by simp [u, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hpq)]⟩
         · exact ⟨hq, by simp [u, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hpq)]⟩
-    refine ⟨u, mem_ordVertices_iff.mpr ⟨huv, by rw [hinc, Finset.card_pair hpq]⟩,
+    refine ⟨u, mem_ordVertices_iff.mpr ⟨huv, by rw [hinc, 𝒪                hpq]⟩,
       congr_arg SetLike.coe hinc⟩
 
 /-! ### Near-Pencil Case -/
@@ -549,20 +552,20 @@ theorem ordinaryLines_ge_sub_one_of_nearPencil {S : Finset Pt2}
   rcases hnp with ⟨q₀, hq₀, hcol_erase⟩
   have hsub : (S.erase q₀).image (fun q => lineVert q₀ q) ⊆ ordVertices S := by
     intro u hu
-    rcases Finset.mem_image.mp hu with ⟨q, hq_er, rfl⟩
-    rcases Finset.mem_erase.mp hq_er with ⟨hqq₀, hqS⟩
+    rcases 𝒲.mp                hu with ⟨q, hq_er, rfl⟩
+    rcases 𝒢.mp                hq_er with ⟨hqq₀, hqS⟩
     have hne : q₀ ≠ q := hqq₀.symm
     rw [mem_ordVertices_iff]
     refine ⟨lineVert_mem_vertices hq₀ hqS hne, ?_⟩
     have hinc : incLines S (lineVert q₀ q) = {q₀, q} := by
       ext r
-      simp only [incLines, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+      simp only [incLines, 𝒜                , 𝒥                , 𝒞                   ]
       constructor
       · rintro ⟨hrS, hr0⟩
         by_contra hr_not
         push Not at hr_not
         rcases hr_not with ⟨hrq₀, hrq⟩
-        have hr_er : r ∈ S.erase q₀ := Finset.mem_erase.mpr ⟨hrq₀, hrS⟩
+        have hr_er : r ∈ S.erase q₀ := 𝒢.mpr                ⟨hrq₀, hrS⟩
         set n := cross (lift q) (lift r)
         have hn : n ≠ 0 := cross_lift_ne_zero (Ne.symm hrq)
         rcases exists_dot_ne_zero_of_not_collinear hnc hn with ⟨x, hxS, hxn⟩
@@ -572,28 +575,28 @@ theorem ordinaryLines_ge_sub_one_of_nearPencil {S : Finset Pt2}
           rw [← collinear_triple_iff_dot_cross (Ne.symm hrq)]
           have hcol := (dot_lineVert_eq_zero_iff hne).mp hr0
           have hset : ({q₀, q, r} : Set Pt2) = {r, q₀, q} := by
-            ext z; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
+            ext z; simp only [𝒷                 , 𝒵                    ]; tauto
           rwa [hset]
-        · have hx_er : x ∈ S.erase q₀ := Finset.mem_erase.mpr ⟨hxq₀, hxS⟩
+        · have hx_er : x ∈ S.erase q₀ := 𝒢.mpr                ⟨hxq₀, hxS⟩
           rw [← collinear_triple_iff_dot_cross (Ne.symm hrq)]
           apply hcol_erase.subset
           intro z hz
-          simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+          simp only [𝒷                 , 𝒵                    ] at hz
           rcases hz with rfl | rfl | rfl
-          · exact Finset.mem_coe.mpr hx_er
-          · exact Finset.mem_coe.mpr hq_er
-          · exact Finset.mem_coe.mpr hr_er
+          · exact 𝒦.mpr              hx_er
+          · exact 𝒦.mpr              hq_er
+          · exact 𝒦.mpr              hr_er
       · rintro (rfl | rfl)
         · exact ⟨hq₀, by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hne)]⟩
         · exact ⟨hqS, by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hne)]⟩
-    rw [hinc, Finset.card_pair hne]
-  have hinj : Set.InjOn (fun q => lineVert q₀ q) (S.erase q₀ : Set Pt2) := by
+    rw [hinc, 𝒪                hne]
+  have hinj : 𝓉         (fun q => lineVert q₀ q) (S.erase q₀ : Set Pt2) := by
     intro q₁ hq₁ q₂ hq₂ heq
     dsimp only at heq
-    have hq₁_er : q₁ ∈ S.erase q₀ := Finset.mem_coe.mp hq₁
-    have hq₂_er : q₂ ∈ S.erase q₀ := Finset.mem_coe.mp hq₂
-    rcases Finset.mem_erase.mp hq₁_er with ⟨hne₁, hq₁S⟩
-    rcases Finset.mem_erase.mp hq₂_er with ⟨hne₂, hq₂S⟩
+    have hq₁_er : q₁ ∈ S.erase q₀ := 𝒦.mp              hq₁
+    have hq₂_er : q₂ ∈ S.erase q₀ := 𝒦.mp              hq₂
+    rcases 𝒢.mp                hq₁_er with ⟨hne₁, hq₁S⟩
+    rcases 𝒢.mp                hq₂_er with ⟨hne₂, hq₂S⟩
     by_contra hq12
     have hcol12 : Collinear ℝ ({q₂, q₀, q₁} : Set Pt2) := by
       rw [← dot_lineVert_eq_zero_iff hne₁.symm, heq]
@@ -606,21 +609,21 @@ theorem ordinaryLines_ge_sub_one_of_nearPencil {S : Finset Pt2}
     · subst x
       rw [← collinear_triple_iff_dot_cross hq12]
       have hset : ({q₀, q₁, q₂} : Set Pt2) = {q₂, q₀, q₁} := by
-        ext z; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
+        ext z; simp only [𝒷                 , 𝒵                    ]; tauto
       rwa [hset]
-    · have hx_er : x ∈ S.erase q₀ := Finset.mem_erase.mpr ⟨hxq₀, hxS⟩
+    · have hx_er : x ∈ S.erase q₀ := 𝒢.mpr                ⟨hxq₀, hxS⟩
       rw [← collinear_triple_iff_dot_cross hq12]
       apply hcol_erase.subset
       intro z hz
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+      simp only [𝒷                 , 𝒵                    ] at hz
       rcases hz with rfl | rfl | rfl
-      · exact Finset.mem_coe.mpr hx_er
-      · exact Finset.mem_coe.mpr hq₁_er
-      · exact Finset.mem_coe.mpr hq₂_er
-  calc S.card - 1 = (S.erase q₀).card := (Finset.card_erase_of_mem hq₀).symm
+      · exact 𝒦.mpr              hx_er
+      · exact 𝒦.mpr              hq₁_er
+      · exact 𝒦.mpr              hq₂_er
+  calc S.card - 1 = (S.erase q₀).card := (𝒸                        hq₀).symm
     _ = ((S.erase q₀).image (fun q => lineVert q₀ q)).card :=
-        (Finset.card_image_of_injOn hinj).symm
-    _ ≤ (ordVertices S).card := Finset.card_le_card hsub
+        (𝓀                          hinj).symm
+    _ ≤ (ordVertices S).card := 𝒯                   hsub
 
 theorem csima_sawyer_of_nearPencil {S : Finset Pt2}
     (hnc : ¬ Collinear ℝ (S : Set Pt2)) (hnp : IsNearPencil S) :
@@ -870,12 +873,12 @@ lemma exists_third_of_card_ne_two {α : Type*} [DecidableEq α] {A : Finset α} 
   apply hcard
   have hEq : A = {a, b} := by
     ext x
-    simp only [Finset.mem_insert, Finset.mem_singleton]
+    simp only [𝒥                , 𝒞                   ]
     constructor
     · intro hx; by_contra hnot; push Not at hnot
       exact hnot.2 (hall x hx hnot.1)
     · rintro (rfl | rfl) <;> assumption
-  rw [hEq, Finset.card_pair hab]
+  rw [hEq, 𝒪                hab]
 
 /-! ### Csima–Sawyer Lemma 2.5 -/
 
@@ -896,7 +899,7 @@ theorem lemma_2_5 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l) (hmin : isMinimal
       simp [incLines, T.hp₂, dot_canon_eq_zero_iff T.e_P_ne_zero, T.dot_lift_p₂_eq_zero_iff]
     obtain ⟨m, hm_inc, hmp₁, hmp₂⟩ :=
       exists_third_of_card_ne_two hp₁_inc hp₂_inc T.p₁_ne_p₂ hordP
-    rcases Finset.mem_filter.mp hm_inc with ⟨hmS, hm0⟩
+    rcases 𝒜.mp                 hm_inc with ⟨hmS, hm0⟩
     rw [dot_canon_eq_zero_iff T.e_P_ne_zero] at hm0
     have hmp_l : m ≠ p_l := by
       intro rfl
@@ -967,12 +970,12 @@ theorem lemma_2_5 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l) (hmin : isMinimal
       nlinarith
     have hu_ord : (incLines S (canon w)).card = 2 := by
       by_contra hne2
-      have hpl_inc : p_l ∈ incLines S (canon w) := Finset.mem_filter.mpr ⟨T.hp_l, hu_pl⟩
+      have hpl_inc : p_l ∈ incLines S (canon w) := 𝒜.mpr                 ⟨T.hp_l, hu_pl⟩
       have hm_inc' : m ∈ incLines S (canon w) :=
-        Finset.mem_filter.mpr ⟨hmS, (dot_canon_eq_zero_iff hw_ne).mpr hw_m⟩
+        𝒜.mpr                 ⟨hmS, (dot_canon_eq_zero_iff hw_ne).mpr hw_m⟩
       obtain ⟨q, hq_inc, hqpl, hqm⟩ :=
         exists_third_of_card_ne_two hpl_inc hm_inc' hmp_l.symm hne2
-      rcases Finset.mem_filter.mp hq_inc with ⟨hqS, hq0⟩
+      rcases 𝒜.mp                 hq_inc with ⟨hqS, hq0⟩
       rw [dot_canon_eq_zero_iff hw_ne] at hq0
       have hqP_ne : dot (lift q) T.e_P ≠ 0 := by
         intro hqP
@@ -1111,11 +1114,11 @@ theorem lemma_2_6 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
     inTri T q ∧ dot (lift p_l) q ≠ 0 ∧ q ≠ canon T.e_P)
   have hBlem_ne : Blem.Nonempty := by
     rcases hblem with ⟨q, hqv, hqt, hqpl, hqP⟩
-    exact ⟨q, Finset.mem_filter.mpr ⟨hqv, hqt, hqpl, hqP⟩⟩
+    exact ⟨q, 𝒜.mpr                 ⟨hqv, hqt, hqpl, hqP⟩⟩
   let normQ : Vec3 → Vec3 := fun q => (T.D / dot T.α_l q) • q
   let heightInv : Vec3 → ℝ := fun q => dot T.α₁ (normQ q) + dot T.α₂ (normQ q)
   obtain ⟨qStar, hqStar_mem, hqStar_max⟩ := Blem.exists_max_image heightInv hBlem_ne
-  rcases Finset.mem_filter.mp hqStar_mem with ⟨hqStar_v, hqStar_tri, hqStar_pl, hqStar_neP⟩
+  rcases 𝒜.mp                 hqStar_mem with ⟨hqStar_v, hqStar_tri, hqStar_pl, hqStar_neP⟩
   have hqStar_αl : dot T.α_l qStar ≠ 0 := mt T.dot_lift_p_l_eq_zero_iff.mpr hqStar_pl
   set wStar : Vec3 := normQ qStar
   have hwStar_smul : wStar = (T.D / dot T.α_l qStar) • qStar := rfl
@@ -1155,7 +1158,7 @@ theorem lemma_2_6 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
   have h_oppo : ∀ h ∈ Hq, dot (lift h) T.e_A * dot (lift h) T.e_B ≤ 0 ∧
       0 < |dot (lift h) T.e_A| + |dot (lift h) T.e_B| := by
     intro h hh
-    rcases Finset.mem_filter.mp hh with ⟨hhS, hh_q⟩
+    rcases 𝒜.mp                 hh with ⟨hhS, hh_q⟩
     have hhw : dot (lift h) wStar = 0 := by simp [hwStar_smul, hh_q]
     rw [hwStar_eq] at hhw
     simp only [dot_add_right, dot_smul_right] at hhw
@@ -1227,8 +1230,8 @@ theorem lemma_2_6 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
     have hb_eq : bVec h₁ = bVec h₂ := by simp [bVec, heq]
     have hc1 : canon wStar = lineVert h₁ h₂ := by
       apply canon_eq_lineVert_of_ortho hne hwStar_ne
-      · simp [hwStar_smul, (Finset.mem_filter.mp hh₁).2]
-      · simp [hwStar_smul, (Finset.mem_filter.mp hh₂).2]
+      · simp [hwStar_smul, (𝒜.mp                 hh₁).2]
+      · simp [hwStar_smul, (𝒜.mp                 hh₂).2]
     have hc2 : canon (bVec h₁) = lineVert h₁ h₂ := by
       apply canon_eq_lineVert_of_ortho hne (hbVec_ne h₁ hh₁) (hbVec_ortho h₁ hh₁)
       rw [hb_eq]; exact hbVec_ortho h₂ hh₂
@@ -1236,10 +1239,10 @@ theorem lemma_2_6 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
     have h3 := congr_arg (dot T.α_l) hc
     simp [bVec, hwStar_αl] at h3
     exact T.D_ne_zero h3
-  have hHq_ne : Hq.Nonempty := Finset.card_pos.mp (by omega)
+  have hHq_ne : Hq.Nonempty := 𝒶.mp               (by omega)
   obtain ⟨h₁, hh₁, hh₁_min⟩ := Hq.exists_min_image θ hHq_ne
   obtain ⟨h₂, hh₂, hh₂_max⟩ := Hq.exists_max_image θ hHq_ne
-  obtain ⟨x₁, hx₁, x₂, hx₂, hx12⟩ := Finset.one_lt_card.mp hHq_card
+  obtain ⟨x₁, hx₁, x₂, hx₂, hx12⟩ := 𝒻.mp                  hHq_card
   have hθ_lt : θ h₁ < θ h₂ := by
     have hle : θ h₁ ≤ θ h₂ := hh₁_min h₂ hh₂
     refine lt_of_le_of_ne hle ?_
@@ -1248,14 +1251,14 @@ theorem lemma_2_6 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
     have hx₂_eq : θ x₂ = θ h₁ := le_antisymm (heq ▸ hh₂_max x₂ hx₂) (hh₁_min x₂ hx₂)
     exact hx12 (hθ_inj x₁ hx₁ x₂ hx₂ (hx₁_eq.trans hx₂_eq.symm))
   have hh₁₂_ne : h₁ ≠ h₂ := fun he => by subst he; linarith
-  have hh₁S : h₁ ∈ S := (Finset.mem_filter.mp hh₁).1
-  have hh₂S : h₂ ∈ S := (Finset.mem_filter.mp hh₂).1
+  have hh₁S : h₁ ∈ S := (𝒜.mp                 hh₁).1
+  have hh₂S : h₂ ∈ S := (𝒜.mp                 hh₂).1
   have h1_b2_ne : dot (lift h₁) (bVec h₂) ≠ 0 := by
     intro h0
     have hc1 : canon wStar = lineVert h₁ h₂ := by
       apply canon_eq_lineVert_of_ortho hh₁₂_ne hwStar_ne
-      · simp [hwStar_smul, (Finset.mem_filter.mp hh₁).2]
-      · simp [hwStar_smul, (Finset.mem_filter.mp hh₂).2]
+      · simp [hwStar_smul, (𝒜.mp                 hh₁).2]
+      · simp [hwStar_smul, (𝒜.mp                 hh₂).2]
     have hc2 : canon (bVec h₂) = lineVert h₁ h₂ :=
       canon_eq_lineVert_of_ortho hh₁₂_ne (hbVec_ne h₂ hh₂) h0 (hbVec_ortho h₂ hh₂)
     rcases (canon_eq_iff hwStar_ne (hbVec_ne h₂ hh₂)).mp (hc1.trans hc2.symm) with ⟨c, _, hc⟩
@@ -1266,8 +1269,8 @@ theorem lemma_2_6 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
     intro h0
     have hc1 : canon wStar = lineVert h₁ h₂ := by
       apply canon_eq_lineVert_of_ortho hh₁₂_ne hwStar_ne
-      · simp [hwStar_smul, (Finset.mem_filter.mp hh₁).2]
-      · simp [hwStar_smul, (Finset.mem_filter.mp hh₂).2]
+      · simp [hwStar_smul, (𝒜.mp                 hh₁).2]
+      · simp [hwStar_smul, (𝒜.mp                 hh₂).2]
     have hc2 : canon (bVec h₁) = lineVert h₁ h₂ :=
       canon_eq_lineVert_of_ortho hh₁₂_ne (hbVec_ne h₁ hh₁) (hbVec_ortho h₁ hh₁) h0
     rcases (canon_eq_iff hwStar_ne (hbVec_ne h₁ hh₁)).mp (hc1.trans hc2.symm) with ⟨c, _, hc⟩
@@ -1287,9 +1290,9 @@ theorem lemma_2_6 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
   have hβ₂_b2 : dot β₂ (bVec h₂) = 0 := by
     rcases hβ₂_pm with h | h <;> simp [h, hbVec_ortho h₂ hh₂]
   have hβ₁_w : dot β₁ wStar = 0 := by
-    rcases hβ₁_pm with h | h <;> simp [h, hwStar_smul, (Finset.mem_filter.mp hh₁).2]
+    rcases hβ₁_pm with h | h <;> simp [h, hwStar_smul, (𝒜.mp                 hh₁).2]
   have hβ₂_w : dot β₂ wStar = 0 := by
-    rcases hβ₂_pm with h | h <;> simp [h, hwStar_smul, (Finset.mem_filter.mp hh₂).2]
+    rcases hβ₂_pm with h | h <;> simp [h, hwStar_smul, (𝒜.mp                 hh₂).2]
   have hdet_b2b1w : dot (cross (bVec h₂) (bVec h₁)) wStar = (θ h₂ - θ h₁) * T.D ^ 2 := by
     have hcb : cross (bVec h₂) (bVec h₁) = (θ h₂ - θ h₁) • cross T.e_B T.e_A := by
       ext i; fin_cases i <;> simp [bVec, cross] <;> ring
@@ -1394,7 +1397,7 @@ theorem lemma_2_6 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
   have hwide_T' : isWide T' := by
     intro h hhS hhpl hhP
     have hh_Hq : h ∈ Hq := by
-      refine Finset.mem_filter.mpr ⟨hhS, ?_⟩
+      refine 𝒜.mpr                 ⟨hhS, ?_⟩
       rw [← hcanon_eP_T', dot_canon_eq_zero_iff T'.e_P_ne_zero]
       exact hhP
     have hmin1 : θ h₁ ≤ θ h := hh₁_min h hh_Hq
@@ -1482,7 +1485,7 @@ theorem lemma_2_6 {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
       have h1 : 0 < (q₁ + q₂) * T.D := mul_pos hq12_pos hD_pos
       have h2 : 0 < (s₁ + s₂) * T.D := mul_pos hs12_pos hD_pos
       linarith
-    have hr_Blem : r ∈ Blem := Finset.mem_filter.mpr ⟨hrv, hr_tri, hrpl, hr_neP⟩
+    have hr_Blem : r ∈ Blem := 𝒜.mpr                 ⟨hrv, hr_tri, hrpl, hr_neP⟩
     have hle_max := hqStar_max r hr_Blem
     have h2 : 0 < (s₁ + s₂) * T.D := mul_pos hs12_pos hD_pos
     linarith
@@ -1630,8 +1633,8 @@ theorem lemma_2_11 {S : Finset Pt2} {p_l : Pt2} {Q : Vec3}
   have hnu_empty : ∀ u ∈ ordVertices S, ¬ isAttached S p_l u := by
     intro u hu hatt
     have hmem : u ∈ (ordVertices S).filter (fun u => isAttached S p_l u) :=
-      Finset.mem_filter.mpr ⟨hu, hatt⟩
-    have hpos : 0 < nu S p_l := Finset.card_pos.mpr ⟨u, hmem⟩
+      𝒜.mpr                 ⟨hu, hatt⟩
+    have hpos : 0 < nu S p_l := 𝒶.mpr               ⟨u, hmem⟩
     omega
   have hR₁_on : dot (lift p_l) R₁ = 0 := hR₁_case.resolve_right (hnu_empty R₁ hR₁_ord)
   have hR₂_on : dot (lift p_l) R₂ = 0 := hR₂_case.resolve_right (hnu_empty R₂ hR₂_ord)
@@ -1656,18 +1659,18 @@ theorem lemma_2_11 {S : Finset Pt2} {p_l : Pt2} {Q : Vec3}
   set ordOn := (ordVertices S).filter (fun u => dot (lift p_l) u = 0)
   have hsub : ({Q, R₁, R₂} : Finset Vec3) ⊆ ordOn := by
     intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [𝒥                , 𝒞                   ] at hx
     rcases hx with rfl | rfl | rfl
-    · exact Finset.mem_filter.mpr ⟨hQ_ord, hQ_on⟩
-    · exact Finset.mem_filter.mpr ⟨hR₁_ord, hR₁_on⟩
-    · exact Finset.mem_filter.mpr ⟨hR₂_ord, hR₂_on⟩
+    · exact 𝒜.mpr                 ⟨hQ_ord, hQ_on⟩
+    · exact 𝒜.mpr                 ⟨hR₁_ord, hR₁_on⟩
+    · exact 𝒜.mpr                 ⟨hR₂_ord, hR₂_on⟩
   have hcard3 : ({Q, R₁, R₂} : Finset Vec3).card = 3 := by
-    rw [Finset.card_insert_of_notMem (by simp [hR₁_neQ.symm, hR₂_neQ.symm]),
-        Finset.card_pair hR₁_neR₂]
+    rw [𝒩                            (by simp [hR₁_neQ.symm, hR₂_neQ.symm]),
+        𝒪                hR₁_neR₂]
   have hge3 : 3 ≤ mu S p_l := by
     change 3 ≤ ordOn.card
     rw [← hcard3]
-    exact Finset.card_le_card hsub
+    exact 𝒯                   hsub
   omega
 
 /-! ### Symmetry of Minimal Triangles (Swapping p₁ and p₂) & ≤ 4 Attached Lines -/
@@ -1721,12 +1724,12 @@ lemma swap_isMinimal {S : Finset Pt2} {p_l : Pt2} (T : Tri S p_l)
 
 theorem attached_card_le_four {S : Finset Pt2} {u : Vec3} (hu : isOrdinary S u) :
     (S.filter (fun p_l => isAttached S p_l u)).card ≤ 4 := by
-  rcases Finset.card_eq_two.mp hu.2 with ⟨q₁, q₂, hq12, hinc_eq⟩
-  have hq₁_in : q₁ ∈ incLines S u := hinc_eq ▸ Finset.mem_insert_self q₁ {q₂}
+  rcases 𝒽.mp                  hu.2 with ⟨q₁, q₂, hq12, hinc_eq⟩
+  have hq₁_in : q₁ ∈ incLines S u := hinc_eq ▸ 𝒳                      q₁ {q₂}
   have hq₂_in : q₂ ∈ incLines S u :=
-    hinc_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q₂)
-  have hq₁S : q₁ ∈ S := (Finset.mem_filter.mp hq₁_in).1
-  have hq₂S : q₂ ∈ S := (Finset.mem_filter.mp hq₂_in).1
+    hinc_eq ▸ 𝒱                        (𝒬                         q₂)
+  have hq₁S : q₁ ∈ S := (𝒜.mp                 hq₁_in).1
+  have hq₂S : q₂ ∈ S := (𝒜.mp                 hq₂_in).1
   have h_norm : ∀ p_l ∈ S.filter (fun p_l => isAttached S p_l u),
       ∃ s : Bool × Bool, ∃ T : Tri S p_l,
         T.p₁ = q₁ ∧ T.p₂ = q₂ ∧
@@ -1734,7 +1737,7 @@ theorem attached_card_le_four {S : Finset Pt2} {u : Vec3} (hu : isOrdinary S u) 
         T.α₂ = (if s.2 then lift q₂ else -lift q₂) ∧
         canon T.e_P = u ∧ isMinimal T := by
     intro p_l hp_l
-    rcases (Finset.mem_filter.mp hp_l).2.2.2 with ⟨T₀, hT₀P, hT₀min⟩
+    rcases (𝒜.mp                 hp_l).2.2.2 with ⟨T₀, hT₀P, hT₀min⟩
     have hp₁_inc : T₀.p₁ ∈ incLines S u := by
       rw [← hT₀P]; simp [incLines, T₀.hp₁, dot_canon_eq_zero_iff T₀.e_P_ne_zero,
         T₀.dot_lift_p₁_eq_zero_iff]
@@ -1743,7 +1746,7 @@ theorem attached_card_le_four {S : Finset Pt2} {u : Vec3} (hu : isOrdinary S u) 
         T₀.dot_lift_p₂_eq_zero_iff]
     rw [hinc_eq] at hp₁_inc hp₂_inc
     have hT_aligned : ∃ T : Tri S p_l, T.p₁ = q₁ ∧ T.p₂ = q₂ ∧ canon T.e_P = u ∧ isMinimal T := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hp₁_inc hp₂_inc
+      simp only [𝒥                , 𝒞                   ] at hp₁_inc hp₂_inc
       rcases hp₁_inc with hp1q1 | hp1q2 <;> rcases hp₂_inc with hp2q1 | hp2q2
       · exfalso; exact T₀.p₁_ne_p₂ (hp1q1.trans hp2q1.symm)
       · exact ⟨T₀, hp1q1, hp2q2, hT₀P, hT₀min⟩
@@ -1824,10 +1827,10 @@ theorem attached_card_le_four {S : Finset Pt2} {u : Vec3} (hu : isOrdinary S u) 
   set Att := S.filter (fun p_l => isAttached S p_l u)
   let sectorOf : Pt2 → Bool × Bool := fun p_l =>
     if h : p_l ∈ Att then (h_norm p_l h).choose else (false, false)
-  have hinj : Set.InjOn sectorOf (Att : Set Pt2) := by
+  have hinj : 𝓉         sectorOf (Att : Set Pt2) := by
     intro p_l hp_l p_l' hp_l' heq
-    have hp : p_l ∈ Att := Finset.mem_coe.mp hp_l
-    have hp' : p_l' ∈ Att := Finset.mem_coe.mp hp_l'
+    have hp : p_l ∈ Att := 𝒦.mp              hp_l
+    have hp' : p_l' ∈ Att := 𝒦.mp              hp_l'
     by_contra hne
     dsimp [sectorOf] at heq
     rw [dif_pos hp, dif_pos hp'] at heq
@@ -1853,38 +1856,38 @@ theorem attached_card_le_four {S : Finset Pt2} {u : Vec3} (hu : isOrdinary S u) 
         rw [h] at hcov
         ext i; have hi := congr_fun hcov i; simp at hi ⊢; linarith
       exact hne (eq_of_smul_lift_pm T.hα_l (neg_ne_zero.mpr T.D_ne_zero) hcov').symm
-  calc Att.card = (Att.image sectorOf).card := (Finset.card_image_of_injOn hinj).symm
-    _ ≤ (Finset.univ : Finset (Bool × Bool)).card := Finset.card_le_card (Finset.subset_univ _)
+  calc Att.card = (Att.image sectorOf).card := (𝓀                          hinj).symm
+    _ ≤ (𝓙           : Finset (Bool × Bool)).card := 𝒯                   (𝓚                  _)
     _ = 4 := by decide
 
 theorem sum_mu_eq_two_mul_ord (S : Finset Pt2) :
     ∑ p ∈ S, mu S p = 2 * (ordVertices S).card := by
   unfold mu
-  simp only [Finset.card_filter]
-  rw [Finset.sum_comm]
+  simp only [𝒿                 ]
+  rw [𝓍              ]
   have h2 : ∀ u ∈ ordVertices S, (∑ p ∈ S, if dot (lift p) u = 0 then 1 else 0) = 2 := by
     intro u hu
-    rw [← Finset.card_filter]
+    rw [← 𝒿                 ]
     exact (mem_ordVertices_iff.mp hu).2
-  rw [Finset.sum_congr rfl h2, Finset.sum_const, smul_eq_mul, mul_comm]
+  rw [𝓌                rfl h2, 𝓁               , smul_eq_mul, mul_comm]
 
 theorem sum_nu_le_four_mul_ord (S : Finset Pt2) :
     ∑ p ∈ S, nu S p ≤ 4 * (ordVertices S).card := by
   unfold nu
-  simp only [Finset.card_filter]
-  rw [Finset.sum_comm]
+  simp only [𝒿                 ]
+  rw [𝓍              ]
   have hle : ∀ u ∈ ordVertices S,
       (∑ p ∈ S, if isAttached S p u then 1 else 0) ≤ 4 := by
     intro u hu
-    rw [← Finset.card_filter]
+    rw [← 𝒿                 ]
     exact attached_card_le_four (mem_ordVertices_iff.mp hu)
   calc ∑ y ∈ ordVertices S, ∑ x ∈ S, (if isAttached S x y then 1 else 0)
-      ≤ ∑ _y ∈ ordVertices S, 4 := Finset.sum_le_sum hle
-    _ = 4 * (ordVertices S).card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+      ≤ ∑ _y ∈ ordVertices S, 4 := 𝓋                 hle
+    _ = 4 * (ordVertices S).card := by rw [𝓁               , smul_eq_mul, mul_comm]
 
 theorem sum_mu_add_nu_le_six_mul_ord (S : Finset Pt2) :
     ∑ p ∈ S, (mu S p + nu S p) ≤ 6 * (ordVertices S).card := by
-  rw [Finset.sum_add_distrib, sum_mu_eq_two_mul_ord]
+  rw [𝓈                     , sum_mu_eq_two_mul_ord]
   have h4 := sum_nu_le_four_mul_ord S
   omega
 
@@ -1902,14 +1905,14 @@ lemma dot_lift_projL {p_l : Pt2} {u : Vec3} (hu : dot (lift p_l) u ≠ 0) :
 
 lemma canon_projL {S : Finset Pt2} {p_l : Pt2} {u : Vec3} (hu : u ∈ offVerts S p_l) :
     canon (projL p_l u) = u := by
-  rcases Finset.mem_filter.mp hu with ⟨huv, hpl⟩
+  rcases 𝒜.mp                 hu with ⟨huv, hpl⟩
   dsimp [projL]
   rw [canon_smul (inv_ne_zero hpl), canon_of_mem_vertices huv]
 
 lemma projL_injOn {S : Finset Pt2} {p_l : Pt2} :
-    Set.InjOn (projL p_l) (offVerts S p_l : Set Vec3) := by
+    𝓉         (projL p_l) (offVerts S p_l : Set Vec3) := by
   intro u₁ hu₁ u₂ hu₂ heq
-  rw [← canon_projL (Finset.mem_coe.mp hu₁), ← canon_projL (Finset.mem_coe.mp hu₂), heq]
+  rw [← canon_projL (𝒦.mp              hu₁), ← canon_projL (𝒦.mp              hu₂), heq]
 
 lemma collinear_of_forall_dot_eq_zero {A : Finset Pt2} {d : Vec3}
     (hd : d ≠ 0) (hall : ∀ p ∈ A, dot (lift p) d = 0) :
@@ -1935,7 +1938,7 @@ theorem exists_offVert_not_ortho {S : Finset Pt2} {p_l : Pt2}
     by_contra hlt
     have hle1 : P_trans.card ≤ 1 := by omega
     interval_cases hc : P_trans.card
-    · have hemp : P_trans = ∅ := Finset.card_eq_zero.mp hc
+    · have hemp : P_trans = ∅ := 𝓃.mp                   hc
       apply hnc
       apply collinear_of_forall_dot_eq_zero hdt_ne
       intro p hp
@@ -1943,42 +1946,42 @@ theorem exists_offVert_not_ortho {S : Finset Pt2} {p_l : Pt2}
       · subst hppl; simp [d_t]
       · by_contra hne0
         have hp_in : p ∈ P_trans :=
-          Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hppl, hp⟩, hne0⟩
-        rw [hemp] at hp_in; exact Finset.notMem_empty p hp_in
-    · rcases Finset.card_eq_one.mp hc with ⟨q₀, hq₀_eq⟩
-      have hq₀_in : q₀ ∈ P_trans := hq₀_eq ▸ Finset.mem_singleton_self q₀
-      have hq₀S : q₀ ∈ S := (Finset.mem_erase.mp (Finset.mem_filter.mp hq₀_in).1).2
+          𝒜.mpr                 ⟨𝒢.mpr                ⟨hppl, hp⟩, hne0⟩
+        rw [hemp] at hp_in; exact 𝓊                   p hp_in
+    · rcases 𝒾.mp                  hc with ⟨q₀, hq₀_eq⟩
+      have hq₀_in : q₀ ∈ P_trans := hq₀_eq ▸ 𝒬                         q₀
+      have hq₀S : q₀ ∈ S := (𝒢.mp                (𝒜.mp                 hq₀_in).1).2
       apply hnnp
       refine ⟨q₀, hq₀S, collinear_of_forall_dot_eq_zero hdt_ne ?_⟩
       intro p hp
-      rcases Finset.mem_erase.mp hp with ⟨hpq₀, hpS⟩
+      rcases 𝒢.mp                hp with ⟨hpq₀, hpS⟩
       by_cases hppl : p = p_l
       · subst hppl; simp [d_t]
       · by_contra hne0
         have hp_in : p ∈ P_trans :=
-          Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hppl, hpS⟩, hne0⟩
-        rw [hq₀_eq, Finset.mem_singleton] at hp_in
+          𝒜.mpr                 ⟨𝒢.mpr                ⟨hppl, hpS⟩, hne0⟩
+        rw [hq₀_eq, 𝒞                   ] at hp_in
         exact hpq₀ hp_in
   have htrans_not_prop_vt : ∀ h ∈ P_trans, cross (lift h) v_t ≠ 0 := by
     intro h hh h0
     rcases (cross_eq_zero_iff hvt_ne).mp (by rw [cross_anticomm] at h0; exact neg_eq_zero.mp h0)
       with ⟨c, hc⟩
     have hdt0 : dot (lift h) d_t = 0 := by rw [hc]; simp [d_t]
-    exact (Finset.mem_filter.mp hh).2 hdt0
+    exact (𝒜.mp                 hh).2 hdt0
   by_cases hex_nonpar : ∃ h₁ ∈ P_trans, ∃ h₂ ∈ P_trans,
       h₁ ≠ h₂ ∧ dot (lift p_l) (lineVert h₁ h₂) ≠ 0
   · rcases hex_nonpar with ⟨h₁, hh₁, h₂, hh₂, hh12, hu12_off⟩
-    have hh₁S : h₁ ∈ S := (Finset.mem_erase.mp (Finset.mem_filter.mp hh₁).1).2
-    have hh₂S : h₂ ∈ S := (Finset.mem_erase.mp (Finset.mem_filter.mp hh₂).1).2
+    have hh₁S : h₁ ∈ S := (𝒢.mp                (𝒜.mp                 hh₁).1).2
+    have hh₂S : h₂ ∈ S := (𝒢.mp                (𝒜.mp                 hh₂).1).2
     set u₁₂ := lineVert h₁ h₂
     have hu12_mem : u₁₂ ∈ offVerts S p_l :=
-      Finset.mem_filter.mpr ⟨lineVert_mem_vertices hh₁S hh₂S hh12, hu12_off⟩
+      𝒜.mpr                 ⟨lineVert_mem_vertices hh₁S hh₂S hh12, hu12_off⟩
     have hvtu12 : dot v_t u₁₂ = 0 := hall u₁₂ hu12_mem
     have hu12_ne : u₁₂ ≠ 0 := lineVert_ne_zero hh12
     apply hnnp
     refine ⟨p_l, hp_l, collinear_of_forall_dot_eq_zero hu12_ne ?_⟩
     intro h₃ hh₃
-    rcases Finset.mem_erase.mp hh₃ with ⟨hh₃pl, hh₃S⟩
+    rcases 𝒢.mp                hh₃ with ⟨hh₃pl, hh₃S⟩
     by_cases hh₃1 : h₃ = h₁
     · subst hh₃1; simp [u₁₂, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hh12)]
     · by_cases hh₃2 : h₃ = h₂
@@ -2011,7 +2014,7 @@ theorem exists_offVert_not_ortho {S : Finset Pt2} {p_l : Pt2}
         rcases hor_off with hoff1 | hoff2
         · set u₁₃ := lineVert h₁ h₃
           have hu13_mem : u₁₃ ∈ offVerts S p_l :=
-            Finset.mem_filter.mpr ⟨lineVert_mem_vertices hh₁S hh₃S (Ne.symm hh₃1), hoff1⟩
+            𝒜.mpr                 ⟨lineVert_mem_vertices hh₁S hh₃S (Ne.symm hh₃1), hoff1⟩
           have hvtu13 : dot v_t u₁₃ = 0 := hall u₁₃ hu13_mem
           have hcr1 : cross (lift h₁) v_t ≠ 0 := htrans_not_prop_vt h₁ hh₁
           have hb1 : cross u₁₂ (cross (lift h₁) v_t) = 0 := by
@@ -2031,7 +2034,7 @@ theorem exists_offVert_not_ortho {S : Finset Pt2} {p_l : Pt2}
           simp [u₁₃, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero (Ne.symm hh₃1))]
         · set u₂₃ := lineVert h₂ h₃
           have hu23_mem : u₂₃ ∈ offVerts S p_l :=
-            Finset.mem_filter.mpr ⟨lineVert_mem_vertices hh₂S hh₃S (Ne.symm hh₃2), hoff2⟩
+            𝒜.mpr                 ⟨lineVert_mem_vertices hh₂S hh₃S (Ne.symm hh₃2), hoff2⟩
           have hvtu23 : dot v_t u₂₃ = 0 := hall u₂₃ hu23_mem
           have hcr2 : cross (lift h₂) v_t ≠ 0 := htrans_not_prop_vt h₂ hh₂
           have hb1 : cross u₁₂ (cross (lift h₂) v_t) = 0 := by
@@ -2050,12 +2053,12 @@ theorem exists_offVert_not_ortho {S : Finset Pt2} {p_l : Pt2}
           rw [hu_eq, dot_smul_right]
           simp [u₂₃, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero (Ne.symm hh₃2))]
   · push Not at hex_nonpar
-    obtain ⟨h₁, hh₁, h₂, hh₂, hh12⟩ := Finset.one_lt_card.mp hP_trans_ge2
-    have hh₁_er : h₁ ∈ S.erase p_l := (Finset.mem_filter.mp hh₁).1
-    have hh₂_er : h₂ ∈ S.erase p_l := (Finset.mem_filter.mp hh₂).1
-    have hh₁pl : h₁ ≠ p_l := (Finset.mem_erase.mp hh₁_er).1
-    have hh₁S : h₁ ∈ S := (Finset.mem_erase.mp hh₁_er).2
-    have hh₂S : h₂ ∈ S := (Finset.mem_erase.mp hh₂_er).2
+    obtain ⟨h₁, hh₁, h₂, hh₂, hh12⟩ := 𝒻.mp                  hP_trans_ge2
+    have hh₁_er : h₁ ∈ S.erase p_l := (𝒜.mp                 hh₁).1
+    have hh₂_er : h₂ ∈ S.erase p_l := (𝒜.mp                 hh₂).1
+    have hh₁pl : h₁ ≠ p_l := (𝒢.mp                hh₁_er).1
+    have hh₁S : h₁ ∈ S := (𝒢.mp                hh₁_er).2
+    have hh₂S : h₂ ∈ S := (𝒢.mp                hh₂_er).2
     set d' := cross (lift h₁) (lift p_l)
     have hd'_ne : d' ≠ 0 := cross_lift_ne_zero hh₁pl
     have htrans_d' : ∀ h ∈ P_trans, dot (lift h) d' = 0 := by
@@ -2078,7 +2081,7 @@ theorem exists_offVert_not_ortho {S : Finset Pt2} {p_l : Pt2}
       by_contra hlt
       have hle1 : P_par.card ≤ 1 := by omega
       interval_cases hc : P_par.card
-      · have hemp : P_par = ∅ := Finset.card_eq_zero.mp hc
+      · have hemp : P_par = ∅ := 𝓃.mp                   hc
         apply hnc
         apply collinear_of_forall_dot_eq_zero hd'_ne
         intro p hp
@@ -2086,25 +2089,25 @@ theorem exists_offVert_not_ortho {S : Finset Pt2} {p_l : Pt2}
         · subst hppl; simp [d']
         · by_cases hp_dt : dot (lift p) d_t = 0
           · have hp_in : p ∈ P_par :=
-              Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hppl, hp⟩, hp_dt⟩
-            rw [hemp] at hp_in; exact False.elim (Finset.notMem_empty p hp_in)
-          · exact htrans_d' p (Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hppl, hp⟩, hp_dt⟩)
-      · rcases Finset.card_eq_one.mp hc with ⟨m₀, hm₀_eq⟩
-        have hm₀_in : m₀ ∈ P_par := hm₀_eq ▸ Finset.mem_singleton_self m₀
-        have hm₀S : m₀ ∈ S := (Finset.mem_erase.mp (Finset.mem_filter.mp hm₀_in).1).2
+              𝒜.mpr                 ⟨𝒢.mpr                ⟨hppl, hp⟩, hp_dt⟩
+            rw [hemp] at hp_in; exact False.elim (𝓊                   p hp_in)
+          · exact htrans_d' p (𝒜.mpr                 ⟨𝒢.mpr                ⟨hppl, hp⟩, hp_dt⟩)
+      · rcases 𝒾.mp                  hc with ⟨m₀, hm₀_eq⟩
+        have hm₀_in : m₀ ∈ P_par := hm₀_eq ▸ 𝒬                         m₀
+        have hm₀S : m₀ ∈ S := (𝒢.mp                (𝒜.mp                 hm₀_in).1).2
         apply hnnp
         refine ⟨m₀, hm₀S, collinear_of_forall_dot_eq_zero hd'_ne ?_⟩
         intro p hp
-        rcases Finset.mem_erase.mp hp with ⟨hpm₀, hpS⟩
+        rcases 𝒢.mp                hp with ⟨hpm₀, hpS⟩
         by_cases hppl : p = p_l
         · subst hppl; simp [d']
         · by_cases hp_dt : dot (lift p) d_t = 0
           · have hp_in : p ∈ P_par :=
-              Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hppl, hpS⟩, hp_dt⟩
-            rw [hm₀_eq, Finset.mem_singleton] at hp_in
+              𝒜.mpr                 ⟨𝒢.mpr                ⟨hppl, hpS⟩, hp_dt⟩
+            rw [hm₀_eq, 𝒞                   ] at hp_in
             exact False.elim (hpm₀ hp_in)
-          · exact htrans_d' p (Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hppl, hpS⟩, hp_dt⟩)
-    obtain ⟨m_a, hm_a, m_b, hm_b, hmab⟩ := Finset.one_lt_card.mp hP_par_ge2
+          · exact htrans_d' p (𝒜.mpr                 ⟨𝒢.mpr                ⟨hppl, hpS⟩, hp_dt⟩)
+    obtain ⟨m_a, hm_a, m_b, hm_b, hmab⟩ := 𝒻.mp                  hP_par_ge2
     have hex_m : ∃ m ∈ P_par, cross (lift m) v_t ≠ 0 := by
       by_cases ha : cross (lift m_a) v_t ≠ 0
       · exact ⟨m_a, hm_a, ha⟩
@@ -2120,13 +2123,13 @@ theorem exists_offVert_not_ortho {S : Finset Pt2} {p_l : Pt2}
           rw [hca, hcb, smul_smul, smul_smul, mul_comm]
         exact hmab (eq_of_smul_lift_pm (Or.inl rfl) hcb_ne heq_ab)
     rcases hex_m with ⟨m, hm, hmvt⟩
-    have hm_er : m ∈ S.erase p_l := (Finset.mem_filter.mp hm).1
-    have hmpl : m ≠ p_l := (Finset.mem_erase.mp hm_er).1
-    have hmS : m ∈ S := (Finset.mem_erase.mp hm_er).2
-    have hm_dt : dot (lift m) d_t = 0 := (Finset.mem_filter.mp hm).2
+    have hm_er : m ∈ S.erase p_l := (𝒜.mp                 hm).1
+    have hmpl : m ≠ p_l := (𝒢.mp                hm_er).1
+    have hmS : m ∈ S := (𝒢.mp                hm_er).2
+    have hm_dt : dot (lift m) d_t = 0 := (𝒜.mp                 hm).2
     have hm_off : ∀ h ∈ P_trans, h ≠ m ∧ dot (lift p_l) (lineVert m h) ≠ 0 := by
       intro h hh
-      have hh_dt : dot (lift h) d_t ≠ 0 := (Finset.mem_filter.mp hh).2
+      have hh_dt : dot (lift h) d_t ≠ 0 := (𝒜.mp                 hh).2
       have hhm : h ≠ m := fun he => by subst he; exact hh_dt hm_dt
       refine ⟨hhm, ?_⟩
       intro hpl0
@@ -2145,9 +2148,9 @@ theorem exists_offVert_not_ortho {S : Finset Pt2} {p_l : Pt2}
     set u₁ := lineVert m h₁
     set u₂ := lineVert m h₂
     have hu₁_mem : u₁ ∈ offVerts S p_l :=
-      Finset.mem_filter.mpr ⟨lineVert_mem_vertices hmS hh₁S hh₁m.symm, hoff1⟩
+      𝒜.mpr                 ⟨lineVert_mem_vertices hmS hh₁S hh₁m.symm, hoff1⟩
     have hu₂_mem : u₂ ∈ offVerts S p_l :=
-      Finset.mem_filter.mpr ⟨lineVert_mem_vertices hmS hh₂S hh₂m.symm, hoff2⟩
+      𝒜.mpr                 ⟨lineVert_mem_vertices hmS hh₂S hh₂m.symm, hoff2⟩
     have hvtu₁ : dot v_t u₁ = 0 := hall u₁ hu₁_mem
     have hvtu₂ : dot v_t u₂ = 0 := hall u₂ hu₂_mem
     have hb1 : cross u₁ (cross (lift m) v_t) = 0 := by
@@ -2204,10 +2207,10 @@ lemma exists_lexMax {S : Finset Pt2} {p_l : Pt2}
     (offVerts S p_l).exists_max_image (fun u => dot f₁ (projL p_l u)) hne
   set M₁ := dot f₁ (projL p_l u₀)
   set Top := (offVerts S p_l).filter (fun u => dot f₁ (projL p_l u) = M₁)
-  have hTop_ne : Top.Nonempty := ⟨u₀, Finset.mem_filter.mpr ⟨hu₀, rfl⟩⟩
+  have hTop_ne : Top.Nonempty := ⟨u₀, 𝒜.mpr                 ⟨hu₀, rfl⟩⟩
   obtain ⟨uStar, huStar_Top, huStar_max2⟩ :=
     Top.exists_max_image (fun u => dot f₂ (projL p_l u)) hTop_ne
-  rcases Finset.mem_filter.mp huStar_Top with ⟨huStar_off, huStar_M₁⟩
+  rcases 𝒜.mp                 huStar_Top with ⟨huStar_off, huStar_M₁⟩
   refine ⟨uStar, hdet, huStar_off, ?_⟩
   intro u hu hu_ne
   have hle1 : dot f₁ (projL p_l u) ≤ dot f₁ (projL p_l uStar) := by
@@ -2216,7 +2219,7 @@ lemma exists_lexMax {S : Finset Pt2} {p_l : Pt2}
   · exact Or.inl hlt1
   · right
     refine ⟨heq1, ?_⟩
-    have hu_Top : u ∈ Top := Finset.mem_filter.mpr ⟨hu, heq1.trans huStar_M₁⟩
+    have hu_Top : u ∈ Top := 𝒜.mpr                 ⟨hu, heq1.trans huStar_M₁⟩
     have hle2 : dot f₂ (projL p_l u) ≤ dot f₂ (projL p_l uStar) := huStar_max2 u hu_Top
     refine lt_of_le_of_ne hle2 ?_
     intro heq2
@@ -2224,8 +2227,8 @@ lemma exists_lexMax {S : Finset Pt2} {p_l : Pt2}
     have hdiff_f1 : dot f₁ diff = 0 := by simp [diff, heq1]
     have hdiff_f2 : dot f₂ diff = 0 := by simp [diff, heq2]
     have hdiff_pl : dot (lift p_l) diff = 0 := by
-      have h1 := dot_lift_projL (Finset.mem_filter.mp hu).2
-      have h2 := dot_lift_projL (Finset.mem_filter.mp huStar_off).2
+      have h1 := dot_lift_projL (𝒜.mp                 hu).2
+      have h2 := dot_lift_projL (𝒜.mp                 huStar_off).2
       simp [diff, h1, h2]
     have hcr := cramer3 f₁ f₂ (lift p_l) diff
     rw [hdiff_f1, hdiff_f2, hdiff_pl, zero_smul, zero_smul, zero_smul, add_zero, add_zero] at hcr
@@ -2233,7 +2236,7 @@ lemma exists_lexMax {S : Finset Pt2} {p_l : Pt2}
       by_contra hd0
       exact smul_vec3_ne_zero hdet hd0 hcr
     have hproj_eq : projL p_l u = projL p_l uStar := sub_eq_zero.mp hdiff0
-    exact hu_ne (projL_injOn (Finset.mem_coe.mpr hu) (Finset.mem_coe.mpr huStar_off) hproj_eq)
+    exact hu_ne (projL_injOn (𝒦.mpr              hu) (𝒦.mpr              huStar_off) hproj_eq)
 
 /-! ### Lemma 3A: Ordinary Lexicographic Maximizer is Attached -/
 
@@ -2241,13 +2244,13 @@ theorem isAttached_of_ordinary_lexMax {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uS
     (hp_l : p_l ∈ S) (hord : isOrdinary S uStar) (hlex : isLexMax S p_l f₁ f₂ uStar) :
     isAttached S p_l uStar := by
   rcases hlex with ⟨hdet_f, huStar_off, hmax⟩
-  have huStar_pl : dot (lift p_l) uStar ≠ 0 := (Finset.mem_filter.mp huStar_off).2
-  rcases Finset.card_eq_two.mp hord.2 with ⟨q₁, q₂, hq12, hinc_eq⟩
-  have hq₁_in : q₁ ∈ incLines S uStar := hinc_eq ▸ Finset.mem_insert_self q₁ {q₂}
+  have huStar_pl : dot (lift p_l) uStar ≠ 0 := (𝒜.mp                 huStar_off).2
+  rcases 𝒽.mp                  hord.2 with ⟨q₁, q₂, hq12, hinc_eq⟩
+  have hq₁_in : q₁ ∈ incLines S uStar := hinc_eq ▸ 𝒳                      q₁ {q₂}
   have hq₂_in : q₂ ∈ incLines S uStar :=
-    hinc_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q₂)
-  rcases Finset.mem_filter.mp hq₁_in with ⟨hq₁S, hq₁0⟩
-  rcases Finset.mem_filter.mp hq₂_in with ⟨hq₂S, hq₂0⟩
+    hinc_eq ▸ 𝒱                        (𝒬                         q₂)
+  rcases 𝒜.mp                 hq₁_in with ⟨hq₁S, hq₁0⟩
+  rcases 𝒜.mp                 hq₂_in with ⟨hq₂S, hq₂0⟩
   have hq₁_ne_pl : q₁ ≠ p_l := fun he => by subst he; exact huStar_pl hq₁0
   have hq₂_ne_pl : q₂ ≠ p_l := fun he => by subst he; exact huStar_pl hq₂0
   set wStar := projL p_l uStar
@@ -2366,22 +2369,22 @@ theorem isAttached_of_ordinary_lexMax {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uS
     have hwide : isWide T := by
       intro h hhS hhpl hhP
       have hh_inc : h ∈ incLines S uStar := by
-        refine Finset.mem_filter.mpr ⟨hhS, ?_⟩
+        refine 𝒜.mpr                 ⟨hhS, ?_⟩
         rw [← hTP, dot_canon_eq_zero_iff T.e_P_ne_zero]; exact hhP
       have hp1_inc : r₁ ∈ incLines S uStar := by
         rw [← hTP]
-        refine Finset.mem_filter.mpr ⟨hr₁, (dot_canon_eq_zero_iff T.e_P_ne_zero).mpr ?_⟩
+        refine 𝒜.mpr                 ⟨hr₁, (dot_canon_eq_zero_iff T.e_P_ne_zero).mpr ?_⟩
         exact T.dot_lift_p₁_eq_zero_iff.mpr T.dot_α₁_e_P
       have hp2_inc : r₂ ∈ incLines S uStar := by
         rw [← hTP]
-        refine Finset.mem_filter.mpr ⟨hr₂, (dot_canon_eq_zero_iff T.e_P_ne_zero).mpr ?_⟩
+        refine 𝒜.mpr                 ⟨hr₂, (dot_canon_eq_zero_iff T.e_P_ne_zero).mpr ?_⟩
         exact T.dot_lift_p₂_eq_zero_iff.mpr T.dot_α₂_e_P
       have hinc_r12 : incLines S uStar = {r₁, r₂} := by
-        symm; apply Finset.eq_of_subset_of_card_le
-        · intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        symm; apply 𝓆                             
+        · intro x hx; simp only [𝒥                , 𝒞                   ] at hx
           rcases hx with rfl | rfl <;> assumption
-        · rw [hord.2, Finset.card_pair T.p₁_ne_p₂]
-      rw [hinc_r12, Finset.mem_insert, Finset.mem_singleton] at hh_inc
+        · rw [hord.2, 𝒪                T.p₁_ne_p₂]
+      rw [hinc_r12, 𝒥                , 𝒞                   ] at hh_inc
       rcases hh_inc with hh1 | hh2
       · rw [hh1]
         have : dot (lift r₁) T.e_A = 0 := T.dot_lift_p₁_eq_zero_iff.mpr T.dot_α₁_e_A
@@ -2391,7 +2394,7 @@ theorem isAttached_of_ordinary_lexMax {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uS
         rw [this, mul_zero]
     have hnotblem : ¬ isBlemished T := by
       rintro ⟨q, hqv, hqt, hqpl, hqne⟩
-      have hq_off : q ∈ offVerts S p_l := Finset.mem_filter.mpr ⟨hqv, hqpl⟩
+      have hq_off : q ∈ offVerts S p_l := 𝒜.mpr                 ⟨hqv, hqpl⟩
       have hq_ne_uStar : q ≠ uStar := by rwa [← hTP]
       set wq := projL p_l q
       have hwq_pl : dot (lift p_l) wq = 1 := dot_lift_projL hqpl
@@ -2419,7 +2422,7 @@ theorem isAttached_of_ordinary_lexMax {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uS
         have ht₁0 : t₁ = 0 := by linarith
         have ht₂0 : t₂ = 0 := by linarith
         rw [ht₁0, ht₂0, zero_smul, zero_smul, add_zero, add_zero] at hwq_eq
-        exact hq_ne_uStar (projL_injOn (Finset.mem_coe.mpr hq_off) (Finset.mem_coe.mpr huStar_off) hwq_eq)
+        exact hq_ne_uStar (projL_injOn (𝒦.mpr              hq_off) (𝒦.mpr              huStar_off) hwq_eq)
       have hmax_q := hmax q hq_off hq_ne_uStar
       change dot f₁ wq < dot f₁ wStar ∨ (dot f₁ wq = dot f₁ wStar ∧ dot f₂ wq < dot f₂ wStar) at hmax_q
       have hf1_eq : dot f₁ wq = dot f₁ wStar + t₁ * dot f₁ e₁ + t₂ * dot f₁ e₂ := by
@@ -2518,9 +2521,9 @@ lemma slope_squeeze_core {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uStar : Vec3}
       (∃ h₀ ∈ incLines S uStar, dot f₁ (cross (lift h₀) (lift p_l)) = 0)) :
     lineVert p_l hm ∈ ordVertices S := by
   rcases hlex with ⟨hdet_f, huStar_off, hmax⟩
-  rcases Finset.mem_filter.mp huStar_off with ⟨huStar_v, huStar_pl⟩
-  rcases Finset.mem_filter.mp hh₁ with ⟨hh₁S, hh₁0⟩
-  rcases Finset.mem_filter.mp hhm with ⟨hhmS, hhm0⟩
+  rcases 𝒜.mp                 huStar_off with ⟨huStar_v, huStar_pl⟩
+  rcases 𝒜.mp                 hh₁ with ⟨hh₁S, hh₁0⟩
+  rcases 𝒜.mp                 hhm with ⟨hhmS, hhm0⟩
   have hhm_ne_pl : hm ≠ p_l := fun he => by subst he; exact huStar_pl hhm0
   have hh₁_ne_pl : h₁ ≠ p_l := fun he => by subst he; exact huStar_pl hh₁0
   set vM := lineVert p_l hm
@@ -2533,7 +2536,7 @@ lemma slope_squeeze_core {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uStar : Vec3}
     simp [incLines, hhmS, vM, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hhm_ne_pl.symm)]
   obtain ⟨t, ht_in, htpl, hthm⟩ :=
     exists_third_of_card_ne_two hpl_in hhm_in hhm_ne_pl.symm hcard_ne2
-  rcases Finset.mem_filter.mp ht_in with ⟨htS, ht_vM⟩
+  rcases 𝒜.mp                 ht_in with ⟨htS, ht_vM⟩
   set wStar := projL p_l uStar
   have hwStar_pl : dot (lift p_l) wStar = 1 := dot_lift_projL huStar_pl
   have hdet_e0 : dot f₂ (cross (lift p_l) f₁) ≠ 0 := by
@@ -2607,7 +2610,7 @@ lemma slope_squeeze_core {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uStar : Vec3}
       dot f₂ (eOf hk) ≠ sm →
       x₀ / (dot f₂ (eOf hk) - sm) < 0 := by
     intro hk hhk hdk hsk_ne
-    rcases Finset.mem_filter.mp hhk with ⟨hhkS, hhk0⟩
+    rcases 𝒜.mp                 hhk with ⟨hhkS, hhk0⟩
     set ek := eOf hk
     have hek_pl : dot (lift p_l) ek = 0 := by simp [ek, eOf]
     have hek_f1 : dot f₁ ek = 1 := by dsimp [ek, eOf]; rw [dot_smul_right, inv_mul_cancel₀ hdk]
@@ -2635,7 +2638,7 @@ lemma slope_squeeze_core {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uStar : Vec3}
     have hcan_wk : canon wk = lineVert hk t :=
       canon_eq_lineVert_of_ortho hthk.symm hwk_ne hwk_hk hwk_t
     have hwk_off : canon wk ∈ offVerts S p_l := by
-      refine Finset.mem_filter.mpr ⟨?_, ?_⟩
+      refine 𝒜.mpr                 ⟨?_, ?_⟩
       · rw [hcan_wk]; exact lineVert_mem_vertices hhkS htS hthk.symm
       · rw [ne_eq, dot_canon_eq_zero_iff hwk_ne, hwk_pl]; exact one_ne_zero
     have hproj_wk : projL p_l (canon wk) = wk := by
@@ -2675,7 +2678,7 @@ lemma slope_squeeze_core {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uStar : Vec3}
     have : 0 < x₀ / (dot f₂ (eOf h₂) - sm) := div_pos hx₀_pos (by linarith)
     linarith
   · -- Horizontal branch: h₀ has dot f₁ (cross (lift h₀) (lift p_l)) = 0, so dot (lift h₀) e₀ = 0!
-    rcases Finset.mem_filter.mp hh₀ with ⟨hh₀S, hh₀0⟩
+    rcases 𝒜.mp                 hh₀ with ⟨hh₀S, hh₀0⟩
     have hh₀_ne_pl : h₀ ≠ p_l := fun he => by subst he; exact huStar_pl hh₀0
     set d₀ := cross (lift h₀) (lift p_l)
     have hd₀_ne : d₀ ≠ 0 := cross_lift_ne_zero hh₀_ne_pl
@@ -2702,7 +2705,7 @@ lemma slope_squeeze_core {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uStar : Vec3}
     have hcan_w0 : canon w₀ = lineVert h₀ t :=
       canon_eq_lineVert_of_ortho hth₀.symm hw₀_ne hw₀_h0 hw₀_t
     have hw₀_off : canon w₀ ∈ offVerts S p_l := by
-      refine Finset.mem_filter.mpr ⟨?_, ?_⟩
+      refine 𝒜.mpr                 ⟨?_, ?_⟩
       · rw [hcan_w0]; exact lineVert_mem_vertices hh₀S htS hth₀.symm
       · rw [ne_eq, dot_canon_eq_zero_iff hw₀_ne, hw₀_pl]; exact one_ne_zero
     have hproj_w0 : projL p_l (canon w₀) = w₀ := by
@@ -2733,9 +2736,9 @@ lemma slope_inj_incLines {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uStar : Vec3}
       dot f₂ (cross (lift ha) (lift p_l)) / dot f₁ (cross (lift ha) (lift p_l)) ≠
       dot f₂ (cross (lift hb) (lift p_l)) / dot f₁ (cross (lift hb) (lift p_l))) := by
   rcases hlex with ⟨hdet_f, huStar_off, _⟩
-  have huStar_pl : dot (lift p_l) uStar ≠ 0 := (Finset.mem_filter.mp huStar_off).2
-  rcases Finset.mem_filter.mp hha with ⟨_, hha0⟩
-  rcases Finset.mem_filter.mp hhb with ⟨_, hhb0⟩
+  have huStar_pl : dot (lift p_l) uStar ≠ 0 := (𝒜.mp                 huStar_off).2
+  rcases 𝒜.mp                 hha with ⟨_, hha0⟩
+  rcases 𝒜.mp                 hhb with ⟨_, hhb0⟩
   have hha_pl : ha ≠ p_l := fun he => by subst he; exact huStar_pl hha0
   have hhb_pl : hb ≠ p_l := fun he => by subst he; exact huStar_pl hhb0
   set da := cross (lift ha) (lift p_l)
@@ -2753,8 +2756,8 @@ lemma slope_inj_incLines {S : Finset Pt2} {p_l : Pt2} {f₁ f₂ uStar : Vec3}
     have hcan1 : canon db = lineVert ha hb :=
       canon_eq_lineVert_of_ortho hab hdb_ne hha_db (by simp [db])
     have hcan2 : uStar = lineVert ha hb := by
-      rw [← canon_of_mem_vertices (Finset.mem_filter.mp huStar_off).1]
-      exact canon_eq_lineVert_of_ortho hab (ne_zero_of_mem_vertices (Finset.mem_filter.mp huStar_off).1)
+      rw [← canon_of_mem_vertices (𝒜.mp                 huStar_off).1]
+      exact canon_eq_lineVert_of_ortho hab (ne_zero_of_mem_vertices (𝒜.mp                 huStar_off).1)
         hha0 hhb0
     apply huStar_pl
     rw [hcan2, ← hcan1, dot_canon_eq_zero_iff hdb_ne]
@@ -2814,7 +2817,7 @@ theorem exists_ord_on_l_of_nonordinary_lexMax {S : Finset Pt2} {p_l : Pt2} {f₁
     (∃ h ∈ incLines S uStar, lineVert p_l h ∈ ordVertices S) ∧
     (∀ h₀ ∈ incLines S uStar, dot f₁ (cross (lift h₀) (lift p_l)) = 0 →
       ∃ h ∈ incLines S uStar, h ≠ h₀ ∧ lineVert p_l h ∈ ordVertices S) := by
-  have huStar_v : uStar ∈ vertices S := (Finset.mem_filter.mp hlex.2.1).1
+  have huStar_v : uStar ∈ vertices S := (𝒜.mp                 hlex.2.1).1
   have hcard_ne2 : (incLines S uStar).card ≠ 2 := fun hc => hnotord ⟨huStar_v, hc⟩
   have hcard_ge2 : 2 ≤ (incLines S uStar).card := two_le_card_incLines huStar_v
   have hcard_ge3 : 3 ≤ (incLines S uStar).card := by omega
@@ -2822,10 +2825,10 @@ theorem exists_ord_on_l_of_nonordinary_lexMax {S : Finset Pt2} {p_l : Pt2} {f₁
       ∃ h ∈ incLines S uStar, h ≠ h₀ ∧ lineVert p_l h ∈ ordVertices S := by
     intro h₀ hh₀ hd0
     have her_ge2 : 2 ≤ ((incLines S uStar).erase h₀).card := by
-      rw [Finset.card_erase_of_mem hh₀]; omega
-    obtain ⟨h₁, hh₁_er, h₂, hh₂_er, hh12⟩ := Finset.one_lt_card.mp her_ge2
-    rcases Finset.mem_erase.mp hh₁_er with ⟨hh₁0, hh₁⟩
-    rcases Finset.mem_erase.mp hh₂_er with ⟨hh₂0, hh₂⟩
+      rw [𝒸                        hh₀]; omega
+    obtain ⟨h₁, hh₁_er, h₂, hh₂_er, hh12⟩ := 𝒻.mp                  her_ge2
+    rcases 𝒢.mp                hh₁_er with ⟨hh₁0, hh₁⟩
+    rcases 𝒢.mp                hh₂_er with ⟨hh₂0, hh₂⟩
     have hd1 : dot f₁ (cross (lift h₁) (lift p_l)) ≠ 0 := fun h0 =>
       (slope_inj_incLines hlex hh₀ hh₁ hh₁0.symm).1 ⟨hd0, h0⟩
     have hd2 : dot f₁ (cross (lift h₂) (lift p_l)) ≠ 0 := fun h0 =>
@@ -2841,7 +2844,7 @@ theorem exists_ord_on_l_of_nonordinary_lexMax {S : Finset Pt2} {p_l : Pt2} {f₁
     exact ⟨h, hh, hord⟩
   · push Not at hex0
     -- Pick 3 distinct lines a, b, c ∈ incLines S uStar; all 3 have finite distinct slopes!
-    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp hcard_ge2
+    obtain ⟨a, ha, b, hb, hab⟩ := 𝒻.mp                  hcard_ge2
     obtain ⟨c, hc, hca, hcb⟩ := exists_third_of_card_ne_two ha hb hab hcard_ne2
     have hda := hex0 a ha
     have hdb := hex0 b hb
@@ -2897,9 +2900,9 @@ lemma lexMax_pm_distinct {S : Finset Pt2} {p_l : Pt2}
     intro hu_eq
     rw [hu_eq] at hvu_ne
     apply hvu_ne
-    have hpl1 := dot_lift_projL (Finset.mem_filter.mp hpos.2.1).2
+    have hpl1 := dot_lift_projL (𝒜.mp                 hpos.2.1).2
     have hproj_smul : uPos = dot (lift p_l) uPos • projL p_l uPos := by
-      dsimp [projL]; rw [smul_inv_smul₀ (Finset.mem_filter.mp hpos.2.1).2]
+      dsimp [projL]; rw [smul_inv_smul₀ (𝒜.mp                 hpos.2.1).2]
     rw [hproj_smul, dot_smul_right, mul_eq_zero]; right
     simp [v_t, c, hpl1]
   have h1 : dot f₁ (projL p_l u) ≤ c := by
@@ -2910,7 +2913,7 @@ lemma lexMax_pm_distinct {S : Finset Pt2} {p_l : Pt2}
     rcases hneg_u with h | ⟨h, _⟩ <;> linarith
   have hfc : dot f₁ (projL p_l u) = c := le_antisymm h1 h2
   apply hvu_ne
-  have hpl_u : dot (lift p_l) u ≠ 0 := (Finset.mem_filter.mp hu).2
+  have hpl_u : dot (lift p_l) u ≠ 0 := (𝒜.mp                 hu).2
   have hproj_u : u = dot (lift p_l) u • projL p_l u := by
     dsimp [projL]; rw [smul_inv_smul₀ hpl_u]
   rw [hproj_u, dot_smul_right, mul_eq_zero]; right
@@ -2937,11 +2940,11 @@ theorem weight_ge_three_of_not_bad {S : Finset Pt2} {p_l : Pt2}
           have h_on : dot (lift p_l) (lineVert p_l h) = 0 := by
             have hh_ne : h ≠ p_l := fun he => by
               subst he
-              exact (Finset.mem_filter.mp hlex.2.1).2 (Finset.mem_filter.mp hh).2
+              exact (𝒜.mp                 hlex.2.1).2 (𝒜.mp                 hh).2
             simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hh_ne.symm)]
           have hmem : lineVert p_l h ∈ (ordVertices S).filter (fun v => dot (lift p_l) v = 0) :=
-            Finset.mem_filter.mpr ⟨hord_on, h_on⟩
-          have hpos : 0 < mu S p_l := Finset.card_pos.mpr ⟨lineVert p_l h, hmem⟩
+            𝒜.mpr                 ⟨hord_on, h_on⟩
+          have hpos : 0 < mu S p_l := 𝒶.mpr               ⟨lineVert p_l h, hmem⟩
           omega
         exact ⟨mem_ordVertices_iff.mpr hord, isAttached_of_ordinary_lexMax hp_l hord hlex⟩
       set g₁ : Vec3 := ![1, 0, 0]
@@ -2954,9 +2957,9 @@ theorem weight_ge_three_of_not_bad {S : Finset Pt2} {p_l : Pt2}
       set w₁ := projL p_l u₁
       set w₂ := projL p_l u₂
       have hw12_ne : w₁ ≠ w₂ := fun heq =>
-        hu12_ne (projL_injOn (Finset.mem_coe.mpr hu₁_lex.2.1) (Finset.mem_coe.mpr hu₂_lex.2.1) heq)
-      have hw₁_pl : dot (lift p_l) w₁ = 1 := dot_lift_projL (Finset.mem_filter.mp hu₁_lex.2.1).2
-      have hw₂_pl : dot (lift p_l) w₂ = 1 := dot_lift_projL (Finset.mem_filter.mp hu₂_lex.2.1).2
+        hu12_ne (projL_injOn (𝒦.mpr              hu₁_lex.2.1) (𝒦.mpr              hu₂_lex.2.1) heq)
+      have hw₁_pl : dot (lift p_l) w₁ = 1 := dot_lift_projL (𝒜.mp                 hu₁_lex.2.1).2
+      have hw₂_pl : dot (lift p_l) w₂ = 1 := dot_lift_projL (𝒜.mp                 hu₂_lex.2.1).2
       set v₁₂ := cross w₁ w₂
       have hv₁₂_ne : v₁₂ ≠ 0 := by
         intro h0
@@ -2979,7 +2982,7 @@ theorem weight_ge_three_of_not_bad {S : Finset Pt2} {p_l : Pt2}
         rw [hc0, zero_smul] at hc
         exact hv₁₂_ne hc
       rcases exists_offVert_not_ortho hnc hnnp hp_l hv₁₂_cr with ⟨u₀, hu₀, hvu₀_ne⟩
-      have hpl_u₀ : dot (lift p_l) u₀ ≠ 0 := (Finset.mem_filter.mp hu₀).2
+      have hpl_u₀ : dot (lift p_l) u₀ ≠ 0 := (𝒜.mp                 hu₀).2
       have hvw₀_ne : dot v₁₂ (projL p_l u₀) ≠ 0 := by
         dsimp [projL]; rw [dot_smul_right]; exact mul_ne_zero (inv_ne_zero hpl_u₀) hvu₀_ne
       set g₃ : Vec3 := if 0 < dot v₁₂ (projL p_l u₀) then v₁₂ else -v₁₂
@@ -3004,39 +3007,39 @@ theorem weight_ge_three_of_not_bad {S : Finset Pt2} {p_l : Pt2}
       have hsub : ({u₁, u₂, u₃} : Finset Vec3) ⊆
           (ordVertices S).filter (fun u => isAttached S p_l u) := by
         intro x hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        simp only [𝒥                , 𝒞                   ] at hx
         rcases hx with rfl | rfl | rfl
-        · exact Finset.mem_filter.mpr ⟨hu₁_ord, hu₁_att⟩
-        · exact Finset.mem_filter.mpr ⟨hu₂_ord, hu₂_att⟩
-        · exact Finset.mem_filter.mpr ⟨hu₃_ord, hu₃_att⟩
+        · exact 𝒜.mpr                 ⟨hu₁_ord, hu₁_att⟩
+        · exact 𝒜.mpr                 ⟨hu₂_ord, hu₂_att⟩
+        · exact 𝒜.mpr                 ⟨hu₃_ord, hu₃_att⟩
       have hcard3 : ({u₁, u₂, u₃} : Finset Vec3).card = 3 := by
-        rw [Finset.card_insert_of_notMem (by simp [hu12_ne, hu31_ne.symm]),
-            Finset.card_pair hu32_ne.symm]
+        rw [𝒩                            (by simp [hu12_ne, hu31_ne.symm]),
+            𝒪                hu32_ne.symm]
       have hnu3 : 3 ≤ nu S p_l := by
         change 3 ≤ ((ordVertices S).filter (fun u => isAttached S p_l u)).card
-        rw [← hcard3]; exact Finset.card_le_card hsub
+        rw [← hcard3]; exact 𝒯                   hsub
       omega
     · -- Case 2: mu S p_l = 1 → construct 2 distinct ordinary attached vertices uPos, uNeg!
-      rcases Finset.card_eq_one.mp hmu with ⟨M, hM_eq⟩
+      rcases 𝒾.mp                  hmu with ⟨M, hM_eq⟩
       have hM_mem : M ∈ (ordVertices S).filter (fun u => dot (lift p_l) u = 0) :=
-        hM_eq ▸ Finset.mem_singleton_self M
-      rcases Finset.mem_filter.mp hM_mem with ⟨hM_ordv, hM_pl0⟩
+        hM_eq ▸ 𝒬                         M
+      rcases 𝒜.mp                 hM_mem with ⟨hM_ordv, hM_pl0⟩
       have hM_ord : isOrdinary S M := mem_ordVertices_iff.mp hM_ordv
       -- Extract the second line m ∈ incLines S M \ {p_l}
-      have hpl_inM : p_l ∈ incLines S M := Finset.mem_filter.mpr ⟨hp_l, hM_pl0⟩
+      have hpl_inM : p_l ∈ incLines S M := 𝒜.mpr                 ⟨hp_l, hM_pl0⟩
       have hM_er_card : ((incLines S M).erase p_l).card = 1 := by
-        rw [Finset.card_erase_of_mem hpl_inM, hM_ord.2]
-      rcases Finset.card_eq_one.mp hM_er_card with ⟨m, hm_er_eq⟩
-      have hm_er : m ∈ (incLines S M).erase p_l := hm_er_eq ▸ Finset.mem_singleton_self m
-      rcases Finset.mem_erase.mp hm_er with ⟨hmpl, hm_inM⟩
+        rw [𝒸                        hpl_inM, hM_ord.2]
+      rcases 𝒾.mp                  hM_er_card with ⟨m, hm_er_eq⟩
+      have hm_er : m ∈ (incLines S M).erase p_l := hm_er_eq ▸ 𝒬                         m
+      rcases 𝒢.mp                hm_er with ⟨hmpl, hm_inM⟩
       have hincM : incLines S M = {p_l, m} := by
-        ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+        ext x; simp only [𝒥                , 𝒞                   ]
         constructor
         · intro hx
           by_cases hxpl : x = p_l
           · exact Or.inl hxpl
-          · right; have : x ∈ (incLines S M).erase p_l := Finset.mem_erase.mpr ⟨hxpl, hx⟩
-            rwa [hm_er_eq, Finset.mem_singleton] at this
+          · right; have : x ∈ (incLines S M).erase p_l := 𝒢.mpr                ⟨hxpl, hx⟩
+            rwa [hm_er_eq, 𝒞                   ] at this
         · rintro (rfl | rfl) <;> assumption
       have hm_cr : cross (lift m) (lift p_l) ≠ 0 := cross_lift_ne_zero hmpl
       have hnm_cr : cross (-lift m) (lift p_l) ≠ 0 := by simp [hm_cr]
@@ -3051,35 +3054,35 @@ theorem weight_ge_three_of_not_bad {S : Finset Pt2} {p_l : Pt2}
         have hord : isOrdinary S u := by
           by_contra hnotord
           rcases exists_ord_on_l_of_nonordinary_lexMax hp_l hlex hnotord with ⟨hex_any, hex_ne⟩
-          have hu_pl : dot (lift p_l) u ≠ 0 := (Finset.mem_filter.mp hlex.2.1).2
+          have hu_pl : dot (lift p_l) u ≠ 0 := (𝒜.mp                 hlex.2.1).2
           by_cases hm_in_u : m ∈ incLines S u
           · have hdm0 : dot f₁ (cross (lift m) (lift p_l)) = 0 := by
               rcases hf₁_pm with rfl | rfl <;> simp
             rcases hex_ne m hm_in_u hdm0 with ⟨h, hh, hhm, hord_on⟩
             have hh_ne_pl : h ≠ p_l := fun he => by
-              subst he; exact hu_pl (Finset.mem_filter.mp hh).2
+              subst he; exact hu_pl (𝒜.mp                 hh).2
             have h_in_Mset : lineVert p_l h ∈ (ordVertices S).filter (fun v => dot (lift p_l) v = 0) :=
-              Finset.mem_filter.mpr ⟨hord_on,
+              𝒜.mpr                 ⟨hord_on,
                 by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hh_ne_pl.symm)]⟩
-            rw [hM_eq, Finset.mem_singleton] at h_in_Mset
+            rw [hM_eq, 𝒞                   ] at h_in_Mset
             have hh_inM : h ∈ incLines S M := by
               rw [← h_in_Mset]
-              exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hh).1,
+              exact 𝒜.mpr                 ⟨(𝒜.mp                 hh).1,
                 by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hh_ne_pl.symm)]⟩
-            rw [hincM, Finset.mem_insert, Finset.mem_singleton] at hh_inM
+            rw [hincM, 𝒥                , 𝒞                   ] at hh_inM
             exact hh_inM.elim hh_ne_pl hhm
           · rcases hex_any with ⟨h, hh, hord_on⟩
             have hh_ne_pl : h ≠ p_l := fun he => by
-              subst he; exact hu_pl (Finset.mem_filter.mp hh).2
+              subst he; exact hu_pl (𝒜.mp                 hh).2
             have h_in_Mset : lineVert p_l h ∈ (ordVertices S).filter (fun v => dot (lift p_l) v = 0) :=
-              Finset.mem_filter.mpr ⟨hord_on,
+              𝒜.mpr                 ⟨hord_on,
                 by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hh_ne_pl.symm)]⟩
-            rw [hM_eq, Finset.mem_singleton] at h_in_Mset
+            rw [hM_eq, 𝒞                   ] at h_in_Mset
             have hh_inM : h ∈ incLines S M := by
               rw [← h_in_Mset]
-              exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hh).1,
+              exact 𝒜.mpr                 ⟨(𝒜.mp                 hh).1,
                 by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hh_ne_pl.symm)]⟩
-            rw [hincM, Finset.mem_insert, Finset.mem_singleton] at hh_inM
+            rw [hincM, 𝒥                , 𝒞                   ] at hh_inM
             rcases hh_inM with rfl | rfl
             · exact hh_ne_pl rfl
             · exact hm_in_u hh
@@ -3089,13 +3092,13 @@ theorem weight_ge_three_of_not_bad {S : Finset Pt2} {p_l : Pt2}
       have hsub : ({uPos, uNeg} : Finset Vec3) ⊆
           (ordVertices S).filter (fun u => isAttached S p_l u) := by
         intro x hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        simp only [𝒥                , 𝒞                   ] at hx
         rcases hx with rfl | rfl
-        · exact Finset.mem_filter.mpr ⟨huP_ord, huP_att⟩
-        · exact Finset.mem_filter.mpr ⟨huN_ord, huN_att⟩
+        · exact 𝒜.mpr                 ⟨huP_ord, huP_att⟩
+        · exact 𝒜.mpr                 ⟨huN_ord, huN_att⟩
       have hnu2 : 2 ≤ nu S p_l := by
         change 2 ≤ ((ordVertices S).filter (fun u => isAttached S p_l u)).card
-        rw [← Finset.card_pair huPN_ne]; exact Finset.card_le_card hsub
+        rw [← 𝒪                huPN_ne]; exact 𝒯                   hsub
       omega
     · -- Case 3: mu S p_l = 2 and ¬ isBadLine S p_l → nu S p_l ≥ 1!
       have hnu_ne0 : nu S p_l ≠ 0 := fun h0 => hnotbad ⟨hmu, h0⟩
@@ -3374,25 +3377,25 @@ lemma canon_b_X_eq_Q : canon R.b_X = lineVert R.p₁ R.p₂ :=
 
 lemma dot_b_X_ne_zero {h : Pt2} (hh : h ∈ R.H) : dot (lift h) R.b_X ≠ 0 := by
   intro hx0
-  rcases Finset.mem_erase.mp hh with ⟨hh2, hh1_er⟩
-  rcases Finset.mem_erase.mp hh1_er with ⟨hh1, hhS⟩
+  rcases 𝒢.mp                hh with ⟨hh2, hh1_er⟩
+  rcases 𝒢.mp                hh1_er with ⟨hh1, hhS⟩
   set Q := lineVert R.p₁ R.p₂
   have hQ : isOrdinary S Q := mem_ordVertices_iff.mp R.hQ_ord
   have hh_inQ : h ∈ incLines S Q := by
-    refine Finset.mem_filter.mpr ⟨hhS, ?_⟩
+    refine 𝒜.mpr                 ⟨hhS, ?_⟩
     have hQ_eq : Q = canon R.b_X := R.canon_b_X_eq_Q.symm
     rw [hQ_eq, dot_canon_eq_zero_iff R.b_X_ne_zero]; exact hx0
   have hp1_inQ : R.p₁ ∈ incLines S Q :=
-    Finset.mem_filter.mpr ⟨R.hp₁, by simp [Q, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero R.hp12)]⟩
+    𝒜.mpr                 ⟨R.hp₁, by simp [Q, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero R.hp12)]⟩
   have hp2_inQ : R.p₂ ∈ incLines S Q :=
-    Finset.mem_filter.mpr ⟨R.hp₂, by simp [Q, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero R.hp12)]⟩
+    𝒜.mpr                 ⟨R.hp₂, by simp [Q, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero R.hp12)]⟩
   have hsub : ({R.p₁, R.p₂, h} : Finset Pt2) ⊆ incLines S Q := by
-    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    intro x hx; simp only [𝒥                , 𝒞                   ] at hx
     rcases hx with rfl | rfl | rfl <;> assumption
   have hc3 : ({R.p₁, R.p₂, h} : Finset Pt2).card = 3 := by
-    rw [Finset.card_insert_of_notMem (by simp [R.hp12, hh1.symm]),
-        Finset.card_pair hh2.symm]
-  have := Finset.card_le_card hsub
+    rw [𝒩                            (by simp [R.hp12, hh1.symm]),
+        𝒪                hh2.symm]
+  have := 𝒯                   hsub
   rw [hc3, hQ.2] at this; omega
 
 lemma dot_lift_p₁_vec (X Y W : ℝ) :
@@ -3467,7 +3470,7 @@ lemma uv_inj {h₁ h₂ : Pt2} (hh₁ : h₁ ∈ R.H) (hh₂ : h₂ ∈ R.H)
   exact eq_of_smul_lift_pm (Or.inl rfl) hc₂ heq
 
 lemma mem_H_iff {h : Pt2} : h ∈ R.H ↔ h ∈ S ∧ h ≠ R.p₁ ∧ h ≠ R.p₂ := by
-  simp only [H, Finset.mem_erase]
+  simp only [H, 𝒢               ]
   tauto
 
 lemma mem_S_cases {h : Pt2} (hh : h ∈ S) : h = R.p₁ ∨ h = R.p₂ ∨ h ∈ R.H := by
@@ -3508,23 +3511,23 @@ noncomputable def swap12 : RectSetup S where
   hp₂_U := R.hp₁_V
   hp₂_V := R.hp₁_U
   hu_bounds := by
-    intro h hh; rw [Finset.erase_right_comm] at hh; exact R.hv_bounds h hh
+    intro h hh; rw [𝒴                      ] at hh; exact R.hv_bounds h hh
   hv_bounds := by
-    intro h hh; rw [Finset.erase_right_comm] at hh; exact R.hu_bounds h hh
+    intro h hh; rw [𝒴                      ] at hh; exact R.hu_bounds h hh
   hex_u0 := by
     rcases R.hex_v0 with ⟨h, hh, hv⟩
-    exact ⟨h, by rwa [Finset.erase_right_comm], hv⟩
+    exact ⟨h, by rwa [𝒴                      ], hv⟩
   hex_u1 := by
     rcases R.hex_v1 with ⟨h, hh, hv⟩
-    exact ⟨h, by rwa [Finset.erase_right_comm], hv⟩
+    exact ⟨h, by rwa [𝒴                      ], hv⟩
   hex_v0 := by
     rcases R.hex_u0 with ⟨h, hh, hu⟩
-    exact ⟨h, by rwa [Finset.erase_right_comm], hu⟩
+    exact ⟨h, by rwa [𝒴                      ], hu⟩
   hex_v1 := by
     rcases R.hex_u1 with ⟨h, hh, hu⟩
-    exact ⟨h, by rwa [Finset.erase_right_comm], hu⟩
+    exact ⟨h, by rwa [𝒴                      ], hu⟩
 
-@[simp] lemma swap12_H : R.swap12.H = R.H := Finset.erase_right_comm
+@[simp] lemma swap12_H : R.swap12.H = R.H := 𝒴                      
 @[simp] lemma swap12_u (h : Pt2) : R.swap12.u h = R.v h := rfl
 @[simp] lemma swap12_v (h : Pt2) : R.swap12.v h = R.u h := rfl
 lemma swap12_vec (X Y W : ℝ) : R.swap12.vec X Y W = R.vec X W Y := by
@@ -3618,8 +3621,8 @@ lemma lemma_2_11_vert {S : Finset Pt2} {p_l : Pt2} {Q : Vec3}
   have hnu_empty : ∀ u ∈ ordVertices S, ¬ isAttached S p_l u := by
     intro u hu hatt
     have hmem : u ∈ (ordVertices S).filter (fun u => isAttached S p_l u) :=
-      Finset.mem_filter.mpr ⟨hu, hatt⟩
-    have hpos : 0 < nu S p_l := Finset.card_pos.mpr ⟨u, hmem⟩
+      𝒜.mpr                 ⟨hu, hatt⟩
+    have hpos : 0 < nu S p_l := 𝒶.mpr               ⟨u, hmem⟩
     omega
   have hR₁_on : dot (lift p_l) R₁ = 0 := hR₁_case.resolve_right (hnu_empty R₁ hR₁_ord)
   have hR₂_on : dot (lift p_l) R₂ = 0 := hR₂_case.resolve_right (hnu_empty R₂ hR₂_ord)
@@ -3634,16 +3637,16 @@ lemma lemma_2_11_vert {S : Finset Pt2} {p_l : Pt2} {Q : Vec3}
   set ordOn := (ordVertices S).filter (fun u => dot (lift p_l) u = 0)
   have hsub : ({Q, R₁, R₂} : Finset Vec3) ⊆ ordOn := by
     intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [𝒥                , 𝒞                   ] at hx
     rcases hx with rfl | rfl | rfl
-    · exact Finset.mem_filter.mpr ⟨hQ_ord, hQ_on⟩
-    · exact Finset.mem_filter.mpr ⟨hR₁_ord, hR₁_on⟩
-    · exact Finset.mem_filter.mpr ⟨hR₂_ord, hR₂_on⟩
+    · exact 𝒜.mpr                 ⟨hQ_ord, hQ_on⟩
+    · exact 𝒜.mpr                 ⟨hR₁_ord, hR₁_on⟩
+    · exact 𝒜.mpr                 ⟨hR₂_ord, hR₂_on⟩
   have hcard3 : ({Q, R₁, R₂} : Finset Vec3).card = 3 := by
-    rw [Finset.card_insert_of_notMem (by simp [hR₁_neQ.symm, hR₂_neQ.symm]),
-        Finset.card_pair hR₁_neR₂]
+    rw [𝒩                            (by simp [hR₁_neQ.symm, hR₂_neQ.symm]),
+        𝒪                hR₁_neR₂]
   have hge3 : 3 ≤ mu S p_l := by
-    change 3 ≤ ordOn.card; rw [← hcard3]; exact Finset.card_le_card hsub
+    change 3 ≤ ordOn.card; rw [← hcard3]; exact 𝒯                   hsub
   omega
 
 theorem contradict_p₁_split
@@ -3914,8 +3917,8 @@ theorem contradict_p₁_split
         _ = canon w₁ := by rcases hw₁u with rfl | rfl <;> simp
         _ = canon e_A₁ := by rw [hw₁_smul, canon_smul hsA₁_ne]
     have hmem_set : canon e_A₁ ∈ ({canon T₁.e_A, canon T₁.e_B} : Set Vec3) := by
-      rw [hsetAB₁]; exact Set.mem_insert _ _
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem_set
+      rw [hsetAB₁]; exact 𝓓              _ _
+    simp only [𝒷                 , 𝒵                    ] at hmem_set
     rwa [hu_can]
   exact lemma_2_11_vert T₁ T₂ R.hQ_ord hQ_p₁ hT₁_sol hT₁_bw hT₂_sol (Or.inr hT₂_wide)
     hQ₁ hQ₂ hdisj R.hbad₁
@@ -3951,20 +3954,20 @@ theorem A_not_ordinary {m : Pt2} (hm : m ∈ R.H) (hum : R.u m = 0) :
     have hhp₁ : h ≠ R.p₁ := (R.mem_H_iff.mp hh).2.1
     have hA_ord' : isOrdinary S A := mem_ordVertices_iff.mp hA_ord
     have hp₁_in : R.p₁ ∈ incLines S A :=
-      Finset.mem_filter.mpr ⟨R.hp₁, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
+      𝒜.mpr                 ⟨R.hp₁, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
     have hm_in : m ∈ incLines S A :=
-      Finset.mem_filter.mpr ⟨hm_S, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
+      𝒜.mpr                 ⟨hm_S, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
     have hh_in : h ∈ incLines S A := by
-      refine Finset.mem_filter.mpr ⟨hh_S, ?_⟩
+      refine 𝒜.mpr                 ⟨hh_S, ?_⟩
       rw [← hcanB, dot_canon_eq_zero_iff he_B_ne, R.dot_lift_H_vec hh, ← huh0]
       ring
     have hsub : ({R.p₁, m, h} : Finset Pt2) ⊆ incLines S A := by
-      intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      intro x hx; simp only [𝒥                , 𝒞                   ] at hx
       rcases hx with rfl | rfl | rfl <;> assumption
     have hc3 : ({R.p₁, m, h} : Finset Pt2).card = 3 := by
-      rw [Finset.card_insert_of_notMem (by simp [hmp₁, hhp₁.symm]),
-          Finset.card_pair hhm.symm]
-    have := Finset.card_le_card hsub
+      rw [𝒩                            (by simp [hmp₁, hhp₁.symm]),
+          𝒪                hhm.symm]
+    have := 𝒯                   hsub
     rw [hc3, hA_ord'.2] at this; omega
   -- Build T on R.p₁ with q₁ = R.p₂, q₂ = m
   rcases mkTriOfDualBasis R.hp₁ R.hp₂ hm_S
@@ -4025,13 +4028,13 @@ theorem A_not_ordinary {m : Pt2} (hm : m ∈ R.H) (hum : R.u m = 0) :
   obtain ⟨R₀, hR₀_ord, _, hR₀_neA, hR₀_neB, hR₀_case⟩ := lemma_2_8 T hsol (Or.inr hwide)
   have hnu_empty : ¬ isAttached S R.p₁ R₀ := by
     intro hatt
-    have hpos : 0 < nu S R.p₁ := Finset.card_pos.mpr ⟨R₀, Finset.mem_filter.mpr ⟨hR₀_ord, hatt⟩⟩
+    have hpos : 0 < nu S R.p₁ := 𝒶.mpr               ⟨R₀, 𝒜.mpr                 ⟨hR₀_ord, hatt⟩⟩
     have := R.hbad₁.2; omega
   have hR₀_on : dot (lift R.p₁) R₀ = 0 := hR₀_case.resolve_right hnu_empty
   have hR₀_notin : R₀ ∉ ({canon e_A, canon e_B} : Set Vec3) := by
     rw [← hsetAB]; simp [hR₀_neA, hR₀_neB]
   rw [hcanA, hcanB] at hR₀_notin
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hR₀_notin
+  simp only [𝒷                 , 𝒵                    , not_or] at hR₀_notin
   have hQA_ne : Q ≠ A := by
     intro heq
     have hp₂Q : dot (lift R.p₂) Q = 0 := by
@@ -4040,16 +4043,16 @@ theorem A_not_ordinary {m : Pt2} (hm : m ∈ R.H) (hum : R.u m = 0) :
     exact ne_of_gt R.hp₂_U hp₂Q
   set ordOn := (ordVertices S).filter (fun u => dot (lift R.p₁) u = 0)
   have hsub : ({Q, A, R₀} : Finset Vec3) ⊆ ordOn := by
-    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    intro x hx; simp only [𝒥                , 𝒞                   ] at hx
     rcases hx with rfl | rfl | rfl
-    · exact Finset.mem_filter.mpr ⟨R.hQ_ord, by simp [Q, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero R.hp12)]⟩
-    · exact Finset.mem_filter.mpr ⟨hA_ord, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
-    · exact Finset.mem_filter.mpr ⟨hR₀_ord, hR₀_on⟩
+    · exact 𝒜.mpr                 ⟨R.hQ_ord, by simp [Q, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero R.hp12)]⟩
+    · exact 𝒜.mpr                 ⟨hA_ord, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
+    · exact 𝒜.mpr                 ⟨hR₀_ord, hR₀_on⟩
   have hc3 : ({Q, A, R₀} : Finset Vec3).card = 3 := by
-    rw [Finset.card_insert_of_notMem (by simp [hQA_ne, Ne.symm hR₀_notin.1]),
-        Finset.card_pair (Ne.symm hR₀_notin.2)]
+    rw [𝒩                            (by simp [hQA_ne, Ne.symm hR₀_notin.1]),
+        𝒪                (Ne.symm hR₀_notin.2)]
   have hge3 : 3 ≤ mu S R.p₁ := by
-    change 3 ≤ ordOn.card; rw [← hc3]; exact Finset.card_le_card hsub
+    change 3 ≤ ordOn.card; rw [← hc3]; exact 𝒯                   hsub
   have := R.hbad₁.1; omega
 
 /-! ### Step 2: No Interior Boundary Points & Extraction of Four Corner Lines `l₃, l₄, l₅, l₆` -/
@@ -4066,12 +4069,12 @@ lemma exists_two_u0 :
   have hcard_ne : (incLines S A).card ≠ 2 := fun hc2 =>
     hnot_ord (mem_ordVertices_iff.mpr ⟨hA_v, hc2⟩)
   have hp₁_in : R.p₁ ∈ incLines S A :=
-    Finset.mem_filter.mpr ⟨R.hp₁, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
+    𝒜.mpr                 ⟨R.hp₁, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
   have hm₀_in : m₀ ∈ incLines S A :=
-    Finset.mem_filter.mpr ⟨hm₀_S, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
+    𝒜.mpr                 ⟨hm₀_S, by simp [A, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hmp₁)]⟩
   obtain ⟨m₁, hm₁_in, hm₁_p₁, hm₁_m₀⟩ :=
     exists_third_of_card_ne_two hp₁_in hm₀_in hmp₁ hcard_ne
-  rcases Finset.mem_filter.mp hm₁_in with ⟨hm₁_S, hm₁_A⟩
+  rcases 𝒜.mp                 hm₁_in with ⟨hm₁_S, hm₁_A⟩
   have heB_ne : R.vec 0 1 0 ≠ 0 := R.vec_ne_zero (Or.inr (Or.inl one_ne_zero))
   have hcanB : canon (R.vec 0 1 0) = A := by
     apply canon_eq_lineVert_of_ortho hmp₁ heB_ne
@@ -4222,13 +4225,13 @@ theorem exists_corners :
   have h46 : l₄ ≠ l₆ := by rintro rfl; linarith
   have h56 : l₅ ≠ l₆ := by rintro rfl; linarith
   have hcard4 : ({l₃, l₄, l₅, l₆} : Finset Pt2).card = 4 := by
-    rw [Finset.card_insert_of_notMem (by simp [h34, h35, h36]),
-        Finset.card_insert_of_notMem (by simp [h45, h46]),
-        Finset.card_pair h56]
+    rw [𝒩                            (by simp [h34, h35, h36]),
+        𝒩                            (by simp [h45, h46]),
+        𝒪                h56]
   refine ⟨l₃, hl₃, l₄, hl₄, l₅, hl₅, l₆, hl₆,
     hu3, hv3, hu4, hv4, hu5, hv5, hu6, hv6, hcard4, ?_⟩
   intro h hh hnot
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
+  simp only [𝒥                , 𝒞                   , not_or] at hnot
   rcases hnot with ⟨hne3, hne4, hne5, hne6⟩
   have hu0_ne : R.u h ≠ 0 := by
     intro hu0
@@ -4274,19 +4277,19 @@ theorem mkRectSetup {S : Finset Pt2}
   set Hset := (S.erase p₁).erase p₂
   have hdQ_ne : ∀ h ∈ Hset, dot (lift h) Q ≠ 0 := by
     intro h hh hx0
-    rcases Finset.mem_erase.mp hh with ⟨hh2, hh1_er⟩
-    rcases Finset.mem_erase.mp hh1_er with ⟨hh1, hhS⟩
+    rcases 𝒢.mp                hh with ⟨hh2, hh1_er⟩
+    rcases 𝒢.mp                hh1_er with ⟨hh1, hhS⟩
     have hQ : isOrdinary S Q := mem_ordVertices_iff.mp hQ_ord
-    have hp1_in : p₁ ∈ incLines S Q := Finset.mem_filter.mpr ⟨hp₁, hQ_p₁⟩
-    have hp2_in : p₂ ∈ incLines S Q := Finset.mem_filter.mpr ⟨hp₂, hQ_p₂⟩
-    have hh_in : h ∈ incLines S Q := Finset.mem_filter.mpr ⟨hhS, hx0⟩
+    have hp1_in : p₁ ∈ incLines S Q := 𝒜.mpr                 ⟨hp₁, hQ_p₁⟩
+    have hp2_in : p₂ ∈ incLines S Q := 𝒜.mpr                 ⟨hp₂, hQ_p₂⟩
+    have hh_in : h ∈ incLines S Q := 𝒜.mpr                 ⟨hhS, hx0⟩
     have hsub : ({p₁, p₂, h} : Finset Pt2) ⊆ incLines S Q := by
-      intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      intro x hx; simp only [𝒥                , 𝒞                   ] at hx
       rcases hx with rfl | rfl | rfl <;> assumption
     have hc3 : ({p₁, p₂, h} : Finset Pt2).card = 3 := by
-      rw [Finset.card_insert_of_notMem (by simp [hp12, hh1.symm]),
-          Finset.card_pair hh2.symm]
-    have := Finset.card_le_card hsub
+      rw [𝒩                            (by simp [hp12, hh1.symm]),
+          𝒪                hh2.symm]
+    have := 𝒯                   hsub
     rw [hc3, hQ.2] at this; omega
   -- Helper constructing r_U for an arbitrary ordered pair (q₁, q₂) with lineVert q₁ q₂ = Q
   have hex_coord : ∀ (q₁ q₂ : Pt2), q₁ ∈ S → q₂ ∈ S → q₁ ≠ q₂ →
@@ -4320,36 +4323,36 @@ theorem mkRectSetup {S : Finset Pt2}
     set f : Pt2 → ℝ := fun h => -dot (lift h) r / dot (lift h) Q
     -- Since mu S q₁ = 2 and Q ∈ ordOn q₁, there exists M₁ ∈ ordOn q₁ with M₁ ≠ Q
     set ordOn := (ordVertices S).filter (fun u => dot (lift q₁) u = 0)
-    have hQ_in : Q ∈ ordOn := Finset.mem_filter.mpr ⟨hQ_ord, hQ1⟩
+    have hQ_in : Q ∈ ordOn := 𝒜.mpr                 ⟨hQ_ord, hQ1⟩
     have hcard_ne1 : ordOn.card ≠ 1 := by have := hbad.1; change ordOn.card = 2 at this; omega
     have hex_M : ∃ M ∈ ordOn, M ≠ Q := by
       by_contra hall
       push Not at hall
       apply hcard_ne1
       have hEq : ordOn = {Q} := by
-        ext x; simp only [Finset.mem_singleton]
+        ext x; simp only [𝒞                   ]
         exact ⟨fun hx => hall x hx, by rintro rfl; exact hQ_in⟩
-      rw [hEq, Finset.card_singleton]
+      rw [hEq, 𝓂                    ]
     rcases hex_M with ⟨M, hM_in, hM_neQ⟩
-    rcases Finset.mem_filter.mp hM_in with ⟨hM_ord, hM_q₁⟩
+    rcases 𝒜.mp                 hM_in with ⟨hM_ord, hM_q₁⟩
     rcases mem_ordVertices_iff.mp hM_ord with ⟨hM_v, hM_c2⟩
-    have hq₁_incM : q₁ ∈ incLines S M := Finset.mem_filter.mpr ⟨hq₁, hM_q₁⟩
+    have hq₁_incM : q₁ ∈ incLines S M := 𝒜.mpr                 ⟨hq₁, hM_q₁⟩
     have hex_h₁ : ∃ h₁ ∈ incLines S M, h₁ ≠ q₁ := by
       by_contra hall; push Not at hall
       have hEq : incLines S M = {q₁} := by
-        ext x; simp only [Finset.mem_singleton]
+        ext x; simp only [𝒞                   ]
         exact ⟨fun hx => hall x hx, by rintro rfl; exact hq₁_incM⟩
-      rw [hEq, Finset.card_singleton] at hM_c2; omega
+      rw [hEq, 𝓂                    ] at hM_c2; omega
     rcases hex_h₁ with ⟨h₁, hh₁_inc, hh₁_ne1⟩
-    rcases Finset.mem_filter.mp hh₁_inc with ⟨hh₁_S, hh₁_M⟩
+    rcases 𝒜.mp                 hh₁_inc with ⟨hh₁_S, hh₁_M⟩
     have hM_eq : M = lineVert q₁ h₁ := by
       rw [← canon_of_mem_vertices hM_v]
       exact canon_eq_lineVert_of_ortho hh₁_ne1.symm (ne_zero_of_mem_vertices hM_v) hM_q₁ hh₁_M
     have hh₁_ne2 : h₁ ≠ q₂ := by
       intro rfl; exact hM_neQ (hM_eq.trans hQ_eq.symm)
     have hh₁_H : h₁ ∈ Hset := by
-      have hh_er2 : h₁ ∈ S.erase q₂ := Finset.mem_erase.mpr ⟨hh₁_ne2, hh₁_S⟩
-      rcases Finset.mem_insert.mp (hS_sub hh_er2) with rfl | hhH
+      have hh_er2 : h₁ ∈ S.erase q₂ := 𝒢.mpr                ⟨hh₁_ne2, hh₁_S⟩
+      rcases 𝒥.mp                 (hS_sub hh_er2) with rfl | hhH
       · exact absurd rfl hh₁_ne1
       · exact hhH
     -- Show f is non-constant on Hset (otherwise S.erase q₂ ⊆ {q₁, h₁}, near-pencil!)
@@ -4371,45 +4374,45 @@ theorem mkRectSetup {S : Finset Pt2}
         exact canon_eq_lineVert_of_ortho hh₁_ne1.symm hw_ne hw_q₁ (hw_H h₁ hh₁_H)
       have hH_sub : Hset ⊆ {h₁} := by
         intro h hh
-        simp only [Finset.mem_singleton]
+        simp only [𝒞                   ]
         by_contra hne
-        have hh_S : h ∈ S := (Finset.mem_erase.mp (Finset.mem_erase.mp hh).2).2
+        have hh_S : h ∈ S := (𝒢.mp                (𝒢.mp                hh).2).2
         have hh_ne1 : h ≠ q₁ := (hH_ne h hh).1
         have hh_M : dot (lift h) M = 0 := by
           rw [← hcan_w, dot_canon_eq_zero_iff hw_ne]; exact hw_H h hh
-        have hh_inc : h ∈ incLines S M := Finset.mem_filter.mpr ⟨hh_S, hh_M⟩
+        have hh_inc : h ∈ incLines S M := 𝒜.mpr                 ⟨hh_S, hh_M⟩
         have hsub : ({q₁, h₁, h} : Finset Pt2) ⊆ incLines S M := by
-          intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+          intro x hx; simp only [𝒥                , 𝒞                   ] at hx
           rcases hx with rfl | rfl | rfl <;> assumption
         have hc3 : ({q₁, h₁, h} : Finset Pt2).card = 3 := by
-          rw [Finset.card_insert_of_notMem (by simp [hh₁_ne1.symm, hh_ne1.symm]),
-              Finset.card_pair (Ne.symm hne)]
-        have := Finset.card_le_card hsub
+          rw [𝒩                            (by simp [hh₁_ne1.symm, hh_ne1.symm]),
+              𝒪                (Ne.symm hne)]
+        have := 𝒯                   hsub
         rw [hc3, hM_c2] at this; omega
       apply hnp
       refine ⟨q₂, hq₂, ?_⟩
       apply (collinear_pair ℝ q₁ h₁).subset
       intro x hx
-      have hx_er : x ∈ S.erase q₂ := Finset.mem_coe.mp hx
-      rcases Finset.mem_insert.mp (hS_sub hx_er) with rfl | hxH
-      · exact Set.mem_insert _ _
-      · exact Set.mem_insert_of_mem _ (Finset.mem_singleton.mp (hH_sub hxH))
+      have hx_er : x ∈ S.erase q₂ := 𝒦.mp              hx
+      rcases 𝒥.mp                 (hS_sub hx_er) with rfl | hxH
+      · exact 𝓓              _ _
+      · exact Set.mem_insert_of_mem _ (𝒞.mp                    (hH_sub hxH))
     rcases hex_h₂ with ⟨h₂, hh₂_H, hfh_ne⟩
-    have himg_ne : (Hset.image f).Nonempty := ⟨f h₁, Finset.mem_image_of_mem f hh₁_H⟩
+    have himg_ne : (Hset.image f).Nonempty := ⟨f h₁, 𝒹                       f hh₁_H⟩
     set fmin := (Hset.image f).min' himg_ne
     set fmax := (Hset.image f).max' himg_ne
     have hfmin_le : ∀ h ∈ Hset, fmin ≤ f h :=
-      fun h hh => Finset.min'_le _ _ (Finset.mem_image_of_mem f hh)
+      fun h hh => 𝓐              _ _ (𝒹                       f hh)
     have hfmax_ge : ∀ h ∈ Hset, f h ≤ fmax :=
-      fun h hh => Finset.le_max' _ _ (Finset.mem_image_of_mem f hh)
+      fun h hh => 𝓒              _ _ (𝒹                       f hh)
     have hf_lt : fmin < fmax := by
       have h1a := hfmin_le h₁ hh₁_H
       have h1b := hfmax_ge h₁ hh₁_H
       have h2a := hfmin_le h₂ hh₂_H
       have h2b := hfmax_ge h₂ hh₂_H
       rcases lt_or_gt_of_ne hfh_ne with hlt | hgt <;> linarith
-    rcases Finset.mem_image.mp (Finset.min'_mem (Hset.image f) himg_ne) with ⟨hm₀, hhm₀, hfm₀⟩
-    rcases Finset.mem_image.mp (Finset.max'_mem (Hset.image f) himg_ne) with ⟨hm₁, hhm₁, hfm₁⟩
+    rcases 𝒲.mp                (𝓎               (Hset.image f) himg_ne) with ⟨hm₀, hhm₀, hfm₀⟩
+    rcases 𝒲.mp                (𝓏               (Hset.image f) himg_ne) with ⟨hm₁, hhm₁, hfm₁⟩
     set Δ := fmax - fmin
     have hΔ_pos : 0 < Δ := by dsimp [Δ]; linarith
     have hΔ_ne : Δ ≠ 0 := ne_of_gt hΔ_pos
@@ -4435,22 +4438,22 @@ theorem mkRectSetup {S : Finset Pt2}
       rw [hval hm₁ hhm₁, hfm₁]; exact div_self hΔ_ne
   obtain ⟨b_U, hp₁_U, hp₂_U, hu_b, hex_u0, hex_u1⟩ :=
     hex_coord p₁ p₂ hp₁ hp₂ hp12 hbad₁ hQ_p₁ hQ_p₂
-      (fun h hh => ⟨(Finset.mem_erase.mp (Finset.mem_erase.mp hh).2).1,
-                    (Finset.mem_erase.mp hh).1⟩)
+      (fun h hh => ⟨(𝒢.mp                (𝒢.mp                hh).2).1,
+                    (𝒢.mp                hh).1⟩)
       (fun x hx => by
-        rcases Finset.mem_erase.mp hx with ⟨hxp₂, hxS⟩
+        rcases 𝒢.mp                hx with ⟨hxp₂, hxS⟩
         by_cases hxp₁ : x = p₁
-        · subst hxp₁; exact Finset.mem_insert_self _ _
-        · exact Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hxp₂, Finset.mem_erase.mpr ⟨hxp₁, hxS⟩⟩))
+        · subst hxp₁; exact 𝒳                      _ _
+        · exact 𝒱                        (𝒢.mpr                ⟨hxp₂, 𝒢.mpr                ⟨hxp₁, hxS⟩⟩))
   obtain ⟨b_V, hp₂_V, hp₁_V, hv_b, hex_v0, hex_v1⟩ :=
     hex_coord p₂ p₁ hp₂ hp₁ hp12.symm hbad₂ hQ_p₂ hQ_p₁
-      (fun h hh => ⟨(Finset.mem_erase.mp hh).1,
-                    (Finset.mem_erase.mp (Finset.mem_erase.mp hh).2).1⟩)
+      (fun h hh => ⟨(𝒢.mp                hh).1,
+                    (𝒢.mp                (𝒢.mp                hh).2).1⟩)
       (fun x hx => by
-        rcases Finset.mem_erase.mp hx with ⟨hxp₁, hxS⟩
+        rcases 𝒢.mp                hx with ⟨hxp₁, hxS⟩
         by_cases hxp₂ : x = p₂
-        · subst hxp₂; exact Finset.mem_insert_self _ _
-        · exact Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hxp₂, Finset.mem_erase.mpr ⟨hxp₁, hxS⟩⟩))
+        · subst hxp₂; exact 𝒳                      _ _
+        · exact 𝒱                        (𝒢.mpr                ⟨hxp₂, 𝒢.mpr                ⟨hxp₁, hxS⟩⟩))
   exact ⟨{
     p₁ := p₁, p₂ := p₂, hp₁ := hp₁, hp₂ := hp₂, hp12 := hp12,
     hbad₁ := hbad₁, hbad₂ := hbad₂, hQ_ord := hQ_ord,
@@ -4694,7 +4697,7 @@ lemma subcase_3c {S : Finset Pt2} (R : RectSetup S)
     exact mul_ne_zero (by linarith) (ne_of_gt R.hp₂_U)
   have hincE : incLines S E = {l₃, l} := by
     ext h
-    simp only [incLines, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+    simp only [incLines, 𝒜                , 𝒥                , 𝒞                   ]
     constructor
     · rintro ⟨hhS, hhE⟩
       rw [← hcanE, dot_canon_eq_zero_iff he_E_ne] at hhE
@@ -4713,7 +4716,7 @@ lemma subcase_3c {S : Finset Pt2} (R : RectSetup S)
       · exact ⟨hl₃_S, by simp [E, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hl₃_ne_l)]⟩
       · exact ⟨hl_S, by simp [E, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hl₃_ne_l)]⟩
   have hE_ord : isOrdinary S E :=
-    ⟨lineVert_mem_vertices hl₃_S hl_S hl₃_ne_l, by rw [hincE, Finset.card_pair hl₃_ne_l]⟩
+    ⟨lineVert_mem_vertices hl₃_S hl_S hl₃_ne_l, by rw [hincE, 𝒪                hl₃_ne_l]⟩
   -- Step 3c.2: Build T_ECM on R.p₂ (q₁ = l, q₂ = l₃) and deduce isBlemished T_ECM from nu S p₂ = 0
   set e_B_E := R.vec 0 0 1
   set e_A_E := R.vec (R.v l) 0 1
@@ -4733,10 +4736,10 @@ lemma subcase_3c {S : Finset Pt2} (R : RectSetup S)
     apply hwide_E_imp
     intro h hhS hhp₂ hhE
     have hh_inc : h ∈ incLines S E := by
-      refine Finset.mem_filter.mpr ⟨hhS, ?_⟩
+      refine 𝒜.mpr                 ⟨hhS, ?_⟩
       rwa [← hcanE, dot_canon_eq_zero_iff he_E_ne]
     rw [hincE] at hh_inc
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hh_inc
+    simp only [𝒥                , 𝒞                   ] at hh_inc
     rcases hh_inc with rfl | rfl
     · rw [R.dot_lift_H_vec hl₃ 0 0 1, hu3, hv3]; simp
     · rw [R.dot_lift_H_vec hl (R.v h) 0 1]; simp
@@ -4745,7 +4748,7 @@ lemma subcase_3c {S : Finset Pt2} (R : RectSetup S)
     have hatt : isAttached S R.p₂ E :=
       ⟨hE_ord, hE_p₂, ⟨T_ECM, hcanP_E.trans hcanE, ⟨hT_ECM_wide, hnotblem⟩⟩⟩
     have hpos : 0 < nu S R.p₂ :=
-      Finset.card_pos.mpr ⟨E, Finset.mem_filter.mpr ⟨mem_ordVertices_iff.mpr hE_ord, hatt⟩⟩
+      𝒶.mpr               ⟨E, 𝒜.mpr                 ⟨mem_ordVertices_iff.mpr hE_ord, hatt⟩⟩
     have := R.hbad₂.2; omega
   -- Step 3c.3: Extract blemishing vertex q₀ ∈ vertices S and an interior line m ∈ H₀ through q₀
   rcases hT_ECM_blem with ⟨q₀, hq₀_v, hq₀_tri, hq₀_p₂, hq₀_neE⟩
@@ -4790,20 +4793,20 @@ lemma subcase_3c {S : Finset Pt2} (R : RectSetup S)
     push Not at hall
     have hsub : incLines S q₀ ⊆ {l₃, l} := by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton]
+      simp only [𝒥                , 𝒞                   ]
       by_cases hx3 : x = l₃
       · exact Or.inl hx3
       · exact Or.inr (hall x hx hx3)
     have heq_set : incLines S q₀ = {l₃, l} :=
-      Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair hl₃_ne_l]; exact hc2)
-    have hl₃_in : l₃ ∈ incLines S q₀ := heq_set ▸ Finset.mem_insert_self _ _
-    have hl_in : l ∈ incLines S q₀ := heq_set ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-    have hd3 : dot (lift l₃) q₀ = 0 := (Finset.mem_filter.mp hl₃_in).2
-    have hdl : dot (lift l) q₀ = 0 := (Finset.mem_filter.mp hl_in).2
+      𝓆                              hsub (by rw [𝒪                hl₃_ne_l]; exact hc2)
+    have hl₃_in : l₃ ∈ incLines S q₀ := heq_set ▸ 𝒳                      _ _
+    have hl_in : l ∈ incLines S q₀ := heq_set ▸ 𝒱                        (𝒬                         _)
+    have hd3 : dot (lift l₃) q₀ = 0 := (𝒜.mp                 hl₃_in).2
+    have hdl : dot (lift l) q₀ = 0 := (𝒜.mp                 hl_in).2
     exact hq₀_neE ((canon_of_mem_vertices hq₀_v).symm.trans
       (canon_eq_lineVert_of_ortho hl₃_ne_l hq₀_ne hd3 hdl))
   rcases hex_m with ⟨m, hm_inc, hml₃, hml⟩
-  rcases Finset.mem_filter.mp hm_inc with ⟨hm_S, hm_q₀⟩
+  rcases 𝒜.mp                 hm_inc with ⟨hm_S, hm_q₀⟩
   rw [← hcan_w₀, dot_canon_eq_zero_iff hw₀_ne] at hm_q₀
   have hm_H : m ∈ R.H := by
     rcases R.mem_S_cases hm_S with rfl | rfl | hmH
@@ -4833,7 +4836,7 @@ lemma subcase_3c {S : Finset Pt2} (R : RectSetup S)
   have htP_neg : tP * (R.u m * R.v l - R.v m * R.u l) < 0 :=
     mul_neg_of_pos_of_neg htP_pos (by linarith)
   have hm_notin4 : m ∉ ({l₃, l₄, l₅, l₆} : Finset Pt2) := by
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    simp only [𝒥                , 𝒞                   , not_or]
     refine ⟨hml₃, ?_, hml₅, ?_⟩
     · rintro rfl; rw [hu4, hv4] at hgm_lin htP_neg
       have hvl1 : R.v l < 1 := lt_trans hvlt hul1
@@ -4939,22 +4942,22 @@ theorem no_interior_v_lt_u {S : Finset Pt2} (R : RectSetup S)
   by_contra hnot
   push Not at hnot
   rcases hnot with ⟨h₀, hh₀_H₀, hh₀_lt⟩
-  have hH_gt_ne : H_gt.Nonempty := ⟨h₀, Finset.mem_filter.mpr ⟨hh₀_H₀, hh₀_lt⟩⟩
+  have hH_gt_ne : H_gt.Nonempty := ⟨h₀, 𝒜.mpr                 ⟨hh₀_H₀, hh₀_lt⟩⟩
   set ratio : Pt2 → ℝ := fun h => R.v h / (R.u h - R.v h)
   have himg_ne : (H_gt.image ratio).Nonempty := hH_gt_ne.image ratio
   set emin := (H_gt.image ratio).min' himg_ne
-  rcases Finset.mem_image.mp (Finset.min'_mem (H_gt.image ratio) himg_ne) with ⟨l₀, hl₀_gt, hrl₀⟩
+  rcases 𝒲.mp                (𝓎               (H_gt.image ratio) himg_ne) with ⟨l₀, hl₀_gt, hrl₀⟩
   set Cand := H_gt.filter (fun h => ratio h = emin)
-  have hCand_ne : Cand.Nonempty := ⟨l₀, Finset.mem_filter.mpr ⟨hl₀_gt, hrl₀⟩⟩
+  have hCand_ne : Cand.Nonempty := ⟨l₀, 𝒜.mpr                 ⟨hl₀_gt, hrl₀⟩⟩
   -- Every l ∈ Cand satisfies the universal slope bound for all h ∈ R.H \ {l₅}
   have hCand_slope : ∀ l ∈ Cand, ∀ h ∈ R.H, h ≠ l₅ → R.u h * R.v l ≤ R.v h * R.u l := by
     intro l hl_c h hh hh5
-    rcases Finset.mem_filter.mp hl_c with ⟨hl_gt, hrl⟩
-    rcases Finset.mem_filter.mp hl_gt with ⟨hl_H₀, hvlt_l⟩
-    rcases Finset.mem_sdiff.mp hl_H₀ with ⟨hl_H, hl_not4⟩
+    rcases 𝒜.mp                 hl_c with ⟨hl_gt, hrl⟩
+    rcases 𝒜.mp                 hl_gt with ⟨hl_H₀, hvlt_l⟩
+    rcases 𝒰.mp                hl_H₀ with ⟨hl_H, hl_not4⟩
     rcases hinterior l hl_H hl_not4 with ⟨hul0, hul1, hvl0, _⟩
     by_cases hh4_mem : h ∈ ({l₃, l₄, l₅, l₆} : Finset Pt2)
-    · simp only [Finset.mem_insert, Finset.mem_singleton] at hh4_mem
+    · simp only [𝒥                , 𝒞                   ] at hh4_mem
       rcases hh4_mem with rfl | rfl | rfl | rfl
       · simp [hu3, hv3]
       · rw [hu4, hv4]; linarith
@@ -4962,9 +4965,9 @@ theorem no_interior_v_lt_u {S : Finset Pt2} (R : RectSetup S)
       · rw [hu6, hv6]; linarith
     · rcases hinterior h hh hh4_mem with ⟨huh0, huh1, hvh0, hvh1⟩
       by_cases hvlt_h : R.v h < R.u h
-      · have hh_gt : h ∈ H_gt := Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hh, hh4_mem⟩, hvlt_h⟩
+      · have hh_gt : h ∈ H_gt := 𝒜.mpr                 ⟨𝒰.mpr                ⟨hh, hh4_mem⟩, hvlt_h⟩
         have hle_r : ratio l ≤ ratio h := by
-          rw [hrl]; exact Finset.min'_le _ _ (Finset.mem_image_of_mem ratio hh_gt)
+          rw [hrl]; exact 𝓐              _ _ (𝒹                       ratio hh_gt)
         dsimp [ratio] at hle_r
         have hd_l : 0 < R.u l - R.v l := by linarith
         have hd_h : 0 < R.u h - R.v h := by linarith
@@ -4976,12 +4979,12 @@ theorem no_interior_v_lt_u {S : Finset Pt2} (R : RectSetup S)
   have hCand_eq : ∀ l ∈ Cand, ∀ h ∈ R.H, h ≠ l₅ →
       R.u h * R.v l = R.v h * R.u l → h = l₃ ∨ h ∈ Cand := by
     intro l hl_c h hh hh5 heq
-    rcases Finset.mem_filter.mp hl_c with ⟨hl_gt, hrl⟩
-    rcases Finset.mem_filter.mp hl_gt with ⟨hl_H₀, hvlt_l⟩
-    rcases Finset.mem_sdiff.mp hl_H₀ with ⟨hl_H, hl_not4⟩
+    rcases 𝒜.mp                 hl_c with ⟨hl_gt, hrl⟩
+    rcases 𝒜.mp                 hl_gt with ⟨hl_H₀, hvlt_l⟩
+    rcases 𝒰.mp                hl_H₀ with ⟨hl_H, hl_not4⟩
     rcases hinterior l hl_H hl_not4 with ⟨hul0, _, hvl0, _⟩
     by_cases hh4_mem : h ∈ ({l₃, l₄, l₅, l₆} : Finset Pt2)
-    · simp only [Finset.mem_insert, Finset.mem_singleton] at hh4_mem
+    · simp only [𝒥                , 𝒞                   ] at hh4_mem
       rcases hh4_mem with rfl | rfl | rfl | rfl
       · exact Or.inl rfl
       · rw [hu4, hv4] at heq; linarith
@@ -4990,8 +4993,8 @@ theorem no_interior_v_lt_u {S : Finset Pt2} (R : RectSetup S)
     · right
       rcases hinterior h hh hh4_mem with ⟨huh0, _, hvh0, _⟩
       have hvlt_h : R.v h < R.u h := by nlinarith
-      have hh_gt : h ∈ H_gt := Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hh, hh4_mem⟩, hvlt_h⟩
-      refine Finset.mem_filter.mpr ⟨hh_gt, ?_⟩
+      have hh_gt : h ∈ H_gt := 𝒜.mpr                 ⟨𝒰.mpr                ⟨hh, hh4_mem⟩, hvlt_h⟩
+      refine 𝒜.mpr                 ⟨hh_gt, ?_⟩
       rw [← hrl]; dsimp [ratio]
       have hd_l : R.u l - R.v l ≠ 0 := by linarith
       have hd_h : R.u h - R.v h ≠ 0 := by linarith
@@ -5000,8 +5003,8 @@ theorem no_interior_v_lt_u {S : Finset Pt2} (R : RectSetup S)
   -- Three exhaustive cases on u + v over Cand
   by_cases hcase_lt : ∃ l ∈ Cand, R.u l + R.v l < 1
   · rcases hcase_lt with ⟨l, hl_c, hsum_lt⟩
-    rcases Finset.mem_filter.mp (Finset.mem_filter.mp hl_c).1 with ⟨hl_H₀, hvlt_l⟩
-    rcases Finset.mem_sdiff.mp hl_H₀ with ⟨hl_H, hl_not4⟩
+    rcases 𝒜.mp                 (𝒜.mp                 hl_c).1 with ⟨hl_H₀, hvlt_l⟩
+    rcases 𝒰.mp                hl_H₀ with ⟨hl_H, hl_not4⟩
     rcases hinterior l hl_H hl_not4 with ⟨_, hul1, hvl0, _⟩
     exact R.subcase_3a hl₄ hl₅ hl₆ hl_H hu4 hv4 hu5 hv5 hu6 hv6
       hvl0 hvlt_l hul1 hsum_lt (hCand_slope l hl_c)
@@ -5009,14 +5012,14 @@ theorem no_interior_v_lt_u {S : Finset Pt2} (R : RectSetup S)
     · rcases hcase_gt with ⟨l', hl'_c, hsum_gt'⟩
       -- Choose l ∈ Cand maximizing R.v
       have hv_ne : (Cand.image R.v).Nonempty := hCand_ne.image R.v
-      rcases Finset.mem_image.mp (Finset.max'_mem (Cand.image R.v) hv_ne) with ⟨l, hl_c, hvl_max⟩
+      rcases 𝒲.mp                (𝓏               (Cand.image R.v) hv_ne) with ⟨l, hl_c, hvl_max⟩
       have hv_le_l : ∀ h ∈ Cand, R.v h ≤ R.v l := by
-        intro h hh_c; rw [hvl_max]; exact Finset.le_max' _ _ (Finset.mem_image_of_mem R.v hh_c)
-      rcases Finset.mem_filter.mp (Finset.mem_filter.mp hl_c).1 with ⟨hl_H₀, hvlt_l⟩
-      rcases Finset.mem_sdiff.mp hl_H₀ with ⟨hl_H, hl_not4⟩
+        intro h hh_c; rw [hvl_max]; exact 𝓒              _ _ (𝒹                       R.v hh_c)
+      rcases 𝒜.mp                 (𝒜.mp                 hl_c).1 with ⟨hl_H₀, hvlt_l⟩
+      rcases 𝒰.mp                hl_H₀ with ⟨hl_H, hl_not4⟩
       rcases hinterior l hl_H hl_not4 with ⟨hul0, hul1, hvl0, _⟩
-      rcases Finset.mem_filter.mp (Finset.mem_filter.mp hl'_c).1 with ⟨hl'_H₀, _⟩
-      rcases Finset.mem_sdiff.mp hl'_H₀ with ⟨hl'_H, hl'_not4⟩
+      rcases 𝒜.mp                 (𝒜.mp                 hl'_c).1 with ⟨hl'_H₀, _⟩
+      rcases 𝒰.mp                hl'_H₀ with ⟨hl'_H, hl'_not4⟩
       have hl'5 : l' ≠ l₅ := by rintro rfl; exact hl'_not4 (by simp)
       have heq_ll' : R.u l' * R.v l = R.v l' * R.u l := by
         have h1 := hCand_slope l hl_c l' hl'_H hl'5
@@ -5039,8 +5042,8 @@ theorem no_interior_v_lt_u {S : Finset Pt2} (R : RectSetup S)
         have h2 : ¬ (1 < R.u h + R.v h) := fun hgt => hcase_gt ⟨h, hh_c, hgt⟩
         linarith
       rcases hCand_ne with ⟨l, hl_c⟩
-      rcases Finset.mem_filter.mp (Finset.mem_filter.mp hl_c).1 with ⟨hl_H₀, hvlt_l⟩
-      rcases Finset.mem_sdiff.mp hl_H₀ with ⟨hl_H, hl_not4⟩
+      rcases 𝒜.mp                 (𝒜.mp                 hl_c).1 with ⟨hl_H₀, hvlt_l⟩
+      rcases 𝒰.mp                hl_H₀ with ⟨hl_H, hl_not4⟩
       rcases hinterior l hl_H hl_not4 with ⟨_, hul1, hvl0, _⟩
       have hsum_eq : R.u l + R.v l = 1 := hall_eq1 l hl_c
       exact R.subcase_3c hl₃ hl₄ hl₅ hl₆ hl_H hu3 hv3 hu4 hv4 hu5 hv5 hu6 hv6
@@ -5071,7 +5074,7 @@ theorem card_eq_seven {S : Finset Pt2} (R : RectSetup S) : S.card = 7 := by
   have hl₆' : l₆ ∈ R.swap12.H := by rwa [R.swap12_H]
   have hl₅' : l₅ ∈ R.swap12.H := by rwa [R.swap12_H]
   have hC4_swap : ({l₃, l₄, l₆, l₅} : Finset Pt2) = C4 := by
-    ext x; simp only [C4, Finset.mem_insert, Finset.mem_singleton]; tauto
+    ext x; simp only [C4, 𝒥                , 𝒞                   ]; tauto
   have hinterior' : ∀ h ∈ R.swap12.H, h ∉ ({l₃, l₄, l₆, l₅} : Finset Pt2) →
       0 < R.swap12.u h ∧ R.swap12.u h < 1 ∧ 0 < R.swap12.v h ∧ R.swap12.v h < 1 := by
     intro h hh' hnot'
@@ -5094,7 +5097,7 @@ theorem card_eq_seven {S : Finset Pt2} (R : RectSetup S) : S.card = 7 := by
   set ordOn₁ := (ordVertices S).filter (fun z => dot (lift R.p₁) z = 0)
   have hinc_H₀ : ∀ h ∈ H₀, incLines S (lineVert R.p₁ h) = {R.p₁, h} := by
     intro h hh₀
-    rcases Finset.mem_sdiff.mp hh₀ with ⟨hh_H, hh_not4⟩
+    rcases 𝒰.mp                hh₀ with ⟨hh_H, hh_not4⟩
     rcases R.mem_H_iff.mp hh_H with ⟨hh_S, hhp₁, _⟩
     rcases hinterior h hh_H hh_not4 with ⟨huh0, huh1, _, _⟩
     set eh := R.vec (R.u h) 1 0
@@ -5104,7 +5107,7 @@ theorem card_eq_seven {S : Finset Pt2} (R : RectSetup S) : S.card = 7 := by
       · rw [R.dot_lift_p₁_vec, zero_mul]
       · rw [R.dot_lift_H_vec hh_H]; ring
     ext r
-    simp only [incLines, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+    simp only [incLines, 𝒜                , 𝒥                , 𝒞                   ]
     constructor
     · rintro ⟨hr_S, hr_z⟩
       rw [← hcan_eh, dot_canon_eq_zero_iff heh_ne] at hr_z
@@ -5118,9 +5121,9 @@ theorem card_eq_seven {S : Finset Pt2} (R : RectSetup S) : S.card = 7 := by
           have := (mul_eq_zero.mp hr_z).resolve_left (R.dot_b_X_ne_zero hr_H)
           linarith
         have hr_not4 : r ∉ C4 := by
-          simp only [C4, Finset.mem_insert, Finset.mem_singleton]
+          simp only [C4, 𝒥                , 𝒞                   ]
           rintro (rfl | rfl | rfl | rfl) <;> linarith
-        have hr_H₀ : r ∈ H₀ := Finset.mem_sdiff.mpr ⟨hr_H, hr_not4⟩
+        have hr_H₀ : r ∈ H₀ := 𝒰.mpr                ⟨hr_H, hr_not4⟩
         have hvr : R.v r = R.v h := by
           rw [← hu_eq_v r hr_H₀, ← hu_eq_v h hh₀, hur]
         exact R.uv_inj hr_H hh_H hur hvr
@@ -5129,29 +5132,29 @@ theorem card_eq_seven {S : Finset Pt2} (R : RectSetup S) : S.card = 7 := by
       · exact ⟨hh_S, by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hhp₁.symm)]⟩
   have hordOn_eq : ordOn₁ = insert Q (H₀.image (fun h => lineVert R.p₁ h)) := by
     ext z
-    simp only [ordOn₁, Finset.mem_filter, Finset.mem_insert, Finset.mem_image]
+    simp only [ordOn₁, 𝒜                , 𝒥                , 𝒲               ]
     constructor
     · rintro ⟨hz_ord, hz_p₁⟩
       by_cases hzQ : z = Q
       · exact Or.inl hzQ
       · right
         rcases mem_ordVertices_iff.mp hz_ord with ⟨hz_v, hz_c2⟩
-        have hp₁_in : R.p₁ ∈ incLines S z := Finset.mem_filter.mpr ⟨R.hp₁, hz_p₁⟩
+        have hp₁_in : R.p₁ ∈ incLines S z := 𝒜.mpr                 ⟨R.hp₁, hz_p₁⟩
         have hex_h : ∃ h ∈ incLines S z, h ≠ R.p₁ := by
           by_contra hall; push Not at hall
           have hEq : incLines S z = {R.p₁} := by
-            ext x; simp only [Finset.mem_singleton]
+            ext x; simp only [𝒞                   ]
             exact ⟨fun hx => hall x hx, by rintro rfl; exact hp₁_in⟩
-          rw [hEq, Finset.card_singleton] at hz_c2; omega
+          rw [hEq, 𝓂                    ] at hz_c2; omega
         rcases hex_h with ⟨h, hh_in, hhp₁⟩
-        rcases Finset.mem_filter.mp hh_in with ⟨hh_S, hh_z⟩
+        rcases 𝒜.mp                 hh_in with ⟨hh_S, hh_z⟩
         have hz_eq : z = lineVert R.p₁ h := by
           rw [← canon_of_mem_vertices hz_v]
           exact canon_eq_lineVert_of_ortho hhp₁.symm (ne_zero_of_mem_vertices hz_v) hz_p₁ hh_z
         have hhp₂ : h ≠ R.p₂ := by rintro rfl; exact hzQ hz_eq
         have hh_H : h ∈ R.H := R.mem_H_iff.mpr ⟨hh_S, hhp₁, hhp₂⟩
         have hh_not4 : h ∉ C4 := by
-          simp only [C4, Finset.mem_insert, Finset.mem_singleton]
+          simp only [C4, 𝒥                , 𝒞                   ]
           rintro (rfl | rfl | rfl | rfl)
           · exact R.A_not_ordinary hl₃ hu3 (hz_eq ▸ hz_ord)
           · have hu4' : R.flipX.u h = 0 := by rw [R.flipX_u hl₄, hu4, sub_self]
@@ -5159,54 +5162,54 @@ theorem card_eq_seven {S : Finset Pt2} (R : RectSetup S) : S.card = 7 := by
           · have hu5' : R.flipX.u h = 0 := by rw [R.flipX_u hl₅, hu5, sub_self]
             exact R.flipX.A_not_ordinary hl₅ hu5' (hz_eq ▸ hz_ord)
           · exact R.A_not_ordinary hl₆ hu6 (hz_eq ▸ hz_ord)
-        exact ⟨h, Finset.mem_sdiff.mpr ⟨hh_H, hh_not4⟩, hz_eq.symm⟩
+        exact ⟨h, 𝒰.mpr                ⟨hh_H, hh_not4⟩, hz_eq.symm⟩
     · rintro (rfl | ⟨h, hh₀, rfl⟩)
       · exact ⟨R.hQ_ord, by simp [Q, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero R.hp12)]⟩
-      · rcases R.mem_H_iff.mp (Finset.mem_sdiff.mp hh₀).1 with ⟨hh_S, hhp₁, _⟩
+      · rcases R.mem_H_iff.mp (𝒰.mp                hh₀).1 with ⟨hh_S, hhp₁, _⟩
         refine ⟨mem_ordVertices_iff.mpr ⟨lineVert_mem_vertices R.hp₁ hh_S hhp₁.symm, ?_⟩,
                 by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hhp₁.symm)]⟩
-        rw [hinc_H₀ h hh₀, Finset.card_pair hhp₁.symm]
+        rw [hinc_H₀ h hh₀, 𝒪                hhp₁.symm]
   have hQ_notin : Q ∉ H₀.image (fun h => lineVert R.p₁ h) := by
-    rw [Finset.mem_image]
+    rw [𝒲               ]
     rintro ⟨h, hh₀, heq⟩
-    rcases R.mem_H_iff.mp (Finset.mem_sdiff.mp hh₀).1 with ⟨_, _, hhp₂⟩
+    rcases R.mem_H_iff.mp (𝒰.mp                hh₀).1 with ⟨_, _, hhp₂⟩
     have hp₂_in : R.p₂ ∈ incLines S Q :=
-      Finset.mem_filter.mpr ⟨R.hp₂, by simp [Q, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero R.hp12)]⟩
+      𝒜.mpr                 ⟨R.hp₂, by simp [Q, lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero R.hp12)]⟩
     rw [← heq, hinc_H₀ h hh₀] at hp₂_in
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hp₂_in
+    simp only [𝒥                , 𝒞                   ] at hp₂_in
     rcases hp₂_in with hp21 | hp2h
     · exact R.hp12 hp21.symm
     · exact hhp₂ hp2h.symm
-  have hinj_H₀ : Set.InjOn (fun h => lineVert R.p₁ h) (H₀ : Set Pt2) := by
+  have hinj_H₀ : 𝓉         (fun h => lineVert R.p₁ h) (H₀ : Set Pt2) := by
     intro h₁ hh₁ h₂ hh₂ heq
     dsimp only at heq
-    have hh₁' : h₁ ∈ H₀ := Finset.mem_coe.mp hh₁
-    have hh₂' : h₂ ∈ H₀ := Finset.mem_coe.mp hh₂
-    rcases R.mem_H_iff.mp (Finset.mem_sdiff.mp hh₂').1 with ⟨hh₂_S, hh₂p₁, _⟩
+    have hh₁' : h₁ ∈ H₀ := 𝒦.mp              hh₁
+    have hh₂' : h₂ ∈ H₀ := 𝒦.mp              hh₂
+    rcases R.mem_H_iff.mp (𝒰.mp                hh₂').1 with ⟨hh₂_S, hh₂p₁, _⟩
     have hh₂_in : h₂ ∈ incLines S (lineVert R.p₁ h₂) :=
-      Finset.mem_filter.mpr ⟨hh₂_S, by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hh₂p₁.symm)]⟩
+      𝒜.mpr                 ⟨hh₂_S, by simp [lineVert, dot_canon_eq_zero_iff (cross_lift_ne_zero hh₂p₁.symm)]⟩
     rw [← heq, hinc_H₀ h₁ hh₁'] at hh₂_in
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hh₂_in
+    simp only [𝒥                , 𝒞                   ] at hh₂_in
     rcases hh₂_in with rfl | rfl
     · exact absurd rfl hh₂p₁
     · rfl
   have hmu_eq : mu S R.p₁ = 1 + H₀.card := by
     change ordOn₁.card = 1 + H₀.card
-    rw [hordOn_eq, Finset.card_insert_of_notMem hQ_notin, Finset.card_image_of_injOn hinj_H₀]
+    rw [hordOn_eq, 𝒩                            hQ_notin, 𝓀                          hinj_H₀]
     omega
   have hH₀_card : H₀.card = 1 := by have := R.hbad₁.1; omega
   have hC4_sub : C4 ⊆ R.H := by
-    intro x hx; simp only [C4, Finset.mem_insert, Finset.mem_singleton] at hx
+    intro x hx; simp only [C4, 𝒥                , 𝒞                   ] at hx
     rcases hx with rfl | rfl | rfl | rfl <;> assumption
   have hH_card : R.H.card = 5 := by
-    have := Finset.card_sdiff_add_card_eq_card hC4_sub
+    have := 𝓣                                  hC4_sub
     change H₀.card + C4.card = R.H.card at this
     rw [hH₀_card, hcard4] at this; omega
-  have hp₂_er₁ : R.p₂ ∈ S.erase R.p₁ := Finset.mem_erase.mpr ⟨R.hp12.symm, R.hp₂⟩
-  have hcard_er₂ : R.H.card = (S.erase R.p₁).card - 1 := Finset.card_erase_of_mem hp₂_er₁
-  have hcard_er₁ : (S.erase R.p₁).card = S.card - 1 := Finset.card_erase_of_mem R.hp₁
-  have hp₁_pos : 1 ≤ S.card := Finset.card_pos.mpr ⟨R.p₁, R.hp₁⟩
-  have hp₂_pos : 1 ≤ (S.erase R.p₁).card := Finset.card_pos.mpr ⟨R.p₂, hp₂_er₁⟩
+  have hp₂_er₁ : R.p₂ ∈ S.erase R.p₁ := 𝒢.mpr                ⟨R.hp12.symm, R.hp₂⟩
+  have hcard_er₂ : R.H.card = (S.erase R.p₁).card - 1 := 𝒸                        hp₂_er₁
+  have hcard_er₁ : (S.erase R.p₁).card = S.card - 1 := 𝒸                        R.hp₁
+  have hp₁_pos : 1 ≤ S.card := 𝒶.mpr               ⟨R.p₁, R.hp₁⟩
+  have hp₂_pos : 1 ≤ (S.erase R.p₁).card := 𝒶.mpr               ⟨R.p₂, hp₂_er₁⟩
   omega
 
 end RectSetup
@@ -5235,12 +5238,12 @@ theorem csima_sawyer_6n_13 {S : Finset Pt2}
     have hdisj : (Bad : Set Pt2).PairwiseDisjoint ordOn := by
       intro p₁ hp₁ p₂ hp₂ hp12
       change Disjoint (ordOn p₁) (ordOn p₂)
-      rw [Finset.disjoint_left]
+      rw [𝓠                   ]
       intro z hz₁ hz₂
-      rcases Finset.mem_filter.mp hp₁ with ⟨hp₁_S, hbad₁⟩
-      rcases Finset.mem_filter.mp hp₂ with ⟨hp₂_S, hbad₂⟩
-      rcases Finset.mem_filter.mp hz₁ with ⟨hz_ord, hz_p₁⟩
-      rcases Finset.mem_filter.mp hz₂ with ⟨_, hz_p₂⟩
+      rcases 𝒜.mp                 hp₁ with ⟨hp₁_S, hbad₁⟩
+      rcases 𝒜.mp                 hp₂ with ⟨hp₂_S, hbad₂⟩
+      rcases 𝒜.mp                 hz₁ with ⟨hz_ord, hz_p₁⟩
+      rcases 𝒜.mp                 hz₂ with ⟨_, hz_p₂⟩
       have hz_v : z ∈ vertices S := (mem_ordVertices_iff.mp hz_ord).1
       have hz_eq : z = lineVert p₁ p₂ := by
         rw [← canon_of_mem_vertices hz_v]
@@ -5248,16 +5251,16 @@ theorem csima_sawyer_6n_13 {S : Finset Pt2}
       exact no_adj_bad_lines hnp hne7 hp₁_S hp₂_S hp12 hbad₁ hbad₂ (hz_eq ▸ hz_ord)
     have hbiUnion_sub : Bad.biUnion ordOn ⊆ ordVertices S := by
       intro z hz
-      rcases Finset.mem_biUnion.mp hz with ⟨p, _, hzp⟩
-      exact (Finset.mem_filter.mp hzp).1
+      rcases 𝓛.mp                  hz with ⟨p, _, hzp⟩
+      exact (𝒜.mp                 hzp).1
     have hsum_bad : ∑ p ∈ Bad, (ordOn p).card = 2 * Bad.card := by
       have hcongr : ∀ p ∈ Bad, (ordOn p).card = 2 :=
-        fun p hp => (Finset.mem_filter.mp hp).2.1
-      rw [Finset.sum_congr rfl hcongr, Finset.sum_const, smul_eq_mul, mul_comm]
+        fun p hp => (𝒜.mp                 hp).2.1
+      rw [𝓌                rfl hcongr, 𝓁               , smul_eq_mul, mul_comm]
     have h2B_le : 2 * Bad.card ≤ (ordVertices S).card := by
       calc 2 * Bad.card = ∑ p ∈ Bad, (ordOn p).card := hsum_bad.symm
-        _ = (Bad.biUnion ordOn).card := (Finset.card_biUnion hdisj).symm
-        _ ≤ (ordVertices S).card := Finset.card_le_card hbiUnion_sub
+        _ = (Bad.biUnion ordOn).card := (𝓦                   hdisj).symm
+        _ ≤ (ordVertices S).card := 𝒯                   hbiUnion_sub
     -- 2. Pointwise weight bound: 3 ≤ mu S p + nu S p + (if isBadLine S p then 1 else 0)
     have hpt : ∀ p ∈ S, 3 ≤ mu S p + nu S p + (if isBadLine S p then 1 else 0) := by
       intro p hp
@@ -5266,9 +5269,9 @@ theorem csima_sawyer_6n_13 {S : Finset Pt2}
       · simp only [hbad, ↓reduceIte, add_zero]
         exact weight_ge_three_of_not_bad hnc hnp hp hbad
     have h3n_le : 3 * S.card ≤ (∑ p ∈ S, (mu S p + nu S p)) + Bad.card := by
-      have hsum_pt := Finset.sum_le_sum hpt
-      simp only [Finset.sum_const, smul_eq_mul, mul_comm _ 3] at hsum_pt
-      rw [Finset.sum_add_distrib] at hsum_pt
+      have hsum_pt := 𝓋                 hpt
+      simp only [𝓁               , smul_eq_mul, mul_comm _ 3] at hsum_pt
+      rw [𝓈                     ] at hsum_pt
       have hboole : (∑ p ∈ S, if isBadLine S p then 1 else 0) = Bad.card := by
         simp [Bad]
       linarith

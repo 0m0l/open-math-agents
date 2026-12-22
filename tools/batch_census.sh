@@ -25,7 +25,7 @@ set -uo pipefail
 OUT="${OUT:?}"; MAX_SHARDS="${MAX_SHARDS:-16}"; mkdir -p "$OUT" "$OUT/tmp"
 T="$OUT/tmp"; : > "$T/done.tsv"; : > "$T/rej.tsv"; : > "$T/verdicts.jsonl"
 : > "$T/runs.tsv"; : > "$T/rejection-gaps.tsv"
-rm -f "$OUT/cursor" "$OUT/rej.tsv" "$OUT/rej-partial.tsv" "$OUT/rejection-gaps.tsv"
+rm -f "$OUT/batch-defer.tsv" "$OUT/cursor" "$OUT/rej.tsv" "$OUT/rej-partial.tsv" "$OUT/rejection-gaps.tsv"
 declare -A TRUSTED=()
 trusted() {  # $1 run id: a run of batch-check.yml on main, not from a pull request
   if [ -z "${TRUSTED[$1]:-}" ]; then
@@ -119,6 +119,7 @@ if (( ${CENSUS_DISCOVERY_BUDGET:-0} > 0 )); then
   ddl=0; (( dwait > 0 )) && ddl=$(( DISCOVERY_T0 + dwait - 30 ))
   dlimit=$(( CENSUS_DISCOVERY_BUDGET + ${CENSUS_HEAD_BUDGET:-300} )); (( dlimit >= dwait )) || dlimit=$dwait
   WS="$GITHUB_WORKSPACE" BC="$T/discovery" HEAD_CACHE="$HEAD_CACHE" HEAD_CACHE_OUT="$T/heads.tsv" \
+    BATCH_DEFER_OUT="$OUT/batch-defer.tsv" \
     HEAD_ROUTES_OUT="$T/head-routes.tsv" HEAD_BUDGET="${CENSUS_HEAD_BUDGET:-300}" BATCH_DEADLINE="$ddl" \
     timeout -k 5 "$dlimit" \
     bash "$GITHUB_WORKSPACE/tools/batch_check.sh" discover \

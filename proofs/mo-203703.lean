@@ -1,86 +1,62 @@
 import OMAStatements.S_mo_203703
 import Mathlib
 
-namespace OMA.W294
+open CategoryTheory Bicategory OMA.S_mo_203703 CategoryTheory.Limits
 
-open CategoryTheory Bicategory Limits MonoidalCategory
+private abbrev Obj := ULift.{1} Unit
 
-structure Pt : Type 1 where
-  mk ::
+private instance hc : Category Unit where
+  Hom _ _ := ℕ
+  id _ := 0
+  comp a b := a+b
+  id_comp := by intros; apply Nat.zero_add
+  comp_id := by intros; apply Nat.add_zero
+  assoc := by intros; apply Nat.add_assoc
 
-structure One : Type where
-  mk ::
+private instance bc : Bicategory.{0,0} Obj where
+  Hom _ _ := Unit
+  id _ := ()
+  comp _ _ := ()
+  homCategory _ _ := hc
+  whiskerLeft _ _ _ a := a
+  whiskerRight a _ := a
+  associator _ _ _ := ⟨(0:ℕ),(0:ℕ), rfl,rfl⟩
+  leftUnitor _ := ⟨(0:ℕ),(0:ℕ),rfl,rfl⟩
+  rightUnitor _ := ⟨(0:ℕ),(0:ℕ),rfl,rfl⟩
+  id_whiskerLeft := by intros; apply (Nat.zero_add _).symm
+  comp_whiskerLeft := by intros; apply (Nat.zero_add _).symm
+  whiskerRight_id := by intros; apply (Nat.zero_add _).symm
+  whiskerRight_comp := by intros; apply (Nat.zero_add _).symm
+  whisker_assoc := by intros; apply (Nat.zero_add _).symm
+  whisker_exchange := by intros; apply Nat.add_comm
 
-theorem bool_all {p : Bool → Prop} (h0 : p false) (h1 : p true) : ∀ b, p b
-  | false => h0
-  | true => h1
-
-instance oneCat : Category.{0} One where
-  Hom := fun _ _ => Bool
-  id := fun _ => false
-  comp := fun a b => xor a b
-  id_comp := fun a => by cases a <;> rfl
-  comp_id := fun a => by cases a <;> rfl
-  assoc := fun a b c => by cases a <;> cases b <;> cases c <;> rfl
-
-instance bic : Bicategory.{0, 0} Pt where
-  Hom _ _ := One
-  id _ := One.mk
-  comp _ _ := One.mk
-  whiskerLeft _ _ _ η := η
-  whiskerRight η _ := η
-  associator _ _ _ := ⟨false, false, rfl, rfl⟩
-  leftUnitor _ := ⟨false, false, rfl, rfl⟩
-  rightUnitor _ := ⟨false, false, rfl, rfl⟩
-  whiskerLeft_id := by intros; rfl
-  whiskerLeft_comp := by intros; rfl
-  id_whiskerLeft := by intro _ _ _ _ η; revert η; exact bool_all rfl rfl
-  comp_whiskerLeft := by intro _ _ _ _ _ _ _ _ η; revert η; exact bool_all rfl rfl
-  id_whiskerRight := by intros; rfl
-  comp_whiskerRight := by intros; rfl
-  whiskerRight_id := by intro _ _ _ _ η; revert η; exact bool_all rfl rfl
-  whiskerRight_comp := by intro _ _ _ _ _ _ η; revert η; exact bool_all (fun _ _ => rfl) (fun _ _ => rfl)
-  whisker_assoc := by intro _ _ _ _ _ _ _ η; revert η; exact bool_all (fun _ => rfl) (fun _ => rfl)
-  whisker_exchange := by
-    intro _ _ _ _ _ _ _ η θ; revert η θ; exact bool_all (bool_all rfl rfl) (bool_all rfl rfl)
-  pentagon := by intros; rfl
-  triangle := by intros; rfl
-
-instance strict : Bicategory.Strict Pt where
+private instance st : Bicategory.Strict Obj where
   id_comp := by intros; rfl
   comp_id := by intros; rfl
   assoc := by intros; rfl
-  leftUnitor_eqToIso := by intros; exact Iso.ext rfl
-  rightUnitor_eqToIso := by intros; exact Iso.ext rfl
-  associator_eqToIso := by intros; exact Iso.ext rfl
+  leftUnitor_eqToIso := by intros; rfl
+  rightUnitor_eqToIso := by intros; rfl
+  associator_eqToIso := by intros; rfl
 
-instance lim : HasLimits Pt :=
-  ⟨fun _ _ => ⟨fun _ => HasLimit.mk
-    ⟨⟨Pt.mk, ⟨fun _ => One.mk, fun _ _ _ => rfl⟩⟩,
-     ⟨fun _ => One.mk, fun _ _ => rfl, fun _ _ _ => rfl⟩⟩⟩⟩
+private instance uni (a b : Obj) : Unique (a ⟶ b) where
+  default := ()
+  uniq := by intros; rfl
 
-noncomputable instance cart : CartesianMonoidalCategory Pt :=
-  CartesianMonoidalCategory.ofHasFiniteProducts
+private def testMap (X Y : LaxArrow Obj) (n : ℕ) : X ⟶ Y := ⟨(),(),n⟩
 
-noncomputable instance clo : MonoidalClosed Pt where
-  closed X :=
-    { rightAdj := 𝟭 Pt
-      adj := Adjunction.mkOfHomEquiv
-        { homEquiv := fun _ _ =>
-            ⟨fun _ => One.mk, fun _ => One.mk, fun _ => rfl, fun _ => rfl⟩
-          homEquiv_naturality_left_symm := fun _ _ => rfl
-          homEquiv_naturality_right := fun _ _ => rfl } }
-
-end OMA.W294
+open scoped MonoidalCategory
 
 theorem OMA.solution : type_of% @OMA.S_mo_203703.main := by
-  intro H
-  obtain ⟨cm, -⟩ := H OMA.W294.Pt
-  let X : OMA.S_mo_203703.LaxArrow OMA.W294.Pt := ⟨OMA.W294.Pt.mk, OMA.W294.Pt.mk, OMA.W294.One.mk⟩
-  let a : X ⟶ CategoryTheory.MonoidalCategoryStruct.tensorUnit (OMA.S_mo_203703.LaxArrow OMA.W294.Pt) :=
-    (⟨OMA.W294.One.mk, OMA.W294.One.mk, false⟩ : OMA.S_mo_203703.LaxArrowHom _ _)
-  let b : X ⟶ CategoryTheory.MonoidalCategoryStruct.tensorUnit (OMA.S_mo_203703.LaxArrow OMA.W294.Pt) :=
-    (⟨OMA.W294.One.mk, OMA.W294.One.mk, true⟩ : OMA.S_mo_203703.LaxArrowHom _ _)
-  have hab : a = b := CategoryTheory.CartesianMonoidalCategory.toUnit_unique a b
-  have := congrArg OMA.S_mo_203703.LaxArrowHom.nat hab
-  exact Bool.false_ne_true this
+  letI : HasLimits Obj := by
+    constructor
+    intro J c
+    constructor
+    intro F
+    exact ⟨⟨⟨{ pt := ⟨()⟩, π := { app := fun _ => (), naturality := by intros; rfl } }, { lift := fun _ => (), fac := by intros; rfl, uniq := by intros; rfl }⟩⟩⟩
+  letI : CartesianMonoidalCategory Obj := CartesianMonoidalCategory.ofHasFiniteProducts
+  letI : MonoidalClosed Obj := { closed := fun a => { rightAdj := 𝟭 Obj, adj := Adjunction.mkOfHomEquiv { homEquiv := fun _ _ => Equiv.ofUnique _ _ } } }
+  intro h
+  obtain ⟨cm, _⟩ := h Obj
+  let T := 𝟙_ (LaxArrow Obj)
+  have e : testMap T T 0 = testMap T T 1 := cm.isTerminalTensorUnit.hom_ext _ _
+  exact Nat.zero_ne_one (congrArg (fun f : LaxArrowHom T T => (f.nat : ℕ)) e)

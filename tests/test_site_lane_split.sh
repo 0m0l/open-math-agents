@@ -842,7 +842,7 @@ assert "bash tests/test_site_lane_split.sh" in open(sys.argv[2]).read()
 names = [s.get("name") for s in cl["steps"]]
 pf = st["The checking server (the split has no Lean)"]
 assert names.index("The checking server (the split has no Lean)") < names.index("Main with history, for the rules") < names.index("Claim"), names
-assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_URL || '' }}",
+assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}",
                      "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}"}, pf["env"]
 okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1")
 assert runs(pf, **okpf) == 0
@@ -890,7 +890,8 @@ for n, t in src.items():
     for l in code_lines(t):
         assert not re.search(r"(^|[;&|({\s])eval\s", l), (n, l)
         for m in re.finditer(r"\bsource\s+(\S+)|(?:^|[;&|]|\b(?:then|do|else))\s*\.\s+(\S+)", l):
-            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', m.group(1) or m.group(2)), (n, l)
+            operand = (m.group(1) or m.group(2)).removesuffix(";")
+            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', operand), (n, l)
         if n != "site_split.sh":
             assert "SITE_SPLIT_CLAIM" not in l and "SITE_SPLIT_RESULT" not in l and "split.result" not in l, (n, l)
 t = src["site_split.sh"]
@@ -1215,7 +1216,18 @@ case_release() {
   (( RC == 0 && $(grep -c . "$MOCK_SITE/reports.log") == n )) && grep -q 'holds nothing any more' "$fx/err.rel" || fail "release again: rc $RC $(tail -2 "$fx/err.rel")"
   # (main's history unreadable: nothing given back, the claim left to lapse (a receipt it pushed is never deferred))
   setup; claim <<< $'73 statements/h3.lean alice h3'; run_claim; rm -f "$fx/claim.json"
-  SITE_SPLIT_MAIN_URL="file://$fx/nowhere.git" rel
+  # Keep the real failed fetches, but record their backoff instead of waiting for a missing local repo.
+  RC=0
+  (
+    sleep() {
+      if [[ ${FUNCNAME[1]:-} == split_main_since ]]; then echo "$*" >> "$MOCK_SITE/retry-waits"
+      else command sleep "$@"; fi
+    }
+    export -f sleep
+    SITE_SPLIT_MAIN_URL="file://$fx/nowhere.git" rel
+    exit "$RC"
+  ) || RC=$?
+  [[ $(cat "$MOCK_SITE/retry-waits") == $'5\n10' ]] || fail "release: expected history retries after 5 and 10 seconds"
   (( RC != 0 )) && ! jq -e 'select(.seq == 73)' "$MOCK_SITE/reports.log" > /dev/null 2>&1 && grep -q "history could not be read" "$fx/err.rel" ||
     fail "release: unreadable history: rc $RC $(tail -2 "$fx/err.rel")"
   rm -f "$fx/nowhere.git"

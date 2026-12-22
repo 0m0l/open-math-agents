@@ -1,217 +1,169 @@
 import OMAStatements.S_mo_283687
 
-open OMA.S_mo_283687 Filter Set MeasureTheory InnerProductSpace ComplexConjugate Real
-open scoped Topology ENNReal
+open OMA.S_mo_283687
+open Filter Set MeasureTheory Real Metric
+open scoped Topology ENNReal ComplexConjugate
 
-private theorem fs_cont : Continuous fs := by
+namespace OMA.P_mo_283687
+
+lemma transition (z : ℂ) (hz : z ≠ 0) : fs z = fs z⁻¹ + Real.log (‖z‖ ^ 2) := by
+  have hp : 0 < ‖z‖ ^ 2 := by positivity
   unfold fs
-  exact (continuous_const.add (continuous_norm.pow 2)).log (fun z ↦ by
-    change 1 + ‖z‖ ^ 2 ≠ 0
-    positivity)
-
-private theorem fs_nonneg (z : ℂ) : 0 ≤ fs z := by
-  apply Real.log_nonneg
-  nlinarith [sq_nonneg ‖z‖]
-
-private theorem fs_transition (z : ℂ) (hz : z ≠ 0) :
-    fs z = fs z⁻¹ + Real.log (‖z‖ ^ 2) := by
-  have h : 0 < ‖z‖ := norm_pos_iff.mpr hz
-  unfold fs
-  rw [norm_inv, ← Real.log_mul (by positivity : 1 + (‖z‖⁻¹) ^ 2 ≠ 0)
-    (by positivity : ‖z‖ ^ 2 ≠ 0)]
+  rw [norm_inv, ← Real.log_mul (by positivity : (1 + ‖z‖⁻¹ ^ 2) ≠ 0) hp.ne']
   congr 1
   field_simp
   ring
 
-private theorem fs_submean : ContinuousSubharmonic fs := by
-  refine ⟨fs_cont, fun c ↦ ?_⟩
-  let g : ℂ → ℂ := fun z ↦ 1 + conj c * z
-  have hga (z : ℂ) : AnalyticAt ℂ g z := by
+lemma fscont : Continuous fs := by
+  unfold fs
+  exact (by fun_prop : Continuous fun z : ℂ ↦ 1 + ‖z‖ ^ 2).log (fun z ↦ by positivity)
+
+lemma fsnonneg (z : ℂ) : 0 ≤ fs z := Real.log_nonneg (by nlinarith [sq_nonneg ‖z‖])
+
+lemma submean : ContinuousSubharmonic fs := by
+  refine ⟨fscont, fun z ↦ ?_⟩
+  let g : ℂ → ℂ := fun y ↦ (1 + conj z * y)^2 / ((1 + ‖z‖^2 : ℝ) : ℂ)
+  have hg : Continuous g := by
     dsimp [g]
+    apply Continuous.div_const
     fun_prop
-  have hgc : g c = ((1 + ‖c‖ ^ 2 : ℝ) : ℂ) := by
-    unfold g
-    rw [← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq]
-    push_cast
-    ring
-  have hgcn : g c ≠ 0 := by
-    rw [hgc]
-    exact_mod_cast (by positivity : 1 + ‖c‖ ^ 2 ≠ 0)
-  have hne : ∀ᶠ z in 𝓝 c, g z ≠ 0 :=
-    (hga c).continuousAt.eventually_ne hgcn
-  obtain ⟨δ, hδ, hδg⟩ := Metric.mem_nhds_iff.mp hne
+  have hd : 0 < 1 + ‖z‖^2 := by positivity
+  have hnorm (y : ℂ) : ‖g y‖ = Complex.normSq (1 + conj z * y) / (1 + ‖z‖^2) := by
+    change ‖(1 + conj z * y)^2 / ((1 + ‖z‖^2 : ℝ) : ℂ)‖ = _
+    rw [norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hd, Complex.normSq_eq_norm_sq]
+  have hc : ‖g z‖ = 1 + ‖z‖^2 := by
+    rw [hnorm, ← Complex.normSq_eq_conj_mul_self, ← Complex.ofReal_one, ← Complex.ofReal_add,
+      Complex.normSq_ofReal, Complex.normSq_eq_norm_sq]
+    field_simp <;> ring
+  have hne : g z ≠ 0 := by
+    intro h
+    rw [h, norm_zero] at hc
+    linarith
+  have hev : ∀ᶠ y in 𝓝 z, g y ≠ 0 := hg.continuousAt.eventually_ne hne
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.mp hev
   refine ⟨δ, hδ, fun r hr hrd ↦ ?_⟩
-  have hgn (z : ℂ) (hz : z ∈ Metric.closedBall c |r|) : g z ≠ 0 :=
-    hδg (Metric.mem_ball.mpr ((Metric.mem_closedBall.mp hz).trans_lt (by rwa [abs_of_pos hr])))
-  let l : ℂ → ℝ := fun z ↦ Real.log ‖g z‖
-  have hl : HarmonicOnNhd l (Metric.closedBall c |r|) :=
-    fun z hz ↦ (hga z).harmonicAt_log_norm (hgn z hz)
-  have h2 : HarmonicOnNhd (fun z ↦ (2 : ℝ) • l z) (Metric.closedBall c |r|) :=
-    fun z hz ↦ (hl z hz).const_smul
-  have hsup : HarmonicOnNhd (fun z ↦ 2 * l z - fs c) (Metric.closedBall c |r|) :=
-    fun z hz ↦ (h2 z hz).sub (by
-      have h : AnalyticAt ℂ (fun _ : ℂ ↦ (fs c : ℂ)) z := by fun_prop
-      simpa only [Complex.ofReal_re] using h.harmonicAt_re)
-  have hn : ‖g c‖ = 1 + ‖c‖ ^ 2 := by
-    rw [hgc, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-  have hcenter : 2 * l c - fs c = fs c := by simp [l, hn, fs]; ring
-  rw [← hcenter, ← hsup.circleAverage_eq]
+  have hn : ∀ y ∈ closedBall z |r|, g y ≠ 0 := fun y hy ↦
+    hball y (closedBall_subset_ball (by rwa [abs_of_pos hr]) hy)
+  have ha : AnalyticOnNhd ℂ g (closedBall z |r|) := by
+    intro y _
+    dsimp [g]
+    apply AnalyticAt.div_const
+    fun_prop
+  rw [← (show Real.log ‖g z‖ = fs z by rw [hc]; rfl), ← ha.circleAverage_log_norm_of_ne_zero hn]
   apply circleAverage_mono
-  · exact (hsup.continuousOn.mono Metric.sphere_subset_closedBall).circleIntegrable'
-  · exact fs_cont.continuousOn.circleIntegrable'
-  intro z hz
-  have hnz : 0 < ‖g z‖ := norm_pos_iff.mpr (hgn z (Metric.sphere_subset_closedBall hz))
-  have hs : ‖g z‖ ^ 2 ≤ (1 + ‖c‖ ^ 2) * (1 + ‖z‖ ^ 2) := by
-    simp only [← Complex.normSq_eq_norm_sq]
-    simp [g, Complex.normSq_apply, Complex.mul_re, Complex.mul_im]
-    nlinarith [sq_nonneg (c.re - z.re), sq_nonneg (c.im - z.im)]
-  have hlog := Real.strictMonoOn_log.monotoneOn
-    (show ‖g z‖ ^ 2 ∈ Ioi 0 from pow_pos hnz _)
-    (show (1 + ‖c‖ ^ 2) * (1 + ‖z‖ ^ 2) ∈ Ioi 0 from
-      Set.mem_Ioi.mpr (by positivity)) hs
-  rw [Real.log_pow, Real.log_mul (by positivity) (by positivity)] at hlog
-  norm_num at hlog
-  dsimp [fs, l]
-  linarith
+  · apply ContinuousOn.circleIntegrable'
+    exact (hg.norm.continuousOn.log fun y hy ↦ norm_ne_zero_iff.mpr (hn y (sphere_subset_closedBall hy)))
+  · exact fscont.continuousOn.circleIntegrable'
+  · intro y hy
+    apply Real.log_le_log (norm_pos_iff.mpr (hn y (sphere_subset_closedBall hy)))
+    rw [hnorm, div_le_iff₀ hd]
+    simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.add_re, Complex.add_im,
+      Complex.one_re, Complex.one_im, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im]
+    nlinarith [sq_nonneg (z.re - y.re), sq_nonneg (z.im - y.im)]
 
-private theorem fs_not_pluriharmonic : ¬ PluriharmonicAt fs 0 := by
-  rintro ⟨g, hg, heq⟩
-  have hh : HarmonicAt fs 0 := (harmonicAt_congr_nhds heq).mpr hg.harmonicAt_re
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp hh.eventually
-  let r := δ / 2
-  have hr : 0 < r := by dsimp [r]; positivity
-  have H : HarmonicOnNhd fs (Metric.closedBall (0 : ℂ) |r|) := by
-    intro z hz
-    apply hball
-    have h := Metric.mem_closedBall.mp hz
-    rw [abs_of_pos hr] at h
-    exact Metric.mem_ball.mpr (h.trans_lt (by dsimp [r]; linarith))
-  have hav : circleAverage fs 0 r = Real.log (1 + r ^ 2) :=
-    circleAverage_const_on_circle (fun z hz ↦ by
-      have h := Metric.mem_sphere.mp hz
-      simp only [dist_zero_right, abs_of_pos hr] at h
-      simp [fs, h])
-  rw [H.circleAverage_eq] at hav
-  have hpos : 0 < Real.log (1 + r ^ 2) := Real.log_pos (by nlinarith [sq_pos_of_pos hr])
-  simp [fs] at hav
-  linarith
+lemma disk_bound (a : ℂ → EReal) (ha : UpperSemicontinuous a) (ht : ∀ z, a z ≠ ⊤) :
+    ∃ A : ℝ, ∀ z : ℂ, ‖z‖ ≤ 1 → a z ≤ (A : EReal) := by
+  obtain ⟨p, hp, hm⟩ := UpperSemicontinuousOn.exists_isMaxOn
+    (s := closedBall (0 : ℂ) 1) ⟨0, by simp⟩ (isCompact_closedBall _ _) (ha.upperSemicontinuousOn _)
+  refine ⟨(a p).toReal, fun z hz ↦ ?_⟩
+  exact (hm (by simpa [mem_closedBall, dist_zero_right] using hz)).trans (EReal.le_coe_toReal (ht p))
 
-private theorem bounded_disk (a : ℂ → EReal) (ha : UpperSemicontinuous a)
-    (haf : ∀ z, a z ≠ ⊤) : ∃ C : ℝ, ∀ z, ‖z‖ ≤ 1 → a z ≤ (C : EReal) := by
-  let s := Metric.closedBall (0 : ℂ) 1
-  have hs : IsCompact s := isCompact_closedBall _ _
-  have hne : s.Nonempty := ⟨0, by simp [s]⟩
-  obtain ⟨z, hz, hm⟩ := (ha.upperSemicontinuousOn s).exists_isMaxOn hne hs
-  refine ⟨(a z).toReal, fun w hw ↦ ?_⟩
-  exact (hm (by simpa [s] using hw)).trans (EReal.le_coe_toReal (haf z))
-
-private theorem fs_minimal : MinimalOOneWeights fs fs := by
-  intro a b ha hb haf hbf hab
-  obtain ⟨A, hA⟩ := bounded_disk a ha haf
-  obtain ⟨B, hB⟩ := bounded_disk b hb hbf
+lemma minweights : MinimalOOneWeights fs fs := by
+  intro a b ha hb hat hbt hab
+  obtain ⟨A, hA⟩ := disk_bound a ha hat
+  obtain ⟨B, hB⟩ := disk_bound b hb hbt
   let C := max A B
-  have idisk (z : ℂ) (h : ‖z‖ ≤ 1) : a z ≤ ((fs z + C : ℝ) : EReal) :=
-    (hA z h).trans (by exact_mod_cast (show A ≤ fs z + C by
-      have := fs_nonneg z
-      have : A ≤ C := le_max_left A B
-      linarith))
-  have jdisk (z : ℂ) (h : ‖z‖ ≤ 1) : b z ≤ ((fs z + C : ℝ) : EReal) :=
-    (hB z h).trans (by exact_mod_cast (show B ≤ fs z + C by
-      have := fs_nonneg z
-      have : B ≤ C := le_max_right A B
-      linarith))
-  have invdisk (z : ℂ) (h : ¬ ‖z‖ ≤ 1) : ‖z⁻¹‖ ≤ 1 := by
-    rw [norm_inv, inv_le_one_iff₀]
-    exact Or.inr (lt_of_not_ge h).le
-  refine ⟨C, fun z ↦ ?_, fun w ↦ ?_⟩
-  · by_cases hz : ‖z‖ ≤ 1
-    · exact idisk z hz
-    have hn : z ≠ 0 := by intro h; simp [h] at hz
-    rw [hab z hn, fs_transition z hn, add_right_comm, EReal.coe_add]
-    exact add_le_add_left (jdisk z⁻¹ (invdisk z hz)) _
-  · by_cases hw : ‖w‖ ≤ 1
-    · exact jdisk w hw
-    have hn : w ≠ 0 := by intro h; simp [h] at hw
-    have he := hab w⁻¹ (inv_ne_zero hn)
-    rw [inv_inv] at he
-    have h := idisk w⁻¹ (invdisk w hw)
-    rw [he, fs_transition w⁻¹ (inv_ne_zero hn), inv_inv, add_right_comm, EReal.coe_add] at h
-    exact (EReal.addLECancellable_coe _).add_le_add_iff_right.mp h
-
-private theorem multiplierWeight_add (t : EReal) (s : ℝ) :
-    multiplierWeight (t + (s : EReal)) =
-      ENNReal.ofReal (Real.exp (-2 * s)) * multiplierWeight t := by
-  induction t using EReal.rec with
-  | bot =>
-      have h : ENNReal.ofReal (Real.exp (-(2 * s))) ≠ 0 := by
-        simp [not_le.mpr (Real.exp_pos _)]
-      simp [multiplierWeight, ENNReal.mul_top, h]
-  | top =>
-      simp [multiplierWeight]
-  | coe t =>
-      simp only [← EReal.coe_add, multiplierWeight, EReal.coe_ne_bot, EReal.coe_ne_top,
-        if_false, EReal.toReal_coe]
-      rw [show -2 * (t + s) = -2 * s + -2 * t by ring, Real.exp_add,
-        ENNReal.ofReal_mul (Real.exp_nonneg _)]
-
-private theorem perturb {n : ℕ} (x : Fin n → ℂ) (φ : (Fin n → ℂ) → EReal)
-    (ψ : (Fin n → ℂ) → ℝ) (hψ : PluriharmonicAt ψ x) :
-    MultiplierGerms (fun y ↦ φ y + (ψ y : EReal)) x = MultiplierGerms φ x := by
-  obtain ⟨g, hg, he⟩ := hψ
-  have hc : ContinuousAt ψ x := (Complex.continuous_re.continuousAt.comp hg.continuousAt).congr he.symm
-  have hcb : ∀ᶠ y in 𝓝 x, ψ y ∈ Ioo (ψ x - 1) (ψ x + 1) :=
-    hc (Ioo_mem_nhds (by linarith) (by linarith))
-  obtain ⟨δ, hδ, hb⟩ := Metric.mem_nhds_iff.mp hcb
-  let K : ℝ≥0∞ := ENNReal.ofReal (Real.exp (-2 * (ψ x - 1)))
-  let L : ℝ≥0∞ := ENNReal.ofReal (Real.exp (2 * (ψ x + 1)))
-  have hK : K ≠ ∞ := ENNReal.ofReal_ne_top
-  have hL : L ≠ ∞ := ENNReal.ofReal_ne_top
-  ext f
-  change (AnalyticAt ℂ f x ∧ _) ↔ (AnalyticAt ℂ f x ∧ _)
-  apply and_congr_right
-  intro _
-  let a : (Fin n → ℂ) → ℝ≥0∞ := fun y ↦ ENNReal.ofReal (‖f y‖ ^ 2) * multiplierWeight (φ y)
-  let b : (Fin n → ℂ) → ℝ≥0∞ := fun y ↦
-    ENNReal.ofReal (‖f y‖ ^ 2) * multiplierWeight (φ y + (ψ y : EReal))
-  have hab (y) : b y = ENNReal.ofReal (Real.exp (-2 * ψ y)) * a y := by
-    simp only [a, b, multiplierWeight_add]
-    ac_rfl
-  have hba (y) : a y = ENNReal.ofReal (Real.exp (2 * ψ y)) * b y := by
-    rw [hab, ← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
-    rw [show 2 * ψ y + -2 * ψ y = 0 by ring]
-    simp
-  have imply (u v : (Fin n → ℂ) → ℝ≥0∞) (M : ℝ≥0∞) (hM : M ≠ ∞)
-      (h : ∀ y ∈ Metric.ball x δ, u y ≤ M * v y)
-      (hv : ∃ r : ℝ, 0 < r ∧ (∫⁻ y in Metric.ball x r, v y) < ∞) :
-      ∃ r : ℝ, 0 < r ∧ (∫⁻ y in Metric.ball x r, u y) < ∞ := by
-    obtain ⟨r, hr, hvr⟩ := hv
-    refine ⟨min r δ, lt_min hr hδ, ?_⟩
-    have hrsub := Metric.ball_subset_ball (x := x) (min_le_left r δ)
-    have hδsub := Metric.ball_subset_ball (x := x) (min_le_right r δ)
+  have hsmall {f : ℂ → EReal} {K : ℝ} (hK : K ≤ C)
+      (h : ∀ z : ℂ, ‖z‖ ≤ 1 → f z ≤ (K : EReal)) (z : ℂ) (hz : ‖z‖ ≤ 1) :
+      f z ≤ (↑(fs z + C) : EReal) :=
+    (h z hz).trans (EReal.coe_le_coe_iff.mpr (by linarith [fsnonneg z]))
+  have aux {f k : ℂ → EReal} (hfk : OOneWeights f k)
+      (hf : ∀ z : ℂ, ‖z‖ ≤ 1 → f z ≤ (↑(fs z + C) : EReal))
+      (hk : ∀ z : ℂ, ‖z‖ ≤ 1 → k z ≤ (↑(fs z + C) : EReal)) :
+      ∀ z, f z ≤ (↑(fs z + C) : EReal) := by
+    intro z
+    by_cases hz : ‖z‖ ≤ 1
+    · exact hf z hz
+    have hn : z ≠ 0 := by rintro rfl; simp at hz
+    have hi : ‖z⁻¹‖ ≤ 1 := by rw [norm_inv]; exact inv_le_one_of_one_le₀ (le_of_lt (lt_of_not_ge hz))
+    rw [hfk z hn]
     calc
-      (∫⁻ y in Metric.ball x (min r δ), u y)
-          ≤ ∫⁻ y in Metric.ball x (min r δ), M * v y :=
-        setLIntegral_mono' measurableSet_ball (fun y hy ↦ h y (hδsub hy))
-      _ = M * (∫⁻ y in Metric.ball x (min r δ), v y) := lintegral_const_mul' M _ hM
-      _ < ∞ := ENNReal.mul_lt_top hM.lt_top
-        ((lintegral_mono' (Measure.restrict_mono hrsub le_rfl) le_rfl).trans_lt hvr)
-  exact ⟨imply a b L hL (fun y hy ↦ by
-      rw [hba]
+      _ ≤ (↑(fs z⁻¹ + C) : EReal) + ↑(Real.log (‖z‖ ^ 2)) :=
+        add_le_add_left (hk _ hi) _
+      _ = _ := by rw [← EReal.coe_add, transition z hn]; congr 1; ring
+  have hba : OOneWeights b a := by
+    intro z hz
+    have h := hab z⁻¹ (inv_ne_zero hz)
+    rw [inv_inv, norm_inv, inv_pow, Real.log_inv] at h
+    rw [h, add_assoc, ← EReal.coe_add, neg_add_cancel, EReal.coe_zero, add_zero]
+  exact ⟨C, aux hab (hsmall (le_max_left _ _) hA) (hsmall (le_max_right _ _) hB),
+    aux hba (hsmall (le_max_right _ _) hB) (hsmall (le_max_left _ _) hA)⟩
+
+lemma notpluri : ¬ PluriharmonicAt fs 0 := by
+  rintro ⟨g, hg, he⟩
+  have hh : InnerProductSpace.HarmonicAt fs 0 := (InnerProductSpace.harmonicAt_congr_nhds he).mpr hg.harmonicAt_re
+  obtain ⟨δ, hd, hball⟩ := Metric.eventually_nhds_iff_ball.mp hh.eventually
+  have hr : 0 < δ / 2 := by positivity
+  have ha : InnerProductSpace.HarmonicOnNhd fs (closedBall 0 |δ / 2|) :=
+    fun y hy ↦ hball y (closedBall_subset_ball (by rw [abs_of_pos hr]; linarith) hy)
+  have h := ha.circleAverage_eq
+  rw [circleAverage_const_on_circle (a := Real.log (1 + (δ / 2)^2)) (fun y hy ↦ by
+    have hy' : ‖y‖ = δ / 2 := by simpa [mem_sphere, dist_zero_right, abs_of_pos hr] using hy
+    simp [fs, hy']), show fs 0 = 0 by simp [fs]] at h
+  have hp : 0 < Real.log (1 + (δ / 2)^2) := Real.log_pos (by nlinarith)
+  linarith
+
+lemma weight_shift (t : EReal) (s : ℝ) :
+    multiplierWeight (t + s) = multiplierWeight t * ENNReal.ofReal (Real.exp (-2*s)) := by
+  induction t with
+  | bot => simp [multiplierWeight, ENNReal.top_mul, ENNReal.ofReal_ne_zero_iff, Real.exp_pos]
+  | top => simp [multiplierWeight]
+  | coe t =>
+    simp only [← EReal.coe_add, multiplierWeight, EReal.coe_ne_bot, EReal.coe_ne_top, if_false, EReal.toReal_coe]
+    rw [show -2*(t+s) = -2*t + -2*s by ring, Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
+
+lemma shift_le {n : ℕ} (x : Fin n → ℂ) (φ : (Fin n → ℂ) → EReal)
+    (ψ : (Fin n → ℂ) → ℝ) (hp : ContinuousAt ψ x) :
+    MultiplierGerms φ x ⊆ MultiplierGerms (fun y ↦ φ y + (ψ y : EReal)) x := by
+  intro f hf
+  obtain ⟨hf, r, hr, hi⟩ := hf
+  have he : ∀ᶠ y in 𝓝 x, ψ x - 1 < ψ y :=
+    continuousAt_const.eventually_lt hp (by linarith)
+  obtain ⟨d, hd, hb⟩ := Metric.eventually_nhds_iff_ball.mp he
+  let R := min r d
+  let K := ENNReal.ofReal (Real.exp (-2 * (ψ x - 1)))
+  have hK : K ≠ ∞ := ENNReal.ofReal_ne_top
+  refine ⟨hf, R, lt_min hr hd, ?_⟩
+  calc
+    _ ≤ ∫⁻ y in ball x R, (ENNReal.ofReal (‖f y‖^2) * multiplierWeight (φ y)) * K := by
+      apply lintegral_mono_ae
+      filter_upwards [ae_restrict_mem measurableSet_ball] with y hy
+      rw [weight_shift, ← mul_assoc]
       gcongr
-      exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (by linarith [(hb hy).2]))),
-    imply b a K hK (fun y hy ↦ by
-      rw [hab]
-      gcongr
-      exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (by linarith [(hb hy).1])))⟩
+      apply ENNReal.ofReal_le_ofReal
+      apply Real.exp_le_exp.mpr
+      linarith [hb y (ball_subset_ball (min_le_right _ _) hy)]
+    _ = (∫⁻ y in ball x R, ENNReal.ofReal (‖f y‖^2) * multiplierWeight (φ y)) * K :=
+      lintegral_mul_const' _ _ hK
+    _ < ∞ := ENNReal.mul_lt_top (lt_of_le_of_lt (lintegral_mono_set (ball_subset_ball (min_le_left _ _))) hi) hK.lt_top
+
+end OMA.P_mo_283687
+
+open OMA.P_mo_283687
 
 theorem OMA.solution : type_of% @OMA.S_mo_283687.main := by
-  refine ⟨⟨?_, ?_, fs_submean, fs_minimal, fs_not_pluriharmonic⟩, fun _ ↦ perturb⟩
+  refine ⟨⟨?_, ?_, submean, minweights, notpluri⟩, ?_⟩
   · refine ⟨1, Polynomial.X, Polynomial.X, 1, ?_, ?_, ?_, ?_⟩
-    · intro z hz
-      simp [hz]
-    · intro z _
-      simp
+    · intro z hz; simp [hz]
+    · intro z hz; simp
     · simp
     · simp
   · intro z hz
-    simpa only [EReal.coe_add] using congrArg (fun x : ℝ ↦ (x : EReal)) (fs_transition z hz)
+    change (fs z : EReal) = (fs z⁻¹ : EReal) + ↑(Real.log (‖z‖ ^ 2))
+    rw [← EReal.coe_add, transition z hz]
+  · intro n x φ ψ h
+    obtain ⟨g, hg, he⟩ := h
+    have hp : ContinuousAt ψ x := (Complex.continuous_re.continuousAt.comp hg.continuousAt).congr he.symm
+    apply le_antisymm _ (shift_le x φ ψ hp)
+    have h := shift_le x (fun y ↦ φ y + (ψ y : EReal)) (fun y ↦ -ψ y) hp.neg
+    simpa only [add_assoc, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero, add_zero] using h

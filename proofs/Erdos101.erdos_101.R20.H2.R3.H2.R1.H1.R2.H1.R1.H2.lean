@@ -1,580 +1,406 @@
 import OMAReductions.R_Erdos101_erdos_101_R20_H2_R3_H2_R1_H1_R2_H1_R1
+import Mathlib
+/-! Algebraic realization by simultaneous specialization at a simple real root.
+Reduction by @bennybuoy. The planar determinant and line criterion is due to @mattdorman (R7).
+Sign witness construction adapted from ce69. Reduction #85978 by @bennybuoy.
+Finite specialization and assembly: b420. Simple root stability: 7e0f. Geometry: ce69. -/
 
-/-!
-# Real Algebraic Hypersurface Transfer (`Erdos101.erdos_101.R20.H2.R3.H2.R1.H1.R2.H1.R1.H2`)
--/
+namespace FiniteSpecialization
+open IntermediateField
+theorem coordinateBasis {k L : Type*} [Field k] [CharZero k] [Field L] [Algebra k L] {I : Type*} [Finite I] (u : I → L) :
+    let E := adjoin k (Set.range u)
+    let v (i : I) : E := ⟨u i,subset_adjoin _ _ ⟨i,rfl⟩⟩
+    ∃ B : Finset E, (B : Set E) ⊆ Set.range v ∧
+      IsTranscendenceBasis k ((↑) : B → E) ∧
+      Nonempty (PowerBasis (adjoin k (Set.range ((↑) : B → E))) E) := by
+  classical
+  intro E v
+  have gen : adjoin k (Set.range v) = ⊤ := by
+    apply map_injective E.val
+    rw [adjoin_map, ← Set.range_comp, ← AlgHom.fieldRange_eq_map]
+    change E = E.val.fieldRange
+    exact E.fieldRange_val.symm
+  let : Algebra.IsAlgebraic (Algebra.adjoin k (Set.range v)) E := by
+    rw [← isAlgebraic_adjoin_iff_top,gen,Algebra.isAlgebraic_iff_isIntegral]
+    exact Algebra.isIntegral_of_surjective topEquiv.surjective
+  obtain ⟨s,sub,base⟩ := exists_isTranscendenceBasis_subset (R := k) (Set.range v)
+  lift s to Finset E using (Set.finite_range v).subset sub
+  let : Algebra.EssFiniteType k E := IntermediateField.essFiniteType_iff.mpr
+    ⟨(Set.finite_range u).toFinset,by simp [E]⟩
+  let K := adjoin k (Set.range ((↑) : s → E))
+  let : Algebra.IsAlgebraic K E := base.isAlgebraic_field
+  let : Algebra.EssFiniteType K E := .of_comp k _ _
+  let : Module.Finite K E := Algebra.finite_of_essFiniteType_of_isAlgebraic ..
+  exact ⟨s,sub,base,⟨Field.powerBasisOfFiniteOfSeparable K E⟩⟩
+end FiniteSpecialization
 
-namespace OMA.Erdos101RealAlgTransfer
+open Polynomial
+namespace FiniteSpecialization
+theorem relations {K E I J : Type*} [Field K] [Field E] [Algebra ℚ K] [Algebra ℚ E]
+    [Algebra K E] (pb : PowerBasis K E) (u : I → E) (G : J → MvPolynomial I ℚ)
+    (zeros : ∀ j, MvPolynomial.eval₂Hom (algebraMap ℚ E) u (G j) = 0) :
+    ∃ U : I → K[X], ∃ V : J → K[X], (∀ i, u i = aeval pb.gen (U i)) ∧
+      ∀ j, MvPolynomial.eval₂Hom (algebraMap ℚ K[X]) U (G j) = minpoly K pb.gen * V j := by
+  choose U hu using fun i => pb.exists_eq_aeval' (u i)
+  let h := (aeval (R := K) pb.gen).toRingHom
+  have div j : minpoly K pb.gen ∣ MvPolynomial.eval₂Hom (algebraMap ℚ K[X]) U (G j) := by
+    apply minpoly.dvd
+    change h _ = 0
+    rw [MvPolynomial.map_eval₂Hom,show h.comp (algebraMap ℚ K[X]) = algebraMap ℚ E from Subsingleton.elim ..]
+    rw [show (fun i => h (U i)) = u from funext fun i => (hu i).symm]; exact zeros j
+  choose V hv using div
+  exact ⟨U,V,hu,hv⟩
+end FiniteSpecialization
 
+open Polynomial
+namespace FiniteSpecialization
+/-- Transport the division certificates to the standard fraction field. -/
+theorem map_relations {k K ι : Type*} [Field k] [Field K] [Algebra ℚ k] [Algebra ℚ K]
+    (e : K →+* k) (P V : K[X]) (U : ι → K[X]) (G : MvPolynomial ι ℚ)
+    (eq : MvPolynomial.eval₂Hom (algebraMap ℚ K[X]) U G = P * V) :
+    MvPolynomial.eval₂Hom (algebraMap ℚ k[X]) (fun i => (U i).map e) G = P.map e * V.map e := by
+  let E := Polynomial.mapRingHom e
+  have out := congrArg E eq
+  change E _ = E _ at out
+  rwa [MvPolynomial.map_eval₂Hom,show E.comp (algebraMap ℚ K[X]) = algebraMap ℚ k[X] from Subsingleton.elim ..,map_mul] at out
+end FiniteSpecialization
+namespace FiniteSpecialization
+open Polynomial IntermediateField
+private theorem fieldChart {k E B : Type*} [Field k] [Field E] [Algebra k E]
+    {v : B → E} (h : AlgebraicIndependent k v) :
+    ∃ iso : FractionRing (MvPolynomial B k) ≃+* adjoin k (Set.range v),
+      ∀ p : MvPolynomial B k, (iso (algebraMap _ _ p) : E) = MvPolynomial.aeval v p :=
+  ⟨h.aevalEquivField.toRingEquiv,h.aevalEquivField_algebraMap_apply_coe⟩
+theorem source {I J : Type} [Fintype I] (u : I → ℝ) (G : J → MvPolynomial I ℚ)
+    (zeros : ∀ j, MvPolynomial.aeval u (G j) = 0) :
+    ∃ (B : Type) (_ : Fintype B) (t : B → ℝ) (z : ℝ)
+      (j : FractionRing (MvPolynomial B ℚ) →+* ℝ),
+      (∀ p : MvPolynomial B ℚ, j (algebraMap _ _ p) = MvPolynomial.aeval t p) ∧
+      ∃ (P : (FractionRing (MvPolynomial B ℚ))[X]) (U : I → (FractionRing (MvPolynomial B ℚ))[X])
+        (V : J → (FractionRing (MvPolynomial B ℚ))[X]),
+        (P.map j).eval z = 0 ∧ (P.map j).derivative.eval z ≠ 0 ∧
+        (∀ i, (U i |>.map j).eval z = u i) ∧
+        ∀ l, MvPolynomial.eval₂Hom (algebraMap ℚ _) U (G l) = P * V l := by
+  classical
+  let E := adjoin ℚ (Set.range u)
+  let v (i : I) : E := ⟨u i,subset_adjoin _ _ ⟨i,rfl⟩⟩
+  obtain ⟨B,_,base,⟨pb⟩⟩ := coordinateBasis (k := ℚ) u
+  let : Algebra ℚ E := E.algebra'
+  let K : IntermediateField ℚ E := adjoin ℚ (Set.range ((↑) : B → E))
+  let L := FractionRing (MvPolynomial B ℚ)
+  obtain ⟨iso,hiso⟩ := fieldChart base.1
+  let : Module.Finite K E := pb.finite
+  let emb := E.val.toRingHom
+  let j := (emb.comp (algebraMap K E)).comp iso.toRingHom
+  let t (b : B) : ℝ := emb b.val
+  have zeros' l : MvPolynomial.eval₂Hom (algebraMap ℚ E) v (G l) = 0 := by
+    apply emb.injective
+    rw [map_zero,MvPolynomial.map_eval₂Hom,show emb.comp (algebraMap ℚ E) = algebraMap ℚ ℝ from Subsingleton.elim ..]
+    exact zeros l
+  obtain ⟨U,V,hu,hV⟩ := relations pb v G zeros'
+  let tr (p : K[X]) := p.map iso.symm.toRingHom
+  have ev (p : K[X]) : ((tr p).map j).eval (emb pb.gen) = emb (aeval pb.gen p) := by
+    rw [show (tr p).map j = p.map (emb.comp (algebraMap K E)) by
+      change (p.map iso.symm.toRingHom).map j = _; rw [Polynomial.map_map]; congr 1; apply RingHom.ext; intro x; exact congrArg (emb.comp (algebraMap K E)) (iso.apply_symm_apply x)]
+    rw [Polynomial.eval_map]; exact (Polynomial.hom_eval₂ p (algebraMap K E) emb pb.gen).symm
+  let P := minpoly K pb.gen
+  refine ⟨B,inferInstance,t,emb pb.gen,j,?_,tr P,fun i => tr (U i),fun l => tr (V l),?_,?_,?_,?_⟩
+  · intro p
+    change emb ((iso (algebraMap _ _ p) : K) : E) = _
+    rw [show ((iso (algebraMap _ _ p) : K) : E) = MvPolynomial.aeval ((↑) : B → E) p from hiso p]
+    change emb (MvPolynomial.eval₂Hom _ _ p) = _
+    rw [MvPolynomial.map_eval₂Hom,show emb.comp (algebraMap ℚ E) = algebraMap ℚ ℝ from Subsingleton.elim ..]
+    rfl
+  · rw [ev,minpoly.aeval,map_zero]
+  · rw [Polynomial.derivative_map,show (tr P).derivative = tr P.derivative from Polynomial.derivative_map ..,ev]
+    exact (map_ne_zero emb).mpr ((Algebra.IsSeparable.isSeparable K pb.gen).aeval_derivative_ne_zero (minpoly.aeval K pb.gen))
+  · intro i; change ((tr (U i)).map j).eval (emb pb.gen) = u i; exact (ev (U i)).trans (congrArg emb (hu i).symm)
+  · intro l; exact map_relations iso.symm.toRingHom P (V l) U (G l) (hV l)
+end FiniteSpecialization
+
+open Polynomial
+open scoped nonZeroDivisors
+namespace FiniteSpecialization
+
+/-- All coefficients of all input polynomials, including divisibility witnesses,
+come from the same principal open subset. -/
+theorem present {R K I : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K]
+    [IsFractionRing R K] [Fintype I] (F : I → K[X]) :
+    ∃ D : R, D ≠ 0 ∧ ∃ e : Localization.Away D →+* K,
+      Function.Injective e ∧ (∀ r, e (algebraMap R _ r) = algebraMap R K r) ∧
+      ∃ A : I → (Localization.Away D)[X], ∀ i, (A i).map e = F i := by
+  classical
+  let C := Finset.univ.biUnion fun i => (F i).support.image (F i).coeff
+  obtain ⟨d,hd⟩ := IsLocalization.exist_integer_multiples (nonZeroDivisors R) C id
+  let D : R := d.val
+  have dn : D ≠ 0 := nonZeroDivisors.ne_zero d.property
+  have kn := (IsFractionRing.injective R K).ne dn
+  have ku : IsUnit (algebraMap R K D) := isUnit_iff_ne_zero.mpr (by simpa using kn)
+  let e : Localization.Away D →+* K := IsLocalization.Away.lift D ku
+  have extn (r : R) : e (algebraMap R _ r) = algebraMap R K r := IsLocalization.Away.lift_eq D ku r
+  have ei : Function.Injective e := by
+    apply (IsLocalization.lift_injective_iff _).2
+    intro x y
+    constructor
+    · intro h
+      simpa only [extn] using congrArg e h
+    · intro h
+      rw [(IsFractionRing.injective R K) h]
+  have liftF i : F i ∈ (Polynomial.mapRingHom e).range := by
+    apply (Polynomial.mem_map_range e).2
+    intro n
+    by_cases hn : (F i).coeff n = 0
+    · rw [hn]; exact e.range.zero_mem
+    have hc : (F i).coeff n ∈ C := Finset.mem_biUnion.mpr ⟨i,Finset.mem_univ _,Finset.mem_image.mpr ⟨n,Polynomial.mem_support_iff.mpr hn,rfl⟩⟩
+    obtain ⟨r,hr⟩ := hd _ hc
+    change algebraMap R K r = D • (F i).coeff n at hr
+    rw [Algebra.smul_def] at hr
+    refine ⟨algebraMap R _ r * IsLocalization.Away.invSelf D,?_⟩
+    have h := congrArg e (IsLocalization.Away.mul_invSelf (S := Localization.Away D) D)
+    simp only [map_mul,extn,map_one] at h
+    simp only [map_mul,extn,hr]
+    linear_combination (F i).coeff n * h
+  choose A hA using liftF
+  exact ⟨D,dn,e,ei,extn,A,hA⟩
+
+/-- Relations over the rational prime field descend to the localization,
+then specialize at any point where D is nonzero. -/
+theorem zero_at_root {R K k ι : Type*} [CommRing R] [Algebra ℚ R] [Field K] [Algebra ℚ K]
+    [Field k] [Algebra ℚ k] {D : R} (e : Localization.Away D →+* K)
+    (inj : Function.Injective e) (g : R →+* k) (hd : g D ≠ 0)
+    (P V : (Localization.Away D)[X]) (U : ι → (Localization.Away D)[X])
+    (G : MvPolynomial ι ℚ)
+    (rel : MvPolynomial.eval₂Hom (algebraMap ℚ K[X]) (fun i => (U i).map e) G =
+      P.map e * V.map e) (z : k)
+    (root : P.eval₂ (IsLocalization.Away.lift D (isUnit_iff_ne_zero.mpr hd)) z = 0) :
+    MvPolynomial.eval₂Hom (algebraMap ℚ k)
+      (fun i => (U i).eval₂ (IsLocalization.Away.lift D (isUnit_iff_ne_zero.mpr hd)) z) G = 0 := by
+  let A := Localization.Away D
+  let h : A[X] →+* k := Polynomial.eval₂RingHom (IsLocalization.Away.lift D (isUnit_iff_ne_zero.mpr hd)) z
+  let E := Polynomial.mapRingHom e
+  have rat (f : ℚ →+* K[X]) : f = algebraMap ℚ K[X] := Subsingleton.elim ..
+  have desc : MvPolynomial.eval₂Hom (algebraMap ℚ A[X]) U G = P * V := by
+    apply Polynomial.map_injective e inj
+    change E _ = E _
+    rw [MvPolynomial.map_eval₂Hom,map_mul,rat (E.comp (algebraMap ℚ A[X]))]
+    exact rel
+  have out := congrArg h desc
+  change h _ = h _ at out
+  rw [MvPolynomial.map_eval₂Hom,map_mul,show h P = 0 from root,zero_mul] at out
+  rwa [show h.comp (algebraMap ℚ A[X]) = algebraMap ℚ k from Subsingleton.elim ..] at out
+end FiniteSpecialization
+
+
+open Polynomial
+namespace FiniteSpecialization
+theorem clear {R : Type*} [CommRing R] (D : R) (P : (Localization.Away D)[X]) :
+    ∃ H : R[X], ∃ n : ℕ, ∀ {S : Type} [CommRing S] (g : R →+* S) (hu : IsUnit (g D)),
+      H.map g = C ((g D)^n) * P.map (IsLocalization.Away.lift D hu) := by
+  obtain ⟨b,⟨n,rfl⟩,eq⟩ := IsLocalization.integerNormalization_spec (Submonoid.powers D) P
+  refine ⟨IsLocalization.integerNormalization (Submonoid.powers D) P,n,?_⟩
+  intro S _ g hu
+  let h : Localization.Away D →+* S := IsLocalization.Away.lift D hu
+  have comp : h.comp (algebraMap R _) = g := RingHom.ext fun _ => IsLocalization.Away.lift_eq D hu _
+  have rhs : (D ^ n) • P = C (algebraMap R _ (D ^ n)) * P := by
+    ext i; simp [Algebra.smul_def]
+  rw [rhs] at eq
+  have out := congrArg (Polynomial.map h) eq
+  simpa only [Polynomial.map_map,comp,Polynomial.map_mul,Polynomial.map_pow,Polynomial.map_C,IsLocalization.Away.lift_eq,map_pow,h] using out
+theorem simple_iff {k : Type*} [Field k] {F H : k[X]} {c z : k} (hc : c ≠ 0)
+    (eq : H = C c * F) :
+    (H.eval z = 0 ∧ H.derivative.eval z ≠ 0) ↔
+      (F.eval z = 0 ∧ F.derivative.eval z ≠ 0) := by simp [eq,hc]
+end FiniteSpecialization
+
+/- Specialization of a simple real root with rational parameters. -/
+namespace SimpleRoot
+open Filter Topology Set Polynomial SignType
+
+noncomputable def specialize {ι : Type*} (P : Polynomial (MvPolynomial ι ℚ)) (t : ι → ℝ) :
+    Polynomial ℝ := P.map (MvPolynomial.eval₂Hom (algebraMap ℚ ℝ) t)
+
+private theorem parameterContinuous {ι : Type*} (P : Polynomial (MvPolynomial ι ℚ)) (z : ℝ) :
+    Continuous fun t => (specialize P t).eval z := by
+  simp only [specialize,Polynomial.eval_map,Polynomial.eval₂_eq_sum,Polynomial.sum_def]
+  apply continuous_finsetSum
+  intro i _
+  apply Continuous.mul _ continuous_const
+  change Continuous (fun t => MvPolynomial.eval₂ (algebraMap ℚ ℝ) t (P.coeff i))
+  simpa only [MvPolynomial.eval₂_eq_eval_map] using
+    (MvPolynomial.continuous_eval (MvPolynomial.map (algebraMap ℚ ℝ) (P.coeff i)))
+
+private theorem bracket {f : ℝ → ℝ} {z ε : ℝ} (root : f z = 0) (der : deriv f z ≠ 0)
+    (hε : 0 < ε) : ∃ l u, z-ε < l ∧ l < u ∧ u < z+ε ∧ f l * f u < 0 := by
+  have aux (g : ℝ → ℝ) (hr : g z = 0) (hd : 0 < deriv g z) :
+      ∃ l u, z-ε < l ∧ l < u ∧ u < z+ε ∧ g l < 0 ∧ 0 < g u := by
+    obtain ⟨δ,hδ,H⟩ := Metric.eventually_nhds_iff.mp
+      (eventually_nhdsWithin_sign_eq_of_deriv_pos hd hr)
+    let s := min δ ε / 2
+    have hs : 0 < s := by dsimp [s]; positivity
+    have hsd : s < δ := by dsimp [s]; linarith [min_le_left δ ε]
+    have hse : s < ε := by dsimp [s]; linarith [min_le_right δ ε]
+    have hl := H (y := z-s) (by rw [Real.dist_eq,sub_sub_cancel_left,abs_neg,abs_of_pos hs]; exact hsd)
+    have hu := H (y := z+s) (by rw [Real.dist_eq,add_sub_cancel_left,abs_of_pos hs]; exact hsd)
+    refine ⟨z-s,z+s,by linarith,by linarith,by linarith,sign_eq_neg_one_iff.mp ?_,sign_eq_one_iff.mp ?_⟩
+    · exact hl.trans (sign_neg (by linarith))
+    · exact hu.trans (sign_pos (by linarith))
+  rcases lt_or_gt_of_ne der with h | h
+  · obtain ⟨l,u,h1,h2,h3,h4,h5⟩ := aux (fun x => -f x) (by simp [root]) (by simpa [deriv.neg] using h)
+    exact ⟨l,u,h1,h2,h3,by simpa using mul_neg_of_neg_of_pos h4 h5⟩
+  · obtain ⟨l,u,h1,h2,h3,h4,h5⟩ := aux f root h
+    exact ⟨l,u,h1,h2,h3,mul_neg_of_neg_of_pos h4 h5⟩
+
+theorem stable {ι : Type*} (P : Polynomial (MvPolynomial ι ℚ)) (t₀ : ι → ℝ) (z₀ : ℝ)
+    (root : (specialize P t₀).eval z₀ = 0) (simple : (specialize P t₀).derivative.eval z₀ ≠ 0)
+    (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ t in 𝓝 t₀, ∀ q : ι → ℚ, (∀ i, t i = (q i : ℝ)) →
+      ∃ z : ℝ, |z-z₀| < ε ∧ IsAlgebraic ℚ z ∧ (specialize P t).eval z = 0 := by
+  classical
+  obtain ⟨l,u,hl,hu,hend,hs⟩ := bracket (f := fun x => (specialize P t₀).eval x) (z := z₀) root (by simpa only [Polynomial.deriv] using simple) hε
+  have cont := (parameterContinuous P l).mul (parameterContinuous P u)
+  filter_upwards [cont.continuousAt.eventually_lt continuousAt_const hs] with t ht
+  intro q hq
+  let p := specialize P t
+  change p.eval l * p.eval u < 0 at ht
+  have meet : (0:ℝ) ∈ (fun x => p.eval x) '' Set.Icc l u := by
+    rcases mul_neg_iff.mp ht with ⟨h1,h2⟩ | ⟨h1,h2⟩
+    · exact intermediate_value_Icc' hu.le p.continuous.continuousOn ⟨h2.le,h1.le⟩
+    · exact intermediate_value_Icc hu.le p.continuous.continuousOn ⟨h1.le,h2.le⟩
+  obtain ⟨z,hz,hroot⟩ := meet
+  refine ⟨z,abs_lt.mpr ⟨by linarith [hz.1],by linarith [hz.2]⟩,?_,hroot⟩
+  let Q := P.map (MvPolynomial.eval q)
+  have he : Q.map (algebraMap ℚ ℝ) = p := by
+    rw [Polynomial.map_map]
+    apply congrArg (fun g => P.map g)
+    ext a <;> simp [hq]
+  refine ⟨Q,?_,?_⟩
+  · intro h
+    rw [h,Polynomial.map_zero] at he
+    rw [← he] at ht
+    simp at ht
+  · rw [Polynomial.aeval_def,← Polynomial.eval_map,he]
+    exact hroot
+end SimpleRoot
+namespace FiniteSpecialization
+open Filter Topology Polynomial
+theorem nearby {ι : Type} (P : Polynomial (MvPolynomial ι ℚ)) (t₀ : ι → ℝ) (z₀ : ℝ)
+    (hr : (SimpleRoot.specialize P t₀).eval z₀ = 0)
+    (hs : (SimpleRoot.specialize P t₀).derivative.eval z₀ ≠ 0)
+    (S : Set ((ι → ℝ) × ℝ)) (hneigh : S ∈ 𝓝 (t₀,z₀)) :
+    ∃ (q : ι → ℚ) (z : ℝ), ((fun i => (q i : ℝ)),z) ∈ S ∧
+      IsAlgebraic ℚ z ∧ (SimpleRoot.specialize P (fun i => (q i : ℝ))).eval z = 0 := by
+  rw [nhds_prod_eq,Filter.mem_prod_iff] at hneigh
+  obtain ⟨A,hA,B,hB,sub⟩ := hneigh
+  obtain ⟨ε,hε,hball⟩ := Metric.mem_nhds_iff.mp hB
+  have ev := SimpleRoot.stable P t₀ z₀ hr hs ε hε
+  let cast (q : ι → ℚ) : ι → ℝ := fun i => q i
+  have dense : DenseRange cast := DenseRange.piMap fun _ => Rat.denseRange_cast
+  have ex := (mem_closure_iff_nhds.mp (dense t₀)) _ (inter_mem hA ev)
+  obtain ⟨t,⟨ht,good⟩,q,rfl⟩ := ex
+  obtain ⟨z,hz,alg,root⟩ := good q fun _ => rfl
+  exact ⟨q,z,sub ⟨ht,hball (by simpa [Real.dist_eq] using hz)⟩,alg,root⟩
+end FiniteSpecialization
+namespace FiniteSpecialization
+open Polynomial
+noncomputable abbrev evT {B : Type} (t : B → ℝ) := MvPolynomial.eval₂Hom (algebraMap ℚ ℝ) t
+theorem ev_cont {B : Type} (p : MvPolynomial B ℚ) : Continuous fun t => evT t p := by
+  change Continuous (fun t => MvPolynomial.eval₂ (algebraMap ℚ ℝ) t p)
+  simpa only [MvPolynomial.eval₂_eq_eval_map] using
+    (MvPolynomial.continuous_eval (MvPolynomial.map (algebraMap ℚ ℝ) p))
+theorem poly_cont {B : Type} (H : (MvPolynomial B ℚ)[X]) :
+    Continuous fun x : (B → ℝ) × ℝ => H.eval₂ (evT x.1) x.2 := by
+  simp only [Polynomial.eval₂_eq_sum, Polynomial.sum_def]
+  apply continuous_finsetSum
+  intro i _
+  exact ((ev_cont _).comp continuous_fst).mul (continuous_snd.pow _)
+theorem alg_eval {B : Type} (H : (MvPolynomial B ℚ)[X]) (q : B → ℚ) {z : ℝ}
+    (hz : IsAlgebraic ℚ z) : IsAlgebraic ℚ (H.eval₂ (evT (fun i => q i)) z) := by
+  let C := algebraicClosure ℚ ℝ
+  let a : C := ⟨z,mem_algebraicClosure_iff.mpr hz⟩
+  let g : MvPolynomial B ℚ →+* C := (algebraMap ℚ C).comp (MvPolynomial.eval q)
+  let e := C.val.toRingHom
+  have eq : e.comp g = evT (fun i => q i) := by
+    apply MvPolynomial.ringHom_ext
+    · intro r; simp [g,e,evT]
+    · intro i; simp [g,e,evT]
+  exact mem_algebraicClosure_iff.mp (show H.eval₂ (evT (fun i => q i)) z ∈ C by
+    rw [← eq,show z = e a from rfl,← Polynomial.hom_eval₂]
+    exact (H.eval₂ g a).property)
+end FiniteSpecialization
+namespace FiniteSpecialization
+open Polynomial Filter Topology
+theorem density (I : Type) [Fintype I] (u : I → ℝ) (Gs : Finset (MvPolynomial I ℚ))
+    (ε : ℝ) (hε : 0 < ε) (zero : ∀ p ∈ Gs, MvPolynomial.aeval u p = 0) :
+    ∃ b : I → ℝ, (∀ i, IsAlgebraic ℚ (b i)) ∧ (∀ i, |b i - u i| < ε) ∧
+      ∀ p ∈ Gs, MvPolynomial.aeval b p = 0 := by
+  classical
+  obtain ⟨B,fin,t,z,j,hj,P,U,V,hr,hs,hu,hv⟩ := source u (fun l : Gs => l.val) (fun l => zero l l.2)
+  let R := MvPolynomial B ℚ
+  let K := FractionRing R
+  let F : Option (I ⊕ Gs) → K[X] := Option.elim' P (Sum.elim U V)
+  obtain ⟨D,dn,e,ei,extn,A,hA⟩ := present (R := R) F
+  let W := A none
+  let X (i : I) := A (some (.inl i))
+  let Y (l : Gs) := A (some (.inr l))
+  have pw : W.map e = P := hA none
+  have ux i : (X i).map e = U i := hA _
+  have vy l : (Y l).map e = V l := hA _
+  have hd : evT t D ≠ 0 := by rw [show evT t D = j (algebraMap R K D) from (hj D).symm]; exact (map_ne_zero j).mpr ((IsFractionRing.injective R K).ne (show D ≠ 0 from dn) ∘ (·.trans (map_zero _).symm))
+  let liftT (s : B → ℝ) (h : evT s D ≠ 0) : Localization.Away D →+* ℝ :=
+    IsLocalization.Away.lift D (isUnit_iff_ne_zero.mpr h)
+  have eq0 : liftT t hd = j.comp e := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers D)
+    apply RingHom.ext
+    intro r
+    change (liftT t hd) (algebraMap R _ r) = j (e (algebraMap R _ r))
+    rw [extn,hj]; exact IsLocalization.Away.lift_eq .. 
+  obtain ⟨H,n,hH⟩ := clear D W
+  have hspec : SimpleRoot.specialize H t = C ((evT t D)^n) * P.map j := by
+    rw [← pw,Polynomial.map_map,← eq0]
+    exact hH _ _
+  have roots := (simple_iff (z := z) (pow_ne_zero n hd) hspec).mpr ⟨hr,hs⟩
+  choose Hx nx specs using fun i => clear D (X i)
+  let val (s : B → ℝ) (w : ℝ) (i : I) := (Hx i).eval₂ (evT s) w / (evT s D)^(nx i)
+  have value (s : B → ℝ) (d : evT s D ≠ 0) w i :
+      val s w i = (X i).eval₂ (liftT s d) w := by
+    apply (div_eq_iff (pow_ne_zero _ d)).2
+    have h := congrArg (Polynomial.eval w) (specs i (evT s) (isUnit_iff_ne_zero.mpr d))
+    simpa only [Polynomial.eval_mul,Polynomial.eval_C,Polynomial.eval_map,mul_comm] using h
+  have at0 i : val t z i = u i := by
+    rw [value _ hd,eq0,← Polynomial.eval_map,← Polynomial.map_map,ux,hu]
+  let S := {p : (B → ℝ) × ℝ | evT p.1 D ≠ 0 ∧ ∀ i, |val p.1 p.2 i - u i| < ε}
+  have ns : S ∈ 𝓝 (t,z) := by
+    apply Filter.Eventually.and
+    · exact (((ev_cont D).comp continuous_fst).continuousAt.eventually_ne hd)
+    · apply Filter.eventually_all.mpr
+      intro i
+      have c : ContinuousAt (fun p : (B → ℝ) × ℝ => val p.1 p.2 i) (t,z) :=
+        (poly_cont _).continuousAt.div (((ev_cont D).comp continuous_fst).pow _).continuousAt (pow_ne_zero _ hd)
+      exact ((c.sub continuousAt_const).abs).eventually_lt continuousAt_const (by simpa [at0] using hε)
+  obtain ⟨q,w,⟨nd,close⟩,alg,rw0⟩ := nearby H t z roots.1 roots.2 S ns
+  let s : B → ℝ := fun i => q i
+  have rw1 : W.eval₂ (liftT s nd) w = 0 := by
+    change (H.map (evT s)).eval w = 0 at rw0
+    rw [hH (evT s) (isUnit_iff_ne_zero.mpr nd),Polynomial.eval_mul,Polynomial.eval_C] at rw0
+    simpa only [Polynomial.eval_map] using (mul_eq_zero.mp rw0).resolve_left (pow_ne_zero _ nd)
+  refine ⟨val s w,fun i => ?_,close,?_⟩
+  · apply mem_algebraicClosure_iff.mp
+    apply (algebraicClosure ℚ ℝ).div_mem (mem_algebraicClosure_iff.mpr (alg_eval (Hx i) q alg))
+    apply (algebraicClosure ℚ ℝ).toSubalgebra.pow_mem
+    have a := alg_eval (Polynomial.C D) q alg
+    simp only [Polynomial.eval₂_C] at a
+    exact mem_algebraicClosure_iff.mpr a
+  · intro p hp
+    let l : Gs := ⟨p,hp⟩
+    have rel : MvPolynomial.eval₂Hom (algebraMap ℚ K[X]) (fun i => (X i).map e) p = W.map e * (Y l).map e := by
+      simp only [ux,pw,vy]; exact hv l
+    have h := zero_at_root e ei (evT s) nd W (Y l) X p rel w rw1
+    simpa only [MvPolynomial.aeval_eq_eval₂Hom,funext (value s nd w)] using h
+end FiniteSpecialization
+open MvPolynomial Finset SignType
 open scoped Classical
-
-private def AlgIndepOn {m : ℕ} (u : Fin m → ℝ) (S : Finset (Fin m)) : Prop :=
-  Function.Injective (MvPolynomial.aeval (R := ℚ) (fun i : S => u i.1))
-
-private lemma mvPolynomial_eq_C_of_isEmpty {ι R : Type*} [CommSemiring R] [IsEmpty ι]
-    (p : MvPolynomial ι R) : p = MvPolynomial.C (MvPolynomial.constantCoeff p) := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => rw [map_add, map_add, ← hp, ← hq]
-  | mul_X p i => exact isEmptyElim i
-
-private lemma algIndepOn_empty {m : ℕ} (u : Fin m → ℝ) : AlgIndepOn u ∅ := by
-  intro p₁ p₂ h
-  have : IsEmpty (↥(∅ : Finset (Fin m))) := ⟨fun ⟨_, hi⟩ => Finset.notMem_empty _ hi⟩
-  have hp₁ := mvPolynomial_eq_C_of_isEmpty p₁
-  have hp₂ := mvPolynomial_eq_C_of_isEmpty p₂
-  rw [hp₁, hp₂, MvPolynomial.aeval_C, MvPolynomial.aeval_C] at h
-  have hcoeff : MvPolynomial.constantCoeff p₁ = MvPolynomial.constantCoeff p₂ :=
-    (algebraMap ℚ ℝ).injective h
-  rw [hp₁, hp₂, hcoeff]
-
-private noncomputable def ratFuncField {m : ℕ} (u : Fin m → ℝ) (S : Finset (Fin m)) :
-    IntermediateField ℚ ℝ where
-  carrier :=
-    {x : ℝ | ∃ P Q : MvPolynomial S ℚ,
-      MvPolynomial.aeval (fun i : S => u i.1) Q ≠ 0 ∧
-      x = MvPolynomial.aeval (fun i : S => u i.1) P /
-          MvPolynomial.aeval (fun i : S => u i.1) Q}
-  algebraMap_mem' r := ⟨MvPolynomial.C r, 1, by simp, by simp⟩
-  zero_mem' := ⟨0, 1, by simp, by simp⟩
-  one_mem' := ⟨1, 1, by simp, by simp⟩
-  add_mem' := by
-    rintro x y ⟨P₁, Q₁, hQ₁, rfl⟩ ⟨P₂, Q₂, hQ₂, rfl⟩
-    refine ⟨P₁ * Q₂ + P₂ * Q₁, Q₁ * Q₂, ?_, ?_⟩
-    · simp [hQ₁, hQ₂]
-    · simp only [map_add, map_mul]
-      field_simp
-  mul_mem' := by
-    rintro x y ⟨P₁, Q₁, hQ₁, rfl⟩ ⟨P₂, Q₂, hQ₂, rfl⟩
-    refine ⟨P₁ * P₂, Q₁ * Q₂, ?_, ?_⟩
-    · simp [hQ₁, hQ₂]
-    · simp only [map_mul]
-      field_simp
-  inv_mem' := by
-    rintro x ⟨P, Q, hQ, rfl⟩
-    by_cases hP : MvPolynomial.aeval (fun i : S => u i.1) P = 0
-    · refine ⟨0, 1, by simp, ?_⟩
-      simp [hP]
-    · exact ⟨Q, P, hP, by rw [inv_div]⟩
-
-private noncomputable def ratFuncHom {m : ℕ} (u : Fin m → ℝ) (S : Finset (Fin m)) :
-    MvPolynomial S ℚ →+* ratFuncField u S where
-  toFun P := ⟨MvPolynomial.aeval (fun i : S => u i.1) P, P, 1, by simp, by simp⟩
-  map_one' := Subtype.ext (by simp)
-  map_mul' P Q := Subtype.ext (by simp)
-  map_zero' := Subtype.ext (by simp)
-  map_add' P Q := Subtype.ext (by simp)
-
-private lemma ratFuncHom_injective {m : ℕ} {u : Fin m → ℝ} {S : Finset (Fin m)}
-    (hS : AlgIndepOn u S) : Function.Injective (ratFuncHom u S) := by
-  intro P Q h
-  exact hS (congrArg Subtype.val h)
-
-private lemma mem_ratFuncField_of_mem {m : ℕ} (u : Fin m → ℝ) {S : Finset (Fin m)}
-    {i : Fin m} (hi : i ∈ S) : u i ∈ ratFuncField u S :=
-  ⟨MvPolynomial.X ⟨i, hi⟩, 1, by simp, by simp⟩
-
-private lemma clear_poly_denom {m : ℕ} {u : Fin m → ℝ} {S : Finset (Fin m)}
-    (f : Polynomial (ratFuncField u S)) :
-    ∃ (d : MvPolynomial S ℚ) (F : Polynomial (MvPolynomial S ℚ)),
-      ratFuncHom u S d ≠ 0 ∧ Polynomial.C (ratFuncHom u S d) * f = F.map (ratFuncHom u S) := by
-  induction f using Polynomial.induction_on' with
-  | add p q ihp ihq =>
-    obtain ⟨dp, Fp, hdp, hFp⟩ := ihp
-    obtain ⟨dq, Fq, hdq, hFq⟩ := ihq
-    refine ⟨dp * dq, Polynomial.C dq * Fp + Polynomial.C dp * Fq, ?_, ?_⟩
-    · rw [map_mul]
-      exact mul_ne_zero hdp hdq
-    · simp only [map_mul, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C]
-      have h1 : Polynomial.C (ratFuncHom u S dq) * (Polynomial.C (ratFuncHom u S dp) * p) =
-          Polynomial.C (ratFuncHom u S dq) * Fp.map (ratFuncHom u S) := by
-        rw [hFp]
-      have h2 : Polynomial.C (ratFuncHom u S dp) * (Polynomial.C (ratFuncHom u S dq) * q) =
-          Polynomial.C (ratFuncHom u S dp) * Fq.map (ratFuncHom u S) := by
-        rw [hFq]
-      calc
-        Polynomial.C (ratFuncHom u S dp) * Polynomial.C (ratFuncHom u S dq) * (p + q)
-            = Polynomial.C (ratFuncHom u S dq) * (Polynomial.C (ratFuncHom u S dp) * p) +
-              Polynomial.C (ratFuncHom u S dp) * (Polynomial.C (ratFuncHom u S dq) * q) := by
-              ring
-        _ = Polynomial.C (ratFuncHom u S dq) * Fp.map (ratFuncHom u S) +
-              Polynomial.C (ratFuncHom u S dp) * Fq.map (ratFuncHom u S) := by
-              rw [h1, h2]
-  | monomial n c =>
-    rcases c.2 with ⟨P, Q, hQ, hc⟩
-    have hd : ratFuncHom u S Q ≠ 0 := fun h => hQ (congrArg Subtype.val h)
-    refine ⟨Q, Polynomial.monomial n P, hd, ?_⟩
-    rw [Polynomial.map_monomial, ← Polynomial.C_mul_X_pow_eq_monomial,
-      ← Polynomial.C_mul_X_pow_eq_monomial, ← mul_assoc, ← Polynomial.C_mul]
-    congr 2
-    apply Subtype.ext
-    change MvPolynomial.aeval (fun i : S => u i.1) Q * (c : ℝ) =
-      MvPolynomial.aeval (fun i : S => u i.1) P
-    rw [hc, mul_div_cancel₀ _ hQ]
-
-private lemma isAlgebraic_of_max_algIndep {m : ℕ} {u : Fin m → ℝ} {S : Finset (Fin m)}
-    (hS : AlgIndepOn u S) (hmax : ∀ T : Finset (Fin m), AlgIndepOn u T → T.card ≤ S.card)
-    (j : Fin m) : IsAlgebraic (ratFuncField u S) (u j) := by
-  by_cases hj : j ∈ S
-  · let y : ratFuncField u S := ⟨u j, mem_ratFuncField_of_mem u hj⟩
-    change IsAlgebraic (ratFuncField u S) (algebraMap (ratFuncField u S) ℝ y)
-    exact isAlgebraic_algebraMap y
-  · have hnot : ¬ AlgIndepOn u (insert j S) := by
-      intro hind
-      have hcard := hmax (insert j S) hind
-      rw [Finset.card_insert_of_notMem hj] at hcard
-      omega
-    unfold AlgIndepOn Function.Injective at hnot
-    push Not at hnot
-    obtain ⟨p₁, p₂, heval, hne⟩ := hnot
-    set p : MvPolynomial (↥(insert j S)) ℚ := p₁ - p₂
-    have hp_ne : p ≠ 0 := sub_ne_zero.mpr hne
-    have hp_eval : MvPolynomial.aeval (fun i : ↥(insert j S) => u i.1) p = 0 := by
-      simp [p, heval]
-    let e : ↥(insert j S) ≃ Option ↥S :=
-      { toFun := fun x =>
-          if hx : x.1 = j then none
-          else some ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
-        invFun := fun o => match o with
-          | none => ⟨j, Finset.mem_insert_self j S⟩
-          | some y => ⟨y.1, Finset.mem_insert_of_mem y.2⟩
-        left_inv := fun ⟨x, hx⟩ => by
-          dsimp
-          split_ifs with h
-          · subst h; rfl
-          · rfl
-        right_inv := fun o => by
-          dsimp
-          cases o with
-          | none => simp
-          | some y =>
-            have hy : y.1 ≠ j := fun h => hj (h ▸ y.2)
-            simp [hy] }
-    let toPoly : MvPolynomial (↥(insert j S)) ℚ →ₐ[ℚ] Polynomial (MvPolynomial S ℚ) :=
-      (MvPolynomial.optionEquivLeft ℚ ↥S).toAlgHom.comp (MvPolynomial.renameEquiv ℚ e).toAlgHom
-    have htoPoly_inj : Function.Injective toPoly :=
-      (MvPolynomial.optionEquivLeft ℚ ↥S).injective.comp
-        (MvPolynomial.renameEquiv ℚ e).injective
-    let pPoly : Polynomial (MvPolynomial S ℚ) := toPoly p
-    have hpPoly_ne : pPoly ≠ 0 := fun h => hp_ne (htoPoly_inj (by simpa [pPoly] using h))
-    have heval_match : ∀ q₀ : MvPolynomial (↥(insert j S)) ℚ,
-        Polynomial.aeval (u j) ((toPoly q₀).map (ratFuncHom u S)) =
-          MvPolynomial.aeval (fun i : ↥(insert j S) => u i.1) q₀ := by
-      intro q₀
-      induction q₀ using MvPolynomial.induction_on with
-      | C a =>
-        change Polynomial.aeval (u j) (Polynomial.map (ratFuncHom u S)
-          (MvPolynomial.optionEquivLeft ℚ ↥S (MvPolynomial.renameEquiv ℚ e (MvPolynomial.C a)))) =
-          MvPolynomial.aeval (fun i : ↥(insert j S) => u i.1) (MvPolynomial.C a)
-        rw [MvPolynomial.renameEquiv_apply, MvPolynomial.rename_C, MvPolynomial.optionEquivLeft_C,
-          Polynomial.map_C, Polynomial.aeval_C, MvPolynomial.aeval_C]
-        change (ratFuncHom u S (MvPolynomial.C a) : ℝ) = algebraMap ℚ ℝ a
-        simp only [ratFuncHom]
-        exact MvPolynomial.aeval_C _ a
-      | add a b iha ihb =>
-        simp only [map_add, Polynomial.map_add, iha, ihb]
-      | mul_X a x iha =>
-        simp only [map_mul, Polynomial.map_mul, iha]
-        congr 1
-        by_cases hx : x.1 = j
-        · have hex : e x = none := by simp [e, hx]
-          simp [toPoly, hex, hx]
-        · have hxS : x.1 ∈ S := (Finset.mem_insert.mp x.2).resolve_left hx
-          have hex : e x = some ⟨x.1, hxS⟩ := by simp [e, hx]
-          simp [toPoly, hex, ratFuncHom]
-    refine ⟨pPoly.map (ratFuncHom u S), ?_, ?_⟩
-    · intro h0
-      exact hpPoly_ne (Polynomial.map_injective (ratFuncHom u S) (ratFuncHom_injective hS)
-        (by simpa using h0))
-    · rw [heval_match p, hp_eval]
-
-private lemma exists_sign_change_of_hasDerivAt_ne_zero {f : ℝ → ℝ} {a d : ℝ}
-    (hfa : f a = 0) (hd : d ≠ 0) (hf : HasDerivAt f d a) :
-    ∃ t₁ t₂ : ℝ, t₁ < t₂ ∧ f t₁ * f t₂ < 0 := by
-  have htend := hf.tendsto_slope_zero
-  obtain ⟨δ, hδ_pos, hδ⟩ := Metric.tendsto_nhdsWithin_nhds.mp htend (|d| / 2) (by positivity)
-  have hdist_pos : dist (δ / 2) 0 < δ := by
-    rw [Real.dist_eq, sub_zero, abs_of_pos (half_pos hδ_pos)]
-    exact half_lt_self hδ_pos
-  have hdist_neg : dist (-(δ / 2)) 0 < δ := by
-    rw [Real.dist_eq, sub_zero, abs_neg, abs_of_pos (half_pos hδ_pos)]
-    exact half_lt_self hδ_pos
-  set s₁ := (-(δ / 2))⁻¹ * f (a + -(δ / 2))
-  set s₂ := (δ / 2)⁻¹ * f (a + δ / 2)
-  have hplus : |s₂ - d| < |d| / 2 := by
-    have h1 := hδ (x := δ / 2) (Set.mem_compl_singleton_iff.mpr (half_pos hδ_pos).ne') hdist_pos
-    simpa [Real.dist_eq, smul_eq_mul, hfa, sub_zero, s₂] using h1
-  have hminus : |s₁ - d| < |d| / 2 := by
-    have h1 := hδ (x := -(δ / 2)) (Set.mem_compl_singleton_iff.mpr (neg_ne_zero.mpr (half_pos hδ_pos).ne')) hdist_neg
-    simpa [Real.dist_eq, smul_eq_mul, hfa, sub_zero, s₁] using h1
-  have hsame : ∀ s : ℝ, |s - d| < |d| / 2 → 0 < d * s := by
-    intro s hs
-    have h1 := abs_lt.mp hs
-    rcases lt_or_gt_of_ne hd with hneg | hpos
-    · have habs : |d| = -d := abs_of_neg hneg
-      rw [habs] at h1
-      have hs_lt : s < d / 2 := by linarith [h1.2]
-      nlinarith
-    · have habs : |d| = d := abs_of_pos hpos
-      rw [habs] at h1
-      have hs_gt : d / 2 < s := by linarith [h1.1]
-      nlinarith
-  have hs₁_pos : 0 < d * s₁ := hsame s₁ hminus
-  have hs₂_pos : 0 < d * s₂ := hsame s₂ hplus
-  have hprod_slopes : 0 < s₁ * s₂ := by
-    have hd2 : 0 < d ^ 2 := sq_pos_of_ne_zero hd
-    have hmul : 0 < (d * s₁) * (d * s₂) := mul_pos hs₁_pos hs₂_pos
-    have heq : (d * s₁) * (d * s₂) = d ^ 2 * (s₁ * s₂) := by ring
-    rw [heq] at hmul
-    exact (mul_pos_iff_of_pos_left hd2).mp hmul
-  refine ⟨a - δ / 2, a + δ / 2, by linarith, ?_⟩
-  have heq : f (a - δ / 2) * f (a + δ / 2) = -((δ / 2) ^ 2 * (s₁ * s₂)) := by
-    dsimp only [s₁, s₂]
-    field_simp [(half_pos hδ_pos).ne']
-    ring
-  rw [heq]
-  have hden : 0 < (δ / 2) ^ 2 := sq_pos_of_ne_zero (half_pos hδ_pos).ne'
-  exact neg_lt_zero.mpr (mul_pos hden hprod_slopes)
-
-private noncomputable def mvEvalHom {ι : Type*} (x : ι → ℝ) : MvPolynomial ι ℚ →+* ℝ :=
-  (MvPolynomial.aeval (R := ℚ) x).toRingHom
-
-private lemma continuous_mvPolynomial_aeval {ι : Type*} (p : MvPolynomial ι ℚ) :
-    Continuous (fun x : ι → ℝ => MvPolynomial.aeval x p) := by
-  induction p using MvPolynomial.induction_on with
-  | C a =>
-    simp only [MvPolynomial.aeval_C]
-    exact continuous_const
-  | add p q hp hq =>
-    simp only [map_add]
-    exact hp.add hq
-  | mul_X p i hp =>
-    simp only [map_mul, MvPolynomial.aeval_X]
-    exact hp.mul (continuous_apply i)
-
-private lemma continuous_poly_map_aeval_eval {ι : Type*}
-    (F : Polynomial (MvPolynomial ι ℚ)) (t : ℝ) :
-    Continuous (fun x : ι → ℝ => (F.map (mvEvalHom x)).eval t) := by
-  induction F using Polynomial.induction_on' with
-  | add p q hp hq =>
-    simp only [Polynomial.map_add, Polynomial.eval_add]
-    exact hp.add hq
-  | monomial n p =>
-    simp only [Polynomial.map_monomial, Polynomial.eval_monomial]
-    change Continuous (fun x : ι → ℝ => MvPolynomial.aeval x p * t ^ n)
-    exact (continuous_mvPolynomial_aeval p).mul continuous_const
-
-private lemma isAlgebraic_of_mem_adjoin {β : ℝ} (hβ : IsAlgebraic ℚ β) :
-    ∀ x ∈ IntermediateField.adjoin ℚ ({β} : Set ℝ), IsAlgebraic ℚ x := by
-  let E := IntermediateField.adjoin ℚ ({β} : Set ℝ)
-  have : FiniteDimensional ℚ E :=
-    IntermediateField.finiteDimensional_adjoin (fun _ hx => by
-      rw [Set.mem_singleton_iff.mp hx]
-      exact hβ.isIntegral)
-  intro x hx
-  let y : E := ⟨x, hx⟩
-  have hy_int : IsIntegral ℚ y := Algebra.IsIntegral.isIntegral y
-  refine ⟨minpoly ℚ y, minpoly.ne_zero hy_int, ?_⟩
-  have heval : Polynomial.aeval (E.val y) (minpoly ℚ y) = E.val (Polynomial.aeval y (minpoly ℚ y)) :=
-    Polynomial.aeval_algHom_apply E.val y (minpoly ℚ y)
-  simpa [y, minpoly.aeval] using heval
-
-private lemma eval_scaled_comp {m : ℕ} {S : Finset (Fin m)}
-    (q : MvPolynomial (Fin m) ℚ) (c : MvPolynomial S ℚ) (A : Fin m → Polynomial (MvPolynomial S ℚ))
-    (φ : MvPolynomial S ℚ →+* ℝ) (β : ℝ) (w : Fin m → ℝ)
-    (hw : ∀ j, φ c * w j = ((A j).map φ).eval β) :
-    let deg := q.totalDegree
-    let Q_poly : Polynomial (MvPolynomial S ℚ) :=
-      ∑ e ∈ q.support,
-        Polynomial.C (MvPolynomial.C (q.coeff e) * c ^ (deg - e.sum (fun _ k => k))) *
-          ∏ j : Fin m, A j ^ e j
-    φ c ^ deg * MvPolynomial.aeval w q = (Q_poly.map φ).eval β := by
-  intro deg Q_poly
-  rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq', Finset.mul_sum]
-  simp only [Q_poly, Polynomial.map_sum, Polynomial.eval_finsetSum, Polynomial.map_mul,
-    Polynomial.map_C, Polynomial.map_prod, Polynomial.map_pow, Polynomial.eval_mul,
-    Polynomial.eval_C, Polynomial.eval_prod, Polynomial.eval_pow]
-  refine Finset.sum_congr rfl fun e he => ?_
-  have he_le : e.sum (fun _ k => k) ≤ deg := MvPolynomial.le_totalDegree he
-  have hsum_univ : e.sum (fun _ k => k) = ∑ j : Fin m, e j :=
-    Finsupp.sum_fintype e (fun _ k => k) (fun _ => rfl)
-  have hsplit : φ c ^ deg = φ c ^ (deg - e.sum (fun _ k => k)) * (∏ j : Fin m, φ c ^ e j) := by
-    rw [Finset.prod_pow_eq_pow_sum, ← hsum_univ, ← pow_add, Nat.sub_add_cancel he_le]
-  have hmapC : φ (MvPolynomial.C (q.coeff e)) = algebraMap ℚ ℝ (q.coeff e) := by
-    rw [← MvPolynomial.algebraMap_eq, ← RingHom.comp_apply]
-    congr 1
-    exact Subsingleton.elim _ _
-  calc
-    φ c ^ deg * (algebraMap ℚ ℝ (q.coeff e) * ∏ j : Fin m, w j ^ e j)
-        = (algebraMap ℚ ℝ (q.coeff e) * φ c ^ (deg - e.sum (fun _ k => k))) *
-            ((∏ j : Fin m, φ c ^ e j) * (∏ j : Fin m, w j ^ e j)) := by
-            rw [hsplit]; ring
-    _ = φ (MvPolynomial.C (q.coeff e) * c ^ (deg - e.sum (fun _ k => k))) *
-          ∏ j : Fin m, ((A j).map φ).eval β ^ e j := by
-            congr 1
-            · rw [map_mul, map_pow, hmapC]
-            · rw [← Finset.prod_mul_distrib]
-              refine Finset.prod_congr rfl fun j _ => ?_
-              rw [← mul_pow, hw j]
-
-end OMA.Erdos101RealAlgTransfer
-
-open OMA.Erdos101RealAlgTransfer in
-open scoped Classical in
-theorem OMA.solution :
-    OMA.R_Erdos101_erdos_101_R20_H2_R3_H2_R1_H1_R2_H1_R1.H2 := by
-  intro m q ⟨u, hu⟩
-  let cand := Finset.univ.powerset.filter (AlgIndepOn u)
-  have hne : cand.Nonempty := ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.empty_subset _), algIndepOn_empty u⟩⟩
-  obtain ⟨S, hScand, hSmax⟩ := Finset.exists_max_image cand Finset.card hne
-  have hS_indep : AlgIndepOn u S := (Finset.mem_filter.mp hScand).2
-  have hS_max : ∀ T : Finset (Fin m), AlgIndepOn u T → T.card ≤ S.card :=
-    fun T hT => hSmax T (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), hT⟩)
-  let K : IntermediateField ℚ ℝ := ratFuncField u S
-  let ι : MvPolynomial S ℚ →+* K := ratFuncHom u S
-  have hι_inj : Function.Injective ι := ratFuncHom_injective hS_indep
-  have hι_val : ∀ p : MvPolynomial S ℚ, algebraMap K ℝ (ι p) = MvPolynomial.aeval (fun i : S => u i.1) p :=
-    fun _ => rfl
-  let L : IntermediateField K ℝ := IntermediateField.adjoin K (Set.range u)
-  have hu_alg : ∀ j : Fin m, IsAlgebraic K (u j) :=
-    isAlgebraic_of_max_algIndep hS_indep hS_max
-  have hu_int_range : ∀ x ∈ Set.range u, IsIntegral K x := by
-    rintro _ ⟨j, rfl⟩
-    exact (hu_alg j).isIntegral
-  have : FiniteDimensional K L := IntermediateField.finiteDimensional_adjoin hu_int_range
-  have : CharZero K := RingHom.charZero (algebraMap K ℝ)
-  have : Algebra.IsSeparable K L := by
-    refine ⟨fun x => ?_⟩
-    have hx_int : IsIntegral K x := Algebra.IsIntegral.isIntegral x
-    have hirr : Irreducible (minpoly K x) := minpoly.irreducible hx_int
-    refine (Polynomial.separable_iff_derivative_ne_zero hirr).mpr ?_
-    have hpos : 0 < (minpoly K x).natDegree := minpoly.natDegree_pos hx_int
-    intro hder0
-    have hcoeff : (minpoly K x).derivative.coeff ((minpoly K x).natDegree - 1) =
-        ((minpoly K x).natDegree : K) * (minpoly K x).leadingCoeff := by
-      rw [Polynomial.coeff_derivative, Nat.sub_add_cancel hpos, Nat.cast_pred hpos,
-        sub_add_cancel, mul_comm, Polynomial.leadingCoeff]
-    rw [hder0, Polynomial.coeff_zero] at hcoeff
-    have hlead : (minpoly K x).leadingCoeff ≠ 0 :=
-      (minpoly.monic hx_int).leadingCoeff.symm ▸ one_ne_zero
-    have hnat : ((minpoly K x).natDegree : K) ≠ 0 := Nat.cast_ne_zero.mpr hpos.ne'
-    exact mul_ne_zero hnat hlead hcoeff.symm
-  obtain ⟨α, hα⟩ := Field.exists_primitive_element K L
-  let P : Polynomial K := minpoly K α
-  have hα_int : IsIntegral K α := Algebra.IsIntegral.isIntegral α
-  have hP_pos : 0 < P.natDegree := minpoly.natDegree_pos hα_int
-  have hP_deriv_ne : Polynomial.aeval α P.derivative ≠ 0 := by
-    intro h0
-    have hdvd : P ∣ P.derivative := minpoly.dvd K α h0
-    have hder_ne : P.derivative ≠ 0 := by
-      intro hder0
-      have hcoeff : P.derivative.coeff (P.natDegree - 1) =
-          (P.natDegree : K) * P.leadingCoeff := by
-        rw [Polynomial.coeff_derivative, Nat.sub_add_cancel hP_pos, Nat.cast_pred hP_pos,
-          sub_add_cancel, mul_comm, Polynomial.leadingCoeff]
-      rw [hder0, Polynomial.coeff_zero] at hcoeff
-      exact mul_ne_zero (Nat.cast_ne_zero.mpr hP_pos.ne')
-        ((minpoly.monic hα_int).leadingCoeff.symm ▸ one_ne_zero) hcoeff.symm
-    have hdeg_le : P.natDegree ≤ P.derivative.natDegree :=
-      Polynomial.natDegree_le_of_dvd hdvd hder_ne
-    have hdeg_lt : P.derivative.natDegree < P.natDegree :=
-      Polynomial.natDegree_derivative_lt hP_pos.ne'
-    omega
-  obtain ⟨dP, G, hdP_ne, hG⟩ := clear_poly_denom P
-  have hsub_adjoin : ∀ j : Fin m, ∃ a : Polynomial K,
-      Polynomial.aeval α a = ⟨u j, IntermediateField.subset_adjoin K (Set.range u) ⟨j, rfl⟩⟩ := by
-    intro j
-    have hmem : (⟨u j, IntermediateField.subset_adjoin K (Set.range u) ⟨j, rfl⟩⟩ : L) ∈
-        IntermediateField.adjoin K ({α} : Set L) := by
-      rw [hα]
-      trivial
-    rw [← IntermediateField.mem_toSubalgebra,
-      IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hα_int.isAlgebraic,
-      Algebra.adjoin_singleton_eq_range_aeval] at hmem
-    exact hmem
-  choose aK haK using hsub_adjoin
-  have hclear_a : ∀ j : Fin m, ∃ (d : MvPolynomial S ℚ) (F : Polynomial (MvPolynomial S ℚ)),
-      ι d ≠ 0 ∧ Polynomial.C (ι d) * aK j = F.map ι :=
-    fun j => clear_poly_denom (aK j)
-  choose d₀ A₀ hd₀ hA₀ using hclear_a
-  let c : MvPolynomial S ℚ := ∏ j : Fin m, d₀ j
-  have hc_ne : ι c ≠ 0 := by
-    rw [map_prod]
-    exact Finset.prod_ne_zero_iff.mpr fun j _ => hd₀ j
-  let A : Fin m → Polynomial (MvPolynomial S ℚ) := fun j =>
-    Polynomial.C (∏ i ∈ Finset.univ.erase j, d₀ i) * A₀ j
-  have hA_eq : ∀ j : Fin m, Polynomial.C (ι c) * aK j = (A j).map ι := by
-    intro j
-    have hc_fac : c = (∏ i ∈ Finset.univ.erase j, d₀ i) * d₀ j := by
-      dsimp only [c]
-      rw [← Finset.prod_erase_mul Finset.univ d₀ (Finset.mem_univ j), mul_comm]
-    dsimp only [A]
-    rw [hc_fac, map_mul, Polynomial.C_mul, mul_assoc, hA₀ j, Polynomial.map_mul, Polynomial.map_C]
-  have hu_repr : ∀ j : Fin m, MvPolynomial.aeval (fun i : S => u i.1) c * u j =
-      ((A j).map (mvEvalHom (fun i : S => u i.1))).eval (α : ℝ) := by
-    intro j
-    have hLval : L.val (Polynomial.aeval α (Polynomial.C (ι c) * aK j)) =
-        algebraMap K ℝ (ι c) * u j := by
-      rw [map_mul, Polynomial.aeval_C, haK j]
-      rfl
-    have hRval : L.val (Polynomial.aeval α ((A j).map ι)) =
-        ((A j).map (mvEvalHom (fun i : S => u i.1))).eval (α : ℝ) := by
-      have hcomp : (algebraMap K ℝ).comp ι = mvEvalHom (fun i : S => u i.1) :=
-        RingHom.ext hι_val
-      rw [← Polynomial.aeval_algHom_apply L.val α ((A j).map ι), Polynomial.aeval_def,
-        Polynomial.eval₂_map, hcomp, ← Polynomial.eval_map]
-      rfl
-    change algebraMap K ℝ (ι c) * u j = ((A j).map (mvEvalHom (fun i : S => u i.1))).eval (α : ℝ)
-    rw [← hLval, ← hRval, hA_eq j]
-  let deg := q.totalDegree
-  let Q_poly : Polynomial (MvPolynomial S ℚ) :=
-    ∑ e ∈ q.support,
-      Polynomial.C (MvPolynomial.C (q.coeff e) * c ^ (deg - e.sum (fun _ k => k))) *
-        ∏ j : Fin m, A j ^ e j
-  have hQ_eval_u : (Q_poly.map (mvEvalHom (fun i : S => u i.1))).eval (α : ℝ) = 0 := by
-    have hsc := eval_scaled_comp q c A (mvEvalHom (fun i : S => u i.1)) (α : ℝ) u hu_repr
-    dsimp only at hsc
-    change mvEvalHom (fun i : S => u i.1) c ^ deg * MvPolynomial.aeval u q = _ at hsc
-    rw [← hsc, hu, mul_zero]
-  have hQ_aeval_L : Polynomial.aeval α (Q_poly.map ι) = 0 := by
-    apply Subtype.ext
-    have hcomp : (algebraMap K ℝ).comp ι = mvEvalHom (fun i : S => u i.1) :=
-      RingHom.ext hι_val
-    have hlhs : L.val (Polynomial.aeval α (Q_poly.map ι)) =
-        (Q_poly.map (mvEvalHom (fun i : S => u i.1))).eval (α : ℝ) := by
-      rw [← Polynomial.aeval_algHom_apply L.val α (Q_poly.map ι), Polynomial.aeval_def,
-        Polynomial.eval₂_map, hcomp, ← Polynomial.eval_map]
-      rfl
-    rw [← hlhs] at hQ_eval_u
-    exact hQ_eval_u
-  obtain ⟨H_K, hHK⟩ := minpoly.dvd K α hQ_aeval_L
-  obtain ⟨dH, H, hdH_ne, hH⟩ := clear_poly_denom H_K
-  have hpoly_id : Polynomial.C (dH * dP) * Q_poly = H * G := by
-    apply Polynomial.map_injective ι hι_inj
-    simp only [Polynomial.map_mul, Polynomial.map_C, map_mul]
-    calc
-      Polynomial.C (ι dH) * Polynomial.C (ι dP) * Q_poly.map ι
-          = Polynomial.C (ι dH) * (Polynomial.C (ι dP) * (H_K * P)) := by
-            rw [hHK]; ring
-      _ = (Polynomial.C (ι dH) * H_K) * (Polynomial.C (ι dP) * P) := by ring
-      _ = H.map ι * G.map ι := by rw [hH, hG]
-  let φ_u : MvPolynomial S ℚ →+* ℝ := mvEvalHom (fun i : S => u i.1)
-  let g_u : Polynomial ℝ := G.map φ_u
-  have hg_u_eq : g_u = Polynomial.C (φ_u dP) * (P.map (algebraMap K ℝ)) := by
-    have hcomp : (algebraMap K ℝ).comp ι = φ_u := RingHom.ext hι_val
-    have := congrArg (Polynomial.map (algebraMap K ℝ)) hG
-    simp only [Polynomial.map_mul, Polynomial.map_C, Polynomial.map_map] at this
-    rw [hcomp] at this
-    exact this.symm
-  have hg_u_eval : g_u.eval (α : ℝ) = 0 := by
-    rw [hg_u_eq, Polynomial.eval_mul, Polynomial.eval_C]
-    have hP0 : (P.map (algebraMap K ℝ)).eval (α : ℝ) = 0 := by
-      rw [Polynomial.eval_map, ← Polynomial.aeval_def]
-      change Polynomial.aeval (L.val α) P = 0
-      rw [Polynomial.aeval_algHom_apply, minpoly.aeval, map_zero]
-    rw [hP0, mul_zero]
-  have hg_u_deriv : g_u.derivative.eval (α : ℝ) ≠ 0 := by
-    rw [hg_u_eq, Polynomial.derivative_C_mul, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.derivative_map]
-    have hdP_real : φ_u dP ≠ 0 := fun h => hdP_ne (Subtype.ext h)
-    have hPder_real : (P.derivative.map (algebraMap K ℝ)).eval (α : ℝ) ≠ 0 := by
-      rw [Polynomial.eval_map, ← Polynomial.aeval_def]
-      change Polynomial.aeval (L.val α) P.derivative ≠ 0
-      rw [Polynomial.aeval_algHom_apply]
-      intro h0
-      exact hP_deriv_ne (L.val.injective (by simpa using h0))
-    exact mul_ne_zero hdP_real hPder_real
-  obtain ⟨t₁, t₂, ht₁₂, hsign⟩ :=
-    exists_sign_change_of_hasDerivAt_ne_zero hg_u_eval hg_u_deriv (g_u.hasDerivAt (α : ℝ))
-  let U : Set (S → ℝ) :=
-    {x | (G.map (mvEvalHom x)).eval t₁ * (G.map (mvEvalHom x)).eval t₂ < 0 ∧
-         MvPolynomial.aeval x (c * dH * dP) ≠ 0}
-  have hU_open : IsOpen U := by
-    have h1 : IsOpen {x : S → ℝ |
-        (G.map (mvEvalHom x)).eval t₁ * (G.map (mvEvalHom x)).eval t₂ < 0} :=
-      isOpen_lt ((continuous_poly_map_aeval_eval G t₁).mul (continuous_poly_map_aeval_eval G t₂))
-        continuous_const
-    have h2 : IsOpen {x : S → ℝ | MvPolynomial.aeval x (c * dH * dP) ≠ 0} :=
-      (isClosed_eq (continuous_mvPolynomial_aeval (c * dH * dP)) continuous_const).isOpen_compl
-    exact h1.inter h2
-  have hu_mem : (fun i : S => u i.1) ∈ U := by
-    refine ⟨hsign, ?_⟩
-    have hmul : φ_u (c * dH * dP) = φ_u c * φ_u dH * φ_u dP := by simp [map_mul]
-    change φ_u (c * dH * dP) ≠ 0
-    rw [hmul]
-    exact mul_ne_zero (mul_ne_zero (fun h => hc_ne (Subtype.ext h))
-      (fun h => hdH_ne (Subtype.ext h))) (fun h => hdP_ne (Subtype.ext h))
-  have hdense : DenseRange (fun (r : S → ℚ) (i : S) => (r i : ℝ)) :=
-    DenseRange.piMap (fun _ => Rat.denseRange_cast)
-  obtain ⟨r, hrU⟩ := hdense.exists_mem_open hU_open ⟨_, hu_mem⟩
-  set vS : S → ℝ := fun i => (r i : ℝ)
-  have hvS_sign : (G.map (mvEvalHom vS)).eval t₁ *
-      (G.map (mvEvalHom vS)).eval t₂ < 0 := hrU.1
-  have hvS_denom : MvPolynomial.aeval vS (c * dH * dP) ≠ 0 := hrU.2
-  let g_r : Polynomial ℚ := G.map (MvPolynomial.aeval (R := ℚ) r).toRingHom
-  have hvS_comp : mvEvalHom vS = (algebraMap ℚ ℝ).comp (MvPolynomial.aeval (R := ℚ) r).toRingHom :=
-    MvPolynomial.ringHom_ext (fun a => by simp [mvEvalHom]) (fun i => by simp [mvEvalHom, vS])
-  have hg_r_map : g_r.map (algebraMap ℚ ℝ) = G.map (mvEvalHom vS) := by
-    rw [Polynomial.map_map, ← hvS_comp]
-  have hg_r_ne : g_r ≠ 0 := by
-    intro h0
-    rw [h0, Polynomial.map_zero] at hg_r_map
-    have he := congrArg (fun p : Polynomial ℝ => p.eval t₁ * p.eval t₂) hg_r_map
-    simp only [Polynomial.eval_zero, zero_mul] at he
-    linarith
-  have hivt : ∃ β ∈ Set.Icc t₁ t₂, (G.map (mvEvalHom vS)).eval β = 0 := by
-    set e₁ := (G.map (mvEvalHom vS)).eval t₁
-    set e₂ := (G.map (mvEvalHom vS)).eval t₂
-    change e₁ * e₂ < 0 at hvS_sign
-    have hcont : ContinuousOn (fun t : ℝ => (G.map (mvEvalHom vS)).eval t) (Set.Icc t₁ t₂) :=
-      (G.map (mvEvalHom vS)).continuous.continuousOn
-    rcases lt_or_gt_of_ne (show e₁ ≠ 0 from fun h => by
-        rw [h, zero_mul] at hvS_sign; exact lt_irrefl 0 hvS_sign) with h1 | h1
-    · have h2 : 0 < e₂ := by nlinarith
-      exact intermediate_value_Icc ht₁₂.le hcont ⟨h1.le, h2.le⟩
-    · have h2 : e₂ < 0 := by nlinarith
-      exact intermediate_value_Icc' ht₁₂.le hcont ⟨h2.le, h1.le⟩
-  obtain ⟨β, _, hβ_root⟩ := hivt
-  have hβ_alg : IsAlgebraic ℚ β := by
-    refine ⟨g_r, hg_r_ne, ?_⟩
-    rw [Polynomial.aeval_def, ← Polynomial.eval_map, hg_r_map]
-    exact hβ_root
-  let E := IntermediateField.adjoin ℚ ({β} : Set ℝ)
-  have hβ_E : β ∈ E := IntermediateField.subset_adjoin ℚ ({β} : Set ℝ) rfl
-  have hc_val_ne : MvPolynomial.aeval vS c ≠ 0 := by
-    intro h0
-    apply hvS_denom
-    simp [map_mul, h0]
-  let v : Fin m → ℝ := fun j => ((A j).map (mvEvalHom vS)).eval β / MvPolynomial.aeval vS c
-  refine ⟨v, fun j => ?_, ?_⟩
-  · apply isAlgebraic_of_mem_adjoin hβ_alg
-    have hnum_mem : ((A j).map (mvEvalHom vS)).eval β ∈ E := by
-      have heq : ((A j).map (mvEvalHom vS)).eval β =
-          Polynomial.aeval β ((A j).map (MvPolynomial.aeval (R := ℚ) r).toRingHom) := by
-        rw [Polynomial.aeval_def, Polynomial.eval₂_map, ← hvS_comp, ← Polynomial.eval_map]
-      rw [heq, Polynomial.aeval_eq_sum_range]
-      exact E.sum_mem fun n _ => E.mul_mem (E.algebraMap_mem _) (E.pow_mem hβ_E n)
-    have hden_mem : MvPolynomial.aeval vS c ∈ E := by
-      change mvEvalHom vS c ∈ E
-      rw [hvS_comp, RingHom.comp_apply]
-      exact E.algebraMap_mem _
-    exact E.div_mem hnum_mem hden_mem
-  · have hv_repr : ∀ j : Fin m, mvEvalHom vS c * v j =
-        ((A j).map (mvEvalHom vS)).eval β := by
-      intro j
-      dsimp only [v]
-      exact mul_div_cancel₀ _ hc_val_ne
-    have hsc := eval_scaled_comp q c A (mvEvalHom vS) β v hv_repr
-    dsimp only at hsc
-    have hmap_id := congrArg (Polynomial.eval β ∘ Polynomial.map (mvEvalHom vS)) hpoly_id
-    simp only [Function.comp_apply, Polynomial.map_mul, Polynomial.map_C, Polynomial.eval_mul,
-      Polynomial.eval_C, hβ_root, mul_zero] at hmap_id
-    rw [← hsc, ← mul_assoc] at hmap_id
-    have hprod_ne : mvEvalHom vS (dH * dP) * mvEvalHom vS c ^ deg ≠ 0 := by
-      apply mul_ne_zero
-      · intro h0
-        apply hvS_denom
-        change mvEvalHom vS (c * dH * dP) = 0
-        rw [map_mul, map_mul, mul_assoc, ← map_mul (mvEvalHom vS) dH dP, h0, mul_zero]
-      · exact pow_ne_zero deg hc_val_ne
-    exact (mul_eq_zero.mp hmap_id).resolve_left hprod_ne
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R20_H2_R3_H2_R1_H1_R2_H1_R1.H2 := by
+  classical
+  rintro m q ⟨u, hu⟩
+  obtain ⟨v, alg, _, hv⟩ := FiniteSpecialization.density (Fin m) u {q} 1 zero_lt_one (by simpa using hu)
+  exact ⟨v, alg, hv q (by simp)⟩

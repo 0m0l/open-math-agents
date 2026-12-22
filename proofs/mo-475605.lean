@@ -1,214 +1,195 @@
 import OMAStatements.S_mo_475605
 
-noncomputable section
+open OMA.S_mo_475605
 
 namespace OMA.P_mo_475605
+open QuadraticAlgebra Polynomial
 
-open OMA.S_mo_475605 QuadraticAlgebra Polynomial
-
-private theorem no_rational_root (a : ℤ) (ha : a ≠ 2) (ha' : a ≠ -2) (t : ℚ) :
-    t ^ 2 ≠ -1 + (a : ℚ) * t := by
-  intro ht
-  let p : ℤ[X] := X ^ 2 + (C (-a) * X + C 1)
+lemma noRoot (a : ℤ) (h₁ : a ≠ 2) (h₂ : a ≠ -2) (q : ℚ) :
+    q*q ≠ -1 + (a : ℚ)*q := by
+  intro h
+  let p : ℤ[X] := X^2 + (C (-a) * X + C 1)
   have hp : p.Monic := by
     apply monic_X_pow_add
-    exact lt_of_le_of_lt
-      (degree_add_le_of_degree_le (degree_C_mul_X_le _) (degree_C_le.trans (by norm_num)))
-      (by norm_num)
-  have hroot : aeval t p = 0 := by
+    apply lt_of_le_of_lt (degree_add_le _ _)
+    apply max_lt
+    · exact (degree_C_mul_X_le _).trans_lt (by decide)
+    · exact degree_C_le.trans_lt (by decide)
+  have hr : aeval q p = 0 := by
     simp [p]
-    linarith
-  obtain ⟨n, hn, hd⟩ := exists_integer_of_is_root_of_monic hp hroot
-  have hnd : n ∣ (1 : ℤ) := by simpa [p, coeff_X_pow] using hd
-  have hnq : t = (n : ℚ) := hn
-  have hn1 : n = 1 ∨ n = -1 := by
-    obtain ⟨m, hm⟩ := hnd
-    have hm' : n * m = 1 := hm.symm
-    exact (Int.mul_eq_one_iff_eq_one_or_neg_one.mp hm').imp And.left And.left
-  rcases hn1 with rfl | rfl <;> rw [hnq] at ht <;> norm_num at ht
-  · apply ha
-    exact_mod_cast (show (a : ℚ) = 2 by linarith)
-  · apply ha'
-    exact_mod_cast (show (a : ℚ) = -2 by linarith)
+    linarith [h]
+  obtain ⟨k,hk,hd⟩ := exists_integer_of_is_root_of_monic hp hr
+  have hd' : k ∣ (1 : ℤ) := by simpa [p] using hd
+  have hh : k*k = -1 + a*k := by
+    rw [hk] at h
+    change (k : ℚ)*(k : ℚ) = -1 + (a : ℚ)*(k : ℚ) at h
+    exact_mod_cast h
+  have hu : k = 1 ∨ k = -1 := by
+    exact Int.isUnit_iff.mp (isUnit_of_dvd_one hd')
+  rcases hu with rfl | rfl <;> norm_num at hh <;> omega
 
-private theorem generic_nonsplit (a : ℤ) (ha : a ≠ 2) (ha' : a ≠ -2) :
-    ¬ Nonempty (Quad ℚ (a : ℚ) →ₐ[ℚ] ℚ) := by
-  rintro ⟨f⟩
-  let r : Quad ℚ (a : ℚ) := QuadraticAlgebra.omega
-  have h : r * r = algebraMap ℚ _ (-1) + algebraMap ℚ _ (a : ℚ) * r :=
-    QuadraticAlgebra.omega_mul_omega_eq_algebraMap
-  have hf := congrArg f h
-  simp only [map_mul, map_add, AlgHom.commutes] at hf
-  exact no_rational_root a ha ha' (f r) (by simpa [pow_two] using hf)
-
-private theorem split_norm {R : Type} [CommRing R] (a : R)
-    (hd : IsUnit (a ^ 2 - 4)) : SplitNorm a := by
+lemma split {R : Type} [CommRing R] (a : R) (h : IsUnit (a^2-4)) : SplitNorm a := by
   let S := Quad R a
-  letI : CommRing S := inferInstanceAs (CommRing (Quad R a))
   let A : S := algebraMap R S a
-  let r : S := QuadraticAlgebra.omega
-  let s : S := A - r
-  have hr : r ^ 2 = A * r - 1 := by
-    change (QuadraticAlgebra.omega : Quad R a) ^ 2 =
-      algebraMap R (Quad R a) a * QuadraticAlgebra.omega - 1
-    rw [pow_two, QuadraticAlgebra.omega_mul_omega_eq_algebraMap]
-    simp [sub_eq_add_neg, add_comm]
-  have hs : s ^ 2 = A * s - 1 := by
-    dsimp only [s]
-    linear_combination hr
-  have hsum : r + s = A := by dsimp only [s]; ring
-  have hprod : r * s = 1 := by dsimp only [s]; linear_combination -hr
-  have hdisc : (r - s) * (r - s) = algebraMap R S (a ^ 2 - 4) := by
-    rw [map_sub, map_pow, map_ofNat]
-    change (r - s) * (r - s) = A ^ 2 - 4
-    dsimp only [s]
-    linear_combination 4 * hr
-  have hu : IsUnit (r - s) :=
-    isUnit_of_mul_isUnit_left (hdisc ▸ hd.map (algebraMap R S))
-  obtain ⟨d, hd⟩ := hu
-  let k : S := (↑(d⁻¹) : S)
-  have hk : k * (r - s) = 1 := by rw [← hd]; exact d.inv_val
-  let e : Quad S A ≃ₐ[S] S × S :=
-    { toFun := fun z => (z.re + r * z.im, z.re + s * z.im)
-      invFun := fun w =>
-        ⟨w.1 - r * (k * (w.1 - w.2)), k * (w.1 - w.2)⟩
-      left_inv := by
-        intro z
-        apply QuadraticAlgebra.ext
-        · change z.re + r * z.im - r * (k * ((z.re + r * z.im) -
-              (z.re + s * z.im))) = z.re
-          linear_combination (-r * z.im) * hk
-        · change k * ((z.re + r * z.im) - (z.re + s * z.im)) = z.im
-          linear_combination z.im * hk
-      right_inv := by
-        intro w
-        apply Prod.ext
-        · change w.1 - r * (k * (w.1 - w.2)) + r * (k * (w.1 - w.2)) = w.1
-          ring
-        · change w.1 - r * (k * (w.1 - w.2)) + s * (k * (w.1 - w.2)) = w.2
-          linear_combination (w.2 - w.1) * hk
-      map_mul' := by
-        intro z w
-        apply Prod.ext <;> simp only [Prod.fst_mul, Prod.snd_mul, QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul]
-        · linear_combination (-z.im * w.im) * hr
-        · linear_combination (-z.im * w.im) * hs
-      map_add' := by
-        intro z w
-        apply Prod.ext <;> simp only [Prod.fst_add, Prod.snd_add, QuadraticAlgebra.re_add, QuadraticAlgebra.im_add] <;> ring
-      commutes' := by intro x; apply Prod.ext <;> simp }
-  refine ⟨e, ?_, ?_⟩
+  let r : S := ⟨0,1⟩
+  let s : S := star r
+  have hs : r+s = A := by
+    apply QuadraticAlgebra.ext
+    · change (0:R)+(0+a*1)=a
+      ring
+    · change (1:R)+ -1=0
+      ring
+  have hp : r*s = 1 := by
+    apply QuadraticAlgebra.ext
+    · change (0:R)*(0+a*1)+(-1)*1*(-1)=1
+      ring
+    · change (0:R)*(-1)+1*(0+a*1)+a*1*(-1)=0
+      ring
+  have hd : (r-s)^2 = algebraMap R S (a^2-4) := by
+    rw [map_sub,map_pow,map_ofNat]
+    change (r-s)^2 = A^2-4
+    rw [← hs]
+    linear_combination -4 * hp
+  have hu : IsUnit (r-s) := by
+    have h' := h.map (algebraMap R S)
+    rw [← hd, pow_two] at h'
+    exact isUnit_of_mul_isUnit_left h'
+  obtain ⟨d,hd'⟩ := isUnit_iff_exists_inv.mp hu
+  have hr : r*r = -1+A*r := by rw [← hs, ← hp]; ring
+  have hsr : s*s = -1+A*s := by rw [← hs, ← hp]; ring
+  let f : Quad S A →ₐ[S] S × S :=
+    QuadraticAlgebra.lift ⟨(r,s), by
+      ext <;> simp [hr, hsr, Algebra.smul_def]⟩
+  have hf (z : Quad S A) : f z = (z.re + z.im*r, z.re + z.im*s) := by
+    change (z.re • (1 : S × S) + z.im • (r,s)) = _
+    ext <;> simp [Algebra.smul_def]
+  have hbij : Function.Bijective f := by
+    constructor
+    · intro x y hxy
+      rw [hf,hf] at hxy
+      have h1 := congrArg Prod.fst hxy
+      have h2 := congrArg Prod.snd hxy
+      have he : x.im * (r-s) = y.im * (r-s) := by
+        simpa [mul_sub] using congrArg₂ (· - ·) h1 h2
+      have hi := hu.mul_left_inj.mp he
+      apply QuadraticAlgebra.ext
+      · simpa [hi] using h1
+      · exact hi
+    · rintro ⟨x,y⟩
+      let t := (x-y)*d
+      have ht : t*(r-s) = x-y := by
+        dsimp [t]
+        rw [mul_assoc, mul_comm d, hd', mul_one]
+      refine ⟨⟨x-t*r,t⟩, ?_⟩
+      rw [hf]
+      apply Prod.ext
+      · simp
+      · change x-t*r+t*s = y
+        linear_combination -ht
+  refine ⟨AlgEquiv.ofBijective f hbij, ?_, ?_⟩
   · intro z
-    change (z.re + r * z.im) * (z.re + s * z.im) = z.norm
-    rw [norm_def]
-    linear_combination (z.re * z.im) * hsum + (z.im * z.im) * hprod
+    change (f z).1 * (f z).2 = z.norm
+    rw [hf, norm_def]
+    change (z.re+z.im*r)*(z.re+z.im*s) = z.re*z.re+A*z.re*z.im-(-1)*z.im*z.im
+    linear_combination z.im^2 * hp + z.re*z.im * hs
   · intro z
-    have hrs : star s = r := by
-      change star (algebraMap R (Quad R a) a - QuadraticAlgebra.omega) =
-        QuadraticAlgebra.omega
-      apply QuadraticAlgebra.ext <;> simp
-    change star z.re + r * star z.im = star (z.re + s * z.im)
-    rw [star_add, star_mul, hrs, mul_comm r]
+    change (f ⟨star z.re,star z.im⟩).1 = star (f z).2
+    rw [hf,hf]
+    change star z.re + star z.im*r = star (z.re+z.im*star r)
+    rw [star_add,star_mul,star_star,mul_comm r]
 
-private def translate {R : Type} [CommRing R] {a c : R} (z₀ : Conic a c)
-    (u : NormOne a) : Conic a c :=
-  ⟨z₀.val * (u : Quad R a), by
-    rw [map_mul, z₀.property, norm_eq_one u.property, mul_one]⟩
-
-private theorem translate_product {R : Type} [CommRing R] {a c : R}
-    (z₀ : Conic a c) (u v : NormOne a) :
-    (translate z₀ (u * v)).val * z₀.val = (translate z₀ u).val * (translate z₀ v).val := by
-  change z₀.val * ((u : Quad R a) * (v : Quad R a)) * z₀.val =
-    (z₀.val * (u : Quad R a)) * (z₀.val * (v : Quad R a))
+lemma trans {R : Type} [CommRing R] {a c : R} (z₀ : Conic a c) (hc : IsUnit c) :
+    Translated z₀ := by
+  have hz : IsUnit z₀.val := by
+    apply isUnit_iff_norm_isUnit.mpr
+    rw [z₀.property]
+    exact hc
+  let f : NormOne a → Conic a c := fun u =>
+    ⟨z₀.val * u.val, by rw [map_mul,z₀.property,norm_eq_one u.property,mul_one]⟩
+  have hf : Function.Bijective f := by
+    constructor
+    · intro u v huv
+      apply Subtype.ext
+      exact hz.mul_left_cancel (congrArg Subtype.val huv)
+    · intro z
+      obtain ⟨w,hw⟩ := (IsUnit.isUnit_iff_mulLeft_bijective.mp hz).2 z.val
+      change z₀.val * w = z.val at hw
+      have hn' : c * w.norm = c := by
+        calc
+          c * w.norm = (z₀.val * w).norm := by rw [map_mul,z₀.property]
+          _ = c := by rw [hw,z.property]
+      have hw' : w.norm = 1 := hc.mul_left_cancel (hn'.trans (mul_one c).symm)
+      exact ⟨⟨w,mem_unitary hw'⟩,Subtype.ext hw⟩
+  refine ⟨Equiv.ofBijective f hf, fun _ => rfl, ?_⟩
+  intro u v
+  change (z₀.val*(u.val*v.val))*z₀.val = (z₀.val*u.val)*(z₀.val*v.val)
   ring
 
-private theorem translated {R : Type} [CommRing R] {a c : R}
-    (z₀ : Conic a c) (hc : IsUnit c) : Translated z₀ := by
-  obtain ⟨d, hd⟩ := isUnit_iff_norm_isUnit.mpr (z₀.property.symm ▸ hc)
-  have hd' : QuadraticAlgebra.norm (↑d : Quad R a) = c := hd ▸ z₀.property
-  refine ⟨Equiv.ofBijective (translate z₀) ⟨?_, ?_⟩, fun _ => rfl, translate_product z₀⟩
-  · intro u v h
-    apply Subtype.ext
-    have hh := congrArg Subtype.val h
-    change z₀.val * (u : Quad R a) = z₀.val * (v : Quad R a) at hh
-    rw [← hd] at hh
-    exact d.mul_right_inj.mp hh
-  · intro z
-    have hh : QuadraticAlgebra.norm ((↑d⁻¹ : Quad R a) * z.val) = 1 := by
-      rw [map_mul, z.property, ← hd', ← map_mul, d.inv_mul, map_one]
-    refine ⟨⟨_, mem_unitary hh⟩, Subtype.ext ?_⟩
-    change z₀.val * ((↑d⁻¹ : Quad R a) * z.val) = z.val
-    rw [← hd, ← mul_assoc, d.mul_inv, one_mul]
-
-private theorem localized (a b : ℤ) : LocalizedConclusion a b := by
-  let R := Base a b
-  have h : IsUnit (algebraMap ℤ R b * ((algebraMap ℤ R a) ^ 2 - 4)) := by
-    have h' := IsLocalization.Away.algebraMap_isUnit (S := R) (b * (a ^ 2 - 4))
-    rw [map_mul, map_sub, map_pow, map_ofNat] at h'
-    exact h'
-  have hb := isUnit_of_mul_isUnit_left h
-  have hd := isUnit_of_mul_isUnit_right h
-  refine ⟨hb, hd, inferInstance, inferInstance, ?_, split_norm _ hd, ?_⟩
-  · intro hR
-    letI : Nontrivial R := hR
-    exact inferInstanceAs (Module.FaithfullyFlat R (Quad R (algebraMap ℤ R a)))
-  · intro A _ _ z₀
-    apply translated z₀
-    exact hb.neg.map (algebraMap R A)
-
-private theorem integral_subgroup (a b : ℤ) (hb : b ≠ 0) : IntegralSubgroup a b := by
-  intro z₀
-  have hz : z₀.val ∈ nonZeroDivisors (Quad ℤ a) := by
-    rw [← norm_mem_nonZeroDivisors_iff, z₀.property, mem_nonZeroDivisors_iff_ne_zero]
-    exact neg_ne_zero.mpr hb
-  rw [mem_nonZeroDivisors_iff_right] at hz
-  refine ⟨⟨translate z₀, ?_⟩, fun _ => rfl, translate_product z₀, ?_⟩
-  · intro u v huv
-    apply Subtype.ext
-    have h := congrArg Subtype.val huv
-    change z₀.val * (u : Quad ℤ a) = z₀.val * (v : Quad ℤ a) at h
-    have h' : ((u : Quad ℤ a) - (v : Quad ℤ a)) * z₀.val = 0 := by
-      rw [sub_mul, mul_comm _ z₀.val, mul_comm (v : Quad ℤ a) z₀.val, h, sub_self]
-    exact sub_eq_zero.mp (hz _ h')
-  · let u : NormOne a := ⟨-1, mem_unitary (by simp)⟩
-    refine ⟨u, fun h => ?_⟩
-    have h' : z₀.val * (-1 : Quad ℤ a) = z₀.val := congrArg Subtype.val h
-    have h'' : ((-1 : Quad ℤ a) - 1) * z₀.val = 0 := by
-      rw [sub_mul, one_mul, mul_comm, h', sub_self]
-    have hzero := congrArg QuadraticAlgebra.re (hz _ h'')
-    norm_num at hzero
-
-private theorem zero_fiber (a : ℤ) (ha : a ≠ 2) (ha' : a ≠ -2) :
-    Subsingleton (Base a 0) ∧ ∀ z : Conic a 0, z.val = 0 := by
-  constructor
-  · have h : IsUnit (algebraMap ℤ (Base a 0) 0) := (localized a 0).1
-    exact subsingleton_of_zero_eq_one (isUnit_zero_iff.mp (by simpa only [map_zero] using h))
-  · intro z
-    letI : Fact (∀ t : ℚ, t ^ 2 ≠ -1 + (a : ℚ) * t) := ⟨no_rational_root a ha ha'⟩
-    let w : Quad ℚ (a : ℚ) := ⟨z.val.re, z.val.im⟩
-    have hNorm : w.norm = 0 := by
-      have hz := z.property
-      simp only [norm_def] at hz ⊢
-      change (z.val.re : ℚ) * z.val.re + (a : ℚ) * z.val.re * z.val.im -
-        (-1 : ℚ) * z.val.im * z.val.im = 0
-      exact_mod_cast hz
-    have hw : w = 0 := norm_eq_zero_iff_eq_zero.mp hNorm
-    apply QuadraticAlgebra.ext
-    · exact_mod_cast (show (z.val.re : ℚ) = 0 from congrArg QuadraticAlgebra.re hw)
-    · exact_mod_cast (show (z.val.im : ℚ) = 0 from congrArg QuadraticAlgebra.im hw)
-
-private theorem smooth_counterexample : SmoothCounterexample := by
-  let z₀ : Conic (1 : ℤ) 7 := ⟨⟨2, 1⟩, by norm_num [norm_def]⟩
-  let z : Conic (1 : ℤ) 7 := ⟨⟨3, -1⟩, by norm_num [norm_def]⟩
-  refine ⟨z₀, z, ⟨1, -1, by norm_num [z₀]⟩, ⟨0, 1, by norm_num [z]⟩, ?_⟩
-  rintro ⟨⟨x, y⟩, h⟩
-  have h₁ := congrArg QuadraticAlgebra.re h
-  have h₂ := congrArg QuadraticAlgebra.im h
-  simp [z₀, z] at h₁ h₂
-  omega
-
 end OMA.P_mo_475605
+open OMA.P_mo_475605 QuadraticAlgebra
 
 theorem OMA.solution : type_of% @OMA.S_mo_475605.main := by
-  exact ⟨OMA.P_mo_475605.generic_nonsplit, OMA.P_mo_475605.localized,
-    OMA.P_mo_475605.integral_subgroup, OMA.P_mo_475605.zero_fiber,
-    OMA.P_mo_475605.smooth_counterexample⟩
+  refine ⟨?_,?_,?_,?_,?_⟩
+  · intro a h₁ h₂ ⟨f⟩
+    have hh : (⟨0,1⟩ : Quad ℚ (a : ℚ)) * ⟨0,1⟩ =
+        algebraMap ℚ (Quad ℚ (a : ℚ)) (-1) + algebraMap ℚ (Quad ℚ (a : ℚ)) (a : ℚ) * ⟨0,1⟩ := by
+      ext <;> simp
+    have hf := congrArg f hh
+    simp only [map_mul,map_add,AlgHom.commutes,Algebra.algebraMap_self,RingHom.id_apply] at hf
+    exact noRoot a h₁ h₂ (f ⟨0,1⟩) hf
+  · intro a b
+    dsimp [LocalizedConclusion]
+    have h := IsLocalization.Away.algebraMap_isUnit (S := Base a b) (b*(a^2-4))
+    rw [map_mul,map_sub,map_pow,map_ofNat] at h
+    obtain ⟨hb,hd⟩ := IsUnit.mul_iff.mp h
+    refine ⟨hb,hd,inferInstance,inferInstance,fun _ => inferInstance,split _ hd,?_⟩
+    intro A _ _ z₀
+    exact trans z₀ (hb.neg.map (algebraMap (Base a b) A))
+  · intro a b hb z₀
+    have hz : z₀.val ∈ nonZeroDivisors (Quad ℤ a) := by
+      apply norm_mem_nonZeroDivisors_iff.mp
+      rw [z₀.property,mem_nonZeroDivisors_iff_ne_zero]
+      omega
+    let f : NormOne a ↪ Conic a (-b) :=
+      ⟨fun u => ⟨z₀.val*u.val,by rw [map_mul,z₀.property,norm_eq_one u.property,mul_one]⟩,
+        fun u v h => Subtype.ext ((mul_cancel_left_mem_nonZeroDivisors hz).mp (congrArg Subtype.val h))⟩
+    refine ⟨f,fun _ => rfl,?_ ,?_⟩
+    · intro u v
+      change (z₀.val*(u.val*v.val))*z₀.val = (z₀.val*u.val)*(z₀.val*v.val)
+      ring
+    · refine ⟨⟨-1,mem_unitary (by simp)⟩,?_⟩
+      intro h
+      have hh : z₀.val * (-1) = z₀.val * 1 := by
+        have hh := congrArg Subtype.val h
+        change z₀.val * (-1) = z₀.val at hh
+        simpa only [mul_one] using hh
+      have he := (mul_cancel_left_mem_nonZeroDivisors hz).mp hh
+      have := congrArg QuadraticAlgebra.re he
+      norm_num at this
+  · intro a h₁ h₂
+    constructor
+    · apply subsingleton_of_zero_eq_one
+      apply isUnit_zero_iff.mp
+      have h := IsLocalization.Away.algebraMap_isUnit (S := Base a 0) ((0 : ℤ)*(a^2-4))
+      simpa using h
+    · intro z
+      have hn := z.property
+      rw [norm_def] at hn
+      by_cases hi : z.val.im = 0
+      · ext <;> simp [hi] at hn ⊢ <;> nlinarith
+      · exfalso
+        have h' : (z.val.re : ℚ)*(z.val.re : ℚ) + (a : ℚ)*(z.val.re : ℚ)*(z.val.im : ℚ) + (z.val.im : ℚ)*(z.val.im : ℚ) = 0 := by
+          exact_mod_cast (show z.val.re*z.val.re+a*z.val.re*z.val.im+z.val.im*z.val.im = 0 by linarith [hn])
+        apply noRoot a h₁ h₂ (-(z.val.re : ℚ)/(z.val.im : ℚ))
+        have hi' : (z.val.im : ℚ) ≠ 0 := by exact_mod_cast hi
+        field_simp
+        nlinarith
+  · refine ⟨⟨⟨2,1⟩,by decide⟩,⟨⟨1,2⟩,by decide⟩,?_,?_,?_⟩
+    · exact ⟨1,-1,by decide⟩
+    · exact ⟨-1,1,by decide⟩
+    · rintro ⟨w,hw⟩
+      have h1 := congrArg QuadraticAlgebra.re hw
+      have h2 := congrArg QuadraticAlgebra.im hw
+      change w.re*2+(-1)*w.im*1 = (1:ℤ)*1+(-1)*2*2 at h1
+      change w.re*1+w.im*2+1*w.im*1 = (1:ℤ)*2+2*1+1*2*2 at h2
+      omega

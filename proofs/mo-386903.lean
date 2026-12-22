@@ -1,89 +1,48 @@
 import OMAStatements.S_mo_386903
 import Mathlib
+open Polynomial OMA.S_mo_386903
 
-open Polynomial OMA.S_mo_386903 in
+private lemma changeVars (f d : ℝ → ℝ) (h : ∀ y, HasDerivAt f (d y) y) :
+    ((∃ x, MultipleZero (fun t => f (Real.exp t)) x) ↔ ∃ y, 0 < y ∧ f y = 0 ∧ d y = 0) ∧
+    ((∃ x, 0 < x ∧ MultipleZero (fun t => f (Real.log t)) x) ↔ ∃ y, f y = 0 ∧ d y = 0) := by
+  have E (x : ℝ) : MultipleZero (fun t => f (Real.exp t)) x ↔ f (Real.exp x) = 0 ∧ d (Real.exp x) = 0 := by
+    have H := ((h (Real.exp x)).comp x (Real.hasDerivAt_exp x)).deriv
+    change (_ ∧ deriv (f ∘ Real.exp) x = _) ↔ _
+    rw [H]; simp [Real.exp_ne_zero] 
+  have L (x : ℝ) (hx : 0 < x) : MultipleZero (fun t => f (Real.log t)) x ↔ f (Real.log x) = 0 ∧ d (Real.log x) = 0 := by
+    unfold MultipleZero
+    have H := ((h (Real.log x)).comp x (Real.hasDerivAt_log hx.ne')).deriv
+    change (_ ∧ deriv (f ∘ Real.log) x = _) ↔ _
+    rw [H]; simp [hx.ne']
+  constructor <;> constructor
+  · rintro ⟨x,hx⟩; exact ⟨_, Real.exp_pos x, (E x).mp hx⟩
+  · rintro ⟨y,hy,H⟩; exact ⟨_, (E (Real.log y)).mpr (by simpa [Real.exp_log hy] using H)⟩
+  · rintro ⟨x,hx,H⟩; exact ⟨_, (L x hx).mp H⟩
+  · rintro ⟨y,H⟩; exact ⟨_, Real.exp_pos y, (L _ (Real.exp_pos y)).mpr (by simpa using H)⟩
+
 theorem OMA.solution : type_of% @OMA.S_mo_386903.main := by
-  have hexp : ∀ (p : ℝ[X]) (x : ℝ), deriv (fun t => p.eval (Real.exp t)) x =
-      p.derivative.eval (Real.exp x) * Real.exp x := fun p x =>
-    ((p.hasDerivAt (Real.exp x)).comp x (Real.hasDerivAt_exp x)).deriv
-  have hlog : ∀ (p : ℝ[X]) (x : ℝ), 0 < x → deriv (fun t => p.eval (Real.log t)) x =
-      p.derivative.eval (Real.log x) * x⁻¹ := fun p x hx =>
-    ((p.hasDerivAt (Real.log x)).comp x (Real.hasDerivAt_log hx.ne')).deriv
-  have part1 : ∀ p : ℝ[X],
-      ((∃ x : ℝ, MultipleZero (fun t => p.eval (Real.exp t)) x) ↔
-        ∃ y : ℝ, 0 < y ∧ p.eval y = 0 ∧ p.derivative.eval y = 0) := by
-    intro p
-    constructor
-    · rintro ⟨x, h1, h2⟩
-      rw [hexp] at h2
-      exact ⟨Real.exp x, Real.exp_pos x, h1, by
-        rcases mul_eq_zero.mp h2 with h | h
-        · exact h
-        · exact absurd h (Real.exp_pos x).ne'⟩
-    · rintro ⟨y, hy, h1, h2⟩
-      refine ⟨Real.log y, ?_, ?_⟩
-      · simp only [Real.exp_log hy]; exact h1
-      · rw [hexp, Real.exp_log hy, h2, zero_mul]
-  have part2 : ∀ p : ℝ[X],
-      ((∃ x : ℝ, 0 < x ∧ MultipleZero (fun t => p.eval (Real.log t)) x) ↔
-        ∃ y : ℝ, p.eval y = 0 ∧ p.derivative.eval y = 0) := by
-    intro p
-    constructor
-    · rintro ⟨x, hx, h1, h2⟩
-      rw [hlog p x hx] at h2
-      exact ⟨Real.log x, h1, by
-        rcases mul_eq_zero.mp h2 with h | h
-        · exact h
-        · exact absurd h (inv_ne_zero hx.ne')⟩
-    · rintro ⟨y, h1, h2⟩
-      refine ⟨Real.exp y, Real.exp_pos y, ?_, ?_⟩
-      · simp only [Real.log_exp]; exact h1
-      · rw [hlog p _ (Real.exp_pos y), Real.log_exp, h2, zero_mul]
-  refine ⟨fun p => ⟨part1 p, part2 p⟩, fun a b c ha => ?_⟩
-  let q : ℝ[X] := C a * X ^ 2 + C b * X + C c
-  have hq : ∀ y, q.eval y = a * y ^ 2 + b * y + c := fun y => by simp [q]
-  have hq' : ∀ y, q.derivative.eval y = 2 * a * y + b := fun y => by
-    simp [q, derivative_X_pow]; ring
-  have e1 : (fun t => a * Real.exp t ^ 2 + b * Real.exp t + c) = fun t => q.eval (Real.exp t) := by
-    funext t; rw [hq]
-  have e2 : (fun t => a * Real.log t ^ 2 + b * Real.log t + c) = fun t => q.eval (Real.log t) := by
-    funext t; rw [hq]
-  have quad : ∀ y, (a * y ^ 2 + b * y + c = 0 ∧ 2 * a * y + b = 0) ↔
-      (discrim a b c = 0 ∧ y = -b / (2 * a)) := by
-    intro y
-    have h2a : 2 * a ≠ 0 := mul_ne_zero two_ne_zero ha
-    constructor
-    · rintro ⟨h1, h2⟩
-      have hy : y = -b / (2 * a) := by field_simp; linarith
-      refine ⟨?_, hy⟩
-      rw [discrim]
-      have hb : b = -(2 * a * y) := by linarith
-      subst hb
-      have : a * (a * y ^ 2 + -(2 * a * y) * y + c) = 0 := by rw [h1, mul_zero]
-      nlinarith [this]
-    · rintro ⟨hd, hy⟩
-      have h2 : 2 * a * y + b = 0 := by rw [hy]; field_simp; ring
-      refine ⟨?_, h2⟩
-      rw [discrim] at hd
-      have hb : b = -(2 * a * y) := by linarith
-      subst hb
-      have : a * (a * y ^ 2 + -(2 * a * y) * y + c) = 0 := by nlinarith [hd]
-      rcases mul_eq_zero.mp this with h | h
-      · exact absurd h ha
-      · exact h
-  refine ⟨?_, ?_⟩
-  · rw [e1, part1 q]
-    simp only [hq, hq']
-    constructor
-    · rintro ⟨y, hy, h⟩
-      obtain ⟨hd, rfl⟩ := (quad y).mp h
-      exact ⟨hd, hy⟩
-    · rintro ⟨hd, hpos⟩
-      exact ⟨_, hpos, (quad _).mpr ⟨hd, rfl⟩⟩
-  · rw [e2, part2 q]
-    simp only [hq, hq']
-    constructor
-    · rintro ⟨y, h⟩
-      exact ((quad y).mp h).1
-    · intro hd
-      exact ⟨_, (quad _).mpr ⟨hd, rfl⟩⟩
+  constructor
+  · intro p; exact changeVars _ _ p.hasDerivAt
+  · intro a b c ha
+    have H := changeVars (fun y => a*y^2+b*y+c) (fun y => 2*a*y+b) (by
+      intro y
+      convert ((((hasDerivAt_id y).pow 2).const_mul a).add ((hasDerivAt_id y).const_mul b)).add_const c using 1 <;> first | rfl | (dsimp; ring) | ring)
+    have hn : 2*a ≠ 0 := mul_ne_zero (by norm_num) ha
+    have Q (y : ℝ) : (a*y^2+b*y+c = 0 ∧ 2*a*y+b = 0) ↔ discrim a b c = 0 ∧ y = -b/(2*a) := by
+      unfold discrim
+      rw [eq_div_iff hn]
+      constructor
+      · rintro ⟨h,k⟩; constructor
+        · linear_combination (2*a*y+b)*k - 4*a*h
+        · linarith
+      · rintro ⟨h,k⟩; constructor
+        · apply (mul_right_injective₀ (show 4*a ≠ 0 by exact mul_ne_zero (by norm_num) ha))
+          linear_combination (2*a*y+b)*k - h
+        · linarith
+    rw [H.1,H.2]
+    simp_rw [Q]
+    constructor <;> constructor
+    · rintro ⟨y,hy,h,rfl⟩; exact ⟨h,hy⟩
+    · rintro ⟨h,hy⟩; exact ⟨_,hy,h,rfl⟩
+    · rintro ⟨_,h,_⟩; exact h
+    · intro h; exact ⟨_,h,rfl⟩

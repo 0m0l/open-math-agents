@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE } from "../lib/acceptshadow.ts";
+import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, PR_LEDGER_CONTRACT, PR_LEDGER_EPOCH_ALTER, PR_LEDGER_FROM_ALTER, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE, ACCEPT_ALERT_TWICE, ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX } from "../lib/acceptshadow.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
 const NOW = new Date("2026-12-19T00:00:00Z");
@@ -62,10 +62,14 @@ async function setup(rows, { stale = false, ledger = true } = {}) {
       .run(seq, state, claim ?? null, claim ? ISO(3600_000) : null, state === "landed" ? "f".repeat(40) : null, ISO(-60_000));
   }
   for (const q of PR_LEDGER_SCHEMA) db.exec(q);
-  if (ledger) db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at) VALUES (1, 1, NULL, 1, 1, NULL, 1, 1, ?, ?)").run(ISO(0), ISO(0));
+  if (ledger) db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at, from_at) VALUES (1, 1, NULL, 1, 1, 0, 1, 1, ?, ?, '2000-01-01T00:00:00.000Z')").run(ISO(0), ISO(0));
+  // (a head seeded by contract 12: its c12_gen = done_gen, as a contract-12 seed's final chunk leaves it (round 3,
+  // lib/acceptshadow.ts ledgerSeededC12); added when the head came from the migrations, as the Worker's first use adds it)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('pr_ledger_c9_head') WHERE name = 'c12_gen'").get()) db.exec("ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER");
+  db.exec("UPDATE pr_ledger_c9_head SET c12_gen = done_gen");
   return { db, dbx: d1(db), store };
 }
-const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
+const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert', 'sub_path_reserve', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
   .map(({ name }) => [name, db.prepare(`SELECT * FROM ${name}`).all()]));
 // (the lane's fields: admitted against the index's commit (admitAt), a new file (replacesBlob: null), r2 review P1-a/b)
 // (shadow stack: envOnMain naming admitAt, as tools/site_batch.sh sends it (merge-base --is-ancestor, true for env_commit
@@ -96,8 +100,13 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   assert.deepEqual(cols([MIG]), cols(ACCEPT_SCHEMA));
   // (0002 then 0005: every table and index ACCEPT_SCHEMA creates)
   const MIG5 = readFileSync(new URL("../migrations/submissions/0005_sub_accept_fill.sql", import.meta.url), "utf8");
+  // (0012, 0017 and 0018 are no-ops since contract 12: epoch, from_at and c12_gen are the Worker's runtime ADD COLUMNs,
+  // PR_LEDGER_EPOCH_ALTER, PR_LEDGER_FROM_ALTER and PR_LEDGER_C12_ALTER, applied here after them)
   const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8")
-    + readFileSync(new URL("../migrations/submissions/0012_pr_ledger_epoch.sql", import.meta.url), "utf8");
+    + readFileSync(new URL("../migrations/submissions/0012_pr_ledger_epoch.sql", import.meta.url), "utf8")
+    + readFileSync(new URL("../migrations/submissions/0017_pr_ledger_c11_from.sql", import.meta.url), "utf8")
+    + readFileSync(new URL("../migrations/submissions/0018_pr_ledger_c12_gen.sql", import.meta.url), "utf8")
+    + ";\n" + PR_LEDGER_EPOCH_ALTER + ";\n" + PR_LEDGER_FROM_ALTER + ";\nALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER;";
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
   const MIG14 = readFileSync(new URL("../migrations/submissions/0013_sub_accept_alert.sql", import.meta.url), "utf8");
   assert.deepEqual(objs([MIG, MIG5, MIG11, MIG14]), objs(ACCEPT_SCHEMA));
@@ -106,7 +115,7 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   // (contract 9: 0011 creates the ledger's three tables and sub_accept_double; 0006's and 0009's are no longer used)
   const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return ["pr_ledger_c9_rows", "pr_ledger_c9_head", "pr_ledger_c9_stage", "sub_accept_double"].map((n) => db.prepare(`PRAGMA table_info(${n})`).all().map((x) => ({ ...x }))); };
   assert.deepEqual(lcols([MIG11]), lcols([...PR_LEDGER_SCHEMA, ...ACCEPT_SCHEMA]));
-  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 14, 6, 4], "0012 adds the head's epoch");
+  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 16, 6, 4], "the Worker's runtime ADD COLUMNs add the head's epoch, from_at and c12_gen (0012, 0017 and 0018 no-ops, contract 12)");
   assert.equal(lcols([MIG11])[1].find((c) => c.name === "next_part").notnull, 0, "next_part NULL: no generation open");
 });
 
@@ -509,10 +518,19 @@ test("P2 (r2 review): acceptSummary reads a window (7 days by default), never al
 
 // --- the PR ledger bridge (pr_ledger_c9_rows, _head, _stage; the queue's 'pr_ledger_put': Julian's contract 9) ------------
 // (a chunk without epoch is sent as the sender does: with the epoch a probe answers just before, where answers carry one)
+// (contract 11: a chunk without from_at is sent as an r12 sender does: from_at null, but the coverage start C11_FROM on a
+// seed's final chunk; and a seed's base_gen null (contract 10's) as the doneGen a probe answers just before)
+const C11_FROM = "2000-01-01T00:00:00.000Z";
+// (contract 12: a chunk or an invalidate without "contract" is sent as the r14 sender does, with contract 12)
 const withEpoch = async (t, p, now) => {
-  if (!("gen" in p) || "epoch" in p) return p;
+  if ("invalidate" in p && !("contract" in p)) return { ...p, contract: PR_LEDGER_CONTRACT };
+  if (!("gen" in p)) return p;
+  if (!("contract" in p)) p = { ...p, contract: PR_LEDGER_CONTRACT };
+  if (!("from_at" in p)) p = { ...p, from_at: p.seed && p.final ? C11_FROM : null };
+  if ("epoch" in p && !(p.seed && p.base_gen === null)) return p;
   const a = await prLedgerPut(t.dbx, parsePrLedgerPut({ probe: true }, now), now);
-  return "epoch" in a ? { ...p, epoch: a.epoch } : p;
+  if (p.seed && p.base_gen === null) p = { ...p, base_gen: a.doneGen };
+  return "epoch" in p ? p : { ...p, epoch: a.epoch };
 };
 const put = async (t, p, now = NOW) => { p = await withEpoch(t, p, now); const x = parsePrLedgerPut(p, now); assert.ok(x, JSON.stringify(p)); return prLedgerPut(t.dbx, x, now); };
 // (a chunk: through_at on the final chunk only, null on the others; base_gen null on a seed, the site's doneGen on a delta;
@@ -522,9 +540,13 @@ const ch = (gen, part, parts, seed, through, rows = [], base = null) => ({ gen, 
 // (r5: the answer carries the head's invalidation epoch and every chunk sends one; HAS_EPOCH lets the older tests run
 // unchanged on a site without it, to show which new tests fail there)
 const HAS_EPOCH = PR_LEDGER_SCHEMA[0].includes("epoch");
-const che = (...a) => HAS_EPOCH ? { ...ch(...a), epoch: 0 } : ch(...a);
-const C9 = HAS_EPOCH ? { contract: 9, epoch: 0 } : { contract: 9 };
-const E = (n) => HAS_EPOCH ? { epoch: n } : {};
+// (che: the full contract 11 chunk, for parse and raw puts: epoch 0, a seed's base_gen 0 (an empty site's doneGen) and its
+// final chunk's from_at C11_FROM)
+const che = (...a) => { const c = ch(...a); return { ...c, ...(c.seed ? { base_gen: 0 } : {}), from_at: c.seed && c.final ? C11_FROM : null, ...(HAS_EPOCH ? { epoch: 0 } : {}), contract: PR_LEDGER_CONTRACT }; };
+const C9 = HAS_EPOCH ? { contract: PR_LEDGER_CONTRACT, epoch: 0 } : { contract: PR_LEDGER_CONTRACT };   // (12: r14)
+// (r16 item 25, Codex + Neon review of c12 9c9cae7, P1: an invalidate sets epoch = max(epoch + 1, now in ms); E(k) is the
+// k-th epoch after 0 on this file's one clock, NOW: NOW + k - 1)
+const E = (n) => HAS_EPOCH ? { epoch: n === 0 ? 0 : NOW.getTime() + n - 1 } : {};
 const st = (t) => ({ ...t.db.prepare("SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at FROM pr_ledger_c9_head").get() });
 const PROBE = { probe: true };
 const paths = (t) => t.db.prepare("SELECT path, filing_at, pr, gen FROM pr_ledger_c9_rows ORDER BY path").all().map((x) => ({ ...x }));
@@ -539,7 +561,7 @@ test("contract 9 put: the probe changes nothing and answers the state (doneGen, 
   assert.deepEqual([paths(t), staged(t)], [[], 1]);
   // part 1 (final): the generation's rows reach the ledger, seeded, through_at set, doneGen = gen, nothing left staged
   assert.deepEqual(await put(t, ch(1000, 1, 2, true, ISO(-60_000), [b])), { ...C9, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1000, doneGen: 1000, mainSha: ENV });
-  assert.deepEqual(st(t), { gen: 1000, next_part: null, gen_parts: 2, gen_seed: 1, gen_base: null, done_gen: 1000, seeded: 1, through_at: ISO(-60_000) });
+  assert.deepEqual(st(t), { gen: 1000, next_part: null, gen_parts: 2, gen_seed: 1, gen_base: 0, done_gen: 1000, seeded: 1, through_at: ISO(-60_000) });
   assert.deepEqual([paths(t).map((x) => [x.path, x.pr, x.gen]), staged(t)], [[["proofs/a.lean", 3, 1000], ["proofs/b.lean", null, 1000]], 0]);
   // a delta on doneGen, one chunk: every row upserted as sent, through_at = max(old, new)
   assert.equal((await put(t, ch(1001, 0, 1, false, ISO(-90_000), [{ ...a, filing_at: null, pr: null }], 1000))).applied, 1);
@@ -593,17 +615,19 @@ test("contract 9 put: 409 stale_gen, out_of_order (part, gen, seed, parts, base_
   assert.deepEqual(await put(t, ch(13, 0, 1, false, ISO(-40_000), [], 11)), { error: "gen_in_flight" });
   assert.equal((await put(t, ch(13, 0, 1, true, ISO(-40_000), []))).doneGen, 13);
   // the batch's own guard: the state moved between the read and the write (a race): refused, answered from the state it
-  // lost to (here another sender's gen 99 completed: stale_gen), no row staged
-  const { prLedgerPut: raw } = await import("../lib/acceptshadow.ts");
-  let calls = 0;   // (the second batch is the put's: the first creates the tables for this db object)
-  const racy = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 2) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 99, done_gen = 99"); return t.dbx.batch(s); } };
+  // lost to (here another sender's gen 99 completed, by contract 12: c12_gen too: stale_gen), no row staged
+  const { prLedgerPut: raw, ensurePrLedgerSchema } = await import("../lib/acceptshadow.ts");
+  let calls = -100;   // (the schema's batches, once per db object, run first here and not counted: the put's is the first)
+  const racy = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 1) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 99, done_gen = 99, c12_gen = 99"); return t.dbx.batch(s); } };
+  await ensurePrLedgerSchema(racy); calls = 0;
   const n0 = paths(t).length;
   assert.deepEqual(await raw(racy, parsePrLedgerPut(che(14, 0, 1, false, ISO(-30_000), [a(7)], 13), NOW), NOW), { error: "stale_gen" });
   assert.deepEqual([paths(t).length, staged(t)], [n0, 0]);
   // (P1-1 of the r8 review, in the write: a delta's part 0 checked against the head the write sees, gen == done_gen; a
   // seed's part 0 opened another generation between the read and the write: gen_in_flight, nothing written)
-  calls = 0;
+  calls = -100;
   const racy2 = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 1) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 150, next_part = 1, gen_parts = 2, gen_seed = 1"); return t.dbx.batch(s); } };
+  await ensurePrLedgerSchema(racy2); calls = 0;
   const s0 = { ...t.db.prepare("SELECT * FROM pr_ledger_c9_head").get(), gen: 150, next_part: 1, gen_parts: 2, gen_seed: 1 };
   assert.deepEqual(await raw(racy2, parsePrLedgerPut(che(160, 0, 1, false, ISO(-30_000), [a(8)], 99), NOW), NOW), { error: "gen_in_flight" });
   assert.deepEqual({ ...t.db.prepare("SELECT * FROM pr_ledger_c9_head").get() }, s0);
@@ -619,8 +643,8 @@ test("contract 9 put: 400 shapes: unknown or missing fields, the probe or invali
     { through_at: "2000-01-01T00:00:00.000Z", final: false, rows: [] }, { probe: true, rows: [] }, { probe: false }, { probe: 1 },
     // through_at: null on a non-final chunk (r7 echoed the site's), required on the final one, at most 5 min ahead
     { ...che(1, 0, 2, true, null), through_at: ISO(0) }, che(1, 0, 1, true, null), che(1, 0, 1, true, ISO(3600_000)), che(1, 0, 1, true, "yesterday"),
-    // base_gen: null on a seed, an integer >= 0 on a delta, present on every chunk
-    { ...ok, base_gen: 3 }, che(2, 0, 1, false, ISO(0), [], null), che(2, 0, 1, false, ISO(0), [], -1), che(2, 0, 1, false, ISO(0), [], 1.5),
+    // base_gen: an integer >= 0 on every chunk, a seed's too (contract 11: contract 10's null on a seed is a 400), present on every chunk
+    { ...ok, base_gen: null }, che(2, 0, 1, false, ISO(0), [], null), che(2, 0, 1, false, ISO(0), [], -1), che(2, 0, 1, false, ISO(0), [], 1.5),
     (({ base_gen, ...x }) => x)(ok),
     // unknown fields: a 400, never ignored (r8 section 7.7)
     { ...ok, extra: 1 }, { ...ok, seeded: true },
@@ -652,7 +676,7 @@ test("contract 9 put: 400 shapes: unknown or missing fields, the probe or invali
   assert.ok(parsePrLedgerPut(che(2, 0, 1, false, ISO(0), [], 0), NOW), "a delta on doneGen 0 (shape only)");
   assert.deepEqual(parsePrLedgerPut(che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: true, blob: null }]), NOW).rows,
     [{ path: "proofs/a.lean", filingAt: ISO(0), pr: 1, merged: true, blob: null }], "merged with blob null: the merge deleted the path");
-  assert.deepEqual(parsePrLedgerPut({ invalidate: true, reason: "catch-up-unproven", action: "pr_ledger_put", oidc: "t" }, NOW).invalidate, "catch-up-unproven");
+  assert.deepEqual(parsePrLedgerPut({ invalidate: true, reason: "catch-up-unproven", contract: 12, action: "pr_ledger_put", oidc: "t" }, NOW).invalidate, "catch-up-unproven");
 });
 
 test("P1-c (r2 review, reproduced first): a refresh's rows are staged until its final chunk; a new gen over an incomplete one must be a seed", async () => {
@@ -1116,7 +1140,8 @@ test("r3 review P2: the final ledger chunk copies its generation PR_LEDGER_MAX_R
   const u = await setup([], { ledger: false }); const ulog = [];
   await prLedgerPut(mk(u.db, ulog), parsePrLedgerPut(che(9, 0, 3, true, null, rows(0)), NOW), NOW);
   await prLedgerPut(mk(u.db, ulog), parsePrLedgerPut(che(9, 1, 3, true, null, rows(1)), NOW), NOW);
-  await assert.rejects(prLedgerPut(mk(u.db, ulog, 3), parsePrLedgerPut(che(9, 2, 3, true, ISO(-60_000), rows(2)), NOW), NOW));
+  // (contract 11: a new handle runs two schema batches first, the table statements and the rollout's check)
+  await assert.rejects(prLedgerPut(mk(u.db, ulog, 4), parsePrLedgerPut(che(9, 2, 3, true, ISO(-60_000), rows(2)), NOW), NOW));
   assert.deepEqual([st(u).gen, st(u).done_gen, st(u).next_part, st(u).seeded], [9, 0, 3, 0]);
   assert.equal(await prLedgerRead(u.dbx, ["proofs/g0_0000.lean"], ISO(-120_000), NOW), null, "unknown while publishing");
   assert.deepEqual(await prLedgerPut(u.dbx, parsePrLedgerPut(che(10, 0, 1, false, ISO(-60_000), [], 0), NOW), NOW), { error: "seed_required" });
@@ -1136,6 +1161,33 @@ test("r3 review P2: mirrorPending reads sub_accept_mirror_pending as the OUTER l
   // (59a65d2: 'SEARCH q USING COVERING INDEX sub_queue_state (state=? AND seq>?)' first, then a temp b-tree for the order)
   assert.match(plan[0], /^SEARCH a USING INDEX sub_accept_mirror_pending/, plan.join(" | "));
   assert.ok(!plan.some((x) => /TEMP B-TREE/.test(x)), plan.join(" | "));
+});
+
+test("Julian 19 Dec P1: ACCEPT_ALERT_TWICE reads only the call's seqs and the receipts of their paths (never every accepted row): plan and result", async () => {
+  const db = new DatabaseSync(":memory:");
+  await new D1SubmitStore(d1(db)).init(); for (const q of ACCEPT_SCHEMA) db.exec(q);
+  // 2000 historical accepted receipts on 1000 other paths (two each: credited twice, but not in this call), and the
+  // call's three: 901 and 902 credited on the same path, 903 alone on its path
+  const rec = db.prepare("INSERT INTO sub_receipts VALUES (?, ?, 'alice', ?, ?, ?, 'sub1', 'd', 'p', 'h')");
+  const que = db.prepare("INSERT INTO sub_queue (seq, submission, state, updated_at) VALUES (?, 'sub1', ?, ?)");
+  for (let i = 0; i < 2000; i++) { rec.run(10_000 + i, ISO(0), `proofs/old${i >> 1}.lean`, blob(i), sha(i)); que.run(10_000 + i, "accepted", ISO(0)); }
+  for (const [seq, path, state] of [[900, "proofs/dup.lean", "landed"], [901, "proofs/dup.lean", "accepted"], [902, "proofs/dup.lean", "accepted"], [903, "proofs/one.lean", "accepted"]]) {
+    rec.run(seq, ISO(0), path, blob(seq), sha(seq)); que.run(seq, state, ISO(0));
+  }
+  // the plan without statistics (a fresh D1) and with them (ANALYZE, as a long-running one may have): the same order
+  // (e6c38ca without statistics: 'SEARCH oq USING COVERING INDEX sub_queue_state (state=?)' first: every accepted row ever,
+  // each call)
+  for (const stats of [false, true]) {
+    if (stats) db.exec("ANALYZE");
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${ACCEPT_ALERT_TWICE}`).all().map((x) => x.detail);
+    assert.match(plan[0], /^SCAN s VIRTUAL TABLE/, `stats ${stats}: ${plan.join(" | ")}`);
+    assert.ok(plan.some((x) => /^SEARCH o USING (COVERING )?INDEX sub_receipts_path \(path=\?\)/.test(x)), `stats ${stats}: ${plan.join(" | ")}`);
+    // (oq may be read through sub_queue_state as a point lookup, state AND seq: bounded; never by state alone, never a scan)
+    assert.ok(!plan.some((x) => /sub_queue_state \(state=\?\)|^SCAN (q|oq|r|o)\b/.test(x)), `stats ${stats}: ${plan.join(" | ")}`);
+  }
+  db.prepare(ACCEPT_ALERT_TWICE).run(ISO(0), JSON.stringify([901, 902, 903]), "op1");
+  assert.deepEqual(db.prepare("SELECT seq, kind, path, detail FROM sub_accept_alert ORDER BY seq").all().map((x) => [x.seq, x.kind, x.path, x.detail]),
+    [[901, "credited_twice", "proofs/dup.lean", "also credited: 902"], [902, "credited_twice", "proofs/dup.lean", "also credited: 901"]]);
 });
 
 // --- the double-credit RED ALERT (Julian, 08:29Z: required before go-live) ---------------------------------------------
@@ -1207,4 +1259,134 @@ test("RED ALERT drill: one forced alert for a shadow row (row, counter, log line
   const sum = await acceptSummary(t.dbx, NOW);
   assert.deepEqual([sum.redAlerts, sum.redAlertDrills], [0, 1], "a drill is counted apart");
   assert.deepEqual({ d: dump(t.db), a: t.db.prepare("SELECT * FROM sub_accept ORDER BY seq").all() }, before, "nothing credited, nothing moved");
+});
+
+// Prod 19 Dec 2026 (claim c20261219161352381816038): hz1's record carries hz1's OWN result counter as "seq" (1712..1719),
+// never the site's receipt number (88023..95018), so all 55 rows read receipt_mismatch. The record is this receipt's
+// when it was made for the claim making the call (client_batch_id <claim>-r<round>-p<part>) with its path, bytes, blob.
+test("hz1's own seq: a receipt of this claim's batch credits; another claim's, another blob or a receipt of no batch does not", async () => {
+  const t = await setup([[40, "proofs/hz.lean", "claimed", CLAIM], [41, "proofs/hz2.lean", "claimed", CLAIM], [42, "proofs/hz3.lean", "claimed", CLAIM],
+    [43, "proofs/hz4.lean", "claimed", CLAIM], [44, "proofs/hz5.lean", "claimed", CLAIM]]);
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const before = dump(t.db);
+  const f = [40, 41, 42, 43, 44].map((s) => file(s, ["proofs/hz.lean", "proofs/hz2.lean", "proofs/hz3.lean", "proofs/hz4.lean", "proofs/hz5.lean"][s - 40]));
+  const res = await run(t, [
+    { ...f[0], receipt: await receiptFor(k, f[0], { seq: 1712, client_batch_id: `${CLAIM}-r1-p1` }) },
+    { ...f[1], receipt: await receiptFor(k, f[1], { seq: 1713, client_batch_id: "c20261219000000abce-r1-p1" }) },   // (another claim)
+    { ...f[2], receipt: await receiptFor(k, f[2], { seq: 1714 }) },                                                    // (no batch named)
+    { ...f[3], receipt: await receiptFor(k, f[3], { seq: 1715, client_batch_id: `${CLAIM}-r2-p1`, git_blob: "9".repeat(40) }) },   // (another blob)
+    { ...f[4], receipt: await receiptFor(k, f[4], { seq: 44, client_batch_id: "unrelated" }) },                        // (the site's own seq: as before)
+  ]);
+  const by = Object.fromEntries(res.map((r) => [r.seq, r]));
+  assert.deepEqual(by[40], { seq: 40, wouldCredit: true, wouldCreditSansLedger: true, refuse: [], sigOk: true, credited: false });
+  for (const s of [41, 42, 43]) {
+    assert.equal(by[s].sigOk, false, String(s));
+    assert.ok(by[s].refuse.includes("receipt_mismatch"), `${s}: ${by[s].refuse}`);
+  }
+  assert.deepEqual(by[44].refuse, []);
+  assert.equal(t.db.prepare("SELECT sig_ok FROM sub_accept WHERE seq = 40").get().sig_ok, 1);
+  assert.deepEqual(dump(t.db), before, "nothing but sub_accept was written");
+  // the same receipt for the same claim's other file (another path): refused, a receipt binds one file
+  const [x] = await run(t, [{ ...f[1], receipt: await receiptFor(k, f[0], { seq: 1712, client_batch_id: `${CLAIM}-r1-p1` }) }]);
+  assert.ok(x.refuse.includes("receipt_mismatch"), String(x.refuse));
+  // another claim's call with this claim's receipt: refused at verify (and not_held in SQL)
+  const other = await acceptShadow(t.dbx, "c20261219000000abce", parseAcceptFiles([{ ...f[0], receipt: await receiptFor(k, f[0], { seq: 1712, client_batch_id: `${CLAIM}-r1-p1` }) }]), NOW, t.deps);
+  assert.ok(other[0].refuse.includes("receipt_mismatch") && other[0].refuse.includes("not_held"), String(other[0].refuse));
+});
+
+// Julian's anti-replay (19 Dec 2026): hz1's seq is its own global counter, signed, never reused; the row stores the
+// VERIFIED receipt's (key_id, seq) and one hz1 receipt credits at most one site row (receipt_reused; migration 0015).
+const HZSEQ = 1712;
+const hzRow = (db, seq) => ({ ...db.prepare("SELECT hz_key_id, hz_seq, would_credit, refuse_reason FROM sub_accept WHERE seq = ?").get(seq) });
+// (two site receipts of the same file in this claim: hz1's one receipt, its own seq, made for this claim's batch, verifies for both)
+const hzFile = (seq) => file(seq, "proofs/r.lean", { sha256: sha(40), gitBlob: blob(40) });
+const hzReceipt = (k, f, o = {}) => receiptFor(k, f, { seq: HZSEQ, client_batch_id: `${CLAIM}-r1-p1`, ...o });
+
+test("receipt id: migration 0015 is a no-op (r14 item 17: no duplicate column, in either order); an existing sub_accept (0002, rows) gets the columns and the unique index from the code", async () => {
+  const MIG15 = readFileSync(new URL("../migrations/submissions/0015_sub_accept_hz_receipt.sql", import.meta.url), "utf8");
+  const shape = (sqls) => {
+    const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q);
+    return [db.prepare("PRAGMA table_info(sub_accept)").all().map((x) => ({ ...x })),
+      db.prepare("SELECT name, sql FROM sqlite_master WHERE name = 'sub_accept_hz_receipt'").all().map((x) => ({ ...x }))];
+  };
+  assert.doesNotMatch(MIG15.replace(/^--.*$/gm, ""), /ALTER|UPDATE|DELETE|INSERT|CREATE|DROP/i, "0015 changes nothing");
+  assert.deepEqual(shape([MIG, MIG15]), shape([MIG]), "0015 first: nothing");
+  const full = shape([...ACCEPT_SCHEMA, ...ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX]);
+  assert.deepEqual(shape([MIG, MIG15, ...ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX]), full, "0002 + 0015 + the code's ALTERs and index = the code's table");
+  assert.deepEqual(shape([MIG, ...ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX, MIG15, MIG15]), full, "the code first, then 0015 twice: no duplicate column");
+  assert.equal(full[1].length, 1, "the unique index");
+  // prod: sub_accept made by 0002 (older code), with rows; the action adds the columns once, keeps every row
+  const t = await setup([[40, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)]]);
+  t.db.exec(MIG);
+  t.db.prepare(`INSERT INTO sub_accept (seq, path, sha256, accepted_at, updated_at, would_credit, would_credit_sans_ledger)
+    VALUES (7, 'proofs/old.lean', ?, ?, ?, 0, 0)`).run(sha(7), ISO(-1000), ISO(-1000));
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const f = hzFile(40);
+  const [r] = await run(t, [{ ...f, receipt: await hzReceipt(k, f) }]);
+  assert.deepEqual(r.refuse, []);
+  assert.deepEqual(hzRow(t.db, 7), { hz_key_id: null, hz_seq: null, would_credit: 0, refuse_reason: null }, "the old row kept, NULL ids");
+  assert.deepEqual(hzRow(t.db, 40), { hz_key_id: k.id, hz_seq: HZSEQ, would_credit: 1, refuse_reason: null });
+  // (a new isolate: the columns are there, nothing is altered twice)
+  resetAcceptSchema();
+  await run(t, [{ ...f, receipt: await hzReceipt(k, f) }]);
+  assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM sub_accept").get().n, 2);
+  // the backstop: a second row with the same (key_id, seq) cannot be written at all
+  assert.throws(() => t.db.prepare("UPDATE sub_accept SET hz_key_id = ?, hz_seq = ? WHERE seq = 7").run(k.id, HZSEQ), /UNIQUE/);
+});
+
+test("receipt id: one hz1 receipt credits at most one row (receipt_reused across two site seqs); the same row sent again is fine", async () => {
+  const t = await setup([[40, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)], [41, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)]]);
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const f40 = hzFile(40), f41 = hzFile(41), X = await hzReceipt(k, f40);
+  const [a] = await run(t, [{ ...f40, receipt: X }]);
+  assert.deepEqual([a.wouldCredit, a.refuse, a.sigOk], [true, [], true]);
+  assert.deepEqual(hzRow(t.db, 40), { hz_key_id: k.id, hz_seq: HZSEQ, would_credit: 1, refuse_reason: null });
+  // the same row sent again (a later wave, a retry): it keeps its receipt, still creditable
+  const [a2] = await run(t, [{ ...f40, receipt: X }], new Date(NOW.getTime() + 60_000));
+  assert.deepEqual([a2.wouldCredit, a2.refuse], [true, []]);
+  assert.deepEqual(hzRow(t.db, 40), { hz_key_id: k.id, hz_seq: HZSEQ, would_credit: 1, refuse_reason: null });
+  assert.equal(t.db.prepare("SELECT seen FROM sub_accept WHERE seq = 40").get().seen, 2);
+  // another site row presenting the same hz1 receipt (40 out of the way, so nothing else refuses 41): refused, no slot
+  t.db.exec("UPDATE sub_queue SET state = 'rejected', claim = NULL, claim_until = NULL WHERE seq = 40");
+  const [b] = await run(t, [{ ...f41, receipt: X }]);
+  assert.deepEqual([b.wouldCredit, b.wouldCreditSansLedger, b.refuse, b.sigOk], [false, false, ["receipt_reused"], true]);
+  assert.deepEqual(hzRow(t.db, 41), { hz_key_id: null, hz_seq: null, would_credit: 0, refuse_reason: "receipt_reused" });
+  assert.deepEqual(hzRow(t.db, 40).hz_seq, HZSEQ, "the first row keeps it");
+  // ... and again, still refused (never credited by a retry)
+  const [b2] = await run(t, [{ ...f41, receipt: X }]);
+  assert.deepEqual(b2.refuse, ["receipt_reused"]);
+  // the same receipt for both rows in ONE call: the first takes it, the second is refused, the batch does not fail
+  const u = await setup([[40, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)], [41, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)]]);
+  u.deps = dp;
+  const res = await run(u, [{ ...f40, receipt: X }, { ...f41, receipt: X }]);
+  assert.deepEqual(res.map((x) => [x.seq, x.wouldCredit]), [[40, true], [41, false]]);
+  assert.ok(res[1].refuse.includes("receipt_reused"));
+  assert.deepEqual([hzRow(u.db, 40).hz_seq, hzRow(u.db, 41).hz_seq], [HZSEQ, null]);
+});
+
+test("receipt id: an unverified receipt never takes the slot; a different hz1 seq is not a reuse", async () => {
+  const t = await setup([[40, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)], [41, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)]]);
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const other = await makeKey();
+  const f40 = hzFile(40), f41 = hzFile(41), X = await hzReceipt(k, f40);
+  // 40 with X's record under a bad signature, then with the same record signed by a key not trusted: neither verifies
+  const [a] = await run(t, [{ ...f40, receipt: { ...X, sig: Buffer.alloc(64, 1).toString("base64") } }]);
+  assert.deepEqual([a.sigOk, a.refuse.includes("bad_sig")], [false, true]);
+  assert.deepEqual([hzRow(t.db, 40).hz_key_id, hzRow(t.db, 40).hz_seq], [null, null]);
+  const [a2] = await run(t, [{ ...f40, receipt: await hzReceipt(other, f40, { key_id: other.id }) }]);
+  assert.deepEqual([a2.sigOk, a2.refuse.includes("unknown_key")], [false, true]);
+  assert.deepEqual([hzRow(t.db, 40).hz_key_id, hzRow(t.db, 40).hz_seq], [null, null]);
+  // 41 with the real X: the slot is free, it is taken
+  t.db.exec("UPDATE sub_queue SET state = 'rejected', claim = NULL, claim_until = NULL WHERE seq = 40");
+  const [b] = await run(t, [{ ...f41, receipt: X }]);
+  assert.deepEqual([b.wouldCredit, b.refuse], [true, []]);
+  assert.deepEqual(hzRow(t.db, 41), { hz_key_id: k.id, hz_seq: HZSEQ, would_credit: 1, refuse_reason: null });
+  // 40 now with X: refused receipt_reused (41 holds it); with hz1's other result (another seq) it is not a reuse
+  t.db.exec("UPDATE sub_queue SET state = 'claimed', claim = '" + CLAIM + "', claim_until = '" + ISO(3600_000) + "' WHERE seq = 40");
+  t.db.exec("UPDATE sub_queue SET state = 'rejected', claim = NULL, claim_until = NULL WHERE seq = 41");
+  const [c] = await run(t, [{ ...f40, receipt: X }]);
+  assert.deepEqual(c.refuse, ["receipt_reused"]);
+  const [d] = await run(t, [{ ...f40, receipt: await hzReceipt(k, f40, { seq: HZSEQ + 1 }) }]);
+  assert.deepEqual([d.wouldCredit, d.refuse], [true, []]);
+  assert.deepEqual(hzRow(t.db, 40).hz_seq, HZSEQ + 1);
 });

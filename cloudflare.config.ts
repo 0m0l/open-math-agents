@@ -106,6 +106,13 @@ export default defineConfig({
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV
       // credit:merged-source-trust-off:v1) keeps it off whatever this says.
       OMA_MERGED_SOURCE_TRUST: bindings.text("1"),
+      // Fail closed (21 Dec 2026, owner's call): the desk hands out nothing it could not check against the site's copy of
+      // main and the queue's holds (503, Retry-After 30), and the door neither receipts files it could not check nor an
+      // exact copy of main (for clients that say they understand: "accepts"). "1" brings back the old fail-open
+      // behaviour, each on its own: DESK_FAIL_OPEN the desk, SUBMIT_FAIL_OPEN the door. Declared because the hourly
+      // deploy (--force) replaces variables set in the dashboard.
+      DESK_FAIL_OPEN: bindings.text("0"),
+      SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
       // hourly deploy (--force) replaces variables set in the dashboard.

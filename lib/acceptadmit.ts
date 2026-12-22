@@ -60,7 +60,7 @@
  */
 import type { D1Like } from "@/lib/submitstore";
 import type { AcceptFile } from "@/lib/acceptshadow";
-import type { ReceiptCheck } from "@/lib/hzreceipt";
+import type { ReceiptCheck, ReceiptExpect } from "@/lib/hzreceipt";
 
 /** env_commit's oldest first publish taken (the lane's checks take minutes; a later claim checks again at a new commit). */
 export const ACCEPT_ENV_WINDOW_MS = 6 * 3600_000;
@@ -70,7 +70,7 @@ export type AdmitCode = "ok" | "no_env_commit" | "already_on_main" | "land_stop"
 
 const HEX40 = /^[0-9a-f]{40}$/;
 type HistRow = { commit_sha: string; first_at: string; land_stop: number | null; rules: string | null; flagged: string | null };
-type Verify = (receipt: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<ReceiptCheck>;
+type Verify = (receipt: unknown, expect: ReceiptExpect, now: Date) => Promise<ReceiptCheck>;
 export type LaneAdmission = { files: AcceptFile[]; codes: Record<string, number>; main: string | null };
 
 /**
@@ -78,10 +78,10 @@ export type LaneAdmission = { files: AcceptFile[]; codes: Record<string, number>
  * index record, the history rows of the index commit and of every env_commit, the files' paths in the index). A read
  * that fails: every file index_unknown (deferred).
  */
-export async function laneAdmit(db: D1Like, files: AcceptFile[], now: Date, verify: Verify, windowMs = ACCEPT_ENV_WINDOW_MS): Promise<LaneAdmission> {
+export async function laneAdmit(db: D1Like, files: AcceptFile[], now: Date, verify: Verify, windowMs = ACCEPT_ENV_WINDOW_MS, claim: string | null = null): Promise<LaneAdmission> {
   const envs = new Map<number, string | null>(), blobs = new Map<number, string | null>(), refused = new Set<number>();
   for (const f of files) {
-    const rc = await verify(f.receipt, { seq: f.seq, path: f.path, sha256: f.sha256 }, now);
+    const rc = await verify(f.receipt, { seq: f.seq, path: f.path, sha256: f.sha256, claim, gitBlob: f.gitBlob }, now);
     if (!rc.ok) { refused.add(f.seq); envs.set(f.seq, null); continue; }
     const e = rc.record.env_commit, b = rc.record.git_blob;
     envs.set(f.seq, typeof e === "string" && HEX40.test(e) ? e : null);

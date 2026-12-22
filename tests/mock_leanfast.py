@@ -39,7 +39,8 @@ Verdicts by content: rejectme -> rejected (a Lean error line in the log), slowpo
 slowbuild -> fault timed_out in phase build, flaky -> fault, lintbad -> fault "lint: ...", noparity -> accepted without
 the parity fields, sorrywarn -> accepted with a sorry warning in its log, silent -> accepted but no job event (only GET
 /v1/batches/{id} has it), slowcut -> fault timed_out in phase lean with Lean's limit cut to 900 s (the build used the
-rest), lockwait -> fault timed_out in phase build waiting for the module build lock (Lean never ran), noverdict -> a
+rest), repeatslow -> hz1's repeat-timeout fault ("timeout (repeat: 3 earlier timeouts ..."),
+lockwait -> fault timed_out in phase build waiting for the module build lock (Lean never ran), noverdict -> a
 job cancelled before it started (verdict null, reason "cancelled", as lts-api's DELETE), leaseexp -> a queued job
 cancelled by its batch's lease (verdict null, reason "lease expired", as expire_leases), cancelrun -> a running job
 cancelled (a batch DELETE: started, verdict null, no event), ranempty -> a job that ran and failed with a null verdict,
@@ -187,6 +188,9 @@ def result0(content, commit, path):
         return {"verdict": "rejected", "reason": "Lean error", "log": "Main.lean:3:1: error: unknown identifier 'foo'\n", "env_commit": env}
     if "slowpoke" in content:
         return {"verdict": "fault", "reason": "timeout: Lean over 1780 s", "timed_out": True, "timeout_s": 1780, "timeout_phase": "lean", "env_commit": env}
+    if "repeatslow" in content:   # (hz1's own repeat-timeout fault: the same bytes timed out before within 6 h)
+        return {"verdict": "fault", "reason": "timeout (repeat: 3 earlier timeouts on this input within 6 h)", "timed_out": True,
+                "env_commit": env}
     if "slowcut" in content:
         return {"verdict": "fault", "reason": "timeout: Lean over 900 s", "timed_out": True, "timeout_s": 900, "timeout_phase": "lean", "env_commit": env}
     if "noverdict" in content or "cancelrun" in content:
@@ -244,11 +248,12 @@ def result0(content, commit, path):
             "checks": checks, "parity": "reviewed", "env_commit": env}
 
 
-def receipt(f, r, commit, bid, job_id):
+def receipt(f, r, commit, bid, job_id, cbid=None):
     """A signed receipt {record, sig, key_id} (as hz1's lts-api: lib/hzreceipt.ts) for an accepted or rejected result,
     only when MOCK_LF_RECEIPT_SEED (hex, 32 bytes: an Ed25519 private key) is set; key_id: the first 16 hex of sha256 of
     the public key, or MOCK_LF_RECEIPT_KID. The file's id "s<seq>" gives seq. Markers in the content: forgereceipt (the
-    signature altered), otherseqreceipt (the receipt of another seq), noreceipt (none), expiredreceipt (expired)."""
+    signature altered), otherseqreceipt (the receipt of another seq), noreceipt (none), expiredreceipt (expired),
+    otherbytesreceipt (validly signed, but its sha256 and git blob are those of other bytes than the ones received)."""
     seed = os.environ.get("MOCK_LF_RECEIPT_SEED", "")
     c = f.get("content", "")
     if not seed or r.get("verdict") not in ("accepted", "rejected") or "noreceipt" in c:
@@ -264,11 +269,11 @@ def receipt(f, r, commit, bid, job_id):
     now = int(time.time())
     acc = r["verdict"] == "accepted"
     rec = {"alg": "ed25519", "attempt": 1, "batch_id": bid, "bytes": len(c.encode("utf-8", "surrogatepass")),
-           "checker_sha256": "c" * 64 if acc else None, "checks": r.get("checks") or [], "client_batch_id": None,
+           "checker_sha256": "c" * 64 if acc else None, "checks": r.get("checks") or [], "client_batch_id": cbid if os.environ.get("MOCK_LF_RECEIPT_CBID") == "1" else None,
            "engine": "leanfast", "env_commit": r.get("env_commit") or commit, "expires": now - 10 if "expiredreceipt" in c else now + 3600,
-           "failed_check": None if acc else "compile", "git_blob": blob(c), "issued": now, "job_id": job_id, "key_id": kid,
+           "failed_check": None if acc else "compile", "git_blob": blob(c + "x" if "otherbytesreceipt" in c else c), "issued": now, "job_id": job_id, "key_id": kid,
            "leanfast_release": "mock", "lts_check_commit": "1" * 40, "parity": r.get("parity"), "path": f["path"], "prereqs": [],
-           "seq": seq + (1000 if "otherseqreceipt" in c else 0), "sha256": sha(c), "snapshot_commit": "d" * 40, "toolchain": "lean-mock",
+           "seq": seq + (1000 if "otherseqreceipt" in c else 0), "sha256": sha(c + "x" if "otherbytesreceipt" in c else c), "snapshot_commit": "d" * 40, "toolchain": "lean-mock",
            "v": 1, "verdict": r["verdict"]}
     record = json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     sig = ed.sign(sk, record.encode("utf-8"))
@@ -486,7 +491,7 @@ class H(BaseHTTPRequestHandler):
                      "result": result(f["content"], b.get("oma_commit", ""), f["path"])} for n, f in enumerate(b["files"])]
             for j, f in zip(jobs, b["files"]):
                 j["sha"], j["bytes"] = job_sha(f["content"])
-                rc = receipt(f, j["result"], b.get("oma_commit", ""), bid, j["job_id"])
+                rc = receipt(f, j["result"], b.get("oma_commit", ""), bid, j["job_id"], b.get("client_batch_id"))
                 if rc:
                     j["result"]["receipt"] = rc
             for j in jobs:

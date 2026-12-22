@@ -1,10 +1,9 @@
 import OMAReductions.R_Green72_no_k_in_line_big_R1
-import Mathlib
 
 open Finset in
 theorem OMA.solution : OMA.R_Green72_no_k_in_line_big_R1.H2 := by
   intro k N s hk hs hp
-  have hb (i) (h : i ∈ s) : i.1 < N ∧ i.2 < N := by simpa using hs h
+  have hb (i) (h : i ∈ s) := by simpa using hs h
   refine ⟨hb, fun t hts htc hcol => ?_⟩
   obtain ⟨p, hp', q, hq, hne⟩ := one_lt_card.1 (by omega : 1 < t.card)
   obtain ⟨v, hv⟩ := (collinear_iff_of_mem (by exact ⟨p, hp', rfl⟩)).1 hcol
@@ -19,4 +18,4 @@ theorem OMA.solution : OMA.R_Green72_no_k_in_line_big_R1.H2 := by
     rw [hu.1, hu.2, hr.1, hr.2]
     ring
   · by_contra!
-    exact hne (Prod.ext (by omega) (by omega))
+    exact hne (by ext <;> omega)

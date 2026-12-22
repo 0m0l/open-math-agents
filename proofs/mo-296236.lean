@@ -1,63 +1,59 @@
 import OMAStatements.S_mo_296236
+import Mathlib.Algebra.Homology.DerivedCategory.KInjective
 
-open CategoryTheory DerivedCategory OMA.S_mo_296236
+open OMA.S_mo_296236
+open CategoryTheory DerivedCategory
 
-universe u₁ v₁ u₂ v₂ w
-
-namespace OMA.P_mo_296236
-
-private theorem comparison_naturality
-    {C : Type u₁} [Category.{v₁} C] [Abelian C] [EnoughInjectives C]
-    {D : Type u₂} [Category.{v₂} D] [Abelian D] [HasDerivedCategory.{w} D]
-    (F : C ⥤ D) [F.Additive] {X Y : C} (f : X ⟶ Y)
-    (I : InjectiveResolution X) (J : InjectiveResolution Y)
-    (φ : I.cocomplex ⟶ J.cocomplex) (hφ : I.ι.f 0 ≫ φ.f 0 = f ≫ J.ι.f 0) :
-    (derivedOnObjects F).map f ≫ (comparison F J).hom =
-      (comparison F I).hom ≫ (localizeComplex D).map (imageMap F φ) := by
-  have h := (localizeNonnegative D).congr_map
-    (InjectiveResolution.isoRightDerivedToHomotopyCategoryObj_hom_naturality f I J φ hφ F)
-  simp only [Functor.map_comp] at h
-  exact h
-
-end OMA.P_mo_296236
-
-open OMA.P_mo_296236 in
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_296236.main := by
   intro C _ _ _ D _ _ _ _ F _ X Y f I J φ hφ
-  obtain ⟨T, j, hj, hinj, hbound⟩ :=
+  haveI : (imageComplex F J).IsStrictlyGE 0 := by
+    dsimp [imageComplex]
+    infer_instance
+  obtain ⟨T, j, hj, hinj, hT⟩ :=
     CochainComplex.Plus.modelCategoryQuillen.exists_quasiIso_injective (imageComplex F J) 0
-  letI : T.IsStrictlyGE 0 := hbound
-  letI (n : ℤ) : Injective (T.X n) := hinj n
+  letI : T.IsStrictlyGE 0 := hT
+  letI : ∀ n, Injective (T.X n) := hinj
   letI : T.IsKInjective := CochainComplex.isKInjective_of_injective T 0
-  have hj' : IsIso ((localizeComplex D).map j) := by
-    change IsIso (Qh.map ((HomotopyCategory.quotient D (.up ℤ)).map j))
-    rw [isIso_Qh_map_iff, HomotopyCategory.quotient_map_mem_quasiIso_iff]
-    exact hj
-  refine ⟨T, hbound, hinj, j, hj, ?_⟩
-  let transport := Iso.homCongr (comparison F I)
-    (comparison F J ≪≫ asIso ((localizeComplex D).map j))
-  have induced : transport ((derivedOnObjects F).map f) =
+  letI : QuasiIso j := hj
+  haveI : IsIso (DerivedCategory.Q.map j) := inferInstance
+  haveI : IsIso ((localizeComplex D).map j) :=
+    (NatIso.isIso_map_iff (quotientCompQhIso D) j).2 inferInstance
+  have hbij := CochainComplex.IsKInjective.Qh_map_bijective
+    ((HomotopyCategory.quotient D (.up ℤ)).obj (imageComplex F I)) T
+  have hnat := congrArg ((localizeNonnegative D).map)
+    (InjectiveResolution.isoRightDerivedToHomotopyCategoryObj_hom_naturality f I J φ hφ F)
+  simp only [Functor.map_comp] at hnat
+  have hnat' : (derivedOnObjects F).map f ≫ (comparison F J).hom =
+      (comparison F I).hom ≫ (localizeComplex D).map (imageMap F φ) := by
+    exact hnat
+  have hbase : (comparison F I).inv ≫ (derivedOnObjects F).map f ≫
+      (comparison F J).hom ≫ (localizeComplex D).map j =
       (localizeComplex D).map (imageMap F φ ≫ j) := by
-    change (comparison F I).inv ≫ (derivedOnObjects F).map f ≫ (comparison F J).hom ≫
-      (localizeComplex D).map j = _
-    rw [← Category.assoc ((derivedOnObjects F).map f), comparison_naturality F f I J φ hφ]
-    simp only [Functor.map_comp, Iso.inv_hom_id_assoc, Category.assoc]
-  let P := HomotopyCategory.quotient D (.up ℤ)
-  have bijective := CochainComplex.IsKInjective.Qh_map_bijective
-    (P.obj (imageComplex F I)) T
+    rw [← Category.assoc ((derivedOnObjects F).map f), hnat']
+    simp [Functor.map_comp]
+  refine ⟨T, hT, hinj, j, hj, ?_⟩
   intro g
-  change (∃ ψ : imageComplex F I ⟶ T, transport g = (localizeComplex D).map ψ) ∧
-    ∀ ψ : imageComplex F I ⟶ T, transport g = (localizeComplex D).map ψ →
-      (g = (derivedOnObjects F).map f ↔ Nonempty (Homotopy ψ (imageMap F φ ≫ j)))
-  obtain ⟨k, hk⟩ := bijective.surjective (transport g)
-  obtain ⟨ψ, rfl⟩ := P.map_surjective k
-  refine ⟨⟨ψ, hk.symm⟩, ?_⟩
-  intro ψ hψ
+  dsimp only
   constructor
-  · intro heq
-    rw [heq, induced] at hψ
-    exact ⟨HomotopyCategory.homotopyOfEq _ _ (bijective.injective hψ.symm)⟩
-  · rintro ⟨h⟩
-    apply transport.injective
-    rw [hψ, induced]
-    exact Qh.congr_map (HomotopyCategory.eq_of_homotopy _ _ h)
+  · obtain ⟨q, hq⟩ := hbij.surjective
+      ((comparison F I).inv ≫ g ≫ (comparison F J).hom ≫ (localizeComplex D).map j)
+    refine ⟨q.out, ?_⟩
+    change _ = Qh.map ((HomotopyCategory.quotient D (.up ℤ)).map q.out)
+    rw [HomotopyCategory.quotient_map_out]
+    exact hq.symm
+  · intro ψ hψ
+    constructor
+    · intro hg
+      rw [hg, hbase] at hψ
+      exact ⟨HomotopyCategory.homotopyOfEq _ _ (hbij.injective hψ.symm)⟩
+    · rintro ⟨h⟩
+      have he := congrArg (Qh.map)
+        (HomotopyCategory.eq_of_homotopy _ _ h)
+      have hh : (comparison F I).inv ≫ g ≫ (comparison F J).hom ≫
+          (localizeComplex D).map j =
+          (comparison F I).inv ≫ (derivedOnObjects F).map f ≫
+          (comparison F J).hom ≫ (localizeComplex D).map j :=
+        hψ.trans (he.trans hbase.symm)
+      have hh₁ := (cancel_epi (comparison F I).inv).mp hh
+      simpa only [← Category.assoc, cancel_mono] using hh₁

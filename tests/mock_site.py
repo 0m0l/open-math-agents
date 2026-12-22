@@ -4,7 +4,7 @@ ledger (/api/verdict), for testing tools/site_batch.sh. State in the directory $
 main.json and main_files.json (the index of main: its record and the files on main; main_state and main_sync as
 lib/submitstore.ts keeps them, main_state listing the proofs of unknown normLen as unknownLens, main_sync calls logged to
 main_sync.log and their bodies to main_sync.bodies; main_state_error: main_state answers 503; main_drop_answer: the chunk
-of that seq is applied and answered 500, once; main_state_delay: main_state answers after that many seconds; GET /oidc:
+of that seq is applied and answered 500, once; main_state_delay: main_state answers after that many seconds; main_swap.json (and main_swap.cmd): see main_state; GET /oidc:
 a token endpoint, token_slow "<n> <seconds>": the calls after the first n answered that late), claim.json (the files of
 the next claim, served once; without it, claimq/: one file a claim, in name order, each served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; rechecks.log, the 'recheck' results; accept_off, accept_killed, accept_fail,
 accept_slow, accept_credit: see the action; the accept lane's bearer path: see do_POST; body_max: the body
@@ -13,7 +13,7 @@ numbers a report's answer leaves out of its results, not recorded, once), renews
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
 logged to renew503.log; renew503n: the next <n> renewals answer 503 desk_unavailable; renew_status "<code>": every
 renewal answers that code), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
-file's number, empty: 1, answer 503 and record nothing), nonolocal (a claim's noLocal is not echoed: an older site), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
+file's number, empty: 1, answer 503 and record nothing), nonolocal (a claim's noLocal is not echoed: an older site), nonewpaths (newPaths likewise), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
 to requests.log, reports to reports.log, credit states to credits.log, ledger calls to verdicts.log (JSON lines)."""
 import json, os, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -94,6 +94,7 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(raw or b"{}")
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
+                                 **({"newPaths": b["newPaths"]} if "newPaths" in b else {}),
                                  **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {})})
         # (MOCK_SITE_LANE_TOKEN: the accept lane's bearer token, as lib/acceptlane.ts: a body without oidc and with an
         # Authorization header is the lane's: a wrong token 401; outside claim, renew, report, accept and main_state, 403;
@@ -165,6 +166,7 @@ class H(BaseHTTPRequestHandler):
         if u.path != "/api/queue": return self.send(404, {"error": "mock: unknown path"})
         a = b.get("action")
         if a == "claim":
+            if os.path.exists(os.path.join(D, "main_swap.json")): open(os.path.join(D, "main_swap.armed"), "w").close()
             if os.path.exists(os.path.join(D, "paused")): return self.send(200, {"live": False, "files": []})   # (the site's submitLive off)
             # (needsLocalOnly: only claim_local.json, the files marked needsLocal, served once; echoed unless
             # "nolocalonly" exists: an older site, which serves claim.json as any claim)
@@ -192,6 +194,9 @@ class H(BaseHTTPRequestHandler):
             # (noLocal: echoed, as the site does, unless "nonolocal" exists: an older site that ignores it)
             nl = {"noLocal": True} if b.get("noLocal") is True and not os.path.exists(os.path.join(D, "nonolocal")) else {}
             if lo: nl["needsLocalOnly"] = True
+            # (newPaths: echoed, as the site does, unless "nonewpaths" exists: an older site that ignores it; the files
+            # served are claim.json's as set by the test, which stands for the site's filter)
+            if b.get("newPaths") is True and not os.path.exists(os.path.join(D, "nonewpaths")): nl["newPaths"] = True
             return self.send(200, {"live": True, "claim": b.get("claim"), "files": files, **nl})
         if a == "renew":   # "lapsed" in the state directory: the claim holds nothing any more
             slow = read("renewslow", "").strip()   # renewslow: seconds the next renewal takes (once)
@@ -274,7 +279,16 @@ class H(BaseHTTPRequestHandler):
                 files = json.loads(read("main_files.json", "{}"))
                 st["unknownLens"] = [{"path": p, "blob": e["blob"]} for p, e in sorted(files.items())
                                      if p.startswith("proofs/") and e.get("normLen") is None][:500]
-            return self.send(200, {"ok": True, "state": st, **({"acceptMode": lane_mode} if lane_mode else {})})
+            self.send(200, {"ok": True, "state": st, **({"acceptMode": lane_mode} if lane_mode else {})})
+            # main_swap.json: the index moves once a claim was served, right after the first main_state answered then
+            # (main.json becomes it; main_swap.cmd, if any, is run first: e.g. another lane's push to main)
+            if os.path.exists(os.path.join(D, "main_swap.armed")):
+                os.remove(os.path.join(D, "main_swap.armed"))
+                if os.path.exists(os.path.join(D, "main_swap.cmd")):
+                    import subprocess
+                    subprocess.run(["bash", os.path.join(D, "main_swap.cmd")], check=False)
+                os.replace(os.path.join(D, "main_swap.json"), os.path.join(D, "main.json"))
+            return
         if a == "main_sync":   # as lib/submitstore.ts mainSync
             st = main_state()
             files = json.loads(read("main_files.json", "{}"))

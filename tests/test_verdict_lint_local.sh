@@ -24,6 +24,11 @@ run() {  # $1 stamp age (s) or '' for none, $2 sha in the stamp; prints rc and t
 [[ $(run 10 "$SHA") == "0 $SHA "* ]] && ok "fresh stamp: runner main used" || bad "fresh: $(run 10 "$SHA")"
 [[ $(run 250 "$SHA") == "0 $SHA "* ]] && ok "250 s old: still used (window 300 s)" || bad "250 s"
 [[ $(run 400 "$SHA") == "1 none stale" ]] && ok "stale stamp (400 s): not used" || bad "stale stamp used"
+[[ $(MODE=new run 400 "$SHA") == "0 $SHA "* && $(MODE=new run 850 "$SHA") == "0 $SHA "* && $(MODE=new run 950 "$SHA") == "1 none stale" ]] &&
+  ok "a new file: window 900 s (a failed refresh is retried after 300 s)" || bad "new file window"
+[[ $(MODE=replace run 250 "$SHA") == "0 $SHA "* && $(MODE=replace run 400 "$SHA") == "1 none stale" ]] &&
+  ok "a replacement: window still 300 s" || bad "replacement window"
+[[ $(MERGER_LOCAL_MAIN_AGE=300 MODE=new run 400 "$SHA") == "1 none stale" ]] && ok "MERGER_LOCAL_MAIN_AGE wins" || bad "age override"
 [[ $(run 10 0123456789012345678901234567890123456789) == "1 none headmoved" ]] && ok "stamp of another HEAD: not used" || bad "sha mismatch used"
 [[ $(run '' "$SHA") == "1 none nostamp" ]] && ok "no stamp: not used" || bad "no stamp used"
 [[ $(WA=use run 10 "$SHA") == "1 "* ]] && ok "durable-writer admission: not used" || bad "writer admission used"

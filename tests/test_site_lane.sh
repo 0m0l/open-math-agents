@@ -54,6 +54,7 @@ case \$rc in
   9) echo "00:00:00 error: SITE_NO_LOCAL_LEAN=1 (no Lean on this runner) needs the checking server in land mode (...): nothing claimed, nothing checked" >&2 ;;
   forged) echo "00:00:00 statements/x.lean (receipt 1) times: checking server: nothing claimed" >&2
           echo "00:00:00 proofs/y.lean (receipt 2): rejected the site's queue is empty" >&2; rc=0 ;;
+  remotelate) echo "00:00:00 the run's deadline is too near for the checking server to get this claim (SITE_CHECK_MAX 3600s, heads 300s, SITE_CLAIM_REMOTE_MIN 600s): nothing claimed" >&2; rc=0 ;;
   *) echo "00:00:00 claim c1\$n: 4 files, \$landed landed" >&2 ;;
 esac
 exit \$rc
@@ -173,6 +174,14 @@ grep -q '^::error title=Site lane stopped::site_batch.sh: .*SITE_NO_LOCAL_LEAN=1
 echo "forged 0" > "$fx/mode"
 lane env SITE_LANE_SECONDS=2 SITE_LANE_IDLE_SECONDS=30
 (( $(calls) >= 2 )) && ! grep -q "nothing to claim now" "$fx/err" || fail "a forged line made the lane pause: $(calls) claims, $(grep 'nothing to claim' "$fx/err")"
+
+# 3d. The run's deadline too near for the checking server to get a claim (tools/site_batch.sh exits 0, nothing claimed):
+# a later claim is only nearer it, so the lane ends (why time) after that one claim, never a claim loop to its end.
+echo "remotelate 0" > "$fx/mode"; t0=$(date +%s)
+lane env SITE_LANE_SECONDS=30 SITE_LANE_IDLE_SECONDS=30
+(( RC == 0 && $(calls) == 1 && $(date +%s) - t0 < 20 )) || fail "the deadline too near for the checking server: rc $RC, $(calls) claims in $(( $(date +%s) - t0 )) s (want 1, at once)"
+grep -q "too near for the checking server to get a claim: the lane ends" "$fx/err" || fail "the lane's end not logged: $(tail -2 "$fx/err")"
+[[ $(why) == time ]] || fail "why the lane stopped, the deadline too near for the checking server: $(why)"
 
 # 4. Nothing reached a check (exit 6): the next claim at once, SITE_LANE_EMPTY_CLAIMS in a row, then a pause.
 echo "6 0" > "$fx/mode"

@@ -27,7 +27,20 @@ This is a public key only. `tests/hz1_prod_receipt.json` holds it with a real ac
 (`unknown_key`) with the default `{}`. The test key `hz1-test-1` stays test-only and is never in a default key set.
 
 Because the hourly deploy (`--force`) replaces dashboard variables, the value must be changed in cloudflare.config.ts
-when the owner decides to trust the key.
+when the owner decides to trust the key. Other checking boxes next to hz1 (each with its own key and id):
+`docs/checking-boxes.md`; the value must equal `tools/receipt_keys.json` (`tests/hzreceipt.test.mjs`).
+
+### The receipt's seq is hz1's own (fix of 19 Dec 2026)
+
+hz1's signed record carries hz1's OWN result counter as `seq` (its events cursor), never the site's receipt number: the
+first shadow claim (c20261219161352381816038, 55 files) read `receipt_mismatch` on every row (record seq 1712..1719,
+site receipts 88023..95018), and the POST body has no field hz1 signs back. `verifyReceipt` now takes a record whose seq
+differs only with the claim making the call: its `client_batch_id` must be `<claim>-r<round>-p<part>` (the site lanes)
+or `<claim>-p<part>` (the accept lane) for exactly that claim (no `-` in the claim id, so the prefix names one claim),
+and its path, sha256 and (when the caller has one) git_blob must be the receipt's. Every other check is unchanged
+(signature, key, version, alg, expiry; in SQL not_held, path/sha/blob against `sub_receipts`). Replay: a receipt made
+for another claim never binds; within one claim it binds only to a receipt of the same path and bytes, and two such
+receipts in one claim are held apart by `earlier_outstanding`/`path_landed` (the credit is per path).
 
 ## Shadow numbers
 
@@ -52,6 +65,87 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
 - **Indexes (P1-8).** `sub_accept_mirror_pending` (rows credited, mirror pending); `accept_summary` counts every
   pending row and its oldest through it, and the lag of the newest 5000 mirrored rows.
 - Migration `0005_sub_accept_fill.sql` (0004 is the hz-accept-lane branch's `0004_sub_lane_rate`).
+
+## PR ledger bridge: contract 12 (pr-ingest r14 and r15, receiver first)
+
+Contract 12 (`docs/pr-ledger-put.md` on Julian's `pr-ingest-r15`, `8c72779`; r14 `2a13517` introduced it; section 10
+items 13-24 the receiver checklist, section 11 its 78 vectors (78: r18d), copied verbatim into `tests/pr_ledger_c12_vectors.jsonl`
+and run through the route by `tests/acceptledger12.test.mjs`, with its `fresh`, `head`, `hold`, `raw` and `old` line
+keys) is contract 11 plus:
+- **item 13** every answer says `contract: 12` (`PR_LEDGER_CONTRACT`, lib/acceptshadow.ts);
+- **item 14** every chunk and every invalidate must carry `"contract": 12`: the key is required and must be the
+  integer 12, spelled `12` in the request's text (missing, `11`, `"12"`, `12.0`, `true`: 400, nothing written). An
+  r12/r13 sender (contract 11) never sends it, so none of its requests lands even if it skipped its probe; an r10/r11
+  sender is refused besides (no `from_at`). Probes keep their shape (`{"probe": true}`, any other key a 400);
+- **item 15** an invalidate and a main reset (lib/submitstore.ts `ledgerMainReset`: a full load of the index of main,
+  or `main_invalidate`) also set `from_at` NULL, so a seed an older Worker completes after them is never read with a
+  stale coverage start;
+- **item 16** a seeded head with `from_at` NULL reads UNKNOWN (`ledgerKnown`); it answers `seeded` and takes a delta,
+  which never sets `from_at` (vectors 54-55; c11 answered it unseeded and refused the delta);
+- **item 17** no column add fails on an existing column: migrations `0012` (epoch), `0015` (hz receipt ids), `0017`
+  (from_at) and `0018` (c12_gen) are no-ops; the columns are added only by the code, which checks first and ignores
+  "duplicate column" (lib/acceptshadow.ts `ensurePrLedgerSchema` and `ensureAcceptSchema`, lib/submitstore.ts
+  `ensureLedgerHead`); a fresh database gets them from the DDL. Either order of a migration and the Worker is safe;
+- **item 18** vectors 1-66 pass against the route;
+- **item 19** coverage bound to its writer (replaces r14's one-time rollout invalidation and its mark table, which a
+  rollback then a re-upgrade, an older Worker still draining, or a backup restore could get past): the head's
+  `c12_gen` is the `done_gen` of the last generation contract-12 code completed. A seed's final chunk sets it in the
+  statement that advances `done_gen`; a delta's moves it on only while it already equals `done_gen` (the base it built
+  on). Every reader (`ledgerKnown`: the accept's `ACCEPT_UPSERT` and `prLedgerRead`) requires it through the one
+  predicate `ledgerSeededC12` (seeded and `c12_gen = done_gen`). A generation older code completes moves `done_gen`
+  without it, so it reads UNKNOWN by construction until a contract-12 seed; the answer's `seeded` and a delta's
+  acceptance stay the head's own (vectors 74-75: a delta on it is taken and reads unknown). A head from before
+  contract 12 gets the column NULL at first use (runtime ADD COLUMN, "duplicate column" ignored): unknown, its epoch
+  kept. The Worker does no rollout invalidation: nothing relies on one;
+- **item 20** after a backup restore (D1 time travel or an export), whatever the Worker: stop every publisher
+  (`.github/pr-ingest` `off`, no pr-ingest.yml run in flight), then invalidate (an invalidate put, or
+  `tools/pr_ledger_c11_rollback.sql`) before anything reads it, and only then switch the ledger back on. A restore of
+  older code's coverage reads unknown by itself, but a restored head may hold an older epoch that a chunk prepared
+  since would match. Before any read, the post-restore epoch check of `docs/pr-ledger-put.md` section 8 ("Incident:
+  a D1 restore"): the fresh invalidate's epoch must be above every `site epoch` line in the pr-ingest.yml run logs
+  since the backup, else wait until the Worker clock passes it and invalidate again (credit stays off until then);
+- **item 21** duplicate keys: the request's text is scanned strictly (`jsonTopKeys`): a key twice in any object,
+  `contract` or any other (`"contract":12,"contract":1.2e1`, `"contract":11,"contract":12`, a second `gen` or
+  `reason`, `"contr\u0061ct"` after `"contract"`), is a 400, since `JSON.parse` keeps the last; keys are compared
+  decoded, so one escaped spelling of `contract` is that key (vectors 67-71);
+- **item 22** the rollback SQL (`tools/pr_ledger_c11_rollback.sql`) creates the tables and the invalid head when
+  missing (an upsert, epoch 1), invalidates only a head not already as it leaves it (a second run changes nothing),
+  deletes only staged rows of a generation that is not complete, and only while the head is in that state, and names
+  no contract-12 column (it runs on a database that never had contract 12);
+- **item 23** a seed whose `from_at` is after its `through_at` is a 400 (vector 77);
+- **item 24** a row's `pr` is any positive safe integer (above 999,999,999 too: section 8's synthetic holds); vectors
+  1-77 pass against the route.
+
+Rollout (r15, in this order): (1) `.github/pr-ingest` to `off` and a green off-mode run; (2) deploy the contract-12
+Worker; confirm probes show contract 12 for 10 min (no invalidation by the Worker: older coverage reads UNKNOWN via
+`c12_gen`, and the r15 sender reseeds); (3) apply 040 revision 9 and re-run its grants; (4) land r15 and dispatch.
+0012, 0015, 0017 and 0018 need no applying (harmless in any order, any number of times).
+
+## PR ledger bridge: contract 11 (pr-ingest r12, receiver first)
+
+Contract 11 (`docs/pr-ledger-put.md` section 10 on Julian's `pr-ingest-r12`, `ccc130d`) changes the receiver in four
+places (lib/acceptshadow.ts; tests/acceptledger12.test.mjs, formerly acceptledger11, runs each change; its vectors are now contract 12's):
+- every answer says `contract: 11` (`PR_LEDGER_CONTRACT`). An r10/r11 sender checks for 10 in every answer, its probe's
+  first, so it stops there; its chunks are refused besides (400: no `from_at`, and a seed's `base_gen` null);
+- `from_at` is a required key on every chunk: an ISO time on a seed's final chunk (the coverage start, not after
+  that chunk's `through_at`: equal is allowed, later is a 400), null on every other chunk;
+- a seed's `base_gen` is the `doneGen` it replaces: part 0 on another base is 409 `base_gen` (after `stale_epoch` and
+  `stale_gen`), also inside the write (the head's conditional upsert, and the empty head's INSERT only on base 0);
+- the head keeps the last complete seed's `from_at` (column `from_at`, added at runtime; 0017 a no-op since contract 12); the
+  accept reads `pr_ledger_unknown` while it is unset or for a receipt received before it. A head seeded without it
+  (contract 10) is never read, answered `seeded: false`, and takes no delta.
+
+Rollout, in this order: (1) deploy the Worker. Its first use of the ledger adds the column and, in the same batch,
+invalidates every contract-10 coverage (epoch + 1, `seeded = 0`, no generation open, the staged rows dropped, reason
+`contract-11`), acknowledged by the next probe; a head an older Worker seeds meanwhile (no `from_at`) is invalidated the
+same way on the next first use. (2) (0017: a no-op since contract 12, see above.) (3) Then switch on the r12+ sender: its first seed (`base_gen` = the probe's
+`doneGen`, the new epoch, `from_at`) makes the ledger readable again. Policy (20 Dec 2026): a closed PR holds nothing and
+a reopened or released PR is filed anew at its reopen time; both are the sender's rows (a closed PR's paths sent with
+`filing_at` null, the reopen's filing later than any receipt before it), so the receiver needs nothing for it.
+r13 (`pr-ingest-r13`, `4d4dc7b`) leaves the wire unchanged and adds vectors 35-41 (41 in all, run verbatim) and section
+10 items 7-12, all implemented above; the receiver's rollback (item 12): switch `.github/pr-ingest` to `off`, wait for
+a green run in that mode, run `tools/pr_ledger_c11_rollback.sql` once (invalidates, deletes the staged rows, clears
+`from_at`), then deploy the contract-10 Worker.
 
 ## PR ledger bridge (`pr_ledger_put`): Julian's contract 9 (pr-ingest r9)
 
@@ -124,6 +218,34 @@ main lacks it).
 - Migration numbers: D1 `migrations/submissions/` 0005, 0006, 0009 and 0011 here; 0010 is claude/hz-accept-lane-r7's
   `main_sync_hist`. Shadow stack s2 (shadow-accept r5 + hz-accept-lane r8) holds 0001-0013 in one gap-free sequence:
   r5's 0013 (pr_ledger_epoch) and 0014 (sub_accept_alert) are 0012 and 0013 there; 039/040 are Postgres (another directory and database).
+
+## The final reservation of a path (the cross-lane race, P1 of 19 Dec 13:36Z)
+
+The race: a pull request passed the accepted-hold check (the filing order, `?view=earliest`), the site then credited a
+receipt of the same path at acceptance, and the pull request still published: two credit identities for one path. The
+fix is one row per path, `sub_path_reserve` (migration `0014_sub_path_reserve.sql`, additive; `ACCEPT_SCHEMA` also
+creates it on first use), shared by the accept and every publisher:
+
+- **The accept** (live credit only) refuses `path_reserved` while another holder's publish lease on the path is live,
+  in the same statement that decides the credit; credited, it writes the path's row `kind = 'accept'` in the same D1
+  batch (one transaction; batches are serialized).
+- **Every publisher**, right before its push (`tools/batch_pr.sh` single and group landings, `tools/verdict_one.sh`
+  before `git_merge.sh` or the merge API, `tools/site_batch.sh` direct landings, `tools/writer_publish.py`'s
+  SolePublisher `final_check` and the durable writer), takes `kind = 'publish'` leases through POST `/api/queue`
+  `{action: "path_reserve"}` (`tools/path_reserve.sh`). A path whose accepted receipt is not yet mirrored is refused:
+  that path is held (not pushed, not rejected, tried again later), never dropped; nothing is revoked. A site receipt's
+  own landing (`path#seq`) is never held by its own acceptance.
+- **Ordering.** Whichever of the two writes the row first wins; the other sees it. Accept first: the publisher is
+  refused. Lease first: the accept is refused `path_reserved` (the receipt stays `claimed` and lands the normal way).
+- **Crash.** A lease is never released by a call. It blocks acceptance until its `expires_at` has passed AND main's
+  index (`main_sync`) was observed after it: by then the push is on main (`path_on_main` refuses the accept: honoured)
+  or it never happened (released). An accept row stops holding once its mirror is `done`. No path is stuck forever.
+- **Switch** `.github/path-reserve` on main (`on` or `on <unix until>`): off, every publisher behaves as before and
+  never asks the site; on, a publisher with no answer from the site holds (fails closed). **Turn it on, and apply
+  migration 0014, before `OMA_ACCEPT_CREDIT=1`.** With every accept switch off the action answers all ok and writes
+  nothing; in the shadow (holds on, credit off, nothing accepted unmirrored) leases are written and the shadow records
+  `path_reserved` when contested, which changes no outcome.
+- The action takes batch-pr.yml tokens and, for this action only, backlog.yml (the merger's).
 
 ## Round 4 (contract 9; Julian's answers of 19 Dec 2026)
 
@@ -210,3 +332,30 @@ main lacks it).
   `mirror_at` on rows still pending. Idempotent; never a credit, a state or points. The lag is logged.
 - Both refuse with HTTP 409: `accept_killed` (kill switch: variable or D1 row) or `accept_credit_off`
   (`OMA_ACCEPT_CREDIT` off).
+
+## Round 6 (Julian's P1s of 19 Dec 2026 13:36Z, branch `claude/accept-outbox-audit`)
+
+- **Recheck outbox, no longer best-effort.** `tools/site_batch.sh recheck_outbox_pull` lists the artifacts page by page
+  (`per_page=100`, until a page holds fewer than 100; a listing of more than one page is read twice and must agree; more
+  than `RECHECK_LIST_PAGES`, default 20, fails closed): the 101st artifact is pulled. An artifact whose download or
+  `unzip -p` fails, or that holds a line that is not a result, is NOT recovered: ALERT, every acceptance of the run held,
+  never recorded as pulled (so never deleted once the outbox empties), pulled again by the next run. A permanently broken
+  artifact therefore holds acceptance until an operator removes it. `.github/workflows/batch-pr.yml` uploads the outbox
+  up to 3 times (30 s, then 90 s apart, `overwrite`); each try is `continue-on-error` so the later steps run as before,
+  and when all 3 fail the job's last step fails the job with an error annotation and the seqs (log and step summary).
+  Tests: `tests/test_site_batch_remote.sh` case 99h (99g adapted to the paged listing).
+- **`ACCEPT_ALERT_TWICE` bounded.** Its join order is fixed (CROSS JOIN): the call's seqs, their receipts and queue rows
+  by primary key, then only the receipts of the same path (`sub_receipts_path`). Before, without statistics SQLite
+  started from `sub_queue_state (state = 'accepted')`: every accepted row ever, on each accept. No migration (the index
+  is the store's own). Test: `tests/acceptshadow.test.mjs` checks the plan, with and without `ANALYZE`.
+- **Exit criteria: the after-the-fact audit (`tools/accept_audit.py`, SELECTs in `tools/accept_audit.sql`).** The red
+  alert alone is not a gate (Codex: no alert for a same-byte external landing, nor for a different-byte landing after the
+  outcome fill). The audit reads, per path of an accepted row (live: credited at acceptance; shadow: would have been),
+  the credits really recorded and the landings, and fails (exit 1) on any of: `multi_credit` (more than one credit
+  identity on the path: receipts credited at acceptance or landed with a credit, merged pull requests in the PR ledger),
+  `accepted_no_landing` (older than `--grace-hours`, default 24), `landing_other_bytes`, `external_same_bytes`. Read
+  only (SELECTs only, a read-only connection), no network: run it on a SQLite copy of the D1 (`--sqlite`), or print the
+  SELECTs (`--sql <check>`), run them with read-only D1 access and audit their JSON (`--d1-json`); the script's header
+  says how. **Go-live exit criterion: the audit exits 0 over the trial's rows** (each violation explained by hand
+  otherwise), in addition to `redAlerts` 0 and `wouldDoubleCredit` 0 or explained. Tests: `tests/acceptaudit.test.mjs`.
+  Its PR side is the PR ledger (`pr_ledger_c9_rows`, one row per path), not the KV credit ledger (lib/ledger.ts).

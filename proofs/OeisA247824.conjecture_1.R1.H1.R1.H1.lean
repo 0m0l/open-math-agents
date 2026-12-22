@@ -1,288 +1,458 @@
 import OMAReductions.R_OeisA247824_conjecture_1_R1_H1_R1
 
-/-!
-# Proof of Step H1 of `OeisA247824.conjecture_1.R1.H1.R1`
+-- Step OeisA247824.conjecture_1.R1.H1.R1.H1: hypothesis H1 of reduction OeisA247824.conjecture_1.R1.H1.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 0 < n → n ≤ 300 →     ({ m : ℕ | 0 < m ∧ (m + n) ∣ (Nat.nth Nat.Prime (m - 1) + Nat.nth Nat.Prime (n - 1)) }).Nonempty
+-- Method: for each n ≤ 300 the packed table `WP` gives the least witness m (the largest is 7351, at index 7350 the
+-- prime is 74527) and the slot in the packed table `PK` holding prime(m - 1); slots 0, ..., 299 hold prime(0), ..., prime(299).
+-- Each n is checked by `wok`: 0 < m and (m + n) divides prime(m - 1) + prime(n - 1). Minimality is not used.
+-- Primes below NN = 74600 are classified by a sieve computed in the kernel on big numbers: the mask `CC` has bits 0, 1
+-- and, for each prime d < 274, the multiples d*d + d*t, each written in closed form as a shifted geometric sum; below NN
+-- the clear bits are exactly the primes (`CC_prime`). The 388 slots of `PK` (the needed primes plus checkpoints, so that
+-- consecutive entries are at most 2000 apart) are pinned by incremental counting: between consecutive entries the clear
+-- bits of a window of `CC` are counted (`pz`), giving `Nat.count Nat.Prime`, then `Nat.nth_count`. The table is checked
+-- in 10 chunks and the rows in 5 chunks, each under `decide +kernel`.
+-- The sieve, the trial-division test `td`/`isPr` (used only to confirm the list of primes below 274) and the incremental
+-- prime-count pinning are adapted from @mkahugu's earlier proofs.
 
-For each `1 <= n <= 300`, we certify the prime values `p_n` and `p_m`
-via a `277`-smooth prime wheel scan up to `74528` (split into 8 kernel
-blocks) and verify `(m + n) | (p_m + p_n)` for explicit `m > 0`.
--/
+namespace OMA.A247824H1
 
-namespace OMA.ProofOeisA247824R1H1R1H1
+/-- The primes below 274. -/
+def PL : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271]
 
-private def wheel277 : ℕ := 0x91e4ae8ce14903e8cd93b38ce759a5325611594f4e9b5eb93ef1140b93f096d336d0880f5d108c422ddd60f5e533d6
+/-- Trial division: `td n fuel d` is `true` when no `k` with `d ≤ k < d + fuel` and `k * k ≤ n` divides `n`. -/
+def td (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => n < d * d || (n % d != 0 && td n fuel (d + 1))
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
-private theorem wheel277_small : wheel277 ∣ Nat.factorial 277 := by decide +kernel
+/-- Primality by trial division up to the square root. -/
+def isPr (n : ℕ) : Bool := 2 ≤ n && td n n 2
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
-private theorem wheel277_power : Nat.factorial 277 ∣ wheel277 ^ 277 := by decide +kernel
+theorem td_complete {n : ℕ} (hp : n.Prime) : ∀ fuel d, 2 ≤ d → td n fuel d = true := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _; rfl
+  | succ f ih =>
+    intro d hd
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq]
+    by_cases hlt : n < d * d
+    · exact Or.inl hlt
+    · refine Or.inr ⟨fun h0 => ?_, ih (d + 1) (by omega)⟩
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h
+      · omega
+      · subst h; nlinarith
 
-private theorem wheel277_dvd_iff {p : ℕ} (hp : p.Prime) : p ∣ wheel277 ↔ p ≤ 277 :=
-  ⟨fun h => hp.dvd_factorial.mp (h.trans wheel277_small),
-    fun h => hp.dvd_of_dvd_pow ((Nat.dvd_factorial hp.pos h).trans wheel277_power)⟩
+theorem isPr_complete {n : ℕ} (hp : n.Prime) : isPr n = true := by
+  simp [isPr, hp.two_le, td_complete hp n 2 le_rfl]
 
-private lemma gcd_test {x cut product : ℕ} (hx : cut < x) (h2 : 1 < x)
-    (cap : x < (cut + 1) ^ 2)
-    (wheel_spec : ∀ p : ℕ, p.Prime → (p ∣ product ↔ p ≤ cut)) :
-    Nat.gcd x product = 1 ↔ x.Prime := by
+theorem PL_complete : ∀ m < 274, isPr m = true → m ∈ PL := by decide +kernel
+
+theorem PL_two_le : ∀ d ∈ PL, 2 ≤ d := by decide +kernel
+
+/-- `g d c = 2 ^ 0 + 2 ^ d + ... + 2 ^ (d * (c - 1))`: the bits at the first `c` multiples of `d`. -/
+def g (d : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | c + 1 => g d c + 2 ^ (d * c)
+
+theorem g_lt (d : ℕ) (hd : 1 ≤ d) : ∀ c, g d c < 2 ^ (d * c)
+  | 0 => by simp [g]
+  | c + 1 => by
+    have := g_lt d hd c
+    have h2 : 2 ^ (d * (c + 1)) = 2 ^ (d * c) * 2 ^ d := by rw [Nat.mul_succ, pow_add]
+    have h3 : 2 ≤ 2 ^ d := by
+      calc 2 = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ d := Nat.pow_le_pow_right (by norm_num) hd
+    rw [g, h2]; nlinarith
+
+theorem g_bit (d : ℕ) (hd : 1 ≤ d) : ∀ c k, (g d c).testBit k = true ↔ ∃ t < c, k = d * t
+  | 0, k => by simp [g]
+  | c + 1, k => by
+    have hl := g_lt d hd c
+    rw [g, Nat.add_comm]
+    rcases lt_trichotomy k (d * c) with h | h | h
+    · rw [Nat.testBit_two_pow_add_gt h, g_bit d hd c k]
+      constructor
+      · rintro ⟨t, ht, rfl⟩; exact ⟨t, by omega, rfl⟩
+      · rintro ⟨t, ht, rfl⟩
+        refine ⟨t, ?_, rfl⟩
+        rcases Nat.lt_succ_iff_lt_or_eq.1 ht with h' | h'
+        · exact h'
+        · subst h'; omega
+    · subst h
+      rw [Nat.testBit_two_pow_add_eq, Nat.testBit_eq_false_of_lt hl]
+      simp only [Bool.not_false, true_iff]
+      exact ⟨c, by omega, rfl⟩
+    · have hb : 2 ^ (d * c) + g d c < 2 ^ k := by
+        calc 2 ^ (d * c) + g d c < 2 ^ (d * c) * 2 := by omega
+          _ = 2 ^ (d * c + 1) := by rw [pow_succ]
+          _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) h
+      rw [Nat.testBit_eq_false_of_lt hb]
+      simp only [Bool.false_eq_true, false_iff, not_exists, not_and]
+      intro t ht hk
+      have : d * t ≤ d * c := Nat.mul_le_mul_left d (by omega)
+      omega
+
+theorem g_mul (d : ℕ) (hd : 1 ≤ d) : ∀ c, g d c * (2 ^ d - 1) + 1 = 2 ^ (d * c)
+  | 0 => by simp [g]
+  | c + 1 => by
+    have ih := g_mul d hd c
+    have h2 : 2 ^ (d * (c + 1)) = 2 ^ (d * c) * 2 ^ d := by rw [Nat.mul_succ, pow_add]
+    obtain ⟨e, he1, he2⟩ : ∃ e, 2 ^ d - 1 = e ∧ 2 ^ d = e + 1 :=
+      ⟨2 ^ d - 1, rfl, by have := Nat.one_le_two_pow (n := d); omega⟩
+    rw [g, h2]
+    rw [he1] at ih ⊢
+    rw [he2, ← ih]; ring
+
+theorem g_eq (d : ℕ) (hd : 1 ≤ d) (c : ℕ) : (2 ^ (d * c) - 1) / (2 ^ d - 1) = g d c := by
+  have h := g_mul d hd c
+  have hp : 0 < 2 ^ d - 1 := by
+    have : 2 ≤ 2 ^ d := by
+      calc 2 = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ d := Nat.pow_le_pow_right (by norm_num) hd
+    omega
+  apply Nat.div_eq_of_eq_mul_left hp; omega
+
+/-- The sieve range: every number below `NN` is classified. -/
+def NN : ℕ := 74600
+
+/-- Number of multiples of `d` marked from `d * d` on, enough to pass `NN`. -/
+def cnt (d : ℕ) : ℕ := (NN - d * d) / d + 1
+
+/-- Bit mask of the multiples `d * d + d * t` with `t < cnt d`, computed in closed form. -/
+def mk (d : ℕ) : ℕ := ((2 ^ (d * cnt d) - 1) / (2 ^ d - 1)) <<< (d * d)
+
+theorem mk_bit (d k : ℕ) (hd : 1 ≤ d) : (mk d).testBit k = true ↔ d * d ≤ k ∧ ∃ t < cnt d, k - d * d = d * t := by
+  rw [mk, g_eq d hd, Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq, g_bit d hd]
+
+/-- The composite mask: bits `0` and `1`, and the multiples of each `d` in `PL` from `d * d` on. -/
+def CC : ℕ := PL.foldr (fun d acc => acc ||| mk d) 3
+
+theorem CC_bit_aux (k : ℕ) : ∀ L : List ℕ, (L.foldr (fun d acc => acc ||| mk d) 3).testBit k = true ↔
+    k < 2 ∨ ∃ d ∈ L, (mk d).testBit k = true
+  | [] => by
+    simp only [List.foldr_nil, List.not_mem_nil, false_and, exists_false, or_false]
+    constructor
+    · intro h; by_contra h'
+      rw [Nat.testBit_eq_false_of_lt (show 3 < 2 ^ k from by
+        calc 3 < 2 ^ 2 := by norm_num
+          _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega))] at h
+      exact absurd h (by simp)
+    · intro h; interval_cases k <;> decide
+  | a :: L => by
+    rw [List.foldr_cons, Nat.testBit_lor, Bool.or_eq_true, CC_bit_aux k L]
+    simp only [List.mem_cons, exists_eq_or_imp]
+    constructor
+    · rintro ((h | h) | h)
+      · exact Or.inl h
+      · exact Or.inr (Or.inr h)
+      · exact Or.inr (Or.inl h)
+    · rintro (h | h | h)
+      · exact Or.inl (Or.inl h)
+      · exact Or.inr h
+      · exact Or.inl (Or.inr h)
+
+/-- Below `NN`, the clear bits of `CC` are exactly the primes. -/
+theorem CC_prime (k : ℕ) (hk : k < NN) : CC.testBit k = false ↔ k.Prime := by
+  rw [← Bool.not_eq_true, CC, CC_bit_aux]
   constructor
-  · intro hg
-    by_contra hn
-    have hp := Nat.minFac_prime (show x ≠ 1 by omega)
-    have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hn
-    have bound : x.minFac ≤ cut := by nlinarith
-    have hd := Nat.dvd_gcd (Nat.minFac_dvd x) ((wheel_spec _ hp).mpr bound)
-    rw [hg] at hd
-    have := Nat.le_of_dvd (by decide : 0 < 1) hd
-    have := hp.two_le
-    omega
-  · intro hp
-    exact Nat.coprime_iff_gcd_eq_one.mp
-      (hp.coprime_iff_not_dvd.mpr (fun hd => (not_le_of_gt hx) ((wheel_spec _ hp).mp hd)))
+  · intro h
+    have h2 : 2 ≤ k := by by_contra h2; exact h (Or.inl (by omega))
+    by_contra hnp
+    have hsq := Nat.minFac_sq_le_self (by omega) hnp
+    have hm := Nat.minFac_prime (show k ≠ 1 by omega)
+    have hm2 := hm.two_le
+    have hkk : k.minFac * k.minFac ≤ k := by nlinarith [hsq]
+    have h274 : k.minFac < 274 := by
+      by_contra h'; have : 274 * 274 ≤ k.minFac * k.minFac := Nat.mul_le_mul (by omega) (by omega)
+      simp only [NN] at hk; omega
+    apply h; right
+    refine ⟨k.minFac, PL_complete _ h274 (isPr_complete hm), (mk_bit _ _ (by omega)).2 ⟨hkk, ?_⟩⟩
+    obtain ⟨q, hq⟩ := Nat.minFac_dvd k
+    refine ⟨q - k.minFac, ?_, ?_⟩
+    · simp only [cnt, NN] at hk ⊢
+      rw [Nat.lt_succ_iff, Nat.le_div_iff_mul_le (by omega)]
+      have : k.minFac * (q - k.minFac) = k - k.minFac * k.minFac := by rw [Nat.mul_sub]; omega
+      rw [Nat.mul_comm] at this; omega
+    · rw [Nat.mul_sub]; omega
+  · intro hp h
+    rcases h with h | ⟨d, hd, hb⟩
+    · have := hp.two_le; omega
+    · have h2 := PL_two_le d hd
+      obtain ⟨hdd, t, _, ht⟩ := (mk_bit d k (by omega)).1 hb
+      have hdk : d ∣ k := ⟨d + t, by rw [Nat.mul_add]; omega⟩
+      rcases hp.eq_one_or_self_of_dvd d hdk with h' | h'
+      · omega
+      · subst h'; nlinarith
 
-private def smallWheel17 : ℕ := 0x1437eeecd8000
+/-- `pz w l` counts the clear bits of `w` among bits `0, ..., l - 1`. -/
+def pz (w l : ℕ) : ℕ := Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => 0) (fun _ r w => (1 - w % 2) + r (w / 2)) l w
 
-private def primeTest (cut product x : ℕ) : Bool :=
-  if x ≤ cut then decide x.Prime else decide (Nat.gcd x product = 1)
+theorem pz_eq : ∀ l w, pz w l = Nat.count (fun i => w.testBit i = false) l
+  | 0, w => by simp [pz]
+  | l + 1, w => by
+    have ih := pz_eq l (w / 2)
+    have e : pz w (l + 1) = (1 - w % 2) + pz (w / 2) l := rfl
+    rw [e, ih, Nat.count_succ']
+    simp only [Nat.testBit_succ, Nat.testBit_zero]
+    rcases Nat.mod_two_eq_zero_or_one w with h | h <;> simp [h, Nat.add_comm]
 
-private def prime75k (x : ℕ) : Bool :=
-  if x ≤ 277 then primeTest 17 smallWheel17 x else decide (x < 75000 ∧ Nat.gcd x wheel277 = 1)
+theorem count_congr' {p q : ℕ → Prop} [DecidablePred p] [DecidablePred q] :
+    ∀ l, (∀ i < l, (p i ↔ q i)) → Nat.count p l = Nat.count q l
+  | 0, _ => by simp
+  | l + 1, h => by
+    rw [Nat.count_succ, Nat.count_succ, count_congr' l (fun i hi => h i (by omega))]
+    by_cases hp : p l
+    · simp [hp, (h l (by omega)).1 hp]
+    · simp [hp, mt (h l (by omega)).2 hp]
 
-private lemma prime75k_eq {x : ℕ} (h : x < 75000) : prime75k x = true ↔ x.Prime := by
-  have hf : smallWheel17 = Nat.factorial 17 := by decide +kernel
-  unfold prime75k
-  split_ifs with hs
-  · unfold primeTest
-    split_ifs with hsm
-    · simp
-    · simp only [decide_eq_true_eq, hf]
-      exact gcd_test (by omega) (by omega) (by omega) (fun _ hp => hp.dvd_factorial)
-  · simp only [decide_eq_true_eq, h, true_and]
-    exact gcd_test (by omega) (by omega) (by omega) (fun _ hp => wheel277_dvd_iff hp)
+/-- The window of `CC` at bits `a, ..., a + l - 1`. -/
+def win (a l : ℕ) : ℕ := (CC >>> a) % 2 ^ l
 
-private def scanTargets : ℕ → ℕ → ℕ → List (ℕ × ℕ) → Option ℕ
-  | 0, _, idx, [] => some idx
-  | 0, _, _, _ :: _ => none
-  | fuel + 1, x, idx, rest =>
-    if prime75k x then
-      match rest with
-      | (ti, tp) :: tl =>
-        if decide (ti = idx) then
-          if decide (tp = x) then scanTargets fuel (x + 1) (idx + 1) tl
-          else none
-        else
-          scanTargets fuel (x + 1) (idx + 1) rest
-      | [] => scanTargets fuel (x + 1) (idx + 1) []
-    else
-      scanTargets fuel (x + 1) idx rest
+theorem count_step (a l : ℕ) (h : a + l ≤ NN) : Nat.count Nat.Prime (a + l) = Nat.count Nat.Prime a + pz (win a l) l := by
+  rw [Nat.count_add, pz_eq]
+  congr 1
+  apply count_congr' l
+  intro i hi
+  rw [win, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, ← CC_prime (a + i) (by omega)]
+  simp [hi]
 
-private lemma scanTargets_sound :
-    ∀ fuel x idx rest endIdx, x + fuel ≤ 75000 → Nat.count Nat.Prime x = idx →
-      scanTargets fuel x idx rest = some endIdx →
-      Nat.count Nat.Prime (x + fuel) = endIdx ∧
-      ∀ pair ∈ rest, Nat.nth Nat.Prime pair.1 = pair.2
-  | 0, x, idx, [], endIdx, _, hcnt, hscan => by
-    simp only [scanTargets, Option.some.injEq] at hscan
-    subst hscan
-    exact ⟨by simpa using hcnt, fun _ h => by simp at h⟩
-  | 0, _, _, _ :: _, _, _, _, hscan => by
-    simp [scanTargets] at hscan
-  | fuel + 1, x, idx, rest, endIdx, hcap, hcnt, hscan => by
-    unfold scanTargets at hscan
-    have hxlt : x < 75000 := by omega
-    by_cases hpb : prime75k x = true
-    · rw [if_pos hpb] at hscan
-      have hxp : x.Prime := (prime75k_eq hxlt).mp hpb
-      have hcnt_next : Nat.count Nat.Prime (x + 1) = idx + 1 := by
-        rw [Nat.count_succ, hcnt, if_pos hxp]
-      cases rest with
-      | nil =>
-        have ih := scanTargets_sound fuel (x + 1) (idx + 1) [] endIdx (by omega) hcnt_next hscan
-        exact ⟨by rw [show x + (fuel + 1) = x + 1 + fuel by omega]; exact ih.1, ih.2⟩
-      | cons hd tl =>
-        rcases hd with ⟨ti, tp⟩
-        dsimp only at hscan
-        by_cases hti : decide (ti = idx) = true
-        · rw [if_pos hti] at hscan
-          rw [decide_eq_true_eq] at hti
-          by_cases htp : decide (tp = x) = true
-          · rw [if_pos htp] at hscan
-            rw [decide_eq_true_eq] at htp
-            have ih := scanTargets_sound fuel (x + 1) (idx + 1) tl endIdx (by omega) hcnt_next hscan
-            refine ⟨by rw [show x + (fuel + 1) = x + 1 + fuel by omega]; exact ih.1, ?_⟩
-            intro pair hmem
-            rcases List.mem_cons.mp hmem with rfl | htl
-            · dsimp only
-              rw [hti, htp, ← hcnt]
-              exact Nat.nth_count hxp
-            · exact ih.2 pair htl
-          · rw [if_neg htp] at hscan
-            simp at hscan
-        · rw [if_neg hti] at hscan
-          have ih := scanTargets_sound fuel (x + 1) (idx + 1) ((ti, tp) :: tl) endIdx (by omega) hcnt_next hscan
-          exact ⟨by rw [show x + (fuel + 1) = x + 1 + fuel by omega]; exact ih.1, ih.2⟩
-    · rw [if_neg hpb] at hscan
-      have hxnp : ¬ x.Prime := fun hp => hpb ((prime75k_eq hxlt).mpr hp)
-      have hcnt_eq : Nat.count Nat.Prime (x + 1) = idx := by
-        rw [Nat.count_succ, hcnt, if_neg hxnp, add_zero]
-      have ih := scanTargets_sound fuel (x + 1) idx rest endIdx (by omega) hcnt_eq hscan
-      exact ⟨by rw [show x + (fuel + 1) = x + 1 + fuel by omega]; exact ih.1, ih.2⟩
+/-- `Good x`: `x.1` is prime and exactly `x.2` primes lie below it, so `x.1` is the `x.2`-th prime (0-indexed). -/
+def Good (x : ℕ × ℕ) : Prop := Nat.count Nat.Prime x.1 = x.2 ∧ x.1.Prime
 
-private def targets0 : List (ℕ × ℕ) := [(0,2), (1,3), (2,5), (3,7), (4,11), (5,13), (6,17), (7,19), (8,23), (9,29), (10,31), (11,37), (12,41), (13,43), (14,47), (15,53), (16,59), (17,61), (18,67), (19,71), (20,73), (21,79), (22,83), (23,89), (24,97), (25,101), (26,103), (27,107), (28,109), (29,113), (30,127), (31,131), (32,137), (33,139), (34,149), (35,151), (36,157), (37,163), (38,167), (39,173), (40,179), (41,181), (42,191), (43,193), (44,197), (45,199), (46,211), (47,223), (48,227), (49,229), (50,233), (51,239), (52,241), (53,251), (54,257), (55,263), (56,269), (57,271), (58,277), (59,281), (60,283), (61,293), (62,307), (63,311), (64,313), (65,317), (66,331), (67,337), (68,347), (69,349), (70,353), (71,359), (72,367), (73,373), (74,379), (75,383), (76,389), (77,397), (78,401), (79,409), (80,419), (81,421), (82,431), (83,433), (84,439), (85,443), (86,449), (87,457), (88,461), (89,463), (90,467), (91,479), (92,487), (93,491), (94,499), (95,503), (96,509), (97,521), (98,523), (99,541), (100,547), (101,557), (102,563), (103,569), (104,571), (105,577), (106,587), (107,593), (108,599), (109,601), (110,607), (111,613), (112,617), (113,619), (114,631), (115,641), (116,643), (117,647), (118,653), (119,659), (120,661), (121,673), (122,677), (123,683), (124,691), (125,701), (126,709), (127,719), (128,727), (129,733), (130,739), (131,743), (132,751), (133,757), (134,761), (135,769), (136,773), (137,787), (138,797), (139,809), (140,811), (141,821), (142,823), (143,827), (144,829), (145,839), (146,853), (147,857), (148,859), (149,863), (150,877), (151,881), (152,883), (153,887), (154,907), (155,911), (156,919), (157,929), (158,937), (159,941), (160,947), (161,953), (162,967), (163,971), (164,977), (165,983), (166,991), (167,997), (168,1009), (169,1013), (170,1019), (171,1021), (172,1031), (173,1033), (174,1039), (175,1049), (176,1051), (177,1061), (178,1063), (179,1069), (180,1087), (181,1091), (182,1093), (183,1097), (184,1103), (185,1109), (186,1117), (187,1123), (188,1129), (189,1151), (190,1153), (191,1163), (192,1171), (193,1181), (194,1187), (195,1193), (196,1201), (197,1213), (198,1217), (199,1223), (200,1229), (201,1231), (202,1237), (203,1249), (204,1259), (205,1277), (206,1279), (207,1283), (208,1289), (209,1291), (210,1297), (211,1301), (212,1303), (213,1307), (214,1319), (215,1321), (216,1327), (217,1361), (218,1367), (219,1373), (220,1381), (221,1399), (222,1409), (223,1423), (224,1427), (225,1429), (226,1433), (227,1439), (228,1447), (229,1451), (230,1453), (231,1459), (232,1471), (233,1481), (234,1483), (235,1487), (236,1489), (237,1493), (238,1499), (239,1511), (240,1523), (241,1531), (242,1543), (243,1549), (244,1553), (245,1559), (246,1567), (247,1571), (248,1579), (249,1583), (250,1597), (251,1601), (252,1607), (253,1609), (254,1613), (255,1619), (256,1621), (257,1627), (258,1637), (259,1657), (260,1663), (261,1667), (262,1669), (263,1693), (264,1697), (265,1699), (266,1709), (267,1721), (268,1723), (269,1733), (270,1741), (271,1747), (272,1753), (273,1759), (274,1777), (275,1783), (276,1787), (277,1789), (278,1801), (279,1811), (280,1823), (281,1831), (282,1847), (283,1861), (284,1867), (285,1871), (286,1873), (287,1877), (288,1879), (289,1889), (290,1901), (291,1907), (292,1913), (293,1931), (294,1933), (295,1949), (296,1951), (297,1973), (298,1979), (299,1987), (533,3851), (539,3907), (541,3917), (544,3929), (549,3989), (550,4001), (552,4007), (554,4019), (556,4027), (557,4049), (558,4051), (559,4057), (565,4111), (566,4127), (570,4153), (572,4159), (573,4177), (574,4201), (575,4211), (576,4217), (579,4231), (580,4241), (581,4243), (582,4253), (586,4273), (587,4283), (591,4337), (592,4339), (594,4357), (596,4373)]
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def block0Checked : PLift (scanTargets 9316 0 0 targets0 = some 1152) := ⟨by decide +kernel⟩
+theorem good_nth {x : ℕ × ℕ} (h : Good x) : Nat.nth Nat.Prime x.2 = x.1 := by
+  rw [← h.1]; exact Nat.nth_count h.2
 
-private def targets1 : List (ℕ × ℕ) := [(1290,10589), (1315,10831), (1316,10837), (1319,10859), (1327,10937), (1328,10939), (1329,10949), (1332,10979), (1381,11467), (1384,11489), (1391,11551), (1392,11579), (1395,11597)]
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def block1Checked : PLift (scanTargets 9316 9316 1152 targets1 = some 2129) := ⟨by decide +kernel⟩
 
-private def targets2 : List (ℕ × ℕ) := [(2991,27361), (2996,27427), (3008,27541)]
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def block2Checked : PLift (scanTargets 9316 18632 2129 targets2 = some 3050) := ⟨by decide +kernel⟩
+/-- The table: slot `j` (34 bits from bit `34 * j`) holds a prime `p` (low 17 bits) and its index `i`. -/
+def PK : ℕ :=
+  0x38004c000c00110002800340008000b00018001c0004000500008000c00000002 |||
+  0x7800d4001c002f0006800ac001800290005800940014001f00048007400100017 <<< 272 |||
+  0xb80164002c0053000a8013c0028004900098011c002400430008800f40020003b <<< 544 |||
+  0xf8020c003c007f000e801c40038006d000d801ac00340067000c8019400300061 <<< 816 |||
+  0x13802b4004c00a700128028c0048009d00118025c0044009500108022c00400089 <<< 1088 |||
+  0x178037c005c00d300168031c005800c5001580304005400bf0014802d4005000b3 <<< 1360 |||
+  0x1b8041c006c0101001a803ec006800f10019803bc006400e9001880394006000e3 <<< 1632 |||
+  0x1f804dc007c0133001e804940078011b001d8046400740115001c8043c0070010d <<< 1904 |||
+  0x238059c008c01610022805740088015b0021805440084014b0020804f400800139 <<< 2176 |||
+  0x2780664009c0191002680634009801850025805fc0094017b0024805d40090016f <<< 2448 |||
+  0x2b8072400ac01c1002a806ec00a801b70029806c400a401af00288069400a001a3 <<< 2720 |||
+  0x2f807dc00bc01f3002e807ac00b801e7002d8077c00b401d3002c8073c00b001cd <<< 2992 |||
+  0x33808e400cc02330032808b400c8022300318087400c4020b00308082400c001fd <<< 3264 |||
+  0x378099400dc025f00368096400d8025700358094400d4024b00348090400d0023b <<< 3536 |||
+  0x3b80a4c00ec028d003a80a1c00e80283003980a0400e402770038809ac00e00269 <<< 3808 |||
+  0x3f80b3c00fc02c5003e80af400f802b3003d80aac00f402a5003c80a8400f00295 <<< 4080 |||
+  0x4380c04010c02f9004280bd4010802ef004180b9c010402e3004080b74010002d7 <<< 4352 |||
+  0x4780cec011c0337004680cd40118032b004580ca40114031d004480c4c01100305 <<< 4624 |||
+  0x4b80dc4012c036d004a80d7c0128035b004980d6401240355004880d1c0120033d <<< 4896 |||
+  0x4f80eb4013c03a9004e80e8401380397004d80e3c0134038b004c80ddc01300373 <<< 5168 |||
+  0x5380f94014c03df005280f5c014803d1005180f2c014403c7005080ee4014003b3 <<< 5440 |||
+  0x5781064015c040f00568102401580407005580ff4015403fb005480fd4015003f1 <<< 5712 |||
+  0x5b81124016c0445005a8110c0168043f0059810b4016404270058810940160041b <<< 5984 |||
+  0x5f8122c017c0481005e811fc01780469005d8118c0174045d005c811540170044f <<< 6256 |||
+  0x638131c018c04c10062812f4018804b10061812a4018404a300608127401800493 <<< 6528 |||
+  0x678140c019c04ff0066813f4019804eb006581384019404d500648133c019004cd <<< 6800 |||
+  0x6b814a401ac0527006a8146c01a8051700698145401a4051100688142c01a00509 <<< 7072 |||
+  0x6f8163c01bc0581006e815dc01b80565006d8157401b40557006c8154401b0052f <<< 7344 |||
+  0x73816cc01cc05ad0072816ac01c805a700718167c01c4059900708165401c00593 <<< 7616 |||
+  0x778179c01dc05db00768175401d805d100758173c01d405cb00748172401d005bf <<< 7888 |||
+  0x7b8188c01ec061f007a8185c01e8061100798183401e406070078817ec01e005f3 <<< 8160 |||
+  0x7f8194c01fc064d007e8192401f80647007d8190401f4063d007c818bc01f0062b <<< 8432 |||
+  0x8381a74020c0685008281a0c0208067f0081819e40204066500808196c02000655 <<< 8704 |||
+  0x8781b4c021c06cd008681b14021806bb008581ae4021406ad008481a8c021006a1 <<< 8976 |||
+  0x8b81c4c022c0709008a81bf4022806fb008981bdc022406f1008881b7c022006d9 <<< 9248 |||
+  0x8f81d54023c0751008e81d3c0238074b008d81d1402340737008c81c9c0230071f <<< 9520 |||
+  0x9381e74024c078d009281e2c02480779009181dcc0244076d009081d8402400757 <<< 9792 |||
+  0x11003d64043a0f4d010d83d0c042a0f0b009581f0c025407bb009481ed40250079f <<< 10064 |||
+  0x11783f64045c0fd3011683f4404580fbb011503ecc04500fa7011303e84044a0f95 <<< 10336 |||
+  0x120041e4047e1073011f041a4047a1051011e040fc04741039011b0407c046a100f <<< 10608 |||
+  0x128043cc049e10f10125842ec049410b1012304274048a109301220424404861087 <<< 10880 |||
+  0x2920a9540a462a4f02850a57409ee2881020b882c4067c18e5012a0445404a41105 <<< 11152 |||
+  0x2b78b47c0ad02ce102b28b32c0a682ae302988ab140a602abb02978aae40a4e2a6b <<< 11424 |||
+  0x51e9703c12ea54490456131e40fca44ad038c8f37c0c8e351d02b98b5340ae02d3b <<< 11696 |||
+  0x6499cf9c191c73bd06449ce14190c736105e01ae5417686b2305d79ab8415fa63d9 <<< 11968 |||
+  0x93aac854237aaa4d087ea8a0c20889ab707c7a4b9c1da08b21070b20dbc1a9c7bb3 <<< 12240 |||
+  0xc15bc11c2f02e8790b62b82e42c08d8fb0aa8344bc2936c95f09f23065c2650b9dd <<< 12512 |||
+  0xe3447ecc376d17f70d7ec40ec35c10ec10d68c385c348707a50cc5bff6431b8f80b <<< 12784 |||
+  0xe5b48c7c391f21930e424843c38ef2077 <<< 13056
 
-private def targets3 : List (ℕ × ℕ) := [(3209,29573), (3214,29629), (3219,29671)]
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def block3Checked : PLift (scanTargets 9316 27948 3050 targets3 = some 3946) := ⟨by decide +kernel⟩
+theorem good_of_count_step {x : ℕ × ℕ} {p i : ℕ} (hc : Nat.count Nat.Prime p = i) (h1 : p < x.1) (h2 : x.1 < NN)
+    (h3 : CC.testBit x.1 = false) (h4 : i ≤ x.2) (h5 : pz (win p (x.1 - p)) (x.1 - p) = x.2 - i) : Good x := by
+  refine ⟨?_, (CC_prime x.1 h2).1 h3⟩
+  have := count_step p (x.1 - p) (by omega)
+  rw [Nat.add_sub_cancel' (by omega), hc, h5] at this; omega
 
-private def targets4 : List (ℕ × ℕ) := []
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def block4Checked : PLift (scanTargets 9316 37264 3946 targets4 = some 4813) := ⟨by decide +kernel⟩
+/-- The entry at the bottom of `X`: the prime in bits 0 to 16 and its index in bits 17 to 33. -/
+def ent (X : ℕ) : ℕ × ℕ := (X % 2 ^ 17, (X >>> 17) % 2 ^ 17)
 
-private def targets5 : List (ℕ × ℕ) := []
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def block5Checked : PLift (scanTargets 9316 46580 4813 targets5 = some 5672) := ⟨by decide +kernel⟩
+/-- Slot `j` of the table `PK`. -/
+def slot (j : ℕ) : ℕ × ℕ := ent (PK >>> (34 * j))
 
-private def targets6 : List (ℕ × ℕ) := []
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def block6Checked : PLift (scanTargets 9316 55896 5672 targets6 = some 6516) := ⟨by decide +kernel⟩
+/-- `stp x p i`: `p < x.1 < NN`, `x.1` is clear in `CC`, and exactly `x.2 - i` clear bits of `CC` lie in `[p, x.1)`. -/
+def stp (x : ℕ × ℕ) (p i : ℕ) : Bool :=
+  p < x.1 && x.1 < NN && !CC.testBit x.1 && i ≤ x.2 && pz (win p (x.1 - p)) (x.1 - p) == x.2 - i
 
-private def targets7 : List (ℕ × ℕ) := [(6865,69143), (6880,69313), (6909,69691), (7287,73847), (7300,73999), (7311,74131), (7350,74527)]
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def block7Checked : PLift (scanTargets 9316 65212 6516 targets7 = some 7351) := ⟨by decide +kernel⟩
+theorem stp_sound {x : ℕ × ℕ} {p i : ℕ} (hc : Nat.count Nat.Prime p = i) (h : stp x p i = true) : Good x := by
+  simp only [stp, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
+  exact good_of_count_step hc h1 h2 h3 h4 h5
 
-private inductive PTree where
-  | leaf : PTree
-  | node : PTree → ℕ → ℕ → PTree → PTree
+/-- `ckp c X p i`: starting from `(p, i)`, the `c` entries at the bottom of `X` (34 bits each) pass `stp` in turn,
+each one checked against the previous entry. -/
+def ckp (c : ℕ) : ℕ → ℕ → ℕ → Bool :=
+  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → Bool) (fun _ _ _ => true)
+    (fun _ r X p i => stp (ent X) p i && r (X >>> 34) (ent X).1 (ent X).2) c
 
-private def treeToList : PTree → List (ℕ × ℕ)
-  | .leaf => []
-  | .node l k v r => treeToList l ++ [(k, v)] ++ treeToList r
+theorem ckp_sound : ∀ (c X p i : ℕ), Nat.count Nat.Prime p = i → ckp c X p i = true →
+    ∀ j < c, Good (ent (X >>> (34 * j)))
+  | 0, _, _, _, _, _, j, hj => absurd hj (Nat.not_lt_zero _)
+  | c + 1, X, p, i, hc, h, j, hj => by
+    have e : ckp (c + 1) X p i = (stp (ent X) p i && ckp c (X >>> 34) (ent X).1 (ent X).2) := rfl
+    rw [e, Bool.and_eq_true] at h
+    have g := stp_sound hc h.1
+    cases j with
+    | zero => rw [Nat.mul_zero, Nat.shiftRight_zero]; exact g
+    | succ j =>
+      have := ckp_sound c (X >>> 34) _ _ g.1 h.2 j (by omega)
+      rwa [← Nat.shiftRight_add, show 34 + 34 * j = 34 * (j + 1) by ring] at this
 
-private def lookupP : PTree → ℕ → Option ℕ
-  | .leaf, _ => none
-  | .node l k v r, q =>
-    if q < k then lookupP l q
-    else if k < q then lookupP r q
-    else some v
+theorem ckp_slot (c s p i : ℕ) (hc : Nat.count Nat.Prime p = i) (h : ckp c (PK >>> (34 * s)) p i = true) :
+    ∀ j < c, Good (slot (s + j)) := by
+  intro j hj
+  have := ckp_sound c _ p i hc h j hj
+  rw [← Nat.shiftRight_add, ← Nat.mul_add] at this
+  exact this
 
-private lemma lookupP_mem : ∀ (t : PTree) (q v : ℕ), lookupP t q = some v → (q, v) ∈ treeToList t
-  | .leaf, _, _, h => by simp [lookupP] at h
-  | .node l k val r, q, v, h => by
-    unfold lookupP at h
-    split_ifs at h with hlt hgt
-    · have ih := lookupP_mem l q v h
-      simp [treeToList, ih]
-    · have ih := lookupP_mem r q v h
-      simp [treeToList, ih]
-    · simp only [Option.some.injEq] at h
-      have hqk : q = k := by omega
-      subst hqk; subst h
-      simp [treeToList]
 
-private def pTree : PTree := (.node (.node (.node (.node (.node (.node (.node (.node (.node .leaf 0 2 .leaf) 1 3 .leaf) 2 5 (.node (.node .leaf 3 7 .leaf) 4 11 .leaf)) 5 13 (.node (.node (.node .leaf 6 17 .leaf) 7 19 .leaf) 8 23 (.node (.node .leaf 9 29 .leaf) 10 31 .leaf))) 11 37 (.node (.node (.node (.node .leaf 12 41 .leaf) 13 43 .leaf) 14 47 (.node (.node .leaf 15 53 .leaf) 16 59 .leaf)) 17 61 (.node (.node (.node .leaf 18 67 .leaf) 19 71 .leaf) 20 73 (.node .leaf 21 79 .leaf)))) 22 83 (.node (.node (.node (.node (.node .leaf 23 89 .leaf) 24 97 .leaf) 25 101 (.node (.node .leaf 26 103 .leaf) 27 107 .leaf)) 28 109 (.node (.node (.node .leaf 29 113 .leaf) 30 127 .leaf) 31 131 (.node .leaf 32 137 .leaf))) 33 139 (.node (.node (.node (.node .leaf 34 149 .leaf) 35 151 .leaf) 36 157 (.node (.node .leaf 37 163 .leaf) 38 167 .leaf)) 39 173 (.node (.node (.node .leaf 40 179 .leaf) 41 181 .leaf) 42 191 (.node .leaf 43 193 .leaf))))) 44 197 (.node (.node (.node (.node (.node (.node .leaf 45 199 .leaf) 46 211 .leaf) 47 223 (.node (.node .leaf 48 227 .leaf) 49 229 .leaf)) 50 233 (.node (.node (.node .leaf 51 239 .leaf) 52 241 .leaf) 53 251 (.node (.node .leaf 54 257 .leaf) 55 263 .leaf))) 56 269 (.node (.node (.node (.node .leaf 57 271 .leaf) 58 277 .leaf) 59 281 (.node (.node .leaf 60 283 .leaf) 61 293 .leaf)) 62 307 (.node (.node (.node .leaf 63 311 .leaf) 64 313 .leaf) 65 317 (.node .leaf 66 331 .leaf)))) 67 337 (.node (.node (.node (.node (.node .leaf 68 347 .leaf) 69 349 .leaf) 70 353 (.node (.node .leaf 71 359 .leaf) 72 367 .leaf)) 73 373 (.node (.node (.node .leaf 74 379 .leaf) 75 383 .leaf) 76 389 (.node .leaf 77 397 .leaf))) 78 401 (.node (.node (.node (.node .leaf 79 409 .leaf) 80 419 .leaf) 81 421 (.node (.node .leaf 82 431 .leaf) 83 433 .leaf)) 84 439 (.node (.node (.node .leaf 85 443 .leaf) 86 449 .leaf) 87 457 (.node .leaf 88 461 .leaf)))))) 89 463 (.node (.node (.node (.node (.node (.node (.node .leaf 90 467 .leaf) 91 479 .leaf) 92 487 (.node (.node .leaf 93 491 .leaf) 94 499 .leaf)) 95 503 (.node (.node (.node .leaf 96 509 .leaf) 97 521 .leaf) 98 523 (.node (.node .leaf 99 541 .leaf) 100 547 .leaf))) 101 557 (.node (.node (.node (.node .leaf 102 563 .leaf) 103 569 .leaf) 104 571 (.node (.node .leaf 105 577 .leaf) 106 587 .leaf)) 107 593 (.node (.node (.node .leaf 108 599 .leaf) 109 601 .leaf) 110 607 (.node .leaf 111 613 .leaf)))) 112 617 (.node (.node (.node (.node (.node .leaf 113 619 .leaf) 114 631 .leaf) 115 641 (.node (.node .leaf 116 643 .leaf) 117 647 .leaf)) 118 653 (.node (.node (.node .leaf 119 659 .leaf) 120 661 .leaf) 121 673 (.node .leaf 122 677 .leaf))) 123 683 (.node (.node (.node (.node .leaf 124 691 .leaf) 125 701 .leaf) 126 709 (.node (.node .leaf 127 719 .leaf) 128 727 .leaf)) 129 733 (.node (.node (.node .leaf 130 739 .leaf) 131 743 .leaf) 132 751 (.node .leaf 133 757 .leaf))))) 134 761 (.node (.node (.node (.node (.node (.node .leaf 135 769 .leaf) 136 773 .leaf) 137 787 (.node (.node .leaf 138 797 .leaf) 139 809 .leaf)) 140 811 (.node (.node (.node .leaf 141 821 .leaf) 142 823 .leaf) 143 827 (.node .leaf 144 829 .leaf))) 145 839 (.node (.node (.node (.node .leaf 146 853 .leaf) 147 857 .leaf) 148 859 (.node (.node .leaf 149 863 .leaf) 150 877 .leaf)) 151 881 (.node (.node (.node .leaf 152 883 .leaf) 153 887 .leaf) 154 907 (.node .leaf 155 911 .leaf)))) 156 919 (.node (.node (.node (.node (.node .leaf 157 929 .leaf) 158 937 .leaf) 159 941 (.node (.node .leaf 160 947 .leaf) 161 953 .leaf)) 162 967 (.node (.node (.node .leaf 163 971 .leaf) 164 977 .leaf) 165 983 (.node .leaf 166 991 .leaf))) 167 997 (.node (.node (.node (.node .leaf 168 1009 .leaf) 169 1013 .leaf) 170 1019 (.node (.node .leaf 171 1021 .leaf) 172 1031 .leaf)) 173 1033 (.node (.node (.node .leaf 174 1039 .leaf) 175 1049 .leaf) 176 1051 (.node .leaf 177 1061 .leaf))))))) 178 1063 (.node (.node (.node (.node (.node (.node (.node (.node .leaf 179 1069 .leaf) 180 1087 .leaf) 181 1091 (.node (.node .leaf 182 1093 .leaf) 183 1097 .leaf)) 184 1103 (.node (.node (.node .leaf 185 1109 .leaf) 186 1117 .leaf) 187 1123 (.node (.node .leaf 188 1129 .leaf) 189 1151 .leaf))) 190 1153 (.node (.node (.node (.node .leaf 191 1163 .leaf) 192 1171 .leaf) 193 1181 (.node (.node .leaf 194 1187 .leaf) 195 1193 .leaf)) 196 1201 (.node (.node (.node .leaf 197 1213 .leaf) 198 1217 .leaf) 199 1223 (.node .leaf 200 1229 .leaf)))) 201 1231 (.node (.node (.node (.node (.node .leaf 202 1237 .leaf) 203 1249 .leaf) 204 1259 (.node (.node .leaf 205 1277 .leaf) 206 1279 .leaf)) 207 1283 (.node (.node (.node .leaf 208 1289 .leaf) 209 1291 .leaf) 210 1297 (.node .leaf 211 1301 .leaf))) 212 1303 (.node (.node (.node (.node .leaf 213 1307 .leaf) 214 1319 .leaf) 215 1321 (.node (.node .leaf 216 1327 .leaf) 217 1361 .leaf)) 218 1367 (.node (.node (.node .leaf 219 1373 .leaf) 220 1381 .leaf) 221 1399 (.node .leaf 222 1409 .leaf))))) 223 1423 (.node (.node (.node (.node (.node (.node .leaf 224 1427 .leaf) 225 1429 .leaf) 226 1433 (.node (.node .leaf 227 1439 .leaf) 228 1447 .leaf)) 229 1451 (.node (.node (.node .leaf 230 1453 .leaf) 231 1459 .leaf) 232 1471 (.node .leaf 233 1481 .leaf))) 234 1483 (.node (.node (.node (.node .leaf 235 1487 .leaf) 236 1489 .leaf) 237 1493 (.node (.node .leaf 238 1499 .leaf) 239 1511 .leaf)) 240 1523 (.node (.node (.node .leaf 241 1531 .leaf) 242 1543 .leaf) 243 1549 (.node .leaf 244 1553 .leaf)))) 245 1559 (.node (.node (.node (.node (.node .leaf 246 1567 .leaf) 247 1571 .leaf) 248 1579 (.node (.node .leaf 249 1583 .leaf) 250 1597 .leaf)) 251 1601 (.node (.node (.node .leaf 252 1607 .leaf) 253 1609 .leaf) 254 1613 (.node .leaf 255 1619 .leaf))) 256 1621 (.node (.node (.node (.node .leaf 257 1627 .leaf) 258 1637 .leaf) 259 1657 (.node (.node .leaf 260 1663 .leaf) 261 1667 .leaf)) 262 1669 (.node (.node (.node .leaf 263 1693 .leaf) 264 1697 .leaf) 265 1699 (.node .leaf 266 1709 .leaf)))))) 267 1721 (.node (.node (.node (.node (.node (.node (.node .leaf 268 1723 .leaf) 269 1733 .leaf) 270 1741 (.node (.node .leaf 271 1747 .leaf) 272 1753 .leaf)) 273 1759 (.node (.node (.node .leaf 274 1777 .leaf) 275 1783 .leaf) 276 1787 (.node (.node .leaf 277 1789 .leaf) 278 1801 .leaf))) 279 1811 (.node (.node (.node (.node .leaf 280 1823 .leaf) 281 1831 .leaf) 282 1847 (.node (.node .leaf 283 1861 .leaf) 284 1867 .leaf)) 285 1871 (.node (.node (.node .leaf 286 1873 .leaf) 287 1877 .leaf) 288 1879 (.node .leaf 289 1889 .leaf)))) 290 1901 (.node (.node (.node (.node (.node .leaf 291 1907 .leaf) 292 1913 .leaf) 293 1931 (.node (.node .leaf 294 1933 .leaf) 295 1949 .leaf)) 296 1951 (.node (.node (.node .leaf 297 1973 .leaf) 298 1979 .leaf) 299 1987 (.node .leaf 533 3851 .leaf))) 539 3907 (.node (.node (.node (.node .leaf 541 3917 .leaf) 544 3929 .leaf) 549 3989 (.node (.node .leaf 550 4001 .leaf) 552 4007 .leaf)) 554 4019 (.node (.node (.node .leaf 556 4027 .leaf) 557 4049 .leaf) 558 4051 (.node .leaf 559 4057 .leaf))))) 565 4111 (.node (.node (.node (.node (.node (.node .leaf 566 4127 .leaf) 570 4153 .leaf) 572 4159 (.node (.node .leaf 573 4177 .leaf) 574 4201 .leaf)) 575 4211 (.node (.node (.node .leaf 576 4217 .leaf) 579 4231 .leaf) 580 4241 (.node .leaf 581 4243 .leaf))) 582 4253 (.node (.node (.node (.node .leaf 586 4273 .leaf) 587 4283 .leaf) 591 4337 (.node (.node .leaf 592 4339 .leaf) 594 4357 .leaf)) 596 4373 (.node (.node (.node .leaf 1290 10589 .leaf) 1315 10831 .leaf) 1316 10837 (.node .leaf 1319 10859 .leaf)))) 1327 10937 (.node (.node (.node (.node (.node .leaf 1328 10939 .leaf) 1329 10949 .leaf) 1332 10979 (.node (.node .leaf 1381 11467 .leaf) 1384 11489 .leaf)) 1391 11551 (.node (.node (.node .leaf 1392 11579 .leaf) 1395 11597 .leaf) 2991 27361 (.node .leaf 2996 27427 .leaf))) 3008 27541 (.node (.node (.node (.node .leaf 3209 29573 .leaf) 3214 29629 .leaf) 3219 29671 (.node (.node .leaf 6865 69143 .leaf) 6880 69313 .leaf)) 6909 69691 (.node (.node (.node .leaf 7287 73847 .leaf) 7300 73999 .leaf) 7311 74131 (.node .leaf 7350 74527 .leaf))))))))
+theorem c0 : ∀ j < 40, Good (slot (0 + j)) := ckp_slot 40 0 0 0 (by simp) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private lemma pTree_list_eq : treeToList pTree = targets0 ++ targets1 ++ targets2 ++ targets3 ++ targets4 ++ targets5 ++ targets6 ++ targets7 := by decide +kernel
+theorem c1 : ∀ j < 40, Good (slot (40 + j)) :=
+  ckp_slot 40 40 (slot 39).1 (slot 39).2 (c0 39 (by norm_num)).1 (by decide +kernel)
 
-private lemma allTargets_sound : ∀ pair ∈ treeToList pTree, Nat.nth Nat.Prime pair.1 = pair.2 := by
-  have c0 : Nat.count Nat.Prime 0 = 0 := by decide
-  have s0 := scanTargets_sound 9316 0 0 targets0 1152 (by omega) c0 block0Checked.down
-  have c1 : Nat.count Nat.Prime 9316 = 1152 := by simpa using s0.1
-  have s1 := scanTargets_sound 9316 9316 1152 targets1 2129 (by omega) c1 block1Checked.down
-  have c2 : Nat.count Nat.Prime 18632 = 2129 := by simpa using s1.1
-  have s2 := scanTargets_sound 9316 18632 2129 targets2 3050 (by omega) c2 block2Checked.down
-  have c3 : Nat.count Nat.Prime 27948 = 3050 := by simpa using s2.1
-  have s3 := scanTargets_sound 9316 27948 3050 targets3 3946 (by omega) c3 block3Checked.down
-  have c4 : Nat.count Nat.Prime 37264 = 3946 := by simpa using s3.1
-  have s4 := scanTargets_sound 9316 37264 3946 targets4 4813 (by omega) c4 block4Checked.down
-  have c5 : Nat.count Nat.Prime 46580 = 4813 := by simpa using s4.1
-  have s5 := scanTargets_sound 9316 46580 4813 targets5 5672 (by omega) c5 block5Checked.down
-  have c6 : Nat.count Nat.Prime 55896 = 5672 := by simpa using s5.1
-  have s6 := scanTargets_sound 9316 55896 5672 targets6 6516 (by omega) c6 block6Checked.down
-  have c7 : Nat.count Nat.Prime 65212 = 6516 := by simpa using s6.1
-  have s7 := scanTargets_sound 9316 65212 6516 targets7 7351 (by omega) c7 block7Checked.down
-  have c8 : Nat.count Nat.Prime 74528 = 7351 := by simpa using s7.1
-  intro pair hmem
-  rw [pTree_list_eq] at hmem
-  simp only [List.mem_append] at hmem
-  rcases hmem with ((((((h0 | h1) | h2) | h3) | h4) | h5) | h6) | h7
-  · exact s0.2 pair h0
-  · exact s1.2 pair h1
-  · exact s2.2 pair h2
-  · exact s3.2 pair h3
-  · exact s4.2 pair h4
-  · exact s5.2 pair h5
-  · exact s6.2 pair h6
-  · exact s7.2 pair h7
+theorem c2 : ∀ j < 40, Good (slot (80 + j)) :=
+  ckp_slot 40 80 (slot 79).1 (slot 79).2 (c1 39 (by norm_num)).1 (by decide +kernel)
 
-private lemma lookupP_sound {q v : ℕ} (h : lookupP pTree q = some v) : Nat.nth Nat.Prime q = v :=
-  allTargets_sound (q, v) (lookupP_mem pTree q v h)
+theorem c3 : ∀ j < 40, Good (slot (120 + j)) :=
+  ckp_slot 40 120 (slot 119).1 (slot 119).2 (c2 39 (by norm_num)).1 (by decide +kernel)
 
-private def witnesses : List (ℕ × ℕ) := [(1,1), (2,5), (3,5), (4,5), (5,2), (6,2), (7,38), (8,16), (9,40), (10,12), (11,13), (12,1), (13,11), (14,1), (15,11), (16,4), (17,35), (18,38), (19,35), (20,35), (21,38), (22,35), (23,35), (24,36), (25,31), (26,31), (27,33), (28,33), (29,36), (30,36), (31,25), (32,25), (33,2), (34,25), (35,4), (36,3), (37,4), (38,6), (39,6), (40,8), (41,222), (42,8), (43,95), (44,223), (45,99), (46,98), (47,95), (48,88), (49,222), (50,94), (51,93), (52,94), (53,95), (54,92), (55,226), (56,88), (57,83), (58,92), (59,225), (60,92), (61,93), (62,88), (63,223), (64,80), (65,91), (66,84), (67,75), (68,74), (69,71), (70,223), (71,69), (72,226), (73,71), (74,1), (75,67), (76,1), (77,67), (78,2), (79,226), (80,64), (81,5), (82,223), (83,57), (84,4), (85,5), (86,4), (87,5), (88,6), (89,57), (90,4), (91,65), (92,54), (93,9), (94,8), (95,11), (96,12), (97,11), (98,22), (99,15), (100,574), (101,1291), (102,221), (103,221), (104,221), (105,587), (106,6866), (107,221), (108,221), (109,221), (110,582), (111,6881), (112,580), (113,581), (114,238), (115,581), (116,221), (117,575), (118,576), (119,1320), (120,1317), (121,238), (122,1316), (123,1329), (124,1330), (125,1330), (126,221), (127,218), (128,2992), (129,575), (130,1329), (131,577), (132,1328), (133,1328), (134,1333), (135,2997), (136,6910), (137,3009), (138,206), (139,207), (140,210), (141,208), (142,210), (143,208), (144,207), (145,206), (146,207), (147,205), (148,210), (149,208), (150,207), (151,205), (152,210), (153,208), (154,207), (155,199), (156,198), (157,199), (158,197), (159,194), (160,197), (161,197), (162,197), (163,190), (164,193), (165,193), (166,193), (167,190), (168,190), (169,581), (170,191), (171,191), (172,190), (173,191), (174,190), (175,190), (176,191), (177,190), (178,191), (179,190), (180,190), (181,182), (182,181), (183,593), (184,191), (185,191), (186,191), (187,595), (188,592), (189,597), (190,163), (191,170), (192,163), (193,3), (194,4), (195,4), (196,4), (197,5), (198,7), (199,6), (200,6), (201,6), (202,5), (203,5), (204,7), (205,8), (206,14), (207,13), (208,11), (209,11), (210,9), (211,9), (212,8), (213,7), (214,6), (215,8), (216,7), (217,7), (218,21), (219,21), (220,21), (221,23), (222,30), (223,42), (224,60), (225,46), (226,45), (227,42), (228,42), (229,45), (230,42), (231,30), (232,30), (233,45), (234,46), (235,45), (236,42), (237,30), (238,29), (239,29), (240,42), (241,46), (242,60), (243,567), (244,574), (245,61), (246,61), (247,1385), (248,61), (249,587), (250,61), (251,1382), (252,1392), (253,587), (254,582), (255,61), (256,61), (257,60), (258,60), (259,61), (260,3210), (261,587), (262,588), (263,583), (264,3210), (265,567), (266,1396), (267,3215), (268,3220), (269,1396), (270,7288), (271,571), (272,1396), (273,567), (274,574), (275,573), (276,566), (277,1396), (278,1393), (279,7301), (280,566), (281,551), (282,558), (283,555), (284,540), (285,557), (286,7301), (287,553), (288,550), (289,551), (290,7312), (291,553), (292,560), (293,559), (294,540), (295,7351), (296,542), (297,557), (298,534), (299,545), (300,534)]
+theorem c4 : ∀ j < 40, Good (slot (160 + j)) :=
+  ckp_slot 40 160 (slot 159).1 (slot 159).2 (c3 39 (by norm_num)).1 (by decide +kernel)
 
-private def checkWitnesses : ℕ → List (ℕ × ℕ) → Bool
-  | k, [] => decide (300 < k)
-  | k, (n, m) :: tl =>
-    match lookupP pTree (n - 1), lookupP pTree (m - 1) with
-    | some pn, some pm =>
-      decide (n = k ∧ 0 < m ∧ (pm + pn) % (m + n) = 0) && checkWitnesses (k + 1) tl
-    | _, _ => false
+theorem c5 : ∀ j < 40, Good (slot (200 + j)) :=
+  ckp_slot 40 200 (slot 199).1 (slot 199).2 (c4 39 (by norm_num)).1 (by decide +kernel)
 
-private lemma checkWitnesses_sound :
-    ∀ k ws, checkWitnesses k ws = true →
-      ∀ n, k ≤ n → n ≤ 300 →
-        ({ m : ℕ | 0 < m ∧ (m + n) ∣ (Nat.nth Nat.Prime (m - 1) + Nat.nth Nat.Prime (n - 1)) }).Nonempty
-  | k, [], h, n, hkn, hn300 => by
-    simp only [checkWitnesses, decide_eq_true_eq] at h
-    omega
-  | k, (wn, wm) :: tl, h, n, hkn, hn300 => by
-    unfold checkWitnesses at h
-    cases hln : lookupP pTree (wn - 1) with
-    | none => simp [hln] at h
-    | some pn =>
-      cases hlm : lookupP pTree (wm - 1) with
-      | none => simp [hln, hlm] at h
-      | some pm =>
-        simp only [hln, hlm, Bool.and_eq_true, decide_eq_true_eq] at h
-        rcases h with ⟨⟨rfl, hwm, hmod⟩, htl⟩
-        by_cases hnk : n = wn
-        · subst hnk
-          refine ⟨wm, hwm, ?_⟩
-          rw [lookupP_sound hlm, lookupP_sound hln]
-          exact Nat.dvd_of_mod_eq_zero hmod
-        · exact checkWitnesses_sound (wn + 1) tl htl n (by omega) hn300
+theorem c6 : ∀ j < 40, Good (slot (240 + j)) :=
+  ckp_slot 40 240 (slot 239).1 (slot 239).2 (c5 39 (by norm_num)).1 (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private def witnessesChecked : PLift (checkWitnesses 1 witnesses = true) := ⟨by decide +kernel⟩
+theorem c7 : ∀ j < 40, Good (slot (280 + j)) :=
+  ckp_slot 40 280 (slot 279).1 (slot 279).2 (c6 39 (by norm_num)).1 (by decide +kernel)
 
-theorem prove_h1 : OMA.R_OeisA247824_conjecture_1_R1_H1_R1.H1 := by
-  intro n hn1 hn300
-  exact checkWitnesses_sound 1 witnesses witnessesChecked.down n hn1 hn300
+theorem c8 : ∀ j < 40, Good (slot (320 + j)) :=
+  ckp_slot 40 320 (slot 319).1 (slot 319).2 (c7 39 (by norm_num)).1 (by decide +kernel)
 
-end OMA.ProofOeisA247824R1H1R1H1
+theorem c9 : ∀ j < 28, Good (slot (360 + j)) :=
+  ckp_slot 28 360 (slot 359).1 (slot 359).2 (c8 39 (by norm_num)).1 (by decide +kernel)
 
-theorem OMA.solution : OMA.R_OeisA247824_conjecture_1_R1_H1_R1.H1 :=
-  OMA.ProofOeisA247824R1H1R1H1.prove_h1
+theorem hE (j : ℕ) (hj : j < 388) : Good (slot j) := by
+  by_cases a0 : j < 40
+  · have := c0 (j - 0) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+  by_cases a1 : j < 80
+  · have := c1 (j - 40) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+  by_cases a2 : j < 120
+  · have := c2 (j - 80) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+  by_cases a3 : j < 160
+  · have := c3 (j - 120) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+  by_cases a4 : j < 200
+  · have := c4 (j - 160) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+  by_cases a5 : j < 240
+  · have := c5 (j - 200) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+  by_cases a6 : j < 280
+  · have := c6 (j - 240) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+  by_cases a7 : j < 320
+  · have := c7 (j - 280) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+  by_cases a8 : j < 360
+  · have := c8 (j - 320) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+  · have := c9 (j - 360) (by omega); rwa [Nat.add_sub_cancel' (by omega)] at this
+
+/-- Row `n` (22 bits from bit `22 * (n - 1)`): the least witness `m` (low 13 bits) and the slot of `prime (m - 1)`. -/
+def WP : ℕ :=
+  0x41800d0580304e0280780404a026008008020020200140800502001400001 |||
+  0x1180904402311008c4a02611008c44023128098440230180101400b0000041400b <<< 264 |||
+  0x1000c060040c0064020020c00643001911809046024100084400210f007c3c01f <<< 528 |||
+  0x2b8160bc05f308188c40636f037cbc05f038021ba0de0380200a00602801806004 <<< 792 |||
+  0x2d8171c00e12d8170a40532b8161c20e22d8170bc05f2e8178b805d2e8179ba0de <<< 1056 |||
+  0x708388880456f037c8c0472481289404b298150b405b278141bc0df2b8160b805d <<< 1320 |||
+  0x18010700396f037c080051f8101c20e200800884043000004840430000048c047 <<< 1584 |||
+  0x580301400b038020100091a80d880041018010700390280180800501801008005 <<< 1848 |||
+  0x6e0375b80ddbdeb4a8824b6e0375b80dd6e03769a50b9e08f81c00f0a80581400b <<< 2112 |||
+  0xa79496a05289f09027a23f6e0376822457683ba82245a00912f9ae1a10919b80dd <<< 2376 |||
+  0xa894c27e241a914c67a23fb0aec1b20da6e0376a6532a994caa4531a71491da0ee <<< 2640 |||
+  0x67033d9e0d06883499e0d06883499c0cf66833ac6bc1beebfac4bb5aa14d6a2530 <<< 2904 |||
+  0x6283198c0c767033d9e0d0688349980cd67033d9e0d0688349980cd67033d9a0ce <<< 3168 |||
+  0x5e82f97a0be600305800c16003057a0be620315880c5620315820c26203158c0c7 <<< 3432 |||
+  0x5e82f97a0be5f02fd7a0be5f02fd7a0be5e82f97c0bf5e82f97c0bf5f02fe82245 <<< 3696 |||
+  0x51028d520aa51028e92255a30942902535f02fd7c0bf5f02fe8e2515a02d56a0b6 <<< 3960 |||
+  0x3001c080050200140a0060280180a00603001c080050180100600401801004003 <<< 4224 |||
+  0x3001c0e0080280180c007038020100090400241400b05002c1800d0680380e008 <<< 4488 |||
+  0x1480a85202a1600b45a02e1d80f05202a0e80782c0170a0054280150a00540c007 <<< 4752 |||
+  0x1480a83801d0e00743a01e1480a85802d1680b85802d0e80783a01e1480a85802d <<< 5016 |||
+  0xab95c2aa5661e00f68824b1e00f6ac5691e00f47803d9e08fa722371d80f05a02e <<< 5280 |||
+  0xb2b22a86247a289328824bb2b2287803d1d80f07603c1e00f47803da1091a8824b <<< 5544 |||
+  0x9c08da7623d9e08fa72237ac95d27423bc071e2b2574b3b252ccc8fac95d272237 <<< 5808 |||
+  0x98089a64229c0f2166822d9688726622b9a88ba622279c08db03c85ac15c6b2574 <<< 6072 |||
+  0x96085a5e22196085a6822d97087b07cb79688726c22f9b88c264229c1724262227 <<< 6336
+
+/-- Row `n` of `WP`. -/
+def wr (n : ℕ) : ℕ := (WP >>> (22 * (n - 1))) % 2 ^ 22
+
+/-- The witness `m` for `n`. -/
+def wm (n : ℕ) : ℕ := wr n % 2 ^ 13
+
+/-- The slot of `PK` holding `prime (wm n - 1)`. -/
+def wj (n : ℕ) : ℕ := wr n / 2 ^ 13
+
+/-- The check for `n`: both slots are pinned, they hold `prime (n - 1)` and `prime (m - 1)`, `0 < m`, and
+`m + n` divides `prime (m - 1) + prime (n - 1)`. -/
+def wok (n : ℕ) : Bool :=
+  n - 1 < 388 && wj n < 388 && (slot (n - 1)).2 == n - 1 && (slot (wj n)).2 == wm n - 1 && 0 < wm n &&
+    ((slot (wj n)).1 + (slot (n - 1)).1) % (wm n + n) == 0
+
+
+theorem w0 : (List.range' 1 60).all wok = true := by decide +kernel
+
+theorem w1 : (List.range' 61 60).all wok = true := by decide +kernel
+
+theorem w2 : (List.range' 121 60).all wok = true := by decide +kernel
+
+theorem w3 : (List.range' 181 60).all wok = true := by decide +kernel
+
+theorem w4 : (List.range' 241 60).all wok = true := by decide +kernel
+
+theorem wk (n : ℕ) (h0 : 0 < n) (h1 : n ≤ 300) : wok n = true := by
+  have key : ∀ a c, (List.range' a c).all wok = true → a ≤ n → n < a + c → wok n = true :=
+    fun a c h ha hb => List.all_eq_true.1 h n (List.mem_range'_1.2 ⟨ha, hb⟩)
+  by_cases b0 : n < 61
+  · exact key _ _ w0 (by omega) b0
+  by_cases b1 : n < 121
+  · exact key _ _ w1 (by omega) b1
+  by_cases b2 : n < 181
+  · exact key _ _ w2 (by omega) b2
+  by_cases b3 : n < 241
+  · exact key _ _ w3 (by omega) b3
+  · exact key _ _ w4 (by omega) (by omega)
+
+end OMA.A247824H1
+
+open OMA.A247824H1 in
+theorem OMA.solution : OMA.R_OeisA247824_conjecture_1_R1_H1_R1.H1 := by
+  intro n h0 h1
+  have hw := wk n h0 h1
+  simp only [wok, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨⟨hl1, hl2⟩, ha⟩, hb⟩, hm⟩, hd⟩ := hw
+  have ga := good_nth (hE _ hl1)
+  have gb := good_nth (hE _ hl2)
+  rw [ha] at ga
+  rw [hb] at gb
+  refine ⟨wm n, hm, ?_⟩
+  show wm n + n ∣ Nat.nth Nat.Prime (wm n - 1) + Nat.nth Nat.Prime (n - 1)
+  rw [ga, gb]
+  exact Nat.dvd_of_mod_eq_zero hd

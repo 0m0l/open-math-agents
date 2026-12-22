@@ -1,43 +1,45 @@
 import OMAStatements.S_mo_454805
-import Mathlib.Algebra.Star.BigOperators
-import Mathlib.Data.Complex.BigOperators
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Group.Units.Equiv
 
-open OMA.S_mo_454805
-open scoped BigOperators
+/-!
+Proof for MathOverflow 454805: Weyl's unitarization averaging trick gives a `G`-invariant,
+Hermitian, positive-definite sesquilinear form on `V`.
+Credit: @yhay81
+-/
 
+open OMA.S_mo_454805 in
 theorem OMA.solution : type_of% @OMA.S_mo_454805.main := by
   intro G V _ _ _ _ ρ
-  unfold averagedForm
   refine ⟨?_, ?_, ?_⟩
   · intro h u v
-    refine Fintype.sum_equiv (Equiv.mulRight h) _ _ ?_
-    intro g
-    change inner ℂ (ρ g (ρ h u)) (ρ g (ρ h v)) =
-      inner ℂ (ρ (g * h) u) (ρ (g * h) v)
-    rw [map_mul]
-    rfl
+    unfold averagedForm
+    have hmul : ∀ g : G, inner ℂ (ρ g (ρ h u)) (ρ g (ρ h v)) =
+        inner ℂ (ρ (g * h) u) (ρ (g * h) v) := by
+      intro g
+      rw [map_mul, Module.End.mul_apply, Module.End.mul_apply]
+    simp_rw [hmul]
+    exact Equiv.sum_comp (Equiv.mulRight h) (fun g : G => inner ℂ (ρ g u) (ρ g v))
   · intro u v
+    unfold averagedForm
     rw [star_sum]
-    apply Finset.sum_congr rfl
-    intro g _
+    refine Finset.sum_congr rfl fun g _ => ?_
     exact inner_conj_symm (ρ g v) (ρ g u)
   · intro u
-    rw [Complex.re_sum, Complex.im_sum]
-    have nonneg : ∀ g : G, 0 ≤ (inner ℂ (ρ g u) (ρ g u)).re :=
-      fun g => inner_self_nonneg (𝕜 := ℂ) (x := ρ g u)
-    refine ⟨Finset.sum_nonneg (fun g _ => nonneg g), ?_, ?_⟩
-    · calc
-        _ = ∑ _g : G, (0 : ℝ) :=
-          Finset.sum_congr rfl (fun g _ => inner_self_im (𝕜 := ℂ) (ρ g u))
-        _ = 0 := Finset.sum_const_zero
-    · constructor
-      · intro h
-        have bound : (inner ℂ (ρ 1 u) (ρ 1 u)).re ≤
-            ∑ g : G, (inner ℂ (ρ g u) (ρ g u)).re :=
-          Finset.single_le_sum (fun g _ => nonneg g) (Finset.mem_univ (1 : G))
-        rw [h, map_one, Module.End.one_apply] at bound
-        exact (re_inner_self_nonpos (𝕜 := ℂ)).mp bound
+    unfold averagedForm
+    have hself : ∀ g : G, inner ℂ (ρ g u) (ρ g u) = ((‖ρ g u‖ ^ 2 : ℝ) : ℂ) := by
+      intro g
+      rw [inner_self_eq_norm_sq_to_K]
+      simp
+    simp_rw [hself]
+    rw [← Complex.ofReal_sum]
+    refine ⟨?_, Complex.ofReal_im _, ?_⟩
+    · rw [Complex.ofReal_re]
+      exact Finset.sum_nonneg fun g _ => sq_nonneg _
+    · rw [Complex.ofReal_re]
+      constructor
+      · intro h0
+        have hterm := (Finset.sum_eq_zero_iff_of_nonneg (fun g _ => sq_nonneg ‖ρ g u‖)).mp h0
+        have h1 : ‖ρ 1 u‖ ^ 2 = 0 := hterm 1 (Finset.mem_univ 1)
+        rw [map_one, Module.End.one_apply] at h1
+        exact norm_eq_zero.mp (sq_eq_zero_iff.mp h1)
       · rintro rfl
         simp

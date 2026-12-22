@@ -942,97 +942,41 @@ private lemma a_eq_sumRowNat (n : ℕ) (hn : n ≤ 21) :
     a n = (sumRowNat n (n + 1) : ℤ) := by
   rw [a_eq_tbl_sum n hn, sum_eq_sumRowNat]
 
-private lemma a_0 : a 0 = 1 := by
-  have h : sumRowNat 0 (0 + 1) = 1 := rfl
-  rw [a_eq_sumRowNat 0 (by omega), h]; rfl
+private def av : ℕ → ℤ
+  | 0 => 1
+  | 1 => 11
+  | 2 => 111
+  | 3 => 1111
+  | 4 => 11101
+  | 5 => 111111
+  | 6 => 1110111
+  | 7 => 11111111
+  | 8 => 111011101
+  | 9 => 1111111111
+  | 10 => 11101111011
+  | 11 => 111111111011
+  | 12 => 1110111011111
+  | 13 => 11111111111111
+  | 14 => 111011110110111
+  | 15 => 1111111111111111
+  | 16 => 11101110111111111
+  | 17 => 111111111111111111
+  | 18 => 1110111101101111111
+  | 19 => 11111111111111111111
+  | 20 => 111011101111011111111
+  | 21 => 1111111111111111111111
+  | 22 => 11101111011111111111111
+  | 23 => 111111111111111111111111
+  | 24 => 1110111011111111111111111
+  | 25 => 11111111111111111111111111
+  | _ => 0
 
-private lemma a_1 : a 1 = 11 := by
-  have h : sumRowNat 1 (1 + 1) = 11 := rfl
-  rw [a_eq_sumRowNat 1 (by omega), h]; rfl
-
-private lemma a_2 : a 2 = 111 := by
-  have h : sumRowNat 2 (2 + 1) = 111 := rfl
-  rw [a_eq_sumRowNat 2 (by omega), h]; rfl
-
-private lemma a_3 : a 3 = 1111 := by
-  have h : sumRowNat 3 (3 + 1) = 1111 := rfl
-  rw [a_eq_sumRowNat 3 (by omega), h]; rfl
-
-private lemma a_4 : a 4 = 11101 := by
-  have h : sumRowNat 4 (4 + 1) = 11101 := rfl
-  rw [a_eq_sumRowNat 4 (by omega), h]; rfl
-
-private lemma a_5 : a 5 = 111111 := by
-  have h : sumRowNat 5 (5 + 1) = 111111 := rfl
-  rw [a_eq_sumRowNat 5 (by omega), h]; rfl
-
-private lemma a_6 : a 6 = 1110111 := by
-  have h : sumRowNat 6 (6 + 1) = 1110111 := rfl
-  rw [a_eq_sumRowNat 6 (by omega), h]; rfl
-
-private lemma a_7 : a 7 = 11111111 := by
-  have h : sumRowNat 7 (7 + 1) = 11111111 := rfl
-  rw [a_eq_sumRowNat 7 (by omega), h]; rfl
-
-private lemma a_8 : a 8 = 111011101 := by
-  have h : sumRowNat 8 (8 + 1) = 111011101 := rfl
-  rw [a_eq_sumRowNat 8 (by omega), h]; rfl
-
-private lemma a_9 : a 9 = 1111111111 := by
-  have h : sumRowNat 9 (9 + 1) = 1111111111 := rfl
-  rw [a_eq_sumRowNat 9 (by omega), h]; rfl
-
-private lemma a_10 : a 10 = 11101111011 := by
-  have h : sumRowNat 10 (10 + 1) = 11101111011 := rfl
-  rw [a_eq_sumRowNat 10 (by omega), h]; rfl
-
-private lemma a_11 : a 11 = 111111111011 := by
-  have h : sumRowNat 11 (11 + 1) = 111111111011 := rfl
-  rw [a_eq_sumRowNat 11 (by omega), h]; rfl
-
-private lemma a_12 : a 12 = 1110111011111 := by
-  have h : sumRowNat 12 (12 + 1) = 1110111011111 := rfl
-  rw [a_eq_sumRowNat 12 (by omega), h]; rfl
-
-private lemma a_13 : a 13 = 11111111111111 := by
-  have h : sumRowNat 13 (13 + 1) = 11111111111111 := rfl
-  rw [a_eq_sumRowNat 13 (by omega), h]; rfl
-
-private lemma a_14 : a 14 = 111011110110111 := by
-  have h : sumRowNat 14 (14 + 1) = 111011110110111 := rfl
-  rw [a_eq_sumRowNat 14 (by omega), h]; rfl
-
-private lemma a_15 : a 15 = 1111111111111111 := by
-  have h : sumRowNat 15 (15 + 1) = 1111111111111111 := rfl
-  rw [a_eq_sumRowNat 15 (by omega), h]; rfl
-
-private lemma a_16 : a 16 = 11101110111111111 := by
-  have h : sumRowNat 16 (16 + 1) = 11101110111111111 := rfl
-  rw [a_eq_sumRowNat 16 (by omega), h]; rfl
-
-private lemma a_17 : a 17 = 111111111111111111 := by
-  have h : sumRowNat 17 (17 + 1) = 111111111111111111 := rfl
-  rw [a_eq_sumRowNat 17 (by omega), h]; rfl
-
-private lemma a_18 : a 18 = 1110111101101111111 := by
-  have h : sumRowNat 18 (18 + 1) = 1110111101101111111 := rfl
-  rw [a_eq_sumRowNat 18 (by omega), h]; rfl
-
-private lemma a_19 : a 19 = 11111111111111111111 := by
-  have h : sumRowNat 19 (19 + 1) = 11111111111111111111 := rfl
-  rw [a_eq_sumRowNat 19 (by omega), h]; rfl
-
-private lemma a_20 : a 20 = 111011101111011111111 := by
-  have h : sumRowNat 20 (20 + 1) = 111011101111011111111 := rfl
-  rw [a_eq_sumRowNat 20 (by omega), h]; rfl
-
-private lemma a_21 : a 21 = 1111111111111111111111 := by
-  have h : sumRowNat 21 (21 + 1) = 1111111111111111111111 := rfl
-  rw [a_eq_sumRowNat 21 (by omega), h]; rfl
+private lemma a_lo (n : ℕ) (h : n ≤ 21) : a n = av n := by
+  rw [a_eq_sumRowNat n h]; interval_cases n <;> rfl
 
 private lemma S_22 : S 22 = 1111111111111111111111 := by
   have h := a_eq_S_sub_K 21 (by omega)
-  rw [a_21] at h; unfold K at h; norm_num at h; linarith
+  rw [a_lo 21 le_rfl] at h; unfold K at h; norm_num [av] at h; linarith
 
 private lemma S_succ_add (m : ℕ) : S (m + 1) = S m + (10 : ℤ) ^ m := by
   unfold S; rw [Finset.sum_range_succ]
@@ -1048,6 +992,12 @@ private lemma a_24 : a 24 = 1110111011111111111111111 := by
 
 private lemma a_25 : a 25 = 11111111111111111111111111 := by
   rw [a_eq_S_sub_K 25 (by omega), S_succ_add 25, S_succ_add 24, S_succ_add 23, S_succ_add 22, S_22]; unfold K; norm_num
+
+private lemma a_av (n : ℕ) (hn : n ≤ 25) : a n = av n := by
+  by_cases h : n ≤ 21
+  · exact a_lo n h
+  · interval_cases n
+    exacts [a_22.trans rfl, a_23.trans rfl, a_24.trans rfl, a_25.trans rfl]
 
 -- PowerSeries generating function proof
 private lemma coeff_mul_X' (f : PowerSeries ℚ) (n : ℕ) :
@@ -1084,34 +1034,11 @@ private lemma gf_eq :
   simp only [coeff_one, coeff_X, coeff_X_pow, coeff_mul_X', PowerSeries.coeff_mul_X_pow', hcoeff_F]
   by_cases hn : 26 ≤ n
   · have h1 : 1 ≤ n := by omega
-    have h4 : 4 ≤ n := by omega
-    have h5 : 5 ≤ n := by omega
-    have hn0 : n ≠ 0 := by omega
-    have hn1 : n ≠ 1 := by omega
-    have hn2 : n ≠ 2 := by omega
-    have hn3 : n ≠ 3 := by omega
-    have hn4 : n ≠ 4 := by omega
-    have hn5 : n ≠ 5 := by omega
-    have hn6 : n ≠ 6 := by omega
-    have hn7 : n ≠ 7 := by omega
-    have hn8 : n ≠ 8 := by omega
-    have hn9 : n ≠ 9 := by omega
-    have hn10 : n ≠ 10 := by omega
-    have hn12 : n ≠ 12 := by omega
-    have hn14 : n ≠ 14 := by omega
-    have hn15 : n ≠ 15 := by omega
-    have hn16 : n ≠ 16 := by omega
-    have hn20 : n ≠ 20 := by omega
-    have hn21 : n ≠ 21 := by omega
-    have hn22 : n ≠ 22 := by omega
-    have hn23 : n ≠ 23 := by omega
-    have hn24 : n ≠ 24 := by omega
-    have hn25 : n ≠ 25 := by omega
-    simp only [if_pos h1, if_pos h4, if_pos h5, if_neg hn0, if_neg hn1, if_neg hn2, if_neg hn3, if_neg hn4, if_neg hn5, if_neg hn6, if_neg hn7, if_neg hn8, if_neg hn9, if_neg hn10, if_neg hn12, if_neg hn14, if_neg hn15, if_neg hn16, if_neg hn20, if_neg hn21, if_neg hn22, if_neg hn23, if_neg hn24, if_neg hn25]
+    simp (disch := omega) only [if_pos, if_neg]
     have hrec := a_rec_rat n hn
     linarith
   · interval_cases n <;>
-      norm_num [a_0, a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13, a_14, a_15, a_16, a_17, a_18, a_19, a_20, a_21, a_22, a_23, a_24, a_25]
+      norm_num [a_av, av]
 
 end OMA.S_oeis_a283849.Proof
 

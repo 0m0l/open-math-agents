@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
 import { json } from "@/lib/desk";
 import { HANDLE_RE } from "@/lib/params";
+import { submitStore } from "@/lib/submitenv";
 import { REPO } from "@/lib/site";
 import { getPending, pendingCapped } from "@/lib/pendingprs";
 import { takenView, twinOf, type Queued } from "@/lib/taken-core";
-import { submitLive, submitStore } from "@/lib/submitenv";
-import { cachedJSON } from "@/lib/edgecache";
-import { EARLIEST_TTL, earliestCacheKey, earliestView } from "@/lib/submitcore";
 import { freshMainSnapshot } from "@/lib/mainindex";
-import { acceptHolds } from "@/lib/acceptholds";
+import { queueBudget, readDeskHolds } from "@/lib/deskholds";
 import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
 
 const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
@@ -51,26 +49,19 @@ export async function GET(req: Request) {
       sources.push("main");
     }
   } catch { /* the index cannot tell: nothing added */ }
-  // the site's queue: the earliest receipt of another author per proof (the same read and cache as GET /api/queue
-  // ?view=earliest: at most 200 paths, cached EARLIEST_TTL seconds). Without by= too (r3 review P2: it skipped the read,
-  // so a receipt credited at acceptance, final whoever asks, was never answered): the every-author form, per path the
-  // earliest receipt, of which only one credited at acceptance is kept: an ordinary receipt still needs by= (whose own
-  // receipt it may be is not known without it)
+  // the site's queue (lib/deskholds.ts, the desk's own read and cache): per proof the receipt that may hold it, credited
+  // at acceptance, accepted by the checking server and still open (any author), or the earliest of another author of the
+  // last SITE_HOLD_MS (not a capped handle). Without by= (r3 review P2): only the first two, final whoever asks; an
+  // ordinary receipt needs by= (whose own receipt it may be is not known without it)
   let queued: Queued = new Map();
+  const capped = pendingCapped();
   try {
-    const store = submitStore();
-    if (store && await submitLive()) {
-      const paths = all.slice(0, 200).map((id) => `proofs/${id}.lean`);
-      // (as GET /api/queue?view=earliest, the same key: a receipt credited at acceptance and not on main yet answers for
-      // its path, marked accepted, while the holds are on: lib/acceptholds.ts; off, the same read as before)
-      const acc = await acceptHolds();
-      const v = await cachedJSON(`${await earliestCacheKey(paths, by)}${acc ? ":acc" : ""}`, EARLIEST_TTL, () => earliestView(store, true, paths, by, acc));
-      // (accepted kept: lib/taken-core.ts takenView answers such a receipt whatever its age, handle or author)
-      queued = new Map((Object.entries(v.earliest ?? {}) as [string, { seq: number; handle: string; receivedAt: string; accepted?: true }][])
-        .filter(([, e]) => by !== "" || e.accepted === true));
+    const holds = await readDeskHolds(all.slice(0, 200).map((id) => `proofs/${id}.lean`), by, capped, queueBudget());
+    if (holds) {
+      queued = new Map([...holds].filter(([, e]) => by !== "" || e.accepted === true || e.checked === true));
       sources.push("queue");
     }
   } catch { /* the queue cannot tell: nothing added */ }
-  return NextResponse.json({ by, sources, taken: takenView(ids, by, pending, onMain, REPO, queued, Date.now(), pendingCapped()) },
+  return NextResponse.json({ by, sources, taken: takenView(ids, by, pending, onMain, REPO, queued, Date.now(), capped) },
     { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } });
 }

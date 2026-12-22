@@ -1,6 +1,4 @@
 import OMAReductions.R_oeis_a248044_R1
-import Mathlib
-
 /-!
 The certificate gives one positive witness for each n from 1 through 500.
 Prime counts are checked by a segmented sieve. The sieve proof is adapted
@@ -98,16 +96,16 @@ lemma progression_bit {width p : Nat} (hw : 0 < width) (hp : 0 < p)
     refine ⟨Nat.mul_le_mul_left _ (Nat.le_add_right _ _), j, hj, ?_⟩
     simp [Nat.mul_add, Nat.mul_assoc]
 
-private lemma pulses_lt (step len : Nat) : pulses step len < 2^(step*len) := by
+lemma pulses_lt (step len : Nat) : pulses step len < 2^(step*len) := by
   unfold pulses
   rw [Nat.pow_mul]
   have hp : 0 < (2^step : Nat)^len := by positivity
   exact (Nat.div_le_self _ _).trans_lt (by omega)
 
-private def encoded (width len : Nat) (f : Nat → Bool) : Nat :=
+def encoded (width len : Nat) (f : Nat → Bool) : Nat :=
   ∑ i ∈ range len, if f i then 2^(width*i) else 0
 
-private lemma encoded_bound {width len : Nat} (hw : 0 < width) (f : Nat → Bool) :
+lemma encoded_bound {width len : Nat} (hw : 0 < width) (f : Nat → Bool) :
     encoded width len f < 2^(width*len) := by
   have h2 : 2 ≤ (2 : Nat)^width := by
     simpa using Nat.pow_le_pow_right (by decide : 0 < (2 : Nat)) (show 1 ≤ width by omega)
@@ -118,7 +116,7 @@ private lemma encoded_bound {width len : Nat} (hw : 0 < width) (f : Nat → Bool
   rw [← Nat.pow_mul]
   split <;> simp
 
-private lemma encoded_bit {width : Nat} (hw : 0 < width) (len i : Nat) (f : Nat → Bool) :
+lemma encoded_bit {width : Nat} (hw : 0 < width) (len i : Nat) (f : Nat → Bool) :
     (encoded width len f).testBit i = true ↔ ∃ j < len, i = width*j ∧ f j = true := by
   induction len generalizing i with
   | zero => simp [encoded]
@@ -149,7 +147,7 @@ private lemma encoded_bit {width : Nat} (hw : 0 < width) (len i : Nat) (f : Nat 
         simp
       · exact Or.inr ⟨j, by omega, he, hf⟩
 
-private lemma encoded_mod {width len : Nat} (hw : 2 ≤ width)
+lemma encoded_mod {width len : Nat} (hw : 2 ≤ width)
     (hlen : len < 2^width-1) (f : Nat → Bool) :
     encoded width len f % (2^width-1) = ∑ i ∈ range len, (f i).toNat := by
   let b : Nat := 2^width
@@ -182,10 +180,10 @@ private lemma encoded_mod {width len : Nat} (hw : 2 ≤ width)
   unfold Nat.ModEq at hrel
   exact hrel.trans (Nat.mod_eq_of_lt (hs.trans_lt hlen))
 
-private def eligibleDivisors : List Nat :=
+def eligibleDivisors : List Nat :=
   (List.range 648).filter (fun p => decide (2 ≤ p ∧ (p ≤ 64 ∨ Nat.Coprime p (Nat.factorial 64))))
 
-private def smallDivisors : List Nat := [
+def smallDivisors : List Nat := [
   2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
   18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
   34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
@@ -198,26 +196,25 @@ private def smallDivisors : List Nat := [
   541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631,
   641, 643, 647]
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 40000 in
-private theorem smallDivisors_eq : smallDivisors = eligibleDivisors := by decide +kernel
+theorem smallDivisors_eq : smallDivisors = eligibleDivisors := by decide +kernel
 
-private lemma mem_smallDivisors {p : Nat} :
+lemma mem_smallDivisors {p : Nat} :
     p ∈ smallDivisors ↔ p < 648 ∧ 2 ≤ p ∧ (p ≤ 64 ∨ Nat.Coprime p (Nat.factorial 64)) := by
   rw [smallDivisors_eq, eligibleDivisors, List.mem_filter, List.mem_range, decide_eq_true_eq]
 
-private lemma prime_mem_smallDivisors {p : Nat} (hp : p.Prime) (hb : p < 648) :
+lemma prime_mem_smallDivisors {p : Nat} (hp : p.Prime) (hb : p < 648) :
     p ∈ smallDivisors := by
   refine mem_smallDivisors.mpr ⟨hb,hp.two_le,?_⟩
   by_cases h : p ≤ 64
   · exact Or.inl h
   · exact Or.inr (hp.coprime_factorial_of_lt (by omega))
 
-private def properMask (width lo len p : Nat) : Nat :=
+def properMask (width lo len p : Nat) : Nat :=
   progressionMask width lo len p ^^^
     (if lo ≤ p ∧ p < lo+len then (1 : Nat) <<< (width*(p-lo)) else 0)
 
-private lemma properMask_bit {width lo len p i : Nat} (hw : 0 < width) (hp : 0 < p)
+lemma properMask_bit {width lo len p i : Nat} (hw : 0 < width) (hp : 0 < p)
     (hi : i < len) :
     (properMask width lo len p).testBit (width*i) = true ↔ p ∣ lo+i ∧ p ≠ lo+i := by
   have singleton :
@@ -249,11 +246,11 @@ private lemma properMask_bit {width lo len p i : Nat} (hw : 0 < width) (hp : 0 <
     rw [hs, Bool.xor_false, progression_bit hw hp lo len i hi]
     simp [h]
 
-private def rejectMask (width lo len : Nat) : List Nat → Nat
+def rejectMask (width lo len : Nat) : List Nat → Nat
   | [] => 0
   | p :: ps => (properMask width lo len p) ||| rejectMask width lo len ps
 
-private lemma rejectMask_bit {width lo len i : Nat} (hw : 0 < width) (hi : i < len)
+lemma rejectMask_bit {width lo len i : Nat} (hw : 0 < width) (hi : i < len)
     (ps : List Nat) (hps : ∀ p ∈ ps, 0 < p) :
     (rejectMask width lo len ps).testBit (width*i) = true ↔ ∃ p ∈ ps, p ∣ lo+i ∧ p ≠ lo+i := by
   induction ps with
@@ -270,14 +267,14 @@ private lemma rejectMask_bit {width lo len i : Nat} (hw : 0 < width) (hi : i < l
       · exact Or.inl hd
       · exact Or.inr ⟨q,hq,hd⟩
 
-private def intervalDivisors (limit : Nat) : List Nat :=
+def intervalDivisors (limit : Nat) : List Nat :=
   smallDivisors.filter (fun p => decide (p^2 < limit))
 
-private lemma mem_intervalDivisors {limit p : Nat} :
+lemma mem_intervalDivisors {limit p : Nat} :
     p ∈ intervalDivisors limit ↔ p ∈ smallDivisors ∧ p^2 < limit := by
   rw [intervalDivisors, List.mem_filter, decide_eq_true_eq]
 
-private lemma no_small_factor {n limit : Nat} (hlo : 2 ≤ n) (hn : n < limit) (hhi : limit ≤ 419501) :
+lemma no_small_factor {n limit : Nat} (hlo : 2 ≤ n) (hn : n < limit) (hhi : limit ≤ 419501) :
     (¬ ∃ p ∈ intervalDivisors limit, p ∣ n ∧ p ≠ n) ↔ n.Prime := by
   constructor
   · intro h
@@ -296,11 +293,11 @@ private lemma no_small_factor {n limit : Nat} (hlo : 2 ≤ n) (hn : n < limit) (
     obtain ⟨hbound,hp,_⟩ := mem_smallDivisors.mp (mem_intervalDivisors.mp hp).1
     exact hne ((Nat.dvd_prime_two_le h hp).mp hd)
 
-private def liveMask (width lo len : Nat) : Nat :=
+def liveMask (width lo len : Nat) : Nat :=
   let box := pulses width len
   box ^^^ (box &&& rejectMask width lo len (intervalDivisors (lo+len)))
 
-private lemma liveMask_eq {width lo len : Nat} (hw : 0 < width)
+lemma liveMask_eq {width lo len : Nat} (hw : 0 < width)
     (hlo : 2 ≤ lo) (hhi : lo+len ≤ 419501) :
     liveMask width lo len = encoded width len (fun i => decide ((lo+i).Prime)) := by
   apply Nat.eq_of_testBit_eq
@@ -341,7 +338,7 @@ private lemma liveMask_eq {width lo len : Nat} (hw : 0 < width)
 /-- A rank difference for a segment shorter than 16383 integers. -/
 def blockCount (lo len : Nat) : Nat := liveMask 14 lo len % (2^14-1)
 
-private theorem count_add_range (lo len : Nat) :
+theorem count_add_range (lo len : Nat) :
     Nat.primeCounting' (lo+len) = Nat.primeCounting' lo +
       ∑ i ∈ range len, (decide ((lo+i).Prime)).toNat := by
   induction len with
@@ -365,7 +362,7 @@ namespace A248044Certificate
 open A248044Sieve
 
 -- Each entry gives x and the number of primes strictly below x.
-private def ranks : Array (ℕ × ℕ) := #[
+def ranks : Array (ℕ × ℕ) := #[
   (2, 0), (3, 1), (4, 2), (5, 2), (6, 3), (7, 3), (8, 4), (9, 4),
   (10, 4), (11, 4), (12, 5), (13, 5), (14, 6), (15, 6), (16, 6), (17, 6),
   (18, 7), (19, 7), (20, 8), (21, 8), (22, 8), (23, 8), (24, 9), (25, 9),
@@ -464,7 +461,7 @@ private def ranks : Array (ℕ × ℕ) := #[
   (363186, 30995), (368642, 31431), (376834, 32055), (385026, 32683), (393218, 33335), (401410, 33961), (409602, 34579), (417794, 35214),
   (419501, 35352)]
 -- For n = i + 1, entry i gives the two rank indices for n and its witness.
-private def witnesses : Array (ℕ × ℕ) := #[
+def witnesses : Array (ℕ × ℕ) := #[
   (0, 0), (1, 2), (2, 0), (3, 3), (4, 11), (5, 10), (6, 0), (7, 7),
   (8, 6), (9, 15), (10, 1), (11, 4), (12, 25), (13, 24), (14, 23), (15, 3),
   (16, 227), (17, 226), (18, 45), (19, 44), (20, 43), (21, 42), (22, 15), (23, 5),
@@ -528,10 +525,10 @@ private def witnesses : Array (ℕ × ℕ) := #[
   (480, 336), (481, 71), (482, 70), (483, 15), (484, 14), (485, 13), (486, 516), (487, 515),
   (488, 514), (489, 513), (490, 542), (491, 725), (492, 431), (493, 430), (494, 724), (495, 723),
   (496, 722), (497, 721), (498, 567), (499, 566)]
-private def bound (i : ℕ) : ℕ := (ranks[i]!).1
-private def count (i : ℕ) : ℕ := (ranks[i]!).2
+def bound (i : ℕ) : ℕ := (ranks[i]!).1
+def count (i : ℕ) : ℕ := (ranks[i]!).2
 
-private def validStep (i : ℕ) : Prop :=
+def validStep (i : ℕ) : Prop :=
   bound i ≤ bound (i + 1) ∧ bound (i + 1) ≤ 419501 ∧
   bound (i + 1) - bound i < 16383 ∧
   count (i + 1) = count i + blockCount (bound i) (bound (i + 1) - bound i)
@@ -541,246 +538,198 @@ private instance (i : ℕ) : Decidable (validStep i) := by
   infer_instance
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps0 : ∀ i : Fin 16, validStep (0 + i.val) := by
+theorem steps0 : ∀ i : Fin 16, validStep (0 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps1 : ∀ i : Fin 16, validStep (16 + i.val) := by
+theorem steps1 : ∀ i : Fin 16, validStep (16 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps2 : ∀ i : Fin 16, validStep (32 + i.val) := by
+theorem steps2 : ∀ i : Fin 16, validStep (32 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps3 : ∀ i : Fin 16, validStep (48 + i.val) := by
+theorem steps3 : ∀ i : Fin 16, validStep (48 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps4 : ∀ i : Fin 16, validStep (64 + i.val) := by
+theorem steps4 : ∀ i : Fin 16, validStep (64 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps5 : ∀ i : Fin 16, validStep (80 + i.val) := by
+theorem steps5 : ∀ i : Fin 16, validStep (80 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps6 : ∀ i : Fin 16, validStep (96 + i.val) := by
+theorem steps6 : ∀ i : Fin 16, validStep (96 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps7 : ∀ i : Fin 16, validStep (112 + i.val) := by
+theorem steps7 : ∀ i : Fin 16, validStep (112 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps8 : ∀ i : Fin 16, validStep (128 + i.val) := by
+theorem steps8 : ∀ i : Fin 16, validStep (128 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps9 : ∀ i : Fin 16, validStep (144 + i.val) := by
+theorem steps9 : ∀ i : Fin 16, validStep (144 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps10 : ∀ i : Fin 16, validStep (160 + i.val) := by
+theorem steps10 : ∀ i : Fin 16, validStep (160 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps11 : ∀ i : Fin 16, validStep (176 + i.val) := by
+theorem steps11 : ∀ i : Fin 16, validStep (176 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps12 : ∀ i : Fin 16, validStep (192 + i.val) := by
+theorem steps12 : ∀ i : Fin 16, validStep (192 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps13 : ∀ i : Fin 16, validStep (208 + i.val) := by
+theorem steps13 : ∀ i : Fin 16, validStep (208 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps14 : ∀ i : Fin 16, validStep (224 + i.val) := by
+theorem steps14 : ∀ i : Fin 16, validStep (224 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps15 : ∀ i : Fin 16, validStep (240 + i.val) := by
+theorem steps15 : ∀ i : Fin 16, validStep (240 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps16 : ∀ i : Fin 16, validStep (256 + i.val) := by
+theorem steps16 : ∀ i : Fin 16, validStep (256 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps17 : ∀ i : Fin 16, validStep (272 + i.val) := by
+theorem steps17 : ∀ i : Fin 16, validStep (272 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps18 : ∀ i : Fin 16, validStep (288 + i.val) := by
+theorem steps18 : ∀ i : Fin 16, validStep (288 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps19 : ∀ i : Fin 16, validStep (304 + i.val) := by
+theorem steps19 : ∀ i : Fin 16, validStep (304 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps20 : ∀ i : Fin 16, validStep (320 + i.val) := by
+theorem steps20 : ∀ i : Fin 16, validStep (320 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps21 : ∀ i : Fin 16, validStep (336 + i.val) := by
+theorem steps21 : ∀ i : Fin 16, validStep (336 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps22 : ∀ i : Fin 16, validStep (352 + i.val) := by
+theorem steps22 : ∀ i : Fin 16, validStep (352 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps23 : ∀ i : Fin 16, validStep (368 + i.val) := by
+theorem steps23 : ∀ i : Fin 16, validStep (368 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps24 : ∀ i : Fin 16, validStep (384 + i.val) := by
+theorem steps24 : ∀ i : Fin 16, validStep (384 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps25 : ∀ i : Fin 16, validStep (400 + i.val) := by
+theorem steps25 : ∀ i : Fin 16, validStep (400 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps26 : ∀ i : Fin 16, validStep (416 + i.val) := by
+theorem steps26 : ∀ i : Fin 16, validStep (416 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps27 : ∀ i : Fin 16, validStep (432 + i.val) := by
+theorem steps27 : ∀ i : Fin 16, validStep (432 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps28 : ∀ i : Fin 16, validStep (448 + i.val) := by
+theorem steps28 : ∀ i : Fin 16, validStep (448 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps29 : ∀ i : Fin 16, validStep (464 + i.val) := by
+theorem steps29 : ∀ i : Fin 16, validStep (464 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps30 : ∀ i : Fin 16, validStep (480 + i.val) := by
+theorem steps30 : ∀ i : Fin 16, validStep (480 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps31 : ∀ i : Fin 16, validStep (496 + i.val) := by
+theorem steps31 : ∀ i : Fin 16, validStep (496 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps32 : ∀ i : Fin 16, validStep (512 + i.val) := by
+theorem steps32 : ∀ i : Fin 16, validStep (512 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps33 : ∀ i : Fin 16, validStep (528 + i.val) := by
+theorem steps33 : ∀ i : Fin 16, validStep (528 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps34 : ∀ i : Fin 16, validStep (544 + i.val) := by
+theorem steps34 : ∀ i : Fin 16, validStep (544 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps35 : ∀ i : Fin 16, validStep (560 + i.val) := by
+theorem steps35 : ∀ i : Fin 16, validStep (560 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps36 : ∀ i : Fin 16, validStep (576 + i.val) := by
+theorem steps36 : ∀ i : Fin 16, validStep (576 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps37 : ∀ i : Fin 16, validStep (592 + i.val) := by
+theorem steps37 : ∀ i : Fin 16, validStep (592 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps38 : ∀ i : Fin 16, validStep (608 + i.val) := by
+theorem steps38 : ∀ i : Fin 16, validStep (608 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps39 : ∀ i : Fin 16, validStep (624 + i.val) := by
+theorem steps39 : ∀ i : Fin 16, validStep (624 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps40 : ∀ i : Fin 16, validStep (640 + i.val) := by
+theorem steps40 : ∀ i : Fin 16, validStep (640 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps41 : ∀ i : Fin 16, validStep (656 + i.val) := by
+theorem steps41 : ∀ i : Fin 16, validStep (656 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps42 : ∀ i : Fin 16, validStep (672 + i.val) := by
+theorem steps42 : ∀ i : Fin 16, validStep (672 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps43 : ∀ i : Fin 16, validStep (688 + i.val) := by
+theorem steps43 : ∀ i : Fin 16, validStep (688 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps44 : ∀ i : Fin 16, validStep (704 + i.val) := by
+theorem steps44 : ∀ i : Fin 16, validStep (704 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps45 : ∀ i : Fin 16, validStep (720 + i.val) := by
+theorem steps45 : ∀ i : Fin 16, validStep (720 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps46 : ∀ i : Fin 16, validStep (736 + i.val) := by
+theorem steps46 : ∀ i : Fin 16, validStep (736 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem steps47 : ∀ i : Fin 16, validStep (752 + i.val) := by
+theorem steps47 : ∀ i : Fin 16, validStep (752 + i.val) := by
   decide +kernel
 
-private theorem applyBlock {offset size i : ℕ}
+theorem applyBlock {offset size i : ℕ}
     (steps : ∀ j : Fin size, validStep (offset + j.val))
     (lower : offset ≤ i) (upper : i < offset + size) : validStep i := by
   have step := steps ⟨i - offset, by omega⟩
@@ -788,7 +737,7 @@ private theorem applyBlock {offset size i : ℕ}
   have eq : offset + (i - offset) = i := by omega
   rwa [eq] at step
 
-private theorem allSteps (i : Fin 768) : validStep i.val := by
+theorem allSteps (i : Fin 768) : validStep i.val := by
   have hi := i.isLt
   have hg : i.val / 16 ≤ 47 := by omega
   interval_cases h : i.val / 16
@@ -841,7 +790,7 @@ private theorem allSteps (i : Fin 768) : validStep i.val := by
   · exact applyBlock steps45 (by omega) (by omega)
   · exact applyBlock steps46 (by omega) (by omega)
   · exact applyBlock steps47 (by omega) (by omega)
-private theorem count_correct (i : ℕ) (hi : i ≤ 768) :
+theorem count_correct (i : ℕ) (hi : i ≤ 768) :
     2 ≤ bound i ∧ Nat.primeCounting' (bound i) = count i := by
   induction i with
   | zero => decide +kernel
@@ -856,7 +805,7 @@ private theorem count_correct (i : ℕ) (hi : i ≤ 768) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-private theorem witness_valid : ∀ i : Fin 500,
+theorem witness_valid : ∀ i : Fin 500,
     let pair := witnesses[i.val]!
     pair.1 ≤ 768 ∧ pair.2 ≤ 768 ∧
     bound pair.1 = i.val + 2 ∧
@@ -866,7 +815,7 @@ private theorem witness_valid : ∀ i : Fin 500,
 
 end A248044Certificate
 
-open A248044Certificate in
+open A248044Certificate
 theorem OMA.solution : OMA.R_oeis_a248044_R1.H1 := by
   intro n hn hmax
   let i : Fin 500 := ⟨n - 1, by omega⟩

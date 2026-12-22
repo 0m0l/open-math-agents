@@ -1,6 +1,8 @@
 import OMAReductions.R_Green31_green_31_variants_abelian_R1
 import Mathlib
 
+open Finset ZMod Nat
+
 -- Step Green31.green_31.variants.abelian.R1.H1: hypothesis H1 of reduction Green31.green_31.variants.abelian.R1
 -- Credit: @ivillar
 
@@ -22,31 +24,31 @@ theorem et_sidon (p : ℕ) (hp : p.Prime) (hodd : p ≠ 2) (a b c d : ℕ) (ha :
     (hc : c < p) (hd : d < p) (h : et p a + et p b = et p c + et p d) :
     (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
   unfold et at h
-  have hra : a ^ 2 % p < p := Nat.mod_lt _ hp.pos
-  have hrb : b ^ 2 % p < p := Nat.mod_lt _ hp.pos
-  have hrc : c ^ 2 % p < p := Nat.mod_lt _ hp.pos
-  have hrd : d ^ 2 % p < p := Nat.mod_lt _ hp.pos
+  have hra : a ^ 2 % p < p := mod_lt _ hp.pos
+  have hrb : b ^ 2 % p < p := mod_lt _ hp.pos
+  have hrc : c ^ 2 % p < p := mod_lt _ hp.pos
+  have hrd : d ^ 2 % p < p := mod_lt _ hp.pos
   have hsum : a + b = c + d := by
     rcases lt_trichotomy (a + b) (c + d) with hlt | heq | hgt
     · have h1 : 2 * p * (a + b + 1) ≤ 2 * p * (c + d) := Nat.mul_le_mul_left _ hlt
-      linarith [Nat.zero_le (c ^ 2 % p), Nat.zero_le (d ^ 2 % p)]
+      linarith [zero_le (c ^ 2 % p), zero_le (d ^ 2 % p)]
     · exact heq
     · have h1 : 2 * p * (c + d + 1) ≤ 2 * p * (a + b) := Nat.mul_le_mul_left _ hgt
-      linarith [Nat.zero_le (a ^ 2 % p), Nat.zero_le (b ^ 2 % p)]
+      linarith [zero_le (a ^ 2 % p), zero_le (b ^ 2 % p)]
   have hrem : a ^ 2 % p + b ^ 2 % p = c ^ 2 % p + d ^ 2 % p := by
     have h1 : 2 * p * (a + b) = 2 * p * (c + d) := by rw [hsum]
     linarith
   have hs : (a : ZMod p) + b = c + d := by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod p) hsum
   have hq : (a : ZMod p) ^ 2 + (b : ZMod p) ^ 2 = (c : ZMod p) ^ 2 + (d : ZMod p) ^ 2 := by
     have h1 := congrArg (Nat.cast : ℕ → ZMod p) hrem
-    simp only [Nat.cast_add, ZMod.natCast_mod, Nat.cast_pow] at h1
+    simp only [Nat.cast_add, natCast_mod, Nat.cast_pow] at h1
     exact h1
   have hfact : Fact p.Prime := ⟨hp⟩
   have h2 : (2 : ZMod p) ≠ 0 := by
     intro h0
     have h1 : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h0
-    have h3 : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp h1
-    have h4 : p ≤ 2 := Nat.le_of_dvd (by norm_num) h3
+    have h3 : p ∣ 2 := (natCast_eq_zero_iff 2 p).mp h1
+    have h4 : p ≤ 2 := le_of_dvd (by norm_num) h3
     have h5 : 2 ≤ p := hp.two_le
     omega
   have hz : ((a : ZMod p) - c) * ((a : ZMod p) - d) = 0 := by
@@ -55,85 +57,85 @@ theorem et_sidon (p : ℕ) (hp : p.Prime) (hodd : p ≠ 2) (a b c d : ℕ) (ha :
     exact (mul_eq_zero.mp h1).resolve_left h2
   rcases mul_eq_zero.mp hz with h0 | h0
   · have h1 : a = c :=
-      ((ZMod.natCast_eq_natCast_iff a c p).mp (sub_eq_zero.mp h0)).eq_of_lt_of_lt ha hc
+      ((natCast_eq_natCast_iff a c p).mp (sub_eq_zero.mp h0)).eq_of_lt_of_lt ha hc
     left
     exact ⟨h1, by omega⟩
   · have h1 : a = d :=
-      ((ZMod.natCast_eq_natCast_iff a d p).mp (sub_eq_zero.mp h0)).eq_of_lt_of_lt ha hd
+      ((natCast_eq_natCast_iff a d p).mp (sub_eq_zero.mp h0)).eq_of_lt_of_lt ha hd
     right
     exact ⟨h1, by omega⟩
 
 theorem small_one : IsSidon ((({0} : Finset ℕ)) : Set ℕ) := by
   intro i₁ h1 j₁ h2 i₂ h3 j₂ h4 _
-  rw [Finset.mem_coe, Finset.mem_singleton] at h1 h2 h3 h4
+  rw [mem_coe, mem_singleton] at h1 h2 h3 h4
   omega
 
 theorem small_two : IsSidon ((({0, 1} : Finset ℕ)) : Set ℕ) := by
   intro i₁ h1 j₁ h2 i₂ h3 j₂ h4 h
-  rw [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at h1 h2 h3 h4
+  rw [mem_coe, mem_insert, mem_singleton] at h1 h2 h3 h4
   omega
 
 theorem sidon_exists : ∀ L : ℕ, 0 < L → ∃ A : Finset ℕ,
-    A ⊆ Finset.range L ∧ IsSidon (A : Set ℕ) ∧ L ≤ 4 * A.card ^ 2 := by
+    A ⊆ range L ∧ IsSidon (A : Set ℕ) ∧ L ≤ 4 * A.card ^ 2 := by
   intro L hL
   by_cases hsmall : L ≤ 16
   · by_cases hone : L = 1
     · refine ⟨{0}, ?_, small_one, ?_⟩
       · intro x hx
-        rw [Finset.mem_singleton] at hx
-        rw [Finset.mem_range]
+        rw [mem_singleton] at hx
+        rw [mem_range]
         omega
-      · rw [Finset.card_singleton]
+      · rw [card_singleton]
         omega
     · refine ⟨{0, 1}, ?_, small_two, ?_⟩
       · intro x hx
-        rw [Finset.mem_insert, Finset.mem_singleton] at hx
-        rw [Finset.mem_range]
+        rw [mem_insert, mem_singleton] at hx
+        rw [mem_range]
         omega
-      · rw [Finset.card_pair (by norm_num)]
+      · rw [card_pair (by norm_num)]
         omega
   · obtain ⟨n, rfl⟩ : ∃ n, L = n + 1 := ⟨L - 1, by omega⟩
-    have hs1 : Nat.sqrt n * Nat.sqrt n ≤ n := Nat.sqrt_le n
-    have hs2 : n < (Nat.sqrt n + 1) * (Nat.sqrt n + 1) := Nat.lt_succ_sqrt n
-    have hs4 : 4 ≤ Nat.sqrt n := Nat.le_sqrt.mpr (by omega)
-    obtain ⟨m, hm⟩ : ∃ m, m = Nat.sqrt n / 2 := ⟨_, rfl⟩
-    have hm1 : 2 * m ≤ Nat.sqrt n := by omega
-    have hm2 : Nat.sqrt n + 1 ≤ 2 * m + 2 := by omega
+    have hs1 : sqrt n * sqrt n ≤ n := sqrt_le n
+    have hs2 : n < (sqrt n + 1) * (sqrt n + 1) := lt_succ_sqrt n
+    have hs4 : 4 ≤ sqrt n := le_sqrt.mpr (by omega)
+    obtain ⟨m, hm⟩ : ∃ m, m = sqrt n / 2 := ⟨_, rfl⟩
+    have hm1 : 2 * m ≤ sqrt n := by omega
+    have hm2 : sqrt n + 1 ≤ 2 * m + 2 := by omega
     have hm3 : 2 ≤ m := by omega
     have h4m : 4 * m * m ≤ n := by
-      have h1 : 2 * m * (2 * m) ≤ Nat.sqrt n * Nat.sqrt n := Nat.mul_le_mul hm1 hm1
+      have h1 : 2 * m * (2 * m) ≤ sqrt n * sqrt n := Nat.mul_le_mul hm1 hm1
       nlinarith
     have hbig : n + 1 ≤ (2 * m + 2) * (2 * m + 2) := by
-      have h1 : (Nat.sqrt n + 1) * (Nat.sqrt n + 1) ≤ (2 * m + 2) * (2 * m + 2) :=
+      have h1 : (sqrt n + 1) * (sqrt n + 1) ≤ (2 * m + 2) * (2 * m + 2) :=
         Nat.mul_le_mul hm2 hm2
       omega
-    obtain ⟨p, hp, hmp, hp2⟩ := Nat.exists_prime_lt_and_le_two_mul m (by omega)
+    obtain ⟨p, hp, hmp, hp2⟩ := exists_prime_lt_and_le_two_mul m (by omega)
     have hodd : p ≠ 2 := by omega
     have hne : p ≠ 2 * m := by
       intro h0
       have h1 : 2 ∣ p := by
         rw [h0]
         exact dvd_mul_right 2 m
-      exact hodd ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).mp h1).symm
+      exact hodd ((prime_dvd_prime_iff_eq prime_two hp).mp h1).symm
     have hp3 : p ≤ 2 * m - 1 := by omega
-    have hcard : ((Finset.range (m + 1)).image (et p)).card = m + 1 := by
-      rw [Finset.card_image_of_injOn, Finset.card_range]
+    have hcard : ((range (m + 1)).image (et p)).card = m + 1 := by
+      rw [Finset.card_image_of_injOn, card_range]
       intro a ha b hb hab
       have ha' : a < p := by
-        have := Finset.mem_range.mp (Finset.mem_coe.mp ha)
+        have := mem_range.mp (mem_coe.mp ha)
         omega
       have hb' : b < p := by
-        have := Finset.mem_range.mp (Finset.mem_coe.mp hb)
+        have := mem_range.mp (mem_coe.mp hb)
         omega
       rcases et_sidon p hp hodd a a b b ha' hb' hb' (by rw [hab]) with ⟨h0, _⟩ | ⟨h0, _⟩
       · exact h0
       · exact h0
-    refine ⟨(Finset.range (m + 1)).image (et p), ?_, ?_, ?_⟩
+    refine ⟨(range (m + 1)).image (et p), ?_, ?_, ?_⟩
     · intro x hx
-      rw [Finset.mem_image] at hx
+      rw [mem_image] at hx
       obtain ⟨k, hk, rfl⟩ := hx
-      rw [Finset.mem_range] at hk ⊢
-      have hr : k ^ 2 % p < p := Nat.mod_lt _ hp.pos
+      rw [mem_range] at hk ⊢
+      have hr : k ^ 2 % p < p := mod_lt _ hp.pos
       have h1 : 2 * p * k ≤ 2 * p * m := Nat.mul_le_mul_left _ (by omega)
       have h2 : p * (2 * m + 1) ≤ (2 * m - 1) * (2 * m + 1) := Nat.mul_le_mul_right _ hp3
       have h3 : (2 * m - 1) * (2 * m + 1) + 1 = 4 * m * m := by
@@ -144,12 +146,12 @@ theorem sidon_exists : ∀ L : ℕ, 0 < L → ∃ A : Finset ℕ,
       unfold et
       nlinarith
     · intro i₁ h1 j₁ h2 i₂ h3 j₂ h4 h
-      rw [Finset.mem_coe, Finset.mem_image] at h1 h2 h3 h4
+      rw [mem_coe, mem_image] at h1 h2 h3 h4
       obtain ⟨a, ha, rfl⟩ := h1
       obtain ⟨c, hc, rfl⟩ := h2
       obtain ⟨b, hb, rfl⟩ := h3
       obtain ⟨d, hd, rfl⟩ := h4
-      rw [Finset.mem_range] at ha hb hc hd
+      rw [mem_range] at ha hb hc hd
       rcases et_sidon p hp hodd a b c d (by omega) (by omega) (by omega) h with
         ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact Or.inl ⟨rfl, rfl⟩

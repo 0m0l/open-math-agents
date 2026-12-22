@@ -228,6 +228,11 @@ post_claim() {
     log "$empty claims in a row with nothing to check: again in ${idle}s"; empty=0; sleep "$idle"; return 0
   fi
   empty=0
+  # (tools/site_batch.sh: no claim, the run's deadline too near for the checking server to get one in time. A later
+  # claim is only nearer it: the lane ends, never a claim loop to its end)
+  if grep -qE "^[0-9]{2}:[0-9]{2}:[0-9]{2} the run's deadline is too near for the checking server to get this claim \(.*\): nothing claimed$" "$clog"; then
+    log "the run's deadline is too near for the checking server to get a claim: the lane ends"; why=time; return 2
+  fi
   if grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} (the site is not live: nothing to take|the site's queue is empty|the run's deadline is too near for a claim's checks: nothing claimed|the checking server[^:]*: nothing claimed)" "$clog"; then
     if (( gate )); then backoff "nothing to claim now"; else log "nothing to claim now: again in ${idle}s"; sleep "$idle"; fi
   elif (( gate && src == 0 )); then gate_backs=0
@@ -250,7 +255,8 @@ else
 # directory $BC.site.<slot>, and the ref it fetches main into, refs/batch/main-s<slot>, BATCH_MAIN_REF, so a slower
 # fetch of one never moves the other's main back), with markers named by the claim's number in the lane, never reused
 # ($BC.ov/<n>.checked, .landed, .rc, .pid, .log). A claim starts only when none runs, or when the one running has ended
-# its checks (<n>.checked: it is landing), so at most two at once: one checking, one landing. Each is a process of its
+# its checks (<n>.checked: it is landing, or only lands a ladder's links, tools/site_batch_remote.sh r_checked_early,
+# still sending the links' dependents), so at most two at once: one checking, one landing. Each is a process of its
 # own, with its own lease renewals (tools/site_batch.sh renews its claim while it lives, whatever the other does). Each
 # is told the marker of the claim before it (SITE_LAND_AFTER: <n-1>.landed, written by tools/site_batch.sh once its
 # landing is over, and by the slot's shell when the claim ends, however it ended, or by this loop when neither the

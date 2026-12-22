@@ -1,12 +1,10 @@
 import OMAStatements.S_arxiv_2403_02079
-import Mathlib
-
 -- Adapted from the Apache-2.0 open batch PR #188699 by xor2k.
 
 open OMA.S_arxiv_2403_02079
 open scoped BigOperators Matrix.Norms.Frobenius
 
-private abbrev CollisionIndex := Fin 2 ⊕ Fin 1
+abbrev CollisionIndex := Fin 2 ⊕ Fin 1
 
 private noncomputable def collisionSign (b : Bool) : ℝ :=
   if b then -(5 / 13) else 5 / 13
@@ -35,7 +33,6 @@ private noncomputable def collisionRepresentation (b : Bool) (x : ℂ × ℝ) :
     !![a * c * (t - u), c * v]
     !![c ^ 2 * u + a ^ 2 * t]
 
-set_option maxHeartbeats 2000000 in
 private noncomputable def collisionHom (b : Bool) :
     (ℂ × ℝ) →+* Matrix CollisionIndex CollisionIndex ℝ where
   toFun := collisionRepresentation b
@@ -68,7 +65,7 @@ private noncomputable def collisionHom (b : Bool) :
     rintro (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
       simp [collisionRepresentation, Complex.add_re, Complex.add_im] <;> ring
 
-private lemma collisionHom_continuous (b : Bool) : Continuous (collisionHom b) := by
+lemma collisionHom_continuous (b : Bool) : Continuous (collisionHom b) := by
   change Continuous (collisionRepresentation b)
   apply continuous_matrix
   rintro (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
@@ -77,7 +74,7 @@ private lemma collisionHom_continuous (b : Bool) : Continuous (collisionHom b) :
 private noncomputable def fullTurn : ℂ × ℝ :=
   ((↑(2 * Real.pi) : ℂ) * Complex.I, 0)
 
-private lemma fullTurn_exp : NormedSpace.exp fullTurn = 1 := by
+lemma fullTurn_exp : NormedSpace.exp fullTurn = 1 := by
   apply Prod.ext
   · rw [Prod.fst_exp, ← Complex.exp_eq_exp_ℂ]
     change Complex.exp ((↑(2 * Real.pi) : ℂ) * Complex.I) = 1
@@ -86,8 +83,7 @@ private lemma fullTurn_exp : NormedSpace.exp fullTurn = 1 := by
   · rw [Prod.snd_exp]
     exact NormedSpace.exp_zero
 
-set_option maxHeartbeats 1000000 in
-private lemma collisionBlock_eq (b : Bool) :
+lemma collisionBlock_eq (b : Bool) :
     collisionBlock b = collisionHom b fullTurn := by
   change collisionBlock b = collisionRepresentation b fullTurn
   apply Matrix.ext
@@ -95,8 +91,7 @@ private lemma collisionBlock_eq (b : Bool) :
     norm_num [collisionBlock, collisionRepresentation, collisionA, collisionB, collisionSign,
       fullTurn, Complex.mul_re, Complex.mul_im, smul_eq_mul] <;> ring
 
-set_option maxHeartbeats 1000000 in
-private lemma collisionBlock_exp (b : Bool) :
+lemma collisionBlock_exp (b : Bool) :
     NormedSpace.exp (collisionBlock b) = 1 := by
   rw [collisionBlock_eq]
   calc
@@ -113,19 +108,19 @@ private lemma collisionBlock_exp (b : Bool) :
         simp_rw [map_inv_natCast_smul (collisionHom b) ℚ ℚ, map_pow]
     _ = 1 := by rw [fullTurn_exp, map_one]
 
-private lemma collision_frames (X : Matrix CollisionIndex (Fin 2) ℝ) :
+lemma collision_frames (X : Matrix CollisionIndex (Fin 2) ℝ) :
     NormedSpace.exp (collisionBlock false) * X *
         NormedSpace.exp ((1 - 2 * (8 : ℝ)) • collisionA) =
       NormedSpace.exp (collisionBlock true) * X *
         NormedSpace.exp ((1 - 2 * (8 : ℝ)) • collisionA) := by
   rw [collisionBlock_exp false, collisionBlock_exp true]
 
-private lemma collision_skew : collisionA.transpose = -collisionA := by
+lemma collision_skew : collisionA.transpose = -collisionA := by
   apply Matrix.ext
   intro i j
   fin_cases i <;> fin_cases j <;> simp [collisionA]
 
-private lemma collision_speed (b : Bool) :
+lemma collision_speed (b : Bool) :
     Real.sqrt
         (8 * (∑ i : Fin 2, ∑ j : Fin 2, (collisionA i j) ^ 2) +
           (∑ i : Fin 1, ∑ j : Fin 2, (collisionB b i j) ^ 2)) <
@@ -136,14 +131,13 @@ private lemma collision_speed (b : Bool) :
     simp [collisionA, collisionB, collisionSign, Fin.sum_univ_two] <;>
     nlinarith
 
-private lemma collision_ne : (collisionA, collisionB false) ≠ (collisionA, collisionB true) := by
+lemma collision_ne : (collisionA, collisionB false) ≠ (collisionA, collisionB true) := by
   intro h
   have he := congrArg
     (fun v : Matrix (Fin 2) (Fin 2) ℝ × Matrix (Fin 1) (Fin 2) ℝ => v.2 0 1) h
   simp [collisionB, collisionSign] at he
   linarith [Real.pi_pos]
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2403_02079.main) := by
   intro h
   have hRadius := (h 2 (by norm_num) 8 (by norm_num)).1

@@ -21,8 +21,11 @@ Auth (server spec): X-LF-Timestamp = unix seconds; X-LF-Signature = hex HMAC-SHA
 
 Usage:
   leanfast.py check FILE [--commit SHA]            one file (POST /v1/check, waits up to 60 s); prints the JSON result
-  leanfast.py batch --commit SHA FILE...           POST /v1/batches, then follows /events until batch.done;
-                                                   prints one JSON result per line (id = file path)
+  leanfast.py batch --commit SHA [--order N] FILE...
+                                                   POST /v1/batches, then follows /events until batch.done;
+                                                   prints one JSON result per line (id = file path). --order N: the
+                                                   files' server order keys, N, N+1, ... in the order given (absent:
+                                                   no order sent, the server's own)
 
 Steps for tools/site_batch.sh (the site's remote lanes, SITE_REMOTE_WAVES=1). Each prints ONE JSON line
 {"status": HTTP status as the server sent it (202 stays 202; 0: no answer), "retry_after": s or null, "body": the
@@ -206,12 +209,18 @@ def events(batch_id: str, after: int = 0, wait: int = 30):
     return ev.get("events", []), int(ev.get("next_after", after)), bool(ev.get("batch_done"))
 
 
-def batch(paths: list[str], commit: str, deadline_s: int = 3600):
+def batch(paths: list[str], commit: str, deadline_s: int = 3600, order: int | None = None):
     """Yields one result per file as it finishes; a file with no answer by the deadline yields verdict 'fault'.
     `commit` must be a commit on main (the server refuses others); the server's lts-check runs Lean on the file itself,
     against that main (its own reviewed copy of tools/check.sh's rules, PARITY.md: not the commit's tools/batch_check.sh).
-    A proof whose statement is not on main yet gets the missing-prerequisite rejection."""
-    b = request("POST", "/v1/batches", {"oma_commit": commit, "files": [_file(p) for p in paths]})
+    A proof whose statement is not on main yet gets the missing-prerequisite rejection.
+    `order`: the first file's order key (the server hands out jobs by order, then batch time), the next ones order + 1,
+    ...; None: no order sent (the server's own)."""
+    files = [_file(p) for p in paths]
+    if order is not None:
+        for i, f in enumerate(files):
+            f["order"] = order + i
+    b = request("POST", "/v1/batches", {"oma_commit": commit, "files": files})
     bid, after, left = b["batch_id"], 0, set(paths)
     end = time.time() + deadline_s
     while left and time.time() < end:
@@ -242,8 +251,11 @@ def main(argv):
         print(json.dumps(check(argv[1], commit)))
     elif argv[:1] == ["batch"] and "--commit" in argv:
         i = argv.index("--commit")
-        commit, files = argv[i + 1], argv[1:i] + argv[i + 2:]
-        for r in batch(files, commit):
+        commit, files, order = argv[i + 1], argv[1:i] + argv[i + 2:], None
+        if "--order" in files:
+            j = files.index("--order")
+            order, files = int(files[j + 1]), files[:j] + files[j + 2:]
+        for r in batch(files, commit, order=order):
             print(json.dumps(r), flush=True)
     elif argv[:1] == ["capacity"]:
         print(json.dumps(call("GET", "/v1/capacity", timeout=30)))

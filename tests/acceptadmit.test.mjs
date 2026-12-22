@@ -82,7 +82,11 @@ async function setup(rows = [[70, "proofs/a.lean"], [71, "proofs/b.lean"], [72, 
     db.prepare("INSERT INTO sub_queue (seq, submission, state, claim, claim_until, updated_at) VALUES (?, 'sub1', 'claimed', ?, ?, ?)").run(seq, CLAIM, ISO(3600_000), ISO(-60_000));
   }
   for (const q of PR_LEDGER_SCHEMA) db.exec(q);
-  db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at) VALUES (1, 1, NULL, 1, 1, NULL, 1, 1, ?, ?)").run(ISO(0), ISO(0));
+  db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at, from_at) VALUES (1, 1, NULL, 1, 1, 0, 1, 1, ?, ?, '2000-01-01T00:00:00.000Z')").run(ISO(0), ISO(0));
+  // (a head seeded by contract 12: its c12_gen = done_gen, as a contract-12 seed's final chunk leaves it (round 3,
+  // lib/acceptshadow.ts ledgerSeededC12); added when the head came from the migrations, as the Worker's first use adds it)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('pr_ledger_c9_head') WHERE name = 'c12_gen'").get()) db.exec("ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER");
+  db.exec("UPDATE pr_ledger_c9_head SET c12_gen = done_gen");
   // (shadow-accept r3: the credit at acceptance is armed only once sub_meta 'accept_credit_on' is ACCEPT_CREDIT_ARM_MS old)
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('accept_credit_on', ?)").run(ISO(-86_400_000));
   return { db, dbx };
@@ -396,4 +400,18 @@ test("r8 P2: main rolled back (an invalidation): main_sync_hist emptied in the s
   assert.deepEqual(rows(), [B2]);
   const ad = await laneAdmit(dbx, [{ ...laneFile(70, "proofs/a.lean", await k.sign(record(70, "proofs/a.lean", { env_commit: D })), { envCommit: D }), admit: null, envOnMain: null }], NOW, globalThis.__acc.verify);
   assert.deepEqual(ad.files.map((f) => [f.admit, f.envOnMain]), [["env_unknown", null]]);
+});
+
+test("hz1's own seq (prod 19 Dec): a lane accept whose record carries hz1's counter is admitted and credited through its claim's batch only", async () => {
+  const { db, dbx } = await setup();
+  const { k, post } = await laneSite(dbx);
+  hist(db, MAIN, 60_000);
+  // (another claim's batch: receipt_refused at the admission, receipt_mismatch at the accept; never credited)
+  const [[, b0]] = await quietly(async () => post({ action: "accept", claim: CLAIM, files: [laneFile(71, "proofs/b.lean",
+    await k.sign(record(71, "proofs/b.lean", { seq: 1713, client_batch_id: "c20261219120000hzl0a1b2c3e-p1" })))] }));
+  assert.deepEqual(b0.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse.includes("receipt_mismatch"), r.refuse.includes("admit:receipt_refused")]), [[71, false, false, true, true]]);
+  const [[, b1]] = await quietly(async () => post({ action: "accept", claim: CLAIM, files: [laneFile(70, "proofs/a.lean",
+    await k.sign(record(70, "proofs/a.lean", { seq: 1712, client_batch_id: `${CLAIM}-p1` })))] }));
+  assert.deepEqual(b1.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse]), [[70, true, true, []]]);
+  assert.equal(states(db)[70], "accepted");
 });

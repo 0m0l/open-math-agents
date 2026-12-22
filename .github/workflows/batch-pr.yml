@@ -149,7 +149,7 @@ jobs:
           WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           ACCEPT: ${{ vars.SITE_REMOTE_ACCEPT || 'check' }}
           SECOND_TRY: ${{ vars.SITE_SECOND_TRY || '1' }}
-          URL: ${{ vars.LEANFAST_URL || '' }}
+          URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
           CHECKS_HERE: ${{ (inputs.pr || inputs.dry_run) && '1' || '' }}
         run: |
@@ -165,7 +165,7 @@ jobs:
             echo "::error title=batch-pr::SITE_NO_LOCAL_LEAN=1 (runner: ${KIND:-unknown}): a pull request's run and a dry run check a [batch] pull request with Lean on this runner, which it must never do: run it on a GitHub-hosted runner"; exit 1
           fi
           if [[ $WAVES != 1 || $ACCEPT != land || $SECOND_TRY == 0 || -z $URL || -z $KEYS ]]; then
-            echo "::error title=batch-pr::SITE_NO_LOCAL_LEAN=1 (runner: ${KIND:-unknown}) needs the checking server in land mode (variables SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_URL; secrets LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing checked"; exit 1
+            echo "::error title=batch-pr::SITE_NO_LOCAL_LEAN=1 (runner: ${KIND:-unknown}) needs the checking server in land mode (variables SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_SITE_URL or LEANFAST_URL; secrets LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing checked"; exit 1
           fi
           echo "SITE_NO_LOCAL_LEAN=1: no Lean on this runner; [batch] pull requests are left to a hosted runner, the site's claims go to the checking server"
       - name: The site lane asked for
@@ -318,13 +318,14 @@ jobs:
         run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
       # Main's clone, kept across jobs (18 Dec: the clone took 25-45 min in every job, 8 full clones a loop): a cache of
       # $WS/.git under a stable daily key, oma-ws-v1-<UTC day> (an earlier day's matches too). A job that restores it
-      # fetches only main's new commits; one that restores nothing, or whose restored clone is damaged or cannot fetch
-      # in 10 minutes, clones as before (the 45-minute cap, one more try). The cache holds the clone as "git clone
-      # --no-checkout" leaves it (commits and trees, no blobs, no index, no work tree, ~0.5-1 GB): saved below before
-      # main's work tree is checked out and before any tool touches $WS (refs/batch/*, a shallow fetch, a push's
-      # credentials). Saved once a day: by the loop's shard 0 on main when today's key was not there, only while the
-      # repository's caches stay under OMA_WS_CACHE_MAX_GB (variable, default 7 GB) with it, so that lean-mnt-v1-* is never
-      # evicted for it; the older days' saves are then dropped. A cache only: none of this can fail the job.
+      # fetches only main's new commits (tried again while GitHub is busy; kept stale if none goes through); one that
+      # restores nothing, or whose restored clone is damaged, clones as before (the 45-minute cap, one more try). The
+      # cache holds the clone as "git clone --no-checkout" leaves it (commits and trees, no blobs, no index, no work
+      # tree, ~0.5-1 GB): saved below before main's work tree is checked out and before any tool touches $WS
+      # (refs/batch/*, a shallow fetch, a push's credentials). Saved once a day: by the loop's shard 0 on main when
+      # today's key was not there, only while the repository's caches stay under OMA_WS_CACHE_MAX_GB (variable, default
+      # 7 GB) with it, so that lean-mnt-v1-* is never evicted for it; the older days' saves are then dropped. A cache
+      # only: none of this can fail the job.
       - name: The day of main's cached clone
         id: ws_day
         run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
@@ -338,10 +339,14 @@ jobs:
           key: oma-ws-v1-${{ steps.ws_day.outputs.day }}
           restore-keys: oma-ws-v1-
       - name: Main's clone from the cache
-        # (used only if it is the clone the next step makes: this repository's origin, a blob-less partial clone of main
-        # alone, not shallow, HEAD on main and no index; at most 2 days old, since a skipped day's save leaves an old entry
-        # pinned, and at most 30 packs, since gc is off and each day's save adds one; then main's new commits, at most 10
-        # minutes, and main's first-parent history read end to end. Anything else: the next step removes it and clones)
+        # (tools/ws_cache_fetch.sh. Used only if it is the clone the next step makes, intact, at most 2 days old and 30
+        # packs: anything else, the next step removes it and clones (ws-cache=damaged or unusable in the log). Then main's
+        # new commits: a fetch that fails (an HTTP 429 "heavy server load", a 5xx, a timeout) is tried again after 60, 120
+        # and 240 s, with jitter, within 9 minutes, and never means a new clone: if none goes through, the clone is kept
+        # as it is, stale (ws-cache=stale-kept; outputs ok=1 and stale=1), main being fetched again by what reads or lands
+        # on it. 19 Dec, run 50524798446: a failed fetch was taken for a damaged clone, and the full clones started
+        # instead timed out twice under the same 429s, exit 124. One ws-cache= line per job: fetch-ok, fetch-retried-ok,
+        # stale-kept, damaged or unusable)
         id: ws_reuse
         if: ${{ steps.ws_cache.outputs.cache-matched-key != '' }}
         continue-on-error: true
@@ -349,26 +354,8 @@ jobs:
         env:
           RESTORED: ${{ steps.ws_cache.outputs.cache-matched-key }}
           TODAY: ${{ steps.ws_day.outputs.day }}
-        run: |
-          set -o pipefail
-          url="https://github.com/${{ github.repository }}"
-          [[ -d $WS/.git ]] || { echo "main's cached clone ($RESTORED): nothing restored"; exit 0; }
-          day=${RESTORED#oma-ws-v1-}; d0=0; d1=0
-          [[ $day =~ ^[0-9]{8}$ ]] && d0=$(date -u -d "$day" +%s 2>/dev/null) && d1=$(date -u -d "$TODAY" +%s 2>/dev/null) || d0=0
-          if (( d0 == 0 || d1 - d0 > 2 * 86400 )); then echo "::notice title=batch-pr::main's cached clone ($RESTORED) is over 2 days old: cloned again"; exit 0; fi
-          packs=$(find "$WS/.git/objects/pack" -maxdepth 1 -name '*.pack' 2>/dev/null | wc -l) || packs=999
-          if (( packs > 30 )); then echo "::notice title=batch-pr::main's cached clone ($RESTORED) has $packs packs: cloned again"; exit 0; fi
-          if [[ $(git -C "$WS" remote get-url origin 2>/dev/null) == "$url" && $(git -C "$WS" config remote.origin.promisor) == true &&
-                $(git -C "$WS" config remote.origin.partialclonefilter) == blob:none && $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false &&
-                $(git -C "$WS" symbolic-ref -q HEAD) == refs/heads/main && ! -e $WS/.git/index ]] &&
-             git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}' > /dev/null &&
-             timeout -k 30 600 git -C "$WS" -c gc.auto=0 -c maintenance.auto=false fetch -q --no-tags origin "+refs/heads/main:refs/remotes/origin/main" &&
-             tip=$(git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}') && git -C "$WS" update-ref refs/heads/main "$tip" &&
-             n=$(timeout 300 git -C "$WS" rev-list --first-parent --count refs/heads/main); then
-            echo "ok=1" >> "$GITHUB_OUTPUT"; echo "main's clone from the cache ($RESTORED, $packs packs), fetched to $tip ($n first-parent commits)"
-          else
-            echo "::warning title=batch-pr::main's cached clone ($RESTORED) is damaged or could not fetch: cloned again"
-          fi
+          URL: https://github.com/${{ github.repository }}
+        run: bash tools/ws_cache_fetch.sh
       - name: Main with history, for the checks and the batch commit
         if: ${{ steps.stagger.outputs.past != '1' }}
         # 18 Dec: the clone took 25-30 min (a slow GitHub); with no limit it could take the job past its 300 min. A cap,
@@ -387,10 +374,11 @@ jobs:
       # (main's clone for the next jobs: the loop's shard 0 on main, and a site lane's run (18 Dec: the loop's run pending
       # behind another from 20:42Z, nothing saved, every lane cloning for 25-40 min), when today's key was not restored;
       # not saved when today's key is there already (another job saved it first: the first to finish its clone saves),
-      # nor when the repository's caches would go over OMA_WS_CACHE_MAX_GB with it, or their usage cannot be read)
+      # nor when the repository's caches would go over OMA_WS_CACHE_MAX_GB with it, or their usage cannot be read; nor a
+      # restored clone kept stale, Main's clone from the cache: its main is not today's)
       - name: Room for main's cached clone
         id: ws_room
-        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && steps.ws_reuse.outputs.stale != '1' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 6
         env:
@@ -516,7 +504,7 @@ jobs:
           # the remote checking server for the site's claims (tools/site_batch.sh "remote"): off unless the repository
           # variable SITE_REMOTE_WAVES is 1 and the three LEANFAST_* are set; SITE_REMOTE_ACCEPT check|land, SITE_REMOTE_FAULT
           # defer|local (variables; defaults check, defer). SITE_NO_LOCAL_LEAN: from the first step (the job's environment)
-          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
@@ -527,6 +515,7 @@ jobs:
           # bigger [site] pushes leave the shared push gap's slots to the batch groups (9 Dec: the lanes took 19-21 of 24)
           BATCH_WAVE_SECONDS: ${{ vars.SITE_WAVE_SECONDS || '150' }}
           SITE_WAVE_MIN_SECONDS: ${{ vars.SITE_WAVE_MIN_SECONDS || '0' }}
+          SITE_DEPWAIT_MIN_SECONDS: ${{ vars.SITE_DEPWAIT_MIN_SECONDS || '0' }}   # (a ladder's wave, r_depwait: its own minimum; 0: at once)
           # a landing's wait for the merger's turn, at most (tools/site_batch.sh yield_capped; variable, 0: the 90 waits' cap alone, as before)
           SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}
           # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
@@ -536,20 +525,42 @@ jobs:
           # pull request's head every ~10 minutes, not one per job and pass): off by default (each job lists them, as before);
           # the repository variable BATCH_HEADS_SHARE=1 turns it on
           BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}
+          # a site claim's whole read of the open batches' heads, at most (tools/batch_lib.sh build_open_paths; variable,
+          # seconds, 60 to 3600; 0: off, each step on its own budget as before): past it the heads not read are unread,
+          # holding only the files they may hold (19 Dec: 45+ minutes before a claim's first file reached the checking server)
+          SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '300' }}
+          # the already_on_main purge (tools/site_batch.sh --main-sync, shard 0's sweep): rounds per run and its time bound
+          # (variables; defaults 60 and 1200 to clear the identical-blob backlog; 5 and 180 were the old defaults)
+          SITE_PURGE_ROUNDS: ${{ vars.SITE_PURGE_ROUNDS || '60' }}
+          SITE_PURGE_SECONDS: ${{ vars.SITE_PURGE_SECONDS || '1200' }}
+          # how often shard 0 starts the site's main sync and the purge after it (tools/batch_pr.sh maybe_main_sync; variable,
+          # minutes, 5 to 1440; empty: BATCH_SWEEP_MINUTES' 120, as before, when it went with the credit sweep)
+          SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
           # a site lane's next claim checked while its previous claim lands (tools/site_lane.sh: at most two at once, landing
           # in claim order); the variable SITE_LANE_OVERLAP=1 turns it on, 0 (default): one claim at a time, as before
           SITE_LANE_OVERLAP: ${{ vars.SITE_LANE_OVERLAP || '0' }}
+          # (under the overlap: a claim whose files left only wait for a ladder's link to land tells the lane its checks are
+          # over, so the next claim feeds the checking server meanwhile, tools/site_batch_remote.sh r_checked_early; the
+          # variable SITE_LANE_CHECKED_EARLY=0: after all its checks only, as before)
+          SITE_LANE_CHECKED_EARLY: ${{ vars.SITE_LANE_CHECKED_EARLY || '1' }}
           # checked batches land together (tools/batch_pr.sh): up to BATCH_GROUP_MAX per push, at the latest BATCH_GROUP_WAIT
           # seconds after the first (variables; defaults 8 and 300: as before. 12 Dec: groups averaged 2.6, flushed by the wait)
           BATCH_GROUP_MAX: ${{ vars.BATCH_GROUP_MAX || '8' }}
           BATCH_GROUP_WAIT: ${{ vars.BATCH_GROUP_WAIT || '300' }}
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
+          # the site's main observed by shard 0's loop every BATCH_MAIN_OBSERVE_SECONDS (tools/batch_pr.sh; variable,
+          # seconds, 0: never; unset or empty: the script's default, 300)
+          BATCH_MAIN_OBSERVE_SECONDS: ${{ vars.BATCH_MAIN_OBSERVE_SECONDS || '' }}
           SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
           SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '' }}   # (the loop's shards: files per site claim, below; unset: 10, or 200 under .github/publisher-lanes)
+          # (the loop's shards only: a site claim's deadline after the loop's end, seconds; unset: 4200, as before. A shard's
+          # claim taken late in its loop holds the whole run, and the next loop waits for it in the batch-pr concurrency
+          # group, while [batch] lands nothing: ~600 ends the run soon after its loop. The site lanes keep their own)
+          SHARD_SITE_AFTER: ${{ vars.SHARD_SITE_DEADLINE_AFTER_LOOP || '' }}
           # the decision store (tools/writer_admission.py offer-lane / wait), read only while .github/publisher-lanes is
           # "use" on main (tools/batch_lib.sh publisher_lanes_on): the [batch] and [site] landings go to the publisher;
           # and by the credit of a landing that carries the publisher's Published-by line (publisher_landing: its owner
@@ -603,12 +614,16 @@ jobs:
             # 500, the lanes down). 10 Dec: a shard's one claim of 100 files held 4 of the 6 shards for 80-231 minutes
             # each (42% of their time), checking no [batch] meanwhile
             # (200 minutes less this shard's wait at the start: Stagger the loop's start)
-            BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
+            BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
       # the re-check mismatches this job could not get to the site (tools/site_batch.sh recheck_outbox_send removes the
-      # file once the site took them all: then nothing is uploaded); deleted by the run that sends them (r3 review P1-d)
+      # file once the site took them all: then nothing is uploaded); deleted by the run that sends them (r3 review P1-d).
+      # Julian 19 Dec P1: no longer best-effort. Up to 3 tries (30 s, then 90 s apart; overwrite: a try that failed half
+      # way may have left the name taken); each try is continue-on-error so the steps below run exactly as before, and
+      # when all 3 failed the job's last step (The recheck outbox was not uploaded) fails the job, loudly, with the seqs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        id: outbox_up1
         if: ${{ always() && steps.work.outcome != 'skipped' }}
         continue-on-error: true
         timeout-minutes: 5
@@ -616,6 +631,37 @@ jobs:
           name: oma-recheck-outbox-${{ matrix.shard }}
           path: /mnt/oma/oma-recheck-outbox.jsonl
           if-no-files-found: ignore
+          overwrite: true
+      - name: The recheck outbox's upload failed, wait before trying again
+        if: ${{ always() && steps.outbox_up1.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: echo "::warning::the recheck outbox's upload failed (try 1 of 3)"; sleep 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        id: outbox_up2
+        if: ${{ always() && steps.outbox_up1.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: oma-recheck-outbox-${{ matrix.shard }}
+          path: /mnt/oma/oma-recheck-outbox.jsonl
+          if-no-files-found: ignore
+          overwrite: true
+      - name: The recheck outbox's upload failed again, wait before the last try
+        if: ${{ always() && steps.outbox_up2.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: echo "::warning::the recheck outbox's upload failed (try 2 of 3)"; sleep 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        id: outbox_up3
+        if: ${{ always() && steps.outbox_up2.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: oma-recheck-outbox-${{ matrix.shard }}
+          path: /mnt/oma/oma-recheck-outbox.jsonl
+          if-no-files-found: ignore
+          overwrite: true
       - name: Start the next loop
         # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
         # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or
@@ -803,6 +849,18 @@ jobs:
             timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
           done
           echo "older open-batch map saves dropped: $dropped"
+      # (Julian 19 Dec P1) the recheck outbox's 3 uploads all failed: the mismatches it held reach no later run and the
+      # hosted runner's disk goes with the job. The job fails here (the last step: nothing above changes), with an error
+      # annotation and the seqs in the log and the step summary, for an operator to send them to the site by hand
+      - name: The recheck outbox was not uploaded (ALERT)
+        if: ${{ always() && steps.outbox_up3.outcome == 'failure' }}
+        timeout-minutes: 1
+        run: |
+          f=/mnt/oma/oma-recheck-outbox.jsonl
+          n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
+          echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs) are not durable: send them by hand"
+          { echo "### ALERT: the recheck outbox was not uploaded"; echo; echo "$n mismatch(es), seqs: \`$seqs\`"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
   # The site gate (the input lane=gate: a run of its own, group batch-pr-gate, named "batch-pr site lane gate"): N
   # persistent site check workers, stock Lean, landing only through the publisher (.github/workflows/site-gate.yml says
   # how it is switched on). Called from here: the site takes the queue's OIDC token from batch-pr.yml on main only.
@@ -880,11 +938,11 @@ jobs:
       - name: The checking server (the split has no Lean)
         env:
           WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
-          URL: ${{ vars.LEANFAST_URL || '' }}
+          URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
         run: |
           if [[ $WAVES != 1 || -z $URL || -z $KEYS ]]; then
-            echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
+            echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_SITE_URL or LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
             exit 9
           fi
           echo "the checking server is set up (SITE_REMOTE_WAVES=1, LEANFAST_URL and keys set)"
@@ -942,7 +1000,7 @@ jobs:
           REPO: ${{ github.repository }}
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}   # (as the batch job's)
           BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}   # (as the batch job's)
-          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
@@ -1149,7 +1207,7 @@ jobs:
           NEEDLOC: ${{ needs.site_claim.outputs.needloc }}
           CORR: ${{ needs.site_claim.outputs.correlation }}
           LANDED: ${{ needs.site_claim.outputs.landed }}
-          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
