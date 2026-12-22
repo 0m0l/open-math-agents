@@ -102,12 +102,11 @@ theorem joinG_card {a n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) {C : Type} [Decidab
         intro u v huv h
         exact c.valid (show (joinG a n).Adj (Sum.inr u) (Sum.inr v) from huv)
           (congrArg Subtype.val h))
-    have := c'.colorable
-    simpa using this
-  have h3 : (3 : ℕ∞) ≤ ((T \ K).card : ℕ∞) := by
-    rw [← chromaticNumber_cycleGraph_of_odd n hn hodd]
-    exact chromaticNumber_le_iff_colorable.mpr hcol
-  have h3' : 3 ≤ (T \ K).card := by exact_mod_cast h3
+    simpa using c'.colorable
+  have h3' : 3 ≤ (T \ K).card := by
+    have h := chromaticNumber_le_iff_colorable.mpr hcol
+    rw [chromaticNumber_cycleGraph_of_odd n hn hodd] at h
+    exact_mod_cast h
   have := Finset.card_sdiff_of_subset hKT
   omega
 
@@ -191,7 +190,7 @@ theorem joinG_coloring {a n : ℕ} (hodd : Odd n) (v0 : Fin n) {C : Type}
     · have hv' : v ≠ v0 := fun e => hv (by rw [e])
       refine ⟨⟨a + par v0 v, by have := par_lt v0 v; omega⟩, ?_⟩
       show f (Sum.inr v) = _
-      simp only [f, if_neg hv']
+      simp [f, if_neg hv']
 
 
 
@@ -475,12 +474,7 @@ def G (h : ℕ) : SimpleGraph (Vtx h) where
     · refine Or.inl ⟨h1.symm, ?_⟩
       rcases u with x | y | a <;> rcases v with x' | y' | b <;>
         simp only [modAdj] at h2 ⊢
-      · exact h2.symm
-      · exact h2
-      · exact h2.symm
-      · exact h2
-      · exact h2
-      · exact h2
+      all_goals first | exact h2 | exact h2.symm
     · refine Or.inr ⟨fun e => h1 e.symm, ?_⟩
       rcases u with x | y | a <;> rcases v with x' | y' | b <;>
         simp only [crossAdj] at h2 ⊢
@@ -553,16 +547,13 @@ theorem lb5 {h : ℕ} (hodd : Odd h) (h3 : 3 ≤ h) (c : (G h).Coloring (Fin 17)
   obtain ⟨y, hy⟩ := lb2 c i α β hαβ
   -- row of xa is all β, row of xb is all α
   have h1 : c (actv h i xa y) = β := by
-    by_contra hne
-    have := hno xa y
     by_cases hα : c (actv h i xa y) = α
-    · exact c.valid (adj_sv_act i xa y) (hxa.trans hα.symm)
-    · exact hne (this hα)
+    · exact (c.valid (adj_sv_act i xa y) (hxa.trans hα.symm)).elim
+    · exact hno xa y hα
   have h2 : c (actv h i xb y) = α := by
-    by_contra hne
     by_cases hα : c (actv h i xb y) = α
-    · exact hne hα
-    · exact c.valid (adj_sv_act i xb y) (hxb.trans (hno xb y hα).symm)
+    · exact hα
+    · exact (c.valid (adj_sv_act i xb y) (hxb.trans (hno xb y hα).symm)).elim
   rcases hy with hy | hy
   · exact c.valid (adj_tv_act i xb y) (hy.trans h2.symm)
   · exact c.valid (adj_tv_act i xa y) (hy.trans h1.symm)
@@ -581,18 +572,8 @@ theorem Sset_card_le : ∃ F : Finset Lam, F.card ≤ 2 * P ∧ ∀ s ∈ Sset, 
   · intro s hs
     have hs2 : s.2 = s.1 ^ 2 ∨ s.2 = -s.1 ^ 2 := hs.2
     cases hs2 with
-    | inl hb =>
-      have h1 : branch (s.1, true) = s := by
-        unfold branch
-        exact Prod.ext rfl (by simpa using hb.symm)
-      rw [← h1]
-      exact Finset.mem_image_of_mem branch (Finset.mem_univ _)
-    | inr hb =>
-      have h1 : branch (s.1, false) = s := by
-        unfold branch
-        exact Prod.ext rfl (by simpa using hb.symm)
-      rw [← h1]
-      exact Finset.mem_image_of_mem branch (Finset.mem_univ _)
+    | inl hb => exact Finset.mem_image.mpr ⟨(s.1, true), Finset.mem_univ _, Prod.ext rfl hb.symm⟩
+    | inr hb => exact Finset.mem_image.mpr ⟨(s.1, false), Finset.mem_univ _, Prod.ext rfl hb.symm⟩
 
 /-- LB3: a colour that is popular in a row. -/
 theorem lb3 {h : ℕ} (c : (G h).Coloring (Fin 17)) (i : Fin 7) (x : VS h) :
@@ -687,18 +668,13 @@ theorem not_colorable (h : ℕ) (hodd : Odd h) (h3 : 3 ≤ h) : ¬ (G h).Colorab
     obtain ⟨x1, h1⟩ := hβ i
     exact ⟨lb4 c hij x0 (α i) h0 x y, lb4 c hij x1 (β i) h1 x y⟩
   -- but it does occur in its own part
-  have occα : ∀ i, ∃ x y, c (actv h i x y) = α i := by
-    intro i
-    obtain ⟨x0, h0⟩ := hα i
-    have hpos : 0 < (Finset.univ.filter (fun y : VT => c (actv h i x0 y) = α i)).card := by omega
+  have occ : ∀ (i : Fin 7) (β : Fin 17),
+      (∃ x, 2 * P < (Finset.univ.filter (fun y : VT => c (actv h i x y) = β)).card) →
+      ∃ x y, c (actv h i x y) = β := by
+    rintro i β ⟨x0, h0⟩
+    have hpos : 0 < (Finset.univ.filter (fun y : VT => c (actv h i x0 y) = β)).card := by omega
     obtain ⟨y, hy⟩ := Finset.card_pos.mp hpos
     exact ⟨x0, y, (Finset.mem_filter.mp hy).2⟩
-  have occβ : ∀ i, ∃ x y, c (actv h i x y) = β i := by
-    intro i
-    obtain ⟨x1, h1⟩ := hβ i
-    have hpos : 0 < (Finset.univ.filter (fun y : VT => c (actv h i x1 y) = β i)).card := by omega
-    obtain ⟨y, hy⟩ := Finset.card_pos.mp hpos
-    exact ⟨x1, y, (Finset.mem_filter.mp hy).2⟩
   -- a third colour in every part
   have hthird : ∀ i, ∃ x y, c (actv h i x y) ≠ α i ∧ c (actv h i x y) ≠ β i :=
     fun i => lb5 hodd h3 c i (α i) (β i) (hαβ i)
@@ -716,13 +692,13 @@ theorem not_colorable (h : ℕ) (hodd : Odd h) (h3 : 3 ≤ h) : ¬ (G h).Colorab
       · rfl
     · exfalso
       cases b <;> cases b' <;> simp only [ab, if_true, Bool.false_eq_true, if_false] at he
-      · obtain ⟨x, y, hxy⟩ := occβ i
+      · obtain ⟨x, y, hxy⟩ := occ i (β i) (hβ i)
         exact (priv j i (Ne.symm hij) x y).2 (hxy.trans he)
-      · obtain ⟨x, y, hxy⟩ := occβ i
+      · obtain ⟨x, y, hxy⟩ := occ i (β i) (hβ i)
         exact (priv j i (Ne.symm hij) x y).1 (hxy.trans he)
-      · obtain ⟨x, y, hxy⟩ := occα i
+      · obtain ⟨x, y, hxy⟩ := occ i (α i) (hα i)
         exact (priv j i (Ne.symm hij) x y).2 (hxy.trans he)
-      · obtain ⟨x, y, hxy⟩ := occα i
+      · obtain ⟨x, y, hxy⟩ := occ i (α i) (hα i)
         exact (priv j i (Ne.symm hij) x y).1 (hxy.trans he)
   -- γ avoids the 14 popular colours
   have hγ : ∀ i, γ i ∈ (Finset.univ : Finset (Fin 17)) \ (Finset.univ.image ab) := by
@@ -790,8 +766,7 @@ theorem module_col (h : ℕ) (hodd : Odd h) (m : Fin 7) (x0 : Fin h) (y0 : Fin (
   classical
   have hPodd : Odd (P * P) := by decide
   obtain ⟨ιS, hιS, hιS'⟩ := pool {Sum.inl (m, true)} 16 (by simp)
-  obtain ⟨ιT, hιT, hιT'⟩ := pool {Sum.inl (m, true), Sum.inl (m, false)} 15 (by
-    rw [Finset.card_pair (by simp)])
+  obtain ⟨ιT, hιT, hιT'⟩ := pool {Sum.inl (m, true), Sum.inl (m, false)} 15 (by simp)
   obtain ⟨cS, hS1, hS2⟩ := joinG_coloring (a := 14) hodd x0 (Sum.inl (m, true)) ιS hιS
     (fun i => by simpa using hιS' i)
   obtain ⟨cT, hT1, hT2⟩ := joinG_coloring (a := 13) hPodd y0 (Sum.inl (m, false)) ιT hιT
@@ -804,35 +779,27 @@ theorem module_col (h : ℕ) (hodd : Odd h) (m : Fin 7) (x0 : Fin h) (y0 : Fin (
     intro v hv
     obtain ⟨k, hk⟩ := hT2 v hv
     rw [hk]
-    have := hιT' k
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at this
-    exact this
+    simpa using hιT' k
+  let cmA : VS h × VT → Col := fun b =>
+    if b.1 = Sum.inr x0 then (if b.2 = Sum.inr y0 then Sum.inr g else Sum.inl (m, false))
+    else Sum.inl (m, true)
   let cm : Mod h → Col := fun u => match u with
     | Sum.inl x => cS x
     | Sum.inr (Sum.inl y) => cT y
-    | Sum.inr (Sum.inr a) =>
-        if a.1 = Sum.inr x0 then (if a.2 = Sum.inr y0 then Sum.inr g else Sum.inl (m, false))
-        else Sum.inl (m, true)
-  have hSA : ∀ b : VS h × VT, cS b.1 ≠ cm (Sum.inr (Sum.inr b)) := by
+    | Sum.inr (Sum.inr a) => cmA a
+  have hSA : ∀ b : VS h × VT, cS b.1 ≠ cmA b := by
     intro b
-    show cS b.1 ≠ (if b.1 = Sum.inr x0 then (if b.2 = Sum.inr y0 then Sum.inr g
-      else Sum.inl (m, false)) else Sum.inl (m, true))
+    unfold cmA
     by_cases hx : b.1 = Sum.inr x0
     · rw [if_pos hx, hx, hS1]
-      by_cases hy : b.2 = Sum.inr y0
-      · rw [if_pos hy]; simp
-      · rw [if_neg hy]; simp
-    · rw [if_neg hx]
-      exact hS3 _ hx
-  have hTA : ∀ b : VS h × VT, cT b.2 ≠ cm (Sum.inr (Sum.inr b)) := by
+      by_cases hy : b.2 = Sum.inr y0 <;> simp [hy]
+    · rw [if_neg hx]; exact hS3 _ hx
+  have hTA : ∀ b : VS h × VT, cT b.2 ≠ cmA b := by
     intro b
-    show cT b.2 ≠ (if b.1 = Sum.inr x0 then (if b.2 = Sum.inr y0 then Sum.inr g
-      else Sum.inl (m, false)) else Sum.inl (m, true))
+    unfold cmA
     by_cases hy : b.2 = Sum.inr y0
     · rw [if_pos hy, hy, hT1]
-      by_cases hx : b.1 = Sum.inr x0
-      · rw [if_pos hx]; simp
-      · rw [if_neg hx]; simp
+      by_cases hx : b.1 = Sum.inr x0 <;> simp [hx]
     · rw [if_neg hy]
       by_cases hx : b.1 = Sum.inr x0
       · rw [if_pos hx]; exact (hT3 _ hy).2
@@ -846,21 +813,13 @@ theorem module_col (h : ℕ) (hodd : Odd h) (m : Fin 7) (x0 : Fin h) (y0 : Fin (
     · subst hadj; exact fun e => hSA a e.symm
     · subst hadj; exact fun e => hTA a e.symm
   · intro a
-    show (∃ b, (if a.1 = Sum.inr x0 then (if a.2 = Sum.inr y0 then Sum.inr g
-      else Sum.inl (m, false)) else Sum.inl (m, true)) = Sum.inl (m, b)) ∨
-      (a = (Sum.inr x0, Sum.inr y0) ∧ (if a.1 = Sum.inr x0 then (if a.2 = Sum.inr y0 then Sum.inr g
-      else Sum.inl (m, false)) else Sum.inl (m, true)) = Sum.inr g)
+    show (∃ b, cmA a = Sum.inl (m, b)) ∨ (a = (Sum.inr x0, Sum.inr y0) ∧ cmA a = Sum.inr g)
+    unfold cmA
     by_cases hx : a.1 = Sum.inr x0
     · by_cases hy : a.2 = Sum.inr y0
-      · right
-        rw [if_pos hx, if_pos hy]
-        exact ⟨Prod.ext hx hy, rfl⟩
-      · left
-        rw [if_pos hx, if_neg hy]
-        exact ⟨false, rfl⟩
-    · left
-      rw [if_neg hx]
-      exact ⟨true, rfl⟩
+      · right; rw [if_pos hx, if_pos hy]; exact ⟨Prod.ext hx hy, rfl⟩
+      · left; rw [if_pos hx, if_neg hy]; exact ⟨false, rfl⟩
+    · left; rw [if_neg hx]; exact ⟨true, rfl⟩
 
 /-- Colouring of all of `G h` from special cells `(xs m, ys m)` and classes `cls m`: the only
 monochromatic edges join the special cells of two different modules of the same class. -/
@@ -932,28 +891,28 @@ theorem classes (c0 c1 s t : Lam) (hs : s ∈ Sset) (ht : t ∈ Sset) (hst : s +
   · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
   · refine Or.inr (Or.inr ?_)
     show c0 - (c1 + s) ∈ Sset
-    rw [e1]; exact ht
+    rwa [e1]
   · refine Or.inr (Or.inr ?_)
     show c1 + s - c0 ∈ Sset
-    rw [e2]; exact hnt
+    rwa [e2]
   · refine Or.inr (Or.inr ?_)
     show c1 - (c1 + s) ∈ Sset
-    rw [e3]; exact hns
+    rwa [e3]
   · refine Or.inr (Or.inr ?_)
     show c1 + s - c1 ∈ Sset
-    rw [e4]; exact hs
+    rwa [e4]
   · refine Or.inr (Or.inr ?_)
     show (0 : Lam) - (1, 1) ∈ Sset
-    rw [e5]; exact hm11
+    rwa [e5]
   · refine Or.inr (Or.inr ?_)
     show ((1, 1) : Lam) - 0 ∈ Sset
-    rw [e6]; exact h11
+    rwa [e6]
   · refine Or.inr (Or.inr ?_)
     show (0 : Lam) - (1, 1) ∈ Sset
-    rw [e5]; exact hm11
+    rwa [e5]
   · refine Or.inr (Or.inr ?_)
     show ((1, 1) : Lam) - 0 ∈ Sset
-    rw [e6]; exact h11
+    rwa [e6]
 
 /-- a permutation of the modules that moves `i` to position 0 and `j` to position 1 -/
 theorem perm_dec : ∀ i j : Fin 7, i ≠ j →
@@ -989,22 +948,20 @@ theorem critical_edge (h : ℕ) (hodd : Odd h) (i j : Fin 7) (hij : i ≠ j)
   intro u v huv heq
   rw [deleteEdges_adj] at huv
   obtain ⟨m, m', hne, hcls, rfl, rfl⟩ := hcol u v huv.1 heq
-  have hσne : σ m ≠ σ m' := fun e => hne (σ.injective e)
-  rcases classes (lab c) (lab c') s t hs ht hst (σ m) (σ m') hσne hcls with
+  rcases classes (lab c) (lab c') s t hs ht hst (σ m) (σ m')
+    (fun e => hne (σ.injective e)) hcls with
     ⟨h1, h2⟩ | ⟨h1, h2⟩ | h3
   · have hm : m = i := σ.injective (h1.trans hσi.symm)
     have hm' : m' = j := σ.injective (h2.trans hσj.symm)
     subst hm; subst hm'
-    apply huv.2
-    simp only [hσi, hσj, Lv, Matrix.cons_val_zero, Matrix.cons_val_one, Equiv.symm_apply_apply]
-    exact Set.mem_singleton _
+    refine huv.2 ?_
+    simp [hσi, hσj, Lv]
   · have hm : m = j := σ.injective (h1.trans hσj.symm)
     have hm' : m' = i := σ.injective (h2.trans hσi.symm)
     subst hm; subst hm'
-    apply huv.2
-    simp only [hσi, hσj, Lv, Matrix.cons_val_zero, Matrix.cons_val_one, Equiv.symm_apply_apply]
+    refine huv.2 ?_
     rw [Sym2.eq_swap]
-    exact Set.mem_singleton _
+    simp [hσi, hσj, Lv]
   · rcases huv.1 with ⟨e1, -⟩ | ⟨-, hz⟩
     · exact hne e1
     · apply hz
@@ -1015,8 +972,7 @@ theorem critical_edge (h : ℕ) (hodd : Odd h) (i j : Fin 7) (hij : i ≠ j)
 
 theorem act_inj {h : ℕ} {i j : Fin 7} {a a' : Fin h} {c c' : Fin (P * P)}
     (e : act h i a c = act h j a' c') : i = j ∧ a = a' ∧ c = c' := by
-  simp only [act, Prod.mk.injEq, Sum.inr.injEq] at e
-  exact e
+  simpa [act] using e
 
 abbrev Pairs : Type := {p : Fin 7 × Fin 7 // p.1 < p.2}
 abbrev DS : Type := {d : Lam // d ∈ Dset}
@@ -1049,37 +1005,27 @@ theorem edgeOf_inj (h : ℕ) : Function.Injective (edgeOf h) := by
 /-- the complement of `Dset` has at most `3 * P` elements -/
 theorem Dset_compl_card : ∃ F : Finset Lam, F.card ≤ 3 * P ∧ ∀ d : Lam, d ∉ Dset → d ∈ F := by
   classical
-  refine ⟨(Finset.univ.image (fun x : ZMod P => ((0, x) : Lam)) ∪
-      Finset.univ.image (fun x : ZMod P => ((x, x ^ 2) : Lam))) ∪
-      Finset.univ.image (fun x : ZMod P => ((x, -x ^ 2) : Lam)), ?_, ?_⟩
-  · have hc : (Finset.univ : Finset (ZMod P)).card = P := by rw [Finset.card_univ, ZMod.card]
-    have h1 := Finset.card_image_le (s := (Finset.univ : Finset (ZMod P)))
-      (f := fun x : ZMod P => ((0, x) : Lam))
-    have h2 := Finset.card_image_le (s := (Finset.univ : Finset (ZMod P)))
-      (f := fun x : ZMod P => ((x, x ^ 2) : Lam))
-    have h3 := Finset.card_image_le (s := (Finset.univ : Finset (ZMod P)))
-      (f := fun x : ZMod P => ((x, -x ^ 2) : Lam))
-    have u1 := Finset.card_union_le
-      (Finset.univ.image (fun x : ZMod P => ((0, x) : Lam)) ∪
-        Finset.univ.image (fun x : ZMod P => ((x, x ^ 2) : Lam)))
-      (Finset.univ.image (fun x : ZMod P => ((x, -x ^ 2) : Lam)))
-    have u2 := Finset.card_union_le
-      (Finset.univ.image (fun x : ZMod P => ((0, x) : Lam)))
-      (Finset.univ.image (fun x : ZMod P => ((x, x ^ 2) : Lam)))
-    rw [hc] at h1 h2 h3
+  let f0 : ZMod P → Lam := fun x => (0, x)
+  let f1 : ZMod P → Lam := fun x => (x, x ^ 2)
+  let f2 : ZMod P → Lam := fun x => (x, -x ^ 2)
+  refine ⟨(Finset.univ.image f0 ∪ Finset.univ.image f1) ∪ Finset.univ.image f2, ?_, ?_⟩
+  · have h1 := Finset.card_image_le (s := (Finset.univ : Finset (ZMod P))) (f := f0)
+    have h2 := Finset.card_image_le (s := (Finset.univ : Finset (ZMod P))) (f := f1)
+    have h3 := Finset.card_image_le (s := (Finset.univ : Finset (ZMod P))) (f := f2)
+    rw [Finset.card_univ, ZMod.card] at h1 h2 h3
+    have u1 := Finset.card_union_le (Finset.univ.image f0 ∪ Finset.univ.image f1)
+      (Finset.univ.image f2)
+    have u2 := Finset.card_union_le (Finset.univ.image f0) (Finset.univ.image f1)
     omega
   · intro d hd
     by_cases h0 : d.1 = 0
-    · refine Finset.mem_union_left _ (Finset.mem_union_left _
-        (Finset.mem_image.mpr ⟨d.2, Finset.mem_univ _, ?_⟩))
-      exact Prod.ext h0.symm rfl
+    · exact Finset.mem_union_left _ (Finset.mem_union_left _
+        (Finset.mem_image.mpr ⟨d.2, Finset.mem_univ _, Prod.ext h0.symm rfl⟩))
     by_cases h1 : d.2 = d.1 ^ 2
-    · refine Finset.mem_union_left _ (Finset.mem_union_right _
-        (Finset.mem_image.mpr ⟨d.1, Finset.mem_univ _, ?_⟩))
-      exact Prod.ext rfl h1.symm
+    · exact Finset.mem_union_left _ (Finset.mem_union_right _
+        (Finset.mem_image.mpr ⟨d.1, Finset.mem_univ _, Prod.ext rfl h1.symm⟩))
     by_cases h2 : d.2 = -d.1 ^ 2
-    · refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨d.1, Finset.mem_univ _, ?_⟩)
-      exact Prod.ext rfl h2.symm
+    · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨d.1, Finset.mem_univ _, Prod.ext rfl h2.symm⟩)
     exact (hd ⟨h0, h1, h2⟩).elim
 
 theorem PP : P * P = 66049 := by norm_num
@@ -1109,10 +1055,8 @@ theorem Pairs_card : Nat.card Pairs = 21 := by
   decide
 
 theorem Idx_card (h : ℕ) : Nat.card (Idx h) = 21 * (h * h * (66049 * Nat.card DS)) := by
-  have hL : Nat.card Lam = 66049 := by
-    rw [Nat.card_prod, Nat.card_zmod, PP]
-  rw [Nat.card_prod, Nat.card_prod, Nat.card_prod, Nat.card_prod, Pairs_card, hL,
-    Nat.card_eq_fintype_card (α := Fin h), Fintype.card_fin]
+  rw [Nat.card_prod, Nat.card_prod, Nat.card_prod, Nat.card_prod, Pairs_card, Nat.card_prod,
+    Nat.card_zmod, PP, Nat.card_eq_fintype_card (α := Fin h), Fintype.card_fin]
 
 /-- a graph on `n` vertices has at most `n * n` edges -/
 theorem edge_le (n : ℕ) (G' : SimpleGraph (Fin n)) : G'.edgeSet.ncard ≤ n * n := by
@@ -1151,8 +1095,8 @@ theorem not_three_dvd : ¬ (∀ k : ℕ, 6 ≤ k → 3 ∣ k →
   have hE : ∀ e ∈ Set.range (edgeOf h),
       e ∈ (G h).edgeSet ∧ ((G h).deleteEdges {e}).Colorable 17 := by
     rintro e ⟨⟨⟨⟨i, j⟩, hij⟩, ⟨a, a'⟩, l, ⟨d, hd⟩⟩, rfl⟩
-    exact critical_edge h hodd i j (ne_of_lt hij) a a' (lab.symm (l + d)) (lab.symm l) (by
-      rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, add_sub_cancel_left]; exact hd)
+    exact critical_edge h hodd i j (ne_of_lt hij) a a' (lab.symm (l + d)) (lab.symm l)
+      (by simpa using hd)
   obtain ⟨n, hnN, G', hcrit, hcount⟩ :=
     extract (G h) 17 (by norm_num) (not_colorable h hodd h3) _ hE
   have hf : G'.edgeSet.ncard ≤ Erdos917.f 18 n := Erdos917.edgeSet_ncard_le_f hcrit
@@ -1161,11 +1105,11 @@ theorem not_three_dvd : ¬ (∀ k : ℕ, 6 ≤ k → 3 ∣ k →
   have hDS := DS_card
   have hN : Fintype.card (Vtx h) =
       7 * ((14 + h) + ((13 + P * P) + (14 + h) * (13 + P * P))) := by
-    simp only [Fintype.card_prod, Fintype.card_sum, Fintype.card_fin]
+    simp
   rw [hN, PP] at hnN
   have hEbig : 21 * (h * h * (66049 * 65278)) ≤ (Set.range (edgeOf h)).ncard := by
     rw [hEcard]
-    exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hDS))
+    gcongr
   have hedge := edge_le n G'
   have hnh : h ≤ n := by
     by_contra hlt
@@ -1184,8 +1128,7 @@ theorem not_three_dvd : ¬ (∀ k : ℕ, 6 ≤ k → 3 ∣ k →
   rw [abs_of_nonneg hnn] at hfn
   have hfle : (Erdos917.f 18 n : ℝ) ≤
       5 / 12 * (n : ℝ) ^ 2 + 1 / 1000 * (5 / 12 * (n : ℝ) ^ 2) := by
-    have := le_abs_self ((Erdos917.f 18 n : ℝ) - 5 / 12 * (n : ℝ) ^ 2)
-    linarith
+    linarith [le_abs_self ((Erdos917.f 18 n : ℝ) - 5 / 12 * (n : ℝ) ^ 2)]
   have hreal : (12000 : ℝ) * ((Set.range (edgeOf h)).ncard : ℝ) ≤ 5005 * ((n : ℝ) * n) := by
     have h1 : ((Set.range (edgeOf h)).ncard : ℝ) ≤ (Erdos917.f 18 n : ℝ) := by
       exact_mod_cast hcount.trans hf

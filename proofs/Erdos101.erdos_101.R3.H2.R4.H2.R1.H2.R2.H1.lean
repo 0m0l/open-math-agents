@@ -2,9 +2,9 @@ import OMAReductions.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R2
 
 namespace OMA.S101an
 
-open EuclideanGeometry
+open EuclideanGeometry Set Finset
 open scoped Classical
-open OMA.R_Erdos101_erdos_101_R3_H2_R4 (four_lines_finite four_points line_through)
+open OMA.R_Erdos101_erdos_101_R3_H2_R4 (four_lines_finite line_through)
 
 lemma four_cases : ∀ j : Fin 4, j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by decide
 
@@ -33,14 +33,14 @@ lemma cross_ne {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²} {
     · exact left_mem_affineSpan_pair ℝ _ _
     · exact right_mem_affineSpan_pair ℝ _ _
   intro h
-  have hpb : p ≠ a p i := ne_of_mem_of_not_mem hpV (Finset.disjoint_right.mp hdis (hB i))
+  have hpb : p ≠ a p i := ne_of_mem_of_not_mem hpV (disjoint_right.mp hdis (hB i))
   have hbj' : a p i ∈ g p := by rw [h]; exact hbj
   have e1 : line[ℝ, p, a p i] = f p := span_eq_of_mem hfe (hp p hpV).1 hbi hpb
   have e2 : line[ℝ, p, a p i] = g p := span_eq_of_mem hge (hp p hpV).2 hbj' hpb
   have e3 : f p = g p := e1.symm.trans e2
-  have m1 : f p ∈ V.image f := Finset.mem_image_of_mem f hpV
-  have m2 : f p ∈ V.image g := by rw [e3]; exact Finset.mem_image_of_mem g hpV
-  exact Finset.disjoint_left.mp hfg m1 m2
+  have m1 : f p ∈ V.image f := mem_image_of_mem f hpV
+  have m2 : f p ∈ V.image g := by rw [e3]; exact mem_image_of_mem g hpV
+  exact disjoint_left.mp hfg m1 m2
 
 /-- The four anchors of one point are pairwise distinct. -/
 lemma anchors_inj {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²} {a : ℝ² → Fin 4 → ℝ²}
@@ -74,29 +74,29 @@ lemma anchors_inj {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²
 
 /-- Points whose secant has a prescribed endpoint inject into the other endpoints. -/
 lemma fiber_le {V B : Finset ℝ²} {f : ℝ² → AffineSubspace ℝ ℝ²} {c d : ℝ² → ℝ²}
-    (hf : Set.InjOn f V)
+    (hf : InjOn f V)
     (hc : ∀ p ∈ V, c p ∈ B ∧ d p ∈ B ∧ f p = line[ℝ, c p, d p]) (b : ℝ²) :
     (V.filter (fun x => c x = b ∨ d x = b)).card ≤ B.card := by
-  have hinj : Set.InjOn f (V.filter (fun x => c x = b ∨ d x = b) : Finset ℝ²) :=
-    hf.mono (Finset.coe_subset.mpr (Finset.filter_subset _ _))
-  rw [← Finset.card_image_of_injOn hinj]
+  have hinj : InjOn f (V.filter (fun x => c x = b ∨ d x = b) : Finset ℝ²) :=
+    hf.mono (coe_subset.mpr (filter_subset _ _))
+  rw [← card_image_of_injOn hinj]
   refine (Finset.card_le_card ?_).trans
-    (Finset.card_image_le (s := B) (f := fun w => line[ℝ, b, w]))
+    (card_image_le (s := B) (f := fun w => line[ℝ, b, w]))
   intro M hM
-  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hM
-  obtain ⟨hxV, hxb⟩ := Finset.mem_filter.mp hx
+  obtain ⟨x, hx, rfl⟩ := mem_image.mp hM
+  obtain ⟨hxV, hxb⟩ := mem_filter.mp hx
   obtain ⟨hcB, hdB, hfx⟩ := hc x hxV
   rcases hxb with h | h
-  · refine Finset.mem_image.mpr ⟨d x, hdB, ?_⟩
+  · refine mem_image.mpr ⟨d x, hdB, ?_⟩
     show line[ℝ, b, d x] = f x
     rw [hfx, h]
-  · refine Finset.mem_image.mpr ⟨c x, hcB, ?_⟩
+  · refine mem_image.mpr ⟨c x, hcB, ?_⟩
     show line[ℝ, b, c x] = f x
-    rw [hfx, h, Set.pair_comm]
+    rw [hfx, h, pair_comm]
 
 /-- A given anchor occurs at at most twice as many points as there are anchors. -/
 lemma anchor_fiber_le {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²}
-    {a : ℝ² → Fin 4 → ℝ²} (hf : Set.InjOn f V) (hg : Set.InjOn g V)
+    {a : ℝ² → Fin 4 → ℝ²} (hf : InjOn f V) (hg : InjOn g V)
     (ha : ∀ p ∈ V, (∀ j, a p j ∈ B) ∧ f p = line[ℝ,a p 0,a p 1] ∧ g p = line[ℝ,a p 2,a p 3])
     (b : ℝ²) : (V.filter (fun x => ∃ j, a x j = b)).card ≤ 2 * B.card := by
   have h1 : (V.filter (fun x => a x 0 = b ∨ a x 1 = b)).card ≤ B.card :=
@@ -109,12 +109,12 @@ lemma anchor_fiber_le {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ �
       V.filter (fun x => a x 0 = b ∨ a x 1 = b) ∪
         V.filter (fun x => a x 2 = b ∨ a x 3 = b) := by
     intro x hx
-    obtain ⟨hxV, j, hj⟩ := Finset.mem_filter.mp hx
+    obtain ⟨hxV, j, hj⟩ := mem_filter.mp hx
     rcases four_cases j with rfl | rfl | rfl | rfl
-    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hxV, Or.inl hj⟩)
-    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hxV, Or.inr hj⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hxV, Or.inl hj⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hxV, Or.inr hj⟩)
+    · exact mem_union_left _ (mem_filter.mpr ⟨hxV, Or.inl hj⟩)
+    · exact mem_union_left _ (mem_filter.mpr ⟨hxV, Or.inr hj⟩)
+    · exact mem_union_right _ (mem_filter.mpr ⟨hxV, Or.inl hj⟩)
+    · exact mem_union_right _ (mem_filter.mpr ⟨hxV, Or.inr hj⟩)
   have h3 := Finset.card_le_card hsub
   have h4 := Finset.card_union_le (V.filter (fun x => a x 0 = b ∨ a x 1 = b))
     (V.filter (fun x => a x 2 = b ∨ a x 3 = b))
@@ -122,24 +122,24 @@ lemma anchor_fiber_le {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ �
 
 /-- The counting core: few four-point lines carry a repeated anchor. -/
 lemma count_core {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²} {a : ℝ² → Fin 4 → ℝ²}
-    (hdis : Disjoint V B) (hf : Set.InjOn f V) (hg : Set.InjOn g V)
+    (hdis : Disjoint V B) (hf : InjOn f V) (hg : InjOn g V)
     (hfg : Disjoint (V.image f) (V.image g))
     (hp : ∀ p ∈ V, p ∈ f p ∧ p ∈ g p)
     (ha : ∀ p ∈ V, (∀ j, a p j ∈ B) ∧ f p = line[ℝ,a p 0,a p 1] ∧ g p = line[ℝ,a p 2,a p 3])
     (hne : ∀ p ∈ V, a p 0 ≠ a p 1 ∧ a p 2 ≠ a p 3) :
     (((four_lines_finite V).toFinset).filter
-      (fun L => ¬ Set.InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
+      (fun L => ¬ InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
         {x | x.1 ∈ V ∧ x.1 ∈ L})).card ≤ 8 * B.card * V.card := by
   have hsub : ((four_lines_finite V).toFinset).filter
-      (fun L => ¬ Set.InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
+      (fun L => ¬ InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
         {x | x.1 ∈ V ∧ x.1 ∈ L}) ⊆
-      (V ×ˢ (Finset.univ : Finset (Fin 4))).biUnion (fun xi =>
+      (V ×ˢ (univ : Finset (Fin 4))).biUnion (fun xi =>
         (V.filter (fun y => ∃ j, a y j = a xi.1 xi.2)).image
           (fun y => line[ℝ, xi.1, y])) := by
     intro L hL
-    obtain ⟨hLA, hnot⟩ := Finset.mem_filter.mp hL
-    have hL4 : L ∈ linesWithPointsFor 4 (V : Set ℝ²) := (Set.Finite.mem_toFinset _).mp hLA
-    unfold Set.InjOn at hnot
+    obtain ⟨hLA, hnot⟩ := mem_filter.mp hL
+    have hL4 : L ∈ linesWithPointsFor 4 (V : Set ℝ²) := (Finite.mem_toFinset _).mp hLA
+    unfold InjOn at hnot
     push Not at hnot
     obtain ⟨⟨p, i⟩, ⟨hpV, hpL⟩, ⟨q, i'⟩, ⟨hqV, hqL⟩, heq, hxy⟩ := hnot
     have heq' : a p i = a q i' := heq
@@ -148,23 +148,23 @@ lemma count_core {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²}
       have heq2 : a p i = a p i' := by rw [heq', hpq']
       have hii : i = i' := anchors_inj hdis hfg hp ha hne hpV heq2
       exact hxy (by rw [hpq', hii])
-    refine Finset.mem_biUnion.mpr ⟨(p, i), Finset.mem_product.mpr ⟨hpV, Finset.mem_univ _⟩, ?_⟩
-    exact Finset.mem_image.mpr
-      ⟨q, Finset.mem_filter.mpr ⟨hqV, i', heq'.symm⟩, line_through hL4 hpL hqL hpq⟩
+    refine mem_biUnion.mpr ⟨(p, i), mem_product.mpr ⟨hpV, mem_univ _⟩, ?_⟩
+    exact mem_image.mpr
+      ⟨q, mem_filter.mpr ⟨hqV, i', heq'.symm⟩, line_through hL4 hpL hqL hpq⟩
   calc (((four_lines_finite V).toFinset).filter
-      (fun L => ¬ Set.InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
+      (fun L => ¬ InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
         {x | x.1 ∈ V ∧ x.1 ∈ L})).card
-      ≤ ((V ×ˢ (Finset.univ : Finset (Fin 4))).biUnion (fun xi =>
+      ≤ ((V ×ˢ (univ : Finset (Fin 4))).biUnion (fun xi =>
         (V.filter (fun y => ∃ j, a y j = a xi.1 xi.2)).image
           (fun y => line[ℝ, xi.1, y]))).card := Finset.card_le_card hsub
-    _ ≤ ∑ xi ∈ V ×ˢ (Finset.univ : Finset (Fin 4)),
+    _ ≤ ∑ xi ∈ V ×ˢ (univ : Finset (Fin 4)),
           ((V.filter (fun y => ∃ j, a y j = a xi.1 xi.2)).image
             (fun y => line[ℝ, xi.1, y])).card := Finset.card_biUnion_le
-    _ ≤ ∑ _xi ∈ V ×ˢ (Finset.univ : Finset (Fin 4)), 2 * B.card :=
-        Finset.sum_le_sum (fun xi _ =>
-          Finset.card_image_le.trans (anchor_fiber_le hf hg ha _))
+    _ ≤ ∑ _xi ∈ V ×ˢ (univ : Finset (Fin 4)), 2 * B.card :=
+        sum_le_sum (fun xi _ =>
+          card_image_le.trans (anchor_fiber_le hf hg ha _))
     _ = 8 * B.card * V.card := by
-        rw [Finset.sum_const, Finset.card_product, Finset.card_univ, Fintype.card_fin,
+        rw [sum_const, card_product, card_univ, Fintype.card_fin,
           smul_eq_mul]
         ring
 
@@ -175,7 +175,7 @@ lemma solution_aux : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R2.H1 := by
     intro p
     by_cases hpV : p ∈ V
     · obtain ⟨u, hu, v, hv, huv, he⟩ :=
-        hsec (f p) (Finset.mem_union_left _ (Finset.mem_image_of_mem f hpV))
+        hsec (f p) (mem_union_left _ (mem_image_of_mem f hpV))
       exact ⟨u, v, fun _ => ⟨hu, hv, huv, he⟩⟩
     · exact ⟨p, p, fun h => absurd h hpV⟩
   have h2 : ∀ p : ℝ², ∃ u v : ℝ², p ∈ V →
@@ -183,7 +183,7 @@ lemma solution_aux : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R2.H1 := by
     intro p
     by_cases hpV : p ∈ V
     · obtain ⟨u, hu, v, hv, huv, he⟩ :=
-        hsec (g p) (Finset.mem_union_right _ (Finset.mem_image_of_mem g hpV))
+        hsec (g p) (mem_union_right _ (mem_image_of_mem g hpV))
       exact ⟨u, v, fun _ => ⟨hu, hv, huv, he⟩⟩
     · exact ⟨p, p, fun h => absurd h hpV⟩
   choose u v huv using h1

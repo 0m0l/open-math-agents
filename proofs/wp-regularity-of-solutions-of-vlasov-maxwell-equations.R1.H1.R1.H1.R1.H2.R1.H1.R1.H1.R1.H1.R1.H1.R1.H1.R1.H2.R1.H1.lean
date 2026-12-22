@@ -1,4 +1,14 @@
 import OMAReductions.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1
+open ENNReal renaming ofReal → 𝒜,ofReal_mul → 𝒞,ofReal_le_ofReal → 𝒠,ofReal_ne_top → 𝒡,tsum_le_tsum → 𝒩,ofReal_div_of_pos → 𝒭,ofReal_pos → 𝒯,tsum_eq_iSup_sum → 𝒲,rpow_le_rpow → 𝒳,inv_mul_cancel → 𝒴,ofReal_sum_of_nonneg → 𝒶,tsum_mul_left → 𝒻,ofReal_ofNat → 𝓃,ofReal_pow → 𝓄,mul_inv_cancel → 𝓑,ofReal_zero → 𝓗,tsum_prod' → 𝓚,ofReal_min → 𝓛,ofReal_add → 𝓜,le_tsum → 𝓩,le_div_iff_mul_le → 𝓬,div_le_div_right → 𝓮,tsum_eq_zero → 𝓶,ofReal_one → 𝓽,tsum_toReal_eq → 𝔙,tsum_comp_le_tsum_of_injective → 𝔚,tsum_comm → 𝔛,tsum_add → 𝔜,toReal_ofReal → 𝔝,toReal_nonneg → 𝔞,toReal_mono → 𝔟,summable_toReal → 𝔡,rpow_two → 𝔢,ofReal_tsum_of_nonneg → 𝔣,ofReal_toReal → 𝔤,ofReal_rpow_of_nonneg → 𝔥,ofReal_ne_zero_iff → 𝔦,ofReal_lt_top → 𝔧,ne_top_of_tsum_ne_top → 𝔨,mul_ne_top → 𝔩,mul_inv → 𝔪,lintegral_mul_le_Lp_mul_Lq → 𝔫,continuous_ofReal → 𝔬
+open Finset renaming mul_sum → 𝒨,mem_filter → 𝒬,mem_image → 𝒰,sum_congr → 𝒱,sum_le_sum → 𝒵,sum_le_sum_of_subset_of_nonneg → 𝒷,range → 𝒹,sum_filter → 𝒼,not_nonempty_iff_eq_empty → 𝒽,mem_range → 𝒿,sum_add_distrib → 𝓅,card_le_card → 𝓌,sum_nonneg → 𝓎,product_eq_sprod → 𝓐,sum_mul → 𝓔,sum_product → 𝓠,mem_product → 𝓡,sum_empty → 𝓥,sum_const → 𝓦,sum_mul_sq_le_sq_mul_sq → 𝓧,sum_range_succ → 𝓵,card_range → 𝔁,sum_image → 𝔆,sum_div → 𝔉,sum_subset → 𝔹,sum_sub_distrib → 𝔺,sum_insert → 𝔾,sum_erase_add → 𝔿,sum_apply → 𝕀,range_mono → 𝕁,prod_pos → 𝕂,prod_eq_zero → 𝕃,mem_univ → 𝕄,mem_of_mem_erase → 𝕅,mem_erase → 𝕆,mem_Icc → 𝕇,induction_on → 𝕈,erase_eq_self → 𝕉,card_product → 𝕊,Icc → 𝕌
+open Function renaming invFun_eq → 𝓘,Bijective → 𝓙,Injective → 𝓺,invFun → 𝔀,support → 𝔔,comp_def → 𝔕,comp_apply → 𝔖,Surjective → 𝔗
+open Matrix renaming cons_val_zero → 𝓖,cons_val_succ → 𝓹,trace → 𝔰,mul_apply → 𝔱,fromBlocks → 𝔲,diag_apply → 𝔳,det_updateRow_sum → 𝔴,det_one → 𝔵,detRowAlternating → 𝔶,cons_val_one → 𝔷,cons_val → 𝔸
+open NNReal renaming coe_one → 𝓓
+open Nat renaming succ_le_of_lt → 𝓨,cast_nonneg → 𝓭,cast_ofNat → 𝓯,reduceMul → 𝓳,reduceAdd → 𝓴,cast_one → 𝓻,cast_add → 𝓼,add_sub_of_le → 𝔈,le_of_not_gt → 𝔊,floor_le → 𝔑
+open Real renaming sqrt → 𝒝,sqrt_nonneg → 𝒢,log → 𝒣,sqrt_mul → 𝒤,sq_sqrt → 𝒦,norm_eq_abs → 𝒪,sqrt_le_sqrt → 𝒸,one_lt_rpow → 𝒺,sqrt_sq → 𝒾,rpow_zpow_comm → 𝓀,volume_Icc → 𝓁,sqrt_eq_rpow → 𝓂,dist_eq → 𝓆,sqrt_le_iff → 𝓈,rpow_neg → 𝓉,rpow_pos_of_pos → 𝓋,norm_of_nonneg → 𝓍,sqrt_pos → 𝓏,log_nonneg → 𝓒,div_rpow → 𝓢,rpow_le_rpow → 𝓣,rpow_lt_one → 𝓪,sqrt_div → 𝓰,inv_rpow → 𝓱,log_pos → 𝓷,sqrt_eq_iff_eq_sq → 𝓸,exp → 𝓾,rpow_pow_comm → 𝔅,sqrt_one → 𝔌,rpow_sub → 𝔍,rpow_one → 𝔎,rpow_mul → 𝔏
+open Real.smoothTransition renaming zero_of_nonpos → 𝔂,one_of_one_le → 𝔃,monotone → 𝔄
+open Set renaming indicator_of_notMem → 𝒥,indicator_of_mem → 𝒧,indicator → 𝓊,InjOn → 𝓫,piecewise → 𝓲,PairwiseDisjoint → 𝓿,prod_mono → 𝔐,image2 → 𝔒
+
 /- Physical finite-prefix adaptation of OpenAI, openai/math@3344da59991ed94f9ba711217b29c1d760badfa6. Modified for SI units and finitely many species.
 Credit: @my-other-github-account
 Apache License
@@ -216,7 +226,7 @@ abbrev Vec:=EuclideanSpace ℝ (Fin 3)
 abbrev Phase:=Vec × Vec
 abbrev Particle:=ℝ × Phase → ℝ
 abbrev Field:=ℝ × Vec → Vec
-def q (v:Vec):ℝ:=Real.sqrt (1+‖v‖ ^ 2)
+def q (v:Vec):ℝ:=𝒝 (1+‖v‖ ^ 2)
 def velocity (v:Vec):Vec:=(q v)⁻¹ • v
 def basis (i:Fin 3):Vec:=WithLp.toLp 2 (Pi.single i (1:ℝ))
 def dot (a b:Vec):ℝ:=∑ i:Fin 3,a i*b i
@@ -238,23 +248,23 @@ structure Solution where
  B:Field
  E_cap:ℝ
 lemma q_pos (v:Vec):0 < q v:=by
- exact Real.sqrt_pos.2 (by positivity)
+ exact 𝓏.2 (by positivity)
 lemma q_sq (v:Vec):q v ^ 2=1+‖v‖ ^ 2:=by
- exact Real.sq_sqrt (by positivity)
+ exact 𝒦 (by positivity)
 lemma norm_lt_q (v:Vec):‖v‖ < q v:=by
  have hp:=q_pos v
  have hs:=q_sq v
  nlinarith [sq_nonneg ‖v‖,norm_nonneg v]
 lemma norm_velocity_lt_one (v:Vec):‖velocity v‖ < 1:=by
- rw [velocity,norm_smul,Real.norm_eq_abs,abs_of_pos (inv_pos.2 (q_pos v))]
+ rw [velocity,norm_smul,𝒪,abs_of_pos (inv_pos.2 (q_pos v))]
  rw [← div_eq_inv_mul]
  exact (div_lt_one (q_pos v)).2 (norm_lt_q v)
 lemma dot_comm (a b:Vec):dot a b=dot b a:=by
  simp only [dot,mul_comm]
 lemma dot_sub_left (a b c:Vec):dot (a - b) c=dot a c - dot b c:=by
- simp [dot,sub_mul,Finset.sum_sub_distrib]
+ simp [dot,sub_mul,𝔺]
 lemma dot_smul_left (r:ℝ) (a b:Vec):dot (r • a) b=r*dot a b:=by
- simp [dot,mul_assoc,Finset.mul_sum]
+ simp [dot,mul_assoc,𝒨]
 lemma dot_sub_right (a b c:Vec):dot a (b - c)=dot a b - dot a c:=by
  rw [dot_comm,dot_sub_left,dot_comm b a,dot_comm c a]
 lemma dot_smul_right (r:ℝ) (a b:Vec):dot a (r • b)=r*dot a b:=by
@@ -281,22 +291,22 @@ lemma cone_angle_identity (v n:Vec) (hn:‖n‖=1):2*(1 - dot n (velocity v))=�
  ring
 lemma hasDerivAt_dot {f g:ℝ → Vec} {f' g':Vec} {s:ℝ} (hf:HasDerivAt f f' s) (hg:HasDerivAt g g' s):HasDerivAt (fun t=>dot (f t) (g t)) (dot (f s) g'+dot f' (g s)) s:=by
  simpa only [dot_eq_inner] using hf.inner ℝ hg
-lemma hit_duration_bound {F:Set ℝ} {g:ℝ → ℝ} {c R:ℝ} (hc:0 < c) (hgrowth:∀ x ∈ F,∀ y ∈ F,x ≤ y → c*(y-x) ≤ g y-g x) (hrange:∀ x ∈ F,|g x| ≤ R):volume F ≤ ENNReal.ofReal (2*R/c):=by
+lemma hit_duration_bound {F:Set ℝ} {g:ℝ → ℝ} {c R:ℝ} (hc:0 < c) (hgrowth:∀ x ∈ F,∀ y ∈ F,x ≤ y → c*(y-x) ≤ g y-g x) (hrange:∀ x ∈ F,|g x| ≤ R):volume F ≤ 𝒜 (2*R/c):=by
   apply (Real.volume_le_diam F).trans
   apply Metric.ediam_le_of_forall_dist_le
   intro x hx y hy
   have hxg:=abs_le.mp (hrange x hx)
   have hyg:=abs_le.mp (hrange y hy)
   rcases le_total x y with hxy | hyx
-  · rw [Real.dist_eq,abs_of_nonpos (sub_nonpos.2 hxy)]
+  · rw [𝓆,abs_of_nonpos (sub_nonpos.2 hxy)]
     have h:=hgrowth x hx y hy hxy
     apply (le_div_iff₀ hc).2
     nlinarith
-  · rw [Real.dist_eq,abs_of_nonneg (sub_nonneg.2 hyx)]
+  · rw [𝓆,abs_of_nonneg (sub_nonneg.2 hyx)]
     have h:=hgrowth y hy x hx hyx
     apply (le_div_iff₀ hc).2
     nlinarith
-lemma projected_hit_duration {X Y:ℝ → Vec} {a u:ℝ → Vec} {D F:Set ℝ} {e:Vec} {c R:ℝ} (hD:Convex ℝ D) (hFD:F ⊆ D) (hc:0 < c) (hXc:ContinuousOn X D) (hYc:ContinuousOn Y D) (hX:∀ s ∈ interior D,HasDerivAt X (a s) s) (hY:∀ s ∈ interior D,HasDerivAt Y (u s) s) (hvel:∀ s ∈ interior D,c ≤ dot e (u s-a s)) (hsep:∀ s ∈ F,|dot e (Y s-X s)| ≤ R):volume F ≤ ENNReal.ofReal (2*R/c):=by
+lemma projected_hit_duration {X Y:ℝ → Vec} {a u:ℝ → Vec} {D F:Set ℝ} {e:Vec} {c R:ℝ} (hD:Convex ℝ D) (hFD:F ⊆ D) (hc:0 < c) (hXc:ContinuousOn X D) (hYc:ContinuousOn Y D) (hX:∀ s ∈ interior D,HasDerivAt X (a s) s) (hY:∀ s ∈ interior D,HasDerivAt Y (u s) s) (hvel:∀ s ∈ interior D,c ≤ dot e (u s-a s)) (hsep:∀ s ∈ F,|dot e (Y s-X s)| ≤ R):volume F ≤ 𝒜 (2*R/c):=by
  apply hit_duration_bound hc _ hsep
  have hd:∀ s ∈ interior D,HasDerivAt (fun t=>dot e (Y t-X t))
    (dot e (u s-a s)) s:=by
@@ -315,7 +325,7 @@ lemma hasDerivAt_particle_energy {V:ℝ → Vec} {K:Vec} {s:ℝ} (hV:HasDerivAt 
  convert h using 1 <;> try rfl
  rw [velocity,dot_smul_left,dot_eq_inner]
  dsimp [q]
- have hq:Real.sqrt (1+‖V s‖^2) ≠ 0:=ne_of_gt (q_pos (V s))
+ have hq:𝒝 (1+‖V s‖^2) ≠ 0:=ne_of_gt (q_pos (V s))
  field_simp
 lemma hasDerivAt_particle_velocity {V:ℝ → Vec} {K:Vec} {s:ℝ} (hV:HasDerivAt V K s):HasDerivAt (fun t=>velocity (V t)) ((q (V s))⁻¹ • (K-dot (velocity (V s)) K • velocity (V s))) s:=by
  have hq:=hasDerivAt_particle_energy hV
@@ -459,7 +469,7 @@ lemma abs_dot_le (a b:Vec):|dot a b| ≤ ‖a‖*‖b‖:=by
 lemma norm_fderiv_q_le (v:Vec):‖fderiv ℝ q v‖ ≤ 1:=by
   apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
   intro h
-  rw [fderiv_q_apply,Real.norm_eq_abs,one_mul]
+  rw [fderiv_q_apply,𝒪,one_mul]
   calc
     _ ≤ ‖velocity v‖*‖h‖:=by simpa only [dot_eq_inner] using abs_real_inner_le_norm (velocity v) h
     _ ≤ ‖h‖:=mul_le_of_le_one_left (norm_nonneg h) (norm_velocity_lt_one v).le
@@ -467,10 +477,10 @@ lemma q_lipschitz (v w:Vec):|q w-q v| ≤ ‖w-v‖:=by
  have h:=(convex_univ:Convex ℝ (univ:Set Vec)).norm_image_sub_le_of_norm_fderiv_le
   (fun x _=>contDiff_q.differentiable (by simp:(1:ℕ∞ω) ≠ 0) x)
   (fun x _=>norm_fderiv_q_le x) (mem_univ v) (mem_univ w)
- simpa only [Real.norm_eq_abs,one_mul] using h
+ simpa only [𝒪,one_mul] using h
 lemma norm_relativistic_projection_le (u h:Vec) (hu:‖u‖ ≤ 1):‖h-dot u h • u‖ ≤ ‖h‖:=by
  have hsq:‖h-dot u h • u‖^2=‖h‖^2-2*(dot u h)^2+(dot u h)^2*‖u‖^2:=by
-  rw [norm_sub_sq_real,norm_smul,Real.norm_eq_abs,mul_pow,sq_abs,← dot_eq_inner,
+  rw [norm_sub_sq_real,norm_smul,𝒪,mul_pow,sq_abs,← dot_eq_inner,
    dot_smul_right,dot_comm h u]
   ring
  have hu2:‖u‖^2 ≤ 1:=by nlinarith [norm_nonneg u]
@@ -479,7 +489,7 @@ lemma norm_relativistic_projection_le (u h:Vec) (hu:‖u‖ ≤ 1):‖h-dot u h 
 lemma norm_fderiv_velocity_le (v:Vec):‖fderiv ℝ velocity v‖ ≤ (q v)⁻¹:=by
  apply ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr (q_pos v).le)
  intro h
- rw [fderiv_velocity_apply,norm_smul,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr (q_pos v))]
+ rw [fderiv_velocity_apply,norm_smul,𝒪,abs_of_pos (inv_pos.mpr (q_pos v))]
  exact mul_le_mul_of_nonneg_left
   (norm_relativistic_projection_le _ _ (norm_velocity_lt_one v).le)
   (inv_nonneg.mpr (q_pos v).le)
@@ -544,8 +554,8 @@ lemma one_le_q (v:Vec):1 ≤ q v:=by
 def IncrementBootstrap (V:ℝ → Vec) (T M A P L:ℝ):Prop :=
  ∀ (n:ℕ) (a b:ℝ),0 ≤ a → a ≤ b → b ≤ T →
   (∀ t ∈ Icc a b,(2:ℝ)^n/8 ≤ q (V t) ∧ q (V t) ≤ 8*(2:ℝ)^n) →
-  ‖V b-V a‖ ≤ M*P*Real.sqrt (b-a)+A*(b-a)*(P^2*L/(2:ℝ)^n)
-lemma IncrementBootstrap.stopped_forward {V:ℝ → Vec} {T M A P L a b ε:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hab:a ≤ b) (hb:b ≤ T) (hV:ContinuousOn V (Icc a b)) (hM:0 ≤ M) (hA:0 ≤ A) (hP:0 ≤ P) (hL:0 ≤ L) (hε:ε < q (V a)/2) (hstep:M*P*Real.sqrt (b-a)+2*A*(b-a)*P^2*L/q (V a) ≤ ε):∀ t ∈ Icc a b,‖V t-V a‖ ≤ ε ∧ q (V a)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V a):=by
+  ‖V b-V a‖ ≤ M*P*𝒝 (b-a)+A*(b-a)*(P^2*L/(2:ℝ)^n)
+lemma IncrementBootstrap.stopped_forward {V:ℝ → Vec} {T M A P L a b ε:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hab:a ≤ b) (hb:b ≤ T) (hV:ContinuousOn V (Icc a b)) (hM:0 ≤ M) (hA:0 ≤ A) (hP:0 ≤ P) (hL:0 ≤ L) (hε:ε < q (V a)/2) (hstep:M*P*𝒝 (b-a)+2*A*(b-a)*P^2*L/q (V a) ≤ ε):∀ t ∈ Icc a b,‖V t-V a‖ ≤ ε ∧ q (V a)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V a):=by
   obtain ⟨n,hnlo,hnhi⟩:=exists_nat_pow_near (one_le_q (V a)) (by norm_num:(1:ℝ)<2)
   have hn:0 < (2:ℝ)^n:=by positivity
   have hq:q (V a) ≤ 2*(2:ℝ)^n:=by
@@ -564,8 +574,8 @@ lemma IncrementBootstrap.stopped_forward {V:ℝ → Vec} {T M A P L a b ε:ℝ} 
   have hrat:1/(2:ℝ)^n ≤ 2/q (V a):=by
     apply (div_le_div_iff₀ hn (q_pos (V a))).mpr
     nlinarith
-  have hfirst:M*P*Real.sqrt (t-a) ≤ M*P*Real.sqrt (b-a) :=
-    mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (by linarith)) (mul_nonneg hM hP)
+  have hfirst:M*P*𝒝 (t-a) ≤ M*P*𝒝 (b-a) :=
+    mul_le_mul_of_nonneg_left (𝒸 (by linarith)) (mul_nonneg hM hP)
   have hsecond:A*(t-a)*(P^2*L/(2:ℝ)^n) ≤ 2*A*(b-a)*P^2*L/q (V a):=by
     calc
       _ = (A*(t-a)*P^2*L)*(1/(2:ℝ)^n):=by ring
@@ -577,7 +587,7 @@ lemma IncrementBootstrap.stopped_forward {V:ℝ → Vec} {T M A P L a b ε:ℝ} 
           (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (by linarith) hA) (sq_nonneg P)) hL
       _ = _:=by ring
   exact (Ht.trans (add_le_add hfirst hsecond)).trans hstep
-lemma IncrementBootstrap.velocity_stopped_forward {V:ℝ → Vec} {T M A P L a b ε:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hab:a ≤ b) (hb:b ≤ T) (hV:ContinuousOn V (Icc a b)) (hM:0 ≤ M) (hA:0 ≤ A) (hP:0 ≤ P) (hL:0 ≤ L) (hε:ε < q (V a)/2) (hstep:M*P*Real.sqrt (b-a)+2*A*(b-a)*P^2*L/q (V a) ≤ ε):∀ t ∈ Icc a b,‖V t-V a‖ ≤ ε ∧ ‖velocity (V t)-velocity (V a)‖ ≤ 2*ε/q (V a) ∧ q (V a)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V a):=by
+lemma IncrementBootstrap.velocity_stopped_forward {V:ℝ → Vec} {T M A P L a b ε:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hab:a ≤ b) (hb:b ≤ T) (hV:ContinuousOn V (Icc a b)) (hM:0 ≤ M) (hA:0 ≤ A) (hP:0 ≤ P) (hL:0 ≤ L) (hε:ε < q (V a)/2) (hstep:M*P*𝒝 (b-a)+2*A*(b-a)*P^2*L/q (V a) ≤ ε):∀ t ∈ Icc a b,‖V t-V a‖ ≤ ε ∧ ‖velocity (V t)-velocity (V a)‖ ≤ 2*ε/q (V a) ∧ q (V a)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V a):=by
   intro t ht
   have hqa:=q_pos (V a)
   have hs:=H.stopped_forward ha hab hb hV hM hA hP hL hε hstep t ht
@@ -597,7 +607,7 @@ lemma IncrementBootstrap.reflect {V:ℝ → Vec} {T M A P L:ℝ} (H:IncrementBoo
  have he':T-(T-b)=b:=by ring
  have hd:(T-a)-(T-b)=b-a:=by ring
  simpa only [he,he',hd,norm_sub_rev] using h
-lemma IncrementBootstrap.velocity_stopped_backward {V:ℝ → Vec} {T M A P L a b ε:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hab:a ≤ b) (hb:b ≤ T) (hV:ContinuousOn V (Icc a b)) (hM:0 ≤ M) (hA:0 ≤ A) (hP:0 ≤ P) (hL:0 ≤ L) (hε:ε < q (V b)/2) (hstep:M*P*Real.sqrt (b-a)+2*A*(b-a)*P^2*L/q (V b) ≤ ε):∀ t ∈ Icc a b,‖V t-V b‖ ≤ ε ∧ ‖velocity (V t)-velocity (V b)‖ ≤ 2*ε/q (V b) ∧ q (V b)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V b):=by
+lemma IncrementBootstrap.velocity_stopped_backward {V:ℝ → Vec} {T M A P L a b ε:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hab:a ≤ b) (hb:b ≤ T) (hV:ContinuousOn V (Icc a b)) (hM:0 ≤ M) (hA:0 ≤ A) (hP:0 ≤ P) (hL:0 ≤ L) (hε:ε < q (V b)/2) (hstep:M*P*𝒝 (b-a)+2*A*(b-a)*P^2*L/q (V b) ≤ ε):∀ t ∈ Icc a b,‖V t-V b‖ ≤ ε ∧ ‖velocity (V t)-velocity (V b)‖ ≤ 2*ε/q (V b) ∧ q (V b)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V b):=by
  have he:T-(T-b)=b:=by ring
  have hd:(T-a)-(T-b)=b-a:=by ring
  have hcont:ContinuousOn (fun t=>V (T-t)) (Icc (T-b) (T-a)) :=
@@ -610,14 +620,14 @@ lemma IncrementBootstrap.velocity_stopped_backward {V:ℝ → Vec} {T M A P L a 
  have hht:=hh (T-t) ⟨by linarith [ht.2],by linarith [ht.1]⟩
  have het:T-(T-t)=t:=by ring
  simpa only [he,het] using hht
-lemma stopping_modulus_mono {M A P L q l l':ℝ} (hM:0≤M) (hA:0≤A) (hP:0≤P) (hL:0≤L) (hq:0≤q) (hll:l≤l'):M*P*Real.sqrt l+2*A*l*P^2*L/q ≤ M*P*Real.sqrt l'+2*A*l'*P^2*L/q:=by
+lemma stopping_modulus_mono {M A P L q l l':ℝ} (hM:0≤M) (hA:0≤A) (hP:0≤P) (hL:0≤L) (hq:0≤q) (hll:l≤l'):M*P*𝒝 l+2*A*l*P^2*L/q ≤ M*P*𝒝 l'+2*A*l'*P^2*L/q:=by
   apply add_le_add
-  · exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hll) (mul_nonneg hM hP)
+  · exact mul_le_mul_of_nonneg_left (𝒸 hll) (mul_nonneg hM hP)
   · apply div_le_div_of_nonneg_right _ hq
     exact mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hll (by positivity))
         (sq_nonneg P)) hL
-lemma IncrementBootstrap.velocity_stopped_about {V:ℝ → Vec} {T M A P L a b r ε:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hb:b ≤ T) (hr:r ∈ Icc a b) (hV:ContinuousOn V (Icc a b)) (hM:0 ≤ M) (hA:0 ≤ A) (hP:0 ≤ P) (hL:0 ≤ L) (hε:ε < q (V r)/2) (hstep:M*P*Real.sqrt (b-a)+2*A*(b-a)*P^2*L/q (V r) ≤ ε):∀ t ∈ Icc a b,‖V t-V r‖ ≤ ε ∧ ‖velocity (V t)-velocity (V r)‖ ≤ 2*ε/q (V r) ∧ q (V r)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V r):=by
+lemma IncrementBootstrap.velocity_stopped_about {V:ℝ → Vec} {T M A P L a b r ε:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hb:b ≤ T) (hr:r ∈ Icc a b) (hV:ContinuousOn V (Icc a b)) (hM:0 ≤ M) (hA:0 ≤ A) (hP:0 ≤ P) (hL:0 ≤ L) (hε:ε < q (V r)/2) (hstep:M*P*𝒝 (b-a)+2*A*(b-a)*P^2*L/q (V r) ≤ ε):∀ t ∈ Icc a b,‖V t-V r‖ ≤ ε ∧ ‖velocity (V t)-velocity (V r)‖ ≤ 2*ε/q (V r) ∧ q (V r)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V r):=by
   intro t ht
   by_cases htr:r≤t
   · apply H.velocity_stopped_forward (ha.trans hr.1) hr.2 hb
@@ -736,7 +746,7 @@ open Set MeasureTheory
 namespace RVM
 def determinantMultilinear (ι:Type*) [Fintype ι] [DecidableEq ι] :
   ContinuousMultilinearMap ℝ (fun _:ι=>ι → ℝ) ℝ where
- toMultilinearMap:=Matrix.detRowAlternating.toMultilinearMap
+ toMultilinearMap:=𝔶.toMultilinearMap
  cont:=continuous_id.matrix_det
 lemma determinant_derivative {ι:Type*} [Fintype ι] [DecidableEq ι] {A:ℝ → Matrix ι ι ℝ} {A':Matrix ι ι ℝ} {t:ℝ} (hA:HasDerivAt A A' t):HasDerivAt (fun s=>(A s).det) (∑ i,((A t).updateRow i (A' i)).det) t:=by
  have h:=((determinantMultilinear ι).hasFDerivAt (A t)).comp_hasDerivAt t hA
@@ -749,9 +759,9 @@ lemma determinant_derivative {ι:Type*} [Fintype ι] [DecidableEq ι] {A:ℝ →
 lemma determinant_row_mul_derivative {ι:Type*} [Fintype ι] [DecidableEq ι] (A C:Matrix ι ι ℝ):(∑ i,(A.updateRow i ((C*A) i)).det)=C.trace*A.det:=by
  have hrow (i:ι):(C*A) i=∑ j,C i j • A j:=by
   ext k
-  simp [Matrix.mul_apply,Finset.sum_apply]
- simp_rw [hrow,Matrix.det_updateRow_sum,smul_eq_mul]
- rw [← Finset.sum_mul]
+  simp [𝔱,𝕀]
+ simp_rw [hrow,𝔴,smul_eq_mul]
+ rw [← 𝓔]
  rfl
 lemma determinant_variational_derivative {ι:Type*} [Fintype ι] [DecidableEq ι] {A:ℝ → Matrix ι ι ℝ} {C:Matrix ι ι ℝ} {t:ℝ} (hA:HasDerivAt A (C*A t) t):HasDerivAt (fun s=>(A s).det) (C.trace*(A t).det) t:=by
  simpa only [determinant_row_mul_derivative] using determinant_derivative hA
@@ -797,7 +807,7 @@ lemma hasDerivAt_endomorphismMatrix {ι:Type*} [Fintype ι] [DecidableEq ι] (b:
  have hd:HasDerivAt (fun s=>A s (b j)) (D (b j)) t:=by
   simpa using hA.clm_apply (hasDerivAt_const t (b j))
  have hh:=(b.coord i).toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t hd
- simpa only [Function.comp_def,endomorphismMatrix_apply,LinearMap.toMatrix_apply,
+ simpa only [𝔕,endomorphismMatrix_apply,LinearMap.toMatrix_apply,
   LinearMap.coe_toContinuousLinearMap',Module.Basis.coord_apply,ContinuousLinearMap.coe_coe] using hh
 lemma determinant_clm_eq_one_of_trace_zero {A C:ℝ → E →L[ℝ] E} {a b:ℝ} (hab:a ≤ b) (hA:ContinuousOn A (Icc a b)) (hinit:A a=ContinuousLinearMap.id ℝ E) (hder:∀ t ∈ Ioo a b,HasDerivAt A ((C t).comp (A t)) t) (htrace:∀ t ∈ Ioo a b,LinearMap.trace ℝ E (C t).toLinearMap=0):∀ t ∈ Icc a b,(A t).det=1:=by
  let e:=Module.finBasis ℝ E
@@ -835,13 +845,13 @@ lemma trace_prod_diagonal {E F:Type*} [AddCommGroup E] [Module ℝ E] [AddCommGr
       (LinearMap.trace_comp_comm' (LinearMap.inr ℝ E F) ((LinearMap.snd ℝ E F).comp L)).symm
 lemma trace_fderiv_eq_divergence {F:Vec → Vec} {x:Vec} (hF:DifferentiableAt ℝ F x):LinearMap.trace ℝ Vec (fderiv ℝ F x).toLinearMap=divergence F x:=by
  rw [LinearMap.trace_eq_matrix_trace ℝ (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis]
- unfold Matrix.trace divergence spatialPartial
- apply Finset.sum_congr rfl
+ unfold 𝔰 divergence spatialPartial
+ apply 𝒱 rfl
  intro i _
  have hd:=(PiLp.proj 2 (𝕜:=ℝ) (fun _:Fin 3=>ℝ) i).hasFDerivAt.comp x hF.hasFDerivAt
  have hd':fderiv ℝ (fun y=>F y i) x=(PiLp.proj 2 (𝕜:=ℝ) (fun _:Fin 3=>ℝ) i).comp (fderiv ℝ F x):=hd.fderiv
  rw [hd']
- simp only [Matrix.diag_apply,LinearMap.toMatrix_apply,
+ simp only [𝔳,LinearMap.toMatrix_apply,
   OrthonormalBasis.coe_toBasis_repr_apply,OrthonormalBasis.coe_toBasis,
   EuclideanSpace.basisFun_repr,EuclideanSpace.basisFun_apply,
   ContinuousLinearMap.comp_apply,ContinuousLinearMap.coe_coe,PiLp.proj_apply]
@@ -917,15 +927,13 @@ lemma det_time_triangular (L:(ℝ × E) →ₗ[ℝ] (ℝ × E)) (hL:(LinearMap.f
   let C:=(LinearMap.snd ℝ ℝ E).comp (L.comp (LinearMap.inl ℝ ℝ E))
   let D:=(LinearMap.snd ℝ ℝ E).comp (L.comp (LinearMap.inr ℝ ℝ E))
   have hf (z:ℝ × E):(L z).1=z.1:=LinearMap.congr_fun hL z
-  have hm:LinearMap.toMatrix (b.prod c) (b.prod c) L =
-      Matrix.fromBlocks 1 0 (LinearMap.toMatrix b c C) (LinearMap.toMatrix c c D):=by
+  have hm:LinearMap.toMatrix (b.prod c) (b.prod c) L = 𝔲 1 0 (LinearMap.toMatrix b c C) (LinearMap.toMatrix c c D):=by
     ext (i | i) (j | j)
     · simp [LinearMap.toMatrix,b,hf]
     · simp [LinearMap.toMatrix,b,hf]
     · simp [LinearMap.toMatrix,C]
     · simp [LinearMap.toMatrix,D]
-  rw [← LinearMap.det_toMatrix (b.prod c),hm,Matrix.det_fromBlocks_zero₁₂,
-    Matrix.det_one,one_mul,LinearMap.det_toMatrix]
+  rw [← LinearMap.det_toMatrix (b.prod c),hm,Matrix.det_fromBlocks_zero₁₂, 𝔵,one_mul,LinearMap.det_toMatrix]
 end TimeFlow
 def lorentzField (E B:Field) (z:ℝ × Phase):Phase :=
  lorentzPhase (fun x=>E (z.1,x)) (fun x=>B (z.1,x)) z.2
@@ -960,7 +968,7 @@ lemma exists_bounded_picard_flow {f:ℝ × E → E} {T L:ℝ} (hT:0 ≤ T) (hL:0
     · intro t ht z _
       exact hb t ht z
     · change L*max (T-0) (0-0) ≤ (R:ℝ)-(1/2:ℝ≥0)
-      simp only [NNReal.coe_div,NNReal.coe_one,NNReal.coe_ofNat,sub_zero,max_eq_left hT]
+      simp only [NNReal.coe_div,𝓓,NNReal.coe_ofNat,sub_zero,max_eq_left hT]
       change L*T ≤ L*T+1/2-1/2
       linarith
   obtain ⟨α,hα,K',hK'⟩:=picard_flow_with_range hpic
@@ -1050,14 +1058,14 @@ lemma withinVariationalField_bounded {f:ℝ × E → E} {T L K:ℝ} (hL:0 ≤ L)
     have hh:z.2 ∈ Metric.ball 0 χ.rOut:=by rwa [← χ.support_eq]
     exact (show ‖z.2‖ < χ.rOut by simpa only [Metric.mem_ball,dist_zero_right] using hh).le
   calc
-    _ = χ z.2*‖(spaceDerivative f (t,z.1)).comp z.2‖:=by rw [norm_smul,Real.norm_of_nonneg χ.nonneg]
+    _ = χ z.2*‖(spaceDerivative f (t,z.1)).comp z.2‖:=by rw [norm_smul,𝓍 χ.nonneg]
     _ ≤ ‖(spaceDerivative f (t,z.1)).comp z.2‖:=mul_le_of_le_one_left (norm_nonneg _) χ.le_one
     _ ≤ ‖spaceDerivative f (t,z.1)‖*‖z.2‖:=ContinuousLinearMap.opNorm_comp_le _ _
     _ ≤ K*χ.rOut:=mul_le_mul (hd t ht _) hnorm (norm_nonneg _) hK
     _ ≤ _:=le_max_right _ _
 lemma exists_within_variational_flow {f:ℝ × E → E} {T L K:ℝ} (hT:0 < T) (hL:0 ≤ L) (hK:0 ≤ K) (hf:ContDiffOn ℝ 2 f (Icc 0 T ×ˢ (univ:Set E))) (hb:∀ t ∈ Icc 0 T,∀ x,‖f (t,x)‖ ≤ L) (hd:∀ t ∈ Icc 0 T,∀ x,‖spaceDerivative f (t,x)‖ ≤ K) (x₀:E):∃ α:E → ℝ → E,∃ A:E → ℝ → (E →L[ℝ] E),∃ L':ℝ≥0,(∀ x ∈ closedBall x₀ (1/2:ℝ),α x 0=x ∧ A x 0=ContinuousLinearMap.id ℝ E ∧ (∀ t ∈ Icc 0 T,HasDerivWithinAt (α x) (f (t,α x t)) (Icc 0 T) t) ∧ (∀ t ∈ Icc 0 T,HasDerivWithinAt (A x) ((spaceDerivative f (t,α x t)).comp (A x t)) (Icc 0 T) t) ∧ ∀ t ∈ Icc 0 T,α x t ∈ closedBall x₀ (L*T+1/2)) ∧ ∀ t ∈ Icc 0 T,LipschitzOnWith L' (α · t) (closedBall x₀ (1/2:ℝ)) ∧ LipschitzOnWith L' (A · t) (closedBall x₀ (1/2:ℝ)):=by
   let χ:ContDiffBump (0:E →L[ℝ] E) :=
-    ⟨Real.exp (K*T)+1,Real.exp (K*T)+2,by positivity,by linarith⟩
+    ⟨𝓾 (K*T)+1,𝓾 (K*T)+2,by positivity,by linarith⟩
   let M:=max L (K*χ.rOut)
   let z₀:E × (E →L[ℝ] E):=(x₀,ContinuousLinearMap.id ℝ E)
   obtain ⟨β,L',hβ,hLip⟩:=exists_bounded_picard_flow hT.le
@@ -1080,14 +1088,14 @@ lemma exists_within_variational_flow {f:ℝ × E → E} {T L K:ℝ} (hT:0 < T) (
       HasDerivWithinAt (A x) (χ (A x t) • (spaceDerivative f (t,α x t)).comp (A x t)) (Icc 0 T) t :=
     ((hβ _ (hmem hx)).2 t ht).snd
   have hAbound {x:E} (hx:x ∈ closedBall x₀ (1/2:ℝ)) {t:ℝ} (ht:t ∈ Icc 0 T) :
-      ‖A x t‖ ≤ Real.exp (K*T):=by
+      ‖A x t‖ ≤ 𝓾 (K*T):=by
     have hh:=norm_le_gronwallBound_of_norm_deriv_right_le
       (HasDerivWithinAt.continuousOn (fun t ht=>hAd hx ht))
       (fun t ht=>(hAd hx (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht))
       (δ:=1) (K:=K) (ε:=0)
       (by rw [hA₀ hx]; exact ContinuousLinearMap.norm_id_le)
       (fun t ht=>by
-        rw [norm_smul,Real.norm_of_nonneg χ.nonneg,add_zero]
+        rw [norm_smul,𝓍 χ.nonneg,add_zero]
         calc
           _ ≤ ‖(spaceDerivative f (t,α x t)).comp (A x t)‖:=mul_le_of_le_one_left (norm_nonneg _) χ.le_one
           _ ≤ ‖spaceDerivative f (t,α x t)‖*‖A x t‖:=ContinuousLinearMap.opNorm_comp_le _ _
@@ -1109,7 +1117,7 @@ lemma exists_within_variational_flow {f:ℝ × E → E} {T L K:ℝ} (hT:0 < T) (
         (convex_Icc 0 T).lipschitzOnWith_of_nnnorm_hasDerivWithin_le
           (fun s hs=>hαd hx hs) (fun s _=>by exact_mod_cast hb s (by assumption) (α x s))
       have hh:=hl.dist_le_mul t ht 0 (show 0 ∈ Icc 0 T from ⟨le_rfl,hT.le⟩)
-      rw [hα₀ hx,Real.dist_eq,sub_zero,abs_of_nonneg ht.1] at hh
+      rw [hα₀ hx,𝓆,sub_zero,abs_of_nonneg ht.1] at hh
       change dist (α x t) x₀ ≤ L*T+1/2
       exact (dist_triangle _ x _).trans (add_le_add
         (hh.trans (mul_le_mul_of_nonneg_left ht.2 hL)) hx)
@@ -1136,11 +1144,11 @@ lemma hasFDerivAt_within_variational_flow {f:ℝ × E → E} {x₀:E} {r R T:ℝ
       LipschitzOnWith LD (spaceDerivative f ∘ (fun x=>(s,x))) (closedBall x₀ R):=by
     apply LipschitzOnWith.of_dist_le_mul
     intro x hx y hy
-    simpa only [Function.comp_apply,Prod.dist_eq,dist_self,max_eq_right (dist_nonneg:0 ≤ dist x y)]
+    simpa only [𝔖,Prod.dist_eq,dist_self,max_eq_right (dist_nonneg:0 ≤ dist x y)]
       using hLD.dist_le_mul (s,x) ⟨hs,hx⟩ (s,y) ⟨hs,hy⟩
   let K:=max 1 M
   have hK:0 < K:=lt_of_lt_of_le zero_lt_one (le_max_left _ _)
-  let C:ℝ:=((LD:ℝ)*(L:ℝ)^2)/K*(Real.exp (K*t)-1)
+  let C:ℝ:=((LD:ℝ)*(L:ℝ)^2)/K*(𝓾 (K*t)-1)
   have hC:0 ≤ C:=by
     dsimp [C]
     exact mul_nonneg (div_nonneg (mul_nonneg LD.2 (sq_nonneg _)) hK.le)
@@ -1183,7 +1191,7 @@ lemma hasFDerivAt_within_variational_flow {f:ℝ × E → E} {x₀:E} {r R T:ℝ
     calc
       _ ≤ (LD:ℝ)*((L:ℝ)*‖y-x‖)^2:=mul_le_mul_of_nonneg_left hsq LD.2
       _ = _:=by ring
-lemma flow_injOn_of_within_ode {f:ℝ × E → E} {x₀:E} {r R T:ℝ} (hf:ContDiffOn ℝ 1 f (Icc 0 T ×ˢ (univ:Set E))) {α:E → ℝ → E} (hinit:∀ x ∈ closedBall x₀ r,α x 0=x) (hder:∀ x ∈ closedBall x₀ r,∀ t ∈ Icc 0 T,HasDerivWithinAt (α x) (f (t,α x t)) (Icc 0 T) t) (hrange:∀ x ∈ closedBall x₀ r,∀ t ∈ Icc 0 T,α x t ∈ closedBall x₀ R) {t:ℝ} (ht:t ∈ Icc 0 T):Set.InjOn (fun x=>α x t) (closedBall x₀ r):=by
+lemma flow_injOn_of_within_ode {f:ℝ × E → E} {x₀:E} {r R T:ℝ} (hf:ContDiffOn ℝ 1 f (Icc 0 T ×ˢ (univ:Set E))) {α:E → ℝ → E} (hinit:∀ x ∈ closedBall x₀ r,α x 0=x) (hder:∀ x ∈ closedBall x₀ r,∀ t ∈ Icc 0 T,HasDerivWithinAt (α x) (f (t,α x t)) (Icc 0 T) t) (hrange:∀ x ∈ closedBall x₀ r,∀ t ∈ Icc 0 T,α x t ∈ closedBall x₀ R) {t:ℝ} (ht:t ∈ Icc 0 T):𝓫 (fun x=>α x t) (closedBall x₀ r):=by
  obtain ⟨K,hK⟩:=(hf.mono (prod_mono Subset.rfl (subset_univ (closedBall x₀ R)))).exists_lipschitzOnWith
   (by norm_num) ((convex_Icc 0 T).prod (convex_closedBall x₀ R))
   (isCompact_Icc.prod (isCompact_closedBall x₀ R))
@@ -1214,7 +1222,7 @@ lemma exists_bounded_within_variational_flow {f:ℝ × E → E} {T L:ℝ} (hT:0 
     (χ.contDiff.comp contDiff_snd).contDiffOn.smul hf
   have hgb (t:ℝ) (ht:t ∈ Icc 0 T) (x:E):‖g (t,x)‖ ≤ L:=by
     change ‖χ x • f (t,x)‖ ≤ L
-    rw [norm_smul,Real.norm_of_nonneg χ.nonneg]
+    rw [norm_smul,𝓍 χ.nonneg]
     exact (mul_le_of_le_one_left (norm_nonneg _) χ.le_one).trans (hb t ht x)
   obtain ⟨K,hK⟩:=(isCompact_Icc.prod (isCompact_closedBall x₀ χ.rOut)).bddAbove_image
     ((contDiffOn_spaceDerivative hT hg).continuousOn.mono
@@ -1256,7 +1264,7 @@ lemma exists_bounded_within_variational_flow {f:ℝ × E → E} {T L:ℝ} (hT:0 
     have he:spaceDerivative g (t,α x t)=spaceDerivative f (t,α x t) :=
       (hlocal hx ht).fderiv_eq
     simpa only [he] using hh.2.2.2.1 t ht
-lemma exists_bounded_within_volume_flow_joint {f:ℝ × E → E} {T L:ℝ} (hT:0 < T) (hL:0 ≤ L) (hf:ContDiffOn ℝ 2 f (Icc 0 T ×ˢ (univ:Set E))) (hb:∀ t ∈ Icc 0 T,∀ x,‖f (t,x)‖ ≤ L) (hdiv:∀ t ∈ Icc 0 T,∀ x,LinearMap.trace ℝ E (spaceDerivative f (t,x)).toLinearMap=0) (x₀:E):∃ α:E → ℝ → E,∃ A:E → ℝ → (E →L[ℝ] E),(∀ x ∈ ball x₀ (1/2:ℝ),α x 0=x ∧ (∀ t ∈ Icc 0 T,HasDerivWithinAt (α x) (f (t,α x t)) (Icc 0 T) t) ∧ (∀ t ∈ Icc 0 T,HasFDerivAt (fun y=>α y t) (A x t) x) ∧ (∀ t ∈ Icc 0 T,(A x t).det=1) ∧ ∀ t ∈ Ioo 0 T,HasStrictFDerivAt (fun z:ℝ × E=>α z.2 z.1) ((ContinuousLinearMap.toSpanSingleton ℝ (f (t,α x t))).coprod (A x t)) (t,x)) ∧ ∀ t ∈ Icc 0 T,Set.InjOn (fun x=>α x t) (ball x₀ (1/2:ℝ)):=by
+lemma exists_bounded_within_volume_flow_joint {f:ℝ × E → E} {T L:ℝ} (hT:0 < T) (hL:0 ≤ L) (hf:ContDiffOn ℝ 2 f (Icc 0 T ×ˢ (univ:Set E))) (hb:∀ t ∈ Icc 0 T,∀ x,‖f (t,x)‖ ≤ L) (hdiv:∀ t ∈ Icc 0 T,∀ x,LinearMap.trace ℝ E (spaceDerivative f (t,x)).toLinearMap=0) (x₀:E):∃ α:E → ℝ → E,∃ A:E → ℝ → (E →L[ℝ] E),(∀ x ∈ ball x₀ (1/2:ℝ),α x 0=x ∧ (∀ t ∈ Icc 0 T,HasDerivWithinAt (α x) (f (t,α x t)) (Icc 0 T) t) ∧ (∀ t ∈ Icc 0 T,HasFDerivAt (fun y=>α y t) (A x t) x) ∧ (∀ t ∈ Icc 0 T,(A x t).det=1) ∧ ∀ t ∈ Ioo 0 T,HasStrictFDerivAt (fun z:ℝ × E=>α z.2 z.1) ((ContinuousLinearMap.toSpanSingleton ℝ (f (t,α x t))).coprod (A x t)) (t,x)) ∧ ∀ t ∈ Icc 0 T,𝓫 (fun x=>α x t) (ball x₀ (1/2:ℝ)):=by
   obtain ⟨α,A,L',hsol,hLip⟩:=exists_bounded_within_variational_flow hT hL hf hb x₀
   have hαc:=continuousOn_time_label_of_lipschitz (fun x hx =>
     HasDerivWithinAt.continuousOn (hsol x hx).2.2.1) (fun t ht=>(hLip t ht).1)
@@ -1274,8 +1282,8 @@ lemma exists_bounded_within_volume_flow_joint {f:ℝ × E → E} {T L:ℝ} (hT:0
         (fun t ht=>hdiv t (Ioo_subset_Icc_self ht) _)
     · intro t ht
       exact hasStrictFDerivAt_time_flow hf.continuousOn
-        (hαc.mono (Set.prod_mono Subset.rfl ball_subset_closedBall))
-        (hAc.mono (Set.prod_mono Subset.rfl ball_subset_closedBall))
+        (hαc.mono (𝔐 Subset.rfl ball_subset_closedBall))
+        (hAc.mono (𝔐 Subset.rfl ball_subset_closedBall))
         (fun y hy=>(hsol y (ball_subset_closedBall hy)).2.2.1) hAd ht hx
   · intro t ht
     exact (flow_injOn_of_within_ode (hf.of_le (by norm_num))
@@ -1312,7 +1320,7 @@ lemma cutLorentz_bounded_slab {E B:Field} {T:ℝ} (_hT:0 ≤ T) {x₀:Vec} (hE:C
     exact hχ)
   calc
     _ = χ z.1*‖E (t,z.1)+cross (velocity z.2) (B (t,z.1))‖:=by
-      rw [norm_smul,Real.norm_of_nonneg χ.nonneg]
+      rw [norm_smul,𝓍 χ.nonneg]
     _ ≤ ‖E (t,z.1)+cross (velocity z.2) (B (t,z.1))‖ :=
       mul_le_of_le_one_left (norm_nonneg _) χ.le_one
     _ ≤ ‖E (t,z.1)‖+‖B (t,z.1)‖:=by
@@ -1334,7 +1342,7 @@ lemma trace_cutLorentz_slab {E B:Field} {χ:Vec → ℝ} {T:ℝ} (hE:ContDiffOn 
  exact trace_lorentzPhase
   ((hχ.differentiable (by norm_num)).smul (fun x=>(hasFDerivAt_time_slice hE ht x).differentiableAt))
   ((hχ.differentiable (by norm_num)).smul (fun x=>(hasFDerivAt_time_slice hB ht x).differentiableAt)) z
-lemma exists_finite_lorentz_within_volume_flow {E B:Field} {T:ℝ} (hT:0 < T) (hE:ContDiffOn ℝ 2 E (Icc 0 T ×ˢ (univ:Set Vec))) (hB:ContDiffOn ℝ 2 B (Icc 0 T ×ˢ (univ:Set Vec))) (z₀:Phase):∃ α:Phase → ℝ → Phase,∃ A:Phase → ℝ → (Phase →L[ℝ] Phase),(∀ z ∈ ball z₀ (1/2:ℝ),α z 0=z ∧ (∀ t ∈ Icc 0 T,HasDerivWithinAt (α z) (lorentzField E B (t,α z t)) (Icc 0 T) t) ∧ (∀ t ∈ Icc 0 T,HasFDerivAt (fun y=>α y t) (A z t) z) ∧ (∀ t ∈ Icc 0 T,(A z t).det=1) ∧ ∀ t ∈ Ioo 0 T,HasStrictFDerivAt (fun p:ℝ × Phase=>α p.2 p.1) ((ContinuousLinearMap.toSpanSingleton ℝ (lorentzField E B (t,α z t))).coprod (A z t)) (t,z)) ∧ ∀ t ∈ Icc 0 T,Set.InjOn (fun z=>α z t) (ball z₀ (1/2:ℝ)):=by
+lemma exists_finite_lorentz_within_volume_flow {E B:Field} {T:ℝ} (hT:0 < T) (hE:ContDiffOn ℝ 2 E (Icc 0 T ×ˢ (univ:Set Vec))) (hB:ContDiffOn ℝ 2 B (Icc 0 T ×ˢ (univ:Set Vec))) (z₀:Phase):∃ α:Phase → ℝ → Phase,∃ A:Phase → ℝ → (Phase →L[ℝ] Phase),(∀ z ∈ ball z₀ (1/2:ℝ),α z 0=z ∧ (∀ t ∈ Icc 0 T,HasDerivWithinAt (α z) (lorentzField E B (t,α z t)) (Icc 0 T) t) ∧ (∀ t ∈ Icc 0 T,HasFDerivAt (fun y=>α y t) (A z t) z) ∧ (∀ t ∈ Icc 0 T,(A z t).det=1) ∧ ∀ t ∈ Ioo 0 T,HasStrictFDerivAt (fun p:ℝ × Phase=>α p.2 p.1) ((ContinuousLinearMap.toSpanSingleton ℝ (lorentzField E B (t,α z t))).coprod (A z t)) (t,z)) ∧ ∀ t ∈ Icc 0 T,𝓫 (fun z=>α z t) (ball z₀ (1/2:ℝ)):=by
   let χ:ContDiffBump z₀.1:=⟨T+1,T+2,by linarith,by linarith⟩
   obtain ⟨L,hL,hbound⟩:=cutLorentz_bounded_slab hT.le hE.continuousOn hB.continuousOn χ
   obtain ⟨α,A,hsol,hinj⟩:=exists_bounded_within_volume_flow_joint hT hL
@@ -1350,7 +1358,7 @@ lemma exists_finite_lorentz_within_volume_flow {E B:Field} {T:ℝ} (hT:0 < T) (h
       χ (α z t).1=1:=by
     apply χ.one_of_mem_closedBall
     have hh:=(hX hz).dist_le_mul t ht 0 (show 0 ∈ Icc 0 T from ⟨le_rfl,hT.le⟩)
-    simp only [(hsol z hz).1,NNReal.coe_one,one_mul,Real.dist_eq,sub_zero,abs_of_nonneg ht.1] at hh
+    simp only [(hsol z hz).1,𝓓,one_mul,𝓆,sub_zero,abs_of_nonneg ht.1] at hh
     have hz':dist z.1 z₀.1 < (1/2:ℝ):=(le_max_left _ _).trans_lt hz
     change dist (α z t).1 z₀.1 ≤ T+1
     exact (dist_triangle _ z.1 _).trans (add_le_add hh hz'.le) |>.trans (by linarith [ht.2])
@@ -1429,16 +1437,16 @@ lemma exists_lorentz_ode_on_slab {E B:Field} {T t₀:ℝ} (hT:0 ≤ T) (ht₀:t�
   intro t ht
   apply χ.one_of_mem_closedBall
   have hdist:=hLip.dist_le_mul t ht t₀ ht₀
-  simp only [hα₀,NNReal.coe_one,one_mul] at hdist
+  simp only [hα₀,𝓓,one_mul] at hdist
   change dist (α t).1 z₀.1 ≤ T+1
   have hd:dist t t₀ ≤ T:=by
-   rw [Real.dist_eq,abs_le]
+   rw [𝓆,abs_le]
    constructor <;> linarith [ht.1,ht.2,ht₀.1,ht₀.2]
   linarith
  refine ⟨α,hα₀,?_⟩
  intro t ht
  simpa only [cutLorentz,lorentzField,lorentzPhase,hone t ht,one_smul] using hα t ht
-lemma exists_global_lorentz_flow_on_slab {E B:Field} {T:ℝ} (hT:0 < T) (hE:ContDiffOn ℝ 2 E (Icc 0 T ×ˢ (univ:Set Vec))) (hB:ContDiffOn ℝ 2 B (Icc 0 T ×ˢ (univ:Set Vec))):∃ α:Phase → ℝ → Phase,∃ A:Phase → ℝ → (Phase →L[ℝ] Phase),(∀ z,α z 0=z ∧ (∀ t ∈ Icc 0 T,HasDerivWithinAt (α z) (lorentzField E B (t,α z t)) (Icc 0 T) t) ∧ (∀ t ∈ Icc 0 T,HasFDerivAt (α · t) (A z t) z) ∧ (∀ t ∈ Icc 0 T,(A z t).det=1) ∧ ∀ t ∈ Ioo 0 T,HasStrictFDerivAt (fun p:ℝ × Phase=>α p.2 p.1) ((ContinuousLinearMap.toSpanSingleton ℝ (lorentzField E B (t,α z t))).coprod (A z t)) (t,z)) ∧ ∀ t ∈ Icc 0 T,Function.Bijective (α · t):=by
+lemma exists_global_lorentz_flow_on_slab {E B:Field} {T:ℝ} (hT:0 < T) (hE:ContDiffOn ℝ 2 E (Icc 0 T ×ˢ (univ:Set Vec))) (hB:ContDiffOn ℝ 2 B (Icc 0 T ×ˢ (univ:Set Vec))):∃ α:Phase → ℝ → Phase,∃ A:Phase → ℝ → (Phase →L[ℝ] Phase),(∀ z,α z 0=z ∧ (∀ t ∈ Icc 0 T,HasDerivWithinAt (α z) (lorentzField E B (t,α z t)) (Icc 0 T) t) ∧ (∀ t ∈ Icc 0 T,HasFDerivAt (α · t) (A z t) z) ∧ (∀ t ∈ Icc 0 T,(A z t).det=1) ∧ ∀ t ∈ Ioo 0 T,HasStrictFDerivAt (fun p:ℝ × Phase=>α p.2 p.1) ((ContinuousLinearMap.toSpanSingleton ℝ (lorentzField E B (t,α z t))).coprod (A z t)) (t,z)) ∧ ∀ t ∈ Icc 0 T,𝓙 (α · t):=by
   choose β D hβ _ using fun z₀=>exists_finite_lorentz_within_volume_flow hT hE hB z₀
   let α:Phase → ℝ → Phase:=fun z=>β z z
   let A:Phase → ℝ → (Phase →L[ℝ] Phase):=fun z=>D z z
@@ -1525,8 +1533,8 @@ lemma inverse_timeFlowDerivative {v:E} {A:E →L[ℝ] E} (hA:A.det=1):∃ e:(ℝ
       rfl
     _ = p.1 • (-D v)+D p.2:=by simp only [map_sub,map_smul,smul_neg]; abel
 omit [FiniteDimensional ℝ E] in
-def inversePhase (α:E → ℝ → E) (z:ℝ × E):E:=Function.invFun (α · z.1) z.2
-lemma hasStrictFDerivAt_inversePhase {α:E → ℝ → E} {v x:E} {A:E →L[ℝ] E} {T t:ℝ} (hbij:∀ s ∈ Ioo 0 T,Function.Bijective (α · s)) (ht:t ∈ Ioo 0 T) (hA:A.det=1) (hα:HasStrictFDerivAt (fun z:ℝ × E=>α z.2 z.1) ((ContinuousLinearMap.toSpanSingleton ℝ v).coprod A) (t,x)):∃ D:E →L[ℝ] E,D.det=1 ∧ HasStrictFDerivAt (inversePhase α) ((ContinuousLinearMap.toSpanSingleton ℝ (-D v)).coprod D) (t,α x t):=by
+def inversePhase (α:E → ℝ → E) (z:ℝ × E):E:=𝔀 (α · z.1) z.2
+lemma hasStrictFDerivAt_inversePhase {α:E → ℝ → E} {v x:E} {A:E →L[ℝ] E} {T t:ℝ} (hbij:∀ s ∈ Ioo 0 T,𝓙 (α · s)) (ht:t ∈ Ioo 0 T) (hA:A.det=1) (hα:HasStrictFDerivAt (fun z:ℝ × E=>α z.2 z.1) ((ContinuousLinearMap.toSpanSingleton ℝ v).coprod A) (t,x)):∃ D:E →L[ℝ] E,D.det=1 ∧ HasStrictFDerivAt (inversePhase α) ((ContinuousLinearMap.toSpanSingleton ℝ (-D v)).coprod D) (t,α x t):=by
   obtain ⟨e,D,he,hD,hder⟩:=inverse_timeFlowDerivative hA
   let Φ:ℝ × E → ℝ × E:=fun z=>(z.1,α z.2 z.1)
   have hΦ:HasStrictFDerivAt Φ (e:(ℝ × E) →L[ℝ] (ℝ × E)) (t,x):=by
@@ -1546,7 +1554,7 @@ lemma hasStrictFDerivAt_inversePhase {α:E → ℝ → E} {v x:E} {A:E →L[ℝ]
       change α (Z z).2 (Z z).1=z.2 at hh
       rwa [hf] at hh
     apply (hbij z.1 hzt).1
-    exact hy.trans (Function.invFun_eq ((hbij z.1 hzt).2 z.2)).symm
+    exact hy.trans (𝓘 ((hbij z.1 hzt).2 z.2)).symm
   refine ⟨D,hD,?_⟩
   rw [← hder]
   exact hZ.snd.congr_of_eventuallyEq hEq
@@ -1567,10 +1575,10 @@ lemma hasStrictFDerivAt_norm_nonzero {F:Type*} [NormedAddCommGroup F] [InnerProd
  have hn:‖x‖ ≠ 0:=norm_ne_zero_iff.mpr hx
  have hh:=(Real.hasStrictDerivAt_sqrt (pow_ne_zero 2 hn)).comp_hasStrictFDerivAt x
   (hasStrictFDerivAt_norm_sq x)
- have hf:(Real.sqrt ∘ fun y:F=>‖y‖^2)=fun y:F=>‖y‖:=by
+ have hf:(𝒝 ∘ fun y:F=>‖y‖^2)=fun y:F=>‖y‖:=by
   funext y
-  exact Real.sqrt_sq (norm_nonneg y)
- rw [hf,Real.sqrt_sq (norm_nonneg x)] at hh
+  exact 𝒾 (norm_nonneg y)
+ rw [hf,𝒾 (norm_nonneg x)] at hh
  convert! hh using 1
  apply ContinuousLinearMap.ext
  intro y
@@ -1578,7 +1586,7 @@ lemma hasStrictFDerivAt_norm_nonzero {F:Type*} [NormedAddCommGroup F] [InnerProd
   starRingEnd_apply,star_trivial,smul_eq_mul,two_smul,add_apply]
  ring
 lemma norm_coneDirection {x y:Vec} (hxy:x ≠ y):‖‖x-y‖⁻¹ • (x-y)‖=1:=by
- rw [norm_smul,Real.norm_eq_abs,abs_inv,abs_of_nonneg (norm_nonneg _),inv_mul_cancel₀]
+ rw [norm_smul,𝒪,abs_inv,abs_of_nonneg (norm_nonneg _),inv_mul_cancel₀]
  exact norm_ne_zero_iff.mpr (sub_ne_zero.mpr hxy)
 lemma cone_deficit_positive {x y:Vec} (hxy:x ≠ y) (v:Vec):0 < 1 - dot (‖x-y‖⁻¹ • (x-y)) (velocity v):=by
  have hh:=real_inner_le_norm (‖x-y‖⁻¹ • (x-y)) (velocity v)
@@ -1601,7 +1609,7 @@ structure PhaseFlowOn (E B:Field) (T:ℝ) where
   joint:∀ z t,t ∈ Ioo 0 T → HasStrictFDerivAt (fun p:ℝ × Phase=>flow p.2 p.1)
       ((ContinuousLinearMap.toSpanSingleton ℝ (lorentzField E B (t,flow z t))).coprod
         (differential z t)) (t,z)
-  bijective:∀ t,t ∈ Icc 0 T → Function.Bijective (flow · t)
+  bijective:∀ t,t ∈ Icc 0 T → 𝓙 (flow · t)
 lemma exists_phaseFlowOn {E B:Field} {T:ℝ} (hT:0 < T) (hE:ContDiffOn ℝ 2 E (Icc 0 T ×ˢ (univ:Set Vec))) (hB:ContDiffOn ℝ 2 B (Icc 0 T ×ˢ (univ:Set Vec))):Nonempty (PhaseFlowOn E B T):=by
  obtain ⟨α,A,hα,hbij⟩:=exists_global_lorentz_flow_on_slab hT hE hB
  exact ⟨⟨α,A,fun z=>(hα z).1,fun z=>(hα z).2.1,fun z=>(hα z).2.2.1,
@@ -1622,13 +1630,12 @@ lemma PhaseFlowOn.timelike {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) (hT:0 ≤ T
   (fun t ht=>(F.ode z t ht).fst)
  intro t ht
  exact_mod_cast hmax ht
-lemma PhaseFlowOn.flow_inversePhase {E B:Field} {T s:ℝ} (F:PhaseFlowOn E B T) (hs:s ∈ Icc 0 T) (z:Phase):F.flow (inversePhase F.flow (s,z)) s=z :=
- Function.invFun_eq ((F.bijective s hs).2 z)
+lemma PhaseFlowOn.flow_inversePhase {E B:Field} {T s:ℝ} (F:PhaseFlowOn E B T) (hs:s ∈ Icc 0 T) (z:Phase):F.flow (inversePhase F.flow (s,z)) s=z := 𝓘 ((F.bijective s hs).2 z)
 open Set MeasureTheory Filter
 open scoped Topology ContDiff
 lemma PhaseFlowOn.inverse_differential {E B:Field} {T s:ℝ} (F:PhaseFlowOn E B T) (hs:s ∈ Ioo 0 T) (z:Phase):∃ D:Phase →L[ℝ] Phase,D.det=1 ∧ HasStrictFDerivAt (inversePhase F.flow) ((ContinuousLinearMap.toSpanSingleton ℝ (-D (lorentzField E B (s,z)))).coprod D) (s,z):=by
-  let y:=Function.invFun (F.flow · s) z
-  have hy:F.flow y s=z:=Function.invFun_eq ((F.bijective s (Ioo_subset_Icc_self hs)).2 z)
+  let y:=𝔀 (F.flow · s) z
+  have hy:F.flow y s=z:=𝓘 ((F.bijective s (Ioo_subset_Icc_self hs)).2 z)
   have hh:=hasStrictFDerivAt_inversePhase
     (fun r hr=>F.bijective r (Ioo_subset_Icc_self hr)) hs
     (F.det_one y s (Ioo_subset_Icc_self hs)) (F.joint y s hs)
@@ -1686,12 +1693,12 @@ structure TransportPrefix (s:Solution) (T:ℝ):Prop where
  vlasov:VlasovOn s.f s.E s.B T
 def goodField (E B:Vec) (n:Vec):ℝ:=‖E+cross n B‖+|dot n B|
 def goodFieldConeMass (s:Solution) (t:ℝ) (x:Vec):ENNReal :=
- ∫⁻ r in Icc 0 t,∫⁻ n:Sphere,ENNReal.ofReal ((t-r)^2*goodField (s.E (r,x-(t-r) • n.1)) (s.B (r,x-(t-r) • n.1)) n.1^2) ∂sphereMeasure
+ ∫⁻ r in Icc 0 t,∫⁻ n:Sphere,𝒜 ((t-r)^2*goodField (s.E (r,x-(t-r) • n.1)) (s.B (r,x-(t-r) • n.1)) n.1^2) ∂sphereMeasure
 structure EnergyPrefix (s:Solution) (T:ℝ):Prop extends TransportPrefix s T where
  energy_nonneg:0 ≤ s.E_cap
  phase_energy_bound:∀ {t:ℝ},t ∈ Icc 0 T →
-  (∫⁻ z:Phase,ENNReal.ofReal (q z.2*s.f (t,z))) ≤ ENNReal.ofReal s.E_cap
- goodFieldConeMass_bound:∀ {t:ℝ},t ∈ Icc 0 T → ∀ x:Vec,goodFieldConeMass s t x ≤ ENNReal.ofReal (4*s.E_cap)
+  (∫⁻ z:Phase,𝒜 (q z.2*s.f (t,z))) ≤ 𝒜 s.E_cap
+ goodFieldConeMass_bound:∀ {t:ℝ},t ∈ Icc 0 T → ∀ x:Vec,goodFieldConeMass s t x ≤ 𝒜 (4*s.E_cap)
 def datumEnergyNumber (d:Datum):ℝ:=d.E_cap
 lemma Admissible.datumEnergyNumber_nonneg {d:Datum} (hd:Admissible d):0 ≤ datumEnergyNumber d:=hd.2.2.2
 structure SmoothClassicalPrefix (d:Datum) (s:Solution) (H:ℝ):Prop where
@@ -1738,7 +1745,7 @@ lemma ReceiverCurve.arrival_strictMono {T:ℝ} (z:ReceiverCurve T) (hT:0 ≤ T) 
   obtain ⟨c,hc,hLip⟩:=z.timelike hT
   intro a ha b hb hab
   have hbound:=hLip.dist_le_mul a ha b hb
-  rw [dist_eq_norm,Real.dist_eq,abs_of_neg (sub_neg.mpr hab)] at hbound
+  rw [dist_eq_norm,𝓆,abs_of_neg (sub_neg.mpr hab)] at hbound
   have hn:‖(z b).1-y‖ ≤ ‖(z a).1-(z b).1‖+‖(z a).1-y‖:=by
     calc
       _ = ‖((z b).1-(z a).1)+((z a).1-y)‖:=by congr 1; abel
@@ -1873,7 +1880,7 @@ lemma exists_continuous_scalar_root {W:Type*} [NormedAddCommGroup W] [NormedSpac
     conv_lhs=>rw [he]
     rw [map_add,map_smul,smul_eq_mul]
   let A:(ℝ × W) →L[ℝ] (ℝ × W):=L.prod (ContinuousLinearMap.snd ℝ ℝ W)
-  have hi:Function.Injective A:=by
+  have hi:𝓺 A:=by
     intro x y h
     have hh:L x=L y:=congrArg Prod.fst h
     have he:x.2=y.2:=by
@@ -1882,7 +1889,7 @@ lemma exists_continuous_scalar_root {W:Type*} [NormedAddCommGroup W] [NormedSpac
     rw [hL x,hL y,he] at hh
     have hf:x.1=y.1:=(mul_right_cancel₀ hk) (add_right_cancel hh)
     exact Prod.ext hf he
-  have hs:Function.Surjective A:=by
+  have hs:𝔗 A:=by
     intro y
     refine ⟨((y.1-L (0,y.2))/L (1,0),y.2),?_⟩
     apply Prod.ext
@@ -1983,18 +1990,18 @@ lemma PhaseFlowOn.measurable_joint_flow_zero {E B:Field} {T:ℝ} (F:PhaseFlowOn 
  convert hh using 1
  funext p
  by_cases hp:p ∈ Ioo 0 T ×ˢ (univ:Set Phase) <;>
-  simp [Set.indicator,Set.piecewise,hp]
+  simp [𝓊,𝓲,hp]
 def labelOccupation (f₀:Phase → ℝ) (H:Phase → Set ℝ):ENNReal :=
- ∫⁻ z,ENNReal.ofReal (f₀ z)*volume (H z)
-lemma lintegral_radial_measure {f:ℝ → ENNReal} (hf:Measurable f):(∫⁻ r:Ioi (0:ℝ),f r ∂Measure.volumeIoiPow 2)=∫⁻ r in Ioi (0:ℝ),ENNReal.ofReal (r^2)*f r:=by
-  have hpow:Measurable (fun r:Ioi (0:ℝ)=>ENNReal.ofReal (r.1^2)) :=
+ ∫⁻ z,𝒜 (f₀ z)*volume (H z)
+lemma lintegral_radial_measure {f:ℝ → ENNReal} (hf:Measurable f):(∫⁻ r:Ioi (0:ℝ),f r ∂Measure.volumeIoiPow 2)=∫⁻ r in Ioi (0:ℝ),𝒜 (r^2)*f r:=by
+  have hpow:Measurable (fun r:Ioi (0:ℝ)=>𝒜 (r.1^2)) :=
     (measurable_subtype_coe.pow_const 2).ennreal_ofReal
   calc
-    _ = ∫⁻ r:Ioi (0:ℝ),ENNReal.ofReal (r.1^2)*f r.1 ∂volume.comap Subtype.val :=
+    _ = ∫⁻ r:Ioi (0:ℝ),𝒜 (r.1^2)*f r.1 ∂volume.comap Subtype.val :=
       lintegral_withDensity_eq_lintegral_mul _ hpow (hf.comp measurable_subtype_coe)
     _ = _:=lintegral_subtype_comap (μ:=volume) measurableSet_Ioi
-      (fun r:ℝ=>ENNReal.ofReal (r^2)*f r)
-lemma lintegral_polar {f:Vec → ENNReal} (hf:Measurable f):(∫⁻ y:Vec,f y)=∫⁻ n:Sphere,∫⁻ r in Ioi (0:ℝ),ENNReal.ofReal (r^2)*f (r • n.1) ∂volume ∂sphereMeasure:=by
+      (fun r:ℝ=>𝒜 (r^2)*f r)
+lemma lintegral_polar {f:Vec → ENNReal} (hf:Measurable f):(∫⁻ y:Vec,f y)=∫⁻ n:Sphere,∫⁻ r in Ioi (0:ℝ),𝒜 (r^2)*f (r • n.1) ∂volume ∂sphereMeasure:=by
   calc
     _ = ∫⁻ z:({0}ᶜ:Set Vec),f z.1 ∂volume.comap Subtype.val:=by
       rw [lintegral_subtype_comap (measurableSet_singleton _).compl f,restrict_compl_singleton]
@@ -2014,7 +2021,7 @@ lemma lintegral_polar {f:Vec → ENNReal} (hf:Measurable f):(∫⁻ y:Vec,f y)=�
       apply lintegral_congr
       intro n
       exact lintegral_radial_measure (hf.comp (measurable_id.smul_const _))
-lemma ReceiverCurve.receiver_lintegral {T s:ℝ} (z:ReceiverCurve T) (hs:s ∈ Icc 0 T) (g:Vec → ENNReal):∫⁻ y in ball (z T).1 (T-s),g y=∫⁻ w in receiverRadialDomain s T,ENNReal.ofReal (1-dot (‖w‖⁻¹ • w) (velocity (z (s+‖w‖)).2))*g (receiverRadial z s w):=by
+lemma ReceiverCurve.receiver_lintegral {T s:ℝ} (z:ReceiverCurve T) (hs:s ∈ Icc 0 T) (g:Vec → ENNReal):∫⁻ y in ball (z T).1 (T-s),g y=∫⁻ w in receiverRadialDomain s T,𝒜 (1-dot (‖w‖⁻¹ • w) (velocity (z (s+‖w‖)).2))*g (receiverRadial z s w):=by
   have hd:∀ w ∈ receiverRadialDomain s T,
       HasFDerivWithinAt (receiverRadial z s)
         (fderiv ℝ (receiverRadial z s) w) (receiverRadialDomain s T) w :=
@@ -2024,8 +2031,7 @@ lemma ReceiverCurve.receiver_lintegral {T s:ℝ} (z:ReceiverCurve T) (hs:s ∈ I
       apply setLIntegral_congr
       rw [z.receiver_image hs]
       exact (sdiff_null_ae_eq_self (measure_singleton (z s).1)).symm
-    _ = ∫⁻ w in receiverRadialDomain s T,
-        ENNReal.ofReal |(fderiv ℝ (receiverRadial z s) w).det| * g (receiverRadial z s w) :=
+    _ = ∫⁻ w in receiverRadialDomain s T, 𝒜 |(fderiv ℝ (receiverRadial z s) w).det| * g (receiverRadial z s w) :=
       lintegral_image_eq_lintegral_abs_det_fderiv_mul volume (isOpen_receiverRadialDomain s T).measurableSet
         hd (z.receiver_injective hs) g
     _ = _:=by
@@ -2036,25 +2042,25 @@ lemma PhaseFlowOn.lintegral_comp {E B:Field} {T t:ℝ} (F:PhaseFlowOn E B T) (ht
   (s:=univ) MeasurableSet.univ
   (fun z _=>(F.label z t ht).hasFDerivWithinAt) (F.bijective t ht).1.injOn g
  simpa only [Set.image_univ,(F.bijective t ht).2.range_eq,setLIntegral_univ,
-  F.det_one _ _ ht,abs_one,ENNReal.ofReal_one,one_mul] using hh.symm
-lemma label_hit_tonelli {f₀:Phase → ℝ} (hf₀:Measurable f₀) {H:Set (ℝ × Phase)} (hH:MeasurableSet H):(∫⁻ s:ℝ,∫⁻ z:Phase,H.indicator (fun p:ℝ × Phase=>ENNReal.ofReal (f₀ p.2)) (s,z))=∫⁻ z:Phase,ENNReal.ofReal (f₀ z)*volume {s:ℝ | (s,z) ∈ H}:=by
-  have hm:Measurable (H.indicator (fun p:ℝ × Phase=>ENNReal.ofReal (f₀ p.2))) :=
+  F.det_one _ _ ht,abs_one,𝓽,one_mul] using hh.symm
+lemma label_hit_tonelli {f₀:Phase → ℝ} (hf₀:Measurable f₀) {H:Set (ℝ × Phase)} (hH:MeasurableSet H):(∫⁻ s:ℝ,∫⁻ z:Phase,H.indicator (fun p:ℝ × Phase=>𝒜 (f₀ p.2)) (s,z))=∫⁻ z:Phase,𝒜 (f₀ z)*volume {s:ℝ | (s,z) ∈ H}:=by
+  have hm:Measurable (H.indicator (fun p:ℝ × Phase=>𝒜 (f₀ p.2))) :=
     ((hf₀.comp measurable_snd).ennreal_ofReal).indicator hH
   rw [lintegral_lintegral_swap (f:=fun s z=>H.indicator
-    (fun p:ℝ × Phase=>ENNReal.ofReal (f₀ p.2)) (s,z)) hm.aemeasurable]
+    (fun p:ℝ × Phase=>𝒜 (f₀ p.2)) (s,z)) hm.aemeasurable]
   apply lintegral_congr
   intro z
   have hs:MeasurableSet {s:ℝ | (s,z) ∈ H} :=
     hH.preimage (measurable_id.prodMk measurable_const)
   calc
-    _ = ∫⁻ s:ℝ,ENNReal.ofReal (f₀ z)*{s:ℝ | (s,z) ∈ H}.indicator 1 s:=by
+    _ = ∫⁻ s:ℝ,𝒜 (f₀ z)*{s:ℝ | (s,z) ∈ H}.indicator 1 s:=by
       apply lintegral_congr
       intro s
-      by_cases h:(s,z) ∈ H <;> simp [Set.indicator,h]
+      by_cases h:(s,z) ∈ H <;> simp [𝓊,h]
     _ = _:=by
-      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_indicator_one hs]
-lemma PhaseFlowOn.transport_weight_lintegral {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) {f:Particle} (hf:ContDiffOn ℝ 1 f (Icc 0 T ×ˢ (univ:Set Phase))) (heq:VlasovOn f E B T) {t:ℝ} (ht:t ∈ Icc 0 T) (g:Phase → ENNReal):(∫⁻ z,ENNReal.ofReal (f (t,z))*g z)=∫⁻ z,ENNReal.ofReal (f (0,z))*g (F.flow z t):=by
- rw [← F.lintegral_comp ht (fun z=>ENNReal.ofReal (f (t,z))*g z)]
+      rw [lintegral_const_mul' _ _ 𝒡,lintegral_indicator_one hs]
+lemma PhaseFlowOn.transport_weight_lintegral {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) {f:Particle} (hf:ContDiffOn ℝ 1 f (Icc 0 T ×ˢ (univ:Set Phase))) (heq:VlasovOn f E B T) {t:ℝ} (ht:t ∈ Icc 0 T) (g:Phase → ENNReal):(∫⁻ z,𝒜 (f (t,z))*g z)=∫⁻ z,𝒜 (f (0,z))*g (F.flow z t):=by
+ rw [← F.lintegral_comp ht (fun z=>𝒜 (f (t,z))*g z)]
  apply lintegral_congr
  intro z
  rw [F.transport hf heq ht]
@@ -2069,75 +2075,74 @@ lemma PhaseFlowOn.measurable_phaseHits {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T)
     ext p
     by_cases hp:p.1 ∈ Ioo 0 T
     · simp only [phaseHits,mem_ofPred_eq,hp,true_and,mem_inter_iff,mem_prod,
-        mem_univ,and_true,mem_preimage,α₀,Set.indicator_of_mem (show p ∈ Ioo 0 T ×ˢ (univ:Set Phase) from ⟨hp,mem_univ _⟩)]
+        mem_univ,and_true,mem_preimage,α₀,𝒧 (show p ∈ Ioo 0 T ×ˢ (univ:Set Phase) from ⟨hp,mem_univ _⟩)]
     · simp only [phaseHits,mem_ofPred_eq,hp,false_and,mem_inter_iff,mem_prod,
         mem_univ,and_true]
   rw [he]
   exact (measurableSet_Ioo.prod MeasurableSet.univ).inter (hH.preimage hm)
-lemma PhaseFlowOn.phase_occupation_identity {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) (hT:0 ≤ T) {f:Particle} (hf:ContDiffOn ℝ 1 f (Icc 0 T ×ˢ (univ:Set Phase))) (heq:VlasovOn f E B T) {H:Set (ℝ × Phase)} (hH:MeasurableSet H):(∫⁻ t in Ioo 0 T,∫⁻ z:Phase,H.indicator (fun p=>ENNReal.ofReal (f p)) (t,z))=labelOccupation (fun z=>f (0,z)) (fun z=>{t | (t,z) ∈ phaseHits F.flow T H}):=by
+lemma PhaseFlowOn.phase_occupation_identity {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) (hT:0 ≤ T) {f:Particle} (hf:ContDiffOn ℝ 1 f (Icc 0 T ×ˢ (univ:Set Phase))) (heq:VlasovOn f E B T) {H:Set (ℝ × Phase)} (hH:MeasurableSet H):(∫⁻ t in Ioo 0 T,∫⁻ z:Phase,H.indicator (fun p=>𝒜 (f p)) (t,z))=labelOccupation (fun z=>f (0,z)) (fun z=>{t | (t,z) ∈ phaseHits F.flow T H}):=by
   have hf₀:Measurable (fun z:Phase=>f (0,z)) :=
     (hf.continuousOn.comp_continuous (continuous_const.prodMk continuous_id)
       (fun _=>⟨⟨le_rfl,hT⟩,mem_univ _⟩)).measurable
   have hfixed (t:ℝ) (ht:t ∈ Ioo 0 T) :
-      (∫⁻ z:Phase,H.indicator (fun p=>ENNReal.ofReal (f p)) (t,z)) =
+      (∫⁻ z:Phase,H.indicator (fun p=>𝒜 (f p)) (t,z)) =
         ∫⁻ z:Phase,(phaseHits F.flow T H).indicator
-          (fun p:ℝ × Phase=>ENNReal.ofReal (f (0,p.2))) (t,z):=by
+          (fun p:ℝ × Phase=>𝒜 (f (0,p.2))) (t,z):=by
     calc
-      _ = ∫⁻ z:Phase,ENNReal.ofReal (f (t,z))*H.indicator 1 (t,z):=by
+      _ = ∫⁻ z:Phase,𝒜 (f (t,z))*H.indicator 1 (t,z):=by
         apply lintegral_congr
         intro z
-        by_cases h:(t,z) ∈ H <;> simp [Set.indicator,h]
-      _ = ∫⁻ z:Phase,ENNReal.ofReal (f (0,z))*H.indicator 1 (t,F.flow z t) :=
+        by_cases h:(t,z) ∈ H <;> simp [𝓊,h]
+      _ = ∫⁻ z:Phase,𝒜 (f (0,z))*H.indicator 1 (t,F.flow z t) :=
         F.transport_weight_lintegral hf heq (Ioo_subset_Icc_self ht) _
       _ = _:=by
         apply lintegral_congr
         intro z
         by_cases h:(t,F.flow z t) ∈ H
-        · rw [Set.indicator_of_mem h,Set.indicator_of_mem
+        · rw [𝒧 h,𝒧
               (show (t,z) ∈ phaseHits F.flow T H from ⟨ht,h⟩)]
           simp
-        · rw [Set.indicator_of_notMem h,Set.indicator_of_notMem
+        · rw [𝒥 h,𝒥
               (show (t,z) ∉ phaseHits F.flow T H from fun hh=>h hh.2)]
           simp
   calc
     _ = ∫⁻ t:ℝ,∫⁻ z:Phase,(phaseHits F.flow T H).indicator
-        (fun p:ℝ × Phase=>ENNReal.ofReal (f (0,p.2))) (t,z):=by
+        (fun p:ℝ × Phase=>𝒜 (f (0,p.2))) (t,z):=by
       rw [← lintegral_indicator measurableSet_Ioo]
       apply lintegral_congr
       intro t
       by_cases ht:t ∈ Ioo 0 T
-      · rw [Set.indicator_of_mem ht]
+      · rw [𝒧 ht]
         exact hfixed t ht
-      · rw [Set.indicator_of_notMem ht]
+      · rw [𝒥 ht]
         symm
         calc
           _ = ∫⁻ _z:Phase,(0:ENNReal):=by
             apply lintegral_congr
             intro z
-            exact Set.indicator_of_notMem (fun h=>ht h.1) _
+            exact 𝒥 (fun h=>ht h.1) _
           _ = _:=lintegral_zero
     _ = _:=label_hit_tonelli hf₀ (F.measurable_phaseHits hH)
-lemma labelOccupation_le_duration_mass {f₀:Phase → ℝ} {H:Phase → Set ℝ} {Z:Set Phase} (hZ:MeasurableSet Z) {D:ℝ} (hD:∀ z,volume (H z)≤ENNReal.ofReal D) (hz:∀ z,(H z).Nonempty → z∈Z):labelOccupation f₀ H ≤ ENNReal.ofReal D*∫⁻ z in Z,ENNReal.ofReal (f₀ z):=by
-  rw [← lintegral_indicator hZ,← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+lemma labelOccupation_le_duration_mass {f₀:Phase → ℝ} {H:Phase → Set ℝ} {Z:Set Phase} (hZ:MeasurableSet Z) {D:ℝ} (hD:∀ z,volume (H z)≤𝒜 D) (hz:∀ z,(H z).Nonempty → z∈Z):labelOccupation f₀ H ≤ 𝒜 D*∫⁻ z in Z,𝒜 (f₀ z):=by
+  rw [← lintegral_indicator hZ,← lintegral_const_mul' _ _ 𝒡]
   apply lintegral_mono
   intro z
   dsimp only
   by_cases he:(H z).Nonempty
   · rw [indicator_of_mem (hz z he)]
     calc
-      _ ≤ ENNReal.ofReal (f₀ z)*ENNReal.ofReal D:=by gcongr; exact hD z
+      _ ≤ 𝒜 (f₀ z)*𝒜 D:=by gcongr; exact hD z
       _ = _:=mul_comm _ _
   · simp only [not_nonempty_iff_eq_empty.mp he,measure_empty,mul_zero,zero_le]
-lemma PhaseFlowOn.restricted_label_mass_bound {s:Solution} {T t p:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (ht:t∈Icc 0 T) {Z:Set Phase} (hZ:MeasurableSet Z) {G:Set (ℝ × Phase)} (hmom:∀ z∈Z,p≤q (F.flow z t).2) (hG:∀ z∈Z,(t,F.flow z t)∈G):ENNReal.ofReal p*(∫⁻ z in Z,ENNReal.ofReal (s.f (0,z))) ≤ ∫⁻ z:Phase,G.indicator (fun p=>ENNReal.ofReal (q p.2.2*s.f p)) (t,z):=by
-  rw [← lintegral_indicator hZ,← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    ← F.lintegral_comp ht (fun z=>G.indicator (fun p=>ENNReal.ofReal (q p.2.2*s.f p)) (t,z))]
+lemma PhaseFlowOn.restricted_label_mass_bound {s:Solution} {T t p:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (ht:t∈Icc 0 T) {Z:Set Phase} (hZ:MeasurableSet Z) {G:Set (ℝ × Phase)} (hmom:∀ z∈Z,p≤q (F.flow z t).2) (hG:∀ z∈Z,(t,F.flow z t)∈G):𝒜 p*(∫⁻ z in Z,𝒜 (s.f (0,z))) ≤ ∫⁻ z:Phase,G.indicator (fun p=>𝒜 (q p.2.2*s.f p)) (t,z):=by
+  rw [← lintegral_indicator hZ,← lintegral_const_mul' _ _ 𝒡,
+    ← F.lintegral_comp ht (fun z=>G.indicator (fun p=>𝒜 (q p.2.2*s.f p)) (t,z))]
   apply lintegral_mono
   intro z
   dsimp only
   by_cases hz:z∈Z
-  · rw [indicator_of_mem hz,indicator_of_mem (hG z hz),F.transport hs.f_smooth hs.vlasov ht,
-      ENNReal.ofReal_mul (q_pos _).le]
-    exact mul_le_mul' (ENNReal.ofReal_le_ofReal (hmom z hz)) le_rfl
+  · rw [indicator_of_mem hz,indicator_of_mem (hG z hz),F.transport hs.f_smooth hs.vlasov ht, 𝒞 (q_pos _).le]
+    exact mul_le_mul' (𝒠 (hmom z hz)) le_rfl
   · rw [indicator_of_notMem hz,mul_zero]
     exact zero_le
 lemma PhaseFlowOn.position_lipschitz {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) (z:Phase):LipschitzOnWith 1 (fun t=>(F.flow z t).1) (Icc 0 T):=by
@@ -2153,7 +2158,7 @@ lemma PhaseFlowOn.continuousOn_joint {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) (
   have hpos (z:Phase) (hz:z ∈ ball p.2 (1/2:ℝ)) (t:ℝ) (ht:t ∈ Icc 0 T) :
       (F.flow z t).1 ∈ closedBall p.2.1 (T+1):=by
     have hh:=(F.position_lipschitz z).dist_le_mul t ht 0 ⟨le_rfl,hT⟩
-    simp only [F.initial,NNReal.coe_one,one_mul,Real.dist_eq,sub_zero,abs_of_nonneg ht.1] at hh
+    simp only [F.initial,𝓓,one_mul,𝓆,sub_zero,abs_of_nonneg ht.1] at hh
     have hz':dist z.1 p.2.1 < (1/2:ℝ):=(le_max_left _ _).trans_lt hz
     exact (dist_triangle _ z.1 _).trans (add_le_add hh hz'.le) |>.trans (by linarith [ht.2])
   have hLip (z:Phase) (hz:z ∈ ball p.2 (1/2:ℝ)) :
@@ -2203,7 +2208,7 @@ lemma compact_hit_labels {A:Type*} [TopologicalSpace A] [T2Space A] {S:Set A} {T
       exact ⟨(t,s,a),⟨⟨ht,hs,ha⟩,hh⟩,rfl⟩
   rw [← heq]
   exact hc.image (continuous_snd.comp continuous_snd)
-lemma ReceiverCurve.receiver_polar_lintegral {T s:ℝ} (z:ReceiverCurve T) (hs:s ∈ Icc 0 T) {g:Vec → ENNReal} (hg:Measurable g):(∫⁻ y in ball (z T).1 (T-s),g y)=∫⁻ n:Sphere,∫⁻ r in Ioo (0:ℝ) (T-s),ENNReal.ofReal (r^2*(1-dot n.1 (velocity (z (s+r)).2)))*g ((z (s+r)).1-r • n.1) ∂volume ∂sphereMeasure:=by
+lemma ReceiverCurve.receiver_polar_lintegral {T s:ℝ} (z:ReceiverCurve T) (hs:s ∈ Icc 0 T) {g:Vec → ENNReal} (hg:Measurable g):(∫⁻ y in ball (z T).1 (T-s),g y)=∫⁻ n:Sphere,∫⁻ r in Ioo (0:ℝ) (T-s),𝒜 (r^2*(1-dot n.1 (velocity (z (s+r)).2)))*g ((z (s+r)).1-r • n.1) ∂volume ∂sphereMeasure:=by
   classical
   let S:=receiverRadialDomain s T
   have hS:MeasurableSet S:=(isOpen_receiverRadialDomain s T).measurableSet
@@ -2212,45 +2217,43 @@ lemma ReceiverCurve.receiver_polar_lintegral {T s:ℝ} (z:ReceiverCurve T) (hs:s
     z.cont.comp (continuousOn_const.add continuousOn_id.norm) (fun w hw=>⟨by linarith [hw.1,hs.1],hw.2.le⟩)
   have hmΨ:Measurable Ψ:=by
     have h:=hcΨ.measurable_piecewise (continuousOn_const (c:=(0:Phase))) hS
-    convert h using 1; funext w; by_cases hw:w ∈ S <;> simp [Ψ,Set.piecewise,hw]
+    convert h using 1; funext w; by_cases hw:w ∈ S <;> simp [Ψ,𝓲,hw]
   let R:Vec → Vec:=S.indicator (receiverRadial z s)
   have hcR:ContinuousOn (receiverRadial z s) S :=
     fun w hw=>(z.receiver_differential hs.1 hw).continuousAt.continuousWithinAt
   have hmR:Measurable R:=by
     have h:=hcR.measurable_piecewise (continuousOn_const (c:=(0:Vec))) hS
-    convert h using 1; funext w; by_cases hw:w ∈ S <;> simp [R,Set.piecewise,hw]
-  have hmK:Measurable (fun w:Vec=>ENNReal.ofReal
+    convert h using 1; funext w; by_cases hw:w ∈ S <;> simp [R,𝓲,hw]
+  have hmK:Measurable (fun w:Vec=>𝒜
       (1-dot (‖w‖⁻¹ • w) (velocity (Ψ w).2))*g (R w)):=by
     simp only [dot_eq_inner]
     exact ((measurable_const.sub
       ((measurable_id.norm.inv.smul measurable_id).inner
         ((contDiff_velocity (k:=1)).continuous.measurable.comp hmΨ.snd))).ennreal_ofReal).mul (hg.comp hmR)
   let H:Vec → ENNReal:=S.indicator
-    (fun w=>ENNReal.ofReal (1-dot (‖w‖⁻¹ • w) (velocity (z (s+‖w‖)).2))*g (receiverRadial z s w))
+    (fun w=>𝒜 (1-dot (‖w‖⁻¹ • w) (velocity (z (s+‖w‖)).2))*g (receiverRadial z s w))
   have hH:Measurable H:=by
-    convert hmK.indicator hS using 1; funext w; by_cases hw:w ∈ S <;> simp [H,Ψ,R,Set.indicator,hw]
+    convert hmK.indicator hS using 1; funext w; by_cases hw:w ∈ S <;> simp [H,Ψ,R,𝓊,hw]
   rw [z.receiver_lintegral hs g,← lintegral_indicator hS]
   change (∫⁻ w,H w)=_
   rw [lintegral_polar hH]
   apply lintegral_congr
   intro n
-  let k:ℝ → ENNReal:=fun r=>ENNReal.ofReal
+  let k:ℝ → ENNReal:=fun r=>𝒜
     (r^2*(1-dot n.1 (velocity (z (s+r)).2)))*g ((z (s+r)).1-r • n.1)
   have hn:‖n.1‖=1:=mem_sphere_zero_iff_norm.mp n.2
-  have he:∀ r ∈ Ioi (0:ℝ),ENNReal.ofReal (r^2)*H (r • n.1)=(Iio (T-s)).indicator k r:=by
+  have he:∀ r ∈ Ioi (0:ℝ),𝒜 (r^2)*H (r • n.1)=(Iio (T-s)).indicator k r:=by
     intro r hr
-    have hnorm:‖r • n.1‖=r:=by rw [norm_smul,Real.norm_eq_abs,abs_of_pos hr,hn,mul_one]
+    have hnorm:‖r • n.1‖=r:=by rw [norm_smul,𝒪,abs_of_pos hr,hn,mul_one]
     have hd:r • n.1 ∈ S ↔ r < T-s:=by
       change 0 < ‖r • n.1‖ ∧ s+‖r • n.1‖ < T ↔ _
       rw [hnorm]; exact ⟨fun h=>by linarith [h.2],fun h=>⟨hr,by linarith⟩⟩
     by_cases h:r < T-s
-    · rw [show H (r • n.1)=_ from Set.indicator_of_mem (hd.mpr h) _,
-        Set.indicator_of_mem (show r ∈ Iio (T-s) from h)]
+    · rw [show H (r • n.1)=_ from 𝒧 (hd.mpr h) _, 𝒧 (show r ∈ Iio (T-s) from h)]
       dsimp only [k,receiverRadial]
       have hnsmul:r⁻¹ • (r • n.1)=n.1:=by rw [smul_smul,inv_mul_cancel₀ (ne_of_gt hr),one_smul]
-      rw [hnorm,hnsmul,ENNReal.ofReal_mul (sq_nonneg r),mul_assoc]
-    · rw [show H (r • n.1)=0 from Set.indicator_of_notMem (fun hh=>h (hd.mp hh)) _,mul_zero,
-        Set.indicator_of_notMem (show r ∉ Iio (T-s) from h)]
+      rw [hnorm,hnsmul,𝒞 (sq_nonneg r),mul_assoc]
+    · rw [show H (r • n.1)=0 from 𝒥 (fun hh=>h (hd.mp hh)) _,mul_zero, 𝒥 (show r ∉ Iio (T-s) from h)]
   calc
     _ = ∫⁻ r in Ioi (0:ℝ),(Iio (T-s)).indicator k r:=setLIntegral_congr_fun measurableSet_Ioi he
     _ = ∫⁻ r in Ioi (0:ℝ) ∩ Iio (T-s),k r:=by
@@ -2259,9 +2262,8 @@ lemma ReceiverCurve.receiver_polar_lintegral {T s:ℝ} (z:ReceiverCurve T) (hs:s
 def spaceConeDomain (_α:Phase → ℝ → Phase) (zX:ℝ → Phase) (T:ℝ):Set (ℝ × Phase) :=
  {p | p.1 ∈ Ioo 0 T ∧ p.2.1 ∈ ball (zX T).1 (T-p.1)}
 def coneOccupation (_α:Phase → ℝ → Phase) (zX:ℝ → Phase) (T:ℝ) (f:Particle) (H:Set (ℝ × Phase)):ENNReal :=
- ∫⁻ s in Ioo (0:ℝ) T,∫⁻ n:Sphere,∫⁻ r in Ioo (0:ℝ) (T-s),
-  ENNReal.ofReal (r^2*(1-dot n.1 (velocity (zX (s+r)).2))) *
-   ∫⁻ v:Vec,H.indicator (fun p=>ENNReal.ofReal (f p))
+ ∫⁻ s in Ioo (0:ℝ) T,∫⁻ n:Sphere,∫⁻ r in Ioo (0:ℝ) (T-s), 𝒜 (r^2*(1-dot n.1 (velocity (zX (s+r)).2))) *
+   ∫⁻ v:Vec,H.indicator (fun p=>𝒜 (f p))
     (s,((zX (s+r)).1-r • n.1,v)) ∂volume ∂volume ∂sphereMeasure
 lemma PhaseFlowOn.cone_occupation_identity {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) (hT:0 ≤ T) (zX:ReceiverCurve T) {f:Particle} (hf:ContDiffOn ℝ 1 f (Icc 0 T ×ˢ (univ:Set Phase))) (heq:VlasovOn f E B T) {H:Set (ℝ × Phase)} (hH:MeasurableSet H) (hsub:H ⊆ spaceConeDomain F.flow zX T):coneOccupation F.flow zX T f H=labelOccupation (fun z=>f (0,z)) (fun z=>{t | (t,z) ∈ phaseHits F.flow T H}):=by
   rw [← F.phase_occupation_identity hT hf heq hH]
@@ -2272,11 +2274,11 @@ lemma PhaseFlowOn.cone_occupation_identity {E B:Field} {T:ℝ} (F:PhaseFlowOn E 
   have hfs:Continuous (fun z:Phase=>f (s,z)) :=
     hf.continuousOn.comp_continuous (continuous_const.prodMk continuous_id)
       (fun _=>⟨Ioo_subset_Icc_self hs,mem_univ _⟩)
-  have hm:Measurable (fun z:Phase=>H.indicator (fun p=>ENNReal.ofReal (f p)) (s,z)):=by
+  have hm:Measurable (fun z:Phase=>H.indicator (fun p=>𝒜 (f p)) (s,z)):=by
     exact hfs.measurable.ennreal_ofReal.indicator
       (hH.preimage (measurable_const.prodMk measurable_id))
   let g:Vec → ENNReal:=fun y=>∫⁻ v:Vec,
-    H.indicator (fun p=>ENNReal.ofReal (f p)) (s,(y,v))
+    H.indicator (fun p=>𝒜 (f p)) (s,(y,v))
   have hgm:Measurable g:=hm.lintegral_prod_right'
   calc
     _ = ∫⁻ y:Vec,g y:=lintegral_prod _ hm.aemeasurable
@@ -2285,13 +2287,13 @@ lemma PhaseFlowOn.cone_occupation_identity {E B:Field} {T:ℝ} (F:PhaseFlowOn E 
       apply lintegral_congr
       intro y
       by_cases hy:y ∈ ball (zX T).1 (T-s)
-      · exact (Set.indicator_of_mem hy g).symm
-      · rw [Set.indicator_of_notMem hy]
+      · exact (𝒧 hy g).symm
+      · rw [𝒥 hy]
         apply lintegral_eq_zero_of_ae_eq_zero
         apply ae_of_all
         intro v
         have hp:(s,(y,v)) ∉ H:=fun hp=>hy (hsub hp).2
-        exact Set.indicator_of_notMem hp (fun p=>ENNReal.ofReal (f p))
+        exact 𝒥 hp (fun p=>𝒜 (f p))
     _ = _:=zX.receiver_polar_lintegral (Ioo_subset_Icc_self hs) hgm
 end
 end OAI.RVM
@@ -2302,35 +2304,35 @@ open scoped Topology ContDiff RealInnerProductSpace Pointwise NNReal
 namespace RVM
 namespace TransportPrefix
 end TransportPrefix
-lemma PhaseFlowOn.cone_occupation_energy_bound {s:Solution} {T p a b:ℝ} (F:PhaseFlowOn s.E s.B T) (hT:0 ≤ T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) {H:Set (ℝ × Phase)} (hH:MeasurableSet H) (hsub:H ⊆ spaceConeDomain F.flow zX T) (hp:0 ≤ p) (htime:∀ t z,(t,z) ∈ H → t ∈ Icc a b) (hmom:∀ t z,(t,z) ∈ H → p ≤ q z.2):ENNReal.ofReal p*coneOccupation F.flow zX T s.f H ≤ ENNReal.ofReal (b-a)*ENNReal.ofReal (s.E_cap):=by
+lemma PhaseFlowOn.cone_occupation_energy_bound {s:Solution} {T p a b:ℝ} (F:PhaseFlowOn s.E s.B T) (hT:0 ≤ T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) {H:Set (ℝ × Phase)} (hH:MeasurableSet H) (hsub:H ⊆ spaceConeDomain F.flow zX T) (hp:0 ≤ p) (htime:∀ t z,(t,z) ∈ H → t ∈ Icc a b) (hmom:∀ t z,(t,z) ∈ H → p ≤ q z.2):𝒜 p*coneOccupation F.flow zX T s.f H ≤ 𝒜 (b-a)*𝒜 (s.E_cap):=by
   rw [F.cone_occupation_identity hT zX hs.f_smooth hs.vlasov hH hsub,
     ← F.phase_occupation_identity hT hs.f_smooth hs.vlasov hH,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  let C:=ENNReal.ofReal (s.E_cap)
+    ← lintegral_const_mul' _ _ 𝒡]
+  let C:=𝒜 (s.E_cap)
   have hpoint (t:ℝ) (ht:t ∈ Ioo 0 T) :
-      ENNReal.ofReal p*(∫⁻ z:Phase,H.indicator (fun x=>ENNReal.ofReal (s.f x)) (t,z)) ≤
+      𝒜 p*(∫⁻ z:Phase,H.indicator (fun x=>𝒜 (s.f x)) (t,z)) ≤
         (Icc a b).indicator (fun _=>C) t:=by
     by_cases hti:t ∈ Icc a b
-    · rw [Set.indicator_of_mem hti,← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    · rw [𝒧 hti,← lintegral_const_mul' _ _ 𝒡]
       apply le_trans (lintegral_mono (fun z=>?_)) (hs.phase_energy_bound (Ioo_subset_Icc_self ht))
       by_cases hz:(t,z) ∈ H
-      · rw [Set.indicator_of_mem hz,← ENNReal.ofReal_mul hp]
-        exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
+      · rw [𝒧 hz,← 𝒞 hp]
+        exact 𝒠 (mul_le_mul_of_nonneg_right
           (hmom t z hz) (hs.nonnegative t (Ioo_subset_Icc_self ht) z))
-      · rw [Set.indicator_of_notMem hz,mul_zero]
+      · rw [𝒥 hz,mul_zero]
         exact bot_le
-    · rw [Set.indicator_of_notMem hti]
-      have hz:(∫⁻ z:Phase,H.indicator (fun x=>ENNReal.ofReal (s.f x)) (t,z))=0:=by
+    · rw [𝒥 hti]
+      have hz:(∫⁻ z:Phase,H.indicator (fun x=>𝒜 (s.f x)) (t,z))=0:=by
         apply lintegral_eq_zero_of_ae_eq_zero
         apply ae_of_all
         intro z
-        exact Set.indicator_of_notMem (fun he=>hti (htime t z he)) _
+        exact 𝒥 (fun he=>hti (htime t z he)) _
       rw [hz,mul_zero]
   calc
     _ ≤ ∫⁻ t in Ioo (0:ℝ) T,(Icc a b).indicator (fun _=>C) t :=
       lintegral_mono_ae (ae_restrict_of_forall_mem measurableSet_Ioo hpoint)
     _ ≤ ∫⁻ t:ℝ,(Icc a b).indicator (fun _=>C) t:=lintegral_mono' Measure.restrict_le_self (fun _=>le_rfl)
-    _ = _:=by rw [lintegral_indicator measurableSet_Icc,lintegral_const,Measure.restrict_apply_univ,Real.volume_Icc]; exact mul_comm _ _
+    _ = _:=by rw [lintegral_indicator measurableSet_Icc,lintegral_const,Measure.restrict_apply_univ,𝓁]; exact mul_comm _ _
 end RVM
 open Set Filter Metric MeasureTheory
 open scoped Topology ContDiff
@@ -2435,15 +2437,15 @@ lemma dyadicWindow_card_le (k:ℕ) (S:Finset ℕ) {x:ℝ} (hS:∀ n∈S,DyadicWi
   classical
   by_cases hs:S.Nonempty
   · obtain ⟨n,hn⟩:=hs
-    have hsub:S⊆Finset.Icc (n-2*k) (n+2*k):=by
+    have hsub:S⊆𝕌 (n-2*k) (n+2*k):=by
       intro m hm
       have hlo:=dyadicWindow_index_le (hS m hm) (hS n hn)
       have hhi:=dyadicWindow_index_le (hS n hn) (hS m hm)
-      exact Finset.mem_Icc.mpr ⟨by omega,hhi⟩
-    have hh:=Finset.card_le_card hsub
+      exact 𝕇.mpr ⟨by omega,hhi⟩
+    have hh:=𝓌 hsub
     rw [Nat.card_Icc] at hh
     omega
-  · simp [Finset.not_nonempty_iff_eq_empty.mp hs]
+  · simp [𝒽.mp hs]
 lemma dyadicWindow_pair_card_le (k:ℕ) (S:Finset (ℕ × ℕ)) {x y:ℝ} (hS:∀ n∈S,DyadicWindow k n.1 x ∧ DyadicWindow k n.2 y):S.card≤(4*k+1)^2:=by
   classical
   let A:=S.image Prod.fst
@@ -2451,20 +2453,20 @@ lemma dyadicWindow_pair_card_le (k:ℕ) (S:Finset (ℕ × ℕ)) {x y:ℝ} (hS:�
   have hA:A.card≤4*k+1:=by
     apply dyadicWindow_card_le
     intro n hn
-    obtain ⟨m,hm,rfl⟩:=Finset.mem_image.mp hn
+    obtain ⟨m,hm,rfl⟩:=𝒰.mp hn
     exact (hS m hm).1
   have hB:B.card≤4*k+1:=by
     apply dyadicWindow_card_le
     intro n hn
-    obtain ⟨m,hm,rfl⟩:=Finset.mem_image.mp hn
+    obtain ⟨m,hm,rfl⟩:=𝒰.mp hn
     exact (hS m hm).2
   have hsub:S⊆A×ˢ B:=by
     intro n hn
-    exact Finset.mem_product.mpr ⟨Finset.mem_image.mpr ⟨n,hn,rfl⟩,
-      Finset.mem_image.mpr ⟨n,hn,rfl⟩⟩
+    exact 𝓡.mpr ⟨𝒰.mpr ⟨n,hn,rfl⟩,
+      𝒰.mpr ⟨n,hn,rfl⟩⟩
   calc
-    _ ≤ (A×ˢ B).card:=Finset.card_le_card hsub
-    _ = A.card*B.card:=Finset.card_product _ _
+    _ ≤ (A×ˢ B).card:=𝓌 hsub
+    _ = A.card*B.card:=𝕊 _ _
     _ ≤ (4*k+1)*(4*k+1):=Nat.mul_le_mul hA hB
     _ = _:=(pow_two _).symm
 lemma measurableSet_dyadicWindow (k n:ℕ):MeasurableSet {x:ℝ | DyadicWindow k n x} :=
@@ -2478,10 +2480,10 @@ def arrivalFinalDomain (_α:Phase → ℝ → Phase) (zX:ℝ → Phase) (T:ℝ):
 def arrivalBudgetSet (α:Phase → ℝ → Phase) (zX:ℝ → Phase) (T:ℝ) (k:ℕ) (n:ℕ × ℕ):Set (ℝ × Phase) :=
  {p | DyadicWindow k n.1 (q p.2.2)⁻¹ ∧
   (( (p.1,p.2.1)∈arrivalDomain α zX T ∧
-   DyadicWindow k n.2 (Real.sqrt ((1-dot (arrivalDirection α zX T (p.1,p.2.1))
+   DyadicWindow k n.2 (𝒝 ((1-dot (arrivalDirection α zX T (p.1,p.2.1))
     (arrivalVelocity α zX T (p.1,p.2.1)))/2))) ∨
   ((p.1,p.2.1)∈arrivalFinalDomain α zX T ∧
-   DyadicWindow k n.2 (Real.sqrt ((1-dot ((T-p.1)⁻¹ • ((zX T).1-p.2.1))
+   DyadicWindow k n.2 (𝒝 ((1-dot ((T-p.1)⁻¹ • ((zX T).1-p.2.1))
     (velocity (zX T).2))/2))))}
 lemma PhaseFlowOn.measurable_sameTimeBudgetSet {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) (zX:ReceiverCurve T) (k:ℕ) (n:ℕ × ℕ):MeasurableSet (sameTimeBudgetSet F.flow zX T k n):=by
   classical
@@ -2516,7 +2518,7 @@ lemma PhaseFlowOn.measurable_sameTimeBudgetSet {E B:Field} {T:ℝ} (F:PhaseFlowO
 lemma PhaseFlowOn.measurable_arrivalBudgetSet {E B:Field} {T:ℝ} (F:PhaseFlowOn E B T) (zX:ReceiverCurve T) (k:ℕ) (n:ℕ × ℕ):MeasurableSet (arrivalBudgetSet F.flow zX T k n):=by
  classical
  let U:=arrivalDomain F.flow zX T
- let b:ℝ × Vec → ℝ:=fun p=>Real.sqrt ((1-dot
+ let b:ℝ × Vec → ℝ:=fun p=>𝒝 ((1-dot
   (arrivalDirection F.flow zX T p) (arrivalVelocity F.flow zX T p))/2)
  have hb:ContinuousOn b U:=by
   intro p hp
@@ -2534,7 +2536,7 @@ lemma PhaseFlowOn.measurable_arrivalBudgetSet {E B:Field} {T:ℝ} (F:PhaseFlowOn
  have hfinal:MeasurableSet (arrivalFinalDomain F.flow zX T) :=
   (measurable_fst (measurableSet_Ioo)).inter
    (measurableSet_eq_fun (measurable_fst.add (measurable_const.sub measurable_snd).norm) measurable_const)
- have hbfinal:Measurable (fun p:ℝ × Vec=>Real.sqrt ((1-dot
+ have hbfinal:Measurable (fun p:ℝ × Vec=>𝒝 ((1-dot
    ((T-p.1)⁻¹ • ((zX T).1-p.2)) (velocity (zX T).2))/2)):=by
   unfold dot
   fun_prop
@@ -2548,12 +2550,12 @@ lemma dyadicWindow_sum_indicator {α:Type*} (k:ℕ) (S:Finset (ℕ × ℕ)) (G:�
  have hc:(S.filter (fun n=>p∈G n)).card≤(4*k+1)^2:=by
   apply dyadicWindow_pair_card_le
   intro n hn
-  exact hG n (Finset.mem_filter.mp hn).1 (Finset.mem_filter.mp hn).2
+  exact hG n (𝒬.mp hn).1 (𝒬.mp hn).2
  have heq:(∑ n∈S,(G n).indicator (fun _=>e) p)=
    (S.filter (fun n=>p∈G n)).card*e:=by
-  simp only [Set.indicator]
-  rw [← Finset.sum_filter]
-  simp only [Finset.sum_const,nsmul_eq_mul]
+  simp only [𝓊]
+  rw [← 𝒼]
+  simp only [𝓦,nsmul_eq_mul]
  rw [heq]
  exact mul_le_mul' (by exact_mod_cast hc) le_rfl
 lemma jointBudget_pointwise (α:Phase → ℝ → Phase) (zX:ℝ → Phase) (T:ℝ) (k:ℕ) (S:Finset (ℕ × ℕ)) (p:ℝ × Phase) (e:ℝ≥0∞):(∑ n∈S,((sameTimeBudgetSet α zX T k n).indicator (fun _=>e) p+ (arrivalBudgetSet α zX T k n).indicator (fun _=>e) p)) ≤ (3*(4*k+1)^2:ℕ)*e:=by
@@ -2562,12 +2564,12 @@ lemma jointBudget_pointwise (α:Phase → ℝ → Phase) (zX:ℝ → Phase) (T:�
   let G₂:ℕ × ℕ → Set (ℝ × Phase):=fun n =>
     {r | DyadicWindow k n.1 (q r.2.2)⁻¹ ∧
       (r.1,r.2.1)∈arrivalDomain α zX T ∧
-      DyadicWindow k n.2 (Real.sqrt ((1-dot (arrivalDirection α zX T (r.1,r.2.1))
+      DyadicWindow k n.2 (𝒝 ((1-dot (arrivalDirection α zX T (r.1,r.2.1))
         (arrivalVelocity α zX T (r.1,r.2.1)))/2))}
   let G₃:ℕ × ℕ → Set (ℝ × Phase):=fun n =>
     {r | DyadicWindow k n.1 (q r.2.2)⁻¹ ∧
       (r.1,r.2.1)∈arrivalFinalDomain α zX T ∧
-      DyadicWindow k n.2 (Real.sqrt ((1-dot ((T-r.1)⁻¹ • ((zX T).1-r.2.1))
+      DyadicWindow k n.2 (𝒝 ((1-dot ((T-r.1)⁻¹ • ((zX T).1-r.2.1))
         (velocity (zX T).2))/2))}
   have h₁:=dyadicWindow_sum_indicator k S G₁ p e
     (fun n _ hn=>hn.2)
@@ -2589,20 +2591,19 @@ lemma jointBudget_pointwise (α:Phase → ℝ → Phase) (zX:ℝ → Phase) (T:�
     · rw [indicator_of_notMem hp]; exact zero_le
   calc
     _ ≤ ∑ n∈S,((G₁ n).indicator (fun _=>e) p+
-        ((G₂ n).indicator (fun _=>e) p+(G₃ n).indicator (fun _=>e) p)) :=
-      Finset.sum_le_sum (fun n _=>add_le_add le_rfl (hpart n))
+        ((G₂ n).indicator (fun _=>e) p+(G₃ n).indicator (fun _=>e) p)) := 𝒵 (fun n _=>add_le_add le_rfl (hpart n))
     _ = (∑ n∈S,(G₁ n).indicator (fun _=>e) p)+
         ((∑ n∈S,(G₂ n).indicator (fun _=>e) p)+(∑ n∈S,(G₃ n).indicator (fun _=>e) p)):=by
-      simp only [Finset.sum_add_distrib]
+      simp only [𝓅]
     _ ≤ ((4*k+1)^2:ℕ)*e+(((4*k+1)^2:ℕ)*e+((4*k+1)^2:ℕ)*e):=add_le_add h₁ (add_le_add h₂ h₃)
     _ = _:=by push_cast; ring
 def prefixPhaseEnergy (s:Solution) (T:ℝ):ℝ × Phase → ℝ≥0∞ :=
- (Icc 0 T ×ˢ (univ:Set Phase)).indicator (fun p=>ENNReal.ofReal (q p.2.2*s.f p))
+ (Icc 0 T ×ˢ (univ:Set Phase)).indicator (fun p=>𝒜 (q p.2.2*s.f p))
 lemma EnergyPrefix.measurable_prefixPhaseEnergy {s:Solution} {T:ℝ} (hs:EnergyPrefix s T):Measurable (prefixPhaseEnergy s T):=by
   classical
-  have hc:ContinuousOn (fun p:ℝ × Phase=>ENNReal.ofReal (q p.2.2*s.f p))
+  have hc:ContinuousOn (fun p:ℝ × Phase=>𝒜 (q p.2.2*s.f p))
       (Icc 0 T ×ˢ (univ:Set Phase)) :=
-    ENNReal.continuous_ofReal.comp_continuousOn
+    𝔬.comp_continuousOn
       ((((contDiff_q (k:=1)).continuous.comp (continuous_snd.snd)).continuousOn).mul hs.f_smooth.continuousOn)
   unfold prefixPhaseEnergy
   convert hc.measurable_piecewise (continuousOn_const (c:=(0:ℝ≥0∞)))
@@ -2612,21 +2613,21 @@ lemma EnergyPrefix.measurable_prefixPhaseEnergy {s:Solution} {T:ℝ} (hs:EnergyP
   · rw [indicator_of_mem hp,piecewise_eq_of_mem _ _ _ hp]
   · rw [indicator_of_notMem hp,piecewise_eq_of_notMem _ _ _ hp]
 def jointEnergyBudget (s:Solution) (α:Phase → ℝ → Phase) (zX:ℝ → Phase) (T:ℝ) (k:ℕ) (a b I:ℝ) (n:ℕ × ℕ):ℝ≥0∞ :=
- (ENNReal.ofReal I)⁻¹*∫⁻ t in Icc a b,∫⁻ z:Phase,
+ (𝒜 I)⁻¹*∫⁻ t in Icc a b,∫⁻ z:Phase,
   (sameTimeBudgetSet α zX T k n).indicator (prefixPhaseEnergy s T) (t,z)+
   (arrivalBudgetSet α zX T k n).indicator (prefixPhaseEnergy s T) (t,z)
-lemma jointEnergyBudget_eq {s:Solution} {α:Phase → ℝ → Phase} {zX:ℝ → Phase} {T:ℝ} (k:ℕ) {a b I:ℝ} (hJ:Icc a b⊆Icc (0:ℝ) T) (n:ℕ × ℕ):jointEnergyBudget s α zX T k a b I n=(ENNReal.ofReal I)⁻¹*∫⁻ t in Icc a b,∫⁻ z:Phase,(sameTimeBudgetSet α zX T k n).indicator (fun p=>ENNReal.ofReal (q p.2.2*s.f p)) (t,z)+ (arrivalBudgetSet α zX T k n).indicator (fun p=>ENNReal.ofReal (q p.2.2*s.f p)) (t,z):=by
+lemma jointEnergyBudget_eq {s:Solution} {α:Phase → ℝ → Phase} {zX:ℝ → Phase} {T:ℝ} (k:ℕ) {a b I:ℝ} (hJ:Icc a b⊆Icc (0:ℝ) T) (n:ℕ × ℕ):jointEnergyBudget s α zX T k a b I n=(𝒜 I)⁻¹*∫⁻ t in Icc a b,∫⁻ z:Phase,(sameTimeBudgetSet α zX T k n).indicator (fun p=>𝒜 (q p.2.2*s.f p)) (t,z)+ (arrivalBudgetSet α zX T k n).indicator (fun p=>𝒜 (q p.2.2*s.f p)) (t,z):=by
  unfold jointEnergyBudget
  congr 1
  apply setLIntegral_congr_fun measurableSet_Icc
  intro t ht
  apply lintegral_congr
  intro z
- have he:prefixPhaseEnergy s T (t,z)=ENNReal.ofReal (q z.2*s.f (t,z)) :=
+ have he:prefixPhaseEnergy s T (t,z)=𝒜 (q z.2*s.f (t,z)) :=
   by simp only [prefixPhaseEnergy,indicator_of_mem (show (t,z)∈Icc 0 T ×ˢ (univ:Set Phase) from ⟨hJ ht,mem_univ _⟩)]
  by_cases h₁:(t,z)∈sameTimeBudgetSet α zX T k n <;>
   by_cases h₂:(t,z)∈arrivalBudgetSet α zX T k n <;> simp [h₁,h₂,he]
-lemma PhaseFlowOn.jointEnergyBudget_sum_bound {s:Solution} {T:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (k:ℕ) {a b I:ℝ} (hJ:Icc a b⊆Icc (0:ℝ) T) (S:Finset (ℕ × ℕ)):∑ n∈S,jointEnergyBudget s F.flow zX T k a b I n ≤ (ENNReal.ofReal I)⁻¹*(3*(4*k+1)^2:ℕ)*ENNReal.ofReal (b-a)*ENNReal.ofReal (s.E_cap):=by
+lemma PhaseFlowOn.jointEnergyBudget_sum_bound {s:Solution} {T:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (k:ℕ) {a b I:ℝ} (hJ:Icc a b⊆Icc (0:ℝ) T) (S:Finset (ℕ × ℕ)):∑ n∈S,jointEnergyBudget s F.flow zX T k a b I n ≤ (𝒜 I)⁻¹*(3*(4*k+1)^2:ℕ)*𝒜 (b-a)*𝒜 (s.E_cap):=by
   classical
   let g:ℕ × ℕ → ℝ × Phase → ℝ≥0∞:=fun n p =>
     (sameTimeBudgetSet F.flow zX T k n).indicator (prefixPhaseEnergy s T) p+
@@ -2635,12 +2636,11 @@ lemma PhaseFlowOn.jointEnergyBudget_sum_bound {s:Solution} {T:ℝ} (F:PhaseFlowO
     ((hs.measurable_prefixPhaseEnergy).indicator (F.measurable_sameTimeBudgetSet zX k n)).add
       ((hs.measurable_prefixPhaseEnergy).indicator (F.measurable_arrivalBudgetSet zX k n))
   have hint (t:ℝ) (ht:t∈Icc a b) :
-      (∫⁻ z:Phase,∑ n∈S,g n (t,z)) ≤ (3*(4*k+1)^2:ℕ)*
-        ENNReal.ofReal (s.E_cap):=by
+      (∫⁻ z:Phase,∑ n∈S,g n (t,z)) ≤ (3*(4*k+1)^2:ℕ)* 𝒜 (s.E_cap):=by
     calc
       _ ≤ ∫⁻ z:Phase,(3*(4*k+1)^2:ℕ)*prefixPhaseEnergy s T (t,z) :=
         lintegral_mono (fun z=>jointBudget_pointwise F.flow zX T k S (t,z) (prefixPhaseEnergy s T (t,z)))
-      _ = (3*(4*k+1)^2:ℕ)*(∫⁻ z:Phase,ENNReal.ofReal (q z.2*s.f (t,z))):=by
+      _ = (3*(4*k+1)^2:ℕ)*(∫⁻ z:Phase,𝒜 (q z.2*s.f (t,z))):=by
         rw [lintegral_const_mul' _ _ (by finiteness)]
         congr 1
         apply lintegral_congr
@@ -2649,9 +2649,9 @@ lemma PhaseFlowOn.jointEnergyBudget_sum_bound {s:Solution} {T:ℝ} (F:PhaseFlowO
           (show (t,z)∈Icc 0 T ×ˢ (univ:Set Phase) from ⟨hJ ht,mem_univ _⟩)]
       _ ≤ _:=mul_le_mul' le_rfl (hs.phase_energy_bound (hJ ht))
   have heq:(∑ n∈S,jointEnergyBudget s F.flow zX T k a b I n)=
-      (ENNReal.ofReal I)⁻¹*(∫⁻ t in Icc a b,∫⁻ z:Phase,∑ n∈S,g n (t,z)):=by
-    change (∑ n∈S,(ENNReal.ofReal I)⁻¹*(∫⁻ t in Icc a b,∫⁻ z:Phase,g n (t,z)))=_
-    rw [← Finset.mul_sum]
+      (𝒜 I)⁻¹*(∫⁻ t in Icc a b,∫⁻ z:Phase,∑ n∈S,g n (t,z)):=by
+    change (∑ n∈S,(𝒜 I)⁻¹*(∫⁻ t in Icc a b,∫⁻ z:Phase,g n (t,z)))=_
+    rw [← 𝒨]
     congr 1
     rw [← lintegral_finsetSum S (fun n _=>(hg n).lintegral_prod_right')]
     apply lintegral_congr
@@ -2659,31 +2659,28 @@ lemma PhaseFlowOn.jointEnergyBudget_sum_bound {s:Solution} {T:ℝ} (F:PhaseFlowO
     exact (lintegral_finsetSum S (fun n _=>(hg n).comp (measurable_const.prodMk measurable_id))).symm
   rw [heq]
   calc
-    _ ≤ (ENNReal.ofReal I)⁻¹*(∫⁻ t in Icc a b,
-        (3*(4*k+1)^2:ℕ)*ENNReal.ofReal (s.E_cap)) :=
+    _ ≤ (𝒜 I)⁻¹*(∫⁻ t in Icc a b,
+        (3*(4*k+1)^2:ℕ)*𝒜 (s.E_cap)) :=
       mul_le_mul' le_rfl (lintegral_mono_ae (ae_restrict_of_forall_mem measurableSet_Icc hint))
     _ = _:=by
-      rw [lintegral_const,Measure.restrict_apply_univ,Real.volume_Icc]
+      rw [lintegral_const,Measure.restrict_apply_univ,𝓁]
       ac_rfl
-lemma PhaseFlowOn.jointEnergyBudget_tsum_bound {s:Solution} {T:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (k:ℕ) {a b I:ℝ} (hJ:Icc a b⊆Icc (0:ℝ) T):∑' n:ℕ × ℕ,jointEnergyBudget s F.flow zX T k a b I n ≤ (ENNReal.ofReal I)⁻¹*(3*(4*k+1)^2:ℕ)*ENNReal.ofReal (b-a)*ENNReal.ofReal (s.E_cap):=by
- rw [ENNReal.tsum_eq_iSup_sum]
+lemma PhaseFlowOn.jointEnergyBudget_tsum_bound {s:Solution} {T:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (k:ℕ) {a b I:ℝ} (hJ:Icc a b⊆Icc (0:ℝ) T):∑' n:ℕ × ℕ,jointEnergyBudget s F.flow zX T k a b I n ≤ (𝒜 I)⁻¹*(3*(4*k+1)^2:ℕ)*𝒜 (b-a)*𝒜 (s.E_cap):=by
+ rw [𝒲]
  exact iSup_le (F.jointEnergyBudget_sum_bound hs zX k hJ)
-lemma PhaseFlowOn.jointEnergyBudget_uniform {s:Solution} {T:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (k:ℕ) {a b I C:ℝ} (hJ:Icc a b⊆Icc (0:ℝ) T) (hI:0<I) (hC:0≤C) (hlen:b-a≤C*I):∑' n:ℕ × ℕ,jointEnergyBudget s F.flow zX T k a b I n ≤ (3*(4*k+1)^2:ℕ)*ENNReal.ofReal C*ENNReal.ofReal (s.E_cap):=by
-  have hnorm:(ENNReal.ofReal I)⁻¹*ENNReal.ofReal (b-a)≤ENNReal.ofReal C:=by
+lemma PhaseFlowOn.jointEnergyBudget_uniform {s:Solution} {T:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (k:ℕ) {a b I C:ℝ} (hJ:Icc a b⊆Icc (0:ℝ) T) (hI:0<I) (hC:0≤C) (hlen:b-a≤C*I):∑' n:ℕ × ℕ,jointEnergyBudget s F.flow zX T k a b I n ≤ (3*(4*k+1)^2:ℕ)*𝒜 C*𝒜 (s.E_cap):=by
+  have hnorm:(𝒜 I)⁻¹*𝒜 (b-a)≤𝒜 C:=by
     calc
-      _ ≤ (ENNReal.ofReal I)⁻¹*ENNReal.ofReal (C*I) :=
-        mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal hlen)
-      _ = ENNReal.ofReal C:=by
-        rw [ENNReal.ofReal_mul hC,mul_left_comm,
-          ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr hI).ne' ENNReal.ofReal_ne_top,mul_one]
+      _ ≤ (𝒜 I)⁻¹*𝒜 (C*I) :=
+        mul_le_mul' le_rfl (𝒠 hlen)
+      _ = 𝒜 C:=by
+        rw [𝒞 hC,mul_left_comm, 𝒴 (𝒯.mpr hI).ne' 𝒡,mul_one]
   calc
-    _ ≤ (ENNReal.ofReal I)⁻¹*(3*(4*k+1)^2:ℕ)*ENNReal.ofReal (b-a) *
-        ENNReal.ofReal (s.E_cap) :=
+    _ ≤ (𝒜 I)⁻¹*(3*(4*k+1)^2:ℕ)*𝒜 (b-a) * 𝒜 (s.E_cap) :=
       F.jointEnergyBudget_tsum_bound hs zX k hJ
-    _ = (3*(4*k+1)^2:ℕ)*((ENNReal.ofReal I)⁻¹*ENNReal.ofReal (b-a)) *
-        ENNReal.ofReal (s.E_cap):=by ac_rfl
+    _ = (3*(4*k+1)^2:ℕ)*((𝒜 I)⁻¹*𝒜 (b-a)) * 𝒜 (s.E_cap):=by ac_rfl
     _ ≤ _:=mul_le_mul' (mul_le_mul' le_rfl hnorm) le_rfl
-lemma sum_cell_lintegral_le {ι:Type*} (S:Finset ι) (a b:ι → ℝ) (g:ℝ → ℝ≥0∞) {J:Set ℝ} (hdisj:Set.PairwiseDisjoint (↑S) (fun i=>Ioc (a i) (b i))) (hsub:∀ i∈S,Ioc (a i) (b i)⊆J):(∑ i∈S,∫⁻ t in Icc (a i) (b i),g t)≤∫⁻ t in J,g t:=by
+lemma sum_cell_lintegral_le {ι:Type*} (S:Finset ι) (a b:ι → ℝ) (g:ℝ → ℝ≥0∞) {J:Set ℝ} (hdisj:𝓿 (↑S) (fun i=>Ioc (a i) (b i))) (hsub:∀ i∈S,Ioc (a i) (b i)⊆J):(∑ i∈S,∫⁻ t in Icc (a i) (b i),g t)≤∫⁻ t in J,g t:=by
  have he (i:ι):(∫⁻ t in Icc (a i) (b i),g t)=(∫⁻ t in Ioc (a i) (b i),g t):=by
   rw [Measure.restrict_congr_set (Ioc_ae_eq_Icc (μ:=volume) (a:=a i) (b:=b i))]
  simp_rw [he]
@@ -2706,27 +2703,27 @@ lemma actual_small_sector_velocity {v w n:Vec} {φ:ℝ} (hn:‖n‖=1) (hφ:0 �
       _ ≤ ‖velocity v-n‖+‖n-velocity w‖:=norm_add_le _ _
       _ = _:=by rw [norm_sub_rev (velocity v) n]
   exact ⟨by linarith,by linarith⟩
-lemma stopping_modulus_on_stability_scale {M A P L massScale ang C ℓ Q:ℝ} (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hom:0 < ang) (hC:0 < C) (hℓ:0 ≤ ℓ) (hQ:0 < Q) (hlen:ℓ ≤ (C*(P/massScale)*(M/ang+Real.sqrt (A*L/ang)))⁻¹^2):M*P*Real.sqrt ℓ+2*A*ℓ*P^2*L/Q ≤ massScale*ang/C+2*massScale^2*ang/(C^2*Q):=by
-  let R:=C*(P/massScale)*(M/ang+Real.sqrt (A*L/ang))
+lemma stopping_modulus_on_stability_scale {M A P L massScale ang C ℓ Q:ℝ} (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hom:0 < ang) (hC:0 < C) (hℓ:0 ≤ ℓ) (hQ:0 < Q) (hlen:ℓ ≤ (C*(P/massScale)*(M/ang+𝒝 (A*L/ang)))⁻¹^2):M*P*𝒝 ℓ+2*A*ℓ*P^2*L/Q ≤ massScale*ang/C+2*massScale^2*ang/(C^2*Q):=by
+  let R:=C*(P/massScale)*(M/ang+𝒝 (A*L/ang))
   have hR:0 < R:=mul_pos (mul_pos hC (div_pos hP hm))
-    (add_pos_of_pos_of_nonneg (div_pos hM hom) (Real.sqrt_nonneg _))
-  have hsqrt:Real.sqrt ℓ ≤ R⁻¹:=by
+    (add_pos_of_pos_of_nonneg (div_pos hM hom) (𝒢 _))
+  have hsqrt:𝒝 ℓ ≤ R⁻¹:=by
     calc
-      _ ≤ Real.sqrt (R⁻¹^2):=Real.sqrt_le_sqrt hlen
-      _ = _:=Real.sqrt_sq (inv_nonneg.mpr hR.le)
+      _ ≤ 𝒝 (R⁻¹^2):=𝒸 hlen
+      _ = _:=𝒾 (inv_nonneg.mpr hR.le)
   have hfirst:M*P*R⁻¹ ≤ massScale*ang/C:=by
     rw [← div_eq_mul_inv,div_le_div_iff₀ hR hC]
-    have he:massScale*ang*R=M*P*C+massScale*ang*(C*(P/massScale))*Real.sqrt (A*L/ang):=by
+    have he:massScale*ang*R=M*P*C+massScale*ang*(C*(P/massScale))*𝒝 (A*L/ang):=by
       dsimp [R]
       field_simp
     rw [he]
     exact le_add_of_nonneg_right (by positivity)
   have hs0:0 ≤ A*L/ang:=by positivity
-  have hs:C*(P/massScale)*Real.sqrt (A*L/ang) ≤ R:=by
+  have hs:C*(P/massScale)*𝒝 (A*L/ang) ≤ R:=by
     dsimp [R]
     exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (div_nonneg hM.le hom.le)) (by positivity)
-  have hs2:=(sq_le_sq₀ (by positivity:0 ≤ C*(P/massScale)*Real.sqrt (A*L/ang)) hR.le).mpr hs
-  rw [mul_pow,Real.sq_sqrt hs0] at hs2
+  have hs2:=(sq_le_sq₀ (by positivity:0 ≤ C*(P/massScale)*𝒝 (A*L/ang)) hR.le).mpr hs
+  rw [mul_pow,𝒦 hs0] at hs2
   have hlen':ℓ*R^2 ≤ 1:=by
     change ℓ ≤ R⁻¹^2 at hlen
     have hh:=mul_le_mul_of_nonneg_right hlen (sq_nonneg R)
@@ -2745,7 +2742,7 @@ lemma stopping_modulus_on_stability_scale {M A P L massScale ang C ℓ Q:ℝ} (h
   apply add_le_add ((mul_le_mul_of_nonneg_left hsqrt (mul_nonneg hM.le hP.le)).trans hfirst)
   have hh:=mul_le_mul_of_nonneg_left hbase (show 0 ≤ 2/Q by positivity)
   convert hh using 1 <;> ring
-lemma IncrementBootstrap.velocity_stability_scale {V:ℝ → Vec} {T M A P L a b r massScale ang C:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hb:b ≤ T) (hr:r∈Icc a b) (hV:ContinuousOn V (Icc a b)) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hom:0 < ang) (hom1:ang ≤ 1) (hC:128 ≤ C) (hmq:massScale ≤ q (V r)) (hlen:b-a ≤ (C*(P/massScale)*(M/ang+Real.sqrt (A*L/ang)))⁻¹^2):∀ t∈Icc a b,‖V t-V r‖ ≤ massScale*ang/64 ∧ ‖velocity (V t)-velocity (V r)‖ ≤ ang/32 ∧ q (V r)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V r):=by
+lemma IncrementBootstrap.velocity_stability_scale {V:ℝ → Vec} {T M A P L a b r massScale ang C:ℝ} (H:IncrementBootstrap V T M A P L) (ha:0 ≤ a) (hb:b ≤ T) (hr:r∈Icc a b) (hV:ContinuousOn V (Icc a b)) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hom:0 < ang) (hom1:ang ≤ 1) (hC:128 ≤ C) (hmq:massScale ≤ q (V r)) (hlen:b-a ≤ (C*(P/massScale)*(M/ang+𝒝 (A*L/ang)))⁻¹^2):∀ t∈Icc a b,‖V t-V r‖ ≤ massScale*ang/64 ∧ ‖velocity (V t)-velocity (V r)‖ ≤ ang/32 ∧ q (V r)/2 ≤ q (V t) ∧ q (V t) ≤ 2*q (V r):=by
  have hC0:0 < C:=by linarith
  have hε:massScale*ang/64 < q (V r)/2:=by
   have hh:=mul_le_mul_of_nonneg_left hom1 hm.le
@@ -2761,7 +2758,7 @@ lemma IncrementBootstrap.velocity_stability_scale {V:ℝ → Vec} {T M A P L a b
    (mul_le_mul_of_nonneg_right hC2 hm.le).trans hh
   have hfinal:=mul_le_mul_of_nonneg_left hh' (by positivity:0 ≤ massScale*ang)
   nlinarith
- have hstep:M*P*Real.sqrt (b-a)+2*A*(b-a)*P^2*L/q (V r) ≤ massScale*ang/64:=by
+ have hstep:M*P*𝒝 (b-a)+2*A*(b-a)*P^2*L/q (V r) ≤ massScale*ang/64:=by
   linarith
  intro t ht
  obtain ⟨hg,hu,hq⟩:=H.velocity_stopped_about ha hb hr hV hM.le hA hP.le hL hε hstep t ht
@@ -2772,43 +2769,42 @@ lemma IncrementBootstrap.velocity_stability_scale {V:ℝ → Vec} {T M A P L a b
 lemma stable_positive_projection {v w:Vec} {c:ℝ} (hc:0<c) (hv:c≤‖v‖) (hw:‖w-v‖≤c/2):c/2 ≤ dot (‖v‖⁻¹ • v) w:=by
  have hv0:0<‖v‖:=hc.trans_le hv
  have he:‖‖v‖⁻¹ • v‖=1:=by
-  rw [norm_smul,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr hv0),inv_mul_cancel₀ hv0.ne']
+  rw [norm_smul,𝒪,abs_of_pos (inv_pos.mpr hv0),inv_mul_cancel₀ hv0.ne']
  have hdot:dot (‖v‖⁻¹ • v) v=‖v‖:=by
   rw [dot_smul_left,dot_self]
   field_simp
  have hh:=dot_le_norm (‖v‖⁻¹ • v) (v-w)
  rw [he,one_mul,norm_sub_rev,dot_sub_right,hdot] at hh
  linarith
-lemma PhaseFlowOn.label_energy_bound {s:Solution} {T t:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (ht:t ∈ Icc 0 T):(∫⁻ z:Phase,ENNReal.ofReal (q (F.flow z t).2)*ENNReal.ofReal (s.f (0,z))) ≤ ENNReal.ofReal (s.E_cap):=by
+lemma PhaseFlowOn.label_energy_bound {s:Solution} {T t:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (ht:t ∈ Icc 0 T):(∫⁻ z:Phase,𝒜 (q (F.flow z t).2)*𝒜 (s.f (0,z))) ≤ 𝒜 (s.E_cap):=by
   calc
-    _ = ∫⁻ z:Phase,ENNReal.ofReal (q (F.flow z t).2*s.f (t,F.flow z t)):=by
+    _ = ∫⁻ z:Phase,𝒜 (q (F.flow z t).2*s.f (t,F.flow z t)):=by
       apply lintegral_congr
       intro z
-      rw [F.transport hs.f_smooth hs.vlasov ht,ENNReal.ofReal_mul (q_pos _).le]
-    _ = ∫⁻ z:Phase,ENNReal.ofReal (q z.2*s.f (t,z)):=by
-      exact F.lintegral_comp ht (fun z=>ENNReal.ofReal (q z.2*s.f (t,z)))
+      rw [F.transport hs.f_smooth hs.vlasov ht,𝒞 (q_pos _).le]
+    _ = ∫⁻ z:Phase,𝒜 (q z.2*s.f (t,z)):=by
+      exact F.lintegral_comp ht (fun z=>𝒜 (q z.2*s.f (t,z)))
     _ ≤ _:=hs.phase_energy_bound ht
-lemma PhaseFlowOn.label_occupation_cell_bound {s:Solution} {T t p D:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (ht:t ∈ Icc 0 T) {H:Phase → Set ℝ} (hduration:∀ z,volume (H z) ≤ ENNReal.ofReal D) (hmom:∀ z,(H z).Nonempty → p≤q (F.flow z t).2):ENNReal.ofReal p*labelOccupation (fun z=>s.f (0,z)) H ≤ ENNReal.ofReal D*ENNReal.ofReal (s.E_cap):=by
+lemma PhaseFlowOn.label_occupation_cell_bound {s:Solution} {T t p D:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (ht:t ∈ Icc 0 T) {H:Phase → Set ℝ} (hduration:∀ z,volume (H z) ≤ 𝒜 D) (hmom:∀ z,(H z).Nonempty → p≤q (F.flow z t).2):𝒜 p*labelOccupation (fun z=>s.f (0,z)) H ≤ 𝒜 D*𝒜 (s.E_cap):=by
   unfold labelOccupation
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  rw [← lintegral_const_mul' _ _ 𝒡]
   calc
-    _ ≤ ∫⁻ z:Phase,ENNReal.ofReal D *
-        (ENNReal.ofReal (q (F.flow z t).2)*ENNReal.ofReal (s.f (0,z))):=by
+    _ ≤ ∫⁻ z:Phase,𝒜 D *
+        (𝒜 (q (F.flow z t).2)*𝒜 (s.f (0,z))):=by
       apply lintegral_mono
       intro z
       by_cases hh:(H z).Nonempty
-      · have hd:=mul_le_mul' (ENNReal.ofReal_le_ofReal (hmom z hh)) (hduration z)
-        have hh:=mul_le_mul_right hd (ENNReal.ofReal (s.f (0,z)))
+      · have hd:=mul_le_mul' (𝒠 (hmom z hh)) (hduration z)
+        have hh:=mul_le_mul_right hd (𝒜 (s.f (0,z)))
         simpa only [mul_assoc,mul_left_comm,mul_comm] using hh
       · have hz:H z=∅:=not_nonempty_iff_eq_empty.mp hh
         simp only [hz,measure_empty,mul_zero,zero_le]
-    _ = ENNReal.ofReal D*∫⁻ z:Phase,
-        ENNReal.ofReal (q (F.flow z t).2)*ENNReal.ofReal (s.f (0,z)) :=
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    _ = 𝒜 D*∫⁻ z:Phase, 𝒜 (q (F.flow z t).2)*𝒜 (s.f (0,z)) :=
+      lintegral_const_mul' _ _ 𝒡
     _ ≤ _:=mul_le_mul_right (F.label_energy_bound hs ht) _
-lemma stable_cell_duration {X Y a u:ℝ → Vec} {C H:Set ℝ} {v:Vec} {c R:ℝ} (hC:Convex ℝ C) (hHC:H ⊆ C) (hc:0<c) (hv:c≤‖v‖) (hXc:ContinuousOn X C) (hYc:ContinuousOn Y C) (hX:∀ r ∈ interior C,HasDerivAt X (a r) r) (hY:∀ r ∈ interior C,HasDerivAt Y (u r) r) (hvel:∀ r ∈ interior C,‖u r-a r-v‖≤c/2) (hsep:∀ r ∈ H,‖Y r-X r‖≤R):volume H ≤ ENNReal.ofReal (4*R/c):=by
+lemma stable_cell_duration {X Y a u:ℝ → Vec} {C H:Set ℝ} {v:Vec} {c R:ℝ} (hC:Convex ℝ C) (hHC:H ⊆ C) (hc:0<c) (hv:c≤‖v‖) (hXc:ContinuousOn X C) (hYc:ContinuousOn Y C) (hX:∀ r ∈ interior C,HasDerivAt X (a r) r) (hY:∀ r ∈ interior C,HasDerivAt Y (u r) r) (hvel:∀ r ∈ interior C,‖u r-a r-v‖≤c/2) (hsep:∀ r ∈ H,‖Y r-X r‖≤R):volume H ≤ 𝒜 (4*R/c):=by
  have he:‖‖v‖⁻¹ • v‖=1:=by
-  rw [norm_smul,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr (hc.trans_le hv)),
+  rw [norm_smul,𝒪,abs_of_pos (inv_pos.mpr (hc.trans_le hv)),
    inv_mul_cancel₀ (hc.trans_le hv).ne']
  have hh:=projected_hit_duration (e:=‖v‖⁻¹ • v) hC hHC (half_pos hc)
   hXc hYc hX hY (fun r hr=>stable_positive_projection hc hv (hvel r hr))
@@ -2902,7 +2898,7 @@ lemma retarded_same_time_separation {X a:ℝ → Vec} {s t C:ℝ} {y n:Vec} (hst
   have he:X t=y+(t-s) • n:=by rw [← hgeom]; abel
   rw [he,sub_smul]
   module
- simpa only [hid,Real.norm_eq_abs,abs_of_nonneg (sub_nonneg.mpr hst)] using hh
+ simpa only [hid,𝒪,abs_of_nonneg (sub_nonneg.mpr hst)] using hh
 lemma velocity_ref_triangle {v a A n:Vec} {η φ:ℝ} (hv:‖v-A‖≤η) (ha:‖a-A‖≤η) (han:‖a-n‖≤φ):‖v-n‖≤φ+2*η:=by
  have he:v-n=(v-A)-(a-A)+(a-n):=by abel
  rw [he]
@@ -2930,7 +2926,7 @@ lemma exists_axis_basis (a:Vec):∃ b:OrthonormalBasis (Fin 3) ℝ Vec,∀ i,i�
   rw [hb 0 (mem_singleton _)] at hzero
   have he:a=‖a‖ • n:=by simp [n,smul_smul,hpos.ne']
   rw [dot_eq_inner,he,inner_smul_right,hzero,mul_zero]
-lemma volume_axis_box (b:OrthonormalBasis (Fin 3) ℝ Vec) {R S:ℝ} (hR:0≤R) (hS:0≤S):volume {v:Vec | |dot (b 0) v|≤R ∧ |dot (b 1) v|≤S ∧ |dot (b 2) v|≤S}=ENNReal.ofReal (8*R*S^2):=by
+lemma volume_axis_box (b:OrthonormalBasis (Fin 3) ℝ Vec) {R S:ℝ} (hR:0≤R) (hS:0≤S):volume {v:Vec | |dot (b 0) v|≤R ∧ |dot (b 1) v|≤S ∧ |dot (b 2) v|≤S}=𝒜 (8*R*S^2):=by
  let F:Vec → Fin 3 → ℝ:=fun v=>WithLp.ofLp (b.repr v)
  have hp:MeasurePreserving F volume volume :=
   (PiLp.volume_preserving_ofLp (Fin 3)).comp b.measurePreserving_repr
@@ -2938,17 +2934,16 @@ lemma volume_axis_box (b:OrthonormalBasis (Fin 3) ℝ Vec) {R S:ℝ} (hR:0≤R) 
  have he:{v:Vec | |dot (b 0) v|≤R ∧ |dot (b 1) v|≤S ∧ |dot (b 2) v|≤S}=F ⁻¹' A:=by
   ext v
   simp only [mem_ofPred_eq,mem_preimage,A,mem_Icc,Pi.le_def,F,OrthonormalBasis.repr_apply_apply,
-   ← dot_eq_inner,Fin.forall_fin_succ,Matrix.cons_val_zero,
-   Matrix.cons_val_succ,Fin.forall_fin_zero,and_true]
+   ← dot_eq_inner,Fin.forall_fin_succ,𝓖, 𝓹,Fin.forall_fin_zero,and_true]
   simp only [abs_le]
   tauto
  rw [he,hp.measure_preimage measurableSet_Icc.nullMeasurableSet,Real.volume_Icc_pi]
- simp only [Matrix.cons_val_zero,Matrix.cons_val_succ,Fin.prod_univ_succ,Fin.prod_univ_zero,
+ simp only [𝓖,𝓹,Fin.prod_univ_succ,Fin.prod_univ_zero,
   mul_one,sub_neg_eq_add]
- rw [← ENNReal.ofReal_mul (by positivity),← ENNReal.ofReal_mul (by positivity)]
+ rw [← 𝒞 (by positivity),← 𝒞 (by positivity)]
  congr 1
  ring
-lemma volume_velocity_cap {P δ:ℝ} (hP:0≤P) (hδ:0≤δ) (a:Vec):volume {v:Vec | q v≤P ∧ ‖velocity v-a‖≤δ} ≤ ENNReal.ofReal (8*P^3*δ^2):=by
+lemma volume_velocity_cap {P δ:ℝ} (hP:0≤P) (hδ:0≤δ) (a:Vec):volume {v:Vec | q v≤P ∧ ‖velocity v-a‖≤δ} ≤ 𝒜 (8*P^3*δ^2):=by
  obtain ⟨b,hb⟩:=exists_axis_basis a
  have hsub:{v:Vec | q v≤P ∧ ‖velocity v-a‖≤δ} ⊆
    {v:Vec | |dot (b 0) v|≤P ∧ |dot (b 1) v|≤P*δ ∧ |dot (b 2) v|≤P*δ}:=by
@@ -2971,22 +2966,22 @@ lemma volume_velocity_cap {P δ:ℝ} (hP:0≤P) (hδ:0≤δ) (a:Vec):volume {v:V
  convert hh using 1
  congr 1
  ring
-lemma lintegral_velocity_cap_density {P δ C:ℝ} (hP:0≤P) (hδ:0≤δ) (hC:0≤C) (a:Vec) {g:Vec → ℝ} (hg:∀ v,g v≤C) {H:Set Vec} (hH:H⊆{v:Vec | q v≤P ∧ ‖velocity v-a‖≤δ}):(∫⁻ v in H,ENNReal.ofReal (g v))≤ENNReal.ofReal (8*C*P^3*δ^2):=by
+lemma lintegral_velocity_cap_density {P δ C:ℝ} (hP:0≤P) (hδ:0≤δ) (hC:0≤C) (a:Vec) {g:Vec → ℝ} (hg:∀ v,g v≤C) {H:Set Vec} (hH:H⊆{v:Vec | q v≤P ∧ ‖velocity v-a‖≤δ}):(∫⁻ v in H,𝒜 (g v))≤𝒜 (8*C*P^3*δ^2):=by
   calc
-    _ ≤ ∫⁻ _v in H,ENNReal.ofReal C:=lintegral_mono (fun v=>ENNReal.ofReal_le_ofReal (hg v))
-    _ = ENNReal.ofReal C*volume H:=by rw [lintegral_const,Measure.restrict_apply_univ]
-    _ ≤ ENNReal.ofReal C*ENNReal.ofReal (8*P^3*δ^2):=by
+    _ ≤ ∫⁻ _v in H,𝒜 C:=lintegral_mono (fun v=>𝒠 (hg v))
+    _ = 𝒜 C*volume H:=by rw [lintegral_const,Measure.restrict_apply_univ]
+    _ ≤ 𝒜 C*𝒜 (8*P^3*δ^2):=by
       gcongr
       exact (measure_mono hH).trans (volume_velocity_cap hP hδ a)
-    _ = _:=by rw [← ENNReal.ofReal_mul hC]; congr 1; ring
-lemma sphere_cap_area {δ:ℝ} (hδ:0≤δ) (a:Vec):sphereMeasure {n:Sphere | ‖n.1-a‖≤δ}≤ENNReal.ofReal (24*δ^2):=by
+    _ = _:=by rw [← 𝒞 hC]; congr 1; ring
+lemma sphere_cap_area {δ:ℝ} (hδ:0≤δ) (a:Vec):sphereMeasure {n:Sphere | ‖n.1-a‖≤δ}≤𝒜 (24*δ^2):=by
   classical
   let A:Set Sphere:={n | ‖n.1-a‖≤δ}
   have hA:MeasurableSet A:=isClosed_le
     ((continuous_subtype_val.sub continuous_const).norm) continuous_const |>.measurableSet
   obtain ⟨b,hb⟩:=exists_axis_basis a
   let B:Set Vec:={v | |dot (b 0) v|≤1 ∧ |dot (b 1) v|≤δ ∧ |dot (b 2) v|≤δ}
-  have hsub:Set.image2 (fun (r:ℝ) (n:Vec)=>r • n) (Ioo 0 1) (Subtype.val '' A)⊆B:=by
+  have hsub:𝔒 (fun (r:ℝ) (n:Vec)=>r • n) (Ioo 0 1) (Subtype.val '' A)⊆B:=by
     rintro v ⟨r,hr,n,⟨N,hN,rfl⟩,rfl⟩
     have hh (i:Fin 3):|dot (b i) N.1|≤1:=by
       rw [dot_eq_inner]
@@ -3003,11 +2998,11 @@ lemma sphere_cap_area {δ:ℝ} (hδ:0≤δ) (a:Vec):sphereMeasure {n:Sphere | �
   rw [show {n:Sphere | ‖n.1-a‖≤δ}=A from rfl,(volume:Measure Vec).toSphere_apply' hA]
   have hdim:Module.finrank ℝ Vec=3:=by simp
   rw [hdim]
-  change (3:ENNReal)*volume (Set.image2 (fun (r:ℝ) (n:Vec)=>r • n) (Ioo 0 1) (Subtype.val '' A))≤_
+  change (3:ENNReal)*volume (𝔒 (fun (r:ℝ) (n:Vec)=>r • n) (Ioo 0 1) (Subtype.val '' A))≤_
   calc
     _ ≤ 3*volume B:=by gcongr
-    _ = 3*ENNReal.ofReal (8*1*δ^2):=by rw [volume_axis_box b zero_le_one hδ]
-    _ = _:=by rw [show (3:ENNReal)=ENNReal.ofReal 3 by norm_num,← ENNReal.ofReal_mul (by norm_num)]; congr 1; ring
+    _ = 3*𝒜 (8*1*δ^2):=by rw [volume_axis_box b zero_le_one hδ]
+    _ = _:=by rw [show (3:ENNReal)=𝒜 3 by norm_num,← 𝒞 (by norm_num)]; congr 1; ring
 lemma norm_sub_le_of_deficit {u a:Vec} {δ:ℝ} (hu:‖u‖≤1) (ha:‖a‖≤1) (hδ:0≤δ) (hd:1-dot u a≤δ^2/2):‖u-a‖≤δ:=by
  have he:‖u-a‖^2=‖u‖^2+‖a‖^2-2*dot u a:=by rw [norm_sub_sq_real,dot_eq_inner]; ring
  have hu2:‖u‖^2≤1:=by nlinarith [norm_nonneg u]
@@ -3033,7 +3028,7 @@ lemma coneBinMomentumSet_subset_cap {B:ClosedConeBin} {n a:Vec} {P θ σ:ℝ} (h
     exact ⟨hv.1.2.trans hq,hcap v n hn θ hθ (hv.2.1.2.trans hd)⟩
   · intro v hv
     exact ⟨hv.1.2.trans hq,hcap v a ha σ hσ (hv.2.2.2.trans he)⟩
-lemma coneBin_density_bound {B:ClosedConeBin} {n a:Vec} {P θ σ C:ℝ} (hn:‖n‖ ≤ 1) (ha:‖a‖ ≤ 1) (hP:0 ≤ P) (hθ:0 ≤ θ) (hσ:0 ≤ σ) (hC:0 ≤ C) (hq:B.qmax ≤ P) (hd:B.dmax ≤ 8*θ^2) (he:B.emax ≤ 8*σ^2) {g:Vec → ℝ} (hg:∀ v,g v ≤ C):(∫⁻ v in coneBinMomentumSet B n a,ENNReal.ofReal (g v)) ≤ ENNReal.ofReal (128*C*P^3*(min θ σ)^2):=by
+lemma coneBin_density_bound {B:ClosedConeBin} {n a:Vec} {P θ σ C:ℝ} (hn:‖n‖ ≤ 1) (ha:‖a‖ ≤ 1) (hP:0 ≤ P) (hθ:0 ≤ θ) (hσ:0 ≤ σ) (hC:0 ≤ C) (hq:B.qmax ≤ P) (hd:B.dmax ≤ 8*θ^2) (he:B.emax ≤ 8*σ^2) {g:Vec → ℝ} (hg:∀ v,g v ≤ C):(∫⁻ v in coneBinMomentumSet B n a,𝒜 (g v)) ≤ 𝒜 (128*C*P^3*(min θ σ)^2):=by
   have hh:=coneBinMomentumSet_subset_cap hn ha hθ hσ hq hd he
   rcases le_total θ σ with h|h
   · rw [min_eq_left h]
@@ -3045,8 +3040,7 @@ lemma coneBin_density_bound {B:ClosedConeBin} {n a:Vec} {P θ σ C:ℝ} (hn:‖n
     congr 1
     ring
 def physicalBinDensity (s:Solution) (X V:ℝ → Vec) (B:ClosedConeBin) (t r:ℝ) (n:Sphere):ℝ≥0∞ :=
- ∫⁻ v in coneBinMomentumSet B n.1 (velocity (V t)),
-  ENNReal.ofReal (s.f (r,(X t-(t-r) • n.1,v)))
+ ∫⁻ v in coneBinMomentumSet B n.1 (velocity (V t)), 𝒜 (s.f (r,(X t-(t-r) • n.1,v)))
 abbrev ConeCoordinate:=ℝ × ℝ × Sphere
 def physicalBinBase (V:ℝ → Vec) (B:ClosedConeBin) (J:Set ℝ):Set ConeCoordinate :=
  {z | z.1 ∈ J ∧ z.2.1 ∈ Icc 0 z.1 ∧ z.1-z.2.1 ∈ Icc B.rmin B.rmax ∧
@@ -3065,7 +3059,7 @@ lemma measurableSet_physicalBinBase {V:ℝ → Vec} (hV:Measurable V) (B:ClosedC
    (measurableSet_Icc.preimage (measurable_const.sub (continuous_dot.measurable.comp
     ((measurable_subtype_coe.comp (measurable_snd.comp measurable_snd)).prodMk
      ((contDiff_velocity (k:=0)).continuous.measurable.comp (hV.comp measurable_fst)))))))))
-lemma physicalBinMeasure_volume {V:ℝ → Vec} (hV:Measurable V) (B:ClosedConeBin) {J:Set ℝ} (hJ:MeasurableSet J) {φ:ℝ} (hφ:0 ≤ φ) (hD:B.Dmax ≤ 8*φ^2):physicalBinMeasure V B J univ ≤ volume J*ENNReal.ofReal (B.rmax-B.rmin)*ENNReal.ofReal (384*φ^2):=by
+lemma physicalBinMeasure_volume {V:ℝ → Vec} (hV:Measurable V) (B:ClosedConeBin) {J:Set ℝ} (hJ:MeasurableSet J) {φ:ℝ} (hφ:0 ≤ φ) (hD:B.Dmax ≤ 8*φ^2):physicalBinMeasure V B J univ ≤ volume J*𝒜 (B.rmax-B.rmin)*𝒜 (384*φ^2):=by
   let A:Set ConeCoordinate:={z | z.1 ∈ J ∧
     z.2.1 ∈ Icc (z.1-B.rmax) (z.1-B.rmin) ∧
     ‖z.2.2.1-velocity (V z.1)‖ ≤ 4*φ}
@@ -3080,8 +3074,7 @@ lemma physicalBinMeasure_volume {V:ℝ → Vec} (hV:Measurable V) (B:ClosedConeB
     refine ⟨hz.1,⟨by linarith [hz.2.2.1.2],by linarith [hz.2.2.1.1]⟩,?_⟩
     apply norm_sub_le_of_deficit (sphere_norm z.2.2).le (norm_velocity_lt_one _).le (by positivity)
     nlinarith [hz.2.2.2.2.2]
-  have hmass:(volume.prod (volume.prod sphereMeasure)) A=∫⁻ t in J,
-      ENNReal.ofReal (B.rmax-B.rmin)*sphereMeasure {n:Sphere | ‖n.1-velocity (V t)‖ ≤ 4*φ}:=by
+  have hmass:(volume.prod (volume.prod sphereMeasure)) A=∫⁻ t in J, 𝒜 (B.rmax-B.rmin)*sphereMeasure {n:Sphere | ‖n.1-velocity (V t)‖ ≤ 4*φ}:=by
     rw [← lintegral_indicator_one hA,lintegral_prod _ (measurable_one.indicator hA).aemeasurable]
     rw [← lintegral_indicator hJ]
     apply lintegral_congr
@@ -3103,7 +3096,7 @@ lemma physicalBinMeasure_volume {V:ℝ → Vec} (hV:Measurable V) (B:ClosedConeB
         _ = (volume.prod sphereMeasure) ((Icc (t-B.rmax) (t-B.rmin)) ×ˢ
             {n:Sphere | ‖n.1-velocity (V t)‖ ≤ 4*φ}):=hsi
         _ = _:=by
-          rw [Measure.prod_prod,Real.volume_Icc]
+          rw [Measure.prod_prod,𝓁]
           congr 2
           ring
     · rw [indicator_of_notMem ht]
@@ -3119,7 +3112,7 @@ lemma physicalBinMeasure_volume {V:ℝ → Vec} (hV:Measurable V) (B:ClosedConeB
   calc
     _ ≤ (volume.prod (volume.prod sphereMeasure)) A:=measure_mono hsub
     _ = _:=hmass
-    _ ≤ ∫⁻ _t in J,ENNReal.ofReal (B.rmax-B.rmin)*ENNReal.ofReal (384*φ^2):=by
+    _ ≤ ∫⁻ _t in J,𝒜 (B.rmax-B.rmin)*𝒜 (384*φ^2):=by
       apply lintegral_mono
       intro t
       apply mul_le_mul' le_rfl
@@ -3132,10 +3125,10 @@ def sourceCellLo (len:ℝ) (i:ℕ):ℝ:=i*len
 def sourceCellHi (T len:ℝ) (i:ℕ):ℝ:=min T ((i+1:ℕ)*len)
 def selectedSourceCells (T len a b r:ℝ):Finset ℕ:=by
  classical
- exact (Finset.range (sourceCellLast T len+1)).filter fun i =>
+ exact (𝒹 (sourceCellLast T len+1)).filter fun i =>
   sourceCellLo len i ≤ b ∧ a-r ≤ sourceCellHi T len i
 lemma sourceCellLast_le {T len:ℝ} (hT:0 ≤ T) (hlen:0 < len):(sourceCellLast T len:ℝ)*len ≤ T:=by
- exact (le_div_iff₀ hlen).mp (Nat.floor_le (div_nonneg hT hlen.le))
+ exact (le_div_iff₀ hlen).mp (𝔑 (div_nonneg hT hlen.le))
 lemma sourceCell_mem_prefix {T len:ℝ} (hT:0 ≤ T) (hlen:0 < len) {i:ℕ} (hi:i ≤ sourceCellLast T len):0 ≤ sourceCellLo len i ∧ sourceCellLo len i ≤ sourceCellHi T len i ∧ sourceCellHi T len i ≤ T ∧ sourceCellHi T len i-sourceCellLo len i ≤ len:=by
  have hil:(i:ℝ)*len ≤ T:=(mul_le_mul_of_nonneg_right (by exact_mod_cast hi) hlen.le).trans
   (sourceCellLast_le hT hlen)
@@ -3144,12 +3137,12 @@ lemma sourceCell_mem_prefix {T len:ℝ} (hT:0 ≤ T) (hlen:0 < len) {i:ℕ} (hi:
  refine ⟨by dsimp [sourceCellLo]; positivity,le_min hil hull,min_le_left _ _,?_⟩
  have hh:sourceCellHi T len i ≤ (i:ℝ)*len+len:=by
   unfold sourceCellHi
-  simpa only [Nat.cast_add,Nat.cast_one,add_mul,one_mul] using (min_le_right T ((i+1:ℕ)*len))
+  simpa only [𝓼,𝓻,add_mul,one_mul] using (min_le_right T ((i+1:ℕ)*len))
  dsimp [sourceCellLo]
  linarith
 lemma sourceCell_full {T len:ℝ} (hT:0 ≤ T) (hlen:0 < len) {i:ℕ} (hi:i < sourceCellLast T len):sourceCellHi T len i-sourceCellLo len i=len:=by
  have hh:((i+1:ℕ):ℝ)*len ≤ T :=
-  (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hi) hlen.le).trans
+  (mul_le_mul_of_nonneg_right (by exact_mod_cast 𝓨 hi) hlen.le).trans
    (sourceCellLast_le hT hlen)
  unfold sourceCellHi sourceCellLo
  rw [min_eq_right hh]
@@ -3159,27 +3152,27 @@ lemma sourceCell_cover {T len t:ℝ} (hlen:0 < len) (ht:t ∈ Icc 0 T):∃ i ≤
   let i:=⌊t/len⌋₊
   have hi:i ≤ sourceCellLast T len:=Nat.floor_mono ((div_le_div_iff_of_pos_right hlen).mpr ht.2)
   refine ⟨i,hi,?_,le_min ht.2 ?_⟩
-  · exact (le_div_iff₀ hlen).mp (Nat.floor_le (div_nonneg ht.1 hlen.le))
+  · exact (le_div_iff₀ hlen).mp (𝔑 (div_nonneg ht.1 hlen.le))
   · have hh:=Nat.lt_floor_add_one (t/len)
     apply le_of_lt
     have hf:=(div_lt_iff₀ hlen).mp hh
-    simpa only [Nat.cast_add,Nat.cast_one] using hf
+    simpa only [𝓼,𝓻] using hf
 lemma selectedSourceCells_cover {T len a b r:ℝ} (hlen:0 < len):Icc (max 0 (a-r)) (min T b) ⊆ ⋃ i ∈ selectedSourceCells T len a b r,Icc (sourceCellLo len i) (sourceCellHi T len i):=by
  intro t ht
  obtain ⟨i,hi,htC⟩:=sourceCell_cover hlen ⟨(le_max_left _ _).trans ht.1,ht.2.trans (min_le_left _ _)⟩
  refine mem_iUnion₂.mpr ⟨i,?_,htC⟩
  classical
- exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),
+ exact 𝒬.mpr ⟨𝒿.mpr (by omega),
   htC.1.trans (ht.2.trans (min_le_right _ _)),
   (le_max_right _ _).trans (ht.1.trans htC.2)⟩
 lemma selectedSourceCells_subset_prefix {T len a b r:ℝ} (hT:0 ≤ T) (hlen:0 < len) {i:ℕ} (hi:i ∈ selectedSourceCells T len a b r):0 ≤ sourceCellLo len i ∧ sourceCellLo len i ≤ sourceCellHi T len i ∧ sourceCellHi T len i ≤ T ∧ sourceCellHi T len i-sourceCellLo len i ≤ len:=by
  classical
  exact sourceCell_mem_prefix hT hlen (by
-  have hh:=Finset.mem_range.mp (Finset.mem_filter.mp hi).1
+  have hh:=𝒿.mp (𝒬.mp hi).1
   omega)
 lemma selectedSourceCells_enlargement {T len a b r:ℝ} (hT:0 ≤ T) (hlen:0 < len) {i:ℕ} (hi:i ∈ selectedSourceCells T len a b r):Icc (sourceCellLo len i) (sourceCellHi T len i) ⊆ Icc (max 0 (a-r-len)) (min T (b+len)):=by
  have hc:=selectedSourceCells_subset_prefix hT hlen hi
- have hh:=(Finset.mem_filter.mp hi).2
+ have hh:=(𝒬.mp hi).2
  intro t ht
  refine ⟨max_le (hc.1.trans ht.1) ?_,le_min (ht.2.trans hc.2.2.1) ?_⟩ <;> linarith [hc.2.2.2,hh.1,hh.2,ht.1,ht.2]
 lemma sourceCells_pairwise_disjoint {T len:ℝ} (hlen:0 < len):Pairwise fun i j:ℕ=>Disjoint (Ioc (sourceCellLo len i) (sourceCellHi T len i)) (Ioc (sourceCellLo len j) (sourceCellHi T len j)):=by
@@ -3189,10 +3182,10 @@ lemma sourceCells_pairwise_disjoint {T len:ℝ} (hlen:0 < len):Pairwise fun i j:
   have hd (k:ℕ):sourceCellHi T len k ≤ ((k+1:ℕ):ℝ)*len:=min_le_right _ _
   rcases lt_or_gt_of_ne hij with hh | hh
   · have hle:((i+1:ℕ):ℝ)*len ≤ (j:ℝ)*len :=
-      mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hh) hlen.le
+      mul_le_mul_of_nonneg_right (by exact_mod_cast 𝓨 hh) hlen.le
     exact (not_lt_of_ge ((hi.2.trans (hd i)).trans hle)) hj.1
   · have hle:((j+1:ℕ):ℝ)*len ≤ (i:ℝ)*len :=
-      mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hh) hlen.le
+      mul_le_mul_of_nonneg_right (by exact_mod_cast 𝓨 hh) hlen.le
     exact (not_lt_of_ge ((hj.2.trans (hd j)).trans hle)) hi.1
 lemma PhaseFlowOn.physical_hit_arrival {E B:Field} {T r t:ℝ} (F:PhaseFlowOn E B T) (zX:ReceiverCurve T) (y:Vec) (hr:r∈Ioo 0 T) (ht:t∈Icc 0 T) (hrt:r<t) (he:t-r=‖(zX t).1-y‖) (htT:t<T):(r,y)∈arrivalDomain F.flow zX T ∧ arrivalTime F.flow zX T (r,y)=t:=by
  have hT:0≤T:=hr.1.le.trans hr.2.le
@@ -3223,16 +3216,16 @@ lemma dyadicWindow_one_inv {x:ℝ} (n:ℕ) (hlo:(2:ℝ)^n/2≤x) (hhi:x≤2*(2:�
     linarith
   · apply (div_le_iff₀ hx).mpr
     linarith
-lemma dyadicWindow_one_sqrt {D:ℝ} (j:ℕ) (hlo:((2:ℝ)^j)⁻¹^2/2≤D) (hhi:D≤8*((2:ℝ)^j)⁻¹^2):DyadicWindow 1 j (Real.sqrt (D/2)):=by
+lemma dyadicWindow_one_sqrt {D:ℝ} (j:ℕ) (hlo:((2:ℝ)^j)⁻¹^2/2≤D) (hhi:D≤8*((2:ℝ)^j)⁻¹^2):DyadicWindow 1 j (𝒝 (D/2)):=by
   have hp:0<(2:ℝ)^j:=by positivity
   have hi:0<((2:ℝ)^j)⁻¹:=inv_pos.mpr hp
   have hD0:0≤D:=(by positivity:0≤((2:ℝ)^j)⁻¹^2/2).trans hlo
   have hD:0≤D/2:=by positivity
-  have hsq:=Real.sq_sqrt hD
-  have hlo':((2:ℝ)^j)⁻¹/2≤Real.sqrt (D/2):=by
-    nlinarith [Real.sqrt_nonneg (D/2)]
-  have hhi':Real.sqrt (D/2)≤2*((2:ℝ)^j)⁻¹:=by
-    nlinarith [Real.sqrt_nonneg (D/2)]
+  have hsq:=𝒦 hD
+  have hlo':((2:ℝ)^j)⁻¹/2≤𝒝 (D/2):=by
+    nlinarith [𝒢 (D/2)]
+  have hhi':𝒝 (D/2)≤2*((2:ℝ)^j)⁻¹:=by
+    nlinarith [𝒢 (D/2)]
   constructor
   · have hh:=mul_le_mul_of_nonneg_left hlo' hp.le
     simpa only [pow_one,← mul_div_assoc,mul_inv_cancel₀ hp.ne'] using hh
@@ -3257,7 +3250,7 @@ lemma EnergyPrefix.continuous_prefixParticle {s:Solution} {T:ℝ} (hs:EnergyPref
  hs.f_smooth.continuousOn.comp_continuous
   ((continuous_const.max (continuous_const.min continuous_fst)).prodMk continuous_snd)
   (fun p=>⟨prefixClamp_mem hT p.1,mem_univ _⟩)
-lemma measurable_coneBinDensity {g:Particle} (hg:Measurable g) {X V:ℝ → Vec} (hX:Measurable X) (hV:Measurable V) (B:ClosedConeBin):Measurable (fun z:ConeCoordinate=>∫⁻ v in coneBinMomentumSet B z.2.2.1 (velocity (V z.1)),ENNReal.ofReal (g (z.2.1,(X z.1-(z.1-z.2.1) • z.2.2.1,v)))):=by
+lemma measurable_coneBinDensity {g:Particle} (hg:Measurable g) {X V:ℝ → Vec} (hX:Measurable X) (hV:Measurable V) (B:ClosedConeBin):Measurable (fun z:ConeCoordinate=>∫⁻ v in coneBinMomentumSet B z.2.2.1 (velocity (V z.1)),𝒜 (g (z.2.1,(X z.1-(z.1-z.2.1) • z.2.2.1,v)))):=by
  let H:Set (ConeCoordinate × Vec) :=
   {p | p.2∈coneBinMomentumSet B p.1.2.2.1 (velocity (V p.1.1))}
  have hn:Measurable (fun p:ConeCoordinate × Vec=>p.1.2.2.1) :=
@@ -3270,14 +3263,13 @@ lemma measurable_coneBinDensity {g:Particle} (hg:Measurable g) {X V:ℝ → Vec}
   exact (measurableSet_Icc.preimage ((contDiff_q (k:=0)).continuous.measurable.comp measurable_snd)).inter
    ((measurableSet_Icc.preimage (measurable_const.sub (continuous_dot.measurable.comp (hn.prodMk hv)))).inter
     (measurableSet_Icc.preimage (measurable_const.sub (continuous_dot.measurable.comp (ha.prodMk hv)))))
- have hf:Measurable (fun p:ConeCoordinate × Vec =>
-   ENNReal.ofReal (g (p.1.2.1,(X p.1.1-(p.1.1-p.1.2.1) • p.1.2.2.1,p.2)))):=by
+ have hf:Measurable (fun p:ConeCoordinate × Vec => 𝒜 (g (p.1.2.1,(X p.1.1-(p.1.1-p.1.2.1) • p.1.2.2.1,p.2)))):=by
   exact (hg.comp ((measurable_fst.comp (measurable_snd.comp measurable_fst)).prodMk
    (((hX.comp (measurable_fst.comp measurable_fst)).sub
     (((measurable_fst.comp measurable_fst).sub (measurable_fst.comp (measurable_snd.comp measurable_fst))).smul hn)).prodMk
     measurable_snd))).ennreal_ofReal
  have hm:Measurable (fun z:ConeCoordinate =>
-   ∫⁻ v:Vec,H.indicator (fun p=>ENNReal.ofReal (g (p.1.2.1,
+   ∫⁻ v:Vec,H.indicator (fun p=>𝒜 (g (p.1.2.1,
     (X p.1.1-(p.1.1-p.1.2.1) • p.1.2.2.1,p.2)))) (z,v)) :=
   (hf.indicator hH).lintegral_prod_right'
  convert hm using 1
@@ -3296,7 +3288,7 @@ lemma PhaseFlowOn.compact_closedBinHits_labels {s:Solution} {T a b c d:ℝ} (F:P
     exact ⟨hz,t,hJ ht,r,hC hr,ht,hr,hbin⟩
   · rintro ⟨hz,t,_,r,_,ht,hr,hbin⟩
     exact ⟨r,hz,hr,t,ht,hbin⟩
-lemma PhaseFlowOn.averaged_cell_occupation_interior {s:Solution} {T a b p D:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hCT:Icc a b ⊆ Icc (0:ℝ) T) {H:Phase → Set ℝ} {Z:Set Phase} (hZ:MeasurableSet Z) {G:Set (ℝ × Phase)} (hD:∀ z,volume (H z) ≤ ENNReal.ofReal D) (hz:∀ z,(H z).Nonempty → z∈Z) (hmom:∀ t∈Ioo a b,∀ z∈Z,p ≤ q (F.flow z t).2) (hG:∀ t∈Ioo a b,∀ z∈Z,(t,F.flow z t)∈G):ENNReal.ofReal (b-a)*ENNReal.ofReal p*labelOccupation (fun z=>s.f (0,z)) H ≤ ENNReal.ofReal D*∫⁻ t in Icc a b,∫⁻ z:Phase,G.indicator (fun q=>ENNReal.ofReal (RVM.q q.2.2*s.f q)) (t,z):=by
+lemma PhaseFlowOn.averaged_cell_occupation_interior {s:Solution} {T a b p D:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hCT:Icc a b ⊆ Icc (0:ℝ) T) {H:Phase → Set ℝ} {Z:Set Phase} (hZ:MeasurableSet Z) {G:Set (ℝ × Phase)} (hD:∀ z,volume (H z) ≤ 𝒜 D) (hz:∀ z,(H z).Nonempty → z∈Z) (hmom:∀ t∈Ioo a b,∀ z∈Z,p ≤ q (F.flow z t).2) (hG:∀ t∈Ioo a b,∀ z∈Z,(t,F.flow z t)∈G):𝒜 (b-a)*𝒜 p*labelOccupation (fun z=>s.f (0,z)) H ≤ 𝒜 D*∫⁻ t in Icc a b,∫⁻ z:Phase,G.indicator (fun q=>𝒜 (RVM.q q.2.2*s.f q)) (t,z):=by
   have hbnd:=lintegral_mono_ae (μ:=volume.restrict (Ioo a b))
     (ae_restrict_of_forall_mem measurableSet_Ioo (fun t ht =>
       F.restricted_label_mass_bound hs (hCT (Ioo_subset_Icc_self ht)) hZ (hmom t ht) (hG t ht)))
@@ -3304,10 +3296,9 @@ lemma PhaseFlowOn.averaged_cell_occupation_interior {s:Solution} {T a b p D:ℝ}
   rw [Measure.restrict_congr_set (Ioo_ae_eq_Icc (μ:=volume) (a:=a) (b:=b))] at hbnd
   have hocc:=labelOccupation_le_duration_mass hZ hD hz (f₀:=fun z=>s.f (0,z))
   calc
-    _ ≤ ENNReal.ofReal (b-a)*ENNReal.ofReal p*(ENNReal.ofReal D*
-        ∫⁻ z in Z,ENNReal.ofReal (s.f (0,z))):=mul_le_mul' le_rfl hocc
-    _ = ENNReal.ofReal D*((ENNReal.ofReal p*∫⁻ z in Z,ENNReal.ofReal (s.f (0,z))) *
-        ENNReal.ofReal (b-a)):=by ac_rfl
+    _ ≤ 𝒜 (b-a)*𝒜 p*(𝒜 D*
+        ∫⁻ z in Z,𝒜 (s.f (0,z))):=mul_le_mul' le_rfl hocc
+    _ = 𝒜 D*((𝒜 p*∫⁻ z in Z,𝒜 (s.f (0,z))) * 𝒜 (b-a)):=by ac_rfl
     _ ≤ _:=by gcongr
 lemma dyadicWindow_momentum_enlarged {Q:ℝ} {n:ℕ} (hQ:0 < Q) (hlo:(2:ℝ)^n/4 ≤ Q) (hhi:Q ≤ 4*(2:ℝ)^n):DyadicWindow 4 n Q⁻¹:=by
  norm_num [DyadicWindow]
@@ -3326,7 +3317,7 @@ lemma small_closed_bin_hit_geometry {α:Phase → ℝ → Phase} {zX:ℝ → Pha
  let n:Vec:=(t-r)⁻¹ • ((zX t).1-(α z r).1)
  have hn:‖n‖=1:=by
   dsimp only [n]
-  rw [norm_smul,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr hR),← hb.1,
+  rw [norm_smul,𝒪,abs_of_pos (inv_pos.mpr hR),← hb.1,
    inv_mul_cancel₀ hR.ne']
  have hgeom:(zX t).1-(α z r).1=(t-r) • n:=by
   dsimp only [n]
@@ -3348,7 +3339,7 @@ lemma small_closed_bin_hit_geometry {α:Phase → ℝ → Phase} {zX:ℝ → Pha
   have hid:=cone_angle_identity (zX t).2 n hn
   nlinarith [sq_nonneg ((q (zX t).2)⁻¹),norm_nonneg (n-velocity (zX t).2)]
  exact ⟨n,hn,hgeom,hrec,actual_small_sector_velocity hn hφ.le hinv hsrc hlo hhi⟩
-lemma PhaseFlowOn.small_closed_bin_cell_data {s:Solution} {T M A P L lo hi a b c d massScale φ C p:ℝ} (F:PhaseFlowOn s.E s.B T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hlo0:0 ≤ lo) (hhiT:hi ≤ T) (hJ:Icc a b ⊆ Icc lo hi) (hC:Icc c d ⊆ Icc lo hi) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hlen:hi-lo ≤ (C*(P/massScale)*(M/φ+Real.sqrt (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L):∀ z,(closedBinHits F.flow zX B S a b c d z).Nonempty → volume (closedBinHits F.flow zX B S a b c d z) ≤ ENNReal.ofReal (40*B.rmax) ∧ ∀ t∈Icc c d,p/256 ≤ q (F.flow z t).2 ∧ q (F.flow z t).2 ≤ p/16 ∧ φ/4 ≤ ‖velocity (F.flow z t).2-velocity (zX t).2‖ ∧ ‖velocity (F.flow z t).2-velocity (zX t).2‖ ≤ 6*φ:=by
+lemma PhaseFlowOn.small_closed_bin_cell_data {s:Solution} {T M A P L lo hi a b c d massScale φ C p:ℝ} (F:PhaseFlowOn s.E s.B T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hlo0:0 ≤ lo) (hhiT:hi ≤ T) (hJ:Icc a b ⊆ Icc lo hi) (hC:Icc c d ⊆ Icc lo hi) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hlen:hi-lo ≤ (C*(P/massScale)*(M/φ+𝒝 (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L):∀ z,(closedBinHits F.flow zX B S a b c d z).Nonempty → volume (closedBinHits F.flow zX B S a b c d z) ≤ 𝒜 (40*B.rmax) ∧ ∀ t∈Icc c d,p/256 ≤ q (F.flow z t).2 ∧ q (F.flow z t).2 ≤ p/16 ∧ φ/4 ≤ ‖velocity (F.flow z t).2-velocity (zX t).2‖ ∧ ‖velocity (F.flow z t).2-velocity (zX t).2‖ ≤ 6*φ:=by
   let U:=Icc lo hi
   have hUT:U ⊆ Icc 0 T:=Icc_subset_Icc hlo0 hhiT
   have hCT:Icc c d ⊆ Icc 0 T:=hC.trans hUT
@@ -3411,7 +3402,7 @@ lemma PhaseFlowOn.small_closed_bin_cell_data {s:Solution} {T M A P L lo hi a b c
         (velocity (F.flow z t).2-velocity (zX t).2)
         (velocity (F.flow z r₀).2-velocity (zX t₀).2)
       linarith [href t (hC ht)]
-lemma PhaseFlowOn.small_closed_bin_cell_payment {s:Solution} {T M A P L lo hi a b c d massScale φ C p:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (hlo0:0 ≤ lo) (hhiT:hi ≤ T) (hJ:Icc a b ⊆ Icc lo hi) (hC:Icc c d ⊆ Icc lo hi) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hlen:hi-lo ≤ (C*(P/massScale)*(M/φ+Real.sqrt (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L):ENNReal.ofReal (d-c)*ENNReal.ofReal (p/256)*labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b c d) ≤ ENNReal.ofReal (40*B.rmax)*∫⁻ t in Icc c d,∫⁻ z:Phase,(sameTimeBudgetSet F.flow zX T 4 (np,nf)).indicator (fun q=>ENNReal.ofReal (RVM.q q.2.2*s.f q)) (t,z):=by
+lemma PhaseFlowOn.small_closed_bin_cell_payment {s:Solution} {T M A P L lo hi a b c d massScale φ C p:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (hlo0:0 ≤ lo) (hhiT:hi ≤ T) (hJ:Icc a b ⊆ Icc lo hi) (hC:Icc c d ⊆ Icc lo hi) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hlen:hi-lo ≤ (C*(P/massScale)*(M/φ+𝒝 (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L):𝒜 (d-c)*𝒜 (p/256)*labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b c d) ≤ 𝒜 (40*B.rmax)*∫⁻ t in Icc c d,∫⁻ z:Phase,(sameTimeBudgetSet F.flow zX T 4 (np,nf)).indicator (fun q=>𝒜 (RVM.q q.2.2*s.f q)) (t,z):=by
   have hUT:Icc lo hi ⊆ Icc 0 T:=Icc_subset_Icc hlo0 hhiT
   have hCT:=hC.trans hUT
   have hdata:=F.small_closed_bin_cell_data zX B hlo0 hhiT hJ hC hM hA hP hL
@@ -3438,9 +3429,8 @@ lemma PhaseFlowOn.small_closed_bin_cell_payment {s:Solution} {T M A P L lo hi a 
       linarith
     · simpa only [← hφeq] using hvlo
     · simpa only [← hφeq] using hvhi
-lemma sameTimeBudget_energy_le_joint {s:Solution} {α:Phase → ℝ → Phase} {zX:ℝ → Phase} {T a b I:ℝ} {k:ℕ} {n:ℕ × ℕ} (hJ:Icc a b ⊆ Icc (0:ℝ) T) (hI:0 < I):(∫⁻ t in Icc a b,∫⁻ z:Phase,(sameTimeBudgetSet α zX T k n).indicator (fun q=>ENNReal.ofReal (RVM.q q.2.2*s.f q)) (t,z)) ≤ ENNReal.ofReal I*jointEnergyBudget s α zX T k a b I n:=by
- rw [jointEnergyBudget_eq k hJ n,← mul_assoc,
-  ENNReal.mul_inv_cancel (ENNReal.ofReal_ne_zero_iff.mpr hI) ENNReal.ofReal_ne_top,one_mul]
+lemma sameTimeBudget_energy_le_joint {s:Solution} {α:Phase → ℝ → Phase} {zX:ℝ → Phase} {T a b I:ℝ} {k:ℕ} {n:ℕ × ℕ} (hJ:Icc a b ⊆ Icc (0:ℝ) T) (hI:0 < I):(∫⁻ t in Icc a b,∫⁻ z:Phase,(sameTimeBudgetSet α zX T k n).indicator (fun q=>𝒜 (RVM.q q.2.2*s.f q)) (t,z)) ≤ 𝒜 I*jointEnergyBudget s α zX T k a b I n:=by
+ rw [jointEnergyBudget_eq k hJ n,← mul_assoc, 𝓑 (𝔦.mpr hI) 𝒡,one_mul]
  exact lintegral_mono fun t=>lintegral_mono fun z=>le_add_right le_rfl
 lemma closedBinHits_clip_receiver (α:Phase → ℝ → Phase) (zX:ℝ → Phase) (B:ClosedConeBin) (S:Set Phase) (a b c d:ℝ):closedBinHits α zX B S a b c d=closedBinHits α zX B S (max a c) (min b (d+B.rmax)) c d:=by
   funext z
@@ -3476,7 +3466,7 @@ lemma PhaseFlowOn.compact_closedBinHits_joint {s:Solution} {T a b c d:ℝ} (F:Ph
 lemma PhaseFlowOn.measurable_closedBinHits_duration {s:Solution} {T a b c d:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (hJ:Icc a b ⊆ Icc 0 T) (hC:Icc c d ⊆ Icc 0 T):Measurable fun z=>volume (closedBinHits F.flow zX B S a b c d z) :=
  measurable_measure_prodMk_right (F.compact_closedBinHits_joint hs hT zX B hS hJ hC).measurableSet
 lemma PhaseFlowOn.closedBinHits_occupation_le_sum {s:Solution} {T a b c d:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) {ι:Type*} (N:Finset ι) (l u:ι → ℝ) (hJ:Icc a b ⊆ Icc 0 T) (hC:∀ i∈N,Icc (l i) (u i) ⊆ Icc 0 T) (hcover:Icc c d ⊆ ⋃ i∈N,Icc (l i) (u i)):labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b c d) ≤ ∑ i∈N,labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b (l i) (u i)):=by
-  have hfm:Measurable (fun z:Phase=>ENNReal.ofReal (s.f (0,z))) :=
+  have hfm:Measurable (fun z:Phase=>𝒜 (s.f (0,z))) :=
     (hs.f_smooth.continuousOn.comp_continuous (continuous_const.prodMk continuous_id)
       (fun _=>⟨⟨le_rfl,hT⟩,mem_univ _⟩)).measurable.ennreal_ofReal
   have hsub (z:Phase):closedBinHits F.flow zX B S a b c d z ⊆
@@ -3485,39 +3475,39 @@ lemma PhaseFlowOn.closedBinHits_occupation_le_sum {s:Solution} {T a b c d:ℝ} (
     obtain ⟨i,hi,hrC⟩:=mem_iUnion₂.mp (hcover hr)
     exact mem_iUnion₂.mpr ⟨i,hi,hz,hrC,t,ht,hbin⟩
   unfold labelOccupation
-  rw [← lintegral_finsetSum (f:=fun i z=>ENNReal.ofReal (s.f (0,z)) *
+  rw [← lintegral_finsetSum (f:=fun i z=>𝒜 (s.f (0,z)) *
     volume (closedBinHits F.flow zX B S a b (l i) (u i) z)) N (fun i hi=>hfm.mul
     (F.measurable_closedBinHits_duration hs hT zX B hS hJ (hC i hi)))]
   apply lintegral_mono
   intro z
   calc
-    _ ≤ ENNReal.ofReal (s.f (0,z))*∑ i∈N,
+    _ ≤ 𝒜 (s.f (0,z))*∑ i∈N,
         volume (closedBinHits F.flow zX B S a b (l i) (u i) z) :=
       mul_le_mul' le_rfl ((measure_mono (hsub z)).trans (measure_biUnion_finset_le _ _))
-    _ = _:=Finset.mul_sum _ _ _
-lemma PhaseFlowOn.small_closed_bin_cells_payment {s:Solution} {T M A P L a b massScale φ C p len aStar bStar I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) {ι:Type*} (N:Finset ι) (l u lo hi:ι → ℝ) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (hlo0:∀ i∈N,0 ≤ lo i) (hhiT:∀ i∈N,hi i ≤ T) (hJ:∀ i∈N,Icc (max a (l i)) (min b (u i+B.rmax)) ⊆ Icc (lo i) (hi i)) (hC:∀ i∈N,Icc (l i) (u i) ⊆ Icc (lo i) (hi i)) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hstable:∀ i∈N,hi i-lo i ≤ (C*(P/massScale)*(M/φ+Real.sqrt (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L) (hlen:∀ i∈N,u i-l i=len) (hdisj:Set.PairwiseDisjoint (↑N) (fun i=>Ioc (l i) (u i))) (hsub:∀ i∈N,Ioc (l i) (u i)⊆Icc aStar bStar) (hStar:Icc aStar bStar ⊆ Icc 0 T) (hI:0 < I):ENNReal.ofReal len*ENNReal.ofReal (p/256)*(∑ i∈N,labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b (l i) (u i))) ≤ ENNReal.ofReal (40*B.rmax)*ENNReal.ofReal I*jointEnergyBudget s F.flow zX T 4 aStar bStar I (np,nf):=by
+    _ = _:=𝒨 _ _ _
+lemma PhaseFlowOn.small_closed_bin_cells_payment {s:Solution} {T M A P L a b massScale φ C p len aStar bStar I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) {ι:Type*} (N:Finset ι) (l u lo hi:ι → ℝ) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (hlo0:∀ i∈N,0 ≤ lo i) (hhiT:∀ i∈N,hi i ≤ T) (hJ:∀ i∈N,Icc (max a (l i)) (min b (u i+B.rmax)) ⊆ Icc (lo i) (hi i)) (hC:∀ i∈N,Icc (l i) (u i) ⊆ Icc (lo i) (hi i)) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hstable:∀ i∈N,hi i-lo i ≤ (C*(P/massScale)*(M/φ+𝒝 (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L) (hlen:∀ i∈N,u i-l i=len) (hdisj:𝓿 (↑N) (fun i=>Ioc (l i) (u i))) (hsub:∀ i∈N,Ioc (l i) (u i)⊆Icc aStar bStar) (hStar:Icc aStar bStar ⊆ Icc 0 T) (hI:0 < I):𝒜 len*𝒜 (p/256)*(∑ i∈N,labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b (l i) (u i))) ≤ 𝒜 (40*B.rmax)*𝒜 I*jointEnergyBudget s F.flow zX T 4 aStar bStar I (np,nf):=by
   let g:ℝ → ℝ≥0∞:=fun t=>∫⁻ z:Phase,
     (sameTimeBudgetSet F.flow zX T 4 (np,nf)).indicator
-      (fun q=>ENNReal.ofReal (RVM.q q.2.2*s.f q)) (t,z)
+      (fun q=>𝒜 (RVM.q q.2.2*s.f q)) (t,z)
   calc
-    _ = ∑ i∈N,ENNReal.ofReal len*ENNReal.ofReal (p/256) *
+    _ = ∑ i∈N,𝒜 len*𝒜 (p/256) *
         labelOccupation (fun z=>s.f (0,z))
-          (closedBinHits F.flow zX B S a b (l i) (u i)):=Finset.mul_sum _ _ _
-    _ ≤ ∑ i∈N,ENNReal.ofReal (40*B.rmax)*∫⁻ t in Icc (l i) (u i),g t:=by
-      apply Finset.sum_le_sum
+          (closedBinHits F.flow zX B S a b (l i) (u i)):=𝒨 _ _ _
+    _ ≤ ∑ i∈N,𝒜 (40*B.rmax)*∫⁻ t in Icc (l i) (u i),g t:=by
+      apply 𝒵
       intro i hiN
       rw [closedBinHits_clip_receiver]
       exact hlen i hiN ▸ F.small_closed_bin_cell_payment hs hT zX B hS np nf hp hφeq
         (hlo0 i hiN) (hhiT i hiN) (hJ i hiN) (hC i hiN) hM hA hP hL hm hφ hφ1
         hconst (hstable i hiN) hqmin hqmax hmq hmw hr hd hDlo hDhi hw HX HZ
-    _ = ENNReal.ofReal (40*B.rmax)*(∑ i∈N,∫⁻ t in Icc (l i) (u i),g t) :=
-      (Finset.mul_sum _ _ _).symm
-    _ ≤ ENNReal.ofReal (40*B.rmax)*∫⁻ t in Icc aStar bStar,g t :=
+    _ = 𝒜 (40*B.rmax)*(∑ i∈N,∫⁻ t in Icc (l i) (u i),g t) :=
+      (𝒨 _ _ _).symm
+    _ ≤ 𝒜 (40*B.rmax)*∫⁻ t in Icc aStar bStar,g t :=
       mul_le_mul' le_rfl (sum_cell_lintegral_le N l u g hdisj hsub)
     _ ≤ _:=by
       rw [mul_assoc]
       exact mul_le_mul' le_rfl (sameTimeBudget_energy_le_joint hStar hI)
-lemma PhaseFlowOn.small_closed_bin_cell_crude {s:Solution} {T M A P L lo hi a b c d massScale φ C p:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (t₀:ℝ) (ht₀:t₀∈Icc c d) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hlo0:0 ≤ lo) (hhiT:hi ≤ T) (hJ:Icc a b ⊆ Icc lo hi) (hC:Icc c d ⊆ Icc lo hi) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hlen:hi-lo ≤ (C*(P/massScale)*(M/φ+Real.sqrt (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L):ENNReal.ofReal (p/256)*labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b c d) ≤ ENNReal.ofReal (40*B.rmax)*ENNReal.ofReal (s.E_cap):=by
+lemma PhaseFlowOn.small_closed_bin_cell_crude {s:Solution} {T M A P L lo hi a b c d massScale φ C p:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (t₀:ℝ) (ht₀:t₀∈Icc c d) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hlo0:0 ≤ lo) (hhiT:hi ≤ T) (hJ:Icc a b ⊆ Icc lo hi) (hC:Icc c d ⊆ Icc lo hi) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hlen:hi-lo ≤ (C*(P/massScale)*(M/φ+𝒝 (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L):𝒜 (p/256)*labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b c d) ≤ 𝒜 (40*B.rmax)*𝒜 (s.E_cap):=by
   have hdata:=F.small_closed_bin_cell_data zX B hlo0 hhiT hJ hC hM hA hP hL
     hm hφ hφ1 hconst hlen hqmin hqmax hmq hmw hr hd hDlo hDhi hw HX HZ
   apply F.label_occupation_cell_bound hs ((hC.trans (Icc_subset_Icc hlo0 hhiT)) ht₀)
@@ -3541,10 +3531,10 @@ lemma closedBinHits_clip_source (α:Phase → ℝ → Phase) (zX:ℝ → Phase) 
 lemma ennreal_sum_le_erase_add {ι:Type*} [DecidableEq ι] (S:Finset ι) (i:ι) (f:ι → ℝ≥0∞):∑ j∈S,f j ≤ (∑ j∈S.erase i,f j)+f i:=by
   classical
   by_cases hi:i∈S
-  · exact le_of_eq (Finset.sum_erase_add _ _ hi).symm
-  · rw [Finset.erase_eq_self.mpr hi]
+  · exact le_of_eq (𝔿 _ _ hi).symm
+  · rw [𝕉.mpr hi]
     exact le_add_right le_rfl
-lemma PhaseFlowOn.small_closed_bin_refined_stable {s:Solution} {T M A P L a b massScale φ C p len I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (ha:0 ≤ a) (hb:b ≤ T) (hlen:0 < len) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hstable:2*len ≤ (C*(P/massScale)*(M/φ+Real.sqrt (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hrmax:0 ≤ B.rmax) (hrad:B.rmax ≤ len) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L) (hI:0 < I):ENNReal.ofReal len*ENNReal.ofReal (p/256)*labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b 0 T) ≤ ENNReal.ofReal (40*B.rmax)*(ENNReal.ofReal len*ENNReal.ofReal (s.E_cap)+ENNReal.ofReal I*jointEnergyBudget s F.flow zX T 4 (max 0 (a-B.rmax-len)) (min T (b+len)) I (np,nf)):=by
+lemma PhaseFlowOn.small_closed_bin_refined_stable {s:Solution} {T M A P L a b massScale φ C p len I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (ha:0 ≤ a) (hb:b ≤ T) (hlen:0 < len) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hstable:2*len ≤ (C*(P/massScale)*(M/φ+𝒝 (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hrmax:0 ≤ B.rmax) (hrad:B.rmax ≤ len) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L) (hI:0 < I):𝒜 len*𝒜 (p/256)*labelOccupation (fun z=>s.f (0,z)) (closedBinHits F.flow zX B S a b 0 T) ≤ 𝒜 (40*B.rmax)*(𝒜 len*𝒜 (s.E_cap)+𝒜 I*jointEnergyBudget s F.flow zX T 4 (max 0 (a-B.rmax-len)) (min T (b+len)) I (np,nf)):=by
   classical
   let l:=sourceCellLo len
   let u:=sourceCellHi T len
@@ -3558,9 +3548,9 @@ lemma PhaseFlowOn.small_closed_bin_refined_stable {s:Solution} {T M A P L a b ma
       0 ≤ l i ∧ l i ≤ u i ∧ u i ≤ T ∧ u i-l i ≤ len :=
     sourceCell_mem_prefix hT hlen hi
   have hN (i:ℕ) (hi:i∈N):i ≤ last:=by
-    have hh:=Finset.mem_range.mp (Finset.mem_filter.mp hi).1
+    have hh:=𝒿.mp (𝒬.mp hi).1
     omega
-  have hfullN (i:ℕ) (hi:i∈full):i∈N:=Finset.mem_of_mem_erase hi
+  have hfullN (i:ℕ) (hi:i∈full):i∈N:=𝕅 hi
   have hJC (i:ℕ):Icc (max a (l i)) (min b (u i+B.rmax)) ⊆ Icc (l i) (w i):=by
     intro t ht
     exact ⟨(le_max_right _ _).trans ht.1,
@@ -3569,7 +3559,7 @@ lemma PhaseFlowOn.small_closed_bin_refined_stable {s:Solution} {T M A P L a b ma
     intro t ht
     exact ⟨ht.1,le_min (ht.2.trans (hgrid i hi).2.2.1) (by linarith [ht.2])⟩
   have hST (i:ℕ) (hi:i ≤ last) :
-      w i-l i ≤ (C*(P/massScale)*(M/φ+Real.sqrt (A*L/φ)))⁻¹^2:=by
+      w i-l i ≤ (C*(P/massScale)*(M/φ+𝒝 (A*L/φ)))⁻¹^2:=by
     have hg:=(hgrid i hi).2.2.2
     have hw:w i ≤ u i+B.rmax:=min_le_right _ _
     linarith
@@ -3581,8 +3571,7 @@ lemma PhaseFlowOn.small_closed_bin_refined_stable {s:Solution} {T M A P L a b ma
     · intro i hi
       exact Icc_subset_Icc (hgrid i (hN i hi)).1 (hgrid i (hN i hi)).2.2.1
     · exact selectedSourceCells_cover hlen
-  have hpay:ENNReal.ofReal len*ENNReal.ofReal (p/256)*(∑ i∈full,O i) ≤
-      ENNReal.ofReal (40*B.rmax)*ENNReal.ofReal I*jointEnergyBudget s F.flow zX T 4
+  have hpay:𝒜 len*𝒜 (p/256)*(∑ i∈full,O i) ≤ 𝒜 (40*B.rmax)*𝒜 I*jointEnergyBudget s F.flow zX T 4
         (max 0 (a-B.rmax-len)) (min T (b+len)) I (np,nf):=by
     apply F.small_closed_bin_cells_payment hs hT zX B hS full l u l w np nf hp hφeq
       (fun i hi=>(hgrid i (hN i (hfullN i hi))).1) (fun _ _=>min_le_left _ _)
@@ -3592,15 +3581,14 @@ lemma PhaseFlowOn.small_closed_bin_refined_stable {s:Solution} {T M A P L a b ma
     · intro i hi
       apply sourceCell_full hT hlen
       have hn:=hN i (hfullN i hi)
-      have hne:=(Finset.mem_erase.mp hi).1
+      have hne:=(𝕆.mp hi).1
       omega
     · exact fun i _ j _ hij=>sourceCells_pairwise_disjoint hlen hij
     · intro i hi
       exact Ioc_subset_Icc_self.trans (selectedSourceCells_enlargement hT hlen (hfullN i hi))
     · exact Icc_subset_Icc (le_max_left _ _) (min_le_left _ _)
     · exact hI
-  have hclip:ENNReal.ofReal (p/256)*O last ≤
-      ENNReal.ofReal (40*B.rmax)*ENNReal.ofReal (s.E_cap):=by
+  have hclip:𝒜 (p/256)*O last ≤ 𝒜 (40*B.rmax)*𝒜 (s.E_cap):=by
     dsimp only [O]
     rw [closedBinHits_clip_receiver]
     exact F.small_closed_bin_cell_crude hs (l last) (left_mem_Icc.mpr (hgrid last le_rfl).2.1)
@@ -3608,13 +3596,11 @@ lemma PhaseFlowOn.small_closed_bin_refined_stable {s:Solution} {T M A P L a b ma
       hM hA hP hL hm hφ hφ1 hconst (hST last le_rfl)
       hqmin hqmax hmq hmw hr hd hDlo hDhi hw HX HZ
   calc
-    _ ≤ ENNReal.ofReal len*ENNReal.ofReal (p/256)*((∑ i∈full,O i)+O last) :=
+    _ ≤ 𝒜 len*𝒜 (p/256)*((∑ i∈full,O i)+O last) :=
       mul_le_mul' le_rfl hsum
-    _ = ENNReal.ofReal len*ENNReal.ofReal (p/256)*(∑ i∈full,O i)+
-        ENNReal.ofReal len*(ENNReal.ofReal (p/256)*O last):=by ring
-    _ ≤ ENNReal.ofReal (40*B.rmax)*ENNReal.ofReal I*jointEnergyBudget s F.flow zX T 4
-        (max 0 (a-B.rmax-len)) (min T (b+len)) I (np,nf) +
-        ENNReal.ofReal len*(ENNReal.ofReal (40*B.rmax)*ENNReal.ofReal (s.E_cap)) :=
+    _ = 𝒜 len*𝒜 (p/256)*(∑ i∈full,O i)+ 𝒜 len*(𝒜 (p/256)*O last):=by ring
+    _ ≤ 𝒜 (40*B.rmax)*𝒜 I*jointEnergyBudget s F.flow zX T 4
+        (max 0 (a-B.rmax-len)) (min T (b+len)) I (np,nf) + 𝒜 len*(𝒜 (40*B.rmax)*𝒜 (s.E_cap)) :=
       add_le_add hpay (mul_le_mul' le_rfl hclip)
     _ = _:=by ring
 lemma jointEnergyBudget_mono_interval (s:Solution) (α:Phase → ℝ → Phase) (zX:ℝ → Phase) (T:ℝ) (k:ℕ) {a b c d I:ℝ} (n:ℕ × ℕ) (hsub:Icc a b ⊆ Icc c d):jointEnergyBudget s α zX T k a b I n ≤ jointEnergyBudget s α zX T k c d I n:=by
@@ -3627,51 +3613,50 @@ lemma stable_source_enlargement {a b T r len I:ℝ} (hr:r ≤ len) (hlen:len ≤
   · exact min_le_min le_rfl (by linarith)
 lemma stable_source_enlargement_length {a b T I:ℝ} (hab:b-a ≤ I):min T (b+I)-max 0 (a-2*I) ≤ 4*I:=by
  linarith [min_le_right T (b+I),le_max_right 0 (a-2*I)]
-lemma PhaseFlowOn.stable_small_jointBudget_uniform {s:Solution} {T a b I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (hI:0 < I) (hab:b-a ≤ I):(∑' n:ℕ × ℕ,jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I n) ≤ (3*(4*4+1)^2:ℕ)*ENNReal.ofReal 4*ENNReal.ofReal (s.E_cap):=by
+lemma PhaseFlowOn.stable_small_jointBudget_uniform {s:Solution} {T a b I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (hI:0 < I) (hab:b-a ≤ I):(∑' n:ℕ × ℕ,jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I n) ≤ (3*(4*4+1)^2:ℕ)*𝒜 4*𝒜 (s.E_cap):=by
  exact F.jointEnergyBudget_uniform hs zX 4
   (Icc_subset_Icc (le_max_left _ _) (min_le_left _ _)) hI (by norm_num)
   (stable_source_enlargement_length hab)
 lemma occupation_divide_cell {p len r I O E B:ℝ≥0∞} (hp:p ≠ 0) (hpfin:p ≠ ⊤) (hl:len ≠ 0) (hlfin:len ≠ ⊤) (h:len*p*O ≤ r*(len*E+I*B)):O ≤ r/p*(E+I/len*B):=by
   have hh:=mul_le_mul' (le_refl ((len*p)⁻¹)) h
   have hprod:len*p ≠ 0:=mul_ne_zero hl hp
-  have hprodfin:len*p ≠ ⊤:=ENNReal.mul_ne_top hlfin hpfin
-  rw [← mul_assoc,ENNReal.inv_mul_cancel hprod hprodfin,one_mul] at hh
+  have hprodfin:len*p ≠ ⊤:=𝔩 hlfin hpfin
+  rw [← mul_assoc,𝒴 hprod hprodfin,one_mul] at hh
   calc
     O ≤ (len*p)⁻¹*(r*(len*E+I*B)):=hh
     _ = r/p*(E+I/len*B):=by
-      rw [ENNReal.mul_inv (Or.inl hl) (Or.inl hlfin),mul_add,div_eq_mul_inv,div_eq_mul_inv,mul_add]
+      rw [𝔪 (Or.inl hl) (Or.inl hlfin),mul_add,div_eq_mul_inv,div_eq_mul_inv,mul_add]
       have he:len⁻¹*(p⁻¹*(r*(len*E)))=r*p⁻¹*E:=by
         calc
           _ = r*p⁻¹*(len⁻¹*len)*E:=by ac_rfl
-          _ = _:=by rw [ENNReal.inv_mul_cancel hl hlfin,mul_one]
+          _ = _:=by rw [𝒴 hl hlfin,mul_one]
       rw [mul_assoc _ _ (r*(len*E)),he]
       ring
-lemma PhaseFlowOn.cone_occupation_joint_budget {s:Solution} {T p a b I:ℝ} (F:PhaseFlowOn s.E s.B T) (hT:0 ≤ T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (k:ℕ) (n:ℕ × ℕ) {H:Set (ℝ × Phase)} (hH:MeasurableSet H) (hsub:H⊆spaceConeDomain F.flow zX T) (hp:0 ≤ p) (hI:0<I) (hJ:Icc a b⊆Icc 0 T) (htime:∀ t z,(t,z)∈H → t∈Icc a b) (hmom:∀ t z,(t,z)∈H → p≤q z.2) (harrival:H⊆arrivalBudgetSet F.flow zX T k n):ENNReal.ofReal p*coneOccupation F.flow zX T s.f H ≤ ENNReal.ofReal I*jointEnergyBudget s F.flow zX T k a b I n:=by
+lemma PhaseFlowOn.cone_occupation_joint_budget {s:Solution} {T p a b I:ℝ} (F:PhaseFlowOn s.E s.B T) (hT:0 ≤ T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (k:ℕ) (n:ℕ × ℕ) {H:Set (ℝ × Phase)} (hH:MeasurableSet H) (hsub:H⊆spaceConeDomain F.flow zX T) (hp:0 ≤ p) (hI:0<I) (hJ:Icc a b⊆Icc 0 T) (htime:∀ t z,(t,z)∈H → t∈Icc a b) (hmom:∀ t z,(t,z)∈H → p≤q z.2) (harrival:H⊆arrivalBudgetSet F.flow zX T k n):𝒜 p*coneOccupation F.flow zX T s.f H ≤ 𝒜 I*jointEnergyBudget s F.flow zX T k a b I n:=by
   rw [F.cone_occupation_identity hT zX hs.f_smooth hs.vlasov hH hsub,
     ← F.phase_occupation_identity hT hs.f_smooth hs.vlasov hH,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    jointEnergyBudget_eq k hJ n,← mul_assoc,
-    ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr hI).ne' ENNReal.ofReal_ne_top,one_mul]
-  let e:ℝ × Phase → ℝ≥0∞:=fun p=>ENNReal.ofReal (q p.2.2*s.f p)
+    ← lintegral_const_mul' _ _ 𝒡,
+    jointEnergyBudget_eq k hJ n,← mul_assoc, 𝓑 (𝒯.mpr hI).ne' 𝒡,one_mul]
+  let e:ℝ × Phase → ℝ≥0∞:=fun p=>𝒜 (q p.2.2*s.f p)
   let G:ℝ → ℝ≥0∞:=fun t=>∫⁻ z:Phase,
     (sameTimeBudgetSet F.flow zX T k n).indicator e (t,z)+
       (arrivalBudgetSet F.flow zX T k n).indicator e (t,z)
   have hpnt (t:ℝ) (ht:t∈Ioo 0 T) :
-      ENNReal.ofReal p*(∫⁻ z:Phase,H.indicator (fun z=>ENNReal.ofReal (s.f z)) (t,z)) ≤
+      𝒜 p*(∫⁻ z:Phase,H.indicator (fun z=>𝒜 (s.f z)) (t,z)) ≤
         (Icc a b).indicator G t:=by
     by_cases hti:t∈Icc a b
-    · rw [indicator_of_mem hti,← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    · rw [indicator_of_mem hti,← lintegral_const_mul' _ _ 𝒡]
       apply lintegral_mono
       intro z
       dsimp only
       by_cases hz:(t,z)∈H
-      · rw [indicator_of_mem hz,indicator_of_mem (harrival hz),← ENNReal.ofReal_mul hp]
-        exact (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (hmom t z hz)
+      · rw [indicator_of_mem hz,indicator_of_mem (harrival hz),← 𝒞 hp]
+        exact (𝒠 (mul_le_mul_of_nonneg_right (hmom t z hz)
           (hs.nonnegative t (Ioo_subset_Icc_self ht) z))).trans (le_add_left le_rfl)
       · rw [indicator_of_notMem hz,mul_zero]
         exact bot_le
     · rw [indicator_of_notMem hti]
-      have hz:(∫⁻ z:Phase,H.indicator (fun z=>ENNReal.ofReal (s.f z)) (t,z))=0:=by
+      have hz:(∫⁻ z:Phase,H.indicator (fun z=>𝒜 (s.f z)) (t,z))=0:=by
         apply lintegral_eq_zero_of_ae_eq_zero
         apply ae_of_all
         intro z
@@ -3733,7 +3718,7 @@ lemma PhaseFlowOn.closedBinEulerian_in_arrivalBudget {E B:Field} {T a b c d:ℝ}
  have hr:p.1∈Ioo 0 T:=hp.2.1
  have hb:=F.closedBinHit_in_arrivalBudget zX z C i j hr (hJ ht) hR hiq hiQ hjD hjU hbin
  simpa only [← hz] using hb
-lemma PhaseFlowOn.closedBinEulerian_joint_occupation {s:Solution} {T a b c d I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (C:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (i j:ℕ) (hJ:Icc a b ⊆ Icc 0 T) (hC:Icc c d ⊆ Icc 0 T) (hI:0<I) (hR:0<C.rmin) (hiq:(2:ℝ)^i/2≤C.qmin) (hiQ:C.qmax≤2*(2:ℝ)^i) (hjD:((2:ℝ)^j)⁻¹^2/2≤C.Dmin) (hjU:C.Dmax≤8*((2:ℝ)^j)⁻¹^2):ENNReal.ofReal C.qmin*coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T C S a b c d) ≤ ENNReal.ofReal I*jointEnergyBudget s F.flow zX T 1 c d I (i,j):=by
+lemma PhaseFlowOn.closedBinEulerian_joint_occupation {s:Solution} {T a b c d I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (C:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (i j:ℕ) (hJ:Icc a b ⊆ Icc 0 T) (hC:Icc c d ⊆ Icc 0 T) (hI:0<I) (hR:0<C.rmin) (hiq:(2:ℝ)^i/2≤C.qmin) (hiQ:C.qmax≤2*(2:ℝ)^i) (hjD:((2:ℝ)^j)⁻¹^2/2≤C.Dmin) (hjU:C.Dmax≤8*((2:ℝ)^j)⁻¹^2):𝒜 C.qmin*coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T C S a b c d) ≤ 𝒜 I*jointEnergyBudget s F.flow zX T 1 c d I (i,j):=by
   apply F.cone_occupation_joint_budget hT hs zX 1 (i,j)
     (F.measurable_closedBinEulerian hs hT zX C hS hJ hC) inter_subset_right
     (le_trans (by positivity) hiq) hI hC
@@ -3817,12 +3802,12 @@ def dyadicCut (x:ℝ):ℝ:=1-Real.smoothTransition (x-1)
 def dyadicBump (x:ℝ):ℝ:=dyadicCut x-dyadicCut (2*x)
 def dyadicFactor (n:ℕ) (x:ℝ):ℝ:=dyadicBump ((2:ℝ)^n*x)
 lemma dyadicCut_one {x:ℝ} (hx:x≤1):dyadicCut x=1:=by
- simp only [dyadicCut,Real.smoothTransition.zero_of_nonpos (sub_nonpos.mpr hx),sub_zero]
+ simp only [dyadicCut,𝔂 (sub_nonpos.mpr hx),sub_zero]
 lemma dyadicCut_zero {x:ℝ} (hx:2≤x):dyadicCut x=0:=by
- rw [dyadicCut,Real.smoothTransition.one_of_one_le (by linarith),sub_self]
+ rw [dyadicCut,𝔃 (by linarith),sub_self]
 lemma dyadicCut_antitone:Antitone dyadicCut:=by
  intro x y hxy
- exact sub_le_sub_left (Real.smoothTransition.monotone (sub_le_sub_right hxy 1)) 1
+ exact sub_le_sub_left (𝔄 (sub_le_sub_right hxy 1)) 1
 lemma dyadicBump_zero_left {x:ℝ} (hx:x≤1/2):dyadicBump x=0:=by
  rw [dyadicBump,dyadicCut_one (by linarith),dyadicCut_one (by linarith),sub_self]
 lemma dyadicBump_zero_right {x:ℝ} (hx:2≤x):dyadicBump x=0:=by
@@ -3836,10 +3821,10 @@ lemma dyadicFactor_eq (n:ℕ) (x:ℝ):dyadicFactor n x=dyadicCut ((2:ℝ)^n*x)-d
  simp only [dyadicFactor,dyadicBump,pow_succ]
  congr 2
  ring
-lemma sum_dyadicFactor (N:ℕ) (x:ℝ):∑ n ∈ Finset.range N,dyadicFactor n x=dyadicCut x-dyadicCut ((2:ℝ)^N*x):=by
+lemma sum_dyadicFactor (N:ℕ) (x:ℝ):∑ n ∈ 𝒹 N,dyadicFactor n x=dyadicCut x-dyadicCut ((2:ℝ)^N*x):=by
   induction N with
   | zero=>simp
-  | succ N ih=>rw [Finset.sum_range_succ,ih,dyadicFactor_eq]; ring
+  | succ N ih=>rw [𝓵,ih,dyadicFactor_eq]; ring
 lemma dyadicFactor_zero_large {x:ℝ} {n:ℕ} (hn:2≤(2:ℝ)^n*x):dyadicFactor n x=0:=dyadicBump_zero_right hn
 lemma dyadicFactor_eventually_zero {x:ℝ} (hx:0<x):∃ N:ℕ,∀ n,N≤n → ∀ y,x/2<y → dyadicFactor n y=0:=by
  obtain ⟨N,hN⟩:=pow_unbounded_of_one_lt (4/x) (by norm_num:(1:ℝ)<2)
@@ -3850,19 +3835,19 @@ lemma dyadicFactor_eventually_zero {x:ℝ} (hx:0<x):∃ N:ℕ,∀ n,N≤n → �
  nlinarith [mul_le_mul_of_nonneg_right hpow hx.le]
 lemma tsum_dyadicFactor {x:ℝ} (hx:0<x) (hx1:x≤1):∑' n:ℕ,dyadicFactor n x=1:=by
  obtain ⟨N,hN⟩:=dyadicFactor_eventually_zero hx
- have hz (n:ℕ) (hn:n ∉ Finset.range N):dyadicFactor n x=0 :=
-  hN n (Nat.le_of_not_gt (by simpa only [Finset.mem_range] using hn)) x (by linarith)
- rw [tsum_eq_sum (s:=Finset.range N) hz,sum_dyadicFactor,dyadicCut_one hx1]
+ have hz (n:ℕ) (hn:n ∉ 𝒹 N):dyadicFactor n x=0 :=
+  hN n (𝔊 (by simpa only [𝒿] using hn)) x (by linarith)
+ rw [tsum_eq_sum (s:=𝒹 N) hz,sum_dyadicFactor,dyadicCut_one hx1]
  have hN':=hN N le_rfl (x/2+ x/4) (by linarith)
  obtain ⟨M,hM⟩:=pow_unbounded_of_one_lt (2/x) (by norm_num:(1:ℝ)<2)
  have hm:2≤(2:ℝ)^(max N M)*x :=
   ((div_lt_iff₀ hx).mp hM).le.trans
    (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) (le_max_right N M)) hx.le)
  have he:=sum_dyadicFactor (max N M) x
- have hs:∑ n ∈ Finset.range (max N M),dyadicFactor n x =
-   ∑ n ∈ Finset.range N,dyadicFactor n x:=by
+ have hs:∑ n ∈ 𝒹 (max N M),dyadicFactor n x =
+   ∑ n ∈ 𝒹 N,dyadicFactor n x:=by
   symm
-  apply Finset.sum_subset (Finset.range_mono (le_max_left N M))
+  apply 𝔹 (𝕁 (le_max_left N M))
   intro n _ hn
   exact hz n hn
  rw [hs,sum_dyadicFactor,dyadicCut_one hx1,dyadicCut_zero hm,sub_zero] at he
@@ -3872,7 +3857,7 @@ lemma dyadicFactor_tsupport {n:ℕ} {x:ℝ} (hx:x ∈ tsupport (dyadicFactor n))
   have hcl:IsClosed {x:ℝ | DyadicBand n x} :=
     (isClosed_le continuous_const (continuous_const.mul continuous_id)).inter
       (isClosed_le (continuous_const.mul continuous_id) continuous_const)
-  apply (closure_minimal (s:=(Function.support (dyadicFactor n))) ?_ hcl) hx
+  apply (closure_minimal (s:=(𝔔 (dyadicFactor n))) ?_ hcl) hx
   intro y hy
   constructor
   · by_contra hn
@@ -3887,17 +3872,16 @@ lemma dyadicMultiFactor_positive_bands {ι:Type*} [Fintype ι] {n:ι→ℕ} {x:�
  apply dyadicFactor_tsupport
  apply subset_tsupport
  intro he
- have hz:dyadicMultiFactor n x=0:=Finset.prod_eq_zero (Finset.mem_univ i) he
+ have hz:dyadicMultiFactor n x=0:=𝕃 (𝕄 i) he
  linarith
 def physicalCutoffCoordinates (T r:ℝ) (n v w:Vec):Fin 4 → ℝ :=
- ![1/q v,Real.sqrt ((1-dot n (velocity v))/2),
-  Real.sqrt ((1-dot n (velocity w))/2),r/max 1 T]
+ ![1/q v,𝒝 ((1-dot n (velocity v))/2), 𝒝 ((1-dot n (velocity w))/2),r/max 1 T]
 lemma physicalCutoffCoordinates_pos {T r:ℝ} {n v w:Vec} (hn:‖n‖=1) (hr:0<r):∀ i,0<physicalCutoffCoordinates T r n v w i:=by
   intro i
   fin_cases i <;> simp only [physicalCutoffCoordinates]
   · exact one_div_pos.mpr (q_pos v)
-  · exact Real.sqrt_pos.mpr (div_pos (cone_denom_pos v n hn) (by norm_num))
-  · exact Real.sqrt_pos.mpr (div_pos (cone_denom_pos w n hn) (by norm_num))
+  · exact 𝓏.mpr (div_pos (cone_denom_pos v n hn) (by norm_num))
+  · exact 𝓏.mpr (div_pos (cone_denom_pos w n hn) (by norm_num))
   · exact div_pos hr (lt_of_lt_of_le (by norm_num) (le_max_left _ _))
 lemma real_deficit_le_two {n:Vec} (hn:‖n‖=1) (v:Vec):1-dot n (velocity v) ≤ 2:=by
  have h:=(abs_dot_le n (velocity v)).trans (by simpa only [hn,one_mul] using (norm_velocity_lt_one v).le)
@@ -3908,11 +3892,11 @@ lemma physicalCutoffCoordinates_le_one {T r:ℝ} {n v w:Vec} (hn:‖n‖=1) (hr:
   · apply (div_le_one (q_pos v)).mpr
     have hs:=q_sq v
     nlinarith [q_pos v,sq_nonneg ‖v‖]
-  · apply (Real.sqrt_le_iff).mpr
+  · apply (𝓈).mpr
     constructor
     · norm_num
     · nlinarith [real_deficit_le_two hn v]
-  · apply (Real.sqrt_le_iff).mpr
+  · apply (𝓈).mpr
     constructor
     · norm_num
     · nlinarith [real_deficit_le_two hn w]
@@ -3942,11 +3926,11 @@ lemma sourceRepresentative_mem_range {n:ℕ} {v:Vec} {P:ℝ} (h:DyadicBand n (1/
   constructor
   · dsimp [sourceRepresentative]; linarith
   · nlinarith [q_pos v]
-lemma dyadicBand_angular_range {n:ℕ} {d:ℝ} (hd:0≤d) (h:DyadicBand n (Real.sqrt (d/2))):(cappedRepresentative n)^2/2≤d ∧ d≤8*(cappedRepresentative n)^2:=by
+lemma dyadicBand_angular_range {n:ℕ} {d:ℝ} (hd:0≤d) (h:DyadicBand n (𝒝 (d/2))):(cappedRepresentative n)^2/2≤d ∧ d≤8*(cappedRepresentative n)^2:=by
  have hh:=dyadicBand_capped_range h
  have hp:0<cappedRepresentative n:=by dsimp [cappedRepresentative]; positivity
- have hs:=Real.sq_sqrt (by positivity:0≤d/2)
- have hn:=Real.sqrt_nonneg (d/2)
+ have hs:=𝒦 (by positivity:0≤d/2)
+ have hn:=𝒢 (d/2)
  have hlo:=mul_self_le_mul_self (by positivity:0≤cappedRepresentative n/2) hh.1
  have hhi:=mul_self_le_mul_self hn hh.2
  constructor <;> nlinarith
@@ -3958,11 +3942,11 @@ lemma dyadicBand_radius_range {n:ℕ} {T r:ℝ} (h:DyadicBand n (r/max 1 T)):max
  constructor <;> nlinarith
 lemma sourceRepresentative_sum_bound {x:ℝ} (hx:0≤x) (S:Finset ℕ) (hS:∀n∈S,sourceRepresentative n≤x):∑n∈S,sourceRepresentative n≤2*x:=by
   classical
-  have hgeom (N:ℕ):∑n∈Finset.range (N+1),sourceRepresentative n≤2*sourceRepresentative N:=by
+  have hgeom (N:ℕ):∑n∈𝒹 (N+1),sourceRepresentative n≤2*sourceRepresentative N:=by
     induction N with
     | zero=>norm_num [sourceRepresentative]
     | succ N ih =>
-      rw [Finset.sum_range_succ]
+      rw [𝓵]
       have he:sourceRepresentative (N+1)=2*sourceRepresentative N:=by
         dsimp only [sourceRepresentative]
         rw [pow_succ]
@@ -3971,16 +3955,15 @@ lemma sourceRepresentative_sum_bound {x:ℝ} (hx:0≤x) (S:Finset ℕ) (hS:∀n�
       linarith
   by_cases hne:S.Nonempty
   · let N:=S.max' hne
-    have hsub:S⊆Finset.range (N+1):=by
+    have hsub:S⊆𝒹 (N+1):=by
       intro n hn
-      apply Finset.mem_range.mpr
+      apply 𝒿.mpr
       have hh:=S.le_max' n hn
       change n≤N at hh
       omega
-    have hs:(∑n∈S,sourceRepresentative n)≤∑n∈Finset.range (N+1),sourceRepresentative n :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _=>by dsimp only [sourceRepresentative]; positivity)
+    have hs:(∑n∈S,sourceRepresentative n)≤∑n∈𝒹 (N+1),sourceRepresentative n := 𝒷 hsub (fun _ _ _=>by dsimp only [sourceRepresentative]; positivity)
     exact hs.trans ((hgeom N).trans (mul_le_mul_of_nonneg_left (hS N (S.max'_mem hne)) (by norm_num)))
-  · rw [Finset.not_nonempty_iff_eq_empty.mp hne,Finset.sum_empty]
+  · rw [𝒽.mp hne,𝓥]
     positivity
 lemma geometric_min_summable_bound {A B x y:ℝ} (hA:0≤A) (hB:0≤B) (hx:1<x) (hy:1<y):Summable (fun k:ℤ=>min (A*x^k) (B*y^(-k))) ∧ (∑' k:ℤ,min (A*x^k) (B*y^(-k))) ≤ A/(1-x⁻¹)+B/(1-y⁻¹):=by
   let f:ℤ → ℝ:=fun k=>min (A*x^k) (B*y^(-k))
@@ -4031,37 +4014,33 @@ lemma dyadic_balance_at {a b α β R:ℝ} (ha:0≤a) (hb:0≤b) (hα:0<α) (hβ:
   obtain ⟨n,hn,hRn⟩:=exists_mem_Ico_zpow hR (by norm_num:(1:ℝ)<2)
   have hn0:0<(2:ℝ)^n:=zpow_pos (by norm_num) _
   have hnear:a*(2^α)^n≤a*R^α:=by
-    rw [Real.rpow_zpow_comm (by norm_num:(0:ℝ)≤2)]
-    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hn0.le hn hα.le) ha
+    rw [𝓀 (by norm_num:(0:ℝ)≤2)]
+    exact mul_le_mul_of_nonneg_left (𝓣 hn0.le hn hα.le) ha
   have hlow:R/2≤(2:ℝ)^n:=by
     rw [zpow_add₀ (by norm_num:(2:ℝ)≠0),zpow_one] at hRn
     linarith
   have hfar:b*(2^β)^(-n)≤2^β*(b*R^(-β)):=by
-    rw [Real.rpow_zpow_comm (by norm_num:(0:ℝ)≤2),zpow_neg,
-      Real.inv_rpow hn0.le,← Real.rpow_neg hn0.le]
+    rw [𝓀 (by norm_num:(0:ℝ)≤2),zpow_neg, 𝓱 hn0.le,← 𝓉 hn0.le]
     have hh:=mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow_of_nonpos (by positivity:0<R/2) hlow (by linarith:-β≤0)) hb
     calc
       _ ≤ b*(R/2)^(-β):=hh
       _ = _:=by
-        rw [Real.div_rpow hR.le (by norm_num),Real.rpow_neg (by norm_num:(0:ℝ)≤2),
+        rw [𝓢 hR.le (by norm_num),𝓉 (by norm_num:(0:ℝ)≤2),
           div_inv_eq_mul]
         ring
   have hsum:=geometric_min_shift_bound ha hb
-    (Real.one_lt_rpow (by norm_num:(1:ℝ)<2) hα) (Real.one_lt_rpow (by norm_num:(1:ℝ)<2) hβ) n
+    (𝒺 (by norm_num:(1:ℝ)<2) hα) (𝒺 (by norm_num:(1:ℝ)<2) hβ) n
   have hfun:(fun k:ℤ=>min (a*(2^α)^k) (b*(2^β)^(-k))) =
       (fun k:ℤ=>min (a*((2:ℝ)^k)^α) (b*((2:ℝ)^k)^(-β))):=by
     funext k
-    rw [Real.rpow_zpow_comm (by norm_num:(0:ℝ)≤2),
-      Real.rpow_zpow_comm (by norm_num:(0:ℝ)≤2),zpow_neg,
-      Real.inv_rpow (zpow_pos (by norm_num:(0:ℝ)<2) k).le,
-      Real.rpow_neg (zpow_pos (by norm_num:(0:ℝ)<2) k).le]
+    rw [𝓀 (by norm_num:(0:ℝ)≤2), 𝓀 (by norm_num:(0:ℝ)≤2),zpow_neg, 𝓱 (zpow_pos (by norm_num:(0:ℝ)<2) k).le, 𝓉 (zpow_pos (by norm_num:(0:ℝ)<2) k).le]
   rw [hfun] at hsum
   have hx:0≤1-((2:ℝ)^α)⁻¹:=by
-    have hh:=inv_lt_one_of_one_lt₀ (Real.one_lt_rpow (by norm_num:(1:ℝ)<2) hα)
+    have hh:=inv_lt_one_of_one_lt₀ (𝒺 (by norm_num:(1:ℝ)<2) hα)
     linarith
   have hy:0≤1-((2:ℝ)^β)⁻¹:=by
-    have hh:=inv_lt_one_of_one_lt₀ (Real.one_lt_rpow (by norm_num:(1:ℝ)<2) hβ)
+    have hh:=inv_lt_one_of_one_lt₀ (𝒺 (by norm_num:(1:ℝ)<2) hβ)
     linarith
   exact hsum.trans (add_le_add (div_le_div_of_nonneg_right hnear hx)
     (div_le_div_of_nonneg_right hfar hy))
@@ -4091,20 +4070,18 @@ lemma physicalBin_integral_eq_triangle {V:ℝ → Vec} (hV:Measurable V) (C:Clos
     apply ae_of_all
     intro p
     exact indicator_of_notMem (fun hz=>ht (hJT hz.1)) _
-def coneEulerianIntegrand (s:Solution) (T:ℝ) (X V:ℝ → Vec) (H:Set (ℝ × Phase)) (z:ConeCoordinate):ℝ≥0∞ :=
- ENNReal.ofReal ((z.1-z.2.1)^2*(1-dot z.2.2.1 (velocity (V z.1)))) *
-  ∫⁻ v:Vec,H.indicator (fun p=>ENNReal.ofReal (prefixParticle s T p))
+def coneEulerianIntegrand (s:Solution) (T:ℝ) (X V:ℝ → Vec) (H:Set (ℝ × Phase)) (z:ConeCoordinate):ℝ≥0∞ := 𝒜 ((z.1-z.2.1)^2*(1-dot z.2.2.1 (velocity (V z.1)))) *
+  ∫⁻ v:Vec,H.indicator (fun p=>𝒜 (prefixParticle s T p))
    (z.2.1,(X z.1-(z.1-z.2.1) • z.2.2.1,v))
 lemma measurable_coneEulerianIntegrand {s:Solution} {T:ℝ} (hs:EnergyPrefix s T) (hT:0≤T) {X V:ℝ → Vec} (hX:Measurable X) (hV:Measurable V) {H:Set (ℝ × Phase)} (hH:MeasurableSet H):Measurable (coneEulerianIntegrand s T X V H):=by
  have hn:Measurable (fun z:ConeCoordinate=>z.2.2.1) :=
   measurable_subtype_coe.comp (measurable_snd.comp measurable_snd)
- have hW:Measurable (fun z:ConeCoordinate =>
-   ENNReal.ofReal ((z.1-z.2.1)^2*(1-dot z.2.2.1 (velocity (V z.1))))) :=
+ have hW:Measurable (fun z:ConeCoordinate => 𝒜 ((z.1-z.2.1)^2*(1-dot z.2.2.1 (velocity (V z.1))))) :=
   (((measurable_fst.sub (measurable_fst.comp measurable_snd)).pow_const 2).mul
    (measurable_const.sub (continuous_dot.measurable.comp
     (hn.prodMk ((contDiff_velocity (k:=0)).continuous.measurable.comp (hV.comp measurable_fst)))))).ennreal_ofReal
  have hk:Measurable (fun p:ConeCoordinate × Vec =>
-   H.indicator (fun p=>ENNReal.ofReal (prefixParticle s T p))
+   H.indicator (fun p=>𝒜 (prefixParticle s T p))
     (p.1.2.1,(X p.1.1-(p.1.1-p.1.2.1) • p.1.2.2.1,p.2))):=by
   apply ((hs.continuous_prefixParticle hT).measurable.ennreal_ofReal.indicator hH).comp
   exact (measurable_fst.comp (measurable_snd.comp measurable_fst)).prodMk
@@ -4142,7 +4119,7 @@ lemma PhaseFlowOn.physical_bin_point_mem {E B:Field} {T a b c d t r:ℝ} (F:Phas
   dsimp only
   abel
  have hnorm:t-r=‖(zX t).1-(F.flow z r).1‖:=by
-  rw [hΔ,norm_smul,Real.norm_eq_abs,abs_of_pos hR,sphere_norm,mul_one]
+  rw [hΔ,norm_smul,𝒪,abs_of_pos hR,sphere_norm,mul_one]
  have hn:(t-r)⁻¹ • ((zX t).1-(F.flow z r).1)=n.1:=by
   rw [hΔ,smul_smul,inv_mul_cancel₀ hR.ne',one_smul]
  have hbin:InClosedConeBin F.flow zX C t r z:=by
@@ -4158,7 +4135,7 @@ lemma PhaseFlowOn.physical_bin_point_mem {E B:Field} {T a b c d t r:ℝ} (F:Phas
   linarith [ha.1.2.1]
  have he:=(F.mem_closedBinEulerian_iff zX z C S hC).mpr ⟨hh,hd⟩
  simpa only [hflow] using he
-lemma PhaseFlowOn.physicalBinDensity_le_Eulerian {s:Solution} {T a b c d t r:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (C:ClosedConeBin) {S:Set Phase} (hS:tsupport (fun z=>s.f (0,z))⊆S) (n:Sphere) (hJ:Icc a b⊆Icc 0 T) (hC:Icc c d⊆Icc 0 T) (hr:r∈Ioo 0 T) (hrC:r∈Icc c d) (hrt:r<t) (htT:t<T) (hb:(t,r,n)∈physicalBinBase (fun t=>(zX t).2) C (Icc a b)):physicalBinDensity s (fun t=>(zX t).1) (fun t=>(zX t).2) C t r n ≤ ∫⁻ v:Vec,(closedBinEulerian F.flow zX T C S a b c d).indicator (fun p=>ENNReal.ofReal (s.f p)) (r,((zX t).1-(t-r) • n.1,v)):=by
+lemma PhaseFlowOn.physicalBinDensity_le_Eulerian {s:Solution} {T a b c d t r:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (zX:ReceiverCurve T) (C:ClosedConeBin) {S:Set Phase} (hS:tsupport (fun z=>s.f (0,z))⊆S) (n:Sphere) (hJ:Icc a b⊆Icc 0 T) (hC:Icc c d⊆Icc 0 T) (hr:r∈Ioo 0 T) (hrC:r∈Icc c d) (hrt:r<t) (htT:t<T) (hb:(t,r,n)∈physicalBinBase (fun t=>(zX t).2) C (Icc a b)):physicalBinDensity s (fun t=>(zX t).1) (fun t=>(zX t).2) C t r n ≤ ∫⁻ v:Vec,(closedBinEulerian F.flow zX T C S a b c d).indicator (fun p=>𝒜 (s.f p)) (r,((zX t).1-(t-r) • n.1,v)):=by
   unfold physicalBinDensity
   rw [← lintegral_indicator (measurableSet_coneBinMomentumSet C _ _)]
   apply lintegral_mono
@@ -4167,7 +4144,7 @@ lemma PhaseFlowOn.physicalBinDensity_le_Eulerian {s:Solution} {T a b c d t r:ℝ
   by_cases hv:v∈coneBinMomentumSet C n.1 (velocity (zX t).2)
   · rw [indicator_of_mem hv]
     by_cases hf:s.f (r,((zX t).1-(t-r) • n.1,v))=0
-    · rw [hf,ENNReal.ofReal_zero]
+    · rw [hf,𝓗]
       exact bot_le
     · have hf0:s.f (0,inversePhase F.flow (r,((zX t).1-(t-r) • n.1,v)))≠0:=by
         rwa [← F.transport_inverse hs.f_smooth hs.vlasov (Ioo_subset_Icc_self hr)]
@@ -4180,7 +4157,7 @@ lemma physicalBinBase_prefix {T:ℝ} (zX:ℝ → Phase) (C:ClosedConeBin) {J:Set
   by_cases hz:z.1∈J
   · simp only [physicalBinBase,mem_ofPred_eq,prefixCurve,prefixClamp_eq (hJ hz)]
   · simp only [physicalBinBase,mem_ofPred_eq,hz,false_and]
-lemma PhaseFlowOn.physicalBin_weighted_occupation {s:Solution} {T a b:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (C:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (hS0:tsupport (fun z=>s.f (0,z))⊆S) (hJ:Icc a b⊆Icc 0 T) (hR:0≤C.rmin) (hD:0≤C.Dmin):ENNReal.ofReal (C.rmin^2*C.Dmin)*(∫⁻ z:ConeCoordinate,physicalBinDensity s (fun t=>(zX t).1) (fun t=>(zX t).2) C z.1 z.2.1 z.2.2 ∂physicalBinMeasure (fun t=>(zX t).2) C (Icc a b)) ≤ coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T C S a b (max 0 (a-C.rmax)) (min T (b-C.rmin))):=by
+lemma PhaseFlowOn.physicalBin_weighted_occupation {s:Solution} {T a b:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (C:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (hS0:tsupport (fun z=>s.f (0,z))⊆S) (hJ:Icc a b⊆Icc 0 T) (hR:0≤C.rmin) (hD:0≤C.Dmin):𝒜 (C.rmin^2*C.Dmin)*(∫⁻ z:ConeCoordinate,physicalBinDensity s (fun t=>(zX t).1) (fun t=>(zX t).2) C z.1 z.2.1 z.2.2 ∂physicalBinMeasure (fun t=>(zX t).2) C (Icc a b)) ≤ coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T C S a b (max 0 (a-C.rmax)) (min T (b-C.rmin))):=by
   let c:=max 0 (a-C.rmax)
   let d:=min T (b-C.rmin)
   let H:=closedBinEulerian F.flow zX T C S a b c d
@@ -4217,15 +4194,15 @@ lemma PhaseFlowOn.physicalBin_weighted_occupation {s:Solution} {T a b:ℝ} (F:Ph
       ⟨hz.2.1.1,hz.2.1.2.trans (hJ hz.1).2⟩).symm
   rw [he,physicalBin_integral_eq_triangle hV C measurableSet_Icc hJ hg,
     F.cone_occupation_eq_receiver_coordinates hs hT zX hH]
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  rw [← lintegral_const_mul' _ _ 𝒡]
   apply lintegral_mono_ae
   apply ae_restrict_of_forall_mem measurableSet_Ioo
   intro t ht
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  rw [← lintegral_const_mul' _ _ 𝒡]
   apply lintegral_mono_ae
   apply ae_restrict_of_forall_mem measurableSet_Ioo
   intro r hr
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  rw [← lintegral_const_mul' _ _ 𝒡]
   apply lintegral_mono
   intro n
   dsimp only
@@ -4245,9 +4222,8 @@ lemma PhaseFlowOn.physicalBin_weighted_occupation {s:Solution} {T a b:ℝ} (F:Ph
       exact mul_le_mul (sq_le_sq₀ hR (sub_pos.mpr hr.2).le |>.mpr hz'.2.2.1.1)
         hz'.2.2.2.2.1 hD (sq_nonneg _)
     change _ ≤ coneEulerianIntegrand s T X V H (t,r,n)
-    have hprefix:coneEulerianIntegrand s T X V H (t,r,n) =
-        ENNReal.ofReal ((t-r)^2*(1-dot n.1 (velocity (zX t).2))) *
-          ∫⁻ v:Vec,H.indicator (fun p=>ENNReal.ofReal (s.f p))
+    have hprefix:coneEulerianIntegrand s T X V H (t,r,n) = 𝒜 ((t-r)^2*(1-dot n.1 (velocity (zX t).2))) *
+          ∫⁻ v:Vec,H.indicator (fun p=>𝒜 (s.f p))
             (r,((zX t).1-(t-r) • n.1,v)):=by
       simp only [coneEulerianIntegrand,X,V,prefixCurve,prefixClamp_eq ht']
       congr 1
@@ -4257,7 +4233,7 @@ lemma PhaseFlowOn.physicalBin_weighted_occupation {s:Solution} {T a b:ℝ} (F:Ph
       · simp only [indicator_of_mem hp,prefixParticle,prefixClamp_eq (Ioo_subset_Icc_self hr')]
       · simp only [indicator_of_notMem hp]
     rw [hprefix]
-    exact mul_le_mul' (ENNReal.ofReal_le_ofReal hw) hden
+    exact mul_le_mul' (𝒠 hw) hden
   · rw [indicator_of_notMem hz,mul_zero]
     exact bot_le
 lemma Admissible.uniform_particle_density_constant {d:Datum} (hd:Admissible d):∃ C:ℝ,0≤C ∧ ∀ (s:Solution) (T:ℝ) (_F:PhaseFlowOn s.E s.B T),EnergyPrefix s T → (∀ z,s.f (0,z)=d.f₀ z) → ∀ (t:ℝ),t ∈ Icc 0 T → ∀ (z:Phase),0 ≤ s.f (t,z) ∧ s.f (t,z) ≤ C:=by
@@ -4267,22 +4243,22 @@ lemma Admissible.uniform_particle_density_constant {d:Datum} (hd:Admissible d):�
  refine ⟨hs.nonnegative t ht z,?_⟩
  rw [F.transport_inverse hs.f_smooth hs.vlasov ht,h0]
  exact (le_abs_self _).trans ((hC _).trans (le_max_right _ _))
-lemma Admissible.uniform_physicalBinDensity_constant {d:Datum} (hd:Admissible d):∃ C:ℝ,0≤C ∧ ∀ (s:Solution) (T:ℝ) (_F:PhaseFlowOn s.E s.B T),EnergyPrefix s T → (∀ z,s.f (0,z)=d.f₀ z) → ∀ (X V:ℝ→Vec) (B:ClosedConeBin) (t r:ℝ) (n:Sphere) (P θ σ:ℝ),r∈Icc 0 T → 0≤P → 0≤θ → 0≤σ → B.qmax≤P → B.dmax≤8*θ^2 → B.emax≤8*σ^2 → physicalBinDensity s X V B t r n≤ENNReal.ofReal (128*C*P^3*(min θ σ)^2):=by
+lemma Admissible.uniform_physicalBinDensity_constant {d:Datum} (hd:Admissible d):∃ C:ℝ,0≤C ∧ ∀ (s:Solution) (T:ℝ) (_F:PhaseFlowOn s.E s.B T),EnergyPrefix s T → (∀ z,s.f (0,z)=d.f₀ z) → ∀ (X V:ℝ→Vec) (B:ClosedConeBin) (t r:ℝ) (n:Sphere) (P θ σ:ℝ),r∈Icc 0 T → 0≤P → 0≤θ → 0≤σ → B.qmax≤P → B.dmax≤8*θ^2 → B.emax≤8*σ^2 → physicalBinDensity s X V B t r n≤𝒜 (128*C*P^3*(min θ σ)^2):=by
  obtain ⟨C,hC,hb⟩:=Admissible.uniform_particle_density_constant hd
  refine ⟨C,hC,?_⟩
  intro s T F hs h0 X V B t r n P θ σ hr hP hθ hσ hq hd he
  exact coneBin_density_bound (sphere_norm n).le (norm_velocity_lt_one _).le hP hθ hσ hC
   hq hd he (fun v=>(hb s T F hs h0 r hr _).2)
-lemma physicalBin_density_near {s:Solution} {X V:ℝ→Vec} (hV:Measurable V) (B:ClosedConeBin) {J:Set ℝ} (hJ:MeasurableSet J) {C p θ φ:ℝ} (hφ:0 ≤ φ) (hD:B.Dmax ≤ 8*φ^2) (hdensity:∀z∈physicalBinBase V B J,physicalBinDensity s X V B z.1 z.2.1 z.2.2 ≤ ENNReal.ofReal (128*C*p^3*θ^2)):(∫⁻z:ConeCoordinate,physicalBinDensity s X V B z.1 z.2.1 z.2.2 ∂physicalBinMeasure V B J) ≤ ENNReal.ofReal (128*C*p^3*θ^2)* (volume J*ENNReal.ofReal (B.rmax-B.rmin)*ENNReal.ofReal (384*φ^2)):=by
+lemma physicalBin_density_near {s:Solution} {X V:ℝ→Vec} (hV:Measurable V) (B:ClosedConeBin) {J:Set ℝ} (hJ:MeasurableSet J) {C p θ φ:ℝ} (hφ:0 ≤ φ) (hD:B.Dmax ≤ 8*φ^2) (hdensity:∀z∈physicalBinBase V B J,physicalBinDensity s X V B z.1 z.2.1 z.2.2 ≤ 𝒜 (128*C*p^3*θ^2)):(∫⁻z:ConeCoordinate,physicalBinDensity s X V B z.1 z.2.1 z.2.2 ∂physicalBinMeasure V B J) ≤ 𝒜 (128*C*p^3*θ^2)* (volume J*𝒜 (B.rmax-B.rmin)*𝒜 (384*φ^2)):=by
  have hb:(∫⁻z:ConeCoordinate,physicalBinDensity s X V B z.1 z.2.1 z.2.2 ∂physicalBinMeasure V B J) ≤
-   ∫⁻_z:ConeCoordinate,ENNReal.ofReal (128*C*p^3*θ^2) ∂physicalBinMeasure V B J:=by
+   ∫⁻_z:ConeCoordinate,𝒜 (128*C*p^3*θ^2) ∂physicalBinMeasure V B J:=by
   apply lintegral_mono_ae
   filter_upwards [ae_restrict_mem (measurableSet_physicalBinBase hV B hJ)] with z hz
   exact hdensity z hz
  refine hb.trans ?_
  rw [lintegral_const]
  exact mul_le_mul' le_rfl (physicalBinMeasure_volume hV B hJ hφ hD)
-lemma PhaseFlowOn.physicalBin_density_far {s:Solution} {T a b:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (C:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (hS0:tsupport (fun z=>s.f (0,z))⊆S) (hJ:Icc a b⊆Icc 0 T) (hr:0<C.rmin) (hD:0<C.Dmin):(∫⁻z:ConeCoordinate,physicalBinDensity s (fun t=>(prefixCurve T zX t).1) (fun t=>(prefixCurve T zX t).2) C z.1 z.2.1 z.2.2 ∂physicalBinMeasure (fun t=>(prefixCurve T zX t).2) C (Icc a b)) ≤ coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T C S a b (max 0 (a-C.rmax)) (min T (b-C.rmin)))/ENNReal.ofReal (C.rmin^2*C.Dmin):=by
+lemma PhaseFlowOn.physicalBin_density_far {s:Solution} {T a b:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (C:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (hS0:tsupport (fun z=>s.f (0,z))⊆S) (hJ:Icc a b⊆Icc 0 T) (hr:0<C.rmin) (hD:0<C.Dmin):(∫⁻z:ConeCoordinate,physicalBinDensity s (fun t=>(prefixCurve T zX t).1) (fun t=>(prefixCurve T zX t).2) C z.1 z.2.1 z.2.2 ∂physicalBinMeasure (fun t=>(prefixCurve T zX t).2) C (Icc a b)) ≤ coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T C S a b (max 0 (a-C.rmax)) (min T (b-C.rmin)))/𝒜 (C.rmin^2*C.Dmin):=by
  have hmass:=F.physicalBin_weighted_occupation hs hT zX C hS hS0 hJ hr.le hD.le
  have hμ:physicalBinMeasure (fun t=>(zX t).2) C (Icc a b)=
    physicalBinMeasure (fun t=>(prefixCurve T zX t).2) C (Icc a b):=by
@@ -4301,18 +4277,18 @@ lemma PhaseFlowOn.physicalBin_density_far {s:Solution} {T a b:ℝ} (F:PhaseFlowO
   filter_upwards [ae_restrict_mem (measurableSet_physicalBinBase hα.snd.measurable C measurableSet_Icc)] with z hz
   simp only [physicalBinDensity,prefixCurve,prefixClamp_eq (hJ hz.1)]
  rw [he] at hmass
- apply (ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.mpr (by positivity)).ne')
-  (Or.inl ENNReal.ofReal_ne_top)).mpr
+ apply (𝓬 (Or.inl (𝒯.mpr (by positivity)).ne')
+  (Or.inl 𝒡)).mpr
  simpa only [mul_comm] using hmass
-lemma PhaseFlowOn.closedEulerian_stable_budget {s:Solution} {T M A P L a b massScale φ C p len I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (ha:0 ≤ a) (hb:b ≤ T) (hlen:0 < len) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hstable:2*len ≤ (C*(P/massScale)*(M/φ+Real.sqrt (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hrmax:0 ≤ B.rmax) (hrad:B.rmax ≤ len) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L) (hI:0 < I):coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T B S a b (max 0 (a-B.rmax)) (min T (b-B.rmin))) ≤ ENNReal.ofReal (40*B.rmax)/ENNReal.ofReal (p/256)* (ENNReal.ofReal (s.E_cap)+ ENNReal.ofReal I/ENNReal.ofReal len*jointEnergyBudget s F.flow zX T 4 (max 0 (a-B.rmax-len)) (min T (b+len)) I (np,nf)):=by
+lemma PhaseFlowOn.closedEulerian_stable_budget {s:Solution} {T M A P L a b massScale φ C p len I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0 ≤ T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (ha:0 ≤ a) (hb:b ≤ T) (hlen:0 < len) (hM:0 < M) (hA:0 ≤ A) (hP:0 < P) (hL:0 ≤ L) (hm:0 < massScale) (hφ:0 < φ) (hφ1:φ ≤ 1) (hconst:128 ≤ C) (hstable:2*len ≤ (C*(P/massScale)*(M/φ+𝒝 (A*L/φ)))⁻¹^2) (hqmin:p/128 ≤ B.qmin) (hqmax:B.qmax ≤ p/32) (hmq:massScale ≤ B.qmin) (hmw:massScale ≤ B.wmin) (hr:0 < B.rmin) (hrmax:0 ≤ B.rmax) (hrad:B.rmax ≤ len) (hd:B.dmax ≤ φ^2/32) (hDlo:φ^2/2 ≤ B.Dmin) (hDhi:B.Dmax ≤ 8*φ^2) (hw:4 ≤ φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀ z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L) (hI:0 < I):coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T B S a b (max 0 (a-B.rmax)) (min T (b-B.rmin))) ≤ 𝒜 (40*B.rmax)/𝒜 (p/256)* (𝒜 (s.E_cap)+ 𝒜 I/𝒜 len*jointEnergyBudget s F.flow zX T 4 (max 0 (a-B.rmax-len)) (min T (b+len)) I (np,nf)):=by
  have hp0:0 < p:=by rw [hp]; positivity
  have ho:=F.small_closed_bin_refined_stable hs hT zX B hS np nf hp hφeq
   ha hb hlen hM hA hP hL hm hφ hφ1 hconst hstable hqmin hqmax hmq hmw
   hr hrmax hrad hd hDlo hDhi hw HX HZ hI
  have hbnd:=occupation_divide_cell
-  (p:=ENNReal.ofReal (p/256)) (len:=ENNReal.ofReal len)
-  (ENNReal.ofReal_pos.mpr (by positivity)).ne' ENNReal.ofReal_ne_top
-  (ENNReal.ofReal_pos.mpr hlen).ne' ENNReal.ofReal_ne_top ho
+  (p:=𝒜 (p/256)) (len:=𝒜 len)
+  (𝒯.mpr (by positivity)).ne' 𝒡
+  (𝒯.mpr hlen).ne' 𝒡 ho
  have he:=F.closedBinEulerian_occupation_le (c:=max 0 (a-B.rmax)) (d:=min T (b-B.rmin))
   hs hT zX B hS (Icc_subset_Icc ha hb)
   (Icc_subset_Icc (le_max_left _ _) (min_le_left _ _))
@@ -4327,7 +4303,7 @@ lemma PhaseFlowOn.closedEulerian_stable_budget {s:Solution} {T M A P L a b massS
  rintro u ⟨hz,hu,t,ht,hbin⟩
  exact ⟨hz,⟨(le_max_left _ _).trans hu.1,hu.2.trans (min_le_left _ _)⟩,t,ht,hbin⟩
 def stabilityRate (P C₁ M A p w φ:ℝ):ℝ :=
- C₁*(P/min p w)*(M/φ+Real.sqrt (A*Real.log (2+P)/φ))
+ C₁*(P/min p w)*(M/φ+𝒝 (A*𝒣 (2+P)/φ))
 def stabilityLength (P C₁ M A p w φ:ℝ):ℝ :=
  (stabilityRate P C₁ M A p w φ)⁻¹ ^ 2
 lemma div_stabilityLength (P C₁ M A p w φ t:ℝ):t/stabilityLength P C₁ M A p w φ=t*(stabilityRate P C₁ M A p w φ)^2:=by
@@ -4361,9 +4337,9 @@ lemma physicalCutoff_positive_closedBin {T w t σ:ℝ} {V:ℝ→Vec} {J:Set ℝ}
  have hh:=dyadicMultiFactor_positive_bands hk
  have hq:=dyadicBand_source_range (show DyadicBand (k 0) (1/q v) from hh 0)
  have hd:=dyadicBand_angular_range (cone_denom_pos v n.1 (sphere_norm n)).le
-  (show DyadicBand (k 1) (Real.sqrt ((1-dot n.1 (velocity v))/2)) from hh 1)
+  (show DyadicBand (k 1) (𝒝 ((1-dot n.1 (velocity v))/2)) from hh 1)
  have hD:=dyadicBand_angular_range (cone_denom_pos (V t) n.1 (sphere_norm n)).le
-  (show DyadicBand (k 2) (Real.sqrt ((1-dot n.1 (velocity (V t)))/2)) from hh 2)
+  (show DyadicBand (k 2) (𝒝 ((1-dot n.1 (velocity (V t)))/2)) from hh 2)
  have hr:=dyadicBand_radius_range
   (show DyadicBand (k 3) ((t-σ)/max 1 T) from hh 3)
  exact ⟨⟨ht,hσ,hr,hband,hD⟩,⟨hq,hd,velocity_deficit_mem_unit2 v (V t)⟩⟩
@@ -4376,27 +4352,24 @@ lemma measurableSet_trianglePhaseDomain (T:ℝ):MeasurableSet (trianglePhaseDoma
  ((measurable_fst.fst measurableSet_Ioo).inter
   ((measurableSet_lt measurable_const measurable_fst.snd.fst).inter
    (measurableSet_lt measurable_fst.snd.fst measurable_fst.fst)))
-lemma sqrt_div_stabilityLength {P C M A p w φ I:ℝ} (hP:0≤P) (hC:0≤C) (hM:0≤M) (hp:0≤p) (hw:0≤w) (hφ:0≤φ) (hI:0≤I):Real.sqrt (I/stabilityLength P C M A p w φ)= Real.sqrt I*stabilityRate P C M A p w φ:=by
- rw [div_stabilityLength,Real.sqrt_mul hI,Real.sqrt_sq]
+lemma sqrt_div_stabilityLength {P C M A p w φ I:ℝ} (hP:0≤P) (hC:0≤C) (hM:0≤M) (hp:0≤p) (hw:0≤w) (hφ:0≤φ) (hI:0≤I):𝒝 (I/stabilityLength P C M A p w φ)= 𝒝 I*stabilityRate P C M A p w φ:=by
+ rw [div_stabilityLength,𝒤 hI,𝒾]
  unfold stabilityRate
  positivity
 lemma stabilityLength_pos {P C M A p w φ:ℝ} (hP:0 < P) (hC:0 < C) (hM:0 < M) (hp:0 < p) (hw:0 < w) (hφ:0 < φ):0 < stabilityLength P C M A p w φ:=by
  unfold stabilityLength stabilityRate
  have hm:0 < min p w:=lt_min hp hw
- have hr:0 < M/φ+Real.sqrt (A*Real.log (2+P)/φ) :=
-  add_pos_of_pos_of_nonneg (div_pos hM hφ) (Real.sqrt_nonneg _)
+ have hr:0 < M/φ+𝒝 (A*𝒣 (2+P)/φ) :=
+  add_pos_of_pos_of_nonneg (div_pos hM hφ) (𝒢 _)
  positivity
 lemma dyadic_power_min_summable {a b α β:ℝ} (ha:0≤a) (hb:0≤b) (hα:0<α) (hβ:0<β):Summable (fun k:ℤ=>min (a*((2:ℝ)^k)^α) (b*((2:ℝ)^k)^(-β))):=by
  have hh:=(geometric_min_summable_bound ha hb
-  (Real.one_lt_rpow (by norm_num:(1:ℝ)<2) hα)
-  (Real.one_lt_rpow (by norm_num:(1:ℝ)<2) hβ)).1
+  (𝒺 (by norm_num:(1:ℝ)<2) hα)
+  (𝒺 (by norm_num:(1:ℝ)<2) hβ)).1
  convert hh using 1
  funext k
- rw [Real.rpow_zpow_comm (by norm_num:(0:ℝ)≤2),
-  Real.rpow_zpow_comm (by norm_num:(0:ℝ)≤2),zpow_neg,
-  Real.inv_rpow (zpow_pos (by norm_num:(0:ℝ)<2) k).le,
-  Real.rpow_neg (zpow_pos (by norm_num:(0:ℝ)<2) k).le]
-lemma PhaseFlowOn.closedEulerian_crude_budget {s:Solution} {T a b I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (hJ:Icc a b⊆Icc 0 T) (hI:b-a≤I) (hr:0≤B.rmin) (hq:0<B.qmin):coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T B S a b (max 0 (a-B.rmax)) (min T (b-B.rmin))) ≤ ENNReal.ofReal (I+B.rmax)/ENNReal.ofReal B.qmin* ENNReal.ofReal (s.E_cap):=by
+ rw [𝓀 (by norm_num:(0:ℝ)≤2), 𝓀 (by norm_num:(0:ℝ)≤2),zpow_neg, 𝓱 (zpow_pos (by norm_num:(0:ℝ)<2) k).le, 𝓉 (zpow_pos (by norm_num:(0:ℝ)<2) k).le]
+lemma PhaseFlowOn.closedEulerian_crude_budget {s:Solution} {T a b I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (hJ:Icc a b⊆Icc 0 T) (hI:b-a≤I) (hr:0≤B.rmin) (hq:0<B.qmin):coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T B S a b (max 0 (a-B.rmax)) (min T (b-B.rmin))) ≤ 𝒜 (I+B.rmax)/𝒜 B.qmin* 𝒜 (s.E_cap):=by
  let c:=max 0 (a-B.rmax)
  let d:=min T (b-B.rmin)
  have hC:Icc c d⊆Icc 0 T:=Icc_subset_Icc (le_max_left _ _) (min_le_left _ _)
@@ -4407,11 +4380,11 @@ lemma PhaseFlowOn.closedEulerian_crude_budget {s:Solution} {T a b I:ℝ} (F:Phas
  have hw:d-c≤I+B.rmax:=by
   dsimp [c,d]
   linarith [min_le_right T (b-B.rmin),le_max_right 0 (a-B.rmax)]
- have hb':=hb.trans (mul_le_mul' (ENNReal.ofReal_le_ofReal hw) le_rfl)
- have hh:=mul_le_mul' (le_refl ((ENNReal.ofReal B.qmin)⁻¹)) hb'
- rw [←mul_assoc,ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr hq).ne' ENNReal.ofReal_ne_top,one_mul] at hh
+ have hb':=hb.trans (mul_le_mul' (𝒠 hw) le_rfl)
+ have hh:=mul_le_mul' (le_refl ((𝒜 B.qmin)⁻¹)) hb'
+ rw [←mul_assoc,𝒴 (𝒯.mpr hq).ne' 𝒡,one_mul] at hh
  exact hh.trans_eq (by rw [div_eq_mul_inv]; ac_rfl)
-lemma source_angle_coordinate_lower (v n:Vec) (hn:‖n‖=1):1/2≤q v*Real.sqrt ((1-dot n (velocity v))/2):=by
+lemma source_angle_coordinate_lower (v n:Vec) (hn:‖n‖=1):1/2≤q v*𝒝 ((1-dot n (velocity v))/2):=by
  have hq:=q_pos v
  have hv:=norm_velocity_lt_one v
  have hdot:=dot_le_norm n (velocity v)
@@ -4423,9 +4396,9 @@ lemma source_angle_coordinate_lower (v n:Vec) (hn:‖n‖=1):1/2≤q v*Real.sqrt
   nlinarith [sq_nonneg (1-‖velocity v‖)]
  have hdq:=mul_le_mul_of_nonneg_left hd (sq_nonneg (q v))
  rw [hinv] at hdq
- have hroot:=Real.sq_sqrt (div_nonneg (cone_denom_pos v n hn).le (by norm_num:(0:ℝ)≤2))
- have hp:0≤q v*Real.sqrt ((1-dot n (velocity v))/2):=by positivity
- have hsq:1≤4*(q v*Real.sqrt ((1-dot n (velocity v))/2))^2:=by
+ have hroot:=𝒦 (div_nonneg (cone_denom_pos v n hn).le (by norm_num:(0:ℝ)≤2))
+ have hp:0≤q v*𝒝 ((1-dot n (velocity v))/2):=by positivity
+ have hsq:1≤4*(q v*𝒝 ((1-dot n (velocity v))/2))^2:=by
   nlinarith [sq_nonneg (q v)]
  nlinarith
 lemma cappedRepresentative_pos (n:ℕ):0 < cappedRepresentative n:=by
@@ -4441,25 +4414,25 @@ def quadIndexEquiv:(Fin 4→ℕ) ≃ ℕ×ℕ×ℕ×ℕ where
 lemma tsum_quad_index (f:(Fin 4→ℕ)→ℝ≥0∞):(∑'k,f k)=∑'np,∑'nt,∑'nf,∑'nr,f ![np,nt,nf,nr]:=by
  have h:=quadIndexEquiv.symm.tsum_eq f
  rw [←h]
- simp only [ENNReal.tsum_prod']
+ simp only [𝓚]
  rfl
 lemma index_lt_of_two_pow_le {n N:ℕ} {B:ℝ} (hn:(2:ℝ)^n ≤ B) (hN:B < (2:ℝ)^N):n<N:=by
  by_contra hc
- have he:=pow_le_pow_right₀ (show (1:ℝ)≤2 by norm_num) (Nat.le_of_not_gt hc)
+ have he:=pow_le_pow_right₀ (show (1:ℝ)≤2 by norm_num) (𝔊 hc)
  exact (not_lt_of_ge (he.trans hn)) hN
-lemma exists_dyadic_count_log {B:ℝ} (hB:1 ≤ B):∃N:ℕ,B < (2:ℝ)^N ∧ (N:ℝ) ≤ 2+Real.log B/Real.log 2:=by
-  have h2:0 < Real.log 2:=Real.log_pos (by norm_num)
-  have h0:0 ≤ Real.log B/Real.log 2:=div_nonneg (Real.log_nonneg hB) h2.le
-  let n:=⌈Real.log B/Real.log 2⌉₊
+lemma exists_dyadic_count_log {B:ℝ} (hB:1 ≤ B):∃N:ℕ,B < (2:ℝ)^N ∧ (N:ℝ) ≤ 2+𝒣 B/𝒣 2:=by
+  have h2:0 < 𝒣 2:=𝓷 (by norm_num)
+  have h0:0 ≤ 𝒣 B/𝒣 2:=div_nonneg (𝓒 hB) h2.le
+  let n:=⌈𝒣 B/𝒣 2⌉₊
   refine ⟨n+1,?_,?_⟩
   · apply (Real.log_lt_log_iff (zero_lt_one.trans_le hB) (by positivity)).mp
-    rw [Real.log_pow,Nat.cast_add,Nat.cast_one]
-    have hc:Real.log B/Real.log 2 < (n:ℝ)+1:=by
-      have hh:=Nat.le_ceil (Real.log B/Real.log 2)
+    rw [Real.log_pow,𝓼,𝓻]
+    have hc:𝒣 B/𝒣 2 < (n:ℝ)+1:=by
+      have hh:=Nat.le_ceil (𝒣 B/𝒣 2)
       dsimp [n]
       linarith only [hh]
     exact (div_lt_iff₀ h2).mp hc
-  · have hh:(n:ℝ) < Real.log B/Real.log 2+1:=Nat.ceil_lt_add_one h0
+  · have hh:(n:ℝ) < 𝒣 B/𝒣 2+1:=Nat.ceil_lt_add_one h0
     push_cast
     linarith only [hh]
 lemma measurableSet_coneMomentumFiber {V:ℝ→Vec} (hV:Measurable V) (B:ClosedConeBin):MeasurableSet {p:ConeCoordinate×Vec | p.2∈coneBinMomentumSet B p.1.2.2.1 (velocity (V p.1.1))}:=by
@@ -4496,9 +4469,9 @@ lemma physicalBinPhase_integral {V:ℝ→Vec} (hV:Measurable V) (B:ClosedConeBin
     exact ae_of_all _ (fun v=>indicator_of_notMem (show (z,v)∉physicalBinPhaseSet V B J from fun h=>hz h.1) _)
 lemma capped_positive_power_sum {x α:ℝ} (hx:0<x) (hα:0<α) (S:Finset ℕ) (hS:∀j∈S,cappedRepresentative j≤x):∑j∈S,(cappedRepresentative j/x)^α≤(1-((2:ℝ)⁻¹)^α)⁻¹:=by
   classical
-  have hbase:0<((2:ℝ)⁻¹)^α:=Real.rpow_pos_of_pos (by norm_num) _
-  have hbase1:((2:ℝ)⁻¹)^α<1:=Real.rpow_lt_one (by norm_num) (by norm_num) hα
-  have hnorm:‖((2:ℝ)⁻¹)^α‖<1:=by rw [Real.norm_eq_abs,abs_of_pos hbase]; exact hbase1
+  have hbase:0<((2:ℝ)⁻¹)^α:=𝓋 (by norm_num) _
+  have hbase1:((2:ℝ)⁻¹)^α<1:=𝓪 (by norm_num) (by norm_num) hα
+  have hnorm:‖((2:ℝ)⁻¹)^α‖<1:=by rw [𝒪,abs_of_pos hbase]; exact hbase1
   by_cases hne:S.Nonempty
   · let j₀:=S.min' hne
     have hj₀:j₀∈S:=S.min'_mem hne
@@ -4506,37 +4479,36 @@ lemma capped_positive_power_sum {x α:ℝ} (hx:0<x) (hα:0<α) (S:Finset ℕ) (h
     have hp (j:ℕ) (hj:j∈S):cappedRepresentative j/x≤((2:ℝ)⁻¹)^(j-j₀):=by
       have he:cappedRepresentative j=cappedRepresentative j₀*((2:ℝ)⁻¹)^(j-j₀):=by
         dsimp only [cappedRepresentative]
-        rw [←pow_add,Nat.add_sub_of_le (hjmin j hj)]
+        rw [←pow_add,𝔈 (hjmin j hj)]
       rw [he]
       apply (div_le_iff₀ hx).mpr
       have hh:=mul_le_mul_of_nonneg_right (hS j₀ hj₀)
         (pow_nonneg (by norm_num:(0:ℝ)≤2⁻¹) (j-j₀))
       simpa only [mul_comm] using hh
     have hpoint (j:ℕ) (hj:j∈S):(cappedRepresentative j/x)^α≤(((2:ℝ)⁻¹)^α)^(j-j₀):=by
-      rw [Real.rpow_pow_comm (by norm_num:(0:ℝ)≤2⁻¹)]
-      exact Real.rpow_le_rpow (div_nonneg (cappedRepresentative_pos j).le hx.le) (hp j hj) hα.le
-    have hinj:Set.InjOn (fun j:ℕ=>j-j₀) S:=by
+      rw [𝔅 (by norm_num:(0:ℝ)≤2⁻¹)]
+      exact 𝓣 (div_nonneg (cappedRepresentative_pos j).le hx.le) (hp j hj) hα.le
+    have hinj:𝓫 (fun j:ℕ=>j-j₀) S:=by
       intro i hi j hj hij
       have hi':=hjmin i hi
       have hj':=hjmin j hj
       change i-j₀=j-j₀ at hij
       omega
     calc
-      _ ≤ ∑j∈S,(((2:ℝ)⁻¹)^α)^(j-j₀):=Finset.sum_le_sum hpoint
-      _ = ∑m∈S.image (fun j=>j-j₀),(((2:ℝ)⁻¹)^α)^m:=(Finset.sum_image hinj).symm
+      _ ≤ ∑j∈S,(((2:ℝ)⁻¹)^α)^(j-j₀):=𝒵 hpoint
+      _ = ∑m∈S.image (fun j=>j-j₀),(((2:ℝ)⁻¹)^α)^m:=(𝔆 hinj).symm
       _ ≤ ∑'m:ℕ,(((2:ℝ)⁻¹)^α)^m :=
         (summable_geometric_of_norm_lt_one hnorm).sum_le_tsum _ (fun _ _=>by positivity)
       _ = _:=tsum_geometric_of_norm_lt_one hnorm
-  · have he:S=∅:=Finset.not_nonempty_iff_eq_empty.mp hne
-    rw [he,Finset.sum_empty]
+  · have he:S=∅:=𝒽.mp hne
+    rw [he,𝓥]
     exact inv_nonneg.mpr (sub_nonneg.mpr hbase1.le)
 lemma capped_positive_power_sum_unscaled {x α:ℝ} (hx:0<x) (hα:0<α) (S:Finset ℕ) (hS:∀j∈S,cappedRepresentative j≤x):∑j∈S,(cappedRepresentative j)^α≤(1-((2:ℝ)⁻¹)^α)⁻¹*x^α:=by
  have hh:=capped_positive_power_sum hx hα S hS
- have he (j:ℕ):(cappedRepresentative j/x)^α=(cappedRepresentative j)^α/x^α :=
-  Real.div_rpow (cappedRepresentative_pos j).le hx.le α
+ have he (j:ℕ):(cappedRepresentative j/x)^α=(cappedRepresentative j)^α/x^α := 𝓢 (cappedRepresentative_pos j).le hx.le α
  simp_rw [he] at hh
- rw [←Finset.sum_div] at hh
- exact (div_le_iff₀ (Real.rpow_pos_of_pos hx α)).mp hh
+ rw [←𝔉] at hh
+ exact (div_le_iff₀ (𝓋 hx α)).mp hh
 lemma exists_dyadicFactor_positive {x:ℝ} (hx:0<x) (hx1:x≤1):∃n:ℕ,0<dyadicFactor n x:=by
  by_contra hn
  push Not at hn
@@ -4546,7 +4518,7 @@ lemma exists_dyadicFactor_positive {x:ℝ} (hx:0<x) (hx1:x≤1):∃n:ℕ,0<dyadi
  simp at hh
 lemma exists_dyadicMultiFactor_positive {ι:Type*} [Fintype ι] {x:ι→ℝ} (hx:∀i,0<x i) (hx1:∀i,x i≤1):∃k:ι→ℕ,0<dyadicMultiFactor k x:=by
  choose k hk using fun i=>exists_dyadicFactor_positive (hx i) (hx1 i)
- exact ⟨k,Finset.prod_pos (fun i _=>hk i)⟩
+ exact ⟨k,𝕂 (fun i _=>hk i)⟩
 lemma physicalBinFamily_cover_lintegral {ι:Type*} [Countable ι] {V:ℝ→Vec} (hV:Measurable V) {J:Set ℝ} (hJ:MeasurableSet J) (B:ι→ClosedConeBin) (R:Set ι) {g:TrianglePhase→ℝ≥0∞} (hg:Measurable g) (hcover:∀p,g p≠0→∃i∈R,p∈physicalBinPhaseSet V (B i) J):(∫⁻p,g p ∂trianglePhaseMeasure)≤ ∑'i:ι,R.indicator (fun i=> ∫⁻z:ConeCoordinate,∫⁻v in coneBinMomentumSet (B i) z.2.2.1 (velocity (V z.1)),g (z,v) ∂volume ∂physicalBinMeasure V (B i) J) i:=by
   classical
   let f:ι→TrianglePhase→ℝ≥0∞:=fun i=>
@@ -4565,7 +4537,7 @@ lemma physicalBinFamily_cover_lintegral {ι:Type*} [Countable ι] {V:ℝ→Vec} 
       · obtain ⟨i,hi,hpi⟩:=hcover p hp
         calc
           _ = f i p:=by simp only [f,ite_eq_left hi,indicator_of_mem hpi]
-          _ ≤ _:=ENNReal.le_tsum (f:=fun index=>f index p) i
+          _ ≤ _:=𝓩 (f:=fun index=>f index p) i
     _ = ∑'i:ι,∫⁻p,f i p ∂trianglePhaseMeasure:=lintegral_tsum (fun i=>(hm i).aemeasurable)
     _ = _:=by
       apply tsum_congr
@@ -4579,9 +4551,7 @@ def directTriangleDomain (T:ℝ) (J:Set ℝ):Set TrianglePhase :=
 lemma measurableSet_directTriangleDomain (T:ℝ) {J:Set ℝ} (hJ:MeasurableSet J):MeasurableSet (directTriangleDomain T J) :=
  (measurableSet_trianglePhaseDomain T).inter (hJ.preimage measurable_fst.fst)
 def directTriangleDensity (s:Solution) (X:ℝ→Vec) (T:ℝ) (J:Set ℝ) (K:TrianglePhase→Vec) (p:TrianglePhase):ℝ≥0∞ :=
- (directTriangleDomain T J).indicator (fun p=>
-  ENNReal.ofReal ((p.1.1-p.1.2.1)^2)*
-  ENNReal.ofReal ‖prefixParticle s T
+ (directTriangleDomain T J).indicator (fun p=> 𝒜 ((p.1.1-p.1.2.1)^2)* 𝒜 ‖prefixParticle s T
    (p.1.2.1,(X p.1.1-(p.1.1-p.1.2.1) • p.1.2.2.1,p.2)) • K p‖) p
 lemma measurable_directTriangleDensity {s:Solution} {T:ℝ} (hs:EnergyPrefix s T) (hT:0≤T) {X:ℝ→Vec} (hX:Measurable X) {J:Set ℝ} (hJ:MeasurableSet J) {K:TrianglePhase→Vec} (hK:Measurable K):Measurable (directTriangleDensity s X T J K):=by
  have ht:Measurable (fun p:TrianglePhase=>p.1.1):=measurable_fst.fst
@@ -4726,17 +4696,16 @@ lemma source_ratio_sq_le {p w:ℝ} (hp:0<p) (_:0<w):(p/min p w)^2≤1+(p/w)^2:=b
 lemma source_ratio_sq_sum {P w:ℝ} (hP:0≤P) (hw:0<w) (S:Finset ℕ) (hS:∀n∈S,sourceRepresentative n≤P):∑n∈S,(sourceRepresentative n/min (sourceRepresentative n) w)^2≤ (S.card:ℝ)+2*(P/w)^2:=by
   have hp (n:ℕ):0<sourceRepresentative n:=by dsimp [sourceRepresentative]; positivity
   calc
-    _≤∑n∈S,(1+(sourceRepresentative n/w)^2) :=
-      Finset.sum_le_sum (fun n _=>source_ratio_sq_le (hp n) hw)
+    _≤∑n∈S,(1+(sourceRepresentative n/w)^2) := 𝒵 (fun n _=>source_ratio_sq_le (hp n) hw)
     _=(S.card:ℝ)+(∑n∈S,(sourceRepresentative n)^2)/w^2:=by
-      simp_rw [Finset.sum_add_distrib,div_pow,←Finset.sum_div]
+      simp_rw [𝓅,div_pow,←𝔉]
       simp
     _≤(S.card:ℝ)+(2*P^2)/w^2:=by
       gcongr
       calc
-        _≤∑n∈S,P*sourceRepresentative n:=Finset.sum_le_sum (fun n hn=>by
+        _≤∑n∈S,P*sourceRepresentative n:=𝒵 (fun n hn=>by
           nlinarith [mul_le_mul_of_nonneg_right (hS n hn) (hp n).le])
-        _=P*(∑n∈S,sourceRepresentative n):=(Finset.mul_sum ..).symm
+        _=P*(∑n∈S,sourceRepresentative n):=(𝒨 ..).symm
         _≤P*(2*P):=mul_le_mul_of_nonneg_left (sourceRepresentative_sum_bound hP S hS) hP
         _=2*P^2:=by ring
     _=_:=by ring
@@ -4744,13 +4713,13 @@ lemma pair_source_ratio_sq_sum {P w N:ℝ} (hP:0≤P) (hw:0<w) (S:Finset (ℕ×�
   classical
   let U:=S.image Prod.fst
   let V:=S.image Prod.snd
-  have hN:0≤N:=(Nat.cast_nonneg U.card).trans hpN
+  have hN:0≤N:=(𝓭 U.card).trans hpN
   have hU (n) (hn:n∈U):sourceRepresentative n≤P:=by
-    obtain ⟨k,hk,rfl⟩:=Finset.mem_image.mp hn
+    obtain ⟨k,hk,rfl⟩:=𝒰.mp hn
     exact hS k hk
   have hsub:S⊆U.product V:=by
     intro n hn
-    exact Finset.mem_product.mpr ⟨Finset.mem_image.mpr ⟨n,hn,rfl⟩,Finset.mem_image.mpr ⟨n,hn,rfl⟩⟩
+    exact 𝓡.mpr ⟨𝒰.mpr ⟨n,hn,rfl⟩,𝒰.mpr ⟨n,hn,rfl⟩⟩
   have hu:(∑n∈U,(sourceRepresentative n/min (sourceRepresentative n) w)^2)≤N+2*(P/w)^2 :=
     (source_ratio_sq_sum hP hw U hU).trans (by gcongr)
   have hv:∑n∈V,cappedRepresentative n≤2:=by
@@ -4760,83 +4729,79 @@ lemma pair_source_ratio_sq_sum {P w N:ℝ} (hP:0≤P) (hw:0<w) (S:Finset (ℕ×�
     exact hh
   constructor
   · calc
-      _≤∑n∈U.product V,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)^2 :=
-        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _=>sq_nonneg _)
+      _≤∑n∈U.product V,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)^2 := 𝒷 hsub (fun _ _ _=>sq_nonneg _)
       _=(∑n∈U,(sourceRepresentative n/min (sourceRepresentative n) w)^2)*(V.card:ℝ):=by
-        simp only [Finset.product_eq_sprod,Finset.sum_product,Finset.sum_const,nsmul_eq_mul]
-        rw [Finset.sum_mul]
-        apply Finset.sum_congr rfl
+        simp only [𝓐,𝓠,𝓦,nsmul_eq_mul]
+        rw [𝓔]
+        apply 𝒱 rfl
         intro n hn
         ring
-      _≤(N+2*(P/w)^2)*N:=mul_le_mul hu hfN (Nat.cast_nonneg _) (by positivity)
+      _≤(N+2*(P/w)^2)*N:=mul_le_mul hu hfN (𝓭 _) (by positivity)
       _=_:=by ring
   · calc
-      _≤∑n∈U.product V,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)^2*cappedRepresentative n.2 :=
-        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _=>mul_nonneg (sq_nonneg _) (cappedRepresentative_pos _).le)
+      _≤∑n∈U.product V,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)^2*cappedRepresentative n.2 := 𝒷 hsub (fun _ _ _=>mul_nonneg (sq_nonneg _) (cappedRepresentative_pos _).le)
       _=(∑n∈U,(sourceRepresentative n/min (sourceRepresentative n) w)^2)*(∑n∈V,cappedRepresentative n):=by
-        rw [Finset.product_eq_sprod,Finset.sum_product]
-        rw [Finset.sum_mul]
-        apply Finset.sum_congr rfl
+        rw [𝓐,𝓠]
+        rw [𝓔]
+        apply 𝒱 rfl
         intro n hn
-        rw [Finset.mul_sum]
-      _≤(N+2*(P/w)^2)*2:=mul_le_mul hu hv (Finset.sum_nonneg (fun n _=>(cappedRepresentative_pos n).le)) (by positivity)
+        rw [𝒨]
+      _≤(N+2*(P/w)^2)*2:=mul_le_mul hu hv (𝓎 (fun n _=>(cappedRepresentative_pos n).le)) (by positivity)
       _=_:=by ring
-lemma joint_budget_Cauchy {E N x:ℝ} (hE:0≤E) (hN:0≤N) (hx:0≤x) {ι:Type*} (S:Finset ι) (J W:ι→ℝ) (hJ:∀i∈S,0≤J i) (hbudget:∑i∈S,J i≤E) (hW:∑i∈S,(W i)^2≤N*(N+2*x^2)):∑i∈S,W i*Real.sqrt (J i)≤Real.sqrt E*(N+2*Real.sqrt N*x):=by
- have hc:=Finset.sum_mul_sq_le_sq_mul_sq S W (fun i=>Real.sqrt (J i))
- have he:(∑i∈S,(Real.sqrt (J i))^2)=∑i∈S,J i :=
-  Finset.sum_congr rfl (fun i hi=>Real.sq_sqrt (hJ i hi))
+lemma joint_budget_Cauchy {E N x:ℝ} (hE:0≤E) (hN:0≤N) (hx:0≤x) {ι:Type*} (S:Finset ι) (J W:ι→ℝ) (hJ:∀i∈S,0≤J i) (hbudget:∑i∈S,J i≤E) (hW:∑i∈S,(W i)^2≤N*(N+2*x^2)):∑i∈S,W i*𝒝 (J i)≤𝒝 E*(N+2*𝒝 N*x):=by
+ have hc:=𝓧 S W (fun i=>𝒝 (J i))
+ have he:(∑i∈S,(𝒝 (J i))^2)=∑i∈S,J i := 𝒱 rfl (fun i hi=>𝒦 (hJ i hi))
  rw [he] at hc
- have hu:=mul_le_mul hW hbudget (Finset.sum_nonneg hJ) (by positivity:0≤N*(N+2*x^2))
- have hs:=Real.sq_sqrt hE
- have hn:=Real.sq_sqrt hN
- have hb:0≤Real.sqrt E*(N+2*Real.sqrt N*x):=by positivity
- have hsq:N*(N+2*x^2)*E≤(Real.sqrt E*(N+2*Real.sqrt N*x))^2:=by
+ have hu:=mul_le_mul hW hbudget (𝓎 hJ) (by positivity:0≤N*(N+2*x^2))
+ have hs:=𝒦 hE
+ have hn:=𝒦 hN
+ have hb:0≤𝒝 E*(N+2*𝒝 N*x):=by positivity
+ have hsq:N*(N+2*x^2)*E≤(𝒝 E*(N+2*𝒝 N*x))^2:=by
   rw [mul_pow,hs]
-  have he:(N+2*Real.sqrt N*x)^2=N^2+4*N*Real.sqrt N*x+4*N*x^2:=by
+  have he:(N+2*𝒝 N*x)^2=N^2+4*N*𝒝 N*x+4*N*x^2:=by
    ring_nf
    rw [hn]
    ring
   rw [he]
-  nlinarith [mul_nonneg hE (mul_nonneg hN (mul_nonneg (Real.sqrt_nonneg N) hx)),
+  nlinarith [mul_nonneg hE (mul_nonneg hN (mul_nonneg (𝒢 N) hx)),
    mul_nonneg hE (mul_nonneg hN (sq_nonneg x))]
  exact le_of_sq_le_sq (hc.trans (hu.trans hsq)) hb
-lemma joint_budget_weighted_Cauchy {E N x:ℝ} (hE:0≤E) (hN:0≤N) (hx:0≤x) {ι:Type*} (S:Finset ι) (J W:ι→ℝ) (hJ:∀i∈S,0≤J i) (hbudget:∑i∈S,J i≤E) (hW:∑i∈S,(W i)^2≤2*(N+2*x^2)):∑i∈S,W i*Real.sqrt (J i)≤Real.sqrt E*(2*Real.sqrt N+2*x):=by
- have hc:=Finset.sum_mul_sq_le_sq_mul_sq S W (fun i=>Real.sqrt (J i))
- have he:(∑i∈S,(Real.sqrt (J i))^2)=∑i∈S,J i :=
-  Finset.sum_congr rfl (fun i hi=>Real.sq_sqrt (hJ i hi))
+lemma joint_budget_weighted_Cauchy {E N x:ℝ} (hE:0≤E) (hN:0≤N) (hx:0≤x) {ι:Type*} (S:Finset ι) (J W:ι→ℝ) (hJ:∀i∈S,0≤J i) (hbudget:∑i∈S,J i≤E) (hW:∑i∈S,(W i)^2≤2*(N+2*x^2)):∑i∈S,W i*𝒝 (J i)≤𝒝 E*(2*𝒝 N+2*x):=by
+ have hc:=𝓧 S W (fun i=>𝒝 (J i))
+ have he:(∑i∈S,(𝒝 (J i))^2)=∑i∈S,J i := 𝒱 rfl (fun i hi=>𝒦 (hJ i hi))
  rw [he] at hc
- have hu:=mul_le_mul hW hbudget (Finset.sum_nonneg hJ) (by positivity:0≤2*(N+2*x^2))
- have hs:=Real.sq_sqrt hE
- have hn:=Real.sq_sqrt hN
- have hb:0≤Real.sqrt E*(2*Real.sqrt N+2*x):=by positivity
- have hsq:2*(N+2*x^2)*E≤(Real.sqrt E*(2*Real.sqrt N+2*x))^2:=by
+ have hu:=mul_le_mul hW hbudget (𝓎 hJ) (by positivity:0≤2*(N+2*x^2))
+ have hs:=𝒦 hE
+ have hn:=𝒦 hN
+ have hb:0≤𝒝 E*(2*𝒝 N+2*x):=by positivity
+ have hsq:2*(N+2*x^2)*E≤(𝒝 E*(2*𝒝 N+2*x))^2:=by
   rw [mul_pow,hs]
-  have he:(2*Real.sqrt N+2*x)^2=4*N+8*Real.sqrt N*x+4*x^2:=by
+  have he:(2*𝒝 N+2*x)^2=4*N+8*𝒝 N*x+4*x^2:=by
    ring_nf
    rw [hn]
    ring
   rw [he]
-  nlinarith [mul_nonneg hE (mul_nonneg (Real.sqrt_nonneg N) hx),mul_nonneg hE hN]
+  nlinarith [mul_nonneg hE (mul_nonneg (𝒢 N) hx),mul_nonneg hE hN]
  exact le_of_sq_le_sq (hc.trans (hu.trans hsq)) hb
-lemma shared_weighted_pair_Cauchy {P w N E:ℝ} (hP:0≤P) (hw:0<w) (hE:0≤E) (S:Finset (ℕ×ℕ)) (J:ℕ×ℕ→ℝ) (hJ:∀n∈S,0≤J n) (hbudget:∑n∈S,J n≤E) (hS:∀n∈S,sourceRepresentative n.1≤P) (hpN:((S.image Prod.fst).card:ℝ)≤N) (hfN:((S.image Prod.snd).card:ℝ)≤N):(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*Real.sqrt (J n))≤ Real.sqrt E*(N+2*Real.sqrt N*(P/w)) ∧ (∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)* Real.sqrt (cappedRepresentative n.2)*Real.sqrt (J n))≤ Real.sqrt E*(2*Real.sqrt N+2*(P/w)):=by
-  have hN:0≤N:=(Nat.cast_nonneg _).trans hpN
+lemma shared_weighted_pair_Cauchy {P w N E:ℝ} (hP:0≤P) (hw:0<w) (hE:0≤E) (S:Finset (ℕ×ℕ)) (J:ℕ×ℕ→ℝ) (hJ:∀n∈S,0≤J n) (hbudget:∑n∈S,J n≤E) (hS:∀n∈S,sourceRepresentative n.1≤P) (hpN:((S.image Prod.fst).card:ℝ)≤N) (hfN:((S.image Prod.snd).card:ℝ)≤N):(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*𝒝 (J n))≤ 𝒝 E*(N+2*𝒝 N*(P/w)) ∧ (∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)* 𝒝 (cappedRepresentative n.2)*𝒝 (J n))≤ 𝒝 E*(2*𝒝 N+2*(P/w)):=by
+  have hN:0≤N:=(𝓭 _).trans hpN
   obtain ⟨h1,h2⟩:=pair_source_ratio_sq_sum hP hw S hS hpN hfN
   constructor
   · exact joint_budget_Cauchy hE hN (div_nonneg hP hw.le) S J _ hJ hbudget h1
   · apply joint_budget_weighted_Cauchy hE hN (div_nonneg hP hw.le) S J
-      (fun n=>(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*Real.sqrt (cappedRepresentative n.2)) hJ hbudget
-    simpa only [mul_pow,Real.sq_sqrt (cappedRepresentative_pos _).le] using h2
-def pairCountConstant:ℝ:=2+1/Real.log 2
+      (fun n=>(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*𝒝 (cappedRepresentative n.2)) hJ hbudget
+    simpa only [mul_pow,𝒦 (cappedRepresentative_pos _).le] using h2
+def pairCountConstant:ℝ:=2+1/𝒣 2
 lemma pairCountConstant_pos:0<pairCountConstant:=by
- have h:0<Real.log 2:=Real.log_pos (by norm_num)
+ have h:0<𝒣 2:=𝓷 (by norm_num)
  unfold pairCountConstant
  positivity
-lemma exists_small_pair_count {P:ℝ} (hP:1≤P) (hL:1≤Real.log (2+P)):∃N:ℕ,(N:ℝ)≤pairCountConstant*Real.log (2+P) ∧ ∀np nf:ℕ,sourceRepresentative np≤P → 1/sourceRepresentative np≤cappedRepresentative nf → np<N ∧ nf<N:=by
+lemma exists_small_pair_count {P:ℝ} (hP:1≤P) (hL:1≤𝒣 (2+P)):∃N:ℕ,(N:ℝ)≤pairCountConstant*𝒣 (2+P) ∧ ∀np nf:ℕ,sourceRepresentative np≤P → 1/sourceRepresentative np≤cappedRepresentative nf → np<N ∧ nf<N:=by
   obtain ⟨N,hN,hcard⟩:=exists_dyadic_count_log hP
   refine ⟨N,?_,?_⟩
-  · have h2:0<Real.log 2:=Real.log_pos (by norm_num)
+  · have h2:0<𝒣 2:=𝓷 (by norm_num)
     apply hcard.trans
-    have hl:Real.log P≤Real.log (2+P):=Real.log_le_log (zero_lt_one.trans_le hP) (by linarith)
+    have hl:𝒣 P≤𝒣 (2+P):=Real.log_le_log (zero_lt_one.trans_le hP) (by linarith)
     have hd:=div_le_div_of_nonneg_right hl h2.le
     unfold pairCountConstant
     simp only [div_eq_mul_inv,one_mul] at hd ⊢
@@ -4845,97 +4810,96 @@ lemma exists_small_pair_count {P:ℝ} (hP:1≤P) (hL:1≤Real.log (2+P)):∃N:�
     have hn:np+6<N:=index_lt_of_two_pow_le (by rwa [←sourceRepresentative_two_pow]) hN
     have hnf:=selection_angle_index hf
     omega
-lemma small_pair_cardinals {P:ℝ} (hP:1≤P) (hL:1≤Real.log (2+P)) (S:Finset (ℕ×ℕ)) (hS:∀n∈S,sourceRepresentative n.1≤P ∧ 1/sourceRepresentative n.1≤cappedRepresentative n.2):((S.image Prod.fst).card:ℝ)≤pairCountConstant*Real.log (2+P) ∧ ((S.image Prod.snd).card:ℝ)≤pairCountConstant*Real.log (2+P):=by
+lemma small_pair_cardinals {P:ℝ} (hP:1≤P) (hL:1≤𝒣 (2+P)) (S:Finset (ℕ×ℕ)) (hS:∀n∈S,sourceRepresentative n.1≤P ∧ 1/sourceRepresentative n.1≤cappedRepresentative n.2):((S.image Prod.fst).card:ℝ)≤pairCountConstant*𝒣 (2+P) ∧ ((S.image Prod.snd).card:ℝ)≤pairCountConstant*𝒣 (2+P):=by
   obtain ⟨N,hN,hidx⟩:=exists_small_pair_count hP hL
-  have hp:S.image Prod.fst⊆Finset.range N:=by
+  have hp:S.image Prod.fst⊆𝒹 N:=by
     intro n hn
-    obtain ⟨k,hk,rfl⟩:=Finset.mem_image.mp hn
-    exact Finset.mem_range.mpr (hidx k.1 k.2 (hS k hk).1 (hS k hk).2).1
-  have hf:S.image Prod.snd⊆Finset.range N:=by
+    obtain ⟨k,hk,rfl⟩:=𝒰.mp hn
+    exact 𝒿.mpr (hidx k.1 k.2 (hS k hk).1 (hS k hk).2).1
+  have hf:S.image Prod.snd⊆𝒹 N:=by
     intro n hn
-    obtain ⟨k,hk,rfl⟩:=Finset.mem_image.mp hn
-    exact Finset.mem_range.mpr (hidx k.1 k.2 (hS k hk).1 (hS k hk).2).2
+    obtain ⟨k,hk,rfl⟩:=𝒰.mp hn
+    exact 𝒿.mpr (hidx k.1 k.2 (hS k hk).1 (hS k hk).2).2
   constructor
-  · have hc:((S.image Prod.fst).card:ℝ)≤(N:ℝ):=by exact_mod_cast (Finset.card_le_card hp).trans_eq (Finset.card_range N)
+  · have hc:((S.image Prod.fst).card:ℝ)≤(N:ℝ):=by exact_mod_cast (𝓌 hp).trans_eq (𝔁 N)
     exact hc.trans hN
-  · have hc:((S.image Prod.snd).card:ℝ)≤(N:ℝ):=by exact_mod_cast (Finset.card_le_card hf).trans_eq (Finset.card_range N)
+  · have hc:((S.image Prod.snd).card:ℝ)≤(N:ℝ):=by exact_mod_cast (𝓌 hf).trans_eq (𝔁 N)
     exact hc.trans hN
-lemma angle_sqrt_factor {A L φ:ℝ} (hA:0≤A) (hL:0≤L) (hφ:0<φ):φ*Real.sqrt (A*L/φ)=Real.sqrt (A*L)*Real.sqrt φ:=by
+lemma angle_sqrt_factor {A L φ:ℝ} (hA:0≤A) (hL:0≤L) (hφ:0<φ):φ*𝒝 (A*L/φ)=𝒝 (A*L)*𝒝 φ:=by
   calc
-    _=Real.sqrt (φ^2)*Real.sqrt (A*L/φ):=by rw [Real.sqrt_sq hφ.le]
-    _=Real.sqrt (A*L*φ):=by
-      rw [←Real.sqrt_mul (sq_nonneg φ)]
+    _=𝒝 (φ^2)*𝒝 (A*L/φ):=by rw [𝒾 hφ.le]
+    _=𝒝 (A*L*φ):=by
+      rw [←𝒤 (sq_nonneg φ)]
       congr 1
       field_simp
-    _=_:=Real.sqrt_mul (mul_nonneg hA hL) φ
-lemma shared_radius_expansion {P M A I p w φ J:ℝ} (hP:0<P) (hM:0≤M) (hA:0≤A) (hI:0≤I) (hp:0<p) (hw:0<w) (hφ:0<φ):Real.sqrt I*(1+Real.sqrt (I/stabilityLength P 16384 M A p w φ)*Real.sqrt J)*p*φ= Real.sqrt I*p*φ+16384*I*P*(M*(p/min p w)*Real.sqrt J+ Real.sqrt (A*Real.log (2+P))*(p/min p w)*Real.sqrt φ*Real.sqrt J):=by
-  have hL:0≤Real.log (2+P):=Real.log_nonneg (by linarith)
+    _=_:=𝒤 (mul_nonneg hA hL) φ
+lemma shared_radius_expansion {P M A I p w φ J:ℝ} (hP:0<P) (hM:0≤M) (hA:0≤A) (hI:0≤I) (hp:0<p) (hw:0<w) (hφ:0<φ):𝒝 I*(1+𝒝 (I/stabilityLength P 16384 M A p w φ)*𝒝 J)*p*φ= 𝒝 I*p*φ+16384*I*P*(M*(p/min p w)*𝒝 J+ 𝒝 (A*𝒣 (2+P))*(p/min p w)*𝒝 φ*𝒝 J):=by
+  have hL:0≤𝒣 (2+P):=𝓒 (by linarith)
   have hm:min p w≠0:=(lt_min hp hw).ne'
   have hf:=angle_sqrt_factor hA hL hφ
   rw [sqrt_div_stabilityLength hP.le (by norm_num) hM hp.le hw.le hφ.le hI]
   unfold stabilityRate
   calc
-    _=Real.sqrt I*p*φ+16384*(Real.sqrt I)^2*P*
-        (M*(p/min p w)+(φ*Real.sqrt (A*Real.log (2+P)/φ))*(p/min p w))*Real.sqrt J:=by
+    _=𝒝 I*p*φ+16384*(𝒝 I)^2*P*
+        (M*(p/min p w)+(φ*𝒝 (A*𝒣 (2+P)/φ))*(p/min p w))*𝒝 J:=by
       field_simp
-    _=_:=by rw [Real.sq_sqrt hI,hf]; ring
+    _=_:=by rw [𝒦 hI,hf]; ring
 lemma source_receiver_pair_sum {P:ℝ} (hP:0≤P) (S:Finset (ℕ×ℕ)) (hS:∀n∈S,sourceRepresentative n.1≤P):∑n∈S,sourceRepresentative n.1*cappedRepresentative n.2≤4*P:=by
   classical
   let U:=S.image Prod.fst
   let V:=S.image Prod.snd
   have hU (n) (hn:n∈U):sourceRepresentative n≤P:=by
-    obtain ⟨k,hk,rfl⟩:=Finset.mem_image.mp hn
+    obtain ⟨k,hk,rfl⟩:=𝒰.mp hn
     exact hS k hk
   have hsub:S⊆U.product V:=by
     intro n hn
-    exact Finset.mem_product.mpr ⟨Finset.mem_image.mpr ⟨n,hn,rfl⟩,Finset.mem_image.mpr ⟨n,hn,rfl⟩⟩
+    exact 𝓡.mpr ⟨𝒰.mpr ⟨n,hn,rfl⟩,𝒰.mpr ⟨n,hn,rfl⟩⟩
   have hv:∑n∈V,cappedRepresentative n≤2:=by
     have hh:=capped_positive_power_sum_unscaled (by norm_num:(0:ℝ)<1)
       (by norm_num:(0:ℝ)<1) V (fun n _=>cappedRepresentative_le_one n)
     norm_num at hh
     exact hh
   calc
-    _≤∑n∈U.product V,sourceRepresentative n.1*cappedRepresentative n.2 :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun n _ _=>by
+    _≤∑n∈U.product V,sourceRepresentative n.1*cappedRepresentative n.2 := 𝒷 hsub (fun n _ _=>by
         have hp:0<sourceRepresentative n.1:=by dsimp [sourceRepresentative]; positivity
         exact mul_nonneg hp.le (cappedRepresentative_pos _).le)
     _=(∑n∈U,sourceRepresentative n)*(∑n∈V,cappedRepresentative n):=by
-      rw [Finset.product_eq_sprod,Finset.sum_product,Finset.sum_mul]
-      apply Finset.sum_congr rfl
+      rw [𝓐,𝓠,𝓔]
+      apply 𝒱 rfl
       intro n hn
-      rw [Finset.mul_sum]
+      rw [𝒨]
     _≤(2*P)*2:=mul_le_mul (sourceRepresentative_sum_bound hP U hU) hv
-      (Finset.sum_nonneg (fun n _=>(cappedRepresentative_pos _).le)) (by positivity)
+      (𝓎 (fun n _=>(cappedRepresentative_pos _).le)) (by positivity)
     _=_:=by ring
-lemma paired_count_Cauchy_factors {C L X:ℝ} (hC:0≤C) (hL:1≤L) (hX:1≤X):C*L+2*Real.sqrt (C*L)*X≤(C+2*Real.sqrt C)*L*X ∧ 2*Real.sqrt (C*L)+2*X≤(2*Real.sqrt C+2)*Real.sqrt L*X:=by
+lemma paired_count_Cauchy_factors {C L X:ℝ} (hC:0≤C) (hL:1≤L) (hX:1≤X):C*L+2*𝒝 (C*L)*X≤(C+2*𝒝 C)*L*X ∧ 2*𝒝 (C*L)+2*X≤(2*𝒝 C+2)*𝒝 L*X:=by
   have hL0:0≤L:=zero_le_one.trans hL
   have hX0:0≤X:=zero_le_one.trans hX
-  have hroot:1≤Real.sqrt L:=by simpa using Real.sqrt_le_sqrt hL
-  have hrL:Real.sqrt L≤L:=by nlinarith [Real.sq_sqrt hL0]
-  rw [Real.sqrt_mul hC]
+  have hroot:1≤𝒝 L:=by simpa using 𝒸 hL
+  have hrL:𝒝 L≤L:=by nlinarith [𝒦 hL0]
+  rw [𝒤 hC]
   constructor
   · have h1:C*L≤C*L*X:=le_mul_of_one_le_right (mul_nonneg hC hL0) hX
-    have h2:2*(Real.sqrt C*Real.sqrt L)*X≤2*(Real.sqrt C*L)*X:=by gcongr
+    have h2:2*(𝒝 C*𝒝 L)*X≤2*(𝒝 C*L)*X:=by gcongr
     nlinarith
-  · have h1:2*(Real.sqrt C*Real.sqrt L)≤2*(Real.sqrt C*Real.sqrt L)*X :=
+  · have h1:2*(𝒝 C*𝒝 L)≤2*(𝒝 C*𝒝 L)*X :=
       le_mul_of_one_le_right (by positivity) hX
-    have h2:2*X≤2*Real.sqrt L*X:=by nlinarith
+    have h2:2*X≤2*𝒝 L*X:=by nlinarith
     nlinarith
 lemma shared_radius_pair_sum {P M A I w E:ℝ}
-    (hP:1≤P) (hL:1≤Real.log (2+P)) (hM:0≤M) (hA:0≤A)
+    (hP:1≤P) (hL:1≤𝒣 (2+P)) (hM:0≤M) (hA:0≤A)
     (hI:0≤I) (hw:0<w) (hwP:w≤P) (hE:0≤E)
     (S:Finset (ℕ×ℕ)) (J:ℕ×ℕ→ℝ) (hJ:∀n∈S,0≤J n)
     (hbudget:∑n∈S,J n≤E) (hS:∀n∈S,sourceRepresentative n.1≤P ∧
       1/sourceRepresentative n.1≤cappedRepresentative n.2) :
-    let D:=pairCountConstant+4*Real.sqrt pairCountConstant+2
-    (∑n∈S,Real.sqrt I*(1+Real.sqrt (I/stabilityLength P 16384 M A
-      (sourceRepresentative n.1) w (cappedRepresentative n.2))*Real.sqrt (J n))*
+    let D:=pairCountConstant+4*𝒝 pairCountConstant+2
+    (∑n∈S,𝒝 I*(1+𝒝 (I/stabilityLength P 16384 M A
+      (sourceRepresentative n.1) w (cappedRepresentative n.2))*𝒝 (J n))*
       sourceRepresentative n.1*cappedRepresentative n.2)≤
-      (4+16384*Real.sqrt E*D)*(P*Real.sqrt I+(M+Real.sqrt A)*I*P^2*Real.log (2+P)/w):=by
+      (4+16384*𝒝 E*D)*(P*𝒝 I+(M+𝒝 A)*I*P^2*𝒣 (2+P)/w):=by
   dsimp only
-  let L:=Real.log (2+P)
+  let L:=𝒣 (2+P)
   let C:=pairCountConstant
-  let D:=C+4*Real.sqrt C+2
+  let D:=C+4*𝒝 C+2
   have hP0:0<P:=zero_lt_one.trans_le hP
   have hL0:0≤L:=zero_le_one.trans hL
   have hC:0≤C:=pairCountConstant_pos.le
@@ -4944,52 +4908,48 @@ lemma shared_radius_pair_sum {P M A I w E:ℝ}
   obtain ⟨hc1,hc2⟩:=small_pair_cardinals hP hL S hS
   obtain ⟨hb1,hb2⟩:=shared_weighted_pair_Cauchy hP0.le hw hE S J hJ hbudget hS' hc1 hc2
   obtain ⟨hf1,hf2⟩:=paired_count_Cauchy_factors hC hL ((one_le_div hw).mpr hwP)
-  have hD1:C+2*Real.sqrt C≤D:=by dsimp [D]; linarith [Real.sqrt_nonneg C]
-  have hD2:2*Real.sqrt C+2≤D:=by dsimp [D]; linarith [Real.sqrt_nonneg C]
-  have hu:(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*Real.sqrt (J n))≤
-      Real.sqrt E*(D*L*(P/w)):=by
+  have hD1:C+2*𝒝 C≤D:=by dsimp [D]; linarith [𝒢 C]
+  have hD2:2*𝒝 C+2≤D:=by dsimp [D]; linarith [𝒢 C]
+  have hu:(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*𝒝 (J n))≤ 𝒝 E*(D*L*(P/w)):=by
     apply hb1.trans
-    apply mul_le_mul_of_nonneg_left _ (Real.sqrt_nonneg E)
+    apply mul_le_mul_of_nonneg_left _ (𝒢 E)
     exact hf1.trans (by gcongr)
-  have hv:(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*Real.sqrt (cappedRepresentative n.2)*Real.sqrt (J n))≤
-      Real.sqrt E*(D*Real.sqrt L*(P/w)):=by
+  have hv:(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*𝒝 (cappedRepresentative n.2)*𝒝 (J n))≤ 𝒝 E*(D*𝒝 L*(P/w)):=by
     apply hb2.trans
-    apply mul_le_mul_of_nonneg_left _ (Real.sqrt_nonneg E)
+    apply mul_le_mul_of_nonneg_left _ (𝒢 E)
     exact hf2.trans (by gcongr)
   have hsum:=source_receiver_pair_sum hP0.le S hS'
   have hex (n:ℕ×ℕ) (hn:n∈S):=shared_radius_expansion (J:=J n) hP0 hM hA hI
     (show 0<sourceRepresentative n.1 by dsimp [sourceRepresentative]; positivity) hw (cappedRepresentative_pos n.2)
   calc
-    _=Real.sqrt I*(∑n∈S,sourceRepresentative n.1*cappedRepresentative n.2)+
-        16384*I*P*(M*(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*Real.sqrt (J n))+
-        Real.sqrt (A*L)*(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*Real.sqrt (cappedRepresentative n.2)*Real.sqrt (J n))):=by
-      rw [Finset.sum_congr rfl hex]
-      rw [Finset.sum_add_distrib]
+    _=𝒝 I*(∑n∈S,sourceRepresentative n.1*cappedRepresentative n.2)+
+        16384*I*P*(M*(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*𝒝 (J n))+ 𝒝 (A*L)*(∑n∈S,(sourceRepresentative n.1/min (sourceRepresentative n.1) w)*𝒝 (cappedRepresentative n.2)*𝒝 (J n))):=by
+      rw [𝒱 rfl hex]
+      rw [𝓅]
       congr 1
-      · rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
+      · rw [𝒨]
+        apply 𝒱 rfl
         intro n hn
         ring
-      · rw [←Finset.mul_sum]
+      · rw [←𝒨]
         congr 1
-        rw [Finset.mul_sum,Finset.mul_sum,←Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
+        rw [𝒨,𝒨,←𝓅]
+        apply 𝒱 rfl
         intro n hn
         dsimp [L]
         ring
-    _≤Real.sqrt I*(4*P)+16384*I*P*(M*(Real.sqrt E*(D*L*(P/w)))+
-        Real.sqrt (A*L)*(Real.sqrt E*(D*Real.sqrt L*(P/w)))):=by gcongr
-    _=4*(P*Real.sqrt I)+(16384*Real.sqrt E*D)*((M+Real.sqrt A)*I*P^2*L/w):=by
-      rw [Real.sqrt_mul hA]
-      have hr:(Real.sqrt L)^2=L:=Real.sq_sqrt hL0
+    _≤𝒝 I*(4*P)+16384*I*P*(M*(𝒝 E*(D*L*(P/w)))+ 𝒝 (A*L)*(𝒝 E*(D*𝒝 L*(P/w)))):=by gcongr
+    _=4*(P*𝒝 I)+(16384*𝒝 E*D)*((M+𝒝 A)*I*P^2*L/w):=by
+      rw [𝒤 hA]
+      have hr:(𝒝 L)^2=L:=𝒦 hL0
       simp only [div_eq_mul_inv]
       ring_nf
       rw [hr]
       ring
     _≤_:=by
-      have hx:0≤P*Real.sqrt I:=by positivity
-      have hy:0≤(M+Real.sqrt A)*I*P^2*L/w:=by positivity
-      nlinarith [mul_nonneg (show 0≤16384*Real.sqrt E*D by positivity) hx]
+      have hx:0≤P*𝒝 I:=by positivity
+      have hy:0≤(M+𝒝 A)*I*P^2*L/w:=by positivity
+      nlinarith [mul_nonneg (show 0≤16384*𝒝 E*D by positivity) hx]
 def representativeSmallSector (P:ℝ):Set (Fin 4→ℕ) :=
  {k | sourceRepresentative (k 0)≤P ∧
   1/sourceRepresentative (k 0)≤cappedRepresentative (k 1) ∧
@@ -5013,11 +4973,11 @@ lemma jointEnergyBudget_mono_width (s:Solution) (α:Phase→ℝ→Phase) (zX:ℝ
   intro z
   exact add_le_add (indicator_le_indicator_of_subset hs (by intro; positivity) _)
     (indicator_le_indicator_of_subset ha (by intro; positivity) _)
-lemma PhaseFlowOn.closedEulerian_shared_budget {s:Solution} {T M A P L a b massScale φ C p len I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (ha:0≤a) (hb:b≤T) (hlen:0<len) (hlenI:len≤I) (hab:b-a≤I) (hM:0<M) (hA:0≤A) (hP:0<P) (hL:0≤L) (hm:0 < massScale) (hφ:0<φ) (hφ1:φ≤1) (hconst:128≤C) (hstable:2*len≤(C*(P/massScale)*(M/φ+Real.sqrt (A*L/φ)))⁻¹^2) (hqmin:p/128≤B.qmin) (hqmax:B.qmax≤p/32) (hmq:massScale≤B.qmin) (hmw:massScale≤B.wmin) (hr:0<B.rmin) (hrmax:0≤B.rmax) (hd:B.dmax≤φ^2/32) (hDlo:φ^2/2≤B.Dmin) (hDhi:B.Dmax≤8*φ^2) (hw:4≤φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L):coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T B S a b (max 0 (a-B.rmax)) (min T (b-B.rmin)))≤ ENNReal.ofReal (10240*B.rmax/p)* (ENNReal.ofReal (s.E_cap)+ ENNReal.ofReal (I/len)*jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I (np,nf)):=by
+lemma PhaseFlowOn.closedEulerian_shared_budget {s:Solution} {T M A P L a b massScale φ C p len I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (ha:0≤a) (hb:b≤T) (hlen:0<len) (hlenI:len≤I) (hab:b-a≤I) (hM:0<M) (hA:0≤A) (hP:0<P) (hL:0≤L) (hm:0 < massScale) (hφ:0<φ) (hφ1:φ≤1) (hconst:128≤C) (hstable:2*len≤(C*(P/massScale)*(M/φ+𝒝 (A*L/φ)))⁻¹^2) (hqmin:p/128≤B.qmin) (hqmax:B.qmax≤p/32) (hmq:massScale≤B.qmin) (hmw:massScale≤B.wmin) (hr:0<B.rmin) (hrmax:0≤B.rmax) (hd:B.dmax≤φ^2/32) (hDlo:φ^2/2≤B.Dmin) (hDhi:B.Dmax≤8*φ^2) (hw:4≤φ*B.wmin) (HX:IncrementBootstrap (fun t=>(zX t).2) T M A P L) (HZ:∀z∈S,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P L):coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T B S a b (max 0 (a-B.rmax)) (min T (b-B.rmin)))≤ 𝒜 (10240*B.rmax/p)* (𝒜 (s.E_cap)+ 𝒜 (I/len)*jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I (np,nf)):=by
   have hp0:0<p:=by rw [hp]; positivity
   have hI:0<I:=hlen.trans_le hlenI
   have hq:0<B.qmin:=(div_pos hp0 (by norm_num)).trans_le hqmin
-  let E:=ENNReal.ofReal (s.E_cap)
+  let E:=𝒜 (s.E_cap)
   let J:=jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I (np,nf)
   by_cases hrad:B.rmax≤len
   · have ho:=F.closedEulerian_stable_budget hs hT zX B hS np nf hp hφeq
@@ -5025,11 +4985,11 @@ lemma PhaseFlowOn.closedEulerian_shared_budget {s:Solution} {T M A P L a b massS
       hr hrmax hrad hd hDlo hDhi hw HX HZ hI
     have hm:=jointEnergyBudget_mono_interval (I:=I) s F.flow zX T 4 (np,nf)
       (stable_source_enlargement (a:=a) (b:=b) (T:=T) hrad hlenI)
-    have he:ENNReal.ofReal (40*B.rmax)/ENNReal.ofReal (p/256)=ENNReal.ofReal (10240*B.rmax/p):=by
-      rw [←ENNReal.ofReal_div_of_pos (by positivity)]
+    have he:𝒜 (40*B.rmax)/𝒜 (p/256)=𝒜 (10240*B.rmax/p):=by
+      rw [←𝒭 (by positivity)]
       congr 1
       ring
-    rw [he,←ENNReal.ofReal_div_of_pos hlen] at ho
+    rw [he,←𝒭 hlen] at ho
     exact ho.trans (mul_le_mul' le_rfl (add_le_add le_rfl (mul_le_mul' le_rfl hm)))
   · by_cases hrI:B.rmax≤I
     · have ho:=F.closedBinEulerian_joint_occupation (c:=max 0 (a-B.rmax)) (d:=min T (b-B.rmin)) hs hT zX B hS np nf
@@ -5045,8 +5005,8 @@ lemma PhaseFlowOn.closedEulerian_shared_budget {s:Solution} {T M A P L a b massS
         (max 0 (a-B.rmax)) (min T (b-B.rmin)) I (np,nf) (by norm_num:1≤4)).trans
           (jointEnergyBudget_mono_interval (I:=I) s F.flow zX T 4 (np,nf) hi)
       have ho':=ho.trans (mul_le_mul' le_rfl hj)
-      have ho'':=mul_le_mul' (le_refl (ENNReal.ofReal B.qmin)⁻¹) ho'
-      rw [←mul_assoc,ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr hq).ne' ENNReal.ofReal_ne_top,one_mul] at ho''
+      have ho'':=mul_le_mul' (le_refl (𝒜 B.qmin)⁻¹) ho'
+      rw [←mul_assoc,𝒴 (𝒯.mpr hq).ne' 𝒡,one_mul] at ho''
       have hc:I/B.qmin≤10240*B.rmax/p*(I/len):=by
         calc
           I/B.qmin≤I/(p/128):=div_le_div_of_nonneg_left hI.le (by positivity) hqmin
@@ -5059,12 +5019,12 @@ lemma PhaseFlowOn.closedEulerian_shared_budget {s:Solution} {T M A P L a b massS
               _≤(10240*(B.rmax/len))*(I/p):=mul_le_mul_of_nonneg_right hc (div_nonneg hI.le hp0.le)
               _=_:=by ring
       calc
-        _ ≤ ENNReal.ofReal (I/B.qmin)*J:=by
-          rw [ENNReal.ofReal_div_of_pos hq]
+        _ ≤ 𝒜 (I/B.qmin)*J:=by
+          rw [𝒭 hq]
           simpa only [div_eq_mul_inv,mul_assoc,mul_comm,mul_left_comm,J] using ho''
-        _ ≤ ENNReal.ofReal (10240*B.rmax/p)* (ENNReal.ofReal (I/len)*J):=by
-          rw [←mul_assoc,←ENNReal.ofReal_mul (by positivity)]
-          exact mul_le_mul' (ENNReal.ofReal_le_ofReal hc) le_rfl
+        _ ≤ 𝒜 (10240*B.rmax/p)* (𝒜 (I/len)*J):=by
+          rw [←mul_assoc,←𝒞 (by positivity)]
+          exact mul_le_mul' (𝒠 hc) le_rfl
         _ ≤ _:=mul_le_mul' le_rfl (le_add_left le_rfl)
     · have ho:=F.closedEulerian_crude_budget hs hT zX B hS (Icc_subset_Icc ha hb) hab hr.le hq
       have hc:(I+B.rmax)/B.qmin≤10240*B.rmax/p:=by
@@ -5074,31 +5034,30 @@ lemma PhaseFlowOn.closedEulerian_shared_budget {s:Solution} {T M A P L a b massS
             apply (div_le_iff₀ (by positivity:0<p/128)).mpr
             field_simp
             nlinarith [lt_of_not_ge hrI]
-      rw [←ENNReal.ofReal_div_of_pos hq] at ho
-      exact ho.trans ((mul_le_mul' (ENNReal.ofReal_le_ofReal hc) le_rfl).trans
+      rw [←𝒭 hq] at ho
+      exact ho.trans ((mul_le_mul' (𝒠 hc) le_rfl).trans
         (mul_le_mul' le_rfl (le_add_right le_rfl)))
 def representativeJointEnergy {T:ℝ} (s:Solution) (F:PhaseFlowOn s.E s.B T) (zX:ℝ → Phase) (a b I:ℝ) (n:ℕ×ℕ):ℝ :=
  (jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I n).toReal
-lemma representativeJointEnergy_nonneg {T:ℝ} (s:Solution) (F:PhaseFlowOn s.E s.B T) (zX:ℝ → Phase) (a b I:ℝ) (n:ℕ×ℕ):0≤representativeJointEnergy s F zX a b I n:=ENNReal.toReal_nonneg
-lemma SmoothClassicalPrefix.representativeJointEnergy_sum {d:Datum} {s:Solution} {T:ℝ} (hs:SmoothClassicalPrefix d s T) (hd:Admissible d) (F:PhaseFlowOn s.E s.B T) (zX:ReceiverCurve T) {a b I:ℝ} (hI:0<I) (hab:b-a≤I):Summable (representativeJointEnergy s F zX a b I) ∧ (∑'n,representativeJointEnergy s F zX a b I n)≤3468*datumEnergyNumber d ∧ ∀n,jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I n= ENNReal.ofReal (representativeJointEnergy s F zX a b I n):=by
+lemma representativeJointEnergy_nonneg {T:ℝ} (s:Solution) (F:PhaseFlowOn s.E s.B T) (zX:ℝ → Phase) (a b I:ℝ) (n:ℕ×ℕ):0≤representativeJointEnergy s F zX a b I n:=𝔞
+lemma SmoothClassicalPrefix.representativeJointEnergy_sum {d:Datum} {s:Solution} {T:ℝ} (hs:SmoothClassicalPrefix d s T) (hd:Admissible d) (F:PhaseFlowOn s.E s.B T) (zX:ReceiverCurve T) {a b I:ℝ} (hI:0<I) (hab:b-a≤I):Summable (representativeJointEnergy s F zX a b I) ∧ (∑'n,representativeJointEnergy s F zX a b I n)≤3468*datumEnergyNumber d ∧ ∀n,jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I n= 𝒜 (representativeJointEnergy s F zX a b I n):=by
  have h:=F.stable_small_jointBudget_uniform hs.energyPrefix zX hI hab
  rw [hs.initial_energy_eq] at h
- norm_num only [Nat.reduceMul,Nat.reduceAdd,Nat.reducePow,Nat.cast_ofNat] at h
- have hc:(867:ℝ≥0∞)*ENNReal.ofReal 4*ENNReal.ofReal (datumEnergyNumber d)=
-   ENNReal.ofReal (3468*datumEnergyNumber d):=by
-  rw [←ENNReal.ofReal_ofNat (n:=867),←ENNReal.ofReal_mul (by norm_num:(0:ℝ)≤867),
-   ←ENNReal.ofReal_mul (by norm_num:(0:ℝ)≤867*4)]
+ norm_num only [𝓳,𝓴,Nat.reducePow,𝓯] at h
+ have hc:(867:ℝ≥0∞)*𝒜 4*𝒜 (datumEnergyNumber d)= 𝒜 (3468*datumEnergyNumber d):=by
+  rw [←𝓃 (n:=867),←𝒞 (by norm_num:(0:ℝ)≤867),
+   ←𝒞 (by norm_num:(0:ℝ)≤867*4)]
   congr 1
   ring
  rw [hc] at h
- have hf:=ne_of_lt (lt_of_le_of_lt h ENNReal.ofReal_lt_top)
- have hn:=ENNReal.ne_top_of_tsum_ne_top hf
- refine ⟨ENNReal.summable_toReal hf,?_,fun n=>(ENNReal.ofReal_toReal (hn n)).symm⟩
+ have hf:=ne_of_lt (lt_of_le_of_lt h 𝔧)
+ have hn:=𝔨 hf
+ refine ⟨𝔡 hf,?_,fun n=>(𝔤 (hn n)).symm⟩
  change (∑'n,(jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I n).toReal)≤_
- rw [←ENNReal.tsum_toReal_eq hn]
- have hh:=ENNReal.toReal_mono ENNReal.ofReal_ne_top h
- rwa [ENNReal.toReal_ofReal (mul_nonneg (by norm_num) hd.datumEnergyNumber_nonneg)] at hh
-lemma shared_budget_radius_scalar {E J I lam:ℝ} (hE:0≤E) (hJ:0≤J) (hJE:J≤3468*E) (hI:0<I) (hlam:0<lam):E+I/min I (lam/2)*J≤(2+3469*E)*(1+Real.sqrt (I/lam)*Real.sqrt J)^2:=by
+ rw [←𝔙 hn]
+ have hh:=𝔟 𝒡 h
+ rwa [𝔝 (mul_nonneg (by norm_num) hd.datumEnergyNumber_nonneg)] at hh
+lemma shared_budget_radius_scalar {E J I lam:ℝ} (hE:0≤E) (hJ:0≤J) (hJE:J≤3468*E) (hI:0<I) (hlam:0<lam):E+I/min I (lam/2)*J≤(2+3469*E)*(1+𝒝 (I/lam)*𝒝 J)^2:=by
   have hratio:I/min I (lam/2)≤1+2*(I/lam):=by
     rcases le_total I (lam/2) with h|h
     · rw [min_eq_left h,div_self hI.ne']; linarith [div_pos hI hlam]
@@ -5106,16 +5065,16 @@ lemma shared_budget_radius_scalar {E J I lam:ℝ} (hE:0≤E) (hJ:0≤J) (hJE:J�
       have he:I/(lam/2)=2*(I/lam):=by ring
       rw [he]
       linarith
-  have hs:0≤Real.sqrt (I/lam)*Real.sqrt J:=by positivity
-  have he:(Real.sqrt (I/lam)*Real.sqrt J)^2=(I/lam)*J:=by
-    rw [mul_pow,Real.sq_sqrt (by positivity),Real.sq_sqrt hJ]
+  have hs:0≤𝒝 (I/lam)*𝒝 J:=by positivity
+  have he:(𝒝 (I/lam)*𝒝 J)^2=(I/lam)*J:=by
+    rw [mul_pow,𝒦 (by positivity),𝒦 hJ]
   have hprod:=mul_le_mul_of_nonneg_right hratio hJ
-  have hpos:0≤3469*E*(1+Real.sqrt (I/lam)*Real.sqrt J)^2:=by positivity
-  nlinarith [sq_nonneg (Real.sqrt (I/lam)*Real.sqrt J),
-    mul_nonneg hE hs,mul_nonneg hE (sq_nonneg (Real.sqrt (I/lam)*Real.sqrt J))]
+  have hpos:0≤3469*E*(1+𝒝 (I/lam)*𝒝 J)^2:=by positivity
+  nlinarith [sq_nonneg (𝒝 (I/lam)*𝒝 J),
+    mul_nonneg hE hs,mul_nonneg hE (sq_nonneg (𝒝 (I/lam)*𝒝 J))]
 def representativeSharedRadius {T:ℝ} (s:Solution) (F:PhaseFlowOn s.E s.B T) (zX:ℝ → Phase) (P M A w a b I:ℝ) (n:ℕ×ℕ):ℝ :=
- 1+Real.sqrt (I/stabilityLength P 16384 M A (sourceRepresentative n.1) w
-   (cappedRepresentative n.2))*Real.sqrt (representativeJointEnergy s F zX a b I n)
+ 1+𝒝 (I/stabilityLength P 16384 M A (sourceRepresentative n.1) w
+   (cappedRepresentative n.2))*𝒝 (representativeJointEnergy s F zX a b I n)
 lemma representativeSharedRadius_one_le {T:ℝ} (s:Solution) (F:PhaseFlowOn s.E s.B T) (zX:ℝ → Phase) (P M A w a b I:ℝ) (n:ℕ×ℕ):1≤representativeSharedRadius s F zX P M A w a b I n:=by
  unfold representativeSharedRadius
  exact le_add_of_nonneg_right (by positivity)
@@ -5124,14 +5083,13 @@ lemma Admissible.representative_shared_occupation {d:Datum} (hd:Admissible d) (T
     ∀ (s:Solution) (T:ℝ) (F:PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX:ReceiverCurve T) (k:Fin 4→ℕ) (a b I w:ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
       cappedRepresentative (k 1)≤cappedRepresentative (k 2)/16 →
       512/min (sourceRepresentative (k 0)) w<cappedRepresentative (k 2) →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
       let B:=representativeClosedBin T w k
       coneOccupation F.flow zX T s.f
-        (closedBinEulerian F.flow zX T B (tsupport d.f₀) a b (max 0 (a-B.rmax)) (min T (b-B.rmin)))≤
-      ENNReal.ofReal (C*cappedRepresentative (k 3)/sourceRepresentative (k 0)*
+        (closedBinEulerian F.flow zX T B (tsupport d.f₀) a b (max 0 (a-B.rmax)) (min T (b-B.rmin)))≤ 𝒜 (C*cappedRepresentative (k 3)/sourceRepresentative (k 0)*
         (representativeSharedRadius s F zX P M A w a b I (k 0,k 2))^2):=by
   let E:=datumEnergyNumber d
   let C:=20480*(max 1 T₀)*(2+3469*E)
@@ -5154,12 +5112,12 @@ lemma Admissible.representative_shared_occupation {d:Datum} (hd:Admissible d) (T
   have hh:0<h:=cappedRepresentative_pos _
   have hH:1≤H:=le_max_left _ _
   have hHH:H≤ max 1 T₀:=max_le_max le_rfl hTT
-  have hL:0≤Real.log (2+P):=Real.log_nonneg (by linarith)
+  have hL:0≤𝒣 (2+P):=𝓒 (by linarith)
   have hm:0 < m:=div_pos (lt_min hp hw) (by norm_num)
   have hlam:0<lam:=stabilityLength_pos hP (by norm_num) hM hp hw hφ
   have hlen:0<len:=lt_min hI (half_pos hlam)
-  have hstable:2*len≤(128*(P/m)*(M/φ+Real.sqrt (A*Real.log (2+P)/φ)))⁻¹^2:=by
-    have heq:(128*(P/m)*(M/φ+Real.sqrt (A*Real.log (2+P)/φ)))⁻¹^2=lam:=by
+  have hstable:2*len≤(128*(P/m)*(M/φ+𝒝 (A*𝒣 (2+P)/φ)))⁻¹^2:=by
+    have heq:(128*(P/m)*(M/φ+𝒝 (A*𝒣 (2+P)/φ)))⁻¹^2=lam:=by
       dsimp [lam,stabilityLength,stabilityRate,m]
       congr 2
       ring
@@ -5193,10 +5151,10 @@ lemma Admissible.representative_shared_occupation {d:Datum} (hd:Admissible d) (T
   rw [hs.initial_energy_eq,hJof] at ho
   have hrad:=shared_budget_radius_scalar hE hJ0 hJE hI hlam
   change E+I/len*J≤(2+3469*E)*R^2 at hrad
-  rw [←ENNReal.ofReal_mul (by positivity:0≤I/len),
-    ←ENNReal.ofReal_add hE (by positivity),←ENNReal.ofReal_mul (by change 0≤10240*(2*H*h)/p; positivity:0≤10240*B.rmax/p)] at ho
+  rw [←𝒞 (by positivity:0≤I/len),
+    ←𝓜 hE (by positivity),←𝒞 (by change 0≤10240*(2*H*h)/p; positivity:0≤10240*B.rmax/p)] at ho
   apply ho.trans
-  apply ENNReal.ofReal_le_ofReal
+  apply 𝒠
   change 10240*(2*H*h)/p*(E+I/len*J)≤C*h/p*R^2
   calc
     _≤10240*(2*H*h)/p*((2+3469*E)*R^2):=mul_le_mul_of_nonneg_left hrad (by positivity)
@@ -5220,17 +5178,16 @@ lemma Admissible.representative_central_shared {d:Datum} (hd:Admissible d) (T₀
     ∀ (s:Solution) (T:ℝ) (F:PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX:ReceiverCurve T) (k:Fin 4→ℕ) (a b I w:ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
       cappedRepresentative (k 1)≤cappedRepresentative (k 2)/16 →
       512/min (sourceRepresentative (k 0)) w<cappedRepresentative (k 2) →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
       let p:=sourceRepresentative (k 0)
       let θ:=cappedRepresentative (k 1)
       let φ:=cappedRepresentative (k 2)
       let h:=cappedRepresentative (k 3)
       let R:=representativeSharedRadius s F zX P M A w a b I (k 0,k 2)
-      representativeCentralCost s F zX w k a b≤
-        ENNReal.ofReal (C*min (I*h*p^3*θ^2*φ^2) (R^2/(p*h*φ^2))):=by
+      representativeCentralCost s F zX w k a b≤ 𝒜 (C*min (I*h*p^3*θ^2*φ^2) (R^2/(p*h*φ^2))):=by
   obtain ⟨Cρ,hCρ,hden⟩:=hd.uniform_physicalBinDensity_constant
   obtain ⟨Co,hCo,hocc⟩:=hd.representative_shared_occupation T₀
   let C:=max (73728*Cρ*max 1 T₀) (8*Co)
@@ -5258,7 +5215,7 @@ lemma Admissible.representative_central_shared {d:Datum} (hd:Admissible d) (T₀
   have hα:Continuous (fun t=>prefixCurve T zX t) :=
     (zX.continuous_prefixCurve hT)
   have hdensity (t r:ℝ) (n:Sphere) (hr:r∈Icc 0 T) :
-      physicalBinDensity s X V B t r n≤ENNReal.ofReal (128*Cρ*p^3*θ^2):=by
+      physicalBinDensity s X V B t r n≤𝒜 (128*Cρ*p^3*θ^2):=by
     have he:=hden s T F hs.energyPrefix hs.initial_f X V B t r n p θ 1 hr hp.le hθ.le
       (by norm_num:(0:ℝ)≤1) (by change p/32≤p; linarith) le_rfl (by norm_num [B,representativeClosedBin])
     simpa only [min_eq_left (show θ≤1 from cappedRepresentative_le_one (k 1))] using he
@@ -5270,36 +5227,36 @@ lemma Admissible.representative_central_shared {d:Datum} (hd:Admissible d) (T₀
   have hf:=F.physicalBin_density_far hs.energyPrefix hT zX B hd.2.1 hS0 hJ
     (representativeClosedBin_radius_pos T w k) (by change 0<φ^2/2; positivity)
   have ho:=hocc M A P hM hA hP s T F hs hT hTT zX k a b I w hzX ha hb hI hJI hw hsmall hactual HZ
-  rw [mul_min_of_nonneg _ _ hC,ENNReal.ofReal_min]
+  rw [mul_min_of_nonneg _ _ hC,𝓛]
   apply le_min
   · apply hn.trans
     calc
-      _≤ENNReal.ofReal (128*Cρ*p^3*θ^2)*
-          (ENNReal.ofReal I*ENNReal.ofReal (B.rmax-B.rmin)*ENNReal.ofReal (384*φ^2)):=by
+      _≤𝒜 (128*Cρ*p^3*θ^2)*
+          (𝒜 I*𝒜 (B.rmax-B.rmin)*𝒜 (384*φ^2)):=by
         apply mul_le_mul' le_rfl
         apply mul_le_mul' _ le_rfl
         apply mul_le_mul' _ le_rfl
-        rw [Real.volume_Icc]
-        exact ENNReal.ofReal_le_ofReal hJI
-      _=ENNReal.ofReal ((73728*Cρ*H)*(I*h*p^3*θ^2*φ^2)):=by
-        change ENNReal.ofReal (128*Cρ*p^3*θ^2)*
-          (ENNReal.ofReal I*ENNReal.ofReal (2*H*h-H*h/2)*ENNReal.ofReal (384*φ^2))=_
-        rw [←ENNReal.ofReal_mul hI.le,←ENNReal.ofReal_mul (mul_nonneg hI.le hdiff),
-          ←ENNReal.ofReal_mul (by positivity:0≤128*Cρ*p^3*θ^2)]
-        exact congrArg ENNReal.ofReal central_near_scalar
-      _≤_:=ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
+        rw [𝓁]
+        exact 𝒠 hJI
+      _=𝒜 ((73728*Cρ*H)*(I*h*p^3*θ^2*φ^2)):=by
+        change 𝒜 (128*Cρ*p^3*θ^2)*
+          (𝒜 I*𝒜 (2*H*h-H*h/2)*𝒜 (384*φ^2))=_
+        rw [←𝒞 hI.le,←𝒞 (mul_nonneg hI.le hdiff),
+          ←𝒞 (by positivity:0≤128*Cρ*p^3*θ^2)]
+        exact congrArg 𝒜 central_near_scalar
+      _≤_:=𝒠 (mul_le_mul_of_nonneg_right
         ((mul_le_mul_of_nonneg_left hHH (by positivity)).trans (le_max_left _ _)) (by positivity))
-  · apply hf.trans ((ENNReal.div_le_div_right ho _).trans ?_)
-    change ENNReal.ofReal (Co*h/p*R^2)/ENNReal.ofReal ((H*h/2)^2*(φ^2/2))≤_
-    rw [←ENNReal.ofReal_div_of_pos (by positivity)]
-    apply ENNReal.ofReal_le_ofReal
+  · apply hf.trans ((𝓮 ho _).trans ?_)
+    change 𝒜 (Co*h/p*R^2)/𝒜 ((H*h/2)^2*(φ^2/2))≤_
+    rw [←𝒭 (by positivity)]
+    apply 𝒠
     exact (central_far_scalar hCo hH hh hp hφ).trans
       (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity))
-lemma PhaseFlowOn.closedEulerian_joint_large_budget {s:Solution} {T a b φ p len I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (ha:0≤a) (hb:b≤T) (hlen:0<len) (hlenI:len≤I) (hab:b-a≤I) (hqmin:p/128≤B.qmin) (hqmax:B.qmax≤p/32) (hr:0<B.rmin) (hrmax:0≤B.rmax) (hlarge:len<B.rmax) (hDlo:φ^2/2≤B.Dmin) (hDhi:B.Dmax≤8*φ^2):coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T B S a b (max 0 (a-B.rmax)) (min T (b-B.rmin)))≤ ENNReal.ofReal (10240*B.rmax/p)* (ENNReal.ofReal (s.E_cap)+ ENNReal.ofReal (I/len)*jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I (np,nf)):=by
+lemma PhaseFlowOn.closedEulerian_joint_large_budget {s:Solution} {T a b φ p len I:ℝ} (F:PhaseFlowOn s.E s.B T) (hs:EnergyPrefix s T) (hT:0≤T) (zX:ReceiverCurve T) (B:ClosedConeBin) {S:Set Phase} (hS:IsCompact S) (np nf:ℕ) (hp:p=64*(2:ℝ)^np) (hφeq:φ=(2:ℝ)⁻¹^nf) (ha:0≤a) (hb:b≤T) (hlen:0<len) (hlenI:len≤I) (hab:b-a≤I) (hqmin:p/128≤B.qmin) (hqmax:B.qmax≤p/32) (hr:0<B.rmin) (hrmax:0≤B.rmax) (hlarge:len<B.rmax) (hDlo:φ^2/2≤B.Dmin) (hDhi:B.Dmax≤8*φ^2):coneOccupation F.flow zX T s.f (closedBinEulerian F.flow zX T B S a b (max 0 (a-B.rmax)) (min T (b-B.rmin)))≤ 𝒜 (10240*B.rmax/p)* (𝒜 (s.E_cap)+ 𝒜 (I/len)*jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I (np,nf)):=by
   have hp0:0<p:=by rw [hp]; positivity
   have hI:0<I:=hlen.trans_le hlenI
   have hq:0<B.qmin:=(div_pos hp0 (by norm_num)).trans_le hqmin
-  let E:=ENNReal.ofReal (s.E_cap)
+  let E:=𝒜 (s.E_cap)
   let J:=jointEnergyBudget s F.flow zX T 4 (max 0 (a-2*I)) (min T (b+I)) I (np,nf)
   by_cases hrI:B.rmax≤I
   · have ho:=F.closedBinEulerian_joint_occupation (c:=max 0 (a-B.rmax)) (d:=min T (b-B.rmin)) hs hT zX B hS np nf
@@ -5315,8 +5272,8 @@ lemma PhaseFlowOn.closedEulerian_joint_large_budget {s:Solution} {T a b φ p len
       (max 0 (a-B.rmax)) (min T (b-B.rmin)) I (np,nf) (by norm_num:1≤4)).trans
         (jointEnergyBudget_mono_interval (I:=I) s F.flow zX T 4 (np,nf) hi)
     have ho':=ho.trans (mul_le_mul' le_rfl hj)
-    have ho'':=mul_le_mul' (le_refl (ENNReal.ofReal B.qmin)⁻¹) ho'
-    rw [←mul_assoc,ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr hq).ne' ENNReal.ofReal_ne_top,one_mul] at ho''
+    have ho'':=mul_le_mul' (le_refl (𝒜 B.qmin)⁻¹) ho'
+    rw [←mul_assoc,𝒴 (𝒯.mpr hq).ne' 𝒡,one_mul] at ho''
     have hc:I/B.qmin≤10240*B.rmax/p*(I/len):=by
       calc
         I/B.qmin≤I/(p/128):=div_le_div_of_nonneg_left hI.le (by positivity) hqmin
@@ -5329,12 +5286,12 @@ lemma PhaseFlowOn.closedEulerian_joint_large_budget {s:Solution} {T a b φ p len
             _≤(10240*(B.rmax/len))*(I/p):=mul_le_mul_of_nonneg_right hc (div_nonneg hI.le hp0.le)
             _=_:=by ring
     calc
-      _ ≤ ENNReal.ofReal (I/B.qmin)*J:=by
-        rw [ENNReal.ofReal_div_of_pos hq]
+      _ ≤ 𝒜 (I/B.qmin)*J:=by
+        rw [𝒭 hq]
         simpa only [div_eq_mul_inv,mul_assoc,mul_comm,mul_left_comm,J] using ho''
-      _ ≤ ENNReal.ofReal (10240*B.rmax/p)* (ENNReal.ofReal (I/len)*J):=by
-        rw [←mul_assoc,←ENNReal.ofReal_mul (by positivity)]
-        exact mul_le_mul' (ENNReal.ofReal_le_ofReal hc) le_rfl
+      _ ≤ 𝒜 (10240*B.rmax/p)* (𝒜 (I/len)*J):=by
+        rw [←mul_assoc,←𝒞 (by positivity)]
+        exact mul_le_mul' (𝒠 hc) le_rfl
       _ ≤ _:=mul_le_mul' le_rfl (le_add_left le_rfl)
   · have ho:=F.closedEulerian_crude_budget hs hT zX B hS (Icc_subset_Icc ha hb) hab hr.le hq
     have hc:(I+B.rmax)/B.qmin≤10240*B.rmax/p:=by
@@ -5344,21 +5301,20 @@ lemma PhaseFlowOn.closedEulerian_joint_large_budget {s:Solution} {T a b φ p len
           apply (div_le_iff₀ (by positivity:0<p/128)).mpr
           field_simp
           nlinarith [lt_of_not_ge hrI]
-    rw [←ENNReal.ofReal_div_of_pos hq] at ho
-    exact ho.trans ((mul_le_mul' (ENNReal.ofReal_le_ofReal hc) le_rfl).trans
+    rw [←𝒭 hq] at ho
+    exact ho.trans ((mul_le_mul' (𝒠 hc) le_rfl).trans
       (mul_le_mul' le_rfl (le_add_right le_rfl)))
 lemma Admissible.representative_large_shared_occupation {d:Datum} (hd:Admissible d) (T₀:ℝ) :
     ∃ C:ℝ,0≤C ∧ ∀ M A P:ℝ,0<M → 0≤A → 0<P →
     ∀ (s:Solution) (T:ℝ) (F:PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX:ReceiverCurve T) (k:Fin 4→ℕ) (a b I w:ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
       min I (stabilityLength P 16384 M A (sourceRepresentative (k 0)) w
         (cappedRepresentative (k 2)))<cappedRepresentative (k 3) →
       let B:=representativeClosedBin T w k
       coneOccupation F.flow zX T s.f
-        (closedBinEulerian F.flow zX T B (tsupport d.f₀) a b (max 0 (a-B.rmax)) (min T (b-B.rmin)))≤
-      ENNReal.ofReal (C*cappedRepresentative (k 3)/sourceRepresentative (k 0)*
+        (closedBinEulerian F.flow zX T B (tsupport d.f₀) a b (max 0 (a-B.rmax)) (min T (b-B.rmin)))≤ 𝒜 (C*cappedRepresentative (k 3)/sourceRepresentative (k 0)*
         (representativeSharedRadius s F zX P M A w a b I (k 0,k 2))^2):=by
   let E:=datumEnergyNumber d
   let C:=20480*(max 1 T₀)*(2+3469*E)
@@ -5381,7 +5337,7 @@ lemma Admissible.representative_large_shared_occupation {d:Datum} (hd:Admissible
   have hh:0<h:=cappedRepresentative_pos _
   have hH:1≤H:=le_max_left _ _
   have hHH:H≤ max 1 T₀:=max_le_max le_rfl hTT
-  have hL:0≤Real.log (2+P):=Real.log_nonneg (by linarith)
+  have hL:0≤𝒣 (2+P):=𝓒 (by linarith)
   have hm:0 < m:=div_pos (lt_min hp hw) (by norm_num)
   have hlam:0<lam:=stabilityLength_pos hP (by norm_num) hM hp hw hφ
   have hlen:0<len:=lt_min hI (half_pos hlam)
@@ -5399,10 +5355,10 @@ lemma Admissible.representative_large_shared_occupation {d:Datum} (hd:Admissible
   rw [hs.initial_energy_eq,hJof] at ho
   have hrad:=shared_budget_radius_scalar hE hJ0 hJE hI hlam
   change E+I/len*J≤(2+3469*E)*R^2 at hrad
-  rw [←ENNReal.ofReal_mul (by positivity:0≤I/len),
-    ←ENNReal.ofReal_add hE (by positivity),←ENNReal.ofReal_mul (by change 0≤10240*(2*H*h)/p; positivity:0≤10240*B.rmax/p)] at ho
+  rw [←𝒞 (by positivity:0≤I/len),
+    ←𝓜 hE (by positivity),←𝒞 (by change 0≤10240*(2*H*h)/p; positivity:0≤10240*B.rmax/p)] at ho
   apply ho.trans
-  apply ENNReal.ofReal_le_ofReal
+  apply 𝒠
   change 10240*(2*H*h)/p*(E+I/len*J)≤C*h/p*R^2
   calc
     _≤10240*(2*H*h)/p*((2+3469*E)*R^2):=mul_le_mul_of_nonneg_left hrad (by positivity)
@@ -5413,18 +5369,17 @@ lemma Admissible.representative_central_large_shared {d:Datum} (hd:Admissible d)
     ∀ (s:Solution) (T:ℝ) (F:PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX:ReceiverCurve T) (k:Fin 4→ℕ) (a b I w:ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
       cappedRepresentative (k 1)≤cappedRepresentative (k 2)/16 →
       min I (stabilityLength P 16384 M A (sourceRepresentative (k 0)) w
         (cappedRepresentative (k 2)))<cappedRepresentative (k 3) →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
       let p:=sourceRepresentative (k 0)
       let θ:=cappedRepresentative (k 1)
       let φ:=cappedRepresentative (k 2)
       let h:=cappedRepresentative (k 3)
       let R:=representativeSharedRadius s F zX P M A w a b I (k 0,k 2)
-      representativeCentralCost s F zX w k a b≤
-        ENNReal.ofReal (C*min (I*h*p^3*θ^2*φ^2) (R^2/(p*h*φ^2))):=by
+      representativeCentralCost s F zX w k a b≤ 𝒜 (C*min (I*h*p^3*θ^2*φ^2) (R^2/(p*h*φ^2))):=by
   obtain ⟨Cρ,hCρ,hden⟩:=hd.uniform_physicalBinDensity_constant
   obtain ⟨Co,hCo,hocc⟩:=hd.representative_large_shared_occupation T₀
   let C:=max (73728*Cρ*max 1 T₀) (8*Co)
@@ -5452,7 +5407,7 @@ lemma Admissible.representative_central_large_shared {d:Datum} (hd:Admissible d)
   have hα:Continuous (fun t=>prefixCurve T zX t) :=
     (zX.continuous_prefixCurve hT)
   have hdensity (t r:ℝ) (n:Sphere) (hr:r∈Icc 0 T) :
-      physicalBinDensity s X V B t r n≤ENNReal.ofReal (128*Cρ*p^3*θ^2):=by
+      physicalBinDensity s X V B t r n≤𝒜 (128*Cρ*p^3*θ^2):=by
     have he:=hden s T F hs.energyPrefix hs.initial_f X V B t r n p θ 1 hr hp.le hθ.le
       (by norm_num:(0:ℝ)≤1) (by change p/32≤p; linarith) le_rfl (by norm_num [B,representativeClosedBin])
     simpa only [min_eq_left (show θ≤1 from cappedRepresentative_le_one (k 1))] using he
@@ -5464,29 +5419,29 @@ lemma Admissible.representative_central_large_shared {d:Datum} (hd:Admissible d)
   have hf:=F.physicalBin_density_far hs.energyPrefix hT zX B hd.2.1 hS0 hJ
     (representativeClosedBin_radius_pos T w k) (by change 0<φ^2/2; positivity)
   have ho:=hocc M A P hM hA hP s T F hs hT hTT zX k a b I w hzX ha hb hI hJI hw hlarge
-  rw [mul_min_of_nonneg _ _ hC,ENNReal.ofReal_min]
+  rw [mul_min_of_nonneg _ _ hC,𝓛]
   apply le_min
   · apply hn.trans
     calc
-      _≤ENNReal.ofReal (128*Cρ*p^3*θ^2)*
-          (ENNReal.ofReal I*ENNReal.ofReal (B.rmax-B.rmin)*ENNReal.ofReal (384*φ^2)):=by
+      _≤𝒜 (128*Cρ*p^3*θ^2)*
+          (𝒜 I*𝒜 (B.rmax-B.rmin)*𝒜 (384*φ^2)):=by
         apply mul_le_mul' le_rfl
         apply mul_le_mul' _ le_rfl
         apply mul_le_mul' _ le_rfl
-        rw [Real.volume_Icc]
-        exact ENNReal.ofReal_le_ofReal hJI
-      _=ENNReal.ofReal ((73728*Cρ*H)*(I*h*p^3*θ^2*φ^2)):=by
-        change ENNReal.ofReal (128*Cρ*p^3*θ^2)*
-          (ENNReal.ofReal I*ENNReal.ofReal (2*H*h-H*h/2)*ENNReal.ofReal (384*φ^2))=_
-        rw [←ENNReal.ofReal_mul hI.le,←ENNReal.ofReal_mul (mul_nonneg hI.le hdiff),
-          ←ENNReal.ofReal_mul (by positivity:0≤128*Cρ*p^3*θ^2)]
-        exact congrArg ENNReal.ofReal central_near_scalar
-      _≤_:=ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
+        rw [𝓁]
+        exact 𝒠 hJI
+      _=𝒜 ((73728*Cρ*H)*(I*h*p^3*θ^2*φ^2)):=by
+        change 𝒜 (128*Cρ*p^3*θ^2)*
+          (𝒜 I*𝒜 (2*H*h-H*h/2)*𝒜 (384*φ^2))=_
+        rw [←𝒞 hI.le,←𝒞 (mul_nonneg hI.le hdiff),
+          ←𝒞 (by positivity:0≤128*Cρ*p^3*θ^2)]
+        exact congrArg 𝒜 central_near_scalar
+      _≤_:=𝒠 (mul_le_mul_of_nonneg_right
         ((mul_le_mul_of_nonneg_left hHH (by positivity)).trans (le_max_left _ _)) (by positivity))
-  · apply hf.trans ((ENNReal.div_le_div_right ho _).trans ?_)
-    change ENNReal.ofReal (Co*h/p*R^2)/ENNReal.ofReal ((H*h/2)^2*(φ^2/2))≤_
-    rw [←ENNReal.ofReal_div_of_pos (by positivity)]
-    apply ENNReal.ofReal_le_ofReal
+  · apply hf.trans ((𝓮 ho _).trans ?_)
+    change 𝒜 (Co*h/p*R^2)/𝒜 ((H*h/2)^2*(φ^2/2))≤_
+    rw [←𝒭 (by positivity)]
+    apply 𝒠
     exact (central_far_scalar hCo hH hh hp hφ).trans
       (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity))
 def regularCentralIndex (P M A I w:ℝ) (k:Fin 4→ℕ):Prop :=
@@ -5501,16 +5456,15 @@ lemma Admissible.representative_regular_central_shared {d:Datum} (hd:Admissible 
     ∀ (s:Solution) (T:ℝ) (F:PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX:ReceiverCurve T) (k:Fin 4→ℕ) (a b I w:ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
       cappedRepresentative (k 1)≤cappedRepresentative (k 2)/16 →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
       let p:=sourceRepresentative (k 0)
       let θ:=cappedRepresentative (k 1)
       let φ:=cappedRepresentative (k 2)
       let h:=cappedRepresentative (k 3)
       let R:=representativeSharedRadius s F zX P M A w a b I (k 0,k 2)
-      representativeRegularCentralCost s F zX P M A I w k a b≤
-        ENNReal.ofReal (C*min (I*h*p^3*θ^2*φ^2) (R^2/(p*h*φ^2))):=by
+      representativeRegularCentralCost s F zX P M A I w k a b≤ 𝒜 (C*min (I*h*p^3*θ^2*φ^2) (R^2/(p*h*φ^2))):=by
   classical
   obtain ⟨Ca,hCa,ha⟩:=hd.representative_central_shared T₀
   obtain ⟨Cr,hCr,hr⟩:=hd.representative_central_large_shared T₀
@@ -5521,26 +5475,26 @@ lemma Admissible.representative_regular_central_shared {d:Datum} (hd:Admissible 
   split_ifs with h
   · rcases h with h|h
     · apply (ha M A P hM hA hP s T F hs hT hTT zX k a b I w hzX ha0 hb hI hJI hw hsmall h HZ).trans
-      apply ENNReal.ofReal_le_ofReal
+      apply 𝒠
       apply mul_le_mul_of_nonneg_right (le_max_left _ _)
       exact le_min (by dsimp [sourceRepresentative,cappedRepresentative]; positivity) (by dsimp [sourceRepresentative,cappedRepresentative]; positivity)
     · apply (hr M A P hM hA hP s T F hs hT hTT zX k a b I w hzX ha0 hb hI hJI hw hsmall h HZ).trans
-      apply ENNReal.ofReal_le_ofReal
+      apply 𝒠
       apply mul_le_mul_of_nonneg_right (le_max_right _ _)
       exact le_min (by dsimp [sourceRepresentative,cappedRepresentative]; positivity) (by dsimp [sourceRepresentative,cappedRepresentative]; positivity)
   · exact bot_le
-lemma capped_square_tail_sum {x:ℝ} (hx:0<x):(∑'n:ℕ,ENNReal.ofReal (if cappedRepresentative n≤x then (cappedRepresentative n)^2 else 0))≤ ENNReal.ofReal (2*x^2):=by
+lemma capped_square_tail_sum {x:ℝ} (hx:0<x):(∑'n:ℕ,𝒜 (if cappedRepresentative n≤x then (cappedRepresentative n)^2 else 0))≤ 𝒜 (2*x^2):=by
  classical
- rw [ENNReal.tsum_eq_iSup_sum]
+ rw [𝒲]
  apply iSup_le
  intro S
  let U:=S.filter (fun n=>cappedRepresentative n≤x)
- have he:(∑n∈S,ENNReal.ofReal (if cappedRepresentative n≤x then (cappedRepresentative n)^2 else 0))=
-   ∑n∈U,ENNReal.ofReal ((cappedRepresentative n)^2):=by simp [U,Finset.sum_filter,apply_ite]
- rw [he,←ENNReal.ofReal_sum_of_nonneg (fun n _=>sq_nonneg _)]
- apply ENNReal.ofReal_le_ofReal
+ have he:(∑n∈S,𝒜 (if cappedRepresentative n≤x then (cappedRepresentative n)^2 else 0))=
+   ∑n∈U,𝒜 ((cappedRepresentative n)^2):=by simp [U,𝒼,apply_ite]
+ rw [he,←𝒶 (fun n _=>sq_nonneg _)]
+ apply 𝒠
  have hh:=capped_positive_power_sum_unscaled hx (by norm_num:(0:ℝ)<2) U
-  (fun n hn=>(Finset.mem_filter.mp hn).2)
+  (fun n hn=>(𝒬.mp hn).2)
  norm_num at hh
  nlinarith [sq_nonneg x]
 lemma small_deficit_stabilityLength {P M A p w φ:ℝ} (hP:0<P) (hM:1≤M) (hp:0<p) (hw:0<w) (hφ:0<φ) (hsmall:φ≤512/min p w):stabilityLength P 16384 M A p w φ≤1/P^2:=by
@@ -5559,16 +5513,16 @@ lemma small_deficit_stabilityLength {P M A p w φ:ℝ} (hP:0<P) (hM:1≤M) (hp:0
       _=16384*(P/min p w)*(M/φ):=he.symm
       _≤_:=by
         unfold stabilityRate
-        exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (Real.sqrt_nonneg _)) (by positivity)
+        exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (𝒢 _)) (by positivity)
   have hi:=one_div_le_one_div_of_le hP hPr
   have hr:0 < stabilityRate P 16384 M A p w φ:=hP.trans_le hPr
   have hh:=pow_le_pow_left₀ (by positivity:0≤1/stabilityRate P 16384 M A p w φ) hi 2
   simpa only [stabilityLength,one_div,inv_pow] using hh
 lemma tsum_quad_pair_index (f:(Fin 4→ℕ)→ℝ≥0∞):(∑'k,f k)=∑'n:ℕ×ℕ,∑'nt:ℕ,∑'nr:ℕ,f ![n.1,nt,n.2,nr]:=by
- rw [tsum_quad_index,ENNReal.tsum_prod']
+ rw [tsum_quad_index,𝓚]
  apply tsum_congr
  intro np
- exact ENNReal.tsum_comm
+ exact 𝔛
 def centralIndexSector (P:ℝ):Set (Fin 4→ℕ) :=
  {k | sourceRepresentative (k 0)≤P ∧
   1/sourceRepresentative (k 0)≤cappedRepresentative (k 2) ∧
@@ -5583,16 +5537,16 @@ lemma physicalCutoff_positive_source_floor {T r:ℝ} {v W n:Vec} {k:Fin 4→ℕ}
  have hq:=(dyadicBand_source_range (hb 0)).2
  have hθ:=(dyadicBand_capped_range (hb 1)).2
  have hl:=source_angle_coordinate_lower v n hn
- change Real.sqrt ((1-dot n (velocity v))/2)≤2*cappedRepresentative (k 1) at hθ
+ change 𝒝 ((1-dot n (velocity v))/2)≤2*cappedRepresentative (k 1) at hθ
  have hp:0<sourceRepresentative (k 0):=by dsimp [sourceRepresentative]; positivity
  have hθ0:=cappedRepresentative_pos (k 1)
- have hm:=mul_le_mul hq hθ (Real.sqrt_nonneg _) (by positivity:0≤ sourceRepresentative (k 0)/32)
+ have hm:=mul_le_mul hq hθ (𝒢 _) (by positivity:0≤ sourceRepresentative (k 0)/32)
  apply (div_le_iff₀ hp).mpr
  nlinarith
 lemma capped_inverse_power_sum {x α:ℝ} (hx:0<x) (hα:0<α) (S:Finset ℕ) (hS:∀j∈S,x≤cappedRepresentative j):∑j∈S,(x/cappedRepresentative j)^α≤(1-((2:ℝ)⁻¹)^α)⁻¹:=by
-  have hbase:0<((2:ℝ)⁻¹)^α:=Real.rpow_pos_of_pos (by norm_num) _
-  have hbase1:((2:ℝ)⁻¹)^α<1:=Real.rpow_lt_one (by norm_num) (by norm_num) hα
-  have hnorm:‖((2:ℝ)⁻¹)^α‖<1:=by rw [Real.norm_eq_abs,abs_of_pos hbase]; exact hbase1
+  have hbase:0<((2:ℝ)⁻¹)^α:=𝓋 (by norm_num) _
+  have hbase1:((2:ℝ)⁻¹)^α<1:=𝓪 (by norm_num) (by norm_num) hα
+  have hnorm:‖((2:ℝ)⁻¹)^α‖<1:=by rw [𝒪,abs_of_pos hbase]; exact hbase1
   by_cases hne:S.Nonempty
   · let j₀:=S.max' hne
     have hj₀:j₀∈S:=S.max'_mem hne
@@ -5600,27 +5554,27 @@ lemma capped_inverse_power_sum {x α:ℝ} (hx:0<x) (hα:0<α) (S:Finset ℕ) (hS
     have hp (j:ℕ) (hj:j∈S):x/cappedRepresentative j≤((2:ℝ)⁻¹)^(j₀-j):=by
       have he:cappedRepresentative j₀=cappedRepresentative j*((2:ℝ)⁻¹)^(j₀-j):=by
         dsimp only [cappedRepresentative]
-        rw [←pow_add,Nat.add_sub_of_le (hjmax j hj)]
+        rw [←pow_add,𝔈 (hjmax j hj)]
       apply (div_le_iff₀ (cappedRepresentative_pos j)).mpr
       rw [mul_comm,←he]
       exact hS j₀ hj₀
     have hpoint (j:ℕ) (hj:j∈S):(x/cappedRepresentative j)^α≤(((2:ℝ)⁻¹)^α)^(j₀-j):=by
-      rw [Real.rpow_pow_comm (by norm_num:(0:ℝ)≤2⁻¹)]
-      exact Real.rpow_le_rpow (div_nonneg hx.le (cappedRepresentative_pos j).le) (hp j hj) hα.le
-    have hinj:Set.InjOn (fun j:ℕ=>j₀-j) S:=by
+      rw [𝔅 (by norm_num:(0:ℝ)≤2⁻¹)]
+      exact 𝓣 (div_nonneg hx.le (cappedRepresentative_pos j).le) (hp j hj) hα.le
+    have hinj:𝓫 (fun j:ℕ=>j₀-j) S:=by
       intro i hi j hj hij
       have hi':=hjmax i hi
       have hj':=hjmax j hj
       change j₀-i=j₀-j at hij
       omega
     calc
-      _ ≤ ∑j∈S,(((2:ℝ)⁻¹)^α)^(j₀-j):=Finset.sum_le_sum hpoint
-      _ = ∑m∈S.image (fun j=>j₀-j),(((2:ℝ)⁻¹)^α)^m:=(Finset.sum_image hinj).symm
+      _ ≤ ∑j∈S,(((2:ℝ)⁻¹)^α)^(j₀-j):=𝒵 hpoint
+      _ = ∑m∈S.image (fun j=>j₀-j),(((2:ℝ)⁻¹)^α)^m:=(𝔆 hinj).symm
       _ ≤ ∑'m:ℕ,(((2:ℝ)⁻¹)^α)^m :=
         (summable_geometric_of_norm_lt_one hnorm).sum_le_tsum _ (fun _ _=>by positivity)
       _ = _:=tsum_geometric_of_norm_lt_one hnorm
-  · have he:S=∅:=Finset.not_nonempty_iff_eq_empty.mp hne
-    rw [he,Finset.sum_empty]
+  · have he:S=∅:=𝒽.mp hne
+    rw [he,𝓥]
     exact inv_nonneg.mpr (sub_nonneg.mpr hbase1.le)
 lemma tsum_representativeSmallSector (P:ℝ) (f:(Fin 4→ℕ)→ℝ≥0∞):(∑'k,(representativeSmallSector P).indicator f k)= ∑'n:ℕ×ℕ,({n:ℕ×ℕ | sourceRepresentative n.1≤P ∧ 1/sourceRepresentative n.1≤cappedRepresentative n.2}).indicator (fun n=>∑'nt:ℕ,∑'nr:ℕ,if 1/sourceRepresentative n.1≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative n.2/16 then f ![n.1,nt,n.2,nr] else 0) n:=by
   classical
@@ -5637,13 +5591,13 @@ lemma tsum_representativeSmallSector (P:ℝ) (f:(Fin 4→ℕ)→ℝ≥0∞):(∑
     have hi:(![n.1,nt,n.2,nr]∈representativeSmallSector P) ↔
         1/sourceRepresentative n.1≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative n.2/16:=by
       change (sourceRepresentative n.1≤P ∧ _ ∧ _) ↔ _
-      simp only [hn.1,true_and,Matrix.cons_val_zero,Matrix.cons_val_one,Matrix.cons_val]
+      simp only [hn.1,true_and,𝓖,𝔷,𝔸]
     simp only [indicator_apply,hi]
   · rw [indicator_of_notMem (show n∉{n:ℕ×ℕ | sourceRepresentative n.1≤P ∧
         1/sourceRepresentative n.1≤cappedRepresentative n.2} from hn)]
-    apply ENNReal.tsum_eq_zero.mpr
+    apply 𝓶.mpr
     intro nt
-    apply ENNReal.tsum_eq_zero.mpr
+    apply 𝓶.mpr
     intro nr
     apply indicator_of_notMem
     intro hk
@@ -5664,12 +5618,12 @@ lemma dyadicWindow_single_sum_indicator {α : Type*} (k : ℕ) (S : Finset ℕ)
   have hc : (S.filter (fun n => p∈G n)).card≤4*k+1 := by
     apply dyadicWindow_card_le
     intro n hn
-    exact hG n (Finset.mem_filter.mp hn).1 (Finset.mem_filter.mp hn).2
+    exact hG n (𝒬.mp hn).1 (𝒬.mp hn).2
   have heq : (∑ n∈S, (G n).indicator (fun _ => e) p)=
       (S.filter (fun n => p∈G n)).card*e := by
-    simp only [Set.indicator]
-    rw [← Finset.sum_filter]
-    simp only [Finset.sum_const,nsmul_eq_mul]
+    simp only [𝓊]
+    rw [← 𝒼]
+    simp only [𝓦,nsmul_eq_mul]
   rw [heq]
   exact mul_le_mul' (by exact_mod_cast hc) le_rfl
 
@@ -5677,23 +5631,22 @@ lemma finset_sum_lintegral_le {α ι : Type*} [MeasurableSpace α] (μ : Measure
     (S : Finset ι) (f : ι → α → ℝ≥0∞) :
     (∑ i∈S, ∫⁻ x, f i x ∂μ) ≤ ∫⁻ x, ∑ i∈S, f i x ∂μ := by
   classical
-  induction S using Finset.induction_on with
+  induction S using 𝕈 with
   | empty => simp
   | @insert i S hi ih =>
-    simp only [Finset.sum_insert hi]
+    simp only [𝔾 hi]
     exact (add_le_add le_rfl ih).trans (le_lintegral_add _ _)
 
 def receiverAngularSet (a : ℝ → Vec) (k j : ℕ) (t : ℝ) : Set Sphere :=
-  {n | DyadicWindow k j (Real.sqrt ((1-dot n.1 (a t))/2))}
+  {n | DyadicWindow k j (𝒝 ((1-dot n.1 (a t))/2))}
 
 def goodFieldBinConeMass (s : Solution) (X a : ℝ → Vec) (k j : ℕ) (t : ℝ) : ℝ≥0∞ :=
   ∫⁻ r in Icc 0 t, ∫⁻ n : Sphere,
-    (receiverAngularSet a k j t).indicator (fun n =>
-      ENNReal.ofReal ((t-r)^2 * goodField (s.E (r,X t-(t-r) • n.1))
+    (receiverAngularSet a k j t).indicator (fun n => 𝒜 ((t-r)^2 * goodField (s.E (r,X t-(t-r) • n.1))
         (s.B (r,X t-(t-r) • n.1)) n.1^2)) n ∂sphereMeasure
 
 def goodFieldBudget (s : Solution) (X a : ℝ → Vec) (k : ℕ) (lo hi I : ℝ) (j : ℕ) : ℝ≥0∞ :=
-  (ENNReal.ofReal I)⁻¹ * ∫⁻ t in Icc lo hi, goodFieldBinConeMass s X a k j t
+  (𝒜 I)⁻¹ * ∫⁻ t in Icc lo hi, goodFieldBinConeMass s X a k j t
 
 lemma goodFieldBinConeMass_sum_le (s : Solution) (X a : ℝ → Vec)
     (k : ℕ) (S : Finset ℕ) (t : ℝ) :
@@ -5703,12 +5656,11 @@ lemma goodFieldBinConeMass_sum_le (s : Solution) (X a : ℝ → Vec)
   unfold goodFieldBinConeMass
   calc
     _ ≤ ∫⁻ r in Icc 0 t, ∑ j∈S, ∫⁻ n : Sphere,
-        (receiverAngularSet a k j t).indicator (fun n =>
-          ENNReal.ofReal ((t-r)^2 * goodField (s.E (r,X t-(t-r) • n.1))
+        (receiverAngularSet a k j t).indicator (fun n => 𝒜 ((t-r)^2 * goodField (s.E (r,X t-(t-r) • n.1))
             (s.B (r,X t-(t-r) • n.1)) n.1^2)) n ∂sphereMeasure :=
       finset_sum_lintegral_le _ _ _
     _ ≤ ∫⁻ r in Icc 0 t, ∫⁻ n : Sphere,
-        (4*k+1:ℕ)*ENNReal.ofReal ((t-r)^2 * goodField (s.E (r,X t-(t-r) • n.1))
+        (4*k+1:ℕ)*𝒜 ((t-r)^2 * goodField (s.E (r,X t-(t-r) • n.1))
           (s.B (r,X t-(t-r) • n.1)) n.1^2) ∂sphereMeasure := by
       apply lintegral_mono
       intro r
@@ -5722,13 +5674,12 @@ lemma EnergyPrefix.goodFieldBudget_sum_bound {s : Solution} {T lo hi I : ℝ}
     (hs : EnergyPrefix s T) (X a : ℝ → Vec) (k : ℕ)
     (hJ : Icc lo hi⊆Icc (0:ℝ) T) (S : Finset ℕ) :
     (∑ j∈S, goodFieldBudget s X a k lo hi I j) ≤
-      (ENNReal.ofReal I)⁻¹ * (4*k+1:ℕ) * ENNReal.ofReal (hi-lo) *
-        ENNReal.ofReal (4*s.E_cap) := by
+      (𝒜 I)⁻¹ * (4*k+1:ℕ) * 𝒜 (hi-lo) * 𝒜 (4*s.E_cap) := by
   unfold goodFieldBudget
-  rw [← Finset.mul_sum]
+  rw [← 𝒨]
   calc
-    _ ≤ (ENNReal.ofReal I)⁻¹ * ∫⁻ t in Icc lo hi,
-        (4*k+1:ℕ)*ENNReal.ofReal (4*s.E_cap) := by
+    _ ≤ (𝒜 I)⁻¹ * ∫⁻ t in Icc lo hi,
+        (4*k+1:ℕ)*𝒜 (4*s.E_cap) := by
       apply mul_le_mul' le_rfl
       refine (finset_sum_lintegral_le _ _ _).trans ?_
       apply setLIntegral_mono' measurableSet_Icc
@@ -5736,37 +5687,34 @@ lemma EnergyPrefix.goodFieldBudget_sum_bound {s : Solution} {T lo hi I : ℝ}
       exact (goodFieldBinConeMass_sum_le s X a k S t).trans
         (mul_le_mul' le_rfl (hs.goodFieldConeMass_bound (hJ ht) (X t)))
     _ = _ := by
-      rw [lintegral_const,Measure.restrict_apply_univ,Real.volume_Icc]
+      rw [lintegral_const,Measure.restrict_apply_univ,𝓁]
       ac_rfl
 
 lemma EnergyPrefix.goodFieldBudget_tsum_bound {s : Solution} {T lo hi I : ℝ}
     (hs : EnergyPrefix s T) (X a : ℝ → Vec) (k : ℕ)
     (hJ : Icc lo hi⊆Icc (0:ℝ) T) :
     (∑' j : ℕ, goodFieldBudget s X a k lo hi I j) ≤
-      (ENNReal.ofReal I)⁻¹ * (4*k+1:ℕ) * ENNReal.ofReal (hi-lo) *
-        ENNReal.ofReal (4*s.E_cap) := by
-  rw [ENNReal.tsum_eq_iSup_sum]
+      (𝒜 I)⁻¹ * (4*k+1:ℕ) * 𝒜 (hi-lo) * 𝒜 (4*s.E_cap) := by
+  rw [𝒲]
   exact iSup_le (hs.goodFieldBudget_sum_bound X a k hJ)
 
 lemma EnergyPrefix.goodFieldBudget_uniform {s : Solution} {T lo hi I : ℝ}
     (hs : EnergyPrefix s T) (X a : ℝ → Vec) (k : ℕ)
     (hJ : Icc lo hi⊆Icc (0:ℝ) T) (hI : 0<I) (hlen : hi-lo≤I) :
     (∑' j : ℕ, goodFieldBudget s X a k lo hi I j) ≤
-      (4*k+1:ℕ)*ENNReal.ofReal (4*s.E_cap) := by
-  have hnorm : (ENNReal.ofReal I)⁻¹*ENNReal.ofReal (hi-lo)≤1 := by
+      (4*k+1:ℕ)*𝒜 (4*s.E_cap) := by
+  have hnorm : (𝒜 I)⁻¹*𝒜 (hi-lo)≤1 := by
     calc
-      _ ≤ (ENNReal.ofReal I)⁻¹*ENNReal.ofReal I :=
-        mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal hlen)
-      _ = 1 := ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr hI).ne' ENNReal.ofReal_ne_top
+      _ ≤ (𝒜 I)⁻¹*𝒜 I :=
+        mul_le_mul' le_rfl (𝒠 hlen)
+      _ = 1 := 𝒴 (𝒯.mpr hI).ne' 𝒡
   calc
-    _ ≤ (ENNReal.ofReal I)⁻¹ * (4*k+1:ℕ) * ENNReal.ofReal (hi-lo) *
-        ENNReal.ofReal (4*s.E_cap) :=
+    _ ≤ (𝒜 I)⁻¹ * (4*k+1:ℕ) * 𝒜 (hi-lo) * 𝒜 (4*s.E_cap) :=
       hs.goodFieldBudget_tsum_bound X a k hJ
-    _ = (4*k+1:ℕ)*((ENNReal.ofReal I)⁻¹*ENNReal.ofReal (hi-lo))*
-        ENNReal.ofReal (4*s.E_cap) := by ac_rfl
+    _ = (4*k+1:ℕ)*((𝒜 I)⁻¹*𝒜 (hi-lo))* 𝒜 (4*s.E_cap) := by ac_rfl
     _ ≤ _ := by
       simpa only [mul_one] using mul_le_mul' (mul_le_mul' le_rfl hnorm)
-        (le_refl (ENNReal.ofReal (4*s.E_cap)))
+        (le_refl (𝒜 (4*s.E_cap)))
 
 def prefixField (E : Field) (T : ℝ) (p : ℝ × Vec) : Vec :=
   E (prefixClamp T p.1,p.2)
@@ -5795,7 +5743,7 @@ lemma physicalBinDensity_aemeasurable {s : Solution} {T : ℝ} (hs : EnergyPrefi
 
 lemma physicalBin_integral_le_budget {V : ℝ → Vec} (hV : Measurable V)
     (B : ClosedConeBin) {J : Set ℝ} (hJ : MeasurableSet J) (k j : ℕ)
-    (hangle : ∀ D∈Icc B.Dmin B.Dmax, DyadicWindow k j (Real.sqrt (D/2)))
+    (hangle : ∀ D∈Icc B.Dmin B.Dmax, DyadicWindow k j (𝒝 (D/2)))
     {g : ConeCoordinate → ℝ≥0∞} (hg : Measurable g) :
     (∫⁻ z, g z ∂physicalBinMeasure V B J) ≤
       ∫⁻ t in J, ∫⁻ r in Icc 0 t, ∫⁻ n : Sphere,
@@ -5861,19 +5809,17 @@ lemma EnergyPrefix.physicalBin_goodField {s : Solution} {T lo hi I : ℝ}
     (hs : EnergyPrefix s T) (hT : 0 ≤ T) {X V : ℝ → Vec}
     (hX : Measurable X) (hV : Measurable V) (B : ClosedConeBin) (k j : ℕ)
     (hJ : Icc lo hi⊆Icc 0 T) (hI : 0<I)
-    (hangle : ∀ D∈Icc B.Dmin B.Dmax, DyadicWindow k j (Real.sqrt (D/2))) :
-    (∫⁻ z : ConeCoordinate, ENNReal.ofReal ((z.1-z.2.1)^2 * prefixConeGood s T X z^2)
-      ∂physicalBinMeasure V B (Icc lo hi)) ≤
-      ENNReal.ofReal I * goodFieldBudget s X (fun t => velocity (V t)) k lo hi I j := by
+    (hangle : ∀ D∈Icc B.Dmin B.Dmax, DyadicWindow k j (𝒝 (D/2))) :
+    (∫⁻ z : ConeCoordinate, 𝒜 ((z.1-z.2.1)^2 * prefixConeGood s T X z^2)
+      ∂physicalBinMeasure V B (Icc lo hi)) ≤ 𝒜 I * goodFieldBudget s X (fun t => velocity (V t)) k lo hi I j := by
   classical
-  have hg : Measurable (fun z : ConeCoordinate =>
-      ENNReal.ofReal ((z.1-z.2.1)^2 * prefixConeGood s T X z^2)) :=
+  have hg : Measurable (fun z : ConeCoordinate => 𝒜 ((z.1-z.2.1)^2 * prefixConeGood s T X z^2)) :=
     ((measurable_fst.sub (measurable_fst.comp measurable_snd)).pow_const 2 |>.mul
       ((hs.measurable_prefixConeGood hT hX).pow_const 2)).ennreal_ofReal
   have hbound := physicalBin_integral_le_budget hV B (J:=Icc lo hi) measurableSet_Icc k j hangle hg
   have heq : (∫⁻ t in Icc lo hi, ∫⁻ r in Icc 0 t, ∫⁻ n : Sphere,
       (receiverAngularSet (fun t => velocity (V t)) k j t).indicator
-        (fun n => ENNReal.ofReal ((t-r)^2 * prefixConeGood s T X (t,r,n)^2)) n ∂sphereMeasure) =
+        (fun n => 𝒜 ((t-r)^2 * prefixConeGood s T X (t,r,n)^2)) n ∂sphereMeasure) =
       ∫⁻ t in Icc lo hi, goodFieldBinConeMass s X (fun t => velocity (V t)) k j t := by
     apply setLIntegral_congr_fun measurableSet_Icc
     intro t ht
@@ -5885,7 +5831,7 @@ lemma EnergyPrefix.physicalBin_goodField {s : Solution} {T lo hi I : ℝ}
     simp only [prefixConeGood,prefixField,prefixClamp_eq hrT]
   rw [heq] at hbound
   unfold goodFieldBudget
-  rw [← mul_assoc,ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr hI).ne' ENNReal.ofReal_ne_top,one_mul]
+  rw [← mul_assoc,𝓑 (𝒯.mpr hI).ne' 𝒡,one_mul]
   exact hbound
 
 
@@ -5910,10 +5856,10 @@ lemma lintegral_product_bound_two {α : Type*} [MeasurableSpace α] (μ : Measur
     {G D M V : ℝ≥0∞} (hG : (∫⁻ z, F z^2 ∂μ)≤G)
     (hD : ∀ᵐ z ∂μ, N z≤D) (hM : (∫⁻ z, N z ∂μ)≤M) (hV : μ univ≤V) :
     (∫⁻ z, F z*N z ∂μ) ≤ G^(1/2:ℝ)*(min (D^2*V) (D*M))^(1/2:ℝ) := by
-  have hh := ENNReal.lintegral_mul_le_Lp_mul_Lq μ (Real.HolderConjugate.two_two) hF hN
-  norm_num only [Pi.mul_apply,ENNReal.rpow_two] at hh
-  exact hh.trans (mul_le_mul' (ENNReal.rpow_le_rpow hG (by norm_num))
-    (ENNReal.rpow_le_rpow (density_second_moment μ hN hD hM hV) (by norm_num)))
+  have hh := 𝔫 μ (Real.HolderConjugate.two_two) hF hN
+  norm_num only [Pi.mul_apply,𝔢] at hh
+  exact hh.trans (mul_le_mul' (𝒳 hG (by norm_num))
+    (𝒳 (density_second_moment μ hN hD hM hV) (by norm_num)))
 
 lemma dyadic_balance {a b α β : ℝ} (ha : 0<a) (hb : 0<b)
     (hα : 0<α) (hβ : 0<β) :
@@ -5921,22 +5867,22 @@ lemma dyadic_balance {a b α β : ℝ} (ha : 0<a) (hb : 0<b)
       ((1-(2^α)⁻¹)⁻¹+2^β/(1-(2^β)⁻¹)) *
         (a^(β/(α+β))*b^(α/(α+β))) := by
   let R : ℝ := (b/a)^(1/(α+β))
-  have hR : 0<R := Real.rpow_pos_of_pos (div_pos hb ha) _
+  have hR : 0<R := 𝓋 (div_pos hb ha) _
   have hab : α+β≠0 := ne_of_gt (add_pos hα hβ)
   have hpow₁ : a*R^α = a^(β/(α+β))*b^(α/(α+β)) := by
     dsimp [R]
-    rw [← Real.rpow_mul (div_pos hb ha).le]
+    rw [← 𝔏 (div_pos hb ha).le]
     have he : 1/(α+β)*α = α/(α+β) := by ring
     have he' : β/(α+β) = 1-α/(α+β) := by field_simp; ring
-    rw [he, Real.div_rpow hb.le ha.le, he', Real.rpow_sub ha, Real.rpow_one]
+    rw [he, 𝓢 hb.le ha.le, he', 𝔍 ha, 𝔎]
     ring
   have hpow₂ : b*R^(-β) = a^(β/(α+β))*b^(α/(α+β)) := by
     dsimp [R]
-    rw [← Real.rpow_mul (div_pos hb ha).le]
+    rw [← 𝔏 (div_pos hb ha).le]
     have he : 1/(α+β)*(-β) = -(β/(α+β)) := by ring
     have he' : α/(α+β) = 1-β/(α+β) := by field_simp; ring
-    rw [he, Real.rpow_neg (div_pos hb ha).le,Real.div_rpow hb.le ha.le,
-      inv_div,he',Real.rpow_sub hb,Real.rpow_one]
+    rw [he, 𝓉 (div_pos hb ha).le,𝓢 hb.le ha.le,
+      inv_div,he',𝔍 hb,𝔎]
     ring
   have hh := dyadic_balance_at ha.le hb.le hα hβ hR
   rw [hpow₁,hpow₂] at hh
@@ -5951,18 +5897,16 @@ lemma Admissible.uniform_actual_bin_Cauchy {d : Datum} (hd₀ : Admissible d) :
       tsupport (fun z => s.f (0,z))⊆S → Icc a b⊆Icc 0 T →
       0<I → 0<P → 0≤θ → 0≤φ → 0≤σ → 0<C.rmin → 0<C.Dmin →
       C.qmax≤P → C.dmax≤8*θ^2 → C.Dmax≤8*φ^2 → C.emax≤8*σ^2 →
-      (∀ D∈Icc C.Dmin C.Dmax, DyadicWindow k j (Real.sqrt (D/2))) →
+      (∀ D∈Icc C.Dmin C.Dmax, DyadicWindow k j (𝒝 (D/2))) →
       let X : ℝ → Vec := fun t => (prefixCurve T zX t).1
       let V : ℝ → Vec := fun t => (prefixCurve T zX t).2
       let N : ConeCoordinate → ℝ≥0∞ := fun z => physicalBinDensity s X V C z.1 z.2.1 z.2.2
-      let D := ENNReal.ofReal (128*C₀*P^3*(min θ σ)^2)
+      let D := 𝒜 (128*C₀*P^3*(min θ σ)^2)
       let M := coneOccupation F.flow zX T s.f
-        (closedBinEulerian F.flow zX T C S a b (max 0 (a-C.rmax)) (min T (b-C.rmin))) /
-          ENNReal.ofReal (C.rmin^2*C.Dmin)
-      (∫⁻ z : ConeCoordinate, ENNReal.ofReal (z.1-z.2.1) *
-        ENNReal.ofReal (prefixConeGood s T X z) * N z ∂physicalBinMeasure V C (Icc a b)) ≤
-      (ENNReal.ofReal I * goodFieldBudget s X (fun t => velocity (V t)) k a b I j)^(1/2:ℝ) *
-        (min (D^2*(volume (Icc a b)*ENNReal.ofReal (C.rmax-C.rmin)*ENNReal.ofReal (384*φ^2)))
+        (closedBinEulerian F.flow zX T C S a b (max 0 (a-C.rmax)) (min T (b-C.rmin))) / 𝒜 (C.rmin^2*C.Dmin)
+      (∫⁻ z : ConeCoordinate, 𝒜 (z.1-z.2.1) * 𝒜 (prefixConeGood s T X z) * N z ∂physicalBinMeasure V C (Icc a b)) ≤
+      (𝒜 I * goodFieldBudget s X (fun t => velocity (V t)) k a b I j)^(1/2:ℝ) *
+        (min (D^2*(volume (Icc a b)*𝒜 (C.rmax-C.rmin)*𝒜 (384*φ^2)))
           (D*M))^(1/2:ℝ) := by
   obtain ⟨C₀,hC₀,hbound⟩ := hd₀.uniform_physicalBinDensity_constant
   refine ⟨C₀,hC₀,?_⟩
@@ -5979,8 +5923,7 @@ lemma Admissible.uniform_actual_bin_Cauchy {d : Datum} (hd₀ : Admissible d) :
   have hN : AEMeasurable N μ :=
     physicalBinDensity_aemeasurable hs hT hX hV C measurableSet_Icc hJ
   have hG := hs.measurable_prefixConeGood hT hX
-  have hW : AEMeasurable (fun z : ConeCoordinate => ENNReal.ofReal (z.1-z.2.1)*
-      ENNReal.ofReal (prefixConeGood s T X z)) μ :=
+  have hW : AEMeasurable (fun z : ConeCoordinate => 𝒜 (z.1-z.2.1)* 𝒜 (prefixConeGood s T X z)) μ :=
     ((measurable_fst.sub (measurable_fst.comp measurable_snd)).ennreal_ofReal.mul hG.ennreal_ofReal).aemeasurable
   apply lintegral_product_bound_two μ hW hN
   · have hfield := hs.physicalBin_goodField hT hX hV C k j hJ hI hangle
@@ -5992,7 +5935,7 @@ lemma Admissible.uniform_actual_bin_Cauchy {d : Datum} (hd₀ : Admissible d) :
     have hr : 0≤z.1-z.2.1 := sub_nonneg.mpr hz.2.1.2
     have hg : 0≤prefixConeGood s T X z := add_nonneg (norm_nonneg _) (abs_nonneg _)
     dsimp only
-    rw [mul_pow,← ENNReal.ofReal_pow hr,← ENNReal.ofReal_pow hg,← ENNReal.ofReal_mul (sq_nonneg _)]
+    rw [mul_pow,← 𝓄 hr,← 𝓄 hg,← 𝒞 (sq_nonneg _)]
   · apply ae_restrict_of_forall_mem (measurableSet_physicalBinBase hV C measurableSet_Icc)
     intro z hz
     exact hbound s T F hs h0 X V C z.1 z.2.1 z.2.2 P θ σ
@@ -6002,8 +5945,8 @@ lemma Admissible.uniform_actual_bin_Cauchy {d : Datum} (hd₀ : Admissible d) :
       unfold μ physicalBinMeasure V
       rw [physicalBinBase_prefix zX C hJ]
     rw [hμ] at hmass
-    have hne : ENNReal.ofReal (C.rmin^2*C.Dmin)≠0 := (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-    apply (ENNReal.le_div_iff_mul_le (Or.inl hne) (Or.inl ENNReal.ofReal_ne_top)).mpr
+    have hne : 𝒜 (C.rmin^2*C.Dmin)≠0 := (𝒯.mpr (by positivity)).ne'
+    apply (𝓬 (Or.inl hne) (Or.inl 𝒡)).mpr
     rw [mul_comm]
     convert hmass using 1
     congr 1
@@ -6022,24 +5965,24 @@ def dyadicBalanceConstant (α β : ℝ) : ℝ :=
 lemma dyadicBalanceConstant_pos {α β : ℝ} (hα : 0<α) (hβ : 0<β) :
     0<dyadicBalanceConstant α β := by
   have ha : 0<1-((2:ℝ)^α)⁻¹ := sub_pos.mpr
-    (inv_lt_one_of_one_lt₀ (Real.one_lt_rpow (by norm_num : (1:ℝ)<2) hα))
+    (inv_lt_one_of_one_lt₀ (𝒺 (by norm_num : (1:ℝ)<2) hα))
   have hb : 0<1-((2:ℝ)^β)⁻¹ := sub_pos.mpr
-    (inv_lt_one_of_one_lt₀ (Real.one_lt_rpow (by norm_num : (1:ℝ)<2) hβ))
+    (inv_lt_one_of_one_lt₀ (𝒺 (by norm_num : (1:ℝ)<2) hβ))
   unfold dyadicBalanceConstant
   positivity
 
 lemma dyadic_sqrt_radius_balance {a b H : ℝ} (ha : 0≤a) (hb : 0≤b) (hH : 0<H) :
-    Summable (fun k : ℤ=>min (a*Real.sqrt (H*(2:ℝ)^k))
-      (b/Real.sqrt (H*(2:ℝ)^k))) ∧
-    (∑'k : ℤ,min (a*Real.sqrt (H*(2:ℝ)^k))
-      (b/Real.sqrt (H*(2:ℝ)^k)))≤dyadicBalanceConstant (1/2) (1/2)*Real.sqrt (a*b) := by
-  let a' := a*Real.sqrt H
-  let b' := b/Real.sqrt H
-  have hHroot : 0<Real.sqrt H := Real.sqrt_pos.mpr hH
+    Summable (fun k : ℤ=>min (a*𝒝 (H*(2:ℝ)^k))
+      (b/𝒝 (H*(2:ℝ)^k))) ∧
+    (∑'k : ℤ,min (a*𝒝 (H*(2:ℝ)^k))
+      (b/𝒝 (H*(2:ℝ)^k)))≤dyadicBalanceConstant (1/2) (1/2)*𝒝 (a*b) := by
+  let a' := a*𝒝 H
+  let b' := b/𝒝 H
+  have hHroot : 0<𝒝 H := 𝓏.mpr hH
   have he (k : ℤ) : min (a'*((2:ℝ)^k)^(1/2:ℝ)) (b'*((2:ℝ)^k)^(-(1/2:ℝ)))=
-      min (a*Real.sqrt (H*(2:ℝ)^k)) (b/Real.sqrt (H*(2:ℝ)^k)) := by
-    rw [Real.rpow_neg (zpow_pos (by norm_num : (0:ℝ)<2) k).le]
-    rw [←Real.sqrt_eq_rpow,Real.sqrt_mul hH.le]
+      min (a*𝒝 (H*(2:ℝ)^k)) (b/𝒝 (H*(2:ℝ)^k)) := by
+    rw [𝓉 (zpow_pos (by norm_num : (0:ℝ)<2) k).le]
+    rw [←𝓂,𝒤 hH.le]
     dsimp [a',b']
     congr 1 <;> ring
   have hs := dyadic_power_min_summable (mul_nonneg ha hHroot.le)
@@ -6048,12 +5991,12 @@ lemma dyadic_sqrt_radius_balance {a b H : ℝ} (ha : 0≤a) (hb : 0≤b) (hH : 0
   simp_rw [he] at hs
   refine ⟨hs,?_⟩
   rcases eq_or_lt_of_le ha with rfl|ha'
-  · have he0 (k : ℤ) : min (0*Real.sqrt (H*(2:ℝ)^k)) (b/Real.sqrt (H*(2:ℝ)^k))=0 := by
+  · have he0 (k : ℤ) : min (0*𝒝 (H*(2:ℝ)^k)) (b/𝒝 (H*(2:ℝ)^k))=0 := by
       rw [zero_mul,min_eq_left (by positivity)]
     rw [tsum_congr he0]
     simp
   rcases eq_or_lt_of_le hb with rfl|hb'
-  · have he0 (k : ℤ) : min (a*Real.sqrt (H*(2:ℝ)^k)) (0/Real.sqrt (H*(2:ℝ)^k))=0 := by
+  · have he0 (k : ℤ) : min (a*𝒝 (H*(2:ℝ)^k)) (0/𝒝 (H*(2:ℝ)^k))=0 := by
       rw [zero_div,min_eq_right (by positivity)]
     rw [tsum_congr he0]
     simp
@@ -6062,57 +6005,53 @@ lemma dyadic_sqrt_radius_balance {a b H : ℝ} (ha : 0≤a) (hb : 0≤b) (hH : 0
   change (∑'k : ℤ,min (a'*((2:ℝ)^k)^(1/2:ℝ)) (b'*((2:ℝ)^k)^(-(1/2:ℝ))))≤_ at ht
   simp_rw [he] at ht
   norm_num only [show (1/2:ℝ)+(1/2)=1 by norm_num,div_one] at ht
-  change (∑'k : ℤ,min (a*Real.sqrt (H*(2:ℝ)^k)) (b/Real.sqrt (H*(2:ℝ)^k)))≤
+  change (∑'k : ℤ,min (a*𝒝 (H*(2:ℝ)^k)) (b/𝒝 (H*(2:ℝ)^k)))≤
     dyadicBalanceConstant (1/2) (1/2)*(a'^(1/2:ℝ)*b'^(1/2:ℝ)) at ht
-  rw [←Real.sqrt_eq_rpow a',←Real.sqrt_eq_rpow b',←Real.sqrt_mul (by positivity : 0≤a')] at ht
+  rw [←𝓂 a',←𝓂 b',←𝒤 (by positivity : 0≤a')] at ht
   have hab : a'*b'=a*b := by dsimp [a',b']; field_simp
   rw [hab] at ht
   exact ht
 
 lemma ennreal_half_ofReal {x : ℝ} (hx : 0≤x) :
-    (ENNReal.ofReal x)^(1/2:ℝ)=ENNReal.ofReal (Real.sqrt x) := by
-  rw [Real.sqrt_eq_rpow,ENNReal.ofReal_rpow_of_nonneg hx (by norm_num)]
+    (𝒜 x)^(1/2:ℝ)=𝒜 (𝒝 x) := by
+  rw [𝓂,𝔥 hx (by norm_num)]
 
 lemma capped_sqrt_radius_ennreal_sum {a b H K : ℝ}
     (ha : 0≤a) (hb : 0≤b) (hH : 0<H) (hK : 0≤K) :
-    (∑'n : ℕ, ENNReal.ofReal (K*min (a*Real.sqrt (H*cappedRepresentative n))
-      (b/Real.sqrt (H*cappedRepresentative n)))) ≤
-      ENNReal.ofReal (K*dyadicBalanceConstant (1/2) (1/2)*Real.sqrt (a*b)) := by
-  let g : ℤ→ℝ := fun k=>min (a*Real.sqrt (H*(2:ℝ)^k)) (b/Real.sqrt (H*(2:ℝ)^k))
+    (∑'n : ℕ, 𝒜 (K*min (a*𝒝 (H*cappedRepresentative n))
+      (b/𝒝 (H*cappedRepresentative n)))) ≤ 𝒜 (K*dyadicBalanceConstant (1/2) (1/2)*𝒝 (a*b)) := by
+  let g : ℤ→ℝ := fun k=>min (a*𝒝 (H*(2:ℝ)^k)) (b/𝒝 (H*(2:ℝ)^k))
   have hg0 (k : ℤ) : 0≤g k := by dsimp [g]; positivity
   have hg := dyadic_sqrt_radius_balance ha hb hH
   have he (n : ℕ) : cappedRepresentative n=(2:ℝ)^(-(n:ℤ)) := by
     simp only [cappedRepresentative,zpow_neg,zpow_natCast,inv_pow]
-  have hinj : Function.Injective (fun n : ℕ=>-(n:ℤ)) := by
+  have hinj : 𝓺 (fun n : ℕ=>-(n:ℤ)) := by
     intro a b hab
     exact_mod_cast neg_injective hab
   calc
-    _ = ∑'n : ℕ,ENNReal.ofReal (K*g (-(n:ℤ))) := by
+    _ = ∑'n : ℕ,𝒜 (K*g (-(n:ℤ))) := by
       apply tsum_congr
       intro n
       rw [he]
-    _ ≤ ∑'k : ℤ,ENNReal.ofReal (K*g k) :=
-      ENNReal.tsum_comp_le_tsum_of_injective hinj (fun k=>ENNReal.ofReal (K*g k))
-    _ = ENNReal.ofReal (K*∑'k : ℤ,g k) := by
-      rw [←ENNReal.ofReal_tsum_of_nonneg (fun k=>mul_nonneg hK (hg0 k)) (hg.1.mul_left K),tsum_mul_left]
+    _ ≤ ∑'k : ℤ,𝒜 (K*g k) := 𝔚 hinj (fun k=>𝒜 (K*g k))
+    _ = 𝒜 (K*∑'k : ℤ,g k) := by
+      rw [←𝔣 (fun k=>mul_nonneg hK (hg0 k)) (hg.1.mul_left K),tsum_mul_left]
     _ ≤ _ := by
-      apply ENNReal.ofReal_le_ofReal
+      apply 𝒠
       simpa only [g,mul_assoc] using mul_le_mul_of_nonneg_left hg.2 hK
 
 lemma sqrt_near_product {a b I E r φ D : ℝ} (ha : 0≤a) (hb : 0≤b)
     (hI : 0≤I) (hE : 0≤E) (hr : 0≤r) (hφ : 0≤φ) (hD : 0≤D) :
-    Real.sqrt (a*E)*Real.sqrt (D^2*(b*I*r*φ^2))=
-      D*φ*Real.sqrt (a*I)*Real.sqrt (b*E)*Real.sqrt r := by
-  rw [Real.sqrt_mul (sq_nonneg _),Real.sqrt_sq hD]
+    𝒝 (a*E)*𝒝 (D^2*(b*I*r*φ^2))=
+      D*φ*𝒝 (a*I)*𝒝 (b*E)*𝒝 r := by
+  rw [𝒤 (sq_nonneg _),𝒾 hD]
   calc
-    _ = D*Real.sqrt ((a*E)*(b*I*r*φ^2)) := by
-      rw [Real.sqrt_mul (mul_nonneg ha hE)]
+    _ = D*𝒝 ((a*E)*(b*I*r*φ^2)) := by
+      rw [𝒤 (mul_nonneg ha hE)]
       ring
-    _ = D*Real.sqrt ((a*I)*(b*E)*r*φ^2) := by congr 2; ring
+    _ = D*𝒝 ((a*I)*(b*E)*r*φ^2) := by congr 2; ring
     _ = _ := by
-      rw [Real.sqrt_mul (by positivity : 0≤(a*I)*(b*E)*r),
-        Real.sqrt_sq hφ,Real.sqrt_mul (by positivity : 0≤(a*I)*(b*E)),
-        Real.sqrt_mul (mul_nonneg ha hI)]
+      rw [𝒤 (by positivity : 0≤(a*I)*(b*E)*r), 𝒾 hφ,𝒤 (by positivity : 0≤(a*I)*(b*E)), 𝒤 (mul_nonneg ha hI)]
       ring
 
 def representativeGoodCost {T : ℝ} (s : Solution) (_F : PhaseFlowOn s.E s.B T)
@@ -6123,9 +6062,8 @@ def representativeGoodCost {T : ℝ} (s : Solution) (_F : PhaseFlowOn s.E s.B T)
   let X := fun t=>(prefixCurve T zX t).1
   let V := fun t=>(prefixCurve T zX t).2
   let B := representativeClosedBin T w k
-  ENNReal.ofReal (φ/(p*θ^2)) *
-    (∫⁻z : ConeCoordinate, ENNReal.ofReal (z.1-z.2.1)*
-      ENNReal.ofReal (prefixConeGood s T X z)*physicalBinDensity s X V B z.1 z.2.1 z.2.2
+  𝒜 (φ/(p*θ^2)) *
+    (∫⁻z : ConeCoordinate, 𝒜 (z.1-z.2.1)* 𝒜 (prefixConeGood s T X z)*physicalBinDensity s X V B z.1 z.2.1 z.2.2
         ∂physicalBinMeasure V B (Icc a b))
 
 lemma Admissible.representative_good_Cauchy {d : Datum} (hd : Admissible d) :
@@ -6142,11 +6080,10 @@ lemma Admissible.representative_good_Cauchy {d : Datum} (hd : Admissible d) :
         (closedBinEulerian F.flow zX T B (tsupport d.f₀) a b
           (max 0 (a-B.rmax)) (min T (b-B.rmin)))
       let E := datumEnergyNumber d
-      let D := ENNReal.ofReal (128*C*p^3*θ^2)
-      representativeGoodCost s F zX w k a b ≤
-        ENNReal.ofReal (φ/(p*θ^2))*((ENNReal.ofReal (20*I*E))^(1/2:ℝ)*
-          (min (D^2*ENNReal.ofReal (768*I*(H*h)*φ^2))
-            (D*(O/ENNReal.ofReal ((H*h)^2*φ^2/8))))^(1/2:ℝ)) := by
+      let D := 𝒜 (128*C*p^3*θ^2)
+      representativeGoodCost s F zX w k a b ≤ 𝒜 (φ/(p*θ^2))*((𝒜 (20*I*E))^(1/2:ℝ)*
+          (min (D^2*𝒜 (768*I*(H*h)*φ^2))
+            (D*(O/𝒜 ((H*h)^2*φ^2/8))))^(1/2:ℝ)) := by
   obtain ⟨C,hC,hbound⟩ := hd.uniform_actual_bin_Cauchy
   refine ⟨C,hC,?_⟩
   intro s T F hs hT zX k a b I w ha hb hI hab
@@ -6165,31 +6102,29 @@ lemma Admissible.representative_good_Cauchy {d : Datum} (hd : Admissible d) :
   have hJ : Icc a b⊆Icc 0 T := Icc_subset_Icc ha hb
   have hBmax : B.rmax=2*r := by dsimp [B,representativeClosedBin,r]; ring
   have hBmin : B.rmin=r/2 := rfl
-  have hmeasure : volume (Icc a b)*ENNReal.ofReal (B.rmax-B.rmin)*ENNReal.ofReal (384*φ^2)≤
-      ENNReal.ofReal (768*I*r*φ^2) := by
+  have hmeasure : volume (Icc a b)*𝒜 (B.rmax-B.rmin)*𝒜 (384*φ^2)≤ 𝒜 (768*I*r*φ^2) := by
     calc
-      _ ≤ ENNReal.ofReal I*ENNReal.ofReal (2*r)*ENNReal.ofReal (384*φ^2) := by
+      _ ≤ 𝒜 I*𝒜 (2*r)*𝒜 (384*φ^2) := by
         apply mul_le_mul' (mul_le_mul' _ _) le_rfl
-        · rw [Real.volume_Icc]
-          exact ENNReal.ofReal_le_ofReal hab
-        · apply ENNReal.ofReal_le_ofReal
+        · rw [𝓁]
+          exact 𝒠 hab
+        · apply 𝒠
           rw [hBmax,hBmin]
           linarith only [hr]
-      _ = _ := by rw [←ENNReal.ofReal_mul hI.le,←ENNReal.ofReal_mul (by positivity)]; congr 1; ring
-  have hgood : ENNReal.ofReal I*goodFieldBudget s X (fun t=>velocity (V t)) 1 a b I (k 2)≤
-      ENNReal.ofReal (20*I*datumEnergyNumber d) := by
-    have hh := (ENNReal.le_tsum (k 2)).trans
+      _ = _ := by rw [←𝒞 hI.le,←𝒞 (by positivity)]; congr 1; ring
+  have hgood : 𝒜 I*goodFieldBudget s X (fun t=>velocity (V t)) 1 a b I (k 2)≤ 𝒜 (20*I*datumEnergyNumber d) := by
+    have hh := (𝓩 (k 2)).trans
       (hs.energyPrefix.goodFieldBudget_uniform X (fun t=>velocity (V t)) 1 hJ hI hab)
     rw [hs.initial_energy_eq] at hh
     calc
-      _ ≤ ENNReal.ofReal I*((4*1+1:ℕ)*ENNReal.ofReal (4*datumEnergyNumber d)) := mul_le_mul' le_rfl hh
+      _ ≤ 𝒜 I*((4*1+1:ℕ)*𝒜 (4*datumEnergyNumber d)) := mul_le_mul' le_rfl hh
       _ = _ := by
-        norm_num only [Nat.reduceMul,Nat.reduceAdd,Nat.cast_ofNat]
-        rw [←ENNReal.ofReal_ofNat (n:=5),←ENNReal.ofReal_mul (by norm_num : (0:ℝ)≤5),
-          ←ENNReal.ofReal_mul hI.le]
+        norm_num only [𝓳,𝓴,𝓯]
+        rw [←𝓃 (n:=5),←𝒞 (by norm_num : (0:ℝ)≤5),
+          ←𝒞 hI.le]
         congr 1
         ring
-  have hangle (D : ℝ) (hD : D∈Icc B.Dmin B.Dmax) : DyadicWindow 1 (k 2) (Real.sqrt (D/2)) :=
+  have hangle (D : ℝ) (hD : D∈Icc B.Dmin B.Dmax) : DyadicWindow 1 (k 2) (𝒝 (D/2)) :=
     dyadicWindow_one_sqrt (k 2)
       (by simpa only [B,representativeClosedBin,cappedRepresentative,inv_pow] using hD.1)
       (by simpa only [B,representativeClosedBin,cappedRepresentative,inv_pow] using hD.2)
@@ -6209,37 +6144,34 @@ lemma Admissible.representative_good_Cauchy {d : Datum} (hd : Admissible d) :
   dsimp only
   apply mul_le_mul' le_rfl
   apply hbnd.trans
-  apply mul_le_mul' (ENNReal.rpow_le_rpow hgood (by norm_num))
-  apply ENNReal.rpow_le_rpow _ (by norm_num)
+  apply mul_le_mul' (𝒳 hgood (by norm_num))
+  apply 𝒳 _ (by norm_num)
   exact min_le_min (mul_le_mul' le_rfl hmeasure) le_rfl
 
 lemma direct_good_near_scalar {C I E H h φ p θ : ℝ}
     (hC : 0≤C) (hI : 0≤I) (hE : 0≤E) (hH : 0≤H) (hh : 0≤h) (hφ : 0≤φ)
     (hp : 0<p) (hθ : 0<θ) :
-    (φ/(p*θ^2))*(Real.sqrt (20*I*E)*
-      Real.sqrt ((128*C*p^3*θ^2)^2*(768*I*(H*h)*φ^2)))=
-    (128*C*Real.sqrt 15360*Real.sqrt E*Real.sqrt H)*(I*Real.sqrt h*p^2*φ^2) := by
+    (φ/(p*θ^2))*(𝒝 (20*I*E)* 𝒝 ((128*C*p^3*θ^2)^2*(768*I*(H*h)*φ^2)))=
+    (128*C*𝒝 15360*𝒝 E*𝒝 H)*(I*𝒝 h*p^2*φ^2) := by
   rw [sqrt_near_product (by positivity : 0≤20*I) (by norm_num : (0:ℝ)≤768)
     hI hE (mul_nonneg hH hh) hφ (by positivity)]
-  rw [show (20:ℝ)*I*I=20*(I:ℝ)^2 from by ring,Real.sqrt_mul (by norm_num : (0:ℝ)≤20),Real.sqrt_sq hI,
-    Real.sqrt_mul (by norm_num : (0:ℝ)≤768),Real.sqrt_mul hH]
-  have he : Real.sqrt (20:ℝ)*Real.sqrt 768=Real.sqrt 15360 := by
-    rw [←Real.sqrt_mul (by norm_num : (0:ℝ)≤20)]
+  rw [show (20:ℝ)*I*I=20*(I:ℝ)^2 from by ring,𝒤 (by norm_num : (0:ℝ)≤20),𝒾 hI, 𝒤 (by norm_num : (0:ℝ)≤768),𝒤 hH]
+  have he : 𝒝 (20:ℝ)*𝒝 768=𝒝 15360 := by
+    rw [←𝒤 (by norm_num : (0:ℝ)≤20)]
     norm_num
   calc
-    _ = (128*C*(Real.sqrt 20*Real.sqrt 768)*Real.sqrt E*Real.sqrt H)*(I*Real.sqrt h*p^2*φ^2) := by
+    _ = (128*C*(𝒝 20*𝒝 768)*𝒝 E*𝒝 H)*(I*𝒝 h*p^2*φ^2) := by
       field_simp
     _ = _ := by rw [he]
 
 lemma direct_good_near_ennreal {C I E H h φ p θ : ℝ}
     (hC : 0≤C) (hI : 0≤I) (hE : 0≤E) (hH : 0≤H) (hh : 0≤h) (hφ : 0≤φ)
     (hp : 0<p) (hθ : 0<θ) :
-    ENNReal.ofReal (φ/(p*θ^2))*((ENNReal.ofReal (20*I*E))^(1/2:ℝ)*
-      ((ENNReal.ofReal (128*C*p^3*θ^2))^2*ENNReal.ofReal (768*I*(H*h)*φ^2))^(1/2:ℝ))=
-    ENNReal.ofReal ((128*C*Real.sqrt 15360*Real.sqrt E*Real.sqrt H)*(I*Real.sqrt h*p^2*φ^2)) := by
-  rw [←ENNReal.ofReal_pow (by positivity : 0≤128*C*p^3*θ^2),
-    ←ENNReal.ofReal_mul (sq_nonneg _),ennreal_half_ofReal (by positivity),ennreal_half_ofReal (by positivity),
-    ←ENNReal.ofReal_mul (Real.sqrt_nonneg _),←ENNReal.ofReal_mul (by positivity),
+    𝒜 (φ/(p*θ^2))*((𝒜 (20*I*E))^(1/2:ℝ)*
+      ((𝒜 (128*C*p^3*θ^2))^2*𝒜 (768*I*(H*h)*φ^2))^(1/2:ℝ))= 𝒜 ((128*C*𝒝 15360*𝒝 E*𝒝 H)*(I*𝒝 h*p^2*φ^2)) := by
+  rw [←𝓄 (by positivity : 0≤128*C*p^3*θ^2),
+    ←𝒞 (sq_nonneg _),ennreal_half_ofReal (by positivity),ennreal_half_ofReal (by positivity),
+    ←𝒞 (𝒢 _),←𝒞 (by positivity),
     direct_good_near_scalar hC hI hE hH hh hφ hp hθ]
 
 lemma Admissible.representative_good_central {d : Datum} (hd : Admissible d) :
@@ -6249,9 +6181,8 @@ lemma Admissible.representative_good_central {d : Datum} (hd : Admissible d) :
       let p := sourceRepresentative (k 0)
       let θ := cappedRepresentative (k 1)
       let E := datumEnergyNumber d
-      representativeGoodCost s F zX w k a b ≤
-        ENNReal.ofReal (cappedRepresentative (k 2)/(p*θ^2))*((ENNReal.ofReal (20*I*E))^(1/2:ℝ)*
-          (ENNReal.ofReal (128*C*p^3*θ^2)*representativeCentralCost s F zX w k a b)^(1/2:ℝ)) := by
+      representativeGoodCost s F zX w k a b ≤ 𝒜 (cappedRepresentative (k 2)/(p*θ^2))*((𝒜 (20*I*E))^(1/2:ℝ)*
+          (𝒜 (128*C*p^3*θ^2)*representativeCentralCost s F zX w k a b)^(1/2:ℝ)) := by
   obtain ⟨C,hC,hbound⟩ := hd.uniform_physicalBinDensity_constant
   refine ⟨C,hC,?_⟩
   intro s T F hs hT zX k a b I w ha hb hI hab
@@ -6273,20 +6204,19 @@ lemma Admissible.representative_good_central {d : Datum} (hd : Admissible d) :
   have hBmax : B.rmax=2*r := by dsimp [B,representativeClosedBin,r]; ring
   have hBmin : B.rmin=r/2 := rfl
   have hE := hd.datumEnergyNumber_nonneg
-  have hgood : ENNReal.ofReal I*goodFieldBudget s X (fun t=>velocity (V t)) 1 a b I (k 2)≤
-      ENNReal.ofReal (20*I*datumEnergyNumber d) := by
-    have hh := (ENNReal.le_tsum (k 2)).trans
+  have hgood : 𝒜 I*goodFieldBudget s X (fun t=>velocity (V t)) 1 a b I (k 2)≤ 𝒜 (20*I*datumEnergyNumber d) := by
+    have hh := (𝓩 (k 2)).trans
       (hs.energyPrefix.goodFieldBudget_uniform X (fun t=>velocity (V t)) 1 hJ hI hab)
     rw [hs.initial_energy_eq] at hh
     calc
-      _ ≤ ENNReal.ofReal I*((4*1+1:ℕ)*ENNReal.ofReal (4*datumEnergyNumber d)) := mul_le_mul' le_rfl hh
+      _ ≤ 𝒜 I*((4*1+1:ℕ)*𝒜 (4*datumEnergyNumber d)) := mul_le_mul' le_rfl hh
       _ = _ := by
-        norm_num only [Nat.reduceMul,Nat.reduceAdd,Nat.cast_ofNat]
-        rw [←ENNReal.ofReal_ofNat (n:=5),←ENNReal.ofReal_mul (by norm_num : (0:ℝ)≤5),
-          ←ENNReal.ofReal_mul hI.le]
+        norm_num only [𝓳,𝓴,𝓯]
+        rw [←𝓃 (n:=5),←𝒞 (by norm_num : (0:ℝ)≤5),
+          ←𝒞 hI.le]
         congr 1
         ring
-  have hangle (D : ℝ) (hD : D∈Icc B.Dmin B.Dmax) : DyadicWindow 1 (k 2) (Real.sqrt (D/2)) :=
+  have hangle (D : ℝ) (hD : D∈Icc B.Dmin B.Dmax) : DyadicWindow 1 (k 2) (𝒝 (D/2)) :=
     dyadicWindow_one_sqrt (k 2)
       (by simpa only [B,representativeClosedBin,cappedRepresentative,inv_pow] using hD.1)
       (by simpa only [B,representativeClosedBin,cappedRepresentative,inv_pow] using hD.2)
@@ -6297,11 +6227,10 @@ lemma Admissible.representative_good_central {d : Datum} (hd : Admissible d) :
   have hN : AEMeasurable N μ :=
     physicalBinDensity_aemeasurable hs.energyPrefix hT hX hV B measurableSet_Icc hJ
   have hG := hs.energyPrefix.measurable_prefixConeGood hT hX
-  let W : ConeCoordinate→ℝ≥0∞ := fun z=>ENNReal.ofReal (z.1-z.2.1)*
-      ENNReal.ofReal (prefixConeGood s T X z)
+  let W : ConeCoordinate→ℝ≥0∞ := fun z=>𝒜 (z.1-z.2.1)* 𝒜 (prefixConeGood s T X z)
   have hW : AEMeasurable W μ :=
     ((measurable_fst.sub (measurable_fst.comp measurable_snd)).ennreal_ofReal.mul hG.ennreal_ofReal).aemeasurable
-  have hfield : (∫⁻z, W z^2 ∂μ)≤ENNReal.ofReal (20*I*datumEnergyNumber d) := by
+  have hfield : (∫⁻z, W z^2 ∂μ)≤𝒜 (20*I*datumEnergyNumber d) := by
     apply le_trans _ ((hs.energyPrefix.physicalBin_goodField hT hX hV B 1 (k 2) hJ hI hangle).trans hgood)
     apply le_of_eq
     apply lintegral_congr_ae
@@ -6310,8 +6239,8 @@ lemma Admissible.representative_good_central {d : Datum} (hd : Admissible d) :
     have hr : 0≤z.1-z.2.1 := sub_nonneg.mpr hz.2.1.2
     have hg : 0≤prefixConeGood s T X z := add_nonneg (norm_nonneg _) (abs_nonneg _)
     dsimp [W]
-    rw [mul_pow,←ENNReal.ofReal_pow hr,←ENNReal.ofReal_pow hg,←ENNReal.ofReal_mul (sq_nonneg _)]
-  have hD : ∀ᵐz ∂μ,N z≤ENNReal.ofReal (128*C*p^3*θ^2) := by
+    rw [mul_pow,←𝓄 hr,←𝓄 hg,←𝒞 (sq_nonneg _)]
+  have hD : ∀ᵐz ∂μ,N z≤𝒜 (128*C*p^3*θ^2) := by
     apply ae_restrict_of_forall_mem (measurableSet_physicalBinBase hV B measurableSet_Icc)
     intro z hz
     have hh := hbound s T F hs.energyPrefix hs.initial_f X V B z.1 z.2.1 z.2.2 p θ 1
@@ -6319,24 +6248,22 @@ lemma Admissible.representative_good_central {d : Datum} (hd : Admissible d) :
       (by change p/32≤p; linarith) le_rfl (by norm_num [B,representativeClosedBin])
     have hθ1 : θ≤1 := cappedRepresentative_le_one (k 1)
     simpa only [min_eq_left hθ1] using hh
-  change ENNReal.ofReal (φ/(p*θ^2))*(∫⁻z,W z*N z ∂μ)≤_
+  change 𝒜 (φ/(p*θ^2))*(∫⁻z,W z*N z ∂μ)≤_
   apply mul_le_mul' le_rfl
   have hh := lintegral_product_bound_two μ hW hN hfield hD
     (le_rfl : (∫⁻z,N z ∂μ)≤∫⁻z,N z ∂μ) (le_rfl : μ univ≤μ univ)
   apply hh.trans
   apply mul_le_mul' le_rfl
-  exact ENNReal.rpow_le_rpow (min_le_right _ _) (by norm_num)
+  exact 𝒳 (min_le_right _ _) (by norm_num)
 
 lemma good_central_near_scalar {C E D I h p θ φ : ℝ}
     (hC : 0≤C) (hE : 0≤E) (hD : 0≤D) (hI : 0≤I) (hh : 0≤h)
     (hp : 0<p) (hθ : 0<θ) (hφ : 0≤φ) :
-    (φ/(p*θ^2))*(Real.sqrt (20*I*E)*Real.sqrt ((128*C*p^3*θ^2)*(D*(I*h*p^3*θ^2*φ^2))))=
-    Real.sqrt (2560*C*E*D)*(I*Real.sqrt h*p^2*φ^2) := by
-  rw [←Real.sqrt_mul (by positivity : 0≤20*I*E)]
-  have he : Real.sqrt ((20*I*E)*((128*C*p^3*θ^2)*(D*(I*h*p^3*θ^2*φ^2))))=
-      Real.sqrt (2560*C*E*D)*(I*Real.sqrt h*p^3*θ^2*φ) := by
-    apply (Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)).mpr
-    simp only [mul_pow,Real.sq_sqrt (by positivity : 0≤2560*C*E*D),Real.sq_sqrt hh]
+    (φ/(p*θ^2))*(𝒝 (20*I*E)*𝒝 ((128*C*p^3*θ^2)*(D*(I*h*p^3*θ^2*φ^2))))= 𝒝 (2560*C*E*D)*(I*𝒝 h*p^2*φ^2) := by
+  rw [←𝒤 (by positivity : 0≤20*I*E)]
+  have he : 𝒝 ((20*I*E)*((128*C*p^3*θ^2)*(D*(I*h*p^3*θ^2*φ^2))))= 𝒝 (2560*C*E*D)*(I*𝒝 h*p^3*θ^2*φ) := by
+    apply (𝓸 (by positivity) (by positivity)).mpr
+    simp only [mul_pow,𝒦 (by positivity : 0≤2560*C*E*D),𝒦 hh]
     ring
   rw [he]
   field_simp
@@ -6344,14 +6271,11 @@ lemma good_central_near_scalar {C E D I h p θ φ : ℝ}
 lemma good_central_far_scalar {C E D I R h p θ φ : ℝ}
     (hC : 0≤C) (hE : 0≤E) (hD : 0≤D) (hI : 0≤I) (hR : 0≤R)
     (hh : 0<h) (hp : 0<p) (hθ : 0<θ) (hφ : 0<φ) :
-    (φ/(p*θ^2))*(Real.sqrt (20*I*E)*Real.sqrt ((128*C*p^3*θ^2)*(D*(R^2/(p*h*φ^2)))))=
-    Real.sqrt (2560*C*E*D)*(Real.sqrt I*R/(Real.sqrt h*θ)) := by
-  rw [←Real.sqrt_mul (by positivity : 0≤20*I*E)]
-  have he : Real.sqrt ((20*I*E)*((128*C*p^3*θ^2)*(D*(R^2/(p*h*φ^2)))))=
-      Real.sqrt (2560*C*E*D)*(Real.sqrt I*R*p*θ/(Real.sqrt h*φ)) := by
-    apply (Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)).mpr
-    simp only [div_pow,mul_pow,Real.sq_sqrt (by positivity : 0≤2560*C*E*D),
-      Real.sq_sqrt hh.le,Real.sq_sqrt hI]
+    (φ/(p*θ^2))*(𝒝 (20*I*E)*𝒝 ((128*C*p^3*θ^2)*(D*(R^2/(p*h*φ^2)))))= 𝒝 (2560*C*E*D)*(𝒝 I*R/(𝒝 h*θ)) := by
+  rw [←𝒤 (by positivity : 0≤20*I*E)]
+  have he : 𝒝 ((20*I*E)*((128*C*p^3*θ^2)*(D*(R^2/(p*h*φ^2)))))= 𝒝 (2560*C*E*D)*(𝒝 I*R*p*θ/(𝒝 h*φ)) := by
+    apply (𝓸 (by positivity) (by positivity)).mpr
+    simp only [div_pow,mul_pow,𝒦 (by positivity : 0≤2560*C*E*D), 𝒦 hh.le,𝒦 hI]
     field_simp
     ring
   rw [he]
@@ -6360,23 +6284,21 @@ lemma good_central_far_scalar {C E D I R h p θ φ : ℝ}
 lemma good_central_near_ennreal {C E D I h p θ φ : ℝ}
     (hC : 0≤C) (hE : 0≤E) (hD : 0≤D) (hI : 0≤I) (hh : 0≤h)
     (hp : 0<p) (hθ : 0<θ) (hφ : 0≤φ) :
-    ENNReal.ofReal (φ/(p*θ^2))*((ENNReal.ofReal (20*I*E))^(1/2:ℝ)*
-      (ENNReal.ofReal (128*C*p^3*θ^2)*ENNReal.ofReal (D*(I*h*p^3*θ^2*φ^2)))^(1/2:ℝ))=
-    ENNReal.ofReal (Real.sqrt (2560*C*E*D)*(I*Real.sqrt h*p^2*φ^2)) := by
-  rw [←ENNReal.ofReal_mul (by positivity : 0≤128*C*p^3*θ^2),
+    𝒜 (φ/(p*θ^2))*((𝒜 (20*I*E))^(1/2:ℝ)*
+      (𝒜 (128*C*p^3*θ^2)*𝒜 (D*(I*h*p^3*θ^2*φ^2)))^(1/2:ℝ))= 𝒜 (𝒝 (2560*C*E*D)*(I*𝒝 h*p^2*φ^2)) := by
+  rw [←𝒞 (by positivity : 0≤128*C*p^3*θ^2),
     ennreal_half_ofReal (by positivity),ennreal_half_ofReal (by positivity),
-    ←ENNReal.ofReal_mul (Real.sqrt_nonneg _),←ENNReal.ofReal_mul (by positivity),
+    ←𝒞 (𝒢 _),←𝒞 (by positivity),
     good_central_near_scalar hC hE hD hI hh hp hθ hφ]
 
 lemma good_central_far_ennreal {C E D I R h p θ φ : ℝ}
     (hC : 0≤C) (hE : 0≤E) (hD : 0≤D) (hI : 0≤I) (hR : 0≤R)
     (hh : 0<h) (hp : 0<p) (hθ : 0<θ) (hφ : 0<φ) :
-    ENNReal.ofReal (φ/(p*θ^2))*((ENNReal.ofReal (20*I*E))^(1/2:ℝ)*
-      (ENNReal.ofReal (128*C*p^3*θ^2)*ENNReal.ofReal (D*(R^2/(p*h*φ^2))))^(1/2:ℝ))=
-    ENNReal.ofReal (Real.sqrt (2560*C*E*D)*(Real.sqrt I*R/(Real.sqrt h*θ))) := by
-  rw [←ENNReal.ofReal_mul (by positivity : 0≤128*C*p^3*θ^2),
+    𝒜 (φ/(p*θ^2))*((𝒜 (20*I*E))^(1/2:ℝ)*
+      (𝒜 (128*C*p^3*θ^2)*𝒜 (D*(R^2/(p*h*φ^2))))^(1/2:ℝ))= 𝒜 (𝒝 (2560*C*E*D)*(𝒝 I*R/(𝒝 h*θ))) := by
+  rw [←𝒞 (by positivity : 0≤128*C*p^3*θ^2),
     ennreal_half_ofReal (by positivity),ennreal_half_ofReal (by positivity),
-    ←ENNReal.ofReal_mul (Real.sqrt_nonneg _),←ENNReal.ofReal_mul (by positivity),
+    ←𝒞 (𝒢 _),←𝒞 (by positivity),
     good_central_far_scalar hC hE hD hI hR hh hp hθ hφ]
 
 noncomputable def representativeRegularGoodCost {T : ℝ} (s : Solution) (F : PhaseFlowOn s.E s.B T)
@@ -6390,23 +6312,22 @@ lemma Admissible.representative_regular_good {d : Datum} (hd : Admissible d) (T�
     ∀ (s : Solution) (T : ℝ) (F : PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX : ReceiverCurve T) (k : Fin 4→ℕ) (a b I w : ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
       cappedRepresentative (k 1)≤cappedRepresentative (k 2)/16 →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
       let p := sourceRepresentative (k 0)
       let θ := cappedRepresentative (k 1)
       let φ := cappedRepresentative (k 2)
       let h := cappedRepresentative (k 3)
       let R := representativeSharedRadius s F zX P M A w a b I (k 0,k 2)
-      representativeRegularGoodCost s F zX P M A I w k a b≤
-        ENNReal.ofReal (C*min (I*Real.sqrt h*p^2*φ^2) (Real.sqrt I*R/(Real.sqrt h*θ))) := by
+      representativeRegularGoodCost s F zX P M A I w k a b≤ 𝒜 (C*min (I*𝒝 h*p^2*φ^2) (𝒝 I*R/(𝒝 h*θ))) := by
   classical
   obtain ⟨Cd,hCd,hmag⟩ := hd.representative_good_central
   obtain ⟨Cc,hCc,hcentral⟩ := hd.representative_regular_central_shared T₀
   let E := datumEnergyNumber d
   have hE : 0≤E := hd.datumEnergyNumber_nonneg
-  let C := Real.sqrt (2560*Cd*E*Cc)
-  refine ⟨C,Real.sqrt_nonneg _,?_⟩
+  let C := 𝒝 (2560*Cd*E*Cc)
+  refine ⟨C,𝒢 _,?_⟩
   intro M A P hM hA hP s T F hs hT hTT zX k a b I w hzX ha hb hI hab hw hsmall HZ
   dsimp only
   unfold representativeRegularGoodCost
@@ -6426,27 +6347,25 @@ lemma Admissible.representative_regular_good {d : Datum} (hd : Admissible d) (T�
     have hR : 0≤R := zero_le_one.trans (representativeSharedRadius_one_le ..)
     have hmb := hmag s T F hs hT zX k a b I w ha hb hI hab
     dsimp only at hcen hmb
-    have hnear : representativeGoodCost s F zX w k a b≤
-        ENNReal.ofReal (C*(I*Real.sqrt h*p^2*φ^2)) := by
+    have hnear : representativeGoodCost s F zX w k a b≤ 𝒜 (C*(I*𝒝 h*p^2*φ^2)) := by
       apply hmb.trans
       apply le_trans _ (le_of_eq (good_central_near_ennreal hCd hE hCc hI.le hh.le hp hθ hφ.le))
       apply mul_le_mul' le_rfl
       apply mul_le_mul' le_rfl
-      apply ENNReal.rpow_le_rpow _ (by norm_num)
+      apply 𝒳 _ (by norm_num)
       apply mul_le_mul' le_rfl
       apply hcen.trans
-      exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (min_le_left _ _) hCc)
-    have hfar : representativeGoodCost s F zX w k a b≤
-        ENNReal.ofReal (C*(Real.sqrt I*R/(Real.sqrt h*θ))) := by
+      exact 𝒠 (mul_le_mul_of_nonneg_left (min_le_left _ _) hCc)
+    have hfar : representativeGoodCost s F zX w k a b≤ 𝒜 (C*(𝒝 I*R/(𝒝 h*θ))) := by
       apply hmb.trans
       apply le_trans _ (le_of_eq (good_central_far_ennreal hCd hE hCc hI.le hR hh hp hθ hφ))
       apply mul_le_mul' le_rfl
       apply mul_le_mul' le_rfl
-      apply ENNReal.rpow_le_rpow _ (by norm_num)
+      apply 𝒳 _ (by norm_num)
       apply mul_le_mul' le_rfl
       apply hcen.trans
-      exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (min_le_right _ _) hCc)
-    rw [mul_min_of_nonneg _ _ (Real.sqrt_nonneg _),ENNReal.ofReal_min]
+      exact 𝒠 (mul_le_mul_of_nonneg_left (min_le_right _ _) hCc)
+    rw [mul_min_of_nonneg _ _ (𝒢 _),𝓛]
     exact le_min hnear hfar
   · exact bot_le
 
@@ -6454,13 +6373,12 @@ lemma Admissible.representative_good_near {d : Datum} (hd : Admissible d) (T₀ 
     ∃ C : ℝ,0≤C ∧ ∀(s : Solution) (T : ℝ) (F : PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ → ∀(zX : ReceiverCurve T) (k : Fin 4→ℕ) (a b I w : ℝ),
       0≤a → b≤T → 0<I → b-a≤I →
-      representativeGoodCost s F zX w k a b ≤
-        ENNReal.ofReal (C*(I*Real.sqrt (cappedRepresentative (k 3))*(sourceRepresentative (k 0))^2*
+      representativeGoodCost s F zX w k a b ≤ 𝒜 (C*(I*𝒝 (cappedRepresentative (k 3))*(sourceRepresentative (k 0))^2*
           (cappedRepresentative (k 2))^2)) := by
   obtain ⟨Cd,hCd,hmag⟩ := hd.representative_good_Cauchy
   let E := datumEnergyNumber d
   have hE : 0≤E := hd.datumEnergyNumber_nonneg
-  refine ⟨128*Cd*Real.sqrt 15360*Real.sqrt E*Real.sqrt (max 1 T₀),by positivity,?_⟩
+  refine ⟨128*Cd*𝒝 15360*𝒝 E*𝒝 (max 1 T₀),by positivity,?_⟩
   intro s T F hs hT hTT zX k a b I w ha hb hI hab
   have hm := hmag s T F hs hT zX k a b I w ha hb hI hab
   dsimp only at hm
@@ -6471,172 +6389,160 @@ lemma Admissible.representative_good_near {d : Datum} (hd : Admissible d) (T₀ 
   have hH : 0 ≤ max 1 T := zero_le_one.trans (le_max_left _ _)
   apply hm.trans
   apply le_trans _ (le_of_eq (direct_good_near_ennreal hCd hI.le hE hH hh.le hφ.le hp hθ)) |>.trans
-  · apply ENNReal.ofReal_le_ofReal
+  · apply 𝒠
     apply mul_le_mul_of_nonneg_right _ (by positivity)
-    exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (max_le_max le_rfl hTT)) (by positivity)
+    exact mul_le_mul_of_nonneg_left (𝒸 (max_le_max le_rfl hTT)) (by positivity)
   · apply mul_le_mul' le_rfl
     apply mul_le_mul' le_rfl
-    exact ENNReal.rpow_le_rpow (min_le_left _ _) (by norm_num)
+    exact 𝒳 (min_le_left _ _) (by norm_num)
 
 lemma Admissible.representative_regular_good_shared {d : Datum} (hd : Admissible d) (T₀ : ℝ) :
     ∃ C : ℝ,0≤C ∧ ∀ M A P : ℝ,0<M → 0≤A → 0<P →
     ∀ (s : Solution) (T : ℝ) (F : PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX : ReceiverCurve T) (k : Fin 4→ℕ) (a b I w : ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
       cappedRepresentative (k 1)≤cappedRepresentative (k 2)/16 →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
       let p := sourceRepresentative (k 0)
       let θ := cappedRepresentative (k 1)
       let φ := cappedRepresentative (k 2)
       let h := cappedRepresentative (k 3)
       let R := representativeSharedRadius s F zX P M A w a b I (k 0,k 2)
-      representativeRegularGoodCost s F zX P M A I w k a b≤
-        ENNReal.ofReal (C*min (I*Real.sqrt h*p^2*φ^2) (Real.sqrt I*R/(θ*Real.sqrt h))) := by
+      representativeRegularGoodCost s F zX P M A I w k a b≤ 𝒜 (C*min (I*𝒝 h*p^2*φ^2) (𝒝 I*R/(θ*𝒝 h))) := by
   simpa only [mul_comm] using hd.representative_regular_good T₀
 
 def goodInverseHalfConstant : ℝ := (1-((2:ℝ)⁻¹)^(1/2:ℝ))⁻¹
 lemma goodInverseHalfConstant_pos : 0<goodInverseHalfConstant := by
   apply inv_pos.mpr
-  exact sub_pos.mpr (Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num))
+  exact sub_pos.mpr (𝓪 (by norm_num) (by norm_num) (by norm_num))
 
 lemma capped_inverse_half_floor_sum {p : ℝ} (hp : 0<p) (S : Finset ℕ)
     (hS : ∀nt∈S,1/p≤cappedRepresentative nt) :
-    (∑nt∈S,1/Real.sqrt (cappedRepresentative nt))≤goodInverseHalfConstant*Real.sqrt p := by
+    (∑nt∈S,1/𝒝 (cappedRepresentative nt))≤goodInverseHalfConstant*𝒝 p := by
   have hh := capped_inverse_power_sum (one_div_pos.mpr hp) (by norm_num : (0:ℝ)<1/2) S hS
-  have he (nt : ℕ) : 1/Real.sqrt (cappedRepresentative nt)=
-      Real.sqrt p*((1/p)/cappedRepresentative nt)^(1/2:ℝ) := by
-    rw [←Real.sqrt_eq_rpow,←Real.sqrt_mul hp.le]
+  have he (nt : ℕ) : 1/𝒝 (cappedRepresentative nt)= 𝒝 p*((1/p)/cappedRepresentative nt)^(1/2:ℝ) := by
+    rw [←𝓂,←𝒤 hp.le]
     rw [show p*((1/p)/cappedRepresentative nt)=1/cappedRepresentative nt by field_simp]
-    rw [Real.sqrt_div (by norm_num : (0:ℝ)≤1),Real.sqrt_one]
+    rw [𝓰 (by norm_num : (0:ℝ)≤1),𝔌]
   simp_rw [he]
-  rw [←Finset.mul_sum,mul_comm goodInverseHalfConstant]
-  exact mul_le_mul_of_nonneg_left hh (Real.sqrt_nonneg p)
+  rw [←𝒨,mul_comm goodInverseHalfConstant]
+  exact mul_le_mul_of_nonneg_left hh (𝒢 p)
 
 lemma capped_inverse_half_floor_tsum {p : ℝ} (hp : 0<p) :
-    (∑'nt : ℕ,ENNReal.ofReal (if 1/p≤cappedRepresentative nt then
-      1/Real.sqrt (cappedRepresentative nt) else 0))≤ENNReal.ofReal (goodInverseHalfConstant*Real.sqrt p) := by
+    (∑'nt : ℕ,𝒜 (if 1/p≤cappedRepresentative nt then
+      1/𝒝 (cappedRepresentative nt) else 0))≤𝒜 (goodInverseHalfConstant*𝒝 p) := by
   classical
-  rw [ENNReal.tsum_eq_iSup_sum]
+  rw [𝒲]
   apply iSup_le
   intro S
   let U := S.filter (fun nt=>1/p≤cappedRepresentative nt)
-  have he : (∑nt∈S,ENNReal.ofReal (if 1/p≤cappedRepresentative nt then
-      1/Real.sqrt (cappedRepresentative nt) else 0))=
-      ∑nt∈U,ENNReal.ofReal (1/Real.sqrt (cappedRepresentative nt)) := by
-    simp only [U,Finset.sum_filter,apply_ite,ENNReal.ofReal_zero]
-  rw [he,←ENNReal.ofReal_sum_of_nonneg (fun nt _=>by positivity)]
-  exact ENNReal.ofReal_le_ofReal (capped_inverse_half_floor_sum hp U
-    (fun nt hnt=>(Finset.mem_filter.mp hnt).2))
+  have he : (∑nt∈S,𝒜 (if 1/p≤cappedRepresentative nt then
+      1/𝒝 (cappedRepresentative nt) else 0))=
+      ∑nt∈U,𝒜 (1/𝒝 (cappedRepresentative nt)) := by
+    simp only [U,𝒼,apply_ite,𝓗]
+  rw [he,←𝒶 (fun nt _=>by positivity)]
+  exact 𝒠 (capped_inverse_half_floor_sum hp U
+    (fun nt hnt=>(𝒬.mp hnt).2))
 
 lemma good_shared_sqrt_balance {I p φ R θ : ℝ} (hI : 0≤I) (hp : 0≤p)
     (hφ : 0≤φ) (hR : 0≤R) (_ : 0<θ) :
-    Real.sqrt ((I*p^2*φ^2)*(Real.sqrt I*R/θ))=
-      Real.sqrt (I*Real.sqrt I)*Real.sqrt R*p*φ/Real.sqrt θ := by
-  rw [show (I*p^2*φ^2)*(Real.sqrt I*R/θ)=((I*Real.sqrt I)*R*(p*φ)^2)/θ by ring]
-  rw [Real.sqrt_div (by positivity),Real.sqrt_mul (by positivity : 0≤(I*Real.sqrt I)*R),
-    Real.sqrt_sq (mul_nonneg hp hφ),Real.sqrt_mul (by positivity : 0≤I*Real.sqrt I)]
+    𝒝 ((I*p^2*φ^2)*(𝒝 I*R/θ))= 𝒝 (I*𝒝 I)*𝒝 R*p*φ/𝒝 θ := by
+  rw [show (I*p^2*φ^2)*(𝒝 I*R/θ)=((I*𝒝 I)*R*(p*φ)^2)/θ by ring]
+  rw [𝓰 (by positivity),𝒤 (by positivity : 0≤(I*𝒝 I)*R), 𝒾 (mul_nonneg hp hφ),𝒤 (by positivity : 0≤I*𝒝 I)]
   ring
 
 lemma good_shared_time_comparison {I p P w R : ℝ} (hI : 0≤I) (_ : 0≤p)
     (hpP : p≤P) (hP : 0<P) (hw : 0≤w) (hIP : I≤(w/P)^2) (hR : 1≤R) :
-    Real.sqrt (I*Real.sqrt I)*Real.sqrt R*Real.sqrt p≤Real.sqrt w*Real.sqrt I*R := by
-  have hsi : Real.sqrt I≤w/P := (Real.sqrt_le_iff).mpr ⟨div_nonneg hw hP.le,hIP⟩
-  have hsiP : Real.sqrt I*P≤w := (le_div_iff₀ hP).mp hsi
-  have hsip : Real.sqrt I*p≤w := (mul_le_mul_of_nonneg_left hpP (Real.sqrt_nonneg I)).trans hsiP
+    𝒝 (I*𝒝 I)*𝒝 R*𝒝 p≤𝒝 w*𝒝 I*R := by
+  have hsi : 𝒝 I≤w/P := (𝓈).mpr ⟨div_nonneg hw hP.le,hIP⟩
+  have hsiP : 𝒝 I*P≤w := (le_div_iff₀ hP).mp hsi
+  have hsip : 𝒝 I*p≤w := (mul_le_mul_of_nonneg_left hpP (𝒢 I)).trans hsiP
   have hR0 : 0≤R := zero_le_one.trans hR
-  have hsR : Real.sqrt R≤R := by nlinarith [Real.sq_sqrt hR0,Real.sqrt_nonneg R]
-  have hh : Real.sqrt (I*Real.sqrt I)*Real.sqrt p≤Real.sqrt w*Real.sqrt I := by
-    rw [←Real.sqrt_mul (by positivity),←Real.sqrt_mul hw]
-    apply Real.sqrt_le_sqrt
+  have hsR : 𝒝 R≤R := by nlinarith [𝒦 hR0,𝒢 R]
+  have hh : 𝒝 (I*𝒝 I)*𝒝 p≤𝒝 w*𝒝 I := by
+    rw [←𝒤 (by positivity),←𝒤 hw]
+    apply 𝒸
     nlinarith [mul_le_mul_of_nonneg_left hsip hI]
   calc
-    _=(Real.sqrt (I*Real.sqrt I)*Real.sqrt p)*Real.sqrt R := by ring
-    _≤(Real.sqrt w*Real.sqrt I)*R := mul_le_mul hh hsR (Real.sqrt_nonneg _) (by positivity)
+    _=(𝒝 (I*𝒝 I)*𝒝 p)*𝒝 R := by ring
+    _≤(𝒝 w*𝒝 I)*R := mul_le_mul hh hsR (𝒢 _) (by positivity)
     _=_ := by ring
 
 lemma capped_half_tail_sum {x : ℝ} (hx : 0<x) :
-    (∑'n : ℕ,ENNReal.ofReal (if cappedRepresentative n≤x then Real.sqrt (cappedRepresentative n) else 0))≤
-      ENNReal.ofReal (goodInverseHalfConstant*Real.sqrt x) := by
+    (∑'n : ℕ,𝒜 (if cappedRepresentative n≤x then 𝒝 (cappedRepresentative n) else 0))≤ 𝒜 (goodInverseHalfConstant*𝒝 x) := by
   classical
-  rw [ENNReal.tsum_eq_iSup_sum]
+  rw [𝒲]
   apply iSup_le
   intro S
   let U := S.filter (fun n=>cappedRepresentative n≤x)
-  have he : (∑n∈S,ENNReal.ofReal (if cappedRepresentative n≤x then Real.sqrt (cappedRepresentative n) else 0))=
-      ∑n∈U,ENNReal.ofReal (Real.sqrt (cappedRepresentative n)) := by simp [U,Finset.sum_filter,apply_ite]
-  rw [he,←ENNReal.ofReal_sum_of_nonneg (fun n _=>Real.sqrt_nonneg _)]
-  apply ENNReal.ofReal_le_ofReal
+  have he : (∑n∈S,𝒜 (if cappedRepresentative n≤x then 𝒝 (cappedRepresentative n) else 0))=
+      ∑n∈U,𝒜 (𝒝 (cappedRepresentative n)) := by simp [U,𝒼,apply_ite]
+  rw [he,←𝒶 (fun n _=>𝒢 _)]
+  apply 𝒠
   have hh := capped_positive_power_sum_unscaled hx (by norm_num : (0:ℝ)<1/2) U
-    (fun n hn=>(Finset.mem_filter.mp hn).2)
-  simpa only [goodInverseHalfConstant,←Real.sqrt_eq_rpow] using hh
+    (fun n hn=>(𝒬.mp hn).2)
+  simpa only [goodInverseHalfConstant,←𝓂] using hh
 
 lemma capped_floor_count_half {p : ℝ} (hp : 0<p) :
-    (∑'nt : ℕ,if 1/p≤cappedRepresentative nt then (1:ℝ≥0∞) else 0)≤
-      ENNReal.ofReal (goodInverseHalfConstant*Real.sqrt p) := by
+    (∑'nt : ℕ,if 1/p≤cappedRepresentative nt then (1:ℝ≥0∞) else 0)≤ 𝒜 (goodInverseHalfConstant*𝒝 p) := by
   classical
   apply le_trans _ (capped_inverse_half_floor_tsum hp)
-  apply ENNReal.tsum_le_tsum
+  apply 𝒩
   intro nt
   split_ifs with ht
-  · rw [←ENNReal.ofReal_one]
-    apply ENNReal.ofReal_le_ofReal
-    apply (le_div_iff₀ (Real.sqrt_pos.mpr (cappedRepresentative_pos nt))).mpr
+  · rw [←𝓽]
+    apply 𝒠
+    apply (le_div_iff₀ (𝓏.mpr (cappedRepresentative_pos nt))).mpr
     simpa using Real.sqrt_le_one.mpr (cappedRepresentative_le_one nt)
   · simp
 
 lemma good_exception_model_sum {P I p : ℝ} (hP : 0<P) (hI : 0≤I) (hp : 0<p) :
     (∑'nf : ℕ,∑'nt : ℕ,∑'nr : ℕ,
       if 1/p≤cappedRepresentative nt then if cappedRepresentative nr≤1/P^2 then
-        ENNReal.ofReal (I*Real.sqrt (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2)
-      else 0 else 0)≤
-      ENNReal.ofReal (2*goodInverseHalfConstant^2*I*p^2*Real.sqrt p/P) := by
+        𝒜 (I*𝒝 (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2)
+      else 0 else 0)≤ 𝒜 (2*goodInverseHalfConstant^2*I*p^2*𝒝 p/P) := by
   classical
   have hD := goodInverseHalfConstant_pos.le
   have hr (nf nt : ℕ) : (∑'nr : ℕ,if cappedRepresentative nr≤1/P^2 then
-      ENNReal.ofReal (I*Real.sqrt (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0)≤
-        ENNReal.ofReal (I*p^2*(cappedRepresentative nf)^2)*ENNReal.ofReal (goodInverseHalfConstant/P) := by
+      𝒜 (I*𝒝 (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0)≤ 𝒜 (I*p^2*(cappedRepresentative nf)^2)*𝒜 (goodInverseHalfConstant/P) := by
     have hc : 0≤I*p^2*(cappedRepresentative nf)^2 := by positivity
     have he (nr : ℕ) : (if cappedRepresentative nr≤1/P^2 then
-        ENNReal.ofReal (I*Real.sqrt (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0)=
-      ENNReal.ofReal (I*p^2*(cappedRepresentative nf)^2)*
-        ENNReal.ofReal (if cappedRepresentative nr≤1/P^2 then Real.sqrt (cappedRepresentative nr) else 0) := by
+        𝒜 (I*𝒝 (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0)= 𝒜 (I*p^2*(cappedRepresentative nf)^2)* 𝒜 (if cappedRepresentative nr≤1/P^2 then 𝒝 (cappedRepresentative nr) else 0) := by
       split_ifs with h
-      · rw [←ENNReal.ofReal_mul hc]; congr 1; ring
+      · rw [←𝒞 hc]; congr 1; ring
       · simp
-    simp_rw [he,ENNReal.tsum_mul_left]
+    simp_rw [he,𝒻]
     apply mul_le_mul' le_rfl
     have hh := capped_half_tail_sum (by positivity : 0<(1:ℝ)/P^2)
-    simpa only [Real.sqrt_div (by norm_num : (0:ℝ)≤1),Real.sqrt_one,Real.sqrt_sq hP.le,mul_one_div] using hh
+    simpa only [𝓰 (by norm_num : (0:ℝ)≤1),𝔌,𝒾 hP.le,mul_one_div] using hh
   have ht (nf : ℕ) : (∑'nt : ℕ,∑'nr : ℕ,
       if 1/p≤cappedRepresentative nt then if cappedRepresentative nr≤1/P^2 then
-        ENNReal.ofReal (I*Real.sqrt (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0 else 0)≤
-      ENNReal.ofReal (goodInverseHalfConstant^2*I*p^2*Real.sqrt p/P*(cappedRepresentative nf)^2) := by
+        𝒜 (I*𝒝 (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0 else 0)≤ 𝒜 (goodInverseHalfConstant^2*I*p^2*𝒝 p/P*(cappedRepresentative nf)^2) := by
     have hc : 0≤I*p^2*(cappedRepresentative nf)^2 := by positivity
     calc
-      _≤(ENNReal.ofReal (I*p^2*(cappedRepresentative nf)^2)*ENNReal.ofReal (goodInverseHalfConstant/P))*
+      _≤(𝒜 (I*p^2*(cappedRepresentative nf)^2)*𝒜 (goodInverseHalfConstant/P))*
           (∑'nt : ℕ,if 1/p≤cappedRepresentative nt then (1:ℝ≥0∞) else 0) := by
-        rw [←ENNReal.tsum_mul_left]
-        apply ENNReal.tsum_le_tsum
+        rw [←𝒻]
+        apply 𝒩
         intro nt
         split_ifs with hnt
         · simpa only [mul_one] using hr nf nt
         · simp
-      _≤(ENNReal.ofReal (I*p^2*(cappedRepresentative nf)^2)*ENNReal.ofReal (goodInverseHalfConstant/P))*
-          ENNReal.ofReal (goodInverseHalfConstant*Real.sqrt p) := mul_le_mul' le_rfl (capped_floor_count_half hp)
+      _≤(𝒜 (I*p^2*(cappedRepresentative nf)^2)*𝒜 (goodInverseHalfConstant/P))* 𝒜 (goodInverseHalfConstant*𝒝 p) := mul_le_mul' le_rfl (capped_floor_count_half hp)
       _=_ := by
-        rw [←ENNReal.ofReal_mul hc,←ENNReal.ofReal_mul (mul_nonneg hc (div_nonneg hD hP.le))]
+        rw [←𝒞 hc,←𝒞 (mul_nonneg hc (div_nonneg hD hP.le))]
         congr 1; ring
-  have hsq : (∑'nf : ℕ,ENNReal.ofReal ((cappedRepresentative nf)^2))≤2 := by
+  have hsq : (∑'nf : ℕ,𝒜 ((cappedRepresentative nf)^2))≤2 := by
     have hh := capped_square_tail_sum (by norm_num : (0:ℝ)<1)
-    simpa only [ite_eq_left (cappedRepresentative_le_one _),one_pow,ENNReal.ofReal_ofNat,mul_one] using hh
-  have hc : 0≤goodInverseHalfConstant^2*I*p^2*Real.sqrt p/P := by positivity
+    simpa only [ite_eq_left (cappedRepresentative_le_one _),one_pow,𝓃,mul_one] using hh
+  have hc : 0≤goodInverseHalfConstant^2*I*p^2*𝒝 p/P := by positivity
   calc
-    _≤∑'nf : ℕ,ENNReal.ofReal (goodInverseHalfConstant^2*I*p^2*Real.sqrt p/P*(cappedRepresentative nf)^2) := ENNReal.tsum_le_tsum ht
-    _=ENNReal.ofReal (goodInverseHalfConstant^2*I*p^2*Real.sqrt p/P)*(∑'nf : ℕ,ENNReal.ofReal ((cappedRepresentative nf)^2)) := by
-      simp_rw [ENNReal.ofReal_mul hc,ENNReal.tsum_mul_left]
-    _≤ENNReal.ofReal (goodInverseHalfConstant^2*I*p^2*Real.sqrt p/P)*2 := mul_le_mul' le_rfl hsq
-    _=_ := by rw [←ENNReal.ofReal_ofNat 2,←ENNReal.ofReal_mul hc]; congr 1; ring
+    _≤∑'nf : ℕ,𝒜 (goodInverseHalfConstant^2*I*p^2*𝒝 p/P*(cappedRepresentative nf)^2) := 𝒩 ht
+    _=𝒜 (goodInverseHalfConstant^2*I*p^2*𝒝 p/P)*(∑'nf : ℕ,𝒜 ((cappedRepresentative nf)^2)) := by
+      simp_rw [𝒞 hc,𝒻]
+    _≤𝒜 (goodInverseHalfConstant^2*I*p^2*𝒝 p/P)*2 := mul_le_mul' le_rfl hsq
+    _=_ := by rw [←𝓃 2,←𝒞 hc]; congr 1; ring
 
 noncomputable def representativeExceptionGoodCost {T : ℝ} (s : Solution) (F : PhaseFlowOn s.E s.B T)
     (zX : ReceiverCurve T) (P M A I w : ℝ) (k : Fin 4→ℕ) (a b : ℝ) : ℝ≥0∞ := by
@@ -6660,8 +6566,7 @@ lemma Admissible.good_exception_triple_sum {d : Datum} (hd : Admissible d) (T₀
       0≤a → b≤T → 0<I → b-a≤I → 0<w →
       (∑'nf : ℕ,∑'nt : ℕ,∑'nr : ℕ,
         if 1/sourceRepresentative np≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative nf/16 then
-          representativeExceptionGoodCost s F zX P M A I w ![np,nt,nf,nr] a b else 0)≤
-        ENNReal.ofReal (C*I*(sourceRepresentative np)^2*Real.sqrt (sourceRepresentative np)/P) := by
+          representativeExceptionGoodCost s F zX P M A I w ![np,nt,nf,nr] a b else 0)≤ 𝒜 (C*I*(sourceRepresentative np)^2*𝒝 (sourceRepresentative np)/P) := by
   classical
   obtain ⟨Cn,hCn,hnear⟩ := hd.representative_good_near T₀
   refine ⟨2*goodInverseHalfConstant^2*Cn,by positivity,?_⟩
@@ -6670,9 +6575,8 @@ lemma Admissible.good_exception_triple_sum {d : Datum} (hd : Admissible d) (T₀
   have hp : 0<p := by dsimp [p,sourceRepresentative]; positivity
   have hpoint (nf nt nr : ℕ) :
       (if 1/p≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative nf/16 then
-        representativeExceptionGoodCost s F zX P M A I w ![np,nt,nf,nr] a b else 0)≤
-      ENNReal.ofReal Cn*(if 1/p≤cappedRepresentative nt then if cappedRepresentative nr≤1/P^2 then
-        ENNReal.ofReal (I*Real.sqrt (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0 else 0) := by
+        representativeExceptionGoodCost s F zX P M A I w ![np,nt,nf,nr] a b else 0)≤ 𝒜 Cn*(if 1/p≤cappedRepresentative nt then if cappedRepresentative nr≤1/P^2 then
+        𝒜 (I*𝒝 (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0 else 0) := by
     by_cases ht : 1/p≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative nf/16
     · rw [ite_eq_left ht,ite_eq_left ht.1]
       by_cases hr : regularCentralIndex P M A I w ![np,nt,nf,nr]
@@ -6687,35 +6591,31 @@ lemma Admissible.good_exception_triple_sum {d : Datum} (hd : Admissible d) (T₀
             (small_deficit_stabilityLength hP hM hp hw (cappedRepresentative_pos _) hf)
         rw [ite_eq_left hnr,representativeExceptionGoodCost,ite_eq_right hr]
         apply (hnear s T F hs hT hTT zX ![np,nt,nf,nr] a b I w ha hb hI hJI).trans_eq
-        rw [←ENNReal.ofReal_mul hCn]
+        rw [←𝒞 hCn]
         congr 1
     · rw [ite_eq_right ht]
       exact bot_le
   calc
-    _≤∑'nf : ℕ,∑'nt : ℕ,∑'nr : ℕ,
-        ENNReal.ofReal Cn*(if 1/p≤cappedRepresentative nt then if cappedRepresentative nr≤1/P^2 then
-          ENNReal.ofReal (I*Real.sqrt (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0 else 0) :=
-      ENNReal.tsum_le_tsum (fun nf=>ENNReal.tsum_le_tsum (fun nt=>ENNReal.tsum_le_tsum (hpoint nf nt)))
-    _=ENNReal.ofReal Cn*(∑'nf : ℕ,∑'nt : ℕ,∑'nr : ℕ,
+    _≤∑'nf : ℕ,∑'nt : ℕ,∑'nr : ℕ, 𝒜 Cn*(if 1/p≤cappedRepresentative nt then if cappedRepresentative nr≤1/P^2 then
+          𝒜 (I*𝒝 (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0 else 0) := 𝒩 (fun nf=>𝒩 (fun nt=>𝒩 (hpoint nf nt)))
+    _=𝒜 Cn*(∑'nf : ℕ,∑'nt : ℕ,∑'nr : ℕ,
         if 1/p≤cappedRepresentative nt then if cappedRepresentative nr≤1/P^2 then
-          ENNReal.ofReal (I*Real.sqrt (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0 else 0) := by
-      simp only [ENNReal.tsum_mul_left]
-    _≤ENNReal.ofReal Cn*ENNReal.ofReal (2*goodInverseHalfConstant^2*I*p^2*Real.sqrt p/P) :=
+          𝒜 (I*𝒝 (cappedRepresentative nr)*p^2*(cappedRepresentative nf)^2) else 0 else 0) := by
+      simp only [𝒻]
+    _≤𝒜 Cn*𝒜 (2*goodInverseHalfConstant^2*I*p^2*𝒝 p/P) :=
       mul_le_mul' le_rfl (good_exception_model_sum hP hI.le hp)
-    _=_ := by rw [←ENNReal.ofReal_mul hCn]; congr 1; dsimp only [p]; ring
+    _=_ := by rw [←𝒞 hCn]; congr 1; dsimp only [p]; ring
 
 lemma Admissible.good_regular_radial {d : Datum} (hd : Admissible d) (T₀ : ℝ) :
     ∃C : ℝ,0≤C ∧ ∀M A P : ℝ,0<M → 0≤A → 0<P →
     ∀ (s : Solution) (T : ℝ) (F : PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX : ReceiverCurve T) (np nt nf : ℕ) (a b I w : ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
       cappedRepresentative nt≤cappedRepresentative nf/16 →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
-      (∑'nr : ℕ,representativeRegularGoodCost s F zX P M A I w ![np,nt,nf,nr] a b)≤
-        ENNReal.ofReal (C*Real.sqrt (I*Real.sqrt I)*
-          Real.sqrt (representativeSharedRadius s F zX P M A w a b I (np,nf))*
-          sourceRepresentative np*cappedRepresentative nf/Real.sqrt (cappedRepresentative nt)) := by
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
+      (∑'nr : ℕ,representativeRegularGoodCost s F zX P M A I w ![np,nt,nf,nr] a b)≤ 𝒜 (C*𝒝 (I*𝒝 I)* 𝒝 (representativeSharedRadius s F zX P M A w a b I (np,nf))*
+          sourceRepresentative np*cappedRepresentative nf/𝒝 (cappedRepresentative nt)) := by
   obtain ⟨C,hC,hbound⟩ := hd.representative_regular_good_shared T₀
   have hD : 0≤dyadicBalanceConstant (1/2) (1/2) := (dyadicBalanceConstant_pos (by norm_num) (by norm_num)).le
   refine ⟨C*dyadicBalanceConstant (1/2) (1/2),mul_nonneg hC hD,?_⟩
@@ -6728,21 +6628,20 @@ lemma Admissible.good_regular_radial {d : Datum} (hd : Admissible d) (T₀ : ℝ
   have ht : 0<θ := cappedRepresentative_pos nt
   have hf : 0<φ := cappedRepresentative_pos nf
   have hR : 0≤R := zero_le_one.trans (representativeSharedRadius_one_le ..)
-  have he (nr : ℕ) : min (I*Real.sqrt (cappedRepresentative nr)*p^2*φ^2)
-        (Real.sqrt I*R/(θ*Real.sqrt (cappedRepresentative nr)))=
-      min ((I*p^2*φ^2)*Real.sqrt (1*cappedRepresentative nr))
-        ((Real.sqrt I*R/θ)/Real.sqrt (1*cappedRepresentative nr)) := by
+  have he (nr : ℕ) : min (I*𝒝 (cappedRepresentative nr)*p^2*φ^2)
+        (𝒝 I*R/(θ*𝒝 (cappedRepresentative nr)))=
+      min ((I*p^2*φ^2)*𝒝 (1*cappedRepresentative nr))
+        ((𝒝 I*R/θ)/𝒝 (1*cappedRepresentative nr)) := by
     simp only [one_mul]
     congr 1 <;> ring
   calc
-    _≤∑'nr : ℕ,ENNReal.ofReal (C*min (I*Real.sqrt (cappedRepresentative nr)*p^2*φ^2)
-        (Real.sqrt I*R/(θ*Real.sqrt (cappedRepresentative nr)))) := by
-      apply ENNReal.tsum_le_tsum
+    _≤∑'nr : ℕ,𝒜 (C*min (I*𝒝 (cappedRepresentative nr)*p^2*φ^2)
+        (𝒝 I*R/(θ*𝒝 (cappedRepresentative nr)))) := by
+      apply 𝒩
       intro nr
       exact hbound M A P hM hA hP s T F hs hT hTT zX ![np,nt,nf,nr] a b I w
         hzX ha hb hI hJI hw hsmall HZ
-    _≤ENNReal.ofReal (C*dyadicBalanceConstant (1/2) (1/2)*
-        Real.sqrt ((I*p^2*φ^2)*(Real.sqrt I*R/θ))) := by
+    _≤𝒜 (C*dyadicBalanceConstant (1/2) (1/2)* 𝒝 ((I*p^2*φ^2)*(𝒝 I*R/θ))) := by
       simp_rw [he]
       exact capped_sqrt_radius_ennreal_sum (by positivity) (by positivity) (by norm_num) hC
     _=_ := by
@@ -6755,13 +6654,12 @@ lemma Admissible.good_regular_double_sum {d : Datum} (hd : Admissible d) (T₀ :
     ∀ (s : Solution) (T : ℝ) (F : PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX : ReceiverCurve T) (np nf : ℕ) (a b I w : ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w →
       sourceRepresentative np≤P → I≤(w/P)^2 →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
       (∑'nt : ℕ,∑'nr : ℕ,if 1/sourceRepresentative np≤cappedRepresentative nt ∧
         cappedRepresentative nt≤cappedRepresentative nf/16 then
-          representativeRegularGoodCost s F zX P M A I w ![np,nt,nf,nr] a b else 0)≤
-        ENNReal.ofReal (C*Real.sqrt w*Real.sqrt I*representativeSharedRadius s F zX P M A w a b I (np,nf)*
+          representativeRegularGoodCost s F zX P M A I w ![np,nt,nf,nr] a b else 0)≤ 𝒜 (C*𝒝 w*𝒝 I*representativeSharedRadius s F zX P M A w a b I (np,nf)*
           sourceRepresentative np*cappedRepresentative nf) := by
   classical
   obtain ⟨C,hC,hbound⟩ := hd.good_regular_radial T₀
@@ -6774,31 +6672,29 @@ lemma Admissible.good_regular_double_sum {d : Datum} (hd : Admissible d) (T₀ :
   have hp : 0<p := by dsimp [p,sourceRepresentative]; positivity
   have hφ : 0<φ := cappedRepresentative_pos _
   have hR := representativeSharedRadius_one_le s F zX P M A w a b I (np,nf)
-  have hc : 0≤C*Real.sqrt (I*Real.sqrt I)*Real.sqrt R*p*φ := by positivity
+  have hc : 0≤C*𝒝 (I*𝒝 I)*𝒝 R*p*φ := by positivity
   have hsum : (∑'nt : ℕ,∑'nr : ℕ,if 1/p≤cappedRepresentative nt ∧ cappedRepresentative nt≤φ/16 then
-      representativeRegularGoodCost s F zX P M A I w ![np,nt,nf,nr] a b else 0)≤
-      ENNReal.ofReal (C*Real.sqrt (I*Real.sqrt I)*Real.sqrt R*p*φ)*
-        (∑'nt : ℕ,ENNReal.ofReal (if 1/p≤cappedRepresentative nt then 1/Real.sqrt (cappedRepresentative nt) else 0)) := by
-    rw [←ENNReal.tsum_mul_left]
-    apply ENNReal.tsum_le_tsum
+      representativeRegularGoodCost s F zX P M A I w ![np,nt,nf,nr] a b else 0)≤ 𝒜 (C*𝒝 (I*𝒝 I)*𝒝 R*p*φ)*
+        (∑'nt : ℕ,𝒜 (if 1/p≤cappedRepresentative nt then 1/𝒝 (cappedRepresentative nt) else 0)) := by
+    rw [←𝒻]
+    apply 𝒩
     intro nt
     by_cases ht : 1/p≤cappedRepresentative nt ∧ cappedRepresentative nt≤φ/16
     · simp only [ite_eq_left ht,ite_eq_left ht.1]
       apply (hbound M A P hM hA hP s T F hs hT hTT zX np nt nf a b I w
         hzX ha hb hI hJI hw ht.2 HZ).trans_eq
-      rw [←ENNReal.ofReal_mul hc]
+      rw [←𝒞 hc]
       congr 1
       ring
     · simp only [ite_eq_right ht,tsum_zero]
       exact bot_le
   apply hsum.trans
   calc
-    _≤ENNReal.ofReal (C*Real.sqrt (I*Real.sqrt I)*Real.sqrt R*p*φ)*
-        ENNReal.ofReal (goodInverseHalfConstant*Real.sqrt p) :=
+    _≤𝒜 (C*𝒝 (I*𝒝 I)*𝒝 R*p*φ)* 𝒜 (goodInverseHalfConstant*𝒝 p) :=
       mul_le_mul' le_rfl (capped_inverse_half_floor_tsum hp)
     _≤_ := by
-      rw [←ENNReal.ofReal_mul hc]
-      apply ENNReal.ofReal_le_ofReal
+      rw [←𝒞 hc]
+      apply 𝒠
       have hh := mul_le_mul_of_nonneg_left
         (good_shared_time_comparison hI.le hp.le hpP hP hw.le hIP hR)
         (show 0≤C*goodInverseHalfConstant*p*φ by positivity)
@@ -6809,23 +6705,22 @@ lemma Admissible.good_regular_double_sum {d : Datum} (hd : Admissible d) (T₀ :
 
 
 lemma Admissible.good_regular_uniform {d : Datum} (hd : Admissible d) (T₀ : ℝ) :
-    ∃ C : ℝ,0≤C ∧ ∀ M A P : ℝ,0<M → 0≤A → 1≤P → 1≤Real.log (2+P) →
+    ∃ C : ℝ,0≤C ∧ ∀ M A P : ℝ,0<M → 0≤A → 1≤P → 1≤𝒣 (2+P) →
     ∀ (s : Solution) (T : ℝ) (F : PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX : ReceiverCurve T) (a b I w : ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w → w≤P → I≤(w/P)^2 →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → b-a≤I → 0<w → w≤P → I≤(w/P)^2 →
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
       let Q := {n : ℕ×ℕ | sourceRepresentative n.1≤P ∧
         1/sourceRepresentative n.1≤cappedRepresentative n.2}
       (∑'n : ℕ×ℕ,Q.indicator (fun n=>∑'nt : ℕ,∑'nr : ℕ,
         if 1/sourceRepresentative n.1≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative n.2/16 then
-          representativeRegularGoodCost s F zX P M A I w ![n.1,nt,n.2,nr] a b else 0) n)≤
-        ENNReal.ofReal (C*Real.sqrt w*(P*Real.sqrt I+(M+Real.sqrt A)*I*P^2*Real.log (2+P)/w)) := by
+          representativeRegularGoodCost s F zX P M A I w ![n.1,nt,n.2,nr] a b else 0) n)≤ 𝒜 (C*𝒝 w*(P*𝒝 I+(M+𝒝 A)*I*P^2*𝒣 (2+P)/w)) := by
   classical
   obtain ⟨Cc,hCc,hcentral⟩ := hd.good_regular_double_sum T₀
   let E := 3468*datumEnergyNumber d
-  let D := pairCountConstant+4*Real.sqrt pairCountConstant+2
-  let K := 4+16384*Real.sqrt E*D
+  let D := pairCountConstant+4*𝒝 pairCountConstant+2
+  let K := 4+16384*𝒝 E*D
   have hE : 0≤E := mul_nonneg (by norm_num) hd.datumEnergyNumber_nonneg
   have hD : 0≤D := by dsimp [D]; exact add_nonneg (add_nonneg pairCountConstant_pos.le (by positivity)) (by norm_num)
   have hK : 0≤K := by dsimp [K]; positivity
@@ -6842,40 +6737,40 @@ lemma Admissible.good_regular_uniform {d : Datum} (hd : Admissible d) (T₀ : �
   have hpair (n : ℕ×ℕ) (hn : n∈Q) : sourceRepresentative n.1≤P ∧
       1/sourceRepresentative n.1≤cappedRepresentative n.2 := hn
   obtain ⟨hJs,hJsum,hJeq⟩ := hs.representativeJointEnergy_sum hd F zX hI hJI
-  rw [ENNReal.tsum_eq_iSup_sum]
+  rw [𝒲]
   apply iSup_le
   intro S
   let U := S.filter (fun n=>n∈Q)
-  have hU (n) (hn : n∈U) : n∈Q := (Finset.mem_filter.mp hn).2
+  have hU (n) (hn : n∈U) : n∈Q := (𝒬.mp hn).2
   have he : (∑n∈S,Q.indicator (fun n=>∑'nt : ℕ,∑'nr : ℕ,
       if 1/sourceRepresentative n.1≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative n.2/16 then
         representativeRegularGoodCost s F zX P M A I w ![n.1,nt,n.2,nr] a b else 0) n)=
       ∑n∈U,(∑'nt : ℕ,∑'nr : ℕ,if 1/sourceRepresentative n.1≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative n.2/16 then
         representativeRegularGoodCost s F zX P M A I w ![n.1,nt,n.2,nr] a b else 0) := by
-    simp [U,Finset.sum_filter,indicator_apply]
+    simp [U,𝒼,indicator_apply]
   rw [he]
   have hJn (n : ℕ×ℕ) : 0≤J n := representativeJointEnergy_nonneg ..
   have hbudget : ∑n∈U,J n≤E := (hJs.sum_le_tsum U (fun n _=>hJn n)).trans hJsum
   have hn := shared_radius_pair_sum hP hL hM.le hA hI.le hw hwP hE U J
     (fun n _=>hJn n) hbudget (fun n hn=>hpair n (hU n hn))
-  change (∑n∈U,Real.sqrt I*R n*sourceRepresentative n.1*cappedRepresentative n.2)≤
-    K*(P*Real.sqrt I+(M+Real.sqrt A)*I*P^2*Real.log (2+P)/w) at hn
+  change (∑n∈U,𝒝 I*R n*sourceRepresentative n.1*cappedRepresentative n.2)≤
+    K*(P*𝒝 I+(M+𝒝 A)*I*P^2*𝒣 (2+P)/w) at hn
   calc
-    _≤∑n∈U,ENNReal.ofReal (Cc*Real.sqrt w*Real.sqrt I*R n*sourceRepresentative n.1*cappedRepresentative n.2) := by
-      apply Finset.sum_le_sum
+    _≤∑n∈U,𝒜 (Cc*𝒝 w*𝒝 I*R n*sourceRepresentative n.1*cappedRepresentative n.2) := by
+      apply 𝒵
       intro n hn
       exact hcentral M A P hM hA hP0 s T F hs hT hTT zX n.1 n.2 a b I w
         hzX ha hb hI hJI hw (hU n hn).1 hIP HZ
-    _=ENNReal.ofReal ((Cc*Real.sqrt w)*(∑n∈U,Real.sqrt I*R n*sourceRepresentative n.1*cappedRepresentative n.2)) := by
-      rw [←ENNReal.ofReal_sum_of_nonneg (fun n _=>by
-        exact mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg hCc (Real.sqrt_nonneg w)) (Real.sqrt_nonneg I)) (hR n).le) (hp _).le) (cappedRepresentative_pos _).le)]
+    _=𝒜 ((Cc*𝒝 w)*(∑n∈U,𝒝 I*R n*sourceRepresentative n.1*cappedRepresentative n.2)) := by
+      rw [←𝒶 (fun n _=>by
+        exact mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg hCc (𝒢 w)) (𝒢 I)) (hR n).le) (hp _).le) (cappedRepresentative_pos _).le)]
       congr 1
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝒨]
+      apply 𝒱 rfl
       intro n hn
       ring
-    _≤_ := ENNReal.ofReal_le_ofReal (by
-      have hh := mul_le_mul_of_nonneg_left hn (mul_nonneg hCc (Real.sqrt_nonneg w))
+    _≤_ := 𝒠 (by
+      have hh := mul_le_mul_of_nonneg_left hn (mul_nonneg hCc (𝒢 w))
       simpa only [mul_assoc, mul_left_comm, mul_comm] using hh)
 
 
@@ -6884,18 +6779,18 @@ lemma Admissible.good_regular_uniform {d : Datum} (hd : Admissible d) (T₀ : �
 
 lemma sourceRepresentative_twohalf_sum {P : ℝ} (hP : 0≤P) (S : Finset ℕ)
     (hS : ∀np∈S,sourceRepresentative np≤P) :
-    (∑np∈S,(sourceRepresentative np)^2*Real.sqrt (sourceRepresentative np))≤2*P^2*Real.sqrt P := by
+    (∑np∈S,(sourceRepresentative np)^2*𝒝 (sourceRepresentative np))≤2*P^2*𝒝 P := by
   have hp (np : ℕ) : 0 ≤ sourceRepresentative np := by unfold sourceRepresentative; positivity
   calc
-    _≤∑np∈S,(P*Real.sqrt P)*sourceRepresentative np := by
-      apply Finset.sum_le_sum
+    _≤∑np∈S,(P*𝒝 P)*sourceRepresentative np := by
+      apply 𝒵
       intro np hn
-      have hh := mul_le_mul (hS np hn) (Real.sqrt_le_sqrt (hS np hn)) (Real.sqrt_nonneg _) hP
+      have hh := mul_le_mul (hS np hn) (𝒸 (hS np hn)) (𝒢 _) hP
       have hh' := mul_le_mul_of_nonneg_right hh (hp np)
       nlinarith only [hh']
-    _=(P*Real.sqrt P)*(∑np∈S,sourceRepresentative np) := (Finset.mul_sum ..).symm
-    _≤(P*Real.sqrt P)*(2*P) := mul_le_mul_of_nonneg_left (sourceRepresentative_sum_bound hP S hS) (by positivity)
-    _=2*P^2*Real.sqrt P := by ring
+    _=(P*𝒝 P)*(∑np∈S,sourceRepresentative np) := (𝒨 ..).symm
+    _≤(P*𝒝 P)*(2*P) := mul_le_mul_of_nonneg_left (sourceRepresentative_sum_bound hP S hS) (by positivity)
+    _=2*P^2*𝒝 P := by ring
 
 lemma Admissible.good_exception_uniform {d : Datum} (hd : Admissible d) (T₀ : ℝ) :
     ∃C : ℝ,0≤C ∧ ∀M A P : ℝ,1≤M → 0<P →
@@ -6907,8 +6802,7 @@ lemma Admissible.good_exception_uniform {d : Datum} (hd : Admissible d) (T₀ : 
         1/sourceRepresentative n.1≤cappedRepresentative n.2}
       (∑'n : ℕ×ℕ,Q.indicator (fun n=>∑'nt : ℕ,∑'nr : ℕ,
         if 1/sourceRepresentative n.1≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative n.2/16 then
-          representativeExceptionGoodCost s F zX P M A I w ![n.1,nt,n.2,nr] a b else 0) n)≤
-        ENNReal.ofReal (C*I*P*Real.sqrt P) := by
+          representativeExceptionGoodCost s F zX P M A I w ![n.1,nt,n.2,nr] a b else 0) n)≤ 𝒜 (C*I*P*𝒝 P) := by
   classical
   obtain ⟨Cn,hCn,hnear⟩ := hd.good_exception_triple_sum T₀
   refine ⟨2*Cn,by positivity,?_⟩
@@ -6924,38 +6818,37 @@ lemma Admissible.good_exception_uniform {d : Datum} (hd : Admissible d) (T₀ : 
       if 1/sourceRepresentative n.1≤cappedRepresentative nt ∧ cappedRepresentative nt≤cappedRepresentative n.2/16 then
         representativeExceptionGoodCost s F zX P M A I w ![n.1,nt,n.2,nr] a b else 0) n)≤
         ∑'np : ℕ,if sourceRepresentative np≤P then g np else 0 := by
-    rw [ENNReal.tsum_prod']
-    apply ENNReal.tsum_le_tsum
+    rw [𝓚]
+    apply 𝒩
     intro np
     split_ifs with hn
-    · apply ENNReal.tsum_le_tsum
+    · apply 𝒩
       intro nf
       exact (indicator_le_self _ _) (np,nf)
     · have hz (nf : ℕ) : (np,nf)∉Q := fun hh=>hn hh.1
       simp only [indicator_of_notMem (hz _),tsum_zero,le_refl]
   apply hdom.trans
-  rw [ENNReal.tsum_eq_iSup_sum]
+  rw [𝒲]
   apply iSup_le
   intro S
   let U := S.filter (fun np=>sourceRepresentative np≤P)
-  have hU (np) (hn : np∈U) : sourceRepresentative np≤P := (Finset.mem_filter.mp hn).2
+  have hU (np) (hn : np∈U) : sourceRepresentative np≤P := (𝒬.mp hn).2
   have he : (∑np∈S,if sourceRepresentative np≤P then g np else 0)=∑np∈U,g np := by
-    simp [U,Finset.sum_filter]
+    simp [U,𝒼]
   rw [he]
   calc
-    _≤∑np∈U,ENNReal.ofReal (Cn*I*((sourceRepresentative np)^2*Real.sqrt (sourceRepresentative np))/P) := by
-      apply Finset.sum_le_sum
+    _≤∑np∈U,𝒜 (Cn*I*((sourceRepresentative np)^2*𝒝 (sourceRepresentative np))/P) := by
+      apply 𝒵
       intro np hn
       simpa only [g,mul_assoc] using hnear M A P hM hP s T F hs hT hTT zX np a b I w ha hb hI hJI hw
-    _=ENNReal.ofReal ((Cn*I/P)*(∑np∈U,(sourceRepresentative np)^2*Real.sqrt (sourceRepresentative np))) := by
-      rw [←ENNReal.ofReal_sum_of_nonneg (fun np _=>by unfold sourceRepresentative; positivity)]
+    _=𝒜 ((Cn*I/P)*(∑np∈U,(sourceRepresentative np)^2*𝒝 (sourceRepresentative np))) := by
+      rw [←𝒶 (fun np _=>by unfold sourceRepresentative; positivity)]
       congr 1
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝒨]
+      apply 𝒱 rfl
       intro np hn
       ring
-    _≤ENNReal.ofReal ((Cn*I/P)*(2*P^2*Real.sqrt P)) :=
-      ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (sourceRepresentative_twohalf_sum hP.le U hU) hc)
+    _≤𝒜 ((Cn*I/P)*(2*P^2*𝒝 P)) := 𝒠 (mul_le_mul_of_nonneg_left (sourceRepresentative_twohalf_sum hP.le U hU) hc)
     _=_ := by congr 1; field_simp
 
 
@@ -6964,69 +6857,68 @@ lemma Admissible.good_exception_uniform {d : Datum} (hd : Admissible d) (T₀ : 
 
 lemma good_exception_time_comparison {P I w : ℝ} (hP : 0<P) (hI : 0≤I)
     (hI1 : I≤1) (hw : 0≤w) (hIP : I≤(w/P)^2) :
-    I*Real.sqrt P≤Real.sqrt w*Real.sqrt I := by
-  have hs := (Real.sqrt_le_iff).mpr ⟨div_nonneg hw hP.le,hIP⟩
+    I*𝒝 P≤𝒝 w*𝒝 I := by
+  have hs := (𝓈).mpr ⟨div_nonneg hw hP.le,hIP⟩
   have hsiP := (le_div_iff₀ hP).mp hs
-  have hIs : I≤Real.sqrt I := by nlinarith [Real.sq_sqrt hI,Real.sqrt_nonneg I]
+  have hIs : I≤𝒝 I := by nlinarith [𝒦 hI,𝒢 I]
   have hIP' : I*P≤w := (mul_le_mul_of_nonneg_right hIs hP.le).trans hsiP
-  have ht : Real.sqrt I*Real.sqrt P≤Real.sqrt w := by
-    rw [←Real.sqrt_mul hI]
-    exact Real.sqrt_le_sqrt hIP'
-  have ht' := mul_le_mul_of_nonneg_right ht (Real.sqrt_nonneg I)
+  have ht : 𝒝 I*𝒝 P≤𝒝 w := by
+    rw [←𝒤 hI]
+    exact 𝒸 hIP'
+  have ht' := mul_le_mul_of_nonneg_right ht (𝒢 I)
   calc
-    _=(Real.sqrt I*Real.sqrt P)*Real.sqrt I := by
+    _=(𝒝 I*𝒝 P)*𝒝 I := by
       rw [mul_right_comm,Real.mul_self_sqrt hI]
     _≤_ := ht'
 
 lemma Admissible.small_good_uniform {d : Datum} (hd : Admissible d) (T₀ : ℝ) :
-    ∃C : ℝ,0≤C ∧ ∀M A P : ℝ,1≤M → 0≤A → 1≤P → 1≤Real.log (2+P) →
+    ∃C : ℝ,0≤C ∧ ∀M A P : ℝ,1≤M → 0≤A → 1≤P → 1≤𝒣 (2+P) →
     ∀ (s : Solution) (T : ℝ) (F : PhaseFlowOn s.E s.B T),
       SmoothClassicalPrefix d s T → 0≤T → T≤T₀ →
     ∀ (zX : ReceiverCurve T) (a b I w : ℝ),
-      IncrementBootstrap (fun t=>(zX t).2) T M A P (Real.log (2+P)) → 0≤a → b≤T → 0<I → I≤1 → b-a≤I → 0<w → w≤P → I≤(w/P)^2 →
-      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (Real.log (2+P))) →
+      IncrementBootstrap (fun t=>(zX t).2) T M A P (𝒣 (2+P)) → 0≤a → b≤T → 0<I → I≤1 → b-a≤I → 0<w → w≤P → I≤(w/P)^2 →
+      (∀z∈tsupport d.f₀,IncrementBootstrap (fun t=>(F.flow z t).2) T M A P (𝒣 (2+P))) →
       (∑'k : Fin 4→ℕ,(representativeSmallSector P).indicator
-        (fun k=>representativeGoodCost s F zX w k a b) k)≤
-        ENNReal.ofReal (C*Real.sqrt w*(P*Real.sqrt I+(M+Real.sqrt A)*I*P^2*Real.log (2+P)/w)) := by
+        (fun k=>representativeGoodCost s F zX w k a b) k)≤ 𝒜 (C*𝒝 w*(P*𝒝 I+(M+𝒝 A)*I*P^2*𝒣 (2+P)/w)) := by
   classical
   obtain ⟨Cr,hCr,hregular⟩ := hd.good_regular_uniform T₀
   obtain ⟨Ce,hCe,hexception⟩ := hd.good_exception_uniform T₀
   refine ⟨Cr+Ce,add_nonneg hCr hCe,?_⟩
   intro M A P hM hA hP hL s T F hs hT hTT zX a b I w hzX ha hb hI hI1 hJI hw hwP hIP HZ
-  let B := P*Real.sqrt I+(M+Real.sqrt A)*I*P^2*Real.log (2+P)/w
+  let B := P*𝒝 I+(M+𝒝 A)*I*P^2*𝒣 (2+P)/w
   have hB : 0≤B := by dsimp [B]; positivity
   let R := representativeSmallSector P
   let g := fun k=>representativeRegularGoodCost s F zX P M A I w k a b
   let e := fun k=>representativeExceptionGoodCost s F zX P M A I w k a b
   have hsplit : (∑'k : Fin 4→ℕ,R.indicator (fun k=>representativeGoodCost s F zX w k a b) k)=
       (∑'k,R.indicator g k)+(∑'k,R.indicator e k) := by
-    rw [←ENNReal.tsum_add]
+    rw [←𝔜]
     apply tsum_congr
     intro k
     by_cases hk : k∈R
     · simp only [indicator_of_mem hk]
       exact good_cost_eq_regular_add_exception s F zX P M A I w k a b
     · simp only [indicator_of_notMem hk,add_zero]
-  have hr : (∑'k,R.indicator g k)≤ENNReal.ofReal (Cr*Real.sqrt w*B) := by
+  have hr : (∑'k,R.indicator g k)≤𝒜 (Cr*𝒝 w*B) := by
     rw [show R=representativeSmallSector P from rfl,tsum_representativeSmallSector]
     exact hregular M A P (zero_lt_one.trans_le hM) hA hP hL s T F hs hT hTT zX a b I w
       hzX ha hb hI hJI hw hwP hIP HZ
-  have he : (∑'k,R.indicator e k)≤ENNReal.ofReal (Ce*Real.sqrt w*B) := by
+  have he : (∑'k,R.indicator e k)≤𝒜 (Ce*𝒝 w*B) := by
     rw [show R=representativeSmallSector P from rfl,tsum_representativeSmallSector]
     apply (hexception M A P hM (zero_lt_one.trans_le hP) s T F hs hT hTT zX a b I w ha hb hI hJI hw).trans
-    apply ENNReal.ofReal_le_ofReal
+    apply 𝒠
     have hi := good_exception_time_comparison (zero_lt_one.trans_le hP) hI.le hI1 hw.le hIP
-    have hib : I*P*Real.sqrt P≤Real.sqrt w*B := by
+    have hib : I*P*𝒝 P≤𝒝 w*B := by
       calc
-        _=P*(I*Real.sqrt P) := by ring
-        _≤P*(Real.sqrt w*Real.sqrt I) := mul_le_mul_of_nonneg_left hi (zero_le_one.trans hP)
-        _≤Real.sqrt w*B := by
-          have hh := mul_le_mul_of_nonneg_left (show P*Real.sqrt I≤B from le_add_of_nonneg_right (by positivity)) (Real.sqrt_nonneg w)
+        _=P*(I*𝒝 P) := by ring
+        _≤P*(𝒝 w*𝒝 I) := mul_le_mul_of_nonneg_left hi (zero_le_one.trans hP)
+        _≤𝒝 w*B := by
+          have hh := mul_le_mul_of_nonneg_left (show P*𝒝 I≤B from le_add_of_nonneg_right (by positivity)) (𝒢 w)
           simpa only [mul_assoc,mul_left_comm,mul_comm] using hh
     simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hib hCe
   rw [hsplit]
   apply (add_le_add hr he).trans_eq
-  rw [←ENNReal.ofReal_add (by positivity : 0≤Cr*Real.sqrt w*B) (by positivity : 0≤Ce*Real.sqrt w*B)]
+  rw [←𝓜 (by positivity : 0≤Cr*𝒝 w*B) (by positivity : 0≤Ce*𝒝 w*B)]
   congr 1
   ring
 
@@ -7040,7 +6932,7 @@ def smallGoodTriangle (s:Solution) (X V:ℝ → Vec) (T:ℝ) (J:Set ℝ) (z:Tria
   let l := velocity (V t); let y := X t - (t - u) • n.1
   let d := 1 - dot n.1 (velocity p); let D := 1 - dot n.1 l
   if 4096 * d ≤ D then
-   ENNReal.ofReal (|prefixParticle s T (u, (y, p))| * ((t - u) * Real.sqrt D / q p) *
+   𝒜 (|prefixParticle s T (u, (y, p))| * ((t - u) * 𝒝 D / q p) *
     (prefixConeGood s T X z.1 / d))
   else 0) z
 
@@ -7066,8 +6958,8 @@ lemma measurable_smallGoodTriangle {s:Solution} {T:ℝ} (hs:EnergyPrefix s T) (h
  have hq : Measurable (fun z:TrianglePhase => q z.2) := (contDiff_q (k:=0)).continuous.measurable.comp hp
  have hg : Measurable (fun z:TrianglePhase => prefixConeGood s T X z.1) :=
   (hs.measurable_prefixConeGood hT hX).comp measurable_fst
- have hval : Measurable (fun z:TrianglePhase => ENNReal.ofReal (|prefixParticle s T (z.1.2.1, (X z.1.1 - (z.1.1 - z.1.2.1) • z.1.2.2.1, z.2))| *
-    ((z.1.1 - z.1.2.1) * Real.sqrt (1 - dot z.1.2.2.1 (velocity (V z.1.1))) / q z.2) *
+ have hval : Measurable (fun z:TrianglePhase => 𝒜 (|prefixParticle s T (z.1.2.1, (X z.1.1 - (z.1.1 - z.1.2.1) • z.1.2.2.1, z.2))| *
+    ((z.1.1 - z.1.2.1) * 𝒝 (1 - dot z.1.2.2.1 (velocity (V z.1.1))) / q z.2) *
     (prefixConeGood s T X z.1 / (1 - dot z.1.2.2.1 (velocity z.2))))) :=
   ((hf.mul (((ht.sub hu).mul hD.sqrt).div hq)).mul (hg.div hd)).ennreal_ofReal
  exact Measurable.piecewise (measurableSet_le (measurable_const.mul hd) hD) hval measurable_const
@@ -7083,7 +6975,7 @@ lemma smallGoodTriangle_polar_eq {T a b:ℝ} (s:Solution) (hs:EnergyPrefix s T)
       (let l := velocity (zX t).2; let y := (zX t).1 - (t - u) • n.1
        let d := 1 - dot n.1 (velocity p); let D := 1 - dot n.1 l
        if 4096 * d ≤ D then
-        ENNReal.ofReal (|s.f (u, y, p)| * ((t - u) * Real.sqrt D / q p) *
+        𝒜 (|s.f (u, y, p)| * ((t - u) * 𝒝 D / q p) *
          ((‖s.E (u, y) + cross n.1 (s.B (u, y))‖ + |dot n.1 (s.B (u, y))|) / d))
        else 0) ∂volume ∂sphereMeasure) =
     ∫⁻ z, smallGoodTriangle s (fun t => (prefixCurve T zX t).1) (fun t => (prefixCurve T zX t).2) T (Icc a b) z
@@ -7116,7 +7008,7 @@ lemma smallGoodTriangle_polar_eq {T a b:ℝ} (s:Solution) (hs:EnergyPrefix s T)
  have huIcc : u ∈ Icc 0 T := ⟨hu.1.le, hu.2.le.trans htIcc.2⟩
  have hp_mem : ((t, u, n), p) ∈ directTriangleDomain T (Icc a b) := ⟨⟨ht.1, hu⟩, ht.2⟩
  dsimp only [g, smallGoodTriangle, prefixParticle, prefixConeGood, prefixField, goodField, prefixCurve, X, V]
- rw [Set.indicator_of_mem hp_mem, prefixClamp_eq htIcc, prefixClamp_eq huIcc]
+ rw [𝒧 hp_mem, prefixClamp_eq htIcc, prefixClamp_eq huIcc]
 
 lemma smallGoodTriangle_cover {s:Solution} {T P w:ℝ}
     (hphysical:∀ σ ∈ Icc 0 T, ∀ z:Phase, s.f (σ, z) ≠ 0 → 1024 * q z.2 ≤ P)
@@ -7126,7 +7018,7 @@ lemma smallGoodTriangle_cover {s:Solution} {T P w:ℝ}
  classical
  by_cases hdom : z ∈ directTriangleDomain T J
  · dsimp only [smallGoodTriangle] at hz
-   rw [Set.indicator_of_mem hdom] at hz
+   rw [𝒧 hdom] at hz
    let t := z.1.1; let u := z.1.2.1; let n := z.1.2.2; let p := z.2
    let l := velocity (V t); let y := X t - (t - u) • n.1
    let d := 1 - dot n.1 (velocity p); let D := 1 - dot n.1 l
@@ -7140,7 +7032,7 @@ lemma smallGoodTriangle_cover {s:Solution} {T P w:ℝ}
     intro hf0
     apply hz
     dsimp only [t, u, n, p, y] at huT hf0 ⊢
-    rw [prefixParticle, prefixClamp_eq huT, hf0, abs_zero, zero_mul, zero_mul, ENNReal.ofReal_zero]
+    rw [prefixParticle, prefixClamp_eq huT, hf0, abs_zero, zero_mul, zero_mul, 𝓗]
    have hqp : 1024 * q p ≤ P := hphysical u huT (y, p) hf_ne
    have hr : 0 < t - u := sub_pos.mpr hdom.1.2.2
    have hrT : t - u ≤ max 1 T := by linarith [le_max_right (1:ℝ) T, hdom.1.2.1, hdom.1.1.2]
@@ -7167,9 +7059,8 @@ lemma smallGoodTriangle_bin_bound {s:Solution} {T w a b:ℝ}
     (k:Fin 4 → ℕ) {z:ConeCoordinate}
     (hz:z ∈ physicalBinBase V (representativeClosedBin T w k) (Icc a b)) :
     (∫⁻ p in coneBinMomentumSet (representativeClosedBin T w k) z.2.2.1 (velocity (V z.1)),
-      smallGoodTriangle s X V T (Icc a b) (z, p)) ≤
-    ENNReal.ofReal (1024 * (cappedRepresentative (k 2) / (sourceRepresentative (k 0) * (cappedRepresentative (k 1)) ^ 2))) *
-      (ENNReal.ofReal (z.1 - z.2.1) * ENNReal.ofReal (prefixConeGood s T X z) *
+      smallGoodTriangle s X V T (Icc a b) (z, p)) ≤ 𝒜 (1024 * (cappedRepresentative (k 2) / (sourceRepresentative (k 0) * (cappedRepresentative (k 1)) ^ 2))) *
+      (𝒜 (z.1 - z.2.1) * 𝒜 (prefixConeGood s T X z) *
         physicalBinDensity s X V (representativeClosedBin T w k) z.1 z.2.1 z.2.2) := by
  classical
  let B := representativeClosedBin T w k
@@ -7184,27 +7075,25 @@ lemma smallGoodTriangle_bin_bound {s:Solution} {T w a b:ℝ}
  have huT : z.2.1 ∈ Icc 0 T := ⟨hz.2.1.1, hz.2.1.2.trans (hz.1.2.trans hb)⟩
  have hD_hi : 1 - dot z.2.2.1 (velocity (V z.1)) ≤ 8 * φ ^ 2 := hz.2.2.2.2.2
  have hD_nn : 0 ≤ 1 - dot z.2.2.1 (velocity (V z.1)) := (cone_denom_pos (V z.1) z.2.2.1 (sphere_norm z.2.2)).le
- have hsqrtD : Real.sqrt (1 - dot z.2.2.1 (velocity (V z.1))) ≤ 4 * φ := by
-  rw [Real.sqrt_le_iff]
+ have hsqrtD : 𝒝 (1 - dot z.2.2.1 (velocity (V z.1))) ≤ 4 * φ := by
+  rw [𝓈]
   exact ⟨by positivity, by nlinarith⟩
  have hG_nn : 0 ≤ prefixConeGood s T X z := add_nonneg (norm_nonneg _) (abs_nonneg _)
  calc
-  _ ≤ ∫⁻ p in coneBinMomentumSet B z.2.2.1 (velocity (V z.1)),
-       ENNReal.ofReal (1024 * (φ / (p₀ * θ ^ 2)) * (z.1 - z.2.1) * prefixConeGood s T X z) *
-        ENNReal.ofReal (s.f (z.2.1, (X z.1 - (z.1 - z.2.1) • z.2.2.1, p))) := by
+  _ ≤ ∫⁻ p in coneBinMomentumSet B z.2.2.1 (velocity (V z.1)), 𝒜 (1024 * (φ / (p₀ * θ ^ 2)) * (z.1 - z.2.1) * prefixConeGood s T X z) * 𝒜 (s.f (z.2.1, (X z.1 - (z.1 - z.2.1) • z.2.2.1, p))) := by
     apply setLIntegral_mono' (measurableSet_coneBinMomentumSet _ _ _)
     intro p hp
     dsimp only [smallGoodTriangle]
     by_cases hdom : (z, p) ∈ directTriangleDomain T (Icc a b)
-    · rw [Set.indicator_of_mem hdom]
+    · rw [𝒧 hdom]
       split_ifs with hcond
       · have hf_nn := hs.nonnegative z.2.1 huT (X z.1 - (z.1 - z.2.1) • z.2.2.1, p)
         rw [prefixParticle, prefixClamp_eq huT, abs_of_nonneg hf_nn]
-        rw [← ENNReal.ofReal_mul (by positivity)]
-        apply ENNReal.ofReal_le_ofReal
+        rw [← 𝒞 (by positivity)]
+        apply 𝒠
         have hq_lo : p₀ / 128 ≤ q p := hp.1.1
         have hd_lo : θ ^ 2 / 2 ≤ 1 - dot z.2.2.1 (velocity p) := hp.2.1.1
-        have h1 : (z.1 - z.2.1) * Real.sqrt (1 - dot z.2.2.1 (velocity (V z.1))) / q p ≤
+        have h1 : (z.1 - z.2.1) * 𝒝 (1 - dot z.2.2.1 (velocity (V z.1))) / q p ≤
             (z.1 - z.2.1) * (4 * φ) / (p₀ / 128) := by
           gcongr
         have h2 : prefixConeGood s T X z / (1 - dot z.2.2.1 (velocity p)) ≤
@@ -7216,18 +7105,17 @@ lemma smallGoodTriangle_bin_bound {s:Solution} {T w a b:ℝ}
           field_simp; ring
         rw [halg] at hprod
         calc _ = s.f (z.2.1, (X z.1 - (z.1 - z.2.1) • z.2.2.1, p)) *
-              (((z.1 - z.2.1) * Real.sqrt (1 - dot z.2.2.1 (velocity (V z.1))) / q p) *
+              (((z.1 - z.2.1) * 𝒝 (1 - dot z.2.2.1 (velocity (V z.1))) / q p) *
                (prefixConeGood s T X z / (1 - dot z.2.2.1 (velocity p)))) := by ring
           _ ≤ s.f (z.2.1, (X z.1 - (z.1 - z.2.1) • z.2.2.1, p)) *
               (1024 * (φ / (p₀ * θ ^ 2)) * (z.1 - z.2.1) * prefixConeGood s T X z) :=
             mul_le_mul_of_nonneg_left hprod hf_nn
           _ = _ := mul_comm _ _
       · exact bot_le
-    · rw [Set.indicator_of_notMem hdom]; exact bot_le
+    · rw [𝒥 hdom]; exact bot_le
   _ = _ := by
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    rw [ENNReal.ofReal_mul (by positivity : 0 ≤ 1024 * (φ / (p₀ * θ ^ 2)) * (z.1 - z.2.1)),
-        ENNReal.ofReal_mul (by positivity : 0 ≤ 1024 * (φ / (p₀ * θ ^ 2)))]
+    rw [lintegral_const_mul' _ _ 𝒡]
+    rw [𝒞 (by positivity : 0 ≤ 1024 * (φ / (p₀ * θ ^ 2)) * (z.1 - z.2.1)), 𝒞 (by positivity : 0 ≤ 1024 * (φ / (p₀ * θ ^ 2)))]
     ac_rfl
 end
 end OAI.RVM
@@ -7320,7 +7208,7 @@ lemma main_h1 : OMA.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_
     rw [OAI.RVM.prefixClamp_eq (Icc_subset_Icc ha hb ht)]
     exact hband t ht
    have hpolar := OAI.RVM.smallGoodTriangle_polar_eq s hep hT ha hb zX
-   change _ ≤ e ((1024 * Cg) * Real.sqrt w * W)
+   change _ ≤ e ((1024 * Cg) * 𝒝 w * W)
    exact (le_of_eq hpolar).trans (by
     have hcov := OAI.RVM.physicalBinFamily_cover_lintegral hV measurableSet_Icc
      (OAI.RVM.representativeClosedBin T w) (OAI.RVM.representativeSmallSector P)
@@ -7329,34 +7217,32 @@ lemma main_h1 : OMA.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_
     apply hcov.trans
     have hbins : (∑' k : Fin 4 → ℕ, (OAI.RVM.representativeSmallSector P).indicator
        (fun k => ∫⁻ z : OAI.RVM.ConeCoordinate, ∫⁻ p in OAI.RVM.coneBinMomentumSet (OAI.RVM.representativeClosedBin T w k) z.2.2.1 (OAI.RVM.velocity (V z.1)),
-         OAI.RVM.smallGoodTriangle s X V T (Icc a b) (z, p) ∂volume ∂OAI.RVM.physicalBinMeasure V (OAI.RVM.representativeClosedBin T w k) (Icc a b)) k) ≤
-       ENNReal.ofReal 1024 * ∑' k : Fin 4 → ℕ, (OAI.RVM.representativeSmallSector P).indicator
+         OAI.RVM.smallGoodTriangle s X V T (Icc a b) (z, p) ∂volume ∂OAI.RVM.physicalBinMeasure V (OAI.RVM.representativeClosedBin T w k) (Icc a b)) k) ≤ 𝒜 1024 * ∑' k : Fin 4 → ℕ, (OAI.RVM.representativeSmallSector P).indicator
         (fun k => OAI.RVM.representativeGoodCost s F zX w k a b) k := by
-     rw [← ENNReal.tsum_mul_left]
-     apply ENNReal.tsum_le_tsum
+     rw [← 𝒻]
+     apply 𝒩
      intro k
      by_cases hk : k ∈ OAI.RVM.representativeSmallSector P
-     · simp only [Set.indicator_of_mem hk]
+     · simp only [𝒧 hk]
        have hle : (∫⁻ z : OAI.RVM.ConeCoordinate, ∫⁻ p in OAI.RVM.coneBinMomentumSet (OAI.RVM.representativeClosedBin T w k) z.2.2.1 (OAI.RVM.velocity (V z.1)),
            OAI.RVM.smallGoodTriangle s X V T (Icc a b) (z, p) ∂volume ∂OAI.RVM.physicalBinMeasure V (OAI.RVM.representativeClosedBin T w k) (Icc a b)) ≤
-         ∫⁻ z : OAI.RVM.ConeCoordinate,
-           ENNReal.ofReal (1024 * (OAI.RVM.cappedRepresentative (k 2) / (OAI.RVM.sourceRepresentative (k 0) * (OAI.RVM.cappedRepresentative (k 1)) ^ 2))) *
-             (ENNReal.ofReal (z.1 - z.2.1) * ENNReal.ofReal (OAI.RVM.prefixConeGood s T X z) *
+         ∫⁻ z : OAI.RVM.ConeCoordinate, 𝒜 (1024 * (OAI.RVM.cappedRepresentative (k 2) / (OAI.RVM.sourceRepresentative (k 0) * (OAI.RVM.cappedRepresentative (k 1)) ^ 2))) *
+             (𝒜 (z.1 - z.2.1) * 𝒜 (OAI.RVM.prefixConeGood s T X z) *
                OAI.RVM.physicalBinDensity s X V (OAI.RVM.representativeClosedBin T w k) z.1 z.2.1 z.2.2)
            ∂OAI.RVM.physicalBinMeasure V (OAI.RVM.representativeClosedBin T w k) (Icc a b) := by
         apply lintegral_mono_ae
         filter_upwards [ae_restrict_mem (OAI.RVM.measurableSet_physicalBinBase hV _ measurableSet_Icc)] with z hz
         exact OAI.RVM.smallGoodTriangle_bin_bound hep ha hb X V k hz
        apply hle.trans_eq
-       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 1024), mul_assoc]
+       rw [lintegral_const_mul' _ _ 𝒡, 𝒞 (by norm_num : (0:ℝ) ≤ 1024), mul_assoc]
        rfl
-     · simp only [Set.indicator_of_notMem hk, mul_zero, le_refl]
+     · simp only [𝒥 hk, mul_zero, le_refl]
     apply hbins.trans
     have hsm := hgood M A P hM (zero_le_one.trans hA) hP hL s T F hscp hT hTH zX a b I w
      hZ_ib ha hb hI hI1 hlen (zero_lt_one.trans_le hw) hwp hip hHZ
     apply (mul_le_mul' le_rfl hsm).trans_eq
     dsimp only [e]
-    rw [← ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 1024)]
+    rw [← 𝒞 (by norm_num : (0:ℝ) ≤ 1024)]
     congr 1
     ring)
 end

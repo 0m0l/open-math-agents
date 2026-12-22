@@ -23,13 +23,13 @@ namespace OMA.Proof_Grimm_grimm_conjecture_R1_H2_R1_H2_R2_H1
 
 open OMA.R_Grimm_grimm_conjecture_R1_H2_R1
 
-private def noDivUpTo (q : ℕ) : ℕ → Bool
+def noDivUpTo (q : ℕ) : ℕ → Bool
   | 0 => true
   | 1 => true
   | d + 1 =>
     (if (d + 1) * (d + 1) ≤ q then q % (d + 1) != 0 else true) && noDivUpTo q d
 
-private lemma not_dvd_of_noDivUpTo {q m d : ℕ} (h : noDivUpTo q m = true)
+lemma not_dvd_of_noDivUpTo {q m d : ℕ} (h : noDivUpTo q m = true)
     (hd2 : 2 ≤ d) (hdm : d ≤ m) (hsq : d * d ≤ q) : ¬ d ∣ q := by
   induction m with
   | zero => omega
@@ -48,10 +48,10 @@ private lemma not_dvd_of_noDivUpTo {q m d : ℕ} (h : noDivUpTo q m = true)
         exact h1 (Nat.mod_eq_zero_of_dvd hdvd)
       · exact ih h.2 (by omega)
 
-private def isPrime67 (q : ℕ) : Bool :=
+def isPrime67 (q : ℕ) : Bool :=
   decide (2 ≤ q) && decide (q < 68 * 68) && noDivUpTo q 67
 
-private lemma prime_and_lt_of_isPrime67 {q : ℕ} (h : isPrime67 q = true) :
+lemma prime_and_lt_of_isPrime67 {q : ℕ} (h : isPrime67 q = true) :
     q.Prime ∧ q < 68 * 68 := by
   unfold isPrime67 at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
@@ -79,10 +79,10 @@ private lemma prime_and_lt_of_isPrime67 {q : ℕ} (h : isPrime67 q = true) :
 
 /-- `2^36 * 3^22 * 5^15 * 7^12 * 11^10 * 13^9 * 17^8 * 19^8 * 23^8`, divisible by every
 `23`-smooth positive integer strictly below `80313433229`. -/
-private def smoothM : ℕ :=
+def smoothM : ℕ :=
   2324523184188018520426945907757935801898483846092204072296881833957566609096704000000000000000
 
-private def smoothExp : ℕ → ℕ
+def smoothExp : ℕ → ℕ
   | 2 => 36
   | 3 => 22
   | 5 => 15
@@ -93,13 +93,13 @@ private def smoothExp : ℕ → ℕ
   | 19 => 8
   | _ => 8
 
-private lemma small_prime_bound :
+lemma small_prime_bound :
     ∀ p : Fin 29, (p : ℕ).Prime →
       80313433229 ≤ (p : ℕ) ^ (smoothExp (p : ℕ) + 1) ∧
         smoothM % (p : ℕ) ^ smoothExp (p : ℕ) = 0 := by
   decide +kernel
 
-private lemma mod_smoothM_eq_zero_of_smooth {x : ℕ} (hx0 : x ≠ 0) (hxU : x < 80313433229)
+lemma mod_smoothM_eq_zero_of_smooth {x : ℕ} (hx0 : x ≠ 0) (hxU : x < 80313433229)
     (hs : ∀ p : ℕ, p.Prime → p ∣ x → p < 29) : smoothM % x = 0 := by
   apply Nat.mod_eq_zero_of_dvd
   have hM0 : smoothM ≠ 0 := by decide
@@ -124,14 +124,14 @@ private lemma mod_smoothM_eq_zero_of_smooth {x : ℕ} (hx0 : x ≠ 0) (hxU : x <
     rw [hp]
     exact Nat.zero_le _
 
-private def collectSmooth (lo : ℕ) : ℕ → List ℕ → List ℕ
+def collectSmooth (lo : ℕ) : ℕ → List ℕ → List ℕ
   | 0, acc => acc
   | n + 1, acc =>
     match smoothM % (lo + n) == 0 with
     | true => collectSmooth lo n ((lo + n) :: acc)
     | false => collectSmooth lo n acc
 
-private lemma collectSmooth_spec (lo n : ℕ) (acc : List ℕ)
+lemma collectSmooth_spec (lo n : ℕ) (acc : List ℕ)
     (hge : ∀ y ∈ acc, lo + n ≤ y) (hnd : acc.Nodup) :
     (collectSmooth lo n acc).Nodup ∧
       ∀ y : ℕ, (y ∈ acc ∨ (lo ≤ y ∧ y < lo + n ∧ smoothM % y = 0)) →
@@ -181,14 +181,14 @@ private lemma collectSmooth_spec (lo n : ℕ) (acc : List ℕ)
           exact Or.inl List.mem_cons_self
         · exact Or.inr ⟨h1, by omega, h3⟩
 
-private def removePrime (p : ℕ) : List ℕ → List ℕ
+def removePrime (p : ℕ) : List ℕ → List ℕ
   | [] => []
   | q :: qs =>
     match q == p with
     | true => removePrime p qs
     | false => q :: removePrime p qs
 
-private lemma mem_removePrime {p q : ℕ} {l : List ℕ} (h : q ∈ removePrime p l) :
+lemma mem_removePrime {p q : ℕ} {l : List ℕ} (h : q ∈ removePrime p l) :
     q ∈ l ∧ q ≠ p := by
   induction l with
   | nil => simp [removePrime] at h
@@ -209,14 +209,14 @@ private lemma mem_removePrime {p q : ℕ} {l : List ℕ} (h : q ∈ removePrime 
       obtain ⟨hm, hne⟩ := ih h
       exact ⟨List.mem_cons_of_mem r hm, hne⟩
 
-private def tryPrimes (matchRest : List ℕ → Bool) (x : ℕ) (avail : List ℕ) : List ℕ → Bool
+def tryPrimes (matchRest : List ℕ → Bool) (x : ℕ) (avail : List ℕ) : List ℕ → Bool
   | [] => false
   | p :: rest =>
     match x % p == 0 with
     | true => matchRest (removePrime p avail) || tryPrimes matchRest x avail rest
     | false => tryPrimes matchRest x avail rest
 
-private lemma tryPrimes_sound (P : List ℕ → Bool) (x : ℕ) (avail cs : List ℕ)
+lemma tryPrimes_sound (P : List ℕ → Bool) (x : ℕ) (avail cs : List ℕ)
     (hsub : ∀ p ∈ cs, p ∈ avail) (h : tryPrimes P x avail cs = true) :
     ∃ p ∈ avail, p ∣ x ∧ P (removePrime p avail) = true := by
   induction cs with
@@ -234,11 +234,11 @@ private lemma tryPrimes_sound (P : List ℕ → Bool) (x : ℕ) (avail cs : List
       · exact ⟨p, hsub p List.mem_cons_self, Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp hmod), hleft⟩
       · exact ih (fun q hq => hsub q (List.mem_cons_of_mem p hq)) hright
 
-private def matchList : List ℕ → List ℕ → Bool
+def matchList : List ℕ → List ℕ → Bool
   | [], _ => true
   | x :: xs, avail => tryPrimes (matchList xs) x avail avail
 
-private lemma matchList_sound (xs avail : List ℕ) (hnd : xs.Nodup)
+lemma matchList_sound (xs avail : List ℕ) (hnd : xs.Nodup)
     (h : matchList xs avail = true) :
     ∃ f : ℕ → ℕ, (∀ x ∈ xs, f x ∈ avail ∧ f x ∣ x) ∧
       ∀ x ∈ xs, ∀ y ∈ xs, x ≠ y → f x ≠ f y := by
@@ -275,17 +275,17 @@ private lemma matchList_sound (xs avail : List ℕ) (hnd : xs.Nodup)
         rw [if_neg hna, if_neg hnb]
         exact hg_inj a ha' b hb' hab
 
-private def smallPrimes : List ℕ := [23, 19, 17, 13, 11, 7, 5, 3, 2]
+def smallPrimes : List ℕ := [23, 19, 17, 13, 11, 7, 5, 3, 2]
 
-private lemma prime_of_mem_smallPrimes {p : ℕ} (hp : p ∈ smallPrimes) : p.Prime := by
+lemma prime_of_mem_smallPrimes {p : ℕ} (hp : p ∈ smallPrimes) : p.Prime := by
   unfold smallPrimes at hp
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-private def checkWindow (lo len : ℕ) : Bool :=
+def checkWindow (lo len : ℕ) : Bool :=
   matchList (collectSmooth lo len []) smallPrimes
 
-private lemma hall_of_checkWindow {lo hi n k : ℕ}
+lemma hall_of_checkWindow {lo hi n k : ℕ}
     (hle : lo ≤ hi) (hhi : hi < 80313433229) (hk29 : k ≤ 29)
     (hwin : checkWindow lo (hi + 1 - lo) = true)
     (hn0 : ∀ i : Fin k, n + (i : ℕ) ≠ 0)
@@ -320,7 +320,7 @@ private lemma hall_of_checkWindow {lo hi n k : ℕ}
     exact hf_inj (n + (i : ℕ)) (hmemT i hiT) (n + (j : ℕ)) (hmemT j hjT) hadd heq
   exact Finset.card_le_card_of_injOn g hg_mem hg_inj
 
-private def checkChain (target : ℕ) : ℕ → List ℕ → Bool
+def checkChain (target : ℕ) : ℕ → List ℕ → Bool
   | a, [] => decide (target ≤ a)
   | a, b :: rest =>
     decide (a < b) &&
@@ -328,7 +328,7 @@ private def checkChain (target : ℕ) : ℕ → List ℕ → Bool
     (decide (b - a ≤ 14) || checkWindow (a + 1) (b - a - 1)) &&
     checkChain target b rest
 
-private lemma checkChain_sound {target n k : ℕ} (hk14 : 14 ≤ k) (hk29 : k ≤ 29)
+lemma checkChain_sound {target n k : ℕ} (hk14 : 14 ≤ k) (hk29 : k ≤ 29)
     (hcomp : ∀ i : Fin k, (n + (i : ℕ)).Composite)
     (T : Finset (Fin k))
     (hT : ∀ i ∈ T, ∀ p : ℕ, p.Prime → p ∣ n + (i : ℕ) → p < k)
@@ -365,7 +365,7 @@ private lemma checkChain_sound {target n k : ℕ} (hk14 : 14 ≤ k) (hk29 : k �
         exact hall_of_checkWindow hlo_le_hi (by omega) hk29 hwin hn0 T hT
           (fun i _ => ⟨by omega, by have := i.isLt; omega⟩)
 
-private def chain_0 : List ℕ := [
+def chain_0 : List ℕ := [
   13, 23, 37, 47, 61, 73, 83, 97, 109, 113, 127, 139, 151, 163, 173,
   181, 193, 199, 211, 223, 233, 241, 251, 263, 277, 283, 293, 307, 317, 331,
   337, 349, 359, 373, 383, 397, 409, 421, 433, 443, 457, 467, 479, 491, 503,
@@ -375,7 +375,7 @@ private def chain_0 : List ℕ := [
   1009
 ]
 
-private def chain_1 : List ℕ := [
+def chain_1 : List ℕ := [
   1021, 1033, 1039, 1051, 1063, 1069, 1087, 1097, 1109, 1123, 1129, 1151, 1163, 1171, 1181,
   1193, 1201, 1213, 1223, 1237, 1249, 1259, 1277, 1291, 1303, 1307, 1321, 1327, 1361, 1373,
   1381, 1399, 1409, 1423, 1433, 1447, 1459, 1471, 1483, 1493, 1499, 1511, 1523, 1531, 1543,
@@ -385,7 +385,7 @@ private def chain_1 : List ℕ := [
   2083, 2089
 ]
 
-private def chain_2 : List ℕ := [
+def chain_2 : List ℕ := [
   2099, 2113, 2129, 2143, 2153, 2161, 2179, 2203, 2213, 2221, 2237, 2251, 2267, 2281, 2293,
   2297, 2311, 2333, 2347, 2357, 2371, 2383, 2393, 2399, 2411, 2423, 2437, 2447, 2459, 2473,
   2477, 2503, 2521, 2531, 2543, 2557, 2579, 2593, 2609, 2621, 2633, 2647, 2659, 2671, 2683,
@@ -395,7 +395,7 @@ private def chain_2 : List ℕ := [
   3259, 3271
 ]
 
-private def chain_3 : List ℕ := [
+def chain_3 : List ℕ := [
   3299, 3313, 3323, 3331, 3343, 3347, 3361, 3373, 3389, 3391, 3407, 3413, 3433, 3449, 3463,
   3469, 3491, 3499, 3511, 3517, 3529, 3541, 3547, 3559, 3571, 3583, 3593, 3607, 3617, 3631,
   3643, 3659, 3673, 3677, 3691, 3701, 3709, 3719, 3733, 3739, 3761, 3769, 3779, 3793, 3803,
@@ -405,35 +405,31 @@ private def chain_3 : List ℕ := [
   4397, 4409
 ]
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private lemma chain_0_ok : checkChain 1009 1 chain_0 = true := by decide +kernel
+lemma chain_0_ok : checkChain 1009 1 chain_0 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private lemma chain_1_ok : checkChain 2089 1009 chain_1 = true := by decide +kernel
+lemma chain_1_ok : checkChain 2089 1009 chain_1 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private lemma chain_2_ok : checkChain 3271 2089 chain_2 = true := by decide +kernel
+lemma chain_2_ok : checkChain 3271 2089 chain_2 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private lemma chain_3_ok : checkChain 4409 3271 chain_3 = true := by decide +kernel
+lemma chain_3_ok : checkChain 4409 3271 chain_3 = true := by decide +kernel
 
-private def checkOne (d : ℕ) : Bool :=
+def checkOne (d : ℕ) : Bool :=
   if d ≤ 4409 then true else checkWindow (d - 28) 57
 
-private lemma checkWindow_of_checkOne {d : ℕ} (h : checkOne d = true) (hgt : 4409 < d) :
+lemma checkWindow_of_checkOne {d : ℕ} (h : checkOne d = true) (hgt : 4409 < d) :
     checkWindow (d - 28) 57 = true := by
   unfold checkOne at h
   rw [if_neg (by omega)] at h
   exact h
 
-private def check2 (f : ℕ → Bool) (p : ℕ) (d : ℕ) : Bool :=
+def check2 (f : ℕ → Bool) (p : ℕ) (d : ℕ) : Bool :=
   f d && f (d * p)
 
-private lemma check2_sound {f : ℕ → Bool} {p d : ℕ} (h : check2 f p d = true) :
+lemma check2_sound {f : ℕ → Bool} {p d : ℕ} (h : check2 f p d = true) :
     ∀ e : Fin 2, f (d * p ^ (e : ℕ)) = true := by
   unfold check2 at h
   rw [Bool.and_eq_true] at h
@@ -442,260 +438,139 @@ private lemma check2_sound {f : ℕ → Bool} {p d : ℕ} (h : check2 f p d = tr
   · simpa using h.1
   · simpa using h.2
 
-private def check32 (base : ℕ) : Bool :=
+def check32 (base : ℕ) : Bool :=
   check2 (check2 (check2 (check2 (check2 checkOne 23) 19) 17) 13) 11 base
 
-private lemma check32_sound {base : ℕ} (h : check32 base = true)
+lemma check32_sound {base : ℕ} (h : check32 base = true)
     (e f g h' i : Fin 2) :
     checkOne (base * 11 ^ (e : ℕ) * 13 ^ (f : ℕ) * 17 ^ (g : ℕ) *
       19 ^ (h' : ℕ) * 23 ^ (i : ℕ)) = true := by
   unfold check32 at h
   exact check2_sound (check2_sound (check2_sound (check2_sound (check2_sound h e) f) g) h') i
 
-set_option maxHeartbeats 0 in
-private lemma chk_0_0_0_0 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_0_0_1 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_0_1_0 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_0_1_1 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_0_2_0 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_0_2_1 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_1_0_0 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_1_0_1 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_1_1_0 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_1_1_1 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_1_2_0 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_1_2_1 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_2_0_0 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_2_0_1 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_2_1_0 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_2_1_1 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_2_2_0 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_2_2_1 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_3_0_0 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_3_0_1 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_3_1_0 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_3_1_1 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_3_2_0 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_0_3_2_1 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_0_0_0 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_0_0_1 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_0_1_0 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_0_1_1 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_0_2_0 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_0_2_1 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_1_0_0 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_1_0_1 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_1_1_0 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_1_1_1 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_1_2_0 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_1_2_1 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_2_0_0 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_2_0_1 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_2_1_0 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_2_1_1 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_2_2_0 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_2_2_1 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_3_0_0 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_3_0_1 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_3_1_0 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_3_1_1 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_3_2_0 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_1_3_2_1 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_0_0_0 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_0_0_1 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_0_1_0 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_0_1_1 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_0_2_0 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_0_2_1 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_1_0_0 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_1_0_1 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_1_1_0 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_1_1_1 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_1_2_0 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_1_2_1 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_2_0_0 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_2_0_1 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_2_1_0 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_2_1_1 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_2_2_0 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_2_2_1 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_3_0_0 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_3_0_1 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_3_1_0 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_3_1_1 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_3_2_0 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_2_3_2_1 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_0_0_0 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_0_0_1 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_0_1_0 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_0_1_1 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_0_2_0 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_0_2_1 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_1_0_0 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_1_0_1 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_1_1_0 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_1_1_1 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_1_2_0 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_1_2_1 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_2_0_0 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_2_0_1 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_2_1_0 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_2_1_1 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_2_2_0 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_2_2_1 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_3_0_0 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_3_0_1 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_3_1_0 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_3_1_1 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_3_2_0 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_3_3_2_1 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_0_0_0 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_0_0_1 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_0_1_0 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_0_1_1 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_0_2_0 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_0_2_1 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_1_0_0 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_1_0_1 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_1_1_0 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_1_1_1 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_1_2_0 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_1_2_1 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_2_0_0 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_2_0_1 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_2_1_0 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_2_1_1 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_2_2_0 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_2_2_1 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_3_0_0 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_3_0_1 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_3_1_0 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_3_1_1 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_3_2_0 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-private lemma chk_4_3_2_1 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_0_0_0 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_0_0_1 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_0_1_0 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_0_1_1 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_0_2_0 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_0_2_1 : check32 (2 ^ 0 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_1_0_0 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_1_0_1 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_1_1_0 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_1_1_1 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_1_2_0 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_1_2_1 : check32 (2 ^ 0 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_2_0_0 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_2_0_1 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_2_1_0 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_2_1_1 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_2_2_0 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_2_2_1 : check32 (2 ^ 0 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_3_0_0 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_3_0_1 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_3_1_0 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_3_1_1 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_0_3_2_0 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_0_3_2_1 : check32 (2 ^ 0 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_0_0_0 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_0_0_1 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_0_1_0 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_0_1_1 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_0_2_0 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_0_2_1 : check32 (2 ^ 1 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_1_0_0 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_1_0_1 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_1_1_0 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_1_1_1 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_1_2_0 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_1_2_1 : check32 (2 ^ 1 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_2_0_0 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_2_0_1 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_2_1_0 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_2_1_1 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_2_2_0 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_2_2_1 : check32 (2 ^ 1 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_3_0_0 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_3_0_1 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_3_1_0 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_3_1_1 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_1_3_2_0 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_1_3_2_1 : check32 (2 ^ 1 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_0_0_0 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_0_0_1 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_0_1_0 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_0_1_1 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_0_2_0 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_0_2_1 : check32 (2 ^ 2 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_1_0_0 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_1_0_1 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_1_1_0 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_1_1_1 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_1_2_0 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_1_2_1 : check32 (2 ^ 2 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_2_0_0 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_2_0_1 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_2_1_0 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_2_1_1 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_2_2_0 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_2_2_1 : check32 (2 ^ 2 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_3_0_0 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_3_0_1 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_3_1_0 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_3_1_1 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_2_3_2_0 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_2_3_2_1 : check32 (2 ^ 2 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_0_0_0 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_0_0_1 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_0_1_0 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_0_1_1 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_0_2_0 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_0_2_1 : check32 (2 ^ 3 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_1_0_0 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_1_0_1 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_1_1_0 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_1_1_1 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_1_2_0 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_1_2_1 : check32 (2 ^ 3 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_2_0_0 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_2_0_1 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_2_1_0 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_2_1_1 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_2_2_0 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_2_2_1 : check32 (2 ^ 3 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_3_0_0 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_3_0_1 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_3_1_0 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_3_1_1 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_3_3_2_0 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_3_3_2_1 : check32 (2 ^ 3 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_0_0_0 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_0_0_1 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_0_1_0 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_0_1_1 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_0_2_0 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_0_2_1 : check32 (2 ^ 4 * 3 ^ 0 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_1_0_0 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_1_0_1 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_1_1_0 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_1_1_1 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_1_2_0 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_1_2_1 : check32 (2 ^ 4 * 3 ^ 1 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_2_0_0 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_2_0_1 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_2_1_0 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_2_1_1 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_2_2_0 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_2_2_1 : check32 (2 ^ 4 * 3 ^ 2 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_3_0_0 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 0 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_3_0_1 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 0 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_3_1_0 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 1 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_3_1_1 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 1 * 7 ^ 1) = true := by decide +kernel
+lemma chk_4_3_2_0 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 2 * 7 ^ 0) = true := by decide +kernel
+lemma chk_4_3_2_1 : check32 (2 ^ 4 * 3 ^ 3 * 5 ^ 2 * 7 ^ 1) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private lemma checkOne_all_divisors
+lemma checkOne_all_divisors
     (a : Fin 5) (b : Fin 4) (c : Fin 3) (d₀ : Fin 2)
     (e f g h' i : Fin 2) :
     checkOne (2 ^ (a : ℕ) * 3 ^ (b : ℕ) * 5 ^ (c : ℕ) * 7 ^ (d₀ : ℕ) *
@@ -824,7 +699,7 @@ private lemma checkOne_all_divisors
     · exact chk_4_3_2_1
   exact check32_sound hbase e f g h' i
 
-private lemma divisor_digits {d : ℕ} (hd : d ∣ 80313433200) :
+lemma divisor_digits {d : ℕ} (hd : d ∣ 80313433200) :
     ∃ (a : Fin 5) (b : Fin 4) (c : Fin 3) (d₀ : Fin 2)
       (e : Fin 2) (f : Fin 2) (g : Fin 2) (h' : Fin 2) (i : Fin 2),
       d = 2 ^ (a : ℕ) * 3 ^ (b : ℕ) * 5 ^ (c : ℕ) * 7 ^ (d₀ : ℕ) *
@@ -854,12 +729,12 @@ private lemma divisor_digits {d : ℕ} (hd : d ∣ 80313433200) :
     ⟨e, by omega⟩, ⟨f, by omega⟩, ⟨g, by omega⟩, ⟨h', by omega⟩, ⟨i, by omega⟩,
     by simp only [mul_assoc]⟩
 
-private lemma checkOne_of_dvd {d : ℕ} (hd : d ∣ 80313433200) : checkOne d = true := by
+lemma checkOne_of_dvd {d : ℕ} (hd : d ∣ 80313433200) : checkOne d = true := by
   obtain ⟨a, b, c, d₀, e, f, g, h', i, heq⟩ := divisor_digits hd
   rw [heq]
   exact checkOne_all_divisors a b c d₀ e f g h' i
 
-private theorem solve_H1 : OMA.R_Grimm_grimm_conjecture_R1_H2_R1_H2_R2.H1 := by
+theorem solve_H1 : OMA.R_Grimm_grimm_conjecture_R1_H2_R1_H2_R2.H1 := by
   intro n k _hn hk14 hk29 _hL hcomp T hT _hpow
   have hn1 : 1 < n := by
     have h0 := (hcomp ⟨0, by omega⟩).1

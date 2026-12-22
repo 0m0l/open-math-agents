@@ -28,6 +28,7 @@ case "$*" in
   "api repos/example/test/commits/"*" --jq .commit.committer.date // empty")
     sha=${2#repos/example/test/commits/}
     if [ -s "$COMMITTED_AT.$sha" ]; then cat "$COMMITTED_AT.$sha"; else exit 1; fi ;;
+  "api repos/example/test/commits/"*) cat "$COMMITTED_AT.json" ;;
   "api -X PUT repos/example/test/pulls/7/merge"*) echo '{"merged": true, "sha": "0000000000000000000000000000000000000001"}' ;;
   *"/comments -f body="*|*"/labels -f labels[]="*|"api -X PATCH repos/example/test/pulls/7 -f state=closed") ;;
   *) exit 1 ;;
@@ -68,7 +69,7 @@ class FiledEarlyTest(unittest.TestCase):
 
     def run_verdict(self, pid, verdict, reason, created="2026-11-30T07:00:00Z", added="2026-11-30T07:30:00Z", labels=(),
                     merged_at=None, title=None, path=None, extra_env=None, history=None, committed=None,
-                    merge_sha="c" * 40):
+                    merge_sha="c" * 40, prereq_title=None, added_path=None, related_title=None):
         path = path or f"proofs/{pid}.lean"
         main = self.git("rev-parse", "main")
         self.git("checkout", "-q", "-B", f"pr-{pid}")
@@ -102,10 +103,11 @@ class FiledEarlyTest(unittest.TestCase):
         (self.root / "added").write_text(history + "\n")
         at = added if merged_at is None else merged_at
         prereq_id = prereq.split("/", 1)[1][:-len(".lean")]
-        pulls = [{"number": 3, "merged_at": "2026-11-30T06:00:00Z", "base": {"ref": "main"}, "title": prereq_id + ".H1",
+        pulls = [] if related_title is False else [{"number": 3, "merged_at": "2026-11-30T06:00:00Z", "base": {"ref": "main"},
+                  "title": related_title or prereq_id + ".H1",
                   "merge_commit_sha": "d" * 40}]
         if at:   # the pull request that brought the prerequisite; the other one is a step proof built on its branch
-            pulls.append({"number": 2, "merged_at": at, "base": {"ref": "main"}, "title": prereq_id + " ",
+            pulls.append({"number": 2, "merged_at": at, "base": {"ref": "main"}, "title": prereq_title or prereq_id + " ",
                           **({"merge_commit_sha": merge_sha} if merge_sha else {})})
         (self.root / "merged").write_text(json.dumps(pulls))
         # the merge commit on main: by default dated when merged_at says (GitHub without lag)
@@ -113,6 +115,10 @@ class FiledEarlyTest(unittest.TestCase):
             old.unlink()
         if merge_sha and (committed or at):
             (self.root / f"committed.{merge_sha}").write_text((committed or at) + "\n")
+        (self.root / "committed.json").write_text(json.dumps({
+            "commit": {"committer": {"date": committed or at}},
+            "files": [{"filename": added_path or prereq, "status": "added"}],
+        }))
         (self.slot / "base/tools/lint.py").write_text(
             'import json\nprint(json.dumps({"ok": True, "errors": [], "polarity": "proof", "type": "proof", "kind": "open"}))\n')
         log = self.root / "gh.log"
@@ -182,6 +188,66 @@ class FiledEarlyTest(unittest.TestCase):
                                               merged_at="2026-11-30T07:52:18Z")
         self.assert_closed(out, calls, reason, "statements/mo-7.lean")
         self.assertNotIn("/merge", calls)
+
+    def test_descriptive_statement_title(self):
+        self.on_main("statements/mo-47.lean")
+        result = self.run_verdict("mo-47", "accepted", "kernel accepted",
+                                  prereq_title="statement: mo-47 (Conjecture 4.1)", related_title=False,
+                                  history=f"2 {'a' * 40}")
+        self.assert_closed(*result, "statements/mo-47.lean")
+
+    def test_descriptive_reduction_title(self):
+        self.on_main("reductions/mo-48.R1.lean")
+        result = self.run_verdict("mo-48.R1.H1", "accepted", "kernel accepted",
+                                  prereq_title="Reduction: mo-48.R1", related_title=False)
+        self.assert_closed(*result, "reductions/mo-48.R1.lean")
+
+    def test_earlier_mention_does_not_hide_exact_title(self):
+        self.on_main("statements/mo-50.lean")
+        result = self.run_verdict("mo-50", "accepted", "kernel accepted", related_title="Proof of mo-50")
+        self.assert_closed(*result, "statements/mo-50.lean")
+
+    def test_ambiguous_introducing_pr_cannot_close_a_proof(self):
+        self.on_main("statements/mo-49.lean")
+        _, calls, _ = self.run_verdict(
+            "mo-49", "accepted", "kernel accepted",
+            created="2026-11-30T05:00:00Z", prereq_title="Statement: mo-49", related_title="Prior work on mo-49",
+        )
+        self.assert_open(calls)
+
+    def test_later_readdition_does_not_replace_original_arrival(self):
+        self.on_main("statements/mo-59.lean")
+        _, calls, _ = self.run_verdict(
+            "mo-59", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+            prereq_title="Restore statement mo-59", related_title="Original statement without identifier",
+        )
+        self.assert_open(calls)
+
+    def test_restore_alone_in_incomplete_index_cannot_close_a_proof(self):
+        # The path was added, removed and restored. Only the restore PR is indexed.
+        self.on_main("statements/mo-60.lean")
+        _, calls, _ = self.run_verdict("mo-60", "accepted", "kernel accepted",
+                                       history=f"3 {'a' * 40}", related_title=False,
+                                       prereq_title="Restore statement mo-60")
+        self.assert_open(calls)
+
+    def test_apostrophe_is_part_of_the_id(self):
+        self.on_main("statements/Y.y'.lean")
+        result = self.run_verdict("Y.y'", "accepted", "kernel accepted",
+                                  prereq_title="Statement: Y.y'", related_title=False)
+        self.assert_closed(*result, "statements/Y.y'.lean")
+
+    def test_apostrophe_does_not_end_the_id(self):
+        self.on_main("statements/Y.y.lean")
+        _, calls, _ = self.run_verdict("Y.y", "accepted", "kernel accepted",
+                                       prereq_title="Statement: Y.y'", related_title=False)
+        self.assert_open(calls)
+
+    def test_related_title_without_prerequisite_addition(self):
+        self.on_main("statements/mo-49.lean")
+        _, calls, _ = self.run_verdict("mo-49", "accepted", "kernel accepted",
+                                       prereq_title="Proof of mo-49", related_title=False, added_path="proofs/mo-49.lean")
+        self.assert_open(calls)
 
     def test_merge_time_not_commit_time(self):
         # the statement's commit is dated before the proof PR (contributor's clock), its merge after: filed early

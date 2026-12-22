@@ -32,6 +32,9 @@ case "$*" in
     echo base64
     echo dGhlb3JlbSB0IDogVHJ1ZSA6PSB0cml2aWFsCg==
     exit "$CONTENTS_RC" ;;
+  "api repos/example/test/contents/"*"?ref=main --jq .sha")
+    [ -z "$ON_MAIN" ] || { echo "$ON_MAIN"; exit 0; }
+    echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
   "api -X PUT repos/example/test/pulls/7/merge"*)
     [ -z "$MERGE_FORBIDDEN" ] || { echo 'gh: Resource not accessible by integration (HTTP 403)'; exit 1; }
     [ -e "$MERGE_REFUSED" ] || { echo '{"sha": "0000000000000000000000000000000000000001"}'; exit 0; }
@@ -239,6 +242,27 @@ class HeadRouteTest(unittest.TestCase):
         out = self.same_both_ways(self.pull({"proofs/New.lean": SHORT}), "accepted")
         self.assertTrue(out["decision"].startswith("accepted\nproofs/New.lean\n"))
         self.assertEqual(out["calls"].count("-X PUT repos/example/test/pulls/7/merge"), 1)
+
+    def test_merge_api_switch(self):
+        # .github/merger-api-merge: the merge API instead of git_merge.sh, never for a file main already has
+        head = self.pull({"proofs/New.lean": SHORT})
+        def run(switch, on_main="", **kw):
+            env = {"OMA_WRITER_SPACING": "1", "ON_MAIN": on_main, "OMA_WRITER_CLOCK": str(self.root / "clock"),
+                   "OMA_MAIN_LOCK": str(self.root / "lock")}
+            (self.root / "clock").write_text("0\n")
+            return self.verdict(head, "accepted", True, git_merge=MERGED_BY_GIT, tools=("merger_spacing.sh",), extra_env=env,
+                                ws_files={"base/.github/merger-api-merge": switch}, **kw)
+        put = "-X PUT repos/example/test/pulls/7/merge"
+        on = run("use 5 4102444800\n")
+        self.assertEqual(on["calls"].count(put), 1)
+        self.assertNotIn("merged by git", on["out"])
+        self.assertTrue(on["decision"].startswith("accepted\nproofs/New.lean\n"))
+        dup = run("use 5 4102444800\n", on_main="1" * 40)
+        self.assertNotIn(put, dup["calls"])
+        self.assertIn("already on main", dup["reason"])
+        off = run("use 5 1600000000\n")
+        self.assertNotIn(put, off["calls"])
+        self.assertIn("merged by git", off["out"])
 
     def test_graph_holding_main_needs_no_lock(self):
         # Every review reads the shared graph while the switch is on: one that already holds this main must not queue

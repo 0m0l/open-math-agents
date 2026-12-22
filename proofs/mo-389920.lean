@@ -1,148 +1,75 @@
 import OMAStatements.S_mo_389920
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Complex.Log
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Tactic.Ring
+import Mathlib
 
-open OMA.S_mo_389920
+-- Problem: mo-389920
+-- Upstream: https://mathoverflow.net/questions/389920
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-private lemma hasDerivAt_cexp_const_mul (c : ℂ) (t : ℝ) :
-    HasDerivAt (fun s : ℝ => Complex.exp (c * (s : ℂ))) (Complex.exp (c * (t : ℂ)) * c) t := by
-  have h1 : HasDerivAt (fun s : ℝ => (s : ℂ)) 1 t := Complex.ofRealCLM.hasDerivAt
-  have h2 : HasDerivAt (fun s : ℝ => c * (s : ℂ)) c t := by
-    simpa using h1.const_mul c
-  exact h2.cexp
 
-private lemma ode_sol (lam : ℝ) (u : ℝ → ℂ) (hu : Differentiable ℝ u)
-    (hode : ∀ t : ℝ, -Complex.I * deriv u t = (lam : ℂ) * u t) :
-    ∀ t : ℝ, u t = u 0 * Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ)) := by
-  have hdu : ∀ t : ℝ, deriv u t = Complex.I * (lam : ℂ) * u t := by
-    intro t
-    have h := congrArg (fun z => Complex.I * z) (hode t)
-    calc
-      deriv u t = (Complex.I * (-Complex.I)) * deriv u t := by simp
-      _ = Complex.I * (-Complex.I * deriv u t) := by ring
-      _ = Complex.I * ((lam : ℂ) * u t) := h
-      _ = Complex.I * (lam : ℂ) * u t := by ring
-  let c : ℂ := -(Complex.I * (lam : ℂ))
-  let f : ℝ → ℂ := fun t => Complex.exp (c * (t : ℂ)) * u t
-  have hf_deriv : ∀ t : ℝ, HasDerivAt f 0 t := by
-    intro t
-    have hexp := hasDerivAt_cexp_const_mul c t
-    have hu' : HasDerivAt u (Complex.I * (lam : ℂ) * u t) t := by
-      rw [← hdu t]
-      exact (hu t).hasDerivAt
-    have hprod := hexp.mul hu'
-    have hval : Complex.exp (c * (t : ℂ)) * c * u t +
-        Complex.exp (c * (t : ℂ)) * (Complex.I * (lam : ℂ) * u t) = 0 := by
-      dsimp only [c]
+
+namespace OMA.Aux_mo_389920
+
+open Complex
+
+noncomputable def wave (a t : ℝ) := exp (a * I * t)
+
+lemma dw (a t : ℝ) : HasDerivAt (wave a) (wave a t * (a * I)) t := by
+  simpa [wave] using! (((hasDerivAt_id' t).ofReal_comp.const_mul ((a : ℂ) * I)).cexp)
+
+lemma eigen (a t : ℝ) : -I * deriv (wave a) t = a * wave a t := by
+  rw [(dw a t).deriv]
+  linear_combination - (a : ℂ) * wave a t * I_mul_I
+
+lemma boundary (a b : ℝ) :
+    (∃ u : ℝ → ℂ, Differentiable ℝ u ∧
+      (∀ t : ℝ, -I * deriv u t = a * u t) ∧
+      u 1 = exp (b * I) * u 0 ∧ ∃ t : ℝ, u t ≠ 0) ↔
+    ∃ n : ℤ, a = b + 2 * Real.pi * n := by
+  have hn (t : ℝ) : wave a t ≠ 0 := exp_ne_zero _
+  have phase : wave a 1 = exp (b * I) ↔ ∃ n : ℤ, a = b + 2 * Real.pi * n := by
+    simp only [wave, ofReal_one, mul_one, exp_eq_exp_iff_exists_int]
+    apply exists_congr
+    intro n
+    constructor
+    · intro h
+      have e := congrArg Complex.im h
+      simp [Complex.mul_im, Complex.mul_re] at e
+      linarith
+    · intro h
+      rw [h]
+      push_cast
       ring
-    rw [← hval]
-    exact hprod
-  have hf_const : ∀ t : ℝ, f t = f 0 := fun t =>
-    is_const_of_deriv_eq_zero (fun s => (hf_deriv s).differentiableAt)
-      (fun s => (hf_deriv s).deriv) t 0
-  intro t
-  have hft : Complex.exp (-(Complex.I * (lam : ℂ)) * (t : ℂ)) * u t = u 0 := by
-    simpa [f, c] using hf_const t
-  calc
-    u t = Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ)) *
-        (Complex.exp (-(Complex.I * (lam : ℂ)) * (t : ℂ)) * u t) := by
-      rw [← mul_assoc, ← Complex.exp_add]
-      have h0 : Complex.I * (lam : ℂ) * (t : ℂ) + -(Complex.I * (lam : ℂ)) * (t : ℂ) = 0 := by
-        ring
-      rw [h0, Complex.exp_zero, one_mul]
-    _ = Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ)) * u 0 := by rw [hft]
-    _ = u 0 * Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ)) := mul_comm _ _
+  rw [← phase]
+  have hz : wave a 0 = 1 := by simp [wave]
+  constructor
+  · rintro ⟨u, hu, he, hb, t, ht⟩
+    have hd (x : ℝ) : HasDerivAt (fun y => u y / wave a y) 0 x := by
+      have d : deriv u x = u x * (a * I) := by
+        linear_combination I * he x + deriv u x * I_mul_I
+      have h := (hu x).hasDerivAt.div (dw a x) (hn x)
+      rw [d, show u x * (a * I) * wave a x - u x * (wave a x * (a * I)) = 0 by ring,
+        zero_div] at h
+      exact h
+    have eq (x : ℝ) : u x = u 0 * wave a x := by
+      have h := is_const_of_deriv_eq_zero (fun y => (hd y).differentiableAt)
+        (fun y => (hd y).deriv) x 0
+      rw [hz, div_one] at h
+      exact (div_eq_iff (hn x)).mp h
+    have h0 : u 0 ≠ 0 := fun h => ht (by rw [eq t, h, zero_mul])
+    exact mul_left_cancel₀ h0 ((eq 1).symm.trans (hb.trans (mul_comm _ _)))
+  · intro h
+    exact ⟨wave a, fun t => (dw a t).differentiableAt, eigen a,
+      by rw [hz, mul_one, h], 0, hn 0⟩
 
-private lemma plane_wave_ode (lam : ℝ) :
-    Differentiable ℝ (fun t : ℝ => Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ))) ∧
-    (∀ t : ℝ,
-      -Complex.I * deriv (fun s : ℝ => Complex.exp (Complex.I * (lam : ℂ) * (s : ℂ))) t =
-        (lam : ℂ) * Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ))) := by
-  refine ⟨fun t => (hasDerivAt_cexp_const_mul (Complex.I * (lam : ℂ)) t).differentiableAt, ?_⟩
-  intro t
-  rw [(hasDerivAt_cexp_const_mul (Complex.I * (lam : ℂ)) t).deriv]
-  calc
-    -Complex.I * (Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ)) * (Complex.I * (lam : ℂ)))
-      = (-(Complex.I * Complex.I)) * ((lam : ℂ) * Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ))) := by
-        ring
-    _ = (lam : ℂ) * Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ)) := by simp
+end OMA.Aux_mo_389920
 
+open OMA.Aux_mo_389920 in
 theorem OMA.solution : type_of% @OMA.S_mo_389920.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro lam
-    constructor
-    · rintro ⟨u, hu, hode, hbc, t₀, ht₀⟩
-      have hsol := ode_sol lam u hu hode
-      have hu0 : u 0 ≠ 0 := by
-        intro h0
-        apply ht₀
-        rw [hsol t₀, h0, zero_mul]
-      have h1 : u 0 * Complex.exp (Complex.I * (lam : ℂ)) = u 0 := by
-        simpa using (hsol 1).symm.trans hbc
-      have hexp1 : Complex.exp (Complex.I * (lam : ℂ)) = 1 :=
-        mul_left_cancel₀ hu0 (h1.trans (mul_one (u 0)).symm)
-      obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp hexp1
-      refine ⟨n, ?_⟩
-      have hcast : (lam : ℂ) = (2 * Real.pi * (n : ℝ) : ℂ) := by
-        have hI : Complex.I ≠ 0 := Complex.I_ne_zero
-        apply mul_left_cancel₀ hI
-        rw [hn]
-        push_cast
-        ring
-      exact_mod_cast hcast
-    · rintro ⟨n, rfl⟩
-      refine ⟨fun t => Complex.exp (Complex.I * ((2 * Real.pi * (n : ℝ) : ℝ) : ℂ) * (t : ℂ)),
-        (plane_wave_ode _).1, (plane_wave_ode _).2, ?_, 0, by simp⟩
-      simp only [Complex.ofReal_one, mul_one, Complex.ofReal_zero, mul_zero, Complex.exp_zero]
-      rw [Complex.exp_eq_one_iff]
-      refine ⟨n, ?_⟩
-      push_cast
-      ring
-  · intro lam
-    constructor
-    · rintro ⟨u, hu, hode, hbc, t₀, ht₀⟩
-      have hsol := ode_sol lam u hu hode
-      have hu0 : u 0 ≠ 0 := by
-        intro h0
-        apply ht₀
-        rw [hsol t₀, h0, zero_mul]
-      have h1 : u 0 * Complex.exp (Complex.I * (lam : ℂ)) = u 0 * (-1) := by
-        simpa [mul_neg_one] using (hsol 1).symm.trans hbc
-      have hexp_neg1 : Complex.exp (Complex.I * (lam : ℂ)) = -1 :=
-        mul_left_cancel₀ hu0 h1
-      have hexp1 : Complex.exp (Complex.I * (lam : ℂ) - Real.pi * Complex.I) = 1 := by
-        rw [Complex.exp_sub, hexp_neg1, Complex.exp_pi_mul_I]
-        norm_num
-      obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp hexp1
-      refine ⟨n, ?_⟩
-      have hcast : (lam : ℂ) = ((2 * (n : ℝ) + 1) * Real.pi : ℂ) := by
-        have hI : Complex.I ≠ 0 := Complex.I_ne_zero
-        apply mul_left_cancel₀ hI
-        have h2 : Complex.I * (lam : ℂ) = (n : ℂ) * (2 * Real.pi * Complex.I) + Real.pi * Complex.I :=
-          eq_add_of_sub_eq hn
-        rw [h2]
-        push_cast
-        ring
-      exact_mod_cast hcast
-    · rintro ⟨n, rfl⟩
-      refine ⟨fun t => Complex.exp (Complex.I * (((2 * (n : ℝ) + 1) * Real.pi : ℝ) : ℂ) * (t : ℂ)),
-        (plane_wave_ode _).1, (plane_wave_ode _).2, ?_, 0, by simp⟩
-      simp only [Complex.ofReal_one, mul_one, Complex.ofReal_zero, mul_zero, Complex.exp_zero]
-      have heq :
-          Complex.I * (((2 * (n : ℝ) + 1) * Real.pi : ℝ) : ℂ) =
-            (n : ℂ) * (2 * Real.pi * Complex.I) + Real.pi * Complex.I := by
-        push_cast
-        ring
-      rw [heq, Complex.exp_add, Complex.exp_eq_one_iff.mpr ⟨n, rfl⟩, one_mul, Complex.exp_pi_mul_I]
-  · intro lam
-    refine ⟨fun t => Complex.exp (Complex.I * (lam : ℂ) * (t : ℂ)),
-      (plane_wave_ode lam).1, (plane_wave_ode lam).2, ?_⟩
-    intro t
-    have heq : Complex.I * (lam : ℂ) * (t : ℂ) = ((lam * t : ℝ) : ℂ) * Complex.I := by
-      push_cast
-      ring
-    dsimp only
-    rw [heq]
-    exact Complex.norm_exp_ofReal_mul_I (lam * t)
+  refine ⟨fun a => ?_, fun a => ?_, fun a => ?_⟩
+  · simpa using boundary a 0
+  · have h := boundary a Real.pi
+    simp only [Complex.exp_pi_mul_I, neg_one_mul] at h
+    refine h.trans (exists_congr fun n => ?_)
+    rw [show Real.pi + 2 * Real.pi * n = (2 * (n : ℝ) + 1) * Real.pi by ring]
+  · refine ⟨wave a, fun t => (dw a t).differentiableAt, eigen a, fun t => ?_⟩
+    simp [wave, Complex.norm_exp, Complex.mul_re]

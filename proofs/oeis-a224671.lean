@@ -62,12 +62,7 @@ private theorem F_eq_G (n : ℕ) : F n = G n := by
   have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   have hs0 : Real.sqrt 5 ≠ 0 := Real.sqrt_ne_zero'.mpr (by norm_num)
   induction n using Nat.twoStepInduction with
-  | zero =>
-    simp only [F, G]
-    field_simp
-    push_cast
-    ring
-  | one =>
+  | zero | one =>
     simp only [F, G]
     field_simp
     push_cast
@@ -103,16 +98,9 @@ private theorem term_closed (n : ℕ) (hn : 1 < n) :
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n-5, by omega⟩
       rw [show m+5-1 = m+4 by omega, show m+5-2 = m+3 by omega, show m+5-3 = m+2 by omega,
         show m+5-4 = m+1 by omega, show m+5-5 = m by omega] at r'
-      have g1 : G (m+5) = G (m+4) + G (m+3) := rfl
-      have g2 : G (m+4) = G (m+3) + G (m+2) := rfl
-      have g3 : G (m+3) = G (m+2) + G (m+1) := rfl
-      have g4 : G (m+2) = G (m+1) + G m := rfl
-      have g1' : (G (m+5) : ℝ) = G (m+4) + G (m+3) := by exact_mod_cast g1
-      have g2' : (G (m+4) : ℝ) = G (m+3) + G (m+2) := by exact_mod_cast g2
-      have g3' : (G (m+3) : ℝ) = G (m+2) + G (m+1) := by exact_mod_cast g3
-      have g4' : (G (m+2) : ℝ) = G (m+1) + G m := by exact_mod_cast g4
+      have g (k : ℕ) : (G (k+2) : ℝ) = G (k+1) + G k := by simp [G]
       push_cast at r' ⊢
-      linear_combination r' - g1' + 3 * g2' - 3 * g3' + g4'
+      linear_combination r' - g (m+3) + 3 * g (m+2) - 3 * g (m+1) + g m
 
 private theorem generating :
     ((1 - X)^3 * (1 - X - X^2)) * series =

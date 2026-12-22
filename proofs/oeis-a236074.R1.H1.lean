@@ -1,160 +1,240 @@
 import OMAReductions.R_oeis_a236074_R1
-import Mathlib
+
+-- Step oeis-a236074.R1.H1: hypothesis H1 of reduction oeis-a236074.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 116 < n → n ≤ 1000 → 0 < a n
+-- Method: for each n with 116 < n ≤ 1000 a witness k (packed, 10 bits per n, in the literals `L0`..`L12`) is given with
+-- 0 < k < n, 6 ∣ phi(n - k) and p = phi(k) + phi(n - k)/6 + 1 one of 29, 101, 103, 109. Totients are computed by counting
+-- coprime residues (`tot`, proved equal to `Nat.totient`), and the witnesses are checked in 13 chunks with `decide +kernel`.
+-- For each of the four values of p, prime((p-1)/2), prime(p) and prime(2p) (at most 1361) are pinned by counting the primes
+-- below them with trial division and `Nat.nth_count`, and p, prime(2p) - 2 prime(p) and prime(p) - 2 prime((p-1)/2) are shown
+-- prime by trial division. The set of k is finite (every k is at most n), so one witness gives 0 < a n.
+-- The trial-division test, the prime-count pinning and the computable totient are adapted from @mkahugu's earlier proofs.
 
 namespace OMA.A236074H1
 
 open OMA.S_oeis_a236074
 
-def D : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43]
+/-- Trial division: `td n fuel d` is `true` when no `k` with `d ≤ k < d + fuel` and `k * k ≤ n` divides `n`. -/
+def td (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => n < d * d || (n % d != 0 && td n fuel (d + 1))
 
-theorem hD : ∀ m, m < 47 → m.Prime → m ∈ D := by
-  intro m hm hp
-  interval_cases m <;> first | decide | (exfalso; norm_num at hp)
+/-- Primality by trial division up to the square root. -/
+def isPr (n : ℕ) : Bool := 2 ≤ n && td n n 2
 
-def isP (n : ℕ) : Bool := decide (2 ≤ n) && D.all (fun d => n % d != 0 || n == d)
+theorem td_sound (n : ℕ) : ∀ fuel d, td n fuel d = true →
+    ∀ k, d ≤ k → k * k ≤ n → k < d + fuel → n % k ≠ 0 := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _ k _ _ h3; omega
+  | succ f ih =>
+    intro d h k hk hkk hkf
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · exact absurd (le_trans (Nat.mul_le_mul hk hk) hkk) (by omega)
+    · rcases Nat.eq_or_lt_of_le hk with rfl | hlt
+      · exact h1
+      · exact ih (d + 1) h2 k hlt hkk (by omega)
 
-theorem isP_iff (n : ℕ) (hb : n < 2209) : isP n = true ↔ n.Prime := by
-  simp only [isP, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
-    bne_iff_ne, ne_eq, beq_iff_eq]
-  constructor
-  · rintro ⟨h2, h3⟩
-    by_contra hn
-    have hm := Nat.minFac_sq_le_self (by omega) hn
-    have hp := Nat.minFac_prime (show n ≠ 1 by omega)
-    have hlt : n.minFac < 47 := by
-      by_contra hc
-      have : 47 ^ 2 ≤ n.minFac ^ 2 := Nat.pow_le_pow_left (not_lt.mp hc) 2
-      omega
-    rcases h3 _ (hD _ hlt hp) with h4 | h4
-    · exact h4 (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
-    · exact hn (h4 ▸ hp)
-  · intro hp
-    refine ⟨hp.two_le, fun d hd => ?_⟩
-    by_cases h : n % d = 0
-    · right
-      have hdp : d.Prime := by
-        simp only [D, List.mem_cons, List.not_mem_nil, or_false] at hd
-        rcases hd with h|h|h|h|h|h|h|h|h|h|h|h|h|h <;> subst h <;> norm_num
-      exact ((Nat.prime_dvd_prime_iff_eq hdp hp).mp (Nat.dvd_of_mod_eq_zero h)).symm
-    · left; exact h
+/-- Soundness of trial division, via `Nat.minFac_sq_le_self`. -/
+theorem isPr_sound {n : ℕ} (h : isPr n = true) : n.Prime := by
+  simp only [isPr, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, ht⟩ := h
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hm : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+  have hkk : n.minFac * n.minFac ≤ n := by nlinarith [hsq]
+  exact td_sound n n 2 ht n.minFac hm hkk (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
 
-theorem cnt : ∀ q, q ≤ 2209 → Nat.count Nat.Prime q = Nat.count (fun x => isP x = true) q := by
-  intro q
-  induction q with
-  | zero => intro _; simp
-  | succ q ih =>
-    intro hq
-    rw [Nat.count_succ, Nat.count_succ, ih (by omega)]
-    have := isP_iff q (by omega)
-    by_cases h : q.Prime
-    · simp [h, this.mpr h]
-    · simp [h, show ¬ isP q = true from fun e => h (this.mp e)]
+theorem td_complete {n : ℕ} (hp : n.Prime) : ∀ fuel d, 2 ≤ d → td n fuel d = true := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _; rfl
+  | succ f ih =>
+    intro d hd
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq]
+    by_cases hlt : n < d * d
+    · exact Or.inl hlt
+    · refine Or.inr ⟨fun h0 => ?_, ih (d + 1) (by omega)⟩
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h
+      · omega
+      · subst h; nlinarith
 
-theorem pr_eq (v q : ℕ) (hv : 1 ≤ v) (hq : q.Prime) (hb : q ≤ 2209)
-    (hc : Nat.count (fun x => isP x = true) q = v - 1) : pr v = q := by
-  unfold pr
-  rw [← hc, ← cnt q hb]
-  exact Nat.nth_count hq
+theorem isPr_iff (n : ℕ) : isPr n = true ↔ n.Prime :=
+  ⟨isPr_sound, fun hp => by simp [isPr, hp.two_le, td_complete hp n 2 le_rfl]⟩
 
-def Vs : List ℕ := [29, 79, 101, 103, 109]
+/-- `seg l` counts the `j < l` with `isPr j`. -/
+def seg : ℕ → ℕ
+  | 0 => 0
+  | l + 1 => seg l + if isPr l then 1 else 0
 
-theorem good : ∀ v ∈ Vs, v.Prime ∧ (pr (2 * v) - 2 * pr v).Prime ∧ (pr v - 2 * pr ((v - 1) / 2)).Prime := by
-  intro v hv
-  simp only [Vs, List.mem_cons, List.not_mem_nil, or_false] at hv
-  rcases hv with h|h|h|h|h <;> subst h
-  · rw [pr_eq 58 271 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 29 109 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 14 43 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel)]
-    norm_num
-  · rw [pr_eq 158 929 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 79 401 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 39 167 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel)]
-    norm_num
-  · rw [pr_eq 202 1231 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 101 547 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 50 229 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel)]
-    norm_num
-  · rw [pr_eq 206 1277 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 103 563 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 51 233 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel)]
-    norm_num
-  · rw [pr_eq 218 1361 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 109 599 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel),
-      pr_eq 54 251 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel)]
-    norm_num
+theorem seg_eq : ∀ l, seg l = Nat.count Nat.Prime l
+  | 0 => by simp [seg]
+  | l + 1 => by
+    rw [Nat.count_succ, seg, seg_eq l]
+    by_cases h : l.Prime <;> simp [h, isPr_iff]
 
+/-- If `q` is prime and there are `p - 1` primes below it, then `q` is prime(p) (for `1 ≤ p`). -/
+theorem pr_eq {p q : ℕ} (hq : isPr q = true) (hc : seg q = p - 1) : pr p = q := by
+  rw [pr, ← hc, seg_eq, Nat.nth_count (isPr_sound hq)]
 
-def chk (n k v : ℕ) : Bool :=
-  decide (0 < k) && decide (k < n) && decide (6 ∣ Nat.totient (n - k)) &&
-    decide (Nat.totient k + Nat.totient (n - k) / 6 + 1 = v) && decide (v ∈ Vs)
+/-- The three primality conditions on the value `q` of p. -/
+def good (q : ℕ) : Prop :=
+  q.Prime ∧ (pr (2 * q) - 2 * pr q).Prime ∧ (pr q - 2 * pr ((q - 1) / 2)).Prime
 
-def ok : ℕ → List (ℕ × ℕ) → Bool
-  | _, [] => true
-  | n, (k, v) :: t => chk n k v && ok (n + 1) t
+theorem good_of {q r1 r2 r3 : ℕ} (h1 : isPr r1 = true) (c1 : seg r1 = (q - 1) / 2 - 1)
+    (h2 : isPr r2 = true) (c2 : seg r2 = q - 1) (h3 : isPr r3 = true) (c3 : seg r3 = 2 * q - 1)
+    (h : (isPr q && isPr (r3 - 2 * r2) && isPr (r2 - 2 * r1)) = true) : good q := by
+  simp only [Bool.and_eq_true] at h
+  rw [good, pr_eq h1 c1, pr_eq h2 c2, pr_eq h3 c3]
+  exact ⟨isPr_sound h.1.1, isPr_sound h.1.2, isPr_sound h.2⟩
 
-def G (n : ℕ) : Prop := ∃ k : ℕ, P n k
+/-- The values of p used by the witnesses. -/
+def goodP (q : ℕ) : Bool := q == 29 || q == 101 || q == 103 || q == 109
 
-theorem chk_spec (n k v : ℕ) (h : chk n k v = true) : G n := by
-  simp only [chk, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
-  have hp : p n k = v := h4
-  obtain ⟨g1, g2, g3⟩ := good v h5
-  exact ⟨k, h1, h2, h3, hp ▸ g1, hp ▸ g2, hp ▸ g3⟩
+theorem good_of_goodP {q : ℕ} (h : goodP q = true) : good q := by
+  simp only [goodP, Bool.or_eq_true, beq_iff_eq] at h
+  rcases h with (((rfl | rfl) | rfl) | rfl)
+  · exact good_of (r1 := 43) (r2 := 109) (r3 := 271) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact good_of (r1 := 229) (r2 := 547) (r3 := 1231) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact good_of (r1 := 233) (r2 := 563) (r3 := 1277) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact good_of (r1 := 251) (r2 := 599) (r3 := 1361) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-theorem ok_spec : ∀ (t : List (ℕ × ℕ)) (n : ℕ), ok n t = true →
-    ∀ x, n ≤ x → x < n + t.length → G x
-  | [], n, _, x, h1, h2 => by simp at h2; omega
-  | (k, v) :: t, n, h, x, h1, h2 => by
-    simp only [ok, Bool.and_eq_true] at h
-    rcases Nat.eq_or_lt_of_le h1 with e | e
-    · subst e; exact chk_spec _ _ _ h.1
-    · exact ok_spec t (n + 1) h.2 x e (by simp at h2; omega)
+/-- `totA k j` counts the `i < j` coprime to `k`. -/
+def totA (k : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | j + 1 => totA k j + if Nat.gcd k j == 1 then 1 else 0
 
-theorem fin (n : ℕ) : {t : ℕ | P n t}.Finite := by
+theorem totA_eq (k : ℕ) : ∀ j, totA k j = Nat.count (Nat.Coprime k) j
+  | 0 => by simp [totA]
+  | j + 1 => by
+    rw [Nat.count_succ, totA, totA_eq k j]
+    by_cases h : Nat.Coprime k j <;> simp [h, Nat.Coprime] at h ⊢
+
+/-- A computable totient. -/
+def tot (k : ℕ) : ℕ := totA k k
+
+theorem tot_eq (k : ℕ) : tot k = Nat.totient k := by
+  rw [tot, totA_eq, Nat.count_eq_card_filter_range, Nat.totient]
+
+/-- `k` is a witness for `n`. -/
+def ok (n k : ℕ) : Bool :=
+  decide (0 < k) && decide (k < n) && tot (n - k) % 6 == 0 && goodP (tot k + tot (n - k) / 6 + 1)
+
+theorem P_of_ok {n k : ℕ} (h : ok n k = true) : P n k := by
+  simp only [ok, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+  have hg := good_of_goodP h4
+  simp only [tot_eq] at hg h3
+  exact ⟨h1, h2, Nat.dvd_of_mod_eq_zero h3, hg⟩
+
+/-- Entry `i` of a packed witness literal (10 bits per entry). -/
+def wl (L i : ℕ) : ℕ := (L >>> (10 * i)) % 1024
+
+/-- Checks the witnesses in `L` for `b ≤ n < b + c`. -/
+def chk (b L c : ℕ) : Bool := (List.range c).all fun i => ok (b + i) (wl L i)
+
+theorem chk_sound {b L c : ℕ} (h : chk b L c = true) (n : ℕ) (h1 : b ≤ n) (h2 : n < b + c) :
+    ok n (wl L (n - b)) = true := by
+  have := List.all_eq_true.1 h (n - b) (List.mem_range.2 (by omega))
+  rwa [show b + (n - b) = n by omega] at this
+
+def L0 : ℕ :=
+  436230301637975015325435397441405204568234690821079525828293197659319455213475107429335524965964944993194762917163768124820464912603879524844268752730014361740071142812879771645885483096374616574194109479
+
+def L1 : ℕ :=
+  348672816140237987035639586663744749180940156285174434295909505886080904156209840586962611002469602367551575391135906430845335695134645678916908174134598951678031793561799206800643046450623791758522222622
+
+def L2 : ℕ :=
+  573925571191412675006908589501596130845520128396485320409538235654933294362140577185720659663658419269722683232501742692022389973110378894826713473875991844605444785587689392248100076425622530744253500557
+
+def L3 : ℕ :=
+  1646637438308410843271235222868854579475651014042922649202076698112151470175829584897047337789419459420631578476508654288425641343668733912883531132772080575996137934218483707199346346711057518523220998285
+
+def L4 : ℕ :=
+  211183873930327530361282312554884002661273468059139609806294533044216203919438359647273531949474576803923057892256602671649414533968091105058285673878355409666311364451789713853229241501336689415471404161
+
+def L5 : ℕ :=
+  921549971344178739290943641101839009843861369296539895246976917166669328704318235433953070601772321734850068657713855018232835073320365441677725460803179783997769887574735569526822064897963391202249202832
+
+def L6 : ℕ :=
+  842761211141191524820603506635521718993126776645844061987150893774766408831441838487271678763664732038830108149618311236409803965208704966074175094894355170482677550986184622604401172425330304224663237727
+
+def L7 : ℕ :=
+  627229585078776099078951562968186025822243735075485520447969810491774238195709101316004054026822155017612627052264050776852916313617209643389120113491113495237587156383886755714849028113707194737956588578
+
+def L8 : ℕ :=
+  754796585246034082751416099801870447482784782210848683263012329464061162537275701683250564978504554199186592101161457551986723758481013834252864853846756582266876184577061765287129543053049524930528561205
+
+def L9 : ℕ :=
+  480139003352979240108669257649047850043766785480286266955142181812811976220729564773438834084848509075900793407234023532241482660959269791042110643876484287145499380965039104046411732793638352596908432418
+
+def L10 : ℕ :=
+  132337405765887888664562315862817221031642975698428137884165202914536583606542322823396741693263340243140612793295996445631121969859908751646649643288639440691078119136900287960733616702308375275226850316
+
+def L11 : ℕ :=
+  627420923974166672278587249437051992627124760795937445907336338958141323905436210629760774092926991231742156120295538927232293512308157340399319829992784255336750708216472389703657016310351895629242935330
+
+def L12 : ℕ :=
+  122946097868181489805651691559080942177695168295059087463620426767667594092349498401481139272176975534396618600319184857061487431708851872633971380921309654676894574736757977766902705883903669280983621668
+
+theorem ch0 : chk 117 L0 68 = true := by decide +kernel
+theorem ch1 : chk 185 L1 68 = true := by decide +kernel
+theorem ch2 : chk 253 L2 68 = true := by decide +kernel
+theorem ch3 : chk 321 L3 68 = true := by decide +kernel
+theorem ch4 : chk 389 L4 68 = true := by decide +kernel
+theorem ch5 : chk 457 L5 68 = true := by decide +kernel
+theorem ch6 : chk 525 L6 68 = true := by decide +kernel
+theorem ch7 : chk 593 L7 68 = true := by decide +kernel
+theorem ch8 : chk 661 L8 68 = true := by decide +kernel
+theorem ch9 : chk 729 L9 68 = true := by decide +kernel
+theorem ch10 : chk 797 L10 68 = true := by decide +kernel
+theorem ch11 : chk 865 L11 68 = true := by decide +kernel
+theorem ch12 : chk 933 L12 68 = true := by decide +kernel
+
+theorem exists_ok (n : ℕ) (h1 : 116 < n) (h2 : n ≤ 1000) : ∃ k, ok n k = true := by
+  by_cases c0 : n < 185
+  · exact ⟨_, chk_sound ch0 n (by omega) (by omega)⟩
+  by_cases c1 : n < 253
+  · exact ⟨_, chk_sound ch1 n (by omega) (by omega)⟩
+  by_cases c2 : n < 321
+  · exact ⟨_, chk_sound ch2 n (by omega) (by omega)⟩
+  by_cases c3 : n < 389
+  · exact ⟨_, chk_sound ch3 n (by omega) (by omega)⟩
+  by_cases c4 : n < 457
+  · exact ⟨_, chk_sound ch4 n (by omega) (by omega)⟩
+  by_cases c5 : n < 525
+  · exact ⟨_, chk_sound ch5 n (by omega) (by omega)⟩
+  by_cases c6 : n < 593
+  · exact ⟨_, chk_sound ch6 n (by omega) (by omega)⟩
+  by_cases c7 : n < 661
+  · exact ⟨_, chk_sound ch7 n (by omega) (by omega)⟩
+  by_cases c8 : n < 729
+  · exact ⟨_, chk_sound ch8 n (by omega) (by omega)⟩
+  by_cases c9 : n < 797
+  · exact ⟨_, chk_sound ch9 n (by omega) (by omega)⟩
+  by_cases c10 : n < 865
+  · exact ⟨_, chk_sound ch10 n (by omega) (by omega)⟩
+  by_cases c11 : n < 933
+  · exact ⟨_, chk_sound ch11 n (by omega) (by omega)⟩
+  exact ⟨_, chk_sound ch12 n (by omega) (by omega)⟩
+
+theorem finite (n : ℕ) : {t : ℕ | P n t}.Finite := by
   apply (Set.finite_Iic n).subset
-  rintro k ⟨-, h1, -⟩
+  intro t ht
+  have := ht.2.1
   simp only [Set.mem_Iic]
   omega
-
-def T117 : List (ℕ × ℕ) := [(39, 29), (19, 29), (35, 29), (11, 29), (48, 29), (46, 29), (26, 29), (52, 29), (28, 29), (27, 29), (32, 29), (17, 29), (25, 29), (25, 29), (22, 29), (13, 29), (36, 29), (17, 29), (40, 29), (52, 29), (23, 29), (33, 29), (42, 29), (21, 29), (19, 29), (52, 29), (19, 29), (11, 29), (26, 29), (56, 29), (28, 29), (44, 29), (23, 29), (72, 29), (27, 29), (17, 29), (54, 29), (46, 29), (22, 29), (44, 29), (40, 29), (15, 29), (16, 29), (3, 29), (4, 29), (38, 29), (6, 29), (1, 29), (2, 29), (13, 29), (24, 29), (7, 29), (17, 29), (9, 29), (16, 29), (3, 29), (4, 29), (21, 29), (6, 29), (54, 29), (33, 29), (32, 29), (18, 29), (32, 29), (25, 29), (11, 29), (48, 29), (32, 29), (30, 29), (34, 29), (73, 79), (40, 29), (33, 29), (5, 29), (16, 29), (38, 29), (8, 29), (48, 29), (10, 29), (48, 29), (12, 29), (15, 29), (16, 29), (11, 29), (33, 29), (59, 79), (20, 29), (159, 109), (19, 29), (50, 29), (13, 29), (7, 29), (95, 79), (9, 29), (22, 29), (44, 29), (27, 29), (7, 29), (14, 29), (9, 29), (19, 29), (50, 29), (18, 29), (26, 29), (13, 29), (28, 29), (28, 29), (5, 29), (18, 29), (93, 79), (8, 29), (152, 79), (10, 29), (36, 29), (12, 29), (61, 79), (17, 29), (26, 29), (25, 29), (28, 29), (13, 29), (48, 29), (17, 29), (3, 29), (4, 29), (60, 29), (6, 29), (1, 29), (2, 29), (15, 29), (16, 29), (32, 29), (24, 29), (26, 29), (13, 29), (28, 29), (190, 79), (32, 29), (24, 29), (34, 29), (67, 79), (182, 79), (15, 29), (16, 29), (30, 29), (34, 29), (15, 29), (16, 29), (136, 79), (28, 29), (115, 101), (20, 29), (17, 29), (48, 29), (234, 79), (24, 29), (13, 29), (30, 29), (7, 29), (48, 29), (9, 29), (5, 29), (61, 79), (42, 29), (8, 29), (14, 29), (10, 29), (32, 29), (12, 29), (18, 29), (17, 29), (22, 29), (67, 79), (5, 29), (228, 79), (40, 29), (8, 29), (60, 29), (10, 29), (36, 29), (5, 29), (142, 79), (170, 79), (8, 29), (5, 29), (10, 29), (59, 79), (8, 29), (89, 101), (10, 29), (59, 79), (12, 29), (5, 29), (24, 29), (82, 79), (8, 29), (104, 79), (10, 29), (94, 79), (12, 29), (3, 29), (4, 29), (3, 29), (4, 29), (104, 79), (6, 29), (8, 29), (16, 29), (10, 29), (16, 29), (1, 29), (2, 29), (7, 29), (20, 29), (9, 29), (24, 29), (21, 29), (24, 29), (11, 29), (14, 29), (67, 79), (26, 29), (110, 79), (18, 29), (3, 29), (4, 29), (77, 79), (6, 29), (59, 79), (22, 29), (130, 79), (36, 29), (13, 29), (134, 79), (204, 79), (142, 79), (11, 29), (42, 29), (87, 79), (134, 79), (21, 29), (57, 79), (93, 79), (23, 79), (132, 79), (26, 29), (122, 101), (22, 29), (15, 29), (16, 29)]
-
-theorem hT117 : ok 117 T117 = true := by decide +kernel
-
-theorem lT117 : T117.length = 250 := by decide +kernel
-
-def T367 : List (ℕ × ℕ) := [(53, 79), (134, 79), (5, 29), (20, 29), (123, 101), (8, 29), (13, 29), (10, 29), (5, 29), (12, 29), (76, 79), (8, 29), (85, 79), (10, 29), (15, 29), (12, 29), (46, 79), (105, 79), (5, 29), (20, 29), (15, 29), (8, 29), (11, 29), (10, 29), (53, 79), (12, 29), (44, 79), (43, 79), (136, 101), (24, 29), (68, 79), (49, 101), (50, 79), (22, 29), (77, 79), (30, 29), (13, 29), (47, 79), (32, 79), (69, 101), (34, 79), (164, 101), (7, 29), (13, 79), (9, 29), (16, 29), (40, 79), (336, 101), (66, 79), (14, 29), (93, 79), (28, 29), (77, 79), (18, 29), (7, 29), (19, 79), (9, 29), (37, 79), (28, 79), (30, 29), (62, 79), (14, 29), (92, 101), (27, 79), (22, 79), (18, 29), (13, 29), (27, 79), (47, 79), (15, 79), (5, 29), (25, 79), (42, 79), (8, 29), (21, 29), (10, 29), (5, 29), (12, 29), (24, 79), (8, 29), (14, 79), (10, 29), (5, 29), (12, 29), (18, 79), (8, 29), (156, 79), (10, 29), (59, 79), (12, 29), (44, 79), (21, 79), (180, 79), (3, 79), (5, 29), (42, 29), (6, 79), (8, 29), (15, 29), (10, 29), (105, 79), (12, 29), (92, 101), (20, 29), (93, 79), (164, 101), (5, 29), (24, 29), (104, 101), (8, 29), (3, 29), (4, 29), (42, 79), (6, 29), (54, 79), (20, 29), (65, 79), (118, 79), (49, 79), (24, 29), (1, 29), (2, 29), (16, 79), (9, 79), (68, 79), (30, 29), (20, 79), (19, 79), (14, 79), (154, 79), (24, 79), (57, 79), (18, 79), (122, 79), (87, 79), (27, 79), (30, 79), (63, 79), (36, 79), (144, 79), (126, 79), (53, 101), (5, 29), (94, 79), (42, 79), (8, 29), (16, 79), (10, 29), (74, 79), (12, 29), (20, 79), (7, 79), (81, 79), (9, 79), (24, 79), (86, 79), (47, 79), (35, 79), (14, 79), (11, 79), (30, 79), (39, 79), (18, 79), (112, 79), (165, 101), (154, 79), (75, 79), (45, 79), (62, 101), (94, 79), (22, 79), (104, 79), (105, 79), (82, 79), (52, 79), (94, 79), (49, 79), (152, 101), (5, 29), (88, 79), (90, 101), (8, 29), (81, 79), (10, 29), (5, 29), (12, 29), (124, 101), (8, 29), (16, 79), (10, 29), (61, 101), (12, 29), (14, 79), (33, 101), (43, 79), (19, 79), (18, 79), (33, 79), (52, 79), (33, 101), (47, 79), (19, 79), (30, 79), (27, 79), (63, 79), (210, 79), (84, 79), (140, 79), (5, 29), (27, 79), (44, 101), (8, 29), (90, 79), (10, 29), (38, 79), (12, 29), (70, 79), (76, 79), (72, 79), (31, 79), (38, 79), (174, 79), (12, 101), (132, 79), (78, 79), (98, 79), (34, 101), (162, 79), (73, 101), (160, 101), (54, 79), (180, 79), (40, 101), (162, 79), (62, 101), (35, 79), (54, 79), (86, 79), (51, 79), (39, 79), (47, 79), (150, 79), (204, 101), (13, 79), (22, 101), (45, 79), (91, 101), (94, 79), (31, 79), (13, 79)]
-
-theorem hT367 : ok 367 T367 = true := by decide +kernel
-
-theorem lT367 : T367.length = 250 := by decide +kernel
-
-def T617 : List (ℕ × ℕ) := [(62, 79), (21, 79), (52, 79), (64, 79), (81, 79), (68, 79), (26, 79), (21, 79), (28, 79), (15, 101), (81, 79), (210, 79), (26, 79), (98, 79), (28, 79), (23, 79), (29, 79), (13, 79), (5, 29), (80, 79), (70, 79), (8, 29), (31, 79), (10, 29), (12, 101), (12, 29), (100, 101), (210, 79), (42, 79), (19, 79), (26, 79), (15, 79), (16, 79), (96, 79), (81, 79), (96, 79), (20, 79), (15, 79), (16, 79), (102, 79), (24, 79), (102, 79), (20, 79), (128, 101), (53, 101), (58, 79), (24, 79), (7, 79), (38, 79), (9, 79), (32, 101), (23, 79), (30, 79), (19, 79), (14, 79), (7, 79), (99, 101), (5, 79), (18, 79), (74, 79), (8, 79), (27, 79), (10, 79), (190, 101), (12, 79), (55, 101), (18, 79), (5, 101), (48, 101), (29, 101), (35, 79), (130, 79), (38, 79), (3, 79), (4, 79), (41, 101), (6, 79), (19, 79), (60, 101), (122, 101), (23, 79), (104, 79), (105, 79), (37, 101), (62, 101), (27, 79), (49, 79), (52, 79), (54, 79), (94, 79), (68, 103), (56, 79), (43, 79), (92, 79), (23, 79), (19, 79), (38, 79), (156, 79), (49, 79), (114, 79), (210, 101), (94, 79), (47, 79), (27, 79), (126, 101), (64, 79), (25, 79), (72, 79), (30, 101), (68, 79), (43, 79), (126, 79), (54, 79), (78, 79), (33, 79), (162, 79), (49, 79), (46, 79), (47, 103), (84, 79), (74, 101), (80, 79), (52, 101), (58, 79), (43, 101), (44, 79), (19, 79), (112, 101), (43, 79), (98, 79), (54, 79), (7, 79), (99, 101), (9, 79), (27, 79), (86, 79), (120, 103), (96, 79), (14, 79), (138, 79), (46, 101), (23, 79), (18, 79), (102, 79), (31, 79), (38, 79), (17, 79), (66, 79), (41, 101), (94, 79), (47, 79), (210, 79), (85, 101), (86, 79), (31, 79), (122, 101), (50, 101), (180, 79), (82, 101), (128, 101), (23, 79), (32, 79), (55, 101), (34, 79), (46, 79), (98, 79), (53, 101), (7, 79), (38, 101), (9, 79), (85, 101), (86, 79), (66, 101), (62, 79), (14, 79), (62, 79), (53, 101), (48, 79), (18, 79), (98, 101), (50, 103), (57, 109), (37, 79), (46, 79), (54, 101), (62, 79), (110, 101), (210, 79), (49, 79), (60, 79), (13, 79), (94, 79), (13, 79), (222, 101), (37, 79), (88, 101), (37, 101), (94, 79), (21, 79), (140, 101), (21, 79), (13, 101), (57, 79), (26, 79), (59, 101), (26, 79), (40, 101), (28, 79), (19, 79), (7, 79), (47, 79), (9, 79), (11, 79), (36, 79), (57, 79), (36, 79), (14, 79), (106, 101), (11, 79), (42, 79), (18, 79), (42, 79), (63, 101), (22, 79), (27, 79), (86, 79), (42, 101), (38, 79), (44, 109), (22, 79), (49, 79), (74, 79), (36, 103), (76, 79), (25, 79), (38, 79), (43, 79), (98, 79), (19, 79), (7, 101), (15, 79), (16, 79), (15, 79), (16, 79), (30, 101), (7, 79), (27, 79), (9, 79), (16, 103), (24, 79)]
-
-theorem hT617 : ok 617 T617 = true := by decide +kernel
-
-theorem lT617 : T617.length = 250 := by decide +kernel
-
-def T867 : List (ℕ × ℕ) := [(18, 101), (24, 79), (14, 79), (44, 79), (40, 109), (30, 79), (7, 79), (30, 79), (9, 79), (50, 79), (41, 101), (5, 101), (7, 79), (14, 79), (9, 79), (108, 79), (23, 79), (18, 79), (51, 79), (14, 79), (13, 79), (114, 79), (57, 101), (18, 79), (55, 101), (38, 79), (51, 103), (33, 101), (21, 79), (86, 79), (5, 79), (64, 79), (24, 109), (8, 79), (29, 101), (10, 79), (31, 103), (12, 79), (44, 101), (38, 79), (31, 79), (54, 79), (41, 101), (36, 79), (50, 101), (86, 101), (22, 101), (68, 79), (81, 101), (42, 79), (3, 79), (4, 79), (3, 79), (4, 79), (37, 101), (6, 79), (26, 101), (58, 101), (28, 101), (62, 79), (1, 79), (2, 79), (53, 101), (96, 79), (57, 103), (134, 103), (36, 101), (94, 79), (29, 79), (102, 79), (34, 101), (62, 79), (57, 79), (25, 101), (31, 79), (96, 79), (31, 79), (116, 101), (63, 79), (110, 101), (63, 101), (102, 79), (31, 79), (62, 79), (13, 79), (7, 79), (39, 101), (9, 79), (39, 101), (74, 79), (99, 101), (76, 79), (14, 79), (76, 101), (15, 79), (16, 79), (18, 79), (26, 79), (50, 101), (20, 79), (31, 79), (52, 101), (7, 79), (24, 79), (9, 79), (62, 79), (58, 109), (36, 79), (37, 103), (14, 79), (27, 79), (110, 101), (10, 101), (18, 79), (12, 101), (106, 101), (14, 103), (70, 101), (61, 101), (70, 101), (18, 103), (38, 79), (25, 101), (108, 79), (29, 101), (78, 101), (93, 101), (78, 101), (7, 79), (114, 79), (9, 79), (62, 79), (99, 101), (25, 101)]
-
-theorem hT867 : ok 867 T867 = true := by decide +kernel
-
-theorem lT867 : T867.length = 134 := by decide +kernel
 
 end OMA.A236074H1
 
 theorem OMA.solution : OMA.R_oeis_a236074_R1.H1 := by
   intro n h1 h2
-  unfold OMA.S_oeis_a236074.a
-  rw [Set.ncard_pos (OMA.A236074H1.fin n)]
-  suffices hG : OMA.A236074H1.G n by
-    obtain ⟨k, h⟩ := hG
-    exact ⟨k, h⟩
-  by_cases c117 : n < 367
-  · exact OMA.A236074H1.ok_spec _ _ OMA.A236074H1.hT117 n (by omega) (by rw [OMA.A236074H1.lT117]; omega)
-  by_cases c367 : n < 617
-  · exact OMA.A236074H1.ok_spec _ _ OMA.A236074H1.hT367 n (by omega) (by rw [OMA.A236074H1.lT367]; omega)
-  by_cases c617 : n < 867
-  · exact OMA.A236074H1.ok_spec _ _ OMA.A236074H1.hT617 n (by omega) (by rw [OMA.A236074H1.lT617]; omega)
-  by_cases c867 : n < 1001
-  · exact OMA.A236074H1.ok_spec _ _ OMA.A236074H1.hT867 n (by omega) (by rw [OMA.A236074H1.lT867]; omega)
-  omega
+  obtain ⟨k, hk⟩ := OMA.A236074H1.exists_ok n h1 h2
+  rw [OMA.S_oeis_a236074.a, Set.ncard_pos (OMA.A236074H1.finite n)]
+  exact ⟨k, OMA.A236074H1.P_of_ok hk⟩

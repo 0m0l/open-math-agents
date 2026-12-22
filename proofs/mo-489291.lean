@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_489291
-import Mathlib
 -- Credit: @pankajarm
 
-open OMA.S_mo_489291 in
 theorem OMA.solution : type_of% @OMA.S_mo_489291.main := by
   intro α f
   refine ⟨fun x => le_refl (f x), fun x y z h1 h2 => le_trans h1 h2,

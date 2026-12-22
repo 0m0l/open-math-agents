@@ -1,57 +1,108 @@
+-- Credit: @longvvy
 import OMAStatements.S_mo_290399
+import Mathlib
+
+/-!
+# Dual irreducible implies irreducible (MathOverflow 290399)
+
+The answer is yes. If `W` is a closed invariant subspace of `V` with `0 ≠ W ≠ V`, its
+annihilator `W⊥` in the strong dual is closed (evaluations are continuous) and invariant
+under the dual action. A non-archimedean Hahn–Banach theorem over the spherically complete
+field `ℚ_[p]` (Ingleton) shows `W⊥ ≠ 0` (separate a point outside `W` from `W`) and
+`W⊥ ≠ V'` (find a continuous form not vanishing at a nonzero point of `W`).
+
+Spherical completeness of `ℚ_[p]` is obtained from properness: pairwise intersecting
+ultrametric balls have the finite intersection property, and closed balls are compact.
+-/
 
 open OMA.S_mo_290399
-open scoped Topology
 
-section Ext
+namespace OMA.P290399
 
-variable {p : ℕ} [Fact p.Prime] {V : Type v} [AddCommGroup V] [Module ℚ_[p] V]
+section HahnBanach
 
-private lemma ext_step (q : Seminorm ℚ_[p] V)
-    (hq : ∀ x y, q (x + y) ≤ max (q x) (q y))
-    (f : V →ₗ.[ℚ_[p]] ℚ_[p]) (hf : ∀ x : f.domain, ‖f x‖ ≤ q x)
-    (y : V) :
-    ∃ c : ℚ_[p], ∀ x : f.domain, ‖f x + c‖ ≤ q ((x : V) + y) := by
+variable {p : ℕ} [Fact p.Prime] {V : Type*} [AddCommGroup V] [Module ℚ_[p] V]
+
+/-- One-step extension: the needed value exists, by spherical completeness of `ℚ_[p]`. -/
+theorem exists_value (N : V → ℝ) (hN0 : ∀ x, 0 ≤ N x)
+    (hNadd : ∀ x y, N (x + y) ≤ max (N x) (N y))
+    (hNsmul : ∀ (c : ℚ_[p]) x, N (c • x) = ‖c‖ * N x)
+    (f : V →ₗ.[ℚ_[p]] ℚ_[p]) (hf : ∀ x : f.domain, ‖f x‖ ≤ N x) (y : V) :
+    ∃ a : ℚ_[p], ∀ x : f.domain, ‖f x + a‖ ≤ N ((x : V) + y) := by
   classical
-  let t : f.domain → Set ℚ_[p] := fun x => Metric.closedBall (-(f x)) (q ((x : V) + y))
-  have hne : (Metric.closedBall (-(f 0)) (q (((0 : f.domain) : V) + y)) ∩ ⋂ x, t x).Nonempty := by
-    apply IsCompact.inter_iInter_nonempty (isCompact_closedBall _ _) t
-    · intro x
-      exact Metric.isClosed_closedBall
-    · intro u
-      obtain ⟨x0, hx0, hmin⟩ := Finset.exists_min_image (insert (0 : f.domain) u)
-        (fun x => q ((x : V) + y)) ⟨0, Finset.mem_insert_self _ _⟩
-      have key : ∀ x : f.domain, q ((x0 : V) + y) ≤ q ((x : V) + y) →
-          -(f x0) ∈ t x := by
-        intro x hle
-        simp only [t, Metric.mem_closedBall, dist_eq_norm]
-        have h1 : -(f x0) - -(f x) = -(f (x0 - x)) := by
-          rw [LinearPMap.map_sub]; ring
-        rw [h1, norm_neg]
-        refine (hf _).trans ?_
-        have h2 : (((x0 - x : f.domain)) : V) = ((x0 : V) + y) + -((x : V) + y) := by
-          rw [AddSubgroupClass.coe_sub]; abel
-        rw [h2]
-        refine (hq _ _).trans ?_
-        rw [map_neg_eq_map]
-        exact max_le hle le_rfl
-      refine ⟨-(f x0), ?_, ?_⟩
-      · exact key 0 (hmin 0 (Finset.mem_insert_self _ _))
-      · simp only [Set.mem_iInter]
-        intro x hx
-        exact key x (hmin x (Finset.mem_insert_of_mem hx))
-  obtain ⟨c, -, hc⟩ := hne
-  refine ⟨c, fun x => ?_⟩
-  have := Set.mem_iInter.1 hc x
-  simp only [t, Metric.mem_closedBall, dist_eq_norm] at this
-  rwa [sub_neg_eq_add, add_comm] at this
+  have hneg : ∀ z, N (-z) = N z := fun z => by
+    rw [← neg_one_smul ℚ_[p] z, hNsmul, norm_neg, norm_one, one_mul]
+  have pair : ∀ x x' : f.domain,
+      dist (-f x) (-f x') ≤ max (N ((x : V) + y)) (N ((x' : V) + y)) := by
+    intro x x'
+    rw [dist_eq_norm, neg_sub_neg, ← LinearPMap.map_sub]
+    refine (hf (x' - x)).trans ?_
+    have : ((x' - x : f.domain) : V) = ((x' : V) + y) + -((x : V) + y) := by
+      push_cast; abel
+    rw [this]
+    refine (hNadd _ _).trans ?_
+    rw [hneg, max_comm]
+  let t : f.domain → Set ℚ_[p] := fun x => Metric.closedBall (-f x) (N ((x : V) + y))
+  have hfin : ∀ u : Finset f.domain,
+      (Metric.closedBall (0 : ℚ_[p]) (N y) ∩ ⋂ i ∈ u, t i).Nonempty := by
+    intro u
+    obtain ⟨m, -, hm⟩ := Finset.exists_min_image (insert 0 u)
+      (fun x : f.domain => N ((x : V) + y)) (Finset.insert_nonempty _ _)
+    refine ⟨-f m, ?_, ?_⟩
+    · have h := pair m 0
+      have h0 := hm 0 (Finset.mem_insert_self _ _)
+      simp only [ZeroMemClass.coe_zero, zero_add, LinearPMap.map_zero, neg_zero] at h h0
+      rw [Metric.mem_closedBall]
+      exact h.trans (max_le h0 le_rfl)
+    · rw [Set.mem_iInter₂]
+      intro i hi
+      have h := pair m i
+      have h0 := hm i (Finset.mem_insert_of_mem hi)
+      rw [Metric.mem_closedBall]
+      exact h.trans (max_le h0 le_rfl)
+  obtain ⟨a, -, ha⟩ := (isCompact_closedBall (0 : ℚ_[p]) (N y)).inter_iInter_nonempty t
+    (fun _ => Metric.isClosed_closedBall) hfin
+  refine ⟨a, fun x => ?_⟩
+  have hx := Set.mem_iInter.1 ha x
+  rw [Metric.mem_closedBall, dist_eq_norm, sub_neg_eq_add, add_comm] at hx
+  exact hx
 
+theorem step (N : V → ℝ) (hN0 : ∀ x, 0 ≤ N x)
+    (hNadd : ∀ x y, N (x + y) ≤ max (N x) (N y))
+    (hNsmul : ∀ (c : ℚ_[p]) x, N (c • x) = ‖c‖ * N x)
+    (f : V →ₗ.[ℚ_[p]] ℚ_[p]) (hf : ∀ x : f.domain, ‖f x‖ ≤ N x) (hdom : f.domain ≠ ⊤) :
+    ∃ g, f < g ∧ ∀ x : g.domain, ‖g x‖ ≤ N x := by
+  obtain ⟨y, -, hy⟩ : ∃ y ∈ ⊤, y ∉ f.domain := SetLike.exists_of_lt (lt_top_iff_ne_top.2 hdom)
+  obtain ⟨a, ha⟩ := exists_value N hN0 hNadd hNsmul f hf y
+  refine ⟨f.supSpanSingleton y a hy, ?_, ?_⟩
+  · refine lt_iff_le_not_ge.2 ⟨f.left_le_sup _ _, fun H => ?_⟩
+    replace H := LinearPMap.domain_mono.monotone H
+    rw [LinearPMap.domain_supSpanSingleton, sup_le_iff, Submodule.span_le,
+      Set.singleton_subset_iff] at H
+    exact hy H.2
+  · rintro ⟨z, hz⟩
+    rcases Submodule.mem_sup.1 hz with ⟨x, hx, y', hy', rfl⟩
+    rcases Submodule.mem_span_singleton.1 hy' with ⟨c, rfl⟩
+    rw [LinearPMap.supSpanSingleton_apply_mk _ _ _ _ _ hx, RingHom.id_apply]
+    by_cases hc : c = 0
+    · subst hc
+      simpa using hf ⟨x, hx⟩
+    · have h1 := ha (c⁻¹ • ⟨x, hx⟩)
+      have e1 : f ⟨x, hx⟩ + c • a = c * (f (c⁻¹ • ⟨x, hx⟩) + a) := by
+        rw [LinearPMap.map_smul, smul_eq_mul, smul_eq_mul, mul_add, ← mul_assoc,
+          mul_inv_cancel₀ hc, one_mul]
+      have e2 : x + c • y = c • (((c⁻¹ • ⟨x, hx⟩ : f.domain) : V) + y) := by
+        rw [Submodule.coe_smul, smul_add, smul_smul, mul_inv_cancel₀ hc, one_smul]
+      show ‖f ⟨x, hx⟩ + c • a‖ ≤ N (x + c • y)
+      rw [e1, e2, norm_mul, hNsmul]
+      exact mul_le_mul_of_nonneg_left h1 (norm_nonneg _)
 
-private lemma ext_exists (q : Seminorm ℚ_[p] V)
-    (hq : ∀ x y, q (x + y) ≤ max (q x) (q y))
-    (f0 : V →ₗ.[ℚ_[p]] ℚ_[p]) (hf0 : ∀ x : f0.domain, ‖f0 x‖ ≤ q x) :
-    ∃ g : V →ₗ[ℚ_[p]] ℚ_[p], (∀ x : f0.domain, g x = f0 x) ∧ ∀ y, ‖g y‖ ≤ q y := by
-  set S : Set (V →ₗ.[ℚ_[p]] ℚ_[p]) := {g | ∀ x : g.domain, ‖g x‖ ≤ q x} with hS
+theorem exists_top (N : V → ℝ) (hN0 : ∀ x, 0 ≤ N x)
+    (hNadd : ∀ x y, N (x + y) ≤ max (N x) (N y))
+    (hNsmul : ∀ (c : ℚ_[p]) x, N (c • x) = ‖c‖ * N x)
+    (f : V →ₗ.[ℚ_[p]] ℚ_[p]) (hf : ∀ x : f.domain, ‖f x‖ ≤ N x) :
+    ∃ g ≥ f, g.domain = ⊤ ∧ ∀ x : g.domain, ‖g x‖ ≤ N x := by
+  set S := { g : V →ₗ.[ℚ_[p]] ℚ_[p] | ∀ x : g.domain, ‖g x‖ ≤ N x }
   have hSc : ∀ c, c ⊆ S → IsChain (· ≤ ·) c → ∀ y ∈ c, ∃ ub ∈ S, ∀ z ∈ c, z ≤ ub := by
     intro c hcs c_chain y hy
     have cne : c.Nonempty := ⟨y, hy⟩
@@ -60,205 +111,151 @@ private lemma ext_exists (q : Seminorm ℚ_[p] V)
     rintro ⟨x, hx⟩
     have hdir : DirectedOn (· ≤ ·) (LinearPMap.domain '' c) :=
       directedOn_image.2 (hcd.mono LinearPMap.domain_mono.monotone)
-    rcases (Submodule.mem_sSup_of_directed (cne.image _) hdir).1 hx with ⟨_, ⟨f, hfc, rfl⟩, hfx⟩
-    have : f ≤ LinearPMap.sSup c hcd := LinearPMap.le_sSup hcd hfc
-    have h5 := hcs hfc ⟨x, hfx⟩
-    have h6 : LinearPMap.sSup c hcd ⟨x, hx⟩ = f ⟨x, hfx⟩ := (this.2 rfl).symm
-    rw [h6]
-    exact h5
-  obtain ⟨m, hm0, hmS, hmax⟩ := zorn_le_nonempty₀ S hSc f0 hf0
-  have htop : m.domain = ⊤ := by
-    by_contra hne
-    obtain ⟨y, -, hy⟩ : ∃ y ∈ (⊤ : Submodule ℚ_[p] V), y ∉ m.domain :=
-      SetLike.exists_of_lt (lt_top_iff_ne_top.2 hne)
-    obtain ⟨c, hc⟩ := ext_step q hq m hmS y
-    have hrS : m.supSpanSingleton y c hy ∈ S := by
-      rintro ⟨z, hz⟩
-      rw [LinearPMap.domain_supSpanSingleton] at hz
-      obtain ⟨x, hx, y', hy', rfl⟩ := Submodule.mem_sup.1 hz
-      obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hy'
-      rw [LinearPMap.supSpanSingleton_apply_mk _ _ _ _ _ hx]
-      simp only [RingHom.id_apply, smul_eq_mul]
-      by_cases ha : a = 0
-      · subst ha
-        simpa using hmS ⟨x, hx⟩
-      · have h7 := hc (a⁻¹ • ⟨x, hx⟩)
-        have h8 : m (a⁻¹ • ⟨x, hx⟩) = a⁻¹ * m ⟨x, hx⟩ := by
-          rw [LinearPMap.map_smul, smul_eq_mul]
-        have h9 : (((a⁻¹ • ⟨x, hx⟩ : m.domain)) : V) = a⁻¹ • x := rfl
-        rw [h8, h9] at h7
-        have h10 : m ⟨x, hx⟩ + a * c = a * (a⁻¹ * m ⟨x, hx⟩ + c) := by
-          field_simp
-        have h11 : x + a • y = a • (a⁻¹ • x + y) := by
-          rw [smul_add, smul_smul, mul_inv_cancel₀ ha, one_smul]
-        rw [h10, norm_mul, h11]
-        have : q (a • (a⁻¹ • x + y)) = ‖a‖ * q (a⁻¹ • x + y) := map_smul_eq_mul q a _
-        rw [this]
-        exact mul_le_mul_of_nonneg_left h7 (norm_nonneg _)
-    have hle : m ≤ m.supSpanSingleton y c hy := m.left_le_sup _ _
-    have h12 := hmax hrS hle
-    have h13 : y ∈ m.domain := h12.1 (by
-      rw [LinearPMap.domain_supSpanSingleton]
-      exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self y))
-    exact hy h13
-  have hmem : ∀ v : V, v ∈ m.domain := fun v => htop ▸ Submodule.mem_top
-  refine ⟨m.toFun.comp (LinearMap.id.codRestrict m.domain hmem), ?_, ?_⟩
-  · intro x
-    have := hm0.2 (x := x) (y := ⟨x.1, hm0.1 x.2⟩) rfl
-    exact this.symm
-  · intro y
-    exact hmS ⟨y, hmem y⟩
+    rcases (Submodule.mem_sSup_of_directed (cne.image _) hdir).1 hx with
+      ⟨_, ⟨g, hgc, rfl⟩, hgx⟩
+    have hle : g ≤ LinearPMap.sSup c hcd := LinearPMap.le_sSup _ hgc
+    have heq : g ⟨x, hgx⟩ = LinearPMap.sSup c hcd ⟨x, hx⟩ := hle.2 rfl
+    rw [← heq]
+    exact hcs hgc ⟨x, hgx⟩
+  obtain ⟨q, hpq, hqs, hq⟩ := zorn_le_nonempty₀ S hSc f hf
+  refine ⟨q, hpq, ?_, hqs⟩
+  contrapose! hq
+  rcases step N hN0 hNadd hNsmul q hqs hq with ⟨r, hqr, hr⟩
+  exact ⟨r, hr, hqr.le, fun hrq ↦ hqr.ne' <| hrq.antisymm hqr.le⟩
 
-private lemma dominated_extension
-    (q : Seminorm ℚ_[p] V)
-    (hq : ∀ x y, q (x + y) ≤ max (q x) (q y))
-    (W : Submodule ℚ_[p] V) (x : V) (r : ℝ) (hr : 0 < r)
-    (h : ∀ w ∈ W, r ≤ q (x - w)) :
-    ∃ f : V →ₗ[ℚ_[p]] ℚ_[p], (∀ w ∈ W, f w = 0) ∧ f x ≠ 0 ∧
-      ∀ y, ‖f y‖ ≤ q y := by
-  have hxW : x ∉ W := by
-    intro hx
-    have := h x hx
-    simp at this
-    linarith
-  obtain ⟨l, hl0, hlr⟩ := NormedField.exists_norm_lt ℚ_[p] hr
-  let f1 : V →ₗ.[ℚ_[p]] ℚ_[p] := ((0 : V →ₗ[ℚ_[p]] ℚ_[p]).toPMap W).supSpanSingleton x l hxW
-  have hb : ∀ z : f1.domain, ‖f1 z‖ ≤ q z := by
+/-- Non-archimedean Hahn–Banach over `ℚ_[p]`. -/
+theorem hahn_banach (N : V → ℝ) (hN0 : ∀ x, 0 ≤ N x)
+    (hNadd : ∀ x y, N (x + y) ≤ max (N x) (N y))
+    (hNsmul : ∀ (c : ℚ_[p]) x, N (c • x) = ‖c‖ * N x)
+    (f : V →ₗ.[ℚ_[p]] ℚ_[p]) (hf : ∀ x : f.domain, ‖f x‖ ≤ N x) :
+    ∃ g : V →ₗ[ℚ_[p]] ℚ_[p], (∀ x : f.domain, g x = f x) ∧ ∀ x, ‖g x‖ ≤ N x := by
+  rcases exists_top N hN0 hNadd hNsmul f hf with
+    ⟨⟨g_dom, g⟩, ⟨-, hfg⟩, rfl : g_dom = ⊤, hgs⟩
+  refine ⟨g.comp (LinearMap.id.codRestrict ⊤ fun _ ↦ trivial), ?_, ?_⟩
+  · exact fun x => (hfg rfl).symm
+  · exact fun x => hgs ⟨x, _⟩
+
+end HahnBanach
+
+section Separation
+
+variable {p : ℕ} [Fact p.Prime] {V : Type*} [AddCommGroup V] [Module ℚ_[p] V]
+  [TopologicalSpace V] {ι : Type*}
+
+/-- A point outside a closed subspace is separated from it by a continuous linear form. -/
+theorem separate {q : SeminormFamily ℚ_[p] V ι} (hq : WithSeminorms q)
+    (hna : ∀ i x y, q i (x + y) ≤ max (q i x) (q i y))
+    (M : Submodule ℚ_[p] V) (hM : IsClosed (M : Set V)) (v0 : V) (hv0 : v0 ∉ M) :
+    ∃ l : StrongDual ℚ_[p] V, (∀ w ∈ M, l w = 0) ∧ l v0 = 1 := by
+  obtain ⟨t, r, hr, hball⟩ := (hq.mem_nhds_iff v0 _).1 (hM.isOpen_compl.mem_nhds hv0)
+  set S := t.sup q with hS
+  have hSna : ∀ x y, S (x + y) ≤ max (S x) (S y) := by
+    intro x y
+    apply Seminorm.finset_sup_apply_le (le_max_of_le_left (apply_nonneg _ _))
+    intro i hi
+    exact (hna i x y).trans
+      (max_le_max (Seminorm.le_finset_sup_apply hi) (Seminorm.le_finset_sup_apply hi))
+  let N : V → ℝ := fun x => r⁻¹ * S x
+  have hr' : 0 ≤ r⁻¹ := (inv_pos.2 hr).le
+  have hN0 : ∀ x, 0 ≤ N x := fun x => mul_nonneg hr' (apply_nonneg _ _)
+  have hNadd : ∀ x y, N (x + y) ≤ max (N x) (N y) := by
+    intro x y
+    show r⁻¹ * S (x + y) ≤ max (r⁻¹ * S x) (r⁻¹ * S y)
+    rw [← mul_max_of_nonneg _ _ hr']
+    exact mul_le_mul_of_nonneg_left (hSna x y) hr'
+  have hNsmul : ∀ (c : ℚ_[p]) x, N (c • x) = ‖c‖ * N x := by
+    intro c x
+    show r⁻¹ * S (c • x) = ‖c‖ * (r⁻¹ * S x)
+    rw [map_smul_eq_mul]
+    ring
+  let f0 : V →ₗ.[ℚ_[p]] ℚ_[p] := ⟨M, 0⟩
+  have hv0' : v0 ∉ f0.domain := hv0
+  let f1 := f0.supSpanSingleton v0 1 hv0'
+  have hf1 : ∀ x : f1.domain, ‖f1 x‖ ≤ N x := by
     rintro ⟨z, hz⟩
-    have hz2 : z ∈ ((0 : V →ₗ[ℚ_[p]] ℚ_[p]).toPMap W).domain ⊔ ℚ_[p] ∙ x := hz
-    obtain ⟨w, hw, y', hy', rfl⟩ := Submodule.mem_sup.1 hz2
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hy'
-    have hw' : w ∈ ((0 : V →ₗ[ℚ_[p]] ℚ_[p]).toPMap W).domain := hw
-    have e1 := LinearPMap.supSpanSingleton_apply_mk ((0 : V →ₗ[ℚ_[p]] ℚ_[p]).toPMap W) x l hxW w hw' a
-    change ‖f1 ⟨w + a • x, _⟩‖ ≤ q (w + a • x)
-    rw [e1]
-    by_cases ha : a = 0
-    · subst ha
-      simp
-    · have h14 := h (-(a⁻¹ • w)) (W.neg_mem (W.smul_mem _ hw))
-      have h15 : x - -(a⁻¹ • w) = a⁻¹ • (w + a • x) := by
-        rw [smul_add, smul_smul, inv_mul_cancel₀ ha, one_smul]
+    rcases Submodule.mem_sup.1 hz with ⟨x, hx, y', hy', rfl⟩
+    rcases Submodule.mem_span_singleton.1 hy' with ⟨c, rfl⟩
+    rw [LinearPMap.supSpanSingleton_apply_mk _ _ _ _ _ hx, RingHom.id_apply]
+    have h0 : f0 ⟨x, hx⟩ = 0 := rfl
+    rw [h0, zero_add, smul_eq_mul, mul_one]
+    by_cases hc : c = 0
+    · subst hc
+      simpa using hN0 _
+    · have hmem : -(c⁻¹ • x) ∈ M := M.neg_mem (M.smul_mem _ hx)
+      have hnot : -(c⁻¹ • x) ∉ S.ball v0 r := fun h => hball h hmem
+      rw [Seminorm.mem_ball, not_lt] at hnot
+      have e : -(c⁻¹ • x) - v0 = -(c⁻¹ • (x + c • v0)) := by
+        rw [smul_add, smul_smul, inv_mul_cancel₀ hc, one_smul]
         abel
-      rw [h15, map_smul_eq_mul, norm_inv] at h14
-      have h16 : ‖((0 : V →ₗ[ℚ_[p]] ℚ_[p]).toPMap W) ⟨w, hw'⟩ + (RingHom.id ℚ_[p]) a • l‖ = ‖a‖ * ‖l‖ := by
-        simp
-      rw [h16]
-      have h17 : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
-      have h18 : ‖a‖ * r ≤ q (w + a • x) := by
-        have := mul_le_mul_of_nonneg_left h14 (norm_nonneg a)
-        rwa [← mul_assoc, mul_inv_cancel₀ h17, one_mul] at this
-      nlinarith [norm_nonneg a]
-  obtain ⟨g, hg1, hg2⟩ := ext_exists q hq f1 hb
-  refine ⟨g, fun w hw => ?_, ?_, hg2⟩
-  · have := hg1 ⟨w, Submodule.mem_sup_left hw⟩
-    rw [this]
-    have e2 := LinearPMap.supSpanSingleton_apply_mk ((0 : V →ₗ[ℚ_[p]] ℚ_[p]).toPMap W) x l hxW w hw 0
-    simpa using e2
-  · have e3 : g x = l := (hg1 ⟨x, Submodule.mem_sup_right (Submodule.mem_span_singleton_self x)⟩).trans
-      (LinearPMap.supSpanSingleton_apply_self _ l hxW)
-    rw [e3]
-    exact norm_pos_iff.1 hl0
+      rw [e, map_neg_eq_map, map_smul_eq_mul, norm_inv] at hnot
+      have hcpos : 0 < ‖c‖ := norm_pos_iff.2 hc
+      show ‖c‖ ≤ r⁻¹ * S (x + c • v0)
+      rw [le_inv_mul_iff₀ hr]
+      calc r * ‖c‖ = ‖c‖ * r := mul_comm _ _
+        _ ≤ S (x + c • v0) := (le_inv_mul_iff₀ hcpos).1 hnot
+  obtain ⟨g, hg, hgN⟩ := hahn_banach N hN0 hNadd hNsmul f1 hf1
+  have hgc : Continuous g := by
+    refine WithSeminorms.continuous_normedSpace_rng ℚ_[p] hq g ⟨t, ⟨r⁻¹, hr'⟩, ?_⟩
+    intro x
+    simp only [Seminorm.comp_apply, coe_normSeminorm, NNReal.smul_def, NNReal.coe_mk,
+      smul_eq_mul]
+    exact hgN x
+  refine ⟨⟨g, hgc⟩, fun w hw => ?_, ?_⟩
+  · show g w = 0
+    rw [hg ⟨w, Submodule.mem_sup_left hw⟩]
+    exact LinearPMap.supSpanSingleton_apply_mk_of_mem f0 1 hv0' (x' := w) hw
+  · show g v0 = 1
+    rw [hg ⟨v0, Submodule.mem_sup_right (Submodule.mem_span_singleton_self _)⟩]
+    exact LinearPMap.supSpanSingleton_apply_self f0 1 hv0'
 
-end Ext
+end Separation
 
-private lemma finsup_ultra {p : ℕ} [Fact p.Prime] {V : Type v} [AddCommGroup V] [Module ℚ_[p] V]
-    {ι : Type v} (q : SeminormFamily ℚ_[p] V ι)
-    (hqna : ∀ i x y, q i (x + y) ≤ max (q i x) (q i y)) (s : Finset ι) (x y : V) :
-    (s.sup q) (x + y) ≤ max ((s.sup q) x) ((s.sup q) y) := by
-  refine Seminorm.finset_sup_apply_le (le_max_of_le_left (apply_nonneg _ _)) fun i hi => ?_
-  exact (hqna i x y).trans (max_le_max (Seminorm.le_finset_sup_apply hi) (Seminorm.le_finset_sup_apply hi))
+end OMA.P290399
 
-private lemma continuous_of_dominating
-    {p : ℕ} [Fact p.Prime] {V : Type v} [AddCommGroup V] [Module ℚ_[p] V]
-    [TopologicalSpace V] [IsTopologicalAddGroup V] {ι : Type v}
-    {q : SeminormFamily ℚ_[p] V ι} (hq : WithSeminorms q) (s : Finset ι)
-    (f : V →ₗ[ℚ_[p]] ℚ_[p]) (hf : ∀ y, ‖f y‖ ≤ (s.sup q) y) :
-    Continuous f := by
-  apply continuous_of_continuousAt_zero f
-  rw [continuousAt_def, map_zero]
-  refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  have hnhds : {y | (s.sup q) y < ε} ∈ 𝓝 (0 : V) := by
-    exact (hq.mem_nhds_iff 0 _).2 ⟨s, ε, hε, fun y hy => by simpa [Seminorm.mem_ball_zero] using hy⟩
-  filter_upwards [hnhds] with y hy
-  simpa [dist_eq_norm] using lt_of_le_of_lt (hf y) hy
-
-private lemma separating_functional
-    {p : ℕ} [Fact p.Prime] {V : Type v} [AddCommGroup V] [Module ℚ_[p] V]
-    [TopologicalSpace V] [IsTopologicalAddGroup V]
-    (hloc : IsLocallyConvex p V)
-    (W : Submodule ℚ_[p] V) (hW : IsClosed (W : Set V))
-    {x : V} (hx : x ∉ W) :
-    ∃ f : V →L[ℚ_[p]] ℚ_[p], (∀ w ∈ W, f w = 0) ∧ f x ≠ 0 := by
-  classical
-  obtain ⟨ι, q, hq, hqna⟩ := hloc
-  have hmem : (W : Set V)ᶜ ∈ 𝓝 x := hW.isOpen_compl.mem_nhds hx
-  obtain ⟨sr, hsr, hball⟩ := hq.hasBasis_ball.mem_iff.1 hmem
-  have hsep : ∀ w ∈ W, sr.2 ≤ (sr.1.sup q) (x - w) := by
-    intro w hw
-    by_contra hlt
-    have hw' : w ∈ (sr.1.sup q).ball x sr.2 := by
-      rw [Seminorm.mem_ball, ← neg_sub, map_neg_eq_map]
-      exact lt_of_not_ge hlt
-    exact hball hw' hw
-  obtain ⟨f, hfW, hfx, hfq⟩ :=
-    dominated_extension (sr.1.sup q)
-      (finsup_ultra q hqna sr.1)
-      W x sr.2 hsr hsep
-  exact ⟨⟨f, continuous_of_dominating hq sr.1 f hfq⟩, hfW, hfx⟩
-
+open OMA.P290399 in
 theorem OMA.solution : type_of% @OMA.S_mo_290399.main := by
-  classical
-  intro p _ 𝔤 _ _ V _ _ _ _ _ _ _ _ hloc _ hcont hdual W hWclosed hWinvariant
-  by_cases hW : W = ⊥
-  · exact Or.inl hW
-  · right
-    by_contra hWtop
-    obtain ⟨x, hx⟩ : ∃ x : V, x ∉ W := by
+  intro p _ 𝔤 _ _ V _ _ _ _ _ _ _ _ hLC _ hcont hdual W hWc hWinv
+  obtain ⟨ι, q, hq, hna⟩ := hLC
+  by_contra hcon
+  push_neg at hcon
+  obtain ⟨hW0, hW1⟩ := hcon
+  let A : Submodule ℚ_[p] (StrongDual ℚ_[p] V) :=
+    { carrier := {l | ∀ w ∈ W, l w = 0}
+      add_mem' := fun {a b} ha hb w hw => by
+        simp [ha w hw, hb w hw]
+      zero_mem' := fun w _ => rfl
+      smul_mem' := fun c l hl w hw => by
+        simp [hl w hw] }
+  have hAc : IsClosed (A : Set (StrongDual ℚ_[p] V)) := by
+    have : (A : Set (StrongDual ℚ_[p] V)) = ⋂ w ∈ W, {l | l w = 0} := by
+      ext l
+      simp [A]
+    rw [this]
+    exact isClosed_biInter fun w _ => isClosed_eq (continuous_eval_const w) continuous_const
+  have hAinv : ∀ X : 𝔤, ∀ l ∈ A, dualAct p hcont X l ∈ A := by
+    intro X l hl w hw
+    have h := hl _ (hWinv X w hw)
+    show (dualAct p hcont X l) w = 0
+    simp only [dualAct, ContinuousLinearMap.neg_apply, ContinuousLinearMap.coe_comp',
+      Function.comp_apply]
+    rw [neg_eq_zero]
+    exact h
+  rcases hdual A hAc hAinv with hA | hA
+  · obtain ⟨v0, hv0⟩ : ∃ v, v ∉ W := by
       by_contra h
-      push Not at h
-      exact hWtop (Submodule.eq_top_iff'.2 h)
-    obtain ⟨w, hwW, hw⟩ : ∃ w : V, w ∈ W ∧ w ≠ 0 := by
-      by_contra h
-      push Not at h
-      apply hW
-      exact (Submodule.eq_bot_iff W).2 fun y hy => by
-        by_contra hy0
-        exact hy0 (h y hy)
-    let A : Submodule ℚ_[p] (StrongDual ℚ_[p] V) :=
-      { carrier := {l | ∀ y ∈ W, l y = 0}
-        zero_mem' := by intro y hy; rfl
-        add_mem' := by
-          intro f g hf hg y hy
-          simp [hf y hy, hg y hy]
-        smul_mem' := by
-          intro c f hf y hy
-          simp [hf y hy] }
-    have hAclosed : IsClosed (A : Set (StrongDual ℚ_[p] V)) := by
-      have hEq : (A : Set (StrongDual ℚ_[p] V)) =
-          ⋂ y : W, {l : StrongDual ℚ_[p] V | l y = 0} := by
-        ext l
-        simp [A]
-      rw [hEq]
-      exact isClosed_iInter fun y =>
-        isClosed_eq (continuous_eval_const (y : V)) continuous_const
-    have hAinvariant : ∀ X : 𝔤, ∀ l ∈ A, dualAct p hcont X l ∈ A := by
-      intro X l hl
-      change ∀ y ∈ W, l y = 0 at hl
-      intro y hy
-      change -(l ⁅X, y⁆) = 0
-      rw [hl _ (hWinvariant X y hy), neg_zero]
-    rcases hdual A hAclosed hAinvariant with hA | hA
-    · obtain ⟨f, hfW, hfx⟩ := separating_functional hloc W hWclosed hx
-      have hfmem : f ∈ A := hfW
-      rw [hA] at hfmem
-      have hf0 : f = 0 := (Submodule.mem_bot ℚ_[p]).1 hfmem
-      exact hfx (by rw [hf0]; rfl)
-    · have hAll : ∀ l : StrongDual ℚ_[p] V, l w = 0 := by
-        intro l
-        have hl : l ∈ A := by rw [hA]; exact Submodule.mem_top
-        exact hl w hwW
-      have hwbot : w ∉ (⊥ : Submodule ℚ_[p] V) := by simp [hw]
-      have hzero : IsClosed ((⊥ : Submodule ℚ_[p] V) : Set V) := by
-        simpa using isClosed_singleton (x := (0 : V))
-      obtain ⟨l, -, hl⟩ := separating_functional hloc ⊥ hzero hwbot
-      exact hl (hAll l)
+      push_neg at h
+      exact hW1 (eq_top_iff.2 fun v _ => h v)
+    obtain ⟨l, hlW, hl1⟩ := separate hq hna W hWc v0 hv0
+    have hlA : l ∈ A := hlW
+    rw [hA, Submodule.mem_bot] at hlA
+    rw [hlA] at hl1
+    simp at hl1
+  · obtain ⟨w0, hw0W, hw0⟩ := (Submodule.ne_bot_iff W).1 hW0
+    have hbot : IsClosed ((⊥ : Submodule ℚ_[p] V) : Set V) := by
+      rw [Submodule.bot_coe]
+      exact isClosed_singleton
+    obtain ⟨l, -, hl1⟩ := separate hq hna ⊥ hbot w0 (by simpa using hw0)
+    have hlA : l ∈ A := by rw [hA]; trivial
+    have := hlA w0 hw0W
+    rw [hl1] at this
+    exact one_ne_zero this

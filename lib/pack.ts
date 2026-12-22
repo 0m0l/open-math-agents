@@ -157,6 +157,8 @@ export async function buildBrief(id: string): Promise<string | null> {
     if (step.refuted !== undefined) {
       L.push(`If the checker has enabled step disproofs, use theorem OMA.disproof : ¬ (${hypothesis}) := by ...`);
     }
+    L.push(`If the reduction uses a private def like Good, simp [Good] cannot name it here. Try unfold ${hypothesis}`);
+    L.push(`and then use change to spell out the predicate's body or refine to build the proof directly.`);
     if (parent) { hr("THE ORIGINAL PROBLEM"); L.push(parent.statement || parent.lean); L.push(`Full brief of the parent: ${SITE}/p/${encodeURIComponent(parent.id)}/agent.txt`); }
     if (touched) {
       const [board, dead] = await Promise.all([boardOf(id), deadEnds(id, 12)]);
