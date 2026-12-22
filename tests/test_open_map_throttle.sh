@@ -3,7 +3,8 @@
 # map stops at the first refusal (it used to go on with the next 50 heads, one refused fetch per 50 missing), the heads
 # not fetched are unread (<map>.missing, the map partial), and the pause is kept with the file lists
 # (<kept>/.throttled), so the next claim's process, or a job that restores the saved map, does not ask again before
-# BATCH_MAP_THROTTLE_SECONDS. Any other failure of a chunk (a missing ref, a 5xx): the next chunks fetched, as before.
+# BATCH_MAP_THROTTLE_SECONDS. What an unread batch holds is then unknown, whatever its description lists: <map>.moved (the
+# readers wait behind it: tests/test_batch_pr.sh 12e2b, tests/test_site_batch.sh 3k2). Any other failure of a chunk (a missing ref, a 5xx): the next chunks fetched, as before.
 # Against a local bare repository as GitHub. Run: bash tests/test_open_map_throttle.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -15,10 +16,13 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER
 unset GH_TOKEN BATCH_HEADS_SHARE GIT_NO_LAZY_FETCH BATCH_MAP_THROTTLE_SECONDS SITE_HEADS_READ_SECONDS
 REALGIT=$(command -v git)
 # git: each fetch of pull heads logged ($T/fetches: how many refs it asks for); the fetches from the $T/failfrom-th on
-# (absent: none) fail with the message in $T/failwith
+# (absent: none) fail with the message in $T/failwith; $T/other: the first one goes through while another map, beside it,
+# is refused (its pause written); $T/lsfail: the heads cannot be listed
 mkdir -p "$T/bin"; cat > "$T/bin/git" <<SH
 #!/usr/bin/env bash
-case " \$* " in *" fetch "*"refs/pull/"*)
+case " \$* " in *" ls-remote "*"refs/pull/*/head"*) [[ ! -e "$T/lsfail" ]] || { echo "fatal: Operation timed out" >&2; exit 128; } ;;
+*" fetch "*"refs/pull/"*)
+  if [[ -e "$T/other" ]]; then printf 'oma-throttled 1 %s\n' "\$(date +%s)" > "\$(cat "$T/other")/.throttled"; rm -f "$T/other"; fi
   grep -oE 'refs/pull/[0-9]+/head:' <<< "\$*" | wc -l >> "$T/fetches"
   if [[ -e "$T/failfrom" ]] && (( \$(wc -l < "$T/fetches") >= \$(cat "$T/failfrom") )); then cat "$T/failwith" >&2; exit 128; fi ;;
 esac
@@ -56,6 +60,7 @@ map m2 "$T/k2"
 [[ $(fetches) == "50 50 " ]] || fail "2: $(wc -l < "$T/fetches") fetches, want 2 (none after the refusal)"
 [[ $(count "$T/m2") == 50 && $(count "$T/m2.missing") == 70 && -e $T/m2.partial && ! -s $T/m2.nohead ]] ||
   fail "2: $(count "$T/m2") files, missing $(count "$T/m2.missing"), nohead $(count "$T/m2.nohead")"
+cmp -s <(sort "$T/m2.missing") <(sort "$T/m2.moved") || fail "2: the unread batches are not all taken as holding any file: $(count "$T/m2.moved")"
 
 # 3. The next map from the same kept store (another process, a new clone), GitHub answering again: nothing asked during
 # the pause, the 50 kept file lists used, the others still unread; the same from a store that the workflow pruned and
@@ -64,15 +69,16 @@ rm -f "$T/failfrom"
 map m3 "$T/k2"
 [[ -z $(fetches) && $(count "$T/m3") == 50 && $(count "$T/m3.missing") == 70 && -e $T/m3.partial ]] ||
   fail "3: fetches '$(fetches)', $(count "$T/m3") files, missing $(count "$T/m3.missing")"
+[[ $(count "$T/m3.moved") == 70 ]] || fail "3: during the pause, $(count "$T/m3.moved") of the 70 unread batches taken as holding any file"
 grep -q "refused a fetch of heads" "$T/m3.log" || fail "3: no line says why: $(cat "$T/m3.log")"
 WS=$T/ws BATCH_MAP_KEEP=$T/k2 prune_open_map > /dev/null; cp -a "$T/k2" "$T/k3"
 map m3b "$T/k3"
 [[ -z $(fetches) && $(count "$T/m3b.missing") == 70 ]] || fail "3b: the pause lost with the saved map: fetches '$(fetches)'"
 
-# 4. The pause over: the rest fetched, the whole map, the pause gone
+# 4. The pause over: the rest fetched, the whole map, none left
 printf 'oma-throttled 1 %s\n' "$(( $(date +%s) - 301 ))" > "$T/k2/.throttled"
 map m4 "$T/k2"
-[[ $(fetches) == "50 20 " && $(count "$T/m4") == 120 && ! -s $T/m4.missing && ! -e $T/m4.partial && ! -e $T/k2/.throttled ]] ||
+[[ $(fetches) == "50 20 " && $(count "$T/m4") == 120 && ! -s $T/m4.missing && ! -s $T/m4.moved && ! -e $T/m4.partial && $(_map_cooldown "$T/k2") == 0 ]] ||
   fail "4: fetches $(fetches), $(count "$T/m4") files, missing $(count "$T/m4.missing")"
 
 # 5. A pause that is damaged, dated ahead or a link, or BATCH_MAP_THROTTLE_SECONDS=0: no pause
@@ -83,6 +89,18 @@ done
 printf 'oma-throttled 1 %s\n' "$(date +%s)" > "$T/k5/.throttled"
 (( $(_map_cooldown "$T/k5") > 290 )) && [[ $(BATCH_MAP_THROTTLE_SECONDS=0 _map_cooldown "$T/k5") == 0 ]] || fail "5: the pause's length"
 mv "$T/k5/.throttled" "$T/k5/x"; ln -s "$T/k5/x" "$T/k5/.throttled"; [[ $(_map_cooldown "$T/k5") == 0 ]] || fail "5: a link is a pause"
+
+# 5b. Another map refused while this one's first fetch goes through: its pause stays, and stops this map too
+mkdir -p "$T/k5b"; echo "$T/k5b" > "$T/other"
+map m5b "$T/k5b"
+[[ $(fetches) == "50 " && $(count "$T/m5b.missing") == 70 ]] && (( $(_map_cooldown "$T/k5b") > 0 )) ||
+  fail "5b: fetches $(fetches), missing $(count "$T/m5b.missing"), a pause of $(_map_cooldown "$T/k5b") s left"
+
+# 5c. The pause is written whole: a map reading while others write it never misses it
+mkdir -p "$T/k5c"; declare -F _map_note_refused > /dev/null || _map_note_refused() { rm -rf -- "$1/.throttled"; printf 'oma-throttled 1 %s\n' "$(date +%s)" > "$1/.throttled"; }
+_map_note_refused "$T/k5c"; ( for i in $(seq 1 150); do _map_note_refused "$T/k5c"; done ) & w=$!
+bad=0; for i in $(seq 1 60); do (( $(_map_cooldown "$T/k5c") > 0 )) || bad=$(( bad + 1 )); done; wait "$w"
+(( bad == 0 )) && [[ $(ls -A "$T/k5c") == .throttled ]] || fail "5c: the pause missed $bad times of 60 while written ($(ls -A "$T/k5c" | tr '\n' ' '))"
 
 # 6. A chunk that fails otherwise (a ref GitHub does not have, a 5xx): the next ones fetched, as before, and no pause
 for m in "fatal: couldn't find remote ref refs/pull/101/head" "fatal: unable to access 'x': The requested URL returned error: 503"; do
@@ -96,6 +114,17 @@ for n in $(seq 101 220); do printf '%s\tp%s.lean\n' "$n" "$n"; done > "$T/q.path
 echo 1 > "$T/failfrom"; echo "$r429" > "$T/failwith"
 map m7 "$T/k7" "$T/need"
 [[ $(fetches) == "1 " && $(count "$T/m7.missing") == 120 && -e $T/m7.partial ]] || fail "7: fetches $(fetches), missing $(count "$T/m7.missing")"
+
+# 8. The heads not listed (the network), then read by name and refused: one fetch, the pause kept, every batch unread and
+# holding any file; the next map asks for none by name
+rm -f "$T/q.paths"; touch "$T/lsfail"
+map m8 "$T/k8"
+[[ $(fetches) == "50 " && $(count "$T/m8.missing") == 120 && $(count "$T/m8.moved") == 120 ]] && (( $(_map_cooldown "$T/k8") > 0 )) ||
+  fail "8: fetches $(fetches), missing $(count "$T/m8.missing"), any file $(count "$T/m8.moved"), a pause of $(_map_cooldown "$T/k8") s"
+rm -f "$T/failfrom"
+map m8b "$T/k8"
+[[ -z $(fetches) && $(count "$T/m8b.missing") == 120 && $(count "$T/m8b.moved") == 120 ]] || fail "8b: during the pause, fetches by name: $(fetches)"
+rm -f "$T/lsfail"
 
 (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
 echo "open map throttle: all checks passed"

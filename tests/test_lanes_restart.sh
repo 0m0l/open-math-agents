@@ -16,16 +16,18 @@ b = yaml.safe_load(open(".github/workflows/batch-pr.yml"))
 assert "batch-pr site lane {0}" in b["run-name"], b["run-name"]
 P
 mkdir "$T/bin"
-# $T/runs: "<status> <conclusion or -> <ended, minutes ago> <minutes it ran> <title>", newest first, answered through the
-# step's own --jq. LOST=<lane>: a dispatch of it makes the run, but the answer is an error
+# $T/runs: "<status> <conclusion or -> <ended, minutes ago> <minutes it ran> [event=<event>] <title>" (workflow_dispatch
+# when not said), newest first, 100 a page, answered through the step's own --jq. LOST=<lane>: a dispatch of it makes the run, but the answer is an error
 cat > "$T/bin/gh" <<'G'
 #!/usr/bin/env bash
 if [[ $1 == api ]]; then
   n=$(( $(cat "$T/reads" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$T/reads"
   (( n > ${READ_FAILS:-0} )) || { echo "HTTP 429" >&2; exit 1; }
-  jq -Rn '{workflow_runs: [inputs | capture("^(?<st>\\S+) (?<co>\\S+) (?<ago>\\d+) (?<ran>\\d+) (?<ti>.*)$")
-    | {status: .st, conclusion: (if .co == "-" then null else .co end), display_title: .ti,
-       updated_at: (now - (.ago | tonumber) * 60 | todate), run_started_at: (now - ((.ago | tonumber) + (.ran | tonumber)) * 60 | todate)}]}' "$T/runs" |
+  page=1; [[ $2 =~ [?\&]page=([0-9]+) ]] && page=${BASH_REMATCH[1]}; echo "$page" >> "$T/pages"
+  awk -v a=$(( page * 100 - 100 )) 'NR > a && NR <= a + 100' "$T/runs" |
+  jq -Rn '{workflow_runs: [inputs | capture("^(?<st>\\S+) (?<co>\\S+) (?<ago>\\d+) (?<ran>\\d+) (event=(?<ev>\\S+) )?(?<ti>.*)$")
+    | {status: .st, event: (.ev // "workflow_dispatch"), conclusion: (if .co == "-" then null else .co end), display_title: .ti,
+       updated_at: (now - (.ago | tonumber) * 60 | todate), run_started_at: (now - ((.ago | tonumber) + (.ran | tonumber)) * 60 | todate)}]}' |
     jq -r "${!#}"; exit
 fi
 [[ "$1 $2 $3" == "workflow run batch-pr.yml" && "$*" == *"--ref main -f lane="* ]] || exit 9
@@ -37,7 +39,7 @@ if [[ ${LOST:-} == "$lane" ]]; then sed -i "1i queued - 0 0 batch-pr site lane $
 G
 printf '#!/bin/sh\necho "sleep $1" >> "%s/log"\n' "$T" > "$T/bin/sleep"; chmod +x "$T/bin/"*; export T
 # step <event> [<lanes> <gate workers> <variable>...]: GOT, the lanes started ("!": with after_failure=1)
-step() { rm -f "$T"/{reads,asked,started,log}; : > "$T/started"; : > "$T/log"; cp "$T/runs" "$T/runs.was"
+step() { rm -f "$T"/{reads,asked,started,log,pages}; : > "$T/started"; : > "$T/log"; cp "$T/runs" "$T/runs.was"
   env PATH="$T/bin:$PATH" REPO=o/r GH_TOKEN=x EVENT="$1" LANE_COUNT="${2-6}" GATE_WORKERS="${3-4}" "${@:4}" bash -e "$T/step.sh" > "$T/out" 2>&1; RC=$?; GOT=$(tr '\n' ' ' < "$T/started"); mv "$T/runs.was" "$T/runs"; }
 cat > "$T/runs" <<'R'
 completed failure 5 2 batch-pr site lane site-3
@@ -84,4 +86,22 @@ step schedule 1 0; [[ $GOT == "site-0! " ]] || fail "failures after hours of wor
 printf '%s\n' "completed success 5 210 batch-pr site lane site-1" "completed startup_failure 20 0 batch-pr" \
   "completed success 21 215 batch-pr site lane site-0" > "$T/runs"
 step schedule 2 0; [[ $RC == 0 && $GOT == "site-0! " ]] || fail "a start that failed without the lane's name ($RC, $GOT)"
+# such a run may be another lane's: it never puts off a lane whose own pause is over (four failures, the last 61 minutes
+# ago), and one the loop's push or schedule started is no lane's at all
+fails 4 61; sed -i '1i completed startup_failure 5 0 batch-pr' "$T/runs"; step schedule 1 0
+[[ $RC == 0 && $GOT == "site-0! " ]] || fail "another start that failed put this lane's off ($RC, $GOT)"
+for ev in push schedule; do
+  printf '%s\n' "completed startup_failure 5 0 event=$ev batch-pr" "completed success 21 215 batch-pr site lane site-0" > "$T/runs"
+  step schedule 1 0; [[ $RC == 0 && -z $GOT ]] || fail "a loop's run ($ev) that failed to start, taken for a lane's ($RC, $GOT)"
+done
+# a lane whose last run is past the first 100: found (failed: started again; still running: left alone), three pages at
+# most; every lane on the first page: one page read
+busy() { for (( i = 0; i < $1; i++ )); do echo "completed success $(( 5 + i )) 3 event=schedule batch-pr"; done; }
+{ busy 130; echo "completed failure 400 5 batch-pr site lane site-0"; } > "$T/runs"
+step schedule 1 0; [[ $RC == 0 && $GOT == "site-0! " ]] || fail "a failed lane past the first 100 runs ($RC, $GOT)"
+{ busy 130; echo "in_progress - 0 400 batch-pr site lane site-0"; } > "$T/runs"
+step push 1 0; [[ $RC == 0 && -z $GOT ]] || fail "a lane still running past the first 100 runs started twice ($RC, $GOT)"
+busy 450 > "$T/runs"; step schedule 1 0; [[ $(paste -sd, "$T/pages") == 1,2,3 ]] || fail "pages read: $(paste -sd, "$T/pages")"
+{ echo "completed success 9 200 batch-pr site lane site-0"; busy 130; } > "$T/runs"
+step schedule 1 0; [[ $(paste -sd, "$T/pages") == 1 ]] || fail "one page is enough: $(paste -sd, "$T/pages")"
 echo "ok: lanes-restart"

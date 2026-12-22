@@ -552,6 +552,37 @@ r=$(retry_in 48); (( r > 700 && r <= 900 )) || fail "pushed since the shared hea
   fail "pushed since the shared heads: a later receipt went ahead of an unread batch pushed since: $(reported 48) ($(grep 'open batches map' "$fx/err" | tr '\n' ' '))"
 rm -rf "$fx/b96" "$fx/hang96"
 
+# 3k2. (22 Dec) The same with the heads not shared (BATCH_HEADS_SHARE=0, the default), GitHub refusing the fetch of #97's
+# head (HTTP 429): nothing says that #97 was pushed again with statements/w3.lean, which its description does not list, so
+# unread it holds every later receipt (was: the receipt of w3.lean landed first). The pause over: read, it holds its own
+# files, and the receipt of g2.lean lands
+setup
+rm -rf "$fx/b97"; git clone -q "file://$fx/origin.git" "$fx/b97"
+echo "batch 97" > "$fx/b97/statements/q7.lean"; echo "batch 97 w3" > "$fx/b97/statements/w3.lean"
+git -C "$fx/b97" add -A && git -C "$fx/b97" commit -qm "b97" && git -C "$fx/b97" push -q origin "HEAD:refs/pull/97/head"
+jq -n --arg t0 "$(date -u -d "@$(( $(date +%s) - 9000 ))" +%Y-%m-%dT%H:%M:%SZ)" \
+  '{total_count: 1, incomplete_results: false, items: [
+    {number: 97, title: "[batch] 1 files: q7", user: {login: "mallory"}, created_at: $t0, body: "| `statements/q7.lean` | new |"}]}' > "$fx/search.json"
+mkdir -p "$fx/refuse97"
+cat > "$fx/refuse97/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" fetch "*"refs/pull/97/head:"* ]]; then echo "fatal: unable to access 'x': The requested URL returned error: 429" >&2; exit 128; fi
+exec "$realgit" "\$@"
+EOF
+chmod +x "$fx/refuse97/git"
+echo "148 statements/w3.lean gina w3" | claim
+PATH="$fx/refuse97:$PATH" run || fail "a head refused: $(tail -5 "$fx/err")"
+[[ $(reported 148) == "defer an open batch from another author opened before this file was received (#97) could not be read yet"* ]] ||
+  fail "a head refused: a later receipt went ahead of the batch not read: $(reported 148) ($(grep 'open batches map' "$fx/err" | tr '\n' ' '))"
+claim <<'EOF'
+149 statements/w3.lean gina w3
+150 statements/g2.lean gina g2
+EOF
+BATCH_MAP_THROTTLE_SECONDS=0 run || fail "a head refused, then given: $(tail -5 "$fx/err")"
+[[ $(reported 149) == "defer an earlier open batch from another author (#97)"* && $(reported 150) == landed* ]] ||
+  fail "a head refused, then given: $(reported 149) / $(reported 150)"
+rm -rf "$fx/b97" "$fx/refuse97"
+
 # 3h. The shared open-batch map (BATCH_MAP_KEEP, restored by batch-pr.yml from an earlier job): a head whose kept
 # entry is whole and still right is neither fetched nor diffed, and its kept list decides (#84: it lists z2, which the
 # head does not change, so the kept entry, not the head, was read); a damaged entry (#85, an older form) is read again

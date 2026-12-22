@@ -58,6 +58,15 @@ build_open_paths() {
     { echo "open batches map: cannot write $out" >&2; return 1; }
   while read -r n a c; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
   (( ${#nums[@]} )) || return 0
+  # (22 Dec) GitHub refusing a fetch of heads (HTTP 429): none is asked for again, by this map or by those built within
+  # BATCH_MAP_THROTTLE_SECONDS (300) of it from the same kept store (<kept>/.throttled, _map_cooldown), by name after the
+  # shared heads or a failed listing (_open_heads_take, _open_heads_named) or below. It used to go on with the next 50
+  # heads, one refused fetch per 50 heads missing. The heads not fetched stay unread (<map>.missing), and nobody knows
+  # what they hold now, whatever their description lists (one may have been pushed again): they are in <map>.moved too,
+  # so each holds every later receipt until it is read (tools/site_batch.sh); a later batch waits behind any unread one
+  # (open_unread_firsts, below).
+  kept=${BATCH_MAP_KEEP:-$WS/.git/oma-open-map}
+  local cool refused=0; local -A refd=(); cool=$(_map_cooldown "$kept")
   # (a site claim: its heads deadline, and the batches that cannot hold its files, above)
   local hsecs hdl=0 hlater=/dev/null hrel=${#nums[@]} hfetched=0 hhit=0 lsend lt
   local -A irr=()
@@ -85,13 +94,16 @@ build_open_paths() {
   : > "$out.heads" || return 1
   rm -f "$out.tagged" "$out.recheck" "$out.recheck.ls" "$out.heads.all.tagged"   # (this map's: none yet)
   local listed=0 shared=0 t_ls=0
-  if _open_heads_take "$queue" "$out.heads.all" "$hlater" "$hdl"; then
+  OPEN_HEADS_REFUSED=0
+  if _open_heads_take "$queue" "$out.heads.all" "$hlater" "$hdl" "$cool"; then
     listed=1; shared=1
     mv -f "$out.heads.all.tagged" "$out.tagged" || return 1
     hfetched=$(( hfetched + ${OPEN_HEADS_FETCHED:-0} )); (( ${OPEN_HEADS_HIT:-0} )) && hhit=1
     # (a site claim: the batches it left unread, not fetched in time or unable to hold the claim's files)
     if [[ -s $out.heads.all.unread ]]; then
-      while read -r n; do [[ $n =~ ^[1-9][0-9]*$ ]] && unread[$n]=1; done < "$out.heads.all.unread"
+      while read -r n; do [[ $n =~ ^[1-9][0-9]*$ ]] || continue
+        unread[$n]=1; if (( cool > 0 || OPEN_HEADS_REFUSED )); then refd[$n]=1; fi
+      done < "$out.heads.all.unread"
       : > "$out.partial"
     fi
     rm -f "$out.heads.all.unread"
@@ -133,7 +145,8 @@ build_open_paths() {
     # file was received (#186771) could not be read yet") the batches that can hold the caller's files while unread are
     # fetched by name instead (_open_heads_named: those that list no files, or one in $3), so only the receipts an unread
     # batch may really hold wait; the others stay unread (the map partial), as before
-    if _open_heads_named "$queue" "$out.heads" "${3:-}" "$hdl"; then
+    # (none asked for by name after a refusal either: all unread)
+    if (( ! OPEN_HEADS_REFUSED )) && _open_heads_named "$queue" "$out.heads" "${3:-}" "$hdl" "$cool"; then
       while IFS=$'\t' read -r n k; do
         [[ $n =~ ^[1-9][0-9]*$ ]] || continue
         unset "unread[$n]"   # (read by name: its head in $out.heads; none on GitHub: "nohead" below, as a listing finds it)
@@ -142,6 +155,11 @@ build_open_paths() {
     fi
     (( hdl > 0 && $(date +%s) + 5 >= hdl )) && hhit=1
     rm -f "$out.heads.named"
+    if (( cool > 0 || OPEN_HEADS_REFUSED )); then for n in "${!unread[@]}"; do refd[$n]=1; done; fi
+  fi
+  if (( OPEN_HEADS_REFUSED )); then
+    echo "open batches map: GitHub refused a fetch of heads by name (HTTP 429): no other one this map" >&2
+    refused=1; _map_note_refused "$kept"
   fi
   # main, tried BATCH_MAP_MAIN_TRIES (3) times with a growing pause (BATCH_MAP_RETRY_SLEEP, 10 s, doubled each time: one
   # slow answer from GitHub must not void the whole map), fetched after the heads: a head pushed onto a newer main while
@@ -177,7 +195,7 @@ build_open_paths() {
     msl=$(( msleep * (1 << (t - 1)) )); (( msl <= 300 )) || msl=300   # (10, 20, 40 s ...; at most 300)
     (( mdl > 0 && msl > mdl - $(date +%s) )) && msl=$(( mdl - $(date +%s) )); (( msl > 0 )) && sleep "$msl"
   done
-  kept=${BATCH_MAP_KEEP:-$WS/.git/oma-open-map}; mkdir -p "$kept" || { echo "open batches map: cannot create $kept" >&2; return 1; }
+  mkdir -p "$kept" || { echo "open batches map: cannot create $kept" >&2; return 1; }
   # the commit graph makes the checks and each merge-base below quick on this long history (written once, then kept up
   # to date)
   git -C "$WS" config fetch.writeCommitGraph true
@@ -228,26 +246,23 @@ build_open_paths() {
     [[ -n ${good[$sha]:-} ]] && continue
     [[ -n ${here[$sha]:-} ]] && printf 'update refs/batch/open/%s %s\n' "$n" "$sha"
   done < "$out.heads" | git -C "$WS" update-ref --stdin 2>/dev/null || true
-  # (22 Dec) GitHub refusing a chunk (HTTP 429): no other chunk is fetched, by this map or by those built within
-  # BATCH_MAP_THROTTLE_SECONDS (300) of it from the same kept store (<kept>/.throttled, _map_cooldown). It used to go on
-  # with the next 50 heads, one refused fetch per 50 heads missing. The heads not fetched stay unread (<map>.missing).
-  local cool; cool=$(_map_cooldown "$kept")
   _bop_chunk() {  # fetch the chunk (and empty it); 1 when out of time or refused (not fetched, no other: the map partial)
     (( ${#chunk[@]} )) || return 0
     left=$(( deadline - $(date +%s) ))
     if (( left <= 10 )); then : > "$out.partial"; (( hdl > 0 )) && hhit=1; chunk=(); return 1; fi
-    if (( cool > 0 )); then
-      echo "open batches map: GitHub refused a fetch of heads (HTTP 429) a short time ago: none fetched for ${cool} s more, those not here left unread" >&2
-      : > "$out.partial"; chunk=(); return 1
+    # (read again before each chunk: another map built from the same store may have been refused meanwhile)
+    cool=$(_map_cooldown "$kept")
+    if (( refused || cool > 0 )); then
+      (( refused )) || echo "open batches map: GitHub refused a fetch of heads (HTTP 429) a short time ago: none fetched for ${cool} s more, those not here left unread" >&2
+      refused=1; : > "$out.partial"; chunk=(); return 1
     fi
     if timeout "$left" git -C "$WS" fetch -q --no-tags origin "${chunk[@]}" 2> "$out.fetch.err"; then
-      hfetched=$(( hfetched + ${#chunk[@]} )); rm -f -- "$kept/.throttled"
+      hfetched=$(( hfetched + ${#chunk[@]} ))   # (a pause that another map set stays: it ends by its own time)
     else
       : > "$out.partial"
       if _map_throttled "$out.fetch.err"; then
         echo "open batches map: GitHub refused a fetch of heads (HTTP 429): no other one this map, those not here left unread" >&2
-        rm -rf -- "$kept/.throttled"; printf 'oma-throttled 1 %s\n' "$(date +%s)" > "$kept/.throttled"
-        chunk=(); return 1
+        refused=1; _map_note_refused "$kept"; chunk=(); return 1
       fi
     fi
     chunk=()
@@ -297,7 +312,9 @@ build_open_paths() {
       echo "$n" >> "$out.missing"; : > "$out.partial"; (( hdl > 0 )) && hhit=1; continue
     fi
     gt=60; if (( hdl > 0 )); then gt=$(_heads_left 60 "$hdl") || { echo "$n" >> "$out.missing"; : > "$out.partial"; hhit=1; continue; }; fi
-    if ! GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$sha^{commit}" 2>/dev/null; then echo "$n" >> "$out.missing"; continue; fi
+    if ! GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$sha^{commit}" 2>/dev/null; then
+      echo "$n" >> "$out.missing"; if (( refused )); then refd[$n]=1; fi; continue
+    fi
     # (merge-base exits 1 when the head shares no history with main: such a batch can never land, so it holds nothing;
     # a timeout or another error is "not read")
     mb=$(GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$WS" merge-base ${BATCH_MAIN_REF:-refs/batch/main} "$sha"); rc=$?
@@ -323,6 +340,12 @@ build_open_paths() {
     while read -r n; do if [[ -n ${moved[$n]:-} ]]; then echo "$n"; fi; done < "$out.missing" | sort -un > "$out.moved" || return 1
     [[ -s $out.moved ]] && echo "open batches map: $(wc -l < "$out.moved") unread batches pushed since the shared heads (each holds every later receipt): #$(paste -sd' ' "$out.moved" | sed 's/ / #/g')" >&2
   fi
+  # (22 Dec) and those not asked for because GitHub refuses, shared heads or not
+  if (( ${#refd[@]} )) && [[ -s $out.missing ]]; then
+    { cat "$out.moved"; while read -r n; do if [[ -n ${refd[$n]:-} ]]; then echo "$n"; fi; done < "$out.missing"; } | sort -un > "$out.moved.t" &&
+      mv -f "$out.moved.t" "$out.moved" || return 1
+    echo "open batches map: ${#refd[@]} batches left unread because GitHub refuses (HTTP 429): each holds every later receipt until it is read" >&2
+  fi
   [[ -s $out.nohead ]] && echo "open batches with no head on GitHub, or a head sharing no history with main (cannot land, not mapped): $(wc -l < "$out.nohead")" >&2
   if (( hdl > 0 )); then   # (a site claim: one line for its heads read, and a warning when the deadline left some unread)
     local hun hoth
@@ -347,6 +370,13 @@ build_open_paths() {
 _map_throttled() {  # $1 git's stderr: 0 when GitHub refused for want of capacity (not a missing ref, a cut or a 5xx)
   grep -qiE '(returned error: |HTTP )429|gitmon refuses|fail-fast:network|rate limit|too many requests' "$1" 2>/dev/null
 }
+_map_note_refused() {  # $1 <kept>: a refusal now (whole or not at all: a claim beside this one may read it meanwhile)
+  local t
+  mkdir -p "$1" 2>/dev/null && t=$(mktemp "$1/.throttled.XXXXXX" 2>/dev/null) || return 0
+  if [[ -d $1/.throttled && ! -L $1/.throttled ]]; then rm -rf -- "${1:?}/.throttled"; fi
+  printf 'oma-throttled 1 %s\n' "$(date +%s)" > "$t" && mv -fT "$t" "$1/.throttled" || rm -f "$t"
+  return 0
+}
 _map_cooldown() {  # $1 <kept>: the seconds left of BATCH_MAP_THROTTLE_SECONDS (300; 0: no pause); 0 when none, damaged or dated ahead
   local a="" v="" at="" x="" s now
   s=$(_sob_n "${BATCH_MAP_THROTTLE_SECONDS:-}" 300 0 3600); now=$(date +%s)
@@ -354,6 +384,40 @@ _map_cooldown() {  # $1 <kept>: the seconds left of BATCH_MAP_THROTTLE_SECONDS (
   if [[ "$a $v" == "oma-throttled 1" && -z $x && $at =~ ^[1-9][0-9]{8,10}$ ]] && (( at <= now + 60 && at + s > now )); then
     echo $(( at + s - now ))
   else echo 0; fi
+}
+
+# A batch behind an open batch that was not read (tools/batch_pr.sh). An unread batch (<map>.missing) opened earlier by
+# another author may hold any of a later batch's files: were the later one to go on, it could land first and take the
+# earlier one's credit. So it waits (left open, tried again) until the unread one is read, decided or closed. A batch
+# waits only for those opened before it by others: the oldest ones, unread or not, still go, so a pass always has one.
+# What ends the wait: the next map that reads the head (after a refusal: the first one built when the pause is over,
+# BATCH_MAP_THROTTLE_SECONDS, 300 s from the last refusal); the unread batch's own turn, as it comes first; and, in a map
+# that left nothing for want of time or of GitHub (no <map>.partial), a batch opened over BATCH_MISSING_HOLD_HOURS (120)
+# ago no longer waits behind one that stays unreadable (said as an error), as a receipt (SITE_MISSING_HOLD_HOURS).
+# BATCH_MISSING_HOLD=0: a log line only.
+# open_unread_firsts <map> <queue>: "<n> <its author> <m>": the first unread batch, and the first one by anyone else (0:
+# none); nothing when every batch was read; 1 when that cannot be told. An unread batch not in the queue: author "-".
+open_unread_firsts() {
+  [[ -s $1.missing ]] || return 0
+  awk 'FILENAME == ARGV[1] { if ($1 ~ /^[1-9][0-9]*$/) m[$1] = "-"; next } ($1 in m) && $2 != "" { m[$1] = tolower($2) }
+    END { for (n in m) if (!u || n + 0 < u) { u = n + 0; a = m[n] }
+      for (n in m) if ((m[n] != a || a == "-") && n + 0 != u && (!v || n + 0 < v)) v = n + 0
+      if (u) print u, a, v + 0 }' "$1.missing" "$2"
+}
+# open_unread_before <its answer> <map> <n> <author> <opened: a time or epoch s>: 0 when batch <n> waits (OPEN_UNREAD_BY:
+# behind which), 1 when it does not (nothing before it unread), 2 when it would, but no longer or not at all (above)
+open_unread_before() {
+  local u a v h at; OPEN_UNREAD_BY=""
+  read -r u a v <<< "$1"
+  if [[ $u =~ ^[0-9]+$ ]] && (( u > 0 && u < $3 )) && [[ $a != "${4,,}" ]]; then OPEN_UNREAD_BY=$u
+  elif [[ $v =~ ^[0-9]+$ ]] && (( v > 0 && v < $3 )); then OPEN_UNREAD_BY=$v
+  else return 1; fi
+  [[ ${BATCH_MISSING_HOLD:-1} != 0 ]] || return 2
+  [[ ! -e $2.partial ]] || return 0
+  h=$(_sob_n "${BATCH_MISSING_HOLD_HOURS:-}" 120 1 100000); at=${5:-}
+  [[ $at =~ ^[0-9]+$ ]] || at=$(date -u -d "${at:-x}" +%s 2>/dev/null) || return 0
+  if (( $(date +%s) - at > h * 3600 )); then return 2; fi
+  return 0
 }
 
 # The open batches that cannot land (build_open_paths' <map>.nohead: no head on GitHub, or a head sharing no history
@@ -400,7 +464,12 @@ order_put_back() {
 # BATCH_MAP_NAMED_MAX (300) batches qualify (0: never). Writes <heads> ("<sha>\trefs/pull/<n>/head", the heads read) and
 # <heads>.named ("<n>\tok" or "<n>\tnohead"); 1 when nothing was read. $4 (optional, a site claim's heads deadline,
 # epoch: SITE_HEADS_READ_SECONDS, build_open_paths): no fetch runs past it (the rest unread, as when out of time).
+# $5 (optional): the seconds left of a refusal's pause (_map_cooldown): over 0, nothing is asked for (1).
+# OPEN_HEADS_REFUSED=1: GitHub refused a fetch here (HTTP 429).
 _open_heads_named() {
+  if (( ${5:-0} > 0 )); then
+    echo "open batches map: GitHub refused a fetch of heads (HTTP 429) a short time ago: none read by name for $5 s more" >&2; return 1
+  fi
   local queue=$1 heads=$2 need=${3:-} max deadline left i k n err="$2.named.err" ntips=() t hdl=${4:-0}
   local -a want=() chunk=() single=()
   local -A got=() none=()
@@ -432,11 +501,11 @@ _open_heads_named() {
     if _ohn_fetch "${chunk[@]}"; then for n in "${chunk[@]}"; do got[$n]=1; done; continue; fi
     # (one ref missing fails the whole fetch: then each again alone. Any other failure (a 429, a 5xx, a timeout: GitHub
     # refusing): no fetch one by one, and no further fetch; this chunk and the rest stay unread, fail closed)
-    grep -qi "couldn't find remote ref" "$err" 2>/dev/null || break
+    grep -qi "couldn't find remote ref" "$err" 2>/dev/null || { if _map_throttled "$err"; then OPEN_HEADS_REFUSED=1; fi; break; }
     for n in "${chunk[@]}"; do
       if _ohn_fetch "$n"; then got[$n]=1
       elif grep -qi "couldn't find remote ref" "$err" 2>/dev/null; then none[$n]=1
-      else break 2; fi   # (refused or out of time: the rest unread)
+      else if _map_throttled "$err"; then OPEN_HEADS_REFUSED=1; fi; break 2; fi   # (refused or out of time: the rest unread)
     done
   done
   rm -f "$err"
@@ -491,10 +560,12 @@ _heads_left() {  # $1 a step's own cap (s), $2 a deadline (epoch; 0: none): the 
 }
 _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), and $2.tagged ("<n>\t<sha>": those taken
   # from the tag, not read again by name); OPEN_HEADS_NEWEST: the newest shared heads' time seen (0: none; empty: not
-  # read, or sharing off); $3, $4 (optional, a site claim): above
+  # read, or sharing off); $3, $4 (optional, a site claim): above; $5 (optional): the seconds left of a refusal's pause
+  # (_map_cooldown): over 0, no head is fetched by name, those to read again are left unread. A fetch refused here (HTTP
+  # 429) leaves them unread too (OPEN_HEADS_REFUSED=1): never every head listed here, one more request, for them
   local queue=$1 out=$2 refs now secs at r="refs/oma/open-heads-$$" meta n m k rc max i sat irrf=${3:-} hdl=${4:-0} tt
   local -A have=() again=() seen=() irr=() left=()
-  local reread=() rlate=() specs=() hit=0 nmay cs
+  local reread=() rlate=() specs=() hit=0 nmay cs cool=${5:-0} ref=0
   OPEN_HEADS_NEWEST=""; OPEN_HEADS_FETCHED=0; OPEN_HEADS_HIT=0
   rm -f "$out.tagged" "$out.unread"
   [[ $hdl =~ ^[0-9]+$ ]] || hdl=0
@@ -582,6 +653,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
   for k in "${reread[@]}"; do specs+=("+refs/pull/$k/head:refs/batch/open/$k"); done
   local j
   for (( i = 0; i < ${#specs[@]}; i += cs )); do
+    if (( cool > 0 )); then for k in "${reread[@]}"; do left[$k]=1; done; ref=1; break; fi
     cs=50; (( i < nmay && i + cs > nmay )) && cs=$(( nmay - i ))
     # (a site claim: no chunk past its deadline; the chunk and the rest unread)
     if ! tt=$(_heads_left "${BATCH_MAP_LS_SECONDS:-180}" "$hdl"); then
@@ -589,6 +661,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
     fi
     timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]:i:cs}" 2> "$errf" && continue
     rc=$?
+    if _map_throttled "$errf"; then for k in "${reread[@]:i}"; do left[$k]=1; done; ref=1; OPEN_HEADS_REFUSED=1; break; fi
     # (cut by the deadline, or a site claim's fetch timed out: the chunk and the rest unread, not every head listed here)
     if (( hdl > 0 )) && { ! _heads_left 5 "$hdl" > /dev/null || (( rc == 124 || rc == 137 )); }; then
       for k in "${reread[@]:i}"; do left[$k]=1; done; hit=1; break
@@ -612,6 +685,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
         rm -f "$out.shared" "$errf"; return 1; }
       timeout -k 5 "$t1" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/pull/$k/head:refs/batch/open/$k" 2> "$errf" && continue
       rc=$?
+      if _map_throttled "$errf"; then for k in "${reread[@]:j}"; do left[$k]=1; done; ref=1; OPEN_HEADS_REFUSED=1; break 2; fi
       if grep -qi "couldn't find remote ref" "$errf" 2>/dev/null; then gone[$k]=1; continue; fi
       # (a late one, or a site claim's fetch that timed out, the priority ones too: this one and the rest unread)
       if (( j >= nmay )) || (( hdl > 0 && (rc == 124 || rc == 137) )); then
@@ -629,6 +703,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
     j=0; for k in "${reread[@]}"; do [[ -n ${left[$k]:-} ]] && j=$(( j + 1 )); done
     echo "open batches map: ERROR BUDGET EXHAUSTED: the heads new or updated since heads/$at not all fetched by the claim's deadline (SITE_HEADS_READ_SECONDS) or within BATCH_HEADS_SHARE_FETCH_SECONDS ($(( pdl - pdl0 )) s): $j batches left unread (each holds only the files it may hold)" >&2
   fi
+  (( ! ref )) || echo "open batches map: GitHub refuses fetches of heads (HTTP 429$( (( cool > 0 )) && echo ", asked again in $cool s")): ${#left[@]} batches new or updated since heads/$at left unread" >&2
   (( ${#gone[@]} == 0 )) || echo "open batches map: no head on GitHub (cannot land): #$(printf '%s\n' "${!gone[@]}" | sort -n | paste -sd' ' | sed 's/ / #/g')" >&2
   : > "$out.again" || { rm -f "$out.shared"; return 1; }
   if (( ${#fetched[@]} )); then
