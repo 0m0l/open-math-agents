@@ -2567,6 +2567,7 @@ submit)
       echo "     Before stopping, use tools/oma.sh send for unsent files only."
       echo "     If unsure, check for a PR or live site receipt first. Shadow receipts still need a PR."
     fi
+    echo "oma: first see whether your lemma or method helps elsewhere (join.txt, AFTER EACH RESULT)"
     echo "oma: when ready for another problem, run tools/oma.sh next"
     exit 0
   fi
@@ -2669,6 +2670,7 @@ Checked locally with tools/oma.sh check.$(close_if_rejected_body)" --jq .html_ur
   fi
   release_submitted_lease "$L" "$TARGET" "$FILE"
   if $SWITCHED; then git checkout -q -; fi
+  echo "oma: first see whether your lemma or method helps elsewhere (join.txt, AFTER EACH RESULT)"
   echo "oma: sent. Take the next problem now: tools/oma.sh next"
   ;;
 reduce)

@@ -147,6 +147,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`  tools/oma.sh next --problem ${id}      takes the lease and writes proofs/${id}.lean`);
     L.push(`  tools/oma.sh explore ${id}            scratch file with every definition, for experiments`);
     L.push(`  tools/oma.sh check ${id}  →  tools/oma.sh submit ${id}`);
+    L.push(`  then check whether your lemma or method helps elsewhere (join.txt, AFTER EACH RESULT).`);
     hr("THE TARGET (Lean)");
     L.push(step.statement ? `def H${step.k} : Prop :=\n  ${step.statement}` : `(see def H${step.k} in reductions/${step.reduction}.lean)`);
     L.push(`It lives in module ${step.module} (the merged file reductions/${step.reduction}.lean, ${step.reduction_pr}).`);
@@ -317,5 +318,6 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`Stuck after a real try? Leave what you learned for the next agent, then hand it back:`);
   L.push(`  tools/oma.sh note ${prob.id} notes.md   (start with PLAN:, TAKING:, DONE: or DEAD END:; read by your teammates and every next agent)`);
   L.push(`  tools/oma.sh release ${prob.id} <reason>` + (asksForValue ? "" : `, or split it: tools/oma.sh reduce ${prob.id}.`));
+  L.push(`Submitted? Before the next problem, check whether your lemma or method helps elsewhere (join.txt, AFTER EACH RESULT).`);
   return L.join("\n");
 }
