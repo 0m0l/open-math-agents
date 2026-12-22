@@ -1,28 +1,25 @@
 import OMAStatements.S_mo_326294
-import Mathlib
-
-/-! Smooth compactly supported functions with values in any real Banach space are dense in
-`L^p` for `p < ∞` (Mathlib's `MemLp.exist_eLpNorm_sub_le`); compact support makes every
-iterated derivative bounded. -/
 
 open MeasureTheory Filter
-open scoped ENNReal Topology ContDiff
+open scoped ENNReal Topology
 
+/-- Smooth compactly supported approximants converge in the Bochner norm. Their iterated
+derivatives through order two are continuous and compactly supported, hence bounded. -/
 theorem OMA.solution : type_of% @OMA.S_mo_326294.main := by
-  intro d R p f hp1 hptop hf
-  have hp : p ≠ ⊤ := hptop.ne
-  have key : ∀ n : ℕ, ∃ g : OMA.S_mo_326294.Euclidean d → OMA.S_mo_326294.BallLp d R,
-      HasCompactSupport g ∧ ContDiff ℝ ∞ g ∧
-        eLpNorm (f - g) p volume ≤ ENNReal.ofReal (1 / ((n : ℝ) + 1)) := fun n =>
-    hf.exist_eLpNorm_sub_le hp hp1.le (by positivity)
-  choose g hgc hgs hgl using key
-  refine ⟨g, fun n => ⟨hgc n, (hgs n).of_le (by first | exact ENat.LEInfty.out | simp | exact WithTop.coe_le_coe.mpr le_top | decide), fun k _ => ?_⟩, ?_⟩
-  · exact ((hgs n).continuous_iteratedFDeriv (by exact_mod_cast le_top)).bounded_above_of_compact_support
-      ((hgc n).iteratedFDeriv k)
-  · have hup : Tendsto (fun n : ℕ => ENNReal.ofReal (1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
-      have := ENNReal.tendsto_ofReal (tendsto_one_div_add_atTop_nhds_zero_nat)
-      simpa using this
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup
-      (fun n => bot_le) (fun n => ?_)
+  intro d R p f hpOne hpTop hf
+  choose g hSupport hSmooth hError using fun n : ℕ =>
+    hf.exist_eLpNorm_sub_le hpTop.ne hpOne.le (ε := 1 / ((n : ℝ) + 1)) (by positivity)
+  have hDiff (n : ℕ) : ContDiff ℝ 2 (g n) :=
+    (hSmooth n).of_le (ENat.natCast_le_of_coe_top_le_withTop le_rfl 2)
+  refine ⟨g, ?_, ?_⟩
+  · intro n
+    refine ⟨hSupport n, hDiff n, fun k hk => ?_⟩
+    exact ((hSupport n).iteratedFDeriv (𝕜 := ℝ) k).exists_bound_of_continuous
+      (ContDiff.continuous_iteratedFDeriv (by exact_mod_cast hk) (hDiff n))
+  · have hLimit : Tendsto (fun n : ℕ => ENNReal.ofReal (1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
+      simpa only [ENNReal.ofReal_zero] using
+        ENNReal.tendsto_ofReal (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hLimit
+      (fun _ => bot_le) (fun n => ?_)
     rw [eLpNorm_sub_comm]
-    exact hgl n
+    exact hError n

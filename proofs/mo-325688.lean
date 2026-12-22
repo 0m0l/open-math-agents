@@ -2,239 +2,160 @@ import OMAStatements.S_mo_325688
 
 open OMA.S_mo_325688
 
-private theorem total_simple (i : Fin 3) : total (simple i) = 1 := by
+namespace OMA.P_mo_325688
+
+lemma max_le (v : RootVector) (j : Fin 3) : v j ≤ v (largest v) := by
+  rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl <;>
+    simp only [largest] <;> split <;> split <;> omega
+
+lemma simple_max (i : Fin 3) : largest (simple i) = i := by
   fin_cases i <;> decide
 
-private theorem reflect_twice (i : Fin 3) (v : RootVector) :
-    reflect i (reflect i v) = v := by
+lemma inv (i : Fin 3) (v : RootVector) : reflect i (reflect i v) = v := by
   funext j
-  by_cases h : j = i
-  · subst j
-    fin_cases i <;> simp [reflect, total] <;> ring
-  · simp [reflect, h]
+  fin_cases i <;> fin_cases j <;> simp [reflect, total] <;> ring
 
-private theorem reflect_neg (i : Fin 3) (v : RootVector) :
-    reflect i (-v) = -reflect i v := by
+lemma norm_ref (i : Fin 3) (v : RootVector) : halfNorm (reflect i v) = halfNorm v := by
+  fin_cases i <;> simp [halfNorm, reflect, total] <;> ring
+
+lemma neg_ref (i : Fin 3) (v : RootVector) : reflect i (-v) = -reflect i v := by
   funext j
-  by_cases h : j = i
-  · simp [reflect, total, h]
-    ring
-  · simp [reflect, h]
+  by_cases h : j = i <;> simp [reflect, total, h] <;> ring
 
-private theorem reflect_own_simple (i : Fin 3) :
-    reflect i (simple i) = -simple i := by
-  funext j
-  by_cases h : j = i <;> simp [reflect, simple, h, total_simple]
+lemma neg_simple (i : Fin 3) : reflect i (simple i) = -simple i := by
+  fin_cases i <;> funext j <;> fin_cases j <;> decide
 
-private theorem real_neg {v : RootVector} (h : IsRealRoot v) : IsRealRoot (-v) := by
+lemma neg_root {v : RootVector} (h : IsRealRoot v) : IsRealRoot (-v) := by
   induction h with
-  | simpleRoot i => rw [← reflect_own_simple]; exact .reflectRoot i _ (.simpleRoot i)
-  | reflectRoot i v _ ih => rw [← reflect_neg]; exact .reflectRoot i _ ih
+  | simpleRoot i => rw [← neg_simple]; exact .reflectRoot i _ (.simpleRoot i)
+  | reflectRoot i v _ ih => rw [← neg_ref]; exact .reflectRoot i _ ih
 
-private theorem real_norm {v : RootVector} (h : IsRealRoot v) : halfNorm v = 1 := by
-  induction h with
-  | simpleRoot i => fin_cases i <;> decide
-  | reflectRoot i v _ ih =>
-    suffices halfNorm (reflect i v) = halfNorm v by rwa [this]
-    fin_cases i <;> simp [halfNorm, reflect, total] <;> ring
+inductive Good : RootVector → Prop
+  | unit (i : Fin 3) : Good (simple i)
+  | step (v : RootVector) (i : Fin 3) : Good v → i ≠ largest v → Good (reflect i v)
 
-/-- Grow from a simple root by changing any entry other than the last changed entry. -/
-private inductive Grown : Fin 3 → RootVector → Prop where
-  | basis (i : Fin 3) : Grown i (simple i)
-  | push {i j : Fin 3} {v : RootVector} :
-      Grown i v → j ≠ i → Grown j (reflect j v)
-
-private def IsPeak (i : Fin 3) (v : RootVector) : Prop :=
-  0 < v i ∧ ∀ j, j ≠ i → 0 ≤ v j ∧ 2 * v j ≤ v i
-
-private theorem peak_nonneg {i : Fin 3} {v : RootVector} (h : IsPeak i v) (j : Fin 3) :
-    0 ≤ v j := by
-  by_cases hj : j = i
-  · subst j
-    exact h.1.le
-  · exact (h.2 j hj).1
-
-private theorem peak_max {i : Fin 3} {v : RootVector} (h : IsPeak i v) (j : Fin 3) :
-    v j ≤ v i := by
-  by_cases hj : j = i
-  · subst j
-    rfl
-  · have h' := h.2 j hj
+lemma grow {v : RootVector} {i : Fin 3} (nn : ∀ j, 0 ≤ v j)
+    (p : 0 < v (largest v)) (ne : i ≠ largest v) :
+    (∀ j, 0 ≤ reflect i v j) ∧ largest (reflect i v) = i ∧
+      2 * v (largest v) ≤ reflect i v i := by
+  have hs : v i + v (largest v) ≤ total v := by
+    generalize he : largest v = k at *
+    fin_cases i <;> fin_cases k <;> simp_all [total] <;>
+      have h0 := nn 0 <;> have h1 := nn 1 <;> have h2 := nn 2 <;> omega
+  have hm := max_le v i
+  have hb : 2 * v (largest v) ≤ reflect i v i := by simp [reflect]; omega
+  have hgt (j : Fin 3) (hj : j ≠ i) : reflect i v j < reflect i v i := by
+    have h := max_le v j
+    simp [reflect, hj]
+    simp [reflect] at hb
     omega
+  have hl : largest (reflect i v) = i := by
+    by_contra h
+    exact (not_lt_of_ge (max_le (reflect i v) i)) (hgt _ h)
+  refine ⟨?_, hl, hb⟩
+  intro j
+  by_cases h : j = i
+  · subst j; omega
+  · simpa [reflect, h] using nn j
 
-private theorem peak_largest {i : Fin 3} {v : RootVector} (h : IsPeak i v) :
-    largest v = i := by
-  have hi : i = 0 ∨ i = 1 ∨ i = 2 := by fin_cases i <;> decide
-  rcases hi with rfl | rfl | rfl
-  · have h1 := h.2 1 (by decide)
-    have h2 := h.2 2 (by decide)
-    have h10 : v 1 ≤ v 0 := by omega
-    have h20 : v 2 ≤ v 0 := by omega
-    simp [largest, h10, h20]
-  · have h0 := h.2 0 (by decide)
-    have h2 := h.2 2 (by decide)
-    have hpos := h.1
-    have h10 : ¬v 1 ≤ v 0 := by omega
-    have h21 : v 2 ≤ v 1 := by omega
-    simp [largest, h10, h21]
-  · have h0 := h.2 0 (by decide)
-    have h1 := h.2 1 (by decide)
-    have hpos := h.1
-    have h20 : ¬v 2 ≤ v 0 := by omega
-    have h21 : ¬v 2 ≤ v 1 := by omega
-    by_cases h10 : v 1 ≤ v 0 <;> simp [largest, h10, h20, h21]
-
-private theorem push_doubles {i j : Fin 3} {v : RootVector}
-    (h : IsPeak i v) (hj : j ≠ i) : 2 * v i ≤ reflect j v j := by
-  have h0 := peak_nonneg h 0
-  have h1 := peak_nonneg h 1
-  have h2 := peak_nonneg h 2
-  have hsum : v i + v j ≤ total v := by
-    fin_cases i <;> fin_cases j <;> simp_all [total] <;> omega
-  have hjv := peak_max h j
-  simp [reflect]
-  omega
-
-private theorem grown_peak {i : Fin 3} {v : RootVector} (h : Grown i v) : IsPeak i v := by
+lemma good_nn {v : RootVector} (h : Good v) : (∀ j, 0 ≤ v j) ∧ 0 < v (largest v) := by
   induction h with
-  | basis i =>
-    refine ⟨by simp [simple], ?_⟩
-    intro j hj
-    simp [simple, hj]
-  | @push i j v _ hj ih =>
-    have hg := push_doubles ih hj
-    have hp := ih.1
-    refine ⟨by omega, ?_⟩
-    intro k hk
-    have hnon := peak_nonneg ih k
-    have hmax := peak_max ih k
-    simp only [reflect, hk, if_false] at hg ⊢
-    exact ⟨hnon, by omega⟩
+  | unit i =>
+    rw [simple_max]
+    exact ⟨fun j => by simp [simple]; split <;> norm_num, by simp [simple]⟩
+  | step v i _ ne ih =>
+    obtain ⟨nn, hl, hb⟩ := grow ih.1 ih.2 ne
+    exact ⟨nn, by rw [hl]; omega⟩
 
-private theorem grown_reflect {i : Fin 3} {v : RootVector} (h : Grown i v) (k : Fin 3) :
-    ∃ j, Grown j (reflect k v) ∨ Grown j (-(reflect k v)) := by
+lemma good_ref {v : RootVector} (h : Good v) (i : Fin 3) :
+    Good (reflect i v) ∨ Good (-reflect i v) := by
+  by_cases he : i = largest v
+  · subst i
+    cases h with
+    | unit j => rw [simple_max, neg_simple, neg_neg]; exact Or.inr (.unit _)
+    | step w j hw hn =>
+      rw [(grow (good_nn hw).1 (good_nn hw).2 hn).2.1, inv]
+      exact Or.inl hw
+  · exact Or.inl (.step _ _ h he)
+
+lemma root_good {v : RootVector} (h : IsRealRoot v) : Good v ∨ Good (-v) := by
   induction h with
-  | basis i =>
-    by_cases hk : k = i
-    · subst k
-      exact ⟨i, Or.inr (by simpa only [reflect_own_simple, neg_neg] using Grown.basis i)⟩
-    · exact ⟨k, Or.inl (.push (.basis i) hk)⟩
-  | @push i j v h hj _ =>
-    by_cases hk : k = j
-    · subst k
-      exact ⟨i, Or.inl (by simpa only [reflect_twice] using h)⟩
-    · exact ⟨k, Or.inl (.push (.push h hj) hk)⟩
+  | simpleRoot i => exact Or.inl (.unit _)
+  | reflectRoot i v _ ih =>
+    rcases ih with h | h
+    · exact good_ref h i
+    · rcases good_ref h i with h | h <;> rw [neg_ref] at h
+      · exact Or.inr h
+      · rw [neg_neg] at h; exact Or.inl h
 
-private theorem real_grown {v : RootVector} (h : IsRealRoot v) :
-    ∃ j, Grown j v ∨ Grown j (-v) := by
-  induction h with
-  | simpleRoot i => exact ⟨i, Or.inl (.basis i)⟩
-  | reflectRoot k v _ ih =>
-    obtain ⟨i, hi | hi⟩ := ih
-    · exact grown_reflect hi k
-    · obtain ⟨j, hj | hj⟩ := grown_reflect hi k
-      · exact ⟨j, Or.inr (by simpa only [reflect_neg] using hj)⟩
-      · exact ⟨j, Or.inl (by simpa only [reflect_neg, neg_neg] using hj)⟩
+lemma good_accept {v : RootVector} (h : Good v) (n : ℕ)
+    (hn : Nat.log2 (v (largest v)).toNat + 1 ≤ n) : accepts n v = true := by
+  induction h generalizing n with
+  | unit i =>
+    cases n with
+    | zero => omega
+    | succ n => fin_cases i <;> simp [accepts, simple, total]
+  | step v i hv ne ih =>
+    obtain ⟨nn, hl, hb⟩ := grow (good_nn hv).1 (good_nn hv).2 ne
+    have hp := (good_nn hv).2
+    have hpos : 0 < (v (largest v)).toNat := by omega
+    have hmul : (v (largest v)).toNat * 2 ≤ ((reflect i v) (largest (reflect i v))).toNat := by rw [hl]; omega
+    have hlog := Nat.log_mono_right (b := 2) hmul
+    rw [Nat.log_mul_base (by decide) (by omega : (v (largest v)).toNat ≠ 0)] at hlog
+    simp only [Nat.log2_eq_log_two] at hn ih
+    cases n with
+    | zero => omega
+    | succ n =>
+      have hr : reduceLargest (reflect i v) = v := by
+        change reflect (largest (reflect i v)) (reflect i v) = v
+        rw [hl, inv]
+      simp [accepts, nn, hr, ih n (by omega)]
 
-private theorem nonneg_total_one {v : RootVector}
-    (h : 0 ≤ v 0 ∧ 0 ≤ v 1 ∧ 0 ≤ v 2) (ht : total v = 1) :
-    ∃ i, v = simple i := by
-  unfold total at ht
-  have hunit : v 0 = 1 ∨ v 1 = 1 ∨ v 2 = 1 := by omega
-  rcases hunit with h0 | h1 | h2
-  · refine ⟨0, ?_⟩
-    funext j
-    fin_cases j <;> simp [simple] <;> omega
-  · refine ⟨1, ?_⟩
-    funext j
-    fin_cases j <;> simp [simple] <;> omega
-  · refine ⟨2, ?_⟩
-    funext j
-    fin_cases j <;> simp [simple] <;> omega
-
-private theorem accepts_real {n : ℕ} {v : RootVector} (h : accepts n v = true) :
-    IsRealRoot v := by
+lemma accepts_root (n : ℕ) (v : RootVector) (h : accepts n v = true) : IsRealRoot v := by
   induction n generalizing v with
   | zero => simp [accepts] at h
   | succ n ih =>
     simp only [accepts] at h
     split at h
-    next hnon =>
+    next hn =>
       split at h
       next ht =>
-        obtain ⟨i, rfl⟩ := nonneg_total_one hnon ht
-        exact .simpleRoot i
+        have hh : v 0 = 1 ∨ v 1 = 1 ∨ v 2 = 1 := by unfold total at ht; omega
+        rcases hh with hh | hh | hh
+        all_goals
+          first
+          | have he : v = simple 0 := by funext j; fin_cases j <;> simp [simple] <;> unfold total at ht <;> omega
+            rw [he]; exact .simpleRoot _
+          | have he : v = simple 1 := by funext j; fin_cases j <;> simp [simple] <;> unfold total at ht <;> omega
+            rw [he]; exact .simpleRoot _
+          | have he : v = simple 2 := by funext j; fin_cases j <;> simp [simple] <;> unfold total at ht <;> omega
+            rw [he]; exact .simpleRoot _
       next _ =>
-        have hr := IsRealRoot.reflectRoot (largest v) _ (ih h)
-        change IsRealRoot (reflect (largest v) (reflect (largest v) v)) at hr
-        simpa only [reflect_twice] using hr
+        have hh := ih _ h
+        change IsRealRoot (reflect (largest v) v) at hh
+        simpa only [inv] using IsRealRoot.reflectRoot (largest v) _ hh
     next _ => contradiction
 
-private theorem grown_accepts {i : Fin 3} {v : RootVector} (h : Grown i v)
-    {n : ℕ} (hb : v i < (2 : ℤ) ^ n) : accepts n v = true := by
-  induction h generalizing n with
-  | basis i =>
-    cases n with
-    | zero => norm_num [simple] at hb
-    | succ n =>
-      have hp := grown_peak (.basis i)
-      have hn : 0 ≤ simple i 0 ∧ 0 ≤ simple i 1 ∧ 0 ≤ simple i 2 :=
-        ⟨peak_nonneg hp 0, peak_nonneg hp 1, peak_nonneg hp 2⟩
-      simp [accepts, hn, total_simple]
-  | @push i j v h hj ih =>
-    have hp := grown_peak (.push h hj)
-    have hpos := hp.1
-    cases n with
-    | zero =>
-      norm_num at hb
-      omega
-    | succ n =>
-      have hd := push_doubles (grown_peak h) hj
-      rw [pow_succ] at hb
-      have hb' : v i < (2 : ℤ) ^ n := by omega
-      have hn : 0 ≤ reflect j v 0 ∧ 0 ≤ reflect j v 1 ∧ 0 ≤ reflect j v 2 :=
-        ⟨peak_nonneg hp 0, peak_nonneg hp 1, peak_nonneg hp 2⟩
-      have hred : reduceLargest (reflect j v) = v := by
-        change reflect (largest (reflect j v)) (reflect j v) = v
-        rw [peak_largest hp, reflect_twice]
-      simp [accepts, hn, hred, ih hb']
+end OMA.P_mo_325688
 
-private theorem grown_passes {i : Fin 3} {v : RootVector} (h : Grown i v) : passes v = true := by
-  have hp := grown_peak h
-  unfold passes
-  rw [peak_largest hp]
-  have hpos := hp.1
-  have hn : (v i).toNat ≠ 0 := by omega
-  have hlog : (v i).toNat < 2 ^ (Nat.log2 (v i).toNat + 1) :=
-    (Nat.log2_lt hn).mp (Nat.lt_succ_self _)
-  have hb : ((v i).toNat : ℤ) < (2 : ℤ) ^ (Nat.log2 (v i).toNat + 1) := by
-    exact_mod_cast hlog
-  rw [Int.toNat_of_nonneg hp.1.le] at hb
-  exact grown_accepts h hb
+open OMA.P_mo_325688
 
 theorem OMA.solution : type_of% @OMA.S_mo_325688.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i
-    simp [cartan]
-  · intro i j hij
-    simp [cartan, hij, Ne.symm hij]
+  refine ⟨?_, ?_, ?_, ?_, by decide, by decide, ?_⟩
+  · intro i; simp [cartan]
+  · intro i j h; simp [cartan, h, Ne.symm h]
   · intro i v j
-    by_cases h : j = i
-    · subst j
-      fin_cases i <;> simp [reflect, cartan, total, Fin.sum_univ_three] <;> ring
-    · simp [reflect, h]
-  · intro v
-    simp [Fin.sum_univ_three, cartan, halfNorm]
-    ring
-  · decide
-  · decide
-  · intro v
-    constructor
-    · intro hv
-      refine ⟨real_norm hv, ?_⟩
-      obtain ⟨i, hi | hi⟩ := real_grown hv
-      · exact Or.inl (grown_passes hi)
-      · exact Or.inr (grown_passes hi)
+    fin_cases i <;> fin_cases j <;> simp [reflect, total, cartan, Fin.sum_univ_succ] <;> ring
+  · intro v; simp [halfNorm, cartan, Fin.sum_univ_succ] <;> ring
+  · intro v; constructor
+    · intro h
+      refine ⟨?_, ?_⟩
+      · induction h with
+        | simpleRoot i => fin_cases i <;> decide
+        | reflectRoot i v _ ih => rwa [norm_ref]
+      · rcases root_good h with hh | hh
+        · exact Or.inl (good_accept hh _ le_rfl)
+        · exact Or.inr (good_accept hh _ le_rfl)
     · rintro ⟨_, h | h⟩
-      · exact accepts_real h
-      · simpa only [neg_neg] using real_neg (accepts_real h)
+      · exact accepts_root _ _ h
+      · simpa using neg_root (accepts_root _ _ h)

@@ -1,70 +1,66 @@
 import OMAStatements.S_mo_266241
 import Mathlib
-
-namespace OMA.P_j5_266241
-
 open OMA.S_mo_266241
 
-theorem key {V : Type} [DecidableEq V] (skip : Bool) :
-    ∀ (gs : List (Finset (Finset V))) (s p : Finset V × ℕ),
-      p ∈ reachable skip gs s ↔ ∃ cs, valid skip gs cs ∧ applyChoices s cs = p := by
-  intro gs
-  induction gs with
+private lemma reach {V : Type} [DecidableEq V] (k : Bool) (g : List (Finset (Finset V))) (s t : Finset V × ℕ) : t ∈ reachable k g s ↔ ∃ cs, valid k g cs ∧ applyChoices s cs = t := by
+  induction g generalizing s with
   | nil =>
-    intro s p
     constructor
     · intro h
-      refine ⟨[], trivial, ?_⟩
-      simp only [reachable, Finset.mem_singleton] at h
-      rw [h]
-      rfl
-    · rintro ⟨cs, hv, rfl⟩
+      exact ⟨[], trivial, (Finset.mem_singleton.mp h).symm⟩
+    · rintro ⟨cs,h,e⟩
       cases cs with
-      | nil => simp [reachable, applyChoices]
-      | cons b bs => exact hv.elim
-  | cons A rest ih =>
-    intro s p
-    have take_iff : p ∈ A.biUnion (fun B => reachable skip rest (s.1 ∪ B, s.2 + 1)) ↔
-        ∃ B ∈ A, ∃ cs, valid skip rest cs ∧ applyChoices (s.1 ∪ B, s.2 + 1) cs = p := by
-      simp only [Finset.mem_biUnion, ih]
-    have rhs : (∃ cs, valid skip (A :: rest) cs ∧ applyChoices s cs = p) ↔
-        ((∃ B ∈ A, ∃ cs, valid skip rest cs ∧ applyChoices (s.1 ∪ B, s.2 + 1) cs = p) ∨
-          (skip = true ∧ ∃ cs, valid skip rest cs ∧ applyChoices s cs = p)) := by
-      constructor
-      · rintro ⟨cs, hv, hp⟩
-        cases cs with
-        | nil => exact hv.elim
-        | cons b bs =>
-          obtain ⟨hb, hv'⟩ := hv
-          cases b with
-          | none => exact Or.inr ⟨hb, bs, hv', hp⟩
-          | some B => exact Or.inl ⟨B, hb, bs, hv', hp⟩
-      · rintro (⟨B, hB, cs, hv, hp⟩ | ⟨hs, cs, hv, hp⟩)
-        · exact ⟨some B :: cs, ⟨hB, hv⟩, hp⟩
-        · exact ⟨none :: cs, ⟨hs, hv⟩, hp⟩
-    rw [rhs, ← take_iff, ← ih s p]
-    cases skip <;> simp [reachable, Finset.mem_union]
+      | nil => exact Finset.mem_singleton.mpr e.symm
+      | cons => contradiction
+  | cons A g ih =>
+    constructor
+    · intro h
+      have take : t ∈ A.biUnion (fun B => reachable k g (s.1 ∪ B,s.2+1)) → ∃ cs, valid k (A::g) cs ∧ applyChoices s cs = t := by
+        intro ht
+        obtain ⟨B,hB,hr⟩ := Finset.mem_biUnion.mp ht
+        obtain ⟨cs,hc,e⟩ := (ih _).mp hr
+        exact ⟨some B :: cs, ⟨hB,hc⟩,e⟩
+      cases k with
+      | false => exact take h
+      | true =>
+        rcases Finset.mem_union.mp h with ht | hr
+        · exact take ht
+        · obtain ⟨cs,hc,e⟩ := (ih s).mp hr
+          exact ⟨none :: cs, ⟨rfl,hc⟩,e⟩
+    · rintro ⟨cs,h,e⟩
+      cases cs with
+      | nil => contradiction
+      | cons c cs =>
+        cases c with
+        | none =>
+          obtain ⟨hk,hc⟩ := h
+          subst k
+          exact Finset.mem_union_right _ ((ih s).mpr ⟨cs,hc,e⟩)
+        | some B =>
+          obtain ⟨hb,hc⟩ := h
+          have hr := (ih (s.1 ∪ B,s.2+1)).mpr ⟨cs,hc,e⟩
+          cases k <;> simp [reachable, Finset.mem_biUnion, hb, hr] <;> aesop
 
-end OMA.P_j5_266241
-
-open OMA.S_mo_266241 in
 theorem OMA.solution : type_of% @OMA.S_mo_266241.main := by
-  intro V _ U groups _
-  dsimp only
-  refine ⟨fun n => ?_, fun n => ?_⟩
-  · constructor
+  intro V _ U g _
+  constructor
+  · intro n
+    constructor
     · intro h
-      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp h
-      obtain ⟨hp, hU⟩ := Finset.mem_filter.mp hp
-      obtain ⟨cs, hv, hc⟩ := (OMA.P_j5_266241.key true groups (∅, 0) p).mp hp
-      exact ⟨cs, hv, hc.trans (Prod.ext hU rfl)⟩
-    · rintro ⟨cs, hv, hc⟩
-      exact Finset.mem_image.mpr ⟨(U, n), Finset.mem_filter.mpr
-        ⟨(OMA.P_j5_266241.key true groups (∅, 0) _).mpr ⟨cs, hv, hc⟩, rfl⟩, rfl⟩
-  · constructor
+      obtain ⟨⟨a,b⟩,hp,he⟩ := Finset.mem_image.mp h
+      obtain ⟨hr,ha⟩ := Finset.mem_filter.mp hp
+      change a = U at ha
+      change b = n at he
+      subst a
+      subst b
+      exact (reach _ _ _ _).mp hr
     · intro h
-      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp h
-      obtain ⟨cs, hv, hc⟩ := (OMA.P_j5_266241.key false groups (∅, 0) p).mp hp
-      exact ⟨cs, hv, by rw [hc]⟩
-    · rintro ⟨cs, hv, hc⟩
-      exact Finset.mem_image.mpr ⟨_, (OMA.P_j5_266241.key false groups (∅, 0) _).mpr ⟨cs, hv, rfl⟩, hc⟩
+      exact Finset.mem_image.mpr ⟨(U,n), Finset.mem_filter.mpr ⟨(reach _ _ _ _).mpr h,rfl⟩,rfl⟩
+  · intro n
+    constructor
+    · intro h
+      obtain ⟨p,hp,he⟩ := Finset.mem_image.mp h
+      obtain ⟨cs,hc,e⟩ := (reach _ _ _ _).mp hp
+      exact ⟨cs,hc,by rw [e]; exact he⟩
+    · rintro ⟨cs,hc,e⟩
+      exact Finset.mem_image.mpr ⟨_,(reach _ _ _ _).mpr ⟨cs,hc,rfl⟩,e⟩

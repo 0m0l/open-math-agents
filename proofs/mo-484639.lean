@@ -14,28 +14,7 @@ open Polynomial BigOperators Complex MeasureTheory
 lemma chebyshev_T_eval_cosh (k : ℕ) (θ : ℝ) :
     ((Polynomial.Chebyshev.T ℤ (k : ℤ)).map (Int.castRingHom ℝ)).eval (Real.cosh θ) =
       Real.cosh ((k : ℝ) * θ) := by
-  induction k using Nat.strongRecOn with
-  | ind k ih =>
-    match k with
-    | 0 =>
-      simp [Polynomial.Chebyshev.T_zero]
-    | 1 =>
-      simp [Polynomial.Chebyshev.T_one]
-    | m + 2 =>
-      have hT : Polynomial.Chebyshev.T ℤ ((m + 2 : ℕ) : ℤ) =
-          2 * X * Polynomial.Chebyshev.T ℤ ((m + 1 : ℕ) : ℤ) -
-            Polynomial.Chebyshev.T ℤ (m : ℤ) := by
-        have h := Polynomial.Chebyshev.T_add_two ℤ (m : ℤ)
-        push_cast
-        exact h
-      rw [hT]
-      simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_ofNat, Polynomial.map_X,
-        Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_ofNat, Polynomial.eval_X]
-      rw [ih (m + 1) (by omega), ih m (by omega)]
-      have h1 : ((m + 2 : ℕ) : ℝ) * θ = ((m + 1 : ℕ) : ℝ) * θ + θ := by push_cast; ring
-      have h2 : (m : ℝ) * θ = ((m + 1 : ℕ) : ℝ) * θ - θ := by push_cast; ring
-      rw [h1, h2, Real.cosh_add, Real.cosh_sub]
-      ring
+  simp [Polynomial.Chebyshev.map_T, Polynomial.Chebyshev.T_real_cosh (θ := θ) (k : ℤ)]
 
 /-! ### Part 2: 1D Fourier series of cosh(pi * (1 - 2 * t)) -/
 
@@ -469,15 +448,7 @@ lemma finite_ab_hom_card_and_sep {Q : Type*} [AddCommGroup Q] [Finite Q]
     simpa using hfi
 
 lemma mulVec_injective_of_det_ne_zero {n : ℕ} (V : Matrix (Fin n) (Fin n) ℤ) (hdet : V.det ≠ 0) :
-    Function.Injective V.mulVec := by
-  intro a b hab
-  have h1 : V.adjugate.mulVec (V.mulVec a) = V.adjugate.mulVec (V.mulVec b) := by rw [hab]
-  rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.adjugate_mul,
-    Matrix.smul_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, Matrix.one_mulVec] at h1
-  ext i
-  have hi := congrFun h1 i
-  simp only [Pi.smul_apply, smul_eq_mul] at hi
-  exact mul_left_cancel₀ hdet hi
+    Function.Injective V.mulVec := Matrix.mulVec_injective_of_det_ne_zero (M := V) hdet
 
 lemma lattice_index_eq_natAbs_det {n : ℕ} (V : Matrix (Fin n) (Fin n) ℤ) (hdet : V.det ≠ 0) :
     (LinearMap.range V.mulVecLin).toAddSubgroup.index = V.det.natAbs := by
@@ -671,37 +642,24 @@ lemma char_orthogonality {n d : ℕ} [NeZero d] (V : Matrix (Fin n) (Fin n) ℤ)
       rw [Finset.mem_filter] at hr hr0 ⊢
       refine ⟨Finset.mem_univ _, fun j => ?_⟩
       simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib, hr.2 j, hr0.2 j, sub_zero]
+    have hE : ∀ x : ZMod d, Complex.exp (2 * Real.pi * Complex.I * ((x.val : ℂ) / (d : ℂ))) =
+        ZMod.stdAddChar ((x.val : ℤ) : ZMod d) := by
+      intro x
+      rw [ZMod.stdAddChar_coe]
+      congr 1
+      push_cast
+      ring
     have hchi_add : ∀ r : Fin n → ZMod d,
         Complex.exp (2 * Real.pi * Complex.I * (((evalH r0 k).val : ℂ) / (d : ℂ))) *
         Complex.exp (2 * Real.pi * Complex.I * (((evalH r k).val : ℂ) / (d : ℂ))) =
         Complex.exp (2 * Real.pi * Complex.I * (((evalH (r + r0) k).val : ℂ) / (d : ℂ))) := by
       intro r
-      rw [← hprod_eq r0, ← hprod_eq r, ← hprod_eq (r + r0), ← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun j _ => ?_
-      rw [← Complex.exp_add]
-      have hmod : (((r0 j).val + (r j).val : ℕ) : ℤ) ≡ (((r + r0) j).val : ℤ) [ZMOD (d : ℤ)] := by
-        rw [← ZMod.intCast_eq_intCast_iff]
-        simp [add_comm]
-      obtain ⟨t, ht⟩ := Int.modEq_iff_dvd.mp hmod.symm
-      have hcast : ((r0 j).val : ℂ) + ((r j).val : ℂ) =
-          (((r + r0) j).val : ℂ) + (d : ℂ) * (t : ℂ) := by
-        have : ((r0 j).val : ℤ) + ((r j).val : ℤ) =
-            (((r + r0) j).val : ℤ) + (d : ℤ) * t := by
-          push_cast at ht; linarith
-        exact_mod_cast this
-      have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
-      have harg : 2 * Real.pi * Complex.I * (k j : ℂ) * (((r0 j).val : ℂ) / (d : ℂ)) +
-          2 * Real.pi * Complex.I * (k j : ℂ) * (((r j).val : ℂ) / (d : ℂ)) =
-          2 * Real.pi * Complex.I * (k j : ℂ) * ((((r + r0) j).val : ℂ) / (d : ℂ)) +
-          ((k j * t : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-        have h1 : 2 * Real.pi * Complex.I * (k j : ℂ) * (((r0 j).val : ℂ) / (d : ℂ)) +
-            2 * Real.pi * Complex.I * (k j : ℂ) * (((r j).val : ℂ) / (d : ℂ)) =
-            (2 * Real.pi * Complex.I * (k j : ℂ) / (d : ℂ)) *
-              (((r0 j).val : ℂ) + ((r j).val : ℂ)) := by ring
-        rw [h1, hcast]
-        push_cast
-        field_simp [hdC]
-      rw [harg, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+      rw [hE, hE, hE]
+      simp only [Int.cast_natCast, ZMod.natCast_zmod_val]
+      rw [← AddChar.map_add_eq_mul (ZMod.stdAddChar (N := d)) (evalH r0 k) (evalH r k)]
+      congr 1
+      simp [evalH, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+      exact add_comm _ _
     set Ssum := ∑ r ∈ H, Complex.exp (2 * Real.pi * Complex.I *
       (((evalH r k).val : ℂ) / (d : ℂ)))
     have hshift : Complex.exp (2 * Real.pi * Complex.I *

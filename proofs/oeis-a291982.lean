@@ -18,7 +18,7 @@ j^n = 1 mod 2^e since 2^e divides n and odd^(2^e) = 1 mod 2^e; the n/2 odd indic
 -1, so S = -n/2 and 2S = -n = 0 mod 2^e. (5) gcd(n, n+1) = 1, so n(n+1) divides 2S = a(n).
 -/
 
-open OMA.S_oeis_a291982
+open OMA.S_oeis_a291982 Nat Polynomial
 
 namespace OMA.A291982Proof
 
@@ -33,7 +33,7 @@ lemma binomial (n : ℕ) (x : ℚ) :
   have h := add_pow x 1 n
   simp only [one_pow, mul_one] at h
   rw [sum_range_succ] at h
-  simp only [Nat.choose_self, Nat.cast_one, mul_one] at h
+  simp only [choose_self, cast_one, mul_one] at h
   simp_rw [mul_comm (x ^ _) (_ : ℚ)] at h
   linarith
 
@@ -56,45 +56,45 @@ lemma euler_poly (n : ℕ) : ∃ p : Polynomial ℚ, ∀ x, p.eval x = euler n x
   classical
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    let p (k : Fin n) := Classical.choose (ih k k.isLt)
+    let p (k : Fin n) := (ih k k.isLt).choose
     have hp (k : Fin n) (x : ℚ) : (p k).eval x = euler k x :=
-      Classical.choose_spec (ih k k.isLt) x
-    refine ⟨Polynomial.X ^ n - Polynomial.C (1 / 2) *
-      ∑ k : Fin n, Polynomial.C (n.choose k : ℚ) * p k, ?_⟩
+      (ih k k.isLt).choose_spec x
+    refine ⟨X ^ n - C (1 / 2) *
+      ∑ k : Fin n, C (n.choose k : ℚ) * p k, ?_⟩
     intro x
     rw [euler]
-    simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-      Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_finsetSum, hp]
+    simp only [eval_sub, eval_pow, eval_X,
+      eval_mul, eval_C, eval_finsetSum, hp]
 
 -- Translation preserves the leading coefficient, whereas negation reverses it.
 lemma anti_shift_zero (p : Polynomial ℚ)
     (h : ∀ x : ℚ, p.eval (x + 1) = -p.eval x) : p = 0 := by
-  have hp : p.comp (Polynomial.X + Polynomial.C 1) = -p := by
+  have hp : p.comp (X + C 1) = -p := by
     apply Polynomial.funext
     intro x
     simpa using h x
-  have hc := congrArg Polynomial.leadingCoeff hp
-  rw [Polynomial.leadingCoeff_comp (by rw [Polynomial.natDegree_X_add_C]; decide),
-    Polynomial.leadingCoeff_neg] at hc
-  simp only [Polynomial.leadingCoeff_X_add_C, one_pow, mul_one] at hc
+  have hc := congrArg leadingCoeff hp
+  rw [leadingCoeff_comp (by rw [natDegree_X_add_C]; decide),
+    leadingCoeff_neg] at hc
+  simp only [leadingCoeff_X_add_C, one_pow, mul_one] at hc
   exact Polynomial.leadingCoeff_eq_zero.mp (by linarith)
 
 lemma euler_reflect (n : ℕ) (x : ℚ) : euler n (1 - x) = (-1 : ℚ) ^ n * euler n x := by
   obtain ⟨q, hq⟩ := euler_poly n
-  let p : Polynomial ℚ := q.comp (1 - Polynomial.X) -
-    Polynomial.C ((-1 : ℚ) ^ n) * q
+  let p : Polynomial ℚ := q.comp (1 - X) -
+    C ((-1 : ℚ) ^ n) * q
   have hp : p = 0 := by
     apply anti_shift_zero
     intro t
     have h₁ := euler_step n t
     have h₂ := euler_step n (-t)
     have hn : (-t) ^ n = (-1 : ℚ) ^ n * t ^ n := by rw [← mul_pow]; congr 1; ring
-    simp only [p, Polynomial.eval_sub, Polynomial.eval_comp, Polynomial.eval_one,
-      Polynomial.eval_X, Polynomial.eval_mul, Polynomial.eval_C, hq]
+    simp only [p, eval_sub, eval_comp, eval_one,
+      eval_X, eval_mul, eval_C, hq]
     rw [show 1 - (t + 1) = -t by ring, show 1 - t = -t + 1 by ring]
     rw [hn] at h₂
     linear_combination h₂ - (-1 : ℚ) ^ n * h₁
-  have hx := congrArg (Polynomial.eval x) hp
+  have hx := congrArg (eval x) hp
   simpa [p, hq, sub_eq_zero] using hx
 
 lemma euler_zero (n : ℕ) (hn : 0 < n) (he : Even n) : euler n 0 = 0 := by
@@ -126,7 +126,7 @@ lemma a_eq (n : ℕ) (hn : 0 < n) (he : Even n) : a n = (2 * S n (n + 1) : ℤ) 
       simpa [even_iff_two_dvd] using (Nat.not_even_iff_odd.mpr ho))
   have ht := telescoping n (n + 1)
   rw [ho.neg_one_pow, euler_zero n hn he] at ht
-  simp only [a, hv, pow_zero, mul_one, Nat.cast_add, Nat.cast_one] at *
+  simp only [a, hv, pow_zero, mul_one, cast_add, cast_one] at *
   push_cast
   linarith
 
@@ -136,7 +136,7 @@ lemma sum_shift {R : Type*} [CommRing R] (f : ℕ → R) (n q : ℕ)
     ∑ j ∈ range n, f (q + j) = ∑ j ∈ range n, f j := by
   have h₁ := sum_range_add f n q
   have h₂ := sum_range_add f q n
-  rw [Nat.add_comm q n] at h₂
+  rw [add_comm q n] at h₂
   simp_rw [h] at h₁
   linear_combination h₁ - h₂
 
@@ -165,14 +165,14 @@ lemma successor_dvd_sum (n : ℕ) (hn : 0 < n) (he : Even n) :
     exact_mod_cast (ZMod.natCast_self (n + 1))
   have hp (j : ℕ) (hj : j < n) : f (n - j) = -f (j + 1) := by
     have hb : ((n - j : ℕ) : ZMod (n + 1)) = -((j : ZMod (n + 1)) + 1) := by
-      rw [Nat.cast_sub (by omega)]
+      rw [cast_sub (by omega)]
       linear_combination hz
     have hs : (-1 : ZMod (n + 1)) ^ (n - j) = (-1 : ZMod (n + 1)) ^ j := by
       rw [neg_one_pow_eq_pow_mod_two (n - j), neg_one_pow_eq_pow_mod_two j]
       congr 1
       have := Nat.even_iff.mp he
       omega
-    simp only [f, hb, hs, he.neg_pow, Nat.cast_add, Nat.cast_one, pow_succ]
+    simp only [f, hb, hs, he.neg_pow, cast_add, cast_one, pow_succ]
     ring
   have hr := sum_range_reflect (fun j => f (j + 1)) n
   have hr' : (∑ j ∈ range n, f (j + 1)) = -(∑ j ∈ range n, f (j + 1)) := by
@@ -201,9 +201,9 @@ lemma odd_power (e n j : ℕ) (hd : 2 ^ e ∣ n) (hj : Odd j) :
     have := (ZMod.natCast_eq_natCast_iff (j ^ (2 ^ e).totient) 1 (2 ^ e)).mpr ht
     simpa using this
   have hd' : (2 ^ e).totient ∣ n := by
-    rw [Nat.totient_prime_pow Nat.prime_two (Nat.pos_of_ne_zero he)]
-    simp only [Nat.reduceSub, mul_one]
-    exact (pow_dvd_pow 2 (Nat.sub_le e 1)).trans hd
+    rw [totient_prime_pow prime_two (pos_of_ne_zero he)]
+    simp only [reduceSub, mul_one]
+    exact (pow_dvd_pow 2 (sub_le e 1)).trans hd
   obtain ⟨r, hr⟩ := hd'
   rw [hr, pow_mul, ht', one_pow]
 
@@ -216,7 +216,7 @@ lemma even_power (e n j : ℕ) (hen : e ≤ n) (hj : Even j) :
 lemma two_power_dvd_sum (n e : ℕ) (hn : 0 < n) (he : Even n) (hd : 2 ^ e ∣ n) :
     ((2 ^ e : ℕ) : ℤ) ∣ 2 * S n (n + 1) := by
   apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ (2 ^ e)).mp
-  have hen : e ≤ n := (Nat.lt_two_pow_self (n := e)).le.trans (Nat.le_of_dvd hn hd)
+  have hen : e ≤ n := (Nat.lt_two_pow_self (n := e)).le.trans (le_of_dvd hn hd)
   let f (j : ℕ) : ZMod (2 ^ e) := (-1 : ZMod (2 ^ e)) ^ j * (j : ZMod (2 ^ e)) ^ n
   have hf (k : ℕ) : f (2 * k) = 0 := by
     simp only [f, even_power e n (2 * k) hen (even_two_mul k), mul_zero]
@@ -248,12 +248,12 @@ lemma two_power_dvd_sum (n e : ℕ) (hn : 0 < n) (he : Even n) (hd : 2 ^ e ∣ n
 -- Combine the entire odd part with the power of two, using their coprimality.
 lemma n_dvd_sum (n : ℕ) (hn : 0 < n) (he : Even n) :
     (n : ℤ) ∣ 2 * S n (n + 1) := by
-  obtain ⟨e, m, hm, hnm⟩ := Nat.exists_eq_two_pow_mul_odd hn.ne'
+  obtain ⟨e, m, hm, hnm⟩ := exists_eq_two_pow_mul_odd hn.ne'
   have hc : (2 ^ e).Coprime m := hm.coprime_two_left.pow_left e
   have h₂ := two_power_dvd_sum n e hn he (by rw [hnm]; exact dvd_mul_right _ _)
   have hm' := odd_dvd_sum n m hn he hm (by rw [hnm]; exact dvd_mul_left _ _)
   have hprod := hc.isCoprime.mul_dvd h₂ hm'
-  simpa only [← Nat.cast_mul, ← hnm] using hprod
+  simpa only [← cast_mul, ← hnm] using hprod
 
 end OMA.A291982Proof
 

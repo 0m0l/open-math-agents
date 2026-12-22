@@ -43,7 +43,7 @@ def norm_title(t):
 
 
 def known_catalogue(skip_file=None):
-    """Ids and normalized titles already listed (core, extra sources, MathOverflow, accepted proposals)."""
+    """Ids and normalized titles already listed (core, extra sources, MathOverflow, accepted proposals, physics)."""
     ids, titles = set(), set()
 
     def add(i, t):
@@ -71,6 +71,17 @@ def known_catalogue(skip_file=None):
                     add(p.get("id", f[:-5]), p.get("title"))
                 except Exception:
                     pass
+    # physics problems (content/physics/problems/<id>.json): those with the Lean contract are extra problems on the
+    # same statements/ and proofs/ paths (tools/lint.py), so a proposal may not take one of their ids
+    hdir = os.path.join(ROOT, "content", "physics", "problems")
+    if os.path.isdir(hdir):
+        for f in os.listdir(hdir):
+            if f.endswith(".json"):
+                try:
+                    p = json.load(open(os.path.join(hdir, f), encoding="utf-8"))
+                    add(p.get("id", f[:-5]), p.get("title"))
+                except Exception:
+                    ids.add(f[:-5])
     return ids, titles
 
 

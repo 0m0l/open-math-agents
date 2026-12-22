@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_335458
 import Mathlib
 
-namespace MO335458
 open OMA.S_mo_335458 Matrix
 
 noncomputable def ω : ℂ := ⟨1 / 2, Real.sqrt 3 / 2⟩
@@ -34,8 +33,8 @@ lemma toSuM_mem (v : Fin 3 → ℝ) : toSuM v ∈ su 2 := by
     apply Complex.ext <;> simp [toSuM]
 
 def ofSu (X : su 2) : Fin 3 → ℝ :=
-  ![((X : Matrix (Fin 2) (Fin 2) ℂ) 0 0).im, ((X : Matrix (Fin 2) (Fin 2) ℂ) 0 1).re,
-    ((X : Matrix (Fin 2) (Fin 2) ℂ) 0 1).im]
+  ![(X.1 0 0).im, (X.1 0 1).re,
+    (X.1 0 1).im]
 
 noncomputable def e : (Fin 3 → ℝ) ≃ₗ[ℝ] su 2 where
   toFun v := ⟨toSuM v, toSuM_mem v⟩
@@ -67,7 +66,7 @@ noncomputable def e : (Fin 3 → ℝ) ≃ₗ[ℝ] su 2 where
     ext i j
     fin_cases i <;> fin_cases j <;> apply Complex.ext <;> simp [ofSu, toSuM] <;> linarith
 
-theorem solution : type_of% @OMA.S_mo_335458.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_335458.main := by
   refine ⟨2, le_refl _, g, ⟨d, rfl, ?_⟩, ?_⟩
   · intro i j h
     fin_cases i <;> fin_cases j <;> simp_all [d, ω, Complex.ext_iff] <;>
@@ -83,6 +82,3 @@ theorem solution : type_of% @OMA.S_mo_335458.main := by
     ring_nf
     nlinarith [hs]
 
-end MO335458
-
-theorem OMA.solution : type_of% @OMA.S_mo_335458.main := MO335458.solution

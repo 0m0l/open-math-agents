@@ -1,127 +1,78 @@
 import OMAStatements.S_mo_325603
 import Mathlib
 
-namespace OMA.W250d
-
 open MeasureTheory OMA.S_mo_325603
 
-def tens {ι κ : Type} (x : ι → ℝ) (y : κ → ℝ) : ι × κ → ℝ := fun ij => x ij.1 * y ij.2
-
-def L1 {ι κ : Type} (y : κ → ℝ) : (ι → ℝ) →ₗ[ℝ] (ι × κ → ℝ) where
-  toFun x := tens x y
-  map_add' a b := by funext ij; simp [tens]; ring
-  map_smul' c a := by funext ij; simp [tens]; ring
-
-def L2 {ι κ : Type} (x : ι → ℝ) : (κ → ℝ) →ₗ[ℝ] (ι × κ → ℝ) where
-  toFun y := tens x y
-  map_add' a b := by funext ij; simp [tens]; ring
-  map_smul' c a := by funext ij; simp [tens]; ring
-
-theorem sign_of_mem (r : ℝ) (hr : r ∈ ({-1, 1} : Set ℝ)) : signValue (decide (r = 1)) = r := by
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hr
-  rcases hr with rfl | rfl <;> norm_num [signValue]
-
-theorem cube {α : Type} [Fintype α] (x : α → ℝ) (hx : ∀ i, |x i| ≤ 1) :
-    x ∈ convexHull ℝ (Set.univ.pi fun _ : α => ({-1, 1} : Set ℝ)) := by
-  rw [convexHull_pi]
+private lemma cube {I : Type} [Fintype I] (x : I → ℝ) (hx : ∀ i, |x i| ≤ 1) : x ∈ convexHull ℝ (Set.range (fun a : I → Bool => fun i => signValue (a i))) := by
+  classical
+  have e : Set.range (fun a : I → Bool => fun i => signValue (a i)) = Set.univ.pi (fun _ : I => ({-1,1} : Set ℝ)) := by
+    ext z
+    constructor
+    · rintro ⟨a,rfl⟩ i -
+      cases h : a i <;> simp [signValue]
+      norm_num [signValue, signProducts] at *
+      grind
+    · intro h
+      refine ⟨fun i => decide (z i = 1), funext fun i => ?_⟩
+      have hi := h i (Set.mem_univ i)
+      rcases hi with hi | hi <;> simp_all [signValue]
+  rw [e, convexHull_pi]
   intro i _
   rw [convexHull_pair, segment_eq_Icc (by norm_num)]
-  exact abs_le.1 (hx i)
+  exact abs_le.mp (hx i)
 
-theorem tens_mem {ι κ : Type} [Fintype ι] [Fintype κ] (x : ι → ℝ) (y : κ → ℝ)
-    (hx : ∀ i, |x i| ≤ 1) (hy : ∀ j, |y j| ≤ 1) :
-    tens x y ∈ convexHull ℝ (signProducts ι κ) := by
-  have step1 : ∀ a ∈ (Set.univ.pi fun _ : ι => ({-1, 1} : Set ℝ)),
-      tens a y ∈ convexHull ℝ (signProducts ι κ) := by
-    intro a ha
-    have hy' := cube y hy
-    have : L2 a y ∈ (L2 a) '' convexHull ℝ (Set.univ.pi fun _ : κ => ({-1, 1} : Set ℝ)) :=
-      ⟨y, hy', rfl⟩
-    rw [LinearMap.image_convexHull] at this
-    refine convexHull_mono ?_ this
-    rintro _ ⟨b, hb, rfl⟩
-    refine ⟨(fun i => decide (a i = 1), fun j => decide (b j = 1)), ?_⟩
-    funext ij
-    show signValue (decide (a ij.1 = 1)) * signValue (decide (b ij.2 = 1)) = a ij.1 * b ij.2
-    rw [sign_of_mem _ (ha ij.1 (Set.mem_univ _)), sign_of_mem _ (hb ij.2 (Set.mem_univ _))]
-  have hx' := cube x hx
-  have : L1 y x ∈ (L1 y) '' convexHull ℝ (Set.univ.pi fun _ : ι => ({-1, 1} : Set ℝ)) :=
-    ⟨x, hx', rfl⟩
-  rw [LinearMap.image_convexHull] at this
-  refine convexHull_min ?_ (convex_convexHull ℝ _) this
-  rintro _ ⟨a, ha, rfl⟩
-  exact step1 a ha
-
-theorem fin_P (ι κ : Type) [Fintype ι] [Fintype κ] : (signProducts ι κ).Finite :=
-  Set.finite_range _
-
-theorem forward {ι κ : Type} [Fintype ι] [Fintype κ] (C : ι × κ → ℝ) (Ω : Type)
-    (_m : MeasurableSpace Ω) (μ : Measure Ω) (hμ : IsProbabilityMeasure μ)
-    (X : ι → Ω → ℝ) (Y : κ → Ω → ℝ) (hXm : ∀ i, Measurable (X i)) (hYm : ∀ j, Measurable (Y j))
-    (hX : ∀ i ω, |X i ω| ≤ 1) (hY : ∀ j ω, |Y j ω| ≤ 1)
-    (hC : ∀ i j, C (i, j) = ∫ ω, X i ω * Y j ω ∂μ) :
-    C ∈ convexHull ℝ (signProducts ι κ) := by
-  let F : Ω → (ι × κ → ℝ) := fun ω => tens (fun i => X i ω) (fun j => Y j ω)
-  have hFm : Measurable F := measurable_pi_lambda _ fun ij => (hXm ij.1).mul (hYm ij.2)
-  have hFi : Integrable F μ := by
-    refine Integrable.of_bound hFm.aestronglyMeasurable 1 (ae_of_all _ fun ω => ?_)
-    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun ij => ?_
-    show ‖X ij.1 ω * Y ij.2 ω‖ ≤ 1
-    rw [Real.norm_eq_abs, abs_mul]
-    exact mul_le_one₀ (hX _ _) (abs_nonneg _) (hY _ _)
-  have hCF : C = ∫ ω, F ω ∂μ := by
-    funext ij
-    have h : ∫ ω, (ContinuousLinearMap.proj ij : (ι × κ → ℝ) →L[ℝ] ℝ) (F ω) ∂μ =
-        (ContinuousLinearMap.proj ij : (ι × κ → ℝ) →L[ℝ] ℝ) (∫ ω, F ω ∂μ) :=
-      ContinuousLinearMap.integral_comp_comm _ hFi
-    rw [hC ij.1 ij.2]
-    exact h
-  rw [hCF]
-  exact Convex.integral_mem (convex_convexHull ℝ _) ((fin_P ι κ).isClosed_convexHull (𝕜 := ℝ))
-    (ae_of_all _ fun ω => tens_mem _ _ (fun i => hX i ω) (fun j => hY j ω)) hFi
-
-theorem backward {ι κ : Type} [Fintype ι] [Fintype κ] (C : ι × κ → ℝ)
-    (hC : C ∈ convexHull ℝ (signProducts ι κ)) :
-    ∃ (Ω : Type) (m : MeasurableSpace Ω) (μ : Measure Ω) (_ : IsProbabilityMeasure μ)
-        (X : ι → Ω → ℝ) (Y : κ → Ω → ℝ),
-      (∀ i, Measurable (X i)) ∧ (∀ j, Measurable (Y j)) ∧
-      (∀ i ω, |X i ω| ≤ 1) ∧ (∀ j ω, |Y j ω| ≤ 1) ∧
-      ∀ i j, C (i, j) = ∫ ω, X i ω * Y j ω ∂μ := by
-  classical
-  rw [convexHull_eq] at hC
-  obtain ⟨α, t, w, z, hw0, hw1, hz, hcm⟩ := hC
-  choose g hg using hz
-  let A := (ι → Bool) × (κ → Bool)
-  let gg : α → A := fun i => if h : i ∈ t then g i h else (fun _ => true, fun _ => true)
-  have hgg : ∀ i ∈ t, (fun ij : ι × κ => signValue ((gg i).1 ij.1) * signValue ((gg i).2 ij.2))
-      = z i := by
-    intro i hi
-    simp only [gg, dif_pos hi]
-    exact hg i hi
-  let μ : Measure A := ∑ i ∈ t, ENNReal.ofReal (w i) • Measure.dirac (gg i)
-  have hμ : IsProbabilityMeasure μ := by
-    constructor
-    simp only [μ, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply, measure_univ,
-      smul_eq_mul, mul_one]
-    rw [← ENNReal.ofReal_sum_of_nonneg hw0, hw1, ENNReal.ofReal_one]
-  refine ⟨A, inferInstance, μ, hμ, fun i ω => signValue (ω.1 i), fun j ω => signValue (ω.2 j),
-    fun i => measurable_of_countable _, fun j => measurable_of_countable _, ?_, ?_, ?_⟩
-  · intro i ω; simp only [signValue]; split_ifs <;> norm_num
-  · intro j ω; simp only [signValue]; split_ifs <;> norm_num
-  · intro i j
-    rw [← hcm, Finset.centerMass_eq_of_sum_1 _ _ hw1]
-    simp only [μ]
-    rw [integral_finsetSum_measure (fun _ _ => Integrable.of_finite.smul_measure ENNReal.ofReal_ne_top)]
-    simp only [integral_smul_measure, integral_dirac, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul]
-    refine Finset.sum_congr rfl fun a ha => ?_
-    rw [ENNReal.toReal_ofReal (hw0 a ha), ← hgg a ha]
-
-end OMA.W250d
+private lemma outerMem {I J : Type} [Fintype I] [Fintype J] (x : I → ℝ) (y : J → ℝ) (hx : ∀ i, |x i| ≤ 1) (hy : ∀ j, |y j| ≤ 1) : (fun p : I × J => x p.1 * y p.2) ∈ convexHull ℝ (signProducts I J) := by
+  let S := convexHull ℝ (signProducts I J)
+  have hs : Convex ℝ S := convex_convexHull ..
+  apply convexHull_min (s := Set.range (fun a : I → Bool => fun i => signValue (a i))) (t := {z | (fun p : I × J => z p.1 * y p.2) ∈ S}) _ _ (cube x hx)
+  · rintro _ ⟨a,rfl⟩
+    apply convexHull_min (s := Set.range (fun b : J → Bool => fun j => signValue (b j))) (t := {z | (fun p : I × J => signValue (a p.1) * z p.2) ∈ S}) _ _ (cube y hy)
+    · rintro _ ⟨b,rfl⟩
+      exact subset_convexHull ℝ _ ⟨(a,b),rfl⟩
+    · intro u hu v hv c d hc hd he
+      change (fun p : I × J => signValue (a p.1) * (c • u + d • v) p.2) ∈ S
+      convert hs hu hv hc hd he using 1 <;> funext p <;> simp [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add, add_mul] <;> ring
+  · intro u hu v hv c d hc hd he
+    change (fun p : I × J => (c • u + d • v) p.1 * y p.2) ∈ S
+    convert hs hu hv hc hd he using 1 <;> funext p <;> simp [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add, add_mul] <;> ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_325603.main := by
-  intro ι κ _ _ C
+  classical
+  intro I J _ _ C
   constructor
-  · rintro ⟨Ω, m, μ, hμ, X, Y, hXm, hYm, hX, hY, hC⟩
-    exact OMA.W250d.forward C Ω m μ hμ X Y hXm hYm hX hY hC
-  · exact OMA.W250d.backward C
+  · rintro ⟨Ω,m,μ,hμ,X,Y,hX,hY,bX,bY,hC⟩
+    let F := fun w (p : I × J) => X p.1 w * Y p.2 w
+    have hi : Integrable F μ := integrable_pi_iff.mpr fun p =>
+      (integrable_const (1 : ℝ)).mono' ((hX p.1).mul (hY p.2)).aestronglyMeasurable
+        (ae_of_all μ fun w => by
+          simpa [F, Real.norm_eq_abs, abs_mul] using
+            mul_le_mul (bX p.1 w) (bY p.2 w) (abs_nonneg _) zero_le_one)
+    have he : C = ∫ w, F w ∂μ := by
+      funext p
+      rw [hC p.1 p.2]
+      exact (ContinuousLinearMap.integral_comp_comm
+        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I × J => ℝ) p) hi)
+    rw [he]
+    exact (convex_convexHull ℝ _).integral_mem
+      (Set.Finite.isCompact_convexHull ℝ (Set.finite_range _)).isClosed
+      (ae_of_all μ fun w => outerMem _ _ (fun i => bX i w) (fun j => bY j w)) hi
+  · intro h
+    obtain ⟨T,hT,w,z,hw,h1,hz,hs⟩ := mem_convexHull_iff_exists_fintype.mp h
+    choose a ha using hz
+    letI : MeasurableSpace T := ⊤
+    let μ : Measure T := ∑ t, ENNReal.ofReal (w t) • Measure.dirac t
+    have hm : IsProbabilityMeasure μ := by
+      constructor
+      simp [μ, Measure.finsetSum_apply, ← ENNReal.ofReal_sum_of_nonneg (fun t _ => hw t), h1]
+    refine ⟨T,⊤,μ,hm,fun i t => signValue ((a t).1 i),fun j t => signValue ((a t).2 j),fun _ => measurable_from_top,fun _ => measurable_from_top,?_,?_,?_⟩
+    · intro i t
+      cases e : (a t).1 i <;> norm_num [signValue, e]
+    · intro j t
+      cases e : (a t).2 j <;> norm_num [signValue, e]
+    · intro i j
+      change C (i,j) = ∫ t, _ ∂∑ t, ENNReal.ofReal (w t) • Measure.dirac t
+      rw [integral_finsetSum_measure]
+      · rw [← hs]
+        simp [Finset.sum_apply, integral_smul_measure, ENNReal.toReal_ofReal (hw _), ← ha]
+      · intro t _
+        exact (integrable_dirac (by exact enorm_lt_top)).smul_measure ENNReal.ofReal_ne_top

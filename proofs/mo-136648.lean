@@ -1,855 +1,467 @@
 import OMAStatements.S_mo_136648
 
-namespace OMA.S_mo_136648_Proof
+/-!
+Count profile-compatible labelings of a graph twice, first by their root and
+then by their labeled adjacency relation. The project board supplied the
+weighting formula and its interpretation when several roots are eligible.
+-/
+-- uses note #595769
+namespace OMA.S_mo_136648
+variable {k : ℕ} {d : Fin k → ℕ} {G : Graph d}
 
-open OMA.S_mo_136648
-
-section Helpers
-
-private lemma level_eq_zero_iff {k : ℕ} {d : Fin k → ℕ} (v : Vertex d) :
-    level (d := d) v = 0 ↔ v = root d := by
-  rcases v with ⟨⟩ | ⟨_, _⟩
-  · simp [level, root]
-  · simp [level, root]
-
-private noncomputable def relabelGraph {V : Type*} (G : SimpleGraph V) (e : Equiv.Perm V) :
-    SimpleGraph V where
-  Adj x y := G.Adj (e.symm x) (e.symm y)
-  symm := ⟨fun _ _ h => G.adj_symm h⟩
-  loopless := ⟨fun _ h => G.ne_of_adj h rfl⟩
-
-private noncomputable def isoOfRelabel {V : Type*} (G : SimpleGraph V) (e : Equiv.Perm V) :
-    G ≃g relabelGraph G e where
-  toEquiv := e
-  map_rel_iff' := by
-    intro a b
-    simp [relabelGraph]
-
-private lemma relabelGraph_eq_of_Iso {V : Type*} {G J : SimpleGraph V} (e : G ≃g J) :
-    relabelGraph G e.toEquiv = J := by
-  ext x y
-  change G.Adj (e.symm x) (e.symm y) ↔ J.Adj x y
-  rw [← e.map_rel_iff, RelIso.apply_symm_apply, RelIso.apply_symm_apply]
-
-private lemma iso_connected {V : Type*} {G J : SimpleGraph V} (e : G ≃g J)
-    (hconn : G.Connected) : J.Connected := by
-  have : Nonempty V := hconn.nonempty
-  refine ⟨fun u v => ?_⟩
-  obtain ⟨w⟩ := hconn (e.symm u) (e.symm v)
-  exact ⟨(w.map ⟨e, fun h => e.map_rel_iff.mpr h⟩).copy (by simp) (by simp)⟩
-
-private lemma iso_dist_eq {V : Type*} {G J : SimpleGraph V} (e : G ≃g J)
-    (hconn : G.Connected) (u v : V) :
-    J.dist (e u) (e v) = G.dist u v := by
-  have hconnJ := iso_connected e hconn
-  apply le_antisymm
-  · obtain ⟨w, hw⟩ := (hconn u v).exists_walk_length_eq_dist
-    have hlen : (w.map ⟨e, fun h => e.map_rel_iff.mpr h⟩).length = G.dist u v := by
-      simpa using hw
-    exact (SimpleGraph.dist_le (w.map ⟨e, fun h => e.map_rel_iff.mpr h⟩)).trans_eq hlen
-  · obtain ⟨w, hw⟩ := (hconnJ (e u) (e v)).exists_walk_length_eq_dist
-    let w' := (w.map ⟨e.symm, fun h => e.symm.map_rel_iff.mpr h⟩).copy
-      (RelIso.symm_apply_apply e u) (RelIso.symm_apply_apply e v)
-    have hlen : w'.length = J.dist (e u) (e v) := by
-      simpa [w'] using hw
-    exact (SimpleGraph.dist_le w').trans_eq hlen
-
-private lemma iso_edist_eq {V : Type*} {G J : SimpleGraph V} (e : G ≃g J) (u v : V) :
-    J.edist (e u) (e v) = G.edist u v := by
-  apply le_antisymm
-  · unfold SimpleGraph.edist
-    refine le_iInf fun w => ?_
-    have hlen : (w.map ⟨e, fun h => e.map_rel_iff.mpr h⟩).length = w.length := by simp
-    rw [← hlen]
-    exact iInf_le _ (w.map ⟨e, fun h => e.map_rel_iff.mpr h⟩)
-  · unfold SimpleGraph.edist
-    refine le_iInf fun w => ?_
-    let w' := (w.map ⟨e.symm, fun h => e.symm.map_rel_iff.mpr h⟩).copy
-      (RelIso.symm_apply_apply e u) (RelIso.symm_apply_apply e v)
-    have hlen : w'.length = w.length := by simp [w']
-    rw [← hlen]
-    exact iInf_le _ w'
-
-private lemma ediam_ne_top_of_connected {V : Type*} [Fintype V] {G : SimpleGraph V}
-    (hconn : G.Connected) : G.ediam ≠ ⊤ := by
-  classical
-  have hed : ∀ u v : V, G.edist u v < ⊤ := fun u v => by
-    obtain ⟨w⟩ := hconn u v
-    unfold SimpleGraph.edist
-    exact lt_of_le_of_lt (iInf_le _ w) (WithTop.coe_lt_top w.length)
-  have hsup : ∀ s : Finset (V × V),
-      (∀ p ∈ s, G.edist p.1 p.2 < ⊤) → s.sup (fun p => G.edist p.1 p.2) < ⊤ := by
-    intro s hs
-    induction s using Finset.induction_on with
-    | empty => simp
-    | @insert p s hp ih =>
-      rw [Finset.sup_insert]
-      exact max_lt (hs p (Finset.mem_insert_self p s))
-        (ih fun q hq => hs q (Finset.mem_insert_of_mem hq))
-  have hlt : G.ediam < ⊤ := by
-    unfold SimpleGraph.ediam SimpleGraph.eccent
-    refine lt_of_le_of_lt ?_ (hsup Finset.univ fun p _ => hed p.1 p.2)
-    exact iSup_le fun u => iSup_le fun v =>
-      Finset.le_sup (f := fun p : V × V => G.edist p.1 p.2) (Finset.mem_univ (u, v))
-  exact hlt.ne
-
-private lemma iso_diam_eq {V : Type*} {G J : SimpleGraph V} (e : G ≃g J) :
-    G.diam = J.diam := by
-  have hediam : G.ediam = J.ediam := by
-    apply le_antisymm
-    · unfold SimpleGraph.ediam SimpleGraph.eccent
-      refine iSup_le fun x => iSup_le fun y => ?_
-      rw [← iso_edist_eq e x y]
-      exact le_trans (le_iSup (fun v => J.edist (e x) v) (e y))
-        (le_iSup (fun u => ⨆ v, J.edist u v) (e x))
-    · unfold SimpleGraph.ediam SimpleGraph.eccent
-      refine iSup_le fun x => iSup_le fun y => ?_
-      have h := iso_edist_eq e (e.symm x) (e.symm y)
-      rw [RelIso.apply_symm_apply, RelIso.apply_symm_apply] at h
-      rw [h]
-      exact le_trans (le_iSup (fun v => G.edist (e.symm x) v) (e.symm y))
-        (le_iSup (fun u => ⨆ v, G.edist u v) (e.symm x))
-  unfold SimpleGraph.diam
-  rw [hediam]
-
-private lemma adj_dist_eq_one {V : Type*} {G : SimpleGraph V} (hconn : G.Connected)
-    {u v : V} (h : G.Adj u v) : G.dist u v = 1 := by
-  have hle : G.dist u v ≤ 1 := SimpleGraph.dist_le (SimpleGraph.Walk.cons h .nil)
-  have hne : G.dist u v ≠ 0 := fun h0 =>
-    G.ne_of_adj h (hconn.dist_eq_zero_iff.mp h0)
-  omega
-
-private lemma dist_triangle_conn {V : Type*} {G : SimpleGraph V} (hconn : G.Connected)
-    (u v w : V) : G.dist u w ≤ G.dist u v + G.dist v w := by
-  obtain ⟨p, hp⟩ := (hconn u v).exists_walk_length_eq_dist
-  obtain ⟨q, hq⟩ := (hconn v w).exists_walk_length_eq_dist
-  have hle := SimpleGraph.dist_le (p.append q)
-  rw [SimpleGraph.Walk.length_append, hp, hq] at hle
-  exact hle
-
-private lemma walk_level_le {k : ℕ} {d : Fin k → ℕ} {G : Graph d}
-    (h1 : ∀ u v : Vertex d, G.Adj u v → level (d := d) u ≤ level (d := d) v + 1)
-    {u v : Vertex d} (w : G.Walk u v) :
-    level (d := d) v ≤ level (d := d) u + w.length := by
-  induction w with
+private theorem walk_bound (h : fixedLayers d G) {a b : Vertex d} (p : G.Walk a b) :
+    level a ≤ level b + p.length := by
+  induction p with
   | nil => simp
-  | @cons a b c hab _ ih =>
-    have hba : level (d := d) b ≤ level (d := d) a + 1 := h1 b a (G.adj_symm hab)
+  | @cons a b c e q ih =>
+    have := h.1 a b e
     simp only [SimpleGraph.Walk.length_cons]
     omega
 
-private lemma dist_root_eq_level {k : ℕ} {d : Fin k → ℕ} {G : Graph d}
-    (hconn : G.Connected) (hfix : fixedLayers d G) (v : Vertex d) :
-    G.dist (root d) v = level (d := d) v := by
-  apply le_antisymm
-  · suffices h : ∀ m : ℕ, ∀ x : Vertex d, level (d := d) x = m → G.dist (root d) x ≤ m from
-      h _ v rfl
-    intro m
-    induction m with
-    | zero =>
-      intro x hx
-      rw [(level_eq_zero_iff x).mp hx]
+private theorem down_bound (h : fixedLayers d G) (v : Vertex d) : G.dist v (root d) ≤ level v := by
+  generalize hn : level v = n
+  induction n using Nat.strong_induction_on generalizing v with
+  | h n ih =>
+    by_cases hv : v = root d
+    · subst v
       simp
-    | succ m ih =>
-      intro x hx
-      have hne : x ≠ root d := fun h => by
-        rw [h] at hx
-        simp [level, root] at hx
-      obtain ⟨u, hxu, hu⟩ := hfix.2 x hne
-      have hum : level (d := d) u = m := by omega
-      have hdu : G.dist (root d) u ≤ m := ih u hum
-      have huv : G.dist u x = 1 := adj_dist_eq_one hconn (G.adj_symm hxu)
-      have htri := dist_triangle_conn hconn (root d) u x
+    · obtain ⟨u,e,he⟩ := h.2 v hv
+      have hu := ih (level u) (by omega) u rfl
+      have ht := e.reachable.dist_triangle_left (root d)
+      have h1 := SimpleGraph.dist_eq_one_iff_adj.mpr e
       omega
-  · obtain ⟨w, hw⟩ := (hconn (root d) v).exists_walk_length_eq_dist
-    have hle := walk_level_le hfix.1 w
-    rw [← hw]
-    simpa [level, root] using hle
 
-private lemma walk_snoc_exists {V : Type*} {G : SimpleGraph V} {u v : V} (w : G.Walk u v)
-    (hlen : 0 < w.length) :
-    ∃ b : V, ∃ w' : G.Walk u b, G.Adj v b ∧ w'.length + 1 = w.length := by
-  induction w with
-  | nil => simp at hlen
-  | @cons a b c hab w0 ih =>
-    cases w0 with
-    | nil => exact ⟨a, .nil, G.adj_symm hab, by simp⟩
-    | @cons x y z hxy w1 =>
-      obtain ⟨d, w', hzd, hdlen⟩ := ih (by simp)
-      exact ⟨d, .cons hab w', hzd, by simp [hdlen]⟩
-
-private lemma fixedLayers_of_dist_eq_level {k : ℕ} {d : Fin k → ℕ} {G : Graph d}
-    (hconn : G.Connected) (hdist : ∀ v : Vertex d, G.dist (root d) v = level (d := d) v) :
-    fixedLayers d G := by
-  constructor
-  · intro u v huv
-    have htri := dist_triangle_conn hconn (root d) v u
-    have hvu : G.dist v u = 1 := adj_dist_eq_one hconn (G.adj_symm huv)
-    rw [hdist u, hdist v, hvu] at htri
-    exact htri
-  · intro v hv
-    have hpos : 0 < G.dist (root d) v := by
-      rw [pos_iff_ne_zero]
-      intro h0
-      exact hv ((hconn.dist_eq_zero_iff.mp h0).symm)
-    obtain ⟨w, hw⟩ := (hconn (root d) v).exists_walk_length_eq_dist
-    have hlen : 0 < w.length := by omega
-    obtain ⟨u, w', hvu, hwlen⟩ := walk_snoc_exists w hlen
-    have hdu_le : G.dist (root d) u ≤ w'.length := SimpleGraph.dist_le w'
-    have htri : G.dist (root d) v ≤ G.dist (root d) u + 1 := by
-      have := dist_triangle_conn hconn (root d) u v
-      rwa [adj_dist_eq_one hconn (G.adj_symm hvu)] at this
-    have hdu : G.dist (root d) u + 1 = G.dist (root d) v := by omega
-    refine ⟨u, hvu, ?_⟩
-    rwa [← hdist u, ← hdist v]
-
-private lemma profile_of_fixedLayers {k : ℕ} {d : Fin k → ℕ} {G : Graph d}
-    (hconn : G.Connected) (hfix : fixedLayers d G) : profile d G (root d) := by
-  intro i
-  have heq : {v : Vertex d | G.dist (root d) v = i.val + 1} =
-      Set.range (fun j : Fin (d i) => (Sum.inr ⟨i, j⟩ : Vertex d)) := by
-    ext v
-    simp only [Set.mem_ofPred_eq, Set.mem_range]
-    rw [dist_root_eq_level hconn hfix v]
-    rcases v with ⟨⟩ | ⟨i', j'⟩
-    · simp [level]
-    · simp only [level, Nat.succ.injEq]
-      constructor
-      · intro hval
-        have hi : i' = i := Fin.ext hval
-        subst hi
-        exact ⟨j', rfl⟩
-      · rintro ⟨j, hj⟩
-        have h1 : i' = i := by
-          have := Sigma.ext_iff.mp (Sum.inr.inj hj)
-          exact this.1.symm
-        exact congrArg Fin.val h1
-  rw [heq]
-  have hinj : Function.Injective (fun j : Fin (d i) => (Sum.inr ⟨i, j⟩ : Vertex d)) := by
-    intro a b hab
-    have hs := Sum.inr.inj hab
-    exact eq_of_heq (Sigma.ext_iff.mp hs).2
-  rw [Set.ncard_range_of_injective hinj, Nat.card_fin]
-
-private lemma graphConditions_iso_iff {k : ℕ} {d : Fin k → ℕ} {trees : Bool} {cap : Option ℕ}
-    {G J : Graph d} (e : G ≃g J) :
-    graphConditions trees cap G ↔ graphConditions trees cap J := by
-  have hconn_iff : G.Connected ↔ J.Connected :=
-    ⟨iso_connected e, iso_connected e.symm⟩
-  have hcap_iff : (∀ c, cap = some c → ∀ v, (G.neighborSet v).ncard ≤ c) ↔
-      (∀ c, cap = some c → ∀ v, (J.neighborSet v).ncard ≤ c) := by
-    have hdeg : ∀ v : Vertex d, (J.neighborSet (e v)).ncard = (G.neighborSet v).ncard := by
-      intro v
-      refine Set.ncard_congr (fun x _ => e.symm x) ?_ ?_ ?_
-      · intro x hx
-        simpa [SimpleGraph.mem_neighborSet] using e.symm.map_rel_iff.mpr hx
-      · intro x y _ _ hxy
-        exact e.symm.injective hxy
-      · intro u hu
-        refine ⟨e u, ?_, by simp⟩
-        simpa [SimpleGraph.mem_neighborSet] using e.map_rel_iff.mpr hu
-    constructor
-    · intro h c hc v
-      rw [← e.apply_symm_apply v, hdeg]
-      exact h c hc (e.symm v)
-    · intro h c hc v
-      rw [← hdeg v]
-      exact h c hc (e v)
-  constructor
-  · rintro ⟨hconn, hdiam, htree, hcap⟩
-    refine ⟨(hconn_iff.mp hconn), ?_, ?_, hcap_iff.mp hcap⟩
-    · rw [← iso_diam_eq e, hdiam]
-    · intro ht
-      have hGt := htree ht
-      refine ⟨hconn_iff.mp hconn, fun v c hc => ?_⟩
-      have hc_map := hc.map (f := ⟨e.symm, fun h => e.symm.map_rel_iff.mpr h⟩) e.symm.injective
-      exact hGt.isAcyclic _ hc_map
-  · rintro ⟨hconn, hdiam, htree, hcap⟩
-    refine ⟨(hconn_iff.mpr hconn), ?_, ?_, hcap_iff.mpr hcap⟩
-    · rw [iso_diam_eq e, hdiam]
-    · intro ht
-      have hJt := htree ht
-      refine ⟨hconn_iff.mpr hconn, fun v c hc => ?_⟩
-      have hc_map := hc.map (f := ⟨e, fun h => e.map_rel_iff.mpr h⟩) e.injective
-      exact hJt.isAcyclic _ hc_map
-
-private lemma profile_iso_iff {k : ℕ} {d : Fin k → ℕ} {G J : Graph d} (e : G ≃g J)
-    (hconn : G.Connected) (r : Vertex d) : profile d G r ↔ profile d J (e r) := by
-  refine forall_congr' fun i => ?_
-  have hncard : {v : Vertex d | J.dist (e r) v = i.val + 1}.ncard =
-      {v : Vertex d | G.dist r v = i.val + 1}.ncard := by
-    refine Set.ncard_congr (fun v _ => e.symm v) ?_ ?_ ?_
-    · intro v hv
-      have h := iso_dist_eq e hconn r (e.symm v)
-      rw [RelIso.apply_symm_apply] at h
-      exact h.symm.trans hv
-    · intro x y _ _ hxy
-      exact e.symm.injective hxy
-    · intro u hu
-      refine ⟨e u, ?_, by simp⟩
-      simpa [iso_dist_eq e hconn r u] using hu
-  rw [hncard]
-
-private lemma relabelGraph_dist {V : Type*} {G : SimpleGraph V} (hconn : G.Connected)
-    (e : Equiv.Perm V) (u v : V) :
-    (relabelGraph G e).dist (e u) (e v) = G.dist u v :=
-  iso_dist_eq (isoOfRelabel G e) hconn u v
-
-private lemma relabelGraph_profile {k : ℕ} {d : Fin k → ℕ} {G : Graph d}
-    (hconn : G.Connected) (e : Equiv.Perm (Vertex d)) (r : Vertex d) :
-    profile d G r ↔ profile d (relabelGraph G e) (e r) :=
-  profile_iso_iff (isoOfRelabel G e) hconn r
-
-private lemma ncard_profile_iso {k : ℕ} {d : Fin k → ℕ} {G J : Graph d} (e : G ≃g J)
-    (hconn : G.Connected) :
-    {v : Vertex d | profile d G v}.ncard = {v : Vertex d | profile d J v}.ncard := by
-  refine Set.ncard_congr (fun v _ => e v) ?_ ?_ ?_
-  · intro v hv
-    exact (profile_iso_iff e hconn v).mp hv
-  · intro u v _ _ huv
-    exact e.injective huv
-  · intro w hw
-    refine ⟨e.symm w, (profile_iso_iff e hconn (e.symm w)).mpr (by simpa using hw), by simp⟩
-
-private lemma isoClass_mem_iff {k : ℕ} (d : Fin k → ℕ) (rooted : Bool) (G J : Graph d) :
-    J ∈ isoClass d rooted G ↔ isoClass d rooted J = isoClass d rooted G := by
-  constructor
-  · rintro ⟨e, he⟩
-    ext K
-    constructor
-    · rintro ⟨e', he'⟩
-      refine ⟨e.trans e', fun hr => ?_⟩
-      change e' (e (root d)) = root d
-      rw [he hr, he' hr]
-    · rintro ⟨e', he'⟩
-      refine ⟨e.symm.trans e', fun hr => ?_⟩
-      have hes : e.symm (root d) = root d :=
-        (congrArg e.symm (he hr).symm).trans (RelIso.symm_apply_apply e (root d))
-      change e' (e.symm (root d)) = root d
-      rw [hes, he' hr]
-  · intro h
-    rw [← h]
-    exact ⟨SimpleGraph.Iso.refl, fun _ => rfl⟩
-
-private lemma automorphisms_iso_eq {k : ℕ} (d : Fin k → ℕ) (rooted : Bool) {G J : Graph d}
-    (e : G ≃g J) (he : rooted = true → e (root d) = root d) :
-    automorphisms d rooted G = automorphisms d rooted J := by
-  unfold automorphisms
-  let σ : Equiv.Perm (Vertex d) := e.toEquiv
-  have hσ : ∀ x, e x = σ x := fun _ => rfl
-  refine Set.ncard_congr (fun p _ => σ * p * σ.symm) ?_ ?_ ?_
-  · intro p ⟨hpr, hpadj⟩
-    refine ⟨fun hr => ?_, fun u v => ?_⟩
-    · simp only [Equiv.Perm.mul_apply]
-      have her : σ (root d) = root d := he hr
-      have hes : σ.symm (root d) = root d := (Equiv.symm_apply_eq σ).mpr her.symm
-      rw [hes, hpr hr, her]
-    · simp only [Equiv.Perm.mul_apply]
-      have h1 : J.Adj (σ (p (σ.symm u))) (σ (p (σ.symm v))) ↔
-          G.Adj (p (σ.symm u)) (p (σ.symm v)) := e.map_rel_iff
-      have h2 : J.Adj u v ↔ G.Adj (σ.symm u) (σ.symm v) := by
-        simpa [hσ] using (e.map_rel_iff (a := σ.symm u) (b := σ.symm v))
-      rw [h1, hpadj, ← h2]
-  · intro p q _ _ hpq
-    ext x
-    have := congrArg (fun f : Equiv.Perm (Vertex d) => σ.symm (f (σ x))) hpq
-    simpa using this
-  · intro q ⟨hqr, hqadj⟩
-    refine ⟨σ.symm * q * σ, ⟨fun hr => ?_, fun u v => ?_⟩, ?_⟩
-    · simp only [Equiv.Perm.mul_apply]
-      have her : σ (root d) = root d := he hr
-      have hes : σ.symm (root d) = root d := (Equiv.symm_apply_eq σ).mpr her.symm
-      rw [her, hqr hr, hes]
-    · simp only [Equiv.Perm.mul_apply]
-      have h1 : G.Adj (σ.symm (q (σ u))) (σ.symm (q (σ v))) ↔ J.Adj (q (σ u)) (q (σ v)) :=
-        e.symm.map_rel_iff
-      have h2 : J.Adj (σ u) (σ v) ↔ G.Adj u v := e.map_rel_iff
-      rw [h1, hqadj, h2]
-    · ext x
-      simp
-
-end Helpers
-
-section Bijections
-
-private def levelPermAt {k : ℕ} {d : Fin k → ℕ}
-    (σ : {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x})
-    (i : Fin k) (j : Fin (d i)) : Fin (d i) :=
-  match h : σ.1 (Sum.inr ⟨i, j⟩) with
-  | .inl _ => False.elim (by
-      have := σ.2 (Sum.inr ⟨i, j⟩)
-      rw [h] at this
-      simp [level] at this)
-  | .inr ⟨i', j'⟩ =>
-    have hi : i' = i := Fin.ext (by
-      have := σ.2 (Sum.inr ⟨i, j⟩)
-      rw [h] at this
-      simpa [level] using this)
-    cast (congrArg Fin (congrArg d hi)) j'
-
-private lemma sum_inr_levelPermAt {k : ℕ} {d : Fin k → ℕ}
-    (σ : {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x})
-    (i : Fin k) (j : Fin (d i)) :
-    Sum.inr ⟨i, levelPermAt σ i j⟩ = σ.1 (Sum.inr ⟨i, j⟩) := by
-  unfold levelPermAt
-  split
-  · contradiction
-  · rename_i i' j' h
-    have hi : i' = i := Fin.ext (by
-      have := σ.2 (Sum.inr ⟨i, j⟩)
-      rw [h] at this
-      simpa [level] using this)
-    subst hi
-    exact h.symm
-
-private lemma levelPermAt_symm_eq {k : ℕ} {d : Fin k → ℕ}
-    (σ : {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x}) :
-    let σ' : {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x} :=
-      ⟨σ.1.symm, fun x => by
-        have := σ.2 (σ.1.symm x)
-        simpa using this.symm⟩
-    ∀ i j, levelPermAt σ' i (levelPermAt σ i j) = j := by
-  intro σ' i j
-  have h := sum_inr_levelPermAt σ' i (levelPermAt σ i j)
-  rw [sum_inr_levelPermAt σ i j] at h
-  have hsym : σ'.1 (σ.1 (Sum.inr ⟨i, j⟩)) = Sum.inr ⟨i, j⟩ := Equiv.symm_apply_apply _ _
-  rw [hsym] at h
-  have hs := Sum.inr.inj h
-  exact eq_of_heq (Sigma.ext_iff.mp hs).2
-
-private def invLevelPerm {k : ℕ} {d : Fin k → ℕ}
-    (σ : {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x}) :
-    {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x} :=
-  ⟨σ.1.symm, fun x => by have := σ.2 (σ.1.symm x); simpa using this.symm⟩
-
-private def mkLevelPerm {k : ℕ} {d : Fin k → ℕ}
-    (τ : ∀ i : Fin k, Equiv.Perm (Fin (d i))) :
-    {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x} :=
-  ⟨{ toFun := fun x =>
-       match x with
-       | .inl u => .inl u
-       | .inr ⟨i, j⟩ => .inr ⟨i, τ i j⟩
-     invFun := fun x =>
-       match x with
-       | .inl u => .inl u
-       | .inr ⟨i, j⟩ => .inr ⟨i, (τ i).symm j⟩
-     left_inv := fun x => by rcases x with u | ⟨i, j⟩ <;> simp
-     right_inv := fun x => by rcases x with u | ⟨i, j⟩ <;> simp },
-   fun x => by rcases x with u | ⟨i, j⟩ <;> simp [level]⟩
-
-private noncomputable def levelPermEquiv {k : ℕ} (d : Fin k → ℕ) :
-    {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x} ≃
-      (∀ i : Fin k, Equiv.Perm (Fin (d i))) where
-  toFun σ i :=
-    { toFun := levelPermAt σ i
-      invFun := levelPermAt (invLevelPerm σ) i
-      left_inv := fun j => levelPermAt_symm_eq σ i j
-      right_inv := fun j => by
-        have h := levelPermAt_symm_eq (invLevelPerm σ) i j
-        have h1 : ∀ a b, levelPermAt (invLevelPerm (invLevelPerm σ)) a b = levelPermAt σ a b := by
-          intro a b
-          have hs := (sum_inr_levelPermAt (invLevelPerm (invLevelPerm σ)) a b).trans
-            (by simp [invLevelPerm]; exact (sum_inr_levelPermAt σ a b).symm)
-          exact eq_of_heq (Sigma.ext_iff.mp (Sum.inr.inj hs)).2
-        dsimp [invLevelPerm] at h ⊢
-        simpa [h1] using h }
-  invFun τ := mkLevelPerm τ
-  left_inv σ := by
-    ext x
-    rcases x with ⟨⟩ | ⟨i, j⟩
-    · have h0 : level (d := d) (σ.1 (root d)) = 0 := by simpa [root, level] using σ.2 (root d)
-      exact ((level_eq_zero_iff (σ.1 (root d))).mp h0).symm
-    · exact sum_inr_levelPermAt σ i j
-  right_inv τ := by
-    refine funext fun i => Equiv.Perm.ext fun j => ?_
-    change levelPermAt (mkLevelPerm τ) i j = τ i j
-    have h := sum_inr_levelPermAt (mkLevelPerm τ) i j
-    dsimp [mkLevelPerm] at h
-    exact eq_of_heq (Sigma.ext_iff.mp (Sum.inr.inj h)).2
-
-private lemma card_levelPerm {k : ℕ} (d : Fin k → ℕ) :
-    Nat.card {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x} =
-      ∏ i : Fin k, (d i).factorial := by
-  classical
-  rw [Nat.card_congr (levelPermEquiv d), Nat.card_pi]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  rw [Nat.card_eq_fintype_card, Fintype.card_perm, Fintype.card_fin]
-
-private lemma exists_dist_perm_of_profile {k : ℕ} {d : Fin k → ℕ} {G : Graph d}
-    (hconn : G.Connected) (hdiam : G.diam = k) {r : Vertex d} (hprof : profile d G r) :
-    ∃ π : Equiv.Perm (Vertex d), ∀ v : Vertex d, G.dist r v = level (d := d) (π v) := by
-  classical
-  have hmem_layer : ∀ i : Fin k,
-      ∃ e : {v : Vertex d | G.dist r v = i.val + 1} ≃ Fin (d i), True := by
-    intro i
-    have hcard : Fintype.card {v : Vertex d | G.dist r v = i.val + 1} = Fintype.card (Fin (d i)) := by
-      rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
-        hprof i, Nat.card_fin]
-    exact ⟨Fintype.equivOfCardEq hcard, trivial⟩
-  choose layerEquiv _ using hmem_layer
-  have hdist_le : ∀ v : Vertex d, G.dist r v ≤ k := fun v =>
-    (SimpleGraph.dist_le_diam (ediam_ne_top_of_connected hconn)).trans_eq hdiam
-  have hdv_lt : ∀ v : Vertex d, v ≠ r → G.dist r v - 1 < k := fun v hvr => by
-    have hpos : 0 < G.dist r v := pos_iff_ne_zero.mpr fun h0 =>
-      hvr (hconn.dist_eq_zero_iff.mp h0).symm
-    have := hdist_le v
+private theorem neighbor_down {a b : Vertex d} (hc : G.Connected) (hne : a ≠ b) :
+    ∃ u, G.Adj a u ∧ G.dist u b + 1 = G.dist a b := by
+  obtain ⟨p,hp⟩ := hc.exists_walk_length_eq_dist a b
+  cases p with
+  | nil => contradiction
+  | @cons a u b e q =>
+    refine ⟨u,e,?_⟩
+    have hq := SimpleGraph.dist_le q
+    have ht := e.reachable.dist_triangle_left b
+    have h1 := SimpleGraph.dist_eq_one_iff_adj.mpr e
+    simp only [SimpleGraph.Walk.length_cons] at hp
     omega
-  have hv_case : ∀ v : Vertex d, v = r ∨ ∃ i : Fin k, G.dist r v = i.val + 1 := by
-    intro v
-    by_cases hvr : v = r
-    · exact Or.inl hvr
-    · right
-      have hpos : 0 < G.dist r v := pos_iff_ne_zero.mpr fun h0 =>
-        hvr (hconn.dist_eq_zero_iff.mp h0).symm
-      exact ⟨⟨G.dist r v - 1, hdv_lt v hvr⟩, by dsimp; omega⟩
-  let toF : Vertex d → Vertex d := fun v =>
-    if hvr : v = r then Sum.inl ()
-    else
-      let i : Fin k := ⟨G.dist r v - 1, hdv_lt v hvr⟩
-      have hdv : G.dist r v = i.val + 1 := by
-        have hpos : 0 < G.dist r v := pos_iff_ne_zero.mpr fun h0 =>
-          hvr (hconn.dist_eq_zero_iff.mp h0).symm
-        dsimp [i]; omega
-      Sum.inr ⟨i, layerEquiv i ⟨v, hdv⟩⟩
-  let invF : Vertex d → Vertex d := fun x =>
-    match x with
-    | .inl _ => r
-    | .inr ⟨i, j⟩ => ((layerEquiv i).symm j).1
-  refine ⟨⟨toF, invF, ?_, ?_⟩, ?_⟩
-  · intro v
-    rcases hv_case v with rfl | ⟨i, hi⟩
-    · simp [toF, invF]
-    · have hvr : v ≠ r := fun h => by subst h; simp at hi
-      dsimp only [toF, invF]
-      rw [dif_neg hvr]
-      dsimp only
-      rw [Equiv.symm_apply_apply]
-  · intro x
-    rcases x with ⟨⟩ | ⟨i, j⟩
-    · simp [toF, invF]
-    · dsimp only [invF]
-      let u := ((layerEquiv i).symm j).1
-      have hu_dist : G.dist r u = i.val + 1 := ((layerEquiv i).symm j).2
-      have hur : u ≠ r := fun h => by rw [h] at hu_dist; simp at hu_dist
-      dsimp only [toF]
-      rw [dif_neg hur]
-      have hid : (⟨G.dist r u - 1, hdv_lt u hur⟩ : Fin k) = i := Fin.ext (by dsimp; omega)
-      have h_any : ∀ (i' : Fin k) (_ : i' = i) (hpf : G.dist r u = i'.val + 1),
-          (⟨i', layerEquiv i' ⟨u, hpf⟩⟩ : Σ x : Fin k, Fin (d x)) =
-            ⟨i, layerEquiv i ⟨u, hu_dist⟩⟩ := by
-        rintro _ rfl _
-        rfl
-      rw [h_any _ hid _]
-      have hu_sub : (⟨u, hu_dist⟩ : {v : Vertex d | G.dist r v = i.val + 1}) =
-          (layerEquiv i).symm j := Subtype.ext rfl
-      rw [hu_sub, Equiv.apply_symm_apply]
-  · intro v
-    rcases hv_case v with rfl | ⟨i, hi⟩
-    · simp [toF, level]
-    · have hvr : v ≠ r := fun h => by subst h; simp at hi
-      dsimp only [Equiv.coe_fn_mk, toF]
-      rw [dif_neg hvr]
-      simp only [level]
+
+theorem fixedLayers_iff_dist (hc : G.Connected) :
+    fixedLayers d G ↔ ∀ v, G.dist (root d) v = level v := by
+  constructor
+  · intro h v
+    rw [SimpleGraph.dist_comm]
+    refine le_antisymm (down_bound h v) ?_
+    obtain ⟨p,hp⟩ := hc.exists_walk_length_eq_dist v (root d)
+    rw [← hp]
+    simpa [root,level] using walk_bound h p
+  · intro h
+    constructor
+    · intro u v e
+      have ht := e.symm.reachable.dist_triangle_right (root d)
+      have h1 := SimpleGraph.dist_eq_one_iff_adj.mpr e.symm
+      rw [← h u, ← h v]
       omega
+    · intro v hv
+      obtain ⟨u,e,he⟩ := neighbor_down hc hv
+      exact ⟨u,e,by simpa only [← h, SimpleGraph.dist_comm (u := root d)] using he⟩
 
-private lemma doubleCount_class {k : ℕ} (d : Fin k → ℕ) (rooted trees : Bool) (cap : Option ℕ)
-    (G₀ : Graph d) (hG₀ : graphConditions trees cap G₀ ∧ fixedLayers d G₀) :
-    ({G : Graph d | graphConditions trees cap G ∧ fixedLayers d G ∧
-        isoClass d rooted G = isoClass d rooted G₀}.ncard : ℚ) *
-      ((automorphisms d rooted G₀ : ℚ) /
-        (if rooted = true then 1 else ({v : Vertex d | profile d G₀ v}.ncard : ℚ))) =
-      ∏ i : Fin k, ((d i).factorial : ℚ) := by
-  classical
-  let Fiber := {G : Graph d | graphConditions trees cap G ∧ fixedLayers d G ∧
-      isoClass d rooted G = isoClass d rooted G₀}
-  let Roots := {r : Vertex d | (rooted = true → r = root d) ∧ profile d G₀ r}
-  let LevelPerm := {σ : Equiv.Perm (Vertex d) // ∀ x, level (d := d) (σ x) = level (d := d) x}
-  let Aut := {p : Equiv.Perm (Vertex d) |
-      (rooted = true → p (root d) = root d) ∧ ∀ u v, G₀.Adj (p u) (p v) ↔ G₀.Adj u v}
-  let GoodPerms := {π : Equiv.Perm (Vertex d) |
-      (rooted = true → π (root d) = root d) ∧ fixedLayers d (relabelGraph G₀ π)}
-  have hG₀_conn : G₀.Connected := hG₀.1.1
-  have hG₀_diam : G₀.diam = k := hG₀.1.2.1
-  have hG₀_prof : profile d G₀ (root d) := profile_of_fixedLayers hG₀_conn hG₀.2
-  have hroots_eq : (Roots.ncard : ℚ) =
-      if rooted = true then 1 else ({v : Vertex d | profile d G₀ v}.ncard : ℚ) := by
-    by_cases hr : rooted = true
-    · rw [if_pos hr]
-      have hset : Roots = {root d} := by
-        ext r
-        simp only [Roots, Set.mem_ofPred_eq, hr, forall_true_left, Set.mem_singleton_iff]
-        exact ⟨fun h => h.1, fun h => ⟨h, h ▸ hG₀_prof⟩⟩
-      rw [hset, Set.ncard_singleton, Nat.cast_one]
-    · rw [if_neg hr]
-      have hset : Roots = {v : Vertex d | profile d G₀ v} := by
-        ext r
-        simp [Roots, hr]
-      rw [hset]
-  have hex_base : ∀ r : Roots,
-      ∃ π : Equiv.Perm (Vertex d), ∀ v : Vertex d, G₀.dist r.1 v = level (d := d) (π v) :=
-    fun r => exists_dist_perm_of_profile hG₀_conn hG₀_diam r.2.2
-  choose basePerm hbasePerm using hex_base
-  have hbase_root : ∀ r : Roots, basePerm r r.1 = root d := fun r =>
-    (level_eq_zero_iff _).mp (by simpa using (hbasePerm r r.1).symm)
-  have e1 : GoodPerms ≃ Roots × LevelPerm :=
-    { toFun := fun π =>
-        let r_val := π.1.symm (root d)
-        have hr_mem : r_val ∈ Roots := by
-          have he := isoOfRelabel G₀ π.1
-          have hprof_rel : profile d (relabelGraph G₀ π.1) (root d) :=
-            profile_of_fixedLayers ((graphConditions_iso_iff he).mp hG₀.1).1 π.2.2
-          have hprof_r : profile d G₀ r_val := by
-            rw [relabelGraph_profile hG₀_conn π.1 r_val]
-            simpa [r_val] using hprof_rel
-          refine ⟨fun hr => ?_, hprof_r⟩
-          dsimp [r_val]
-          exact (Equiv.symm_apply_eq π.1).mpr (π.2.1 hr).symm
-        let r : Roots := ⟨r_val, hr_mem⟩
-        let σ := π.1 * (basePerm r).symm
-        have hσ_lvl : ∀ x, level (d := d) (σ x) = level (d := d) x := fun x => by
-          have he := isoOfRelabel G₀ π.1
-          have hdist := dist_root_eq_level ((graphConditions_iso_iff he).mp hG₀.1).1 π.2.2 (σ x)
-          have hdist_iso := relabelGraph_dist hG₀_conn π.1 r_val ((basePerm r).symm x)
-          have hr_map : π.1 r_val = root d := Equiv.apply_symm_apply _ _
-          have h1 : (relabelGraph G₀ π.1).dist (root d) (σ x) =
-              G₀.dist r_val ((basePerm r).symm x) := by
-            rw [← hr_map]
-            exact hdist_iso
-          rw [← hdist, h1, hbasePerm r ((basePerm r).symm x), Equiv.apply_symm_apply]
-        (r, ⟨σ, hσ_lvl⟩)
-      invFun := fun ⟨r, σ⟩ =>
-        let π := σ.1 * basePerm r
-        have hσ_root : σ.1 (root d) = root d :=
-          (level_eq_zero_iff _).mp (by simpa [level, root] using σ.2 (root d))
-        have hπ_root : rooted = true → π (root d) = root d := fun hr => by
-          have hr_eq : r.1 = root d := r.2.1 hr
-          calc
-            π (root d) = σ.1 (basePerm r (root d)) := rfl
-            _ = σ.1 (basePerm r r.1) := by rw [hr_eq]
-            _ = σ.1 (root d) := by rw [hbase_root r]
-            _ = root d := hσ_root
-        have hπ_fix : fixedLayers d (relabelGraph G₀ π) := by
-          have he := isoOfRelabel G₀ π
-          refine fixedLayers_of_dist_eq_level ((graphConditions_iso_iff he).mp hG₀.1).1 fun x => ?_
-          have hdist_iso := relabelGraph_dist hG₀_conn π r.1 (π.symm x)
-          have hπr : π r.1 = root d := by
-            change σ.1 (basePerm r r.1) = root d
-            rw [hbase_root r, hσ_root]
-          have h1 : (relabelGraph G₀ π).dist (root d) x = G₀.dist r.1 (π.symm x) := by
-            calc
-              (relabelGraph G₀ π).dist (root d) x = (relabelGraph G₀ π).dist (π r.1) (π (π.symm x)) := by
-                rw [hπr, Equiv.apply_symm_apply]
-              _ = G₀.dist r.1 (π.symm x) := hdist_iso
-          rw [h1, hbasePerm r (π.symm x)]
-          have h2 : level (d := d) (basePerm r (π.symm x)) =
-              level (d := d) (σ.1 (basePerm r (π.symm x))) := (σ.2 _).symm
-          have h3 : σ.1 (basePerm r (π.symm x)) = x := by
-            change π (π.symm x) = x
-            exact Equiv.apply_symm_apply _ _
-          rw [h2, h3]
-        ⟨π, ⟨hπ_root, hπ_fix⟩⟩
-      left_inv := fun π => by
-        ext x
-        change π.1 ((basePerm _).symm (basePerm _ x)) = π.1 x
-        simp
-      right_inv := fun ⟨r, σ⟩ => by
-        dsimp only
-        have hσ_root : σ.1 (root d) = root d :=
-          (level_eq_zero_iff _).mp (by simpa [level, root] using σ.2 (root d))
-        have hsym : (σ.1 * basePerm r).symm (root d) = r.1 := by
-          change (basePerm r).symm (σ.1.symm (root d)) = r.1
-          have hσs : σ.1.symm (root d) = root d := (Equiv.symm_apply_eq σ.1).mpr hσ_root.symm
-          rw [hσs]
-          exact (Equiv.symm_apply_eq (basePerm r)).mpr (hbase_root r).symm
-        refine Prod.ext (Subtype.ext hsym) (Subtype.ext ?_)
-        have hr_any : ∀ hmem, (⟨(σ.1 * basePerm r).symm (root d), hmem⟩ : Roots) = r :=
-          fun _ => Subtype.ext hsym
-        ext x
-        change (σ.1 * basePerm r) ((basePerm _).symm x) = σ.1 x
-        rw [hr_any _]
-        simp }
-  have hex_iso : ∀ G : Fiber, ∃ e : G₀ ≃g G.1, rooted = true → e (root d) = root d := by
-    intro G
-    have hmem : G.1 ∈ isoClass d rooted G₀ := by
-      rw [isoClass_mem_iff]
-      exact G.2.2.2
-    exact hmem
-  choose baseIso hbaseIso using hex_iso
-  have e2 : GoodPerms ≃ Fiber × Aut :=
-    { toFun := fun π =>
-        let G_val := relabelGraph G₀ π.1
-        have hG_mem : G_val ∈ Fiber := by
-          let he := isoOfRelabel G₀ π.1
-          refine ⟨(graphConditions_iso_iff he).mp hG₀.1, π.2.2, ?_⟩
-          refine (isoClass_mem_iff d rooted G₀ G_val).mp ⟨he, fun hr => ?_⟩
-          change π.1 (root d) = root d
-          exact π.2.1 hr
-        let G : Fiber := ⟨G_val, hG_mem⟩
-        let a := (baseIso G).toEquiv.symm * π.1
-        have ha_mem : a ∈ Aut := by
-          refine ⟨fun hr => ?_, fun u v => ?_⟩
-          · change (baseIso G).symm (π.1 (root d)) = root d
-            rw [π.2.1 hr]
-            exact (congrArg (baseIso G).symm (hbaseIso G hr).symm).trans
-              (RelIso.symm_apply_apply (baseIso G) (root d))
-          · simp only [a, Equiv.Perm.mul_apply]
-            have h1 : (G.1).Adj (π.1 u) (π.1 v) ↔
-                G₀.Adj ((baseIso G).symm (π.1 u)) ((baseIso G).symm (π.1 v)) :=
-              (baseIso G).symm.map_rel_iff.symm
-            have h2 : (G.1).Adj (π.1 u) (π.1 v) ↔ G₀.Adj u v := by
-              change (relabelGraph G₀ π.1).Adj (π.1 u) (π.1 v) ↔ G₀.Adj u v
-              simp [relabelGraph]
-            exact h1.symm.trans h2
-        (G, ⟨a, ha_mem⟩)
-      invFun := fun ⟨G, a⟩ =>
-        let π := (baseIso G).toEquiv * a.1
-        have hπ_root : rooted = true → π (root d) = root d := fun hr => by
-          simp [π, a.2.1 hr, hbaseIso G hr]
-        have hrel : relabelGraph G₀ π = G.1 := by
-          have ha_adj : relabelGraph G₀ π = relabelGraph G₀ (baseIso G).toEquiv := by
-            ext x y
-            simp only [relabelGraph]
-            change G₀.Adj (a.1.symm ((baseIso G).symm x)) (a.1.symm ((baseIso G).symm y)) ↔
-              G₀.Adj ((baseIso G).symm x) ((baseIso G).symm y)
-            have h := a.2.2 (a.1.symm ((baseIso G).symm x)) (a.1.symm ((baseIso G).symm y))
-            simpa using h.symm
-          rw [ha_adj, relabelGraph_eq_of_Iso (baseIso G)]
-        have hπ_fix : fixedLayers d (relabelGraph G₀ π) := by
-          rw [hrel]
-          exact G.2.2.1
-        ⟨π, ⟨hπ_root, hπ_fix⟩⟩
-      left_inv := fun π => by
-        ext x
-        change (baseIso _).toEquiv ((baseIso _).toEquiv.symm (π.1 x)) = π.1 x
-        exact Equiv.apply_symm_apply _ _
-      right_inv := fun ⟨G, a⟩ => by
-        dsimp only
-        have hrel : relabelGraph G₀ ((baseIso G).toEquiv * a.1) = G.1 := by
-          have ha_adj : relabelGraph G₀ ((baseIso G).toEquiv * a.1) =
-              relabelGraph G₀ (baseIso G).toEquiv := by
-            ext u v
-            simp only [relabelGraph]
-            change G₀.Adj (a.1.symm ((baseIso G).symm u)) (a.1.symm ((baseIso G).symm v)) ↔
-              G₀.Adj ((baseIso G).symm u) ((baseIso G).symm v)
-            have h := a.2.2 (a.1.symm ((baseIso G).symm u)) (a.1.symm ((baseIso G).symm v))
-            simpa using h.symm
-          rw [ha_adj, relabelGraph_eq_of_Iso (baseIso G)]
-        refine Prod.ext (Subtype.ext hrel) (Subtype.ext ?_)
-        have hG_any : ∀ hmem,
-            (⟨relabelGraph G₀ ((baseIso G).toEquiv * a.1), hmem⟩ : Fiber) = G :=
-          fun _ => Subtype.ext hrel
-        ext x
-        change ((baseIso _).toEquiv.symm * ((baseIso G).toEquiv * a.1)) x = a.1 x
-        rw [hG_any _]
-        exact RelIso.symm_apply_apply (baseIso G) (a.1 x) }
-  have hcard1 : Nat.card GoodPerms = Roots.ncard * (∏ i : Fin k, (d i).factorial) := by
-    rw [Nat.card_congr e1, Nat.card_prod, Nat.card_coe_set_eq, card_levelPerm]
-  have hcard2 : Nat.card GoodPerms = Fiber.ncard * automorphisms d rooted G₀ := by
-    rw [Nat.card_congr e2, Nat.card_prod, Nat.card_coe_set_eq, Nat.card_coe_set_eq]
+
+
+private def compatibleEquiv {A B I : Type*} (f : A → I) (g : B → I) :
+    {e : A ≃ B // ∀ x, g (e x) = f x} ≃
+    (∀ i, {x // f x = i} ≃ {y // g y = i}) where
+  toFun e i := {
+    toFun := fun x => ⟨e.1 x, (e.2 x).trans x.2⟩
+    invFun := fun y => ⟨e.1.symm y, by rw [← e.2, e.1.apply_symm_apply]; exact y.2⟩
+    left_inv := fun x => Subtype.ext (e.1.symm_apply_apply x)
+    right_inv := fun y => Subtype.ext (e.1.apply_symm_apply y) }
+  invFun t := ⟨((Equiv.sigmaFiberEquiv f).symm.trans
+    (Equiv.sigmaCongrRight t)).trans (Equiv.sigmaFiberEquiv g), fun x => (t _ ⟨x,rfl⟩).2⟩
+  left_inv e := by ext; rfl
+  right_inv t := by
+    funext i
+    ext ⟨x,hx⟩
+    subst i
     rfl
-  have hnat : Fiber.ncard * automorphisms d rooted G₀ = Roots.ncard * (∏ i : Fin k, (d i).factorial) :=
-    hcard2.symm.trans hcard1
-  have hroots_pos : (Roots.ncard : ℚ) ≠ 0 := by
-    have hfin : Roots.toFinset.Nonempty := ⟨root d, Set.mem_toFinset.mpr ⟨fun _ => rfl, hG₀_prof⟩⟩
-    have hpos : 0 < Roots.ncard := by
-      rw [← Set.coe_toFinset Roots, Set.ncard_coe_finset]
-      exact hfin.card_pos
-    exact Nat.cast_ne_zero.mpr hpos.ne'
-  have hq := congrArg (Nat.cast (R := ℚ)) hnat
-  push_cast at hq
-  rw [← hroots_eq]
-  field_simp
-  exact hq
 
-private lemma classCount_eq_labeledSum {k : ℕ} (d : Fin k → ℕ) (rooted trees : Bool)
-    (cap : Option ℕ) :
-    (classCount d rooted trees cap : ℚ) = labeledSum d rooted trees cap := by
+variable {k : ℕ} {d : Fin k → ℕ}
+def labelBin (v : Vertex d) : Fin (k+1) :=
+  match v with
+  | .inl _ => 0
+  | .inr ⟨i,_⟩ => i.succ
+
+private def zeroFiber : {x : Vertex d // labelBin x = 0} ≃ Unit where
+  toFun _ := ()
+  invFun _ := ⟨root d,rfl⟩
+  left_inv := by
+    rintro ⟨(_ | ⟨i,j⟩),h⟩
+    · rfl
+    · exact (Fin.succ_ne_zero i h).elim
+  right_inv _ := rfl
+
+private def succFiber (i : Fin k) : {x : Vertex d // labelBin x = i.succ} ≃ Fin (d i) where
+  toFun := by
+    rintro ⟨(_ | ⟨j,x⟩),h⟩
+    · exact (Fin.succ_ne_zero i h.symm).elim
+    · exact (Fin.succ_inj.mp h) ▸ x
+  invFun x := ⟨.inr ⟨i,x⟩,rfl⟩
+  left_inv := by
+    rintro ⟨(_ | ⟨j,x⟩),h⟩
+    · exact (Fin.succ_ne_zero i h.symm).elim
+    · obtain rfl := Fin.succ_inj.mp h
+      rfl
+  right_inv _ := rfl
+
+theorem count_layer_bijections {A : Type*} [Fintype A] (f : A → Fin (k+1))
+    (h : ∀ i, Nat.card {x // f x = i} = Nat.card {v : Vertex d // labelBin v = i}) :
+    Nat.card {e : A ≃ Vertex d // ∀ x, labelBin (e x) = f x} =
+      ∏ i, (d i).factorial := by
   classical
-  let Valid : Set (Graph d) := {G : Graph d | graphConditions trees cap G ∧
-    ∃ r : Vertex d, (rooted = true → r = root d) ∧ profile d G r}
-  let FixedFin : Finset (Graph d) :=
-    Finset.univ.filter fun G => graphConditions trees cap G ∧ fixedLayers d G
-  let ValidFin : Finset (Graph d) := Finset.univ.filter (· ∈ Valid)
-  let ClassesFin : Finset (Set (Graph d)) := ValidFin.image (isoClass d rooted)
-  have hclass_card : classCount d rooted trees cap = ClassesFin.card := by
-    unfold classCount
-    have himg : isoClass d rooted '' Valid = (ClassesFin : Set (Set (Graph d))) := by
-      ext C
-      simp [ClassesFin, ValidFin, Valid]
-    rw [himg, Set.ncard_coe_finset]
-  let w : Graph d → ℚ := fun G =>
-    (automorphisms d rooted G : ℚ) /
-      (if rooted = true then 1 else ({v : Vertex d | profile d G v}.ncard : ℚ))
-  have hlabeled : labeledSum d rooted trees cap =
-      (∑ G ∈ FixedFin, w G) / (∏ i : Fin k, ((d i).factorial : ℚ)) := by
+  rw [Nat.card_congr (compatibleEquiv f labelBin), Nat.card_pi]
+  have factor (i : Fin (k+1)) : Nat.card ({x // f x = i} ≃
+      {v : Vertex d // labelBin v = i}) = (Nat.card {v : Vertex d // labelBin v = i}).factorial := by
+    have e := Fintype.equivOfCardEq (by simpa only [Nat.card_eq_fintype_card] using h i)
+    rw [Nat.card_eq_fintype_card, Fintype.card_equiv e, ← Nat.card_eq_fintype_card, h i]
+  simp_rw [factor]
+  rw [Fin.prod_univ_succ, Nat.card_congr (zeroFiber (d := d))]
+  have hs (i : Fin k) := Nat.card_congr (succFiber (d := d) i)
+  simp_rw [hs]
+  simp
+
+variable {G : Graph d}
+
+private theorem mapEdistLe {J : Graph d} (e : G ≃g J) (a b : Vertex d) :
+    J.edist (e a) (e b) ≤ G.edist a b := by
+  by_cases h : G.edist a b = ⊤
+  · simp [h]
+  obtain ⟨p,hp⟩ := SimpleGraph.exists_walk_of_edist_ne_top h
+  rw [← hp]
+  simpa using SimpleGraph.edist_le (p.map e.toHom)
+
+private theorem mapEdist {J : Graph d} (e : G ≃g J) (a b : Vertex d) :
+    J.edist (e a) (e b) = G.edist a b := by
+  apply le_antisymm (mapEdistLe e a b)
+  simpa using mapEdistLe e.symm (e a) (e b)
+
+private theorem mapDist {J : Graph d} (e : G ≃g J) (a b : Vertex d) :
+    J.dist (e a) (e b) = G.dist a b := congrArg ENat.toNat (mapEdist e a b)
+
+private theorem mapDiam {J : Graph d} (e : G ≃g J) : J.diam = G.diam := by
+  apply congrArg ENat.toNat
+  simp only [SimpleGraph.ediam_eq_iSup_iSup_edist]
+  rw [← e.toEquiv.iSup_comp]
+  apply iSup_congr
+  intro a
+  rw [← e.toEquiv.iSup_comp]
+  exact iSup_congr (mapEdist e a)
+
+private theorem mapGood {J : Graph d} {t c} (e : G ≃g J) (h : graphConditions t c G) :
+    graphConditions t c J := by
+  refine ⟨e.connected_iff.mp h.1, (mapDiam e).trans h.2.1, fun ht => e.isTree_iff.mp (h.2.2.1 ht), ?_⟩
+  intro n hn v
+  obtain ⟨u,rfl⟩ := e.surjective v
+  rw [← Set.ncard_congr' (e.mapNeighborSet u)]
+  exact h.2.2.2 n hn u
+
+private theorem mapProfile {J : Graph d} (e : G ≃g J) (r : Vertex d) :
+    profile d G r ↔ profile d J (e r) := by
+  have eqn (i : Fin k) : {v : Vertex d | G.dist r v = i.val + 1}.ncard =
+      {v : Vertex d | J.dist (e r) v = i.val + 1}.ncard :=
+    Set.ncard_congr' (e.toEquiv.subtypeEquiv fun v => by
+      change (G.dist r v = _) ↔ (J.dist (e r) (e v) = _)
+      rw [mapDist])
+  simp only [profile, ← eqn]
+
+
+private def Fits (G : Graph d) (r : Vertex d) (p : Equiv.Perm (Vertex d)) : Prop :=
+  ∀ x, level (p x) = G.dist r x
+
+private theorem label_val (x : Vertex d) : (labelBin x).val = level x := by
+  cases x <;> rfl
+
+private theorem level_zero (x : Vertex d) : level x = 0 ↔ x = root d := by
+  cases x with
+  | inl a => simp [level,root]
+  | inr p => simp [level,root]
+
+private theorem fits_root {r : Vertex d} {p : Equiv.Perm (Vertex d)} (h : Fits G r p) :
+    p r = root d := (level_zero _).mp (by simpa using h r)
+
+private theorem fits_profile {r : Vertex d} {p : Equiv.Perm (Vertex d)} (h : Fits G r p) :
+    profile d G r := by
+  intro i
+  rw [← Nat.card_coe_set_eq]
+  let e := p.subtypeEquiv (p := fun v => G.dist r v = i.val+1)
+    (q := fun v => labelBin v = i.succ) fun v => by
+      rw [← h v, Fin.ext_iff, label_val]; rfl
+  exact (Nat.card_congr (e.trans (succFiber i))).trans (Nat.card_fin _)
+
+private theorem countFits {t c} (hg : graphConditions t c G) (r : Vertex d) (hr : profile d G r) :
+    Nat.card {p : Equiv.Perm (Vertex d) // Fits G r p} = ∏ i, (d i).factorial := by
+  classical
+  let f (x : Vertex d) : Fin (k+1) := ⟨G.dist r x, Nat.lt_succ_of_le
+    ((SimpleGraph.dist_le_diam (SimpleGraph.connected_iff_ediam_ne_top.mp hg.1)).trans_eq hg.2.1)⟩
+  have e := Equiv.subtypeEquivRight (p := Fits G r) (q := fun p => ∀ x, labelBin (p x) = f x)
+    (fun p => forall_congr' fun x => by rw [Fin.ext_iff,label_val])
+  rw [Nat.card_congr e]
+  apply count_layer_bijections
+  intro i
+  induction i using Fin.cases with
+  | zero =>
+    have hz (v : Vertex d) : f v = 0 ↔ v = r := by
+      rw [Fin.ext_iff]; exact hg.1.dist_eq_zero_iff.trans eq_comm
+    let z : {v // f v = 0} ≃ Unit := {
+      toFun := fun _ => ()
+      invFun := fun _ => ⟨r,(hz r).mpr rfl⟩
+      left_inv := fun v => Subtype.ext ((hz v).mp v.2).symm
+      right_inv := fun _ => rfl }
+    exact Nat.card_congr (z.trans zeroFiber.symm)
+  | succ i =>
+    have hq := Nat.card_congr (succFiber (d := d) i)
+    rw [hq, Nat.card_fin]
+    convert hr i using 1
+    rw [← Nat.card_coe_set_eq]
+    apply Nat.card_congr
+    exact Equiv.subtypeEquivRight (fun v => Fin.ext_iff)
+
+
+open scoped Classical
+
+private abbrev Eligible (b : Bool) (G : Graph d) :=
+  {r : Vertex d // (b = true → r = root d) ∧ profile d G r}
+
+private abbrev Sends (b : Bool) (G J : Graph d) (p : Equiv.Perm (Vertex d)) :=
+  (b = true → p (root d) = root d) ∧ ∀ u v, J.Adj (p u) (p v) ↔ G.Adj u v
+
+private def toIso {b G J} {p : Equiv.Perm (Vertex d)} (h : Sends b G J p) : G ≃g J :=
+  { p with map_rel_iff' := h.2 _ _ }
+
+private theorem sends_map (p : Equiv.Perm (Vertex d)) {b} (hr : b = true → p (root d) = root d) :
+    Sends b G (G.map p) p := ⟨hr,fun _ _ => (SimpleGraph.Iso.map p G).map_rel_iff⟩
+
+private theorem target_unique {J H : Graph d} {p : Equiv.Perm (Vertex d)} {b} (h : Sends b G J p)
+    (j : Sends b G H p) : J = H := by
+  ext u v
+  obtain ⟨x,rfl⟩ := p.surjective u
+  obtain ⟨y,rfl⟩ := p.surjective v
+  exact (h.2 _ _).trans (j.2 _ _).symm
+
+private theorem fixed_iff_fits {J : Graph d} (e : G ≃g J) (hc : G.Connected) :
+    fixedLayers d J ↔ Fits G (e.symm (root d)) e.toEquiv := by
+  rw [fixedLayers_iff_dist (e.connected_iff.mp hc)]
+  constructor
+  · intro h v
+    have he := mapDist e (e.symm (root d)) v
+    simpa using (h (e v)).symm.trans (by simpa using he)
+  · intro h v
+    obtain ⟨x,rfl⟩ := e.surjective v
+    have he := mapDist e (e.symm (root d)) x
+    exact (by simpa using he : J.dist (root d) (e x) = _).trans (h x).symm
+
+private abbrev InClass (b : Bool) (G : Graph d) :=
+  {J : Graph d // J ∈ isoClass d b G ∧ fixedLayers d J}
+
+private def flatten {b : Bool} {G : Graph d}
+    (x : Σ J : InClass b G, {p // Sends b G J.1 p}) :
+    Equiv.Perm (Vertex d) := x.2.1
+
+private theorem flatten_injective {b : Bool} (G : Graph d) :
+    Function.Injective (flatten (b := b) (G := G)) := by
+  rintro ⟨⟨J,hj⟩,⟨p,hp⟩⟩ ⟨⟨H,hh⟩,⟨q,hq⟩⟩ he
+  change p = q at he
+  subst q
+  obtain rfl := target_unique hp hq
+  rfl
+
+private theorem sameLabeling {b : Bool} {G : Graph d}
+    (x y : Σ r : Eligible b G, {p // Fits G r.1 p}) (h : x.2.1 = y.2.1) : x = y := by
+  obtain ⟨⟨a,ha⟩,⟨p,hp⟩⟩ := x
+  obtain ⟨⟨c,hc⟩,⟨q,hq⟩⟩ := y
+  change p = q at h
+  subst q
+  obtain rfl := p.injective ((fits_root hp).trans (fits_root hq).symm)
+  rfl
+
+private noncomputable def labelingEquiv {b : Bool} (hc : G.Connected) :
+    (Σ J : InClass b G, {p // Sends b G J.1 p}) ≃
+    (Σ r : Eligible b G, {p // Fits G r.1 p}) := by
+  let f (x : Σ J : InClass b G, {p // Sends b G J.1 p}) :
+      Σ r : Eligible b G, {p // Fits G r.1 p} := by
+    let e := toIso x.2.2
+    have ht := (fixed_iff_fits e hc).mp x.1.2.2
+    exact ⟨⟨e.symm (root d),fun hb => e.injective (by
+      rw [e.apply_symm_apply]; exact (x.2.2.1 hb).symm),fits_profile ht⟩,⟨x.2.1,ht⟩⟩
+  apply Equiv.ofBijective f
+  constructor
+  · intro x y he
+    exact flatten_injective G (congrArg (fun z : Σ r : Eligible b G, {p // Fits G r.1 p} => z.2.1) he)
+  · rintro ⟨⟨r,hr⟩,⟨p,hp⟩⟩
+    have hroot := fits_root hp
+    have hfix (hb : b = true) : p (root d) = root d := hr.1 hb ▸ hroot
+    let e := SimpleGraph.Iso.map p G
+    have er : e.symm (root d) = r := e.injective (by rw [e.apply_symm_apply]; exact hroot.symm)
+    have hl : fixedLayers d (G.map p) := (fixed_iff_fits e hc).mpr (by rw [er]; exact hp)
+    refine ⟨⟨⟨G.map p,⟨⟨e,hfix⟩,hl⟩⟩,⟨p,sends_map p hfix⟩⟩,?_⟩
+    exact sameLabeling _ _ rfl
+
+
+private noncomputable def isoTorsor {b : Bool} {J : Graph d} (h : J ∈ isoClass d b G) :
+    {p // Sends b G J p} ≃ {q // Sends b J J q} := by
+  let e := h.choose
+  have hr : b = true → e (root d) = root d := h.choose_spec
+  have hs (hb : b = true) : e.symm (root d) = root d := e.injective (by simp [hr hb])
+  exact {
+    toFun := fun p => ⟨e.symm.toEquiv.trans p.1, fun hb => by
+      change p.1 (e.symm (root d)) = _; rw [hs hb,p.2.1 hb],
+      fun u v => (p.2.2 _ _).trans e.symm.map_rel_iff⟩
+    invFun := fun q => ⟨e.toEquiv.trans q.1, fun hb => by
+      change q.1 (e (root d)) = _; rw [hr hb,q.2.1 hb],
+      fun u v => (q.2.2 _ _).trans e.map_rel_iff⟩
+    left_inv := fun p => Subtype.ext (Equiv.ext fun x => by
+      change p.1 (e.symm (e x)) = p.1 x; simp)
+    right_inv := fun q => Subtype.ext (Equiv.ext fun x => by
+      change q.1 (e (e.symm x)) = q.1 x; simp) }
+
+set_option maxHeartbeats 1600000 in
+private theorem class_mass {b t c} (hg : graphConditions t c G) :
+    ∑ H : InClass b G, automorphisms d b H.1 =
+      Nat.card (Eligible b G) * ∏ i, (d i).factorial := by
+  classical
+  have h := Nat.card_congr (labelingEquiv (b := b) hg.1)
+  rw [Nat.card_sigma, Nat.card_sigma] at h
+  have h1 (H : InClass b G) : Nat.card {p // Sends b G H.1 p} = automorphisms d b H.1 :=
+    (Nat.card_congr (isoTorsor H.2.1)).trans (Nat.card_coe_set_eq _)
+  simpa only [h1, fun r : Eligible b G => countFits hg r.1 r.2.2, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul, Nat.cast_id, Nat.card_eq_fintype_card] using h
+
+
+
+private theorem memSelf (b : Bool) (G : Graph d) : G ∈ isoClass d b G :=
+  ⟨SimpleGraph.Iso.refl,fun _ => rfl⟩
+
+private theorem memTrans {b} {J H : Graph d} (h : J ∈ isoClass d b G) (j : H ∈ isoClass d b J) :
+    H ∈ isoClass d b G := by
+  obtain ⟨e,he⟩ := h
+  obtain ⟨f,hf⟩ := j
+  exact ⟨e.trans f,fun hb => by change f (e _) = _; rw [he hb,hf hb]⟩
+
+private theorem memSymm {b} {J : Graph d} (h : J ∈ isoClass d b G) :
+    G ∈ isoClass d b J := by
+  obtain ⟨e,he⟩ := h
+  exact ⟨e.symm,fun hb => e.injective (by simp [he hb])⟩
+
+private theorem class_eq_iff {b} {J : Graph d} :
+    isoClass d b J = isoClass d b G ↔ J ∈ isoClass d b G := by
+  constructor
+  · intro he
+    rw [← he]
+    exact memSelf b J
+  · intro h
+    exact Set.ext fun H => ⟨memTrans h,memTrans (memSymm h)⟩
+
+private abbrev Valid (b t : Bool) (c : Option ℕ) (G : Graph d) :=
+  graphConditions t c G ∧ ∃ r : Vertex d, (b = true → r = root d) ∧ profile d G r
+
+private abbrev Classes (d : Fin k → ℕ) (b t : Bool) (c : Option ℕ) :=
+  ↥(isoClass d b '' {G : Graph d | Valid b t c G})
+
+private abbrev Labeled (d : Fin k → ℕ) (t : Bool) (c : Option ℕ) :=
+  {G : Graph d // graphConditions t c G ∧ fixedLayers d G}
+
+private theorem labelValid (b : Bool) {t c} (x : Labeled d t c) : Valid b t c x.1 := by
+  refine ⟨x.2.1,root d,fun _ => rfl, fits_profile (p := Equiv.refl _) ?_⟩
+  exact fun v => ((fixedLayers_iff_dist x.2.1.1).mp x.2.2 v).symm
+
+private def toClass (b : Bool) {t c} (x : Labeled d t c) : Classes d b t c :=
+  ⟨isoClass d b x.1,x.1,labelValid b x,rfl⟩
+
+private def classFiber {b t c} (hg : Valid b t c G) :
+    {x : Labeled d t c // toClass b x = ⟨isoClass d b G,G,hg,rfl⟩} ≃ InClass b G where
+  toFun x := ⟨x.1.1,class_eq_iff.mp (congrArg Subtype.val x.2),x.1.2.2⟩
+  invFun H := ⟨⟨H.1,mapGood H.2.1.choose hg.1,H.2.2⟩,Subtype.ext (class_eq_iff.mpr H.2.1)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+private noncomputable def denominator (b : Bool) (G : Graph d) : ℕ :=
+  if b = true then 1 else {r : Vertex d | profile d G r}.ncard
+
+private theorem denom_card {b t c} (hg : Valid b t c G) :
+    denominator b G = Nat.card (Eligible b G) := by
+  cases b with
+  | false =>
+    unfold denominator
+    simp only [Bool.false_eq_true, if_false]
+    rw [← Nat.card_coe_set_eq]
+    exact Nat.card_congr (Equiv.subtypeEquivRight (fun x => by simp))
+  | true =>
+    have ⟨r,hr,hp⟩ := hg.2
+    have ep : Eligible true G ≃ Unit := {
+      toFun := fun _ => ()
+      invFun := fun _ => ⟨r,hr,hp⟩
+      left_inv := fun x => Subtype.ext ((hr rfl).trans (x.2.1 rfl).symm)
+      right_inv := fun _ => rfl }
+    simpa [denominator] using (Nat.card_congr ep).symm
+
+private theorem denom_invariant {b} {J : Graph d} (hj : J ∈ isoClass d b G) :
+    denominator b J = denominator b G := by
+  obtain ⟨e,he⟩ := hj
+  unfold denominator
+  split_ifs
+  · rfl
+  exact (Set.ncard_congr' (e.toEquiv.subtypeEquiv fun r => mapProfile e r)).symm
+
+
+private noncomputable def weight (b : Bool) (G : Graph d) : ℚ :=
+  (automorphisms d b G : ℚ) / (denominator b G : ℚ)
+
+set_option maxHeartbeats 1600000 in
+private theorem fiber_sum {b t c} (C : Classes d b t c) :
+    ∑ x : {x : Labeled d t c // toClass b x = C}, weight b x.1.1 =
+      (∏ i, ((d i).factorial : ℚ)) := by
+  obtain ⟨C,B,hB,rfl⟩ := C
+  change Valid b t c B at hB
+  trans ∑ H : InClass b B, weight b H.1
+  · apply Fintype.sum_equiv (classFiber hB)
+    intro x; rfl
+  have hc : (∑ H : InClass b B, (automorphisms d b H.1 : ℚ)) =
+      (Nat.card (Eligible b B) : ℚ) * (∏ i, ((d i).factorial : ℚ)) := by
+    exact_mod_cast class_mass (b := b) hB.1
+  have same (H : InClass b B) : weight b H.1 = (automorphisms d b H.1 : ℚ) / denominator b B := by
+    rw [weight,denom_invariant H.2.1]
+  simp_rw [same]
+  rw [← Finset.sum_div, hc, denom_card hB]
+  obtain ⟨r,hr⟩ := hB.2
+  let : Nonempty (Eligible b B) := ⟨⟨r,hr⟩⟩
+  have hn : (Nat.card (Eligible b B) : ℚ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
+  field_simp
+
+set_option maxHeartbeats 1600000 in
+theorem count_profile_classes (d : Fin k → ℕ) (b t : Bool) (c : Option ℕ) :
+    (classCount d b t c : ℚ) = labeledSum d b t c := by
+  classical
+  let L : ℚ := ∏ i, ((d i).factorial : ℚ)
+  have hL : L ≠ 0 := by dsimp [L]; positivity
+  have raw : labeledSum d b t c = (∑ x : Labeled d t c, weight b x.1) / L := by
     unfold labeledSum
-    rw [Finset.sum_filter]
-  have hmaps : ∀ G ∈ FixedFin, isoClass d rooted G ∈ ClassesFin := by
-    intro G hG
-    rw [Finset.mem_filter] at hG
-    rcases hG with ⟨_, hcond, hfix⟩
-    refine Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩)
-    exact ⟨hcond, root d, fun _ => rfl, profile_of_fixedLayers hcond.1 hfix⟩
-  have hfib_sum := Finset.sum_fiberwise_of_maps_to hmaps w
-  have hclass_val : ∀ C ∈ ClassesFin,
-      ∑ G ∈ FixedFin.filter (fun G => isoClass d rooted G = C), w G =
-        ∏ i : Fin k, ((d i).factorial : ℚ) := by
-    intro C hC
-    rw [Finset.mem_image] at hC
-    rcases hC with ⟨G₀, hG₀_mem, rfl⟩
-    rw [Finset.mem_filter] at hG₀_mem
-    rcases hG₀_mem.2 with ⟨hG₀_cond, r₀, hr₀_root, hr₀_prof⟩
-    obtain ⟨π₀, hπ₀⟩ := exists_dist_perm_of_profile hG₀_cond.1 hG₀_cond.2.1 hr₀_prof
-    let G₁ := relabelGraph G₀ π₀
-    let he₁ : G₀ ≃g G₁ := isoOfRelabel G₀ π₀
-    have hπ₀_root : π₀ r₀ = root d := (level_eq_zero_iff _).mp (by simpa using (hπ₀ r₀).symm)
-    have he₁_root : rooted = true → he₁ (root d) = root d := fun hr => by
-      change π₀ (root d) = root d
-      calc
-        π₀ (root d) = π₀ r₀ := congrArg π₀ (hr₀_root hr).symm
-        _ = root d := hπ₀_root
-    have hG₁_cond : graphConditions trees cap G₁ := (graphConditions_iso_iff he₁).mp hG₀_cond
-    have hG₁_fix : fixedLayers d G₁ := by
-      refine fixedLayers_of_dist_eq_level hG₁_cond.1 fun x => ?_
-      have hdist := relabelGraph_dist hG₀_cond.1 π₀ r₀ (π₀.symm x)
-      rw [hπ₀_root, Equiv.apply_symm_apply] at hdist
-      rw [hdist, hπ₀ (π₀.symm x), Equiv.apply_symm_apply]
-    have hG₁_cls : isoClass d rooted G₁ = isoClass d rooted G₀ :=
-      (isoClass_mem_iff d rooted G₀ G₁).mp ⟨he₁, he₁_root⟩
-    let FibSet : Set (Graph d) :=
-      {G : Graph d | graphConditions trees cap G ∧ fixedLayers d G ∧
-        isoClass d rooted G = isoClass d rooted G₁}
-    have hfib_eq : FixedFin.filter (fun G => isoClass d rooted G = isoClass d rooted G₀) =
-        FibSet.toFinset := by
-      ext G
-      simp [FixedFin, FibSet, hG₁_cls, and_assoc]
-    have hw_const : ∀ G ∈ FixedFin.filter (fun G => isoClass d rooted G = isoClass d rooted G₀),
-        w G = w G₁ := by
-      intro G hG
-      rw [Finset.mem_filter] at hG
-      have hG_cls : G ∈ isoClass d rooted G₁ := by
-        rw [isoClass_mem_iff, hG₁_cls]
-        exact hG.2
-      rcases hG_cls with ⟨e, he⟩
-      simp only [w, automorphisms_iso_eq d rooted e he, ncard_profile_iso e hG₁_cond.1]
-    rw [Finset.sum_congr rfl hw_const, Finset.sum_const, nsmul_eq_mul, hfib_eq,
-      ← Set.ncard_coe_finset, Set.coe_toFinset]
-    exact doubleCount_class d rooted trees cap G₁ ⟨hG₁_cond, hG₁_fix⟩
-  rw [hclass_card, hlabeled, ← hfib_sum, Finset.sum_congr rfl hclass_val, Finset.sum_const,
-    nsmul_eq_mul]
-  have hden_ne : (∏ i : Fin k, ((d i).factorial : ℚ)) ≠ 0 := by
-    refine Finset.prod_ne_zero_iff.mpr fun i _ => ?_
-    exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (d i))
-  exact (mul_div_cancel_right₀ (ClassesFin.card : ℚ) hden_ne).symm
+    congr 1
+    have hw (G : Graph d) : weight b G = (automorphisms d b G : ℚ) /
+        (if b = true then 1 else ({v : Vertex d | profile d G v}.ncard : ℚ)) := by
+      cases b <;> simp [weight,denominator]
+    simp_rw [← hw]
+    rw [← Finset.sum_filter]
+    exact Finset.sum_subtype _ (fun x => by simp) _
+  rw [raw, ← Fintype.sum_fiberwise (toClass b) (fun x : Labeled d t c => weight b x.1)]
+  simp_rw [fiber_sum]
+  have hcard : classCount d b t c = Fintype.card (Classes d b t c) :=
+    (Nat.card_coe_set_eq _).symm.trans Nat.card_eq_fintype_card
+  rw [hcard,Finset.sum_const,Finset.card_univ,nsmul_eq_mul]
+  change _ = _ * L / L
+  field_simp
 
-end Bijections
 
-end OMA.S_mo_136648_Proof
+end OMA.S_mo_136648
 
-/-- Proof of all three parts of `OMA.S_mo_136648.main` via the unified Orbit-Stabilizer
-double-counting identity `classCount = labeledSum`. -/
 theorem OMA.solution : type_of% @OMA.S_mo_136648.main := by
   intro k d c
-  exact ⟨OMA.S_mo_136648_Proof.classCount_eq_labeledSum d true true none,
-    OMA.S_mo_136648_Proof.classCount_eq_labeledSum d true true (some c),
-    OMA.S_mo_136648_Proof.classCount_eq_labeledSum d false false none⟩
+  exact ⟨OMA.S_mo_136648.count_profile_classes d true true none,
+    OMA.S_mo_136648.count_profile_classes d true true (some c),
+    OMA.S_mo_136648.count_profile_classes d false false none⟩

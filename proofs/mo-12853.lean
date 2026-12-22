@@ -22,5 +22,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_12853.main) := by
     rw [← Measure.map_apply (f := fun p : ℝ × ℝ => p.1 / p.2) (measurable_fst.div measurable_snd) measurableSet_Icc, h3, us 3 measurableSet_Icc]; simp
   refine one_ne_zero (m1.symm.trans (measure_mono_null (fun p hp => ?_) (measure_union_null z1 z2)))
   by_contra hc
-  simp only [Set.mem_union, Set.mem_preimage, Set.mem_compl_iff, not_or, not_not, I, Set.mem_Icc] at hc
+  simp [I] at hc
   linarith [(le_div_iff₀ (by linarith : (0 : ℝ) < p.2)).1 hp.1]

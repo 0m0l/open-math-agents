@@ -1,156 +1,120 @@
 import OMAStatements.S_arxiv_1805_00575
-import Mathlib
 
+namespace OMA.Fab
 open OMA.S_arxiv_1805_00575
 
-namespace OMA.P1805
+lemma all_sum {n : ℕ} (B : Fin (n + 1) → Matrix (Fin n) (Fin n) ℝ) :
+    ∑ σ : Equiv.Perm (Fin (n + 1)), ((Equiv.Perm.sign σ : ℤ) : ℝ) * vertexTensor σ B = 0 := by
+  unfold vertexTensor
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun x _ => ?_
+  have hdet : (Matrix.of fun i j : Fin (n + 1) => B i (x i) (x j)).det = 0 := by
+    obtain ⟨i, j, hij, hx⟩ : ∃ i j, i ≠ j ∧ x i = x j := by
+      by_contra hcon
+      push_neg at hcon
+      have hinj : Function.Injective x := fun i j h => by
+        by_contra hne; exact hcon i j hne h
+      have := Fintype.card_le_of_injective x hinj
+      simp at this
+    exact Matrix.det_zero_of_column_eq hij (fun k => by simp [hx])
+  rw [← Matrix.det_transpose, Matrix.det_apply'] at hdet
+  simpa using hdet
 
-lemma trace_edge (n : ℕ) (hn : 0 < n) (a b : Fin n) :
-    ∑ u, edgeMatrix n a b u u = 0 := by
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+lemma fixed_zero {d n : ℕ} (σ : Equiv.Perm (Fin d)) (i0 : Fin d) (h : σ i0 = i0)
+    (B : Fin d → Matrix (Fin n) (Fin n) ℝ) (htr : ∑ y, B i0 y y = 0) :
+    vertexTensor σ B = 0 := by
+  unfold vertexTensor
+  rcases isEmpty_or_nonempty (Fin n) with he | ⟨⟨y0⟩⟩
+  · have : IsEmpty (Fin d → Fin n) := ⟨fun x => he.false (x i0)⟩
+    simp
+  rw [← (Equiv.piSplitAt i0 (fun _ => Fin n)).symm.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_eq_zero fun z _ => ?_
+  have hne : ∀ i, i ≠ i0 → σ i ≠ i0 := fun i hi hσ => hi (σ.injective (hσ.trans h.symm))
+  have key : ∀ y : Fin n,
+      ∏ i, B i (((Equiv.piSplitAt i0 (fun _ => Fin n)).symm (y, z)) i)
+        (((Equiv.piSplitAt i0 (fun _ => Fin n)).symm (y, z)) (σ i)) =
+      B i0 y y * ∏ i ∈ Finset.univ.erase i0,
+        B i (((Equiv.piSplitAt i0 (fun _ => Fin n)).symm (y0, z)) i)
+        (((Equiv.piSplitAt i0 (fun _ => Fin n)).symm (y0, z)) (σ i)) := by
+    intro y
+    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i0)]
+    congr 1
+    · rw [h]; simp [Equiv.piSplitAt]
+    · refine Finset.prod_congr rfl fun i hi => ?_
+      have hi' : i ≠ i0 := Finset.ne_of_mem_erase hi
+      simp [Equiv.piSplitAt, hi', hne i hi']
+  simp_rw [key]
+  rw [← Finset.sum_mul, htr, zero_mul]
+
+lemma edge_tr {n : ℕ} (hn : 0 < n) (a b : Fin n) : ∑ y, edgeMatrix n a b y y = 0 := by
   unfold edgeMatrix
   rw [Finset.sum_sub_distrib]
-  by_cases h : a = b
-  · subst h
+  have hn' : (n : ℝ) ≠ 0 := by positivity
+  by_cases hab : a = b
+  · subst hab
     simp
     field_simp
     norm_num
-  · have h1 : ∀ u : Fin n, ¬ (u = a ∧ u = b) := fun u hu => h (hu.1.symm.trans hu.2)
-    simp [h1, h]
+  · have : ∀ u : Fin n, ¬(u = a ∧ u = b) := fun u h => hab (h.1 ▸ h.2)
+    simp [this, hab]
 
-lemma vt_fixed {m n : ℕ} (σ : Equiv.Perm (Fin (m + 1)))
-    (B : Fin (m + 1) → Matrix (Fin n) (Fin n) ℝ) (i0 : Fin (m + 1)) (hfix : σ i0 = i0)
-    (htr : ∑ u, B i0 u u = 0) : vertexTensor σ B = 0 := by
-  have hk : ∀ j : Fin m, ∃ k : Fin m, i0.succAbove k = σ (i0.succAbove j) := by
-    intro j
-    apply Fin.exists_succAbove_eq
-    intro h
-    have h2 : σ (i0.succAbove j) = σ i0 := h.trans hfix.symm
-    exact Fin.succAbove_ne i0 j (σ.injective h2)
-  choose κ hκ using hk
-  have key : ∀ (u : Fin n) (y : Fin m → Fin n),
-      ∏ i, B i ((Fin.insertNth i0 u y : Fin (m + 1) → Fin n) i)
-          ((Fin.insertNth i0 u y : Fin (m + 1) → Fin n) (σ i))
-        = B i0 u u * ∏ j, B (i0.succAbove j) (y j) (y (κ j)) := by
-    intro u y
-    rw [Fin.prod_univ_succAbove _ i0, hfix, Fin.insertNth_apply_same]
-    congr 1
-    apply Finset.prod_congr rfl
-    intro j _
-    rw [← hκ j, Fin.insertNth_apply_succAbove, Fin.insertNth_apply_succAbove]
-  unfold vertexTensor
-  rw [← (Fin.insertNthEquiv (fun _ => Fin n) i0).sum_comp, Fintype.sum_prod_type]
-  have e2 : ∀ (u : Fin n) (y : Fin m → Fin n),
-      ∏ i, B i ((Fin.insertNthEquiv (fun _ => Fin n) i0) (u, y) i)
-          ((Fin.insertNthEquiv (fun _ => Fin n) i0) (u, y) (σ i))
-        = B i0 u u * ∏ j, B (i0.succAbove j) (y j) (y (κ j)) := fun u y => key u y
-  simp only [e2]
-  simp only [← Finset.mul_sum]
-  rw [← Finset.sum_mul, htr, zero_mul]
-
-lemma antisym_zero (n : ℕ) (B : Fin (n + 1) → Matrix (Fin n) (Fin n) ℝ) :
-    ∑ σ : Equiv.Perm (Fin (n + 1)), ((Equiv.Perm.sign σ : ℤ) : ℝ) * vertexTensor σ B = 0 := by
-  unfold vertexTensor
-  simp only [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero
-  intro x _
-  obtain ⟨r, r', hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt x (by simp)
-  have hdet := Matrix.det_zero_of_row_eq
-    (M := (Matrix.of fun r c => B c (x c) (x r) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) hne
-    (by
-      ext c
-      simp [heq])
-  rw [Matrix.det_apply'] at hdet
-  simp only [Matrix.of_apply] at hdet
-  exact hdet
-
-lemma tangle_sum_zero (n : ℕ) (B : Fin (n + 1) → Matrix (Fin n) (Fin n) ℝ)
-    (htr : ∀ i, ∑ u, B i u u = 0) :
+lemma tangle_sum {n : ℕ} (B : Fin (n + 1) → Matrix (Fin n) (Fin n) ℝ)
+    (htr : ∀ i, ∑ y, B i y y = 0) :
     ∑ σ : Tangle (n + 1), ((Equiv.Perm.sign σ.val : ℤ) : ℝ) * vertexTensor σ.val B = 0 := by
-  rw [← Finset.sum_subtype
-    (Finset.univ.filter (fun σ : Equiv.Perm (Fin (n + 1)) => ∀ i, σ i ≠ i)) (by simp)
-    (fun σ => ((Equiv.Perm.sign σ : ℤ) : ℝ) * vertexTensor σ B)]
-  have hsub := Finset.sum_subset
-    (Finset.filter_subset (fun σ : Equiv.Perm (Fin (n + 1)) => ∀ i, σ i ≠ i) Finset.univ)
-    (f := fun σ => ((Equiv.Perm.sign σ : ℤ) : ℝ) * vertexTensor σ B)
-    (by
-      intro σ _ hσ
-      have h1 : ¬ ∀ i, σ i ≠ i := fun h => hσ (Finset.mem_filter.mpr ⟨Finset.mem_univ σ, h⟩)
-      have h2 : ∃ i, σ i = i := by
-        by_contra hc
-        exact h1 (fun i hi => hc ⟨i, hi⟩)
-      obtain ⟨i0, hi0⟩ := h2
-      show ((Equiv.Perm.sign σ : ℤ) : ℝ) * vertexTensor σ B = 0
-      rw [vt_fixed σ B i0 hi0 (htr i0), mul_zero])
-  rw [hsub]
-  exact antisym_zero n B
+  have h := all_sum B
+  rw [← Finset.sum_subtype (Finset.univ.filter (fun σ : Equiv.Perm (Fin (n + 1)) => ∀ i, σ i ≠ i))
+    (by simp) (fun σ => ((Equiv.Perm.sign σ : ℤ) : ℝ) * vertexTensor σ B)]
+  rw [Finset.sum_filter]
+  refine Eq.trans (Finset.sum_congr rfl fun σ _ => ?_) h
+  split_ifs with hp
+  · rfl
+  · simp only [not_forall, not_not] at hp
+    obtain ⟨i0, hi0⟩ := hp
+    rw [fixed_zero σ i0 hi0 B (htr i0)]; simp
 
-lemma alg (s k N v A C : ℝ) (hk : k ≠ 0) :
-    s * k * (N * k⁻¹ * v * (A * C)) = N * v * C * (s * A) := by
-  linear_combination (s * N * v * A * C) * (mul_inv_cancel₀ hk)
+lemma exists_tangle (n : ℕ) (hn : 0 < n) : Nonempty (Tangle (n + 1)) := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  refine ⟨⟨finRotate (m + 1 + 1), fun i => ?_⟩⟩
+  rw [finRotate_succ_apply]
+  intro h
+  have h1 : (1 : Fin (m + 1 + 1)) = 0 := by simpa using h
+  simp at h1
 
-end OMA.P1805
+end OMA.Fab
 
-open OMA.P1805 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1805_00575.main := by
   intro n hn
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  refine ⟨fun σ => ((Equiv.Perm.sign σ.val : ℤ) : ℝ)
-    * (n : ℝ) ^ σ.val.cycleFactorsFinset.card, ?_, ?_⟩
-  · intro h
-    have hsupp : (finRotate (n + 1)).support = Finset.univ :=
-      support_finRotate_of_le (by omega)
-    have hder : ∀ i, finRotate (n + 1) i ≠ i := by
-      intro i
-      have hi : i ∈ (finRotate (n + 1)).support := by
-        rw [hsupp]
-        exact Finset.mem_univ i
-      exact Equiv.Perm.mem_support.mp hi
-    have h2 : ((Equiv.Perm.sign (finRotate (n + 1)) : ℤ) : ℝ)
-        * (n : ℝ) ^ (finRotate (n + 1)).cycleFactorsFinset.card = 0 :=
-      congrFun h ⟨finRotate (n + 1), hder⟩
-    rcases mul_eq_zero.mp h2 with h3 | h3
-    · rcases Int.units_eq_one_or (Equiv.Perm.sign (finRotate (n + 1))) with h4 | h4
-      · rw [h4] at h3
-        norm_num at h3
-      · rw [h4] at h3
-        norm_num at h3
-    · exact pow_ne_zero _ hn0 h3
+  have hn' : (n : ℝ) ≠ 0 := by positivity
+  refine ⟨fun σ => ((Equiv.Perm.sign σ.val : ℤ) : ℝ) * (n : ℝ) ^ σ.val.cycleFactorsFinset.card, ?_, ?_⟩
+  · intro hc
+    obtain ⟨σ0⟩ := OMA.Fab.exists_tangle n hn
+    have h := congrFun hc σ0
+    simp only [Pi.zero_apply, mul_eq_zero] at h
+    rcases h with h | h
+    · rcases Int.units_eq_one_or (Equiv.Perm.sign σ0.val) with h1 | h1 <;> rw [h1] at h <;> simp at h
+    · exact pow_ne_zero _ hn' h
   · intro τ
-    have step : ∀ σ : Tangle (n + 1),
-        (((Equiv.Perm.sign σ.val : ℤ) : ℝ) * (n : ℝ) ^ σ.val.cycleFactorsFinset.card)
-            * pairing n σ τ
-          = ∑ a : Fin (n + 1) → Fin n, ∑ b : Fin (n + 1) → Fin n,
-              ((n : ℝ) ^ (n + 1) * vertexScale n τ
-                  * vertexTensor τ.val (fun i => edgeMatrix n (a i) (b i)))
-                * (((Equiv.Perm.sign σ.val : ℤ) : ℝ)
-                  * vertexTensor σ.val (fun i => edgeMatrix n (a i) (b i))) := by
+    have e : ∀ σ : OMA.S_arxiv_1805_00575.Tangle (n + 1),
+        ((Equiv.Perm.sign σ.val : ℤ) : ℝ) * (n : ℝ) ^ σ.val.cycleFactorsFinset.card *
+          OMA.S_arxiv_1805_00575.pairing n σ τ =
+        ∑ a : Fin (n + 1) → Fin n, ∑ b : Fin (n + 1) → Fin n,
+          (((Equiv.Perm.sign σ.val : ℤ) : ℝ) *
+            OMA.S_arxiv_1805_00575.vertexTensor σ.val
+              (fun i => OMA.S_arxiv_1805_00575.edgeMatrix n (a i) (b i))) *
+          ((n : ℝ) ^ (n + 1) * OMA.S_arxiv_1805_00575.vertexScale n τ *
+            OMA.S_arxiv_1805_00575.vertexTensor τ.val
+              (fun i => OMA.S_arxiv_1805_00575.edgeMatrix n (a i) (b i))) := by
       intro σ
-      have hk : (n : ℝ) ^ σ.val.cycleFactorsFinset.card ≠ 0 := pow_ne_zero _ hn0
-      have e1 : pairing n σ τ = ∑ a : Fin (n + 1) → Fin n, ∑ b : Fin (n + 1) → Fin n,
-          ((n : ℝ) ^ (n + 1) * vertexScale n σ * vertexScale n τ)
-            * (vertexTensor σ.val (fun i => edgeMatrix n (a i) (b i))
-              * vertexTensor τ.val (fun i => edgeMatrix n (a i) (b i))) := by
-        unfold pairing tensorPairing
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro a _
-        rw [Finset.mul_sum]
-      rw [e1, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro a _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro b _
-      exact alg _ _ _ _ _ _ hk
-    refine (Finset.sum_congr rfl (fun σ _ => step σ)).trans ?_
+      have hp : (n : ℝ) ^ σ.val.cycleFactorsFinset.card ≠ 0 := pow_ne_zero _ hn'
+      unfold OMA.S_arxiv_1805_00575.pairing OMA.S_arxiv_1805_00575.tensorPairing
+      simp only [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+      simp only [OMA.S_arxiv_1805_00575.vertexScale]
+      field_simp
+    simp_rw [e]
     rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
-    intro a _
+    refine Finset.sum_eq_zero fun a _ => ?_
     rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
-    intro b _
-    rw [← Finset.mul_sum,
-      tangle_sum_zero n (fun i => edgeMatrix n (a i) (b i))
-        (fun i => trace_edge n hn (a i) (b i)), mul_zero]
+    refine Finset.sum_eq_zero fun b _ => ?_
+    rw [← Finset.sum_mul, OMA.Fab.tangle_sum _ (fun i => OMA.Fab.edge_tr hn _ _), zero_mul]

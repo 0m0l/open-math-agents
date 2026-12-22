@@ -1,539 +1,389 @@
 import OMAReductions.R_oeis_a046160_R1
-import Mathlib
 
-/-!
-# oeis-a046160.R1.H1: every admissible bend occurs in Soddy's bowl
-
-Write `N x y = x^2 - x*y + y^2` (the Eisenstein norm). For `b > 0` with `b % 3 ∈ {0, 2}` put
-`n = b - 1`, so `3 ∤ n`. Then:
-* `n ∣ N x y + 1` is solvable (`a046160_lemmaA`): a pigeonhole root modulo each prime `p ≠ 3`
-  (`FiniteField.exists_root_sum_quadratic`), Hensel lifting to prime powers, and CRT.
-* With `n * m = N x y + 1` the integer quintuple `(-1, n+1, m+1, n+m+1+2x-y, n+m+1+x-2y)`
-  satisfies the Descartes relation and has positive entries after the first.
-* Every such quintuple is reached from `bends` up to a relabelling of positions
-  (`a046160_descent`): reflecting an entry larger than a third of the total sum lowers the sum
-  and keeps the entries positive; when no entry can be lowered the quintuple is a permutation of
-  `(-1, 2, 2, 3, 3)`.
-* The length bound comes from the depth argument of the reduction (`a046160_short_word`, copied
-  here because the original is private).
--/
-
+/- Word shortening from the merged reductions/oeis-a046160.R1.lean, Apache-2.0. -/
 open OMA.S_oeis_a046160
 
-def a046160_unitRow (a : Fin 5) : Column := fun j => if j=a then 1 else 0
-def a046160_fire (u : Column) (i : Fin 5) : Column := fun j =>
+private def unitRow (a : Fin 5) : Column := fun j => if j=a then 1 else 0
+private def fire (u : Column) (i : Fin 5) : Column := fun j =>
   if j=i then -u i else u j + u i
 
-theorem a046160_fire_twice (u : Column) (i : Fin 5) : a046160_fire (a046160_fire u i) i = u := by
+private theorem fire_twice (u : Column) (i : Fin 5) : fire (fire u i) i = u := by
   funext j
-  by_cases h : j=i <;> simp [a046160_fire,h]
+  by_cases h : j=i <;> simp [fire,h]
 
-theorem a046160_fire_zero (u : Column) {i : Fin 5} (h : u i=0) : a046160_fire u i = u := by
+private theorem fire_zero (u : Column) {i : Fin 5} (h : u i=0) : fire u i = u := by
   funext j
-  by_cases e : j=i <;> simp [a046160_fire,e,h]
+  by_cases e : j=i <;> simp [fire,e,h]
 
-theorem a046160_braid (u : Column) {i j : Fin 5} (h : i≠j) :
-    a046160_fire (a046160_fire (a046160_fire u i) j) i = a046160_fire (a046160_fire (a046160_fire u j) i) j := by
+private theorem braid (u : Column) {i j : Fin 5} (h : i≠j) :
+    fire (fire (fire u i) j) i = fire (fire (fire u j) i) j := by
   funext k
   have hj : j ≠ i := Ne.symm h
-  by_cases a:k=i <;> by_cases b:k=j
-  all_goals simp_all [a046160_fire]
-  all_goals ring
+  by_cases a:k=i <;> by_cases b:k=j <;> simp_all [fire] <;> ring
 
-inductive a046160_Asc (a : Fin 5) : ℕ → Column → Prop
-  | base : a046160_Asc a 0 (a046160_unitRow a)
-  | step {n u} (i : Fin 5) : a046160_Asc a n u → 0 < u i → a046160_Asc a (n+1) (a046160_fire u i)
+private inductive Asc (a : Fin 5) : ℕ → Column → Prop
+  | base : Asc a 0 (unitRow a)
+  | step {n u} (i : Fin 5) : Asc a n u → 0 < u i → Asc a (n+1) (fire u i)
 
 /-- A negative firing from an ascending path can be reached by a shorter ascending path. -/
-theorem a046160_exchange (a : Fin 5) (n : ℕ) : ∀ (u : Column), a046160_Asc a n u →
-    ∀ i, u i < 0 → ∃ t < n, a046160_Asc a t (a046160_fire u i) := by
+private theorem exchange (a : Fin 5) (n : ℕ) : ∀ (u : Column), Asc a n u →
+    ∀ i, u i < 0 → ∃ t < n, Asc a t (fire u i) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro u hu i hi
     cases hu with
-    | base => by_cases e:i=a <;> simp [a046160_unitRow,e] at hi
+    | base => by_cases e:i=a <;> simp [unitRow,e] at hi
     | @step k v j hv hj =>
       by_cases he : j=i
       · subst j
-        exact ⟨k,by omega,by simpa [a046160_fire_twice] using hv⟩
-      · have neg : v i + v j < 0 := by simpa [a046160_fire, Ne.symm he] using hi
+        exact ⟨k,by omega,by simpa [fire_twice] using hv⟩
+      · have neg : v i + v j < 0 := by simpa [fire, Ne.symm he] using hi
         have hvi : v i < 0 := by omega
         obtain ⟨t,ht,htv⟩ := ih k (by omega) v hv i hvi
-        have hj' : a046160_fire v i j < 0 := by simpa [a046160_fire,he,add_comm] using neg
-        obtain ⟨s,hs,hsv⟩ := ih t (by omega) (a046160_fire v i) htv j hj'
-        have hpos : 0 < a046160_fire (a046160_fire v i) j i := by
-          simp [a046160_fire,he,Ne.symm he]; omega
-        have hpos' : 0 < a046160_fire (a046160_fire (a046160_fire v i) j) i j := by
-          simp [a046160_fire,he,Ne.symm he]; omega
+        have hj' : fire v i j < 0 := by simpa [fire,he,add_comm] using neg
+        obtain ⟨s,hs,hsv⟩ := ih t (by omega) (fire v i) htv j hj'
+        have hpos : 0 < fire (fire v i) j i := by
+          simp [fire,he,Ne.symm he]; omega
+        have hpos' : 0 < fire (fire (fire v i) j) i j := by
+          simp [fire,he,Ne.symm he]; omega
         refine ⟨s+2,by omega,?_⟩
-        have hr := a046160_Asc.step j (a046160_Asc.step i hsv hpos) hpos'
-        rw [a046160_braid v (Ne.symm he),a046160_fire_twice] at hr
+        have hr := Asc.step j (Asc.step i hsv hpos) hpos'
+        rw [braid v (Ne.symm he),fire_twice] at hr
         exact hr
 
-def a046160_rowAfter (a : Fin 5) : List (Fin 5) → Column
-  | [] => a046160_unitRow a
-  | i :: w => a046160_fire (a046160_rowAfter a w) i
+private def rowAfter (a : Fin 5) : List (Fin 5) → Column
+  | [] => unitRow a
+  | i :: w => fire (rowAfter a w) i
 
-theorem a046160_accessible (a : Fin 5) (w : List (Fin 5)) : ∃ n, a046160_Asc a n (a046160_rowAfter a w) := by
+private theorem accessible (a : Fin 5) (w : List (Fin 5)) : ∃ n, Asc a n (rowAfter a w) := by
   induction w with
   | nil => exact ⟨0,.base⟩
   | cons i w ih =>
     obtain ⟨n,hn⟩ := ih
-    rcases lt_trichotomy (a046160_rowAfter a w i) 0 with h|h|h
-    · obtain ⟨t,_,ht⟩ := a046160_exchange a n _ hn i h
+    rcases lt_trichotomy (rowAfter a w i) 0 with h|h|h
+    · obtain ⟨t,_,ht⟩ := exchange a n _ hn i h
       exact ⟨t,ht⟩
-    · exact ⟨n,by simpa [a046160_rowAfter,a046160_fire_zero _ h] using hn⟩
+    · exact ⟨n,by simpa [rowAfter,fire_zero _ h] using hn⟩
     · exact ⟨n+1,.step i hn h⟩
 
-def a046160_pair (u c : Column) : ℤ := u 0*c 0 + u 1*c 1 + u 2*c 2 + u 3*c 3 + u 4*c 4
-def a046160_total (c : Column) : ℤ := c 0 + c 1 + c 2 + c 3 + c 4
+private def pair (u c : Column) : ℤ := u 0*c 0 + u 1*c 1 + u 2*c 2 + u 3*c 3 + u 4*c 4
+private def total (c : Column) : ℤ := c 0 + c 1 + c 2 + c 3 + c 4
 
-theorem a046160_pair_fire (u c : Column) (i : Fin 5) :
-    a046160_pair (a046160_fire u i) c = a046160_pair u c + u i*(a046160_total c-3*c i) := by
-  fin_cases i <;> simp +decide [a046160_pair,a046160_fire,a046160_total] <;> ring
+private theorem pair_fire (u c : Column) (i : Fin 5) :
+    pair (fire u i) c = pair u c + u i*(total c-3*c i) := by
+  fin_cases i <;> simp +decide [pair,fire,total] <;> ring
 
-theorem a046160_dual (u c : Column) (i : Fin 5) : a046160_pair (a046160_fire u i) c = a046160_pair u (reflect c i) := by
-  fin_cases i <;> simp +decide [a046160_pair,a046160_fire,reflect,Function.update] <;> ring
+private theorem dual (u c : Column) (i : Fin 5) : pair (fire u i) c = pair u (reflect c i) := by
+  fin_cases i <;> simp +decide [pair,fire,reflect,Function.update] <;> ring
 
-theorem a046160_pair_unit (a : Fin 5) (c : Column) : a046160_pair (a046160_unitRow a) c = c a := by
-  fin_cases a <;> simp +decide [a046160_unitRow,a046160_pair]
+private theorem pair_unit (a : Fin 5) (c : Column) : pair (unitRow a) c = c a := by
+  fin_cases a <;> simp +decide [unitRow,pair]
 
-theorem a046160_col_append (c : Column) (a b : List (Fin 5)) :
+private theorem col_append (c : Column) (a b : List (Fin 5)) :
     columnAfter c (a++b) = columnAfter (columnAfter c b) a := by
   induction a with
   | nil => rfl
   | cons i a ih => simp only [List.cons_append,columnAfter,ih]
 
-theorem a046160_pair_after (a : Fin 5) (w : List (Fin 5)) (c : Column) :
-    a046160_pair (a046160_rowAfter a w) c = columnAfter c w.reverse a := by
+private theorem pair_after (a : Fin 5) (w : List (Fin 5)) (c : Column) :
+    pair (rowAfter a w) c = columnAfter c w.reverse a := by
   induction w generalizing c with
-  | nil => exact a046160_pair_unit a c
+  | nil => exact pair_unit a c
   | cons i w ih =>
-    rw [a046160_rowAfter, a046160_dual, ih]
-    rw [List.reverse_cons,a046160_col_append]
+    rw [rowAfter, dual, ih]
+    rw [List.reverse_cons,col_append]
     rfl
 
 
-
-def a046160_debt (u : Column) : ℤ :=
+private def debt (u : Column) : ℤ :=
   (if u 3 < 0 then 1 else 0) + (if u 4 < 0 then 1 else 0) +
   (if u 3 + u 4 < 0 then 1 else 0)
 
-theorem a046160_debt_bounds (u : Column) : 0 ≤ a046160_debt u ∧ a046160_debt u ≤ 3 := by
-  unfold a046160_debt
+private theorem debt_bounds (u : Column) : 0 ≤ debt u ∧ debt u ≤ 3 := by
+  unfold debt
   split_ifs <;> omega
 
-theorem a046160_debt_at_zero_cost (u : Column) (i : Fin 5) (hi : i=3 ∨ i=4) (h : 0<u i) :
-    a046160_debt (a046160_fire u i) = a046160_debt u + 1 := by
+private theorem debt_at_zero_cost (u : Column) (i : Fin 5) (hi : i=3 ∨ i=4) (h : 0<u i) :
+    debt (fire u i) = debt u + 1 := by
   rcases hi with rfl|rfl <;>
-    simp +decide [a046160_debt,a046160_fire] <;> split_ifs <;> omega
+    simp +decide [debt,fire] <;> split_ifs <;> omega
 
-theorem a046160_depth_bound (a : Fin 5) {n : ℕ} {u : Column} (path : a046160_Asc a n u) :
-    3*(n:ℤ) ≤ 4*(a046160_pair u bends - bends a) + 3*a046160_debt u := by
+private theorem depth_bound (a : Fin 5) {n : ℕ} {u : Column} (path : Asc a n u) :
+    3*(n:ℤ) ≤ 4*(pair u bends - bends a) + 3*debt u := by
   induction path with
   | base =>
-    rw [a046160_pair_unit]
-    have := a046160_debt_bounds (a046160_unitRow a)
+    rw [pair_unit]
+    have := debt_bounds (unitRow a)
     omega
   | @step n u i path h ih =>
-    rw [Nat.cast_succ,a046160_pair_fire]
+    rw [Nat.cast_succ,pair_fire]
     by_cases hi : i=3 ∨ i=4
-    · rw [a046160_debt_at_zero_cost u i hi h]
-      have hz : a046160_total bends - 3*bends i = 0 := by rcases hi with rfl|rfl <;> decide
+    · rw [debt_at_zero_cost u i hi h]
+      have hz : total bends - 3*bends i = 0 := by rcases hi with rfl|rfl <;> decide
       rw [hz]; omega
-    · have b1 := a046160_debt_bounds u
-      have b2 := a046160_debt_bounds (a046160_fire u i)
-      fin_cases i <;> norm_num +decide [a046160_total,bends] at * <;> omega
+    · have b1 := debt_bounds u
+      have b2 := debt_bounds (fire u i)
+      fin_cases i <;> norm_num +decide [total,bends] at * <;> omega
 
-theorem a046160_word_of_asc {a : Fin 5} {n : ℕ} {u : Column} (h : a046160_Asc a n u) :
-    ∃ w : List (Fin 5), w.length=n ∧ a046160_rowAfter a w=u := by
+private theorem word_of_asc {a : Fin 5} {n : ℕ} {u : Column} (h : Asc a n u) :
+    ∃ w : List (Fin 5), w.length=n ∧ rowAfter a w=u := by
   induction h with
   | base => exact ⟨[],rfl,rfl⟩
   | step i _ _ ih =>
     obtain ⟨w,hw,rfl⟩ := ih
     exact ⟨i::w,by simp [hw],rfl⟩
 
-theorem a046160_short_word (w : List (Fin 5)) (a : Fin 5) :
+private theorem short_word (w : List (Fin 5)) (a : Fin 5) :
     ∃ v : List (Fin 5), 3*(v.length:ℤ) ≤ 4*(columnAfter bends w a+1)+9 ∧
       ∀ c, columnAfter c v a = columnAfter c w a := by
-  obtain ⟨n,path⟩ := a046160_accessible a w.reverse
-  obtain ⟨v,hv,he⟩ := a046160_word_of_asc path
-  have hb := a046160_depth_bound a path
-  have hd := (a046160_debt_bounds (a046160_rowAfter a w.reverse)).2
+  obtain ⟨n,path⟩ := accessible a w.reverse
+  obtain ⟨v,hv,he⟩ := word_of_asc path
+  have hb := depth_bound a path
+  have hd := (debt_bounds (rowAfter a w.reverse)).2
   have low : -1 ≤ bends a := by fin_cases a <;> decide
-  simp only [a046160_pair_after,List.reverse_reverse] at hb
+  simp only [pair_after,List.reverse_reverse] at hb
   refine ⟨v.reverse,by rw [List.length_reverse,hv]; omega,?_⟩
   intro c
-  rw [← a046160_pair_after,he,a046160_pair_after,List.reverse_reverse]
+  rw [← pair_after,he,pair_after,List.reverse_reverse]
 
 
 
-/-! ## Descent on Descartes quintuples containing the outer sphere -/
+private def F {R : Type*} [CommRing R] (x y : R) := x^2 - x*y + y^2 + 3
 
-def a046160_S (c : Column) : ℤ := c 0 + c 1 + c 2 + c 3 + c 4
+private theorem localPoint (p : ℕ) (hp : p.Prime) (hp3 : p ≠ 3) :
+    ∃ x y : ZMod p, F x y = 0 := by
+  rcases hp.eq_two_or_odd with rfl | ho
+  · exact ⟨1,0,by change (1:ZMod 2)^2-1*0+0^2+3=0; decide⟩
+  let : Fact p.Prime := ⟨hp⟩
+  have hn : (3 : ZMod p) ≠ 0 := by
+    change (↑(3:ℕ) : ZMod p) ≠ 0
+    exact fun h => hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp ((ZMod.natCast_eq_zero_iff 3 p).mp h))
+  let f : Polynomial (ZMod p) := Polynomial.X^2 + Polynomial.C 3
+  let g : Polynomial (ZMod p) := Polynomial.C 3 * Polynomial.X^2
+  have hf : f.degree = 2 := by
+    simpa [f] using Polynomial.degree_quadratic (by norm_num : (1:ZMod p) ≠ 0) (b := 0) (c := 3)
+  obtain ⟨a,b,h⟩ := FiniteField.exists_root_sum_quadratic hf
+    (show g.degree = 2 from Polynomial.degree_C_mul_X_pow _ hn) (by simpa [ZMod.card] using ho)
+  refine ⟨a+b,2*b,?_⟩
+  simp [f,g] at h
+  unfold F
+  linear_combination h
 
-def a046160_D (u v : Column) : ℤ :=
-  a046160_S u * a046160_S v - 3 * (u 0 * v 0 + u 1 * v 1 + u 2 * v 2 + u 3 * v 3 + u 4 * v 4)
-
-theorem a046160_D_reflect (u v : Column) (i : Fin 5) :
-    a046160_D (reflect u i) (reflect v i) = a046160_D u v := by
-  fin_cases i <;> simp +decide [a046160_D, a046160_S, reflect, Function.update] <;> ring
-
-theorem a046160_reflect_self (c : Column) (i : Fin 5) :
-    reflect c i i = a046160_S c - 2 * c i := by
-  simp [reflect, a046160_S]
-
-theorem a046160_reflect_ne (c : Column) {i j : Fin 5} (h : j ≠ i) : reflect c i j = c j := by
-  simp [reflect, Function.update_of_ne h]
-
-theorem a046160_S_reflect (c : Column) (i : Fin 5) :
-    a046160_S (reflect c i) = 2 * a046160_S c - 3 * c i := by
-  fin_cases i <;> simp +decide [a046160_S, reflect, Function.update] <;> ring
-
-theorem a046160_reflect_reflect (c : Column) (i : Fin 5) : reflect (reflect c i) i = c := by
-  funext j
-  by_cases h : j = i
-  · subst h
-    rw [a046160_reflect_self, a046160_S_reflect, a046160_reflect_self]
-    ring
-  · rw [a046160_reflect_ne _ h, a046160_reflect_ne _ h]
-
-theorem a046160_S_comp (d : Column) (σ : Fin 5 → Fin 5) (hσ : Function.Bijective σ) :
-    a046160_S (fun j => d (σ j)) = a046160_S d := by
-  have h := (Equiv.ofBijective σ hσ).sum_comp d
-  simp only [Fin.sum_univ_five, Equiv.ofBijective_apply] at h
-  simpa [a046160_S] using h
-
-theorem a046160_pos_aux (x p q r : ℤ) (hx : 1 ≤ x) (hp : 1 ≤ p) (hq : 1 ≤ q) (hr : 1 ≤ r)
-    (h : (-1 + x + p + q + r) * (-1 + x + p + q + r) -
-      3 * (1 + x * x + p * p + q * q + r * r) = 0) :
-    1 ≤ -1 + p + q + r - x := by
-  have key : x * (-1 + p + q + r - x) ≥ 4 := by
-    nlinarith [sq_nonneg (p - q), sq_nonneg (q - r), sq_nonneg (p - r)]
-  by_contra hc
-  have hc2 : -1 + p + q + r - x ≤ 0 := by omega
-  nlinarith
-
-def a046160_Valid (c : Column) : Prop :=
-  c 0 = -1 ∧ a046160_D c c = 0 ∧ 1 ≤ c 1 ∧ 1 ≤ c 2 ∧ 1 ≤ c 3 ∧ 1 ≤ c 4
-
-theorem a046160_valid_reflect (c : Column) (hc : a046160_Valid c) (i : Fin 5) (hi : i ≠ 0) :
-    a046160_Valid (reflect c i) := by
-  obtain ⟨h0, hD, h1, h2, h3, h4⟩ := hc
-  have hD' := hD
-  simp only [a046160_D, a046160_S, h0] at hD'
-  refine ⟨?_, by rw [a046160_D_reflect]; exact hD, ?_⟩
-  · rw [a046160_reflect_ne _ (Ne.symm hi)]; exact h0
-  · fin_cases i
-    · exact absurd rfl hi
-    · simp +decide [reflect, Function.update, h0]
-      exact ⟨by linarith [a046160_pos_aux (c 1) (c 2) (c 3) (c 4) h1 h2 h3 h4 (by linear_combination hD')], h2, h3, h4⟩
-    · simp +decide [reflect, Function.update, h0]
-      exact ⟨h1, by linarith [a046160_pos_aux (c 2) (c 1) (c 3) (c 4) h2 h1 h3 h4 (by linear_combination hD')], h3, h4⟩
-    · simp +decide [reflect, Function.update, h0]
-      exact ⟨h1, h2, by linarith [a046160_pos_aux (c 3) (c 1) (c 2) (c 4) h3 h1 h2 h4 (by linear_combination hD')], h4⟩
-    · simp +decide [reflect, Function.update, h0]
-      exact ⟨h1, h2, h3, by linarith [a046160_pos_aux (c 4) (c 1) (c 2) (c 3) h4 h1 h2 h3 (by linear_combination hD')]⟩
-
-theorem a046160_not_one (x p q r : ℤ)
-    (h : (-1 + x + p + q + r) * (-1 + x + p + q + r) -
-      3 * (1 + x * x + p * p + q * q + r * r) = 0) : x ≠ 1 := by
-  intro e
-  subst e
-  nlinarith [sq_nonneg (p - q), sq_nonneg (q - r), sq_nonneg (p - r)]
-
-
-/-! ## Descent for the bend column -/
-
-def a046160_Real (c : Column) : Prop :=
-  ∃ (w : List (Fin 5)) (σ : Fin 5 → Fin 5), Function.Bijective σ ∧
-    ∀ j, columnAfter bends w (σ j) = c j
-
-theorem a046160_real_step (c : Column) (i : Fin 5) (h : a046160_Real (reflect c i)) :
-    a046160_Real c := by
-  obtain ⟨w, σ, hσ, hw⟩ := h
-  refine ⟨σ i :: w, σ, hσ, fun j => ?_⟩
-  show reflect (columnAfter bends w) (σ i) (σ j) = c j
-  have hS : a046160_S (columnAfter bends w) = a046160_S (reflect c i) := by
-    rw [← a046160_S_comp _ σ hσ]
-    exact congrArg a046160_S (funext hw)
-  by_cases hj : j = i
-  · subst hj
-    rw [a046160_reflect_self, hS, hw j, ← a046160_reflect_self, a046160_reflect_reflect]
-  · have hne : σ j ≠ σ i := fun e => hj (hσ.1 e)
-    rw [a046160_reflect_ne _ hne, hw j, a046160_reflect_ne _ hj]
-
-theorem a046160_root (c : Column) (hc : a046160_Valid c)
-    (hr : 3 * c 1 ≤ a046160_S c ∧ 3 * c 2 ≤ a046160_S c ∧ 3 * c 3 ≤ a046160_S c ∧
-      3 * c 4 ≤ a046160_S c) :
-    a046160_Real c := by
-  obtain ⟨h0, hD, h1, h2, h3, h4⟩ := hc
-  obtain ⟨r1, r2, r3, r4⟩ := hr
-  simp only [a046160_D, a046160_S, h0] at hD r1 r2 r3 r4
-  have n1 := a046160_not_one (c 1) (c 2) (c 3) (c 4) (by linear_combination hD)
-  have n2 := a046160_not_one (c 2) (c 1) (c 3) (c 4) (by linear_combination hD)
-  have n3 := a046160_not_one (c 3) (c 1) (c 2) (c 4) (by linear_combination hD)
-  have n4 := a046160_not_one (c 4) (c 1) (c 2) (c 3) (by linear_combination hD)
-  have g1 : 2 ≤ c 1 := by omega
-  have g2 : 2 ≤ c 2 := by omega
-  have g3 : 2 ≤ c 3 := by omega
-  have g4 : 2 ≤ c 4 := by omega
-  have hT : -1 + c 1 + c 2 + c 3 + c 4 ≤ 9 := by
-    nlinarith [mul_nonneg (sub_nonneg.2 g1) (sub_nonneg.2 r1), mul_nonneg (sub_nonneg.2 g2) (sub_nonneg.2 r2),
-      mul_nonneg (sub_nonneg.2 g3) (sub_nonneg.2 r3), mul_nonneg (sub_nonneg.2 g4) (sub_nonneg.2 r4)]
-  obtain ⟨a, ha⟩ : ∃ a, c 1 = a := ⟨_, rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b, c 2 = b := ⟨_, rfl⟩
-  obtain ⟨d, hd⟩ : ∃ d, c 3 = d := ⟨_, rfl⟩
-  obtain ⟨e, he⟩ : ∃ e, c 4 = e := ⟨_, rfl⟩
-  simp only [ha, hb, hd, he] at hD hT g1 g2 g3 g4 r1 r2 r3 r4
-  have a3 : a ≤ 3 := by omega
-  have b3 : b ≤ 3 := by omega
-  have d3 : d ≤ 3 := by omega
-  have e3 : e ≤ 3 := by omega
-  interval_cases a <;> interval_cases b <;> interval_cases d <;> interval_cases e <;>
-    norm_num at hD
-  · exact ⟨[], ![0, 1, 2, 3, 4], by decide, fun j => by
-      fin_cases j <;> simp [columnAfter, bends, h0, ha, hb, hd, he]⟩
-  · exact ⟨[], ![0, 1, 3, 2, 4], by decide, fun j => by
-      fin_cases j <;> simp [columnAfter, bends, h0, ha, hb, hd, he]⟩
-  · exact ⟨[], ![0, 1, 3, 4, 2], by decide, fun j => by
-      fin_cases j <;> simp [columnAfter, bends, h0, ha, hb, hd, he]⟩
-  · exact ⟨[], ![0, 3, 1, 2, 4], by decide, fun j => by
-      fin_cases j <;> simp [columnAfter, bends, h0, ha, hb, hd, he]⟩
-  · exact ⟨[], ![0, 3, 1, 4, 2], by decide, fun j => by
-      fin_cases j <;> simp [columnAfter, bends, h0, ha, hb, hd, he]⟩
-  · exact ⟨[], ![0, 3, 4, 1, 2], by decide, fun j => by
-      fin_cases j <;> simp [columnAfter, bends, h0, ha, hb, hd, he]⟩
-
-theorem a046160_descent : ∀ (k : ℕ) (c : Column), a046160_Valid c → a046160_S c ≤ k →
-    a046160_Real c := by
-  intro k
-  induction k with
-  | zero =>
-    intro c hc hS
-    obtain ⟨h0, -, h1, h2, h3, h4⟩ := hc
-    simp only [a046160_S, h0] at hS
-    omega
-  | succ k ih =>
-    intro c hc hS
-    have key : ∀ i : Fin 5, i ≠ 0 → a046160_S c < 3 * c i → a046160_Real c := by
-      intro i hi hlt
-      apply a046160_real_step c i
-      apply ih _ (a046160_valid_reflect c hc i hi)
-      rw [a046160_S_reflect]
-      push_cast at hS
-      omega
-    by_cases q1 : a046160_S c < 3 * c 1
-    · exact key 1 (by decide) q1
-    by_cases q2 : a046160_S c < 3 * c 2
-    · exact key 2 (by decide) q2
-    by_cases q3 : a046160_S c < 3 * c 3
-    · exact key 3 (by decide) q3
-    by_cases q4 : a046160_S c < 3 * c 4
-    · exact key 4 (by decide) q4
-    exact a046160_root c hc ⟨by omega, by omega, by omega, by omega⟩
-
-/-! ## The congruence `n ∣ x^2 - x*y + y^2 + 1` for every `n` prime to `3` -/
-
-theorem a046160_zmod (p : ℕ) [hp : Fact p.Prime] (hp2 : p ≠ 2) (hp3 : p ≠ 3) :
-    ∃ a b : ZMod p, a ^ 2 + 3 * b ^ 2 + 4 = 0 := by
+/-- Lift a norm solution from modulus m to modulus p*m. At primes dividing m the nonzero gradient supplies a linear correction. -/
+private theorem liftStep (p m : ℕ) (hp : p.Prime) (hp3 : p ≠ 3) (x y k : ℤ)
+    (hk : F x y = m*k) : ∃ X Y : ℤ, (↑(p*m) : ℤ) ∣ F X Y := by
+  let : Fact p.Prime := ⟨hp⟩
   have h3 : (3 : ZMod p) ≠ 0 := by
-    intro h
-    have h' : ((3 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
-    rw [ZMod.natCast_eq_zero_iff] at h'
-    exact hp3 ((Nat.prime_dvd_prime_iff_eq hp.1 Nat.prime_three).1 h')
-  have hodd : Fintype.card (ZMod p) % 2 = 1 := by
-    rw [ZMod.card]
-    exact hp.1.eq_two_or_odd.resolve_left hp2
-  have hg : (Polynomial.C (3 : ZMod p) * Polynomial.X ^ 2 + Polynomial.C 4).degree = 2 := by
-    rw [Polynomial.degree_add_C] <;> rw [Polynomial.degree_C_mul_X_pow 2 h3]
-    · rfl
-    · norm_num
-  obtain ⟨a, b, hab⟩ := FiniteField.exists_root_sum_quadratic (Polynomial.degree_X_pow 2) hg hodd
-  refine ⟨a, b, ?_⟩
-  simpa [add_assoc] using hab
+    change (↑(3:ℕ) : ZMod p) ≠ 0
+    exact fun h => hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp ((ZMod.natCast_eq_zero_iff 3 p).mp h))
+  have hc (u v : ℤ) : ((F u v : ℤ) : ZMod p) = F (u:ZMod p) v := by simp [F]
+  have expand (u v : ℤ) : F (x+m*u) (y+m*v) =
+      m*(k+(2*x-y)*u+(2*y-x)*v+m*(u^2-u*v+v^2)) := by
+    unfold F at *
+    linear_combination hk
+  suffices ∃ u v : ZMod p, (k:ZMod p)+(2*x-y)*u+(2*y-x)*v+
+      m*(u^2-u*v+v^2)=0 by
+    obtain ⟨u,v,h⟩ := this
+    obtain ⟨a,rfl⟩ := ZMod.intCast_surjective u
+    obtain ⟨b,rfl⟩ := ZMod.intCast_surjective v
+    have hd : (p:ℤ) ∣ k+(2*x-y)*a+(2*y-x)*b+m*(a^2-a*b+b^2) :=
+      (ZMod.intCast_zmod_eq_zero_iff_dvd ..).mp (by push_cast; exact h)
+    obtain ⟨t,ht⟩ := hd
+    exact ⟨x+m*a,y+m*b,t,by rw [expand,ht]; push_cast; ring⟩
+  have hkp := congrArg (fun z : ℤ => (z : ZMod p)) hk
+  simp only [hc, Int.cast_mul,Int.cast_natCast] at hkp
+  by_cases hm : (m:ZMod p)=0
+  · rw [hm,zero_mul] at hkp
+    have dn : 2*(x:ZMod p)-y ≠ 0 ∨ 2*(y:ZMod p)-x ≠ 0 := by
+      by_contra! e
+      have z : 3*(x:ZMod p)=0 := by linear_combination 2*e.1+e.2
+      have zx := (mul_eq_zero.mp z).resolve_left h3
+      have zy : (y:ZMod p)=0 := by linear_combination 2*zx-e.1
+      simp [F,zx,zy,h3] at hkp
+    rcases dn with hn|hn
+    · exact ⟨-k/(2*(x:ZMod p)-y),0,by rw [hm]; field_simp; ring⟩
+    · exact ⟨0,-k/(2*(y:ZMod p)-x),by rw [hm]; field_simp; ring⟩
+  · obtain ⟨a,b,hab⟩ := localPoint p hp hp3
+    let u := (a-(x:ZMod p))/(m:ZMod p)
+    let v := (b-(y:ZMod p))/(m:ZMod p)
+    have ha : a = x+m*u := by dsimp [u]; field_simp; ring
+    have hb : b = y+m*v := by dsimp [v]; field_simp; ring
+    rw [ha,hb] at hab
+    refine ⟨u,v,(mul_left_cancel₀ hm ?_)⟩
+    unfold F at *
+    linear_combination hab-hkp
 
-theorem a046160_prime (p : ℕ) (hp : p.Prime) (hp3 : p ≠ 3) :
-    ∃ x y : ℤ, (p : ℤ) ∣ x ^ 2 - x * y + y ^ 2 + 1 := by
-  rcases eq_or_ne p 2 with rfl | hp2
-  · exact ⟨1, 0, by norm_num⟩
-  have := Fact.mk hp
-  obtain ⟨a, b, hab⟩ := a046160_zmod p hp2 hp3
-  have huv : (p : ℤ) ∣ (a.val : ℤ) ^ 2 + 3 * (b.val : ℤ) ^ 2 + 4 := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    push_cast
-    simpa [ZMod.natCast_val, ZMod.cast_id] using hab
-  set u : ℤ := (a.val : ℤ)
-  set v : ℤ := (b.val : ℤ)
-  obtain ⟨h, hh⟩ : ∃ h : ℤ, 2 * h = p + 1 := by
-    have := hp.eq_two_or_odd.resolve_left hp2
-    exact ⟨((p + 1) / 2 : ℕ), by omega⟩
-  refine ⟨(u + v) * h, v, ?_⟩
-  have h4 : (p : ℤ) ∣ 4 * (((u + v) * h) ^ 2 - (u + v) * h * v + v ^ 2 + 1) := by
-    have e : 4 * (((u + v) * h) ^ 2 - (u + v) * h * v + v ^ 2 + 1) =
-        (u ^ 2 + 3 * v ^ 2 + 4) + p * ((u + v) * (2 * u + p * (u + v))) := by
-      linear_combination ((u + v) * ((u + v) * 2 * h - v + u + p * (u + v))) * hh
-    rw [e]
-    exact dvd_add huv (dvd_mul_right _ _)
-  have hpz : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
-  rcases hpz.dvd_or_dvd h4 with h4' | h4'
-  · exfalso
-    have hle : (p : ℤ) ≤ 4 := Int.le_of_dvd (by norm_num) h4'
-    have hle' : p ≤ 4 := by exact_mod_cast hle
-    have h4p : p = 4 := by have := hp.two_le; omega
-    rw [h4p] at hp
-    norm_num at hp
-  · exact h4'
-
-theorem a046160_lift (p : ℕ) (hp : p.Prime) (hp3 : p ≠ 3) (k : ℕ) (x y : ℤ)
-    (h : (p : ℤ) ^ (k + 1) ∣ x ^ 2 - x * y + y ^ 2 + 1) :
-    ∃ x' y' : ℤ, (p : ℤ) ^ (k + 2) ∣ x' ^ 2 - x' * y' + y' ^ 2 + 1 := by
-  obtain ⟨c, hc⟩ := h
-  have hpz : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
-  have hpdvd : (p : ℤ) ∣ x ^ 2 - x * y + y ^ 2 + 1 := by
-    rw [hc]
-    exact Dvd.dvd.mul_right (dvd_pow_self _ (Nat.succ_ne_zero k)) _
-  by_cases hA : (p : ℤ) ∣ 2 * x - y
-  · by_cases hB : (p : ℤ) ∣ 2 * y - x
-    · exfalso
-      have h3x : (p : ℤ) ∣ 3 * x := by
-        have e : 3 * x = 2 * (2 * x - y) + (2 * y - x) := by ring
-        rw [e]
-        exact dvd_add (dvd_mul_of_dvd_right hA 2) hB
-      have h3y : (p : ℤ) ∣ 3 * y := by
-        have e : 3 * y = (2 * x - y) + 2 * (2 * y - x) := by ring
-        rw [e]
-        exact dvd_add hA (dvd_mul_of_dvd_right hB 2)
-      have hn3 : ¬ (p : ℤ) ∣ 3 := by
-        intro h3
-        have : p ∣ 3 := by exact_mod_cast h3
-        exact hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).1 this)
-      have hx := (hpz.dvd_or_dvd h3x).resolve_left hn3
-      have hy := (hpz.dvd_or_dvd h3y).resolve_left hn3
-      have hN : (p : ℤ) ∣ x ^ 2 - x * y + y ^ 2 := by
-        have e : x ^ 2 - x * y + y ^ 2 = x * x - x * y + y * y := by ring
-        rw [e]
-        exact dvd_add (dvd_sub (dvd_mul_of_dvd_left hx x) (dvd_mul_of_dvd_left hx y))
-          (dvd_mul_of_dvd_left hy y)
-      have h1 : (p : ℤ) ∣ 1 := by
-        have := dvd_sub hpdvd hN
-        simpa using this
-      exact hpz.not_dvd_one h1
-    · obtain ⟨u, v, huv⟩ := (hpz.coprime_iff_not_dvd).2 hB
-      refine ⟨x, y + (p : ℤ) ^ (k + 1) * (-c * v), c * u + (p : ℤ) ^ k * (c * v) ^ 2, ?_⟩
-      linear_combination hc - ((p : ℤ) ^ (k + 1) * c) * huv
-  · obtain ⟨u, v, huv⟩ := (hpz.coprime_iff_not_dvd).2 hA
-    refine ⟨x + (p : ℤ) ^ (k + 1) * (-c * v), y, c * u + (p : ℤ) ^ k * (c * v) ^ 2, ?_⟩
-    linear_combination hc - ((p : ℤ) ^ (k + 1) * c) * huv
-
-theorem a046160_ppow (p : ℕ) (hp : p.Prime) (hp3 : p ≠ 3) :
-    ∀ k : ℕ, ∃ x y : ℤ, (p : ℤ) ^ (k + 1) ∣ x ^ 2 - x * y + y ^ 2 + 1
-  | 0 => by simpa using a046160_prime p hp hp3
-  | k + 1 => by
-    obtain ⟨x, y, h⟩ := a046160_ppow p hp hp3 k
-    exact a046160_lift p hp hp3 k x y h
-
-theorem a046160_shift (a x y s t : ℤ) (h : a ∣ x ^ 2 - x * y + y ^ 2 + 1) :
-    a ∣ (x + a * s) ^ 2 - (x + a * s) * (y + a * t) + (y + a * t) ^ 2 + 1 := by
-  have e : (x + a * s) ^ 2 - (x + a * s) * (y + a * t) + (y + a * t) ^ 2 + 1 =
-      (x ^ 2 - x * y + y ^ 2 + 1) +
-        a * (s * (2 * x - y) + t * (2 * y - x) + a * (s ^ 2 - s * t + t ^ 2)) := by ring
-  rw [e]
-  exact dvd_add h (dvd_mul_right _ _)
-
-theorem a046160_comb (a b : ℕ) (hab : Nat.Coprime a b)
-    (ha : ∃ x y : ℤ, (a : ℤ) ∣ x ^ 2 - x * y + y ^ 2 + 1)
-    (hb : ∃ x y : ℤ, (b : ℤ) ∣ x ^ 2 - x * y + y ^ 2 + 1) :
-    ∃ x y : ℤ, ((a * b : ℕ) : ℤ) ∣ x ^ 2 - x * y + y ^ 2 + 1 := by
-  obtain ⟨x1, y1, h1⟩ := ha
-  obtain ⟨x2, y2, h2⟩ := hb
-  have hc : IsCoprime (a : ℤ) (b : ℤ) := Nat.isCoprime_iff_coprime.mpr hab
-  obtain ⟨u, v, huv⟩ := hc
-  refine ⟨x1 * (v * b) + x2 * (u * a), y1 * (v * b) + y2 * (u * a), ?_⟩
-  push_cast
-  apply IsCoprime.mul_dvd (Nat.isCoprime_iff_coprime.mpr hab)
-  · have hX : x1 * (v * b) + x2 * (u * a) = x1 + a * (u * (x2 - x1)) := by
-      linear_combination x1 * huv
-    have hY : y1 * (v * b) + y2 * (u * a) = y1 + a * (u * (y2 - y1)) := by
-      linear_combination y1 * huv
-    rw [hX, hY]
-    exact a046160_shift _ _ _ _ _ h1
-  · have hX : x1 * (v * b) + x2 * (u * a) = x2 + b * (v * (x1 - x2)) := by
-      linear_combination x2 * huv
-    have hY : y1 * (v * b) + y2 * (u * a) = y2 + b * (v * (y1 - y2)) := by
-      linear_combination y2 * huv
-    rw [hX, hY]
-    exact a046160_shift _ _ _ _ _ h2
-
-theorem a046160_lemmaA (n : ℕ) (hn : n % 3 ≠ 0) :
-    ∃ x y : ℤ, (n : ℤ) ∣ x ^ 2 - x * y + y ^ 2 + 1 := by
-  induction n using Nat.recOnPosPrimePosCoprime with
-  | prime_pow p k hp hk =>
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    have hp3 : p ≠ 3 := by
-      rintro rfl
-      apply hn
-      simp [pow_succ, Nat.mul_mod_left]
-    obtain ⟨x, y, h⟩ := a046160_ppow p hp hp3 j
-    exact ⟨x, y, by push_cast; exact h⟩
+private theorem globalPoint (n : ℕ) (hn : ¬ 3 ∣ n) : ∃ x y : ZMod n, F x y = 0 := by
+  suffices ∃ x y : ℤ, (n:ℤ) ∣ F x y by
+    obtain ⟨x,y,h⟩ := this
+    exact ⟨x,y,by simpa [F] using (ZMod.intCast_zmod_eq_zero_iff_dvd ..).mpr h⟩
+  induction n using induction_on_primes with
   | zero => simp at hn
-  | one => exact ⟨0, 0, by simp⟩
-  | coprime a b ha hb hab iha ihb =>
-    have h3a : a % 3 ≠ 0 := by
-      intro h
-      apply hn
-      rw [Nat.mul_mod, h, zero_mul, Nat.zero_mod]
-    have h3b : b % 3 ≠ 0 := by
-      intro h
-      apply hn
-      rw [Nat.mul_mod, h, mul_zero, Nat.zero_mod]
-    exact a046160_comb a b hab (iha h3a) (ihb h3b)
+  | one => exact ⟨0,0,one_dvd _⟩
+  | prime_mul p m hp ih =>
+    obtain ⟨x,y,k,hk⟩ := ih (fun h => hn (dvd_mul_of_dvd_right h _))
+    exact liftStep p m hp (fun e => hn (e ▸ dvd_mul_right _ _)) x y k hk
 
-/-! ## The configuration attached to a solution of `n * m = x^2 - x*y + y^2 + 1` -/
+private abbrev Four := Fin 4 → ℤ
+private def S (x : Four) := ∑ i, x i
+private def Q (x : Four) := (S x)^2 - 3 * ∑ i, (x i)^2
+/-- Reflection on the four shifted bends, with the enclosing bend fixed at -1. -/
+private def mv (x : Four) (i : Fin 4) : Four :=
+  fun j => if j = i then S x - 2*x i else x j
 
-def a046160_cfg (n m x y : ℤ) : Column :=
-  ![-1, n + 1, m + 1, n + m + 1 + 2 * x - y, n + m + 1 + x - 2 * y]
+private theorem sMove (x : Four) (i : Fin 4) : S (mv x i) = 2*S x-3*x i := by
+  fin_cases i <;> simp +decide [S,mv,Fin.sum_univ_four] <;> ring
 
-theorem a046160_cfg_valid (n m x y : ℤ) (hn : 0 ≤ n) (hm : 0 ≤ m)
-    (h : n * m = x ^ 2 - x * y + y ^ 2 + 1) : a046160_Valid (a046160_cfg n m x y) := by
-  have q1 : (2 * x - y) ^ 2 + 3 * y ^ 2 = 4 * (n * m - 1) := by linear_combination (-4 : ℤ) * h
-  have q2 : (x - 2 * y) ^ 2 + 3 * x ^ 2 = 4 * (n * m - 1) := by linear_combination (-4 : ℤ) * h
-  have q3 : 4 * (n * m) ≤ (n + m) ^ 2 := by nlinarith [sq_nonneg (n - m)]
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [a046160_D, a046160_S, a046160_cfg]
-    linear_combination (6 : ℤ) * h
-  · simp [a046160_cfg]
-    linarith
-  · simp [a046160_cfg]
-    linarith
-  · simp [a046160_cfg]
-    by_contra hc
-    have hc' : 2 * x - y + (n + m) < 0 := by linarith
-    nlinarith [sq_nonneg y]
-  · simp [a046160_cfg]
-    by_contra hc
-    have hc' : x - 2 * y + (n + m) < 0 := by linarith
-    nlinarith [sq_nonneg x]
+private theorem qMove (x : Four) (i : Fin 4) : Q (mv x i) = Q x := by
+  unfold Q
+  rw [sMove]
+  fin_cases i <;> simp +decide [S,mv,Fin.sum_univ_four] <;> ring
+
+private theorem unmove (x : Four) (i : Fin 4) : mv (mv x i) i = x := by
+  funext j
+  by_cases h : j=i
+  · subst j
+    simp [mv,sMove]; ring
+  · simp [mv,h]
+
+private theorem movePos (x : Four) (i : Fin 4) (hq : Q x = 6) (hp : ∀ j, 0<x j) :
+    ∀ j, 0 < mv x i j := by
+  intro j
+  by_cases h : j=i
+  · subst j
+    simp only [mv]
+    apply pos_of_mul_pos_right (a := x i) _ (hp i).le
+    unfold Q S at *
+    simp only [Fin.sum_univ_four] at *
+    fin_cases i <;> dsimp at * <;>
+      nlinarith [sq_nonneg (x 0-x 1),sq_nonneg (x 0-x 2),sq_nonneg (x 0-x 3),
+        sq_nonneg (x 1-x 2),sq_nonneg (x 1-x 3),sq_nonneg (x 2-x 3)]
+  · simpa [mv,h] using hp j
+
+private def Realized (x : Four) : Prop :=
+  ∃ (w : List (Fin 5)) (e : Equiv.Perm (Fin 4)),
+    columnAfter bends w 0 = -1 ∧ columnAfter weightedHeights w 0 = 0 ∧
+    ∀ j, columnAfter bends w (e j).succ = x j + 1
+
+private theorem realMove {x : Four} (hx : Realized x) (i : Fin 4) : Realized (mv x i) := by
+  obtain ⟨w,e,h0,hz,he⟩ := hx
+  have csum : (∑ j : Fin 5, columnAfter bends w j) = S x+3 := by
+    rw [Fin.sum_univ_succ,h0,← Equiv.sum_comp e (fun j : Fin 4 => columnAfter bends w j.succ)]
+    simp [he,S,Finset.sum_add_distrib]; ring
+  simp only [Fin.sum_univ_five] at csum
+  refine ⟨(e i).succ::w,e,?_,?_,?_⟩
+  · simpa [columnAfter,reflect,Function.update,(Fin.succ_ne_zero _).symm] using h0
+  · simpa [columnAfter,reflect,Function.update,(Fin.succ_ne_zero _).symm] using hz
+  intro j
+  by_cases h : j=i
+  · subst j
+    simp [columnAfter,reflect,mv,csum,he]
+    ring
+  · have hn : (e j).succ ≠ (e i).succ := fun hh => h (e.injective (Fin.succ_injective _ hh))
+    simp [columnAfter,reflect,mv,h,he]
+
+private theorem rootReal (x : Four) (hp : ∀ j,0<x j) (hs : S x ≤ 6) (hq : Q x = 6) :
+    Realized x := by
+  have p0:=hp 0; have p1:=hp 1; have p2:=hp 2; have p3:=hp 3
+  simp only [Q,S,Fin.sum_univ_four] at hs hq
+  generalize h0 : x 0 = a at *
+  generalize h1 : x 1 = b at *
+  generalize h2 : x 2 = c at *
+  generalize h3 : x 3 = d at *
+  have ha : a ≤ 3 := by omega
+  have hb : b ≤ 3 := by omega
+  have hc : c ≤ 3 := by omega
+  have hd : d ≤ 3 := by omega
+  have heq : x = ![a,b,c,d] := by
+    funext j; fin_cases j <;> assumption
+  rw [heq]
+  interval_cases a <;> interval_cases b <;> interval_cases c <;> interval_cases d <;>
+    norm_num at hq <;>
+    first
+    | exact ⟨[],Equiv.refl _,rfl,rfl,by decide⟩
+    | exact ⟨[],Equiv.swap 0 2,rfl,rfl,by decide⟩
+    | exact ⟨[],Equiv.swap 0 3,rfl,rfl,by decide⟩
+    | exact ⟨[],Equiv.swap 1 2,rfl,rfl,by decide⟩
+    | exact ⟨[],Equiv.swap 1 3,rfl,rfl,by decide⟩
+    | exact ⟨[],(Equiv.swap 0 2).trans (Equiv.swap 1 3),rfl,rfl,
+        by decide⟩
+
+/-- Descent in the sum of the four positive entries ends at a permutation of (1,1,2,2). -/
+private theorem reach (x : Four) (hp : ∀ j, 0<x j) (hq : Q x = 6) : Realized x := by
+  by_cases h : ∃ i, S x < 3*x i
+  · obtain ⟨i,hi⟩ := h
+    have hr := reach (mv x i) (movePos x i hq hp) ((qMove x i).trans hq)
+    simpa [unmove] using realMove hr i
+  · push Not at h
+    apply rootReal x hp _ hq
+    have term (j : Fin 4) := mul_nonneg (show 0 ≤ x j-1 by have := hp j; omega)
+      (sub_nonneg.mpr (h j))
+    have eqn := hq
+    simp only [Q,S,Fin.sum_univ_four] at *
+    nlinarith [term 0,term 1,term 2,term 3]
+termination_by (S x).toNat
+decreasing_by
+  rw [sMove]
+  have h0:=hp 0; have h1:=hp 1; have h2:=hp 2; have h3:=hp 3
+  have hs : 0 < S x := by simp only [S,Fin.sum_univ_four]; omega
+  omega
+
+private theorem liftPoint (n : ℕ) (hn : ¬ 3 ∣ n) (x y : ZMod n) (h : F x y = 0) :
+    ∃ a b t : ℤ, (a:ZMod n)=x ∧ (b:ZMod n)=y ∧ F a b = 3*n*t := by
+  let e := ZMod.chineseRemainder (Nat.prime_three.coprime_iff_not_dvd.mpr hn)
+  obtain ⟨a,ha⟩ := ZMod.intCast_surjective (e.symm (0,x))
+  obtain ⟨b,hb⟩ := ZMod.intCast_surjective (e.symm (0,y))
+  have ea := congrArg e ha
+  have eb := congrArg e hb
+  simp only [map_intCast,RingEquiv.apply_symm_apply] at ea eb
+  have ha3 : (a:ZMod 3)=0 := congrArg Prod.fst ea
+  have hb3 : (b:ZMod 3)=0 := congrArg Prod.fst eb
+  have han : (a:ZMod n)=x := congrArg Prod.snd ea
+  have hbn : (b:ZMod n)=y := congrArg Prod.snd eb
+  have z : ((F a b : ℤ) : ZMod (3*n)) = 0 := by
+    apply e.injective
+    rw [map_intCast,map_zero]
+    apply Prod.ext
+    · change ((F a b : ℤ) : ZMod 3) = 0
+      simp [F,ha3,hb3]; decide
+    · change ((F a b : ℤ) : ZMod n) = 0
+      simpa [F,han,hbn] using h
+  obtain ⟨t,ht⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd ..).mp z
+  exact ⟨a,b,t,han,hbn,by simpa using ht⟩
+
+private theorem Fpos (a b : ℤ) : 0 < F a b := by
+  unfold F
+  nlinarith [sq_nonneg a,sq_nonneg b,sq_nonneg (a-b)]
+
+/-- The two offsets determine the remaining three shifted bends once the first one is fixed. -/
+private def cluster (n t a b : ℤ) : Four := ![n,t,t+a+n,t+b+n]
+
+private theorem clusterReal (n t a b : ℤ) (hn : 0<n) (ht : F a b = 3*n*t) :
+    Realized (cluster n t a b) := by
+  apply reach
+  · have hpos (u v : ℤ) (he : F u v = 3*n*(t+a+n)) : 0<t+a+n :=
+      pos_of_mul_pos_right (he ▸ Fpos u v) (by positivity)
+    have ht0 : 0<t := pos_of_mul_pos_right (ht ▸ Fpos a b) (by positivity)
+    have ha : 0<t+a+n := hpos (a+2*n) (b+n) (by unfold F at *; linear_combination ht)
+    have hb : 0<t+b+n := pos_of_mul_pos_right
+      (show 0 < 3*n*(t+b+n) by
+        rw [show 3*n*(t+b+n) = F (a+n) (b+2*n) by unfold F at *; linear_combination -ht]
+        exact Fpos ..) (by positivity)
+    intro j
+    fin_cases j <;> assumption
+  · simp [Q,S,Fin.sum_univ_four,cluster]
+    unfold F at ht
+    linear_combination -2*ht
 
 theorem OMA.solution : OMA.R_oeis_a046160_R1.H1 := by
-  intro b hb h3 hm3
-  have hb2 : 2 ≤ b := by omega
-  obtain ⟨x, y, hxy⟩ := a046160_lemmaA (b - 1).toNat (by omega)
-  have hcast : (((b - 1).toNat : ℕ) : ℤ) = b - 1 := Int.toNat_of_nonneg (by omega)
-  rw [hcast] at hxy
-  obtain ⟨m, hm⟩ := hxy
-  have hN : 0 ≤ x ^ 2 - x * y + y ^ 2 := by nlinarith [sq_nonneg (x - y), sq_nonneg x, sq_nonneg y]
-  have hm0 : 0 ≤ m := by
-    by_contra hc
-    have : (b - 1) * m < 0 := mul_neg_of_pos_of_neg (by omega) (by omega)
-    linarith
-  have hv := a046160_cfg_valid (b - 1) m x y (by omega) hm0 (by linarith)
-  obtain ⟨w, σ, -, hw⟩ := a046160_descent _ _ hv (Int.self_le_toNat _)
-  obtain ⟨v, hv1, hv2⟩ := a046160_short_word w (σ 1)
-  have hval : columnAfter bends w (σ 1) = b := by
-    rw [hw 1]
-    simp [a046160_cfg]
-  refine ⟨v, σ 1, ?_, ?_⟩
-  · rw [hval] at hv1
-    exact hv1
-  · rw [hv2, hval]
+  intro b hb _ hm
+  let n := (b-1).toNat
+  have hnb : (n:ℤ)=b-1 := by dsimp [n]; omega
+  have hn : 0<(n:ℤ) := by omega
+  have h3 : ¬ 3 ∣ n := by omega
+  obtain ⟨x,y,hy⟩ := globalPoint n h3
+  obtain ⟨a,c,t,_,_,ht⟩ := liftPoint n h3 x y hy
+  obtain ⟨w,e,_,_,he⟩ := clusterReal n t a c hn ht
+  have hw : columnAfter bends w (e 0).succ = b := (he 0).trans (by change (n:ℤ)+1 = b; omega)
+  obtain ⟨v,hv,h⟩ := short_word w (e 0).succ
+  exact ⟨v,(e 0).succ,hw ▸ hv,(h bends).trans hw⟩

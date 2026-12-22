@@ -15,28 +15,28 @@ So for composite `n` the least such number is smaller than `2^n`.
 
 open OMA.S_oeis_a187941 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a187941.main := by
-  intro n hn han
-  by_contra hc
-  obtain ⟨r, ⟨s, rfl⟩, hr, hrs⟩ := Nat.exists_dvd_of_not_prime2 (by omega) fun h => hc (.inl h)
+  intro n hn e
+  by_contra h
+  obtain ⟨r, ⟨s, rfl⟩, x, y⟩ := Nat.exists_dvd_of_not_prime2 (by omega) (h ∘ Or.inl)
   obtain ⟨r, rfl⟩ : ∃ k, r = k + 2 := ⟨r - 2, by omega⟩
   obtain ⟨s, rfl⟩ : ∃ k, s = k + 2 := ⟨s - 2, by rcases s with _ | _ | s <;> simp_all⟩
   have := Nat.sInf_le (s := {m | 0 < m ∧ evenDivisorCount m = (r + 2) * (s + 2)})
-    (m := 2 * (2 ^ (r + 1) * 3 ^ (s + 1))) ⟨by positivity, ?_⟩
+    (m := 2 * (2 ^ (r + 1) * 3 ^ (s + 1))) ⟨by simp, ?_⟩
   · have : 2 * (2 ^ (r + 1) * 3 ^ (s + 1)) < 2 ^ ((r + 2) * (s + 2)) :=
       calc _ < 2 ^ (r + 2) * 4 ^ (s + 1) := by rw [← mul_assoc, ← pow_succ']; gcongr; norm_num
-        _ = 2 ^ (r + 2 + 2 * (s + 1)) := by rw [pow_add _ _ (2 * _), pow_mul]; norm_num
-        _ ≤ _ := Nat.pow_le_pow_right two_pos (by nlinarith)
-    unfold a at han
+        _ = 2 ^ (r + 2 + 2 * (s + 1)) := by simp [pow_add, pow_mul]
+        _ ≤ _ := by gcongr <;> nlinarith
+    unfold a at e
     omega
   have e : (2 * (2 ^ (r + 1) * 3 ^ (s + 1))).divisors.filter (2 ∣ ·) =
       (2 ^ (r + 1) * 3 ^ (s + 1)).divisors.image (2 * ·) := by
-    ext d
+    ext
     simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_image]
     constructor
-    · rintro ⟨⟨hd, -⟩, c, rfl⟩
-      exact ⟨c, ⟨Nat.dvd_of_mul_dvd_mul_left two_pos hd, by positivity⟩, rfl⟩
-    · rintro ⟨c, ⟨hc, -⟩, rfl⟩
-      exact ⟨⟨mul_dvd_mul_left 2 hc, by positivity⟩, dvd_mul_right 2 c⟩
+    · rintro ⟨⟨d, -⟩, c, rfl⟩
+      exact ⟨c, ⟨Nat.dvd_of_mul_dvd_mul_left two_pos d, by simp⟩, rfl⟩
+    · rintro ⟨c, ⟨d, -⟩, rfl⟩
+      exact ⟨⟨mul_dvd_mul_left 2 d, by simp⟩, dvd_mul_right 2 c⟩
   rw [evenDivisorCount, e, Finset.card_image_of_injective _ (mul_right_injective₀ two_ne_zero),
     Nat.Coprime.card_divisors_mul (by norm_num), Nat.divisors_prime_pow Nat.prime_two,
     Nat.divisors_prime_pow Nat.prime_three]

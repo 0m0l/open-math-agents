@@ -44,51 +44,30 @@ theorem c_rec (k : ℕ) (hk : 1 ≤ k) : c (2 * k + 1) = c (2 * k - 1) + c k := 
   omega
 
 theorem t_A (n : ℕ) (h : n % 4 = 2) : t n = 0 := by
-  rw [t]; simp [show ¬ n ≤ 1 by omega, h]
+  rw [t]; split_ifs <;> omega
 
 theorem t_B (n : ℕ) (h : n % 4 = 0) (h4 : 4 ≤ n) : t n = 1 := by
-  rw [t]; simp [show ¬ n ≤ 1 by omega, show ¬ n % 4 = 2 by omega, h]
+  rw [t]; split_ifs <;> omega
 
 theorem t_C (n : ℕ) (h : n % 8 = 7) : t n = 0 := by
-  rw [t]; simp [show ¬ n ≤ 1 by omega, show ¬ n % 4 = 2 by omega, show ¬ n % 4 = 0 by omega, h]
+  rw [t]; split_ifs <;> omega
 
 theorem t_D (n : ℕ) (h : n % 8 = 3) : t n = 1 := by
-  rw [t]; simp [show ¬ n ≤ 1 by omega, show ¬ n % 4 = 2 by omega, show ¬ n % 4 = 0 by omega,
-    show ¬ n % 8 = 7 by omega, h]
+  rw [t]; split_ifs <;> omega
 
 theorem t_E (n : ℕ) (h : n % 16 = 13) : t n = 0 := by
-  rw [t]; simp [show ¬ n ≤ 1 by omega, show ¬ n % 4 = 2 by omega, show ¬ n % 4 = 0 by omega,
-    show ¬ n % 8 = 7 by omega, show ¬ n % 8 = 3 by omega, h]
+  rw [t]; split_ifs <;> omega
 
 theorem t_F (n : ℕ) (h : n % 16 = 5) : t n = 1 := by
-  rw [t]; simp [show ¬ n ≤ 1 by omega, show ¬ n % 4 = 2 by omega, show ¬ n % 4 = 0 by omega,
-    show ¬ n % 8 = 7 by omega, show ¬ n % 8 = 3 by omega, show ¬ n % 16 = 13 by omega, h]
+  rw [t]; split_ifs <;> omega
 
 theorem t_G (n : ℕ) (h : n % 8 = 1) (h9 : 9 ≤ n) : t n = t (n / 2 + 1) := by
-  rw [t]; simp [show ¬ n ≤ 1 by omega, show ¬ n % 4 = 2 by omega, show ¬ n % 4 = 0 by omega,
-    show ¬ n % 8 = 7 by omega, show ¬ n % 8 = 3 by omega, show ¬ n % 16 = 13 by omega,
-    show ¬ n % 16 = 5 by omega]
+  rw [t]; split_ifs <;> omega
 
 theorem t_le : ∀ n, t n ≤ 1 := by
   intro n
   induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h1 : n ≤ 1
-    · rw [t]; simp [h1]
-    by_cases h2 : n % 4 = 2
-    · rw [t_A n h2]; omega
-    by_cases h3 : n % 4 = 0
-    · rw [t_B n h3 (by omega)]
-    by_cases h4 : n % 8 = 7
-    · rw [t_C n h4]; omega
-    by_cases h5 : n % 8 = 3
-    · rw [t_D n h5]
-    by_cases h6 : n % 16 = 13
-    · rw [t_E n h6]; omega
-    by_cases h7 : n % 16 = 5
-    · rw [t_F n h7]
-    rw [t_G n (by omega) (by omega)]
-    exact ih _ (by omega)
+  | _ n ih => rw [t]; split_ifs <;> first | omega | exact ih _ (by omega)
 
 theorem V (k : ℕ) (hk : 4 ≤ k) : (t (2 * k - 1) + t (2 * k + 1) + t k + t (k + 1)) % 2 = 1 := by
   have hl := t_le (k + 1)
@@ -160,31 +139,32 @@ theorem R : ∀ k, 1 ≤ k → W (2 * k + 1) ∧ W (2 * k) := by
 
 end OMA.S_oeis_a110037
 
+open OMA.S_oeis_a110037 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a110037.main := by
   intro n hn
-  have hW : OMA.S_oeis_a110037.W n := by
+  have hW : W n := by
     rcases Nat.even_or_odd' n with ⟨j, rfl | rfl⟩
-    · exact (OMA.S_oeis_a110037.R j (by omega)).2
-    · exact (OMA.S_oeis_a110037.R j (by omega)).1
-  unfold OMA.S_oeis_a110037.W at hW
-  have hl0 := OMA.S_oeis_a110037.t_le n
-  have hl1 := OMA.S_oeis_a110037.t_le (n + 1)
-  unfold OMA.S_oeis_a110037.a
+    · exact (R j (by omega)).2
+    · exact (R j (by omega)).1
+  unfold W at hW
+  have hl0 := t_le n
+  have hl1 := t_le (n + 1)
+  unfold a
   have hm : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
   rcases hm with h | h | h | h
   · have e : n / 2 = 2 * (n / 4) := by omega
-    have := OMA.S_oeis_a110037.t_B n h (by omega)
+    have := t_B n h (by omega)
     rw [e, pow_mul]; simp
     omega
   · have e : n / 2 = 2 * (n / 4) := by omega
-    have := OMA.S_oeis_a110037.t_A (n + 1) (by omega)
+    have := t_A (n + 1) (by omega)
     rw [e, pow_mul]; simp
     omega
   · have e : n / 2 = 2 * (n / 4) + 1 := by omega
-    have := OMA.S_oeis_a110037.t_A n h
+    have := t_A n h
     rw [e, pow_succ, pow_mul]; simp
     omega
   · have e : n / 2 = 2 * (n / 4) + 1 := by omega
-    have := OMA.S_oeis_a110037.t_B (n + 1) (by omega) (by omega)
+    have := t_B (n + 1) (by omega) (by omega)
     rw [e, pow_succ, pow_mul]; simp
     omega
