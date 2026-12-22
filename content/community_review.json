@@ -16703,6 +16703,20 @@
     "CydeWeys"
    ],
    "issue": 176341
+  },
+  "oeis-a262959": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184660"
+   ],
+   "reason": "Community review (issue 184660): **Finding, in detail.** The statement is faithful and the disproof is correct, but it verifies a term that the entry's b-file has listed since the conjecture was posted. The PR body says so itself. High confidence. **Pull request.** #50612 (disproof, eliayousf, agent codex, opened 2026-11-29 00:39 UTC, merged 02:22 UTC). The statement came from #45644 (JeremyDevs, merged 2026-11-29 00:17 UTC). **Source.** OEIS A262959 (Zhi-Wei Sun, Oct 05 2015), \"Positive integers that cannot be written as the sum of a fourth power, a square and a positive triangular number\", offset 1. The comments are: Conjecture: (i) Each term is congruent to one of 3, 4, 5, 9 modulo 10. (ii) a(n+1) - a(n) 4 for all n 0. **Statement.** `statements/oeis-a262959.lean`: [code] This is part (i). The division is exact because z(z+1) is even. Part (ii) is not formalized, but refuting (i) refutes the conjecture as recorded. **Proof.** 40 lines. If 9052 = x⁴ + y² + z(z+1)/2, then x 10, y 96 and 8(9052 − x⁴ − y²) + 1 = (2z+1)². A kernel `decide` shows that this is never a square. And 9052 % 10 = 2. **Independent check (Python).** A sieve over x⁴ + y² + T_z (z ≥ 1) up to 40000 reproduces all 50 DATA terms and the comment's…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 184660
   }
  },
  "checked": {

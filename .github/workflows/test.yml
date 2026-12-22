@@ -73,7 +73,13 @@ jobs:
           WRAPPER
           chmod +x "$dir/git"
       - uses: actions/checkout@v4
+        # The action retries fetch, but sparse checkout also fetches blobs later.
+        # Git 2.56 counts the first discovery GET. Retry a 429 once, waiting
+        # 15s without Retry-After or failing if the requested delay exceeds 60s.
         env: &sparse-checkout-retry
+          GIT_HTTP_MAX_RETRIES: '2'
+          GIT_HTTP_RETRY_AFTER: '15'
+          GIT_HTTP_MAX_RETRY_TIME: '60'
           PATH: ${{ steps.sparse_retry.outputs.path }}
           REAL_GIT: ${{ steps.sparse_retry.outputs.git }}
         with:
