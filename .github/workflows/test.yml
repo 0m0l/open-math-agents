@@ -122,6 +122,7 @@ jobs:
           bash tests/test_git_merge_intake.sh
           bash tests/test_git_merge_negotiate.sh
           bash tests/test_thin_heads.sh
+          bash tests/test_api_objects.sh
       - name: Backlog checkout reuse, credit owed before the merge, graceful stop
         run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh
       - name: Check idle polling, review read fallbacks and group transport

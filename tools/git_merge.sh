@@ -53,6 +53,7 @@ fi
 # Heads read without the contents of old files (tools/thin_heads.sh; switch .github/merger-thin-heads). THIN=0: as before.
 THIN=0
 if [[ -r base/tools/thin_heads.sh ]] && source base/tools/thin_heads.sh && thin_heads_on; then THIN=1; fi
+! declare -F rest_settle >/dev/null || rest_settle
 [[ "$PR" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "bad arguments"
 [[ "$MODE" = new || "$MODE" = replace ]] || fail "bad mode"
 printf '%s' "$FPATH" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$" || fail "bad path"
@@ -350,7 +351,9 @@ refs_landed() {  # $1: the commit just pushed. True when main is exactly that co
 shared_group_main() {
   local row ref=refs/heads/main
   row=$(python3 -I base/tools/verify_writer_head.py --group "$ref" 2>/dev/null) ||
-    row=$(timeout -k 1 6 $G ls-remote --refs --heads origin "$ref" 2>/dev/null) || return 1
+    row=$(timeout -k 1 6 $G ls-remote --refs --heads origin "$ref" 2>/dev/null) ||
+    { declare -F rest_on >/dev/null && rest_on && api_refs_on &&
+      row=$(python3 -I base/tools/verify_writer_head.py --api-refs "$ref" 2>/dev/null); } || return 1
   [[ $row =~ ^([0-9a-f]{40})$'\t'refs/heads/main$ ]] || return 1
   printf '%s\n' "${BASH_REMATCH[1]}"
 }
@@ -701,7 +704,8 @@ build_group() {
       printf '%s\tDEFER\t-\n' "$R" >> gm_results
       continue
     fi
-    B=$($G rev-parse "$H:$F" 2>/dev/null) || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+    B=$($G rev-parse "$H:$F" 2>/dev/null) || { declare -F rest_blob >/dev/null && B=$(rest_blob "$H" "$F"); } ||
+      { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
     if $G cat-file -e "$TIP:$F" 2>/dev/null; then
       [ "$M" = replace ] || { printf '%s\tRULE\talready on main\n' "$R" >> gm_results; continue; }
       $G show "$TIP:$F" > gm_old.lean; $G show "$B" > gm_new.lean
@@ -1054,13 +1058,14 @@ fetch_group() {
       wants+=("+refs/heads/main:refs/oma/main")
     fi
   fi
+  local rest_left=60   # seconds, for what this group reads through REST (tools/thin_heads.sh rest_ask)
   # Thin heads: main whole (never named with a thin head as a have), then the heads and files that are not here, from the
   # waiting slots or in one small read. A head that cannot be had leaves its own request unbuilt (build_group: ALONE).
   if (( ${THIN:-0} )); then
     HEADS=(); LOCAL=()
     if (( ${#wants[@]} )); then
       gm_tick gmghfetch
-      thin_ask "$FETCH_TIMEOUT" thin_main origin "${wants[@]}" || { gm_tick gmghfail; thin_none=1; return 1; }
+      rest_ask "$FETCH_TIMEOUT" rest_main thin_main origin "${wants[@]}" || { gm_tick gmghfail; thin_none=1; return 1; }
       gm_tick gmghgot
     fi
     if ! thin_heads "$FETCH_TIMEOUT"; then
@@ -1188,7 +1193,11 @@ confirm_paced_refs() {
   # Exit 75 means the second read was already spent on an exact Git v2
   # advertisement. All other failures retain the ordinary Git fallback.
   local read_status=0
-  python3 -I base/tools/verify_writer_head.py --paced-group "${group_refs[@]}" > gm_live_refs || read_status=$?
+  # (Git refused a read less than five minutes ago: the API is asked first, tools/thin_heads.sh rest_first)
+  if declare -F rest_first >/dev/null && rest_first && api_refs_on &&
+      python3 -I base/tools/verify_writer_head.py --api-refs "${group_refs[@]}" > gm_live_refs 2>/dev/null &&
+      grep -q $'\trefs/heads/main$' gm_live_refs; then transfer_note+=" live=api"; live_api=1
+  else python3 -I base/tools/verify_writer_head.py --paced-group "${group_refs[@]}" > gm_live_refs || read_status=$?; fi
   if { (( read_status == 0 )) && [[ -s gm_live_refs ]]; } ||
       { (( read_status != 75 )) && timeout -k 1 12 $G ls-remote --refs origin "${group_refs[@]}" > gm_live_refs; } ||
       { api_refs_on && python3 -I base/tools/verify_writer_head.py --api-refs "${group_refs[@]}" > gm_live_refs 2>/dev/null &&
@@ -1660,6 +1669,8 @@ prefetch_paced_batch() {
   local deadline=$1 first_count=${#REQS[@]} remaining ref mode minimum
   local handoff_request=${handoff_request:-0}
   local -A warmed=()
+  # (Git refuses at the moment: the leader reads through REST under the lock, nothing is asked twice here)
+  ! declare -F rest_first >/dev/null || ! rest_first || return 1
   for ref in "${group_refs[@]}"; do warmed[$ref]=1; done
   remaining=$(( deadline - $(date +%s) ))
   (( remaining >= 5 )) && fetch_paced_refs "$(( remaining - 2 ))" || return 1
@@ -2045,6 +2056,7 @@ lead() {
           thin_off "the group's heads could not be named as known"
           retry_shared_group known-commits; return 0
         fi
+        [[ -z ${OMA_REST_HEADS:-} ]] || printf '%s\n' "$TIP" > "$MYREPO/oma-rest-tip"   # (tools/thin_heads.sh rest_settle)
         if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${push_known[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
