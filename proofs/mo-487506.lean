@@ -1,110 +1,86 @@
 import OMAStatements.S_mo_487506
+import Mathlib
+
+-- Problem: mo-487506
+-- Upstream: https://mathoverflow.net/questions/487506
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open OMA.S_mo_487506
 
-namespace OMA.P_mo_487506
+namespace OMA.Aux_mo_487506
+variable {H G : Type} [Group H] [Group G]
 
-variable {H G : Type*} [Group H] [Group G]
-
-theorem conj_one (φ : H →* G) : conjHom (1 : G) φ = φ := by
-  apply MonoidHom.ext
-  intro h
+lemma unitAct (φ : H →* G) : conjHom 1 φ = φ := by
+  ext h
   change 1 * φ h * (1 : G)⁻¹ = φ h
-  rw [one_mul, ← one_mul ((1 : G)⁻¹), mul_inv_cancel, mul_one]
+  simp
 
-theorem conj_mul (g k : G) (φ : H →* G) :
-    conjHom (g * k) φ = conjHom g (conjHom k φ) := by
-  apply MonoidHom.ext
-  intro h
-  change (g * k) * φ h * (g * k)⁻¹ = g * (k * φ h * k⁻¹) * g⁻¹
-  simp [mul_inv_rev, mul_assoc]
+lemma mulAct (a b : G) (φ : H →* G) :
+    conjHom (a * b) φ = conjHom a (conjHom b φ) := by
+  ext h
+  change a * b * φ h * (a * b)⁻¹ = a * (b * φ h * b⁻¹) * a⁻¹
+  simp only [mul_inv_rev, mul_assoc]
 
-theorem nat_iff_conj (φ ψ : H →* G) (g : G) :
+lemma criterion (φ ψ : H →* G) (g : G) :
     isNatIsoBH φ ψ g ↔ conjHom g φ = ψ := by
   constructor
-  · intro hn
-    apply MonoidHom.ext
-    intro h
-    change g * φ h * g⁻¹ = ψ h
-    rw [hn h, mul_assoc, mul_inv_cancel, mul_one]
-  · intro he h
-    have hh := congrArg (fun f : H →* G => f h) he
-    change g * φ h * g⁻¹ = ψ h at hh
-    calc
-      g * φ h = (g * φ h * g⁻¹) * g := by simp [mul_assoc]
-      _ = ψ h * g := by rw [hh]
+  · intro e
+    ext h
+    exact mul_inv_eq_iff_eq_mul.mpr (e h)
+  · intro e h
+    apply mul_inv_eq_iff_eq_mul.mp
+    exact DFunLike.congr_fun e h
 
-theorem nat_comp {φ ψ χ : H →* G} {g k : G}
-    (hg : isNatIsoBH φ ψ g) (hk : isNatIsoBH ψ χ k) :
-    isNatIsoBH φ χ (k * g) := by
+lemma composeIso (φ ψ χ : H →* G) (a b : G)
+    (p : isNatIsoBH φ ψ a) (q : isNatIsoBH ψ χ b) : isNatIsoBH φ χ (b * a) := by
   intro h
-  rw [mul_assoc, hg h, ← mul_assoc, hk h, mul_assoc]
+  rw [mul_assoc, p h, ← mul_assoc, q h, mul_assoc]
 
-theorem nat_inv {φ ψ : H →* G} {g : G} (hg : isNatIsoBH φ ψ g) :
-    isNatIsoBH ψ φ g⁻¹ := by
-  intro h
-  calc
-    g⁻¹ * ψ h = g⁻¹ * (ψ h * g) * g⁻¹ := by simp [mul_assoc]
-    _ = φ h * g⁻¹ := by rw [← hg h, ← mul_assoc g⁻¹ g, inv_mul_cancel, one_mul]
+end OMA.Aux_mo_487506
 
-end OMA.P_mo_487506
-
-open OMA.P_mo_487506
+open OMA.Aux_mo_487506
 
 theorem OMA.solution : type_of% @OMA.S_mo_487506.main := by
   constructor
-  · intro H G hH hG
-    refine ⟨conj_one, conj_mul, nat_iff_conj, ?_, ?_, ?_⟩
-    · intro φ h
-      simp
-    · intro φ ψ χ g k hg hk
-      exact nat_comp hg hk
-    · intro φ ψ g hg
-      exact nat_inv hg
-  · intro Obj Mor idM comp id_comp H G hH hG resH resG resG_id resG_comp
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro T g Φ hn U V f u h
-      change resG V U u (resG U T f g * Φ U f h * (resG U T f g)⁻¹) =
-        resG V T (comp V U T f u) g * Φ V (comp V U T f u) (resH V U u h) *
-          (resG V T (comp V U T f u) g)⁻¹
-      rw [map_mul, map_mul, map_inv, hn U V f u h, resG_comp]
-    · intro T Φ
+  · intro H G _ _
+    refine ⟨unitAct, mulAct, criterion, fun φ => (criterion _ _ _).mpr (unitAct φ),
+      composeIso, ?_⟩
+    intro φ ψ g e
+    rw [criterion] at e ⊢
+    rw [← e, ← mulAct, inv_mul_cancel, unitAct]
+  intro Obj Mor idM comp idcomp H G _ _ resH resG rid rc
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro T g Φ p U V f u h
+    simp only [presheafConj, conjHom, MonoidHom.coe_mk, OneHom.coe_mk,
+      map_mul, map_inv, rc, p U V f u h]
+  · intro T Φ
+    funext U f
+    simp only [presheafConj, map_one, unitAct]
+  · intro T a b Φ
+    funext U f
+    simp only [presheafConj, map_mul, mulAct]
+  · intro T T' v g Φ
+    funext U f
+    simp only [restrictPresheafHom, presheafConj, rc]
+  · intro T Φ Ψ
+    have recover (η : ∀ U, Mor U T → G U) (p : isPrestackMor2 comp resG T Φ Ψ η)
+        (U : Obj) (f : Mor U T) : resG U T f (η T (idM T)) = η U f := by
+      rw [p.1 T U (idM T) f, idcomp]
+    refine ⟨?_, ?_, rid T, recover⟩
+    · intro g e
+      refine ⟨fun U V f u => rc V U T f u g, ?_⟩
+      intro U f
+      exact (criterion _ _ _).mpr (congrFun (congrFun e U) f)
+    · intro η p
       funext U f
-      change conjHom (resG U T f 1) (Φ U f) = Φ U f
-      rw [map_one, conj_one]
-    · intro T g k Φ
-      funext U f
-      change conjHom (resG U T f (g * k)) (Φ U f) =
-        conjHom (resG U T f g) (conjHom (resG U T f k) (Φ U f))
-      rw [map_mul, conj_mul]
-    · intro T T' v g Φ
-      funext U f
-      change conjHom (resG U T (comp U T' T v f) g) (Φ U (comp U T' T v f)) =
-        conjHom (resG U T' f (resG T' T v g)) (Φ U (comp U T' T v f))
-      rw [resG_comp]
-    · intro T Φ₁ Φ₂
-      have eval_eta (η : ∀ U, Mor U T → G U)
-          (hη : isPrestackMor2 comp resG T Φ₁ Φ₂ η) (U : Obj) (f : Mor U T) :
-          resG U T f (η T (idM T)) = η U f := by
-        simpa only [id_comp] using hη.1 T U (idM T) f
-      refine ⟨?_, ?_, resG_id T, eval_eta⟩
-      · intro g he
-        constructor
-        · intro U V f u
-          exact resG_comp V U T f u g
-        · intro U f
-          apply (nat_iff_conj (Φ₁ U f) (Φ₂ U f) (resG U T f g)).2
-          exact congrArg (fun Φ : ∀ U, Mor U T → H U →* G U => Φ U f) he
-      · intro η hη
-        funext U f
-        change conjHom (resG U T f (η T (idM T))) (Φ₁ U f) = Φ₂ U f
-        rw [eval_eta η hη U f]
-        exact (nat_iff_conj (Φ₁ U f) (Φ₂ U f) (η U f)).1 (hη.2 U f)
-    · intro T Φ₁ Φ₂ Φ₃ η₁ η₂ h₁ h₂
-      constructor
-      · intro U V f u
-        change resG V U u (η₂ U f * η₁ U f) =
-          η₂ V (comp V U T f u) * η₁ V (comp V U T f u)
-        rw [map_mul, h₁.1 U V f u, h₂.1 U V f u]
-      · intro U f
-        exact nat_comp (h₁.2 U f) (h₂.2 U f)
+      unfold presheafConj
+      rw [recover η p U f]
+      exact (criterion _ _ _).mp (p.2 U f)
+  · intro T Φ Ψ Χ η θ p q
+    constructor
+    · intro U V f u
+      rw [map_mul, q.1 U V f u, p.1 U V f u]
+    · intro U f
+      exact composeIso _ _ _ _ _ (p.2 U f) (q.2 U f)
