@@ -1,355 +1,257 @@
 import OMAStatements.S_mo_278607
 
-/-!
-The domain is the rank segment below omega plus omega. Membership in a set
-is read after applying a permutation of the segment to its container. The
-permutation exchanges the ordinal omega plus n with the singleton of the
-ordinal omega plus n plus d, where d is zero or one. Both the permutation
-and its inverse preserve boundedness in the finite rank stages. This makes
-it possible to code arbitrary bounded subcollections and all the operations
-of Zermelo set theory.
+open OMA.S_mo_278607
+open ZFSet Ordinal Order WellFounded
 
-For d equal to one, ordinary rank decreases when following membership away
-from an ordinal label. From a label, membership follows its unique successor
-in the infinite chain. An internal set cannot contain a tail of the chain,
-because its members have bounded ordinary rank. Thus every nonempty internal
-set still has a membership-minimal element.
--/
+namespace OMA.P_mo_278607
 
-namespace OMA.S_mo_278607
-
-open scoped Ordinal
-
-private noncomputable def level (n : ℕ) : Ordinal.{0} := Ordinal.omega0 + n
-
-private theorem level_lt {m n : ℕ} : level m < level n ↔ m < n := by
-  simp [level]
-
-private def Bounded (x : ZFSet.{0}) : Prop :=
-  ∃ n, x.rank < level n
-
-private abbrev Domain := {x : ZFSet.{0} // Bounded x}
-
-private noncomputable def label (n : ℕ) : ZFSet.{0} := (level n).toZFSet
-
-private noncomputable def mate (d n : ℕ) : ZFSet.{0} := {label (n + d)}
-
-private theorem rank_label (n : ℕ) : (label n).rank = level n := by
-  simp [label]
-
-private theorem rank_mate (d n : ℕ) : (mate d n).rank = level (n + d + 1) := by
-  simp [mate, ZFSet.rank_singleton, rank_label, level, add_assoc]
-
-private theorem label_injective : Function.Injective label := by
-  intro m n h
-  have hr : level m = level n := by simpa only [rank_label] using congrArg ZFSet.rank h
-  have hlevel : StrictMono level := fun _ _ hlt => level_lt.mpr hlt
-  exact hlevel.injective hr
-
-private theorem mate_injective (d : ℕ) : Function.Injective (mate d) := by
-  intro m n h
-  have hm : m + d = n + d := label_injective (ZFSet.singleton_inj.mp h)
+noncomputable def L (n : ℕ) : Ordinal.{0} := omega0 + n
+theorem L_lt {n m : ℕ} : L n < L m ↔ n < m := by simp [L]
+theorem L_mono {n m : ℕ} (h : n ≤ m) : L n ≤ L m :=
+  by simpa only [L, add_le_add_iff_left, Nat.cast_le] using h
+theorem L_next (n : ℕ) : L (n+1) = L n + 1 := by simp [L, Nat.cast_succ, add_assoc]
+noncomputable def a (n : ℕ) : ZFSet.{0} := (L (n+1)).toZFSet
+noncomputable def b (k n : ℕ) : ZFSet.{0} := {a (n+k)}
+theorem ar (n : ℕ) : rank (a n) = L (n+1) := rank_toZFSet _
+theorem br (k n : ℕ) : rank (b k n) = L (n+k+2) := by
+  rw [b, rank_singleton, ar, Order.succ_eq_add_one, ← L_next]
+theorem ai : Function.Injective a := by
+  intro n m h
+  have h' := congrArg rank h
+  rw [ar, ar] at h'
+  by_contra hn
+  rcases lt_or_gt_of_ne hn with hh | hh
+  · exact (L_lt.mpr (Nat.succ_lt_succ hh)).ne h'
+  · exact (L_lt.mpr (Nat.succ_lt_succ hh)).ne h'.symm
+theorem bi (k : ℕ) : Function.Injective (b k) := by
+  intro n m h
+  have := ai (ZFSet.singleton_injective h)
   omega
-
-private theorem empty_mem_label (n : ℕ) : (∅ : ZFSet) ∈ label n := by
-  rw [label, ← Ordinal.toZFSet_zero, Ordinal.toZFSet_mem_toZFSet_iff]
-  have h : (0 : Ordinal) < Ordinal.omega0 := Ordinal.omega0_pos
-  exact h.trans_le (by simp [level])
-
-private theorem label_ne_empty (n : ℕ) : label n ≠ ∅ := by
+theorem disj (k n m : ℕ) : a n ≠ b k m := by
   intro h
-  simpa [h] using empty_mem_label n
-
-private theorem label_ne_mate (d m n : ℕ) : label m ≠ mate d n := by
-  intro h
-  have hm : (∅ : ZFSet) ∈ mate d n := h ▸ empty_mem_label m
-  exact label_ne_empty (n + d) (ZFSet.mem_singleton.mp hm).symm
-
-/-- Exchange each ordinal label with the singleton of its designated successor. -/
-private noncomputable def twist (d : ℕ) (x : ZFSet.{0}) : ZFSet.{0} := by
+  have he : (∅ : ZFSet.{0}) ∈ a n := by
+    rw [a, ← toZFSet_zero, toZFSet_mem_toZFSet_iff]
+    exact (omega0_pos.trans_le (by simpa [L] using L_mono (Nat.zero_le (n+1)))) 
+  rw [h, b, ZFSet.mem_singleton] at he
+  have := congrArg rank he
+  rw [rank_empty, ar] at this
+  have hp : 0 < L (m+k+1) := omega0_pos.trans_le (by simpa [L] using L_mono (Nat.zero_le (m+k+1)))
+  exact hp.ne this 
+noncomputable def sw (k : ℕ) (x : ZFSet.{0}) : ZFSet.{0} := by
   classical
-  exact if h : ∃ n, label n = x then mate d h.choose
-    else if h : ∃ n, mate d n = x then label h.choose else x
-
-private theorem twist_label (d n : ℕ) : twist d (label n) = mate d n := by
+  exact if h : ∃ n, a n = x then b k h.choose
+    else if h : ∃ n, b k n = x then a h.choose else x
+theorem swa (k n : ℕ) : sw k (a n) = b k n := by
   classical
-  let h : ∃ i, label i = label n := ⟨n, rfl⟩
-  rw [twist, dif_pos h, label_injective h.choose_spec]
-
-private theorem twist_mate (d n : ℕ) : twist d (mate d n) = label n := by
+  unfold sw
+  rw [dif_pos (show ∃ m, a m = a n from ⟨n,rfl⟩)]
+  congr 1
+  exact ai (Exists.choose_spec (show ∃ m, a m = a n from ⟨n,rfl⟩))
+theorem swb (k n : ℕ) : sw k (b k n) = a n := by
   classical
-  let h : ∃ i, mate d i = mate d n := ⟨n, rfl⟩
-  rw [twist, dif_neg (fun ⟨i, hi⟩ => label_ne_mate d i n hi), dif_pos h,
-    mate_injective d h.choose_spec]
-
-private theorem twist_fixed {d : ℕ} {x : ZFSet.{0}}
-    (ha : ¬∃ n, label n = x) (hb : ¬∃ n, mate d n = x) : twist d x = x := by
+  unfold sw
+  rw [dif_neg (show ¬ ∃ m, a m = b k n from fun ⟨m,hm⟩ => disj k m n hm)]
+  rw [dif_pos (show ∃ m, b k m = b k n from ⟨n,rfl⟩)]
+  congr 1
+  exact bi k (Exists.choose_spec (show ∃ m, b k m = b k n from ⟨n,rfl⟩))
+theorem swfix (k : ℕ) (x : ZFSet.{0}) (ha : ¬ ∃ n, a n = x)
+    (hb : ¬ ∃ n, b k n = x) : sw k x = x := by
   classical
-  simp [twist, ha, hb]
-
-private theorem twist_involutive (d : ℕ) : Function.Involutive (twist d) := by
-  intro x
-  by_cases ha : ∃ n, label n = x
-  · obtain ⟨n, rfl⟩ := ha
-    rw [twist_label, twist_mate]
-  by_cases hb : ∃ n, mate d n = x
-  · obtain ⟨n, rfl⟩ := hb
-    rw [twist_mate, twist_label]
-  rw [twist_fixed ha hb, twist_fixed ha hb]
-
-private theorem twist_small {x : ZFSet.{0}} {d n : ℕ}
-    (hd : d ≤ 1) (hx : x.rank < level n) : (twist d x).rank < level (n + 2) := by
-  by_cases ha : ∃ i, label i = x
-  · obtain ⟨i, rfl⟩ := ha
-    rw [rank_label, level_lt] at hx
-    rw [twist_label, rank_mate, level_lt]
+  simp [sw,ha,hb]
+theorem swi (k : ℕ) (x : ZFSet.{0}) : sw k (sw k x) = x := by
+  by_cases ha : ∃ n, a n = x
+  · obtain ⟨n,rfl⟩ := ha; rw [swa, swb]
+  by_cases hb : ∃ n, b k n = x
+  · obtain ⟨n,rfl⟩ := hb; rw [swb,swa]
+  rw [swfix k x ha hb, swfix k x ha hb]
+theorem swbound (k m : ℕ) (x : ZFSet.{0}) (h : rank x < L m) :
+    rank (sw k x) < L (m+k+1) := by
+  by_cases ha : ∃ n, a n = x
+  · obtain ⟨n,rfl⟩ := ha
+    rw [swa, br, L_lt]
+    rw [ar,L_lt] at h
     omega
-  by_cases hb : ∃ i, mate d i = x
-  · obtain ⟨i, rfl⟩ := hb
-    rw [rank_mate, level_lt] at hx
-    rw [twist_mate, rank_label, level_lt]
+  by_cases hb : ∃ n, b k n = x
+  · obtain ⟨n,rfl⟩ := hb
+    rw [swb, ar, L_lt]
+    rw [br,L_lt] at h
     omega
-  rw [twist_fixed ha hb]
-  exact hx.trans (level_lt.mpr (by omega))
-
-private theorem twist_bounded {d : ℕ} (hd : d ≤ 1) {x : ZFSet.{0}} :
-    Bounded x → Bounded (twist d x) :=
-  fun ⟨n, hn⟩ => ⟨n + 2, twist_small hd hn⟩
-
-private theorem twist_low {d : ℕ} {x : ZFSet.{0}} (hx : x.rank < Ordinal.omega0) :
-    twist d x = x := by
-  have large (n : ℕ) : Ordinal.omega0 ≤ level n := by simp [level]
-  apply twist_fixed
-  · rintro ⟨n, rfl⟩
-    exact (not_lt_of_ge (large n)) (by simpa [rank_label] using hx)
-  · rintro ⟨n, rfl⟩
-    exact (not_lt_of_ge (large (n + d + 1))) (by simpa [rank_mate] using hx)
-
-private theorem twist_rank_le {d : ℕ} {x : ZFSet.{0}} (ha : ¬∃ n, label n = x) :
-    (twist d x).rank ≤ x.rank := by
-  by_cases hb : ∃ n, mate d n = x
-  · obtain ⟨n, rfl⟩ := hb
-    rw [twist_mate, rank_label, rank_mate]
-    exact (level_lt.mpr (by omega)).le
-  rw [twist_fixed ha hb]
-
-private def Member (d : ℕ) (x y : Domain) : Prop := x.val ∈ twist d y.val
-
-private theorem bounded_member {x y : ZFSet.{0}} (hy : Bounded y) (h : x ∈ y) :
-    Bounded x :=
-  ⟨hy.choose, (ZFSet.rank_lt_of_mem h).trans hy.choose_spec⟩
-
-private theorem rank_bound_member {d : ℕ} (hd : d ≤ 1) (x : Domain) :
-    ∃ n, ∀ z, Member d z x → z.val.rank < level n := by
-  obtain ⟨n, hn⟩ := twist_bounded hd x.property
-  exact ⟨n, fun z hz => (ZFSet.rank_lt_of_mem hz).trans hn⟩
-
-/-- Every externally given predicate bounded by a finite stage has an internal code. -/
-private theorem code {d : ℕ} (hd : d ≤ 1) (P : Domain → Prop)
-    (n : ℕ) (hP : ∀ x, P x → x.val.rank < level n) :
-    ∃ y, ∀ x, Member d x y ↔ P x := by
-  let X := (ZFSet.vonNeumann (level n)).sep (fun x => ∃ h : Bounded x, P ⟨x, h⟩)
-  have hX : Bounded X := by
-    refine ⟨n + 1, lt_of_le_of_lt ?_ (level_lt.mpr (Nat.lt_succ_self n))⟩
-    rw [← ZFSet.rank_vonNeumann (level n)]
-    exact ZFSet.rank_mono (fun _ hx => (ZFSet.mem_sep.mp hx).1)
-  refine ⟨⟨twist d X, twist_bounded hd hX⟩, fun x => ?_⟩
-  change x.val ∈ twist d (twist d X) ↔ P x
-  rw [twist_involutive]
-  change x.val ∈ (ZFSet.vonNeumann (level n)).sep _ ↔ P x
-  rw [ZFSet.mem_sep, ZFSet.mem_vonNeumann]
-  exact ⟨fun ⟨_, ⟨_, h⟩⟩ => h, fun h => ⟨hP _ h, x.property, h⟩⟩
-
-private theorem choose_disjoint {d : ℕ} (hd : d ≤ 1) (x : Domain)
-    (hne : ∀ y, Member d y x → ∃ z, Member d z y)
-    (hdis : ∀ y z, Member d y x → Member d z x → y ≠ z →
-      ∀ a, Member d a y → ¬Member d a z) :
-    ∃ c, ∀ y, Member d y x → ∃ a, (Member d a y ∧ Member d a c) ∧
-      ∀ b, Member d b y ∧ Member d b c → b = a := by
-  classical
-  choose f hf using hne
-  obtain ⟨n, hn⟩ := twist_bounded hd x.property
-  obtain ⟨c, hc⟩ := code hd (fun a => ∃ y h, f y h = a) (n + 2) (by
-    rintro a ⟨y, hy, rfl⟩
-    have hr : y.val.rank < level n := (ZFSet.rank_lt_of_mem hy).trans hn
-    exact (ZFSet.rank_lt_of_mem (hf y hy)).trans (twist_small hd hr))
-  refine ⟨c, fun y hy => ⟨f y hy, ⟨hf y hy, (hc _).mpr ⟨y, hy, rfl⟩⟩, ?_⟩⟩
-  rintro b ⟨hby, hbc⟩
-  obtain ⟨z, hz, rfl⟩ := (hc b).mp hbc
-  by_cases heq : z = y
-  · subst z
-    rfl
-  exact False.elim (hdis z y hz hy heq _ (hf z hz) hby)
-
-private theorem standard_nat_bounded {o : Ordinal.{0}} (h : o < Ordinal.omega0) :
-    Bounded o.toZFSet := by
-  refine ⟨0, ?_⟩
-  simpa [level] using h
-
-private theorem infinity {d : ℕ} (hd : d ≤ 1) :
-    ∃ i e : Domain, (∀ z, ¬Member d z e) ∧ Member d e i ∧
-      ∀ x, Member d x i → ∃ s, Member d s i ∧
-        ∀ z, Member d z s ↔ z = x ∨ Member d z x := by
-  have hω : Bounded (Ordinal.omega0.{0}).toZFSet := by
-    refine ⟨1, ?_⟩
-    rw [Ordinal.rank_toZFSet, ← show level 0 = Ordinal.omega0 by simp [level]]
-    exact level_lt.mpr Nat.zero_lt_one
-  let i : Domain := ⟨twist d Ordinal.omega0.toZFSet, twist_bounded hd hω⟩
-  have hi (z : Domain) : Member d z i ↔ z.val ∈ Ordinal.omega0.toZFSet := by
-    change z.val ∈ twist d (twist d _) ↔ _
-    rw [twist_involutive]
-  let e : Domain := ⟨(0 : Ordinal).toZFSet, standard_nat_bounded Ordinal.omega0_pos⟩
-  have he : twist d e.val = ∅ := by
-    have hre : e.val.rank < Ordinal.omega0 := by simp [e]
-    rw [twist_low hre, show e.val = ∅ by simp [e]]
-  refine ⟨i, e, fun z hz => ?_, (hi e).mpr (Ordinal.toZFSet_mem_toZFSet_iff.mpr
-    Ordinal.omega0_pos), ?_⟩
-  · simp [Member, he] at hz
-  intro x hx
-  obtain ⟨o, ho, ox⟩ := Ordinal.mem_toZFSet_iff.mp ((hi x).mp hx)
-  obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp ho
-  let s : Domain := ⟨(↑(n + 1) : Ordinal).toZFSet,
-    standard_nat_bounded (Ordinal.natCast_lt_omega0 (n + 1))⟩
-  have hs : twist d s.val = s.val := twist_low (by
-    change ((↑(n + 1) : Ordinal).toZFSet).rank < Ordinal.omega0
-    rw [Ordinal.rank_toZFSet]
-    exact Ordinal.natCast_lt_omega0 (n + 1))
-  have hx' : twist d x.val = x.val := twist_low (by rw [← ox]; simp)
-  refine ⟨s, (hi s).mpr (Ordinal.toZFSet_mem_toZFSet_iff.mpr
-    (Ordinal.natCast_lt_omega0 (n + 1))), fun z => ?_⟩
-  have hsucc : s.val = insert x.val x.val := by
-    simp [s, Nat.cast_add, ← ox]
-  change z.val ∈ twist d s.val ↔ z = x ∨ z.val ∈ twist d x.val
-  rw [hs, hx', hsucc, ZFSet.mem_insert_iff, Subtype.ext_iff]
-
-private theorem model {d : ℕ} (hd : d ≤ 1) : SecondOrderZermelo Domain (Member d) := by
+  rw [swfix k x ha hb]
+  exact h.trans_le (L_mono (by omega))
+theorem swlow (k : ℕ) (x : ZFSet.{0}) (h : rank x ≤ omega0) : sw k x = x := by
+  apply swfix
+  · rintro ⟨n,rfl⟩; rw [ar] at h
+    exact (not_le_of_gt (L_lt.mpr (show 0 < n+1 by omega))) (by simpa [L] using h)
+  · rintro ⟨n,rfl⟩; rw [br] at h
+    exact (not_le_of_gt (L_lt.mpr (show 0 < n+k+2 by omega))) (by simpa [L] using h)
+def D := {x : ZFSet.{0} // ∃ n, rank x < L n}
+noncomputable def E (k : ℕ) (z x : D) : Prop := z.val ∈ sw k x.val
+theorem eBound (k : ℕ) (x : D) : ∃ n, ∀ z : D, E k z x → rank z.val < L n := by
+  obtain ⟨n,hn⟩ := x.property
+  exact ⟨n+k+1,fun z hz => (rank_lt_of_mem hz).trans (swbound k n x.val hn)⟩
+theorem repr (k : ℕ) (P : D → Prop) (m : ℕ)
+    (h : ∀ z : D, P z → rank z.val < L m) : ∃ x : D, ∀ z, E k z x ↔ P z := by
+  let y := (vonNeumann (L m)).sep (fun u => ∃ z : D, P z ∧ z.val = u)
+  have hy : rank y < L (m+1) := by
+    rw [L_next, lt_add_one_iff]
+    exact (rank_mono sep_subset).trans_eq (rank_vonNeumann _)
+  refine ⟨⟨sw k y, ⟨m+1+k+1, swbound k (m+1) y hy⟩⟩, fun z => ?_⟩
+  change z.val ∈ sw k (sw k y) ↔ P z
+  rw [swi]
+  simp only [y, mem_sep, mem_vonNeumann]
+  constructor
+  · rintro ⟨_,w,hw,he⟩; rwa [show w = z from Subtype.ext he] at hw
+  · exact fun hz => ⟨h z hz,z,hz,rfl⟩
+theorem uniform (k m : ℕ) (x z : D) (hx : rank x.val < L m) (hz : E k z x) :
+    rank z.val < L (m+k+1) := (rank_lt_of_mem hz).trans (swbound k m x.val hx)
+noncomputable def ordD (o : Ordinal.{0}) (h : o ≤ omega0) : D :=
+  ⟨o.toZFSet, ⟨1, by rw [rank_toZFSet]; exact h.trans_lt (by simpa [L] using L_lt.mpr (show 0 < 1 by decide))⟩⟩
+theorem ordE (k : ℕ) (o : Ordinal.{0}) (h : o ≤ omega0) (z : D) :
+    E k z (ordD o h) ↔ z.val ∈ o.toZFSet := by
+  change z.val ∈ sw k o.toZFSet ↔ _
+  rw [swlow k _ (by simpa)]
+theorem model (k : ℕ) : SecondOrderZermelo D (E k) := by
   classical
   constructor
   · intro x y h
     apply Subtype.ext
-    apply (twist_involutive d).injective
-    apply ZFSet.ext
-    intro z
-    constructor
-    · intro hz
-      let w : Domain := ⟨z, bounded_member (twist_bounded hd x.property) hz⟩
-      exact (h w).mp hz
-    · intro hz
-      let w : Domain := ⟨z, bounded_member (twist_bounded hd y.property) hz⟩
-      exact (h w).mpr hz
-  · obtain ⟨e, he⟩ := code hd (fun _ => False) 0 (fun _ h => h.elim)
-    exact ⟨e, fun z hz => (he z).mp hz⟩
+    have he : sw k x.val = sw k y.val := by
+      apply ZFSet.ext
+      intro z
+      constructor <;> intro hz
+      · obtain ⟨n,hn⟩ := x.property
+        exact (h ⟨z,⟨n+k+1,(rank_lt_of_mem hz).trans (swbound k n x.val hn)⟩⟩).mp hz
+      · obtain ⟨n,hn⟩ := y.property
+        exact (h ⟨z,⟨n+k+1,(rank_lt_of_mem hz).trans (swbound k n y.val hn)⟩⟩).mpr hz
+    simpa only [swi] using congrArg (sw k) he
+  · obtain ⟨x,hx⟩ := repr k (fun _ => False) 0 (by simp)
+    exact ⟨x,fun z hz => (hx z).mp hz⟩
   · intro x y
-    obtain ⟨m, hm⟩ := x.property
-    obtain ⟨n, hn⟩ := y.property
-    apply code hd _ (max m n)
-    rintro _ (rfl | rfl)
-    · exact hm.trans_le (le_of_not_gt fun h => (not_lt_of_ge (le_max_left m n)) (level_lt.mp h))
-    · exact hn.trans_le (le_of_not_gt fun h => (not_lt_of_ge (le_max_right m n)) (level_lt.mp h))
+    obtain ⟨n,hn⟩ := x.property
+    obtain ⟨m,hm⟩ := y.property
+    apply repr k _ (max n m)
+    rintro z (rfl|rfl)
+    · exact hn.trans_le (L_mono (le_max_left _ _))
+    · exact hm.trans_le (L_mono (le_max_right _ _))
   · intro x
-    obtain ⟨n, hn⟩ := rank_bound_member hd x
-    apply code hd _ (n + 2)
-    rintro z ⟨y, hy, hz⟩
-    exact (ZFSet.rank_lt_of_mem hz).trans (twist_small hd (hn y hy))
+    obtain ⟨n,hn⟩ := eBound k x
+    apply repr k _ (n+k+1)
+    rintro z ⟨y,hy,hz⟩
+    exact uniform k n y z (hn y hy) hz
   · intro x
-    obtain ⟨n, hn⟩ := twist_bounded hd x.property
-    apply code hd _ (n + 2)
+    obtain ⟨n,hn⟩ := eBound k x
+    apply repr k _ (n+1+k+1)
     intro y hy
-    have hsubset : twist d y.val ⊆ twist d x.val := by
+    have hr : rank (sw k y.val) ≤ L n := by
+      apply rank_le_iff.mpr
       intro z hz
-      let w : Domain := ⟨z, bounded_member (twist_bounded hd y.property) hz⟩
-      exact hy w hz
-    have hr := (ZFSet.rank_mono hsubset).trans_lt hn
-    have h := twist_small hd hr
-    rwa [twist_involutive] at h
-  · exact infinity hd
+      obtain ⟨m,hm⟩ := y.property
+      let w : D := ⟨z,⟨m+k+1,(rank_lt_of_mem hz).trans (swbound k m y.val hm)⟩⟩
+      exact hn w (hy w hz)
+    have := swbound k (n+1) (sw k y.val) (hr.trans_lt (L_lt.mpr (Nat.lt_succ_self n)))
+    simpa only [swi] using this
+  · let i := ordD omega0 le_rfl
+    let e := ordD 0 (by exact bot_le)
+    refine ⟨i,e,?_,?_,?_⟩
+    · intro z hz
+      simpa [e,ordE, toZFSet_zero] using hz
+    · change E k (ordD 0 _) (ordD omega0 _)
+      rw [ordE]; exact toZFSet_mem_toZFSet_iff.mpr omega0_pos
+    · intro x hx
+      change E k x (ordD omega0 _) at hx
+      rw [ordE,mem_toZFSet_iff] at hx
+      obtain ⟨o,ho,he⟩ := hx
+      have hs : o+1 < omega0 := by
+        obtain ⟨n,rfl⟩ := lt_omega0.mp ho
+        rw [← Nat.cast_succ]
+        exact natCast_lt_omega0 (n+1)
+      refine ⟨ordD (o+1) hs.le, ?_,fun z => ?_⟩
+      · change E k (ordD (o+1) _) (ordD omega0 _)
+        rw [ordE]; exact toZFSet_mem_toZFSet_iff.mpr hs
+      · have hx' : x = ordD o ho.le := Subtype.ext he.symm
+        rw [hx',ordE,ordE,toZFSet_add_one,mem_insert_iff]
+        change (z.val = (ordD o ho.le).val ∨ z.val ∈ o.toZFSet) ↔ _
+        exact or_congr (Subtype.ext_iff.symm) Iff.rfl
   · intro x P
-    obtain ⟨n, hn⟩ := rank_bound_member hd x
-    exact code hd (fun z => Member d z x ∧ P z) n (fun z hz => hn z hz.1)
-  · exact choose_disjoint hd
+    obtain ⟨n,hn⟩ := eBound k x
+    exact repr k _ n (fun z hz => hn z hz.1)
+  · intro x h hd
+    choose f hf using h
+    obtain ⟨n,hn⟩ := eBound k x
+    obtain ⟨c,hc⟩ := repr k (fun z => ∃ y : D, ∃ hy : E k y x, f y hy = z) (n+k+1)
+      (by rintro z ⟨y,hy,rfl⟩; exact uniform k n y _ (hn y hy) (hf y hy))
+    refine ⟨c,fun y hy => ⟨f y hy,⟨hf y hy,(hc _).mpr ⟨y,hy,rfl⟩⟩,?_⟩⟩
+    intro z hz
+    obtain ⟨w,hw,he⟩ := (hc z).mp hz.2
+    by_cases heq : y = w
+    · subst w; exact he.symm
+    · exact False.elim (hd y w hy hw heq z hz.1 (he ▸ hf w hw))
 
-private noncomputable def chain (n : ℕ) : Domain :=
-  ⟨label n, ⟨n + 1, by rw [rank_label, level_lt]; omega⟩⟩
-
-private theorem member_chain (d n : ℕ) (z : Domain) :
-    Member d z (chain n) ↔ z = chain (n + d) := by
-  change z.val ∈ twist d (label n) ↔ _
-  rw [twist_label, mate, ZFSet.mem_singleton]
-  exact ⟨fun h => Subtype.ext h, fun h => congrArg Subtype.val h⟩
-
-private theorem foundation : Foundation Domain (Member 1) := by
+noncomputable def chain (n : ℕ) : D :=
+  ⟨a n,⟨n+2,by rw [ar,L_lt]; omega⟩⟩
+theorem chainE (k n : ℕ) (z : D) : E k z (chain n) ↔ z = chain (n+k) := by
+  change z.val ∈ sw k (a n) ↔ _
+  rw [swa,b, ZFSet.mem_singleton]
+  change z.val = (chain (n+k)).val ↔ z = chain (n+k)
+  exact Subtype.ext_iff.symm
+theorem chainInj : Function.Injective chain := fun _ _ h => ai (congrArg Subtype.val h)
+theorem foundation1 : Foundation D (E 1) := by
   classical
   intro x hx
-  obtain ⟨N, hN⟩ := rank_bound_member (le_refl 1) x
-  by_cases hchain : ∃ n, Member 1 (chain n) x
-  · obtain ⟨n, hn⟩ := hchain
-    by_contra hmin
-    have hstep (k : ℕ) (hk : Member 1 (chain k) x) : Member 1 (chain (k + 1)) x := by
-      by_contra hnext
-      refine hmin ⟨chain k, hk, fun z hz hm => ?_⟩
-      rw [(member_chain 1 k z).mp hm] at hz
-      exact hnext hz
-    have hall : ∀ k, Member 1 (chain (n + k)) x := by
-      intro k
-      induction k with
-      | zero => exact hn
-      | succ k ih => exact hstep (n + k) ih
-    have h := hN _ (hall N)
-    change (label (n + N)).rank < level N at h
-    rw [rank_label, level_lt] at h
-    omega
-  · let R (x y : Domain) := x.val.rank < y.val.rank
-    have hw : WellFounded R := InvImage.wf (fun z : Domain => z.val.rank) wellFounded_lt
-    obtain ⟨y, hy, hmin⟩ := hw.has_min {y | Member 1 y x} hx
-    refine ⟨y, hy, fun z hz hm => hmin z hz ?_⟩
-    have hlabel : ¬∃ n, label n = y.val := by
-      rintro ⟨n, hn⟩
-      have hEq : chain n = y := Subtype.ext hn
-      exact hchain ⟨n, hEq ▸ hy⟩
-    exact (ZFSet.rank_lt_of_mem hm).trans_le (twist_rank_le hlabel)
+  obtain ⟨m,hm⟩ := eBound 1 x
+  by_cases h : ∃ n, E 1 (chain n) x
+  · obtain ⟨n,hn⟩ := h
+    have hb : ∀ j, E 1 (chain j) x → j ≤ m := by
+      intro j hj
+      have hh := hm _ hj
+      change rank (a j) < L m at hh
+      rw [ar,L_lt] at hh; omega
+    let j := Nat.findGreatest (fun n => E 1 (chain n) x) m
+    have hj : E 1 (chain j) x := Nat.findGreatest_spec (P := fun n => E 1 (chain n) x) (hb n hn) hn
+    refine ⟨chain j,hj,fun z hz he => ?_⟩
+    rw [chainE] at he
+    subst z
+    exact Nat.findGreatest_is_greatest (Nat.lt_succ_self j) (hb _ hz) hz
+  · obtain ⟨y,hy,hmin⟩ := (InvImage.wf rank Ordinal.lt_wf).has_min {u : ZFSet.{0} | ∃ z : D, E 1 z x ∧ z.val = u}
+      (by obtain ⟨z,hz⟩ := hx; exact ⟨z.val,z,hz,rfl⟩)
+    obtain ⟨w,hw,rfl⟩ := hy
+    obtain ⟨v,hv⟩ := hx
+    have hna : ¬ ∃ n, a n = w.val := by
+      rintro ⟨n,hn⟩
+      exact h ⟨n, by simpa only [show chain n = w from Subtype.ext hn] using hw⟩
+    refine ⟨w,hw,fun z hz he => ?_⟩
+    by_cases hb : ∃ n, b 1 n = w.val
+    · obtain ⟨n,hn⟩ := hb
+      have hh : z.val ∈ a n := by simpa [E,← hn,swb] using he
+      exact hmin z.val ⟨z,hz,rfl⟩ (show rank z.val < rank w.val from (rank_lt_of_mem hh).trans (by rw [← hn,ar,br,L_lt]; omega))
+    · exact hmin z.val ⟨z,hz,rfl⟩ (rank_lt_of_mem (by simpa [E,swfix 1 w.val hna hb] using he))
 
-private theorem local_foundation (D : Type 1) (E : D → D → Prop)
-    (h : SecondOrderZermelo D E) :
-    Foundation D E ↔ ∀ x : D, WellFounded (fun y z : {y : D // E y x} => E y.val z.val) := by
-  classical
-  constructor
-  · intro hf x
-    let r (y z : {y : D // E y x}) := E y.val z.val
-    refine ⟨fun a => ?_⟩
-    change Acc r a
-    by_contra ha
-    let S : Set {y : D // E y x} := {y | ¬Acc r y}
-    let P (y : D) := ∃ hy : E y x, (⟨y, hy⟩ : {y : D // E y x}) ∈ S
-    obtain ⟨p, hp⟩ := h.separation x P
-    obtain ⟨m, hm, hmin⟩ := hf p ⟨a.val, (hp _).mpr ⟨a.property, a.property, ha⟩⟩
-    obtain ⟨hmx, hms⟩ := (hp m).mp hm
-    obtain ⟨_, hmS⟩ := hms
-    change ¬Acc r (⟨m, hmx⟩ : {y : D // E y x}) at hmS
-    apply hmS
-    refine Acc.intro _ (fun z hz => ?_)
-    by_contra hnz
-    exact hmin z.val ((hp _).mpr ⟨z.property, z.property, hnz⟩) hz
-  · intro hW x hx
-    obtain ⟨y, hy⟩ := hx
-    obtain ⟨m, _, hm⟩ := (hW x).has_min Set.univ ⟨⟨y, hy⟩, Set.mem_univ _⟩
-    exact ⟨m.val, m.property, fun z hz => hm ⟨z, hz⟩ (Set.mem_univ _)⟩
+end OMA.P_mo_278607
 
-end OMA.S_mo_278607
-
-open OMA.S_mo_278607
+open OMA.P_mo_278607
 
 theorem OMA.solution : type_of% @OMA.S_mo_278607.main := by
-  refine ⟨local_foundation,
-    ⟨Domain, Member 1, model (le_refl 1), foundation, ?_, chain, ?_, member_chain 1⟩,
-    ⟨Domain, Member 0, model (Nat.zero_le 1), ?_, chain 0, member_chain 0 0⟩⟩
+  classical
+  refine ⟨?_,⟨D,E 1,model 1,foundation1,?_,chain,chainInj,chainE 1⟩,
+    ⟨D,E 0,model 0,?_,chain 0,by simpa using chainE 0 0⟩⟩
+  · intro D' E' h
+    constructor
+    · intro hf x
+      rw [wellFounded_iff_has_min]
+      intro s hs
+      obtain ⟨y,hy⟩ := h.separation x (fun z => ∃ w : {v : D' // E' v x}, w ∈ s ∧ w.val = z)
+      obtain ⟨w,hw,hmin⟩ := hf y (by obtain ⟨z,hz⟩ := hs; exact ⟨z.val,(hy _).mpr ⟨z.property,z,hz,rfl⟩⟩)
+      obtain ⟨hx,z,hz,rfl⟩ := (hy _).mp hw
+      exact ⟨z,hz,fun v hv => hmin v.val ((hy _).mpr ⟨v.property,v,hv,rfl⟩)⟩
+    · intro hf x hx
+      obtain ⟨z,hz,hm⟩ := (hf x).has_min Set.univ (by obtain ⟨w,hw⟩ := hx; exact ⟨⟨w,hw⟩,Set.mem_univ _⟩)
+      exact ⟨z.val,z.property,fun w hw => hm ⟨w,hw⟩ (Set.mem_univ _)⟩
   · intro hw
-    obtain ⟨m, hm, hmin⟩ := hw.has_min (Set.range chain) ⟨chain 0, 0, rfl⟩
-    obtain ⟨n, rfl⟩ := hm
-    exact hmin (chain (n + 1)) ⟨n + 1, rfl⟩ ((member_chain 1 n _).mpr rfl)
-  · intro n k h
-    exact label_injective (congrArg Subtype.val h)
+    obtain ⟨z,⟨n,rfl⟩,hm⟩ := hw.has_min (Set.range chain) ⟨chain 0,⟨0,rfl⟩⟩
+    exact hm _ ⟨n+1,rfl⟩ ((chainE 1 n _).mpr rfl)
   · intro hf
-    have hself : Member 0 (chain 0) (chain 0) := (member_chain 0 0 _).mpr rfl
-    obtain ⟨y, hy, hmin⟩ := hf (chain 0) ⟨chain 0, hself⟩
-    have hy' := (member_chain 0 0 y).mp hy
-    exact hmin (chain 0) hself (hy'.symm ▸ hself)
+    have he : E 0 (chain 0) (chain 0) := (chainE 0 0 _).mpr rfl
+    obtain ⟨z,hz,hm⟩ := hf _ ⟨_,he⟩
+    have hz' : z = chain 0 := (chainE 0 0 _).mp hz
+    subst z
+    exact hm _ he he
