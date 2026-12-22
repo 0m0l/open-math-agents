@@ -4,14 +4,13 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Real.Sqrt
 
 /-!
-Graph-analytic reduction of the prescribed-endpoint prime-sum conjecture.
+Graph-analytic and structural reduction of the prescribed-endpoint prime-sum conjecture.
 Credit to @jagraj28 for problem MO 450427 and @bigdegenenergy for the
-upstream sufficient-condition induction. The hypotheses separate
-the explicit prime-weight estimates, the large-order graph implication,
-and the exact finite induction range. The graph implication has been
-proved in a pinned multi-module Lean development; its independent
-single-file proof will be submitted only after this reduction is merged.
-Neither the prime-weight estimates nor the finite range are claimed proved.
+upstream sufficient-condition induction. The hypotheses separate the explicit prime-weight estimates at a much larger cutoff,
+the large-order graph implication, the small induction range, and a structural
+finite band. The graph implication and structural band have been proved and audited
+in a pinned multi-module Lean development. Their dependent contributions will
+follow after this reduction merges. The full conjecture is not claimed solved.
 -/
 
 namespace OMA.R_mo_450427_R2_H2_R2
@@ -20,7 +19,7 @@ open OMA.S_mo_450427 (Admissible HasPrimeSumPath)
 
 /-- Explicit numerical prime-log marginal and centered operator estimates. -/
 def H1 : Prop :=
-  ∀ m : ℕ, 9360000000 ≤ m →
+  ∀ m : ℕ, 1595965901907676018669335 ≤ m →
     (∀ k : ℕ, 2 ≤ k → k ≤ 2*m+1 →
       |(∑ j ∈ Finset.range (2*k-1+1), if j.Prime then Real.log (j:ℝ) else 0) -
         (2*(k:ℝ)-1)| ≤ (m:ℝ)/500) ∧
@@ -48,19 +47,29 @@ def H2 : Prop :=
 
 /-- The remaining finite range with exactly the original induction premise. -/
 def H3 : Prop :=
-  ∀ n a b : ℕ, 13 ≤ n → n < 18720000000 →
+  ∀ n a b : ℕ, 13 ≤ n → n < 301705526 →
     a ∈ Finset.Icc 1 n → b ∈ Finset.Icc 1 n → a < b →
     (Even n ∨ b < n) → Admissible n a b →
     (∀ m c d : ℕ, 2 ≤ m → m < n → c ∈ Finset.Icc 1 m → d ∈ Finset.Icc 1 m → c ≠ d →
       Admissible m c d → HasPrimeSumPath m c d) → HasPrimeSumPath n a b
 
-theorem main : H1 → H2 → H3 → OMA.R_mo_450427_R2.H2 := by
-  intro estimates graph finite
+/-- The structural finite induction band, using reflection strips and certified prime crossings. -/
+def H4 : Prop :=
+  ∀ n a b : ℕ, 301705526 ≤ n → n ≤ 3191931803815352037338669 →
+    a ∈ Finset.Icc 1 n → b ∈ Finset.Icc 1 n → a < b →
+    (Even n ∨ b < n) → Admissible n a b →
+    (∀ m c d : ℕ, 2 ≤ m → m < n → c ∈ Finset.Icc 1 m → d ∈ Finset.Icc 1 m → c ≠ d →
+      Admissible m c d → HasPrimeSumPath m c d) → HasPrimeSumPath n a b
+
+theorem main : H1 → H2 → H3 → H4 → OMA.R_mo_450427_R2.H2 := by
+  intro estimates graph small band
   intro n a b hn ha hb ab side ad ih
-  by_cases low : n < 18720000000
-  · exact finite n a b hn low ha hb ab side ad ih
-  · have hm : 9360000000 ≤ n/2 := by omega
-    obtain ⟨th, sp⟩ := estimates (n/2) hm
-    exact graph n (by omega) th sp a b ha hb (ne_of_lt ab) ad
+  by_cases low : n < 301705526
+  · exact small n a b hn low ha hb ab side ad ih
+  by_cases high : n ≤ 3191931803815352037338669
+  · exact band n a b (by omega) high ha hb ab side ad ih
+  have hm : 1595965901907676018669335 ≤ n/2 := by omega
+  obtain ⟨th,sp⟩ := estimates (n/2) hm
+  exact graph n (by omega) th sp a b ha hb (ne_of_lt ab) ad
 
 end OMA.R_mo_450427_R2_H2_R2
