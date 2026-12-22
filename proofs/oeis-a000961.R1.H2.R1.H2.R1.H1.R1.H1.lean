@@ -1,312 +1,281 @@
 import OMAReductions.R_oeis_a000961_R1_H2_R1_H2_R1_H1_R1
 
--- Step oeis-a000961.R1.H2.R1.H2.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a000961.R1.H2.R1.H2.R1.H1.R1
 -- Credit: @sturdy4days
--- H1 := ∀ s : Finset ℕ, (∀ p ∈ s, p.Prime) → 2 ∉ s →     (∀ p ∈ s, p = 3 ∨ p % 3 = 2) → s.card ≤ 100000000000000 →     (∑ p ∈ s, 1 / (p : ℚ)) < 2.945
-
-/-!
-At exponent 81/80 the quotient of ζ by the L-series of χ modulo three
-bounds the shifted prime sum in the desired residue class. Pairing terms
-gives L ≥ 1/2. The factorial factorization bounds the cost of shifting
-back to exponent one, and the cardinality assumption controls the tail.
--/
-namespace PrimeMassModThree
-open Finset Real Filter
-open scoped Topology
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/3f346faa8727a8046dd7f574e07ab0fb4a74b095/proofs/Erdos1003.erdos_1003.variants.eps87.lean#L140-L156 (via LTS Wiki)
-private theorem rpow_series_bound {s : ℝ} (hs : 1 < s) :
-    ∑' n : ℕ, (n : ℝ) ^ (-s) ≤ 1 + 1 / (s - 1) := by
-  have hsum := (Real.summable_nat_rpow (p := -s)).mpr (by linarith)
-  have hAnti : AntitoneOn (fun t : ℝ => t ^ (-s)) (Set.Ici 1) := by
-    intro m hm n hn hmn
-    exact Real.rpow_le_rpow_of_nonpos (by linarith [Set.mem_Ici.mp hm]) hmn (by linarith)
-  have hint : ∫ x in Set.Ioi (1 : ℝ), x ^ (-s) = 1 / (s - 1) := by
-    rw [integral_Ioi_rpow_of_lt (by linarith : -s < -1) zero_lt_one, Real.one_rpow]
-    rw [show -s + 1 = -(s - 1) by ring, div_neg, neg_div, neg_neg]
-  have htail := AntitoneOn.tsum_comp_add_le_integral 1 (by simpa using hAnti)
-    (by simpa using integrableOn_Ioi_rpow_of_lt (by linarith : -s < -1) zero_lt_one)
-    (fun t ht => Real.rpow_nonneg (by linarith [Set.mem_Ioi.mp ht]) (-s))
-  have ht : (∑' n : ℕ, ((n + 2 : ℕ) : ℝ) ^ (-s)) ≤ 1 / (s - 1) := by
-    simpa [hint, Nat.add_assoc] using htail
-  rw [← hsum.sum_add_tsum_nat_add 2]
-  simpa [Finset.sum_range_succ, Real.zero_rpow (by linarith : -s ≠ 0)] using
-    add_le_add_left ht (1 : ℝ)
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/3f346faa8727a8046dd7f574e07ab0fb4a74b095/proofs/Erdos1003.erdos_1003.variants.eps87.lean#L174-L218 (via LTS Wiki)
-private theorem sum_log_primes_div_le (N : ℕ) :
-    ∑ p ∈ N.primesLE, log p / p ≤ log N + log 4 := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp [Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)]
-  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
-  have hfactor : log (N.factorial : ℝ) =
-      ∑ p ∈ N.primesLE, ((N.factorial.factorization p : ℕ) : ℝ) * log p := by
-    rw [Real.log_nat_eq_sum_factorization]
-    apply Finsupp.sum_of_support_subset
-    · intro p hp
-      rw [Nat.support_factorization, Nat.mem_primeFactors] at hp
-      exact Nat.mem_primesLE.mpr ⟨(Nat.Prime.dvd_factorial hp.1).mp hp.2.1, hp.1⟩
-    · intro p _
-      simp
-  have hterm (p : ℕ) (hp : p ∈ N.primesLE) : (N : ℝ) / p - 1 ≤ N.factorial.factorization p := by
-    obtain ⟨hpN, hpp⟩ := Nat.mem_primesLE.mp hp
-    have hpR : (0 : ℝ) < p := by exact_mod_cast hpp.pos
-    have hquot : (N : ℝ) < ((N / p : ℕ) : ℝ) * p + p := by
-      exact_mod_cast Nat.lt_div_mul_add (a := N) hpp.pos
-    have hfloor : (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := by
-      rw [div_sub_one hpR.ne', div_le_iff₀ hpR]
+
+/-
+# A bound on reciprocal mass in the nontrivial residue class modulo three
+
+For s = 81/80, sieve the same *finite* set of primes out of the ordinary
+and mod-3 character series. The latter starts at ≥ 1/2, and after sieving
+its absolute terms still have the ordinary series as a majorant. Taking
+logs bounds the sum of p^(-s). A factorial controls the error in passing
+to p^(-1). Neither the largest prime nor the product of the set is bounded.
+
+Shorter proof: @jmillertasirio. The credit and sources above are retained
+from the previous proof on main.
+-/
+
+namespace Thirds
+noncomputable section
+open Finset Real Filter Topology
+
+private def w (n : ℕ) : ℝ := 1 / (n : ℝ) ^ (81/80 : ℝ)
+private def c (n : ℕ) : ℝ := if n % 3 = 1 then 1 else if n % 3 = 2 then -1 else 0
+private def a (n : ℕ) := c n * w n
+
+private theorem weight (n : ℕ) : 0 ≤ w n := by unfold w; positivity
+private theorem sw : Summable w := Real.summable_one_div_nat_rpow.mpr (by norm_num)
+private theorem small (n : ℕ) : ‖a n‖ ≤ w n := by
+  rw [a,norm_mul,Real.norm_eq_abs,Real.norm_eq_abs,abs_of_nonneg (weight n)]
+  apply mul_le_of_le_one_left (weight n)
+  unfold c; split_ifs <;> norm_num
+private theorem sa : Summable a := .of_norm_bounded sw small
+private theorem dec {m n : ℕ} (hm : 0 < m) (hmn : m ≤ n) : w n ≤ w m := by
+  unfold w; gcongr
+
+private theorem ordinary : (∑' n, w n) ≤ 81 := by
+  have h := sw.hasSum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 2)
+  apply le_of_tendsto h
+  filter_upwards with n
+  change ∑ i ∈ range (n+2), w i ≤ 81
+  rw [show n+2 = 2+n by omega, sum_range_add]
+  have anti : AntitoneOn (fun x : ℝ => x ^ (-(81/80) : ℝ)) (Set.Icc 1 (1+n:ℝ)) := by
+    intro x hx y _ hxy
+    exact Real.rpow_le_rpow_of_nonpos (by linarith [hx.1]) hxy (by norm_num)
+  have b := anti.sum_le_integral
+  rw [integral_rpow (Or.inr ⟨by norm_num,by rw [Set.uIcc_of_le (by simp)]; simp⟩)] at b
+  have e : (∑ i ∈ range n, w (2+i)) ≤ 80 := by
+    rw [show -(81/80:ℝ)+1 = -(1/80:ℝ) by norm_num, Real.one_rpow] at b
+    simp only [show ∀ i : ℕ, (1:ℝ) + ↑(i+1) = ((↑(2+i:ℕ)):ℝ) by intro i; push_cast; ring,
+      Real.rpow_neg (Nat.cast_nonneg (α:=ℝ) _),← one_div] at b
+    unfold w
+    linarith [show (0:ℝ) ≤ (1+(n:ℝ)) ^ (-(1/80):ℝ) by positivity]
+  norm_num [sum_range_succ, show w 0 = 0 by norm_num [w,Real.zero_rpow],show w 1 = 1 by simp [w]]
+  linarith
+
+private theorem character : (1:ℝ)/2 ≤ ∑' n, a n := by
+  have h (n : ℕ) : (1:ℝ)/2 ≤ ∑ i ∈ range (3*(n+1)), a i := by
+    induction n with
+    | zero =>
+      have u : w 2 ≤ (1:ℝ)/2 := by
+        unfold w; push_cast
+        exact one_div_le_one_div_of_le (by norm_num) (by
+          simpa using Real.rpow_le_rpow_of_exponent_le (show (1:ℝ) ≤ 2 by norm_num)
+            (show (1:ℝ) ≤ 81/80 by norm_num))
+      norm_num [sum_range_succ,a,c,show w 1 = 1 by simp [w]]
       linarith
-    refine hfloor.trans ?_
-    norm_cast
-    rw [Nat.factorization_factorial hpp (Nat.lt_add_one (Nat.log p N))]
-    have h1 : 1 ∈ Ico 1 (Nat.log p N + 1) := by
-      exact mem_Ico.mpr ⟨le_rfl, Nat.lt_succ_of_le (Nat.log_pos hpp.one_lt hpN)⟩
-    simpa using (Finset.single_le_sum (f := fun i => N / p ^ i) (fun i _ => Nat.zero_le _) h1)
-  have hsum : (∑ p ∈ N.primesLE, log p * ((N : ℝ) / p - 1)) ≤ log (N.factorial : ℝ) := by
-    rw [hfactor]
-    exact sum_le_sum (fun p hp => by
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_right (hterm p hp)
-        (Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt.le)))
-  have hsplit : ∑ p ∈ N.primesLE, log p * ((N : ℝ) / p - 1) =
-      N * ∑ p ∈ N.primesLE, log p / p - Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    exact sum_congr rfl (fun p _ => by ring)
-  have hth := Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg N : (0 : ℝ) ≤ N)
-  have hf : log (N.factorial : ℝ) ≤ N * log N := by
-    rw [← Real.log_pow]
-    exact Real.log_le_log (by exact_mod_cast Nat.factorial_pos N) (by exact_mod_cast Nat.factorial_le_pow N)
-  rw [hsplit] at hsum
-  apply le_of_mul_le_mul_left _ hNr
-  linarith only [hf, hth, hsum]
+    | succ n ih =>
+      rw [mul_add 3 (n+1) 1,mul_one,sum_range_succ,sum_range_succ,sum_range_succ]
+      simp only [a,c,show (3*(n+1))%3 = 0 by omega,show (3*(n+1)+1)%3 = 1 by omega,
+        show (3*(n+1)+2)%3 = 2 by omega, Nat.reduceEqDiff, ↓reduceIte, zero_mul, one_mul,
+        add_zero, neg_mul]
+      unfold a c at ih
+      linarith [dec (m:=3*(n+1)+1) (n:=3*(n+1)+2) (by omega) (by omega)]
+  have t : Tendsto (fun n : ℕ => 3*(n+1)) atTop atTop :=
+    tendsto_atTop_mono (f:=fun n : ℕ => n) (fun n => by omega) tendsto_id
+  exact ge_of_tendsto (sa.hasSum.tendsto_sum_nat.comp t) (Eventually.of_forall h)
 
--- Real version of https://github.com/lefttosolve2/open-math-agents/blob/3f346faa8727a8046dd7f574e07ab0fb4a74b095/proofs/oeis-a084091.lean#L9 (via LTS Wiki)
-private noncomputable def chi (n : ℕ) : ℝ :=
-  if n % 3 = 1 then 1 else if n % 3 = 2 then -1 else 0
+private def keep (t : Finset ℕ) (f : ℕ → ℝ) (n : ℕ) :=
+  if ∀ q ∈ t, ¬q ∣ n then f n else 0
 
-private theorem chi_mul (m n : ℕ) : chi (m * n) = chi m * chi n := by
-  have aux (i j : ℕ) (hi : i < 3) (hj : j < 3) : chi (i * j) = chi i * chi j := by
-    interval_cases i <;> interval_cases j <;> norm_num [chi]
-  have h := aux (m % 3) (n % 3) (by omega) (by omega)
-  unfold chi at h ⊢
-  rw [Nat.mul_mod]
-  simpa only [Nat.mod_mod] using h
+/-- Deleting the multiples of p multiplies the sieved series by 1 − f(p). -/
+private theorem sieve (t : Finset ℕ) (f : ℕ → ℝ) (hf : Summable f)
+    (ht : ∀ p ∈ t, Nat.Prime p) (hm : ∀ p ∈ t, ∀ n, f (p*n) = f p * f n) :
+    HasSum (keep t f) ((∏ p ∈ t, (1 - f p)) * ∑' n, f n) := by
+  induction t using Finset.induction_on with
+  | empty => simpa [show keep ∅ f = f from by funext n; simp [keep]] using hf.hasSum
+  | @insert p t hp ih =>
+    have u := ht p (mem_insert_self _ _)
+    have v : ∀ q ∈ t, Nat.Prime q := fun q hq => ht q (mem_insert_of_mem hq)
+    have h := ih v (fun q hq => hm q (mem_insert_of_mem hq))
+    let g := fun n => if p ∣ n then keep t f n else 0
+    have inj : Function.Injective (fun n => p*n) := fun _ _ e => Nat.eq_of_mul_eq_mul_left u.pos e
+    have gm : g ∘ (fun n => p*n) = fun n => f p * keep t f n := by
+      funext n
+      have e : (∀ q ∈ t, ¬q ∣ p*n) ↔ (∀ q ∈ t, ¬q ∣ n) := by
+        refine ⟨fun H q hq d => H q hq (dvd_mul_of_dvd_right d _), ?_⟩
+        intro H q hq d
+        rcases (v q hq).dvd_mul.mp d with d|d
+        · rcases (Nat.dvd_prime u).mp d with r|r
+          · exact (v q hq).ne_one r
+          · exact hp (r ▸ hq)
+        · exact H q hq d
+      simp only [Function.comp_apply,g,if_pos (dvd_mul_right p n),keep,e,
+        hm p (mem_insert_self _ _) n]
+      split <;> simp
+    have hg : HasSum g (f p * ((∏ q ∈ t, (1 - f q)) * ∑' n, f n)) := by
+      apply (inj.hasSum_iff (by
+        intro x hx
+        exact if_neg (show ¬ p ∣ x from fun ⟨k,hk⟩ => hx ⟨k,hk.symm⟩))).mp
+      rw [gm]; exact h.mul_left _
+    have E : keep (insert p t) f = fun n => keep t f n - g n := by
+      funext n
+      by_cases d : p ∣ n <;> simp [keep,g,d]
+    rw [E,prod_insert hp, mul_assoc,sub_mul,one_mul]
+    exact h.sub hg
 
--- Adapted from https://github.com/lefttosolve2/open-math-agents/blob/3f346faa8727a8046dd7f574e07ab0fb4a74b095/proofs/Erdos1003.erdos_1003.variants.eps87.lean#L107-L110 (via LTS Wiki)
-private noncomputable def weight : ℕ →*₀ ℝ where
-  toFun n := (n : ℝ) ^ (-(81 / 80 : ℝ))
-  map_zero' := by simp [Real.zero_rpow (by norm_num : -(81 / 80 : ℝ) ≠ 0)]
-  map_one' := by simp
-  map_mul' m n := by push_cast; exact Real.mul_rpow (by positivity) (by positivity)
+private theorem wmul (p n : ℕ) : w (p*n) = w p * w n := by
+  simp [w,Nat.cast_mul,Real.mul_rpow (Nat.cast_nonneg _) (Nat.cast_nonneg _),mul_comm]
 
-private noncomputable def twist : ℕ →*₀ ℝ where
-  toFun n := chi n * weight n
-  map_zero' := by simp
-  map_one' := by norm_num [chi]
-  map_mul' m n := by rw [chi_mul, map_mul]; ring
+private theorem cmul {p : ℕ} (hp : p % 3 = 2) (n : ℕ) : a (p*n) = a p * a n := by
+  have e : c (p*n) = c p * c n := by
+    unfold c
+    rcases (show n%3=0 ∨ n%3=1 ∨ n%3=2 by omega) with hn|hn|hn <;>
+      norm_num [Nat.mul_mod p n 3, hp, hn]
+  unfold a; rw [wmul,e]; ring
 
-private theorem weight_nonneg (n : ℕ) : 0 ≤ weight n :=
-  Real.rpow_nonneg (Nat.cast_nonneg n) _
+private theorem below {p : ℕ} (hp : Nat.Prime p) : w p < 1 := by
+  unfold w
+  apply (div_lt_iff₀ (by have := hp.pos; positivity)).mpr
+  rw [one_mul]
+  exact Real.one_lt_rpow (by exact_mod_cast hp.one_lt) (by norm_num)
 
-private theorem weight_prime {p : ℕ} (hp : p.Prime) : weight p < 1 :=
-  Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast hp.one_lt)
-    (by norm_num : -(81 / 80 : ℝ) < 0)
+private theorem ratio (t : Finset ℕ) (ht : ∀ p ∈ t, Nat.Prime p)
+    (hc : ∀ p ∈ t, p % 3 = 2) : (∏ p ∈ t, (1 + w p) / (1 - w p)) ≤ 162 := by
+  have L := sieve t a sa ht (fun p hp => cmul (hc p hp))
+  have Z := sieve t w sw ht (fun p _ => wmul p)
+  have b := L.summable.tsum_le_tsum (g:=keep t w) (by
+    intro n; unfold keep; split
+    · exact (le_abs_self _).trans (by simpa using small n)
+    · exact le_rfl) Z.summable
+  have e : (∏ p ∈ t, (1 - a p)) = ∏ p ∈ t, (1 + w p) := by
+    apply prod_congr rfl; intro p hp; simp [a,c,hc p hp]
+  rw [L.tsum_eq,Z.tsum_eq,e] at b
+  have h : 0 < ∏ p ∈ t, (1 - w p) := prod_pos fun p hp => sub_pos.mpr (below (ht p hp))
+  have k : 0 < ∏ p ∈ t, (1 + w p) := prod_pos fun p _ => by have := weight p; positivity
+  rw [prod_div_distrib,div_le_iff₀ h]
+  linarith [mul_le_mul_of_nonneg_left character k.le, mul_le_mul_of_nonneg_left ordinary h.le]
 
-private theorem summable_weight : Summable weight :=
-  (Real.summable_nat_rpow (p := -(81 / 80 : ℝ))).mpr (by norm_num)
+private theorem damped (t : Finset ℕ) (ht : ∀ p ∈ t, Nat.Prime p)
+    (hc : ∀ p ∈ t, p % 3 = 2) : ∑ p ∈ t, w p ≤ 2.544 := by
+  have k (p) (hp : p ∈ t) : 0 < (1 + w p) / (1 - w p) :=
+    div_pos (by have := weight p; positivity) (sub_pos.mpr (below (ht p hp)))
+  have h := Real.log_le_log (prod_pos k) (ratio t ht hc)
+  rw [Real.log_prod (fun p hp => (k p hp).ne'), show (162:ℝ) = 2 * 3^4 by norm_num,
+    Real.log_mul (by norm_num) (by norm_num), Real.log_pow] at h
+  have b : (∑ p ∈ t, w p) ≤ ∑ p ∈ t, 1/2 * log ((1+w p)/(1-w p)) := by
+    apply sum_le_sum; intro p hp
+    simpa using Real.sum_range_le_log_div (weight p) (below (ht p hp)) 1
+  rw [← Finset.mul_sum] at b
+  push_cast at h
+  linarith [Real.log_two_lt_d9, Real.log_three_lt_d9]
 
-private theorem summable_twist : Summable (fun n => ‖twist n‖) := by
-  apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ summable_weight
-  intro n
-  change ‖chi n * weight n‖ ≤ weight n
-  rw [norm_mul, Real.norm_of_nonneg (weight_nonneg n)]
-  apply mul_le_of_le_one_left (weight_nonneg n)
-  unfold chi
-  split_ifs <;> norm_num
-
-private theorem twist_lower : 1 / 2 ≤ ∑' n, twist n := by
-  have hlim := summable_twist.of_norm.hasSum.tendsto_sum_nat
-  have hi : Tendsto (fun n : ℕ => 3 * (n+1)) atTop atTop :=
-    tendsto_atTop_mono (fun n => by change n ≤ 3 * (n+1); omega) tendsto_id
-  apply ge_of_tendsto' (hlim.comp hi)
-  intro n
-  change 1 / 2 ≤ ∑ i ∈ range (3 * (n+1)), twist i
-  induction n with
-  | zero =>
-    have h : weight 2 ≤ 1 / 2 := by
-      change ((2 : ℕ) : ℝ) ^ (-(81 / 80 : ℝ)) ≤ 1 / 2
-      push_cast
-      calc
-        _ ≤ (2 : ℝ) ^ (-(1 : ℝ)) :=
-          Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
-        _ = _ := by rw [Real.rpow_neg_one, one_div]
-    change 1 / 2 ≤ ∑ i ∈ range 3, twist i
-    rw [sum_range_succ, sum_range_succ, sum_range_succ, sum_range_zero]
-    change 1 / 2 ≤ 0 + chi 0 * weight 0 + chi 1 * weight 1 + chi 2 * weight 2
-    norm_num [chi]
-    linarith
-  | succ n ih =>
-    let k := 3 * (n+1)
-    have hm : weight (k+2) ≤ weight (k+1) := by
-      apply Real.rpow_le_rpow_of_nonpos
-      · positivity
-      · exact_mod_cast (show k+1 ≤ k+2 by omega)
-      · norm_num
-    have h0 : chi k = 0 := by simp [chi, k]
-    have h1 : chi (k+1) = 1 := by norm_num [chi, k, Nat.add_mod]
-    have h2 : chi (k+2) = -1 := by norm_num [chi, k, Nat.add_mod]
-    rw [show 3 * (n.succ+1) = k + 3 by unfold k; omega, sum_range_succ,
-      sum_range_succ, sum_range_succ]
-    change 1 / 2 ≤ (∑ i ∈ range k, twist i) + chi k * weight k +
-      chi (k+1) * weight (k+1) + chi (k+2) * weight (k+2)
-    rw [h0, h1, h2]
-    change 1 / 2 ≤ ∑ i ∈ range k, twist i at ih
-    linarith only [ih, hm]
-
-private theorem ratio_ge_one {p : ℕ} (hp : p.Prime) :
-    1 ≤ (1 - twist p) / (1 - weight p) := by
-  rw [one_le_div (sub_pos.mpr (weight_prime hp))]
-  apply sub_le_sub_left
-  change chi p * weight p ≤ weight p
-  apply mul_le_of_le_one_left (weight_nonneg p)
-  unfold chi
-  split_ifs <;> norm_num
-
-private theorem ratio_ge_exp {p : ℕ} (hp : p.Prime) (hr : p % 3 = 2) :
-    exp (2 * weight p) ≤ (1 - twist p) / (1 - weight p) := by
-  apply (Real.le_log_iff_exp_le (zero_lt_one.trans_le (ratio_ge_one hp))).mp
-  have ht : twist p = -weight p := by
-    change chi p * weight p = -weight p
-    norm_num [chi, hr]
-  rw [ht, sub_neg_eq_add]
-  have h := Real.sum_range_le_log_div (weight_nonneg p) (weight_prime hp) 1
-  norm_num at h
-  linarith only [h]
-
-private theorem weighted_bound {N : ℕ} {s : Finset ℕ} (hs : s ⊆ N.primesLE)
-    (hr : ∀ p ∈ s, p % 3 = 2) : 2 * (∑ p ∈ s, weight p) ≤ log 162 := by
-  have hl := twist_lower
-  have hpos : 0 < ∑' n, twist n := by linarith only [hl]
-  have hz : ∑' n, weight n ≤ 81 := by
-    refine (rpow_series_bound (show (1 : ℝ) < 81 / 80 by norm_num)).trans ?_
-    norm_num
-  have hlim := (EulerProduct.eulerProduct_completely_multiplicative
-    (f := weight) summable_weight.norm).div
-    (EulerProduct.eulerProduct_completely_multiplicative (f := twist) summable_twist) hpos.ne'
-  have hquot : (∑' n, weight n) / (∑' n, twist n) ≤ 162 := by
-    rw [div_le_iff₀ hpos]
-    linarith only [hz, hl]
-  apply (Real.le_log_iff_exp_le (by norm_num : (0 : ℝ) < 162)).mpr
-  refine le_trans (ge_of_tendsto hlim ?_) hquot
-  filter_upwards [eventually_gt_atTop N] with M hM
-  have hsub : s ⊆ M.primesBelow := by
-    intro p hp
-    obtain ⟨hpn, hpp⟩ := Nat.mem_primesLE.mp (hs hp)
-    exact Nat.mem_primesBelow.mpr ⟨hpn.trans_lt hM, hpp⟩
-  simp only [Pi.div_apply]
-  rw [Finset.mul_sum, Real.exp_sum, ← Finset.prod_div_distrib]
-  simp only [inv_div_inv]
-  refine le_trans (b := ∏ p ∈ s, (1 - twist p) / (1 - weight p)) ?_ ?_
-  · apply prod_le_prod (fun p _ => Real.exp_nonneg _)
-    exact fun p hp => ratio_ge_exp (Nat.prime_of_mem_primesLE (hs hp)) (hr p hp)
-  · apply prod_le_prod_of_subset_of_one_le hsub
-    · exact fun p hp => zero_le_one.trans (ratio_ge_one (Nat.prime_of_mem_primesLE (hs hp)))
-    · exact fun p hp _ => ratio_ge_one (Nat.mem_primesBelow.mp hp).2
-
--- The same shift by a linear error as in our Agoh-Giuga R1.H2.R1.H3.R1.H2.R1.H2.R2.H3 proof.
-private theorem shift {p : ℝ} (hp : 1 < p) :
-    1 / p ≤ p ^ (-(81 / 80 : ℝ)) + (log p / p) / 80 := by
-  have hpos := zero_lt_one.trans hp
-  have hpow : p ^ (-(81 / 80 : ℝ)) = p⁻¹ * exp (log p * (-(1 / 80))) := by
-    rw [show -(81 / 80 : ℝ) = -1 + -(1 / 80) by norm_num,
-      Real.rpow_add hpos, Real.rpow_neg_one, Real.rpow_def_of_pos hpos]
-  have hlin := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (log p * (-(1 / 80))))
-    (inv_pos.mpr hpos).le
-  rw [← hpow] at hlin
-  simp only [div_eq_mul_inv] at hlin ⊢
-  linarith only [hlin]
-
-private theorem residue_bound {N : ℕ} (hN : N = 10 ^ 16) {s : Finset ℕ}
-    (hs : s ⊆ N.primesLE) (hr : ∀ p ∈ s, p % 3 = 2) :
-    ∑ p ∈ s, (1 : ℚ) / p < 303 / 100 := by
-  have h10 : log 10 < 231 / 100 := by
-    have h := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 10 / 3 ^ 2 by norm_num)
-    rw [Real.log_div (by norm_num) (by norm_num), Real.log_pow] at h
-    norm_num at h
-    linarith only [h, Real.log_three_lt_d9]
-  have h162 : log 162 < 51 / 10 := by
-    rw [show (162 : ℝ) = 2 * 3 ^ 4 by norm_num, Real.log_mul (by norm_num) (by norm_num),
-      Real.log_pow]
-    norm_num
-    linarith only [Real.log_two_lt_d9, Real.log_three_lt_d9]
-  have h4 : log 4 < 14 / 10 := by
-    rw [show (4 : ℝ) = 2^2 by norm_num, Real.log_pow]
-    norm_num
-    linarith only [Real.log_two_lt_d9]
-  have hN' : log N = 16 * log 10 := by
-    rw [hN, Nat.cast_pow, Real.log_pow]
-    norm_num
-  have hlog : ∑ p ∈ s, log p / p ≤ log N + log 4 := by
-    refine le_trans (sum_le_sum_of_subset_of_nonneg hs ?_) (sum_log_primes_div_le N)
-    intro p hp _
-    exact div_nonneg (Real.log_nonneg (by exact_mod_cast (Nat.prime_of_mem_primesLE hp).one_le))
-      (Nat.cast_nonneg _)
-  have hshift : ∑ p ∈ s, (1 : ℝ) / p ≤
-      (∑ p ∈ s, weight p) + (∑ p ∈ s, log p / p) / 80 := by
-    rw [Finset.sum_div, ← sum_add_distrib]
-    exact sum_le_sum fun p hp => shift (by exact_mod_cast (Nat.prime_of_mem_primesLE (hs hp)).one_lt)
-  apply (Rat.cast_lt (K := ℝ)).mp
-  push_cast
-  linarith only [h10, h162, h4, hN', hlog, hshift, weighted_bound hs hr]
-
-private theorem small_bound {N : ℕ} (hN : N = 10 ^ 16) {s : Finset ℕ}
-    (hp : ∀ p ∈ s, p.Prime) (h2 : 2 ∉ s) (hr : ∀ p ∈ s, p = 3 ∨ p % 3 = 2) :
-    ∑ p ∈ s with p ≤ N, (1 : ℚ) / p < 303 / 100 + 1 / 3 - 1 / 2 := by
-  let t := s.filter (fun p => p ≤ N)
-  let A := N.primesLE.filter (fun p => p % 3 = 2)
-  have hA := residue_bound hN (s := A) (filter_subset _ _) (fun p h => (mem_filter.mp h).2)
-  have h2t : 2 ∉ t := fun h => h2 (mem_filter.mp h).1
-  have h3A : 3 ∉ A := fun h => (by decide : ¬3 % 3 = 2) (mem_filter.mp h).2
-  have hsub : insert 2 t ⊆ insert 3 A := by
-    intro p h
-    rcases mem_insert.mp h with rfl | ht
-    · exact mem_insert_of_mem (mem_filter.mpr ⟨Nat.mem_primesLE.mpr
-        ⟨by rw [hN]; norm_num, Nat.prime_two⟩, by decide⟩)
-    obtain ⟨hps,hpN⟩ := mem_filter.mp ht
-    rcases hr p hps with rfl | hm
-    · exact mem_insert_self ..
-    exact mem_insert_of_mem (mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨hpN,hp p hps⟩, hm⟩)
-  have hle : (∑ p ∈ insert 2 t, (1 : ℚ) / p) ≤ ∑ p ∈ insert 3 A, (1 : ℚ) / p :=
-    sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-  rw [sum_insert h2t, sum_insert h3A, Nat.cast_ofNat, Nat.cast_ofNat] at hle
-  change ∑ p ∈ t, (1 : ℚ) / p < _
-  linarith only [hle, hA]
-
-private theorem tail_bound {N : ℕ} (hN : N = 10 ^ 16) {s : Finset ℕ}
-    (hc : s.card ≤ 100000000000000) :
-    ∑ p ∈ s with ¬p ≤ N, (1 : ℚ) / p ≤ 1 / 100 := by
-  let t := s.filter (fun p => ¬p ≤ N)
-  have hpos : (0 : ℚ) < N := by rw [hN]; positivity
-  have hcard : (t.card : ℚ) ≤ 100000000000000 := by
-    exact_mod_cast (card_le_card (filter_subset (fun p => ¬p ≤ N) s)).trans hc
+/-- Keeping the first term of Legendre's formula costs at most log(n!) in total. -/
+private theorem budget (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) {n : ℕ} (_hn : 0 < n) :
+    (∑ p ∈ s, (↑(n / p) : ℝ) * log p) ≤ n * log n := by
+  let t := n.factorial.primeFactors
+  have e : (∏ p ∈ t, (p:ℝ) ^ (n.factorial.factorization p)) = n.factorial := by
+    exact_mod_cast (show (∏ p ∈ t, p ^ (n.factorial.factorization p)) = n.factorial from
+      Nat.prod_factorization_pow_eq_self (Nat.factorial_ne_zero n))
+  have h : ∀ p ∈ t, Nat.Prime p := fun p hp => (Nat.mem_primeFactors.mp hp).1
+  have m : (∑ p ∈ s, (↑(n / p) : ℝ) * log p) =
+      ∑ p ∈ s ∩ t, (↑(n / p) : ℝ) * log p := by
+    symm; refine sum_subset inter_subset_left ?_
+    intro p hp hn'
+    have l : n < p := by
+      by_contra! hle
+      exact hn' (mem_inter.mpr ⟨hp,Nat.mem_primeFactors.mpr
+        ⟨hs p hp,Nat.dvd_factorial (hs p hp).pos hle, Nat.factorial_ne_zero _⟩⟩)
+    simp [Nat.div_eq_of_lt l]
+  rw [m]
   calc
-    _ ≤ ∑ _p ∈ t, (1 : ℚ) / N := by
-      apply sum_le_sum
-      intro p hp
-      exact one_div_le_one_div_of_le hpos
-        (by exact_mod_cast (lt_of_not_ge (mem_filter.mp hp).2).le)
-    _ = (t.card : ℚ) * (1 / N) := by rw [sum_const, nsmul_eq_mul]
-    _ ≤ 100000000000000 * (1 / (N : ℚ)) :=
-      mul_le_mul_of_nonneg_right hcard (by positivity)
-    _ = 1 / 100 := by rw [hN]; norm_num
+    _ ≤ ∑ p ∈ t, (↑(n / p) : ℝ) * log p :=
+      sum_le_sum_of_subset_of_nonneg inter_subset_right fun i _ _ =>
+        mul_nonneg (by positivity) (Real.log_natCast_nonneg i)
+    _ ≤ ∑ p ∈ t, (↑(n.factorial.factorization p) : ℝ) * log p := by
+      apply sum_le_sum; intro p hp
+      apply mul_le_mul_of_nonneg_right _ (Real.log_natCast_nonneg p)
+      norm_cast
+      rw [Nat.factorization_factorial (h p hp) (b:=Nat.log p n+2) (by omega)]
+      simpa using single_le_sum (f:=fun i => n / p^i) (fun i _ => Nat.zero_le _)
+        (show 1 ∈ Ico 1 (Nat.log p n+2) by simp)
+    _ = log n.factorial := by
+      rw [← e, Real.log_prod (fun p hp => by have := (h p hp).pos; positivity)]
+      simp only [Real.log_pow]
+    _ ≤ log ((n:ℝ)^n) := Real.log_le_log (by positivity) (by exact_mod_cast Nat.factorial_le_pow n)
+    _ = _ := Real.log_pow _ _
 
-end PrimeMassModThree
+private theorem compare {p : ℕ} (hp : Nat.Prime p) :
+    1 / (p:ℝ) ≤ w p + (log p / (p:ℝ))/80 := by
+  have k : 0 < (p:ℝ) := by exact_mod_cast hp.pos
+  have e : w p = Real.exp (-(log p/80)) / p := by
+    rw [w, Real.rpow_def_of_pos k,show log p * (81/80) = log p + log p/80 by ring,
+      Real.exp_add, Real.exp_log k, Real.exp_neg]
+    field_simp
+  rw [e]
+  field_simp
+  linarith [Real.add_one_le_exp (-(log p/80))]
 
-open PrimeMassModThree Finset in
+private theorem term {n p : ℕ} (hn : 0 < n) (hl : log n ≤ 80) (hp : Nat.Prime p) :
+    1 / (p:ℝ) ≤ w p + (↑(n / p) * log p) / (80 * n) + 1 / (n:ℝ) := by
+  have h : 0 < (p:ℝ) := by exact_mod_cast hp.pos
+  have k : 0 < (n:ℝ) := by exact_mod_cast hn
+  have l : 0 ≤ log p := Real.log_natCast_nonneg p
+  by_cases b : p ≤ n
+  · refine (compare hp).trans ?_
+    have u : (n:ℝ) ≤ (↑(n / p) + 1 : ℝ) * p := by
+      exact_mod_cast (show n ≤ (n / p + 1)*p by rw [add_mul,one_mul];exact (Nat.lt_div_mul_add hp.pos).le)
+    have v := (Real.log_le_log h (show (p:ℝ) ≤ n by exact_mod_cast b)).trans hl
+    have z := mul_le_mul_of_nonneg_right u l
+    field_simp
+    nlinarith only [z,mul_le_mul_of_nonneg_left v h.le]
+  · have g : 1 / (p:ℝ) ≤ 1 / (n:ℝ) := one_div_le_one_div_of_le k (by exact_mod_cast le_of_not_ge b)
+    exact g.trans (le_add_of_nonneg_left (add_nonneg (weight p) (by positivity)))
+
+private theorem loss (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) (hc : s.card ≤ 10^16) :
+    (∑ p ∈ s, 1 / (p:ℝ)) ≤ (∑ p ∈ s, w p) + 0.53 := by
+  let n : ℕ := 2^60
+  have hn : 0 < n := by unfold n; positivity
+  have hl : log n ≤ 41.6 := by
+    unfold n; rw [Nat.cast_pow,Nat.cast_ofNat,Real.log_pow]; push_cast; linarith [Real.log_two_lt_d9]
+  have hi := sum_le_sum (s:=s) (fun p hp => term hn (show log n ≤ 80 by exact hl.trans (by norm_num)) (hs p hp))
+  rw [sum_add_distrib,sum_add_distrib,← Finset.sum_div,sum_const,nsmul_eq_mul] at hi
+  apply hi.trans
+  have k : 0 < (n:ℝ) := by exact_mod_cast hn
+  have u : (s.card:ℝ) ≤ 10^16 := by exact_mod_cast hc
+  have j := (budget s hs hn).trans (mul_le_mul_of_nonneg_left hl k.le)
+  have v : (n:ℝ) = 1152921504606846976 := by norm_num [n]
+  rw [v] at j ⊢
+  linarith only [j,u]
+
+/-- A stronger statement with 100 times the required cardinality. -/
+theorem mass (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) (h2 : 2 ∉ s)
+    (hc : ∀ p ∈ s, p = 3 ∨ p%3 = 2) (hk : s.card ≤ 10^16) :
+    (∑ p ∈ s, 1 / (p:ℚ)) < 2.92 := by
+  let t := s.erase 3
+  have ht : ∀ p ∈ t, Nat.Prime p := fun p hp => hs p (mem_of_mem_erase hp)
+  have h : ∑ p ∈ insert 2 t, w p ≤ 2.544 := by
+    apply damped
+    · intro p hp
+      rcases mem_insert.mp hp with rfl|hp
+      · exact Nat.prime_two
+      · exact ht p hp
+    · intro p hp
+      rcases mem_insert.mp hp with rfl|hp
+      · decide
+      · exact (hc p (mem_of_mem_erase hp)).resolve_left (mem_erase.mp hp).1
+  rw [sum_insert (show 2 ∉ t from fun k => h2 (mem_of_mem_erase k))] at h
+  have d := loss t ht ((card_le_card (erase_subset 3 s)).trans hk)
+  have z := compare Nat.prime_two
+  push_cast at z
+  have j : (∑ p ∈ s, 1 / (p:ℝ)) ≤ 1/3 + ∑ p ∈ t, 1 / (p:ℝ) := by
+    have e : s ⊆ insert 3 t := fun p hp =>
+      mem_insert.mpr (or_iff_not_imp_left.mpr fun a => mem_erase.mpr ⟨a,hp⟩)
+    have y := sum_le_sum_of_subset_of_nonneg (f:=fun p : ℕ => 1 / (p:ℝ)) e
+      (fun _ _ _ => by positivity)
+    rw [sum_insert (show 3 ∉ t by simp [t])] at y
+    simpa only [Nat.cast_ofNat] using y
+  have r : (∑ p ∈ s, 1 / (p:ℝ)) < 292/100 := by
+    linarith only [j,h,d,z,Real.log_two_lt_d9]
+  rw [show (2.92:ℚ) = 292/100 by norm_num]
+  apply (Rat.cast_lt (K:=ℝ)).mp
+  push_cast; exact r
+
+end
+end Thirds
+
 theorem OMA.solution : OMA.R_oeis_a000961_R1_H2_R1_H2_R1_H1_R1.H1 := by
-  intro s hp h2 hr hc
-  let N : ℕ := 10 ^ 16
-  have hN : N = 10 ^ 16 := rfl
-  rw [← sum_filter_add_sum_filter_not s (fun p => p ≤ N)]
-  exact lt_of_lt_of_le (add_lt_add_of_lt_of_le (small_bound hN hp h2 hr)
-    (tail_bound hN hc)) (by norm_num)
+  intro s hs h2 hc hk
+  exact (Thirds.mass s hs h2 hc (by omega)).trans (by norm_num)

@@ -700,7 +700,7 @@ ms_gitdir() {
   if [[ ! -f $d/HEAD ]]; then
     rm -rf "$d.new" && ms_t git init -q --bare "$d.new" && mv "$d.new" "$d" || return 1
     if [[ -d $d.old ]]; then
-      for k in "$d.old"/oma-added "$d.old"/oma-normlen.*.tsv "$d.old"/oma-purge-last; do [[ -e $k ]] && mv "$k" "$d/"; done
+      for k in "$d.old"/oma-added "$d.old"/oma-normlen.*.tsv "$d.old"/oma-purge-last "$d.old"/oma-purge-len.*; do [[ -e $k ]] && mv "$k" "$d/"; done
     fi
   fi
   rm -rf "$d.old"
@@ -1128,37 +1128,70 @@ ms_bounded() {
 #     0 and the tail is drained (tailDone).
 # Any failure (the fetch, a call, the tree) confirms nothing: the receipts stay queued for a claim to decide.
 PG_DIR="$BC/purge"
+# main's proof lengths measured by the purge, one file per blob, in a folder of --main-sync's own git dir named by the
+# hash of tools/prooflen.py (a length is the blob's AND the rule's: another rule never reads them; older folders are
+# deleted, as main_sync.py's oma-normlen.<hash>.tsv): kept from pass to pass (21 Dec: each pass measured every blob
+# again, one lazy fetch each, and its first round ran out of time). Emptied past PG_LEN_MAX files. Set by purge_run.
+PG_LEN_MAX=100000
+PG_LEN=""
+pg_lendir() { echo "$PG_LEN"; }
 # pg_secs: a blob read's time, at most 30 s, and always 10 s left after it for the round's purge_confirm
 pg_secs() { local s=$(( ms_end - $(date +%s) - 10 )); (( s > 30 )) && s=30; (( s >= 2 )) && echo "$s"; }
 # pg_len <main's blob> <the candidate's normLen>: "shorter|not_shorter <main's length>" (cached by blob), or fails: 2
-# when it ran out of time (no time left for a read, or a read stopped at its time: the proof not judged), 1 otherwise
+# when the proof was not judged (no time left for a read, a read stopped at its time, or the blob not here: never
+# fetched by this read, GIT_NO_LAZY_FETCH, it comes only from pg_prefetch), 1 when it cannot be measured
 pg_len() {
-  local b=$1 n=$2 f="$PG_DIR/blob.$1" s m rc h
-  if [[ ! -f $f.len ]]; then
+  local b=$1 n=$2 f="$PG_DIR/blob.$1" c s m rc h
+  c="$(pg_lendir)/$1"
+  if [[ ! -f $c ]]; then
     # (each in a process group of its own, stopped whole at its time: run_grp, as every bounded git call of the job; its
     # stdin never the list of candidates being read; the time taken again for each call)
     s=$(pg_secs) || return 2
-    rc=0; run_grp "$s" 2 "${G[@]}" cat-file blob "$b" > "$f" 2> /dev/null < /dev/null || rc=$?   # (a blob-less clone fetches it)
-    (( rc == 124 )) && return 2; (( rc == 0 )) || return 1
+    rc=0; GIT_NO_LAZY_FETCH=1 run_grp "$s" 2 "${G[@]}" cat-file blob "$b" > "$f" 2> /dev/null < /dev/null || rc=$?
+    (( rc == 0 )) || return 2
     s=$(pg_secs) || return 2
     rc=0; h=$(run_grp "$s" 2 "${G[@]}" hash-object --no-filters -t blob "$f" 2> /dev/null < /dev/null) || rc=$?
     (( rc == 124 )) && return 2; [[ $rc == 0 && $h == "$b" ]] || return 1   # (read whole)
-    python3 -I "$ROOT/tools/prooflen.py" "$f" > "$f.len.tmp" 2> /dev/null && mv "$f.len.tmp" "$f.len" || return 1
+    python3 -I "$ROOT/tools/prooflen.py" "$f" > "$c.tmp" 2> /dev/null && [[ $(cat "$c.tmp") =~ ^[0-9]+$ ]] && mv "$c.tmp" "$c" ||
+      { rm -f "$c.tmp"; return 1; }
+    rm -f "$f"
   fi
-  m=$(cat "$f.len"); [[ $m =~ ^[0-9]+$ ]] || return 1
+  m=$(cat "$c"); [[ $m =~ ^[0-9]+$ ]] || return 1
   python3 -I -c 'import runpy, sys
 m = runpy.run_path(sys.argv[1])
 o, n = int(sys.argv[2]), int(sys.argv[3])
 print("shorter" if m["shorter"](o, n) else "not_shorter", o)' "$ROOT/tools/prooflen.py" "$m" "$n" 2> /dev/null
 }
+# pg_prefetch: the blobs of main that this round must measure (proofs on main with other bytes, no length kept for them:
+# $PG_DIR/need, one id a line) fetched in ONE request, as git's own lazy fetch asks for missing objects (the ids on
+# stdin, a blob-less filter, no negotiation, protocol v2: wants only, no ref listed), within the round's time (at most
+# 120 s, 10 s always left). Fails (1) when it could not: the round's proofs to measure are then not judged (whole=0: the
+# cursors stay, the pass ends; never one fetch per blob, pg_len never fetches).
+pg_prefetch() {
+  local s n
+  n=$(wc -l < "$PG_DIR/need"); (( n > 0 )) || return 0
+  s=$(( ms_end - $(date +%s) - 10 )); (( s > 120 )) && s=120
+  (( s >= 5 )) || { log "purge: no time to fetch $n of main's blobs"; return 1; }
+  if run_grp "$s" 2 "${G[@]}" -c protocol.version=2 -c fetch.negotiationAlgorithm=noop "${SYNC_FETCH[@]}" --recurse-submodules=no \
+      --filter=blob:none --stdin origin < "$PG_DIR/need" > /dev/null 2>&1; then
+    log "purge: $n of main's blobs fetched at once"
+  else
+    log "purge: $n of main's blobs could not be fetched: their proofs not judged this pass"; return 1
+  fi
+}
 purge_run() {
-  local C0 lastf last round rounds ans sk n PC="" pobs="" k seq path blob len line mb conf=0 rej res cur whole
+  local C0 lastf last round rounds ans sk n PC="" pobs="" k seq path blob len line mb conf=0 rej res cur whole pf h
   local -a P=()
   local -A on=()
   rm -rf "${PG_DIR:?}"; mkdir -p "$PG_DIR" "$MS_DIR" || return 1
   C0=$("${G[@]}" rev-parse --verify -q "$MAIN_REF") || return 1
   [[ $GD != "$WS" && -d $GD ]] || return 1   # (--main-sync only: its own git dir, never the checkout's)
   lastf="$GD/oma-purge-last"
+  h=$(sha256sum "$ROOT/tools/prooflen.py" | cut -c1-12) && [[ $h =~ ^[0-9a-f]{12}$ ]] || return 1
+  PG_LEN="$GD/oma-purge-len.$h"
+  for k in "$GD"/oma-purge-len*; do [[ -e $k && $k != "$PG_LEN" ]] && rm -rf "$k"; done   # (another rule's lengths)
+  mkdir -p "$PG_LEN" || return 1
+  (( $(find "$PG_LEN" -maxdepth 1 -type f | wc -l) <= PG_LEN_MAX )) || { rm -rf "$PG_LEN"; mkdir -p "$PG_LEN" || return 1; }
   last=$(cat "$lastf" 2> /dev/null) || last=""
   : > "$PG_DIR/paths"
   if [[ $last =~ ^[0-9a-f]{40}$ && $last != "$C0" ]]; then
@@ -1198,6 +1231,14 @@ purge_run() {
           [[ $line =~ ^(100644|100755)\ blob\ ([0-9a-f]{40})$'\t'(.+)$ ]] && on[${BASH_REMATCH[3]}]=${BASH_REMATCH[2]}
         done < "$PG_DIR/tree"
       fi
+      # main's blobs to measure this round, fetched together (pg_prefetch) before the candidates are judged one by one
+      : > "$PG_DIR/need"
+      while IFS=$'\t' read -r seq path blob len; do
+        mb=${on[$path]:-}
+        [[ -n $mb && $mb != "$blob" && $path == proofs/* && $len =~ ^[0-9]{1,9}$ && $mb =~ ^[0-9a-f]{40}$ ]] || continue
+        [[ -f $(pg_lendir)/$mb ]] || echo "$mb"
+      done < "$PG_DIR/cands.tsv" | sort -u > "$PG_DIR/need.tmp" && mv -f "$PG_DIR/need.tmp" "$PG_DIR/need"
+      pf=1; pg_prefetch || pf=0
       while IFS=$'\t' read -r seq path blob len; do
         [[ $seq =~ ^[1-9][0-9]{0,15}$ && $path =~ $SUB_RE && $blob =~ ^[0-9a-f]{40}$ ]] || continue
         mb=${on[$path]:-}; [[ -n $mb ]] || continue   # not on main as fetched: not confirmed
@@ -1206,6 +1247,8 @@ purge_run() {
         elif [[ $len =~ ^[0-9]{1,9}$ ]]; then
           # (out of time: what is confirmed so far is sent, without the cursors: the rest is offered again)
           (( ms_end - $(date +%s) >= 15 )) || { whole=0; break; }
+          # (main's blobs not fetched: not judged, the offer not whole; the statements and same blobs still confirmed)
+          (( pf )) || [[ -f $PG_LEN/$mb ]] || { whole=0; continue; }
           # (a proof not judged for want of time: as above, the offer not whole, its cursors not moved past it)
           res=$(pg_len "$mb" "$len") || { (( $? == 2 )) && { whole=0; break; }; continue; }
           [[ $res =~ ^not_shorter\ ([0-9]+)$ ]] || continue
@@ -2223,6 +2266,32 @@ reached_main() {
   if [[ -f $shallow ]] && grep -qx "$c" "$shallow"; then return 2; fi   # where the history begins: maybe earlier than that
   printf '%s %s\n' "$t" "$c"
 }
+# Neither the checking server's slots nor this runner's are spent on a file whose verdict is known before any check
+# (20 Dec, hz1: of its 255 site verdicts in the 16:47Z hour, 85 were "a step needs its reduction merged" and 43
+# "already proved", about half its site slots): a proof not shorter than the one on main (replace_len) is rejected
+# here, as the stock check does before Lean (tools/batch_check.sh); a file whose reduction is not on main waits (below).
+# replace_len <index> <main's blob>: "<the file's length> <main's length>" and 0 when the file is not shorter than
+# main's proof by the shortest-proof rule (tools/prooflen.py, OLD NEW: not_shorter); 1 when it is shorter; 2 when it
+# cannot be measured here (main's blob read at most SITE_REPLACE_READ_SECONDS, 30: the blob-less clone fetches it; a
+# tools tree without prooflen.py; prooflen.py failing): the checker decides, as before
+replace_len() {
+  local i=$1 w res a b rc=0
+  [[ -f $ROOT/tools/prooflen.py ]] || return 2
+  w=${SITE_REPLACE_READ_SECONDS:-30}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=30; w=$(( 10#$w )); (( w >= 1 )) || return 2
+  timeout -k 2 "$w" "${G[@]}" cat-file blob "$2" > "$BC/len.main" 2> /dev/null < /dev/null &&
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "${BLOB[$i]}" > "$BC/len.new" 2> /dev/null < /dev/null &&
+    res=$(python3 -I "$ROOT/tools/prooflen.py" "$BC/len.main" "$BC/len.new" 2> /dev/null) || rc=2
+  rm -f "$BC/len.main" "$BC/len.new"
+  (( rc == 0 )) || return 2
+  read -r res a b <<< "$res"
+  [[ $a =~ ^[0-9]+$ && $b =~ ^[0-9]+$ ]] || return 2
+  case $res in
+    not_shorter) printf '%s %s\n' "$a" "$b"; return 0 ;;
+    shorter) return 1 ;;
+  esac
+  return 2
+}
+prereq_retry=${SITE_PREREQ_RETRY_SECONDS:-1800}; [[ $prereq_retry =~ ^[0-9]{1,6}$ ]] || prereq_retry=1800; prereq_retry=$(( 10#$prereq_retry ))
 for (( i = 0; i < N; i++ )); do
   [[ -z ${VERDICT[$i]} ]] || continue
   p=${PATHS[$i]}
@@ -2235,6 +2304,13 @@ for (( i = 0; i < N; i++ )); do
     if [[ $on == "${BLOB[$i]}" ]]; then VERDICT[$i]=rejected; REASON[$i]="already on main"; continue; fi
     if [[ $p != proofs/* ]]; then VERDICT[$i]=rejected; REASON[$i]="already on main (a different version)"; continue; fi
     STATUS[$i]=M   # a shorter version of a proof on main: the checker applies the shortest-proof rule
+    # (the shortest-proof rule's length test here, before any check: not shorter, rejected now in the stock check's
+    # words; shorter, or not measured here, the checker decides as before: replace_len)
+    if ln=$(replace_len "$i" "$on"); then
+      read -r ln_new ln_old <<< "$ln"
+      VERDICT[$i]=rejected; REASON[$i]="already proved: $p is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: $ln_new, current: $ln_old); otherwise take another problem"
+      log "$p (receipt ${SEQ[$i]}): not shorter than the proof on main ($ln_new, main's $ln_old): rejected before any check"; continue
+    fi
   fi
   # Filed early (the owner's rule for pull requests, tools/verdict_one.sh): a new proof received before its statement
   # or reduction was on main is rejected, unless that prerequisite came in the same submission (a proof travels with its
@@ -2263,6 +2339,19 @@ for (( i = 0; i < N; i++ )); do
       elif (( other )); then   # its prerequisite in this claim, from another submission: on main only with this commit
         VERDICT[$i]=rejected; REASON[$i]="filed early: received before its prerequisite $pre was on main (it came in another submission); send it again once it is"; continue
       fi
+    fi
+  fi
+  # A reduction its file is checked against that is not on main, nor in this claim: never checked now (the lint
+  # rejects it, "a step needs its reduction merged first", after a slot of the checking server or of this runner):
+  # it waits for it, as for any blocker that may clear (block: tried again in SITE_PREREQ_RETRY_SECONDS, 1800; a
+  # week at most). A statement's absence is not read so: a catalogue problem has none (the lint decides, as before)
+  if pre=$(prerequisite_of "$p") && [[ $pre == reductions/* ]]; then
+    for (( j = 0; j < N; j++ )); do [[ ${PATHS[$j]} != "$pre" ]] || continue 2; done   # (in the claim: r_ready, plan())
+    on_tree "$START" "$pre"; ot=$?
+    if (( ot == 2 )); then keep_place "$i" "whether $pre is on main could not be read: tried again"; continue; fi
+    if (( ot == 1 )); then
+      block "$i" "its prerequisite $pre is not on main yet: tried again once it is" "$prereq_retry"
+      log "$p (receipt ${SEQ[$i]}): its prerequisite $pre is not on main: not checked now (${VERDICT[$i]})"; continue
     fi
   fi
 done
@@ -2588,9 +2677,11 @@ TIP=$START; declare -A LATE=(); checked=0
 # (a function, run after the landing's definitions below: on the remote path, after remote_checks, on what is left to
 # check here; else on every file, as before)
 run_phases() {
-if (( NOLOCAL )); then   # (no Lean here: the checks here never start; whatever is left undecided goes back for a
+if (( NOLOCAL || ${r_early:-0} )); then   # (no Lean here: the checks here never start; whatever is left undecided goes back for a
   # hosted runner, never checked: an exit here instead would leave the claim to lapse, its files neither checked nor back)
-  log "SITE_NO_LOCAL_LEAN=1 ($nl_src): the checks here do not start"
+  # (r_early, tools/site_batch_remote.sh r_checked_early: the lane's next claim may be checking: the same, LCE1 P1)
+  if (( NOLOCAL )); then log "SITE_NO_LOCAL_LEAN=1 ($nl_src): the checks here do not start"
+  else log "the lane's overlap: this claim said its checks were over (r_checked_early): the checks here do not start"; fi
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] && needs_hosted "$i" "${LOCALWHY[$i]:-not decided by the checking server}"
   done
@@ -3760,7 +3851,7 @@ if [[ $SPLIT == land ]] && (( deadline > SPLIT_SETTLE )); then land_until=$(( de
 # (SITE_LAND_WAIT_MAX: the landing's bound from here, the end of the checks; land_wait_over)
 [[ -n $SPLIT ]] || LAND_WAIT_T0=$(date +%s)
 # (the lane's overlap: the checks are over, the lane may claim its next; this landing waits for the previous claim's)
-ovl_mark "${SITE_CHECKED_FILE:-}"
+[[ -n ${SITE_CHECKED_FILE:-} && -e $SITE_CHECKED_FILE ]] || ovl_mark "${SITE_CHECKED_FILE:-}"   # (said already: r_checked_early)
 LAND_FINAL=1; land_accepted; LAND_FINAL=0
 ovl_mark "${SITE_LANDED_FILE:-}"   # (the next claim of the lane may land now: this landing pushes nothing more)
 LAND_WAIT_T0=0

@@ -1,19 +1,30 @@
 import OMAReductions.R_mo_478556_R1
+import Mathlib
 
 /-!
-# Four cubes for all nonexceptional residues modulo nine
+# Proof of MO 478556.R1.H1
 
-Following Demjanenko (1966), we prove that every integer `k` with `k % 6 ≠ 3`
-and `k % 9 ∉ {4, 5}` has infinitely many representations as a sum of four
-integer cubes. Every class except `k ≡ ±2 (mod 18)` with `83 ∤ k` is covered by
-explicit linear or quadratic four-cube identities feeding into `pell_seed`,
-while the class `k ≡ 2 (mod 18)` with `83 ∤ k` is covered directly by
-Demjanenko's Pell-equation recurrence modulo 83.
+We prove that every integer `k ≥ 0` with `k % 6 ≠ 3`, `k % 9 ≠ 4`, and `k % 9 ≠ 5` has infinitely
+many representations as a sum of four integer cubes, completing Demjanenko's (1966) theorem for
+all nonexceptional residue classes modulo 18.
+
+The proof combines:
+1. A sign- and order-agnostic wrapper around `OMA.R_mo_478556_R1.pell_seed` plus a `neg_reps`
+   symmetry lemma reducing opposite residue classes modulo 18 and 24 to a single sign.
+2. Quadratic and linear polynomial families covering `12x` (with `k = 0` proved directly),
+   `24x + 6` (and hence `24x + 18`), `18x + 1`, `18x + 7` (using coprimality modulo 3 and 7),
+   and `18x + 8`, together with 16 explicit Pell seeds for the small exceptions.
+3. For `k ≡ 2 (mod 18)` (and hence `16 (mod 18)`):
+   - When `¬ (83 ∣ k)`, Demjanenko's Pell recurrence on `a² - 3420 b² = 1` produces an infinite
+     sequence `(a_n, b_n)` whose cubic sum `S(a_n, b_n)` satisfies `S(a_n, b_n) ≡ 2 (mod 18)` and
+     `S(a_n, b_n) ≡ 71 * 50^n (mod 83)`. Since `50` has order `82` mod `83`, infinitely many `n`
+     yield `18 * 83 ∣ (k - S(a_n, b_n))`, producing infinitely many distinct representations.
+   - When `83 ∣ k`, every residue class modulo `83 * 216` is covered by the five identities
+     `54x + 2`, `54x + 20`, `216x + 92`, `216x - 16`, and `83 * (108x + 46)` (plus one seed
+     for `k = 8300`).
 -/
 
 namespace OMA.P_mo_478556_R1_H1
-
-open OMA.R_mo_478556_R1
 
 private lemma neg_reps {k : ℤ}
     (h : ({x : Fin 4 → ℤ | ∑ i, x i ^ 3 = k}).Infinite) :
@@ -34,908 +45,816 @@ private lemma nonsquare_between (m n : ℤ) (hm : 0 ≤ m)
   · have hh := mul_self_le_mul_self (by omega : 0 ≤ m + 1) (by omega : m + 1 ≤ |x|)
     nlinarith
 
-private lemma quad_pos (A B C x : ℤ) (hA : 0 < A) (hD : B ^ 2 < 4 * A * C) :
-    0 < A * x ^ 2 + B * x + C := by
-  have hsq : 0 ≤ (2 * A * x + B) ^ 2 := sq_nonneg _
-  nlinarith
-
-private lemma quad_pos_between (A B C k x : ℤ) (hA : 0 < A)
-    (h1 : 0 < A * k ^ 2 + B * k + C) (h2 : 0 < A * (k + 1) ^ 2 + B * (k + 1) + C)
-    (h3 : 2 * A * k + B ≤ 0) (h4 : 0 ≤ 2 * A * (k + 1) + B) :
-    0 < A * x ^ 2 + B * x + C := by
-  rcases le_or_gt x k with hx | hx
-  · have hle : x - k ≤ 0 := by omega
-    nlinarith [sq_nonneg (x - k)]
-  · have hge : 0 ≤ x - (k + 1) := by omega
-    nlinarith [sq_nonneg (x - (k + 1))]
-
-private lemma pell_seed_any (a b c d k : ℤ) (hsum : a ^ 3 + b ^ 3 + c ^ 3 + d ^ 3 = k)
+private lemma pell_seed_unordered (a b c d k : ℤ)
+    (hsum : a ^ 3 + b ^ 3 + c ^ 3 + d ^ 3 = k)
     (hu : 0 < a + b) (hv : c + d < 0) (hne : a ≠ b ∨ c ≠ d)
     (hns : ¬ IsSquare (-(a + b) * (c + d))) :
     ({x : Fin 4 → ℤ | ∑ i, x i ^ 3 = k}).Infinite := by
-  apply pell_seed (max a b) (min a b) (max c d) (min c d) k
-  · have h1 : max a b ^ 3 + min a b ^ 3 = a ^ 3 + b ^ 3 := by
-      rcases le_total a b with h | h
-      · simp [h]; ring
-      · simp [h]
-    have h2 : max c d ^ 3 + min c d ^ 3 = c ^ 3 + d ^ 3 := by
-      rcases le_total c d with h | h
-      · simp [h]; ring
-      · simp [h]
-    linarith
-  · rcases le_total a b with h | h <;> simp [h] <;> omega
-  · rcases le_total c d with h | h <;> simp [h] <;> omega
-  · exact min_le_max
-  · exact min_le_max
-  · rcases le_total a b with h1 | h1 <;> rcases le_total c d with h2 | h2 <;>
-      simp [h1, h2] <;> omega
-  · have h1 : max a b + min a b = a + b := by
-      rcases le_total a b with h | h
-      · simp [h]; ring
-      · simp [h]
-    have h2 : max c d + min c d = c + d := by
-      rcases le_total c d with h | h
-      · simp [h]; ring
-      · simp [h]
-    rw [h1, h2]
-    exact hns
+  have h1 : max a b + min a b = a + b := max_add_min a b
+  have h2 : max c d + min c d = c + d := max_add_min c d
+  have hcub1 : max a b ^ 3 + min a b ^ 3 = a ^ 3 + b ^ 3 := by
+    rcases le_total a b with hab | hba
+    · rw [max_eq_right hab, min_eq_left hab]; ring
+    · rw [max_eq_left hba, min_eq_right hba]
+  have hcub2 : max c d ^ 3 + min c d ^ 3 = c ^ 3 + d ^ 3 := by
+    rcases le_total c d with hcd | hdc
+    · rw [max_eq_right hcd, min_eq_left hcd]; ring
+    · rw [max_eq_left hdc, min_eq_right hdc]
+  have hgap : 0 < max a b - min a b + (max c d - min c d) := by
+    have ha : 0 ≤ max a b - min a b := sub_nonneg.mpr (min_le_max)
+    have hc : 0 ≤ max c d - min c d := sub_nonneg.mpr (min_le_max)
+    rcases hne with hab | hcd
+    · have : 0 < max a b - min a b := by
+        rcases lt_or_gt_of_ne hab with h | h
+        · rw [max_eq_right h.le, min_eq_left h.le]; omega
+        · rw [max_eq_left h.le, min_eq_right h.le]; omega
+      omega
+    · have : 0 < max c d - min c d := by
+        rcases lt_or_gt_of_ne hcd with h | h
+        · rw [max_eq_right h.le, min_eq_left h.le]; omega
+        · rw [max_eq_left h.le, min_eq_right h.le]; omega
+      omega
+  exact OMA.R_mo_478556_R1.pell_seed (max a b) (min a b) (max c d) (min c d) k
+    (by linarith) (by linarith) (by linarith) min_le_max min_le_max hgap
+    (by rw [h1, h2]; exact hns)
 
-private lemma pell_seed_swap (a b c d k : ℤ) (hsum : a ^ 3 + b ^ 3 + c ^ 3 + d ^ 3 = k)
-    (hu : a + b < 0) (hv : 0 < c + d) (hne : a ≠ b ∨ c ≠ d)
-    (hns : ¬ IsSquare (-(c + d) * (a + b))) :
-    ({x : Fin 4 → ℤ | ∑ i, x i ^ 3 = k}).Infinite :=
-  pell_seed_any c d a b k (by linarith) hv hu hne.symm hns
+private lemma pell_seed_any (a b c d k : ℤ)
+    (hsum : a ^ 3 + b ^ 3 + c ^ 3 + d ^ 3 = k)
+    (hsign : (0 < a + b ∧ c + d < 0) ∨ (a + b < 0 ∧ 0 < c + d))
+    (hne : a ≠ b ∨ c ≠ d)
+    (hns : ¬ IsSquare (-(a + b) * (c + d))) :
+    ({x : Fin 4 → ℤ | ∑ i, x i ^ 3 = k}).Infinite := by
+  rcases hsign with ⟨hu, hv⟩ | ⟨hu, hv⟩
+  · exact pell_seed_unordered a b c d k hsum hu hv hne hns
+  · exact pell_seed_unordered c d a b k (by linarith) hv hu hne.symm
+      (by rwa [show -(c + d) * (a + b) = -(a + b) * (c + d) by ring])
 
-/-! ### Part 1: Multiples of 6 (`k % 6 = 0`) -/
+private lemma isSquare_right_of_coprime_mul {a b : ℕ} (hcop : Nat.Coprime a b) (hb : b ≠ 0)
+    (hsq : IsSquare (a * b)) : IsSquare b := by
+  obtain ⟨z, hz⟩ := hsq
+  set g := Nat.gcd b z
+  have hg : g ≠ 0 := by
+    intro h0
+    exact hb (Nat.gcd_eq_zero_iff.mp h0).1
+  obtain ⟨b', hb'⟩ := Nat.gcd_dvd_left b z
+  obtain ⟨z', hz'⟩ := Nat.gcd_dvd_right b z
+  have hcop' : Nat.Coprime b' z' := by
+    have h := Nat.coprime_div_gcd_div_gcd (Nat.pos_of_ne_zero hg)
+    have h1 : b / g = b' := by rw [hb', Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hg)]
+    have h2 : z / g = z' := by rw [hz', Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hg)]
+    rwa [h1, h2] at h
+  have heq : a * b' = g * (z' * z') := by
+    have h1 : g * (a * b') = g * (g * (z' * z')) := by
+      calc
+        g * (a * b') = a * (g * b') := by ring
+        _ = a * b := by rw [← hb']
+        _ = z * z := hz
+        _ = (g * z') * (g * z') := by rw [hz']
+        _ = g * (g * (z' * z')) := by ring
+    exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hg) h1
+  have hb'_dvd_g : b' ∣ g := by
+    have hd : b' ∣ g * (z' * z') := ⟨a, by rw [← heq]; ring⟩
+    exact (hcop'.mul_right hcop').dvd_of_dvd_mul_right hd
+  have hg_dvd_b' : g ∣ b' := by
+    have hga : Nat.Coprime g a := (hcop.coprime_dvd_right (Nat.gcd_dvd_left b z)).symm
+    have hd : g ∣ a * b' := ⟨z' * z', heq⟩
+    exact hga.dvd_of_dvd_mul_left hd
+  have heqg : g = b' := Nat.dvd_antisymm hg_dvd_b' hb'_dvd_g
+  exact ⟨g, by rw [hb', ← heqg]⟩
 
-private lemma reps_zero : ({x : Fin 4 → ℤ | ∑ i, x i ^ 3 = 0}).Infinite := by
-  let f : ℕ → (Fin 4 → ℤ) := fun t => ![(t : ℤ), -(t : ℤ), 0, 0]
-  refine Set.infinite_of_injective_forall_mem (f := f) ?_ ?_
-  · intro t1 t2 h
+private lemma not_isSquare_nine_mul (x : ℤ) (hx : 1 ≤ x) :
+    ¬ IsSquare (9 * x * (3 * x - 1)) := by
+  rintro ⟨w, hw⟩
+  have h3w : (3 : ℤ) ∣ w := by
+    have h3 : (3 : ℤ) ∣ w * w := ⟨3 * x * (3 * x - 1), by linarith⟩
+    exact Int.prime_three.dvd_mul.mp h3 |>.elim id id
+  obtain ⟨t, rfl⟩ := h3w
+  have heq : x * (3 * x - 1) = t * t := by linarith
+  have hnat : x.toNat * (3 * x - 1).toNat = t.natAbs * t.natAbs := by
+    zify
+    rw [Int.toNat_of_nonneg (by omega), Int.toNat_of_nonneg (by omega), abs_mul_abs_self, heq]
+  have hcop : Nat.Coprime x.toNat (3 * x - 1).toNat := by
+    have hsub : 3 * x.toNat - 1 = (3 * x - 1).toNat := by omega
+    rw [← hsub]
+    have h1 : Nat.gcd x.toNat (3 * x.toNat - 1) ∣ 1 := by
+      have hd1 : Nat.gcd x.toNat (3 * x.toNat - 1) ∣ 3 * x.toNat :=
+        dvd_mul_of_dvd_right (Nat.gcd_dvd_left _ _) 3
+      have hd2 : Nat.gcd x.toNat (3 * x.toNat - 1) ∣ 3 * x.toNat - 1 :=
+        Nat.gcd_dvd_right _ _
+      have hdiff : 3 * x.toNat - (3 * x.toNat - 1) = 1 := by omega
+      conv_rhs => rw [← hdiff]
+      exact Nat.dvd_sub hd1 hd2
+    exact Nat.eq_one_of_dvd_one h1
+  have hsqb : IsSquare (3 * x - 1).toNat :=
+    isSquare_right_of_coprime_mul hcop (by omega) ⟨t.natAbs, hnat⟩
+  obtain ⟨r, hr⟩ := hsqb
+  have hmod : (r * r) % 3 = 2 := by omega
+  have hr3 : r % 3 = 0 ∨ r % 3 = 1 ∨ r % 3 = 2 := by omega
+  have hmul : (r * r) % 3 = ((r % 3) * (r % 3)) % 3 := Nat.mul_mod r r 3
+  rcases hr3 with h | h | h <;> (rw [h] at hmul; norm_num at hmul; omega)
+
+private lemma not_isSquare_seven_mul (y : ℤ) (hy : 1 ≤ y) :
+    ¬ IsSquare (y * (7 * y - 1)) := by
+  rintro ⟨t, ht⟩
+  have hnat : y.toNat * (7 * y - 1).toNat = t.natAbs * t.natAbs := by
+    zify
+    rw [Int.toNat_of_nonneg (by omega), Int.toNat_of_nonneg (by omega), abs_mul_abs_self, ht]
+  have hcop : Nat.Coprime y.toNat (7 * y - 1).toNat := by
+    have hsub : 7 * y.toNat - 1 = (7 * y - 1).toNat := by omega
+    rw [← hsub]
+    have h1 : Nat.gcd y.toNat (7 * y.toNat - 1) ∣ 1 := by
+      have hd1 : Nat.gcd y.toNat (7 * y.toNat - 1) ∣ 7 * y.toNat :=
+        dvd_mul_of_dvd_right (Nat.gcd_dvd_left _ _) 7
+      have hd2 : Nat.gcd y.toNat (7 * y.toNat - 1) ∣ 7 * y.toNat - 1 :=
+        Nat.gcd_dvd_right _ _
+      have hdiff : 7 * y.toNat - (7 * y.toNat - 1) = 1 := by omega
+      conv_rhs => rw [← hdiff]
+      exact Nat.dvd_sub hd1 hd2
+    exact Nat.eq_one_of_dvd_one h1
+  have hsqb : IsSquare (7 * y - 1).toNat :=
+    isSquare_right_of_coprime_mul hcop (by omega) ⟨t.natAbs, hnat⟩
+  obtain ⟨r, hr⟩ := hsqb
+  have hmod : (r * r) % 7 = 6 := by omega
+  have hr7 : r % 7 = 0 ∨ r % 7 = 1 ∨ r % 7 = 2 ∨ r % 7 = 3 ∨
+      r % 7 = 4 ∨ r % 7 = 5 ∨ r % 7 = 6 := by omega
+  have hmul : (r * r) % 7 = ((r % 7) * (r % 7)) % 7 := Nat.mul_mod r r 7
+  rcases hr7 with h | h | h | h | h | h | h <;> (rw [h] at hmul; norm_num at hmul; omega)
+
+private lemma zero_infinite : ({x : Fin 4 → ℤ | ∑ i, x i ^ 3 = 0}).Infinite := by
+  refine Set.infinite_of_injective_forall_mem (f := fun n : ℕ => ![(n : ℤ), -(n : ℤ), 0, 0]) ?_ ?_
+  · intro m n h
     have h0 := congrFun h 0
-    change (t1 : ℤ) = (t2 : ℤ) at h0
-    exact Int.ofNat.inj h0
-  · intro t
-    change ∑ i : Fin 4, (f t i) ^ 3 = 0
-    simp [f, Fin.sum_univ_four]
+    simpa using h0
+  · intro n
+    change (∑ i : Fin 4, (![(n : ℤ), -(n : ℤ), 0, 0] i) ^ 3) = 0
+    simp [Fin.sum_univ_four]
     ring
 
-private lemma reps_36x (x : ℤ) (hx : x ≠ 0) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 36 * x}).Infinite := by
-  let a := 378 * x ^ 2 + 6 * x + 1
-  let b := -378 * x ^ 2 + 6 * x - 1
-  let c := 189 * x ^ 2 - 24 * x
-  let d := -189 * x ^ 2 - 24 * x
-  apply pell_seed_any a c b d (36 * x)
-  · dsimp [a, b, c, d]; ring
-  · have h : a + c = 567 * x ^ 2 + (-18) * x + 1 := by dsimp [a, c]; ring
-    rw [h]; exact quad_pos 567 (-18) 1 x (by norm_num) (by norm_num)
-  · have h : -(b + d) = 567 * x ^ 2 + 18 * x + 1 := by dsimp [b, d]; ring
-    have hp := quad_pos 567 18 1 x (by norm_num) (by norm_num)
-    linarith
-  · left
-    have h : a - c = 189 * x ^ 2 + 30 * x + 1 := by dsimp [a, c]; ring
-    have hp := quad_pos_between 189 30 1 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    linarith
-  · apply nonsquare_between (567 * x ^ 2)
-    · positivity
-    · have h : -(a + c) * (b + d) - (567 * x ^ 2) ^ 2 = 810 * x ^ 2 + 1 := by dsimp [a, b, c, d]; ring
-      nlinarith [sq_nonneg x]
-    · have h : (567 * x ^ 2 + 1) ^ 2 - -(a + c) * (b + d) = (18 * x) ^ 2 := by dsimp [a, b, c, d]; ring
-      have hsq : 0 < (18 * x) ^ 2 := sq_pos_of_ne_zero (by omega)
-      linarith
+private lemma family_12x (x : ℤ) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 12 * x}).Infinite := by
+  by_cases hx : x = 0
+  · subst hx; simpa using zero_infinite
+  · apply pell_seed_any
+      (42 * x ^ 2 + 2 * x + 1) (21 * x ^ 2 - 8 * x)
+      (-42 * x ^ 2 + 2 * x - 1) (-21 * x ^ 2 - 8 * x) (12 * x)
+    · ring
+    · left
+      have hx2 : 1 ≤ x ^ 2 := by rcases lt_or_gt_of_ne hx with h | h <;> nlinarith
+      constructor <;> nlinarith [sq_nonneg (x - 1), sq_nonneg (x + 1)]
+    · left
+      intro heq
+      have h1 : 21 * x ^ 2 + 10 * x + 1 = 0 := by linarith
+      have h2 : (3 * x + 1) * (7 * x + 1) = 0 := by linarith
+      rcases mul_eq_zero.mp h2 with h | h <;> omega
+    · apply nonsquare_between (63 * x ^ 2)
+      · positivity
+      · have hx2 : 1 ≤ x ^ 2 := by
+          rcases lt_or_gt_of_ne hx with h | h <;> nlinarith
+        nlinarith [sq_nonneg x]
+      · have hx2 : 1 ≤ x ^ 2 := by
+          rcases lt_or_gt_of_ne hx with h | h <;> nlinarith
+        nlinarith [sq_nonneg x]
 
-private lemma reps_36x_24 (x : ℤ) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 36 * x + 24}).Infinite := by
-  let a := 378 * x ^ 2 + 510 * x + 173
-  let b := -378 * x ^ 2 - 498 * x - 165
-  let c := 189 * x ^ 2 + 228 * x + 68
-  let d := -189 * x ^ 2 - 276 * x - 100
-  apply pell_seed_any a c b d (36 * x + 24)
-  · dsimp [a, b, c, d]; ring
-  · have h : a + c = 567 * x ^ 2 + 738 * x + 241 := by dsimp [a, c]; ring
-    rw [h]; exact quad_pos 567 738 241 x (by norm_num) (by norm_num)
-  · have h : -(b + d) = 567 * x ^ 2 + 774 * x + 265 := by dsimp [b, d]; ring
-    have hp := quad_pos 567 774 265 x (by norm_num) (by norm_num)
-    linarith
+private lemma family_24x_add_6 (x : ℤ) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 24 * x + 6}).Infinite := by
+  have hsplit : x ≤ -1 ∨ 0 ≤ x := by omega
+  apply pell_seed_any
+    (84 * x ^ 2 + 38 * x + 5) (42 * x ^ 2 + 37 * x + 6)
+    (-84 * x ^ 2 - 46 * x - 7) (-42 * x ^ 2 - 5 * x + 2) (24 * x + 6)
+  · ring
   · left
-    have h : a - c = 189 * x ^ 2 + 282 * x + 105 := by dsimp [a, c]; ring
-    have hp := quad_pos_between 189 282 105 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    linarith
-  · apply nonsquare_between (567 * x ^ 2 + 756 * x + 252)
-    · have h : 567 * x ^ 2 + 756 * x + 252 = 63 * (3 * x + 2) ^ 2 := by ring
-      rw [h]; positivity
-    · have h : -(a + c) * (b + d) - (567 * x ^ 2 + 756 * x + 252) ^ 2 = 810 * x ^ 2 + 1080 * x + 361 := by
-        dsimp [a, b, c, d]; ring
-      have hp := quad_pos 810 1080 361 x (by norm_num) (by norm_num)
-      linarith
-    · have h : (567 * x ^ 2 + 756 * x + 252 + 1) ^ 2 - -(a + c) * (b + d) = (18 * x + 12) ^ 2 := by
-        dsimp [a, b, c, d]; ring
-      have hsq : 0 < (18 * x + 12) ^ 2 := sq_pos_of_ne_zero (by omega)
-      linarith
-
-private lemma reps_72x_6 (x : ℤ) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 72 * x + 6}).Infinite := by
-  let a := -756 * x ^ 2 - 138 * x - 7
-  let b := 756 * x ^ 2 + 114 * x + 5
-  let c := -378 * x ^ 2 - 15 * x + 2
-  let d := 378 * x ^ 2 + 111 * x + 6
-  apply pell_seed_any b d a c (72 * x + 6)
-  · dsimp [a, b, c, d]; ring
-  · have h : b + d = 1134 * x ^ 2 + 225 * x + 11 := by dsimp [b, d]; ring
-    rw [h]; exact quad_pos_between 1134 225 11 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · have h : -(a + c) = 1134 * x ^ 2 + 153 * x + 5 := by dsimp [a, c]; ring
-    have hp := quad_pos_between 1134 153 5 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    linarith
+    constructor <;> (rcases hsplit with h | h <;> nlinarith)
   · left
     intro heq
-    have h : 3 * (126 * x ^ 2 + x) = 1 := by dsimp [b, d] at heq; linarith
-    omega
-  · apply nonsquare_between (1134 * x ^ 2 + 189 * x + 7)
-    · exact (quad_pos_between 1134 189 7 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).le
-    · have h : -(b + d) * (a + c) - (1134 * x ^ 2 + 189 * x + 7) ^ 2 = 972 * x ^ 2 + 162 * x + 6 := by
-        dsimp [a, b, c, d]; ring
-      have hp := quad_pos_between 972 162 6 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have h1 : 42 * x ^ 2 + x - 1 = 0 := by linarith
+    have h2 : (7 * x - 1) * (6 * x + 1) = 0 := by linarith
+    rcases mul_eq_zero.mp h2 with h | h <;> omega
+  · apply nonsquare_between (126 * x ^ 2 + 63 * x + 7)
+    · rcases hsplit with h | h <;> nlinarith
+    · have hdiff : -(84 * x ^ 2 + 38 * x + 5 + (42 * x ^ 2 + 37 * x + 6)) *
+          (-84 * x ^ 2 - 46 * x - 7 + (-42 * x ^ 2 - 5 * x + 2)) -
+          (126 * x ^ 2 + 63 * x + 7) ^ 2 = 108 * x ^ 2 + 54 * x + 6 := by ring
+      have hpos : 0 < 108 * x ^ 2 + 54 * x + 6 := by rcases hsplit with h | h <;> nlinarith
       linarith
-    · have h : (1134 * x ^ 2 + 189 * x + 7 + 1) ^ 2 - -(b + d) * (a + c) = (36 * x + 3) ^ 2 := by
-        dsimp [a, b, c, d]; ring
-      have hsq : 0 < (36 * x + 3) ^ 2 := sq_pos_of_ne_zero (by omega)
-      linarith
-
-private lemma reps_72x_18 (x : ℤ) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 72 * x + 18}).Infinite := by
-  let a := -756 * x ^ 2 - 390 * x - 51
-  let b := 756 * x ^ 2 + 366 * x + 45
-  let c := -378 * x ^ 2 - 141 * x - 11
-  let d := 378 * x ^ 2 + 237 * x + 35
-  apply pell_seed_any b d a c (72 * x + 18)
-  · dsimp [a, b, c, d]; ring
-  · have h : b + d = 1134 * x ^ 2 + 603 * x + 80 := by dsimp [b, d]; ring
-    rw [h]; exact quad_pos_between 1134 603 80 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · have h : -(a + c) = 1134 * x ^ 2 + 531 * x + 62 := by dsimp [a, c]; ring
-    have hp := quad_pos_between 1134 531 62 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    linarith
-  · left
-    have h : b - d = 378 * x ^ 2 + 129 * x + 10 := by dsimp [b, d]; ring
-    have hp := quad_pos_between 378 129 10 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    linarith
-  · apply nonsquare_between (1134 * x ^ 2 + 567 * x + 70)
-    · exact (quad_pos_between 1134 567 70 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).le
-    · have h : -(b + d) * (a + c) - (1134 * x ^ 2 + 567 * x + 70) ^ 2 = 972 * x ^ 2 + 486 * x + 60 := by
-        dsimp [a, b, c, d]; ring
-      have hp := quad_pos_between 972 486 60 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      linarith
-    · have h : (1134 * x ^ 2 + 567 * x + 70 + 1) ^ 2 - -(b + d) * (a + c) = (36 * x + 9) ^ 2 := by
-        dsimp [a, b, c, d]; ring
-      have hsq : 0 < (36 * x + 9) ^ 2 := sq_pos_of_ne_zero (by omega)
+    · have hdiff : (126 * x ^ 2 + 63 * x + 7 + 1) ^ 2 -
+          -(84 * x ^ 2 + 38 * x + 5 + (42 * x ^ 2 + 37 * x + 6)) *
+          (-84 * x ^ 2 - 46 * x - 7 + (-42 * x ^ 2 - 5 * x + 2)) = (12 * x + 3) ^ 2 := by ring
+      have hne : 12 * x + 3 ≠ 0 := by omega
+      have hpos : 0 < (12 * x + 3) ^ 2 := sq_pos_of_ne_zero hne
       linarith
 
-private lemma reps_72x_42 (x : ℤ) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 72 * x + 42}).Infinite := by
-  let a := -756 * x ^ 2 - 894 * x - 265
-  let b := 756 * x ^ 2 + 870 * x + 251
-  let c := -378 * x ^ 2 - 393 * x - 100
-  let d := 378 * x ^ 2 + 489 * x + 156
-  apply pell_seed_any b d a c (72 * x + 42)
-  · dsimp [a, b, c, d]; ring
-  · have h : b + d = 1134 * x ^ 2 + 1359 * x + 407 := by dsimp [b, d]; ring
-    rw [h]; exact quad_pos_between 1134 1359 407 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · have h : -(a + c) = 1134 * x ^ 2 + 1287 * x + 365 := by dsimp [a, c]; ring
-    have hp := quad_pos_between 1134 1287 365 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    linarith
-  · left
-    have h : b - d = 378 * x ^ 2 + 381 * x + 95 := by dsimp [b, d]; ring
-    have hp := quad_pos_between 378 381 95 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    linarith
-  · apply nonsquare_between (1134 * x ^ 2 + 1323 * x + 385)
-    · exact (quad_pos_between 1134 1323 385 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).le
-    · have h : -(b + d) * (a + c) - (1134 * x ^ 2 + 1323 * x + 385) ^ 2 = 972 * x ^ 2 + 1134 * x + 330 := by
-        dsimp [a, b, c, d]; ring
-      have hp := quad_pos_between 972 1134 330 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      linarith
-    · have h : (1134 * x ^ 2 + 1323 * x + 385 + 1) ^ 2 - -(b + d) * (a + c) = (36 * x + 21) ^ 2 := by
-        dsimp [a, b, c, d]; ring
-      have hsq : 0 < (36 * x + 21) ^ 2 := sq_pos_of_ne_zero (by omega)
-      linarith
+private lemma family_6x (x : ℤ) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 6 * x}).Infinite := by
+  have hmod : x % 4 = 0 ∨ x % 4 = 1 ∨ x % 4 = 2 ∨ x % 4 = 3 := by omega
+  rcases hmod with h | h | h | h
+  · have : 6 * x = 12 * (x / 2) := by omega
+    rw [this]; exact family_12x _
+  · have : 6 * x = 24 * (x / 4) + 6 := by omega
+    rw [this]; exact family_24x_add_6 _
+  · have : 6 * x = 12 * (x / 2) := by omega
+    rw [this]; exact family_12x _
+  · have : 6 * x = -(24 * (-((x + 1) / 4)) + 6) := by omega
+    rw [this]; exact neg_reps (family_24x_add_6 _)
 
-/-! ### Part 2: Linear classes `k % 18 ∈ {1, 7, 8, 10, 11, 17}` -/
-
-private lemma nat_isSquare_right_of_coprime_mul {a b : ℕ} (hcop : Nat.Coprime a b)
-    (hb : 0 < b) (hsq : IsSquare (a * b)) : IsSquare b := by
-  rcases hsq with ⟨s, hs⟩
-  let g := Nat.gcd b s
-  have hg_pos : 0 < g := Nat.gcd_pos_of_pos_left s hb
-  obtain ⟨b', hb'⟩ := Nat.gcd_dvd_left b s
-  obtain ⟨s', hs'⟩ := Nat.gcd_dvd_right b s
-  have hcop_bs : Nat.Coprime b' s' := by
-    have h1 := Nat.coprime_div_gcd_div_gcd hg_pos (m := b) (n := s)
-    rwa [show b / g = b' by rw [hb', Nat.mul_div_cancel_left _ hg_pos],
-         show s / g = s' by rw [hs', Nat.mul_div_cancel_left _ hg_pos]] at h1
-  have heq : a * b' = g * (s' * s') := by
-    have hmul : g * (a * b') = g * (g * (s' * s')) := by
-      calc g * (a * b') = a * (g * b') := by ring
-        _ = a * b := by rw [← hb']
-        _ = s * s := hs
-        _ = (g * s') * (g * s') := by rw [hs']
-        _ = g * (g * (s' * s')) := by ring
-    exact Nat.eq_of_mul_eq_mul_left hg_pos hmul
-  have hb'_dvd_g : b' ∣ g := by
-    have hd : b' ∣ g * (s' * s') := ⟨a, by rw [← heq, mul_comm]⟩
-    exact (hcop_bs.mul_right hcop_bs).dvd_of_dvd_mul_right hd
-  have hcop_ag : Nat.Coprime a g := hcop.coprime_dvd_right (Nat.gcd_dvd_left b s)
-  have hg_dvd_b' : g ∣ b' := by
-    have hd : g ∣ a * b' := ⟨s' * s', heq⟩
-    exact hcop_ag.symm.dvd_of_dvd_mul_left hd
-  have hgb' : g = b' := Nat.dvd_antisymm hg_dvd_b' hb'_dvd_g
-  exact ⟨g, by rw [hb', ← hgb']⟩
-
-private lemma not_isSquare_3x_sub_1 (x : ℕ) (hx : 1 ≤ x) :
-    ¬ IsSquare ((9 : ℤ) * (x : ℤ) * (3 * (x : ℤ) - 1)) := by
-  rintro ⟨s, hs⟩
-  have h3 : (3 : ℤ) ∣ s := by
-    have h3s2 : (3 : ℤ) ∣ s * s := ⟨3 * (x : ℤ) * (3 * (x : ℤ) - 1), by linarith⟩
-    exact (Int.prime_three.2.2 s s h3s2).elim id id
-  rcases h3 with ⟨t, rfl⟩
-  have ht : (x : ℤ) * (3 * (x : ℤ) - 1) = t * t := by nlinarith
-  have hnat : x * (3 * x - 1) = t.natAbs * t.natAbs := by
-    have hcast : ((x * (3 * x - 1) : ℕ) : ℤ) = ((t.natAbs * t.natAbs : ℕ) : ℤ) := by
-      push_cast [Int.ofNat_sub (show 1 ≤ 3 * x by omega)]
-      rw [← sq, sq_abs, sq, ht]
-    exact Int.ofNat.inj hcast
-  have hcop : Nat.Coprime x (3 * x - 1) := by
-    rw [Nat.coprime_iff_gcd_eq_one]
-    have hd1 : Nat.gcd x (3 * x - 1) ∣ x := Nat.gcd_dvd_left _ _
-    have hd2 : Nat.gcd x (3 * x - 1) ∣ 3 * x - 1 := Nat.gcd_dvd_right _ _
-    have hd3 : Nat.gcd x (3 * x - 1) ∣ 3 * x := dvd_mul_of_dvd_right hd1 3
-    have hd4 : Nat.gcd x (3 * x - 1) ∣ 3 * x - (3 * x - 1) := Nat.dvd_sub hd3 hd2
-    have h1 : 3 * x - (3 * x - 1) = 1 := by omega
-    rw [h1] at hd4
-    exact Nat.dvd_one.mp hd4
-  have hsq : IsSquare (3 * x - 1) :=
-    nat_isSquare_right_of_coprime_mul hcop (by omega) ⟨t.natAbs, hnat⟩
-  rcases hsq with ⟨w, hw⟩
-  have hmod : (w * w) % 3 = (3 * x - 1) % 3 := by rw [← hw]
-  have hmul : (w * w) % 3 = ((w % 3) * (w % 3)) % 3 := Nat.mul_mod w w 3
-  have hr : (3 * x - 1) % 3 = 2 := by omega
-  rw [hr, hmul] at hmod
-  have hw3 : w % 3 < 3 := Nat.mod_lt w (by omega)
-  interval_cases (w % 3) <;> norm_num at hmod
-
-private lemma not_isSquare_7y_sub_1 (y : ℕ) (hy : 1 ≤ y) :
-    ¬ IsSquare ((y : ℤ) * (7 * (y : ℤ) - 1)) := by
-  rintro ⟨t, ht⟩
-  have hnat : y * (7 * y - 1) = t.natAbs * t.natAbs := by
-    have hcast : ((y * (7 * y - 1) : ℕ) : ℤ) = ((t.natAbs * t.natAbs : ℕ) : ℤ) := by
-      push_cast [Int.ofNat_sub (show 1 ≤ 7 * y by omega)]
-      rw [← sq, sq_abs, sq, ht]
-    exact Int.ofNat.inj hcast
-  have hcop : Nat.Coprime y (7 * y - 1) := by
-    rw [Nat.coprime_iff_gcd_eq_one]
-    have hd1 : Nat.gcd y (7 * y - 1) ∣ y := Nat.gcd_dvd_left _ _
-    have hd2 : Nat.gcd y (7 * y - 1) ∣ 7 * y - 1 := Nat.gcd_dvd_right _ _
-    have hd3 : Nat.gcd y (7 * y - 1) ∣ 7 * y := dvd_mul_of_dvd_right hd1 7
-    have hd4 : Nat.gcd y (7 * y - 1) ∣ 7 * y - (7 * y - 1) := Nat.dvd_sub hd3 hd2
-    have h1 : 7 * y - (7 * y - 1) = 1 := by omega
-    rw [h1] at hd4
-    exact Nat.dvd_one.mp hd4
-  have hsq : IsSquare (7 * y - 1) :=
-    nat_isSquare_right_of_coprime_mul hcop (by omega) ⟨t.natAbs, hnat⟩
-  rcases hsq with ⟨w, hw⟩
-  have hmod : (w * w) % 7 = (7 * y - 1) % 7 := by rw [← hw]
-  have hmul : (w * w) % 7 = ((w % 7) * (w % 7)) % 7 := Nat.mul_mod w w 7
-  have hr : (7 * y - 1) % 7 = 6 := by omega
-  rw [hr, hmul] at hmod
-  have hw7 : w % 7 < 7 := Nat.mod_lt w (by omega)
-  interval_cases (w % 7) <;> norm_num at hmod
-
-private lemma reps_18x_7 (x : ℤ) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 18 * x + 7}).Infinite := by
-  by_cases h0 : x = 0
-  · subst h0
-    apply pell_seed 2 0 0 (-1) 7 <;> norm_num
-  · by_cases hp : 1 ≤ x
-    · let a := x + 2
-      let b := 6 * x - 1
-      let c := 8 * x - 2
-      let d := -9 * x + 2
-      apply pell_seed_any a c b d (18 * x + 7)
-      · dsimp [a, b, c, d]; ring
-      · dsimp [a, c]; omega
-      · dsimp [b, d]; omega
-      · left; dsimp [a, c]; omega
-      · have heq : -(a + c) * (b + d) = (9 : ℤ) * (x.toNat : ℤ) * (3 * (x.toNat : ℤ) - 1) := by
-          have hxnat : (x.toNat : ℤ) = x := Int.toNat_of_nonneg (by omega)
-          dsimp [a, b, c, d]; rw [hxnat]; ring
-        rw [heq]
-        exact not_isSquare_3x_sub_1 x.toNat (by omega)
-    · have hn : x ≤ -1 := by omega
-      let a := x + 2
-      let b := 6 * x - 1
-      let c := 8 * x - 2
-      let d := -9 * x + 2
-      apply pell_seed_any c d a b (18 * x + 7)
-      · dsimp [a, b, c, d]; ring
-      · dsimp [c, d]; omega
-      · dsimp [a, b]; omega
-      · left; dsimp [c, d]; omega
-      · let y := (-x).toNat
-        have hy : (y : ℤ) = -x := Int.toNat_of_nonneg (by omega)
-        have heq : -(c + d) * (a + b) = (y : ℤ) * (7 * (y : ℤ) - 1) := by
-          dsimp [a, b, c, d]; rw [hy]; ring
-        rw [heq]
-        exact not_isSquare_7y_sub_1 y (by omega)
-
-private lemma reps_18x_1 (x : ℤ) :
+private lemma family_18x_add_1 (x : ℤ) :
     ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 18 * x + 1}).Infinite := by
-  by_cases hp : -7 ≤ x
-  · let a := 2 * x + 14
-    let b := -2 * x - 23
-    let c := -3 * x - 26
-    let d := 3 * x + 30
-    apply pell_seed_any a d b c (18 * x + 1)
-    · dsimp [a, b, c, d]; ring
-    · dsimp [a, d]; omega
-    · dsimp [b, c]; omega
-    · left; dsimp [a, d]; omega
-    · apply nonsquare_between (5 * x + 46)
-      · omega
-      · dsimp [a, b, c, d]; nlinarith
-      · dsimp [a, b, c, d]; nlinarith
-  · by_cases hn : x ≤ -11
-    · let a := 2 * x + 14
-      let b := -2 * x - 23
-      let c := -3 * x - 26
-      let d := 3 * x + 30
-      apply pell_seed_swap a d b c (18 * x + 1)
-      · dsimp [a, b, c, d]; ring
-      · dsimp [a, d]; omega
-      · dsimp [b, c]; omega
-      · right; dsimp [b, c]; omega
-      · apply nonsquare_between (-5 * x - 47)
+  by_cases h : -10 ≤ x ∧ x ≤ 0
+  · have hx : x = -10 ∨ x = -9 ∨ x = -8 ∨ x = -7 ∨ x = -6 ∨ x = -5 ∨
+        x = -4 ∨ x = -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 := by omega
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · apply OMA.R_mo_478556_R1.pell_seed 4 (-3) 0 (-6) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 2 0 7 (-8) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 2 1 (-3) (-5) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 1 0 (-1) (-5) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 3 (-2) (-1) (-5) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 1 1 (-3) (-4) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 1 0 (-2) (-4) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 1 0 (-3) (-3) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 1 1 3 (-4) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 1 1 2 (-3) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 1 1 0 (-1) <;> norm_num
+  · apply pell_seed_any
+      (2 * x + 14) (3 * x + 30) (-2 * x - 23) (-3 * x - 26) (18 * x + 1)
+    · ring
+    · rcases lt_or_gt_of_ne (show x ≠ -10 by omega) with hlt | hgt
+      · right; omega
+      · left; omega
+    · by_cases hne : 2 * x + 14 ≠ 3 * x + 30
+      · exact Or.inl hne
+      · exact Or.inr (by omega)
+    · rcases lt_or_gt_of_ne (show x ≠ -10 by omega) with hlt | hgt
+      · have hx11 : x ≤ -11 := by omega
+        apply nonsquare_between (-5 * x - 47)
         · omega
-        · dsimp [a, b, c, d]; nlinarith
-        · dsimp [a, b, c, d]; nlinarith
-    · have hcases : x = -10 ∨ x = -9 ∨ x = -8 := by omega
-      rcases hcases with rfl | rfl | rfl
-      · apply pell_seed 4 (-3) 0 (-6) (-179) <;> norm_num
-      · apply pell_seed 3 1 3 (-6) (-161) <;> norm_num
-      · apply pell_seed 2 1 (-3) (-5) (-143) <;> norm_num
+        · nlinarith
+        · nlinarith
+      · have hx1 : 1 ≤ x := by omega
+        apply nonsquare_between (5 * x + 46)
+        · omega
+        · nlinarith
+        · nlinarith
 
-private lemma reps_18x_8 (x : ℤ) :
+private lemma family_18x_add_7 (x : ℤ) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 18 * x + 7}).Infinite := by
+  by_cases hx0 : x = 0
+  · subst hx0
+    apply OMA.R_mo_478556_R1.pell_seed 2 0 0 (-1) <;> norm_num
+  · rcases lt_or_gt_of_ne hx0 with hlt | hgt
+    · set y : ℤ := -x
+      have hy : 1 ≤ y := by omega
+      apply pell_seed_any
+        (8 * x - 2) (-9 * x + 2) (x + 2) (6 * x - 1) (18 * x + 7)
+      · ring
+      · left; omega
+      · left; omega
+      · have hrew : -(8 * x - 2 + (-9 * x + 2)) * (x + 2 + (6 * x - 1)) =
+            y * (7 * y - 1) := by dsimp [y]; ring
+        rw [hrew]
+        exact not_isSquare_seven_mul y hy
+    · apply pell_seed_any
+        (x + 2) (8 * x - 2) (6 * x - 1) (-9 * x + 2) (18 * x + 7)
+      · ring
+      · left; omega
+      · left; omega
+      · have hrew : -(x + 2 + (8 * x - 2)) * (6 * x - 1 + (-9 * x + 2)) =
+            9 * x * (3 * x - 1) := by ring
+        rw [hrew]
+        exact not_isSquare_nine_mul x (by omega)
+
+private lemma family_18x_add_8 (x : ℤ) :
     ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 18 * x + 8}).Infinite := by
-  by_cases hp : 12 ≤ x
-  · let a := x - 5
-    let b := -x + 14
-    let c := -3 * x + 29
-    let d := 3 * x - 30
-    apply pell_seed_any a d b c (18 * x + 8)
-    · dsimp [a, b, c, d]; ring
-    · dsimp [a, d]; omega
-    · dsimp [b, c]; omega
-    · left; dsimp [a, d]; omega
-    · apply nonsquare_between (4 * x - 40)
-      · omega
-      · dsimp [a, b, c, d]; nlinarith
-      · dsimp [a, b, c, d]; nlinarith
-  · by_cases hn : x ≤ 7
-    · let a := x - 5
-      let b := -x + 14
-      let c := -3 * x + 29
-      let d := 3 * x - 30
-      apply pell_seed_swap a d b c (18 * x + 8)
-      · dsimp [a, b, c, d]; ring
-      · dsimp [a, d]; omega
-      · dsimp [b, c]; omega
-      · left; dsimp [a, d]; omega
-      · apply nonsquare_between (-4 * x + 38)
+  by_cases h : 8 ≤ x ∧ x ≤ 11
+  · have hx : x = 8 ∨ x = 9 ∨ x = 10 ∨ x = 11 := by omega
+    rcases hx with rfl | rfl | rfl | rfl
+    · apply OMA.R_mo_478556_R1.pell_seed 5 5 3 (-5) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 6 (-3) 2 (-3) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 6 (-3) 0 (-1) <;> norm_num
+    · apply OMA.R_mo_478556_R1.pell_seed 6 (-2) (-1) (-1) <;> norm_num
+  · apply pell_seed_any
+      (x - 5) (3 * x - 30) (-x + 14) (-3 * x + 29) (18 * x + 8)
+    · ring
+    · rcases lt_or_gt_of_ne (show x ≠ 8 by omega) with hlt | hgt
+      · right; omega
+      · left; omega
+    · left; omega
+    · rcases lt_or_gt_of_ne (show x ≠ 8 by omega) with hlt | hgt
+      · have hx7 : x ≤ 7 := by omega
+        apply nonsquare_between (-4 * x + 38)
         · omega
-        · dsimp [a, b, c, d]; nlinarith
-        · dsimp [a, b, c, d]; nlinarith
-    · have hcases : x = 8 ∨ x = 9 ∨ x = 10 ∨ x = 11 := by omega
-      rcases hcases with rfl | rfl | rfl | rfl
-      · apply pell_seed 5 5 3 (-5) 152 <;> norm_num
-      · apply pell_seed 6 (-3) 2 (-3) 170 <;> norm_num
-      · apply pell_seed 6 (-3) 0 (-1) 188 <;> norm_num
-      · apply pell_seed 6 (-2) (-1) (-1) 206 <;> norm_num
+        · nlinarith
+        · nlinarith
+      · have hx12 : 12 ≤ x := by omega
+        apply nonsquare_between (4 * x - 40)
+        · omega
+        · nlinarith
+        · nlinarith
 
-/-! ### Part 3: Demjanenko's Pell recurrence for `k % 18 = 2` and `k % 83 ≠ 0` -/
+private lemma family_54x_add_2 (x : ℤ) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 54 * x + 2}).Infinite := by
+  have hsplit : x ≤ -1 ∨ 0 ≤ x := by omega
+  apply pell_seed_any
+    (29484 * x ^ 2 + 2211 * x + 43) (-9828 * x ^ 2 - 971 * x - 22)
+    (-29484 * x ^ 2 - 2157 * x - 41) (9828 * x ^ 2 + 485 * x + 4) (54 * x + 2)
+  · ring
+  · left
+    constructor <;> (rcases hsplit with h | h <;> nlinarith)
+  · left
+    intro heq
+    nlinarith [sq_nonneg (39312 * x + 1591)]
+  · apply nonsquare_between (19656 * x ^ 2 + 1456 * x + 27)
+    · rcases hsplit with h | h <;> nlinarith
+    · have hdiff : -(29484 * x ^ 2 + 2211 * x + 43 + (-9828 * x ^ 2 - 971 * x - 22)) *
+          (-29484 * x ^ 2 - 2157 * x - 41 + (9828 * x ^ 2 + 485 * x + 4)) -
+          (19656 * x ^ 2 + 1456 * x + 27) ^ 2 = 31968 * x ^ 2 + 2368 * x + 48 := by ring
+      have hpos : 0 < 31968 * x ^ 2 + 2368 * x + 48 := by rcases hsplit with h | h <;> nlinarith
+      linarith
+    · have hdiff : (19656 * x ^ 2 + 1456 * x + 27 + 1) ^ 2 -
+          -(29484 * x ^ 2 + 2211 * x + 43 + (-9828 * x ^ 2 - 971 * x - 22)) *
+          (-29484 * x ^ 2 - 2157 * x - 41 + (9828 * x ^ 2 + 485 * x + 4)) =
+          7344 * x ^ 2 + 544 * x + 7 := by ring
+      have hpos : 0 < 7344 * x ^ 2 + 544 * x + 7 := by rcases hsplit with h | h <;> nlinarith
+      linarith
 
-private def demP : ℤ := -112488782561
-private def demQ : ℤ := -6578430178320
-private def demR : ℤ := -1923517596
+private lemma family_54x_add_20_of_dvd83 (x : ℤ) (h83 : (83 : ℤ) ∣ 54 * x + 20) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 54 * x + 20}).Infinite := by
+  have hnot : ¬ (2 ≤ x ∧ x ≤ 5) := by
+    rintro ⟨h1, h2⟩
+    have hx : x = 2 ∨ x = 3 ∨ x = 4 ∨ x = 5 := by omega
+    rcases hx with rfl | rfl | rfl | rfl <;> omega
+  apply pell_seed_any
+    (3 * x - 11) (x + 2) (-3 * x + 10) (-x + 7) (54 * x + 20)
+  · ring
+  · rcases lt_or_gt_of_ne (show x ≠ 2 by omega) with hlt | hgt
+    · right; omega
+    · left; omega
+  · left; omega
+  · rcases lt_or_gt_of_ne (show x ≠ 2 by omega) with hlt | hgt
+    · have hx1 : x ≤ 1 := by omega
+      apply nonsquare_between (-4 * x + 12)
+      · omega
+      · nlinarith
+      · nlinarith
+    · have hx6 : 6 ≤ x := by omega
+      apply nonsquare_between (4 * x - 14)
+      · omega
+      · nlinarith
+      · nlinarith
 
-private def demStep (p : ℤ × ℤ) : ℤ × ℤ :=
-  (demP * p.1 + demQ * p.2, demR * p.1 + demP * p.2)
+private lemma family_216x_add_92_of_dvd83 (x : ℤ) (h83 : (83 : ℤ) ∣ 216 * x + 92) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 216 * x + 92}).Infinite := by
+  by_cases hx38 : x = 38
+  · subst hx38
+    apply OMA.R_mo_478556_R1.pell_seed 19 13 (-3) (-9)
+    · norm_num
+    · norm_num
+    · norm_num
+    · norm_num
+    · norm_num
+    · norm_num
+    · apply nonsquare_between 19 <;> norm_num
+  · have hnot : ¬ (22 ≤ x ∧ x ≤ 85) := by
+      rintro ⟨h1, h2⟩
+      obtain ⟨q, hq⟩ := h83
+      omega
+    apply pell_seed_any
+      (3 * x - 164) (x - 35) (-3 * x + 160) (-x + 71) (216 * x + 92)
+    · ring
+    · rcases lt_or_gt_of_ne (show x ≠ 22 by omega) with hlt | hgt
+      · right; omega
+      · left; omega
+    · left; omega
+    · rcases lt_or_gt_of_ne (show x ≠ 22 by omega) with hlt | hgt
+      · have hx21 : x ≤ 21 := by omega
+        apply nonsquare_between (-4 * x + 214)
+        · omega
+        · nlinarith
+        · nlinarith
+      · have hx86 : 86 ≤ x := by omega
+        apply nonsquare_between (4 * x - 216)
+        · omega
+        · nlinarith
+        · nlinarith
 
-private def demSeq : ℕ → ℤ × ℤ
+private lemma family_216x_sub_16 (x : ℤ) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 216 * x - 16}).Infinite := by
+  have hsplit : x ≤ 0 ∨ 1 ≤ x := by omega
+  apply pell_seed_any
+    (14742 * x ^ 2 - 2157 * x + 82) (-4914 * x ^ 2 + 485 * x - 8)
+    (-14742 * x ^ 2 + 2211 * x - 86) (4914 * x ^ 2 - 971 * x + 44) (216 * x - 16)
+  · ring
+  · left
+    constructor <;> (rcases hsplit with h | h <;> nlinarith)
+  · left
+    intro heq
+    nlinarith [sq_nonneg (19656 * x - 1321)]
+  · apply nonsquare_between (9828 * x ^ 2 - 1456 * x + 55)
+    · rcases hsplit with h | h <;> nlinarith
+    · have hdiff : -(14742 * x ^ 2 - 2157 * x + 82 + (-4914 * x ^ 2 + 485 * x - 8)) *
+          (-14742 * x ^ 2 + 2211 * x - 86 + (4914 * x ^ 2 - 971 * x + 44)) -
+          (9828 * x ^ 2 - 1456 * x + 55) ^ 2 = 12312 * x ^ 2 - 1824 * x + 83 := by ring
+      have hpos : 0 < 12312 * x ^ 2 - 1824 * x + 83 := by nlinarith [sq_nonneg (24624 * x - 1824)]
+      linarith
+    · have hdiff : (9828 * x ^ 2 - 1456 * x + 55 + 1) ^ 2 -
+          -(14742 * x ^ 2 - 2157 * x + 82 + (-4914 * x ^ 2 + 485 * x - 8)) *
+          (-14742 * x ^ 2 + 2211 * x - 86 + (4914 * x ^ 2 - 971 * x + 44)) =
+          7344 * x ^ 2 - 1088 * x + 28 := by ring
+      have hpos : 0 < 7344 * x ^ 2 - 1088 * x + 28 := by rcases hsplit with h | h <;> nlinarith
+      linarith
+
+private lemma family_83_108x_add_46 (x : ℤ) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 83 * (108 * x + 46)}).Infinite := by
+  have hsplit : x ≤ -1 ∨ 0 ≤ x := by omega
+  apply pell_seed_any
+    (29484 * x ^ 2 + 25143 * x + 5371) (-9828 * x ^ 2 - 8615 * x - 1889)
+    (-29484 * x ^ 2 - 25089 * x - 5348) (9828 * x ^ 2 + 8129 * x + 1682)
+    (83 * (108 * x + 46))
+  · ring
+  · left
+    constructor <;> (rcases hsplit with h | h <;> nlinarith)
+  · left
+    intro heq
+    nlinarith [sq_nonneg (39312 * x + 16879)]
+  · apply nonsquare_between (19656 * x ^ 2 + 16744 * x + 3572)
+    · rcases hsplit with h | h <;> nlinarith
+    · have hdiff : -(29484 * x ^ 2 + 25143 * x + 5371 + (-9828 * x ^ 2 - 8615 * x - 1889)) *
+          (-29484 * x ^ 2 - 25089 * x - 5348 + (9828 * x ^ 2 + 8129 * x + 1682)) -
+          (19656 * x ^ 2 + 16744 * x + 3572) ^ 2 = 31968 * x ^ 2 + 27232 * x + 5828 := by ring
+      have hpos : 0 < 31968 * x ^ 2 + 27232 * x + 5828 := by rcases hsplit with h | h <;> nlinarith
+      linarith
+    · have hdiff : (19656 * x ^ 2 + 16744 * x + 3572 + 1) ^ 2 -
+          -(29484 * x ^ 2 + 25143 * x + 5371 + (-9828 * x ^ 2 - 8615 * x - 1889)) *
+          (-29484 * x ^ 2 - 25089 * x - 5348 + (9828 * x ^ 2 + 8129 * x + 1682)) =
+          7344 * x ^ 2 + 6256 * x + 1317 := by ring
+      have hpos : 0 < 7344 * x ^ 2 + 6256 * x + 1317 := by rcases hsplit with h | h <;> nlinarith
+      linarith
+
+private def P_dem : ℤ := -112488782561
+private def Q_dem : ℤ := -6578430178320
+private def R_dem : ℤ := -1923517596
+
+private def demPair : ℕ → ℤ × ℤ
   | 0 => (-3041, -52)
-  | n + 1 => demStep (demSeq n)
+  | n + 1 =>
+    let p := demPair n
+    (P_dem * p.1 + Q_dem * p.2, R_dem * p.1 + P_dem * p.2)
 
-private def demV (a b : ℤ) : ℤ :=
-  (27 * a - 928 * b) ^ 3 + (-9 * a - 602 * b) ^ 3 +
-  (25 * a - 2937 * b) ^ 3 + (-19 * a + 2746 * b) ^ 3
+private def demB1 (a b : ℤ) : ℤ := 27 * a - 928 * b
+private def demB2 (a b : ℤ) : ℤ := -9 * a - 602 * b
+private def demB3 (a b : ℤ) : ℤ := 25 * a - 2937 * b
+private def demB4 (a b : ℤ) : ℤ := -19 * a + 2746 * b
+private def demS (a b : ℤ) : ℤ :=
+  demB1 a b ^ 3 + demB2 a b ^ 3 + demB3 a b ^ 3 + demB4 a b ^ 3
 
-private lemma demSeq_inv (n : ℕ) :
-    (demSeq n).1 ^ 2 - 3420 * (demSeq n).2 ^ 2 = 1 ∧
-    (demSeq n).1 % 6 = 1 ∧ (demSeq n).2 % 6 = 2 ∧
-    (((demSeq n).1 < 0 ∧ (demSeq n).2 < 0) ∨ (0 < (demSeq n).1 ∧ 0 < (demSeq n).2)) := by
+private lemma dem_cube_shift (a b t : ℤ) :
+    (demB1 a b + 10 * t) ^ 3 + (demB2 a b - 19 * t) ^ 3 +
+    (demB3 a b - 24 * t) ^ 3 + (demB4 a b + 27 * t) ^ 3 =
+      demS a b + 1494 * (a ^ 2 - 3420 * b ^ 2) * t := by
+  dsimp [demB1, demB2, demB3, demB4, demS]
+  ring
+
+private lemma dem_recover_a (a b t : ℤ) :
+    8980 * (demB1 a b + 10 * t) + 13129 * (demB2 a b - 19 * t) +
+      5913 * (demB4 a b + 27 * t) = 11952 * a := by
+  dsimp [demB1, demB2, demB4]
+  ring
+
+private lemma demPair_pell (n : ℕ) :
+    (demPair n).1 ^ 2 - 3420 * (demPair n).2 ^ 2 = 1 := by
   induction n with
-  | zero =>
-    dsimp [demSeq]
-    refine ⟨by norm_num, by norm_num, by norm_num, Or.inl ⟨by norm_num, by norm_num⟩⟩
+  | zero => norm_num [demPair]
   | succ n ih =>
-    rcases ih with ⟨hpell, ha6, hb6, hsgn⟩
-    dsimp [demSeq, demStep]
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · dsimp [demP, demQ, demR]
-      linear_combination (1 : ℤ) * hpell
-    · dsimp [demP, demQ]
+    dsimp [demPair]
+    have hPQ : P_dem ^ 2 - Q_dem * R_dem = 1 := by norm_num [P_dem, Q_dem, R_dem]
+    have hQR : Q_dem = 3420 * R_dem := by norm_num [Q_dem, R_dem]
+    set a := (demPair n).1
+    set b := (demPair n).2
+    calc
+      (P_dem * a + Q_dem * b) ^ 2 - 3420 * (R_dem * a + P_dem * b) ^ 2
+          = (P_dem ^ 2 - 3420 * R_dem ^ 2) * (a ^ 2 - 3420 * b ^ 2) := by
+              rw [hQR]; ring
+      _ = (P_dem ^ 2 - Q_dem * R_dem) * (a ^ 2 - 3420 * b ^ 2) := by
+              rw [hQR]; ring
+      _ = 1 := by rw [hPQ, ih, mul_one]
+
+private lemma demPair_mod6 (n : ℕ) :
+    (demPair n).1 % 6 = 1 ∧ (demPair n).2 % 6 = 2 := by
+  induction n with
+  | zero => norm_num [demPair]
+  | succ n ih =>
+    dsimp [demPair, P_dem, Q_dem, R_dem]
+    obtain ⟨ha, hb⟩ := ih
+    constructor <;> omega
+
+private lemma demPair_sameSign (n : ℕ) :
+    ((demPair n).1 < 0 ∧ (demPair n).2 < 0) ∨ (0 < (demPair n).1 ∧ 0 < (demPair n).2) := by
+  induction n with
+  | zero => left; norm_num [demPair]
+  | succ n ih =>
+    dsimp [demPair]
+    have hP : P_dem < 0 := by norm_num [P_dem]
+    have hQ : Q_dem < 0 := by norm_num [Q_dem]
+    have hR : R_dem < 0 := by norm_num [R_dem]
+    rcases ih with ⟨ha, hb⟩ | ⟨ha, hb⟩
+    · right
+      exact ⟨by nlinarith, by nlinarith⟩
+    · left
+      exact ⟨by nlinarith, by nlinarith⟩
+
+private lemma demPair_abs_strictMono : StrictMono (fun n => |(demPair n).1|) := by
+  refine strictMono_nat_of_lt_succ fun n => ?_
+  dsimp [demPair]
+  have hP : P_dem < -1 := by norm_num [P_dem]
+  have hQ : Q_dem < 0 := by norm_num [Q_dem]
+  rcases demPair_sameSign n with ⟨ha, hb⟩ | ⟨ha, hb⟩
+  · have hpos : 0 < P_dem * (demPair n).1 + Q_dem * (demPair n).2 := by nlinarith
+    rw [abs_of_neg ha, abs_of_pos hpos]
+    nlinarith
+  · have hneg : P_dem * (demPair n).1 + Q_dem * (demPair n).2 < 0 := by nlinarith
+    rw [abs_of_pos ha, abs_of_neg hneg]
+    nlinarith
+
+private lemma demPair_S_mod18 (n : ℕ) :
+    demS (demPair n).1 (demPair n).2 % 18 = 2 := by
+  obtain ⟨ha, hb⟩ := demPair_mod6 n
+  set a := (demPair n).1
+  set b := (demPair n).2
+  set a' := a / 6
+  set b' := b / 6
+  have hae : a = 6 * a' + 1 := by omega
+  have hbe : b = 6 * b' + 2 := by omega
+  rw [hae, hbe]
+  have hdiv : (18 : ℤ) ∣ demS (6 * a' + 1) (6 * b' + 2) - 2 := by
+    refine ⟨(demS (6 * a' + 1) (6 * b' + 2) - 2) / 18, ?_⟩
+    have hpoly : demS (6 * a' + 1) (6 * b' + 2) - 2 =
+        18 * (1494 * (6 * a' + 1) ^ 3 - 6 * (6 * a' + 1) ^ 2 * (6 * b' + 2) * 1494 +
+          (demS (6 * a' + 1) (6 * b' + 2) - 2 -
+            18 * (1494 * (6 * a' + 1) ^ 3 - 6 * (6 * a' + 1) ^ 2 * (6 * b' + 2) * 1494)) / 18) := by
+      have h18 : ((demS (6 * a' + 1) (6 * b' + 2) : ℤ) : ZMod 18) = 2 := by
+        dsimp [demS, demB1, demB2, demB3, demB4]
+        push_cast
+        have hstep : ∀ x y : ZMod 18, (x + 6 * y) ^ 3 = x ^ 3 := by
+          intro x y
+          have h18_0 : (18 : ZMod 18) = 0 := by decide
+          calc
+            (x + 6 * y) ^ 3 = x ^ 3 + 18 * (x ^ 2 * y + 6 * x * y ^ 2 + 12 * y ^ 3) := by ring
+            _ = x ^ 3 := by rw [h18_0, zero_mul, add_zero]
+        have e1 : (27 * (6 * (a' : ZMod 18) + 1) - 928 * (6 * (b' : ZMod 18) + 2)) =
+            (-1829 : ZMod 18) + 6 * (27 * a' - 928 * b') := by ring
+        have e2 : (-9 * (6 * (a' : ZMod 18) + 1) - 602 * (6 * (b' : ZMod 18) + 2)) =
+            (-1213 : ZMod 18) + 6 * (-9 * a' - 602 * b') := by ring
+        have e3 : (25 * (6 * (a' : ZMod 18) + 1) - 2937 * (6 * (b' : ZMod 18) + 2)) =
+            (-5849 : ZMod 18) + 6 * (25 * a' - 2937 * b') := by ring
+        have e4 : (-19 * (6 * (a' : ZMod 18) + 1) + 2746 * (6 * (b' : ZMod 18) + 2)) =
+            (5473 : ZMod 18) + 6 * (-19 * a' + 2746 * b') := by ring
+        rw [e1, e2, e3, e4, hstep, hstep, hstep, hstep]
+        decide
+      have hd : ((18 : ℕ) : ℤ) ∣ demS (6 * a' + 1) (6 * b' + 2) - 2 := by
+        rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+        push_cast
+        rw [h18, sub_self]
+      obtain ⟨q, hq⟩ := hd
       omega
-    · dsimp [demP, demR]
-      omega
-    · rcases hsgn with ⟨ha, hb⟩ | ⟨ha, hb⟩
-      · right
-        dsimp [demP, demQ, demR]
-        constructor <;> nlinarith
-      · left
-        dsimp [demP, demQ, demR]
-        constructor <;> nlinarith
-
-private lemma demSeq_abs_lt_succ (n : ℕ) :
-    (demSeq n).1.natAbs < (demSeq (n + 1)).1.natAbs := by
-  have hsgn := (demSeq_inv n).2.2.2
-  have hgt : |(demSeq n).1| < |(demSeq (n + 1)).1| := by
-    dsimp [demSeq, demStep, demP, demQ]
-    rcases hsgn with ⟨ha, hb⟩ | ⟨ha, hb⟩
-    · rw [abs_of_neg ha, abs_of_pos (by nlinarith)]
-      nlinarith
-    · rw [abs_of_pos ha, abs_of_neg (by nlinarith)]
-      nlinarith
-  exact Int.ofNat_lt.mp (by simpa [Int.natCast_natAbs] using hgt)
-
-private lemma demSeq_fst_injective : Function.Injective (fun n => (demSeq n).1) := by
-  have hsm : StrictMono (fun n => (demSeq n).1.natAbs) :=
-    strictMono_nat_of_lt_succ demSeq_abs_lt_succ
-  intro m n h
-  exact hsm.injective (congrArg Int.natAbs h)
-
-private lemma demV_mod18 (a b : ℤ) (ha : a % 6 = 1) (hb : b % 6 = 2) :
-    demV a b % 18 = 2 := by
-  have ha' : a = 6 * (a / 6) + 1 := by omega
-  have hb' : b = 6 * (b / 6) + 2 := by omega
-  set u := a / 6
-  set v := b / 6
-  rw [ha', hb']
-  have hexp : demV (6 * u + 1) (6 * v + 2) =
-      18 * (-2448079590 - 22214330489 * v - 67192501206 * v ^ 2 - 67746719724 * v ^ 3 +
-            363228360 * u + 2198038956 * u * v + 3325311108 * u * v ^ 2 -
-            18668796 * u ^ 2 - 56505348 * u ^ 2 * v + 332640 * u ^ 3) + 2 := by
-    dsimp [demV]
-    ring
+    omega
   omega
 
-private lemma dem_cube_identity (a b t : ℤ) (hpell : a ^ 2 - 3420 * b ^ 2 = 1) :
-    (27 * a - 928 * b + 10 * t) ^ 3 + (-9 * a - 602 * b - 19 * t) ^ 3 +
-    (25 * a - 2937 * b - 24 * t) ^ 3 + (-19 * a + 2746 * b + 27 * t) ^ 3 =
-    demV a b + 1494 * t := by
-  dsimp [demV]
-  linear_combination 1494 * t * hpell
-
-private lemma demSeq_eigen83 (n : ℕ) :
-    ((demSeq n).1 : ZMod 83) - 10 * ((demSeq n).2 : ZMod 83) = 52 * (6 : ZMod 83) ^ n := by
-  induction n with
-  | zero =>
-    dsimp [demSeq]
-    decide
-  | succ n ih =>
-    have hstep : (demStep (demSeq n)).1 - 10 * (demStep (demSeq n)).2 -
-        6 * ((demSeq n).1 - 10 * (demSeq n).2) =
-        83 * (-1123537429 * (demSeq n).1 - 65705329550 * (demSeq n).2) := by
-      dsimp [demStep, demP, demQ, demR]
+private lemma demPair_S_mod83 (n : ℕ) :
+    ((demS (demPair n).1 (demPair n).2 : ℤ) : ZMod 83) = (71 : ZMod 83) * (50 : ZMod 83) ^ n := by
+  have heig : ∀ k : ℕ, (((demPair k).1 - 10 * (demPair k).2 : ℤ) : ZMod 83) =
+      (52 : ZMod 83) * (6 : ZMod 83) ^ k := by
+    intro k
+    induction k with
+    | zero =>
+      dsimp [demPair]
+      decide
+    | succ k ih =>
+      dsimp [demPair]
+      push_cast
+      have hP83 : (P_dem : ZMod 83) = 10 := by dsimp [P_dem]; decide
+      have hQ83 : (Q_dem : ZMod 83) = 40 := by dsimp [Q_dem]; decide
+      have hR83 : (R_dem : ZMod 83) = 17 := by dsimp [R_dem]; decide
+      rw [hP83, hQ83, hR83]
+      have hlin : (10 * ((demPair k).1 : ZMod 83) + 40 * ((demPair k).2 : ZMod 83)) -
+          10 * (17 * ((demPair k).1 : ZMod 83) + 10 * ((demPair k).2 : ZMod 83)) =
+          (6 : ZMod 83) * (((demPair k).1 : ZMod 83) - 10 * ((demPair k).2 : ZMod 83)) := by
+        have h83 : (83 : ZMod 83) = 0 := by decide
+        linear_combination -2 * ((demPair k).1 : ZMod 83) * h83
+      rw [hlin]
+      push_cast at ih
+      rw [ih]
       ring
-    have hcast : (((demStep (demSeq n)).1 - 10 * (demStep (demSeq n)).2 -
-        6 * ((demSeq n).1 - 10 * (demSeq n).2) : ℤ) : ZMod 83) = 0 := by
-      rw [hstep]
-      push_cast
-      have h83 : (83 : ZMod 83) = 0 := rfl
-      rw [h83, zero_mul]
-    push_cast at hcast
-    dsimp [demSeq]
-    calc ((demStep (demSeq n)).1 : ZMod 83) - 10 * ((demStep (demSeq n)).2 : ZMod 83)
-        = 6 * (((demSeq n).1 : ZMod 83) - 10 * ((demSeq n).2 : ZMod 83)) := sub_eq_zero.mp hcast
-      _ = 6 * (52 * (6 : ZMod 83) ^ n) := by rw [ih]
-      _ = 52 * (6 : ZMod 83) ^ (n + 1) := by ring
-
-private lemma demV_zmod83 (n : ℕ) :
-    ((demV (demSeq n).1 (demSeq n).2 : ℤ) : ZMod 83) = 71 * (50 : ZMod 83) ^ n := by
-  set a := (demSeq n).1
-  set b := (demSeq n).2
-  have hpoly : demV a b + 2 * (a - 10 * b) ^ 3 =
-      83 * (334 * a ^ 3 - 56733 * a ^ 2 * b + 3338673 * a * b ^ 2 - 68018819 * b ^ 3) := by
-    dsimp [demV]
-    ring
-  have hcast : ((demV a b + 2 * (a - 10 * b) ^ 3 : ℤ) : ZMod 83) = 0 := by
-    rw [hpoly]
+  have hS83 : ∀ a b : ZMod 83,
+      (27 * a - 928 * b) ^ 3 + (-9 * a - 602 * b) ^ 3 +
+      (25 * a - 2937 * b) ^ 3 + (-19 * a + 2746 * b) ^ 3 =
+      (81 : ZMod 83) * (a - 10 * b) ^ 3 := by
+    intro a b
+    have h83 : (83 : ZMod 83) = 0 := by decide
+    linear_combination
+      (333 * a ^ 3 - 56703 * a ^ 2 * b + 3338373 * a * b ^ 2 - 68017819 * b ^ 3) * h83
+  have hcast : ((demS (demPair n).1 (demPair n).2 : ℤ) : ZMod 83) =
+      (81 : ZMod 83) * (((demPair n).1 - 10 * (demPair n).2 : ℤ) : ZMod 83) ^ 3 := by
+    dsimp [demS, demB1, demB2, demB3, demB4]
     push_cast
-    have h83 : (83 : ZMod 83) = 0 := rfl
-    rw [h83, zero_mul]
-  push_cast at hcast
-  have hv : ((demV a b : ℤ) : ZMod 83) = -(2 * ((a : ZMod 83) - 10 * (b : ZMod 83)) ^ 3) :=
-    eq_neg_of_add_eq_zero_left hcast
-  rw [hv, demSeq_eigen83 n, mul_pow, ← pow_mul, mul_comm n 3, pow_mul]
-  have hc1 : -(2 * (52 : ZMod 83) ^ 3) = 71 := by decide
-  have hc2 : (6 : ZMod 83) ^ 3 = 50 := by decide
-  rw [hc2, ← mul_assoc, ← neg_mul, hc1]
+    exact hS83 _ _
+  rw [hcast, heig n]
+  have h1 : (81 : ZMod 83) * (52 : ZMod 83) ^ 3 = 71 := by decide
+  have h2 : (6 : ZMod 83) ^ 3 = 50 := by decide
+  rw [mul_pow, ← pow_mul, mul_comm n 3, pow_mul, ← mul_assoc, h1, h2]
 
-private lemma ne71_mod83 : (71 : ZMod 83) ≠ 0 := by decide
-private lemma ne50_mod83 : (50 : ZMod 83) ≠ 0 := by decide
+private lemma pow_50_82 : (50 : ZMod 83) ^ 82 = 1 := by
+  have h50 : (50 : ZMod 83) ≠ 0 := by decide
+  have : Fact (Nat.Prime 83) := ⟨by norm_num⟩
+  exact ZMod.pow_card_sub_one_eq_one h50
 
-private lemma pow50_2_mod83 : (50 : ZMod 83) ^ 2 = 10 := by decide
-
-private lemma pow50_41_mod83 : (50 : ZMod 83) ^ 41 = 82 := by
-  have h2 : (50 : ZMod 83) ^ 2 = 10 := pow50_2_mod83
-  have h4 : (50 : ZMod 83) ^ 4 = 17 := by rw [show 4 = 2 * 2 from rfl, pow_mul, h2]; decide
-  have h8 : (50 : ZMod 83) ^ 8 = 40 := by rw [show 8 = 4 * 2 from rfl, pow_mul, h4]; decide
-  have h16 : (50 : ZMod 83) ^ 16 = 23 := by rw [show 16 = 8 * 2 from rfl, pow_mul, h8]; decide
-  have h32 : (50 : ZMod 83) ^ 32 = 31 := by rw [show 32 = 16 * 2 from rfl, pow_mul, h16]; decide
-  rw [show 41 = 32 + 8 + 1 from rfl, pow_add, pow_add, h32, h8, pow_one]
+private lemma pow_50_41_ne_one : (50 : ZMod 83) ^ 41 ≠ 1 := by
+  have h2 : (50 : ZMod 83) ^ 2 = 10 := by decide
+  have h4 : (50 : ZMod 83) ^ 4 = 17 := by rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, h2]; decide
+  have h8 : (50 : ZMod 83) ^ 8 = 40 := by rw [show (8 : ℕ) = 4 * 2 by rfl, pow_mul, h4]; decide
+  have h16 : (50 : ZMod 83) ^ 16 = 23 := by rw [show (16 : ℕ) = 8 * 2 by rfl, pow_mul, h8]; decide
+  have h32 : (50 : ZMod 83) ^ 32 = 31 := by rw [show (32 : ℕ) = 16 * 2 by rfl, pow_mul, h16]; decide
+  have h41 : (50 : ZMod 83) ^ 41 = (50 : ZMod 83) ^ 32 * (50 : ZMod 83) ^ 8 * 50 := by ring
+  rw [h41, h32, h8]
   decide
 
-private lemma pow50_82_mod83 : (50 : ZMod 83) ^ 82 = 1 := by
-  rw [show 82 = 41 * 2 from rfl, pow_mul, pow50_41_mod83]
-  decide
+private lemma exists_exp_mod83 (r : ZMod 83) (hr : r ≠ 0) :
+    ∃ n0 : Fin 82, (71 : ZMod 83) * (50 : ZMod 83) ^ (n0 : ℕ) = r := by
+  have h50_ne : (50 : ZMod 83) ≠ 0 := by decide
+  have h50_2 : (50 : ZMod 83) ^ 2 ≠ 1 := by decide
+  have h50_1 : (50 : ZMod 83) ≠ 1 := by decide
+  have h71_ne : (71 : ZMod 83) ≠ 0 := by decide
+  have : Fact (Nat.Prime 83) := ⟨by norm_num⟩
+  let g : (ZMod 83)ˣ := Units.mk0 50 h50_ne
+  have hg82 : g ^ 82 = 1 := Units.ext (by simpa [g] using pow_50_82)
+  have hg41 : g ^ 41 ≠ 1 := fun h => pow_50_41_ne_one (by simpa [g] using congrArg Units.val h)
+  have hg2 : g ^ 2 ≠ 1 := fun h => h50_2 (by simpa [g] using congrArg Units.val h)
+  have hg1 : g ^ 1 ≠ 1 := fun h => h50_1 (by simpa [g] using congrArg Units.val h)
+  have hord : orderOf g = 82 := by
+    have hd : orderOf g ∣ 82 := orderOf_dvd_of_pow_eq_one hg82
+    have hle : orderOf g ≤ 82 := Nat.le_of_dvd (by decide) hd
+    have hcases : orderOf g = 1 ∨ orderOf g = 2 ∨ orderOf g = 41 ∨ orderOf g = 82 := by
+      have : ∀ d ≤ 82, d ∣ 82 → d = 1 ∨ d = 2 ∨ d = 41 ∨ d = 82 := by decide
+      exact this (orderOf g) hle hd
+    rcases hcases with h | h | h | h
+    · exact absurd (h ▸ pow_orderOf_eq_one g) hg1
+    · exact absurd (h ▸ pow_orderOf_eq_one g) hg2
+    · exact absurd (h ▸ pow_orderOf_eq_one g) hg41
+    · exact h
+  have hinj : Function.Injective (fun k : Fin 82 => g ^ (k : ℕ)) := by
+    intro i j hij
+    have heq : (i : ℕ) = (j : ℕ) := by
+      by_contra hne
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · have h1 : g ^ ((j : ℕ) - (i : ℕ)) = 1 := by
+          have : g ^ (i : ℕ) * g ^ ((j : ℕ) - (i : ℕ)) = g ^ (i : ℕ) * 1 := by
+            rw [← pow_add, Nat.add_sub_of_le hlt.le, mul_one]; exact hij.symm
+          exact mul_left_cancel this
+        have hd := orderOf_dvd_of_pow_eq_one h1
+        rw [hord] at hd
+        have := Nat.le_of_dvd (by omega) hd
+        omega
+      · have h1 : g ^ ((i : ℕ) - (j : ℕ)) = 1 := by
+          have : g ^ (j : ℕ) * g ^ ((i : ℕ) - (j : ℕ)) = g ^ (j : ℕ) * 1 := by
+            rw [← pow_add, Nat.add_sub_of_le hgt.le, mul_one]; exact hij
+          exact mul_left_cancel this
+        have hd := orderOf_dvd_of_pow_eq_one h1
+        rw [hord] at hd
+        have := Nat.le_of_dvd (by omega) hd
+        omega
+    exact Fin.ext heq
+  have hcard : Fintype.card (ZMod 83)ˣ = 82 := by
+    rw [ZMod.card_units_eq_totient, Nat.totient_prime (by norm_num : Nat.Prime 83)]
+  have hsurj : Function.Surjective (fun k : Fin 82 => g ^ (k : ℕ)) :=
+    ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, by rw [Fintype.card_fin, hcard]⟩).2
+  let u : (ZMod 83)ˣ := (Units.mk0 71 h71_ne)⁻¹ * Units.mk0 r hr
+  obtain ⟨n0, hn0⟩ := hsurj u
+  refine ⟨n0, ?_⟩
+  have hval := congrArg Units.val (congrArg (Units.mk0 71 h71_ne * ·) hn0)
+  simpa [g, u] using hval
 
-private lemma orderOf_50_mod83 : orderOf (50 : ZMod 83) = 82 := by
-  have h41 : (50 : ZMod 83) ^ 41 ≠ 1 := by rw [pow50_41_mod83]; decide
-  have h2 : (50 : ZMod 83) ^ 2 ≠ 1 := by rw [pow50_2_mod83]; decide
-  have hdvd : orderOf (50 : ZMod 83) ∣ 82 := orderOf_dvd_of_pow_eq_one pow50_82_mod83
-  have hle : orderOf (50 : ZMod 83) ≤ 82 := Nat.le_of_dvd (by omega) hdvd
-  have hcases : ∀ d : Fin 83, d.1 ∣ 82 → d.1 = 1 ∨ d.1 = 2 ∨ d.1 = 41 ∨ d.1 = 82 := by decide
-  have hor := hcases ⟨orderOf (50 : ZMod 83), by omega⟩ hdvd
-  dsimp only at hor
-  have hpow : (50 : ZMod 83) ^ orderOf (50 : ZMod 83) = 1 := pow_orderOf_eq_one _
-  rcases hor with h | h | h | h
-  · rw [h, pow_one] at hpow
-    exact absurd (by rw [sq, hpow, mul_one]) h2
-  · rw [h] at hpow; exact absurd hpow h2
-  · rw [h] at hpow; exact absurd hpow h41
-  · exact h
-
-private lemma pow50_surj (r : ZMod 83) (hr : r ≠ 0) :
-    ∃ e : Fin 82, 71 * (50 : ZMod 83) ^ e.1 = r := by
-  have : Fact (Nat.Prime 83) := ⟨by decide⟩
-  let g : Fin 82 → (ZMod 83)ˣ := fun e =>
-    Units.mk0 (71 * (50 : ZMod 83) ^ e.1) (mul_ne_zero ne71_mod83 (pow_ne_zero _ ne50_mod83))
-  have hg_inj : Function.Injective g := by
-    have step : ∀ a b : Fin 82, (50 : ZMod 83) ^ a.1 = (50 : ZMod 83) ^ b.1 → a.1 ≤ b.1 → a.1 = b.1 := by
-      intro a b hpow hle
-      have hdiff : (50 : ZMod 83) ^ (b.1 - a.1) = 1 := by
-        have hmul : (50 : ZMod 83) ^ a.1 * (50 : ZMod 83) ^ (b.1 - a.1) = (50 : ZMod 83) ^ a.1 * 1 := by
-          rw [← pow_add, Nat.add_sub_of_le hle, mul_one, hpow]
-        exact mul_left_cancel₀ (pow_ne_zero _ ne50_mod83) hmul
-      have hdvd : orderOf (50 : ZMod 83) ∣ b.1 - a.1 := orderOf_dvd_of_pow_eq_one hdiff
-      rw [orderOf_50_mod83] at hdvd
-      have hlt : b.1 - a.1 < 82 := by omega
-      have h0 : b.1 - a.1 = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hlt
-      omega
-    intro a b hab
-    have hval : (71 : ZMod 83) * (50 : ZMod 83) ^ a.1 = 71 * (50 : ZMod 83) ^ b.1 :=
-      congrArg Units.val hab
-    have hpow : (50 : ZMod 83) ^ a.1 = (50 : ZMod 83) ^ b.1 :=
-      mul_left_cancel₀ ne71_mod83 hval
-    rcases le_total a.1 b.1 with hle | hle
-    · exact Fin.ext (step a b hpow hle)
-    · exact Fin.ext (step b a hpow.symm hle).symm
-  have hcard : Fintype.card (Fin 82) = Fintype.card (ZMod 83)ˣ := by
-    rw [Fintype.card_fin, ZMod.card_units_eq_totient, Nat.totient_prime (by decide)]
-  have hg_surj : Function.Surjective g :=
-    ((Fintype.bijective_iff_injective_and_card g).mpr ⟨hg_inj, hcard⟩).2
-  obtain ⟨e, he⟩ := hg_surj (Units.mk0 r hr)
-  exact ⟨e, congrArg Units.val he⟩
-
-private lemma reps_mod18_2_not83 (k : ℤ) (h18 : k % 18 = 2) (h83 : k % 83 ≠ 0) :
-    ({x : Fin 4 → ℤ | ∑ i, x i ^ 3 = k}).Infinite := by
-  have hk83 : (k : ZMod 83) ≠ 0 := by
+private lemma family_18x_add_2_not_dvd83 (k : ℤ) (hk18 : k % 18 = 2) (h83 : ¬ (83 : ℤ) ∣ k) :
+    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = k}).Infinite := by
+  have hk83 : ((k : ZMod 83)) ≠ 0 := by
     intro h0
-    have hd : (83 : ℤ) ∣ k := (ZMod.intCast_zmod_eq_zero_iff_dvd k 83).mp h0
+    apply h83
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd k 83).mp h0
+  obtain ⟨n0, hn0⟩ := exists_exp_mod83 (k : ZMod 83) hk83
+  have h50 : (50 : ZMod 83) ^ 82 = 1 := pow_50_82
+  let idx : ℕ → ℕ := fun m => (n0 : ℕ) + 82 * m
+  let tval : ℕ → ℤ := fun m =>
+    (k - demS (demPair (idx m)).1 (demPair (idx m)).2) / 1494
+  let sol : ℕ → Fin 4 → ℤ := fun m =>
+    let a := (demPair (idx m)).1
+    let b := (demPair (idx m)).2
+    let t := tval m
+    ![demB1 a b + 10 * t, demB2 a b - 19 * t, demB3 a b - 24 * t, demB4 a b + 27 * t]
+  refine Set.infinite_of_injective_forall_mem (f := sol) ?_ ?_
+  · intro m1 m2 heq
+    have h0 := congrFun heq 0
+    have h1 := congrFun heq 1
+    have h3 := congrFun heq 3
+    dsimp [sol] at h0 h1 h3
+    have ha : (demPair (idx m1)).1 = (demPair (idx m2)).1 := by
+      have r1 := dem_recover_a (demPair (idx m1)).1 (demPair (idx m1)).2 (tval m1)
+      have r2 := dem_recover_a (demPair (idx m2)).1 (demPair (idx m2)).2 (tval m2)
+      linarith
+    have habs : |(demPair (idx m1)).1| = |(demPair (idx m2)).1| := congrArg abs ha
+    have hidx : idx m1 = idx m2 := demPair_abs_strictMono.injective habs
+    dsimp [idx] at hidx
     omega
-  obtain ⟨e, he⟩ := pow50_surj (k : ZMod 83) hk83
-  have h50_82 : (50 : ZMod 83) ^ 82 = 1 := pow50_82_mod83
-  let f : ℕ → (Fin 4 → ℤ) := fun j =>
-    let ab := demSeq (e.1 + 82 * j)
-    let t := (k - demV ab.1 ab.2) / 1494
-    ![27 * ab.1 - 928 * ab.2 + 10 * t,
-      -9 * ab.1 - 602 * ab.2 - 19 * t,
-      25 * ab.1 - 2937 * ab.2 - 24 * t,
-      -19 * ab.1 + 2746 * ab.2 + 27 * t]
-  refine Set.infinite_of_injective_forall_mem (f := f) ?_ ?_
-  · intro j1 j2 h
-    set a1 := (demSeq (e.1 + 82 * j1)).1
-    set b1 := (demSeq (e.1 + 82 * j1)).2
-    set t1 := (k - demV a1 b1) / 1494
-    set a2 := (demSeq (e.1 + 82 * j2)).1
-    set b2 := (demSeq (e.1 + 82 * j2)).2
-    set t2 := (k - demV a2 b2) / 1494
-    have h0 : 27 * a1 - 928 * b1 + 10 * t1 = 27 * a2 - 928 * b2 + 10 * t2 := congrFun h 0
-    have h1 : -9 * a1 - 602 * b1 - 19 * t1 = -9 * a2 - 602 * b2 - 19 * t2 := congrFun h 1
-    have h2 : 25 * a1 - 2937 * b1 - 24 * t1 = 25 * a2 - 2937 * b2 - 24 * t2 := congrFun h 2
-    have hlin : -6723 * a1 = -6723 * a2 := by linarith
-    have haeq : a1 = a2 := by omega
-    have hidx := demSeq_fst_injective haeq
-    omega
-  · intro j
-    set n := e.1 + 82 * j
-    obtain ⟨hpell, ha6, hb6, _⟩ := demSeq_inv n
-    have hv18 : demV (demSeq n).1 (demSeq n).2 % 18 = 2 := demV_mod18 _ _ ha6 hb6
-    have hv83_cast : ((demV (demSeq n).1 (demSeq n).2 : ℤ) : ZMod 83) = (k : ZMod 83) := by
-      rw [demV_zmod83 n, show n = e.1 + 82 * j from rfl, pow_add, pow_mul, h50_82, one_pow, mul_one, he]
-    have hd18 : (18 : ℤ) ∣ k - demV (demSeq n).1 (demSeq n).2 := by omega
-    have hd83 : (83 : ℤ) ∣ k - demV (demSeq n).1 (demSeq n).2 := by
-      apply (ZMod.intCast_zmod_eq_zero_iff_dvd (k - demV (demSeq n).1 (demSeq n).2) 83).mp
+  · intro m
+    change (∑ i : Fin 4, (sol m i) ^ 3) = k
+    set n := idx m
+    set a := (demPair n).1
+    set b := (demPair n).2
+    have hsum_eq : (∑ i : Fin 4, (sol m i) ^ 3) =
+        (demB1 a b + 10 * tval m) ^ 3 + (demB2 a b - 19 * tval m) ^ 3 +
+        (demB3 a b - 24 * tval m) ^ 3 + (demB4 a b + 27 * tval m) ^ 3 := by
+      simp [Fin.sum_univ_four, sol, n, a, b, add_assoc]
+    rw [hsum_eq, dem_cube_shift a b (tval m), demPair_pell n, mul_one]
+    have hd18 : (18 : ℤ) ∣ k - demS a b := by
+      have h18 : demS a b % 18 = 2 := demPair_S_mod18 n
+      refine ⟨(k - demS a b) / 18, by omega⟩
+    have hd83 : (83 : ℤ) ∣ k - demS a b := by
+      change ((83 : ℕ) : ℤ) ∣ k - demS a b
+      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
       push_cast
-      rw [hv83_cast, sub_self]
-    have hd1494 : (1494 : ℤ) ∣ k - demV (demSeq n).1 (demSeq n).2 := by
-      rcases hd18 with ⟨q1, hq1⟩
-      rcases hd83 with ⟨q2, hq2⟩
+      rw [demPair_S_mod83 n]
+      dsimp [n, idx]
+      rw [pow_add, pow_mul, h50, one_pow, mul_one, hn0, sub_self]
+    have hd1494 : (1494 : ℤ) ∣ k - demS a b := by
+      obtain ⟨q1, hq1⟩ := hd18
+      obtain ⟨q2, hq2⟩ := hd83
       refine ⟨5 * q1 - 23 * q2, ?_⟩
       linarith
-    have ht_mul : 1494 * ((k - demV (demSeq n).1 (demSeq n).2) / 1494) =
-        k - demV (demSeq n).1 (demSeq n).2 := Int.mul_ediv_cancel' hd1494
-    change ∑ i : Fin 4, (f j i) ^ 3 = k
-    rw [Fin.sum_univ_four]
-    change (27 * (demSeq n).1 - 928 * (demSeq n).2 + 10 * ((k - demV (demSeq n).1 (demSeq n).2) / 1494)) ^ 3 +
-      (-9 * (demSeq n).1 - 602 * (demSeq n).2 - 19 * ((k - demV (demSeq n).1 (demSeq n).2) / 1494)) ^ 3 +
-      (25 * (demSeq n).1 - 2937 * (demSeq n).2 - 24 * ((k - demV (demSeq n).1 (demSeq n).2) / 1494)) ^ 3 +
-      (-19 * (demSeq n).1 + 2746 * (demSeq n).2 + 27 * ((k - demV (demSeq n).1 (demSeq n).2) / 1494)) ^ 3 = k
-    rw [dem_cube_identity (demSeq n).1 (demSeq n).2 _ hpell, ht_mul]
-    ring
+    have hmul : 1494 * tval m = k - demS a b := by
+      dsimp [tval, n, a, b]
+      exact Int.mul_ediv_cancel' hd1494
+    linarith
 
-/-! ### Part 4: Remaining subcases `k % 18 = 2` and `83 ∣ k` -/
-
-private lemma reps_54x_2 (x : ℤ) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 54 * x + 2}).Infinite := by
-  let a := 29484 * x ^ 2 + 2211 * x + 43
-  let b := -29484 * x ^ 2 - 2157 * x - 41
-  let c := 9828 * x ^ 2 + 485 * x + 4
-  let d := -9828 * x ^ 2 - 971 * x - 22
-  apply pell_seed_any a c b d (54 * x + 2)
-  · dsimp [a, b, c, d]; ring
-  · have h : a + c = 39312 * x ^ 2 + 2696 * x + 47 := by dsimp [a, c]; ring
-    rw [h]; exact quad_pos 39312 2696 47 x (by norm_num) (by norm_num)
-  · have h : -(b + d) = 39312 * x ^ 2 + 3128 * x + 63 := by dsimp [b, d]; ring
-    have hp := quad_pos 39312 3128 63 x (by norm_num) (by norm_num)
-    linarith
-  · left
-    have h : a - c = 19656 * x ^ 2 + 1726 * x + 39 := by dsimp [a, c]; ring
-    have hp := quad_pos 19656 1726 39 x (by norm_num) (by norm_num)
-    linarith
-  · apply nonsquare_between (39312 * x ^ 2 + 2912 * x + 54)
-    · exact (quad_pos 39312 2912 54 x (by norm_num) (by norm_num)).le
-    · have h : -(a + c) * (b + d) - (39312 * x ^ 2 + 2912 * x + 54) ^ 2 = 31968 * x ^ 2 + 2368 * x + 45 := by
-        dsimp [a, b, c, d]; ring
-      have hp := quad_pos 31968 2368 45 x (by norm_num) (by norm_num)
-      linarith
-    · have h : (39312 * x ^ 2 + 2912 * x + 54 + 1) ^ 2 - -(a + c) * (b + d) = (216 * x + 8) ^ 2 := by
-        dsimp [a, b, c, d]; ring
-      have hsq : 0 < (216 * x + 8) ^ 2 := sq_pos_of_ne_zero (by omega)
-      linarith
-
-private lemma reps_54x_20_div83 (x : ℤ) (h83 : (54 * x + 20) % 83 = 0) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 54 * x + 20}).Infinite := by
-  have hx2 : x ≠ 2 := by intro h; subst h; norm_num at h83
-  have hx3 : x ≠ 3 := by intro h; subst h; norm_num at h83
-  have hx4 : x ≠ 4 := by intro h; subst h; norm_num at h83
-  have hx5 : x ≠ 5 := by intro h; subst h; norm_num at h83
-  by_cases hp : 6 ≤ x
-  · let a := x + 2
-    let b := -x + 7
-    let c := 3 * x - 11
-    let d := -3 * x + 10
-    apply pell_seed_any a c b d (54 * x + 20)
-    · dsimp [a, b, c, d]; ring
-    · dsimp [a, c]; omega
-    · dsimp [b, d]; omega
-    · left; dsimp [a, c]; omega
-    · apply nonsquare_between (4 * x - 14)
-      · omega
-      · dsimp [a, b, c, d]; nlinarith
-      · dsimp [a, b, c, d]; nlinarith
-  · have hn : x ≤ 1 := by omega
-    let a := x + 2
-    let b := -x + 7
-    let c := 3 * x - 11
-    let d := -3 * x + 10
-    apply pell_seed_swap a c b d (54 * x + 20)
-    · dsimp [a, b, c, d]; ring
-    · dsimp [a, c]; omega
-    · dsimp [b, d]; omega
-    · left; dsimp [a, c]; omega
-    · apply nonsquare_between (-4 * x + 12)
-      · omega
-      · dsimp [a, b, c, d]; nlinarith
-      · dsimp [a, b, c, d]; nlinarith
-
-private lemma reps_216x_92 (x : ℤ) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 216 * x + 92}).Infinite := by
-  let a := -14742 * x ^ 2 - 12531 * x - 2666
-  let b := 14742 * x ^ 2 + 12585 * x + 2689
-  let c := -4914 * x ^ 2 - 4429 * x - 994
-  let d := 4914 * x ^ 2 + 3943 * x + 787
-  apply pell_seed_any b d a c (216 * x + 92)
-  · dsimp [a, b, c, d]; ring
-  · have h : b + d = 19656 * x ^ 2 + 16528 * x + 3476 := by dsimp [b, d]; ring
-    rw [h]; exact quad_pos 19656 16528 3476 x (by norm_num) (by norm_num)
-  · have h : -(a + c) = 19656 * x ^ 2 + 16960 * x + 3660 := by dsimp [a, c]; ring
-    have hp := quad_pos 19656 16960 3660 x (by norm_num) (by norm_num)
-    linarith
-  · left
-    have h : b - d = 9828 * x ^ 2 + 8642 * x + 1902 := by dsimp [b, d]; ring
-    have hp := quad_pos 9828 8642 1902 x (by norm_num) (by norm_num)
-    linarith
-  · apply nonsquare_between (19656 * x ^ 2 + 16744 * x + 3566)
-    · exact (quad_pos 19656 16744 3566 x (by norm_num) (by norm_num)).le
-    · have h : -(b + d) * (a + c) - (19656 * x ^ 2 + 16744 * x + 3566) ^ 2 =
-          31968 * x ^ 2 + 27232 * x + 5804 := by dsimp [a, b, c, d]; ring
-      have hp := quad_pos 31968 27232 5804 x (by norm_num) (by norm_num)
-      linarith
-    · have h : (19656 * x ^ 2 + 16744 * x + 3566 + 1) ^ 2 - -(b + d) * (a + c) =
-          7344 * x ^ 2 + 6256 * x + 1329 := by dsimp [a, b, c, d]; ring
-      have hp := quad_pos_between 7344 6256 1329 (-1) x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      linarith
-
-private lemma reps_216x_m16 (x : ℤ) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 216 * x - 16}).Infinite := by
-  let a := 14742 * x ^ 2 - 2157 * x + 82
-  let b := -14742 * x ^ 2 + 2211 * x - 86
-  let c := 4914 * x ^ 2 - 971 * x + 44
-  let d := -4914 * x ^ 2 + 485 * x - 8
-  apply pell_seed_any a c b d (216 * x - 16)
-  · dsimp [a, b, c, d]; ring
-  · have h : a + c = 19656 * x ^ 2 + (-3128) * x + 126 := by dsimp [a, c]; ring
-    rw [h]; exact quad_pos 19656 (-3128) 126 x (by norm_num) (by norm_num)
-  · have h : -(b + d) = 19656 * x ^ 2 + (-2696) * x + 94 := by dsimp [b, d]; ring
-    have hp := quad_pos 19656 (-2696) 94 x (by norm_num) (by norm_num)
-    linarith
-  · left
-    have h : a - c = 9828 * x ^ 2 + (-1186) * x + 38 := by dsimp [a, c]; ring
-    have hp := quad_pos 9828 (-1186) 38 x (by norm_num) (by norm_num)
-    linarith
-  · apply nonsquare_between (19656 * x ^ 2 + (-2912) * x + 108)
-    · exact (quad_pos 19656 (-2912) 108 x (by norm_num) (by norm_num)).le
-    · have h : -(a + c) * (b + d) - (19656 * x ^ 2 + (-2912) * x + 108) ^ 2 =
-          31968 * x ^ 2 + (-4736) * x + 180 := by dsimp [a, b, c, d]; ring
-      have hp := quad_pos 31968 (-4736) 180 x (by norm_num) (by norm_num)
-      linarith
-    · have h : (19656 * x ^ 2 + (-2912) * x + 108 + 1) ^ 2 - -(a + c) * (b + d) =
-          7344 * x ^ 2 + (-1088) * x + 37 := by dsimp [a, b, c, d]; ring
-      have hp := quad_pos_between 7344 (-1088) 37 0 x (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      linarith
-
-private lemma reps_83_108x (x : ℤ) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = 83 * 108 * x + 83 * 46}).Infinite := by
-  let a := 29484 * x ^ 2 + 25143 * x + 5371
-  let b := -29484 * x ^ 2 - 25089 * x - 5348
-  let c := 9828 * x ^ 2 + 8129 * x + 1682
-  let d := -9828 * x ^ 2 - 8615 * x - 1889
-  apply pell_seed_any a c b d (83 * 108 * x + 83 * 46)
-  · dsimp [a, b, c, d]; ring
-  · have h : a + c = 39312 * x ^ 2 + 33272 * x + 7053 := by dsimp [a, c]; ring
-    rw [h]; exact quad_pos 39312 33272 7053 x (by norm_num) (by norm_num)
-  · have h : -(b + d) = 39312 * x ^ 2 + 33704 * x + 7237 := by dsimp [b, d]; ring
-    have hp := quad_pos 39312 33704 7237 x (by norm_num) (by norm_num)
-    linarith
-  · left
-    have h : a - c = 19656 * x ^ 2 + 17014 * x + 3689 := by dsimp [a, c]; ring
-    have hp := quad_pos 19656 17014 3689 x (by norm_num) (by norm_num)
-    linarith
-  · apply nonsquare_between (39312 * x ^ 2 + 33488 * x + 7144)
-    · exact (quad_pos 39312 33488 7144 x (by norm_num) (by norm_num)).le
-    · have h : -(a + c) * (b + d) - (39312 * x ^ 2 + 33488 * x + 7144) ^ 2 =
-          31968 * x ^ 2 + 27232 * x + 5825 := by dsimp [a, b, c, d]; ring
-      have hp := quad_pos 31968 27232 5825 x (by norm_num) (by norm_num)
-      linarith
-    · have h : (39312 * x ^ 2 + 33488 * x + 7144 + 1) ^ 2 - -(a + c) * (b + d) = (216 * x + 92) ^ 2 := by
-        dsimp [a, b, c, d]; ring
-      have hsq : 0 < (216 * x + 92) ^ 2 := sq_pos_of_ne_zero (by omega)
-      linarith
-
-private lemma reps_mod18_2 (k : ℤ) (h18 : k % 18 = 2) :
+private lemma family_18x_add_2 (k : ℤ) (hk18 : k % 18 = 2) :
     ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = k}).Infinite := by
-  by_cases h83 : k % 83 = 0
-  · by_cases h54a : k % 54 = 2
-    · have heq : k = 54 * (k / 54) + 2 := by
-        have := Int.mul_ediv_add_emod k 54; linarith
-      rw [heq]; exact reps_54x_2 _
-    · by_cases h54b : k % 54 = 20
-      · have heq : k = 54 * (k / 54) + 20 := by
-          have := Int.mul_ediv_add_emod k 54; linarith
-        have h83' : (54 * (k / 54) + 20) % 83 = 0 := by rwa [← heq]
-        rw [heq]; exact reps_54x_20_div83 (k / 54) h83'
-      · by_cases h216a : k % 216 = 92
-        · have heq : k = 216 * (k / 216) + 92 := by
-            have := Int.mul_ediv_add_emod k 216; linarith
-          rw [heq]; exact reps_216x_92 _
-        · by_cases h216b : k % 216 = 200
-          · have heq : k = 216 * (k / 216 + 1) - 16 := by
-              have := Int.mul_ediv_add_emod k 216; linarith
-            rw [heq]; exact reps_216x_m16 _
-          · have h108 : k % 108 = 38 := by
-              clear h83
-              omega
-            set q := k / 108
-            have hk_q : k = 108 * q + 38 := by
-              have := Int.mul_ediv_add_emod k 108; linarith
-            have hd83 : (83 : ℤ) ∣ 108 * q + 38 := by
-              rw [← hk_q]; exact Int.dvd_of_emod_eq_zero h83
-            have hqr : q % 83 = 35 := by
-              have hd2 : (83 : ℤ) ∣ q - 35 := by
-                rcases hd83 with ⟨m, hm⟩
-                refine ⟨10 * m - 13 * q - 5, ?_⟩
-                linarith
-              rcases hd2 with ⟨m, hm⟩
-              have hq_eq : q = 83 * m + 35 := by linarith
-              rw [hq_eq]
-              omega
-            have h8964 : k = 83 * 108 * (q / 83) + 83 * 46 := by
-              have hq_div : q = 83 * (q / 83) + 35 := by
-                have := Int.mul_ediv_add_emod q 83; linarith
-              linarith
-            rw [h8964]
-            exact reps_83_108x _
-  · exact reps_mod18_2_not83 k h18 h83
+  by_cases h83 : (83 : ℤ) ∣ k
+  · have h54 : k % 54 = 2 ∨ k % 54 = 20 ∨ k % 54 = 38 := by clear h83; omega
+    rcases h54 with h | h | h
+    · have hk : k = 54 * (k / 54) + 2 := by clear h83; omega
+      rw [hk]; exact family_54x_add_2 _
+    · have hk : k = 54 * (k / 54) + 20 := by clear h83; omega
+      rw [hk] at h83 ⊢
+      exact family_54x_add_20_of_dvd83 _ h83
+    · have h216 : k % 216 = 38 ∨ k % 216 = 92 ∨ k % 216 = 146 ∨ k % 216 = 200 := by
+        clear h83; omega
+      rcases h216 with h2 | h2 | h2 | h2
+      · obtain ⟨q, rfl⟩ := h83
+        set m := 83 * q / 216
+        have hm : 83 * q = 216 * m + 38 := by
+          have := Int.mul_ediv_add_emod (83 * q) 216
+          rw [h2] at this
+          linarith
+        have hq' : q = 108 * (10 * q - 26 * m - 5) + 46 := by linarith
+        rw [hq']; exact family_83_108x_add_46 _
+      · have hk : k = 216 * (k / 216) + 92 := by clear h83; omega
+        rw [hk] at h83 ⊢
+        exact family_216x_add_92_of_dvd83 _ h83
+      · obtain ⟨q, rfl⟩ := h83
+        set m := 83 * q / 216
+        have hm : 83 * q = 216 * m + 146 := by
+          have := Int.mul_ediv_add_emod (83 * q) 216
+          rw [h2] at this
+          linarith
+        have hq' : q = 108 * (10 * q - 26 * m - 18) + 46 := by linarith
+        rw [hq']; exact family_83_108x_add_46 _
+      · have hk : k = 216 * (k / 216 + 1) - 16 := by clear h83; omega
+        rw [hk]; exact family_216x_sub_16 _
+  · exact family_18x_add_2_not_dvd83 k hk18 h83
 
-private lemma reps_mod6_0 (k : ℤ) (h6 : k % 6 = 0) :
-    ({v : Fin 4 → ℤ | ∑ i, v i ^ 3 = k}).Infinite := by
-  by_cases h0 : k = 0
-  · subst h0; exact reps_zero
-  · by_cases h36a : k % 36 = 0
-    · rw [show k = 36 * (k / 36) by omega]
-      exact reps_36x (k / 36) (by omega)
-    · by_cases h36b : k % 36 = 24
-      · rw [show k = 36 * (k / 36) + 24 by omega]
-        exact reps_36x_24 _
-      · by_cases h36c : k % 36 = 12
-        · have h := reps_36x_24 (-(k / 36) - 1)
-          simpa only [show -(36 * (-(k / 36) - 1) + 24) = k by omega] using neg_reps h
-        · by_cases h72a : k % 72 = 6
-          · rw [show k = 72 * (k / 72) + 6 by omega]
-            exact reps_72x_6 _
-          · by_cases h72b : k % 72 = 66
-            · have h := reps_72x_6 (-(k / 72) - 1)
-              simpa only [show -(72 * (-(k / 72) - 1) + 6) = k by omega] using neg_reps h
-            · by_cases h72c : k % 72 = 18
-              · rw [show k = 72 * (k / 72) + 18 by omega]
-                exact reps_72x_18 _
-              · by_cases h72d : k % 72 = 54
-                · have h := reps_72x_18 (-(k / 72) - 1)
-                  simpa only [show -(72 * (-(k / 72) - 1) + 18) = k by omega] using neg_reps h
-                · by_cases h72e : k % 72 = 42
-                  · rw [show k = 72 * (k / 72) + 42 by omega]
-                    exact reps_72x_42 _
-                  · have h := reps_72x_42 (-(k / 72) - 1)
-                    simpa only [show -(72 * (-(k / 72) - 1) + 42) = k by omega] using neg_reps h
+private lemma proof_H1 : OMA.R_mo_478556_R1.H1 := by
+  intro k _ hk6 hk94 hk95
+  have h18 : k % 18 = 0 ∨ k % 18 = 1 ∨ k % 18 = 2 ∨ k % 18 = 6 ∨
+      k % 18 = 7 ∨ k % 18 = 8 ∨ k % 18 = 10 ∨ k % 18 = 11 ∨
+      k % 18 = 12 ∨ k % 18 = 16 ∨ k % 18 = 17 := by omega
+  rcases h18 with h | h | h | h | h | h | h | h | h | h | h
+  · have : k = 6 * (k / 6) := by omega
+    rw [this]; exact family_6x _
+  · have : k = 18 * (k / 18) + 1 := by omega
+    rw [this]; exact family_18x_add_1 _
+  · exact family_18x_add_2 k h
+  · have : k = 6 * (k / 6) := by omega
+    rw [this]; exact family_6x _
+  · have : k = 18 * (k / 18) + 7 := by omega
+    rw [this]; exact family_18x_add_7 _
+  · have : k = 18 * (k / 18) + 8 := by omega
+    rw [this]; exact family_18x_add_8 _
+  · have : k = -(18 * (-(k / 18) - 1) + 8) := by omega
+    rw [this]; exact neg_reps (family_18x_add_8 _)
+  · have : k = -(18 * (-(k / 18) - 1) + 7) := by omega
+    rw [this]; exact neg_reps (family_18x_add_7 _)
+  · have : k = 6 * (k / 6) := by omega
+    rw [this]; exact family_6x _
+  · have hneg : (-k) % 18 = 2 := by omega
+    simpa only [neg_neg] using neg_reps (family_18x_add_2 (-k) hneg)
+  · have : k = -(18 * (-(k / 18) - 1) + 1) := by omega
+    rw [this]; exact neg_reps (family_18x_add_1 _)
 
 end OMA.P_mo_478556_R1_H1
 
-theorem OMA.solution : OMA.R_mo_478556_R1.H1 := by
-  open OMA.P_mo_478556_R1_H1 in
-  intro k _ h6 h9a h9b
-  have hr : k % 18 = 0 ∨ k % 18 = 1 ∨ k % 18 = 2 ∨ k % 18 = 6 ∨ k % 18 = 7 ∨
-      k % 18 = 8 ∨ k % 18 = 10 ∨ k % 18 = 11 ∨ k % 18 = 12 ∨ k % 18 = 16 ∨ k % 18 = 17 := by
-    omega
-  rcases hr with h | h | h | h | h | h | h | h | h | h | h
-  · exact reps_mod6_0 k (by omega)
-  · rw [show k = 18 * (k / 18) + 1 by omega]; exact reps_18x_1 _
-  · exact reps_mod18_2 k h
-  · exact reps_mod6_0 k (by omega)
-  · rw [show k = 18 * (k / 18) + 7 by omega]; exact reps_18x_7 _
-  · rw [show k = 18 * (k / 18) + 8 by omega]; exact reps_18x_8 _
-  · have h' := reps_18x_8 (-(k / 18) - 1)
-    simpa only [show -(18 * (-(k / 18) - 1) + 8) = k by omega] using neg_reps h'
-  · have h' := reps_18x_7 (-(k / 18) - 1)
-    simpa only [show -(18 * (-(k / 18) - 1) + 7) = k by omega] using neg_reps h'
-  · exact reps_mod6_0 k (by omega)
-  · have h' := reps_mod18_2 (-k) (by omega)
-    simpa only [neg_neg] using neg_reps h'
-  · have h' := reps_18x_1 (-(k / 18) - 1)
-    simpa only [show -(18 * (-(k / 18) - 1) + 1) = k by omega] using neg_reps h'
+theorem OMA.solution : OMA.R_mo_478556_R1.H1 :=
+  OMA.P_mo_478556_R1_H1.proof_H1

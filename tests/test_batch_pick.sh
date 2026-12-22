@@ -20,6 +20,46 @@ printf '1 %s m1\n2 %s m2\n3 %s m3\n' "$(h 1)" "$(h 2)" "$(h 3)" > "$BC/open.txt"
 printf 'm1\t%s\t%d\t1\tproofs/a.lean\t1\nm2\t%s\t%d\t1\tproofs/b.lean\t1\nm3\t%s\t%d\t1\tproofs/c.lean\t1\n' \
   "$(h 1)" $((now - 50000)) "$(h 2)" $((now - 20000)) "$(h 3)" $((now - 100)) > "$BC/meta.tsv"
 iso $((now - 3600)) > "$BATCH_CENSUS/cursor"
+# The existing open-PR page covers both merge and head routes. No verdict is synthesized.
+mkdir "$T/bin"
+cat > "$T/bin/gh" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >> "$BC/calls"
+cat "$BC/page"
+EOF
+chmod +x "$T/bin/gh"
+list_batch() {
+  printf '%s\trefs/pull/3/head\n%s\trefs/pull/3/merge\n' "$(h 3)" "$(h 4)" > "$BC/refs"
+  printf '{"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":false},"nodes":[{"number":3,"baseRefName":"main","title":"%s","createdAt":"%s","headRefOid":"%s"}]}}}}\n' \
+    "$1" "$(iso "$2")" "$(h 3)" > "$BC/page"
+  PATH="$T/bin:$PATH" BATCH_DEFER_OUT="$BATCH_CENSUS/batch-defer.tsv" python3 -I "$repo/tools/batch_heads.py" open "$BC/refs" o/r
+}
+list_batch '  [BaTcH] sample' "$now"
+[[ $(pick 0) == "2 $(h 2) m2" && ! -s $BC/done.tsv ]]
+[[ $(wc -l < "$BC/calls") == 1 ]]
+grep -q 'title createdAt' "$BC/calls"
+# The worker keeps its shell script when a refresh rolls the Python helpers back.
+mkdir -p "$T/old/tools"
+echo 'def latest_answers(*args): return {}' > "$T/old/tools/batch_routes.py"
+[[ $(WS="$T/old" pick 0) == "3 $(h 3) m3" ]]
+list_batch 'ordinary [batch]' "$now"
+[[ $(pick 0) == "3 $(h 3) m3" ]]
+list_batch '[batch]' "$now"
+printf '3\t%s\t%s\n' "$(h 5)" "$now" > "$BATCH_CENSUS/batch-defer.tsv"
+[[ $(pick 0) == "3 $(h 3) m3" ]]  # stale hint for another head
+# With no merge ref, still describe and cache the head, and leave recovery eligible.
+sed '2d' "$BC/refs" > "$BC/heads"
+[[ $(PATH="$T/bin:$PATH" BATCH_DEFER_OUT="$BATCH_CENSUS/batch-defer.tsv" python3 -I "$repo/tools/batch_heads.py" open "$BC/heads" o/r) == "3 $(h 3)" ]]
+[[ $(pick 0) == "2 $(h 2) m2" ]]
+printf '3\t%s\t1\n' "$(h 3)" > "$BC/recheck.tsv"
+[[ $(pick 0) == "3 $(h 3) m3" ]]
+rm "$BC/recheck.tsv"
+# Reopening the same head cannot restart its six hours. Old census rows expire in a running worker.
+printf '3\t%s\t%s\n' "$(h 3)" "$((now - 21600))" > "$BATCH_CENSUS/batch-defer.tsv"
+[[ $(pick 0) == "3 $(h 3) m3" ]]
+list_batch '[batch]' "$((now - 21601))"
+[[ $(pick 0) == "3 $(h 3) m3" ]]
+rm -f "$BATCH_CENSUS/batch-defer.tsv"
 [[ $(pick 0) == "3 $(h 3) m3" ]]   # freshest
 [[ $(pick 1) == "2 $(h 2) m2" ]]   # freshest the census could see
 [[ $(pick 2) == "1 $(h 1) m1" ]]   # oldest

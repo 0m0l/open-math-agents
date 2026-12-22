@@ -1,4 +1,14 @@
 import OMAReductions.R_mo_506584_R1
+open Finset renaming mem_filter → 𝒜,mem_univ → 𝒢,univ → 𝒥,range → 𝒯,mem_range → 𝒰,mem_coe → 𝒱,card_union_of_disjoint → 𝒲,sum_congr → 𝒳,mem_union → 𝒾,disjoint_left → 𝓂,mem_product → 𝓅,card_filter → 𝓆,card_bij → 𝓇,card_le_card → 𝓑,sum_comm → 𝓔,Icc → 𝓖,sum_subtype_eq_sum_filter → 𝓗,mul_prod_erase → 𝓙,mem_union_left → 𝓚,mem_image → 𝓛,mem_erase → 𝓜,sum_eq_single → 𝓢,filter_subset → 𝓣,prod_pos → 𝓥,card_le_card_of_injOn → 𝓦,sum_div → 𝓩,mem_map → 𝓪,sum_subset → 𝓰,mem_union_right → 𝓵,card_filter_le → 𝓶,mem_singleton → 𝓹,subtype_univ → 𝓺,card_range → 𝓼,sum_eq_zero_iff_of_nonneg → 𝓽,sum_fiberwise_of_maps_to → 𝓿,ssubset_iff_of_subset → 𝔅,mem_Icc → 𝔉,card_image_of_injOn → 𝔍,ne_of_mem_erase → 𝔔,card → 𝔘,sum_range_add → 𝔜,card_lt_card → 𝔡,sum_ite_eq' → 𝔤,sum_nonneg → 𝔨,sum_le_sum → 𝔩,sum_filter → 𝔪,prod_congr → 𝔫,card_pos → 𝔮,card_map → 𝔯,sum_range_succ' → 𝕖,sum_range_succ → 𝕗,sum_mul → 𝕘,sum_eq_zero → 𝕙,sum_const → 𝕚,sum_add_distrib → 𝕛,range_mono → 𝕜,mul_sum → 𝕝,mem_of_mem_erase → 𝕞,le_sup → 𝕟,filter_eq_empty_iff → 𝕠,filter → 𝕡,card_univ → 𝕢,card_singleton → 𝕣,card_image_of_injective → 𝕤,card_eq_zero → 𝕥,card_eq_sum_card_fiberwise → 𝕦,card_eq_one → 𝕧,Iio → 𝕨
+open Fintype renaming card_subtype → 𝓸,card → 𝔑,sum_sigma → 𝔣,sum_pos_iff_of_nonneg → 𝕐,card_prod → 𝕒,card_fin → 𝕓,card_congr → 𝕔
+open Function renaming update → 𝒴,update_of_ne → 𝒿,Injective → 𝓓,Surjective → 𝕏
+open List renaming getD_eq_getElem → 𝒦,ofFn → 𝒩,length → 𝒪,append_assoc → 𝒬,take_append_drop → 𝒵,mem_cons → 𝒶,pairwise_append → 𝒷,mem_cons_of_mem → 𝒸,rotate_append_length_eq → 𝒹,pairwise_cons → 𝒽,getElem_ofFn → 𝓀,length_ofFn → 𝓁,getD_eq_default → 𝓈,ext_getElem → 𝓋,length_append → 𝓍,getD_append_right → 𝓎,reverseRecOn → 𝓏,getD_append → 𝓐,take_succ_cons → 𝓒,mem_map → 𝓘,mem_cons_self → 𝓬,idxOf_cons_ne → 𝓭,count_pos_iff → 𝓮,pairwise_iff_getElem → 𝓱,getD_map → 𝓲,getElem_mem → 𝓳,cons_append → 𝓴,foldl_append → 𝔀,count_append → 𝔁,rotate_eq_drop_append_take → 𝔂,getElem_map → 𝔃,getD_eq_get → 𝔄,count_cons → 𝔈,cons → 𝔖,length_take_of_le → 𝔛,reverse_append → 𝔦,length_pos_iff → 𝔧,rotate_rotate → 𝔬,pairwise_map → 𝔭,length_cons → 𝔱,nodup_cons → 𝔳,length_nil → 𝔴,ofFn_succ → 𝔵,count_set → 𝔶,mem_ofFn → 𝔷,range → 𝕂,take_append_of_le_length → 𝕩,set_eq_take_cons_drop → 𝕪,pairwise_lt_range → 𝕫,pairwise_iff_get → 𝕬,ofFn_get → 𝕭,nodup_ofFn → 𝕮,nodup_nil → 𝕯,nil_append → 𝕰,map_ofFn → 𝕱,map_map → 𝕲,map_cons → 𝕳,map_append → 𝕴,length_rotate → 𝕵,length_eq_zero_iff → 𝕶,isEmpty_eq_false_iff → 𝕷,get_mem → 𝕸,getElem_take → 𝕹,getElem_set → 𝕺,getElem_range → 𝕻,getElem_drop → 𝕼,flatten_cons → 𝕽,filter_eq_nil_iff → 𝕾,drop_succ_cons → 𝕿,drop_eq_getElem_cons → 𝖀,dropLast_append_getLast → 𝖁
+open List.Nodup renaming getEquiv → 𝓠
+open Multiset renaming mem_cons_of_mem → 𝔊,mem_cons_self → 𝔐,induction_on → 𝔒,card_le_card → 𝔓,filter_le → 𝔚,mem_coe → 𝔢,sum_cons → 𝕄,sum → 𝕆,sort_eq → 𝕊,pairwise_sort → 𝕌,coe_eq_coe → 𝕍,card_cons → 𝕎
+open Nat renaming Partition → 𝒞,le_of_not_lt → 𝒻,zero_le → 𝓃,add_comm → 𝓉,factorial_pos → 𝓊,le_of_not_gt → 𝓌,exists_eq_succ_of_ne_zero → 𝓧,not_lt_zero → 𝓨,card_Icc → 𝓫,pos_of_ne_zero → 𝓯,eq_zero_of_le_zero → 𝓷,factorial_succ → 𝓾,succ_le_succ → 𝔇,strong_induction_on → 𝔙,cast_sum → 𝔞,add_zero → 𝔟,succ_lt_succ_iff → 𝔥,add_left_comm → 𝔰,lt_succ_self → 𝔲,add_assoc → 𝔸,le_of_lt → 𝔹,cast_mul → 𝔾,le_succ → 𝕁
+open Nat.Partition renaming ext → 𝔏
+open Option.some renaming inj → 𝓻
+
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-506584.lean (author @scott-cmd11)
 -- The declarations below are copied verbatim from that merged proof (only those this step uses), followed by this step's proof.
@@ -19,7 +29,7 @@ private def isCover {n r : ℕ} (word : Fin n → ℕ) (mark : Fin n → Option 
   ∀ i j color, i < j → mark i = some color → mark j = some color → word i ≤ word j
 
 private def selected {n r : ℕ} (mark : Fin n → Option (Fin r)) : Finset (Fin n) :=
-  Finset.univ.filter fun i => (mark i).isSome = true
+  𝒥.filter           fun i => (mark i).isSome = true
 
 private def intervalLISLE {n : ℕ} (old new : Fin n → ℕ) : Prop :=
   ∀ lower upper : ℕ, ∀ S : Finset (Fin n),
@@ -42,17 +52,17 @@ theorem replace_at_cuts {n r : ℕ} (old new : Fin n → ℕ)
       isCover new mark' ∧ (selected mark).card ≤ (selected mark').card := by
   classical
   let High := (selected mark).filter fun i => 2 ≤ old i
-  let Prefix := Finset.univ.filter fun i : Fin n => i.val < cut ∧ old i < 2
+  let Prefix := 𝒥.filter           fun i : Fin n => i.val < cut ∧ old i < 2
   let Slice := (selected mark).filter fun i => cut ≤ i.val ∧ old i < 2
-  have slice_mem {i : Fin n} (hi : i ∈ Slice) := Finset.mem_filter.mp hi
+  have slice_mem {i : Fin n} (hi : i ∈ Slice) := 𝒜.mp                 hi
   have slice_lim : ∀ i ∈ Slice, cut ≤ i.val ∧ i.val < upper ∧ old i < 2 := by
     intro i hi
     obtain ⟨hm, hc, hl⟩ := slice_mem hi
     exact ⟨hc, (hchosen i hm hl hc).2, hl⟩
   have slice_inc : MonotoneOn old ↑Slice := by
     intro i hi j hj hij
-    obtain ⟨him, hic, hil⟩ := slice_mem (Finset.mem_coe.mp hi)
-    obtain ⟨hjm, hjc, hjl⟩ := slice_mem (Finset.mem_coe.mp hj)
+    obtain ⟨him, hic, hil⟩ := slice_mem (𝒱.mp              hi)
+    obtain ⟨hjm, hjc, hjl⟩ := slice_mem (𝒱.mp              hj)
     rcases eq_or_lt_of_le hij with rfl | hij
     · exact le_rfl
     · exact hmark i j first hij (hchosen i him hil hic).1 (hchosen j hjm hjl hjc).1
@@ -86,7 +96,7 @@ theorem replace_at_cuts {n r : ℕ} (old new : Fin n → ℕ)
         exact Or.inr ⟨by omega, (by simpa [hzero] using hm.symm)⟩
     · right
       by_cases ht : i ∈ T
-      · exact ⟨ht, Option.some.inj (hm.symm.trans (mkT ht))⟩
+      · exact ⟨ht, 𝓻               (hm.symm.trans (mkT ht))⟩
       · dsimp only [mark'] at hm
         rw [if_pos hi, if_neg hc, if_neg ht] at hm
         contradiction
@@ -103,11 +113,11 @@ theorem replace_at_cuts {n r : ℕ} (old new : Fin n → ℕ)
         · have ic := (hT i iT).1
           have hij' : i.val < j.val := hij
           omega
-        · exact hTinc (Finset.mem_coe.mpr iT) (Finset.mem_coe.mpr jT) hij.le
+        · exact hTinc (𝒱.mpr              iT) (𝒱.mpr              jT) hij.le
     · have ha := (hlow i).mp hil
-      have hb := hsame j (Nat.le_of_not_lt hjl)
+      have hb := hsame j (𝒻                hjl)
       omega
-    · have hiHigh := Nat.le_of_not_lt hil
+    · have hiHigh := 𝒻                hil
       have hiOld : mark i = some color := (mkHigh hiHigh).symm.trans hi
       have hij' : i.val < j.val := hij
       rcases lowCase hjl hj with ⟨jc, ⟨_, jcol⟩ | ⟨_, jcol⟩⟩ | ⟨jT, jcol⟩
@@ -118,44 +128,44 @@ theorem replace_at_cuts {n r : ℕ} (old new : Fin n → ℕ)
       · have hb := hfirst i hiHigh (hiOld.trans (congrArg some jcol))
         have hl := (hT j jT).2.1
         omega
-    · have hiHigh := Nat.le_of_not_lt hil
-      have hjHigh := Nat.le_of_not_lt hjl
+    · have hiHigh := 𝒻                hil
+      have hjHigh := 𝒻                hjl
       rw [hsame i hiHigh, hsame j hjHigh]
       exact hmark i j color hij ((mkHigh hiHigh).symm.trans hi) ((mkHigh hjHigh).symm.trans hj)
   · have selectedOld : selected mark ⊆ High ∪ (Prefix ∪ Slice) := by
       intro i hi
       by_cases hl : old i < 2
-      · apply Finset.mem_union.mpr
+      · apply 𝒾.mpr               
         right
         by_cases hc : i.val < cut
-        · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc, hl⟩)
-        · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hi, Nat.le_of_not_lt hc, hl⟩)
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hi, Nat.le_of_not_lt hl⟩)
+        · exact 𝓚                     _ (𝒜.mpr                 ⟨𝒢               _, hc, hl⟩)
+        · exact 𝓵                      _ (𝒜.mpr                 ⟨hi, 𝒻                hc, hl⟩)
+      · exact 𝓚                     _ (𝒜.mpr                 ⟨hi, 𝒻                hl⟩)
     have selectedNew : High ∪ (Prefix ∪ T) ⊆ selected mark' := by
       intro i hi
-      rcases Finset.mem_union.mp hi with high | other
-      · obtain ⟨hm, hh⟩ := Finset.mem_filter.mp high
+      rcases 𝒾.mp                hi with high | other
+      · obtain ⟨hm, hh⟩ := 𝒜.mp                 high
         simpa [selected, mkHigh hh] using hm
-      · rcases Finset.mem_union.mp other with before | middle
-        · obtain ⟨_, hc, hl⟩ := Finset.mem_filter.mp before
+      · rcases 𝒾.mp                other with before | middle
+        · obtain ⟨_, hc, hl⟩ := 𝒜.mp                 before
           simp [selected, mkPrefix hl hc]
         · simp [selected, mkT middle]
-    have hd₁ : Disjoint Prefix Slice := Finset.disjoint_left.mpr fun i hp hs =>
-      (not_lt_of_ge (slice_mem hs).2.1) (Finset.mem_filter.mp hp).2.1
-    have hd₂ : Disjoint Prefix T := Finset.disjoint_left.mpr fun i hp ht =>
-      (not_lt_of_ge (hT i ht).1) (Finset.mem_filter.mp hp).2.1
+    have hd₁ : Disjoint Prefix Slice := 𝓂.mpr                    fun i hp hs =>
+      (not_lt_of_ge (slice_mem hs).2.1) (𝒜.mp                 hp).2.1
+    have hd₂ : Disjoint Prefix T := 𝓂.mpr                    fun i hp ht =>
+      (not_lt_of_ge (hT i ht).1) (𝒜.mp                 hp).2.1
     have high_disjoint (S : Finset (Fin n)) (hS : ∀ i ∈ S, old i < 2) : Disjoint High S :=
-      Finset.disjoint_left.mpr fun i hh hs => (not_lt_of_ge (Finset.mem_filter.mp hh).2) (hS i hs)
+      𝓂.mpr                    fun i hh hs => (not_lt_of_ge (𝒜.mp                 hh).2) (hS i hs)
     have hd₃ : Disjoint High (Prefix ∪ Slice) := high_disjoint _ fun i hi =>
-      (Finset.mem_union.mp hi).elim (fun hp => (Finset.mem_filter.mp hp).2.2) (fun hs => (slice_mem hs).2.2)
+      (𝒾.mp                hi).elim (fun hp => (𝒜.mp                 hp).2.2) (fun hs => (slice_mem hs).2.2)
     have hd₄ : Disjoint High (Prefix ∪ T) := high_disjoint _ fun i hi =>
-      (Finset.mem_union.mp hi).elim (fun hp => (Finset.mem_filter.mp hp).2.2) (fun ht => (hlow i).mpr (hT i ht).2.2)
+      (𝒾.mp                hi).elim (fun hp => (𝒜.mp                 hp).2.2) (fun ht => (hlow i).mpr (hT i ht).2.2)
     calc
-      (selected mark).card ≤ (High ∪ (Prefix ∪ Slice)).card := Finset.card_le_card selectedOld
-      _ = High.card + (Prefix.card + Slice.card) := by rw [Finset.card_union_of_disjoint hd₃, Finset.card_union_of_disjoint hd₁]
+      (selected mark).card ≤ (High ∪ (Prefix ∪ Slice)).card := 𝓑                   selectedOld
+      _ = High.card + (Prefix.card + Slice.card) := by rw [𝒲                             hd₃, 𝒲                             hd₁]
       _ ≤ High.card + (Prefix.card + T.card) := by omega
-      _ = (High ∪ (Prefix ∪ T)).card := by rw [Finset.card_union_of_disjoint hd₄, Finset.card_union_of_disjoint hd₂]
-      _ ≤ (selected mark').card := Finset.card_le_card selectedNew
+      _ = (High ∪ (Prefix ∪ T)).card := by rw [𝒲                             hd₄, 𝒲                             hd₂]
+      _ ≤ (selected mark').card := 𝓑                   selectedNew
 
 set_option maxHeartbeats 1200000 in
 /-- Keeping the larger letters fixed, binary substring dominance lifts to all cover sizes. -/
@@ -175,7 +185,7 @@ theorem lift {n r : ℕ} (old new : Fin n → ℕ)
     simp [selected, hi]
   by_cases hL : L.Nonempty
   · let j := L.max' hL
-    obtain ⟨hjmark, hjlow⟩ := Finset.mem_filter.mp (L.max'_mem hL)
+    obtain ⟨hjmark, hjlow⟩ := 𝒜.mp                 (L.max'_mem hL)
     obtain ⟨first, hjfirst⟩ := mark_selected hjmark
     have upper_bound (i : Fin n) (hi : i ∈ L) : i.val < j.val + 1 := by
       have h : i.val ≤ j.val := L.le_max' i hi
@@ -191,8 +201,8 @@ theorem lift {n r : ℕ} (old new : Fin n → ℕ)
     let M := L.filter fun i => mark i ≠ some first
     by_cases hM : M.Nonempty
     · let k := M.max' hM
-      obtain ⟨hkL, hknot⟩ := Finset.mem_filter.mp (M.max'_mem hM)
-      obtain ⟨hkmark, hklow⟩ := Finset.mem_filter.mp hkL
+      obtain ⟨hkL, hknot⟩ := 𝒜.mp                 (M.max'_mem hM)
+      obtain ⟨hkmark, hklow⟩ := 𝒜.mp                 hkL
       obtain ⟨second, hksecond⟩ := mark_selected hkmark
       have distinct : first ≠ second := fun e => hknot (hksecond.trans (congrArg some e.symm))
       have cut_le : k.val + 1 ≤ j.val + 1 := by
@@ -202,24 +212,24 @@ theorem lift {n r : ℕ} (old new : Fin n → ℕ)
         (k.val + 1) (j.val + 1) cut_le (Or.inr distinct) ?_
         (high_after j hjlow hjfirst) (high_after k hklow hksecond)
       intro i hi hilow hcut
-      have hmem : i ∈ L := Finset.mem_filter.mpr ⟨hi, hilow⟩
+      have hmem : i ∈ L := 𝒜.mpr                 ⟨hi, hilow⟩
       refine ⟨?_, upper_bound i hmem⟩
       by_contra hc
-      have hm : i ∈ M := Finset.mem_filter.mpr ⟨hmem, hc⟩
+      have hm : i ∈ M := 𝒜.mpr                 ⟨hmem, hc⟩
       have hle : i.val ≤ k.val := M.le_max' i hm
       omega
     · refine replace_at_cuts old new hsame hlow hlis mark hmark first first 0 (j.val + 1)
-        (Nat.zero_le _) (Or.inl rfl) ?_ (high_after j hjlow hjfirst) (fun i _ _ => Nat.zero_le _)
+        (𝓃           _) (Or.inl rfl) ?_ (high_after j hjlow hjfirst) (fun i _ _ => 𝓃           _)
       intro i hi hilow _
-      have hmem : i ∈ L := Finset.mem_filter.mpr ⟨hi, hilow⟩
+      have hmem : i ∈ L := 𝒜.mpr                 ⟨hi, hilow⟩
       refine ⟨?_, upper_bound i hmem⟩
       by_contra hc
-      exact hM ⟨i, Finset.mem_filter.mpr ⟨hmem, hc⟩⟩
+      exact hM ⟨i, 𝒜.mpr                 ⟨hmem, hc⟩⟩
   · refine ⟨mark, ?_, le_rfl⟩
     intro i j c hij hi hj
     have hasHigh {k : Fin n} (hk : mark k = some c) : 2 ≤ old k := by
       by_contra! hklow
-      exact hL ⟨k, Finset.mem_filter.mpr ⟨selected_of_mark hk, hklow⟩⟩
+      exact hL ⟨k, 𝒜.mpr                 ⟨selected_of_mark hk, hklow⟩⟩
     rw [hsame i (hasHigh hi), hsame j (hasHigh hj)]
     exact hmark i j c hij hi hj
 
@@ -228,40 +238,40 @@ end CoverTransport
 namespace SafeBinaryFlip
 
 private def symbols {n : ℕ} (word : Fin n → ℕ) (start stop : ℕ) (symbol : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter fun i => start ≤ i.val ∧ i.val < stop ∧ word i = symbol
+  𝒥.filter           fun i => start ≤ i.val ∧ i.val < stop ∧ word i = symbol
 
 set_option maxHeartbeats 1000000 in
 theorem preserves {n : ℕ} (old : Fin n → ℕ) (j : Fin n)
     (hbinary : ∀ i, old i < 2) (hj : old j = 1)
     (hbalance : ∀ start ≤ j.val,
       (symbols old start j.val 1).card ≤ (symbols old start j.val 0).card) :
-    CoverTransport.intervalLISLE old (Function.update old j 0) := by
+    CoverTransport.intervalLISLE old (𝒴               old j 0) := by
   classical
-  let new := Function.update old j 0
+  let new := 𝒴               old j 0
   have hnew (i : Fin n) : new i < 2 := by
     by_cases h : i = j
     · subst i
       simp [new]
-    · simpa [new, Function.update_of_ne h] using hbinary i
+    · simpa [new, 𝒿                     h] using hbinary i
   intro lower upper S hS hmono
   by_cases hjS : j ∈ S
   · let ones := S.filter (fun i => i ≤ j ∧ old i = 1)
-    have hones : ones.Nonempty := ⟨j, Finset.mem_filter.mpr ⟨hjS, le_rfl, hj⟩⟩
+    have hones : ones.Nonempty := ⟨j, 𝒜.mpr                 ⟨hjS, le_rfl, hj⟩⟩
     let first := ones.min' hones
     have hfmem : first ∈ ones := ones.min'_mem hones
-    obtain ⟨hfS, hfj, hfone⟩ := Finset.mem_filter.mp hfmem
+    obtain ⟨hfS, hfj, hfone⟩ := 𝒜.mp                 hfmem
     let kept := S.filter fun i => i < first ∨ j ≤ i
     let removed := S.filter fun i => first ≤ i ∧ i < j
     let zeros := symbols old first.val j.val 0
     have hrsub : removed ⊆ symbols old first.val j.val 1 := by
       intro i hi
-      obtain ⟨hiS, hfi, hij⟩ := Finset.mem_filter.mp hi
-      have hge := hmono (Finset.mem_coe.mpr hfS) (Finset.mem_coe.mpr hiS) hfi
+      obtain ⟨hiS, hfi, hij⟩ := 𝒜.mp                 hi
+      have hge := hmono (𝒱.mpr              hfS) (𝒱.mpr              hiS) hfi
       have hOne : old i = 1 := by have := hbinary i; omega
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfi, hij, hOne⟩
+      exact 𝒜.mpr                 ⟨𝒢               _, hfi, hij, hOne⟩
     have hpart : S = kept ∪ removed := by
       ext i
-      simp only [kept, removed, Finset.mem_union, Finset.mem_filter]
+      simp only [kept, removed, 𝒾               , 𝒜                ]
       constructor
       · intro hi
         by_cases hif : i < first
@@ -271,17 +281,17 @@ theorem preserves {n : ℕ} (old : Fin n → ℕ) (j : Fin n)
           · exact Or.inl ⟨hi, Or.inr (le_of_not_gt hij)⟩
       · exact fun h => h.elim And.left And.left
     have disjoint (middle : Finset (Fin n)) (lim : ∀ i ∈ middle, first ≤ i ∧ i < j) :
-        Disjoint kept middle := Finset.disjoint_left.mpr fun i hk hm => by
+        Disjoint kept middle := 𝓂.mpr                    fun i hk hm => by
       obtain ⟨hfi, hij⟩ := lim i hm
-      exact ((Finset.mem_filter.mp hk).2).elim (not_lt_of_ge hfi) (not_le_of_gt hij)
+      exact ((𝒜.mp                 hk).2).elim (not_lt_of_ge hfi) (not_le_of_gt hij)
     have rz : removed.card ≤ zeros.card :=
-      (Finset.card_le_card hrsub).trans (hbalance first.val hfj)
+      (𝓑                   hrsub).trans (hbalance first.val hfj)
     have hranges {i : Fin n} (hz : i ∈ zeros) : first ≤ i ∧ i < j ∧ old i = 0 :=
-      (Finset.mem_filter.mp hz).2
+      (𝒜.mp                 hz).2
     refine ⟨kept ∪ zeros, ?_, ?_, ?_⟩
     · intro i hi
-      rcases Finset.mem_union.mp hi with hk | hz
-      · exact ⟨(hS _ (Finset.mem_filter.mp hk).1).1, (hS _ (Finset.mem_filter.mp hk).1).2.1, hnew i⟩
+      rcases 𝒾.mp                hi with hk | hz
+      · exact ⟨(hS _ (𝒜.mp                 hk).1).1, (hS _ (𝒜.mp                 hk).1).2.1, hnew i⟩
       · obtain ⟨hfi, hij, _⟩ := hranges hz
         have hfi' : first.val ≤ i.val := hfi
         have hij' : i.val < j.val := hij
@@ -291,36 +301,36 @@ theorem preserves {n : ℕ} (old : Fin n → ℕ) (j : Fin n)
         · subst i
           simp [new]
         have hlt := lt_of_le_of_ne hij e
-        rw [show new i = old i from Function.update_of_ne e _ _]
-        rcases Finset.mem_union.mp hi with hk | hz
-        · obtain ⟨hiS, hbefore | hafter⟩ := Finset.mem_filter.mp hk
+        rw [show new i = old i from 𝒿                     e _ _]
+        rcases 𝒾.mp                hi with hk | hz
+        · obtain ⟨hiS, hbefore | hafter⟩ := 𝒜.mp                 hk
           · by_contra hn
             have hone : old i = 1 := by have := hbinary i; omega
-            have hiO : i ∈ ones := Finset.mem_filter.mpr ⟨hiS, hij, hone⟩
+            have hiO : i ∈ ones := 𝒜.mpr                 ⟨hiS, hij, hone⟩
             exact (not_le_of_gt hbefore) (ones.min'_le i hiO)
           · exact False.elim ((not_le_of_gt hlt) hafter)
         · exact (hranges hz).2.2
       have oneOnRight {i : Fin n} (hi : i ∈ kept ∪ zeros) (hji : j < i) : new i = 1 := by
-        rw [show new i = old i from Function.update_of_ne hji.ne.symm _ _]
-        rcases Finset.mem_union.mp hi with hk | hz
-        · have hiS := (Finset.mem_filter.mp hk).1
-          have hge := hmono (Finset.mem_coe.mpr hjS) (Finset.mem_coe.mpr hiS) hji.le
+        rw [show new i = old i from 𝒿                     hji.ne.symm _ _]
+        rcases 𝒾.mp                hi with hk | hz
+        · have hiS := (𝒜.mp                 hk).1
+          have hge := hmono (𝒱.mpr              hjS) (𝒱.mpr              hiS) hji.le
           have hlt := hbinary i
           omega
         · exact False.elim ((not_lt_of_ge hji.le) (hranges hz).2.1)
       intro i hi k hk hik
       change new i ≤ new k
       by_cases h : i ≤ j
-      · rw [zeroOnLeft (Finset.mem_coe.mp hi) h]
-        exact Nat.zero_le _
+      · rw [zeroOnLeft (𝒱.mp              hi) h]
+        exact 𝓃           _
       · have hji := lt_of_not_ge h
-        rw [oneOnRight (Finset.mem_coe.mp hi) hji, oneOnRight (Finset.mem_coe.mp hk) (hji.trans_le hik)]
-    · rw [hpart, Finset.card_union_of_disjoint (disjoint removed fun _ h => (Finset.mem_filter.mp h).2),
-        Finset.card_union_of_disjoint (disjoint zeros fun _ h => ⟨(hranges h).1, (hranges h).2.1⟩)]
+        rw [oneOnRight (𝒱.mp              hi) hji, oneOnRight (𝒱.mp              hk) (hji.trans_le hik)]
+    · rw [hpart, 𝒲                             (disjoint removed fun _ h => (𝒜.mp                 h).2),
+        𝒲                             (disjoint zeros fun _ h => ⟨(hranges h).1, (hranges h).2.1⟩)]
       exact Nat.add_le_add_left rz _
   · have unchanged {i : Fin n} (hi : i ∈ S) : new i = old i := by
       have hne : i ≠ j := fun h => hjS (h ▸ hi)
-      exact Function.update_of_ne hne _ _
+      exact 𝒿                     hne _ _
     refine ⟨S, ?_, ?_, le_rfl⟩
     · intro i hi
       change lower ≤ i.val ∧ i.val < upper ∧ new i < 2
@@ -328,7 +338,7 @@ theorem preserves {n : ℕ} (old : Fin n → ℕ) (j : Fin n)
       exact hS _ hi
     · intro i hi k hk hik
       change new i ≤ new k
-      rw [unchanged (Finset.mem_coe.mp hi), unchanged (Finset.mem_coe.mp hk)]
+      rw [unchanged (𝒱.mp              hi), unchanged (𝒱.mp              hk)]
       exact hmono hi hk hik
 
 end SafeBinaryFlip
@@ -354,7 +364,7 @@ private theorem step_max (h : ℕ) (bit : Bool) : (step h bit : ℤ) = max 0 ((h
 
 theorem finish (w : List Bool) (h : ℕ) :
     (run w h : ℤ) = max (run w 0 : ℤ) ((h : ℤ) + total w) := by
-  induction w using List.reverseRecOn with
+  induction w using 𝓏                 with
   | nil => simp [run, total]
   | append_singleton w bit ih =>
     rw [run_append, run_append, total_append]
@@ -381,7 +391,7 @@ theorem shift_down (w : List Bool) (h : ℕ)
   induction w generalizing h with
   | nil => rfl
   | cons bit w ih =>
-    have hh : 0 < h := by simpa [run] using hpos 0 (Nat.zero_le _)
+    have hh : 0 < h := by simpa [run] using hpos 0 (𝓃           _)
     have hs : 0 < step h bit := by simpa [run] using hpos 1 (by simp)
     have hf : step (h - 1) bit = step h bit - 1 := by
       cases bit <;> simp [step] at *
@@ -390,24 +400,24 @@ theorem shift_down (w : List Bool) (h : ℕ)
     rw [hf]
     apply ih
     intro k hk
-    have hpre := hpos (k + 1) (by simpa using Nat.succ_le_succ hk)
-    simpa [List.take_succ_cons, run] using hpre
+    have hpre := hpos (k + 1) (by simpa using 𝔇                hk)
+    simpa [𝓒                  , run] using hpre
 
 theorem touches_zero (w : List Bool) (htotal : total w ≤ 0) :
     ∃ k ≤ w.length, run (w.take k) (run w 0) = 0 := by
   by_contra! h
   let a := run w 0
-  have shift := shift_down w a (fun k hk => Nat.pos_of_ne_zero (h k hk))
-  have hx : 0 < a := Nat.pos_of_ne_zero (by simpa [a, run] using h 0 (Nat.zero_le _))
+  have shift := shift_down w a (fun k hk => 𝓯                  (h k hk))
+  have hx : 0 < a := 𝓯                  (by simpa [a, run] using h 0 (𝓃           _))
   have fixed : run w a = a := from_zero_fixed w htotal
   rw [fixed] at shift
-  have lower : a ≤ run w (a - 1) := monotone_start w (Nat.zero_le _)
+  have lower : a ≤ run w (a - 1) := monotone_start w (𝓃           _)
   omega
 
 theorem zero_implies_suffix (w : List Bool) (h : ℕ) (hz : run w h = 0) (k : ℕ) :
     total (w.drop k) ≤ 0 := by
   have hsplit : run (w.drop k) (run (w.take k) h) = 0 := by
-    rw [← run_append, List.take_append_drop]
+    rw [← run_append, 𝒵                    ]
     exact hz
   have hformula := finish (w.drop k) (run (w.take k) h)
   rw [hsplit] at hformula
@@ -423,9 +433,9 @@ theorem at_cut (u v : List Bool) (hnet : total (u ++ v) ≤ 0) :
 
 theorem safe_cut (u v : List Bool) (hnet : total (u ++ v) ≤ 0)
     (hz : run (v ++ u) 0 = 0) : run u 0 = 0 := by
-  have h := monotone_start u (Nat.zero_le (run (u ++ v) 0))
+  have h := monotone_start u (𝓃           (run (u ++ v) 0))
   rw [← at_cut u v hnet, hz] at h
-  exact Nat.eq_zero_of_le_zero h
+  exact 𝓷                      h
 
 private def freeCount (w : List Bool) (h : ℕ) : ℕ :=
   match w with
@@ -470,10 +480,10 @@ private theorem no_free_before_zero {w : List Bool} {h : ℕ}
   induction w generalizing h with
   | nil => rfl
   | cons b w ih =>
-    have hh : h ≠ 0 := (show 0 < h by simpa [run] using hpos 0 (Nat.zero_le _)).ne'
+    have hh : h ≠ 0 := (show 0 < h by simpa [run] using hpos 0 (𝓃           _)).ne'
     have ht : ∀ k ≤ w.length, 0 < run (w.take k) (step h b) := by
       intro k hk
-      simpa [List.take_succ_cons, run] using hpos (k + 1) (by simpa using Nat.succ_le_succ hk)
+      simpa [𝓒                  , run] using hpos (k + 1) (by simpa using 𝔇                hk)
     simp [freeCount, hh, ih ht]
 
 theorem first_return (w : List Bool) (h : ℕ) (hpos : 0 < h) (hend : run w h = 0) :
@@ -488,7 +498,7 @@ theorem first_return (w : List Bool) (h : ℕ) (hpos : 0 < h) (hend : run w h = 
       subst b
       have hone : h = 1 := by simp [step] at hs; omega
       exact ⟨[], w, rfl, hone, fun k _ => by simpa [run] using hpos, hs ▸ htail⟩
-    · obtain ⟨D, tail, hshape, hD, hp, ht⟩ := ih (step h b) (Nat.pos_of_ne_zero hs) htail
+    · obtain ⟨D, tail, hshape, hD, hp, ht⟩ := ih (step h b) (𝓯                  hs) htail
       refine ⟨b :: D, tail, by simp [hshape], hD, ?_, ht⟩
       intro k hk
       cases k with
@@ -559,7 +569,7 @@ private def closedBlock (w : List Bool) : Prop :=
 theorem closed_decomposition (w : List Bool) (h : run w 0 = 0) :
     ∃ blocks : List (List Bool), w = blocks.flatten ∧ ∀ b ∈ blocks, closedBlock b := by
   generalize hv : w.length = n
-  induction n using Nat.strong_induction_on generalizing w with
+  induction n using 𝔙                       generalizing w with
   | h n ih =>
     cases w with
     | nil => exact ⟨[], rfl, by simp⟩
@@ -569,18 +579,18 @@ theorem closed_decomposition (w : List Bool) (h : run w 0 = 0) :
         obtain ⟨blocks, he, hblocks⟩ := ih w.length (by simp at hv; omega) w hr rfl
         refine ⟨[false] :: blocks, by simp [he], ?_⟩
         intro b hb
-        rcases List.mem_cons.mp hb with rfl | hm
+        rcases 𝒶.mp             hb with rfl | hm
         · exact Or.inl rfl
         · exact hblocks _ hm
       · obtain ⟨D, tail, he, hD, ht⟩ := opened_excursion h
-        have hlength := congrArg List.length he
+        have hlength := congrArg 𝒪           he
         simp at hv hlength
         obtain ⟨blocks, htail, hblocks⟩ := ih tail.length (by omega) tail ht rfl
         refine ⟨(true :: (D ++ [false])) :: blocks, ?_, ?_⟩
         · rw [he, htail]
           simp
         · intro b hb
-          rcases List.mem_cons.mp hb with rfl | hm
+          rcases 𝒶.mp             hb with rfl | hm
           · exact Or.inr ⟨D, hD, rfl⟩
           · exact hblocks _ hm
 
@@ -588,7 +598,7 @@ theorem gap_decomposition (w : List Bool) (h : run w 0 = 0) :
     ∃ gaps : List (List Bool),
       false :: w = (gaps.map (fun D => false :: D)).flatten ∧ ∀ D ∈ gaps, dyck D := by
   generalize hv : w.length = n
-  induction n using Nat.strong_induction_on generalizing w with
+  induction n using 𝔙                       generalizing w with
   | h n ih =>
     by_cases hfree : freeCount w 0 = 0
     · have hc := conservation w 0
@@ -597,19 +607,19 @@ theorem gap_decomposition (w : List Bool) (h : run w 0 = 0) :
       intro D hd
       obtain rfl : D = w := by simpa using hd
       exact ⟨h, by omega⟩
-    · obtain ⟨D, tail, he, hD⟩ := free_prefix_dyck (Nat.pos_of_ne_zero hfree)
+    · obtain ⟨D, tail, he, hD⟩ := free_prefix_dyck (𝓯                  hfree)
       have htail : run tail 0 = 0 := by
         rw [he, run_append, hD.1] at h
         exact h
-      have hlength := congrArg List.length he
+      have hlength := congrArg 𝒪           he
       simp at hlength
       obtain ⟨gaps, hshape, hs⟩ := ih tail.length (by omega) tail htail rfl
       refine ⟨D :: gaps, ?_, ?_⟩
-      · simp only [List.map_cons, List.flatten_cons]
+      · simp only [𝕳            , 𝕽                ]
         rw [he, ← hshape]
         rfl
       · intro x hx
-        rcases List.mem_cons.mp hx with rfl | hm
+        rcases 𝒶.mp             hx with rfl | hm
         · exact hD
         · exact hs _ hm
 
@@ -641,7 +651,7 @@ theorem beforeReturn_stops (D tail : List Bool) (h : ℕ)
     have hs : 0 < step h b := by simpa [run] using hpos 1 (by simp)
     have htail : ∀ k ≤ D.length, 0 < run (D.take k) (step h b) := by
       intro k hk
-      simpa [run, List.take_succ_cons] using hpos (k+1) (by simpa using Nat.succ_le_succ hk)
+      simpa [run, 𝓒                  ] using hpos (k+1) (by simpa using 𝔇                hk)
     simp [beforeReturn, hs.ne', ih (step h b) hend htail]
 
 theorem beforeFree_stops (D tail : List Bool) (h : ℕ)
@@ -673,7 +683,7 @@ theorem dyck_pos {D : List Bool} (hd : dyck D) :
   refine ⟨h1, ?_, h0⟩
   intro k _
   have happ : freeCount (D.take k) 0 + freeCount (D.drop k) (run (D.take k) 0) = 0 := by
-    rw [← free_append, List.take_append_drop, h0]
+    rw [← free_append, 𝒵                    , h0]
   have hprefix := conservation (D.take k) 0
   have hzero : freeCount (D.take k) 0 = 0 := by omega
   rw [hzero] at hprefix
@@ -734,21 +744,21 @@ theorem same_cut_weight (w : List Bool) (hnet : total (true :: w) ≤ 0) :
     simp [openerWeight, gapWeight, hold, hnew]
 
 private def totalCuts (w : List Bool) (weight : List Bool → ℕ) : ℕ :=
-  ∑ i ∈ Finset.range w.length, weight (w.rotate i)
+  ∑ i ∈ 𝒯            w.length, weight (w.rotate i)
 
 theorem totalCuts_rotate (w : List Bool) (weight : List Bool → ℕ) (k : ℕ) :
     totalCuts (w.rotate k) weight = totalCuts w weight := by
   have once (v : List Bool) : totalCuts (v.rotate 1) weight = totalCuts v weight := by
-    have lhs := Finset.sum_range_succ' (fun i => weight (v.rotate i)) v.length
-    have rhs := Finset.sum_range_succ (fun i => weight (v.rotate i)) v.length
+    have lhs := 𝕖                      (fun i => weight (v.rotate i)) v.length
+    have rhs := 𝕗                     (fun i => weight (v.rotate i)) v.length
     rw [lhs] at rhs
     unfold totalCuts
-    simp only [List.length_rotate, List.rotate_rotate, Nat.add_comm 1]
+    simp only [𝕵                 , 𝔬                 , 𝓉            1]
     simpa using rhs
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [← List.rotate_rotate w k 1, once, ih]
+    rw [← 𝔬                  w k 1, once, ih]
 
 end BinaryRotationWeights
 
@@ -769,11 +779,11 @@ private theorem run_at_split (left right : List Bool) (h : run (left ++ right) 0
 private theorem rotate_inside (pre block tail : List Bool) (i : ℕ) (hi : i ≤ block.length) :
     ((pre ++ block) ++ tail).rotate (pre.length + i) = (block.drop i ++ tail) ++ (pre ++ block.take i) := by
   have hcut : (pre ++ block.take i).length = pre.length + i := by
-    rw [List.length_append, List.length_take_of_le hi]
+    rw [𝓍                 , 𝔛                      hi]
   have hsplit : ((pre ++ block) ++ tail) = (pre ++ block.take i) ++ (block.drop i ++ tail) := by
-    simpa only [List.append_assoc] using
-      congrArg (fun xs => (pre ++ xs) ++ tail) (List.take_append_drop i block).symm
-  rw [hsplit, ← hcut, List.rotate_append_length_eq]
+    simpa only [𝒬                ] using
+      congrArg (fun xs => (pre ++ xs) ++ tail) (𝒵                     i block).symm
+  rw [hsplit, ← hcut, 𝒹                           ]
 
 private theorem source_zero {w : List Bool} (h : 0 < run w 0) : openerWeight w = 0 := by
   cases w with
@@ -791,68 +801,68 @@ private theorem closed_flatten (blocks : List (List Bool)) (h : ∀ b ∈ blocks
   | nil => rfl
   | cons b rest ih =>
     change run (b ++ rest.flatten) 0 = 0
-    rw [run_append, closed_run (h b (List.mem_cons_self ..))]
-    exact ih fun c hc => h c (List.mem_cons_of_mem _ hc)
+    rw [run_append, closed_run (h b (𝓬                  ..))]
+    exact ih fun c hc => h c (𝒸                    _ hc)
 
 private theorem source_block (pre block tail : List Bool)
     (hp : run pre 0 = 0) (hb : closedBlock block) (ht : run tail 0 = 0) :
-    ∑ i ∈ Finset.range block.length, openerWeight (((pre ++ block) ++ tail).rotate (pre.length + i)) =
+    ∑ i ∈ 𝒯            block.length, openerWeight (((pre ++ block) ++ tail).rotate (pre.length + i)) =
       block.count true := by
   have hfull : run ((pre ++ block) ++ tail) 0 = 0 := by rw [run_append, run_append, hp, closed_run hb, ht]
   rcases hb with rfl | ⟨D, hD, rfl⟩
-  · rw [show ((pre ++ [false]) ++ tail) = pre ++ (false :: tail) by simp [List.append_assoc]]
-    simp [List.rotate_append_length_eq, openerWeight]
+  · rw [show ((pre ++ [false]) ++ tail) = pre ++ (false :: tail) by simp [𝒬                ]]
+    simp [𝒹                           , openerWeight]
   · let B := true :: (D ++ [false])
-    have h0 : 0 ∈ Finset.range B.length := by simp [B]
+    have h0 : 0 ∈ 𝒯            B.length := by simp [B]
     have headValue : openerWeight (((pre ++ B) ++ tail).rotate (pre.length + 0)) = B.count true := by
-      rw [Nat.add_zero, List.append_assoc, List.rotate_append_length_eq]
+      rw [𝔟           , 𝒬                , 𝒹                           ]
       have ht' : run (tail ++ pre) 0 = 0 := by rw [run_append, ht, hp]
-      simpa [B, List.append_assoc, Nat.add_comm] using opener_mark_count D (tail ++ pre) hD ht'
-    change ∑ i ∈ Finset.range B.length, openerWeight (((pre ++ B) ++ tail).rotate (pre.length + i)) = _
-    rw [Finset.sum_eq_single 0, headValue]
+      simpa [B, 𝒬                , 𝓉           ] using opener_mark_count D (tail ++ pre) hD ht'
+    change ∑ i ∈ 𝒯            B.length, openerWeight (((pre ++ B) ++ tail).rotate (pre.length + i)) = _
+    rw [𝓢                    0, headValue]
     · intro i himem hinz
-      have hi := Finset.mem_range.mp himem
+      have hi := 𝒰.mp                himem
       rw [rotate_inside pre B tail i hi.le]
       apply source_zero
       have hsplit : ((pre ++ B.take i) ++ (B.drop i ++ tail)) = ((pre ++ B) ++ tail) := by
-        simpa only [List.append_assoc] using
-          congrArg (fun xs => (pre ++ xs) ++ tail) (List.take_append_drop i B)
+        simpa only [𝒬                ] using
+          congrArg (fun xs => (pre ++ xs) ++ tail) (𝒵                     i B)
       have hrun := run_at_split (pre ++ B.take i) (B.drop i ++ tail)
         (show run ((pre ++ B.take i) ++ (B.drop i ++ tail)) 0 = 0 by rw [hsplit]; exact hfull)
       rw [hrun, run_append, hp]
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hinz
+      obtain ⟨k, rfl⟩ := 𝓧                             hinz
       have hk : k ≤ D.length := by simp [B] at hi; omega
       change 0 < run ((true :: (D ++ [false])).take (k + 1)) 0
-      rw [List.take_succ_cons, List.take_append_of_le_length hk]
+      rw [𝓒                  , 𝕩                             hk]
       exact (dyck_pos hD).2.1 k hk
     · intro hn
       exact False.elim (hn h0)
 
 private theorem source_blocks (pre : List Bool) (blocks : List (List Bool))
     (hp : run pre 0 = 0) (hclosed : ∀ b ∈ blocks, closedBlock b) :
-    ∑ i ∈ Finset.range blocks.flatten.length,
+    ∑ i ∈ 𝒯            blocks.flatten.length,
       openerWeight ((pre ++ blocks.flatten).rotate (pre.length + i)) = blocks.flatten.count true := by
   induction blocks generalizing pre with
   | nil => simp
   | cons b tail ih =>
-    have hb := hclosed b (List.mem_cons_self ..)
-    have ht : ∀ c ∈ tail, closedBlock c := fun c hc => hclosed c (List.mem_cons_of_mem _ hc)
+    have hb := hclosed b (𝓬                  ..)
+    have ht : ∀ c ∈ tail, closedBlock c := fun c hc => hclosed c (𝒸                    _ hc)
     have hpb : run (pre ++ b) 0 = 0 := by rw [run_append, hp, closed_run hb]
-    change ∑ i ∈ Finset.range (b ++ tail.flatten).length,
+    change ∑ i ∈ 𝒯            (b ++ tail.flatten).length,
       openerWeight ((pre ++ (b ++ tail.flatten)).rotate (pre.length + i)) =
         (b ++ tail.flatten).count true
-    rw [List.length_append, Finset.sum_range_add, List.count_append]
+    rw [𝓍                 , 𝔜                   , 𝔁                ]
     congr 1
-    · simpa only [List.append_assoc] using source_block pre b tail.flatten hp hb (closed_flatten tail ht)
-    · simpa [List.append_assoc, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using ih (pre ++ b) hpb ht
+    · simpa only [𝒬                ] using source_block pre b tail.flatten hp hb (closed_flatten tail ht)
+    · simpa [𝒬                , 𝔸            , 𝓉           , 𝔰                ] using ih (pre ++ b) hpb ht
 
 theorem source_total (w : List Bool) (hnet : total w ≤ 0) : totalCuts w openerWeight = w.count true := by
   obtain ⟨k, hk, hzero⟩ := touches_zero w hnet
   let v := w.rotate k
-  have hrotate : v = w.drop k ++ w.take k := List.rotate_eq_drop_append_take hk
-  have ht : total (w.take k ++ w.drop k) ≤ 0 := by rwa [List.take_append_drop]
+  have hrotate : v = w.drop k ++ w.take k := 𝔂                               hk
+  have ht : total (w.take k ++ w.drop k) ≤ 0 := by rwa [𝒵                    ]
   have hcut := at_cut (w.take k) (w.drop k) ht
-  rw [List.take_append_drop] at hcut
+  rw [𝒵                    ] at hcut
   have hv : run v 0 = 0 := by rw [hrotate, hcut, hzero]
   obtain ⟨blocks, he, hclosed⟩ := closed_decomposition v hv
   calc
@@ -899,39 +909,39 @@ private theorem gap_head (D ctx : List Bool) (hD : dyck D) (hctx : freeAtStart c
 private theorem gap_block (pre D tail : List Bool)
     (hp : run pre 0 = 0) (ht : run tail 0 = 0) (hD : dyck D)
     (hpfree : freeAtStart pre) (htfree : freeAtStart tail) :
-    ∑ i ∈ Finset.range (false :: D).length,
+    ∑ i ∈ 𝒯            (false :: D).length,
       gapWeight (((pre ++ (false :: D)) ++ tail).rotate (pre.length + i)) = (false :: D).count false := by
   let B := false :: D
   have hfull : run ((pre ++ B) ++ tail) 0 = 0 := by
     rw [run_append, run_append, hp, show run B 0 = run D 0 by rfl, hD.1, ht]
-  have h0 : 0 ∈ Finset.range B.length := by simp [B]
+  have h0 : 0 ∈ 𝒯            B.length := by simp [B]
   have headValue : gapWeight (((pre ++ B) ++ tail).rotate (pre.length + 0)) = B.count false := by
-    rw [Nat.add_zero, List.append_assoc, List.rotate_append_length_eq]
+    rw [𝔟           , 𝒬                , 𝒹                           ]
     have hctx : run (tail ++ pre) 0 = 0 := by rw [run_append, ht, hp]
-    simpa [B, List.append_assoc] using gap_head D (tail ++ pre) hD (free_append_start htfree hpfree) hctx
-  change ∑ i ∈ Finset.range B.length, gapWeight (((pre ++ B) ++ tail).rotate (pre.length + i)) = _
-  rw [Finset.sum_eq_single 0, headValue]
+    simpa [B, 𝒬                ] using gap_head D (tail ++ pre) hD (free_append_start htfree hpfree) hctx
+  change ∑ i ∈ 𝒯            B.length, gapWeight (((pre ++ B) ++ tail).rotate (pre.length + i)) = _
+  rw [𝓢                    0, headValue]
   · intro i himem hinz
-    have hi := Finset.mem_range.mp himem
+    have hi := 𝒰.mp                himem
     rw [rotate_inside pre B tail i hi.le]
     have hsplit : ((pre ++ B.take i) ++ (B.drop i ++ tail)) = ((pre ++ B) ++ tail) := by
-      simpa only [List.append_assoc] using
-        congrArg (fun xs => (pre ++ xs) ++ tail) (List.take_append_drop i B)
+      simpa only [𝒬                ] using
+        congrArg (fun xs => (pre ++ xs) ++ tail) (𝒵                     i B)
     have hrun := run_at_split (pre ++ B.take i) (B.drop i ++ tail)
       (show run ((pre ++ B.take i) ++ (B.drop i ++ tail)) 0 = 0 by rw [hsplit]; exact hfull)
     rw [run_append pre (B.take i) 0, hp] at hrun
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hinz
+    obtain ⟨k, rfl⟩ := 𝓧                             hinz
     have hk : k < D.length := by simpa [B] using hi
     have hfree : freeCount (D.drop k) (run (D.take k) 0) = 0 := by
       have hsum : freeCount (D.take k) 0 + freeCount (D.drop k) (run (D.take k) 0) = 0 := by
-        rw [← free_append, List.take_append_drop]
+        rw [← free_append, 𝒵                    ]
         exact (dyck_pos hD).2.2
       omega
-    simp only [B, List.drop_succ_cons, List.take_succ_cons] at hrun ⊢
+    simp only [B, 𝕿                  , 𝓒                  ] at hrun ⊢
     rw [show run (false :: D.take k) 0 = run (D.take k) 0 by rfl] at hrun
     have hnonempty : D.drop k ≠ [] := by
       intro he
-      have lh := congrArg List.length he
+      have lh := congrArg 𝒪           he
       simp at lh
       omega
     cases hdrop : D.drop k with
@@ -945,8 +955,8 @@ private theorem gap_block (pre D tail : List Bool)
         have hnw : run (((false :: rest) ++ tail) ++ (pre ++ false :: D.take k)) 0 ≠ 0 :=
           fun h => hn (hrun.symm.trans h)
         have hnr : run (false :: (rest ++ (tail ++ (pre ++ false :: D.take k)))) 0 ≠ 0 := by
-          simpa only [List.append_assoc, List.cons_append] using hnw
-        simp only [List.append_assoc, List.cons_append, gapWeight, if_neg hnr]
+          simpa only [𝒬                , 𝓴               ] using hnw
+        simp only [𝒬                , 𝓴               , gapWeight, if_neg hnr]
       · rfl
   · intro hn
     exact False.elim (hn h0)
@@ -959,8 +969,8 @@ private theorem gapWord_closed (gaps : List (List Bool)) (hy : ∀ D ∈ gaps, d
   | nil => rfl
   | cons b tail ih =>
     change run ((false :: b) ++ gapWord tail) 0 = 0
-    rw [run_append, show run (false :: b) 0 = run b 0 by rfl, (hy b (List.mem_cons_self ..)).1]
-    exact ih fun D hd => hy D (List.mem_cons_of_mem _ hd)
+    rw [run_append, show run (false :: b) 0 = run b 0 by rfl, (hy b (𝓬                  ..)).1]
+    exact ih fun D hd => hy D (𝒸                    _ hd)
 
 private theorem gapWord_starts (gaps : List (List Bool)) : freeAtStart (gapWord gaps) := by
   cases gaps with
@@ -969,24 +979,24 @@ private theorem gapWord_starts (gaps : List (List Bool)) : freeAtStart (gapWord 
 
 private theorem target_blocks (pre : List Bool) (gaps : List (List Bool))
     (hp : run pre 0 = 0) (hpstart : freeAtStart pre) (hy : ∀ D ∈ gaps, dyck D) :
-    ∑ i ∈ Finset.range (gapWord gaps).length,
+    ∑ i ∈ 𝒯            (gapWord gaps).length,
       gapWeight ((pre ++ gapWord gaps).rotate (pre.length + i)) = (gapWord gaps).count false := by
   induction gaps generalizing pre with
   | nil => simp [gapWord]
   | cons D tail ih =>
     let B := false :: D
-    have hD := hy D (List.mem_cons_self ..)
-    have hy' : ∀ E ∈ tail, dyck E := fun E he => hy E (List.mem_cons_of_mem _ he)
+    have hD := hy D (𝓬                  ..)
+    have hy' : ∀ E ∈ tail, dyck E := fun E he => hy E (𝒸                    _ he)
     have hpb : run (pre ++ B) 0 = 0 := by
       rw [run_append, hp, show run B 0 = run D 0 by rfl, hD.1]
     have hpB : freeAtStart (pre ++ B) := free_append_start hpstart (Or.inr ⟨D, rfl⟩)
-    change ∑ i ∈ Finset.range (B ++ gapWord tail).length,
+    change ∑ i ∈ 𝒯            (B ++ gapWord tail).length,
       gapWeight ((pre ++ (B ++ gapWord tail)).rotate (pre.length + i)) = (B ++ gapWord tail).count false
-    rw [List.length_append, Finset.sum_range_add, List.count_append]
+    rw [𝓍                 , 𝔜                   , 𝔁                ]
     congr 1
-    · simpa only [List.append_assoc] using
+    · simpa only [𝒬                ] using
         gap_block pre D (gapWord tail) hp (gapWord_closed tail hy') hD hpstart (gapWord_starts tail)
-    · simpa [List.append_assoc, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
+    · simpa [𝒬                , 𝔸            , 𝓉           , 𝔰                ] using
         ih (pre ++ B) hpb hpB hy'
 
 theorem target_total (w : List Bool) (hnet : total w < 0) : totalCuts w gapWeight = w.count false := by
@@ -999,7 +1009,7 @@ theorem target_total (w : List Bool) (hnet : total w < 0) : totalCuts w gapWeigh
   let v := w.rotate pre.length
   have hvfirst : v = false :: tail ++ pre := by
     change w.rotate pre.length = (false :: tail) ++ pre
-    rw [he, List.rotate_append_length_eq]
+    rw [he, 𝒹                           ]
   have hv : run v 0 = 0 := by
     have ht : total (pre ++ false :: tail) ≤ 0 := he ▸ hnet.le
     rw [hvfirst, at_cut pre (false :: tail) ht, ← he]
@@ -1022,9 +1032,9 @@ open scoped BigOperators
 
 private abbrev Word (n : ℕ) := Fin n → Bool
 
-private def size {n : ℕ} (w : Word n) : ℕ := (List.ofFn w).count true
+private def size {n : ℕ} (w : Word n) : ℕ := (𝒩         w).count true
 
-private def cut {n : ℕ} (w : Word n) (i : Fin n) : List Bool := (List.ofFn w).rotate i.val
+private def cut {n : ℕ} (w : Word n) (i : Fin n) : List Bool := (𝒩         w).rotate i.val
 
 theorem count_complement (w : List Bool) : w.count true + w.count false = w.length := by
   induction w with
@@ -1032,61 +1042,61 @@ theorem count_complement (w : List Bool) : w.count true + w.count false = w.leng
   | cons b w ih => cases b <;> simp <;> omega
 
 theorem total_nonpositive {n k : ℕ} {w : Word n} (hk : 2*k ≤ n) (hw : size w = k) :
-    total (List.ofFn w) ≤ 0 := by
-  have hc := count_complement (List.ofFn w)
-  rw [List.length_ofFn] at hc
+    total (𝒩         w) ≤ 0 := by
+  have hc := count_complement (𝒩         w)
+  rw [𝓁               ] at hc
   unfold size at hw
   rw [total_counts]
   omega
 
 theorem list_update {n : ℕ} (w : Word n) (j : Fin n) (b : Bool) :
-    List.ofFn (Function.update w j b) = (List.ofFn w).set j.val b := by
-  apply List.ext_getElem (by simp)
+    𝒩         (𝒴               w j b) = (𝒩         w).set j.val b := by
+  apply 𝓋                (by simp)
   intro i hi hI
-  rw [List.getElem_ofFn, List.getElem_set, List.getElem_ofFn]
+  rw [𝓀                , 𝕺               , 𝓀                ]
   by_cases he : i = j.val
   · subst i
     simp
   · have hn : (⟨i, by simpa using hi⟩ : Fin n) ≠ j := fun h => he (congrArg Fin.val h)
     have hn' : j.val ≠ i := Ne.symm he
-    rw [if_neg hn', Function.update_of_ne hn]
+    rw [if_neg hn', 𝒿                     hn]
 
 theorem cut_update {n : ℕ} (w : Word n) (j : Fin n) (b : Bool) :
-    ∃ tail, cut w j = w j :: tail ∧ cut (Function.update w j b) j = b :: tail := by
-  let l := List.ofFn w
+    ∃ tail, cut w j = w j :: tail ∧ cut (𝒴               w j b) j = b :: tail := by
+  let l := 𝒩         w
   let suffix := l.drop (j.val + 1)
   let tail := suffix ++ l.take j.val
   have hj : j.val < l.length := by simp [l]
-  have hlen : (l.take j.val).length = j.val := List.length_take_of_le hj.le
+  have hlen : (l.take j.val).length = j.val := 𝔛                      hj.le
   have hdrop : l.drop j.val = w j :: suffix := by
-    rw [List.drop_eq_getElem_cons hj]
+    rw [𝖀                         hj]
     simp [l, suffix]
   have hsplit : l = l.take j.val ++ w j :: suffix := by
-    rw [← hdrop, List.take_append_drop]
+    rw [← hdrop, 𝒵                    ]
   refine ⟨tail, ?_, ?_⟩
   · change l.rotate j.val = w j :: tail
     conv_lhs => rw [hsplit]
-    simpa only [hlen, tail, List.cons_append] using List.rotate_append_length_eq (l.take j.val) (w j :: suffix)
+    simpa only [hlen, tail, 𝓴               ] using 𝒹                            (l.take j.val) (w j :: suffix)
   · unfold cut
     rw [list_update]
     change (l.set j.val b).rotate j.val = b :: tail
-    rw [List.set_eq_take_cons_drop b hj]
-    simpa only [hlen, tail, suffix, List.cons_append] using
-      List.rotate_append_length_eq (l.take j.val) (b :: suffix)
+    rw [𝕪                          b hj]
+    simpa only [hlen, tail, suffix, 𝓴               ] using
+      𝒹                            (l.take j.val) (b :: suffix)
 
 theorem update_true_to_false {n : ℕ} {w : Word n} {j : Fin n} (hj : w j = true) :
-    size (Function.update w j false) = size w - 1 := by
-  have hi : j.val < (List.ofFn w).length := by simp
-  simp [size, list_update, List.count_set hi, List.getElem_ofFn, hj]
+    size (𝒴               w j false) = size w - 1 := by
+  have hi : j.val < (𝒩         w).length := by simp
+  simp [size, list_update, 𝔶              hi, 𝓀                , hj]
 
 theorem update_false_to_true {n : ℕ} {w : Word n} {j : Fin n} (hj : w j = false) :
-    size (Function.update w j true) = size w + 1 := by
-  have hi : j.val < (List.ofFn w).length := by simp
-  simp [size, list_update, List.count_set hi, List.getElem_ofFn, hj]
+    size (𝒴               w j true) = size w + 1 := by
+  have hi : j.val < (𝒩         w).length := by simp
+  simp [size, list_update, 𝔶              hi, 𝓀                , hj]
 
-theorem cut_total {n : ℕ} (w : Word n) (j : Fin n) : total (cut w j) = total (List.ofFn w) := by
+theorem cut_total {n : ℕ} (w : Word n) (j : Fin n) : total (cut w j) = total (𝒩         w) := by
   simp only [total_counts, cut]
-  have hp := (List.ofFn w).rotate_perm j.val
+  have hp := (𝒩         w).rotate_perm j.val
   rw [hp.count_eq true, hp.count_eq false]
 
 theorem opener_zero_of_false {n : ℕ} (w : Word n) (j : Fin n) (hj : w j = false) :
@@ -1100,32 +1110,32 @@ theorem gap_zero_of_true {n : ℕ} (w : Word n) (j : Fin n) (hj : w j = true) :
   simp [he, hj, gapWeight]
 
 theorem change_weight {n : ℕ} {w : Word n} {j : Fin n} (hj : w j = true)
-    (hnet : total (List.ofFn w) ≤ 0) :
-    openerWeight (cut w j) = gapWeight (cut (Function.update w j false) j) := by
+    (hnet : total (𝒩         w) ≤ 0) :
+    openerWeight (cut w j) = gapWeight (cut (𝒴               w j false) j) := by
   obtain ⟨tail, he, hf⟩ := cut_update w j false
   rw [hj] at he
   have ht : total (true :: tail) ≤ 0 := by rwa [← he, cut_total]
   rw [he, hf, same_cut_weight tail ht]
 
-theorem sum_openers {n : ℕ} {w : Word n} (hnet : total (List.ofFn w) ≤ 0) :
+theorem sum_openers {n : ℕ} {w : Word n} (hnet : total (𝒩         w) ≤ 0) :
     ∑ j, openerWeight (cut w j) = size w := by
-  have he := source_total (List.ofFn w) hnet
-  simpa only [cut, Fin.sum_univ_eq_sum_range (fun j => openerWeight ((List.ofFn w).rotate j)),
-    size, totalCuts, List.length_ofFn] using he
+  have he := source_total (𝒩         w) hnet
+  simpa only [cut, Fin.sum_univ_eq_sum_range (fun j => openerWeight ((𝒩         w).rotate j)),
+    size, totalCuts, 𝓁               ] using he
 
-theorem sum_gaps {n : ℕ} {w : Word n} (hnet : total (List.ofFn w) < 0) :
+theorem sum_gaps {n : ℕ} {w : Word n} (hnet : total (𝒩         w) < 0) :
     ∑ j, gapWeight (cut w j) = n - size w := by
-  have he := target_total (List.ofFn w) hnet
-  have hz : (List.ofFn w).count false = n - size w := by
-    have h := count_complement (List.ofFn w)
-    rw [List.length_ofFn] at h
+  have he := target_total (𝒩         w) hnet
+  have hz : (𝒩         w).count false = n - size w := by
+    have h := count_complement (𝒩         w)
+    rw [𝓁               ] at h
     unfold size
     omega
-  simpa only [cut, Fin.sum_univ_eq_sum_range (fun j => gapWeight ((List.ofFn w).rotate j)),
-    totalCuts, List.length_ofFn, hz] using he
+  simpa only [cut, Fin.sum_univ_eq_sum_range (fun j => gapWeight ((𝒩         w).rotate j)),
+    totalCuts, 𝓁               , hz] using he
 
-theorem safe_opening {n : ℕ} {w : Word n} {j : Fin n} (hnet : total (List.ofFn w) ≤ 0)
-    (hweight : 0 < openerWeight (cut w j)) : run ((List.ofFn w).take j.val) 0 = 0 := by
+theorem safe_opening {n : ℕ} {w : Word n} {j : Fin n} (hnet : total (𝒩         w) ≤ 0)
+    (hweight : 0 < openerWeight (cut w j)) : run ((𝒩         w).take j.val) 0 = 0 := by
   have hz : run (cut w j) 0 = 0 := by
     obtain ⟨tail, he, _⟩ := cut_update w j false
     rw [he] at hweight ⊢
@@ -1133,10 +1143,10 @@ theorem safe_opening {n : ℕ} {w : Word n} {j : Fin n} (hnet : total (List.ofFn
     · simp [hw, openerWeight] at hweight
     · by_contra h
       simp [openerWeight, hw, h] at hweight
-  have hj : j.val ≤ (List.ofFn w).length := by simp [j.isLt.le]
-  rw [cut, List.rotate_eq_drop_append_take hj] at hz
+  have hj : j.val ≤ (𝒩         w).length := by simp [j.isLt.le]
+  rw [cut, 𝔂                               hj] at hz
   apply safe_cut _ _ _ hz
-  rwa [List.take_append_drop]
+  rwa [𝒵                    ]
 
 end CyclicBinaryWords
 
@@ -1146,19 +1156,19 @@ open CyclicStack CyclicBinaryWords BinaryRotationWeights
 open scoped BigOperators
 
 private def legal {n : ℕ} (k : ℕ) (j : Fin n) (u v : Word n) : Prop :=
-  size u = k ∧ u j = true ∧ v = Function.update u j false
+  size u = k ∧ u j = true ∧ v = 𝒴               u j false
 
 theorem legal_iff {n k : ℕ} (hk : 1 ≤ k) (j : Fin n) (u v : Word n) :
-    legal k j u v ↔ size v = k - 1 ∧ v j = false ∧ u = Function.update v j true := by
+    legal k j u v ↔ size v = k - 1 ∧ v j = false ∧ u = 𝒴               v j true := by
   constructor
   · rintro ⟨hcount, hj, rfl⟩
     refine ⟨by rw [update_true_to_false hj, hcount], by simp, ?_⟩
     funext i
-    by_cases h : i = j <;> simp [Function.update_of_ne, h, hj]
+    by_cases h : i = j <;> simp [𝒿                    , h, hj]
   · rintro ⟨hcount, hj, rfl⟩
     refine ⟨by rw [update_false_to_true hj, hcount]; omega, by simp, ?_⟩
     funext i
-    by_cases h : i = j <;> simp [Function.update_of_ne, h, hj]
+    by_cases h : i = j <;> simp [𝒿                    , h, hj]
 
 private noncomputable def tickets {n : ℕ} (k : ℕ) (u v : Word n) : ℕ := by
   classical
@@ -1168,16 +1178,16 @@ theorem row_tickets {n k : ℕ} (hk : 2*k ≤ n) (u : Word n) :
     ∑ v : Word n, tickets k u v = if size u = k then k else 0 := by
   classical
   unfold tickets
-  rw [Finset.sum_comm]
+  rw [𝓔              ]
   by_cases hu : size u = k
   · rw [if_pos hu]
     calc
       _ = ∑ j, openerWeight (cut u j) := by
-        apply Finset.sum_congr rfl
+        apply 𝒳                rfl
         intro j _
         cases hj : u j
         · simp [legal, hj, opener_zero_of_false u j hj]
-        · simp [legal, hu, hj, Finset.sum_ite_eq']
+        · simp [legal, hu, hj, 𝔤                 ]
       _ = k := (sum_openers (total_nonpositive hk hu)).trans hu
   · simp [legal, hu]
 
@@ -1185,24 +1195,24 @@ theorem column_tickets {n k : ℕ} (hk : 1 ≤ k) (hkn : 2*k ≤ n) (v : Word n)
     ∑ u : Word n, tickets k u v = if size v = k-1 then n-k+1 else 0 := by
   classical
   unfold tickets
-  rw [Finset.sum_comm]
+  rw [𝓔              ]
   by_cases hv : size v = k-1
   · rw [if_pos hv]
-    have hnegative : total (List.ofFn v) < 0 := by
-      have hc := count_complement (List.ofFn v)
-      rw [List.length_ofFn] at hc
+    have hnegative : total (𝒩         v) < 0 := by
+      have hc := count_complement (𝒩         v)
+      rw [𝓁               ] at hc
       unfold size at hv
       rw [total_counts]
       omega
     calc
       _ = ∑ j, gapWeight (cut v j) := by
-        apply Finset.sum_congr rfl
+        apply 𝒳                rfl
         intro j _
         cases hj : v j
-        · let u := Function.update v j true
+        · let u := 𝒴               v j true
           have he : legal k j u v := (legal_iff hk j u v).mpr ⟨hv, hj, rfl⟩
           calc
-            _ = openerWeight (cut u j) := by simp [legal_iff hk, hv, hj, u, Finset.sum_ite_eq']
+            _ = openerWeight (cut u j) := by simp [legal_iff hk, hv, hj, u, 𝔤                 ]
             _ = gapWeight (cut v j) := by
               rw [he.2.2]
               exact change_weight he.2.1 (total_nonpositive hkn he.1)
@@ -1212,12 +1222,12 @@ theorem column_tickets {n k : ℕ} (hk : 1 ≤ k) (hkn : 2*k ≤ n) (v : Word n)
   · simp [legal_iff hk, hv]
 
 theorem positive_edge {n k : ℕ} {u v : Word n} (hkn : 2*k ≤ n) (h : 0 < tickets k u v) :
-    ∃ j : Fin n, u j = true ∧ v = Function.update u j false ∧
-      run ((List.ofFn u).take j.val) 0 = 0 := by
+    ∃ j : Fin n, u j = true ∧ v = 𝒴               u j false ∧
+      run ((𝒩         u).take j.val) 0 = 0 := by
   classical
   have hsome : ∃ j : Fin n, 0 < if legal k j u v then openerWeight (cut u j) else 0 := by
     by_contra! hn
-    have hz : tickets k u v = 0 := Finset.sum_eq_zero (fun j _ => Nat.eq_zero_of_le_zero (hn j))
+    have hz : tickets k u v = 0 := 𝕙                  (fun j _ => 𝓷                      (hn j))
     omega
   obtain ⟨j, hj⟩ := hsome
   by_cases he : legal k j u v
@@ -1233,33 +1243,33 @@ open CyclicStack CyclicBinaryWords CircularBinaryCoupling
 open scoped BigOperators
 
 theorem count_word {n : ℕ} (w : Word n) (b : Bool) :
-    (List.ofFn w).count b = (Finset.univ.filter fun i => w i = b).card := by
+    (𝒩         w).count b = (𝒥.filter           fun i => w i = b).card := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [List.ofFn_succ, List.count_cons, Finset.card_filter, Fin.sum_univ_succ]
+    rw [𝔵             , 𝔈              , 𝓆                 , Fin.sum_univ_succ]
     have ht := ih (fun i => w i.succ)
-    rw [Finset.card_filter] at ht
+    rw [𝓆                 ] at ht
     rw [ht]
-    by_cases he : w 0 = b <;> simp [he, Nat.add_comm]
+    by_cases he : w 0 = b <;> simp [he, 𝓉           ]
 
 private theorem interval_count {n : ℕ} (w : Word n) (start stop : ℕ) (b : Bool)
     (hstart : start ≤ stop) (hstop : stop ≤ n) :
-    (((List.ofFn w).take stop).drop start).count b =
-      (Finset.univ.filter fun i : Fin n => start ≤ i.val ∧ i.val < stop ∧ w i = b).card := by
+    (((𝒩         w).take stop).drop start).count b =
+      (𝒥.filter           fun i : Fin n => start ≤ i.val ∧ i.val < stop ∧ w i = b).card := by
   let embed (i : Fin (stop-start)) : Fin n := ⟨start+i.val, by have := i.isLt; omega⟩
   let restricted : Word (stop-start) := fun i => w (embed i)
-  have htake : ((List.ofFn w).take stop).length = stop := by simp [Nat.min_eq_left hstop]
-  have he : ((List.ofFn w).take stop).drop start = List.ofFn restricted := by
-    apply List.ext_getElem (by simp [htake])
+  have htake : ((𝒩         w).take stop).length = stop := by simp [Nat.min_eq_left hstop]
+  have he : ((𝒩         w).take stop).drop start = 𝒩         restricted := by
+    apply 𝓋                (by simp [htake])
     intro i hi hi'
-    rw [List.getElem_drop, List.getElem_take, List.getElem_ofFn, List.getElem_ofFn]
+    rw [𝕼                , 𝕹                , 𝓀                , 𝓀                ]
   rw [he, count_word]
-  apply Finset.card_bij (fun i _ => embed i)
+  apply 𝓇               (fun i _ => embed i)
   · intro i hi
-    have hc := (Finset.mem_filter.mp hi).2
+    have hc := (𝒜.mp                 hi).2
     have hib := i.isLt
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp [embed]; omega,
+    exact 𝒜.mpr                 ⟨𝒢               _, by dsimp [embed]; omega,
       by dsimp [embed]; omega, hc⟩
   · intro i _ j _ h
     apply Fin.ext
@@ -1267,36 +1277,36 @@ private theorem interval_count {n : ℕ} (w : Word n) (start stop : ℕ) (b : Bo
     dsimp [embed] at hembed
     omega
   · intro i hi
-    obtain ⟨_, hlo, hhi, hb⟩ := Finset.mem_filter.mp hi
+    obtain ⟨_, hlo, hhi, hb⟩ := 𝒜.mp                 hi
     let j : Fin (stop-start) := ⟨i.val-start, by omega⟩
     have hj : embed j = i := Fin.ext (by dsimp [embed, j]; omega)
-    exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by change w (embed j) = b; rwa [hj]⟩, hj⟩
+    exact ⟨j, 𝒜.mpr                 ⟨𝒢               _, by change w (embed j) = b; rwa [hj]⟩, hj⟩
 
 private def asNat {n : ℕ} (w : Word n) (i : Fin n) : ℕ := if w i then 1 else 0
 
 private theorem symbols_count {n : ℕ} (w : Word n) (start stop : ℕ) (b : Bool)
     (hstart : start ≤ stop) (hstop : stop ≤ n) :
     (SafeBinaryFlip.symbols (asNat w) start stop (if b then 1 else 0)).card =
-      (((List.ofFn w).take stop).drop start).count b := by
+      (((𝒩         w).take stop).drop start).count b := by
   rw [interval_count w start stop b hstart hstop]
   congr 1
   ext i
-  simp only [SafeBinaryFlip.symbols, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [SafeBinaryFlip.symbols, 𝒜                , 𝒢              , true_and]
   cases b <;> cases h : w i <;> simp [asNat, h]
 
 theorem safe_interval {n : ℕ} {w : Word n} {j : Fin n} (hj : w j = true)
-    (hz : run ((List.ofFn w).take j.val) 0 = 0) :
-    CoverTransport.intervalLISLE (asNat w) (asNat (Function.update w j false)) := by
-  have hd : asNat (Function.update w j false) = Function.update (asNat w) j 0 := by
+    (hz : run ((𝒩         w).take j.val) 0 = 0) :
+    CoverTransport.intervalLISLE (asNat w) (asNat (𝒴               w j false)) := by
+  have hd : asNat (𝒴               w j false) = 𝒴               (asNat w) j 0 := by
     funext i
-    by_cases hi : i = j <;> simp [asNat, hi, Function.update_of_ne]
+    by_cases hi : i = j <;> simp [asNat, hi, 𝒿                    ]
   rw [hd]
   apply SafeBinaryFlip.preserves (asNat w) j
   · intro i
     cases h : w i <;> simp [asNat, h]
   · simp [asNat, hj]
   · intro start hs
-    have ht := zero_implies_suffix ((List.ofFn w).take j.val) 0 hz start
+    have ht := zero_implies_suffix ((𝒩         w).take j.val) 0 hz start
     rw [total_counts] at ht
     have ha := symbols_count w start j.val true hs j.isLt.le
     have hb := symbols_count w start j.val false hs j.isLt.le
@@ -1309,21 +1319,21 @@ namespace PackedCoverTransport
 
 private theorem cutoff {m : ℕ} (position : Fin m → ℕ) (hmono : Monotone position) (threshold : ℕ) :
     ∃ k : ℕ, ∀ j : Fin m, position j < threshold ↔ j.val < k := by
-  let beyond := Finset.univ.filter fun j : Fin m => threshold ≤ position j
+  let beyond := 𝒥.filter           fun j : Fin m => threshold ≤ position j
   by_cases h : beyond.Nonempty
   · let first := beyond.min' h
-    have hf : threshold ≤ position first := (Finset.mem_filter.mp (beyond.min'_mem h)).2
+    have hf : threshold ≤ position first := (𝒜.mp                 (beyond.min'_mem h)).2
     refine ⟨first.val, fun j => ⟨?_, ?_⟩⟩
     · intro hj
       by_contra! hle
       exact (not_lt_of_ge (hf.trans (hmono (show first ≤ j from hle)))) hj
     · intro hj
       by_contra! hle
-      have hm : j ∈ beyond := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩
+      have hm : j ∈ beyond := 𝒜.mpr                 ⟨𝒢               _, hle⟩
       exact (not_le_of_gt (show j < first from hj)) (beyond.min'_le j hm)
   · refine ⟨m, fun j => ⟨fun _ => j.isLt, fun _ => ?_⟩⟩
     by_contra! hle
-    exact h ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩⟩
+    exact h ⟨j, 𝒜.mpr                 ⟨𝒢               _, hle⟩⟩
 
 set_option maxHeartbeats 1000000 in
 theorem ambient {n m : ℕ} {old new : Fin n → ℕ} (low : Finset (Fin n))
@@ -1334,40 +1344,40 @@ theorem ambient {n m : ℕ} {old new : Fin n → ℕ} (low : Finset (Fin n))
   have order (j k : Fin m) : embed j ≤ embed k ↔ j ≤ k := slots.le_iff_le
   have hpos : Monotone (fun j => (embed j).val) := fun j k hjk => (order j k).mpr hjk
   intro lower upper S hS hmono
-  let packed := Finset.univ.filter fun j => embed j ∈ S
+  let packed := 𝒥.filter           fun j => embed j ∈ S
   have hmapped : packed.map embed = S := by
     ext i
     constructor
     · intro hi
-      obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hi
-      exact (Finset.mem_filter.mp hj).2
+      obtain ⟨j, hj, rfl⟩ := 𝓪.mp              hi
+      exact (𝒜.mp                 hj).2
     · intro hi
       let j : Fin m := slots.symm ⟨i, (hold i).mp (hS i hi).2.2⟩
       have he : embed j = i := congrArg Subtype.val (slots.apply_symm_apply _)
-      exact Finset.mem_map.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rwa [he]⟩, he⟩
+      exact 𝓪.mpr              ⟨j, 𝒜.mpr                 ⟨𝒢               _, by rwa [he]⟩, he⟩
   obtain ⟨a, ha⟩ := cutoff (fun j => (embed j).val) hpos lower
   obtain ⟨b, hb⟩ := cutoff (fun j => (embed j).val) hpos upper
-  have memPacked {j : Fin m} (hj : j ∈ packed) : embed j ∈ S := (Finset.mem_filter.mp hj).2
+  have memPacked {j : Fin m} (hj : j ∈ packed) : embed j ∈ S := (𝒜.mp                 hj).2
   have packedBounds : ∀ j ∈ packed, a ≤ j.val ∧ j.val < b ∧ old (slots j).val < 2 := by
     intro j hj
     obtain ⟨hlo, hhi, hbit⟩ := hS (embed j) (memPacked hj)
-    exact ⟨Nat.le_of_not_lt (fun h => (not_lt_of_ge hlo) ((ha j).mpr h)), (hb j).mp hhi, hbit⟩
+    exact ⟨𝒻                (fun h => (not_lt_of_ge hlo) ((ha j).mpr h)), (hb j).mp hhi, hbit⟩
   have packedMono : MonotoneOn (fun j => old (slots j).val) ↑packed := by
     intro j hj k hk hjk
-    exact hmono (Finset.mem_coe.mpr (memPacked (Finset.mem_coe.mp hj)))
-      (Finset.mem_coe.mpr (memPacked (Finset.mem_coe.mp hk))) ((order j k).mpr hjk)
+    exact hmono (𝒱.mpr              (memPacked (𝒱.mp              hj)))
+      (𝒱.mpr              (memPacked (𝒱.mp              hk))) ((order j k).mpr hjk)
   obtain ⟨T, hT, hTmono, hcard⟩ := hcompare a b packed packedBounds packedMono
   refine ⟨T.map embed, ?_, ?_, ?_⟩
   · intro i hi
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hi
+    obtain ⟨j, hj, rfl⟩ := 𝓪.mp              hi
     obtain ⟨hlo, hhi, hbit⟩ := hT j hj
-    exact ⟨Nat.le_of_not_lt (fun h => (not_lt_of_ge hlo) ((ha j).mp h)), (hb j).mpr hhi, hbit⟩
+    exact ⟨𝒻                (fun h => (not_lt_of_ge hlo) ((ha j).mp h)), (hb j).mpr hhi, hbit⟩
   · intro i hi k hk hik
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hi)
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hk)
-    exact hTmono (Finset.mem_coe.mpr hu) (Finset.mem_coe.mpr hv) ((order u v).mp hik)
-  · have hlen : S.card = packed.card := by rw [← hmapped, Finset.card_map]
-    rw [hlen, Finset.card_map]
+    obtain ⟨u, hu, rfl⟩ := 𝓪.mp              (𝒱.mp              hi)
+    obtain ⟨v, hv, rfl⟩ := 𝓪.mp              (𝒱.mp              hk)
+    exact hTmono (𝒱.mpr              hu) (𝒱.mpr              hv) ((order u v).mp hik)
+  · have hlen : S.card = packed.card := by rw [← hmapped, 𝔯              ]
+    rw [hlen, 𝔯              ]
     exact hcard
 
 theorem improves {n m r : ℕ} {old new : Fin n → ℕ} (low : Finset (Fin n))
@@ -1394,7 +1404,7 @@ private def pattern {n : ℕ} (w : AlphabetWord n) : Pattern n := fun i =>
 
 private def valid {n : ℕ} (p : Pattern n) : Prop := ∀ i a, p i = some a → 2 ≤ a.val
 
-private def vacancies {n : ℕ} (p : Pattern n) : Finset (Fin n) := Finset.univ.filter fun i => p i = none
+private def vacancies {n : ℕ} (p : Pattern n) : Finset (Fin n) := 𝒥.filter           fun i => p i = none
 
 private def slots {n : ℕ} (p : Pattern n) : Fin (vacancies p).card ≃o ↥(vacancies p) :=
   (vacancies p).orderIsoOfFin rfl
@@ -1470,7 +1480,7 @@ theorem fill_pack {n : ℕ} (hn : 2 ≤ n) {p : Pattern n} {w : AlphabetWord n} 
     · simp [bitValue, hi]
     · have hz : (w i).val = 0 := by omega
       simp [bitValue, hz]
-  · have he : 2 ≤ (w i).val := Nat.le_of_not_lt (fun h => hi ((low_iff hp i).mp h))
+  · have he : 2 ≤ (w i).val := 𝒻                (fun h => hi ((low_iff hp i).mp h))
     have hpat : p i = some (w i) := by simpa [pattern, not_lt_of_ge he] using (congrFun hp i).symm
     simp [fill, hi, hpat]
 
@@ -1501,44 +1511,44 @@ open FixedLetterSlots
 open CyclicBinaryWords (Word size count_complement)
 
 private def occurrences {n : ℕ} (w : AlphabetWord n) (a : Fin n) : ℕ :=
-  (Finset.univ.filter fun i => w i = a).card
+  (𝒥.filter           fun i => w i = a).card
 
 private def assigned {n : ℕ} (p : Pattern n) (a : Fin n) : ℕ :=
-  (Finset.univ.filter fun i => p i = some a).card
+  (𝒥.filter           fun i => p i = some a).card
 
 theorem low_val {n : ℕ} (hn : 2 ≤ n) (b : Bool) : (bitValue hn b).val < 2 := by
   cases b <;> simp [bitValue]
 
-theorem bit_injective {n : ℕ} (hn : 2 ≤ n) : Function.Injective (bitValue hn) := by
+theorem bit_injective {n : ℕ} (hn : 2 ≤ n) : 𝓓                  (bitValue hn) := by
   intro a b h
   have he := congrArg Fin.val h
   cases a <;> cases b <;> simp [bitValue] at *
 
 theorem count_low {n : ℕ} (hn : 2 ≤ n) {p : Pattern n} (hp : valid p)
     (w : Word (vacancies p).card) (b : Bool) :
-    (List.ofFn w).count b = occurrences (fill hn p w) (bitValue hn b) := by
+    (𝒩         w).count b = occurrences (fill hn p w) (bitValue hn b) := by
   rw [BinaryIntervalCoupling.count_word, occurrences]
-  apply Finset.card_bij (fun j _ => (slots p j).val)
+  apply 𝓇               (fun j _ => (slots p j).val)
   · intro j hj
-    have he := (Finset.mem_filter.mp hj).2
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [slot_value, he]⟩
+    have he := (𝒜.mp                 hj).2
+    exact 𝒜.mpr                 ⟨𝒢               _, by rw [slot_value, he]⟩
   · intro j _ k _ h
     exact (slots p).injective (Subtype.ext h)
   · intro i hi
-    have he := (Finset.mem_filter.mp hi).2
+    have he := (𝒜.mp                 hi).2
     have hl : (fill hn p w i).val < 2 := he ▸ low_val hn b
     have hi' := (low_iff (pattern_fill hn p hp w) i).mp hl
     let j := (slots p).symm ⟨i, hi'⟩
     have hj : (slots p j).val = i := congrArg Subtype.val ((slots p).apply_symm_apply _)
     have hbit : w j = b := bit_injective hn (by rw [← slot_value, hj, he])
-    exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbit⟩, hj⟩
+    exact ⟨j, 𝒜.mpr                 ⟨𝒢               _, hbit⟩, hj⟩
 
 theorem count_high {n : ℕ} {w : AlphabetWord n} {p : Pattern n}
     (h : pattern w = p) {a : Fin n} (ha : 2 ≤ a.val) : occurrences w a = assigned p a := by
   unfold occurrences assigned
   congr 1
   ext i
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [𝒜                , 𝒢              , true_and]
   have he := congrFun h i
   rw [← he]
   change w i = a ↔ (if (w i).val < 2 then none else some (w i)) = some a
@@ -1551,7 +1561,7 @@ theorem count_vacancies {n : ℕ} (hn : 2 ≤ n) {p : Pattern n} (hp : valid p)
     (w : Word (vacancies p).card) :
     occurrences (fill hn p w) (bitValue hn false) + occurrences (fill hn p w) (bitValue hn true) =
       (vacancies p).card := by
-  rw [← count_low hn hp w false, ← count_low hn hp w true, Nat.add_comm, count_complement, List.length_ofFn]
+  rw [← count_low hn hp w false, ← count_low hn hp w true, 𝓉           , count_complement, 𝓁               ]
 
 theorem valid_pattern {n : ℕ} (w : AlphabetWord n) : valid (pattern w) := by
   intro i a h
@@ -1560,7 +1570,7 @@ theorem valid_pattern {n : ℕ} (w : AlphabetWord n) : valid (pattern w) := by
   · contradiction
   · rename_i hhigh
     injection h with he
-    exact Nat.le_of_not_lt (he ▸ hhigh)
+    exact 𝒻                (he ▸ hhigh)
 
 end SlotOccurrences
 
@@ -1617,7 +1627,7 @@ private def fiberBits {n m : ℕ} {x q : Fin n → ℕ} (hn : 2 ≤ n)
   toFun w := by
     have he : pattern w.val.val = p.val := congrArg Subtype.val w.prop
     refine ⟨pack p.val w.val.val, ?_⟩
-    change (List.ofFn (pack p.val w.val.val)).count true = _
+    change (𝒩         (pack p.val w.val.val)).count true = _
     rw [count_low hn p.prop.1, fill_pack hn he, w.val.prop]
   invFun w := by
     refine ⟨⟨fill hn p.val w.val, filled_content hn hsize hhigh p w⟩, ?_⟩
@@ -1657,7 +1667,7 @@ theorem row {P : Type} {A B : P → Type} [Fintype P] [∀ p, Fintype (B p)]
     (u : Sigma A) : ∑ v : Sigma B, block M u v = m := by
   classical
   obtain ⟨p, a⟩ := u
-  rw [Fintype.sum_sigma, Finset.sum_eq_single p]
+  rw [𝔣                , 𝓢                    p]
   · simpa [block] using hrow p a
   · intro q _ hq
     simp [block, hq]
@@ -1668,7 +1678,7 @@ theorem col {P : Type} {A B : P → Type} [Fintype P] [∀ p, Fintype (A p)]
     (v : Sigma B) : ∑ u : Sigma A, block M u v = m := by
   classical
   obtain ⟨p, b⟩ := v
-  rw [Fintype.sum_sigma, Finset.sum_eq_single p]
+  rw [𝔣                , 𝓢                    p]
   · simpa [block] using hcol p b
   · intro q _ hq
     have hpq : p ≠ q := Ne.symm hq
@@ -1693,25 +1703,25 @@ open PatternStrata (Bits)
 theorem binary_rows {m k : ℕ} (hk : 1 ≤ k) (hm : 2*k ≤ m) (a : Bits m k) :
     ∑ b : Bits m (k-1), tickets k a.val b.val = k := by
   classical
-  rw [← Finset.subtype_univ (fun b : Word m => size b = k-1), Finset.sum_subtype_eq_sum_filter]
+  rw [← 𝓺                   (fun b : Word m => size b = k-1), 𝓗                               ]
   calc
     _ = ∑ b : Word m, tickets k a.val b := by
-      apply Finset.sum_subset (Finset.filter_subset _ _)
+      apply 𝓰                 (𝓣                    _ _)
       intro b _ hb
-      have hne : size b ≠ k-1 := fun h => hb (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+      have hne : size b ≠ k-1 := fun h => hb (𝒜.mpr                 ⟨𝒢               _, h⟩)
       simp [tickets, legal_iff hk, hne]
     _ = k := by simp [row_tickets hm, a.prop]
 
 theorem binary_cols {m k : ℕ} (hk : 1 ≤ k) (hm : 2*k ≤ m) (b : Bits m (k-1)) :
     ∑ a : Bits m k, tickets k a.val b.val = m-k+1 := by
   classical
-  rw [← Finset.subtype_univ (fun a : Word m => size a = k),
-    Finset.sum_subtype_eq_sum_filter (fun a : Word m => tickets k a b.val)]
+  rw [← 𝓺                   (fun a : Word m => size a = k),
+    𝓗                                (fun a : Word m => tickets k a b.val)]
   calc
     _ = ∑ a : Word m, tickets k a b.val := by
-      apply Finset.sum_subset (Finset.filter_subset _ _)
+      apply 𝓰                 (𝓣                    _ _)
       intro a _ ha
-      have hne : size a ≠ k := fun h => ha (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+      have hne : size a ≠ k := fun h => ha (𝒜.mpr                 ⟨𝒢               _, h⟩)
       simp [tickets, legal, hne]
     _ = _ := by simp [column_tickets hk hm, b.prop]
 
@@ -1732,38 +1742,38 @@ theorem glue {α β γ : Type} [Fintype α] [Fintype β] [Fintype γ]
       (∀ x z, 0 ≤ C x z) ∧ (∀ x, ∑ z, C x z = p x) ∧ (∀ z, ∑ x, C x z = r z) ∧
         (∀ x z, 0 < C x z → ∃ y, 0 < A x y ∧ 0 < B y z) := by
   let C (x : α) (z : γ) := ∑ y, A x y * B y z / q y
-  have hq (y : β) : 0 ≤ q y := hAc y ▸ Finset.sum_nonneg fun x _ => hA x y
+  have hq (y : β) : 0 ≤ q y := hAc y ▸ 𝔨                 fun x _ => hA x y
   have hterm (x : α) (y : β) (z : γ) : 0 ≤ A x y * B y z / q y :=
     div_nonneg (mul_nonneg (hA x y) (hB y z)) (hq y)
-  refine ⟨C, fun x z => Finset.sum_nonneg fun y _ => hterm x y z, ?_, ?_, ?_⟩
+  refine ⟨C, fun x z => 𝔨                 fun y _ => hterm x y z, ?_, ?_, ?_⟩
   · intro x
     calc
-      (∑ z, C x z) = ∑ y, ∑ z, A x y * B y z / q y := Finset.sum_comm
+      (∑ z, C x z) = ∑ y, ∑ z, A x y * B y z / q y := 𝓔              
       _ = ∑ y, A x y := by
-        apply Finset.sum_congr rfl
+        apply 𝒳                rfl
         intro y _
-        rw [← Finset.sum_div, ← Finset.mul_sum, hBr y]
+        rw [← 𝓩             , ← 𝕝             , hBr y]
         by_cases hzero : q y = 0
         · have hsum := (hAc y).trans hzero
-          have hAx := (Finset.sum_eq_zero_iff_of_nonneg (fun x _ => hA x y)).mp hsum x (by simp)
+          have hAx := (𝓽                                (fun x _ => hA x y)).mp hsum x (by simp)
           simp [hzero, hAx]
         · exact mul_div_cancel_right₀ _ hzero
       _ = p x := hAr x
   · intro z
     calc
-      (∑ x, C x z) = ∑ y, ∑ x, A x y * B y z / q y := Finset.sum_comm
+      (∑ x, C x z) = ∑ y, ∑ x, A x y * B y z / q y := 𝓔              
       _ = ∑ y, B y z := by
-        apply Finset.sum_congr rfl
+        apply 𝒳                rfl
         intro y _
-        rw [← Finset.sum_div, ← Finset.sum_mul, hAc y]
+        rw [← 𝓩             , ← 𝕘             , hAc y]
         by_cases hzero : q y = 0
         · have hsum := (hBr y).trans hzero
-          have hBz := (Finset.sum_eq_zero_iff_of_nonneg (fun z _ => hB y z)).mp hsum z (by simp)
+          have hBz := (𝓽                                (fun z _ => hB y z)).mp hsum z (by simp)
           simp [hzero, hBz]
         · rw [mul_comm, mul_div_cancel_right₀ _ hzero]
       _ = r z := hBc z
   · intro x z hpos
-    have hfunction := (Fintype.sum_pos_iff_of_nonneg fun y => hterm x y z).mp hpos
+    have hfunction := (𝕐                             fun y => hterm x y z).mp hpos
     obtain ⟨y, hy⟩ := (Pi.lt_def.1 hfunction).2
     have hprod : 0 < A x y * B y z := (div_pos_iff.mp hy).elim And.left fun h =>
       False.elim ((not_lt_of_ge (hq y)) h.2)
@@ -1778,7 +1788,7 @@ namespace IntegerTransfers
 open scoped BigOperators
 
 private def initialSegment (n k : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter fun i => i.val < k
+  𝒥.filter           fun i => i.val < k
 
 private def prefixSum {n : ℕ} (x : Fin n → ℕ) (k : ℕ) : ℤ :=
   ∑ i ∈ initialSegment n k, (x i : ℤ)
@@ -1799,63 +1809,63 @@ open IntegerTransfers (prefixSum initialSegment)
 
 private theorem card_le_sum_of_positive (parts : Multiset ℕ)
     (positive : ∀ j ∈ parts, 0 < j) : parts.card ≤ parts.sum := by
-  induction parts using Multiset.induction_on with
+  induction parts using 𝔒                     with
   | empty => simp
   | cons a parts ih =>
-    have ha := positive a (Multiset.mem_cons_self _ _)
-    have hp := ih fun j hj => positive j (Multiset.mem_cons_of_mem hj)
-    simp only [Multiset.card_cons, Multiset.sum_cons]
+    have ha := positive a (𝔐                      _ _)
+    have hp := ih fun j hj => positive j (𝔊                        hj)
+    simp only [𝕎                 , 𝕄                ]
     omega
 
 private theorem columns_sum (n : ℕ) (parts : Multiset ℕ)
     (hbound : ∀ j ∈ parts, j ≤ n) :
-    ∑ j ∈ Finset.Icc 1 n, (parts.filter (fun a => j ≤ a)).card = parts.sum := by
-  induction parts using Multiset.induction_on with
+    ∑ j ∈ 𝓖          1 n, (parts.filter (fun a => j ≤ a)).card = parts.sum := by
+  induction parts using 𝔒                     with
   | empty => simp
   | cons a parts ih =>
-    have ha := hbound a (Multiset.mem_cons_self _ _)
-    have hp := ih fun j hj => hbound j (Multiset.mem_cons_of_mem hj)
+    have ha := hbound a (𝔐                      _ _)
+    have hp := ih fun j hj => hbound j (𝔊                        hj)
     have hcard (j : ℕ) : ((a ::ₘ parts).filter (fun x => j ≤ x)).card =
         (parts.filter (fun x => j ≤ x)).card + (if j ≤ a then 1 else 0) := by
       by_cases h : j ≤ a <;> simp [h]
-    have hfilter : ((Finset.Icc 1 n).filter (fun j => j ≤ a)) = Finset.Icc 1 a := by
+    have hfilter : ((𝓖          1 n).filter (fun j => j ≤ a)) = 𝓖          1 a := by
       ext j
-      simp only [Finset.mem_filter, Finset.mem_Icc]
+      simp only [𝒜                , 𝔉             ]
       omega
     simp_rw [hcard]
-    rw [Finset.sum_add_distrib, hp, ← Finset.card_filter, hfilter]
-    simp [Nat.card_Icc, Nat.add_comm]
+    rw [𝕛                     , hp, ← 𝓆                 , hfilter]
+    simp [𝓫           , 𝓉           ]
 
-theorem row_total {n : ℕ} (m : Nat.Partition n) : ∑ i ∈ Finset.range n, row m i = n := by
+theorem row_total {n : ℕ} (m : 𝒞             n) : ∑ i ∈ 𝒯            n, row m i = n := by
   have hcnt (j : ℕ) : (m.parts.filter (fun a => j ≤ a)).card ≤ n := by
     calc
-      _ ≤ m.parts.card := Multiset.card_le_card (Multiset.filter_le _ _)
+      _ ≤ m.parts.card := 𝔓                     (𝔚                  _ _)
       _ ≤ m.parts.sum := card_le_sum_of_positive m.parts fun _ h => m.parts_pos h
       _ = n := m.parts_sum
   unfold row
-  simp_rw [Finset.card_filter]
-  rw [Finset.sum_comm]
+  simp_rw [𝓆                 ]
+  rw [𝓔              ]
   calc
-    _ = ∑ j ∈ Finset.Icc 1 n, (m.parts.filter fun a => j ≤ a).card := by
-      apply Finset.sum_congr rfl
+    _ = ∑ j ∈ 𝓖          1 n, (m.parts.filter fun a => j ≤ a).card := by
+      apply 𝒳                rfl
       intro j _
       let c := (m.parts.filter fun a => j ≤ a).card
-      change ∑ i ∈ Finset.range n, ite (i < c) 1 0 = c
+      change ∑ i ∈ 𝒯            n, ite (i < c) 1 0 = c
       have hc : c ≤ n := hcnt j
-      have hfilter : (Finset.range n).filter (fun i => i < c) = Finset.range c := by
+      have hfilter : (𝒯            n).filter (fun i => i < c) = 𝒯            c := by
         ext i
-        simp only [Finset.mem_filter, Finset.mem_range]
+        simp only [𝒜                , 𝒰               ]
         omega
-      rw [← Finset.card_filter, hfilter, Finset.card_range]
+      rw [← 𝓆                 , hfilter, 𝓼                ]
     _ = n := (columns_sum n m.parts (fun _ h => m.le_of_mem_parts h)).trans m.parts_sum
 
-theorem row_zero {n : ℕ} (m : Nat.Partition n) {i : ℕ} (hi : n ≤ i) : row m i = 0 := by
+theorem row_zero {n : ℕ} (m : 𝒞             n) {i : ℕ} (hi : n ≤ i) : row m i = 0 := by
   unfold row
-  apply Finset.card_eq_zero.mpr
-  apply Finset.filter_eq_empty_iff.mpr
+  apply 𝕥.mpr                  
+  apply 𝕠.mpr                         
   intro c _ hc
   have hcard : (m.parts.filter (fun x => c ≤ x)).card ≤ m.parts.card :=
-    Multiset.card_le_card (Multiset.filter_le _ _)
+    𝔓                     (𝔚                  _ _)
   have hsum := card_le_sum_of_positive m.parts (fun _ hm => m.parts_pos hm)
   rw [m.parts_sum] at hsum
   omega
@@ -1873,7 +1883,7 @@ private def contentMultinomial {n : ℕ} (content : Fin n → ℕ) : ℚ :=
   (n.factorial : ℚ) / ∏ i, ((content i).factorial : ℚ)
 
 private def mass {n : ℕ} (content : Fin n → ℕ) (w : Word n) : ℚ :=
-  if ∀ k, (Finset.univ.filter fun i => w i = k).card = content k then
+  if ∀ k, (𝒥.filter           fun i => w i = k).card = content k then
     (1 : ℚ) / contentMultinomial content else 0
 
 private def improves {n : ℕ} (u v : Word n) : Prop :=
@@ -1912,8 +1922,8 @@ open KostkaCouplingChain (contentMultinomial mass coupled improves)
 
 theorem multinomial_pos {n : ℕ} (q : Fin n → ℕ) : 0 < contentMultinomial q := by
   unfold contentMultinomial
-  have hfac : ∀ i : Fin n, (0 : ℚ) < (q i).factorial := fun i => by exact_mod_cast Nat.factorial_pos (q i)
-  exact div_pos (by exact_mod_cast Nat.factorial_pos n) (Finset.prod_pos fun i _ => hfac i)
+  have hfac : ∀ i : Fin n, (0 : ℚ) < (q i).factorial := fun i => by exact_mod_cast 𝓊                 (q i)
+  exact div_pos (by exact_mod_cast 𝓊                 n) (𝓥               fun i _ => hfac i)
 
 theorem scales {n : ℕ} (hn : 2 ≤ n) (x y : Fin n → ℕ)
     (h0 : y (bitValue hn false) = x (bitValue hn false) + 1)
@@ -1925,38 +1935,38 @@ theorem scales {n : ℕ} (hn : 2 ≤ n) (x y : Fin n → ℕ)
   let a := bitValue hn false
   let b := bitValue hn true
   have hab : b ≠ a := by intro e; have t := congrArg Fin.val e; change 1 = 0 at t; omega
-  let rest := (Finset.univ.erase a).erase b
+  let rest := (𝒥.erase           a).erase b
   let fact (q : Fin n → ℕ) (i : Fin n) : ℚ := (q i).factorial
   have split (q : Fin n → ℕ) : (∏ i, fact q i) = fact q a * fact q b * ∏ i ∈ rest, fact q i := by
-    have ha : a ∈ (Finset.univ : Finset (Fin n)) := Finset.mem_univ _
-    have hb : b ∈ (Finset.univ : Finset (Fin n)).erase a := Finset.mem_erase.mpr ⟨hab, Finset.mem_univ _⟩
-    rw [← Finset.mul_prod_erase _ (fact q) ha, ← Finset.mul_prod_erase _ (fact q) hb]
+    have ha : a ∈ (𝒥           : Finset (Fin n)) := 𝒢               _
+    have hb : b ∈ (𝒥           : Finset (Fin n)).erase a := 𝓜.mpr                ⟨hab, 𝒢               _⟩
+    rw [← 𝓙                     _ (fact q) ha, ← 𝓙                     _ (fact q) hb]
     simp [rest, mul_assoc]
   have rest_eq : (∏ i ∈ rest, fact x i) = ∏ i ∈ rest, fact y i := by
-    apply Finset.prod_congr rfl
+    apply 𝔫                 rfl
     intro i hi
-    have hne₁ := (Finset.mem_erase.mp hi).1
-    have hne₀ := (Finset.mem_erase.mp (Finset.mem_erase.mp hi).2).1
+    have hne₁ := (𝓜.mp                hi).1
+    have hne₀ := (𝓜.mp                (𝓜.mp                hi).2).1
     have hi' : 2 ≤ i.val := by
       by_contra! h
       rcases (show i.val = 0 ∨ i.val = 1 by omega) with h | h
       · exact hne₀ (Fin.ext h)
       · exact hne₁ (Fin.ext h)
     simp [fact, hhigh i hi']
-  have hXa : (0 : ℚ) < ∏ i, fact x i := Finset.prod_pos fun i _ => by
+  have hXa : (0 : ℚ) < ∏ i, fact x i := 𝓥               fun i _ => by
     change (0 : ℚ) < ((x i).factorial : ℚ)
-    exact_mod_cast Nat.factorial_pos (x i)
-  have hYa : (0 : ℚ) < ∏ i, fact y i := Finset.prod_pos fun i _ => by
+    exact_mod_cast 𝓊                 (x i)
+  have hYa : (0 : ℚ) < ∏ i, fact y i := 𝓥               fun i _ => by
     change (0 : ℚ) < ((y i).factorial : ℚ)
-    exact_mod_cast Nat.factorial_pos (y i)
+    exact_mod_cast 𝓊                 (y i)
   have hx : fact x b = (x b : ℚ) * fact y b := by
     change ((x b).factorial : ℚ) = (x b : ℚ) * ((y b).factorial : ℚ)
     have hb : x b = y b + 1 := h1
-    rw [hb, Nat.factorial_succ, Nat.cast_mul]
+    rw [hb, 𝓾                 , 𝔾           ]
   have hy : fact y a = (y a : ℚ) * fact x a := by
     change ((y a).factorial : ℚ) = (y a : ℚ) * ((x a).factorial : ℚ)
     have ha : y a = x a + 1 := h0
-    rw [ha, Nat.factorial_succ, Nat.cast_mul]
+    rw [ha, 𝓾                 , 𝔾           ]
   have hproducts : (x b : ℚ) * (∏ i, fact y i) = (y a : ℚ) * (∏ i, fact x i) := by
     rw [split x, split y, hx, hy, rest_eq]
     ring
@@ -1975,15 +1985,15 @@ private theorem sum_dite_subtype {T : Type} [Fintype T] (p : T → Prop) [Decida
   let F (a : T) := if ha : p a then f ⟨a, ha⟩ else 0
   change (∑ a, F a) = _
   calc
-    _ = ∑ a ∈ Finset.univ.filter p, F a := by
+    _ = ∑ a ∈ 𝒥.filter           p, F a := by
       symm
-      apply Finset.sum_subset (Finset.filter_subset _ _)
+      apply 𝓰                 (𝓣                    _ _)
       intro a _ h
-      have hn : ¬ p a := fun ha => h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩)
+      have hn : ¬ p a := fun ha => h (𝒜.mpr                 ⟨𝒢               _, ha⟩)
       simp [F, hn]
     _ = ∑ a : Subtype p, F a.val := by
-      rw [← Finset.subtype_univ p, Finset.sum_subtype_eq_sum_filter F]
-    _ = _ := by apply Finset.sum_congr rfl; intro a _; simp [F, a.prop]
+      rw [← 𝓺                   p, 𝓗                                F]
+    _ = _ := by apply 𝒳                rfl; intro a _; simp [F, a.prop]
 
 theorem ambient {n : ℕ} {x y : Fin n → ℕ} (C : Contents x → Contents y → ℚ)
     (hnonneg : ∀ u v, 0 ≤ C u v)
@@ -2083,17 +2093,17 @@ theorem couple {n : ℕ} (hn : 2 ≤ n) (x y : Fin n → ℕ)
   · exact fun u v => div_nonneg (by positivity) (mul_nonneg hkQ.le mx.le)
   · intro u
     dsimp only [C]
-    rw [← Finset.sum_div, ← Nat.cast_sum, hrows]
+    rw [← 𝓩             , ← 𝔞           , hrows]
     dsimp [denom]
     field_simp [hkQ.ne', mx.ne']
   · intro v
     dsimp only [C]
-    rw [← Finset.sum_div, ← Nat.cast_sum, hcols, hdenom]
+    rw [← 𝓩             , ← 𝔞           , hcols, hdenom]
     field_simp [hy0Q.ne', my.ne']
   · intro u v h
     have hT : 0 < T u v := by
       by_contra! he
-      have hz := Nat.eq_zero_of_le_zero he
+      have hz := 𝓷                      he
       simp [C, hz] at h
     obtain ⟨p, a, b, hu, hv, he⟩ := PatternBlockWeights.positive edge (ex u) (ey v) hT
     have h_u : u.val = fill hn p.val a.val := by
@@ -2195,15 +2205,15 @@ private theorem coupling_event_le {α β : Type} [Fintype α] [Fintype β]
     (∑ u, if A u then s u else 0) ≤ ∑ v, if B v then t v else 0 := by
   calc
     (∑ u, if A u then s u else 0) = ∑ u, ∑ v, if A u then C u v else 0 := by
-      apply Finset.sum_congr rfl
+      apply 𝒳                rfl
       intro u _
       by_cases hu : A u
       · simpa [hu] using (hrow u).symm
       · simp [hu]
     _ ≤ ∑ u, ∑ v, if B v then C u v else 0 := by
-      apply Finset.sum_le_sum
+      apply 𝔩                
       intro u _
-      apply Finset.sum_le_sum
+      apply 𝔩                
       intro v _
       by_cases hu : A u <;> by_cases hv : B v
       · simp [hu, hv]
@@ -2211,9 +2221,9 @@ private theorem coupling_event_le {α β : Type} [Fintype α] [Fintype β]
         simpa [hu, hv] using hzero
       · simpa [hu, hv] using hnonneg u v
       · simp [hu, hv]
-    _ = ∑ v, ∑ u, if B v then C u v else 0 := Finset.sum_comm
+    _ = ∑ v, ∑ u, if B v then C u v else 0 := 𝓔              
     _ = ∑ v, if B v then t v else 0 := by
-      apply Finset.sum_congr rfl
+      apply 𝒳                rfl
       intro v _
       by_cases hv : B v
       · simpa [hv] using hcol v
@@ -2229,35 +2239,35 @@ namespace BenderKnuthRows
 
 open OMA.S_mo_506584 (row cells)
 
-private abbrev Filling {n : ℕ} (p : Nat.Partition n) := (cells p) → Fin n
+private abbrev Filling {n : ℕ} (p : 𝒞             n) := (cells p) → Fin n
 
-private def Rows {n : ℕ} {p : Nat.Partition n} (T : Filling p) : Prop :=
+private def Rows {n : ℕ} {p : 𝒞             n} (T : Filling p) : Prop :=
   ∀ c d : cells p, c.val.1 = d.val.1 → c.val.2 ≤ d.val.2 → T c ≤ T d
 
-private def Columns {n : ℕ} {p : Nat.Partition n} (T : Filling p) : Prop :=
+private def Columns {n : ℕ} {p : 𝒞             n} (T : Filling p) : Prop :=
   ∀ c d : cells p, c.val.2 = d.val.2 → c.val.1 < d.val.1 → T c < T d
 
-private def pairedLow {n : ℕ} {p : Nat.Partition n} (T : Filling p) (lo hi : Fin n) (c : cells p) : Prop :=
+private def pairedLow {n : ℕ} {p : 𝒞             n} (T : Filling p) (lo hi : Fin n) (c : cells p) : Prop :=
   T c = lo ∧ ∃ d : cells p, c.val.2 = d.val.2 ∧ c.val.1 < d.val.1 ∧ T d = hi
 
-private def pairedHigh {n : ℕ} {p : Nat.Partition n} (T : Filling p) (lo hi : Fin n) (d : cells p) : Prop :=
+private def pairedHigh {n : ℕ} {p : 𝒞             n} (T : Filling p) (lo hi : Fin n) (d : cells p) : Prop :=
   T d = hi ∧ ∃ c : cells p, c.val.2 = d.val.2 ∧ c.val.1 < d.val.1 ∧ T c = lo
 
-theorem cells_downward {n : ℕ} {p : Nat.Partition n} {c d : ℕ × ℕ} (hd : d ∈ cells p)
+theorem cells_downward {n : ℕ} {p : 𝒞             n} {c d : ℕ × ℕ} (hd : d ∈ cells p)
     (hr : c.1 ≤ d.1) (hc : c.2 ≤ d.2) : c ∈ cells p := by
   have hrow : row p d.1 ≤ row p c.1 := by
-    apply Finset.card_le_card
+    apply 𝓑                  
     intro i hi
-    obtain ⟨hm, hlt⟩ := Finset.mem_filter.mp hi
-    exact Finset.mem_filter.mpr ⟨hm, hr.trans_lt hlt⟩
-  obtain ⟨hm, hlim⟩ := Finset.mem_filter.mp hd
-  obtain ⟨hi, hj⟩ := Finset.mem_product.mp hm
-  apply Finset.mem_filter.mpr
-  refine ⟨Finset.mem_product.mpr ⟨?_, ?_⟩, hc.trans_lt (hlim.trans_le hrow)⟩
-  · exact Finset.mem_range.mpr (hr.trans_lt (Finset.mem_range.mp hi))
-  · exact Finset.mem_range.mpr (hc.trans_lt (Finset.mem_range.mp hj))
+    obtain ⟨hm, hlt⟩ := 𝒜.mp                 hi
+    exact 𝒜.mpr                 ⟨hm, hr.trans_lt hlt⟩
+  obtain ⟨hm, hlim⟩ := 𝒜.mp                 hd
+  obtain ⟨hi, hj⟩ := 𝓅.mp                  hm
+  apply 𝒜.mpr                
+  refine ⟨𝓅.mpr                  ⟨?_, ?_⟩, hc.trans_lt (hlim.trans_le hrow)⟩
+  · exact 𝒰.mpr                (hr.trans_lt (𝒰.mp                hi))
+  · exact 𝒰.mpr                (hc.trans_lt (𝒰.mp                hj))
 
-theorem low_to_left {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hrow : Rows T) (hcol : Columns T)
+theorem low_to_left {n : ℕ} {p : 𝒞             n} {T : Filling p} (hrow : Rows T) (hcol : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) {c d : cells p}
     (hr : c.val.1 = d.val.1) (hc : c.val.2 ≤ d.val.2) (hlo : T c = lo)
     (hd : pairedLow T lo hi d) : pairedLow T lo hi c := by
@@ -2271,7 +2281,7 @@ theorem low_to_left {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hrow : Rows
   have hb' : (T f).val ≤ hi.val := by rwa [hhi] at hb
   exact ⟨hlo, f, rfl, hlt, Fin.ext (by omega)⟩
 
-theorem high_to_right {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hrow : Rows T) (hcol : Columns T)
+theorem high_to_right {n : ℕ} {p : 𝒞             n} {T : Filling p} (hrow : Rows T) (hcol : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) {c d : cells p}
     (hr : c.val.1 = d.val.1) (hc : c.val.2 ≤ d.val.2) (hhi : T d = hi)
     (hd : pairedHigh T lo hi c) : pairedHigh T lo hi d := by
@@ -2293,14 +2303,14 @@ open BenderKnuthRows
 
 private def band {n : ℕ} (lo hi a : Fin n) : Prop := a = lo ∨ a = hi
 
-private def free {n : ℕ} {p : Nat.Partition n} (T : Filling p) (lo hi : Fin n) (c : cells p) : Prop :=
+private def free {n : ℕ} {p : 𝒞             n} (T : Filling p) (lo hi : Fin n) (c : cells p) : Prop :=
   band lo hi (T c) ∧ ¬ pairedLow T lo hi c ∧ ¬ pairedHigh T lo hi c
 
 private theorem band_bounds {n : ℕ} {lo hi a : Fin n} (h : lo.val ≤ hi.val) (ha : band lo hi a) :
     lo.val ≤ a.val ∧ a.val ≤ hi.val := by
   rcases ha with rfl | rfl <;> omega
 
-private theorem band_column {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hc : Columns T)
+private theorem band_column {n : ℕ} {p : 𝒞             n} {T : Filling p} (hc : Columns T)
     {lo hi : Fin n} (hn : lo.val < hi.val) {c d : cells p}
     (he : c.val.2 = d.val.2) (hr : c.val.1 < d.val.1)
     (ha : band lo hi (T c)) (hb : band lo hi (T d)) :
@@ -2317,7 +2327,7 @@ private theorem band_column {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hc 
       omega
   exact ⟨⟨h₁, d, he, hr, h₂⟩, ⟨h₂, c, he, hr, h₁⟩⟩
 
-theorem rows_preserved {n : ℕ} {p : Nat.Partition n} {T U : Filling p} (ht : Rows T) (hc : Columns T)
+theorem rows_preserved {n : ℕ} {p : 𝒞             n} {T U : Filling p} (ht : Rows T) (hc : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1)
     (hfix : ∀ c, ¬ free T lo hi c → U c = T c) (hband : ∀ c, free T lo hi c → band lo hi (U c))
     (hfreeRows : ∀ c d : cells p, c.val.1 = d.val.1 → c.val.2 ≤ d.val.2 →
@@ -2359,7 +2369,7 @@ theorem rows_preserved {n : ℕ} {p : Nat.Partition n} {T U : Filling p} (ht : R
   · rw [hfix c hf, hfix d hg]
     exact horig
 
-theorem columns_preserved {n : ℕ} {p : Nat.Partition n} {T U : Filling p} (hc : Columns T)
+theorem columns_preserved {n : ℕ} {p : 𝒞             n} {T U : Filling p} (hc : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1)
     (hfix : ∀ c, ¬ free T lo hi c → U c = T c) (hband : ∀ c, free T lo hi c → band lo hi (U c)) :
     Columns U := by
@@ -2386,14 +2396,14 @@ theorem columns_preserved {n : ℕ} {p : Nat.Partition n} {T U : Filling p} (hc 
     · rw [hfix c hcfree, hfix d hdfree]
       exact horig
 
-private theorem band_iff {n : ℕ} {p : Nat.Partition n} {T U : Filling p} {lo hi : Fin n}
+private theorem band_iff {n : ℕ} {p : 𝒞             n} {T U : Filling p} {lo hi : Fin n}
     (hfix : ∀ c, ¬ free T lo hi c → U c = T c) (hband : ∀ c, free T lo hi c → band lo hi (U c))
     (c : cells p) : band lo hi (U c) ↔ band lo hi (T c) := by
   by_cases hf : free T lo hi c
   · exact iff_of_true (hband c hf) hf.1
   · rw [hfix c hf]
 
-theorem pairs_preserved {n : ℕ} {p : Nat.Partition n} {T U : Filling p} (hc : Columns T)
+theorem pairs_preserved {n : ℕ} {p : 𝒞             n} {T U : Filling p} (hc : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1)
     (hfix : ∀ c, ¬ free T lo hi c → U c = T c) (hband : ∀ c, free T lo hi c → band lo hi (U c))
     (i : cells p) : (pairedLow U lo hi i ↔ pairedLow T lo hi i) ∧
@@ -2418,7 +2428,7 @@ theorem pairs_preserved {n : ℕ} {p : Nat.Partition n} {T U : Filling p} (hc : 
     · rintro ⟨hhi, c, hc, hr, hlo⟩
       exact ⟨keepHigh ⟨hhi, c, hc, hr, hlo⟩, c, hc, hr, keepLow ⟨hlo, i, hc, hr, hhi⟩⟩
 
-theorem free_preserved {n : ℕ} {p : Nat.Partition n} {T U : Filling p} (hc : Columns T)
+theorem free_preserved {n : ℕ} {p : 𝒞             n} {T U : Filling p} (hc : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1)
     (hfix : ∀ c, ¬ free T lo hi c → U c = T c) (hband : ∀ c, free T lo hi c → band lo hi (U c))
     (i : cells p) : free U lo hi i ↔ free T lo hi i := by
@@ -2430,45 +2440,45 @@ end BenderKnuthPreservation
 
 namespace MonotoneBitRows
 
-private def zeros {m : ℕ} (w : Fin m → Bool) : ℕ := (Finset.univ.filter fun i => w i = false).card
+private def zeros {m : ℕ} (w : Fin m → Bool) : ℕ := (𝒥.filter           fun i => w i = false).card
 
-private def ones {m : ℕ} (w : Fin m → Bool) : ℕ := (Finset.univ.filter fun i => w i = true).card
+private def ones {m : ℕ} (w : Fin m → Bool) : ℕ := (𝒥.filter           fun i => w i = true).card
 
 private def threshold {m : ℕ} (cut : ℕ) (i : Fin m) : Bool := decide (cut ≤ i.val)
 
 private def exchange {m : ℕ} (w : Fin m → Bool) : Fin m → Bool := threshold (ones w)
 
 private theorem prefix_card {m k : ℕ} (hk : k ≤ m) :
-    (Finset.univ.filter (fun i : Fin m => i.val < k)).card = k := by
+    (𝒥.filter           (fun i : Fin m => i.val < k)).card = k := by
   by_cases hk' : k = m
   · subst k
     simp
   · have hlt := lt_of_le_of_ne hk hk'
     let b : Fin m := ⟨k, hlt⟩
-    have he : (Finset.univ.filter (fun i : Fin m => i.val < k)) = Finset.Iio b := by
+    have he : (𝒥.filter           (fun i : Fin m => i.val < k)) = 𝕨          b := by
       ext i
       simp [b, Fin.lt_def]
     rw [he, Fin.card_Iio]
 
 theorem counts {m : ℕ} (w : Fin m → Bool) : zeros w + ones w = m := by
   classical
-  let Z : Finset (Fin m) := Finset.univ.filter fun i => w i = false
-  let O : Finset (Fin m) := Finset.univ.filter fun i => w i = true
-  have he : Z ∪ O = Finset.univ := by
+  let Z : Finset (Fin m) := 𝒥.filter           fun i => w i = false
+  let O : Finset (Fin m) := 𝒥.filter           fun i => w i = true
+  have he : Z ∪ O = 𝒥           := by
     ext i
     cases h : w i <;> simp [Z, O, h]
-  have hd : Disjoint Z O := Finset.disjoint_left.mpr fun i hi hj => by
-    have h₁ := (Finset.mem_filter.mp hi).2
-    have h₂ := (Finset.mem_filter.mp hj).2
+  have hd : Disjoint Z O := 𝓂.mpr                    fun i hi hj => by
+    have h₁ := (𝒜.mp                 hi).2
+    have h₂ := (𝒜.mp                 hj).2
     rw [h₁] at h₂
     contradiction
   change Z.card + O.card = m
-  rw [← Finset.card_union_of_disjoint hd, he, Finset.card_univ, Fintype.card_fin]
+  rw [← 𝒲                             hd, he, 𝕢               , 𝕓               ]
 
 theorem zeros_threshold {m k : ℕ} (hk : k ≤ m) : zeros (threshold (m := m) k) = k := by
   unfold zeros threshold
-  have he : (Finset.univ.filter fun i : Fin m => decide (k ≤ i.val) = false) =
-      Finset.univ.filter fun i : Fin m => i.val < k := by
+  have he : (𝒥.filter           fun i : Fin m => decide (k ≤ i.val) = false) =
+      𝒥.filter           fun i : Fin m => i.val < k := by
     ext i
     simp
   rw [he, prefix_card hk]
@@ -2489,11 +2499,11 @@ theorem exchange_counts {m : ℕ} (w : Fin m → Bool) :
   exact ⟨hZero, by omega⟩
 
 theorem from_counts {m : ℕ} {w : Fin m → Bool} (hw : Monotone w) : w = threshold (zeros w) := by
-  let positive := Finset.univ.filter fun i : Fin m => w i = true
+  let positive := 𝒥.filter           fun i : Fin m => w i = true
   obtain ⟨k, hk, hkiff⟩ : ∃ k ≤ m, ∀ i : Fin m, w i = false ↔ i.val < k := by
     by_cases hb : positive.Nonempty
     · let j := positive.min' hb
-      have hj : w j = true := (Finset.mem_filter.mp (positive.min'_mem hb)).2
+      have hj : w j = true := (𝒜.mp                 (positive.min'_mem hb)).2
       refine ⟨j.val, j.isLt.le, fun i => ⟨?_, ?_⟩⟩
       · intro hfalse
         by_contra! hge
@@ -2505,16 +2515,16 @@ theorem from_counts {m : ℕ} {w : Fin m → Bool} (hw : Monotone w) : w = thres
         · rfl
         · exfalso
           exact (not_le_of_gt (show i < j from hlt))
-            (positive.min'_le i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩))
+            (positive.min'_le i (𝒜.mpr                 ⟨𝒢               _, hi⟩))
     · refine ⟨m, le_rfl, fun i => ⟨fun _ => i.isLt, ?_⟩⟩
       intro _
       cases hi : w i
       · rfl
-      · exact False.elim (hb ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩)
+      · exact False.elim (hb ⟨i, 𝒜.mpr                 ⟨𝒢               _, hi⟩⟩)
   have hzero : zeros w = k := by
     unfold zeros
-    have he : (Finset.univ.filter fun i : Fin m => w i = false) =
-        Finset.univ.filter fun i : Fin m => i.val < k := by ext i; simp [hkiff]
+    have he : (𝒥.filter           fun i : Fin m => w i = false) =
+        𝒥.filter           fun i : Fin m => i.val < k := by ext i; simp [hkiff]
     rw [he, prefix_card hk]
   rw [hzero]
   funext i
@@ -2522,7 +2532,7 @@ theorem from_counts {m : ℕ} {w : Fin m → Bool} (hw : Monotone w) : w = thres
   cases h : w i
   · have hlt := hi.mp h
     simp [threshold, Nat.not_le_of_gt hlt]
-  · have hge : k ≤ i.val := Nat.le_of_not_lt (fun hlt => by have := hi.mpr hlt; simp [h] at this)
+  · have hge : k ≤ i.val := 𝒻                (fun hlt => by have := hi.mpr hlt; simp [h] at this)
     simp [threshold, hge]
 
 theorem exchange_twice {m : ℕ} {w : Fin m → Bool} (hw : Monotone w) : exchange (exchange w) = w := by
@@ -2536,46 +2546,46 @@ namespace BenderKnuthSwap
 open OMA.S_mo_506584 (cells)
 open BenderKnuthRows BenderKnuthPreservation
 
-private abbrev Mask {n : ℕ} (p : Nat.Partition n) := (cells p) → Prop
+private abbrev Mask {n : ℕ} (p : 𝒞             n) := (cells p) → Prop
 
-private noncomputable def rowColumns {n : ℕ} {p : Nat.Partition n} (F : Mask p) (r : ℕ) : Finset ℕ := by
+private noncomputable def rowColumns {n : ℕ} {p : 𝒞             n} (F : Mask p) (r : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.range n).filter fun j => ∃ h : (r, j) ∈ cells p, F ⟨(r, j), h⟩
+  exact (𝒯            n).filter fun j => ∃ h : (r, j) ∈ cells p, F ⟨(r, j), h⟩
 
-private noncomputable def rowSlots {n : ℕ} {p : Nat.Partition n} (F : Mask p) (r : ℕ) :
+private noncomputable def rowSlots {n : ℕ} {p : 𝒞             n} (F : Mask p) (r : ℕ) :
     Fin (rowColumns F r).card ≃o ↥(rowColumns F r) := (rowColumns F r).orderIsoOfFin rfl
 
-theorem column_mem {n : ℕ} {p : Nat.Partition n} (F : Mask p) {r : ℕ} (c : cells p)
+theorem column_mem {n : ℕ} {p : 𝒞             n} (F : Mask p) {r : ℕ} (c : cells p)
     (hr : c.val.1 = r) (hf : F c) : c.val.2 ∈ rowColumns F r := by
   classical
   obtain ⟨⟨i,j⟩, hc⟩ := c
   change i = r at hr
   subst r
   unfold rowColumns
-  have hj : j ∈ Finset.range n := (Finset.mem_product.mp (Finset.mem_filter.mp hc).1).2
-  exact Finset.mem_filter.mpr ⟨hj, hc, hf⟩
+  have hj : j ∈ 𝒯            n := (𝓅.mp                  (𝒜.mp                 hc).1).2
+  exact 𝒜.mpr                 ⟨hj, hc, hf⟩
 
-private noncomputable def cellAt {n : ℕ} {p : Nat.Partition n} (F : Mask p) (r : ℕ)
+private noncomputable def cellAt {n : ℕ} {p : 𝒞             n} (F : Mask p) (r : ℕ)
     (j : ↥(rowColumns F r)) : cells p := ⟨(r, j.val), by
   have hj := j.prop
   classical
   unfold rowColumns at hj
-  obtain ⟨h, _⟩ := (Finset.mem_filter.mp hj).2
+  obtain ⟨h, _⟩ := (𝒜.mp                 hj).2
   exact h⟩
 
-theorem cellAt_free {n : ℕ} {p : Nat.Partition n} (F : Mask p) (r : ℕ) (j : ↥(rowColumns F r)) :
+theorem cellAt_free {n : ℕ} {p : 𝒞             n} (F : Mask p) (r : ℕ) (j : ↥(rowColumns F r)) :
     F (cellAt F r j) := by
   have hj := j.prop
   classical
   unfold rowColumns at hj
-  obtain ⟨h, hp⟩ := (Finset.mem_filter.mp hj).2
+  obtain ⟨h, hp⟩ := (𝒜.mp                 hj).2
   exact hp
 
-private noncomputable def rank {n : ℕ} {p : Nat.Partition n} (F : Mask p) (r : ℕ) (c : cells p)
+private noncomputable def rank {n : ℕ} {p : 𝒞             n} (F : Mask p) (r : ℕ) (c : cells p)
     (hr : c.val.1 = r) (hf : F c) : Fin (rowColumns F r).card :=
   (rowSlots F r).symm ⟨c.val.2, column_mem F c hr hf⟩
 
-theorem cellAt_rank {n : ℕ} {p : Nat.Partition n} (F : Mask p) (r : ℕ) (c : cells p)
+theorem cellAt_rank {n : ℕ} {p : 𝒞             n} (F : Mask p) (r : ℕ) (c : cells p)
     (hr : c.val.1 = r) (hf : F c) : cellAt F r (rowSlots F r (rank F r c hr hf)) = c := by
   unfold rank
   rw [OrderIso.apply_symm_apply]
@@ -2584,10 +2594,10 @@ theorem cellAt_rank {n : ℕ} {p : Nat.Partition n} (F : Mask p) (r : ℕ) (c : 
 
 private def decode {n : ℕ} (lo hi : Fin n) (b : Bool) : Fin n := if b then hi else lo
 
-private noncomputable def bits {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p) (hi : Fin n)
+private noncomputable def bits {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p) (hi : Fin n)
     (r : ℕ) (j : Fin (rowColumns F r).card) : Bool := decide (T (cellAt F r (rowSlots F r j)) = hi)
 
-theorem bits_mono {n : ℕ} {p : Nat.Partition n} (F : Mask p) {T : Filling p} (hr : Rows T)
+theorem bits_mono {n : ℕ} {p : 𝒞             n} (F : Mask p) {T : Filling p} (hr : Rows T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) (hf : ∀ c, F c → band lo hi (T c)) (r : ℕ) :
     Monotone (bits F T hi r) := by
   intro j k hjk
@@ -2605,29 +2615,29 @@ theorem bits_mono {n : ℕ} {p : Nat.Partition n} (F : Mask p) {T : Filling p} (
     simp [hc, he]
   · simp [hc]
 
-private noncomputable def swapWith {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p)
+private noncomputable def swapWith {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p)
     (lo hi : Fin n) : Filling p := by
   classical
   exact fun c => if hf : F c then
     decode lo hi (MonotoneBitRows.exchange (bits F T hi c.val.1) (rank F c.val.1 c rfl hf))
     else T c
 
-theorem swapWith_fixed {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p) (lo hi : Fin n)
+theorem swapWith_fixed {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p) (lo hi : Fin n)
     (c : cells p) (hf : ¬ F c) : swapWith F T lo hi c = T c := by simp [swapWith, hf]
 
-theorem swapWith_active {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p) (lo hi : Fin n)
+theorem swapWith_active {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p) (lo hi : Fin n)
     (r : ℕ) (c : cells p) (hr : c.val.1 = r) (hf : F c) :
     swapWith F T lo hi c = decode lo hi (MonotoneBitRows.exchange (bits F T hi r) (rank F r c hr hf)) := by
   subst r
   simp [swapWith, hf]
 
-theorem active_band {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p) (lo hi : Fin n)
+theorem active_band {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p) (lo hi : Fin n)
     (c : cells p) (hf : F c) : band lo hi (swapWith F T lo hi c) := by
   rw [swapWith_active F T lo hi c.val.1 c rfl hf]
   generalize MonotoneBitRows.exchange (bits F T hi c.val.1) (rank F c.val.1 c rfl hf) = b
   cases b <;> simp [band, decode]
 
-theorem swapWith_row {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p) {lo hi : Fin n}
+theorem swapWith_row {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p) {lo hi : Fin n}
     (hstep : hi.val = lo.val + 1) (c d : cells p) (he : c.val.1 = d.val.1) (hp : c.val.2 ≤ d.val.2)
     (hc : F c) (hd : F d) : swapWith F T lo hi c ≤ swapWith F T lo hi d := by
   let r := c.val.1
@@ -2642,21 +2652,21 @@ theorem swapWith_row {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p
   · exact show lo.val ≤ hi.val from by omega
   · exact False.elim ((by decide : ¬ true ≤ false) h)
 
-private noncomputable def swap {n : ℕ} {p : Nat.Partition n} (T : Filling p) (lo hi : Fin n) : Filling p :=
+private noncomputable def swap {n : ℕ} {p : 𝒞             n} (T : Filling p) (lo hi : Fin n) : Filling p :=
   swapWith (free T lo hi) T lo hi
 
-theorem swap_semistandard {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hr : Rows T) (hc : Columns T)
+theorem swap_semistandard {n : ℕ} {p : 𝒞             n} {T : Filling p} (hr : Rows T) (hc : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) : Rows (swap T lo hi) ∧ Columns (swap T lo hi) := by
   refine ⟨rows_preserved hr hc hstep (swapWith_fixed _ _ _ _) (active_band _ _ _ _) ?_,
     columns_preserved hc hstep (swapWith_fixed _ _ _ _) (active_band _ _ _ _)⟩
   exact swapWith_row _ _ hstep
 
-theorem swap_free {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hc : Columns T)
+theorem swap_free {n : ℕ} {p : 𝒞             n} {T : Filling p} (hc : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) : free (swap T lo hi) lo hi = free T lo hi := by
   funext c
   exact propext (free_preserved hc hstep (swapWith_fixed _ _ _ _) (active_band _ _ _ _) c)
 
-theorem bits_swapWith {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p)
+theorem bits_swapWith {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) (r : ℕ) :
     bits F (swapWith F T lo hi) hi r = MonotoneBitRows.exchange (bits F T hi r) := by
   have hne : lo ≠ hi := by
@@ -2672,7 +2682,7 @@ theorem bits_swapWith {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling 
   rw [he]
   cases MonotoneBitRows.exchange (bits F T hi r) j <;> simp [decode, hne]
 
-theorem swapWith_twice {n : ℕ} {p : Nat.Partition n} (F : Mask p) {T : Filling p} (hr : Rows T)
+theorem swapWith_twice {n : ℕ} {p : 𝒞             n} (F : Mask p) {T : Filling p} (hr : Rows T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) (hf : ∀ c, F c → band lo hi (T c)) :
     swapWith F (swapWith F T lo hi) lo hi = T := by
   have hne : lo ≠ hi := by
@@ -2689,7 +2699,7 @@ theorem swapWith_twice {n : ℕ} {p : Nat.Partition n} (F : Mask p) {T : Filling
     rcases hf c hc with hb | hb <;> simp [decode, hb, hne]
   · rw [swapWith_fixed _ _ _ _ _ hc, swapWith_fixed _ _ _ _ _ hc]
 
-theorem swap_twice {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hr : Rows T) (hc : Columns T)
+theorem swap_twice {n : ℕ} {p : 𝒞             n} {T : Filling p} (hr : Rows T) (hc : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) : swap (swap T lo hi) lo hi = T := by
   change swapWith (free (swap T lo hi) lo hi) (swap T lo hi) lo hi = T
   rw [swap_free hc hstep]
@@ -2703,44 +2713,44 @@ open OMA.S_mo_506584 (cells)
 open BenderKnuthRows BenderKnuthPreservation BenderKnuthSwap
 open scoped BigOperators
 
-private noncomputable def rowCount {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p)
+private noncomputable def rowCount {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p)
     (r : ℕ) (a : Fin n) : ℕ := by
   classical
-  exact (Finset.univ.filter fun c : cells p => F c ∧ c.val.1 = r ∧ T c = a).card
+  exact (𝒥.filter           fun c : cells p => F c ∧ c.val.1 = r ∧ T c = a).card
 
-private noncomputable def freeCount {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p) (a : Fin n) : ℕ := by
+private noncomputable def freeCount {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p) (a : Fin n) : ℕ := by
   classical
-  exact (Finset.univ.filter fun c : cells p => F c ∧ T c = a).card
+  exact (𝒥.filter           fun c : cells p => F c ∧ T c = a).card
 
 private theorem bit_spec {n : ℕ} {lo hi a : Fin n} (hne : lo ≠ hi) (ha : band lo hi a) (b : Bool) :
     decide (a = hi) = b ↔ a = decode lo hi b := by
   rcases ha with rfl | rfl <;> cases b <;> simp [decode, hne, Ne.symm hne]
 
-theorem row_bit_count {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p)
+theorem row_bit_count {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p)
     {lo hi : Fin n} (hne : lo ≠ hi) (hF : ∀ c, F c → band lo hi (T c)) (r : ℕ) (b : Bool) :
-    (Finset.univ.filter fun j => bits F T hi r j = b).card = rowCount F T r (decode lo hi b) := by
+    (𝒥.filter           fun j => bits F T hi r j = b).card = rowCount F T r (decode lo hi b) := by
   classical
   unfold rowCount
-  apply Finset.card_bij (fun j _ => cellAt F r (rowSlots F r j))
+  apply 𝓇               (fun j _ => cellAt F r (rowSlots F r j))
   · intro j hj
     have hf := cellAt_free F r (rowSlots F r j)
-    have hb := (Finset.mem_filter.mp hj).2
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hf, rfl, (bit_spec hne (hF _ hf) b).mp hb⟩
+    have hb := (𝒜.mp                 hj).2
+    exact 𝒜.mpr                 ⟨𝒢               _, hf, rfl, (bit_spec hne (hF _ hf) b).mp hb⟩
   · intro i _ j _ he
     apply (rowSlots F r).injective
     apply Subtype.ext
     exact congrArg (fun c : cells p => c.val.2) he
   · intro c hc
-    obtain ⟨_, hF', hr, hval⟩ := Finset.mem_filter.mp hc
+    obtain ⟨_, hF', hr, hval⟩ := 𝒜.mp                 hc
     let j := rank F r c hr hF'
     have hj : cellAt F r (rowSlots F r j) = c := cellAt_rank F r c hr hF'
     have hb : bits F T hi r j = b := by
       unfold bits
       rw [hj]
       exact (bit_spec hne (hF _ hF') b).mpr hval
-    exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb⟩, hj⟩
+    exact ⟨j, 𝒜.mpr                 ⟨𝒢               _, hb⟩, hj⟩
 
-theorem row_swap_counts {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p)
+theorem row_swap_counts {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) (hF : ∀ c, F c → band lo hi (T c)) (r : ℕ) :
     rowCount F (swapWith F T lo hi) r lo = rowCount F T r hi ∧
     rowCount F (swapWith F T lo hi) r hi = rowCount F T r lo := by
@@ -2757,29 +2767,29 @@ theorem row_swap_counts {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Fillin
   exact ⟨afterLow.symm.trans ((MonotoneBitRows.exchange_counts _).1.trans beforeHigh),
     afterHigh.symm.trans ((MonotoneBitRows.exchange_counts _).2.trans beforeLow)⟩
 
-theorem total_rows {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p) (a : Fin n) :
-    freeCount F T a = ∑ r ∈ Finset.range n, rowCount F T r a := by
+theorem total_rows {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p) (a : Fin n) :
+    freeCount F T a = ∑ r ∈ 𝒯            n, rowCount F T r a := by
   classical
   unfold freeCount rowCount
-  let S := Finset.univ.filter fun c : cells p => F c ∧ T c = a
-  have into : (S : Set (cells p)).MapsTo (fun c => c.val.1) (Finset.range n : Set ℕ) := by
+  let S := 𝒥.filter           fun c : cells p => F c ∧ T c = a
+  have into : (S : Set (cells p)).MapsTo (fun c => c.val.1) (𝒯            n : Set ℕ) := by
     intro c _
-    exact (Finset.mem_product.mp (Finset.mem_filter.mp c.prop).1).1
+    exact (𝓅.mp                  (𝒜.mp                 c.prop).1).1
   change S.card = _
-  rw [Finset.card_eq_sum_card_fiberwise into]
-  apply Finset.sum_congr rfl
+  rw [𝕦                                 into]
+  apply 𝒳                rfl
   intro r _
   congr 1
   ext c
   simp [S, and_left_comm, and_comm]
 
-theorem free_swap_counts {n : ℕ} {p : Nat.Partition n} (F : Mask p) (T : Filling p)
+theorem free_swap_counts {n : ℕ} {p : 𝒞             n} (F : Mask p) (T : Filling p)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) (hF : ∀ c, F c → band lo hi (T c)) :
     freeCount F (swapWith F T lo hi) lo = freeCount F T hi ∧
     freeCount F (swapWith F T lo hi) hi = freeCount F T lo := by
   simp_rw [total_rows]
-  exact ⟨Finset.sum_congr rfl (fun r _ => (row_swap_counts F T hstep hF r).1),
-    Finset.sum_congr rfl (fun r _ => (row_swap_counts F T hstep hF r).2)⟩
+  exact ⟨𝒳                rfl (fun r _ => (row_swap_counts F T hstep hF r).1),
+    𝒳                rfl (fun r _ => (row_swap_counts F T hstep hF r).2)⟩
 
 end BenderKnuthCounts
 
@@ -2788,18 +2798,18 @@ namespace BenderKnuthKostka
 open OMA.S_mo_506584 (cells kostka)
 open BenderKnuthRows BenderKnuthPreservation BenderKnuthSwap BenderKnuthCounts
 
-private def entryCount {n : ℕ} {p : Nat.Partition n} (T : Filling p) (a : Fin n) : ℕ :=
-  (Finset.univ.filter fun c => T c = a).card
+private def entryCount {n : ℕ} {p : 𝒞             n} (T : Filling p) (a : Fin n) : ℕ :=
+  (𝒥.filter           fun c => T c = a).card
 
-private noncomputable def lowPairs {n : ℕ} {p : Nat.Partition n} (T : Filling p) (lo hi : Fin n) : Finset (cells p) := by
+private noncomputable def lowPairs {n : ℕ} {p : 𝒞             n} (T : Filling p) (lo hi : Fin n) : Finset (cells p) := by
   classical
-  exact Finset.univ.filter (pairedLow T lo hi)
+  exact 𝒥.filter           (pairedLow T lo hi)
 
-private noncomputable def highPairs {n : ℕ} {p : Nat.Partition n} (T : Filling p) (lo hi : Fin n) : Finset (cells p) := by
+private noncomputable def highPairs {n : ℕ} {p : 𝒞             n} (T : Filling p) (lo hi : Fin n) : Finset (cells p) := by
   classical
-  exact Finset.univ.filter (pairedHigh T lo hi)
+  exact 𝒥.filter           (pairedHigh T lo hi)
 
-private theorem column_injective_at_value {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hc : Columns T)
+private theorem column_injective_at_value {n : ℕ} {p : 𝒞             n} {T : Filling p} (hc : Columns T)
     {c d : cells p} (he : c.val.2 = d.val.2) (ht : T c = T d) : c = d := by
   apply Subtype.ext
   refine Prod.ext ?_ he
@@ -2808,83 +2818,83 @@ private theorem column_injective_at_value {n : ℕ} {p : Nat.Partition n} {T : F
   · exact lt_irrefl _ (ht ▸ hc c d he h)
   · exact lt_irrefl _ (ht ▸ hc d c he.symm h)
 
-theorem pair_counts {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hc : Columns T) (lo hi : Fin n) :
+theorem pair_counts {n : ℕ} {p : 𝒞             n} {T : Filling p} (hc : Columns T) (lo hi : Fin n) :
     (lowPairs T lo hi).card = (highPairs T lo hi).card := by
   classical
   let col (c : cells p) := c.val.2
   have hl : Set.InjOn col (lowPairs T lo hi) := by
     intro c hc' d hd he
-    have h₁ := (Finset.mem_filter.mp (show c ∈ lowPairs T lo hi from hc')).2.1
-    have h₂ := (Finset.mem_filter.mp (show d ∈ lowPairs T lo hi from hd)).2.1
+    have h₁ := (𝒜.mp                 (show c ∈ lowPairs T lo hi from hc')).2.1
+    have h₂ := (𝒜.mp                 (show d ∈ lowPairs T lo hi from hd)).2.1
     exact column_injective_at_value hc he (h₁.trans h₂.symm)
   have hh : Set.InjOn col (highPairs T lo hi) := by
     intro c hc' d hd he
-    have h₁ := (Finset.mem_filter.mp (show c ∈ highPairs T lo hi from hc')).2.1
-    have h₂ := (Finset.mem_filter.mp (show d ∈ highPairs T lo hi from hd)).2.1
+    have h₁ := (𝒜.mp                 (show c ∈ highPairs T lo hi from hc')).2.1
+    have h₂ := (𝒜.mp                 (show d ∈ highPairs T lo hi from hd)).2.1
     exact column_injective_at_value hc he (h₁.trans h₂.symm)
   have himage : (lowPairs T lo hi).image col = (highPairs T lo hi).image col := by
     ext a
     constructor
     · intro h
-      obtain ⟨c, hmem, he⟩ := Finset.mem_image.mp h
-      obtain ⟨hlo, d, hcol, hr, hhi⟩ := (Finset.mem_filter.mp hmem).2
-      exact Finset.mem_image.mpr ⟨d, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hhi, c, hcol, hr, hlo⟩,
+      obtain ⟨c, hmem, he⟩ := 𝓛.mp                h
+      obtain ⟨hlo, d, hcol, hr, hhi⟩ := (𝒜.mp                 hmem).2
+      exact 𝓛.mpr                ⟨d, 𝒜.mpr                 ⟨𝒢               _, hhi, c, hcol, hr, hlo⟩,
         hcol.symm.trans he⟩
     · intro h
-      obtain ⟨d, hmem, he⟩ := Finset.mem_image.mp h
-      obtain ⟨hhi, c, hcol, hr, hlo⟩ := (Finset.mem_filter.mp hmem).2
-      exact Finset.mem_image.mpr ⟨c, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlo, d, hcol, hr, hhi⟩,
+      obtain ⟨d, hmem, he⟩ := 𝓛.mp                h
+      obtain ⟨hhi, c, hcol, hr, hlo⟩ := (𝒜.mp                 hmem).2
+      exact 𝓛.mpr                ⟨c, 𝒜.mpr                 ⟨𝒢               _, hlo, d, hcol, hr, hhi⟩,
         hcol.trans he⟩
-  exact (Finset.card_image_of_injOn hl).symm.trans
-    ((congrArg Finset.card himage).trans (Finset.card_image_of_injOn hh))
+  exact (𝔍                          hl).symm.trans
+    ((congrArg 𝔘           himage).trans (𝔍                          hh))
 
-private theorem low_partition {n : ℕ} {p : Nat.Partition n} (T : Filling p) {lo hi : Fin n} (hne : lo ≠ hi) :
+private theorem low_partition {n : ℕ} {p : 𝒞             n} (T : Filling p) {lo hi : Fin n} (hne : lo ≠ hi) :
     entryCount T lo = (lowPairs T lo hi).card + freeCount (free T lo hi) T lo := by
   classical
   let A := lowPairs T lo hi
-  let B := Finset.univ.filter fun c : cells p => free T lo hi c ∧ T c = lo
-  have he : Finset.univ.filter (fun c : cells p => T c = lo) = A ∪ B := by
+  let B := 𝒥.filter           fun c : cells p => free T lo hi c ∧ T c = lo
+  have he : 𝒥.filter           (fun c : cells p => T c = lo) = A ∪ B := by
     ext c
     constructor
     · intro hc
-      have hlo := (Finset.mem_filter.mp hc).2
+      have hlo := (𝒜.mp                 hc).2
       by_cases hp : pairedLow T lo hi c
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩)
+      · exact 𝓚                     _ (𝒜.mpr                 ⟨𝒢               _, hp⟩)
       · have hn : ¬ pairedHigh T lo hi c := fun h => hne (hlo.symm.trans h.1)
-        exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨Or.inl hlo, hp, hn⟩, hlo⟩)
+        exact 𝓵                      _ (𝒜.mpr                 ⟨𝒢               _, ⟨Or.inl hlo, hp, hn⟩, hlo⟩)
     · intro hc
-      rcases Finset.mem_union.mp hc with h | h
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp h).2.1⟩
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp h).2.2⟩
-  have hd : Disjoint A B := Finset.disjoint_left.mpr (fun _ ha hb =>
-    (Finset.mem_filter.mp hb).2.1.2.1 (Finset.mem_filter.mp ha).2)
+      rcases 𝒾.mp                hc with h | h
+      · exact 𝒜.mpr                 ⟨𝒢               _, (𝒜.mp                 h).2.1⟩
+      · exact 𝒜.mpr                 ⟨𝒢               _, (𝒜.mp                 h).2.2⟩
+  have hd : Disjoint A B := 𝓂.mpr                    (fun _ ha hb =>
+    (𝒜.mp                 hb).2.1.2.1 (𝒜.mp                 ha).2)
   unfold entryCount freeCount
-  rw [he, Finset.card_union_of_disjoint hd]
+  rw [he, 𝒲                             hd]
 
-private theorem high_partition {n : ℕ} {p : Nat.Partition n} (T : Filling p) {lo hi : Fin n} (hne : lo ≠ hi) :
+private theorem high_partition {n : ℕ} {p : 𝒞             n} (T : Filling p) {lo hi : Fin n} (hne : lo ≠ hi) :
     entryCount T hi = (highPairs T lo hi).card + freeCount (free T lo hi) T hi := by
   classical
   let A := highPairs T lo hi
-  let B := Finset.univ.filter fun c : cells p => free T lo hi c ∧ T c = hi
-  have he : Finset.univ.filter (fun c : cells p => T c = hi) = A ∪ B := by
+  let B := 𝒥.filter           fun c : cells p => free T lo hi c ∧ T c = hi
+  have he : 𝒥.filter           (fun c : cells p => T c = hi) = A ∪ B := by
     ext c
     constructor
     · intro hc
-      have hhi := (Finset.mem_filter.mp hc).2
+      have hhi := (𝒜.mp                 hc).2
       by_cases hp : pairedHigh T lo hi c
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩)
+      · exact 𝓚                     _ (𝒜.mpr                 ⟨𝒢               _, hp⟩)
       · have hn : ¬ pairedLow T lo hi c := fun h => hne (h.1.symm.trans hhi)
-        exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨Or.inr hhi, hn, hp⟩, hhi⟩)
+        exact 𝓵                      _ (𝒜.mpr                 ⟨𝒢               _, ⟨Or.inr hhi, hn, hp⟩, hhi⟩)
     · intro hc
-      rcases Finset.mem_union.mp hc with h | h
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp h).2.1⟩
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp h).2.2⟩
-  have hd : Disjoint A B := Finset.disjoint_left.mpr (fun _ ha hb =>
-    (Finset.mem_filter.mp hb).2.1.2.2 (Finset.mem_filter.mp ha).2)
+      rcases 𝒾.mp                hc with h | h
+      · exact 𝒜.mpr                 ⟨𝒢               _, (𝒜.mp                 h).2.1⟩
+      · exact 𝒜.mpr                 ⟨𝒢               _, (𝒜.mp                 h).2.2⟩
+  have hd : Disjoint A B := 𝓂.mpr                    (fun _ ha hb =>
+    (𝒜.mp                 hb).2.1.2.2 (𝒜.mp                 ha).2)
   unfold entryCount freeCount
-  rw [he, Finset.card_union_of_disjoint hd]
+  rw [he, 𝒲                             hd]
 
-theorem entry_swap {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hc : Columns T)
+theorem entry_swap {n : ℕ} {p : 𝒞             n} {T : Filling p} (hc : Columns T)
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1) (a : Fin n) :
     entryCount (swap T lo hi) a = entryCount T (Equiv.swap lo hi a) := by
   classical
@@ -2898,11 +2908,11 @@ theorem entry_swap {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hc : Columns
   have hfl : free U lo hi = F := swap_free hc hstep
   have hpl : lowPairs U lo hi = lowPairs T lo hi := by
     ext c
-    simpa only [lowPairs, Finset.mem_filter, Finset.mem_univ, true_and] using
+    simpa only [lowPairs, 𝒜                , 𝒢              , true_and] using
       (pairs_preserved (U := U) hc hstep hfix hband c).1
   have hph : highPairs U lo hi = highPairs T lo hi := by
     ext c
-    simpa only [highPairs, Finset.mem_filter, Finset.mem_univ, true_and] using
+    simpa only [highPairs, 𝒜                , 𝒢              , true_and] using
       (pairs_preserved (U := U) hc hstep hfix hband c).2
   have hp := pair_counts hc lo hi
   change entryCount U a = _
@@ -2916,7 +2926,7 @@ theorem entry_swap {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hc : Columns
       unfold entryCount
       congr 1
       ext c
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [𝒜                , 𝒢              , true_and]
       by_cases hf : F c
       · have hn₁ : T c ≠ a := fun h => hf.1.elim (fun q => ha (h.symm.trans q)) (fun q => hb (h.symm.trans q))
         have hn₂ : U c ≠ a := fun h => (hband c hf).elim
@@ -2924,41 +2934,41 @@ theorem entry_swap {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hc : Columns
         simp [hn₁, hn₂]
       · rw [show U c = T c from hfix c hf]
 
-private noncomputable def counted {n : ℕ} (p : Nat.Partition n) (w : ℕ → ℕ) : Finset (Filling p) := by
+private noncomputable def counted {n : ℕ} (p : 𝒞             n) (w : ℕ → ℕ) : Finset (Filling p) := by
   classical
-  exact Finset.univ.filter fun T => Rows T ∧ Columns T ∧ ∀ a, entryCount T a = w a.val
+  exact 𝒥.filter           fun T => Rows T ∧ Columns T ∧ ∀ a, entryCount T a = w a.val
 
-theorem counted_card {n : ℕ} (p : Nat.Partition n) (w : ℕ → ℕ) : (counted p w).card = kostka p w := by
+theorem counted_card {n : ℕ} (p : 𝒞             n) (w : ℕ → ℕ) : (counted p w).card = kostka p w := by
   classical
   unfold counted kostka
-  apply congrArg Finset.card
+  apply congrArg 𝔘          
   ext T
   simp [Rows, Columns, entryCount]
 
-private theorem maps_counted {n : ℕ} {p : Nat.Partition n} {w w' : ℕ → ℕ}
+private theorem maps_counted {n : ℕ} {p : 𝒞             n} {w w' : ℕ → ℕ}
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1)
     (hw : ∀ a : Fin n, w' a.val = w (Equiv.swap lo hi a).val)
     {T : Filling p} (hT : T ∈ counted p w) : swap T lo hi ∈ counted p w' := by
   classical
   unfold counted at hT ⊢
-  obtain ⟨_, hr, hc, hm⟩ := Finset.mem_filter.mp hT
+  obtain ⟨_, hr, hc, hm⟩ := 𝒜.mp                 hT
   obtain ⟨hr', hc'⟩ := swap_semistandard hr hc hstep
-  refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr', hc', ?_⟩
+  refine 𝒜.mpr                 ⟨𝒢               _, hr', hc', ?_⟩
   intro a
   rw [entry_swap hc hstep a, hm, hw]
 
 set_option maxHeartbeats 2500000 in
-theorem kostka_adjacent {n : ℕ} (p : Nat.Partition n) {w w' : ℕ → ℕ}
+theorem kostka_adjacent {n : ℕ} (p : 𝒞             n) {w w' : ℕ → ℕ}
     {lo hi : Fin n} (hstep : hi.val = lo.val + 1)
     (hw : ∀ a : Fin n, w' a.val = w (Equiv.swap lo hi a).val) : kostka p w = kostka p w' := by
   classical
   rw [← counted_card p w, ← counted_card p w']
-  apply Finset.card_bij (fun T _ => swap T lo hi)
+  apply 𝓇               (fun T _ => swap T lo hi)
   · exact fun _ h => maps_counted hstep hw h
   · intro T hT U hU he
     unfold counted at hT hU
-    obtain ⟨_, hrT, hcT, _⟩ := Finset.mem_filter.mp hT
-    obtain ⟨_, hrU, hcU, _⟩ := Finset.mem_filter.mp hU
+    obtain ⟨_, hrT, hcT, _⟩ := 𝒜.mp                 hT
+    obtain ⟨_, hrU, hcU, _⟩ := 𝒜.mp                 hU
     have hs := congrArg (fun S => swap S lo hi) he
     simpa only [swap_twice hrT hcT hstep, swap_twice hrU hcU hstep] using hs
   · intro U hU
@@ -2966,21 +2976,21 @@ theorem kostka_adjacent {n : ℕ} (p : Nat.Partition n) {w w' : ℕ → ℕ}
       rw [hw, Equiv.swap_apply_self]
     have ht : swap U lo hi ∈ counted p w := maps_counted hstep hw' hU
     unfold counted at hU
-    obtain ⟨_, hr, hc, _⟩ := Finset.mem_filter.mp hU
+    obtain ⟨_, hr, hc, _⟩ := 𝒜.mp                 hU
     exact ⟨swap U lo hi, ht, swap_twice hr hc hstep⟩
 
 set_option maxHeartbeats 2500000 in
-theorem weights_congr {n : ℕ} (p : Nat.Partition n) {w w' : ℕ → ℕ}
+theorem weights_congr {n : ℕ} (p : 𝒞             n) {w w' : ℕ → ℕ}
     (h : ∀ a : Fin n, w a.val = w' a.val) : kostka p w = kostka p w' := by
   classical
   rw [← counted_card p w, ← counted_card p w']
-  apply congrArg Finset.card
+  apply congrArg 𝔘          
   ext T
-  simp only [counted, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [counted, 𝒜                , 𝒢              , true_and]
   simp_rw [h]
 
 set_option maxHeartbeats 2500000 in
-theorem kostka_perm {n : ℕ} (p : Nat.Partition n) (s : Equiv.Perm (Fin n))
+theorem kostka_perm {n : ℕ} (p : 𝒞             n) (s : Equiv.Perm (Fin n))
     {w w' : ℕ → ℕ} (h : ∀ a : Fin n, w' a.val = w (s a).val) : kostka p w = kostka p w' := by
   cases n with
   | zero => exact weights_congr p (fun a => Fin.elim0 a)
@@ -3023,26 +3033,26 @@ theorem extend_at {n : ℕ} (q : Fin n → ℕ) (i : Fin n) : extendContent q i.
 
 private def hasContent {n : ℕ} (q : Fin n → ℕ) (w : Word n) : Prop := ∀ i, occurrences w i = q i
 
-private noncomputable def shapeClass {n : ℕ} (shape : Word n → Nat.Partition n)
-    (q : Fin n → ℕ) (μ : Nat.Partition n) : Finset (Word n) := by
+private noncomputable def shapeClass {n : ℕ} (shape : Word n → 𝒞             n)
+    (q : Fin n → ℕ) (μ : 𝒞             n) : Finset (Word n) := by
   classical
-  exact Finset.univ.filter fun w => hasContent q w ∧ shape w = μ
+  exact 𝒥.filter           fun w => hasContent q w ∧ shape w = μ
 
-theorem mem_class {n : ℕ} (shape : Word n → Nat.Partition n) (q : Fin n → ℕ)
-    (μ : Nat.Partition n) (w : Word n) : w ∈ shapeClass shape q μ ↔ hasContent q w ∧ shape w = μ := by
+theorem mem_class {n : ℕ} (shape : Word n → 𝒞             n) (q : Fin n → ℕ)
+    (μ : 𝒞             n) (w : Word n) : w ∈ shapeClass shape q μ ↔ hasContent q w ∧ shape w = μ := by
   classical
   simp [shapeClass]
 
-private def rowSum {n : ℕ} (μ : Nat.Partition n) (r : ℕ) : ℕ := ∑ i ∈ Finset.range r, row μ i
+private def rowSum {n : ℕ} (μ : 𝒞             n) (r : ℕ) : ℕ := ∑ i ∈ 𝒯            r, row μ i
 
-private def ShapeCovers {n : ℕ} (shape : Word n → Nat.Partition n) : Prop :=
+private def ShapeCovers {n : ℕ} (shape : Word n → 𝒞             n) : Prop :=
   ∀ w r, r ≤ n →
     (∀ mark : Fin n → Option (Fin r), CoverTransport.isCover (fun i => (w i).val) mark →
       (CoverTransport.selected mark).card ≤ rowSum (shape w) r) ∧
     ∃ mark : Fin n → Option (Fin r), CoverTransport.isCover (fun i => (w i).val) mark ∧
       (CoverTransport.selected mark).card = rowSum (shape w) r
 
-private def ShapeCounts {n : ℕ} (shape : Word n → Nat.Partition n) : Prop :=
+private def ShapeCounts {n : ℕ} (shape : Word n → 𝒞             n) : Prop :=
   ∀ q μ, (shapeClass shape q μ).card = numSYT μ * kostka μ (extendContent q)
 
 open Classical in
@@ -3053,18 +3063,18 @@ theorem mass_as_content {n : ℕ} (q : Fin n → ℕ) (w : Word n) :
 private theorem sum_on_finset {T : Type} [Fintype T] [DecidableEq T] (s : Finset T) (a : ℚ) :
     (∑ x, if x ∈ s then a else 0) = (s.card : ℚ) * a := by
   classical
-  rw [← Finset.sum_filter]
+  rw [← 𝔪                ]
   simp
 
 private theorem reciprocal_cancel {r : ℚ} {a : ℕ} (ha : 0 < a) : (a : ℚ) * (r / a) = r := by
   have hq : (a : ℚ) ≠ 0 := by exact_mod_cast ha.ne'
   field_simp
 
-theorem perm_coupling {n : ℕ} (shape : Word n → Nat.Partition n) (cover : ShapeCovers shape)
+theorem perm_coupling {n : ℕ} (shape : Word n → 𝒞             n) (cover : ShapeCovers shape)
     (counts : ShapeCounts shape) (q : Fin n → ℕ) (s : Equiv.Perm (Fin n)) : coupled q (fun i => q (s i)) := by
   classical
   let t (i : Fin n) := q (s i)
-  have hcounts (μ : Nat.Partition n) : (shapeClass shape q μ).card = (shapeClass shape t μ).card := by
+  have hcounts (μ : 𝒞             n) : (shapeClass shape q μ).card = (shapeClass shape t μ).card := by
     have hweights : kostka μ (extendContent q) = kostka μ (extendContent t) :=
       BenderKnuthKostka.kostka_perm μ s (by intro i; rw [extend_at, extend_at])
     rw [counts q μ, counts t μ, hweights]
@@ -3072,10 +3082,10 @@ theorem perm_coupling {n : ℕ} (shape : Word n → Nat.Partition n) (cover : Sh
     unfold contentMultinomial
     rw [show (∏ i, ((t i).factorial : ℚ)) = ∏ i, ((q i).factorial : ℚ) from
       Equiv.prod_comp s (fun i => ((q i).factorial : ℚ))]
-  let amount (μ : Nat.Partition n) : ℚ := ((1 : ℚ) / contentMultinomial q) / (shapeClass shape q μ).card
+  let amount (μ : 𝒞             n) : ℚ := ((1 : ℚ) / contentMultinomial q) / (shapeClass shape q μ).card
   let C (u v : Word n) : ℚ :=
     if hasContent q u then if v ∈ shapeClass shape t (shape u) then amount (shape u) else 0 else 0
-  have hnonneg (μ : Nat.Partition n) : 0 ≤ amount μ :=
+  have hnonneg (μ : 𝒞             n) : 0 ≤ amount μ :=
     div_nonneg (div_nonneg zero_le_one (ContentNormalization.multinomial_pos q).le) (by positivity)
   refine ⟨C, ?_, ?_, ?_, ?_⟩
   · intro u v
@@ -3089,7 +3099,7 @@ theorem perm_coupling {n : ℕ} (shape : Word n → Nat.Partition n) (cover : Sh
     rw [mass_as_content]
     by_cases hu : hasContent q u
     · rw [if_pos hu]
-      have hpos : 0 < (shapeClass shape q (shape u)).card := Finset.card_pos.mpr
+      have hpos : 0 < (shapeClass shape q (shape u)).card := 𝔮.mpr              
         ⟨u, (mem_class shape q _ _).mpr ⟨hu, rfl⟩⟩
       simp only [C, if_pos hu]
       rw [sum_on_finset, ← hcounts]
@@ -3109,7 +3119,7 @@ theorem perm_coupling {n : ℕ} (shape : Word n → Nat.Partition n) (cover : Sh
       rw [if_pos hv, sum_on_finset, ← hmasses]
       have hpos : 0 < (shapeClass shape q (shape v)).card := by
         rw [hcounts]
-        exact Finset.card_pos.mpr ⟨v, (mem_class shape t _ _).mpr ⟨hv, rfl⟩⟩
+        exact 𝔮.mpr               ⟨v, (mem_class shape t _ _).mpr ⟨hv, rfl⟩⟩
       exact reciprocal_cancel hpos
     · have ht : ¬ hasContent (fun i => q (s i)) v := hv
       simp [C, mem_class, hv, ht]
@@ -3131,27 +3141,27 @@ open OMA.S_mo_506584 (row Dom g multinom kostka numSYT)
 open KostkaCouplingChain (Word mass contentMultinomial)
 open KostkaShapeSymmetry
 
-private def sufficient {n : ℕ} (ν : Nat.Partition n) (w : Word n) : Prop :=
+private def sufficient {n : ℕ} (ν : 𝒞             n) (w : Word n) : Prop :=
   ∀ r ≤ n, ∃ mark : Fin n → Option (Fin r), CoverTransport.isCover (fun i => (w i).val) mark ∧
     rowSum ν r ≤ (CoverTransport.selected mark).card
 
-private theorem row_large {n : ℕ} (ν : Nat.Partition n) {r : ℕ} (hr : n ≤ r) : rowSum ν r = n := by
+private theorem row_large {n : ℕ} (ν : 𝒞             n) {r : ℕ} (hr : n ≤ r) : rowSum ν r = n := by
   unfold rowSum
-  have he : (∑ i ∈ Finset.range n, row ν i) = ∑ i ∈ Finset.range r, row ν i := by
-    apply Finset.sum_subset (Finset.range_mono hr)
+  have he : (∑ i ∈ 𝒯            n, row ν i) = ∑ i ∈ 𝒯            r, row ν i := by
+    apply 𝓰                 (𝕜                 hr)
     intro i _ hi
-    exact PartitionTransfers.row_zero ν (Nat.le_of_not_lt (fun hn => hi (Finset.mem_range.mpr hn)))
+    exact PartitionTransfers.row_zero ν (𝒻                (fun hn => hi (𝒰.mpr                hn)))
   rw [← he, PartitionTransfers.row_total]
 
-theorem sufficient_iff {n : ℕ} (shape : Word n → Nat.Partition n) (covers : ShapeCovers shape)
-    (ν : Nat.Partition n) (w : Word n) : sufficient ν w ↔ Dom (shape w) ν := by
+theorem sufficient_iff {n : ℕ} (shape : Word n → 𝒞             n) (covers : ShapeCovers shape)
+    (ν : 𝒞             n) (w : Word n) : sufficient ν w ↔ Dom (shape w) ν := by
   constructor
   · intro hs r
     by_cases hr : r ≤ n
     · obtain ⟨mark, hmark, hsize⟩ := hs r hr
       exact hsize.trans ((covers w r hr).1 mark hmark)
     · change rowSum ν r ≤ rowSum (shape w) r
-      rw [row_large ν (Nat.le_of_lt (lt_of_not_ge hr)), row_large (shape w) (Nat.le_of_lt (lt_of_not_ge hr))]
+      rw [row_large ν (𝔹            (lt_of_not_ge hr)), row_large (shape w) (𝔹            (lt_of_not_ge hr))]
   · intro hd r hr
     obtain ⟨mark, hmark, hsize⟩ := (covers w r hr).2
     exact ⟨mark, hmark, hsize ▸ hd r⟩
@@ -3216,14 +3226,14 @@ open CoverTransport (isCover selected)
 private theorem selected_reindex {n r : ℕ} (before after : Fin n → Option (Fin r))
     (e : Equiv.Perm (Fin n)) (h : ∀ i, (after i).isSome = (before (e i)).isSome) :
     (selected after).card = (selected before).card := by
-  apply Finset.card_bij (fun i _ => e i)
+  apply 𝓇               (fun i _ => e i)
   · intro i hi
-    simpa only [selected, Finset.mem_filter, Finset.mem_univ, true_and, ← h i] using hi
+    simpa only [selected, 𝒜                , 𝒢              , true_and, ← h i] using hi
   · intro i _ j _ hij
     exact e.injective hij
   · intro j hj
     refine ⟨e.symm j, ?_, e.apply_symm_apply j⟩
-    simp only [selected, Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+    simp only [selected, 𝒜                , 𝒢              , true_and] at hj ⊢
     simpa only [h, e.apply_symm_apply] using hj
 
 private theorem adjacent_swap_inversion {n : ℕ} (a b : Fin n) (hab : b.val = a.val + 1)
@@ -3604,8 +3614,8 @@ theorem second_knuth {n r : ℕ} (T : Triple n) (w : Fin n → ℕ)
     (∃ mark : Fin n → Option (Fin r), isCover w mark ∧ (selected mark).card = k) ↔
     (∃ mark : Fin n → Option (Fin r), isCover (fun i => w (Equiv.swap T.second T.third i)) mark ∧
       (selected mark).card = k) := by
-  let M := Finset.univ.sup w
-  have hM (i : Fin n) : w i ≤ M := Finset.le_sup (Finset.mem_univ i)
+  let M := 𝒥.sup           w
+  have hM (i : Fin n) : w i ≤ M := 𝕟             (𝒢               i)
   let v := complementReverse M w
   have left : v T.reverse.first ≤ v T.reverse.third := by
     simpa [v, Triple.reverse, complementReverse] using (show M - w T.third ≤ M - w T.first by omega)
@@ -3643,10 +3653,10 @@ theorem context (before after : List ℕ) {u v : List ℕ} (h : Equivalent u v) 
   | rel u v h =>
     cases h with
     | first p s x y z hxy hyz =>
-      simpa only [List.append_assoc] using
+      simpa only [𝒬                ] using
         Relation.EqvGen.rel _ _ (Move.first (before ++ p) (s ++ after) x y z hxy hyz)
     | second p s x y z hxy hyz =>
-      simpa only [List.append_assoc] using
+      simpa only [𝒬                ] using
         Relation.EqvGen.rel _ _ (Move.second (before ++ p) (s ++ after) x y z hxy hyz)
   | refl u => exact Relation.EqvGen.refl _
   | symm u v _ ih => exact Relation.EqvGen.symm _ _ ih
@@ -3658,7 +3668,7 @@ private theorem slide_left_across_tail {x y : ℕ} (tail : List ℕ) (hxy : x < 
   induction tail generalizing y with
   | nil => exact Relation.EqvGen.refl _
   | cons z tail ih =>
-    obtain ⟨head_le, htail⟩ := List.pairwise_cons.mp hsorted
+    obtain ⟨head_le, htail⟩ := 𝒽.mp                  hsorted
     have hyz : y ≤ z := head_le _ (by simp)
     have moveA := context [y] [] (ih (hxy.trans_le hyz) htail)
     have moveB := Relation.EqvGen.symm _ _
@@ -3672,7 +3682,7 @@ private theorem slide_right_across_prefix {x y : ℕ} (pre : List ℕ) (hxy : x 
   | nil => exact Relation.EqvGen.refl _
   | cons a pre ih =>
     have hsorted' : (a :: (pre ++ [x])).Pairwise (· ≤ ·) := hsorted
-    obtain ⟨ha, hp⟩ := List.pairwise_cons.mp hsorted'
+    obtain ⟨ha, hp⟩ := 𝒽.mp                  hsorted'
     have moveA := context [a] [] (ih hp)
     have moveB : Equivalent (a :: y :: (pre ++ [x])) (y :: a :: (pre ++ [x])) := by
       cases pre with
@@ -3680,7 +3690,7 @@ private theorem slide_right_across_prefix {x y : ℕ} (pre : List ℕ) (hxy : x 
         simpa using Relation.EqvGen.rel _ _ (Move.first [] [] a x y (ha _ (by simp)) hxy)
       | cons b pre =>
         have hab : a ≤ b := ha _ (by simp)
-        have hbx : b ≤ x := (List.pairwise_cons.mp hp).1 _ (by simp)
+        have hbx : b ≤ x := (𝒽.mp                  hp).1 _ (by simp)
         simpa using Relation.EqvGen.rel _ _ (Move.first [] (pre ++ [x]) a b y hab (hbx.trans_lt hxy))
     exact Relation.EqvGen.trans _ _ _ (by simpa using moveA) moveB
 
@@ -3689,8 +3699,8 @@ theorem bump {x y : ℕ} (pre tail : List ℕ) (hxy : x < y)
     Equivalent ((pre ++ y :: tail) ++ [x]) (y :: (pre ++ x :: tail)) := by
   have left := context pre [] (slide_left_across_tail tail hxy htail)
   have right := context [] tail (slide_right_across_prefix pre hxy hpre)
-  exact Relation.EqvGen.trans _ _ _ (by simpa [List.append_assoc] using left)
-    (by simpa [List.append_assoc] using right)
+  exact Relation.EqvGen.trans _ _ _ (by simpa [𝒬                ] using left)
+    (by simpa [𝒬                ] using right)
 
 end KnuthRows
 
@@ -3709,7 +3719,7 @@ private def triple (pre tail : List ℕ) : KnuthCover.Triple (pre.length + 3 + t
 
 private theorem middle (pre tail : List ℕ) (x y z j : ℕ) (hj : j < 3) :
     (pre ++ [x,y,z] ++ tail).getD (pre.length + j) 0 = [x,y,z].getD j 0 := by
-  rw [List.getD_append _ _ _ _ (by simp; omega), List.getD_append_right _ _ _ _ (by omega)]
+  rw [𝓐                _ _ _ _ (by simp; omega), 𝓎                      _ _ _ _ (by omega)]
   simp
 
 private theorem start_value (pre tail : List ℕ) (x y z : ℕ) :
@@ -3729,10 +3739,10 @@ private theorem outside_value (pre tail : List ℕ) (x y z x' y' z' : ℕ)
     ofList (pre ++ [x,y,z] ++ tail) i = ofList (pre ++ [x',y',z'] ++ tail) i := by
   unfold ofList
   rcases h with left | right
-  · rw [List.getD_append (pre ++ [x,y,z]) _ _ _ (by simp; omega), List.getD_append pre _ _ _ left,
-      List.getD_append (pre ++ [x',y',z']) _ _ _ (by simp; omega), List.getD_append pre _ _ _ left]
-  · rw [List.getD_append_right (pre ++ [x,y,z]) _ _ _ (by simpa using right),
-      List.getD_append_right (pre ++ [x',y',z']) _ _ _ (by simpa using right)]
+  · rw [𝓐                (pre ++ [x,y,z]) _ _ _ (by simp; omega), 𝓐                pre _ _ _ left,
+      𝓐                (pre ++ [x',y',z']) _ _ _ (by simp; omega), 𝓐                pre _ _ _ left]
+  · rw [𝓎                      (pre ++ [x,y,z]) _ _ _ (by simpa using right),
+      𝓎                      (pre ++ [x',y',z']) _ _ _ (by simpa using right)]
     simp
 
 private theorem positions (pre tail : List ℕ) (i : Fin (pre.length + 3 + tail.length)) :
@@ -3854,22 +3864,22 @@ theorem row_split (x : ℕ) (R : List ℕ) :
     cases b with
     | none =>
       obtain ⟨he, hbound⟩ := ih
-      refine ⟨congrArg (List.cons a) he, ?_⟩
+      refine ⟨congrArg (𝔖         a) he, ?_⟩
       intro z hz
-      rcases List.mem_cons.mp hz with rfl | hz
-      · exact Nat.le_of_not_gt hx
+      rcases 𝒶.mp             hz with rfl | hz
+      · exact 𝓌                hx
       · exact hbound z hz
     | some y =>
       obtain ⟨pre, tail, hR, hnew, hxy, hbound⟩ := ih
-      refine ⟨a :: pre, tail, congrArg (List.cons a) hR, congrArg (List.cons a) hnew, hxy, ?_⟩
+      refine ⟨a :: pre, tail, congrArg (𝔖         a) hR, congrArg (𝔖         a) hnew, hxy, ?_⟩
       intro z hz
-      rcases List.mem_cons.mp hz with rfl | hz
-      · exact Nat.le_of_not_gt hx
+      rcases 𝒶.mp             hz with rfl | hz
+      · exact 𝓌                hx
       · exact hbound z hz
 
 private theorem sorted_append_singleton {R : List ℕ} {x : ℕ}
     (hR : R.Pairwise (· ≤ ·)) (hx : ∀ a ∈ R, a ≤ x) : (R ++ [x]).Pairwise (· ≤ ·) := by
-  rw [List.pairwise_append]
+  rw [𝒷                   ]
   exact ⟨hR, by simp, by simpa using hx⟩
 
 theorem row_sorted {x : ℕ} {R : List ℕ} (hR : R.Pairwise (· ≤ ·)) :
@@ -3883,15 +3893,15 @@ theorem row_sorted {x : ℕ} {R : List ℕ} (hR : R.Pairwise (· ≤ ·)) :
     simpa only [he] using sorted_append_singleton hR hbound
   | some y =>
     obtain ⟨pre, tail, hr, hn, hxy, hbound⟩ := hs
-    rw [hr, List.pairwise_append] at hR
-    have tailSorted := (List.pairwise_cons.mp hR.2.1).2
-    have hy := (List.pairwise_cons.mp hR.2.1).1
+    rw [hr, 𝒷                   ] at hR
+    have tailSorted := (𝒽.mp                  hR.2.1).2
+    have hy := (𝒽.mp                  hR.2.1).1
     change new.Pairwise (· ≤ ·)
-    rw [hn, List.pairwise_append, List.pairwise_cons]
+    rw [hn, 𝒷                   , 𝒽                 ]
     refine ⟨hR.1, ⟨fun a ha => hxy.le.trans (hy a ha), tailSorted⟩, ?_⟩
     intro a ha b hb
     have hax := hbound a ha
-    rcases List.mem_cons.mp hb with rfl | hb
+    rcases 𝒶.mp             hb with rfl | hb
     · exact hax
     · exact hax.trans (hxy.le.trans (hy b hb))
 
@@ -3906,7 +3916,7 @@ theorem row_equiv {x : ℕ} {R : List ℕ} (hR : R.Pairwise (· ≤ ·)) :
     simpa [he] using (show Equivalent (R ++ [x]) (R ++ [x]) from Relation.EqvGen.refl _)
   | some y =>
     obtain ⟨pre, tail, hr, hn, hxy, hbound⟩ := hs
-    have hR' := List.pairwise_append.mp (hr ▸ hR)
+    have hR' := 𝒷.mp                    (hr ▸ hR)
     simpa [hr, hn] using bump pre tail hxy (sorted_append_singleton hR'.1 hbound) hR'.2.1
 
 def insert (x : ℕ) : List (List ℕ) → List (List ℕ)
@@ -3929,17 +3939,17 @@ theorem reading_equiv (x : ℕ) (rows : List (List ℕ)) (sorted : ∀ R ∈ row
     simpa [reading, insert] using (show Equivalent [x] [x] from Relation.EqvGen.refl _)
   | cons row rest ih =>
     have hsorted := sorted row (by simp)
-    have tail_sorted (R) (hR : R ∈ rest) := sorted R (List.mem_cons_of_mem row hR)
+    have tail_sorted (R) (hR : R ∈ rest) := sorted R (𝒸                    row hR)
     have hmove := context (reading rest) [] (row_equiv (x := x) hsorted)
     cases h : insertRow x row with
     | mk choice new =>
       rw [h] at hmove
       cases choice with
-      | none => simpa [insert, h, List.append_assoc] using hmove
+      | none => simpa [insert, h, 𝒬                ] using hmove
       | some y =>
         have next := context [] new (ih y tail_sorted)
         apply Relation.EqvGen.trans _ (reading rest ++ [y] ++ new) _
-        · simpa [List.append_assoc] using hmove
+        · simpa [𝒬                ] using hmove
         · simpa [insert, h] using next
 
 end RowInsertion
@@ -3960,24 +3970,24 @@ inductive Semistandard : List (List ℕ) → Prop
       (above : Above row (rest.headD [])) : Semistandard (row :: rest)
 
 theorem getD_prefix (pre rest : List ℕ) {j : ℕ} (hj : j < pre.length) :
-    (pre ++ rest).getD j 0 = pre.getD j 0 := List.getD_append _ _ _ _ hj
+    (pre ++ rest).getD j 0 = pre.getD j 0 := 𝓐                _ _ _ _ hj
 
 theorem getD_middle (pre rest : List ℕ) (y : ℕ) :
     (pre ++ y :: rest).getD pre.length 0 = y := by
-  rw [List.getD_append_right _ _ _ _ le_rfl]
+  rw [𝓎                      _ _ _ _ le_rfl]
   simp
 
 theorem getD_after (pre rest : List ℕ) (y : ℕ) {j : ℕ} (hj : pre.length < j) :
     (pre ++ y :: rest).getD j 0 = rest.getD (j - pre.length - 1) 0 := by
-  rw [List.getD_append_right _ _ _ _ hj.le]
+  rw [𝓎                      _ _ _ _ hj.le]
   have hpos : 0 < j - pre.length := by omega
-  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'
+  obtain ⟨k, hk⟩ := 𝓧                             hpos.ne'
   rw [hk]
   simp
 
 theorem getD_mem {row : List ℕ} {j : ℕ} (hj : j < row.length) : row.getD j 0 ∈ row := by
-  rw [List.getD_eq_getElem row 0 hj]
-  exact List.getElem_mem _
+  rw [𝒦                    row 0 hj]
+  exact 𝓳                _
 
 theorem replace_same (pre rest : List ℕ) (x y : ℕ) {j : ℕ} (hj : j ≠ pre.length) :
     (pre ++ x :: rest).getD j 0 = (pre ++ y :: rest).getD j 0 := by
@@ -4002,7 +4012,7 @@ private theorem getD_patch_le (pre rest : List ℕ) {x : ℕ} (hpre : ∀ a ∈ 
 private theorem append_above {row lower : List ℕ} {x : ℕ} (left : Above row lower) :
     Above (row ++ [x]) lower := by
   obtain ⟨hlen, hlt⟩ := left
-  refine ⟨by simpa using hlen.trans (Nat.le_succ row.length), ?_⟩
+  refine ⟨by simpa using hlen.trans (𝕁           row.length), ?_⟩
   intro j hj
   rw [getD_prefix _ _ (hj.trans_le hlen)]
   exact hlt j hj
@@ -4026,7 +4036,7 @@ theorem bump_above (pre tail lower : List ℕ) {x y : ℕ} (hxy : x < y)
       exact (crossing rfl above).not_ge (hall _ (getD_mem above))
     change Above (pre ++ x :: tail) new
     rw [hnew]
-    refine ⟨by simp only [List.length_append, List.length_cons, List.length_nil]; omega, ?_⟩
+    refine ⟨by simp only [𝓍                 , 𝔱               , 𝔴              ]; omega, ?_⟩
     intro j hj
     have hj' : j < lower.length + 1 := by simpa using hj
     rcases lt_or_eq_of_le (show j ≤ lower.length by omega) with hlt | rfl
@@ -4041,7 +4051,7 @@ theorem bump_above (pre tail lower : List ℕ) {x y : ℕ} (hxy : x < y)
       by_contra! habove
       have hk : pre.length < lower.length := by
         rw [hold]
-        simp only [List.length_append, List.length_cons]
+        simp only [𝓍                 , 𝔱               ]
         omega
       have hlarge := crossing rfl hk
       rw [hold, getD_prefix _ _ habove] at hlarge
@@ -4103,50 +4113,50 @@ open OMA.S_mo_506584 (cells row)
 open BenderKnuthRows (cells_downward)
 open CoverTransport (isCover selected)
 
-private def top {n : ℕ} (p : Nat.Partition n) (r : ℕ) : Finset (ℕ × ℕ) :=
+private def top {n : ℕ} (p : 𝒞             n) (r : ℕ) : Finset (ℕ × ℕ) :=
   (cells p).filter (fun c => c.1 < r)
 
-private theorem row_le {n : ℕ} (p : Nat.Partition n) (i : ℕ) : row p i ≤ n := by
+private theorem row_le {n : ℕ} (p : 𝒞             n) (i : ℕ) : row p i ≤ n := by
   unfold row
-  exact (Finset.card_filter_le _ _).trans_eq (by simp [Nat.card_Icc])
+  exact (𝓶                     _ _).trans_eq (by simp [𝓫           ])
 
-private theorem row_fiber {n r : ℕ} (p : Nat.Partition n) {i : ℕ} (hi : i < r) (hr : r ≤ n) :
+private theorem row_fiber {n r : ℕ} (p : 𝒞             n) {i : ℕ} (hi : i < r) (hr : r ≤ n) :
     ((top p r).filter (fun c => c.1 = i)).card = row p i := by
-  rw [← Finset.card_range (row p i)]
-  apply Finset.card_bij (fun c _ => c.2)
+  rw [← 𝓼                 (row p i)]
+  apply 𝓇               (fun c _ => c.2)
   · intro c hc
-    have hbound := (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hc).1).1).2
-    rw [(Finset.mem_filter.mp hc).2] at hbound
-    exact Finset.mem_range.mpr hbound
+    have hbound := (𝒜.mp                 (𝒜.mp                 (𝒜.mp                 hc).1).1).2
+    rw [(𝒜.mp                 hc).2] at hbound
+    exact 𝒰.mpr                hbound
   · intro c hc d hd h
-    exact Prod.ext ((Finset.mem_filter.mp hc).2.trans (Finset.mem_filter.mp hd).2.symm) h
+    exact Prod.ext ((𝒜.mp                 hc).2.trans (𝒜.mp                 hd).2.symm) h
   · intro j hj
-    have hjrow := Finset.mem_range.mp hj
-    have hc : (i,j) ∈ cells p := Finset.mem_filter.mpr
-      ⟨Finset.mem_product.mpr ⟨Finset.mem_range.mpr (hi.trans_le hr),
-        Finset.mem_range.mpr (hjrow.trans_le (row_le p i))⟩, hjrow⟩
-    exact ⟨(i,j), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hc, hi⟩, rfl⟩, rfl⟩
+    have hjrow := 𝒰.mp                hj
+    have hc : (i,j) ∈ cells p := 𝒜.mpr                
+      ⟨𝓅.mpr                  ⟨𝒰.mpr                (hi.trans_le hr),
+        𝒰.mpr                (hjrow.trans_le (row_le p i))⟩, hjrow⟩
+    exact ⟨(i,j), 𝒜.mpr                 ⟨𝒜.mpr                 ⟨hc, hi⟩, rfl⟩, rfl⟩
 
-private theorem top_card {n r : ℕ} (p : Nat.Partition n) (hr : r ≤ n) :
-    (top p r).card = ∑ i ∈ Finset.range r, row p i := by
-  have hm : ((top p r : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)).MapsTo Prod.fst (Finset.range r) := by
+private theorem top_card {n r : ℕ} (p : 𝒞             n) (hr : r ≤ n) :
+    (top p r).card = ∑ i ∈ 𝒯            r, row p i := by
+  have hm : ((top p r : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)).MapsTo Prod.fst (𝒯            r) := by
     intro x hx
-    exact Finset.mem_range.mpr (Finset.mem_filter.mp hx).2
+    exact 𝒰.mpr                (𝒜.mp                 hx).2
   calc
     _ = ∑ x ∈ top p r, (1 : ℕ) := by simp
-    _ = ∑ i ∈ Finset.range r, ∑ x ∈ (top p r).filter (fun c => c.1 = i), (1 : ℕ) :=
-      (Finset.sum_fiberwise_of_maps_to hm (fun _ => 1)).symm
+    _ = ∑ i ∈ 𝒯            r, ∑ x ∈ (top p r).filter (fun c => c.1 = i), (1 : ℕ) :=
+      (𝓿                               hm (fun _ => 1)).symm
     _ = _ := by
-      apply Finset.sum_congr rfl
+      apply 𝒳                rfl
       intro i hi
-      simpa using row_fiber p (Finset.mem_range.mp hi) hr
+      simpa using row_fiber p (𝒰.mp                hi) hr
 
 private theorem mark_iff {n r : ℕ} (mark : Fin n → Option (Fin r)) (i : Fin n) :
     i ∈ selected mark ↔ ∃ c : Fin r, mark i = some c := by
   cases h : mark i <;> simp [selected, h]
 
 /-- The bottom-to-top, left-to-right row reading has the expected maximum cover sizes. -/
-theorem row_word {n : ℕ} (p : Nat.Partition n) (T : (cells p) → ℕ)
+theorem row_word {n : ℕ} (p : 𝒞             n) (T : (cells p) → ℕ)
     (hrow : ∀ c d : cells p, c.val.1 = d.val.1 → c.val.2 ≤ d.val.2 → T c ≤ T d)
     (hcol : ∀ c d : cells p, c.val.2 = d.val.2 → c.val.1 < d.val.1 → T c < T d)
     (read : Fin n ≃ (cells p))
@@ -4155,9 +4165,9 @@ theorem row_word {n : ℕ} (p : Nat.Partition n) (T : (cells p) → ℕ)
         (read i).val.1 = (read j).val.1 ∧ (read i).val.2 < (read j).val.2)
     (r : ℕ) (hr : r ≤ n) :
     (∀ mark : Fin n → Option (Fin r), isCover (fun i => T (read i)) mark →
-      (selected mark).card ≤ ∑ i ∈ Finset.range r, row p i) ∧
+      (selected mark).card ≤ ∑ i ∈ 𝒯            r, row p i) ∧
     ∃ mark : Fin n → Option (Fin r), isCover (fun i => T (read i)) mark ∧
-      (selected mark).card = ∑ i ∈ Finset.range r, row p i := by
+      (selected mark).card = ∑ i ∈ 𝒯            r, row p i := by
   classical
   let rowOf (i : Fin n) := (read i).val.1
   let colOf (i : Fin n) := (read i).val.2
@@ -4170,22 +4180,22 @@ theorem row_word {n : ℕ} (p : Nat.Partition n) (T : (cells p) → ℕ)
     let column (i : Fin n) := S.filter (fun j => colOf j = colOf i)
     let earlier (i : Fin n) := (column i).filter (fun j => rowOf j < rowOf i)
     have row_bound i : (earlier i).card ≤ rowOf i := by
-      rw [← Finset.card_range (rowOf i)]
-      apply Finset.card_le_card_of_injOn rowOf
+      rw [← 𝓼                 (rowOf i)]
+      apply 𝓦                            rowOf
       · intro j hj
-        exact Finset.mem_range.mpr (Finset.mem_filter.mp hj).2
+        exact 𝒰.mpr                (𝒜.mp                 hj).2
       · intro j hj k hk h
-        exact coord_inj h ((Finset.mem_filter.mp (Finset.mem_filter.mp hj).1).2.trans
-          (Finset.mem_filter.mp (Finset.mem_filter.mp hk).1).2.symm)
+        exact coord_inj h ((𝒜.mp                 (𝒜.mp                 hj).1).2.trans
+          (𝒜.mp                 (𝒜.mp                 hk).1).2.symm)
     have color_bound i : (column i).card ≤ r := by
-      let colors : Finset (Option (Fin r)) := Finset.univ.image some
+      let colors : Finset (Option (Fin r)) := 𝒥.image           some
       have hc : colors.card = r := by
-        simp [colors, Finset.card_image_of_injective _ (Option.some_injective (Fin r))]
+        simp [colors, 𝕤                              _ (Option.some_injective (Fin r))]
       rw [← hc]
-      apply Finset.card_le_card_of_injOn mark
+      apply 𝓦                            mark
       · intro j hj
-        obtain ⟨c, hc⟩ := (mark_iff mark j).mp (Finset.mem_filter.mp hj).1
-        exact Finset.mem_image.mpr ⟨c, Finset.mem_univ _, hc.symm⟩
+        obtain ⟨c, hc⟩ := (mark_iff mark j).mp (𝒜.mp                 hj).1
+        exact 𝓛.mpr                ⟨c, 𝒢               _, hc.symm⟩
       have increasing_conflict {j k : Fin n} (hjk : j < k)
           (hcolEq : colOf j = colOf k) (hsame : mark j = mark k) (hj : j ∈ S) : False := by
         obtain ⟨c, hc⟩ := (mark_iff mark j).mp hj
@@ -4195,29 +4205,29 @@ theorem row_word {n : ℕ} (p : Nat.Partition n) (T : (cells p) → ℕ)
         · change colOf j < colOf k at hle
           exact (hle.ne hcolEq).elim
       intro j hj k hk h
-      have hcolEq := (Finset.mem_filter.mp hj).2.trans (Finset.mem_filter.mp hk).2.symm
+      have hcolEq := (𝒜.mp                 hj).2.trans (𝒜.mp                 hk).2.symm
       rcases lt_trichotomy j k with hlt | heq | hgt
-      · exact (increasing_conflict hlt hcolEq h (Finset.mem_filter.mp hj).1).elim
+      · exact (increasing_conflict hlt hcolEq h (𝒜.mp                 hj).1).elim
       · exact heq
-      · exact (increasing_conflict hgt hcolEq.symm h.symm (Finset.mem_filter.mp hk).1).elim
+      · exact (increasing_conflict hgt hcolEq.symm h.symm (𝒜.mp                 hk).1).elim
     have earlier_lt {i : Fin n} (hi : i ∈ S) : (earlier i).card < r := by
       apply lt_of_lt_of_le _ (color_bound i)
-      apply Finset.card_lt_card
-      apply (Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)).mpr
-      exact ⟨i, Finset.mem_filter.mpr ⟨hi, rfl⟩, fun hm => (Finset.mem_filter.mp hm).2.false⟩
+      apply 𝔡                  
+      apply (𝔅                            (𝓣                    _ _)).mpr
+      exact ⟨i, 𝒜.mpr                 ⟨hi, rfl⟩, fun hm => (𝒜.mp                 hm).2.false⟩
     have rank_strict {i j : Fin n} (hi : i ∈ S) (hc : colOf i = colOf j)
         (hij : rowOf i < rowOf j) : (earlier i).card < (earlier j).card := by
       have hsubset : earlier i ⊆ earlier j := by
         intro k hk
-        have ⟨hkcol, hkrow⟩ := Finset.mem_filter.mp hk
-        have ⟨hkS, hkeq⟩ := Finset.mem_filter.mp hkcol
-        exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hkS, hkeq.trans hc⟩, hkrow.trans hij⟩
-      apply Finset.card_lt_card ((Finset.ssubset_iff_of_subset hsubset).mpr ?_)
-      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hi, hc⟩, hij⟩,
-        fun hm => (Finset.mem_filter.mp hm).2.false⟩
-    apply Finset.card_le_card_of_injOn (fun i => ((earlier i).card, colOf i))
+        have ⟨hkcol, hkrow⟩ := 𝒜.mp                 hk
+        have ⟨hkS, hkeq⟩ := 𝒜.mp                 hkcol
+        exact 𝒜.mpr                 ⟨𝒜.mpr                 ⟨hkS, hkeq.trans hc⟩, hkrow.trans hij⟩
+      apply 𝔡                   ((𝔅                            hsubset).mpr ?_)
+      exact ⟨i, 𝒜.mpr                 ⟨𝒜.mpr                 ⟨hi, hc⟩, hij⟩,
+        fun hm => (𝒜.mp                 hm).2.false⟩
+    apply 𝓦                            (fun i => ((earlier i).card, colOf i))
     · intro i hi
-      exact Finset.mem_filter.mpr
+      exact 𝒜.mpr                
         ⟨cells_downward (read i).prop (row_bound i) le_rfl, earlier_lt hi⟩
     · intro i hi j hj h
       have he := congrArg Prod.fst h
@@ -4230,7 +4240,7 @@ theorem row_word {n : ℕ} (p : Nat.Partition n) (T : (cells p) → ℕ)
     have marked {i : Fin n} {c : Fin r} (hi : mark i = some c) : rowOf i = c.val := by
       unfold mark at hi
       split at hi
-      · exact congrArg Fin.val (Option.some.inj hi)
+      · exact congrArg Fin.val (𝓻               hi)
       · contradiction
     have marked_iff (i : Fin n) : i ∈ selected mark ↔ rowOf i < r := by
       rw [mark_iff]
@@ -4241,16 +4251,16 @@ theorem row_word {n : ℕ} (p : Nat.Partition n) (T : (cells p) → ℕ)
       rcases hread i j hij with hdown | ⟨_, col_lt⟩
       · exact (hdown.ne hsame.symm).elim
       · exact hrow (read i) (read j) hsame col_lt.le
-    · apply Finset.card_bij (fun i _ => (read i).val)
+    · apply 𝓇               (fun i _ => (read i).val)
       · intro i hi
-        exact Finset.mem_filter.mpr ⟨(read i).prop, (marked_iff i).mp hi⟩
+        exact 𝒜.mpr                 ⟨(read i).prop, (marked_iff i).mp hi⟩
       · intro i _ j _ hij
         exact read.injective (Subtype.ext hij)
       · intro c hc
-        let d : cells p := ⟨c, (Finset.mem_filter.mp hc).1⟩
+        let d : cells p := ⟨c, (𝒜.mp                 hc).1⟩
         refine ⟨read.symm d, (marked_iff _).mpr ?_, congrArg Subtype.val (read.apply_symm_apply d)⟩
         simp only [rowOf, read.apply_symm_apply]
-        exact (Finset.mem_filter.mp hc).2
+        exact (𝒜.mp                 hc).2
 
 end TableauCover
 
@@ -4292,7 +4302,7 @@ theorem row_nonempty {rows : List (List ℕ)} (good : Semistandard rows) {R : Li
   induction good with
   | nil => simp at hR
   | @cons row tail hne _ _ _ ih =>
-    rcases List.mem_cons.mp hR with rfl | ht
+    rcases 𝒶.mp             hR with rfl | ht
     · exact hne
     · exact ih ht
 
@@ -4301,87 +4311,87 @@ theorem rows_sorted {rows : List (List ℕ)} (good : Semistandard rows) {R : Lis
   induction good with
   | nil => simp at hR
   | @cons row tail _ hsort _ _ ih =>
-    rcases List.mem_cons.mp hR with rfl | ht
+    rcases 𝒶.mp             hR with rfl | ht
     · exact hsort
     · exact ih ht
 
 theorem lengths_sorted {rows : List (List ℕ)} (good : Semistandard rows) :
-    (rows.map List.length).Pairwise (· ≥ ·) := by
-  rw [List.pairwise_iff_getElem]
+    (rows.map 𝒪          ).Pairwise (· ≥ ·) := by
+  rw [𝓱                        ]
   intro i j hi hj hij
   have hj' : j < rows.length := by simpa using hj
   have h := (above_at good hij hj').1
-  simpa only [List.getElem_map, List.getD_eq_getElem rows [] (hij.trans hj'),
-    List.getD_eq_getElem rows [] hj'] using h
+  simpa only [𝔃               , 𝒦                    rows [] (hij.trans hj'),
+    𝒦                    rows [] hj'] using h
 
 private theorem getD_le_all (L : List ℕ) {a : ℕ} (h : ∀ x ∈ L, x ≤ a) (i : ℕ) : L.getD i 0 ≤ a := by
   by_cases hi : i < L.length
-  · rw [List.getD_eq_getElem L 0 hi]
-    exact h _ (List.getElem_mem _)
-  · rw [List.getD_eq_default L 0 (Nat.le_of_not_gt hi)]
-    exact Nat.zero_le _
+  · rw [𝒦                    L 0 hi]
+    exact h _ (𝓳                _)
+  · rw [𝓈                    L 0 (𝓌                hi)]
+    exact 𝓃           _
 
 theorem threshold {L : List ℕ} (sorted : L.Pairwise (· ≥ ·)) {j : ℕ} (hj : 0 < j) (i : ℕ) :
     i < (L.filter (fun a => decide (j ≤ a))).length ↔ j ≤ L.getD i 0 := by
   induction L generalizing i with
   | nil => simp [hj.not_ge]
   | cons a L ih =>
-    obtain ⟨hhead, htail⟩ := List.pairwise_cons.mp sorted
+    obtain ⟨hhead, htail⟩ := 𝒽.mp                  sorted
     by_cases ha : j ≤ a
     · cases i with
       | zero => simp [ha]
       | succ i => simpa [ha] using ih htail i
     · have hn : L.filter (fun k => decide (j ≤ k)) = [] := by
-        apply List.filter_eq_nil_iff.mpr
+        apply 𝕾.mpr                     
         intro b hb
         have hlt : b < j := (hhead b hb).trans_lt (Nat.lt_of_not_ge ha)
         simpa using hlt
       have hvalue : (a :: L).getD i 0 ≤ a := getD_le_all _ (by
         intro b hb
-        rcases List.mem_cons.mp hb with rfl | hb
+        rcases 𝒶.mp             hb with rfl | hb
         · rfl
         · exact hhead b hb) i
       have hv : ¬ j ≤ (a :: L).getD i 0 := fun h => ha (h.trans hvalue)
       have hfilter : (a :: L).filter (fun k => decide (j ≤ k)) = [] := by simp [ha, hn]
       rw [hfilter]
-      simp only [List.length_nil, Nat.not_lt_zero, false_iff]
+      simp only [𝔴              , 𝓨              , false_iff]
       exact hv
 
 private theorem reading_length (rows : List (List ℕ)) :
-    (reading rows).length = (rows.map List.length).sum := by
+    (reading rows).length = (rows.map 𝒪          ).sum := by
   induction rows with
   | nil => rfl
-  | cons R rest ih => simp [ih, Nat.add_comm]
+  | cons R rest ih => simp [ih, 𝓉           ]
 
 def partition {n : ℕ} (rows : List (List ℕ)) (good : Semistandard rows) (size : (reading rows).length = n) :
-    Nat.Partition n where
-  parts := ↑(rows.map List.length)
+    𝒞             n where
+  parts := ↑(rows.map 𝒪          )
   parts_pos := by
     intro j hj
-    obtain ⟨R, hR, rfl⟩ := List.mem_map.mp (by simpa using hj)
-    exact List.length_pos_iff.mpr (row_nonempty good hR)
+    obtain ⟨R, hR, rfl⟩ := 𝓘.mp            (by simpa using hj)
+    exact 𝔧.mpr                   (row_nonempty good hR)
   parts_sum := by simpa using (reading_length rows).symm.trans size
 
 theorem row_eq {n : ℕ} (rows : List (List ℕ)) (good : Semistandard rows) (size : (reading rows).length = n)
-    (i : ℕ) : row (partition rows good size) i = (rows.map List.length).getD i 0 := by
+    (i : ℕ) : row (partition rows good size) i = (rows.map 𝒪          ).getD i 0 := by
   let p := partition rows good size
-  let a := (rows.map List.length).getD i 0
+  let a := (rows.map 𝒪          ).getD i 0
   have hn : a ≤ n := by
-    by_cases hi : i < (rows.map List.length).length
+    by_cases hi : i < (rows.map 𝒪          ).length
     · have hmem : a ∈ p.parts := by
-        change (rows.map List.length).getD i 0 ∈ (↑(rows.map List.length) : Multiset ℕ)
-        rw [Multiset.mem_coe, List.getD_eq_getElem _ _ hi]
-        exact List.getElem_mem _
+        change (rows.map 𝒪          ).getD i 0 ∈ (↑(rows.map 𝒪          ) : Multiset ℕ)
+        rw [𝔢               , 𝒦                    _ _ hi]
+        exact 𝓳                _
       exact p.le_of_mem_parts hmem
-    · change (rows.map List.length).getD i 0 ≤ n
-      rw [List.getD_eq_default _ _ (Nat.le_of_not_gt hi)]
-      exact Nat.zero_le _
-  have hshape : ((Finset.Icc 1 n).filter (fun j => i < (p.parts.filter (fun x => j ≤ x)).card)) =
-      Finset.Icc 1 a := by
+    · change (rows.map 𝒪          ).getD i 0 ≤ n
+      rw [𝓈                    _ _ (𝓌                hi)]
+      exact 𝓃           _
+  have hshape : ((𝓖          1 n).filter (fun j => i < (p.parts.filter (fun x => j ≤ x)).card)) =
+      𝓖          1 a := by
     ext j
-    simp only [Finset.mem_filter, Finset.mem_Icc]
+    simp only [𝒜                , 𝔉             ]
     have hcount : (p.parts.filter (fun x => j ≤ x)).card =
-        ((rows.map List.length).filter (fun x => decide (j ≤ x))).length := by
+        ((rows.map 𝒪          ).filter (fun x => decide (j ≤ x))).length := by
       rfl
     rw [hcount]
     constructor
@@ -4389,13 +4399,13 @@ theorem row_eq {n : ℕ} (rows : List (List ℕ)) (good : Semistandard rows) (si
       exact ⟨hj, (threshold (lengths_sorted good) hj i).mp h⟩
     · rintro ⟨hj, hja⟩
       exact ⟨⟨hj, hja.trans hn⟩, (threshold (lengths_sorted good) hj i).mpr hja⟩
-  change (Finset.filter _ _).card = a
+  change (𝕡             _ _).card = a
   rw [hshape]
-  simp [Nat.card_Icc]
+  simp [𝓫           ]
 
 def layout : List (List ℕ) → List (ℕ × ℕ)
   | [] => []
-  | R :: rest => (layout rest).map (fun c => (c.1 + 1, c.2)) ++ (List.range R.length).map (fun j => (0, j))
+  | R :: rest => (layout rest).map (fun c => (c.1 + 1, c.2)) ++ (𝕂          R.length).map (fun j => (0, j))
 
 theorem layout_length (rows : List (List ℕ)) : (layout rows).length = (reading rows).length := by
   induction rows with
@@ -4403,15 +4413,15 @@ theorem layout_length (rows : List (List ℕ)) : (layout rows).length = (reading
   | cons R rest ih => simp [layout, ih]
 
 theorem mem_layout (rows : List (List ℕ)) (i j : ℕ) :
-    (i, j) ∈ layout rows ↔ j < (rows.map List.length).getD i 0 := by
+    (i, j) ∈ layout rows ↔ j < (rows.map 𝒪          ).getD i 0 := by
   induction rows generalizing i with
   | nil => simp [layout]
   | cons R rest ih =>
     cases i with
     | zero =>
-      simp [layout, List.mem_map]
+      simp [layout, 𝓘           ]
     | succ i =>
-      simp [layout, List.mem_map, ih]
+      simp [layout, 𝓘           , ih]
 
 private def ReadsBefore (a b : ℕ × ℕ) : Prop := b.1 < a.1 ∨ a.1 = b.1 ∧ a.2 < b.2
 
@@ -4419,15 +4429,15 @@ private theorem layout_sorted (rows : List (List ℕ)) : (layout rows).Pairwise 
   induction rows with
   | nil => exact List.Pairwise.nil
   | cons R rest ih =>
-    rw [layout, List.pairwise_append]
+    rw [layout, 𝒷                   ]
     refine ⟨?_, ?_, ?_⟩
-    · rw [List.pairwise_map]
+    · rw [𝔭                ]
       exact ih.imp (by intro a b h; simpa [ReadsBefore] using h)
-    · rw [List.pairwise_map]
-      exact List.pairwise_lt_range.imp (fun h => Or.inr ⟨rfl, h⟩)
+    · rw [𝔭                ]
+      exact 𝕫.imp                      (fun h => Or.inr ⟨rfl, h⟩)
     · intro a ha b hb
-      obtain ⟨c, _, rfl⟩ := List.mem_map.mp ha
-      obtain ⟨j, _, rfl⟩ := List.mem_map.mp hb
+      obtain ⟨c, _, rfl⟩ := 𝓘.mp            ha
+      obtain ⟨j, _, rfl⟩ := 𝓘.mp            hb
       exact Or.inl (Nat.succ_pos _)
 
 theorem layout_nodup (rows : List (List ℕ)) : (layout rows).Nodup :=
@@ -4436,16 +4446,16 @@ theorem layout_nodup (rows : List (List ℕ)) : (layout rows).Nodup :=
 theorem layout_before (rows : List (List ℕ)) {i j : Fin (layout rows).length} (h : i < j) :
     ((layout rows).get j).1 < ((layout rows).get i).1 ∨
       ((layout rows).get i).1 = ((layout rows).get j).1 ∧ ((layout rows).get i).2 < ((layout rows).get j).2 :=
-  (List.pairwise_iff_get.mp (layout_sorted rows)) i j h
+  (𝕬.mp                     (layout_sorted rows)) i j h
 
 def entry (rows : List (List ℕ)) (c : ℕ × ℕ) : ℕ :=
   (rows.getD c.1 []).getD c.2 0
 
-private theorem all_entries (R : List ℕ) : (List.range R.length).map (fun j => R.getD j 0) = R := by
-  apply List.ext_getElem (by simp)
+private theorem all_entries (R : List ℕ) : (𝕂          R.length).map (fun j => R.getD j 0) = R := by
+  apply 𝓋                (by simp)
   intro j _ hj
-  simp only [List.getElem_map, List.getElem_range]
-  exact List.getD_eq_getElem R 0 hj
+  simp only [𝔃               , 𝕻                 ]
+  exact 𝒦                    R 0 hj
 
 theorem reading_entries (rows : List (List ℕ)) : (layout rows).map (entry rows) = reading rows := by
   induction rows with
@@ -4453,14 +4463,14 @@ theorem reading_entries (rows : List (List ℕ)) : (layout rows).map (entry rows
   | cons R rest ih =>
     have hleft : (entry (R :: rest)) ∘ (fun c : ℕ × ℕ => (c.1 + 1, c.2)) = entry rest := rfl
     have hright : (entry (R :: rest)) ∘ (fun j : ℕ => (0, j)) = fun j => R.getD j 0 := rfl
-    simp only [layout, List.map_append, List.map_map, hleft, hright, ih, all_entries, RowInsertion.reading_cons]
+    simp only [layout, 𝕴              , 𝕲           , hleft, hright, ih, all_entries, RowInsertion.reading_cons]
 
 theorem layout_cells {n : ℕ} (rows : List (List ℕ)) (good : Semistandard rows) (size : (reading rows).length = n)
     (c : ℕ × ℕ) : c ∈ layout rows ↔ c ∈ cells (partition rows good size) := by
   rcases c with ⟨i,j⟩
   rw [mem_layout, ← row_eq rows good size]
   let p := partition rows good size
-  refine ⟨fun h => ?_, fun h => (Finset.mem_filter.mp h).2⟩
+  refine ⟨fun h => ?_, fun h => (𝒜.mp                 h).2⟩
   have hi : i < n := by
     by_contra! hni
     have hz := PartitionTransfers.row_zero p hni
@@ -4468,14 +4478,14 @@ theorem layout_cells {n : ℕ} (rows : List (List ℕ)) (good : Semistandard row
     omega
   have hrow : row p i ≤ n := by
     unfold row
-    exact (Finset.card_filter_le _ _).trans_eq (by simp [Nat.card_Icc])
-  exact Finset.mem_filter.mpr
-    ⟨Finset.mem_product.mpr ⟨Finset.mem_range.mpr hi, Finset.mem_range.mpr (h.trans_le hrow)⟩, h⟩
+    exact (𝓶                     _ _).trans_eq (by simp [𝓫           ])
+  exact 𝒜.mpr                
+    ⟨𝓅.mpr                  ⟨𝒰.mpr                hi, 𝒰.mpr                (h.trans_le hrow)⟩, h⟩
 
 def readOrder {n : ℕ} (rows : List (List ℕ)) (good : Semistandard rows) (size : (reading rows).length = n) :
     Fin n ≃ cells (partition rows good size) :=
   (finCongr ((layout_length rows).trans size).symm).trans
-    ((List.Nodup.getEquiv (layout rows) (layout_nodup rows)).trans
+    ((𝓠                   (layout rows) (layout_nodup rows)).trans
       (Equiv.subtypeEquivRight fun c => layout_cells rows good size c))
 
 theorem readOrder_value {n : ℕ} (rows : List (List ℕ)) (good : Semistandard rows) (size : (reading rows).length = n)
@@ -4498,11 +4508,11 @@ open CoverTransport (isCover selected)
 private theorem row_valid {rows : List (List ℕ)} {i j : ℕ} (h : (i,j) ∈ layout rows) :
     i < rows.length ∧ j < (rows.getD i []).length := by
   have hlen := (TableauLayout.mem_layout rows i j).mp h
-  have hm : (rows.map List.length).getD i 0 = (rows.getD i []).length := List.getD_map rows [] List.length
+  have hm : (rows.map 𝒪          ).getD i 0 = (rows.getD i []).length := 𝓲             rows [] 𝒪          
   rw [hm] at hlen
   refine ⟨?_, hlen⟩
   by_contra! hnot
-  rw [List.getD_eq_default _ _ hnot] at hlen
+  rw [𝓈                    _ _ hnot] at hlen
   simp at hlen
 
 private theorem row_order {n : ℕ} (rows : List (List ℕ)) (good : Semistandard rows) (size : (reading rows).length = n)
@@ -4524,7 +4534,7 @@ theorem read_values {n : ℕ} (rows : List (List ℕ)) (good : Semistandard rows
     _ = ((layout rows).map (entry rows)).getD i.val 0 :=
       congrArg (fun word : List ℕ => word.getD i.val 0) (TableauLayout.reading_entries rows).symm
     _ = _ := by
-      rw [List.getD_eq_getElem _ _ h, List.getElem_map]
+      rw [𝒦                    _ _ h, 𝔃               ]
       rfl
 
 theorem entry_mono_rows {n : ℕ} {rows : List (List ℕ)} {good : Semistandard rows}
@@ -4534,16 +4544,16 @@ theorem entry_mono_rows {n : ℕ} {rows : List (List ℕ)} {good : Semistandard 
   let R := rows.getD d.val.1 []
   have hmem : R ∈ rows := by
     change rows.getD d.val.1 [] ∈ rows
-    rw [List.getD_eq_getElem _ _ hd.1]
-    exact List.getElem_mem _
+    rw [𝒦                    _ _ hd.1]
+    exact 𝓳                _
   have hsorted := TableauLayout.rows_sorted good hmem
   unfold entry
   rw [hsame]
   change R.getD c.val.2 0 ≤ R.getD d.val.2 0
   have hr : d.val.2 < R.length := hd.2
   rcases lt_or_eq_of_le hcol with hlt | heq
-  · rw [List.getD_eq_getElem _ _ (hlt.trans hr), List.getD_eq_getElem _ _ hr]
-    exact (List.pairwise_iff_getElem.mp hsorted) _ _ (hlt.trans hr) hr hlt
+  · rw [𝒦                    _ _ (hlt.trans hr), 𝒦                    _ _ hr]
+    exact (𝓱.mp                         hsorted) _ _ (hlt.trans hr) hr hlt
   · rw [heq]
 
 theorem entry_strict_columns {n : ℕ} {rows : List (List ℕ)} {good : Semistandard rows}
@@ -4558,9 +4568,9 @@ theorem covers_of_model {n : ℕ} {raw : List ℕ} {rows : List (List ℕ)}
     (good : Semistandard rows) (heq : Equivalent raw (reading rows)) (hraw : raw.length = n)
     (size : (reading rows).length = n) (r : ℕ) (hr : r ≤ n) :
     (∀ mark : Fin n → Option (Fin r), isCover (ofList raw) mark →
-      (selected mark).card ≤ ∑ i ∈ Finset.range r, row (partition rows good size) i) ∧
+      (selected mark).card ≤ ∑ i ∈ 𝒯            r, row (partition rows good size) i) ∧
     ∃ mark : Fin n → Option (Fin r), isCover (ofList raw) mark ∧
-      (selected mark).card = ∑ i ∈ Finset.range r, row (partition rows good size) i := by
+      (selected mark).card = ∑ i ∈ 𝒯            r, row (partition rows good size) i := by
   have shapes := TableauCover.row_word (partition rows good size) (fun c => entry rows c.val)
     entry_mono_rows entry_strict_columns (readOrder rows good size) (row_order rows good size) r hr
   have transfer (k : ℕ) := KnuthWordCover.preserves heq hraw r k
@@ -4594,7 +4604,7 @@ private theorem scan_at {x y : ℕ} (pre tail : List ℕ) (hx : x < y)
   | nil => simp [scan, hx]
   | cons a pre ih =>
     have ha : y ≤ a := hpre a (by simp)
-    have hp (a') (hmem : a' ∈ pre) := hpre a' (List.mem_cons_of_mem a hmem)
+    have hp (a') (hmem : a' ∈ pre) := hpre a' (𝒸                    a hmem)
     simpa [scan, not_lt_of_ge ha, ih hp]
 
 theorem reverse_of_bump {x y : ℕ} {R R' : List ℕ} (sorted : R.Pairwise (· ≤ ·))
@@ -4603,12 +4613,12 @@ theorem reverse_of_bump {x y : ℕ} {R R' : List ℕ} (sorted : R.Pairwise (· �
   rw [h] at split
   obtain ⟨pre, tail, hR, hR', hxy, hpre⟩ := split
   have ht : ∀ a ∈ tail, y ≤ a := by
-    rw [hR, List.pairwise_append] at sorted
-    exact (List.pairwise_cons.mp sorted.2.1).1
-  have hrev : (pre ++ x :: tail).reverse = tail.reverse ++ x :: pre.reverse := by simp [List.reverse_append]
+    rw [hR, 𝒷                   ] at sorted
+    exact (𝒽.mp                  sorted.2.1).1
+  have hrev : (pre ++ x :: tail).reverse = tail.reverse ++ x :: pre.reverse := by simp [𝔦                  ]
   have scanned := scan_at tail.reverse pre.reverse hxy (by simpa using ht)
   rw [hR, hR', reverseBump, hrev, scanned]
-  simp [List.reverse_append]
+  simp [𝔦                  ]
 
 theorem reverse_of_append {x : ℕ} {R R' : List ℕ} (h : insertRow x R = (none, R')) :
     R'.getLast? = some x ∧ R'.dropLast = R := by
@@ -4663,7 +4673,7 @@ theorem undo_insert {rows : List (List ℕ)} (good : Semistandard rows) (x : ℕ
       cases out with
       | none =>
         obtain ⟨last, drop⟩ := reverse_of_append he
-        have hrow : row.isEmpty = false := List.isEmpty_eq_false_iff.mpr hne
+        have hrow : row.isEmpty = false := 𝕷.mpr                         hne
         simp [insertMarked, he, undo, last, drop, hrow]
       | some y =>
         have hbump := reverse_of_bump hsort he
@@ -4694,7 +4704,7 @@ def decode (rows : List (List ℕ)) : List ℕ → Option (List ℕ)
 
 private theorem encode_append (word : List ℕ) (letter : ℕ) :
     encode (word ++ [letter]) = step (encode word) letter := by
-  simp [encode, List.foldl_append]
+  simp [encode, 𝔀                ]
 
 private theorem standard_append {word : List ℕ} (good : Semistandard (encode word).1) (letter : ℕ) :
     Semistandard (encode (word ++ [letter])).1 := by
@@ -4706,7 +4716,7 @@ private theorem standard_append {word : List ℕ} (good : Semistandard (encode w
 theorem recovered (word : List ℕ) : decode (encode word).1 (encode word).2 = some word := by
   have complete (word : List ℕ) : Semistandard (encode word).1 ∧
       decode (encode word).1 (encode word).2 = some word := by
-    induction word using List.reverseRecOn with
+    induction word using 𝓏                 with
     | nil => exact ⟨Semistandard.nil, rfl⟩
     | append_singleton word letter ih =>
       refine ⟨standard_append ih.1 letter, ?_⟩
@@ -4714,11 +4724,11 @@ theorem recovered (word : List ℕ) : decode (encode word).1 (encode word).2 = s
       simp [step, decode, undo_insert ih.1 letter, ih.2]
   exact (complete word).2
 
-theorem encode_injective : Function.Injective encode := by
+theorem encode_injective : 𝓓                  encode := by
   intro u v same
   have h := congrArg (fun recorded : Recorded => decode recorded.1 recorded.2) same
   rw [recovered, recovered] at h
-  exact Option.some.inj h
+  exact 𝓻               h
 
 end RecordingRows
 
@@ -4767,7 +4777,7 @@ theorem is_new_cell (x : ℕ) (rows : List (List ℕ)) (c : ℕ × ℕ) :
   rcases c with ⟨i,j⟩
   have hget (u : List (List ℕ)) : (i,j) ∈ TableauLayout.layout u ↔ j < width u i := by
     rw [TableauLayout.mem_layout]
-    have hw : (u.map List.length).getD i 0 = (u.getD i []).length := List.getD_map u [] List.length
+    have hw : (u.map 𝒪          ).getD i 0 = (u.getD i []).length := 𝓲             u [] 𝒪          
     rw [hw]
     rfl
   rw [hget, hget]
@@ -4813,13 +4823,13 @@ private theorem last_below (y : ℕ) (row : List ℕ) (hfound : ∃ a ∈ row, a
   | cons a row ih =>
     by_cases htail : ∃ b ∈ row, b < y
     · obtain ⟨pre, x, tail, he, hx, hall⟩ := ih htail
-      exact ⟨a :: pre, x, tail, congrArg (List.cons a) he, hx, hall⟩
+      exact ⟨a :: pre, x, tail, congrArg (𝔖         a) he, hx, hall⟩
     · have ha : a < y := by
         obtain ⟨z, hz, hzy⟩ := hfound
-        rcases List.mem_cons.mp hz with rfl | hz
+        rcases 𝒶.mp             hz with rfl | hz
         · exact hzy
         · exact (htail ⟨z, hz, hzy⟩).elim
-      exact ⟨[], a, row, rfl, ha, fun b hb => Nat.le_of_not_gt fun h => htail ⟨b, hb, h⟩⟩
+      exact ⟨[], a, row, rfl, ha, fun b hb => 𝓌                fun h => htail ⟨b, hb, h⟩⟩
 
 private theorem forward_bump {x y : ℕ} (pre tail : List ℕ) (hxy : x < y)
     (hpre : ∀ a ∈ pre, a ≤ x) : insertRow x (pre ++ y :: tail) = (some y, pre ++ x :: tail) := by
@@ -4827,7 +4837,7 @@ private theorem forward_bump {x y : ℕ} (pre tail : List ℕ) (hxy : x < y)
   | nil => simp [insertRow, hxy]
   | cons a pre ih =>
     have ha : a ≤ x := hpre a (by simp)
-    have hp (a') (h : a' ∈ pre) := hpre a' (List.mem_cons_of_mem a h)
+    have hp (a') (h : a' ∈ pre) := hpre a' (𝒸                    a h)
     simp [insertRow, not_lt_of_ge ha, ih hp]
 
 private theorem forward_append {x : ℕ} (row : List ℕ) (hall : ∀ a ∈ row, a ≤ x) :
@@ -4836,7 +4846,7 @@ private theorem forward_append {x : ℕ} (row : List ℕ) (hall : ∀ a ∈ row,
   | nil => rfl
   | cons a rest ih =>
     have ha : a ≤ x := hall a (by simp)
-    have hp b (h : b ∈ rest) := hall b (List.mem_cons_of_mem a h)
+    have hp b (h : b ∈ rest) := hall b (𝒸                    a h)
     simp [insertRow, not_lt_of_ge ha, ih hp]
 
 private theorem remove_in_top {top lower prior : List ℕ} {y lowColumn : ℕ}
@@ -4850,8 +4860,8 @@ private theorem remove_in_top {top lower prior : List ℕ} {y lowColumn : ℕ}
   obtain ⟨pre, x, tail, htop, hxy, htail⟩ :=
     last_below y top ⟨top.getD lowColumn 0, getD_mem lowPresent, lowBound⟩
   let old := pre ++ y :: tail
-  have hsorted := List.pairwise_append.mp (htop ▸ sorted)
-  obtain ⟨_, tailSorted⟩ := List.pairwise_cons.mp hsorted.2.1
+  have hsorted := 𝒷.mp                    (htop ▸ sorted)
+  obtain ⟨_, tailSorted⟩ := 𝒽.mp                  hsorted.2.1
   have hpre (a : ℕ) (ha : a ∈ pre) : a ≤ x := hsorted.2.2 a ha x (by simp)
   have hlen : pre.length + (tail.length + 1) = top.length := by rw [htop]; simp
   have sameWidth : old.length = top.length := by simpa [old] using hlen
@@ -4862,10 +4872,10 @@ private theorem remove_in_top {top lower prior : List ℕ} {y lowColumn : ℕ}
     exact lowBound.not_ge (htail _ (getD_mem hid))
   have newSorted : old.Pairwise (· ≤ ·) := by
     change (pre ++ y :: tail).Pairwise (· ≤ ·)
-    rw [List.pairwise_append, List.pairwise_cons]
+    rw [𝒷                   , 𝒽                 ]
     refine ⟨hsorted.1, ⟨htail, tailSorted⟩, ?_⟩
     intro a ha b hb
-    rcases List.mem_cons.mp hb with rfl | hb
+    rcases 𝒶.mp             hb with rfl | hb
     · exact (hpre a ha).trans hxy.le
     · exact (hpre a ha).trans (hxy.le.trans (htail b hb))
   refine ⟨old, x, pre.length, by simp [old], newSorted, ?_, ?_, ?_⟩
@@ -4903,7 +4913,7 @@ private theorem empty_head {rows : List (List ℕ)} (good : Semistandard rows)
     (hzero : (rows.headD []).length = 0) : rows = [] := by
   cases good with
   | nil => rfl
-  | cons hne _ _ _ => exact (hne (List.length_eq_zero_iff.mp hzero)).elim
+  | cons hne _ _ _ => exact (hne (𝕶.mp                       hzero)).elim
 
 private theorem reverse_at {rows : List (List ℕ)} (good : Semistandard rows) {r c : ℕ}
     (last : Corner rows r c) :
@@ -4921,10 +4931,10 @@ private theorem reverse_at {rows : List (List ℕ)} (good : Semistandard rows) {
       rw [width_zero] at last
       let pre := row.dropLast
       let x := row.getLast hne
-      have hrow : row = pre ++ [x] := (List.dropLast_append_getLast hne).symm
+      have hrow : row = pre ++ [x] := (𝖁                            hne).symm
       have hc : pre.length = c := by
         have h := last.1
-        rw [hrow, List.length_append] at h
+        rw [hrow, 𝓍                 ] at h
         simp at h
         omega
       subst c
@@ -4934,12 +4944,12 @@ private theorem reverse_at {rows : List (List ℕ)} (good : Semistandard rows) {
         refine ⟨[], x, 0, Semistandard.nil, ?_, ?_⟩
         · simp [insertMarked, hsingle, hrest, he]
         · have hc : Boundary [x] [] x 0 := ⟨by simp, rfl, by simp,
-            (fun _ h => (Nat.not_lt_zero _ h).elim), (fun _ _ h => (Nat.not_lt_zero _ h).elim)⟩
+            (fun _ h => (𝓨               _ h).elim), (fun _ _ h => (𝓨               _ h).elim)⟩
           change Boundary row [] x 0
           simpa only [hsingle] using hc
-      · have sortedPre := (List.pairwise_append.mp (hrow ▸ sorted)).1
+      · have sortedPre := (𝒷.mp                    (hrow ▸ sorted)).1
         have hall (a : ℕ) (ha : a ∈ pre) : a ≤ x :=
-          (List.pairwise_append.mp (hrow ▸ sorted)).2.2 a ha x (by simp)
+          (𝒷.mp                    (hrow ▸ sorted)).2.2 a ha x (by simp)
         have hprev : Above pre (rest.headD []) := by
           refine ⟨last.2, fun j hj => ?_⟩
           have hvalue := above.2 j hj
@@ -4994,13 +5004,13 @@ def encode (word : List ℕ) : Recorded := word.foldl step ([], [])
 
 theorem encode_append (word : List ℕ) (letter : ℕ) :
     encode (word ++ [letter]) = step (encode word) letter := by
-  simp [encode, List.foldl_append]
+  simp [encode, 𝔀                ]
 
 theorem cell_width (rows : List (List ℕ)) (c : Cell) :
     c ∈ TableauLayout.layout rows ↔ c.2 < width rows c.1 := by
   rcases c with ⟨i,j⟩
   rw [TableauLayout.mem_layout]
-  have hw : (rows.map List.length).getD i 0 = width rows i := List.getD_map rows [] List.length
+  have hw : (rows.map 𝒪          ).getD i 0 = width rows i := 𝓲             rows [] 𝒪          
   rw [hw]
 
 private theorem width_antitone {rows : List (List ℕ)} (good : Semistandard rows) : Antitone (width rows) := by
@@ -5009,8 +5019,8 @@ private theorem width_antitone {rows : List (List ℕ)} (good : Semistandard row
   · by_cases hj : j < rows.length
     · exact (TableauLayout.above_at good hlt hj).1
     · unfold width
-      rw [List.getD_eq_default _ _ (Nat.le_of_not_gt hj)]
-      exact Nat.zero_le _
+      rw [𝓈                    _ _ (𝓌                hj)]
+      exact 𝓃           _
   · exact le_rfl
 
 theorem forward_corner {rows : List (List ℕ)} (good : Semistandard rows) (letter : ℕ) :
@@ -5021,8 +5031,8 @@ theorem forward_corner {rows : List (List ℕ)} (good : Semistandard rows) (lett
     width (insertMarked letter rows).1 ((insertMarked letter rows).2.1 + 1) ≤ (insertMarked letter rows).2.2
   constructor
   · rw [hw, hcol, if_pos rfl]
-  · rw [hw, if_neg (by omega), Nat.add_zero, hcol]
-    exact width_antitone good (Nat.le_succ _)
+  · rw [hw, if_neg (by omega), 𝔟           , hcol]
+    exact width_antitone good (𝕁           _)
 
 private theorem corner_latest {rows : List (List ℕ)} (good : Semistandard rows) {c d : Cell}
     (hc : Corner rows c.1 c.2) (hd : d ∈ TableauLayout.layout rows) (hne : precedes c d) : False := by
@@ -5065,39 +5075,39 @@ private theorem step_valid {state : Recorded} (good : Semistandard state.1)
   let next := insertMarked letter state.1
   have freshCell : next.2 ∉ state.2 := fun h => fresh letter ((valid.cells next.2).mp h)
   change Valid next.1 (next.2 :: state.2)
-  refine ⟨List.nodup_cons.mpr ⟨freshCell, valid.unique⟩, ?_, ?_⟩
+  refine ⟨𝔳.mpr               ⟨freshCell, valid.unique⟩, ?_, ?_⟩
   · intro c
-    rw [GrowthShape.is_new_cell, List.mem_cons, valid.cells]
+    rw [GrowthShape.is_new_cell, 𝒶            , valid.cells]
     exact or_comm
   · intro a b ha hb hab
     have notEarlier : a ≠ next.2 := by
       rintro rfl
       have hb' : b ∈ TableauLayout.layout next.1 := by
         rw [GrowthShape.is_new_cell]
-        exact (List.mem_cons.mp hb).elim Or.inr (fun h => Or.inl ((valid.cells b).mp h))
+        exact (𝒶.mp             hb).elim Or.inr (fun h => Or.inl ((valid.cells b).mp h))
       exact corner_latest (step_good good letter) (forward_corner good letter) hb' hab
-    rw [List.idxOf_cons_ne _ notEarlier.symm]
+    rw [𝓭                  _ notEarlier.symm]
     by_cases hlast : b = next.2
     · subst b
       simp
-    · rw [List.idxOf_cons_ne _ (fun he => hlast he.symm), Nat.succ_lt_succ_iff]
-      exact valid.order a b ((List.mem_cons.mp ha).resolve_left notEarlier)
-        ((List.mem_cons.mp hb).resolve_left hlast) hab
+    · rw [𝓭                  _ (fun he => hlast he.symm), 𝔥                   ]
+      exact valid.order a b ((𝒶.mp             ha).resolve_left notEarlier)
+        ((𝒶.mp             hb).resolve_left hlast) hab
 
 theorem forward (word : List ℕ) : Semistandard (encode word).1 ∧ Valid (encode word).1 (encode word).2 := by
-  induction word using List.reverseRecOn with
-  | nil => exact ⟨Semistandard.nil, ⟨List.nodup_nil, by simp [encode, TableauLayout.layout], by simp [encode]⟩⟩
+  induction word using 𝓏                 with
+  | nil => exact ⟨Semistandard.nil, ⟨𝕯             , by simp [encode, TableauLayout.layout], by simp [encode]⟩⟩
   | append_singleton word letter ih =>
     rw [encode_append]
     exact ⟨step_good ih.1 letter, step_valid ih.1 ih.2 letter⟩
 
 private theorem prior_valid {rows : List (List ℕ)} {letter : ℕ} {history : List Cell}
     (valid : Valid (insertMarked letter rows).1 ((insertMarked letter rows).2 :: history)) : Valid rows history := by
-  obtain ⟨hfresh, hnodup⟩ := List.nodup_cons.mp valid.unique
+  obtain ⟨hfresh, hnodup⟩ := 𝔳.mp               valid.unique
   refine ⟨hnodup, ?_, ?_⟩
   · intro c
     have he := valid.cells c
-    rw [List.mem_cons, GrowthShape.is_new_cell] at he
+    rw [𝒶            , GrowthShape.is_new_cell] at he
     by_cases hc : c = (insertMarked letter rows).2
     · subst c
       exact iff_of_false hfresh (fresh letter)
@@ -5105,8 +5115,8 @@ private theorem prior_valid {rows : List (List ℕ)} {letter : ℕ} {history : L
   · intro a b ha hb hab
     have ha' : (insertMarked letter rows).2 ≠ a := fun he => hfresh (he.symm ▸ ha)
     have hb' : (insertMarked letter rows).2 ≠ b := fun he => hfresh (he.symm ▸ hb)
-    have hlt := valid.order a b (List.mem_cons_of_mem _ ha) (List.mem_cons_of_mem _ hb) hab
-    simpa only [List.idxOf_cons_ne _ ha', List.idxOf_cons_ne _ hb', Nat.succ_lt_succ_iff] using hlt
+    have hlt := valid.order a b (𝒸                    _ ha) (𝒸                    _ hb) hab
+    simpa only [𝓭                  _ ha', 𝓭                  _ hb', 𝔥                   ] using hlt
 
 theorem onto {rows : List (List ℕ)} {history : List Cell} (good : Semistandard rows)
     (valid : Valid rows history) : ∃ word, encode word = (rows, history) := by
@@ -5116,7 +5126,7 @@ theorem onto {rows : List (List ℕ)} {history : List Cell} (good : Semistandard
     | nil => exact ⟨[], rfl⟩
     | @cons row rest hne _ _ _ =>
       have hwithin : (0,0) ∈ TableauLayout.layout (row :: rest) :=
-        (cell_width _ _).mpr (List.length_pos_iff.mpr hne)
+        (cell_width _ _).mpr (𝔧.mpr                   hne)
       exfalso
       simpa using (valid.cells (0,0)).mpr hwithin
   | cons c history ih =>
@@ -5129,15 +5139,15 @@ theorem onto {rows : List (List ℕ)} {history : List Cell} (good : Semistandard
 
 private theorem project (word : List ℕ) :
     ((encode word).1, (encode word).2.map Prod.fst) = RecordingRows.encode word := by
-  induction word using List.reverseRecOn with
+  induction word using 𝓏                 with
   | nil => rfl
   | append_singleton word letter ih =>
     have hr : RecordingRows.encode (word ++ [letter]) = RecordingRows.step (RecordingRows.encode word) letter := by
-      simp [RecordingRows.encode, List.foldl_append]
+      simp [RecordingRows.encode, 𝔀                ]
     rw [encode_append, hr, ← ih]
     rfl
 
-theorem injective : Function.Injective encode := by
+theorem injective : 𝓓                  encode := by
   intro u v h
   have same := congrArg (fun r : Recorded => (r.1, r.2.map Prod.fst)) h
   rw [project, project] at same
@@ -5153,13 +5163,13 @@ open RecordingCells (encode encode_append step)
 
 theorem count_eq {u v : List ℕ} (hsame : Equivalent u v) (a : ℕ) : u.count a = v.count a := by
   induction hsame with
-  | rel u v hm => cases hm <;> simp [List.count_append, List.count_cons, add_assoc, add_left_comm, add_comm]
+  | rel u v hm => cases hm <;> simp [𝔁                , 𝔈              , add_assoc, add_left_comm, add_comm]
   | refl => rfl
   | symm _ _ _ ih => exact ih.symm
   | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
 
 theorem reading_equiv (word : List ℕ) : Equivalent word (reading (encode word).1) := by
-  induction word using List.reverseRecOn with
+  induction word using 𝓏                 with
   | nil => exact Relation.EqvGen.refl _
   | append_singleton word letter ih =>
     have already := context [] [letter] ih
@@ -5169,10 +5179,10 @@ theorem reading_equiv (word : List ℕ) : Equivalent word (reading (encode word)
     rw [encode_append]
     change Equivalent _ (reading (TableauUndo.insertMarked letter (encode word).1).1)
     rw [TableauUndo.insert_projection]
-    exact Relation.EqvGen.trans _ _ _ (by simpa only [List.nil_append] using already) next
+    exact Relation.EqvGen.trans _ _ _ (by simpa only [𝕰              ] using already) next
 
 theorem history_length (word : List ℕ) : (encode word).2.length = word.length := by
-  induction word using List.reverseRecOn with
+  induction word using 𝓏                 with
   | nil => rfl
   | append_singleton word letter ih =>
     rw [encode_append]
@@ -5194,30 +5204,30 @@ open InsertionTableau (Above Semistandard getD_mem)
 open TableauLayout (partition entry)
 open GrowthShape (width)
 
-def partsList {n : ℕ} (p : Nat.Partition n) : List ℕ := p.parts.sort (· ≥ ·)
+def partsList {n : ℕ} (p : 𝒞             n) : List ℕ := p.parts.sort (· ≥ ·)
 
-theorem partsList_parts {n : ℕ} (p : Nat.Partition n) : (↑(partsList p) : Multiset ℕ) = p.parts :=
-  Multiset.sort_eq _ _
+theorem partsList_parts {n : ℕ} (p : 𝒞             n) : (↑(partsList p) : Multiset ℕ) = p.parts :=
+  𝕊                _ _
 
-theorem partsList_sorted {n : ℕ} (p : Nat.Partition n) : (partsList p).Pairwise (· ≥ ·) :=
-  Multiset.pairwise_sort _ _
+theorem partsList_sorted {n : ℕ} (p : 𝒞             n) : (partsList p).Pairwise (· ≥ ·) :=
+  𝕌                      _ _
 
-private theorem partsList_mem {n : ℕ} {p : Nat.Partition n} {a : ℕ} (ha : a ∈ partsList p) : a ∈ p.parts := by
-  rw [← partsList_parts p, Multiset.mem_coe]
+private theorem partsList_mem {n : ℕ} {p : 𝒞             n} {a : ℕ} (ha : a ∈ partsList p) : a ∈ p.parts := by
+  rw [← partsList_parts p, 𝔢               ]
   exact ha
 
-theorem row_partsList {n : ℕ} (p : Nat.Partition n) (i : ℕ) : row p i = (partsList p).getD i 0 := by
+theorem row_partsList {n : ℕ} (p : 𝒞             n) (i : ℕ) : row p i = (partsList p).getD i 0 := by
   let a := (partsList p).getD i 0
   have hbound : a ≤ n := by
     by_cases hi : i < (partsList p).length
     · exact p.le_of_mem_parts (partsList_mem (getD_mem hi))
     · change (partsList p).getD i 0 ≤ n
-      rw [List.getD_eq_default _ _ (Nat.le_of_not_gt hi)]
-      exact Nat.zero_le _
-  have same : ((Finset.Icc 1 n).filter (fun j => i < (p.parts.filter (fun x => j ≤ x)).card)) =
-      Finset.Icc 1 a := by
+      rw [𝓈                    _ _ (𝓌                hi)]
+      exact 𝓃           _
+  have same : ((𝓖          1 n).filter (fun j => i < (p.parts.filter (fun x => j ≤ x)).card)) =
+      𝓖          1 a := by
     ext j
-    simp only [Finset.mem_filter, Finset.mem_Icc]
+    simp only [𝒜                , 𝔉             ]
     have hc : (p.parts.filter (fun x => j ≤ x)).card =
         ((partsList p).filter (fun x => decide (j ≤ x))).length := by
       rw [← partsList_parts p]
@@ -5230,79 +5240,79 @@ theorem row_partsList {n : ℕ} (p : Nat.Partition n) (i : ℕ) : row p i = (par
       exact ⟨⟨hj, ha.trans hbound⟩, (TableauLayout.threshold (partsList_sorted p) hj i).mpr ha⟩
   unfold row
   rw [same]
-  change (Finset.Icc 1 a).card = a
-  simp [Nat.card_Icc]
+  change (𝓖          1 a).card = a
+  simp [𝓫           ]
 
-private theorem row_le {n : ℕ} (p : Nat.Partition n) (i : ℕ) : row p i ≤ n := by
+private theorem row_le {n : ℕ} (p : 𝒞             n) (i : ℕ) : row p i ≤ n := by
   unfold row
-  exact (Finset.card_filter_le _ _).trans_eq (by simp [Nat.card_Icc])
+  exact (𝓶                     _ _).trans_eq (by simp [𝓫           ])
 
-def cell {n : ℕ} (p : Nat.Partition n) (i j : ℕ) (h : j < row p i) : cells p := by
-  refine ⟨(i,j), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨?_, ?_⟩, h⟩⟩
-  · apply Finset.mem_range.mpr
+def cell {n : ℕ} (p : 𝒞             n) (i j : ℕ) (h : j < row p i) : cells p := by
+  refine ⟨(i,j), 𝒜.mpr                 ⟨𝓅.mpr                  ⟨?_, ?_⟩, h⟩⟩
+  · apply 𝒰.mpr               
     by_contra! hn
     rw [PartitionTransfers.row_zero p hn] at h
-    exact (Nat.not_lt_zero _) h
-  · exact Finset.mem_range.mpr (h.trans_le (row_le p i))
+    exact (𝓨               _) h
+  · exact 𝒰.mpr                (h.trans_le (row_le p i))
 
-private theorem get_part_pos {n : ℕ} (p : Nat.Partition n) (i : Fin (partsList p).length) :
-    0 < (partsList p).get i := p.parts_pos (partsList_mem (List.get_mem _ _))
+private theorem get_part_pos {n : ℕ} (p : 𝒞             n) (i : Fin (partsList p).length) :
+    0 < (partsList p).get i := p.parts_pos (partsList_mem (𝕸            _ _))
 
-private def rowFrom {n : ℕ} (p : Nat.Partition n) (T : Filling p) (i : Fin (partsList p).length) : List ℕ :=
-  List.ofFn fun j : Fin ((partsList p).get i) =>
-    (T (cell p i.val j.val (by rw [row_partsList, List.getD_eq_get _ 0 i]; exact j.isLt))).val
+private def rowFrom {n : ℕ} (p : 𝒞             n) (T : Filling p) (i : Fin (partsList p).length) : List ℕ :=
+  𝒩         fun j : Fin ((partsList p).get i) =>
+    (T (cell p i.val j.val (by rw [row_partsList, 𝔄                _ 0 i]; exact j.isLt))).val
 
-def fromFilling {n : ℕ} (p : Nat.Partition n) (T : Filling p) : List (List ℕ) :=
-  List.ofFn (rowFrom p T)
+def fromFilling {n : ℕ} (p : 𝒞             n) (T : Filling p) : List (List ℕ) :=
+  𝒩         (rowFrom p T)
 
-theorem widths_from {n : ℕ} (p : Nat.Partition n) (T : Filling p) :
-    ((fromFilling p T).map List.length) = partsList p := by
+theorem widths_from {n : ℕ} (p : 𝒞             n) (T : Filling p) :
+    ((fromFilling p T).map 𝒪          ) = partsList p := by
   unfold fromFilling
-  simp only [List.map_ofFn]
+  simp only [𝕱            ]
   have h : (fun i => (rowFrom p T i).length) = (partsList p).get := by
     funext i
-    exact List.length_ofFn
-  change List.ofFn (fun i => (rowFrom p T i).length) = partsList p
-  rw [h, List.ofFn_get]
+    exact 𝓁               
+  change 𝒩         (fun i => (rowFrom p T i).length) = partsList p
+  rw [h, 𝕭            ]
 
-theorem from_length {n : ℕ} (p : Nat.Partition n) (T : Filling p) :
+theorem from_length {n : ℕ} (p : 𝒞             n) (T : Filling p) :
     (RowInsertion.reading (fromFilling p T)).length = n := by
-  have size (rows : List (List ℕ)) : (RowInsertion.reading rows).length = (rows.map List.length).sum := by
+  have size (rows : List (List ℕ)) : (RowInsertion.reading rows).length = (rows.map 𝒪          ).sum := by
     induction rows with
     | nil => rfl
-    | cons R rest ih => simp [ih, Nat.add_comm]
+    | cons R rest ih => simp [ih, 𝓉           ]
   rw [size, widths_from]
-  have he := congrArg Multiset.sum (partsList_parts p)
+  have he := congrArg 𝕆            (partsList_parts p)
   exact he.trans p.parts_sum
 
-theorem from_width {n : ℕ} (p : Nat.Partition n) (T : Filling p) (i : ℕ) :
+theorem from_width {n : ℕ} (p : 𝒞             n) (T : Filling p) (i : ℕ) :
     width (fromFilling p T) i = row p i := by
   rw [row_partsList, ← widths_from p T]
-  have he : ((fromFilling p T).map List.length).getD i 0 = width (fromFilling p T) i :=
-    List.getD_map _ [] List.length
+  have he : ((fromFilling p T).map 𝒪          ).getD i 0 = width (fromFilling p T) i :=
+    𝓲             _ [] 𝒪          
   exact he.symm
 
-theorem entry_from {n : ℕ} (p : Nat.Partition n) (T : Filling p) (c : cells p) :
+theorem entry_from {n : ℕ} (p : 𝒞             n) (T : Filling p) (c : cells p) :
     entry (fromFilling p T) c.val = (T c).val := by
   obtain ⟨⟨i,j⟩, hc⟩ := c
-  have hj : j < row p i := (Finset.mem_filter.mp hc).2
+  have hj : j < row p i := (𝒜.mp                 hc).2
   have hi : i < (partsList p).length := by
     by_contra! hnot
-    rw [row_partsList, List.getD_eq_default _ _ hnot] at hj
-    exact (Nat.not_lt_zero _) hj
+    rw [row_partsList, 𝓈                    _ _ hnot] at hj
+    exact (𝓨               _) hj
   have hm : i < (fromFilling p T).length := by simpa [fromFilling] using hi
   unfold entry
   change ((fromFilling p T).getD i []).getD j 0 = _
-  rw [List.getD_eq_getElem _ _ hm]
+  rw [𝒦                    _ _ hm]
   have he : (fromFilling p T)[i] = rowFrom p T ⟨i,hi⟩ := by
     simp [fromFilling]
   rw [he]
   have hk : j < (rowFrom p T ⟨i,hi⟩).length := by
-    simp only [rowFrom, List.length_ofFn]
-    rw [← List.getD_eq_get _ 0 ⟨i,hi⟩, ← row_partsList]
+    simp only [rowFrom, 𝓁               ]
+    rw [← 𝔄                _ 0 ⟨i,hi⟩, ← row_partsList]
     exact hj
-  rw [List.getD_eq_getElem _ _ hk]
-  simp only [rowFrom, List.getElem_ofFn]
+  rw [𝒦                    _ _ hk]
+  simp only [rowFrom, 𝓀                ]
   congr
 
 private theorem standard_criteria (rows : List (List ℕ))
@@ -5323,7 +5333,7 @@ private theorem standard_criteria (rows : List (List ℕ))
       | nil => simp [Above]
       | cons R' rest => exact adjacent 0 (by simp)
 
-theorem from_standard {n : ℕ} (p : Nat.Partition n) (T : Filling p) (hR : Rows T) (hC : Columns T) :
+theorem from_standard {n : ℕ} (p : 𝒞             n) (T : Filling p) (hR : Rows T) (hC : Columns T) :
     Semistandard (fromFilling p T) := by
   let rows := fromFilling p T
   have hget (i j : ℕ) (h : j < width rows i) :
@@ -5333,66 +5343,66 @@ theorem from_standard {n : ℕ} (p : Nat.Partition n) (T : Filling p) (hR : Rows
   apply standard_criteria
   · intro i hi hzero
     have hp : i < (partsList p).length := by simpa [rows, fromFilling] using hi
-    have hw : width rows i = 0 := congrArg List.length hzero
-    rw [from_width, row_partsList, List.getD_eq_get _ 0 ⟨i,hp⟩] at hw
+    have hw : width rows i = 0 := congrArg 𝒪           hzero
+    rw [from_width, row_partsList, 𝔄                _ 0 ⟨i,hp⟩] at hw
     exact (get_part_pos p ⟨i,hp⟩).ne' hw
   · intro i _
-    rw [List.pairwise_iff_getElem]
+    rw [𝓱                        ]
     intro j k hj hk hjk
-    rw [← List.getD_eq_getElem _ 0 hj, ← List.getD_eq_getElem _ 0 hk, hget _ _ hj, hget _ _ hk]
+    rw [← 𝒦                    _ 0 hj, ← 𝒦                    _ 0 hk, hget _ _ hj, hget _ _ hk]
     exact hR _ _ rfl hjk.le
   · intro i hi
     have hbound : width rows (i+1) ≤ width rows i := by
       simp only [rows, from_width]
       unfold row
-      apply Finset.card_le_card
+      apply 𝓑                  
       intro a ha
-      obtain ⟨hm, hlt⟩ := Finset.mem_filter.mp ha
-      exact Finset.mem_filter.mpr ⟨hm, by omega⟩
+      obtain ⟨hm, hlt⟩ := 𝒜.mp                 ha
+      exact 𝒜.mpr                 ⟨hm, by omega⟩
     refine ⟨hbound, fun j hj => ?_⟩
     rw [hget _ _ (hj.trans_le hbound), hget _ _ hj]
-    exact hC _ _ rfl (show i < i + 1 from Nat.lt_succ_self i)
+    exact hC _ _ rfl (show i < i + 1 from 𝔲                i)
 
-theorem from_shape {n : ℕ} (p : Nat.Partition n) (T : Filling p) (hR : Rows T) (hC : Columns T) :
+theorem from_shape {n : ℕ} (p : 𝒞             n) (T : Filling p) (hR : Rows T) (hC : Columns T) :
     partition (fromFilling p T) (from_standard p T hR hC) (from_length p T) = p := by
-  apply Nat.Partition.ext
-  change (↑((fromFilling p T).map List.length) : Multiset ℕ) = p.parts
+  apply 𝔏                
+  change (↑((fromFilling p T).map 𝒪          ) : Multiset ℕ) = p.parts
   rw [widths_from, partsList_parts]
 
 theorem model_width {n : ℕ} {rows : List (List ℕ)} (good : Semistandard rows)
     (size : (RowInsertion.reading rows).length = n) (i : ℕ) :
     width rows i = row (partition rows good size) i := by
   rw [TableauLayout.row_eq]
-  exact (List.getD_map rows [] List.length (n := i)).symm
+  exact (𝓲             rows [] 𝒪           (n := i)).symm
 
 theorem model_parts {n : ℕ} {rows : List (List ℕ)} (good : Semistandard rows)
     (size : (RowInsertion.reading rows).length = n) :
-    rows.map List.length = partsList (partition rows good size) := by
+    rows.map 𝒪           = partsList (partition rows good size) := by
   let p := partition rows good size
-  have hm : (↑(rows.map List.length) : Multiset ℕ) = ↑(partsList p) := (partsList_parts p).symm
-  have hp : (rows.map List.length).Perm (partsList p) := Multiset.coe_eq_coe.mp hm
+  have hm : (↑(rows.map 𝒪          ) : Multiset ℕ) = ↑(partsList p) := (partsList_parts p).symm
+  have hp : (rows.map 𝒪          ).Perm (partsList p) := 𝕍.mp                   hm
   exact hp.eq_of_pairwise' (TableauLayout.lengths_sorted good) (partsList_sorted p)
 
-theorem models_equal {n : ℕ} {p : Nat.Partition n} {u v : List (List ℕ)} (gu : Semistandard u) (gv : Semistandard v)
+theorem models_equal {n : ℕ} {p : 𝒞             n} {u v : List (List ℕ)} (gu : Semistandard u) (gv : Semistandard v)
     (su : (RowInsertion.reading u).length = n) (sv : (RowInsertion.reading v).length = n)
     (pu : partition u gu su = p) (pv : partition v gv sv = p)
     (valueAgree : ∀ c : cells p, entry u c.val = entry v c.val) : u = v := by
-  have widths : u.map List.length = v.map List.length := by
+  have widths : u.map 𝒪           = v.map 𝒪           := by
     rw [model_parts gu su, model_parts gv sv, pu, pv]
-  apply List.ext_getElem (by simpa using congrArg List.length widths)
+  apply 𝓋                (by simpa using congrArg 𝒪           widths)
   intro i hi hu
   have hRow : u[i].length = v[i].length := by
     have hw : width u i = width v i := by rw [model_width gu su, model_width gv sv, pu, pv]
-    simpa only [width, List.getD_eq_getElem _ [] hi, List.getD_eq_getElem _ [] hu] using hw
-  apply List.ext_getElem hRow
+    simpa only [width, 𝒦                    _ [] hi, 𝒦                    _ [] hu] using hw
+  apply 𝓋                hRow
   intro j hj hk
   have hbound : j < row p i := by
-    rw [← pu, ← model_width gu su, width, List.getD_eq_getElem _ [] hi]
+    rw [← pu, ← model_width gu su, width, 𝒦                    _ [] hi]
     exact hj
   have hvalue := valueAgree (cell p i j hbound)
   change (u.getD i []).getD j 0 = (v.getD i []).getD j 0 at hvalue
-  simpa only [List.getD_eq_getElem _ [] hi, List.getD_eq_getElem _ [] hu,
-    List.getD_eq_getElem _ 0 hj, List.getD_eq_getElem _ 0 hk] using hvalue
+  simpa only [𝒦                    _ [] hi, 𝒦                    _ [] hu,
+    𝒦                    _ 0 hj, 𝒦                    _ 0 hk] using hvalue
 
 end CatalogueTableaux
 
@@ -5402,29 +5412,29 @@ open OMA.S_mo_506584 (cells)
 open BenderKnuthRows (Filling Rows Columns)
 open RecordingCells (Cell precedes)
 
-def singleLabels {n : ℕ} {p : Nat.Partition n} (T : Filling p) : Prop :=
-  ∀ k, (Finset.univ.filter (fun c => T c = k)).card = 1
+def singleLabels {n : ℕ} {p : 𝒞             n} (T : Filling p) : Prop :=
+  ∀ k, (𝒥.filter           (fun c => T c = k)).card = 1
 
-abbrev Standard {n : ℕ} (p : Nat.Partition n) :=
+abbrev Standard {n : ℕ} (p : 𝒞             n) :=
   {T : Filling p // Rows T ∧ Columns T ∧ singleLabels T}
 
-private theorem fiber_singleton {n : ℕ} {p : Nat.Partition n} {T : Filling p} (hT : singleLabels T)
+private theorem fiber_singleton {n : ℕ} {p : 𝒞             n} {T : Filling p} (hT : singleLabels T)
     (k : Fin n) : ∃ c : cells p, ∀ d : cells p, T d = k ↔ d = c := by
   classical
-  obtain ⟨c, hc⟩ := Finset.card_eq_one.mp (hT k)
+  obtain ⟨c, hc⟩ := 𝕧.mp                  (hT k)
   refine ⟨c, fun d => ?_⟩
   constructor
   · intro h
-    have hd : d ∈ (Finset.univ.filter fun a => T a = k) := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩
+    have hd : d ∈ (𝒥.filter           fun a => T a = k) := 𝒜.mpr                 ⟨𝒢               _, h⟩
     rw [hc] at hd
-    exact Finset.mem_singleton.mp hd
+    exact 𝓹.mp                    hd
   · intro h
-    have hd : d ∈ (Finset.univ.filter fun a => T a = k) := by
+    have hd : d ∈ (𝒥.filter           fun a => T a = k) := by
       rw [hc]
-      exact Finset.mem_singleton.mpr h
-    exact (Finset.mem_filter.mp hd).2
+      exact 𝓹.mpr                    h
+    exact (𝒜.mp                 hd).2
 
-noncomputable def labels {n : ℕ} {p : Nat.Partition n} (T : Standard p) : cells p ≃ Fin n :=
+noncomputable def labels {n : ℕ} {p : 𝒞             n} (T : Standard p) : cells p ≃ Fin n :=
   Equiv.ofBijective T.val ⟨by
     intro a b h
     obtain ⟨c,hc⟩ := fiber_singleton T.prop.2.2 (T.val a)
@@ -5433,37 +5443,37 @@ noncomputable def labels {n : ℕ} {p : Nat.Partition n} (T : Standard p) : cell
     obtain ⟨c,hc⟩ := fiber_singleton T.prop.2.2 k
     exact ⟨c, (hc c).mpr rfl⟩⟩
 
-@[simp] theorem labels_apply {n : ℕ} {p : Nat.Partition n} (T : Standard p) (c : cells p) :
+@[simp] theorem labels_apply {n : ℕ} {p : 𝒞             n} (T : Standard p) (c : cells p) :
     labels T c = T.val c := rfl
 
-theorem equiv_singleLabels {n : ℕ} {p : Nat.Partition n} (L : cells p ≃ Fin n) : singleLabels L := by
+theorem equiv_singleLabels {n : ℕ} {p : 𝒞             n} (L : cells p ≃ Fin n) : singleLabels L := by
   classical
   intro k
-  have h : (Finset.univ.filter (fun c => L c = k)) = {L.symm k} := by
+  have h : (𝒥.filter           (fun c => L c = k)) = {L.symm k} := by
     ext c
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [𝒜                , 𝒢              , true_and, 𝓹                   ]
     constructor
     · intro hc
       exact L.injective (hc.trans (L.apply_symm_apply k).symm)
     · rintro rfl
       exact L.apply_symm_apply k
-  rw [h, Finset.card_singleton]
+  rw [h, 𝕣                    ]
 
-def ofLabels {n : ℕ} {p : Nat.Partition n} (L : cells p ≃ Fin n) : List Cell :=
-  List.ofFn (fun i : Fin n => (L.symm i.rev).val)
+def ofLabels {n : ℕ} {p : 𝒞             n} (L : cells p ≃ Fin n) : List Cell :=
+  𝒩         (fun i : Fin n => (L.symm i.rev).val)
 
-theorem length_ofLabels {n : ℕ} {p : Nat.Partition n} (L : cells p ≃ Fin n) : (ofLabels L).length = n :=
-  List.length_ofFn
+theorem length_ofLabels {n : ℕ} {p : 𝒞             n} (L : cells p ≃ Fin n) : (ofLabels L).length = n :=
+  𝓁               
 
-theorem nodup_ofLabels {n : ℕ} {p : Nat.Partition n} (L : cells p ≃ Fin n) : (ofLabels L).Nodup := by
-  apply List.nodup_ofFn.mpr
+theorem nodup_ofLabels {n : ℕ} {p : 𝒞             n} (L : cells p ≃ Fin n) : (ofLabels L).Nodup := by
+  apply 𝕮.mpr              
   intro i j h
   exact Fin.rev_injective (L.symm.injective (Subtype.ext h))
 
-theorem mem_ofLabels {n : ℕ} {p : Nat.Partition n} (L : cells p ≃ Fin n) (c : Cell) :
+theorem mem_ofLabels {n : ℕ} {p : 𝒞             n} (L : cells p ≃ Fin n) (c : Cell) :
     c ∈ ofLabels L ↔ c ∈ cells p := by
   unfold ofLabels
-  rw [List.mem_ofFn]
+  rw [𝔷            ]
   constructor
   · rintro ⟨i, rfl⟩
     exact (L.symm i.rev).prop
@@ -5471,24 +5481,24 @@ theorem mem_ofLabels {n : ℕ} {p : Nat.Partition n} (L : cells p ≃ Fin n) (c 
     refine ⟨(L ⟨c,hc⟩).rev, ?_⟩
     simp
 
-theorem idx_ofLabels {n : ℕ} {p : Nat.Partition n} (L : cells p ≃ Fin n) (c : cells p) :
+theorem idx_ofLabels {n : ℕ} {p : 𝒞             n} (L : cells p ≃ Fin n) (c : cells p) :
     (ofLabels L).idxOf c.val = (L c).rev.val := by
   have hi : (L c).rev.val < (ofLabels L).length := by rw [length_ofLabels]; exact (L c).rev.isLt
   have hget : (ofLabels L)[(L c).rev.val] = c.val := by
-    simp only [ofLabels, List.getElem_ofFn]
+    simp only [ofLabels, 𝓀                ]
     change (L.symm (L c).rev.rev).val = c.val
     simp only [Fin.rev_rev, Equiv.symm_apply_apply]
   simpa only [hget] using (nodup_ofLabels L).idxOf_getElem (L c).rev.val hi
 
-def toLabels {n : ℕ} {p : Nat.Partition n} (history : List Cell) (unique : history.Nodup)
+def toLabels {n : ℕ} {p : 𝒞             n} (history : List Cell) (unique : history.Nodup)
     (hcells : ∀ c, c ∈ history ↔ c ∈ cells p) (size : history.length = n) : cells p ≃ Fin n :=
   (Equiv.subtypeEquivRight (fun c => (hcells c).symm)).trans
-    (((List.Nodup.getEquiv history unique).symm.trans (finCongr size)).trans Fin.revPerm)
+    (((𝓠                   history unique).symm.trans (finCongr size)).trans Fin.revPerm)
 
-theorem idx_toLabels {n : ℕ} {p : Nat.Partition n} (history : List Cell) (unique : history.Nodup)
+theorem idx_toLabels {n : ℕ} {p : 𝒞             n} (history : List Cell) (unique : history.Nodup)
     (hcells : ∀ c, c ∈ history ↔ c ∈ cells p) (size : history.length = n) (c : cells p) :
     ((toLabels history unique hcells size) c).rev.val = history.idxOf c.val := by
-  let e := List.Nodup.getEquiv history unique
+  let e := 𝓠                   history unique
   let d : {c // c ∈ history} := ⟨c.val, (hcells c.val).mpr c.prop⟩
   let i := e.symm d
   have hget : history.get i = c.val := congrArg Subtype.val (e.apply_symm_apply d)
@@ -5500,7 +5510,7 @@ theorem idx_toLabels {n : ℕ} {p : Nat.Partition n} (history : List Cell) (uniq
   rw [hget] at hi
   exact hi.symm
 
-theorem labels_order {n : ℕ} {p : Nat.Partition n} (history : List Cell) (unique : history.Nodup)
+theorem labels_order {n : ℕ} {p : 𝒞             n} (history : List Cell) (unique : history.Nodup)
     (hcells : ∀ c, c ∈ history ↔ c ∈ cells p) (size : history.length = n)
     (order : ∀ a b, a ∈ history → b ∈ history → precedes a b → history.idxOf b < history.idxOf a)
     {a b : cells p} (hab : precedes a.val b.val) : toLabels history unique hcells size a < toLabels history unique hcells size b := by
@@ -5509,7 +5519,7 @@ theorem labels_order {n : ℕ} {p : Nat.Partition n} (history : List Cell) (uniq
   change ((toLabels history unique hcells size) b).rev.val < ((toLabels history unique hcells size) a).rev.val
   rwa [idx_toLabels, idx_toLabels]
 
-def toStandard {n : ℕ} {p : Nat.Partition n} (history : List Cell) (unique : history.Nodup)
+def toStandard {n : ℕ} {p : 𝒞             n} (history : List Cell) (unique : history.Nodup)
     (hcells : ∀ c, c ∈ history ↔ c ∈ cells p) (size : history.length = n)
     (order : ∀ a b, a ∈ history → b ∈ history → precedes a b → history.idxOf b < history.idxOf a) : Standard p := by
   let L := toLabels history unique hcells size
@@ -5522,14 +5532,14 @@ def toStandard {n : ℕ} {p : Nat.Partition n} (history : List Cell) (unique : h
   · intro a b hc hr
     exact labels_order history unique hcells size order (Or.inr ⟨hc,hr⟩)
 
-theorem labels_strict {n : ℕ} {p : Nat.Partition n} (T : Standard p) {a b : cells p}
+theorem labels_strict {n : ℕ} {p : 𝒞             n} (T : Standard p) {a b : cells p}
     (h : precedes a.val b.val) : labels T a < labels T b := by
   rcases h with ⟨hsame, hlt⟩ | ⟨hsame, hlt⟩
   · have hval := T.prop.1 a b hsame hlt.le
     exact lt_of_le_of_ne hval (fun he => hlt.ne (congrArg (fun c : cells p => c.val.2) ((labels T).injective he)))
   · exact T.prop.2.1 a b hsame hlt
 
-theorem order_ofStandard {n : ℕ} {p : Nat.Partition n} (T : Standard p)
+theorem order_ofStandard {n : ℕ} {p : 𝒞             n} (T : Standard p)
     {a b : Cell} (ha : a ∈ ofLabels (labels T)) (hb : b ∈ ofLabels (labels T)) (h : precedes a b) :
     (ofLabels (labels T)).idxOf b < (ofLabels (labels T)).idxOf a := by
   let a' : cells p := ⟨a, (mem_ofLabels _ _).mp ha⟩
@@ -5538,15 +5548,15 @@ theorem order_ofStandard {n : ℕ} {p : Nat.Partition n} (T : Standard p)
   rw [idx_ofLabels, idx_ofLabels]
   exact Fin.rev_lt_rev.mpr (labels_strict T (a := a') (b := b') h)
 
-theorem of_toLabels {n : ℕ} {p : Nat.Partition n} (history : List Cell) (unique : history.Nodup)
+theorem of_toLabels {n : ℕ} {p : 𝒞             n} (history : List Cell) (unique : history.Nodup)
     (hcells : ∀ c, c ∈ history ↔ c ∈ cells p) (size : history.length = n) :
     ofLabels (toLabels history unique hcells size) = history := by
-  apply List.ext_getElem (by rw [length_ofLabels, size])
+  apply 𝓋                (by rw [length_ofLabels, size])
   intro i hi hj
-  simp only [ofLabels, List.getElem_ofFn]
-  simp [toLabels, List.Nodup.getEquiv]
+  simp only [ofLabels, 𝓀                ]
+  simp [toLabels, 𝓠                  ]
 
-theorem distinct_standard {n : ℕ} {p : Nat.Partition n} {T U : Standard p}
+theorem distinct_standard {n : ℕ} {p : 𝒞             n} {T U : Standard p}
     (h : ofLabels (labels T) = ofLabels (labels U)) : T = U := by
   apply Subtype.ext
   funext c
@@ -5568,16 +5578,16 @@ open CatalogueTableaux (fromFilling)
 
 abbrev Word (n : ℕ) := Fin n → Fin n
 
-def letters {n : ℕ} (w : Word n) : List ℕ := List.ofFn (fun i => (w i).val)
+def letters {n : ℕ} (w : Word n) : List ℕ := 𝒩         (fun i => (w i).val)
 
-theorem length_letters {n : ℕ} (w : Word n) : (letters w).length = n := List.length_ofFn
+theorem length_letters {n : ℕ} (w : Word n) : (letters w).length = n := 𝓁               
 
 private theorem list_from_fn {n : ℕ} {xs : List ℕ} (length : xs.length = n) :
-    List.ofFn (fun i : Fin n => xs.getD i.val 0) = xs := by
-  apply List.ext_getElem (by simpa using length.symm)
+    𝒩         (fun i : Fin n => xs.getD i.val 0) = xs := by
+  apply 𝓋                (by simpa using length.symm)
   intro j _ hj
-  simp only [List.getElem_ofFn]
-  exact List.getD_eq_getElem xs 0 hj
+  simp only [𝓀                ]
+  exact 𝒦                    xs 0 hj
 
 def ofLetters {n : ℕ} (xs : List ℕ) (length : xs.length = n) (bounded : ∀ x ∈ xs, x < n) : Word n :=
   fun i => ⟨xs.getD i.val 0, bounded _ (InsertionTableau.getD_mem (by simpa [length] using i.isLt))⟩
@@ -5586,61 +5596,61 @@ theorem letters_ofLetters {n : ℕ} (xs : List ℕ) (length : xs.length = n) (bo
     letters (ofLetters xs length bounded) = xs := list_from_fn length
 
 theorem letters_at {n : ℕ} (w : Word n) (i : Fin n) : (letters w).getD i.val 0 = (w i).val := by
-  rw [List.getD_eq_getElem _ _ (by simpa only [length_letters] using i.isLt)]
+  rw [𝒦                    _ _ (by simpa only [length_letters] using i.isLt)]
   simp [letters]
 
-theorem letters_injective {n : ℕ} : Function.Injective (@letters n) := by
+theorem letters_injective {n : ℕ} : 𝓓                  (@letters n) := by
   intro a b he
   funext i
   apply Fin.ext
   rw [← letters_at a i, ← letters_at b i, he]
 
 private theorem letters_bound {n : ℕ} (w : Word n) {x : ℕ} (hx : x ∈ letters w) : x < n := by
-  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
+  obtain ⟨i, rfl⟩ := 𝔷.mp             hx
   exact (w i).isLt
 
 private theorem count_ofFn_card {n : ℕ} (f : Fin n → ℕ) (a : ℕ) :
-    (List.ofFn f).count a = (Finset.univ.filter fun i => f i = a).card := by
+    (𝒩         f).count a = (𝒥.filter           fun i => f i = a).card := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [List.ofFn_succ, List.count_cons, Finset.card_filter, Fin.sum_univ_succ, ← Finset.card_filter]
+    rw [𝔵             , 𝔈              , 𝓆                 , Fin.sum_univ_succ, ← 𝓆                 ]
     rw [← ih (fun i => f i.succ)]
     by_cases h : f 0 = a
-    · simp [h, Nat.add_comm]
+    · simp [h, 𝓉           ]
     · have h' : a ≠ f 0 := fun he => h he.symm
       simp [h, h']
 
 theorem letters_weight {n : ℕ} (w : Word n) (a : Fin n) :
-    (letters w).count a.val = (Finset.univ.filter fun i => w i = a).card := by
+    (letters w).count a.val = (𝒥.filter           fun i => w i = a).card := by
   rw [letters, count_ofFn_card]
   congr 1
   ext i
   simp [Fin.ext_iff]
 
 theorem reading_weight {n : ℕ} {rows : List (List ℕ)} (good : InsertionTableau.Semistandard rows)
-    (size : (reading rows).length = n) {p : Nat.Partition n} (same : partition rows good size = p)
+    (size : (reading rows).length = n) {p : 𝒞             n} (same : partition rows good size = p)
     (T : Filling p) (value : ∀ c : cells p, entry rows c.val = (T c).val) (a : Fin n) :
-    (reading rows).count a.val = (Finset.univ.filter fun c => T c = a).card := by
+    (reading rows).count a.val = (𝒥.filter           fun c => T c = a).card := by
   subst p
   let e := readOrder rows good size
   have he (i : Fin n) : (reading rows).getD i.val 0 = entry rows (e i).val := by
     exact congrFun (GreeneCover.read_values rows good size) i
-  have counts : (List.ofFn (fun i : Fin n => (reading rows).getD i.val 0)).count a.val =
-      (Finset.univ.filter fun c => T c = a).card := by
+  have counts : (𝒩         (fun i : Fin n => (reading rows).getD i.val 0)).count a.val =
+      (𝒥.filter           fun c => T c = a).card := by
     rw [count_ofFn_card]
-    apply Finset.card_bij (fun i _ => e i)
+    apply 𝓇               (fun i _ => e i)
     · intro i hi
-      have hf := (Finset.mem_filter.mp hi).2
+      have hf := (𝒜.mp                 hi).2
       rw [he i, value (e i)] at hf
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.ext hf⟩
+      exact 𝒜.mpr                 ⟨𝒢               _, Fin.ext hf⟩
     · intro i _ j _ h
       exact e.injective h
     · intro c hc
       let i := e.symm c
       have ei : e i = c := e.apply_symm_apply c
-      have hv := (Finset.mem_filter.mp hc).2
-      refine ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ei⟩
+      have hv := (𝒜.mp                 hc).2
+      refine ⟨i, 𝒜.mpr                 ⟨𝒢               _, ?_⟩, ei⟩
       rw [he i, ei, value c, hv]
   exact (congrArg (fun l : List ℕ => l.count a.val) (list_from_fn size).symm).trans counts
 
@@ -5655,7 +5665,7 @@ theorem valid {n : ℕ} (w : Word n) : RecordingCells.Valid (rows w) (history w)
 theorem size {n : ℕ} (w : Word n) : (reading (rows w)).length = n :=
   (RskContent.reading_length _).trans (length_letters w)
 
-def shape {n : ℕ} (w : Word n) : Nat.Partition n := partition (rows w) (good w) (size w)
+def shape {n : ℕ} (w : Word n) : 𝒞             n := partition (rows w) (good w) (size w)
 
 theorem shape_covers (n : ℕ) : KostkaShapeSymmetry.ShapeCovers (@shape n) := by
   intro w r hr
@@ -5666,14 +5676,14 @@ theorem shape_covers (n : ℕ) : KostkaShapeSymmetry.ShapeCovers (@shape n) := b
 theorem entry_mem_reading {rows : List (List ℕ)} {c : RecordingCells.Cell} (hc : c ∈ layout rows) :
     entry rows c ∈ reading rows := by
   rw [← TableauLayout.reading_entries]
-  exact List.mem_map.mpr ⟨c,hc,rfl⟩
+  exact 𝓘.mpr            ⟨c,hc,rfl⟩
 
 def positive {n : ℕ} (w : Word n) : Filling (shape w) := fun c => ⟨entry (rows w) c.val, by
   have hc : c.val ∈ layout (rows w) := (layout_cells _ _ _ c.val).mpr c.prop
   have hx := entry_mem_reading hc
-  have hcount := List.count_pos_iff.mpr hx
+  have hcount := 𝓮.mpr                  hx
   rw [show (reading (rows w)).count (entry (rows w) c.val) = (letters w).count _ from RskContent.weights _ _] at hcount
-  exact letters_bound w (List.count_pos_iff.mp hcount)⟩
+  exact letters_bound w (𝓮.mp                  hcount)⟩
 
 theorem positive_rows {n : ℕ} (w : Word n) : Rows (positive w) := by
   intro a b hr hc
@@ -5684,7 +5694,7 @@ theorem positive_cols {n : ℕ} (w : Word n) : Columns (positive w) := by
   exact GreeneCover.entry_strict_columns a b hc hr
 
 theorem positive_weight {n : ℕ} (w : Word n) (a : Fin n) :
-    (Finset.univ.filter fun c => positive w c = a).card = (Finset.univ.filter fun i => w i = a).card := by
+    (𝒥.filter           fun c => positive w c = a).card = (𝒥.filter           fun i => w i = a).card := by
   have hc := reading_weight (good w) (size w) (p := shape w) rfl (positive w) (fun _ => rfl) a
   rw [← hc, show (reading (rows w)).count a.val = (letters w).count a.val from RskContent.weights _ _, letters_weight]
 
@@ -5699,24 +5709,24 @@ open RowInsertion (reading)
 open RskWordData (Word letters rows history good valid size shape positive)
 open KostkaShapeSymmetry (hasContent)
 
-abbrev Words {n : ℕ} (p : Nat.Partition n) (q : Fin n → ℕ) :=
+abbrev Words {n : ℕ} (p : 𝒞             n) (q : Fin n → ℕ) :=
   {w : Word n // hasContent q w ∧ shape w = p}
 
-abbrev Weighted {n : ℕ} (p : Nat.Partition n) (q : Fin n → ℕ) :=
-  {T : Filling p // Rows T ∧ Columns T ∧ ∀ k, (Finset.univ.filter fun c => T c = k).card = q k}
+abbrev Weighted {n : ℕ} (p : 𝒞             n) (q : Fin n → ℕ) :=
+  {T : Filling p // Rows T ∧ Columns T ∧ ∀ k, (𝒥.filter           fun c => T c = k).card = q k}
 
-private def positiveAt {n : ℕ} (w : Word n) (p : Nat.Partition n) (hp : shape w = p) : Filling p :=
+private def positiveAt {n : ℕ} (w : Word n) (p : 𝒞             n) (hp : shape w = p) : Filling p :=
   fun c => positive w ⟨c.val, by rw [hp]; exact c.prop⟩
 
-private theorem positiveAt_prop {n : ℕ} (w : Word n) (p : Nat.Partition n) (hp : shape w = p)
+private theorem positiveAt_prop {n : ℕ} (w : Word n) (p : 𝒞             n) (hp : shape w = p)
     (q : Fin n → ℕ) (hq : hasContent q w) :
     Rows (positiveAt w p hp) ∧ Columns (positiveAt w p hp) ∧
-      ∀ k, (Finset.univ.filter fun c => positiveAt w p hp c = k).card = q k := by
+      ∀ k, (𝒥.filter           fun c => positiveAt w p hp c = k).card = q k := by
   subst p
   exact ⟨RskWordData.positive_rows w, RskWordData.positive_cols w,
     fun k => (RskWordData.positive_weight w k).trans (hq k)⟩
 
-private theorem history_mem {n : ℕ} (w : Word n) (p : Nat.Partition n) (hp : shape w = p) (c : RecordingCells.Cell) :
+private theorem history_mem {n : ℕ} (w : Word n) (p : 𝒞             n) (hp : shape w = p) (c : RecordingCells.Cell) :
     c ∈ history w ↔ c ∈ cells p := by
   subst p
   exact ((valid w).cells c).trans (layout_cells _ _ _ c)
@@ -5724,10 +5734,10 @@ private theorem history_mem {n : ℕ} (w : Word n) (p : Nat.Partition n) (hp : s
 private theorem history_size {n : ℕ} (w : Word n) : (history w).length = n :=
   (RskContent.history_length _).trans (RskWordData.length_letters w)
 
-private def recordAt {n : ℕ} (w : Word n) (p : Nat.Partition n) (hp : shape w = p) : RskHistory.Standard p :=
+private def recordAt {n : ℕ} (w : Word n) (p : 𝒞             n) (hp : shape w = p) : RskHistory.Standard p :=
   RskHistory.toStandard (history w) (valid w).unique (history_mem w p hp) (history_size w) (valid w).order
 
-private theorem history_of_recordAt {n : ℕ} (w : Word n) (p : Nat.Partition n) (hp : shape w = p) :
+private theorem history_of_recordAt {n : ℕ} (w : Word n) (p : 𝒞             n) (hp : shape w = p) :
     RskHistory.ofLabels (RskHistory.labels (recordAt w p hp)) = history w := by
   have hh : RskHistory.labels (recordAt w p hp) =
       RskHistory.toLabels (history w) (valid w).unique (history_mem w p hp) (history_size w) := by
@@ -5736,13 +5746,13 @@ private theorem history_of_recordAt {n : ℕ} (w : Word n) (p : Nat.Partition n)
     rfl
   rw [hh, RskHistory.of_toLabels]
 
-def pairs {n : ℕ} {p : Nat.Partition n} {q : Fin n → ℕ} (w : Words p q) :
+def pairs {n : ℕ} {p : 𝒞             n} {q : Fin n → ℕ} (w : Words p q) :
     Weighted p q × RskHistory.Standard p :=
   (⟨positiveAt w.val p w.prop.2, positiveAt_prop w.val p w.prop.2 q w.prop.1⟩,
     recordAt w.val p w.prop.2)
 
-private theorem pairs_injective {n : ℕ} (p : Nat.Partition n) (q : Fin n → ℕ) :
-    Function.Injective (@pairs n p q) := by
+private theorem pairs_injective {n : ℕ} (p : 𝒞             n) (q : Fin n → ℕ) :
+    𝓓                  (@pairs n p q) := by
   intro u v same
   apply Subtype.ext
   apply RskWordData.letters_injective
@@ -5755,8 +5765,8 @@ private theorem pairs_injective {n : ℕ} (p : Nat.Partition n) (q : Fin n → �
       RskHistory.ofLabels (RskHistory.labels (recordAt v.val p v.prop.2)) at hrec
     rwa [history_of_recordAt, history_of_recordAt] at hrec
 
-private theorem pairs_surjective {n : ℕ} (p : Nat.Partition n) (q : Fin n → ℕ) :
-    Function.Surjective (@pairs n p q) := by
+private theorem pairs_surjective {n : ℕ} (p : 𝒞             n) (q : Fin n → ℕ) :
+    𝕏                   (@pairs n p q) := by
   rintro ⟨T,Q⟩
   let after := CatalogueTableaux.fromFilling p T.val
   let record := RskHistory.ofLabels (RskHistory.labels Q)
@@ -5780,11 +5790,11 @@ private theorem pairs_surjective {n : ℕ} (p : Nat.Partition n) (q : Fin n → 
     exact RskContent.weights raw a
   have rawBound : ∀ a ∈ raw, a < n := by
     intro a ha
-    have hm := List.count_pos_iff.mpr ha
+    have hm := 𝓮.mpr                  ha
     rw [← hweights] at hm
-    have heard : a ∈ reading after := List.count_pos_iff.mp hm
+    have heard : a ∈ reading after := 𝓮.mp                  hm
     rw [← TableauLayout.reading_entries] at heard
-    obtain ⟨c, hc, rfl⟩ := List.mem_map.mp heard
+    obtain ⟨c, hc, rfl⟩ := 𝓘.mp            heard
     let d : cells p := ⟨c, (cellIff c).mp hc⟩
     change entry after d.val < n
     rw [CatalogueTableaux.entry_from p T.val d]
@@ -5794,12 +5804,12 @@ private theorem pairs_surjective {n : ℕ} (p : Nat.Partition n) (q : Fin n → 
   have rowsW : rows w = after := by unfold rows; rw [lettersW, afterRaw]
   have historyW : history w = record := by unfold history; rw [lettersW, recordRaw]
   have shapeW : shape w = p := by
-    apply Nat.Partition.ext
-    change (↑((rows w).map List.length) : Multiset ℕ) = p.parts
+    apply 𝔏                
+    change (↑((rows w).map 𝒪          ) : Multiset ℕ) = p.parts
     rw [rowsW, CatalogueTableaux.widths_from, CatalogueTableaux.partsList_parts]
   have weightW : hasContent q w := by
     intro k
-    change (Finset.univ.filter fun i => w i = k).card = q k
+    change (𝒥.filter           fun i => w i = k).card = q k
     rw [← RskWordData.letters_weight, lettersW, ← hweights]
     exact (RskWordData.reading_weight semistandard hsize hp T.val (CatalogueTableaux.entry_from p T.val) k).trans (T.prop.2.2 k)
   refine ⟨⟨w, weightW, shapeW⟩, ?_⟩
@@ -5813,7 +5823,7 @@ private theorem pairs_surjective {n : ℕ} (p : Nat.Partition n) (q : Fin n → 
     change RskHistory.ofLabels (RskHistory.labels (recordAt w p shapeW)) = record
     rw [history_of_recordAt, historyW]
 
-noncomputable def equivalence {n : ℕ} (p : Nat.Partition n) (q : Fin n → ℕ) :
+noncomputable def equivalence {n : ℕ} (p : 𝒞             n) (q : Fin n → ℕ) :
     Words p q ≃ Weighted p q × RskHistory.Standard p :=
   Equiv.ofBijective pairs ⟨pairs_injective p q, pairs_surjective p q⟩
 
@@ -5828,20 +5838,20 @@ open KostkaShapeSymmetry (ShapeCounts shapeClass extendContent extend_at)
 theorem shape_counts (n : ℕ) : ShapeCounts (@RskWordData.shape n) := by
   classical
   intro q p
-  have hw : (shapeClass RskWordData.shape q p).card = Fintype.card (RskBijection.Words p q) := by
-    rw [Fintype.card_subtype]
+  have hw : (shapeClass RskWordData.shape q p).card = 𝔑            (RskBijection.Words p q) := by
+    rw [𝓸                   ]
     congr 1
-  have ht : Fintype.card (RskBijection.Weighted p q) = kostka p (extendContent q) := by
-    rw [Fintype.card_subtype, OMA.S_mo_506584.kostka]
+  have ht : 𝔑            (RskBijection.Weighted p q) = kostka p (extendContent q) := by
+    rw [𝓸                   , OMA.S_mo_506584.kostka]
     congr 1
     ext T
     simp [Rows, Columns, extend_at]
-  have hs : Fintype.card (RskHistory.Standard p) = numSYT p := by
-    rw [Fintype.card_subtype, OMA.S_mo_506584.numSYT, OMA.S_mo_506584.kostka]
+  have hs : 𝔑            (RskHistory.Standard p) = numSYT p := by
+    rw [𝓸                   , OMA.S_mo_506584.numSYT, OMA.S_mo_506584.kostka]
     congr 1
     ext T
     simp [Rows, Columns, RskHistory.singleLabels]
-  rw [hw, Fintype.card_congr (RskBijection.equivalence p q), Fintype.card_prod, ht, hs, Nat.mul_comm]
+  rw [hw, 𝕔                  (RskBijection.equivalence p q), 𝕒                , ht, hs, Nat.mul_comm]
 
 end RskComplete
 
@@ -5861,43 +5871,43 @@ open KostkaShapeSymmetry
 open KostkaShapeMain (sufficient sufficient_iff)
 
 open Classical in
-theorem content_identity {n : ℕ} (shape : Word n → Nat.Partition n) (covers : ShapeCovers shape)
-    (counts : ShapeCounts shape) (ν : Nat.Partition n) (q : Fin n → ℕ) :
+theorem content_identity {n : ℕ} (shape : Word n → 𝒞             n) (covers : ShapeCovers shape)
+    (counts : ShapeCounts shape) (ν : 𝒞             n) (q : Fin n → ℕ) :
     (∑ w : Word n, if sufficient ν w then mass q w else 0) =
-      ((∑ μ ∈ Finset.univ.filter (fun μ : Nat.Partition n => Dom μ ν),
+      ((∑ μ ∈ 𝒥.filter           (fun μ : 𝒞             n => Dom μ ν),
         numSYT μ * kostka μ (extendContent q) : ℕ) : ℚ) / contentMultinomial q := by
-  let L := Finset.univ.filter (fun μ : Nat.Partition n => Dom μ ν)
-  let S := Finset.univ.filter (fun w : Word n => hasContent q w ∧ Dom (shape w) ν)
+  let L := 𝒥.filter           (fun μ : 𝒞             n => Dom μ ν)
+  let S := 𝒥.filter           (fun w : Word n => hasContent q w ∧ Dom (shape w) ν)
   have hmap : (S : Set (Word n)).MapsTo shape L := by
     intro w hw
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hw).2.2⟩
-  have hfiber (μ : Nat.Partition n) (hl : μ ∈ L) :
+    exact 𝒜.mpr                 ⟨𝒢               _, (𝒜.mp                 hw).2.2⟩
+  have hfiber (μ : 𝒞             n) (hl : μ ∈ L) :
       S.filter (fun w => shape w = μ) = shapeClass shape q μ := by
     ext w
-    have hd := (Finset.mem_filter.mp hl).2
+    have hd := (𝒜.mp                 hl).2
     rw [mem_class]
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [S, 𝒜                , 𝒢              , true_and]
     constructor
     · exact fun h => ⟨h.1.1, h.2⟩
     · exact fun h => ⟨⟨h.1, h.2.symm ▸ hd⟩, h.2⟩
   calc
     _ = ∑ w ∈ S, (1 : ℚ) / contentMultinomial q := by
-      rw [Finset.sum_filter]
-      apply Finset.sum_congr rfl
+      rw [𝔪                ]
+      apply 𝒳                rfl
       intro w _
       rw [sufficient_iff shape covers, mass_as_content]
       by_cases h₁ : hasContent q w <;> by_cases h₂ : Dom (shape w) ν <;> simp [h₁, h₂]
     _ = ∑ μ ∈ L, ∑ w ∈ S.filter (fun w => shape w = μ), (1 : ℚ) / contentMultinomial q := by
-      rw [Finset.sum_fiberwise_of_maps_to hmap]
+      rw [𝓿                               hmap]
     _ = ∑ μ ∈ L, ((numSYT μ * kostka μ (extendContent q) : ℕ) : ℚ) / contentMultinomial q := by
-      apply Finset.sum_congr rfl
+      apply 𝒳                rfl
       intro μ hμ
       rw [hfiber μ hμ]
-      simp only [Finset.sum_const, nsmul_eq_mul, counts q μ, mul_one_div]
-    _ = _ := by rw [Nat.cast_sum, Finset.sum_div]
+      simp only [𝕚               , nsmul_eq_mul, counts q μ, mul_one_div]
+    _ = _ := by rw [𝔞           , 𝓩             ]
 
 open Classical in
-theorem coupled_le {n : ℕ} (ν : Nat.Partition n) {x y : Fin n → ℕ} (h : coupled x y) :
+theorem coupled_le {n : ℕ} (ν : 𝒞             n) {x y : Fin n → ℕ} (h : coupled x y) :
     (∑ w : Word n, if sufficient ν w then mass x w else 0) ≤
       ∑ w : Word n, if sufficient ν w then mass y w else 0 := by
   obtain ⟨C, hC, hrow, hcol, himp⟩ := h
@@ -5911,24 +5921,24 @@ theorem coupled_le {n : ℕ} (ν : Nat.Partition n) {x y : Fin n → ℕ} (h : c
 theorem factorial_shift (a b : ℕ) (hb : 0 < b) :
     (a + 1).factorial * (b - 1).factorial * b = a.factorial * b.factorial * (a + 1) := by
   obtain ⟨c, rfl⟩ : ∃ c, b = c + 1 := ⟨b - 1, by omega⟩
-  simp only [Nat.add_sub_cancel, Nat.factorial_succ]
+  simp only [Nat.add_sub_cancel, 𝓾                 ]
   ring
 
 theorem prod_shift {n : ℕ} (f g : Fin n → ℕ) (i j : Fin n) (hij : i ≠ j)
     (hrest : ∀ k, k ≠ i → k ≠ j → g k = f k) (hb : 0 < f j) (hgi : g i = f i + 1) (hgj : g j = f j - 1) :
     (∏ k, ((g k).factorial : ℚ)) * (f j : ℚ) = (∏ k, ((f k).factorial : ℚ)) * ((f i : ℚ) + 1) := by
-  have hj : j ∈ Finset.univ.erase i := Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ j⟩
+  have hj : j ∈ 𝒥.erase           i := 𝓜.mpr                ⟨hij.symm, 𝒢               j⟩
   have split (h : Fin n → ℕ) : (∏ k, ((h k).factorial : ℚ)) =
       ((h i).factorial : ℚ) * (((h j).factorial : ℚ) *
-        ∏ k ∈ (Finset.univ.erase i).erase j, ((h k).factorial : ℚ)) := by
-    rw [← Finset.mul_prod_erase Finset.univ (fun k => ((h k).factorial : ℚ)) (Finset.mem_univ i),
-      ← Finset.mul_prod_erase (Finset.univ.erase i) (fun k => ((h k).factorial : ℚ)) hj]
-  have hrestprod : ∏ k ∈ (Finset.univ.erase i).erase j, ((g k).factorial : ℚ) =
-      ∏ k ∈ (Finset.univ.erase i).erase j, ((f k).factorial : ℚ) := by
-    apply Finset.prod_congr rfl
+        ∏ k ∈ (𝒥.erase           i).erase j, ((h k).factorial : ℚ)) := by
+    rw [← 𝓙                     𝒥           (fun k => ((h k).factorial : ℚ)) (𝒢               i),
+      ← 𝓙                     (𝒥.erase           i) (fun k => ((h k).factorial : ℚ)) hj]
+  have hrestprod : ∏ k ∈ (𝒥.erase           i).erase j, ((g k).factorial : ℚ) =
+      ∏ k ∈ (𝒥.erase           i).erase j, ((f k).factorial : ℚ) := by
+    apply 𝔫                 rfl
     intro k hk
-    have hkj := Finset.ne_of_mem_erase hk
-    have hki := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hk)
+    have hkj := 𝔔                      hk
+    have hki := 𝔔                      (𝕞                       hk)
     rw [hrest k hki hkj]
   have hnat := factorial_shift (f i) (f j) hb
   have hq : ((f i + 1).factorial : ℚ) * ((f j - 1).factorial : ℚ) * (f j : ℚ) =
@@ -5936,7 +5946,7 @@ theorem prod_shift {n : ℕ} (f g : Fin n → ℕ) (i j : Fin n) (hij : i ≠ j)
     exact_mod_cast hnat
   rw [split g, split f, hrestprod, hgi, hgj]
   calc _ = (((f i + 1).factorial : ℚ) * ((f j - 1).factorial : ℚ) * (f j : ℚ)) *
-        ∏ k ∈ (Finset.univ.erase i).erase j, ((f k).factorial : ℚ) := by ring
+        ∏ k ∈ (𝒥.erase           i).erase j, ((f k).factorial : ℚ) := by ring
     _ = _ := by rw [hq]; ring
 
 end StepMo506584H2
@@ -5963,7 +5973,7 @@ theorem OMA.solution : OMA.R_mo_506584_R1.H2 := by
     simp [q', q, shifted, h1', h2']
   -- the shift is one equalizing transfer from `q'` back to `q`
   have heq : IntegerTransfers.equalize q' q := by
-    refine ⟨R, R1, Fin.mk_lt_mk.mpr (Nat.lt_succ_self _), by rw [hq'R, hq'R1]; omega, ?_⟩
+    refine ⟨R, R1, Fin.mk_lt_mk.mpr (𝔲                _), by rw [hq'R, hq'R1]; omega, ?_⟩
     funext k
     unfold IntegerTransfers.transfer
     by_cases h1 : k = R
@@ -5979,19 +5989,19 @@ theorem OMA.solution : OMA.R_mo_506584_R1.H2 := by
   rw [StepMo506584H2.content_identity _ (RskWordData.shape_covers size) (RskComplete.shape_counts size),
     StepMo506584H2.content_identity _ (RskWordData.shape_covers size) (RskComplete.shape_counts size)] at hle'
   have hk (c : Fin size → ℕ) (c' : ℕ → ℕ) (hc : ∀ a : Fin size, c a = c' a.val) :
-      (∑ μ ∈ Finset.univ.filter (fun μ : Nat.Partition size => OMA.S_mo_506584.Dom μ threshold),
+      (∑ μ ∈ 𝒥.filter           (fun μ : 𝒞             size => OMA.S_mo_506584.Dom μ threshold),
         OMA.S_mo_506584.numSYT μ * OMA.S_mo_506584.kostka μ (KostkaShapeSymmetry.extendContent c)) =
       massOf c' := by
-    apply Finset.sum_congr rfl
+    apply 𝒳                rfl
     intro μ _
     rw [BenderKnuthKostka.weights_congr μ (w' := c') (fun a => (KostkaShapeSymmetry.extend_at c a).trans (hc a))]
   rw [hk q weight (fun _ => rfl), hk q' shifted (fun _ => rfl)] at hle'
   -- clear the multinomials
   have hpq : (0 : ℚ) < ∏ k, ((q k).factorial : ℚ) :=
-    Finset.prod_pos fun k _ => by exact_mod_cast Nat.factorial_pos _
+    𝓥               fun k _ => by exact_mod_cast 𝓊                 _
   have hpq' : (0 : ℚ) < ∏ k, ((q' k).factorial : ℚ) :=
-    Finset.prod_pos fun k _ => by exact_mod_cast Nat.factorial_pos _
-  have hnf : (0 : ℚ) < (size.factorial : ℚ) := by exact_mod_cast Nat.factorial_pos _
+    𝓥               fun k _ => by exact_mod_cast 𝓊                 _
+  have hnf : (0 : ℚ) < (size.factorial : ℚ) := by exact_mod_cast 𝓊                 _
   unfold KostkaCouplingChain.contentMultinomial at hle'
   rw [div_div_eq_mul_div, div_div_eq_mul_div, div_le_div_iff_of_pos_right hnf] at hle'
   have hrel := StepMo506584H2.prod_shift q q' R R1 hRR (fun k h1 h2 => hrest k h1 h2) hpos hq'R hq'R1

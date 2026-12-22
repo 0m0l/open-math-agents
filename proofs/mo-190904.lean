@@ -18,9 +18,6 @@ lemma ratio_succ (d k : ℕ) :
   | succ k ih =>
     rw [ratio, prod_range_succ, ← ratio, ih]
     push_cast
-    have h₁ : (d : ℝ) + k + 1 ≠ 0 := by positivity
-    have h₂ : (d : ℝ) + k + 2 ≠ 0 := by positivity
-    have h₃ : (d : ℝ) + 1 + 2 + k ≠ 0 := by positivity
     field_simp
     <;> ring
 
@@ -39,10 +36,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_190904.main := by
   intro x t _
   cases x with
   | zero =>
-    have hzero (k : ℕ) (hk : k ≠ 0) : ratio 0 k = 0 := by
-      apply prod_eq_zero (i := 0)
-      · exact mem_range.mpr (Nat.pos_of_ne_zero hk)
-      · simp
+    have hzero (k : ℕ) (hk : k ≠ 0) : ratio 0 k = 0 :=
+      prod_eq_zero (mem_range.mpr (Nat.pos_of_ne_zero hk)) (by simp)
     have hfun : hypergeom 0 t = id := by
       funext u
       unfold hypergeom
@@ -88,8 +83,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_190904.main := by
       intro k _
       simp only [c, one_pow, mul_one, ratio_succ, Nat.cast_add, Nat.cast_ofNat, Nat.cast_one,
         show -u = (-1 : ℝ) * u by ring, mul_pow, pow_add]
-      have h₁ : (d : ℝ) + k + 1 ≠ 0 := by positivity
-      have h₂ : (d : ℝ) + k + 2 ≠ 0 := by positivity
       field_simp
       <;> ring
     refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Ioo (0 : ℝ) 1)

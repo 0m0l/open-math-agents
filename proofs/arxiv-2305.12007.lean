@@ -18,7 +18,7 @@ theorem all_eq (s : Finset ℂ) (f : ℂ → ℂ) (h1 : ∀ x ∈ s, ‖f x‖ =
     ∀ x ∈ s, f x = (∑ y ∈ s, f y) / (s.card : ℂ) := by
   set S := ∑ y ∈ s, f y with hS
   set n : ℝ := (s.card : ℝ) with hn
-  have hnpos : 0 < n := by rw [hn]; exact_mod_cast hne.card_pos
+  have hnpos : 0 < n := by simp_all
   set u : ℂ := S / (n : ℂ) with hu
   have hncast : ((s.card : ℂ)) = (n : ℂ) := by rw [hn]; push_cast; rfl
   have hun : ‖u‖ = 1 := by
@@ -61,7 +61,7 @@ theorem main_proof : ∀ d r : ℕ, 0 < d → 0 < r →
   have hbound : ‖∑ ζ ∈ primitiveRoots d ℂ, ζ ^ r‖ ≤ (d.totient : ℝ) := by
     calc ‖∑ ζ ∈ primitiveRoots d ℂ, ζ ^ r‖ ≤ ∑ ζ ∈ primitiveRoots d ℂ, ‖ζ ^ r‖ := norm_sum_le _ _
       _ = ∑ ζ ∈ primitiveRoots d ℂ, (1 : ℝ) := Finset.sum_congr rfl hunit
-      _ = d.totient := by rw [Finset.sum_const, hcard, nsmul_eq_mul, mul_one]
+      _ = d.totient := by simp_all
   refine ⟨hbound, ⟨fun heq => ?_, fun h => ?_⟩⟩
   · -- the maximum forces ζ0^r = ζ0⁻¹^r
     have hne : (primitiveRoots d ℂ).Nonempty := ⟨ζ0, (hmem ζ0).mpr hprim⟩
@@ -81,23 +81,19 @@ theorem main_proof : ∀ d r : ℕ, 0 < d → 0 < r →
     rcases Nat.even_or_odd j with ⟨k, hk⟩ | ⟨k, hk⟩
     · left
       refine ⟨k, ?_, ?_⟩
-      · rcases Nat.eq_zero_or_pos k with h0 | h0
-        · subst h0; simp at hk; subst hk; omega
-        · exact h0
-      · have : 2 * r = 2 * (k * d) := by rw [hj, hk]; ring
-        omega
+      · grind
+      · grind
     · right
       have hde : Even d := by
         have : Even (d * j) := ⟨r, by rw [← hj]; ring⟩
         rcases Nat.even_mul.mp this with h | h
         · exact h
-        · exact absurd h (Nat.not_even_iff_odd.mpr ⟨k, hk⟩)
+        · grind
       obtain ⟨e, he⟩ := hde
       refine ⟨⟨e, he⟩, k + 1, by omega, ?_⟩
       have hd2 : d / 2 = e := by omega
       rw [hd2]
-      have : 2 * r = 2 * ((2 * (k + 1) - 1) * e) := by
-        rw [hj, hk, he, show 2 * (k + 1) - 1 = 2 * k + 1 by omega]; ring
+      have : 2 * r = 2 * ((2 * (k + 1) - 1) * e) := by grind
       omega
   · rcases h with ⟨k, _, rfl⟩ | ⟨⟨e, he⟩, k, hk, rfl⟩
     · have : ∀ ζ ∈ primitiveRoots d ℂ, ζ ^ (k * d) = 1 := by

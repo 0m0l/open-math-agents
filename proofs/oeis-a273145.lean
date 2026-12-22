@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a273145
+open OMA.S_oeis_a273145
 
 -- Credit: @EmadY
 
@@ -19,13 +20,13 @@ private lemma rule597_testBit (c n1 n2 n3 n4 : Bool) :
   cases c <;> cases n1 <;> cases n2 <;> cases n3 <;> cases n4 <;> rfl
 
 theorem state_succ (t : ℕ) (x y : ℤ) :
-    OMA.S_oeis_a273145.state (t + 1) x y =
-      (OMA.S_oeis_a273145.state t x y ==
-        (OMA.S_oeis_a273145.state t (x - 1) y &&
-         OMA.S_oeis_a273145.state t (x + 1) y &&
-         OMA.S_oeis_a273145.state t x (y - 1) &&
-         OMA.S_oeis_a273145.state t x (y + 1))) := by
-  rw [OMA.S_oeis_a273145.state]
+    state (t + 1) x y =
+      (state t x y ==
+        (state t (x - 1) y &&
+         state t (x + 1) y &&
+         state t x (y - 1) &&
+         state t x (y + 1))) := by
+  rw [state]
   exact rule597_testBit _ _ _ _ _
 
 private lemma pair_neighbors_natAbs (f : ℕ → Bool) (z : ℤ) (a : ℕ) :
@@ -149,16 +150,16 @@ private lemma radState_succ (t d : ℕ) :
               (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))
 
 private lemma state_eq_radState (t : ℕ) (x y : ℤ) :
-    OMA.S_oeis_a273145.state t x y = radState t (x.natAbs + y.natAbs) := by
+    state t x y = radState t (x.natAbs + y.natAbs) := by
   induction t generalizing x y with
   | zero =>
-    simp [OMA.S_oeis_a273145.state, radState]
+    simp [state, radState]
   | succ t ih =>
     rw [state_succ, ih, ih, ih, ih, ih,
         four_neighbors_natAbs (radState t) x y, radState_succ]
 
 theorem state_one (x y : ℤ) :
-    OMA.S_oeis_a273145.state 1 x y = !decide (x = 0 ∧ y = 0) := by
+    state 1 x y = !decide (x = 0 ∧ y = 0) := by
   rw [state_eq_radState]
   by_cases h : x.natAbs + y.natAbs = 0
   · have hx : x = 0 := Int.natAbs_eq_zero.mp (by omega)
@@ -171,7 +172,7 @@ theorem state_one (x y : ℤ) :
     simp [radState, hge, hxy]
 
 theorem state_pow_sub_one {n : ℕ} (hn : 1 < n) (x y : ℤ) :
-    OMA.S_oeis_a273145.state (2 ^ n - 1) x y =
+    state (2 ^ n - 1) x y =
       !decide (x.natAbs + y.natAbs < 2 ^ n ∧ (x.natAbs + y.natAbs) % 4 = 2) := by
   rw [state_eq_radState]
   have hdiv : 2 ^ n = 4 * 2 ^ (n - 2) := by
@@ -292,23 +293,23 @@ private theorem ca_card_off_box (M : ℕ) (hM : 1 ≤ M) :
     simp only [S, Finset.mem_sigma, Finset.mem_range]
     exact ⟨hkM, hs⟩
 
-theorem ca_a_zero : OMA.S_oeis_a273145.a 0 = 1 := by
-  unfold OMA.S_oeis_a273145.a OMA.S_oeis_a273145.count
+theorem ca_a_zero : a 0 = 1 := by
+  unfold a count
   change ((Finset.Icc (-(0 : ℤ)) (0 : ℤ) ×ˢ Finset.Icc (-(0 : ℤ)) (0 : ℤ)).filter
-    (fun p => OMA.S_oeis_a273145.state 0 p.1 p.2 = true)).card = 1
+    (fun p => state 0 p.1 p.2 = true)).card = 1
   have h_eq : ((Finset.Icc (-(0 : ℤ)) (0 : ℤ) ×ˢ Finset.Icc (-(0 : ℤ)) (0 : ℤ)).filter
-      (fun p => OMA.S_oeis_a273145.state 0 p.1 p.2 = true)) = {(0, 0)} := by
+      (fun p => state 0 p.1 p.2 = true)) = {(0, 0)} := by
     ext ⟨x, y⟩
     simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
-      Finset.mem_singleton, Prod.mk.injEq, OMA.S_oeis_a273145.state, decide_eq_true_eq]
+      Finset.mem_singleton, Prod.mk.injEq, state, decide_eq_true_eq]
     omega
   rw [h_eq, Finset.card_singleton]
 
-theorem ca_a_one : OMA.S_oeis_a273145.a 1 = 8 := by
-  unfold OMA.S_oeis_a273145.a OMA.S_oeis_a273145.count
+theorem ca_a_one : a 1 = 8 := by
+  unfold a count
   let B1 : Finset (ℤ × ℤ) := Finset.Icc (-(1 : ℤ)) (1 : ℤ) ×ˢ Finset.Icc (-(1 : ℤ)) (1 : ℤ)
-  change (B1.filter (fun p => OMA.S_oeis_a273145.state 1 p.1 p.2 = true)).card = 8
-  have h_eq : B1.filter (fun p => OMA.S_oeis_a273145.state 1 p.1 p.2 = true) = B1.erase (0, 0) := by
+  change (B1.filter (fun p => state 1 p.1 p.2 = true)).card = 8
+  have h_eq : B1.filter (fun p => state 1 p.1 p.2 = true) = B1.erase (0, 0) := by
     ext ⟨x, y⟩
     simp only [B1, Finset.mem_filter, Finset.mem_erase, ne_eq, Prod.mk.injEq,
       Finset.mem_product, Finset.mem_Icc]
@@ -333,9 +334,9 @@ theorem ca_a_one : OMA.S_oeis_a273145.a 1 = 8 := by
 
 theorem ca_blomberg_of_state
     (h_state : ∀ {n : ℕ}, 1 < n → ∀ x y : ℤ,
-      OMA.S_oeis_a273145.state (2 ^ n - 1) x y =
+      state (2 ^ n - 1) x y =
         !decide (x.natAbs + y.natAbs < 2 ^ n ∧ (x.natAbs + y.natAbs) % 4 = 2)) :
-    ∀ n : ℕ, 1 < n → (OMA.S_oeis_a273145.a n : ℤ) = 14 * 4 ^ (n - 1) - 4 * 2 ^ n + 1 := by
+    ∀ n : ℕ, 1 < n → (a n : ℤ) = 14 * 4 ^ (n - 1) - 4 * 2 ^ n + 1 := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = m + 2 := ⟨n - 2, by omega⟩
   let M : ℕ := 2 ^ m
@@ -343,27 +344,27 @@ theorem ca_blomberg_of_state
   have hpow : 2 ^ (m + 2) = 4 * M := by
     simp only [M]
     ring
-  unfold OMA.S_oeis_a273145.a OMA.S_oeis_a273145.count
+  unfold a count
   let t : ℕ := 2 ^ (m + 2) - 1
   let B : Finset (ℤ × ℤ) := Finset.Icc (-(t : ℤ)) (t : ℤ) ×ˢ Finset.Icc (-(t : ℤ)) (t : ℤ)
-  change ((B.filter (fun p => OMA.S_oeis_a273145.state t p.1 p.2 = true)).card : ℤ) =
+  change ((B.filter (fun p => state t p.1 p.2 = true)).card : ℤ) =
     14 * 4 ^ (m + 2 - 1) - 4 * 2 ^ (m + 2) + 1
   have h_part := Finset.card_filter_add_card_filter_not
-    (s := B) (fun p => OMA.S_oeis_a273145.state t p.1 p.2 = true)
+    (s := B) (fun p => state t p.1 p.2 = true)
   have ht_eq : t = 4 * M - 1 := by
     simp only [t, hpow]
-  have h_neg_eq : B.filter (fun p => ¬ (OMA.S_oeis_a273145.state t p.1 p.2 = true)) =
+  have h_neg_eq : B.filter (fun p => ¬ (state t p.1 p.2 = true)) =
       B.filter (fun p => p.1.natAbs + p.2.natAbs < t ∧ (p.1.natAbs + p.2.natAbs) % 4 = 2) := by
     refine Finset.filter_congr ?_
     rintro ⟨x, y⟩ _
     have hst := h_state (by omega : 1 < m + 2) x y
-    change ¬ (OMA.S_oeis_a273145.state (2 ^ (m + 2) - 1) x y = true) ↔
+    change ¬ (state (2 ^ (m + 2) - 1) x y = true) ↔
       x.natAbs + y.natAbs < t ∧ (x.natAbs + y.natAbs) % 4 = 2
     rw [hst, ht_eq, hpow]
     simp only [Bool.not_eq_true, Bool.not_eq_false', decide_eq_true_eq]
     have hM1 : 1 ≤ M := hM_pos
     omega
-  have h_off_card : (B.filter (fun p => ¬ (OMA.S_oeis_a273145.state t p.1 p.2 = true))).card =
+  have h_off_card : (B.filter (fun p => ¬ (state t p.1 p.2 = true))).card =
       8 * M ^ 2 := by
     rw [h_neg_eq]
     simpa only [B, ht_eq] using ca_card_off_box M hM_pos
@@ -376,7 +377,7 @@ theorem ca_blomberg_of_state
   have h2t1 : 2 * t + 1 = 8 * M - 1 := by
     omega
   rw [h2t1] at h_part
-  have h_part_z : ((B.filter (fun p => OMA.S_oeis_a273145.state t p.1 p.2 = true)).card : ℤ) +
+  have h_part_z : ((B.filter (fun p => state t p.1 p.2 = true)).card : ℤ) +
       (8 * (M : ℤ) ^ 2) = (8 * (M : ℤ) - 1) * (8 * (M : ℤ) - 1) := by
     have h8M : (1 : ℕ) ≤ 8 * M := by omega
     zify [h8M] at h_part
@@ -392,11 +393,11 @@ theorem ca_blomberg_of_state
 
 theorem ca_barker_recurrence_of_blomberg
     (h_blomberg : ∀ n : ℕ, 1 < n →
-      (OMA.S_oeis_a273145.a n : ℤ) = 14 * 4 ^ (n - 1) - 4 * 2 ^ n + 1) :
+      (a n : ℤ) = 14 * 4 ^ (n - 1) - 4 * 2 ^ n + 1) :
     ∀ n : ℕ, 4 < n →
-      (OMA.S_oeis_a273145.a n : ℤ) =
-        7 * OMA.S_oeis_a273145.a (n - 1) - 14 * OMA.S_oeis_a273145.a (n - 2) +
-          8 * OMA.S_oeis_a273145.a (n - 3) := by
+      (a n : ℤ) =
+        7 * a (n - 1) - 14 * a (n - 2) +
+          8 * a (n - 3) := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = m + 5 := ⟨n - 5, by omega⟩
   have h0 := h_blomberg (m + 5) (by omega)
@@ -458,11 +459,11 @@ private theorem ca_gf_of_seq (f : ℕ → ℤ)
 
 theorem ca_barker_gf_of_blomberg
     (h_blomberg : ∀ n : ℕ, 1 < n →
-      (OMA.S_oeis_a273145.a n : ℤ) = 14 * 4 ^ (n - 1) - 4 * 2 ^ n + 1) :
-    PowerSeries.mk (fun n => (OMA.S_oeis_a273145.a n : ℤ)) *
+      (a n : ℤ) = 14 * 4 ^ (n - 1) - 4 * 2 ^ n + 1) :
+    PowerSeries.mk (fun n => (a n : ℤ)) *
       ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 4 * PowerSeries.X)) =
       1 + PowerSeries.X - PowerSeries.X ^ 2 + 10 * PowerSeries.X ^ 3 - 8 * PowerSeries.X ^ 4 := by
-  refine ca_gf_of_seq (fun n => (OMA.S_oeis_a273145.a n : ℤ)) ?_ ?_ ?_ ?_ ?_
+  refine ca_gf_of_seq (fun n => (a n : ℤ)) ?_ ?_ ?_ ?_ ?_
     (ca_barker_recurrence_of_blomberg h_blomberg)
   · exact_mod_cast ca_a_zero
   · exact_mod_cast ca_a_one
@@ -472,13 +473,13 @@ theorem ca_barker_gf_of_blomberg
 
 theorem ca_counting_all
     (h_state : ∀ {n : ℕ}, 1 < n → ∀ x y : ℤ,
-      OMA.S_oeis_a273145.state (2 ^ n - 1) x y =
+      state (2 ^ n - 1) x y =
         !decide (x.natAbs + y.natAbs < 2 ^ n ∧ (x.natAbs + y.natAbs) % 4 = 2)) :
-    (∀ n : ℕ, 1 < n → (OMA.S_oeis_a273145.a n : ℤ) = 14 * 4 ^ (n - 1) - 4 * 2 ^ n + 1) ∧
-    (∀ n : ℕ, 4 < n → (OMA.S_oeis_a273145.a n : ℤ) =
-      7 * OMA.S_oeis_a273145.a (n - 1) - 14 * OMA.S_oeis_a273145.a (n - 2) +
-        8 * OMA.S_oeis_a273145.a (n - 3)) ∧
-    PowerSeries.mk (fun n => (OMA.S_oeis_a273145.a n : ℤ)) *
+    (∀ n : ℕ, 1 < n → (a n : ℤ) = 14 * 4 ^ (n - 1) - 4 * 2 ^ n + 1) ∧
+    (∀ n : ℕ, 4 < n → (a n : ℤ) =
+      7 * a (n - 1) - 14 * a (n - 2) +
+        8 * a (n - 3)) ∧
+    PowerSeries.mk (fun n => (a n : ℤ)) *
       ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 4 * PowerSeries.X)) =
       1 + PowerSeries.X - PowerSeries.X ^ 2 + 10 * PowerSeries.X ^ 3 - 8 * PowerSeries.X ^ 4 := by
   have h_blomberg := ca_blomberg_of_state h_state

@@ -2,10 +2,8 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R8_H1_R2
 
 -- Step Erdos1052.erdos_1052.R2.H2.R8.H1.R2.H1: a prime dividing 2 ^ a + 1 is not 7 mod 8: -1 is a square for even a and -2 is a square for odd a
 
-namespace OMA.P_Erdos1052_notseven
-
 -- If p | 2 ^ a + 1 then 2 ^ a = -1 mod p: for even a, -1 is a square (p is 1 mod 4); for odd a, -2 is a square (p is 1 or 3 mod 8).
-theorem notseven : ∀ a p : ℕ, p.Prime → p ∣ 2 ^ a + 1 → p % 8 ≠ 7 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R8_H1_R2.H1 := by
   intro a p hp hd
   haveI : Fact p.Prime := ⟨hp⟩
   by_cases hp2 : p = 2
@@ -25,8 +23,3 @@ theorem notseven : ∀ a p : ℕ, p.Prime → p ∣ 2 ^ a + 1 → p % 8 ≠ 7 :=
       norm_num
     have := (ZMod.exists_sq_eq_neg_two_iff hp2).mp hsq
     omega
-
-end OMA.P_Erdos1052_notseven
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R8_H1_R2.H1 :=
-  OMA.P_Erdos1052_notseven.notseven
