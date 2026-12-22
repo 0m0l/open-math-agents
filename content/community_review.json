@@ -18403,6 +18403,20 @@
     "CydeWeys"
    ],
    "issue": 184768
+  },
+  "oeis-a374613": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184783"
+   ],
+   "reason": "Community review (issue 184783): **Summary.** `statements/oeis-a374613.lean` faithfully formalizes the conjecture of OEIS `A374613` (*\"Conjecture: this sequence is infinite\"*), and `proofs/oeis-a374613.lean` (`PR #172085`, `@xor2k`, 2036 lines) proves unconditionally that infinitely many primes $p$ satisfy that neither $2(p+q)-1$ nor $2(p+q)+1$ is prime, where $q$ is the next prime after $p$. **Statement vs. source (`A374613`):** - `data/extra2.json` records `A374613`: *\"Prime numbers p with the property that neither of 2*(p+next prime to p)+/-1 is prime\"* and *\"Conjecture: this sequence is infinite.\"* - `statements/oeis-a374613.lean` states `Set.Infinite {p : ℕ | p.Prime ∧ ∃ q : ℕ, q.Prime ∧ p q ∧ (∀ r : ℕ, p r → r q → ¬ r.Prime) ∧ ¬ (2 * (p + q) - 1).Prime ∧ ¬ (2 * (p + q) + 1).Prime}`. Every hypothesis (`q` next prime after `p`, both `2(p+q)±1` non-prime) matches the OEIS definition cleanly. **Proof (`proofs/oeis-a374613.lean`):** - Suppose for contradiction the set were finite (bounded below `P₀`). - For large `N`, `pi_small_lower_bound` proves at least `(1/8)·(N/L)` primes `p ∈ [P₀, N]` (with `L = log N`) have gap `nextPrime p - p ≤ 2H` (with `2H ≤ 18L`). - Writing `q = p + 2h` (`1 ≤ h ≤ H`), any `p` not in `…",
+   "reporter": "tnr00071",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "tox5tox5"
+   ],
+   "issue": 184783
   }
  }
 }
