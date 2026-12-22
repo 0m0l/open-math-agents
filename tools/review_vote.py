@@ -56,6 +56,11 @@ A read that fails is stamped with its time, so the report goes to the back of it
 pass (one already counted with enough confirmations keeps its place in that first group). Two consecutive errors
 on the same revision put it behind other candidates. Unreadable proof authors back off for that proof only (2 h, doubling
 to AUTHORS_BACKOFF_MAX_HOURS). A prefetched tally that would record or close a report is checked again on its turn.
+
+Reports that can be decided now are read live, LIVE_READS at a time (default 2; 1 reads each on its turn): the comments
+of the next one or more are read while one is decided, so they are at most LIVE_READS - 1 reports old when counted.
+Decisions and writes stay one at a time. A finding is recorded only if its issue and comments, read again just before
+the commit (still_stands), are the ones it was decided on. The last line of a pass gives the numbers to compare settings.
 """
 import base64
 import datetime as dt
@@ -66,6 +71,7 @@ import sys
 import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -86,6 +92,7 @@ STATE_PATH = os.environ.get("REVIEW_VOTE_STATE", "")
 REVISIT_HOURS = float(os.environ.get("REVISIT_HOURS", "6"))
 AUTHORS_BACKOFF_MAX_HOURS = float(os.environ.get("AUTHORS_BACKOFF_MAX_HOURS", "24"))
 READ_AHEAD = int(os.environ.get("READ_AHEAD", "4"))
+LIVE_READS = int(os.environ.get("LIVE_READS", "2"))   # comment lists of decidable reports read at the same time
 WRITE_GAP = float(os.environ.get("WRITE_GAP", "1.0"))
 MAX_WRITES = int(os.environ.get("MAX_WRITES", "200"))
 MAX_SECONDS = float(os.environ.get("MAX_SECONDS", "0"))
@@ -111,10 +118,16 @@ class WriteBudget(Exception):
 _writes = {"n": 0, "last": 0.0, "reserve": 0}
 PENDING = []   # findings that met every condition, waiting for the next commit (flush)
 _ahead = None  # the pass's ReadAhead of comment lists (main)
+_live = None   # the same for the reports that can be decided now (LIVE_READS)
 
 
 def fetch_comments(num):
     return api(f"repos/{REPO}/issues/{num}/comments?per_page=100", paginate=True) or []
+
+
+def comments_of(num):
+    reads = _live if _live and num in _live.at else _ahead
+    return reads.get(num) if reads else fetch_comments(num)
 
 
 def write(path, method, body, reserved=False):
@@ -264,7 +277,7 @@ def comment(num, body, cs=None, reserved=False):
         print(f"--- #{num} ---\n{body}\n")
         return
     if cs is None:
-        cs = _ahead.get(num) if _ahead else fetch_comments(num)
+        cs = comments_of(num)
     mine = [c for c in cs if MARK in (c.get("body") or "") and c["user"]["login"] == "github-actions[bot]"]
     if mine:
         if mine[-1]["body"] != body:
@@ -393,16 +406,21 @@ def commit_findings(found):
     return []
 
 
-def still_stands(f):
+def still_stands(f, stop):
     """The report just before the commit is as it was decided: open, not held, same text, same comments. Findings wait
-    for the end of the pass (up to MAX_SECONDS), and an objection posted meanwhile must block."""
+    for the end of the pass (up to MAX_SECONDS), and an objection posted meanwhile must block. `stop` is set once GitHub
+    throttles: the findings not read again by then wait for the next pass."""
+    if stop.is_set():
+        return False
     try:
         i = api(f"repos/{REPO}/issues/{f['num']}")
-        cs = api(f"repos/{REPO}/issues/{f['num']}/comments?per_page=100", paginate=True) or []
+        cs = fetch_comments(f["num"])
         seen = lambda x: [(c.get("id"), c.get("body")) for c in x]
         return (i["state"] == "open" and HOLD not in {l["name"] for l in i["labels"]}
                 and i.get("body") == f["body"] and seen(cs) == seen(f["allc"]))
     except Exception as e:
+        if THROTTLED.search(str(e)):
+            stop.set()
         print(f"#{f['num']}: not read again before the commit: {e}")
         return False
 
@@ -411,7 +429,10 @@ def flush():
     """Writes the waiting findings in one commit, then tells and closes each report whose finding stands on main under
     its own issue. Returns (landed, finalized) issue numbers: landed are on main; finalized were also told and closed.
     A report not finalized is decided again by the next pass (which closes it if its finding is on main)."""
-    found, PENDING[:] = [f for f in PENDING if still_stands(f)], []
+    stop = threading.Event()
+    with ThreadPoolExecutor(max(1, LIVE_READS)) as pool:   # fewer seconds between these reads and the commit
+        stands = list(pool.map(lambda f: still_stands(f, stop), PENDING))
+    found, PENDING[:] = [f for f, ok in zip(PENDING, stands) if ok], []
     if not found:
         _writes["reserve"] = 0
         return [], []
@@ -516,7 +537,7 @@ def process(issue, ids, reviewed):
     prefetched = _ahead and _ahead.prefetched(num)
     cmds, allc = {}, []
     if issue.get("comments") != 0:   # the listing already says there is nothing to read
-        allc = _ahead.get(num) if _ahead else fetch_comments(num)
+        allc = comments_of(num)
     for c in allc:
         u = c.get("user") or {}
         if u.get("type") != "User":
@@ -813,9 +834,11 @@ def main():
                 throttled.set()
             raise
 
-    # Likely decisions get one live read on their turn. Overlap the remaining backlog.
-    global _ahead
+    # Likely decisions get one live read each, a small batch at a time. Overlap the remaining backlog.
+    global _ahead, _live
+    _live = ReadAhead(read, [i["number"] for i in found[:n_now] if i.get("comments") != 0], LIVE_READS)
     _ahead = ReadAhead(read, [i["number"] for i in found[n_now:] if i.get("comments") != 0], READ_AHEAD)
+    now_done, now_s, begun = 0, 0.0, time.monotonic()   # reports of the first group taken, and the time they took
 
     def remember(it):
         # updated_at as listed: if this pass wrote the tally, the next pass reads the report once more and
@@ -869,6 +892,10 @@ def main():
             if MAX_SECONDS and time.monotonic() - start > MAX_SECONDS - reserve:
                 print(f"time budget of {MAX_SECONDS:.0f} s reached after {k} reports: the rest waits for the next pass")
                 break
+            if k < n_now:
+                now_done = k + 1
+            elif not now_s:
+                now_s = time.monotonic() - begun
             try:
                 r = process(it, ids, reviewed)
             except WriteBudget:
@@ -896,11 +923,16 @@ def main():
     except WriteBudget:
         print(f"write budget of {MAX_WRITES} reached: the rest waits for the next pass")
     finally:
+        _live.close()
         _ahead.close()
-        _ahead = None
+        _live = _ahead = None
+        now_s = now_s or time.monotonic() - begun
     commit_waiting()
     save_state(state)
     print(f"{done} reports read, {wrote} recorded, {_writes['n']} writes, {time.monotonic() - start:.0f} s")
+    if n_now:
+        print(f"decidable: {now_done} of {n_now} taken in {now_s:.0f} s, LIVE_READS={LIVE_READS}"
+              + (", throttled" if throttled.is_set() else ""))
     if wrote and not DRY:
         try:
             api(f"repos/{REPO}/actions/workflows/deploy-cloudflare.yml/dispatches", "POST", {"ref": "main"})

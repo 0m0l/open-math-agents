@@ -702,7 +702,8 @@ class ObjectionsKeepTheLightRule(GroupedCommits):
         with mock.patch.object(rv, "api", gh):
             rv.main()
         self.assertEqual(len(gh.closed()), 3)
-        self.assertEqual(len([c for c in gh.calls if "/comments?" in c[1]]), 3)
+        # one on its turn, one just before the commit
+        self.assertEqual(len([c for c in gh.calls if "/comments?" in c[1]]), 6)
 
     def test_confirmation_from_the_same_voter_needs_the_strict_rule(self):
         gh = self.Objecting(self.ready[:1], {11: ["alice", "obj-turned-confirmer"]})
@@ -1004,6 +1005,80 @@ class ReadsAhead(unittest.TestCase):
         ahead = rv.ReadAhead(asked.append, [1, 2, 3], 1)
         ahead.get(1)
         self.assertEqual((asked, ahead.pool), ([1], None))
+
+
+class LiveReadsInBatches(GroupedCommits):
+    """Reports that can be decided now: LIVE_READS comment lists at a time, decisions and writes one at a time."""
+
+    def run_with(self, n, gh):
+        self.peak, self.now, lock = 0, 0, threading.Lock()
+
+        def api(path, method="GET", fields=None, paginate=False):
+            if method != "GET":
+                self.assertIs(threading.current_thread(), threading.main_thread(), "a write outside the main thread")
+            if "/comments?" not in path:
+                return gh(path, method, fields, paginate)
+            with lock:
+                self.now += 1
+                self.peak = max(self.peak, self.now)
+            try:
+                threading.Event().wait(0.05)   # time.sleep is mocked
+                return gh(path, method, fields, paginate)
+            finally:
+                with lock:
+                    self.now -= 1
+        with mock.patch.object(rv, "api", api), mock.patch.object(rv, "LIVE_READS", n):
+            rv.main()
+
+    def test_never_more_than_live_reads_at_once_and_the_same_result(self):
+        for n in (1, 2):
+            Path(self.state).unlink(missing_ok=True)
+            gh = GitHub(self.ready, self.votes)
+            self.run_with(n, gh)
+            self.assertEqual((self.peak, len(gh.closed()), len(gh.commits)), (n, 3, 1))
+
+    def test_objection_after_the_batch_was_read_blocks_the_record(self):
+        test = self
+
+        class Late(GitHub):
+            def __call__(self, path, method="GET", fields=None, paginate=False):
+                out = super().__call__(path, method, fields, paginate)
+                if f"/issues/{test.last}/comments?" in path and method == "GET":
+                    self.reads = getattr(self, "reads", 0) + 1
+                    if self.reads > 1:
+                        out = out + [{"id": 99, "user": {"login": "carol", "type": "User"}, "body": "/object wrong source"}]
+                return out
+        self.last = 11   # decided on a list read ahead of its turn or not: only the read before the commit shows it
+        gh = Late(self.ready, self.votes)
+        self.run_with(2, gh)
+        self.assertEqual(len(gh.closed()), 2)
+        self.assertFalse([p for p in gh.closed() if p.endswith("/11")])
+        self.assertNotIn("u", self.saved()["11"], "read again next pass")
+
+    def test_a_throttled_live_read_stops_the_pass(self):
+        gh, asked = GitHub(self.ready, self.votes), []
+
+        def api(path, method="GET", fields=None, paginate=False):
+            if "/comments?" in path:
+                asked.append(path)
+                raise RuntimeError("HTTP 429")
+            return gh(path, method, fields, paginate)
+        with mock.patch.object(rv, "api", api), mock.patch.object(rv, "LIVE_READS", 2):
+            rv.main()
+        self.assertLessEqual(len(asked), 2)
+        self.assertEqual((gh.closed(), gh.commits), ([], []))
+
+    def test_throttling_before_the_commit_stops_the_reads_and_records_nothing_unread(self):
+        found = [{"num": n, "body": "", "allc": []} for n in range(1, 21)]
+        asked = []
+
+        def api(path, method="GET", fields=None, paginate=False):
+            asked.append(path)
+            raise RuntimeError("HTTP 429")
+        with mock.patch.object(rv, "api", api), mock.patch.object(rv, "LIVE_READS", 2), \
+                mock.patch.object(rv, "PENDING", found):
+            self.assertEqual(rv.flush(), ([], []))
+        self.assertLessEqual(len(asked), 2)
 
 
 class DecidableReportsKeepTheirPlace(Base):
