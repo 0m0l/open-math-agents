@@ -43,7 +43,15 @@ that box issued for it, in the same change; a key the box does not know is refus
 ## A new box on one site lane (check only)
 
 A new box is tried on live files without deciding anything: one site lane sends its files there, and the runner checks
-every one of them again with Lean.
+every one of them again with Lean. The limits of this stage (Julian, 22 December):
+
+1. One `[site]` lane only. The other lanes stay on hz1.
+2. It starts only after about 1,000 replayed files match with no wrong verdict: no file accepted that we rejected, no
+   valid proof rejected, every other difference explained.
+3. It stops at the first wrong verdict, and the lane goes back to hz1.
+4. Check mode: the runner checks every file the box accepts before it lands, and the box's accept earns no credit.
+
+Land mode, or credit on the box's word, still needs the six test cases first.
 
 | Setting | Kind | Value |
 |---|---|---|
@@ -58,7 +66,17 @@ every one of them again with Lean.
   malformed, if it is the usual server's own, or if the runner has no Lean (a split lane, `SITE_NO_LOCAL_LEAN`,
   `OMA_NO_LOCAL_CHECKS`), the lane keeps its usual server and its log says why in one line.
 - The run's log has one line a file, `new checking server: <path> (receipt <n>): there <verdict>, here <verdict>: same`
-  (or `DIFFERS`, with both reasons), and a total for each claim. Read every `DIFFERS` before the box gets more.
+  (or `DIFFERS`, with both reasons), and a total for each claim.
+- The stop: the first `DIFFERS` (the box accepted a file the runner rejects, or rejected one it accepts). No verdict
+  on either side, a timeout, a kill, a fault, or the same verdict for another reason is not one. The runner's verdicts
+  on the claim stand, the box gets nothing more, and the lane's next claim goes to its usual server, its settings as
+  they were. The run shows a warning with the file, its receipt and both verdicts, and the same text goes to
+  `.github/site-ax-lane-stop` on main. While that file is there, or if main's `.github` cannot be read when a run
+  starts, no site lane uses the box, whichever lane `SITE_AX_LANE` names. If the file could not be written, the run
+  shows an error: empty `SITE_AX_LANE` at once, or add the file by hand.
+- To clear the stop, once the cause is known and fixed: delete `.github/site-ax-lane-stop` from main. The lane's next
+  run uses the box again if `SITE_AX_LANE` still names it. Adding that file by hand stops the box too, from the lane's
+  next run.
 - Off: empty `SITE_AX_LANE`. The variables are read when a lane's run starts, so the change applies from that lane's
   next run, up to about four hours later; until then the box still decides nothing. To cut it off at once, disable its
   gateway key on the box: the lane's claims are then checked on the runner.

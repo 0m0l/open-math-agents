@@ -168,6 +168,8 @@ cat > "$fx/bin/gh" <<EOF
 # (99: GitHub's compare of two commits, its status as --jq .status prints it, from \$fx/ghcompare; every call logged)
 if [[ " \$* " == *"/compare/"* ]]; then echo "\$*" >> "$fx/ghcalls"; [[ -s "$fx/ghcompare" ]] && { cat "$fx/ghcompare"; exit 0; }; exit 1; fi
 if [[ " \$* " == *" search/issues "* ]]; then jq -r "\${!#}" <<< '{"total_count": 0, "incomplete_results": false, "items": []}'; exit \$?; fi
+# (107: the new checking server's stop, tools/ax_stop.sh)
+if [[ " \$* " == *" -X PUT repos/o/r/contents/.github/site-ax-lane-stop -f branch=main "* ]]; then for a in "\$@"; do [[ \$a != content=* ]] || base64 -d <<< "\${a#content=}" >> "$fx/axstop"; done; exit 0; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 export PATH="$fx/bin:$PATH"
@@ -2902,9 +2904,13 @@ printf '%s\n' "1067 proofs/s2.lean alice p-s2" | claim
 fi
 # 107. SITE_REMOTE_CHECK_ONLY=1 (a new checking server on one lane, tools/site_lane.sh ax_lane): nothing is decided on the
 # server's word, whatever SITE_REMOTE_ACCEPT and SITE_REMOTE_FAULT say: an accept, a rejection and a timeout there are
-# checked here, the verdict here is the one reported, and each pair is compared in the log
+# checked here, the verdict here is the one reported, and each pair is compared in the log. The first wrong verdict (the
+# one accepts, the other rejects) is the stop: once, on main and as a warning, and every file is decided as without it
+stopped() { local n=0; for _ in $(seq 1 50); do [[ -s $fx/axstop ]] && break; [[ $1 == 0 ]] && break; sleep 0.1; done   # (written beside the claim)
+  [[ ! -s $fx/axstop ]] || n=$(grep -c "that is the verdict that counts" "$fx/axstop")
+  [[ $n == "$1" && $(grep -c '^::warning title=New checking server stopped::' "$fx/out") == "$1" && $(grep -c "new checking server: STOPPED at its first wrong verdict" "$fx/err") == "$1" ]]; }
 if want 107; then
-setup
+setup; cp "$here/tools/ax_stop.sh" "$fx/repo/tools/"; rm -f "$fx/axstop"
 printf '%s\n' "1071 proofs/s2.lean alice p-s2" "1072 proofs/s3.lean bob rejectme" "1073 proofs/s4.lean carol slowpoke" \
   "1074 statements/n1.lean dave sorry" "1075 statements/n2.lean erin rejectme sorry" | claim
 SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer SITE_ACCEPT_SHADOW=1 RECHECK_ONE_IN=1 run || fail "107: exit $RC: $(tail -5 "$fx/err")"
@@ -2917,6 +2923,20 @@ grep -q "proofs/s2.lean (receipt 1071): there accepted, here accepted: same" "$f
 grep -q "proofs/s3.lean (receipt 1072): there rejected, here accepted: DIFFERS" "$fx/err" || fail "107: 1072 not compared: $(grep "new checking server:" "$fx/err")"
 grep -q "statements/n1.lean (receipt 1074): there accepted, here rejected: DIFFERS" "$fx/err" || fail "107: 1074 not compared: $(grep "new checking server:" "$fx/err")"
 grep -q "new checking server: this claim: 2 the same, 2 different, 1 not compared" "$fx/err" || fail "107: total: $(grep "this claim:" "$fx/err")"
+stopped 1 || fail "107: not stopped once: $(cat "$fx/axstop" 2>/dev/null) $(grep :: "$fx/out") $(grep STOPPED "$fx/err")"
+! grep -qE "$LEANFAST_SECRET|$LEANFAST_KEY_ID|127\.0\.0\.1" "$fx/axstop" "$fx/out" || fail "107: an address or a key in the stop"
+# (each direction alone; then what is no wrong verdict: both reject for reasons of their own, a timeout there, no verdict here, a timeout here)
+for v in "rejectme|rejected|accepted" "sorry|accepted|rejected"; do
+  setup; cp "$here/tools/ax_stop.sh" "$fx/repo/tools/"; rm -f "$fx/axstop"
+  echo "1081 proofs/s2.lean alice ${v%%|*}" | claim
+  SITE_REMOTE_CHECK_ONLY=1 run || fail "107 $v: exit $RC"
+  stopped 1 && grep -q "proofs/s2.lean (receipt 1081): the new checking server said $(cut -d'|' -f2 <<< "$v"), Lean on the runner says ${v##*|}" "$fx/axstop" &&
+    grep "^::warning" "$fx/out" | grep -q "proofs/s2.lean (receipt 1081).*delete .github/site-ax-lane-stop from main" || fail "107 $v: $(cat "$fx/axstop" 2>/dev/null) $(grep :: "$fx/out")"
+done
+setup; cp "$here/tools/ax_stop.sh" "$fx/repo/tools/"; rm -f "$fx/axstop"
+printf '%s\n' "1082 proofs/s2.lean alice p-s2" "1083 statements/n1.lean bob rejectme sorry" "1084 proofs/s3.lean carol slowpoke" "1085 proofs/s4.lean dave localnov" "1086 proofs/s5.lean erin localtimeout" | claim
+SITE_REMOTE_CHECK_ONLY=1 run || fail "107, no stop: exit $RC"
+grep -q "this claim: 2 the same, 0 different, 3 not compared" "$fx/err" && stopped 0 || fail "107, no stop: $(cat "$fx/axstop" 2>/dev/null) $(grep "new checking server" "$fx/err")"
 fi
 # 107b. No Lean here (SITE_NO_LOCAL_LEAN=1, or OMA_NO_LOCAL_CHECKS=1, both land mode only): exit 9, nothing claimed or sent
 if want 107b; then

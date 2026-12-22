@@ -1796,16 +1796,38 @@ if (( CHECK_ONLY )); then
   fi
   SITE_REMOTE_ACCEPT=check; SITE_REMOTE_FAULT=local; SITE_ACCEPT_SHADOW=0
 fi
-declare -A RSAID=() RSAIDWHY=(); co_same=0; co_diff=0; co_none=0
+declare -A RSAID=() RSAIDWHY=(); co_same=0; co_diff=0; co_none=0; co_stop=0
 # check_only_said <index>: the new server's verdict beside the one just given here, a line a file
+# (co_limit <reason>: a rejection that is a time limit, a kill or the checker's own trouble, tools/batch_check.sh's
+# "resource": no verdict on the file. Lean's own "deterministic timeout" is one: it is the same on every machine)
+co_limit() { [[ $1 == "timeout:"* || $1 == "checker infrastructure:"* || $1 =~ ^does\ not\ compile\ \(exit\ [0-9]+:\ killed\)$ ]]; }
 check_only_said() {
   local i=$1 s=${RSAID[$1]} h=${VERDICT[$1]} w r
   if [[ $s != accepted && $s != rejected ]]; then w="no verdict there"; co_none=$(( co_none + 1 ))
   elif [[ $h != accepted && $h != rejected ]]; then w="no verdict here"; co_none=$(( co_none + 1 ))
   elif [[ $s == "$h" ]]; then w=same; co_same=$(( co_same + 1 ))
+  elif [[ $s == rejected ]] && co_limit "${RSAIDWHY[$i]:-}"; then w="no verdict there"; co_none=$(( co_none + 1 ))
+  elif [[ $h == rejected ]] && co_limit "${REASON[$i]:-}"; then w="no verdict here"; co_none=$(( co_none + 1 ))
   else w=DIFFERS; co_diff=$(( co_diff + 1 )); fi
   r=" (there: ${RSAIDWHY[$i]:-no reason}; here: ${REASON[$i]:0:160})"; [[ $w != same ]] || r=""
   log "new checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): there $s, here $h: $w${r//[[:cntrl:]]/ }"   # (one line, whatever a reason holds)
+  if [[ $w == DIFFERS ]] && (( ! co_stop )); then co_stop=1; check_only_stop "$i"; fi
+}
+# check_only_stop <index>: the claim's first wrong verdict (the server accepted what Lean refuses here, or the reverse;
+# no verdict on either side is not one). The server gets nothing more: this claim's files were all sent before the first
+# check here and what was left there cancelled (remote_checks), and the lane drops it before its next claim
+# (tools/site_lane.sh ax_back, at the sight of $SITE_AX_STOP_FILE). The stop goes to main at once and beside this claim
+# (tools/ax_stop.sh, no child of it), whose files go on being checked and decided here as if nothing had happened
+check_only_stop() {
+  local i=$1 f=${SITE_AX_STOP_FILE:-$BC/ax-stop} m
+  m="${PATHS[$i]} (receipt ${SEQ[$i]}): the new checking server said ${RSAID[$i]}, Lean on the runner says ${VERDICT[$i]}"; m=${m//[[:cntrl:]]/ }
+  printf '%s\n' "No site lane uses the new checking server (docs/checking-boxes.md, \"A new box on one site lane\"): it gave a wrong verdict." "" \
+    "$m, and that is the verdict that counts." "Lane ${SHARD:-?}, run ${GITHUB_RUN_ID:-?}, $(date -u +%FT%TZ)." "" \
+    "To clear the stop, once the cause is known and fixed: delete this file from main." > "$f"
+  ( bash "$ROOT/tools/ax_stop.sh" write "$f" < /dev/null > /dev/null 2>&1 & )
+  m="$m. Nothing more is sent there; the runner's verdicts stand. To clear the stop: delete .github/site-ax-lane-stop from main (docs/checking-boxes.md)"
+  log "new checking server: STOPPED at its first wrong verdict: $m"
+  echo "::warning title=New checking server stopped::${m//%/%25}"
 }
 # The land audit's stop (.github/land-audit-stop on main: written by .github/workflows/land-audit.yml, tools/land_audit.py,
 # at the first file the checking server accepted and the stock tools/check.sh then rejected; taken away by hand only,

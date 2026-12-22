@@ -32,9 +32,15 @@ if [[ " \$* " == *" search/issues "* ]]; then u=-; for a in "\$@"; do [[ \$a == 
   [[ -e "$fx/searchfail" ]] && { echo "HTTP 403: secondary rate limit (test)" >&2; exit 1; }
   f="$fx/search.json"; [[ -e "$fx/search2.json" ]] && (( \$(wc -l < "$fx/searches") > 2 )) && f="$fx/search2.json"   # (from the third search)
   jq -r "\${!#}" "\$f"; exit \$?; fi
+# (3e, 3f: .github on main, tools/ax_stop.sh; axfail: it cannot be read, axputfail: nor written)
+if [[ " \$* " == *" repos/o/r/contents/.github?ref=main "* ]]; then echo read >> "$fx/axcalls"; [[ -e "$fx/axfail" ]] && exit 1
+  echo land-audit; [[ ! -e "$fx/axstop" ]] || echo site-ax-lane-stop; exit 0; fi
+if [[ " \$* " == *" -X PUT repos/o/r/contents/.github/site-ax-lane-stop -f branch=main "* ]]; then echo write >> "$fx/axcalls"
+  [[ -e "$fx/axputfail" || -e "$fx/axstop" ]] && exit 1
+  for a in "\$@"; do [[ \$a != content=* ]] || base64 -d <<< "\${a#content=}" > "$fx/axstop"; done; exit 0; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
-chmod +x "$fx/bin/gh"; export PATH="$fx/bin:$PATH"
+chmod +x "$fx/bin/gh"; export PATH="$fx/bin:$PATH" AX_STOP_PAUSE=0
 # one open batch, opened long ago, listing its file
 cat > "$fx/search.json" <<'EOF'
 {"total_count": 1, "incomplete_results": false, "items": [{"number": 7, "title": "[batch] 1 files", "user": {"login": "bob"},
@@ -197,8 +203,9 @@ line = ('printf "%s|" "$LEANFAST_URL" "$LEANFAST_KEY_ID" "$LEANFAST_SECRET" "${S
         '"$(env | grep -c ^LEANFAST_AX_)" > "' + out + '"')
 open(p, "w").write(s[0] + "\n" + line + "\n" + s[1])
 EOF
+cp "$here/tools/ax_stop.sh" "$fx/repo/tools/"
 usual_s=$(printf 'ab%.0s' {1..32}); new_s=$(printf 'cd%.0s' {1..32})
-ax() { rm -f "$fx/remote"   # the lane site-5 with the new server set up, the arguments changing what they name
+ax() { rm -f "$fx/remote" "$fx/axcalls" "$fx/envs"   # the lane site-5 with the new server set up, the arguments changing what they name
   lane env SITE_LANE_SECONDS=1 SHARD=site-5 LEANFAST_URL=https://usual.example LEANFAST_KEY_ID=usual-key LEANFAST_SECRET="$usual_s" \
     SITE_REMOTE_WAVES=1 SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer SITE_ACCEPT_SHADOW=1 SITE_BATCH_MAX=200 SITE_NO_LOCAL_LEAN=0 \
     SITE_AX_LANE=site-5 LEANFAST_AX_URL=https://new.example:8443 LEANFAST_AX_KEY_ID=new-key LEANFAST_AX_SECRET="$new_s" "$@"; }
@@ -212,6 +219,7 @@ for v in SITE_AX_LANE= SITE_AX_LANE=site-4 SITE_AX_LANE=site-55 "SITE_AX_LANE=si
   ax "$v"
   [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] || fail "$v: the claim was given $(cat "$fx/remote" 2>/dev/null)"
   ! grep -q SITE_AX_LANE "$fx/err" || fail "$v: $(grep SITE_AX_LANE "$fx/err")"
+  [[ ! -e $fx/axcalls ]] || fail "$v: the stop was looked for with the switch off"
 done
 for v in LEANFAST_AX_URL= LEANFAST_AX_KEY_ID= LEANFAST_AX_SECRET= LEANFAST_AX_URL=http://new.example LEANFAST_AX_URL=https://u:p@new.example \
   LEANFAST_AX_URL=https://new.example/v1 "LEANFAST_AX_URL=https://new.example x" LEANFAST_AX_URL=https://USUAL.example:8443 LEANFAST_AX_KEY_ID=usual-key \
@@ -221,6 +229,39 @@ for v in LEANFAST_AX_URL= LEANFAST_AX_KEY_ID= LEANFAST_AX_SECRET= LEANFAST_AX_UR
   (( $(grep -c "SITE_AX_LANE=site-5: the new checking server is not used, the lane keeps its usual one: " "$fx/err") == 1 )) || fail "$v: not said once: $(grep SITE_AX_LANE "$fx/err")"
   ! grep -qE "$usual_s|$new_s|new-key|usual-key|new\.example" "$fx/err" "$fx/out" || fail "$v: an address or a key in the log"
 done
+# 3f. The stop: a claim that met a wrong verdict leaves $SITE_AX_STOP_FILE (tools/site_batch.sh check_only_stop): the next
+# claim has the usual server and every setting exactly as with the switch off, the stop is on main, and the lane's later
+# runs keep the usual server until it is deleted; a stop that cannot be read counts as one, and one that cannot be
+# written is an error annotation. (The stub claim writes its environment to $fx/envs, and meets the wrong verdict when
+# $fx/wrong is there)
+cat >> "$fx/remote.add" <<EOF
+env | LC_ALL=C sort | grep -E '^[A-Za-z0-9_]+=' | grep -vE '^(_|SHLVL|BC|BATCH_MAIN_REF|OV_SB|SITE_(DEADLINE|OPEN_QUEUE_AT|LANE_OVERLAP(_POLL)?|CHECKED_FILE|LANDED_FILE|LAND_AFTER|OUTBOX_LIVE(_FILE)?))=' > "$fx/envs.\$(( \$(cat "$fx/calls" 2>/dev/null || echo 0) + 1 ))"
+[[ ! -e "$fx/wrong" || -z \${SITE_AX_STOP_FILE:-} ]] || echo "a wrong verdict (test)" > "\$SITE_AX_STOP_FILE"
+EOF
+sed -i "1r $fx/remote.add" "$fx/repo/tools/site_batch.sh"
+none() { rm -f "$fx"/envs.*; }
+none; ax SITE_AX_LANE= SITE_LANE_SECONDS=3; cp "$fx/envs.1" "$fx/env.off"; [[ -s $fx/env.off && -s $fx/envs.2 ]] || fail "3f: the claims' environment was not kept"
+for o in 0 1; do   # (one claim at a time, and the overlap)
+  : > "$fx/wrong"; rm -f "$fx/axstop"; none
+  ax SITE_LANE_SECONDS=3 SITE_LANE_OVERLAP=$o SITE_LANE_OVERLAP_POLL=1
+  grep -q '^LEANFAST_URL=https://new.example:8443$' "$fx/envs.1" || fail "3f, overlap $o: the first claim was not the new server's"
+  (( $(calls) >= 2 )) || fail "3f, overlap $o: $(calls) claims"
+  for f in "$fx"/envs.*; do
+    [[ $f == *.1 ]] || diff "$fx/env.off" "$f" > "$fx/diff" || fail "3f, overlap $o: ${f##*/}: not the settings of the switch off: $(sed -E 's/=.*//' "$fx/diff" | tr '\n' ' ')"
+  done
+  grep -q "a wrong verdict (test)" "$fx/axstop" 2>/dev/null || fail "3f, overlap $o: no stop on main"
+  (( $(grep -c "the new checking server is stopped (a wrong verdict): the lane is back on its usual server" "$fx/err") == 1 )) || fail "3f, overlap $o: not said once"
+done
+rm -f "$fx/wrong"; ax   # (the next run)
+[[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] || fail "3f: the stop on main was not kept to: $(cat "$fx/remote" 2>/dev/null)"
+grep -q "SITE_AX_LANE=site-5: the new checking server is not used, .* nobody has cleared the stop" "$fx/err" || fail "3f: the stop on main was not said"
+rm -f "$fx/axstop"; ax   # (cleared by a person)
+[[ $(cat "$fx/remote" 2>/dev/null) == https://new.example:8443* ]] || fail "3f: a cleared stop still holds"
+: > "$fx/axfail"; ax; rm -f "$fx/axfail"
+[[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] && grep -q "could not be read" "$fx/err" || fail "3f: an unreadable stop was taken as none"
+: > "$fx/wrong"; : > "$fx/axputfail"; none; ax SITE_LANE_SECONDS=2; rm -f "$fx/axputfail" "$fx/wrong"
+grep -q '^::error title=New checking server, stop not saved::' "$fx/out" || fail "3f: a stop that could not be saved: no error annotation"
+grep -q '^LEANFAST_URL=https://usual.example$' "$fx/envs.2" || fail "3f: a stop that could not be saved: not stopped for this run"
 mv "$fx/stub.keep" "$fx/repo/tools/site_batch.sh"
 
 # 4. Nothing reached a check (exit 6): the next claim at once, SITE_LANE_EMPTY_CLAIMS in a row, then a pause.
