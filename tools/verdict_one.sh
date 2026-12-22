@@ -800,6 +800,218 @@ one_file_batch_left() {  # $1 why: left for the batch job, exactly as the title 
   echo "skip: infrastructure proposal or batch, left for a maintainer or the batch job ($1)"
   exit 0
 }
+one_file_batch_order() {  # 0: no older open pull request of another author holds this file; else the reason is printed
+  # The owner's rule: the oldest pull request goes first. The batch job keeps it (tools/batch_pr.sh "filing order"), so
+  # this road does too, with its lists, its rules and no Git read: the open batches (refs/tags/oma-open-batches/list/<at>,
+  # shared by the batch jobs, read over REST at most every ten minutes for all slots), the site's list of single pull
+  # requests and the site's own queue (a receipt already accepted there stops the file whoever sent it: it is credited
+  # once). A list that cannot be read, is over three hours old or may have begun before this pull request was opened
+  # decides nothing: the pull request is left for the batch job. The files of a batch come from the batch jobs' own map of
+  # every head (map/<at>, tools/batch_lib.sh _open_map_publish), not only from its description. An older batch the map did
+  # not read is read over REST; one of over 300 files: left. 2: not known now (a read failed, no recent list or map, over
+  # ten batches not read): the review comes back.
+  OPEN_LISTS="${GITHUB_WORKSPACE:-}/open-batches" python3 -I - "$PR" <<'PY'
+import calendar, fcntl, glob, hashlib, json, os, re, subprocess, sys, time, urllib.parse
+
+def left(why, code=1):
+    print(why)
+    raise SystemExit(code)
+
+def run(*args, limit=30):
+    return subprocess.run(args, capture_output=True, timeout=limit, check=True).stdout
+
+def blob(sha):
+    data = run("gh", "api", f"{repo}/git/blobs/{sha}", "-H", "Accept: application/vnd.github.raw", limit=60)
+    if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() != sha:   # (whole, or not used)
+        raise ValueError("cut")
+    return data.decode()
+
+def when(text):
+    return calendar.timegm(time.strptime(re.sub(r"\.\d+Z$", "Z", text), "%Y-%m-%dT%H:%M:%SZ"))
+
+repo, d = "repos/" + os.environ["REPO"], os.environ["OPEN_LISTS"]
+
+def newest(kind=""):
+    names = [int(m[1]) for m in (re.fullmatch(r".*/" + kind + r"([1-9][0-9]{8,10})\.json", f) for f in glob.glob(d + "/*.json")) if m]
+    return max(names, default=0)
+
+def keep(kind, at, data):
+    with open(f"{d}/{kind}{at}.tmp", "w") as out:
+        json.dump(data, out)
+    os.replace(f"{d}/{kind}{at}.tmp", f"{d}/{kind}{at}.json")
+    for f in glob.glob(d + "/*.json"):
+        if re.fullmatch(re.escape(d + "/" + kind) + r"[1-9][0-9]{8,10}\.json", f) and f != f"{d}/{kind}{at}.json":
+            os.unlink(f)
+
+def tree(sha):
+    top = json.loads(run("gh", "api", f"{repo}/git/commits/{sha}"))["tree"]["sha"]
+    return {e["path"]: e["sha"] for e in json.loads(run("gh", "api", f"{repo}/git/trees/{top}"))["tree"] if e["type"] == "blob"}
+
+def files_of(n):
+    """A pull request's files now, by REST, all of them (None: over 300; a short answer: an error)."""
+    count = json.loads(run("gh", "api", f"{repo}/pulls/{n}"))["changed_files"]
+    if count > 300:
+        return None
+    names = []
+    for page in (1, 2, 3):
+        got = json.loads(run("gh", "api", f"{repo}/pulls/{n}/files?per_page=100&page={page}"))
+        names += [f["filename"] for f in got]
+        if len(got) < 100:
+            break
+    if len(set(names)) != count:
+        raise ValueError("cut")
+    return names
+
+def refresh_map(found):
+    at = max(found, default=0)
+    if at <= newest("map-"):
+        return
+    blobs = tree(found[at])
+    text = {k: blob(blobs[k]) for k in ("meta", "read", "nohead", "files")}
+    lines = {k: v.splitlines() for k, v in text.items()}
+    if text["meta"].strip() != f"map at {at} read {len(lines['read'])} nohead {len(lines['nohead'])} files {len(lines['files'])}" or not lines["read"]:
+        raise ValueError("the shared map fails its checks")
+    known, dead, held = {int(l.split(" ")[0]) for l in lines["read"]}, {int(l) for l in lines["nohead"]}, {}
+    for line in lines["files"]:
+        n, path = line.split("\t")
+        if path.startswith(("proofs/", "reductions/")):
+            held.setdefault(path, []).append(int(n))
+    # the few heads the batch jobs could not read, once for all slots (oldest first, 40 at most, 40 seconds)
+    with open(f"{d}/{newest()}.json") as file:
+        rest = sorted(int(n) for n in json.load(file)["by"] if int(n) not in known and int(n) not in dead)
+    stop = time.monotonic() + 40
+    for n in rest[:40]:
+        if time.monotonic() > stop:
+            break
+        try:
+            names = files_of(n)
+        except Exception:
+            continue
+        if names is not None:
+            known.add(n)
+            for path in names:
+                held.setdefault(path, []).append(n)
+    keep("map-", at, {"known": sorted(known), "dead": sorted(dead), "held": held})
+
+def refresh():
+    found, maps = {}, {}
+    for r in json.loads(run("gh", "api", repo + "/git/matching-refs/tags/oma-open-batches")):
+        m = re.fullmatch(r"refs/tags/oma-open-batches/list/([1-9][0-9]{8,10})", r["ref"])
+        if m and int(m[1]) <= time.time() + 60 and r["object"]["type"] == "commit":
+            found[int(m[1])] = r["object"]["sha"]
+        m = re.fullmatch(r"refs/tags/oma-open-batches/map/([1-9][0-9]{8,10})", r["ref"])
+        if m and int(m[1]) <= time.time() + 60 and r["object"]["type"] == "commit":
+            maps[int(m[1])] = r["object"]["sha"]
+    if max(found, default=0) > newest():
+        refresh_list(found)
+    refresh_map(maps)
+
+def refresh_list(found):
+    at = max(found)
+    blobs = tree(found[at])
+    text = {k: blob(blobs[k]) for k in ("meta", "queue", "paths")}
+    by, held = {}, {}
+    for line in text["queue"].splitlines():
+        n, author, _ = line.split(" ")
+        by[str(int(n))] = author.lower()
+    if text["meta"].strip() != f"at {at} count {len(text['queue'].splitlines())}" or not by:
+        raise ValueError("the shared list fails its checks")
+    for line in text["paths"].splitlines():
+        n, path = line.split("\t")
+        held.setdefault(path, []).append(int(n))
+    keep("", at, {"by": by, "held": held})
+
+try:
+    pr, live = int(sys.argv[1]), json.load(open("pr.json"))
+    me, opened, path = live["user"]["login"].lower(), when(live["created_at"]), json.load(open("files.json"))[0]["filename"]
+    os.makedirs(d, exist_ok=True)
+    with open(d + "/lock", "a") as lock:
+        busy = 0
+        for _ in range(150):
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                busy += 1
+                if busy > 3 and newest() and newest("map-"):   # (another slot is reading new ones: these will do)
+                    break
+                time.sleep(1)
+        else:
+            raise TimeoutError("lock")
+        read = os.path.getmtime(d + "/read") if os.path.exists(d + "/read") else 0
+        if time.time() - read >= 600 and busy <= 3:
+            open(d + "/read", "w").close()   # (a failed read is not repeated by every slot either)
+            try:
+                refresh()
+            except Exception:
+                if not newest() or not newest("map-"):
+                    os.utime(d + "/read", (time.time() - 540,) * 2)   # (nothing to go on: read again in a minute)
+                    raise
+        at = newest()
+        if at < time.time() - 10800:
+            left("the list of open batches is too old for it", 2)
+        if not opened < at:
+            left("no list of open batches begun after it yet", 2)
+        with open(f"{d}/{at}.json") as file:
+            listed = json.load(file)
+        at = newest("map-")
+        if at < time.time() - 10800:
+            left("the batch jobs' file map is too old for it", 2)
+        if not opened < at - 600:   # (its heads can come from a tag up to 10 minutes older: BATCH_HEADS_SHARE_SECONDS)
+            left("no file map begun after it yet", 2)
+        with open(f"{d}/map-{at}.json") as file:
+            whole = json.load(file)
+except Exception as error:
+    left(f"the list of open batches could not be read: {type(error).__name__}", 2)
+known, dead = set(whole["known"]), set(whole["dead"])
+others = {int(n) for n, who in listed["by"].items() if int(n) < pr and who != me} - dead   # (dead: it cannot land)
+older = sorted(others.intersection(listed["held"].get(path, []) + whole["held"].get(path, [])))
+if older:
+    left(f"filing order: the older batch #{older[0]} of another author has this file")
+unread = sorted(others - known)
+if len(unread) > 10:
+    left(f"filing order: the files of {len(unread)} older batches are not known", 2)
+for n in unread:
+    try:
+        names = files_of(n)
+    except Exception:
+        left(f"the older batch #{n} could not be read", 2)
+    if names is None:
+        left(f"filing order: the files of the older batch #{n} are not known")
+    if path in names:
+        left(f"filing order: the older batch #{n} of another author has this file")
+site = os.environ.get("OMA_SITE") or "https://lefttosolve.com"
+query = urllib.parse.urlencode({"view": "earliest", "paths": path, "by": me})
+try:
+    answer = json.loads(run("curl", "-sS", "-m", "25", "--fail", f"{site}/api/pending?{query}"))
+    as_of, began = when(answer["asOf"]), when(answer["listedFrom"]) if answer.get("listedFrom") else None
+    # (asOf is when the listing ended; without its beginning it must be 30 minutes newer than this pull request)
+    fresh = began > opened if began is not None and began <= as_of else as_of >= opened + 1800
+    fresh = fresh and as_of > time.time() - 10800
+    first = answer["earliest"].get(path)
+    older = first is not None and int(first["pr"]) < pr
+except Exception as error:
+    left(f"the site's list of open pull requests could not be read: {type(error).__name__}", 2)
+if not fresh:
+    left("the site's list of open pull requests is too old for it", 2)
+if older:
+    left(f"filing order: the older pull request #{first['pr']} of another author has this file")
+try:
+    body, code = run("curl", "-sS", "-m", "25", "-w", "\\n%{http_code}", f"{site}/api/queue?{query}").decode().rsplit("\n", 1)
+    if code not in ("200", "404"):
+        raise ValueError(code)
+    answer = json.loads(body) if code == "200" else {}   # (404: a site without the queue has no receipt)
+    first = None if answer.get("live") is False else (answer.get("earliest") or {}).get(path)
+    accepted = first is not None and first.get("accepted") is True
+    older = first is not None and first["handle"].lower() != me and when(first["receivedAt"]) < opened
+except Exception as error:
+    left(f"the site's queue could not be read: {type(error).__name__}", 2)
+if accepted:
+    left(f"already accepted by the site (receipt {first['seq']})")
+if older:
+    left(f"filing order: the older site submission {first['seq']} of another author has this file")
+PY
+}
 one_file_batch_gate() {
   # (a REST list of another head decides nothing: the decision below says so and the review comes back)
   if (( REST_FILES )) && ! jq -e --arg h "?ref=$HEAD_SHA" 'all(.[]; (.contents_url // "") | endswith($h))' files.json >/dev/null; then return 0; fi
@@ -819,6 +1031,12 @@ one_file_batch_gate() {
   jq -e '.head.repo == null or ((.head.repo.full_name | ascii_downcase) != (.base.repo.full_name | ascii_downcase))' pr.json >/dev/null ||
     one_file_batch_left "a branch of this repository"
   if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|site)\\]"; "i")' pr.json >/dev/null; then one_file_batch_left "renamed"; fi
+  local older orc=0
+  older=$(one_file_batch_order 2>/dev/null) || orc=$?
+  if (( orc == 1 )); then one_file_batch_left "${older:-filing order unknown}"; fi
+  # (merger_loop.sh note_review_failure knows the words "file list read through the REST API": the row waits ten minutes,
+  # .restwait, where a batch row that fails comes back within two)
+  if (( orc != 0 )); then echo "one-file batch: ${older:-the filing order could not be read}: retried in ten minutes (file list read through the REST API)"; exit 1; fi
   tick onefilebatch
 }
 if [[ -n $ONE_FILE_BATCH ]]; then one_file_batch_gate; fi
@@ -1374,7 +1592,7 @@ lint_live_retry() {
     sleep "$(( t * ${LINT_LIVE_PAUSE:-4} ))"
   done
   if (( t == 0 )) && lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}'); then
-    fetched=1
+    fetched=1; review_live_main=$lint_main
     if git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null; then
       ok=1
       catalogue_reset git
@@ -1541,6 +1759,8 @@ if [ "$VERDICT" = "accepted" ]; then
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
   # lint_main_live: the lint tree is live main's (set once its checkout is complete); only then may lint reject
+  # review_live_main: live main as this review read it, whether or not its tree could be used for the lint
+  review_live_main=""
   lint_base_ready=0; lint_props=0; lint_main=""; lint_main_live=0; lint_live_main=1; local_lint_failed="" local_lint_rc=0
   # Intake: the main the dispatcher fetched last (at most a few minutes old), read through alternates, never fetched
   # here. Not live main (lint_live_main 0), as the runner's recent main below: a lint failure on it, or a pass on a
@@ -1556,6 +1776,7 @@ if [ "$VERDICT" = "accepted" ]; then
   elif { advertised=$(python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) ||
        { declare -F verified_lint_main >/dev/null && advertised=$(verified_lint_main 2>/dev/null) && tick lintrefapi; }; } &&
       candidate=${advertised%%$'\t'*} && [[ $candidate =~ ^[0-9a-f]{40}$ && $advertised == "$candidate"$'\t'refs/heads/main ]]; then
+    review_live_main=$candidate
     if git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null; then
       lint_main=$candidate; tick lintreuse
     else
@@ -1582,6 +1803,7 @@ if [ "$VERDICT" = "accepted" ]; then
   fi
   if [[ -z $lint_main ]] && timeout -k 5 "${LINT_MAIN_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null; then
     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}') || lint_main=""
+    review_live_main=$lint_main
     tick lintremote
   fi
   if [[ -n $lint_main ]]; then
@@ -1709,6 +1931,23 @@ case "$VERDICT" in
         { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
       fi
     fi
+    # The same where the lint did not run on live main (22 Dec: 15 such reviews in 16 minutes waited for a group): the
+    # tree of the live main this review read, or of the group this runner landed last, both on this disk
+    # (tools/landed_tip.sh says when that one counts). Asked again after the file-order wait.
+    early_on_landed() {
+      [[ ${MODE:-} == new && -z ${WRITER_ADMISSION:-} && ${MERGER_EARLY_ON_MAIN:-1} == 1 ]] || return 1
+      ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
+           ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] || return 1
+      if [[ -n ${review_live_main:-} && $lint_main == "$review_live_main" &&
+            $(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$lint_main" -- "$FPATH" 2>/dev/null) == "$FPATH" ]]; then :
+      elif [[ -r base/tools/landed_tip.sh ]] && source base/tools/landed_tip.sh &&
+           landed_tip_has "$FPATH" "${review_live_main:-}" "${T0:-}"; then lint_main=$LANDED_TIP
+      else return 1; fi
+      EARLY_ON_MAIN=1; tick "$1"
+      [[ -z ${OMA_ORDER_TICKET:-} ]] ||
+        { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
+    }
+    (( EARLY_ON_MAIN )) || early_on_landed earlylanded || :
     if (( ! ${EARLY_ON_MAIN:-0} )) && [[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off ]]; then
       tick orderstart
       if ORDER_RESULT=$(python3 -I base/tools/merger_turn.py "$OMA_ORDER_MODE" "$OMA_ORDER_TICKET" "$FPATH"); then
@@ -1719,13 +1958,15 @@ case "$VERDICT" in
             touch order_hold.flag; echo "held before merge"; exit 0
           fi
         fi
+        # Whatever the wait was for, a group may have landed the file meanwhile: asked on this disk first.
+        [[ $OMA_ORDER_MODE == observe ]] || early_on_landed orderlanded || :
         # Waited behind an earlier review of the same file (12 Dec 13:30-15:24Z: 72 of 87 such reviews then ended
         # "already on main", ~5 min later, after a group turn): read the file at the LIVE main now (one ls-remote, one
         # contents read of that exact commit, App token through the gh wrapper) and decide it here when it is listed
         # there. Any doubt (a read that fails, a 404, budget_low, a durable-writer offer, MERGER_POST_ORDER_ON_MAIN=0 or
         # the control file $GITHUB_WORKSPACE/base/.github/merger-post-order-on-main saying "off"): the usual path.
         post_ctl=""; read -r post_ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-post-order-on-main" || :
-        if [[ $ORDER_RESULT == same && $OMA_ORDER_MODE != observe && ${MODE:-} == new && -z ${WRITER_ADMISSION:-} &&
+        if (( ! ${EARLY_ON_MAIN:-0} )) && [[ $ORDER_RESULT == same && $OMA_ORDER_MODE != observe && ${MODE:-} == new && -z ${WRITER_ADMISSION:-} &&
               ${MERGER_POST_ORDER_ON_MAIN:-1} == 1 && ${post_ctl,,} != off* && ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]] &&
            ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
                 ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] &&

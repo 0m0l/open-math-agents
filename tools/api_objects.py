@@ -8,13 +8,18 @@ another shape counts as no answer. Nothing here writes a ref or pushes.
       runner (the other git dirs) and the files changed since. The caller adds it to the shallow file and names it.
   api_objects.py heads <git dir> <bare dir> <seconds> [<directory of answers to keep>] < "<head>\t<path>\t<a git dir with the checked file, or ->"
       each head's commit and its file. Prints "<head>\t<path>\t<blob>" for each one that is whole; a head that is not
-      printed was not read. A head's trees are not read (proofs/ alone lists every proof): the file's blob is the one
-      GitHub names for that path at that commit. The blob goes to <git dir>, as part of the main about to be made; the
+      printed was not read. A head's trees are not read: its own list of proofs/ alone is 81,525 names and 21 MB through REST
+      (22 Dec), which cuts a list at 100,000, and the main it was made from left this runner long ago. So the head's tree
+      id does not prove which blob is the file's: two answers of GitHub's have to name the same one, the commit's list of
+      changed files and the path looked up at that commit. The blob goes to <git dir>, as part of the main about to be made; the
       commit to <bare dir>, since a commit without its trees would be taken there for a head that was read.
 
 GitHub is asked through the shell's own gh, as tools/verify_writer_head.py api_refs does: eight calls at a time, at most
-OMA_API_OBJECT_CALLS (160) a run, none after <seconds>, and none once GitHub says that fewer than OMA_API_OBJECT_FLOOR
-(2000) calls are left in the hour. OMA_API_OBJECT_QUERY=1: main's files are first asked in GraphQL queries. The number of calls made goes to stderr.
+OMA_API_OBJECT_CALLS (160) a run, none after <seconds>, and none once GitHub says, in an answer or in a refusal, that
+fewer than OMA_API_OBJECT_FLOOR (2000) calls are left in the hour. A time to wait (Retry-After, or X-RateLimit-Reset
+with no call left) holds every call until then, an hour at most; it goes to the file OMA_API_OBJECT_WAIT, for the next
+leaders. OMA_API_OBJECT_QUERY=1: main's files are first asked in GraphQL queries. The number of calls made goes to
+stderr.
 """
 import base64
 import concurrent.futures
@@ -74,22 +79,64 @@ class Api:
             raise NoAnswer("repository")
         self.repository, self.ask, self.query, self.end = repository, ask, query, time.monotonic() + seconds
         self.left, self.floor, self.made = number("OMA_API_OBJECT_CALLS", 160), number("OMA_API_OBJECT_FLOOR", 2000), 0
-        self.lock = threading.Lock()
+        self.lock, self.hold, self.note = threading.Lock(), 0, os.environ.get("OMA_API_OBJECT_WAIT", "")
+        try:
+            with open(self.note, encoding="ascii") as text:
+                self.hold = min(int(text.read(20)), int(time.time()) + 3600)
+        except (OSError, ValueError):
+            pass
 
-    def once(self, path):
+    def take(self):
+        """One call: the seconds it may last. When GitHub said to wait, it waits first, or gives up at once."""
+        while (wait := self.hold - time.time()) > 0:
+            if wait > self.end - time.monotonic() - 1:
+                raise NoAnswer("GitHub said to wait")
+            time.sleep(wait)
         seconds = self.end - time.monotonic()
         with self.lock:
             if self.left <= 0 or seconds < 1:
                 raise NoAnswer("no call left")
             self.left -= 1
             self.made += 1
-        head, blank, body = self.ask(f"repos/{self.repository}/{path}", min(20, seconds)).replace(b"\r\n", b"\n").partition(b"\n\n")
+        return seconds
+
+    def heed(self, head):
+        """The limits that an answer's headers give, a refusal's as well."""
+        remaining = re.search(rb"(?im)^x-ratelimit-remaining: *([0-9]+)$", head)
+        wait = re.search(rb"(?im)^retry-after: *([0-9]{1,6})$", head)
+        reset = re.search(rb"(?im)^x-ratelimit-reset: *([0-9]{10})$", head)
+        now, until = int(time.time()), 0
+        if wait and int(wait[1]):
+            until = now + int(wait[1]) + 1
+        if remaining and int(remaining[1]) == 0 and reset:
+            until = max(until, int(reset[1]) + 1)
+        until = min(until, now + 3600)
+        with self.lock:
+            if remaining and int(remaining[1]) < self.floor:
+                self.left = 0
+            if until > self.hold:
+                self.hold = until
+                if self.note:
+                    try:
+                        with open(f"{self.note}.{os.getpid()}", "w", encoding="ascii") as text:
+                            text.write(str(until))
+                        os.replace(text.name, self.note)
+                        with open(os.path.join(os.path.dirname(self.note), "merger_out.txt"), "a", encoding="ascii") as log:
+                            log.write(f"{time.strftime('%H:%M:%S', time.gmtime())} rest objects: GitHub says to wait {until - now} s\n")
+                    except OSError:
+                        pass
+
+    def once(self, path):
+        seconds = self.take()
+        try:
+            said = self.ask(f"repos/{self.repository}/{path}", min(20, seconds))
+        except subprocess.CalledProcessError as error:
+            self.heed((error.stdout or b"").replace(b"\r\n", b"\n").partition(b"\n\n")[0])
+            raise
+        head, blank, body = said.replace(b"\r\n", b"\n").partition(b"\n\n")
         if not blank:
             raise ValueError("no headers")
-        remaining = re.search(rb"(?im)^x-ratelimit-remaining: *([0-9]+)$", head)
-        if remaining and int(remaining[1]) < self.floor:
-            with self.lock:
-                self.left = 0
+        self.heed(head)
         answer = json.loads(body)
         if not isinstance(answer, dict):
             raise ValueError("not an object")
@@ -118,12 +165,7 @@ class Api:
     def texts(self, oids):
         """The blobs that one GraphQL query gives whole, by id, instead of a call for each. The rest are asked
         through REST."""
-        seconds = self.end - time.monotonic()
-        with self.lock:
-            if self.left <= 0 or seconds < 1:
-                return {}
-            self.left -= 1
-            self.made += 1
+        seconds = self.take()
         owner, name = self.repository.split("/")
         fields = " ".join(f'b{i}:object(oid:"{oid}"){{... on Blob{{isTruncated text}}}}' for i, oid in enumerate(oids))
         query = f'query{{repository(owner:"{owner}",name:"{name}"){{{fields}}}}}'
@@ -225,8 +267,11 @@ def read_main(api, directory, mine, target, others, stage):
     tree = commit["tree"]["sha"]
     if not data.startswith(f"tree {tree}\n".encode()):
         raise NoAnswer("tree")
-    for base in mains(directories)[:3]:
-        said = api.get(f"compare/{base}...{target}?per_page=1")
+    for base in [m for m in mains(directories) if m != target][:3]:   # (<main> itself, not whole here, is no start)
+        try:
+            said = api.get(f"compare/{base}...{target}?per_page=1")
+        except NoAnswer:   # (a main that GitHub does not compare: the next one)
+            continue
         if said["status"] == "ahead" and said["merge_base_commit"]["sha"] == base and len(said["files"]) < FILES:
             break
     else:
@@ -301,18 +346,21 @@ def read_head(api, directory, bare, kept, row):
     return blob
 
 
+def named(said, path):
+    """The blob that a commit's or a comparison's list of changed files gives for <path>, or None."""
+    return next((f["sha"] for f in said.get("files") or [] if f["filename"] == path and f["status"] != "removed"), None)
+
+
 def ask_head(api, head, path):
     said = api.get(f"commits/{head}")
     if said["sha"] != head:
         raise NoAnswer("commit")
     data = commit_bytes(head, said["commit"], said["parents"])
-    blob = next((f["sha"] for f in said.get("files") or [] if f["filename"] == path and f["status"] != "removed"), None)
-    if blob is None:   # not in the head's last commit
-        there = api.get(f"contents/{urllib.parse.quote(path)}?ref={head}")
-        if there["type"] != "file" or there["path"] != path:
-            raise NoAnswer("file")
-        blob = there["sha"]
-    if not OID.fullmatch(blob):
+    blob = named(said, path)
+    if blob is None:   # not in the head's last commit: in what the whole pull request changes
+        blob = named(api.get(f"compare/main...{head}?per_page=1"), path)
+    there = api.get(f"contents/{urllib.parse.quote(path)}?ref={head}")
+    if there["type"] != "file" or there["path"] != path or there["sha"] != blob or not OID.fullmatch(blob):
         raise NoAnswer("file")
     return data, blob
 
