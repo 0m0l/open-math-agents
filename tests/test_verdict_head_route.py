@@ -385,6 +385,18 @@ class HeadRouteTest(unittest.TestCase):
                 self.assertEqual("does not confirm completion" in calls, requested)
                 self.assertEqual("No automatic retry confirmed" in calls, not requested)
 
+    def test_fault_leaves_any_new_file_open_for_another_check(self):
+        # proof-fault.flag becomes done/fault.<pr>.<head>: the batch checker may take the head again
+        self.attempt = 3
+        for path, text, verdict, left in [("reductions/X.R1.lean", "import Mathlib\n", "fault", True),
+                                          ("statements/X.lean", "theorem x : True := trivial\n", "fault", True),
+                                          ("reductions/X.R1.lean", "import Mathlib\n", "rejected", False),
+                                          ("proofs/Old.lean", SHORT, "fault", False)]:   # a shorter proof
+            with self.subTest(path=path, verdict=verdict):
+                out = self.verdict(self.pull({path: text}), verdict, True)
+                self.assertEqual("**FAULT** on our side" in out["calls"], verdict == "fault")
+                self.assertEqual(out["proof_fault"], left)
+
     def test_fault_for_superseded_head_is_silent(self):
         head = self.pull({"proofs/New.lean": SHORT})
         self.current_head, self.allow_rerun = "a" * 40, True
