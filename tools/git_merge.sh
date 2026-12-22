@@ -228,7 +228,16 @@ confirm_head() {  # the head is still the pull request's, and its commit and the
       timeout -k 1 30 $G fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" &&
         [[ $($G rev-parse --verify 'FETCH_HEAD^2') == "$HEAD_SHA" ]] || fail "cannot fetch the confirmed head" 3
     else
-      $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" || fail "cannot fetch the head"
+      # 22 Dec 00:16-00:27Z: GitHub refused 48 of 62 of these reads (HTTP 429) within 10 s, and each threw the finished
+      # review away: a refusal is asked again here, 4 times in 60 s at most. A read that hangs or fails otherwise is not.
+      local head_try=1 head_since=$SECONDS
+      until $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" 2> gm_headfetch.err; do
+        cat gm_headfetch.err >&2; note_failfast gm_headfetch.err
+        (( head_try < 4 && SECONDS - head_since < 60 )) && grep -qE 'error: 429|gitmon refuses|heavy server load' gm_headfetch.err ||
+          fail "cannot fetch the head"
+        sleep "$(( head_try * ${OMA_HEAD_RETRY_PAUSE:-3} ))"; head_try=$(( head_try + 1 ))
+      done
+      rm -f -- gm_headfetch.err
     fi
     gm_tick gmheadgot
   fi

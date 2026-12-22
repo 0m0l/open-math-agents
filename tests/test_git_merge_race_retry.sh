@@ -25,6 +25,13 @@ unset OMA_MERGE_ALONE || :
 mkdir -p "$fixture/bin"
 cat > "$fixture/bin/git" <<EOF
 #!/usr/bin/env bash
+# (GitHub refuses the first two reads of the pull request's head, HTTP 429: asked again on the spot)
+if [[ "\$*" == *"fetch -q --no-tags --depth 1 origin refs/pull/11/head" ]]; then
+  echo x >> "$fixture/head_reads"
+  if (( \$(wc -l < "$fixture/head_reads") <= \${REFUSE:-2} )); then
+    echo "error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429" >&2; exit 128
+  fi
+fi
 for a in "\$@"; do
   if [[ \$a == push && ! -e "$fixture/raced" ]]; then
     : > "$fixture/raced"
@@ -67,12 +74,21 @@ now=$(date +%s)
 echo "$((now - 150))" > "$fixture/clock"; echo "$((now - 200)) $((now - 150))" > "$fixture/clock.ordinary"
 
 head=$(git -C "$fixture/seed" rev-parse pr11)
+# A head GitHub keeps refusing: four reads, then the review comes back later, and nothing is pushed.
+before=$(git --git-dir="$fixture/origin.git" rev-parse main); rc=0
+( cd "$fixture/work_1" && env PATH="$fixture/bin:$PATH" REFUSE=99 OMA_HEAD_RETRY_PAUSE=0 GITHUB_WORKSPACE="$fixture/work_1" OMA_WRITER_SPACING=1 \
+    OMA_WRITER_CLOCK="$fixture/clock" REPO=o/r PR=11 HEAD_SHA=$head FPATH=proofs/p11.lean MODE=new TITLE=p11 \
+    timeout 60 bash "$here/tools/git_merge.sh" > "$fixture/out" 2> "$fixture/refused.log" ) || rc=$?
+[[ $rc != 0 && $(wc -l < "$fixture/head_reads") == 4 && $(git --git-dir="$fixture/origin.git" rev-parse main) == "$before" ]] &&
+  grep -q 'cannot fetch the head' "$fixture/refused.log" || { echo "a refused head: rc $rc" >&2; cat "$fixture/refused.log" >&2; exit 1; }
+rm -f "$fixture/head_reads"
 start=$(date +%s)
 ( cd "$fixture/work_1" && env PATH="$fixture/bin:$PATH" GITHUB_WORKSPACE="$fixture/work_1" OMA_WRITER_SPACING=1 MERGER_EARLY_MIN_GROUP=1 \
     OMA_WRITER_CLOCK="$fixture/clock" REPO=o/r PR=11 HEAD_SHA=$head FPATH=proofs/p11.lean MODE=new TITLE=p11 \
     timeout 120 bash "$here/tools/git_merge.sh" > "$fixture/out" 2> "$fixture/gm.log" ) ||
   { echo "merge failed" >&2; cat "$fixture/gm.log" "$fixture/work_1/merger_out.txt" >&2; exit 1; }
 took=$(( $(date +%s) - start ))
+[[ $(wc -l < "$fixture/head_reads") == 3 ]] || { echo "the head was read $(wc -l < "$fixture/head_reads") times, not 3" >&2; exit 1; }
 [[ -e $fixture/raced ]] || { echo "the race was not staged" >&2; exit 1; }
 git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean
 git --git-dir="$fixture/origin.git" cat-file -e main:proofs/other.lean
