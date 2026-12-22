@@ -113,10 +113,12 @@ thin_stage() {  # $1 the slot's git directory, $2 the new directory, $3 the comm
 }
 
 # Reads refs (or object ids) from GitHub, commits and trees only, into such a repository, then moves the pack to the
-# slot. Prints "<object id><TAB><what was asked>" for each. Errors go to stderr.
+# slot. Prints "<object id><TAB><what was asked>" for each. Errors go to stderr. When GitHub answers that a pull request
+# has no such ref, git reads nothing at all: that ref is left out ("-" for its object id) and the others are read, at
+# most three times a call. A refusal or a cut read never says so.
 # 0: read; 1: GitHub did not answer it (a time limit says "early EOF", as a cut read); 2: something here failed.
 thin_fetch() (
-  local seconds=$1 repo have stage url i oid rc=0 p; shift
+  local end=$(( SECONDS + $1 )) seconds=$1 repo have stage url i oid rc p gone=0; shift
   local -a specs=() heads=()
   (( $# )) || exit 0
   repo=$(cd base && git rev-parse --absolute-git-dir) && [[ -d $repo/objects/pack && $repo != *$'\n'* ]] &&
@@ -124,15 +126,22 @@ thin_fetch() (
   stage=$(mktemp -d "$PWD/gm-thin.XXXXXXXX") || exit 2
   trap 'rm -rf -- "$stage"' EXIT
   thin_stage "$repo" "$stage" "$have" || exit 2
-  i=0; for p in "$@"; do specs+=("+$p:refs/oma/thin/$i"); i=$(( i + 1 )); done
-  # (the slot's config carries the checkout's credentials; fetch.unpackLimit=1: always a pack)
-  GIT_NO_LAZY_FETCH=1 timeout -k 2 "$seconds" git --git-dir="$stage" -c include.path="$repo/config" -c gc.auto=0 \
-    -c maintenance.auto=false -c core.alternateRefsCommand=true -c fetch.unpackLimit=1 -c transfer.unpackLimit=1 \
-    fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth=1 --filter=blob:none "$url" "${specs[@]}" >&2 || rc=$?
-  if (( rc )); then
-    (( rc != 124 && rc != 137 )) || echo "early EOF: no answer in $seconds s" >&2
-    exit 1
-  fi
+  while :; do
+    i=0; specs=(); for p in "$@"; do specs+=("+$p:refs/oma/thin/$i"); i=$(( i + 1 )); done
+    # (the slot's config carries the checkout's credentials; fetch.unpackLimit=1: always a pack)
+    rc=0
+    GIT_NO_LAZY_FETCH=1 LC_ALL=C timeout -k 2 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git --git-dir="$stage" -c include.path="$repo/config" -c gc.auto=0 \
+      -c maintenance.auto=false -c core.alternateRefsCommand=true -c fetch.unpackLimit=1 -c transfer.unpackLimit=1 \
+      fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth=1 --filter=blob:none "$url" "${specs[@]}" > "$stage/said" 2>&1 || rc=$?
+    cat "$stage/said" >&2
+    (( rc )) || break
+    if (( rc == 124 || rc == 137 )); then echo "early EOF: no answer in $seconds s" >&2; exit 1; fi
+    oid=$(sed -n "s|^fatal: couldn't find remote ref \(refs/pull/[1-9][0-9]*/head\)\$|\1|p" "$stage/said")
+    [[ -n $oid && $oid != *$'\n'* ]] && (( ++gone <= 3 )) || exit 1
+    specs=(); for p in "$@"; do [[ $p == "$oid" ]] || specs+=("$p"); done
+    (( ${#specs[@]} && ${#specs[@]} < $# )) || exit 1
+    printf -- '-\t%s\n' "$oid"; set -- "${specs[@]}"
+  done
   i=0
   for p in "$@"; do
     oid=$(git --git-dir="$stage" rev-parse -q --verify "refs/oma/thin/$i") || exit 2
@@ -227,7 +236,8 @@ thin_blobs() {  # $1 seconds for GitHub
 # The leader: every waiting request's head and file that is not here yet. $1 seconds for GitHub.
 thin_heads() {
   local R P H F M PID B64 SRC n=0 linked=0 rc=0
-  local -a want=()
+  local -a want=() keep=() gone=()
+  local -A pull=()
   for R in "${REQS[@]}"; do
     IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R" 2>/dev/null || continue
     [[ $P =~ ^[1-9][0-9]*$ && $H =~ ^[0-9a-f]{40}$ ]] || continue
@@ -238,13 +248,19 @@ thin_heads() {
       [[ $SRC == - || ! -d $SRC ]] || timeout -k 2 20 $G fetch -q --no-tags --depth 1 "--negotiation-tip=$(thin_have)" \
         "file://$SRC" "refs/oma/req/$P" 2>/dev/null || :
     elif thin_link "$P" "$H" "$SRC"; then linked=$(( linked + 1 ))
-    else want+=("refs/pull/$P/head"); fi
+    else want+=("refs/pull/$P/head"); pull[$R]="refs/pull/$P/head"; fi
   done
   gm_count gmthinlink "$linked"; gm_count gmthingh "${#want[@]}"
   if (( ${#want[@]} )); then
     gm_tick gmthinfetch
-    if thin_ask "$1" thin_fetch "${want[@]}" > /dev/null; then gm_tick gmthingot
+    if thin_ask "$1" thin_fetch "${want[@]}" > gm_thin.refs; then gm_tick gmthingot
     else rc=1; gm_tick gmthinfail; fi
+    # A pull request with no ref on GitHub any more goes back to its review alone, as one whose head moved.
+    for R in "${REQS[@]}"; do
+      if [[ -n ${pull[$R]:-} ]] && grep -qxF -- "-"$'\t'"${pull[$R]}" gm_thin.refs; then gone+=("$R"); else keep+=("$R"); fi
+    done
+    rm -f gm_thin.refs
+    if (( ${#gone[@]} )); then GROUP_NOTE=head finish_group DEFER "${gone[@]}"; REQS=("${keep[@]}"); fi
   fi
   thin_blobs "$1" || rc=1
   return "$rc"
@@ -260,9 +276,12 @@ thin_any() {
   return 1
 }
 
-# fetch_paced_refs with thin heads: main whole and first, then the heads; each live answer in its private ref.
+# fetch_paced_refs with thin heads: main whole and first, then the heads; each live answer in its private ref. thin_gone
+# names the pull requests that have no ref on GitHub any more (their private ref is removed).
+declare -A thin_gone=()
 thin_paced_refs() {  # $1 seconds, $2 namespace
   local seconds=$1 ns=$2 i at=0 end=$(( SECONDS + $1 )) oid ref linked=0
+  thin_gone=()
   local -A slot=()
   local -a refs=()
   # (what the waiting slots have here is not read again below: only its ref is)
@@ -279,7 +298,11 @@ thin_paced_refs() {  # $1 seconds, $2 namespace
   for (( i = at; i < ${#group_refs[@]}; i++ )); do slot[${group_refs[i]}]=$i; refs+=("${group_refs[i]}"); done
   if (( ${#refs[@]} )); then
     (( end - SECONDS >= 2 )) && thin_ask "$(( end - SECONDS ))" thin_fetch "${refs[@]}" > gm_thin.refs || { rm -f gm_thin.refs; return 1; }
-    while IFS=$'\t' read -r oid ref; do printf 'update refs/oma/%s/%s %s\n' "$ns" "${slot[$ref]}" "$oid"; done < gm_thin.refs |
+    while IFS=$'\t' read -r oid ref; do [[ $oid != - ]] || thin_gone[$ref]=1; done < gm_thin.refs
+    while IFS=$'\t' read -r oid ref; do
+      [[ $oid != - ]] || oid=0000000000000000000000000000000000000000
+      printf 'update refs/oma/%s/%s %s\n' "$ns" "${slot[$ref]}" "$oid"
+    done < gm_thin.refs |
       $G update-ref --stdin || { rm -f gm_thin.refs; return 1; }
     rm -f gm_thin.refs
   fi
