@@ -228,12 +228,28 @@ build_open_paths() {
     [[ -n ${good[$sha]:-} ]] && continue
     [[ -n ${here[$sha]:-} ]] && printf 'update refs/batch/open/%s %s\n' "$n" "$sha"
   done < "$out.heads" | git -C "$WS" update-ref --stdin 2>/dev/null || true
-  _bop_chunk() {  # fetch the chunk (and empty it); 1 when out of time (the chunk not fetched: the map partial)
+  # (22 Dec) GitHub refusing a chunk (HTTP 429): no other chunk is fetched, by this map or by those built within
+  # BATCH_MAP_THROTTLE_SECONDS (300) of it from the same kept store (<kept>/.throttled, _map_cooldown). It used to go on
+  # with the next 50 heads, one refused fetch per 50 heads missing. The heads not fetched stay unread (<map>.missing).
+  local cool; cool=$(_map_cooldown "$kept")
+  _bop_chunk() {  # fetch the chunk (and empty it); 1 when out of time or refused (not fetched, no other: the map partial)
     (( ${#chunk[@]} )) || return 0
     left=$(( deadline - $(date +%s) ))
     if (( left <= 10 )); then : > "$out.partial"; (( hdl > 0 )) && hhit=1; chunk=(); return 1; fi
-    if timeout "$left" git -C "$WS" fetch -q --no-tags origin "${chunk[@]}" 2>/dev/null; then hfetched=$(( hfetched + ${#chunk[@]} ))
-    else : > "$out.partial"; fi
+    if (( cool > 0 )); then
+      echo "open batches map: GitHub refused a fetch of heads (HTTP 429) a short time ago: none fetched for ${cool} s more, those not here left unread" >&2
+      : > "$out.partial"; chunk=(); return 1
+    fi
+    if timeout "$left" git -C "$WS" fetch -q --no-tags origin "${chunk[@]}" 2> "$out.fetch.err"; then
+      hfetched=$(( hfetched + ${#chunk[@]} )); rm -f -- "$kept/.throttled"
+    else
+      : > "$out.partial"
+      if _map_throttled "$out.fetch.err"; then
+        echo "open batches map: GitHub refused a fetch of heads (HTTP 429): no other one this map, those not here left unread" >&2
+        rm -rf -- "$kept/.throttled"; printf 'oma-throttled 1 %s\n' "$(date +%s)" > "$kept/.throttled"
+        chunk=(); return 1
+      fi
+    fi
     chunk=()
   }
   local clate=0 late
@@ -252,6 +268,7 @@ build_open_paths() {
     if (( ${#chunk[@]} >= 50 )); then _bop_chunk || break; fi
   done < "$out.heads"
   _bop_chunk || true
+  rm -f "$out.fetch.err"
   local used=0 fresh=0 line np k
   t_fetch=$(date +%s)
   diff_deadline=$(( $(date +%s) + ${BATCH_MAP_DIFF_SECONDS:-600} ))
@@ -323,6 +340,20 @@ build_open_paths() {
   fi
   unset GIT_NO_LAZY_FETCH
   return 0
+}
+
+# The pause after GitHub refused a fetch of heads (build_open_paths), kept with the file lists so that it outlives the
+# process and, with the saved map, the job: <kept>/.throttled, "oma-throttled 1 <epoch of the refusal>".
+_map_throttled() {  # $1 git's stderr: 0 when GitHub refused for want of capacity (not a missing ref, a cut or a 5xx)
+  grep -qiE '(returned error: |HTTP )429|gitmon refuses|fail-fast:network|rate limit|too many requests' "$1" 2>/dev/null
+}
+_map_cooldown() {  # $1 <kept>: the seconds left of BATCH_MAP_THROTTLE_SECONDS (300; 0: no pause); 0 when none, damaged or dated ahead
+  local a="" v="" at="" x="" s now
+  s=$(_sob_n "${BATCH_MAP_THROTTLE_SECONDS:-}" 300 0 3600); now=$(date +%s)
+  [[ -f $1/.throttled && ! -L $1/.throttled ]] && read -r a v at x 2>/dev/null < "$1/.throttled"
+  if [[ "$a $v" == "oma-throttled 1" && -z $x && $at =~ ^[1-9][0-9]{8,10}$ ]] && (( at <= now + 60 && at + s > now )); then
+    echo $(( at + s - now ))
+  else echo 0; fi
 }
 
 # The open batches that cannot land (build_open_paths' <map>.nohead: no head on GitHub, or a head sharing no history
@@ -842,15 +873,15 @@ _open_map_valid() {
 }
 
 # The kept file lists, before the workflow saves them: only the entries of the heads in the last complete list
-# (<kept>/.live, written by build_open_paths) stay, and <kept>/.nohead (dead_batches), and nothing else (temporary files,
-# links, directories). Prints
+# (<kept>/.live, written by build_open_paths) stay, and <kept>/.nohead (dead_batches) and <kept>/.throttled
+# (_map_cooldown), and nothing else (temporary files, links, directories). Prints
 # "<entries> <live heads> <live heads with an entry>" (the workflow saves the map only when it covers most of them).
 prune_open_map() {
   local kept=${BATCH_MAP_KEEP:-$WS/.git/oma-open-map} x entries=0 live=0 covered=0
   [[ -d $kept ]] || { echo "0 0 0"; return 0; }
   [[ -s $kept/.live && -f $kept/.live && ! -L $kept/.live ]] || rm -rf -- "$kept/.live"
   find "$kept" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | while IFS= read -r x; do
-    if [[ $x == .live || ( $x == .nohead && -f $kept/.nohead && ! -L $kept/.nohead ) ]]; then continue
+    if [[ $x == .live || ( ( $x == .nohead || $x == .throttled ) && -f $kept/$x && ! -L $kept/$x ) ]]; then continue
     elif [[ ! $x =~ ^[0-9a-f]{40}$ || ! -f $kept/$x || -L $kept/$x ]]; then rm -rf -- "${kept:?}/$x"
     elif [[ -f $kept/.live ]] && ! grep -qxF -- "$x" "$kept/.live"; then rm -f -- "$kept/$x"; fi
   done
