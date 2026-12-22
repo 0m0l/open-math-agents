@@ -57,10 +57,6 @@ theorem OMA.solution : OMA.R_fixture_R1.H1 := by
 STEP = "proofs/fixture.R1.H1.lean"
 ALWAYS = ("${{ !cancelled() }}",
           "${{ !cancelled() && (steps.lean2.outcome == 'success' || steps.cache.outcome == 'skipped') }}")
-# Until check-proof.yml uses the script, its tests have nothing to run.
-IN_USE = any("check-source" in step.get("run", "") for step in STEPS)
-SAVED = ("test_the_saver", "test_a_folder_above_githubs_limit", "test_the_run_of_an_artifact",
-         "test_the_saver_and_the_check_agree")
 OURS, FORK = 1, 2  # repository ids
 
 
@@ -238,8 +234,6 @@ class Answer(BaseHTTPRequestHandler):
 
 class CheckSource(unittest.TestCase):
     def setUp(self):
-        if not IN_USE and self._testMethodName not in SAVED:
-            self.skipTest("check-proof.yml does not use check_source.py yet")
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.tmp = Path(scratch.name)
@@ -707,7 +701,7 @@ exec {sys.executable} "$@"
                     newest = self.github.offer(other, **what)
                     self.reaches_lean({STEP: PROOF})
                     self.assertNotIn(f"actions/artifacts/{newest}/zip", self.github.calls)
-                    self.assertEqual(self.blobs(), len(good))
+                    self.assertEqual(self.blobs(), len(good) - 1)  # all but the list
                     self.assert_main()
         self.github.strict = True
         # beside any number of other rows, the newest of main's
