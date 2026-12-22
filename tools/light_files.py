@@ -11,10 +11,12 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 from proof_checkout import lint_prerequisites
 
 LIGHT = "!/proofs/*"
+WAITS = (10, 30, 60)
 # No gitignore wildcard or escape can pass: every path below is used as a sparse-checkout pattern.
 ID = re.compile(r"[A-Za-z0-9_.'-]+")
 IMPORT = re.compile(r"\bOMA(Reductions|Statements)\s*\.\s*\u00ab?([A-Za-z0-9_]+)")
@@ -47,8 +49,18 @@ def patterns_of(problem):
 def add(patterns):
     have = set(git("sparse-checkout", "list").splitlines())
     new = [p for p in dict.fromkeys(patterns) if p not in have]
-    if new:
-        git("sparse-checkout", "add", "--stdin", input=("\n".join(new) + "\n").encode())
+    if not new:
+        return
+    # This is where the file contents are downloaded, and GitHub often answers 429. A failed add changes nothing, so
+    # it is simply tried again.
+    for wait in (*WAITS, None):
+        try:
+            git("sparse-checkout", "add", "--stdin", input=("\n".join(new) + "\n").encode())
+            return
+        except subprocess.CalledProcessError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def imported(patterns):
