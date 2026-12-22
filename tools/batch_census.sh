@@ -26,13 +26,23 @@ OUT="${OUT:?}"; MAX_SHARDS="${MAX_SHARDS:-16}"; mkdir -p "$OUT" "$OUT/tmp"
 T="$OUT/tmp"; : > "$T/done.tsv"; : > "$T/rej.tsv"; : > "$T/verdicts.jsonl"
 : > "$T/runs.tsv"; : > "$T/rejection-gaps.tsv"
 rm -f "$OUT/batch-defer.tsv" "$OUT/cursor" "$OUT/rej.tsv" "$OUT/rej-partial.tsv" "$OUT/rejection-gaps.tsv"
+# Workers can see the same run in many shard listings. Check it once per census, even on a refusal.
+TRUST_DIR=$(mktemp -d "$T/trust.XXXXXXXX") || exit 1
 declare -A TRUSTED=()
 trusted() {  # $1 run id: a run of batch-check.yml on main, not from a pull request
-  if [ -z "${TRUSTED[$1]:-}" ]; then
-    local OK; OK=$(timeout 30 gh api "repos/$REPO/actions/runs/$1" --jq 'select(.path == ".github/workflows/batch-check.yml" and .head_branch == "main" and (.event == "schedule" or .event == "workflow_dispatch" or .event == "push") and .repository.full_name == .head_repository.full_name) | .id' 2>/dev/null || true)
-    if [ "$OK" = "$1" ]; then TRUSTED[$1]=1; else TRUSTED[$1]=0; fi
+  [[ $1 =~ ^[0-9]+$ ]] || return 1
+  if [[ -z ${TRUSTED[$1]:-} ]]; then
+    local OK
+    {
+      flock -w 35 9 || return 1
+      if [[ ! -s "$TRUST_DIR/$1" ]]; then
+        OK=$(timeout 30 gh api "repos/$REPO/actions/runs/$1" --jq 'select(.path == ".github/workflows/batch-check.yml" and .head_branch == "main" and (.event == "schedule" or .event == "workflow_dispatch" or .event == "push") and .repository.full_name == .head_repository.full_name) | .id' 2>/dev/null || true)
+        if [[ $OK == "$1" ]]; then echo 1; else echo 0; fi > "$TRUST_DIR/$1" || return 1
+      fi
+      read -r "TRUSTED[$1]" < "$TRUST_DIR/$1" || return 1
+    } 9>"$TRUST_DIR/$1.lock" || return 1
   fi
-  [ "${TRUSTED[$1]}" = 1 ]
+  [[ ${TRUSTED[$1]} == 1 ]]
 }
 # Artifact reads share one time budget (GitHub answered 502 to most calls on 30 Nov): a listing that keeps failing,
 # or one asked for after the budget, is skipped with a warning instead of failing the census, which would stop every

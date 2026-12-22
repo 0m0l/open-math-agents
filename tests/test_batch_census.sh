@@ -42,12 +42,13 @@ case $url in
       body='{"artifacts":[{"id":9,"expired":false,"workflow_run":{"id":9}},{"id":8,"expired":false,"workflow_run":{"id":8}},{"id":1,"expired":false,"workflow_run":{"id":7}}]}'
     else body='{"artifacts":[{"id":1,"expired":false,"workflow_run":{"id":7}}]}'; fi ;;
   *actions/artifacts\?name=bv-[0-6]\&*)
-    [[ -z ${SHARD_ZIPS:-} ]] || { k=${url#*name=bv-}; jq -r "$jq" <<< "{\"artifacts\":[{\"id\":10${k%%&*},\"expired\":false,\"workflow_run\":{\"id\":7}}]}"; exit 0; } ;;&
+    [[ -z ${SHARD_ZIPS:-} ]] || { k=${url#*name=bv-}; jq -r "$jq" <<< "{\"artifacts\":[{\"id\":10${k%%&*},\"expired\":false,\"workflow_run\":{\"id\":17}}]}"; exit 0; } ;;&
   *actions/artifacts\?name=bv-0*)
     if [[ ${EARLY_FIXTURE:-} == yes ]]; then body='{"artifacts":[{"id":2,"expired":false,"workflow_run":{"id":7}}]}'
     else body='{"artifacts":[]}'; fi ;;
   *actions/artifacts\?name=*) body='{"artifacts":[]}' ;;
   */actions/runs/7) body='{"id":7,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"schedule","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
+  */actions/runs/17) body='{"id":17,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"schedule","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
   */actions/runs/8) body='{"id":8,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"pull_request","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
   */actions/artifacts/1/zip) cat "${CHECKPOINT_ZIP:-$FAKE/prev/prev.zip}"; exit 0 ;;
   */actions/artifacts/10[0-6]/zip) k=${url%/zip}; k=${k##*/10}; sleep "0.$(( 6 - k ))"; cat "$SHARD_ZIPS/$k.zip"; exit 0 ;;
@@ -150,6 +151,8 @@ for reads in 1 4; do
   run env MAX_SHARDS=8 SHARD_ZIPS="$SHARD_ZIPS" CENSUS_ARTIFACT_READS=$reads || { cat "$T/log"; exit 1; }
   for k in 0 1 2 3 4 5 6; do grep -q "^$(( 50 + k ))	$H8	" "$T/out/done.tsv" || { echo "shard $k lost ($reads reads)"; exit 1; }; done
   sort "$T/calls" > "$T/calls.$reads"; grep -v "green\$" "$T/out/done.tsv" > "$T/done.$reads"; grep '^route' "$T/out/routes.tsv" > "$T/routes.$reads"
+  # All seven shards refer to the same run, distinct from the checkpoint's run.
+  [[ $(grep -c '/actions/runs/17$' "$T/calls") == 1 ]]
   [[ $(grep -c 'artifacts?name=bv-' "$T/calls") == 8 ]]
 done
 diff "$T/calls.1" "$T/calls.4"; diff "$T/done.1" "$T/done.4"; cmp "$T/routes.1" "$T/routes.4"
