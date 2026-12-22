@@ -14,7 +14,8 @@ block=$(awk '/^    if merger_version_changed \|\|$/ { on = 1 } on { print } on &
 grep -q 'exec bash "\$SELF"' <<< "$block" || { echo "restart block not found" >&2; exit 1; }
 last_done=$(grep -n '^done$' "$loop" | tail -n 1 | cut -d: -f1)
 tail_lines=$(tail -n +"$(( last_done + 1 ))" "$loop")
-grep -q 'final_drain' <<< "$tail_lines" && grep -q 'time is up' <<< "$tail_lines"
+grep -q 'final_drain' <<< "$tail_lines"
+grep -q 'time is up' <<< "$tail_lines"
 restart_log_def=$(sed -n '/^restart_log() {/p' "$loop")
 
 run() {  # $1 name, $2 END offset (s from now), $3 how long the backlog pass's stop takes
@@ -83,7 +84,10 @@ run early 3600 0
 R=$tmp/early
 [[ $(cat "$R/rc") == 0 ]] || { echo "early restart: rc $(cat "$R/rc")" >&2; cat "$R/out" >&2; exit 1; }
 [[ $(tail -n 1 "$R/calls.log") == exec ]] || { echo "a restart before END did not exec the new version" >&2; cat "$R/calls.log" >&2; exit 1; }
-! grep -q -e '^final_drain$' -e '^ledger' "$R/calls.log"
+rc=0; grep -e '^final_drain$' -e '^ledger' "$R/calls.log" || rc=$?
+[[ $rc == 1 ]]
 [[ $(grep -c '^state_save' "$R/calls.log") == 1 ]]
-grep -q 'new version started' "$R/out" && ! grep -q 'time is up' "$R/out"
+grep -q 'new version started' "$R/out"
+rc=0; grep 'time is up' "$R/out" || rc=$?
+[[ $rc == 1 ]]
 echo "late restart: a restart whose wait ends past END shuts down (drain, backlog stop, saves, ledger) without the exec; an earlier one still execs: passed."
