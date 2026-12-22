@@ -8,7 +8,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 source "$root/tools/site_receipt.sh"
 eval "$(sed -n '/^site_hold_save() {/,/^}/p' "$root/tools/merger_loop.sh")"
-eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
 declare -F site_hold_save verdict >/dev/null
 ROOT="$tmp"; B="$ROOT/base_1"
 mkdir -p "$ROOT/done" "$B/tools" "$ROOT/base/.github"

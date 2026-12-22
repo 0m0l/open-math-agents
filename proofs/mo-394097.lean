@@ -15,7 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_394097.main := by
     have hd : ∀ j : Fin 8, CartanMatrix.E₈ j j = 2 := by decide
     simpa [Matrix.col_apply, hd, htwo] using h
   · rintro rfl x
-    simp only [zero_dotProduct]
+    simp
     simp [Matrix.mulVec, dotProduct, Fin.sum_univ_eight, CartanMatrix.E₈]
     ring_nf
-    simp only [htwo, mul_zero, add_zero]
+    simp [htwo]

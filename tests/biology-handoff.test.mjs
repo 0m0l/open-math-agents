@@ -125,6 +125,8 @@ const STUBS = {
   "@/lib/biology": `export const refreshBiology = async () => {}, biologyProblem = (id) => ({ results: globalThis.__bio.merged[id] ?? [] });`,
   "@/lib/biology-reviewpr": `export * from ${JSON.stringify(new URL("../lib/biology-reviewpr.ts", import.meta.url).href)};`,
   "@/lib/desk": `
+    export function postRequired() { throw new Error("unexpected GET"); }
+    export function postOptions() { throw new Error("unexpected OPTIONS"); }
     export const json = (b, status = 200) => new Response(JSON.stringify(b), { status }), guarded = (h) => h, bioLimit = async () => null, isBioLease = () => true, bodyText = (req) => req.text();
     export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     export const REASONS = ["submitted", "reduced", "out_of_time", "statement_seems_false", "missing_lemma", "does_not_elaborate", "too_hard", "other"];`,

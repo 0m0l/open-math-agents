@@ -1,4 +1,11 @@
 import OMAStatements.S_oeis_a023199
+open ArithmeticFunction renaming sigma_apply → 𝓨,sigma → 𝓩,isMultiplicative_sigma → 𝓪
+open Bool renaming or_eq_true → 𝓀,noConfusion → 𝓧
+open Finset renaming mem_filter → 𝒞,mem_of_mem_erase → 𝒢,mem_erase → 𝒥,range → 𝒩,mem_range → 𝒬,mul_prod_erase → 𝒯,Ico → 𝒴,prod_le_prod → 𝒵,mem_insert → 𝓂,prod_nonneg → 𝓆,prod_congr → 𝓇,mem_union → 𝓉,prod_pos → 𝓊,mem_singleton → 𝓋,sum_le_sum_of_subset_of_nonneg → 𝓌,sum_congr → 𝓏,sum_pos → 𝓓,sum_sub_distrib → 𝓖,mem_union_right → 𝓗,single_le_sum → 𝓘,filter_insert → 𝓙,prod_insert → 𝓠,sum_pair → 𝓣,mem_Ico → 𝓦,sum_map → 𝓴,sum_le_sum → 𝓵,sum_eq_zero → 𝓶,sum_eq_single → 𝓷,subset_union_right → 𝓸,subset_union_left → 𝓹,prod_subset → 𝓺,prod_div_distrib → 𝓻,prod_Ico_succ_top → 𝓼,mul_sum → 𝓽
+open Nat renaming Prime → 𝒦,factorization_mul → 𝒪,factorization_le_iff_dvd → 𝒱,mul_ne_zero → 𝒳,prime_of_mem_primeFactors → 𝒷,le_of_dvd → 𝒸,mul_pos → 𝒹,cast_nonneg → 𝒻,cast_pos → 𝒾,factorization_eq_zero_of_not_dvd → 𝒿,zero_le → 𝓁,succ_ne_zero → 𝓃,mem_primeFactors → 𝓅,sub_add_cancel → 𝓍,cast_sub → 𝓐,sub_pos_of_lt → 𝓑,prime_dvd_prime_iff_eq → 𝓔,succ_pos → 𝓚,cast_pow → 𝓛,factorization_pow → 𝓜,div_mul_le_self → 𝓢,div_add_mod → 𝓫,one_le_pow → 𝓭,sInf_mem → 𝓮,mul_comm → 𝓯,cast_mul → 𝓰,sInf_le → 𝓱,mod_lt → 𝓲
+open Real renaming log → 𝒜,log_mul → 𝒰,log_pow → 𝒲,log_le_log → 𝒶,log_le_sub_one_of_pos → 𝒽,log_div → 𝓎,log_prod → 𝓬,log_two_lt_d9 → 𝓾,log_two_gt_d9 → 𝓿,log_inv → 𝔀
+open Set renaming mem_Ici → 𝓈,mem_Ioi → 𝓒
+
 
 open OMA.S_oeis_a023199
 
@@ -6,12 +13,12 @@ namespace OMA.P_oeis_a023199
 
 /-! ## Part 1: Sum-of-divisors, abundancy ratio, and prime-power step ratios -/
 
-private lemma sigma_eq_arith (k : ℕ) : sigma k = ArithmeticFunction.sigma 1 k := by
-  simp [sigma, ArithmeticFunction.sigma_apply]
+private lemma sigma_eq_arith (k : ℕ) : sigma k = 𝓩                        1 k := by
+  simp [sigma, 𝓨                             ]
 
 private lemma sigma_prime_pow {p : ℕ} (hp : p.Prime) (e : ℕ) :
-    sigma (p ^ e) = ∑ i ∈ Finset.range (e + 1), p ^ i := by
-  rw [sigma, Nat.divisors_prime_pow hp, Finset.sum_map]
+    sigma (p ^ e) = ∑ i ∈ 𝒩            (e + 1), p ^ i := by
+  rw [sigma, Nat.divisors_prime_pow hp, 𝓴             ]
   rfl
 
 /-- Abundancy ratio `σ(k) / k` as a real number. -/
@@ -30,7 +37,7 @@ private lemma primeAbund_zero {p : ℕ} (hp : 2 ≤ p) : primeAbund p 0 = 1 := b
   simp [hp1]
 
 private lemma primeAbund_eq_geom {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
-    primeAbund p e = (∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i) / (p : ℝ) ^ e := by
+    primeAbund p e = (∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i) / (p : ℝ) ^ e := by
   unfold primeAbund
   have hp1 : (p : ℝ) - 1 ≠ 0 := by
     have : (2 : ℝ) ≤ p := by exact_mod_cast hp
@@ -38,7 +45,7 @@ private lemma primeAbund_eq_geom {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
   have hpe : (p : ℝ) ^ e ≠ 0 := by
     have : (0 : ℝ) < p := by positivity
     positivity
-  have hgeom : (∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i) * ((p : ℝ) - 1) =
+  have hgeom : (∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i) * ((p : ℝ) - 1) =
       (p : ℝ) ^ (e + 1) - 1 := geom_sum_mul (p : ℝ) (e + 1)
   field_simp [hp1, hpe]
   linarith [hgeom]
@@ -48,8 +55,8 @@ private lemma primeAbund_pos {p : ℕ} (hp : 2 ≤ p) (e : ℕ) : 0 < primeAbund
   have hp0 : (0 : ℝ) < p := by
     have : (2 : ℝ) ≤ p := by exact_mod_cast hp
     linarith
-  have hsum : (0 : ℝ) < ∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i := by
-    refine Finset.sum_pos (fun i _ => pow_pos hp0 i) ⟨0, Finset.mem_range.mpr (Nat.succ_pos e)⟩
+  have hsum : (0 : ℝ) < ∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i := by
+    refine 𝓓              (fun i _ => pow_pos hp0 i) ⟨0, 𝒬.mpr                (𝓚            e)⟩
   exact div_pos hsum (pow_pos hp0 e)
 
 private lemma abundancy_prime_pow {p : ℕ} (hp : p.Prime) (e : ℕ) :
@@ -63,7 +70,7 @@ private lemma prod_prime_pow_factorization {k : ℕ} (hk : 0 < k) (S : Finset �
     (∏ p ∈ S, p ^ k.factorization p) = k := by
   have hk0 : k ≠ 0 := hk.ne'
   have hsub : (∏ p ∈ k.primeFactors, p ^ k.factorization p) = ∏ p ∈ S, p ^ k.factorization p := by
-    refine Finset.prod_subset hS fun p _ hp => ?_
+    refine 𝓺                  hS fun p _ hp => ?_
     have h0 : k.factorization p = 0 := by
       by_contra hne
       have hmem : p ∈ k.factorization.support := Finsupp.mem_support_iff.mpr hne
@@ -81,9 +88,9 @@ private lemma sigma_eq_prod_prime_pow {k : ℕ} (hk : 0 < k) (S : Finset ℕ)
   have hpair : (S : Set ℕ).Pairwise (Function.onFun Nat.Coprime (fun p => p ^ k.factorization p)) := by
     intro p hp q hq hpq
     exact ((hSp p hp).coprime_iff_not_dvd.mpr fun hdvd =>
-      hpq (((Nat.prime_dvd_prime_iff_eq (hSp p hp) (hSp q hq)).mp hdvd))).pow _ _
-  rw [ArithmeticFunction.isMultiplicative_sigma.map_prod _ S hpair]
-  refine Finset.prod_congr rfl fun p _ => ?_
+      hpq (((𝓔                          (hSp p hp) (hSp q hq)).mp hdvd))).pow _ _
+  rw [𝓪.map_prod                                         _ S hpair]
+  refine 𝓇                 rfl fun p _ => ?_
   rw [sigma_eq_arith]
 
 private lemma abundancy_eq_prod {k : ℕ} (hk : 0 < k) (S : Finset ℕ)
@@ -95,8 +102,8 @@ private lemma abundancy_eq_prod {k : ℕ} (hk : 0 < k) (S : Finset ℕ)
     arg 2
     rw [← prod_prime_pow_factorization hk S hS]
   push_cast
-  rw [← Finset.prod_div_distrib]
-  refine Finset.prod_congr rfl fun p hp => ?_
+  rw [← 𝓻                      ]
+  refine 𝓇                 rfl fun p hp => ?_
   have h := abundancy_prime_pow (hSp p hp) (k.factorization p)
   unfold abundancy at h
   push_cast at h
@@ -118,7 +125,7 @@ private lemma stepRatio_eq {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
   have hpe1 : (p : ℝ) ^ (e + 1) - 1 ≠ 0 := by
     have : (1 : ℝ) < (p : ℝ) ^ (e + 1) := one_lt_pow₀ (by
       have : (2 : ℝ) ≤ p := by exact_mod_cast hp
-      linarith) (Nat.succ_ne_zero e)
+      linarith) (𝓃                e)
     linarith
   have hpe : (p : ℝ) ^ e ≠ 0 := pow_ne_zero e hp0.ne'
   field_simp [hp0.ne', hp1, hpe1, hpe]
@@ -133,13 +140,13 @@ private lemma stepRatio_eq_one_add {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
   have hpe1 : (p : ℝ) ^ (e + 1) - 1 ≠ 0 := by
     have : (1 : ℝ) < (p : ℝ) ^ (e + 1) := one_lt_pow₀ (by
       have : (2 : ℝ) ≤ p := by exact_mod_cast hp
-      linarith) (Nat.succ_ne_zero e)
+      linarith) (𝓃                e)
     linarith
   field_simp [hp0.ne', hpe1]
   ring
 
 private lemma stepRatio_eq_one_add_geom {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
-    stepRatio p e = 1 + 1 / ((p : ℝ) * ∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i) := by
+    stepRatio p e = 1 + 1 / ((p : ℝ) * ∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i) := by
   rw [stepRatio_eq_one_add hp]
   have hp0 : (0 : ℝ) < p := by
     have : (2 : ℝ) ≤ p := by exact_mod_cast hp
@@ -147,10 +154,10 @@ private lemma stepRatio_eq_one_add_geom {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
   have hp1 : (p : ℝ) - 1 ≠ 0 := by
     have : (2 : ℝ) ≤ p := by exact_mod_cast hp
     linarith
-  have hgeom : (∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i) * ((p : ℝ) - 1) =
+  have hgeom : (∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i) * ((p : ℝ) - 1) =
       (p : ℝ) ^ (e + 1) - 1 := geom_sum_mul (p : ℝ) (e + 1)
-  have hsum : (0 : ℝ) < ∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i :=
-    Finset.sum_pos (fun i _ => pow_pos hp0 i) ⟨0, Finset.mem_range.mpr (Nat.succ_pos e)⟩
+  have hsum : (0 : ℝ) < ∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i :=
+    𝓓              (fun i _ => pow_pos hp0 i) ⟨0, 𝒬.mpr                (𝓚            e)⟩
   have hpe1 : (p : ℝ) ^ (e + 1) - 1 ≠ 0 := by
     rw [← hgeom]
     exact mul_ne_zero hsum.ne' hp1
@@ -161,7 +168,7 @@ private lemma stepRatio_eq_one_add_geom {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
 private lemma stepRatio_gt_one {p : ℕ} (hp : 2 ≤ p) (e : ℕ) : 1 < stepRatio p e := by
   rw [stepRatio_eq_one_add hp]
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp
-  have hpe1 : (1 : ℝ) < (p : ℝ) ^ (e + 1) := one_lt_pow₀ (by linarith) (Nat.succ_ne_zero e)
+  have hpe1 : (1 : ℝ) < (p : ℝ) ^ (e + 1) := one_lt_pow₀ (by linarith) (𝓃                e)
   have hpos : 0 < ((p : ℝ) - 1) / ((p : ℝ) * ((p : ℝ) ^ (e + 1) - 1)) := by
     apply div_pos <;> nlinarith
   linarith
@@ -192,7 +199,7 @@ private lemma stepRatio_anti_exp {p : ℕ} (hp : 2 ≤ p) {e₁ e₂ : ℕ} (h :
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp
   have hpow : (p : ℝ) ^ (e₁ + 1) ≤ (p : ℝ) ^ (e₂ + 1) :=
     pow_le_pow_right₀ (by linarith) (Nat.add_le_add_right h 1)
-  have h1 : (1 : ℝ) < (p : ℝ) ^ (e₁ + 1) := one_lt_pow₀ (by linarith) (Nat.succ_ne_zero e₁)
+  have h1 : (1 : ℝ) < (p : ℝ) ^ (e₁ + 1) := one_lt_pow₀ (by linarith) (𝓃                e₁)
   have hd1 : 0 < (p : ℝ) * ((p : ℝ) ^ (e₁ + 1) - 1) := by nlinarith
   have hdle : (p : ℝ) * ((p : ℝ) ^ (e₁ + 1) - 1) ≤ (p : ℝ) * ((p : ℝ) ^ (e₂ + 1) - 1) := by
     nlinarith
@@ -207,26 +214,26 @@ private lemma stepRatio_anti_prime {p q : ℕ} (hp : 2 ≤ p) (hpq : p ≤ q) (e
     have : (2 : ℝ) ≤ p := by exact_mod_cast hp
     linarith
   have hpqR : (p : ℝ) ≤ q := by exact_mod_cast hpq
-  have hsum_pos : (0 : ℝ) < ∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i :=
-    Finset.sum_pos (fun i _ => pow_pos hp0 i) ⟨0, Finset.mem_range.mpr (Nat.succ_pos e)⟩
-  have hsum_le : ∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i ≤
-      ∑ i ∈ Finset.range (e + 1), (q : ℝ) ^ i :=
-    Finset.sum_le_sum fun i _ => pow_le_pow_left₀ hp0.le hpqR i
-  have hden_pos : 0 < (p : ℝ) * ∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i :=
+  have hsum_pos : (0 : ℝ) < ∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i :=
+    𝓓              (fun i _ => pow_pos hp0 i) ⟨0, 𝒬.mpr                (𝓚            e)⟩
+  have hsum_le : ∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i ≤
+      ∑ i ∈ 𝒩            (e + 1), (q : ℝ) ^ i :=
+    𝓵                 fun i _ => pow_le_pow_left₀ hp0.le hpqR i
+  have hden_pos : 0 < (p : ℝ) * ∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i :=
     mul_pos hp0 hsum_pos
-  have hden_le : (p : ℝ) * ∑ i ∈ Finset.range (e + 1), (p : ℝ) ^ i ≤
-      (q : ℝ) * ∑ i ∈ Finset.range (e + 1), (q : ℝ) ^ i :=
+  have hden_le : (p : ℝ) * ∑ i ∈ 𝒩            (e + 1), (p : ℝ) ^ i ≤
+      (q : ℝ) * ∑ i ∈ 𝒩            (e + 1), (q : ℝ) ^ i :=
     mul_le_mul hpqR hsum_le hsum_pos.le (by linarith)
   have := one_div_le_one_div_of_le hden_pos hden_le
   linarith
 
 private lemma primeAbund_div_eq_prod_stepRatio {p : ℕ} (hp : 2 ≤ p) {a b : ℕ} (hab : a ≤ b) :
-    primeAbund p b / primeAbund p a = ∏ j ∈ Finset.Ico a b, stepRatio p j := by
+    primeAbund p b / primeAbund p a = ∏ j ∈ 𝒴          a b, stepRatio p j := by
   induction hab with
   | refl =>
     simp [(primeAbund_pos hp a).ne']
   | @step m hm ih =>
-    rw [Finset.prod_Ico_succ_top hm, ← ih, primeAbund_succ hp m]
+    rw [𝓼                        hm, ← ih, primeAbund_succ hp m]
     ring
 
 /-! ## Part 2: Monotonicity of prime exponents for `a n` -/
@@ -241,7 +248,7 @@ private lemma factorization_anti_of_minimal {n k : ℕ} (hk : 0 < k)
   set ep := k.factorization p
   set eq := k.factorization q
   set d := eq - ep
-  have hd_pos : 0 < d := Nat.sub_pos_of_lt hlt
+  have hd_pos : 0 < d := 𝓑                 hlt
   have hqdvd : q ^ d ∣ k := by
     rw [hq.pow_dvd_iff_le_factorization hk.ne']
     omega
@@ -250,8 +257,8 @@ private lemma factorization_anti_of_minimal {n k : ℕ} (hk : 0 < k)
     calc k' * q ^ d = (k / q ^ d) * q ^ d * p ^ d := by ring
       _ = k * p ^ d := by rw [Nat.div_mul_cancel hqdvd]
   have hk'_pos : 0 < k' := by
-    apply Nat.mul_pos
-    · exact Nat.div_pos (Nat.le_of_dvd hk hqdvd) (pow_pos hq.pos d)
+    apply 𝒹          
+    · exact Nat.div_pos (𝒸             hk hqdvd) (pow_pos hq.pos d)
     · exact pow_pos hp.pos d
   have hk'_lt : k' < k := by
     have hpow_lt : p ^ d < q ^ d := Nat.pow_lt_pow_left hpq hd_pos.ne'
@@ -262,13 +269,13 @@ private lemma factorization_anti_of_minimal {n k : ℕ} (hk : 0 < k)
   -- Compute factorizations of k'
   have hfac_eq : k'.factorization + (q ^ d).factorization =
       k.factorization + (p ^ d).factorization := by
-    rw [← Nat.factorization_mul hk'_pos.ne' (pow_pos hq.pos d).ne',
-        ← Nat.factorization_mul hk.ne' (pow_pos hp.pos d).ne', hk'_mul]
+    rw [← 𝒪                     hk'_pos.ne' (pow_pos hq.pos d).ne',
+        ← 𝒪                     hk.ne' (pow_pos hp.pos d).ne', hk'_mul]
   have hfac_at : ∀ r : ℕ, k'.factorization r =
       if r = p then eq else if r = q then ep else k.factorization r := by
     intro r
     have hr := congrArg (fun f => f r) hfac_eq
-    simp only [Finsupp.coe_add, Pi.add_apply, Nat.factorization_pow, Finsupp.coe_smul,
+    simp only [Finsupp.coe_add, Pi.add_apply, 𝓜                    , Finsupp.coe_smul,
       Pi.smul_apply, smul_eq_mul, hp.factorization, hq.factorization, Finsupp.single_apply] at hr
     by_cases hrp : r = p
     · subst hrp
@@ -291,10 +298,10 @@ private lemma factorization_anti_of_minimal {n k : ℕ} (hk : 0 < k)
   set S : Finset ℕ := k.primeFactors ∪ k'.primeFactors ∪ {p, q}
   have hSp : ∀ r ∈ S, r.Prime := by
     intro r hr
-    simp only [S, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hr
+    simp only [S, 𝓉               , 𝓂                , 𝓋                   ] at hr
     rcases hr with ((hr | hr) | rfl | rfl)
-    · exact Nat.prime_of_mem_primeFactors hr
-    · exact Nat.prime_of_mem_primeFactors hr
+    · exact 𝒷                             hr
+    · exact 𝒷                             hr
     · exact hp
     · exact hq
   have hSk : k.primeFactors ⊆ S := by
@@ -308,24 +315,24 @@ private lemma factorization_anti_of_minimal {n k : ℕ} (hk : 0 < k)
   have hpq_ne : p ≠ q := hpq.ne
   -- Factor out p and q from the products
   set S' := (S.erase p).erase q
-  have hq_erase : q ∈ S.erase p := Finset.mem_erase.mpr ⟨hpq_ne.symm, hqS⟩
+  have hq_erase : q ∈ S.erase p := 𝒥.mpr                ⟨hpq_ne.symm, hqS⟩
   have hprod_split : ∀ f : ℕ → ℝ,
       (∏ r ∈ S, f r) = f p * (f q * ∏ r ∈ S', f r) := by
     intro f
-    rw [← Finset.mul_prod_erase S f hpS, ← Finset.mul_prod_erase (S.erase p) f hq_erase]
+    rw [← 𝒯                     S f hpS, ← 𝒯                     (S.erase p) f hq_erase]
   have hrest_eq : ∏ r ∈ S', primeAbund r (k'.factorization r) =
       ∏ r ∈ S', primeAbund r (k.factorization r) := by
-    refine Finset.prod_congr rfl fun r hr => ?_
-    have hrq : r ≠ q := (Finset.mem_erase.mp hr).1
-    have hrp : r ≠ p := (Finset.mem_erase.mp (Finset.mem_erase.mp hr).2).1
+    refine 𝓇                 rfl fun r hr => ?_
+    have hrq : r ≠ q := (𝒥.mp                hr).1
+    have hrp : r ≠ p := (𝒥.mp                (𝒥.mp                hr).2).1
     rw [hfac_at r, if_neg hrp, if_neg hrq]
   have hrest_pos : 0 < ∏ r ∈ S', primeAbund r (k.factorization r) := by
-    refine Finset.prod_pos fun r hr => primeAbund_pos (hSp r ?_).two_le _
-    exact Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hr)
+    refine 𝓊               fun r hr => primeAbund_pos (hSp r ?_).two_le _
+    exact 𝒢                       (𝒢                       hr)
   have hrat : primeAbund q eq / primeAbund q ep ≤ primeAbund p eq / primeAbund p ep := by
     rw [primeAbund_div_eq_prod_stepRatio hq.two_le hlt.le,
         primeAbund_div_eq_prod_stepRatio hp.two_le hlt.le]
-    exact Finset.prod_le_prod (fun j _ => (stepRatio_pos hq.two_le j).le)
+    exact 𝒵                   (fun j _ => (stepRatio_pos hq.two_le j).le)
       (fun j _ => stepRatio_anti_prime hp.two_le hpq.le j)
   have hpair_le : primeAbund p ep * primeAbund q eq ≤ primeAbund p eq * primeAbund q ep := by
     have hp_pos := primeAbund_pos hp.two_le ep
@@ -380,13 +387,13 @@ private lemma isPrimeFast_iff {n : ℕ} (hn : n < 9409) :
     · rw [if_pos hlt] at h; simp at h
     · rw [if_neg hlt] at h
       by_cases h2357 : (n == 2 || n == 3 || n == 5 || n == 7) = true
-      · simp only [Bool.or_eq_true, beq_iff_eq] at h2357
+      · simp only [𝓀              , beq_iff_eq] at h2357
         rcases h2357 with ((rfl | rfl) | rfl) | rfl <;> decide
       · rw [if_neg h2357] at h
         by_cases hdiv2357 : (n % 2 == 0 || n % 3 == 0 || n % 5 == 0 || n % 7 == 0) = true
         · rw [if_pos hdiv2357] at h; simp at h
         · rw [if_neg hdiv2357] at h
-          simp only [Bool.or_eq_true, beq_iff_eq, not_or] at hdiv2357
+          simp only [𝓀              , beq_iff_eq, not_or] at hdiv2357
           rcases hdiv2357 with ⟨⟨⟨h2, h3⟩, h5⟩, h7⟩
           rw [List.all_eq_true] at h
           by_contra hnp
@@ -395,7 +402,7 @@ private lemma isPrimeFast_iff {n : ℕ} (hn : n < 9409) :
           have hmf_sq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hnp
           have hmf_lt_97 : n.minFac < 97 := by nlinarith
           have hmf_lt_n : n.minFac < n := by
-            have hle := Nat.le_of_dvd (by omega) hmf_dvd
+            have hle := 𝒸             (by omega) hmf_dvd
             rcases eq_or_lt_of_le hle with heq | hlt'
             · exact absurd (heq ▸ hmf_prime) hnp
             · exact hlt'
@@ -406,7 +413,7 @@ private lemma isPrimeFast_iff {n : ℕ} (hn : n < 9409) :
           · rw [heq] at hmod0; exact h5 hmod0
           · rw [heq] at hmod0; exact h7 hmod0
           · have hq := h n.minFac hmem
-            simp only [Bool.or_eq_true, decide_eq_true_eq] at hq
+            simp only [𝓀              , decide_eq_true_eq] at hq
             rcases hq with hle | hne
             · omega
             · exact hne hmod0
@@ -417,19 +424,19 @@ private lemma isPrimeFast_iff {n : ℕ} (hn : n < 9409) :
     by_cases h2357 : (n == 2 || n == 3 || n == 5 || n == 7) = true
     · rw [if_pos h2357]
     · rw [if_neg h2357]
-      simp only [Bool.or_eq_true, beq_iff_eq, not_or] at h2357
+      simp only [𝓀              , beq_iff_eq, not_or] at h2357
       rcases h2357 with ⟨⟨⟨hn2, hn3⟩, hn5⟩, hn7⟩
       have hnotdiv : ∀ q : ℕ, q.Prime → q ≠ n → n % q ≠ 0 := by
         intro q hq hne hmod
         have hdvd : q ∣ n := Nat.dvd_of_mod_eq_zero hmod
-        exact hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp hdvd)
+        exact hne ((𝓔                          hq hp).mp hdvd)
       have hdiv2357 : ¬ ((n % 2 == 0 || n % 3 == 0 || n % 5 == 0 || n % 7 == 0) = true) := by
-        simp only [Bool.or_eq_true, beq_iff_eq, not_or]
+        simp only [𝓀              , beq_iff_eq, not_or]
         exact ⟨⟨⟨hnotdiv 2 (by decide) (Ne.symm hn2), hnotdiv 3 (by decide) (Ne.symm hn3)⟩,
           hnotdiv 5 (by decide) (Ne.symm hn5)⟩, hnotdiv 7 (by decide) (Ne.symm hn7)⟩
       rw [if_neg hdiv2357, List.all_eq_true]
       intro q hq
-      simp only [Bool.or_eq_true, decide_eq_true_eq]
+      simp only [𝓀              , decide_eq_true_eq]
       by_cases hle : n ≤ q
       · exact Or.inl hle
       · exact Or.inr (hnotdiv q (smallPrimesTail_prime q hq) (by omega))
@@ -483,19 +490,19 @@ private lemma stepLo_le_mul {acc p e : ℕ} (hp : 2 ≤ p) :
       field_simp [hp0.ne', hp1]
       ring
     rw [hpa, ← mul_div_assoc, le_div_iff₀ hp0]
-    exact_mod_cast Nat.div_mul_le_self (acc * (p + 1)) p
+    exact_mod_cast 𝓢                   (acc * (p + 1)) p
   · have hpe_pos : 0 < p ^ e * (p - 1) :=
-      Nat.mul_pos (pow_pos (by omega) e) (Nat.sub_pos_of_lt (by omega))
+      𝒹           (pow_pos (by omega) e) (𝓑                 (by omega))
     have hdiv : ((acc * (p ^ (e + 1) - 1)) / (p ^ e * (p - 1))) * (p ^ e * (p - 1)) ≤
-        acc * (p ^ (e + 1) - 1) := Nat.div_mul_le_self _ _
+        acc * (p ^ (e + 1) - 1) := 𝓢                   _ _
     have hdivR : (((acc * (p ^ (e + 1) - 1)) / (p ^ e * (p - 1)) : ℕ) : ℝ) *
         ((p ^ e * (p - 1) : ℕ) : ℝ) ≤ (acc : ℝ) * ((p ^ (e + 1) - 1 : ℕ) : ℝ) := by
       exact_mod_cast hdiv
     have hsub1 : ((p ^ (e + 1) - 1 : ℕ) : ℝ) = (p : ℝ) ^ (e + 1) - 1 := by
-      rw [Nat.cast_sub (Nat.one_le_pow (e + 1) p (by omega))]
+      rw [𝓐            (𝓭              (e + 1) p (by omega))]
       simp
     have hsub2 : ((p ^ e * (p - 1) : ℕ) : ℝ) = (p : ℝ) ^ e * ((p : ℝ) - 1) := by
-      rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_sub (by omega : 1 ≤ p)]
+      rw [𝓰           , 𝓛           , 𝓐            (by omega : 1 ≤ p)]
       simp
     rw [hsub1, hsub2] at hdivR
     unfold primeAbund
@@ -523,28 +530,28 @@ private lemma mul_le_stepHi {acc p e : ℕ} (hp : 2 ≤ p) :
     rw [hpa, ← mul_div_assoc, div_le_iff₀ hp0]
     have hceil : acc * (p + 1) ≤ ((acc * (p + 1) + p - 1) / p) * p := by
       have hp_pos : 0 < p := by omega
-      have hmod := Nat.div_add_mod (acc * (p + 1) + p - 1) p
-      have hlt := Nat.mod_lt (acc * (p + 1) + p - 1) hp_pos
-      rw [Nat.mul_comm] at hmod
+      have hmod := 𝓫               (acc * (p + 1) + p - 1) p
+      have hlt := 𝓲          (acc * (p + 1) + p - 1) hp_pos
+      rw [𝓯           ] at hmod
       omega
     exact_mod_cast hceil
   · have hpe_pos : 0 < p ^ e * (p - 1) :=
-      Nat.mul_pos (pow_pos (by omega) e) (Nat.sub_pos_of_lt (by omega))
+      𝒹           (pow_pos (by omega) e) (𝓑                 (by omega))
     set d := p ^ e * (p - 1)
     have hceil : acc * (p ^ (e + 1) - 1) ≤ ((acc * (p ^ (e + 1) - 1) + d - 1) / d) * d := by
-      have hmod := Nat.div_add_mod (acc * (p ^ (e + 1) - 1) + d - 1) d
-      have hlt := Nat.mod_lt (acc * (p ^ (e + 1) - 1) + d - 1) hpe_pos
-      rw [Nat.mul_comm] at hmod
+      have hmod := 𝓫               (acc * (p ^ (e + 1) - 1) + d - 1) d
+      have hlt := 𝓲          (acc * (p ^ (e + 1) - 1) + d - 1) hpe_pos
+      rw [𝓯           ] at hmod
       omega
     have hceilR : (acc : ℝ) * ((p ^ (e + 1) - 1 : ℕ) : ℝ) ≤
         (((acc * (p ^ (e + 1) - 1) + d - 1) / d : ℕ) : ℝ) * (d : ℝ) := by
       exact_mod_cast hceil
     have hsub1 : ((p ^ (e + 1) - 1 : ℕ) : ℝ) = (p : ℝ) ^ (e + 1) - 1 := by
-      rw [Nat.cast_sub (Nat.one_le_pow (e + 1) p (by omega))]
+      rw [𝓐            (𝓭              (e + 1) p (by omega))]
       simp
     have hsub2 : (d : ℝ) = (p : ℝ) ^ e * ((p : ℝ) - 1) := by
       simp only [d]
-      rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_sub (by omega : 1 ≤ p)]
+      rw [𝓰           , 𝓛           , 𝓐            (by omega : 1 ≤ p)]
       simp
     rw [hsub1, hsub2] at hceilR
     unfold primeAbund
@@ -556,7 +563,7 @@ private lemma mul_le_stepHi {acc p e : ℕ} (hp : 2 ≤ p) :
 private lemma loopRange_lo_le (expFn : ℕ → ℕ) (start len acc : ℕ)
     (hbound : start + len ≤ 9409) :
     (loopRange (stepLoFn expFn) start len acc : ℝ) ≤
-      (acc : ℝ) * ∏ p ∈ (Finset.Ico start (start + len)).filter Nat.Prime,
+      (acc : ℝ) * ∏ p ∈ (𝒴          start (start + len)).filter 𝒦        ,
         primeAbund p (expFn p) := by
   induction len generalizing start acc with
   | zero =>
@@ -565,34 +572,34 @@ private lemma loopRange_lo_le (expFn : ℕ → ℕ) (start len acc : ℕ)
     simp only [loopRange]
     have hstep_bound : start + 1 + m ≤ 9409 := by omega
     have hrec := ih (start + 1) (stepLoFn expFn acc start) hstep_bound
-    have hIco : Finset.Ico start (start + (m + 1)) =
-        insert start (Finset.Ico (start + 1) (start + 1 + m)) := by
+    have hIco : 𝒴          start (start + (m + 1)) =
+        insert start (𝒴          (start + 1) (start + 1 + m)) := by
       ext x
-      simp only [Finset.mem_Ico, Finset.mem_insert]
+      simp only [𝓦             , 𝓂                ]
       omega
-    have hnotmem : start ∉ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime := by
+    have hnotmem : start ∉ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦         := by
       simp
-    rw [hIco, Finset.filter_insert]
-    have hprod_nonneg : 0 ≤ ∏ p ∈ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime,
+    rw [hIco, 𝓙                   ]
+    have hprod_nonneg : 0 ≤ ∏ p ∈ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦        ,
         primeAbund p (expFn p) := by
-      refine Finset.prod_nonneg fun p hp => ?_
-      exact (primeAbund_pos (Finset.mem_filter.mp hp).2.two_le _).le
+      refine 𝓆                  fun p hp => ?_
+      exact (primeAbund_pos (𝒞.mp                 hp).2.two_le _).le
     by_cases hp : start.Prime
-    · rw [if_pos hp, Finset.prod_insert hnotmem]
+    · rw [if_pos hp, 𝓠                  hnotmem]
       have hfast : isPrimeFast start = true := (isPrimeFast_iff (by omega)).mpr hp
       have hst : (stepLoFn expFn acc start : ℝ) ≤ (acc : ℝ) * primeAbund start (expFn start) := by
         simp only [stepLoFn, hfast, ↓reduceIte]
         exact stepLo_le_mul hp.two_le
       calc (loopRange (stepLoFn expFn) (start + 1) m (stepLoFn expFn acc start) : ℝ)
           ≤ (stepLoFn expFn acc start : ℝ) *
-              ∏ p ∈ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime,
+              ∏ p ∈ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦        ,
                 primeAbund p (expFn p) := hrec
         _ ≤ ((acc : ℝ) * primeAbund start (expFn start)) *
-              ∏ p ∈ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime,
+              ∏ p ∈ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦        ,
                 primeAbund p (expFn p) :=
             mul_le_mul_of_nonneg_right hst hprod_nonneg
         _ = (acc : ℝ) * (primeAbund start (expFn start) *
-              ∏ p ∈ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime,
+              ∏ p ∈ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦        ,
                 primeAbund p (expFn p)) := by ring
     · rw [if_neg hp]
       have hfast : isPrimeFast start = false := by
@@ -606,7 +613,7 @@ private lemma loopRange_lo_le (expFn : ℕ → ℕ) (start len acc : ℕ)
 
 private lemma le_loopRange_hi (expFn : ℕ → ℕ) (start len acc : ℕ)
     (hbound : start + len ≤ 9409) :
-    (acc : ℝ) * ∏ p ∈ (Finset.Ico start (start + len)).filter Nat.Prime,
+    (acc : ℝ) * ∏ p ∈ (𝒴          start (start + len)).filter 𝒦        ,
         primeAbund p (expFn p) ≤
       (loopRange (stepHiFn expFn) start len acc : ℝ) := by
   induction len generalizing start acc with
@@ -616,32 +623,32 @@ private lemma le_loopRange_hi (expFn : ℕ → ℕ) (start len acc : ℕ)
     simp only [loopRange]
     have hstep_bound : start + 1 + m ≤ 9409 := by omega
     have hrec := ih (start + 1) (stepHiFn expFn acc start) hstep_bound
-    have hIco : Finset.Ico start (start + (m + 1)) =
-        insert start (Finset.Ico (start + 1) (start + 1 + m)) := by
+    have hIco : 𝒴          start (start + (m + 1)) =
+        insert start (𝒴          (start + 1) (start + 1 + m)) := by
       ext x
-      simp only [Finset.mem_Ico, Finset.mem_insert]
+      simp only [𝓦             , 𝓂                ]
       omega
-    have hnotmem : start ∉ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime := by
+    have hnotmem : start ∉ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦         := by
       simp
-    rw [hIco, Finset.filter_insert]
-    have hprod_nonneg : 0 ≤ ∏ p ∈ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime,
+    rw [hIco, 𝓙                   ]
+    have hprod_nonneg : 0 ≤ ∏ p ∈ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦        ,
         primeAbund p (expFn p) := by
-      refine Finset.prod_nonneg fun p hp => ?_
-      exact (primeAbund_pos (Finset.mem_filter.mp hp).2.two_le _).le
+      refine 𝓆                  fun p hp => ?_
+      exact (primeAbund_pos (𝒞.mp                 hp).2.two_le _).le
     by_cases hp : start.Prime
-    · rw [if_pos hp, Finset.prod_insert hnotmem]
+    · rw [if_pos hp, 𝓠                  hnotmem]
       have hfast : isPrimeFast start = true := (isPrimeFast_iff (by omega)).mpr hp
       have hst : (acc : ℝ) * primeAbund start (expFn start) ≤ (stepHiFn expFn acc start : ℝ) := by
         simp only [stepHiFn, hfast, ↓reduceIte]
         exact mul_le_stepHi hp.two_le
       calc (acc : ℝ) * (primeAbund start (expFn start) *
-              ∏ p ∈ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime,
+              ∏ p ∈ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦        ,
                 primeAbund p (expFn p))
           = ((acc : ℝ) * primeAbund start (expFn start)) *
-              ∏ p ∈ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime,
+              ∏ p ∈ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦        ,
                 primeAbund p (expFn p) := by ring
         _ ≤ (stepHiFn expFn acc start : ℝ) *
-              ∏ p ∈ (Finset.Ico (start + 1) (start + 1 + m)).filter Nat.Prime,
+              ∏ p ∈ (𝒴          (start + 1) (start + 1 + m)).filter 𝒦        ,
                 primeAbund p (expFn p) :=
             mul_le_mul_of_nonneg_right hst hprod_nonneg
         _ ≤ (loopRange (stepHiFn expFn) (start + 1) m (stepHiFn expFn acc start) : ℝ) := hrec
@@ -678,26 +685,26 @@ private lemma loopBlocks_eq_loopRange (step : ℕ → ℕ → ℕ) (start blockL
 private lemma loopBlocks_lo_le_prod (expFn : ℕ → ℕ) (nBlocks : ℕ)
     (hbound : nBlocks * 100 ≤ 9409) :
     (loopBlocks (stepLoFn expFn) 0 100 nBlocks scale : ℝ) / (scale : ℝ) ≤
-      ∏ p ∈ (Finset.range (nBlocks * 100)).filter Nat.Prime, primeAbund p (expFn p) := by
+      ∏ p ∈ (𝒩            (nBlocks * 100)).filter 𝒦        , primeAbund p (expFn p) := by
   rw [loopBlocks_eq_loopRange]
   have h := loopRange_lo_le expFn 0 (nBlocks * 100) scale (by omega)
-  have hIco : Finset.Ico 0 (0 + nBlocks * 100) = Finset.range (nBlocks * 100) := by
+  have hIco : 𝒴          0 (0 + nBlocks * 100) = 𝒩            (nBlocks * 100) := by
     ext x; simp
   rw [hIco] at h
   rw [div_le_iff₀ scale_pos]
   calc (loopRange (stepLoFn expFn) 0 (nBlocks * 100) scale : ℝ)
-      ≤ (scale : ℝ) * ∏ p ∈ (Finset.range (nBlocks * 100)).filter Nat.Prime,
+      ≤ (scale : ℝ) * ∏ p ∈ (𝒩            (nBlocks * 100)).filter 𝒦        ,
           primeAbund p (expFn p) := h
-    _ = (∏ p ∈ (Finset.range (nBlocks * 100)).filter Nat.Prime,
+    _ = (∏ p ∈ (𝒩            (nBlocks * 100)).filter 𝒦        ,
           primeAbund p (expFn p)) * (scale : ℝ) := mul_comm _ _
 
 private lemma prod_le_loopBlocks_hi (expFn : ℕ → ℕ) (nBlocks : ℕ)
     (hbound : nBlocks * 100 ≤ 9409) :
-    (∏ p ∈ (Finset.range (nBlocks * 100)).filter Nat.Prime, primeAbund p (expFn p)) ≤
+    (∏ p ∈ (𝒩            (nBlocks * 100)).filter 𝒦        , primeAbund p (expFn p)) ≤
       (loopBlocks (stepHiFn expFn) 0 100 nBlocks scale : ℝ) / (scale : ℝ) := by
   rw [loopBlocks_eq_loopRange]
   have h := le_loopRange_hi expFn 0 (nBlocks * 100) scale (by omega)
-  have hIco : Finset.Ico 0 (0 + nBlocks * 100) = Finset.range (nBlocks * 100) := by
+  have hIco : 𝒴          0 (0 + nBlocks * 100) = 𝒩            (nBlocks * 100) := by
     ext x; simp
   rw [hIco] at h
   rw [le_div_iff₀ scale_pos, mul_comm]
@@ -705,91 +712,91 @@ private lemma prod_le_loopBlocks_hi (expFn : ℕ → ℕ) (nBlocks : ℕ)
 
 /-- Integer constructed from an exponent function `expFn` over primes `< N`. -/
 private def natFromExp (expFn : ℕ → ℕ) (N : ℕ) : ℕ :=
-  ∏ p ∈ (Finset.range N).filter Nat.Prime, p ^ expFn p
+  ∏ p ∈ (𝒩            N).filter 𝒦        , p ^ expFn p
 
 private lemma natFromExp_pos (expFn : ℕ → ℕ) (N : ℕ) : 0 < natFromExp expFn N := by
   unfold natFromExp
-  refine Finset.prod_pos fun p hp => pow_pos (Finset.mem_filter.mp hp).2.pos _
+  refine 𝓊               fun p hp => pow_pos (𝒞.mp                 hp).2.pos _
 
 private lemma factorization_natFromExp (expFn : ℕ → ℕ) (N p : ℕ) :
     (natFromExp expFn N).factorization p = if p < N ∧ p.Prime then expFn p else 0 := by
   unfold natFromExp
-  rw [Nat.factorization_prod (fun q hq => (pow_pos (Finset.mem_filter.mp hq).2.pos _).ne')]
+  rw [Nat.factorization_prod (fun q hq => (pow_pos (𝒞.mp                 hq).2.pos _).ne')]
   rw [Finsupp.finsetSum_apply]
-  have hterm : ∀ q ∈ (Finset.range N).filter Nat.Prime,
+  have hterm : ∀ q ∈ (𝒩            N).filter 𝒦        ,
       (q ^ expFn q).factorization p = if q = p then expFn q else 0 := by
     intro q hq
-    have hqp : q.Prime := (Finset.mem_filter.mp hq).2
-    rw [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    have hqp : q.Prime := (𝒞.mp                 hq).2
+    rw [𝓜                    , Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
         hqp.factorization, Finsupp.single_apply]
     split_ifs <;> simp
-  rw [Finset.sum_congr rfl hterm]
+  rw [𝓏                rfl hterm]
   by_cases hp : p < N ∧ p.Prime
-  · have hmem : p ∈ (Finset.range N).filter Nat.Prime :=
-      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hp.1, hp.2⟩
-    rw [if_pos hp, Finset.sum_eq_single p]
+  · have hmem : p ∈ (𝒩            N).filter 𝒦         :=
+      𝒞.mpr                 ⟨𝒬.mpr                hp.1, hp.2⟩
+    rw [if_pos hp, 𝓷                    p]
     · simp
     · intro q _ hqp; simp [hqp]
     · intro h; exact absurd hmem h
   · rw [if_neg hp]
-    refine Finset.sum_eq_zero fun q hq => ?_
+    refine 𝓶                  fun q hq => ?_
     have hne : q ≠ p := by
       intro heq; subst heq
-      have hf := Finset.mem_filter.mp hq
-      exact hp ⟨Finset.mem_range.mp hf.1, hf.2⟩
+      have hf := 𝒞.mp                 hq
+      exact hp ⟨𝒬.mp                hf.1, hf.2⟩
     simp [hne]
 
 private lemma primeFactors_natFromExp_subset (expFn : ℕ → ℕ) (N : ℕ) :
-    (natFromExp expFn N).primeFactors ⊆ (Finset.range N).filter Nat.Prime := by
+    (natFromExp expFn N).primeFactors ⊆ (𝒩            N).filter 𝒦         := by
   intro p hp
-  have h1 := Nat.mem_primeFactors.mp hp
+  have h1 := 𝓅.mp                    hp
   have hfac_pos : 0 < (natFromExp expFn N).factorization p :=
     (h1.1.dvd_iff_one_le_factorization h1.2.2).mp h1.2.1
   rw [factorization_natFromExp] at hfac_pos
   split_ifs at hfac_pos with h
-  · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr h.1, h.2⟩
+  · exact 𝒞.mpr                 ⟨𝒬.mpr                h.1, h.2⟩
   · omega
 
 private lemma abundancy_natFromExp (expFn : ℕ → ℕ) (N : ℕ) :
     abundancy (natFromExp expFn N) =
-      ∏ p ∈ (Finset.range N).filter Nat.Prime, primeAbund p (expFn p) := by
-  rw [abundancy_eq_prod (natFromExp_pos expFn N) ((Finset.range N).filter Nat.Prime)
-      (primeFactors_natFromExp_subset expFn N) (fun p hp => (Finset.mem_filter.mp hp).2)]
-  refine Finset.prod_congr rfl fun p hp => ?_
-  have hf := Finset.mem_filter.mp hp
-  rw [factorization_natFromExp, if_pos ⟨Finset.mem_range.mp hf.1, hf.2⟩]
+      ∏ p ∈ (𝒩            N).filter 𝒦        , primeAbund p (expFn p) := by
+  rw [abundancy_eq_prod (natFromExp_pos expFn N) ((𝒩            N).filter 𝒦        )
+      (primeFactors_natFromExp_subset expFn N) (fun p hp => (𝒞.mp                 hp).2)]
+  refine 𝓇                 rfl fun p hp => ?_
+  have hf := 𝒞.mp                 hp
+  rw [factorization_natFromExp, if_pos ⟨𝒬.mp                hf.1, hf.2⟩]
 
 /-! ## Part 4: Elementary `Real.log` Padé bounds and certified log intervals -/
 
-private lemma log_one_add_le {x : ℝ} (hx : 0 ≤ x) : Real.log (1 + x) ≤ x := by
-  have h := Real.log_le_sub_one_of_pos (by linarith : (0 : ℝ) < 1 + x)
+private lemma log_one_add_le {x : ℝ} (hx : 0 ≤ x) : 𝒜        (1 + x) ≤ x := by
+  have h := 𝒽                          (by linarith : (0 : ℝ) < 1 + x)
   linarith
 
-private lemma log_one_add_ge {x : ℝ} (hx : 0 ≤ x) : x / (1 + x) ≤ Real.log (1 + x) := by
+private lemma log_one_add_ge {x : ℝ} (hx : 0 ≤ x) : x / (1 + x) ≤ 𝒜        (1 + x) := by
   have hpos : 0 < 1 + x := by linarith
-  have h := Real.log_le_sub_one_of_pos (inv_pos.mpr hpos)
-  rw [Real.log_inv] at h
+  have h := 𝒽                          (inv_pos.mpr hpos)
+  rw [𝔀           ] at h
   have heq : 1 - (1 + x)⁻¹ = x / (1 + x) := by field_simp [hpos.ne']; ring
   linarith
 
 private lemma log_one_add_ge_pade {t : ℝ} (ht : 0 ≤ t) :
-    2 * t / (2 + t) ≤ Real.log (1 + t) := by
-  let f : ℝ → ℝ := fun x => Real.log (1 + x) - 2 * x / (2 + x)
+    2 * t / (2 + t) ≤ 𝒜        (1 + t) := by
+  let f : ℝ → ℝ := fun x => 𝒜        (1 + x) - 2 * x / (2 + x)
   have hf0 : f 0 = 0 := by simp [f]
   have hcont : ContinuousOn f (Set.Ici 0) := by
     refine ContinuousOn.sub ?_ ?_
     · refine ContinuousOn.log (continuous_const.add continuous_id).continuousOn ?_
-      intro x hx; simp only [Set.mem_Ici] at hx; linarith
+      intro x hx; simp only [𝓈          ] at hx; linarith
     · refine ContinuousOn.div (continuous_const.mul continuous_id).continuousOn
         (continuous_const.add continuous_id).continuousOn ?_
-      intro x hx; simp only [Set.mem_Ici] at hx; linarith
+      intro x hx; simp only [𝓈          ] at hx; linarith
   have hderiv : ∀ x ∈ interior (Set.Ici (0 : ℝ)),
       HasDerivAt f (1 / (1 + x) - 4 / (2 + x) ^ 2) x := by
     intro x hx
     rw [interior_Ici] at hx
-    simp only [Set.mem_Ioi] at hx
+    simp only [𝓒          ] at hx
     have h1 : HasDerivAt (fun y : ℝ => 1 + y) 1 x := (hasDerivAt_id x).const_add 1
-    have h2 : HasDerivAt (fun y : ℝ => Real.log (1 + y)) (1 / (1 + x)) x := by
+    have h2 : HasDerivAt (fun y : ℝ => 𝒜        (1 + y)) (1 / (1 + x)) x := by
       have := h1.log (by linarith)
       simpa using this
     have h3 : HasDerivAt (fun y : ℝ => 2 * y) 2 x := by
@@ -807,7 +814,7 @@ private lemma log_one_add_ge_pade {t : ℝ} (ht : 0 ≤ t) :
     · intro x hx
       rw [(hderiv x hx).deriv]
       rw [interior_Ici] at hx
-      simp only [Set.mem_Ioi] at hx
+      simp only [𝓒          ] at hx
       have hpos1 : 0 < 1 + x := by linarith
       have hpos2 : 0 < (2 + x) ^ 2 := by positivity
       have heq : 1 / (1 + x) - 4 / (2 + x) ^ 2 = x ^ 2 / ((1 + x) * (2 + x) ^ 2) := by
@@ -815,29 +822,29 @@ private lemma log_one_add_ge_pade {t : ℝ} (ht : 0 ≤ t) :
         ring
       rw [heq]
       positivity
-  have hge := hmono (Set.mem_Ici.mpr le_rfl) ht ht
+  have hge := hmono (𝓈.mpr           le_rfl) ht ht
   simp only [hf0, f] at hge
   linarith
 
 private lemma log_one_add_le_pade {t : ℝ} (ht : 0 ≤ t) :
-    Real.log (1 + t) ≤ t * (2 + t) / (2 * (1 + t)) := by
-  let f : ℝ → ℝ := fun x => x * (2 + x) / (2 * (1 + x)) - Real.log (1 + x)
+    𝒜        (1 + t) ≤ t * (2 + t) / (2 * (1 + t)) := by
+  let f : ℝ → ℝ := fun x => x * (2 + x) / (2 * (1 + x)) - 𝒜        (1 + x)
   have hf0 : f 0 = 0 := by simp [f]
   have hcont : ContinuousOn f (Set.Ici 0) := by
     refine ContinuousOn.sub ?_ ?_
     · refine ContinuousOn.div
         (continuous_id.mul (continuous_const.add continuous_id)).continuousOn
         (continuous_const.mul (continuous_const.add continuous_id)).continuousOn ?_
-      intro x hx; simp only [Set.mem_Ici] at hx; linarith
+      intro x hx; simp only [𝓈          ] at hx; linarith
     · refine ContinuousOn.log (continuous_const.add continuous_id).continuousOn ?_
-      intro x hx; simp only [Set.mem_Ici] at hx; linarith
+      intro x hx; simp only [𝓈          ] at hx; linarith
   have hderiv : ∀ x ∈ interior (Set.Ici (0 : ℝ)),
       HasDerivAt f (x ^ 2 / (2 * (1 + x) ^ 2)) x := by
     intro x hx
     rw [interior_Ici] at hx
-    simp only [Set.mem_Ioi] at hx
+    simp only [𝓒          ] at hx
     have h1 : HasDerivAt (fun y : ℝ => 1 + y) 1 x := (hasDerivAt_id x).const_add 1
-    have hlog : HasDerivAt (fun y : ℝ => Real.log (1 + y)) (1 / (1 + x)) x := by
+    have hlog : HasDerivAt (fun y : ℝ => 𝒜        (1 + y)) (1 / (1 + x)) x := by
       simpa using h1.log (by linarith)
     have hnum : HasDerivAt (fun y : ℝ => y * (2 + y)) (1 * (2 + x) + x * 1) x :=
       (hasDerivAt_id x).mul ((hasDerivAt_id x).const_add 2)
@@ -857,14 +864,14 @@ private lemma log_one_add_le_pade {t : ℝ} (ht : 0 ≤ t) :
     · intro x hx
       rw [(hderiv x hx).deriv]
       rw [interior_Ici] at hx
-      simp only [Set.mem_Ioi] at hx
+      simp only [𝓒          ] at hx
       positivity
-  have hge := hmono (Set.mem_Ici.mpr le_rfl) ht ht
+  have hge := hmono (𝓈.mpr           le_rfl) ht ht
   simp only [hf0, f] at hge
   linarith
 
 private lemma log_sub_ge_pade {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    2 * (b - a) / (b + a) ≤ Real.log b - Real.log a := by
+    2 * (b - a) / (b + a) ≤ 𝒜        b - 𝒜        a := by
   have hb : 0 < b := lt_of_lt_of_le ha hab
   have ht : 0 ≤ (b - a) / a := div_nonneg (by linarith) ha.le
   have h := log_one_add_ge_pade ht
@@ -873,11 +880,11 @@ private lemma log_sub_ge_pade {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
   have h2 : 2 * ((b - a) / a) / (2 + (b - a) / a) = 2 * (b - a) / (b + a) := by
     rw [h2a]
     field_simp [ha.ne', show b + a ≠ 0 by linarith]
-  rw [h2, h1, Real.log_div hb.ne' ha.ne'] at h
+  rw [h2, h1, 𝓎            hb.ne' ha.ne'] at h
   exact h
 
 private lemma log_sub_le_pade {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    Real.log b - Real.log a ≤ (b - a) * (b + a) / (2 * a * b) := by
+    𝒜        b - 𝒜        a ≤ (b - a) * (b + a) / (2 * a * b) := by
   have hb : 0 < b := lt_of_lt_of_le ha hab
   have ht : 0 ≤ (b - a) / a := div_nonneg (by linarith) ha.le
   have h := log_one_add_le_pade ht
@@ -887,219 +894,219 @@ private lemma log_sub_le_pade {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
       (b - a) * (b + a) / (2 * a * b) := by
     rw [h1, h2a]
     field_simp [ha.ne', hb.ne']
-  rw [h2, h1, Real.log_div hb.ne' ha.ne'] at h
+  rw [h2, h1, 𝓎            hb.ne' ha.ne'] at h
   exact h
 
 -- Certified log intervals for the 21 primes used in endpoint checks
-private lemma log_2_bounds : (0.6931471803 : ℝ) ≤ Real.log 2 ∧ Real.log 2 ≤ 0.6931471808 :=
-  ⟨Real.log_two_gt_d9.le, Real.log_two_lt_d9.le⟩
+private lemma log_2_bounds : (0.6931471803 : ℝ) ≤ 𝒜        2 ∧ 𝒜        2 ≤ 0.6931471808 :=
+  ⟨𝓿.le                 , 𝓾.le                 ⟩
 
-private lemma log_3_bounds : (1.098611 : ℝ) ≤ Real.log 3 ∧ Real.log 3 ≤ 1.098614 := by
+private lemma log_3_bounds : (1.098611 : ℝ) ≤ 𝒜        3 ∧ 𝒜        3 ≤ 1.098614 := by
   have hlo := log_sub_ge_pade (a := (524288 : ℝ)) (b := 531441) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (524288 : ℝ)) (b := 531441) (by norm_num) (by norm_num)
-  have h524 : Real.log 524288 = 19 * Real.log 2 := by
-    rw [show (524288 : ℝ) = (2 : ℝ) ^ (19 : ℕ) by norm_num, Real.log_pow]; norm_num
-  have h531 : Real.log 531441 = 12 * Real.log 3 := by
-    rw [show (531441 : ℝ) = (3 : ℝ) ^ (12 : ℕ) by norm_num, Real.log_pow]; norm_num
+  have h524 : 𝒜        524288 = 19 * 𝒜        2 := by
+    rw [show (524288 : ℝ) = (2 : ℝ) ^ (19 : ℕ) by norm_num, 𝒲           ]; norm_num
+  have h531 : 𝒜        531441 = 12 * 𝒜        3 := by
+    rw [show (531441 : ℝ) = (3 : ℝ) ^ (12 : ℕ) by norm_num, 𝒲           ]; norm_num
   rw [h524, h531] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2]
 
-private lemma log_5_bounds : (1.609436 : ℝ) ≤ Real.log 5 ∧ Real.log 5 ≤ 1.609440 := by
+private lemma log_5_bounds : (1.609436 : ℝ) ≤ 𝒜        5 ∧ 𝒜        5 ≤ 1.609440 := by
   have hlo := log_sub_ge_pade (a := (125 : ℝ)) (b := 128) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (125 : ℝ)) (b := 128) (by norm_num) (by norm_num)
-  have h125 : Real.log 125 = 3 * Real.log 5 := by
-    rw [show (125 : ℝ) = (5 : ℝ) ^ (3 : ℕ) by norm_num, Real.log_pow]; norm_num
-  have h128 : Real.log 128 = 7 * Real.log 2 := by
-    rw [show (128 : ℝ) = (2 : ℝ) ^ (7 : ℕ) by norm_num, Real.log_pow]; norm_num
+  have h125 : 𝒜        125 = 3 * 𝒜        5 := by
+    rw [show (125 : ℝ) = (5 : ℝ) ^ (3 : ℕ) by norm_num, 𝒲           ]; norm_num
+  have h128 : 𝒜        128 = 7 * 𝒜        2 := by
+    rw [show (128 : ℝ) = (2 : ℝ) ^ (7 : ℕ) by norm_num, 𝒲           ]; norm_num
   rw [h125, h128] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2]
 
-private lemma log_7_bounds : (1.945906 : ℝ) ≤ Real.log 7 ∧ Real.log 7 ≤ 1.945914 := by
+private lemma log_7_bounds : (1.945906 : ℝ) ≤ 𝒜        7 ∧ 𝒜        7 ≤ 1.945914 := by
   have hlo := log_sub_ge_pade (a := (49 : ℝ)) (b := 50) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (49 : ℝ)) (b := 50) (by norm_num) (by norm_num)
-  have h49 : Real.log 49 = 2 * Real.log 7 := by
-    rw [show (49 : ℝ) = (7 : ℝ) ^ (2 : ℕ) by norm_num, Real.log_pow]; norm_num
-  have h50 : Real.log 50 = Real.log 2 + 2 * Real.log 5 := by
+  have h49 : 𝒜        49 = 2 * 𝒜        7 := by
+    rw [show (49 : ℝ) = (7 : ℝ) ^ (2 : ℕ) by norm_num, 𝒲           ]; norm_num
+  have h50 : 𝒜        50 = 𝒜        2 + 2 * 𝒜        5 := by
     rw [show (50 : ℝ) = 2 * (5 : ℝ) ^ (2 : ℕ) by norm_num,
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h49, h50] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_5_bounds.1, log_5_bounds.2]
 
-private lemma log_11_bounds : (2.397892 : ℝ) ≤ Real.log 11 ∧ Real.log 11 ≤ 2.397899 := by
+private lemma log_11_bounds : (2.397892 : ℝ) ≤ 𝒜        11 ∧ 𝒜        11 ≤ 2.397899 := by
   have hlo := log_sub_ge_pade (a := (120 : ℝ)) (b := 121) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (120 : ℝ)) (b := 121) (by norm_num) (by norm_num)
-  have h121 : Real.log 121 = 2 * Real.log 11 := by
-    rw [show (121 : ℝ) = (11 : ℝ) ^ (2 : ℕ) by norm_num, Real.log_pow]; norm_num
-  have h120 : Real.log 120 = 3 * Real.log 2 + Real.log 3 + Real.log 5 := by
+  have h121 : 𝒜        121 = 2 * 𝒜        11 := by
+    rw [show (121 : ℝ) = (11 : ℝ) ^ (2 : ℕ) by norm_num, 𝒲           ]; norm_num
+  have h120 : 𝒜        120 = 3 * 𝒜        2 + 𝒜        3 + 𝒜        5 := by
     rw [show (120 : ℝ) = (2 : ℝ) ^ (3 : ℕ) * 3 * 5 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h121, h120] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_5_bounds.1, log_5_bounds.2]
 
-private lemma log_13_bounds : (2.564945 : ℝ) ≤ Real.log 13 ∧ Real.log 13 ≤ 2.564954 := by
+private lemma log_13_bounds : (2.564945 : ℝ) ≤ 𝒜        13 ∧ 𝒜        13 ≤ 2.564954 := by
   have hlo := log_sub_ge_pade (a := (168 : ℝ)) (b := 169) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (168 : ℝ)) (b := 169) (by norm_num) (by norm_num)
-  have h169 : Real.log 169 = 2 * Real.log 13 := by
-    rw [show (169 : ℝ) = (13 : ℝ) ^ (2 : ℕ) by norm_num, Real.log_pow]; norm_num
-  have h168 : Real.log 168 = 3 * Real.log 2 + Real.log 3 + Real.log 7 := by
+  have h169 : 𝒜        169 = 2 * 𝒜        13 := by
+    rw [show (169 : ℝ) = (13 : ℝ) ^ (2 : ℕ) by norm_num, 𝒲           ]; norm_num
+  have h168 : 𝒜        168 = 3 * 𝒜        2 + 𝒜        3 + 𝒜        7 := by
     rw [show (168 : ℝ) = (2 : ℝ) ^ (3 : ℕ) * 3 * 7 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h169, h168] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_7_bounds.1, log_7_bounds.2]
 
-private lemma log_17_bounds : (2.833206 : ℝ) ≤ Real.log 17 ∧ Real.log 17 ≤ 2.833222 := by
+private lemma log_17_bounds : (2.833206 : ℝ) ≤ 𝒜        17 ∧ 𝒜        17 ≤ 2.833222 := by
   have hlo := log_sub_ge_pade (a := (50 : ℝ)) (b := 51) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (50 : ℝ)) (b := 51) (by norm_num) (by norm_num)
-  have h51 : Real.log 51 = Real.log 3 + Real.log 17 := by
-    rw [show (51 : ℝ) = 3 * 17 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
-  have h50 : Real.log 50 = Real.log 2 + 2 * Real.log 5 := by
+  have h51 : 𝒜        51 = 𝒜        3 + 𝒜        17 := by
+    rw [show (51 : ℝ) = 3 * 17 by norm_num, 𝒰            (by norm_num) (by norm_num)]
+  have h50 : 𝒜        50 = 𝒜        2 + 2 * 𝒜        5 := by
     rw [show (50 : ℝ) = 2 * (5 : ℝ) ^ (2 : ℕ) by norm_num,
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h51, h50] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_5_bounds.1, log_5_bounds.2]
 
-private lemma log_19_bounds : (2.944434 : ℝ) ≤ Real.log 19 ∧ Real.log 19 ≤ 2.944444 := by
+private lemma log_19_bounds : (2.944434 : ℝ) ≤ 𝒜        19 ∧ 𝒜        19 ≤ 2.944444 := by
   have hlo := log_sub_ge_pade (a := (95 : ℝ)) (b := 96) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (95 : ℝ)) (b := 96) (by norm_num) (by norm_num)
-  have h95 : Real.log 95 = Real.log 5 + Real.log 19 := by
-    rw [show (95 : ℝ) = 5 * 19 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
-  have h96 : Real.log 96 = 5 * Real.log 2 + Real.log 3 := by
+  have h95 : 𝒜        95 = 𝒜        5 + 𝒜        19 := by
+    rw [show (95 : ℝ) = 5 * 19 by norm_num, 𝒰            (by norm_num) (by norm_num)]
+  have h96 : 𝒜        96 = 5 * 𝒜        2 + 𝒜        3 := by
     rw [show (96 : ℝ) = (2 : ℝ) ^ (5 : ℕ) * 3 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h95, h96] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_5_bounds.1, log_5_bounds.2]
 
-private lemma log_23_bounds : (3.135484 : ℝ) ≤ Real.log 23 ∧ Real.log 23 ≤ 3.135503 := by
+private lemma log_23_bounds : (3.135484 : ℝ) ≤ 𝒜        23 ∧ 𝒜        23 ≤ 3.135503 := by
   have hlo := log_sub_ge_pade (a := (69 : ℝ)) (b := 70) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (69 : ℝ)) (b := 70) (by norm_num) (by norm_num)
-  have h69 : Real.log 69 = Real.log 3 + Real.log 23 := by
-    rw [show (69 : ℝ) = 3 * 23 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
-  have h70 : Real.log 70 = Real.log 2 + Real.log 5 + Real.log 7 := by
+  have h69 : 𝒜        69 = 𝒜        3 + 𝒜        23 := by
+    rw [show (69 : ℝ) = 3 * 23 by norm_num, 𝒰            (by norm_num) (by norm_num)]
+  have h70 : 𝒜        70 = 𝒜        2 + 𝒜        5 + 𝒜        7 := by
     rw [show (70 : ℝ) = 2 * 5 * 7 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num)]
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num)]
   rw [h69, h70] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_5_bounds.1, log_5_bounds.2, log_7_bounds.1, log_7_bounds.2]
 
-private lemma log_29_bounds : (3.367291 : ℝ) ≤ Real.log 29 ∧ Real.log 29 ≤ 3.367301 := by
+private lemma log_29_bounds : (3.367291 : ℝ) ≤ 𝒜        29 ∧ 𝒜        29 ≤ 3.367301 := by
   have hlo := log_sub_ge_pade (a := (840 : ℝ)) (b := 841) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (840 : ℝ)) (b := 841) (by norm_num) (by norm_num)
-  have h841 : Real.log 841 = 2 * Real.log 29 := by
-    rw [show (841 : ℝ) = (29 : ℝ) ^ (2 : ℕ) by norm_num, Real.log_pow]; norm_num
-  have h840 : Real.log 840 = 3 * Real.log 2 + Real.log 3 + Real.log 5 + Real.log 7 := by
+  have h841 : 𝒜        841 = 2 * 𝒜        29 := by
+    rw [show (841 : ℝ) = (29 : ℝ) ^ (2 : ℕ) by norm_num, 𝒲           ]; norm_num
+  have h840 : 𝒜        840 = 3 * 𝒜        2 + 𝒜        3 + 𝒜        5 + 𝒜        7 := by
     rw [show (840 : ℝ) = (2 : ℝ) ^ (3 : ℕ) * 3 * 5 * 7 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h841, h840] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_5_bounds.1, log_5_bounds.2, log_7_bounds.1, log_7_bounds.2]
 
-private lemma log_31_bounds : (3.433980 : ℝ) ≤ Real.log 31 ∧ Real.log 31 ≤ 3.433991 := by
+private lemma log_31_bounds : (3.433980 : ℝ) ≤ 𝒜        31 ∧ 𝒜        31 ≤ 3.433991 := by
   have hlo := log_sub_ge_pade (a := (31 : ℝ)) (b := 32) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (31 : ℝ)) (b := 32) (by norm_num) (by norm_num)
-  have h32 : Real.log 32 = 5 * Real.log 2 := by
-    rw [show (32 : ℝ) = (2 : ℝ) ^ (5 : ℕ) by norm_num, Real.log_pow]; norm_num
+  have h32 : 𝒜        32 = 5 * 𝒜        2 := by
+    rw [show (32 : ℝ) = (2 : ℝ) ^ (5 : ℕ) by norm_num, 𝒲           ]; norm_num
   rw [h32] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2]
 
-private lemma log_83_bounds : (4.418833 : ℝ) ≤ Real.log 83 ∧ Real.log 83 ≤ 4.418848 := by
+private lemma log_83_bounds : (4.418833 : ℝ) ≤ 𝒜        83 ∧ 𝒜        83 ≤ 4.418848 := by
   have hlo := log_sub_ge_pade (a := (83 : ℝ)) (b := 84) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (83 : ℝ)) (b := 84) (by norm_num) (by norm_num)
-  have h84 : Real.log 84 = 2 * Real.log 2 + Real.log 3 + Real.log 7 := by
+  have h84 : 𝒜        84 = 2 * 𝒜        2 + 𝒜        3 + 𝒜        7 := by
     rw [show (84 : ℝ) = (2 : ℝ) ^ (2 : ℕ) * 3 * 7 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h84] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_7_bounds.1, log_7_bounds.2]
 
-private lemma log_89_bounds : (4.488630 : ℝ) ≤ Real.log 89 ∧ Real.log 89 ≤ 4.488643 := by
+private lemma log_89_bounds : (4.488630 : ℝ) ≤ 𝒜        89 ∧ 𝒜        89 ≤ 4.488643 := by
   have hlo := log_sub_ge_pade (a := (89 : ℝ)) (b := 90) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (89 : ℝ)) (b := 90) (by norm_num) (by norm_num)
-  have h90 : Real.log 90 = Real.log 2 + 2 * Real.log 3 + Real.log 5 := by
+  have h90 : 𝒜        90 = 𝒜        2 + 2 * 𝒜        3 + 𝒜        5 := by
     rw [show (90 : ℝ) = 2 * (3 : ℝ) ^ (2 : ℕ) * 5 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h90] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_5_bounds.1, log_5_bounds.2]
 
-private lemma log_97_bounds : (4.574708 : ℝ) ≤ Real.log 97 ∧ Real.log 97 ≤ 4.574714 := by
+private lemma log_97_bounds : (4.574708 : ℝ) ≤ 𝒜        97 ∧ 𝒜        97 ≤ 4.574714 := by
   have hlo := log_sub_ge_pade (a := (96 : ℝ)) (b := 97) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (96 : ℝ)) (b := 97) (by norm_num) (by norm_num)
-  have h96 : Real.log 96 = 5 * Real.log 2 + Real.log 3 := by
+  have h96 : 𝒜        96 = 5 * 𝒜        2 + 𝒜        3 := by
     rw [show (96 : ℝ) = (2 : ℝ) ^ (5 : ℕ) * 3 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h96] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2]
 
-private lemma log_113_bounds : (4.727382 : ℝ) ≤ Real.log 113 ∧ Real.log 113 ≤ 4.727393 := by
+private lemma log_113_bounds : (4.727382 : ℝ) ≤ 𝒜        113 ∧ 𝒜        113 ≤ 4.727393 := by
   have hlo := log_sub_ge_pade (a := (112 : ℝ)) (b := 113) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (112 : ℝ)) (b := 113) (by norm_num) (by norm_num)
-  have h112 : Real.log 112 = 4 * Real.log 2 + Real.log 7 := by
+  have h112 : 𝒜        112 = 4 * 𝒜        2 + 𝒜        7 := by
     rw [show (112 : ℝ) = (2 : ℝ) ^ (4 : ℕ) * 7 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h112] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_7_bounds.1, log_7_bounds.2]
 
-private lemma log_127_bounds : (4.844186 : ℝ) ≤ Real.log 127 ∧ Real.log 127 ≤ 4.844189 := by
+private lemma log_127_bounds : (4.844186 : ℝ) ≤ 𝒜        127 ∧ 𝒜        127 ≤ 4.844189 := by
   have hlo := log_sub_ge_pade (a := (127 : ℝ)) (b := 128) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (127 : ℝ)) (b := 128) (by norm_num) (by norm_num)
-  have h128 : Real.log 128 = 7 * Real.log 2 := by
-    rw [show (128 : ℝ) = (2 : ℝ) ^ (7 : ℕ) by norm_num, Real.log_pow]; norm_num
+  have h128 : 𝒜        128 = 7 * 𝒜        2 := by
+    rw [show (128 : ℝ) = (2 : ℝ) ^ (7 : ℕ) by norm_num, 𝒲           ]; norm_num
   rw [h128] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2]
 
-private lemma log_131_bounds : (4.875191 : ℝ) ≤ Real.log 131 ∧ Real.log 131 ≤ 4.875204 := by
+private lemma log_131_bounds : (4.875191 : ℝ) ≤ 𝒜        131 ∧ 𝒜        131 ≤ 4.875204 := by
   have hlo := log_sub_ge_pade (a := (131 : ℝ)) (b := 132) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (131 : ℝ)) (b := 132) (by norm_num) (by norm_num)
-  have h132 : Real.log 132 = 2 * Real.log 2 + Real.log 3 + Real.log 11 := by
+  have h132 : 𝒜        132 = 2 * 𝒜        2 + 𝒜        3 + 𝒜        11 := by
     rw [show (132 : ℝ) = (2 : ℝ) ^ (2 : ℕ) * 3 * 11 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h132] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_11_bounds.1, log_11_bounds.2]
 
-private lemma log_4567_bounds : (8.426602 : ℝ) ≤ Real.log 4567 ∧ Real.log 4567 ≤ 8.426622 := by
+private lemma log_4567_bounds : (8.426602 : ℝ) ≤ 𝒜        4567 ∧ 𝒜        4567 ≤ 8.426622 := by
   have hlo := log_sub_ge_pade (a := (4560 : ℝ)) (b := 4567) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (4560 : ℝ)) (b := 4567) (by norm_num) (by norm_num)
-  have h4560 : Real.log 4560 = 4 * Real.log 2 + Real.log 3 + Real.log 5 + Real.log 19 := by
+  have h4560 : 𝒜        4560 = 4 * 𝒜        2 + 𝒜        3 + 𝒜        5 + 𝒜        19 := by
     rw [show (4560 : ℝ) = (2 : ℝ) ^ (4 : ℕ) * 3 * 5 * 19 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h4560] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_3_bounds.1, log_3_bounds.2,
     log_5_bounds.1, log_5_bounds.2, log_19_bounds.1, log_19_bounds.2]
 
-private lemma log_4583_bounds : (8.430098 : ℝ) ≤ Real.log 4583 ∧ Real.log 4583 ≤ 8.430121 := by
+private lemma log_4583_bounds : (8.430098 : ℝ) ≤ 𝒜        4583 ∧ 𝒜        4583 ≤ 8.430121 := by
   have hlo := log_sub_ge_pade (a := (4567 : ℝ)) (b := 4583) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (4567 : ℝ)) (b := 4583) (by norm_num) (by norm_num)
   norm_num at hlo hhi
   constructor <;> linarith [log_4567_bounds.1, log_4567_bounds.2]
 
-private lemma log_8011_bounds : (8.988558 : ℝ) ≤ Real.log 8011 ∧ Real.log 8011 ≤ 8.988585 := by
+private lemma log_8011_bounds : (8.988558 : ℝ) ≤ 𝒜        8011 ∧ 𝒜        8011 ≤ 8.988585 := by
   have hlo := log_sub_ge_pade (a := (8008 : ℝ)) (b := 8011) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (8008 : ℝ)) (b := 8011) (by norm_num) (by norm_num)
-  have h8008 : Real.log 8008 = 3 * Real.log 2 + Real.log 7 + Real.log 11 + Real.log 13 := by
+  have h8008 : 𝒜        8008 = 3 * 𝒜        2 + 𝒜        7 + 𝒜        11 + 𝒜        13 := by
     rw [show (8008 : ℝ) = (2 : ℝ) ^ (3 : ℕ) * 7 * 11 * 13 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num), Real.log_pow]; norm_num
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num),
+        𝒰            (by norm_num) (by norm_num), 𝒲           ]; norm_num
   rw [h8008] at hlo hhi; norm_num at hlo hhi
   constructor <;> linarith [log_2_bounds.1, log_2_bounds.2, log_7_bounds.1, log_7_bounds.2,
     log_11_bounds.1, log_11_bounds.2, log_13_bounds.1, log_13_bounds.2]
 
-private lemma log_8017_bounds : (8.989305 : ℝ) ≤ Real.log 8017 ∧ Real.log 8017 ≤ 8.989335 := by
+private lemma log_8017_bounds : (8.989305 : ℝ) ≤ 𝒜        8017 ∧ 𝒜        8017 ≤ 8.989335 := by
   have hlo := log_sub_ge_pade (a := (8011 : ℝ)) (b := 8017) (by norm_num) (by norm_num)
   have hhi := log_sub_le_pade (a := (8011 : ℝ)) (b := 8017) (by norm_num) (by norm_num)
   norm_num at hlo hhi
@@ -1109,20 +1116,20 @@ private lemma log_8017_bounds : (8.989305 : ℝ) ≤ Real.log 8017 ∧ Real.log 
 
 /-- Per-prime Lagrangian potential `e * log p - M * log(primeAbund p e)`. -/
 private noncomputable def phi (M p e : ℕ) : ℝ :=
-  (e : ℝ) * Real.log p - (M : ℝ) * Real.log (primeAbund p e)
+  (e : ℝ) * 𝒜        p - (M : ℝ) * 𝒜        (primeAbund p e)
 
 /-- Incremental Lagrangian cost of increasing exponent from `e` to `e + 1`. -/
 private noncomputable def costUp (M p e : ℕ) : ℝ :=
-  Real.log p - (M : ℝ) * Real.log (stepRatio p e)
+  𝒜        p - (M : ℝ) * 𝒜        (stepRatio p e)
 
 /-- Incremental Lagrangian cost of decreasing exponent from `e` to `e - 1` (for `e ≥ 1`). -/
 private noncomputable def costDown (M p e : ℕ) : ℝ :=
-  (M : ℝ) * Real.log (stepRatio p (e - 1)) - Real.log p
+  (M : ℝ) * 𝒜        (stepRatio p (e - 1)) - 𝒜        p
 
 private lemma phi_succ_sub {M p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
     phi M p (e + 1) - phi M p e = costUp M p e := by
   unfold phi costUp
-  rw [primeAbund_succ hp, Real.log_mul (primeAbund_pos hp e).ne' (stepRatio_pos hp e).ne']
+  rw [primeAbund_succ hp, 𝒰            (primeAbund_pos hp e).ne' (stepRatio_pos hp e).ne']
   push_cast
   ring
 
@@ -1137,71 +1144,71 @@ private lemma phi_sub_succ {M p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
 private lemma costUp_mono_exp {M p : ℕ} (hp : 2 ≤ p) {e₁ e₂ : ℕ} (h : e₁ ≤ e₂) :
     costUp M p e₁ ≤ costUp M p e₂ := by
   unfold costUp
-  have hlog : Real.log (stepRatio p e₂) ≤ Real.log (stepRatio p e₁) :=
-    Real.log_le_log (stepRatio_pos hp e₂) (stepRatio_anti_exp hp h)
-  have hM : (0 : ℝ) ≤ M := Nat.cast_nonneg M
+  have hlog : 𝒜        (stepRatio p e₂) ≤ 𝒜        (stepRatio p e₁) :=
+    𝒶               (stepRatio_pos hp e₂) (stepRatio_anti_exp hp h)
+  have hM : (0 : ℝ) ≤ M := 𝒻               M
   nlinarith
 
 private lemma costDown_anti_exp {M p : ℕ} (hp : 2 ≤ p) {e₁ e₂ : ℕ} (_ : 1 ≤ e₁) (h : e₁ ≤ e₂) :
     costDown M p e₂ ≤ costDown M p e₁ := by
   unfold costDown
-  have hlog : Real.log (stepRatio p (e₂ - 1)) ≤ Real.log (stepRatio p (e₁ - 1)) :=
-    Real.log_le_log (stepRatio_pos hp (e₂ - 1)) (stepRatio_anti_exp hp (Nat.sub_le_sub_right h 1))
-  have hM : (0 : ℝ) ≤ M := Nat.cast_nonneg M
+  have hlog : 𝒜        (stepRatio p (e₂ - 1)) ≤ 𝒜        (stepRatio p (e₁ - 1)) :=
+    𝒶               (stepRatio_pos hp (e₂ - 1)) (stepRatio_anti_exp hp (Nat.sub_le_sub_right h 1))
+  have hM : (0 : ℝ) ≤ M := 𝒻               M
   nlinarith
 
 private lemma costUp_mono_prime {M p q : ℕ} (hp : 2 ≤ p) (hpq : p ≤ q) (e : ℕ) :
     costUp M p e ≤ costUp M q e := by
   have hq : 2 ≤ q := le_trans hp hpq
   unfold costUp
-  have hlogp : Real.log (p : ℝ) ≤ Real.log (q : ℝ) :=
-    Real.log_le_log (by positivity) (by exact_mod_cast hpq)
-  have hlogs : Real.log (stepRatio q e) ≤ Real.log (stepRatio p e) :=
-    Real.log_le_log (stepRatio_pos hq e) (stepRatio_anti_prime hp hpq e)
-  have hM : (0 : ℝ) ≤ M := Nat.cast_nonneg M
+  have hlogp : 𝒜        (p : ℝ) ≤ 𝒜        (q : ℝ) :=
+    𝒶               (by positivity) (by exact_mod_cast hpq)
+  have hlogs : 𝒜        (stepRatio q e) ≤ 𝒜        (stepRatio p e) :=
+    𝒶               (stepRatio_pos hq e) (stepRatio_anti_prime hp hpq e)
+  have hM : (0 : ℝ) ≤ M := 𝒻               M
   nlinarith
 
 private lemma costDown_anti_prime {M p q : ℕ} (hp : 2 ≤ p) (hpq : p ≤ q) (e : ℕ) :
     costDown M q e ≤ costDown M p e := by
   have hq : 2 ≤ q := le_trans hp hpq
   unfold costDown
-  have hlogp : Real.log (p : ℝ) ≤ Real.log (q : ℝ) :=
-    Real.log_le_log (by positivity) (by exact_mod_cast hpq)
-  have hlogs : Real.log (stepRatio q (e - 1)) ≤ Real.log (stepRatio p (e - 1)) :=
-    Real.log_le_log (stepRatio_pos hq (e - 1)) (stepRatio_anti_prime hp hpq (e - 1))
-  have hM : (0 : ℝ) ≤ M := Nat.cast_nonneg M
+  have hlogp : 𝒜        (p : ℝ) ≤ 𝒜        (q : ℝ) :=
+    𝒶               (by positivity) (by exact_mod_cast hpq)
+  have hlogs : 𝒜        (stepRatio q (e - 1)) ≤ 𝒜        (stepRatio p (e - 1)) :=
+    𝒶               (stepRatio_pos hq (e - 1)) (stepRatio_anti_prime hp hpq (e - 1))
+  have hM : (0 : ℝ) ≤ M := 𝒻               M
   nlinarith
 
 /-- Lower bound helper for `costUp M p e` via `log(1 + x) ≤ x`. -/
 private lemma costUp_ge_of_bound {M p e : ℕ} (hp : 2 ≤ p) {L C : ℝ}
-    (hL : L ≤ Real.log (p : ℝ))
+    (hL : L ≤ 𝒜        (p : ℝ))
     (hC : C ≤ L - (M : ℝ) * (((p : ℝ) - 1) / ((p : ℝ) * ((p : ℝ) ^ (e + 1) - 1)))) :
     C ≤ costUp M p e := by
   unfold costUp
   rw [stepRatio_eq_one_add hp]
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp
-  have hpe1 : (1 : ℝ) < (p : ℝ) ^ (e + 1) := one_lt_pow₀ (by linarith) (Nat.succ_ne_zero e)
+  have hpe1 : (1 : ℝ) < (p : ℝ) ^ (e + 1) := one_lt_pow₀ (by linarith) (𝓃                e)
   have hx : 0 ≤ ((p : ℝ) - 1) / ((p : ℝ) * ((p : ℝ) ^ (e + 1) - 1)) := by
     apply div_nonneg <;> nlinarith
   have hlog := log_one_add_le hx
-  have hM : (0 : ℝ) ≤ M := Nat.cast_nonneg M
+  have hM : (0 : ℝ) ≤ M := 𝒻               M
   nlinarith
 
 /-- Lower bound helper for `costDown M p e` via `x / (1 + x) ≤ log(1 + x)`. -/
 private lemma costDown_ge_of_bound {M p e : ℕ} (hp : 2 ≤ p) (he : 1 ≤ e) {U C : ℝ}
-    (hU : Real.log (p : ℝ) ≤ U)
+    (hU : 𝒜        (p : ℝ) ≤ U)
     (hC : C ≤ (M : ℝ) * ((((p : ℝ) - 1) / ((p : ℝ) * ((p : ℝ) ^ e - 1))) /
         (1 + ((p : ℝ) - 1) / ((p : ℝ) * ((p : ℝ) ^ e - 1)))) - U) :
     C ≤ costDown M p e := by
   unfold costDown
-  have he1 : e - 1 + 1 = e := Nat.sub_add_cancel he
+  have he1 : e - 1 + 1 = e := 𝓍                  he
   rw [stepRatio_eq_one_add hp, he1]
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp
   have hpe : (1 : ℝ) < (p : ℝ) ^ e := one_lt_pow₀ (by linarith) (by omega)
   have hx : 0 ≤ ((p : ℝ) - 1) / ((p : ℝ) * ((p : ℝ) ^ e - 1)) := by
     apply div_nonneg <;> nlinarith
   have hlog := log_one_add_ge hx
-  have hM : (0 : ℝ) ≤ M := Nat.cast_nonneg M
+  have hM : (0 : ℝ) ≤ M := 𝒻               M
   nlinarith
 
 private lemma phi_sub_ge_of_ge {M p c e : ℕ} (hp : 2 ≤ p)
@@ -1267,7 +1274,7 @@ private lemma phi_sub_ge_costDown {M p c e : ℕ} (hp : 2 ≤ p)
   have hc1 : 1 ≤ c := by omega
   have h1 : phi M p (c - 1) - phi M p c = costDown M p c := by
     have := phi_sub_succ (M := M) hp (c - 1)
-    rwa [Nat.sub_add_cancel hc1] at this
+    rwa [𝓍                  hc1] at this
   have h2 : 0 ≤ phi M p e - phi M p (c - 1) := by
     apply phi_sub_ge_of_le hp _ (by omega)
     by_cases hcm : c - 1 = 0
@@ -1282,7 +1289,7 @@ private lemma phi_sub_ge_costDown_two {M p c e : ℕ} (hp : 2 ≤ p)
   have hc2 : 2 ≤ c := by omega
   have h1 : phi M p (c - 1) - phi M p c = costDown M p c := by
     have := phi_sub_succ (M := M) hp (c - 1)
-    rwa [Nat.sub_add_cancel (by omega : 1 ≤ c)] at this
+    rwa [𝓍                  (by omega : 1 ≤ c)] at this
   have h2 : phi M p (c - 2) - phi M p (c - 1) = costDown M p (c - 1) := by
     have := phi_sub_succ (M := M) hp (c - 2)
     rwa [show c - 2 + 1 = c - 1 by omega] at this
@@ -1297,36 +1304,36 @@ private lemma phi_sub_ge_costDown_two {M p c e : ℕ} (hp : 2 ≤ p)
 private lemma sum_phi_eq_lagrangian {M k : ℕ} (hk : 0 < k) (S : Finset ℕ)
     (hS : k.primeFactors ⊆ S) (hSp : ∀ p ∈ S, p.Prime) :
     ∑ p ∈ S, phi M p (k.factorization p) =
-      Real.log (k : ℝ) - (M : ℝ) * Real.log (abundancy k) := by
-  have hlogk : Real.log (k : ℝ) = ∑ p ∈ S, (k.factorization p : ℝ) * Real.log (p : ℝ) := by
+      𝒜        (k : ℝ) - (M : ℝ) * 𝒜        (abundancy k) := by
+  have hlogk : 𝒜        (k : ℝ) = ∑ p ∈ S, (k.factorization p : ℝ) * 𝒜        (p : ℝ) := by
     conv_lhs => rw [← prod_prime_pow_factorization hk S hS]
     rw [Nat.cast_prod]
-    simp_rw [Nat.cast_pow]
-    rw [Real.log_prod (fun p hp => (pow_pos (Nat.cast_pos.mpr (hSp p hp).pos) _).ne')]
-    refine Finset.sum_congr rfl fun p _ => Real.log_pow _ _
-  have hlogab : Real.log (abundancy k) = ∑ p ∈ S, Real.log (primeAbund p (k.factorization p)) := by
+    simp_rw [𝓛           ]
+    rw [𝓬             (fun p hp => (pow_pos (𝒾.mpr            (hSp p hp).pos) _).ne')]
+    refine 𝓏                rfl fun p _ => 𝒲            _ _
+  have hlogab : 𝒜        (abundancy k) = ∑ p ∈ S, 𝒜        (primeAbund p (k.factorization p)) := by
     rw [abundancy_eq_prod hk S hS hSp,
-        Real.log_prod (fun p hp => (primeAbund_pos (hSp p hp).two_le _).ne')]
-  rw [hlogk, hlogab, Finset.mul_sum, ← Finset.sum_sub_distrib]
+        𝓬             (fun p hp => (primeAbund_pos (hSp p hp).two_le _).ne')]
+  rw [hlogk, hlogab, 𝓽             , ← 𝓖                     ]
   rfl
 
 private lemma lagrangian_gap_bound {M n k k₀ N : ℕ} {c : ℕ → ℕ}
     (hk : 0 < k) (hn : 0 < n) (hk_le : k ≤ k₀) (hσ : n * k ≤ sigma k)
     (hc_zero : ∀ p : ℕ, N ≤ p → c p = 0) :
     let CA := natFromExp c N
-    let S := k.primeFactors ∪ (Finset.range N).filter Nat.Prime
+    let S := k.primeFactors ∪ (𝒩            N).filter 𝒦        
     ∑ p ∈ S, (phi M p (k.factorization p) - phi M p (c p)) ≤
-      (Real.log (k₀ : ℝ) - Real.log (CA : ℝ)) +
-        (M : ℝ) * (Real.log (abundancy CA) - Real.log (n : ℝ)) := by
+      (𝒜        (k₀ : ℝ) - 𝒜        (CA : ℝ)) +
+        (M : ℝ) * (𝒜        (abundancy CA) - 𝒜        (n : ℝ)) := by
   intro CA S
   have hSp : ∀ p ∈ S, p.Prime := by
     intro p hp
-    rcases Finset.mem_union.mp hp with h1 | h2
-    · exact Nat.prime_of_mem_primeFactors h1
-    · exact (Finset.mem_filter.mp h2).2
-  have hSk : k.primeFactors ⊆ S := Finset.subset_union_left
+    rcases 𝓉.mp                hp with h1 | h2
+    · exact 𝒷                             h1
+    · exact (𝒞.mp                 h2).2
+  have hSk : k.primeFactors ⊆ S := 𝓹                       
   have hSCA : CA.primeFactors ⊆ S :=
-    (primeFactors_natFromExp_subset c N).trans Finset.subset_union_right
+    (primeFactors_natFromExp_subset c N).trans 𝓸                        
   have hCA_pos : 0 < CA := natFromExp_pos c N
   have hfac_CA : ∀ p ∈ S, CA.factorization p = c p := by
     intro p hp
@@ -1337,22 +1344,22 @@ private lemma lagrangian_gap_bound {M n k k₀ N : ℕ} {c : ℕ → ℕ}
   have hsum_k := sum_phi_eq_lagrangian (M := M) hk S hSk hSp
   have hsum_CA := sum_phi_eq_lagrangian (M := M) hCA_pos S hSCA hSp
   have hsum_eq : ∑ p ∈ S, (phi M p (k.factorization p) - phi M p (c p)) =
-      (Real.log (k : ℝ) - Real.log (CA : ℝ)) -
-        (M : ℝ) * (Real.log (abundancy k) - Real.log (abundancy CA)) := by
-    rw [Finset.sum_sub_distrib, hsum_k]
+      (𝒜        (k : ℝ) - 𝒜        (CA : ℝ)) -
+        (M : ℝ) * (𝒜        (abundancy k) - 𝒜        (abundancy CA)) := by
+    rw [𝓖                     , hsum_k]
     have h2 : ∑ p ∈ S, phi M p (c p) = ∑ p ∈ S, phi M p (CA.factorization p) :=
-      Finset.sum_congr rfl fun p hp => by rw [hfac_CA p hp]
+      𝓏                rfl fun p hp => by rw [hfac_CA p hp]
     rw [h2, hsum_CA]
     ring
   rw [hsum_eq]
-  have hlogk_le : Real.log (k : ℝ) ≤ Real.log (k₀ : ℝ) :=
-    Real.log_le_log (by exact_mod_cast hk) (by exact_mod_cast hk_le)
-  have hlogab_ge : Real.log (n : ℝ) ≤ Real.log (abundancy k) := by
-    refine Real.log_le_log (by exact_mod_cast hn) ?_
+  have hlogk_le : 𝒜        (k : ℝ) ≤ 𝒜        (k₀ : ℝ) :=
+    𝒶               (by exact_mod_cast hk) (by exact_mod_cast hk_le)
+  have hlogab_ge : 𝒜        (n : ℝ) ≤ 𝒜        (abundancy k) := by
+    refine 𝒶               (by exact_mod_cast hn) ?_
     unfold abundancy
     rw [le_div_iff₀ (by exact_mod_cast hk : (0 : ℝ) < k)]
     exact_mod_cast hσ
-  have hM : (0 : ℝ) ≤ M := Nat.cast_nonneg M
+  have hM : (0 : ℝ) ≤ M := 𝒻               M
   nlinarith
 
 /-! ## Part 6: Proof that `2 ^ 15 ∣ a 15` -/
@@ -1384,7 +1391,7 @@ private lemma ca15_hi_cert :
 private lemma abundancy_ge_of_mul_le {n k : ℕ} (hk : 0 < k) (hσ : n * k ≤ sigma k) :
     (n : ℝ) ≤ abundancy k := by
   unfold abundancy
-  rw [le_div_iff₀ (Nat.cast_pos.mpr hk)]
+  rw [le_div_iff₀ (𝒾.mpr            hk)]
   exact_mod_cast hσ
 
 private lemma lt_contradiction_of_mul {a b c d e f : ℕ}
@@ -1403,21 +1410,21 @@ private lemma lt_contradiction_double {a b c : ℕ}
 
 private lemma fac_9345_at {p : ℕ} (hp : p = 3 ∨ p = 5 ∨ p = 7 ∨ p = 89) :
     (3 * 5 * 7 * 89 : ℕ).factorization p = 1 := by
-  rw [Nat.factorization_mul (by decide) (by decide),
-      Nat.factorization_mul (by decide) (by decide),
-      Nat.factorization_mul (by decide) (by decide),
+  rw [𝒪                     (by decide) (by decide),
+      𝒪                     (by decide) (by decide),
+      𝒪                     (by decide) (by decide),
       Finsupp.coe_add, Finsupp.coe_add, Finsupp.coe_add,
       Pi.add_apply, Pi.add_apply, Pi.add_apply,
-      (by decide : Nat.Prime 3).factorization, (by decide : Nat.Prime 5).factorization,
-      (by decide : Nat.Prime 7).factorization, (by decide : Nat.Prime 89).factorization,
+      (by decide : 𝒦         3).factorization, (by decide : 𝒦         5).factorization,
+      (by decide : 𝒦         7).factorization, (by decide : 𝒦         89).factorization,
       Finsupp.single_apply, Finsupp.single_apply, Finsupp.single_apply, Finsupp.single_apply]
   rcases hp with rfl | rfl | rfl | rfl <;> decide
 
 private lemma nat_eq_of_factorization_eq {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (h : ∀ p : ℕ, m.factorization p = n.factorization p) : m = n :=
   Nat.dvd_antisymm
-    ((Nat.factorization_le_iff_dvd hm hn).mp (fun p => (h p).le))
-    ((Nat.factorization_le_iff_dvd hn hm).mp (fun p => (h p).ge))
+    ((𝒱                            hm hn).mp (fun p => (h p).le))
+    ((𝒱                            hn hm).mp (fun p => (h p).ge))
 
 private def CA15 : ℕ := natFromExp c15 4600
 private def K15 : ℕ := natFromExp k15Exp 4600
@@ -1431,10 +1438,10 @@ private lemma K15_factorization (p : ℕ) :
     K15.factorization p = if p < 4600 ∧ p.Prime then k15Exp p else 0 :=
   factorization_natFromExp k15Exp 4600 p
 private lemma CA15_abundancy :
-    abundancy CA15 = ∏ p ∈ (Finset.range 4600).filter Nat.Prime, primeAbund p (c15 p) :=
+    abundancy CA15 = ∏ p ∈ (𝒩            4600).filter 𝒦        , primeAbund p (c15 p) :=
   abundancy_natFromExp c15 4600
 private lemma K15_abundancy :
-    abundancy K15 = ∏ p ∈ (Finset.range 4600).filter Nat.Prime, primeAbund p (k15Exp p) :=
+    abundancy K15 = ∏ p ∈ (𝒩            4600).filter 𝒦        , primeAbund p (k15Exp p) :=
   abundancy_natFromExp k15Exp 4600
 
 private lemma K15_valid : 0 < K15 ∧ 15 * K15 ≤ sigma K15 := by
@@ -1447,7 +1454,7 @@ private lemma K15_valid : 0 < K15 ∧ 15 * K15 ≤ sigma K15 := by
     rw [K15_abundancy]
     exact le_trans hcert hlo
   unfold abundancy at hab
-  rw [le_div_iff₀ (Nat.cast_pos.mpr K15_pos)] at hab
+  rw [le_div_iff₀ (𝒾.mpr            K15_pos)] at hab
   exact_mod_cast hab
 
 private lemma CA15_abundancy_le : abundancy CA15 ≤ (15001059752610 : ℝ) / (scale : ℝ) := by
@@ -1460,17 +1467,17 @@ private lemma CA15_abundancy_le : abundancy CA15 ≤ (15001059752610 : ℝ) / (s
   exact le_trans hhi hcert
 
 private lemma K15_mul_21 : K15 * 21 = CA15 * 2 := by
-  refine nat_eq_of_factorization_eq (Nat.mul_ne_zero K15_pos.ne' (by decide))
-    (Nat.mul_ne_zero CA15_pos.ne' (by decide)) ?_
+  refine nat_eq_of_factorization_eq (𝒳               K15_pos.ne' (by decide))
+    (𝒳               CA15_pos.ne' (by decide)) ?_
   intro p
-  rw [Nat.factorization_mul K15_pos.ne' (by decide),
-      Nat.factorization_mul CA15_pos.ne' (by decide),
+  rw [𝒪                     K15_pos.ne' (by decide),
+      𝒪                     CA15_pos.ne' (by decide),
       Finsupp.coe_add, Finsupp.coe_add, Pi.add_apply, Pi.add_apply,
       K15_factorization, CA15_factorization]
   have h21 : (21 : ℕ) = 3 * 7 := by norm_num
-  rw [h21, Nat.factorization_mul (by decide) (by decide), Finsupp.coe_add, Pi.add_apply,
-      (by decide : Nat.Prime 2).factorization, (by decide : Nat.Prime 3).factorization,
-      (by decide : Nat.Prime 7).factorization,
+  rw [h21, 𝒪                     (by decide) (by decide), Finsupp.coe_add, Pi.add_apply,
+      (by decide : 𝒦         2).factorization, (by decide : 𝒦         3).factorization,
+      (by decide : 𝒦         7).factorization,
       Finsupp.single_apply, Finsupp.single_apply, Finsupp.single_apply]
   by_cases hp : p < 4600 ∧ p.Prime
   · rw [if_pos hp, if_pos hp]
@@ -1489,35 +1496,35 @@ private lemma K15_mul_21 : K15 * 21 = CA15 * 2 := by
     simp [h2, h3, h7]
 
 private lemma gap15_lt :
-    (Real.log (K15 : ℝ) - Real.log (CA15 : ℝ)) +
-      (38550 : ℝ) * (Real.log (abundancy CA15) - Real.log 15) < 0.375 := by
-  have hK15_pos : (0 : ℝ) < K15 := Nat.cast_pos.mpr K15_pos
-  have hCA15_pos : (0 : ℝ) < CA15 := Nat.cast_pos.mpr CA15_pos
-  have hlog_ratio : Real.log (K15 : ℝ) - Real.log (CA15 : ℝ) =
-      Real.log 2 - Real.log 3 - Real.log 7 := by
+    (𝒜        (K15 : ℝ) - 𝒜        (CA15 : ℝ)) +
+      (38550 : ℝ) * (𝒜        (abundancy CA15) - 𝒜        15) < 0.375 := by
+  have hK15_pos : (0 : ℝ) < K15 := 𝒾.mpr            K15_pos
+  have hCA15_pos : (0 : ℝ) < CA15 := 𝒾.mpr            CA15_pos
+  have hlog_ratio : 𝒜        (K15 : ℝ) - 𝒜        (CA15 : ℝ) =
+      𝒜        2 - 𝒜        3 - 𝒜        7 := by
     have hmul : (K15 : ℝ) * 21 = (CA15 : ℝ) * 2 := by exact_mod_cast K15_mul_21
-    have h1 := congrArg Real.log hmul
-    rw [Real.log_mul hK15_pos.ne' (by norm_num),
-        Real.log_mul hCA15_pos.ne' (by norm_num),
-        show (21 : ℝ) = 3 * 7 by norm_num, Real.log_mul (by norm_num) (by norm_num)] at h1
+    have h1 := congrArg 𝒜        hmul
+    rw [𝒰            hK15_pos.ne' (by norm_num),
+        𝒰            hCA15_pos.ne' (by norm_num),
+        show (21 : ℝ) = 3 * 7 by norm_num, 𝒰            (by norm_num) (by norm_num)] at h1
     linarith
   have hCA_ab_pos : 0 < abundancy CA15 := by
     rw [CA15_abundancy]
-    exact Finset.prod_pos fun p hp => primeAbund_pos (Finset.mem_filter.mp hp).2.two_le _
-  have hlog_ex : Real.log (abundancy CA15) - Real.log 15 ≤
+    exact 𝓊               fun p hp => primeAbund_pos (𝒞.mp                 hp).2.two_le _
+  have hlog_ex : 𝒜        (abundancy CA15) - 𝒜        15 ≤
       (15001059752610 / (15 * (scale : ℝ))) - 1 := by
-    rw [← Real.log_div hCA_ab_pos.ne' (by norm_num)]
+    rw [← 𝓎            hCA_ab_pos.ne' (by norm_num)]
     have hdiv_le : abundancy CA15 / 15 ≤ 15001059752610 / (15 * (scale : ℝ)) := by
       have h := CA15_abundancy_le
       have hs : (0 : ℝ) < scale := scale_pos
       rw [div_le_div_iff₀ (by norm_num) (mul_pos (by norm_num) hs)]
       rw [le_div_iff₀ hs] at h
       linarith
-    calc Real.log (abundancy CA15 / 15)
-        ≤ Real.log (15001059752610 / (15 * (scale : ℝ))) :=
-          Real.log_le_log (div_pos hCA_ab_pos (by norm_num)) hdiv_le
+    calc 𝒜        (abundancy CA15 / 15)
+        ≤ 𝒜        (15001059752610 / (15 * (scale : ℝ))) :=
+          𝒶               (div_pos hCA_ab_pos (by norm_num)) hdiv_le
       _ ≤ 15001059752610 / (15 * (scale : ℝ)) - 1 :=
-          Real.log_le_sub_one_of_pos (by unfold scale; norm_num)
+          𝒽                          (by unfold scale; norm_num)
   rw [hlog_ratio]
   unfold scale at hlog_ex
   linarith [log_2_bounds.2, log_3_bounds.1, log_7_bounds.1]
@@ -1579,7 +1586,7 @@ private lemma no_prime_4568_4582 : ∀ p : ℕ, 4567 < p → p < 4583 → ¬ p.P
   have h0 := hdec (p - 4568) (by omega)
   rw [show 4568 + (p - 4568) = p by omega] at h0
   rw [hf] at h0
-  exact Bool.noConfusion h0
+  exact 𝓧                h0
 
 private lemma no_prime_20_22 : ∀ p : ℕ, 19 < p → p < 23 → ¬ p.Prime := by
   intro p h1 h2; have hdec : ∀ d < 3, ¬ (20 + d).Prime := by decide
@@ -1636,22 +1643,22 @@ private lemma c15_cost_nonneg {p : ℕ} (hp : p.Prime) (e : ℕ) :
 set_option maxHeartbeats 800000 in
 private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
   have hne : {m : ℕ | 0 < m ∧ 15 * m ≤ sigma m}.Nonempty := ⟨K15, K15_valid⟩
-  have hmem : 0 < a 15 ∧ 15 * a 15 ≤ sigma (a 15) := Nat.sInf_mem hne
+  have hmem : 0 < a 15 ∧ 15 * a 15 ≤ sigma (a 15) := 𝓮            hne
   have ha_pos : 0 < a 15 := hmem.1
   have ha_sig : 15 * a 15 ≤ sigma (a 15) := hmem.2
   have ha_min : ∀ m : ℕ, 0 < m → 15 * m ≤ sigma m → a 15 ≤ m :=
-    fun m hm1 hm2 => Nat.sInf_le ⟨hm1, hm2⟩
+    fun m hm1 hm2 => 𝓱           ⟨hm1, hm2⟩
   have ha_le : a 15 ≤ K15 := ha_min K15 K15_valid.1 K15_valid.2
-  rw [(by decide : Nat.Prime 2).pow_dvd_iff_le_factorization ha_pos.ne']
+  rw [(by decide : 𝒦         2).pow_dvd_iff_le_factorization ha_pos.ne']
   by_contra h2lt
   have h2le14 : (a 15).factorization 2 ≤ 14 := by omega
   set k := a 15
-  set S := k.primeFactors ∪ (Finset.range 4600).filter Nat.Prime
+  set S := k.primeFactors ∪ (𝒩            4600).filter 𝒦        
   have hSp : ∀ p ∈ S, p.Prime := by
     intro p hp
-    rcases Finset.mem_union.mp hp with h1 | h2
-    · exact Nat.prime_of_mem_primeFactors h1
-    · exact (Finset.mem_filter.mp h2).2
+    rcases 𝓉.mp                hp with h1 | h2
+    · exact 𝒷                             h1
+    · exact (𝒞.mp                 h2).2
   have hterm_nn : ∀ p ∈ S, 0 ≤ phi 38550 p (k.factorization p) - phi 38550 p (c15 p) :=
     fun p hp => c15_cost_nonneg (hSp p hp) _
   have hsum_lt : ∑ p ∈ S, (phi 38550 p (k.factorization p) - phi 38550 p (c15 p)) < 0.375 := by
@@ -1659,19 +1666,19 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
       (c := c15) ha_pos (by decide) ha_le ha_sig (fun p hp => by unfold c15; split_ifs <;> omega)
     exact lt_of_le_of_lt hgap gap15_lt
   have hsingle : ∀ p ∈ S, phi 38550 p (k.factorization p) - phi 38550 p (c15 p) < 0.375 :=
-    fun p hp => lt_of_le_of_lt (Finset.single_le_sum hterm_nn hp) hsum_lt
+    fun p hp => lt_of_le_of_lt (𝓘                    hterm_nn hp) hsum_lt
   have hpair : ∀ p q : ℕ, p ∈ S → q ∈ S → p ≠ q →
       (phi 38550 p (k.factorization p) - phi 38550 p (c15 p)) +
       (phi 38550 q (k.factorization q) - phi 38550 q (c15 q)) < 0.375 := by
     intro p q hp hq hpq
     have hsub : ({p, q} : Finset ℕ) ⊆ S := by
-      intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      intro x hx; simp only [𝓂                , 𝓋                   ] at hx
       rcases hx with rfl | rfl <;> assumption
-    have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun x hx _ => hterm_nn x hx)
-    rw [Finset.sum_pair hpq] at hle
+    have hle := 𝓌                                     hsub (fun x hx _ => hterm_nn x hx)
+    rw [𝓣               hpq] at hle
     exact lt_of_le_of_lt hle hsum_lt
   have hmemS : ∀ p : ℕ, p < 4600 → p.Prime → p ∈ S := fun p hlt hp =>
-    Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, hp⟩)
+    𝓗                      _ (𝒞.mpr                 ⟨𝒬.mpr                hlt, hp⟩)
   -- Establish exponent bounds for all primes <= 4567
   have h2eq : k.factorization 2 = 14 := by
     by_contra hne
@@ -1813,20 +1820,20 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
       hp.two_le (by linarith) (by omega)
     linarith
   -- Now split into 3 cases on 4567 ∣ k and 4583 ∣ k
-  have hp4567 : Nat.Prime 4567 := (isPrimeFast_iff (by decide)).mp (by decide)
-  have hp4583 : Nat.Prime 4583 := (isPrimeFast_iff (by decide)).mp (by decide)
+  have hp4567 : 𝒦         4567 := (isPrimeFast_iff (by decide)).mp (by decide)
+  have hp4583 : 𝒦         4583 := (isPrimeFast_iff (by decide)).mp (by decide)
   by_cases hd4567 : 4567 ∣ k
   · by_cases hd4583 : 4583 ∣ k
     · -- Case 2: 4583 ∣ k => k * (3*5*7*89) >= CA15 * 4583 => k > K15
       have hfac_4583 : 1 ≤ k.factorization 4583 :=
         (hp4583.dvd_iff_one_le_factorization ha_pos.ne').mp hd4583
       have hdvd : CA15 * 4583 ∣ k * (3 * 5 * 7 * 89) := by
-        rw [← Nat.factorization_le_iff_dvd
-            (Nat.mul_ne_zero CA15_pos.ne' hp4583.ne_zero)
-            (Nat.mul_ne_zero ha_pos.ne' (by decide))]
+        rw [← 𝒱                           
+            (𝒳               CA15_pos.ne' hp4583.ne_zero)
+            (𝒳               ha_pos.ne' (by decide))]
         intro p
-        rw [Nat.factorization_mul CA15_pos.ne' hp4583.ne_zero,
-            Nat.factorization_mul ha_pos.ne' (by decide),
+        rw [𝒪                     CA15_pos.ne' hp4583.ne_zero,
+            𝒪                     ha_pos.ne' (by decide),
             Finsupp.coe_add, Finsupp.coe_add, Pi.add_apply, Pi.add_apply,
             CA15_factorization, hp4583.factorization, Finsupp.single_apply]
         by_cases hp : p.Prime
@@ -1874,12 +1881,12 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
                 omega
             · rw [if_neg (fun h => hlt h.1)]; omega
         · rw [if_neg (fun h => hp h.2), if_neg (fun h => hp (by subst h; exact hp4583))]; omega
-      have hle := Nat.le_of_dvd (Nat.mul_pos ha_pos (by decide)) hdvd
+      have hle := 𝒸             (𝒹           ha_pos (by decide)) hdvd
       exact lt_contradiction_of_mul ha_le hle K15_mul_21 K15_pos (by decide)
     · -- Case 3: 4567 ∣ k and ¬ (4583 ∣ k)
       have hfac_4567 : 1 ≤ k.factorization 4567 :=
         (hp4567.dvd_iff_one_le_factorization ha_pos.ne').mp hd4567
-      have hfac_4583 : k.factorization 4583 = 0 := Nat.factorization_eq_zero_of_not_dvd hd4583
+      have hfac_4583 : k.factorization 4583 = 0 := 𝒿                                    hd4583
       have hfac_gt_4567 : ∀ p : ℕ, p.Prime → 4567 < p → k.factorization p = 0 := by
         intro p hp hgt
         have hp4583_le : 4583 ≤ p := by
@@ -1936,10 +1943,10 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
           linarith
         -- Now CA15 ∣ k * 5, contradicting k ≤ K15 since K15 * 21 = CA15 * 2!
         have hdvd5 : CA15 ∣ k * 5 := by
-          rw [← Nat.factorization_le_iff_dvd CA15_pos.ne' (Nat.mul_ne_zero ha_pos.ne' (by decide))]
+          rw [← 𝒱                            CA15_pos.ne' (𝒳               ha_pos.ne' (by decide))]
           intro p
-          rw [Nat.factorization_mul ha_pos.ne' (by decide), Finsupp.coe_add, Pi.add_apply,
-              CA15_factorization, (by decide : Nat.Prime 5).factorization, Finsupp.single_apply]
+          rw [𝒪                     ha_pos.ne' (by decide), Finsupp.coe_add, Pi.add_apply,
+              CA15_factorization, (by decide : 𝒦         5).factorization, Finsupp.single_apply]
           by_cases hp : p < 4600 ∧ p.Prime
           · rw [if_pos hp]
             by_cases hle4567 : p ≤ 4567
@@ -1963,17 +1970,17 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
             · have hc0 : c15 p = 0 := by unfold c15; split_ifs <;> omega
               omega
           · rw [if_neg hp]; omega
-        have hle5 := Nat.le_of_dvd (Nat.mul_pos ha_pos (by decide)) hdvd5
+        have hle5 := 𝒸             (𝒹           ha_pos (by decide)) hdvd5
         exact lt_contradiction_of_mul1 ha_le hle5 K15_mul_21 K15_pos (by decide)
       -- Helper for abundancy upper bound when k.primeFactors ⊆ (range 4600).filter Prime
-      have hk_pf : k.primeFactors ⊆ (Finset.range 4600).filter Nat.Prime := by
+      have hk_pf : k.primeFactors ⊆ (𝒩            4600).filter 𝒦         := by
         intro p hp
-        have h1 := Nat.mem_primeFactors.mp hp
+        have h1 := 𝓅.mp                    hp
         have hpos : 0 < k.factorization p := (h1.1.dvd_iff_one_le_factorization h1.2.2).mp h1.2.1
         have hle : p ≤ 4567 := by
           by_contra hgt; push Not at hgt
           have := hfac_gt_4567 p h1.1 hgt; omega
-        exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), h1.1⟩
+        exact 𝒞.mpr                 ⟨𝒬.mpr                (by omega), h1.1⟩
       -- Subcase 3a: k.factorization 89 = 1 vs Subcase 3b: k.factorization 89 = 2
       have h89_ub : k.factorization 89 ≤ 2 := by
         have := hub_other 89 (by decide) (by decide) (by decide) (by decide)
@@ -2005,20 +2012,20 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
         by_cases h11le3 : k.factorization 11 ≤ 3
         · -- Then k.factorization p <= c15 p for all p, and at 89 it is 1 < 2
           have hab_le : abundancy k * stepRatio 89 1 ≤ abundancy CA15 := by
-            set P := (Finset.range 4600).filter Nat.Prime
-            have h89P : 89 ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩
-            rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (Finset.mem_filter.mp hp).2),
+            set P := (𝒩            4600).filter 𝒦        
+            have h89P : 89 ∈ P := 𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩
+            rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (𝒞.mp                 hp).2),
                 CA15_abundancy,
-                ← Finset.mul_prod_erase P (fun p => primeAbund p (k.factorization p)) h89P,
-                ← Finset.mul_prod_erase P (fun p => primeAbund p (c15 p)) h89P]
+                ← 𝒯                     P (fun p => primeAbund p (k.factorization p)) h89P,
+                ← 𝒯                     P (fun p => primeAbund p (c15 p)) h89P]
             have h89_eq : primeAbund 89 (k.factorization 89) * stepRatio 89 1 = primeAbund 89 (c15 89) := by
               rw [h89eq1, show c15 89 = 2 by decide, ← primeAbund_succ (by decide)]
             have hrest : ∏ p ∈ P.erase 89, primeAbund p (k.factorization p) ≤
                 ∏ p ∈ P.erase 89, primeAbund p (c15 p) := by
-              refine Finset.prod_le_prod
-                (fun p hp => (primeAbund_pos (Finset.mem_filter.mp (Finset.mem_of_mem_erase hp)).2.two_le _).le)
+              refine 𝒵                  
+                (fun p hp => (primeAbund_pos (𝒞.mp                 (𝒢                       hp)).2.two_le _).le)
                 (fun p hp => ?_)
-              have hpf := Finset.mem_filter.mp (Finset.mem_of_mem_erase hp)
+              have hpf := 𝒞.mp                 (𝒢                       hp)
               refine primeAbund_mono hpf.2.two_le ?_
               by_cases hle4567 : p ≤ 4567
               · by_cases h11 : p = 11
@@ -2026,7 +2033,7 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
                 · by_cases h23 : p = 23
                   · subst h23; have : c15 23 = 2 := (by decide); omega
                   · exact hub_other p hpf.2 hle4567 h11 h23
-              · rw [hfac_gt_4567 p hpf.2 (by omega)]; exact Nat.zero_le _
+              · rw [hfac_gt_4567 p hpf.2 (by omega)]; exact 𝓁           _
             calc (primeAbund 89 (k.factorization 89) *
                     ∏ p ∈ P.erase 89, primeAbund p (k.factorization p)) * stepRatio 89 1
                 = (primeAbund 89 (k.factorization 89) * stepRatio 89 1) *
@@ -2049,14 +2056,14 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
             by_contra h7ne
             have h7eq5 : k.factorization 7 = 5 := by omega
             have hdvd : CA15 * 11 ∣ k * 89 := by
-              rw [← Nat.factorization_le_iff_dvd (Nat.mul_ne_zero CA15_pos.ne' (by decide))
-                  (Nat.mul_ne_zero ha_pos.ne' (by decide))]
+              rw [← 𝒱                            (𝒳               CA15_pos.ne' (by decide))
+                  (𝒳               ha_pos.ne' (by decide))]
               intro p
-              rw [Nat.factorization_mul CA15_pos.ne' (by decide),
-                  Nat.factorization_mul ha_pos.ne' (by decide),
+              rw [𝒪                     CA15_pos.ne' (by decide),
+                  𝒪                     ha_pos.ne' (by decide),
                   Finsupp.coe_add, Finsupp.coe_add, Pi.add_apply, Pi.add_apply,
                   CA15_factorization,
-                  (by decide : Nat.Prime 11).factorization, (by decide : Nat.Prime 89).factorization,
+                  (by decide : 𝒦         11).factorization, (by decide : 𝒦         89).factorization,
                   Finsupp.single_apply, Finsupp.single_apply]
               by_cases hp : p < 4600 ∧ p.Prime
               · rw [if_pos hp]
@@ -2088,43 +2095,43 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
               · rw [if_neg hp]
                 have hne11 : (11 : ℕ) ≠ p := fun h => hp ⟨by omega, by subst h; decide⟩
                 simp [hne11]
-            have hle := Nat.le_of_dvd (Nat.mul_pos ha_pos (by decide)) hdvd
+            have hle := 𝒸             (𝒹           ha_pos (by decide)) hdvd
             exact lt_contradiction_of_mul ha_le hle K15_mul_21 K15_pos (by decide)
           -- Now v_7 = 4, v_89 = 1, v_11 = 4, all others <= c15: abundancy < 15!
           have hab_le : abundancy k * (stepRatio 7 4 * stepRatio 89 1) ≤
               abundancy CA15 * stepRatio 11 3 := by
-            set P := (Finset.range 4600).filter Nat.Prime
-            have h7P : 7 ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩
-            have h11P : 11 ∈ P.erase 7 := Finset.mem_erase.mpr ⟨by decide,
-              Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩
-            have h89P : 89 ∈ (P.erase 7).erase 11 := Finset.mem_erase.mpr ⟨by decide,
-              Finset.mem_erase.mpr ⟨by decide,
-                Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩⟩
+            set P := (𝒩            4600).filter 𝒦        
+            have h7P : 7 ∈ P := 𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩
+            have h11P : 11 ∈ P.erase 7 := 𝒥.mpr                ⟨by decide,
+              𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩
+            have h89P : 89 ∈ (P.erase 7).erase 11 := 𝒥.mpr                ⟨by decide,
+              𝒥.mpr                ⟨by decide,
+                𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩⟩
             set P' := ((P.erase 7).erase 11).erase 89
             have hsplit : ∀ f : ℕ → ℝ,
                 (∏ p ∈ P, f p) = f 7 * (f 11 * (f 89 * ∏ p ∈ P', f p)) := by
               intro f
-              rw [← Finset.mul_prod_erase P f h7P, ← Finset.mul_prod_erase (P.erase 7) f h11P,
-                  ← Finset.mul_prod_erase ((P.erase 7).erase 11) f h89P]
-            rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (Finset.mem_filter.mp hp).2),
+              rw [← 𝒯                     P f h7P, ← 𝒯                     (P.erase 7) f h11P,
+                  ← 𝒯                     ((P.erase 7).erase 11) f h89P]
+            rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (𝒞.mp                 hp).2),
                 CA15_abundancy, hsplit, hsplit]
             have hrest : ∏ p ∈ P', primeAbund p (k.factorization p) ≤
                 ∏ p ∈ P', primeAbund p (c15 p) := by
-              refine Finset.prod_le_prod
-                (fun p hp => (primeAbund_pos (Finset.mem_filter.mp
-                  (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp)))).2.two_le _).le)
+              refine 𝒵                  
+                (fun p hp => (primeAbund_pos (𝒞.mp                
+                  (𝒢                       (𝒢                       (𝒢                       hp)))).2.two_le _).le)
                 (fun p hp => ?_)
-              have hne89 : p ≠ 89 := (Finset.mem_erase.mp hp).1
-              have hp2 := (Finset.mem_erase.mp hp).2
-              have hne11 : p ≠ 11 := (Finset.mem_erase.mp hp2).1
-              have hp3 := (Finset.mem_erase.mp hp2).2
-              have hpf := Finset.mem_filter.mp (Finset.mem_of_mem_erase hp3)
+              have hne89 : p ≠ 89 := (𝒥.mp                hp).1
+              have hp2 := (𝒥.mp                hp).2
+              have hne11 : p ≠ 11 := (𝒥.mp                hp2).1
+              have hp3 := (𝒥.mp                hp2).2
+              have hpf := 𝒞.mp                 (𝒢                       hp3)
               refine primeAbund_mono hpf.2.two_le ?_
               by_cases hle4567 : p ≤ 4567
               · by_cases h23 : p = 23
                 · subst h23; have : c15 23 = 2 := (by decide); omega
                 · exact hub_other p hpf.2 hle4567 hne11 h23
-              · rw [hfac_gt_4567 p hpf.2 (by omega)]; exact Nat.zero_le _
+              · rw [hfac_gt_4567 p hpf.2 (by omega)]; exact 𝓁           _
             have h7_eq : primeAbund 7 (k.factorization 7) * stepRatio 7 4 = primeAbund 7 (c15 7) := by
               rw [h7eq4, show c15 7 = 5 by decide, ← primeAbund_succ (by decide)]
             have h89_eq : primeAbund 89 (k.factorization 89) * stepRatio 89 1 = primeAbund 89 (c15 89) := by
@@ -2190,17 +2197,17 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
         have h11le3 : k.factorization 11 ≤ 3 := by
           by_contra hgt; push Not at hgt
           have hdvd : CA15 * 11 ∣ k * 21 := by
-            rw [← Nat.factorization_le_iff_dvd (Nat.mul_ne_zero CA15_pos.ne' (by decide))
-                (Nat.mul_ne_zero ha_pos.ne' (by decide))]
+            rw [← 𝒱                            (𝒳               CA15_pos.ne' (by decide))
+                (𝒳               ha_pos.ne' (by decide))]
             intro p
-            rw [Nat.factorization_mul CA15_pos.ne' (by decide),
-                Nat.factorization_mul ha_pos.ne' (by decide),
+            rw [𝒪                     CA15_pos.ne' (by decide),
+                𝒪                     ha_pos.ne' (by decide),
                 Finsupp.coe_add, Finsupp.coe_add, Pi.add_apply, Pi.add_apply,
-                CA15_factorization, (by decide : Nat.Prime 11).factorization,
+                CA15_factorization, (by decide : 𝒦         11).factorization,
                 Finsupp.single_apply]
             have h21f : (21 : ℕ) = 3 * 7 := by norm_num
-            rw [h21f, Nat.factorization_mul (by decide) (by decide), Finsupp.coe_add, Pi.add_apply,
-                (by decide : Nat.Prime 3).factorization, (by decide : Nat.Prime 7).factorization,
+            rw [h21f, 𝒪                     (by decide) (by decide), Finsupp.coe_add, Pi.add_apply,
+                (by decide : 𝒦         3).factorization, (by decide : 𝒦         7).factorization,
                 Finsupp.single_apply, Finsupp.single_apply]
             by_cases hp : p < 4600 ∧ p.Prime
             · rw [if_pos hp]
@@ -2220,23 +2227,23 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
             · rw [if_neg hp]
               have hne11 : (11 : ℕ) ≠ p := fun h => hp ⟨by omega, by subst h; decide⟩
               simp [hne11]
-          have hle := Nat.le_of_dvd (Nat.mul_pos ha_pos (by decide)) hdvd
+          have hle := 𝒸             (𝒹           ha_pos (by decide)) hdvd
           exact lt_contradiction_of_mul ha_le hle K15_mul_21 K15_pos (by decide)
         -- If v_23 >= 3, then CA15 * 23 ∣ k * 21 => contradiction with k ≤ K15
         have h23le2 : k.factorization 23 ≤ 2 := by
           by_contra hgt; push Not at hgt
           have hdvd : CA15 * 23 ∣ k * 21 := by
-            rw [← Nat.factorization_le_iff_dvd (Nat.mul_ne_zero CA15_pos.ne' (by decide))
-                (Nat.mul_ne_zero ha_pos.ne' (by decide))]
+            rw [← 𝒱                            (𝒳               CA15_pos.ne' (by decide))
+                (𝒳               ha_pos.ne' (by decide))]
             intro p
-            rw [Nat.factorization_mul CA15_pos.ne' (by decide),
-                Nat.factorization_mul ha_pos.ne' (by decide),
+            rw [𝒪                     CA15_pos.ne' (by decide),
+                𝒪                     ha_pos.ne' (by decide),
                 Finsupp.coe_add, Finsupp.coe_add, Pi.add_apply, Pi.add_apply,
-                CA15_factorization, (by decide : Nat.Prime 23).factorization,
+                CA15_factorization, (by decide : 𝒦         23).factorization,
                 Finsupp.single_apply]
             have h21f : (21 : ℕ) = 3 * 7 := by norm_num
-            rw [h21f, Nat.factorization_mul (by decide) (by decide), Finsupp.coe_add, Pi.add_apply,
-                (by decide : Nat.Prime 3).factorization, (by decide : Nat.Prime 7).factorization,
+            rw [h21f, 𝒪                     (by decide) (by decide), Finsupp.coe_add, Pi.add_apply,
+                (by decide : 𝒦         3).factorization, (by decide : 𝒦         7).factorization,
                 Finsupp.single_apply, Finsupp.single_apply]
             by_cases hp : p < 4600 ∧ p.Prime
             · rw [if_pos hp]
@@ -2256,18 +2263,18 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
             · rw [if_neg hp]
               have hne23 : (23 : ℕ) ≠ p := fun h => hp ⟨by omega, by subst h; decide⟩
               simp [hne23]
-          have hle := Nat.le_of_dvd (Nat.mul_pos ha_pos (by decide)) hdvd
+          have hle := 𝒸             (𝒹           ha_pos (by decide)) hdvd
           exact lt_contradiction_of_mul ha_le hle K15_mul_21 K15_pos (by decide)
         -- Must have v_3 = 8 (else CA15 ∣ k * 7 => k * 14 >= K15 * 21)
         have h3eq8 : k.factorization 3 = 8 := by
           by_contra h3ne
           have h3eq9 : k.factorization 3 = 9 := by omega
           have hdvd : CA15 ∣ k * 7 := by
-            rw [← Nat.factorization_le_iff_dvd CA15_pos.ne'
-                (Nat.mul_ne_zero ha_pos.ne' (by decide))]
+            rw [← 𝒱                            CA15_pos.ne'
+                (𝒳               ha_pos.ne' (by decide))]
             intro p
-            rw [Nat.factorization_mul ha_pos.ne' (by decide), Finsupp.coe_add, Pi.add_apply,
-                CA15_factorization, (by decide : Nat.Prime 7).factorization,
+            rw [𝒪                     ha_pos.ne' (by decide), Finsupp.coe_add, Pi.add_apply,
+                CA15_factorization, (by decide : 𝒦         7).factorization,
                 Finsupp.single_apply]
             by_cases hp : p < 4600 ∧ p.Prime
             · rw [if_pos hp]
@@ -2280,18 +2287,18 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
               · have hc0 : c15 p = 0 := by unfold c15; split_ifs <;> omega
                 omega
             · rw [if_neg hp]; omega
-          have hle := Nat.le_of_dvd (Nat.mul_pos ha_pos (by decide)) hdvd
+          have hle := 𝒸             (𝒹           ha_pos (by decide)) hdvd
           exact lt_contradiction_of_mul1 ha_le hle K15_mul_21 K15_pos (by decide)
         -- Must have v_7 = 4 (else CA15 ∣ k * 3 => k * 6 >= K15 * 21)
         have h7eq4 : k.factorization 7 = 4 := by
           by_contra h7ne
           have h7eq5 : k.factorization 7 = 5 := by omega
           have hdvd : CA15 ∣ k * 3 := by
-            rw [← Nat.factorization_le_iff_dvd CA15_pos.ne'
-                (Nat.mul_ne_zero ha_pos.ne' (by decide))]
+            rw [← 𝒱                            CA15_pos.ne'
+                (𝒳               ha_pos.ne' (by decide))]
             intro p
-            rw [Nat.factorization_mul ha_pos.ne' (by decide), Finsupp.coe_add, Pi.add_apply,
-                CA15_factorization, (by decide : Nat.Prime 3).factorization,
+            rw [𝒪                     ha_pos.ne' (by decide), Finsupp.coe_add, Pi.add_apply,
+                CA15_factorization, (by decide : 𝒦         3).factorization,
                 Finsupp.single_apply]
             by_cases hp : p < 4600 ∧ p.Prime
             · rw [if_pos hp]
@@ -2304,28 +2311,28 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
               · have hc0 : c15 p = 0 := by unfold c15; split_ifs <;> omega
                 omega
             · rw [if_neg hp]; omega
-          have hle := Nat.le_of_dvd (Nat.mul_pos ha_pos (by decide)) hdvd
+          have hle := 𝒸             (𝒹           ha_pos (by decide)) hdvd
           exact lt_contradiction_of_mul1 ha_le hle K15_mul_21 K15_pos (by decide)
         -- Now v_3 = 8, v_7 = 4, and all other primes <= c15: abundancy < 15!
         have hab_le : abundancy k * (stepRatio 3 8 * stepRatio 7 4) ≤ abundancy CA15 := by
-          set P := (Finset.range 4600).filter Nat.Prime
-          have h3P : 3 ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩
-          have h7P : 7 ∈ P.erase 3 := Finset.mem_erase.mpr ⟨by decide,
-            Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩
+          set P := (𝒩            4600).filter 𝒦        
+          have h3P : 3 ∈ P := 𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩
+          have h7P : 7 ∈ P.erase 3 := 𝒥.mpr                ⟨by decide,
+            𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩
           set P' := (P.erase 3).erase 7
           have hsplit : ∀ f : ℕ → ℝ, (∏ p ∈ P, f p) = f 3 * (f 7 * ∏ p ∈ P', f p) := by
             intro f
-            rw [← Finset.mul_prod_erase P f h3P, ← Finset.mul_prod_erase (P.erase 3) f h7P]
-          rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (Finset.mem_filter.mp hp).2),
+            rw [← 𝒯                     P f h3P, ← 𝒯                     (P.erase 3) f h7P]
+          rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (𝒞.mp                 hp).2),
               CA15_abundancy, hsplit, hsplit]
           have hrest : ∏ p ∈ P', primeAbund p (k.factorization p) ≤
               ∏ p ∈ P', primeAbund p (c15 p) := by
-            refine Finset.prod_le_prod
-              (fun p hp => (primeAbund_pos (Finset.mem_filter.mp
-                (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp))).2.two_le _).le)
+            refine 𝒵                  
+              (fun p hp => (primeAbund_pos (𝒞.mp                
+                (𝒢                       (𝒢                       hp))).2.two_le _).le)
               (fun p hp => ?_)
-            have hpf := Finset.mem_filter.mp
-              (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp))
+            have hpf := 𝒞.mp                
+              (𝒢                       (𝒢                       hp))
             refine primeAbund_mono hpf.2.two_le ?_
             by_cases hle4567 : p ≤ 4567
             · by_cases h11 : p = 11
@@ -2333,7 +2340,7 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
               · by_cases h23 : p = 23
                 · subst h23; have : c15 23 = 2 := (by decide); omega
                 · exact hub_other p hpf.2 hle4567 h11 h23
-            · rw [hfac_gt_4567 p hpf.2 (by omega)]; exact Nat.zero_le _
+            · rw [hfac_gt_4567 p hpf.2 (by omega)]; exact 𝓁           _
           have h3_eq : primeAbund 3 (k.factorization 3) * stepRatio 3 8 = primeAbund 3 (c15 3) := by
             rw [h3eq8, show c15 3 = 9 by decide, ← primeAbund_succ (by decide)]
           have h7_eq : primeAbund 7 (k.factorization 7) * stepRatio 7 4 = primeAbund 7 (c15 7) := by
@@ -2364,53 +2371,53 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
         unfold scale at hle15
         norm_num at hle15
   · -- Case 1: ¬ (4567 ∣ k) => v_q(k) = 0 for all q >= 4567, abundancy < 15!
-    have hfac_4567 : k.factorization 4567 = 0 := Nat.factorization_eq_zero_of_not_dvd hd4567
+    have hfac_4567 : k.factorization 4567 = 0 := 𝒿                                    hd4567
     have hfac_ge_4567 : ∀ p : ℕ, p.Prime → 4567 ≤ p → k.factorization p = 0 := by
       intro p hp hge
       rcases eq_or_lt_of_le hge with rfl | hlt
       · exact hfac_4567
       · have hmono := factorization_anti_of_minimal ha_pos ha_sig ha_min hp4567 hp hlt
         omega
-    have hk_pf : k.primeFactors ⊆ (Finset.range 4600).filter Nat.Prime := by
+    have hk_pf : k.primeFactors ⊆ (𝒩            4600).filter 𝒦         := by
       intro p hp
-      have h1 := Nat.mem_primeFactors.mp hp
+      have h1 := 𝓅.mp                    hp
       have hpos : 0 < k.factorization p := (h1.1.dvd_iff_one_le_factorization h1.2.2).mp h1.2.1
       have hlt : p < 4567 := by
         by_contra hge; push Not at hge
         have := hfac_ge_4567 p h1.1 hge; omega
-      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), h1.1⟩
+      exact 𝒞.mpr                 ⟨𝒬.mpr                (by omega), h1.1⟩
     have hab_le : abundancy k * stepRatio 4567 0 ≤
         abundancy CA15 * (stepRatio 11 3 * stepRatio 23 2) := by
-      set P := (Finset.range 4600).filter Nat.Prime
-      have h4567P : 4567 ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), hp4567⟩
-      have h11P : 11 ∈ P.erase 4567 := Finset.mem_erase.mpr ⟨by decide,
-        Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩
-      have h23P : 23 ∈ (P.erase 4567).erase 11 := Finset.mem_erase.mpr ⟨by decide,
-        Finset.mem_erase.mpr ⟨by decide,
-          Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩⟩
+      set P := (𝒩            4600).filter 𝒦        
+      have h4567P : 4567 ∈ P := 𝒞.mpr                 ⟨𝒬.mpr                (by decide), hp4567⟩
+      have h11P : 11 ∈ P.erase 4567 := 𝒥.mpr                ⟨by decide,
+        𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩
+      have h23P : 23 ∈ (P.erase 4567).erase 11 := 𝒥.mpr                ⟨by decide,
+        𝒥.mpr                ⟨by decide,
+          𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩⟩
       set P' := ((P.erase 4567).erase 11).erase 23
       have hsplit : ∀ f : ℕ → ℝ,
           (∏ p ∈ P, f p) = f 4567 * (f 11 * (f 23 * ∏ p ∈ P', f p)) := by
         intro f
-        rw [← Finset.mul_prod_erase P f h4567P, ← Finset.mul_prod_erase (P.erase 4567) f h11P,
-            ← Finset.mul_prod_erase ((P.erase 4567).erase 11) f h23P]
-      rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (Finset.mem_filter.mp hp).2),
+        rw [← 𝒯                     P f h4567P, ← 𝒯                     (P.erase 4567) f h11P,
+            ← 𝒯                     ((P.erase 4567).erase 11) f h23P]
+      rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (𝒞.mp                 hp).2),
           CA15_abundancy, hsplit, hsplit]
       have hrest : ∏ p ∈ P', primeAbund p (k.factorization p) ≤
           ∏ p ∈ P', primeAbund p (c15 p) := by
-        refine Finset.prod_le_prod
-          (fun p hp => (primeAbund_pos (Finset.mem_filter.mp
-            (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp)))).2.two_le _).le)
+        refine 𝒵                  
+          (fun p hp => (primeAbund_pos (𝒞.mp                
+            (𝒢                       (𝒢                       (𝒢                       hp)))).2.two_le _).le)
           (fun p hp => ?_)
-        have hne23 : p ≠ 23 := (Finset.mem_erase.mp hp).1
-        have hp2 := (Finset.mem_erase.mp hp).2
-        have hne11 : p ≠ 11 := (Finset.mem_erase.mp hp2).1
-        have hp3 := (Finset.mem_erase.mp hp2).2
-        have hpf := Finset.mem_filter.mp (Finset.mem_of_mem_erase hp3)
+        have hne23 : p ≠ 23 := (𝒥.mp                hp).1
+        have hp2 := (𝒥.mp                hp).2
+        have hne11 : p ≠ 11 := (𝒥.mp                hp2).1
+        have hp3 := (𝒥.mp                hp2).2
+        have hpf := 𝒞.mp                 (𝒢                       hp3)
         refine primeAbund_mono hpf.2.two_le ?_
         by_cases hle4567 : p ≤ 4567
         · exact hub_other p hpf.2 hle4567 hne11 hne23
-        · rw [hfac_ge_4567 p hpf.2 (by omega)]; exact Nat.zero_le _
+        · rw [hfac_ge_4567 p hpf.2 (by omega)]; exact 𝓁           _
       have h4567_eq : primeAbund 4567 (k.factorization 4567) * stepRatio 4567 0 =
           primeAbund 4567 (c15 4567) := by
         rw [hfac_4567, show c15 4567 = 1 by decide, ← primeAbund_succ hp4567.two_le]
@@ -2424,8 +2431,8 @@ private lemma two_pow_15_dvd_a15 : 2 ^ 15 ∣ a 15 := by
       have h11_pos := primeAbund_pos (by decide : 2 ≤ 11) (k.factorization 11)
       have h23_pos := primeAbund_pos (by decide : 2 ≤ 23) (k.factorization 23)
       have hrest_pos : 0 ≤ ∏ p ∈ P', primeAbund p (k.factorization p) :=
-        Finset.prod_nonneg fun p hp => (primeAbund_pos (Finset.mem_filter.mp
-          (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp)))).2.two_le _).le
+        𝓆                  fun p hp => (primeAbund_pos (𝒞.mp                
+          (𝒢                       (𝒢                       (𝒢                       hp)))).2.two_le _).le
       have hprod11_23 : primeAbund 11 (k.factorization 11) * primeAbund 23 (k.factorization 23) ≤
           (primeAbund 11 (c15 11) * stepRatio 11 3) * (primeAbund 23 (c15 23) * stepRatio 23 2) :=
         mul_le_mul h11_le h23_le h23_pos.le
@@ -2506,10 +2513,10 @@ private lemma K16_factorization (p : ℕ) :
     K16.factorization p = if p < 8100 ∧ p.Prime then k16Exp p else 0 :=
   factorization_natFromExp k16Exp 8100 p
 private lemma CA16_abundancy :
-    abundancy CA16 = ∏ p ∈ (Finset.range 8100).filter Nat.Prime, primeAbund p (c16 p) :=
+    abundancy CA16 = ∏ p ∈ (𝒩            8100).filter 𝒦        , primeAbund p (c16 p) :=
   abundancy_natFromExp c16 8100
 private lemma K16_abundancy :
-    abundancy K16 = ∏ p ∈ (Finset.range 8100).filter Nat.Prime, primeAbund p (k16Exp p) :=
+    abundancy K16 = ∏ p ∈ (𝒩            8100).filter 𝒦        , primeAbund p (k16Exp p) :=
   abundancy_natFromExp k16Exp 8100
 
 private lemma K16_valid : 0 < K16 ∧ 16 * K16 ≤ sigma K16 := by
@@ -2522,7 +2529,7 @@ private lemma K16_valid : 0 < K16 ∧ 16 * K16 ≤ sigma K16 := by
     rw [K16_abundancy]
     exact le_trans hcert hlo
   unfold abundancy at hab
-  rw [le_div_iff₀ (Nat.cast_pos.mpr K16_pos)] at hab
+  rw [le_div_iff₀ (𝒾.mpr            K16_pos)] at hab
   exact_mod_cast hab
 
 private lemma CA16_abundancy_le : abundancy CA16 ≤ (16000268712588 : ℝ) / (scale : ℝ) := by
@@ -2535,12 +2542,12 @@ private lemma CA16_abundancy_le : abundancy CA16 ≤ (16000268712588 : ℝ) / (s
   exact le_trans hhi hcert
 
 private lemma K16_mul_2 : K16 * 2 = CA16 := by
-  refine nat_eq_of_factorization_eq (Nat.mul_ne_zero K16_pos.ne' (by decide)) CA16_pos.ne' ?_
+  refine nat_eq_of_factorization_eq (𝒳               K16_pos.ne' (by decide)) CA16_pos.ne' ?_
   intro p
-  rw [Nat.factorization_mul K16_pos.ne' (by decide),
+  rw [𝒪                     K16_pos.ne' (by decide),
       Finsupp.coe_add, Pi.add_apply,
       K16_factorization, CA16_factorization,
-      (by decide : Nat.Prime 2).factorization, Finsupp.single_apply]
+      (by decide : 𝒦         2).factorization, Finsupp.single_apply]
   by_cases hp : p < 8100 ∧ p.Prime
   · rw [if_pos hp, if_pos hp]
     unfold k16Exp c16
@@ -2552,32 +2559,32 @@ private lemma K16_mul_2 : K16 * 2 = CA16 := by
     simp [h2]
 
 private lemma gap16_lt :
-    (Real.log (K16 : ℝ) - Real.log (CA16 : ℝ)) +
-      (72040 : ℝ) * (Real.log (abundancy CA16) - Real.log 16) < 0.52 := by
-  have hK16_pos : (0 : ℝ) < K16 := Nat.cast_pos.mpr K16_pos
-  have hCA16_pos : (0 : ℝ) < CA16 := Nat.cast_pos.mpr CA16_pos
-  have hlog_ratio : Real.log (K16 : ℝ) - Real.log (CA16 : ℝ) = -Real.log 2 := by
+    (𝒜        (K16 : ℝ) - 𝒜        (CA16 : ℝ)) +
+      (72040 : ℝ) * (𝒜        (abundancy CA16) - 𝒜        16) < 0.52 := by
+  have hK16_pos : (0 : ℝ) < K16 := 𝒾.mpr            K16_pos
+  have hCA16_pos : (0 : ℝ) < CA16 := 𝒾.mpr            CA16_pos
+  have hlog_ratio : 𝒜        (K16 : ℝ) - 𝒜        (CA16 : ℝ) = -𝒜        2 := by
     have hmul : (K16 : ℝ) * 2 = (CA16 : ℝ) := by exact_mod_cast K16_mul_2
-    have h1 := congrArg Real.log hmul
-    rw [Real.log_mul hK16_pos.ne' (by norm_num)] at h1
+    have h1 := congrArg 𝒜        hmul
+    rw [𝒰            hK16_pos.ne' (by norm_num)] at h1
     linarith
   have hCA_ab_pos : 0 < abundancy CA16 := by
     rw [CA16_abundancy]
-    exact Finset.prod_pos fun p hp => primeAbund_pos (Finset.mem_filter.mp hp).2.two_le _
-  have hlog_ex : Real.log (abundancy CA16) - Real.log 16 ≤
+    exact 𝓊               fun p hp => primeAbund_pos (𝒞.mp                 hp).2.two_le _
+  have hlog_ex : 𝒜        (abundancy CA16) - 𝒜        16 ≤
       (16000268712588 / (16 * (scale : ℝ))) - 1 := by
-    rw [← Real.log_div hCA_ab_pos.ne' (by norm_num)]
+    rw [← 𝓎            hCA_ab_pos.ne' (by norm_num)]
     have hdiv_le : abundancy CA16 / 16 ≤ 16000268712588 / (16 * (scale : ℝ)) := by
       have h := CA16_abundancy_le
       have hs : (0 : ℝ) < scale := scale_pos
       rw [div_le_div_iff₀ (by norm_num) (mul_pos (by norm_num) hs)]
       rw [le_div_iff₀ hs] at h
       linarith
-    calc Real.log (abundancy CA16 / 16)
-        ≤ Real.log (16000268712588 / (16 * (scale : ℝ))) :=
-          Real.log_le_log (div_pos hCA_ab_pos (by norm_num)) hdiv_le
+    calc 𝒜        (abundancy CA16 / 16)
+        ≤ 𝒜        (16000268712588 / (16 * (scale : ℝ))) :=
+          𝒶               (div_pos hCA_ab_pos (by norm_num)) hdiv_le
       _ ≤ 16000268712588 / (16 * (scale : ℝ)) - 1 :=
-          Real.log_le_sub_one_of_pos (by unfold scale; norm_num)
+          𝒽                          (by unfold scale; norm_num)
   rw [hlog_ratio]
   unfold scale at hlog_ex
   linarith [log_2_bounds.1]
@@ -2650,7 +2657,7 @@ private lemma no_prime_8012_8016 : ∀ p : ℕ, 8011 < p → p < 8017 → ¬ p.P
   have h0 := hdec (p - 8012) (by omega)
   rw [show 8012 + (p - 8012) = p by omega] at h0
   rw [hf] at h0
-  exact Bool.noConfusion h0
+  exact 𝓧                h0
 
 private lemma c16_cost_nonneg {p : ℕ} (hp : p.Prime) (e : ℕ) :
     0 ≤ phi 72040 p e - phi 72040 p (c16 p) := by
@@ -2693,22 +2700,22 @@ private lemma c16_cost_nonneg {p : ℕ} (hp : p.Prime) (e : ℕ) :
 
 private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
   have hne : {m : ℕ | 0 < m ∧ 16 * m ≤ sigma m}.Nonempty := ⟨K16, K16_valid⟩
-  have hmem : 0 < a 16 ∧ 16 * a 16 ≤ sigma (a 16) := Nat.sInf_mem hne
+  have hmem : 0 < a 16 ∧ 16 * a 16 ≤ sigma (a 16) := 𝓮            hne
   have ha_pos : 0 < a 16 := hmem.1
   have ha_sig : 16 * a 16 ≤ sigma (a 16) := hmem.2
   have ha_min : ∀ m : ℕ, 0 < m → 16 * m ≤ sigma m → a 16 ≤ m :=
-    fun m hm1 hm2 => Nat.sInf_le ⟨hm1, hm2⟩
+    fun m hm1 hm2 => 𝓱           ⟨hm1, hm2⟩
   have ha_le : a 16 ≤ K16 := ha_min K16 K16_valid.1 K16_valid.2
   intro hdvd2
   have h2ge15 : 15 ≤ (a 16).factorization 2 :=
-    ((by decide : Nat.Prime 2).pow_dvd_iff_le_factorization ha_pos.ne').mp hdvd2
+    ((by decide : 𝒦         2).pow_dvd_iff_le_factorization ha_pos.ne').mp hdvd2
   set k := a 16
-  set S := k.primeFactors ∪ (Finset.range 8100).filter Nat.Prime
+  set S := k.primeFactors ∪ (𝒩            8100).filter 𝒦        
   have hSp : ∀ p ∈ S, p.Prime := by
     intro p hp
-    rcases Finset.mem_union.mp hp with h1 | h2
-    · exact Nat.prime_of_mem_primeFactors h1
-    · exact (Finset.mem_filter.mp h2).2
+    rcases 𝓉.mp                hp with h1 | h2
+    · exact 𝒷                             h1
+    · exact (𝒞.mp                 h2).2
   have hterm_nn : ∀ p ∈ S, 0 ≤ phi 72040 p (k.factorization p) - phi 72040 p (c16 p) :=
     fun p hp => c16_cost_nonneg (hSp p hp) _
   have hsum_lt : ∑ p ∈ S, (phi 72040 p (k.factorization p) - phi 72040 p (c16 p)) < 0.52 := by
@@ -2716,19 +2723,19 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
       (c := c16) ha_pos (by decide) ha_le ha_sig (fun p hp => by unfold c16; split_ifs <;> omega)
     exact lt_of_le_of_lt hgap gap16_lt
   have hsingle : ∀ p ∈ S, phi 72040 p (k.factorization p) - phi 72040 p (c16 p) < 0.52 :=
-    fun p hp => lt_of_le_of_lt (Finset.single_le_sum hterm_nn hp) hsum_lt
+    fun p hp => lt_of_le_of_lt (𝓘                    hterm_nn hp) hsum_lt
   have hpair : ∀ p q : ℕ, p ∈ S → q ∈ S → p ≠ q →
       (phi 72040 p (k.factorization p) - phi 72040 p (c16 p)) +
       (phi 72040 q (k.factorization q) - phi 72040 q (c16 q)) < 0.52 := by
     intro p q hp hq hpq
     have hsub : ({p, q} : Finset ℕ) ⊆ S := by
-      intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      intro x hx; simp only [𝓂                , 𝓋                   ] at hx
       rcases hx with rfl | rfl <;> assumption
-    have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun x hx _ => hterm_nn x hx)
-    rw [Finset.sum_pair hpq] at hle
+    have hle := 𝓌                                     hsub (fun x hx _ => hterm_nn x hx)
+    rw [𝓣               hpq] at hle
     exact lt_of_le_of_lt hle hsum_lt
   have hmemS : ∀ p : ℕ, p < 8100 → p.Prime → p ∈ S := fun p hlt hp =>
-    Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, hp⟩)
+    𝓗                      _ (𝒞.mpr                 ⟨𝒬.mpr                hlt, hp⟩)
   -- Every prime p <= 113 satisfies c16 p <= k.factorization p!
   have hlb_113 : ∀ p : ℕ, p.Prime → p ≤ 113 → c16 p ≤ k.factorization p := by
     intro p hp hp113
@@ -2759,13 +2766,13 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
       have h1 := phi_sub_ge_costDown (M := 72040) (p := p) (c := c16 p) (e := k.factorization p)
         hp.two_le (by linarith) (by omega)
       linarith
-  have hp8011 : Nat.Prime 8011 := (isPrimeFast_iff (by decide)).mp (by decide)
+  have hp8011 : 𝒦         8011 := (isPrimeFast_iff (by decide)).mp (by decide)
   by_cases hd8011 : 8011 ∣ k
   · -- Case 1: 8011 ∣ k => CA16 ∣ k => 2 * K16 <= k, contradicting k <= K16!
     have hfac_8011 : 1 ≤ k.factorization 8011 :=
       (hp8011.dvd_iff_one_le_factorization ha_pos.ne').mp hd8011
     have hdvd : CA16 ∣ k := by
-      rw [← Nat.factorization_le_iff_dvd CA16_pos.ne' ha_pos.ne']
+      rw [← 𝒱                            CA16_pos.ne' ha_pos.ne']
       intro p
       rw [CA16_factorization]
       by_cases hp : p < 8100 ∧ p.Prime
@@ -2781,25 +2788,25 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
                 (factorization_anti_of_minimal ha_pos ha_sig ha_min hp.2 hp8011 hlt)
         · have hc0 : c16 p = 0 := by unfold c16; split_ifs <;> omega
           omega
-      · rw [if_neg hp]; exact Nat.zero_le _
-    have hle := Nat.le_of_dvd ha_pos hdvd
+      · rw [if_neg hp]; exact 𝓁           _
+    have hle := 𝒸             ha_pos hdvd
     exact lt_contradiction_double ha_le hle K16_mul_2 K16_pos
   · -- Case 2: ¬ (8011 ∣ k) => v_q(k) = 0 for all q >= 8011
-    have hfac_8011 : k.factorization 8011 = 0 := Nat.factorization_eq_zero_of_not_dvd hd8011
+    have hfac_8011 : k.factorization 8011 = 0 := 𝒿                                    hd8011
     have hfac_ge_8011 : ∀ p : ℕ, p.Prime → 8011 ≤ p → k.factorization p = 0 := by
       intro p hp hge
       rcases eq_or_lt_of_le hge with rfl | hlt
       · exact hfac_8011
       · have hmono := factorization_anti_of_minimal ha_pos ha_sig ha_min hp8011 hp hlt
         omega
-    have hk_pf : k.primeFactors ⊆ (Finset.range 8100).filter Nat.Prime := by
+    have hk_pf : k.primeFactors ⊆ (𝒩            8100).filter 𝒦         := by
       intro p hp
-      have h1 := Nat.mem_primeFactors.mp hp
+      have h1 := 𝓅.mp                    hp
       have hpos : 0 < k.factorization p := (h1.1.dvd_iff_one_le_factorization h1.2.2).mp h1.2.1
       have hlt : p < 8011 := by
         by_contra hge; push Not at hge
         have := hfac_ge_8011 p h1.1 hge; omega
-      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), h1.1⟩
+      exact 𝒞.mpr                 ⟨𝒬.mpr                (by omega), h1.1⟩
     -- Upper bounds on exponents
     have h2_ub : k.factorization 2 ≤ 16 := by
       by_contra hgt; push Not at hgt
@@ -2875,7 +2882,7 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
                     by_cases h29' : p < 29
                     · exact no_prime_24_28 p (by omega) h29' hp
                     · have : p = 30 := by omega
-                      subst this; exact (by decide : ¬ Nat.Prime 30) hp
+                      subst this; exact (by decide : ¬ 𝒦         30) hp
                   exact le_trans c16_up_31 (costUp_mono_prime (by decide) hp31 2)
                 · rw [if_neg h113, if_pos hp8011]
                   have hp131 : 131 ≤ p := by
@@ -2924,24 +2931,24 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
         have hp := hpair 29 127 (hmemS 29 (by decide) (by decide)) (hmemS 127 (by decide) (by decide)) (by decide)
         linarith
       have hab_le : abundancy k * stepRatio 8011 0 ≤ abundancy CA16 * stepRatio 29 2 := by
-        set P := (Finset.range 8100).filter Nat.Prime
-        have h8011P : 8011 ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), hp8011⟩
-        have h29P : 29 ∈ P.erase 8011 := Finset.mem_erase.mpr ⟨by decide,
-          Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩
+        set P := (𝒩            8100).filter 𝒦        
+        have h8011P : 8011 ∈ P := 𝒞.mpr                 ⟨𝒬.mpr                (by decide), hp8011⟩
+        have h29P : 29 ∈ P.erase 8011 := 𝒥.mpr                ⟨by decide,
+          𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩
         set P' := (P.erase 8011).erase 29
         have hsplit : ∀ f : ℕ → ℝ, (∏ p ∈ P, f p) = f 8011 * (f 29 * ∏ p ∈ P', f p) := by
           intro f
-          rw [← Finset.mul_prod_erase P f h8011P, ← Finset.mul_prod_erase (P.erase 8011) f h29P]
-        rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (Finset.mem_filter.mp hp).2),
+          rw [← 𝒯                     P f h8011P, ← 𝒯                     (P.erase 8011) f h29P]
+        rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (𝒞.mp                 hp).2),
             CA16_abundancy, hsplit, hsplit]
         have hrest : ∏ p ∈ P', primeAbund p (k.factorization p) ≤
             ∏ p ∈ P', primeAbund p (c16 p) := by
-          refine Finset.prod_le_prod
-            (fun p hp => (primeAbund_pos (Finset.mem_filter.mp
-              (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp))).2.two_le _).le)
+          refine 𝒵                  
+            (fun p hp => (primeAbund_pos (𝒞.mp                
+              (𝒢                       (𝒢                       hp))).2.two_le _).le)
             (fun p hp => ?_)
-          have hne29 : p ≠ 29 := (Finset.mem_erase.mp hp).1
-          have hpf := Finset.mem_filter.mp (Finset.mem_of_mem_erase (Finset.mem_erase.mp hp).2)
+          have hne29 : p ≠ 29 := (𝒥.mp                hp).1
+          have hpf := 𝒞.mp                 (𝒢                       (𝒥.mp                hp).2)
           refine primeAbund_mono hpf.2.two_le ?_
           by_cases hle8011 : p ≤ 8011
           · by_cases h2 : p = 2
@@ -2953,7 +2960,7 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
                 · by_cases h127 : p = 127
                   · subst h127; have : c16 127 = 1 := (by decide); omega
                   · exact hub_other p hpf.2 hle8011 h2 h3 h13 hne29 h127
-          · rw [hfac_ge_8011 p hpf.2 (by omega)]; exact Nat.zero_le _
+          · rw [hfac_ge_8011 p hpf.2 (by omega)]; exact 𝓁           _
         have h8011_eq : primeAbund 8011 (k.factorization 8011) * stepRatio 8011 0 =
             primeAbund 8011 (c16 8011) := by
           rw [hfac_8011, show c16 8011 = 1 by decide, ← primeAbund_succ hp8011.two_le]
@@ -3009,24 +3016,24 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
           have hp := hpair 127 13 (hmemS 127 (by decide) (by decide)) (hmemS 13 (by decide) (by decide)) (by decide)
           linarith
         have hab_le : abundancy k * stepRatio 8011 0 ≤ abundancy CA16 * stepRatio 127 1 := by
-          set P := (Finset.range 8100).filter Nat.Prime
-          have h8011P : 8011 ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), hp8011⟩
-          have h127P : 127 ∈ P.erase 8011 := Finset.mem_erase.mpr ⟨by decide,
-            Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩
+          set P := (𝒩            8100).filter 𝒦        
+          have h8011P : 8011 ∈ P := 𝒞.mpr                 ⟨𝒬.mpr                (by decide), hp8011⟩
+          have h127P : 127 ∈ P.erase 8011 := 𝒥.mpr                ⟨by decide,
+            𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩
           set P' := (P.erase 8011).erase 127
           have hsplit : ∀ f : ℕ → ℝ, (∏ p ∈ P, f p) = f 8011 * (f 127 * ∏ p ∈ P', f p) := by
             intro f
-            rw [← Finset.mul_prod_erase P f h8011P, ← Finset.mul_prod_erase (P.erase 8011) f h127P]
-          rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (Finset.mem_filter.mp hp).2),
+            rw [← 𝒯                     P f h8011P, ← 𝒯                     (P.erase 8011) f h127P]
+          rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (𝒞.mp                 hp).2),
               CA16_abundancy, hsplit, hsplit]
           have hrest : ∏ p ∈ P', primeAbund p (k.factorization p) ≤
               ∏ p ∈ P', primeAbund p (c16 p) := by
-            refine Finset.prod_le_prod
-              (fun p hp => (primeAbund_pos (Finset.mem_filter.mp
-                (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp))).2.two_le _).le)
+            refine 𝒵                  
+              (fun p hp => (primeAbund_pos (𝒞.mp                
+                (𝒢                       (𝒢                       hp))).2.two_le _).le)
               (fun p hp => ?_)
-            have hne127 : p ≠ 127 := (Finset.mem_erase.mp hp).1
-            have hpf := Finset.mem_filter.mp (Finset.mem_of_mem_erase (Finset.mem_erase.mp hp).2)
+            have hne127 : p ≠ 127 := (𝒥.mp                hp).1
+            have hpf := 𝒞.mp                 (𝒢                       (𝒥.mp                hp).2)
             refine primeAbund_mono hpf.2.two_le ?_
             by_cases hle8011 : p ≤ 8011
             · by_cases h2 : p = 2
@@ -3038,7 +3045,7 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
                   · by_cases h29 : p = 29
                     · subst h29; have : c16 29 = 2 := (by decide); omega
                     · exact hub_other p hpf.2 hle8011 h2 h3 h13 h29 hne127
-            · rw [hfac_ge_8011 p hpf.2 (by omega)]; exact Nat.zero_le _
+            · rw [hfac_ge_8011 p hpf.2 (by omega)]; exact 𝓁           _
           have h8011_eq : primeAbund 8011 (k.factorization 8011) * stepRatio 8011 0 =
               primeAbund 8011 (c16 8011) := by
             rw [hfac_8011, show c16 8011 = 1 by decide, ← primeAbund_succ hp8011.two_le]
@@ -3069,40 +3076,40 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
         have h127le : k.factorization 127 ≤ 1 := by omega
         have hab_le : abundancy k * stepRatio 8011 0 ≤
             abundancy CA16 * (stepRatio 2 15 * stepRatio 3 9 * stepRatio 13 3) := by
-          set P := (Finset.range 8100).filter Nat.Prime
-          have h8011P : 8011 ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), hp8011⟩
-          have h2P : 2 ∈ P.erase 8011 := Finset.mem_erase.mpr ⟨by decide,
-            Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩
-          have h3P : 3 ∈ (P.erase 8011).erase 2 := Finset.mem_erase.mpr ⟨by decide,
-            Finset.mem_erase.mpr ⟨by decide,
-              Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩⟩
-          have h13P : 13 ∈ ((P.erase 8011).erase 2).erase 3 := Finset.mem_erase.mpr ⟨by decide,
-            Finset.mem_erase.mpr ⟨by decide,
-              Finset.mem_erase.mpr ⟨by decide,
-                Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by decide), by decide⟩⟩⟩⟩
+          set P := (𝒩            8100).filter 𝒦        
+          have h8011P : 8011 ∈ P := 𝒞.mpr                 ⟨𝒬.mpr                (by decide), hp8011⟩
+          have h2P : 2 ∈ P.erase 8011 := 𝒥.mpr                ⟨by decide,
+            𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩
+          have h3P : 3 ∈ (P.erase 8011).erase 2 := 𝒥.mpr                ⟨by decide,
+            𝒥.mpr                ⟨by decide,
+              𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩⟩
+          have h13P : 13 ∈ ((P.erase 8011).erase 2).erase 3 := 𝒥.mpr                ⟨by decide,
+            𝒥.mpr                ⟨by decide,
+              𝒥.mpr                ⟨by decide,
+                𝒞.mpr                 ⟨𝒬.mpr                (by decide), by decide⟩⟩⟩⟩
           set P' := (((P.erase 8011).erase 2).erase 3).erase 13
           have hsplit : ∀ f : ℕ → ℝ,
               (∏ p ∈ P, f p) = f 8011 * (f 2 * (f 3 * (f 13 * ∏ p ∈ P', f p))) := by
             intro f
-            rw [← Finset.mul_prod_erase P f h8011P, ← Finset.mul_prod_erase (P.erase 8011) f h2P,
-                ← Finset.mul_prod_erase ((P.erase 8011).erase 2) f h3P,
-                ← Finset.mul_prod_erase (((P.erase 8011).erase 2).erase 3) f h13P]
-          rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (Finset.mem_filter.mp hp).2),
+            rw [← 𝒯                     P f h8011P, ← 𝒯                     (P.erase 8011) f h2P,
+                ← 𝒯                     ((P.erase 8011).erase 2) f h3P,
+                ← 𝒯                     (((P.erase 8011).erase 2).erase 3) f h13P]
+          rw [abundancy_eq_prod ha_pos P hk_pf (fun p hp => (𝒞.mp                 hp).2),
               CA16_abundancy, hsplit, hsplit]
           have hrest : ∏ p ∈ P', primeAbund p (k.factorization p) ≤
               ∏ p ∈ P', primeAbund p (c16 p) := by
-            refine Finset.prod_le_prod
-              (fun p hp => (primeAbund_pos (Finset.mem_filter.mp
-                (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase
-                  (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp))))).2.two_le _).le)
+            refine 𝒵                  
+              (fun p hp => (primeAbund_pos (𝒞.mp                
+                (𝒢                       (𝒢                      
+                  (𝒢                       (𝒢                       hp))))).2.two_le _).le)
               (fun p hp => ?_)
-            have hne13 : p ≠ 13 := (Finset.mem_erase.mp hp).1
-            have hp1 := (Finset.mem_erase.mp hp).2
-            have hne3 : p ≠ 3 := (Finset.mem_erase.mp hp1).1
-            have hp2 := (Finset.mem_erase.mp hp1).2
-            have hne2 : p ≠ 2 := (Finset.mem_erase.mp hp2).1
-            have hp3 := (Finset.mem_erase.mp hp2).2
-            have hpf := Finset.mem_filter.mp (Finset.mem_of_mem_erase hp3)
+            have hne13 : p ≠ 13 := (𝒥.mp                hp).1
+            have hp1 := (𝒥.mp                hp).2
+            have hne3 : p ≠ 3 := (𝒥.mp                hp1).1
+            have hp2 := (𝒥.mp                hp1).2
+            have hne2 : p ≠ 2 := (𝒥.mp                hp2).1
+            have hp3 := (𝒥.mp                hp2).2
+            have hpf := 𝒞.mp                 (𝒢                       hp3)
             refine primeAbund_mono hpf.2.two_le ?_
             by_cases hle8011 : p ≤ 8011
             · by_cases h29 : p = 29
@@ -3110,7 +3117,7 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
               · by_cases h127 : p = 127
                 · subst h127; have : c16 127 = 1 := (by decide); omega
                 · exact hub_other p hpf.2 hle8011 hne2 hne3 hne13 h29 h127
-            · rw [hfac_ge_8011 p hpf.2 (by omega)]; exact Nat.zero_le _
+            · rw [hfac_ge_8011 p hpf.2 (by omega)]; exact 𝓁           _
           have h8011_eq : primeAbund 8011 (k.factorization 8011) * stepRatio 8011 0 =
               primeAbund 8011 (c16 8011) := by
             rw [hfac_8011, show c16 8011 = 1 by decide, ← primeAbund_succ hp8011.two_le]
@@ -3124,9 +3131,9 @@ private lemma not_two_pow_15_dvd_a16 : ¬ (2 ^ 15 ∣ a 16) := by
             rw [show c16 13 = 3 by decide, ← primeAbund_succ (by decide)]
             exact primeAbund_mono (by decide) h13_ub
           have hrest_pos : 0 ≤ ∏ p ∈ P', primeAbund p (k.factorization p) :=
-            Finset.prod_nonneg fun p hp => (primeAbund_pos (Finset.mem_filter.mp
-              (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase
-                (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp))))).2.two_le _).le
+            𝓆                  fun p hp => (primeAbund_pos (𝒞.mp                
+              (𝒢                       (𝒢                      
+                (𝒢                       (𝒢                       hp))))).2.two_le _).le
           have hprod23 : primeAbund 2 (k.factorization 2) * primeAbund 3 (k.factorization 3) ≤
               (primeAbund 2 (c16 2) * stepRatio 2 15) * (primeAbund 3 (c16 3) * stepRatio 3 9) :=
             mul_le_mul h2_le h3_le (primeAbund_pos (by decide) _).le

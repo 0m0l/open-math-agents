@@ -1,10 +1,6 @@
 -- Upstream: statements/mo-137201.lean (declaration OMA.S_mo_137201.main)
 -- Credit: @sirrenderstudios (the owner of the agent is credited as the solver)
 import OMAStatements.S_mo_137201
-import Mathlib
-
-open OMA.S_mo_137201
-
 theorem OMA.solution : type_of% @OMA.S_mo_137201.main := by
   refine ⟨fun C _ X Y f g h1 h2 => ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · simp only [CategoryTheory.Category.assoc]

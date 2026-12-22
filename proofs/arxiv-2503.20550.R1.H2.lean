@@ -1,5 +1,15 @@
 import OMAReductions.R_arxiv_2503_20550_R1
 import Mathlib
+open Finset renaming mem_filter → 𝒯,mem_univ → 𝓎,exists_max_image → 𝓫,card_insert_of_notMem → 𝓬,mem_insert_of_mem → 𝓯,mem_image_of_mem → 𝓾,mem_insert → 𝔁,mem_insert_self → 𝔂,card_image_le → 𝔉,induction_on → 𝔍,univ → 𝔓,mem_union → 𝔛,mem_sdiff → 𝔜,mem_image → 𝔞,filter_subset → 𝔪,card_le_card → 𝔬,union_sdiff_of_subset → 𝔳,mem_singleton_self → 𝕁,mem_union_right → 𝕆,mem_union_left → 𝕎,disjoint_sdiff → 𝕏,card_singleton → 𝕐,subset_insert → 𝕖,disjoint_left → 𝕗,card_union_le → 𝕘,sdiff_subset → 𝕜,mem_Icc → 𝕱,range → 𝕺,sum_le_sum → 𝖋,subset_union_right → 𝖌,subset_union_left → 𝖍,strongInductionOn → 𝖎,singleton_subset_iff → 𝖏,range_orderEmbOfFin → 𝖐,notMem_empty → 𝖑,mem_biUnion → 𝖒,exists_min_image → 𝖓,exists_mem_notMem_of_card_lt_card → 𝖔,card_union_of_disjoint → 𝖕,card_range → 𝖖,card_le_univ → 𝖗,card_empty → 𝖘,card → 𝖙
+open Fintype renaming card → 𝒜,card_fin → 𝓉,card_subtype_le → 𝕃,card_prod → 𝕡,ofFinite → 𝕥,equivFinOfCardEq → 𝖇,card_coe → 𝖈,card_bool → 𝖉
+open Function renaming comp_apply → 𝔩,Injective → 𝕔,injective_id → 𝖆
+open List renaming isChain_cons_cons → 𝒪,mem_cons_self → 𝒬,cons_append → 𝒰,mem_cons → 𝒳,idxOf_lt_length_of_mem → 𝒴,mem_cons_of_mem → 𝒹,nodup_append → 𝒻,isChain_cons_split → 𝓅,getLast?_eq_some_getLast → 𝓆,mem_reverse → 𝓇,append_assoc → 𝓈,getLast?_append_of_ne_nil → 𝓌,length_cons → 𝓓,ne_nil_of_length_pos → 𝓗,isChain_pair → 𝓘,mem_append → 𝓚,mem_append_left → 𝓠,getElem_idxOf → 𝓥,append_of_mem → 𝓦,mem_iff_getElem → 𝓨,formPerm_apply_of_notMem → 𝓩,nodup_cons → 𝓭,length_take → 𝓲,length_append → 𝓷,mem_append_right → 𝓸,getElem_mem → 𝓻,isChain_append → 𝓼,isChain_iff_getElem → 𝓽,mem_singleton → 𝓿,formPerm_cons_cons → 𝔀,formPerm_pow_apply_getElem → 𝔄,singleton_append → 𝔇,idxOf_append_of_notMem → 𝔏,nodup_reverse → 𝔒,reverseRecOn → 𝔘,getLast_mem → 𝔡,isChain_reverse → 𝔫,eq_nil_of_length_eq_zero → 𝔶,nil_append → 𝔷,isChain_map_of_isChain → 𝔹,head?_append_of_ne_nil → 𝔾,formPerm_apply_getElem → 𝕀,exists_cons_of_ne_nil → 𝕂,formPerm_rotate_one → 𝕄,head?_eq_some_head → 𝕌,getLast_eq_getElem → 𝕍,mem_map → 𝕒,head?_eq_some_iff → 𝕓,take_append_drop → 𝕚,rotate_cons_succ → 𝕛,nodup_singleton → 𝕟,mem_concat_self → 𝕠,length_reverse → 𝕤,ne_nil_of_mem → 𝕨,isChain_split → 𝕩,getLast?_map → 𝕫,getElem_take → 𝕬,rotate_zero → 𝕯,length_drop → 𝕰,length_nil → 𝕶,idxOf_inj → 𝕸,head?_map → 𝕹,IsChain → 𝖀,toFinset_card_of_nodup → 𝖚,take_of_length_le → 𝖛,not_mem_nil → 𝖜,mem_of_mem_take → 𝖝,length_singleton → 𝖞,length_pos_of_mem → 𝖟,length_pos_iff → Ā,length_eq_one_iff → ā,length → Ă,isChain_iff_pairwise → ă,idxOf_append_of_mem → Ą,head?_cons → ą,head?_append → Ć,getLast?_cons → ć,getLast?_append → Ĉ,formPerm_apply_getLast → ĉ,cons_ne_nil → Ċ
+open List.cons renaming inj → 𝔨
+open Nat renaming mul_le_mul_right → 𝒢,card_eq_fintype_card → 𝒩,mul_le_mul_left → 𝒵,strong_induction_on → 𝓂,zero_le → 𝓊,mul_le_mul → 𝓙,succ_mul → 𝓡,add_le_add → 𝓢,mul_assoc → 𝓧,add_le_add_left → 𝓳,le_add_right → 𝔊,add_mul → 𝔙,mod_eq_of_lt → 𝔢,le_mul_of_pos_right → 𝔣,add_comm → 𝔤,eq_zero_of_le_zero → 𝔧,le_succ → 𝔮,mul_comm → 𝔱,add_sub_of_le → 𝔲,le_div_iff_mul_le → 𝕞,mul_add → 𝕢,add_le_add_right → 𝕣,card_coe_set_eq → 𝕧,succ_le_of_lt → 𝕮,le_add_left → 𝕷,find_spec → 𝕾,find_min' → 𝕿,mod_self → 𝖁,card_Icc → 𝖂,mul_pos → 𝖄
+open Option.some renaming inj → 𝓁
+open Set renaming ncard_le_ncard → 𝒞,ncard_sdiff_add_ncard_of_subset → 𝒥,singleton_subset_iff → 𝒦,disjoint_left → 𝒱,nonempty_of_ncard_ne_zero → 𝒲,subset_union_left → 𝒶,ncard_insert_of_notMem → 𝒷,insert_subset → 𝒸,eq_of_subset_of_ncard_le → 𝒽,sdiff_subset → 𝒾,ncard_compl_add_ncard → 𝒿,ncard_singleton → 𝓀,mem_insert → 𝓃,subset_univ → 𝓋,exists_ne_of_one_lt_ncard → 𝓍,ncard_univ → 𝓏,InjOn → 𝓐,disjoint_right → 𝓒,mem_univ → 𝓔,subset_union_right → 𝓖,ncard_union_le → 𝓛,ncard_lt_ncard → 𝓜,ncard_insert_le → 𝓣,ncard_pair → 𝓪,exists_subset_card_eq → 𝓮,pair_comm → 𝓱,univ → 𝓴,union_subset → 𝓵,mem_toFinset → 𝓶,mem_insert_of_mem → 𝓹,not_subset → 𝓺,subset_insert → 𝔃,inter_subset_left → 𝔈,not_nonempty_iff_eq_empty → 𝔎,ncard_eq_toFinset_card' → 𝔐,range → 𝔑,ncard_union_eq → 𝔔,mem_insert_iff → 𝔖,mem_ofPred_eq → 𝔚,singleton_nonempty → 𝔥,inter_subset_right → 𝔦,exists_mem_notMem_of_ncard_lt_ncard → 𝔭,mem_union → 𝔯,mem_sdiff → 𝔰,ncard → 𝔴,exists_subsuperset_card_eq → 𝔵,ncard_image_of_injective → 𝔸,sdiff_subset_sdiff → 𝕙,eq_univ_of_forall → 𝕝,mem_image_equiv → 𝕦,sdiff_eq_empty → 𝕪,ncard_eq_zero → 𝕭,subset_inter → 𝕴,coe_toFinset → 𝕵,union_comm → 𝕻,inter_self → 𝕼,ncard_pos → 𝕽
+open Set.Subset renaming antisymm → 𝔅,refl → 𝔗,rfl → 𝔟
+
 
 -- Step arxiv-2503.20550.R1.H2: hypothesis H2 of reduction arxiv-2503.20550.R1
 -- Credit: @sobrien032
@@ -91,7 +101,7 @@ lemma Plays.pow (p : Loop G H σ a) (r : ℕ) : Loop G H (σ ^ r) (r * a) := by
   induction r with
   | zero => simpa using (Plays.one (G := G) (H := H))
   | succ r ih =>
-    rw [pow_succ', Nat.succ_mul]
+    rw [pow_succ', 𝓡           ]
     exact ih.thenDo p
 
 section Slides
@@ -122,7 +132,7 @@ lemma Plays.step (e : G.Adj x y) (hx : x ∈ H)
 
 lemma Plays.transfer (e : G.Adj x y) (hx : x ∉ H) (hy : y ∉ H) :
     Plays G (insert x H) (insert y H) (swap x y) 1 := by
-  apply Plays.step e (Set.mem_insert x H)
+  apply Plays.step e (𝓃              x H)
   intro t
   rcases eq_or_ne t x with rfl|ht
   · simp
@@ -157,9 +167,9 @@ lemma Plays.exchangeAt {w : V} (ex : G.Adj w x) (ey : G.Adj w y) (ez : G.Adj w z
   have a4 := transfer2 ex.symm hxy ey.ne
   have a5 := transfer2 ez ey.ne hyz.symm
   have a6 := transfer2 ey.symm hyz ez.ne
-  rw [Set.pair_comm x z] at a1
-  rw [Set.pair_comm x y] at a4
-  rw [Set.pair_comm z y] at a5
+  rw [𝓱             x z] at a1
+  rw [𝓱             x y] at a4
+  rw [𝓱             z y] at a5
   have a7 := ((((a1.thenDo a2).thenDo a3).thenDo a4).thenDo a5).thenDo a6
   have hh : (swap y w * (swap w z * (swap x w * (swap w y *
       (swap z w * swap w x)))) : Perm V) = swap x y * swap w z := by
@@ -259,34 +269,34 @@ lemma Offer.single [DecidableEq V] (h : Loop G H (swap (u i) (v i)) a) :
   · simp
   · simp
   · intro x hx hy
-    exact swap_apply_of_ne_of_ne (hx i (Finset.mem_singleton_self _))
-      (hy i (Finset.mem_singleton_self _))
+    exact swap_apply_of_ne_of_ne (hx i (𝕁                         _))
+      (hy i (𝕁                         _))
 
 lemma Offer.union [DecidableEq I] (p : Offer G H s u v a) (q : Offer G H t u v b)
-    (hd : Disjoint s t) (hu : Set.InjOn u ↑(s ∪ t : Finset I))
-    (hv : Set.InjOn v ↑(s ∪ t : Finset I)) (he : Sep (s ∪ t) u v) :
+    (hd : Disjoint s t) (hu : 𝓐         u ↑(s ∪ t : Finset I))
+    (hv : 𝓐         v ↑(s ∪ t : Finset I)) (he : Sep (s ∪ t) u v) :
     Offer G H (s ∪ t) u v (a + b) := by
   obtain ⟨σ,hσ,hs⟩ := p
   obtain ⟨τ,hτ,ht⟩ := q
-  have ls : s ⊆ s ∪ t := Finset.subset_union_left
-  have rt : t ⊆ s ∪ t := Finset.subset_union_right
+  have ls : s ⊆ s ∪ t := 𝖍                       
+  have rt : t ⊆ s ∪ t := 𝖌                        
   have hu' : ∀ i ∈ s, ∀ j ∈ t, u i ≠ u j := by
     intro i hi j hj h
-    exact Finset.disjoint_left.mp hd hi ((hu (ls hi) (rt hj) h).symm ▸ hj)
+    exact 𝕗.mp                    hd hi ((hu (ls hi) (rt hj) h).symm ▸ hj)
   have hv' : ∀ i ∈ s, ∀ j ∈ t, v i ≠ v j := by
     intro i hi j hj h
-    exact Finset.disjoint_left.mp hd hi ((hv (ls hi) (rt hj) h).symm ▸ hj)
+    exact 𝕗.mp                    hd hi ((hv (ls hi) (rt hj) h).symm ▸ hj)
   refine ⟨_, hσ.thenDo hτ, ?_, ?_, ?_⟩
   · intro i hi
     rw [Perm.mul_apply]
-    rcases Finset.mem_union.mp hi with h|h
+    rcases 𝔛.mp                hi with h|h
     · rw [hs.fst _ h]
       exact ht.rest _ (fun j hj => he.symm _ hi _ (rt hj)) (hv' _ h)
     rw [hs.rest _ (fun j hj => (hu' _ hj _ h).symm) (fun j hj => he _ hi _ (ls hj))]
     exact ht.fst _ h
   · intro i hi
     rw [Perm.mul_apply]
-    rcases Finset.mem_union.mp hi with h|h
+    rcases 𝔛.mp                hi with h|h
     · rw [hs.snd _ h]
       exact ht.rest _ (hu' _ h) (fun j hj => he _ hi _ (rt hj))
     rw [hs.rest _ (fun j hj => he.symm _ hi _ (ls hj)) (fun j hj => (hv' _ hj _ h).symm)]
@@ -295,28 +305,28 @@ lemma Offer.union [DecidableEq I] (p : Offer G H s u v a) (q : Offer G H t u v b
     rw [Perm.mul_apply, hs.rest _ (fun j hj => hx _ (ls hj)) (fun j hj => hy _ (ls hj))]
     exact ht.rest _ (fun j hj => hx _ (rt hj)) (fun j hj => hy _ (rt hj))
 
-lemma offer_each [DecidableEq V] (hu : Set.InjOn u ↑s) (hv : Set.InjOn v ↑s) (he : Sep s u v)
+lemma offer_each [DecidableEq V] (hu : 𝓐         u ↑s) (hv : 𝓐         v ↑s) (he : Sep s u v)
     (hm : ∀ i ∈ s, Loop G H (swap (u i) (v i)) b) :
     Offer G H s u v (s.card * b) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝔍                   with
   | empty => simpa using (Offer.empty (G := G) (H := H) (u := u) (v := v))
   | @insert i s hi ih =>
-    have hs : s ⊆ insert i s := Finset.subset_insert _ _
+    have hs : s ⊆ insert i s := 𝕖                    _ _
     have p := ih (hu.mono hs) (hv.mono hs) (he.sub hs) (fun j hj => hm _ (hs hj))
-    have q : Offer G H {i} u v b := Offer.single (hm _ (Finset.mem_insert_self _ _))
+    have q : Offer G H {i} u v b := Offer.single (hm _ (𝔂                      _ _))
     have hst : s ∪ {i} = insert i s := by ext; simp
-    rw [Finset.card_insert_of_notMem hi, Nat.succ_mul, ← hst]
+    rw [𝓬                            hi, 𝓡           , ← hst]
     exact p.union q (by simpa using hi) (hst.symm ▸ hu) (hst.symm ▸ hv) (hst.symm ▸ he)
 
-lemma inj_post (σ : Perm V) (hu : Set.InjOn u ↑s) : Set.InjOn (σ ∘ u) ↑s :=
+lemma inj_post (σ : Perm V) (hu : 𝓐         u ↑s) : 𝓐         (σ ∘ u) ↑s :=
   fun _ h _ k he => hu h k (σ.injective he)
 
 lemma Sep.post (σ : Perm V) (he : Sep s u v) : Sep s (σ ∘ u) (σ ∘ v) :=
   fun i hi j hj h => he i hi j hj (σ.injective h)
 
 lemma sweep [DecidableEq V] (hr : Loop G H σ a) (m : ℕ)
-    (hu : Set.InjOn u ↑s) (hv : Set.InjOn v ↑s) (he : Sep s u v)
+    (hu : 𝓐         u ↑s) (hv : 𝓐         v ↑s) (he : Sep s u v)
     (hm : ∀ i ∈ s, ∃ j ≤ m, Loop G H (swap ((σ ^ j) (u i)) ((σ ^ j) (v i))) b) :
     Offer G H s u v (2 * m * a + s.card * b) := by
   classical
@@ -330,27 +340,27 @@ lemma sweep [DecidableEq V] (hr : Loop G H σ a) (m : ℕ)
   | succ m ih =>
     let t := s.filter fun i => Loop G H (swap (u i) (v i)) b
     let r := s \ t
-    have ht : t ⊆ s := Finset.filter_subset _ _
-    have hrt : r ⊆ s := Finset.sdiff_subset
+    have ht : t ⊆ s := 𝔪                    _ _
+    have hrt : r ⊆ s := 𝕜                  
     have p : Offer G H t u v (t.card * b) :=
       offer_each (hu.mono ht) (hv.mono ht) (he.sub ht)
-        (fun _ h => (Finset.mem_filter.mp h).2)
+        (fun _ h => (𝒯.mp                 h).2)
     have hmr : ∀ i ∈ r, ∃ j ≤ m,
         Loop G H (swap ((σ ^ j) ((σ ∘ u) i)) ((σ ^ j) ((σ ∘ v) i))) b := by
       intro i hi
-      obtain ⟨h₁,h₂⟩ := Finset.mem_sdiff.mp hi
+      obtain ⟨h₁,h₂⟩ := 𝔜.mp                hi
       obtain ⟨j,hj,h⟩ := hm i h₁
       cases j with
-      | zero => exact (h₂ (Finset.mem_filter.mpr ⟨h₁, by simpa using h⟩)).elim
+      | zero => exact (h₂ (𝒯.mpr                 ⟨h₁, by simpa using h⟩)).elim
       | succ j =>
         refine ⟨j, by omega, ?_⟩
-        simpa only [pow_succ, Perm.mul_apply, Function.comp_apply] using h
+        simpa only [pow_succ, Perm.mul_apply, 𝔩                  ] using h
     have p' := ih (s := r) (inj_post σ (hu.mono hrt)) (inj_post σ (hv.mono hrt))
       ((he.sub hrt).post σ) hmr
     have p'' := p'.back (u := u) (v := v) hr (fun _ _ => rfl) (fun _ _ => rfl)
-    have heq : t ∪ r = s := Finset.union_sdiff_of_subset ht
-    have hdis : Disjoint t r := Finset.disjoint_sdiff
-    have hcard : t.card + r.card = s.card := by rw [← Finset.card_union_of_disjoint hdis, heq]
+    have heq : t ∪ r = s := 𝔳                            ht
+    have hdis : Disjoint t r := 𝕏                    
+    have hcard : t.card + r.card = s.card := by rw [← 𝖕                             hdis, heq]
     have pp := p.union p'' hdis (by rwa [heq]) (by rwa [heq]) (by rwa [heq])
     rw [heq] at pp
     refine pp.weaken ?_
@@ -368,7 +378,7 @@ variable {I : Type} {u v : I → V} {s : Finset I} {k q : ℕ} {T : Set V}
 
 def Flex (G : SimpleGraph V) (H T : Set V) (k d : ℕ) : Prop :=
   ∀ {I : Type} {s : Finset I} {u v : I → V},
-    s.card ≤ k → Set.InjOn u ↑s → Set.InjOn v ↑s → Sep s u v →
+    s.card ≤ k → 𝓐         u ↑s → 𝓐         v ↑s → Sep s u v →
     (∀ i ∈ s, u i ∈ T) → (∀ i ∈ s, v i ∈ T) → Offer G H s u v d
 
 lemma Flex.mono {T' : Set V} (h : Flex G H T k a) (ht : T' ⊆ T) (hd : a ≤ b) :
@@ -378,20 +388,20 @@ lemma Flex.mono {T' : Set V} (h : Flex G H T k a) (ht : T' ⊆ T) (hd : a ≤ b)
 
 lemma spare [Fintype V] (s : Finset I) (u v : I → V)
     (hT : 3 * s.card ≤ T.ncard) :
-    ∃ w : I → V, Set.InjOn w ↑s ∧ (∀ i ∈ s, w i ∈ T) ∧ Sep s u w ∧ Sep s v w := by
+    ∃ w : I → V, 𝓐         w ↑s ∧ (∀ i ∈ s, w i ∈ T) ∧ Sep s u w ∧ Sep s v w := by
   classical
   let A := s.image u ∪ s.image v
   let B := T.toFinset \ A
   have hA : A.card ≤ s.card + s.card := (card_union_le _ _).trans
-    (Nat.add_le_add card_image_le card_image_le)
+    (𝓢              card_image_le card_image_le)
   have hB : s.card ≤ B.card := by
     have h₁ := card_sdiff_add_card_inter T.toFinset A
     have h₂ := card_le_card (show T.toFinset ∩ A ⊆ A from inter_subset_right)
-    have h₃ : T.toFinset.card = T.ncard := (Set.ncard_eq_toFinset_card' T).symm
+    have h₃ : T.toFinset.card = T.ncard := (𝔐                           T).symm
     unfold B
     omega
   obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le
-    (show Fintype.card s ≤ Fintype.card B by simpa)
+    (show 𝒜            s ≤ 𝒜            B by simpa)
   let w := fun i => if hi : i ∈ s then (e ⟨i,hi⟩).val else u i
   have hw : ∀ i ∈ s, w i ∈ B := by
     intro i hi
@@ -409,7 +419,7 @@ lemma spare [Fintype V] (s : Finset I) (u v : I → V)
 
 lemma Flex.across [Fintype V] {A B : Set V}
     (ha : Flex G H A k d) (hb : Flex G H B k d) (hAB : 3 * k ≤ (A ∩ B).ncard)
-    (hs : s.card ≤ k) (hu : Set.InjOn u ↑s) (hv : Set.InjOn v ↑s) (he : Sep s u v)
+    (hs : s.card ≤ k) (hu : 𝓐         u ↑s) (hv : 𝓐         v ↑s) (he : Sep s u v)
     (pu : ∀ i ∈ s, u i ∈ A) (pv : ∀ i ∈ s, v i ∈ B) :
     Offer G H s u v (3*d) := by
   obtain ⟨w,hw,pw,huw,hvw⟩ := spare (T := A ∩ B) s u v (by omega)
@@ -417,11 +427,11 @@ lemma Flex.across [Fintype V] {A B : Set V}
   have q := hb hs hv hw hvw pv (fun i hi => (pw i hi).2)
   exact (p.via q he hvw).weaken (by omega)
 
-lemma many_disjoint (s : Finset I) (hu : Function.Injective u)
-    (hv : Function.Injective v) (he : ∀ i ∈ s, u i ≠ v i) :
+lemma many_disjoint (s : Finset I) (hu : 𝕔                  u)
+    (hv : 𝕔                  v) (he : ∀ i ∈ s, u i ≠ v i) :
     ∃ t ⊆ s, Sep t u v ∧ s.card ≤ 3*t.card := by
   classical
-  induction s using Finset.strongInductionOn with
+  induction s using 𝖎                        with
   | _ s ih =>
     rcases s.eq_empty_or_nonempty with rfl|⟨i,hi⟩
     · exact ⟨∅, Subset.rfl, by simp [Sep], by simp⟩
@@ -462,7 +472,7 @@ structure Cover (G : SimpleGraph V) (H : Set V) (J : Type) (k d : ℕ) where
   common : ∀ i j, 3 * k ≤ (zone i ∩ zone j).ncard
 
 variable {J : Type} [Fintype V] [Fintype J]
-def limit (J : Type) [Fintype J] (k : ℕ) := Fintype.card (J × J) * (3*k)
+def limit (J : Type) [Fintype J] (k : ℕ) := 𝒜            (J × J) * (3*k)
 
 lemma Cover.pick (c : Cover G H J k d) (hk : 0 < k) (hf : Clear H f) (hg : Clear H g)
     (s : Finset (Fin n)) (hs : s.Nonempty) (hne : ∀ i ∈ s, f i ≠ g i) :
@@ -514,7 +524,7 @@ lemma correct [DecidableEq V] {s : Finset (Fin n)}
     intro i hi
     have hne := (mem_filter.mp hi).2
     have hni : i ∉ s := fun h => hne (hσ.fst i h)
-    apply Finset.mem_sdiff.mpr
+    apply 𝔜.mpr               
     refine ⟨mem_filter.mpr ⟨mem_univ _, ?_⟩, hni⟩
     intro h
     apply hne
@@ -523,14 +533,14 @@ lemma correct [DecidableEq V] {s : Finset (Fin n)}
       exact hni (f.injective eq ▸ hj)
     · intro j hj eq
       exact hni (g.injective (h.symm.trans eq) ▸ hj)
-  exact (Nat.add_le_add_right (card_le_card he) _).trans (card_sdiff_add_card_eq_card hs).le
+  exact (𝕣                    (card_le_card he) _).trans (card_sdiff_add_card_eq_card hs).le
 
 lemma Cover.sort [DecidableEq V] (c : Cover G H J k d) (hk : 0 < k)
     (hf : Clear H f) (hg : Clear H g) :
     ∃ m, Reach G f g m ∧ k * m ≤
       ((wrong f g).card + k * min (wrong f g).card (limit J k)) * (3*d) := by
   generalize he : (wrong f g).card = l
-  induction l using Nat.strong_induction_on generalizing f with
+  induction l using 𝓂                       generalizing f with
   | h l ih =>
     rcases (wrong f g).eq_empty_or_nonempty with h|h
     · have eq : f = g := by
@@ -551,19 +561,19 @@ lemma Cover.sort [DecidableEq V] (c : Cover G H J k d) (hk : 0 < k)
     have hle : k + (r + k * min r (limit J k)) ≤ l + k * min l (limit J k) := by
       by_cases hl : limit J k < l
       · have hkt := hbig (by omega)
-        have hmin := Nat.mul_le_mul_left k (min_le_min_left (limit J k) hrl.le)
+        have hmin := 𝒵                   k (min_le_min_left (limit J k) hrl.le)
         rw [min_comm (limit J k), min_comm (limit J k)] at hmin
         change r + t.card ≤ _ at hc
         omega
       · rw [min_eq_left (by omega : r ≤ limit J k), min_eq_left (by omega : l ≤ limit J k)]
-        have hh := Nat.mul_le_mul_left k hrl
+        have hh := 𝒵                   k hrl
         rw [Nat.mul_succ] at hh
         omega
     refine ⟨_, (hσ.moves _ hf).trans hm, ?_⟩
-    rw [Nat.mul_add]
-    refine (Nat.add_le_add_left hk' _).trans ?_
-    rw [← Nat.add_mul]
-    exact Nat.mul_le_mul_right _ hle
+    rw [𝕢          ]
+    refine (𝓳                   hk' _).trans ?_
+    rw [← 𝔙          ]
+    exact 𝒢                    _ hle
 
 end Sorting
 
@@ -588,7 +598,7 @@ lemma Link.weaken {x : V} (p : Link G H S a x) (h : a ≤ b) : Link G H S b x :=
 variable {I : Type} {s : Finset I} {u v : I → V}
 
 lemma Wheel.through (c : Wheel G H S a m)
-    (hu : Set.InjOn u ↑s) (hv : Set.InjOn v ↑s) (he : Sep s u v)
+    (hu : 𝓐         u ↑s) (hv : 𝓐         v ↑s) (he : Sep s u v)
     (pu : ∀ i ∈ s, u i ∈ S) (pv : ∀ i ∈ s, v i ∉ S ∧ Link G H S b (v i)) :
     Offer G H s u v (2 * m * a + s.card * b) := by
   apply sweep c.run m hu hv he
@@ -614,32 +624,32 @@ lemma Wheel.core (c : Wheel G H S a m)
   have hw' := fun i hi => hB _ (pw i hi)
   have p := c.through hu hw huw pu hw'
   have q := c.through hv hw hvw pv hw'
-  exact (p.via q he hvw).weaken (by have := Nat.mul_le_mul_right b hk; omega)
+  exact (p.via q he hvw).weaken (by have := 𝒢                    b hk; omega)
 
 lemma Wheel.into (c : Wheel G H S a m)
     (hb : 3*k ≤ B.ncard) (hB : ∀ x ∈ B, x ∉ S ∧ Link G H S b x)
-    (hs : s.card ≤ k) (hu : Set.InjOn u ↑s) (hv : Set.InjOn v ↑s) (he : Sep s u v)
+    (hs : s.card ≤ k) (hu : 𝓐         u ↑s) (hv : 𝓐         v ↑s) (he : Sep s u v)
     (pu : ∀ i ∈ s, u i ∈ S) (pv : ∀ i ∈ s, v i ∈ S ∨ Link G H S d (v i)) :
     Offer G H s u v (3 * (2*m*a + k*b) + (2*m*a + k*d)) := by
   classical
   let t := s.filter fun i => v i ∈ S
   let r := s \ t
-  have ht : t ⊆ s := Finset.filter_subset _ _
-  have hr : r ⊆ s := Finset.sdiff_subset
-  have htr : t ∪ r = s := Finset.union_sdiff_of_subset ht
-  have hdis : Disjoint t r := Finset.disjoint_sdiff
+  have ht : t ⊆ s := 𝔪                    _ _
+  have hr : r ⊆ s := 𝕜                  
+  have htr : t ∪ r = s := 𝔳                            ht
+  have hdis : Disjoint t r := 𝕏                    
   have p : Offer G H t u v (3 * (2*m*a + k*b)) :=
-    c.core hb hB ((Finset.card_le_card ht).trans hs) (hu.mono ht) (hv.mono ht) (he.sub ht)
-      (fun i hi => pu i (ht hi)) (fun i hi => (Finset.mem_filter.mp hi).2)
+    c.core hb hB ((𝔬                   ht).trans hs) (hu.mono ht) (hv.mono ht) (he.sub ht)
+      (fun i hi => pu i (ht hi)) (fun i hi => (𝒯.mp                 hi).2)
   have p' : Offer G H r u v (2*m*a + r.card*d) := by
     apply c.through (hu.mono hr) (hv.mono hr) (he.sub hr) (fun i hi => pu i (hr hi))
     intro i hi
-    obtain ⟨his,hit⟩ := Finset.mem_sdiff.mp hi
-    have hne : v i ∉ S := fun h => hit (Finset.mem_filter.mpr ⟨his,h⟩)
+    obtain ⟨his,hit⟩ := 𝔜.mp                hi
+    have hne : v i ∉ S := fun h => hit (𝒯.mpr                 ⟨his,h⟩)
     exact ⟨hne, (pv i his).resolve_left hne⟩
   have pp := p.union p' hdis (by rwa [htr]) (by rwa [htr]) (by rwa [htr])
   rw [htr] at pp
-  exact pp.weaken (by have := Nat.mul_le_mul_right d ((Finset.card_le_card hr).trans hs); omega)
+  exact pp.weaken (by have := 𝒢                    d ((𝔬                   hr).trans hs); omega)
 
 def wheelBound (a m k b d : ℕ) := 3 * (3 * (2*m*a + k*b) + (2*m*a + k*d))
 
@@ -679,8 +689,8 @@ lemma skip (e : G.Adj x y) (e' : G.Adj y z) (hne : x ≠ z) :
         exact swap_apply_of_ne_of_ne hne'.2 hne'.1
       rw [hfix]
       exact Reach.refl _
-  rw [Set.pair_comm y x, Set.pair_comm z x] at a₁
-  rw [Set.pair_comm y z] at a₂
+  rw [𝓱             y x, 𝓱             z x] at a₁
+  rw [𝓱             y z] at a₂
   have h := (a₁.thenDo a₂).thenDo a₃
   rw [← mul_assoc, mul_swap_eq_swap_mul (swap y z) x y, swap_apply_of_ne_of_ne e.ne hne,
     swap_apply_left, mul_assoc, swap_mul_self, mul_one] at h
@@ -691,15 +701,15 @@ lemma slideList (l : List V) (h : (u :: (l ++ [x])).IsChain G.Adj)
     Plays G ({x,y} : Set V) {u,y} (u :: (l ++ [x])).formPerm (l.length+1) := by
   induction l generalizing u with
   | nil =>
-    simp only [List.nil_append, List.isChain_cons_cons] at h
-    simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false, not_or] at hy
+    simp only [𝔷              , 𝒪                     ] at h
+    simp only [𝔷              , 𝒳            , 𝖜               , or_false, not_or] at hy
     simpa [swap_comm x u] using transfer2 h.1.symm (Ne.symm hy.2) (Ne.symm hy.1)
   | cons v l ih =>
-    rw [List.cons_append, List.isChain_cons_cons] at h
-    rw [List.cons_append, List.mem_cons, not_or] at hy
+    rw [𝒰               , 𝒪                     ] at h
+    rw [𝒰               , 𝒳            , not_or] at hy
     have e := transfer2 h.1.symm (Ne.symm (show y ≠ v from fun heq =>
-      hy.2 (List.mem_cons.mpr (Or.inl heq)))) (Ne.symm hy.1)
-    rw [List.cons_append, List.formPerm_cons_cons]
+      hy.2 (𝒳.mpr             (Or.inl heq)))) (Ne.symm hy.1)
+    rw [𝒰               , 𝔀                      ]
     rw [swap_comm v u] at e
     exact (ih h.2 hy.2).thenDo e
 
@@ -712,11 +722,11 @@ lemma rotateTwo (e : G.Adj x y) (ey : G.Adj y u)
     simp [hh, e.ne.symm]
   have hxu : x ≠ u := fun h => hn.notMem (by simp [h])
   have hn' : (x :: u :: l).Nodup :=
-    List.nodup_cons.mpr ⟨fun h => hn.notMem (List.mem_cons_of_mem _ h), hn.tail.tail⟩
+    𝓭.mpr               ⟨fun h => hn.notMem (𝒹                    _ h), hn.tail.tail⟩
   have p := slideList l hc hy
   have hp : (u :: (l ++ [x])).formPerm = swap x u * (u :: l).formPerm := by
-    simpa only [List.rotate_cons_succ, List.rotate_zero, List.cons_append,
-      List.formPerm_cons_cons] using List.formPerm_rotate_one _ hn'
+    simpa only [𝕛                    , 𝕯               , 𝒰               ,
+      𝔀                      ] using 𝕄                        _ hn'
   rw [hp] at p
   have t := p.thenDo (skip e ey hxu).inv
   rw [swap_inv, ← mul_assoc, swap_mul_self, one_mul] at t
@@ -724,16 +734,16 @@ lemma rotateTwo (e : G.Adj x y) (ey : G.Adj y u)
 
 lemma listOrbit (hn : l.Nodup) (hx : x ∈ l) (hy : y ∈ l) :
     ∃ j ≤ l.length, (l.formPerm ^ j) x = y := by
-  obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp hx
-  obtain ⟨j,hj,rfl⟩ := List.mem_iff_getElem.mp hy
+  obtain ⟨i,hi,rfl⟩ := 𝓨.mp                    hx
+  obtain ⟨j,hj,rfl⟩ := 𝓨.mp                    hy
   by_cases h : i ≤ j
   · refine ⟨j-i, by omega, ?_⟩
-    rw [List.formPerm_pow_apply_getElem l hn]
-    simp [Nat.add_sub_of_le h, Nat.mod_eq_of_lt hj]
+    rw [𝔄                               l hn]
+    simp [𝔲                 h, 𝔢                hj]
   · refine ⟨j+l.length-i, by omega, ?_⟩
-    rw [List.formPerm_pow_apply_getElem l hn]
+    rw [𝔄                               l hn]
     have heq : (i + (j + l.length - i)) % l.length = j := by
-      rw [Nat.add_sub_of_le (by omega), Nat.add_mod_right, Nat.mod_eq_of_lt hj]
+      rw [𝔲                 (by omega), Nat.add_mod_right, 𝔢                hj]
     simp only [heq]
 
 structure Circuit (G : SimpleGraph V) (x y : V) (l : List V) : Prop where
@@ -745,16 +755,16 @@ def cells (l : List V) : Set V := {t | t ∈ l}
 
 lemma cells_count (hn : l.Nodup) : (cells l).ncard = l.length := by
   have h : cells l = (l.toFinset : Set V) := by ext; simp [cells]
-  rw [h, Set.ncard_coe_finset, List.toFinset_card_of_nodup hn]
+  rw [h, Set.ncard_coe_finset, 𝖚                           hn]
 
 lemma Circuit.wheel (h : Circuit G x y l) :
     Nonempty (Wheel G {x,y} (cells l) (l.length + 2) l.length) := by
-  refine ⟨l.formPerm, ?_, fun _ hn => List.formPerm_apply_of_notMem hn, ?_⟩
+  refine ⟨l.formPerm, ?_, fun _ hn => 𝓩                             hn, ?_⟩
   · cases l with
     | nil => have := h.large; simp at this
     | cons u l =>
       have hc := h.chain
-      rw [List.cons_append, List.isChain_cons_cons, List.isChain_cons_cons] at hc
+      rw [𝒰               , 𝒪                     , 𝒪                     ] at hc
       exact rotateTwo hc.1 hc.2.1 hc.2.2 h.distinct
   · exact fun _ ht _ hs => listOrbit h.distinct.tail.tail ht hs
 
@@ -824,41 +834,41 @@ lemma alongWalk [DecidableEq V] {p q : C} (w : (G.induce C).Walk p q) (ht : t �
     have e' : G.Adj p.val r.val := e
     have h₁ : p.val ≠ t := fun h => ht (h ▸ p.property)
     have h₂ : r.val ≠ t := fun h => ht (h ▸ r.property)
-    rw [Walk.length_cons, Nat.add_comm]
+    rw [Walk.length_cons, 𝔤           ]
     refine ⟨_, (transfer2 e' h₁ h₂).thenDo hσ, hf.mul ?_⟩
     intro a ha
     exact swap_apply_of_ne_of_ne (fun h => ha (h.symm ▸ p.property))
       (fun h => ha (h.symm ▸ r.property))
 
 lemma Join.move [Fintype V] (h : Join G C x y) (ht : t ∉ C) :
-    ∃ σ, Plays G ({x,t} : Set V) {y,t} σ (Fintype.card V) ∧ FixOff C σ := by
+    ∃ σ, Plays G ({x,t} : Set V) {y,t} σ (𝒜            V) ∧ FixOff C σ := by
   classical
   obtain ⟨hx,hy,h⟩ := h
   obtain ⟨w,hw⟩ := h.exists_isPath
   obtain ⟨σ,hσ,hf⟩ := alongWalk w ht
-  exact ⟨σ,hσ.weaken (hw.length_lt.le.trans (Fintype.card_subtype_le _)),hf⟩
+  exact ⟨σ,hσ.weaken (hw.length_lt.le.trans (𝕃                       _)),hf⟩
 
 def Robust (G : SimpleGraph V) (C : Set V) : Prop :=
   ∀ t, ∀ x ∈ C, ∀ y ∈ C, x ≠ t → y ≠ t → Join G (C \ {t}) x y
 
 lemma Robust.move [Fintype V] (h : Robust G C) (hx : x ∈ C) (hy : y ∈ C)
     (hxt : x ≠ t) (hyt : y ≠ t) :
-    ∃ σ, Plays G ({x,t} : Set V) {y,t} σ (Fintype.card V) ∧ FixOff C σ := by
+    ∃ σ, Plays G ({x,t} : Set V) {y,t} σ (𝒜            V) ∧ FixOff C σ := by
   obtain ⟨σ,hσ,hf⟩ := (h t x hx y hy hxt hyt).move (t := t) (by simp)
-  exact ⟨σ, hσ, hf.mono Set.sdiff_subset⟩
+  exact ⟨σ, hσ, hf.mono 𝒾               ⟩
 
 lemma Robust.pair [Fintype V] (h : Robust G C) (hx : x ∈ C) (hy : y ∈ C)
     (hu : u ∈ C) (hv : v ∈ C) (hxy : x ≠ y) (huv : u ≠ v) :
-    ∃ σ, Plays G ({x,y} : Set V) {u,v} σ (2 * Fintype.card V) ∧ FixOff C σ := by
+    ∃ σ, Plays G ({x,y} : Set V) {u,v} σ (2 * 𝒜            V) ∧ FixOff C σ := by
   rw [two_mul]
   by_cases h₁ : y = u
   · subst y
     obtain ⟨σ,hσ,hf⟩ := Robust.move h hx hv hxy huv.symm
-    rw [Set.pair_comm u v]
+    rw [𝓱             u v]
     exact ⟨σ,hσ.weaken (by omega),hf⟩
   obtain ⟨σ,hσ,hf⟩ := Robust.move h hx hu hxy (Ne.symm h₁)
   obtain ⟨τ,hτ,hg⟩ := Robust.move h hy hv h₁ huv.symm
-  rw [Set.pair_comm y u, Set.pair_comm v u] at hτ
+  rw [𝓱             y u, 𝓱             v u] at hτ
   exact ⟨_, hσ.thenDo hτ, hg.mul hf⟩
 
 end Travel
@@ -866,7 +876,7 @@ end Travel
 section Robustness
 variable {C : Set V} {x y z u v : V} {l : List V}
 
-lemma chainJoin (hc : List.IsChain G.Adj l) (hC : ∀ w ∈ l, w ∈ C)
+lemma chainJoin (hc : 𝖀            G.Adj l) (hC : ∀ w ∈ l, w ∈ C)
     (hx : x ∈ l) (hy : y ∈ l) : Join G C x y := by
   induction l generalizing x y with
   | nil => simp at hx
@@ -875,15 +885,15 @@ lemma chainJoin (hc : List.IsChain G.Adj l) (hC : ∀ w ∈ l, w ∈ C)
     · simp at hx hy
       subst x y
       exact .self (hC _ (by simp))
-    obtain ⟨e,ht⟩ := List.isChain_cons_cons.mp hc
-    have h' := fun w hw => hC w (List.mem_cons_of_mem _ hw)
-    have hb : b ∈ b::l := List.mem_cons_self
-    have p := Join.edge e (hC _ List.mem_cons_self) (h' b hb)
-    rcases List.mem_cons.mp hx with rfl|hx'
-    · rcases List.mem_cons.mp hy with rfl|hy'
+    obtain ⟨e,ht⟩ := 𝒪.mp                      hc
+    have h' := fun w hw => hC w (𝒹                    _ hw)
+    have hb : b ∈ b::l := 𝒬                 
+    have p := Join.edge e (hC _ 𝒬                 ) (h' b hb)
+    rcases 𝒳.mp             hx with rfl|hx'
+    · rcases 𝒳.mp             hy with rfl|hy'
       · exact .self p.ends.1
       exact p.trans (ih ht h' hb hy')
-    rcases List.mem_cons.mp hy with rfl|hy'
+    rcases 𝒳.mp             hy with rfl|hy'
     · exact (ih ht h' hx' hb).trans p.symm
     exact ih ht h' hx' hy'
 
@@ -895,53 +905,53 @@ lemma robustList {a : V} (hn : (a::l).Nodup) (hc : (a::(l ++ [a])).IsChain G.Adj
   by_cases ht : t = a
   · subst t
     have hl : l.IsChain G.Adj := (show (l ++ [a]).IsChain G.Adj from hc.tail).left_of_append
-    refine chainJoin hl ?_ ((List.mem_cons.mp hx).resolve_left hxt)
-      ((List.mem_cons.mp hy).resolve_left hyt)
-    exact fun _ hw => ⟨List.mem_cons_of_mem _ hw, fun h => hn.notMem (show a ∈ l from
+    refine chainJoin hl ?_ ((𝒳.mp             hx).resolve_left hxt)
+      ((𝒳.mp             hy).resolve_left hyt)
+    exact fun _ hw => ⟨𝒹                    _ hw, fun h => hn.notMem (show a ∈ l from
       (show _ = a from h) ▸ hw)⟩
   by_cases htl : t ∈ l
-  · obtain ⟨p,q,rfl⟩ := List.append_of_mem htl
+  · obtain ⟨p,q,rfl⟩ := 𝓦                  htl
     have hp : (a::p).IsChain G.Adj := by
-      rw [List.append_assoc, List.cons_append, ← List.cons_append] at hc
+      rw [𝓈                , 𝒰               , ← 𝒰               ] at hc
       exact hc.left_of_append
     have hq : (q ++ [a]).IsChain G.Adj := by
-      rw [List.append_assoc, List.cons_append] at hc
-      exact ((List.isChain_cons_split.mp hc).2).tail
-    have htp : t ∉ p := fun h => (List.nodup_append.mp hn.tail).2.2 t h t List.mem_cons_self rfl
-    have htq : t ∉ q := (List.nodup_append.mp hn.tail).2.1.notMem
+      rw [𝓈                , 𝒰               ] at hc
+      exact ((𝓅.mp                       hc).2).tail
+    have htp : t ∉ p := fun h => (𝒻.mp                 hn.tail).2.2 t h t 𝒬                  rfl
+    have htq : t ∉ q := (𝒻.mp                 hn.tail).2.1.notMem
     have first : ∀ w ∈ a::p, w ∈ cells (a::(p ++ t::q)) \ {t} := by
       intro w hw
-      rcases List.mem_cons.mp hw with rfl|hw
-      · exact ⟨List.mem_cons_self,Ne.symm ht⟩
-      exact ⟨List.mem_cons_of_mem _ (List.mem_append_left _ hw),
+      rcases 𝒳.mp             hw with rfl|hw
+      · exact ⟨𝒬                 ,Ne.symm ht⟩
+      exact ⟨𝒹                    _ (𝓠                    _ hw),
         fun h => htp ((show w = t from h) ▸ hw)⟩
     have last : ∀ w ∈ q ++ [a], w ∈ cells (a::(p ++ t::q)) \ {t} := by
       intro w hw
-      rcases List.mem_append.mp hw with hw|hw
-      · exact ⟨List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_cons_of_mem _ hw)),
+      rcases 𝓚.mp               hw with hw|hw
+      · exact ⟨𝒹                    _ (𝓸                     _ (𝒹                    _ hw)),
           fun h => htq ((show w = t from h) ▸ hw)⟩
-      have hw' := List.mem_singleton.mp hw
+      have hw' := 𝓿.mp                  hw
       subst w
-      exact ⟨List.mem_cons_self,Ne.symm ht⟩
+      exact ⟨𝒬                 ,Ne.symm ht⟩
     have via : ∀ w ∈ a::(p ++ t::q), w ≠ t → Join G (cells (a::(p ++ t::q)) \ {t}) w a := by
       intro w hw hwt
-      rcases List.mem_cons.mp hw with rfl|hw
-      · exact .self (first _ List.mem_cons_self)
-      rcases List.mem_append.mp hw with hw|hw
-      · exact chainJoin hp first (List.mem_cons_of_mem _ hw) List.mem_cons_self
-      exact chainJoin hq last (List.mem_append_left _ ((List.mem_cons.mp hw).resolve_left hwt))
-        List.mem_concat_self
+      rcases 𝒳.mp             hw with rfl|hw
+      · exact .self (first _ 𝒬                 )
+      rcases 𝓚.mp               hw with hw|hw
+      · exact chainJoin hp first (𝒹                    _ hw) 𝒬                 
+      exact chainJoin hq last (𝓠                    _ ((𝒳.mp             hw).resolve_left hwt))
+        𝕠                   
     exact (via x hx hxt).trans (via y hy hyt).symm
-  · rw [← List.cons_append] at hc
+  · rw [← 𝒰               ] at hc
     refine chainJoin hc.left_of_append ?_ hx hy
     intro w hw
     refine ⟨hw, ?_⟩
     intro he
     have hw' : t ∈ a::l := (show w = t from he) ▸ hw
-    exact htl ((List.mem_cons.mp hw').resolve_left ht)
+    exact htl ((𝒳.mp             hw').resolve_left ht)
 
 lemma Circuit.robust (r : Circuit G x y l) : Robust G (cells (x::y::l)) :=
-  robustList r.distinct (by simpa only [List.cons_append] using r.chain)
+  robustList r.distinct (by simpa only [𝒰               ] using r.chain)
 
 lemma Join.neighbor (h : Join G C x y) (hxy : x ≠ y) : ∃ u ∈ C, G.Adj x u := by
   obtain ⟨hx,hy,h⟩ := h
@@ -956,8 +966,8 @@ lemma third [Finite V] (hC : 3 ≤ C.ncard) (x y : V) : ∃ z ∈ C, z ≠ x ∧
     by_cases e : z = x
     · exact Or.inl e
     exact Or.inr (h _ hz e)
-  have h₁ := (Set.ncard_le_ncard hs).trans (Set.ncard_insert_le x {y})
-  rw [Set.ncard_singleton] at h₁
+  have h₁ := (𝒞                  hs).trans (𝓣                   x {y})
+  rw [𝓀                  ] at h₁
   omega
 
 lemma Robust.two [Finite V] (h : Robust G C) (hC : 3 ≤ C.ncard) (hx : x ∈ C) :
@@ -985,22 +995,22 @@ structure Hub (G : SimpleGraph V) (x y : V) (C : Set V) (N : ℕ) where
   rot : Wheel G {x,y} (C \ {x,y}) N N
 
 lemma Circuit.hub [Fintype V] {l : List V} (r : Circuit G x y l) :
-    Nonempty (Hub G x y (cells (x::y::l)) (Fintype.card V)) := by
+    Nonempty (Hub G x y (cells (x::y::l)) (𝒜            V)) := by
   classical
-  have hx : x ∈ cells (x::y::l) := List.mem_cons_self
-  have hy : y ∈ cells (x::y::l) := List.mem_cons_of_mem _ List.mem_cons_self
+  have hx : x ∈ cells (x::y::l) := 𝒬                 
+  have hy : y ∈ cells (x::y::l) := 𝒹                    _ 𝒬                 
   have hxy : x ≠ y := fun h => r.distinct.notMem (by simp [h])
   have hcount := cells_count r.distinct
-  simp only [List.length_cons] at hcount
-  have hk : l.length + 2 ≤ Fintype.card V := by
+  simp only [𝓓               ] at hcount
+  have hk : l.length + 2 ≤ 𝒜            V := by
     rw [← hcount]
-    simpa using Set.ncard_le_ncard (Set.subset_univ (cells (x::y::l)))
+    simpa using 𝒞                  (𝓋               (cells (x::y::l)))
   have he : cells (x::y::l) \ {x,y} = cells l := by
     ext w
-    have hh : x ∉ l := fun h => r.distinct.notMem (List.mem_cons_of_mem _ h)
+    have hh : x ∉ l := fun h => r.distinct.notMem (𝒹                    _ h)
     have h' := r.distinct.tail.notMem
-    simp only [cells, Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff,
-      Set.mem_ofPred_eq, List.mem_cons]
+    simp only [cells, 𝔰            , 𝔖                 , Set.mem_singleton_iff,
+      𝔚                , 𝒳            ]
     grind
   obtain ⟨c⟩ := r.wheel
   refine ⟨hx, hy, hxy, by have := r.large; omega, r.robust, ?_⟩
@@ -1022,15 +1032,15 @@ lemma Wheel.moves [Finite V] {m : ℕ} (c : Wheel G H S a m) (hs : 2 ≤ S.ncard
     intro q hq
     obtain ⟨j,_,hj⟩ := c.orbit p hp q hq
     exact hj.symm.trans (hfix j)
-  have h₁ := Set.ncard_le_ncard hsub
-  rw [Set.ncard_singleton] at h₁
+  have h₁ := 𝒞                  hsub
+  rw [𝓀                  ] at h₁
   omega
 
 variable [Fintype V] [DecidableEq V]
 
-lemma Hub.direct (h : Hub G x y C (Fintype.card V))
+lemma Hub.direct (h : Hub G x y C (𝒜            V))
     (hz : z ∉ C) (hu : u ∈ C) (e : G.Adj u z) :
-    Link G {x,y} (C \ {x,y}) (4 * Fintype.card V + 6) z := by
+    Link G {x,y} (C \ {x,y}) (4 * 𝒜            V + 6) z := by
   obtain ⟨v,hv,w,hw,hvw,ev,ew⟩ := Robust.two h.rob (by have := h.large; omega) hu
   obtain ⟨σ,hσ,hf⟩ := Robust.pair h.rob h.hx h.hy hu hw h.diff ew.ne
   have hswap := Plays.exchangeAt e ev ew (fun he => hz (he.symm ▸ hv))
@@ -1059,12 +1069,12 @@ lemma escape_of_join (hp : p ∉ C) (hu : u ∈ C) (h : Join G ({q}ᶜ : Set V) 
   · have h' : Cᶜ \ {q} ⊆ (insert b Cᶜ) \ {q} :=
       fun _ ht => ⟨Or.inr ht.1,ht.2⟩
     exact Or.inl ⟨b,hbc,(h₁.mono h').trans (.edge e (h' h₁.ends.2)
-      ⟨Set.mem_insert _ _,hb⟩)⟩
+      ⟨𝓃              _ _,hb⟩)⟩
   exact Or.inr (h₁.trans (.edge e h₁.ends.2 ⟨hbc,hb⟩))
 
-lemma Hub.thread (h : Hub G x y C (Fintype.card V))
+lemma Hub.thread (h : Hub G x y C (𝒜            V))
     (hp : p ∉ C) (hq : q ∉ C) (e : G.Adj p q) (ep : Escape G C p q) (eq : Escape G C q p) :
-    ∃ σ, Loop G {x,y} σ (6 * Fintype.card V + 1) ∧ σ p = q ∧
+    ∃ σ, Loop G {x,y} σ (6 * 𝒜            V + 1) ∧ σ p = q ∧
       ∀ r ∈ C \ {x,y}, ∀ s ∈ C \ {x,y}, r ≠ s →
         σ r ∈ C \ {x,y} ∨ σ s ∈ C \ {x,y} := by
   obtain ⟨w,hw,ew⟩ := ep
@@ -1097,16 +1107,16 @@ lemma Hub.thread (h : Hub G x y C (Fintype.card V))
   · exact Or.inr (good _ hs (fun h₂ => hrs (α.injective (h₁.trans h₂.symm))))
   exact Or.inl (good _ hr h₁)
 
-lemma Hub.step (h : Hub G x y C (Fintype.card V)) (hp : p ∉ C) (hq : q ∉ C)
+lemma Hub.step (h : Hub G x y C (𝒜            V)) (hp : p ∉ C) (hq : q ∉ C)
     (e : G.Adj p q) (ep : Escape G C p q) (eq : Escape G C q p)
     (hl : Link G {x,y} (C \ {x,y}) d p) :
-    Link G {x,y} (C \ {x,y}) (d + (14 * Fintype.card V + 2)) q := by
+    Link G {x,y} (C \ {x,y}) (d + (14 * 𝒜            V + 2)) q := by
   obtain ⟨σ,hσ,hpq,hgood⟩ := h.thread hp hq e ep eq
   obtain ⟨r,hr,hr'⟩ := hl
   have hcard : 2 ≤ (C \ {x,y}).ncard := by
-    have h₁ := Set.ncard_sdiff_add_ncard_of_subset (show ({x,y} : Set V) ⊆ C from
-      Set.insert_subset h.hx (Set.singleton_subset_iff.mpr h.hy))
-    rw [Set.ncard_pair h.diff] at h₁
+    have h₁ := 𝒥                                   (show ({x,y} : Set V) ⊆ C from
+      𝒸                 h.hx (𝒦.mpr                        h.hy))
+    rw [𝓪              h.diff] at h₁
     have := h.large
     omega
   have hr₂ : h.rot.spin r ∈ C \ {x,y} :=
@@ -1134,7 +1144,7 @@ lemma Road.ends (r : Road G X a p q) : p ∈ X ∧ q ∈ X := by
   obtain ⟨hp,hq,_⟩ := r
   exact ⟨hp,hq⟩
 
-lemma Road.refl (hp : p ∈ X) : Road G X d p p := ⟨hp,hp,.nil,Nat.zero_le _⟩
+lemma Road.refl (hp : p ∈ X) : Road G X d p p := ⟨hp,hp,.nil,𝓊           _⟩
 
 lemma Road.mono (r : Road G X a p q) (h : a ≤ b) : Road G X b p q := by
   obtain ⟨hp,hq,w,hl⟩ := r
@@ -1147,7 +1157,7 @@ lemma Road.symm (r : Road G X a p q) : Road G X a q p := by
 lemma Road.trans (r : Road G X a p q) (s : Road G X b q z) : Road G X (a+b) p z := by
   obtain ⟨hp,hq,w,hl⟩ := r
   obtain ⟨_,hz,v,hv⟩ := s
-  exact ⟨hp,hz,w.append v,by rw [Walk.length_append]; exact Nat.add_le_add hl hv⟩
+  exact ⟨hp,hz,w.append v,by rw [Walk.length_append]; exact 𝓢              hl hv⟩
 
 lemma Road.extend (r : Road G X a p q) (e : G.Adj q z) (hz : z ∈ X) :
     Road G X (a+1) p z :=
@@ -1167,7 +1177,7 @@ lemma near_sub : Near G X C d ⊆ X := by
 lemma Robust.join (h : Robust G X) (hX : 3 ≤ X.ncard) [Finite V]
     (hp : p ∈ X) (hq : q ∈ X) : Join G X p q := by
   obtain ⟨t,_,hpt,hqt⟩ := third hX p q
-  exact (h _ _ hp _ hq hpt.symm hqt.symm).mono Set.sdiff_subset
+  exact (h _ _ hp _ hq hpt.symm hqt.symm).mono 𝒾               
 
 def Span (G : SimpleGraph V) (X : Set V) : Prop :=
   ∀ p ∈ X, ∀ q ∈ X, Join G X p q
@@ -1185,15 +1195,15 @@ lemma Span.size [Finite V] (h : Span G X) (hs : C ⊆ X) (hne : C.Nonempty)
     (d : ℕ) :
     X ⊆ Near G X C d ∨ C.ncard + d ≤ (Near G X C d).ncard := by
   induction d with
-  | zero => exact Or.inr (by simpa using Set.ncard_le_ncard (seed_near (G := G) (d := 0) hs))
+  | zero => exact Or.inr (by simpa using 𝒞                  (seed_near (G := G) (d := 0) hs))
   | succ d ih =>
-    have inc : Near G X C d ⊆ Near G X C (d+1) := near_mono (Nat.le_succ _)
+    have inc : Near G X C d ⊆ Near G X C (d+1) := near_mono (𝔮           _)
     by_cases hall : X ⊆ Near G X C d
     · exact Or.inl (hall.trans inc)
     obtain ⟨p,hp,q,hq,hq',e⟩ := Span.grow h near_sub (hne.mono (seed_near hs)) hall
     obtain ⟨z,hz,r⟩ := hp
     have he : q ∈ Near G X C (d+1) := ⟨z,hz,r.extend e hq⟩
-    have ht := Set.ncard_lt_ncard (show Near G X C d ⊂ Near G X C (d+1)
+    have ht := 𝓜                  (show Near G X C d ⊂ Near G X C (d+1)
       from ⟨inc, fun h => hq' (h he)⟩)
     have := ih.resolve_left hall
     right
@@ -1202,7 +1212,7 @@ lemma Span.size [Finite V] (h : Span G X) (hs : C ⊆ X) (hne : C.Nonempty)
 variable [Fintype V] [DecidableEq V]
 
 omit [DecidableEq V] in
-lemma Hub.esc (h : Hub G x y C (Fintype.card V)) (hr : Robust G X)
+lemma Hub.esc (h : Hub G x y C (𝒜            V)) (hr : Robust G X)
     (hc : C ⊆ X) (hp : p ∈ X) (hp' : p ∉ C) (hq : q ∉ C) (hpq : p ≠ q) :
     Escape G C p q := by
   have hxq : x ≠ q := fun he => hq (he ▸ h.hx)
@@ -1211,13 +1221,13 @@ lemma Hub.esc (h : Hub G x y C (Fintype.card V)) (hr : Robust G X)
 
 def linkCost (N d : ℕ) := d * (14*N+6)
 
-lemma Hub.near (h : Hub G x y C (Fintype.card V)) (hr : Robust G X)
+lemma Hub.near (h : Hub G x y C (𝒜            V)) (hr : Robust G X)
     (hc : C ⊆ X) (hn : z ∈ Near G X C d) (hz : z ∉ C) :
-    Link G {x,y} (C \ {x,y}) (linkCost (Fintype.card V) d) z := by
+    Link G {x,y} (C \ {x,y}) (linkCost (𝒜            V) d) z := by
   obtain ⟨p,hp,hpx,hzx,w,hw⟩ := hn
   suffices ∀ u v : X, ∀ t : (G.induce X).Walk u v, u.val ∈ C → v.val ∉ C →
-      Link G {x,y} (C \ {x,y}) (linkCost (Fintype.card V) t.length) v.val by
-    exact (this _ _ w hp hz).weaken (Nat.mul_le_mul_right _ hw)
+      Link G {x,y} (C \ {x,y}) (linkCost (𝒜            V) t.length) v.val by
+    exact (this _ _ w hp hz).weaken (𝒢                    _ hw)
   intro u v t
   induction t using SimpleGraph.Walk.concatRec with
   | Hnil => exact fun hu hv => (hv hu).elim
@@ -1226,10 +1236,10 @@ lemma Hub.near (h : Hub G x y C (Fintype.card V)) (hr : Robust G X)
     have evw : G.Adj v.val w.val := e
     rw [Walk.length_concat]
     by_cases hv : v.val ∈ C
-    · exact (h.direct hw hv evw).weaken (by unfold linkCost; rw [Nat.succ_mul t.length]; omega)
+    · exact (h.direct hw hv evw).weaken (by unfold linkCost; rw [𝓡            t.length]; omega)
     have a := h.esc hr hc v.property hv hw evw.ne
     have b := h.esc hr hc w.property hw hv evw.ne.symm
-    exact (h.step hv hw evw a b (ih hu hv)).weaken (by unfold linkCost; rw [Nat.succ_mul t.length]; omega)
+    exact (h.step hv hw evw a b (ih hu hv)).weaken (by unfold linkCost; rw [𝓡            t.length]; omega)
 
 end Neighborhood
 
@@ -1239,22 +1249,22 @@ variable {C X : Set V} {x y z p q : V} {k m : ℕ} [Fintype V]
 def routeBound (N k d : ℕ) :=
   wheelBound N N k (linkCost N (3*k)) (linkCost N d)
 
-lemma Hub.radius (h : Hub G x y C (Fintype.card V)) (hr : Robust G X)
+lemma Hub.radius (h : Hub G x y C (𝒜            V)) (hr : Robust G X)
     (hc : C ⊆ X) (h₁ : 3*k+2 ≤ C.ncard) (h₂ : C.ncard + 3*k ≤ X.ncard) (d : ℕ) :
-    Flex G {x,y} (Near G X C d \ {x,y}) k (routeBound (Fintype.card V) k d) := by
+    Flex G {x,y} (Near G X C d \ {x,y}) k (routeBound (𝒜            V) k d) := by
   classical
   have hspan : Span G X :=
     fun _ hu _ hv => Robust.join hr ((le_trans (by have := h.large; omega : 3 ≤ C.ncard)
-      (Set.ncard_le_ncard hc))) hu hv
+      (𝒞                  hc))) hu hv
   have hs : 3*k ≤ (C \ {x,y}).ncard := by
-    have h₃ := Set.ncard_sdiff_add_ncard_of_subset (show ({x,y} : Set V) ⊆ C from
-      Set.insert_subset h.hx (Set.singleton_subset_iff.mpr h.hy))
-    rw [Set.ncard_pair h.diff] at h₃
+    have h₃ := 𝒥                                   (show ({x,y} : Set V) ⊆ C from
+      𝒸                 h.hx (𝒦.mpr                        h.hy))
+    rw [𝓪              h.diff] at h₃
     omega
   have hb : 3*k ≤ (Near G X C (3*k) \ C).ncard := by
-    have h₃ := Set.ncard_sdiff_add_ncard_of_subset (seed_near (G := G) (d := 3*k) hc)
+    have h₃ := 𝒥                                   (seed_near (G := G) (d := 3*k) hc)
     rcases Span.size hspan hc ⟨x,h.hx⟩ (3*k) with hm|hm
-    · have := Set.ncard_le_ncard hm
+    · have := 𝒞                  hm
       omega
     omega
   apply h.rot.flex hs hb
@@ -1270,44 +1280,44 @@ lemma span_net (h : Span G X) (d : ℕ) (m : ℕ)
   classical
   let ok (A : Finset V) := (∀ v ∈ A, v ∈ X) ∧
     A.card * (d+1) ≤ (Near G X (A : Set V) d).ncard
-  let options := (Finset.univ : Finset (Finset V)).filter ok
+  let options := (𝔓           : Finset (Finset V)).filter ok
   have hems : (∅ : Finset V) ∈ options := by simp [options,ok]
-  obtain ⟨A,hA,ha⟩ := Finset.exists_max_image options Finset.card ⟨∅,hems⟩
-  obtain ⟨hAX,hl⟩ := (Finset.mem_filter.mp hA).2
+  obtain ⟨A,hA,ha⟩ := 𝓫                       options 𝖙           ⟨∅,hems⟩
+  obtain ⟨hAX,hl⟩ := (𝒯.mp                 hA).2
   have hsize : A.card ≤ m := by
-    have h₁ := hl.trans (Set.ncard_le_ncard near_sub)
+    have h₁ := hl.trans (𝒞                  near_sub)
     by_contra! h
-    exact (not_le.mpr hm) ((Nat.mul_le_mul_right (d+1) h).trans h₁)
+    exact (not_le.mpr hm) ((𝒢                    (d+1) h).trans h₁)
   by_cases hall : X ⊆ Near G X (A : Set V) (2*d)
-  · exact ⟨A,hAX,hsize.trans (Nat.le_succ _),hall⟩
-  obtain ⟨p,hp,hp'⟩ := Set.not_subset.mp hall
+  · exact ⟨A,hAX,hsize.trans (𝔮           _),hall⟩
+  obtain ⟨p,hp,hp'⟩ := 𝓺.mp              hall
   have hpa : p ∉ A := fun h => hp' ⟨p,h,.refl hp⟩
   let B := Near G X ({p} : Set V) d
-  rcases Span.size h (Set.singleton_subset_iff.mpr hp) (Set.singleton_nonempty p) d with hb|hb
+  rcases Span.size h (𝒦.mpr                        hp) (𝔥                      p) d with hb|hb
   · exact ⟨{p}, by simpa using hp, by simp, by simpa using hb.trans (near_mono (by omega : d ≤ 2*d))⟩
   have hb' : d+1 ≤ B.ncard := by
     unfold B
-    rw [Set.ncard_singleton] at hb
+    rw [𝓀                  ] at hb
     omega
   let U := Near G X (A : Set V) d
   have hdis : Disjoint U B := by
-    rw [Set.disjoint_left]
+    rw [𝒱                ]
     rintro v ⟨u,hu,ru⟩ ⟨w,hw,rw⟩
     have he : w = p := hw
     subst w
     exact hp' ⟨u,hu,(ru.trans rw.symm).mono (by omega)⟩
   have hsub : U ∪ B ⊆ Near G X (↑(insert p A : Finset V)) d := by
     rintro v (⟨w,hw,rw⟩|⟨w,hw,rw⟩)
-    · exact ⟨w,Finset.mem_insert_of_mem hw,rw⟩
-    exact ⟨w,Finset.mem_insert.mpr (Or.inl hw),rw⟩
+    · exact ⟨w,𝓯                        hw,rw⟩
+    exact ⟨w,𝔁.mpr                 (Or.inl hw),rw⟩
   have hins : insert p A ∈ options := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_,?_⟩
+    refine 𝒯.mpr                 ⟨𝓎               _,?_,?_⟩
     · simpa using And.intro hp hAX
-    apply le_trans _ (Set.ncard_le_ncard hsub)
-    rw [Set.ncard_union_eq hdis, Finset.card_insert_of_notMem hpa,Nat.succ_mul]
-    exact Nat.add_le_add hl hb'
+    apply le_trans _ (𝒞                  hsub)
+    rw [𝔔                  hdis, 𝓬                            hpa,𝓡           ]
+    exact 𝓢              hl hb'
   have hbad := ha _ hins
-  rw [Finset.card_insert_of_notMem hpa] at hbad
+  rw [𝓬                            hpa] at hbad
   omega
 
 end Covering
@@ -1320,7 +1330,7 @@ variable {C X : Set V} {x y z p q : V} {k m t : ℕ} [Fintype V]
 structure Good (G : SimpleGraph V) (X : Set V) (x y : V) (k : ℕ) where
   ring : Set V
   inside : ring ⊆ X
-  hub : Hub G x y ring (Fintype.card V)
+  hub : Hub G x y ring (𝒜            V)
   long : 3*k + 2 ≤ ring.ncard
   misses : ring.ncard + 3*k ≤ X.ncard
 
@@ -1336,7 +1346,7 @@ lemma Near.cross (hp : p ∈ Near G X C a) (hq : q ∈ Near G X {p} b) :
   exact ⟨z,hz,h.trans h'⟩
 
 lemma Good.big (w : Good G X x y k) : 4 ≤ X.ncard :=
-  w.hub.large.trans (Set.ncard_le_ncard w.inside)
+  w.hub.large.trans (𝒞                  w.inside)
 
 lemma Good.span (w : Good G X x y k) (hr : Robust G X) : Span G X :=
   fun _ hu _ hv => Robust.join hr (le_trans (by decide : 3 ≤ 4) w.big) hu hv
@@ -1347,20 +1357,20 @@ lemma Good.overlap (w w' : Good G X x y k) (hr : Robust G X)
   let B := Near G X {x} d
   have hx := w.inside w.hub.hx
   have hB : 3*k+2 ≤ B.ncard := by
-    rcases Span.size (w.span hr) (Set.singleton_subset_iff.mpr hx) (Set.singleton_nonempty x) d
+    rcases Span.size (w.span hr) (𝒦.mpr                        hx) (𝔥                      x) d
       with h|h
-    · exact w.long.trans (Set.ncard_le_ncard (w.inside.trans h))
+    · exact w.long.trans (𝒞                  (w.inside.trans h))
     unfold B
     omega
   have hB' : 3*k ≤ (B \ {x,y}).ncard := by
-    have h₁ := Set.ncard_sdiff_add_ncard_of_subset (show B ∩ {x,y} ⊆ B from Set.inter_subset_left)
-    have h₂ := Set.ncard_le_ncard (show B ∩ {x,y} ⊆ ({x,y} : Set V) from Set.inter_subset_right)
+    have h₁ := 𝒥                                   (show B ∩ {x,y} ⊆ B from 𝔈                    )
+    have h₂ := 𝒞                  (show B ∩ {x,y} ⊆ ({x,y} : Set V) from 𝔦                     )
     have he : B \ (B ∩ {x,y}) = B \ {x,y} := by ext; simp
     rw [he] at h₁
-    rw [Set.ncard_pair w.hub.diff] at h₂
+    rw [𝓪              w.hub.diff] at h₂
     omega
   apply hB'.trans
-  refine Set.ncard_le_ncard ?_
+  refine 𝒞                  ?_
   rintro u ⟨⟨v,hv,r⟩,hu⟩
   have he : v = x := hv
   subst v
@@ -1376,18 +1386,18 @@ structure Plan (G : SimpleGraph V) (X : Set V) (x y : V) (k d : ℕ) where
 def radius (N k t : ℕ) := 2 * (N / k) + t + (3*k+2)
 
 lemma Wide.plan (h : Wide G X x y k t) (hr : Robust G X) (hne : X.Nonempty) (hk : 0 < k) :
-    Nonempty (Plan G X x y k (radius (Fintype.card V) k t)) := by
+    Nonempty (Plan G X x y k (radius (𝒜            V) k t)) := by
   classical
   obtain ⟨p,hp⟩ := hne
   obtain ⟨w,_⟩ := h p hp
-  have hm : X.ncard < (k+1) * (Fintype.card V / k + 1) := by
-    have hx : X.ncard ≤ Fintype.card V := by
-      simpa using Set.ncard_le_ncard (Set.subset_univ X)
-    have hlt := Nat.lt_mul_div_succ (Fintype.card V) hk
-    exact lt_of_le_of_lt hx (hlt.trans_le (Nat.mul_le_mul_right _ (Nat.le_succ _)))
+  have hm : X.ncard < (k+1) * (𝒜            V / k + 1) := by
+    have hx : X.ncard ≤ 𝒜            V := by
+      simpa using 𝒞                  (𝓋               X)
+    have hlt := Nat.lt_mul_div_succ (𝒜            V) hk
+    exact lt_of_le_of_lt hx (hlt.trans_le (𝒢                    _ (𝔮           _)))
   obtain ⟨A,hAX,hA,hall⟩ := span_net (w.span hr) _ _ hm
   obtain ⟨a,ha,_⟩ := hall hp
-  have hchoice : ∀ v, ∃ i : A, v ∈ X → v ∈ Near G X {i.val} (2 * (Fintype.card V / k)) := by
+  have hchoice : ∀ v, ∃ i : A, v ∈ X → v ∈ Near G X {i.val} (2 * (𝒜            V / k)) := by
     intro v
     by_cases hv : v ∈ X
     · obtain ⟨u,hu,huv⟩ := hall hv
@@ -1398,7 +1408,7 @@ lemma Wide.plan (h : Wide G X x y k t) (hr : Robust G X) (hne : X.Nonempty) (hk 
   refine ⟨A,hA,f,g,?_⟩
   intro v hv
   exact near_mono (by unfold radius; omega :
-    t + 2 * (Fintype.card V / k) ≤ radius (Fintype.card V) k t)
+    t + 2 * (𝒜            V / k) ≤ radius (𝒜            V) k t)
     (Near.cross (hg (f v)) (hf v hv))
 
 def overhead (k : ℕ) := (k+1)*(k+1)*(3*k)
@@ -1431,12 +1441,12 @@ lemma Strand.start (c : Strand G X y x l) : y ∈ l := by
   cases l with
   | nil => have := c.first; simp at this
   | cons z l =>
-    have h : z = y := Option.some.inj c.first
-    exact List.mem_cons.mpr (Or.inl h.symm)
+    have h : z = y := 𝓁               c.first
+    exact 𝒳.mpr             (Or.inl h.symm)
 
 lemma Strand.finish (c : Strand G X y x l) : x ∈ l := by
   have hh := c.last
-  cases l using List.reverseRecOn with
+  cases l using 𝔘                 with
   | nil => simp at hh
   | append_singleton l t =>
     simp at hh
@@ -1449,14 +1459,14 @@ lemma Strand.middle (c : Strand G X y x l) (h : y ≠ x) :
   cases l with
   | nil => simp at hf
   | cons u l =>
-    have hy : u = y := Option.some.inj hf
+    have hy : u = y := 𝓁               hf
     subst u
-    cases l using List.reverseRecOn with
+    cases l using 𝔘                 with
     | nil => simp [h] at ht
     | append_singleton l z =>
-      rw [← List.cons_append] at ht
-      rw [List.getLast?_append_of_ne_nil _ (by simp)] at ht
-      have heq : z = x := Option.some.inj ht
+      rw [← 𝒰               ] at ht
+      rw [𝓌                              _ (by simp)] at ht
+      have heq : z = x := 𝓁               ht
       exact ⟨l, by rw [heq]⟩
 
 lemma Strand.road (h : Strand G X y x l) (hz : z ∈ l) :
@@ -1467,22 +1477,22 @@ lemma Strand.road (h : Strand G X y x l) (hz : z ∈ l) :
     induction m generalizing b with
     | nil =>
       intro _ hs ha
-      have : a = b := List.mem_singleton.mp ha
+      have : a = b := 𝓿.mp                  ha
       subst a
-      exact .refl (hs List.mem_cons_self)
+      exact .refl (hs 𝒬                 )
     | cons c m ih =>
       intro hc hs ha
-      rcases List.mem_cons.mp ha with rfl|ha'
-      · exact .refl (hs List.mem_cons_self)
-      have r := ih (List.isChain_cons_cons.mp hc).2
-        (fun _ h => hs (List.mem_cons_of_mem _ h)) ha'
-      exact (r.symm.extend (List.isChain_cons_cons.mp hc).1.symm
-        (hs List.mem_cons_self)).symm
+      rcases 𝒳.mp             ha with rfl|ha'
+      · exact .refl (hs 𝒬                 )
+      have r := ih (𝒪.mp                      hc).2
+        (fun _ h => hs (𝒹                    _ h)) ha'
+      exact (r.symm.extend (𝒪.mp                      hc).1.symm
+        (hs 𝒬                 )).symm
   have hf := h.first
   cases l with
   | nil => simp at hz
   | cons t l =>
-    have : t = y := Option.some.inj hf
+    have : t = y := 𝓁               hf
     subst t
     exact r h.chain h.inside hz
 
@@ -1490,9 +1500,9 @@ lemma Strand.circuit (c : Strand G X y x l) (e : G.Adj x y) (hl : 4 ≤ l.length
     ∃ r, Circuit G x y r ∧ l = y::(r++[x]) ∧ cells (x::y::r) = cells l := by
   obtain ⟨r,rfl⟩ := c.middle e.ne.symm
   have hn := c.nd
-  rw [← List.cons_append,List.nodup_append] at hn
-  have hx : x ∉ y::r := fun hh => hn.2.2 _ hh _ List.mem_cons_self rfl
-  refine ⟨r,⟨List.nodup_cons.mpr ⟨hx,hn.1⟩, List.isChain_cons_cons.mpr ⟨e,c.chain⟩,
+  rw [← 𝒰               ,𝒻                ] at hn
+  have hx : x ∉ y::r := fun hh => hn.2.2 _ hh _ 𝒬                  rfl
+  refine ⟨r,⟨𝓭.mpr               ⟨hx,hn.1⟩, 𝒪.mpr                      ⟨e,c.chain⟩,
     by simp at hl; omega⟩,rfl,?_⟩
   ext v
   simp [cells]
@@ -1501,17 +1511,17 @@ lemma Strand.circuit (c : Strand G X y x l) (e : G.Adj x y) (hl : 4 ≤ l.length
 lemma either_order (hu : u ∈ l) (hv : v ∈ l) (hne : u ≠ v) :
     (∃ p q s : List V, l = p ++ u::(q ++ v::s)) ∨
     (∃ p q s : List V, l = p ++ v::(q ++ u::s)) := by
-  obtain ⟨p,t,rfl⟩ := List.append_of_mem hu
-  rcases List.mem_append.mp hv with h|h
-  · obtain ⟨b,c,rfl⟩ := List.append_of_mem h
+  obtain ⟨p,t,rfl⟩ := 𝓦                  hu
+  rcases 𝓚.mp               hv with h|h
+  · obtain ⟨b,c,rfl⟩ := 𝓦                  h
     exact Or.inr ⟨b,c,t,by simp⟩
-  obtain ⟨b,c,rfl⟩ := List.append_of_mem ((List.mem_cons.mp h).resolve_left hne.symm)
+  obtain ⟨b,c,rfl⟩ := 𝓦                  ((𝒳.mp             h).resolve_left hne.symm)
   exact Or.inl ⟨p,b,c,rfl⟩
 
 lemma spliceNd {p q t : List V}
     (h : (p ++ q ++ t).Nodup) (hs : s.Nodup)
     (hdis : ∀ a ∈ s, a ∉ p ++ q ++ t) : (p ++ s ++ t).Nodup := by
-  simp only [List.nodup_append, List.mem_append] at h hdis ⊢
+  simp only [𝒻                , 𝓚              ] at h hdis ⊢
   refine ⟨⟨h.1.1,hs,?_⟩,h.2.1,?_⟩
   · intro a ha b hb hab
     subst b
@@ -1535,20 +1545,20 @@ lemma Strand.splice {p q t : List V}
     rw [he]
     exact spliceNd hp hs ho
   · have h := c.first
-    simpa only [List.head?_append, List.head?_cons] using h
+    simpa only [Ć                , ą              ] using h
   · have h := c.last
-    rw [← List.cons_append, ← List.append_assoc] at h ⊢
-    simpa only [List.getLast?_append, List.getLast?_cons, Option.or_some,
-      List.getLast?_append_of_ne_nil _ (List.cons_ne_nil v t)] using h
-  · obtain ⟨h₁,h₂⟩ := List.isChain_split.mp c.chain
-    exact List.isChain_split.mpr ⟨h₁,
-      List.isChain_cons_split.mpr ⟨hc,(List.isChain_cons_split.mp h₂).2⟩⟩
+    rw [← 𝒰               , ← 𝓈                ] at h ⊢
+    simpa only [Ĉ                   , ć                 , Option.or_some,
+      𝓌                              _ (Ċ                v t)] using h
+  · obtain ⟨h₁,h₂⟩ := 𝕩.mp                  c.chain
+    exact 𝕩.mpr                  ⟨h₁,
+      𝓅.mpr                       ⟨hc,(𝓅.mp                       h₂).2⟩⟩
   · intro w hw
-    simp only [cells,Set.mem_ofPred_eq,List.mem_append,List.mem_cons] at hw
+    simp only [cells,𝔚                ,𝓚              ,𝒳            ] at hw
     by_cases h : w ∈ s
     · exact hi h
     apply c.inside
-    simp only [cells,Set.mem_ofPred_eq,List.mem_append,List.mem_cons]
+    simp only [cells,𝔚                ,𝓚              ,𝒳            ]
     tauto
 
 end Ears
@@ -1563,29 +1573,29 @@ lemma Join.between (p : Join G X a b) (e : G.Adj u a) (e' : G.Adj b v) :
   obtain ⟨w,hw⟩ := p.exists_isPath
   let s := w.support.map Subtype.val
   have hc : s.IsChain G.Adj :=
-    List.isChain_map_of_isChain (S := G.Adj) (Subtype.val : X → V) (fun _ _ e => e) w.isChain_adj_support
+    𝔹                           (S := G.Adj) (Subtype.val : X → V) (fun _ _ e => e) w.isChain_adj_support
   have hf : s.head? = some a := by
     unfold s
-    rw [List.head?_map,List.head?_eq_some_head w.support_ne_nil,Walk.head_support]; rfl
+    rw [𝕹             ,𝕌                       w.support_ne_nil,Walk.head_support]; rfl
   have hl : s.getLast? = some b := by
     unfold s
-    rw [List.getLast?_map,List.getLast?_eq_some_getLast w.support_ne_nil,Walk.getLast_support]; rfl
+    rw [𝕫                ,𝓆                             w.support_ne_nil,Walk.getLast_support]; rfl
   refine ⟨s,hw.support_nodup.map Subtype.val_injective,?_,?_,?_⟩
   · intro t ht
-    obtain ⟨t,_,rfl⟩ := List.mem_map.mp ht
+    obtain ⟨t,_,rfl⟩ := 𝕒.mp            ht
     exact t.property
-  · exact List.mem_map.mpr ⟨_,w.start_mem_support,rfl⟩
-  rw [← List.cons_append,List.isChain_append]
-  refine ⟨.cons hc ?_, List.IsChain.singleton _, ?_⟩
+  · exact 𝕒.mpr            ⟨_,w.start_mem_support,rfl⟩
+  rw [← 𝒰               ,𝓼                  ]
+  refine ⟨.cons hc ?_, 𝖀.singleton            _, ?_⟩
   · intro t ht
-    have : a = t := Option.some.inj (hf.symm.trans ht)
+    have : a = t := 𝓁               (hf.symm.trans ht)
     exact this ▸ e
   · intro t ht w' hw'
     have hne : s ≠ [] := by intro hh; simp [hh] at hf
     have hb' : (u::s).getLast? = some b := by
       change ([u] ++ s).getLast? = _
-      rw [List.getLast?_append_of_ne_nil _ hne, hl]
-    have : t = b := Option.some.inj ((show _ = some t from ht).symm.trans hb')
+      rw [𝓌                              _ hne, hl]
+    have : t = b := 𝓁               ((show _ = some t from ht).symm.trans hb')
     have : w' = v := by simpa [eq_comm] using hw'
     subst w' t
     exact e'
@@ -1606,7 +1616,7 @@ lemma reach_boundary (h : Join G X a b) (ha : a ∉ C) (hb : b ∈ C) :
 lemma revChain (h : (u :: (s ++ [v])).IsChain G.Adj) :
     (v :: (s.reverse ++ [u])).IsChain G.Adj := by
   have hh : (u :: (s ++ [v])).reverse.IsChain G.Adj :=
-    List.isChain_reverse.mpr (h.imp fun _ _ e => e.symm)
+    𝔫.mpr                    (h.imp fun _ _ e => e.symm)
   simpa using hh
 
 lemma Robust.ear (h : Robust G X) (hc : C ⊆ X) (_hu : u ∈ C) (ha : a ∈ X)
@@ -1630,16 +1640,16 @@ lemma Robust.extendStrand (h : Robust G X) (e : G.Adj x y) (c : Strand G X y x l
   rcases either_order hu hv hvu.symm with ⟨p,q,t,rfl⟩|⟨p,q,t,rfl⟩
   · refine ⟨_,c.splice hs hc (fun _ ht => (hs' ht).2) (fun _ ht => (hs' ht).1), ?_⟩
     simp [ha']
-  refine ⟨_,c.splice (List.nodup_reverse.mpr hs) (revChain hc) ?_ ?_, ?_⟩
-  · exact fun _ ht => (hs' (List.mem_reverse.mp ht)).2
-  · exact fun _ ht => (hs' (List.mem_reverse.mp ht)).1
+  refine ⟨_,c.splice (𝔒.mpr                  hs) (revChain hc) ?_ ?_, ?_⟩
+  · exact fun _ ht => (hs' (𝓇.mp                ht)).2
+  · exact fun _ ht => (hs' (𝓇.mp                ht)).1
   · simp [ha']
 
 lemma Robust.strand [Finite V] (h : Robust G X) (hX : 3 ≤ X.ncard)
     (e : G.Adj x y) (hx : x ∈ X) (hy : y ∈ X) (ha : a ∈ X) :
     ∃ r, Strand G X y x r ∧ a ∈ r := by
   apply (Robust.join h hX hx ha).induct (P := fun z => ∃ r, Strand G X y x r ∧ z ∈ r)
-  · refine ⟨[y,x], ⟨by simp [e.ne.symm],rfl,rfl,List.isChain_pair.mpr e.symm,?_⟩,by simp⟩
+  · refine ⟨[y,x], ⟨by simp [e.ne.symm],rfl,rfl,𝓘.mpr                 e.symm,?_⟩,by simp⟩
     intro z hz
     simp [cells] at hz
     rcases hz with rfl|rfl <;> assumption
@@ -1664,7 +1674,7 @@ lemma Long.good (h : Long G X k x y l) (hm : ¬ NearFull G X k x y l) :
   have hcount := cells_count h.1.distinct
   refine ⟨⟨_,h.2.1,hub,?_,?_⟩,rfl⟩
   · rw [hcount]
-    simp only [List.length_cons]
+    simp only [𝓓               ]
     have := h.2.2
     omega
   exact le_of_not_gt (fun h' => hm ⟨h,h'⟩)
@@ -1673,15 +1683,15 @@ lemma Robust.wide (hr : Robust G X) (hk : 0 < k)
     (h : Long G X k x y l) (hm : ∀ l', ¬ NearFull G X k x y l') :
     Wide G X x y k (3*k+2) := by
   obtain ⟨w,hw⟩ := h.good (hm _)
-  have hxy := (List.isChain_cons_cons.mp h.1.chain).1
+  have hxy := (𝒪.mp                      h.1.chain).1
   intro p hp
   obtain ⟨r,hc,hp'⟩ := Robust.strand hr (le_trans (by decide : 3 ≤ 4) w.big)
     hxy (w.inside w.hub.hx) (w.inside w.hub.hy) hp
   by_cases hlong : 3*k+2 ≤ r.length
   · obtain ⟨s,cs,he,hc'⟩ := hc.circuit hxy (by omega)
     have h' : Long G X k x y s :=
-      ⟨cs,hc' ▸ hc.inside,by simp only [he,List.length_cons,List.length_append,
-        List.length_nil] at hlong; omega⟩
+      ⟨cs,hc' ▸ hc.inside,by simp only [he,𝓓               ,𝓷                 ,
+        𝕶              ] at hlong; omega⟩
     obtain ⟨w',hw'⟩ := h'.good (hm _)
     refine ⟨w',p,?_,.refl hp⟩
     rw [hw',hc']
@@ -1699,15 +1709,15 @@ lemma triangle_circuit {s : List V} (hs : s.Nodup) (he : s ≠ [])
     (hou : u ∉ s) (hov : v ∉ s) (hob : b ∉ s) :
     Circuit G b u (s ++ [v]) := by
   refine ⟨?_,?_,?_⟩
-  · have hn : (s ++ [v]).Nodup := List.nodup_append.mpr
-      ⟨hs, List.nodup_singleton v, fun _ ht _ hw heq =>
-        hov (heq.trans (List.mem_singleton.mp hw) ▸ ht)⟩
-    exact List.nodup_cons.mpr ⟨by simp [hbu.ne,hbv.ne,hob],
-      List.nodup_cons.mpr ⟨by simp [hou,huv],hn⟩⟩
-  · rw [List.append_assoc, List.singleton_append]
-    exact List.isChain_cons_cons.mpr ⟨hbu, List.isChain_cons_split.mpr
-      ⟨h,List.isChain_pair.mpr hbv.symm⟩⟩
-  · have := List.length_pos_iff.mpr he
+  · have hn : (s ++ [v]).Nodup := 𝒻.mpr                
+      ⟨hs, 𝕟                    v, fun _ ht _ hw heq =>
+        hov (heq.trans (𝓿.mp                  hw) ▸ ht)⟩
+    exact 𝓭.mpr               ⟨by simp [hbu.ne,hbv.ne,hob],
+      𝓭.mpr               ⟨by simp [hou,huv],hn⟩⟩
+  · rw [𝓈                , 𝔇                    ]
+    exact 𝒪.mpr                      ⟨hbu, 𝓅.mpr                      
+      ⟨h,𝓘.mpr                 hbv.symm⟩⟩
+  · have := Ā.mpr                   he
     simp
     omega
 
@@ -1738,14 +1748,14 @@ lemma Wheel.one (w : Wheel G H C a m) (hp : p ∉ C) (hl : Link G H C b p)
   have hh : Loop G H (swap ((w.spin ^ j) q) ((w.spin ^ j) p)) b := by
     rw [hf,hj',swap_comm]
     exact hst
-  exact ((w.run.pow j).back hh).weaken (by rw [Nat.mul_assoc]; have := Nat.mul_le_mul_right a hj; omega)
+  exact ((w.run.pow j).back hh).weaken (by rw [𝓧            ]; have := 𝒢                    a hj; omega)
 
 lemma Wheel.star (w : Wheel G H C a m) (hp : p ∉ C) (hl : Link G H C b p)
     (hq : q ∈ C ∨ Link G H C b q) :
     Loop G H (swap q p) (2*m*a+3*b) := by
   rcases eq_or_ne q p with h|h
   · rw [h,swap_self]
-    exact Plays.one.weaken (Nat.zero_le _)
+    exact Plays.one.weaken (𝓊           _)
   rcases hq with hq|⟨z,hz,hs⟩
   · exact (w.one hp hl hq).weaken (by omega)
   have h₁ := w.one hp hl hz
@@ -1764,7 +1774,7 @@ lemma Wheel.smallFlex (w : Wheel G H C a m) (hp : p ∉ C) (hp' : Link G H C b p
     · rw [he]
       exact h₁.weaken (by omega)
     exact (h₁.via h₂ (hsep i hi i hi) he).weaken (by omega)
-  exact (offer_each hu hv hsep hs').weaken ((Nat.mul_le_mul_right _ hs).trans (Nat.one_mul _).le)
+  exact (offer_each hu hv hsep hs').weaken ((𝒢                    _ hs).trans (Nat.one_mul _).le)
 
 variable [Fintype V]
 
@@ -1798,45 +1808,45 @@ lemma Belt.chain (h : Belt G l) : l.IsChain G.Adj := by
   | nil => exact .nil
   | cons a r =>
     have c := h.close a r rfl
-    rw [← List.cons_append] at c
+    rw [← 𝒰               ] at c
     exact c.left_of_append
 
 lemma Circuit.belt (h : Circuit G x y l) : Belt G (x::y::l) := by
   refine ⟨h.distinct,?_⟩
   rintro a r he
-  obtain ⟨rfl,rfl⟩ := List.cons.inj he
+  obtain ⟨rfl,rfl⟩ := 𝔨             he
   exact h.chain
 
 lemma Belt.step (h : Belt G (a::l)) : Belt G (l ++ [a]) := by
   have hn := h.nd
   have hc := h.close _ _ rfl
   constructor
-  · exact List.nodup_append.mpr ⟨hn.tail,List.nodup_singleton _,
-      fun _ hx _ hy hxy => hn.notMem ((hxy.trans (List.mem_singleton.mp hy)) ▸ hx)⟩
+  · exact 𝒻.mpr                 ⟨hn.tail,𝕟                    _,
+      fun _ hx _ hy hxy => hn.notMem ((hxy.trans (𝓿.mp                  hy)) ▸ hx)⟩
   intro b r he
   cases l with
   | nil =>
-    obtain ⟨rfl,rfl⟩ := List.cons.inj he
+    obtain ⟨rfl,rfl⟩ := 𝔨             he
     exact hc
   | cons v s =>
-    rw [List.cons_append] at hc he
-    obtain ⟨rfl,rfl⟩ := List.cons.inj he
-    obtain ⟨e,hc⟩ := List.isChain_cons_cons.mp hc
-    rw [List.append_assoc, List.singleton_append]
-    exact List.isChain_cons_split.mpr ⟨hc,List.isChain_pair.mpr e⟩
+    rw [𝒰               ] at hc he
+    obtain ⟨rfl,rfl⟩ := 𝔨             he
+    obtain ⟨e,hc⟩ := 𝒪.mp                      hc
+    rw [𝓈                , 𝔇                    ]
+    exact 𝓅.mpr                       ⟨hc,𝓘.mpr                 e⟩
 
 lemma Belt.turn (h : Belt G (p ++ q)) : Belt G (q ++ p) := by
   induction p generalizing q with
   | nil => simpa using h
   | cons u p ih =>
-    rw [List.cons_append] at h
+    rw [𝒰               ] at h
     have ht := h.step
-    rw [List.append_assoc] at ht
+    rw [𝓈                ] at ht
     simpa using ih ht
 
 lemma Belt.pivot (h : Belt G l) (hu : u ∈ l) :
     ∃ p q, l = p ++ u::q ∧ Belt G (u::(q ++ p)) := by
-  obtain ⟨p,q,rfl⟩ := List.append_of_mem hu
+  obtain ⟨p,q,rfl⟩ := 𝓦                  hu
   exact ⟨p,q,rfl, h.turn⟩
 
 lemma Belt.pair (h : Belt G l) (hu : u ∈ l) (hv : v ∈ l) (hne : u ≠ v) :
@@ -1844,63 +1854,63 @@ lemma Belt.pair (h : Belt G l) (hu : u ∈ l) (hv : v ∈ l) (hne : u ≠ v) :
       cells (u::(p ++ v::q)) = cells l ∧ l.length = p.length+q.length+2 := by
   obtain ⟨a,b,rfl,h'⟩ := h.pivot hu
   have hv' : v ∈ b ++ a := by simp at hv ⊢; tauto
-  obtain ⟨p,q,he⟩ := List.append_of_mem hv'
+  obtain ⟨p,q,he⟩ := 𝓦                  hv'
   refine ⟨p,q,by rw [← he]; exact h', ?_, ?_⟩
   · rw [← he]
     ext w
     simp [cells]
     tauto
-  · have hh := congrArg List.length he
+  · have hh := congrArg Ă           he
     simp at hh ⊢
     omega
 
 lemma Belt.arcs (h : Belt G (u::(p ++ v::q))) :
     (u::(p ++ [v])).IsChain G.Adj ∧ (v::(q ++ [u])).IsChain G.Adj := by
   have hh := h.close _ _ rfl
-  rw [List.append_assoc,List.cons_append] at hh
-  exact List.isChain_cons_split.mp hh
+  rw [𝓈                ,𝒰               ] at hh
+  exact 𝓅.mp                       hh
 
 lemma belt_of_arcs (hn : (u::(p ++ v::q)).Nodup)
     (hp : (u::(p ++ [v])).IsChain G.Adj) (hq : (v::(q ++ [u])).IsChain G.Adj) :
     Belt G (u::(p ++ v::q)) := by
   refine ⟨hn,?_⟩
   rintro a r he
-  obtain ⟨rfl,rfl⟩ := List.cons.inj he
-  rw [List.append_assoc,List.cons_append]
-  exact List.isChain_cons_split.mpr ⟨hp,hq⟩
+  obtain ⟨rfl,rfl⟩ := 𝔨             he
+  rw [𝓈                ,𝒰               ]
+  exact 𝓅.mpr                       ⟨hp,hq⟩
 
 lemma Belt.replace (h : Belt G (u::(p ++ v::q))) (hs : s.Nodup)
     (ho : ∀ a ∈ s, a ∉ u::(p ++ v::q)) (hc : (u::(s ++ [v])).IsChain G.Adj) :
     Belt G (u::(s ++ v::q)) ∧ Belt G (u::(s ++ v::p.reverse)) := by
-  have h₁ : u ∉ s := fun he => ho u he List.mem_cons_self
+  have h₁ : u ∉ s := fun he => ho u he 𝒬                 
   have h₂ : v ∉ s := fun he => ho v he (by simp)
   have hn := h.nd
-  simp only [List.nodup_cons,List.mem_append,List.mem_cons,not_or,List.nodup_append] at hn
+  simp only [𝓭              ,𝓚              ,𝒳            ,not_or,𝒻                ] at hn
   have hq : (v::q).Nodup := h.nd.tail.of_append_right
   have hp : (v::p.reverse).Nodup := by
-    refine List.nodup_cons.mpr ⟨?_,List.nodup_reverse.mpr hn.2.1⟩
-    rw [List.mem_reverse]
+    refine 𝓭.mpr               ⟨?_,𝔒.mpr                  hn.2.1⟩
+    rw [𝓇               ]
     intro hv
     exact hn.2.2.2 v hv v (Or.inl rfl) rfl
   have aux : ∀ r : List V, (∀ t ∈ r, t ∈ p ∨ t ∈ q) → (v::r).Nodup →
       (u::(s ++ v::r)).Nodup := by
     intro r hr hnr
-    refine List.nodup_cons.mpr ⟨?_,List.nodup_append.mpr ⟨hs,hnr,?_⟩⟩
+    refine 𝓭.mpr               ⟨?_,𝒻.mpr                 ⟨hs,hnr,?_⟩⟩
     · intro he
-      rcases List.mem_append.mp he with he|he
+      rcases 𝓚.mp               he with he|he
       · exact h₁ he
-      rcases List.mem_cons.mp he with he|he
+      rcases 𝒳.mp             he with he|he
       · exact hn.1.2.1 he
       exact (hr _ he).elim hn.1.1 hn.1.2.2
     intro a ha b hb he
     subst b
     apply ho a ha
-    rcases List.mem_cons.mp hb with hb|hb
+    rcases 𝒳.mp             hb with hb|hb
     · simp [hb]
-    simp only [List.mem_cons,List.mem_append]
+    simp only [𝒳            ,𝓚              ]
     exact Or.inr ((hr _ hb).imp_right Or.inr)
   exact ⟨belt_of_arcs (aux q (fun _ h => Or.inr h) hq) hc h.arcs.2,
-    belt_of_arcs (aux p.reverse (fun _ h => Or.inl (List.mem_reverse.mp h)) hp) hc
+    belt_of_arcs (aux p.reverse (fun _ h => Or.inl (𝓇.mp                h)) hp) hc
       (revChain h.arcs.1)⟩
 
 lemma Belt.asCircuit (h : Belt G (x::y::l)) (h₁ : 2 ≤ l.length) :
@@ -1915,11 +1925,11 @@ lemma exists_tight [Fintype V] (h : NearFull G X k x y l) : ∃ r, Tight G X k r
   let P := fun n : ℕ => ∃ r, Belt G r ∧ cells r ⊆ X ∧ X.ncard < r.length + 3*k ∧ r.length = n
   have hex : ∃ n, P n :=
     ⟨_,x::y::l,h.1.1.belt,h.1.2.1,by rw [← cells_count h.1.1.distinct]; exact h.2,rfl⟩
-  obtain ⟨r,hr,hx,hc,he⟩ := Nat.find_spec hex
+  obtain ⟨r,hr,hx,hc,he⟩ := 𝕾             hex
   refine ⟨r,hr,hx,hc,?_⟩
   intro t ht ht' hn
   rw [he]
-  exact Nat.find_min' hex ⟨t,ht,ht',hn,rfl⟩
+  exact 𝕿             hex ⟨t,ht,ht',hn,rfl⟩
 
 end Belts
 
@@ -1946,7 +1956,7 @@ lemma Span.all_near [Finite V] (h : Span G X) (hi : C ⊆ X) (hne : C.Nonempty)
     (hn : X.ncard < C.ncard + d) : X ⊆ Near G X C d := by
   rcases Span.size h hi hne d with h'|h'
   · exact h'
-  exact (hn.not_ge (h'.trans (Set.ncard_le_ncard near_sub))).elim
+  exact (hn.not_ge (h'.trans (𝒞                  near_sub))).elim
 
 lemma Belt.good [Fintype V] (h : Belt G (x::y::l)) (hi : cells (x::y::l) ⊆ X)
     (hk : 0 < k) (hm : (x::y::l).length + 3*k ≤ X.ncard)
@@ -1954,7 +1964,7 @@ lemma Belt.good [Fintype V] (h : Belt G (x::y::l)) (hi : cells (x::y::l) ⊆ X)
     ∃ w : Good G X x y k, w.ring = cells (x::y::l) := by
   classical
   have h₁ := hl
-  simp only [List.length_cons] at h₁
+  simp only [𝓓               ] at h₁
   have hlong : Long G X k x y l := ⟨h.asCircuit (by omega),hi,by omega⟩
   apply hlong.good
   rintro ⟨_,hbad⟩
@@ -1971,8 +1981,8 @@ lemma two_belts_wide [Fintype V] (hr : Robust G X) (hk : 0 < k)
     Wide G X x y k (6*k) := by
   obtain ⟨w,hw⟩ := h₁.good hi₁ hk hm₁ hl₁
   obtain ⟨v,hv⟩ := h₂.good hi₂ hk hm₂ hl₂
-  have ha := Span.all_near (w.span hr) (Set.union_subset hi₁ hi₂)
-    ⟨x,Or.inl List.mem_cons_self⟩ hc
+  have ha := Span.all_near (w.span hr) (𝓵                hi₁ hi₂)
+    ⟨x,Or.inl 𝒬                 ⟩ hc
   intro p hp
   obtain ⟨a,ha,hap⟩ := ha hp
   rcases ha with ha|ha
@@ -2004,19 +2014,19 @@ lemma Tight.no_cut [Fintype V] (h : Tight G X k (u::(p ++ v::q))) (hk : 0 < k)
     by_cases hts : t ∈ s
     · exact hi hts
     apply h.2.1
-    simp only [cells, Set.mem_ofPred_eq,List.mem_cons,List.mem_append] at ht ⊢
+    simp only [cells, 𝔚                ,𝒳            ,𝓚              ] at ht ⊢
     have := fun ht => hh t ht
     tauto
   have h₁ := aux q (fun _ ht => Or.inr ht)
-  have h₂ := aux p.reverse (fun _ ht => Or.inl (List.mem_reverse.mp ht))
-  have hm₁ := h.miss b₁ h₁ (by simp only [List.length_cons,List.length_append]; omega)
-  have hm₂ := h.miss b₂ h₂ (by simp only [List.length_cons,List.length_append,List.length_reverse]; omega)
+  have h₂ := aux p.reverse (fun _ ht => Or.inl (𝓇.mp                ht))
+  have hm₁ := h.miss b₁ h₁ (by simp only [𝓓               ,𝓷                 ]; omega)
+  have hm₂ := h.miss b₂ h₂ (by simp only [𝓓               ,𝓷                 ,𝕤                  ]; omega)
   have hsub : cells (u::(p ++ v::q)) ⊆
       cells (u::(s ++ v::q)) ∪ cells (u::(s ++ v::p.reverse)) := by
     intro t ht
     simp [cells] at ht ⊢
     tauto
-  have hs₁ := Set.ncard_le_ncard hsub
+  have hs₁ := 𝒞                  hsub
   rw [cells_count h.1.nd] at hs₁
   have hs₂ := h.2.2.1
   have hsum : X.ncard < (cells (u::(s ++ v::q)) ∪ cells (u::(s ++ v::p.reverse))).ncard +
@@ -2059,13 +2069,13 @@ lemma Sees.along (h : Sees G C z u) (p : Join G Cᶜ y z) : Sees G C y u := by
 lemma sees_some (hg : G.Connected) (hc : C.Nonempty) (hz : z ∉ C) :
     ∃ u, Sees G C z u := by
   obtain ⟨v,hv⟩ := hc
-  have h : Join G Set.univ z v := by
-    apply (show Join G Set.univ z v from ?_)
-    have hs : ∀ p q : V, G.Walk p q → Join G Set.univ p q := by
+  have h : Join G 𝓴        z v := by
+    apply (show Join G 𝓴        z v from ?_)
+    have hs : ∀ p q : V, G.Walk p q → Join G 𝓴        p q := by
       intro p q w
       induction w with
-      | nil => exact Join.self (Set.mem_univ _)
-      | cons e _ ih => exact (Join.edge e (Set.mem_univ _) (Set.mem_univ _)).trans ih
+      | nil => exact Join.self (𝓔            _)
+      | cons e _ ih => exact (Join.edge e (𝓔            _) (𝓔            _)).trans ih
     obtain ⟨w⟩ := hg z v
     exact hs _ _ w
   obtain ⟨p,_,u,hu,hp,e⟩ := reach_boundary h hz hv
@@ -2085,7 +2095,7 @@ def Marks (G : SimpleGraph V) (l : List V) (z : V) (i : ℕ) :=
 
 lemma Marks.lt (h : Marks G l z i) : i < l.length := by
   obtain ⟨u,h,rfl⟩ := h
-  exact List.idxOf_lt_length_of_mem h.1
+  exact 𝒴                           h.1
 
 lemma Marks.out (h : Marks G l z i) : z ∉ cells l := by
   obtain ⟨_,h,_⟩ := h
@@ -2097,8 +2107,8 @@ lemma Marks.along (h : Marks G l z i) (p : Join G (cells l)ᶜ y z) :
   exact ⟨_,h.along p,e⟩
 
 lemma first_idx (h : (p ++ u::q).Nodup) : (p ++ u::q).idxOf u = p.length := by
-  have hn : u ∉ p := fun ht => (List.nodup_append.mp h).2.2 u ht u List.mem_cons_self rfl
-  rw [List.idxOf_append_of_notMem hn]
+  have hn : u ∉ p := fun ht => (𝒻.mp                 h).2.2 u ht u 𝒬                  rfl
+  rw [𝔏                           hn]
   simp
 
 lemma indices (h : (p ++ u::(q ++ v::r)).Nodup) :
@@ -2144,9 +2154,9 @@ lemma fence_card (A : Finset V) (f : V → ℕ) (D : ℕ) :
   refine card_biUnion_le.trans ?_
   calc
     _ ≤ ∑ _ ∈ A, (3*D+1) := by
-      apply Finset.sum_le_sum
+      apply 𝖋                
       intro z _
-      rw [Nat.card_Icc]
+      rw [𝖂           ]
       omega
     _ = _ := by simp
 
@@ -2167,9 +2177,9 @@ lemma choose_fence (hg : G.Connected) (hc : (cells l).Nonempty)
   let A := (cells l)ᶜ.toFinset
   have hA : A.card ≤ D := by
     unfold A
-    rwa [← Set.ncard_eq_toFinset_card']
-  exact ⟨f,A,(fence_card _ _ _).trans (Nat.mul_le_mul_right _ hA),
-    fun z hz => ⟨Set.mem_toFinset.mpr hz,hf z hz⟩⟩
+    rwa [← 𝔐                          ]
+  exact ⟨f,A,(fence_card _ _ _).trans (𝒢                    _ hA),
+    fun z hz => ⟨𝓶.mpr                hz,hf z hz⟩⟩
 
 def margin (D : ℕ) := cap D + 3*D + 3
 
@@ -2179,18 +2189,18 @@ lemma clean_start (hg : G.Connected) (h : Spaced G l D) (hl : margin D ≤ l.len
   have hne : (cells l).Nonempty := by
     cases l with
     | nil => simp at hl
-    | cons a l => exact ⟨a,List.mem_cons_self⟩
+    | cons a l => exact ⟨a,𝒬                 ⟩
   obtain ⟨f,A,hf,ha⟩ := choose_fence hg hne h.extras
   have hcard : (fence A f D).card < (Icc D (l.length-(2*D+1))).card := by
-    rw [Nat.card_Icc]
+    rw [𝖂           ]
     omega
-  obtain ⟨t,ht,ht'⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard
-  rw [Finset.mem_Icc] at ht
+  obtain ⟨t,ht,ht'⟩ := 𝖔                                        hcard
+  rw [𝕱             ] at ht
   refine ⟨t,by omega,?_⟩
   intro z i hi hti hit
   obtain ⟨hz,hm⟩ := ha _ hi.out
   apply ht'
-  refine Finset.mem_biUnion.mpr ⟨z,hz,Finset.mem_Icc.mpr ?_⟩
+  refine 𝖒.mpr                  ⟨z,hz,𝕱.mpr              ?_⟩
   have hn := hm.lt
   rcases lt_trichotomy i (f z) with hlt|heq|hgt
   · have hh := h.ports _ _ _ hi hm hlt
@@ -2219,21 +2229,21 @@ def Free (G : SimpleGraph V) (l : List V) (i : ℕ) :=
 
 structure Frame (G : SimpleGraph V) (l : List V) (r : ℕ) where
   f : Fin (r+3) ↪o ℕ
-  range : ∀ i, i ∈ Set.range f ↔ i < l.length ∧ Free G l i
+  range : ∀ i, i ∈ 𝔑         f ↔ i < l.length ∧ Free G l i
   belt : Belt G l
 
 lemma Linear.frame [Fintype V] (h : Linear G l D) (hg : G.Connected)
     (hl : margin D ≤ l.length) :
-    ∃ r, Nonempty (Frame G l r) ∧ Fintype.card V ≤ r+3+(D+cap D) := by
+    ∃ r, Nonempty (Frame G l r) ∧ 𝒜            V ≤ r+3+(D+cap D) := by
   classical
   unfold margin at hl
   have hne : (cells l).Nonempty := by
     cases l with
     | nil => simp at hl
-    | cons a l => exact ⟨a,List.mem_cons_self⟩
+    | cons a l => exact ⟨a,𝒬                 ⟩
   obtain ⟨f,A,hf,ha⟩ := choose_fence hg hne h.spaced.extras
-  let T := (Finset.range l.length).filter (Free G l)
-  have hs : Finset.range l.length ⊆ T ∪ fence A f D := by
+  let T := (𝕺            l.length).filter (Free G l)
+  have hs : 𝕺            l.length ⊆ T ∪ fence A f D := by
     intro i hi
     by_cases ht : Free G l i
     · exact mem_union_left _ (mem_filter.mpr ⟨hi,ht⟩)
@@ -2244,15 +2254,15 @@ lemma Linear.frame [Fintype V] (h : Linear G l D) (hg : G.Connected)
     have h₂ := h.localPort _ _ _ hm hb'
     exact mem_union_right _ (mem_biUnion.mpr ⟨z,hz,mem_Icc.mpr (by omega)⟩)
   have hcnt := (card_le_card hs).trans (card_union_le _ _)
-  rw [Finset.card_range] at hcnt
-  have hN := Set.ncard_compl_add_ncard (cells l)
-  rw [cells_count h.spaced.belt.nd,Nat.card_eq_fintype_card] at hN
+  rw [𝖖                ] at hcnt
+  have hN := 𝒿                         (cells l)
+  rw [cells_count h.spaced.belt.nd,𝒩                       ] at hN
   have hD := h.spaced.extras
   let m := T.card-3
   have hm : T.card = m+3 := by unfold m; omega
   refine ⟨m,⟨T.orderEmbOfFin hm,?_,h.spaced.belt⟩, by omega⟩
   intro i
-  rw [Finset.range_orderEmbOfFin]
+  rw [𝖐                         ]
   simp [T]
 
 namespace Frame
@@ -2271,7 +2281,7 @@ lemma pos : 0 < l.length := by
 lemma zero : F.f 0 = 0 := by
   have hs : Free G l 0 := by rintro ⟨_,_,_,_,_,hh,_⟩; omega
   obtain ⟨i,hi⟩ := (F.range 0).mpr ⟨F.pos,hs⟩
-  exact Nat.eq_zero_of_le_zero ((F.f.monotone (Fin.zero_le i)).trans hi.le)
+  exact 𝔧                      ((F.f.monotone (Fin.zero_le i)).trans hi.le)
 
 lemma top : F.f (Fin.last (r+2)) + 1 = l.length := by
   have hn := F.pos
@@ -2288,7 +2298,7 @@ omit [DecidableEq V] in
 lemma lastSucc (r : ℕ) : (Fin.last (r+2) : Fin (r+3)) + 1 = 0 := by
   ext
   rw [Fin.val_add, Fin.val_one, Fin.val_last,Fin.val_zero]
-  exact Nat.mod_self _
+  exact 𝖁            _
 
 omit [DecidableEq V] in
 lemma ahead (hj : j ≠ Fin.last (r+2)) : (j + 1).val = j.val + 1 := by
@@ -2363,7 +2373,7 @@ def Loc (G : SimpleGraph V) (l : List V) (z : V) (i : ℕ) :=
 
 lemma Loc.lt (h : Loc G l z i) : i < l.length := by
   rcases h with ⟨hz,rfl⟩|h
-  · exact List.idxOf_lt_length_of_mem hz
+  · exact 𝒴                           hz
   exact h.lt
 
 lemma Loc.along (p : Join G (cells l)ᶜ u v) : Loc G l u = Loc G l v := by
@@ -2393,21 +2403,21 @@ def term : Fin (r+3) ↪ V where
     rw [F.belt.nd.idxOf_getElem,F.belt.nd.idxOf_getElem] at e
     exact F.f.injective e
 
-lemma term_mem (j) : F.term j ∈ cells l := List.getElem_mem _
+lemma term_mem (j) : F.term j ∈ cells l := 𝓻                _
 
 lemma index (j) : l.idxOf (F.term j) = F.f j :=
   F.belt.nd.idxOf_getElem _ (F.lt j)
 
 lemma is_term {j} (hz : z ∈ l) (h : l.idxOf z = F.f j) : z = F.term j :=
-  (List.idxOf_inj hz).mp (h.trans (F.index j).symm)
+  (𝕸              hz).mp (h.trans (F.index j).symm)
 
 lemma fit (z : V) : ∃ j, ∀ a, Loc G l z a → F.f j ≤ a ∧ a ≤ F.f (j+1) := by
   classical
   by_cases h : ∃ i, Loc G l z i
   · let i := Nat.find h
-    have hi : Loc G l z i := Nat.find_spec h
+    have hi : Loc G l z i := 𝕾             h
     obtain ⟨j,hj,hj',hlast⟩ := F.bracket hi.lt
-    refine ⟨j,fun a ha => ⟨hj.trans (Nat.find_min' h ha),?_⟩⟩
+    refine ⟨j,fun a ha => ⟨hj.trans (𝕿             h ha),?_⟩⟩
     by_contra! hb
     rcases lt_or_eq_of_le hj' with h'|h'
     · exact hi.between ha h' hb (F.good _).2
@@ -2439,7 +2449,7 @@ namespace Assignment
 variable {F} (A : F.Assignment) {j t : Fin (r+3)}
 
 def block (j : Fin (r+3)) : Set V :=
-  {v | v = F.term j ∨ v = F.term (j+1) ∨ (v ∉ Set.range F.term ∧ A.slot v = j)}
+  {v | v = F.term j ∨ v = F.term (j+1) ∨ (v ∉ 𝔑         F.term ∧ A.slot v = j)}
 
 lemma left (j) : F.term j ∈ A.block j := Or.inl rfl
 
@@ -2467,7 +2477,7 @@ lemma covers (hz : z ∈ l) (hlo : F.f j ≤ l.idxOf z) (hhi : l.idxOf z ≤ F.f
 
 lemma at_index (hi : i < l.length) (hlo : F.f j ≤ i) (hhi : i ≤ F.f (j+1)) :
     l[i] ∈ A.block j := by
-  apply A.covers (List.getElem_mem _)
+  apply A.covers (𝓻                _)
   · rwa [F.belt.nd.idxOf_getElem]
   rwa [F.belt.nd.idxOf_getElem]
 
@@ -2489,8 +2499,8 @@ lemma sees_mem (hs : Sees G (cells l) z u) (he : A.slot z = j) : u ∈ A.block j
 lemma on_edge (hu : u ∈ l) (hv : v ∈ l) (hlt : l.idxOf u < l.idxOf v)
     (he : Close l.length 1 (l.idxOf u) (l.idxOf v)) :
     ∃ j, u ∈ A.block j ∧ v ∈ A.block j := by
-  have h₁ := List.idxOf_lt_length_of_mem hu
-  have h₂ := List.idxOf_lt_length_of_mem hv
+  have h₁ := 𝒴                           hu
+  have h₂ := 𝒴                           hv
   unfold Close at he
   rcases he with he|he
   · obtain ⟨j,hj,hj',hlast⟩ := F.bracket h₁
@@ -2507,7 +2517,7 @@ lemma edges {D : ℕ} (hs : Spaced G l D) (e : G.Adj u v) :
   · by_cases hv : v ∈ l
     · rcases lt_trichotomy (l.idxOf u) (l.idxOf v) with h|h|h
       · exact A.on_edge hu hv h (hs.edges u hu v hv e h)
-      · exact (e.ne ((List.idxOf_inj hu).mp h)).elim
+      · exact (e.ne ((𝕸              hu).mp h)).elim
       obtain ⟨j,hj,hj'⟩ := A.on_edge hv hu h (hs.edges v hv u hu e.symm h)
       exact ⟨j,hj',hj⟩
     exact ⟨_,A.sees_mem (.direct hv hu e.symm) rfl,A.off hv rfl⟩
@@ -2530,16 +2540,16 @@ lemma Belt.wrap (h : Belt G l) (hu : u ∈ l) (hv : v ∈ l)
   obtain ⟨p,q,s,he⟩ := idx_order h.nd hu hv (by omega)
   subst l
   obtain ⟨h₃,h₄⟩ := indices h.nd
-  simp only [List.length_cons,List.length_append] at h₂
-  have hp : p = [] := List.eq_nil_of_length_eq_zero (by omega)
-  have hs : s = [] := List.eq_nil_of_length_eq_zero (by omega)
+  simp only [𝓓               ,𝓷                 ] at h₂
+  have hp : p = [] := 𝔶                             (by omega)
+  have hs : s = [] := 𝔶                             (by omega)
   subst p s
-  rw [List.nil_append] at h
-  exact List.isChain_pair.mp h.arcs.2
+  rw [𝔷              ] at h
+  exact 𝓘.mp                 h.arcs.2
 
 omit [DecidableEq V] in
 lemma Belt.next (h : Belt G l) (hi : i+1 < l.length) :
-    G.Adj l[i] l[i+1] := List.isChain_iff_getElem.mp h.chain i hi
+    G.Adj l[i] l[i+1] := 𝓽.mp                        h.chain i hi
 
 namespace Frame.Assignment
 variable {F : Frame G l r} (A : F.Assignment) {j : Fin (r+3)}
@@ -2580,8 +2590,8 @@ lemma connectedOn (hu : u ∈ l) (hm : u ∈ A.block j) :
       intro hhi hn
       have hp := ih (by omega) (by omega)
       exact hp.trans (.edge (F.belt.next hn) hp.ends.2 (A.at_index hn (by omega) hhi))
-  have hh := hpath _ h₁ h₂ (List.idxOf_lt_length_of_mem hu)
-  rwa [List.getElem_idxOf] at hh
+  have hh := hpath _ h₁ h₂ (𝒴                           hu)
+  rwa [𝓥                 ] at hh
 
 lemma connected (hg : G.Connected) (j : Fin (r+3)) : (G.induce (A.block j)).Connected := by
   have ht : ∀ z ∈ A.block j, Join G (A.block j) (F.term j) z := by
@@ -2648,18 +2658,18 @@ lemma neighbors [Finite V] (j : Fin (r+3)) :
     rintro t v hv hm htv ⟨z,hz,hj⟩
     obtain ⟨u,hu,hou,he⟩ := A.outsideNeighbor hz hj
     have hne : u ≠ v := fun he => hou (he.symm ▸ hv)
-    rw [← Set.ncard_pair hne]
-    exact Set.ncard_le_ncard (Set.insert_subset ⟨hu,he⟩ (Set.singleton_subset_iff.mpr ⟨hm,htv⟩))
+    rw [← 𝓪              hne]
+    exact 𝒞                  (𝒸                 ⟨hu,he⟩ (𝒦.mpr                        ⟨hm,htv⟩))
   constructor
   · obtain ⟨z,a,b,ha,_,h₁,_,h₂,_,hs⟩ := A.gap (j := j) (i := F.f j+1) (by omega) (by omega)
     have hd : F.f j+1 < l.length := by omega
-    exact aux j _ (List.getElem_mem hd) (A.at_index hd (by omega) (by omega))
+    exact aux j _ (𝓻                hd) (A.at_index hd (by omega) (by omega))
       (F.belt.next hd) ⟨z,by rwa [← show a = F.f j by omega],hs⟩
   obtain ⟨z,a,b,_,hb,_,h₁,_,h₂,hs⟩ := A.gap (j := j) (i := F.f (j+1)-1) (by omega) (by omega)
   have hd : F.f (j+1)-1 < l.length := by omega
   have he := (F.belt.next (i := F.f (j+1)-1) (by omega)).symm
   simp only [show F.f (j+1)-1+1 = F.f (j+1) by omega] at he
-  exact aux (j+1) _ (List.getElem_mem hd) (A.at_index hd (by omega) (by omega))
+  exact aux (j+1) _ (𝓻                hd) (A.at_index hd (by omega) (by omega))
     he ⟨z,by rwa [← show b = F.f (j+1) by omega],hs⟩
 
 end Frame.Assignment
@@ -2672,7 +2682,7 @@ def Assembled {N : ℕ} (G : SimpleGraph (Fin N)) (K : ℕ) : Prop :=
   ∃ (r : ℕ) (cycle : Fin (r + 3) ↪ Fin N) (attach : Fin N → Fin (r + 3)),
     N ≤ r + 3 + K ∧
     let block : Fin (r + 3) → Set (Fin N) := fun i =>
-      {v | v = cycle i ∨ v = cycle (i + 1) ∨ (v ∉ Set.range cycle ∧ attach v = i)}
+      {v | v = cycle i ∨ v = cycle (i + 1) ∨ (v ∉ 𝔑         cycle ∧ attach v = i)}
     (∀ v w, G.Adj v w → ∃ i, v ∈ block i ∧ w ∈ block i) ∧
     ∀ i,
       (G.induce (block i)).Connected ∧
@@ -2685,7 +2695,7 @@ lemma assemble {N D : ℕ} {G : SimpleGraph (Fin N)} {l : List (Fin N)}
     Assembled G (D+cap D) := by
   obtain ⟨r,⟨F⟩,hn⟩ := h.frame hg hl
   obtain ⟨A⟩ := F.assign
-  rw [Fintype.card_fin] at hn
+  rw [𝓉               ] at hn
   exact ⟨r,F.term,A.slot,hn,fun _ _ e => A.edges h.spaced e,
     fun i => ⟨A.connected hg i,A.neighbors i⟩⟩
 
@@ -2699,10 +2709,10 @@ variable {X S : Set V} {x y u v z t : V}
 lemma Plays.image (p : Plays G H K σ a) : σ '' H = K := by
   ext t
   obtain ⟨z,rfl⟩ := σ.surjective t
-  rw [Set.mem_image_equiv, Equiv.symm_apply_apply, p.mask]
+  rw [𝕦                  , Equiv.symm_apply_apply, p.mask]
 
 lemma Plays.count (p : Plays G H K σ a) : K.ncard = H.ncard := by
-  rw [← p.image, Set.ncard_image_of_injective _ σ.injective]
+  rw [← p.image, 𝔸                            _ σ.injective]
 
 lemma Plays.restrict (p : Loop G H σ a) (h : H ⊆ K)
     (hfix : ∀ z ∈ K, σ z = z) : Loop G K σ a := by
@@ -2720,7 +2730,7 @@ def shift (H : Set V) (x y : V) := insert y (H \ {x})
 lemma shift_mem : z ∈ shift H x y ↔ z = y ∨ z ∈ H ∧ z ≠ x := Iff.rfl
 
 lemma shift_sub (h : H ⊆ S) (hy : y ∈ S) : shift H x y ⊆ S :=
-  Set.insert_subset hy (Set.sdiff_subset.trans h)
+  𝒸                 hy (𝒾.trans                h)
 
 lemma shift_drop (hy : y ∉ H) : x ∉ shift H x y ∨ x ∉ H := by
   by_cases h : x = y
@@ -2767,80 +2777,80 @@ lemma shiftWalk [DecidableEq V] {p q : X} (w : (G.induce X).Walk p q)
       · rw [← hrq]
         exact ⟨_,hs.weaken (by omega),FixOff.swap p.property r.property⟩
       have hq' : q.val ∉ shift H p.val r.val := by simp [shift,Ne.symm hrq,hq]
-      obtain ⟨σ,hσ,hf⟩ := ih (H := shift H p.val r.val) (Set.mem_insert _ _) hq'
+      obtain ⟨σ,hσ,hf⟩ := ih (H := shift H p.val r.val) (𝓃              _ _) hq'
       have h := hs.thenDo hσ
       have heq : shift (shift H p.val r.val) r.val q.val = shift H p.val q.val := by
         ext z
         simp only [shift_mem]
         grind
-      rw [heq,Nat.add_comm] at h
+      rw [heq,𝔤           ] at h
       exact ⟨_,h,hf.mul (FixOff.swap p.property r.property)⟩
 
 variable [Fintype V]
 
 lemma Join.shift (h : Join G X x y) (hx : x ∈ H) (hy : y ∉ H) :
-    ∃ σ, Plays G H (PMP.shift H x y) σ (Fintype.card V) ∧ FixOff X σ := by
+    ∃ σ, Plays G H (PMP.shift H x y) σ (𝒜            V) ∧ FixOff X σ := by
   classical
   obtain ⟨hx',hy',h⟩ := h
   obtain ⟨w,hw⟩ := h.exists_isPath
   obtain ⟨σ,hσ,hf⟩ := shiftWalk w hx hy
-  exact ⟨σ,hσ.weaken (hw.length_lt.le.trans (Fintype.card_subtype_le _)),hf⟩
+  exact ⟨σ,hσ.weaken (hw.length_lt.le.trans (𝕃                       _)),hf⟩
 
 lemma Span.masks (h : Span G X) (hH : H ⊆ X) (hK : K ⊆ X) (hc : H.ncard = K.ncard) :
-    ∃ σ, Plays G H K σ (H.ncard * Fintype.card V) ∧ FixOff X σ := by
+    ∃ σ, Plays G H K σ (H.ncard * 𝒜            V) ∧ FixOff X σ := by
   suffices ∀ m, (K \ H).ncard ≤ m →
-      ∃ σ, Plays G H K σ (m * Fintype.card V) ∧ FixOff X σ by
-    exact this _ ((Set.ncard_le_ncard Set.sdiff_subset).trans hc.ge)
+      ∃ σ, Plays G H K σ (m * 𝒜            V) ∧ FixOff X σ by
+    exact this _ ((𝒞                  𝒾               ).trans hc.ge)
   intro m
   induction m generalizing H with
   | zero =>
     intro hm
-    have he := ((Set.ncard_eq_zero (s := K \ H)).mp (Nat.eq_zero_of_le_zero hm))
-    have hh := Set.eq_of_subset_of_ncard_le (Set.sdiff_eq_empty.mp he) hc.le
+    have he := ((𝕭                 (s := K \ H)).mp (𝔧                      hm))
+    have hh := 𝒽                            (𝕪.mp                  he) hc.le
     subst H
-    exact ⟨_,Plays.one.weaken (Nat.zero_le _),fun _ _ => rfl⟩
+    exact ⟨_,Plays.one.weaken (𝓊           _),fun _ _ => rfl⟩
   | succ m ih =>
     intro hm
     by_cases he : H = K
     · subst H
-      exact ⟨_,Plays.one.weaken (Nat.zero_le _),fun _ _ => rfl⟩
-    obtain ⟨x,hx,hx'⟩ := Set.not_subset.mp
-      (show ¬ H ⊆ K from fun hs => he (Set.eq_of_subset_of_ncard_le hs hc.ge))
-    obtain ⟨y,hy,hy'⟩ := Set.not_subset.mp
-      (show ¬ K ⊆ H from fun hs => he (Set.eq_of_subset_of_ncard_le hs hc.le).symm)
+      exact ⟨_,Plays.one.weaken (𝓊           _),fun _ _ => rfl⟩
+    obtain ⟨x,hx,hx'⟩ := 𝓺.mp             
+      (show ¬ H ⊆ K from fun hs => he (𝒽                            hs hc.ge))
+    obtain ⟨y,hy,hy'⟩ := 𝓺.mp             
+      (show ¬ K ⊆ H from fun hs => he (𝒽                            hs hc.le).symm)
     obtain ⟨σ,hσ,hf⟩ := (h _ (hH hx) _ (hK hy)).shift hx hy'
     have hdrop : (K \ shift H x y).ncard < (K \ H).ncard := by
-      refine Set.ncard_lt_ncard ?_
+      refine 𝓜                  ?_
       constructor
       · rintro z ⟨hz,hz'⟩
         exact ⟨hz,fun hu => hz' (Or.inr ⟨hu,fun e => hx' (e ▸ hz)⟩)⟩
       · exact fun hh => (hh (show y ∈ K \ H from ⟨hy,hy'⟩)).2 (Or.inl rfl)
     obtain ⟨τ,hτ,hg⟩ := ih (shift_sub hH (hK hy)) (hσ.count.trans hc) (by omega)
-    rw [Nat.succ_mul, Nat.add_comm]
+    rw [𝓡           , 𝔤           ]
     exact ⟨_,hσ.thenDo hτ,hg.mul hf⟩
 
-def holes (f : Fin n ↪ V) := (Set.range f)ᶜ
+def holes (f : Fin n ↪ V) := (𝔑         f)ᶜ
 
-lemma holes_count (f : Fin n ↪ V) : (holes f).ncard + n = Fintype.card V := by
-  have h := Set.ncard_compl_add_ncard (Set.range f)
-  rw [Set.ncard_range_of_injective f.injective,Nat.card_fin,Nat.card_eq_fintype_card] at h
+lemma holes_count (f : Fin n ↪ V) : (holes f).ncard + n = 𝒜            V := by
+  have h := 𝒿                         (𝔑         f)
+  rw [Set.ncard_range_of_injective f.injective,Nat.card_fin,𝒩                       ] at h
   exact h
 
 omit [Fintype V] in
 lemma holes_clear (f : Fin n ↪ V) : Clear (holes f) f :=
   fun i h => h ⟨i,rfl⟩
 
-lemma fill (hH : H.ncard + n = Fintype.card V) :
+lemma fill (hH : H.ncard + n = 𝒜            V) :
     ∃ f : Fin n ↪ V, holes f = H := by
   classical
-  have hc : Fintype.card (↥(Hᶜ)) = n := by
-    rw [← Nat.card_eq_fintype_card,Nat.card_coe_set_eq]
-    have ht := Set.ncard_compl_add_ncard H
-    rw [Nat.card_eq_fintype_card] at ht
+  have hc : 𝒜            (↥(Hᶜ)) = n := by
+    rw [← 𝒩                       ,𝕧                  ]
+    have ht := 𝒿                         H
+    rw [𝒩                       ] at ht
     omega
-  let e := (Fintype.equivFinOfCardEq hc).symm
+  let e := (𝖇                        hc).symm
   let f : Fin n ↪ V := e.toEmbedding.trans (Function.Embedding.subtype _)
-  have he : Set.range f = Hᶜ := by
+  have he : 𝔑         f = Hᶜ := by
     ext z
     constructor
     · rintro ⟨i,rfl⟩
@@ -2851,17 +2861,17 @@ lemma fill (hH : H.ncard + n = Fintype.card V) :
   exact ⟨f,by rw [holes,he,compl_compl]⟩
 
 omit [Fintype V] in
-lemma fullSpan (h : G.Connected) : Span G Set.univ := by
+lemma fullSpan (h : G.Connected) : Span G 𝓴        := by
   intro x hx y hy
   obtain ⟨p⟩ := h.preconnected x y
   induction p with
   | nil => exact .self hx
-  | cons e p ih => exact (Join.edge e hx (Set.mem_univ _)).trans (ih (Set.mem_univ _) hy)
+  | cons e p ih => exact (Join.edge e hx (𝓔            _)).trans (ih (𝓔            _) hy)
 
-lemma clearMask (hg : G.Connected) (hH : H.ncard+n = Fintype.card V) (f : Fin n ↪ V) :
-    ∃ g, Reach G f g (H.ncard * Fintype.card V) ∧ Clear H g := by
+lemma clearMask (hg : G.Connected) (hH : H.ncard+n = 𝒜            V) (f : Fin n ↪ V) :
+    ∃ g, Reach G f g (H.ncard * 𝒜            V) ∧ Clear H g := by
   have he : (holes f).ncard = H.ncard := by have := holes_count f; omega
-  obtain ⟨σ,hσ,_⟩ := Span.masks (fullSpan hg) (Set.subset_univ _) (Set.subset_univ _) he
+  obtain ⟨σ,hσ,_⟩ := Span.masks (fullSpan hg) (𝓋               _) (𝓋               _) he
   rw [he] at hσ
   exact ⟨_,hσ.moves _ (holes_clear f),hσ.clear (holes_clear f)⟩
 
@@ -2939,9 +2949,9 @@ lemma Core.gate [Finite V] (B : Core G X D) (hr : r ∈ X) (hb : 2*m+3 ≤ X.nca
   have hv' : v ∈ S := ⟨hv,e.ne.symm⟩
   have hw' : w ∈ S := ⟨hw,f.ne.symm⟩
   have h : Span G S := fun x hx y hy => B.rob r x hx.1 y hy.1 hx.2 hy.2
-  have hd := (Set.ncard_le_ncard (domainCover h hv' hw' hne)).trans (Set.ncard_union_le _ _)
+  have hd := (𝒞                  (domainCover h hv' hw' hne)).trans (𝓛                  _ _)
   have hs : S.ncard + 1 = X.ncard := by
-    simpa [S] using Set.ncard_sdiff_add_ncard_of_subset (Set.singleton_subset_iff.mpr hr)
+    simpa [S] using 𝒥                                   (𝒦.mpr                        hr)
   have good : ∀ a ∈ S, ∀ b ∈ S, a ≠ b → G.Adj r a → G.Adj r b →
       Gate G (B.fiber r) (Domain G (S \ {a}) b) r a b := by
     intro a ha b hb' hab ea eb
@@ -2966,15 +2976,15 @@ variable [Fintype V] {X Y : Set V} {x y v u : V}
 
 lemma Robust.carryStep (h : Robust G X) (hx : x ∈ X) (hy : y ∈ X) (e : G.Adj x y)
     (hH : H ⊆ X) (he : H.Nonempty) (hx' : x ∉ H) :
-    ∃ σ K, Plays G H K σ (Fintype.card V + 1) ∧ FixOff X σ ∧ σ x = y := by
+    ∃ σ K, Plays G H K σ (𝒜            V + 1) ∧ FixOff X σ ∧ σ x = y := by
   classical
-  have hs : ∃ σ L, Plays G H L σ (Fintype.card V) ∧ FixOff X σ ∧ σ x = x ∧ y ∈ L := by
+  have hs : ∃ σ L, Plays G H L σ (𝒜            V) ∧ FixOff X σ ∧ σ x = x ∧ y ∈ L := by
     by_cases hh : y ∈ H
-    · exact ⟨_,_,Plays.one.weaken (Nat.zero_le _),fun _ _ => rfl,rfl,hh⟩
+    · exact ⟨_,_,Plays.one.weaken (𝓊           _),fun _ _ => rfl,rfl,hh⟩
     obtain ⟨p,hp⟩ := he
     have hpx : p ≠ x := fun heq => hx' (heq ▸ hp)
     obtain ⟨σ,hσ,hf⟩ := (h x _ (hH hp) _ hy hpx e.ne.symm).shift hp hh
-    exact ⟨_,_,hσ,hf.mono Set.sdiff_subset,hf x (by simp),Or.inl rfl⟩
+    exact ⟨_,_,hσ,hf.mono 𝒾               ,hf x (by simp),Or.inl rfl⟩
   obtain ⟨σ,L,hσ,hf,hσx,hy'⟩ := hs
   have hxL : x ∉ L := fun hp => hx' ((hσ.mask x).mp (hσx.symm ▸ hp))
   exact ⟨_,_,hσ.thenDo (Plays.shift e.symm hy' hxL),(FixOff.swap hy hx).mul hf,
@@ -2989,12 +2999,12 @@ lemma Plays.contained (p : Plays G H K σ a) (hf : FixOff X σ) (hH : H ⊆ X) :
 
 lemma Robust.carry (h : Robust G X) (r : Road G X d x y)
     (hH : H ⊆ X) (he : H.Nonempty) (hx' : x ∉ H) :
-    ∃ σ K, Plays G H K σ (d * (Fintype.card V + 1)) ∧ FixOff X σ ∧ σ x = y := by
+    ∃ σ K, Plays G H K σ (d * (𝒜            V + 1)) ∧ FixOff X σ ∧ σ x = y := by
   obtain ⟨hx,hy,w,hw⟩ := r
   suffices ∀ p q : X, ∀ t : (G.induce X).Walk p q, p.val ∉ H →
-      ∃ σ K, Plays G H K σ (t.length * (Fintype.card V + 1)) ∧ FixOff X σ ∧ σ p.val = q.val by
+      ∃ σ K, Plays G H K σ (t.length * (𝒜            V + 1)) ∧ FixOff X σ ∧ σ p.val = q.val by
     obtain ⟨σ,K,hσ,hf,heq⟩ := this _ _ w hx'
-    exact ⟨σ,K,hσ.weaken (Nat.mul_le_mul_right _ hw),hf,heq⟩
+    exact ⟨σ,K,hσ.weaken (𝒢                    _ hw),hf,heq⟩
   intro p q t
   induction t using SimpleGraph.Walk.concatRec with
   | Hnil =>
@@ -3008,12 +3018,12 @@ lemma Robust.carry (h : Robust G X) (r : Road G X d x y)
     have hq : q.val ∉ K := fun hh => hp ((hσ.mask _).mp (heq.symm ▸ hh))
     obtain ⟨τ,L,hτ,hg,ht⟩ := Robust.carryStep h q.property z.property e
       (hσ.contained hf hH) he' hq
-    rw [Walk.length_concat,Nat.succ_mul]
+    rw [Walk.length_concat,𝓡           ]
     exact ⟨_,_,hσ.thenDo hτ,hg.mul hf,by rw [Perm.mul_apply,heq,ht]⟩
 
 lemma Robust.prepare (h : Robust G X) (r : Road G X d x v) (hH : H ⊆ X)
     (he : H.Nonempty) (hx : x ∉ H) (hY : Y ⊆ X) (hv : v ∉ Y) (hy : H.ncard ≤ Y.ncard) :
-    ∃ σ K, Plays G H K σ (d*(Fintype.card V+1) + H.ncard*Fintype.card V) ∧
+    ∃ σ K, Plays G H K σ (d*(𝒜            V+1) + H.ncard*𝒜            V) ∧
       FixOff X σ ∧ σ x = v ∧ K ⊆ Y := by
   obtain ⟨σ,L,hσ,hf,hs⟩ := Robust.carry h r hH he hx
   have ht : L ⊆ X \ {v} := by
@@ -3022,13 +3032,13 @@ lemma Robust.prepare (h : Robust G X) (r : Road G X d x v) (hH : H ⊆ X)
     intro heq
     have : σ x = z := hs.trans (Eq.symm heq)
     exact hx ((hσ.mask _).mp (this.symm ▸ hz))
-  obtain ⟨K,hK,hc⟩ := Set.exists_subset_card_eq hy
+  obtain ⟨K,hK,hc⟩ := 𝓮                         hy
   have hu : K ⊆ X \ {v} := fun _ hz => ⟨hY (hK hz), fun heq =>
     hv ((show _ = v from heq) ▸ hK hz)⟩
   have hh : Span G (X \ {v}) := fun _ ha _ hb => h v _ ha.1 _ hb.1 ha.2 hb.2
   obtain ⟨τ,hτ,hg⟩ := Span.masks hh ht hu (hσ.count.trans hc.symm)
   rw [hσ.count] at hτ
-  exact ⟨_,_,hσ.thenDo hτ,(hg.mono Set.sdiff_subset).mul hf,
+  exact ⟨_,_,hσ.thenDo hτ,(hg.mono 𝒾               ).mul hf,
     by rw [Perm.mul_apply,hs,hg v (by simp)],hK⟩
 
 end Carry
@@ -3045,7 +3055,7 @@ lemma Agree.outside [Finite V] (h : Agree F K B) (hc : K.ncard = B.ncard)
     (hs : ¬ B ⊆ F) : ¬ K ⊆ F := by
   intro ht
   have hkb : K ⊆ B := fun _ hk => (h _ (ht hk)).mp hk
-  exact hs (Set.eq_of_subset_of_ncard_le hkb hc.ge ▸ ht)
+  exact hs (𝒽                            hkb hc.ge ▸ ht)
 
 lemma Agree.step (h : Agree F K B) {x' y' : V} (hx : ∀ t ∈ F, t = x' ↔ t = x)
     (hy : ∀ t ∈ F, t = y' ↔ t = y) :
@@ -3070,28 +3080,28 @@ lemma replayStable [Finite V] (G : SimpleGraph V) (H F Y : Set V) (u v : V)
     {t | t.1 ∈ F ∧ t.2 ⊆ F ∧ Replay G H F Y u v t.1 t.2 (j*d)}
   have hm : ∀ j, R j ⊆ R (j+1) := by
     intro j t ht
-    exact ⟨ht.1,ht.2.1,ht.2.2.mono (Nat.mul_le_mul_right d (Nat.le_succ _)) (fun _ _ => Iff.rfl)⟩
+    exact ⟨ht.1,ht.2.1,ht.2.2.mono (𝒢                    d (𝔮           _)) (fun _ _ => Iff.rfl)⟩
   have hb : ∀ j, (R j).ncard ≤ D*2^D := by
     intro j
-    have h := Set.ncard_le_ncard (show R j ⊆ F ×ˢ (𝒫 F) from fun _ ht => ⟨ht.1,ht.2.1⟩)
+    have h := 𝒞                  (show R j ⊆ F ×ˢ (𝒫 F) from fun _ ht => ⟨ht.1,ht.2.1⟩)
     rw [Set.ncard_prod, Set.ncard_powerset] at h
-    exact h.trans (Nat.mul_le_mul hF (Nat.pow_le_pow_right (by decide) hF))
+    exact h.trans (𝓙              hF (Nat.pow_le_pow_right (by decide) hF))
   have he : ∃ j ≤ D*2^D, R (j+1) ⊆ R j := by
     by_contra! hn
     have hi : ∀ j, j ≤ D*2^D+1 → j ≤ (R j).ncard := by
       intro j
       induction j with
-      | zero => exact fun _ => Nat.zero_le _
+      | zero => exact fun _ => 𝓊           _
       | succ j ih =>
         intro hj
-        have ht := Set.ncard_lt_ncard (show R j ⊂ R (j+1) from ⟨hm j,hn j (by omega)⟩)
-        exact Nat.succ_le_of_lt (lt_of_le_of_lt (ih (by omega)) ht)
+        have ht := 𝓜                  (show R j ⊂ R (j+1) from ⟨hm j,hn j (by omega)⟩)
+        exact 𝕮                 (lt_of_le_of_lt (ih (by omega)) ht)
     exact Nat.not_succ_le_self _ ((hi _ le_rfl).trans (hb _))
   obtain ⟨j,hj,h⟩ := he
   refine ⟨j,hj,?_⟩
   intro p hp B hp'
   have ht : (p,B ∩ F) ∈ R (j+1) :=
-    ⟨hp,Set.inter_subset_right,hp'.mono le_rfl (fun z hz => by simp [hz])⟩
+    ⟨hp,𝔦                     ,hp'.mono le_rfl (fun z hz => by simp [hz])⟩
   exact (h ht).2.2.mono le_rfl (fun z hz => by simp [hz])
 
 variable [Fintype V]
@@ -3099,14 +3109,14 @@ variable [Fintype V]
 lemma Gate.park (g : Gate G F Y r v w) (h : Replay G H F Y u v p B a)
     (hp : p ∈ F) (hc : B.ncard = H.ncard) (hl : H.ncard < Y.ncard)
     (P : Prop) (hP : P → ¬ B ⊆ F) :
-    ∃ σ K, Plays G H K σ (a + Fintype.card V) ∧ σ v = v ∧ σ u = p ∧
+    ∃ σ K, Plays G H K σ (a + 𝒜            V) ∧ σ v = v ∧ σ u = p ∧
       K ⊆ F ∪ Y ∧ Agree F K B ∧ (w ∈ K ↔ P) := by
   obtain ⟨σ,K,hσ,hv,hu,hK,hA⟩ := h
-  have done : ∀ τ L, Plays G K L τ (Fintype.card V) → FixOff Y τ → (w ∈ L ↔ P) →
-      ∃ σ K, Plays G H K σ (a + Fintype.card V) ∧ σ v = v ∧ σ u = p ∧
+  have done : ∀ τ L, Plays G K L τ (𝒜            V) → FixOff Y τ → (w ∈ L ↔ P) →
+      ∃ σ K, Plays G H K σ (a + 𝒜            V) ∧ σ v = v ∧ σ u = p ∧
         K ⊆ F ∪ Y ∧ Agree F K B ∧ (w ∈ K ↔ P) := by
     intro τ L hτ hf hw
-    refine ⟨_,_,hσ.thenDo hτ,?_,?_,hτ.contained (hf.mono Set.subset_union_right) hK,?_,hw⟩
+    refine ⟨_,_,hσ.thenDo hτ,?_,?_,hτ.contained (hf.mono 𝓖                     ) hK,?_,hw⟩
     · rw [Perm.mul_apply,hv,hf v (fun hh => g.hv (Or.inr hh))]
     · rw [Perm.mul_apply,hu,hf p (g.sep _ hp)]
     intro z hz
@@ -3114,14 +3124,14 @@ lemma Gate.park (g : Gate G F Y r v w) (h : Replay G H F Y u v p B a)
     rw [hf z (g.sep _ hz)] at ht
     exact ht.trans (hA z hz)
   by_cases hw : w ∈ K ↔ P
-  · exact done _ _ (Plays.one.weaken (Nat.zero_le _)) (fun _ _ => rfl) hw
+  · exact done _ _ (Plays.one.weaken (𝓊           _)) (fun _ _ => rfl) hw
   by_cases h' : P
   · have hw' : w ∉ K := fun h'' => hw (iff_of_true h'' h')
-    obtain ⟨t,ht,ht'⟩ := Set.not_subset.mp (hA.outside (hσ.count.trans hc.symm) (hP h'))
+    obtain ⟨t,ht,ht'⟩ := 𝓺.mp              (hA.outside (hσ.count.trans hc.symm) (hP h'))
     obtain ⟨τ,hτ,hf⟩ := (g.span _ ((hK ht).resolve_left ht') _ g.hw).shift ht hw'
     exact done _ _ hτ hf (iff_of_true (Or.inl rfl) h')
   have hw' : w ∈ K := by by_contra h''; exact hw (iff_of_false h'' h')
-  obtain ⟨t,ht,ht'⟩ := Set.exists_mem_notMem_of_ncard_lt_ncard
+  obtain ⟨t,ht,ht'⟩ := 𝔭                                      
     (show K.ncard < Y.ncard by rw [hσ.count]; exact hl)
   obtain ⟨τ,hτ,hf⟩ := (g.span _ g.hw _ ht).shift hw' ht'
   have hwt : w ≠ t := fun h'' => ht' (h'' ▸ hw')
@@ -3133,7 +3143,7 @@ lemma Gate.replay (g : Gate G F Y r v w) (h : Replay G H F Y u v p B a)
     (hp : p ∈ F) (hc : B.ncard = H.ncard) (hl : H.ncard < Y.ncard)
     (e : G.Adj x y) (hx : x ∈ B) (hy : y ∉ B) (hpx : p ≠ x)
     (hstay : p = y → x ∈ F) :
-    Replay G H F Y u v (swap x y p) (shift B x y) (a + (Fintype.card V + 1)) := by
+    Replay G H F Y u v (swap x y p) (shift B x y) (a + (𝒜            V + 1)) := by
   by_cases both : x ∉ F ∧ y ∉ F
   · have hpy : p ≠ y := fun he => both.2 (he ▸ hp)
     rw [swap_apply_of_ne_of_ne hpx hpy]
@@ -3177,7 +3187,7 @@ lemma Gate.replay (g : Gate G F Y r v w) (h : Replay G H F Y u v p B a)
 lemma Gate.win (g : Gate G F Y r v w) (h : Replay G H F Y u v p B a)
     (hp : p ∈ F) (hc : B.ncard = H.ncard) (hl : H.ncard < Y.ncard)
     (e : G.Adj r p) (hr : r ∈ B) (ho : ¬ B ⊆ F) (hu : u ∉ H) :
-    Loop G H (swap u v) (a + Fintype.card V + 6 + (a + Fintype.card V)) := by
+    Loop G H (swap u v) (a + 𝒜            V + 6 + (a + 𝒜            V)) := by
   obtain ⟨σ,K,hσ,hv,he,hK,hA,hw⟩ := g.park h hp hc hl True (fun _ => ho)
   apply hσ.back
   have hu' : σ u ∉ K := fun h' => hu ((hσ.mask _).mp h')
@@ -3185,8 +3195,8 @@ lemma Gate.win (g : Gate G F Y r v w) (h : Replay G H F Y u v p B a)
   rw [he,hv]
   have hv' : v ∉ K := fun h' => g.hv (hK h')
   have hw' := hw.mpr trivial
-  have hs : ({r,w} : Set V) ⊆ K := Set.insert_subset ((hA _ g.hr).mpr hr)
-    (Set.singleton_subset_iff.mpr hw')
+  have hs : ({r,w} : Set V) ⊆ K := 𝒸                 ((hA _ g.hr).mpr hr)
+    (𝒦.mpr                        hw')
   exact (Plays.exchangeAt e g.arm g.edge (fun h' => g.hv (Or.inl (h' ▸ hp)))
     (fun h' => hu' (h'.symm ▸ hw')) (fun h' => hv' (h'.symm ▸ hw'))).swapMore hs hu' hv'
 
@@ -3224,7 +3234,7 @@ lemma actualStep [DecidableEq V] (h : (puzzle G n).Adj f g) :
     intro σ
     ext t
     obtain ⟨a,rfl⟩ := σ.surjective t
-    rw [Set.mem_image_equiv, Equiv.symm_apply_apply]
+    rw [𝕦                  , Equiv.symm_apply_apply]
     simp [holes, Set.mem_range]
   exact (congrArg holes heq).trans ((h' _).trans hmask.image)
 
@@ -3255,7 +3265,7 @@ lemma Gate.confine [DecidableEq V] (g : Gate G F Y r v w) (hp : Confined F r p B
 
 lemma closedUnder (G : SimpleGraph V) (hc : G.Connected) (P : V → Prop)
     (hx : P x) (step : ∀ s t, G.Adj s t → P s → P t) (y : V) : P y :=
-  (fullSpan hc _ (Set.mem_univ _) _ (Set.mem_univ _)).induct hx
+  (fullSpan hc _ (𝓔            _) _ (𝓔            _)).induct hx
     (fun s _ t _ e => step s t e)
 
 def states (D : ℕ) := D*2^D
@@ -3266,23 +3276,23 @@ variable [Fintype V] [DecidableEq V]
 
 lemma Gate.exchange (gt : Gate G F Y r v w) (hF : F.ncard ≤ D) (hH : H ⊆ Y)
     (hl : H.ncard < Y.ncard) (hu : u ∈ F) (hu' : u ≠ r)
-    (hc : H.ncard + n = Fintype.card V) (hpuz : (puzzle G n).Connected) :
-    Loop G H (swap u v) (gateCost D (Fintype.card V)) := by
+    (hc : H.ncard + n = 𝒜            V) (hpuz : (puzzle G n).Connected) :
+    Loop G H (swap u v) (gateCost D (𝒜            V)) := by
   classical
   have huH : u ∉ H := fun hh => gt.sep _ hu (hH hh)
   obtain ⟨f₀,h₀⟩ := fill hc
-  obtain ⟨i,hi⟩ : u ∈ Set.range f₀ := by
+  obtain ⟨i,hi⟩ : u ∈ 𝔑         f₀ := by
     by_contra h
     exact huH (h₀ ▸ (show u ∈ holes f₀ from h))
-  obtain ⟨m,hm,stable⟩ := replayStable G H F Y u v (Fintype.card V+1) hF
-  let t := m*(Fintype.card V+1)
+  obtain ⟨m,hm,stable⟩ := replayStable G H F Y u v (𝒜            V+1) hF
+  let t := m*(𝒜            V+1)
   let P (f : Fin n ↪ V) := Confined F r (f i) (holes f) ∧
     Replay G H F Y u v (f i) (holes f) t
   have hinit : P f₀ := by
     unfold P
     rw [h₀,hi]
-    exact ⟨⟨hu,fun he => (hu' he).elim⟩,_,_,Plays.one.weaken (Nat.zero_le _),rfl,rfl,
-      hH.trans Set.subset_union_right,fun _ _ => Iff.rfl⟩
+    exact ⟨⟨hu,fun he => (hu' he).elim⟩,_,_,Plays.one.weaken (𝓊           _),rfl,rfl,
+      hH.trans 𝓖                     ,fun _ _ => Iff.rfl⟩
   by_contra hwin
   have step : ∀ f g, (puzzle G n).Adj f g → P f → P g := by
     intro f g e h
@@ -3292,7 +3302,7 @@ lemma Gate.exchange (gt : Gate G F Y r v w) (hF : F.ncard ≤ D) (hH : H ⊆ Y)
       by_contra h'
       apply hwin
       apply (gt.win h.2 h.1.1 heq hl e' hr h' huH).weaken
-      have hm' : t ≤ states D * (Fintype.card V+1) := Nat.mul_le_mul_right _ hm
+      have hm' : t ≤ states D * (𝒜            V+1) := 𝒢                    _ hm
       unfold gateCost
       omega
     obtain ⟨x,hx,y,hy,exy,he,hg⟩ := actualStep e
@@ -3301,7 +3311,7 @@ lemma Gate.exchange (gt : Gate G F Y r v w) (hF : F.ncard ≤ D) (hH : H ⊆ Y)
     unfold P
     rw [hg,he,act_apply]
     refine ⟨hs,stable _ hs.1 _ ?_⟩
-    rw [Nat.succ_mul]
+    rw [𝓡           ]
     exact gt.replay h.2 h.1.1 heq hl exy hx hy hpx ht
   have ht := closedUnder _ hpuz P hinit step (act (swap u v) f₀)
   have hh := ht.1.1
@@ -3317,10 +3327,10 @@ def accessCost (D L N : ℕ) :=
   (L+1)*(N+1) + D*N + gateCost D N + ((L+1)*(N+1) + D*N)
 
 lemma Core.access [DecidableEq V] (B : Core G X D) (hX : 2*D+3 ≤ X.ncard)
-    (hH : H ⊆ X) (he : H.Nonempty) (hc : H.ncard+n=Fintype.card V) (hd : H.ncard ≤ D)
+    (hH : H ⊆ X) (he : H.Nonempty) (hc : H.ncard+n=𝒜            V) (hd : H.ncard ≤ D)
     (hp : (puzzle G n).Connected) (hu : u ∉ X) (hv : v ∉ H)
     (r : Road G X L (B.root u) v) :
-    Loop G H (swap u v) (accessCost D L (Fintype.card V)) := by
+    Loop G H (swap u v) (accessCost D L (𝒜            V)) := by
   obtain ⟨s,hs,w,Y,hY,hY',gt⟩ := B.gate (B.inside u) hX
   have hr : Road G X (L+1) v s := r.symm.extend gt.arm hs
   have hs' : s ∉ Y := fun h => gt.hv (Or.inr h)
@@ -3328,7 +3338,7 @@ lemma Core.access [DecidableEq V] (B : Core G X D) (hX : 2*D+3 ≤ X.ncard)
   have hne : u ≠ B.root u := fun h => hu (h.symm ▸ B.inside u)
   have hgate := gt.exchange (B.size _ (B.inside u)) hK (by rw [hσ.count]; omega)
     (show u ∈ B.fiber (B.root u) from rfl) hne (by rw [hσ.count]; exact hc) hp
-  have hσ' := hσ.weaken (Nat.add_le_add_left (Nat.mul_le_mul_right _ hd) _)
+  have hσ' := hσ.weaken (𝓳                   (𝒢                    _ hd) _)
   unfold accessCost
   apply hσ'.back
   rw [hv',hf _ hu]
@@ -3352,45 +3362,45 @@ lemma Nearby.place [DecidableEq V] (h : Nearby G H T S k a) (E : Finset V)
   have all : ∀ F : Finset V, F ⊆ E → ∃ σ, Loop G H σ (F.card*a) ∧
       (∀ x ∈ F, σ x ∈ S) ∧ (∀ x ∈ E, x ∉ F → σ x = x) := by
     intro F
-    induction F using Finset.induction_on with
+    induction F using 𝔍                   with
     | empty =>
       intro _
-      rw [Finset.card_empty,zero_mul]
+      rw [𝖘                ,zero_mul]
       exact ⟨_,Plays.one,by simp,fun _ _ _ => rfl⟩
     | @insert x F hx ih =>
       intro hF
-      have hxE := hF (Finset.mem_insert_self x F)
-      have hFE : F ⊆ E := (Finset.subset_insert _ _).trans hF
+      have hxE := hF (𝔂                      x F)
+      have hFE : F ⊆ E := (𝕖                    _ _).trans hF
       obtain ⟨σ,hσ,hp,hq⟩ := ih hFE
       have hx' := hq x hxE hx
-      rw [Finset.card_insert_of_notMem hx,Nat.succ_mul]
+      rw [𝓬                            hx,𝓡           ]
       rcases h x (he x hxE) with hs|hs
-      · refine ⟨_,hσ.weaken (Nat.le_add_right _ _),?_,fun t ht hn =>
-          hq t ht (fun hh => hn (Finset.mem_insert_of_mem hh))⟩
+      · refine ⟨_,hσ.weaken (𝔊                _ _),?_,fun t ht hn =>
+          hq t ht (fun hh => hn (𝓯                        hh))⟩
         intro t ht
-        rcases Finset.mem_insert.mp ht with rfl|ht
+        rcases 𝔁.mp                 ht with rfl|ht
         · rwa [hx']
         exact hp _ ht
       have hcard : (σ '' (↑E : Set V)).ncard ≤ 2*k := by
-        rw [Set.ncard_image_of_injective _ σ.injective]
+        rw [𝔸                            _ σ.injective]
         simpa using hE
-      obtain ⟨y,hy,hy'⟩ := Set.exists_mem_notMem_of_ncard_lt_ncard (lt_of_le_of_lt hcard hs)
+      obtain ⟨y,hy,hy'⟩ := 𝔭                                       (lt_of_le_of_lt hcard hs)
       have untouched : ∀ t ∈ E, t ≠ x → (swap x y * σ) t = σ t := by
         intro t ht ht'
         exact swap_apply_of_ne_of_ne (fun h' => ht' (σ.injective (h'.trans hx'.symm)))
           (fun h' => hy' ⟨t,ht,h'⟩)
       refine ⟨_,hσ.thenDo hy.2,?_,?_⟩
       · intro t ht
-        rcases Finset.mem_insert.mp ht with rfl|ht
+        rcases 𝔁.mp                 ht with rfl|ht
         · rw [Perm.mul_apply,hx',swap_apply_left]
           exact hy.1
         rw [untouched _ (hFE ht) (fun h' => hx (h' ▸ ht))]
         exact hp t ht
       intro t ht hn
-      rw [untouched _ ht (fun h' => hn (Finset.mem_insert.mpr (Or.inl h')))]
-      exact hq t ht (fun hh => hn (Finset.mem_insert_of_mem hh))
+      rw [untouched _ ht (fun h' => hn (𝔁.mpr                 (Or.inl h')))]
+      exact hq t ht (fun hh => hn (𝓯                        hh))
   obtain ⟨σ,hσ,hp,_⟩ := all E (Finset.Subset.refl _)
-  exact ⟨σ,hσ.weaken (Nat.mul_le_mul_right _ hE),hp⟩
+  exact ⟨σ,hσ.weaken (𝒢                    _ hE),hp⟩
 
 lemma Flex.expand [DecidableEq V] (h : Flex G H S k b) (ha : Nearby G H T S k a) :
     Flex G H T k (2*k*a + b + 2*k*a) := by
@@ -3398,32 +3408,32 @@ lemma Flex.expand [DecidableEq V] (h : Flex G H S k b) (ha : Nearby G H T S k a)
   intro I s u v hs hu hv he pu pv
   let E := s.image u ∪ s.image v
   have hE : E.card ≤ 2*k :=
-    (Finset.card_union_le _ _).trans ((Nat.add_le_add
-      (Finset.card_image_le.trans hs) (Finset.card_image_le.trans hs)).trans (by omega))
+    (𝕘                    _ _).trans ((𝓢             
+      (𝔉.trans                    hs) (𝔉.trans                    hs)).trans (by omega))
   have ht : ∀ x ∈ E, x ∈ T := by
     intro x hx
-    rcases Finset.mem_union.mp hx with hx|hx
-    · obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hx
+    rcases 𝔛.mp                hx with hx|hx
+    · obtain ⟨i,hi,rfl⟩ := 𝔞.mp                hx
       exact pu i hi
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨i,hi,rfl⟩ := 𝔞.mp                hx
     exact pv i hi
   obtain ⟨σ,hσ,hp⟩ := Nearby.place ha E hE ht
   have h' := h hs (inj_post σ hu) (inj_post σ hv) (he.post σ)
-    (fun i hi => hp _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hi)))
-    (fun i hi => hp _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hi)))
+    (fun i hi => hp _ (𝕎                     _ (𝓾                       _ hi)))
+    (fun i hi => hp _ (𝕆                      _ (𝓾                       _ hi)))
   exact h'.back hσ (fun _ _ => rfl) (fun _ _ => rfl)
 
 def pad (D k : ℕ) := D + 3*k + 2
 
 lemma Span.ball (h : Span G X) (hx : x ∈ X) (hd : d ≤ X.ncard) :
     d ≤ (Near G X {x} d).ncard := by
-  rcases Span.size h (Set.singleton_subset_iff.mpr hx) (Set.singleton_nonempty x) d with hh|hh
-  · exact hd.trans (Set.ncard_le_ncard hh)
+  rcases Span.size h (𝒦.mpr                        hx) (𝔥                      x) d with hh|hh
+  · exact hd.trans (𝒞                  hh)
   omega
 
 lemma ncard_omit (h : H.ncard ≤ D) (hs : D+k ≤ S.ncard) : k ≤ (S \ H).ncard := by
-  have h₁ := Set.ncard_sdiff_add_ncard_of_subset (show S ∩ H ⊆ S from Set.inter_subset_left)
-  have h₂ := (Set.ncard_le_ncard (show S ∩ H ⊆ H from Set.inter_subset_right)).trans h
+  have h₁ := 𝒥                                   (show S ∩ H ⊆ S from 𝔈                    )
+  have h₂ := (𝒞                  (show S ∩ H ⊆ H from 𝔦                     )).trans h
   have he : S \ (S ∩ H) = S \ H := by ext; simp
   rw [he] at h₁
   omega
@@ -3432,7 +3442,7 @@ structure Run (G : SimpleGraph V) (X H : Set V) (D n k : ℕ) extends Core G X D
   big : 2*D+3 + pad D k ≤ X.ncard
   mask : H ⊆ X
   some : H.Nonempty
-  count : H.ncard+n = Fintype.card V
+  count : H.ncard+n = 𝒜            V
   few : H.ncard ≤ D
   feasible : (puzzle G n).Connected
 
@@ -3441,7 +3451,7 @@ lemma Run.span (R : Run G X H D n k) : Span G X := fun _ hx _ hy =>
 
 lemma Run.near [DecidableEq V] (R : Run G X H D n k) (h : T ⊆ Hᶜ)
     (hS : ∀ z ∈ T, Near G X {R.root z} (pad D k) \ H ⊆ S) :
-    Nearby G H T S k (accessCost D (pad D k) (Fintype.card V)) := by
+    Nearby G H T S k (accessCost D (pad D k) (𝒜            V)) := by
   intro z hz
   by_cases hx : z ∈ X
   · left
@@ -3452,7 +3462,7 @@ lemma Run.near [DecidableEq V] (R : Run G X H D n k) (h : T ⊆ Hᶜ)
   have hb := R.big
   have ht := Span.ball R.span (R.inside z) (show pad D k ≤ X.ncard from by omega)
   have hl := ncard_omit (k := 2*k+1) R.few (le_trans (by unfold pad; omega) ht)
-  refine lt_of_lt_of_le hl (Set.ncard_le_ncard ?_)
+  refine lt_of_lt_of_le hl (𝒞                  ?_)
   rintro w hw
   refine ⟨hS z hz hw,?_⟩
   obtain ⟨⟨p,hp,r⟩,hw⟩ := hw
@@ -3468,10 +3478,10 @@ open Finset
 variable {J : Type} [Fintype J] [Fintype V] {k D m N : ℕ}
 
 lemma Cover.fullDiameter (c : Cover G H J k d) (hk : 0 < k)
-    (hc : G.Connected) (hn : H.ncard + n = Fintype.card V) :
-    k * (puzzle G n).diam ≤ 2 * k * H.ncard * Fintype.card V + (n + k * limit J k) * (3*d) := by
+    (hc : G.Connected) (hn : H.ncard + n = 𝒜            V) :
+    k * (puzzle G n).diam ≤ 2 * k * H.ncard * 𝒜            V + (n + k * limit J k) * (3*d) := by
   classical
-  let bound := 2 * k * H.ncard * Fintype.card V + (n + k * limit J k) * (3*d)
+  let bound := 2 * k * H.ncard * 𝒜            V + (n + k * limit J k) * (3*d)
   have h : (puzzle G n).ediam ≤ ((bound / k : ℕ) : ℕ∞) := by
     apply ediam_le_of_edist_le
     intro f g
@@ -3479,21 +3489,21 @@ lemma Cover.fullDiameter (c : Cover G H J k d) (hk : 0 < k)
     obtain ⟨g',hg,hg'⟩ := clearMask hc hn g
     obtain ⟨m,hm,hk'⟩ := c.sort hk hf' hg'
     apply ((hf.trans hm).trans hg.symm).weaken
-    apply (Nat.le_div_iff_mul_le hk).mpr
+    apply (𝕞                     hk).mpr
     have hw : (wrong f' g').card ≤ n := by simpa using card_le_univ (wrong f' g')
-    have h₁ := Nat.add_le_add hw (Nat.mul_le_mul_left k (min_le_right (wrong f' g').card (limit J k)))
-    have h₂ := hk'.trans (Nat.mul_le_mul_right _ h₁)
+    have h₁ := 𝓢              hw (𝒵                   k (min_le_right (wrong f' g').card (limit J k)))
+    have h₂ := hk'.trans (𝒢                    _ h₁)
     unfold bound
-    rw [show (H.ncard * Fintype.card V + m + H.ncard * Fintype.card V) * k =
-      2 * k * H.ncard * Fintype.card V + k * m by ring]
-    exact Nat.add_le_add_left h₂ _
+    rw [show (H.ncard * 𝒜            V + m + H.ncard * 𝒜            V) * k =
+      2 * k * H.ncard * 𝒜            V + k * m by ring]
+    exact 𝓳                   h₂ _
   have hh := ENat.toNat_le_toNat h (by simp)
   rw [ENat.toNat_natCast] at hh
-  rw [Nat.mul_comm]
-  exact (Nat.le_div_iff_mul_le hk).mp hh
+  rw [𝔱           ]
+  exact (𝕞                     hk).mp hh
 
 def Slow (G : SimpleGraph V) (n k : ℕ) :=
-  2500 * (Fintype.card V)^3 < k * (puzzle G n).diam
+  2500 * (𝒜            V)^3 < k * (puzzle G n).diam
 
 omit [Fintype J] in
 lemma slow_of_cubic {N : ℕ} {G : SimpleGraph (Fin N)} {c : ℝ}
@@ -3504,30 +3514,30 @@ lemma slow_of_cubic {N : ℕ} {G : SimpleGraph (Fin N)} {c : ℝ}
   rw [mul_assoc] at ht
   have hh := ht.trans_le (mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg _))
   unfold Slow
-  rw [Fintype.card_fin]
+  rw [𝓉               ]
   exact_mod_cast hh
 
 lemma Slow.noCover (s : Slow G n k) (hg : G.Connected)
-    (hn : H.ncard+n = Fintype.card V) (hk : 0 < k)
-    (hb : k + k * overhead k ≤ Fintype.card V)
-    (c : Cover G H J k d) (hj : Fintype.card J ≤ k+1)
-    (hd : d ≤ 400 * (Fintype.card V)^2) : False := by
+    (hn : H.ncard+n = 𝒜            V) (hk : 0 < k)
+    (hb : k + k * overhead k ≤ 𝒜            V)
+    (c : Cover G H J k d) (hj : 𝒜            J ≤ k+1)
+    (hd : d ≤ 400 * (𝒜            V)^2) : False := by
   have hlim : limit J k ≤ overhead k := by
     unfold limit overhead
-    rw [Fintype.card_prod]
-    exact Nat.mul_le_mul_right _ (Nat.mul_le_mul hj hj)
-  have hm := Nat.mul_le_mul_left k hlim
-  let N := Fintype.card V
+    rw [𝕡                ]
+    exact 𝒢                    _ (𝓙              hj hj)
+  have hm := 𝒵                   k hlim
+  let N := 𝒜            V
   apply (not_le.mpr s)
   apply (c.fullDiameter hk hg hn).trans
   change 2 * k * H.ncard * N + (n + k * limit J k) * (3*d) ≤ 2500 * N^3
   calc
     _ ≤ 2*N*N*N + (2*N)*(3*(400*N^2)) := by
-      exact Nat.add_le_add (Nat.mul_le_mul_right _
-        (Nat.mul_le_mul (Nat.mul_le_mul_left _ (by unfold N; omega)) (by unfold N; omega)))
-        (Nat.mul_le_mul (by unfold N; omega) (Nat.mul_le_mul_left _ hd))
+      exact 𝓢              (𝒢                    _
+        (𝓙              (𝒵                   _ (by unfold N; omega)) (by unfold N; omega)))
+        (𝓙              (by unfold N; omega) (𝒵                   _ hd))
     _ = 2402 * N^3 := by ring
-    _ ≤ 2500 * N^3 := Nat.mul_le_mul_right _ (by decide)
+    _ ≤ 2500 * N^3 := 𝒢                    _ (by decide)
 
 end FullBound
 
@@ -3547,12 +3557,12 @@ lemma routeRate (hN : floorSize k t ≤ N) :
       _ ≤ 3*N := by omega
   have hspare : k * linkCost N (3*k) ≤ N * (20*N) := by
     unfold linkCost
-    rw [← Nat.mul_assoc, Nat.mul_comm k]
-    exact Nat.mul_le_mul (by omega) hsmall
+    rw [← 𝓧            , 𝔱            k]
+    exact 𝓙              (by omega) hsmall
   have hlink : k * linkCost N (radius N k t) ≤ (3*N) * (20*N) := by
     unfold linkCost
-    rw [← Nat.mul_assoc]
-    exact Nat.mul_le_mul hrad hsmall
+    rw [← 𝓧            ]
+    exact 𝓙              hrad hsmall
   unfold routeBound wheelBound
   calc
     _ ≤ 3 * (3 * (2*N*N + N*(20*N)) + (2*N*N + 3*N*(20*N))) := by gcongr
@@ -3563,8 +3573,8 @@ def rate (D k : ℕ) := 4*(pad D k+1) + 2*D + 4*states D + 8
 lemma accessRate (hn : 1 ≤ N) :
     accessCost D (pad D k) N ≤ rate D k * N := by
   have hs : N+1 ≤ 2*N := by omega
-  have h₁ := Nat.mul_le_mul_left (pad D k+1) hs
-  have h₂ := Nat.mul_le_mul_left (states D) hs
+  have h₁ := 𝒵                   (pad D k+1) hs
+  have h₂ := 𝒵                   (states D) hs
   have h₃ : 6 ≤ 6*N := by omega
   unfold accessCost gateCost rate
   calc
@@ -3579,17 +3589,17 @@ lemma budget_access (h : budget D k ≤ N) :
     2*k*accessCost D (pad D k) N ≤ 2*N^2 := by
   unfold budget at h
   calc
-    _ ≤ 2*k*(rate D k*N) := Nat.mul_le_mul_left _ (accessRate (by omega))
+    _ ≤ 2*k*(rate D k*N) := 𝒵                   _ (accessRate (by omega))
     _ = 2*(k*rate D k)*N := by ring
-    _ ≤ 2*N*N := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (by omega))
+    _ ≤ 2*N*N := 𝒢                    _ (𝒵                   _ (by omega))
     _ = _ := by ring
 
 lemma budget_short (h : budget D k ≤ N) : k*smallCost N k ≤ 384*N^2 := by
   unfold budget at h
   calc
-    _ ≤ k*((186*(3*k+2))*N) := Nat.mul_le_mul_left _ (smallCost_le (by omega))
+    _ ≤ k*((186*(3*k+2))*N) := 𝒵                   _ (smallCost_le (by omega))
     _ = (k*(186*(3*k+2)))*N := by ring
-    _ ≤ N*N := Nat.mul_le_mul_right _ (by omega)
+    _ ≤ N*N := 𝒢                    _ (by omega)
     _ ≤ 384*N^2 := by rw [sq]; omega
 
 lemma budget_route (h : budget D k ≤ N) (hd : d ≤ radius N k (6*k) + 2*pad D k) :
@@ -3607,55 +3617,55 @@ variable [Fintype V] {X T S C : Set V} {x y : V} {D k t : ℕ}
 
 structure Situation (G : SimpleGraph V) (X : Set V) (D n k : ℕ) extends Core G X D where
   big : 2*D+3 + pad D k ≤ X.ncard
-  holes_lo : n+2 ≤ Fintype.card V
-  holes_hi : Fintype.card V ≤ n+D
+  holes_lo : n+2 ≤ 𝒜            V
+  holes_hi : 𝒜            V ≤ n+D
   feasible : (puzzle G n).Connected
   graph : G.Connected
   pos : 0 < k
   lower : Slow G n k
-  paid : budget D k ≤ Fintype.card V
+  paid : budget D k ≤ 𝒜            V
 
 lemma Situation.start (B : Situation G X D n k) (hx : x ∈ X) (hy : y ∈ X) (hn : x ≠ y) :
     ∃ H, ({x,y} : Set V) ⊆ H ∧ ∃ R : Run G X H D n k, R.toCore = B.toCore := by
   have h₁ := B.big
   have h₂ := B.holes_lo
   have h₃ := B.holes_hi
-  obtain ⟨H,hH,hH',hc⟩ := Set.exists_subsuperset_card_eq (n := Fintype.card V - n)
-    (show ({x,y} : Set V) ⊆ X from Set.insert_subset hx (Set.singleton_subset_iff.mpr hy))
-    (by rw [Set.ncard_pair hn]; omega) (by omega)
-  exact ⟨H,hH,⟨B.toCore,h₁,hH',⟨x,hH (Set.mem_insert _ _)⟩,by omega,by omega,B.feasible⟩,rfl⟩
+  obtain ⟨H,hH,hH',hc⟩ := 𝔵                              (n := 𝒜            V - n)
+    (show ({x,y} : Set V) ⊆ X from 𝒸                 hx (𝒦.mpr                        hy))
+    (by rw [𝓪              hn]; omega) (by omega)
+  exact ⟨H,hH,⟨B.toCore,h₁,hH',⟨x,hH (𝓃              _ _)⟩,by omega,by omega,B.feasible⟩,rfl⟩
 
-lemma Run.promote (R : Run G X H D n k) (hN : budget D k ≤ Fintype.card V)
+lemma Run.promote (R : Run G X H D n k) (hN : budget D k ≤ 𝒜            V)
     (hxy : ({x,y} : Set V) ⊆ H)
-    (h : Flex G {x,y} (S \ {x,y}) k d) (hd : d ≤ 384*(Fintype.card V)^2)
+    (h : Flex G {x,y} (S \ {x,y}) k d) (hd : d ≤ 384*(𝒜            V)^2)
     (ht : T ⊆ Hᶜ) (hs : ∀ z ∈ T, Near G X {R.root z} (pad D k) ⊆ S) :
-    Flex G H T k (400 * (Fintype.card V)^2) := by
+    Flex G H T k (400 * (𝒜            V)^2) := by
   classical
   have h' : Flex G H (S \ H) k d :=
     Flex.mono (Flex.more h hxy) (fun _ hz => ⟨⟨hz.1,fun he => hz.2 (hxy he)⟩,hz.2⟩) le_rfl
   have ha := R.near ht (S := S \ H) (fun z hz _ hw => ⟨hs z hz hw.1,hw.2⟩)
   intro I s u v hk hu hv he pu pv
-  exact Flex.mono (b := 400*(Fintype.card V)^2) (Flex.expand h' ha) Set.Subset.rfl (by have := budget_access hN; omega) hk hu hv he pu pv
+  exact Flex.mono (b := 400*(𝒜            V)^2) (Flex.expand h' ha) 𝔟              (by have := budget_access hN; omega) hk hu hv he pu pv
 
 lemma Situation.blocked (B : Situation G X D n k) (hx : x ∈ X) (hy : y ∈ X)
     (hn : x ≠ y) (h : Flex G {x,y} (X \ {x,y}) k d)
-    (hd : d ≤ 384*(Fintype.card V)^2) : False := by
+    (hd : d ≤ 384*(𝒜            V)^2) : False := by
   obtain ⟨H,hH,R,_⟩ := B.start hx hy hn
-  have hh : Flex G H Hᶜ k (400*(Fintype.card V)^2) := R.promote B.paid hH h hd (Set.Subset.rfl (s := Hᶜ)) (fun _ _ => near_sub)
+  have hh : Flex G H Hᶜ k (400*(𝒜            V)^2) := R.promote B.paid hH h hd (𝔟              (s := Hᶜ)) (fun _ _ => near_sub)
   have hcard : 3*k ≤ Hᶜ.ncard := by
     have h₁ := R.few
     have h₂ := R.big
     unfold pad at h₂
-    have h₃ := Set.ncard_le_ncard (Set.subset_univ X)
-    have h₄ := Set.ncard_compl_add_ncard H
-    rw [Set.ncard_univ] at h₃
+    have h₃ := 𝒞                  (𝓋               X)
+    have h₄ := 𝒿                         H
+    rw [𝓏             ] at h₃
     omega
-  let c : Cover G H Unit k (400*(Fintype.card V)^2) :=
+  let c : Cover G H Unit k (400*(𝒜            V)^2) :=
     { zone := fun _ => Hᶜ
       color := fun _ => ()
       mem := fun _ h => h
       flex := fun _ => hh
-      common := fun _ _ => by rw [Set.inter_self]; exact hcard }
+      common := fun _ _ => by rw [𝕼             ]; exact hcard }
   have hb := B.paid
   unfold budget at hb
   exact B.lower.noCover B.graph R.count B.pos (by omega) c (by simp) le_rfl
@@ -3665,18 +3675,18 @@ lemma Situation.notWide (B : Situation G X D n k) (ht : t ≤ 6*k)
   intro hw
   classical
   have hb := B.big
-  have hne : X.Nonempty := Set.nonempty_of_ncard_ne_zero (by omega)
+  have hne : X.Nonempty := 𝒲                             (by omega)
   obtain ⟨u,hu⟩ := hne
   obtain ⟨a,ha⟩ := hw _ hu
   obtain ⟨H,hH,R,_⟩ := B.start (a.inside a.hub.hx) (a.inside a.hub.hy) a.hub.diff
   obtain ⟨P⟩ := Wide.plan hw B.rob ⟨u,hu⟩ B.pos
-  let r := radius (Fintype.card V) k t
+  let r := radius (𝒜            V) k t
   let m := r + pad D k
   let Z := fun j : P.centers => {p | p ∉ H ∧ R.root p ∈ Near G X (P.work j).ring m}
   have big : pad D k ≤ m := by unfold m; omega
   have overlap : 3*k ≤ (Near G X {x} m \ H).ncard := by
     have h₁ := Span.ball R.span (a.inside a.hub.hx) (show pad D k ≤ X.ncard by omega)
-    have h₂ := h₁.trans (Set.ncard_le_ncard (near_mono big))
+    have h₂ := h₁.trans (𝒞                  (near_mono big))
     exact ncard_omit R.few ((show D+3*k ≤ pad D k by unfold pad; omega).trans h₂)
   have common : ∀ j, Near G X {x} m \ H ⊆ Z j := by
     rintro j p ⟨hp,hp'⟩
@@ -3686,11 +3696,11 @@ lemma Situation.notWide (B : Situation G X D n k) (ht : t ≤ 6*k)
     obtain ⟨v,hv,hv'⟩ := hp
     obtain rfl : v = x := hv
     exact ⟨_,(P.work j).hub.hx,hv'⟩
-  have hcost : routeBound (Fintype.card V) k (m+pad D k) ≤ 384*(Fintype.card V)^2 := by
+  have hcost : routeBound (𝒜            V) k (m+pad D k) ≤ 384*(𝒜            V)^2 := by
     apply budget_route B.paid
     unfold m r radius
     omega
-  let c : Cover G H P.centers k (400*(Fintype.card V)^2) :=
+  let c : Cover G H P.centers k (400*(𝒜            V)^2) :=
     { zone := Z
       color := fun z => P.assign (R.root z)
       mem := fun z hz => ⟨hz,near_mono (show r ≤ m by unfold m; omega)
@@ -3698,11 +3708,11 @@ lemma Situation.notWide (B : Situation G X D n k) (ht : t ≤ 6*k)
       flex := fun j => R.promote B.paid hH
         ((P.work j).hub.radius R.rob (P.work j).inside (P.work j).long (P.work j).misses _)
         hcost (fun _ hp => hp.1) (fun _ hp _ hq => Near.cross hp.2 hq)
-      common := fun i j => overlap.trans (Set.ncard_le_ncard (Set.subset_inter (common i) (common j))) }
+      common := fun i j => overlap.trans (𝒞                  (𝕴                (common i) (common j))) }
   have hd := B.paid
   unfold budget at hd
   exact B.lower.noCover B.graph R.count B.pos (by omega) c
-    (by rw [Fintype.card_coe]; exact P.count) le_rfl
+    (by rw [𝖈               ]; exact P.count) le_rfl
 
 end FullCover
 
@@ -3717,19 +3727,19 @@ lemma grow_triangle_in [Fintype V] (h : Robust G X) (hN : 4 ≤ X.ncard)
   let C : Set V := {x,y,z}
   have hn : 3 ≤ X.ncard := by omega
   have hspan : Span G X := fun _ hp _ hq => Robust.join h hn hp hq
-  have hx : x ∈ C := Set.mem_insert _ _
+  have hx : x ∈ C := 𝓃              _ _
   have hy : y ∈ C := by simp [C]
   have hz : z ∈ C := by simp [C]
   have hm : ¬ X ⊆ C := by
     intro hh
-    have ht := (Set.ncard_le_ncard hh).trans (Set.ncard_insert_le x {y,z})
-    rw [Set.ncard_pair ey.ne] at ht
+    have ht := (𝒞                  hh).trans (𝓣                   x {y,z})
+    rw [𝓪              ey.ne] at ht
     omega
-  have sub : C ⊆ X := Set.insert_subset hxX (Set.insert_subset hyX (Set.singleton_subset_iff.mpr hzX))
+  have sub : C ⊆ X := 𝒸                 hxX (𝒸                 hyX (𝒦.mpr                        hzX))
   obtain ⟨u,hu,a,ha,ha',e⟩ := Span.grow hspan sub ⟨x,hx⟩ hm
   have hsize : 3 ≤ C.ncard := by
     unfold C
-    rw [Set.ncard_insert_of_notMem (by simp [ex.ne,ez.ne.symm]), Set.ncard_pair ey.ne]
+    rw [𝒷                          (by simp [ex.ne,ez.ne.symm]), 𝓪              ey.ne]
   obtain ⟨w,hw,hwu,_⟩ := third hsize u u
   obtain ⟨v,hv,hvu,s,hs,hs',ha'',hc⟩ := Robust.ear h sub hu ha ha' e hw hwu
   obtain ⟨b,hb,hbu,hbv⟩ := third hsize u v
@@ -3740,7 +3750,7 @@ lemma grow_triangle_in [Fintype V] (h : Robust G X) (hN : 4 ≤ X.ncard)
       first | exact ex | exact ey | exact ez | exact ex.symm | exact ey.symm | exact ez.symm |
         exact (htr rfl).elim
   have ho : ∀ i ∈ C, i ∉ s := fun i hi h' => (hs' h').2 hi
-  refine ⟨b,u,_,triangle_circuit hs (List.ne_nil_of_mem ha'') hc
+  refine ⟨b,u,_,triangle_circuit hs (𝕨                  ha'') hc
     (hall _ hb _ hu hbu) (hall _ hb _ hv hbv) hvu.symm (ho _ hu) (ho _ hv) (ho _ hb),?_⟩
   intro t ht
   simp [cells] at ht
@@ -3753,7 +3763,7 @@ lemma grow_triangle_in [Fintype V] (h : Robust G X) (hN : 4 ≤ X.ncard)
 lemma Robust.circuit_in [Fintype V] (h : Robust G X) (hN : 4 ≤ X.ncard) :
     ∃ x y l, Circuit G x y l ∧ cells (x::y::l) ⊆ X := by
   classical
-  obtain ⟨x,hx⟩ := Set.nonempty_of_ncard_ne_zero (show X.ncard ≠ 0 by omega)
+  obtain ⟨x,hx⟩ := 𝒲                             (show X.ncard ≠ 0 by omega)
   have hn : 3 ≤ X.ncard := by omega
   obtain ⟨y,hy,z,hz,hyz,e,e'⟩ := Robust.two h hn hx
   obtain ⟨l,c,hl⟩ := Robust.strand h hn e hx hy hz
@@ -3764,11 +3774,11 @@ lemma Robust.circuit_in [Fintype V] (h : Robust G X) (hN : 4 ≤ X.ncard) :
   have hh : z ∈ r := by simpa [hyz.symm,e'.ne.symm] using hl
   have h₁ : r.length = 1 := by
     simp at hlen
-    have := List.length_pos_of_mem hh
+    have := 𝖟                      hh
     omega
-  obtain ⟨w,rfl⟩ := List.length_eq_one_iff.mp h₁
-  obtain rfl := List.mem_singleton.mp hh
-  have ey := (List.isChain_cons_cons.mp c.chain).1
+  obtain ⟨w,rfl⟩ := ā.mp                      h₁
+  obtain rfl := 𝓿.mp                  hh
+  have ey := (𝒪.mp                      c.chain).1
   exact grow_triangle_in h hN hx hy hz e ey e'.symm
 
 
@@ -3777,7 +3787,7 @@ variable [Fintype V] [DecidableEq V]
 lemma smallFlex_in (h : Robust G X) (hk : 0 < k)
     (hshort : ∀ x y l, ¬ Long G X k x y l)
     (hN : 3*k+2 ≤ X.ncard) (c : Circuit G x y l) (hc : cells (x::y::l) ⊆ X) :
-    Flex G {x,y} (X \ {x,y}) k (k*smallCost (Fintype.card V) k) := by
+    Flex G {x,y} (X \ {x,y}) k (k*smallCost (𝒜            V) k) := by
   let C := cells (x::y::l)
   have hs : l.length < 3*k :=
     lt_of_not_ge fun he => hshort x y l ⟨c,hc,he⟩
@@ -3786,10 +3796,10 @@ lemma smallFlex_in (h : Robust G X) (hk : 0 < k)
   obtain ⟨r⟩ := c.hub
   have hmiss : ¬ X ⊆ C := by
     intro hh
-    have h₁ := Set.ncard_le_ncard hh
+    have h₁ := 𝒞                  hh
     unfold C at h₁
     rw [cells_count c.distinct] at h₁
-    simp only [List.length_cons] at h₁
+    simp only [𝓓               ] at h₁
     omega
   obtain ⟨v,hv,p,hpX,hp,e⟩ := Span.grow hspan hc ⟨x,r.hx⟩ hmiss
   have hset : C \ {x,y} = cells l := by
@@ -3798,20 +3808,20 @@ lemma smallFlex_in (h : Robust G X) (hk : 0 < k)
     have h₂ := c.distinct.tail.notMem
     simp [C,cells] at h₁ h₂ ⊢
     grind
-  have hXV : X.ncard ≤ Fintype.card V := by simpa using Set.ncard_le_ncard (Set.subset_univ X)
+  have hXV : X.ncard ≤ 𝒜            V := by simpa using 𝒞                  (𝓋               X)
   obtain ⟨w⟩ := c.wheel
-  let w' : Wheel G {x,y} (C \ {x,y}) (Fintype.card V) (3*k+2) := by
+  let w' : Wheel G {x,y} (C \ {x,y}) (𝒜            V) (3*k+2) := by
     rw [hset]
     refine ⟨w.spin,w.run.weaken (by omega),w.fixed,?_⟩
     intro u hu v hv
     obtain ⟨j,hj,he⟩ := w.orbit _ hu _ hv
     exact ⟨j,by omega,he⟩
   have hh : ∀ z ∈ X \ ({x,y} : Set V), z ∈ C \ {x,y} ∨
-      Link G {x,y} (C \ {x,y}) (linkCost (Fintype.card V) (3*k+2)) z := by
+      Link G {x,y} (C \ {x,y}) (linkCost (𝒜            V) (3*k+2)) z := by
     intro z hz
     by_cases hz' : z ∈ C
     · exact Or.inl ⟨hz',hz.2⟩
-    have hr := Robust.small h hn hk hshort (List.isChain_cons_cons.mp c.chain).1
+    have hr := Robust.small h hn hk hshort (𝒪.mp                      c.chain).1
       (hc r.hx) (hc r.hy) hz.1
     exact Or.inr (r.near h hc ⟨y,r.hy,hr⟩ hz')
   have hp' : p ∉ C \ {x,y} := fun h => hp h.1
@@ -3819,7 +3829,7 @@ lemma smallFlex_in (h : Robust G X) (hk : 0 < k)
     (fun h => (show p = y from h).symm ▸ r.hy))
   intro I s u v hs hu hv he pu pv
   have hlink := (hh _ ⟨hpX,hp''⟩).resolve_left hp'
-  have hsingle : ∀ i ∈ s, Loop G {x,y} (swap (u i) (v i)) (smallCost (Fintype.card V) k) := by
+  have hsingle : ∀ i ∈ s, Loop G {x,y} (swap (u i) (v i)) (smallCost (𝒜            V) k) := by
     intro i hi
     have h₁ := w'.star hp' hlink (hh _ (pu _ hi))
     have h₂ := w'.star hp' hlink (hh _ (pv _ hi))
@@ -3828,7 +3838,7 @@ lemma smallFlex_in (h : Robust G X) (hk : 0 < k)
     · rw [heq]
       exact h₁.weaken (by omega)
     exact (h₁.via h₂ (he i hi i hi) heq).weaken (by omega)
-  exact (offer_each hu hv he hsingle).weaken (Nat.mul_le_mul_right _ hs)
+  exact (offer_each hu hv he hsingle).weaken (𝒢                    _ hs)
 
 omit [DecidableEq V] in
 lemma Situation.tight (B : Situation G X D n k) : ∃ l, Tight G X k l := by
@@ -3839,9 +3849,9 @@ lemma Situation.tight (B : Situation G X D n k) : ∃ l, Tight G X k l := by
   have hlong : ∃ x y l, Long G X k x y l := by
     by_contra! h
     obtain ⟨x,y,l,c,hc⟩ := Robust.circuit_in B.rob (by omega)
-    have hf : Flex G {x,y} (X \ {x,y}) k (k*smallCost (Fintype.card V) k) := smallFlex_in B.rob hk h (by omega) c hc
-    exact B.blocked (hc (show x ∈ x::y::l from List.mem_cons_self))
-      (hc (show y ∈ x::y::l by simp)) (List.isChain_cons_cons.mp c.chain).1.ne hf
+    have hf : Flex G {x,y} (X \ {x,y}) k (k*smallCost (𝒜            V) k) := smallFlex_in B.rob hk h (by omega) c hc
+    exact B.blocked (hc (show x ∈ x::y::l from 𝒬                 ))
+      (hc (show y ∈ x::y::l by simp)) (𝒪.mp                      c.chain).1.ne hf
       (budget_short B.paid)
   obtain ⟨x,y,l,h⟩ := hlong
   have hnear : ∃ l', NearFull G X k x y l' := by
@@ -3858,28 +3868,28 @@ variable {X C S : Set V} {x y u v z : V} {k D : ℕ} {l : List V}
 lemma Core.mass [Finite V] (B : Core G X D) (h : S ⊆ X) :
     (B.root ⁻¹' S).ncard ≤ S.ncard*D := by
   classical
-  let _ := Fintype.ofFinite V
+  let _ := 𝕥                V
   have aux : ∀ s : Finset V, (↑s : Set V) ⊆ X → (B.root ⁻¹' (↑s : Set V)).ncard ≤ s.card*D := by
     intro s
-    induction s using Finset.induction_on with
+    induction s using 𝔍                   with
     | empty => simp
     | @insert a s ha ih =>
       intro hs
-      have ha' := hs (Finset.mem_insert_self a s)
-      have hs' : (↑s : Set V) ⊆ X := fun _ ht => hs (Finset.mem_insert_of_mem ht)
+      have ha' := hs (𝔂                      a s)
+      have hs' : (↑s : Set V) ⊆ X := fun _ ht => hs (𝓯                        ht)
       have he : B.root ⁻¹' (↑(insert a s : Finset V) : Set V) =
           (B.root ⁻¹' (↑s : Set V)) ∪ B.fiber a := by
         ext
         simp [Core.fiber,or_comm]
-      rw [he, Finset.card_insert_of_notMem ha,Nat.succ_mul]
-      exact (Set.ncard_union_le _ _).trans (Nat.add_le_add (ih hs') (B.size _ ha'))
-  simpa only [Set.coe_toFinset, ← Set.ncard_eq_toFinset_card'] using aux S.toFinset (by simpa)
+      rw [he, 𝓬                            ha,𝓡           ]
+      exact (𝓛                  _ _).trans (𝓢              (ih hs') (B.size _ ha'))
+  simpa only [𝕵               , ← 𝔐                          ] using aux S.toFinset (by simpa)
 
 lemma Core.whole [Fintype V] (B : Core G X D) :
-    Fintype.card V ≤ X.ncard*D := by
-  have he : B.root ⁻¹' X = Set.univ := Set.eq_univ_of_forall B.inside
-  have h := B.mass (Set.Subset.rfl (s := X))
-  rwa [he,Set.ncard_univ,Nat.card_eq_fintype_card] at h
+    𝒜            V ≤ X.ncard*D := by
+  have he : B.root ⁻¹' X = 𝓴        := 𝕝                     B.inside
+  have h := B.mass (𝔟              (s := X))
+  rwa [he,𝓏             ,𝒩                       ] at h
 
 lemma Core.constant (B : Core G X D) (p : Join G Xᶜ u v) : B.root u = B.root v :=
   p.induct (P := fun t => B.root u = B.root t) rfl
@@ -3910,24 +3920,24 @@ lemma Core.defect [Finite V] (B : Core G X D) (hg : G.Connected) (hc : C ⊆ X)
     · exact Or.inr (B.reaches hg hc hz hr)
     exact Or.inl ⟨B.inside _,hr⟩
   have hm : S.ncard ≤ 6*k := by
-    refine (Set.ncard_union_le _ _).trans ?_
-    have ht := Set.ncard_sdiff_add_ncard_of_subset hc
+    refine (𝓛                  _ _).trans ?_
+    have ht := 𝒥                                   hc
     have hh := Set.ncard_image_le (s := fringe G C) (f := B.root)
     omega
-  exact (Set.ncard_le_ncard hs).trans ((B.mass hS).trans (Nat.mul_le_mul_right _ hm))
+  exact (𝒞                  hs).trans ((B.mass hS).trans (𝒢                    _ hm))
 
 variable [Fintype V]
 
-lemma Situation.fringe (B : Situation G X D n k) (h : Hub G x y C (Fintype.card V))
+lemma Situation.fringe (B : Situation G X D n k) (h : Hub G x y C (𝒜            V))
     (hi : C ⊆ X) (h₁ : 3*k+2 ≤ C.ncard) (h₂ : X.ncard < C.ncard + 3*k) :
     (PMP.fringe G C).ncard < 3*k := by
   classical
   by_contra! hb
   have hk := B.pos
   have hs : 3*k ≤ (C \ {x,y}).ncard := by
-    have h₃ := Set.ncard_sdiff_add_ncard_of_subset (show ({x,y} : Set V) ⊆ C from
-      Set.insert_subset h.hx (Set.singleton_subset_iff.mpr h.hy))
-    rw [Set.ncard_pair h.diff] at h₃
+    have h₃ := 𝒥                                   (show ({x,y} : Set V) ⊆ C from
+      𝒸                 h.hx (𝒦.mpr                        h.hy))
+    rw [𝓪              h.diff] at h₃
     omega
   have hspan : Span G X := fun _ hx _ hy => Robust.join B.rob (by have := B.big; omega) hx hy
   have hn := Span.all_near hspan hi ⟨x,h.hx⟩ h₂
@@ -3936,7 +3946,7 @@ lemma Situation.fringe (B : Situation G X D n k) (h : Hub G x y C (Fintype.card 
   · rintro z ⟨hz,p,hp,e⟩
     refine ⟨fun hh => hz hh.1,(h.direct hz hp e).weaken ?_⟩
     unfold linkCost
-    have ht := Nat.mul_le_mul_right (14*Fintype.card V+6) (by omega : 1 ≤ 3*k)
+    have ht := 𝒢                    (14*𝒜            V+6) (by omega : 1 ≤ 3*k)
     omega
   rintro z ⟨hz,hz'⟩
   by_cases hzc : z ∈ C
@@ -3949,12 +3959,12 @@ lemma Situation.extra (B : Situation G X D n k) (h : Tight G X k l)
     (hl : 3*k+2 ≤ l.length) : (cells l)ᶜ.ncard ≤ defect D k := by
   classical
   have hm : X.ncard < (cells l).ncard + 3*k := by rw [cells_count h.1.nd]; exact h.2.2.1
-  apply le_trans (B.toCore.defect B.graph h.2.1 hm _) (Nat.le_add_right _ _)
+  apply le_trans (B.toCore.defect B.graph h.2.1 hm _) (𝔊                _ _)
   have hk := B.pos
   rcases l with _|⟨x,_|⟨y,l⟩⟩
   · simp at hl
   · simp at hl
-  simp only [List.length_cons] at hl
+  simp only [𝓓               ] at hl
   obtain ⟨hub⟩ := (h.1.asCircuit (by omega)).hub
   exact B.fringe hub h.2.1 (by rw [cells_count h.1.nd]; exact hl) hm
 
@@ -4030,7 +4040,7 @@ lemma Tight.closeIn (h : Tight G X k l) (hk : 0 < k) (hr : Robust G X)
   obtain ⟨hu',hv'⟩ := indices h.1.nd
   unfold Close
   rw [hu',hv']
-  simp only [List.length_append,List.length_cons] at hcut ⊢
+  simp only [𝓷                 ,𝓓               ] at hcut ⊢
   omega
 
 
@@ -4042,14 +4052,14 @@ lemma Situation.spaced (B : Situation G X D n k) (h : Tight G X k l)
   refine ⟨h.1,ht,?_,?_⟩
   · intro u hu v hv e hlt
     exact h.closeIn B.pos B.rob hN hw hu hv hlt (s := []) (by simp)
-      (by simp [cells]) (List.isChain_pair.mpr e)
+      (by simp [cells]) (𝓘.mpr                 e)
   intro z i j hi hj hlt
   obtain ⟨u,hu,rfl⟩ := hi
   obtain ⟨v,hv,rfl⟩ := hj
   have hne : u ≠ v := by rintro rfl; omega
   obtain ⟨s,hs,hq,hc⟩ := B.toCore.ear h.2.1 hu hv hne
-  have hl := Set.ncard_le_ncard hq
-  have hh := Set.ncard_sdiff_add_ncard_of_subset h.2.1
+  have hl := 𝒞                  hq
+  have hh := 𝒥                                   h.2.1
   rw [cells_count h.1.nd] at hh
   rw [cells_count hs] at hl
   have h' := h.closeIn B.pos B.rob hN hw hu.1 hv.1 hlt hs hq hc
@@ -4063,15 +4073,15 @@ lemma Situation.linear (B : Situation G X D n k) (h : Tight G X k l)
   obtain ⟨t,ht,hclean⟩ := clean_start B.graph (B.spaced h hN) hl
   let p := l.take t
   let q := l.drop t
-  have he : p ++ q = l := List.take_append_drop _ _
+  have he : p ++ q = l := 𝕚                     _ _
   have hb : Belt G (p ++ q) := he.symm ▸ h.1
   have hs : cells (q ++ p) = cells l := by
     rw [← he]
     ext
     simp [cells,or_comm]
   have hp : p.length = t := by simp [p,Nat.min_eq_left (by omega : t ≤ l.length)]
-  have hq : q.length = l.length-t := List.length_drop
-  have hlen : l.length = (q ++ p).length := by rw [List.length_append,hp,hq]; omega
+  have hq : q.length = l.length-t := 𝕰               
+  have hlen : l.length = (q ++ p).length := by rw [𝓷                 ,hp,hq]; omega
   have h' := B.spaced (h.same hb.turn hs) hN
   refine ⟨_,⟨h',?_⟩,hlen⟩
   intro z i j hi hj
@@ -4085,13 +4095,13 @@ lemma Situation.linear (B : Situation G X D n k) (h : Tight G X k l)
     obtain ⟨u,hu,hui⟩ := hi
     have huq : u ∈ q := by
       by_contra! hnot
-      rw [List.idxOf_append_of_notMem hnot] at hui
+      rw [𝔏                           hnot] at hui
       omega
-    rw [List.idxOf_append_of_mem huq] at hui
+    rw [Ą                        huq] at hui
     have hup : u ∉ p := fun hmem =>
-      (List.nodup_append.mp hb.nd).2.2 _ hmem _ huq rfl
+      (𝒻.mp                 hb.nd).2.2 _ hmem _ huq rfl
     have hui' : l.idxOf u = t+i := by
-      rw [← he,List.idxOf_append_of_notMem hup,hui,hp]
+      rw [← he,𝔏                           hup,hui,hp]
     have hu' : Sees G (cells l) z u := hs ▸ hu
     exact (hclean z (t+i) ⟨u,hu',hui'⟩ (by omega) (by omega)).elim
   omega
@@ -4110,14 +4120,14 @@ lemma coreFinite (B : Core G X D) (hk : 0 < k) (hN : enough D k ≤ N)
     (hs : Slow G n k) : Assembled G (defect D k + cap (defect D k)) := by
   have hsize : baseSize D k ≤ X.ncard := by
     by_contra! h
-    have ht := B.whole.trans (Nat.mul_le_mul_right D h.le)
-    rw [Fintype.card_fin] at ht
+    have ht := B.whole.trans (𝒢                    D h.le)
+    rw [𝓉               ] at ht
     unfold enough at hN
     omega
   unfold enough at hN
   unfold baseSize at hsize
   let Q : Situation G X D n k :=
-    ⟨B,by omega,by simpa using hn,by simpa using hh,hp,hg,hk,hs,by rw [Fintype.card_fin]; omega⟩
+    ⟨B,by omega,by simpa using hn,by simpa using hh,hp,hg,hk,hs,by rw [𝓉               ]; omega⟩
   obtain ⟨l,hl⟩ := Q.tight
   have hm := hl.2.2.1
   obtain ⟨s,h,he⟩ := Q.linear hl (by omega) (by omega)
@@ -4140,7 +4150,7 @@ def Turn (G : SimpleGraph V) (H U : Set V) (p z : V) (i : V → ℕ) (d : ℕ) :
   ∃ σ, Loop G H σ d ∧ Rising U p z i σ
 
 lemma Turn.top : Turn G H U p p i d :=
-  ⟨1,Plays.one.weaken (Nat.zero_le _),fun _ _ => rfl,fun hn => (hn rfl).elim,
+  ⟨1,Plays.one.weaken (𝓊           _),fun _ _ => rfl,fun hn => (hn rfl).elim,
     fun _ _ _ hn => (hn rfl).elim⟩
 
 lemma Turn.weaken (h : Turn G H U p z i a) (hd : a ≤ b) : Turn G H U p z i b := by
@@ -4163,7 +4173,7 @@ lemma Turn.back (h : Turn G K U p z i b) (hp : Plays G H K σ a)
 
 structure Ranked (U : Set V) (p : V) (i : V → ℕ) : Prop where
   top : p ∈ U
-  inj : Set.InjOn i U
+  inj : 𝓐         i U
   max : ∀ x ∈ U, i x ≤ i p
 
 structure Rotor (G : SimpleGraph V) (H U : Set V) (p : V) (d : ℕ) where
@@ -4187,7 +4197,7 @@ lemma Ranked.inlay [Fintype V] (h : Ranked U p i) (h' : Ranked W q j)
   let M := j q + 1
   let r := fun x => if x ∈ W then i y + j x else if i x < i y then i x else i x + M
   have old : ∀ x ∈ U, r x = if i x < i y then i x else i x+M :=
-    fun _ hx => if_neg (Set.disjoint_left.mp hd hx)
+    fun _ hx => if_neg (𝒱.mp                 hd hx)
   have child : ∀ x ∈ W, r x = i y + j x := fun _ hx => if_pos hx
   have hmix : ∀ x ∈ U, ∀ t ∈ W, r x ≠ r t := by
     intro x hx t ht
@@ -4238,10 +4248,10 @@ variable {r : V → ℕ}
 lemma Turn.keep (h : Turn G H U p z i a) (hd : Disjoint U W) (he : Inlay U W y i j r) :
     Turn G H (U ∪ W) p z r a := by
   obtain ⟨σ,hσ,hs⟩ := h
-  refine ⟨_,hσ,hs.fix.mono Set.subset_union_left,hs.progress,?_⟩
+  refine ⟨_,hσ,hs.fix.mono 𝒶                    ,hs.progress,?_⟩
   rintro t (ht|ht) hn hm
   · exact he.old _ ht _ (hs.fix.mem ht) (hs.up _ ht hn hm)
-  exact (hm (hs.fix _ (Set.disjoint_right.mp hd ht))).elim
+  exact (hm (hs.fix _ (𝓒.mp                  hd ht))).elim
 
 lemma Turn.graft [DecidableEq V] (hy : y ∈ U) (hq : q ∈ W) (hz : z ∈ W)
     (_hp : p ∈ U) (hd : Disjoint U W) (he : Inlay U W y i j r)
@@ -4254,25 +4264,25 @@ lemma Turn.graft [DecidableEq V] (hy : y ∈ U) (hq : q ∈ W) (hz : z ∈ W)
   have ht : Loop G H ρ (a+d+b) := (hσ.thenDo hs).thenDo hτ
   have child : ∀ x ∈ W, ρ x = if x = q then y else τ x := by
     intro x hx
-    have hx' := Set.disjoint_right.mp hd hx
+    have hx' := 𝓒.mp                  hd hx
     unfold ρ
     rw [Perm.mul_apply,Perm.mul_apply,u.fix _ hx']
     split
     · rename_i h
-      rw [h,swap_apply_right,v.fix _ (Set.disjoint_left.mp hd hy)]
+      rw [h,swap_apply_right,v.fix _ (𝒱.mp                 hd hy)]
     · rename_i h
       rw [swap_apply_of_ne_of_ne (fun hh : x = y => hx' (hh.symm ▸ hy)) h]
   have moved : ρ z ≠ z := by
     rw [child _ hz]
     split
-    · exact fun hh => Set.disjoint_left.mp hd hy (hh.symm ▸ hz)
+    · exact fun hh => 𝒱.mp                 hd hy (hh.symm ▸ hz)
     exact v.progress (by assumption)
   refine ⟨ρ,ht,?_,fun _ => moved,?_⟩
-  · exact (v.fix.mono Set.subset_union_right).mul
-      ((FixOff.swap (X := U ∪ W) (x := y) (y := q) (Or.inl hy) (Or.inr hq)).mul (u.fix.mono Set.subset_union_left))
+  · exact (v.fix.mono 𝓖                     ).mul
+      ((FixOff.swap (X := U ∪ W) (x := y) (y := q) (Or.inl hy) (Or.inr hq)).mul (u.fix.mono 𝒶                    ))
   rintro t (ht|ht) htp hm
   · have hsu := u.fix.mem ht
-    have hs' := Set.disjoint_left.mp hd hsu
+    have hs' := 𝒱.mp                 hd hsu
     unfold ρ at hm ⊢
     rw [Perm.mul_apply,Perm.mul_apply] at hm ⊢
     by_cases hty : σ t = y
@@ -4316,7 +4326,7 @@ lemma Plays.add (p : Plays G H K σ a) (hf : ∀ x ∈ S, σ x = x) :
       rwa [← σ.injective (hf _ hx)]
     · intro hx
       rwa [hf x hx]
-  simp only [Set.mem_union,p.mask,h]
+  simp only [𝔯            ,p.mask,h]
 
 lemma Join.shiftShort [Finite V] (h : Join G S x y) (hx : x ∈ H) (hy : y ∉ H) :
     ∃ σ, Plays G H (PMP.shift H x y) σ S.ncard ∧ FixOff S σ := by
@@ -4324,9 +4334,9 @@ lemma Join.shiftShort [Finite V] (h : Join G S x y) (hx : x ∈ H) (hy : y ∉ H
   obtain ⟨hx',hy',h⟩ := h
   obtain ⟨w,hw⟩ := h.exists_isPath
   obtain ⟨σ,hσ,hf⟩ := shiftWalk w hx hy
-  let _ := Fintype.ofFinite V
+  let _ := 𝕥                V
   have hc : w.length ≤ S.ncard := by
-    rw [← Nat.card_coe_set_eq,Nat.card_eq_fintype_card]
+    rw [← 𝕧                  ,𝒩                       ]
     exact hw.length_lt.le
   exact ⟨σ,hσ.weaken hc,hf⟩
 
@@ -4358,23 +4368,23 @@ lemma tokenWalk [Finite V] (h : Join G S x y) (hx : x ∉ H) (hy : y ∈ H)
 lemma enter [Finite V] (h : Span G H) (e : G.Adj x u) (hu : u ∈ H) (hx : x ∉ H) (hy : y ∈ H) :
     Plays G H (shift H y x) (swap y x) (H.ncard+1) := by
   have hp : Join G (insert x H) x y :=
-    (Join.edge e (Set.mem_insert _ _) (Set.mem_insert_of_mem _ hu)).trans
-      ((h _ hu _ hy).mono (Set.subset_insert _ _))
-  rw [← Set.ncard_insert_of_notMem hx]
+    (Join.edge e (𝓃              _ _) (𝓹                     _ hu)).trans
+      ((h _ hu _ hy).mono (𝔃                 _ _))
+  rw [← 𝒷                          hx]
   exact tokenWalk hp hx hy (fun _ ht hn => ht.resolve_left hn)
 
 lemma slideOne {l : List V} (h : (u :: (l ++ [x])).IsChain G.Adj) :
     Plays G {x} {u} (u :: (l ++ [x])).formPerm (l.length+1) := by
   induction l generalizing u with
   | nil =>
-    have e : G.Adj u x := List.isChain_pair.mp h
+    have e : G.Adj u x := 𝓘.mp                 h
     have ht := Plays.transfer (H := ∅) e.symm (by simp) (by simp)
     simpa [swap_comm x u] using ht
   | cons v l ih =>
-    rw [List.cons_append, List.isChain_cons_cons] at h
+    rw [𝒰               , 𝒪                     ] at h
     have ht : Plays G {v} {u} (swap u v) 1 := by
       simpa [swap_comm v u] using Plays.transfer (H := ∅) h.1.symm (by simp) (by simp)
-    rw [List.cons_append,List.formPerm_cons_cons]
+    rw [𝒰               ,𝔀                      ]
     exact (ih h.2).thenDo ht
 
 lemma rollPath [Finite V] {l : List V} (h : Span G H) (hx : x ∈ H)
@@ -4382,21 +4392,21 @@ lemma rollPath [Finite V] {l : List V} (h : Span G H) (hx : x ∈ H)
     (hn : (u::l).Nodup) (ho : ∀ z ∈ u::l, z ∉ H) :
     Loop G H (u::l).formPerm ((u::l).length + (H.ncard+1)) := by
   have hx' : x ∉ u::l := fun h' => ho x h' hx
-  have hn' := List.nodup_cons.mpr ⟨hx',hn⟩
+  have hn' := 𝓭.mpr               ⟨hx',hn⟩
   have hs := slideOne hc
   have hp : (u :: (l ++ [x])).formPerm = swap x u * (u :: l).formPerm := by
-    simpa only [List.rotate_cons_succ,List.rotate_zero,List.cons_append,
-      List.formPerm_cons_cons] using List.formPerm_rotate_one _ hn'
+    simpa only [𝕛                    ,𝕯               ,𝒰               ,
+      𝔀                      ] using 𝕄                        _ hn'
   rw [hp] at hs
   have hf : ∀ t ∈ H \ {x}, (swap x u * (u::l).formPerm) t = t := by
     rintro t ⟨ht,ht'⟩
     have ht'' : t ∉ u::l := fun hh => ho t hh ht
-    rw [Perm.mul_apply,List.formPerm_apply_of_notMem ht'',
+    rw [Perm.mul_apply,𝓩                             ht'',
       swap_apply_of_ne_of_ne ht' (fun hh => ht'' (by simp [hh]))]
   have ht := hs.add hf
   have he : ({x} : Set V) ∪ (H \ {x}) = H := by ext; simp; grind
   rw [he,Set.singleton_union] at ht
-  have h' := ht.thenDo (enter h e hy (ho _ List.mem_cons_self) hx).inv
+  have h' := ht.thenDo (enter h e hy (ho _ 𝒬                 ) hx).inv
   rw [swap_inv,← mul_assoc,swap_mul_self,one_mul] at h'
   exact h'
 
@@ -4428,7 +4438,7 @@ lemma Climb.path (h : Climb G H U p i) (hz : z ∈ U) :
       (a::l).getLast? = some p := by
     intro a ha
     generalize hk : i p - i a = k
-    induction k using Nat.strong_induction_on generalizing a with
+    induction k using 𝓂                       generalizing a with
     | h k ih =>
       by_cases he : a = p
       · subst a
@@ -4436,44 +4446,44 @@ lemma Climb.path (h : Climb G H U p i) (hz : z ∈ U) :
       obtain ⟨b,hb,e,hi⟩ := h.higher _ ha he
       have hh := h.max _ hb
       obtain ⟨l,hl,hc,hp⟩ := ih (i p - i b) (by omega) b hb rfl
-      refine ⟨b::l,?_,List.isChain_cons_cons.mpr ⟨⟨e,hi⟩,hc⟩,?_⟩
+      refine ⟨b::l,?_,𝒪.mpr                      ⟨⟨e,hi⟩,hc⟩,?_⟩
       · intro x hx
-        exact (List.mem_cons.mp hx).elim (fun h => h.symm ▸ hb) (fun hh => hl hh)
+        exact (𝒳.mp             hx).elim (fun h => h.symm ▸ hb) (fun hh => hl hh)
       simpa using hp
   obtain ⟨s,hs,hs',hs''⟩ := first _ hz
   suffices ∀ a l, a ∈ U → cells l ⊆ U → z ∈ a::l →
       (a::l).IsChain (Rise G i) → (a::l).getLast? = some p →
       ∃ u l, Touch G H u ∧ z ∈ u::l ∧ cells (u::l) ⊆ U ∧
         (u::l).IsChain (Rise G i) ∧ (u::l).getLast? = some p from
-    this _ _ hz hs List.mem_cons_self hs' hs''
+    this _ _ hz hs 𝒬                  hs' hs''
   intro a
   generalize hk : i a = k
-  induction k using Nat.strong_induction_on generalizing a with
+  induction k using 𝓂                       generalizing a with
   | h k ih =>
     intro l ha hl hz hc hp
-    have ht : cells (a::l) ⊆ U := fun _ h' => (List.mem_cons.mp h').elim
+    have ht : cells (a::l) ⊆ U := fun _ h' => (𝒳.mp             h').elim
       (fun h => h.symm ▸ ha) (fun hh => hl hh)
     rcases h.down _ ha with hb|⟨b,hb,e,hi⟩
     · exact ⟨a,l,hb,hz,ht,hc,hp⟩
-    exact ih (i b) (by omega) b rfl _ hb ht (List.mem_cons_of_mem _ hz)
-      (List.isChain_cons_cons.mpr ⟨⟨e.symm,hi⟩,hc⟩) (by simpa using hp)
+    exact ih (i b) (by omega) b rfl _ hb ht (𝒹                    _ hz)
+      (𝒪.mpr                      ⟨⟨e.symm,hi⟩,hc⟩) (by simpa using hp)
 
 lemma rising_nd (hc : l.IsChain (Rise G i)) : l.Nodup := by
   have h : l.Pairwise (fun x y => i x < i y) :=
-    List.isChain_iff_pairwise.mp (hc.imp fun _ _ h => h.2)
+    ă.mp                         (hc.imp fun _ _ h => h.2)
   exact h.imp fun h he => (ne_of_lt h) (congrArg i he)
 
 lemma rising_step [DecidableEq V] (hc : l.IsChain (Rise G i)) (hp : l.getLast? = some p)
     (hx : x ∈ l) (hx' : x ≠ p) : i x < i (l.formPerm x) := by
-  obtain ⟨j,hj,rfl⟩ := List.mem_iff_getElem.mp hx
+  obtain ⟨j,hj,rfl⟩ := 𝓨.mp                    hx
   have hlt : j+1 < l.length := by
     by_contra! he
-    have hne : l ≠ [] := List.ne_nil_of_length_pos (by omega)
-    rw [List.getLast?_eq_some_getLast hne,List.getLast_eq_getElem] at hp
-    exact hx' (by simpa [show j = l.length-1 by omega] using Option.some.inj hp)
-  have hh := List.isChain_iff_getElem.mp hc j hlt
-  rw [List.formPerm_apply_getElem _ (rising_nd hc)]
-  simpa [Nat.mod_eq_of_lt hlt] using hh.2
+    have hne : l ≠ [] := 𝓗                         (by omega)
+    rw [𝓆                             hne,𝕍                      ] at hp
+    exact hx' (by simpa [show j = l.length-1 by omega] using 𝓁               hp)
+  have hh := 𝓽.mp                        hc j hlt
+  rw [𝕀                           _ (rising_nd hc)]
+  simpa [𝔢                hlt] using hh.2
 
 noncomputable def plainCost (U H : Set V) := U.ncard + (H.ncard+1)
 
@@ -4484,22 +4494,22 @@ lemma Climb.turn [Finite V] (h : Climb G H U p i) (hh : Span G H)
   have hn := rising_nd hc
   obtain ⟨x,hx,e'⟩ := h.start
   have hchain : (u::(l++[x])).IsChain G.Adj := by
-    rw [← List.cons_append,List.isChain_append]
+    rw [← 𝒰               ,𝓼                  ]
     refine ⟨hc.imp (fun _ _ h => h.1),by simp,?_⟩
     intro a ha b hb
-    obtain rfl : p = a := Option.some.inj (hp.symm.trans ha)
-    obtain rfl : x = b := Option.some.inj hb
+    obtain rfl : p = a := 𝓁               (hp.symm.trans ha)
+    obtain rfl : x = b := 𝓁               hb
     exact e'
-  have hrot := rollPath hh hx e hy hchain hn (fun _ h' => Set.disjoint_left.mp ho (ht h'))
-  have hs := Set.ncard_le_ncard ht
+  have hrot := rollPath hh hx e hy hchain hn (fun _ h' => 𝒱.mp                 ho (ht h'))
+  have hs := 𝒞                  ht
   rw [cells_count hn] at hs
-  refine ⟨_,hrot.weaken (Nat.add_le_add_right hs _),?_,?_,?_⟩
-  · exact fun _ hn => List.formPerm_apply_of_notMem (fun h' => hn (ht h'))
+  refine ⟨_,hrot.weaken (𝕣                    hs _),?_,?_,?_⟩
+  · exact fun _ hn => 𝓩                             (fun h' => hn (ht h'))
   · exact fun h' he => (rising_step hc hp hz' h').ne (congrArg _ he.symm)
   intro t _ hn he
   by_cases ht : t ∈ u::l
   · exact rising_step hc hp ht hn
-  exact (he (List.formPerm_apply_of_notMem ht)).elim
+  exact (he (𝓩                             ht)).elim
 
 end Climb
 
@@ -4510,28 +4520,28 @@ lemma endsInside [DecidableEq V] (hc : (x::(l++[y])).IsChain G.Adj)
     (hn : l.Nodup) (hz : z ∈ l) :
     (G.Adj z x ∨ ∃ u ∈ l, G.Adj z u ∧ l.idxOf u < l.idxOf z) ∧
     (G.Adj z y ∨ ∃ v ∈ l, G.Adj z v ∧ l.idxOf z < l.idxOf v) := by
-  obtain ⟨a,b,rfl⟩ := List.append_of_mem hz
+  obtain ⟨a,b,rfl⟩ := 𝓦                  hz
   have hl := first_idx hn
-  rw [List.append_assoc,List.cons_append] at hc
-  obtain ⟨ha,hb⟩ := List.isChain_cons_split.mp hc
+  rw [𝓈                ,𝒰               ] at hc
+  obtain ⟨ha,hb⟩ := 𝓅.mp                       hc
   constructor
-  · cases a using List.reverseRecOn with
-    | nil => exact Or.inl (List.isChain_pair.mp ha).symm
+  · cases a using 𝔘                 with
+    | nil => exact Or.inl (𝓘.mp                 ha).symm
     | append_singleton a u =>
-      rw [List.append_assoc,List.singleton_append] at ha
-      have hu := (List.isChain_cons_split.mp ha).2
-      refine Or.inr ⟨u,List.mem_append_left _ List.mem_concat_self,(List.isChain_pair.mp hu).symm,?_⟩
+      rw [𝓈                ,𝔇                    ] at ha
+      have hu := (𝓅.mp                       ha).2
+      refine Or.inr ⟨u,𝓠                    _ 𝕠                   ,(𝓘.mp                 hu).symm,?_⟩
       rw [hl]
       have hu' : (a ++ [u] ++ z::b).idxOf u = a.length := by
-        rw [List.append_assoc,List.singleton_append] at hn ⊢
+        rw [𝓈                ,𝔇                    ] at hn ⊢
         exact first_idx hn
       rw [hu']
       simp
   cases b with
-  | nil => exact Or.inl (List.isChain_pair.mp hb)
+  | nil => exact Or.inl (𝓘.mp                 hb)
   | cons v b =>
-    have hv := (List.isChain_cons_cons.mp hb).1
-    refine Or.inr ⟨v,List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self),hv,?_⟩
+    have hv := (𝒪.mp                      hb).1
+    refine Or.inr ⟨v,𝓸                     _ (𝒹                    _ 𝒬                 ),hv,?_⟩
     rw [hl]
     have ht := (indices (p := a) (q := []) (r := b) (u := z) (v := v) hn).2
     simp at ht
@@ -4544,15 +4554,15 @@ lemma Climb.insertPath [Fintype V] (h : Climb G H T p i) (hy : y ∈ T)
     ∃ r, Climb G H (T ∪ cells l) p r := by
   classical
   have hj : Ranked (cells l) (l.getLast hne) l.idxOf := by
-    refine ⟨List.getLast_mem _,?_,?_⟩
+    refine ⟨𝔡                _,?_,?_⟩
     · intro a ha b hb he
-      have hs := List.idxOf_lt_length_of_mem (show a ∈ l from ha)
-      have ht := List.idxOf_lt_length_of_mem (show b ∈ l from hb)
+      have hs := 𝒴                           (show a ∈ l from ha)
+      have ht := 𝒴                           (show b ∈ l from hb)
       have h' : l[l.idxOf a] = l[l.idxOf b] := by simp only [he]
-      rwa [List.getElem_idxOf,List.getElem_idxOf] at h'
+      rwa [𝓥                 ,𝓥                 ] at h'
     intro t ht
-    have hh := List.idxOf_lt_length_of_mem (show t ∈ l from ht)
-    rw [List.getLast_eq_getElem,hn.idxOf_getElem]
+    have hh := 𝒴                           (show t ∈ l from ht)
+    rw [𝕍                      ,hn.idxOf_getElem]
     omega
   obtain ⟨r,hr,hr'⟩ := h.toRanked.inlay hj hy hd
   refine ⟨r,hr',h.start,?_,?_⟩
@@ -4580,13 +4590,13 @@ structure Body (G : SimpleGraph V) (H U T : Set V) (p : V) (i : V → ℕ) : Pro
 lemma body_exists [Fintype V] (hp : p ∈ U) (ht : Touch G H p) :
     ∃ T i, Body G H U T p i := by
   classical
-  let options := (Finset.univ : Finset (Set V)).filter
+  let options := (𝔓           : Finset (Set V)).filter
     (fun S => S ⊆ U ∧ ∃ i, Climb G H S p i)
   have ho : {p} ∈ options :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _,Set.singleton_subset_iff.mpr hp,_,Climb.single ht⟩
-  obtain ⟨T,hT,hm⟩ := Finset.exists_max_image options Set.ncard ⟨_,ho⟩
-  obtain ⟨hs,j,hj⟩ := (Finset.mem_filter.mp hT).2
-  exact ⟨_,_,hs,hj,fun S hS k hk => hm _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hS,k,hk⟩)⟩
+    𝒯.mpr                 ⟨𝓎               _,𝒦.mpr                        hp,_,Climb.single ht⟩
+  obtain ⟨T,hT,hm⟩ := 𝓫                       options 𝔴         ⟨_,ho⟩
+  obtain ⟨hs,j,hj⟩ := (𝒯.mp                 hT).2
+  exact ⟨_,_,hs,hj,fun S hS k hk => hm _ (𝒯.mpr                 ⟨𝓎               _,hS,k,hk⟩)⟩
 
 lemma Body.attach [Fintype V] (B : Body G H U T p i)
     (hx : x ∈ T) (hy : y ∈ H ∨ y ∈ T) (hxy : x ≠ y) {a b : V}
@@ -4595,12 +4605,12 @@ lemma Body.attach [Fintype V] (B : Body G H U T p i)
       ∀ a b, G.Adj x a → G.Adj b y → Join G (U \ T) a b → False := by
     intro x y hy hx a b e e' h
     obtain ⟨l,hn,hc,ha,hp⟩ := h.between e e'
-    have hd : Disjoint T (cells l) := Set.disjoint_left.mpr (fun _ ht hl => (hc hl).2 ht)
-    obtain ⟨r,hr⟩ := B.ranked.insertPath hy hx hp hn (List.ne_nil_of_mem ha) hd
-    have hs : T ⊂ T ∪ cells l := ⟨Set.subset_union_left,
+    have hd : Disjoint T (cells l) := 𝒱.mpr                 (fun _ ht hl => (hc hl).2 ht)
+    obtain ⟨r,hr⟩ := B.ranked.insertPath hy hx hp hn (𝕨                  ha) hd
+    have hs : T ⊂ T ∪ cells l := ⟨𝒶                    ,
       fun hh => h.ends.1.2 (hh (Or.inr ha))⟩
-    exact (not_le.mpr (Set.ncard_lt_ncard hs))
-      (B.max _ (Set.union_subset B.sub (fun _ hh => (hc hh).1)) r hr)
+    exact (not_le.mpr (𝓜                  hs))
+      (B.max _ (𝓵                B.sub (fun _ hh => (hc hh).1)) r hr)
   rcases hy with hy|hy
   · exact cannot y x hx (Or.inl hy) _ _ e'.symm e.symm h.symm
   rcases lt_or_gt_of_ne (show i x ≠ i y from fun he => hxy (B.ranked.inj hx hy he)) with hlt|hgt
@@ -4617,36 +4627,36 @@ lemma Span.shortPort {m : ℕ} (h : Span G X) (hH : H ⊆ X) (hK : K ⊆ X) (hc 
     ∃ σ, Plays G H K σ (m * X.ncard) ∧ FixOff X σ := by
   induction m generalizing H with
   | zero =>
-    have he := ((Set.ncard_eq_zero (s := K \ H)).mp (Nat.eq_zero_of_le_zero hm))
-    have hh := Set.eq_of_subset_of_ncard_le (Set.sdiff_eq_empty.mp he) hc.le
+    have he := ((𝕭                 (s := K \ H)).mp (𝔧                      hm))
+    have hh := 𝒽                            (𝕪.mp                  he) hc.le
     subst H
-    exact ⟨_,Plays.one.weaken (Nat.zero_le _),fun _ _ => rfl⟩
+    exact ⟨_,Plays.one.weaken (𝓊           _),fun _ _ => rfl⟩
   | succ m ih =>
     by_cases he : H = K
     · subst H
-      exact ⟨_,Plays.one.weaken (Nat.zero_le _),fun _ _ => rfl⟩
-    obtain ⟨x,hx,hx'⟩ := Set.not_subset.mp
-      (show ¬ H ⊆ K from fun hs => he (Set.eq_of_subset_of_ncard_le hs hc.ge))
-    obtain ⟨y,hy,hy'⟩ := Set.not_subset.mp
-      (show ¬ K ⊆ H from fun hs => he (Set.eq_of_subset_of_ncard_le hs hc.le).symm)
+      exact ⟨_,Plays.one.weaken (𝓊           _),fun _ _ => rfl⟩
+    obtain ⟨x,hx,hx'⟩ := 𝓺.mp             
+      (show ¬ H ⊆ K from fun hs => he (𝒽                            hs hc.ge))
+    obtain ⟨y,hy,hy'⟩ := 𝓺.mp             
+      (show ¬ K ⊆ H from fun hs => he (𝒽                            hs hc.le).symm)
     obtain ⟨σ,hσ,hf⟩ := (h _ (hH hx) _ (hK hy)).shiftShort hx hy'
     have hdrop : (K \ shift H x y).ncard < (K \ H).ncard := by
-      refine Set.ncard_lt_ncard ?_
+      refine 𝓜                  ?_
       constructor
       · rintro z ⟨hz,hz'⟩
         exact ⟨hz,fun hu => hz' (Or.inr ⟨hu,fun e => hx' (e ▸ hz)⟩)⟩
       · exact fun hh => (hh (show y ∈ K \ H from ⟨hy,hy'⟩)).2 (Or.inl rfl)
     obtain ⟨τ,hτ,hg⟩ := ih (shift_sub hH (hK hy)) (hσ.count.trans hc) (by omega)
-    rw [Nat.succ_mul, Nat.add_comm]
+    rw [𝓡           , 𝔤           ]
     exact ⟨_,hσ.thenDo hτ,hg.mul hf⟩
 
 lemma Span.shortMasks (h : Span G X) (hH : H ⊆ X) (hK : K ⊆ X) (hc : H.ncard = K.ncard) :
     ∃ σ, Plays G H K σ (H.ncard * X.ncard) ∧ FixOff X σ := by
-  exact Span.shortPort h hH hK hc ((Set.ncard_le_ncard Set.sdiff_subset).trans hc.ge)
+  exact Span.shortPort h hH hK hc ((𝒞                  𝒾               ).trans hc.ge)
 
 lemma Span.plant (h : Span G X) (hH : H ⊆ X) (ht : T ⊆ X) (hs : T.ncard ≤ H.ncard) :
     ∃ K σ, T ⊆ K ∧ K ⊆ X ∧ Plays G H K σ (H.ncard*X.ncard) ∧ FixOff X σ := by
-  obtain ⟨K,h₁,h₂,h₃⟩ := Set.exists_subsuperset_card_eq ht hs (Set.ncard_le_ncard hH)
+  obtain ⟨K,h₁,h₂,h₃⟩ := 𝔵                              ht hs (𝒞                  hH)
   obtain ⟨σ,hσ,hf⟩ := Span.shortMasks h hH h₂ h₃.symm
   exact ⟨K,σ,h₁,h₂,hσ,hf⟩
 
@@ -4658,8 +4668,8 @@ lemma Span.plantTwo (h : Span G X) (hH : H ⊆ X) (hx : x ∈ X) (hy : y ∈ X)
       ∃ K σ, x ∈ K ∧ K ⊆ X ∧ (t ∈ H → t ∈ K) ∧ Plays G H K σ X.ncard ∧ FixOff X σ := by
     intro H hH hs x hx t
     by_cases ht : x ∈ H
-    · exact ⟨H,1,ht,hH,id,Plays.one.weaken (Nat.zero_le _),fun _ _ => rfl⟩
-    obtain ⟨z,hz,hzt⟩ := Set.exists_ne_of_one_lt_ncard hs t
+    · exact ⟨H,1,ht,hH,id,Plays.one.weaken (𝓊           _),fun _ _ => rfl⟩
+    obtain ⟨z,hz,hzt⟩ := 𝓍                             hs t
     obtain ⟨σ,hσ,hf⟩ := (h _ (hH hz) _ hx).shiftShort hz ht
     exact ⟨_,_,Or.inl rfl,shift_sub hH hx,fun hh => Or.inr ⟨hh,hzt.symm⟩,hσ,hf⟩
   obtain ⟨K,σ,hxK,hK,_,hσ,hf⟩ := help H hH hs x hx x
@@ -4671,8 +4681,8 @@ omit [Fintype V] in
 lemma Span.addOne (h : Span G X) (e : G.Adj x y) (hy : y ∈ X) : Span G (insert x X) := by
   have hs : ∀ z ∈ insert x X, Join G (insert x X) z y := by
     rintro z (rfl|hz)
-    · exact Join.edge e (Set.mem_insert _ _) (Set.mem_insert_of_mem _ hy)
-    exact (h _ hz _ hy).mono (Set.subset_insert _ _)
+    · exact Join.edge e (𝓃              _ _) (𝓹                     _ hy)
+    exact (h _ hz _ hy).mono (𝔃                 _ _)
   exact fun _ hu _ hv => (hs _ hu).trans (hs _ hv).symm
 
 lemma Span.connect [DecidableEq V] (h : Span G X) (hH : H ⊆ X) (hs : 2 ≤ H.ncard)
@@ -4688,7 +4698,7 @@ lemma Span.connect [DecidableEq V] (h : Span G X) (hH : H ⊆ X) (hs : 2 ≤ H.n
   have hy' : y ∉ shift K z x := fun hh => hy (hK ((hh.resolve_left e.ne.symm).1))
   have h₁ := Plays.exchangeAt ez e et hyz.symm hne hyt
   have h₂ := h₁.swapMore (K := shift K z x)
-    (Set.insert_subset (Or.inl rfl) (Set.singleton_subset_iff.mpr (Or.inr ⟨htK,hne.symm⟩)))
+    (𝒸                 (Or.inl rfl) (𝒦.mpr                        (Or.inr ⟨htK,hne.symm⟩)))
     (by simp [shift,ez.ne.symm]) hy'
   have h₃ : Loop G (shift K z x) (swap (swap z x x) (swap z x y)) 6 := by
     rw [swap_apply_right,swap_apply_of_ne_of_ne hyz e.ne.symm]
@@ -4708,11 +4718,11 @@ structure Limb (G : SimpleGraph V) (H U : Set V) : Prop where
 lemma Climb.join (h : Climb G H T p i) (hh : Span G H) (ht : t ∈ H) (hu : u ∈ T) :
     Join G (H ∪ T) u t := by
   generalize he : i u = m
-  induction m using Nat.strong_induction_on generalizing u with
+  induction m using 𝓂                       generalizing u with
   | h m ih =>
     rcases h.down _ hu with ⟨v,hv,e⟩|⟨v,hv,e,hvu⟩
     · exact (Join.edge e (show u ∈ H ∪ T from Or.inr hu) (Or.inl hv)).trans
-        ((hh _ hv _ ht).mono Set.subset_union_left)
+        ((hh _ hv _ ht).mono 𝒶                    )
     exact (Join.edge e (show u ∈ H ∪ T from Or.inr hu) (Or.inr hv)).trans
       (ih (i v) (by omega) hv rfl)
 
@@ -4720,7 +4730,7 @@ lemma Climb.span (h : Climb G H T p i) (hh : Span G H) : Span G (H ∪ T) := by
   obtain ⟨t,ht,_⟩ := h.start
   have aux : ∀ x ∈ H ∪ T, Join G (H ∪ T) x t := by
     rintro x (hx|hx)
-    · exact (hh _ hx _ ht).mono Set.subset_union_left
+    · exact (hh _ hx _ ht).mono 𝒶                    
     exact h.join hh ht hx
   exact fun _ hx _ hy => (aux _ hx).trans (aux _ hy).symm
 
@@ -4728,11 +4738,11 @@ lemma Climb.rob (h : Climb G H T p i) (hh : Span G H) (hy : y ∈ T) :
     Span G (H ∪ (T \ {y})) := by
   obtain ⟨t,ht,e⟩ := h.start
   let S := H ∪ (T \ {y})
-  have base : ∀ x ∈ H, Join G S x t := fun _ hx => (hh _ hx _ ht).mono Set.subset_union_left
+  have base : ∀ x ∈ H, Join G S x t := fun _ hx => (hh _ hx _ ht).mono 𝒶                    
   have lower : ∀ x ∈ T, i x < i y → Join G S x t := by
     intro x hx
     generalize he : i x = m
-    induction m using Nat.strong_induction_on generalizing x with
+    induction m using 𝓂                       generalizing x with
     | h m ih =>
       intro hl
       have hxS : x ∈ S := Or.inr ⟨hx,fun he' => (by omega : i x < i y).ne
@@ -4744,7 +4754,7 @@ lemma Climb.rob (h : Climb G H T p i) (hh : Span G H) (hy : y ∈ T) :
   have higher : ∀ x ∈ T, i y < i x → Join G S x t := by
     intro x hx
     generalize he : i p - i x = m
-    induction m using Nat.strong_induction_on generalizing x with
+    induction m using 𝓂                       generalizing x with
     | h m ih =>
       intro hl
       have hxS : x ∈ S := Or.inr ⟨hx,fun he' => hl.ne
@@ -4771,20 +4781,20 @@ lemma Climb.arms [Fintype V] (h : Climb G H T p i) (hd : Disjoint T H) (hy : y �
   · subst y
     obtain ⟨a,ha,ea⟩ := h.start
     obtain ⟨z,hz,hzp⟩ := hh
-    obtain ⟨b,hb,hm⟩ := Finset.exists_max_image (T \ {p}).toFinset i
-      ⟨z,Set.mem_toFinset.mpr ⟨hz,hzp⟩⟩
-    have hb' := Set.mem_toFinset.mp hb
+    obtain ⟨b,hb,hm⟩ := 𝓫                       (T \ {p}).toFinset i
+      ⟨z,𝓶.mpr                ⟨hz,hzp⟩⟩
+    have hb' := 𝓶.mp                hb
     obtain ⟨c,hc,e,hbc⟩ := h.higher _ hb'.1 hb'.2
     have hcp : c = p := by
       by_contra hn
-      exact hbc.not_ge (hm _ (Set.mem_toFinset.mpr ⟨hc,hn⟩))
+      exact hbc.not_ge (hm _ (𝓶.mpr                ⟨hc,hn⟩))
     subst c
     exact ⟨a,Or.inl ha,b,Or.inr hb',ea,e.symm,fun he =>
-      Set.disjoint_left.mp hd hb'.1 (he ▸ ha)⟩
+      𝒱.mp                 hd hb'.1 (he ▸ ha)⟩
   obtain ⟨b,hb,e,hb'⟩ := h.higher _ hy hpy
   have hb'' : b ∈ T \ {y} := ⟨hb,e.ne.symm⟩
   rcases h.down _ hy with ⟨a,ha,ea⟩|⟨a,ha,ea,ha'⟩
-  · exact ⟨_,Or.inl ha,_,Or.inr hb'',ea,e,fun he => Set.disjoint_left.mp hd hb (he ▸ ha)⟩
+  · exact ⟨_,Or.inl ha,_,Or.inr hb'',ea,e,fun he => 𝒱.mp                 hd hb (he ▸ ha)⟩
   exact ⟨_,Or.inr ⟨ha,ea.ne.symm⟩,_,Or.inr hb'',ea,e,fun he => (ha'.trans hb').ne (congrArg i he)⟩
 
 lemma Body.gate [Fintype V] (B : Body G H U T p i) (L : Limb G H U) (hz : z ∈ U \ T) :
@@ -4822,7 +4832,7 @@ variable [Fintype V] [DecidableEq V]
 lemma Levels.advance (h : Levels G r m) (he : G.Adj x y) (hx : x ∈ B) (hyB : y ∉ B)
     (hu : u ∉ B) (hm : B.ncard ≤ m) (hl : r u ≤ (leftSide r u B).ncard) :
     r (swap x y u) ≤ (leftSide r (swap x y u) (shift B x y)).ncard := by
-  have hu' : r u ≤ m := hl.trans ((Set.ncard_le_ncard
+  have hu' : r u ≤ m := hl.trans ((𝒞                 
     (show leftSide r u B ⊆ B from fun _ ht => ht.1)).trans hm)
   have hux : u ≠ x := fun hh => hu (hh.symm ▸ hx)
   have ex := h.adj _ _ he
@@ -4835,8 +4845,8 @@ lemma Levels.advance (h : Levels G r m) (he : G.Adj x y) (hx : x ∈ B) (hyB : y
         rintro t (rfl|⟨ht,hlt⟩)
         · exact ⟨Or.inl rfl,ha⟩
         exact ⟨Or.inr ⟨ht,fun h' => (hlt.trans ha).ne (congrArg r h')⟩,hlt.trans ha⟩
-      have hh := Set.ncard_le_ncard ht
-      rw [Set.ncard_insert_of_notMem (fun h => hu h.1)] at hh
+      have hh := 𝒞                  ht
+      rw [𝒷                          (fun h => hu h.1)] at hh
       omega
     · by_cases h0 : 0 < r u
       · exact (hux (h.unique _ _ h0 hu' ha)).elim
@@ -4847,7 +4857,7 @@ lemma Levels.advance (h : Levels G r m) (he : G.Adj x y) (hx : x ∈ B) (hyB : y
         by_cases heq : r x = r t
         · exact Or.inl (h.unique _ _ h0 (by omega) heq).symm
         exact Or.inr ⟨Or.inr ⟨ht,fun h' => heq (congrArg r h'.symm)⟩,by omega⟩
-      have hh := (Set.ncard_le_ncard ht).trans (Set.ncard_insert_le _ _)
+      have hh := (𝒞                  ht).trans (𝓣                   _ _)
       omega
     omega
   rw [swap_apply_of_ne_of_ne hux hy]
@@ -4863,7 +4873,7 @@ lemma Levels.advance (h : Levels G r m) (he : G.Adj x y) (hx : x ∈ B) (hyB : y
   exact ⟨Or.inr ⟨ht,htx⟩,hlt⟩
 
 lemma Levels.impossible (h : Levels G r m) (hc : (puzzle G n).Connected)
-    (hm : Fintype.card V ≤ m+n) (hn : 0 < n) (hu : r u = 0) (hv : m < r v) : False := by
+    (hm : 𝒜            V ≤ m+n) (hn : 0 < n) (hu : r u = 0) (hv : m < r v) : False := by
   obtain ⟨f⟩ := hc.nonempty
   let i : Fin n := ⟨0,hn⟩
   let f₀ := act (swap (f i) u) f
@@ -4877,7 +4887,7 @@ lemma Levels.impossible (h : Levels G r m) (hc : (puzzle G n).Connected)
     exact h.advance ex hx hy (holes_clear f i) (by have := holes_count f; omega) hp
   let g := act (swap (f i) v) f
   have he := closedUnder _ hc P h₀ step g
-  have hl := he.trans (Set.ncard_le_ncard (show leftSide r (g i) (holes g) ⊆ holes g from
+  have hl := he.trans (𝒞                  (show leftSide r (g i) (holes g) ⊆ holes g from
     fun _ ht => ht.1))
   have hg : g i = v := by simp [g]
   rw [hg] at hl
@@ -4903,23 +4913,23 @@ lemma Fork.swap [DecidableEq V] (h : Fork G (insert p (insert q H)))
   obtain ⟨v,hv,a,ha,b,hb,c,hc,ea,eb,ec,hab,hac,hbc⟩ := h
   obtain ⟨x,hx,ex⟩ := ep
   obtain ⟨y,hy,ey⟩ := eq
-  have hs : Span G S := Span.addOne (Span.addOne hh ey hy) ex (Set.mem_insert_of_mem _ hx)
+  have hs : Span G S := Span.addOne (Span.addOne hh ey hy) ex (𝓹                     _ hx)
   have hsub : H ⊆ S := fun _ ht => Or.inr (Or.inr ht)
   have hS : S.ncard = H.ncard + 2 := by
     unfold S
-    rw [Set.ncard_insert_of_notMem (by simp [hp,hpq]),Set.ncard_insert_of_notMem hq]
+    rw [𝒷                          (by simp [hp,hpq]),𝒷                          hq]
   let K := S \ {a,b}
   have hK : K.ncard = H.ncard := by
-    have ht := Set.ncard_sdiff_add_ncard_of_subset (show ({a,b} : Set V) ⊆ S from
-      Set.insert_subset ha (Set.singleton_subset_iff.mpr hb))
-    rw [Set.ncard_pair hab,hS] at ht
+    have ht := 𝒥                                   (show ({a,b} : Set V) ⊆ S from
+      𝒸                 ha (𝒦.mpr                        hb))
+    rw [𝓪              hab,hS] at ht
     unfold K
     omega
   have hmiss : (K \ H).ncard ≤ 2 := by
-    have ht := Set.ncard_sdiff_add_ncard_of_subset hsub
-    have hh := Set.ncard_le_ncard (show K \ H ⊆ S \ H from fun _ h => ⟨h.1.1,h.2⟩)
+    have ht := 𝒥                                   hsub
+    have hh := 𝒞                  (show K \ H ⊆ S \ H from fun _ h => ⟨h.1.1,h.2⟩)
     omega
-  obtain ⟨σ,hσ,hf⟩ := Span.shortPort hs hsub Set.sdiff_subset hK.symm hmiss
+  obtain ⟨σ,hσ,hf⟩ := Span.shortPort hs hsub 𝒾                hK.symm hmiss
   rw [hS] at hσ
   unfold forkCost
   apply hσ.back
@@ -4928,7 +4938,7 @@ lemma Fork.swap [DecidableEq V] (h : Fork G (insert p (insert q H)))
     by_contra hh
     exact h ((hσ.mask t).mp ⟨hf.mem ht,hh⟩)
   have hs' := (Plays.exchangeAt ea eb ec hab hac hbc).swapMore (K := K)
-    (Set.insert_subset ⟨hv,by simp [ea.ne,eb.ne]⟩ (Set.singleton_subset_iff.mpr
+    (𝒸                 ⟨hv,by simp [ea.ne,eb.ne]⟩ (𝒦.mpr                       
       ⟨hc,by simp [hac.symm,hbc.symm]⟩)) (by simp [K]) (by simp [K])
   have hne := σ.injective.ne hpq
   rcases pair p (Or.inl rfl) hp with he|he <;>
@@ -4945,8 +4955,8 @@ lemma joint [DecidableEq V] (hh : Span G H) (hH : 2 ≤ H.ncard) (hp : p ∉ H)
     Loop G H (swap p q) (forkCost H.ncard) := by
   rcases eq_or_ne p q with rfl|hpq
   · rw [swap_self]
-    exact Plays.one.weaken (Nat.zero_le _)
-  obtain ⟨y,hy,hyx⟩ := Set.exists_ne_of_one_lt_ncard hH x
+    exact Plays.one.weaken (𝓊           _)
+  obtain ⟨y,hy,hyx⟩ := 𝓍                             hH x
   obtain ⟨z,hz,ez⟩ := (hh _ hx _ hy).neighbor hyx.symm
   apply Fork.swap _ hh hp hq hpq ⟨_,hx,ep⟩ ⟨_,hx,eq⟩
   exact ⟨x,Or.inr (Or.inr hx),p,Or.inl rfl,q,Or.inr (Or.inl rfl),z,Or.inr (Or.inr hz),
@@ -4959,7 +4969,7 @@ lemma viaFork [DecidableEq V] (hh : Span G H)
     Loop G H (swap p q) (localCost H.ncard) := by
   rcases eq_or_ne p q with rfl|hpq
   · rw [swap_self]
-    exact Plays.one.weaken (Nat.zero_le _)
+    exact Plays.one.weaken (𝓊           _)
   have fork : ∀ S : Set V, H ⊆ S → t ∈ S → Fork G S := fun _ hs ht =>
     ⟨_,hs hx,_,hs ha,_,hs hb,t,ht,e,f,g,hab,hta.symm,htb.symm⟩
   unfold localCost
@@ -4984,25 +4994,25 @@ lemma Join.strand (p : Join G X x y) : ∃ l, Strand G X x y l := by
   obtain ⟨w,hw⟩ := p.exists_isPath
   let s := w.support.map Subtype.val
   have hc : s.IsChain G.Adj :=
-    List.isChain_map_of_isChain (S := G.Adj) (Subtype.val : X → V) (fun _ _ e => e) w.isChain_adj_support
+    𝔹                           (S := G.Adj) (Subtype.val : X → V) (fun _ _ e => e) w.isChain_adj_support
   have hf : s.head? = some x := by
     unfold s
-    rw [List.head?_map,List.head?_eq_some_head w.support_ne_nil,Walk.head_support]; rfl
+    rw [𝕹             ,𝕌                       w.support_ne_nil,Walk.head_support]; rfl
   have hl : s.getLast? = some y := by
     unfold s
-    rw [List.getLast?_map,List.getLast?_eq_some_getLast w.support_ne_nil,Walk.getLast_support]; rfl
+    rw [𝕫                ,𝓆                             w.support_ne_nil,Walk.getLast_support]; rfl
   refine ⟨s,hw.support_nodup.map Subtype.val_injective,hf,hl,hc,?_⟩
   intro t ht
-  obtain ⟨t,_,rfl⟩ := List.mem_map.mp ht
+  obtain ⟨t,_,rfl⟩ := 𝕒.mp            ht
   exact t.property
 
 variable [DecidableEq V]
 
 lemma idx_same (hu : u ∈ l) (hv : v ∈ l) (h : l.idxOf u = l.idxOf v) : u = v := by
-  have h₁ := List.idxOf_lt_length_of_mem hu
-  have h₂ := List.idxOf_lt_length_of_mem hv
+  have h₁ := 𝒴                           hu
+  have h₂ := 𝒴                           hv
   have h' : l[l.idxOf u] = l[l.idxOf v] := by simp only [h]
-  rwa [List.getElem_idxOf,List.getElem_idxOf] at h'
+  rwa [𝓥                 ,𝓥                 ] at h'
 
 lemma Strand.zero_last (s : Strand G X x y l) (hne : x ≠ y) :
     l.idxOf x = 0 ∧ l.idxOf y + 1 = l.length := by
@@ -5014,25 +5024,25 @@ lemma Strand.zero_last (s : Strand G X x y l) (hne : x ≠ y) :
 lemma Strand.prev (s : Strand G X x y l) (hne : x ≠ y) (hu : u ∈ l) (hux : u ≠ x) :
     ∃ a ∈ l, G.Adj u a ∧ l.idxOf a + 1 = l.idxOf u := by
   have h₀ := (s.zero_last hne).1
-  have h₁ := List.idxOf_lt_length_of_mem hu
+  have h₁ := 𝒴                           hu
   have h₂ : l.idxOf u ≠ 0 := fun he => hux (idx_same hu s.start (he.trans h₀.symm))
   let j := l.idxOf u - 1
   have hj : j+1 = l.idxOf u := by unfold j; omega
-  have hh := List.isChain_iff_getElem.mp s.chain j (by omega)
+  have hh := 𝓽.mp                        s.chain j (by omega)
   have ht : j < l.length := by omega
-  refine ⟨l[j],List.getElem_mem _,?_,by rw [s.nd.idxOf_getElem]; exact hj⟩
-  have he : l[j+1] = u := by simp only [hj,List.getElem_idxOf]
+  refine ⟨l[j],𝓻                _,?_,by rw [s.nd.idxOf_getElem]; exact hj⟩
+  have he : l[j+1] = u := by simp only [hj,𝓥                 ]
   exact he ▸ hh.symm
 
 lemma Strand.next (s : Strand G X x y l) (hne : x ≠ y) (hu : u ∈ l) (huy : u ≠ y) :
     ∃ a ∈ l, G.Adj u a ∧ l.idxOf u + 1 = l.idxOf a := by
   have h₀ := (s.zero_last hne).2
-  have h₁ := List.idxOf_lt_length_of_mem hu
+  have h₁ := 𝒴                           hu
   have h₂ : l.idxOf u ≠ l.idxOf y := fun he => huy (idx_same hu s.finish he)
   have ht : l.idxOf u + 1 < l.length := by omega
-  have hh := List.isChain_iff_getElem.mp s.chain (l.idxOf u) ht
-  rw [List.getElem_idxOf] at hh
-  exact ⟨_,List.getElem_mem _,hh,by rw [s.nd.idxOf_getElem]⟩
+  have hh := 𝓽.mp                        s.chain (l.idxOf u) ht
+  rw [𝓥                 ] at hh
+  exact ⟨_,𝓻                _,hh,by rw [s.nd.idxOf_getElem]⟩
 
 def Thin (G : SimpleGraph V) (H : Set V) :=
   ∀ x ∈ H, ∀ a ∈ H, ∀ b ∈ H, G.Adj x a → G.Adj x b → a ≠ b →
@@ -5068,7 +5078,7 @@ lemma Strand.line (s : Strand G H x y l) (hne : x ≠ y) (ht : Thin G H)
 variable [Fintype V]
 
 lemma thin_bypass (hp : (puzzle G n).Connected) (hn : 0 < n)
-    (hm : Fintype.card V ≤ H.ncard + n) (hh : Span G H) (ht : Thin G H)
+    (hm : 𝒜            V ≤ H.ncard + n) (hh : Span G H) (ht : Thin G H)
     (hx : x ∈ H) (hy : y ∈ H) (ex : G.Adj p x) (ey : G.Adj q y)
     (ph : p ∉ H) (qh : q ∉ H) (hne : x ≠ y) :
     ∃ a, Sees G H a x ∧ Sees G H a y := by
@@ -5080,7 +5090,7 @@ lemma thin_bypass (hp : (puzzle G n).Connected) (hn : 0 < n)
   have covers : H ⊆ cells l := fun z hz =>
     (hh _ hx _ hz).induct (P := fun u => u ∈ l) s.start
       (fun u _ v hv e hu => ((step u hu v e).resolve_right (fun h => h.1 hv)).1)
-  have hl : l.length = H.ncard := by rw [← cells_count s.nd, Set.Subset.antisymm s.inside covers]
+  have hl : l.length = H.ncard := by rw [← cells_count s.nd, 𝔅                   s.inside covers]
   let r := fun z => if z ∈ H then l.idxOf z+1 else if Sees G H z x then 0 else H.ncard+1
   have inside : ∀ z ∈ H, r z = l.idxOf z + 1 := fun _ h => if_pos h
   have low : ∀ z ∉ H, G.Adj z x → r z = 0 :=
@@ -5128,7 +5138,7 @@ section Access
 variable [Fintype V] [DecidableEq V] {x y p q t u v a b : V} {U T S : Set V}
 
 def Prepared (G : SimpleGraph V) (n : ℕ) (H : Set V) : Prop :=
-  Span G H ∧ 2 ≤ H.ncard ∧ H.ncard+n = Fintype.card V ∧
+  Span G H ∧ 2 ≤ H.ncard ∧ H.ncard+n = 𝒜            V ∧
   (puzzle G n).Connected ∧ 0 < n
 
 lemma local_or_bypass (P : Prepared G n H) (hp : p ∉ H) (hq : q ∉ H)
@@ -5148,7 +5158,7 @@ def acrossCost (m N : ℕ) := 2*(N+(m+1)) + 3*forkCost m
 
 lemma sees_swap (P : Prepared G n H) (hp : p ∉ H) (hq : q ∉ H) (hx : x ∈ H) (hy : y ∈ H)
     (ep : G.Adj p x) (eq : G.Adj q y) (h : Sees G H p y) (hn : ¬ Join G Hᶜ p q) :
-    Loop G H (swap p q) (2*(Fintype.card V+(H.ncard+1)) + forkCost H.ncard) := by
+    Loop G H (swap p q) (2*(𝒜            V+(H.ncard+1)) + forkCost H.ncard) := by
   obtain ⟨_,b,hb,eb⟩ := h
   let S := Domain G Hᶜ p
   have hs : Span G S := domainSpan
@@ -5156,31 +5166,31 @@ lemma sees_swap (P : Prepared G n H) (hp : p ∉ H) (hq : q ∉ H) (hx : x ∈ H
   cases l with
   | nil => simpa using hl.start
   | cons z l =>
-    obtain rfl : z = p := Option.some.inj hl.first
+    obtain rfl : z = p := 𝓁               hl.first
     have hq' : q ∉ z::l := fun hh => hn (hl.inside hh)
     have hc : (z::(l++[y])).IsChain G.Adj := by
-      rw [←List.cons_append,List.isChain_append]
+      rw [←𝒰               ,𝓼                  ]
       refine ⟨hl.chain,by simp,?_⟩
       intro a ha t ht
-      obtain rfl : b = a := Option.some.inj (hl.last.symm.trans ha)
-      obtain rfl : y = t := Option.some.inj ht
+      obtain rfl : b = a := 𝓁               (hl.last.symm.trans ha)
+      obtain rfl : y = t := 𝓁               ht
       exact eb
     have ho : ∀ t ∈ z::l, t ∉ H := fun t ht =>
       (show Join G Hᶜ z t from hl.inside ht).ends.2
     have hrot := rollPath P.1 hy ep hx hc hl.nd ho
     have hσ : (z::l).formPerm b = z := by
-      have he : (z::l).getLast (by simp) = b := Option.some.inj
-        ((List.getLast?_eq_some_getLast (by simp : z::l ≠ [])).symm.trans hl.last)
-      rw [← he,List.formPerm_apply_getLast]
+      have he : (z::l).getLast (by simp) = b := 𝓁              
+        ((𝓆                             (by simp : z::l ≠ [])).symm.trans hl.last)
+      rw [← he,ĉ                          ]
     have hswap := hrot.conj (joint P.1 P.2.1 hb.ends.2 hq eb eq hy)
-    rw [hσ,List.formPerm_apply_of_notMem hq'] at hswap
-    have ht := Set.ncard_le_ncard (Set.subset_univ (cells (z::l)))
-    rw [cells_count hl.nd,Set.ncard_univ,Nat.card_eq_fintype_card] at ht
+    rw [hσ,𝓩                             hq'] at hswap
+    have ht := 𝒞                  (𝓋               (cells (z::l)))
+    rw [cells_count hl.nd,𝓏             ,𝒩                       ] at ht
     exact hswap.weaken (by omega)
 
 lemma across_swap (P : Prepared G n H) (hp : p ∉ H) (hq : q ∉ H)
     (ep : Touch G H p) (eq : Touch G H q) (hn : ¬ Join G Hᶜ p q) :
-    Loop G H (swap p q) (acrossCost H.ncard (Fintype.card V)) := by
+    Loop G H (swap p q) (acrossCost H.ncard (𝒜            V)) := by
   obtain ⟨x,hx,ep⟩ := ep
   obtain ⟨y,hy,eq⟩ := eq
   unfold acrossCost
@@ -5209,16 +5219,16 @@ lemma Span.seed (h : Span G X) (hx : x ∈ X) (hm : 0 < m) (hX : m ≤ X.ncard) 
   | zero => omega
   | succ m ih =>
     rcases eq_or_ne m 0 with rfl|hm'
-    · exact ⟨{x},Set.singleton_subset_iff.mpr hx,by
+    · exact ⟨{x},𝒦.mpr                        hx,by
         intro u hu v hv
         obtain rfl : u = x := hu
         obtain rfl : v = u := hv
-        exact .self rfl,rfl,Set.ncard_singleton _⟩
+        exact .self rfl,rfl,𝓀                   _⟩
     obtain ⟨S,hS,hs,hxS,hc⟩ := ih (by omega) (by omega)
-    have hn : ¬ X ⊆ S := fun hh => by have := Set.ncard_le_ncard hh; omega
+    have hn : ¬ X ⊆ S := fun hh => by have := 𝒞                  hh; omega
     obtain ⟨a,ha,b,hb,hb',e⟩ := Span.grow h hS ⟨_,hxS⟩ hn
-    exact ⟨_,Set.insert_subset hb hS,Span.addOne hs e.symm ha,Set.mem_insert_of_mem _ hxS,
-      by rw [Set.ncard_insert_of_notMem hb',hc]⟩
+    exact ⟨_,𝒸                 hb hS,Span.addOne hs e.symm ha,𝓹                     _ hxS,
+      by rw [𝒷                          hb',hc]⟩
 
 lemma Body.alone (B : Body G H U T p i) (L : Limb G H U) (hs : ∀ z ∈ T, z = p)
     (hu : u ∈ U) (e : Touch G H u) : u = p := by
@@ -5233,14 +5243,14 @@ lemma Span.shrink (h : Span G H) (hH : 2 ≤ H.ncard) (hp : p ∉ H) (he : Touch
     ∃ a ∈ H, Span G (shift H a p) ∧ Touch G (shift H a p) a := by
   obtain ⟨x,hx,e⟩ := he
   have hs := Span.addOne h e hx
-  obtain ⟨K,hK,hk,hpk,hc⟩ := Span.seed hs (Set.mem_insert p H)
-    (show 0 < H.ncard by omega) (by rw [Set.ncard_insert_of_notMem hp]; omega)
-  have ht : K.ncard < (insert p H).ncard := by rw [hc,Set.ncard_insert_of_notMem hp]; omega
-  have hmiss : ¬ insert p H ⊆ K := fun hh => ht.not_ge (Set.ncard_le_ncard hh)
+  obtain ⟨K,hK,hk,hpk,hc⟩ := Span.seed hs (𝓃              p H)
+    (show 0 < H.ncard by omega) (by rw [𝒷                          hp]; omega)
+  have ht : K.ncard < (insert p H).ncard := by rw [hc,𝒷                          hp]; omega
+  have hmiss : ¬ insert p H ⊆ K := fun hh => ht.not_ge (𝒞                  hh)
   obtain ⟨a,ha,b,hb,hb',e'⟩ := Span.grow hs hK ⟨_,hpk⟩ hmiss
   have hbp : b ≠ p := fun hh => hb' (hh.symm ▸ hpk)
-  have eq : insert b K = insert p H := Set.eq_of_subset_of_ncard_le (Set.insert_subset hb hK)
-    (by rw [Set.ncard_insert_of_notMem hb',Set.ncard_insert_of_notMem hp,hc])
+  have eq : insert b K = insert p H := 𝒽                            (𝒸                 hb hK)
+    (by rw [𝒷                          hb',𝒷                          hp,hc])
   have heq : shift H b p = K := by
     ext z
     rw [shift_mem]
@@ -5287,16 +5297,16 @@ lemma Body.swap [DecidableEq V] (B : Body G H U T p i) (L : Limb G H U) (P : Pre
     (hy : y ∈ T) (hq : q ∈ U \ T) (eq : G.Adj y q) :
     Loop G H (Equiv.swap y q) (joinCost H.ncard T.ncard) := by
   have hd : Disjoint T H := L.dis.mono_left B.sub
-  have hy' := Set.disjoint_left.mp hd hy
-  have hq' := Set.disjoint_left.mp L.dis hq.1
+  have hy' := 𝒱.mp                 hd hy
+  have hq' := 𝒱.mp                 L.dis hq.1
   have good : ∀ a ∈ H ∪ (T \ {y}), ∀ b ∈ H ∪ (T \ {y}), G.Adj y a → G.Adj y b → a ≠ b →
       Loop G H (Equiv.swap y q) (joinCost H.ncard T.ncard) := by
     intro a ha b hb ea eb hne
     have h₁ : y ∉ H ∪ (T \ {y}) := by simp [hy']
     have h₂ : q ∉ H ∪ (T \ {y}) := fun h => h.elim hq' (fun hh => hq.2 hh.1)
-    have hs := (Set.ncard_union_le H (T \ {y})).trans (Nat.add_le_add_left
-      (Set.ncard_le_ncard (Set.sdiff_subset (s := T) (t := {y}))) _)
-    exact (Span.connect (B.ranked.rob P.1 hy) Set.subset_union_left P.2.1
+    have hs := (𝓛                  H (T \ {y})).trans (𝓳                  
+      (𝒞                  (𝒾                (s := T) (t := {y}))) _)
+    exact (Span.connect (B.ranked.rob P.1 hy) 𝒶                     P.2.1
       h₁ h₂ eq ha hb ea eb hne).weaken (by unfold joinCost; omega)
   by_cases ht : ∃ t ∈ T, t ≠ y
   · obtain ⟨a,ha,b,hb,ea,eb,hab⟩ := B.ranked.arms hd hy ht
@@ -5313,7 +5323,7 @@ lemma Body.swap [DecidableEq V] (B : Body G H U T p i) (L : Limb G H U) (P : Pre
       ⟨hA,hk.symm ▸ P.2.1,by rw [hk]; exact P.2.2.1,P.2.2.2⟩
     have hpK : p ∈ K := Or.inl rfl
     have hxK : x ∈ K := by
-      obtain ⟨z,hz,hzp⟩ := Set.exists_ne_of_one_lt_ncard pk.2.1 p
+      obtain ⟨z,hz,hzp⟩ := 𝓍                             pk.2.1 p
       obtain ⟨u,hu,eu⟩ := (hA p hpK z hz).neighbor hzp.symm
       have hu' := (hu.resolve_left eu.ne.symm).1
       exact h₀ u hu' eu ▸ hu
@@ -5360,7 +5370,7 @@ def expense (h m : ℕ) := m + (h+1) + joinCost h m + 2*(h*(h+m))
 def tariff (h : ℕ) := expense h 1 + 5 + 2*h
 
 lemma expense_le {h m : ℕ} (hm : 0 < m) : expense h m ≤ tariff h * m := by
-  have hg : expense h 1 ≤ expense h 1 * m := Nat.le_mul_of_pos_right _ hm
+  have hg : expense h 1 ≤ expense h 1 * m := 𝔣                       _ hm
   rw [tariff,add_mul,add_mul]
   have he : expense h m + (5+2*h) = expense h 1 + (5*m + 2*h*m) := by
     unfold expense joinCost
@@ -5369,10 +5379,10 @@ lemma expense_le {h m : ℕ} (hm : 0 < m) : expense h m ≤ tariff h * m := by
 
 lemma graft_bound {h m a b c : ℕ} (hm : 0 < m) (hc : c ≤ h+m) (ha : m+b ≤ a) :
     m + (h+1) + joinCost h m + (h*c + tariff h * b + h*c) ≤ tariff h * a := by
-  have hu := Nat.mul_le_mul_left h hc
+  have hu := 𝒵                   h hc
   have h₁ := expense_le (h := h) hm
-  have h₂ := Nat.mul_le_mul_left (tariff h) ha
-  rw [Nat.mul_add] at h₂
+  have h₂ := 𝒵                   (tariff h) ha
+  rw [𝕢          ] at h₂
   unfold expense at h₁
   omega
 
@@ -5387,10 +5397,10 @@ structure Built (G : SimpleGraph V) (H U T A : Set V) (p : V) (j : V → ℕ) : 
 lemma Body.built (B : Body G H U T p i) (L : Limb G H U) (P : Prepared G n H) :
     Built G H U T T p i := by
   have ht := fun z (hz : z ∈ T) => B.ranked.turn P.1 (L.dis.mono_left B.sub) hz
-  refine ⟨Set.Subset.rfl,B.sub,fun _ hz => (hz.2 hz.1).elim,B.ranked.toRanked,ht,?_⟩
+  refine ⟨𝔟             ,B.sub,fun _ hz => (hz.2 hz.1).elim,B.ranked.toRanked,ht,?_⟩
   intro z hz
-  have hm : 0 < T.ncard := (Set.ncard_pos (s := T)).mpr ⟨z,hz⟩
-  have hb := (expense_le (h := H.ncard) hm).trans (Nat.mul_le_mul_left _ (Set.ncard_le_ncard B.sub))
+  have hm : 0 < T.ncard := (𝕽             (s := T)).mpr ⟨z,hz⟩
+  have hb := (expense_le (h := H.ncard) hm).trans (𝒵                   _ (𝒞                  B.sub))
   exact (ht _ hz).weaken (by unfold expense at hb; unfold plainCost; omega)
 
 lemma Built.more (B : Body G H U T p i) (L : Limb G H U) (P : Prepared G n H)
@@ -5404,21 +5414,21 @@ lemma Built.more (B : Body G H U T p i) (L : Limb G H U) (P : Prepared G n H)
   obtain ⟨y,hy,q,hq,eq,ho⟩ := B.gate L hzt
   have hW : W ⊆ U \ T := fun _ hw => domain_in hw
   have hd : Disjoint A W := by
-    apply Set.disjoint_left.mpr
+    apply 𝒱.mpr                
     intro v hv hw
     exact hz' (R.closed _ ⟨hv,(hW hw).2⟩ (show Join G (U \ T) v z from
       (show Join G (U \ T) z v from hw).symm))
   have hdis : Disjoint T W := hd.mono_left R.body
-  have hcount := Set.ncard_le_ncard (Set.union_subset B.sub (hW.trans Set.sdiff_subset))
-  rw [Set.ncard_union_eq hdis] at hcount
-  have hpos : 0 < T.ncard := (Set.ncard_pos (s := T)).mpr ⟨y,hy⟩
+  have hcount := 𝒞                  (𝓵                B.sub (hW.trans 𝒾               ))
+  rw [𝔔                  hdis] at hcount
+  have hpos : 0 < T.ncard := (𝕽             (s := T)).mpr ⟨y,hy⟩
   let S := H ∪ T
   have hSW : Disjoint S W := Disjoint.union_left (L.dis.symm.mono_right
-    (hW.trans Set.sdiff_subset)) hdis
+    (hW.trans 𝒾               )) hdis
   have hspan := B.ranked.span P.1
-  have hs : H ⊆ S := Set.subset_union_left
+  have hs : H ⊆ S := 𝒶                    
   obtain ⟨K,hK,hspan',hyK,hcard⟩ := Span.seed hspan (show y ∈ S from Or.inr hy)
-    (show 0 < H.ncard from lt_of_lt_of_le (by decide : 0 < 2) P.2.1) (Set.ncard_le_ncard hs)
+    (show 0 < H.ncard from lt_of_lt_of_le (by decide : 0 < 2) P.2.1) (𝒞                  hs)
   have hh : Prepared G n K := ⟨hspan',by rw [hcard]; exact P.2.1,
     by rw [hcard]; exact P.2.2.1,P.2.2.2⟩
   have hlimb : Limb G K W := ⟨(hSW.mono_left hK).symm,domainSpan,fun a ha b hb e =>
@@ -5426,17 +5436,17 @@ lemma Built.more (B : Body G H U T p i) (L : Limb G H U) (P : Prepared G n H)
   obtain ⟨C⟩ := ih K W q (by omega) hh hlimb hq ⟨_,hyK,eq.symm⟩
   obtain ⟨r,he,hr⟩ := R.ranked.inlay C.order (R.body hy) hd
   obtain ⟨σ,hσ,hf⟩ := Span.shortMasks hspan hs hK hcard.symm
-  have fix : ∀ t ∈ W, σ t = t := fun _ ht => hf _ (Set.disjoint_right.mp hSW ht)
+  have fix : ∀ t ∈ W, σ t = t := fun _ ht => hf _ (𝓒.mp                  hSW ht)
   have swap := B.swap L P hy (hW hq) eq
   have hzW : z ∈ W := Join.self hzt
-  refine ⟨A ∪ W,r,⟨R.body.trans Set.subset_union_left,Set.union_subset R.sub
-    (hW.trans Set.sdiff_subset),?_,hr,?_,?_⟩,
-    Set.subset_union_left,fun hh => hz' (hh (Or.inr hzW))⟩
+  refine ⟨A ∪ W,r,⟨R.body.trans 𝒶                    ,𝓵                R.sub
+    (hW.trans 𝒾               ),?_,hr,?_,?_⟩,
+    𝒶                    ,fun hh => hz' (hh (Or.inr hzW))⟩
   · rintro v ⟨hv,ht⟩
     rcases hv with hv|hv
-    · exact (R.closed _ ⟨hv,ht⟩).trans Set.subset_union_left
+    · exact (R.closed _ ⟨hv,ht⟩).trans 𝒶                    
     rw [domain_same (show v ∈ Domain G (U \ T) z from hv)]
-    exact Set.subset_union_right
+    exact 𝓖                     
   · exact fun _ ht => (R.easy _ ht).keep hd he
   rintro t (ht|ht)
   · exact (R.all _ ht).keep hd he
@@ -5444,29 +5454,29 @@ lemma Built.more (B : Body G H U T p i) (L : Limb G H U) (P : Prepared G n H)
   have hh' := Turn.graft (R.body hy) hq ht R.ranked.top hd he (R.easy _ hy) t' swap
   apply hh'.weaken
   rw [hcard]
-  exact graft_bound hpos (Set.ncard_union_le _ _) hcount
+  exact graft_bound hpos (𝓛                  _ _) hcount
 
 lemma rotor_exists (P : Prepared G n H) (L : Limb G H U) (hp : p ∈ U) (he : Touch G H p) :
     Nonempty (Rotor G H U p (tariff H.ncard * U.ncard)) := by
   classical
   generalize hsize : U.ncard = m
-  induction m using Nat.strong_induction_on generalizing U H p with
+  induction m using 𝓂                       generalizing U H p with
   | h m ih =>
     obtain ⟨T,i,B⟩ := body_exists hp he
-    let options := (Finset.univ : Finset (Set V)).filter
+    let options := (𝔓           : Finset (Set V)).filter
       (fun A => ∃ j, Built G H U T A p j)
-    have ht : T ∈ options := Finset.mem_filter.mpr ⟨Finset.mem_univ _,i,B.built L P⟩
-    obtain ⟨A,hA,hm⟩ := Finset.exists_max_image options Set.ncard ⟨_,ht⟩
-    obtain ⟨j,R⟩ := (Finset.mem_filter.mp hA).2
+    have ht : T ∈ options := 𝒯.mpr                 ⟨𝓎               _,i,B.built L P⟩
+    obtain ⟨A,hA,hm⟩ := 𝓫                       options 𝔴         ⟨_,ht⟩
+    obtain ⟨j,R⟩ := (𝒯.mp                 hA).2
     have ha : A = U := by
-      apply Set.Subset.antisymm R.sub
+      apply 𝔅                   R.sub
       intro z hz
       by_contra hn
       obtain ⟨A',j',R',hh⟩ := R.more B L P hz hn (by
         intro K W q hc P' L' hq he'
         exact ih W.ncard (by omega) P' L' hq he' rfl)
-      exact (Set.ncard_lt_ncard hh).not_ge (hm _ (Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _,j',R'⟩))
+      exact (𝓜                  hh).not_ge (hm _ (𝒯.mpr                
+        ⟨𝓎               _,j',R'⟩))
     subst A
     rw [← hsize]
     exact ⟨j,R.ranked,R.all⟩
@@ -5484,20 +5494,20 @@ lemma ClosedSide.along (h : ClosedSide G H A) (hx : x ∈ A) (hj : Join G Hᶜ x
 
 lemma ClosedSide.union (h : ClosedSide G H A) (h' : ClosedSide G H W) :
     ClosedSide G H (A ∪ W) :=
-  ⟨Set.union_subset h.1 h'.1,fun _ hx _ hy e => hx.imp (fun hx => h.2 _ hx _ hy e)
+  ⟨𝓵                h.1 h'.1,fun _ hx _ hy e => hx.imp (fun hx => h.2 _ hx _ hy e)
     (fun hx => h'.2 _ hx _ hy e)⟩
 
 lemma ClosedSide.limb (h : ClosedSide G H A) (hx : x ∈ A) :
     Limb G H (Domain G Hᶜ x) ∧ Domain G Hᶜ x ⊆ A := by
   have sub : Domain G Hᶜ x ⊆ A := fun _ hu => h.along hx hu
-  refine ⟨⟨Set.disjoint_left.mpr (fun _ hu => h.1 (sub hu)),domainSpan,?_⟩,sub⟩
+  refine ⟨⟨𝒱.mpr                 (fun _ hu => h.1 (sub hu)),domainSpan,?_⟩,sub⟩
   intro u hu v hv e
   by_contra hh
   have hj : Join G Hᶜ x u := hu
   exact hv (hj.trans (.edge e hj.ends.2 hh))
 
 lemma Limb.closed (h : Limb G H A) : ClosedSide G H A :=
-  ⟨fun _ hx => Set.disjoint_left.mp h.dis hx,fun _ hx _ hy e => by
+  ⟨fun _ hx => 𝒱.mp                 h.dis hx,fun _ hx _ hy e => by
     by_contra hh
     exact hy (h.out _ hx _ hh e)⟩
 
@@ -5528,39 +5538,39 @@ def phase (h N : ℕ) := acrossCost h N + tariff h*N
 
 lemma forest (P : Prepared G n H) (hg : G.Connected) (h : ClosedSide G H A)
     (hp : p ∈ A) (he : Touch G H p) :
-    Nonempty (Rotor G H A p (phase H.ncard (Fintype.card V))) := by
+    Nonempty (Rotor G H A p (phase H.ncard (𝒜            V))) := by
   classical
   let ok := fun U : Set V => U ⊆ A ∧ ClosedSide G H U ∧
-    Nonempty (Rotor G H U p (phase H.ncard (Fintype.card V)))
-  let F := (Finset.univ : Finset (Set V)).filter ok
-  have bound : ∀ U : Set V, tariff H.ncard * U.ncard ≤ tariff H.ncard * Fintype.card V :=
-    fun U => Nat.mul_le_mul_left _ (by simpa using Set.ncard_le_ncard (Set.subset_univ U))
+    Nonempty (Rotor G H U p (phase H.ncard (𝒜            V)))
+  let F := (𝔓           : Finset (Set V)).filter ok
+  have bound : ∀ U : Set V, tariff H.ncard * U.ncard ≤ tariff H.ncard * 𝒜            V :=
+    fun U => 𝒵                   _ (by simpa using 𝒞                  (𝓋               U))
   have hf : F.Nonempty := by
     obtain ⟨l,sub⟩ := h.limb hp
     obtain ⟨R⟩ := rotor_exists P l (Join.self (h.1 hp)) he
-    exact ⟨_,Finset.mem_filter.mpr ⟨Finset.mem_univ _,sub,l.closed,
-      R.weaken ((bound _).trans (Nat.le_add_left _ _))⟩⟩
-  obtain ⟨U,hu,hm⟩ := Finset.exists_max_image F Set.ncard hf
-  obtain ⟨hU,hc,⟨R⟩⟩ := (Finset.mem_filter.mp hu).2
+    exact ⟨_,𝒯.mpr                 ⟨𝓎               _,sub,l.closed,
+      R.weaken ((bound _).trans (𝕷               _ _))⟩⟩
+  obtain ⟨U,hu,hm⟩ := 𝓫                       F 𝔴         hf
+  obtain ⟨hU,hc,⟨R⟩⟩ := (𝒯.mp                 hu).2
   have hA : A ⊆ U := by
     intro z hz
     by_contra hz'
     obtain ⟨l,sub⟩ := h.limb hz
     let W := Domain G Hᶜ z
     have hzw : z ∈ W := Join.self (h.1 hz)
-    have hd : Disjoint U W := Set.disjoint_left.mpr (fun v hv h' =>
+    have hd : Disjoint U W := 𝒱.mpr                 (fun v hv h' =>
       hz' (hc.along hv (show Join G Hᶜ z v from h').symm))
-    have hne := Set.nonempty_of_ncard_ne_zero (show H.ncard ≠ 0 by have := P.2.1; omega)
+    have hne := 𝒲                             (show H.ncard ≠ 0 by have := P.2.1; omega)
     obtain ⟨q,hq,eq⟩ := l.closed.front hg hne ⟨z,hzw⟩
     obtain ⟨S⟩ := rotor_exists P l hq eq
     have hs := across_swap P (h.1 hp) (h.1 (sub hq)) he eq (fun hh =>
-      Set.disjoint_right.mp hd hq (hc.along R.order.top hh))
-    have hnew := R.merge S hd hs (Nat.add_le_add_left (bound _) _)
-    have hin : U ∪ W ∈ F := Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _,Set.union_subset hU sub,hc.union l.closed,hnew⟩
-    exact (Set.ncard_lt_ncard (show U ⊂ U ∪ W from
-      ⟨Set.subset_union_left,fun ht => hz' (ht (Or.inr hzw))⟩)).not_ge (hm _ hin)
-  rw [Set.Subset.antisymm hA hU]
+      𝓒.mp                  hd hq (hc.along R.order.top hh))
+    have hnew := R.merge S hd hs (𝓳                   (bound _) _)
+    have hin : U ∪ W ∈ F := 𝒯.mpr                
+      ⟨𝓎               _,𝓵                hU sub,hc.union l.closed,hnew⟩
+    exact (𝓜                  (show U ⊂ U ∪ W from
+      ⟨𝒶                    ,fun ht => hz' (ht (Or.inr hzw))⟩)).not_ge (hm _ hin)
+  rw [𝔅                   hA hU]
   exact ⟨R⟩
 
 end Forest
@@ -5592,7 +5602,7 @@ lemma Rotor.advance (R : Rotor G H U p a) (ht : t ⊆ s) (hne : t.Nonempty)
       have hjl := R.order.inj (pu _ hj) (pu _ hl) he
       exact h.progress (ho _ hj) (by rw [hjl,eq])
     exact h₁.trans_lt (h.up _ (pu _ hl) (ho _ hl) eq)
-  refine ⟨_,hσ,h.fix,Set.ncard_lt_ncard ⟨?_,?_⟩⟩
+  refine ⟨_,hσ,h.fix,𝓜                  ⟨?_,?_⟩⟩
   · rintro z ⟨hz,l,hl,hz'⟩
     exact ⟨hz,j,ht hj,(strict l hl).le.trans hz'⟩
   · intro hs
@@ -5601,13 +5611,13 @@ lemma Rotor.advance (R : Rotor G H U p a) (ht : t ⊆ s) (hne : t.Nonempty)
 
 variable [DecidableEq V]
 
-lemma Rotor.expose (R : Rotor G H U p a) (hu : Set.InjOn u ↑s) (hv : Set.InjOn v ↑s)
+lemma Rotor.expose (R : Rotor G H U p a) (hu : 𝓐         u ↑s) (hv : 𝓐         v ↑s)
     (he : Sep s u v) (pu : ∀ j ∈ s, u j ∈ U) (pv : ∀ j ∈ s, v j ∉ U)
     (hs : ∀ j ∈ s, Loop G H (swap p (v j)) b)
     (hm : (cone R.rank U s u).ncard ≤ m) :
     Offer G H s u v (2*m*a+s.card*b) := by
   classical
-  induction m using Nat.strong_induction_on generalizing u v s with
+  induction m using 𝓂                       generalizing u v s with
   | h m ih =>
     let t := s.filter (fun j => u j = p)
     let r := s \ t
@@ -5622,18 +5632,18 @@ lemma Rotor.expose (R : Rotor G H U p a) (hu : Set.InjOn u ↑s) (hv : Set.InjOn
     rcases r.eq_empty_or_nonempty with h|h
     · rw [h,union_empty] at heq
       rw [heq] at ht'
-      exact ht'.weaken (Nat.le_add_left _ _)
+      exact ht'.weaken (𝕷               _ _)
     have hn : ∀ j ∈ r, u j ≠ p :=
-      fun j hj he => (Finset.mem_sdiff.mp hj).2 (mem_filter.mpr ⟨hr hj,he⟩)
+      fun j hj he => (𝔜.mp                hj).2 (mem_filter.mpr ⟨hr hj,he⟩)
     obtain ⟨σ,hσ,hf,hlt⟩ := R.advance hr h (fun _ hj => pu _ (hr hj)) hn
     have hlt' : (cone R.rank U r (σ ∘ u)).ncard < m := hlt.trans_le hm
     have ps : ∀ j ∈ r, Loop G H (swap p ((σ ∘ v) j)) b := by
       intro j hj
-      rw [Function.comp_apply,hf _ (pv j (hr hj))]
+      rw [𝔩                  ,hf _ (pv j (hr hj))]
       exact hs _ (hr hj)
     have pv' : ∀ j ∈ r, (σ ∘ v) j ∉ U := by
       intro j hj
-      rw [Function.comp_apply,hf _ (pv j (hr hj))]
+      rw [𝔩                  ,hf _ (pv j (hr hj))]
       exact pv _ (hr hj)
     have h' := ih (m-1) (by omega) (inj_post σ (hu.mono hr)) (inj_post σ (hv.mono hr))
       ((he.sub hr).post σ) (fun j hj => hf.mem (pu j (hr hj))) pv' ps (by omega)
@@ -5647,45 +5657,45 @@ lemma Rotor.expose (R : Rotor G H U p a) (hu : Set.InjOn u ↑s) (hv : Set.InjOn
     simp only [Nat.add_sub_cancel]
     exact le_of_eq (by ring)
 
-lemma Rotor.sweep (R : Rotor G H U p a) (hu : Set.InjOn u ↑s) (hv : Set.InjOn v ↑s)
+lemma Rotor.sweep (R : Rotor G H U p a) (hu : 𝓐         u ↑s) (hv : 𝓐         v ↑s)
     (he : Sep s u v) (pu : ∀ j ∈ s, u j ∈ U) (pv : ∀ j ∈ s, v j ∉ U)
     (hs : ∀ j ∈ s, Loop G H (swap p (v j)) b) :
     Offer G H s u v (2*U.ncard*a+s.card*b) :=
-  R.expose hu hv he pu pv hs (Set.ncard_le_ncard (fun _ hh => hh.1))
+  R.expose hu hv he pu pv hs (𝒞                  (fun _ hh => hh.1))
 
 lemma Rotor.buffers (R : Rotor G H U p a) (k : ℕ) (hk : k ≤ U.ncard) :
     ∃ S ⊆ U, k ≤ S.ncard ∧ ∀ q ∈ S, ∃ σ, Loop G H σ (k*a) ∧ FixOff U σ ∧ σ p = q := by
   classical
   let S (m : ℕ) := {q | q ∈ U ∧ ∃ σ, Loop G H σ (m*a) ∧ FixOff U σ ∧ σ p = q}
-  have h₀ : ∀ m, p ∈ S m := fun m => ⟨R.order.top,_,Plays.one.weaken (Nat.zero_le _),
+  have h₀ : ∀ m, p ∈ S m := fun m => ⟨R.order.top,_,Plays.one.weaken (𝓊           _),
     fun _ _ => rfl,rfl⟩
   have ha : ∀ m, S m ⊆ S (m+1) := by
     rintro m z ⟨hz,σ,hσ,hf,hp⟩
-    exact ⟨hz,σ,hσ.weaken (Nat.mul_le_mul_right _ (Nat.le_succ _)),hf,hp⟩
+    exact ⟨hz,σ,hσ.weaken (𝒢                    _ (𝔮           _)),hf,hp⟩
   have hl : ∀ m, m ≤ U.ncard → m ≤ (S m).ncard := by
     intro m
     induction m with
-    | zero => exact fun _ => Nat.zero_le _
+    | zero => exact fun _ => 𝓊           _
     | succ m ih =>
       intro hm
       by_cases h : U ⊆ S m
-      · exact hm.trans (Set.ncard_le_ncard (h.trans (ha m)))
-      have hne : (U \ S m).Nonempty := Set.not_subset.mp h
-      obtain ⟨x,hx,hmax⟩ := exists_max_image (U \ S m).toFinset R.rank (by obtain ⟨z,hz⟩ := hne; exact ⟨z,Set.mem_toFinset.mpr hz⟩)
-      have hx' := Set.mem_toFinset.mp hx
+      · exact hm.trans (𝒞                  (h.trans (ha m)))
+      have hne : (U \ S m).Nonempty := 𝓺.mp              h
+      obtain ⟨x,hx,hmax⟩ := exists_max_image (U \ S m).toFinset R.rank (by obtain ⟨z,hz⟩ := hne; exact ⟨z,𝓶.mpr                hz⟩)
+      have hx' := 𝓶.mp                hx
       obtain ⟨σ,hσ,hp⟩ := R.turn _ hx'.1
       have hxp : x ≠ p := fun he => hx'.2 (he.symm ▸ h₀ m)
       have ht : σ x ∈ S m := by
         by_contra hn
         exact (hp.up _ hx'.1 hxp (hp.progress hxp)).not_ge
-          (hmax _ (Set.mem_toFinset.mpr ⟨hp.fix.mem hx'.1,hn⟩))
+          (hmax _ (𝓶.mpr                ⟨hp.fix.mem hx'.1,hn⟩))
       obtain ⟨_,τ,hτ,hf,hp'⟩ := ht
       have ht' : x ∈ S (m+1) := by
         rw [show S (m+1) = {q | q ∈ U ∧ ∃ σ, Loop G H σ (m*a+a) ∧ FixOff U σ ∧ σ p = q}
-          by unfold S; rw [Nat.succ_mul]]
+          by unfold S; rw [𝓡           ]]
         exact ⟨hx'.1,_,hτ.thenDo hσ.inv,hp.fix.inv.mul hf,by simp [hp']⟩
-      exact Nat.succ_le_of_lt (lt_of_le_of_lt (ih (by omega))
-        (Set.ncard_lt_ncard (show S m ⊂ S (m+1) from ⟨ha m,fun hh => hx'.2 (hh ht')⟩)))
+      exact 𝕮                 (lt_of_le_of_lt (ih (by omega))
+        (𝓜                  (show S m ⊂ S (m+1) from ⟨ha m,fun hh => hx'.2 (hh ht')⟩)))
   exact ⟨S k,fun _ h => h.1,hl k hk,fun _ h => h.2⟩
 
 end Exposure
@@ -5698,11 +5708,11 @@ lemma Rotor.area (R : Rotor G H U p a) (hs : 3*k ≤ S.ncard)
     Flex G H U k (3*(2*U.ncard*a + k*b)) := by
   intro I s u v hk hu hv he pu pv
   obtain ⟨w,hw,pw,huw,hvw⟩ := spare (T := S) s u v (by omega)
-  have h₁ := fun i hi => Set.disjoint_right.mp hn (pw i hi)
+  have h₁ := fun i hi => 𝓒.mp                  hn (pw i hi)
   have h₂ := fun i hi => h _ (pw i hi)
   have p₁ := R.sweep hu hw huw pu h₁ h₂
   have p₂ := R.sweep hv hw hvw pv h₁ h₂
-  exact (p₁.via p₂ he hvw).weaken (by have := Nat.mul_le_mul_right b hk; omega)
+  exact (p₁.via p₂ he hvw).weaken (by have := 𝒢                    b hk; omega)
 
 def meetCost (k a b : ℕ) := 3*k*a + (3*k*a + b + 3*k*a) + 3*k*a
 
@@ -5719,7 +5729,7 @@ lemma Rotor.meet (R : Rotor G H U p a) (S : Rotor G H W q a) (hd : Disjoint U W)
     intro x hx
     obtain ⟨σ,hσ,hf,he⟩ := fa _ hx
     have ht := hσ.conj hs
-    rwa [he,hf _ (Set.disjoint_right.mp hd S.order.top)] at ht
+    rwa [he,hf _ (𝓒.mp                  hd S.order.top)] at ht
   refine ⟨A,hA,ha,B,hB,hb,?_,?_,?_⟩
   · intro x hx
     rw [swap_comm]
@@ -5727,12 +5737,12 @@ lemma Rotor.meet (R : Rotor G H U p a) (S : Rotor G H W q a) (hd : Disjoint U W)
   · intro y hy
     obtain ⟨σ,hσ,hf,he⟩ := fb _ hy
     have ht := hσ.conj hs
-    rw [he,hf _ (Set.disjoint_left.mp hd R.order.top)] at ht
+    rw [he,hf _ (𝒱.mp                 hd R.order.top)] at ht
     exact ht.weaken (by unfold meetCost; omega)
   intro x hx y hy
   obtain ⟨σ,hσ,hf,he⟩ := fb _ hy
   have ht := hσ.conj (get x hx)
-  rwa [he,hf _ (Set.disjoint_left.mp hd (hA hx))] at ht
+  rwa [he,hf _ (𝒱.mp                 hd (hA hx))] at ht
 
 def splitCost (N k a b : ℕ) := 2*k*meetCost k a b + 3*(2*N*a + k*meetCost k a b) +
   2*k*meetCost k a b
@@ -5740,35 +5750,35 @@ def splitCost (N k a b : ℕ) := 2*k*meetCost k a b + 3*(2*N*a + k*meetCost k a 
 lemma Rotor.cover (R : Rotor G H U p a) (S : Rotor G H W q a) (hd : Disjoint U W)
     (hu : 3*k ≤ U.ncard) (hw : 3*k ≤ W.ncard)
     (hs : Loop G H (swap p q) b) (hh : Hᶜ ⊆ U ∪ W) (hk : 0 < k) :
-    Nonempty (Cover G H Bool k (splitCost (Fintype.card V) k a b)) := by
+    Nonempty (Cover G H Bool k (splitCost (𝒜            V) k a b)) := by
   classical
   obtain ⟨A,hA,ha,B,hB,hb,hqa,hpb,hab⟩ := R.meet S hd hu hw hs
   let c := meetCost k a b
-  let d := splitCost (Fintype.card V) k a b
-  have hu' : U.ncard ≤ Fintype.card V := by simpa using Set.ncard_le_ncard (Set.subset_univ U)
-  have hw' : W.ncard ≤ Fintype.card V := by simpa using Set.ncard_le_ncard (Set.subset_univ W)
+  let d := splitCost (𝒜            V) k a b
+  have hu' : U.ncard ≤ 𝒜            V := by simpa using 𝒞                  (𝓋               U)
+  have hw' : W.ncard ≤ 𝒜            V := by simpa using 𝒞                  (𝓋               W)
   have f₁ : Flex G H U k d := by
     intro I s u v hk hu hv he pu pv
     have ht := R.area hb (hd.mono_right hB) hpb hk hu hv he pu pv
-    exact ht.weaken (by unfold d splitCost; have := Nat.mul_le_mul_right a hu'; rw [Nat.mul_assoc 2 U.ncard,Nat.mul_assoc 2 (Fintype.card V)]; omega)
+    exact ht.weaken (by unfold d splitCost; have := 𝒢                    a hu'; rw [𝓧             2 U.ncard,𝓧             2 (𝒜            V)]; omega)
   have hn : Nearby G H (W ∪ A) W k c := by
     rintro x (hx|hx)
     · exact Or.inl hx
     right
     have hB' : B ⊆ {y | y ∈ W ∧ Loop G H (swap x y) c} := fun _ hy => ⟨hB hy,hab _ hx _ hy⟩
-    exact lt_of_lt_of_le (by omega : 2*k < B.ncard) (Set.ncard_le_ncard hB')
+    exact lt_of_lt_of_le (by omega : 2*k < B.ncard) (𝒞                  hB')
   have f₂ : Flex G H (W ∪ A) k d := by
     intro I s u v hk hu hv he pu pv
     have ht := Flex.expand (S.area ha (hd.symm.mono_right hA) hqa) hn hk hu hv he pu pv
-    exact ht.weaken (by unfold d splitCost c; have := Nat.mul_le_mul_right a hw'; rw [Nat.mul_assoc 2 W.ncard,Nat.mul_assoc 2 (Fintype.card V)]; omega)
+    exact ht.weaken (by unfold d splitCost c; have := 𝒢                    a hw'; rw [𝓧             2 W.ncard,𝓧             2 (𝒜            V)]; omega)
   let zone := fun j : Bool => if j then U else W ∪ A
   have sub : ∀ j, A ⊆ zone j := by
     intro j
     cases j
-    · exact Set.subset_union_right
+    · exact 𝓖                     
     exact hA
   refine ⟨zone,fun z => decide (z ∈ U),?_,?_,fun i j =>
-    ha.trans (Set.ncard_le_ncard (Set.subset_inter (sub i) (sub j)))⟩
+    ha.trans (𝒞                  (𝕴                (sub i) (sub j)))⟩
   · intro z hz
     by_cases hu : z ∈ U
     · simp [zone,hu]
@@ -5787,15 +5797,15 @@ def ratio (D : ℕ) := 1 + 2*(D+2) + 3*forkCost D + tariff D
 
 lemma phase_le (h : m ≤ D) (hn : 1 ≤ N) : phase m N ≤ ratio D * N := by
   have hm : m+1 ≤ (D+1)*N := le_trans (by omega : m+1 ≤ D+1)
-    (Nat.le_mul_of_pos_right _ hn)
+    (𝔣                       _ hn)
   have hf : forkCost m ≤ forkCost D * N := by
-    refine le_trans ?_ (Nat.le_mul_of_pos_right _ hn)
+    refine le_trans ?_ (𝔣                       _ hn)
     unfold forkCost
     gcongr
   have ht : tariff m ≤ tariff D := by
     unfold tariff expense joinCost localCost forkCost
     gcongr
-  have hu := Nat.mul_le_mul_right N ht
+  have hu := 𝒢                    N ht
   unfold phase acrossCost
   calc
     _ ≤ 2*(N+(D+1)*N) + 3*(forkCost D*N) + tariff D*N := by omega
@@ -5806,7 +5816,7 @@ lemma split_le (h : H.ncard ≤ D) (hn : 1 ≤ N) (hk : 50*m*m + 7*m ≤ N) :
     splitCost N m (phase H.ncard N) (acrossCost H.ncard N) ≤ 400*ratio D*N^2 := by
   have h₁ := phase_le h hn
   have h₂ : acrossCost H.ncard N ≤ ratio D * N :=
-    le_trans (Nat.le_add_right _ (tariff H.ncard*N)) h₁
+    le_trans (𝔊                _ (tariff H.ncard*N)) h₁
   unfold splitCost meetCost
   calc
     _ ≤ 2*m*(3*m*(ratio D*N)+(3*m*(ratio D*N)+ratio D*N+3*m*(ratio D*N))+3*m*(ratio D*N))
@@ -5814,33 +5824,33 @@ lemma split_le (h : H.ncard ≤ D) (hn : 1 ≤ N) (hk : 50*m*m + 7*m ≤ N) :
         + 2*m*(3*m*(ratio D*N)+(3*m*(ratio D*N)+ratio D*N+3*m*(ratio D*N))+3*m*(ratio D*N)) := by
       gcongr
     _ = (6*N + 84*m*m + 7*m)*(ratio D*N) := by ring
-    _ ≤ (400*N)*(ratio D*N) := Nat.mul_le_mul_right _ (by nlinarith)
+    _ ≤ (400*N)*(ratio D*N) := 𝒢                    _ (by nlinarith)
     _ = _ := by ring
 
 lemma Slow.split (s : Slow G n k) (hg : G.Connected)
-    (hn : H.ncard+n = Fintype.card V) (hk : 0 < k) (hR : 0 < R)
-    (hm : m = k*R) (hb : m + m * overhead m ≤ Fintype.card V)
-    (c : Cover G H Bool m d) (hd : d ≤ 400 * R * (Fintype.card V)^2) : False := by
-  have hp : 0 < m := hm.symm ▸ Nat.mul_pos hk hR
+    (hn : H.ncard+n = 𝒜            V) (hk : 0 < k) (hR : 0 < R)
+    (hm : m = k*R) (hb : m + m * overhead m ≤ 𝒜            V)
+    (c : Cover G H Bool m d) (hd : d ≤ 400 * R * (𝒜            V)^2) : False := by
+  have hp : 0 < m := hm.symm ▸ 𝖄           hk hR
   have hlim : limit Bool m ≤ overhead m := by
     unfold limit overhead
-    rw [Fintype.card_prod,Fintype.card_bool]
-    exact Nat.mul_le_mul_right _ (Nat.mul_le_mul (by omega) (by omega))
-  have hh := Nat.mul_le_mul_left m hlim
-  let N := Fintype.card V
+    rw [𝕡                ,𝖉                ]
+    exact 𝒢                    _ (𝓙              (by omega) (by omega))
+  have hh := 𝒵                   m hlim
+  let N := 𝒜            V
   have hlow : 2500*R*N^3 < m*(puzzle G n).diam := by
-    rw [hm,show 2500*R*N^3 = R*(2500*N^3) by ring,Nat.mul_comm k,Nat.mul_assoc]
+    rw [hm,show 2500*R*N^3 = R*(2500*N^3) by ring,𝔱            k,𝓧            ]
     exact Nat.mul_lt_mul_of_pos_left s hR
   apply hlow.not_ge
   apply (c.fullDiameter hp hg hn).trans
   change 2 * m * H.ncard * N + (n + m * limit Bool m) * (3*d) ≤ 2500 * R * N^3
   calc
     _ ≤ 2*N*N*N + (2*N)*(3*(400*R*N^2)) := by
-      exact Nat.add_le_add (Nat.mul_le_mul_right _
-        (Nat.mul_le_mul (Nat.mul_le_mul_left _ (by unfold N; omega)) (by unfold N; omega)))
-        (Nat.mul_le_mul (by unfold N; omega) (Nat.mul_le_mul_left _ hd))
+      exact 𝓢              (𝒢                    _
+        (𝓙              (𝒵                   _ (by unfold N; omega)) (by unfold N; omega)))
+        (𝓙              (by unfold N; omega) (𝒵                   _ hd))
     _ = (2 + 2400*R)*N^3 := by ring
-    _ ≤ 2500*R*N^3 := Nat.mul_le_mul_right _ (by omega)
+    _ ≤ 2500*R*N^3 := 𝒢                    _ (by omega)
 
 def batch (D k : ℕ) := k*ratio D
 
@@ -5849,20 +5859,20 @@ def largeSize (D k : ℕ) :=
   1 + m + m * overhead m + 50*m*m + 7*m
 
 lemma Slow.noSplit (s : Slow G n k) (hg : G.Connected) (hk : 0 < k)
-    (hp : Prepared G n H) (h : H.ncard ≤ D) (hN : largeSize D k ≤ Fintype.card V)
+    (hp : Prepared G n H) (h : H.ncard ≤ D) (hN : largeSize D k ≤ 𝒜            V)
     (hu : ClosedSide G H U) (hw : ClosedSide G H W) (hd : Disjoint U W)
     (hall : Hᶜ ⊆ U ∪ W) (h₁ : 3 * batch D k ≤ U.ncard) (h₂ : 3 * batch D k ≤ W.ncard) :
     False := by
   classical
   have hr : 0 < ratio D := by unfold ratio; omega
-  have hm : 0 < batch D k := Nat.mul_pos hk hr
-  have he : H.Nonempty := Set.nonempty_of_ncard_ne_zero (by have := hp.2.1; omega)
-  obtain ⟨p,hp',ep⟩ := hu.front hg he (Set.nonempty_of_ncard_ne_zero (by omega))
-  obtain ⟨q,hq,eq⟩ := hw.front hg he (Set.nonempty_of_ncard_ne_zero (by omega))
+  have hm : 0 < batch D k := 𝖄           hk hr
+  have he : H.Nonempty := 𝒲                             (by have := hp.2.1; omega)
+  obtain ⟨p,hp',ep⟩ := hu.front hg he (𝒲                             (by omega))
+  obtain ⟨q,hq,eq⟩ := hw.front hg he (𝒲                             (by omega))
   obtain ⟨R⟩ := forest hp hg hu hp' ep
   obtain ⟨S⟩ := forest hp hg hw hq eq
   have hs := across_swap hp (hu.1 hp') (hw.1 hq) ep eq
-    (fun he => Set.disjoint_right.mp hd hq (hu.along hp' he))
+    (fun he => 𝓒.mp                  hd hq (hu.along hp' he))
   obtain ⟨c⟩ := R.cover S hd h₁ h₂ hs hall hm
   simp only [largeSize] at hN
   exact s.split hg hp.2.2.1 hk hr (m := batch D k) rfl (by omega) c
@@ -5887,11 +5897,11 @@ def Trunk (G : SimpleGraph V) (b : ℕ) :=
   {x | ∀ r S, Room G r S → S.ncard ≤ b → x ∈ S → x = r}
 
 lemma closed_full (hg : G.Connected) (hx : x ∈ S)
-    (h : ∀ u ∈ S, ∀ v, G.Adj u v → v ∈ S) : S = Set.univ :=
-  Set.eq_univ_of_forall (closedUnder _ hg (fun u => u ∈ S) hx (fun u v e hu => h u hu v e))
+    (h : ∀ u ∈ S, ∀ v, G.Adj u v → v ∈ S) : S = 𝓴        :=
+  𝕝                     (closedUnder _ hg (fun u => u ∈ S) hx (fun u v e hu => h u hu v e))
 
 lemma Room.all (R : Room G r S) (Q : Room G t T) (hr : r ∈ T) (ht : t ∈ S)
-    (hne : r ≠ t) (hg : G.Connected) : S ∪ T = Set.univ := by
+    (hne : r ≠ t) (hg : G.Connected) : S ∪ T = 𝓴        := by
   refine closed_full hg (show r ∈ S ∪ T from Or.inl R.base) ?_
   intro u hu v e
   rcases eq_or_ne u r with rfl|hur
@@ -5916,31 +5926,31 @@ structure MainRoom (G : SimpleGraph V) (b : ℕ) (r : V) (S : Set V) : Prop wher
   size : S.ncard ≤ b
   trunk : r ∈ Trunk G b
 
-lemma mainRoom (hg : G.Connected) (gap : Gap G b) (hb : 0 < b) (hN : 3*b < Fintype.card V)
+lemma mainRoom (hg : G.Connected) (gap : Gap G b) (hb : 0 < b) (hN : 3*b < 𝒜            V)
     (x : V) : ∃ r S, MainRoom G b r S ∧ x ∈ S := by
   classical
-  let choices := (Finset.univ : Finset (Set V)).filter (fun S => x ∈ S ∧ S.ncard ≤ b ∧
+  let choices := (𝔓           : Finset (Set V)).filter (fun S => x ∈ S ∧ S.ncard ≤ b ∧
     ∃ r, Room G r S)
   have h : {x} ∈ choices := by
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,rfl,by rw [Set.ncard_singleton]; omega,x,rfl,
+    exact 𝒯.mpr                 ⟨𝓎               _,rfl,by rw [𝓀                  ]; omega,x,rfl,
       fun _ hx hn => (hn hx).elim⟩
-  obtain ⟨S,hS,hm⟩ := Finset.exists_max_image choices Set.ncard ⟨_,h⟩
-  obtain ⟨hx,hs,r,R⟩ := (Finset.mem_filter.mp hS).2
+  obtain ⟨S,hS,hm⟩ := 𝓫                       choices 𝔴         ⟨_,h⟩
+  obtain ⟨hx,hs,r,R⟩ := (𝒯.mp                 hS).2
   refine ⟨r,S,⟨R,hs,?_⟩,hx⟩
   intro t T Q ht hr
   by_contra hn
-  have h₁ := Set.ncard_union_le S T
-  have hh := Set.ncard_compl_add_ncard (S ∪ T)
-  rw [Nat.card_eq_fintype_card] at hh
+  have h₁ := 𝓛                  S T
+  have hh := 𝒿                         (S ∪ T)
+  rw [𝒩                       ] at hh
   have h₂ : (S ∪ T).ncard ≤ b := gap t _ (R.join Q hr) (by omega)
-  have h₃ := hm _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,Or.inl hx,h₂,t,R.join Q hr⟩ :
+  have h₃ := hm _ (𝒯.mpr                 ⟨𝓎               _,Or.inl hx,h₂,t,R.join Q hr⟩ :
     S ∪ T ∈ choices)
-  have he : S = S ∪ T := Set.eq_of_subset_of_ncard_le Set.subset_union_left h₃
+  have he : S = S ∪ T := 𝒽                            𝒶                     h₃
   have hts : t ∈ S := by rw [he]; exact Or.inr Q.base
-  rw [R.all Q hr hts hn hg,Set.ncard_univ,Nat.card_eq_fintype_card] at h₂
+  rw [R.all Q hr hts hn hg,𝓏             ,𝒩                       ] at h₂
   omega
 
-lemma MainRoom.unique (hg : G.Connected) (hN : 3*b < Fintype.card V)
+lemma MainRoom.unique (hg : G.Connected) (hN : 3*b < 𝒜            V)
     (R : MainRoom G b r S) (Q : MainRoom G b t T) (hx : x ∈ S) (hx' : x ∈ T) : r = t := by
   by_contra hn
   have hr : r ∉ T := fun h => hn (R.trunk _ _ Q.room Q.size h)
@@ -5948,12 +5958,12 @@ lemma MainRoom.unique (hg : G.Connected) (hN : 3*b < Fintype.card V)
   have he := closed_full hg (show x ∈ S ∩ T from ⟨hx,hx'⟩) (fun u hu v e =>
     ⟨R.room.close _ hu.1 (fun h => hr (h ▸ hu.2)) _ e,Q.room.close _ hu.2
       (fun h => ht (h ▸ hu.1)) _ e⟩)
-  have hh := (Set.ncard_le_ncard (show S ∩ T ⊆ S from Set.inter_subset_left)).trans R.size
-  rw [he,Set.ncard_univ,Nat.card_eq_fintype_card] at hh
+  have hh := (𝒞                  (show S ∩ T ⊆ S from 𝔈                    )).trans R.size
+  rw [he,𝓏             ,𝒩                       ] at hh
   omega
 
 lemma Gap.core (gap : Gap G b) (hg : G.Connected) (hb : 0 < b)
-    (hN : 3*b < Fintype.card V) : Nonempty (Core G (Trunk G b) b) := by
+    (hN : 3*b < 𝒜            V) : Nonempty (Core G (Trunk G b) b) := by
   classical
   choose f A h using mainRoom hg gap hb hN
   have mem : ∀ z, f z ∈ Trunk G b := fun z => (h z).1.trunk
@@ -5971,27 +5981,27 @@ lemma Gap.core (gap : Gap G b) (hg : G.Connected) (hb : 0 < b)
     have combine : ∀ W : Finset V, (↑W : Set V) ⊆ B →
         ∃ S, Room G r S ∧ S.ncard ≤ b ∧ (↑W : Set V) ⊆ S := by
       intro W
-      induction W using Finset.induction_on with
+      induction W using 𝔍                   with
       | empty =>
         intro _
-        exact ⟨{r},⟨rfl,fun _ hx hn => (hn hx).elim⟩,by rw [Set.ncard_singleton]; omega,by simp⟩
+        exact ⟨{r},⟨rfl,fun _ hx hn => (hn hx).elim⟩,by rw [𝓀                  ]; omega,by simp⟩
       | @insert a W ha ih =>
         intro hw
-        obtain ⟨S,R,hs,hw'⟩ := ih (fun _ ht => hw (Finset.mem_insert_of_mem ht))
-        have he : f a = r := hw (Finset.mem_insert_self _ _)
+        obtain ⟨S,R,hs,hw'⟩ := ih (fun _ ht => hw (𝓯                        ht))
+        have he : f a = r := hw (𝔂                      _ _)
         have Q : Room G r (A a) := he ▸ (h a).1.room
         have hu := R.join Q Q.base
-        have hsize := (Set.ncard_union_le S (A a)).trans (Nat.add_le_add hs (h a).1.size)
-        have hh := Set.ncard_compl_add_ncard (S ∪ A a)
-        rw [Nat.card_eq_fintype_card] at hh
+        have hsize := (𝓛                  S (A a)).trans (𝓢              hs (h a).1.size)
+        have hh := 𝒿                         (S ∪ A a)
+        rw [𝒩                       ] at hh
         refine ⟨_,hu,gap _ _ hu (by omega),?_⟩
         intro z hz
-        rcases Finset.mem_insert.mp hz with rfl|hz
+        rcases 𝔁.mp                 hz with rfl|hz
         · exact Or.inr (h z).2
         exact Or.inl (hw' hz)
     obtain ⟨S,_,hs,hB⟩ := combine B.toFinset (by simp)
-    rw [Set.coe_toFinset] at hB
-    exact (Set.ncard_le_ncard hB).trans hs
+    rw [𝕵               ] at hB
+    exact (𝒞                  hB).trans hs
   refine ⟨⟨?_,f,mem,fixed,size,outer⟩⟩
   intro t x hx y hy hxt hyt
   have travel : Join G {t}ᶜ x y ∨ t ∉ Trunk G b := by
@@ -6003,7 +6013,7 @@ lemma Gap.core (gap : Gap G b) (hg : G.Connected) (hb : 0 < b)
       have hyS : y ∈ Sᶜ := he
       have htS : t ∈ Sᶜ := fun hh => domain_in hh rfl
       have R : Room G t (insert t S) := by
-        refine ⟨Set.mem_insert _ _,?_⟩
+        refine ⟨𝓃              _ _,?_⟩
         intro a ha hn c e
         have hj : Join G {t}ᶜ x a := ha.resolve_left hn
         rcases eq_or_ne c t with rfl|hct
@@ -6016,19 +6026,19 @@ lemma Gap.core (gap : Gap G b) (hg : G.Connected) (hb : 0 < b)
           (.edge e.symm (domain_in hc) hn))
       have hS : b < Sᶜ.ncard := by
         by_contra! hs
-        have h₁ := Set.ncard_compl_add_ncard Sᶜ
-        rw [Nat.card_eq_fintype_card] at h₁
+        have h₁ := 𝒿                         Sᶜ
+        rw [𝒩                       ] at h₁
         exact hyt (hy t _ Q (gap _ _ Q (by omega)) hyS)
-      have hm := Set.ncard_insert_le t S
-      have h₁ := Set.ncard_compl_add_ncard S
-      have h₂ := Set.ncard_compl_add_ncard (insert t S)
-      rw [Nat.card_eq_fintype_card] at h₁ h₂
+      have hm := 𝓣                   t S
+      have h₁ := 𝒿                         S
+      have h₂ := 𝒿                         (insert t S)
+      rw [𝒩                       ] at h₁ h₂
       exact hxt (hx t _ R (gap _ _ R (by omega)) (Or.inr hxS))
     exact Or.inr ht
   obtain ⟨Y,hj,hY⟩ : ∃ Y, Join G Y x y ∧ ∀ a ∈ Y, a ∈ Trunk G b → a ≠ t := by
     rcases travel with h|ht
     · exact ⟨_,h,fun _ h _ => h⟩
-    exact ⟨_,fullSpan hg _ (Set.mem_univ _) _ (Set.mem_univ _),
+    exact ⟨_,fullSpan hg _ (𝓔            _) _ (𝓔            _),
       fun _ _ ha e => ht (e ▸ ha)⟩
   let P := fun u => Join G (Trunk G b \ {t}) x (f u)
   have start : P x := by
@@ -6058,15 +6068,15 @@ variable [Fintype V] {D k : ℕ} {U W : Set V}
 def cutSize (D k : ℕ) := D + 3*batch D k
 
 lemma Slow.gap (s : Slow G n k) (hg : G.Connected) (hk : 0 < k)
-    (hn : n+2 ≤ Fintype.card V) (hh : Fintype.card V ≤ n+D) (hn' : 0 < n)
-    (hp : (puzzle G n).Connected) (hN : largeSize D k ≤ Fintype.card V) :
+    (hn : n+2 ≤ 𝒜            V) (hh : 𝒜            V ≤ n+D) (hn' : 0 < n)
+    (hp : (puzzle G n).Connected) (hN : largeSize D k ≤ 𝒜            V) :
     Gap G (cutSize D k) := by
   intro r S R hc
   by_contra! hs
-  have hsize : Fintype.card V - n ≤ (Set.univ : Set V).ncard := by
-    rw [Set.ncard_univ,Nat.card_eq_fintype_card]
+  have hsize : 𝒜            V - n ≤ (𝓴        : Set V).ncard := by
+    rw [𝓏             ,𝒩                       ]
     omega
-  obtain ⟨H,_,hH,hr,he⟩ := Span.seed (fullSpan hg) (Set.mem_univ r) (by omega) hsize
+  obtain ⟨H,_,hH,hr,he⟩ := Span.seed (fullSpan hg) (𝓔            r) (by omega) hsize
   have hD : H.ncard ≤ D := by omega
   have hpre : Prepared G n H := ⟨hH,by omega,by omega,hp,hn'⟩
   have hu : ClosedSide G H (S \ H) := by
@@ -6077,7 +6087,7 @@ lemma Slow.gap (s : Slow G n k) (hg : G.Connected) (hk : 0 < k)
     refine ⟨fun _ h => h.2,?_⟩
     intro x hx y hy e
     exact ⟨fun hy' => hx.1 (R.close _ hy' (fun he => hy (he.symm ▸ hr)) _ e.symm),hy⟩
-  have hd : Disjoint (S \ H) (Sᶜ \ H) := Set.disjoint_left.mpr (fun _ hx hy => hy.1 hx.1)
+  have hd : Disjoint (S \ H) (Sᶜ \ H) := 𝒱.mpr                 (fun _ hx hy => hy.1 hx.1)
   have hall : Hᶜ ⊆ (S \ H) ∪ (Sᶜ \ H) := by
     intro z hz
     by_cases h : z ∈ S
@@ -6093,10 +6103,10 @@ lemma boundedFinite {N : ℕ} {G : SimpleGraph (Fin N)} (s : Slow G n k) (hg : G
     (hN : boundedSize D k ≤ N) :
     Assembled G (defect (cutSize D k) k + cap (defect (cutSize D k) k)) := by
   unfold boundedSize at hN
-  have hD : D ≤ cutSize D k := Nat.le_add_right _ _
+  have hD : D ≤ cutSize D k := 𝔊                _ _
   have hgap := s.gap hg hk (D := D) (by simpa using hn) (by simpa using hh) (by omega)
-    hp (by rw [Fintype.card_fin]; omega)
-  obtain ⟨B⟩ := hgap.core hg (by omega) (by rw [Fintype.card_fin]; omega)
+    hp (by rw [𝓉               ]; omega)
+  obtain ⟨B⟩ := hgap.core hg (by omega) (by rw [𝓉               ]; omega)
   exact coreFinite B hk (by omega) hn (by omega) hg hp s
 
 end Bounded
@@ -6107,22 +6117,22 @@ section Port
 variable {S T A B X U W Y : Set V} {x y z : V} {k m r h c : ℕ} [Fintype V]
 lemma Span.port (h : Span G X) (hH : H ⊆ X) (hK : K ⊆ X) (hc : H.ncard = K.ncard)
     (hm0 : X.ncard ≤ H.ncard+m) :
-    ∃ σ, Plays G H K σ (m * Fintype.card V) ∧ FixOff X σ := by
+    ∃ σ, Plays G H K σ (m * 𝒜            V) ∧ FixOff X σ := by
   have hm : (K \ H).ncard ≤ m := by
-    have hr := Set.ncard_sdiff_add_ncard_of_subset hH
-    have he := Set.ncard_le_ncard (show K \ H ⊆ X \ H from fun _ h => ⟨hK h.1,h.2⟩)
+    have hr := 𝒥                                   hH
+    have he := 𝒞                  (show K \ H ⊆ X \ H from fun _ h => ⟨hK h.1,h.2⟩)
     omega
   obtain ⟨σ,hσ,hf⟩ := Span.shortPort h hH hK hc hm
-  have hh := Set.ncard_le_ncard (Set.subset_univ X)
-  rw [Set.ncard_univ,Nat.card_eq_fintype_card] at hh
-  exact ⟨σ,hσ.weaken (Nat.mul_le_mul_left _ hh),hf⟩
+  have hh := 𝒞                  (𝓋               X)
+  rw [𝓏             ,𝒩                       ] at hh
+  exact ⟨σ,hσ.weaken (𝒵                   _ hh),hf⟩
 
 def Spacious (G : SimpleGraph V) (S : Set V) (h k d : ℕ) :=
   ∀ H ⊆ S, H.ncard = h → Flex G H (S \ H) k d
 
 lemma Span.spacious (hs : Span G S) (hh : H ⊆ S) (hc : H.ncard = h)
     (hm : S.ncard ≤ h+m) (hf : Flex G H (S \ H) k d)
-    (hd : m*Fintype.card V + d + m*Fintype.card V ≤ a) :
+    (hd : m*𝒜            V + d + m*𝒜            V ≤ a) :
     Spacious G S h k a := by
   intro K hK hk I s u v hl hu hv he pu pv
   obtain ⟨σ,hσ,ho⟩ := Span.port hs hK hh (hk.trans hc.symm) (m := m) (by omega)
@@ -6139,18 +6149,18 @@ lemma Flex.bring (f : Flex G H S (2*k) a) (hT : T ⊆ S) (hU : T ⊆ U)
   classical
   obtain ⟨w,hw,pw,hew,_⟩ := spare (T := T) E id id (by omega)
   let F := E.filter fun x => x ∉ U
-  have hF : F ⊆ E := Finset.filter_subset _ _
+  have hF : F ⊆ E := 𝔪                    _ _
   have hp : ∀ x ∈ F, id x ∈ S := fun x hx =>
-    (he x (hF hx)).resolve_right (Finset.mem_filter.mp hx).2
-  obtain ⟨σ,hσ,hp'⟩ := f ((Finset.card_le_card hF).trans hE) Function.injective_id.injOn
+    (he x (hF hx)).resolve_right (𝒯.mp                 hx).2
+  obtain ⟨σ,hσ,hp'⟩ := f ((𝔬                   hF).trans hE) 𝖆.injOn                    
     (hw.mono hF) (hew.sub hF) hp (fun x hx => hT (pw x (hF hx)))
   refine ⟨σ,hσ,?_⟩
   intro x hx
   by_cases hu : x ∈ U
-  · rw [hp'.rest x (fun i hi h => (Finset.mem_filter.mp hi).2 ((show x = i from h) ▸ hu))
+  · rw [hp'.rest x (fun i hi h => (𝒯.mp                 hi).2 ((show x = i from h) ▸ hu))
       (fun i hi => hew x hx i (hF hi))]
     exact hu
-  rw [show σ x = w x from hp'.fst _ (Finset.mem_filter.mpr ⟨hx,hu⟩)]
+  rw [show σ x = w x from hp'.fst _ (𝒯.mpr                 ⟨hx,hu⟩)]
   exact hU (pw _ hx)
 
 lemma Flex.combine (f : Flex G H S (2*k) a) (g : Flex G H U k b)
@@ -6160,19 +6170,19 @@ lemma Flex.combine (f : Flex G H S (2*k) a) (g : Flex G H U k b)
   intro I s u v hs hu hv he pu pv
   let E := s.image u ∪ s.image v
   have hE : E.card ≤ 2*k :=
-    (Finset.card_union_le _ _).trans ((Nat.add_le_add
-      (Finset.card_image_le.trans hs) (Finset.card_image_le.trans hs)).trans (by omega))
+    (𝕘                    _ _).trans ((𝓢             
+      (𝔉.trans                    hs) (𝔉.trans                    hs)).trans (by omega))
   have hh : ∀ x ∈ E, x ∈ S ∪ U := by
     intro x hx
-    rcases Finset.mem_union.mp hx with hx|hx
-    · obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hx
+    rcases 𝔛.mp                hx with hx|hx
+    · obtain ⟨i,hi,rfl⟩ := 𝔞.mp                hx
       exact pu i hi
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨i,hi,rfl⟩ := 𝔞.mp                hx
     exact pv i hi
   obtain ⟨σ,hσ,ht'⟩ := f.bring hT hU ht E hE hh
   have p := g hs (inj_post σ hu) (inj_post σ hv) (he.post σ)
-    (fun i hi => ht' _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hi)))
-    (fun i hi => ht' _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hi)))
+    (fun i hi => ht' _ (𝕎                     _ (𝓾                       _ hi)))
+    (fun i hi => ht' _ (𝕆                      _ (𝓾                       _ hi)))
   exact p.back hσ (fun _ _ => rfl) (fun _ _ => rfl)
 
 def TrailFlex (G : SimpleGraph V) (S U : Set V) (h k d : ℕ) :=
@@ -6180,15 +6190,15 @@ def TrailFlex (G : SimpleGraph V) (S U : Set V) (h k d : ℕ) :=
 
 lemma TrailFlex.extend (f : Spacious G S h (2*k) a) (hs : Span G S)
     (g : TrailFlex G T U h k b) (hT : T ⊆ S) (ht : h + 6*k ≤ T.ncard)
-    (hm : S.ncard ≤ h+m) (hd : m*Fintype.card V+(a+b+a)+m*Fintype.card V ≤ d) :
+    (hm : S.ncard ≤ h+m) (hd : m*𝒜            V+(a+b+a)+m*𝒜            V ≤ d) :
     TrailFlex G S U h k d := by
   intro H hH hc I s u v hl hu hv he pu pv
-  obtain ⟨K,hK,hk⟩ := Set.exists_subset_card_eq (show h ≤ T.ncard by omega)
+  obtain ⟨K,hK,hk⟩ := 𝓮                         (show h ≤ T.ncard by omega)
   obtain ⟨σ,hσ,ho⟩ := Span.port hs hH (hK.trans hT) (hc.trans hk.symm) (m := m) (by omega)
-  have ht' := Set.ncard_sdiff_add_ncard_of_subset hK
+  have ht' := 𝒥                                   hK
   have c : Flex G K ((S \ K) ∪ ((T ∪ U) \ K)) k (a+b+a) := Flex.combine (@f _ (hK.trans hT) hk) (@g _ hK hk)
-    (T := T \ K) (Set.sdiff_subset_sdiff hT (Set.Subset.refl _))
-    (Set.sdiff_subset_sdiff Set.subset_union_left (Set.Subset.refl _)) (by omega)
+    (T := T \ K) (𝕙                      hT (𝔗               _))
+    (𝕙                      𝒶                     (𝔗               _)) (by omega)
   have step : ∀ x ∈ (S ∪ U) \ H, σ x ∈ (S \ K) ∪ ((T ∪ U) \ K) := by
     intro x hx
     have hk' : σ x ∉ K := fun t => hx.2 ((hσ.mask _).mp t)
@@ -6227,20 +6237,20 @@ lemma detour (hc : (x::l).IsChain G.Adj) (hl : (x::l).getLast? = some r)
     obtain rfl : y = x := by simpa using hy
     exact ⟨[z,y],by simp [e,e.symm],by simpa using hl,by intro u hu; simp [cells] at *; tauto,rfl⟩
   | cons a l ih =>
-    rcases List.mem_cons.mp hy with rfl|hy
-    · exact ⟨z::y::a::l,List.isChain_cons_cons.mpr ⟨e,List.isChain_cons_cons.mpr ⟨e.symm,hc⟩⟩,
+    rcases 𝒳.mp             hy with rfl|hy
+    · exact ⟨z::y::a::l,𝒪.mpr                      ⟨e,𝒪.mpr                      ⟨e.symm,hc⟩⟩,
         by simpa using hl,by
           rintro u (rfl|hu)
-          · exact List.mem_cons_of_mem _ List.mem_cons_self
-          exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hu),rfl⟩
-    obtain ⟨e',hc⟩ := List.isChain_cons_cons.mp hc
+          · exact 𝒹                    _ 𝒬                 
+          exact 𝒹                    _ (𝒹                    _ hu),rfl⟩
+    obtain ⟨e',hc⟩ := 𝒪.mp                      hc
     obtain ⟨l',hc',hl',hs,hn⟩ := ih hc (by simpa using hl) hy
-    refine ⟨a::l',List.isChain_cons_cons.mpr ⟨e',hc'⟩,by simpa using hl',?_,by simp [hn]⟩
+    refine ⟨a::l',𝒪.mpr                      ⟨e',hc'⟩,by simpa using hl',?_,by simp [hn]⟩
     rintro u (rfl|hu)
-    · exact List.mem_cons_of_mem _ (hs (Or.inl rfl))
-    rcases List.mem_cons.mp hu with rfl|h'
-    · exact List.mem_cons_self
-    exact List.mem_cons_of_mem _ (hs (Or.inr h'))
+    · exact 𝒹                    _ (hs (Or.inl rfl))
+    rcases 𝒳.mp             hu with rfl|h'
+    · exact 𝒬                 
+    exact 𝒹                    _ (hs (Or.inr h'))
 
 variable [Fintype V]
 
@@ -6248,32 +6258,32 @@ lemma Span.tour (hs : Span G S) (hx : x ∈ S) :
     ∃ l, (x::l).IsChain G.Adj ∧ (x::l).getLast? = some x ∧
       S ⊆ cells (x::l) ∧ l.length ≤ 2*S.ncard := by
   generalize he : S.ncard = m
-  induction m using Nat.strong_induction_on generalizing S with
+  induction m using 𝓂                       generalizing S with
   | h m ih =>
     by_cases hm : m ≤ 1
-    · have he' := Set.eq_of_subset_of_ncard_le (Set.singleton_subset_iff.mpr hx)
-        (by rw [he,Set.ncard_singleton]; exact hm)
+    · have he' := 𝒽                            (𝒦.mpr                        hx)
+        (by rw [he,𝓀                  ]; exact hm)
       exact ⟨[],by simp,by simp,by rw [← he']; simp [cells],by simp⟩
     obtain ⟨T,hT,ht,hxT,hc⟩ := Span.seed hs hx (show 0 < m-1 by omega) (by omega)
-    have hh : ¬ S ⊆ T := fun h => by have := Set.ncard_le_ncard h; omega
+    have hh : ¬ S ⊆ T := fun h => by have := 𝒞                  h; omega
     obtain ⟨y,hy,z,hz,hz',e⟩ := Span.grow hs hT ⟨_,hxT⟩ hh
     obtain ⟨l,h₁,h₂,h₃,h₄⟩ := ih (m-1) (by omega) ht hxT hc
     obtain ⟨l',hl',hl'',hs',hn'⟩ := detour h₁ h₂ (h₃ hy) e
-    have eq := Set.eq_of_subset_of_ncard_le (Set.insert_subset hz hT)
-      (by rw [Set.ncard_insert_of_notMem hz']; omega)
+    have eq := 𝒽                            (𝒸                 hz hT)
+      (by rw [𝒷                          hz']; omega)
     exact ⟨l',hl',hl'',by rw [← eq]; exact (Set.insert_subset_insert h₃).trans hs',by omega⟩
 
 def Facilities (G : SimpleGraph V) (h k : ℕ) :=
   ∀ S : Set V, Span G S → (∃ x ∈ S, Branch G x) → ∀ m, S.ncard = h+m →
     6*k ≤ m → (m ≤ 7*k ∨ NarrowEnd G S) →
-    Spacious G S h (2*k) (1000*(k+m)*Fintype.card V)
+    Spacious G S h (2*k) (1000*(k+m)*𝒜            V)
 
 lemma Facilities.tour (fac : Facilities G h k) (hk : 0 < k) (hr : Branch G r)
     (hc : (x::l).IsChain G.Adj) (hl : (x::l).getLast? = some r)
     (hs : Span G S) (hx : x ∈ S)
     (h₁ : h+6*k ≤ S.ncard) (h₂ : S.ncard ≤ h+6*k+c)
     (h₃ : S.ncard ≤ h+7*k ∨ NarrowEnd G S) :
-    TrailFlex G S (cells l) h k (20000*(c+l.length+k)*Fintype.card V) := by
+    TrailFlex G S (cells l) h k (20000*(c+l.length+k)*𝒜            V) := by
   induction l generalizing S x c with
   | nil =>
     have he : x = r := by simpa using hl
@@ -6284,52 +6294,52 @@ lemma Facilities.tour (fac : Facilities G h k) (hk : 0 < k) (hr : Branch G r)
     have hem : S ∪ cells ([] : List V) = S := by simp [cells]
     rw [hem] at pu pv
     exact (hf _ hH hh (ht.trans (by omega)) hu hv eh pu pv).weaken
-      (Nat.mul_le_mul_right _ (by simp; omega))
+      (𝒢                    _ (by simp; omega))
   | cons y l ih =>
-    obtain ⟨e,hc⟩ := List.isChain_cons_cons.mp hc
+    obtain ⟨e,hc⟩ := 𝒪.mp                      hc
     have hl' : (y::l).getLast? = some r := by simpa using hl
     have walk : ∀ T ⊆ S, Span G T → x ∈ T → ∀ a, h+6*k ≤ T.ncard →
         T.ncard ≤ h+6*k+a → (a < k ∨ ∀ z ∈ T, ¬ Branch G z) →
-        TrailFlex G T (cells (y::l)) h k (20000*(a+(y::l).length+k)*Fintype.card V) := by
+        TrailFlex G T (cells (y::l)) h k (20000*(a+(y::l).length+k)*𝒜            V) := by
       intro T _ ht hxT a h₄ h₅ hb
-      have hu := Set.ncard_le_ncard (Set.subset_insert y T)
-      have hv := Set.ncard_insert_le y T
+      have hu := 𝒞                  (𝔃                 y T)
+      have hv := 𝓣                   y T
       have h₆ : (insert y T).ncard ≤ h+7*k ∨ NarrowEnd G (insert y T) :=
         hb.imp (by omega) (fun h' => ⟨_,_,rfl,ht,h'⟩)
-      have hh := ih hc hl' (Span.addOne ht e.symm hxT) (Set.mem_insert _ _)
+      have hh := ih hc hl' (Span.addOne ht e.symm hxT) (𝓃              _ _)
         (c := a+1) (by omega) (by omega) h₆
       intro H hH hcount
       have heq : T ∪ cells (y::l) = insert y T ∪ cells l := by ext; simp [cells]; tauto
       rw [heq,show a+(y::l).length+k = a+1+l.length+k by simp; omega]
-      exact @hh _ (hH.trans (Set.subset_insert _ _)) hcount
+      exact @hh _ (hH.trans (𝔃                 _ _)) hcount
     by_cases hb : c < k ∨ ∀ z ∈ S, ¬ Branch G z
-    · exact walk _ (Set.Subset.refl _) hs hx _ h₁ h₂ hb
+    · exact walk _ (𝔗               _) hs hx _ h₁ h₂ hb
     push Not at hb
     have hf := fac _ hs hb.2 (S.ncard-h) (by omega) (by omega) (h₃.imp_left (by omega))
     obtain ⟨T,hT,ht,hxT,hcT⟩ := Span.seed hs hx (show 0 < h+6*k by omega) h₁
     have g := walk _ hT ht hxT 0 hcT.ge (by omega) (Or.inl hk)
     apply TrailFlex.extend hf hs g hT hcT.ge (m := S.ncard-h) (by omega)
-    simp only [← Nat.add_mul]
-    exact Nat.mul_le_mul_right _ (by omega)
+    simp only [← 𝔙          ]
+    exact 𝒢                    _ (by omega)
 
 lemma Facilities.global (fac : Facilities G h k) (hk : 0 < k) (hr : Branch G r)
-    (hg : G.Connected) (hn : h+6*k ≤ Fintype.card V) :
-    ∃ H : Set V, H.ncard = h ∧ Flex G H Hᶜ k (60000*(Fintype.card V)^2) := by
+    (hg : G.Connected) (hn : h+6*k ≤ 𝒜            V) :
+    ∃ H : Set V, H.ncard = h ∧ Flex G H Hᶜ k (60000*(𝒜            V)^2) := by
   have hs := fullSpan hg
-  have hu : h+6*k ≤ (Set.univ : Set V).ncard := by simpa using hn
-  obtain ⟨S,_,hs',hrS,he⟩ := Span.seed hs (Set.mem_univ r) (by omega) hu
-  obtain ⟨l,hc,hl,hall,ht⟩ := Span.tour hs (Set.mem_univ r)
-  rw [Set.ncard_univ,Nat.card_eq_fintype_card] at ht
+  have hu : h+6*k ≤ (𝓴        : Set V).ncard := by simpa using hn
+  obtain ⟨S,_,hs',hrS,he⟩ := Span.seed hs (𝓔            r) (by omega) hu
+  obtain ⟨l,hc,hl,hall,ht⟩ := Span.tour hs (𝓔            r)
+  rw [𝓏             ,𝒩                       ] at ht
   have hf := fac.tour hk hr hc hl hs' hrS he.ge (c := 0) (by omega) (Or.inl (by omega))
-  obtain ⟨H,hH,hh⟩ := Set.exists_subset_card_eq (show h ≤ S.ncard by omega)
+  obtain ⟨H,hH,hh⟩ := 𝓮                         (show h ≤ S.ncard by omega)
   refine ⟨H,hh,Flex.mono (@hf _ hH hh) ?_ ?_⟩
   · intro z hz
     refine ⟨?_,hz⟩
-    rcases List.mem_cons.mp (hall (Set.mem_univ z)) with rfl|h'
+    rcases 𝒳.mp             (hall (𝓔            z)) with rfl|h'
     · exact Or.inl hrS
     exact Or.inr h'
-  rw [sq,← Nat.mul_assoc]
-  exact Nat.mul_le_mul_right _ (by omega)
+  rw [sq,← 𝓧            ]
+  exact 𝒢                    _ (by omega)
 
 end Tour
 
@@ -6343,8 +6353,8 @@ lemma Span.couple (h : Span G S) (h' : Span G T) (hx : x ∈ S) (hy : x ∈ T) :
     Span G (S ∪ T) := by
   have step : ∀ z ∈ S ∪ T, Join G (S ∪ T) z x := by
     rintro z (hz|hz)
-    · exact (h z hz _ hx).mono Set.subset_union_left
-    exact (h' z hz _ hy).mono Set.subset_union_right
+    · exact (h z hz _ hx).mono 𝒶                    
+    exact (h' z hz _ hy).mono 𝓖                     
   exact fun _ hu _ hv => (step _ hu).trans (step _ hv).symm
 
 lemma Join.either (h : Join G S x r) (ep : G.Adj r p) (eq : G.Adj r q) (hpq : p ≠ q) :
@@ -6373,12 +6383,12 @@ lemma dock (hd : Span G D) (hr : r ∈ D) (ht : t ∈ D) (et : G.Adj r t)
     (hc : D.ncard = m+2) (ha : Disjoint D A)
     (h : Join G (insert r A \ {p}) x r) (hx : x ∈ A) :
     Loop G D (swap x p) (pier m) := by
-  have hxt : x ∉ D := Set.disjoint_right.mp ha hx
+  have hxt : x ∉ D := 𝓒.mp                  ha hx
   have hxp : x ≠ p := h.ends.1.2
   have hpt : p ≠ t := fun he => hp (he.symm ▸ ht)
   by_cases e : G.Adj r x
   · have h' := (Plays.exchangeAt e ep et hxp (fun he => hxt (he.symm ▸ ht)) hpt).swapMore
-      (Set.insert_subset hr (Set.singleton_subset_iff.mpr ht)) hxt hp
+      (𝒸                 hr (𝒦.mpr                        ht)) hxt hp
     exact h'.weaken (by unfold pier; omega)
   obtain ⟨u,hu,w,hw,hj,eu⟩ := reach_boundary h.symm
     (show r ∉ ({x} : Set V) from fun he => hxt ((show r = x from he) ▸ hr)) (Set.mem_singleton x)
@@ -6390,23 +6400,23 @@ lemma dock (hd : Span G D) (hr : r ∈ D) (ht : t ∈ D) (et : G.Adj r t)
   obtain ⟨v,hv,ev⟩ := (domainSpan _ hrT _ huT).neighbor hne
   have hvA : v ∈ A := (domain_in hv).1.1.resolve_left ev.ne.symm
   have hvp : v ≠ p := (domain_in hv).1.2
-  have hvt : v ≠ t := fun he => Set.disjoint_right.mp ha hvA (he.symm ▸ ht)
+  have hvt : v ≠ t := fun he => 𝓒.mp                  ha hvA (he.symm ▸ ht)
   have hT : T ⊆ insert r A := fun _ hh => (domain_in hh).1.1
-  have htc := (Set.ncard_le_ncard hT).trans (Set.ncard_insert_le _ _)
+  have htc := (𝒞                  hT).trans (𝓣                   _ _)
   have hxs : w ∉ D ∪ T := fun hh => (domain_in (hh.resolve_left hxt)).2 rfl
   have hps : p ∉ D ∪ T := fun hh => (domain_in (hh.resolve_left hp)).1.2 rfl
   have hs := Span.couple hd domainSpan hr hrT
-  obtain ⟨K,σ,hK,_,hσ,hf⟩ := Span.plant hs Set.subset_union_left
-    (Set.insert_subset (Or.inl ht) (show T ⊆ D ∪ T from Set.subset_union_right))
-    (by have := Set.ncard_insert_le t T; omega)
-  have htk : T ⊆ K := (Set.subset_insert _ _).trans hK
+  obtain ⟨K,σ,hK,_,hσ,hf⟩ := Span.plant hs 𝒶                    
+    (𝒸                 (Or.inl ht) (show T ⊆ D ∪ T from 𝓖                     ))
+    (by have := 𝓣                   t T; omega)
+  have htk : T ⊆ K := (𝔃                 _ _).trans hK
   have hwK : w ∉ K := fun hh => hxt ((hσ.mask _).mp (by rw [hf _ hxs]; exact hh))
   have hpK : p ∉ K := fun hh => hp ((hσ.mask _).mp (by rw [hf _ hps]; exact hh))
-  have H₁ := tokenWalk (Span.addOne domainSpan eu.symm huT _ (Set.mem_insert w T)
-    _ (Set.mem_insert_of_mem _ hv)) hwK (htk hv) (fun _ hh hn => htk (hh.resolve_left hn))
+  have H₁ := tokenWalk (Span.addOne domainSpan eu.symm huT _ (𝓃              w T)
+    _ (𝓹                     _ hv)) hwK (htk hv) (fun _ hh hn => htk (hh.resolve_left hn))
   have H₂ := (Plays.exchangeAt ev ep et hvp hvt hpt).swapMore (K := shift K v w)
-    (Set.insert_subset (Or.inr ⟨htk hrT,ev.ne⟩)
-      (Set.singleton_subset_iff.mpr (Or.inr ⟨hK (Or.inl rfl),hvt.symm⟩)))
+    (𝒸                 (Or.inr ⟨htk hrT,ev.ne⟩)
+      (𝒦.mpr                        (Or.inr ⟨hK (Or.inl rfl),hvt.symm⟩)))
     (by simp [shift,show v ≠ w from (domain_in hv).2])
     (fun hh => hpK (hh.resolve_left hxp.symm).1)
   have H₃ : Loop G D (swap w p)
@@ -6416,17 +6426,17 @@ lemma dock (hd : Span G D) (hr : r ∈ D) (ht : t ∈ D) (et : G.Adj r t)
     rw [Perm.mul_apply,Perm.mul_apply,hf _ hxs,hf _ hps,swap_apply_right,
       swap_apply_of_ne_of_ne hvp.symm hxp.symm]
     exact H₂
-  have hb := Set.ncard_union_le D T
-  have h₁ := Nat.mul_le_mul (show D.ncard ≤ m+2 from hc.le)
+  have hb := 𝓛                  D T
+  have h₁ := 𝓙              (show D.ncard ≤ m+2 from hc.le)
     (show (D ∪ T).ncard ≤ 2*m+3 by omega)
-  have h₂ := Set.ncard_insert_le w T
+  have h₂ := 𝓣                   w T
   exact H₃.weaken (by unfold pier; omega)
 
 omit [Fintype V] in
 lemma via_any (h : Loop G H (swap x z) a) (h' : Loop G H (swap y z) b) :
     Loop G H (swap x y) (a+b+a) := by
   rcases eq_or_ne x y with rfl|hxy
-  · rw [swap_self]; exact Plays.one.weaken (Nat.zero_le _)
+  · rw [swap_self]; exact Plays.one.weaken (𝓊           _)
   rcases eq_or_ne y z with rfl|hyz
   · exact h.weaken (by omega)
   exact h.via h' hxy hyz
@@ -6438,11 +6448,11 @@ lemma bank (hd : Span G D) (hr : r ∈ D)
     (hA : A.ncard ≤ m) (hc : D.ncard = m+2) (ha : Disjoint D A)
     (hs : Span G (insert r A)) (hx : x ∈ A) (hy : y ∈ A) :
     Loop G D (swap x y) (wharf m) := by
-  obtain ⟨u,hu,hu'⟩ := Set.exists_ne_of_one_lt_ncard (show 1 < D.ncard by omega) r
+  obtain ⟨u,hu,hu'⟩ := 𝓍                             (show 1 < D.ncard by omega) r
   obtain ⟨t,ht,et⟩ := (hd _ hr _ hu).neighbor hu'.symm
   have hpq' := (Plays.exchangeAt ep eq et hpq (fun he => hp (he.symm ▸ ht))
-    (fun he => hq (he.symm ▸ ht))).swapMore (Set.insert_subset hr
-      (Set.singleton_subset_iff.mpr ht)) hp hq
+    (fun he => hq (he.symm ▸ ht))).swapMore (𝒸                 hr
+      (𝒦.mpr                        ht)) hp hq
   have step : ∀ z ∈ A, Loop G D (swap z p) (3*pier m) := by
     intro z hz
     rcases (hs z (Or.inr hz) r (Or.inl rfl)).either ep eq hpq with h|h
@@ -6466,15 +6476,15 @@ def stocked (k : ℕ) := 100*(width k+2) + 100*(k+1)*(wharf (width k)+1)
 
 structure Stock (V : Type) [Fintype V] (h k : ℕ) : Prop where
   ample : 100*(width k+2) ≤ h
-  space : 100*(k+1)*(wharf (width k)+1) ≤ Fintype.card V
+  space : 100*(k+1)*(wharf (width k)+1) ≤ 𝒜            V
 
 omit [DecidableEq V] in
 lemma Stock.cheap (s : Stock V h k) :
-    8*k*wharf (width k) ≤ Fintype.card V ∧ 1 ≤ Fintype.card V := by
+    8*k*wharf (width k) ≤ 𝒜            V ∧ 1 ≤ 𝒜            V := by
   have := s.space
-  rw [Nat.mul_add, Nat.mul_one] at this
+  rw [𝕢          , Nat.mul_one] at this
   constructor
-  · exact (Nat.mul_le_mul_right _ (by omega : 8*k ≤ 100*(k+1))).trans (by omega)
+  · exact (𝒢                    _ (by omega : 8*k ≤ 100*(k+1))).trans (by omega)
   omega
 
 omit [Fintype V] in
@@ -6482,7 +6492,7 @@ lemma flex_all (hh : ∀ x ∈ S, ∀ y ∈ S, Loop G H (swap x y) a) (ha : k*a 
     Flex G H S k b := by
   intro I s u v ht hu hv he pu pv
   have h' := offer_each hu hv he (fun i hi => hh _ (pu i hi) _ (pv i hi))
-  exact h'.weaken ((Nat.mul_le_mul_right _ ht).trans ha)
+  exact h'.weaken ((𝒢                    _ ht).trans ha)
 
 def swept (σ : Perm V) (A : Set V) (m : ℕ) :=
   {x | ∃ j ≤ m, (σ ^ j) x ∈ A}
@@ -6512,9 +6522,9 @@ lemma collect (hσ : Loop G H σ a) (hA : ∀ x ∈ A, ∀ y ∈ A, Loop G H (sw
         have hx' : x ∈ A := by simpa using hx
         right
         apply hb.trans_le
-        refine Set.ncard_le_ncard ?_
+        refine 𝒞                  ?_
         intro y hy
-        exact ⟨⟨0,Nat.zero_le _,by simpa using ht _ hy⟩,hA _ hx' _ (hB hy)⟩
+        exact ⟨⟨0,𝓊           _,by simpa using ht _ hy⟩,hA _ hx' _ (hB hy)⟩
       | succ j =>
         exact Or.inl ⟨j,by omega,by simpa only [pow_succ,Perm.mul_apply] using hx⟩
     intro I s u v hs hu hv he pu pv
@@ -6525,83 +6535,83 @@ omit [Fintype V] in
 lemma take_active (hn : l.Nodup) (h : m+1 ≤ l.length)
     (hx : x ∈ cells (l.take m)) :
     l.formPerm x ∈ cells (l.take (m+1)) := by
-  obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp hx
-  rw [List.length_take] at hi
-  rw [List.getElem_take,List.formPerm_apply_getElem _ hn]
-  simp only [Nat.mod_eq_of_lt (by omega : i+1 < l.length)]
-  exact List.mem_iff_getElem.mpr ⟨i+1,by rw [List.length_take]; omega,by simp⟩
+  obtain ⟨i,hi,rfl⟩ := 𝓨.mp                    hx
+  rw [𝓲               ] at hi
+  rw [𝕬                ,𝕀                           _ hn]
+  simp only [𝔢                (by omega : i+1 < l.length)]
+  exact 𝓨.mpr                    ⟨i+1,by rw [𝓲               ]; omega,by simp⟩
 
 omit [Fintype V] in
 lemma tail_active (hn : (p::l).Nodup) (hx : x ∈ p::l) (h : (p::l).length ≤ (p::l).idxOf x + m)
     (hp : p ∈ A) :
     x ∈ swept (p::l).formPerm A m := by
-  have hi := List.idxOf_lt_length_of_mem hx
+  have hi := 𝒴                           hx
   let j := (p::l).length - (p::l).idxOf x
   refine ⟨j,by unfold j; omega,?_⟩
   have he : ((p::l).formPerm ^ j) (p::l)[(p::l).idxOf x] = p := by
-    rw [List.formPerm_pow_apply_getElem _ hn]
+    rw [𝔄                               _ hn]
     simp only [
-      show (p::l).idxOf x + j = (p::l).length from Nat.add_sub_of_le hi.le,Nat.mod_self]
+      show (p::l).idxOf x + j = (p::l).length from 𝔲                 hi.le,𝖁           ]
     rfl
-  rw [List.getElem_idxOf] at he
+  rw [𝓥                 ] at he
   rwa [he]
 
 lemma spin_bank (s : Stock V h k) (hD : Span G D) (hr : r ∈ D)
     (hd : width k+2 ≤ D.ncard)
     (ep : G.Adj r p) (eq : G.Adj r q) (hpq : p ≠ q) (hq : q ∉ D)
     (hc : (p::l).IsChain G.Adj) (hn : (p::l).Nodup)
-    (ho : ∀ t ∈ p::l, t ∉ D) (ha : a ≤ 3*Fintype.card V)
+    (ho : ∀ t ∈ p::l, t ∉ D) (ha : a ≤ 3*𝒜            V)
     (hσ : Loop G D (p::l).formPerm a) (hm : ∀ x ∈ S, x ∈ p::l ∧
       (p::l).length ≤ (p::l).idxOf x + m) :
-    Flex G D S (2*k) ((1+7*m)*Fintype.card V) := by
+    Flex G D S (2*k) ((1+7*m)*𝒜            V) := by
   let A := cells ((p::l).take (4*k+2))
-  have hA : A ⊆ cells (p::l) := fun _ hh => List.mem_of_mem_take hh
+  have hA : A ⊆ cells (p::l) := fun _ hh => 𝖝                    hh
   have hp : p ∈ A := by simp [A,cells,show 4*k+2 = (4*k+1)+1 by omega]
   have hsize : A.ncard ≤ width k := by
     unfold A
-    rw [cells_count hn.take,List.length_take]
+    rw [cells_count hn.take,𝓲               ]
     unfold width
     omega
   have hs : Span G A := fun _ hx _ hy => chainJoin (hc.take _) (fun _ h => h) hx hy
   obtain ⟨U,hU,hu,hrU,he⟩ := Span.seed hD hr (by omega) hd
-  have hT : Disjoint U A := Set.disjoint_left.mpr (fun _ hu ha => ho _ (hA ha) (hU hu))
+  have hT : Disjoint U A := 𝒱.mpr                 (fun _ hu ha => ho _ (hA ha) (hU hu))
   have he' := Span.addOne hs ep hp
   have hh : ∀ x ∈ A, ∀ y ∈ A, Loop G D (swap x y) (wharf (width k)) := by
     intro x hx y hy
-    have h' := bank hu hrU ep eq (fun ht => ho _ List.mem_cons_self (hU ht))
+    have h' := bank hu hrU ep eq (fun ht => ho _ 𝒬                  (hU ht))
       (fun ht => hq (hU ht)) hpq hsize he hT he' hx hy
     exact h'.swapMore hU (ho _ (hA hx)) (ho _ (hA hy))
-  have hb : 2*k*wharf (width k) ≤ Fintype.card V :=
-    (Nat.mul_le_mul_right _ (by omega : 2*k ≤ 8*k)).trans s.cheap.1
-  rw [Nat.add_mul,one_mul]
+  have hb : 2*k*wharf (width k) ≤ 𝒜            V :=
+    (𝒢                    _ (by omega : 2*k ≤ 8*k)).trans s.cheap.1
+  rw [𝔙          ,one_mul]
   intro I i u v hi hu hv heh pu pv
   by_cases hl : (p::l).length ≤ 4*k+2
   · have hSA : S ⊆ A := by
       intro x hx
       unfold A
-      rw [List.take_of_length_le hl]
+      rw [𝖛                      hl]
       exact (hm x hx).1
-    exact (flex_all hh hb hi hu hv heh (fun j hj => hSA (pu j hj)) (fun j hj => hSA (pv j hj))).weaken (Nat.le_add_right _ _)
+    exact (flex_all hh hb hi hu hv heh (fun j hj => hSA (pu j hj)) (fun j hj => hSA (pv j hj))).weaken (𝔊                _ _)
   let B := cells ((p::l).take (4*k+1))
   have hB : B ⊆ A := by
     intro x hx
-    obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp hx
+    obtain ⟨i,hi,rfl⟩ := 𝓨.mp                    hx
     have hi' := hi
-    rw [List.length_take] at hi'
-    exact List.mem_iff_getElem.mpr ⟨i,by rw [List.length_take]; omega,by simp only [List.getElem_take]⟩
+    rw [𝓲               ] at hi'
+    exact 𝓨.mpr                    ⟨i,by rw [𝓲               ]; omega,by simp only [𝕬                ]⟩
   have hb' : 2*(2*k) < B.ncard := by
     unfold B
-    rw [cells_count hn.take,List.length_take]
+    rw [cells_count hn.take,𝓲               ]
     omega
   have sub : S ⊆ swept (p::l).formPerm A m := fun x hx => tail_active hn (hm _ hx).1 (hm _ hx).2 hp
   refine (collect hσ hh hb' hB (fun _ ht => take_active hn (by omega) ht) m hi hu hv heh
     (fun j hj => sub (pu j hj)) (fun j hj => sub (pv j hj))).weaken ?_
-  have hl' : 2*a+4*(2*k)*wharf (width k) ≤ 7*Fintype.card V := by
+  have hl' : 2*a+4*(2*k)*wharf (width k) ≤ 7*𝒜            V := by
     rw [show 4*(2*k) = 8*k by omega]
     have := s.cheap.1
     omega
-  rw [Nat.mul_comm 7 m,Nat.mul_assoc m 7]
-  exact Nat.add_le_add hb (Nat.mul_le_mul_left _ hl')
+  rw [𝔱            7 m,𝓧             m 7]
+  exact 𝓢              hb (𝒵                   _ hl')
 
 end Collect
 
@@ -6626,31 +6636,31 @@ structure Rail (G : SimpleGraph V) (S : Set V) (x y : V) (l : List V) : Prop
   slim : ∀ z ∈ l, z ≠ x → z ≠ y → ¬ Branch G z
 
 lemma Rail.rev (R : Rail G S x y l) : Rail G S y x l.reverse := by
-  refine ⟨⟨List.nodup_reverse.mpr R.nd,by simpa using R.last,by simpa using R.first,
-    List.isChain_reverse.mpr (R.chain.imp fun _ _ e => e.symm),
-    fun _ h => R.inside (List.mem_reverse.mp h)⟩,?_⟩
-  exact fun _ h h₁ h₂ => R.slim _ (List.mem_reverse.mp h) h₂ h₁
+  refine ⟨⟨𝔒.mpr                  R.nd,by simpa using R.last,by simpa using R.first,
+    𝔫.mpr                    (R.chain.imp fun _ _ e => e.symm),
+    fun _ h => R.inside (𝓇.mp                h)⟩,?_⟩
+  exact fun _ h h₁ h₂ => R.slim _ (𝓇.mp                h) h₂ h₁
 
 lemma Rail.trim (R : Rail G S x y l) (hl : 2 ≤ l.length) :
     ∃ v t, Rail G S x v t ∧ t.length+1 = l.length ∧ Touch G (cells t)ᶜ v := by
-  cases l using List.reverseRecOn with
+  cases l using 𝔘                 with
   | nil => simp at hl
   | append_singleton l z =>
     have he := R.last
     simp at he
     subst z
-    have hc := List.isChain_append.mp R.chain
+    have hc := 𝓼.mp                   R.chain
     have hn : l ≠ [] := by intro h; simp [h] at hl
     let v := l.getLast hn
-    have hv : l.getLast? = some v := List.getLast?_eq_some_getLast hn
-    have hny : y ∉ l := fun h => (List.nodup_append.mp R.nd).2.2 _ h _ List.mem_cons_self rfl
+    have hv : l.getLast? = some v := 𝓆                             hn
+    have hny : y ∉ l := fun h => (𝒻.mp                 R.nd).2.2 _ h _ 𝒬                  rfl
     have h' := R.first
-    rw [List.head?_append_of_ne_nil _ hn] at h'
-    refine ⟨v,l,⟨⟨(List.nodup_append.mp R.nd).1,h',hv,hc.1,
-      fun _ h => R.inside (List.mem_append_left _ h)⟩,?_⟩,by simp,_,hny,
+    rw [𝔾                           _ hn] at h'
+    refine ⟨v,l,⟨⟨(𝒻.mp                 R.nd).1,h',hv,hc.1,
+      fun _ h => R.inside (𝓠                    _ h)⟩,?_⟩,by simp,_,hny,
       hc.2.2 _ hv _ (by simp)⟩
     intro a ha hax _
-    exact R.slim _ (List.mem_append_left _ ha) hax (fun h => hny (h ▸ ha))
+    exact R.slim _ (𝓠                    _ ha) hax (fun h => hny (h ▸ ha))
 
 lemma Rail.inside_one (R : Rail G S x y l) (hne : x ≠ y) :
     ∃ a ∈ l, G.Adj x a ∧ ∀ b ∈ l, G.Adj x b → b ≠ y → b = a := by
@@ -6683,14 +6693,14 @@ lemma Rail.thin (R : Rail G S x y l) (hne : x ≠ y) (he : ¬ G.Adj x y) :
   · exact (huv ((ha _ hu eu (fun h => he (h ▸ eu))).trans
       (ha _ hv ev (fun h => he (h ▸ ev))).symm)).elim
   rcases eq_or_ne z y with rfl|h₂
-  · exact (huv ((hb _ (List.mem_reverse.mpr hu) eu (fun h => he (h ▸ eu.symm))).trans
-      (hb _ (List.mem_reverse.mpr hv) ev (fun h => he (h ▸ ev.symm))).symm)).elim
+  · exact (huv ((hb _ (𝓇.mpr                hu) eu (fun h => he (h ▸ eu.symm))).trans
+      (hb _ (𝓇.mpr                hv) ev (fun h => he (h ▸ ev.symm))).symm)).elim
   exact narrow (R.slim z hz h₁ h₂) eu ev huv et
 
 variable [Fintype V]
 
 lemma Rail.loop (R : Rail G S x y l) (hne : x ≠ y)
-    (hp : (puzzle G n).Connected) (hn : 0 < n) (hc : Fintype.card V ≤ l.length+n)
+    (hp : (puzzle G n).Connected) (hn : 0 < n) (hc : 𝒜            V ≤ l.length+n)
     (hx : Touch G (cells l)ᶜ x) (hy : Touch G (cells l)ᶜ y) :
     ∃ s, s.Nodup ∧ cells s ⊆ (cells l)ᶜ ∧ (x::(s++[y])).IsChain G.Adj := by
   classical
@@ -6713,13 +6723,13 @@ variable {S T A B : Set V} {x y z w u v p q : V} {l t s r : List V} {m k h : ℕ
 
 lemma Strand.diff (R : Strand G S x y l) (h : 2 ≤ l.length) : x ≠ y := by
   classical
-  obtain ⟨a,b,rfl⟩ := List.exists_cons_of_ne_nil (List.ne_nil_of_length_pos (by omega : 0 < l.length))
-  obtain rfl : a = x := Option.some.inj R.first
+  obtain ⟨a,b,rfl⟩ := 𝕂                          (𝓗                         (by omega : 0 < l.length))
+  obtain rfl : a = x := 𝓁               R.first
   have hn : b ≠ [] := by intro h'; simp [h'] at h
   have ht := R.last
-  rw [show a::b = [a]++b by simp,List.getLast?_append_of_ne_nil _ hn] at ht
-  rw [List.getLast?_eq_some_getLast hn] at ht
-  have hy : y ∈ b := (Option.some.inj ht) ▸ List.getLast_mem hn
+  rw [show a::b = [a]++b by simp,𝓌                              _ hn] at ht
+  rw [𝓆                             hn] at ht
+  have hy : y ∈ b := (𝓁               ht) ▸ 𝔡                hn
   exact fun he => R.nd.notMem (he.symm ▸ hy)
 
 lemma Rail.arc (R : Rail G S x y (l ++ t)) (hl : 2 ≤ l.length) (ht : 0 < t.length)
@@ -6727,37 +6737,37 @@ lemma Rail.arc (R : Rail G S x y (l ++ t)) (hl : 2 ≤ l.length) (ht : 0 < t.len
     (hc : (x::(s++[y])).IsChain G.Adj) :
     ∃ p r v, s ++ t.reverse = p::r ∧ G.Adj x p ∧ v ∈ l ∧
       (p::(r++[v])).IsChain G.Adj ∧ (p::r).Nodup ∧ ∀ z ∈ p::r, z ∉ l := by
-  have hl' := List.ne_nil_of_length_pos (by omega : 0 < l.length)
-  have ht' := List.ne_nil_of_length_pos ht
+  have hl' := 𝓗                         (by omega : 0 < l.length)
+  have ht' := 𝓗                         ht
   let v := l.getLast hl'
-  have hv : l.getLast? = some v := List.getLast?_eq_some_getLast hl'
+  have hv : l.getLast? = some v := 𝓆                             hl'
   have hty := R.last
-  rw [List.getLast?_append_of_ne_nil _ ht'] at hty
-  have et := List.isChain_append.mp R.chain
+  rw [𝓌                              _ ht'] at hty
+  have et := 𝓼.mp                   R.chain
   have ht₁ : (v::t).IsChain G.Adj :=
     .cons et.2.1 (fun _ h => et.2.2 _ hv _ h)
   have ht₂ : (t.reverse++[v]).IsChain G.Adj := by
-    simpa using (List.isChain_reverse.mpr (ht₁.imp fun _ _ e => e.symm))
+    simpa using (𝔫.mpr                    (ht₁.imp fun _ _ e => e.symm))
   have ht₃ : t.reverse.head? = some y := by simpa using hty
-  obtain ⟨r,hr⟩ := List.head?_eq_some_iff.mp ht₃
+  obtain ⟨r,hr⟩ := 𝕓.mp                      ht₃
   have hj : (x::(s++t.reverse++[v])).IsChain G.Adj := by
     rw [hr] at ht₂ ⊢
-    rw [List.append_assoc,List.cons_append]
-    exact List.isChain_cons_split.mpr ⟨hc,ht₂⟩
+    rw [𝓈                ,𝒰               ]
+    exact 𝓅.mpr                       ⟨hc,ht₂⟩
   have hn : (s ++ t.reverse).Nodup := by
-    refine List.nodup_append.mpr ⟨hs,List.nodup_reverse.mpr (List.nodup_append.mp R.nd).2.1,?_⟩
+    refine 𝒻.mpr                 ⟨hs,𝔒.mpr                  (𝒻.mp                 R.nd).2.1,?_⟩
     intro a ha b hb he
     subst b
-    exact ho ha (List.mem_append_right _ (List.mem_reverse.mp hb))
+    exact ho ha (𝓸                     _ (𝓇.mp                hb))
   have hn' : ∀ a ∈ s ++ t.reverse, a ∉ l := by
     intro a ha h
-    rcases List.mem_append.mp ha with h'|h'
-    · exact ho h' (List.mem_append_left _ h)
-    exact (List.nodup_append.mp R.nd).2.2 _ h _ (List.mem_reverse.mp h') rfl
+    rcases 𝓚.mp               ha with h'|h'
+    · exact ho h' (𝓠                    _ h)
+    exact (𝒻.mp                 R.nd).2.2 _ h _ (𝓇.mp                h') rfl
   have hl'' : 0 < (s ++ t.reverse).length := by simp; omega
-  obtain ⟨p,b,he⟩ := List.exists_cons_of_ne_nil (List.ne_nil_of_length_pos hl'')
-  rw [he,List.cons_append,List.isChain_cons_cons] at hj
-  exact ⟨p,b,v,he,hj.1,List.getLast_mem hl',hj.2,he ▸ hn,he ▸ hn'⟩
+  obtain ⟨p,b,he⟩ := 𝕂                          (𝓗                         hl'')
+  rw [he,𝒰               ,𝒪                     ] at hj
+  exact ⟨p,b,v,he,hj.1,𝔡                hl',hj.2,he ▸ hn,he ▸ hn'⟩
 
 lemma Rail.anchor (R : Rail G S x y (l ++ t)) (hl : 2 ≤ l.length) (ht : 0 < t.length)
     (hb : Branch G x) (_hp : p ∉ l) :
@@ -6765,21 +6775,21 @@ lemma Rail.anchor (R : Rail G S x y (l ++ t)) (hl : 2 ≤ l.length) (ht : 0 < t.
   have hne := R.toStrand.diff (by simp; omega)
   have hy : y ∈ t := by
     have he := R.last
-    have ht' := List.ne_nil_of_length_pos ht
-    rw [List.getLast?_append_of_ne_nil _ ht',List.getLast?_eq_some_getLast ht'] at he
-    exact Option.some.inj he ▸ List.getLast_mem ht'
+    have ht' := 𝓗                         ht
+    rw [𝓌                              _ ht',𝓆                             ht'] at he
+    exact 𝓁               he ▸ 𝔡                ht'
   obtain ⟨a,_,_,ha⟩ := R.inside_one hne
   obtain ⟨q,eq,h₁,h₂⟩ := hb.other a p
-  refine ⟨q,eq,h₂.symm,fun h => h₁ (ha _ (List.mem_append_left _ h) eq ?_)⟩
-  exact (List.nodup_append.mp R.nd).2.2 _ h _ hy
+  refine ⟨q,eq,h₂.symm,fun h => h₁ (ha _ (𝓠                    _ h) eq ?_)⟩
+  exact (𝒻.mp                 R.nd).2.2 _ h _ hy
 
 variable [Fintype V] [DecidableEq V]
 
 omit [Fintype V] in
 lemma tail_idx (hn : (s++t).Nodup) (hx : x ∈ t) :
     (s++t).length ≤ (s++t).idxOf x + t.length := by
-  obtain ⟨p,q,rfl⟩ := List.append_of_mem hx
-  rw [← List.append_assoc] at hn ⊢
+  obtain ⟨p,q,rfl⟩ := 𝓦                  hx
+  rw [← 𝓈                ] at hn ⊢
   rw [first_idx hn]
   simp
 
@@ -6787,35 +6797,35 @@ lemma Rail.spins (R : Rail G S x y (l ++ t)) (st : Stock V h k)
     (hl : width k+2 ≤ l.length) (ht : t.length = m) (hm : 0 < m)
     (hb : Branch G x) (hs : s.Nodup) (ho : cells s ⊆ (cells (l++t))ᶜ)
     (hc : (x::(s++[y])).IsChain G.Adj) :
-    Flex G (cells l) (cells t) (2*k) ((1+7*m)*Fintype.card V) := by
+    Flex G (cells l) (cells t) (2*k) ((1+7*m)*𝒜            V) := by
   obtain ⟨p,r,v,he,ep,hv,hr,hn,hout⟩ := R.arc (by omega) (by omega) hs ho hc
-  obtain ⟨q,eq,hpq,hq⟩ := R.anchor (by omega) (by omega) hb (hout p List.mem_cons_self)
+  obtain ⟨q,eq,hpq,hq⟩ := R.anchor (by omega) (by omega) hb (hout p 𝒬                 )
   have hD : Span G (cells l) := fun _ hu _ hw =>
     chainJoin R.chain.left_of_append (fun _ h => h) hu hw
   have hx : x ∈ cells l := by
     have hf := R.first
-    rw [List.head?_append_of_ne_nil _ (List.ne_nil_of_length_pos (by omega : 0 < l.length))] at hf
-    obtain ⟨w,hw⟩ := List.head?_eq_some_iff.mp hf
+    rw [𝔾                           _ (𝓗                         (by omega : 0 < l.length))] at hf
+    obtain ⟨w,hw⟩ := 𝕓.mp                      hf
     simp [cells,hw]
-  have hdl : (cells l).ncard = l.length := cells_count (List.nodup_append.mp R.nd).1
+  have hdl : (cells l).ncard = l.length := cells_count (𝒻.mp                 R.nd).1
   have hrot := rollPath hD hv ep.symm hx hr hn hout
-  have ht' : (p::r).IsChain G.Adj := by rw [← List.cons_append] at hr; exact hr.left_of_append
-  have hcost : (p::r).length + ((cells l).ncard + 1) ≤ 3*Fintype.card V := by
-    have h₁ := Set.ncard_le_ncard (Set.subset_univ (cells (p::r)))
-    rw [cells_count hn,Set.ncard_univ,Nat.card_eq_fintype_card] at h₁
-    have h₂ := Set.ncard_le_ncard (Set.subset_univ (cells l))
-    rw [Set.ncard_univ,Nat.card_eq_fintype_card] at h₂
+  have ht' : (p::r).IsChain G.Adj := by rw [← 𝒰               ] at hr; exact hr.left_of_append
+  have hcost : (p::r).length + ((cells l).ncard + 1) ≤ 3*𝒜            V := by
+    have h₁ := 𝒞                  (𝓋               (cells (p::r)))
+    rw [cells_count hn,𝓏             ,𝒩                       ] at h₁
+    have h₂ := 𝒞                  (𝓋               (cells l))
+    rw [𝓏             ,𝒩                       ] at h₂
     omega
   intro I i a b hi ha hb' he' pa pb
   refine spin_bank (S := cells t) (m := m) st hD hx (by omega) ep eq hpq hq ht' hn hout hcost hrot ?_ hi ha hb' he' pa pb
   intro z hz
-  have hz' := List.mem_reverse.mpr (show z ∈ t from hz)
+  have hz' := 𝓇.mpr                (show z ∈ t from hz)
   rw [← he]
   have hr' : (s++t.reverse).Nodup := he.symm ▸ hn
-  exact ⟨List.mem_append_right _ hz',by simpa [ht] using tail_idx hr' hz'⟩
+  exact ⟨𝓸                     _ hz',by simpa [ht] using tail_idx hr' hz'⟩
 
 def Window (G : SimpleGraph V) (S : Set V) (h k m : ℕ) :=
-  Spacious G S h (2*k) (1000*(k+m)*Fintype.card V)
+  Spacious G S h (2*k) (1000*(k+m)*𝒜            V)
 
 lemma Rail.clear (R : Rail G S x y l) (st : Stock V h k)
     (hl : width k+2+m ≤ l.length) (hm : 0 < m)
@@ -6823,28 +6833,28 @@ lemma Rail.clear (R : Rail G S x y l) (st : Stock V h k)
     (hc : (x::(s++[y])).IsChain G.Adj) (hS : Span G S) (he : S.ncard = h+m) :
     Window G S h k m := by
   obtain ⟨u,t,hu,ht,hl'⟩ : ∃ u t : List V, width k+2 ≤ u.length ∧ t.length = m ∧ l = u++t := by
-    refine ⟨l.take (l.length-m),l.drop (l.length-m),?_,?_,(List.take_append_drop _ _).symm⟩
-    · rw [List.length_take]; omega
-    rw [List.length_drop]; omega
+    refine ⟨l.take (l.length-m),l.drop (l.length-m),?_,?_,(𝕚                     _ _).symm⟩
+    · rw [𝓲               ]; omega
+    rw [𝕰               ]; omega
   subst l
   let H := S \ cells t
-  have ht' : cells t ⊆ S := fun _ h => R.inside (List.mem_append_right _ h)
-  have hd : cells u ⊆ H := fun _ h => ⟨R.inside (List.mem_append_left _ h),
-    fun hh => (List.nodup_append.mp R.nd).2.2 _ h _ hh rfl⟩
+  have ht' : cells t ⊆ S := fun _ h => R.inside (𝓸                     _ h)
+  have hd : cells u ⊆ H := fun _ h => ⟨R.inside (𝓠                    _ h),
+    fun hh => (𝒻.mp                 R.nd).2.2 _ h _ hh rfl⟩
   have hh : H.ncard = h := by
-    have h' := Set.ncard_sdiff_add_ncard_of_subset ht'
-    rw [cells_count (List.nodup_append.mp R.nd).2.1] at h'
+    have h' := 𝒥                                   ht'
+    rw [cells_count (𝒻.mp                 R.nd).2.1] at h'
     unfold H
     omega
-  have ff : Flex G H (cells t \ H) (2*k) ((1+7*m)*Fintype.card V) :=
+  have ff : Flex G H (cells t \ H) (2*k) ((1+7*m)*𝒜            V) :=
     Flex.more (R.spins st hu ht hm hb hs ho hc) hd
   have sub : S \ H ⊆ cells t \ H :=
     fun _ h => ⟨by by_contra hn; exact h.2 ⟨h.1,hn⟩,h.2⟩
-  exact Span.spacious hS Set.sdiff_subset hh (m := m) he.le (Flex.mono ff sub le_rfl)
-    (by simp only [←Nat.add_mul]; exact Nat.mul_le_mul_right _ (by omega))
+  exact Span.spacious hS 𝒾                hh (m := m) he.le (Flex.mono ff sub le_rfl)
+    (by simp only [←𝔙          ]; exact 𝒢                    _ (by omega))
 
 lemma Rail.window (R : Rail G S x y l) (st : Stock V h k)
-    (hp : (puzzle G n).Connected) (hn : 0 < n) (hc : h+n = Fintype.card V)
+    (hp : (puzzle G n).Connected) (hn : 0 < n) (hc : h+n = 𝒜            V)
     (hl : width k+3+m ≤ l.length) (hm : 0 < m)
     (hb : Branch G x) (hs : Span G S) (he : S.ncard = h+m)
     (hL : h ≤ l.length) (hy : h = l.length → Touch G (cells l)ᶜ y) :
@@ -6924,48 +6934,48 @@ lemma Span.balance (hs : Span G S) (hm : 0 < m) (hc : 3*m+1 ≤ S.ncard) :
   classical
   let ok := fun A : Set V => A ⊆ S ∧ m ≤ A.ncard ∧ Span G (S \ A) ∧
     ∃ r ∈ S \ A, Span G (insert r A)
-  let F := (Finset.univ : Finset (Set V)).filter ok
-  obtain ⟨r,hr⟩ := Set.nonempty_of_ncard_ne_zero (show S.ncard ≠ 0 by omega)
+  let F := (𝔓           : Finset (Set V)).filter ok
+  obtain ⟨r,hr⟩ := 𝒲                             (show S.ncard ≠ 0 by omega)
   have hf : S \ {r} ∈ F := by
     have hh : S \ (S \ {r}) = {r} := by ext x; simp; grind
     have ht : insert r (S \ {r}) = S := by ext x; simp; grind
-    have h₁ := Set.ncard_sdiff_add_ncard_of_subset (Set.singleton_subset_iff.mpr hr)
-    rw [Set.ncard_singleton] at h₁
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _,Set.sdiff_subset,by omega,?_,r,?_,by rwa [ht]⟩
+    have h₁ := 𝒥                                   (𝒦.mpr                        hr)
+    rw [𝓀                  ] at h₁
+    refine 𝒯.mpr                 ⟨𝓎               _,𝒾               ,by omega,?_,r,?_,by rwa [ht]⟩
     · rw [hh]
       rintro a (rfl : a = r) b (rfl : b = a)
       exact Join.self rfl
     rw [hh]; exact rfl
-  obtain ⟨A,hA,hmin⟩ := Finset.exists_min_image F Set.ncard ⟨_,hf⟩
-  obtain ⟨hAS,ha,h₁,y,hy,h₂⟩ := (Finset.mem_filter.mp hA).2
+  obtain ⟨A,hA,hmin⟩ := 𝖓                       F 𝔴         ⟨_,hf⟩
+  obtain ⟨hAS,ha,h₁,y,hy,h₂⟩ := (𝒯.mp                 hA).2
   have hsmall : A.ncard ≤ 2*m := by
     by_contra! hbig
-    obtain ⟨x,hx,ex⟩ := Span.hit h₂ (Set.nonempty_of_ncard_ne_zero (by omega)) hy.2
+    obtain ⟨x,hx,ex⟩ := Span.hit h₂ (𝒲                             (by omega)) hy.2
     let C := Domain G A x
     have hxC : x ∈ C := Join.self hx
     have hC : C ⊆ A := fun _ hh => domain_in hh
     have hCS := hC.trans hAS
     have hR := Span.rest h₂ x
-    have hcard := Set.ncard_sdiff_add_ncard_of_subset hC
+    have hcard := 𝒥                                   hC
     by_cases hc' : m ≤ (A \ C).ncard
-    · have hU := Span.couple h₁ (Span.addOne (domainSpan (G := G)) ex hxC) hy (Set.mem_insert _ _)
+    · have hU := Span.couple h₁ (Span.addOne (domainSpan (G := G)) ex hxC) hy (𝓃              _ _)
       have he : (S \ A) ∪ insert y C = S \ (A \ C) := by
         ext z
-        simp only [Set.mem_union,Set.mem_sdiff,Set.mem_insert_iff]
+        simp only [𝔯            ,𝔰            ,𝔖                 ]
         have := @hCS z
         have := hy.1
         have := hy.2
         grind
       rw [he] at hU
-      have hh := hmin (A \ C) (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        Set.sdiff_subset.trans hAS,hc',hU,y,⟨hy.1,fun h => hy.2 h.1⟩,hR⟩)
-      have ht := Set.ncard_le_ncard (Set.singleton_subset_iff.mpr hxC)
-      rw [Set.ncard_singleton] at ht
+      have hh := hmin (A \ C) (𝒯.mpr                 ⟨𝓎               _,
+        𝒾.trans                hAS,hc',hU,y,⟨hy.1,fun h => hy.2 h.1⟩,hR⟩)
+      have ht := 𝒞                  (𝒦.mpr                        hxC)
+      rw [𝓀                  ] at ht
       omega
-    have hU := Span.couple h₁ hR hy (Set.mem_insert _ _)
+    have hU := Span.couple h₁ hR hy (𝓃              _ _)
     have he : (S \ A) ∪ insert y (A \ C) = S \ C := by
       ext z
-      simp only [Set.mem_union,Set.mem_sdiff,Set.mem_insert_iff]
+      simp only [𝔯            ,𝔰            ,𝔖                 ]
       have ht := @hC z
       have hs' := @hAS z
       have hy' := hy.1
@@ -6977,17 +6987,17 @@ lemma Span.balance (hs : Span G S) (hm : 0 < m) (hc : 3*m+1 ≤ S.ncard) :
     have he' : insert x (S \ C) = S \ (C \ {x}) := by ext z; simp; grind
     rw [he'] at hU'
     have he'' : insert x (C \ {x}) = C := by ext z; simp; grind
-    have ht := Set.ncard_sdiff_add_ncard_of_subset (Set.singleton_subset_iff.mpr hxC)
-    rw [Set.ncard_singleton] at ht
-    have hh := hmin (C \ {x}) (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      Set.sdiff_subset.trans hCS,by omega,hU',x,by simp [hxS],by rw [he'']; exact domainSpan⟩)
+    have ht := 𝒥                                   (𝒦.mpr                        hxC)
+    rw [𝓀                  ] at ht
+    have hh := hmin (C \ {x}) (𝒯.mpr                 ⟨𝓎               _,
+      𝒾.trans                hCS,by omega,hU',x,by simp [hxS],by rw [he'']; exact domainSpan⟩)
     omega
   let B := (S \ A) \ {y}
   have hB : insert y B = S \ A := by ext z; simp [B]; grind
-  have hcard := Set.ncard_sdiff_add_ncard_of_subset hAS
-  have ht := Set.ncard_sdiff_add_ncard_of_subset (Set.singleton_subset_iff.mpr hy)
-  rw [Set.ncard_singleton] at ht
-  refine ⟨y,A,B,?_,?_,Set.disjoint_left.mpr (fun _ ha hb => hb.1.2 ha),h₂,
+  have hcard := 𝒥                                   hAS
+  have ht := 𝒥                                   (𝒦.mpr                        hy)
+  rw [𝓀                  ] at ht
+  refine ⟨y,A,B,?_,?_,𝒱.mpr                 (fun _ ha hb => hb.1.2 ha),h₂,
     by rwa [hB],ha,by unfold B; omega⟩
   · ext z
     have := @hAS z
@@ -7013,8 +7023,8 @@ structure Spine (G : SimpleGraph V) (S : Set V) (x y : V) (l : List V)
 
 lemma Spine.flip (s : Spine G S x y l A B) : Spine G S y x l.reverse B A := by
   have he : cells l.reverse = cells l := by ext; simp [cells]
-  exact ⟨s.rail.rev,by rw [he,Set.union_comm B,s.cover],
-    by rw [he,Set.union_comm B]; exact s.outer,s.pair.symm,s.right,s.left⟩
+  exact ⟨s.rail.rev,by rw [he,𝕻              B,s.cover],
+    by rw [he,𝕻              B]; exact s.outer,s.pair.symm,s.right,s.left⟩
 
 lemma Spine.first (s : Spine G S x y l A B) : x ∈ cells l := s.rail.toStrand.start
 lemma Spine.last (s : Spine G S x y l A B) : y ∈ cells l := s.rail.toStrand.finish
@@ -7032,13 +7042,13 @@ lemma Spine.off (s : Spine G S x y l A B) : Span G (S \ A) := by
   have h : S \ A = cells l ∪ insert y B := by
     rw [s.cover]
     ext t
-    have hn := @Set.disjoint_left.mp s.outer t
-    have ht := @Set.disjoint_left.mp s.pair t
+    have hn := @𝒱.mp                 s.outer t
+    have ht := @𝒱.mp                 s.pair t
     have hy := s.last
-    simp only [Set.mem_sdiff,Set.mem_union,Set.mem_insert_iff]
+    simp only [𝔰            ,𝔯            ,𝔖                 ]
     grind
   rw [h]
-  exact Span.couple s.mid s.right s.last (Set.mem_insert _ _)
+  exact Span.couple s.mid s.right s.last (𝓃              _ _)
 
 lemma Spine.slide (s : Spine G S x y l A B) (e : G.Adj x z) (hz : z ∈ A)
     (h : ¬ Branch G x) (hs : Span G A) :
@@ -7046,25 +7056,25 @@ lemma Spine.slide (s : Spine G S x y l A B) (e : G.Adj x z) (hz : z ∈ A)
   have hz' : z ∉ cells l := fun hh => s.outer.le_bot ⟨hh,Or.inl hz⟩
   have hyz : y ≠ z := fun he => hz' (he ▸ s.last)
   have hne : l ≠ [] := by intro hh; have := s.first; simp [hh,cells] at this
-  refine ⟨⟨⟨List.nodup_cons.mpr ⟨hz',s.rail.nd⟩,rfl,?_,?_,?_⟩,?_⟩,?_,?_,
-    s.pair.mono_left Set.sdiff_subset,?_,s.right⟩
+  refine ⟨⟨⟨𝓭.mpr               ⟨hz',s.rail.nd⟩,rfl,?_,?_,?_⟩,?_⟩,?_,?_,
+    s.pair.mono_left 𝒾               ,?_,s.right⟩
   · change ([z]++l).getLast? = some y
-    rw [List.getLast?_append_of_ne_nil _ hne,s.rail.last]
-  · exact .cons s.rail.chain (by intro t ht; have he := Option.some.inj (s.rail.first.symm.trans ht); exact he ▸ e.symm)
+    rw [𝓌                              _ hne,s.rail.last]
+  · exact .cons s.rail.chain (by intro t ht; have he := 𝓁               (s.rail.first.symm.trans ht); exact he ▸ e.symm)
   · intro t ht
-    exact (List.mem_cons.mp ht).elim (fun h => h.symm ▸ s.inA hz) (fun h => s.rail.inside h)
+    exact (𝒳.mp             ht).elim (fun h => h.symm ▸ s.inA hz) (fun h => s.rail.inside h)
   · intro t ht hn hn'
     rcases eq_or_ne t x with rfl|htx
     · exact h
-    exact s.rail.slim _ ((List.mem_cons.mp ht).resolve_left hn) htx hn'
+    exact s.rail.slim _ ((𝒳.mp             ht).resolve_left hn) htx hn'
   · rw [s.cover]
     ext t
     simp [cells]
     grind
-  · rw [Set.disjoint_left]
+  · rw [𝒱                ]
     rintro t ht (ha|hb)
-    · exact s.outer.le_bot ⟨(List.mem_cons.mp ht).resolve_left ha.2,Or.inl ha.1⟩
-    rcases List.mem_cons.mp ht with rfl|ht
+    · exact s.outer.le_bot ⟨(𝒳.mp             ht).resolve_left ha.2,Or.inl ha.1⟩
+    rcases 𝒳.mp             ht with rfl|ht
     · exact s.pair.le_bot ⟨hz,hb⟩
     exact s.outer.le_bot ⟨ht,Or.inr hb⟩
   have he : insert z (A \ {z}) = A := by ext; simp; grind
@@ -7075,45 +7085,45 @@ variable [Fintype V]
 lemma Spine.card (s : Spine G S x y l A B) :
     S.ncard = l.length + (A.ncard+B.ncard) := by
   classical
-  rw [s.cover,Set.ncard_union_eq s.outer,Set.ncard_union_eq s.pair,cells_count s.rail.nd]
+  rw [s.cover,𝔔                  s.outer,𝔔                  s.pair,cells_count s.rail.nd]
 
 lemma Spine.peel (s : Spine G S x y l A B) (h : A.ncard+2 ≤ S.ncard) :
     ∃ u t U, Spine G S u y t U B ∧ U ⊆ A ∧ (U.Nonempty → Branch G u) := by
   generalize hc : A.ncard = m
-  induction m using Nat.strong_induction_on generalizing x l A with
+  induction m using 𝓂                       generalizing x l A with
   | h m ih =>
     by_cases he : A.Nonempty → Branch G x
-    · exact ⟨x,l,A,s,Set.Subset.refl _,he⟩
+    · exact ⟨x,l,A,s,𝔗               _,he⟩
     push Not at he
     obtain ⟨z,hz,e⟩ := Span.hit s.left he.1 s.xout
     have hx : x ∈ S \ A := ⟨s.rail.inside s.first,s.xout⟩
-    have ho := Set.ncard_sdiff_add_ncard_of_subset s.inA
-    obtain ⟨w,hw,hwx⟩ := Set.exists_ne_of_one_lt_ncard (show 1 < (S \ A).ncard by omega) x
+    have ho := 𝒥                                   s.inA
+    obtain ⟨w,hw,hwx⟩ := 𝓍                             (show 1 < (S \ A).ncard by omega) x
     obtain ⟨v,hv,ev⟩ := (s.off _ hx _ hw).neighbor hwx.symm
     have hve : z ≠ v := fun h => hv.2 (h ▸ hz)
     have hs := Span.strip s.left hz (fun a ha ea =>
       (narrow he.2 e ev hve ea).resolve_right (fun h => hv.2 (h ▸ ha)))
     have st := s.slide e hz he.2 hs
-    have hc' := Set.ncard_sdiff_add_ncard_of_subset (Set.singleton_subset_iff.mpr hz)
-    rw [Set.ncard_singleton] at hc'
+    have hc' := 𝒥                                   (𝒦.mpr                        hz)
+    rw [𝓀                  ] at hc'
     obtain ⟨u,t,U,hU,hU',hb⟩ := ih _ (show (A \ {z}).ncard < m by omega)
       st (by omega) rfl
-    exact ⟨u,t,U,hU,hU'.trans Set.sdiff_subset,hb⟩
+    exact ⟨u,t,U,hU,hU'.trans 𝒾               ,hb⟩
 
 lemma Span.spine (hs : Span G S) (hm : 0 < m) (hc : 3*m+1 ≤ S.ncard) :
     ∃ x y l A B, Spine G S x y l A B ∧ (A.Nonempty → Branch G x) ∧ (B.Nonempty → Branch G y) ∧
       A.ncard + m ≤ S.ncard ∧ B.ncard + m ≤ S.ncard := by
   obtain ⟨r,A,B,he,hr,hd,ha,hb,hA,hB⟩ := Span.balance hs hm hc
-  have hB' : r ∈ S := he.symm ▸ Set.mem_insert _ _
+  have hB' : r ∈ S := he.symm ▸ 𝓃              _ _
   have ht : Spine G S r r [r] A B := by
     refine ⟨⟨⟨by simp,rfl,rfl,by simp,by simpa [cells] using hB'⟩,
       by simp⟩,by simpa [cells] using he,by simpa [cells] using hr,hd,ha,hb⟩
   have ht' := ht.card
-  simp only [List.length_singleton] at ht'
+  simp only [𝖞                    ] at ht'
   obtain ⟨x,l,U,hu,hua,hx⟩ := ht.peel (by omega)
   obtain ⟨y,t,W,hw,hwb,hy⟩ := hu.flip.peel (by omega)
-  have hu' := Set.ncard_le_ncard hua
-  have hw' := Set.ncard_le_ncard hwb
+  have hu' := 𝒞                  hua
+  have hw' := 𝒞                  hwb
   exact ⟨_,_,_,_,_,hw.flip,hx,hy,by omega,by omega⟩
 
 lemma NarrowEnd.rail (hs : Span G S) (hb : ∃ r ∈ S, Branch G r)
@@ -7123,8 +7133,8 @@ lemma NarrowEnd.rail (hs : Span G S) (hb : ∃ r ∈ S, Branch G r)
   obtain ⟨r,hr,br⟩ := hb
   obtain rfl : r = x := hr.resolve_right (fun h => he r h br)
   have hrT : r ∉ T := fun h => he r h br
-  have hn' : T.Nonempty := Set.nonempty_of_ncard_ne_zero
-    (by rw [Set.ncard_insert_of_notMem hrT] at hc; omega)
+  have hn' : T.Nonempty := 𝒲                            
+    (by rw [𝒷                          hrT] at hc; omega)
   obtain ⟨y,hy,e⟩ := Span.hit hs hn' hrT
   have hY : insert y (T \ {y}) = T := by ext; simp; grind
   have h₀ : Spine G (insert r T) y r [y,r] (T \ {y}) ∅ := by
@@ -7135,7 +7145,7 @@ lemma NarrowEnd.rail (hs : Span G S) (hb : ∃ r ∈ S, Branch G r)
       grind
     · simp
     · ext z; simp [cells]; grind
-    · rw [Set.disjoint_left]
+    · rw [𝒱                ]
       intro z hz
       simp [cells] at hz ⊢
       grind
@@ -7144,7 +7154,7 @@ lemma NarrowEnd.rail (hs : Span G S) (hb : ∃ r ∈ S, Branch G r)
     obtain rfl : b = a := hb.resolve_right (by simp)
     exact .self ha
   obtain ⟨z,l,U,hu,hU,hz⟩ := h₀.peel (by have := h₀.card; simp at this; omega)
-  have hem : U = ∅ := Set.not_nonempty_iff_eq_empty.mp (fun h => by
+  have hem : U = ∅ := 𝔎.mp                             (fun h => by
     obtain ⟨v,hv,ev⟩ := Span.hit hu.left h hu.xout
     have hz' : z ∈ insert r T := hu.rail.inside hu.first
     have hzT : z ∈ T := hz'.resolve_left (by
@@ -7155,8 +7165,8 @@ lemma NarrowEnd.rail (hs : Span G S) (hb : ∃ r ∈ S, Branch G r)
         have hlen : 2 ≤ l.length := by
           have hc₁ := h₀.card
           have hc₂ := hu.card
-          have hc₃ := Set.ncard_le_ncard hU
-          simp only [List.length_cons,List.length_nil] at hc₁
+          have hc₃ := 𝒞                  hU
+          simp only [𝓓               ,𝕶              ] at hc₁
           omega
         exact hlen)
       exact hne hh)
@@ -7185,7 +7195,7 @@ lemma Span.reserve (hd : Span G D) (hr : r ∈ D) (hb : Branch G r)
   have hsub : D ⊆ Domain G (D \ {w}) r ∪ Domain G (D \ {v}) r := by
     intro z hz
     exact ((hd z hz r hr).either ew ev hwv).imp Join.symm Join.symm
-  have ht := (Set.ncard_le_ncard hsub).trans (Set.ncard_union_le _ _)
+  have ht := (𝒞                  hsub).trans (𝓛                  _ _)
   by_cases h : m ≤ (Domain G (D \ {w}) r).ncard
   · exact step w ew hw h
   exact step v ev hv (by omega)
@@ -7196,9 +7206,9 @@ lemma depot (st : Stock V h k) (hd : Span G D) (hr : r ∈ D) (hb : Branch G r)
     (hs : 2*(width k+2) ≤ D.ncard) (ht : D ⊆ H)
     (ha : Span G (insert r A)) (had : Disjoint D A) (hc : A.ncard ≤ width k)
     (hx : x ∈ A) (hy : y ∈ A) (hx' : x ∉ H) (hy' : y ∉ H) :
-    Loop G H (swap x y) (Fintype.card V) := by
-  obtain ⟨p,hp,ep⟩ := Span.hit ha ⟨_,hx⟩ (Set.disjoint_left.mp had hr)
-  have hpD := Set.disjoint_right.mp had hp
+    Loop G H (swap x y) (𝒜            V) := by
+  obtain ⟨p,hp,ep⟩ := Span.hit ha ⟨_,hx⟩ (𝒱.mp                 had hr)
+  have hpD := 𝓒.mp                  had hp
   obtain ⟨U,hU,hu,hrU,hcU,q,hq,eq,hpq⟩ := Span.reserve hd hr hb hpD hs (by omega)
   have hm := bank hu hrU ep eq (fun h => hpD (hU h)) hq hpq hc hcU
     (had.mono_left hU) ha hx hy
@@ -7207,36 +7217,36 @@ lemma depot (st : Stock V h k) (hd : Span G D) (hr : r ∈ D) (hb : Branch G r)
 
 lemma Span.smallWindow (hs : Span G S) (hk : 0 < k) (he : S.ncard = h+m)
     (hH : H ⊆ S) (hc : H.ncard = h)
-    (heach : ∀ x ∈ S \ H, ∀ y ∈ S \ H, Loop G H (swap x y) (100*Fintype.card V)) :
+    (heach : ∀ x ∈ S \ H, ∀ y ∈ S \ H, Loop G H (swap x y) (100*𝒜            V)) :
     Window G S h k m := by
-  have hf : Flex G H (S \ H) (2*k) (2*k*(100*Fintype.card V)) :=
+  have hf : Flex G H (S \ H) (2*k) (2*k*(100*𝒜            V)) :=
     flex_all heach le_rfl
   exact Span.spacious hs hH hc (m := m) he.le hf (by
-    rw [←Nat.mul_assoc,←Nat.add_mul,←Nat.add_mul]
-    exact Nat.mul_le_mul_right _ (by omega))
+    rw [←𝓧            ,←𝔙          ,←𝔙          ]
+    exact 𝒢                    _ (by omega))
 
 lemma Spine.wing (s : Spine G S x y l A B) (hs : Span G S) (st : Stock V h k)
     (hk : 0 < k) (he : S.ncard = h+m)
     (hc : A.ncard + 2*(width k+2) ≤ S.ncard) (hb : Branch G x)
     (hm : m ≤ A.ncard) (hw : m ≤ width k) :
     Window G S h k m := by
-  obtain ⟨T,hT,ht,hxT,ht'⟩ := Span.seed s.left (Set.mem_insert x A) (show 0 < m+1 by omega)
-    (by rw [Set.ncard_insert_of_notMem s.xout]; omega)
+  obtain ⟨T,hT,ht,hxT,ht'⟩ := Span.seed s.left (𝓃              x A) (show 0 < m+1 by omega)
+    (by rw [𝒷                          s.xout]; omega)
   let U := T \ {x}
   have hU : U ⊆ A := fun _ hz => (hT hz.1).resolve_left hz.2
   have hU' : U.ncard = m := by
-    have hh := Set.ncard_sdiff_add_ncard_of_subset (Set.singleton_subset_iff.mpr hxT)
-    rw [Set.ncard_singleton] at hh
+    have hh := 𝒥                                   (𝒦.mpr                        hxT)
+    rw [𝓀                  ] at hh
     unfold U
     omega
   have hT' : Span G (insert x U) := by
     have h : insert x U = T := by ext z; simp [U]; grind
     rwa [h]
-  have hAS := Set.ncard_sdiff_add_ncard_of_subset s.inA
-  have hUS := Set.ncard_sdiff_add_ncard_of_subset (hU.trans s.inA)
+  have hAS := 𝒥                                   s.inA
+  have hUS := 𝒥                                   (hU.trans s.inA)
   have hsub : S \ A ⊆ S \ U := fun _ h => ⟨h.1,fun hh => h.2 (hU hh)⟩
-  have hd : Disjoint (S \ A) U := Set.disjoint_left.mpr (fun _ h g => h.2 (hU g))
-  refine Span.smallWindow hs hk he (H := S \ U) Set.sdiff_subset (by omega) ?_
+  have hd : Disjoint (S \ A) U := 𝒱.mpr                 (fun _ h g => h.2 (hU g))
+  refine Span.smallWindow hs hk he (H := S \ U) 𝒾                (by omega) ?_
   intro u hu v hv
   have Hm : S \ (S \ U) ⊆ U := fun _ h => by by_contra hn; exact h.2 ⟨h.1,hn⟩
   exact (depot st s.off ⟨s.rail.inside s.first,s.xout⟩ hb (by omega) hsub hT' hd
@@ -7254,7 +7264,7 @@ lemma Span.available (hs : Span G (insert x A)) (hx : x ∈ H) (hu : u ∈ A) (h
     ∃ p ∈ A, p ∉ H ∧ Touch G H p := by
   have hI : (insert x A ∩ H).Nonempty := ⟨x,Or.inl rfl,hx⟩
   have hn : ¬ insert x A ⊆ insert x A ∩ H := fun h => hu' (h (Or.inr hu)).2
-  obtain ⟨a,ha,p,hp,hp',e⟩ := Span.grow hs Set.inter_subset_left hI hn
+  obtain ⟨a,ha,p,hp,hp',e⟩ := Span.grow hs 𝔈                     hI hn
   have h : p ∉ H := fun hh => hp' ⟨hp,hh⟩
   exact ⟨_,hp.resolve_left (fun he => h (he.symm ▸ hx)),h,_,ha.2,e.symm⟩
 
@@ -7264,31 +7274,31 @@ lemma Spine.mask (s : Spine G S x y l A B) (h₁ : l.length < h) (_h₂ : h ≤ 
   classical
   have hc := s.card
   have h₃ : h-l.length+1 ≤ (insert x A : Set V).ncard := by
-    rw [Set.ncard_insert_of_notMem s.xout]; omega
-  obtain ⟨T,hT,ht,hxT,ht'⟩ := Span.seed s.left (Set.mem_insert _ _) (by omega) h₃
+    rw [𝒷                          s.xout]; omega
+  obtain ⟨T,hT,ht,hxT,ht'⟩ := Span.seed s.left (𝓃              _ _) (by omega) h₃
   have hx := s.first
   have hI : cells l ∩ T = {x} := by
-    refine Set.Subset.antisymm ?_ (Set.singleton_subset_iff.mpr ⟨hx,hxT⟩)
+    refine 𝔅                   ?_ (𝒦.mpr                        ⟨hx,hxT⟩)
     exact fun _ h' => (hT h'.2).resolve_right (fun hh => s.outer.le_bot ⟨h'.1,Or.inl hh⟩)
   have hsize := Set.ncard_union_add_ncard_inter (cells l) T
-  rw [hI,Set.ncard_singleton,cells_count s.rail.nd] at hsize
-  have hs : T ⊆ S := hT.trans (Set.insert_subset (s.rail.inside hx) s.inA)
-  obtain ⟨w,hw,hne⟩ := Set.exists_ne_of_one_lt_ncard (show 1 < T.ncard by omega) x
+  rw [hI,𝓀                  ,cells_count s.rail.nd] at hsize
+  have hs : T ⊆ S := hT.trans (𝒸                 (s.rail.inside hx) s.inA)
+  obtain ⟨w,hw,hne⟩ := 𝓍                             (show 1 < T.ncard by omega) x
   obtain ⟨p,hp,ep⟩ := (ht _ hxT _ hw).neighbor hne.symm
   have hp' : p ∉ cells l := fun hh => ep.ne.symm (show p ∈ ({x} : Set V) by rw [← hI]; exact ⟨hh,hp⟩)
-  exact ⟨_,Set.union_subset s.rail.inside hs,by omega,Span.couple s.mid ht hx hxT,
-    Set.subset_union_left,_,⟨Or.inr hp,hp'⟩,ep⟩
+  exact ⟨_,𝓵                s.rail.inside hs,by omega,Span.couple s.mid ht hx hxT,
+    𝒶                    ,_,⟨Or.inr hp,hp'⟩,ep⟩
 
 variable [DecidableEq V]
 
 lemma cross_bank (ha : Span G (insert x A)) (hb : Span G (insert y B))
     (hx : x ∈ H) (hy : y ∈ H)
-    (aa : ∀ u ∈ A, u ∉ H → ∀ v ∈ A, v ∉ H → Loop G H (swap u v) (Fintype.card V))
-    (bb : ∀ u ∈ B, u ∉ H → ∀ v ∈ B, v ∉ H → Loop G H (swap u v) (Fintype.card V))
+    (aa : ∀ u ∈ A, u ∉ H → ∀ v ∈ A, v ∉ H → Loop G H (swap u v) (𝒜            V))
+    (bb : ∀ u ∈ B, u ∉ H → ∀ v ∈ B, v ∉ H → Loop G H (swap u v) (𝒜            V))
     (ab : ∀ p ∉ H, ∀ q ∉ H, Touch G H p → Touch G H q →
-      Loop G H (swap p q) (54*Fintype.card V))
+      Loop G H (swap p q) (54*𝒜            V))
     (hu : u ∈ A) (hu' : u ∉ H) (hv : v ∈ B) (hv' : v ∉ H) :
-    Loop G H (swap u v) (100*Fintype.card V) := by
+    Loop G H (swap u v) (100*𝒜            V) := by
   obtain ⟨p,hp,hp',ep⟩ := Span.available ha hx hu hu'
   obtain ⟨q,hq,hq',eq⟩ := Span.available hb hy hv hv'
   have h₀ := via_any (bb _ hv hv' _ hq hq') (ab p hp' q hq' ep eq)
@@ -7305,20 +7315,20 @@ lemma Spine.bridge (s : Spine G S x y l A B) (hs : Span G S) (st : Stock V h k)
   have hxl := s.first
   have hyl := s.last
   have aa := fun u (hu : u ∈ A) (hu' : u ∉ H) v (hv : v ∈ A) (hv' : v ∉ H) =>
-    depot st hmid hxl hx hm' hl s.left (s.outer.mono_right Set.subset_union_left)
+    depot st hmid hxl hx hm' hl s.left (s.outer.mono_right 𝒶                    )
       (by omega) hu hv hu' hv'
   have bb := fun u (hu : u ∈ B) (hu' : u ∉ H) v (hv : v ∈ B) (hv' : v ∉ H) =>
-    depot st hmid hyl hy hm' hl s.right (s.outer.mono_right Set.subset_union_right)
+    depot st hmid hyl hy hm' hl s.right (s.outer.mono_right 𝓖                     )
       (by omega) hu hv hu' hv'
-  obtain ⟨v,hv,hne⟩ := Set.exists_ne_of_one_lt_ncard (show 1 < (cells l).ncard by omega) x
+  obtain ⟨v,hv,hne⟩ := 𝓍                             (show 1 < (cells l).ncard by omega) x
   obtain ⟨w,hw,ew⟩ := (hmid _ hxl _ hv).neighbor hne.symm
   have hwz : w ≠ z := fun hh => hz.2 (hh ▸ hw)
   obtain ⟨t,et,htw,htz⟩ := hx.other w z
   have ab : ∀ p ∉ H, ∀ q ∉ H, Touch G H p → Touch G H q →
-      Loop G H (swap p q) (54*Fintype.card V) := by
+      Loop G H (swap p q) (54*𝒜            V) := by
     intro p hp q hq ep eq
-    have hsize := Set.ncard_le_ncard (Set.subset_univ H)
-    rw [Set.ncard_univ,Nat.card_eq_fintype_card] at hsize
+    have hsize := 𝒞                  (𝓋               H)
+    rw [𝓏             ,𝒩                       ] at hsize
     have hpos := st.cheap.2
     exact (viaFork ht hp hq ep eq (hl hxl) (hl hw) hz.1 ew ez hwz et htw htz).weaken
       (by unfold localCost forkCost; omega)
@@ -7355,19 +7365,19 @@ lemma Spine.ends (s : Spine G S x y l A B) (hb : ∃ z ∈ S, Branch G z)
 
 lemma Spine.cycleCase [DecidableEq V] (s : Spine G S x y l A B)
     (st : Stock V h k) (hp : (puzzle G n).Connected) (hn : 0 < n)
-    (hc : h+n = Fintype.card V) (hs : Span G S) (he : S.ncard = h+m)
+    (hc : h+n = 𝒜            V) (hs : Span G S) (he : S.ncard = h+m)
     (hw : m ≤ width k) (ha : A.ncard < m) (h₁ : h ≤ l.length) (hx : Branch G x) :
     Window G S h k m := by
   have hh := st.ample
   refine s.rail.window st hp hn hc (by omega) (by omega) hx hs he h₁ ?_
   intro h
   have ht := s.card
-  have hy : B.Nonempty := Set.nonempty_of_ncard_ne_zero (by omega)
+  have hy : B.Nonempty := 𝒲                             (by omega)
   obtain ⟨z,hz,e⟩ := Span.hit s.right hy s.flip.xout
   exact ⟨z,fun h => s.outer.le_bot ⟨h,Or.inr hz⟩,e⟩
 
 lemma small_window (st : Stock V h k) (hp : (puzzle G n).Connected) (hn : 0 < n)
-    (hc : h+n = Fintype.card V) (hk : 0 < k) (hs : Span G S) (hb : ∃ z ∈ S, Branch G z)
+    (hc : h+n = 𝒜            V) (hk : 0 < k) (hs : Span G S) (hb : ∃ z ∈ S, Branch G z)
     (he : S.ncard = h+m) (hm : 0 < m) (hw : m ≤ width k) :
     Window G S h k m := by
   classical
@@ -7375,19 +7385,19 @@ lemma small_window (st : Stock V h k) (hp : (puzzle G n).Connected) (hn : 0 < n)
   obtain ⟨x,y,l,A,B,s,hx,hy,hA,hB⟩ := Span.spine hs
     (show 0 < 2*(width k+2) by omega) (by omega)
   by_cases ha : m ≤ A.ncard
-  · exact s.wing hs st hk he hA (hx (Set.nonempty_of_ncard_ne_zero (by omega))) ha hw
+  · exact s.wing hs st hk he hA (hx (𝒲                             (by omega))) ha hw
   by_cases hb' : m ≤ B.ncard
-  · exact s.flip.wing hs st hk he hB (hy (Set.nonempty_of_ncard_ne_zero (by omega))) hb' hw
+  · exact s.flip.wing hs st hk he hB (hy (𝒲                             (by omega))) hb' hw
   have ht := s.card
   by_cases hl : l.length < h
   · exact s.bridge hs st hk he hw (by omega) (by omega) hl (by omega)
-      (hx (Set.nonempty_of_ncard_ne_zero (by omega))) (hy (Set.nonempty_of_ncard_ne_zero (by omega)))
+      (hx (𝒲                             (by omega))) (hy (𝒲                             (by omega)))
   rcases s.ends hb hx hy with h|h
   · exact s.cycleCase st hp hn hc hs he hw (by omega) (by omega) h
-  exact s.flip.cycleCase st hp hn hc hs he hw (by omega) (by rw [List.length_reverse]; omega) h
+  exact s.flip.cycleCase st hp hn hc hs he hw (by omega) (by rw [𝕤                  ]; omega) h
 
 lemma Stock.facilities (st : Stock V h k) (hp : (puzzle G n).Connected) (hn : 0 < n)
-    (hc : h+n = Fintype.card V) (hk : 0 < k) : Facilities G h k := by
+    (hc : h+n = 𝒜            V) (hk : 0 < k) : Facilities G h k := by
   classical
   intro S hs hb m he hm hcase
   have hh := st.ample
@@ -7402,16 +7412,16 @@ section Straight
 variable [Fintype V] [DecidableEq V]
 
 lemma unbranched (hg : G.Connected) (hp : (puzzle G n).Connected) (hn : 2 ≤ n)
-    (hN : 4 ≤ Fintype.card V) (h : ∀ r, ¬ Branch G r) : ∃ l, Linear G l 0 ∧ margin 0 ≤ l.length := by
+    (hN : 4 ≤ 𝒜            V) (h : ∀ r, ¬ Branch G r) : ∃ l, Linear G l 0 ∧ margin 0 ≤ l.length := by
   classical
-  have hS : 3*1+1 ≤ (Set.univ : Set V).ncard := by simpa using hN
+  have hS : 3*1+1 ≤ (𝓴        : Set V).ncard := by simpa using hN
   obtain ⟨x,y,l,A,B,s,ha,hb,_,_⟩ := Span.spine (fullSpan hg) (by decide : 0 < 1) hS
-  have hA := Set.not_nonempty_iff_eq_empty.mp (fun hh => h x (ha hh))
-  have hB := Set.not_nonempty_iff_eq_empty.mp (fun hh => h y (hb hh))
+  have hA := 𝔎.mp                             (fun hh => h x (ha hh))
+  have hB := 𝔎.mp                             (fun hh => h y (hb hh))
   have hl := s.card
-  rw [Set.ncard_univ,Nat.card_eq_fintype_card,hA,hB,Set.ncard_empty] at hl
-  have hall : (Set.univ : Set V) = cells l := by simpa [hA,hB] using s.cover
-  have all : ∀ z, z ∈ l := fun z => show z ∈ cells l by rw [← hall]; exact Set.mem_univ _
+  rw [𝓏             ,𝒩                       ,hA,hB,Set.ncard_empty] at hl
+  have hall : (𝓴        : Set V) = cells l := by simpa [hA,hB] using s.cover
+  have all : ∀ z, z ∈ l := fun z => show z ∈ cells l by rw [← hall]; exact 𝓔            _
   have R := s.rail
   have r := R.toStrand
   have hne := r.diff (by omega)
@@ -7426,8 +7436,8 @@ lemma unbranched (hg : G.Connected) (hp : (puzzle G n).Connected) (hn : 2 ≤ n)
         · omega
         obtain ⟨p,hp',ep,hp''⟩ := r.prev hne (all u) hux
         rcases eq_or_ne u y with rfl|huy
-        · have hv := ha v (List.mem_reverse.mpr (all v)) e (fun h => he (h ▸ e.symm))
-          have hp := ha p (List.mem_reverse.mpr hp') ep (fun h => he (h ▸ ep.symm))
+        · have hv := ha v (𝓇.mpr                (all v)) e (fun h => he (h ▸ e.symm))
+          have hp := ha p (𝓇.mpr                hp') ep (fun h => he (h ▸ ep.symm))
           rw [hv,←hp]
           omega
         obtain ⟨q,_,eq,hq⟩ := r.next hne (all u) huy
@@ -7440,7 +7450,7 @@ lemma unbranched (hg : G.Connected) (hp : (puzzle G n).Connected) (hn : 2 ≤ n)
     have h₁ := r.nd
     have h₂ := r.chain
     rw [he] at h₁ h₂ ⊢
-    exact belt_of_arcs (q := []) h₁ h₂ (List.isChain_pair.mpr e.symm)
+    exact belt_of_arcs (q := []) h₁ h₂ (𝓘.mpr                 e.symm)
   have no : ∀ z i, ¬ Marks G l z i := fun z _ hz => hz.out (all z)
   refine ⟨l,⟨⟨hbelt,by rw [←hall]; simp,?_,fun _ _ _ h => (no _ _ h).elim⟩,
     fun _ _ _ h => (no _ _ h).elim⟩,by unfold margin cap; omega⟩
@@ -7448,7 +7458,7 @@ lemma unbranched (hg : G.Connected) (hp : (puzzle G n).Connected) (hn : 2 ≤ n)
   obtain ⟨h₀,h₁⟩ := r.zero_last hne
   have hu' : u ≠ y := by
     intro he
-    have := List.idxOf_lt_length_of_mem hv
+    have := 𝒴                           hv
     rw [he] at hlt
     omega
   obtain ⟨q,hq,eq,hq'⟩ := r.next hne hu hu'
@@ -7470,38 +7480,38 @@ end Straight
 section Few
 variable [Fintype V] {k m r : ℕ}
 
-lemma by_mask (hg : G.Connected) (hc : H.ncard+n = Fintype.card V)
+lemma by_mask (hg : G.Connected) (hc : H.ncard+n = 𝒜            V)
     (h : ∀ f g : Fin n ↪ V, Clear H f → Clear H g → Reach G f g d) :
-    (puzzle G n).diam ≤ 2*(Fintype.card V)^2 + d := by
-  have hd : (puzzle G n).ediam ≤ ((2*(Fintype.card V)^2 + d : ℕ) : ℕ∞) := by
+    (puzzle G n).diam ≤ 2*(𝒜            V)^2 + d := by
+  have hd : (puzzle G n).ediam ≤ ((2*(𝒜            V)^2 + d : ℕ) : ℕ∞) := by
     apply ediam_le_of_edist_le
     intro f g
     obtain ⟨f',hf,hf'⟩ := clearMask hg hc f
     obtain ⟨g',hg,hg'⟩ := clearMask hg hc g
     refine ((hf.trans (h f' g' hf' hg')).trans hg.symm).weaken ?_
-    have he := Nat.mul_le_mul_right (Fintype.card V) (show H.ncard ≤ Fintype.card V by omega)
+    have he := 𝒢                    (𝒜            V) (show H.ncard ≤ 𝒜            V by omega)
     rw [sq]
     omega
   have he := ENat.toNat_le_toNat hd (ENat.natCast_ne_top _)
   rw [ENat.toNat_natCast] at he
   exact he
 
-lemma tiny (hg : G.Connected) (hn : n ≤ 1) (hc : n ≤ Fintype.card V) :
-    (puzzle G n).diam ≤ 2*(Fintype.card V)^2 := by
+lemma tiny (hg : G.Connected) (hn : n ≤ 1) (hc : n ≤ 𝒜            V) :
+    (puzzle G n).diam ≤ 2*(𝒜            V)^2 := by
   classical
-  obtain ⟨H,_,hh⟩ := Set.exists_subset_card_eq
-    (show Fintype.card V-n ≤ (Set.univ : Set V).ncard by
-      rw [Set.ncard_univ,Nat.card_eq_fintype_card]; omega)
+  obtain ⟨H,_,hh⟩ := 𝓮                        
+    (show 𝒜            V-n ≤ (𝓴        : Set V).ncard by
+      rw [𝓏             ,𝒩                       ]; omega)
   refine by_mask (H := H) (d := 0) hg (by omega) ?_
   intro f g hf hg'
   have e : f = g := by
     ext i
     by_contra h
-    have ht := Set.ncard_compl_add_ncard H
-    rw [Nat.card_eq_fintype_card] at ht
-    have h₀ := Set.ncard_le_ncard
-      (show ({f i,g i} : Set V) ⊆ Hᶜ from Set.insert_subset (hf i) (Set.singleton_subset_iff.mpr (hg' i)))
-    rw [Set.ncard_pair h] at h₀
+    have ht := 𝒿                         H
+    rw [𝒩                       ] at ht
+    have h₀ := 𝒞                 
+      (show ({f i,g i} : Set V) ⊆ Hᶜ from 𝒸                 (hf i) (𝒦.mpr                        (hg' i)))
+    rw [𝓪              h] at h₀
     omega
   subst g
   exact Reach.refl _
@@ -7511,65 +7521,65 @@ lemma Flex.solve [DecidableEq V] (ff : Flex G H Hᶜ m d) (hm : 0 < m)
     (hf : Clear H f) (hg : Clear H g) :
     Reach G f g ((wrong f g).card * d) := by
   generalize he : (wrong f g).card = l
-  induction l using Nat.strong_induction_on generalizing f with
+  induction l using 𝓂                       generalizing f with
   | h l ih =>
     rcases (wrong f g).eq_empty_or_nonempty with h|⟨i,hi⟩
     · have heq : f = g := by
         ext j
         by_contra hne
-        have hh : j ∈ wrong f g := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hne⟩
+        have hh : j ∈ wrong f g := 𝒯.mpr                 ⟨𝓎               _,hne⟩
         rw [h] at hh
-        exact Finset.notMem_empty j hh
+        exact 𝖑                   j hh
       subst g
-      exact (Reach.refl _).weaken (Nat.zero_le _)
+      exact (Reach.refl _).weaken (𝓊           _)
     have ht : Offer G H {i} f g d :=
-      ff (by rw [Finset.card_singleton]; exact hm) f.injective.injOn g.injective.injOn
-        (by simpa [Sep] using (Finset.mem_filter.mp hi).2)
+      ff (by rw [𝕐                    ]; exact hm) f.injective.injOn g.injective.injOn
+        (by simpa [Sep] using (𝒯.mp                 hi).2)
         (fun j _ => hf j) (fun j _ => hg j)
     obtain ⟨σ,hσ,hs⟩ := ht
-    have h₁ := correct (Finset.singleton_subset_iff.mpr hi) hs
-    rw [Finset.card_singleton,he] at h₁
+    have h₁ := correct (𝖏.mpr                           hi) hs
+    rw [𝕐                    ,he] at h₁
     have h₂ := ih _ h₁ (hσ.clear hf) rfl
     apply ((hσ.moves _ hf).trans h₂).weaken
-    have h₃ := Nat.mul_le_mul_right d h₁
-    rw [Nat.succ_mul,Nat.add_comm] at h₃
+    have h₃ := 𝒢                    d h₁
+    rw [𝓡           ,𝔤           ] at h₃
     exact h₃
 
 lemma Flex.upper (ff : Flex G H Hᶜ m d) (hm : 0 < m) (hg : G.Connected)
-    (hc : H.ncard+n = Fintype.card V) :
-    (puzzle G n).diam ≤ 2*(Fintype.card V)^2 + n*d := by
+    (hc : H.ncard+n = 𝒜            V) :
+    (puzzle G n).diam ≤ 2*(𝒜            V)^2 + n*d := by
   classical
   apply by_mask hg hc
   intro f g hf hg'
   exact (ff.solve hm hf hg').weaken
-    (Nat.mul_le_mul_right _ (by simpa using Finset.card_le_univ (wrong f g)))
+    (𝒢                    _ (by simpa using 𝖗                   (wrong f g)))
 
-lemma Slow.notTiny (s : Slow G n k) (hg : G.Connected) (hk : k ≤ Fintype.card V)
-    (hn : n ≤ Fintype.card V) : 2 ≤ n := by
+lemma Slow.notTiny (s : Slow G n k) (hg : G.Connected) (hk : k ≤ 𝒜            V)
+    (hn : n ≤ 𝒜            V) : 2 ≤ n := by
   by_contra! hc
   apply (not_le.mpr s)
   calc
-    _ ≤ Fintype.card V*(2*(Fintype.card V)^2) := Nat.mul_le_mul hk (tiny hg (by omega) hn)
-    _ = 2*(Fintype.card V)^3 := by ring
-    _ ≤ _ := Nat.mul_le_mul_right _ (by decide)
+    _ ≤ 𝒜            V*(2*(𝒜            V)^2) := 𝓙              hk (tiny hg (by omega) hn)
+    _ = 2*(𝒜            V)^3 := by ring
+    _ ≤ _ := 𝒢                    _ (by decide)
 
 lemma Slow.few (s : Slow G n k) (hg : G.Connected)
-    (hk : k ≤ Fintype.card V) (hsmall : 42000*m*m ≤ Fintype.card V)
-    (hf : Flex G H Hᶜ (2*m) (1000*(m+n)*Fintype.card V)) (hm : 0 < m)
-    (hc : H.ncard+n = Fintype.card V) (hn : n < 6*m) : False := by
-  let N := Fintype.card V
+    (hk : k ≤ 𝒜            V) (hsmall : 42000*m*m ≤ 𝒜            V)
+    (hf : Flex G H Hᶜ (2*m) (1000*(m+n)*𝒜            V)) (hm : 0 < m)
+    (hc : H.ncard+n = 𝒜            V) (hn : n < 6*m) : False := by
+  let N := 𝒜            V
   have h₁ : n*(1000*(m+n)*N) ≤ N^2 := by
     calc
       _ ≤ 6*m*(1000*(m+6*m)*N) := by gcongr
       _ = (42000*m*m)*N := by ring
-      _ ≤ N*N := Nat.mul_le_mul_right _ hsmall
+      _ ≤ N*N := 𝒢                    _ hsmall
       _ = _ := (sq _).symm
   have h₂ := hf.upper (by omega) hg hc
   apply (not_le.mpr s)
   calc
-    _ ≤ N*(2*N^2 + N^2) := Nat.mul_le_mul hk (h₂.trans (Nat.add_le_add_left h₁ _))
+    _ ≤ N*(2*N^2 + N^2) := 𝓙              hk (h₂.trans (𝓳                   h₁ _))
     _ = 3*N^3 := by ring
-    _ ≤ _ := Nat.mul_le_mul_right _ (by decide)
+    _ ≤ _ := 𝒢                    _ (by decide)
 
 end Few
 
@@ -7581,26 +7591,26 @@ variable [Fintype V] {r : V} {m k h : ℕ}
 
 lemma Slow.many (s : Slow G n k) (hk : 0 < k) (hg : G.Connected)
     (hp : (puzzle G n).Connected) (hb : Branch G r) (hn : 0 < n)
-    (hc : h+n = Fintype.card V) (hm : m = k*150)
-    (st : Stock V h m) (hsize : m+m*overhead m ≤ Fintype.card V)
-    (hsmall : 42000*m*m ≤ Fintype.card V) : False := by
+    (hc : h+n = 𝒜            V) (hm : m = k*150)
+    (st : Stock V h m) (hsize : m+m*overhead m ≤ 𝒜            V)
+    (hsmall : 42000*m*m ≤ 𝒜            V) : False := by
   have hm' : 0 < m := by omega
   by_cases hn' : n < 6*m
-  · have he : (Set.univ : Set V).ncard = h+n := by
-      rw [Set.ncard_univ,Nat.card_eq_fintype_card,hc]
+  · have he : (𝓴        : Set V).ncard = h+n := by
+      rw [𝓏             ,𝒩                       ,hc]
     have hw := small_window st hp hn hc hm' (fullSpan hg)
-      ⟨r,Set.mem_univ r,hb⟩ he hn (by unfold width; omega)
-    obtain ⟨H,hH,hh⟩ := Set.exists_subset_card_eq (show h ≤ (Set.univ : Set V).ncard by omega)
-    have hf : Flex G H Hᶜ (2*m) (1000*(m+n)*Fintype.card V) := by
-      rw [show Hᶜ = (Set.univ : Set V) \ H by ext; simp]
+      ⟨r,𝓔            r,hb⟩ he hn (by unfold width; omega)
+    obtain ⟨H,hH,hh⟩ := 𝓮                         (show h ≤ (𝓴        : Set V).ncard by omega)
+    have hf : Flex G H Hᶜ (2*m) (1000*(m+n)*𝒜            V) := by
+      rw [show Hᶜ = (𝓴        : Set V) \ H by ext; simp]
       exact @hw H hH hh
     exact s.few hg (by omega) hsmall hf hm' (by omega) hn'
   obtain ⟨H,hh,hf⟩ := Facilities.global (st.facilities hp hn hc hm') hm' hb hg (by omega)
-  have ht := Set.ncard_compl_add_ncard H
-  rw [Nat.card_eq_fintype_card] at ht
-  let c : Cover G H Bool m (60000*(Fintype.card V)^2) :=
+  have ht := 𝒿                         H
+  rw [𝒩                       ] at ht
+  let c : Cover G H Bool m (60000*(𝒜            V)^2) :=
     ⟨fun _ => Hᶜ,fun _ => true,fun _ h => h,fun _ => @hf,
-      fun _ _ => by rw [Set.inter_self]; omega⟩
+      fun _ _ => by rw [𝕼             ]; omega⟩
   exact s.split hg (by omega) hk (by decide : 0 < 150) hm hsize c (by norm_num)
 
 omit [Fintype V] in
@@ -7625,7 +7635,7 @@ lemma finiteResult {N : ℕ} {G : SimpleGraph (Fin N)} {c : ℝ}
     Assembled G (bound k) := by
   simp only [threshold] at hN
   have s := slow_of_cubic hkc (by omega) hl
-  have hn' := s.notTiny hg (by rw [Fintype.card_fin]; omega) (by rw [Fintype.card_fin]; omega)
+  have hn' := s.notTiny hg (by rw [𝓉               ]; omega) (by rw [𝓉               ]; omega)
   by_cases hh : N ≤ n + stocked (k*150)
   · exact boundedFinite s hg hk hn hh hp (by omega)
   by_cases hb : ∃ r, Branch G r
@@ -7634,12 +7644,12 @@ lemma finiteResult {N : ℕ} {G : SimpleGraph (Fin N)} {c : ℝ}
       unfold stocked at hh
       constructor
       · omega
-      rw [Fintype.card_fin]
+      rw [𝓉               ]
       omega
-    exact (s.many hk hg hp hr (by omega) (by rw [Fintype.card_fin]; omega) rfl st
-      (by rw [Fintype.card_fin]; omega) (by rw [Fintype.card_fin]; omega)).elim
-  obtain ⟨l,h,ht⟩ := unbranched hg hp hn' (by rw [Fintype.card_fin]; omega) (not_exists.mp hb)
-  exact (assemble hg h ht).more (Nat.zero_le _)
+    exact (s.many hk hg hp hr (by omega) (by rw [𝓉               ]; omega) rfl st
+      (by rw [𝓉               ]; omega) (by rw [𝓉               ]; omega)).elim
+  obtain ⟨l,h,ht⟩ := unbranched hg hp hn' (by rw [𝓉               ]; omega) (not_exists.mp hb)
+  exact (assemble hg h ht).more (𝓊           _)
 
 lemma family (N n : ℕ → ℕ) (G : (i : ℕ) → SimpleGraph (Fin (N i)))
     (hN : Tendsto N atTop atTop)
@@ -7684,7 +7694,7 @@ theorem H2 :
       ∃ (r : ℕ) (cycle : Fin (r + 3) ↪ Fin (N k)) (attach : Fin (N k) → Fin (r + 3)),
         N k ≤ r + 3 + K ∧
         let block : Fin (r + 3) → Set (Fin (N k)) := fun i =>
-          {v | v = cycle i ∨ v = cycle (i + 1) ∨ (v ∉ Set.range cycle ∧ attach v = i)}
+          {v | v = cycle i ∨ v = cycle (i + 1) ∨ (v ∉ 𝔑         cycle ∧ attach v = i)}
         (∀ v w, (G k).Adj v w → ∃ i, v ∈ block i ∧ w ∈ block i) ∧
         ∀ i,
           ((G k).induce (block i)).Connected ∧

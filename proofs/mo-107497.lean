@@ -1,4 +1,15 @@
 import OMAStatements.S_mo_107497
+open Algebra renaming smul_def → 𝒳,algebraMap_eq_smul_one → 𝒻
+open Algebra.IsAlgebraic renaming isAlgebraic → 𝒰,of_finite → 𝔜
+open Finset renaming range → 𝒦,mem_range → 𝒱,mem_image_of_mem → 𝒵,mem_erase → 𝓃,mem_univ → 𝓉,mem_insert_of_mem → 𝓏,sum_eq_zero → 𝓐,univ → 𝓒,mem_insert_self → 𝓓,mem_image → 𝓗,sum_eq_single → 𝓘,induction_on → 𝓠,sum_congr → 𝓩,prod_range_succ → 𝓫,mul_sum → 𝓭,exists_min_image → 𝔄,exists_max_image → 𝔅,mem_union_right → 𝔍,sum_range_succ → 𝔐,mem_union_left → 𝔑,sum_range_add → 𝔓,disjoint_left → 𝔔,sum_insert → 𝔚,mem_insert → 𝔛,le_sup → 𝔡,univ_nonempty → 𝕒,sum_range_one → 𝕓,sum_ite_eq' → 𝕔,prod_insert → 𝕕,prod_cons → 𝕖,mem_union → 𝕗,mem_singleton_self → 𝕘,mem_cons_self → 𝕙,mem_cons_of_mem → 𝕚,add_sum_erase → 𝕛
+open Fintype renaming sum_equiv → 𝔙,prod_equiv → 𝕐
+open Function renaming comp_def → 𝓊,comp_apply → 𝔏
+open List renaming ofFn → 𝓼,prod_cons → 𝔀,map_cons → 𝔇,length_cons → 𝔞,prod_nil → 𝕝,prod_eq_zero_iff → 𝕞,mem_map → 𝕟,mem_cons → 𝕠,map_nil → 𝕡,length_ofFn → 𝕢,getElem_ofFn → 𝕣,getElem_cons_zero → 𝕤,getElem_cons_succ → 𝕥
+open Multiset renaming mem_cons_of_mem → 𝒥,prod_cons → 𝒪,map_cons → 𝒬,induction_on → 𝒲,mem_cons_self → 𝒶,map_map → 𝓌,map_congr → 𝓎,exists_cons_of_mem → 𝓜,mem_toFinset → 𝓪,mem_cons → 𝓴,exists_mem_of_ne_zero → 𝓸,prod_zero → 𝔒,map_zero → 𝔖,mem_map → 𝔘,prod_pos → 𝕆,prod_eq_zero_iff → 𝕊,prod → 𝕌,nodup_cons → 𝕍,card_zero → 𝕎,card_cons → 𝕏
+open Nat renaming find_min' → 𝓷,le_one_iff_eq_zero_or_eq_one → 𝓻,find_spec → 𝔎,find → 𝔢
+open Polynomial renaming eval_map → 𝒜,eval → 𝒞,eval_mul → 𝒢,eval_C → 𝒩,eval_sub → 𝒯,eval_X → 𝒴,coeff_eq_zero_of_natDegree_lt → 𝒷,leadingCoeff_ne_zero → 𝒸,map_ne_zero → 𝒹,eq_C_of_natDegree_eq_zero → 𝒽,IsRoot → 𝒾,eval_multiset_prod → 𝒿,natDegree_mul → 𝓀,monic_X_sub_C → 𝓁,aeval_def → 𝓂,natDegree_X_sub_C → 𝓅,eval_add → 𝓆,mem_roots → 𝓇,natDegree_map_eq_of_injective → 𝓈,derivative_map → 𝓋,natDegree_modByMonic_lt → 𝓍,natDegree_C → 𝓑,natDegree → 𝓔,modByMonic_add_div → 𝓖,natDegree_sub_le → 𝓙,map_mul → 𝓚,finsetSum_coeff → 𝓛,dvd_iff_isRoot → 𝓢,derivative_mul → 𝓣,natDegree_one → 𝓥,coeff_X_pow → 𝓦,coeff_C_mul → 𝓧,eq_X_add_C_of_natDegree_le_one → 𝓨,natDegree_eq_zero_of_isUnit → 𝓬,map_sum → 𝓮,map_pow → 𝓯,degree_C_mul_X_pow_le → 𝓰,map_X → 𝓱,map_C → 𝓲,aeval → 𝓳,natDegree_le_of_dvd → 𝓵,monic_of_injective → 𝓶,monic_X_pow_add → 𝓹,derivative_sub → 𝓺,degree_add_le → 𝓽,derivative_X → 𝓾,derivative_C → 𝓿,coeff_sub → 𝔁,coeff_one → 𝔂,coeff_mul → 𝔃,map_map → 𝔈,coeff_X → 𝔉,coeff_C → 𝔊,nodup_roots → 𝔤,natDegree_zero → 𝔥,natDegree_mul_le → 𝔦,natDegree_mul_C → 𝔧,natDegree_add_le → 𝔨,natDegree_add_eq_right_of_natDegree_lt → 𝔩,natDegree_add_eq_left_of_degree_lt → 𝔪,natDegree_X_pow → 𝔫,natDegree_X → 𝔬,monic_one → 𝔭,map_list_prod → 𝔮,map_add → 𝔯,leadingCoeff_mul → 𝔰,leadingCoeff_C → 𝔱,isUnit_iff → 𝔲,induction_on' → 𝔳,eval_one → 𝔴,eval_monomial → 𝔵,eval_list_prod → 𝔶,eval_eq_sum_range' → 𝔷,eval_eq_sum_range → 𝔸,derivative_monomial → 𝔹,derivative_add → 𝔾,degree_X_pow → 𝕀,coeff_map → 𝕁,coeff_derivative → 𝕂,coeff_add → 𝕃,Monic → 𝕄
+open Set renaming mem_singleton_iff → 𝔗
+
 
 open OMA.S_mo_107497
 
@@ -31,14 +42,14 @@ lemma realize_polynomialTerm_list {K : Type u} [Field K] {Γ₀ : Type v}
     have hrhs : (∑ i : Fin (a :: l).length,
           ((a :: l)[i]).realize assign * (tx.realize assign) ^ (i : ℕ)) =
         ∑ i : Fin (l.length + 1),
-          ((a :: l)[(i : ℕ)]'(Nat.lt_of_lt_of_eq i.isLt List.length_cons.symm)).realize assign *
+          ((a :: l)[(i : ℕ)]'(Nat.lt_of_lt_of_eq i.isLt 𝔞.symm               )).realize assign *
             (tx.realize assign) ^ (i : ℕ) :=
-      Fintype.sum_equiv (finCongr List.length_cons) _ _ (fun _ => rfl)
+      𝔙                 (finCongr 𝔞               ) _ _ (fun _ => rfl)
     rw [hstep, ih, hrhs, Fin.sum_univ_succ]
-    simp only [Fin.val_zero, pow_zero, mul_one, List.getElem_cons_zero,
-      Fin.val_succ, List.getElem_cons_succ, Fin.getElem_fin, Finset.mul_sum]
+    simp only [Fin.val_zero, pow_zero, mul_one, 𝕤                     ,
+      Fin.val_succ, 𝕥                     , Fin.getElem_fin, 𝓭             ]
     congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine 𝓩                rfl fun i _ => ?_
     ring
 
 lemma realize_polynomialTerm_ofFn {K : Type u} [Field K] {Γ₀ : Type v}
@@ -47,14 +58,14 @@ lemma realize_polynomialTerm_ofFn {K : Type u} [Field K] {Γ₀ : Type v}
     (assign : Empty ⊕ Fin (n + 3) → K)
     (hc : ∀ i : Fin (n + 1), assign (Sum.inr (Fin.castAdd 2 i)) = c i) :
     letI := valuedFieldStructure w
-    (polynomialTerm (List.ofFn fun i : Fin (n + 1) => .var (Sum.inr (Fin.castAdd 2 i))) tx).realize
+    (polynomialTerm (𝓼         fun i : Fin (n + 1) => .var (Sum.inr (Fin.castAdd 2 i))) tx).realize
         assign =
       (∑ i : Fin (n + 1), C (c i) * X ^ (i : ℕ)).eval (tx.realize assign) := by
   letI := valuedFieldStructure w
   rw [realize_polynomialTerm_list]
   simp only [eval_finset_sum, eval_mul, eval_C, eval_pow, eval_X]
-  refine Fintype.sum_equiv (finCongr List.length_ofFn) _ _ fun i => ?_
-  rw [Fin.getElem_fin, List.getElem_ofFn]
+  refine 𝔙                 (finCongr 𝕢               ) _ _ fun i => ?_
+  rw [Fin.getElem_fin, 𝕣                ]
   dsimp only [Term.realize]
   rw [hc, finCongr_apply_coe]
   exact congrArg (fun a => a * Term.realize assign tx ^ (i : ℕ))
@@ -77,21 +88,21 @@ lemma sentence_iff_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
     obtain ⟨x, hx⟩ := hsat c
     refine ⟨x, fun y => ?_⟩
     have hxy := hx y
-    change w ((polynomialTerm (List.ofFn fun i : Fin (n + 1) =>
+    change w ((polynomialTerm (𝓼         fun i : Fin (n + 1) =>
         .var (Sum.inr (Fin.castAdd 2 i)))
         (.var (Sum.inr (Fin.castSucc (Fin.last (n + 1)))))).realize
         (Sum.elim default (Fin.snoc (Fin.snoc c x) y))) ≤
-      w ((polynomialTerm (List.ofFn fun i : Fin (n + 1) =>
+      w ((polynomialTerm (𝓼         fun i : Fin (n + 1) =>
         .var (Sum.inr (Fin.castAdd 2 i)))
         (.var (Sum.inr (Fin.last (n + 2))))).realize
         (Sum.elim default (Fin.snoc (Fin.snoc c x) y))) at hxy
     have hP_eq : ∑ i : Fin (n + 1), C (c i) * X ^ (i : ℕ) = P := by
       ext k
       simp only [finset_sum_coeff, coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+        𝕔                 , 𝓉              , ↓reduceIte]
       by_cases hk : k < n + 1
       · have hsum : (∑ i : Fin (n + 1), if k = (i : ℕ) then c i else 0) = c ⟨k, hk⟩ := by
-          rw [Finset.sum_eq_single ⟨k, hk⟩]
+          rw [𝓘                    ⟨k, hk⟩]
           · simp
           · intro b _ hb
             have hne : k ≠ (b : ℕ) := fun h => hb (Fin.ext h.symm)
@@ -101,7 +112,7 @@ lemma sentence_iff_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
       · have hn_le : P.natDegree ≤ n := le_max_left _ _
         have hk' : P.natDegree < k := by omega
         rw [coeff_eq_zero_of_natDegree_lt hk']
-        refine Finset.sum_eq_zero fun i _ => ?_
+        refine 𝓐                  fun i _ => ?_
         have hne : k ≠ (i : ℕ) := fun h => hk (h ▸ i.isLt)
         simp [hne]
     have hc_assign : ∀ i : Fin (n + 1),
@@ -128,11 +139,11 @@ lemma sentence_iff_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
     let P : K[X] := ∑ i : Fin (n + 1), C (c i) * X ^ (i : ℕ)
     obtain ⟨x, hx⟩ := hPM P
     refine ⟨x, fun y => ?_⟩
-    change w ((polynomialTerm (List.ofFn fun i : Fin (n + 1) =>
+    change w ((polynomialTerm (𝓼         fun i : Fin (n + 1) =>
         .var (Sum.inr (Fin.castAdd 2 i)))
         (.var (Sum.inr (Fin.castSucc (Fin.last (n + 1)))))).realize
         (Sum.elim default (Fin.snoc (Fin.snoc c x) y))) ≤
-      w ((polynomialTerm (List.ofFn fun i : Fin (n + 1) =>
+      w ((polynomialTerm (𝓼         fun i : Fin (n + 1) =>
         .var (Sum.inr (Fin.castAdd 2 i)))
         (.var (Sum.inr (Fin.last (n + 2))))).realize
         (Sum.elim default (Fin.snoc (Fin.snoc c x) y)))
@@ -304,7 +315,7 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
     · left
       refine ⟨⟨0, fun _ _ _ _ => by simp [hR0]⟩, fun h => absurd hR0 h⟩
     · let RL := R.map (algebraMap K L)
-      have hRL0 : RL ≠ 0 := Polynomial.map_ne_zero hR0
+      have hRL0 : RL ≠ 0 := 𝒹                      hR0
       have hsplits : RL.Splits := IsAlgClosed.splits RL
       have hprod := hsplits.eq_prod_roots
       have hfin : ∃ y₀ : K, ∀ r ∈ RL.roots,
@@ -313,7 +324,7 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
             ∃ y₀ : K, ∀ r ∈ rs,
               (∃ y : K, dist B_L α y < v (α - r)) → dist B_L α y₀ < v (α - r) := by
           intro rs
-          induction rs using Multiset.induction_on with
+          induction rs using 𝒲                     with
           | empty => exact ⟨0, by simp⟩
           | @cons r rs ih =>
             obtain ⟨y₁, hy₁⟩ := ih
@@ -321,15 +332,15 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
             · obtain ⟨y₂, hy₂⟩ := hr
               by_cases hcmp : dist B_L α y₁ ≤ dist B_L α y₂
               · refine ⟨y₁, fun s hs hsex => ?_⟩
-                rcases Multiset.mem_cons.mp hs with rfl | hs'
+                rcases 𝓴.mp                 hs with rfl | hs'
                 · exact lt_of_le_of_lt hcmp hy₂
                 · exact hy₁ s hs' hsex
               · refine ⟨y₂, fun s hs hsex => ?_⟩
-                rcases Multiset.mem_cons.mp hs with rfl | hs'
+                rcases 𝓴.mp                 hs with rfl | hs'
                 · exact hy₂
                 · exact lt_trans (lt_of_not_ge hcmp) (hy₁ s hs' hsex)
             · refine ⟨y₁, fun s hs hsex => ?_⟩
-              rcases Multiset.mem_cons.mp hs with rfl | hs'
+              rcases 𝓴.mp                 hs with rfl | hs'
               · exact absurd hsex hr
               · exact hy₁ s hs' hsex
         exact hlist RL.roots
@@ -341,16 +352,16 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
                 if (∃ y : K, dist B_L α y < v (α - r)) then v (α - r) else dist B_L α x).prod := by
         intro x hx
         have hev : algebraMap K L (R.eval x) = RL.eval (algebraMap K L x) := by
-          rw [Polynomial.eval_map, Polynomial.eval₂_at_apply]
+          rw [𝒜                  , Polynomial.eval₂_at_apply]
         rw [hev]
         conv_lhs => rw [hprod]
-        simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_multiset_prod,
-          Multiset.map_map, Function.comp_def, map_mul, map_multiset_prod]
+        simp only [𝒢                  , 𝒩                , 𝒿                            ,
+          𝓌               , 𝓊                , map_mul, map_multiset_prod]
         congr 1
         · simp [RL]
         · congr 1
-          refine Multiset.map_congr rfl fun r hr => ?_
-          simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+          refine 𝓎                  rfl fun r hr => ?_
+          simp only [𝒯                  , 𝒴                , 𝒩                ]
           rcases hroot_cases r with hr1 | hr2
           · rw [if_pos hr1]
             have hlt : dist B_L α x < v (α - r) := lt_trans hx (hy₀ r hr hr1)
@@ -377,7 +388,7 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
             have hlc : 0 < v (algebraMap K L R.leadingCoeff) :=
               zero_lt_iff.mpr ((v.ne_zero_iff).mpr
                 ((map_ne_zero_iff (algebraMap K L) (RingHom.injective _)).mpr
-                  (Polynomial.leadingCoeff_ne_zero.mpr hR0)))
+                  (𝒸.mpr                               hR0)))
             refine mul_lt_mul_of_pos_left ?_ hlc
             have hle_elem : ∀ r ∈ RL.roots,
                 (if ∃ y : K, dist B_L α y < v (α - r) then v (α - r) else dist B_L α x₁) ≤
@@ -399,8 +410,8 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
                 (if ∃ y : K, dist B_L α y < v (α - r₀) then v (α - r₀) else dist B_L α x₂) := by
               rw [if_neg hr₀_neg, if_neg hr₀_neg]
               exact hx₁₂
-            obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem hr₀
-            rw [ht, Multiset.map_cons, Multiset.prod_cons, Multiset.map_cons, Multiset.prod_cons]
+            obtain ⟨t, ht⟩ := 𝓜                           hr₀
+            rw [ht, 𝒬                , 𝒪                 , 𝒬                , 𝒪                 ]
             have ht_le_gen : ∀ u : Multiset L,
                 (∀ r ∈ u, (if ∃ y : K, dist B_L α y < v (α - r) then v (α - r) else dist B_L α x₁) ≤
                   (if ∃ y : K, dist B_L α y < v (α - r) then v (α - r) else dist B_L α x₂)) →
@@ -409,20 +420,20 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
                 (u.map fun r =>
                   if ∃ y : K, dist B_L α y < v (α - r) then v (α - r) else dist B_L α x₂).prod := by
               intro u hu
-              induction u using Multiset.induction_on with
+              induction u using 𝒲                     with
               | empty => simp
               | @cons s u ih =>
-                simp only [Multiset.map_cons, Multiset.prod_cons]
-                exact mul_le_mul (hu s (Multiset.mem_cons_self _ _))
-                  (ih fun r hr => hu r (Multiset.mem_cons_of_mem hr)) zero_le zero_le
-            have ht_le := ht_le_gen t fun r hr => hle_elem r (ht ▸ Multiset.mem_cons_of_mem hr)
+                simp only [𝒬                , 𝒪                 ]
+                exact mul_le_mul (hu s (𝒶                      _ _))
+                  (ih fun r hr => hu r (𝒥                        hr)) zero_le zero_le
+            have ht_le := ht_le_gen t fun r hr => hle_elem r (ht ▸ 𝒥                        hr)
             have ht_pos :
                 0 < (t.map fun r =>
                   if ∃ y : K, dist B_L α y < v (α - r) then v (α - r) else dist B_L α x₁).prod := by
-              refine Multiset.prod_pos fun r hr => ?_
-              rw [Multiset.mem_map] at hr
+              refine 𝕆                 fun r hr => ?_
+              rw [𝔘               ] at hr
               obtain ⟨s, hs, rfl⟩ := hr
-              exact hpos_elem s (ht ▸ Multiset.mem_cons_of_mem hs)
+              exact hpos_elem s (ht ▸ 𝒥                        hs)
             exact mul_lt_mul_of_lt_of_le_of_pos_of_nonneg hlt_r₀ ht_le ht_pos zero_le
           exact (Valuation.isEquiv_iff_val_lt_val.mp hBL).mp hlt_prod
         right
@@ -443,7 +454,7 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
         · have heq_v : v (algebraMap K L (R.eval x₁)) = v (algebraMap K L (R.eval x₂)) := by
             rw [heval_v x₁ hx₁, heval_v x₂ hx₂]
             congr 1
-            exact congrArg Multiset.prod (Multiset.map_congr rfl fun r hr => by
+            exact congrArg 𝕌             (𝓎                  rfl fun r hr => by
               rw [if_pos (hex2 r hr), if_pos (hex2 r hr)])
           exact (Valuation.IsEquiv.eq_iff hBL).mp heq_v
         · intro hev0
@@ -451,8 +462,8 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
           rw [heval_v x hx] at hv0
           rcases mul_eq_zero.mp hv0 with hlc0 | hprod0
           · rw [v.zero_iff, map_eq_zero_iff (algebraMap K L) (RingHom.injective _)] at hlc0
-            exact Polynomial.leadingCoeff_ne_zero.mpr hR0 hlc0
-          · rw [Multiset.prod_eq_zero_iff, Multiset.mem_map] at hprod0
+            exact 𝒸.mpr                               hR0 hlc0
+          · rw [𝕊                        , 𝔘               ] at hprod0
             obtain ⟨r, hr, hrg⟩ := hprod0
             rw [if_pos (hex2 r hr)] at hrg
             obtain ⟨y, hy⟩ := hex2 r hr
@@ -461,10 +472,10 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
         · exact lt_trans hx (hy₀ r hr (hex2 r hr))
   have hminpoly_not_ev : ¬ EvConst (minpoly K α) := by
     have hMP0 : minpoly K α ≠ 0 :=
-      minpoly.ne_zero (Algebra.IsAlgebraic.isAlgebraic (R := K) α).isIntegral
+      minpoly.ne_zero (𝒰                               (R := K) α).isIntegral
     have hα_root : α ∈ ((minpoly K α).map (algebraMap K L)).roots := by
-      rw [Polynomial.mem_roots (Polynomial.map_ne_zero hMP0), Polynomial.IsRoot,
-        Polynomial.eval_map, ← Polynomial.aeval_def, minpoly.aeval]
+      rw [𝓇                    (𝒹                      hMP0), 𝒾                ,
+        𝒜                  , ← 𝓂                   , minpoly.aeval]
     rcases hpoly_dichotomy (minpoly K α) with ⟨_, hmem⟩ | ⟨_, hnev, _⟩
     · exfalso
       obtain ⟨y₀, hy₀⟩ := hmem hMP0
@@ -475,54 +486,54 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
     · exact hnev
   have hex_Q : ∃ m : ℕ, ∃ Q : K[X], Q ≠ 0 ∧ ¬ EvConst Q ∧ Q.natDegree = m :=
     ⟨(minpoly K α).natDegree, minpoly K α,
-      minpoly.ne_zero (Algebra.IsAlgebraic.isAlgebraic (R := K) α).isIntegral,
+      minpoly.ne_zero (𝒰                               (R := K) α).isIntegral,
       hminpoly_not_ev, rfl⟩
   classical
-  let n := Nat.find hex_Q
-  obtain ⟨Q_raw, hQraw0, hQraw_nev, hQraw_deg⟩ := Nat.find_spec hex_Q
+  let n := 𝔢        hex_Q
+  obtain ⟨Q_raw, hQraw0, hQraw_nev, hQraw_deg⟩ := 𝔎             hex_Q
   let Q := Q_raw * C (Q_raw.leadingCoeff⁻¹)
   have hQ_monic : Q.Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C]
-    exact mul_inv_cancel₀ (Polynomial.leadingCoeff_ne_zero.mpr hQraw0)
+    rw [𝕄               , 𝔰                          , 𝔱                        ]
+    exact mul_inv_cancel₀ (𝒸.mpr                               hQraw0)
   have hQ0 : Q ≠ 0 := hQ_monic.ne_zero
   have hQ_deg : Q.natDegree = n := by
     dsimp only [n]
     rw [← hQraw_deg]
-    exact Polynomial.natDegree_mul_C (inv_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hQraw0))
+    exact 𝔧                          (inv_ne_zero (𝒸.mpr                               hQraw0))
   have hQ_nev : ¬ EvConst Q := by
     intro ⟨y₀, hy₀⟩
     apply hQraw_nev
     refine ⟨y₀, fun x₁ x₂ hx₁ hx₂ => ?_⟩
     have heq := hy₀ x₁ x₂ hx₁ hx₂
-    simp only [Q, Polynomial.eval_mul, Polynomial.eval_C, map_mul] at heq
+    simp only [Q, 𝒢                  , 𝒩                , map_mul] at heq
     have hinv0 : w (Q_raw.leadingCoeff⁻¹) ≠ 0 :=
-      (w.ne_zero_iff).mpr (inv_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hQraw0))
+      (w.ne_zero_iff).mpr (inv_ne_zero (𝒸.mpr                               hQraw0))
     exact mul_right_cancel₀ hinv0 heq
   have hQ_min : ∀ R : K[X], R ≠ 0 → ¬ EvConst R → Q.natDegree ≤ R.natDegree := by
     intro R hR0 hRnev
     rw [hQ_deg]
-    exact Nat.find_min' hex_Q ⟨R, hR0, hRnev, rfl⟩
+    exact 𝓷             hex_Q ⟨R, hR0, hRnev, rfl⟩
   have hQ_deg_ge2 : 2 ≤ Q.natDegree := by
     by_contra hlt
     have hle1 : Q.natDegree ≤ 1 := by omega
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle1 with hd0 | hd1
+    rcases 𝓻.mp                                hle1 with hd0 | hd1
     · apply hQ_nev
       refine ⟨0, fun x₁ x₂ _ _ => ?_⟩
-      rw [Polynomial.eq_C_of_natDegree_eq_zero hd0]
+      rw [𝒽                                    hd0]
       simp
     · apply hQ_nev
       have hQ_form : Q = X + C (Q.coeff 0) := by
         have hlc1 : Q.coeff 1 = 1 := by
           rw [← hd1]
           exact hQ_monic.coeff_natDegree
-        conv_lhs => rw [Polynomial.eq_X_add_C_of_natDegree_le_one hle1, hlc1, map_one, one_mul]
+        conv_lhs => rw [𝓨                                         hle1, hlc1, map_one, one_mul]
       let a : K := -Q.coeff 0
       refine ⟨a, fun x₁ x₂ hx₁ hx₂ => ?_⟩
       have hev : ∀ x : K, dist B_L α x < dist B_L α a →
           v (algebraMap K L (Q.eval x)) = dist B_L α a := by
         intro x hx
         rw [hQ_form]
-        simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+        simp only [𝓆                  , 𝒴                , 𝒩                ]
         have hsub : algebraMap K L (x + Q.coeff 0) =
             (algebraMap K L x - α) - (algebraMap K L a - α) := by
           simp only [a, _root_.map_neg, _root_.map_add]
@@ -532,8 +543,8 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
       exact (Valuation.IsEquiv.eq_iff hBL).mp ((hev x₁ hx₁).trans (hev x₂ hx₂).symm)
   have hQ_irr : Irreducible Q := by
     refine ⟨fun hu => by
-      obtain ⟨r, _, hr⟩ := Polynomial.isUnit_iff.mp hu
-      rw [← hr, Polynomial.natDegree_C] at hQ_deg_ge2
+      obtain ⟨r, _, hr⟩ := 𝔲.mp                     hu
+      rw [← hr, 𝓑                     ] at hQ_deg_ge2
       omega, fun A B hAB => ?_⟩
     by_contra hnot
     push Not at hnot
@@ -543,16 +554,16 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
     have hdegA_pos : 0 < A.natDegree := by
       by_contra h0
       have hA0' : A.natDegree = 0 := by omega
-      rw [Polynomial.eq_C_of_natDegree_eq_zero hA0'] at hnA hA0
+      rw [𝒽                                    hA0'] at hnA hA0
       exact hnA (isUnit_C.mpr (Ne.isUnit (by simpa using hA0)))
     have hdegB_pos : 0 < B.natDegree := by
       by_contra h0
       have hB0' : B.natDegree = 0 := by omega
-      rw [Polynomial.eq_C_of_natDegree_eq_zero hB0'] at hnB hB0
+      rw [𝒽                                    hB0'] at hnB hB0
       exact hnB (isUnit_C.mpr (Ne.isUnit (by simpa using hB0)))
     have hdeg_sum : Q.natDegree = A.natDegree + B.natDegree := by
       rw [hAB]
-      exact Polynomial.natDegree_mul hA0 hB0
+      exact 𝓀                        hA0 hB0
     have hAlt : A.natDegree < Q.natDegree := by omega
     have hBlt : B.natDegree < Q.natDegree := by omega
     have hEvA : EvConst A := by
@@ -567,11 +578,11 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
     rcases le_total (dist B_L α yA) (dist B_L α yB) with hAB_le | hBA_le
     · refine ⟨yA, fun x₁ x₂ hx₁ hx₂ => ?_⟩
       rw [hAB]
-      simp only [Polynomial.eval_mul, map_mul]
+      simp only [𝒢                  , map_mul]
       rw [hyA x₁ x₂ hx₁ hx₂, hyB x₁ x₂ (lt_of_lt_of_le hx₁ hAB_le) (lt_of_lt_of_le hx₂ hAB_le)]
     · refine ⟨yB, fun x₁ x₂ hx₁ hx₂ => ?_⟩
       rw [hAB]
-      simp only [Polynomial.eval_mul, map_mul]
+      simp only [𝒢                  , map_mul]
       rw [hyA x₁ x₂ (lt_of_lt_of_le hx₁ hBA_le) (lt_of_lt_of_le hx₂ hBA_le), hyB x₁ x₂ hx₁ hx₂]
   have h_small_ev : ∀ R : K[X], R = 0 ∨ R.natDegree < Q.natDegree → EvConst R := by
     intro R hR
@@ -583,7 +594,7 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
   let : Fact (Irreducible Q) := ⟨hQ_irr⟩
   let E := AdjoinRoot Q
   have : FiniteDimensional K E := (AdjoinRoot.powerBasis hQ0).finite
-  have : Algebra.IsAlgebraic K E := Algebra.IsAlgebraic.of_finite K E
+  have : Algebra.IsAlgebraic K E := 𝔜                             K E
   let constVal (R : K[X]) : Γ₀ :=
     if h : EvConst R then w (R.eval (Classical.choose (hno (Classical.choose h)))) else 0
   have hconstVal_eq : ∀ R : K[X], ∀ y : K,
@@ -607,18 +618,18 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
     exact (hy x z hx hzy).trans (hy' z x₀ hzy' hx₀)
   have hconstVal_C : ∀ c : K, constVal (C c) = w c := by
     intro c
-    simpa [Polynomial.eval_C] using
+    simpa [𝒩                ] using
       (hconstVal_eq (C c) 0 (fun _ _ _ _ => by simp) _ (Classical.choose_spec (hno 0))).symm
   have hQ_ne1 : Q ≠ 1 := by
     intro h
-    rw [h, Polynomial.natDegree_one] at hQ_deg_ge2
+    rw [h, 𝓥                       ] at hQ_deg_ge2
     omega
   have hrep_exists : ∀ z : E, ∃ R : K[X], R.natDegree < Q.natDegree ∧ AdjoinRoot.mk Q R = z := by
     intro z
     obtain ⟨r, rfl⟩ := AdjoinRoot.mk_surjective z
-    refine ⟨r %ₘ Q, Polynomial.natDegree_modByMonic_lt r hQ_monic hQ_ne1, ?_⟩
+    refine ⟨r %ₘ Q, 𝓍                                  r hQ_monic hQ_ne1, ?_⟩
     rw [AdjoinRoot.mk_eq_mk]
-    have hdiv := Polynomial.modByMonic_add_div r Q
+    have hdiv := 𝓖                             r Q
     have hsub : r %ₘ Q - r = -(Q * (r /ₘ Q)) := by
       calc r %ₘ Q - r = r %ₘ Q - (r %ₘ Q + Q * (r /ₘ Q)) := by rw [hdiv]
         _ = -(Q * (r /ₘ Q)) := by ring
@@ -634,9 +645,9 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
     intro R₁ R₂ h1 h2 hmk
     rw [AdjoinRoot.mk_eq_mk] at hmk
     by_contra hne
-    have hle := Polynomial.natDegree_le_of_dvd hmk (sub_ne_zero.mpr hne)
+    have hle := 𝓵                              hmk (sub_ne_zero.mpr hne)
     have hlt : (R₁ - R₂).natDegree < Q.natDegree :=
-      lt_of_le_of_lt (Polynomial.natDegree_sub_le R₁ R₂) (max_lt h1 h2)
+      lt_of_le_of_lt (𝓙                           R₁ R₂) (max_lt h1 h2)
     exact not_lt_of_ge hle hlt
   have hconstVal_mul_mod : ∀ R₁ R₂ : K[X],
       R₁.natDegree < Q.natDegree → R₂.natDegree < Q.natDegree →
@@ -644,20 +655,20 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
     intro R₁ R₂ h1 h2
     let R₁₂ := (R₁ * R₂) %ₘ Q
     let A := (R₁ * R₂) /ₘ Q
-    have hdiv : R₁₂ + Q * A = R₁ * R₂ := Polynomial.modByMonic_add_div (R₁ * R₂) Q
+    have hdiv : R₁₂ + Q * A = R₁ * R₂ := 𝓖                             (R₁ * R₂) Q
     have h12_deg : R₁₂.natDegree < Q.natDegree :=
-      Polynomial.natDegree_modByMonic_lt (R₁ * R₂) hQ_monic hQ_ne1
+      𝓍                                  (R₁ * R₂) hQ_monic hQ_ne1
     have hA_deg : A = 0 ∨ A.natDegree < Q.natDegree := by
       by_cases hA0 : A = 0
       · exact Or.inl hA0
       · right
         have hQA_deg : (Q * A).natDegree = Q.natDegree + A.natDegree :=
-          Polynomial.natDegree_mul hQ0 hA0
+          𝓀                        hQ0 hA0
         have hmul_le : (R₁ * R₂).natDegree ≤ R₁.natDegree + R₂.natDegree :=
-          Polynomial.natDegree_mul_le
+          𝔦                          
         have hlt_deg : R₁₂.natDegree < (Q * A).natDegree := by omega
         have hsum_deg : (R₁₂ + Q * A).natDegree = (Q * A).natDegree :=
-          Polynomial.natDegree_add_eq_right_of_natDegree_lt hlt_deg
+          𝔩                                                 hlt_deg
         rw [hdiv] at hsum_deg
         omega
     rcases eq_or_ne A 0 with hA0 | hA0
@@ -673,18 +684,18 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
         have hcv2 := hconstVal_eq R₂ y2 hy2 x hx2
         have hcv12 := hconstVal_eq R₁₂ y1 (fun a b ha hb => by
           rw [hR_eq]
-          simp only [Polynomial.eval_mul, map_mul]
+          simp only [𝒢                  , map_mul]
           rw [hy1 a b ha hb, hy2 a b (lt_of_lt_of_le ha h12) (lt_of_lt_of_le hb h12)]) x hx
-        rw [← hcv12, hR_eq, Polynomial.eval_mul, map_mul, hcv1, hcv2]
+        rw [← hcv12, hR_eq, 𝒢                  , map_mul, hcv1, hcv2]
       · obtain ⟨x, hx⟩ := hno y2
         have hx1 := lt_of_lt_of_le hx h21
         have hcv1 := hconstVal_eq R₁ y1 hy1 x hx1
         have hcv2 := hconstVal_eq R₂ y2 hy2 x hx
         have hcv12 := hconstVal_eq R₁₂ y2 (fun a b ha hb => by
           rw [hR_eq]
-          simp only [Polynomial.eval_mul, map_mul]
+          simp only [𝒢                  , map_mul]
           rw [hy1 a b (lt_of_lt_of_le ha h21) (lt_of_lt_of_le hb h21), hy2 a b ha hb]) x hx
-        rw [← hcv12, hR_eq, Polynomial.eval_mul, map_mul, hcv1, hcv2]
+        rw [← hcv12, hR_eq, 𝒢                  , map_mul, hcv1, hcv2]
     · obtain ⟨y1, hy1⟩ := h_small_ev R₁ (Or.inr h1)
       obtain ⟨y2, hy2⟩ := h_small_ev R₂ (Or.inr h2)
       obtain ⟨y12, hy12⟩ := h_small_ev R₁₂ (Or.inr h12_deg)
@@ -727,9 +738,9 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
           have : Q * A = R₁ * R₂ - R₁₂ := by
             calc Q * A = R₁₂ + Q * A - R₁₂ := by ring
               _ = R₁ * R₂ - R₁₂ := by rw [hdiv]
-          rw [this, Polynomial.eval_sub]
+          rw [this, 𝒯                  ]
         have hdist_val : w ((R₁ * R₂).eval x) ≠ w (R₁₂.eval x) := by
-          rw [Polynomial.eval_mul, map_mul, h1x, h2x, h12x]
+          rw [𝒢                  , map_mul, h1x, h2x, h12x]
           exact ne_comm.mpr hne
         have hsub_val : w ((R₁ * R₂).eval x - R₁₂.eval x) =
             max (w ((R₁ * R₂).eval x)) (w (R₁₂.eval x)) := by
@@ -738,8 +749,8 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
           · exact absurd heq' hdist_val
           · rw [w.map_sub_eq_of_lt_left hgt, max_eq_left hgt.le]
         have heq_w : w ((Q * A).eval x) = w (Q.eval x) * constVal A := by
-          rw [Polynomial.eval_mul, map_mul, hAx]
-        rw [← heq_w, heq, hsub_val, Polynomial.eval_mul, map_mul, h1x, h2x, h12x]
+          rw [𝒢                  , map_mul, hAx]
+        rw [← heq_w, heq, hsub_val, 𝒢                  , map_mul, h1x, h2x, h12x]
       have hq1 := hQA_val x₁ hx₁
       have hq2 := hQA_val x₂ hx₂
       exact mul_right_cancel₀ hA_pos (hq1.trans hq2.symm)
@@ -747,12 +758,12 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
     { toFun := fun z => constVal (rep z)
       map_zero' := by
         have hrep0 : rep 0 = 0 := hrep_unique (rep 0) 0 (hrep_deg 0)
-          (by rw [Polynomial.natDegree_zero]; omega) (by rw [hrep_mk, map_zero])
+          (by rw [𝔥                        ]; omega) (by rw [hrep_mk, map_zero])
         rw [hrep0]
         simpa using hconstVal_C 0
       map_one' := by
         have hrep1 : rep 1 = 1 := hrep_unique (rep 1) 1 (hrep_deg 1)
-          (by rw [Polynomial.natDegree_one]; omega) (by rw [hrep_mk, map_one])
+          (by rw [𝓥                       ]; omega) (by rw [hrep_mk, map_one])
         rw [hrep1]
         simpa using hconstVal_C 1
       map_mul' := fun z₁ z₂ => by
@@ -760,7 +771,7 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
           have hz12 : z₁ * z₂ = AdjoinRoot.mk Q (rep z₁ * rep z₂) := by
             rw [map_mul, hrep_mk z₁, hrep_mk z₂]
           rw [hz12, AdjoinRoot.mk_eq_mk]
-          have hdiv := Polynomial.modByMonic_add_div (rep z₁ * rep z₂) Q
+          have hdiv := 𝓖                             (rep z₁ * rep z₂) Q
           have hsub : (rep z₁ * rep z₂) %ₘ Q - rep z₁ * rep z₂ =
               -(Q * ((rep z₁ * rep z₂) /ₘ Q)) := by
             calc (rep z₁ * rep z₂) %ₘ Q - rep z₁ * rep z₂
@@ -770,16 +781,16 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
           exact dvd_neg.mpr (dvd_mul_right Q _)
         have hQ_ne1 : Q ≠ 1 := by
           intro h
-          rw [h, Polynomial.natDegree_one] at hQ_deg_ge2
+          rw [h, 𝓥                       ] at hQ_deg_ge2
           omega
         have hrep_eq : rep (z₁ * z₂) = (rep z₁ * rep z₂) %ₘ Q :=
-          hrep_unique _ _ (hrep_deg _) (Polynomial.natDegree_modByMonic_lt _ hQ_monic hQ_ne1)
+          hrep_unique _ _ (hrep_deg _) (𝓍                                  _ hQ_monic hQ_ne1)
             (by rw [hrep_mk, hmk])
         rw [hrep_eq]
         exact hconstVal_mul_mod (rep z₁) (rep z₂) (hrep_deg z₁) (hrep_deg z₂)
       map_add_le_max' := fun z₁ z₂ => by
         have hsum_deg : (rep z₁ + rep z₂).natDegree < Q.natDegree :=
-          lt_of_le_of_lt (Polynomial.natDegree_add_le (rep z₁) (rep z₂))
+          lt_of_le_of_lt (𝔨                           (rep z₁) (rep z₂))
             (max_lt (hrep_deg z₁) (hrep_deg z₂))
         have hrep_sum : rep (z₁ + z₂) = rep z₁ + rep z₂ :=
           hrep_unique _ _ (hrep_deg _) hsum_deg (by rw [hrep_mk, map_add, hrep_mk, hrep_mk])
@@ -801,13 +812,13 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
         rw [← hconstVal_eq (rep z₁ + rep z₂) y12 hy12 x (lt_of_lt_of_le hx hy_12),
           ← hconstVal_eq (rep z₁) y1 hy1 x (lt_of_lt_of_le hx hy_1),
           ← hconstVal_eq (rep z₂) y2 hy2 x (lt_of_lt_of_le hx hy_2),
-          Polynomial.eval_add]
+          𝓆                  ]
         exact w.map_add _ _ }
   have hvE_map : ∀ a : K, vE (algebraMap K E a) = w a := by
     intro a
     change constVal (rep (AdjoinRoot.mk Q (C a))) = w a
     have hrep_a : rep (AdjoinRoot.mk Q (C a)) = C a :=
-      hrep_unique _ _ (hrep_deg _) (by rw [Polynomial.natDegree_C]; omega) (by rw [hrep_mk])
+      hrep_unique _ _ (hrep_deg _) (by rw [𝓑                     ]; omega) (by rw [hrep_mk])
     rw [hrep_a]
     exact hconstVal_C a
   let B := vE.valuationSubring
@@ -865,8 +876,8 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
         · rw [← Valuation.isEquiv_iff_val_lt_one.mp (Valuation.isEquiv_valuation_valuationSubring vE)]
           have hsub_deg : (rep z - C a).natDegree < Q.natDegree := by
             have hCa : (C a).natDegree < Q.natDegree := by
-              rw [Polynomial.natDegree_C]; omega
-            exact lt_of_le_of_lt (Polynomial.natDegree_sub_le (rep z) (C a))
+              rw [𝓑                     ]; omega
+            exact lt_of_le_of_lt (𝓙                           (rep z) (C a))
               (max_lt (hrep_deg z) hCa)
           have hrep_sub : rep (z - algebraMap K E a) = rep z - C a :=
             hrep_unique _ _ (hrep_deg _) hsub_deg (by
@@ -882,7 +893,7 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
           obtain ⟨y', hy'1, hy'2⟩ := hz_both
           obtain ⟨x, hx⟩ := hno y'
           have hcv_sub := hconstVal_eq (rep z - C a) y_sub hy_sub x (lt_of_lt_of_le hx hy'2)
-          rw [← hcv_sub, Polynomial.eval_sub, Polynomial.eval_C]
+          rw [← hcv_sub, 𝒯                  , 𝒩                ]
           have hx_lt_x₀ : dist B_L α x < dist B_L α x₀ := lt_of_lt_of_le hx hy'1
           have hx₀_lt_y2 : dist B_L α x₀ < dist B_L α y₂ := lt_of_lt_of_le hx₀ hy_2
           have ha0 : a ≠ 0 := (hy₂ x₀ hx₀_lt_y2).1
@@ -895,10 +906,10 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
                   (RL.roots.map fun r => algebraMap K L x' - r).prod := by
               intro x'
               have hev : algebraMap K L ((rep z).eval x') = RL.eval (algebraMap K L x') := by
-                rw [Polynomial.eval_map, Polynomial.eval₂_at_apply]
+                rw [𝒜                  , Polynomial.eval₂_at_apply]
               rw [hev]
               conv_lhs => rw [hprod]
-              simp [RL, Polynomial.eval_multiset_prod, Multiset.map_map]
+              simp [RL, 𝒿                            , 𝓌               ]
             have hratio : algebraMap K L ((rep z).eval x) / algebraMap K L a =
                 (RL.roots.map fun r =>
                   1 + (algebraMap K L x - algebraMap K L x₀) / (algebraMap K L x₀ - r)).prod := by
@@ -906,7 +917,7 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
               have ha_eq := hv_div x₀
               change algebraMap K L a = _ at ha_eq
               rw [ha_eq, mul_div_mul_left _ _ ((map_ne_zero_iff (algebraMap K L)
-                (RingHom.injective _)).mpr (Polynomial.leadingCoeff_ne_zero.mpr hRz0))]
+                (RingHom.injective _)).mpr (𝒸.mpr                               hRz0))]
               have heq_fac : ∀ r ∈ RL.roots,
                   (algebraMap K L x - r) / (algebraMap K L x₀ - r) =
                     1 + (algebraMap K L x - algebraMap K L x₀) / (algebraMap K L x₀ - r) := by
@@ -929,27 +940,27 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
                   (rs.map fun r => 1 + (algebraMap K L x - algebraMap K L x₀) /
                     (algebraMap K L x₀ - r)).prod := by
                 intro rs hrs
-                induction rs using Multiset.induction_on with
+                induction rs using 𝒲                     with
                 | empty => simp
                 | @cons r rs ih =>
-                  simp only [Multiset.map_cons, Multiset.prod_cons]
-                  rw [mul_div_mul_comm, hrs r (Multiset.mem_cons_self _ _),
-                    ih (fun s hs => hrs s (Multiset.mem_cons_of_mem hs))]
+                  simp only [𝒬                , 𝒪                 ]
+                  rw [mul_div_mul_comm, hrs r (𝒶                      _ _),
+                    ih (fun s hs => hrs s (𝒥                        hs))]
               exact h_prod_div RL.roots heq_fac
             have h_prod_sub_one : ∀ rs : Multiset L,
                 (∀ r ∈ rs, v ((algebraMap K L x - algebraMap K L x₀) / (algebraMap K L x₀ - r)) < 1) →
                 v ((rs.map fun r => 1 + (algebraMap K L x - algebraMap K L x₀) /
                   (algebraMap K L x₀ - r)).prod - 1) < 1 := by
               intro rs hrs
-              induction rs using Multiset.induction_on with
+              induction rs using 𝒲                     with
               | empty => simp
               | @cons r rs ih =>
-                simp only [Multiset.map_cons, Multiset.prod_cons]
+                simp only [𝒬                , 𝒪                 ]
                 set u := (algebraMap K L x - algebraMap K L x₀) / (algebraMap K L x₀ - r)
                 set P := (rs.map fun s => 1 + (algebraMap K L x - algebraMap K L x₀) /
                   (algebraMap K L x₀ - s)).prod
-                have hu : v u < 1 := hrs r (Multiset.mem_cons_self _ _)
-                have hP : v (P - 1) < 1 := ih (fun s hs => hrs s (Multiset.mem_cons_of_mem hs))
+                have hu : v u < 1 := hrs r (𝒶                      _ _)
+                have hP : v (P - 1) < 1 := ih (fun s hs => hrs s (𝒥                        hs))
                 have hP_le : v P ≤ 1 := by
                   have : P = (P - 1) + 1 := by ring
                   rw [this]
@@ -1004,11 +1015,11 @@ private lemma exists_min_dist {K : Type u} [Field K] {Γ₀ : Type v}
     intro h
     have hcoeff := congrArg (fun p : K[X] => p.coeff 1) h
     simp at hcoeff
-  have hle := Polynomial.natDegree_le_of_dvd hdvd hne0
-  have hCa_deg : (C a).natDegree ≤ 1 := by rw [Polynomial.natDegree_C]; omega
-  have hX_deg : (X : K[X]).natDegree ≤ 1 := by rw [Polynomial.natDegree_X]
+  have hle := 𝓵                              hdvd hne0
+  have hCa_deg : (C a).natDegree ≤ 1 := by rw [𝓑                     ]; omega
+  have hX_deg : (X : K[X]).natDegree ≤ 1 := by rw [𝔬                     ]
   have hdeg_le1 : (C a - X).natDegree ≤ 1 :=
-    le_trans (Polynomial.natDegree_sub_le (C a) X) (max_le hCa_deg hX_deg)
+    le_trans (𝓙                           (C a) X) (max_le hCa_deg hX_deg)
   omega
 
 theorem polyMin_of_isAlgebraicallyMaximal {K : Type u} [Field K] {Γ₀ : Type v}
@@ -1019,22 +1030,22 @@ theorem polyMin_of_isAlgebraicallyMaximal {K : Type u} [Field K] {Γ₀ : Type v
   · exact ⟨0, fun y => by simp [hP0]⟩
   by_cases hdeg : P.natDegree = 0
   · refine ⟨0, fun y => ?_⟩
-    rw [Polynomial.eq_C_of_natDegree_eq_zero hdeg]
+    rw [𝒽                                    hdeg]
     simp
   have hdeg_pos : 0 < P.natDegree := Nat.pos_of_ne_zero hdeg
   let L := AlgebraicClosure K
   obtain ⟨B_L, hBL⟩ := exists_valuationSubring_extension (L := L) w
   let v := B_L.valuation
   let PL := P.map (algebraMap K L)
-  have hPL0 : PL ≠ 0 := Polynomial.map_ne_zero hP0
+  have hPL0 : PL ≠ 0 := 𝒹                      hP0
   have hsplits : PL.Splits := IsAlgClosed.splits PL
   have hprod := hsplits.eq_prod_roots
   have hroots_ne : PL.roots ≠ 0 := by
     intro h0
     have hdeg_PL : PL.natDegree = P.natDegree :=
-      Polynomial.natDegree_map_eq_of_injective (RingHom.injective (algebraMap K L)) P
+      𝓈                                        (RingHom.injective (algebraMap K L)) P
     have := hsplits.natDegree_eq_card_roots
-    rw [h0, Multiset.card_zero, hdeg_PL] at this
+    rw [h0, 𝕎                 , hdeg_PL] at this
     omega
   classical
   let a : L → K := fun r => Classical.choose (exists_min_dist w hMax B_L hBL r)
@@ -1057,32 +1068,32 @@ theorem polyMin_of_isAlgebraicallyMaximal {K : Type u} [Field K] {Γ₀ : Type v
       rw [heq, v.map_add_eq_of_lt_left hle]
   let S : Finset K := PL.roots.toFinset.image a
   have hS_ne : S.Nonempty := by
-    obtain ⟨r, hr⟩ := Multiset.exists_mem_of_ne_zero hroots_ne
-    exact ⟨a r, Finset.mem_image_of_mem a (Multiset.mem_toFinset.mpr hr)⟩
-  obtain ⟨x₀, _, hx₀_min⟩ := Finset.exists_min_image S (fun x => w (P.eval x)) hS_ne
+    obtain ⟨r, hr⟩ := 𝓸                              hroots_ne
+    exact ⟨a r, 𝒵                       a (𝓪.mpr                     hr)⟩
+  obtain ⟨x₀, _, hx₀_min⟩ := 𝔄                       S (fun x => w (P.eval x)) hS_ne
   refine ⟨x₀, fun y => ?_⟩
   have hS_roots_ne : PL.roots.toFinset.Nonempty := by
-    obtain ⟨r, hr⟩ := Multiset.exists_mem_of_ne_zero hroots_ne
-    exact ⟨r, Multiset.mem_toFinset.mpr hr⟩
+    obtain ⟨r, hr⟩ := 𝓸                              hroots_ne
+    exact ⟨r, 𝓪.mpr                     hr⟩
   obtain ⟨r₀, hr₀_mem, hr₀_min⟩ :=
-    Finset.exists_min_image PL.roots.toFinset (fun r => w (y - a r)) hS_roots_ne
-  have haj_mem : a r₀ ∈ S := Finset.mem_image_of_mem a hr₀_mem
+    𝔄                       PL.roots.toFinset (fun r => w (y - a r)) hS_roots_ne
+  have haj_mem : a r₀ ∈ S := 𝒵                       a hr₀_mem
   have hv_le : v (algebraMap K L (P.eval (a r₀))) ≤ v (algebraMap K L (P.eval y)) := by
     have hev : ∀ x : K, v (algebraMap K L (P.eval x)) =
         v (algebraMap K L P.leadingCoeff) *
           (PL.roots.map fun r => max (v (algebraMap K L (x - a r))) (dist B_L r (a r))).prod := by
       intro x
       have hev' : algebraMap K L (P.eval x) = PL.eval (algebraMap K L x) := by
-        rw [Polynomial.eval_map, Polynomial.eval₂_at_apply]
+        rw [𝒜                  , Polynomial.eval₂_at_apply]
       rw [hev']
       conv_lhs => rw [hprod]
-      simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_multiset_prod,
-        Multiset.map_map, Function.comp_def, map_mul, map_multiset_prod]
+      simp only [𝒢                  , 𝒩                , 𝒿                            ,
+        𝓌               , 𝓊                , map_mul, map_multiset_prod]
       congr 1
       · simp [PL]
       · congr 1
-        refine Multiset.map_congr rfl fun r _ => ?_
-        simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+        refine 𝓎                  rfl fun r _ => ?_
+        simp only [𝒯                  , 𝒴                , 𝒩                ]
         exact hmax_formula r x
     rw [hev (a r₀), hev y]
     refine mul_le_mul_of_nonneg_left ?_ zero_le
@@ -1090,12 +1101,12 @@ theorem polyMin_of_isAlgebraicallyMaximal {K : Type u} [Field K] {Γ₀ : Type v
         (s.map fun r => max (v (algebraMap K L (a r₀ - a r))) (dist B_L r (a r))).prod ≤
           (s.map fun r => max (v (algebraMap K L (y - a r))) (dist B_L r (a r))).prod := by
       intro s hs
-      induction s using Multiset.induction_on with
+      induction s using 𝒲                     with
       | empty => simp
       | @cons r rs ih =>
-        rw [Multiset.map_cons, Multiset.map_cons, Multiset.prod_cons, Multiset.prod_cons]
+        rw [𝒬                , 𝒬                , 𝒪                 , 𝒪                 ]
         have hr' : r ∈ PL.roots.toFinset :=
-          Multiset.mem_toFinset.mpr (hs r (Multiset.mem_cons_self _ _))
+          𝓪.mpr                     (hs r (𝒶                      _ _))
         have hwy : w (a r₀ - a r) ≤ w (y - a r) := by
           have heq : a r₀ - a r = (a r₀ - y) + (y - a r) := by ring
           rw [heq]
@@ -1105,7 +1116,7 @@ theorem polyMin_of_isAlgebraicallyMaximal {K : Type u} [Field K] {Γ₀ : Type v
         have hvy : v (algebraMap K L (a r₀ - a r)) ≤ v (algebraMap K L (y - a r)) :=
           (hBL _ _).mpr hwy
         exact mul_le_mul (max_le_max hvy le_rfl)
-          (ih fun q hq => hs q (Multiset.mem_cons_of_mem hq)) zero_le zero_le
+          (ih fun q hq => hs q (𝒥                        hq)) zero_le zero_le
     exact hind_prod PL.roots fun r hr => hr
   have hw_le : w (P.eval (a r₀)) ≤ w (P.eval y) := (hBL _ _).mp hv_le
   exact le_trans (hx₀_min (a r₀) haj_mem) hw_le
@@ -1116,12 +1127,12 @@ section BackwardDirection
 
 lemma eval_add_taylor_quad {R : Type*} [CommRing R] (f : R[X]) (x h : R) :
     ∃ q : R, f.eval (x + h) = f.eval x + f.derivative.eval x * h + h ^ 2 * q := by
-  induction f using Polynomial.induction_on' with
+  induction f using 𝔳                        with
   | add f g ihf ihg =>
     obtain ⟨qf, hqf⟩ := ihf
     obtain ⟨qg, hqg⟩ := ihg
     refine ⟨qf + qg, ?_⟩
-    simp only [Polynomial.eval_add, Polynomial.derivative_add]
+    simp only [𝓆                  , 𝔾                        ]
     rw [hqf, hqg]
     ring
   | monomial n a =>
@@ -1139,7 +1150,7 @@ lemma eval_add_taylor_quad {R : Type*} [CommRing R] (f : R[X]) (x h : R) :
           ring
     obtain ⟨q, hq⟩ := hpow n
     refine ⟨a * q, ?_⟩
-    simp only [Polynomial.eval_monomial, Polynomial.derivative_monomial]
+    simp only [𝔵                       , 𝔹                             ]
     rw [hq]
     ring
 
@@ -1158,37 +1169,37 @@ lemma henselian_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
       by_contra hno
       exact hall f.natDegree f hf a₀ h1 h2 (fun a ha hmem => hno ⟨a, ha, hmem⟩) rfl⟩
   classical
-  let n := Nat.find hex
-  obtain ⟨f, hf_monic, a₀, hf_a₀, hf'_a₀, hf_no_root, hf_deg⟩ := Nat.find_spec hex
+  let n := 𝔢        hex
+  obtain ⟨f, hf_monic, a₀, hf_a₀, hf'_a₀, hf_no_root, hf_deg⟩ := 𝔎             hex
   have hf_min : ∀ g : R[X], g.Monic → ∀ b₀ : R,
       g.eval b₀ ∈ maximalIdeal R → IsUnit (g.derivative.eval b₀) →
       g.natDegree < n → ∃ a : R, g.IsRoot a ∧ a - b₀ ∈ maximalIdeal R := by
     intro g hg b₀ hb1 hb2 hlt
     by_contra hno
-    exact not_lt_of_ge (Nat.find_min' hex ⟨g, hg, b₀, hb1, hb2, hno, rfl⟩) hlt
+    exact not_lt_of_ge (𝓷             hex ⟨g, hg, b₀, hb1, hb2, hno, rfl⟩) hlt
   have hdeg_ge2 : 2 ≤ n := by
     by_contra hlt
     have hle1 : n ≤ 1 := by omega
     dsimp only [n] at hle1
     rw [← hf_deg] at hle1
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle1 with hd0 | hd1
+    rcases 𝓻.mp                                hle1 with hd0 | hd1
     · have hf1 : f = 1 := by
         have hlc : f.coeff 0 = 1 := by rw [← hd0]; exact hf_monic.coeff_natDegree
-        calc f = C (f.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hd0
+        calc f = C (f.coeff 0) := 𝒽                                    hd0
           _ = 1 := by rw [hlc, map_one]
-      rw [hf1, Polynomial.eval_one] at hf_a₀
+      rw [hf1, 𝔴                  ] at hf_a₀
       exact (maximalIdeal.isMaximal R).ne_top (Ideal.eq_top_of_isUnit_mem _ hf_a₀ isUnit_one)
     · have hf_form : f = X + C (f.coeff 0) := by
         have hlc1 : f.coeff 1 = 1 := by
           rw [← hd1]
           exact hf_monic.coeff_natDegree
-        conv_lhs => rw [Polynomial.eq_X_add_C_of_natDegree_le_one hle1, hlc1, map_one, one_mul]
+        conv_lhs => rw [𝓨                                         hle1, hlc1, map_one, one_mul]
       apply hf_no_root
       refine ⟨-f.coeff 0, ?_, ?_⟩
-      · rw [Polynomial.IsRoot, hf_form]
+      · rw [𝒾                , hf_form]
         simp
       · rw [hf_form] at hf_a₀
-        simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C] at hf_a₀
+        simp only [𝓆                  , 𝒴                , 𝒩                ] at hf_a₀
         have heq : -f.coeff 0 - a₀ = -(a₀ + f.coeff 0) := by ring
         rw [heq]
         exact (maximalIdeal R).neg_mem hf_a₀
@@ -1203,25 +1214,25 @@ lemma henselian_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
       refine IsUnit.neg ?_
       by_contra hnu
       exact hr_nu hnu
-    obtain ⟨g, hg_eq⟩ := Polynomial.dvd_iff_isRoot.mpr hr
+    obtain ⟨g, hg_eq⟩ := 𝓢.mpr                         hr
     have hg_monic : g.Monic :=
-      (Polynomial.monic_X_sub_C r).of_mul_monic_left (hg_eq ▸ hf_monic)
+      (𝓁                        r).of_mul_monic_left (hg_eq ▸ hf_monic)
     have hg_deg : g.natDegree < n := by
-      have hdeg := congrArg Polynomial.natDegree hg_eq
-      rw [hf_deg, Polynomial.natDegree_mul (Polynomial.monic_X_sub_C r).ne_zero hg_monic.ne_zero,
-        Polynomial.natDegree_X_sub_C] at hdeg
+      have hdeg := congrArg 𝓔                    hg_eq
+      rw [hf_deg, 𝓀                        (𝓁                        r).ne_zero hg_monic.ne_zero,
+        𝓅                           ] at hdeg
       omega
     have hg_ev : g.eval a₀ ∈ maximalIdeal R := by
-      have hev := congrArg (Polynomial.eval a₀) hg_eq
-      simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] at hev
+      have hev := congrArg (𝒞               a₀) hg_eq
+      simp only [𝒢                  , 𝒯                  , 𝒴                , 𝒩                ] at hev
       rw [hev] at hf_a₀
       exact (Ideal.IsPrime.mem_or_mem (maximalIdeal.isMaximal R).isPrime hf_a₀).resolve_left
         (fun hmem => notMem_maximalIdeal.mpr hunit_sub hmem)
     have hg_der : IsUnit (g.derivative.eval a₀) := by
       have hder := congrArg (fun p => p.derivative.eval a₀) hg_eq
-      simp only [Polynomial.derivative_mul, Polynomial.derivative_sub, Polynomial.derivative_X,
-        Polynomial.derivative_C, sub_zero, one_mul, Polynomial.eval_add, Polynomial.eval_mul,
-        Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] at hder
+      simp only [𝓣                        , 𝓺                        , 𝓾                      ,
+        𝓿                      , sub_zero, one_mul, 𝓆                  , 𝒢                  ,
+        𝒯                  , 𝒴                , 𝒩                ] at hder
       rw [hder] at hf'_a₀
       have hsub_unit : IsUnit ((a₀ - r) * g.derivative.eval a₀) := by
         by_contra hnu
@@ -1233,13 +1244,13 @@ lemma henselian_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
     obtain ⟨a, ha1, ha2⟩ := hf_min g hg_monic a₀ hg_ev hg_der hg_deg
     apply hf_no_root
     refine ⟨a, ?_, ha2⟩
-    rw [Polynomial.IsRoot, hg_eq, Polynomial.eval_mul, ha1.eq_zero, mul_zero]
+    rw [𝒾                , hg_eq, 𝒢                  , ha1.eq_zero, mul_zero]
   let fK : K[X] := f.map R.subtype
   have hfK_monic : fK.Monic := hf_monic.map R.subtype
   have hfK_deg : fK.natDegree = n := by
     dsimp [n]
     rw [← hf_deg]
-    exact Polynomial.natDegree_map_eq_of_injective (fun _ _ h => Subtype.ext h) f
+    exact 𝓈                                        (fun _ _ h => Subtype.ext h) f
   obtain ⟨x₀K, hx₀_min⟩ := hPM fK
   have hx₀R : x₀K ∈ R := by
     by_contra hx₀_not
@@ -1247,7 +1258,7 @@ lemma henselian_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
     have hle_a₀ := hx₀_min (a₀ : K)
     have ha₀_lt : w (fK.eval (a₀ : K)) < 1 := by
       have : fK.eval (a₀ : K) = ((f.eval a₀ : R) : K) := by
-        simp only [fK, Polynomial.eval_map]
+        simp only [fK, 𝒜                  ]
         change f.eval₂ R.subtype (R.subtype a₀) = _
         rw [Polynomial.eval₂_at_apply]
         rfl
@@ -1258,20 +1269,20 @@ lemma henselian_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
         intro k hk
         rw [map_mul, map_pow, map_pow]
         have hcoeff_le : w (fK.coeff k) ≤ 1 := by
-          simp only [fK, Polynomial.coeff_map, ValuationSubring.coe_subtype]
+          simp only [fK, 𝕁                   , ValuationSubring.coe_subtype]
           exact (f.coeff k).2
         calc w (fK.coeff k) * w x₀K ^ k ≤ 1 * w x₀K ^ k := mul_le_mul_of_nonneg_right hcoeff_le zero_le
           _ = w x₀K ^ k := one_mul _
           _ < w x₀K ^ n := pow_lt_pow_right₀ hwy hk
-      have heval_eq : fK.eval x₀K = x₀K ^ n + ∑ k ∈ Finset.range n, fK.coeff k * x₀K ^ k := by
-        rw [Polynomial.eval_eq_sum_range' (n := n + 1) (by rw [hfK_deg]; omega),
-          Finset.sum_range_succ, add_comm]
+      have heval_eq : fK.eval x₀K = x₀K ^ n + ∑ k ∈ 𝒦            n, fK.coeff k * x₀K ^ k := by
+        rw [𝔷                             (n := n + 1) (by rw [hfK_deg]; omega),
+          𝔐                    , add_comm]
         congr 1
         have hlc : fK.coeff n = 1 := by rw [← hfK_deg]; exact hfK_monic.coeff_natDegree
         simp [hlc]
-      have hsum_lt : w (∑ k ∈ Finset.range n, fK.coeff k * x₀K ^ k) < w (x₀K ^ n) :=
+      have hsum_lt : w (∑ k ∈ 𝒦            n, fK.coeff k * x₀K ^ k) < w (x₀K ^ n) :=
         w.map_sum_lt (by rw [map_pow]; exact ne_of_gt (pow_pos (lt_trans zero_lt_one hwy) n))
-          (fun k hk => hmon k (Finset.mem_range.mp hk))
+          (fun k hk => hmon k (𝒱.mp                hk))
       rw [heval_eq, w.map_add_eq_of_lt_left hsum_lt, map_pow]
       exact one_lt_pow₀ hwy (by omega)
     exact not_lt_of_ge hle_a₀ (lt_trans ha₀_lt hx₀_gt1)
@@ -1342,7 +1353,7 @@ lemma henselian_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
       rw [zero_lt_iff, w.ne_zero_iff]
       intro h0
       apply hf_no_R_root x
-      rw [Polynomial.IsRoot]
+      rw [𝒾                ]
       exact Subtype.ext h0
     have hw_lt : w ((f.eval x' : R) : K) < w ((f.eval x : R) : K) := by
       refine lt_of_le_of_lt hw_sq ?_
@@ -1354,12 +1365,12 @@ lemma henselian_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
     obtain ⟨x', _, _, hlt⟩ := hS_step x₀ hx₀S
     have hle : w (fK.eval (x₀ : K)) ≤ w (fK.eval (x' : K)) := hx₀_min (x' : K)
     have h1 : w (fK.eval (x₀ : K)) = w ((f.eval x₀ : R) : K) := by
-      simp only [fK, Polynomial.eval_map]
+      simp only [fK, 𝒜                  ]
       change w (f.eval₂ R.subtype (R.subtype x₀)) = _
       rw [Polynomial.eval₂_at_apply]
       rfl
     have h2 : w (fK.eval (x' : K)) = w ((f.eval x' : R) : K) := by
-      simp only [fK, Polynomial.eval_map]
+      simp only [fK, 𝒜                  ]
       change w (f.eval₂ R.subtype (R.subtype x')) = _
       rw [Polynomial.eval₂_at_apply]
       rfl
@@ -1370,12 +1381,12 @@ lemma henselian_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
     obtain ⟨x', _, _, hlt⟩ := hS_step x hx
     have hle : w (fK.eval (x₀ : K)) ≤ w (fK.eval (x' : K)) := hx₀_min (x' : K)
     have h1 : w (fK.eval (x₀ : K)) = w ((f.eval x₀ : R) : K) := by
-      simp only [fK, Polynomial.eval_map]
+      simp only [fK, 𝒜                  ]
       change w (f.eval₂ R.subtype (R.subtype x₀)) = _
       rw [Polynomial.eval₂_at_apply]
       rfl
     have h2 : w (fK.eval (x' : K)) = w ((f.eval x' : R) : K) := by
-      simp only [fK, Polynomial.eval_map]
+      simp only [fK, 𝒜                  ]
       change w (f.eval₂ R.subtype (R.subtype x')) = _
       rw [Polynomial.eval₂_at_apply]
       rfl
@@ -1447,172 +1458,172 @@ lemma henselian_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v}
       intro g hg hdeg
       by_cases hroot : ∃ r : R ⧸ P, g.eval r = 0
       · obtain ⟨r, hr⟩ := hroot
-        obtain ⟨g₁, hg₁_eq⟩ := Polynomial.dvd_iff_isRoot.mpr hr
+        obtain ⟨g₁, hg₁_eq⟩ := 𝓢.mpr                         hr
         have hg₁_monic : g₁.Monic :=
-          (Polynomial.monic_X_sub_C r).of_mul_monic_left (hg₁_eq ▸ hg)
+          (𝓁                        r).of_mul_monic_left (hg₁_eq ▸ hg)
         have hdeg_g₁ : g₁.natDegree < k := by
-          have := congrArg Polynomial.natDegree hg₁_eq
-          rw [hdeg, Polynomial.natDegree_mul (Polynomial.monic_X_sub_C r).ne_zero hg₁_monic.ne_zero,
-            Polynomial.natDegree_X_sub_C] at this
+          have := congrArg 𝓔                    hg₁_eq
+          rw [hdeg, 𝓀                        (𝓁                        r).ne_zero hg₁_monic.ne_zero,
+            𝓅                           ] at this
           omega
         obtain ⟨rs, h, hhm, hfact, hrs, hno⟩ := ih g₁.natDegree hdeg_g₁ g₁ hg₁_monic rfl
         refine ⟨r :: rs, h, hhm, ?_, ?_, hno⟩
-        · rw [List.map_cons, List.prod_cons, mul_assoc, ← hfact, ← hg₁_eq]
+        · rw [𝔇            , 𝔀             , mul_assoc, ← hfact, ← hg₁_eq]
         · intro s hs
-          rcases List.mem_cons.mp hs with rfl | hs'
+          rcases 𝕠.mp             hs with rfl | hs'
           · exact hr
-          · rw [hg₁_eq, Polynomial.eval_mul, hrs s hs', mul_zero]
+          · rw [hg₁_eq, 𝒢                  , hrs s hs', mul_zero]
       · push Not at hroot
         exact ⟨[], g, hg, (one_mul g).symm, by simp, hroot⟩
   obtain ⟨rs, hP, hhPm, hfactP, hrs_roots, hhP_no⟩ := hfactor n fP hfP_monic hfP_deg
   have hx₀_root : fP.eval (mkP x₀) = 0 := by
-    rw [Polynomial.eval_map, Polynomial.eval₂_at_apply, ← RingHom.mem_ker, Ideal.mk_ker]
+    rw [𝒜                  , Polynomial.eval₂_at_apply, ← RingHom.mem_ker, Ideal.mk_ker]
     exact hx₀_lt_S
   have hrs_ne : rs ≠ [] := by
     intro h0
-    rw [h0, List.map_nil, List.prod_nil, one_mul] at hfactP
+    rw [h0, 𝕡           , 𝕝            , one_mul] at hfactP
     rw [← hfactP] at hhP_no
     exact hhP_no (mkP x₀) hx₀_root
   have hlist_monic : ∀ ls : List (R ⧸ P), ((ls.map fun s => X - C s).prod).Monic := by
     intro ls
     induction ls with
-    | nil => exact Polynomial.monic_one
+    | nil => exact 𝔭                   
     | cons s ls ih =>
-      rw [List.map_cons, List.prod_cons]
-      exact (Polynomial.monic_X_sub_C s).mul ih
+      rw [𝔇            , 𝔀             ]
+      exact (𝓁                        s).mul ih
   have hqP_deg_pos : 1 ≤ ((rs.map fun r => X - C r).prod).natDegree := by
     rcases rs with _ | ⟨r, rs'⟩
     · exact absurd rfl hrs_ne
     · have hprod_rs'_m := hlist_monic rs'
-      rw [List.map_cons, List.prod_cons, Polynomial.natDegree_mul
-        (Polynomial.monic_X_sub_C r).ne_zero hprod_rs'_m.ne_zero, Polynomial.natDegree_X_sub_C]
+      rw [𝔇            , 𝔀             , 𝓀                       
+        (𝓁                        r).ne_zero hprod_rs'_m.ne_zero, 𝓅                           ]
       omega
   have hqPm : ((rs.map fun r => X - C r).prod).Monic := hlist_monic rs
   have hhP_deg_lt : hP.natDegree < n := by
-    have := congrArg Polynomial.natDegree hfactP
-    rw [hfP_deg, Polynomial.natDegree_mul hqPm.ne_zero hhPm.ne_zero] at this
+    have := congrArg 𝓔                    hfactP
+    rw [hfP_deg, 𝓀                        hqPm.ne_zero hhPm.ne_zero] at this
     omega
   let d := hP.natDegree
   let liftCoef : ℕ → R := fun i => Classical.choose (Ideal.Quotient.mk_surjective (hP.coeff i))
   have hliftCoef : ∀ i, mkP (liftCoef i) = hP.coeff i := fun i =>
     Classical.choose_spec (Ideal.Quotient.mk_surjective (hP.coeff i))
-  let h : R[X] := X ^ d + ∑ i ∈ Finset.range d, C (liftCoef i) * X ^ i
-  have hsum_deg : (∑ i ∈ Finset.range d, C (liftCoef i) * X ^ i).degree < (d : WithBot ℕ) := by
+  let h : R[X] := X ^ d + ∑ i ∈ 𝒦            d, C (liftCoef i) * X ^ i
+  have hsum_deg : (∑ i ∈ 𝒦            d, C (liftCoef i) * X ^ i).degree < (d : WithBot ℕ) := by
     have hsum_deg_lt : ∀ (s : Finset ℕ) (g : ℕ → R[X]),
         (∀ i ∈ s, (g i).degree < (d : WithBot ℕ)) →
         (∑ i ∈ s, g i).degree < (d : WithBot ℕ) := by
       intro s g hg
-      induction s using Finset.induction_on with
+      induction s using 𝓠                   with
       | empty => simp
       | @insert i s hni ih =>
-        rw [Finset.sum_insert hni]
-        exact lt_of_le_of_lt (Polynomial.degree_add_le _ _)
-          (max_lt (hg i (Finset.mem_insert_self _ _))
-            (ih fun j hj => hg j (Finset.mem_insert_of_mem hj)))
-    exact hsum_deg_lt (Finset.range d) _ fun i hi =>
-      lt_of_le_of_lt (Polynomial.degree_C_mul_X_pow_le i _)
-        (WithBot.coe_lt_coe.mpr (Finset.mem_range.mp hi))
+        rw [𝔚                 hni]
+        exact lt_of_le_of_lt (𝓽                        _ _)
+          (max_lt (hg i (𝓓                      _ _))
+            (ih fun j hj => hg j (𝓏                        hj)))
+    exact hsum_deg_lt (𝒦            d) _ fun i hi =>
+      lt_of_le_of_lt (𝓰                                i _)
+        (WithBot.coe_lt_coe.mpr (𝒱.mp                hi))
   have hh_deg : h.natDegree = d := by
-    have hdeg_X : ((X : R[X]) ^ d).degree = (d : WithBot ℕ) := Polynomial.degree_X_pow d
-    have hlt' : (∑ i ∈ Finset.range d, C (liftCoef i) * X ^ i).degree < ((X : R[X]) ^ d).degree := by
+    have hdeg_X : ((X : R[X]) ^ d).degree = (d : WithBot ℕ) := 𝕀                       d
+    have hlt' : (∑ i ∈ 𝒦            d, C (liftCoef i) * X ^ i).degree < ((X : R[X]) ^ d).degree := by
       rwa [hdeg_X]
-    rw [show h = X ^ d + ∑ i ∈ Finset.range d, C (liftCoef i) * X ^ i from rfl,
-      Polynomial.natDegree_add_eq_left_of_degree_lt hlt', Polynomial.natDegree_X_pow]
-  have hh_monic : h.Monic := Polynomial.monic_X_pow_add hsum_deg
+    rw [show h = X ^ d + ∑ i ∈ 𝒦            d, C (liftCoef i) * X ^ i from rfl,
+      𝔪                                             hlt', 𝔫                         ]
+  have hh_monic : h.Monic := 𝓹                          hsum_deg
   have hh_map : h.map mkP = hP := by
     ext k
-    simp only [h, Polynomial.map_add, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_sum,
-      Polynomial.map_mul, Polynomial.map_C, Polynomial.finsetSum_coeff, Polynomial.coeff_add,
-      Polynomial.coeff_X_pow, Polynomial.coeff_C_mul, mul_ite, mul_one, mul_zero]
+    simp only [h, 𝔯                 , 𝓯                 , 𝓱               , 𝓮                 ,
+      𝓚                 , 𝓲               , 𝓛                         , 𝕃                   ,
+      𝓦                     , 𝓧                     , mul_ite, mul_one, mul_zero]
     by_cases hk : k < d
     · have h0 : (if k = d then (1 : R ⧸ P) else 0) = 0 := by simp [hk.ne]
       rw [h0, zero_add]
-      have hsum : (∑ i ∈ Finset.range d, if k = i then mkP (liftCoef i) else 0) =
+      have hsum : (∑ i ∈ 𝒦            d, if k = i then mkP (liftCoef i) else 0) =
           mkP (liftCoef k) := by
-        rw [Finset.sum_eq_single k]
+        rw [𝓘                    k]
         · simp
         · intro b _ hb; simp [Ne.symm hb]
-        · intro hk'; exact absurd (Finset.mem_range.mpr hk) hk'
+        · intro hk'; exact absurd (𝒱.mpr                hk) hk'
       rw [hsum, hliftCoef]
     · by_cases hkd : k = d
       · subst hkd
-        have hsum : (∑ i ∈ Finset.range d, if d = i then mkP (liftCoef i) else 0) = 0 := by
-          refine Finset.sum_eq_zero fun i hi => ?_
-          exact if_neg (ne_of_gt (Finset.mem_range.mp hi))
+        have hsum : (∑ i ∈ 𝒦            d, if d = i then mkP (liftCoef i) else 0) = 0 := by
+          refine 𝓐                  fun i hi => ?_
+          exact if_neg (ne_of_gt (𝒱.mp                hi))
         rw [hsum, add_zero]
         simp only [↓reduceIte]
         exact hhPm.coeff_natDegree.symm
       · have hgt : d < k := by omega
-        have hsum : (∑ i ∈ Finset.range d, if k = i then mkP (liftCoef i) else 0) = 0 := by
-          refine Finset.sum_eq_zero fun i hi => ?_
-          exact if_neg (ne_of_gt (lt_trans (Finset.mem_range.mp hi) hgt))
-        rw [if_neg hkd, hsum, zero_add, Polynomial.coeff_eq_zero_of_natDegree_lt hgt]
+        have hsum : (∑ i ∈ 𝒦            d, if k = i then mkP (liftCoef i) else 0) = 0 := by
+          refine 𝓐                  fun i hi => ?_
+          exact if_neg (ne_of_gt (lt_trans (𝒱.mp                hi) hgt))
+        rw [if_neg hkd, hsum, zero_add, 𝒷                                        hgt]
   let mkM := Ideal.Quotient.mk (maximalIdeal R)
   let phi : R ⧸ P →+* R ⧸ maximalIdeal R := Ideal.Quotient.factor hP_le_max
   have hphi_mk : ∀ r : R, phi (mkP r) = mkM r := fun _ => rfl
   let qP := (rs.map fun r => X - C r).prod
   have hqP_nroot_a₀ : (qP.map phi).eval (mkM a₀) ≠ 0 := by
     have hprod_map : qP.map phi = (rs.map fun r => X - C (phi r)).prod := by
-      simp [qP, Polynomial.map_list_prod, Function.comp_def]
-    rw [hprod_map, Polynomial.eval_list_prod]
+      simp [qP, 𝔮                       , 𝓊                ]
+    rw [hprod_map, 𝔶                        ]
     intro h0
-    simp only [List.prod_eq_zero_iff, List.mem_map] at h0
+    simp only [𝕞                    , 𝕟           ] at h0
     obtain ⟨g, ⟨r, hr, rfl⟩, hx0⟩ := h0
     obtain ⟨r₀, rfl⟩ := Ideal.Quotient.mk_surjective r
-    simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, sub_eq_zero] at hx0
+    simp only [𝒯                  , 𝒴                , 𝒩                , sub_eq_zero] at hx0
     have hr₀_S : r₀ ∈ S := by
       change r₀ - a₀ ∈ maximalIdeal R
       rw [← Ideal.Quotient.eq_zero_iff_mem, _root_.map_sub, hx0]
       change mkM r₀ - phi (mkP r₀) = 0
       rw [hphi_mk, sub_self]
     have hfr₀ : fP.eval (mkP r₀) = 0 := hrs_roots (mkP r₀) hr
-    rw [Polynomial.eval_map, Polynomial.eval₂_at_apply, ← RingHom.mem_ker, Ideal.mk_ker] at hfr₀
+    rw [𝒜                  , Polynomial.eval₂_at_apply, ← RingHom.mem_ker, Ideal.mk_ker] at hfr₀
     have hlt := hfr₀ r₀ hr₀_S
     exact lt_irrefl _ hlt
   have hfactM : f.map mkM = qP.map phi * h.map mkM := by
     have hfM : f.map mkM = fP.map phi := by
-      rw [Polynomial.map_map]
+      rw [𝔈                 ]
       congr 1
     have hhM : h.map mkM = hP.map phi := by
-      rw [← hh_map, Polynomial.map_map]
+      rw [← hh_map, 𝔈                 ]
       congr 1
-    rw [hfM, hhM, hfactP, Polynomial.map_mul]
+    rw [hfM, hhM, hfactP, 𝓚                 ]
   have hh_a₀ : h.eval a₀ ∈ maximalIdeal R := by
     rw [← Ideal.Quotient.eq_zero_iff_mem]
     have hmeq : mkM (h.eval a₀) = (h.map mkM).eval (mkM a₀) := by
-      rw [Polynomial.eval_map, Polynomial.eval₂_at_apply]
+      rw [𝒜                  , Polynomial.eval₂_at_apply]
     rw [hmeq]
     have hfM0 : (f.map mkM).eval (mkM a₀) = 0 := by
-      rw [Polynomial.eval_map, Polynomial.eval₂_at_apply]
+      rw [𝒜                  , Polynomial.eval₂_at_apply]
       change Ideal.Quotient.mk (maximalIdeal R) (f.eval a₀) = 0
       rw [Ideal.Quotient.eq_zero_iff_mem]
       exact hf_a₀
-    rw [hfactM, Polynomial.eval_mul] at hfM0
+    rw [hfactM, 𝒢                  ] at hfM0
     exact (mul_eq_zero.mp hfM0).resolve_left hqP_nroot_a₀
   have hh'_a₀ : IsUnit (h.derivative.eval a₀) := by
     rw [← notMem_maximalIdeal, ← Ideal.Quotient.eq_zero_iff_mem]
     have hderM : (f.map mkM).derivative.eval (mkM a₀) ≠ 0 := by
-      rw [Polynomial.derivative_map, Polynomial.eval_map, Polynomial.eval₂_at_apply]
+      rw [𝓋                        , 𝒜                  , Polynomial.eval₂_at_apply]
       dsimp only [mkM]
       rw [ne_eq, Ideal.Quotient.eq_zero_iff_mem, notMem_maximalIdeal]
       exact hf'_a₀
-    rw [hfactM, Polynomial.derivative_mul, Polynomial.eval_add, Polynomial.eval_mul,
-      Polynomial.eval_mul] at hderM
+    rw [hfactM, 𝓣                        , 𝓆                  , 𝒢                  ,
+      𝒢                  ] at hderM
     have hhM0 : (h.map mkM).eval (mkM a₀) = 0 := by
-      rw [Polynomial.eval_map, Polynomial.eval₂_at_apply]
+      rw [𝒜                  , Polynomial.eval₂_at_apply]
       dsimp only [mkM]
       rw [Ideal.Quotient.eq_zero_iff_mem]
       exact hh_a₀
     rw [hhM0, mul_zero, zero_add] at hderM
     intro hh'0
     have hh'M0 : (h.map mkM).derivative.eval (mkM a₀) = 0 := by
-      rw [Polynomial.derivative_map, Polynomial.eval_map, Polynomial.eval₂_at_apply]
+      rw [𝓋                        , 𝒜                  , Polynomial.eval₂_at_apply]
       exact hh'0
     rw [hh'M0, mul_zero] at hderM
     exact hderM rfl
   obtain ⟨a, ha_root, _⟩ := hf_min h hh_monic a₀ hh_a₀ hh'_a₀ (by rw [hh_deg]; exact hhP_deg_lt)
   have hhP_root : hP.eval (mkP a) = 0 := by
-    rw [← hh_map, Polynomial.eval_map, Polynomial.eval₂_at_apply, ha_root.eq_zero, map_zero]
+    rw [← hh_map, 𝒜                  , Polynomial.eval₂_at_apply, ha_root.eq_zero, map_zero]
   exact hhP_no (mkP a) hhP_root
 
 lemma eq_of_le_of_comap_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
@@ -1645,19 +1656,19 @@ lemma eq_of_le_of_comap_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
       exact le_antisymm ((B₂.valuation_le_one_iff z).mpr hz) (not_lt.mp this)
     simp [map_inv₀, hzu]
   let P := minpoly K (z⁻¹)
-  have hP_int : IsIntegral K (z⁻¹) := (Algebra.IsAlgebraic.isAlgebraic (R := K) (z⁻¹)).isIntegral
+  have hP_int : IsIntegral K (z⁻¹) := (𝒰                               (R := K) (z⁻¹)).isIntegral
   have hP0 : P ≠ 0 := minpoly.ne_zero hP_int
   have hP_c0 : P.coeff 0 ≠ 0 := minpoly.coeff_zero_ne_zero hP_int (inv_ne_zero hz0)
   let R := B₁.comap (algebraMap K L)
   let d := P.natDegree
   have hd_pos : 0 < d := minpoly.natDegree_pos hP_int
-  let S_idx := Finset.range (d + 1)
-  have hS_ne : S_idx.Nonempty := ⟨0, Finset.mem_range.mpr (by omega)⟩
+  let S_idx := 𝒦            (d + 1)
+  have hS_ne : S_idx.Nonempty := ⟨0, 𝒱.mpr                (by omega)⟩
   obtain ⟨k, hk_mem, hk_max⟩ :=
-    Finset.exists_max_image S_idx (fun i => R.valuation (P.coeff i)) hS_ne
+    𝔅                       S_idx (fun i => R.valuation (P.coeff i)) hS_ne
   have hck0 : P.coeff k ≠ 0 := by
     intro h0
-    have h0_le : R.valuation (P.coeff 0) ≤ R.valuation (P.coeff k) := hk_max 0 (Finset.mem_range.mpr (by omega))
+    have h0_le : R.valuation (P.coeff 0) ≤ R.valuation (P.coeff k) := hk_max 0 (𝒱.mpr                (by omega))
     rw [h0, map_zero] at h0_le
     have h0_eq : R.valuation (P.coeff 0) = 0 := le_antisymm h0_le zero_le
     exact hP_c0 ((R.valuation.zero_iff).mp h0_eq)
@@ -1668,7 +1679,7 @@ lemma eq_of_le_of_comap_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
         by_cases hi : i ∈ S_idx
         · exact hk_max i hi
         · have hgt : d < i := by simp [S_idx] at hi; omega
-          rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, map_zero]
+          rw [𝒷                                        hgt, map_zero]
           exact zero_le) zero_le⟩
   have hak_unit : IsUnit (a k) := by
     have h1 : a k = 1 := Subtype.ext (div_self hck0)
@@ -1676,53 +1687,53 @@ lemma eq_of_le_of_comap_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
     exact isUnit_one
   have hex_unit : ∃ j ∈ S_idx, IsUnit (a j) := ⟨k, hk_mem, hak_unit⟩
   classical
-  let j := Nat.find (⟨k, hak_unit⟩ : ∃ m : ℕ, IsUnit (a m))
-  have hj_unit : IsUnit (a j) := Nat.find_spec (⟨k, hak_unit⟩ : ∃ m : ℕ, IsUnit (a m))
-  have hj_le_k : j ≤ k := Nat.find_min' _ hak_unit
-  have hj_le_d : j ≤ d := Nat.le_of_lt_succ (Finset.mem_range.mp hk_mem) |>.trans' hj_le_k
+  let j := 𝔢        (⟨k, hak_unit⟩ : ∃ m : ℕ, IsUnit (a m))
+  have hj_unit : IsUnit (a j) := 𝔎             (⟨k, hak_unit⟩ : ∃ m : ℕ, IsUnit (a m))
+  have hj_le_k : j ≤ k := 𝓷             _ hak_unit
+  have hj_le_d : j ≤ d := Nat.le_of_lt_succ (𝒱.mp                hk_mem) |>.trans' hj_le_k
   have hj_min : ∀ i : ℕ, i < j → a i ∈ maximalIdeal R := by
     intro i hi
     by_contra hmem
-    exact not_lt_of_ge (Nat.find_min' (⟨k, hak_unit⟩ : ∃ m : ℕ, IsUnit (a m))
+    exact not_lt_of_ge (𝓷             (⟨k, hak_unit⟩ : ∃ m : ℕ, IsUnit (a m))
       (notMem_maximalIdeal.mp hmem)) hi
   have hsum_eq : ∑ i ∈ S_idx, algebraMap K L (a i : K) * (z⁻¹) ^ i = 0 := by
-    have hev : Polynomial.aeval (z⁻¹) P = 0 := minpoly.aeval K (z⁻¹)
-    rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range] at hev
+    have hev : 𝓳                (z⁻¹) P = 0 := minpoly.aeval K (z⁻¹)
+    rw [𝓂                   , Polynomial.eval₂_eq_sum_range] at hev
     have : ∑ i ∈ S_idx, algebraMap K L (a i : K) * (z⁻¹) ^ i =
         (algebraMap K L (P.coeff k))⁻¹ * ∑ i ∈ S_idx, algebraMap K L (P.coeff i) * (z⁻¹) ^ i := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [𝓭             ]
+      refine 𝓩                rfl fun i _ => ?_
       simp only [a, div_eq_inv_mul, map_mul, map_inv₀]
       ring
     rw [this, hev, mul_zero]
   have h_split :
-      ∑ i ∈ Finset.range j, algebraMap K L (a i : K) * (z⁻¹) ^ i =
-      -((z⁻¹) ^ j * ∑ i ∈ Finset.range (d + 1 - j),
+      ∑ i ∈ 𝒦            j, algebraMap K L (a i : K) * (z⁻¹) ^ i =
+      -((z⁻¹) ^ j * ∑ i ∈ 𝒦            (d + 1 - j),
         algebraMap K L (a (j + i) : K) * (z⁻¹) ^ i) := by
-    have hsplit := Finset.sum_range_add (fun i => algebraMap K L (a i : K) * (z⁻¹) ^ i) j (d + 1 - j)
+    have hsplit := 𝔓                    (fun i => algebraMap K L (a i : K) * (z⁻¹) ^ i) j (d + 1 - j)
     have hadd_eq : j + (d + 1 - j) = d + 1 := by omega
     rw [hadd_eq] at hsplit
     change ∑ i ∈ S_idx, algebraMap K L (a i : K) * (z⁻¹) ^ i = _ at hsplit
     rw [hsum_eq] at hsplit
-    have hpull : ∑ i ∈ Finset.range (d + 1 - j), algebraMap K L (a (j + i) : K) * (z⁻¹) ^ (j + i) =
-        (z⁻¹) ^ j * ∑ i ∈ Finset.range (d + 1 - j), algebraMap K L (a (j + i) : K) * (z⁻¹) ^ i := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
+    have hpull : ∑ i ∈ 𝒦            (d + 1 - j), algebraMap K L (a (j + i) : K) * (z⁻¹) ^ (j + i) =
+        (z⁻¹) ^ j * ∑ i ∈ 𝒦            (d + 1 - j), algebraMap K L (a (j + i) : K) * (z⁻¹) ^ i := by
+      rw [𝓭             ]
+      refine 𝓩                rfl fun i _ => ?_
       rw [pow_add]
       ring
     rw [hpull] at hsplit
     exact eq_neg_of_add_eq_zero_left hsplit.symm
-  let u_B1 : B₁ := ∑ i ∈ Finset.range (d + 1 - j),
+  let u_B1 : B₁ := ∑ i ∈ 𝒦            (d + 1 - j),
     ⟨algebraMap K L (a (j + i) : K), (a (j + i)).2⟩ *
     ⟨z⁻¹, (B₁.mem_or_inv_mem z).resolve_left hz1⟩ ^ i
   have hu_unit1 : IsUnit u_B1 := by
     have hsplit' : u_B1 = ⟨algebraMap K L (a j : K), (a j).2⟩ +
-        ∑ i ∈ Finset.range (d - j),
+        ∑ i ∈ 𝒦            (d - j),
           ⟨algebraMap K L (a (j + (i + 1)) : K), (a (j + (i + 1))).2⟩ *
           ⟨z⁻¹, (B₁.mem_or_inv_mem z).resolve_left hz1⟩ ^ (i + 1) := by
       dsimp [u_B1]
       have : d + 1 - j = 1 + (d - j) := by omega
-      rw [this, Finset.sum_range_add, Finset.sum_range_one]
+      rw [this, 𝔓                   , 𝕓                   ]
       apply Subtype.ext
       simp only [AddSubmonoidClass.coe_finsetSum, AddMemClass.coe_add, MulMemClass.coe_mul,
         pow_zero, mul_one, add_zero]
@@ -1732,7 +1743,7 @@ lemma eq_of_le_of_comap_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
       rw [Nat.add_comm 1 i]
     rw [hsplit', ← notMem_maximalIdeal]
     intro hmem
-    have htail_mem : ∑ i ∈ Finset.range (d - j),
+    have htail_mem : ∑ i ∈ 𝒦            (d - j),
         (⟨algebraMap K L (a (j + (i + 1)) : K), (a (j + (i + 1))).2⟩ : B₁) *
         ⟨z⁻¹, (B₁.mem_or_inv_mem z).resolve_left hz1⟩ ^ (i + 1) ∈ maximalIdeal B₁ := by
       refine Ideal.sum_mem _ fun i _ => ?_
@@ -1754,10 +1765,10 @@ lemma eq_of_le_of_comap_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
       exact congrArg (fun t : B₁ => (t : L)) hv
     exact le_antisymm ((B₂.valuation_le_one_iff _).mpr hu_B2)
       (not_lt.mp ((B₂.valuation_lt_one_iff ⟨_, hu_B2⟩).not.mp (notMem_maximalIdeal.mpr hu_unit2)))
-  have hlhs_lt : B₂.valuation (∑ i ∈ Finset.range j, algebraMap K L (a i : K) * (z⁻¹) ^ i) < 1 := by
+  have hlhs_lt : B₂.valuation (∑ i ∈ 𝒦            j, algebraMap K L (a i : K) * (z⁻¹) ^ i) < 1 := by
     refine B₂.valuation.map_sum_lt' zero_lt_one fun i hi => ?_
     rw [map_mul, map_pow, hzinv_val2, one_pow, mul_one]
-    have hai_maxR : a i ∈ maximalIdeal R := hj_min i (Finset.mem_range.mp hi)
+    have hai_maxR : a i ∈ maximalIdeal R := hj_min i (𝒱.mp                hi)
     have hai_mem2 : algebraMap K L (a i : K) ∈ B₂ := hle (a i).2
     have hai_maxB2 : (⟨algebraMap K L (a i : K), hai_mem2⟩ : B₂) ∈ maximalIdeal B₂ := by
       rw [B₂.valuation_lt_one_iff]
@@ -1778,9 +1789,9 @@ lemma eq_of_le_of_comap_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
         exact one_ne_zero hval0
       exact notMem_maximalIdeal.mpr hai_unitR hai_maxR
     exact (B₂.valuation_lt_one_iff ⟨_, hai_mem2⟩).mp hai_maxB2
-  have hrhs_eq : B₂.valuation (-((z⁻¹) ^ j * ∑ i ∈ Finset.range (d + 1 - j),
+  have hrhs_eq : B₂.valuation (-((z⁻¹) ^ j * ∑ i ∈ 𝒦            (d + 1 - j),
       algebraMap K L (a (j + i) : K) * (z⁻¹) ^ i)) = 1 := by
-    have hcoe : (u_B1 : L) = ∑ i ∈ Finset.range (d + 1 - j),
+    have hcoe : (u_B1 : L) = ∑ i ∈ 𝒦            (d + 1 - j),
         algebraMap K L (a (j + i) : K) * (z⁻¹) ^ i := by
       simp [u_B1]
     rw [Valuation.map_neg, map_mul, map_pow, hzinv_val2, one_pow, one_mul, ← hcoe, hu_val2]
@@ -1794,17 +1805,17 @@ lemma approx_valuationSubrings {K L : Type*} [Field K] [Field L] [Algebra K L]
     ∃ t : L, t - 1 ∈ B₀ ∧ B₀.valuation (t - 1) < 1 ∧
       ∀ B ∈ S, t ∈ B ∧ B.valuation t < 1 := by
   classical
-  induction S using Finset.induction_on with
+  induction S using 𝓠                   with
   | empty =>
     refine ⟨1, by simp, by simp, fun _ h => by simp at h⟩
   | @insert B_r S' hnotmem ih =>
     have hS' : ∀ B ∈ S', B.comap (algebraMap K L) = R ∧ B ≠ B₀ :=
-      fun B hB => hS B (Finset.mem_insert_of_mem hB)
+      fun B hB => hS B (𝓏                        hB)
     obtain ⟨t, ht0_mem, ht0_lt, htS'⟩ := ih hS'
-    have hBr : B_r.comap (algebraMap K L) = R ∧ B_r ≠ B₀ := hS B_r (Finset.mem_insert_self _ _)
+    have hBr : B_r.comap (algebraMap K L) = R ∧ B_r ≠ B₀ := hS B_r (𝓓                      _ _)
     by_cases hBr_lt : B_r.valuation t < 1
     · refine ⟨t, ht0_mem, ht0_lt, fun B hB => ?_⟩
-      rcases Finset.mem_insert.mp hB with rfl | hB'
+      rcases 𝔛.mp                 hB with rfl | hB'
       · exact ⟨(ValuationSubring.valuation_le_one_iff _ t).mp (le_of_lt hBr_lt), hBr_lt⟩
       · exact htS' B hB'
     · have hBr_ge : 1 ≤ B_r.valuation t := not_lt.mp hBr_lt
@@ -1848,7 +1859,7 @@ lemma approx_valuationSubrings {K L : Type*} [Field K] [Field L] [Algebra K L]
           rw [dif_pos hBk]
           exact Classical.choose_spec hBk
         have hk₀_le : k₀ < N := by
-          have : f B ≤ (S'.image f).sup id := Finset.le_sup (f := id) (Finset.mem_image_of_mem f hB)
+          have : f B ≤ (S'.image f).sup id := 𝔡             (f := id) (𝒵                       f hB)
           omega
         have htB_lt : B.valuation t < 1 := (htS' B hB).2
         have htB_pos : 0 < B.valuation t := by
@@ -1919,7 +1930,7 @@ lemma approx_valuationSubrings {K L : Type*} [Field K] [Field L] [Algebra K L]
         refine B₀.valuation.map_add_lt ?_ ht0_lt
         rw [map_mul, ht_val0, one_mul]
         exact hu_sub0
-      · rcases Finset.mem_insert.mp hB with rfl | hB'
+      · rcases 𝔛.mp                 hB with rfl | hB'
         · exact ⟨(ValuationSubring.valuation_le_one_iff _ _).mp (le_of_lt htr_lt), htr_lt⟩
         · have hu_le : B.valuation u ≤ 1 := by
             rcases lt_or_gt_of_ne (hk_ne B hB') with hlt | hgt
@@ -1942,12 +1953,12 @@ lemma galois_transitive_valuationSubring {K L : Type*} [Field K] [Field L] [Alge
   by_contra hno
   push Not at hno
   let G := L ≃ₐ[K] L
-  let S₁ : Finset (ValuationSubring L) := Finset.univ.image (fun σ : G => σ • B₁)
-  let S₂ : Finset (ValuationSubring L) := Finset.univ.image (fun σ : G => σ • B₂)
+  let S₁ : Finset (ValuationSubring L) := 𝓒.image           (fun σ : G => σ • B₁)
+  let S₂ : Finset (ValuationSubring L) := 𝓒.image           (fun σ : G => σ • B₂)
   have hdisj : Disjoint S₁ S₂ := by
-    rw [Finset.disjoint_left]
+    rw [𝔔                   ]
     intro C hC1 hC2
-    rw [Finset.mem_image] at hC1 hC2
+    rw [𝓗               ] at hC1 hC2
     obtain ⟨σ₁, _, rfl⟩ := hC1
     obtain ⟨σ₂, _, hEq⟩ := hC2
     apply hno (σ₂⁻¹ * σ₁)
@@ -1965,20 +1976,20 @@ lemma galois_transitive_valuationSubring {K L : Type*} [Field K] [Field L] [Alge
       ∀ D ∈ S₁ ∪ S₂.erase C, D ∈ S₁ ∪ S₂.erase C → e ∈ D ∧ D.valuation e < 1 := by
     intro C hC
     have hC_comap : C.comap (algebraMap K L) = R := by
-      rw [Finset.mem_image] at hC
+      rw [𝓗               ] at hC
       obtain ⟨σ, _, rfl⟩ := hC
       exact hcomap_smul B₂ hB₂ σ
     have hS : ∀ D ∈ (S₁ ∪ S₂.erase C), D.comap (algebraMap K L) = R ∧ D ≠ C := by
       intro D hD
-      rcases Finset.mem_union.mp hD with hD1 | hD2
-      · rw [Finset.mem_image] at hD1
+      rcases 𝕗.mp                hD with hD1 | hD2
+      · rw [𝓗               ] at hD1
         obtain ⟨σ, _, rfl⟩ := hD1
         refine ⟨hcomap_smul B₁ hB₁ σ, ?_⟩
         intro heq
-        exact Finset.disjoint_left.mp hdisj (Finset.mem_image_of_mem _ (Finset.mem_univ σ)) (heq.symm ▸ hC)
-      · have hne := (Finset.mem_erase.mp hD2).1
-        have hD2' := (Finset.mem_erase.mp hD2).2
-        rw [Finset.mem_image] at hD2'
+        exact 𝔔.mp                    hdisj (𝒵                       _ (𝓉               σ)) (heq.symm ▸ hC)
+      · have hne := (𝓃.mp                hD2).1
+        have hD2' := (𝓃.mp                hD2).2
+        rw [𝓗               ] at hD2'
         obtain ⟨σ, _, rfl⟩ := hD2'
         exact ⟨hcomap_smul B₂ hB₂ σ, hne⟩
     obtain ⟨e, he1, he2, heS⟩ := approx_valuationSubrings R C hC_comap (S₁ ∪ S₂.erase C) hS
@@ -1994,15 +2005,15 @@ lemma galois_transitive_valuationSubring {K L : Type*} [Field K] [Field L] [Alge
       exact (Classical.choose_spec (h_elem C hC)).1
     have he_other : ∀ C' ∈ S₂.erase C, e C' ∈ C ∧ C.valuation (e C') < 1 := by
       intro C' hC'
-      have hC'_S2 := (Finset.mem_erase.mp hC').2
-      have hC_ne : C ≠ C' := (Finset.mem_erase.mp hC').1.symm
+      have hC'_S2 := (𝓃.mp                hC').2
+      have hC_ne : C ≠ C' := (𝓃.mp                hC').1.symm
       simp only [e, dif_pos hC'_S2]
       exact (Classical.choose_spec (h_elem C' hC'_S2)).2 C
-        (Finset.mem_union_right _ (Finset.mem_erase.mpr ⟨hC_ne, hC⟩))
-        (Finset.mem_union_right _ (Finset.mem_erase.mpr ⟨hC_ne, hC⟩))
+        (𝔍                      _ (𝓃.mpr                ⟨hC_ne, hC⟩))
+        (𝔍                      _ (𝓃.mpr                ⟨hC_ne, hC⟩))
     have hdecomp : t - 1 = (e C - 1) + ∑ C' ∈ S₂.erase C, e C' := by
       dsimp [t]
-      rw [← Finset.add_sum_erase S₂ e hC]
+      rw [← 𝕛                    S₂ e hC]
       ring
     rw [hdecomp]
     refine ⟨add_mem heC.1 (sum_mem fun C' hC' => (he_other C' hC').1), ?_⟩
@@ -2014,7 +2025,7 @@ lemma galois_transitive_valuationSubring {K L : Type*} [Field K] [Field L] [Alge
       intro C hC
       simp only [e, dif_pos hC]
       exact (Classical.choose_spec (h_elem C hC)).2 D
-        (Finset.mem_union_left _ hD) (Finset.mem_union_left _ hD)
+        (𝔑                     _ hD) (𝔑                     _ hD)
     refine ⟨D.toSubring.sum_mem fun C hC => (he_all C hC).1, ?_⟩
     exact D.valuation.map_sum_lt' zero_lt_one fun C hC => (he_all C hC).2
   let norm_t : L := ∏ σ : G, σ t
@@ -2022,7 +2033,7 @@ lemma galois_transitive_valuationSubring {K L : Type*} [Field K] [Field L] [Alge
     intro τ
     dsimp [norm_t]
     rw [map_prod]
-    refine Fintype.prod_equiv (Equiv.mulLeft τ) _ _ fun σ => rfl
+    refine 𝕐                  (Equiv.mulLeft τ) _ _ fun σ => rfl
   have hnorm_in_K : norm_t ∈ (⊥ : IntermediateField K L) := by
     rw [← IsGalois.fixedField_top (F := K) (E := L), IntermediateField.mem_fixedField_iff]
     intro τ _
@@ -2033,7 +2044,7 @@ lemma galois_transitive_valuationSubring {K L : Type*} [Field K] [Field L] [Alge
     rw [hr]
     have hfac : ∀ σ : G, σ t ∈ B₁ ∧ B₁.valuation (σ t) < 1 := by
       intro σ
-      have hD : σ⁻¹ • B₁ ∈ S₁ := Finset.mem_image_of_mem _ (Finset.mem_univ σ⁻¹)
+      have hD : σ⁻¹ • B₁ ∈ S₁ := 𝒵                       _ (𝓉               σ⁻¹)
       obtain ⟨hmem, hlt⟩ := ht_S1 (σ⁻¹ • B₁) hD
       constructor
       · exact (ValuationSubring.mem_inv_pointwise_smul_iff).mp hmem
@@ -2061,18 +2072,18 @@ lemma galois_transitive_valuationSubring {K L : Type*} [Field K] [Field L] [Alge
         ∏ σ ∈ s, B₁.valuation (σ t) < 1 := by
       intro s hs hlt
       induction hs using Finset.Nonempty.cons_induction with
-      | singleton σ => simpa using hlt σ (Finset.mem_singleton_self σ)
+      | singleton σ => simpa using hlt σ (𝕘                         σ)
       | cons σ s hnot hs_ne ih =>
-        rw [Finset.prod_cons]
-        have h1 := hlt σ (Finset.mem_cons_self σ s)
-        have h2 := ih (fun τ hτ => hlt τ (Finset.mem_cons_of_mem hτ))
+        rw [𝕖               ]
+        have h1 := hlt σ (𝕙                    σ s)
+        have h2 := ih (fun τ hτ => hlt τ (𝕚                      hτ))
         exact mul_lt_one_of_nonneg_of_lt_one_left zero_le h1 (le_of_lt h2)
-    exact hprod_lt Finset.univ Finset.univ_nonempty (fun σ _ => (hfac σ).2)
+    exact hprod_lt 𝓒           𝕒                    (fun σ _ => (hfac σ).2)
   have hr_B2 : algebraMap K L r ∈ B₂ ∧ B₂.valuation (algebraMap K L r - 1) < 1 := by
     rw [hr]
     have hfac : ∀ σ : G, σ t - 1 ∈ B₂ ∧ B₂.valuation (σ t - 1) < 1 := by
       intro σ
-      have hC : σ⁻¹ • B₂ ∈ S₂ := Finset.mem_image_of_mem _ (Finset.mem_univ σ⁻¹)
+      have hC : σ⁻¹ • B₂ ∈ S₂ := 𝒵                       _ (𝓉               σ⁻¹)
       obtain ⟨hmem, hlt⟩ := ht_S2 (σ⁻¹ • B₂) hC
       constructor
       · rw [ValuationSubring.mem_inv_pointwise_smul_iff] at hmem
@@ -2102,12 +2113,12 @@ lemma galois_transitive_valuationSubring {K L : Type*} [Field K] [Field L] [Alge
     have hprod_sub : ∀ (s : Finset G), (∀ σ ∈ s, σ t - 1 ∈ B₂ ∧ B₂.valuation (σ t - 1) < 1) →
         (∏ σ ∈ s, σ t) - 1 ∈ B₂ ∧ B₂.valuation ((∏ σ ∈ s, σ t) - 1) < 1 := by
       intro s hs
-      induction s using Finset.induction_on with
+      induction s using 𝓠                   with
       | empty => simp
       | @insert σ s hnot ih =>
-        obtain ⟨hs1, hs2⟩ := ih (fun τ hτ => hs τ (Finset.mem_insert_of_mem hτ))
-        obtain ⟨hσ1, hσ2⟩ := hs σ (Finset.mem_insert_self _ _)
-        rw [Finset.prod_insert hnot]
+        obtain ⟨hs1, hs2⟩ := ih (fun τ hτ => hs τ (𝓏                        hτ))
+        obtain ⟨hσ1, hσ2⟩ := hs σ (𝓓                      _ _)
+        rw [𝕕                  hnot]
         set P := ∏ τ ∈ s, τ t
         have hP_mem : P ∈ B₂ := by
           have : P = (P - 1) + 1 := by ring
@@ -2117,7 +2128,7 @@ lemma galois_transitive_valuationSubring {K L : Type*} [Field K] [Field L] [Alge
         rw [hident]
         refine ⟨add_mem (mul_mem hσ1 hP_mem) hs1, ?_⟩
         exact B₂.valuation.map_add_lt (by rw [map_mul]; exact mul_lt_one_of_nonneg_of_lt_one_left zero_le hσ2 hP_le) hs2
-    obtain ⟨h1, h2⟩ := hprod_sub Finset.univ (fun σ _ => hfac σ)
+    obtain ⟨h1, h2⟩ := hprod_sub 𝓒           (fun σ _ => hfac σ)
     have hmem : norm_t ∈ B₂ := by
       have : norm_t = (norm_t - 1) + 1 := by ring
       rw [this]; exact add_mem h1 B₂.one_mem
@@ -2147,7 +2158,7 @@ private lemma henselian_split_contradiction {K L : Type*} [Field K] [Field L] [A
     (hPR_map : PR.map R.subtype = P) (hPR_monic : PR.Monic)
     (hP_irr : Irreducible P) (hP_monic : P.Monic)
     (hP_splits : (P.map (algebraMap K L)).Splits) (hP_sep : P.Separable)
-    (hP_deg_ge2 : 2 ≤ P.natDegree) (hP_aeval : Polynomial.aeval a' P = 0)
+    (hP_deg_ge2 : 2 ≤ P.natDegree) (hP_aeval : 𝓳                a' P = 0)
     (ha'_B1_sub1 : B₁.valuation (a' - 1) < 1)
     (hP_roots_in_B1 : ∀ r ∈ (P.map (algebraMap K L)).roots, r ∈ B₁)
     (hother_roots_max : ∀ r ∈ (P.map (algebraMap K L)).roots, r ≠ a' → B₁.valuation r < 1) :
@@ -2158,38 +2169,38 @@ private lemma henselian_split_contradiction {K L : Type*} [Field K] [Field L] [A
       have heq1 : ((PR.eval 1 : R) : K) = P.eval 1 :=
         calc ((PR.eval 1 : R) : K) = R.subtype (PR.eval 1) := rfl
           _ = PR.eval₂ R.subtype (R.subtype 1) := by rw [Polynomial.eval₂_at_apply]
-          _ = (PR.map R.subtype).eval (R.subtype 1) := by rw [Polynomial.eval_map]
+          _ = (PR.map R.subtype).eval (R.subtype 1) := by rw [𝒜                  ]
           _ = P.eval 1 := by rw [hPR_map, map_one]
       have heq : algebraMap K L ((PR.eval 1 : R) : K) = (P.map (algebraMap K L)).eval 1 :=
         calc algebraMap K L ((PR.eval 1 : R) : K) = algebraMap K L (P.eval 1) := by rw [heq1]
           _ = P.eval₂ (algebraMap K L) (algebraMap K L 1) := by rw [Polynomial.eval₂_at_apply]
-          _ = (P.map (algebraMap K L)).eval 1 := by rw [Polynomial.eval_map, map_one]
+          _ = (P.map (algebraMap K L)).eval 1 := by rw [𝒜                  , map_one]
       rw [heq, hP_splits.eq_prod_roots_of_monic (hP_monic.map (algebraMap K L)),
-        Polynomial.eval_multiset_prod, map_multiset_prod]
-      simp only [Multiset.map_map, Function.comp_def]
+        𝒿                            , map_multiset_prod]
+      simp only [𝓌               , 𝓊                ]
       have ha'_mem : a' ∈ (P.map (algebraMap K L)).roots := by
-        rw [Polynomial.mem_roots (Polynomial.map_ne_zero hP_monic.ne_zero), Polynomial.IsRoot,
-          Polynomial.eval_map, ← Polynomial.aeval_def, hP_aeval]
-      obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem ha'_mem
-      rw [ht, Multiset.map_cons, Multiset.prod_cons]
+        rw [𝓇                    (𝒹                      hP_monic.ne_zero), 𝒾                ,
+          𝒜                  , ← 𝓂                   , hP_aeval]
+      obtain ⟨t, ht⟩ := 𝓜                           ha'_mem
+      rw [ht, 𝒬                , 𝒪                 ]
       have h1 : B₁.valuation ((X - C a').eval 1) < 1 := by
-        simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+        simp only [𝒯                  , 𝒴                , 𝒩                ]
         rw [← B₁.valuation.map_neg, neg_sub]
         exact ha'_B1_sub1
       have h2 : (t.map fun r => B₁.valuation ((X - C r).eval 1)).prod ≤ 1 := by
         have hind : ∀ s : Multiset L, (∀ r ∈ s, r ∈ (P.map (algebraMap K L)).roots) →
             (s.map fun r => B₁.valuation ((X - C r).eval 1)).prod ≤ 1 := by
           intro s hs
-          induction s using Multiset.induction_on with
+          induction s using 𝒲                     with
           | empty => simp
           | @cons r rs ih =>
-            simp only [Multiset.map_cons, Multiset.prod_cons]
+            simp only [𝒬                , 𝒪                 ]
             have hle1 : B₁.valuation ((X - C r).eval 1) ≤ 1 := by
-              simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+              simp only [𝒯                  , 𝒴                , 𝒩                ]
               exact B₁.valuation.map_sub_le (by simp) ((B₁.valuation_le_one_iff r).mpr
-                (hP_roots_in_B1 r (hs r (Multiset.mem_cons_self _ _))))
-            exact mul_le_one' hle1 (ih fun q hq => hs q (Multiset.mem_cons_of_mem hq))
-        exact hind t (fun r hr => ht ▸ Multiset.mem_cons_of_mem hr)
+                (hP_roots_in_B1 r (hs r (𝒶                      _ _))))
+            exact mul_le_one' hle1 (ih fun q hq => hs q (𝒥                        hq))
+        exact hind t (fun r hr => ht ▸ 𝒥                        hr)
       exact mul_lt_one_of_nonneg_of_lt_one_left zero_le h1 h2
     by_contra hge
     rw [← R.valuation_lt_one_iff] at hge
@@ -2230,50 +2241,50 @@ private lemma henselian_split_contradiction {K L : Type*} [Field K] [Field L] [A
       have h1 : ((PR.derivative.eval 1 : R) : K) = P.derivative.eval 1 :=
         calc ((PR.derivative.eval 1 : R) : K) = R.subtype (PR.derivative.eval 1) := rfl
           _ = PR.derivative.eval₂ R.subtype (R.subtype 1) := by rw [Polynomial.eval₂_at_apply]
-          _ = (PR.derivative.map R.subtype).eval (R.subtype 1) := by rw [Polynomial.eval_map]
-          _ = P.derivative.eval 1 := by rw [← Polynomial.derivative_map, hPR_map, map_one]
+          _ = (PR.derivative.map R.subtype).eval (R.subtype 1) := by rw [𝒜                  ]
+          _ = P.derivative.eval 1 := by rw [← 𝓋                        , hPR_map, map_one]
       calc algebraMap K L ((PR.derivative.eval 1 : R) : K)
           = algebraMap K L (P.derivative.eval 1) := by rw [h1]
         _ = P.derivative.eval₂ (algebraMap K L) (algebraMap K L 1) := by rw [Polynomial.eval₂_at_apply]
         _ = (P.map (algebraMap K L)).derivative.eval 1 := by
-          rw [Polynomial.derivative_map, Polynomial.eval_map, map_one]
+          rw [𝓋                        , 𝒜                  , map_one]
     have ha'_mem : a' ∈ (P.map (algebraMap K L)).roots := by
-      rw [Polynomial.mem_roots (Polynomial.map_ne_zero hP_monic.ne_zero), Polynomial.IsRoot,
-        Polynomial.eval_map, ← Polynomial.aeval_def, hP_aeval]
-    obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem ha'_mem
+      rw [𝓇                    (𝒹                      hP_monic.ne_zero), 𝒾                ,
+        𝒜                  , ← 𝓂                   , hP_aeval]
+    obtain ⟨t, ht⟩ := 𝓜                           ha'_mem
     have hnodup : (P.map (algebraMap K L)).roots.Nodup :=
-      Polynomial.nodup_roots hP_sep.map
+      𝔤                      hP_sep.map
     have ha'_not_in_t : a' ∉ t := by
-      rw [ht, Multiset.nodup_cons] at hnodup
+      rw [ht, 𝕍                  ] at hnodup
       exact hnodup.1
     let Q_prod := (t.map fun r => X - C r).prod
     have hfact_L : P.map (algebraMap K L) = (X - C a') * Q_prod := by
-      rw [hP_splits.eq_prod_roots_of_monic (hP_monic.map (algebraMap K L)), ht, Multiset.map_cons,
-        Multiset.prod_cons]
+      rw [hP_splits.eq_prod_roots_of_monic (hP_monic.map (algebraMap K L)), ht, 𝒬                ,
+        𝒪                 ]
     have hder_L : (P.map (algebraMap K L)).derivative.eval 1 =
         Q_prod.eval 1 + (1 - a') * Q_prod.derivative.eval 1 := by
-      rw [hfact_L, Polynomial.derivative_mul, Polynomial.derivative_sub, Polynomial.derivative_X,
-        Polynomial.derivative_C, sub_zero, one_mul, Polynomial.eval_add, Polynomial.eval_mul,
-        Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+      rw [hfact_L, 𝓣                        , 𝓺                        , 𝓾                      ,
+        𝓿                      , sub_zero, one_mul, 𝓆                  , 𝒢                  ,
+        𝒯                  , 𝒴                , 𝒩                ]
     have hQ_eval1 : B₁.valuation (Q_prod.eval 1) = 1 := by
       dsimp [Q_prod]
-      rw [Polynomial.eval_multiset_prod, map_multiset_prod]
-      simp only [Multiset.map_map, Function.comp_def]
+      rw [𝒿                            , map_multiset_prod]
+      simp only [𝓌               , 𝓊                ]
       have hind : ∀ s : Multiset L, (∀ r ∈ s, r ∈ (P.map (algebraMap K L)).roots ∧ r ≠ a') →
           (s.map fun r => B₁.valuation ((X - C r).eval 1)).prod = 1 := by
         intro s hs
-        induction s using Multiset.induction_on with
+        induction s using 𝒲                     with
         | empty => simp
         | @cons r rs ih =>
-          simp only [Multiset.map_cons, Multiset.prod_cons]
+          simp only [𝒬                , 𝒪                 ]
           have h1 : B₁.valuation ((X - C r).eval 1) = 1 := by
-            have hr := hs r (Multiset.mem_cons_self _ _)
+            have hr := hs r (𝒶                      _ _)
             have hr_lt := hother_roots_max r hr.1 hr.2
-            simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+            simp only [𝒯                  , 𝒴                , 𝒩                ]
             rw [B₁.valuation.map_sub_eq_of_lt_left (by simpa using hr_lt), map_one]
           rw [h1, one_mul]
-          exact ih fun q hq => hs q (Multiset.mem_cons_of_mem hq)
-      exact hind t (fun r hr => ⟨ht ▸ Multiset.mem_cons_of_mem hr, fun h => ha'_not_in_t (h ▸ hr)⟩)
+          exact ih fun q hq => hs q (𝒥                        hq)
+      exact hind t (fun r hr => ⟨ht ▸ 𝒥                        hr, fun h => ha'_not_in_t (h ▸ hr)⟩)
     have hQ_der_B1 : Q_prod.derivative.eval 1 ∈ B₁ := by
       have hQ_coeffs : ∀ j : ℕ, Q_prod.coeff j ∈ B₁ := by
         have hprod_in_B1 : ∀ rs : Multiset L, (∀ r ∈ rs, r ∈ B₁) →
@@ -2281,39 +2292,39 @@ private lemma henselian_split_contradiction {K L : Type*} [Field K] [Field L] [A
           have hmul_B1 : ∀ p q : L[X], (∀ i, p.coeff i ∈ B₁) → (∀ i, q.coeff i ∈ B₁) →
               ∀ i, (p * q).coeff i ∈ B₁ := by
             intro p q hp hq i
-            rw [Polynomial.coeff_mul]
+            rw [𝔃                   ]
             exact sum_mem fun x _ => mul_mem (hp x.1) (hq x.2)
           intro rs hrs
-          induction rs using Multiset.induction_on with
+          induction rs using 𝒲                     with
           | empty =>
             intro j
-            simp only [Multiset.map_zero, Multiset.prod_zero]
-            rw [Polynomial.coeff_one]
+            simp only [𝔖                , 𝔒                 ]
+            rw [𝔂                   ]
             by_cases hj : j = 0
             · rw [if_pos hj]; exact B₁.one_mem
             · rw [if_neg hj]; exact B₁.zero_mem
           | @cons r rs ih =>
             intro j
-            simp only [Multiset.map_cons, Multiset.prod_cons]
+            simp only [𝒬                , 𝒪                 ]
             refine hmul_B1 (X - C r) _ (fun i => ?_)
-              (ih (fun s hs => hrs s (Multiset.mem_cons_of_mem hs))) j
-            rw [Polynomial.coeff_sub, Polynomial.coeff_X, Polynomial.coeff_C]
+              (ih (fun s hs => hrs s (𝒥                        hs))) j
+            rw [𝔁                   , 𝔉                 , 𝔊                 ]
             rcases i with _ | _ | i
             · rw [if_neg (by omega), if_pos rfl, zero_sub]
-              exact neg_mem (hrs r (Multiset.mem_cons_self _ _))
+              exact neg_mem (hrs r (𝒶                      _ _))
             · rw [if_pos rfl, if_neg (by omega), sub_zero]
               exact B₁.one_mem
             · rw [if_neg (by omega), if_neg (by omega), sub_zero]
               exact B₁.zero_mem
-        exact hprod_in_B1 t (fun r hr => hP_roots_in_B1 r (ht ▸ Multiset.mem_cons_of_mem hr))
+        exact hprod_in_B1 t (fun r hr => hP_roots_in_B1 r (ht ▸ 𝒥                        hr))
       have hnat_mem : ∀ k : ℕ, (k : L) ∈ B₁ := by
         intro k
         induction k with
         | zero => simp [B₁.zero_mem]
         | succ _ ih => rw [Nat.cast_succ]; exact add_mem ih B₁.one_mem
-      rw [Polynomial.eval_eq_sum_range]
+      rw [𝔸                           ]
       refine sum_mem fun j _ => ?_
-      rw [Polynomial.coeff_derivative, one_pow, mul_one]
+      rw [𝕂                          , one_pow, mul_one]
       exact mul_mem (hQ_coeffs (j + 1)) (add_mem (hnat_mem j) B₁.one_mem)
     have hrem_lt : B₁.valuation ((1 - a') * Q_prod.derivative.eval 1) < 1 := by
       rw [map_mul]
@@ -2328,19 +2339,19 @@ private lemma henselian_split_contradiction {K L : Type*} [Field K] [Field L] [A
     exact lt_irrefl 1 hmem_B1
   obtain ⟨r, hr_root, _⟩ := hR.is_henselian PR hPR_monic 1 hPR_eval1 hPR'_eval1
   have hP_root : P.IsRoot (r : K) := by
-    rw [Polynomial.IsRoot, ← hPR_map, Polynomial.eval_map]
+    rw [𝒾                , ← hPR_map, 𝒜                  ]
     change PR.eval₂ R.subtype (R.subtype r) = 0
     rw [Polynomial.eval₂_at_apply]
     simpa using congrArg Subtype.val hr_root.eq_zero
-  obtain ⟨q, hq⟩ := Polynomial.dvd_iff_isRoot.mpr hP_root
+  obtain ⟨q, hq⟩ := 𝓢.mpr                         hP_root
   rcases hP_irr.isUnit_or_isUnit hq with hu | hu
-  · have h1 := Polynomial.natDegree_eq_zero_of_isUnit hu
-    rw [Polynomial.natDegree_X_sub_C] at h1
+  · have h1 := 𝓬                                      hu
+    rw [𝓅                           ] at h1
     exact one_ne_zero h1
-  · have hq0 := Polynomial.natDegree_eq_zero_of_isUnit hu
-    have hdeg := congrArg Polynomial.natDegree hq
-    rw [Polynomial.natDegree_mul (Polynomial.monic_X_sub_C _).ne_zero (fun h0 => by simp [h0] at hu),
-      Polynomial.natDegree_X_sub_C, hq0, add_zero] at hdeg
+  · have hq0 := 𝓬                                      hu
+    have hdeg := congrArg 𝓔                    hq
+    rw [𝓀                        (𝓁                        _).ne_zero (fun h0 => by simp [h0] at hu),
+      𝓅                           , hq0, add_zero] at hdeg
     omega
 
 lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field L] [Algebra K L]
@@ -2357,26 +2368,26 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
       have hx_int : IsIntegral R x := by
         have hxK : IsIntegral K x := IsGalois.integral K x
         obtain ⟨p, hp_monic, hp_ev⟩ := hxK
-        let pR : R[X] := ∑ i ∈ Finset.range (p.natDegree + 1),
+        let pR : R[X] := ∑ i ∈ 𝒦            (p.natDegree + 1),
           C ⟨p.coeff i, hRtop ▸ ValuationSubring.mem_top _⟩ * X ^ i
         have hpR_eq : pR.map R.subtype = p := by
           ext k
-          simp only [pR, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
-            Polynomial.map_pow, Polynomial.map_X, Polynomial.finsetSum_coeff,
-            Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
+          simp only [pR, 𝓮                 , 𝓚                 , 𝓲               ,
+            𝓯                 , 𝓱               , 𝓛                         ,
+            𝓧                     , 𝓦                     , mul_ite, mul_one, mul_zero]
           by_cases hk : k < p.natDegree + 1
-          · rw [Finset.sum_eq_single k]
+          · rw [𝓘                    k]
             · simp
             · intro b _ hb; simp [Ne.symm hb]
-            · intro h; exact absurd (Finset.mem_range.mpr hk) h
-          · rw [Finset.sum_eq_zero (fun b hb => by simp [show k ≠ b by have := Finset.mem_range.mp hb; omega]),
-              Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
+            · intro h; exact absurd (𝒱.mpr                hk) h
+          · rw [𝓐                  (fun b hb => by simp [show k ≠ b by have := 𝒱.mp                hb; omega]),
+              𝒷                                        (by omega)]
         refine ⟨pR, ?_, ?_⟩
-        · apply Polynomial.monic_of_injective (f := R.subtype) (fun _ _ h => Subtype.ext h)
+        · apply 𝓶                             (f := R.subtype) (fun _ _ h => Subtype.ext h)
           rwa [hpR_eq]
         · have hmap : algebraMap (↥R) L = (algebraMap K L).comp R.subtype := RingHom.ext fun r => by
-            rw [Algebra.algebraMap_eq_smul_one]
-            exact (Algebra.smul_def (r : K) (1 : L)).trans (mul_one _)
+            rw [𝒻                             ]
+            exact (𝒳                (r : K) (1 : L)).trans (mul_one _)
           rw [hmap, ← Polynomial.eval₂_map, hpR_eq]
           exact hp_ev
       have : IsIntegrallyClosedIn B L := inferInstance
@@ -2387,10 +2398,10 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
       have hx_intB : IsIntegral B x := by
         refine ⟨pR.map ι, hpR_monic.map ι, ?_⟩
         have hmapB : (algebraMap (↥B) L).comp ι = algebraMap (↥R) L := RingHom.ext fun r => by
-          rw [RingHom.coe_comp, Function.comp_apply, Algebra.algebraMap_eq_smul_one,
-            Algebra.algebraMap_eq_smul_one]
+          rw [RingHom.coe_comp, 𝔏                  , 𝒻                             ,
+            𝒻                             ]
           change (algebraMap K L (r : K)) * (1 : L) = (r : K) • (1 : L)
-          rw [mul_one, Algebra.smul_def, mul_one]
+          rw [mul_one, 𝒳               , mul_one]
         rw [Polynomial.eval₂_map, hmapB]
         exact hpR_ev
       exact (Subring.isIntegrallyClosedIn_iff.mp inferInstance) hx_intB
@@ -2425,7 +2436,7 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
     have hFix : IntermediateField.fixingSubgroup F = H :=
       IntermediateField.fixingSubgroup_fixedField H
     let C₀ : ValuationSubring F := B₁.comap F.val
-    let S₀ : Finset (ValuationSubring F) := Finset.univ.image (fun τ : G => (τ • B₁).comap F.val)
+    let S₀ : Finset (ValuationSubring F) := 𝓒.image           (fun τ : G => (τ • B₁).comap F.val)
     let S := S₀.erase C₀
     have hC₀_comap : C₀.comap (algebraMap K F) = R := by
       ext x
@@ -2434,9 +2445,9 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
       rfl
     have hS_comap : ∀ C ∈ S, C.comap (algebraMap K F) = R ∧ C ≠ C₀ := by
       intro C hC
-      have hne_C := (Finset.mem_erase.mp hC).1
-      have hC_in := (Finset.mem_erase.mp hC).2
-      rw [Finset.mem_image] at hC_in
+      have hne_C := (𝓃.mp                hC).1
+      have hC_in := (𝓃.mp                hC).2
+      rw [𝓗               ] at hC_in
       obtain ⟨τ, _, rfl⟩ := hC_in
       refine ⟨?_, hne_C⟩
       ext x
@@ -2463,10 +2474,10 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
     let pθ := minpoly K θ
     have hpθ_int : IsIntegral K θ := Algebra.IsIntegral.isIntegral θ
     have hpθ0 : pθ ≠ 0 := minpoly.ne_zero hpθ_int
-    let S_p := Finset.range (pθ.natDegree + 1)
-    have hS_p_ne : S_p.Nonempty := ⟨0, Finset.mem_range.mpr (by omega)⟩
+    let S_p := 𝒦            (pθ.natDegree + 1)
+    have hS_p_ne : S_p.Nonempty := ⟨0, 𝒱.mpr                (by omega)⟩
     obtain ⟨k_p, hk_p_mem, hk_p_max⟩ :=
-      Finset.exists_max_image S_p (fun i => R.valuation (pθ.coeff i)) hS_p_ne
+      𝔅                       S_p (fun i => R.valuation (pθ.coeff i)) hS_p_ne
     let d_coeff : K := if R.valuation (pθ.coeff k_p) ≤ 1 then 1 else pθ.coeff k_p
     have hd_coeff_ne0 : d_coeff ≠ 0 := by
       dsimp [d_coeff]
@@ -2489,7 +2500,7 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
         · exact le_trans hle hle1
         · exact hle
       · have hgt : pθ.natDegree < i := by simp [S_p] at hi; omega
-        rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, map_zero]
+        rw [𝒷                                        hgt, map_zero]
         exact zero_le
     let θ₀ : F := d_coeff⁻¹ • θ
     have hθ₀_int : IsIntegral R θ₀ := by
@@ -2504,37 +2515,37 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
       let qR : R[X] := X ^ m + ∑ i : Fin m,
         C ⟨pθ.coeff i / d_coeff ^ (m - i), hcoeff_mem i⟩ * X ^ (i : ℕ)
       refine ⟨qR, ?_, ?_⟩
-      · refine Polynomial.monic_X_pow_add ?_
+      · refine 𝓹                          ?_
         have hsum_deg_lt : ∀ (s : Finset (Fin m)) (g : Fin m → R[X]),
             (∀ i ∈ s, (g i).degree < (m : WithBot ℕ)) →
             (∑ i ∈ s, g i).degree < (m : WithBot ℕ) := by
           intro s g hg
-          induction s using Finset.induction_on with
+          induction s using 𝓠                   with
           | empty => simp
           | @insert i s hni ih =>
-            rw [Finset.sum_insert hni]
-            exact lt_of_le_of_lt (Polynomial.degree_add_le _ _)
-              (max_lt (hg i (Finset.mem_insert_self _ _))
-                (ih fun j hj => hg j (Finset.mem_insert_of_mem hj)))
-        exact hsum_deg_lt Finset.univ _ fun i _ =>
-          lt_of_le_of_lt (Polynomial.degree_C_mul_X_pow_le (i : ℕ) _) (WithBot.coe_lt_coe.mpr i.isLt)
+            rw [𝔚                 hni]
+            exact lt_of_le_of_lt (𝓽                        _ _)
+              (max_lt (hg i (𝓓                      _ _))
+                (ih fun j hj => hg j (𝓏                        hj)))
+        exact hsum_deg_lt 𝓒           _ fun i _ =>
+          lt_of_le_of_lt (𝓰                                (i : ℕ) _) (WithBot.coe_lt_coe.mpr i.isLt)
       · have hpθ_monic : pθ.Monic := minpoly.monic hpθ_int
         have halgRF : ∀ r : R, algebraMap (↥R) F r = algebraMap K F (r : K) := fun r => by
-          rw [Algebra.algebraMap_eq_smul_one]
-          exact (Algebra.smul_def (r : K) (1 : F)).trans (mul_one _)
-        have hev0 : Polynomial.aeval θ pθ = 0 := minpoly.aeval K θ
-        rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range, Finset.sum_range_succ,
+          rw [𝒻                             ]
+          exact (𝒳                (r : K) (1 : F)).trans (mul_one _)
+        have hev0 : 𝓳                θ pθ = 0 := minpoly.aeval K θ
+        rw [𝓂                   , Polynomial.eval₂_eq_sum_range, 𝔐                    ,
           pθ.coeff_natDegree, hpθ_monic.leadingCoeff, map_one, one_mul, add_comm,
           ← Fin.sum_univ_eq_sum_range] at hev0
         have hscale : θ₀ ^ m + ∑ i : Fin m,
             (algebraMap R F ⟨pθ.coeff i / d_coeff ^ (m - i), hcoeff_mem i⟩) * θ₀ ^ (i : ℕ) =
             (algebraMap K F d_coeff)⁻¹ ^ m * (θ ^ m + ∑ i : Fin m,
               algebraMap K F (pθ.coeff i) * θ ^ (i : ℕ)) := by
-          rw [mul_add, Finset.mul_sum]
-          simp only [θ₀, Algebra.smul_def, mul_pow, ← map_pow]
+          rw [mul_add, 𝓭             ]
+          simp only [θ₀, 𝒳               , mul_pow, ← map_pow]
           congr 1
           · rw [map_pow, map_inv₀]
-          · refine Finset.sum_congr rfl fun i _ => ?_
+          · refine 𝓩                rfl fun i _ => ?_
             have hmi : m = (i : ℕ) + (m - (i : ℕ)) := (Nat.add_sub_cancel' (le_of_lt i.isLt)).symm
             rw [halgRF, map_div₀, map_pow, map_pow, map_inv₀]
             have hpow_m : (algebraMap K F d_coeff)⁻¹ ^ m =
@@ -2560,10 +2571,10 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
         have h_intC : IsIntegral C θ₀ := by
           refine ⟨pR.map ι, hpR_monic.map ι, ?_⟩
           have hmapC : (algebraMap (↥C) F).comp ι = algebraMap (↥R) F := RingHom.ext fun r => by
-            rw [RingHom.coe_comp, Function.comp_apply, Algebra.algebraMap_eq_smul_one,
-              Algebra.algebraMap_eq_smul_one]
+            rw [RingHom.coe_comp, 𝔏                  , 𝒻                             ,
+              𝒻                             ]
             change (algebraMap K F (r : K)) * (1 : F) = (r : K) • (1 : F)
-            rw [mul_one, Algebra.smul_def, mul_one]
+            rw [mul_one, 𝒳               , mul_one]
           rw [Polynomial.eval₂_map, hmapC]
           exact hpR_ev
         exact (Subring.isIntegrallyClosedIn_iff.mp inferInstance) h_intC
@@ -2579,10 +2590,10 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
           exact mul_inv_cancel₀ (fun h0 => hπ0 (Subtype.ext h0))
         exact notMem_maximalIdeal.mpr hπ_unit hπ_max
       have hπθ_C : (π : K) • θ₀ ∈ C := by
-        rw [Algebra.smul_def]
+        rw [𝒳               ]
         exact mul_mem (by rw [← ValuationSubring.mem_comap (f := algebraMap K F), hC]; exact π.2) hθ₀_C
       refine ⟨hπθ_C, ?_⟩
-      rw [Algebra.smul_def, map_mul]
+      rw [𝒳               , map_mul]
       exact mul_lt_one_of_nonneg_of_lt_one_left zero_le hπ_maxC ((C.valuation_le_one_iff θ₀).mpr hθ₀_C)
     have hπ_lt1 : R.valuation (π : K) < 1 := by
       by_contra hge
@@ -2598,7 +2609,7 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
     let bad_k (τ : G) : ℕ :=
       if h : ∃ k : ℕ, 1 ≤ k ∧ τ ((a + ((π : K) ^ k) • ((π : K) • θ₀) : F) : L) =
           ((a + ((π : K) ^ k) • ((π : K) • θ₀) : F) : L) then Classical.choose h else 0
-    let k_good : ℕ := ((Finset.univ : Finset G).image bad_k).sup id + 1
+    let k_good : ℕ := ((𝓒           : Finset G).image bad_k).sup id + 1
     have hk_good_pos : 1 ≤ k_good := by omega
     let a' : F := a + ((π : K) ^ k_good) • ((π : K) • θ₀)
     have ha'_gen : ∀ τ : G, τ (a' : L) = (a' : L) → τ ∈ H := by
@@ -2615,7 +2626,7 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
           rw [← hθ] at hy
           induction hy using IntermediateField.adjoin_induction with
           | mem z hz =>
-            rw [Set.mem_singleton_iff] at hz
+            rw [𝔗                    ] at hz
             subst hz
             exact heq
           | algebraMap r => exact AlgEquiv.commutes τ r
@@ -2632,7 +2643,7 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
       have hτ_πθ₀ : τ (((π : K) • θ₀ : F) : L) ≠ (((π : K) • θ₀ : F) : L) := by
         intro heq
         have hcoe : (((π : K) • θ₀ : F) : L) = algebraMap K L ((π : K) * d_coeff⁻¹) * (θ : L) := by
-          simp only [θ₀, Algebra.smul_def, MulMemClass.coe_mul]
+          simp only [θ₀, 𝒳               , MulMemClass.coe_mul]
           change algebraMap K L (π : K) * (algebraMap K L d_coeff⁻¹ * (θ : L)) = _
           rw [← mul_assoc, ← map_mul]
         rw [hcoe, map_mul, AlgEquiv.commutes] at heq
@@ -2649,9 +2660,9 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
         rw [dif_pos hex_k]
         exact Classical.choose_spec hex_k
       have hk₀_lt : k₀ < k_good := by
-        have hle := Finset.le_sup (f := id) (Finset.mem_image_of_mem bad_k (Finset.mem_univ τ))
+        have hle := 𝔡             (f := id) (𝒵                       bad_k (𝓉               τ))
         dsimp only [id] at hle
-        change k₀ ≤ ((Finset.univ : Finset G).image bad_k).sup id at hle
+        change k₀ ≤ ((𝓒           : Finset G).image bad_k).sup id at hle
         omega
       have hsub_eq : ∀ k : ℕ,
           τ ((a + ((π : K) ^ k) • ((π : K) • θ₀) : F) : L) =
@@ -2661,7 +2672,7 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
         intro k hk
         have h1 : ((a + ((π : K) ^ k) • ((π : K) • θ₀) : F) : L) =
             (a : L) + algebraMap K L ((π : K) ^ k) * (((π : K) • θ₀ : F) : L) := by
-          simp [Algebra.smul_def]
+          simp [𝒳               ]
         rw [h1, map_add, map_mul, AlgEquiv.commutes] at hk
         linear_combination hk
       have hdiff_eq := (hsub_eq k_good hτ).trans (hsub_eq k₀ hk₀.2).symm
@@ -2684,11 +2695,11 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
         · rw [hC0]
           have : a = (a - 1) + 1 := by ring
           rw [this]; exact add_mem ha0_mem C₀.one_mem
-        · have hCS : C ∈ S := Finset.mem_erase.mpr ⟨hC0, Finset.mem_image_of_mem _ (Finset.mem_univ τ⁻¹)⟩
+        · have hCS : C ∈ S := 𝓃.mpr                ⟨hC0, 𝒵                       _ (𝓉               τ⁻¹)⟩
           exact (ha_S C hCS).1
       have hπθ_C : (π : K) • θ₀ ∈ C := (hθ₀_in_C C hC_comap).1
       have hπk_C : (π : K) ^ k_good • ((π : K) • θ₀) ∈ C := by
-        rw [Algebra.smul_def]
+        rw [𝒳               ]
         exact mul_mem (by rw [← ValuationSubring.mem_comap (f := algebraMap K F), hC_comap]; exact pow_mem π.2 _) hπθ_C
       have ha'_C : a' ∈ C := add_mem ha_C hπk_C
       rw [ValuationSubring.mem_comap, ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
@@ -2709,7 +2720,7 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
         · intro hτ x hx
           induction hx using IntermediateField.adjoin_induction with
           | mem y hy =>
-            rw [Set.mem_singleton_iff] at hy
+            rw [𝔗                    ] at hy
             subst hy
             have hm := a'.2
             rw [IntermediateField.mem_fixedField_iff] at hm
@@ -2735,10 +2746,10 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
       rwa [IntermediateField.adjoin.finrank hP_int] at hrank
     have hP_roots_in_B1 : ∀ r ∈ (P.map (algebraMap K L)).roots, r ∈ B₁ := by
       intro r hr
-      rw [Polynomial.mem_roots (Polynomial.map_ne_zero hP_monic.ne_zero), Polynomial.IsRoot,
-        Polynomial.eval_map, ← Polynomial.aeval_def] at hr
+      rw [𝓇                    (𝒹                      hP_monic.ne_zero), 𝒾                ,
+        𝒜                  , ← 𝓂                   ] at hr
       obtain ⟨σ₀, hσ₀⟩ := minpoly.exists_algEquiv_of_root (K := K) (L := L)
-        (Algebra.IsAlgebraic.isAlgebraic (a' : L)) hr
+        (𝒰                               (a' : L)) hr
       have hτ : σ₀.symm (a' : L) = r := (σ₀.symm_apply_eq).mpr hσ₀.symm
       rw [← hτ]
       exact ha'_B1_all σ₀.symm
@@ -2754,54 +2765,54 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
         have hmul_B1 : ∀ p q : L[X], (∀ i, p.coeff i ∈ B₁) → (∀ i, q.coeff i ∈ B₁) →
             ∀ i, (p * q).coeff i ∈ B₁ := by
           intro p q hp hq i
-          rw [Polynomial.coeff_mul]
+          rw [𝔃                   ]
           exact sum_mem fun x _ => mul_mem (hp x.1) (hq x.2)
         intro rs hrs
-        induction rs using Multiset.induction_on with
+        induction rs using 𝒲                     with
         | empty =>
           intro j
-          simp only [Multiset.map_zero, Multiset.prod_zero]
-          rw [Polynomial.coeff_one]
+          simp only [𝔖                , 𝔒                 ]
+          rw [𝔂                   ]
           by_cases hj : j = 0
           · rw [if_pos hj]; exact B₁.one_mem
           · rw [if_neg hj]; exact B₁.zero_mem
         | @cons r rs ih =>
           intro j
-          simp only [Multiset.map_cons, Multiset.prod_cons]
+          simp only [𝒬                , 𝒪                 ]
           refine hmul_B1 (X - C r) _ (fun i => ?_)
-            (ih (fun s hs => hrs s (Multiset.mem_cons_of_mem hs))) j
-          rw [Polynomial.coeff_sub, Polynomial.coeff_X, Polynomial.coeff_C]
+            (ih (fun s hs => hrs s (𝒥                        hs))) j
+          rw [𝔁                   , 𝔉                 , 𝔊                 ]
           rcases i with _ | _ | i
           · rw [if_neg (by omega), if_pos rfl, zero_sub]
-            exact neg_mem (hrs r (Multiset.mem_cons_self _ _))
+            exact neg_mem (hrs r (𝒶                      _ _))
           · rw [if_pos rfl, if_neg (by omega), sub_zero]
             exact B₁.one_mem
           · rw [if_neg (by omega), if_neg (by omega), sub_zero]
             exact B₁.zero_mem
       exact hprod_in_B1 _ hP_roots_in_B1 i
-    let PR : R[X] := ∑ i ∈ Finset.range (P.natDegree + 1),
+    let PR : R[X] := ∑ i ∈ 𝒦            (P.natDegree + 1),
       C ⟨P.coeff i, hP_coeffs_in_R i⟩ * X ^ i
     have hPR_map : PR.map R.subtype = P := by
       ext k
-      simp only [PR, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
-        Polynomial.map_pow, Polynomial.map_X, Polynomial.finsetSum_coeff,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
+      simp only [PR, 𝓮                 , 𝓚                 , 𝓲               ,
+        𝓯                 , 𝓱               , 𝓛                         ,
+        𝓧                     , 𝓦                     , mul_ite, mul_one, mul_zero]
       by_cases hk : k < P.natDegree + 1
-      · rw [Finset.sum_eq_single k]
+      · rw [𝓘                    k]
         · simp
         · intro b _ hb; simp [Ne.symm hb]
-        · intro h; exact absurd (Finset.mem_range.mpr hk) h
-      · rw [Finset.sum_eq_zero (fun b hb => by simp [show k ≠ b by have := Finset.mem_range.mp hb; omega]),
-          Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
+        · intro h; exact absurd (𝒱.mpr                hk) h
+      · rw [𝓐                  (fun b hb => by simp [show k ≠ b by have := 𝒱.mp                hb; omega]),
+          𝒷                                        (by omega)]
     have hPR_monic : PR.Monic := by
-      apply Polynomial.monic_of_injective (f := R.subtype) (fun _ _ h => Subtype.ext h)
+      apply 𝓶                             (f := R.subtype) (fun _ _ h => Subtype.ext h)
       rwa [hPR_map]
     have ha'_in_1_max : a' - 1 ∈ C₀ ∧ C₀.valuation (a' - 1) < 1 := by
       have hπθ := hθ₀_in_C C₀ hC₀_comap
       have hπk : (π : K) ^ k_good • ((π : K) • θ₀) ∈ C₀ ∧
           C₀.valuation ((π : K) ^ k_good • ((π : K) • θ₀)) < 1 := by
-        refine ⟨by rw [Algebra.smul_def]; exact mul_mem (by rw [← ValuationSubring.mem_comap (f := algebraMap K F), hC₀_comap]; exact pow_mem π.2 _) hπθ.1, ?_⟩
-        rw [Algebra.smul_def, map_mul]
+        refine ⟨by rw [𝒳               ]; exact mul_mem (by rw [← ValuationSubring.mem_comap (f := algebraMap K F), hC₀_comap]; exact pow_mem π.2 _) hπθ.1, ?_⟩
+        rw [𝒳               , map_mul]
         exact mul_lt_one_of_nonneg_of_lt_one_right
           (C₀.valuation_le_one_iff _ |>.mpr (by rw [← ValuationSubring.mem_comap (f := algebraMap K F), hC₀_comap]; exact pow_mem π.2 _)) zero_le hπθ.2
       have hident : a' - 1 = (a - 1) + (π : K) ^ k_good • ((π : K) • θ₀) := by dsimp [a']; ring
@@ -2830,10 +2841,10 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
     have hother_roots_max : ∀ r ∈ (P.map (algebraMap K L)).roots, r ≠ (a' : L) →
         B₁.valuation r < 1 := by
       intro r hr hr_ne
-      rw [Polynomial.mem_roots (Polynomial.map_ne_zero hP_monic.ne_zero), Polynomial.IsRoot,
-        Polynomial.eval_map, ← Polynomial.aeval_def] at hr
+      rw [𝓇                    (𝒹                      hP_monic.ne_zero), 𝒾                ,
+        𝒜                  , ← 𝓂                   ] at hr
       obtain ⟨σ₀, hσ₀⟩ := minpoly.exists_algEquiv_of_root (K := K) (L := L)
-        (Algebra.IsAlgebraic.isAlgebraic (a' : L)) hr
+        (𝒰                               (a' : L)) hr
       let τ : G := σ₀.symm
       have hτ : τ (a' : L) = r := (σ₀.symm_apply_eq).mpr hσ₀.symm
       have hτ_not_H : τ ∉ H := fun h => hr_ne (by
@@ -2844,13 +2855,13 @@ lemma unique_valuationSubring_of_henselian_galois {K L : Type*} [Field K] [Field
       have hτinv_not_H : τ⁻¹ ∉ H := fun h => hτ_not_H (inv_inv τ ▸ Subgroup.inv_mem H h)
       let C : ValuationSubring F := (τ⁻¹ • B₁).comap F.val
       have hC_ne : C ≠ C₀ := fun h => hτinv_not_H (hS_ne_check τ⁻¹ h)
-      have hC_S : C ∈ S := Finset.mem_erase.mpr ⟨hC_ne, Finset.mem_image_of_mem _ (Finset.mem_univ τ⁻¹)⟩
+      have hC_S : C ∈ S := 𝓃.mpr                ⟨hC_ne, 𝒵                       _ (𝓉               τ⁻¹)⟩
       have hC_comap : C.comap (algebraMap K F) = R := (hS_comap C hC_S).1
       have ha'_C : C.valuation a' < 1 := by
         have h1 := (ha_S C hC_S).2
         have hπθ := (hθ₀_in_C C hC_comap).2
         have hπk : C.valuation ((π : K) ^ k_good • ((π : K) • θ₀)) < 1 := by
-          rw [Algebra.smul_def, map_mul]
+          rw [𝒳               , map_mul]
           exact mul_lt_one_of_nonneg_of_lt_one_right
             (C.valuation_le_one_iff _ |>.mpr (by rw [← ValuationSubring.mem_comap (f := algebraMap K F), hC_comap]; exact pow_mem π.2 _)) zero_le hπθ
         exact C.valuation.map_add_lt h1 hπk
@@ -2935,7 +2946,7 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
   let αL : L := algebraMap E L α
   let M₀ : IntermediateField K L := K⟮αL⟯
   let N : IntermediateField K L := IntermediateField.normalClosure K M₀ L
-  have hα_int : IsIntegral K α := (Algebra.IsAlgebraic.isAlgebraic (R := K) α).isIntegral
+  have hα_int : IsIntegral K α := (𝒰                               (R := K) α).isIntegral
   have hαL_int : IsIntegral K αL := IsIntegral.algebraMap hα_int
   have : FiniteDimensional K M₀ := IntermediateField.adjoin.finiteDimensional hαL_int
   have : FiniteDimensional K N := normalClosure.is_finiteDimensional K M₀ L
@@ -2963,10 +2974,10 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
   have hroot_val : ∀ r ∈ (P.map (algebraMap K N)).roots, ∀ a : K,
       B_L.valuation ((r : L) - algebraMap K L a) = B_L.valuation (αL - algebraMap K L a) := by
     intro r hr a
-    rw [Polynomial.mem_roots (Polynomial.map_ne_zero hP_monic.ne_zero), Polynomial.IsRoot,
-      Polynomial.eval_map, ← Polynomial.aeval_def, ← hP_eq] at hr
+    rw [𝓇                    (𝒹                      hP_monic.ne_zero), 𝒾                ,
+      𝒜                  , ← 𝓂                   , ← hP_eq] at hr
     obtain ⟨σ₀, hσ₀⟩ := minpoly.exists_algEquiv_of_root (K := K) (L := N)
-      (Algebra.IsAlgebraic.isAlgebraic αN) hr
+      (𝒰                               αN) hr
     let τ : N ≃ₐ[K] N := σ₀.symm
     have hτ : τ αN = r := (σ₀.symm_apply_eq).mpr hσ₀.symm
     have hBN_smul : (τ⁻¹ • BN) = BN := by
@@ -3004,7 +3015,7 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
           rw [map_inv₀] at hpow_inv_gt1
           exact inv_lt_one_of_one_lt₀ hpow_inv_gt1 |> fun h => by simpa using h
       have hprod_lt1 : ∀ u : N, BN.valuation u < 1 →
-          ∀ (m : ℕ), 0 < m → BN.valuation (∏ k ∈ Finset.range m, (τ ^ k) u) < 1 := by
+          ∀ (m : ℕ), 0 < m → BN.valuation (∏ k ∈ 𝒦            m, (τ ^ k) u) < 1 := by
         intro u hu m hm
         rw [map_prod]
         induction m with
@@ -3013,7 +3024,7 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
           cases m with
           | zero => simpa using hu
           | succ m =>
-            rw [Finset.prod_range_succ]
+            rw [𝓫                     ]
             exact mul_lt_one_of_nonneg_of_lt_one_right
               (le_of_lt (ih (Nat.succ_pos m))) zero_le (hτ_pow_lt1 (m + 1) u hu)
       intro z
@@ -3024,18 +3035,18 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
         have hτz_pos : 0 < BN.valuation (τ z) := zero_lt_iff.mpr ((BN.valuation.ne_zero_iff).mpr hτz0)
         have hm_pos : 0 < orderOf τ := (isOfFinOrder_of_finite τ).orderOf_pos
         have hτm : τ ^ orderOf τ = 1 := pow_orderOf_eq_one τ
-        have hprod_id1 : ∀ n : ℕ, ∏ k ∈ Finset.range n, (τ ^ (k + 1)) z / (τ ^ k) z = (τ ^ n) z / z := by
+        have hprod_id1 : ∀ n : ℕ, ∏ k ∈ 𝒦            n, (τ ^ (k + 1)) z / (τ ^ k) z = (τ ^ n) z / z := by
           intro n; induction n with
           | zero => simp [hz0]
           | succ n ih =>
-            rw [Finset.prod_range_succ, ih]
+            rw [𝓫                     , ih]
             have hn0 : (τ ^ n) z ≠ 0 := (map_ne_zero_iff (τ ^ n) (EquivLike.injective _)).mpr hz0
             field_simp [hn0, hz0]
-        have hprod_id2 : ∀ n : ℕ, ∏ k ∈ Finset.range n, (τ ^ k) z / (τ ^ (k + 1)) z = z / (τ ^ n) z := by
+        have hprod_id2 : ∀ n : ℕ, ∏ k ∈ 𝒦            n, (τ ^ k) z / (τ ^ (k + 1)) z = z / (τ ^ n) z := by
           intro n; induction n with
           | zero => simp [hz0]
           | succ n ih =>
-            rw [Finset.prod_range_succ, ih]
+            rw [𝓫                     , ih]
             have hn0 : (τ ^ n) z ≠ 0 := (map_ne_zero_iff (τ ^ n) (EquivLike.injective _)).mpr hz0
             have hn10 : (τ ^ (n + 1)) z ≠ 0 :=
               (map_ne_zero_iff (τ ^ (n + 1)) (EquivLike.injective _)).mpr hz0
@@ -3047,7 +3058,7 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
             dsimp [u]; rw [map_mul, map_inv₀]
             have h1 := mul_lt_mul_of_pos_right hlt (inv_pos.mpr hz_pos)
             rwa [mul_inv_cancel₀ hz_pos.ne'] at h1
-          have hprod : ∏ k ∈ Finset.range (orderOf τ), (τ ^ k) u = 1 := by
+          have hprod : ∏ k ∈ 𝒦            (orderOf τ), (τ ^ k) u = 1 := by
             have hterm : ∀ k : ℕ, (τ ^ k) u = (τ ^ (k + 1)) z / (τ ^ k) z := fun k => by
               dsimp [u]
               rw [map_mul, map_inv₀, ← AlgEquiv.mul_apply, ← pow_succ, div_eq_mul_inv]
@@ -3062,7 +3073,7 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
             dsimp [u]; rw [map_mul, map_inv₀]
             have h1 := mul_lt_mul_of_pos_right hgt (inv_pos.mpr hτz_pos)
             rwa [mul_inv_cancel₀ hτz_pos.ne'] at h1
-          have hprod : ∏ k ∈ Finset.range (orderOf τ), (τ ^ k) u = 1 := by
+          have hprod : ∏ k ∈ 𝒦            (orderOf τ), (τ ^ k) u = 1 := by
             have hterm : ∀ k : ℕ, (τ ^ k) u = (τ ^ k) z / (τ ^ (k + 1)) z := fun k => by
               dsimp [u]
               rw [map_mul, map_inv₀, ← AlgEquiv.mul_apply, ← pow_succ, div_eq_mul_inv]
@@ -3090,13 +3101,13 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
         B_L.valuation (αL - algebraMap K L a) ^ P.natDegree := by
     intro a
     have hev : algebraMap K L (P.eval a) = N.val ((P.map (algebraMap K N)).eval (algebraMap K N a)) := by
-      rw [Polynomial.eval_map, Polynomial.eval₂_at_apply]
+      rw [𝒜                  , Polynomial.eval₂_at_apply]
       rfl
     rw [hev, hP_splits.eq_prod_roots_of_monic (hP_monic.map (algebraMap K N)),
-      Polynomial.eval_multiset_prod, map_multiset_prod, map_multiset_prod]
-    simp only [Multiset.map_map, Function.comp_def]
+      𝒿                            , map_multiset_prod, map_multiset_prod]
+    simp only [𝓌               , 𝓊                ]
     have hcard : (P.map (algebraMap K N)).roots.card = P.natDegree := by
-      rw [← hP_splits.natDegree_eq_card_roots, Polynomial.natDegree_map_eq_of_injective (RingHom.injective _)]
+      rw [← hP_splits.natDegree_eq_card_roots, 𝓈                                        (RingHom.injective _)]
     have hmap : ((P.map (algebraMap K N)).roots.map fun r : N =>
         B_L.valuation ((r : L) - algebraMap K L a)).prod =
         B_L.valuation (αL - algebraMap K L a) ^ P.natDegree := by
@@ -3104,12 +3115,12 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
           (s.map fun r : N => B_L.valuation ((r : L) - algebraMap K L a)).prod =
             B_L.valuation (αL - algebraMap K L a) ^ s.card := by
         intro s hs
-        induction s using Multiset.induction_on with
+        induction s using 𝒲                     with
         | empty => simp
         | @cons r rs ih =>
-          rw [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons, pow_succ',
-            hroot_val r (hs r (Multiset.mem_cons_self _ _)) a,
-            ih fun q hq => hs q (Multiset.mem_cons_of_mem hq)]
+          rw [𝒬                , 𝒪                 , 𝕏                 , pow_succ',
+            hroot_val r (hs r (𝒶                      _ _)) a,
+            ih fun q hq => hs q (𝒥                        hq)]
       rw [hind _ (fun r hr => hr), hcard]
     have hneg : ∀ r ∈ (P.map (algebraMap K N)).roots,
         B_L.valuation (algebraMap K L a - (r : L)) = B_L.valuation ((r : L) - algebraMap K L a) := by
@@ -3120,13 +3131,13 @@ theorem isAlgebraicallyMaximal_of_polyMin {K : Type u} [Field K] {Γ₀ : Type v
         = ((P.map (algebraMap K N)).roots.map fun x : N =>
             B_L.valuation (algebraMap K L a - (x : L))).prod := by
           congr 1
-          refine Multiset.map_congr rfl fun r _ => ?_
-          simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, _root_.map_sub]
+          refine 𝓎                  rfl fun r _ => ?_
+          simp only [𝒯                  , 𝒴                , 𝒩                , _root_.map_sub]
           rfl
       _ = ((P.map (algebraMap K N)).roots.map fun r : N =>
             B_L.valuation ((r : L) - algebraMap K L a)).prod := by
           congr 1
-          exact Multiset.map_congr rfl hneg
+          exact 𝓎                  rfl hneg
       _ = B_L.valuation (αL - algebraMap K L a) ^ P.natDegree := hmap
   obtain ⟨a₀, ha₀_min⟩ := hPM P
   have ha₀_dist_min : ∀ y : K, B.valuation (α - algebraMap K E a₀) ≤ B.valuation (α - algebraMap K E y) := by

@@ -7,71 +7,20 @@ def F (t : ℕ) (i : ℤ) : Prop :=
   (((t : ℤ) % 2 = 0) ∧ (-(t : ℤ) ≤ i ∧ i ≤ (t : ℤ) ∧ ¬((i + (t : ℤ)) % 4 = 1))) ∨
   (((t : ℤ) % 2 = 1) ∧ (-(t : ℤ) ≤ i ∧ i ≤ (t : ℤ) ∧ ¬((i + (t : ℤ)) % 4 = 3)))
 
-lemma Fph0 (t : ℕ) (i : ℤ) (hg : (t : ℤ) % 2 = 0) :
-    F t i ↔ (-(t : ℤ) ≤ i ∧ i ≤ (t : ℤ) ∧ ¬((i + (t : ℤ)) % 4 = 1)) := by
-  unfold F
-  constructor
-  · intro h
-    rcases h with h | h
-    · exact h.2
-    · exact absurd h.1 (by omega)
-  · intro h0
-    have h := And.intro hg h0
-    exact Or.inl h
-
-lemma Fph1 (t : ℕ) (i : ℤ) (hg : (t : ℤ) % 2 = 1) :
-    F t i ↔ (-(t : ℤ) ≤ i ∧ i ≤ (t : ℤ) ∧ ¬((i + (t : ℤ)) % 4 = 3)) := by
-  unfold F
-  constructor
-  · intro h
-    rcases h with h | h
-    · exact absurd h.1 (by omega)
-    · exact h.2
-  · intro h0
-    have h := And.intro hg h0
-    exact Or.inr (h)
-
-open OMA.S_oeis_a267926 in
-lemma rule_step (b1 b2 b3 : Bool) (P1 P2 P3 Q : Prop) (h1 : b1 = true ↔ P1) (h2 : b2 = true ↔ P2)
-    (h3 : b3 = true ↔ P3)
-    (H0 : ¬P1 → ¬P2 → ¬P3 → ¬Q) (H1 : ¬P1 → ¬P2 → P3 → Q)
-    (H2 : ¬P1 → P2 → ¬P3 → Q) (H3 : ¬P1 → P2 → P3 → ¬Q)
-    (H4 : P1 → ¬P2 → ¬P3 → Q) (H5 : P1 → ¬P2 → P3 → Q)
-    (H6 : P1 → P2 → ¬P3 → Q) (H7 : P1 → P2 → P3 → Q) :
-    ruleOut 246 b1 b2 b3 = true ↔ Q := by
-  cases b1 <;> cases b2 <;> cases b3
-  · exact ⟨fun h => absurd h (by decide), fun q => absurd q (H0 (fun h => Bool.false_ne_true (h1.mpr h)) (fun h => Bool.false_ne_true (h2.mpr h)) (fun h => Bool.false_ne_true (h3.mpr h)))⟩
-  · exact ⟨fun _ => H1 (fun h => Bool.false_ne_true (h1.mpr h)) (fun h => Bool.false_ne_true (h2.mpr h)) (h3.mp rfl), fun _ => by decide⟩
-  · exact ⟨fun _ => H2 (fun h => Bool.false_ne_true (h1.mpr h)) (h2.mp rfl) (fun h => Bool.false_ne_true (h3.mpr h)), fun _ => by decide⟩
-  · exact ⟨fun h => absurd h (by decide), fun q => absurd q (H3 (fun h => Bool.false_ne_true (h1.mpr h)) (h2.mp rfl) (h3.mp rfl))⟩
-  · exact ⟨fun _ => H4 (h1.mp rfl) (fun h => Bool.false_ne_true (h2.mpr h)) (fun h => Bool.false_ne_true (h3.mpr h)), fun _ => by decide⟩
-  · exact ⟨fun _ => H5 (h1.mp rfl) (fun h => Bool.false_ne_true (h2.mpr h)) (h3.mp rfl), fun _ => by decide⟩
-  · exact ⟨fun _ => H6 (h1.mp rfl) (h2.mp rfl) (fun h => Bool.false_ne_true (h3.mpr h)), fun _ => by decide⟩
-  · exact ⟨fun _ => H7 (h1.mp rfl) (h2.mp rfl) (h3.mp rfl), fun _ => by decide⟩
-
 set_option maxHeartbeats 4000000 in
 open OMA.S_oeis_a267926 in
 lemma cell_iff : ∀ (t : ℕ) (i : ℤ), cell 246 t i = true ↔ F t i := by
   intro t
   induction t with
-  | zero =>
-    intro i
-    rw [cell]
-    simp only [decide_eq_true_eq]
-    rw [Fph0 0 i (by omega)]
-    omega
+  | zero => intro i; simp [cell, F]; omega
   | succ t ih =>
     intro i
+    have a1 := ih (i - 1)
+    have a2 := ih i
+    have a3 := ih (i + 1)
     rw [cell]
-    rcases (by omega : ((t : ℤ) % 2 = 0) ∨ ((t : ℤ) % 2 = 1)) with hg | hg
-    · have hg' : ((t + 1 : ℕ) : ℤ) % 2 = 1 := by omega
-      rw [Fph1 (t + 1) i hg']
-      apply rule_step _ _ _ _ _ _ _ ((ih (i - 1)).trans (Fph0 t (i - 1) hg))
-        ((ih i).trans (Fph0 t i hg)) ((ih (i + 1)).trans (Fph0 t (i + 1) hg)) <;> omega
-    · have hg' : ((t + 1 : ℕ) : ℤ) % 2 = 0 := by omega
-      rw [Fph0 (t + 1) i hg']
-      apply rule_step _ _ _ _ _ _ _ ((ih (i - 1)).trans (Fph1 t (i - 1) hg))
-        ((ih i).trans (Fph1 t i hg)) ((ih (i + 1)).trans (Fph1 t (i + 1) hg)) <;> omega
+    cases h1 : cell 246 t (i - 1) <;> cases h2 : cell 246 t i <;> cases h3 : cell 246 t (i + 1) <;>
+      simp [ruleOut, Nat.testBit, F, h1, h2, h3] at a1 a2 a3 ⊢ <;> omega
 
 open OMA.S_oeis_a267926 in
 def wd (t j : ℕ) : ℤ := if cell 246 t ((j : ℤ) - t) = true then (2 : ℤ) ^ (2 * t - j) else 0
@@ -107,107 +56,33 @@ lemma sum_cutZ (f g : ℕ → ℤ) (c : ℤ) (A e B s1 s2 s3 : ℕ)
     Finset.sum_congr rfl (fun x hx => h2 x (Finset.mem_range.mp hx)), ← Finset.mul_sum, ← Finset.mul_sum]
   ring
 
-set_option maxHeartbeats 4000000 in
-open OMA.S_oeis_a267926 in
-lemma stepd0 (t : ℕ) (h0 : 0 ≤ t) (hp : t % 2 = 0) :
-    a (t + 2) = 2 ^ 4 * a t + (2 : ℤ) ^ (2) + (2 : ℤ) ^ (1) + (2 : ℤ) ^ (0) := by
-  have e1 : a (t + 2) = ∑ j ∈ Finset.range (0 + (2 * t + 1) + 4 + (0) + 0), wd (t + 2) j := by
-    rw [a_wd, show 2 * (t + 2) + 1 = 0 + (2 * t + 1) + 4 + (0) + 0 from by omega]
-  have e2 : a t = ∑ j ∈ Finset.range ((2 * t + 1) + 0 + (0)), wd t j := by
-    rw [a_wd, show 2 * t + 1 = (2 * t + 1) + 0 + (0) from by omega]
-  rw [e1, e2, sum_cutZ (wd (t + 2)) (wd t) (2 ^ 4) (2 * t + 1) 0 (0) 0 4 0
-    (fun j hj => wd_congr _ _ _ _ 4 (((Fph0 (t + 2) _ (by omega)).trans (by omega)).trans (Fph0 t _ (by omega)).symm) (by omega))
-    (fun x hx => wd_congr _ _ _ _ 4 (((Fph0 (t + 2) _ (by omega)).trans (by omega)).trans (Fph0 t _ (by omega)).symm) (by omega))]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  have v1 : wd (t + 2) (0 + (2 * t + 1) + 0) = 0 := wd_zero _ _ (fun h => by
-    have h' := (Fph0 (t + 2) _ (by omega)).mp h
-    omega)
-  have v2 : wd (t + 2) (0 + (2 * t + 1) + 1) = 2 ^ (2) :=
-    (wd_pos _ _ ((Fph0 (t + 2) _ (by omega)).mpr (by omega))).trans
-      (congrArg (fun x : ℕ => (2 : ℤ) ^ x) (by omega))
-  have v3 : wd (t + 2) (0 + (2 * t + 1) + 2) = 2 ^ (1) :=
-    (wd_pos _ _ ((Fph0 (t + 2) _ (by omega)).mpr (by omega))).trans
-      (congrArg (fun x : ℕ => (2 : ℤ) ^ x) (by omega))
-  have v4 : wd (t + 2) (0 + (2 * t + 1) + 3) = 2 ^ (0) :=
-    (wd_pos _ _ ((Fph0 (t + 2) _ (by omega)).mpr (by omega))).trans
-      (congrArg (fun x : ℕ => (2 : ℤ) ^ x) (by omega))
-  rw [v1, v2, v3, v4]
-  ring
-
-set_option maxHeartbeats 4000000 in
-open OMA.S_oeis_a267926 in
-lemma stepd1 (t : ℕ) (h0 : 0 ≤ t) (hp : t % 2 = 1) :
-    a (t + 2) = 2 ^ 4 * a t + (2 : ℤ) ^ (2) + (2 : ℤ) ^ (1) + (2 : ℤ) ^ (0) := by
-  have e1 : a (t + 2) = ∑ j ∈ Finset.range (0 + (2 * t + 1) + 4 + (0) + 0), wd (t + 2) j := by
-    rw [a_wd, show 2 * (t + 2) + 1 = 0 + (2 * t + 1) + 4 + (0) + 0 from by omega]
-  have e2 : a t = ∑ j ∈ Finset.range ((2 * t + 1) + 0 + (0)), wd t j := by
-    rw [a_wd, show 2 * t + 1 = (2 * t + 1) + 0 + (0) from by omega]
-  rw [e1, e2, sum_cutZ (wd (t + 2)) (wd t) (2 ^ 4) (2 * t + 1) 0 (0) 0 4 0
-    (fun j hj => wd_congr _ _ _ _ 4 (((Fph1 (t + 2) _ (by omega)).trans (by omega)).trans (Fph1 t _ (by omega)).symm) (by omega))
-    (fun x hx => wd_congr _ _ _ _ 4 (((Fph1 (t + 2) _ (by omega)).trans (by omega)).trans (Fph1 t _ (by omega)).symm) (by omega))]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  have v1 : wd (t + 2) (0 + (2 * t + 1) + 0) = 0 := wd_zero _ _ (fun h => by
-    have h' := (Fph1 (t + 2) _ (by omega)).mp h
-    omega)
-  have v2 : wd (t + 2) (0 + (2 * t + 1) + 1) = 2 ^ (2) :=
-    (wd_pos _ _ ((Fph1 (t + 2) _ (by omega)).mpr (by omega))).trans
-      (congrArg (fun x : ℕ => (2 : ℤ) ^ x) (by omega))
-  have v3 : wd (t + 2) (0 + (2 * t + 1) + 2) = 2 ^ (1) :=
-    (wd_pos _ _ ((Fph1 (t + 2) _ (by omega)).mpr (by omega))).trans
-      (congrArg (fun x : ℕ => (2 : ℤ) ^ x) (by omega))
-  have v4 : wd (t + 2) (0 + (2 * t + 1) + 3) = 2 ^ (0) :=
-    (wd_pos _ _ ((Fph1 (t + 2) _ (by omega)).mpr (by omega))).trans
-      (congrArg (fun x : ℕ => (2 : ℤ) ^ x) (by omega))
-  rw [v1, v2, v3, v4]
-  ring
+lemma wdv (t j e : ℕ) (hF : F t ((j : ℤ) - t)) (he : 2 * t - j = e) : wd t j = 2 ^ e :=
+  (wd_pos t j hF).trans (by rw [he])
 
 open OMA.S_oeis_a267926 in
-lemma ad0 : a 0 = 1 := by
-  rw [a_wd, show 2 * 0 + 1 = 1 from rfl]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  have v0 : wd 0 0 = 2 ^ 0 := wd_pos _ _ ((Fph0 0 _ (by omega)).mpr (by omega))
-  rw [v0]
-  norm_num
+lemma stepd (t : ℕ) : a (t + 2) = 2 ^ 4 * a t + 7 := by
+  have e1 : a (t + 2) = ∑ j ∈ Finset.range (2 * t + 1), wd (t + 2) j +
+      ∑ j ∈ Finset.range 4, wd (t + 2) (2 * t + 1 + j) := by
+    rw [a_wd, show 2 * (t + 2) + 1 = 2 * t + 1 + 4 from by omega, Finset.sum_range_add]
+  have h4 : ∑ j ∈ Finset.range 4, wd (t + 2) (2 * t + 1 + j) = 7 := by
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    rw [wdv (t + 2) (2 * t + 1 + 1) 2 (by unfold F; omega) (by omega),
+      wdv (t + 2) (2 * t + 1 + 2) 1 (by unfold F; omega) (by omega),
+      wdv (t + 2) (2 * t + 1 + 3) 0 (by unfold F; omega) (by omega),
+      wd_zero (t + 2) (2 * t + 1 + 0) (by unfold F; omega)]
+    norm_num
+  rw [e1, h4, a_wd, Finset.mul_sum, Finset.sum_congr rfl fun j hj => by
+      have := Finset.mem_range.1 hj
+      exact wd_congr t (t + 2) j j 4 (by unfold F; omega) (by omega)]
 
 open OMA.S_oeis_a267926 in
-lemma av0 : (a 0 : ℚ) = 1 := by
-  rw [ad0]
-  norm_num
+lemma ad0 : a 0 = 1 := by decide +kernel
 
 open OMA.S_oeis_a267926 in
-lemma ad1 : a 1 = 7 := by
-  rw [a_wd, show 2 * 1 + 1 = 3 from rfl]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  have v0 : wd 1 0 = 2 ^ 2 := wd_pos _ _ ((Fph1 1 _ (by omega)).mpr (by omega))
-  have v1 : wd 1 1 = 2 ^ 1 := wd_pos _ _ ((Fph1 1 _ (by omega)).mpr (by omega))
-  have v2 : wd 1 2 = 2 ^ 0 := wd_pos _ _ ((Fph1 1 _ (by omega)).mpr (by omega))
-  rw [v0, v1, v2]
-  norm_num
+lemma ad1 : a 1 = 7 := by decide +kernel
 
 open OMA.S_oeis_a267926 in
-lemma av1 : (a 1 : ℚ) = 7 := by
-  rw [ad1]
-  norm_num
-
-open OMA.S_oeis_a267926 in
-lemma ad2 : a 2 = 23 := by
-  rw [a_wd, show 2 * 2 + 1 = 5 from rfl]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  have v0 : wd 2 0 = 2 ^ 4 := wd_pos _ _ ((Fph0 2 _ (by omega)).mpr (by omega))
-  have v1 : wd 2 1 = 0 := wd_zero _ _ (fun h => by
-    have h' := (Fph0 2 _ (by omega)).mp h
-    omega)
-  have v2 : wd 2 2 = 2 ^ 2 := wd_pos _ _ ((Fph0 2 _ (by omega)).mpr (by omega))
-  have v3 : wd 2 3 = 2 ^ 1 := wd_pos _ _ ((Fph0 2 _ (by omega)).mpr (by omega))
-  have v4 : wd 2 4 = 2 ^ 0 := wd_pos _ _ ((Fph0 2 _ (by omega)).mpr (by omega))
-  rw [v0, v1, v2, v3, v4]
-  norm_num
-
-open OMA.S_oeis_a267926 in
-lemma av2 : (a 2 : ℚ) = 23 := by
-  rw [ad2]
-  norm_num
-
+lemma ad2 : a 2 = 23 := by decide +kernel
 
 open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
@@ -227,13 +102,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267926.main := by
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
       rw [show m + 3 - 1 = m + 2 from by omega, show m + 3 - 2 = m + 1 from by omega, show m + 3 - 3 = m from by omega]
       have hz : a (m + 3) = a (m + 2) + 16 * a (m + 1) - 16 * a m := by
-        rcases (by omega : m % 2 = 0 ∨ m % 2 = 1) with hp | hp
-        · have s0 := stepd0 m (by omega) (by omega)
-          have s1 := stepd1 (m + 1) (by omega) (by omega)
-          linear_combination (-1) * s0 + (1) * s1
-        · have s0 := stepd1 m (by omega) (by omega)
-          have s1 := stepd0 (m + 1) (by omega) (by omega)
-          linear_combination (-1) * s0 + (1) * s1
+        linear_combination stepd (m + 1) - stepd m
       exact_mod_cast hz
   · have hD : (((1 - PowerSeries.X) * (1 - 4 * PowerSeries.X) * (1 + 4 * PowerSeries.X)) : PowerSeries ℚ) =
         PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-1) * PowerSeries.X ^ 1 + PowerSeries.C (-16) * PowerSeries.X ^ 2 + PowerSeries.C 16 * PowerSeries.X ^ 3 := by
@@ -248,21 +117,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267926.main := by
     simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
     rcases Nat.lt_or_ge n 3 with h | h
     · interval_cases n
-      · norm_num [av0]
-      · norm_num [av0, av1]
-      · norm_num [av0, av1, av2]
+      · norm_num [ad0]
+      · norm_num [ad0, ad1]
+      · norm_num [ad0, ad1, ad2]
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
       rw [if_pos (show 0 ≤ m + 3 from by omega), if_pos (show 1 ≤ m + 3 from by omega), if_pos (show 2 ≤ m + 3 from by omega), if_pos (show 3 ≤ m + 3 from by omega)]
       rw [if_neg (show ¬ (m + 3 = 0) from by omega), if_neg (show ¬ (m + 3 = 1) from by omega)]
       rw [show m + 3 - 3 = m from by omega, show m + 3 - 2 = m + 1 from by omega, show m + 3 - 1 = m + 2 from by omega, show m + 3 - 0 = m + 3 from by omega]
       have hz : (1) * a (m + 3) + (-1) * a (m + 2) + (-16) * a (m + 1) + (16) * a m = 0 := by
-        rcases (by omega : m % 2 = 0 ∨ m % 2 = 1) with hp | hp
-        · have s0 := stepd0 m (by omega) (by omega)
-          have s1 := stepd1 (m + 1) (by omega) (by omega)
-          linear_combination (-1) * s0 + (1) * s1
-        · have s0 := stepd1 m (by omega) (by omega)
-          have s1 := stepd0 (m + 1) (by omega) (by omega)
-          linear_combination (-1) * s0 + (1) * s1
+        linear_combination stepd (m + 1) - stepd m
       have hq : ((((1) * a (m + 3) + (-1) * a (m + 2) + (-16) * a (m + 1) + (16) * a m : ℤ)) : ℚ) = 0 := by
         rw [hz]
         norm_num

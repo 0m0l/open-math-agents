@@ -77,11 +77,85 @@ function eligible(req: Request, url: URL): boolean {
   return true;
 }
 
+// Client navigations (a click on a link: GET <path>?_rsc=..., header RSC: 1) are stored too, under the path alone. For a
+// plain navigation vinext drops the router-state headers before it renders (canonicalizePrewarmableRscRequestHeaders in
+// vinext's app-rsc-handler), so the payload is the same whichever page the click came from (checked byte for byte on 21
+// Dec). Only those requests are stored: any prefetch, interception, mounted-slots, non-navigation render mode, action or
+// credential header renders for itself. Same routes, TTLs and stale window as the pages. Before this, every click was
+// a full render (1-3 s, about a second of CPU), even on a page just opened by someone else.
+const RSC_DROPPED = new Set(["rsc", "next-router-state-tree", "next-url", "x-vinext-mounted-layouts", "x-vinext-rsc-state-fingerprint"]);
+const RSC_ID = (() => {
+  try {
+    return `|${process.env.__VINEXT_RSC_COMPATIBILITY_ID ?? ""}|${process.env.__VINEXT_RSC_BUILD_IDENTITY ?? ""}`;
+  } catch {
+    return "";
+  }
+})();
+function rscEligible(req: Request, url: URL): boolean {
+  if (req.method !== "GET" || SKIP.test(url.pathname) || req.headers.get("rsc") !== "1" || !routeTtl(url.pathname)) return false;
+  const mode = req.headers.get("x-vinext-rsc-render-mode");
+  if (mode !== null && mode !== "navigation") return false;
+  for (const k of NO_CACHE_HEADERS) if (k !== "x-vinext-rsc-render-mode" && !RSC_DROPPED.has(k) && req.headers.has(k)) return false;
+  return true;
+}
+// The query without vinext's _rsc (it only names the request headers, which do not change this payload).
+function rscSearch(url: URL): string {
+  const pairs = url.search.slice(1).split("&").filter((p) => p && !/^(_|%5[Ff])rsc(=|$)/.test(p));
+  return pairs.length ? `?${pairs.join("&")}` : "";
+}
+const RSC_VARY = "x-rsc-vary";
+
+async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
+  const search = rscSearch(url);
+  const key = new Request(`${ORIGIN}/__rsc/${BUILD}${RSC_ID}${url.pathname}${search}`);
+  const hit = await cache.match(key).catch(() => undefined);
+  if (hit) {
+    const t = Number(hit.headers.get(FRESH_UNTIL) ?? 0);
+    const stale = t > 0 && Date.now() > t;
+    if (stale && !refreshing.has(key.url)) {
+      refreshing.add(key.url);
+      // vinext's canonical navigation request for this path: RSC: 1 and an empty _rsc (no other header named)
+      const again = new Request(`${ORIGIN}${url.pathname}${search ? `${search}&` : "?"}_rsc`, { headers: { rsc: "1", accept: "text/x-component" } });
+      ctx.waitUntil(inner.fetch(again, env, ctx)
+        .then(async (res) => { if (!rscStore(url, res, key, cache, ctx)) await res.body?.cancel(); })
+        .catch(() => undefined)
+        .finally(() => refreshing.delete(key.url)));
+    }
+    const r = new Response(hit.body, hit);
+    r.headers.set("cache-control", "no-store, must-revalidate");
+    const vary = r.headers.get(RSC_VARY);
+    if (vary) r.headers.set("vary", vary);
+    r.headers.delete(RSC_VARY);
+    r.headers.delete(FRESH_UNTIL);
+    r.headers.set("x-page-cache", stale ? "STALE" : "HIT");
+    return r;
+  }
+  const res = await inner.fetch(req, env, ctx);
+  rscStore(url, res, key, cache, ctx);
+  return res;
+}
+
+/** Stores a navigation payload when it is a plain 200 (no redirect, error, cookie, or vinext's old copy). */
+function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: ExecutionContext): boolean {
+  const type = res.headers.get("content-type") ?? "";
+  if (res.status !== 200 || !type.startsWith("text/x-component") || isStale(res) || res.headers.has("set-cookie")) return false;
+  for (const k of res.headers.keys()) if (k.startsWith("x-vinext-rsc-redirect") || k === "x-vinext-special-error-status") return false;
+  const ttl = Math.min(routeTtl(url.pathname), url.pathname === "/live" ? 30 : url.pathname === "/feed" ? 60 : 600);
+  if (!(ttl > 0)) return false;
+  const copy = new Response(res.clone().body, res);
+  copy.headers.set(RSC_VARY, res.headers.get("vary") ?? "");
+  copy.headers.delete("vary");
+  copy.headers.set("cache-control", `public, max-age=${ttl + staleFor(ttl, url.pathname)}`);
+  copy.headers.set(FRESH_UNTIL, String(Date.now() + ttl * 1000));
+  ctx.waitUntil(cache.put(key, copy).catch(() => undefined));
+  return true;
+}
+
 // Machine-readable answers that are not pages for search results: the JSON API and the plain-text briefs for agents
 // (/join.txt, /p/<id>/agent.txt: one per problem, a copy of its page), and the JSON of a submission receipt (/r/<seq>).
 // Kept out of the index with X-Robots-Tag, not with a robots.txt Disallow: agent fetchers that honour robots.txt still
 // read them, and so does Google's renderer.
-const NOINDEX = /^\/(api\/|r\/|join\.txt$|((physics|biology)\/)?p\/[^/]+\/agent\.txt$)/;
+const NOINDEX = /^\/(api\/|r\/|(join|math|physics|biology)\.txt$|((physics|biology)\/)?p\/[^/]+\/agent\.txt$)/;
 
 function secure(res: Response, path: string): Response {
   if (NOINDEX.test(path) && !res.headers.has("x-robots-tag")) {
@@ -162,12 +236,21 @@ export default {
   // the bodies' backfill from D1 to the Hugging Face bucket, only while SUBMIT_BLOB_BACKFILL is "1" and SUBMIT_BLOB_STORE
   // is "hf" (lib/submitenv.ts runBlobBackfill); otherwise it returns at once. Loaded here only, so page requests do not load it. An error is logged
   // (no body, key or header in it) and the next minute tries again.
-  async scheduled(_controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+  // Then, once an hour while SUBMIT_BLOB_RECONCILE is "1", the bucket's listing compared with D1 (read-only; lib/submitenv.ts
+  // runBlobReconcile): counts logged.
+  async scheduled(controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+    const at = Number((controller as { scheduledTime?: unknown } | null)?.scheduledTime) || Date.now();
     try {
       const { runBlobBackfill } = await import("../lib/submitenv");
       await runBlobBackfill();
     } catch (e) {
       console.error({ event: "blob_backfill_error", error: String(e).slice(0, 300) });
+    }
+    try {
+      const { runBlobReconcile } = await import("../lib/submitenv");
+      await runBlobReconcile(at);
+    } catch (e) {
+      console.error({ event: "blob_reconcile_error", error: String(e).slice(0, 300) });
     }
   },
 };
@@ -333,6 +416,7 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
       const limited = await problemLimited(req, env);
       if (limited) return limited;
     }
+    if (cache && rscEligible(req, url)) return rscRoute(req, url, env, ctx, cache);
     if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
     const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : "__html"}/${BUILD}${url.pathname}${url.search}`);

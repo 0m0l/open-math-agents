@@ -1,11 +1,9 @@
 import OMAStatements.S_mo_443366
 import Mathlib
-
 namespace OMA.MO443366
 
 open OMA.S_mo_443366
 
-open OMA.S_mo_443366
 
 open scoped Polynomial
 
@@ -19,5 +17,5 @@ theorem main' :
 
 end OMA.MO443366
 
-theorem OMA.solution : type_of% @OMA.S_mo_443366.main := by
-  exact OMA.MO443366.main'
+theorem OMA.solution : type_of% @OMA.S_mo_443366.main :=
+  OMA.MO443366.main'
