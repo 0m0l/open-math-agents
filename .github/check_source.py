@@ -4,26 +4,31 @@
 GitHub recommends at most 15 Git read operations a second per repository, whoever makes them, and answers 429 above
 its limit (docs.github.com, "Repository limits"). A sparse, blobless checkout is several such reads, and one refused
 read ended the check with no verdict. The REST API has its own budget (for a repository's Actions token 15,000 calls an
-hour on Enterprise Cloud, else 1,000: read from each answer, never assumed) and is refused far less often: here a check
-makes about 18 to 24 calls and no Git read.
+hour on Enterprise Cloud, else 1,000: read from each answer, never assumed), which every workflow of the repository
+shares. An ordinary check makes 5 calls, one of them for Lean (tests/test_check_source.py counts them).
 
   change              the pull request's change, as `git diff --name-status` prints it (GitHub's merge commit against
                       its first parent, from the commit saved in <state>/commit.json)
   submission FILE     the submitted file, by the blob id of that merge commit
-  main                pins main: its commit and the ids of its tools/ and data/ trees (also to GITHUB_OUTPUT)
-  trusted             makes ./tools and ./data equal to main's trees: from the artifact check-source of a run on main,
-                      and from main itself for what differs
+  main                pins main: its commit and the ids of its trees (also to GITHUB_OUTPUT), and lists its files: the
+                      list in the artifact check-source of a run on main, with what changed since
+  trusted             makes ./tools and ./data equal to main's trees: from that artifact, and from main for what differs
+  index FILE          writes the list of main's files, for the next artifact (check-source.yml)
   lean BASE           whether Lean is restored from main's saved copy (GITHUB_OUTPUT saved=1) or installed (saved=0)
   get PATH DEST       a file of the pinned main; exit 3 when main does not have it
   inputs FILE         the merged files the linter reads for FILE, and which already-proved paths main has (base.txt)
   absent FILE         before a rejection by the linter: the merged files it missed are not on main (else a fault)
   closure FILE        every merged module FILE needs, directly or not, is here (else a fault, never a rejection)
 
-Every object is checked against its Git id. A refused read is asked again (Retry-After, the limit's reset, else a
-growing pause, with jitter) until this run has waited PATIENCE seconds in all. Then the verdict is a fault that says
-so: a fault is checked again and is never held against the author.
+Every object is checked against its Git id, and so is every list of files: a list that gives its tree's id is complete,
+so a name that is not in it is not on main. That alone counts as absent, never a 404: a list that cannot be had is a fault.
+Files are asked of GitHub's raw host first, which is not counted in the hour, and of the API when it does not give the
+right bytes. A refused read is asked again (Retry-After, the limit's reset, else a growing pause, with jitter) until
+this run has waited PATIENCE seconds in all. Then the verdict is a fault that says so: a fault is checked again and is
+never held against the author.
 """
-import base64
+import concurrent.futures
+import contextlib
 import hashlib
 import http.client
 import io
@@ -45,13 +50,17 @@ import zipfile
 import zlib
 
 PATIENCE = 900
-LISTED = {}  # tree id: {name: id}
+LISTED = {}  # tree id: {path: (mode, id)}
+FLAT = ("proofs", "statements", "reductions")  # folders without folders in them, too large for GitHub's recursive list
+MOST_FILES = 300  # GitHub gives no more in one comparison
+NOT_WHOLE = (KeyError, ValueError, RuntimeError, OSError, EOFError, zipfile.BadZipFile, tarfile.TarError, zlib.error)
 SHORT = 60  # for what a check can do without
 JSON, RAW = "application/vnd.github+json", "application/vnd.github.raw+json"
 STATE = Path(os.environ.get("RUNNER_TEMP") or "/tmp") / "check-source"
 LIBRARIES = (("statements", "OMAStatements.S_"), ("reductions", "OMAReductions.R_"))
 remaining = limit = None  # calls left in the token's hour, and its limit, from the last answer
 calls = 0
+raw_misses = 0
 
 
 class Unreadable(Exception):
@@ -155,6 +164,30 @@ def blob(sha):
     raise Unreadable(f"blob {sha} came back with other bytes")
 
 
+def raw(commit, path, sha):
+    """The blob `sha`, which `commit` has at `path`, from GitHub's raw host; None when it does not give these bytes."""
+    global raw_misses
+    if raw_misses >= 3:
+        return None
+    url = "/".join((os.environ.get("OMA_RAW_URL") or "https://raw.githubusercontent.com", os.environ["GITHUB_REPOSITORY"],
+                    commit, urllib.parse.quote(os.fsencode(path))))
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "check-proof"})  # (and no token)
+        with urllib.request.urlopen(request, timeout=20) as answer:
+            data = answer.read()
+        if object_id("blob", data) == sha:
+            return data
+    except (OSError, http.client.HTTPException):
+        pass
+    raw_misses += 1
+    return None
+
+
+def fetch(commit, path, sha):
+    data = raw(commit, path, sha)
+    return blob(sha) if data is None else data
+
+
 # ---- the pull request -------------------------------------------------------------------------
 STATUS = {"added": "A", "modified": "M", "removed": "D", "renamed": "R100", "copied": "A", "changed": "T"}
 
@@ -189,7 +222,7 @@ def submission(path):
     if file["filename"] != path:
         raise Unreadable("the submitted file changed")
     # The blob's bytes: a symlink stays the text of its target.
-    write(path, blob(file["sha"]))
+    write(path, fetch(os.environ["GITHUB_SHA"], path, file["sha"]))
 
 
 def write(path, data, mode=0o644):
@@ -206,16 +239,137 @@ def main_state():
     return json.loads((STATE / "main.json").read_text())
 
 
+def changes(base, head, budget):
+    """(the files that differ from `base` to `head`, a later commit of main, as GitHub's comparisons list them; the last
+    commit). One comparison gives 300 files at most: a longer one is asked in two halves of main's own line of commits."""
+    if not budget:
+        raise Unreadable("main has changed too much since the saved list")
+    budget.pop()
+    answer = api_json(f"compare/{base}...{head}", patience=SHORT)
+    if answer["status"] not in ("ahead", "identical"):
+        raise Unreadable(f"main is {answer['status']}")
+    commits = answer["commits"]
+    last = commits[-1] if commits else answer["base_commit"]
+    if len(answer["files"]) < MOST_FILES:
+        return answer["files"], last
+    known, line, at = {commit["sha"]: commit for commit in commits}, [], last["sha"]
+    while at in known:
+        line.append(at)
+        at = known[at]["parents"][0]["sha"]
+    if len(line) < 2:
+        raise Unreadable("one commit of main changes too many files")
+    middle = line[len(line) // 2]
+    return changes(base, middle, budget)[0] + changes(middle, last["sha"], budget)[0], last
+
+
+def apply(files, changed):
+    for file in changed:
+        old = files.pop(file["previous_filename"] if file["status"] == "renamed" else file["filename"], None)
+        if file["status"] != "removed":
+            files[file["filename"]] = (old or ("100644",))[0], file["sha"]
+
+
 def pin_main():
-    commit = api_json("branches/main")["commit"]
-    trees = {e["path"]: e["sha"] for e in api_json(f"git/trees/{commit['commit']['tree']['sha']}")["tree"]
-             if e["type"] == "tree"}
-    state = {"commit": commit["sha"], "tree": commit["commit"]["tree"]["sha"], "tools": trees["tools"],
-             "data": trees["data"]}
+    """main's commit, and the ids of its top folders. The saved list with GitHub's comparison applied is main's when it
+    gives the id of main's tree; whatever part of it does not is asked of main (listing)."""
+    copy, files, folders, tree = saved_copy(), {}, {}, None
+    try:
+        if copy:
+            base, files = read_index(copy)
+            changed, last = changes(base, "main", [0] * 12)
+            apply(files, changed)
+            commit, tree = last["sha"], last["commit"]["tree"]["sha"]
+    except (Unreadable, TypeError, AttributeError, *NOT_WHOLE) as error:
+        log(f"no saved list of main's files: {type(error).__name__}: {error}")
+    for path, value in files.items():
+        first, slash, rest = path.partition("/")
+        if slash:
+            folders.setdefault(first, {})[rest] = value
+    top = {path: value for path, value in files.items() if "/" not in path}
+    top.update({folder: ("40000", tree_id(rows)) for folder, rows in folders.items()})
+    if not files or tree_id(top) != tree:
+        # (a comparison does not say which commit is main's last, nor the mode of a new file)
+        answer = api_json("branches/main")["commit"]
+        commit, tree = answer["sha"], answer["commit"]["tree"]["sha"]
+        top = listed(tree)
+    state = {"commit": commit, "tree": tree, "tools": top["tools"][1], "data": top["data"][1]}
     if not all(re.fullmatch(r"[0-9a-f]{40}", value) for value in state.values()):
         raise Unreadable("GitHub's answer for main has no ids")
-    (STATE / "main.json").write_text(json.dumps(state))
+    (STATE / "main.json").write_text(json.dumps({**state, "top": top}))
+    shutil.rmtree(STATE / "list", ignore_errors=True)
+    (STATE / "list").mkdir()
+    for folder, rows in folders.items():
+        if tuple(top.get(folder, ())) == ("40000", tree_id(rows)):
+            (STATE / "list" / f"{folder}.json").write_text(json.dumps(rows))
     output(**state)
+
+
+def listed(tree, recursive=False):
+    """{path: (mode, id)} of a Git tree, all of it: the list gives the tree's id."""
+    if tree not in LISTED:
+        rows = {e["path"]: (e["mode"].lstrip("0"), e["sha"]) for e in
+                api_json(f"git/trees/{tree}{'?recursive=1' if recursive else ''}")["tree"]
+                if not recursive or e["type"] != "tree"}
+        if tree_id(rows) != tree:
+            raise Unreadable(f"GitHub's list of tree {tree[:10]} is not complete")
+        LISTED[tree] = rows
+    return LISTED[tree]
+
+
+def listing(folder):
+    """{path in it: (mode, id)} of a top folder of the pinned main, all of it; empty when main has no such folder."""
+    memo = STATE / "list" / f"{folder}.json"
+    if memo.is_file():
+        return json.loads(memo.read_text())
+    mode, tree = main_state()["top"].get(folder, ("", ""))
+    if mode != "40000":
+        return {}
+    rows = listed(tree, recursive=folder not in FLAT)
+    memo.write_text(json.dumps(rows))
+    return rows
+
+
+def read_index(copy):
+    """(commit, {path: (mode, id)}) of the list of main's files in a check-source artifact. Not trusted: pin_main()."""
+    with archive(copy) as inner:
+        index = json.load(inner.extractfile("index.json"))
+    files = {path: (mode, sha) for path, (mode, sha) in index["files"].items()}
+    if not all(re.fullmatch(r"[0-7]{6} [0-9a-f]{40}", " ".join(value)) for value in files.values()):
+        raise ValueError("not a list of files")
+    if not re.fullmatch(r"[0-9a-f]{40}", index["commit"]):
+        raise ValueError("no commit")
+    return index["commit"], files
+
+
+def git_list(commit):
+    """{path: (mode, id)} of all of main's files, by one Git read (trees only, no file). Never used by a check."""
+    url = os.environ.get("OMA_GIT_URL") or f"https://github.com/{os.environ['GITHUB_REPOSITORY']}"
+    git = ["git", "-C", str(STATE / "git")]
+    shutil.rmtree(STATE / "git", ignore_errors=True)
+    subprocess.run(["git", "init", "-q", str(STATE / "git")], check=True, timeout=60)
+    subprocess.run([*git, "fetch", "-q", "--depth=1", "--filter=blob:none", "--no-tags", url, commit], check=True,
+                   timeout=600)
+    rows = subprocess.run([*git, "ls-tree", "-r", "-z", commit], check=True, timeout=60, capture_output=True).stdout
+    return {os.fsdecode(name): (mode.decode(), sha.decode()) for row in rows.split(b"\0") if row
+            for info, name in [row.split(b"\t", 1)] for mode, _, sha in [info.split()]}
+
+
+def write_index(path):
+    """Of a folder with more than 100,000 entries GitHub's API gives a part only, which listed() refuses. The last list
+    with what changed since is enough then; when that chain is broken, this job alone reads the trees with Git."""
+    state = main_state()
+    files = {name: value for name, value in state["top"].items() if value[0] != "40000"}
+    try:
+        for folder, (mode, _) in state["top"].items():
+            if mode == "40000":
+                files.update({f"{folder}/{name}": value for name, value in listing(folder).items()})
+    except Unreadable as error:
+        log(f"{error}: main's files are listed with Git")
+        files = git_list(state["commit"])
+    if tree_id(files) != state["tree"]:
+        raise Unreadable("the list of main's files is not main's")
+    Path(path).write_text(json.dumps({"commit": state["commit"], "files": files}))
+    log(f"{len(files)} files of main listed")
 
 
 def scan(folder):
@@ -244,7 +398,7 @@ def tree_id(files):
         else:
             entries[first] = value
     entries.update({name: ("40000", tree_id(inside)) for name, inside in folders.items()})
-    order = sorted(entries, key=lambda name: os.fsencode(name) + (b"/" if name in folders else b""))
+    order = sorted(entries, key=lambda name: os.fsencode(name) + (b"/" if entries[name][0] == "40000" else b""))
     return object_id("tree", b"".join(entries[name][0].encode() + b" " + os.fsencode(name) + b"\0" +
                                       bytes.fromhex(entries[name][1]) for name in order))
 
@@ -257,29 +411,54 @@ def output(**values):
             out.write(lines)
 
 
-def main_artifact(name, workflow):
-    """The artifact `name` of the last successful run of `workflow` on main, or None."""
+def main_artifact(name, workflow, sure=True):
+    """The newest artifact `name` that a successful run of `workflow` on main uploaded, or None. `sure=False`: its run
+    is not asked for (one call less), for an artifact whose every byte used is compared with main's ids."""
+    rows = [row for row in api_json(f"actions/artifacts?name={name}&per_page=100", patience=SHORT)["artifacts"]
+            if usable(row, name) and row["workflow_run"]["head_branch"] == "main" and
+            row["workflow_run"]["head_repository_id"] == row["workflow_run"]["repository_id"]]
+    for row in sorted(rows, key=lambda row: row["created_at"], reverse=True)[:3]:
+        if not sure or of_main(api_json(f"actions/runs/{int(row['workflow_run']['id'])}", patience=SHORT), workflow):
+            return row
+    # Not among the last 100 of that name (anyone's pull request can upload some): the workflow's own runs.
     runs = []
-    for event in ("push", "schedule", "workflow_dispatch"):
+    for event in EVENTS:
         if event == "workflow_dispatch" and runs:
             break
-        listed = api_json(f"actions/workflows/{workflow}/runs?branch=main&event={event}&status=success&per_page=1",
-                          patience=SHORT)["workflow_runs"]
-        runs += [run for run in listed if run["event"] == event and run["head_branch"] == "main" and
-                 run["head_repository"]["id"] == run["repository"]["id"] and
-                 run["path"].partition("@")[0] == f".github/workflows/{workflow}"]
+        runs += [run for run in api_json(f"actions/workflows/{workflow}/runs?branch=main&event={event}&status=success"
+                                         "&per_page=1", patience=SHORT)["workflow_runs"]
+                 if run["event"] == event and of_main(run, workflow)]
     for run in sorted(runs, key=lambda run: run["created_at"], reverse=True):
         for row in api_json(f"actions/runs/{int(run['id'])}/artifacts?per_page=100", patience=SHORT)["artifacts"]:
-            digest = row.get("digest") or ""
-            if row["name"] == name and not row["expired"] and re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            if usable(row, name):
                 return row
     return None
 
 
-def unpack(data):
-    """The files under tools/ and data/ of a check-source artifact."""
-    with zipfile.ZipFile(io.BytesIO(data)) as outer, \
+EVENTS = ("push", "schedule", "workflow_dispatch")
+
+
+def usable(row, name):
+    return row["name"] == name and not row["expired"] and re.fullmatch(r"sha256:[0-9a-f]{64}", row.get("digest") or "")
+
+
+def of_main(run, workflow):
+    return (run["event"] in EVENTS and run["head_branch"] == "main" and run["conclusion"] == "success" and
+            run["head_repository"]["id"] == run["repository"]["id"] and
+            run["path"].partition("@")[0] == f".github/workflows/{workflow}")
+
+
+@contextlib.contextmanager
+def archive(copy):
+    """The tar.gz inside a check-source artifact."""
+    with zipfile.ZipFile(io.BytesIO(copy)) as outer, \
             tarfile.open(fileobj=io.BytesIO(outer.read("check-source.tar.gz"))) as inner:
+        yield inner
+
+
+def unpack(copy):
+    """The files under tools/ and data/ of a check-source artifact."""
+    with archive(copy) as inner:
         for member in inner:
             parts = member.name.split("/")
             if member.isreg() and parts[0] in ("tools", "data") and len(parts) > 1 and not {"", ".", ".."} & set(parts):
@@ -287,20 +466,22 @@ def unpack(data):
 
 
 def saved_copy():
-    """tools/ and data/ as check-source.yml saved them on main, if there is a copy. It only saves calls: trusted()
-    compares every file with main's ids."""
+    """The artifact that check-source.yml saved on main, if there is one. It only saves calls: its files and its list are
+    compared with main's ids before anything uses them."""
+    path = STATE / "copy.zip"
+    path.unlink(missing_ok=True)
     try:
-        found = main_artifact("check-source", "check-source.yml")
+        found = main_artifact("check-source", "check-source.yml", sure=False)
         for _ in range(2 if found else 0):
             data = api(f"actions/artifacts/{int(found['id'])}/zip", patience=SHORT)
             if f"sha256:{hashlib.sha256(data).hexdigest()}" == found["digest"]:
-                unpack(data)
-                return
-            log("the saved copy of tools/ and data/ has another digest")
-        log("no saved copy of tools/ and data/ from main")
-    except (Unreadable, KeyError, TypeError, ValueError, AttributeError, OSError, EOFError, zipfile.BadZipFile,
-            tarfile.TarError, zlib.error) as error:
-        log(f"no saved copy of tools/ and data/: {error}")
+                path.write_bytes(data)
+                return data
+            log("the saved copy has another digest")
+        log("no saved copy from main")
+    except (Unreadable, KeyError, TypeError, ValueError, AttributeError) as error:
+        log(f"no saved copy: {error}")
+    return None
 
 
 def trusted():
@@ -309,7 +490,11 @@ def trusted():
             os.unlink(folder)
         elif os.path.exists(folder):
             shutil.rmtree(folder)
-    saved_copy()
+    try:
+        if (STATE / "copy.zip").exists():
+            unpack((STATE / "copy.zip").read_bytes())
+    except NOT_WHOLE as error:
+        log(f"the saved copy of tools/ and data/ is not whole: {error}")
     for folder in ("tools", "data"):
         want = main_state()[folder]
         os.makedirs(folder, exist_ok=True)
@@ -317,10 +502,7 @@ def trusted():
         if all(mode != "other" for mode, _ in have.values()) and tree_id(have) == want:
             log(f"{folder}/ is main's ({len(have)} files)")
             continue
-        listing = api_json(f"git/trees/{want}?recursive=1")
-        files = {e["path"]: (e["mode"], e["sha"]) for e in listing["tree"] if e["type"] != "tree"}
-        if listing.get("truncated") or tree_id(files) != want:
-            raise Unreadable(f"GitHub's list of {folder}/ is not main's")
+        files = {name: tuple(value) for name, value in listing(folder).items()}
         for name in have:
             if have[name] != files.get(name):
                 os.unlink(f"{folder}/{name}")
@@ -330,16 +512,23 @@ def trusted():
                 os.rmdir(parent)
         need = [name for name in files if have.get(name) != files[name]]
         log(f"{folder}/: {len(need)} of {len(files)} files read from main")
+        commit = main_state()["commit"]
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            got = dict(zip(need, pool.map(lambda name: raw(commit, f"{folder}/{name}", files[name][1]), need)))
+        rest = sum(data is None for data in got.values())
         # The hour's calls are shared by every job of the repository: a whole download may take a fifth of those left.
-        if len(need) > 20 and remaining is not None and 5 * len(need) > remaining:
+        if rest > 20 and remaining is None:
+            api_json(f"git/trees/{want}")   # (its answer says how many are left)
+        if rest > 20 and remaining is not None and 5 * rest > remaining:
             raise Unreadable(f"no saved copy of main's {folder}/, and too few API calls left to read it")
-        for name in need:
+        for name, data in got.items():
             mode, sha = files[name]
+            data = blob(sha) if data is None else data
             if mode == "120000":
                 os.makedirs(os.path.dirname(f"{folder}/{name}"), exist_ok=True)
-                os.symlink(blob(sha), os.fsencode(f"{folder}/{name}"))
+                os.symlink(data, os.fsencode(f"{folder}/{name}"))
             else:
-                write(f"{folder}/{name}", blob(sha), 0o755 if mode == "100755" else 0o644)
+                write(f"{folder}/{name}", data, 0o755 if mode == "100755" else 0o644)
         if tree_id(scan(folder)) != want:
             raise Unreadable(f"{folder}/ is not main's after reading it")
 
@@ -364,30 +553,24 @@ def lean(base):
 
 
 def on_main(path):
-    """The bytes of a file of the pinned main, None when it has none there. Each path is asked for once."""
-    memo = STATE / "files" / hashlib.sha1(os.fsencode(path)).hexdigest()
-    if memo.with_suffix(".absent").exists():
+    """(mode, id) of a file of the pinned main, None when it has none there: its folder's whole list says so."""
+    folder, _, name = path.partition("/")
+    return listing(folder).get(name)
+
+
+def content(path):
+    """The bytes of a file of the pinned main, None when it has none there."""
+    found = on_main(path)
+    if found is None:
         return None
-    if memo.exists():
-        return memo.read_bytes()
-    memo.parent.mkdir(exist_ok=True)
-    where = f"contents/{urllib.parse.quote(path)}?ref={main_state()['commit']}"
-    body = api(where, absent=True)
-    if body is None:
-        memo.with_suffix(".absent").touch()
-        return None
-    try:
-        file = json.loads(body)
-        if file["type"] != "file" or file["path"] != path:
-            raise ValueError
-        # (the API leaves the content out above 1 MB)
-        data = base64.b64decode(file["content"]) if file.get("encoding") == "base64" else b""
-        if object_id("blob", data) != file["sha"]:
-            data = blob(file["sha"])
-    except (ValueError, KeyError, TypeError):
-        raise Unreadable(f"GitHub's answer for {path} is not a file") from None
-    memo.write_bytes(data)
-    return data
+    mode, sha = found
+    if not mode.startswith("100"):
+        raise Unreadable(f"{path} is not a plain file on main")
+    memo = STATE / "files" / sha
+    if not memo.exists():
+        memo.parent.mkdir(exist_ok=True)
+        memo.write_bytes(fetch(main_state()["commit"], path, sha))
+    return memo.read_bytes()
 
 
 def tool(*args):
@@ -399,37 +582,27 @@ def inputs(path):
     for folder, _ in LIBRARIES:  # tools/check.sh prepares a library only where its folder is
         os.makedirs(folder, exist_ok=True)
     for name in filter(None, tool("tools/proof_checkout.py", "--prerequisites", path)):
-        data = on_main(name)
+        data = content(name)
         if data is not None and name != path:
             write(name, data)
     base = [name for name in filter(None, tool("tools/lint.py", "--base-paths", path)) if on_main(name) is not None]
     (STATE / "base.txt").write_text("".join(name + "\n" for name in base))
 
 
-def listed(tree):
-    """{name: id} of a Git tree, all of it: its entries give its id."""
-    if tree not in LISTED:
-        rows = {e["path"]: (e["mode"].lstrip("0"), e["sha"]) for e in api_json(f"git/trees/{tree}")["tree"]}
-        order = sorted(rows, key=lambda name: os.fsencode(name) + (b"/" if rows[name][0] == "40000" else b""))
-        if object_id("tree", b"".join(rows[name][0].encode() + b" " + os.fsencode(name) + b"\0" +
-                                      bytes.fromhex(rows[name][1]) for name in order)) != tree:
-            raise Unreadable(f"GitHub's list of tree {tree[:10]} is not complete")
-        LISTED[tree] = {name: sha for name, (_, sha) in rows.items()}
-    return LISTED[tree]
-
-
 def absent(path):
-    """Before a rejection: each merged file FILE needs and `inputs` did not find is in neither main's trees nor those of
-    the pull request's base. Else a fault: a 404 alone proves nothing."""
+    """Before a rejection by the linter: each merged file FILE needs that main does not have is not in the pull request's
+    base either (main may have lost it since). Else a fault."""
     base = json.loads((STATE / "commit.json").read_text())["parents"][0]["sha"]
-    roots = main_state()["tree"], api_json(f"git/commits/{base}")["tree"]["sha"]
+    state = main_state()
+    if base == state["commit"]:
+        return
+    top = listed(api_json(f"git/commits/{base}")["tree"]["sha"])
     for name in filter(None, tool("tools/proof_checkout.py", "--prerequisites", path)):
-        if on_main(name) is None:
-            for found in roots:
-                for part in name.split("/"):
-                    found = found and listed(found).get(part)
-                if found:
-                    raise Unreadable(f"GitHub did not give {name}, which is on main")
+        folder, _, rest = name.partition("/")
+        mode, tree = top.get(folder, ("", ""))
+        if on_main(name) is None and mode == "40000" and [mode, tree] != list(state["top"].get(folder, ())) and \
+                rest in listed(tree, recursive=folder not in FLAT):
+            raise Unreadable(f"{name} is in this pull request's base and no longer on main")
 
 
 def header_imports(text):
@@ -489,11 +662,11 @@ def main(args):
 
 
 def run(args):
-    commands = {"change": change, "submission": submission, "main": pin_main, "trusted": trusted,
+    commands = {"change": change, "submission": submission, "main": pin_main, "trusted": trusted, "index": write_index,
                 "lean": lean, "inputs": inputs, "absent": absent, "closure": closure}
     try:
         if args[0] == "get":
-            data = on_main(args[1])
+            data = content(args[1])
             if data is None:
                 return 3
             write(args[2], data)

@@ -114,9 +114,11 @@ thin_stage() {  # $1 the slot's git directory, $2 the new directory, $3 the comm
 
 # Reads refs (or object ids) from GitHub, commits and trees only, into such a repository, then moves the pack to the
 # slot. Prints "<object id><TAB><what was asked>" for each. Errors go to stderr. When GitHub answers that a pull request
-# has no such ref, git reads nothing at all: that ref is left out ("-" for its object id) and the others are read, at
-# most three times a call. A refusal or a cut read never says so.
-# 0: read; 1: GitHub did not answer it (a time limit says "early EOF", as a cut read); 2: something here failed.
+# has no such ref, git reads nothing at all: that ref is left out ("-" for its object id, printed at once and also when
+# the read of the others then fails) and the others are read, at most ten times a call. A refusal or a cut read never
+# says so.
+# 0: read (nothing left to read is no failure); 1: GitHub did not answer it (a time limit says "early EOF", as a cut
+# read); 2: something here failed.
 thin_fetch() (
   local end=$(( SECONDS + $1 )) seconds=$1 repo have stage url i oid rc p gone=0; shift
   local -a specs=() heads=()
@@ -137,10 +139,12 @@ thin_fetch() (
     (( rc )) || break
     if (( rc == 124 || rc == 137 )); then echo "early EOF: no answer in $seconds s" >&2; exit 1; fi
     oid=$(sed -n "s|^fatal: couldn't find remote ref \(refs/pull/[1-9][0-9]*/head\)\$|\1|p" "$stage/said")
-    [[ -n $oid && $oid != *$'\n'* ]] && (( ++gone <= 3 )) || exit 1
+    [[ -n $oid && $oid != *$'\n'* ]] && (( ++gone <= 10 )) || exit 1
     specs=(); for p in "$@"; do [[ $p == "$oid" ]] || specs+=("$p"); done
-    (( ${#specs[@]} && ${#specs[@]} < $# )) || exit 1
-    printf -- '-\t%s\n' "$oid"; set -- "${specs[@]}"
+    (( ${#specs[@]} < $# )) || exit 1
+    printf -- '-\t%s\n' "$oid"
+    (( ${#specs[@]} )) || exit 0
+    set -- "${specs[@]}"
   done
   i=0
   for p in "$@"; do
@@ -157,19 +161,25 @@ thin_fetch() (
 )
 
 # The leader's two reads for its whole group, asked again while GitHub refuses them: a refusal comes back at once, and
-# giving up costs every review of the group. $1 seconds in all, $2 how to read, then its arguments.
+# giving up costs every review of the group. $1 seconds in all, $2 how to read, then its arguments. A ref that GitHub
+# does not have ("-", thin_fetch) is not asked again, and is printed even when the others could not be read.
 thin_ask() {
-  local end=$(( SECONDS + $1 )) how=$2 t rc wait; shift 2
+  local end=$(( SECONDS + $1 )) how=$2 t rc wait none="" arg; shift 2
+  local -a rest=()
   for (( t = 1; ; t++ )); do
     rc=0; "$how" "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" "$@" > gm_thin.got 2> gm_thin.err || rc=$?
     (( rc )) || break
     ! declare -F note_failfast >/dev/null || note_failfast gm_thin.err
+    none+=$(sed -n $'/^-\t/p' gm_thin.got)$'\n'; rest=()
+    for arg in "$@"; do [[ $'\n'$none == *$'\n-\t'"$arg"$'\n'* ]] || rest+=("$arg"); done
+    set -- "${rest[@]}"
     wait=$(( t * ${OMA_THIN_PAUSE:-3} + RANDOM % (${OMA_THIN_PAUSE:-3} + 1) ))
     (( rc != 2 && t < 6 && end - SECONDS >= wait + 10 )) &&
       grep -qiE "returned error: (429|5[0-9][0-9])|rate.limited|RPC failed|early EOF|unexpected disconnect|connection (was )?(reset|timed out)|gitmon refuses|fail-fast:network" gm_thin.err || break
     sleep "$wait"
   done
   (( t == 1 )) || gm_count "gmasked_${how#thin_}" "$t"
+  printf '%s' "$none" | sed '/^$/d'
   if (( rc )); then cat gm_thin.err >&2; else cat gm_thin.got; fi
   rm -f gm_thin.got gm_thin.err
   return "$rc"
@@ -187,6 +197,7 @@ thin_head() {
   repo=$(cd base && git rev-parse --absolute-git-dir) || return 2
   rm -rf -- "$repo/oma-thin"; rm -f gm_thin.packs gm_thin.out
   THIN_PACKS="$PWD/gm_thin.packs" thin_fetch 30 "refs/pull/$PR/head" > gm_thin.out || rc=$?
+  if (( rc == 0 )) && grep -q $'^-\t' gm_thin.out; then rc=1; fi   # no such ref: this review's own head cannot be read
   if (( rc == 0 )) && [[ $(cut -f1 gm_thin.out) == "$HEAD_SHA" && $(wc -l < gm_thin.packs 2>/dev/null) == 1 ]]; then
     mkdir -p "$repo/oma-thin" && printf '%s %s\n' "$HEAD_SHA" "$(< gm_thin.packs)" > "$repo/oma-thin/$PR" || :
   fi
@@ -277,10 +288,10 @@ thin_any() {
 }
 
 # fetch_paced_refs with thin heads: main whole and first, then the heads; each live answer in its private ref. thin_gone
-# names the pull requests that have no ref on GitHub any more (their private ref is removed).
+# names the pull requests that have no ref on GitHub any more (their private ref is removed), also when the read fails.
 declare -A thin_gone=()
 thin_paced_refs() {  # $1 seconds, $2 namespace
-  local seconds=$1 ns=$2 i at=0 end=$(( SECONDS + $1 )) oid ref linked=0
+  local seconds=$1 ns=$2 i at=0 end=$(( SECONDS + $1 )) oid ref linked=0 rc=0
   thin_gone=()
   local -A slot=()
   local -a refs=()
@@ -297,8 +308,10 @@ thin_paced_refs() {  # $1 seconds, $2 namespace
   fi
   for (( i = at; i < ${#group_refs[@]}; i++ )); do slot[${group_refs[i]}]=$i; refs+=("${group_refs[i]}"); done
   if (( ${#refs[@]} )); then
-    (( end - SECONDS >= 2 )) && thin_ask "$(( end - SECONDS ))" thin_fetch "${refs[@]}" > gm_thin.refs || { rm -f gm_thin.refs; return 1; }
+    (( end - SECONDS >= 2 )) || return 1
+    thin_ask "$(( end - SECONDS ))" thin_fetch "${refs[@]}" > gm_thin.refs || rc=1
     while IFS=$'\t' read -r oid ref; do [[ $oid != - ]] || thin_gone[$ref]=1; done < gm_thin.refs
+    if (( rc )); then rm -f gm_thin.refs; return 1; fi
     while IFS=$'\t' read -r oid ref; do
       [[ $oid != - ]] || oid=0000000000000000000000000000000000000000
       printf 'update refs/oma/%s/%s %s\n' "$ns" "${slot[$ref]}" "$oid"

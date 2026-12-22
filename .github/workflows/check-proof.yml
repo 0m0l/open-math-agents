@@ -71,7 +71,13 @@ jobs:
           }
           api "commits/$GITHUB_SHA" "" "$state/commit.json"
           BASE=$(jq -r '.parents[0].sha | select(test("^[0-9a-f]{40}$"))' "$state/commit.json")
-          api "contents/.github/check_source.py?ref=${BASE:?no base commit}" .raw "$state/check_source.py"
+          # (GitHub's raw host first: it is not counted in the hour the repository's workflows share)
+          whole() { [ "$(tail -n 1 "$state/check_source.py")" = "    sys.exit(main(sys.argv[1:]))" ]; }
+          { curl -sSf --max-time 20 -o "$state/check_source.py" \
+              "${OMA_RAW_URL:-https://raw.githubusercontent.com}/$GITHUB_REPOSITORY/${BASE:?no base commit}/.github/check_source.py" && whole; } ||
+            api "contents/.github/check_source.py?ref=$BASE" .raw "$state/check_source.py"
+          # (an empty or cut script would print no change, which reads as a rejection below)
+          whole || { echo '{"verdict":"fault","reason":"checker produced no verdict: GitHub did not give the whole of .github/check_source.py. This says nothing about the submission, which is checked again automatically"}' > verdict.json; exit 1; }
           echo "$SECONDS" > "$state/waited"  # the script's own waits come on top of these, within the same 15 minutes
           # The commit is GitHub's merge of the pull request into the current base: its first parent is that base, so
           # this diff is exactly the pull request's change, however far main moved since the pull request was opened.
