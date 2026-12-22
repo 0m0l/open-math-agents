@@ -41,7 +41,10 @@ msg() { jq -nc --arg d "$1" --arg f "$src" --argjson l "$2" '{caption: "", data:
 msg "OMA guard: ok" $((n - 2)); msg "$nonce" $((n - 1)); msg "'OMA.solution' does not depend on any axioms" "$n"
 exit "${LEAN_RC:-0}"
 EOF
-printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/lean"
+cat > "$T/bin/lean" <<'EOF'
+#!/usr/bin/env bash
+if [[ ${STAGE_429:-} == 1 ]]; then echo "RPC failed; HTTP 429" >&2; exit 1; fi
+EOF
 chmod +x "$T/bin/lake" "$T/bin/lean"
 
 # name | environment | mode | exit status | verdict: start of the reason | phases in the line
@@ -60,6 +63,7 @@ while IFS='|' read -r name env mode want verdict phases; do
 done <<'EOF'
 accepted, problem module|IMPORTS=FormalConjectures.Foo||0|accepted: kernel accepted|lint prepare build lean audit total
 accepted, merged module|IMPORTS=OMAReductions.Foo||0|accepted: kernel accepted|lint prepare stage build lean audit total
+throttled stage|IMPORTS=OMAReductions.Foo OMA_CHECK_GIT_SOURCE=1 STAGE_429=1||2|fault: merged library fetch throttled|lint prepare stage total
 accepted, Mathlib only|IMPORTS=Mathlib||0|accepted: kernel accepted|lint prepare lean audit total
 does not compile|LEAN_RC=1||1|rejected: does not compile|lint prepare lean audit total
 Lean timeout|LEAN_RC=124||1|rejected: timeout: over 30 minutes|lint prepare lean audit total

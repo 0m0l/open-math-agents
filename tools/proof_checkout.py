@@ -47,6 +47,26 @@ if __name__ == "__main__":
     if sys.argv[1] == "--prerequisites":
         _, submission = sys.argv[1:]
         print("\n".join(lint_prerequisites(submission)))
+    elif sys.argv[1] == "--merge":
+        _, submission = sys.argv[1:]
+        paths = lint_prerequisites(submission)
+        # A partial clone can fetch one blob per path even in a single restore.
+        # check-proof verified no other changes, so HEAD also names the base inputs.
+        if subprocess.run(["git", "config", "--bool", "remote.origin.promisor"],
+                          stdout=subprocess.PIPE).stdout.strip() == b"true":
+            listing = subprocess.check_output(["git", "ls-tree", "HEAD", "--", submission, *paths])
+            blobs = [row.split()[2] for row in listing.splitlines() if row.split()[1] == b"blob"]
+            if len(blobs) > 1:
+                subprocess.run(["git", "-c", "fetch.negotiationAlgorithm=noop", "fetch", "origin",
+                                "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no",
+                                "--filter=blob:none", "--stdin"], input=b"\n".join(blobs) + b"\n", check=True)
+        restore(paths, "HEAD^1")
+        # Never check out a submitted symlink. Always use raw bytes, even with filters.
+        target = Path(submission)
+        target.parent.mkdir(exist_ok=True)
+        target.unlink(missing_ok=True)
+        with target.open("xb") as out:
+            subprocess.run(["git", "show", f"HEAD:{submission}"], stdout=out, check=True)
     elif sys.argv[1] == "--full":
         _, submission = sys.argv[1:]
         # The caller may be in the Formal Conjectures project.

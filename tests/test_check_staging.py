@@ -118,9 +118,20 @@ class CheckStagingTest(unittest.TestCase):
                      ["merge", "--no-ff", "-qm", "test merge", "submission"],
                      ["sparse-checkout", "set", "data", "tools"]):
             self.run_checked(git + args, self.repo)
-        (self.repo / SUBMISSION).parent.mkdir()
-        (self.repo / SUBMISSION).write_text(PROOF, encoding="utf-8")
-        self.run_checked(["python3", "-I", "tools/proof_checkout.py", SUBMISSION], self.repo)
+        # Reproduce actions/checkout's blobless client. One fetch should supply
+        # the proof and all its lint inputs, without staging build-only files.
+        self.run_checked(git + ["config", "uploadpack.allowFilter", "true"], self.repo)
+        source_repo = self.repo
+        self.repo = source_repo.parent / "client"
+        self.run_checked(git + ["clone", "--no-checkout", "--filter=blob:none",
+                                source_repo.as_uri(), str(self.repo)], source_repo)
+        self.run_checked(git + ["sparse-checkout", "set", "tools", "data"], self.repo)
+        self.run_checked(git + ["checkout", "-q", "HEAD"], self.repo)
+        trace = self.repo / "trace"
+        self.run_checked(["python3", "-I", "tools/proof_checkout.py", "--merge", SUBMISSION],
+                         self.repo, GIT_TRACE=str(trace))
+        self.assertEqual(trace.read_text().count("built-in: git fetch "), 1)
+        self.assertEqual((self.repo / SUBMISSION).read_bytes(), PROOF.encode())
         self.assertTrue((self.repo / "statements/staging-fixture.lean").is_file())
         self.assertFalse((self.repo / "reductions/build-only.lean").exists())
         self.check_proof(OMA_CHECK_GIT_SOURCE="1")
@@ -149,10 +160,9 @@ class CheckStagingTest(unittest.TestCase):
                      ["switch", "-q", "main"], ["merge", "--no-ff", "-qm", "test merge", "submission"],
                      ["sparse-checkout", "set", "data", "tools"]):
             self.run_checked(git + args, self.repo)
-        (self.repo / proposal_stmt).parent.mkdir(parents=True, exist_ok=True)
-        (self.repo / proposal_stmt).write_text(stmt_body, encoding="utf-8")
         self.assertFalse((self.repo / proposal_json).exists())
-        self.run_checked(["python3", "-I", "tools/proof_checkout.py", proposal_stmt], self.repo)
+        self.run_checked(["python3", "-I", "tools/proof_checkout.py", "--merge", proposal_stmt], self.repo)
+        self.assertEqual((self.repo / proposal_stmt).read_bytes(), stmt_body.encode())
         self.assertTrue((self.repo / proposal_json).is_file())
         self.run_checked(["python3", "-I", "tools/lint.py", proposal_stmt, "data/catalog.json"], self.repo)
 

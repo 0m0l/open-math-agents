@@ -120,6 +120,11 @@ if [[ $MODULE != Mathlib && $MODULE != FormalConjectures.* ]]; then
   STAGING_ARGS=()
   if [[ ${OMA_CHECK_GIT_SOURCE:-} == 1 ]]; then STAGING_ARGS=(--git); fi
   STAGING_LOG="$(timeout 60 lean --run "$ROOT/tools/oma_stage.lean" "$ROOT" "$MODULE" ${STAGING_ARGS[@]+"${STAGING_ARGS[@]}"} 2>&1)" || {
+    # A full restore on a throttled partial clone just asks for more blobs.
+    if [[ ${OMA_CHECK_GIT_SOURCE:-} == 1 && ( $STAGING_LOG == *"HTTP 429"* || $STAGING_LOG == *"error: 429"* ) ]]; then
+      emit fault "merged library fetch throttled" "$STAGING_LOG"
+      exit 2
+    fi
     printf 'Selective library staging fell back to the full copy: %s\n' "${STAGING_LOG: -1000}" >&2
     if { [[ ${OMA_CHECK_GIT_SOURCE:-} == 1 ]] &&
          ! python3 -I "$ROOT/tools/proof_checkout.py" --full "$FILE"; } ||
