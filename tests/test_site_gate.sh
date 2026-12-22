@@ -449,7 +449,7 @@ wk = S["worker"]
 assert wk["if"] == "${{ needs.plan.outputs.on == '1' }}" and wk["strategy"]["matrix"]["worker"] == "${{ fromJSON(needs.plan.outputs.workers) }}", wk
 # (review round 2: the runner cap, as the matrix's max-parallel too)
 assert wk["strategy"]["max-parallel"] == "${{ fromJSON(needs.plan.outputs.max) }}" and S["plan"]["outputs"]["max"] == "${{ steps.plan.outputs.max }}", wk["strategy"]
-pe = S["plan"]["steps"][1]["env"]
+plan = [x for x in S["plan"]["steps"] if x.get("id") == "plan"][0]; pe = plan["env"]
 # (review round 3: the plan reads the publisher's admission before it starts any worker)
 assert pe["OMA_WRITER_PG_URL"] == "${{ secrets.OMA_WRITER_PG_URL }}" and "tools" in S["plan"]["steps"][0]["with"]["sparse-checkout"].split(), S["plan"]["steps"][0]
 assert pe["MAX"] == "${{ vars.SITE_GATE_MAX || '20' }}" and pe["RUNNERS"] == "${{ vars.SITE_GATE_RUNNER_LIMIT || '' }}" and pe["RESERVE"] == "${{ vars.SITE_GATE_RESERVE || '21' }}", pe
@@ -473,13 +473,19 @@ open(f"{sys.argv[3]}/clamp.sh", "w").write(clamp[0] + '\necho "$GATE_MINUTES"\n'
 open(f"{sys.argv[3]}/stagger.sh", "w").write(steps["Stagger"]["run"])
 assert steps["Stagger"]["env"]["N"] == "${{ strategy.job-total }}", steps["Stagger"]
 # setup once: the Lean tree from main's cache (fail on a miss), the clone of main, the open-batch map restored (never saved)
+# a refused checkout of main is done again, twice, each time only after the one before failed; the third failure fails the job
+for j in ("plan", "worker"):
+    co = [x for x in S[j]["steps"] if x.get("uses", "").startswith("actions/checkout@")]
+    assert len(co) == 3 and all(x["with"] == co[0]["with"] and x["env"]["GIT_HTTP_MAX_RETRIES"] == "4" for x in co), (j, co)
+    assert [x.get("continue-on-error") for x in co] == [True, True, None], (j, co)
+    assert [x.get("if") for x in co] == [None, "${{ steps.co1.outcome == 'failure' }}", "${{ steps.co2.outcome == 'failure' }}"], (j, co)
 uses = [x.get("uses", "") for x in wk["steps"]]
 assert not any("cache/save" in u for u in uses), uses
 assert any("lean-mnt-v1-" in str(x.get("with", {}).get("key", "")) and x["with"].get("fail-on-cache-miss") is True for x in wk["steps"])
 assert all(re.search(r"@[0-9a-f]{40}$", u) for u in uses if u), uses
 names = [x.get("name") or x.get("uses") for x in wk["steps"]]
 assert names.index("Stock Lean on this runner") < names.index("Main with history, for the checks and the landing") < names.index("Claims"), names
-open(f"{sys.argv[3]}/plan.sh", "w").write(S["plan"]["steps"][1]["run"])
+open(f"{sys.argv[3]}/plan.sh", "w").write(plan["run"])
 open(f"{sys.argv[3]}/guard.sh", "w").write(steps["Stock Lean on this runner"]["run"])
 nx = S["next"]
 assert nx["if"] == "${{ !cancelled() && needs.plan.outputs.on == '1' }}" and nx["permissions"] == {"actions": "write"}, nx
