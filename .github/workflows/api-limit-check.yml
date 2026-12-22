@@ -1,0 +1,30 @@
+name: api-limit-check
+# One-off measure: this token's hourly limit, and how often GitHub refuses each kind of read. No checkout, read-only.
+on:
+  push:
+    branches: [claude/api-limit-check]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +e
+          api=https://api.github.com
+          h=(-H "Authorization: Bearer $GH_TOKEN" -H "User-Agent: api-limit-check" -H "X-GitHub-Api-Version: 2022-11-28")
+          curl -sS -m 20 -o /dev/null -D - "${h[@]}" "$api/repos/$REPO" | grep -iE "^(HTTP|x-ratelimit)"
+          for kind in "blob git/blobs/5ea391d2a3596c1f8a701a61e4ba43542d514b2e" "tree git/trees/5432f79a13e6f6142d2d9b0024d09e6dc0f35da7" "contents contents/tools/lint.py?ref=main" "ref git/ref/heads/main" "commit commits/main"; do
+            set -- $kind; ok=0; bad=""
+            for i in $(seq 1 12); do
+              c=$(curl -sS -m 20 -o out -w '%{http_code}' "${h[@]}" "$api/repos/$REPO/$2")
+              if [ "$c" = 200 ]; then ok=$((ok+1)); else bad="$bad $c"; msg=$(head -c 160 out | tr '\n' ' '); fi
+              sleep 1
+            done
+            echo "MEASURE $1 ok=$ok/12 refused:$bad $msg"; msg=""
+          done
+          curl -sS -m 20 "${h[@]}" "$api/rate_limit" | jq -c '.resources.core'
