@@ -477,7 +477,7 @@ cp "$fx/stub-plain.sh" "$fx/repo/tools/site_batch.sh"
 # lane <lane>"); the loop's matrix is the six shards; a maintainer's run is one job in the group batch-pr, as before.
 mkdir -p "$fx/wf"
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$fx/wf" <<'EOF' || fail "batch-pr.yml"
-import sys, yaml
+import json, sys, yaml
 w = yaml.safe_load(open(sys.argv[1]))
 assert w["concurrency"] == {"group": "${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}", "cancel-in-progress": False}, w["concurrency"]
 assert w["run-name"] == "${{ inputs.lane && format('batch-pr site lane {0}', inputs.lane) || github.workflow }}", w["run-name"]
@@ -539,7 +539,16 @@ assert job["concurrency"] == {"group": "${{ %s && 'site-ax' || format('batch-pr-
 free = steps["Free the new checking server"]
 assert names.index("Free the new checking server") == names.index("Check and land the batch") + 1 and free["continue-on-error"] is True, names
 assert free["if"] == "${{ always() && steps.work.outcome != 'skipped' && %s }}" % ax_on and free["run"] == 'bash .github/site-ax-stop.sh free "$BC.ax-hold" "$BC.ax-stop"', free
-assert start["env"]["AX_LANE"] == "${{ vars.SITE_AX_LANE || '' }}", start["env"]
+# (22 Dec, Julian's review: the lane it names must run. A job of its own: red when it does not, which no step's
+# continue-on-error hides; no job needs it, so red stops nothing; skipped, no runner, while the variable is unset)
+assert "AX_LANE" not in start["env"] and "AX_LANE" not in start["run"], start
+axj = w["jobs"]["ax_lane"]; axs = axj["steps"][0]
+assert set(axj) == {"if", "runs-on", "timeout-minutes", "permissions", "steps"} and len(axj["steps"]) == 1 and set(axs) == {"name", "env", "run"}, axj
+assert axj["if"] == "${{ github.repository == 'lefttosolve2/open-math-agents' && vars.SITE_AX_LANE && " + start["if"].removeprefix("${{ matrix.shard == 0 && "), axj["if"]
+assert axj["runs-on"] == "ubuntu-latest" and axj["permissions"] == {"actions": "read"} and "secrets." not in json.dumps(axj), axj
+assert axs["env"] == {"GH_TOKEN": "${{ github.token }}", "AX_LANE": "${{ vars.SITE_AX_LANE }}", "LANE_COUNT": start["env"]["LANE_COUNT"], "SPLIT": "${{ vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL && '1' || '' }}"}, axs["env"]
+assert not any("ax_lane" in ([j["needs"]] if isinstance(j.get("needs"), str) else j.get("needs", [])) or "needs.ax_lane" in json.dumps(j) for j in w["jobs"].values())
+assert [n for n, j in w["jobs"].items() if "always()" in str(j.get("if")) or "failure()" in str(j.get("if"))] == ["setup_retry", "site_final"] and w["jobs"]["setup_retry"]["needs"] == "batch"
 run = work["run"]
 assert run.index("CREDIT_ONLY == 1") < run.index("$SHARD == site-*") < run.index("BATCH_SHARDS=6"), run
 assert 'SITE_LANE_MINUTES=200 SITE_LANE_SECONDS=$lane_s SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh' in run
@@ -585,7 +594,7 @@ assert "bash tools/lane_dispatch.sh check" in again["run"] and "|| true" in agai
 # the merger (backlog.yml): the same guard, first, with the same script
 b = yaml.safe_load(open(sys.argv[1].replace("batch-pr.yml", "backlog.yml")))["jobs"]["merge"]
 assert b["steps"][0] == guard, b["steps"][0]
-for n, f in ((check, "check"), (start, "start"), (started, "started"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger"), (room, "room")):
+for n, f in ((check, "check"), (start, "start"), (axs, "axlane"), (started, "started"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger"), (room, "room")):
     assert "${{" not in sub(n["run"]), n["run"]
     open(f"{sys.argv[2]}/{f}.sh", "w").write(sub(n["run"]).replace("/mnt/oma", "${MNT_OMA:?}"))
 EOF
@@ -868,12 +877,28 @@ for c in "6 site-0,site-1,site-2,site-3,site-4,site-5" "3 site-0,site-1,site-2" 
   (( RC == 0 )) && [[ $got == "$want" ]] || fail "SITE_LANE_COUNT $n: started $got (want $want; rc $RC)"
 done
 runs "$(run 1 in_progress 'batch-pr site lane site-4')"
-# (SITE_AX_LANE names a lane that is not one of them: an error, the lanes started all the same; one of them, or none: not a word)
-for c in "2 site-5 1" "2 site-1 0" "6 site-5 0" "2 - 0" "2 site-9 1" "2 Site-1 1"; do
-  read -r n l want <<< "$c"; [[ $l != - ]] || l=""
-  step start LANE_COUNT="$n" AX_LANE="$l"; got=$(grep -c '^::error title=SITE_AX_LANE::' "$fx/out"); (( RC == want && got == want )) || fail "SITE_AX_LANE '$l' with $n lanes: rc $RC, $got errors"
-  [[ -n $(dispatched) ]] || fail "SITE_AX_LANE '$l' with $n lanes: no lane started"
+# (the job ax_lane: SITE_AX_LANE names a lane that is not one of them, that has no run, or the runs cannot be listed: an
+# error; a run going or queued: not a word. A name that cannot run: at once; else asked 16 times, 30 s apart)
+axlane() { rm -f "$fx/slept"; step axlane PATH="$fx/nosleep:$PATH" "$@"; got=$(grep -c '^::error title=SITE_AX_LANE::' "$fx/out"); slept=$(cat "$fx/slept" 2>/dev/null | wc -l); }
+all=(); for l in 0 1 2 3 4 5 9; do all+=("$(run "$l" in_progress "batch-pr site lane site-$l")"); done; runs "${all[@]}"
+for c in "2|site-5|1" "2|site-1|0" "6|site-5|0" "6|site-9|1" "2|Site-1|1" "junk|site-2|1" "0|site-0|0" "99|site-5|0" "6|site-4 site-5|1" "6|site-5 |1" "6|gate|1"; do
+  IFS='|' read -r n l want <<< "$c"; axlane LANE_COUNT="$n" AX_LANE="$l"
+  (( RC == want && got == want && slept == 0 )) && [[ -z $(dispatched) ]] || fail "ax_lane '$l' with $n lanes: rc $RC, $got errors, $slept waits"
 done
+axlane LANE_COUNT=6 AX_LANE=site-5 SPLIT=1; (( RC == 1 && got == 1 && slept == 0 )) && grep -q '^::error.*the site lane split is on' "$fx/out" || fail "ax_lane under the split: rc $RC, $got errors"
+runs "$(run 1 queued 'batch-pr site lane site-5')"; axlane LANE_COUNT=6 AX_LANE=site-5; (( RC == 0 && slept == 0 )) || fail "ax_lane: a queued run not taken: rc $RC"
+runs "$(run 1 in_progress 'batch-pr site lane site-4')" "$(run 2 completed 'batch-pr site lane site-5')" "$(run 3 in_progress batch-pr)"
+axlane LANE_COUNT=6 AX_LANE=site-5; (( RC == 1 && got == 1 && slept == 15 )) && grep -q '^::error.*site-5 has no run queued or running' "$fx/out" || fail "ax_lane, no run of it: rc $RC, $got errors, $slept waits"
+mv "$fx/runs.json" "$fx/runs.off"; axlane LANE_COUNT=6 AX_LANE=site-5
+(( RC == 1 && got == 1 && slept == 15 )) && grep -q '^::error.*could not be listed' "$fx/out" || fail "ax_lane, the runs unreadable: rc $RC, $got errors, $slept waits"
+# (refused twice, or the lane started a moment later: asked again, and green)
+printf '#!/usr/bin/env bash\necho "$1" >> "%s"\n(( $(wc -l < "%s") < 2 )) || cp "%s" "%s"\n' "$fx/slept" "$fx/slept" "$fx/runs.late" "$fx/runs.json" > "$fx/late.sleep"; mkdir -p "$fx/late"; mv "$fx/late.sleep" "$fx/late/sleep"; chmod +x "$fx/late/sleep"
+runs "$(run 1 in_progress 'batch-pr site lane site-5')"; mv "$fx/runs.json" "$fx/runs.late"
+for v in none other; do
+  if [[ $v == other ]]; then mv "$fx/runs.off" "$fx/runs.json"; else rm -f "$fx/runs.json"; fi
+  rm -f "$fx/slept"; step axlane PATH="$fx/late:$PATH" LANE_COUNT=6 AX_LANE=site-5; (( RC == 0 && $(wc -l < "$fx/slept") == 2 )) && ! grep -q '^::error' "$fx/out" || fail "ax_lane, $v at first: rc $RC, $(cat "$fx/out")"
+done
+runs "$(run 1 in_progress 'batch-pr site lane site-4')"
 step start LANE_COUNT=6; [[ $(dispatched | sed 's/.*lane=//' | paste -sd, -) == site-0,site-1,site-2,site-3,site-5 ]] || fail "SITE_LANE_COUNT 6 beside a running site-4: $(dispatched)"
 rm -f "$fx/runs.json"   # the runs cannot be listed: nothing started, and the shard goes on
 step start; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the runs unreadable: rc $RC, $(dispatched)"

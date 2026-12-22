@@ -10,7 +10,8 @@ client. Keys are made here (throwaway seeds, tests/ed25519_ref.py); no server is
     the variable, else the committed list on the merger's main, else nothing (the script's default)
   - tools/receipt_keys.json: production keys only (id = sha256[:16]), hz1's among them, and hz1's real receipt verifies
   - the Worker's OMA_HZ1_RECEIPT_KEYS (cloudflare.config.ts) is the committed list
-  - the workflows: each client's URL its own variable, else LEANFAST_URL (else the old default), next to its own key
+  - the workflows: each client's URL its own variable, else LEANFAST_URL (else the old default), next to its own key;
+    the new box's three secrets (LEANFAST_AX_*) in one step of batch-pr.yml only, each empty in every other lane
 Run: python3 tests/test_receipt_keys.py
 """
 import base64, hashlib, importlib.util, json, os, re, secrets, subprocess, sys, tempfile
@@ -226,6 +227,50 @@ def env_block(lines, i):
     return lines[a:b + 1]
 
 
+# the new box on one site lane (docs/checking-boxes.md): its address and key, all three secrets, in the one step that runs
+# the lane, each line exactly this one: empty unless this job's lane is the one the variable SITE_AX_LANE names
+AX_STEP = "Check and land the batch"
+AX = {k: f"          {k}: ${{{{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.{k} || '' }}}}"
+      for k in ("LEANFAST_AX_URL", "LEANFAST_AX_KEY_ID", "LEANFAST_AX_SECRET")}
+AX_REF = re.compile(r"\b(?:secrets|vars)\b[\s.\['\"]*LEANFAST_AX_", re.I)
+
+
+def step_of(lines, i):
+    """The name of the step holding line i."""
+    return next((m[1].strip() for m in (re.match(r"^      - name: (.*)$", x) for x in reversed(lines[:i + 1])) if m), "")
+
+
+def job_of(lines, i):
+    """The name of the job holding line i."""
+    return next((m[1] for m in (re.match(r"^  ([\w-]+):\s*$", x) for x in reversed(lines[:i + 1])) if m), "")
+
+
+def loose(line):
+    """Secrets reached other than by a name written out: all of them, a computed name, handed on whole."""
+    return re.match(r"\s*secrets:\s*[^\s#]", line) or any(
+        re.search(r"(?i)\bsecrets\b(?!\s*(\.\s*[a-z_]|\[\s*'[^']*'\s*\]))", x) for x in re.findall(r"\$\{\{(.*?)\}\}", line))
+
+
+def ax_errors(files):
+    """What is wrong with the new box's settings in {workflow: its text}: [] when they are where they may be, and only there."""
+    errs, seen = [], []
+    for wf, text in files.items():
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            if loose(line):
+                errs.append(f"{wf}:{i + 1}: secrets without their names written out: {line.strip()}")
+            if not AX_REF.search(line):
+                continue
+            seen.append(line)
+            if wf != "batch-pr.yml" or (job_of(lines, i), step_of(lines, i)) != ("batch", AX_STEP):
+                errs.append(f"{wf}:{i + 1}: the new box's settings in another step: {step_of(lines, i)!r}")
+            elif line not in AX.values():
+                errs.append(f"{wf}:{i + 1}: not only for the lane SITE_AX_LANE names: {line.strip()}")
+    if sorted(seen) != sorted(AX.values()):
+        errs.append(f"the new box's settings: {len(seen)} lines, want each of {sorted(AX)} once")
+    return errs
+
+
 H1, H2 = "https://hz1.example", "https://hz2.example"
 for wf, (var, lit, sec, n) in CLIENTS.items():
     with open(os.path.join(ROOT, ".github/workflows", wf), encoding="utf-8") as h:
@@ -240,6 +285,8 @@ for wf, (var, lit, sec, n) in CLIENTS.items():
         check(expr == f"vars.{var} || vars.LEANFAST_URL || {lit}", f"{wf}:{i + 1}: {expr}")
         blk = "\n".join(env_block(lines, i))
         names = {x for x in re.findall(r"secrets\.([A-Za-z0-9_]+)", blk) if re.match(r"(LEANFAST|LTS)_", x)}
+        if wf == "batch-pr.yml" and step_of(lines, i) == AX_STEP:
+            names -= set(AX)   # (ax_errors, below)
         check(names == sec, f"{wf}:{i + 1}: the URL's block holds the gateway keys {sorted(names)}, want {sorted(sec)}")
         # the fallbacks: nothing set -> the old default; LEANFAST_URL alone -> it, as before; the client's own wins
         check(gh_or(expr, {}) == lit.strip("'"), f"{wf}: no variable")
@@ -249,6 +296,36 @@ for wf, (var, lit, sec, n) in CLIENTS.items():
         for other in {v[0] for v in CLIENTS.values()} - {var}:
             check(gh_or(expr, {"LEANFAST_URL": H1, other: H2}) == H1, f"{wf}: another client's {other} ignored")
     check(found == n, f"{wf}: {found} checking-server URLs, want {n}")
+
+# the new box's settings: as they are, then what must be refused (one change each)
+WFS = {}
+for wf in sorted(os.listdir(os.path.join(ROOT, ".github/workflows"))):
+    with open(os.path.join(ROOT, ".github/workflows", wf), encoding="utf-8") as h:
+        WFS[wf] = h.read()
+for e in ax_errors(WFS):
+    check(False, e)
+PRY, ALL = WFS["batch-pr.yml"], "\n".join(AX.values())
+check(PRY.count(ALL) == 1, "batch-pr.yml: the new box's three lines, together")
+OTHER = "\n      - name: Another step\n        env:\n"
+BAD = {"all three gone": PRY.replace(ALL + "\n", ""), "a second step has them": PRY + OTHER + ALL + "\n",
+       "the same step twice": PRY + OTHER.replace("Another step", AX_STEP) + ALL + "\n",
+       "moved to such a step of another job": PRY.replace(ALL + "\n", "") + "\n  another:\n    steps:" + OTHER.replace("Another step", AX_STEP) + ALL + "\n"}
+for x in ("${{ toJSON(secrets) }}", "${{ join(secrets.*, ' ') }}", "${{ secrets[format('LEANFAST_{0}_SECRET', 'AX')] }}", "${{ secrets[vars.NAME] }}"):
+    BAD[x] = PRY + OTHER + f"          X: {x}\n"
+BAD["secrets: inherit"] = PRY + "\n  another:\n    uses: ./.github/workflows/x.yml\n    secrets: inherit\n"
+for k, ln in AX.items():
+    BAD.update({
+        f"{k} missing": PRY.replace(ln + "\n", ""),
+        f"{k} in every lane": PRY.replace(ln, f"          {k}: ${{{{ secrets.{k} }}}}"),
+        f"{k} on any lane's name": PRY.replace(ln, ln.replace("inputs.lane == vars.SITE_AX_LANE && ", "")),
+        f"{k} with a way round": PRY.replace(ln, ln.replace("|| ''", f"|| secrets.{k}")),
+        f"{k} a variable": PRY.replace(ln, ln.replace("secrets.", "vars.")),
+        f"{k} in a second step": PRY + OTHER + f"          X: ${{{{ secrets['{k.lower()}'] }}}}\n",
+        f"{k} under another's name": PRY.replace(ln, ln.replace("secrets.LEANFAST_AX_", "secrets.LEANFAST_AX_X")),
+    })
+for what, text in BAD.items():
+    check(text != PRY and ax_errors({**WFS, "batch-pr.yml": text}), f"the new box's settings, not refused: {what}")
+check(ax_errors({**WFS, "backlog.yml": WFS["backlog.yml"] + OTHER + ALL + "\n"}), "the new box's settings, not refused: another workflow")
 
 # the generator of batch-check.yml says the same
 with open(os.path.join(ROOT, "tools/batch_check_yml.py"), encoding="utf-8") as h:

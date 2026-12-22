@@ -201,7 +201,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
-          AX_LANE: ${{ vars.SITE_AX_LANE || '' }}
         run: |
           if ! runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json displayTitle,status --jq \
             '.[] | select(.status != "completed") | .displayTitle'); then
@@ -221,10 +220,6 @@ jobs:
               echo "$lane: could not start it (try $t)" >&2; (( t == 2 )) || sleep 5
             done
           done
-          # (the lane on a new checking server must be one of these: another name would leave that server unused without a word)
-          if [[ -n $AX_LANE && " $lanes " != *" $AX_LANE "* ]]; then
-            echo "::error title=SITE_AX_LANE::no site lane '${AX_LANE//[^A-Za-z0-9_-]/?}' runs (the lanes now:$lanes; SITE_LANE_COUNT): no lane uses the new checking server"; exit 1
-          fi
       - name: Stagger the checkout
         # (21-22 Dec: GitHub's HTTP 429s killed every shard before work; Stagger the loop's start was AFTER checkout.
         # The six loop shards now read main 25 s apart; the lanes dispatched just above take the following six slots,
@@ -1042,6 +1037,41 @@ jobs:
           else
             echo "could not confirm the setup retry: not dispatched again" >&2
           fi
+  # The lane on a new checking server (the variable SITE_AX_LANE, docs/checking-boxes.md) must run: one of the first
+  # SITE_LANE_COUNT lanes, with a run going or queued. Another name, no such run, or runs that GitHub does not list: red,
+  # for that server would stay unused without a word. A job of its own that no other job needs: red here stops no shard,
+  # no lane and no restart of the loop (setup_retry needs the job batch only). Variable unset: skipped, no runner.
+  ax_lane:
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && vars.SITE_AX_LANE && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+    steps:
+      - name: The lane on the new checking server runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AX_LANE: ${{ vars.SITE_AX_LANE }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+          SPLIT: ${{ vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL && '1' || '' }}
+        run: |
+          bad() { echo "::error title=SITE_AX_LANE::$1: no lane uses the new checking server"; exit 1; }
+          [[ -z $SPLIT ]] || bad "the site lane split is on, and a split lane keeps its usual server"
+          # (the first SITE_LANE_COUNT lanes, as Start the site lanes counts them)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          if [[ ! $AX_LANE =~ ^site-([0-9])$ ]] || (( ${BASH_REMATCH[1]} >= nl )); then
+            bad "no site lane '${AX_LANE//[^A-Za-z0-9_-]/?}' runs (the lanes now: site-0 to site-$(( nl - 1 )), SITE_LANE_COUNT)"
+          fi
+          # 16 tries, 30 s apart: shard 0 may be starting the lane just now, and GitHub may refuse a reading or two
+          for t in {1..16}; do
+            if runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 100 --json displayTitle,status --jq \
+              '.[] | select(.status != "completed") | .displayTitle'); then
+              if grep -qxF "batch-pr site lane $AX_LANE" <<< "$runs"; then echo "$AX_LANE: a run is queued or running"; exit 0; fi
+              why="$AX_LANE has no run queued or running"
+            else why="the runs of batch-pr could not be listed, so whether $AX_LANE runs is not known"; fi
+            echo "try $t: $why"; (( t == 16 )) || sleep 30
+          done
+          bad "$why"
   # The site gate (the input lane=gate: a run of its own, group batch-pr-gate, named "batch-pr site lane gate"): N
   # persistent site check workers, stock Lean, landing only through the publisher (.github/workflows/site-gate.yml says
   # how it is switched on). Called from here: the site takes the queue's OIDC token from batch-pr.yml on main only.

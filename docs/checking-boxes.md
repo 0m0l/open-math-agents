@@ -93,8 +93,11 @@ new replay when the box or its checker changes.
   its first file it makes the tag `oma-site-ax/in-use`, which GitHub makes once only. The tag is taken away at the
   run's end, also when the run is cancelled, once no stop is left to write. If the tag is there, no other run uses the
   box. So a stop that could not be written, or a runner that died, leaves the box unused.
-- If `SITE_AX_LANE` names a lane that does not run (past `SITE_LANE_COUNT`, or a typing error), the loop shows an
-  error.
+- If `SITE_AX_LANE` names a lane that does not run (past `SITE_LANE_COUNT`, a typing error, or no run of it going or
+  queued), or if GitHub does not list the runs, the loop's run has a red job, `ax_lane`. It asks for about 8 minutes
+  first. Nothing depends on that job: the loop and the other lanes go on. The job is red at once while the site lane
+  split is on: a split lane keeps its usual server. It counts a run of the lane that started before `SITE_AX_LANE` was
+  set, which uses the usual server to its end (up to about 3 hours), and a dead run that GitHub still lists as queued.
 - To move the lane: empty `SITE_AX_LANE`, wait for the old lane's run to end, then name the new one. A new lane named
   while the old one's run goes on waits for its end and checks nothing meanwhile.
 - The stop: the first `DIFFERS` (the box accepted a file the runner rejects, or rejected one it accepts), or the third
