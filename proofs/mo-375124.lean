@@ -1,204 +1,154 @@
 import OMAStatements.S_mo_375124
+import Mathlib
 
-namespace OMA.P_mo_375124
-
-open OMA.S_mo_375124 MeasureTheory Set Filter
+open MeasureTheory Set OMA.S_mo_375124
 open scoped ENNReal
 
-variable {X Y : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
-  [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
-  {f : X → Y}
+variable {X Y : Type} [MeasurableSpace X] [MeasurableSpace Y] {f : X → Y}
 
-private theorem ac_map_iff (hf : MeasurableEmbedding f) {μ m : Measure X} :
-    μ.map f ≪ m.map f ↔ μ ≪ m := by
-  refine ⟨?_, hf.absolutelyContinuous_map⟩
-  intro h s hs
-  have he (ν : Measure X) : ν.map f (f '' s) = ν s := by
-    rw [hf.map_apply, hf.injective.preimage_image]
-  rw [← he μ]
-  exact h ((he m).trans hs)
-
-private theorem pullback_eq_of_ae {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
-    {g : A → B} (hg : MeasurableEmbedding g) {ν : Measure B}
-    (h : ∀ᵐ y ∂ν, y ∈ range g) : (ν.comap g).map g = ν := by
-  rw [hg.map_comap, Measure.restrict_eq_self_of_ae_mem h]
-
-private theorem pullback_eq_of_ac (hf : MeasurableEmbedding f)
-    {ν : Measure Y} {m : Measure X} (h : ν ≪ m.map f) :
-    (ν.comap f).map f = ν :=
-  pullback_eq_of_ae hf (h.ae_le (hf.ae_map_iff.mpr (Eventually.of_forall fun x => mem_range_self x)))
-
-private theorem p2_map_iff (hi : Isometry f) (hf : MeasurableEmbedding f) (μ : Measure X) :
-    P2 (μ.map f) ↔ P2 μ := by
-  have hprob := Measure.isProbabilityMeasure_map_iff (μ := μ) hf.measurable.aemeasurable
-  have hcenter (x : X) :
-      MemLp (fun y => dist (f x) y) 2 (μ.map f) ↔ MemLp (fun y => dist x y) 2 μ := by
-    rw [hf.memLp_map_measure_iff]
-    simp only [Function.comp_def, hi.dist_eq]
+private theorem p2_map [MetricSpace X] [BorelSpace X] [MetricSpace Y]
+    (hi : Isometry f) (hf : MeasurableEmbedding f)
+    (μ : Measure X) : P2 (μ.map f) ↔ P2 μ := by
+  unfold P2
+  rw [Measure.isProbabilityMeasure_map_iff hf.measurable.aemeasurable]
+  refine and_congr_right fun hμ => ?_
   constructor
-  · rintro ⟨hprobY, y, hy⟩
-    haveI : IsProbabilityMeasure μ := hprob.mp hprobY
-    have hX : Nonempty X := by
-      by_contra hn
-      haveI : IsEmpty X := not_nonempty_iff.mp hn
-      have he : (univ : Set X) = ∅ := Subsingleton.elim _ _
-      have hone : μ univ = 1 := measure_univ
-      simp [he] at hone
-    let x := Classical.choice hX
-    haveI : IsProbabilityMeasure (μ.map f) := hprobY
-    refine ⟨inferInstance, x, (hcenter x).mp ?_⟩
-    have hsum := (memLp_const (p := (2 : ℝ≥0∞)) (μ := μ.map f) (dist (f x) y)).add hy
-    refine hsum.mono' (by fun_prop) (Eventually.of_forall fun z => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg dist_nonneg]
+  · rintro ⟨y, hy⟩
+    obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ
+    rw [hf.memLp_map_measure_iff] at hy
+    refine ⟨x, ((memLp_const (dist (f x) y)).add hy).mono'
+      (continuous_const.dist continuous_id |>.aestronglyMeasurable) (ae_of_all _ fun z => ?_)⟩
+    rw [Real.norm_of_nonneg dist_nonneg, ← hi.dist_eq x z]
     exact dist_triangle _ _ _
-  · rintro ⟨hprobX, x, hx⟩
-    exact ⟨hprob.mpr hprobX, f x, (hcenter x).mpr hx⟩
+  · rintro ⟨x, hx⟩
+    refine ⟨f x, hf.memLp_map_measure_iff.mpr ?_⟩
+    simpa only [Function.comp_def, hi.dist_eq] using hx
 
-private theorem coupling_map_iff (hf : MeasurableEmbedding f)
-    (π : Measure (X × X)) (μ ν : Measure X) :
+private theorem supported (hf : MeasurableEmbedding f) (μ : Measure X) :
+    ∀ᵐ y ∂μ.map f, y ∈ range f :=
+  hf.ae_map_iff.mpr (ae_of_all _ fun x => ⟨x, rfl⟩)
+
+private theorem lift_ac (hf : MeasurableEmbedding f) {m : Measure X} {ν : Measure Y}
+    (h : ν ≪ m.map f) : ∃ μ : Measure X, μ ≪ m ∧ μ.map f = ν := by
+  refine ⟨ν.comap f, ?_, (hf.map_comap ν).trans
+    (Measure.restrict_eq_self_of_ae_mem (h.ae_le (supported hf m)))⟩
+  intro s hs
+  rw [hf.comap_apply]
+  apply h
+  rwa [hf.map_apply, hf.injective.preimage_image]
+
+private theorem coupling_map (hf : MeasurableEmbedding f) (π : Measure (X × X))
+    (μ ν : Measure X) :
     Coupling (π.map (Prod.map f f)) (μ.map f) (ν.map f) ↔ Coupling π μ ν := by
-  have hg := (hf.prodMap hf).measurable
-  have hfst : (π.map (Prod.map f f)).map Prod.fst = (π.map Prod.fst).map f := by
-    rw [Measure.map_map measurable_fst hg, Measure.map_map hf.measurable measurable_fst]
-    rfl
-  have hsnd : (π.map (Prod.map f f)).map Prod.snd = (π.map Prod.snd).map f := by
-    rw [Measure.map_map measurable_snd hg, Measure.map_map hf.measurable measurable_snd]
-    rfl
   unfold Coupling
-  rw [hfst, hsnd]
-  exact and_congr hf.map_injective.eq_iff hf.map_injective.eq_iff
+  rw [Measure.map_map measurable_fst (hf.prodMap hf).measurable,
+    Measure.map_map measurable_snd (hf.prodMap hf).measurable]
+  change π.map (f ∘ Prod.fst) = μ.map f ∧ π.map (f ∘ Prod.snd) = ν.map f ↔ _
+  rw [← Measure.map_map hf.measurable measurable_fst,
+    ← Measure.map_map hf.measurable measurable_snd, hf.map_injective.eq_iff,
+    hf.map_injective.eq_iff]
 
-private theorem coupling_pullback (hf : MeasurableEmbedding f)
-    {q : Measure (Y × Y)} {μ ν : Measure X}
-    (hq : Coupling q (μ.map f) (ν.map f)) :
-    (q.comap (Prod.map f f)).map (Prod.map f f) = q := by
-  have hfst : ∀ᵐ y ∂q.map Prod.fst, y ∈ range f := by
-    rw [hq.1]
-    exact hf.ae_map_iff.mpr (Eventually.of_forall fun x => mem_range_self x)
-  have hsnd : ∀ᵐ y ∂q.map Prod.snd, y ∈ range f := by
-    rw [hq.2]
-    exact hf.ae_map_iff.mpr (Eventually.of_forall fun x => mem_range_self x)
-  apply pullback_eq_of_ae (hf.prodMap hf)
-  filter_upwards [ae_of_ae_map measurable_fst.aemeasurable hfst,
-    ae_of_ae_map measurable_snd.aemeasurable hsnd] with z hz₁ hz₂
-  obtain ⟨x₁, hx₁⟩ := hz₁
-  obtain ⟨x₂, hx₂⟩ := hz₂
-  exact ⟨(x₁, x₂), Prod.ext hx₁ hx₂⟩
+-- The two marginal identities force concentration on the product of the ranges.
+private theorem lift_plan (hf : MeasurableEmbedding f) {π : Measure (Y × Y)}
+    {μ ν : Measure X} (h : Coupling π (μ.map f) (ν.map f)) :
+    ∃ ρ : Measure (X × X), Coupling ρ μ ν ∧ ρ.map (Prod.map f f) = π := by
+  have h₁ : ∀ᵐ y ∂π.map Prod.fst, y ∈ range f := h.1.symm ▸ supported hf μ
+  have h₂ : ∀ᵐ y ∂π.map Prod.snd, y ∈ range f := h.2.symm ▸ supported hf ν
+  have he : (π.comap (Prod.map f f)).map (Prod.map f f) = π := by
+    rw [(hf.prodMap hf).map_comap]
+    apply Measure.restrict_eq_self_of_ae_mem
+    filter_upwards [ae_of_ae_map measurable_fst.aemeasurable h₁,
+      ae_of_ae_map measurable_snd.aemeasurable h₂] with z hz hw
+    obtain ⟨a, ha⟩ := hz
+    obtain ⟨b, hb⟩ := hw
+    exact ⟨(a, b), Prod.ext ha hb⟩
+  exact ⟨_, (coupling_map hf _ μ ν).mp (by rw [he]; exact h), he⟩
 
-private theorem cost_map (hi : Isometry f) (hf : MeasurableEmbedding f)
+private theorem cost_map [MetricSpace X] [MetricSpace Y]
+    (hi : Isometry f) (hf : MeasurableEmbedding f)
     (π : Measure (X × X)) : cost (π.map (Prod.map f f)) = cost π := by
   unfold cost
   rw [(hf.prodMap hf).lintegral_map]
   simp only [Prod.map_fst, Prod.map_snd, hi.edist_eq]
 
-private theorem w2sq_map (hi : Isometry f) (hf : MeasurableEmbedding f)
-    (μ ν : Measure X) : w2sq (μ.map f) (ν.map f) = w2sq μ ν := by
+private theorem w_map [MetricSpace X] [MetricSpace Y]
+    (hi : Isometry f) (hf : MeasurableEmbedding f) (μ ν : Measure X) :
+    w2sq (μ.map f) (ν.map f) = w2sq μ ν := by
   unfold w2sq
   apply le_antisymm
-  · refine le_iInf fun π => ?_
-    have hπ := (coupling_map_iff hf π.val μ ν).mpr π.property
-    exact iInf_le_of_le ⟨π.val.map (Prod.map f f), hπ⟩ (cost_map hi hf π.val).le
-  · refine le_iInf fun q => ?_
-    let π := q.val.comap (Prod.map f f)
-    have he : π.map (Prod.map f f) = q.val := coupling_pullback hf q.property
-    have hπ : Coupling π μ ν :=
-      (coupling_map_iff hf π μ ν).mp (he.symm ▸ q.property)
-    exact iInf_le_of_le ⟨π, hπ⟩ ((cost_map hi hf π).symm.trans (congrArg cost he)).le
+  · refine le_iInf fun ⟨π, hπ⟩ => ?_
+    exact iInf_le_of_le ⟨_, (coupling_map hf π μ ν).mpr hπ⟩ (cost_map hi hf π).le
+  · refine le_iInf fun ⟨π, hπ⟩ => ?_
+    obtain ⟨ρ, hρ, rfl⟩ := lift_plan hf hπ
+    exact iInf_le_of_le ⟨ρ, hρ⟩ (cost_map hi hf ρ).ge
 
-private theorem invDensity_map (hf : MeasurableEmbedding f)
-    (D : ℝ) {μ m : Measure X} [SigmaFinite μ] [SigmaFinite m] (h : μ ≪ m) :
-    (fun x => invDensity D (μ.map f) (m.map f) (f x)) =ᵐ[μ] invDensity D μ m := by
-  have he : ∀ᵐ x ∂μ, (μ.map f).rnDeriv (m.map f) (f x) = μ.rnDeriv m x :=
-    h.ae_le (hf.rnDeriv_map μ m)
-  filter_upwards [he] with x hx
-  unfold invDensity
-  rw [hx]
+private theorem density_map (hf : MeasurableEmbedding f) {μ m : Measure X}
+    [SigmaFinite μ] [SigmaFinite m] (h : μ ≪ m) (D : ℝ) :
+    ∀ᵐ x ∂μ, invDensity D (μ.map f) (m.map f) (f x) = invDensity D μ m x := by
+  filter_upwards [h.ae_le (hf.rnDeriv_map μ m)] with x hx
+  exact congrArg (fun a : ℝ≥0∞ => a ^ (-(1 / D))) hx
 
-private theorem renyi_map (hf : MeasurableEmbedding f)
-    (D : ℝ) {μ m : Measure X} [SigmaFinite μ] [SigmaFinite m] (h : μ ≪ m) :
+private theorem renyi_map [MetricSpace X] (hf : MeasurableEmbedding f) {μ m : Measure X}
+    [SigmaFinite m] (hp : P2 μ) (h : μ ≪ m) (D : ℝ) :
     renyi D (μ.map f) (m.map f) = renyi D μ m := by
+  have := hp.1
   unfold renyi
   rw [hf.lintegral_map]
-  exact lintegral_congr_ae (invDensity_map hf D h)
+  exact lintegral_congr_ae (density_map hf h D)
 
-private theorem distortion_map (hi : Isometry f) (hf : MeasurableEmbedding f)
-    (K D : ℝ) (t : Time) {π : Measure (X × X)} {μ ν m : Measure X}
-    [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite m]
-    (hμ : μ ≪ m) (hν : ν ≪ m) (hπ : Coupling π μ ν) :
+private theorem distortion_map [MetricSpace X] [MetricSpace Y]
+    (hi : Isometry f) (hf : MeasurableEmbedding f)
+    {μ ν m : Measure X} [SigmaFinite m] (hp : P2 μ) (hq : P2 ν)
+    (ha : μ ≪ m) (hb : ν ≪ m) {π : Measure (X × X)} (hπ : Coupling π μ ν)
+    (K D : ℝ) (t : Time) :
     distortion K D t (μ.map f) (ν.map f) (m.map f) (π.map (Prod.map f f)) =
       distortion K D t μ ν m π := by
-  have hfst : ∀ᵐ z ∂π.map Prod.fst,
-      invDensity D (μ.map f) (m.map f) (f z) = invDensity D μ m z := by
-    rw [hπ.1]
-    exact invDensity_map hf D hμ
-  have hsnd : ∀ᵐ z ∂π.map Prod.snd,
-      invDensity D (ν.map f) (m.map f) (f z) = invDensity D ν m z := by
-    rw [hπ.2]
-    exact invDensity_map hf D hν
+  have := hp.1
+  have := hq.1
   unfold distortion
   rw [(hf.prodMap hf).lintegral_map]
   apply lintegral_congr_ae
-  filter_upwards [ae_of_ae_map measurable_fst.aemeasurable hfst,
-    ae_of_ae_map measurable_snd.aemeasurable hsnd] with z hz₁ hz₂
-  simp only [Prod.map_fst, Prod.map_snd, hi.dist_eq, hz₁, hz₂]
-
-private theorem cd_map_iff (hi : Isometry f) (hf : MeasurableEmbedding f)
-    (m : Measure X) [SigmaFinite m] (K N : ℝ) : CD K N m ↔ CD K N (m.map f) := by
-  constructor
-  · intro h a b ha hb ham hbm
-    let μ := a.comap f
-    let ν := b.comap f
-    have hma : μ.map f = a := pullback_eq_of_ac hf ham
-    have hmb : ν.map f = b := pullback_eq_of_ac hf hbm
-    rw [← hma] at ha ham ⊢
-    rw [← hmb] at hb hbm ⊢
-    have hμ := (p2_map_iff hi hf μ).mp ha
-    have hν := (p2_map_iff hi hf ν).mp hb
-    haveI : IsProbabilityMeasure μ := hμ.1
-    haveI : IsProbabilityMeasure ν := hν.1
-    have hμm := (ac_map_iff hf).mp ham
-    have hνm := (ac_map_iff hf).mp hbm
-    obtain ⟨π, γ, hπ, hc, h₀, h₁, hp, hg, hd⟩ := h μ ν hμ hν hμm hνm
-    refine ⟨π.map (Prod.map f f), fun t => (γ t).map f,
-      (coupling_map_iff hf π μ ν).mpr hπ, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [cost_map hi hf, w2sq_map hi hf, hc]
-    · exact congrArg (Measure.map f) h₀
-    · exact congrArg (Measure.map f) h₁
-    · intro t
-      exact ⟨(p2_map_iff hi hf _).mpr (hp t).1, hf.absolutelyContinuous_map (hp t).2⟩
-    · intro s t
-      simpa only [w2sq_map hi hf] using hg s t
-    · intro t D hD
-      haveI : IsProbabilityMeasure (γ t) := (hp t).1.1
-      simpa only [distortion_map hi hf K D t hμm hνm hπ, renyi_map hf D (hp t).2] using hd t D hD
-  · intro h μ ν hμ hν hμm hνm
-    haveI : IsProbabilityMeasure μ := hμ.1
-    haveI : IsProbabilityMeasure ν := hν.1
-    obtain ⟨q, η, hq, hc, h₀, h₁, hp, hg, hd⟩ := h (μ.map f) (ν.map f)
-      ((p2_map_iff hi hf μ).mpr hμ) ((p2_map_iff hi hf ν).mpr hν)
-      (hf.absolutelyContinuous_map hμm) (hf.absolutelyContinuous_map hνm)
-    let π := q.comap (Prod.map f f)
-    let γ := fun t => (η t).comap f
-    have hmap : π.map (Prod.map f f) = q := coupling_pullback hf hq
-    have hγ (t : Time) : (γ t).map f = η t := pullback_eq_of_ac hf (hp t).2
-    have hπ : Coupling π μ ν := (coupling_map_iff hf π μ ν).mp (hmap.symm ▸ hq)
-    have hP (t : Time) : P2 (γ t) ∧ γ t ≪ m := by
-      refine ⟨(p2_map_iff hi hf _).mp ?_, (ac_map_iff hf).mp ?_⟩
-      · rw [hγ]; exact (hp t).1
-      · rw [hγ]; exact (hp t).2
-    refine ⟨π, γ, hπ, ?_, ?_, ?_, hP, ?_, ?_⟩
-    · simpa only [← hmap, cost_map hi hf, w2sq_map hi hf] using hc
-    · exact hf.map_injective ((hγ 0).trans h₀)
-    · exact hf.map_injective ((hγ 1).trans h₁)
-    · intro s t
-      simpa only [← hγ s, ← hγ t, w2sq_map hi hf] using hg s t
-    · intro t D hD
-      haveI : IsProbabilityMeasure (γ t) := (hP t).1.1
-      simpa only [← hmap, ← hγ t, distortion_map hi hf K D t hμm hνm hπ,
-        renyi_map hf D (hP t).2] using hd t D hD
-
-end OMA.P_mo_375124
+  have h₁ := density_map hf ha D
+  have h₂ := density_map hf hb D
+  rw [← hπ.1] at h₁
+  rw [← hπ.2] at h₂
+  filter_upwards [ae_of_ae_map measurable_fst.aemeasurable h₁,
+    ae_of_ae_map measurable_snd.aemeasurable h₂] with z hz hw
+  rw [hπ.1] at hz
+  rw [hπ.2] at hw
+  simp only [Prod.map_fst, Prod.map_snd, hi.dist_eq, hz, hw]
 
 theorem OMA.solution : type_of% @OMA.S_mo_375124.main := by
   intro X Y _ _ _ _ _ _ f hi hf m _ K N _
-  exact OMA.P_mo_375124.cd_map_iff hi hf m K N
+  constructor
+  · intro h μ' ν' hp' hq' ha' hb'
+    obtain ⟨μ, ha, rfl⟩ := lift_ac hf ha'
+    obtain ⟨ν, hb, rfl⟩ := lift_ac hf hb'
+    have hp := (p2_map hi hf μ).mp hp'
+    have hq := (p2_map hi hf ν).mp hq'
+    obtain ⟨π, γ, hc, ho, h₀, h₁, hg, hs, hd⟩ := h μ ν hp hq ha hb
+    refine ⟨π.map (Prod.map f f), fun t => (γ t).map f, (coupling_map hf π μ ν).mpr hc,
+      by rw [cost_map hi hf, w_map hi hf, ho],
+      congrArg (Measure.map f) h₀, congrArg (Measure.map f) h₁,
+      fun t => ⟨(p2_map hi hf _).mpr (hg t).1, (hg t).2.map hf.measurable⟩, ?_, ?_⟩
+    · intro s t
+      rw [w_map hi hf, w_map hi hf, hs]
+    · intro t D hD
+      rw [distortion_map hi hf hp hq ha hb hc, renyi_map hf (hg t).1 (hg t).2]
+      exact hd t D hD
+  · intro h μ ν hp hq ha hb
+    obtain ⟨π', γ', hc', ho, h₀, h₁, hg, hs, hd⟩ :=
+      h _ _ ((p2_map hi hf _).mpr hp) ((p2_map hi hf _).mpr hq)
+        (ha.map hf.measurable) (hb.map hf.measurable)
+    obtain ⟨π, hc, rfl⟩ := lift_plan hf hc'
+    choose γ hac he using fun t => lift_ac hf (hg t).2
+    have hγ (t : Time) : P2 (γ t) := (p2_map hi hf _).mp (by rw [he]; exact (hg t).1)
+    rw [cost_map hi hf, w_map hi hf] at ho
+    refine ⟨π, γ, hc, ho, hf.map_injective ((he 0).trans h₀),
+      hf.map_injective ((he 1).trans h₁), fun t => ⟨hγ t, hac t⟩, ?_, ?_⟩
+    · intro s t
+      rw [← w_map hi hf (γ s), ← w_map hi hf μ, he, he, hs]
+    · intro t D hD
+      have ht := hd t D hD
+      rw [distortion_map hi hf hp hq ha hb hc, ← he t, renyi_map hf (hγ t) (hac t)] at ht
+      exact ht
