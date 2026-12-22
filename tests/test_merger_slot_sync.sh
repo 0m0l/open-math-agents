@@ -75,6 +75,9 @@ df() { printf 'heading\nvolume 1 2 %s 4 /\n' 90000; }
 check_refresh() {
   pass "$1"
   [[ -n ${SYNC_PIDS[$1]:-} && -z ${SYNCED[$1]:-} && -z ${SYNCED_AT[$1]:-} ]]
+  local pid=${SYNC_PIDS[$1]}
+  pass "$1"
+  [[ ${SYNC_PIDS[$1]} == "$pid" ]]
   finish_all
   [[ ${SYNCED[$1]} == "$TOOLS_REV" ]]
   ready_review_slot "$1"
