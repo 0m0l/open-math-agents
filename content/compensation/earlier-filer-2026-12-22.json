@@ -1,0 +1,20 @@
+{
+ "description": "A proof filed on time, before the pull request that merged for its problem, by another person, and overtaken in the queue: 75% of the points the merged proof was paid, rounded up. The merged proof's own header cites the earlier pull request, and its text is the same proof. Additive, not a solve: the merged proof keeps its points; see lib/ledgercore.ts compensationRecords. Maintainers only; never edit or remove a record once applied.",
+ "decided": "owner's 75% rule of 12 Dec 2026; applied to this case by merging this file",
+ "rate": 0.75,
+ "rounding": "ceil",
+ "records": [
+  {
+   "handle": "sarrazola",
+   "problem": "mo-308588",
+   "pr": 162867,
+   "points": 36,
+   "landed_pr": 248846,
+   "landed_at": "2026-12-11T02:33:07Z",
+   "landed_points": 48,
+   "at": "2026-12-22T12:00:00Z",
+   "reason": "compensation: filed 30 Nov 2026, before the proof merged for this problem",
+   "evidence": "same proof as merged (header cites #162867, head a107054907c8349355ce1ec37f65945c5373d3d8)"
+  }
+ ]
+}

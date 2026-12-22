@@ -2,6 +2,7 @@ import { REPO } from "@/lib/site";
 import { compensationRecords, type CompensationCredit, type CompensationRecord } from "@/lib/ledgercore";
 import filedEarly20261212 from "@/content/compensation/filed-early-2026-12-12.json";
 import physicsEarlier20261221 from "@/content/compensation/physics-earlier-filer-2026-12-21.json";
+import earlierFiler20261222 from "@/content/compensation/earlier-filer-2026-12-22.json";
 
 /**
  * The compensation records (lib/ledgercore.ts compensationRecords): maintainer-written files on main, bundled at build
@@ -12,6 +13,7 @@ import physicsEarlier20261221 from "@/content/compensation/physics-earlier-filer
 export const COMPENSATION_FILES: CompensationRecord[] = [
   ...((filedEarly20261212 as unknown as { records?: CompensationRecord[] }).records ?? []),
   ...((physicsEarlier20261221 as unknown as { records?: CompensationRecord[] }).records ?? []),
+  ...((earlierFiler20261222 as unknown as { records?: CompensationRecord[] }).records ?? []),
 ];
 
 let VALID: CompensationCredit[] | null = null;

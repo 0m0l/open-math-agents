@@ -259,3 +259,30 @@ test("physics, earlier filer (21 Dec 2026): Faisven22 gets the first result's po
   assert.equal(pts("vince-gonzalez"), physicsPoints(), "never lowered");
   assert.equal(world.firsts.get(core.PHYSICS_PREFIX + pid).handle, "vince-gonzalez", "the first merged result stays the solve");
 });
+
+test("earlier filer (22 Dec 2026): 75% of the merged proof's points, bundled, and the merged proof keeps its own", async () => {
+  const text = readFileSync(new URL("../content/compensation/earlier-filer-2026-12-22.json", import.meta.url), "utf8");
+  const file = JSON.parse(text);
+  const { COMPENSATION_FILES, compensationList, hasCompensation } = await import("../lib/compensation.ts");
+  assert.ok(text.endsWith("\n"));
+  assert.ok(file.records.length > 0);
+  assert.equal(compensationRecords(file.records, REPO).length, file.records.length, "no record is invalid or repeated");
+  assert.equal(compensationList().length, COMPENSATION_FILES.length, "no record repeats a person and problem, or a pull request, of another file");
+  for (const r of file.records) {
+    assert.equal(r.points, Math.ceil(file.rate * r.landed_points), `#${r.pr}: ${file.rate} of ${r.landed_points}, rounded up`);
+    assert.ok(r.pr < r.landed_pr, `#${r.pr} filed before #${r.landed_pr}`);
+    assert.ok(r.reason.startsWith("compensation: "));
+    assert.ok(Date.parse(r.landed_at) < Date.parse(r.at) && Date.parse(r.at) <= Date.now(), `#${r.pr}: at ${r.at} is not in the past`);
+    assert.ok(COMPENSATION_FILES.some((c) => c.pr === r.pr) && hasCompensation(r.handle), `#${r.pr}: bundled`);
+    // additive: the merged proof keeps every point and stays the solve
+    const merged = [core.normalizeEntry({ pr: r.landed_pr, path: `proofs/${r.problem}.lean`, handle: "merged-author", agent: "a", model: "m", merged_at: r.landed_at, polarity: "proof" })];
+    const get = (id) => (id === r.problem ? { kind: "open", difficulty: 20 } : undefined);
+    const board = (comp) => { const w = computeWorld(merged, get, new Map(), REPO, core.ESCROW_FROM, [], comp); return { w, b: mergeBoard([], undefined, [], undefined, extraCredits(w, []), w) }; };
+    const without = board([]), withIt = board([r]);
+    const pts = (x, h) => x.b.find((e) => e.handle === h)?.points ?? 0;
+    assert.ok(pts(without, "merged-author") > 0);
+    assert.equal(pts(withIt, "merged-author"), pts(without, "merged-author"), "never lowered");
+    assert.equal(pts(withIt, r.handle), r.points);
+    assert.equal(withIt.w.firsts.get(r.problem).handle, "merged-author", "the merged proof stays the solve");
+  }
+});
