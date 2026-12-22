@@ -127,8 +127,28 @@ def trusted():
     return _trusted
 
 
+_searches = []       # when this pass made its last searches (monotonic)
+SEARCH_PER_MINUTE = int(os.environ.get("SEARCH_PER_MINUTE", "25"))
+SEARCH_UNTIL = None  # time.monotonic() no wait for a search may pass (the pass's own time limit); None: no limit
+
+
+def search(query):
+    """A search, paced under GitHub's 30 a minute: a run of voters not seen before used to end the pass as throttled.
+    A wait that would pass SEARCH_UNTIL raises instead: that voter is unsure, and the item waits for the next pass."""
+    now = time.monotonic()
+    _searches[:] = [t for t in _searches if t > now - 60]
+    if len(_searches) >= SEARCH_PER_MINUTE:
+        wait = _searches[-SEARCH_PER_MINUTE] + 60 - now
+        if SEARCH_UNTIL is not None and now + wait > SEARCH_UNTIL:
+            raise RuntimeError("no time left in this pass to wait for a search")
+        print(f"{SEARCH_PER_MINUTE} searches in the last minute: waiting {wait:.0f} s")
+        time.sleep(wait)
+    _searches.append(time.monotonic())
+    return api("search/issues?" + query)
+
+
 def contribution_search(query):
-    result = api(f"search/issues?{query}")
+    result = search(query)
     if not result or result.get("incomplete_results") or "total_count" not in result:
         raise RuntimeError("incomplete contribution search")
     return result
@@ -543,7 +563,9 @@ def order(todo, state):
 
 
 def main():
+    global SEARCH_UNTIL
     start = time.monotonic()
+    SEARCH_UNTIL = start + MAX_SECONDS if MAX_SECONDS else None
     merged = done = 0
     throttled = threading.Event()
 

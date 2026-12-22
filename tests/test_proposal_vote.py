@@ -471,5 +471,39 @@ class Qualifies(unittest.TestCase):
             self.assertFalse(self.check(FakeVoter(merges=[day(2), day(1)]))[0])
 
 
+class PacedSearch(unittest.TestCase):
+    """30 searches a minute on the token: a run of new voters waits instead of ending the pass as throttled."""
+
+    def setUp(self):
+        self.clock, self.slept, self.made = 1000.0, [], []
+
+        def sleep(s):
+            self.slept.append(s)
+            self.clock += s
+        for p in (mock.patch.object(pv.time, "monotonic", lambda: self.clock), mock.patch.object(pv.time, "sleep", sleep),
+                  mock.patch.object(pv, "api", lambda path: self.made.append((self.clock, path)) or {}),
+                  mock.patch.object(pv, "_searches", []), mock.patch.object(pv, "SEARCH_UNTIL", None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_never_more_than_the_limit_in_any_minute(self):
+        for _ in range(3 * pv.SEARCH_PER_MINUTE):
+            pv.search("q=x")
+            self.clock += 0.5
+        times = [t for t, _ in self.made]
+        self.assertEqual(len(times), 3 * pv.SEARCH_PER_MINUTE)
+        self.assertLessEqual(max(sum(t <= u < t + 60 for u in times) for t in times), pv.SEARCH_PER_MINUTE)
+        self.assertTrue(self.slept)
+
+    def test_no_wait_past_the_end_of_the_pass_and_the_voter_is_unsure(self):
+        pv._searches[:] = [self.clock] * pv.SEARCH_PER_MINUTE
+        with mock.patch.object(pv, "SEARCH_UNTIL", self.clock + 30):
+            with self.assertRaises(RuntimeError) as e:
+                pv.search("q=x")
+        self.assertEqual((self.slept, self.made), ([], []))
+        self.assertTrue(pv.unsure(f"lookup failed ({e.exception})"))
+        self.assertFalse(pv.THROTTLED.search(str(e.exception)), "one voter waits, not the whole pass")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
