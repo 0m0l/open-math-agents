@@ -606,6 +606,8 @@ note_failfast() {  # $1 the read's stderr file
 # "<epoch> F|S" to $OMA_GITREAD_FILE. Paused: 3 or more failures in 300 s and none succeeded since the last one; one
 # review per 90 s still tries Git (the probe), and pull requests whose number ends in 0 always do (comparison group).
 # Switch: .github/merger-git-reads 'auto' (absent or anything else: always read through Git, as before).
+# 22 Dec: 'api': no review tries Git first. 05:17-10:42Z that first read failed in 570 of 597 reviews that tried it
+# (263 cut at our 30 s limit), and each one asked GitHub for an old head's whole tree (up to 84 MB) that nobody used.
 git_read_note() {  # $1 F or S, $2 the read's stderr (a missing ref is GitHub's answer, not a refused read)
   [[ -n ${OMA_GITREAD_FILE:-} && ${GIT_READ_ROLE:-} != control ]] || return 0   # only probes speak for a pause
   [[ $1 != F || -z ${2:-} ]] || ! grep -qiE "couldn't find remote ref|not our ref" "$2" 2>/dev/null || return 0
@@ -613,8 +615,9 @@ git_read_note() {  # $1 F or S, $2 the read's stderr (a missing ref is GitHub's 
 }
 git_reads_paused() {
   local f=${OMA_GITREAD_FILE:-} ctl="" now t k fails=0 probe
-  [[ -n $f && -r $f && ${PR:-} =~ ^[1-9][0-9]*$ ]] || return 1
   { read -r ctl < "${GITHUB_WORKSPACE:-}/base/.github/merger-git-reads"; } 2>/dev/null || :
+  [[ ${ctl,,} != api ]] || return 0
+  [[ -n $f && -r $f && ${PR:-} =~ ^[1-9][0-9]*$ ]] || return 1
   [[ ${ctl,,} == auto ]] || return 1
   now=$(date -u +%s)
   local -a rows=()
