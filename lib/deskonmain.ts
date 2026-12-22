@@ -50,8 +50,49 @@ export type OnMain = (ids: string[]) => Promise<Set<string> | null>;
  * back the old fail-open behaviour (an outage of the index then hands out unchecked work, as before 21 Dec).
  */
 export class DeskUnknown extends Error {
-  readonly what: "main" | "holds";
-  constructor(what: "main" | "holds") { super(`desk_${what}_unknown`); this.what = what; this.name = "DeskUnknown"; }
+  readonly what: "main" | "holds" | "time";   // (time: the request's own time ran out before a claim, app/api/desk/next REQUEST_MS)
+  constructor(what: "main" | "holds" | "time") { super(`desk_${what}_unknown`); this.what = what; this.name = "DeskUnknown"; }
+}
+
+/**
+ * The draws of one pickOffMain call: at each call the next candidate, never the same one twice (what it gives is in
+ * pickOffMain's skip from then on). The choice is the desk's: the least crowded first, among those the ones `later`
+ * does not name first (a pull request already waits on them), and among equals at random in proportion to `weight`.
+ * The list is sorted out once per call. Until 22 Dec every single draw filtered, counted and weighed the whole list
+ * again: with 52,000 open steps, 24 draws took 0.3 s of processor time and 300 (each candidate skipped from memory is
+ * one) 3.3 s, during which the clocks of the desk's reads ran out: 503, no handout. Now 0.01 and 0.02 s.
+ */
+export function drawer<T extends { id: string }>(
+  cands: readonly T[],
+  crowd: ReadonlyMap<string, number>,
+  weight: (c: T) => number,
+  later?: ReadonlyMap<string, unknown>,
+): (skip: ReadonlySet<string>) => T | null {
+  const byLevel = new Map<number, T[]>();
+  for (const c of cands) {
+    const level = 2 * (crowd.get(c.id) ?? 0) + (later?.has(c.id) ? 1 : 0);
+    const l = byLevel.get(level);
+    if (l) l.push(c); else byLevel.set(level, [c]);
+  }
+  const levels = [...byLevel.keys()].sort((a, b) => b - a);   // (the next one last)
+  let items: T[] = [], w: number[] = [], total = 0;
+  return (skip) => {
+    for (;;) {
+      while (!items.length) {
+        const level = levels.pop();
+        if (level === undefined) return null;
+        items = byLevel.get(level)!;
+        w = items.map((c) => Math.max(1, Number(weight(c)) || 1));
+        total = w.reduce((a, b) => a + b, 0);
+      }
+      let r = Math.random() * total, i = 0;
+      while (i < items.length - 1 && (r -= w[i]) >= 0) i++;
+      const c = items[i], last = items.length - 1;
+      total -= w[i];
+      items[i] = items[last]; w[i] = w[last]; items.pop(); w.pop();
+      if (!skip.has(c.id)) return c;
+    }
+  };
 }
 
 /**

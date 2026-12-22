@@ -66,7 +66,7 @@ jobs:
     # (the input lane=gate: the site gate's workers, the job gate below, instead; lane=gate with pr, dry_run, credit_only
     # or site_release runs this job only so that its input check, "The site lane asked for", refuses it: nothing claimed;
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
-    if: ${{ (inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && ((inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL)) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -1018,7 +1018,7 @@ jobs:
   # A lane runs alone: lane=gate with pr, dry_run, credit_only or site_release never starts a worker (no claim, no offer);
   # the batch job's input check refuses that run instead.
   gate:
-    if: ${{ inputs.lane == 'gate' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (inputs.lane == 'gate' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release) }}
     permissions:
       contents: write        # the staging tags for the publisher (never main: the workers do not push there)
       pull-requests: read    # the open batches, for the filing order
@@ -1043,7 +1043,7 @@ jobs:
   # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
   # job does. Every action pinned to a commit.
   site_claim:
-    if: ${{ inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
     # (the claim's tries for an empty answer, 300 s apart: below; site-2 and up: 35 more, the longest clone slot wait,
     # which the claim's 100 minutes do not count: CLAIM_T0 moves by the wait)
@@ -1276,7 +1276,7 @@ jobs:
             bash tools/site_batch.sh
   site_renew:
     needs: site_claim
-    if: ${{ needs.site_claim.outputs.work == '1' }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (needs.site_claim.outputs.work == '1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions:
@@ -1307,7 +1307,7 @@ jobs:
     name: site-land
     needs: site_claim
     # (also after a claim that got nothing, work=0 and claimed=0: only the lane's next run is started, Start this lane again)
-    if: ${{ !cancelled() && needs.site_claim.result == 'success' && (needs.site_claim.outputs.claimed == '1' || needs.site_claim.outputs.work == '0') }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (!cancelled() && needs.site_claim.result == 'success' && (needs.site_claim.outputs.claimed == '1' || needs.site_claim.outputs.work == '0')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:
@@ -1452,7 +1452,7 @@ jobs:
     # claim id and its receipts, never on an artifact; idempotent, a claim that holds nothing is left alone)
     name: site-final
     needs: [site_claim, site_land]
-    if: ${{ (failure() || cancelled()) && needs.site_claim.outputs.work == '1' }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && ((failure() || cancelled()) && needs.site_claim.outputs.work == '1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

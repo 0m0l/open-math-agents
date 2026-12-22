@@ -1,371 +1,340 @@
 import OMAStatements.S_mo_200790
 
 open Set MeasureTheory
-open scoped ContDiff ENNReal InnerProductSpace
+open scoped ContDiff ENNReal InnerProductSpace Interval
 
 noncomputable section
 
-namespace OMA.S_mo_200790
+namespace OMA.Mo200790
+
+open OMA.S_mo_200790
 
 private def gap (z : ℂ) : ℝ := 1 - ‖z‖ ^ 2
-private def height (z : ℂ) : ℝ := (gap z)⁻¹
-private def potential (z : ℂ) : ℝ := height z - Real.sin (height z)
-
--- The potential goes to infinity, while the factor is small on a sequence of entire circles.
+private def scale (z : ℂ) : ℝ := (gap z)⁻¹
+private def potential (z : ℂ) : ℝ := scale z + Real.sin (scale z)
 private def weight (z : ℂ) : ℝ :=
-  gap z + 2 * (height z) ^ 2 * (1 - Real.cos (height z))
+  2 * scale z ^ 2 * (1 + Real.cos (scale z)) + gap z
 
-private lemma norm_lt {z : ℂ} (hz : z ∈ disk) : ‖z‖ < 1 := by
-  simpa [disk, Complex.dist_eq] using hz
+private theorem mem_disk {z : ℂ} : z ∈ disk ↔ ‖z‖ < 1 := by
+  simp [disk, Metric.mem_ball, dist_zero_right]
 
-private lemma mem_disk {z : ℂ} (hz : ‖z‖ < 1) : z ∈ disk := by
-  simpa [disk, Complex.dist_eq] using hz
-
-private lemma gap_pos {z : ℂ} (hz : z ∈ disk) : 0 < gap z := by
+private theorem gap_pos {z : ℂ} (hz : z ∈ disk) : 0 < gap z := by
+  have h := mem_disk.mp hz
+  have hn := norm_nonneg z
   unfold gap
-  nlinarith [norm_lt hz, norm_nonneg z]
+  nlinarith [mul_pos (sub_pos.mpr h) (show 0 < 1 + ‖z‖ by positivity)]
 
-private lemma gap_smooth : ContDiff ℝ ∞ gap := by
-  exact contDiff_const.sub (contDiff_norm_sq ℝ)
-
-private lemma height_smooth : ContDiffOn ℝ ∞ height disk := by
-  exact gap_smooth.contDiffOn.inv (fun z hz => (gap_pos hz).ne')
-
-private lemma potential_smooth : ContDiffOn ℝ ∞ potential disk :=
-  height_smooth.sub (Real.contDiff_sin.contDiffOn.comp height_smooth (mapsTo_univ _ _))
-
-private lemma weight_smooth : ContDiffOn ℝ ∞ weight disk := by
-  have hc : ContDiffOn ℝ ∞ (fun z => Real.cos (height z)) disk :=
-    Real.contDiff_cos.contDiffOn.comp height_smooth (mapsTo_univ _ _)
-  exact gap_smooth.contDiffOn.add
-    ((contDiffOn_const.mul (height_smooth.pow 2)).mul (contDiffOn_const.sub hc))
-
-private lemma weight_pos {z : ℂ} (hz : z ∈ disk) : 0 < weight z := by
+private theorem weight_pos {z : ℂ} (hz : z ∈ disk) : 0 < weight z := by
   unfold weight
-  exact add_pos_of_pos_of_nonneg (gap_pos hz)
-    (mul_nonneg (by positivity) (sub_nonneg.mpr (Real.cos_le_one _)))
+  have hc : 0 ≤ 1 + Real.cos (scale z) := by linarith [Real.neg_one_le_cos (scale z)]
+  exact add_pos_of_nonneg_of_pos (by positivity) (gap_pos hz)
 
-private lemma length_eq {x y : Disk} (c : SmoothPath x y) :
+private theorem gap_smooth : ContDiff ℝ ∞ gap :=
+  contDiff_const.sub (contDiff_norm_sq ℝ)
+
+private theorem scale_smooth : ContDiffOn ℝ ∞ scale disk :=
+  gap_smooth.contDiffOn.inv fun _ hz => (gap_pos hz).ne'
+
+private theorem potential_smooth : ContDiffOn ℝ ∞ potential disk :=
+  scale_smooth.add (Real.contDiff_sin.comp_contDiffOn scale_smooth)
+
+private theorem weight_smooth : ContDiffOn ℝ ∞ weight disk :=
+  ((contDiffOn_const.mul (scale_smooth.pow 2)).mul
+    (contDiffOn_const.add (Real.contDiff_cos.comp_contDiffOn scale_smooth))).add
+      gap_smooth.contDiffOn
+
+private theorem length_eq {x y : Disk} (c : SmoothPath x y) :
     pathLength weight c = ∫ t in (0 : ℝ)..1, weight (c.curve t) *
       ‖derivWithin c.curve (Icc 0 1) t‖ := by
   unfold pathLength
   apply intervalIntegral.integral_congr
   intro t ht
-  have hw := (weight_pos (c.inside (by simpa [uIcc_of_le zero_le_one] using ht))).le
-  simp [tensor, ← mul_pow, Real.sqrt_sq, mul_nonneg hw (norm_nonneg _)]
+  rw [uIcc_of_le zero_le_one] at ht
+  change Real.sqrt (weight (c.curve t) ^ 2 *
+    ⟪derivWithin c.curve (Icc 0 1) t, derivWithin c.curve (Icc 0 1) t⟫_ℝ) = _
+  rw [real_inner_self_eq_norm_sq, ← mul_pow, Real.sqrt_sq]
+  exact mul_nonneg (weight_pos (c.inside ht)).le (norm_nonneg _)
 
-private lemma interval_unique : UniqueDiffOn ℝ (Icc (0 : ℝ) 1) :=
+private theorem unique_interval : UniqueDiffOn ℝ (Icc (0 : ℝ) 1) :=
   uniqueDiffOn_Icc zero_lt_one
 
-private lemma speed_cont {x y : Disk} (c : SmoothPath x y) :
-    ContinuousOn (derivWithin c.curve (Icc 0 1)) (Icc 0 1) :=
-  c.smooth.continuousOn_derivWithin interval_unique le_rfl
+private theorem speed_integrable {x y : Disk} (c : SmoothPath x y) :
+    IntervalIntegrable (fun t => weight (c.curve t) *
+      ‖derivWithin c.curve (Icc 0 1) t‖) volume 0 1 :=
+  ((weight_smooth.continuousOn.comp c.smooth.continuousOn c.inside).mul
+    (c.smooth.continuousOn_derivWithin unique_interval le_rfl).norm).intervalIntegrable_of_Icc
+      zero_le_one
 
-private def potentialSpeed (z v : ℂ) : ℝ :=
-  (2 * height z ^ 2 * (1 - Real.cos (height z))) * ⟪z, v⟫_ℝ
+private theorem convex_disk : Convex ℝ disk := convex_ball _ _
 
-private lemma potential_deriv {x y : Disk} (c : SmoothPath x y) {t : ℝ}
-    (ht : t ∈ Icc 0 1) :
-    HasDerivWithinAt (fun s => potential (c.curve s))
-      (potentialSpeed (c.curve t) (derivWithin c.curve (Icc 0 1) t)) (Icc 0 1) t := by
-  have hv := ((c.smooth.differentiableOn one_ne_zero) t ht).hasDerivWithinAt
-  have hq := hv.norm_sq.const_sub (1 : ℝ)
-  have hi := hq.inv (show gap (c.curve t) ≠ 0 from (gap_pos (c.inside ht)).ne')
-  convert! hi.sub hi.sin using 1
-  unfold potentialSpeed height gap
-  simp only [div_eq_mul_inv, inv_pow, Pi.inv_apply]
-  ring
+private def center : Disk := ⟨0, mem_disk.mpr (by simp)⟩
 
-private lemma potentialSpeed_le {z : ℂ} (hz : z ∈ disk) (v : ℂ) :
-    potentialSpeed z v ≤ weight z * ‖v‖ := by
-  let a := 2 * height z ^ 2 * (1 - Real.cos (height z))
-  have ha : 0 ≤ a := mul_nonneg (by positivity) (sub_nonneg.mpr (Real.cos_le_one _))
-  have hinner : ⟪z, v⟫_ℝ ≤ ‖v‖ := by
-    calc
-      _ ≤ ‖z‖ * ‖v‖ := real_inner_le_norm _ _
-      _ ≤ 1 * ‖v‖ := mul_le_mul_of_nonneg_right (norm_lt hz).le (norm_nonneg _)
-      _ = _ := one_mul _
-  calc
-    potentialSpeed z v = a * ⟪z, v⟫_ℝ := rfl
-    _ ≤ a * ‖v‖ := mul_le_mul_of_nonneg_left hinner ha
-    _ ≤ weight z * ‖v‖ :=
-      mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (gap_pos hz).le) (norm_nonneg _)
+private def straight (x y : Disk) : SmoothPath x y where
+  curve t := (1 - t) • (x : ℂ) + t • (y : ℂ)
+  smooth := by fun_prop
+  inside := by
+    intro t ht
+    exact convex_disk x.property y.property (sub_nonneg.mpr ht.2) ht.1 (by ring)
+  start := by simp
+  finish := by simp
 
-private lemma potential_le_length {x y : Disk} (c : SmoothPath x y) :
+private theorem dist_finite (x y : Disk) : gdist weight x y < ⊤ :=
+  (iInf_le _ (straight x y)).trans_lt ENNReal.ofReal_lt_top
+
+private theorem path_bound {x y : Disk} (c : SmoothPath x y) :
     potential y - potential x ≤ pathLength weight c := by
-  let v := derivWithin c.curve (Icc 0 1)
-  have hv : ContinuousOn v (Icc 0 1) := speed_cont c
-  have hc := c.smooth.continuousOn
-  have hh := height_smooth.continuousOn.comp hc c.inside
-  have hps : ContinuousOn (fun t => potentialSpeed (c.curve t) (v t)) (Icc 0 1) := by
-    unfold potentialSpeed
-    exact ((continuousOn_const.mul (hh.pow 2)).mul
-      (continuousOn_const.sub (Real.continuous_cos.comp_continuousOn hh))).mul (hc.inner hv)
-  have hws : ContinuousOn (fun t => weight (c.curve t) * ‖v t‖) (Icc 0 1) :=
-    (weight_smooth.continuousOn.comp hc c.inside).mul hv.norm
-  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one
-    (potential_smooth.continuousOn.comp hc c.inside)
-    (fun t (ht : t ∈ Ioo 0 1) =>
-      (potential_deriv c (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2))
-    (hps.intervalIntegrable_of_Icc zero_le_one)
-  simp only [Function.comp_apply, c.start, c.finish] at hFTC
-  rw [length_eq, ← hFTC]
-  exact intervalIntegral.integral_mono_on zero_le_one
-    (hps.intervalIntegrable_of_Icc zero_le_one) (hws.intervalIntegrable_of_Icc zero_le_one)
-    (fun t ht => potentialSpeed_le (c.inside ht) (v t))
-
-private lemma potential_le_gdist (x y : Disk) :
-    ENNReal.ofReal (potential y - potential x) ≤ gdist weight x y :=
-  le_iInf (fun c => ENNReal.ofReal_le_ofReal (potential_le_length c))
-
-private def realPoint (r : ℝ) (hr : |r| < 1) : Disk :=
-  ⟨(r : ℂ), mem_disk (by simpa using hr)⟩
-
-private lemma norm_realPoint (r : ℝ) (hr : |r| < 1) :
-    ‖(realPoint r hr : ℂ)‖ = |r| := by simp [realPoint]
-
-private lemma arg_circle (z : ℂ) {r : ℝ} (hz : ‖z‖ = r) :
-    circleMap 0 r z.arg = z := by
-  rw [← hz, circleMap_zero]
-  exact Complex.norm_mul_exp_arg_mul_I z
-
-private lemma circle_bound {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) {a : ℝ}
-    (hw : ∀ z : ℂ, ‖z‖ = r → weight z = a) (ha : 0 ≤ a)
-    {x y : Disk} (hx : ‖(x : ℂ)‖ = r) (hy : ‖(y : ℂ)‖ = r) :
-    gdist weight x y ≤ ENNReal.ofReal (a * (2 * Real.pi)) := by
-  let α := (x : ℂ).arg
-  let β := (y : ℂ).arg
-  let θ := fun t : ℝ => α + (β - α) * t
-  let γ := fun t : ℝ => circleMap 0 r (θ t)
-  have hθ : ContDiff ℝ 1 θ := by dsimp [θ]; fun_prop
-  have hγ : ContDiff ℝ 1 γ := (contDiff_circleMap 0 r).comp hθ
-  have hn (t : ℝ) : ‖γ t‖ = r := by
-    simp [γ, norm_circleMap_zero, abs_of_nonneg hr]
-  let c : SmoothPath x y := ⟨γ, hγ.contDiffOn, fun t _ => mem_disk ((hn t).trans_lt hr'),
-    by simpa [γ, θ] using arg_circle x hx, by simpa [γ, θ] using arg_circle y hy⟩
-  have hd (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-      ‖derivWithin γ (Icc 0 1) t‖ = |β - α| * r := by
-    have hθ' : HasDerivAt θ (β - α) t := by
-      simpa [θ] using ((hasDerivAt_id t).const_mul (β - α)).const_add α
-    have hγ' : HasDerivAt γ ((β - α) • (circleMap 0 r (θ t) * Complex.I)) t :=
-      (hasDerivAt_circleMap 0 r (θ t)).scomp t hθ'
-    rw [hγ'.hasDerivWithinAt.derivWithin (interval_unique t ht)]
-    rw [norm_smul, Real.norm_eq_abs, norm_mul, norm_circleMap_zero, Complex.norm_I, mul_one, abs_of_nonneg hr]
-  have harg : |β - α| ≤ 2 * Real.pi := by
-    have hb := abs_le.mp (Complex.abs_arg_le_pi (y : ℂ))
-    have ha' := abs_le.mp (Complex.abs_arg_le_pi (x : ℂ))
-    exact abs_le.mpr ⟨by dsimp [α, β]; linarith, by dsimp [α, β]; linarith⟩
-  have hconst : Continuous (fun _ : ℝ => a * (2 * Real.pi)) := continuous_const
-  have hcont := (weight_smooth.continuousOn.comp c.smooth.continuousOn c.inside).mul (speed_cont c).norm
-  apply (iInf_le _ c).trans
-  apply ENNReal.ofReal_le_ofReal
-  rw [length_eq]
+  let f : ℝ → ℝ := potential ∘ c.curve
+  have hf : ContDiffOn ℝ 1 f (Icc 0 1) :=
+    (potential_smooth.of_le (by simp)).comp c.smooth c.inside
+  rw [length_eq, ← c.start, ← c.finish]
+  change f 1 - f 0 ≤ _
+  rw [← intervalIntegral.integral_derivWithin_Icc_of_contDiffOn_Icc hf zero_le_one]
+  apply intervalIntegral.integral_mono_on zero_le_one
+    ((hf.continuousOn_derivWithin unique_interval le_rfl).intervalIntegrable_of_Icc zero_le_one)
+    (speed_integrable c)
+  intro t ht
+  let v := derivWithin c.curve (Icc 0 1) t
+  have hv : HasDerivWithinAt c.curve v (Icc 0 1) t :=
+    (c.smooth.differentiableOn (by simp) t ht).hasDerivWithinAt
+  have hg := (hasDerivWithinAt_const t (Icc (0 : ℝ) 1) (1 : ℝ)).sub hv.norm_sq
+  change HasDerivWithinAt (gap ∘ c.curve) (0 - 2 * ⟪c.curve t, v⟫_ℝ) (Icc 0 1) t at hg
+  have hs := hg.inv (gap_pos (c.inside ht)).ne'
+  change HasDerivWithinAt (scale ∘ c.curve)
+    (- (0 - 2 * ⟪c.curve t, v⟫_ℝ) / gap (c.curve t) ^ 2) (Icc 0 1) t at hs
+  have hd := (hs.add hs.sin).derivWithin (unique_interval t ht)
+  change derivWithin f (Icc 0 1) t = _ at hd
+  rw [hd]
+  let z := c.curve t
+  have hcos : 0 ≤ 1 + Real.cos (scale z) := by linarith [Real.neg_one_le_cos (scale z)]
+  have hi : ⟪z, v⟫_ℝ ≤ ‖v‖ := calc
+    _ ≤ |⟪z, v⟫_ℝ| := le_abs_self _
+    _ ≤ ‖z‖ * ‖v‖ := abs_real_inner_le_norm _ _
+    _ ≤ 1 * ‖v‖ := mul_le_mul_of_nonneg_right (mem_disk.mp (c.inside ht)).le (norm_nonneg _)
+    _ = _ := one_mul _
   calc
-    _ ≤ ∫ _ in (0 : ℝ)..1, a * (2 * Real.pi) := by
-      apply intervalIntegral.integral_mono_on zero_le_one
-        (hcont.intervalIntegrable_of_Icc zero_le_one) (hconst.intervalIntegrable 0 1)
-      intro t ht
-      change weight (γ t) * ‖derivWithin γ (Icc 0 1) t‖ ≤ _
-      rw [hw _ (hn t), hd t ht]
-      apply mul_le_mul_of_nonneg_left _ ha
-      calc
-        |β - α| * r ≤ |β - α| * 1 :=
-          mul_le_mul_of_nonneg_left hr'.le (abs_nonneg _)
-        _ ≤ _ := by simpa using harg
-    _ = _ := by simp
+    _ = (2 * scale z ^ 2 * (1 + Real.cos (scale z))) * ⟪z, v⟫_ℝ := by
+      simp only [scale, Function.comp_apply, div_eq_mul_inv, inv_pow]
+      ring
+    _ ≤ (2 * scale z ^ 2 * (1 + Real.cos (scale z))) * ‖v‖ :=
+      mul_le_mul_of_nonneg_left hi (by positivity)
+    _ ≤ weight z * ‖v‖ := by
+      apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+      exact le_add_of_nonneg_right (gap_pos (c.inside ht)).le
 
-private lemma large_circle (b M : ℝ) (hb : 0 ≤ b) (hb' : b < 1) :
-    ∃ r T : ℝ, b < r ∧ r < 1 ∧ M < T ∧ 1 < T ∧
-      (∀ z : ℂ, ‖z‖ = r → weight z = T⁻¹ ∧ potential z = T) := by
-  let A := max M (max 1 ((1 - b ^ 2)⁻¹))
-  have hπ : 0 < 2 * Real.pi := by positivity
-  obtain ⟨n, hn⟩ := exists_nat_gt (A / (2 * Real.pi))
-  let T := (n : ℝ) * (2 * Real.pi)
-  have hA : A < T := (div_lt_iff₀ hπ).mp hn
-  have hMT : M < T := (le_max_left _ _).trans_lt hA
-  have hT1 : 1 < T := ((le_max_left 1 _).trans (le_max_right M _)).trans_lt hA
-  have hbT : (1 - b ^ 2)⁻¹ < T := ((le_max_right 1 _).trans (le_max_right M _)).trans_lt hA
-  have hgap : 0 < 1 - b ^ 2 := by nlinarith
-  have hT : 0 < T := zero_lt_one.trans hT1
-  have hi : T⁻¹ < 1 := by simpa using (inv_lt_inv₀ hT zero_lt_one).2 hT1
-  let r := Real.sqrt (1 - T⁻¹)
-  have hr : 0 ≤ r := Real.sqrt_nonneg _
-  have hr2 : r ^ 2 = 1 - T⁻¹ := Real.sq_sqrt (sub_nonneg.mpr hi.le)
-  have hr1 : r < 1 := by nlinarith [inv_pos.mpr hT]
-  have hbr : b < r := by
-    have h := (inv_lt_inv₀ hT (inv_pos.mpr hgap)).2 hbT
-    rw [inv_inv] at h
-    by_contra! h'
-    nlinarith [mul_nonneg (sub_nonneg.mpr h') (add_nonneg hb hr)]
-  refine ⟨r, T, hbr, hr1, hMT, hT1, fun z hz => ?_⟩
-  have hzg : gap z = T⁻¹ := by simp [gap, hz, hr2]
-  have hzh : height z = T := by simp [height, hzg]
-  have hsin : Real.sin T = 0 := by
-    simpa [T] using (Real.sin_add_nat_mul_two_pi 0 n)
-  simp [weight, potential, hzg, hzh, hsin, T, Real.cos_nat_mul_two_pi]
+private theorem lower_bound (x y : Disk) :
+    potential y - potential x ≤ (gdist weight x y).toReal := by
+  by_cases h : 0 ≤ potential y - potential x
+  · have h' : ENNReal.ofReal (potential y - potential x) ≤ gdist weight x y :=
+      le_iInf fun c => ENNReal.ofReal_le_ofReal (path_bound c)
+    simpa [ENNReal.toReal_ofReal h] using ENNReal.toReal_mono (dist_finite x y).ne h'
+  · exact (le_of_not_ge h).trans ENNReal.toReal_nonneg
 
-private def origin : Disk := realPoint 0 (by norm_num)
-
--- Compactness gives a radius beyond the image of a fixed closed subdisk.
-private lemma image_subdisk_bound (e : Disk ≃ₜ Disk) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) :
-    ∃ m : ℝ, m < 1 ∧ ∀ x : Disk, ‖(x : ℂ)‖ ≤ r → ‖(e x : ℂ)‖ ≤ m := by
-  let K : Set Disk := {x | ‖(x : ℂ)‖ ≤ r}
-  have hImage : Subtype.val '' K = Metric.closedBall (0 : ℂ) r := by
-    ext z
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      simpa [Metric.mem_closedBall, dist_zero_right] using (show ‖(x : ℂ)‖ ≤ r from hx)
-    · intro hz
-      have hzr : ‖z‖ ≤ r := by simpa [Metric.mem_closedBall, dist_zero_right] using hz
-      exact ⟨⟨z, mem_disk (hzr.trans_lt hr')⟩, hzr, rfl⟩
-  have hK : IsCompact K :=
-    Topology.IsEmbedding.subtypeVal.isCompact_iff.mpr (hImage ▸ isCompact_closedBall 0 r)
-  have hne : K.Nonempty := ⟨origin, by simpa [K, origin, realPoint] using hr⟩
-  obtain ⟨x, _, hx⟩ := hK.exists_isMaxOn hne
-    ((continuous_subtype_val.comp e.continuous).norm.continuousOn)
-  exact ⟨‖(e x : ℂ)‖, norm_lt (e x).2, hx⟩
-
-private def halfPoint (s : ℝ) (hs : |s| = 1) : Disk :=
-  realPoint (s * (1 / 2)) (by rw [abs_mul, hs]; norm_num)
-
--- A ray stays outside the half-disk bound in its image coordinate. Its inverse
--- crosses the prescribed circle because the two endpoints lie on opposite sides.
-private lemma ray_crosses (e : Disk ≃ₜ Disk) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1)
-    (s : ℝ) (hs : |s| = 1) (hstart : ‖(e.symm (halfPoint s hs) : ℂ)‖ ≤ r) :
-    ∃ x : Disk, ‖(x : ℂ)‖ = r ∧ (1 / 2 : ℝ) ≤ s * (e x : ℂ).re := by
-  obtain ⟨m, hm, hbound⟩ := image_subdisk_bound e hr hr'
-  let a := (max m (1 / 2) + 1) / 2
-  have hmax : max m (1 / 2 : ℝ) < 1 := max_lt hm (by norm_num)
-  have ha₀ : (1 / 2 : ℝ) ≤ a := by
-    dsimp [a]
-    linarith [le_max_right m (1 / 2 : ℝ)]
-  have ha₁ : a < 1 := by dsimp [a]; linarith
-  have hma : m < a := by
-    dsimp [a]
-    linarith [le_max_left m (1 / 2 : ℝ)]
-  let p := projIcc (1 / 2) a ha₀
-  have hp₀ (t : ℝ) : 0 ≤ (p t : ℝ) := (by norm_num : 0 ≤ (1 / 2 : ℝ)).trans (p t).2.1
-  have hpt (t : ℝ) : |s * (p t : ℝ)| < 1 := by
-    rw [abs_mul, hs, one_mul, abs_of_nonneg (hp₀ t)]
-    exact (p t).2.2.trans_lt ha₁
-  let R : ℝ → Disk := fun t => realPoint (s * (p t : ℝ)) (hpt t)
-  have hR : Continuous R := by
-    apply continuous_induced_rng.mpr
-    change Continuous (fun t : ℝ => ((s * (p t : ℝ) : ℝ) : ℂ))
-    exact Complex.continuous_ofReal.comp
-      (continuous_const.mul (continuous_subtype_val.comp continuous_projIcc))
-  let f : ℝ → ℝ := fun t => ‖(e.symm (R t) : ℂ)‖
-  have hf : Continuous f := (continuous_subtype_val.comp (e.symm.continuous.comp hR)).norm
-  have hfirst : f (1 / 2) ≤ r := by
-    have hR0 : R (1 / 2) = halfPoint s hs := by
-      apply Subtype.ext
-      simp only [R, p, halfPoint, realPoint, projIcc_of_mem ha₀ (left_mem_Icc.mpr ha₀)]
-    change ‖(e.symm (R (1 / 2)) : ℂ)‖ ≤ r
-    rwa [hR0]
-  have hlast : r ≤ f a := by
-    by_contra! h
-    have hh := hbound (e.symm (R a)) h.le
-    have heq : ‖(R a : ℂ)‖ = a := by
-      rw [norm_realPoint, abs_mul, hs, one_mul, abs_of_nonneg (hp₀ a)]
-      simp only [p, projIcc_of_mem ha₀ (right_mem_Icc.mpr ha₀)]
-    simp only [Homeomorph.apply_symm_apply, heq] at hh
-    exact (not_le_of_gt hma) hh
-  obtain ⟨t, ht, heq⟩ := intermediate_value_Icc ha₀ hf.continuousOn
-    (show r ∈ Icc (f (1 / 2)) (f a) from ⟨hfirst, hlast⟩)
-  refine ⟨e.symm (R t), heq, ?_⟩
-  have hs2 : s * s = 1 := by
-    have h := congrArg (fun u : ℝ => u ^ 2) hs
-    nlinarith [sq_abs s]
-  simp only [Homeomorph.apply_symm_apply]
-  change (1 / 2 : ℝ) ≤ s * (s * (p t : ℝ))
-  simpa only [← mul_assoc, hs2, one_mul, p, projIcc_of_mem ha₀ ht] using ht.1
-
-private lemma fails_lower (e : Disk ≃ₜ Disk) {C p : ℝ} (hC : 0 < C) (hp : 0 < p) :
-    ∃ x y : Disk, gdist weight x y < ENNReal.ofReal (C * (dist (e x) (e y)) ^ p) := by
-  let x₀ := e.symm (halfPoint 1 (by norm_num))
-  let y₀ := e.symm (halfPoint (-1) (by norm_num))
-  let b := max ‖(x₀ : ℂ)‖ ‖(y₀ : ℂ)‖
-  have hb : 0 ≤ b := (norm_nonneg _).trans (le_max_left _ _)
-  have hb' : b < 1 := max_lt (norm_lt x₀.2) (norm_lt y₀.2)
-  obtain ⟨r, T, hbr, hr, hT, hT1, hlevel⟩ := large_circle b ((2 * Real.pi) / C) hb hb'
-  have hr0 : 0 ≤ r := hb.trans hbr.le
-  have hT0 : 0 < T := zero_lt_one.trans hT1
-  obtain ⟨x, hx, hx'⟩ := ray_crosses e hr0 hr 1 (by norm_num)
-    (show ‖(x₀ : ℂ)‖ ≤ r from (le_max_left _ _).trans hbr.le)
-  obtain ⟨y, hy, hy'⟩ := ray_crosses e hr0 hr (-1) (by norm_num)
-    (show ‖(y₀ : ℂ)‖ ≤ r from (le_max_right _ _).trans hbr.le)
-  have hd : 1 ≤ dist (e x) (e y) := by
-    change 1 ≤ dist (e x : ℂ) (e y : ℂ)
-    rw [dist_eq_norm]
-    calc
-      1 ≤ ((e x : ℂ) - (e y : ℂ)).re := by
-        simp only [Complex.sub_re]
-        linarith
-      _ ≤ ‖(e x : ℂ) - (e y : ℂ)‖ := (le_abs_self _).trans (Complex.abs_re_le_norm _)
-  have hpow : 1 ≤ (dist (e x) (e y)) ^ p := by
-    simpa using Real.rpow_le_rpow zero_le_one hd hp.le
-  have hcirc : T⁻¹ * (2 * Real.pi) < C := by
-    rw [mul_comm, ← div_eq_mul_inv, div_lt_iff₀ hT0]
-    exact (div_lt_iff₀ hC).mp hT |>.trans_eq (mul_comm T C)
-  refine ⟨x, y, (circle_bound hr0 hr (fun z hz => (hlevel z hz).1)
-    (inv_nonneg.mpr hT0.le) hx hy).trans_lt ?_⟩
-  apply (ENNReal.ofReal_lt_ofReal_iff (hC.trans_le (by simpa using mul_le_mul_of_nonneg_left hpow hC.le))).2
-  exact hcirc.trans_le (by simpa using mul_le_mul_of_nonneg_left hpow hC.le)
-
-private lemma fails_upper (e : Disk ≃ₜ Disk) {C p : ℝ} (hC : 0 < C) (hp : 0 < p) :
-    ∃ x y : Disk, ENNReal.ofReal (C * (dist (e x) (e y)) ^ p) < gdist weight x y := by
-  let M := C * (2 : ℝ) ^ p
-  obtain ⟨r, T, hr0, hr, hT, _, hlevel⟩ :=
-    large_circle 0 (M + potential origin) le_rfl zero_lt_one
-  let y := realPoint r (by simpa [abs_of_pos hr0] using hr)
-  have hnorm : ‖(y : ℂ)‖ = r := by simp [y, norm_realPoint, abs_of_pos hr0]
-  have hpy : potential y = T := (hlevel y hnorm).2
-  have hR : M < potential y - potential origin := by rw [hpy]; linarith
-  have hM : 0 ≤ M := by dsimp [M]; positivity
-  have hd : dist (e origin) (e y) ≤ 2 := by
-    change dist (e origin : ℂ) (e y : ℂ) ≤ 2
-    calc
-      _ ≤ ‖(e origin : ℂ)‖ + ‖(e y : ℂ)‖ := by rw [dist_eq_norm]; exact norm_sub_le _ _
-      _ ≤ 2 := by linarith [norm_lt (e origin).2, norm_lt (e y).2]
-  refine ⟨origin, y, ?_⟩
-  calc
-    _ ≤ ENNReal.ofReal M :=
-      ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow dist_nonneg hd hp.le) hC.le)
-    _ < ENNReal.ofReal (potential y - potential origin) :=
-      (ENNReal.ofReal_lt_ofReal_iff (hM.trans_lt hR)).2 hR
-    _ ≤ _ := potential_le_gdist origin y
-
-private lemma distance_finite (w : ℂ → ℝ) (x y : Disk) : gdist w x y < ⊤ := by
-  let γ : ℝ →ᴬ[ℝ] ℂ := ContinuousAffineMap.lineMap (x : ℂ) (y : ℂ)
+private theorem circle_bound (r k : ℝ) (hr : 0 ≤ r) (hr₁ : r < 1) (hk : 0 ≤ k)
+    (hw : ∀ z : ℂ, ‖z‖ = r → weight z = k)
+    (x y : Disk) (hx : ‖(x : ℂ)‖ = r) (hy : ‖(y : ℂ)‖ = r) :
+    (gdist weight x y).toReal ≤ k * (2 * Real.pi) := by
+  let a := Complex.arg (x : ℂ)
+  let b := Complex.arg (y : ℂ)
+  let θ : ℝ → ℝ := fun t => a + (b - a) * t
+  have hn (t : ℝ) : ‖circleMap 0 r (θ t)‖ = r := by
+    rw [norm_circleMap_zero, abs_of_nonneg hr]
   let c : SmoothPath x y :=
-    ⟨γ, γ.contDiff.contDiffOn, ?_, by simp [γ, ContinuousAffineMap.coe_lineMap_eq],
-      by simp [γ, ContinuousAffineMap.coe_lineMap_eq]⟩
-  · exact (iInf_le (fun c : SmoothPath x y => ENNReal.ofReal (pathLength w c)) c).trans_lt
-      ENNReal.ofReal_lt_top
-  · intro t ht
-    apply (convex_ball (0 : ℂ) 1).segment_subset x.2 y.2
-    rw [segment_eq_image_lineMap]
-    exact ⟨t, ht, rfl⟩
+    { curve := circleMap 0 r ∘ θ
+      smooth := ((contDiff_circleMap 0 r).comp (by dsimp [θ]; fun_prop)).contDiffOn
+      inside := fun t _ => mem_disk.mpr ((hn t).trans_lt hr₁)
+      start := by
+        simp [θ, circleMap_zero, ← hx, a, Complex.norm_mul_exp_arg_mul_I]
+      finish := by
+        have he : θ 1 = b := by dsimp [θ]; ring
+        simp [he, circleMap_zero, ← hy, b, Complex.norm_mul_exp_arg_mul_I] }
+  have hlen : pathLength weight c = k * (r * |b - a|) := by
+    rw [length_eq, ← show (∫ _t in (0 : ℝ)..1, k * (r * |b - a|)) =
+      k * (r * |b - a|) by simp]
+    apply intervalIntegral.integral_congr
+    intro t ht
+    rw [uIcc_of_le zero_le_one] at ht
+    have hθ : HasDerivAt θ (b - a) t := by
+      simpa [θ] using ((hasDerivAt_id t).const_mul (b - a)).const_add a
+    have hd : HasDerivWithinAt c.curve
+        ((b - a) • (circleMap 0 r (θ t) * Complex.I)) (Icc 0 1) t :=
+      ((hasDerivAt_circleMap 0 r (θ t)).scomp t hθ).hasDerivWithinAt
+    change weight (c.curve t) * ‖derivWithin c.curve (Icc 0 1) t‖ = _
+    rw [hd.derivWithin (unique_interval t ht)]
+    change weight (circleMap 0 r (θ t)) *
+      ‖(b - a) • (circleMap 0 r (θ t) * Complex.I)‖ = _
+    rw [hw _ (hn t), norm_smul, Real.norm_eq_abs, norm_mul, Complex.norm_I, mul_one, hn, mul_comm |b - a|]
+  have hb : |b - a| ≤ 2 * Real.pi := by
+    have h₁ := Complex.arg_le_pi (x : ℂ)
+    have h₂ := Complex.neg_pi_lt_arg (x : ℂ)
+    have h₃ := Complex.arg_le_pi (y : ℂ)
+    have h₄ := Complex.neg_pi_lt_arg (y : ℂ)
+    dsimp [a, b]
+    exact abs_le.mpr ⟨by linarith, by linarith⟩
+  have hl : 0 ≤ pathLength weight c := by rw [hlen]; positivity
+  calc
+    _ ≤ pathLength weight c := by
+      rw [← ENNReal.toReal_ofReal hl]
+      apply ENNReal.toReal_mono ENNReal.ofReal_ne_top
+      unfold gdist
+      exact iInf_le _ c
+    _ = k * (r * |b - a|) := hlen
+    _ ≤ k * (2 * Real.pi) := mul_le_mul_of_nonneg_left
+      ((mul_le_mul_of_nonneg_right hr₁.le (abs_nonneg _)).trans (by simpa using hb)) hk
 
-end OMA.S_mo_200790
+private def ray (v : ℂ) (t : ℝ) : ℂ := (t : ℂ) * v
 
-open OMA.S_mo_200790
+private theorem ray_norm {v : ℂ} (hv : ‖v‖ = 1) (t : ℝ) :
+    ‖ray v t‖ = |t| := by simp [ray, hv, Real.norm_eq_abs]
 
+private def rayPoint (v : ℂ) (hv : ‖v‖ = 1) (t : ℝ) (ht : |t| < 1) : Disk :=
+  ⟨ray v t, mem_disk.mpr ((ray_norm hv t).trans_lt ht)⟩
+
+private theorem circle_ray (e : Disk ≃ₜ Disk) (v : ℂ) (hv : ‖v‖ = 1) (r : ℝ)
+    (hr : r < 1) (hstart : ‖(e.symm (rayPoint v hv (1/2) (by norm_num)) : ℂ)‖ ≤ r) :
+    ∃ x : Disk, ‖(x : ℂ)‖ = r ∧ ∃ t : ℝ, 1/2 ≤ t ∧ (e x : ℂ) = ray v t := by
+  let K : Set Disk := Subtype.val ⁻¹' Metric.closedBall (0 : ℂ) r
+  have hk : IsCompact K := by
+    apply Topology.IsInducing.isCompact_preimage' (f := (Subtype.val : Disk → ℂ)) Topology.IsInducing.subtypeVal
+      (isCompact_closedBall _ _)
+    intro z hz
+    refine ⟨⟨z, mem_disk.mpr (?_ : ‖z‖ < 1)⟩, rfl⟩
+    exact (by simpa [Metric.mem_closedBall, dist_zero_right] using hz : ‖z‖ ≤ r).trans_lt hr
+  have hkn : K.Nonempty := ⟨e.symm (rayPoint v hv (1/2) (by norm_num)),
+    by simpa [K, Metric.mem_closedBall, dist_zero_right] using hstart⟩
+  let N : Disk → ℝ := fun x => ‖(e x : ℂ)‖
+  have hN : Continuous N := (continuous_subtype_val.comp e.continuous).norm
+  obtain ⟨m, hm, hmax⟩ := hk.exists_isMaxOn hkn hN.continuousOn
+  have hm₁ : N m < 1 := mem_disk.mp (e m).property
+  have hm₂ : 0 ≤ N m := norm_nonneg _
+  let u := (1 + N m) / 2
+  have hu₀ : (1/2 : ℝ) ≤ u := by dsimp [u]; linarith
+  have hu₁ : u < 1 := by dsimp [u]; linarith
+  have hu₂ : N m < u := by dsimp [u]; linarith
+  have habs : ∀ t ∈ Icc (1/2 : ℝ) u, |t| < 1 := by
+    intro t ht
+    rw [abs_of_nonneg (by linarith [ht.1])]
+    exact ht.2.trans_lt hu₁
+  let F : ℝ → ℝ := fun t => if ht : |t| < 1 then
+    ‖(e.symm (rayPoint v hv t ht) : ℂ)‖ else 0
+  have hF : ContinuousOn F (Icc (1/2 : ℝ) u) := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    let q : Icc (1/2 : ℝ) u → Disk := fun t => rayPoint v hv t (habs t t.property)
+    have hq : Continuous q := by
+      apply Continuous.subtype_mk
+      change Continuous (fun t : Icc (1/2 : ℝ) u => ray v (t : ℝ))
+      unfold ray
+      fun_prop
+    have hc : Continuous (fun t => ‖(e.symm (q t) : ℂ)‖) :=
+      (continuous_subtype_val.comp (e.symm.continuous.comp hq)).norm
+    convert hc using 1
+    funext t
+    exact dif_pos (habs t t.property)
+  have hlo : F (1/2) ≤ r := by simpa only [F, dif_pos (by norm_num : |(1/2 : ℝ)| < 1)] using hstart
+  have huabs : |u| < 1 := habs u ⟨hu₀, le_rfl⟩
+  have hhi : r ≤ F u := by
+    rw [show F u = ‖(e.symm (rayPoint v hv u huabs) : ℂ)‖ from dif_pos huabs]
+    by_contra! h
+    let x := e.symm (rayPoint v hv u huabs)
+    have hx : x ∈ K := by simpa [K, Metric.mem_closedBall, dist_zero_right] using h.le
+    have hb := hmax hx
+    have he : N x = u := by
+      simp only [N, x, Homeomorph.apply_symm_apply]
+      exact (ray_norm hv u).trans (abs_of_nonneg (by linarith))
+    exact (not_le_of_gt hu₂) (he ▸ hb)
+  obtain ⟨t, ht, he⟩ := intermediate_value_Icc hu₀ hF (show r ∈ Icc (F (1/2)) (F u) from ⟨hlo, hhi⟩)
+  refine ⟨e.symm (rayPoint v hv t (habs t ht)), ?_, t, ht.1, ?_⟩
+  · simpa only [F, dif_pos (habs t ht)] using he
+  · rw [e.apply_symm_apply]
+    rfl
+
+private theorem large_scale (M : ℝ) :
+    ∃ s : ℝ, M < s ∧ Real.cos s = -1 := by
+  obtain ⟨n, hn⟩ := exists_nat_gt (M / (2 * Real.pi))
+  have hp : 0 < 2 * Real.pi := by positivity
+  exact ⟨n * (2 * Real.pi) + Real.pi,
+    lt_trans ((div_lt_iff₀ hp).mp hn) (lt_add_of_pos_right _ Real.pi_pos),
+    Real.cos_nat_mul_two_pi_add_pi n⟩
+
+private theorem both_bounds (e : Disk ≃ₜ Disk) (C p : ℝ) (hC : 0 < C) (hp : 0 < p) :
+    (∃ x y : Disk, (gdist weight x y).toReal < C * dist (e x) (e y) ^ p) ∧
+    (∃ x y : Disk, C * dist (e x) (e y) ^ p < (gdist weight x y).toReal) := by
+  have hpv : ‖(1 : ℂ)‖ = 1 := norm_one
+  have hnv : ‖(-1 : ℂ)‖ = 1 := by simp
+  let xp := e.symm (rayPoint 1 hpv (1/2) (by norm_num))
+  let xn := e.symm (rayPoint (-1) hnv (1/2) (by norm_num))
+  let A := max ‖(xp : ℂ)‖ ‖(xn : ℂ)‖
+  have hA₁ : A < 1 := max_lt (mem_disk.mp xp.property) (mem_disk.mp xn.property)
+  have hA₀ : 0 ≤ A := (norm_nonneg _).trans (le_max_left _ _)
+  have hA : 0 < 1 - A ^ 2 := by nlinarith [mul_pos (sub_pos.mpr hA₁) (show 0 < 1 + A by positivity)]
+  let B := C * (2 : ℝ) ^ p
+  obtain ⟨s, hs, hcos⟩ := large_scale (max 1 (max (1 - A ^ 2)⁻¹ (max (2 * Real.pi / C) (B + 3))))
+  have hs₁ : 1 < s := (le_max_left _ _).trans_lt hs
+  have hs₀ : 0 < s := by linarith
+  have hsA : (1 - A ^ 2)⁻¹ < s := (le_max_left _ _).trans_lt ((le_max_right _ _).trans_lt hs)
+  have hsC : 2 * Real.pi / C < s :=
+    (le_max_left _ _).trans_lt ((le_max_right _ _).trans_lt ((le_max_right _ _).trans_lt hs))
+  have hsB : B + 3 < s :=
+    (le_max_right _ _).trans_lt ((le_max_right _ _).trans_lt ((le_max_right _ _).trans_lt hs))
+  have hinv := (inv_lt_inv₀ hs₀ (inv_pos.mpr hA)).2 hsA
+  rw [inv_inv] at hinv
+  let r := Real.sqrt (1 - s⁻¹)
+  have hr₀ : 0 ≤ r := Real.sqrt_nonneg _
+  have hr_sq : r ^ 2 = 1 - s⁻¹ := by
+    exact Real.sq_sqrt (sub_nonneg.mpr (inv_le_one_of_one_le₀ hs₁.le))
+  have hr₁ : r < 1 := by
+    nlinarith [inv_pos.mpr hs₀]
+  have hrA : A ≤ r := by
+    by_contra! h
+    nlinarith [mul_pos (sub_pos.mpr h) (show 0 < A + r by linarith)]
+  obtain ⟨x, hx, t, ht, hxt⟩ := circle_ray e 1 hpv r hr₁ ((le_max_left _ _).trans hrA : ‖(xp : ℂ)‖ ≤ r)
+  obtain ⟨y, hy, u, hu, hyu⟩ := circle_ray e (-1) hnv r hr₁ ((le_max_right _ _).trans hrA : ‖(xn : ℂ)‖ ≤ r)
+  have hgap (z : ℂ) (hz : ‖z‖ = r) : gap z = s⁻¹ := by
+    simp [gap, hz, hr_sq]
+  have hscale (z : ℂ) (hz : ‖z‖ = r) : scale z = s := by
+    simp [scale, hgap z hz]
+  have hw (z : ℂ) (hz : ‖z‖ = r) : weight z = s⁻¹ := by
+    simp [weight, hgap z hz, hscale z hz, hcos]
+  constructor
+  · have hd : 1 ≤ dist (e x) (e y) := by
+      change 1 ≤ dist (e x : ℂ) (e y : ℂ)
+      rw [dist_eq_norm, hxt, hyu]
+      have h := Complex.abs_re_le_norm (ray 1 t - ray (-1) u)
+      have hre : (ray 1 t - ray (-1) u).re = t + u := by simp [ray]
+      rw [hre, abs_of_nonneg (by linarith)] at h
+      linarith
+    have hc : s⁻¹ * (2 * Real.pi) < C := by
+      rw [mul_comm, ← div_eq_mul_inv, div_lt_iff₀ hs₀]
+      simpa only [mul_comm C s] using (div_lt_iff₀ hC).mp hsC
+    refine ⟨x, y, (circle_bound r _ hr₀ hr₁ (inv_nonneg.mpr hs₀.le) hw x y hx hy).trans_lt
+      (hc.trans_le ?_)⟩
+    simpa using mul_le_mul_of_nonneg_left (Real.rpow_le_rpow zero_le_one hd hp.le) hC.le
+  · have hd : dist (e center) (e x) ≤ 2 := by
+      change dist (e center : ℂ) (e x : ℂ) ≤ 2
+      rw [dist_eq_norm]
+      exact (norm_sub_le _ _).trans (by
+        linarith [mem_disk.mp (e center).property, mem_disk.mp (e x).property])
+    have hcen : potential center ≤ 2 := by
+      change scale 0 + Real.sin (scale 0) ≤ 2
+      simp only [scale, gap, norm_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), sub_zero, inv_one]
+      linarith [Real.sin_le_one 1]
+    have hpot : B < potential x - potential center := by
+      unfold potential
+      rw [hscale (x : ℂ) hx]
+      change B < s + Real.sin s - potential center
+      linarith [Real.neg_one_le_sin s]
+    exact ⟨center, x, (mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow dist_nonneg hd hp.le) hC.le).trans_lt
+        (hpot.trans_le (lower_bound center x))⟩
+
+end OMA.Mo200790
+
+open OMA.S_mo_200790 OMA.Mo200790 in
 theorem OMA.solution : type_of% @OMA.S_mo_200790.main := by
-  refine ⟨?_, weight, weight_smooth, fun _ hz => weight_pos hz, ?_, fun _ _ c => length_eq c,
-    distance_finite weight, ?_⟩
-  · let : ContractibleSpace Disk := Metric.contractibleSpace_ball zero_lt_one
+  refine ⟨?_, weight, weight_smooth, fun _ => weight_pos, ?_,
+    fun _ _ => length_eq, dist_finite, both_bounds⟩
+  · let _ : ContractibleSpace Disk := convex_disk.contractibleSpace ⟨0, center.property⟩
     infer_instance
-  · refine ⟨fun z => Real.log (weight z), weight_smooth.log (fun z hz => (weight_pos hz).ne'), ?_⟩
+  · refine ⟨fun z => Real.log (weight z), weight_smooth.log
+      (fun _ hz => (weight_pos hz).ne'), ?_⟩
     intro z hz v₁ v₂
     rw [tensor, two_mul, Real.exp_add, Real.exp_log (weight_pos hz), pow_two]
-  · intro e C p hC hp
-    have hnonneg (x y : Disk) : 0 ≤ C * (dist (e x) (e y)) ^ p := by positivity
-    obtain ⟨x₁, y₁, hl⟩ := fails_lower e hC hp
-    obtain ⟨x₂, y₂, hu⟩ := fails_upper e hC hp
-    refine ⟨⟨x₁, y₁, ?_⟩, ⟨x₂, y₂, ?_⟩⟩
-    · simpa only [ENNReal.toReal_ofReal (hnonneg x₁ y₁)] using
-        (ENNReal.toReal_lt_toReal (distance_finite weight x₁ y₁).ne ENNReal.ofReal_ne_top).2 hl
-    · simpa only [ENNReal.toReal_ofReal (hnonneg x₂ y₂)] using
-        (ENNReal.toReal_lt_toReal ENNReal.ofReal_ne_top (distance_finite weight x₂ y₂).ne).2 hu
