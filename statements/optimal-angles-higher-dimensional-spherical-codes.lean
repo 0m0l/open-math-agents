@@ -30,7 +30,7 @@ namespace OMA.S_optimal_angles_higher_dimensional_spherical_codes
 two distinct points, written as a finite supremum. -/
 noncomputable def configValue (d N : ℕ)
     (x : Fin N → EuclideanSpace ℝ (Fin d)) : ℝ :=
-  sSup {v : ℝ | ∃ i j : Fin N, i < j ∧ v = ⟪x i, x j⟫_ℝ}
+  sSup {v : ℝ | ∃ i j : Fin N, i < j ∧ v = inner ℝ (x i) (x j)}
 
 /-- The set of attainable configuration values for N points on the
 unit sphere in R^d. -/
