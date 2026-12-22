@@ -939,7 +939,6 @@ class GitSourceTest(unittest.TestCase):
             if n == 102 and not self.held:
                 self.held = True
                 self.hold(102)
-                sd.GIT.pop("live", None)
             return real(n, *args)
         self.held = False
         with mock.patch.object(sd, "close", close):
@@ -953,9 +952,23 @@ class GitSourceTest(unittest.TestCase):
             self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
         with mock.patch.object(sd, "run_sweep", return_value={sd.SHARED_MOVED: 1}) as run, \
                 mock.patch.object(sd, "live_main", return_value="a" * 40), \
-                mock.patch.object(sd, "fetch_live", return_value=True):
+                mock.patch.object(sd, "fetch_live", return_value=True) as fetch:
             self.sweep("--apply", "--cursor", os.path.join(self.tmp.name, "c.tsv"))
         self.assertEqual(run.call_count, sd.RESTARTS + 1)
+        self.assertEqual(fetch.call_count, sd.RESTARTS)
+
+    def test_rate_limited_restart_keeps_deadline_and_fails(self):
+        def moved(*_):
+            sd.GIT.pop("deadline", None)   # local cleanup in run_sweep
+            return {sd.SHARED_MOVED: 1}
+
+        def refresh():
+            self.remaining = sd.time_left()
+            raise sd.RateLimited("HTTP 429")
+        with mock.patch.object(sd, "run_sweep", moved), mock.patch.object(sd, "live_main", refresh):
+            counts = self.sweep("--apply", "--run-seconds", "60")
+        self.assertTrue(sd.failed(counts))
+        self.assertLessEqual(self.remaining, 60)
 
     def test_closed_pull_requests_are_cached_before_any_fetch(self):
         gone = self.add(101, "proofs/A.lean", SAME, state="MERGED")
@@ -979,6 +992,23 @@ class GitSourceTest(unittest.TestCase):
             self.sweep("--apply", "--closed-cache", os.path.join(self.tmp.name, "closed.tsv"))
         self.assertEqual(self.writes, [101])
 
+    def test_rate_limited_states_stop_before_fetch(self):
+        self.add(101, "proofs/A.lean", SAME)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+
+        def api(cmd, inp):
+            return (1, "", "HTTP 429") if cmd[4] == "graphql" and "isDraft" not in inp else self.api(cmd, inp)
+        with mock.patch.object(sd, "_run", api), mock.patch.object(sd, "head_subjects", wraps=sd.head_subjects) as subjects:
+            counts = self.sweep("--apply", "--cursor", cursor, "--closed-cache", os.path.join(self.tmp.name, "closed.tsv"))
+        self.assertEqual(counts.get("stopped: rate limited"), 1)
+        subjects.assert_not_called()
+        self.assertEqual(self.writes, [])
+        self.assertEqual(sd.read_cursor(cursor), (0, 0))
+
+    def test_rate_limited_incremental_compare_stops_before_fallback(self):
+        with mock.patch.object(sd, "gh", side_effect=sd.RateLimited("HTTP 429")), self.assertRaises(sd.RateLimited):
+            sd.extend_delta("a" * 40, "b" * 40)
+
     def test_unreadable_metadata_past_the_cap_stops_the_run(self):
         """GraphQL out of points and the REST reads used up: the cursor must not pass what nobody judged."""
         for n in (101, 102, 103):
@@ -999,8 +1029,8 @@ class GitSourceTest(unittest.TestCase):
         with mock.patch.object(sd, "_run", return_value=(1, answer, "gh: Could not resolve to a PullRequest")) as run:
             self.assertEqual(sd.gh("graphql", "POST", {}, expect=dict)["data"]["repository"]["p2"], {"state": "OPEN"})
         self.assertEqual(run.call_count, 1)
-        with mock.patch.object(sd, "_run", return_value=(1, "", "gh: API rate limit exceeded for installation")):
-            with self.assertRaises(sd.RateLimited):
+        for error in ("gh: API rate limit exceeded for installation", "gh: HTTP 429"):
+            with mock.patch.object(sd, "_run", return_value=(1, answer, error)), self.assertRaises(sd.RateLimited):
                 sd.gh("graphql", "POST", {}, expect=dict)
 
     def test_failed_fetch_of_main_stops_without_passing_anything(self):

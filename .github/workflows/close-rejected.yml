@@ -102,7 +102,7 @@ jobs:
           # and a job cut there can lose the ledger, the cursor and the caches (as sweep-dead's was, 21 Dec)
           left=$(( JOB_START + 3000 - $(date +%s) ))
           (( left < RUN_SECONDS )) && RUN_SECONDS=$left
-          (( RUN_SECONDS > 60 )) || RUN_SECONDS=60
+          if (( RUN_SECONDS <= 0 )); then echo "Close budget exhausted during setup" >&2; exit 1; fi
           python3 -I base/tools/close_rejected.py --base base --state state --control base/.github/close-rejected \
             --ledger close-ledger.tsv --closed-cache close-closed.tsv --kept-cache close-kept.tsv \
             --cursor close-cursor.tsv --summary "$GITHUB_STEP_SUMMARY" > close-report.tsv

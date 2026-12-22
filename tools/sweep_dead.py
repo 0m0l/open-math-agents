@@ -35,17 +35,19 @@ Reads through git (--source git; --source auto, the default, uses git whenever -
 GitHub API budget of this repository is exhausted most of the day (1 Dec), so the sweep stalled on its reads. Then
   - the open pull requests are the refs/pull/<n>/head refs of one ls-remote, less the numbers already landed on main
     ("(#n)" in main's history: the merger's, never closed here) and those --closed-cache knows closed at that head;
+  - with --closed-cache, up to STATE_MAX GraphQL reads of STATE_BATCH states each skip closed heads before fetching;
   - the head commit's subject ("proof: <id>", tools/oma.sh) stands for the title in the preselection; the heads
     preselected are fetched (commits and trees, --filter=blob:none) in chunks, and their file list is
     diff-tree --no-renames from the merge base with live main to the head, as GitHub lists it;
   - file texts (the head's, main's in --base and live main's) are read from git, their blobs fetched once per chunk;
-  - live main is read with ls-remote and compared with --ref locally (compare_git);
+  - live main is read with ls-remote before and after each close. The comparison with --ref uses local history or
+    the compare API for the commits since the last complete comparison;
   - the metadata the rules read (open, base, draft, labels, title, author association) is read once per pull request
     the git rules would close, by GraphQL in batches of META_BATCH (REST for a pull request GraphQL did not answer, at
     most META_REST_MAX per run), and applied with the same rules; a pull request that is not open is left out and
     written to --closed-cache, so the next run does not read it again (a reopened one with the same head stays open).
-The API is then left with the close itself, as before: the pull request read again, the close, its check and the
-comment, paced by WRITE_GAP.
+The API also handles the close itself: the pull request read again, the close, its check and the comment, paced by
+WRITE_GAP.
 
 Default is a dry run: a TSV report (pr, head, path, decision) on stdout and counts on stderr; the closed rows of an
 --apply report double as an undo list (reopen pull request pr if its head is still head, and check all closed? rows;
@@ -95,7 +97,6 @@ STATE_MAX = 600        # those reads per run: the repository's GITHUB_TOKEN has 
 META_REST_MAX = 200    # REST reads per run for pull requests GraphQL did not answer
 LIVE_TTL = 60.0        # seconds a live main read serves the file reads (at least; see live_ttl())
 LIVE_TTL_MAX = 600.0
-PRECHECK_TTL = 10.0    # seconds a live main read serves the check right before a close (the one after reads it afresh)
 SAVE_SECONDS = 60.0    # cursor and closed cache are saved this often inside a chunk too
 RUN_SECONDS = 0        # default --run-seconds (0: unlimited; RUN_SECONDS env overrides in scheduled workflows)
 # Distinguishes permanent missing/force-pushed refs (safe to bisect in fetch_oids) from GitHub load/throttle errors
@@ -186,8 +187,10 @@ def gh(path, method="GET", fields=None, raw=False, expect=None, retry=True):
             time.sleep(delay)
         rc, out, err = _run(cmd, inp)
         if rc != 0:
+            m = re.search(r"HTTP (\d{3})", err)
+            status = int(m.group(1)) if m else None
             if path == "graphql":   # gh exits 1 on any GraphQL error, with the partial answer on stdout and no "HTTP nnn"
-                if "rate limit" in err.lower():
+                if status == 429 or "rate limit" in err.lower():
                     raise RateLimited(f"{method} {path}: {err.strip()[:200]}")
                 try:
                     data = json.loads(out)
@@ -195,8 +198,6 @@ def gh(path, method="GET", fields=None, raw=False, expect=None, retry=True):
                         return data
                 except (ValueError, KeyError, TypeError):
                     pass
-            m = re.search(r"HTTP (\d{3})", err)
-            status = int(m.group(1)) if m else None
             # GitHub sheds load on this repository with a 429 "could not be processed due to heavy server load. Please
             # try again" (1 Dec), not a rate limit: a read is retried after a longer pause; a write still stops the run.
             if (status == 429 and method == "GET" and "heavy server load" in err.lower()
@@ -497,7 +498,7 @@ def fetch_live(base, live):
             return False
         GIT["commits"].add(live)
     if (GIT.get("live") or (None,))[0] == live:
-        GIT["live"] = (live, done, GIT["live"][2])   # its age counts from when it can be used (file reads only)
+        GIT["live"] = (live, done)   # its age counts from when it can be used (file reads only)
     return True
 
 
@@ -841,7 +842,7 @@ def extend_delta(ref, live):
     tip, old = GIT.get("delta", {}).get(ref, (ref, {"commits": [], "files": []}))
     try:
         new = gh(f"repos/{REPO}/compare/{tip}...{live}", expect=dict, retry=False)
-    except (Doubt, RateLimited):
+    except Doubt:
         return None
     commits, files, mb = new.get("commits"), new.get("files"), new.get("merge_base_commit")
     if (new.get("status") != "ahead" or new.get("behind_by") != 0 or not isinstance(mb, dict) or mb.get("sha") != tip
@@ -868,13 +869,13 @@ def compare_main(ref, live):
 _main_delta = {}
 
 
-def live_main(max_age=0.0, from_read=False):
+def live_main(max_age=0.0):
     """Live main's commit: ls-remote when --base's origin answers (the API otherwise). max_age > 0 accepts a read
     that recent (the file reads of the git source); main_still_agrees() always reads afresh."""
     cached = GIT.get("live")
-    if max_age and cached and time.monotonic() - cached[2 if from_read else 1] <= max_age:
+    if max_age and cached and time.monotonic() - cached[1] <= max_age:
         return cached[0]
-    base, read = COMPARE_BASE.get("path"), time.monotonic()
+    base = COMPARE_BASE.get("path")
     live = live_main_git(base) if base and not GIT.get("no_ls_remote") else None
     if live is None:
         GIT["no_ls_remote"] = not GIT.get("on")   # an origin that did not answer is not asked again this run
@@ -883,7 +884,7 @@ def live_main(max_age=0.0, from_read=False):
         except Doubt:
             GIT["unread"] = "main could not be read"   # not this pull request's doubt: settle() stops
             raise
-    GIT["live"] = (live, read, read)
+    GIT["live"] = (live, time.monotonic())
     return live
 
 
@@ -904,11 +905,11 @@ def main_delta(ref, live):
     return _main_delta[key]
 
 
-def main_still_agrees(ref, n, path, max_age=0.0):
+def main_still_agrees(ref, n, path):
     """Check a complete comparison. GitHub's compare API caps the first page at 250 commits and 300 files, so a longer
     one from there is not trusted; git's (compare_git) has no cap. Main gains ~180 files an hour (22 Dec), more in
     busy hours: with the caps on git's answer too, a long run could close nothing more once --ref was that far behind."""
-    live = live_main(max_age, from_read=True)
+    live = live_main()
     if live == ref:
         return True
     delta = main_delta(ref, live)
@@ -1128,8 +1129,8 @@ def close(n, sha, path, comment, ref):
     """Return (closed, reason, observed head), with closed=None when the close is unconfirmed."""
     endpoint = f"repos/{REPO}/pulls/{n}"
     wait_write_slot()
-    # the check after the previous close read main moments ago: use that read, not a second fetch of main per close
-    if not main_still_agrees(ref, n, path, max_age=PRECHECK_TTL):
+    # A hold can land between closes. Recheck after the write gap, even if the previous close just read main.
+    if not main_still_agrees(ref, n, path):
         return False, "main changed or comparison incomplete: refresh --base", sha
     cur = gh(endpoint, expect=dict)
     if cur.get("state") != "open":
@@ -1247,14 +1248,16 @@ def main(argv=None):
         GIT["deadline"] = time.monotonic() + a.run_seconds
     try:
         deadline = GIT.get("deadline")
-        for _ in range(RESTARTS + 1):
+        for attempt in range(RESTARTS + 1):
             GIT.pop("shared_moved", None)
-            if deadline:
-                GIT["deadline"] = deadline
             counts = run_sweep(a, shallow)
             a.limit -= counts.get("closed", 0) + counts.get("closed?", 0)
-            if SHARED_MOVED not in counts or a.limit <= 0 or (deadline and time.monotonic() >= deadline):
+            if SHARED_MOVED not in counts or a.limit <= 0 or attempt == RESTARTS:
                 break
+            if deadline:  # run_sweep clears it during local cleanup. Bound the refresh as well as the next pass.
+                if time.monotonic() >= deadline:
+                    break
+                GIT["deadline"] = deadline
             try:
                 live = live_main()
                 if not fetch_live(a.base, live):
@@ -1500,7 +1503,7 @@ def sweep_git(run, on_main, heads):
         except FetchFailed as e:
             print(f"listing stopped: git fetch {e.args[0]} ({e.args[1]})", file=sys.stderr)
             counts["stopped: git fetch " + e.args[0]], going = 1, False
-        except RateLimited as e:   # live main read through the API (ls-remote failing) outside judge(): a clean stop
+        except RateLimited as e:
             print(f"stopped: {e.args[0]}", file=sys.stderr)
             counts["stopped: rate limited"], going = 1, False
         except Doubt as e:
@@ -1537,7 +1540,7 @@ def open_only(run, prs):
                             for pr in part) + " } }")
         try:
             data = gh("graphql", "POST", {"query": query, "variables": {"owner": owner, "name": name}}, expect=dict)
-        except (Doubt, RateLimited) as e:
+        except Doubt as e:
             print(f"states not read ahead: {e.args[0]}", file=sys.stderr)
             run["no_states"] = True   # the rest of this run judges every pull request, as before
             break
@@ -1670,7 +1673,7 @@ def tsv(x):
 def failed(counts):
     """A limit or a productive time stop is normal. Fail on errors and stalled checkpoints."""
     return bool(counts.get("closed?")) or any(
-        k.startswith("stopped") and k not in ("stopped at limit", "stopped: time bound reached", SHARED_MOVED) for k in counts
+        k.startswith("stopped") and k not in ("stopped at limit", "stopped: time bound reached") for k in counts
     )
 
 

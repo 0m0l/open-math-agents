@@ -686,11 +686,16 @@ class WorkflowTest(unittest.TestCase):
         def budget(elapsed):
             out = subprocess.run(["bash", "-e", "-c", "JOB_START=$(( $(date +%s) - " + str(elapsed) + " ))\n" + script
                                   + 'env | grep "^RUN_SECONDS="'], env={**os.environ, "RUN_SECONDS": "2400"},
-                                 capture_output=True, text=True, check=True).stdout
-            return int(out.split("=")[1])
+                                 capture_output=True, text=True)
+            if out.returncode:
+                self.assertIn("budget exhausted", out.stderr)
+                return None
+            return int(out.stdout.split("=")[1])
         self.assertEqual(budget(300), 2400)              # a normal clone: the whole 40 minutes
         self.assertAlmostEqual(budget(1500), 1500, delta=5)
-        self.assertEqual(budget(3300), 60)
+        self.assertIsNone(budget(3000))
+        self.assertIsNone(budget(3300))
+        self.assertAlmostEqual(budget(2970), 30, delta=5)
         for elapsed in (300, 1500, 2700):                # what is left holds the cache save and the report
             self.assertLessEqual(elapsed + budget(elapsed) + 600, job * 60 + 5)
 
