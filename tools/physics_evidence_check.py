@@ -8,7 +8,7 @@ the accepted statements are always read from the repository this script belongs 
 anything: it checks where the files are, their names, sizes and encoding, and the format of claim.json, against the
 problem's verification contract (content/physics/problems/<id>.json):
 
-  lean          physics/statements/<id>.lean (a formal statement, reviewed by people) or physics/proofs/<id>.lean
+  lean          refused here: statements/<id>.lean, then proofs/<id>.lean, sent as mathematics (tools/lint.py EXTRA)
   certified     evidence/physics/<id>/<login>-<n>/ with run.py, claim.json {"interval": ["lo", "hi"]}, README.md
   reproducible  evidence/physics/<id>/<login>-<n>/ with run.py, claim.json {"result": ..., "tolerance": "..."}, README.md
   review        evidence/physics/<id>/<login>-<n>/ with review.md
@@ -51,6 +51,11 @@ def load_problem(pid, directory=None):
     return obj if not physics_check.check(obj, f"{pid}.json") else None
 
 
+def lean_ns(pid):
+    """The namespace of a statement of <pid> (tools/lint.py ssan)."""
+    return "S_" + re.sub(r"[^A-Za-z0-9]", "_", pid)
+
+
 def check(files, author, pid, read=None, problem=None, statements_root=ROOT):
     """Errors for a contribution. files: list of (path, size); read(path) -> str (the file's text);
     problem: the problem's JSON (loaded from the catalogue when None)."""
@@ -82,20 +87,12 @@ def check(files, author, pid, read=None, problem=None, statements_root=ROOT):
             errs.append(f"{p}: unreadable ({e.strerror})")
 
     if verify == "lean":
-        allowed = {f"physics/statements/{pid}.lean", f"physics/proofs/{pid}.lean"}
-        wrong = [p for p in paths if p not in allowed]
-        if wrong or len(paths) != 1:
-            errs.append(f"a Lean contribution adds exactly one file: physics/statements/{pid}.lean (the formal statement, first) "
-                        f"or physics/proofs/{pid}.lean (once the statement is accepted)")
-        for p, t in texts.items():
-            # a formal statement's theorem body is `sorry` (as for mathematics statements): sorry is refused in proofs only
-            statement = p.startswith("physics/statements/")
-            bad = LEAN_FORBIDDEN_STATEMENT.search(t) if statement else LEAN_FORBIDDEN.search(t)
-            if bad:
-                errs.append(f"{p}: " + ("axiom, native_decide, #eval, implemented_by and extern are not accepted in a statement" if statement
-                                       else "sorry, axiom, native_decide, #eval, implemented_by and extern are not accepted"))
-        if f"physics/proofs/{pid}.lean" in paths and read is not None and not os.path.isfile(os.path.join(statements_root, f"physics/statements/{pid}.lean")):
-            errs.append(f"no accepted statement physics/statements/{pid}.lean yet: submit the statement first")
+        # Lean physics problems are problems waiting for a statement, like any in data/extra.json (tools/lint.py):
+        # statements/<id>.lean (reviewed by people), then proofs/<id>.lean, sent and checked as mathematics is
+        # (tools/oma.sh submit, check.sh: guard and axiom audit), not as a "Physics result:" pull request.
+        errs.append(f"a Lean physics problem is solved like a mathematics problem: send statements/{pid}.lean (namespace "
+                    f"OMA.{lean_ns(pid)}, theorem main := by sorry; reviewed by people), then proofs/{pid}.lean, with the "
+                    f"usual submission (tools/oma.sh), not a \"Physics result:\" pull request")
         return errs
 
     dirs = {os.path.dirname(p) for p in paths}

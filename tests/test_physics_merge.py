@@ -123,6 +123,9 @@ ok(a == "merge" and r["outcome"] == "reproduced" and r["by"] == ["alice"] and r[
    "decide: a reproducible contribution is merged and credited to its author, with its program key")
 ok(ctx(problem=None)[0] == "wait", "decide: unknown problem")
 ok(ctx(problem=REVIEW)[0] == "hold" and ctx(problem=dict(CERT, verify="lean"))[0] == "hold", "decide: lean and review are not automatic: held")
+_lh = ctx(problem=dict(CERT, verify="lean"))
+ok(f"statements/{PID}.lean" in _lh[1] and f"proofs/{PID}.lean" in _lh[1] and "OMA.S_" + PID.replace("-", "_") in _lh[1],
+   "decide: a lean hold says where it goes instead (the mathematics statement, then proof)")
 ok(ctx(run=None)[0] == "wait", "decide: no run for the head: nothing to do (never re-triggered)")
 base_run = {"id": 1, "head_sha": SHA, "path": pm.WORKFLOW, "event": "pull_request", "display_title": "physics-check #10", "status": "completed"}
 ok(ctx(run=dict(base_run, conclusion="skipped"))[0] == "retrigger", "decide: a skipped run (the old gate) is re-triggered")

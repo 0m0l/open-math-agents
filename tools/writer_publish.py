@@ -155,7 +155,7 @@ def inputs_match(repo, main, row, id_cache=None):
         return False
     # The worker checkout identified these inputs at checked_base. Catalog or
     # proposal changes require a fresh ordinary review.
-    if git(repo, 'diff', '--name-only', row['checked_base'], main, '--', 'data', 'content/proposals'):
+    if git(repo, 'diff', '--name-only', row['checked_base'], main, '--', 'data', 'content/proposals', 'content/physics/problems'):
         return False
     path = repo / row['path']
     if path.is_symlink() or path.parent.is_symlink():
@@ -339,7 +339,7 @@ def prepare(repo, github_repo, tips, rows, read, turn_clear, titles, scratch, re
     marks, stopped = audit or ({}, False)
     if (not 1 <= len(rows) <= 64 or git(repo, 'rev-parse', 'HEAD') != main
             or git(repo, '--no-optional-locks', 'status', '--porcelain', '--', 'tools', 'data',
-                   'content/proposals', 'proofs', 'statements', 'reductions', timeout=90)):
+                   'content/proposals', 'content/physics/problems', 'proofs', 'statements', 'reductions', timeout=90)):
         raise ValueError('publisher requires a clean checkout of the proposed main tip')
     held = publication_guard.hold_list(repo, main)
     by_pr = {}
@@ -1730,7 +1730,7 @@ def prepare_worktree(repo, path, main):
 def sync_worktree(path, main):
     if git(path, 'rev-parse', 'HEAD') == main and not git(
             path, '--no-optional-locks', 'status', '--porcelain', '--untracked-files=all', '--',
-            'tools', 'data', 'content/proposals', 'proofs', 'statements', 'reductions', timeout=90):
+            'tools', 'data', 'content/proposals', 'content/physics/problems', 'proofs', 'statements', 'reductions', timeout=90):
         return
     result = subprocess.run(['timeout', '-k', '10', str(SWITCH_SECONDS), 'git', '-C', str(path), 'reset', '-q',
                              '--hard', main])
@@ -2321,11 +2321,11 @@ def fetch_lane_objects(repo, rows, budget=None, outcome=None):
 # tools/site_batch.sh plan: statement flags, prerequisites). The publisher lands them on main as it is at the push, after
 # the turn's earlier members, so it checks again what may have changed since: the review flags at main, each file's
 # prerequisites on the proposed tree (unchanged since checked_base, or landing in this push before or with it), and,
-# when the lint's inputs (tools, data, content/proposals) changed since checked_base, the lint itself on the proposed
+# when the lint's inputs (tools, data, content/proposals, content/physics/problems) changed since checked_base, the lint itself on the proposed
 # tree. [batch] rows also go through the turn's one GraphQL read with the PR rows (open, not draft, into main, at the
 # offered head) and the hold list.
 REVIEW_FLAGS = ('content/open_review.json', 'content/community_review.json')
-LINT_INPUTS = ('tools', 'data', 'content/proposals')
+LINT_INPUTS = ('tools', 'data', 'content/proposals', 'content/physics/problems')
 prerequisite_of = writer_admission.prerequisite_of  # (tools/batch_lib.sh prerequisite_of)
 
 
@@ -3623,7 +3623,7 @@ class SolePublisher:
         main, repo = tips[MAIN], self.repo
         if rows and (git(repo, 'rev-parse', 'HEAD') != main
                 or git(repo, '--no-optional-locks', 'status', '--porcelain', '--', 'tools', 'data',
-                       'content/proposals', 'proofs', 'statements', 'reductions', timeout=90)):
+                       'content/proposals', 'content/physics/problems', 'proofs', 'statements', 'reductions', timeout=90)):
             raise ValueError('publisher requires a clean checkout of the proposed main tip')
         spool, results = scratch / 'requests', scratch / 'results'
         spool.mkdir()

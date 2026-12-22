@@ -292,6 +292,7 @@ def match(work, repo, project, merge, item, cfg, row):
         buf = read(root / path)
         require(blob(buf) == h and sha(buf) == s)
     require(not (root / 'content/proposals').exists())
+    require(not (root / 'content/physics').exists())
     lint = decode(read(work / 'lint.json'))
     require(lint.get('ok') is True and lint.get('errors') == [] and lint.get('file') == name)
     kinds = ('proof', 'step') if name.startswith('proofs/') else ('reduction',)

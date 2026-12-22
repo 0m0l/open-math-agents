@@ -1341,13 +1341,17 @@ Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch])
 # --- physics problems (content/physics/problems/<id>.json): the same commands, another check -------------------------
 # A physics problem is taken, beaten and released through the desk like a mathematics one; only what is written and how
 # it is checked differ, by the problem's verification contract (lib/physics-core.ts):
-#   lean       physics/statements/<id>.lean (first), then physics/proofs/<id>.lean
+#   lean       not here: a Lean-contract problem is a mathematics extra problem (tools/lint.py, scripts/build_data.mjs):
+#              statements/<id>.lean, then proofs/<id>.lean, taken, checked and submitted as mathematics (is_physics no)
 #   certified  evidence/physics/<id>/<login>-<n>/ run.py, claim.json, README.md (reproducible: the same; review: review.md)
 # check runs tools/physics_evidence_check.py and, for a computation, tools/physics_run.sh (the pull request's own checks,
 # .github/workflows/physics-check.yml); submit opens ONE pull request titled "Physics result: <id>" (never batched).
 physics_json() { printf 'content/physics/problems/%s.json\n' "$1"; }
-is_physics() { [[ "$1" =~ ^[a-z0-9][a-z0-9-]{4,70}$ && -f "$(physics_json "$1")" && ! -f "statements/$1.lean" ]]; }
 physics_verify() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["verify"])' "$(physics_json "$1")"; }
+is_physics() {
+  [[ "$1" =~ ^[a-z0-9][a-z0-9-]{4,70}$ && -f "$(physics_json "$1")" && ! -f "statements/$1.lean" ]] || return 1
+  [[ $(physics_verify "$1" 2>/dev/null) != lean ]]
+}
 # The contribution folder in progress: the highest evidence/physics/<id>/<login>-<n> here, or the next free one.
 physics_dir() {  # <id> <login> [new]
   local base="evidence/physics/$1" n=0 d k
