@@ -72,7 +72,8 @@ expect_refusal not-a-sha
 rm -f "$GITHUB_WORKSPACE/base_3/.git/objects/info/alternates"
 timeout() { echo "$3" >> limits; return 124; }
 expect_refusal "$m4" gmmainlocalfail
-[[ $(cat limits) == 20 ]]
+OMA_LOCAL_MAIN_TIMEOUT=11 expect_refusal "$m4" gmmainlocalfail
+[[ $(cat limits) == $'20\n11' ]]
 expect_missing "$m4"
 unset -f timeout
 # fetch_group uses it before adding main to the GitHub fetch
