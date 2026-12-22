@@ -101,13 +101,16 @@ expire
 cat > "$B/tools/verdict_one.sh" <<'SH'
 set -eu
 comment() { :; }
-VERDICT=fault FPATH=proofs/mo-9.lean MODE=new REASON=unavailable
+VERDICT=fault FPATH=${FAULT_PATH:-proofs/mo-9.lean} MODE=new REASON=unavailable
 printf 'fault\n'
 case "$VERDICT" in
 SH
 sed -n '/^  \*)$/,/^esac$/p' "$root/tools/verdict_one.sh" >> "$B/tools/verdict_one.sh"
-case_run fault
-[[ -e "$ROOT/done/fault.3" && -e "$ROOT/done/fault.7.$sha" && ! -e "$ROOT/done/pr.7.$sha" ]]
+for path in proofs/mo-9.lean reductions/mo-9.R1.lean; do
+  rm -f "$ROOT/done/fault.3" "$ROOT/done/fault.7.$sha"
+  FAULT_PATH="$path" case_run fault
+  [[ -e "$ROOT/done/fault.3" && -e "$ROOT/done/fault.7.$sha" && ! -e "$ROOT/done/pr.7.$sha" ]]
+done
 # A subsequent successful review is still admitted and becomes authoritative.
 echo 'echo decided' > "$B/tools/verdict_one.sh"
 case_run success
