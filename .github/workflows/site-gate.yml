@@ -37,8 +37,8 @@ on:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    # (20, not 5: on a day GitHub throttles, the sparse checkout of main alone has taken over 5 minutes)
-    timeout-minutes: 20
+    # (40: three tries of the sparse checkout of main, at most 7 minutes of waiting between them)
+    timeout-minutes: 40
     permissions:
       contents: read
     outputs:
@@ -47,7 +47,49 @@ jobs:
       max: ${{ steps.plan.outputs.max }}
       t0: ${{ steps.plan.outputs.t0 }}
     steps:
+      # (22 Dec, 08:50Z and 10:20Z: one checkout refused with HTTP 429 ended the gate for good. Three tries, as in
+      # batch-pr.yml's batch job; git itself also waits and asks again after a 429.)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        id: co1
+        continue-on-error: true
+        env:
+          GIT_HTTP_MAX_RETRIES: '4'
+          GIT_HTTP_RETRY_AFTER: '20'
+          GIT_HTTP_MAX_RETRY_TIME: '120'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            tools
+      - name: Main could not be read, wait before try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        run: d=$(( 60 + RANDOM % 60 )); echo "::warning title=site-gate::the checkout of main failed; try 2 in $d s"; sleep "$d"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        id: co2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        continue-on-error: true
+        env:
+          GIT_HTTP_MAX_RETRIES: '4'
+          GIT_HTTP_RETRY_AFTER: '20'
+          GIT_HTTP_MAX_RETRY_TIME: '120'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            tools
+      - name: Main could not be read, wait before try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        run: d=$(( 180 + RANDOM % 120 )); echo "::warning title=site-gate::the checkout of main failed; try 3 in $d s"; sleep "$d"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: ${{ steps.co2.outcome == 'failure' }}
+        env:
+          GIT_HTTP_MAX_RETRIES: '4'
+          GIT_HTTP_RETRY_AFTER: '20'
+          GIT_HTTP_MAX_RETRY_TIME: '120'
         with:
           ref: main
           fetch-depth: 1
@@ -167,6 +209,48 @@ jobs:
           if (( 10#$N * 10#$S > 600 )); then d=$(( 10#$W * 600 / 10#$N )); else d=$(( 10#$W * 10#$S )); fi
           echo "worker $W of $N: setup in ${d}s"; sleep "$d"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        id: co1
+        continue-on-error: true
+        env:
+          GIT_HTTP_MAX_RETRIES: '4'
+          GIT_HTTP_RETRY_AFTER: '20'
+          GIT_HTTP_MAX_RETRY_TIME: '120'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            .github
+      - name: Main could not be read, wait before try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        run: d=$(( 60 + RANDOM % 60 )); echo "::warning title=site-gate::the checkout of main failed; try 2 in $d s"; sleep "$d"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        id: co2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        continue-on-error: true
+        env:
+          GIT_HTTP_MAX_RETRIES: '4'
+          GIT_HTTP_RETRY_AFTER: '20'
+          GIT_HTTP_MAX_RETRY_TIME: '120'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            .github
+      - name: Main could not be read, wait before try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        run: d=$(( 180 + RANDOM % 120 )); echo "::warning title=site-gate::the checkout of main failed; try 3 in $d s"; sleep "$d"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: ${{ steps.co2.outcome == 'failure' }}
+        env:
+          GIT_HTTP_MAX_RETRIES: '4'
+          GIT_HTTP_RETRY_AFTER: '20'
+          GIT_HTTP_MAX_RETRY_TIME: '120'
         with:
           ref: main
           fetch-depth: 1
