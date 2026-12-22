@@ -1,33 +1,24 @@
 import OMAReductions.R_Green36_green_36_R1_H2_R1
 
-open Filter
-open scoped Pointwise Classical
+-- Step Green36.green_36.R1.H2.R1.H1: hypothesis H1 of reduction Green36.green_36.R1.H2.R1
+-- Credit: @ryanchard
 
-theorem OMA.solution :
-    OMA.R_Green36_green_36_R1_H2_R1.H1 := by
-  intro hcore d N hd
-  obtain ⟨n, hnN, hn1, H, hAdd, hFin, A, B, hH, hAB, hProp⟩ := hcore d N hd
-  refine ⟨n, hnN, hn1, H, hAdd, hFin, A, B, ?_, ?_, hProp⟩
-  · have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (show 0 < d by omega)
-    have hH_R : ((Nat.card H : ℝ) ^ (d : ℝ)) ≤ (n : ℝ) ^ ((2 * d + 1 : ℕ) : ℝ) := by
-      rw [Real.rpow_natCast, Real.rpow_natCast]
-      exact_mod_cast hH
-    have h1 := Real.rpow_le_rpow (by positivity) hH_R (by positivity : (0 : ℝ) ≤ 1 / (d : ℝ))
-    rw [← Real.rpow_mul (Nat.cast_nonneg _), ← Real.rpow_mul (Nat.cast_nonneg _),
-      mul_one_div_cancel hdpos.ne', Real.rpow_one] at h1
-    have hexp : ((2 * d + 1 : ℕ) : ℝ) * (1 / (d : ℝ)) = 2 + 1 / (d : ℝ) := by
-      push_cast; field_simp [hdpos.ne']
-    rwa [hexp] at h1
+/-- `((n : ℝ) ^ r) ^ d = n ^ m` when `r * d = m`. -/
+lemma OMA_green36_rpow_pow (n d m : ℕ) (r : ℝ) (h : r * d = m) :
+    ((n : ℝ) ^ r) ^ d = (n : ℝ) ^ m := by
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg n), h, Real.rpow_natCast]
+
+theorem OMA.solution : OMA.R_Green36_green_36_R1_H2_R1.H1 := by
+  intro H d N hd
+  obtain ⟨n, hNn, hn, G, _, _, A, B, h1, h2, hP⟩ := H d N hd
+  have hd0 : d ≠ 0 := by omega
+  have hdR : (d : ℝ) ≠ 0 := by exact_mod_cast hd0
+  refine ⟨n, hNn, hn, G, inferInstance, inferInstance, A, B, ?_, ?_, hP⟩
+  · rw [← pow_le_pow_iff_left₀ (Nat.cast_nonneg _) (by positivity) hd0,
+      OMA_green36_rpow_pow n d (2 * d + 1) _ (by push_cast; field_simp)]
+    exact_mod_cast h1
   · intro i
-    have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (show 0 < d by omega)
-    have hAB_R : (n : ℝ) ^ ((2 * d - 1 : ℕ) : ℝ) ≤ (((A i).card : ℝ) * ((B i).card : ℝ)) ^ (d : ℝ) := by
-      rw [Real.rpow_natCast, Real.rpow_natCast]
-      exact_mod_cast hAB i
-    have h1 := Real.rpow_le_rpow (by positivity) hAB_R (by positivity : (0 : ℝ) ≤ 1 / (d : ℝ))
-    rw [← Real.rpow_mul (Nat.cast_nonneg _), ← Real.rpow_mul (by positivity),
-      mul_one_div_cancel hdpos.ne', Real.rpow_one] at h1
-    have hexp : ((2 * d - 1 : ℕ) : ℝ) * (1 / (d : ℝ)) = 2 - 1 / (d : ℝ) := by
-      have h2d : 1 ≤ 2 * d := by omega
-      rw [Nat.cast_sub h2d]
-      push_cast; field_simp [hdpos.ne']
-    rwa [hexp] at h1
+    rw [← pow_le_pow_iff_left₀ (by positivity) (by positivity) hd0,
+      OMA_green36_rpow_pow n d (2 * d - 1) _ (by
+        rw [Nat.cast_sub (by omega)]; push_cast; field_simp)]
+    exact_mod_cast h2 i

@@ -21,15 +21,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_135946.main := by
   · exact ⟨0, by norm_num, e0⟩
   by_cases e1 : g 1 = 1
   · exact ⟨1, by norm_num, e1⟩
-  have hpos : (0 : ℝ) < g 0 - 0 := by
-    have := h0.1
-    rcases this.lt_or_eq with h | h
-    · linarith
-    · exact absurd h.symm e0
-  have hneg : g 1 - 1 < (0 : ℝ) := by
-    have := h1.2
-    rcases this.lt_or_eq with h | h
-    · linarith
-    · exact absurd h e1
-  obtain ⟨c, hc, hc0⟩ := exists_hasDerivWithinAt_eq_of_lt_of_gt (by norm_num) hh hpos hneg
+  obtain ⟨c, hc, hc0⟩ := exists_hasDerivWithinAt_eq_of_lt_of_gt (by norm_num) hh (sub_pos.2 (h0.1.lt_of_ne (Ne.symm e0))) (sub_neg.2 (h1.2.lt_of_ne e1))
   exact ⟨c, Set.Ioo_subset_Icc_self hc, by linarith⟩

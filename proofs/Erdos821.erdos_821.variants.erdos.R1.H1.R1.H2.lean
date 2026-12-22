@@ -1,36 +1,37 @@
 import OMAReductions.R_Erdos821_erdos_821_variants_erdos_R1_H1_R1
 
-/-! A positive power dominates the logarithmic loss. -/
+/-! A logarithmic power is eventually bounded by the square root of the parameter. -/
+
+-- Credit: @Suaffeng
 
 open Filter
 
 theorem OMA.solution : OMA.R_Erdos821_erdos_821_variants_erdos_R1_H1_R1.H2 := by
   intro C
-  have growth : Tendsto (fun t : ℕ => (t : ℝ) ^ 6) atTop atTop :=
-    (tendsto_pow_atTop (by decide : 6 ≠ 0)).comp tendsto_natCast_atTop_atTop
-  have hlog := ((isLittleO_log_rpow_rpow_atTop C
-    (show 0 < (1 / 12 : ℝ) by norm_num)).comp_tendsto growth).bound
-      (show 0 < (1 : ℝ) by norm_num)
-  filter_upwards [hlog, eventually_ge_atTop (2 : ℕ)] with t ht ht2
-  have ht0 : 0 ≤ (t : ℝ) := by positivity
-  have hp : (1 : ℝ) < (t : ℝ) ^ 6 := by
-    apply one_lt_pow₀ _ (by decide)
-    exact_mod_cast (show 1 < t by omega)
-  have hs : (((t : ℝ) ^ 6) ^ (1 / 12 : ℝ)) = Real.sqrt (t : ℝ) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul ht0, Real.sqrt_eq_rpow]
+  have htendsto : Tendsto (fun t : ℕ => (t : ℝ) ^ 6) atTop atTop :=
+    (tendsto_pow_atTop (by decide : (6 : ℕ) ≠ 0)).comp tendsto_natCast_atTop_atTop
+  have hbound := ((isLittleO_log_rpow_rpow_atTop C
+    (by norm_num : (0 : ℝ) < 1 / 12)).comp_tendsto htendsto).bound
+      (by norm_num : (0 : ℝ) < 1)
+  filter_upwards [hbound] with t ht
+  have ht_nonneg : 0 ≤ (t : ℝ) := Nat.cast_nonneg t
+  have hroot :
+      ((t : ℝ) ^ 6) ^ (1 / 12 : ℝ) = Real.sqrt (t : ℝ) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul ht_nonneg]
     norm_num
-  have hlog_le : Real.log ((t : ℝ) ^ 6) ^ C ≤ Real.sqrt (t : ℝ) := by
-    simpa only [Function.comp_apply, hs, one_mul, Real.norm_of_nonneg
-      (Real.rpow_nonneg (Real.log_pos hp).le _), Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-      using ht
-  have hsq : (t.sqrt : ℝ) ^ 2 ≤ (t : ℝ) := by exact_mod_cast Nat.sqrt_le' t
-  have hreal : (t.sqrt : ℝ) ≤ Real.sqrt (t : ℝ) := by
-    nlinarith [Real.sq_sqrt ht0, Real.sqrt_nonneg (t : ℝ)]
-  have hmul : (t.sqrt : ℝ) * Real.log ((t : ℝ) ^ 6) ^ C ≤ (t : ℝ) := by
-    calc
-      _ ≤ Real.sqrt (t : ℝ) * Real.sqrt (t : ℝ) :=
-        mul_le_mul hreal hlog_le (Real.rpow_nonneg (Real.log_pos hp).le _) (Real.sqrt_nonneg _)
-      _ = _ := Real.mul_self_sqrt ht0
+  change ‖Real.log ((t : ℝ) ^ 6) ^ C‖ ≤ 1 * ‖((t : ℝ) ^ 6) ^ (1 / 12 : ℝ)‖ at ht
+  rw [hroot, Real.norm_of_nonneg (Real.sqrt_nonneg _), one_mul] at ht
+  have hlog : Real.log ((t : ℝ) ^ 6) ^ C ≤ Real.sqrt (t : ℝ) :=
+    (Real.le_norm_self _).trans ht
+  have hsquare : (t.sqrt : ℝ) ^ 2 ≤ (t : ℝ) := by exact_mod_cast Nat.sqrt_le' t
+  have hsqrt : (t.sqrt : ℝ) ≤ Real.sqrt (t : ℝ) := Real.le_sqrt_of_sq_le hsquare
   push_cast
-  rw [mul_assoc, show (t : ℝ)^6 = (t : ℝ)^5 * t by ring]
-  exact mul_le_mul_of_nonneg_left hmul (by positivity)
+  calc
+    (t : ℝ) ^ 5 * (t.sqrt : ℝ) * Real.log ((t : ℝ) ^ 6) ^ C
+        ≤ (t : ℝ) ^ 5 * (t.sqrt : ℝ) * Real.sqrt (t : ℝ) :=
+      mul_le_mul_of_nonneg_left hlog (by positivity)
+    _ ≤ (t : ℝ) ^ 5 * Real.sqrt (t : ℝ) * Real.sqrt (t : ℝ) :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hsqrt (by positivity))
+        (Real.sqrt_nonneg _)
+    _ = (t : ℝ) ^ 6 := by
+      rw [mul_assoc, ← pow_two, Real.sq_sqrt ht_nonneg, ← pow_succ]

@@ -1,8 +1,8 @@
 import OMAStatements.S_oeis_a057652
 /-!
-Seven initial lucky-sieve stages impose periodic constraints on surviving values.
-The residue certificate applies these constraints to selected differences
-`n - 2^e`, refining the modulus at each step until no residue remains.
+The seven-stage lucky-sieve obstruction comes from the first proof, #86952.
+A fixed set of 31 exponents covers all residues. Each obstruction repeats at
+intervals of 180 exponents for as long as the difference is at least 101.
 -/
 
 namespace OMA.A057652Proof
@@ -42,23 +42,19 @@ private theorem drop_subset (k i : ℕ) (a : List ℕ) : dropEvery k i a ⊆ a :
   induction a generalizing i with
   | nil => simp [dropEvery]
   | cons x xs ih =>
-    intro y hy
-    simp only [dropEvery] at hy
-    split at hy
-    · exact List.mem_cons_of_mem _ (ih _ hy)
-    · rcases List.mem_cons.mp hy with h | h
-      · exact List.mem_cons.mpr (Or.inl h)
-      · exact List.mem_cons_of_mem _ (ih _ h)
+    simp only [dropEvery]
+    split
+    · exact List.subset_cons_of_subset _ (ih _)
+    · exact List.cons_subset_cons _ (ih _)
 
 private theorem sieve_subset (f j : ℕ) (a : List ℕ) : luckySieve f j a ⊆ a := by
   induction f generalizing j a with
   | zero => exact fun _ h => h
   | succ f ih =>
-    intro x hx
-    simp only [luckySieve] at hx
-    split at hx
-    · exact hx
-    · exact drop_subset _ _ _ (ih _ _ hx)
+    simp only [luckySieve]
+    split
+    · exact fun _ h => h
+    · exact List.Subset.trans (ih ..) (drop_subset ..)
 
 private def passes : List ℕ → ℕ → Bool
   | [], _ => true
@@ -111,12 +107,8 @@ private theorem sieve_passes (ks : List ℕ) (f j x : ℕ) (p a : List ℕ)
         omega
 
 private theorem odds_prefix {s t : ℕ} (h : s ≤ t) : odds s <+: odds t := by
-  induction t with
-  | zero => simp [show s = 0 by omega]
-  | succ t ih =>
-    rcases Nat.eq_or_lt_of_le h with rfl | hlt
-    · exact ⟨[], by simp⟩
-    · exact (ih (by omega)).trans ⟨[2 * t + 1], by simp [odds, List.range_succ]⟩
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le h
+  exact List.IsPrefix.map _ ⟨_, List.range_add.symm⟩
 
 private theorem lucky_odd {x : ℕ} (h : IsLucky x) : x % 2 = 1 := by
   have hx := sieve_subset _ _ _ h
@@ -166,12 +158,8 @@ private theorem passes_shift (ks : List ℕ) (p r q : ℕ) (h : period ks p = tr
   | nil => rfl
   | cons k ks ih =>
     simp only [period, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at h
-    have hp : p = k * (p / k) := by
-      have he := Nat.mod_add_div p k
-      omega
-    have he : r + p * q = r + k * (p / k * q) := by
-      conv_lhs => rw [hp]
-      rw [Nat.mul_assoc]
+    have he : r + p*q = r + k*(p/k*q) := by
+      rw [← Nat.mul_assoc, Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero h.1.2)]
     have hm : (r + p * q) % k = r % k := by rw [he, Nat.add_mul_mod_self_left]
     have hd : (r + p * q) / k = r / k + p / k * q := by
       rw [he, Nat.add_mul_div_left _ _ (Nat.pos_of_ne_zero h.1.1)]
@@ -201,112 +189,91 @@ private theorem survives_mod (ks : List ℕ) (p x : ℕ) (h : period ks p = true
     exact Nat.add_mul_div_left _ _ (by decide)
   simp only [survives, Nat.add_mul_mod_self_left, hd, passes_shift _ _ _ _ h]
 
-private theorem diff_mod (n a m : ℕ) (ha : a ≤ n) (hm : 0 < m) :
-    (n - a) % m = (n % m + m - a % m) % m := by
-  apply Nat.ModEq.add_right_cancel (Nat.mod_modEq a m).symm
-  change (n - a + a) % m = ((n % m + m - a % m) + a % m) % m
-  rw [Nat.sub_add_cancel ha, Nat.sub_add_cancel (by have := Nat.mod_lt a hm; omega)]
-  simp
+private def E := [1,4,3,17,2,43,78,28,52,51,99,33,80,81,35,83,8,32,65,55,54,6,5,22,29,53,70,76,77,82,124]
 
-private def liftResidues (m p : ℕ) (rs : List ℕ) : List ℕ :=
-  (List.range (m / p)).flatMap fun i => rs.map fun r => r + p * i
+-- Refine each residue only while all previously tested stages permit it.
+private def cover (p r : ℕ) : List (ℕ × ℕ) → Bool
+  | [] => false
+  | (h,t) :: ls =>
+    (0 < t) && (2*t % p == 0) && (122850 % (2*t) == 0) && period (stages.take h) t &&
+    (List.range (2*t/p)).all fun j =>
+      let a := r + p*j
+      E.any (fun e => !survives (stages.take h) ((a + 2*t - 2^e % (2*t)) % (2*t))) ||
+        cover (2*t) a ls
 
-private theorem mem_lift {n m p : ℕ} {rs : List ℕ} (hp : 0 < p)
-    (hd : p ∣ m) (hm : 0 < m) (hn : n % p ∈ rs) :
-    n % m ∈ liftResidues m p rs := by
-  have hi : n % m / p < m / p := by
-    apply (Nat.div_lt_iff_lt_mul hp).2
-    rw [Nat.div_mul_cancel hd]
-    exact Nat.mod_lt n hm
-  apply List.mem_flatMap.mpr
-  refine ⟨n % m / p, List.mem_range.mpr hi, List.mem_map.mpr ?_⟩
-  refine ⟨n % p, hn, ?_⟩
-  rw [← Nat.mod_mod_of_dvd n hd, Nat.mod_add_div]
+private def obstruction (n e : ℕ) :=
+  ∀ x ≥ 101, x + 2^e ≡ n [MOD 122850] → ¬ IsLucky x
 
-private def screen (p t : ℕ) (ks es rs : List ℕ) : List ℕ :=
-  (liftResidues (2 * t) p rs).filter fun r =>
-    es.all fun e => survives ks ((r + 2 * t - 2 ^ e % (2 * t)) % (2 * t))
+private theorem sound (ls : List (ℕ × ℕ)) (n p : ℕ) (hp : 0 < p)
+    (hc : cover p (n%p) ls = true) : ∃ e ∈ E, obstruction n e := by
+  induction ls generalizing p with
+  | nil => simp [cover] at hc
+  | cons l ls ih =>
+    obtain ⟨h,t⟩ := l
+    simp only [cover, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
+    obtain ⟨⟨⟨⟨ht, hd⟩, hM⟩, hper⟩, hall⟩ := hc
+    let m := 2*t
+    have hd' : p ∣ m := Nat.dvd_of_mod_eq_zero hd
+    have hm : 0 < m := by dsimp [m]; omega
+    have hj : n%m/p < m/p := (Nat.div_lt_iff_lt_mul hp).2
+      (by rw [Nat.div_mul_cancel hd']; exact Nat.mod_lt _ hm)
+    have heq : n%p + p*(n%m/p) = n%m := by
+      rw [← Nat.mod_mod_of_dvd n hd', Nat.mod_add_div]
+    have hh := List.all_eq_true.mp hall _ (List.mem_range.mpr hj)
+    rw [heq, Bool.or_eq_true] at hh
+    rcases hh with hh | hh
+    · obtain ⟨e,he,hh⟩ := List.any_eq_true.mp hh
+      refine ⟨e,he,?_⟩
+      intro x hx hxmod hl
+      have hu : x ≡ n%m + m - 2^e%m [MOD m] := by
+        apply Nat.ModEq.add_right_cancel (Nat.mod_modEq (2^e) m).symm
+        rw [Nat.sub_add_cancel (by have := Nat.mod_lt (2^e) hm; omega)]
+        exact (hxmod.of_dvd (Nat.dvd_of_mod_eq_zero hM)).trans (by simp [Nat.ModEq, m])
+      change (!survives (stages.take h) ((n%m + m - 2^e%m)%m)) = true at hh
+      rw [← show x % m = _ from hu, survives_mod _ _ _ hper] at hh
+      simp [survives, lucky_odd hl, lucky_passes hx hl (List.take_prefix ..)] at hh
+    · exact ih m hm hh
 
-private theorem screen_mem {n p t : ℕ} {ks es rs : List ℕ}
-    (hp : 0 < p) (ht : 0 < t) (hd : p ∣ 2 * t)
-    (hk : ks <+: stages) (hper : period ks t = true)
-    (hl : ∀ e ∈ es, 101 ≤ n - 2 ^ e ∧ IsLucky (n - 2 ^ e))
-    (hn : n % p ∈ rs) : n % (2 * t) ∈ screen p t ks es rs := by
-  have hm : 0 < 2 * t := by omega
-  refine List.mem_filter.mpr ⟨mem_lift hp hd hm hn, List.all_eq_true.mpr ?_⟩
-  intro e he
-  obtain ⟨hb, hs⟩ := hl e he
-  rw [← diff_mod n _ _ (by omega) hm, survives_mod _ _ _ hper]
-  simp [survives, lucky_odd hs, lucky_passes hb hs hk]
-
-private structure Screen where
-  halfModulus : ℕ
-  stageCount : ℕ
-  exponents : List ℕ
-
-private def screens : List Screen :=
-  [⟨3, 1, [1, 2]⟩,
-   ⟨21, 2, [1, 2, 3, 4, 5]⟩,
-   ⟨63, 3, [1, 2, 4]⟩,
-   ⟨819, 4, [1, 2, 3, 4, 5, 6, 7]⟩,
-   ⟨4095, 5, [7, 2, 5, 4, 3]⟩,
-   ⟨12285, 6, [4, 16, 28, 7, 19, 31, 3, 15, 27, 2, 14, 26]⟩,
-   ⟨61425, 7, [1, 6, 8, 9, 11, 30, 32, 33, 35, 54, 57, 78, 80, 81, 83,
-               2, 4, 5, 10, 22, 28, 29, 34, 52, 53, 70, 76, 77, 82, 124]⟩]
-
-private def runScreens (p : ℕ) (rs : List ℕ) : List Screen → List ℕ
-  | [] => rs
-  | s :: ss =>
-    runScreens (2 * s.halfModulus)
-      (screen p s.halfModulus (stages.take s.stageCount) s.exponents rs) ss
-
-private def valid (p : ℕ) : List Screen → Bool
-  | [] => true
-  | s :: ss =>
-    (s.halfModulus != 0) && (2 * s.halfModulus % p == 0) &&
-    period (stages.take s.stageCount) s.halfModulus &&
-    s.exponents.all (fun e => (e != 0) && (e ≤ 124)) &&
-    valid (2 * s.halfModulus) ss
-
-private theorem run_nonempty {n p : ℕ} {rs : List ℕ} {ss : List Screen}
-    (hp : 0 < p) (hv : valid p ss = true)
-    (hl : ∀ e : ℕ, 0 < e → e ≤ 124 → 101 ≤ n - 2 ^ e ∧ IsLucky (n - 2 ^ e))
-    (hr : n % p ∈ rs) : (runScreens p rs ss) ≠ [] := by
-  induction ss generalizing p rs with
-  | nil =>
-    intro he
-    change rs = [] at he
-    subst rs
-    exact List.not_mem_nil hr
-  | cons s ss ih =>
-    simp only [valid, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at hv
-    obtain ⟨⟨⟨⟨ht, hd⟩, hper⟩, he⟩, hv⟩ := hv
-    have hm : 0 < 2 * s.halfModulus := by omega
-    apply ih hm hv
-    refine screen_mem hp (Nat.pos_of_ne_zero ht) (Nat.dvd_iff_mod_eq_zero.mpr hd)
-      (List.take_prefix _ _) hper ?_ hr
-    intro e hem
-    have hh := List.all_eq_true.mp he e hem
-    simp only [Bool.and_eq_true, bne_iff_ne, decide_eq_true_eq] at hh
-    exact hl e (Nat.pos_of_ne_zero hh.1) hh.2
+private def layers := [(1,3),(2,21),(3,63),(4,819),(5,4095),(6,12285),(7,61425)]
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-private theorem certificate : runScreens 1 [0] screens = [] := by decide
+set_option maxHeartbeats 3000000 in
+private theorem certificate : cover 1 0 layers = true := by decide +kernel
 
-private theorem bounded {n : ℕ} (hn : n ∈ S) : n < 2 ^ 124 + 101 := by
-  by_contra! hb
-  have hl (e : ℕ) (he : 0 < e) (hle : e ≤ 124) :
-      101 ≤ n - 2 ^ e ∧ IsLucky (n - 2 ^ e) := by
-    have hpow : (2 : ℕ) ^ e ≤ 2 ^ 124 := Nat.pow_le_pow_right (by decide) hle
-    have hlo : 1 < (2 : ℕ) ^ e := one_lt_pow₀ (by decide) (by omega)
-    exact ⟨by omega, hn e hlo (by omega)⟩
-  exact run_nonempty (p := 1) (rs := [0]) (ss := screens)
-    (by decide) (by decide) hl (by simp [Nat.mod_one]) certificate
+private theorem cycle (e j : ℕ) (he : 0 < e) : 2^(e+180*j) ≡ 2^e [MOD 122850] := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero he.ne'
+  induction j with
+  | zero => simp only [Nat.mul_zero,Nat.add_zero]; rfl
+  | succ j ih =>
+    have h : 2^181 ≡ 2 [MOD 122850] := by decide
+    calc
+      _ = 2^181 * 2^(k+180*j) := by rw [← pow_add]; congr 1; omega
+      _ ≡ 2 * 2^(k+180*j) [MOD 122850] := h.mul_right _
+      _ = 2^(k+1+180*j) := by rw [← pow_succ']; congr 1; omega
+      _ ≡ _ [MOD 122850] := ih
 
-theorem finite : S.Finite :=
-  (Set.finite_Iio (2 ^ 124 + 101)).subset fun _ h => bounded h
+/-- One progression of exponents is excluded for each n, with absolute period 180. -/
+theorem progression (n : ℕ) : ∃ e ∈ E, 0 < e ∧ e ≤ 124 ∧ ∀ j,
+    2^(e+180*j) + 101 ≤ n → ¬ IsLucky (n - 2^(e+180*j)) := by
+  obtain ⟨e,he,hs⟩ := sound layers n 1 (by decide) (by simpa only [Nat.mod_one] using certificate)
+  have hb : E.all (fun k => decide (0 < k ∧ k ≤ 124)) = true := by decide
+  obtain ⟨h₁,h₂⟩ := of_decide_eq_true (List.all_eq_true.mp hb e he)
+  refine ⟨e,he,h₁,h₂,?_⟩
+  intro j hj
+  apply hs _ (by omega)
+  simpa only [Nat.sub_add_cancel (show 2^(e+180*j) ≤ n by omega)] using
+    (cycle e j h₁).symm.add_left (n - 2^(e+180*j))
 
 end OMA.A057652Proof
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a057652.main := OMA.A057652Proof.finite
+open OMA.S_oeis_a057652 OMA.A057652Proof in
+theorem OMA.solution : type_of% @OMA.S_oeis_a057652.main := by
+  apply (Set.finite_Iio (2^124+101)).subset
+  intro n hn
+  change n < 2^124+101
+  by_contra! h
+  obtain ⟨e,_,he,hle,hj⟩ := progression n
+  have := Nat.pow_le_pow_right (by decide : 0 < 2) hle
+  have hbad := hj 0 (by simpa using (show 2^e+101 ≤ n by omega))
+  simp only [Nat.mul_zero, Nat.add_zero] at hbad
+  exact hbad (hn e (one_lt_pow₀ (by decide) he.ne') (by omega))

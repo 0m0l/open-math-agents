@@ -19,6 +19,14 @@ used under Apache-2.0 and adapted to this statement.
 
 open OMA.S_arxiv_2502_21050
 
+def Mz : List ℤ := [1, 1, 2, 4, 9, 21, 51, 127, 323, 835, 2188, 5798, 15511, 41835, 113634, 310572,
+  853467]
+
+def stp (l : List ℤ) : List ℤ :=
+  (List.range 17).map fun n => ∑ k ∈ Finset.range (n + 1), l.getD k 0 * Mz.getD (n - k) 0
+
+def E0 : List ℤ := [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 10000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2502_21050.main) := by
@@ -31,63 +39,26 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2502_21050.main) := by
   have catalan_value_6 : catalan 6 = 132 := by decide +kernel
   have catalan_value_7 : catalan 7 = 429 := by decide +kernel
   have catalan_value_8 : catalan 8 = 1430 := by decide +kernel
-  -- Normalize the seventeen finite Motzkin sums in this single certificate.
   have motzkin_values (n : ℕ) (hn : n < 17) :
-      motzkin n = ([1, 1, 2, 4, 9, 21, 51, 127, 323, 835, 2188, 5798, 15511, 41835, 113634, 310572,
-        853467] : List ℤ).getD n 0 := by
+      motzkin n = Mz.getD n 0 := by
     interval_cases n <;>
-      norm_num [motzkin, Finset.sum_range_succ, Nat.choose, catalan_two, catalan_three,
+      norm_num [Mz, motzkin, Finset.sum_range_succ, Nat.choose, catalan_two, catalan_three,
         catalan_value_4, catalan_value_5, catalan_value_6, catalan_value_7, catalan_value_8]
-  have power_1_values (n : ℕ) (hn : n < 17) :
-      convolutionPower 1 n = ([1, 1, 2, 4, 9, 21, 51, 127, 323, 835, 2188, 5798, 15511, 41835,
-        113634, 310572, 853467] : List ℤ).getD n 0 := by
-    change (∑ k ∈ Finset.range (n + 1), convolutionPower 0 k * motzkin (n - k)) = _
-    interval_cases n <;> norm_num [Finset.sum_range_succ, power_zero, motzkin_values]
-  have power_2_values (n : ℕ) (hn : n < 17) :
-      convolutionPower 2 n = ([1, 2, 5, 12, 30, 76, 196, 512, 1353, 3610, 9713, 26324, 71799,
-        196938, 542895, 1503312, 4179603] : List ℤ).getD n 0 := by
-    change (∑ k ∈ Finset.range (n + 1), convolutionPower 1 k * motzkin (n - k)) = _
-    interval_cases n <;> norm_num [Finset.sum_range_succ, power_1_values, motzkin_values]
-  have power_3_values (n : ℕ) (hn : n < 17) :
-      convolutionPower 3 n = ([1, 3, 9, 25, 69, 189, 518, 1422, 3915, 10813, 29964, 83304, 232323,
-        649845, 1822824, 5126520, 14453451] : List ℤ).getD n 0 := by
-    change (∑ k ∈ Finset.range (n + 1), convolutionPower 2 k * motzkin (n - k)) = _
-    interval_cases n <;> norm_num [Finset.sum_range_succ, power_2_values, motzkin_values]
-  have power_4_values (n : ℕ) (hn : n < 17) :
-      convolutionPower 4 n = ([1, 4, 14, 44, 133, 392, 1140, 3288, 9438, 27016, 77220, 220584,
-        630084, 1800384, 5147328, 14727168, 42171849] : List ℤ).getD n 0 := by
-    change (∑ k ∈ Finset.range (n + 1), convolutionPower 3 k * motzkin (n - k)) = _
-    interval_cases n <;> norm_num [Finset.sum_range_succ, power_3_values, motzkin_values]
-  have power_5_values (n : ℕ) (hn : n < 17) :
-      convolutionPower 5 n = ([1, 5, 20, 70, 230, 726, 2235, 6765, 20240, 60060, 177177, 520455,
-        1524120, 4453320, 12991230, 37854954, 110218905] : List ℤ).getD n 0 := by
-    change (∑ k ∈ Finset.range (n + 1), convolutionPower 4 k * motzkin (n - k)) = _
-    interval_cases n <;> norm_num [Finset.sum_range_succ, power_4_values, motzkin_values]
-  have power_6_values (n : ℕ) (hn : n < 17) :
-      convolutionPower 6 n = ([1, 6, 27, 104, 369, 1242, 4037, 12804, 39897, 122694, 373581,
-        1128816, 3390582, 10136556, 30192102, 89662216, 265640691] : List ℤ).getD n 0 := by
-    change (∑ k ∈ Finset.range (n + 1), convolutionPower 5 k * motzkin (n - k)) = _
-    interval_cases n <;> norm_num [Finset.sum_range_succ, power_5_values, motzkin_values]
-  have power_7_values (n : ℕ) (hn : n < 17) :
-      convolutionPower 7 n = ([1, 7, 35, 147, 560, 2002, 6853, 22737, 73710, 234780, 737646,
-        2292654, 7064316, 21615160, 65759570, 199117226, 600560037] : List ℤ).getD n 0 := by
-    change (∑ k ∈ Finset.range (n + 1), convolutionPower 6 k * motzkin (n - k)) = _
-    interval_cases n <;> norm_num [Finset.sum_range_succ, power_6_values, motzkin_values]
-  have power_8_values (n : ℕ) (hn : n < 17) :
-      convolutionPower 8 n = ([1, 8, 44, 200, 814, 3080, 11076, 38376, 129285, 426192, 1381080,
-        4414288, 13952308, 43695440, 135802120, 419367696, 1288054878] : List ℤ).getD n 0 := by
-    change (∑ k ∈ Finset.range (n + 1), convolutionPower 7 k * motzkin (n - k)) = _
-    interval_cases n <;> norm_num [Finset.sum_range_succ, power_7_values, motzkin_values]
-  have power_9_values (n : ℕ) (hn : n < 17) :
-      convolutionPower 9 n = ([1, 9, 54, 264, 1143, 4563, 17199, 62127, 217242, 740554, 2473704,
-        8127972, 26347110, 84448350, 268127145, 844521291, 2641866894] : List ℤ).getD n 0 := by
-    change (∑ k ∈ Finset.range (n + 1), convolutionPower 8 k * motzkin (n - k)) = _
-    interval_cases n <;> norm_num [Finset.sum_range_succ, power_8_values, motzkin_values]
-  -- Independently generated by fraction-free elimination on [sample | identity].
-  -- These data are untrusted inputs: result proves lower * sample = upper.
-  let sample : Matrix (Fin 9) (Fin 9) ℤ :=
-    fun i j => ([1, 9, 54, 264, 1143, 4563, 17199, 62127, 217242, 740554, 2473704, 8127972,
-        26347110, 84448350, 268127145, 844521291, 2641866894] : List ℤ).getD (i.val + j.val) 0
+  have pw : ∀ r, ∀ n < 17, convolutionPower r n = ((stp^[r]) E0).getD n 0 := by
+    intro r
+    induction r with
+    | zero => intro n hn; rw [power_zero]; interval_cases n <;> simp [E0]
+    | succ r ih =>
+      intro n hn
+      rw [Function.iterate_succ_apply']
+      change (∑ k ∈ Finset.range (n + 1), convolutionPower r k * motzkin (n - k)) = _
+      simp only [stp, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hn,
+        Option.map_some, Option.getD_some]
+      refine Finset.sum_congr rfl fun k hk => ?_
+      have hk' := Finset.mem_range.mp hk
+      rw [ih k (by omega), motzkin_values (n - k) (by omega)]
+      rfl
+  let sample : Matrix (Fin 9) (Fin 9) ℤ := fun i j => ((stp^[9]) E0).getD (i.val + j.val) 0
   let lower : Matrix (Fin 9) (Fin 9) ℤ :=
     !![1, 0, 0, 0, 0, 0, 0, 0, 0;
       -9, 1, 0, 0, 0, 0, 0, 0, 0;
@@ -112,7 +83,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2502_21050.main) := by
   have hankel_matrix : (fun i j : Fin 9 => convolutionPower 9 (i.val + j.val)) =
       sample := by
     funext i j
-    exact power_9_values (i.val + j.val) (by omega)
+    exact pw 9 _ (by omega)
   have lower_times_sample : lower * sample = upper := by
     dsimp only [lower, sample, upper]
     decide +kernel

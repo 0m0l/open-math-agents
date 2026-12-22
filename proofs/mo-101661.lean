@@ -1,285 +1,199 @@
 import OMAStatements.S_mo_101661
+import Mathlib
 
-open Real Filter Topology
+namespace OMA.W232
 
-private lemma strongConvexOn_first_order {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℝ} {m : ℝ}
-    (hf_diff : Differentiable ℝ f) (hf_sc : StrongConvexOn Set.univ m f)
-    (x y : EuclideanSpace ℝ (Fin n)) :
-    f x + inner ℝ (gradient f x) (y - x) + m / 2 * ‖y - x‖ ^ 2 ≤ f y := by
-  let γ : ℝ → EuclideanSpace ℝ (Fin n) := fun s ↦ x + s • (y - x)
-  have hγ : HasDerivAt γ (y - x) 0 := by
-    simpa [γ] using ((hasDerivAt_id (0 : ℝ)).smul_const (y - x)).const_add x
-  have hcomp : HasDerivAt (fun s ↦ f (γ s)) (inner ℝ (gradient f x) (y - x)) 0 := by
-    have h1 : HasFDerivAt f (fderiv ℝ f (γ 0)) (γ 0) := (hf_diff (γ 0)).hasFDerivAt
-    have h2 := h1.comp_hasDerivAt 0 hγ
-    have hγ0 : γ 0 = x := by simp [γ]
-    rw [hγ0] at h2
-    rwa [← inner_gradient_left] at h2
-  have htend_lhs :
-      Tendsto (fun s : ℝ ↦ (f (γ s) - f x) / s) (𝓝[>] 0)
-        (𝓝 (inner ℝ (gradient f x) (y - x))) := by
-    have h := hcomp.tendsto_slope_zero_right
-    simpa [γ, slope_def_field, div_eq_inv_mul] using h
-  have htend_rhs :
-      Tendsto (fun s : ℝ ↦ f y - f x - (1 - s) * (m / 2 * ‖x - y‖ ^ 2)) (𝓝[>] 0)
-        (𝓝 (f y - f x - m / 2 * ‖x - y‖ ^ 2)) := by
-    have hcont : Continuous (fun s : ℝ ↦ f y - f x - (1 - s) * (m / 2 * ‖x - y‖ ^ 2)) :=
-      continuous_const.sub ((continuous_const.sub continuous_id).mul continuous_const)
-    have h0 : Tendsto (fun s : ℝ ↦ f y - f x - (1 - s) * (m / 2 * ‖x - y‖ ^ 2)) (𝓝[>] (0 : ℝ))
-        (𝓝 (f y - f x - (1 - 0) * (m / 2 * ‖x - y‖ ^ 2))) :=
-      (hcont.continuousAt (x := (0 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
-    simpa using h0
-  have hle :
-      (fun s : ℝ ↦ (f (γ s) - f x) / s) ≤ᶠ[𝓝[>] 0]
-        (fun s : ℝ ↦ f y - f x - (1 - s) * (m / 2 * ‖x - y‖ ^ 2)) := by
-    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with s hs
-    have hs0 : 0 < s := hs.1
-    have hs1 : 0 ≤ 1 - s := by linarith [hs.2]
-    have hcomb : (1 - s) • x + s • y = γ s := by
-      simp [γ, sub_smul, smul_sub]
-      abel
-    have hsc := hf_sc.2 (Set.mem_univ x) (Set.mem_univ y) hs1 hs0.le (by ring)
-    rw [hcomb, smul_eq_mul, smul_eq_mul] at hsc
-    rw [div_le_iff₀ hs0]
-    nlinarith
-  have hlim := le_of_tendsto_of_tendsto htend_lhs htend_rhs hle
-  rw [norm_sub_rev] at hlim
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+lemma inner_grad (φ : E → ℝ) (x v : E) : inner ℝ (gradient φ x) v = fderiv ℝ φ x v := by
+  unfold gradient
+  exact InnerProductSpace.toDual_symm_apply
+
+omit [CompleteSpace E] in
+lemma conv_fd {φ : E → ℝ} (hφ : ConvexOn ℝ Set.univ φ) (hd : Differentiable ℝ φ) (x y : E) :
+    φ x + fderiv ℝ φ x (y - x) ≤ φ y := by
+  have hc : ConvexOn ℝ Set.univ (φ ∘ (AffineMap.lineMap x y : ℝ →ᵃ[ℝ] E)) := by
+    simpa using hφ.comp_affineMap (AffineMap.lineMap x y : ℝ →ᵃ[ℝ] E)
+  have hder : HasDerivAt (φ ∘ (AffineMap.lineMap x y : ℝ →ᵃ[ℝ] E)) (fderiv ℝ φ x (y - x)) (0:ℝ) := by
+    have h1 : HasFDerivAt φ (fderiv ℝ φ x) ((AffineMap.lineMap x y : ℝ →ᵃ[ℝ] E) (0:ℝ)) := by
+      simpa using (hd x).hasFDerivAt
+    exact h1.comp_hasDerivAt 0 AffineMap.hasDerivAt_lineMap
+  have := hc.le_slope_of_hasDerivAt (Set.mem_univ 0) (Set.mem_univ 1) zero_lt_one hder
+  simp [slope] at this
+  have e := map_sub (fderiv ℝ φ x) y x
   linarith
 
-private lemma convexOn_first_order {n : ℕ} {g : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hg_diff : Differentiable ℝ g) (hg_conv : ConvexOn ℝ Set.univ g)
-    (x y : EuclideanSpace ℝ (Fin n)) :
-    g x + inner ℝ (gradient g x) (y - x) ≤ g y := by
-  have h := strongConvexOn_first_order hg_diff (strongConvexOn_zero.mpr hg_conv) x y
+omit [CompleteSpace E] in
+lemma sconv_fd {f : E → ℝ} {μ : ℝ} (hf : StrongConvexOn Set.univ μ f) (hd : Differentiable ℝ f)
+    (x y : E) : f x + fderiv ℝ f x (y - x) + μ / 2 * ‖y - x‖ ^ 2 ≤ f y := by
+  rw [strongConvexOn_iff_convex] at hf
+  have hn : ∀ z : E, HasFDerivAt (fun x : E => ‖x‖ ^ 2) (2 • (innerSL ℝ z)) z :=
+    fun z => (hasStrictFDerivAt_norm_sq z).hasFDerivAt
+  have hd' : Differentiable ℝ (fun x => f x - μ / 2 * ‖x‖ ^ 2) :=
+    fun z => ((hd z).hasFDerivAt.sub ((hn z).const_mul (μ / 2))).differentiableAt
+  have h := conv_fd hf hd' x y
+  have e : fderiv ℝ (fun x => f x - μ / 2 * ‖x‖ ^ 2) x (y - x) =
+      fderiv ℝ f x (y - x) - μ * inner ℝ x (y - x) := by
+    have hh := ((hd x).hasFDerivAt.sub ((hn x).const_mul (μ / 2))).fderiv
+    change fderiv ℝ (fun x => f x - μ / 2 * ‖x‖ ^ 2) x = _ at hh
+    rw [hh]
+    simp
+    ring
+  rw [e] at h
+  have e2 : ‖y - x‖ ^ 2 = ‖y‖ ^ 2 - ‖x‖ ^ 2 - 2 * inner ℝ x (y - x) := by
+    rw [@norm_sub_sq_real, inner_sub_right, real_inner_self_eq_norm_sq, real_inner_comm]
+    ring
+  rw [e2]
   linarith
 
-private lemma penalized_lower_bound {n : ℕ} {f g : EuclideanSpace ℝ (Fin n) → ℝ} {μ : ℝ}
-    {xs : EuclideanSpace ℝ (Fin n)}
-    (hμ : 0 < μ)
-    (hf_diff : Differentiable ℝ f) (hg_diff : Differentiable ℝ g)
-    (hf_sc : StrongConvexOn Set.univ μ f)
-    (hg_min : ∀ y, g xs ≤ g y)
-    (hf_min : ∀ y, (∀ w, g y ≤ g w) → f xs ≤ f y)
-    {η : ℝ} (hη : 0 < η) :
-    ∃ T : ℝ, 1 ≤ T ∧ ∀ t : ℝ, T ≤ t → ∀ z : EuclideanSpace ℝ (Fin n),
-      -η ≤ t * (g z - g xs) + (f z - f xs) := by
-  let C : ℝ := ‖gradient f xs‖
-  let M : ℝ := C ^ 2 / (2 * μ)
-  let R : ℝ := 2 * C / μ + 1
-  have hC : 0 ≤ C := norm_nonneg _
-  have hM : 0 ≤ M := by positivity
-  have hR : 0 ≤ R := by positivity
-  have hf_quad : ∀ z, f xs - C * ‖z - xs‖ + μ / 2 * ‖z - xs‖ ^ 2 ≤ f z := by
-    intro z
-    have h1 := strongConvexOn_first_order hf_diff hf_sc xs z
-    have h2 : -C * ‖z - xs‖ ≤ inner ℝ (gradient f xs) (z - xs) := by
-      have hcs := abs_real_inner_le_norm (gradient f xs) (z - xs)
-      linarith [neg_le_of_abs_le hcs]
-    linarith
-  have hf_lb : ∀ z, -M ≤ f z - f xs := by
-    intro z
-    have h1 := hf_quad z
-    have hsq : 0 ≤ μ / 2 * (‖z - xs‖ - C / μ) ^ 2 := by positivity
-    have hne : μ ≠ 0 := hμ.ne'
-    have hid : μ / 2 * (‖z - xs‖ - C / μ) ^ 2 =
-        μ / 2 * ‖z - xs‖ ^ 2 - C * ‖z - xs‖ + M := by
-      simp only [M]
-      field_simp [hne]
-      ring
-    linarith
-  have hf_out : ∀ z, R < ‖z - xs‖ → f xs < f z := by
-    intro z hz
-    have h1 := hf_quad z
-    have hpos : 0 < ‖z - xs‖ := lt_of_le_of_lt hR hz
-    have h2 : C < μ / 2 * ‖z - xs‖ := by
-      have h3 : 2 * C / μ < ‖z - xs‖ := by linarith
-      have h4 : 2 * C < ‖z - xs‖ * μ := (div_lt_iff₀ hμ).mp h3
-      linarith
-    have h3 : 0 < ‖z - xs‖ * (μ / 2 * ‖z - xs‖ - C) := mul_pos hpos (sub_pos.mpr h2)
+lemma pen [ProperSpace E] {f g : E → ℝ} {μ : ℝ} (hμ : 0 < μ) (hf : StrongConvexOn Set.univ μ f)
+    (hdf : Differentiable ℝ f) (hdg : Differentiable ℝ g) (xs : E) (hxs : ∀ y, g xs ≤ g y)
+    (hmin : ∀ y, (∀ w, g y ≤ g w) → f xs ≤ f y) (ε : ℝ) (hε : 0 < ε) :
+    ∃ T : ℝ, 0 < T ∧ ∀ t, T ≤ t → ∀ y, f xs - ε ≤ f y + t * (g y - g xs) := by
+  set S : Set E := {y | f y ≤ f xs - ε} with hS
+  have hcl : IsClosed S := isClosed_le hdf.continuous continuous_const
+  have hbd : Bornology.IsBounded S := by
+    refine (Metric.isBounded_closedBall (x := xs) (r := 2 * ‖fderiv ℝ f xs‖ / μ)).subset (fun y hy => ?_)
+    have h1 := sconv_fd hf hdf xs y
+    have h2 : f y ≤ f xs - ε := hy
+    have h3 : |fderiv ℝ f xs (y - xs)| ≤ ‖fderiv ℝ f xs‖ * ‖y - xs‖ := by
+      rw [← Real.norm_eq_abs]; exact (fderiv ℝ f xs).le_opNorm _
+    have h4 := (abs_le.1 h3).1
+    rw [Metric.mem_closedBall, dist_eq_norm, le_div_iff₀ hμ]
+    by_contra hcon
+    have hcon := not_le.mp hcon
+    have hr : 0 ≤ ‖y - xs‖ := norm_nonneg _
+    have hD : 0 ≤ ‖fderiv ℝ f xs‖ := norm_nonneg _
     nlinarith
-  let K : Set (EuclideanSpace ℝ (Fin n)) := Metric.closedBall xs R ∩ {z | f z ≤ f xs - η}
-  have hK_comp : IsCompact K :=
-    (isCompact_closedBall xs R).inter_right (isClosed_le hf_diff.continuous continuous_const)
-  by_cases hK : K.Nonempty
-  · obtain ⟨z₀, hz₀K, hz₀_min⟩ := hK_comp.exists_isMinOn hK hg_diff.continuous.continuousOn
-    have hg_pos : 0 < g z₀ - g xs := by
-      by_contra hle
-      have hle' : g z₀ - g xs ≤ 0 := not_lt.mp hle
-      have hz₀_gmin : ∀ w, g z₀ ≤ g w := fun w ↦ le_trans (by linarith) (hg_min w)
-      have hf_ge : f xs ≤ f z₀ := hf_min z₀ hz₀_gmin
-      have hf_le : f z₀ ≤ f xs - η := hz₀K.2
-      linarith
-    refine ⟨max 1 (M / (g z₀ - g xs)), le_max_left _ _, fun t ht z ↦ ?_⟩
-    have ht1 : 1 ≤ t := le_trans (le_max_left _ _) ht
-    have htM : M / (g z₀ - g xs) ≤ t := le_trans (le_max_right _ _) ht
-    by_cases hzK : z ∈ K
-    · have hgz : g z₀ - g xs ≤ g z - g xs :=
-        sub_le_sub_right (isMinOn_iff.mp hz₀_min z hzK) (g xs)
-      have htm : M ≤ t * (g z₀ - g xs) := (div_le_iff₀ hg_pos).mp htM
-      have htg : t * (g z₀ - g xs) ≤ t * (g z - g xs) :=
-        mul_le_mul_of_nonneg_left hgz (by linarith)
-      linarith [hf_lb z]
-    · have hfg : -η ≤ f z - f xs := by
-        by_cases hball : z ∈ Metric.closedBall xs R
-        · have : ¬ (f z ≤ f xs - η) := fun h ↦ hzK ⟨hball, h⟩
-          linarith
-        · rw [Metric.mem_closedBall, dist_eq_norm, not_le] at hball
-          linarith [hf_out z hball]
-      have htg : 0 ≤ t * (g z - g xs) := mul_nonneg (by linarith) (sub_nonneg.mpr (hg_min z))
-      linarith
-  · rw [Set.not_nonempty_iff_eq_empty] at hK
-    refine ⟨1, le_refl 1, fun t ht z ↦ ?_⟩
-    have hfg : -η ≤ f z - f xs := by
-      by_cases hball : z ∈ Metric.closedBall xs R
-      · have : ¬ (f z ≤ f xs - η) := fun h ↦ by
-          have hmem : z ∈ K := ⟨hball, h⟩
-          rw [hK] at hmem
-          exact hmem
+  have hcp : IsCompact S := Metric.isCompact_of_isClosed_isBounded hcl hbd
+  rcases S.eq_empty_or_nonempty with he | hne
+  · refine ⟨1, one_pos, fun t ht y => ?_⟩
+    have hy : y ∉ S := by rw [he]; exact Set.notMem_empty y
+    have hy' : f xs - ε < f y := not_le.mp hy
+    have := mul_nonneg (by linarith : (0:ℝ) ≤ t) (sub_nonneg.2 (hxs y))
+    linarith
+  · obtain ⟨y0, hy0, hm0⟩ := hcp.exists_isMinOn hne hdg.continuous.continuousOn
+    obtain ⟨y1, hy1, hm1⟩ := hcp.exists_isMinOn hne hdf.continuous.continuousOn
+    have hc : 0 < g y0 - g xs := by
+      rcases (sub_nonneg.2 (hxs y0)).lt_or_eq with h | h
+      · exact h
+      · exfalso
+        have h1 : f xs ≤ f y0 := hmin y0 (fun w => by linarith [hxs w])
+        have h2 : f y0 ≤ f xs - ε := hy0
         linarith
-      · rw [Metric.mem_closedBall, dist_eq_norm, not_le] at hball
-        linarith [hf_out z hball]
-    have htg : 0 ≤ t * (g z - g xs) := mul_nonneg (by linarith) (sub_nonneg.mpr (hg_min z))
+    refine ⟨max 1 ((f xs - ε - f y1) / (g y0 - g xs)), lt_max_of_lt_left one_pos, fun t ht y => ?_⟩
+    have ht1 : 1 ≤ t := le_trans (le_max_left _ _) ht
+    have ht2 : (f xs - ε - f y1) / (g y0 - g xs) ≤ t := le_trans (le_max_right _ _) ht
+    rw [div_le_iff₀ hc] at ht2
+    by_cases hy : y ∈ S
+    · have h1 : f y1 ≤ f y := hm1 hy
+      have h2 : g y0 ≤ g y := hm0 hy
+      have h3 : t * (g y0 - g xs) ≤ t * (g y - g xs) :=
+        mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+      linarith
+    · have hy' : f xs - ε < f y := not_le.mp hy
+      have := mul_nonneg (by linarith : (0:ℝ) ≤ t) (sub_nonneg.2 (hxs y))
+      linarith
+
+lemma ode_decay (h d : ℝ → ℝ) (μ : ℝ) (hμ : 0 < μ)
+    (hder : ∀ t, 0 < t → HasDerivAt h (d t) t)
+    (key : ∀ ε' : ℝ, 0 < ε' → ∃ T : ℝ, 0 < T ∧ ∀ t, T ≤ t → t * d t ≤ -μ * h t + 2 * ε') :
+    ∀ ε : ℝ, 0 < ε → ∃ N : ℝ, ∀ t, N ≤ t → h t < ε := by
+  intro ε hε
+  obtain ⟨T, hT, hkey⟩ := key (μ * ε / 4) (by positivity)
+  have hwder : ∀ t, 0 < t → HasDerivAt (fun t => t ^ μ * (h t - ε / 2))
+      (μ * t ^ (μ - 1) * (h t - ε / 2) + t ^ μ * d t) t :=
+    fun t ht => (Real.hasDerivAt_rpow_const (Or.inl ht.ne')).mul ((hder t ht).sub_const _)
+  have hanti : AntitoneOn (fun t => t ^ μ * (h t - ε / 2)) (Set.Ici T) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Ici T)
+    · intro t ht
+      exact (hwder t (lt_of_lt_of_le hT ht)).continuousAt.continuousWithinAt
+    · intro t ht
+      rw [interior_Ici] at ht
+      exact (hwder t (lt_trans hT ht)).differentiableAt.differentiableWithinAt
+    · intro t ht
+      rw [interior_Ici] at ht
+      have htpos : 0 < t := lt_trans hT ht
+      rw [(hwder t htpos).deriv]
+      have hk := hkey t (le_of_lt ht)
+      have e : t ^ μ = t ^ (μ - 1) * t := by
+        rw [Real.rpow_sub_one htpos.ne']
+        field_simp
+      rw [e]
+      have hp : 0 < t ^ (μ - 1) := Real.rpow_pos_of_pos htpos _
+      have h0 : μ * (h t - ε / 2) + t * d t ≤ 0 := by linarith
+      have h1 : t ^ (μ - 1) * (μ * (h t - ε / 2) + t * d t) ≤ 0 :=
+        mul_nonpos_of_nonneg_of_nonpos hp.le h0
+      linarith
+  have htend := (tendsto_rpow_neg_atTop hμ).const_mul (T ^ μ * (h T - ε / 2))
+  rw [mul_zero] at htend
+  have hev := (tendsto_order.1 htend).2 (ε / 2) (by positivity)
+  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.1 hev
+  refine ⟨max N0 T, fun t ht => ?_⟩
+  have ht1 : N0 ≤ t := le_trans (le_max_left _ _) ht
+  have ht2 : T ≤ t := le_trans (le_max_right _ _) ht
+  have htpos : 0 < t := lt_of_lt_of_le hT ht2
+  have h1 := hN0 t ht1
+  have h2 : t ^ μ * (h t - ε / 2) ≤ T ^ μ * (h T - ε / 2) :=
+    hanti (Set.mem_Ici.2 (le_refl T)) (Set.mem_Ici.2 ht2) ht2
+  have hp : 0 < t ^ (-μ) := Real.rpow_pos_of_pos htpos _
+  have e : t ^ (-μ) * t ^ μ = 1 := by
+    rw [← Real.rpow_add htpos, neg_add_cancel, Real.rpow_zero]
+  have h3 : t ^ (-μ) * (t ^ μ * (h t - ε / 2)) ≤ t ^ (-μ) * (T ^ μ * (h T - ε / 2)) :=
+    mul_le_mul_of_nonneg_left h2 hp.le
+  rw [← mul_assoc, e, one_mul] at h3
+  linarith
+
+lemma main_aux [ProperSpace E] (f g : E → ℝ) (μ : ℝ) (x : ℝ → E) (xs : E)
+    (hμ : 0 < μ) (hdf : Differentiable ℝ f) (hdg : Differentiable ℝ g)
+    (hf : StrongConvexOn Set.univ μ f) (hg : ConvexOn ℝ Set.univ g)
+    (hxs : ∀ y, g xs ≤ g y) (hmin : ∀ y, (∀ w, g y ≤ g w) → f xs ≤ f y)
+    (hx : ∀ t : ℝ, 0 < t → HasDerivAt x (-((1 / t) • gradient f (x t)) - gradient g (x t)) t) :
+    Filter.Tendsto x Filter.atTop (nhds xs) := by
+  have hder : ∀ t, 0 < t → HasDerivAt (fun t => ‖x t - xs‖ ^ 2)
+      ((fun t => 2 * inner ℝ (x t - xs) (-((1 / t) • gradient f (x t)) - gradient g (x t))) t) t :=
+    fun t ht => ((hx t ht).sub_const xs).norm_sq
+  have key : ∀ ε' : ℝ, 0 < ε' → ∃ T : ℝ, 0 < T ∧ ∀ t, T ≤ t →
+      t * ((fun t => 2 * inner ℝ (x t - xs) (-((1 / t) • gradient f (x t)) - gradient g (x t))) t) ≤
+        -μ * (fun t => ‖x t - xs‖ ^ 2) t + 2 * ε' := by
+    intro ε' hε'
+    obtain ⟨T, hT, hTt⟩ := pen hμ hf hdf hdg xs hxs hmin ε' hε'
+    refine ⟨T, hT, fun t ht => ?_⟩
+    have htpos : 0 < t := lt_of_lt_of_le hT ht
+    have h1 := hTt t ht (x t)
+    have h2 := conv_fd hg hdg (x t) xs
+    have h3 := sconv_fd hf hdf (x t) xs
+    have e1 : fderiv ℝ g (x t) (xs - x t) = -fderiv ℝ g (x t) (x t - xs) := by
+      rw [← map_neg, neg_sub]
+    have e2 : fderiv ℝ f (x t) (xs - x t) = -fderiv ℝ f (x t) (x t - xs) := by
+      rw [← map_neg, neg_sub]
+    have e3 : ‖xs - x t‖ = ‖x t - xs‖ := norm_sub_rev _ _
+    rw [e1] at h2
+    rw [e2, e3] at h3
+    have e4 : inner ℝ (x t - xs) (-((1 / t) • gradient f (x t)) - gradient g (x t)) =
+        -(1 / t) * fderiv ℝ f (x t) (x t - xs) - fderiv ℝ g (x t) (x t - xs) := by
+      rw [inner_sub_right, inner_neg_right, inner_smul_right, real_inner_comm, inner_grad,
+        real_inner_comm, inner_grad]
+      ring
+    dsimp only
+    rw [e4]
+    generalize fderiv ℝ f (x t) (x t - xs) = A at *
+    generalize fderiv ℝ g (x t) (x t - xs) = B at *
+    have e5 : t * (2 * (-(1 / t) * A - B)) = -2 * A - 2 * (t * B) := by
+      field_simp
+    rw [e5]
+    have h5 : t * (g (x t) - g xs) ≤ t * B := mul_le_mul_of_nonneg_left (by linarith) htpos.le
     linarith
+  have dec := ode_decay _ _ μ hμ hder key
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨N, hN⟩ := dec (ε ^ 2) (by positivity)
+  refine ⟨N, fun t ht => ?_⟩
+  rw [dist_eq_norm]
+  exact lt_of_pow_lt_pow_left₀ 2 hε.le (hN t ht)
+
+end OMA.W232
 
 theorem OMA.solution : type_of% @OMA.S_mo_101661.main := by
-  intro n f g μ x xs hμ hf_diff hg_diff hf_sc hg_conv hg_min hf_min hx
-  let u : ℝ → ℝ := fun t ↦ (1 / 2 : ℝ) * ‖x t - xs‖ ^ 2
-  have hu_deriv : ∀ t : ℝ, 0 < t →
-      HasDerivAt u (inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs)) t := by
-    intro t ht
-    have hv : HasDerivAt (fun s ↦ x s - xs)
-        (-((1 / t) • gradient f (x t)) - gradient g (x t)) t :=
-      (hx t ht).sub_const xs
-    have hsq : HasDerivAt (fun s ↦ inner ℝ (x s - xs) (x s - xs))
-        (inner ℝ (x t - xs) (-((1 / t) • gradient f (x t)) - gradient g (x t)) +
-         inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs)) t :=
-      HasDerivAt.inner ℝ hv hv
-    have hsq' : HasDerivAt (fun s ↦ ‖x s - xs‖ ^ 2)
-        (2 * inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs)) t := by
-      have heq : (fun s ↦ inner ℝ (x s - xs) (x s - xs)) = (fun s ↦ ‖x s - xs‖ ^ 2) := by
-        funext s
-        exact real_inner_self_eq_norm_sq (x s - xs)
-      rw [heq] at hsq
-      convert hsq using 1
-      rw [real_inner_comm (x t - xs)]
-      ring
-    have hhalf : HasDerivAt u
-        ((1 / 2 : ℝ) * (2 * inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs))) t :=
-      hsq'.const_mul (1 / 2 : ℝ)
-    convert hhalf using 1
-    ring
-  have hu_ineq : ∀ t : ℝ, 0 < t →
-      inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs) ≤
-        (g xs - g (x t)) + (1 / t) * (f xs - f (x t)) - (μ / t) * u t := by
-    intro t ht
-    have hf1 := strongConvexOn_first_order hf_diff hf_sc (x t) xs
-    have hg1 := convexOn_first_order hg_diff hg_conv (x t) xs
-    have hinv : 0 < 1 / t := one_div_pos.mpr ht
-    have hf2 : (1 / t) * (f (x t) + inner ℝ (gradient f (x t)) (xs - x t) +
-        μ / 2 * ‖xs - x t‖ ^ 2) ≤ (1 / t) * f xs :=
-      mul_le_mul_of_nonneg_left hf1 hinv.le
-    have hinner :
-        inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs) =
-        (1 / t) * inner ℝ (gradient f (x t)) (xs - x t) +
-          inner ℝ (gradient g (x t)) (xs - x t) := by
-      have hneg : x t - xs = -(xs - x t) := by abel
-      rw [hneg, inner_neg_right, inner_sub_left, inner_neg_left, inner_smul_left]
-      simp only [conj_trivial]
-      ring
-    rw [hinner, norm_sub_rev] at *
-    simp only [u]
-    have hμt : (1 / t) * (μ / 2 * ‖x t - xs‖ ^ 2) = (μ / t) * (1 / 2 * ‖x t - xs‖ ^ 2) := by ring
-    linarith
-  rw [Metric.tendsto_atTop]
-  intro r hr
-  let ε : ℝ := r ^ 2 / 4
-  have hε : 0 < ε := by positivity
-  let η : ℝ := μ * ε / 2
-  have hη : 0 < η := by positivity
-  obtain ⟨T, hT1, hT⟩ := penalized_lower_bound hμ hf_diff hg_diff hf_sc hg_min hf_min hη
-  have hTpos : 0 < T := by linarith
-  let w : ℝ → ℝ := fun t ↦ t ^ μ * (u t - ε / 2)
-  have hw_deriv : ∀ t : ℝ, T ≤ t →
-      HasDerivAt w
-        (μ * t ^ (μ - 1) * (u t - ε / 2) +
-          t ^ μ * inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs)) t := by
-    intro t ht
-    have htpos : 0 < t := lt_of_lt_of_le hTpos ht
-    have hrpow : HasDerivAt (fun s : ℝ ↦ s ^ μ) (μ * t ^ (μ - 1)) t :=
-      Real.hasDerivAt_rpow_const (Or.inl htpos.ne')
-    have hu' : HasDerivAt (fun s ↦ u s - ε / 2)
-        (inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs)) t :=
-      (hu_deriv t htpos).sub_const (ε / 2)
-    exact hrpow.mul hu'
-  have hw_anti : AntitoneOn w (Set.Ici T) := by
-    apply antitoneOn_of_deriv_nonpos (convex_Ici T)
-    · exact fun t ht ↦ (hw_deriv t ht).continuousAt.continuousWithinAt
-    · intro t ht
-      rw [interior_Ici] at ht
-      exact (hw_deriv t ht.le).differentiableAt.differentiableWithinAt
-    · intro t ht
-      rw [interior_Ici] at ht
-      have htpos : 0 < t := lt_of_lt_of_le hTpos ht.le
-      rw [(hw_deriv t ht.le).deriv]
-      have h1 := hu_ineq t htpos
-      have h2 := hT t ht.le (x t)
-      have h3 : (g xs - g (x t)) + (1 / t) * (f xs - f (x t)) ≤ η / t := by
-        have h4 : t * ((g xs - g (x t)) + (1 / t) * (f xs - f (x t))) ≤ η := by
-          have hne : t ≠ 0 := htpos.ne'
-          have hid : t * ((g xs - g (x t)) + (1 / t) * (f xs - f (x t))) =
-              -(t * (g (x t) - g xs) + (f (x t) - f xs)) := by
-            field_simp [hne]
-            ring
-          linarith
-        exact (le_div_iff₀ htpos).mpr (by linarith)
-      have hrpow_pos : 0 < t ^ μ := Real.rpow_pos_of_pos htpos μ
-      have hrpow_sub : t ^ (μ - 1) = t ^ μ / t := Real.rpow_sub_one htpos.ne' μ
-      rw [hrpow_sub]
-      have hcomb :
-          μ * (t ^ μ / t) * (u t - ε / 2) +
-            t ^ μ * inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs) ≤
-          t ^ μ * (η / t - μ / t * (ε / 2)) := by
-        have hstep :
-            inner ℝ (-((1 / t) • gradient f (x t)) - gradient g (x t)) (x t - xs) ≤
-            η / t - (μ / t) * u t := by linarith
-        have hmul := mul_le_mul_of_nonneg_left hstep hrpow_pos.le
-        have hne : t ≠ 0 := htpos.ne'
-        have halg : μ * (t ^ μ / t) * (u t - ε / 2) + t ^ μ * (η / t - (μ / t) * u t) =
-            t ^ μ * (η / t - μ / t * (ε / 2)) := by
-          field_simp [hne]
-          ring
-        linarith
-      have hzero : η / t - μ / t * (ε / 2) = 0 := by
-        simp only [η]
-        have hne : t ≠ 0 := htpos.ne'
-        field_simp [hne]
-        ring
-      rw [hzero, mul_zero] at hcomb
-      exact hcomb
-  have htend_zero : Tendsto (fun t : ℝ ↦ (T ^ μ * u T) / t ^ μ) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_rpow_atTop hμ)
-  have hev : ∀ᶠ t in atTop, (T ^ μ * u T) / t ^ μ ≤ ε / 2 := by
-    have hmem : Set.Iic (ε / 2) ∈ 𝓝 (0 : ℝ) := Iic_mem_nhds (by positivity)
-    exact htend_zero.eventually hmem
-  rw [Filter.eventually_atTop] at hev
-  obtain ⟨T', hT'⟩ := hev
-  refine ⟨max T T', fun t ht ↦ ?_⟩
-  have htT : T ≤ t := le_trans (le_max_left _ _) ht
-  have htT' : T' ≤ t := le_trans (le_max_right _ _) ht
-  have htpos : 0 < t := lt_of_lt_of_le hTpos htT
-  have hw_le : w t ≤ w T := hw_anti (Set.self_mem_Ici) htT htT
-  have hTrpow : 0 < T ^ μ := Real.rpow_pos_of_pos hTpos μ
-  have htrpow : 0 < t ^ μ := Real.rpow_pos_of_pos htpos μ
-  have hwT_le : w T ≤ T ^ μ * u T := by
-    simp only [w]
-    nlinarith
-  have hu_le : u t - ε / 2 ≤ (T ^ μ * u T) / t ^ μ := by
-    rw [le_div_iff₀ htrpow]
-    have : w t ≤ T ^ μ * u T := le_trans hw_le hwT_le
-    simpa [w, mul_comm] using this
-  have hu_eps : u t ≤ ε := by linarith [hT' t htT']
-  have hnorm_sq : ‖x t - xs‖ ^ 2 < r ^ 2 := by
-    simp only [u, ε] at hu_eps
-    nlinarith
-  rw [dist_eq_norm]
-  nlinarith [norm_nonneg (x t - xs)]
+  intro n f g μ x xs hμ hdf hdg hf hg hxs hmin hx
+  exact OMA.W232.main_aux f g μ x xs hμ hdf hdg hf hg hxs hmin hx

@@ -1,42 +1,13 @@
 import OMAStatements.S_mo_398000
 import Mathlib
 open OMA.S_mo_398000
-
-private lemma gap (a k : ℕ) : H ((a+1)*k+a) a (a+1) = H ((a+1)*k) a (a+1) := by
-  classical
-  unfold H
-  congr 1
-  ext n
-  simp only [Finset.mem_filter, Finset.mem_Icc]
-  constructor
-  · rintro ⟨⟨hn, hx⟩, w⟩
-    refine ⟨⟨hn, ?_⟩, w⟩
-    obtain ⟨d, hd, h1, h2⟩ := w
-    have he : d = a+1 := by omega
-    subst d
-    obtain ⟨j,rfl⟩ := hd
-    by_cases hj : j ≤ k
-    · exact Nat.mul_le_mul_left _ hj
-    · have hb := Nat.mul_le_mul_left (a+1) (show k+1 ≤ j by omega)
-      rw [Nat.mul_add, Nat.mul_one] at hb
-      omega
-  · rintro ⟨⟨hn,hx⟩, w⟩
-    exact ⟨⟨hn, by omega⟩, w⟩
-
-private lemma posH (a : ℕ) : 0 < H ((a+1)*(a+1)) a (a+1) := by
-  classical
-  apply Finset.card_pos.mpr
-  refine ⟨a+1, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, by nlinarith⟩, ?_⟩⟩
-  exact ⟨a+1, dvd_rfl, by omega, le_rfl⟩
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_398000.main) := by
-  rintro ⟨c,hc,N,h⟩
-  let a := N+2
-  let b := (a+1)*(a+1)
-  have ha : 0 < a := by dsimp [a]; omega
-  have hb : 0 < b := by dsimp [b]; positivity
-  have hh := h (b+a) a (a+1) a (by dsimp [a]; omega) (by dsimp [a]; omega) (by omega) (by simp [b,pow_two]) (by dsimp [a]; omega) ha (by omega)
-  have hg : H (b+a) a (a+1) = H b a (a+1) := gap a (a+1)
-  rw [hg, Nat.add_sub_cancel, sub_self] at hh
-  have hp : 0 < H b a (a+1) := posH a
-  exact (not_lt_of_ge hh) (by positivity)
+  classical
+  rintro ⟨c, hc, N, h⟩
+  have := h ((N+3)*(N+3)+(N+2)) (N+2) (N+3) (N+2) (by omega) (by omega) (by omega) (by nlinarith) (by omega) (by omega) (by omega)
+  rw [Nat.add_sub_cancel, show H ((N+3)*(N+3)+(N+2)) (N+2) (N+3) = H ((N+3)*(N+3)) (N+2) (N+3) by
+    unfold H; congr 1; ext n; simp only [Finset.mem_filter, Finset.mem_Icc]
+    refine ⟨fun ⟨⟨h1, h2⟩, d, ⟨j, e⟩, h3, h4⟩ => ⟨⟨h1, ?_⟩, d, ⟨j, e⟩, h3, h4⟩, fun ⟨⟨h1, h2⟩, w⟩ => ⟨⟨h1, by omega⟩, w⟩⟩
+    obtain rfl : d = N+3 := by omega
+    subst e; by_contra k; have := Nat.lt_of_mul_lt_mul_left (not_le.1 k); nlinarith, sub_self] at this
+  exact (mul_pos (div_pos (mul_pos hc (by positivity)) (by positivity)) (Nat.cast_pos.2 (Finset.card_pos.2 ⟨N+3, Finset.mem_filter.2 ⟨by simp, N+3, dvd_rfl, by omega⟩⟩))).not_ge this

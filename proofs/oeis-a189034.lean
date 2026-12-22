@@ -25,21 +25,14 @@ theorem x_pos : 0 < -goldenConj := by linarith [goldenConj_neg]
 
 theorem x_lt_one : -goldenConj < 1 := by linarith [neg_one_lt_goldenConj]
 
-theorem x_sq : (-goldenConj) + (-goldenConj) ^ 2 = 1 := by
-  have := goldenConj_sq
-  have h := goldenRatio_add_goldenConj
-  nlinarith
+theorem x_sq : (-goldenConj) + (-goldenConj) ^ 2 = 1 := by simp
 
 /-- `x^(k+1) + x^a ≤ x^k` when `k + 2 ≤ a`. -/
 theorem key_ineq (k a : ℕ) (h : k + 2 ≤ a) :
     (-goldenConj) ^ (k + 1) + (-goldenConj) ^ a ≤ (-goldenConj) ^ k := by
   have h1 : (-goldenConj) ^ a ≤ (-goldenConj) ^ (k + 2) :=
     pow_le_pow_of_le_one x_pos.le x_lt_one.le h
-  have h2 : (-goldenConj) ^ (k + 1) + (-goldenConj) ^ (k + 2) = (-goldenConj) ^ k := by
-    have := x_sq
-    calc (-goldenConj) ^ (k + 1) + (-goldenConj) ^ (k + 2)
-        = (-goldenConj) ^ k * ((-goldenConj) + (-goldenConj) ^ 2) := by ring
-      _ = (-goldenConj) ^ k := by rw [this, mul_one]
+  have h2 : (-goldenConj) ^ (k + 1) + (-goldenConj) ^ (k + 2) = (-goldenConj) ^ k := by grind
   linarith
 
 theorem xpow_le (a b : ℕ) (h : a ≤ b) : (-goldenConj) ^ b ≤ (-goldenConj) ^ a :=
@@ -97,7 +90,7 @@ theorem bound : ∀ (l : List ℕ) (a : ℕ), l.Pairwise (fun a b => b + 2 ≤ a
           subst this
           rcases e with e
           have : goldenConj ^ 2 = -(-goldenConj) ^ 2 := e
-          have hp2 : 0 < goldenConj ^ 2 := by nlinarith [goldenConj_neg]
+          have hp2 : 0 < goldenConj ^ 2 := by grind
           nlinarith [x_pos]
         have e6 := xpow_le 2 k hk3
         constructor <;> linarith
@@ -196,7 +189,7 @@ theorem zeck_shift1 (m : ℕ) : Nat.zeckendorf (L m) = (Nat.zeckendorf m).map (�
     omega
   conv_rhs => rw [← Nat.zeckendorf_sum_fib hv]
   unfold L
-  simp [List.map_map, Function.comp_def]
+  aesop
 
 theorem zeck_shift2 (m : ℕ) :
     Nat.zeckendorf (L m + m + 1) = (Nat.zeckendorf m).map (· + 2) ++ [2] := by
@@ -204,15 +197,8 @@ theorem zeck_shift2 (m : ℕ) :
   have hv : ((Nat.zeckendorf m).map (· + 2) ++ [2]).IsZeckendorfRep := by
     rw [zr_iff, List.pairwise_append, List.pairwise_map]
     refine ⟨⟨hz.1.imp (fun h => by omega), by simp, ?_⟩, ?_⟩
-    · simp only [List.mem_map, List.mem_singleton]
-      rintro a ⟨b, hb, rfl⟩ c rfl
-      have := hz.2 b hb
-      omega
-    · simp only [List.mem_append, List.mem_map, List.mem_singleton]
-      rintro a (⟨b, hb, rfl⟩ | rfl)
-      · have := hz.2 b hb
-        omega
-      · omega
+    · grind
+    · grind
   conv_rhs => rw [← Nat.zeckendorf_sum_fib hv]
   congr 1
   have h1 := sum_two (Nat.zeckendorf m)
@@ -252,10 +238,7 @@ theorem decomp (Z : List ℕ) (hZ : Z.IsZeckendorfRep) :
       conv_lhs => rw [← List.map_id s]
       exact List.map_congr_left (fun a ha => by have := h4 a ha; simp; omega)
   · left
-    have h3 : ∀ a ∈ Z, 3 ≤ a := fun a ha => by
-      have := hZ.2 a ha
-      have : a ≠ 2 := fun h => h2 (h ▸ ha)
-      omega
+    have h3 : ∀ a ∈ Z, 3 ≤ a := fun a ha => by grind
     refine ⟨Z.map (· - 1), ?_, ?_⟩
     · rw [zr_iff, List.pairwise_map]
       refine ⟨hZ.1.imp_of_mem (fun ha hb h => by have := h3 _ ha; have := h3 _ hb; omega), ?_⟩

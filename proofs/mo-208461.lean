@@ -48,16 +48,8 @@ private theorem forward {n : ℕ} {G : SimpleGraph (Fin n)} (hn : 4 ≤ n)
       unfold Boundary
       dsimp [b]
       split <;> omega
-    have hav : a ≠ v := by
-      intro e
-      have ee := congrArg Fin.val e
-      dsimp [a] at ee
-      split at ee <;> omega
-    have hub : u ≠ b := by
-      intro e
-      have ee := congrArg Fin.val e
-      dsimp [b] at ee
-      split at ee <;> omega
+    have hav : a ≠ v := by grind
+    have hub : u ≠ b := by grind
     obtain ⟨e, f⟩ := no_resolve (H.1 huv) (H.1 ha) (H.1 hb) hav hub h
     by_cases hz : u.val = 0 <;> by_cases hl : v.val+1 = n
     · omega
@@ -109,8 +101,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_208461.main := by
       | cons a p => simp [SimpleGraph.Walk.length]
     ext u v
     change (u ≠ v ∧ _ ∧ _) ↔ u ≠ v
-    exact ⟨And.left, fun h => ⟨h, fun w _ => (leOne w v).trans (one u v h),
-      fun w _ => (leOne w u).trans (one v u h.symm)⟩⟩
+    grind
   · right
     have h4 : 4 ≤ n := by omega
     refine ⟨h4, ?_⟩

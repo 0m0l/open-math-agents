@@ -1,0 +1,4 @@
+import OMAReductions.R_Constant7b_irrational_gamma_one_div_four_R1_H2_R1
+
+theorem OMA.solution : OMA.R_Constant7b_irrational_gamma_one_div_four_R1_H2_R1.H1 :=
+  OMA.R_Constant7b_irrational_gamma_one_div_four_R1_H2_R1.legendre_square

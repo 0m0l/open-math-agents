@@ -1,92 +1,107 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_194345
-import Mathlib
 
-theorem OMA.mo194345_pair {n : ℕ} (G : SimpleGraph (Fin n)) (e : Finset (Fin n)) (he : e.card = 2) :
-    (∀ a ∈ e, ∀ b ∈ e, a ≠ b → Gᶜ.Adj a b) ↔ ¬ (∀ a ∈ e, ∀ b ∈ e, a ≠ b → G.Adj a b) := by
-  obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp he
-  simp only [Finset.mem_insert, Finset.mem_singleton, SimpleGraph.compl_adj]
-  constructor
-  · intro h h'
-    exact (h x (Or.inl rfl) y (Or.inr rfl) hxy).2 (h' x (Or.inl rfl) y (Or.inr rfl) hxy)
-  · intro h a ha b hb hab
-    refine ⟨hab, fun hG => h ?_⟩
-    intro c hc d hd hcd
-    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> rcases hc with rfl | rfl <;>
-      rcases hd with rfl | rfl <;>
-      first | exact absurd rfl hab | exact absurd rfl hcd | exact hG | exact hG.symm
+namespace OMA.Work
 
-open Classical in
-theorem OMA.mo194345_inner_compl {n : ℕ} (G : SimpleGraph (Fin n)) (s : Finset (Fin n)) :
-    OMA.S_mo_194345.inner Gᶜ s = s.card.choose 2 - OMA.S_mo_194345.inner G s := by
+open OMA.S_mo_194345
+
+theorem filter_partition_card {α : Type*} [DecidableEq α]
+    (s : Finset α) (P : α → Prop) [DecidablePred P] :
+    (s.filter P).card + (s.filter (fun x => ¬ P x)).card = s.card := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih =>
+    by_cases h : P a <;> simp [Finset.filter_insert, h, ha] <;> omega
+
+theorem pair_compl {n : ℕ} (G : SimpleGraph (Fin n))
+    {p : Finset (Fin n)} (hp : p.card = 2) :
+    (∀ a ∈ p, ∀ b ∈ p, a ≠ b → Gᶜ.Adj a b) ↔
+      ¬ (∀ a ∈ p, ∀ b ∈ p, a ≠ b → G.Adj a b) := by
+  classical
+  obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hp
+  have hpair (H : SimpleGraph (Fin n)) :
+      (∀ x ∈ ({a, b} : Finset (Fin n)),
+        ∀ y ∈ ({a, b} : Finset (Fin n)), x ≠ y → H.Adj x y) ↔ H.Adj a b := by
+    constructor
+    · intro h
+      exact h a (by simp) b (by simp) hab
+    · intro h x hx y hy hxy
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+      rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
+      · exact (hxy rfl).elim
+      · exact h
+      · exact (H.adj_comm _ _).mp h
+      · exact (hxy rfl).elim
+  rw [hpair, hpair]
+  simp [SimpleGraph.compl_adj, hab]
+
+theorem inner_add_compl {n : ℕ} (G : SimpleGraph (Fin n))
+    (s : Finset (Fin n)) :
+    inner G s + inner Gᶜ s = s.card.choose 2 := by
+  classical
   unfold OMA.S_mo_194345.inner
-  have hsum := Finset.card_filter_add_card_filter_not (s := s.powersetCard 2)
-    (fun e => ∀ a ∈ e, ∀ b ∈ e, a ≠ b → G.Adj a b)
-  rw [Finset.card_powersetCard] at hsum
-  have h : (s.powersetCard 2).filter (fun e => ∀ a ∈ e, ∀ b ∈ e, a ≠ b → Gᶜ.Adj a b) =
-      (s.powersetCard 2).filter (fun e => ¬ ∀ a ∈ e, ∀ b ∈ e, a ≠ b → G.Adj a b) := by
-    apply Finset.filter_congr
-    intro e he
-    exact OMA.mo194345_pair G e (Finset.mem_powersetCard.mp he).2
-  have key : ((s.powersetCard 2).filter (fun e => ∀ a ∈ e, ∀ b ∈ e, a ≠ b → Gᶜ.Adj a b)).card =
-      s.card.choose 2 - ((s.powersetCard 2).filter (fun e => ∀ a ∈ e, ∀ b ∈ e, a ≠ b → G.Adj a b)).card := by
-    rw [h]
-    omega
-  convert key
+  rw [← Finset.card_union_of_disjoint]
+  · rw [← Finset.card_powersetCard]
+    congr 1
+    ext p
+    simp only [Finset.mem_union, Finset.mem_filter]
+    by_cases hp : p ∈ s.powersetCard 2
+    · have hc := pair_compl G (Finset.mem_powersetCard.mp hp).2
+      tauto
+    · tauto
+  · apply Finset.disjoint_left.mpr
+    intro p hp hq
+    simp only [Finset.mem_filter] at hp hq
+    exact (pair_compl G (Finset.mem_powersetCard.mp hp.1).2).mp hq.2 hp.2
 
-open Classical in
-theorem OMA.mo194345_inner_le {n : ℕ} (G : SimpleGraph (Fin n)) (s : Finset (Fin n)) :
-    OMA.S_mo_194345.inner G s ≤ s.card.choose 2 := by
-  unfold OMA.S_mo_194345.inner
-  rw [← Finset.card_powersetCard 2 s]
-  exact Finset.card_filter_le _ _
+theorem numEdges_compl {n : ℕ} (G : SimpleGraph (Fin n)) :
+    numEdges Gᶜ = n.choose 2 - numEdges G := by
+  have h := inner_add_compl G Finset.univ
+  simp only [Finset.card_univ, Fintype.card_fin] at h
+  unfold numEdges
+  omega
 
-theorem OMA.mo194345_edges {n : ℕ} (G : SimpleGraph (Fin n)) :
-    OMA.S_mo_194345.numEdges Gᶜ = n.choose 2 - OMA.S_mo_194345.numEdges G := by
-  unfold OMA.S_mo_194345.numEdges
-  rw [OMA.mo194345_inner_compl, Finset.card_univ, Fintype.card_fin]
+theorem odd_compl {n : ℕ} (G : SimpleGraph (Fin n))
+    {s : Finset (Fin n)} (hs : s.card = 3) :
+    Odd (inner Gᶜ s) ↔ ¬ Odd (inner G s) := by
+  have h := inner_add_compl G s
+  rw [hs] at h
+  norm_num at h
+  rw [Nat.odd_iff, Nat.odd_iff]
+  omega
 
-open Classical in
-theorem OMA.mo194345_odd {n : ℕ} (G : SimpleGraph (Fin n)) :
-    OMA.S_mo_194345.oddTriples Gᶜ = n.choose 3 - OMA.S_mo_194345.oddTriples G := by
-  unfold OMA.S_mo_194345.oddTriples
-  have hc : ((Finset.univ : Finset (Fin n)).powersetCard 3).card = n.choose 3 := by
-    rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
-  have hsum := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin n)).powersetCard 3)
-    (fun s => Odd (OMA.S_mo_194345.inner G s))
-  rw [hc] at hsum
-  have h : ((Finset.univ : Finset (Fin n)).powersetCard 3).filter (fun s => Odd (OMA.S_mo_194345.inner Gᶜ s)) =
-      ((Finset.univ : Finset (Fin n)).powersetCard 3).filter (fun s => ¬ Odd (OMA.S_mo_194345.inner G s)) := by
+theorem oddTriples_compl {n : ℕ} (G : SimpleGraph (Fin n)) :
+    oddTriples Gᶜ = n.choose 3 - oddTriples G := by
+  classical
+  have hf :
+      (Finset.univ.powersetCard 3).filter (fun s => Odd (inner Gᶜ s)) =
+      (Finset.univ.powersetCard 3).filter (fun s => ¬ Odd (inner G s)) := by
     apply Finset.filter_congr
     intro s hs
-    have h3 : s.card = 3 := (Finset.mem_powersetCard.mp hs).2
-    have hle := OMA.mo194345_inner_le G s
-    rw [OMA.mo194345_inner_compl, h3]
-    rw [h3] at hle
-    have h32 : (3 : ℕ).choose 2 = 3 := by decide
-    rw [h32] at hle ⊢
-    generalize OMA.S_mo_194345.inner G s = k at hle ⊢
-    interval_cases k <;> decide
-  have key : (((Finset.univ : Finset (Fin n)).powersetCard 3).filter
-      (fun s => Odd (OMA.S_mo_194345.inner Gᶜ s))).card =
-      n.choose 3 - (((Finset.univ : Finset (Fin n)).powersetCard 3).filter
-        (fun s => Odd (OMA.S_mo_194345.inner G s))).card := by
-    rw [h]
-    omega
-  convert key
+    exact odd_compl G (Finset.mem_powersetCard.mp hs).2
+  have h : oddTriples G + oddTriples Gᶜ = n.choose 3 := by
+    unfold oddTriples
+    rw [hf, filter_partition_card, Finset.card_powersetCard]
+    simp
+  omega
+
+end OMA.Work
 
 theorem OMA.solution : type_of% @OMA.S_mo_194345.main := by
+  classical
   intro n e t he ht
   unfold OMA.S_mo_194345.count
-  apply Finset.card_nbij' (fun G => Gᶜ) (fun G => Gᶜ)
+  refine Finset.card_bij (fun G _ => Gᶜ) ?_ ?_ ?_
   · intro G hG
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hG ⊢
-    rw [OMA.mo194345_edges, OMA.mo194345_odd, hG.1, hG.2]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hG ⊢
+    rw [OMA.Work.numEdges_compl, OMA.Work.oddTriples_compl, hG.1, hG.2]
     exact ⟨rfl, rfl⟩
+  · intro G hG H hH h
+    simpa only [compl_compl] using congrArg (fun K : SimpleGraph (Fin n) => Kᶜ) h
   · intro G hG
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hG ⊢
-    rw [OMA.mo194345_edges, OMA.mo194345_odd, hG.1, hG.2]
-    constructor <;> omega
-  · intro G _
-    exact compl_compl G
-  · intro G _
-    exact compl_compl G
+    refine ⟨Gᶜ, ?_, ?_⟩
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hG ⊢
+      rw [OMA.Work.numEdges_compl, OMA.Work.oddTriples_compl, hG.1, hG.2]
+      exact ⟨Nat.sub_sub_self he, Nat.sub_sub_self ht⟩
+    · simp only [compl_compl]

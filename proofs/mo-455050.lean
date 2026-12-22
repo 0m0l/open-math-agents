@@ -7,8 +7,7 @@ private noncomputable def coefficientKernel (V : Submodule ℂ Series) (N : ℕ)
 
 private lemma mem_coefficientKernel {V : Submodule ℂ Series} {N : ℕ} (x : V) :
     x ∈ coefficientKernel V N ↔ ∀ i ≤ N, PowerSeries.coeff i (x : Series) = 0 := by
-  simp only [coefficientKernel, Submodule.mem_iInf, LinearMap.mem_ker,
-    LinearMap.comp_apply, Submodule.subtype_apply]
+  simp [coefficientKernel]
   constructor
   · intro h i hi
     exact h ⟨i, Nat.lt_succ_of_le hi⟩
@@ -39,7 +38,7 @@ private lemma finite_order_bound (V : Submodule ℂ Series) [Module.Finite ℂ V
   intro j
   have hm' : x ∈ coefficientKernel V (max N j) := by
     rwa [hstable _ (le_max_left N j)]
-  simpa only [map_zero] using (mem_coefficientKernel x).mp hm' j (le_max_right N j)
+  simpa using (mem_coefficientKernel x).mp hm' j (le_max_right N j)
 
 theorem OMA.solution : type_of% @OMA.S_mo_455050.main := by
   intro n v _ p

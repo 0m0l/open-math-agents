@@ -86,341 +86,74 @@ def toC (d : F4 × F4 × F4 × F4) : WeierstrassCurve.VariableChange F4 := ⟨un
 /-- The base curve `y ^ 2 + y = x ^ 3 + x` over `F4`, with five points. -/
 def W0 : WeierstrassCurve F4 := ⟨0, 0, 1, 1, 0⟩
 
-/-- The 48 trace-zero curves over `F4`, as coefficient tuples. -/
-def Lc : List (F4 × F4 × F4 × F4 × F4) := [
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩),
-  (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 1⟩)]
+def tab : List ((F4 × F4 × F4 × F4 × F4) × (F4 × F4 × F4 × F4)) := [
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩), (⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩), (⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩), (⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩), (⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩), (⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩), (⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩), (⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩), (⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩), (⟨1, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩), (⟨1, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩), (⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 1⟩), (⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩), (⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩), (⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩), (⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩), (⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩), (⟨1, 1⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩), (⟨1, 1⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩), (⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩), (⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩), (⟨0, 1⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩), (⟨0, 1⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩), (⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 1⟩), (⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩), (⟨1, 1⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩), (⟨1, 1⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩), (⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩), (⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩), (⟨0, 1⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩), (⟨0, 1⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩), (⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩), (⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩), (⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩), (⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩), (⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩), (⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩), (⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩), (⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩), (⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩), (⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩), (⟨1, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩), (⟨1, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩), (⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩), (⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩), (⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩), (⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩), (⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩)),
+  ((⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 1⟩), (⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩))]
 
-lemma w0 : toC (⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
+lemma tab_ok : ∀ p ∈ tab, (toC p.2 • toW p.1).a₁ = W0.a₁ ∧ (toC p.2 • toW p.1).a₂ = W0.a₂ ∧
+    (toC p.2 • toW p.1).a₃ = W0.a₃ ∧ (toC p.2 • toW p.1).a₄ = W0.a₄ ∧ (toC p.2 • toW p.1).a₆ = W0.a₆ := by
+  intro p hp
+  simp only [tab, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
-lemma w1 : toC (⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w2 : toC (⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w3 : toC (⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w4 : toC (⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w5 : toC (⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w6 : toC (⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w7 : toC (⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w8 : toC (⟨1, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w9 : toC (⟨1, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w10 : toC (⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w11 : toC (⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w12 : toC (⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w13 : toC (⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w14 : toC (⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w15 : toC (⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w16 : toC (⟨1, 1⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w17 : toC (⟨1, 1⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w18 : toC (⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w19 : toC (⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w20 : toC (⟨0, 1⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w21 : toC (⟨0, 1⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w22 : toC (⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w23 : toC (⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w24 : toC (⟨1, 1⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w25 : toC (⟨1, 1⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w26 : toC (⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w27 : toC (⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w28 : toC (⟨0, 1⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w29 : toC (⟨0, 1⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w30 : toC (⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w31 : toC (⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w32 : toC (⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w33 : toC (⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w34 : toC (⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w35 : toC (⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w36 : toC (⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w37 : toC (⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w38 : toC (⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w39 : toC (⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w40 : toC (⟨1, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w41 : toC (⟨1, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w42 : toC (⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w43 : toC (⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w44 : toC (⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w45 : toC (⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w46 : toC (⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma w47 : toC (⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩) • toW (⟨0, 0⟩, ⟨1, 1⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨1, 1⟩) = W0 :=
-  WeierstrassCurve.ext (by decide) (by decide) (by decide) (by decide) (by decide)
-
-lemma iso_of_mem (c : F4 × F4 × F4 × F4 × F4) (h : c ∈ Lc) : ∃ C : WeierstrassCurve.VariableChange F4, C • toW c = W0 := by
-  simp only [Lc, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨_, w0⟩
-  · exact ⟨_, w1⟩
-  · exact ⟨_, w2⟩
-  · exact ⟨_, w3⟩
-  · exact ⟨_, w4⟩
-  · exact ⟨_, w5⟩
-  · exact ⟨_, w6⟩
-  · exact ⟨_, w7⟩
-  · exact ⟨_, w8⟩
-  · exact ⟨_, w9⟩
-  · exact ⟨_, w10⟩
-  · exact ⟨_, w11⟩
-  · exact ⟨_, w12⟩
-  · exact ⟨_, w13⟩
-  · exact ⟨_, w14⟩
-  · exact ⟨_, w15⟩
-  · exact ⟨_, w16⟩
-  · exact ⟨_, w17⟩
-  · exact ⟨_, w18⟩
-  · exact ⟨_, w19⟩
-  · exact ⟨_, w20⟩
-  · exact ⟨_, w21⟩
-  · exact ⟨_, w22⟩
-  · exact ⟨_, w23⟩
-  · exact ⟨_, w24⟩
-  · exact ⟨_, w25⟩
-  · exact ⟨_, w26⟩
-  · exact ⟨_, w27⟩
-  · exact ⟨_, w28⟩
-  · exact ⟨_, w29⟩
-  · exact ⟨_, w30⟩
-  · exact ⟨_, w31⟩
-  · exact ⟨_, w32⟩
-  · exact ⟨_, w33⟩
-  · exact ⟨_, w34⟩
-  · exact ⟨_, w35⟩
-  · exact ⟨_, w36⟩
-  · exact ⟨_, w37⟩
-  · exact ⟨_, w38⟩
-  · exact ⟨_, w39⟩
-  · exact ⟨_, w40⟩
-  · exact ⟨_, w41⟩
-  · exact ⟨_, w42⟩
-  · exact ⟨_, w43⟩
-  · exact ⟨_, w44⟩
-  · exact ⟨_, w45⟩
-  · exact ⟨_, w46⟩
-  · exact ⟨_, w47⟩
-
-lemma sl00 : ∀ a3 a4 a6 : F4, (⟨⟨0, 0⟩, ⟨0, 0⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨0, 0⟩, ⟨0, 0⟩, a3, a4, a6⟩ = 4 → (⟨0, 0⟩, ⟨0, 0⟩, a3, a4, a6) ∈ Lc := by
+lemma sl : ∀ a1 a2 a3 a4 a6 : F4, (⟨a1, a2, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
+    cntA ⟨a1, a2, a3, a4, a6⟩ = 4 → (a1, a2, a3, a4, a6) ∈ tab.map Prod.fst := by
   decide +kernel
-
-lemma sl01 : ∀ a3 a4 a6 : F4, (⟨⟨0, 0⟩, ⟨1, 0⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨0, 0⟩, ⟨1, 0⟩, a3, a4, a6⟩ = 4 → (⟨0, 0⟩, ⟨1, 0⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl02 : ∀ a3 a4 a6 : F4, (⟨⟨0, 0⟩, ⟨0, 1⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨0, 0⟩, ⟨0, 1⟩, a3, a4, a6⟩ = 4 → (⟨0, 0⟩, ⟨0, 1⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl03 : ∀ a3 a4 a6 : F4, (⟨⟨0, 0⟩, ⟨1, 1⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨0, 0⟩, ⟨1, 1⟩, a3, a4, a6⟩ = 4 → (⟨0, 0⟩, ⟨1, 1⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl10 : ∀ a3 a4 a6 : F4, (⟨⟨1, 0⟩, ⟨0, 0⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨1, 0⟩, ⟨0, 0⟩, a3, a4, a6⟩ = 4 → (⟨1, 0⟩, ⟨0, 0⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl11 : ∀ a3 a4 a6 : F4, (⟨⟨1, 0⟩, ⟨1, 0⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨1, 0⟩, ⟨1, 0⟩, a3, a4, a6⟩ = 4 → (⟨1, 0⟩, ⟨1, 0⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl12 : ∀ a3 a4 a6 : F4, (⟨⟨1, 0⟩, ⟨0, 1⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨1, 0⟩, ⟨0, 1⟩, a3, a4, a6⟩ = 4 → (⟨1, 0⟩, ⟨0, 1⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl13 : ∀ a3 a4 a6 : F4, (⟨⟨1, 0⟩, ⟨1, 1⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨1, 0⟩, ⟨1, 1⟩, a3, a4, a6⟩ = 4 → (⟨1, 0⟩, ⟨1, 1⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl20 : ∀ a3 a4 a6 : F4, (⟨⟨0, 1⟩, ⟨0, 0⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨0, 1⟩, ⟨0, 0⟩, a3, a4, a6⟩ = 4 → (⟨0, 1⟩, ⟨0, 0⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl21 : ∀ a3 a4 a6 : F4, (⟨⟨0, 1⟩, ⟨1, 0⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨0, 1⟩, ⟨1, 0⟩, a3, a4, a6⟩ = 4 → (⟨0, 1⟩, ⟨1, 0⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl22 : ∀ a3 a4 a6 : F4, (⟨⟨0, 1⟩, ⟨0, 1⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨0, 1⟩, ⟨0, 1⟩, a3, a4, a6⟩ = 4 → (⟨0, 1⟩, ⟨0, 1⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl23 : ∀ a3 a4 a6 : F4, (⟨⟨0, 1⟩, ⟨1, 1⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨0, 1⟩, ⟨1, 1⟩, a3, a4, a6⟩ = 4 → (⟨0, 1⟩, ⟨1, 1⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl30 : ∀ a3 a4 a6 : F4, (⟨⟨1, 1⟩, ⟨0, 0⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨1, 1⟩, ⟨0, 0⟩, a3, a4, a6⟩ = 4 → (⟨1, 1⟩, ⟨0, 0⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl31 : ∀ a3 a4 a6 : F4, (⟨⟨1, 1⟩, ⟨1, 0⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨1, 1⟩, ⟨1, 0⟩, a3, a4, a6⟩ = 4 → (⟨1, 1⟩, ⟨1, 0⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl32 : ∀ a3 a4 a6 : F4, (⟨⟨1, 1⟩, ⟨0, 1⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨1, 1⟩, ⟨0, 1⟩, a3, a4, a6⟩ = 4 → (⟨1, 1⟩, ⟨0, 1⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma sl33 : ∀ a3 a4 a6 : F4, (⟨⟨1, 1⟩, ⟨1, 1⟩, a3, a4, a6⟩ : WeierstrassCurve F4).Δ ≠ 0 →
-    cntA ⟨⟨1, 1⟩, ⟨1, 1⟩, a3, a4, a6⟩ = 4 → (⟨1, 1⟩, ⟨1, 1⟩, a3, a4, a6) ∈ Lc := by
-  decide +kernel
-
-lemma F4_cases : ∀ x : F4, x = ⟨0, 0⟩ ∨ x = ⟨1, 0⟩ ∨ x = ⟨0, 1⟩ ∨ x = ⟨1, 1⟩ := by decide
 
 lemma iso_W0 (W : WeierstrassCurve F4) (hΔ : W.Δ ≠ 0) (hc : cntA W = 4) :
     ∃ C : WeierstrassCurve.VariableChange F4, C • W = W0 := by
   obtain ⟨a1, a2, a3, a4, a6⟩ := W
-  have hmem : (a1, a2, a3, a4, a6) ∈ Lc := by
-    rcases F4_cases a1 with rfl | rfl | rfl | rfl <;> rcases F4_cases a2 with rfl | rfl | rfl | rfl
-    · exact sl00 a3 a4 a6 hΔ hc
-    · exact sl01 a3 a4 a6 hΔ hc
-    · exact sl02 a3 a4 a6 hΔ hc
-    · exact sl03 a3 a4 a6 hΔ hc
-    · exact sl10 a3 a4 a6 hΔ hc
-    · exact sl11 a3 a4 a6 hΔ hc
-    · exact sl12 a3 a4 a6 hΔ hc
-    · exact sl13 a3 a4 a6 hΔ hc
-    · exact sl20 a3 a4 a6 hΔ hc
-    · exact sl21 a3 a4 a6 hΔ hc
-    · exact sl22 a3 a4 a6 hΔ hc
-    · exact sl23 a3 a4 a6 hΔ hc
-    · exact sl30 a3 a4 a6 hΔ hc
-    · exact sl31 a3 a4 a6 hΔ hc
-    · exact sl32 a3 a4 a6 hΔ hc
-    · exact sl33 a3 a4 a6 hΔ hc
-  exact iso_of_mem _ hmem
+  obtain ⟨p, hp, hpc⟩ := List.mem_map.1 (sl a1 a2 a3 a4 a6 hΔ hc)
+  obtain ⟨h1, h2, h3, h4, h6⟩ := tab_ok p hp
+  have e : (⟨a1, a2, a3, a4, a6⟩ : WeierstrassCurve F4) = toW p.1 := by rw [hpc]; rfl
+  rw [e]
+  exact ⟨toC p.2, WeierstrassCurve.ext h1 h2 h3 h4 h6⟩
 
 lemma inClass_iff (W : WeierstrassCurve F4) : InClass F4 0 W ↔ W.Δ ≠ 0 ∧ cntA W = 4 := by
   unfold InClass numPoints

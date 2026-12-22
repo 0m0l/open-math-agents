@@ -32,11 +32,8 @@ theorem F_row (a : ℕ) : F a 0 = hyperCatalan (a + 1) 0 := by
     show 2 * a + 3 * 0 + 2 = 2 * a + 2 by ring, show a + 2 * 0 + 2 = a + 2 by ring,
     Nat.factorial_succ a]
   simp only [Nat.factorial_zero]
-  have p1 : ((2 * a + 2).factorial : ℚ) ≠ 0 := by positivity
-  have p2 : ((a + 2).factorial : ℚ) ≠ 0 := by positivity
-  have p3 : (a.factorial : ℚ) ≠ 0 := by positivity
   push_cast
-  field_simp
+  field_simp (disch := positivity)
   ring
 
 theorem F_col (b : ℕ) : F 0 b = hyperCatalan 0 (b + 1) := by
@@ -48,11 +45,8 @@ theorem F_col (b : ℕ) : F 0 b = hyperCatalan 0 (b + 1) := by
   rw [h1, h2, show 2 * 0 + 3 * b + 2 = 3 * b + 2 by ring, show 0 + 2 * b + 2 = 2 * b + 2 by ring,
     Nat.factorial_succ b]
   simp only [Nat.factorial_zero]
-  have p1 : ((3 * b + 2).factorial : ℚ) ≠ 0 := by positivity
-  have p2 : ((2 * b + 2).factorial : ℚ) ≠ 0 := by positivity
-  have p3 : (b.factorial : ℚ) ≠ 0 := by positivity
   push_cast
-  field_simp
+  field_simp (disch := positivity)
   ring
 
 theorem F_rec (a b : ℕ) : F a (b + 1) + F (a + 1) b = hyperCatalan (a + 1) (b + 1) := by
@@ -71,12 +65,8 @@ theorem F_rec (a b : ℕ) : F a (b + 1) + F (a + 1) b = hyperCatalan (a + 1) (b 
       = (a + 2 * b + 4) * (a + 2 * b + 3).factorial := by
     rw [show 1 + (a + 1) + 2 * (b + 1) = (a + 2 * b + 3) + 1 by ring, Nat.factorial_succ]
   rw [h1, h2, h3, h4, h5, h6, Nat.factorial_succ a, Nat.factorial_succ b]
-  have p1 : ((2 * a + 3 * b + 4).factorial : ℚ) ≠ 0 := by positivity
-  have p2 : ((a + 2 * b + 3).factorial : ℚ) ≠ 0 := by positivity
-  have p3 : (a.factorial : ℚ) ≠ 0 := by positivity
-  have p4 : (b.factorial : ℚ) ≠ 0 := by positivity
   push_cast
-  field_simp
+  field_simp (disch := positivity)
   ring
 
 theorem F_isGeode : IsGeode F := by
@@ -110,12 +100,8 @@ theorem F_diag (n : ℕ) : F n n = a n := by
   have h1 : (5 * n + 3).factorial = (5 * n + 3) * (5 * n + 2).factorial := by
     rw [show 5 * n + 3 = (5 * n + 2) + 1 by ring, Nat.factorial_succ]
   rw [h1, show 2 * n + 3 * n + 2 = 5 * n + 2 by ring, show n + 2 * n + 2 = 3 * n + 2 by ring]
-  have p1 : ((5 * n + 2).factorial : ℚ) ≠ 0 := by positivity
-  have p2 : ((3 * n + 2).factorial : ℚ) ≠ 0 := by positivity
-  have p3 : (n.factorial : ℚ) ≠ 0 := by positivity
-  have p4 : (8 * (n : ℚ) ^ 2 + 10 * n + 3) ≠ 0 := by positivity
   push_cast
-  field_simp
+  field_simp (disch := positivity)
   ring
 
 end OMA.A383440Proof
