@@ -32,7 +32,7 @@ def H1 : Prop :=
     4 * (∑ i ∈ range (t k + 1), b i) ≤ 3 * t (k+1)
 
 /-- Ordered pairs of distinct unmatched copies at the same value.
-The constant 36 is twice the bound of 14 ordered off-diagonal pairs and four diagonal terms. -/
+The bound 36 = 2 * (2 * 7 + 4) counts both cross terms, each with at most seven unordered pairs and four diagonal entries. -/
 def H2 : Prop :=
   let t := fun k : ℕ => (lists k).getLast?.getD 0
   ∀ k x : ℕ, 54 < x → (∀ j ≤ k, t j < x) → x ≤ t (k+1) →
