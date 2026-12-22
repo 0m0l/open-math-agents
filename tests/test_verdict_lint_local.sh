@@ -41,6 +41,7 @@ eval "$(sed -n '/^local_copy_seconds() {/,/^}/p;/^local_lint_main() (/,/^)/p' to
 grep -q 'rc=2' "$T/lb" && grep -q 'elif (( lrc == 2 )); then tick lintmiss_lockbusy' tools/verdict_one.sh &&
   ok "busy base.lock: lintmiss_lockbusy" || bad "lock busy: $(cat "$T/lb")"
 # lint_live_retry
+eval "$(sed -n '/^live_main_api() {/,/^}/p' tools/verdict_one.sh)"
 out=$(cd "$W"; lint_main_live=1; lint_base_ready=1; lint_live_retry; echo "rc=$?")
 [[ $out == *rc=1 ]] && ok "lint failure on live main: rejected, no second try" || bad "retry on live: $out"
 mkdir -p "$W/base"; git -C "$W/base" init -q 2>/dev/null; git -C "$W/base" remote add origin "$T/nowhere" 2>/dev/null
@@ -60,6 +61,24 @@ echo mine > "$W/base/statements/A.lean"; rm -rf "$W/base/content"
   trusted_lint() { echo "LINTED $(cat base/statements/A.lean) $(cat base/reductions/R.lean) $(cat base/content/proposals/A.json)"; return 0; }
   lint_live_retry; echo "rc=$? live=$lint_main_live" ) > "$T/o" 2>&1
 grep -q 'LINTED mine r prop' "$T/o" && grep -q 'rc=0 live=1' "$T/o" && ok "lint again on live main, proposals checked out, the checked file kept" || bad "live relint: $(cat "$T/o")"
+# the live main the API names, on the dispatcher's disk meanwhile: copied from there, GitHub's Git is not asked
+echo s2 > "$WS/base/reductions/R.lean"; git -C "$WS/base" commit -qam main2; SHA2=$(git -C "$WS/base" rev-parse HEAD)
+git -C "$W/base" fetch -q --depth 1 "file://$WS/base" "$SHA" 2>/dev/null; git -C "$W/base" update-ref HEAD "$SHA"
+mkdir -p "$WS/base/.github" "$W/base/tools"; echo on > "$WS/base/.github/merger-api-refs"
+echo 'import os; print(os.environ["LIVE"] + "\trefs/heads/main")' > "$W/base/tools/verify_writer_head.py"
+livelocal() {  # $1 the main the API names; prints what was linted and whether origin was asked
+  ( cd "$W"; export GITHUB_WORKSPACE=$WS LIVE=$1; FPATH=statements/A.lean PR=12 TICKS=""; lint_main_live=0; lint_base_ready=1; : > "$T/asked"
+    timeout() { [[ " $* " != *" origin main "* ]] || { echo x >> "$T/asked"; return 128; }; command timeout "$@"; }
+    trusted_lint() { echo "LINTED $(cat base/statements/A.lean) $(cat base/reductions/R.lean)"; return 0; }
+    lint_live_retry; echo "rc=$? live=$lint_main_live main=$lint_main$TICKS" ) 2>&1
+}
+out=$(livelocal "$SHA2")
+[[ $out == *"LINTED mine s2"* && $out == *"rc=0 live=1 main=$SHA2 lintlive lintlivelocal"* && ! -s $T/asked ]] &&
+  ok "live main on the runner's disk: linted there, no fetch" || bad "live local: $out"
+out=$(livelocal 0123456789012345678901234567890123456789)
+[[ $out == *"GitHub read failed or timed out"* && $out != *LINTED* && $(grep -c x "$T/asked") == 4 ]] &&
+  ok "the API names a main that is not here: GitHub is asked as before, never the older local main" || bad "live not local: $out"
+rm -rf "$WS/base/.github" "$W/base/tools"
 # a good fetch whose checkout fails locally (leftover index.lock): exit 1 without the GitHub string
 touch "$W/base/.git/index.lock"
 ( cd "$W"; FPATH=statements/A.lean PR=12; lint_main_live=0; lint_base_ready=1; trusted_lint() { echo LINTED; }

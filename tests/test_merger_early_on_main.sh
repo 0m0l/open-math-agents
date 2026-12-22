@@ -11,6 +11,7 @@ grep -q 'tick earlyonmain' "$D/block.sh"
 git init -q -b main "$D/base"; mkdir -p "$D/base/proofs"
 echo a > "$D/base/proofs/on.lean"; git -C "$D/base" add -A; git -C "$D/base" commit -qm one
 main=$(git -C "$D/base" rev-parse HEAD)
+live_main_api() { return 1; }   # (the live main is asked in the second part below)
 early() {  # $1 FPATH; remaining args: VAR=value overrides. Prints EARLY_ON_MAIN and what the ticket published.
   ( cd "$D"; rm -f ticket.path; ticks=""
     tick() { ticks+=" $1"; }
@@ -37,6 +38,48 @@ touch "$D/ws/writer-block-main"
 rm "$D/ws/writer-block-main"
 # Without an order ticket it still decides early.
 [[ $(early proofs/on.lean OMA_ORDER_TICKET=) == "1 - earlyonmain" ]]
+# A main that is not live lists the file: the live main is asked (its commit from the API, never through Git), and only
+# "file <path>" at that exact commit decides. Any doubt, or a switch off: the usual path.
+sed -n '/^live_main_api() {/,/^}/p' "$root/tools/verdict_one.sh" > "$D/api.sh"
+live=$(printf '%040x' 42)
+mkdir -p "$D/ws/base/.github" "$D/base/tools"; echo on > "$D/ws/base/.github/merger-api-refs"
+cat > "$D/base/tools/verify_writer_head.py" <<'PY'
+import os, sys
+assert sys.argv[1:] == ["--api-refs", "refs/heads/main"]
+if not os.environ["ROW"]: sys.exit(1)
+print(os.environ["ROW"])
+PY
+recent() {  # as early, on the runner's recent main; prints EARLY_ON_MAIN, lint_main (R: unchanged), the ticket, ticks
+  ( cd "$D"; rm -f ticket.path gh.log; ticks=""
+    tick() { ticks+=" $1"; }
+    gh() { echo "$*" >> gh.log; [[ $2 == "repos/o/r/contents/$ENC?ref=$live" && -n $ANSWER ]] && printf '%s\n' "$ANSWER"; }
+    export -f gh; source "$D/api.sh"
+    main_graph() { [[ $1 == "$live" && $GRAPH == ok ]]; }   # its commits: the pull request's own landing is found there
+    FPATH=$1; shift
+    export live ENC=$FPATH ANSWER="file $FPATH" ROW="$live"$'\t'refs/heads/main GRAPH=ok
+    MODE=new lint_main=$main lint_main_live=0 WRITER_ADMISSION="" REPO=o/r OMA_ORDER_TICKET="$D/ticket" GITHUB_WORKSPACE="$D/ws"
+    LINT_GIT=(git)
+    for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
+    source "$D/block.sh"
+    [[ $lint_main != "$main" ]] || lint_main=R
+    printf '%s %s %s%s\n' "$EARLY_ON_MAIN" "$lint_main" "$(cat ticket.path 2>/dev/null || echo -)" "$ticks" )
+}
+asked() { if [[ -s $D/gh.log ]]; then echo yes; else echo no; fi; }
+[[ $(recent proofs/on.lean) == "1 $live none earlyliveonmain" ]]
+[[ $(recent proofs/on.lean ANSWER=) == "0 R -" && $(asked) == yes ]]                        # gone from the live main, or no answer
+[[ $(recent proofs/on.lean ANSWER="dir proofs/on.lean") == "0 R -" ]]
+[[ $(recent proofs/on.lean ANSWER="file proofs/other.lean") == "0 R -" ]]
+[[ $(recent proofs/on.lean GRAPH=unreadable) == "0 R -" ]]       # its own landing could not be ruled out
+[[ $(recent proofs/on.lean ROW=) == "0 R -" && $(asked) == no ]]                            # live main unreadable
+[[ $(recent proofs/on.lean ROW="zz"$'\t'refs/heads/main) == "0 R -" && $(asked) == no ]]
+[[ $(recent proofs/off.lean) == "0 R -" && $(asked) == no ]]                                # not listed: nothing is asked
+for skip in MODE=replace WRITER_ADMISSION=use MERGER_EARLY_ON_MAIN=0 lint_main=; do
+  [[ $(recent proofs/on.lean "$skip") == "0 "*"-" && $(asked) == no ]] || { echo "skip $skip"; exit 1; }
+done
+touch "$D/ws/budget_low"; [[ $(recent proofs/on.lean) == "0 R -" && $(asked) == no ]]; rm "$D/ws/budget_low"
+touch "$D/ws/writer-block-main"; [[ $(recent proofs/on.lean OMA_DEDICATED_WRITER_STORE=1) == "0 R -" && $(asked) == no ]]; rm "$D/ws/writer-block-main"
+echo off > "$D/ws/base/.github/merger-post-order-on-main"; [[ $(recent proofs/on.lean) == "0 R -" && $(asked) == no ]]; rm "$D/ws/base/.github/merger-post-order-on-main"
+echo off > "$D/ws/base/.github/merger-api-refs"; [[ $(recent proofs/on.lean) == "0 R -" && $(asked) == no ]]; echo on > "$D/ws/base/.github/merger-api-refs"
 # The rest of the review: no order wait, no writer guard, no git merge; the rule outcome "already on main".
 v="$root/tools/verdict_one.sh"
 grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off \]\]; then$' "$v"

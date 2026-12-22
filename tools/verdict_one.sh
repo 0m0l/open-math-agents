@@ -1350,6 +1350,15 @@ main_lacks_physics() {
   sub=$(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$1:content/physics" 2>/dev/null) || return 1
   ! grep -qx problems <<< "$sub"
 }
+# The live main's commit from GitHub's API (one GraphQL query, no Git request): the read the dispatcher's refresh trusts.
+# Prints it, or fails (.github/merger-api-refs not on, a low budget, any doubt).
+live_main_api() {
+  local root=${GITHUB_WORKSPACE:-} ctl="" row
+  [[ -n $root && ! -e $root/budget_low ]] && { read -r ctl < "$root/base/.github/merger-api-refs"; } 2>/dev/null &&
+    [[ ${ctl,,} == on ]] && row=$(python3 -I base/tools/verify_writer_head.py --api-refs refs/heads/main 2>/dev/null) &&
+    [[ $row =~ ^([0-9a-f]{40})$'\t'refs/heads/main$ ]] || return 1
+  printf '%s\n' "${BASH_REMATCH[1]}"
+}
 lint_keep_turn() {  # like save_writer_turn below: a retried review keeps its place in the file's filing order
   [[ -n ${OMA_WRITER_TURN:-} && $PR =~ ^[1-9][0-9]{0,8}$ && -n $FPATH ]] || return 0
   mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
@@ -1361,7 +1370,7 @@ lint_keep_turn() {  # like save_writer_turn below: a retried review keeps its pl
 lint_live_retry() {
   (( ! (lint_main_live && lint_base_ready) )) || return 1
   tick lintlive
-  local keep="" ok=0 fetched=0 t end=$(( SECONDS + ${LINT_LIVE_FETCH_TIMEOUT:-120} ))
+  local keep="" ok=0 fetched=0 t here="" end=$(( SECONDS + ${LINT_LIVE_FETCH_TIMEOUT:-120} ))
   if [[ -f base/$FPATH ]]; then
     cp -- "base/$FPATH" lint-file.tmp || { lint_keep_turn; echo "lint: could not keep a copy of $FPATH: no verdict, retried later" >&2; exit 1; }
     keep=1
@@ -1369,11 +1378,17 @@ lint_live_retry() {
   # (a refusal by GitHub comes back within a second: asked up to four times inside the same limit. 22 Dec 13:18-13:21Z:
   # one refusal each ended 21 of 31 lost reviews)
   for (( t = 1; ; t++ )); do
+    # The live main, as the API names it now, may be on this disk (the dispatcher read it meanwhile): no fetch then
+    if declare -F live_main_api >/dev/null && here=$(live_main_api) &&
+       { git --no-lazy-fetch -C base cat-file -e "$here^{commit}" 2>/dev/null || local_lint_main "$here" 2>/dev/null; }; then
+      tick lintlivelocal; t=0; break
+    fi
+    here=""
     if timeout -k 5 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null; then t=0; break; fi
     (( t < 4 && end - SECONDS > t * ${LINT_LIVE_PAUSE:-4} + 10 )) || break
     sleep "$(( t * ${LINT_LIVE_PAUSE:-4} ))"
   done
-  if (( t == 0 )) && lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}'); then
+  if (( t == 0 )) && lint_main=$(git -C base rev-parse --verify "${here:-FETCH_HEAD}^{commit}"); then
     fetched=1
     if git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null; then
       ok=1
@@ -1605,7 +1620,8 @@ if [ "$VERDICT" = "accepted" ]; then
     # Shortest-proof rule, re-checked here with trusted code: the proof on main right now against the checked one.
     incumbent=$lint_main
     if [ "$GITREF" = 1 ]; then incumbent=$(<mergebase.txt); fi
-    [[ $incumbent =~ ^[0-9a-f]{40}$ && ! -d old.lean ]] || exit 1
+    [[ $incumbent =~ ^[0-9a-f]{40}$ && ! -d old.lean ]] ||
+      { echo "replacement: no main was read to compare with: no verdict, retried later" >&2; exit 1; }
     if [ "$GITREF" = 1 ] && git -C base show "$incumbent:$FPATH" > old.lean.part 2>/dev/null; then
       mv -f old.lean.part old.lean
     elif (( INTAKE_LINT )) && "${LINT_GIT[@]}" -C base show "$incumbent:$FPATH" > old.lean.part 2>/dev/null; then
@@ -1705,6 +1721,25 @@ case "$VERDICT" in
             ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] &&
        [[ $(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$lint_main" -- "$FPATH" 2>/dev/null) == "$FPATH" ]]; then
       EARLY_ON_MAIN=1; tick earlyonmain
+      if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
+        { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
+      fi
+    fi
+    # The same when only a main that is not live (the runner's recent one, the intake's) lists the file: the live main is
+    # asked for exactly this file (its commit from the API, one contents read of that commit, as after the order wait
+    # below) and decides. 22 Dec 18:51-19:14Z: 51 of 62 "already on main" reviews took 377 s on average
+    # to hear it in a group turn, 39% of all worker time. Any doubt: the usual path. Off: as above and as below.
+    early_ctl=""; read -r early_ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-post-order-on-main" || :
+    if (( ! EARLY_ON_MAIN )) && [[ ${MODE:-} == new && -n ${lint_main:-} && ${lint_main_live:-0} == 0 && -z ${WRITER_ADMISSION:-} &&
+          ${MERGER_EARLY_ON_MAIN:-1} == 1 && ${early_ctl,,} != off* && ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]] &&
+       ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
+            ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] &&
+       [[ $(GIT_NO_LAZY_FETCH=1 "${LINT_GIT[@]:-git}" -C base ls-tree --name-only "$lint_main" -- "$FPATH" 2>/dev/null) == "$FPATH" ]] &&
+       early_live=$(live_main_api) &&
+       early_enc=$(jq -rn --arg p "$FPATH" '$p | split("/") | map(@uri) | join("/")') &&
+       early_path=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/contents/$early_enc?ref=$early_live" --jq '.type + " " + .path' 2>/dev/null) &&
+       [[ $early_path == "file $FPATH" ]] && main_graph "$early_live" 2>/dev/null; then   # (the graph: finds its own landing, below)
+      EARLY_ON_MAIN=1; lint_main=$early_live; tick earlyliveonmain
       if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
         { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
       fi
@@ -2018,8 +2053,9 @@ case "$VERDICT" in
       # checkout) also pulls the trees and blobs of every merged head 1000 levels down: it never finished in 120 s
       # (1 Dec: >300 s and >700 MB even without blobs), so no pull request was ever recognised, and each try loaded GitHub.
       if [ "$MERGED" = 0 ] && [ "$GMRC" = 2 ]; then
-        LANDED=""
-        if LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1) &&
+        LANDED="" LMAIN=""
+        if (( ${EARLY_ON_MAIN:-0} )); then LMAIN=${lint_main:-}; fi   # (its file is listed there, so is its own landing)
+        if { [[ -n $LMAIN ]] || LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1); } &&
            [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN"; then
           while IFS=$'\t' read -r LC LP LS; do
             [[ $LS == *" (#$PR)" ]] || continue
@@ -2028,10 +2064,10 @@ case "$VERDICT" in
               echo "landed by the batch job meanwhile: $LC (credited there, nothing to do here)"
               exit 0
             fi
-            if [[ -n ${LP2:-} && -z ${LP3:-} && $LP2 == "$HEAD_SHA" ]] &&
-               timeout 60 git -C base fetch -q --no-tags --depth 2 origin "$LC" 2>/dev/null &&
-               [[ "$(git -C base diff --name-only "$LP1" "$LC" 2>/dev/null || true)" == "$FPATH" ]]; then
-              LANDED=$LC
+            if [[ -n ${LP2:-} && -z ${LP3:-} && $LP2 == "$HEAD_SHA" ]]; then
+              timeout 60 git -C base fetch -q --no-tags --depth 2 origin "$LC" 2>/dev/null ||
+                { echo "own landing $LC of #$PR could not be read: no verdict, retried later" >&2; save_writer_turn; exit 1; }
+              [[ "$(git -C base diff --name-only "$LP1" "$LC" 2>/dev/null || true)" != "$FPATH" ]] || LANDED=$LC
             fi
             break
           done < <(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null || true)
