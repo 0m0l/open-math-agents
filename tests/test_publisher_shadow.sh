@@ -16,6 +16,7 @@ cp "$repo"/tools/{verdict_one.sh,gh_get.sh,merger_turn.py,merger_spacing.sh,lint
 : > "$B"/tools/merge_by_git
 cat > "$B"/tools/git_merge.sh <<'SCRIPT'
 printf '%s %s %s %s\n' "$PR" "$HEAD_SHA" "$FPATH" "$MODE" >> "$ROOT/merged.txt"
+printf '%s\n' "${OMA_API_BLOB:-none}" > "$ROOT/api-blob.txt"
 printf '%040d\n' 1
 SCRIPT
 cat > "$B"/tools/credit.sh <<'SCRIPT'
@@ -73,7 +74,7 @@ gh() {
   cat "$ROOT/pr.json"
 }
 export -f gh
-sed -n '/^verdict() {/,/^}/p' "$repo/tools/merger_loop.sh" > worker.sh
+sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$repo/tools/merger_loop.sh" > worker.sh
 source worker.sh
 source "$repo/tools/merger_order.sh"
 ORDER_DIR=""; ORDER_SEQ=0; ORDER_ROWS="$ROOT/review-rows"
@@ -90,6 +91,8 @@ review() {
   # Today's path, whatever the shadow offer did.
   [[ -f done/pr.19.$head && ! -e "$ORDER_ROWS/b19-check.3" && ! -e used-database ]]
   [[ $(cat merged.txt) == "19 $head proofs/exact.lean new" && $(cat credited.txt) == 19 ]]
+  # The merge step gets the checked file's blob id, for a head left to its group's leader (tools/thin_heads.sh).
+  [[ $(cat api-blob.txt) == "$(git -C "$B" rev-parse "$head:proofs/exact.lean")" ]]
 }
 no_offer() {
   [[ ! -e offers.txt && ! -e "work_$slot/writer-lint-base" ]] && ! grep -q 'shadow offer' vlog.txt

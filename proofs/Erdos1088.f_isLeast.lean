@@ -1,139 +1,108 @@
 import FormalConjectures.ErdosProblems.«1088»
 
-/-! Proof of Erdos1088.f_isLeast via 4-uniform Ramsey and orthogonal vectors. -/
+/-! Shorter Ramsey-free geometric proof of Erdos1088.f_isLeast by dimension induction. -/
 
-open Finset
+open Finset Erdos1088
 open scoped RealInnerProductSpace EuclideanGeometry
-
-private lemma ramsey {α C : Type*} [LinearOrder α] [Fintype C] [Nonempty C] :
-    ∀ r k, ∃ N, ∀ s : Finset α, N ≤ s.card → ∀ f : (Fin r → α) → C,
-      ∃ t ⊆ s, k ≤ t.card ∧ ∃ c, ∀ v : Fin r → α, StrictMono v → (∀ i, v i ∈ t) → f v = c := by
-  classical
-  intro r
-  induction r with
-  | zero =>
-    exact fun k => ⟨k, fun s hs f =>
-      ⟨s, Subset.rfl, hs, f Fin.elim0, fun v _ _ => congrArg f (Subsingleton.elim v _)⟩⟩
-  | succ r ih =>
-    have step : ∀ M, ∃ N, ∀ s : Finset α, N ≤ s.card → ∀ f : (Fin (r + 1) → α) → C,
-        ∃ u ⊆ s, M ≤ u.card ∧ ∃ g : α → C,
-          ∀ v : Fin (r + 1) → α, StrictMono v → (∀ i, v i ∈ u) → f v = g (v 0) := by
-      intro M
-      induction M with
-      | zero => exact ⟨0, fun _ _ _ => ⟨∅, by simp, le_rfl, fun _ => Classical.arbitrary C, fun _ _ hv => by cases hv 0⟩⟩
-      | succ M ihM =>
-        obtain ⟨N₁, hN₁⟩ := ihM
-        obtain ⟨N₂, hN₂⟩ := ih N₁
-        refine ⟨N₂ + 1, fun s hs f => ?_⟩
-        have hne : s.Nonempty := card_pos.mp (by omega)
-        set x := s.min' hne
-        have hx := min'_mem s hne
-        obtain ⟨s₁, hs₁, hs₁c, c₀, hc₀⟩ :=
-          hN₂ (s.erase x) (by rw [card_erase_of_mem hx]; omega) (fun w => f (Fin.cons x w))
-        obtain ⟨u₁, hu₁, hu₁c, g₁, hg₁⟩ := hN₁ s₁ hs₁c f
-        have hxlt {y} (hy : y ∈ u₁) : x < y := s.min'_lt_of_mem_erase_min' hne (hs₁ (hu₁ hy))
-        refine ⟨insert x u₁, insert_subset hx (hu₁.trans (hs₁.trans (erase_subset x s))),
-          by rw [card_insert_of_notMem (fun h => lt_irrefl x (hxlt h))]; omega,
-          fun z => if z = x then c₀ else g₁ z, fun v hv hvu => ?_⟩
-        dsimp only
-        rcases mem_insert.mp (hvu 0) with h0 | h0
-        · rw [if_pos h0, ← Fin.cons_self_tail v, h0]
-          exact hc₀ _ (hv.comp Fin.strictMono_succ) (fun i =>
-            hu₁ ((mem_insert.mp (hvu i.succ)).resolve_left (h0 ▸ (hv (Fin.succ_pos i)).ne')))
-        · rw [if_neg (hxlt h0).ne']
-          exact hg₁ v hv (fun i => (mem_insert.mp (hvu i)).resolve_left
-            (lt_of_lt_of_le (hxlt h0) (hv.monotone (Fin.zero_le i))).ne')
-    intro k
-    obtain ⟨N, hN⟩ := step (Fintype.card C * k)
-    refine ⟨N, fun s hs f => ?_⟩
-    obtain ⟨u, hus, hu, g, hg⟩ := hN s hs f
-    obtain ⟨c, -, hc⟩ := exists_le_card_fiber_of_mul_le_card_of_maps_to (s := u) (f := g) (n := k)
-      (fun _ _ => mem_univ _) univ_nonempty (by rwa [card_univ])
-    exact ⟨u.filter (g · = c), (filter_subset _ u).trans hus, hc, c, fun v hv hvt => by
-      rw [hg v hv (fun i => filter_subset _ u (hvt i)), (mem_filter.mp (hvt 0)).2]⟩
-
-/- A squared distance matrix has a mixed difference equal to an inner product.
-Moving both endpoints of one edge leaves at least one endpoint move invisible
-to any distinct edge. A fixed equality pattern would therefore give too many
-mutually orthogonal nonzero vectors. -/
-
-set_option maxHeartbeats 600000 in
-private lemma no_pattern {d : ℕ} {z : Fin (8 * d + 16) → ℝ^d} (hz : Function.Injective z)
-    {a b c g : Fin 4} (hab : a < b) (hcg : c < g) (hne : b = g → a ≠ c)
-    (hdist : ∀ φ : Fin 4 → Fin (8 * d + 16), StrictMono φ →
-      dist (z (φ a)) (z (φ b)) = dist (z (φ c)) (z (φ g))) : False := by
-  let pt (r : Fin (d + 1)) (i : Fin 2) : Fin (8 * d + 16) := ⟨8 * r.val + 4 + i.val, by omega⟩
-  let w (r : Fin (d + 1)) := z (pt r 1) - z (pt r 0)
-  suffices LinearIndependent ℝ w by simpa using this.fintype_card_le_finrank
-  apply linearIndependent_of_ne_zero_of_inner_eq_zero
-  · intro r hr
-    have := congrArg Fin.val (hz (sub_eq_zero.mp hr))
-    simp [pt] at this
-  · intro r s hrs
-    wlog h : r < s generalizing r s
-    · rw [real_inner_comm]
-      exact this hrs.symm (by omega)
-    let pos (i j : Fin 2) (t : Fin 4) : Fin (8 * d + 16) := ⟨
-      if t < a then t.val else if t = a then (pt r i).val else if t < b then 8*r.val + 6 + t.val
-      else if t = b then (pt s j).val else 8*s.val + 6 + t.val,
-      by dsimp [pt]; split_ifs <;> omega⟩
-    have mono i j : StrictMono (pos i j) := by
-      intro t u htu
-      simp only [Fin.lt_def, pos, pt]
-      split_ifs <;> omega
-    let D (i j : Fin 2) := dist (z (pos i j c)) (z (pos i j g)) ^ 2
-    have edge (i j : Fin 2) : ‖z (pt r i) - z (pt s j)‖ ^ 2 = D i j := by
-      apply congrArg (fun x : ℝ => x ^ 2)
-      simpa [pos, hab.not_gt, hab.ne', dist_eq_norm] using hdist _ (mono i j)
-    have mixed : D 0 0 + D 1 1 = D 0 1 + D 1 0 := by
-      by_cases hb : b = c ∨ b = g
-      · have hc : c ≠ a := by omega
-        have hg : g ≠ a := by omega
-        simp only [D, pos, if_neg hc, if_neg hg]
-        apply add_comm
-      · push Not at hb
-        simp only [D, pos, if_neg (Ne.symm hb.1), if_neg (Ne.symm hb.2)]
-    simp only [← edge, norm_sub_sq_real] at mixed
-    simp only [w, inner_sub_left, inner_sub_right]
-    linarith
 
 theorem OMA.solution : type_of% @Erdos1088.f_isLeast := by
   intro d n
-  suffices hne : (Erdos1088.cardSet d n).Nonempty from
-    ⟨Nat.sInf_mem hne, fun _ => Nat.sInf_le⟩
+  suffices h : (cardSet d n).Nonempty from ⟨Nat.sInf_mem h, fun _ => Nat.sInf_le⟩
   classical
-  let : LinearOrder (ℝ^d) := linearOrderOfSTO WellOrderingRel
-  obtain ⟨N, hN⟩ := ramsey (α := ℝ^d) (C := Fin 4 × Fin 4 × Fin 4 × Fin 4 → Bool) 4 (max n (8 * d + 16))
+  let P (u : Finset (ℝ^d)) :=
+    ∀ a ∈ u, ∀ b ∈ u, ∀ c ∈ u, ∀ g ∈ u, a ≠ b → c ≠ g → dist a b = dist c g → s(a, b) = s(c, g)
+  have hg {T : Finset (ℝ^d)} {M B}
+      (hb : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (T.filter fun y => dist y a = dist y b).card ≤ M)
+      (hs : ∀ a ∈ T, ∀ r > 0, (T.filter fun y => dist y a = r).card ≤ B) :
+      ∀ m, m + m ^ 3 * (M + B) ≤ T.card → ∃ u ⊆ T, u.card = m ∧ P u := fun m => by
+    induction m with
+    | zero => exact fun _ => ⟨∅, empty_subset _, rfl, by simp [P]⟩
+    | succ m ih =>
+      intro hT
+      have hlt : m + m ^ 3 * (M + B) < T.card := by
+        have := Nat.mul_le_mul_right (M + B) (Nat.pow_le_pow_left (by omega : m ≤ m + 1) 3); omega
+      obtain ⟨u, hu, huc, hup⟩ := ih hlt.le
+      let F (p : ℝ^d × ℝ^d × ℝ^d) :=
+        (if p.1 ≠ p.2.1 then T.filter fun y => dist y p.1 = dist y p.2.1 else ∅) ∪
+        (if p.2.1 ≠ p.2.2 then T.filter fun y => dist y p.1 = dist p.2.1 p.2.2 else ∅)
+      have hF : ((u ×ˢ (u ×ˢ u)).biUnion F).card ≤ m ^ 3 * (M + B) :=
+        (card_biUnion_le.trans (sum_le_card_nsmul _ _ (M + B) fun ⟨a, b, c⟩ hp => by
+          simp only [mem_product] at hp
+          refine (card_union_le _ _).trans (Nat.add_le_add ?_ ?_)
+          · split_ifs with e; exact hb a (hu hp.1) b (hu hp.2.1) e; simp
+          · split_ifs with e; exact hs a (hu hp.1) _ (dist_pos.mpr e); simp)).trans_eq
+          (by simp [huc, pow_succ, mul_assoc])
+      obtain ⟨y, hyT, hyb⟩ := exists_mem_notMem_of_card_lt_card
+        ((card_union_le u _).trans_lt (by omega) : (u ∪ (u ×ˢ (u ×ˢ u)).biUnion F).card < T.card)
+      have h1 {a b} (ha : a ∈ u) (hb : b ∈ u) (h : dist y a = dist y b) : a = b :=
+        by_contra fun e => hyb (mem_union_right _ (mem_biUnion.mpr
+          ⟨(a, b, a), by simp [ha, hb], mem_union_left _ (by simp [e, hyT, h])⟩))
+      have h2 {a b c} (ha : a ∈ u) (hb : b ∈ u) (hc : c ∈ u) (e : b ≠ c) (h : dist y a = dist b c) : False :=
+        hyb (mem_union_right _ (mem_biUnion.mpr
+          ⟨(a, b, c), by simp [ha, hb, hc], mem_union_right _ (by simp [e, hyT, h])⟩))
+      have st {b c g} (hb : b ∈ u) (hc : c ∈ insert y u) (hg : g ∈ insert y u)
+          (e : c ≠ g) (h : dist y b = dist c g) : s(y, b) = s(c, g) := by
+        rcases mem_insert.mp hc with _ | hc
+        · subst c; rw [h1 hb ((mem_insert.mp hg).resolve_left e.symm) h]
+        · rcases mem_insert.mp hg with _ | hg
+          · subst g; rw [h1 hb hc (dist_comm c y ▸ h), Sym2.eq_swap]
+          · exact (h2 hb hc hg e h).elim
+      refine ⟨insert y u, insert_subset hyT hu, by rw [card_insert_of_notMem fun h => hyb (mem_union_left _ h), huc], ?_⟩
+      intro a ha b hb c hc g hg e1 e2 h
+      rcases mem_insert.mp ha with _ | ha
+      · subst a; exact st ((mem_insert.mp hb).resolve_left e1.symm) hc hg e2 h
+      rcases mem_insert.mp hb with _ | hb
+      · subst b; exact Sym2.eq_swap.trans (st ha hc hg e2 (by rwa [dist_comm]))
+      rcases mem_insert.mp hc with _ | hc
+      · subst c; exact (h2 ((mem_insert.mp hg).resolve_left e2.symm) ha hb e1 h.symm).elim
+      rcases mem_insert.mp hg with _ | hg
+      · subst g; exact (h2 hc ha hb e1 (dist_comm y c ▸ h.symm)).elim
+      exact hup a ha b hb c hc g hg e1 e2 h
+  have heq {a b y : ℝ^d} {r₁ r₂} (h1 : dist y a = r₁) (h2 : dist y b = r₂) :
+      ⟪b - a, y⟫ = (‖b‖ ^ 2 - ‖a‖ ^ 2 + r₁ ^ 2 - r₂ ^ 2) / 2 := by
+    have e1 := congrArg (· ^ 2) (dist_eq_norm y a ▸ h1)
+    have e2 := congrArg (· ^ 2) (dist_eq_norm y b ▸ h2)
+    rw [norm_sub_sq_real, real_inner_comm] at e1 e2; rw [inner_sub_left]; linarith
+  have hd : ∀ k, ∃ N, ∀ (U : Submodule ℝ (ℝ^d)), Module.finrank ℝ U ≤ k →
+      ∀ S : Finset (ℝ^d), (∀ x ∈ S, ∀ y ∈ S, x - y ∈ U) → N ≤ S.card → ∃ u ⊆ S, u.card = n ∧ P u := fun k => by
+    induction k with
+    | zero =>
+      exact ⟨max n 2, fun U hU S hS hc => by
+        have : S.card ≤ 1 := card_le_one.mpr fun x hx y hy =>
+          sub_eq_zero.mp (by simpa [Submodule.finrank_eq_zero.mp (Nat.eq_zero_of_le_zero hU)] using hS x hx y hy)
+        omega⟩
+    | succ k ih =>
+      obtain ⟨M, hM⟩ := ih
+      let B := n + n ^ 3 * (M + M)
+      refine ⟨n + n ^ 3 * (M + B), fun U hU S hS hc => ?_⟩
+      by_contra hn
+      have hp {T : Finset (ℝ^d)} (hTS : T ⊆ S) {a b} (ha : a ∈ S) (hb : b ∈ S) (e : a ≠ b) (c : ℝ)
+          (hT : ∀ y ∈ T, ⟪b - a, y⟫ = c) : T.card ≤ M := by
+        by_contra! hgt
+        have hlt : U ⊓ (innerSL ℝ (b - a)).ker < U := lt_of_le_of_ne inf_le_left fun h =>
+          sub_ne_zero.mpr e.symm (inner_self_eq_zero.mp (show ⟪b - a, b - a⟫ = 0 from (h ▸ hS b hb a ha).2))
+        obtain ⟨u, hu, huc, hup⟩ := hM _ (Nat.lt_succ_iff.mp ((Submodule.finrank_lt_finrank_of_lt hlt).trans_le hU))
+          T (fun x hx y hy => ⟨hS x (hTS hx) y (hTS hy),
+            show ⟪b - a, x - y⟫ = 0 by rw [inner_sub_right, hT x hx, hT y hy, sub_self]⟩) hgt.le
+        exact hn ⟨u, hu.trans hTS, huc, hup⟩
+      have hb {T : Finset (ℝ^d)} (hTS : T ⊆ S) a (ha : a ∈ T) b (hb : b ∈ T) (e : a ≠ b) :
+          (T.filter fun y => dist y a = dist y b).card ≤ M :=
+        hp ((filter_subset _ _).trans hTS) (hTS ha) (hTS hb) e ((‖b‖ ^ 2 - ‖a‖ ^ 2) / 2) fun y hy => by
+          simpa using heq (b := b) (mem_filter.mp hy).2 rfl
+      refine hn (hg (hb Subset.rfl) (fun a ha r hr => by_contra fun hgt => ?_) n hc)
+      obtain ⟨u, hu, huc, hup⟩ := hg (hb (filter_subset _ _)) (fun x hx r' _ =>
+        hp ((filter_subset _ _).trans (filter_subset _ _)) (filter_subset _ _ hx) ha
+          (fun h => hr.ne (by simpa [h] using (mem_filter.mp hx).2)) _ fun y hy =>
+            heq (mem_filter.mp hy).2 (mem_filter.mp (mem_filter.mp hy).1).2) n (by omega)
+      exact hn ⟨u, hu.trans (filter_subset _ _), huc, hup⟩
+  obtain ⟨N, hN⟩ := hd d
   refine ⟨max n N, le_max_left _ _, fun S hS => ?_⟩
-  obtain ⟨t, hts, ht, _, hcol⟩ := hN S (by omega)
-    (fun v q => decide (dist (v q.1) (v q.2.1) = dist (v q.2.2.1) (v q.2.2.2)))
-  obtain ⟨u, hut, huc⟩ := exists_subset_card_eq (show n ≤ t.card by omega)
-  refine ⟨u, hut.trans hts, huc, ?_⟩
-  rw [Erdos1088.PairwiseDistancesDistinct, distinctDistances, ← Sym2.card_image_offDiag,
+  obtain ⟨u, hu, huc, hp⟩ := hN ⊤ (by simp) S (fun _ _ _ _ => trivial) (by omega)
+  refine ⟨u, hu, huc, ?_⟩
+  rw [PairwiseDistancesDistinct, distinctDistances, ← Sym2.card_image_offDiag,
     show distanceSet u = (u.offDiag.image (Function.uncurry Sym2.mk)).image (Sym2.lift ⟨dist, dist_comm⟩)
-      by rw [distanceSet, image_image]; rfl,
-    card_image_of_injOn]
-  intro p₁ hp₁ p₂ hp₂ hdeq
-  simp only [mem_coe, mem_image, mem_offDiag, Prod.exists, Function.uncurry] at hp₁ hp₂
-  rcases hp₁ with ⟨a, b, ⟨ha, hb, hab⟩, rfl⟩
-  rcases hp₂ with ⟨c, g, ⟨hc, hg, hcg⟩, rfl⟩
-  dsimp only [Sym2.lift_mk] at hdeq
-  wlog h1 : a < b generalizing a b
-  · exact Sym2.eq_swap.trans (this b a hb ha hab.symm (by rwa [dist_comm]) (lt_of_le_of_ne (not_lt.mp h1) hab.symm))
-  wlog h2 : c < g generalizing c g
-  · exact (this g c hg hc hcg.symm (by rwa [dist_comm g]) (lt_of_le_of_ne (not_lt.mp h2) hcg.symm)).trans Sym2.eq_swap
-  by_contra hne
-  let v := univ.image ![a, b, c, g]
-  have hvt : v ⊆ t := image_subset_iff.mpr fun i _ => by fin_cases i <;> exact hut ‹_›
-  obtain ⟨e, hve, het, he⟩ := exists_subsuperset_card_eq (n := 4) hvt (card_image_le.trans (by simp)) (by omega)
-  let φ := e.orderIsoOfFin he
-  have hm (k : Fin 4) : ![a, b, c, g] k ∈ e := hve (mem_image_of_mem _ (mem_univ k))
-  obtain ⟨t', ht', ht'c⟩ := exists_subset_card_eq (show 8 * d + 16 ≤ t.card by omega)
-  let ψ := t'.orderEmbOfFin ht'c
-  exact no_pattern ψ.injective (φ.symm.lt_iff_lt.mpr h1) (φ.symm.lt_iff_lt.mpr h2)
-    (fun hbg hac => hne (by simp [Subtype.ext_iff] at hbg hac; rw [hac, hbg])) fun ρ hρ =>
-    of_decide_eq_true ((congrFun ((hcol (ψ ∘ ρ) (ψ.strictMono.comp hρ)
-      (fun _ => ht' (t'.orderEmbOfFin_mem ht'c _))).trans
-      (hcol (fun i => (φ i : ℝ^d)) (fun _ _ h => φ.strictMono h) (fun i => het (φ i).2)).symm)
-      (φ.symm ⟨a, hm 0⟩, φ.symm ⟨b, hm 1⟩, φ.symm ⟨c, hm 2⟩, φ.symm ⟨g, hm 3⟩)).trans
-      (decide_eq_true (by simpa using hdeq)))
+      by rw [distanceSet, image_image]; rfl, card_image_of_injOn]
+  rintro _ h1 _ h2 h
+  simp only [mem_coe, mem_image, mem_offDiag, Prod.exists, Function.uncurry] at h1 h2
+  rcases h1 with ⟨a, b, ⟨ha, hb, e1⟩, rfl⟩; rcases h2 with ⟨c, g, ⟨hc, hg, e2⟩, rfl⟩
+  exact hp a ha b hb c hc g hg e1 e2 h

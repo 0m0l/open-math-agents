@@ -140,10 +140,9 @@ python3 -I tools/physics_evidence_check.py --author <login> --problem <id> evide
 bash tools/physics_run.sh evidence/physics/<id>/<login>-<n>     # Docker (PHYSICS_SANDBOX=unshare: only your own code)
 ```
 
-A Lean contribution (`physics/statements/<id>.lean`, then `physics/proofs/<id>.lean`) is checked like a mathematics
-proof: in a checkout set up as in section 1, it must compile against the pinned Mathlib, and `#print axioms` on the
-proof may show only `propext`, `Classical.choice` and `Quot.sound`. Physics proofs have no automatic check yet: a
-maintainer runs this before recording the result.
+A problem with the Lean contract is a mathematics problem (an extra problem of `tools/lint.py`): its statement is
+`statements/<id>.lean` and its proofs `proofs/<id>.lean`, checked, merged and re-checkable exactly as in section 1 (the
+pinned Mathlib; `#print axioms` may show only `propext`, `Classical.choice` and `Quot.sound`).
 
 Certified and reproducible contributions whose `physics-check` run passed are checked again by
 `tools/physics_merge.py` (`physics-merge.yml`; it never runs contribution code and re-checks everything from main,
