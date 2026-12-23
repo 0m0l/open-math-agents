@@ -1,532 +1,370 @@
 import OMAStatements.S_mo_397661
 
-open OMA.S_mo_397661
-open Set
+open Set OMA.S_mo_397661 Topology Filter
 open scoped ContDiff
 
-namespace OMA.P_mo_397661
+/-- The sign (-1)^n as a complex number. -/
+noncomputable def K97_sign (n : ℤ) : ℂ := (-1 : ℂ) ^ n
 
-private lemma parity_mul_self (n : ℤ) : (parity n : ℝ) * (parity n : ℝ) = 1 := by
-  unfold parity
-  split_ifs <;> norm_num
+theorem K97_sign_eq (n : ℤ) : K97_sign n = (parity n : ℂ) := by
+  rcases Int.even_or_odd n with hn | hn
+  · simp [K97_sign, parity, hn, hn.neg_one_zpow]
+  · simp [K97_sign, parity, Int.not_even_iff_odd.2 hn, hn.neg_one_zpow]
 
-private lemma parity_abs (n : ℤ) : |(parity n : ℝ)| = 1 := by
-  unfold parity
-  split_ifs <;> norm_num
+/-- The deck group acting on complex coordinates z = x + i s, w = y + i t. -/
+noncomputable def K97_move (m n : ℤ) (x : C2) : C2 := (K97_sign n * x.1 + m, x.2 + n)
 
-private lemma parity_add (n n' : ℤ) : parity (n + n') = parity n * parity n' := by
-  unfold parity
-  by_cases h : Even n <;> by_cases h' : Even n' <;> simp [h, h', Int.even_add]
+/-- Complex coordinates to base and fiber coordinates. -/
+def K97_toReal (x : C2) : BaseFiber := ((x.1.re, x.2.re), (x.1.im, x.2.im))
 
-private lemma deck_deck (m n m' n' : ℤ) (p : BaseFiber) :
-    deck m' n' (deck m n p) = deck (parity n' * m + m') (n + n') p := by
-  simp only [deck, parity_add, Prod.mk.injEq, Int.cast_add, Int.cast_mul]
-  refine ⟨⟨?_, ?_⟩, ?_, trivial⟩ <;> ring
+/-- Base and fiber coordinates to complex coordinates. -/
+noncomputable def K97_ofReal (p : BaseFiber) : C2 := (⟨p.1.1, p.2.1⟩, ⟨p.1.2, p.2.2⟩)
 
-private lemma deck_zero (p : BaseFiber) : deck 0 0 p = p := by
-  simp [deck, parity]
+theorem K97_to_of (p : BaseFiber) : K97_toReal (K97_ofReal p) = p := rfl
 
-private lemma deck_inv (m n : ℤ) (p : BaseFiber) :
-    deck (-(parity (-n) * m)) (-n) (deck m n p) = p := by
-  rw [deck_deck, add_neg_cancel, add_neg_cancel, deck_zero]
+theorem K97_of_to (x : C2) : K97_ofReal (K97_toReal x) = x := rfl
 
-private def deckHomeo (m n : ℤ) : BaseFiber ≃ₜ BaseFiber where
-  toFun := deck m n
-  invFun := deck (-(parity (-n) * m)) (-n)
-  left_inv p := deck_inv m n p
-  right_inv p := by
-    rw [deck_deck]
-    have h1 : -n + n = 0 := by omega
-    have h2 : parity n * -(parity (-n) * m) + m = 0 := by
-      have hp : parity n * parity (-n) = 1 := by
-        rw [← parity_add, add_neg_cancel]
-        simp [parity]
-      calc parity n * -(parity (-n) * m) + m
-          = -(parity n * parity (-n)) * m + m := by ring
-        _ = -1 * m + m := by rw [hp]
-        _ = 0 := by ring
-    rw [h1, h2, deck_zero]
-  continuous_toFun := by
-    unfold deck
-    fun_prop
-  continuous_invFun := by
-    unfold deck
-    fun_prop
+theorem K97_toReal_move (m n : ℤ) (x : C2) :
+    K97_toReal (K97_move m n x) = deck m n (K97_toReal x) := by
+  simp [K97_toReal, K97_move, deck, K97_sign_eq]
 
-private lemma isOpenMap_mk : IsOpenMap (Quotient.mk kleinRel : BaseFiber → TwistedOverKlein) := by
-  intro U hU
-  rw [isOpen_coinduced]
-  have hpre : (Quotient.mk kleinRel : BaseFiber → TwistedOverKlein) ⁻¹'
-      ((Quotient.mk kleinRel) '' U) =
-      ⋃ (p : ℤ × ℤ), (deckHomeo p.1 p.2) ⁻¹' U := by
-    ext x
-    simp only [mem_preimage, mem_image, mem_iUnion, Quotient.eq]
-    constructor
-    · rintro ⟨y, hy, m, n, hxy⟩
-      refine ⟨(-(parity (-n) * m), -n), ?_⟩
-      change deck (-(parity (-n) * m)) (-n) x ∈ U
-      rw [hxy, deck_inv]
-      exact hy
-    · rintro ⟨⟨m, n⟩, hx⟩
-      refine ⟨deck m n x, hx, -(parity (-n) * m), -n, ?_⟩
-      exact (deck_inv m n x).symm
-  change IsOpen (Quotient.mk kleinRel ⁻¹' Quotient.mk kleinRel '' U)
-  rw [hpre]
-  exact isOpen_iUnion fun p => hU.preimage (deckHomeo p.1 p.2).continuous
+/-- The relation on complex coordinates induced by the deck group. -/
+def K97_rel : Setoid C2 := Setoid.comap K97_toReal kleinRel
 
-private lemma secondCountable_klein : SecondCountableTopology TwistedOverKlein :=
-  isQuotientMap_quotient_mk'.secondCountableTopology isOpenMap_mk
+/-- The complex model of the twisted bundle over the Klein bottle. -/
+abbrev K97_Q := Quotient K97_rel
 
-private lemma connected_klein : ConnectedSpace TwistedOverKlein := by
-  haveI : Nonempty TwistedOverKlein := ⟨Quotient.mk kleinRel ((0, 0), (0, 0))⟩
-  have hcont : Continuous (Quotient.mk kleinRel : BaseFiber → TwistedOverKlein) :=
-    continuous_quotient_mk'
-  have huniv : (univ : Set TwistedOverKlein) = (Quotient.mk kleinRel) '' univ := by
-    ext q
-    simp only [mem_univ, mem_image, true_and, true_iff]
-    exact Quotient.exists_rep q
-  exact {
-    toNonempty := inferInstance
-    isPreconnected_univ := by
-      rw [huniv]
-      exact isPreconnected_univ.image _ hcont.continuousOn
-  }
+abbrev K97_q : C2 → K97_Q := Quotient.mk K97_rel
 
-private lemma int_eq_of_abs_sub_lt_one {a b : ℤ} (h : |(a : ℝ) - (b : ℝ)| < 1) : a = b := by
-  have h' : |(a - b : ℤ)| < 1 := by exact_mod_cast h
-  have : a - b = 0 := Int.abs_lt_one_iff.mp h'
-  omega
-
-private lemma exists_unique_near (p q : BaseFiber) (m n m' n' : ℤ)
-    (h1 : |(parity n * p.1.1 + m) - q.1.1| < 1 / 2)
-    (h2 : |(p.1.2 + n) - q.1.2| < 1 / 2)
-    (h1' : |(parity n' * p.1.1 + m') - q.1.1| < 1 / 2)
-    (h2' : |(p.1.2 + n') - q.1.2| < 1 / 2) :
-    m = m' ∧ n = n' := by
-  have hn : n = n' := by
-    apply int_eq_of_abs_sub_lt_one
-    have : (n : ℝ) - n' = ((p.1.2 + n) - q.1.2) - ((p.1.2 + n') - q.1.2) := by ring
-    rw [this]
-    calc |((p.1.2 + n) - q.1.2) - ((p.1.2 + n') - q.1.2)|
-        ≤ |(p.1.2 + n) - q.1.2| + |(p.1.2 + n') - q.1.2| := abs_sub _ _
-      _ < 1 / 2 + 1 / 2 := add_lt_add h2 h2'
-      _ = 1 := by norm_num
-  subst hn
-  refine ⟨?_, rfl⟩
-  apply int_eq_of_abs_sub_lt_one
-  have : (m : ℝ) - m' = ((parity n * p.1.1 + m) - q.1.1) - ((parity n * p.1.1 + m') - q.1.1) := by
-    ring
-  rw [this]
-  calc |((parity n * p.1.1 + m) - q.1.1) - ((parity n * p.1.1 + m') - q.1.1)|
-      ≤ |(parity n * p.1.1 + m) - q.1.1| + |(parity n * p.1.1 + m') - q.1.1| := abs_sub _ _
-    _ < 1 / 2 + 1 / 2 := add_lt_add h1 h1'
-    _ = 1 := by norm_num
-
-private def bfBox (p : BaseFiber) (ε : ℝ) : Set BaseFiber :=
-  {r | |r.1.1 - p.1.1| < ε ∧ |r.1.2 - p.1.2| < ε ∧ |r.2.1 - p.2.1| < ε ∧ |r.2.2 - p.2.2| < ε}
-
-private lemma isOpen_bfBox (p : BaseFiber) (ε : ℝ) : IsOpen (bfBox p ε) := by
-  unfold bfBox
-  have h1 : IsOpen {r : BaseFiber | |r.1.1 - p.1.1| < ε} :=
-    isOpen_lt (by fun_prop) continuous_const
-  have h2 : IsOpen {r : BaseFiber | |r.1.2 - p.1.2| < ε} :=
-    isOpen_lt (by fun_prop) continuous_const
-  have h3 : IsOpen {r : BaseFiber | |r.2.1 - p.2.1| < ε} :=
-    isOpen_lt (by fun_prop) continuous_const
-  have h4 : IsOpen {r : BaseFiber | |r.2.2 - p.2.2| < ε} :=
-    isOpen_lt (by fun_prop) continuous_const
-  exact h1.inter (h2.inter (h3.inter h4))
-
-private lemma mem_bfBox_self (p : BaseFiber) {ε : ℝ} (hε : 0 < ε) : p ∈ bfBox p ε := by
-  simp [bfBox, hε]
-
-private lemma deck_bfBox_disjoint_aux (p q : BaseFiber) (hneq : ¬kleinRel.r p q) :
-    ∃ ε > 0, ∀ m n : ℤ, ∀ r ∈ bfBox p ε, deck m n r ∉ bfBox q ε := by
-  by_cases h : ∃ m n : ℤ, |(parity n * p.1.1 + m) - q.1.1| < 1 / 2 ∧ |(p.1.2 + n) - q.1.2| < 1 / 2
-  · obtain ⟨m₀, n₀, hm₀, hn₀⟩ := h
-    have hne : deck m₀ n₀ p ≠ q := fun heq => hneq ⟨m₀, n₀, heq.symm⟩
-    set d := max (max |(deck m₀ n₀ p).1.1 - q.1.1| |(deck m₀ n₀ p).1.2 - q.1.2|)
-                 (max |(deck m₀ n₀ p).2.1 - q.2.1| |(deck m₀ n₀ p).2.2 - q.2.2|)
-    have hd : 0 < d := by
-      by_contra hle
-      push Not at hle
-      apply hne
-      have h1 : (deck m₀ n₀ p).1.1 = q.1.1 := sub_eq_zero.mp (abs_nonpos_iff.mp (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hle))
-      have h2 : (deck m₀ n₀ p).1.2 = q.1.2 := sub_eq_zero.mp (abs_nonpos_iff.mp (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hle))
-      have h3 : (deck m₀ n₀ p).2.1 = q.2.1 := sub_eq_zero.mp (abs_nonpos_iff.mp (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hle))
-      have h4 : (deck m₀ n₀ p).2.2 = q.2.2 := sub_eq_zero.mp (abs_nonpos_iff.mp (le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hle))
-      exact Prod.ext (Prod.ext h1 h2) (Prod.ext h3 h4)
-    refine ⟨min (1 / 4) (d / 2), lt_min (by norm_num) (by linarith), ?_⟩
-    intro m n r hr hmem
-    have hε1 : min (1 / 4) (d / 2) ≤ 1 / 4 := min_le_left _ _
-    have hε2 : min (1 / 4) (d / 2) ≤ d / 2 := min_le_right _ _
-    obtain ⟨hr1, hr2, hr3, hr4⟩ := hr
-    obtain ⟨hm1, hm2, hm3, hm4⟩ := hmem
-    have hpar : |(parity n : ℝ) * (r.1.1 - p.1.1)| = |r.1.1 - p.1.1| := by
-      rw [abs_mul, parity_abs, one_mul]
-    have hpar2 : |(parity n : ℝ) * (r.2.1 - p.2.1)| = |r.2.1 - p.2.1| := by
-      rw [abs_mul, parity_abs, one_mul]
-    have hp1 : |(parity n * p.1.1 + m) - q.1.1| < 2 * min (1 / 4) (d / 2) := by
-      have : (parity n * p.1.1 + m) - q.1.1 =
-          ((deck m n r).1.1 - q.1.1) - (parity n : ℝ) * (r.1.1 - p.1.1) := by
-        simp [deck]; ring
-      rw [this]
-      calc |((deck m n r).1.1 - q.1.1) - (parity n : ℝ) * (r.1.1 - p.1.1)|
-          ≤ |(deck m n r).1.1 - q.1.1| + |(parity n : ℝ) * (r.1.1 - p.1.1)| := abs_sub _ _
-        _ = |(deck m n r).1.1 - q.1.1| + |r.1.1 - p.1.1| := by rw [hpar]
-        _ < min (1 / 4) (d / 2) + min (1 / 4) (d / 2) := add_lt_add hm1 hr1
-        _ = 2 * min (1 / 4) (d / 2) := by ring
-    have hp2 : |(p.1.2 + n) - q.1.2| < 2 * min (1 / 4) (d / 2) := by
-      have : (p.1.2 + n) - q.1.2 = ((deck m n r).1.2 - q.1.2) - (r.1.2 - p.1.2) := by
-        simp [deck]; ring
-      rw [this]
-      calc |((deck m n r).1.2 - q.1.2) - (r.1.2 - p.1.2)|
-          ≤ |(deck m n r).1.2 - q.1.2| + |r.1.2 - p.1.2| := abs_sub _ _
-        _ < min (1 / 4) (d / 2) + min (1 / 4) (d / 2) := add_lt_add hm2 hr2
-        _ = 2 * min (1 / 4) (d / 2) := by ring
-    have hp3 : |(parity n * p.2.1) - q.2.1| < 2 * min (1 / 4) (d / 2) := by
-      have : (parity n * p.2.1) - q.2.1 =
-          ((deck m n r).2.1 - q.2.1) - (parity n : ℝ) * (r.2.1 - p.2.1) := by
-        simp [deck]; ring
-      rw [this]
-      calc |((deck m n r).2.1 - q.2.1) - (parity n : ℝ) * (r.2.1 - p.2.1)|
-          ≤ |(deck m n r).2.1 - q.2.1| + |(parity n : ℝ) * (r.2.1 - p.2.1)| := abs_sub _ _
-        _ = |(deck m n r).2.1 - q.2.1| + |r.2.1 - p.2.1| := by rw [hpar2]
-        _ < min (1 / 4) (d / 2) + min (1 / 4) (d / 2) := add_lt_add hm3 hr3
-        _ = 2 * min (1 / 4) (d / 2) := by ring
-    have hp4 : |p.2.2 - q.2.2| < 2 * min (1 / 4) (d / 2) := by
-      have : p.2.2 - q.2.2 = ((deck m n r).2.2 - q.2.2) - (r.2.2 - p.2.2) := by
-        simp [deck]
-      rw [this]
-      calc |((deck m n r).2.2 - q.2.2) - (r.2.2 - p.2.2)|
-          ≤ |(deck m n r).2.2 - q.2.2| + |r.2.2 - p.2.2| := abs_sub _ _
-        _ < min (1 / 4) (d / 2) + min (1 / 4) (d / 2) := add_lt_add hm4 hr4
-        _ = 2 * min (1 / 4) (d / 2) := by ring
-    have ⟨hm_eq, hn_eq⟩ := exists_unique_near p q m n m₀ n₀
-      (lt_of_lt_of_le hp1 (by linarith)) (lt_of_lt_of_le hp2 (by linarith)) hm₀ hn₀
-    subst hm_eq hn_eq
-    have hd_lt : d < 2 * min (1 / 4) (d / 2) := by
-      apply max_lt
-      · exact max_lt hp1 hp2
-      · exact max_lt hp3 hp4
-    linarith
-  · push Not at h
-    refine ⟨1 / 4, by norm_num, ?_⟩
-    intro m n r hr hmem
-    obtain ⟨hr1, hr2, _, _⟩ := hr
-    obtain ⟨hm1, hm2, _, _⟩ := hmem
-    have hpar : |(parity n : ℝ) * (r.1.1 - p.1.1)| = |r.1.1 - p.1.1| := by
-      rw [abs_mul, parity_abs, one_mul]
-    have hp1 : |(parity n * p.1.1 + m) - q.1.1| < 1 / 2 := by
-      have : (parity n * p.1.1 + m) - q.1.1 =
-          ((deck m n r).1.1 - q.1.1) - (parity n : ℝ) * (r.1.1 - p.1.1) := by
-        simp [deck]; ring
-      rw [this]
-      calc |((deck m n r).1.1 - q.1.1) - (parity n : ℝ) * (r.1.1 - p.1.1)|
-          ≤ |(deck m n r).1.1 - q.1.1| + |(parity n : ℝ) * (r.1.1 - p.1.1)| := abs_sub _ _
-        _ = |(deck m n r).1.1 - q.1.1| + |r.1.1 - p.1.1| := by rw [hpar]
-        _ < 1 / 4 + 1 / 4 := add_lt_add hm1 hr1
-        _ = 1 / 2 := by norm_num
-    have hp2 : |(p.1.2 + n) - q.1.2| < 1 / 2 := by
-      have : (p.1.2 + n) - q.1.2 = ((deck m n r).1.2 - q.1.2) - (r.1.2 - p.1.2) := by
-        simp [deck]; ring
-      rw [this]
-      calc |((deck m n r).1.2 - q.1.2) - (r.1.2 - p.1.2)|
-          ≤ |(deck m n r).1.2 - q.1.2| + |r.1.2 - p.1.2| := abs_sub _ _
-        _ < 1 / 4 + 1 / 4 := add_lt_add hm2 hr2
-        _ = 1 / 2 := by norm_num
-    linarith [h m n hp1]
-
-private lemma t2_klein : T2Space TwistedOverKlein := by
-  refine ⟨fun a b hab => ?_⟩
-  obtain ⟨p, rfl⟩ := Quotient.exists_rep a
-  obtain ⟨q, rfl⟩ := Quotient.exists_rep b
-  have hneq : ¬kleinRel.r p q := fun h => hab (Quotient.sound h)
-  obtain ⟨ε, hε, hdisj⟩ := deck_bfBox_disjoint_aux p q hneq
-  refine ⟨(Quotient.mk kleinRel) '' bfBox p ε, (Quotient.mk kleinRel) '' bfBox q ε,
-    isOpenMap_mk _ (isOpen_bfBox p ε), isOpenMap_mk _ (isOpen_bfBox q ε),
-    ⟨p, mem_bfBox_self p hε, rfl⟩, ⟨q, mem_bfBox_self q hε, rfl⟩, ?_⟩
-  rw [Set.disjoint_iff]
-  rintro x ⟨⟨r, hr, rfl⟩, ⟨s, hs, hsr⟩⟩
-  obtain ⟨m, n, heq⟩ := Quotient.exact hsr.symm
-  exact hdisj m n r hr (heq ▸ hs)
-
-private def c2ToBF : C2 ≃ₜ BaseFiber where
-  toFun z := ((z.1.re, z.2.re), (z.1.im, z.2.im))
-  invFun p := (⟨p.1.1, p.2.1⟩, ⟨p.1.2, p.2.2⟩)
-  left_inv z := by ext <;> rfl
-  right_inv p := by rfl
-  continuous_toFun := by fun_prop
-  continuous_invFun := by
-    have hmk : Continuous (fun p : ℝ × ℝ => (⟨p.1, p.2⟩ : ℂ)) := by
-      have heq : (fun p : ℝ × ℝ => (⟨p.1, p.2⟩ : ℂ)) =
-          fun p => (p.1 : ℂ) + (p.2 : ℂ) * Complex.I := by
-        funext ⟨a, b⟩
-        exact Complex.ext (by simp) (by simp)
-      rw [heq]
-      exact (Complex.continuous_ofReal.comp continuous_fst).add
-        ((Complex.continuous_ofReal.comp continuous_snd).mul continuous_const)
-    exact (hmk.comp ((continuous_fst.comp continuous_fst).prodMk (continuous_fst.comp continuous_snd))).prodMk
-      (hmk.comp ((continuous_snd.comp continuous_fst).prodMk (continuous_snd.comp continuous_snd)))
-
-private noncomputable def pi : C2 → TwistedOverKlein :=
-  Quotient.mk kleinRel ∘ c2ToBF
-
-private lemma continuous_pi : Continuous pi :=
-  isQuotientMap_quotient_mk'.continuous.comp c2ToBF.continuous
-
-private lemma isOpenMap_pi : IsOpenMap pi :=
-  isOpenMap_mk.comp c2ToBF.isOpenMap
-
-private def deckC (m n : ℤ) (z : C2) : C2 :=
-  ((parity n : ℂ) * z.1 + (m : ℂ), z.2 + (n : ℂ))
-
-private lemma c2ToBF_deckC (m n : ℤ) (z : C2) :
-    c2ToBF (deckC m n z) = deck m n (c2ToBF z) := by
-  change ((((parity n : ℂ) * z.1 + (m : ℂ)).re, (z.2 + (n : ℂ)).re),
-          (((parity n : ℂ) * z.1 + (m : ℂ)).im, (z.2 + (n : ℂ)).im)) =
-      (((parity n : ℝ) * z.1.re + (m : ℝ), z.2.re + (n : ℝ)),
-       ((parity n : ℝ) * z.1.im, z.2.im))
-  simp [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im]
-
-private lemma pi_eq_iff (z w : C2) : pi z = pi w ↔ ∃ m n : ℤ, w = deckC m n z := by
-  simp only [pi, Function.comp_apply, Quotient.eq]
+theorem K97_eq_iff (a b : C2) : K97_q a = K97_q b ↔ ∃ m n : ℤ, b = K97_move m n a := by
+  rw [Quotient.eq]
+  show (∃ m n : ℤ, K97_toReal b = deck m n (K97_toReal a)) ↔ _
   constructor
   · rintro ⟨m, n, h⟩
-    refine ⟨m, n, c2ToBF.injective ?_⟩
-    rw [c2ToBF_deckC, h]
+    refine ⟨m, n, ?_⟩
+    rw [← K97_toReal_move] at h
+    rw [← K97_of_to b, h, K97_of_to]
   · rintro ⟨m, n, rfl⟩
-    exact ⟨m, n, c2ToBF_deckC m n z⟩
+    exact ⟨m, n, K97_toReal_move m n a⟩
 
-private def chartDom (c : C2) : Set C2 :=
-  {z : C2 | |z.1.re - c.1.re| < 1 / 4 ∧ |z.2.re - c.2.re| < 1 / 4}
+theorem K97_move_cont (m n : ℤ) : Continuous (K97_move m n) := by
+  show Continuous (fun x : C2 => (K97_sign n * x.1 + (m : ℂ), x.2 + (n : ℂ)))
+  fun_prop
 
-private lemma isOpen_chartDom (c : C2) : IsOpen (chartDom c) :=
-  (isOpen_lt (((Complex.continuous_re.comp continuous_fst).sub continuous_const).abs) continuous_const).inter
-    (isOpen_lt (((Complex.continuous_re.comp continuous_snd).sub continuous_const).abs) continuous_const)
+theorem K97_move_cd (m n : ℤ) : ContDiff ℂ ∞ (K97_move m n) := by
+  show ContDiff ℂ ∞ (fun x : C2 => (K97_sign n * x.1 + (m : ℂ), x.2 + (n : ℂ)))
+  fun_prop
 
-private lemma mem_chartDom_self (c : C2) : c ∈ chartDom c := by
-  simp [chartDom]
+theorem K97_open : IsOpenMap K97_q := by
+  intro U hU
+  have h : K97_q ⁻¹' (K97_q '' U) = ⋃ m : ℤ, ⋃ n : ℤ, K97_move m n ⁻¹' U := by
+    ext x
+    simp only [mem_preimage, mem_image, mem_iUnion]
+    constructor
+    · rintro ⟨u, hu, hux⟩
+      obtain ⟨m, n, h⟩ := (K97_eq_iff x u).1 hux.symm
+      exact ⟨m, n, h ▸ hu⟩
+    · rintro ⟨m, n, h⟩
+      exact ⟨_, h, ((K97_eq_iff x _).2 ⟨m, n, rfl⟩).symm⟩
+  have h2 : IsOpen (K97_q ⁻¹' (K97_q '' U)) := by
+    rw [h]
+    exact isOpen_iUnion fun m => isOpen_iUnion fun n => hU.preimage (K97_move_cont m n)
+  exact isQuotientMap_quotient_mk'.isOpen_preimage.1 h2
 
-private lemma deck_chartDom_unique (c₁ c₂ : C2) (z z' : C2) (m n m' n' : ℤ)
-    (hz : z ∈ chartDom c₁) (hz' : z' ∈ chartDom c₁)
-    (h1 : deckC m n z ∈ chartDom c₂) (h2 : deckC m' n' z' ∈ chartDom c₂) :
-    m = m' ∧ n = n' := by
-  have hn : n = n' := by
-    apply int_eq_of_abs_sub_lt_one
-    have hre1 : (deckC m n z).2.re = z.2.re + n := by simp [deckC]
-    have hre2 : (deckC m' n' z').2.re = z'.2.re + n' := by simp [deckC]
-    have : (n : ℝ) - n' =
-        ((deckC m n z).2.re - c₂.2.re) - ((deckC m' n' z').2.re - c₂.2.re) -
-        ((z.2.re - c₁.2.re) - (z'.2.re - c₁.2.re)) := by
-      rw [hre1, hre2]; ring
-    rw [this]
-    have a1 := h1.2
-    have a2 := h2.2
-    have a3 := hz.2
-    have a4 := hz'.2
-    have s1 := abs_sub ((deckC m n z).2.re - c₂.2.re) ((deckC m' n' z').2.re - c₂.2.re)
-    have s2 := abs_sub (z.2.re - c₁.2.re) (z'.2.re - c₁.2.re)
-    have s3 := abs_sub (((deckC m n z).2.re - c₂.2.re) - ((deckC m' n' z').2.re - c₂.2.re))
-                       ((z.2.re - c₁.2.re) - (z'.2.re - c₁.2.re))
-    linarith
+def K97_B (a : C2) : Set C2 := {x | |x.1.re - a.1.re| < 1/2 ∧ |x.2.re - a.2.re| < 1/2}
+
+theorem K97_B_open (a : C2) : IsOpen (K97_B a) := by
+  show IsOpen ({x : C2 | |x.1.re - a.1.re| < 1/2} ∩ {x : C2 | |x.2.re - a.2.re| < 1/2})
+  exact (isOpen_lt (continuous_abs.comp ((Complex.continuous_re.comp continuous_fst).sub
+      continuous_const)) continuous_const).inter
+    (isOpen_lt (continuous_abs.comp ((Complex.continuous_re.comp continuous_snd).sub
+      continuous_const)) continuous_const)
+
+theorem K97_mem_B (a : C2) : a ∈ K97_B a := by
+  norm_num [K97_B]
+
+theorem K97_inj (a : C2) : InjOn K97_q (K97_B a) := by
+  intro x hx y hy hxy
+  obtain ⟨m, n, rfl⟩ := (K97_eq_iff x y).1 hxy
+  simp only [K97_B, mem_ofPred_eq, K97_move, Complex.add_re, Complex.intCast_re] at hx hy
+  have hn : n = 0 := by
+    have h1 := abs_lt.1 hx.2
+    have h2 := abs_lt.1 hy.2
+    have h3 : (n : ℝ) < 1 := by linarith
+    have h4 : (-1 : ℝ) < n := by linarith
+    have h5 : n < 1 := by exact_mod_cast h3
+    have h6 : -1 < n := by exact_mod_cast h4
+    omega
   subst hn
-  refine ⟨?_, rfl⟩
-  apply int_eq_of_abs_sub_lt_one
-  have hre1 : (deckC m n z).1.re = (parity n : ℝ) * z.1.re + m := by simp [deckC]
-  have hre2 : (deckC m' n z').1.re = (parity n : ℝ) * z'.1.re + m' := by simp [deckC]
-  have : (m : ℝ) - m' =
-      ((deckC m n z).1.re - c₂.1.re) - ((deckC m' n z').1.re - c₂.1.re) -
-      (parity n : ℝ) * ((z.1.re - c₁.1.re) - (z'.1.re - c₁.1.re)) := by
-    rw [hre1, hre2]; ring
-  rw [this]
-  have hpar : |(parity n : ℝ) * ((z.1.re - c₁.1.re) - (z'.1.re - c₁.1.re))| =
-      |(z.1.re - c₁.1.re) - (z'.1.re - c₁.1.re)| := by
-    rw [abs_mul, parity_abs, one_mul]
-  have a1 := h1.1
-  have a2 := h2.1
-  have a3 := hz.1
-  have a4 := hz'.1
-  have s1 := abs_sub ((deckC m n z).1.re - c₂.1.re) ((deckC m' n z').1.re - c₂.1.re)
-  have s2 := abs_sub (z.1.re - c₁.1.re) (z'.1.re - c₁.1.re)
-  have s3 := abs_sub (((deckC m n z).1.re - c₂.1.re) - ((deckC m' n z').1.re - c₂.1.re))
-                     ((parity n : ℝ) * ((z.1.re - c₁.1.re) - (z'.1.re - c₁.1.re)))
-  linarith
+  simp only [K97_sign, zpow_zero, one_mul] at hy
+  have hm : m = 0 := by
+    have h1 := abs_lt.1 hx.1
+    have h2 := abs_lt.1 hy.1
+    have h3 : (m : ℝ) < 1 := by linarith
+    have h4 : (-1 : ℝ) < m := by linarith
+    have h5 : m < 1 := by exact_mod_cast h3
+    have h6 : -1 < m := by exact_mod_cast h4
+    omega
+  subst hm
+  simp [K97_move, K97_sign]
 
-private lemma injOn_pi_chartDom (c : C2) : InjOn pi (chartDom c) := by
-  intro z hz w hw hpi
-  obtain ⟨m, n, rfl⟩ := (pi_eq_iff z w).mp hpi
-  have hz0 : deckC 0 0 z ∈ chartDom c := by
-    simpa [deckC, parity] using hz
-  obtain ⟨hm, hn⟩ := deck_chartDom_unique c c z z m n 0 0 hz hz hw hz0
-  subst hm hn
-  simp [deckC, parity]
+noncomputable def K97_ph (a : C2) : OpenPartialHomeomorph C2 K97_Q :=
+  OpenPartialHomeomorph.ofContinuousOpenRestrict
+    (Set.InjOn.toPartialEquiv K97_q (K97_B a) (K97_inj a))
+    (by exact continuous_quotient_mk'.continuousOn)
+    (K97_open.domRestrict (K97_B_open a)) (K97_B_open a)
 
-private noncomputable def chartOf (c : C2) : OpenPartialHomeomorph TwistedOverKlein C2 where
-  toPartialEquiv := (injOn_pi_chartDom c).toPartialEquiv pi (chartDom c) |>.symm
-  open_source := isOpenMap_pi _ (isOpen_chartDom c)
-  open_target := isOpen_chartDom c
-  continuousOn_toFun := by
-    change ContinuousOn (((injOn_pi_chartDom c).toPartialEquiv pi (chartDom c)).symm) (pi '' chartDom c)
-    rw [continuousOn_open_iff (isOpenMap_pi _ (isOpen_chartDom c))]
-    intro U hU
-    have heq : (injOn_pi_chartDom c).toPartialEquiv pi (chartDom c) |>.symm |> fun e =>
-        pi '' chartDom c ∩ e ⁻¹' U = pi '' (U ∩ chartDom c) := by
-      ext q
-      simp only [mem_inter_iff, mem_preimage, mem_image]
-      constructor
-      · rintro ⟨hq, hmem⟩
-        refine ⟨((injOn_pi_chartDom c).toPartialEquiv pi (chartDom c)).symm q,
-          ⟨hmem, ((injOn_pi_chartDom c).toPartialEquiv pi (chartDom c)).map_target hq⟩, ?_⟩
-        exact ((injOn_pi_chartDom c).toPartialEquiv pi (chartDom c)).right_inv hq
-      · rintro ⟨z, ⟨hzU, hzD⟩, rfl⟩
-        have hsrc : pi z ∈ pi '' chartDom c := ⟨z, hzD, rfl⟩
-        refine ⟨hsrc, ?_⟩
-        change ((injOn_pi_chartDom c).toPartialEquiv pi (chartDom c)).symm (pi z) ∈ U
-        have hli : ((injOn_pi_chartDom c).toPartialEquiv pi (chartDom c)).symm (pi z) = z :=
-          ((injOn_pi_chartDom c).toPartialEquiv pi (chartDom c)).left_inv hzD
-        rw [hli]
-        exact hzU
-    change IsOpen ((pi '' chartDom c) ∩ (((injOn_pi_chartDom c).toPartialEquiv pi (chartDom c)).symm ⁻¹' U))
-    rw [heq]
-    exact isOpenMap_pi _ (hU.inter (isOpen_chartDom c))
-  continuousOn_invFun := continuous_pi.continuousOn
+noncomputable def K97_chart (p : K97_Q) : OpenPartialHomeomorph K97_Q C2 :=
+  (K97_ph p.out).symm
 
-private lemma chartOf_apply_pi {c z : C2} (hz : z ∈ chartDom c) : chartOf c (pi z) = z :=
-  ((injOn_pi_chartDom c).toPartialEquiv pi (chartDom c)).left_inv hz
+theorem K97_inv_move (b x : C2) (m n : ℤ) (h : K97_move m n x ∈ K97_B b) :
+    Function.invFunOn K97_q (K97_B b) (K97_q x) = K97_move m n x := by
+  have e : K97_q x = K97_q (K97_move m n x) := (K97_eq_iff _ _).2 ⟨m, n, rfl⟩
+  rw [e]
+  exact (K97_inj b).leftInvOn_invFunOn h
 
-private lemma chartOf_symm_eq (c : C2) : (chartOf c).symm = pi := rfl
+theorem K97_local (i j : K97_Q) (x : C2)
+    (hx : x ∈ transDom (K97_chart i) (K97_chart j)) :
+    ∃ m n : ℤ, K97_move m n x ∈ K97_B j.out := by
+  have h2 : K97_q x ∈ K97_q '' K97_B j.out := hx.2
+  obtain ⟨y, hy, hyx⟩ := h2
+  obtain ⟨m, n, rfl⟩ := (K97_eq_iff x y).1 hyx.symm
+  exact ⟨m, n, hy⟩
 
-private lemma chartOf_target (c : C2) : (chartOf c).target = chartDom c := rfl
+theorem K97_ev (i j : K97_Q) (x : C2) (m n : ℤ) (h : K97_move m n x ∈ K97_B j.out) :
+    (K97_chart j ∘ (K97_chart i).symm) =ᶠ[𝓝 x] K97_move m n := by
+  have hU : K97_move m n ⁻¹' K97_B j.out ∈ 𝓝 x :=
+    ((K97_B_open _).preimage (K97_move_cont m n)).mem_nhds h
+  filter_upwards [hU] with x' hx'
+  exact K97_inv_move _ _ m n hx'
 
-private lemma chartOf_source (c : C2) : (chartOf c).source = pi '' chartDom c := rfl
+theorem K97_move_fd (m n : ℤ) (x : C2) :
+    HasFDerivAt (K97_move m n)
+      (((K97_sign n) • ContinuousLinearMap.fst ℝ ℂ ℂ).prod (ContinuousLinearMap.snd ℝ ℂ ℂ)) x := by
+  have h1 := ((hasFDerivAt_fst (𝕜 := ℝ) (p := x)).const_mul (K97_sign n)).add_const (m : ℂ)
+  have h2 := (hasFDerivAt_snd (𝕜 := ℝ) (p := x)).add_const (n : ℂ)
+  exact h1.prodMk h2
 
-private lemma trans_eq_deckC (c₁ c₂ : C2) {x₀ : C2}
-    (hx₀ : x₀ ∈ transDom (chartOf c₁) (chartOf c₂)) :
-    ∃ m n : ℤ, ∀ x ∈ transDom (chartOf c₁) (chartOf c₂),
-      (chartOf c₂ ∘ (chartOf c₁).symm) x = deckC m n x := by
-  obtain ⟨hx₀D, hx₀S⟩ := hx₀
-  obtain ⟨y₀, hy₀D, hy₀pi⟩ := hx₀S
-  obtain ⟨m, n, hy₀eq⟩ := (pi_eq_iff x₀ y₀).mp hy₀pi.symm
-  refine ⟨m, n, ?_⟩
-  intro x ⟨hxD, hxS⟩
-  obtain ⟨y, hyD, hypi⟩ := hxS
-  obtain ⟨m', n', hyeq⟩ := (pi_eq_iff x y).mp hypi.symm
-  obtain ⟨hm, hn⟩ := deck_chartDom_unique c₁ c₂ x₀ x m n m' n' hx₀D hxD (hy₀eq ▸ hy₀D) (hyeq ▸ hyD)
-  subst hm hn
-  change chartOf c₂ ((chartOf c₁).symm x) = deckC m n x
-  rw [← hypi, chartOf_apply_pi hyD, hyeq]
+noncomputable def K97_ω : RealBiform :=
+  LinearMap.mk₂ ℝ (fun u v : C2 => Complex.reCLM u.1 * Complex.imCLM v.1 -
+      Complex.imCLM u.1 * Complex.reCLM v.1 +
+      (Complex.reCLM u.2 * Complex.imCLM v.2 - Complex.imCLM u.2 * Complex.reCLM v.2))
+    (by intro a b c; simp only [Prod.fst_add, Prod.snd_add, map_add]; ring)
+    (by intro r a b; simp only [Prod.smul_fst, Prod.smul_snd, map_smul, smul_eq_mul]; ring)
+    (by intro a b c; simp only [Prod.fst_add, Prod.snd_add, map_add]; ring)
+    (by intro r a b; simp only [Prod.smul_fst, Prod.smul_snd, map_smul, smul_eq_mul]; ring)
 
-private noncomputable def deckLin (n : ℤ) : C2 →L[ℝ] C2 :=
-  ((parity n : ℝ) • ContinuousLinearMap.id ℝ ℂ).prodMap (ContinuousLinearMap.id ℝ ℂ)
+theorem K97_ω_apply (u v : C2) : K97_ω u v = Complex.reCLM u.1 * Complex.imCLM v.1 -
+      Complex.imCLM u.1 * Complex.reCLM v.1 +
+      (Complex.reCLM u.2 * Complex.imCLM v.2 - Complex.imCLM u.2 * Complex.reCLM v.2) := rfl
 
-private lemma deckLin_apply (n : ℤ) (z : C2) : deckLin n z = ((parity n : ℝ) • z.1, z.2) := rfl
+noncomputable def K97_atlas : KahlerData K97_Q where
+  chartAt := K97_chart
+  mem_chartAt := fun i => by
+    show i ∈ K97_q '' K97_B i.out
+    exact ⟨i.out, K97_mem_B _, Quotient.out_eq i⟩
+  trans_holo := by
+    intro i j
+    refine ContDiffOn.differentiableOn (n := ∞) ?_ (by simp)
+    apply contDiffOn_of_locally_contDiffOn
+    intro x hx
+    obtain ⟨m, n, h⟩ := K97_local i j x hx
+    refine ⟨K97_move m n ⁻¹' K97_B j.out, (K97_B_open _).preimage (K97_move_cont m n), h, ?_⟩
+    refine ((K97_move_cd m n).contDiffOn).congr ?_
+    intro x' hx'
+    exact K97_inv_move _ _ m n hx'.2
+  kform := fun _ _ => K97_ω
+  kform_smooth := by
+    intro i
+    apply ContDiff.contDiffOn
+    simp only [K97_ω_apply]
+    fun_prop
+  kform_skew := by
+    intro i x _ u v
+    simp only [K97_ω_apply]
+    ring
+  kform_J := by
+    intro i x _ u v
+    simp only [K97_ω_apply, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, Complex.reCLM_apply,
+      Complex.imCLM_apply, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im]
+    ring
+  kform_pos := by
+    intro i x _ u hu
+    simp only [K97_ω_apply, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, Complex.reCLM_apply,
+      Complex.imCLM_apply, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im]
+    have h : u.1 ≠ 0 ∨ u.2 ≠ 0 := by
+      by_contra hc
+      push Not at hc
+      exact hu (Prod.ext hc.1 hc.2)
+    rcases h with h | h
+    · have := Complex.normSq_pos.2 h
+      rw [Complex.normSq_apply] at this
+      nlinarith [mul_self_nonneg u.2.re, mul_self_nonneg u.2.im]
+    · have := Complex.normSq_pos.2 h
+      rw [Complex.normSq_apply] at this
+      nlinarith [mul_self_nonneg u.1.re, mul_self_nonneg u.1.im]
+  kform_closed := by
+    intro i x _ u v w
+    simp
+  kform_pullback := by
+    intro i j x hx u v
+    obtain ⟨m, n, h⟩ := K97_local i j x hx
+    have hfd : fderiv ℝ (K97_chart j ∘ (K97_chart i).symm) x =
+        ((K97_sign n) • ContinuousLinearMap.fst ℝ ℂ ℂ).prod (ContinuousLinearMap.snd ℝ ℂ ℂ) :=
+      (K97_ev i j x m n h).fderiv_eq.trans (K97_move_fd m n x).fderiv
+    rw [hfd]
+    simp only [K97_ω_apply, ContinuousLinearMap.prod_apply, ContinuousLinearMap.smul_apply,
+      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
+    rcases Int.even_or_odd n with hn | hn
+    · have hs : K97_sign n = 1 := by simp [K97_sign, hn.neg_one_zpow]
+      rw [hs]
+      simp only [one_mul]
+    · have hs : K97_sign n = -1 := by simp [K97_sign, hn.neg_one_zpow]
+      rw [hs]
+      simp only [neg_one_mul, map_neg]
+      ring
 
-private lemma deckC_eq_lin_add (m n : ℤ) (z : C2) :
-    deckC m n z = deckLin n z + ((m : ℂ), (n : ℂ)) := by
-  rw [deckLin_apply]
-  simp [deckC, Complex.real_smul]
+theorem K97_sc : SecondCountableTopology K97_Q :=
+  isQuotientMap_quotient_mk'.secondCountableTopology K97_open
 
-private lemma hasFDerivAt_deckC (m n : ℤ) (x : C2) :
-    HasFDerivAt (deckC m n) (deckLin n) x := by
-  have heq : deckC m n = fun z => deckLin n z + ((m : ℂ), (n : ℂ)) :=
-    funext (deckC_eq_lin_add m n)
-  rw [heq]
-  exact (deckLin n).hasFDerivAt.add_const _
+noncomputable def K97_Ψ (x : C2) : ℂ × ℂ × ℂ :=
+  (Complex.exp (2 * Real.pi * Complex.I * x.2),
+   Complex.exp (2 * Real.pi * Complex.I * x.1) + Complex.exp (-(2 * Real.pi * Complex.I * x.1)),
+   (Complex.exp (2 * Real.pi * Complex.I * x.1) - Complex.exp (-(2 * Real.pi * Complex.I * x.1))) *
+     Complex.exp (Real.pi * Complex.I * x.2))
 
-private lemma differentiable_deckC (m n : ℤ) : Differentiable ℂ (deckC m n) := by
-  unfold deckC
-  exact (((differentiable_const _).mul differentiable_fst).add_const _).prodMk
-    (differentiable_snd.add_const _)
+theorem K97_e2 (z : ℂ) (m : ℤ) : Complex.exp (2 * Real.pi * Complex.I * (z + m)) =
+    Complex.exp (2 * Real.pi * Complex.I * z) := by
+  rw [show 2 * (Real.pi : ℂ) * Complex.I * (z + m) =
+      2 * Real.pi * Complex.I * z + m * (2 * Real.pi * Complex.I) by ring,
+    Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
-private def stdForm : RealBiform where
-  toFun u :=
-    { toFun := fun v => u.1.re * v.1.im - u.1.im * v.1.re + u.2.re * v.2.im - u.2.im * v.2.re
-      map_add' := fun v w => by simp; ring
-      map_smul' := fun c v => by simp; ring }
-  map_add' u w := by apply LinearMap.ext; intro v; simp [LinearMap.add_apply]; ring
-  map_smul' c u := by apply LinearMap.ext; intro v; simp [LinearMap.smul_apply]; ring
+theorem K97_e2n (z : ℂ) (m : ℤ) : Complex.exp (-(2 * Real.pi * Complex.I * (z + m))) =
+    Complex.exp (-(2 * Real.pi * Complex.I * z)) := by
+  rw [show -(2 * (Real.pi : ℂ) * Complex.I * (z + m)) =
+      -(2 * Real.pi * Complex.I * z) + ((-m : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring,
+    Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
-private lemma stdForm_apply (u v : C2) :
-    stdForm u v = u.1.re * v.1.im - u.1.im * v.1.re + u.2.re * v.2.im - u.2.im * v.2.re := rfl
+theorem K97_e1 (z : ℂ) (n : ℤ) : Complex.exp (Real.pi * Complex.I * (z + n)) =
+    Complex.exp (Real.pi * Complex.I * z) * K97_sign n := by
+  rw [show (Real.pi : ℂ) * Complex.I * (z + n) = Real.pi * Complex.I * z + n * (Real.pi * Complex.I)
+      by ring, Complex.exp_add, Complex.exp_int_mul, Complex.exp_pi_mul_I]
+  rfl
 
-private lemma stdForm_deckLin (n : ℤ) (u v : C2) :
-    stdForm (deckLin n u) (deckLin n v) = stdForm u v := by
-  have hp := parity_mul_self n
-  rw [deckLin_apply, deckLin_apply, stdForm_apply, stdForm_apply]
-  simp only [Complex.real_smul, Complex.mul_re, Complex.mul_im,
-    Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, add_zero]
-  linear_combination (u.1.re * v.1.im - u.1.im * v.1.re) * hp
+theorem K97_Ψ_move (m n : ℤ) (x : C2) : K97_Ψ (K97_move m n x) = K97_Ψ x := by
+  simp only [K97_Ψ, K97_move]
+  rw [K97_e2 x.2 n, K97_e1 x.2 n]
+  rcases Int.even_or_odd n with hn | hn
+  · have hs : K97_sign n = 1 := by simp [K97_sign, hn.neg_one_zpow]
+    rw [hs, one_mul, K97_e2, K97_e2n, mul_one]
+  · have hs : K97_sign n = -1 := by simp [K97_sign, hn.neg_one_zpow]
+    rw [hs]
+    have e3 : Complex.exp (2 * Real.pi * Complex.I * (-1 * x.1 + m)) =
+        Complex.exp (-(2 * Real.pi * Complex.I * x.1)) := by
+      rw [K97_e2]; ring_nf
+    have e4 : Complex.exp (-(2 * Real.pi * Complex.I * (-1 * x.1 + m))) =
+        Complex.exp (2 * Real.pi * Complex.I * x.1) := by
+      rw [K97_e2n]; ring_nf
+    rw [e3, e4]
+    refine Prod.ext rfl (Prod.ext ?_ ?_)
+    · simp only
+      ring
+    · simp only
+      ring
 
-private noncomputable def rep (p : TwistedOverKlein) : C2 :=
-  c2ToBF.symm (Quotient.out p)
+theorem K97_Ψ_inj (x y : C2) (h : K97_Ψ x = K97_Ψ y) : ∃ m n : ℤ, y = K97_move m n x := by
+  simp only [K97_Ψ, Prod.mk.injEq] at h
+  obtain ⟨h1, h2, h3⟩ := h
+  obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.1 h1.symm
+  have hw : y.2 = x.2 + k := by
+    apply mul_left_cancel₀ Complex.two_pi_I_ne_zero
+    rw [hk]; ring
+  rw [hw, K97_e1] at h3
+  have hE : Complex.exp (Real.pi * Complex.I * x.2) ≠ 0 := Complex.exp_ne_zero _
+  have h3' : Complex.exp (2 * Real.pi * Complex.I * x.1) -
+      Complex.exp (-(2 * Real.pi * Complex.I * x.1)) =
+      (Complex.exp (2 * Real.pi * Complex.I * y.1) -
+      Complex.exp (-(2 * Real.pi * Complex.I * y.1))) * K97_sign k := by
+    apply mul_right_cancel₀ hE
+    rw [h3]; ring
+  rcases Int.even_or_odd k with hn | hn
+  · have hs : K97_sign k = 1 := by simp [K97_sign, hn.neg_one_zpow]
+    rw [hs] at h3'
+    have ha : Complex.exp (2 * Real.pi * Complex.I * y.1) =
+        Complex.exp (2 * Real.pi * Complex.I * x.1) := by
+      linear_combination (-1/2 : ℂ) * h2 + (-1/2 : ℂ) * h3'
+    obtain ⟨m, hm⟩ := Complex.exp_eq_exp_iff_exists_int.1 ha
+    refine ⟨m, k, Prod.ext ?_ ?_⟩
+    · simp only [K97_move, hs]
+      apply mul_left_cancel₀ Complex.two_pi_I_ne_zero
+      rw [hm]; ring
+    · simp only [K97_move]
+      exact hw
+  · have hs : K97_sign k = -1 := by simp [K97_sign, hn.neg_one_zpow]
+    rw [hs] at h3'
+    have ha : Complex.exp (2 * Real.pi * Complex.I * y.1) =
+        Complex.exp (-(2 * Real.pi * Complex.I * x.1)) := by
+      linear_combination (-1/2 : ℂ) * h2 + (1/2 : ℂ) * h3'
+    obtain ⟨m, hm⟩ := Complex.exp_eq_exp_iff_exists_int.1 ha
+    refine ⟨m, k, Prod.ext ?_ ?_⟩
+    · simp only [K97_move, hs]
+      apply mul_left_cancel₀ Complex.two_pi_I_ne_zero
+      rw [hm]; ring
+    · simp only [K97_move]
+      exact hw
 
-private lemma pi_rep (p : TwistedOverKlein) : pi (rep p) = p := by
-  simp [pi, rep]
+noncomputable def K97_Ψq : K97_Q → ℂ × ℂ × ℂ :=
+  Quotient.lift K97_Ψ (fun a b hab => by
+    obtain ⟨m, n, rfl⟩ := (K97_eq_iff a b).1 (Quotient.sound hab)
+    exact (K97_Ψ_move m n a).symm)
 
-private noncomputable def kleinKahler : KahlerData TwistedOverKlein where
-  chartAt p := chartOf (rep p)
-  mem_chartAt p := ⟨rep p, mem_chartDom_self (rep p), pi_rep p⟩
-  trans_holo p q := by
-    by_cases h : (transDom (chartOf (rep p)) (chartOf (rep q))).Nonempty
-    · obtain ⟨x₀, hx₀⟩ := h
-      obtain ⟨m, n, heq⟩ := trans_eq_deckC (rep p) (rep q) hx₀
-      exact (differentiable_deckC m n).differentiableOn.congr heq
-    · rw [not_nonempty_iff_eq_empty.mp h]
-      exact differentiableOn_empty
-  kform _ _ := stdForm
-  kform_smooth _ := by
-    have hre1 : ContDiff ℝ ∞ (fun z : C2 × C2 × C2 => z.2.1.1.re) :=
-      Complex.reCLM.contDiff.comp (contDiff_fst.comp (contDiff_fst.comp contDiff_snd))
-    have him1 : ContDiff ℝ ∞ (fun z : C2 × C2 × C2 => z.2.1.1.im) :=
-      Complex.imCLM.contDiff.comp (contDiff_fst.comp (contDiff_fst.comp contDiff_snd))
-    have hre2 : ContDiff ℝ ∞ (fun z : C2 × C2 × C2 => z.2.1.2.re) :=
-      Complex.reCLM.contDiff.comp (contDiff_snd.comp (contDiff_fst.comp contDiff_snd))
-    have him2 : ContDiff ℝ ∞ (fun z : C2 × C2 × C2 => z.2.1.2.im) :=
-      Complex.imCLM.contDiff.comp (contDiff_snd.comp (contDiff_fst.comp contDiff_snd))
-    have hvre1 : ContDiff ℝ ∞ (fun z : C2 × C2 × C2 => z.2.2.1.re) :=
-      Complex.reCLM.contDiff.comp (contDiff_fst.comp (contDiff_snd.comp contDiff_snd))
-    have hvim1 : ContDiff ℝ ∞ (fun z : C2 × C2 × C2 => z.2.2.1.im) :=
-      Complex.imCLM.contDiff.comp (contDiff_fst.comp (contDiff_snd.comp contDiff_snd))
-    have hvre2 : ContDiff ℝ ∞ (fun z : C2 × C2 × C2 => z.2.2.2.re) :=
-      Complex.reCLM.contDiff.comp (contDiff_snd.comp (contDiff_snd.comp contDiff_snd))
-    have hvim2 : ContDiff ℝ ∞ (fun z : C2 × C2 × C2 => z.2.2.2.im) :=
-      Complex.imCLM.contDiff.comp (contDiff_snd.comp (contDiff_snd.comp contDiff_snd))
-    exact ((((hre1.mul hvim1).sub (him1.mul hvre1)).add (hre2.mul hvim2)).sub
-      (him2.mul hvre2)).contDiffOn
-  kform_skew _ _ _ u v := by simp only [stdForm_apply]; ring
-  kform_J _ _ _ u v := by simp only [stdForm_apply, Prod.smul_fst, Prod.smul_snd,
-    smul_eq_mul, Complex.I_mul_re, Complex.I_mul_im]; ring
-  kform_pos _ _ _ u hu := by
-    simp only [stdForm_apply, Prod.smul_fst, Prod.smul_snd, smul_eq_mul,
-      Complex.I_mul_re, Complex.I_mul_im]
-    have : u.1.re * u.1.re - u.1.im * -u.1.im + u.2.re * u.2.re - u.2.im * -u.2.im =
-        u.1.re ^ 2 + u.1.im ^ 2 + u.2.re ^ 2 + u.2.im ^ 2 := by ring
-    rw [this]
-    have hne : u.1.re ≠ 0 ∨ u.1.im ≠ 0 ∨ u.2.re ≠ 0 ∨ u.2.im ≠ 0 := by
-      by_contra h
-      push Not at h
-      apply hu
-      exact Prod.ext (Complex.ext h.1 h.2.1) (Complex.ext h.2.2.1 h.2.2.2)
-    rcases hne with h | h | h | h <;> positivity
-  kform_closed _ x _ u v w := by
-    simp only [fderiv_const_apply, zero_apply, sub_zero, add_zero]
-  kform_pullback p q x hx u v := by
-    obtain ⟨m, n, heq⟩ := trans_eq_deckC (rep p) (rep q) hx
-    have hopen : IsOpen (transDom (chartOf (rep p)) (chartOf (rep q))) :=
-      (chartOf (rep p)).continuousOn_invFun.isOpen_inter_preimage
-        (chartOf (rep p)).open_target (chartOf (rep q)).open_source
-    have hev : (chartOf (rep q) ∘ (chartOf (rep p)).symm) =ᶠ[nhds x] deckC m n :=
-      Filter.eventually_of_mem (hopen.mem_nhds hx) heq
-    have hfderiv : fderiv ℝ (chartOf (rep q) ∘ (chartOf (rep p)).symm) x = deckLin n := by
-      rw [hev.fderiv_eq, (hasFDerivAt_deckC m n x).fderiv]
-    rw [hfderiv]
-    exact stdForm_deckLin n u v
+theorem K97_t2 : T2Space K97_Q := by
+  apply T2Space.of_injective_continuous (f := K97_Ψq)
+  · intro p q hpq
+    obtain ⟨a, rfl⟩ := Quotient.exists_rep p
+    obtain ⟨b, rfl⟩ := Quotient.exists_rep q
+    obtain ⟨m, n, h⟩ := K97_Ψ_inj a b hpq
+    exact (K97_eq_iff a b).2 ⟨m, n, h⟩
+  · exact Continuous.quotient_lift (by unfold K97_Ψ; fun_prop) _
 
-end OMA.P_mo_397661
+noncomputable def K97_F : K97_Q → TwistedOverKlein :=
+  Quotient.map' K97_toReal (fun _ _ h => h)
 
-theorem OMA.solution : type_of% @OMA.S_mo_397661.main := by
-  exact ⟨TwistedOverKlein, inferInstance,
-    ⟨OMA.P_mo_397661.t2_klein, OMA.P_mo_397661.secondCountable_klein,
-      OMA.P_mo_397661.connected_klein, ⟨OMA.P_mo_397661.kleinKahler⟩⟩,
-    Or.inr ⟨Homeomorph.refl _⟩⟩
+theorem K97_ofReal_resp (a b : BaseFiber) (h : kleinRel a b) :
+    K97_rel (K97_ofReal a) (K97_ofReal b) := by
+  show kleinRel (K97_toReal (K97_ofReal a)) (K97_toReal (K97_ofReal b))
+  rw [K97_to_of, K97_to_of]
+  exact h
+
+noncomputable def K97_G : TwistedOverKlein → K97_Q :=
+  Quotient.map' K97_ofReal K97_ofReal_resp
+
+theorem K97_toReal_cont : Continuous K97_toReal := by
+  unfold K97_toReal
+  fun_prop
+
+theorem K97_ofReal_cont : Continuous K97_ofReal := by
+  show Continuous (fun p : BaseFiber => ((⟨p.1.1, p.2.1⟩ : ℂ), (⟨p.1.2, p.2.2⟩ : ℂ)))
+  refine Continuous.prodMk ?_ ?_
+  · exact Complex.equivRealProdCLM.symm.continuous.comp
+      (f := fun p : BaseFiber => (p.1.1, p.2.1)) (by fun_prop)
+  · exact Complex.equivRealProdCLM.symm.continuous.comp
+      (f := fun p : BaseFiber => (p.1.2, p.2.2)) (by fun_prop)
+
+/-- The homeomorphism from the complex model to the twisted bundle. -/
+noncomputable def K97_homeo : K97_Q ≃ₜ TwistedOverKlein where
+  toFun := K97_F
+  invFun := K97_G
+  left_inv := by
+    intro p
+    obtain ⟨a, rfl⟩ := Quotient.exists_rep p
+    rfl
+  right_inv := by
+    intro p
+    obtain ⟨a, rfl⟩ := Quotient.exists_rep p
+    rfl
+  continuous_toFun := Continuous.quotient_map' (s := K97_rel) (t := kleinRel) K97_toReal_cont _
+  continuous_invFun := Continuous.quotient_map' (s := kleinRel) (t := K97_rel) K97_ofReal_cont _
+
+theorem OMA.solution : type_of% @OMA.S_mo_397661.main :=
+  ⟨K97_Q, inferInstance, ⟨K97_t2, K97_sc, inferInstance, ⟨K97_atlas⟩⟩, Or.inr ⟨K97_homeo⟩⟩
