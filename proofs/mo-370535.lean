@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_370535
 import Mathlib
 
-open OMA.S_mo_370535
+open OMA.S_mo_370535 Nat Matrix
 open Matrix
 open scoped Kronecker
 
@@ -13,21 +13,21 @@ lemma sum_eq {n : Nat} (f : Fin n → Int) : finSum f = ∑ i, f i := by
   | succ n ih => rw [finSum, Fin.sum_univ_castSucc, ih]; rfl
 
 lemma mul_eq {m n p : Nat} (A : Fin m → Fin n → Int)
-    (B : Fin n → Fin p → Int) : Matrix.of (matMul A B) = Matrix.of A * Matrix.of B := by
+    (B : Fin n → Fin p → Int) : of (matMul A B) = of A * of B := by
   ext i j
   exact sum_eq _
 
-lemma delta_eq {n : Nat} : Matrix.of (@kronDelta n) = (1 : Matrix (Fin n) (Fin n) Int) := by
+lemma delta_eq {n : Nat} : of (@kronDelta n) = (1 : Matrix (Fin n) (Fin n) Int) := by
   ext i j
-  simp [kronDelta, Matrix.one_apply, Fin.ext_iff]
+  simp [kronDelta, one_apply, Fin.ext_iff]
 
 lemma inv_eq {m n : Nat} (A : Fin m → Fin n → Int) (B : Fin n → Fin m → Int)
-    (h : ∀ i j, matMul A B i j = kronDelta i j) : Matrix.of A * Matrix.of B = 1 := by
+    (h : ∀ i j, matMul A B i j = kronDelta i j) : of A * of B = 1 := by
   rw [← mul_eq, show matMul A B = kronDelta from funext fun i => funext fun j => h i j, delta_eq]
 
-abbrev C (L : CartanLattice) := Matrix.of L.cartan
-abbrev D (L : CartanLattice) := Matrix.of L.cartanInv
-abbrev F (L : CartanLattice) := Matrix.of (coxeterMat L)
+abbrev C (L : CartanLattice) := of L.cartan
+abbrev D (L : CartanLattice) := of L.cartanInv
+abbrev F (L : CartanLattice) := of (coxeterMat L)
 
 lemma cinv (L : CartanLattice) : C L * D L = 1 := inv_eq _ _ L.mul_inv
 lemma invc (L : CartanLattice) : D L * C L = 1 := inv_eq _ _ L.inv_mul
@@ -36,38 +36,38 @@ lemma phi_eq (L : CartanLattice) : F L = -(D L * (C L)ᵀ) := by
   ext i j
   exact congrArg Neg.neg (congrFun (congrFun (mul_eq L.cartanInv (matTranspose L.cartan)) i) j)
 
-lemma trace_eq (L : CartanLattice) : coxeterTrace L = Matrix.trace (F L) := sum_eq _
+lemma trace_eq (L : CartanLattice) : coxeterTrace L = trace (F L) := sum_eq _
 
 lemma adj (L : CartanLattice) : C L * F L = -(C L)ᵀ := by
-  rw [phi_eq, Matrix.mul_neg, ← Matrix.mul_assoc, cinv, Matrix.one_mul]
+  rw [phi_eq, mul_neg, ← mul_assoc, cinv, one_mul]
 
 lemma invariants (L1 L2 : CartanLattice) (e : EulerIsometry L1 L2) :
     L1.rank = L2.rank ∧
       (∀ i j : Fin L1.rank, matMul L1.cartan (coxeterMat L1) i j = -(matTranspose L1.cartan i j)) ∧
       (∀ i j : Fin L2.rank, matMul (matMul e.inv (coxeterMat L1)) e.mat i j = coxeterMat L2 i j) ∧
       coxeterTrace L1 = coxeterTrace L2 := by
-  let P := Matrix.of e.mat
-  let Q := Matrix.of e.inv
+  let P := of e.mat
+  let Q := of e.inv
   have hp : P * Q = 1 := inv_eq _ _ e.mul_inv
   have hq : Q * P = 1 := inv_eq _ _ e.inv_mul
   have hc : Pᵀ * C L1 * P = C L2 := by
-    have h := congrArg Matrix.of (funext fun i => funext fun j => e.preserves_cartan i j)
+    have h := congrArg of (funext fun i => funext fun j => e.preserves_cartan i j)
     rw [mul_eq, mul_eq] at h
     exact h
   have hr : L1.rank = L2.rank := by
-    have h := Matrix.trace_mul_comm P Q
-    rw [hp,hq,Matrix.trace_one,Matrix.trace_one] at h
+    have h := trace_mul_comm P Q
+    rw [hp,hq,trace_one,trace_one] at h
     simpa using h
   have hh : C L2 * (Q * F L1 * P) = -(C L2)ᵀ := calc
     _ = Pᵀ * (C L1 * ((P * Q) * F L1)) * P := by
       rw [← hc]; simp only [Matrix.mul_assoc]
     _ = _ := by
-      rw [hp, Matrix.one_mul, adj, ← hc, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose]
+      rw [hp, one_mul, adj, ← hc, transpose_mul, transpose_mul, transpose_transpose]
       simp only [Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
   have he : Q * F L1 * P = F L2 := calc
     _ = D L2 * (C L2 * (Q * F L1 * P)) := by
-      rw [← Matrix.mul_assoc, invc, Matrix.one_mul]
-    _ = _ := by rw [hh, Matrix.mul_neg, phi_eq]
+      rw [← mul_assoc, invc, one_mul]
+    _ = _ := by rw [hh, mul_neg, phi_eq]
   refine ⟨hr, ?_, ?_, ?_⟩
   · intro i j
     exact (congrFun (congrFun (mul_eq L1.cartan (coxeterMat L1)) i) j).trans (congrFun (congrFun (adj L1) i) j)
@@ -76,22 +76,22 @@ lemma invariants (L1 L2 : CartanLattice) (e : EulerIsometry L1 L2) :
     have hh' := congrArg (fun M : Matrix (Fin L2.rank) (Fin L1.rank) Int => M * P)
       (mul_eq e.inv (coxeterMat L1))
     exact congrFun (congrFun (h.trans (hh'.trans he)) i) j
-  · rw [trace_eq, trace_eq, ← he, Matrix.trace_mul_comm _ P, ← Matrix.mul_assoc, hp, Matrix.one_mul]
+  · rw [trace_eq, trace_eq, ← he, Matrix.trace_mul_comm _ P, ← Matrix.mul_assoc, hp, one_mul]
 
 def K {m n : Nat} (A : Matrix (Fin m) (Fin m) Int) (B : Matrix (Fin n) (Fin n) Int) :
     Matrix (Fin (m*n)) (Fin (m*n)) Int :=
   (A ⊗ₖ B).submatrix finProdFinEquiv.symm finProdFinEquiv.symm
 
 lemma K_eq {m n : Nat} (hn : 0 < n) (A : Fin m → Fin m → Int)
-    (B : Fin n → Fin n → Int) : Matrix.of (kronMat hn A B) = K (Matrix.of A) (Matrix.of B) := by
+    (B : Fin n → Fin n → Int) : of (kronMat hn A B) = K (of A) (of B) := by
   rfl
 
 lemma KK {m n : Nat} (A C : Matrix (Fin m) (Fin m) Int) (B D : Matrix (Fin n) (Fin n) Int) :
     K A B * K C D = K (A*C) (B*D) := by
-  rw [K,K,K, Matrix.submatrix_mul_equiv, Matrix.mul_kronecker_mul]
+  rw [K,K,K, submatrix_mul_equiv, mul_kronecker_mul]
 
 lemma Kone {m n : Nat} : K (1 : Matrix (Fin m) (Fin m) Int) (1 : Matrix (Fin n) (Fin n) Int) = 1 := by
-  simp [K, Matrix.one_kronecker_one]
+  simp [K, one_kronecker_one]
 
 lemma Ktrans {m n : Nat} (A : Matrix (Fin m) (Fin m) Int) (B : Matrix (Fin n) (Fin n) Int) :
     (K A B)ᵀ = K Aᵀ Bᵀ := rfl
@@ -99,11 +99,11 @@ lemma Ktrans {m n : Nat} (A : Matrix (Fin m) (Fin m) Int) (B : Matrix (Fin n) (F
 lemma Kneg {m n : Nat} (A : Matrix (Fin m) (Fin m) Int) (B : Matrix (Fin n) (Fin n) Int) :
     K (-A) (-B) = K A B := by
   ext i j
-  simp [K, Matrix.submatrix, Matrix.kronecker_apply]
+  simp [K, submatrix, kronecker_apply]
 
 lemma Ktrace {m n : Nat} (A : Matrix (Fin m) (Fin m) Int) (B : Matrix (Fin n) (Fin n) Int) :
-    Matrix.trace (K A B) = Matrix.trace A * Matrix.trace B := by
-  rw [← Matrix.trace_kronecker]
+    trace (K A B) = trace A * trace B := by
+  rw [← trace_kronecker]
   exact finProdFinEquiv.symm.sum_comp (fun i => (A ⊗ₖ B) i i)
 
 def tensor (L1 L2 : CartanLattice) : CartanLattice where
@@ -112,14 +112,14 @@ def tensor (L1 L2 : CartanLattice) : CartanLattice where
   cartanInv := K (D L1) (D L2)
   mul_inv := by
     intro i j
-    have h : Matrix.of (matMul (K (C L1) (C L2)) (K (D L1) (D L2))) = Matrix.of kronDelta := by
+    have h : of (matMul (K (C L1) (C L2)) (K (D L1) (D L2))) = of kronDelta := by
       erw [mul_eq, delta_eq]
       change K (C L1) (C L2) * K (D L1) (D L2) = 1
       rw [KK, cinv, cinv, Kone]
     exact congrFun (congrFun h i) j
   inv_mul := by
     intro i j
-    have h : Matrix.of (matMul (K (D L1) (D L2)) (K (C L1) (C L2))) = Matrix.of kronDelta := by
+    have h : of (matMul (K (D L1) (D L2)) (K (C L1) (C L2))) = of kronDelta := by
       erw [mul_eq, delta_eq]
       change K (D L1) (D L2) * K (C L1) (C L2) = 1
       rw [KK, invc, invc, Kone]
@@ -138,9 +138,9 @@ lemma tensor_phi (L1 L2 : CartanLattice) :
 lemma tensor_trace (L1 L2 : CartanLattice) :
     coxeterTrace (tensor L1 L2) = -(coxeterTrace L1 * coxeterTrace L2) := by
   calc
-    coxeterTrace (tensor L1 L2) = Matrix.trace (-K (F L1) (F L2)) :=
-      (trace_eq _).trans (congrArg (fun M : Matrix (Fin (L1.rank * L2.rank)) (Fin (L1.rank * L2.rank)) Int => Matrix.trace M) (tensor_phi L1 L2))
-    _ = _ := by rw [Matrix.trace_neg, Ktrace, ← trace_eq, ← trace_eq]
+    coxeterTrace (tensor L1 L2) = trace (-K (F L1) (F L2)) :=
+      (trace_eq _).trans (congrArg (fun M : Matrix (Fin (L1.rank * L2.rank)) (Fin (L1.rank * L2.rank)) Int => trace M) (tensor_phi L1 L2))
+    _ = _ := by rw [trace_neg, Ktrace, ← trace_eq, ← trace_eq]
 
 lemma tensor_unique (L L1 L2 : CartanLattice) (h2 : 0 < L2.rank)
     (h : IsTensorProduct L L1 L2 h2) : L = tensor L1 L2 := by
@@ -148,14 +148,14 @@ lemma tensor_unique (L L1 L2 : CartanLattice) (h2 : 0 < L2.rank)
   rcases h with ⟨hr,hc⟩
   dsimp at hr
   subst n
-  have hA : Matrix.of A = K (C L1) (C L2) := by
-    exact (congrArg Matrix.of (funext fun i => funext fun j => hc i j)).trans (K_eq h2 _ _)
+  have hA : of A = K (C L1) (C L2) := by
+    exact (congrArg of (funext fun i => funext fun j => hc i j)).trans (K_eq h2 _ _)
   have hBA' := inv_eq B A hBA
-  have hB : Matrix.of B = K (D L1) (D L2) := calc
-    Matrix.of B = Matrix.of B * (K (C L1) (C L2) * K (D L1) (D L2)) := by
-      rw [KK, cinv, cinv, Kone, Matrix.mul_one]
+  have hB : of B = K (D L1) (D L2) := calc
+    of B = of B * (K (C L1) (C L2) * K (D L1) (D L2)) := by
+      rw [KK, cinv, cinv, Kone, mul_one]
     _ = _ := by
-      rw [← hA, ← Matrix.mul_assoc, hBA', Matrix.one_mul]
+      rw [← hA, ← mul_assoc, hBA', one_mul]
   have hA' : A = K (C L1) (C L2) := hA
   have hB' : B = K (D L1) (D L2) := hB
   subst A

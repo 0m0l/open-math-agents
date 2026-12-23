@@ -43,13 +43,13 @@ theorem coef (a b c f m : ℚ) (hm : m + 1 ≠ 0) :
   ring
 
 theorem step (k : ℕ) :
-    mk (cf (k + 1)) * (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * PowerSeries.X) =
-      ((k + 1 : ℕ) : PowerSeries ℚ) * (mk (cf k) * PowerSeries.X ^ 1) := by
-  rw [← map_natCast (PowerSeries.C : ℚ →+* PowerSeries ℚ) (k + 1)]
+    mk (cf (k + 1)) * (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * X) =
+      ((k + 1 : ℕ) : PowerSeries ℚ) * (mk (cf k) * X ^ 1) := by
+  rw [← map_natCast (C : ℚ →+* PowerSeries ℚ) (k + 1)]
   have e : mk (cf (k + 1)) *
-      (1 - (PowerSeries.C : ℚ →+* PowerSeries ℚ) ((k + 1 : ℕ) : ℚ) * PowerSeries.X) =
-      mk (cf (k + 1)) - (PowerSeries.C : ℚ →+* PowerSeries ℚ) ((k + 1 : ℕ) : ℚ) *
-        (mk (cf (k + 1)) * PowerSeries.X ^ 1) := by
+      (1 - (C : ℚ →+* PowerSeries ℚ) ((k + 1 : ℕ) : ℚ) * X) =
+      mk (cf (k + 1)) - (C : ℚ →+* PowerSeries ℚ) ((k + 1 : ℕ) : ℚ) *
+        (mk (cf (k + 1)) * X ^ 1) := by
     ring
   rw [e]
   ext n
@@ -72,8 +72,8 @@ theorem step (k : ℕ) :
     exact coef _ _ _ _ _ hm
 
 theorem egf (k : ℕ) :
-    mk (cf k) * ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * PowerSeries.X) =
-      (k.factorial : PowerSeries ℚ) * PowerSeries.X ^ k * exp ℚ := by
+    mk (cf k) * ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X) =
+      (k.factorial : PowerSeries ℚ) * X ^ k * exp ℚ := by
   induction k with
   | zero =>
     have h0 : mk (cf 0) = exp ℚ := by
@@ -84,20 +84,20 @@ theorem egf (k : ℕ) :
     simp
   | succ k ih =>
     rw [Finset.prod_range_succ]
-    calc mk (cf (k + 1)) * ((∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * PowerSeries.X)) *
-          (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * PowerSeries.X))
-        = (mk (cf (k + 1)) * (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * PowerSeries.X)) *
-          ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * PowerSeries.X) := by ring
-      _ = ((k + 1 : ℕ) : PowerSeries ℚ) * (mk (cf k) * PowerSeries.X ^ 1) *
-          ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * PowerSeries.X) := by
+    calc mk (cf (k + 1)) * ((∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X)) *
+          (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * X))
+        = (mk (cf (k + 1)) * (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * X)) *
+          ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X) := by ring
+      _ = ((k + 1 : ℕ) : PowerSeries ℚ) * (mk (cf k) * X ^ 1) *
+          ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X) := by
         rw [step k]
-      _ = ((k + 1 : ℕ) : PowerSeries ℚ) * PowerSeries.X *
-          (mk (cf k) * ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * PowerSeries.X)) := by
+      _ = ((k + 1 : ℕ) : PowerSeries ℚ) * X *
+          (mk (cf k) * ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X)) := by
         ring
-      _ = ((k + 1 : ℕ) : PowerSeries ℚ) * PowerSeries.X *
-          ((k.factorial : PowerSeries ℚ) * PowerSeries.X ^ k * exp ℚ) := by
+      _ = ((k + 1 : ℕ) : PowerSeries ℚ) * X *
+          ((k.factorial : PowerSeries ℚ) * X ^ k * exp ℚ) := by
         rw [ih]
-      _ = (((k + 1).factorial : ℕ) : PowerSeries ℚ) * PowerSeries.X ^ (k + 1) *
+      _ = (((k + 1).factorial : ℕ) : PowerSeries ℚ) * X ^ (k + 1) *
           exp ℚ := by
         rw [Nat.factorial_succ, Nat.cast_mul]
         ring

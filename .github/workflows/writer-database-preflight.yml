@@ -11,12 +11,15 @@ permissions:
   contents: read
 jobs:
   preflight:
+    if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Sparse checkout: this job only imports tools/writer_admission.py.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: tools
       - name: Verify the writer database from Actions
         env:
           OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}

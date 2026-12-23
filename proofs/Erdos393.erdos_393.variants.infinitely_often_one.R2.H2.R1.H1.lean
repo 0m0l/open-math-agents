@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos393_erdos_393_variants_infinitely_often_one_R2_H2_R1
+
+theorem OMA.solution : OMA.R_Erdos393_erdos_393_variants_infinitely_often_one_R2_H2_R1.H1 := by
+  exact OMA.R_Erdos393_erdos_393_variants_infinitely_often_one_R2_H2_R1.cofactor_gap

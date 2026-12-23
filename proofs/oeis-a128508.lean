@@ -2,6 +2,8 @@ import OMAStatements.S_oeis_a128508
 import Mathlib
 
 /-!
+Original proof by @ishaanko (Left to Solve PR #62096).
+
 Proof of the conjecture on OEIS A128508 (partitions with max - min = 3).
 
 Write `D t n` for the number of partitions of `n` with all parts within `t` of each other and
@@ -190,73 +192,43 @@ theorem D_rec (t n : ℕ) (ht : 1 ≤ t) : D t (n + t) = Q t (n + t) + D t n := 
       show (m + t - t) ::ₘ ((m + t) ::ₘ p.parts.erase m).erase (m + t) = p.parts
       rw [Multiset.erase_cons_head, Nat.add_sub_cancel, Multiset.cons_erase hm]
 
-/-- Remove one part `t + 1`. -/
-def eraseP (t n : ℕ) (q : Nat.Partition (n + t + 1)) (h : t + 1 ∈ q.parts) : Nat.Partition n where
-  parts := q.parts.erase (t + 1)
-  parts_pos := fun hi => q.parts_pos (Multiset.mem_of_mem_erase hi)
-  parts_sum := by
-    have h1 := sum_cons_erase h
-    rw [q.parts_sum] at h1
-    omega
-
+/-- Remove one maximal allowed part using Mathlib's equivalence. -/
 theorem Q_rec (t n : ℕ) : Q (t + 1) (n + t + 1) = Q t (n + t + 1) + Q (t + 1) n := by
-  unfold Q
-  rw [← Finset.card_filter_add_card_filter_not (s := Finset.univ.filter
-    (fun p : Nat.Partition (n + t + 1) => QQ (t + 1) p.parts)) (fun p => t + 1 ∈ p.parts),
-    add_comm]
-  congr 1
-  · rw [Finset.filter_filter]
+  have split (z : ℕ) (hz : t+1 ≤ z) :
+      Q (t+1) z = Q t z + Q (t+1) (z-(t+1)) := by
+    let E := Nat.Partition.partitionWithPartEquiv (Nat.succ_pos t) hz
+    unfold Q
+    rw [← Finset.card_filter_add_card_filter_not (s := Finset.univ.filter
+      (fun p : Nat.Partition z => QQ (t+1) p.parts)) (fun p => t+1 ∈ p.parts), add_comm]
     congr 1
-    apply Finset.filter_congr
-    intro p _
-    constructor
-    · rintro ⟨h1, h2⟩ x hx
-      have := h1 x hx
-      have : x ≠ t + 1 := fun h => h2 (h ▸ hx)
-      omega
-    · intro h
-      refine ⟨fun x hx => by have := h x hx; omega, fun hm => ?_⟩
-      have := h _ hm
-      omega
-  · rw [Finset.filter_filter]
-    have key : ∀ q ∈ Finset.univ.filter
-        (fun p : Nat.Partition (n + t + 1) => QQ (t + 1) p.parts ∧ t + 1 ∈ p.parts),
-        t + 1 ∈ q.parts := by
-      intro q hq
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
-      exact hq.2
-    apply Finset.card_bij (fun q hq => eraseP t n q (key q hq))
-    · intro q hq
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
-      intro x hx
-      exact hq.1 x (Multiset.mem_of_mem_erase hx)
-    · intro q1 hq1 q2 hq2 heq
-      have hp := congrArg Nat.Partition.parts heq
-      simp only [eraseP] at hp
-      apply Nat.Partition.ext
-      rw [← Multiset.cons_erase (key q1 hq1), ← Multiset.cons_erase (key q2 hq2), hp]
-    · intro p hp
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-      let q : Nat.Partition (n + t + 1) :=
-        { parts := (t + 1) ::ₘ p.parts
-          parts_pos := by
-            intro i hi
-            rcases Multiset.mem_cons.1 hi with rfl | hi
-            · omega
-            · exact p.parts_pos hi
-          parts_sum := by rw [Multiset.sum_cons, p.parts_sum]; omega }
-      have hqmem : q ∈ Finset.univ.filter
-          (fun p : Nat.Partition (n + t + 1) => QQ (t + 1) p.parts ∧ t + 1 ∈ p.parts) := by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨?_, Multiset.mem_cons_self _ _⟩
+    · rw [Finset.filter_filter]
+      apply congrArg Finset.card
+      apply Finset.filter_congr
+      intro p _
+      constructor
+      · rintro ⟨hp, hm⟩ x hx
+        have := hp x hx
+        have : x ≠ t+1 := fun e => hm (e ▸ hx)
+        omega
+      · intro hp
+        exact ⟨fun x hx => (hp x hx).trans (Nat.le_succ _), fun h => by have := hp _ h; omega⟩
+    · rw [Finset.filter_filter]
+      apply Finset.card_bij (fun p hp => E ⟨p,(Finset.mem_filter.mp hp).2.2⟩)
+      · intro p hp
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+        exact fun x hx => hp.1 x (Multiset.mem_of_mem_erase hx)
+      · intro p hp q hq h
+        exact congrArg Subtype.val (E.injective h)
+      · intro p hp
+        refine ⟨(E.symm p).val, ?_, E.apply_symm_apply p⟩
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+        refine ⟨?_,(E.symm p).property⟩
         intro x hx
-        rcases Multiset.mem_cons.1 hx with rfl | hx
+        change x ∈ (t+1) ::ₘ p.parts at hx
+        rcases Multiset.mem_cons.mp hx with rfl | hx
         · exact le_rfl
         · exact hp x hx
-      refine ⟨q, hqmem, ?_⟩
-      apply Nat.Partition.ext
-      simp only [eraseP]
-      exact Multiset.erase_cons_head _ _
+  simpa using split (n+t+1) (by omega)
 
 theorem Q_small (t m : ℕ) (h : m ≤ t) : Q (t + 1) m = Q t m := by
   unfold Q
@@ -428,15 +400,7 @@ theorem a_second (m : ℕ) :
   have g7 := Q3_rec (m + 7)
   have g9 := Q3_rec (m + 9)
   have g10 := Q3_rec (m + 10)
-  simp only [Q2, show m + 1 + 3 = m + 4 by ring, show m + 3 + 3 = m + 6 by ring,
-    show m + 4 + 3 = m + 7 by ring, show m + 6 + 3 = m + 9 by ring,
-    show m + 7 + 3 = m + 10 by ring, show m + 9 + 3 = m + 12 by ring,
-    show m + 10 + 3 = m + 13 by ring, show m + 1 + 2 = m + 3 by ring,
-    show m + 2 + 2 = m + 4 by ring, show m + 3 + 2 = m + 5 by ring,
-    show m + 4 + 2 = m + 6 by ring, show m + 5 + 2 = m + 7 by ring,
-    show m + 6 + 2 = m + 8 by ring, show m + 7 + 2 = m + 9 by ring,
-    show m + 8 + 2 = m + 10 by ring, show m + 9 + 2 = m + 11 by ring,
-    show m + 10 + 2 = m + 12 by ring, show m + 11 + 2 = m + 13 by ring] at *
+  simp only [Q2, Nat.add_assoc, Nat.reduceAdd] at *
   omega
 
 theorem d6 (k : ℕ) : d (k + 6) =
@@ -493,115 +457,48 @@ theorem d_second (m : ℕ) : d (m + 12) + d m = 2 * d (m + 6) + 2 := by
   · interval_cases m <;> decide
   · obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 6 ∧ m = 6 * (q + 1) + r :=
       ⟨m / 6 - 1, m % 6, Nat.mod_lt _ (by norm_num), by omega⟩
-    interval_cases r
-    · rw [show 6 * (q + 1) + 0 + 12 = 6 * (q + 3) by ring,
-        show 6 * (q + 1) + 0 + 6 = 6 * (q + 2) by ring, show 6 * (q + 1) + 0 = 6 * (q + 1) by ring,
-        (dcf (q + 3)).1, (dcf (q + 2)).1, (dcf (q + 1)).1]
-      ring
-    · rw [show 6 * (q + 1) + 1 + 12 = 6 * (q + 2) + 7 by ring,
-        show 6 * (q + 1) + 1 + 6 = 6 * (q + 1) + 7 by ring, show 6 * (q + 1) + 1 = 6 * q + 7 by ring,
-        (dcf (q + 2)).2.2.2.2.1, (dcf (q + 1)).2.2.2.2.1, (dcf q).2.2.2.2.1]
-      ring
-    · rw [show 6 * (q + 1) + 2 + 12 = 6 * (q + 3) + 2 by ring,
-        show 6 * (q + 1) + 2 + 6 = 6 * (q + 2) + 2 by ring,
-        (dcf (q + 3)).2.1, (dcf (q + 2)).2.1, (dcf (q + 1)).2.1]
-      ring
-    · rw [show 6 * (q + 1) + 3 + 12 = 6 * (q + 2) + 9 by ring,
-        show 6 * (q + 1) + 3 + 6 = 6 * (q + 1) + 9 by ring, show 6 * (q + 1) + 3 = 6 * q + 9 by ring,
-        (dcf (q + 2)).2.2.2.2.2, (dcf (q + 1)).2.2.2.2.2, (dcf q).2.2.2.2.2]
-      ring
-    · rw [show 6 * (q + 1) + 4 + 12 = 6 * (q + 3) + 4 by ring,
-        show 6 * (q + 1) + 4 + 6 = 6 * (q + 2) + 4 by ring,
-        (dcf (q + 3)).2.2.1, (dcf (q + 2)).2.2.1, (dcf (q + 1)).2.2.1]
-      ring
-    · rw [show 6 * (q + 1) + 5 + 12 = 6 * (q + 3) + 5 by ring,
-        show 6 * (q + 1) + 5 + 6 = 6 * (q + 2) + 5 by ring,
-        (dcf (q + 3)).2.2.2.1, (dcf (q + 2)).2.2.2.1, (dcf (q + 1)).2.2.2.1]
-      ring
+    have h0 := dcf q
+    have h1 := dcf (q+1)
+    have h2 := dcf (q+2)
+    have h3 := dcf (q+3)
+    interval_cases r <;> ring_nf at h0 h1 h2 h3 ⊢ <;> omega
+
+private def qVal : ℕ → ℕ
+  | 0 => 1 | 1 => 1 | 2 => 2 | k+3 => (k+3)/2 + 1 + qVal k
+private def wideVal : ℕ → ℕ
+  | 0 => 0 | 1 => 1 | 2 => 2 | k+3 => qVal (k+3) + wideVal k
+private def narrowVal : ℕ → ℕ
+  | 0 => 0 | 1 => 1 | k+2 => (k+2)/2 + 1 + narrowVal k
+
+private theorem qVal_eq : ∀ n, Q 3 n = qVal n
+  | 0 => Q3_0 | 1 => Q3_1 | 2 => Q3_2
+  | k+3 => by rw [Q3_rec, Q2, qVal_eq k, qVal]
+
+private theorem wideVal_eq : ∀ n, D 3 n = wideVal n
+  | 0 => D_zero 3 | 1 => D3_1 | 2 => D3_2
+  | k+3 => by rw [D3_rec, qVal_eq, wideVal_eq k, wideVal]
+
+private theorem narrowVal_eq : ∀ n, D 2 n = narrowVal n
+  | 0 => D_zero 2 | 1 => D2_1
+  | k+2 => by rw [D2_rec, Q2, narrowVal_eq k, narrowVal]
 
 /-- The first values of `a`, from the recurrences (controls against the OEIS data). -/
 theorem a_vals : a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 0 ∧ a 5 = 1 ∧ a 6 = 1 ∧
     a 7 = 3 ∧ a 8 = 3 ∧ a 9 = 7 ∧ a 10 = 7 ∧ a 11 = 12 ∧ a 12 = 14 ∧ a 13 = 20 ∧
     a 14 = 22 ∧ a 15 = 32 := by
-  have s := a_split
-  have e := D3_rec
-  have f := D2_rec
-  have g := Q3_rec
-  have := D_zero 3
-  have := D_zero 2
-  have := D3_1
-  have := D3_2
-  have := D2_1
-  have := Q3_0
-  have := Q3_1
-  have := Q3_2
-  have s0 := s 0
-  have s1 := s 1
-  have s2 := s 2
-  have s3 := s 3
-  have s4 := s 4
-  have s5 := s 5
-  have s6 := s 6
-  have s7 := s 7
-  have s8 := s 8
-  have s9 := s 9
-  have s10 := s 10
-  have s11 := s 11
-  have s12 := s 12
-  have s13 := s 13
-  have s14 := s 14
-  have s15 := s 15
-  have e0 := e 0
-  have e1 := e 1
-  have e2 := e 2
-  have e3 := e 3
-  have e4 := e 4
-  have e5 := e 5
-  have e6 := e 6
-  have e7 := e 7
-  have e8 := e 8
-  have e9 := e 9
-  have e10 := e 10
-  have e11 := e 11
-  have e12 := e 12
-  have f0 := f 0
-  have f1 := f 1
-  have f2 := f 2
-  have f3 := f 3
-  have f4 := f 4
-  have f5 := f 5
-  have f6 := f 6
-  have f7 := f 7
-  have f8 := f 8
-  have f9 := f 9
-  have f10 := f 10
-  have f11 := f 11
-  have f12 := f 12
-  have f13 := f 13
-  have g0 := g 0
-  have g1 := g 1
-  have g2 := g 2
-  have g3 := g 3
-  have g4 := g 4
-  have g5 := g 5
-  have g6 := g 6
-  have g7 := g 7
-  have g8 := g 8
-  have g9 := g 9
-  have g10 := g 10
-  have g11 := g 11
-  have g12 := g 12
-  clear s e f g
-  norm_num [Q2] at *
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+  have eval (n : ℕ) : a n = wideVal n - narrowVal n := by
+    have h := a_split n
+    rw [wideVal_eq, narrowVal_eq] at h
+    omega
+  simp only [eval]
+  decide +kernel
 
 theorem conj (n : ℕ) (hn : 1 < n) : a (n + 1) = a n + d n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases Nat.lt_or_ge n 14 with h | h
     · obtain ⟨_, _, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15⟩ := a_vals
-      interval_cases n <;> simp only [v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14,
-        v15] <;> decide
+      interval_cases n <;> simp only [v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14] <;> decide
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 12 := ⟨n - 12, by omega⟩
       have i1 := ih (m + 6) (by omega) (by omega)
       have i0 := ih m (by omega) (by omega)

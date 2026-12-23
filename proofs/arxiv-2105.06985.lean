@@ -2,69 +2,35 @@ import OMAStatements.S_arxiv_2105_06985
 import Mathlib
 
 open Set
+open scoped NNReal
 
-namespace OMA.P2105_06985
+private lemma gb {k d t : ℝ} (hk : 0 ≤ k) (hd : 0 ≤ d) : gronwallBound 0 k d t ≤ d * t * Real.exp (k*t) := by
+  unfold gronwallBound
+  split_ifs with h
+  · simp [h]
+  · simp only [zero_mul, zero_add]
+    rw [div_mul_eq_mul_div, div_le_iff₀ (lt_of_le_of_ne hk (Ne.symm h))]
+    have H := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (-(k*t))) (Real.exp_pos (k*t)).le
+    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at H
+    nlinarith [mul_nonneg hd (show 0 ≤ k*t*Real.exp (k*t) - (Real.exp (k*t)-1) by linarith)]
 
-theorem exp_sub_one_le (u : ℝ) : Real.exp u - 1 ≤ u * Real.exp u := by
-  have h1 := Real.add_one_le_exp (-u)
-  have h2 : Real.exp (-u) * Real.exp u = 1 := by rw [← Real.exp_add]; simp
-  have h3 := Real.exp_pos u
-  nlinarith
-
-theorem bound_le (L δ T t : ℝ) (hL : 0 ≤ L) (hδ : 0 < δ) (ht0 : 0 ≤ t) (htT : t ≤ T) :
-    gronwallBound 0 L δ t ≤ δ * (T + 1) * Real.exp (L * T) := by
-  have hE : Real.exp (L * t) ≤ Real.exp (L * T) := Real.exp_le_exp.mpr (by nlinarith)
-  have hE1 : 1 ≤ Real.exp (L * T) := Real.one_le_exp (by nlinarith)
-  rcases eq_or_lt_of_le hL with h | h
-  · subst h
-    rw [gronwallBound_K0]
-    simp only [zero_add, zero_mul, Real.exp_zero, mul_one]
-    nlinarith
-  · rw [gronwallBound_of_K_ne_0 h.ne']
-    simp only [zero_mul, zero_add]
-    have h1 := exp_sub_one_le (L * t)
-    have h2 : δ / L * (Real.exp (L * t) - 1) ≤ δ * t * Real.exp (L * t) := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ h]
-      nlinarith
-    have h3 : δ * t * Real.exp (L * t) ≤ δ * (T + 1) * Real.exp (L * T) := by
-      have : t * Real.exp (L * t) ≤ (T + 1) * Real.exp (L * T) := by
-        have := Real.exp_pos (L * t)
-        nlinarith
-      nlinarith
-    linarith
-
-end OMA.P2105_06985
-
-open Set OMA.P2105_06985 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2105_06985.main := by
-  intro r L δ T x y _ hLip hδ hT hx0 hy0 hx hy
-  set f : ℝ → ℝ := fun t => y t - x t with hf
-  set f' : ℝ → ℝ := fun t => Real.sqrt (2 * r t (y t)) + δ - Real.sqrt (2 * r t (x t))
-  have hder : ∀ t ≥ 0, HasDerivWithinAt f (f' t) (Ici 0) t := by
-    intro t ht
-    exact (hy t ht).sub (hx t ht)
-  have hcont : ContinuousOn f (Icc 0 T) := by
-    intro t ht
-    exact ((hder t ht.1).continuousWithinAt).mono Icc_subset_Ici_self
-  have hgr := norm_le_gronwallBound_of_norm_deriv_right_le (f := f) (f' := f') (δ := 0)
-    (K := (L : ℝ)) (ε := δ) (a := 0) (b := T) hcont
-    (fun t ht => (hder t ht.1).mono (Ici_subset_Ici.mpr ht.1))
-    (by simp [f, hx0, hy0])
-    (fun t ht => by
-      have h := hLip t ht.1 t ht.1 (y t) (x t)
-      simp only [sub_self, abs_zero, zero_add] at h
-      simp only [f', f, Real.norm_eq_abs]
-      have h2 : |Real.sqrt (2 * r t (y t)) + δ - Real.sqrt (2 * r t (x t))| ≤
-          |Real.sqrt (2 * r t (y t)) - Real.sqrt (2 * r t (x t))| + δ := by
-        rw [show Real.sqrt (2 * r t (y t)) + δ - Real.sqrt (2 * r t (x t)) =
-          (Real.sqrt (2 * r t (y t)) - Real.sqrt (2 * r t (x t))) + δ by ring]
-        exact (abs_add_le _ _).trans (by rw [abs_of_pos hδ])
-      linarith)
-  apply csSup_le
-  · exact ⟨_, mem_image_of_mem _ (left_mem_Icc.mpr hT.le)⟩
-  · rintro _ ⟨t, ht, rfl⟩
-    have := hgr t ht
-    simp only [sub_zero, f, Real.norm_eq_abs] at this
-    show |x t - y t| ≤ _
-    rw [abs_sub_comm]
-    exact this.trans (bound_le L δ T t L.2 hδ ht.1 ht.2)
+  intro r L δ T x y _ hL hδ hT hx hy hxd hyd
+  let f := fun t => x t - y t
+  let v := fun t => Real.sqrt (2*r t (x t)) - (Real.sqrt (2*r t (y t)) + δ)
+  have D (t : ℝ) (ht : 0 ≤ t) : HasDerivWithinAt f (v t) (Ici 0) t := (hxd t ht).sub (hyd t ht)
+  have C : ContinuousOn f (Icc 0 T) := fun t ht => (D t ht.1).continuousWithinAt.mono Icc_subset_Ici_self
+  have B (t : ℝ) (ht : t ∈ Ico 0 T) : ‖v t‖ ≤ (L:ℝ)*‖f t‖ + δ := by
+    have H := hL t ht.1 t ht.1 (x t) (y t)
+    simp only [sub_self, abs_zero, zero_add] at H
+    simp only [v, f, Real.norm_eq_abs, ← sub_sub]
+    grind
+  have H := norm_le_gronwallBound_of_norm_deriv_right_le C (fun t ht => (D t ht.1).mono (Ici_subset_Ici.mpr ht.1)) (show ‖f 0‖ ≤ 0 by simp [f,hx,hy]) B
+  apply csSup_le ((nonempty_Icc.mpr hT.le).image _)
+  rintro _ ⟨t, ht, rfl⟩
+  have Q := H t ht
+  simp only [f,Real.norm_eq_abs,sub_zero] at Q
+  refine Q.trans ((gb L.coe_nonneg hδ.le).trans ?_)
+  gcongr
+  linarith [ht.2]
+  grind

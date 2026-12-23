@@ -26,254 +26,18 @@ private lemma nthP_two_le (j : ℕ) : 2 ≤ nthP j := (nthP_prime j).two_le
 
 private lemma nthP_zero : nthP 0 = 2 := Nat.nth_prime_zero_eq_two
 
-private lemma nthP_one : nthP 1 = 3 := Nat.nth_prime_one_eq_three
-
-private lemma nthP_two : nthP 2 = 5 := Nat.nth_prime_two_eq_five
-
 private lemma nthP_odd {j : ℕ} (hj : 1 ≤ j) : Odd (nthP j) := by
   have hgt : 2 < nthP j := by
     rw [← nthP_zero]
     exact nthP_strictMono (by omega)
   exact (nthP_prime j).odd_of_ne_two (by omega)
 
-private lemma nthP_add_ge {i : ℕ} (hi : 1 ≤ i) : ∀ j : ℕ, nthP i + 2 * j ≤ nthP (i + j)
-  | 0 => by simp
-  | j + 1 => by
-    have ih := nthP_add_ge hi j
-    have hlt : nthP (i + j) < nthP (i + j + 1) := nthP_strictMono (by omega)
-    rcases nthP_odd (show 1 ≤ i + j by omega) with ⟨u, hu⟩
-    rcases nthP_odd (show 1 ≤ i + j + 1 by omega) with ⟨v, hv⟩
-    have : i + (j + 1) = i + j + 1 := by omega
-    rw [this]
-    omega
-
-private lemma nthP_ge_two_mul_add_one {j : ℕ} (hj : 1 ≤ j) : 2 * j + 1 ≤ nthP j := by
-  have h := nthP_add_ge (show 1 ≤ 1 from le_rfl) (j - 1)
-  rw [show 1 + (j - 1) = j by omega, nthP_one] at h
-  omega
-
-private lemma nthP_three_le {j : ℕ} (hj : 1 ≤ j) : 3 ≤ nthP j := by
-  have := nthP_ge_two_mul_add_one hj; omega
-
-private lemma count_prime_nthP (j : ℕ) : Nat.count Nat.Prime (nthP j) = j :=
-  Nat.count_nth_of_infinite Nat.infinite_setOfPred_prime j
-
 private lemma nthP_count_prime {p : ℕ} (hp : p.Prime) : nthP (Nat.count Nat.Prime p) = p :=
   Nat.nth_count hp
 
-private lemma primeCounting_nthP (j : ℕ) : Nat.primeCounting (nthP j) = j + 1 := by
-  rw [Nat.primeCounting, Nat.primeCounting', Nat.count_succ, if_pos (nthP_prime j),
-    count_prime_nthP]
-
-private lemma next_prime_nthP (j : ℕ) :
-    Nat.nth Nat.Prime (Nat.primeCounting (nthP j)) = nthP (j + 1) := by
-  rw [primeCounting_nthP]
-  rfl
-
-private lemma primorial_nthP (i : ℕ) : primorial (nthP i) = ∏ j ∈ range (i + 1), nthP j := by
-  unfold primorial
-  refine Finset.prod_bij (fun p hp => Nat.count Nat.Prime p) ?_ ?_ ?_ ?_
-  · intro p hp
-    rw [mem_filter, mem_range] at hp
-    rw [mem_range, Nat.lt_succ_iff, ← count_prime_nthP i]
-    exact Nat.count_monotone Nat.Prime (by omega)
-  · intro p₁ hp₁ p₂ hp₂ heq
-    rw [mem_filter] at hp₁ hp₂
-    have h := congrArg nthP heq
-    rwa [nthP_count_prime hp₁.2, nthP_count_prime hp₂.2] at h
-  · intro j hj
-    rw [mem_range] at hj
-    refine ⟨nthP j, ?_, count_prime_nthP j⟩
-    rw [mem_filter, mem_range]
-    exact ⟨Nat.lt_succ_of_le (nthP_strictMono.monotone (by omega)), nthP_prime j⟩
-  · intro p hp
-    rw [mem_filter] at hp
-    exact (nthP_count_prime hp.2).symm
-
-/-- For `m ≥ 1`, `tailExp m j` is the sum of `m.factorization p` over primes `p ≥ nthP j`. -/
-private noncomputable def tailExp (m j : ℕ) : ℕ :=
-  ∑ p ∈ m.primeFactors with nthP j ≤ p, m.factorization p
-
-private lemma tailExp_eq_zero_of_gt {m j : ℕ} (h : ∀ p ∈ m.primeFactors, p < nthP j) :
-    tailExp m j = 0 := by
-  unfold tailExp
-  refine Finset.sum_eq_zero fun p hp => ?_
-  rw [mem_filter] at hp
-  exact absurd (h p hp.1) (by omega)
-
-private lemma tailExp_pos_iff {m j : ℕ} :
-    0 < tailExp m j ↔ ∃ p ∈ m.primeFactors, nthP j ≤ p := by
-  unfold tailExp
-  rw [Finset.sum_pos_iff]
-  constructor
-  · rintro ⟨p, hp, _⟩
-    rw [mem_filter] at hp
-    exact ⟨p, hp.1, hp.2⟩
-  · rintro ⟨p, hpm, hle⟩
-    refine ⟨p, mem_filter.mpr ⟨hpm, hle⟩, ?_⟩
-    exact Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Nat.support_factorization m ▸ hpm))
-
-private lemma infl_eq_prod_tailExp {m N : ℕ}
-    (hN : ∀ p ∈ m.primeFactors, p < nthP N) :
-    infl m = ∏ j ∈ range N, nthP j ^ tailExp m j := by
-  unfold infl
-  rw [Finsupp.prod, Nat.support_factorization]
-  have hterm : ∀ p ∈ m.primeFactors,
-      primorial p ^ m.factorization p =
-        ∏ j ∈ range N, nthP j ^ (if nthP j ≤ p then m.factorization p else 0) := by
-    intro p hp
-    have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
-    set i := Nat.count Nat.Prime p
-    have hpi : nthP i = p := nthP_count_prime hpp
-    have hiN : i + 1 ≤ N := by
-      have hlt : nthP i < nthP N := hpi ▸ hN p hp
-      have : i < N := by
-        by_contra hge
-        exact absurd (nthP_strictMono.monotone (show N ≤ i by omega)) (by omega)
-      omega
-    rw [← hpi, primorial_nthP, ← Finset.prod_pow, ← Finset.prod_filter_mul_prod_filter_not
-      (range N) (fun j => nthP j ≤ nthP i)]
-    have hfilt : (range N).filter (fun j => nthP j ≤ nthP i) = range (i + 1) := by
-      ext j
-      simp only [mem_filter, mem_range, nthP_strictMono.le_iff_le]
-      omega
-    have hrest : ∏ j ∈ (range N).filter (fun j => ¬ nthP j ≤ nthP i),
-        nthP j ^ (if nthP j ≤ nthP i then m.factorization (nthP i) else 0) = 1 :=
-      Finset.prod_eq_one fun j hj => by
-        rw [mem_filter] at hj
-        simp [hj.2]
-    rw [hrest, mul_one, hfilt]
-    refine Finset.prod_congr rfl fun j hj => ?_
-    rw [mem_range] at hj
-    rw [if_pos (nthP_strictMono.monotone (by omega))]
-  calc ∏ p ∈ m.primeFactors, primorial p ^ m.factorization p
-      = ∏ p ∈ m.primeFactors,
-          ∏ j ∈ range N, nthP j ^ (if nthP j ≤ p then m.factorization p else 0) :=
-        Finset.prod_congr rfl hterm
-    _ = ∏ j ∈ range N,
-          ∏ p ∈ m.primeFactors, nthP j ^ (if nthP j ≤ p then m.factorization p else 0) :=
-        Finset.prod_comm
-    _ = ∏ j ∈ range N, nthP j ^ tailExp m j := by
-        refine Finset.prod_congr rfl fun j _ => ?_
-        rw [Finset.prod_pow_eq_pow_sum, tailExp, Finset.sum_filter]
-
-private lemma shift_prod_nthP (k N : ℕ) (e : ℕ → ℕ) :
-    shift (∏ j ∈ range N, nthP (k + j) ^ e j) = ∏ j ∈ range N, nthP (k + 1 + j) ^ e j := by
-  set x := ∏ j ∈ range N, nthP (k + j) ^ e j
-  have hx0 : x ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ => pow_ne_zero _ (nthP_pos _).ne'
-  have hfact : ∀ p : ℕ, x.factorization p =
-      ∑ j ∈ range N, if p = nthP (k + j) then e j else 0 := by
-    intro p
-    have hne : ∀ j ∈ range N, nthP (k + j) ^ e j ≠ 0 :=
-      fun j _ => pow_ne_zero _ (nthP_pos _).ne'
-    rw [Nat.factorization_prod hne]
-    simp only [Finsupp.finsetSum_apply, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [(nthP_prime (k + j)).factorization, Finsupp.single_apply]
-    by_cases h : p = nthP (k + j)
-    · simp [h]
-    · have h' : nthP (k + j) ≠ p := Ne.symm h
-      simp [h, h']
-  have hsupp : x.factorization.support =
-      ((range N).filter (fun j => e j ≠ 0)).image (fun j => nthP (k + j)) := by
-    ext p
-    simp only [Finsupp.mem_support_iff, hfact p, mem_image, mem_filter, mem_range]
-    constructor
-    · intro hne
-      obtain ⟨j, hj, hjne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
-      rw [mem_range] at hj
-      split_ifs at hjne with hp
-      · exact ⟨j, ⟨hj, hjne⟩, hp.symm⟩
-      · exact absurd rfl hjne
-    · rintro ⟨j, ⟨hj, hej⟩, rfl⟩
-      have hsum : (∑ i ∈ range N, if nthP (k + j) = nthP (k + i) then e i else 0) = e j := by
-        have : ∀ i ∈ range N,
-            (if nthP (k + j) = nthP (k + i) then e i else 0) = if i = j then e i else 0 := by
-          intro i _
-          by_cases hij : i = j
-          · subst hij; simp
-          · have hne : nthP (k + j) ≠ nthP (k + i) :=
-              fun h => hij (by have := nthP_injective h; omega)
-            simp [hne, hij]
-        rw [Finset.sum_congr rfl this, Finset.sum_ite_eq' (range N) j, if_pos (mem_range.mpr hj)]
-      rw [hsum]
-      exact hej
-  unfold shift
-  rw [Finsupp.prod, hsupp, Finset.prod_image (by
-    intro j₁ _ j₂ _ h
-    have := nthP_injective h
-    omega)]
-  have heval : ∀ j ∈ (range N).filter (fun j => e j ≠ 0),
-      Nat.nth Nat.Prime (Nat.primeCounting (nthP (k + j))) ^ x.factorization (nthP (k + j)) =
-        nthP (k + 1 + j) ^ e j := by
-    intro j hj
-    rw [next_prime_nthP (k + j), show k + j + 1 = k + 1 + j by omega, hfact (nthP (k + j))]
-    rw [mem_filter, mem_range] at hj
-    have hsum : (∑ i ∈ range N, if nthP (k + j) = nthP (k + i) then e i else 0) = e j := by
-      have : ∀ i ∈ range N,
-          (if nthP (k + j) = nthP (k + i) then e i else 0) = if i = j then e i else 0 := by
-        intro i _
-        by_cases hij : i = j
-        · subst hij; simp
-        · have hne : nthP (k + j) ≠ nthP (k + i) :=
-            fun h => hij (by have := nthP_injective h; omega)
-          simp [hne, hij]
-      rw [Finset.sum_congr rfl this, Finset.sum_ite_eq' (range N) j, if_pos (mem_range.mpr hj.1)]
-    rw [hsum]
-  rw [Finset.prod_congr rfl heval, ← Finset.prod_filter_mul_prod_filter_not (range N)
-    (fun j => e j ≠ 0)]
-  have hone : ∏ j ∈ (range N).filter (fun j => ¬ e j ≠ 0), nthP (k + 1 + j) ^ e j = 1 :=
-    Finset.prod_eq_one fun j hj => by
-      rw [mem_filter, not_not] at hj
-      simp [hj.2]
-  rw [hone, mul_one]
-
-private lemma shift_iter_infl {m N : ℕ}
-    (hN : ∀ p ∈ m.primeFactors, p < nthP N) (k : ℕ) :
-    shift^[k] (infl m) = ∏ j ∈ range N, nthP (k + j) ^ tailExp m j := by
-  induction k with
-  | zero =>
-    simpa using infl_eq_prod_tailExp hN
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', ih, shift_prod_nthP]
-
-private lemma tailExp_nthP (r j : ℕ) : tailExp (nthP r) j = if j ≤ r then 1 else 0 := by
-  have hp := nthP_prime r
-  unfold tailExp
-  rw [hp.primeFactors, hp.factorization]
-  by_cases hj : j ≤ r
-  · have hle : nthP j ≤ nthP r := nthP_strictMono.monotone hj
-    rw [Finset.filter_singleton, if_pos hle, if_pos hj, Finset.sum_singleton,
-      Finsupp.single_eq_same]
-  · have hlt : ¬ nthP j ≤ nthP r := by
-      have := nthP_strictMono (show r < j by omega)
-      omega
-    rw [Finset.filter_singleton, if_neg hlt, if_neg hj, Finset.sum_empty]
-
-private lemma shift_iter_infl_nthP (r k : ℕ) :
-    shift^[k] (infl (nthP r)) = ∏ j ∈ range (r + 1), nthP (k + j) := by
-  have hN : ∀ p ∈ (nthP r).primeFactors, p < nthP (r + 1) := by
-    intro p hp
-    rw [(nthP_prime r).primeFactors, mem_singleton] at hp
-    subst hp
-    exact nthP_strictMono (Nat.lt_succ_self r)
-  rw [shift_iter_infl hN k]
-  refine Finset.prod_congr rfl fun j hj => ?_
-  rw [mem_range] at hj
-  rw [tailExp_nthP, if_pos (by omega), pow_one]
-
-/-! ### Section 2: Abundancy index, A396829 characterization, and upper bound on `a n` -/
-
-/-- Sum of divisors `σ(x)` and real abundancy index `σ(x) / x`. -/
 private def sigmaNat (x : ℕ) : ℕ := ∑ d ∈ x.divisors, d
 
 private noncomputable def abund (x : ℕ) : ℝ := (sigmaNat x : ℝ) / (x : ℝ)
-
-private lemma isDeficient_iff_abund {x : ℕ} (hx : 0 < x) : IsDeficient x ↔ abund x < 2 := by
-  unfold IsDeficient abund sigmaNat
-  have hxr : (0 : ℝ) < (x : ℝ) := Nat.cast_pos.mpr hx
-  rw [div_lt_iff₀ hxr]
-  exact_mod_cast Iff.rfl
 
 private lemma abundant_iff_abund {x : ℕ} (hx : 0 < x) :
     2 * x < ∑ d ∈ x.divisors, d ↔ 2 < abund x := by
@@ -350,52 +114,6 @@ private lemma abund_prime_pow {p : ℕ} (hp : p.Prime) (e : ℕ) :
 private lemma abund_prime {p : ℕ} (hp : p.Prime) : abund p = 1 + (p : ℝ)⁻¹ := by
   simpa [Finset.sum_range_succ] using abund_prime_pow hp 1
 
-private lemma abund_prime_pow_pos {p : ℕ} (hp : p.Prime) (e : ℕ) : 0 < abund (p ^ e) := by
-  rw [abund_prime_pow hp e]
-  refine Finset.sum_pos (fun i _ => pow_pos (inv_pos.mpr (Nat.cast_pos.mpr hp.pos)) i) ?_
-  exact Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero e)
-
-private lemma abund_prime_pow_anti {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≤ q) (e : ℕ) :
-    abund (q ^ e) ≤ abund (p ^ e) := by
-  rw [abund_prime_pow hp e, abund_prime_pow hq e]
-  refine Finset.sum_le_sum fun i _ => ?_
-  refine pow_le_pow_left₀ (by positivity) ?_ i
-  exact inv_anti₀ (Nat.cast_pos.mpr hp.pos) (Nat.cast_le.mpr hpq)
-
-private lemma abund_prime_pow_lt_div {p : ℕ} (hp : p.Prime) (e : ℕ) :
-    abund (p ^ e) < (p : ℝ) / ((p : ℝ) - 1) := by
-  have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.two_le
-  have hpr : (0 : ℝ) < (p : ℝ) := by linarith
-  have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by linarith
-  have hne : (p : ℝ)⁻¹ ≠ 1 := by
-    intro h
-    rw [inv_eq_one] at h
-    linarith
-  rw [abund_prime_pow hp e, geom_sum_eq hne]
-  have hsub_ne : (p : ℝ)⁻¹ - 1 ≠ 0 := sub_ne_zero.mpr hne
-  have hident : (((p : ℝ)⁻¹) ^ (e + 1) - 1) / ((p : ℝ)⁻¹ - 1) =
-      (1 - ((p : ℝ)⁻¹) ^ (e + 1)) * ((p : ℝ) / ((p : ℝ) - 1)) := by
-    rw [div_eq_iff hsub_ne]
-    have hmul : ((p : ℝ) / ((p : ℝ) - 1)) * ((p : ℝ)⁻¹ - 1) = -1 := by
-      have : (p : ℝ)⁻¹ - 1 = -(((p : ℝ) - 1) / (p : ℝ)) := by
-        rw [inv_eq_one_div, div_sub_one hpr.ne']; ring
-      rw [this, mul_neg, div_mul_div_cancel₀ hp1.ne', div_self hpr.ne']
-    rw [mul_assoc, hmul]
-    ring
-  rw [hident]
-  have hpow : 0 < ((p : ℝ)⁻¹) ^ (e + 1) := by positivity
-  have hfrac : 0 < (p : ℝ) / ((p : ℝ) - 1) := div_pos hpr hp1
-  nlinarith
-
-private lemma div_eq_one_add_inv_mul {p : ℕ} (hp : p.Prime) :
-    (p : ℝ) / ((p : ℝ) - 1) = (1 + (p : ℝ)⁻¹) * ((p : ℝ) ^ 2 / ((p : ℝ) ^ 2 - 1)) := by
-  have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.two_le
-  have hpr : (p : ℝ) ≠ 0 := by linarith
-  have hp1 : (p : ℝ) - 1 ≠ 0 := by linarith
-  have hp21 : (p : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-  field_simp
-  ring
-
 private lemma abund_prod_prime_pows {ι : Type*} (s : Finset ι) (f : ι → ℕ) (e : ι → ℕ)
     (hp : ∀ i ∈ s, (f i).Prime) (hinj : Set.InjOn f s) :
     abund (∏ i ∈ s, f i ^ e i) = ∏ i ∈ s, abund (f i ^ e i) := by
@@ -406,11 +124,6 @@ private lemma abund_prod_prime_pows {ι : Type*} (s : Finset ι) (f : ι → ℕ
 /-- Consecutive-prime abundancy product `F n0 k = ∏_{j < k} (1 + 1 / nthP (n0 + j))`. -/
 private noncomputable def consProd (n0 k : ℕ) : ℝ :=
   ∏ j ∈ range k, (1 + (nthP (n0 + j) : ℝ)⁻¹)
-
-private lemma consProd_pos (n0 k : ℕ) : 0 < consProd n0 k :=
-  Finset.prod_pos fun j _ => by
-    have : (0 : ℝ) < (nthP (n0 + j) : ℝ) := Nat.cast_pos.mpr (nthP_pos _)
-    positivity
 
 private lemma consProd_mono_right (n0 : ℕ) : Monotone (consProd n0) := by
   intro k₁ k₂ hle
@@ -426,15 +139,6 @@ private lemma consProd_mono_right (n0 : ℕ) : Monotone (consProd n0) := by
     have h1 : (1 : ℝ) ≤ 1 + (nthP (n0 + (k₁ + d)) : ℝ)⁻¹ :=
       le_add_of_nonneg_right (by positivity)
     nlinarith
-
-private lemma consProd_anti_left (k : ℕ) : Antitone (fun n0 => consProd n0 k) := by
-  intro a b hab
-  unfold consProd
-  refine Finset.prod_le_prod (fun j _ => by positivity) fun j _ => ?_
-  have hle : nthP (a + j) ≤ nthP (b + j) := nthP_strictMono.monotone (by omega)
-  have hinv : (nthP (b + j) : ℝ)⁻¹ ≤ (nthP (a + j) : ℝ)⁻¹ :=
-    inv_anti₀ (Nat.cast_pos.mpr (nthP_pos _)) (Nat.cast_le.mpr hle)
-  linarith
 
 private lemma abund_prod_cons (n0 k : ℕ) :
     abund (∏ j ∈ range k, nthP (n0 + j)) = consProd n0 k := by

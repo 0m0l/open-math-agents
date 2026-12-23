@@ -1,5 +1,18 @@
 import OMAReductions.R_Erdos89_erdos_89_variants_n_dvd_log_n_R1_H1_R1
 import Mathlib
+open Bool renaming noConfusion → 𝔏,not_false → 𝔒,not_true → 𝔖
+open Complex renaming orthonormalBasisOneI → 𝒦,ofRealHom → 𝓏,sub_re → 𝓓,sub_im → 𝓔,one_re → 𝓖,one_im → 𝓗,mul_re → 𝓘,mul_im → 𝓙,ofReal_re → 𝓦,ofReal_im → 𝓧,re → 𝓯,im → 𝓰,ofReal_injective → 𝓴,I_re → 𝓷,I_im → 𝓸,ext → 𝓻,add_re → 𝔊,add_im → 𝔍,orthonormalBasisOneI_repr_symm_apply → 𝔦,normSq_eq_norm_sq → 𝔧,normSq_apply → 𝔨,normSq → 𝔩,div_re → 𝔪,I_mul_I → 𝔫
+open Finset renaming mem_insert_self → 𝒜,mem_insert → 𝒞,mem_insert_of_mem → 𝒢,card_le_card → 𝒥,card_insert_of_notMem → 𝒪,mem_filter → 𝒬,mem_singleton → 𝒯,mem_erase → 𝒰,mem_image → 𝒲,mem_singleton_self → 𝒳,mem_neg → 𝒵,card_singleton → 𝒶,mem_coe → 𝒷,card_erase_of_mem → 𝒸,mem_sdiff → 𝒹,card_eq_one → 𝒻,card_image_of_injOn → 𝒽,eq_of_subset_of_card_le → 𝓁,exists_eq_insert_iff → 𝓂,card_sdiff_of_subset → 𝓃,mem_range → 𝓅,image_subset_image → 𝓆,range → 𝓈,erase_subset → 𝓍,card_empty → 𝓐,card_pos → 𝓑,card_lt_card → 𝓜,card_eq_zero → 𝓠,eq_singleton_iff_unique_mem → 𝓥,card_range → 𝓨,univ → 𝓫,mem_univ → 𝓭,card_le_card_of_injOn → 𝓮,filter_eq_empty_iff → 𝓲,card_insert_le → 𝓾,filter_subset → 𝓿,sum_lt_sum → 𝔃,card_nbij → 𝔉,min'_le → 𝔎,univ_nonempty → 𝔬,sum_le_sum → 𝔭,sum_filter → 𝔮,sum_const → 𝔯,sum_congr → 𝔰,sum_comm → 𝔱,sum_add_distrib → 𝔲,subset_insert → 𝔳,singleton_subset_iff → 𝔴,singleton_nonempty → 𝔵,not_nonempty_iff_eq_empty → 𝔶,notMem_empty → 𝔷,min'_mem → 𝔸,mem_powerset → 𝔹,mem_Icc → 𝔾,insert_subset → 𝕀,insert_nonempty → 𝕁,injOn_of_card_image_eq → 𝕂,image_image → 𝕃,image_empty → 𝕄,image_congr → 𝕆,filter_congr → 𝕊,exists_ne_map_eq_of_card_lt_of_maps_to → 𝕌,exists_max_image → 𝕍,even_sum_iff_even_card_odd → 𝕎,erase_insert → 𝕏,erase_injOn → 𝕐,eq_empty_iff_forall_notMem → 𝕒,empty_subset → 𝕓,coe_singleton → 𝕔,coe_insert → 𝕕,card_sigma → 𝕖,card_product → 𝕗,card_neg → 𝕘,card_image_le → 𝕙,card_filter_add_card_filter_not → 𝕚,card_eq_two → 𝕛,card_eq_sum_ones → 𝕜,Icc → 𝕝
+open Finset.Subset renaming antisymm → 𝒿
+open Fintype renaming mem_piFinset → 𝓽,piFinset → 𝔂
+open Function renaming ne_iff → 𝓌,Injective → 𝓎,update → 𝔁,Odd → 𝔥
+open MvPolynomial renaming funext → 𝓳,map → 𝓺
+open Nat renaming mul_le_mul_right → 𝒩,mul_le_mul_left → 𝒱,pow_le_pow_left → 𝓇,lt_succ_of_le → 𝓊,cast_nonneg → 𝓚,pow_le_pow_right → 𝓣,mul_comm → 𝓪,add_le_add → 𝓶,le_of_mul_le_mul_left → 𝓹,lt_pow_succ_log_self → 𝓼,pow_lt_pow_left → 𝔄,pow_log_le_self → 𝔅,div_mul_le_self → 𝔇,add_le_add_left → 𝔈,lt_succ_self → 𝔑
+open Polynomial renaming C → 𝓀,X → 𝓛,natDegree_mul_le → 𝓩,evalRingHom → 𝓱,eval_zero → 𝓵,natDegree_sum_le_of_forall_le → 𝔚,natDegree_prod_le → 𝔛,natDegree_pow_le → 𝔜,natDegree_add_le_of_degree_le → 𝔞,natDegree_C → 𝔟,mem_roots → 𝔡,eq_zero_of_infinite_isRoot → 𝔢,dvd_iff_isRoot → 𝔣,card_le_degree_of_subset_roots → 𝔤
+open Real renaming norm_eq_abs → 𝓋,sqrt → 𝓢,sqrt_nonneg → 𝓬,sq_sqrt → 𝔘,dist_eq → 𝔙
+open Set renaming InjOn → 𝒾,disjoint_left → 𝓉,inter_subset_left → 𝔀,univ → 𝔓,mem_iUnion → 𝔔
+open Set.Infinite renaming exists_subset_card_eq → 𝓒
+
 -- Adapted from upstream root proof on lefttosolve2/open-math-agents:main.
 
 /-! The Elekes–Sharir lines in coordinates (height, twice center-x, twice center-y).
@@ -30,7 +43,7 @@ private theorem point_ext {a b : Point} (hx : a 0 = b 0) (hy : a 1 = b 1) : a = 
   ext i
   fin_cases i <;> assumption
 
-theorem esLine_injective : Function.Injective (fun p : Pair ↦ esLine p.1 p.2) := by
+theorem esLine_injective : 𝓎                  (fun p : Pair ↦ esLine p.1 p.2) := by
   rintro ⟨a,b⟩ ⟨c,d⟩ he
   change esLine a b = esLine c d at he
   obtain ⟨hx,hy,hu,hv⟩ : a 0 + b 0 = c 0 + d 0 ∧ a 1 + b 1 = c 1 + d 1 ∧
@@ -161,7 +174,7 @@ theorem polynomial_ham_sandwich {m d r : ℕ} (bu : OddZero m) (hm : m < (d+1)^r
     Function.Embedding.nonempty_of_card_le (by simpa using hm)
   let f (i : Fin (m+1)) : Fin r →₀ ℕ :=
     Finsupp.equivFunOnFinite.symm (fun j ↦ (e i j).val)
-  have hf : Function.Injective f := by
+  have hf : 𝓎                  f := by
     intro i j h
     apply e.injective
     funext k
@@ -229,9 +242,9 @@ private theorem partition_step_dim {r d : ℕ} {S : Finset (Fin r → ℝ)} {j :
     · subst i'
       have hkk : k ≠ k' := by rintro rfl; exact htu rfl
       fin_cases k <;> fin_cases k' <;>
-        simp_all [V, Set.disjoint_left]
+        simp_all [V, 𝓉                ]
       all_goals intros; linarith
-    · exact (hd i i' h).mono Set.inter_subset_left Set.inter_subset_left
+    · exact (hd i i' h).mono 𝔀                     𝔀                    
   · intro x
     rw [map_mul, mul_ne_zero_iff, hcov]
     constructor
@@ -250,7 +263,7 @@ private theorem partition_step_dim {r d : ℕ} {S : Finset (Fin r → ℝ)} {j :
     obtain ⟨⟨i,k⟩,rfl⟩ := e.surjective t
     simp only [Equiv.symm_apply_apply, pow_succ, Nat.mul_assoc]
     apply le_trans _ (hs i)
-    apply Nat.mul_le_mul_left
+    apply 𝒱                  
     fin_cases k
     · simpa [V,T,filter_filter] using (hbis i).1
     · simpa [V,T,filter_filter] using (hbis i).2
@@ -264,8 +277,8 @@ private theorem partition_step {S : Finset Coord} {j : ℕ} {P : Poly₃}
     have h : 2^j ≤ d^3 := by
       dsimp [d]
       rw [← pow_mul]
-      exact Nat.pow_le_pow_right (by decide) (by omega)
-    exact h.trans_lt (Nat.pow_lt_pow_left (by omega) (by decide))
+      exact 𝓣                    (by decide) (by omega)
+    exact h.trans_lt (𝔄                   (by omega) (by decide))
   exact partition_step_dim part bu hm
 
 /-- Polynomial partitioning of any finite sample, conditional only on the
@@ -278,15 +291,15 @@ theorem polynomial_partition_of_odd_zero (bu : ∀ m, OddZero m) (S : Finset Coo
     refine ⟨P,hP,hd.trans ?_,hpart⟩
     have hb := partition_degree_bound j
     have hrem : j%3 ≤ 2 := by omega
-    nlinarith [Nat.mul_le_mul_right (2^(j/3)) (Nat.mul_le_mul_left 6 (Nat.add_le_add_left hrem 3))]
+    nlinarith [𝒩                    (2^(j/3)) (𝒱                   6 (𝔈                   hrem 3))]
   induction j with
   | zero =>
-    exact ⟨1,one_ne_zero,by simp [partitionDegree],fun _ ↦ Set.univ,fun _ ↦ isOpen_univ,
+    exact ⟨1,one_ne_zero,by simp [partitionDegree],fun _ ↦ 𝔓       ,fun _ ↦ isOpen_univ,
       fun i k h ↦ False.elim (h (Subsingleton.elim (α := Fin 1) i k)),by simp,by simp⟩
   | succ j ih =>
     obtain ⟨P,hP,hd,hpart⟩ := ih
     obtain ⟨Q,hQ,hdeg,hnew⟩ := partition_step hpart (bu _)
-    exact ⟨P*Q,mul_ne_zero hP hQ,(totalDegree_mul ..).trans (Nat.add_le_add hd hdeg),hnew⟩
+    exact ⟨P*Q,mul_ne_zero hP hQ,(totalDegree_mul ..).trans (𝓶              hd hdeg),hnew⟩
 end OMA
 
 namespace OMA
@@ -298,27 +311,27 @@ theorem line_wall_alternative {r : ℕ} (P : MvPolynomial (Fin r) ℝ) (a v : Fi
     ∀ Z : Finset ℝ, (∀ t ∈ Z, eval (fun i ↦ a i + t*v i) P = 0) →
       Z.card ≤ P.totalDegree := by
   classical
-  let f (i : Fin r) : Polynomial ℝ := Polynomial.C (a i) + Polynomial.X * Polynomial.C (v i)
-  let F := eval₂Hom Polynomial.C f
+  let f (i : Fin r) : Polynomial ℝ := 𝓀            (a i) + 𝓛            * 𝓀            (v i)
+  let F := eval₂Hom 𝓀            f
   have hf (i) : (f i).natDegree ≤ 1 := by
-    apply Polynomial.natDegree_add_le_of_degree_le
+    apply 𝔞                                       
     · simp
-    · exact Polynomial.natDegree_mul_le.trans (by simp)
+    · exact 𝓩.trans                           (by simp)
   have degree : (F P).natDegree ≤ P.totalDegree := by
     conv_lhs => rw [P.as_sum, map_sum]
-    apply Polynomial.natDegree_sum_le_of_forall_le
+    apply 𝔚                                       
     intro s hs
-    change (eval₂Hom Polynomial.C f (monomial s (coeff s P))).natDegree ≤ _
+    change (eval₂Hom 𝓀            f (monomial s (coeff s P))).natDegree ≤ _
     rw [eval₂Hom_monomial]
-    apply Polynomial.natDegree_mul_le.trans
-    rw [Polynomial.natDegree_C, zero_add]
-    apply (Polynomial.natDegree_prod_le ..).trans
+    apply 𝓩.trans                          
+    rw [𝔟                     , zero_add]
+    apply (𝔛                            ..).trans
     apply le_trans _ (le_totalDegree hs)
     apply sum_le_sum
     intro i _
-    exact Polynomial.natDegree_pow_le.trans (by simpa using Nat.mul_le_mul_left (s i) (hf i))
+    exact 𝔜.trans                           (by simpa using 𝒱                   (s i) (hf i))
   have ev (t : ℝ) : (F P).eval t = eval (fun i ↦ a i + t*v i) P := by
-    change Polynomial.evalRingHom t (eval₂Hom _ _ _) = _
+    change 𝓱                      t (eval₂Hom _ _ _) = _
     rw [map_eval₂Hom]
     apply eval₂Hom_congr
     · ext; simp
@@ -327,12 +340,12 @@ theorem line_wall_alternative {r : ℕ} (P : MvPolynomial (Fin r) ℝ) (a v : Fi
       exact mul_comm _ _
     · rfl
   by_cases h : F P = 0
-  · left; intro t; rw [← ev,h,Polynomial.eval_zero]
+  · left; intro t; rw [← ev,h,𝓵                   ]
   · right; intro Z hZ
     apply le_trans _ degree
-    apply Polynomial.card_le_degree_of_subset_roots
+    apply 𝔤                                        
     intro t ht
-    exact (Polynomial.mem_roots h).mpr ((ev t).trans (hZ t ht))
+    exact (𝔡                    h).mpr ((ev t).trans (hZ t ht))
 end OMA
 
 namespace OMA
@@ -360,7 +373,7 @@ theorem line_region_count {r : ℕ} {ι : Type*} [Fintype ι] (U : ι → Set (F
   let Z := {t : ℝ | eval (l t) P = 0}
   have hfin : Z.Finite := by
     by_contra hinf
-    obtain ⟨T,hT,ht⟩ := Set.Infinite.exists_subset_card_eq hinf (P.totalDegree+1)
+    obtain ⟨T,hT,ht⟩ := 𝓒                                  hinf (P.totalDegree+1)
     have := hb T (fun t h ↦ hT h)
     omega
   let R := hfin.toFinset
@@ -384,19 +397,19 @@ theorem line_region_count {r : ℕ} {ι : Type*} [Fintype ι] (U : ι → Set (F
     let V := ⋃ k : {k : ι // k ≠ i}, l ⁻¹' U k
     have hV : IsOpen V := isOpen_iUnion (fun k ↦ (ho _).preimage hcont)
     have dis : Disjoint (l ⁻¹' U i) V := by
-      apply Set.disjoint_left.mpr
+      apply 𝓉.mpr                
       intro x hx hVx
-      obtain ⟨k,hk⟩ := Set.mem_iUnion.mp hVx
-      exact Set.disjoint_left.mp (hd i k k.2.symm) hx hk
+      obtain ⟨k,hk⟩ := 𝔔.mp              hVx
+      exact 𝓉.mp                 (hd i k k.2.symm) hx hk
     have cov : Set.Icc t u ⊆ (l ⁻¹' U i) ∪ V := by
       intro x hx
       obtain ⟨k,hk⟩ := (hc _).mp (outside _ hx)
       by_cases he : k = i
       · subst k; exact Or.inl hk
-      · exact Or.inr (Set.mem_iUnion.mpr ⟨⟨k,he⟩,hk⟩)
+      · exact Or.inr (𝔔.mpr              ⟨⟨k,he⟩,hk⟩)
     have inU := isPreconnected_Icc.subset_left_of_subset_union ((ho i).preimage hcont) hV dis
       cov ⟨t,⟨le_rfl,htu⟩,hi⟩
-    exact Set.disjoint_left.mp (hd i j hij) (inU (Set.right_mem_Icc.mpr htu)) hj
+    exact 𝓉.mp                 (hd i j hij) (inU (Set.right_mem_Icc.mpr htu)) hj
   let t (i : ι) : ℝ := if h : ∃ t, l t ∈ U i then h.choose else 0
   have hit (i : ι) (h : i ∈ H) : l (t i) ∈ U i := by
     have hi := (mem_filter.mp h).2
@@ -404,7 +417,7 @@ theorem line_region_count {r : ℕ} {ι : Type*} [Fintype ι] (U : ι → Set (F
   have le : H.card ≤ (range (R.card+1)).card := by
     apply card_le_card_of_injOn (fun i ↦ rank (t i))
     · intro i _
-      exact mem_range.mpr (Nat.lt_succ_of_le (card_filter_le ..))
+      exact mem_range.mpr (𝓊                 (card_filter_le ..))
     · intro i hi j hj he
       rcases le_total (t i) (t j) with h|h
       · exact same h (hit i hi) (hit j hj) he
@@ -425,8 +438,8 @@ theorem partition_of_degree_budget (bu : ∀ m, OddZero m) (S : Finset (Fin 3 �
   classical
   by_cases h : 30 ≤ D
   · let k := Nat.log 2 (D/30)
-    have hlow := Nat.pow_log_le_self 2 (by omega : D/30 ≠ 0)
-    have hhigh := Nat.lt_pow_succ_log_self (by decide : 1 < 2) (D/30)
+    have hlow := 𝔅                   2 (by omega : D/30 ≠ 0)
+    have hhigh := 𝓼                        (by decide : 1 < 2) (D/30)
     change 2^k ≤ D/30 at hlow
     change D/30 < 2^(k+1) at hhigh
     rw [pow_succ] at hhigh
@@ -435,13 +448,13 @@ theorem partition_of_degree_budget (bu : ∀ m, OddZero m) (S : Finset (Fin 3 �
     obtain ⟨P,hp,hd,hpart⟩ := polynomial_partition_of_odd_zero bu S (k*3)
     refine ⟨k*3,P,hp,hd.trans (by simpa using lo),?_,?_,hpart⟩
     · rw [pow_mul]
-      exact Nat.pow_le_pow_left (by omega) _
-    · simpa [pow_mul, mul_pow] using Nat.pow_le_pow_left hi 3
+      exact 𝓇                   (by omega) _
+    · simpa [pow_mul, mul_pow] using 𝓇                   hi 3
   · have hpart : SignPartition S 0 1 :=
-      ⟨fun _ ↦ Set.univ,fun _ ↦ isOpen_univ,
+      ⟨fun _ ↦ 𝔓       ,fun _ ↦ isOpen_univ,
         fun i k hk ↦ False.elim (hk (Subsingleton.elim (α := Fin 1) i k)),by simp,by simp⟩
     refine ⟨0,1,one_ne_zero,by simp,by simpa using Nat.one_le_pow 3 D hD,?_,hpart⟩
-    simpa using Nat.pow_le_pow_left (show D ≤ 60 by omega) 3
+    simpa using 𝓇                   (show D ≤ 60 by omega) 3
 
 /-- Summed over the line family, the total number of line–region incidences
 is at most (D+1)|L|. The index type can distinguish lines even if their
@@ -472,16 +485,16 @@ open scoped Classical
 
 private theorem cell_count_linear {s l M A B : ℝ} (hs : 0 ≤ s) (hl : 0 ≤ l)
     (ha : 0 ≤ A) (hb : 0 ≤ B) (hcap : s ≤ M) (hst : s ≤ A*l^2 + B*l) :
-    s ≤ (Real.sqrt (2*A*M) + 2*B)*l := by
+    s ≤ (𝓢         (2*A*M) + 2*B)*l := by
   have hm := hs.trans hcap
   by_cases h : s ≤ 2*B*l
-  · nlinarith [mul_nonneg (Real.sqrt_nonneg (2*A*M)) hl]
+  · nlinarith [mul_nonneg (𝓬                (2*A*M)) hl]
   · have h₁ : s ≤ (2*A)*l^2 := by linarith
     have h₂ := mul_le_mul hcap h₁ hs hm
-    have h₃ := Real.sq_sqrt (show 0 ≤ 2*A*M by positivity)
-    have he : s^2 ≤ (Real.sqrt (2*A*M)*l)^2 := by
+    have h₃ := 𝔘            (show 0 ≤ 2*A*M by positivity)
+    have he : s^2 ≤ (𝓢         (2*A*M)*l)^2 := by
       nlinarith only [h₂,congrArg (fun x : ℝ ↦ x*l^2) h₃]
-    have hle := le_of_sq_le_sq he (mul_nonneg (Real.sqrt_nonneg _) hl)
+    have hle := le_of_sq_le_sq he (mul_nonneg (𝓬                _) hl)
     nlinarith [mul_nonneg hb hl]
 
 /-- Cellular incidence estimate. If k-rich points on any subfamily of the
@@ -500,11 +513,11 @@ theorem cellular_incidence_bound {ι κ : Type*} [Fintype ι]
     (hc : ∀ x, eval x P ≠ 0 ↔ ∃ i, x ∈ U i)
     (hcap : ∀ i, ((S.filter fun x ↦ x ∈ U i).card : ℝ) ≤ M) :
     ((S.filter fun x ↦ eval x P ≠ 0).card : ℝ) ≤
-      (Real.sqrt (2*A*M)+2*B) * (L.card * (P.totalDegree+1) : ℝ) := by
+      (𝓢         (2*A*M)+2*B) * (L.card * (P.totalDegree+1) : ℝ) := by
   classical
   let T (i : ι) := S.filter (fun x ↦ x ∈ U i)
   let F (i : ι) := L.filter (fun l ↦ ∃ t : ℝ, (fun j ↦ a l j+t*v l j) ∈ U i)
-  let D := Real.sqrt (2*A*M)+2*B
+  let D := 𝓢         (2*A*M)+2*B
   have cover : S.filter (fun x ↦ eval x P ≠ 0) = univ.biUnion T := by
     ext x
     simp only [T, mem_filter, hc, mem_biUnion, mem_univ, true_and]
@@ -561,7 +574,7 @@ private theorem linear_subst_degree {R S σ τ : Type*} [CommSemiring R] [CommSe
   apply le_trans _ (le_totalDegree hs)
   apply sum_le_sum
   intro i _
-  exact (totalDegree_pow ..).trans (by simpa using Nat.mul_le_mul_left (s i) (hg i))
+  exact (totalDegree_pow ..).trans (by simpa using 𝒱                   (s i) (hg i))
 
 private abbrev ComplexSurface := MvPolynomial (Fin 3) ℂ
 private noncomputable def sliceVars : Fin 3 → Poly₂ :=
@@ -594,21 +607,21 @@ private theorem slice_factor {P : ComplexSurface} (hz : heightSlice P = 0) :
     ∃ Q : ComplexSurface, P = (X 0-C Complex.I)*Q := by
   let e := finSuccEquiv ℂ 2
   have root : (e P).eval (C Complex.I) = 0 := by
-    apply MvPolynomial.funext
+    apply 𝓳                  
     intro w
     rw [eval_polynomial_eval_finSuccEquiv]
     let v : Fin 2 → ℂ := ![(w 0-Complex.I*w 1)/2,(w 0+Complex.I*w 1)/2]
     have hx : v 0 + v 1 = w 0 := by dsimp [v]; ring
     have hy : Complex.I*(v 0-v 1) = w 1 := by
       dsimp [v]
-      linear_combination -(w 1)*Complex.I_mul_I
+      linear_combination -(w 1)*𝔫              
     have he := eval_heightSlice P v
     rw [hz,map_zero,hx,hy] at he
     convert he.symm using 2
     · apply congrArg eval
       funext i; fin_cases i <;> simp <;> rfl
     · simp
-  obtain ⟨q,hq⟩ := Polynomial.dvd_iff_isRoot.mpr root
+  obtain ⟨q,hq⟩ := 𝔣.mpr                         root
   refine ⟨e.symm q,e.injective ?_⟩
   rw [map_mul,map_sub,e.apply_symm_apply,hq]
   simp [e,finSuccEquiv_apply]
@@ -616,11 +629,11 @@ private theorem slice_factor {P : ComplexSurface} (hz : heightSlice P = 0) :
 private theorem trace_at_I {P : ComplexSurface} {l : ESLine}
     (h : ∀ t : ℝ, eval (complexCoords l t) P = 0) :
     eval (complexCoords l Complex.I) P = 0 := by
-  let g : Fin 3 → Polynomial ℂ := ![Polynomial.X, Polynomial.C (l.x : ℂ) +
-    Polynomial.X*Polynomial.C (l.u : ℂ), Polynomial.C (l.y : ℂ)+Polynomial.X*Polynomial.C (l.v : ℂ)]
-  let q := eval₂Hom Polynomial.C g P
+  let g : Fin 3 → Polynomial ℂ := ![𝓛           , 𝓀            (l.x : ℂ) +
+    𝓛           *𝓀            (l.u : ℂ), 𝓀            (l.y : ℂ)+𝓛           *𝓀            (l.v : ℂ)]
+  let q := eval₂Hom 𝓀            g P
   have ev (t : ℂ) : q.eval t = eval (complexCoords l t) P := by
-    change Polynomial.evalRingHom t (eval₂Hom _ _ _) = _
+    change 𝓱                      t (eval₂Hom _ _ _) = _
     rw [map_eval₂Hom]
     apply eval₂Hom_congr
     · ext; simp
@@ -628,11 +641,11 @@ private theorem trace_at_I {P : ComplexSurface} {l : ESLine}
       fin_cases i <;> simp [g,complexCoords] <;> exact mul_comm _ _
     · rfl
   have z : q = 0 := by
-    apply Polynomial.eq_zero_of_infinite_isRoot
-    apply (Set.infinite_range_of_injective Complex.ofReal_injective).mono
+    apply 𝔢                                    
+    apply (Set.infinite_range_of_injective 𝓴                       ).mono
     rintro _ ⟨r,rfl⟩
     exact (ev (r : ℂ)).trans (h r)
-  rw [← ev,z,Polynomial.eval_zero]
+  rw [← ev,z,𝓵                   ]
 
 private theorem grid_zero_count (A : Finset Point) (L : Finset Pair) (hL : L ⊆ A ×ˢ A)
     (P : Poly₂) (hP : P ≠ 0) (hv : ∀ q ∈ L, eval ![leftCoord q.1,rightCoord q.2] P = 0) :
@@ -642,11 +655,11 @@ private theorem grid_zero_count (A : Finset Point) (L : Finset Pair) (hL : L ⊆
   · simp [h]
   let S := A.image leftCoord ∪ A.image rightCoord
   have hs : S.Nonempty := ⟨_,mem_union_left _ (mem_image_of_mem _ (mem_product.mp (hL hq)).1)⟩
-  let V := (Fintype.piFinset fun _ : Fin 2 ↦ S).filter (fun v ↦ eval v P = 0)
+  let V := (𝔂                fun _ : Fin 2 ↦ S).filter (fun v ↦ eval v P = 0)
   have inj : L.card ≤ V.card := by
     apply card_le_card_of_injOn (fun ab : Pair ↦ ![leftCoord ab.1,rightCoord ab.2])
     · intro ab hab
-      refine mem_filter.mpr ⟨Fintype.mem_piFinset.mpr ?_,hv ab hab⟩
+      refine mem_filter.mpr ⟨𝓽.mpr                    ?_,hv ab hab⟩
       intro i
       fin_cases i
       · exact mem_union_left _ (mem_image_of_mem _ (mem_product.mp (hL hab)).1)
@@ -656,8 +669,8 @@ private theorem grid_zero_count (A : Finset Point) (L : Finset Pair) (hL : L ⊆
       have h₁ := congrFun he 1
       change leftCoord ab.1 = leftCoord cd.1 at h₀
       change rightCoord ab.2 = rightCoord cd.2 at h₁
-      exact Prod.ext (point_ext (congrArg Complex.re h₀) (neg_inj.mp (congrArg Complex.im h₀)))
-        (point_ext (congrArg Complex.re h₁) (congrArg Complex.im h₁))
+      exact Prod.ext (point_ext (congrArg 𝓯          h₀) (neg_inj.mp (congrArg 𝓰          h₀)))
+        (point_ext (congrArg 𝓯          h₁) (congrArg 𝓰          h₁))
   have hspos : 0 < (S.card : ℚ≥0) := by exact_mod_cast hs.card_pos
   have sz := schwartz_zippel_totalDegree hP S
   change (V.card : ℚ≥0) / (S.card : ℚ≥0)^2 ≤ _ at sz
@@ -665,8 +678,8 @@ private theorem grid_zero_count (A : Finset Point) (L : Finset Pair) (hL : L ⊆
   have h' : (V.card : ℚ≥0)*S.card ≤ (P.totalDegree * (S.card : ℚ≥0))*S.card := by
     simpa [pow_two,mul_assoc] using sz
   have hV : V.card ≤ P.totalDegree * S.card := by exact_mod_cast le_of_mul_le_mul_right h' hspos
-  exact inj.trans (hV.trans (Nat.mul_le_mul_left _ (by
-    rw [two_mul]; exact (card_union_le ..).trans (Nat.add_le_add card_image_le card_image_le))))
+  exact inj.trans (hV.trans (𝒱                   _ (by
+    rw [two_mul]; exact (card_union_le ..).trans (𝓶              card_image_le card_image_le))))
 
 private theorem surface_cap_complex (P : ComplexSurface) (hP : P ≠ 0)
     (A : Finset Point) (L : Finset Pair) (hL : L ⊆ A ×ˢ A)
@@ -693,18 +706,18 @@ private theorem surface_cap_complex (P : ComplexSurface) (hP : P ≠ 0)
       rw [he,map_mul,map_sub,eval_X,eval_C] at ht
       apply (mul_eq_zero.mp ht).resolve_left
       intro h
-      have bad := congrArg Complex.im (sub_eq_zero.mp h)
+      have bad := congrArg 𝓰          (sub_eq_zero.mp h)
       simp [complexCoords] at bad)
-    exact small.trans (Nat.mul_le_mul_right _ lt.le)
-  · apply le_trans _ (Nat.mul_le_mul_right _ (heightSlice_degree P))
+    exact small.trans (𝒩                    _ lt.le)
+  · apply le_trans _ (𝒩                    _ (heightSlice_degree P))
     apply grid_zero_count A L hL _ hz
     intro q hq
     rw [eval_heightSlice]
     convert trace_at_I (vanish q hq) using 2
     apply congrArg eval
     funext i
-    fin_cases i <;> apply Complex.ext <;>
-      simp [complexCoords,leftCoord,rightCoord,esLine,Complex.mul_re,Complex.mul_im] <;> ring
+    fin_cases i <;> apply 𝓻           <;>
+      simp [complexCoords,leftCoord,rightCoord,esLine,𝓘             ,𝓙             ] <;> ring
 termination_by P.totalDegree
 
 /-- A real surface of degree d contains at most 2d|A| lines from the full
@@ -713,14 +726,14 @@ theorem surface_line_cap (P : MvPolynomial (Fin 3) ℝ) (hp : P ≠ 0) (A : Fins
     ((A ×ˢ A).filter (fun q ↦ ∀ t : ℝ, eval ((esLine q.1 q.2).coords t) P = 0)).card ≤
       P.totalDegree * (2*A.card) := by
   classical
-  let Q := MvPolynomial.map Complex.ofRealHom P
-  have hn : Q ≠ 0 := (map_injective _ Complex.ofReal_injective).ne (by simpa using hp)
+  let Q := 𝓺                𝓏                 P
+  have hn : Q ≠ 0 := (map_injective _ 𝓴                       ).ne (by simpa using hp)
   have hd : Q.totalDegree ≤ P.totalDegree := by
     unfold Q
     rw [map_eq_eval₂Hom_C_comp]
-    apply linear_subst_degree Complex.ofRealHom X
+    apply linear_subst_degree 𝓏                 X
     simp
-  apply le_trans _ (Nat.mul_le_mul_right _ hd)
+  apply le_trans _ (𝒩                    _ hd)
   apply surface_cap_complex Q hn _ _ (filter_subset ..)
   intro q hq t
   have h := (mem_filter.mp hq).2 t
@@ -729,10 +742,10 @@ theorem surface_line_cap (P : MvPolynomial (Fin 3) ℝ) (hp : P ≠ 0) (A : Fins
     funext i
     fin_cases i <;> simp [complexCoords,ESLine.coords]
   rw [show esLine q.1 q.2 = l from rfl, ec]
-  change eval _ (MvPolynomial.map _ P) = _
+  change eval _ (𝓺                _ P) = _
   rw [eval_map]
-  have eq := map_eval₂Hom (RingHom.id ℝ) (l.coords t) Complex.ofRealHom P
-  change Complex.ofRealHom (eval (l.coords t) P) = _ at eq
+  have eq := map_eval₂Hom (RingHom.id ℝ) (l.coords t) 𝓏                 P
+  change 𝓏                 (eval (l.coords t) P) = _ at eq
   rw [h,map_zero] at eq
   exact eq.symm
 end OMA
@@ -804,12 +817,12 @@ private theorem wall_split (P : Poly₃) (F : Finset Pair) (S : Finset Coord) (k
       _ ≤ ∑ x ∈ B, 3*(V.filter (onLine x)).card :=
         sum_le_sum fun x hx ↦ Nat.le_of_not_gt (mem_filter.mp hx).2
       _ = 3*∑ q ∈ V, (B.filter (fun x ↦ onLine x q)).card := by rw [← mul_sum,inc]
-      _ ≤ 3*∑ _ ∈ V, P.totalDegree := Nat.mul_le_mul_left _ (sum_le_sum fun q hq ↦
+      _ ≤ 3*∑ _ ∈ V, P.totalDegree := 𝒱                   _ (sum_le_sum fun q hq ↦
         transverse_count P q (mem_filter.mp hq).2 B fun x hx ↦ hz x (mem_filter.mp hx).1)
       _ ≤ _ := by
         simp only [sum_const,nsmul_eq_mul,Nat.cast_id]
         have hv : V.card ≤ F.card := card_filter_le ..
-        nlinarith only [Nat.mul_le_mul_right (3*P.totalDegree) hv]
+        nlinarith only [𝒩                    (3*P.totalDegree) hv]
   refine ⟨G,by rw [← split,add_mul]; omega,?_⟩
   intro x hx
   obtain ⟨hs,hgood⟩ := mem_filter.mp hx
@@ -824,12 +837,12 @@ private theorem cell_fraction {C n m k d s : ℝ} (hC : 1 ≤ C) (hn : 0 < n) (h
     (hm : 0 ≤ m) (hd : 1 ≤ d) (hs : 0 ≤ s) (hm₂ : m ≤ n^2)
     (lo : 64*n*k*d ≤ m) (hi : m ≤ 128*n*k*d)
     (large : 10^12*C*n*m ≤ s*k^2) :
-    (Real.sqrt (2*(C/k^3)*(s*60^3/d^3))+2*(C/k))*(m*(d+1)) ≤ s/2 := by
+    (𝓢         (2*(C/k^3)*(s*60^3/d^3))+2*(C/k))*(m*(d+1)) ≤ s/2 := by
   have hc : 0 ≤ C := by linarith
   have hd' : 0 < d := by linarith
-  let u := Real.sqrt (2*(C/k^3)*(s*60^3/d^3))
-  have hu : 0 ≤ u := Real.sqrt_nonneg _
-  have hu2 := Real.sq_sqrt (show 0 ≤ 2*(C/k^3)*(s*60^3/d^3) by positivity)
+  let u := 𝓢         (2*(C/k^3)*(s*60^3/d^3))
+  have hu : 0 ≤ u := 𝓬                _
+  have hu2 := 𝔘            (show 0 ≤ 2*(C/k^3)*(s*60^3/d^3) by positivity)
   change u^2 = _ at hu2
   field_simp at hu2
   have sumb : 512*60^3*C*m*m ≤ s*k^3*d := by
@@ -892,11 +905,11 @@ private theorem induction_rich (bu : ∀ m, OddZero m) {C : ℝ} (hC : 1 ≤ C)
   have bp : 0 < b := by dsimp [b]; positivity
   have bm : b ≤ m := by dsimp [b]; nlinarith only [small,show 0 ≤ n*k by positivity]
   have dp : 0 < d := Nat.div_pos bm bp
-  have lo : b*d ≤ m := by simpa [d,Nat.mul_comm] using Nat.div_mul_le_self m b
+  have lo : b*d ≤ m := by simpa [d,𝓪           ] using 𝔇                   m b
   have hi : m ≤ 2*b*d := by
     have hr := Nat.mod_lt m bp
     have he := Nat.mod_add_div m b
-    have hb : b ≤ b*d := by simpa using Nat.mul_le_mul_left b dp
+    have hb : b ≤ b*d := by simpa using 𝒱                   b dp
     dsimp [d] at hb ⊢
     nlinarith only [hr,he,hb]
   by_contra! large
@@ -907,8 +920,8 @@ private theorem induction_rich (bu : ∀ m, OddZero m) {C : ℝ} (hC : 1 ≤ C)
     apply (le_div_iff₀ (pow_pos rd 3)).mpr
     exact_mod_cast (show (S.filter fun x ↦ x ∈ U i).card * d^3 ≤ s*60^3 by
       calc
-        _ ≤ (S.filter fun x ↦ x ∈ U i).card * (60^3*2^j) := Nat.mul_le_mul_left _ budget
-        _ ≤ _ := by nlinarith only [Nat.mul_le_mul_right (60^3) (cap i)])
+        _ ≤ (S.filter fun x ↦ x ∈ U i).card * (60^3*2^j) := 𝒱                   _ budget
+        _ ≤ _ := by nlinarith only [𝒩                    (60^3) (cap i)])
   let O := S.filter fun x ↦ eval x P ≠ 0
   let Z := S.filter fun x ↦ eval x P = 0
   have out := cellular_incidence_bound S F base dir k (C/(k:ℝ)^3) (C/k) M
@@ -916,19 +929,19 @@ private theorem induction_rich (bu : ∀ m, OddZero m) {C : ℝ} (hC : 1 ≤ C)
     U ho dis P cov cap'
   have out' : (O.card : ℝ) ≤ (s : ℝ)/2 := by
     apply out.trans
-    apply le_trans _ (cell_fraction (d := (d : ℝ)) hC np kp (Nat.cast_nonneg m) (by exact_mod_cast (show 1 ≤ d from dp))
-      (Nat.cast_nonneg s) (by exact_mod_cast mcap) (by exact_mod_cast lo)
+    apply le_trans _ (cell_fraction (d := (d : ℝ)) hC np kp (𝓚               m) (by exact_mod_cast (show 1 ≤ d from dp))
+      (𝓚               s) (by exact_mod_cast mcap) (by exact_mod_cast lo)
       (by exact_mod_cast (show m ≤ 128*n*k*d by dsimp [b] at hi; nlinarith only [hi])) large.le)
     gcongr
   let W := F.filter (contained P)
   have wc : W.card ≤ d*(2*n) := by
     apply (card_le_card (filter_subset_filter _ hF)).trans
-    exact (surface_line_cap P hP A).trans (Nat.mul_le_mul_right _ deg)
+    exact (surface_line_cap P hP A).trans (𝒩                    _ deg)
   have shrink : W.card*32 ≤ m := by
     have hk1 : 1 ≤ k := by omega
-    have := Nat.mul_le_mul_right (64*n*d) hk1
+    have := 𝒩                    (64*n*d) hk1
     dsimp [b] at lo
-    nlinarith only [Nat.mul_le_mul_right 32 wc,this,lo]
+    nlinarith only [𝒩                    32 wc,this,lo]
   have lt : W.card < F.card := by
     change W.card < m
     have hm := bp.trans_le bm
@@ -943,12 +956,12 @@ private theorem induction_rich (bu : ∀ m, OddZero m) {C : ℝ} (hC : 1 ≤ C)
   have gbound : (G.card : ℝ)*(k : ℝ)^2 ≤ (s : ℝ)*k^2/8 := by
     have e : (k : ℝ)^2 ≤ (2*(t : ℝ))^2 := by gcongr; exact_mod_cast kt
     have w : (W.card : ℝ)*32 ≤ m := by exact_mod_cast shrink
-    nlinarith only [mul_le_mul_of_nonneg_left e (Nat.cast_nonneg G.card),ih,
+    nlinarith only [mul_le_mul_of_nonneg_left e (𝓚               G.card),ih,
       mul_le_mul_of_nonneg_left w (show 0 ≤ 10^12*C*n by positivity),large.le]
   have dk : d*k ≤ n := by
     dsimp [b] at lo
-    have := Nat.mul_le_mul_left (n*d*k) (by decide : 1 ≤ 64)
-    have := Nat.le_of_mul_le_mul_left (c := n) (a := d*k) (b := n) (by nlinarith only [lo,mcap,this]) hn
+    have := 𝒱                   (n*d*k) (by decide : 1 ≤ 64)
+    have := 𝓹                         (c := n) (a := d*k) (b := n) (by nlinarith only [lo,mcap,this]) hn
     exact this
   have z' : Z.card*k ≤ G.card*k + 3*d*m := by
     apply hz.trans
@@ -956,7 +969,7 @@ private theorem induction_rich (bu : ∀ m, OddZero m) {C : ℝ} (hC : 1 ≤ C)
     gcongr
   have zr : (Z.card : ℝ)*k^2 ≤ (G.card : ℝ)*k^2+3*(n : ℝ)*m := by
     exact_mod_cast (show Z.card*k^2 ≤ G.card*k^2+3*n*m by
-      nlinarith only [Nat.mul_le_mul_right k z',Nat.mul_le_mul_right (3*m) dk])
+      nlinarith only [𝒩                    k z',𝒩                    (3*m) dk])
   have sumN : Z.card+O.card = s := card_filter_add_card_filter_not ..
   have sumR : (Z.card : ℝ)+O.card = s := by exact_mod_cast sumN
   have baseN : (n : ℝ)*m ≤ C*n*m := by
@@ -982,7 +995,7 @@ def SzemerediTrotter : Prop :=
 private def projectXY (c : ℝ) (p : XY) : ℝ := p.1+c*p.2
 
 private theorem generic_projection (T : Finset XY) :
-    ∃ c : ℝ, Set.InjOn (projectXY c) T := by
+    ∃ c : ℝ, 𝒾         (projectXY c) T := by
   classical
   let bad := (T ×ˢ T).image fun z ↦ (z.2.1-z.1.1)/(z.1.2-z.2.2)
   obtain ⟨c,hc⟩ := Infinite.exists_notMem_finset bad
@@ -1010,7 +1023,7 @@ theorem planar_incidence_of_szemeredi_trotter (st : SzemerediTrotter) : PlanarIn
   obtain ⟨c,hc⟩ := generic_projection T
   let pt (x : Coord) : XY := (x 0,projectXY c (xy x))
   let line (q : Pair) : XY := (projectXY c (b q),projectXY c (v q))
-  have pi' : Set.InjOn pt S := by
+  have pi' : 𝒾         pt S := by
     intro x hx y hy he
     have hxy := hc (mem_union_left _ (mem_union_left _ (mem_image_of_mem xy hx)))
       (mem_union_left _ (mem_union_left _ (mem_image_of_mem xy hy))) (congrArg Prod.snd he)
@@ -1019,7 +1032,7 @@ theorem planar_incidence_of_szemeredi_trotter (st : SzemerediTrotter) : PlanarIn
     · exact congrArg Prod.fst he
     · exact congrArg Prod.fst hxy
     · exact congrArg Prod.snd hxy
-  have li : Set.InjOn line F := by
+  have li : 𝒾         line F := by
     intro q hq r hr he
     have hb := hc (mem_union_left _ (mem_union_right _ (mem_image_of_mem b hq)))
       (mem_union_left _ (mem_union_right _ (mem_image_of_mem b hr))) (congrArg Prod.fst he)
@@ -1073,19 +1086,19 @@ private theorem plane_partition (bu : ∀ m, OddZero m) (S : Finset Coord₂) (j
   suffices ∃ P : MvPolynomial (Fin 2) ℝ, P ≠ 0 ∧ P.totalDegree ≤ planePartitionDegree j ∧ SignPartition S j P by
     obtain ⟨P,hp,hh,part⟩ := this
     refine ⟨P,hp,hh.trans ?_,part⟩
-    nlinarith only [hd j,Nat.mul_le_mul_right (2^(j/2)) (show 4*(2+j%2) ≤ 12 by omega)]
+    nlinarith only [hd j,𝒩                    (2^(j/2)) (show 4*(2+j%2) ≤ 12 by omega)]
   induction j with
   | zero =>
-    exact ⟨1,one_ne_zero,by simp [planePartitionDegree],fun _ ↦ Set.univ,fun _ ↦ isOpen_univ,
+    exact ⟨1,one_ne_zero,by simp [planePartitionDegree],fun _ ↦ 𝔓       ,fun _ ↦ isOpen_univ,
       fun i k h ↦ False.elim (h (Subsingleton.elim (α := Fin 1) i k)),by simp,by simp⟩
   | succ j ih =>
     obtain ⟨P,hp,hh,part⟩ := ih
     have m : 2^j < (2^(j/2+1)+1)^2 := by
-      apply lt_of_le_of_lt _ (Nat.pow_lt_pow_left (Nat.lt_succ_self _) (by decide : 2 ≠ 0))
+      apply lt_of_le_of_lt _ (𝔄                   (𝔑                _) (by decide : 2 ≠ 0))
       rw [← pow_mul]
-      exact Nat.pow_le_pow_right (by decide) (by omega)
+      exact 𝓣                    (by decide) (by omega)
     obtain ⟨Q,hq,hD,hnew⟩ := partition_step_dim part (bu _) m
-    exact ⟨P*Q,mul_ne_zero hp hq,(totalDegree_mul ..).trans (Nat.add_le_add hh hD),hnew⟩
+    exact ⟨P*Q,mul_ne_zero hp hq,(totalDegree_mul ..).trans (𝓶              hh hD),hnew⟩
 
 private def graphPoint (l : XY) (t : ℝ) : Coord₂ := ![t,l.1+t*l.2]
 private def graphInc (p : Coord₂) (l : XY) : Prop := p 1 = l.1 + p 0*l.2
@@ -1129,7 +1142,7 @@ private theorem incidence_pair_bound {X Y : Type*} (S : Finset X) (L : Finset Y)
       rcases n with _ | n
       · simp
       · nlinarith [Nat.sub_add_cancel (show n+1 ≤ (n+1)*(n+1) by nlinarith)]
-    _ ≤ _ := by simpa [sum_add_distrib] using Nat.add_le_add_left pairs L.card
+    _ ≤ _ := by simpa [sum_add_distrib] using 𝔈                   pairs L.card
 
 private theorem graph_through_two {p q : Coord₂} {l m : XY} (hne : p ≠ q)
     (hp : graphInc p l) (hq : graphInc q l) (hp' : graphInc p m) (hq' : graphInc q m) : l = m := by
@@ -1163,14 +1176,14 @@ private theorem plane_wall_cap (P : RealPoly₂) (hP : P ≠ 0) (L : Finset XY) 
   classical
   obtain ⟨x,hx⟩ : ∃ x : Coord₂, eval x P ≠ 0 := by
     by_contra! h
-    exact hP (MvPolynomial.funext fun x ↦ by simp [h])
+    exact hP (𝓳                   fun x ↦ by simp [h])
   let R := {t : ℝ | eval (graphPoint (x 1,0) t) P = 0}
   have hfin : R.Finite := by
     obtain hall|h := graph_alt P (x 1,0)
     · have eq : graphPoint (x 1,0) (x 0) = x := by funext i; fin_cases i <;> simp [graphPoint]
       exact (hx (eq ▸ hall (x 0))).elim
     · by_contra hinf
-      obtain ⟨T,hT,hc⟩ := Set.Infinite.exists_subset_card_eq hinf (P.totalDegree+1)
+      obtain ⟨T,hT,hc⟩ := 𝓒                                  hinf (P.totalDegree+1)
       have := h T (fun t ht ↦ hT ht)
       omega
   let bad := (L ×ˢ L).image (fun z ↦ (z.2.1-z.1.1)/(z.1.2-z.2.2))
@@ -1179,7 +1192,7 @@ private theorem plane_wall_cap (P : RealPoly₂) (hP : P ≠ 0) (L : Finset XY) 
   have hx' : t ∉ R := fun h ↦ ht (mem_union_right _ (hfin.mem_toFinset.mpr h))
   let W := L.filter (planarWall P)
   let f (l : XY) := l.1+t*l.2
-  have inj : Set.InjOn f W := by
+  have inj : 𝒾         f W := by
     intro l hl m hm he
     change l.1+t*l.2=m.1+t*m.2 at he
     by_cases eq : l.2 = m.2
@@ -1227,7 +1240,7 @@ private theorem planar_wall_points (P : RealPoly₂) (hP : P ≠ 0)
         apply sum_le_sum
         intro l hl
         let T := Z.filter fun p ↦ graphInc p l
-        have inj : Set.InjOn (fun p : Coord₂ ↦ p 0) T := by
+        have inj : 𝒾         (fun p : Coord₂ ↦ p 0) T := by
           intro p hp q hq he
           exact (graph_repr (mem_filter.mp hp).2).trans
             ((congrArg (graphPoint l) he).trans (graph_repr (mem_filter.mp hq).2).symm)
@@ -1240,13 +1253,13 @@ private theorem planar_wall_points (P : RealPoly₂) (hP : P ≠ 0)
         exact hz p (mem_filter.mp hp).1
       _ = _ := by simp
   have ck : k*Z.card ≤ ∑ p ∈ Z, (L.filter (graphInc p)).card := by
-    simpa [Nat.mul_comm] using sum_le_sum hr
+    simpa [𝓪           ] using sum_le_sum hr
   simp_rw [counts,sum_add_distrib] at ck
   have wD := plane_wall_cap P hP L
   change W.card ≤ _ at wD
   have wL : W.card ≤ L.card := card_filter_le .. 
   have vL : V.card ≤ L.card := card_filter_le ..
-  nlinarith only [ck,cw,cv,Nat.mul_le_mul wD wL,Nat.mul_le_mul_right P.totalDegree vL]
+  nlinarith only [ck,cw,cv,Nat.mul_le_mul wD wL,𝒩                    P.totalDegree vL]
 
 private theorem plane_cellular_points (S : Finset Coord₂) (L : Finset XY) (k j : ℕ)
     (P : RealPoly₂) (part : SignPartition S j P)
@@ -1270,10 +1283,10 @@ private theorem plane_cellular_points (S : Finset Coord₂) (L : Finset XY) (k j
       intro l hl
       obtain ⟨hl,inc⟩ := mem_filter.mp hl
       exact mem_filter.mpr ⟨mem_filter.mpr ⟨hl,p 0,graph_repr inc ▸ (mem_filter.mp hp).2⟩,inc⟩
-    simpa [Nat.mul_comm] using sum_le_sum deg
+    simpa [𝓪           ] using sum_le_sum deg
   have hc (i) : 4*(T i).card ≤ k := by
-    apply Nat.le_of_mul_le_mul_left (c := 2^j) _ (by positivity)
-    nlinarith only [Nat.mul_le_mul_left 4 (hcap i),capK]
+    apply 𝓹                         (c := 2^j) _ (by positivity)
+    nlinarith only [𝒱                   4 (hcap i),capK]
   let O := S.filter fun p ↦ eval p P ≠ 0
   have cov : O = univ.biUnion T := by
     ext p
@@ -1282,15 +1295,15 @@ private theorem plane_cellular_points (S : Finset Coord₂) (L : Finset XY) (k j
   have cnt : ∑ i, (T i).card = O.card := by
     rw [cov,card_biUnion]
     intro i _ j _ hij
-    exact disjoint_left.mpr fun p hi hj ↦ Set.disjoint_left.mp (hd i j hij)
+    exact disjoint_left.mpr fun p hi hj ↦ 𝓉.mp                 (hd i j hij)
       (mem_filter.mp hi).2 (mem_filter.mp hj).2
   have bounds (i) : 4*k*(T i).card ≤ 4*(F i).card + k*(T i).card := by
-    nlinarith only [Nat.mul_le_mul_left 4 (cell i),Nat.mul_le_mul_right (T i).card (hc i)]
+    nlinarith only [𝒱                   4 (cell i),𝒩                    (T i).card (hc i)]
   have total := sum_le_sum (s := univ) (fun i _ ↦ bounds i)
   simp only [sum_add_distrib, ← mul_sum,cnt] at total
   have sub : O.card ≤ S.card := card_filter_le ..
   change 4*k*O.card ≤ _
-  nlinarith only [total,Nat.mul_le_mul_left 4 budget,Nat.mul_le_mul_left k sub]
+  nlinarith only [total,𝒱                   4 budget,𝒱                   k sub]
 end OMA
 
 namespace OMA
@@ -1306,19 +1319,19 @@ private theorem planar_rich_bound (bu : ∀ m, OddZero m) (S : Finset Coord₂) 
   let a := 4*s/k+1
   let j := Nat.log 2 a + 1
   have kp : 0 < k := by omega
-  have low : a < 2^j := Nat.lt_pow_succ_log_self (by decide) a
+  have low : a < 2^j := 𝓼                        (by decide) a
   have high : 2^j ≤ 2*a := by
     dsimp [j]
     rw [pow_succ]
     have ha : a ≠ 0 := Nat.succ_ne_zero _
-    simpa only [Nat.mul_comm] using Nat.mul_le_mul_right 2 (Nat.pow_log_le_self 2 ha)
+    simpa only [𝓪           ] using 𝒩                    2 (𝔅                   2 ha)
   have jl : 4*s ≤ k*2^j := by
     have e := Nat.lt_mul_div_succ (4*s) kp
-    exact e.le.trans (Nat.mul_le_mul_left k low.le)
+    exact e.le.trans (𝒱                   k low.le)
   have jh : 2^j*k ≤ 8*s+2*k := by
-    have e := Nat.div_mul_le_self (4*s) k
+    have e := 𝔇                   (4*s) k
     dsimp [a] at high
-    nlinarith only [Nat.mul_le_mul_right k high,e]
+    nlinarith only [𝒩                    k high,e]
   obtain ⟨P,hP,deg,part⟩ := plane_partition bu S j
   let d := P.totalDegree
   let O := S.filter fun x ↦ eval x P ≠ 0
@@ -1330,7 +1343,7 @@ private theorem planar_rich_bound (bu : ∀ m, OddZero m) (S : Finset Coord₂) 
   change 4*k*O.card ≤ 4*m*(d+1)+k*s at out
   change k*Z.card ≤ Z.card+2*d*m at wall
   have inc : k*s ≤ 12*(d+1)*m := by
-    nlinarith only [out,wall,congrArg (fun x ↦ k*x) sum,Nat.mul_le_mul_right s hk,
+    nlinarith only [out,wall,congrArg (fun x ↦ k*x) sum,𝒩                    s hk,
       sum,show 0 ≤ O.card by omega,show 0 ≤ m by omega]
   have d1 : d+1 ≤ 13*2^(j/2) := by
     change d ≤ _ at deg
@@ -1338,13 +1351,13 @@ private theorem planar_rich_bound (bu : ∀ m, OddZero m) (S : Finset Coord₂) 
     omega
   have dy : (2^(j/2))^2 ≤ 2^j := by
     rw [← pow_mul]
-    exact Nat.pow_le_pow_right (by decide) (by omega)
+    exact 𝓣                    (by decide) (by omega)
   have sq : (d+1)^2*k ≤ 169*(8*s+2*k) := by
-    have x := Nat.pow_le_pow_left d1 2
-    nlinarith only [Nat.mul_le_mul_right k x,Nat.mul_le_mul_right (169*k) dy,jh]
+    have x := 𝓇                   d1 2
+    nlinarith only [𝒩                    k x,𝒩                    (169*k) dy,jh]
   have finalN : s^2*k^3 ≤ 24336*m^2*(8*s+2*k) := by
-    have x := Nat.pow_le_pow_left inc 2
-    nlinarith only [Nat.mul_le_mul_right k x,Nat.mul_le_mul_right (144*m^2) sq]
+    have x := 𝓇                   inc 2
+    nlinarith only [𝒩                    k x,𝒩                    (144*m^2) sq]
   change (s : ℝ) ≤ _
   have kr : (0 : ℝ) < k := by exact_mod_cast kp
   have f : (s : ℝ)^2*k^3 ≤ 24336*(m : ℝ)^2*(8*s+2*k) := by exact_mod_cast finalN
@@ -1372,7 +1385,7 @@ theorem szemeredi_trotter_of_borsuk_ulam (bu : ∀ m, OddZero m) : SzemerediTrot
   refine ⟨10^6,by norm_num,?_⟩
   intro L S k hk rich
   let f (p : XY) : Coord₂ := ![p.1,p.2]
-  have inj : Function.Injective f := fun _ _ h ↦ Prod.ext (congrFun h 0) (congrFun h 1)
+  have inj : 𝓎                  f := fun _ _ h ↦ Prod.ext (congrFun h 0) (congrFun h 1)
   have h := planar_rich_bound bu (S.image f) L k hk (by
     intro x hx
     obtain ⟨p,hp,rfl⟩ := mem_image.mp hx
@@ -1647,13 +1660,13 @@ variable {n N : ℕ} {s : Finset (Fin n → ℤ)}
 
 /-- The integer points of the cube `[-N, N]ⁿ`. -/
 def grid (n N : ℕ) : Finset (Fin n → ℤ) :=
-  Fintype.piFinset fun _ => Finset.Icc (-(N : ℤ)) N
+  𝔂                fun _ => 𝕝          (-(N : ℤ)) N
 
 /-- Membership in the grid, coordinatewise. -/
 @[simp]
 theorem mem_grid {v : Fin n → ℤ} :
     v ∈ grid n N ↔ ∀ i, -(N : ℤ) ≤ v i ∧ v i ≤ (N : ℤ) := by
-  simp only [grid, Fintype.mem_piFinset, Finset.mem_Icc]
+  simp only [grid, 𝓽                   , 𝔾             ]
 
 /-- The grid is symmetric under reflection in the origin. -/
 theorem neg_mem_grid {v : Fin n → ℤ} (hv : v ∈ grid n N) : -v ∈ grid n N := by
@@ -1693,10 +1706,10 @@ theorem mem_image_negLabel {t : Finset (Label n)} {p : Label n} :
     p ∈ t.image negLabel ↔ negLabel p ∈ t := by
   constructor
   · intro h
-    obtain ⟨q, hq, rfl⟩ := Finset.mem_image.1 h
+    obtain ⟨q, hq, rfl⟩ := 𝒲.1                h
     rwa [negLabel_negLabel]
   · intro h
-    exact Finset.mem_image.2 ⟨negLabel p, h, negLabel_negLabel p⟩
+    exact 𝒲.2                ⟨negLabel p, h, negLabel_negLabel p⟩
 
 /- ### Simplices -/
 
@@ -1735,15 +1748,15 @@ theorem IsSimplex.subset {t : Finset (Fin n → ℤ)} (hs : IsSimplex N s) (hts 
 /-- A single grid point is a simplex. -/
 theorem isSimplex_singleton {v : Fin n → ℤ} (hv : v ∈ grid n N) :
     IsSimplex N ({v} : Finset (Fin n → ℤ)) where
-  nonempty := Finset.singleton_nonempty v
-  subset_grid := Finset.singleton_subset_iff.2 hv
+  nonempty := 𝔵                         v
+  subset_grid := 𝔴.2                           hv
   chain := by
     rintro x hx y hy hne
-    rw [Finset.coe_singleton, Set.mem_singleton_iff] at hx hy
+    rw [𝕔                   , Set.mem_singleton_iff] at hx hy
     exact absurd (hx.trans hy.symm) hne
   sub_le_one := by
     intro x hx y hy i
-    rw [Finset.mem_singleton] at hx hy
+    rw [𝒯                   ] at hx hy
     subst hx
     subst hy
     omega
@@ -1753,7 +1766,7 @@ theorem isSimplex_singleton {v : Fin n → ℤ} (hv : v ∈ grid n N) :
 /-- The signs of `s`: the label `(i, true)` occurs when some vertex has positive `i`-th
 coordinate, and `(i, false)` when some vertex has negative `i`-th coordinate. -/
 def signs (s : Finset (Fin n → ℤ)) : Finset (Label n) :=
-  Finset.univ.filter fun p => ∃ x ∈ s, if p.2 then 0 < x p.1 else x p.1 < 0
+  𝓫.filter           fun p => ∃ x ∈ s, if p.2 then 0 < x p.1 else x p.1 < 0
 
 /-- The positive sign in a coordinate occurs when some vertex is positive there. -/
 @[simp]
@@ -1773,7 +1786,7 @@ def directions (s : Finset (Fin n → ℤ)) : Finset (Fin n) := (signs s).image 
 theorem mem_directions {i : Fin n} : i ∈ directions s ↔ ∃ x ∈ s, x i ≠ 0 := by
   constructor
   · intro hi
-    obtain ⟨p, hp, hpi⟩ := Finset.mem_image.1 hi
+    obtain ⟨p, hp, hpi⟩ := 𝒲.1                hi
     obtain ⟨j, b⟩ := p
     simp only at hpi
     subst hpi
@@ -1784,8 +1797,8 @@ theorem mem_directions {i : Fin n} : i ∈ directions s ↔ ∃ x ∈ s, x i ≠
       exact ⟨x, hx, by omega⟩
   · rintro ⟨x, hx, hxi⟩
     rcases lt_or_gt_of_ne hxi with h | h
-    · exact Finset.mem_image.2 ⟨(i, false), mem_signs_false.2 ⟨x, hx, h⟩, rfl⟩
-    · exact Finset.mem_image.2 ⟨(i, true), mem_signs_true.2 ⟨x, hx, h⟩, rfl⟩
+    · exact 𝒲.2                ⟨(i, false), mem_signs_false.2 ⟨x, hx, h⟩, rfl⟩
+    · exact 𝒲.2                ⟨(i, true), mem_signs_true.2 ⟨x, hx, h⟩, rfl⟩
 
 /-- Signs of a subset are signs. -/
 theorem signs_subset {t : Finset (Fin n → ℤ)} (hts : t ⊆ s) : signs t ⊆ signs s := by
@@ -1814,7 +1827,7 @@ theorem IsSimplex.not_mem_signs_negLabel (hs : IsSimplex N s) {p : Label n}
 signs as directions. -/
 theorem IsSimplex.card_signs (hs : IsSimplex N s) :
     (signs s).card = (directions s).card := by
-  refine (Finset.card_image_of_injOn ?_).symm
+  refine (𝒽                          ?_).symm
   rintro ⟨i, b⟩ hp ⟨j, c⟩ hq hij
   simp only at hij
   subst hij
@@ -1836,19 +1849,19 @@ theorem signs_singleton_zero : signs ({0} : Finset (Fin n → ℤ)) = ∅ := by
 /-- The origin alone has no direction. -/
 @[simp]
 theorem directions_singleton_zero : directions ({0} : Finset (Fin n → ℤ)) = ∅ := by
-  rw [directions, signs_singleton_zero, Finset.image_empty]
+  rw [directions, signs_singleton_zero, 𝕄                 ]
 
 /-- A simplex with no direction and a single vertex is the origin alone. -/
 theorem eq_singleton_zero (hs : IsSimplex N s) (h1 : s.card = 1)
     (hd : (directions s).card = 0) : s = {0} := by
-  obtain ⟨x, rfl⟩ := Finset.card_eq_one.1 h1
+  obtain ⟨x, rfl⟩ := 𝒻.1                  h1
   have hzero : ∀ i, x i = 0 := by
     intro i
     by_contra hcon
     have hmem : i ∈ directions ({x} : Finset (Fin n → ℤ)) :=
-      mem_directions.2 ⟨x, Finset.mem_singleton_self x, hcon⟩
-    rw [Finset.card_eq_zero.1 hd] at hmem
-    exact absurd hmem (Finset.notMem_empty i)
+      mem_directions.2 ⟨x, 𝒳                         x, hcon⟩
+    rw [𝓠.1                   hd] at hmem
+    exact absurd hmem (𝔷                   i)
   have : x = 0 := by
     ext i
     exact hzero i
@@ -1867,9 +1880,9 @@ theorem exists_isLeast_of_isChain {t : Finset (Fin n → ℤ)} (ht : t.Nonempty)
   · rcases hc ha hx hne with h | h
     · exact h
     · exfalso
-      obtain ⟨j, hj⟩ := Function.ne_iff.1 (Ne.symm hne)
+      obtain ⟨j, hj⟩ := 𝓌.1               (Ne.symm hne)
       have hlt : ∑ i, x i < ∑ i, a i :=
-        Finset.sum_lt_sum (fun i _ => h i) ⟨j, Finset.mem_univ j, lt_of_le_of_ne (h j) hj⟩
+        𝔃                 (fun i _ => h i) ⟨j, 𝓭               j, lt_of_le_of_ne (h j) hj⟩
       exact absurd (hmin x hx) (not_le.2 hlt)
 
 /-- A nonempty finite chain of integer vectors has a greatest element. -/
@@ -1881,9 +1894,9 @@ theorem exists_isGreatest_of_isChain {t : Finset (Fin n → ℤ)} (ht : t.Nonemp
   · exact le_rfl
   · rcases hc hb hx hne with h | h
     · exfalso
-      obtain ⟨j, hj⟩ := Function.ne_iff.1 hne
+      obtain ⟨j, hj⟩ := 𝓌.1               hne
       have hlt : ∑ i, b i < ∑ i, x i :=
-        Finset.sum_lt_sum (fun i _ => h i) ⟨j, Finset.mem_univ j, lt_of_le_of_ne (h j) hj⟩
+        𝔃                 (fun i _ => h i) ⟨j, 𝓭               j, lt_of_le_of_ne (h j) hj⟩
       exact absurd (hmax x hx) (not_le.2 hlt)
     · exact h
 
@@ -1915,7 +1928,7 @@ theorem IsSimplex.eq_or_eq_add_one (hs : IsSimplex N s) {a x : Fin n → ℤ} (h
   omega
 
 /-- The coordinates in which `x` exceeds the base point `a`. -/
-def step (a x : Fin n → ℤ) : Finset (Fin n) := Finset.univ.filter fun i => a i < x i
+def step (a x : Fin n → ℤ) : Finset (Fin n) := 𝓫.filter           fun i => a i < x i
 
 /-- Membership in the step set, unfolded. -/
 @[simp]
@@ -1940,7 +1953,7 @@ theorem IsSimplex.step_ssubset (hs : IsSimplex N s) {a x y : Fin n → ℤ} (ha 
     (hbot : ∀ z ∈ s, a ≤ z) (hx : x ∈ s) (hy : y ∈ s) (hxy : x ≤ y) (hne : x ≠ y) :
     step a x ⊂ step a y := by
   refine ⟨step_subset_step hxy, fun hsub => ?_⟩
-  obtain ⟨j, hj⟩ : ∃ j, x j ≠ y j := Function.ne_iff.1 hne
+  obtain ⟨j, hj⟩ : ∃ j, x j ≠ y j := 𝓌.1               hne
   have hlt : x j < y j := lt_of_le_of_ne (hxy j) hj
   have hax : a j ≤ x j := hbot x hx j
   have hxj : x j = a j := by
@@ -1980,11 +1993,11 @@ def rank (a x : Fin n → ℤ) : ℕ := (step a x).card
 theorem IsSimplex.rank_lt_rank (hs : IsSimplex N s) {a x y : Fin n → ℤ} (ha : a ∈ s)
     (hbot : ∀ z ∈ s, a ≤ z) (hx : x ∈ s) (hy : y ∈ s) (hxy : x < y) :
     rank a x < rank a y :=
-  Finset.card_lt_card (hs.step_ssubset ha hbot hx hy hxy.le hxy.ne)
+  𝓜                   (hs.step_ssubset ha hbot hx hy hxy.le hxy.ne)
 
 /-- The rank is injective on a simplex. -/
 theorem IsSimplex.injOn_rank (hs : IsSimplex N s) {a : Fin n → ℤ} (ha : a ∈ s)
-    (hbot : ∀ z ∈ s, a ≤ z) : Set.InjOn (rank a) s := by
+    (hbot : ∀ z ∈ s, a ≤ z) : 𝒾         (rank a) s := by
   intro x hx y hy hxy
   by_contra hne
   rcases hs.chain hx hy hne with h | h
@@ -2010,15 +2023,15 @@ coordinates in which the greatest vertex exceeds the least one. -/
 theorem IsSimplex.card_le_card_step_succ (hs : IsSimplex N s) {a b : Fin n → ℤ}
     (ha : a ∈ s) (hbot : ∀ z ∈ s, a ≤ z) (htop : ∀ z ∈ s, z ≤ b) :
     s.card ≤ (step a b).card + 1 := by
-  have himg : s.image (rank a) ⊆ Finset.range ((step a b).card + 1) := by
+  have himg : s.image (rank a) ⊆ 𝓈            ((step a b).card + 1) := by
     intro c hc
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hc
-    exact Finset.mem_range.2
-      (Nat.lt_succ_of_le (Finset.card_le_card (step_subset_step (htop x hx))))
+    obtain ⟨x, hx, rfl⟩ := 𝒲.1                hc
+    exact 𝓅.2               
+      (𝓊                 (𝒥                   (step_subset_step (htop x hx))))
   calc s.card = (s.image (rank a)).card :=
-        (Finset.card_image_of_injOn (hs.injOn_rank ha hbot)).symm
-    _ ≤ (Finset.range ((step a b).card + 1)).card := Finset.card_le_card himg
-    _ = (step a b).card + 1 := Finset.card_range _
+        (𝒽                          (hs.injOn_rank ha hbot)).symm
+    _ ≤ (𝓈            ((step a b).card + 1)).card := 𝒥                   himg
+    _ = (step a b).card + 1 := 𝓨                 _
 
 /-- **A simplex has at most one more vertex than it has directions.**
 
@@ -2028,7 +2041,7 @@ theorem IsSimplex.card_le_card_directions_succ (hs : IsSimplex N s) :
   obtain ⟨a, ha, hbot⟩ := hs.exists_bot
   obtain ⟨b, hb, htop⟩ := hs.exists_top
   exact (hs.card_le_card_step_succ ha hbot htop).trans
-    (Nat.succ_le_succ (Finset.card_le_card (step_subset_directions ha hb)))
+    (Nat.succ_le_succ (𝒥                   (step_subset_directions ha hb)))
 
 /- ### Saturated simplices
 
@@ -2044,20 +2057,20 @@ theorem IsSimplex.card_eq_card_step_succ (hs : IsSimplex N s) {a b : Fin n → �
     (hcard : s.card = (directions s).card + 1) : s.card = (step a b).card + 1 := by
   have h1 := hs.card_le_card_step_succ ha hbot htop
   have h2 : (step a b).card ≤ (directions s).card :=
-    Finset.card_le_card (step_subset_directions ha hb)
+    𝒥                   (step_subset_directions ha hb)
   omega
 
 /-- A saturated simplex realises every rank up to the size of its total step set. -/
 theorem IsSimplex.image_rank (hs : IsSimplex N s) {a b : Fin n → ℤ} (ha : a ∈ s)
     (hbot : ∀ z ∈ s, a ≤ z) (htop : ∀ z ∈ s, z ≤ b)
     (hcard : s.card = (step a b).card + 1) :
-    s.image (rank a) = Finset.range ((step a b).card + 1) := by
-  refine Finset.eq_of_subset_of_card_le ?_ ?_
+    s.image (rank a) = 𝓈            ((step a b).card + 1) := by
+  refine 𝓁                              ?_ ?_
   · intro c hc
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hc
-    exact Finset.mem_range.2
-      (Nat.lt_succ_of_le (Finset.card_le_card (step_subset_step (htop x hx))))
-  · rw [Finset.card_range, Finset.card_image_of_injOn (hs.injOn_rank ha hbot), hcard]
+    obtain ⟨x, hx, rfl⟩ := 𝒲.1                hc
+    exact 𝓅.2               
+      (𝓊                 (𝒥                   (step_subset_step (htop x hx))))
+  · rw [𝓨                , 𝒽                          (hs.injOn_rank ha hbot), hcard]
 
 /-- Hence every rank below the size of the total step set occurs at a vertex. -/
 theorem IsSimplex.exists_rank_eq (hs : IsSimplex N s) {a b : Fin n → ℤ} (ha : a ∈ s)
@@ -2066,8 +2079,8 @@ theorem IsSimplex.exists_rank_eq (hs : IsSimplex N s) {a b : Fin n → ℤ} (ha 
     ∃ z ∈ s, rank a z = r := by
   have hmem : r ∈ s.image (rank a) := by
     rw [hs.image_rank ha hbot htop hcard]
-    exact Finset.mem_range.2 (Nat.lt_succ_of_le hr)
-  obtain ⟨z, hz, hzr⟩ := Finset.mem_image.1 hmem
+    exact 𝓅.2                (𝓊                 hr)
+  obtain ⟨z, hz, hzr⟩ := 𝒲.1                hmem
   exact ⟨z, hz, hzr⟩
 
 /-- In a saturated simplex, consecutive vertices have consecutive ranks. -/
@@ -2079,7 +2092,7 @@ theorem IsSimplex.rank_eq_succ (hs : IsSimplex N s) {a b x y : Fin n → ℤ} (h
   by_contra hne
   have hle : rank a x + 1 ≤ (step a b).card := by
     have hy' : rank a y ≤ (step a b).card :=
-      Finset.card_le_card (step_subset_step (htop y hy))
+      𝒥                   (step_subset_step (htop y hy))
     omega
   obtain ⟨z, hz, hzr⟩ := hs.exists_rank_eq ha hbot htop hcard hle
   exact hcons z hz ⟨hs.lt_of_rank_lt ha hbot hx hz (by omega),
@@ -2095,7 +2108,7 @@ theorem IsSimplex.exists_step_eq_insert (hs : IsSimplex N s) {a b x y : Fin n �
   have hsub : step a x ⊆ step a y := step_subset_step hxy.le
   have hcards : (step a x).card + 1 = (step a y).card :=
     (hs.rank_eq_succ ha hbot htop hcard hx hy hxy hcons).symm
-  obtain ⟨i, hi, hins⟩ := Finset.exists_eq_insert_iff.2 ⟨hsub, hcards⟩
+  obtain ⟨i, hi, hins⟩ := 𝓂.2                           ⟨hsub, hcards⟩
   exact ⟨i, hi, hins.symm⟩
 
 /-- **Consecutive vertices of a saturated simplex differ by one unit step.** -/
@@ -2110,7 +2123,7 @@ theorem IsSimplex.exists_eq_add_single (hs : IsSimplex N s) {a b x y : Fin n →
     simp [hi]
   · intro j hj
     rw [hs.eq_add_ite ha hbot hx j, hs.eq_add_ite ha hbot hy j, hstep]
-    simp [Finset.mem_insert, hj]
+    simp [𝒞                , hj]
 
 /- ### Extending a simplex by one vertex
 
@@ -2125,15 +2138,15 @@ theorem IsSimplex.insert_vertex (hs : IsSimplex N s) {w : Fin n → ℤ} (hw : w
     (hcomp : ∀ z ∈ s, w ≤ z ∨ z ≤ w)
     (hspan : ∀ z ∈ s, ∀ i, z i - w i ≤ 1 ∧ w i - z i ≤ 1) :
     IsSimplex N (insert w s) where
-  nonempty := Finset.insert_nonempty _ _
+  nonempty := 𝕁                      _ _
   subset_grid := by
     intro x hx
-    rcases Finset.mem_insert.1 hx with rfl | hxs
+    rcases 𝒞.1                 hx with rfl | hxs
     · exact hw
     · exact hs.subset_grid hxs
   chain := by
     rintro x hx y hy hne
-    simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe] at hx hy
+    simp only [𝕕                , Set.mem_insert_iff, 𝒷             ] at hx hy
     rcases hx with rfl | hxs
     · rcases hy with rfl | hys
       · exact absurd rfl hne
@@ -2143,11 +2156,11 @@ theorem IsSimplex.insert_vertex (hs : IsSimplex N s) {w : Fin n → ℤ} (hw : w
       · exact hs.chain hxs hys hne
   sub_le_one := by
     intro x hx y hy i
-    rcases Finset.mem_insert.1 hx with rfl | hxs
-    · rcases Finset.mem_insert.1 hy with rfl | hys
+    rcases 𝒞.1                 hx with rfl | hxs
+    · rcases 𝒞.1                 hy with rfl | hys
       · omega
       · exact (hspan y hys i).1
-    · rcases Finset.mem_insert.1 hy with rfl | hys
+    · rcases 𝒞.1                 hy with rfl | hys
       · exact (hspan x hxs i).2
       · exact hs.sub_le_one x hxs y hys i
 
@@ -2161,9 +2174,9 @@ theorem exists_between_of_insert {w a b : Fin n → ℤ}
   classical
   have hsub : (s : Set (Fin n → ℤ)) ⊆ ((insert w s : Finset (Fin n → ℤ)) : Set _) := by
     intro z hz
-    exact_mod_cast Finset.mem_insert_of_mem (by exact_mod_cast hz)
+    exact_mod_cast 𝒢                        (by exact_mod_cast hz)
   have hchain' : IsChain (· ≤ ·) (s : Set (Fin n → ℤ)) := hchain.mono hsub
-  have hmemw : w ∈ (insert w s : Finset (Fin n → ℤ)) := Finset.mem_insert_self _ _
+  have hmemw : w ∈ (insert w s : Finset (Fin n → ℤ)) := 𝒜                      _ _
   have hcomp : ∀ z ∈ s, z < w ∨ w < z := by
     intro z hz
     have hzw : z ≠ w := fun h => hws (h ▸ hz)
@@ -2182,21 +2195,21 @@ theorem exists_between_of_insert {w a b : Fin n → ℤ}
   -- The largest vertex below `w` and the smallest one above it.
   set L : Finset (Fin n → ℤ) := s.filter (fun z => z < w) with hL
   set R : Finset (Fin n → ℤ) := s.filter (fun z => w < z) with hR
-  have hLs : L ⊆ s := Finset.filter_subset _ _
-  have hRs : R ⊆ s := Finset.filter_subset _ _
-  have hLne : L.Nonempty := ⟨a, Finset.mem_filter.2 ⟨ha, haw⟩⟩
-  have hRne : R.Nonempty := ⟨b, Finset.mem_filter.2 ⟨hb, hwb⟩⟩
+  have hLs : L ⊆ s := 𝓿                    _ _
+  have hRs : R ⊆ s := 𝓿                    _ _
+  have hLne : L.Nonempty := ⟨a, 𝒬.2                 ⟨ha, haw⟩⟩
+  have hRne : R.Nonempty := ⟨b, 𝒬.2                 ⟨hb, hwb⟩⟩
   obtain ⟨x, hxL, hxmax⟩ :=
     exists_isGreatest_of_isChain hLne (hchain'.mono (by exact_mod_cast hLs))
   obtain ⟨y, hyR, hymin⟩ :=
     exists_isLeast_of_isChain hRne (hchain'.mono (by exact_mod_cast hRs))
-  obtain ⟨hxs, hxw⟩ := Finset.mem_filter.1 hxL
-  obtain ⟨hys, hwy⟩ := Finset.mem_filter.1 hyR
+  obtain ⟨hxs, hxw⟩ := 𝒬.1                 hxL
+  obtain ⟨hys, hwy⟩ := 𝒬.1                 hyR
   refine ⟨x, hxs, y, hys, hxw, hwy, ?_⟩
   rintro z hz ⟨hxz, hzy⟩
   rcases hcomp z hz with h | h
-  · exact absurd (lt_of_lt_of_le hxz (hxmax z (Finset.mem_filter.2 ⟨hz, h⟩))) (lt_irrefl x)
-  · exact absurd (lt_of_lt_of_le hzy (hymin z (Finset.mem_filter.2 ⟨hz, h⟩))) (lt_irrefl z)
+  · exact absurd (lt_of_lt_of_le hxz (hxmax z (𝒬.2                 ⟨hz, h⟩))) (lt_irrefl x)
+  · exact absurd (lt_of_lt_of_le hzy (hymin z (𝒬.2                 ⟨hz, h⟩))) (lt_irrefl z)
 
 /-- A vertex above the whole simplex is one unit step above its greatest vertex. -/
 theorem IsSimplex.exists_eq_top_add_single {w a b : Fin n → ℤ}
@@ -2206,18 +2219,18 @@ theorem IsSimplex.exists_eq_top_add_single {w a b : Fin n → ℤ}
     ∃ i, b i + 1 = w i ∧ ∀ j, j ≠ i → b j = w j := by
   have hbot' : ∀ z ∈ insert w s, a ≤ z := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact le_trans (hbot b hb) hbw.le
     · exact hbot z hzs
   have htop' : ∀ z ∈ insert w s, z ≤ w := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact le_rfl
     · exact le_trans (htop z hzs) hbw.le
-  refine ht.exists_eq_add_single (Finset.mem_insert_of_mem ha) hbot' htop' hcard
-    (Finset.mem_insert_of_mem hb) (Finset.mem_insert_self _ _) hbw ?_
+  refine ht.exists_eq_add_single (𝒢                        ha) hbot' htop' hcard
+    (𝒢                        hb) (𝒜                      _ _) hbw ?_
   rintro z hz ⟨hbz, hzw⟩
-  rcases Finset.mem_insert.1 hz with rfl | hzs
+  rcases 𝒞.1                 hz with rfl | hzs
   · exact absurd hzw (lt_irrefl _)
   · exact absurd (lt_of_lt_of_le hbz (htop z hzs)) (lt_irrefl b)
 
@@ -2229,18 +2242,18 @@ theorem IsSimplex.exists_eq_add_single_bot {w a b : Fin n → ℤ}
     ∃ i, w i + 1 = a i ∧ ∀ j, j ≠ i → w j = a j := by
   have hbot' : ∀ z ∈ insert w s, w ≤ z := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact le_rfl
     · exact le_of_lt (lt_of_lt_of_le hwa (hbot z hzs))
   have htop' : ∀ z ∈ insert w s, z ≤ b := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact le_trans hwa.le (htop a ha)
     · exact htop z hzs
-  refine ht.exists_eq_add_single (Finset.mem_insert_self _ _) hbot' htop' hcard
-    (Finset.mem_insert_self _ _) (Finset.mem_insert_of_mem ha) hwa ?_
+  refine ht.exists_eq_add_single (𝒜                      _ _) hbot' htop' hcard
+    (𝒜                      _ _) (𝒢                        ha) hwa ?_
   rintro z hz ⟨hwz, hza⟩
-  rcases Finset.mem_insert.1 hz with rfl | hzs
+  rcases 𝒞.1                 hz with rfl | hzs
   · exact absurd hwz (lt_irrefl _)
   · exact absurd (lt_of_lt_of_le hza (hbot z hzs)) (lt_irrefl z)
 
@@ -2250,7 +2263,7 @@ theorem IsSimplex.const_of_insert_bot {w a : Fin n → ℤ} {p : Fin n}
     (hwp : w p + 1 = a p) : ∀ z ∈ s, z p = a p := by
   intro z hz
   have h1 : z p - w p ≤ 1 :=
-    ht.sub_le_one w (Finset.mem_insert_self _ _) z (Finset.mem_insert_of_mem hz) p
+    ht.sub_le_one w (𝒜                      _ _) z (𝒢                        hz) p
   have h2 : a p ≤ z p := Pi.le_def.1 (hbot z hz) p
   omega
 
@@ -2260,7 +2273,7 @@ theorem IsSimplex.const_of_insert_top {w b : Fin n → ℤ} {p : Fin n}
     (hwp : b p + 1 = w p) : ∀ z ∈ s, z p = b p := by
   intro z hz
   have h1 : w p - z p ≤ 1 :=
-    ht.sub_le_one z (Finset.mem_insert_of_mem hz) w (Finset.mem_insert_self _ _) p
+    ht.sub_le_one z (𝒢                        hz) w (𝒜                      _ _) p
   have h2 : z p ≤ b p := Pi.le_def.1 (htop z hz) p
   omega
 
@@ -2270,10 +2283,10 @@ The vertices that extend a simplex differ from one of its vertices in a single c
 by one. -/
 
 /-- The point obtained from `x` by raising the coordinate `p` by one. -/
-def raise (x : Fin n → ℤ) (p : Fin n) : Fin n → ℤ := Function.update x p (x p + 1)
+def raise (x : Fin n → ℤ) (p : Fin n) : Fin n → ℤ := 𝔁               x p (x p + 1)
 
 /-- The point obtained from `x` by lowering the coordinate `p` by one. -/
-def lower (x : Fin n → ℤ) (p : Fin n) : Fin n → ℤ := Function.update x p (x p - 1)
+def lower (x : Fin n → ℤ) (p : Fin n) : Fin n → ℤ := 𝔁               x p (x p - 1)
 
 /-- Raising changes the chosen coordinate. -/
 @[simp]
@@ -2322,10 +2335,10 @@ theorem IsExtremal.neg (h : IsExtremal N s) : IsExtremal N (-s) := by
   refine ⟨c, ?_⟩
   rcases hc with hc | hc
   · refine Or.inr fun z hz => ?_
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_neg.1 hz
+    obtain ⟨y, hy, rfl⟩ := 𝒵.1              hz
     simp [hc y hy]
   · refine Or.inl fun z hz => ?_
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_neg.1 hz
+    obtain ⟨y, hy, rfl⟩ := 𝒵.1              hz
     simp [hc y hy]
 
 /-- **Reflection has no fixed extremal face.**  An extremal face and its reflection differ,
@@ -2334,7 +2347,7 @@ theorem IsExtremal.neg_ne (h : IsExtremal N s) (hs : s.Nonempty) (hN : 0 < N) : 
   obtain ⟨c, hc⟩ := h
   obtain ⟨z, hz⟩ := hs
   intro hcon
-  have hmem : -z ∈ s := hcon ▸ Finset.mem_neg.2 ⟨z, hz, rfl⟩
+  have hmem : -z ∈ s := hcon ▸ 𝒵.2              ⟨z, hz, rfl⟩
   have hN' : (0 : ℤ) < (N : ℤ) := by exact_mod_cast hN
   rcases hc with hc | hc
   · have h1 := hc z hz
@@ -2437,11 +2450,11 @@ theorem signs_insert_subset {w : Fin n → ℤ}
   rintro ⟨i, c⟩ hp
   cases c
   · obtain ⟨x, hx, hxi⟩ := mem_signs_false.1 hp
-    rcases Finset.mem_insert.1 hx with rfl | hxs
+    rcases 𝒞.1                 hx with rfl | hxs
     · exact mem_signs_false.2 ((h i).2 hxi)
     · exact mem_signs_false.2 ⟨x, hxs, hxi⟩
   · obtain ⟨x, hx, hxi⟩ := mem_signs_true.1 hp
-    rcases Finset.mem_insert.1 hx with rfl | hxs
+    rcases 𝒞.1                 hx with rfl | hxs
     · exact mem_signs_true.2 ((h i).1 hxi)
     · exact mem_signs_true.2 ⟨x, hxs, hxi⟩
 
@@ -2495,19 +2508,19 @@ theorem IsSimplex.not_lt_of_insert {w a b : Fin n → ℤ} (ht : IsSimplex N (in
     (hcard : (directions (insert w s)).card ≤ (step a b).card) : ¬ w < a := by
   intro hwa
   obtain ⟨p, hp⟩ : ∃ p, w p < a p := by
-    obtain ⟨p, hp⟩ := Function.ne_iff.1 hwa.ne
+    obtain ⟨p, hp⟩ := 𝓌.1               hwa.ne
     exact ⟨p, lt_of_le_of_ne (Pi.le_def.1 hwa.le p) hp⟩
   have hab : a p ≤ b p := Pi.le_def.1 (htop a ha) p
   by_cases hmem : p ∈ step a b
   · rw [mem_step] at hmem
-    have := ht.sub_le_one w (Finset.mem_insert_self _ _) b (Finset.mem_insert_of_mem hb) p
+    have := ht.sub_le_one w (𝒜                      _ _) b (𝒢                        hb) p
     omega
   · have hsub : step a b ⊆ step w b := step_subset_step_base hwa.le
     have hpw : p ∈ step w b := mem_step.2 (by omega)
     have h1 : (step w b).card ≤ (directions (insert w s)).card :=
-      Finset.card_le_card (step_subset_directions (Finset.mem_insert_self _ _)
-        (Finset.mem_insert_of_mem hb))
-    have h2 := Finset.card_lt_card (ssubset_iff_of_subset hsub |>.2 ⟨p, hpw, hmem⟩)
+      𝒥                   (step_subset_directions (𝒜                      _ _)
+        (𝒢                        hb))
+    have h2 := 𝓜                   (ssubset_iff_of_subset hsub |>.2 ⟨p, hpw, hmem⟩)
     omega
 
 /-- If the enlarged simplex has no more directions than the total step set has
@@ -2517,19 +2530,19 @@ theorem IsSimplex.not_gt_of_insert {w a b : Fin n → ℤ} (ht : IsSimplex N (in
     (hcard : (directions (insert w s)).card ≤ (step a b).card) : ¬ b < w := by
   intro hbw
   obtain ⟨p, hp⟩ : ∃ p, b p < w p := by
-    obtain ⟨p, hp⟩ := Function.ne_iff.1 hbw.ne
+    obtain ⟨p, hp⟩ := 𝓌.1               hbw.ne
     exact ⟨p, lt_of_le_of_ne (Pi.le_def.1 hbw.le p) hp⟩
   have hab : a p ≤ b p := Pi.le_def.1 (hbot b hb) p
   by_cases hmem : p ∈ step a b
   · rw [mem_step] at hmem
-    have := ht.sub_le_one a (Finset.mem_insert_of_mem ha) w (Finset.mem_insert_self _ _) p
+    have := ht.sub_le_one a (𝒢                        ha) w (𝒜                      _ _) p
     omega
   · have hsub : step a b ⊆ step a w := step_subset_step hbw.le
     have hpw : p ∈ step a w := mem_step.2 (by omega)
     have h1 : (step a w).card ≤ (directions (insert w s)).card :=
-      Finset.card_le_card (step_subset_directions (Finset.mem_insert_of_mem ha)
-        (Finset.mem_insert_self _ _))
-    have h2 := Finset.card_lt_card (ssubset_iff_of_subset hsub |>.2 ⟨p, hpw, hmem⟩)
+      𝒥                   (step_subset_directions (𝒢                        ha)
+        (𝒜                      _ _))
+    have h2 := 𝓜                   (ssubset_iff_of_subset hsub |>.2 ⟨p, hpw, hmem⟩)
     omega
 
 /-- A saturated simplex admits no new vertex between its least and its greatest. -/
@@ -2539,16 +2552,16 @@ theorem IsSimplex.not_between_of_saturated {w a b : Fin n → ℤ}
     (hcard : s.card = (step a b).card + 1) : False := by
   have hbot' : ∀ z ∈ insert w s, a ≤ z := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact haw
     · exact hbot z hzs
   have htop' : ∀ z ∈ insert w s, z ≤ b := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact hwb
     · exact htop z hzs
-  have h := ht.card_le_card_step_succ (Finset.mem_insert_of_mem ha) hbot' htop'
-  rw [Finset.card_insert_of_notMem hws] at h
+  have h := ht.card_le_card_step_succ (𝒢                        ha) hbot' htop'
+  rw [𝒪                            hws] at h
   omega
 
 /- ### Counting the extensions
@@ -2567,27 +2580,27 @@ noncomputable def extensions (N : ℕ) (s : Finset (Fin n → ℤ)) (t : Finset 
 theorem mem_extensions {t : Finset (Label n)} {w : Fin n → ℤ} :
     w ∈ extensions N s t ↔ w ∉ s ∧ IsSimplex N (insert w s) ∧ signs (insert w s) ⊆ t := by
   classical
-  rw [extensions, Finset.mem_filter]
-  exact ⟨fun h => h.2, fun h => ⟨h.2.1.subset_grid (Finset.mem_insert_self _ _), h⟩⟩
+  rw [extensions, 𝒬                ]
+  exact ⟨fun h => h.2, fun h => ⟨h.2.1.subset_grid (𝒜                      _ _), h⟩⟩
 
 /-- An extension has no more directions than the allowed labels. -/
 theorem card_directions_insert_le {t : Finset (Label n)} {w : Fin n → ℤ}
     (hw : w ∈ extensions N s t) : (directions (insert w s)).card ≤ t.card := by
   obtain ⟨-, ht, hsub⟩ := mem_extensions.1 hw
   rw [← ht.card_signs]
-  exact Finset.card_le_card hsub
+  exact 𝒥                   hsub
 
 /-- **A simplex with one more vertex than it has directions has no extension keeping its
 signs.**  This is the shape of a happy simplex with a repeated label. -/
 theorem extensions_eq_empty (hs : IsSimplex N s)
     (hcard : s.card = (directions s).card + 1) : extensions N s (signs s) = ∅ := by
-  rw [Finset.eq_empty_iff_forall_notMem]
+  rw [𝕒                                ]
   intro w hw
   obtain ⟨hws, ht, -⟩ := mem_extensions.1 hw
   have h1 : (directions (insert w s)).card ≤ (signs s).card := card_directions_insert_le hw
   rw [hs.card_signs] at h1
   have h2 := ht.card_le_card_directions_succ
-  rw [Finset.card_insert_of_notMem hws] at h2
+  rw [𝒪                            hws] at h2
   omega
 
 /-- A coordinate carrying neither sign vanishes on the simplex. -/
@@ -2624,28 +2637,28 @@ theorem extensions_eq_singleton_raise (hs : IsSimplex N s) (hN : 0 < N)
         cases d
         · exfalso
           obtain ⟨z, hz, hzi⟩ := mem_signs_false.1 hq
-          rcases Finset.mem_insert.1 hz with rfl | hzs
+          rcases 𝒞.1                 hz with rfl | hzs
           · rw [raise_apply_self] at hzi; omega
           · rw [hzero z hzs] at hzi; omega
-        · exact Finset.mem_insert_self _ _
-      · refine Finset.mem_insert_of_mem ?_
+        · exact 𝒜                      _ _
+      · refine 𝒢                        ?_
         cases d
         · obtain ⟨z, hz, hzi⟩ := mem_signs_false.1 hq
-          rcases Finset.mem_insert.1 hz with rfl | hzs
+          rcases 𝒞.1                 hz with rfl | hzs
           · exact mem_signs_false.2 ⟨b, hb, by rwa [raise_apply_of_ne _ hij] at hzi⟩
           · exact mem_signs_false.2 ⟨z, hzs, hzi⟩
         · obtain ⟨z, hz, hzi⟩ := mem_signs_true.1 hq
-          rcases Finset.mem_insert.1 hz with rfl | hzs
+          rcases 𝒞.1                 hz with rfl | hzs
           · exact mem_signs_true.2 ⟨b, hb, by rwa [raise_apply_of_ne _ hij] at hzi⟩
           · exact mem_signs_true.2 ⟨z, hzs, hzi⟩
-  refine Finset.eq_singleton_iff_unique_mem.2 ⟨hmem, fun w hw => ?_⟩
+  refine 𝓥.2                                  ⟨hmem, fun w hw => ?_⟩
   obtain ⟨hws, ht, hsub⟩ := mem_extensions.1 hw
-  have hcardins : (insert w s).card = s.card + 1 := Finset.card_insert_of_notMem hws
+  have hcardins : (insert w s).card = s.card + 1 := 𝒪                            hws
   have hdle : (directions (insert w s)).card ≤ (directions s).card + 1 := by
     rw [← ht.card_signs]
     calc (signs (insert w s)).card ≤ (insert ((j, true) : Label n) (signs s)).card :=
-          Finset.card_le_card hsub
-      _ ≤ (signs s).card + 1 := Finset.card_insert_le _ _
+          𝒥                   hsub
+      _ ≤ (signs s).card + 1 := 𝓾                     _ _
       _ = (directions s).card + 1 := by rw [hs.card_signs]
   have hdge := ht.card_le_card_directions_succ
   have hdeq : (directions (insert w s)).card = (directions s).card + 1 := by omega
@@ -2653,24 +2666,24 @@ theorem extensions_eq_singleton_raise (hs : IsSimplex N s) (hN : 0 < N)
     rcases lt_trichotomy (w j) 0 with h | h | h
     · exfalso
       have hq : ((j, false) : Label n) ∈ signs (insert w s) :=
-        mem_signs_false.2 ⟨w, Finset.mem_insert_self _ _, h⟩
-      rcases Finset.mem_insert.1 (hsub hq) with heq | hq'
+        mem_signs_false.2 ⟨w, 𝒜                      _ _, h⟩
+      rcases 𝒞.1                 (hsub hq) with heq | hq'
       · exact absurd heq (by simp)
       · exact hneg hq'
     · exfalso
       have hsub' : signs (insert w s) ⊆ signs s := by
         intro q hq
-        rcases Finset.mem_insert.1 (hsub hq) with heq | hq'
+        rcases 𝒞.1                 (hsub hq) with heq | hq'
         · exfalso
           subst heq
           obtain ⟨z, hz, hzi⟩ := mem_signs_true.1 hq
-          rcases Finset.mem_insert.1 hz with rfl | hzs
+          rcases 𝒞.1                 hz with rfl | hzs
           · omega
           · rw [hzero z hzs] at hzi; omega
         · exact hq'
       have hdsub : directions (insert w s) ⊆ directions s :=
-        Finset.image_subset_image hsub'
-      have := Finset.card_le_card hdsub
+        𝓆                         hsub'
+      have := 𝒥                   hdsub
       omega
     · exact h
   have hbw : b < w := by
@@ -2678,22 +2691,22 @@ theorem extensions_eq_singleton_raise (hs : IsSimplex N s) (hN : 0 < N)
       intro hcon
       rw [← hcon] at hwj
       omega
-    rcases ht.chain (Finset.mem_insert_of_mem hb) (Finset.mem_insert_self _ _) hne with h | h
+    rcases ht.chain (𝒢                        hb) (𝒜                      _ _) hne with h | h
     · exact lt_of_le_of_ne h hne
     · exact absurd (Pi.le_def.1 h j) (by omega)
   have hbot' : ∀ z ∈ insert w s, a ≤ z := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact le_trans (hbot b hb) hbw.le
     · exact hbot z hzs
   have htop' : ∀ z ∈ insert w s, z ≤ w := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact le_rfl
     · exact le_trans (htop z hzs) hbw.le
   have hstep : (insert w s).card = (step a w).card + 1 :=
-    ht.card_eq_card_step_succ (Finset.mem_insert_of_mem ha) hbot'
-      (Finset.mem_insert_self _ _) htop' (by omega)
+    ht.card_eq_card_step_succ (𝒢                        ha) hbot'
+      (𝒜                      _ _) htop' (by omega)
   obtain ⟨i, hi1, hi2⟩ := ht.exists_eq_top_add_single ha hbot hb htop hbw hstep
   have hij : i = j := by
     by_contra hcon
@@ -2728,30 +2741,30 @@ theorem extensions_eq_singleton_lower (hs : IsSimplex N s) (hN : 0 < N)
       by_cases hij : i = j
       · subst hij
         cases d
-        · exact Finset.mem_insert_self _ _
+        · exact 𝒜                      _ _
         · exfalso
           obtain ⟨z, hz, hzi⟩ := mem_signs_true.1 hq
-          rcases Finset.mem_insert.1 hz with rfl | hzs
+          rcases 𝒞.1                 hz with rfl | hzs
           · rw [lower_apply_self] at hzi; omega
           · rw [hzero z hzs] at hzi; omega
-      · refine Finset.mem_insert_of_mem ?_
+      · refine 𝒢                        ?_
         cases d
         · obtain ⟨z, hz, hzi⟩ := mem_signs_false.1 hq
-          rcases Finset.mem_insert.1 hz with rfl | hzs
+          rcases 𝒞.1                 hz with rfl | hzs
           · exact mem_signs_false.2 ⟨a, ha, by rwa [lower_apply_of_ne _ hij] at hzi⟩
           · exact mem_signs_false.2 ⟨z, hzs, hzi⟩
         · obtain ⟨z, hz, hzi⟩ := mem_signs_true.1 hq
-          rcases Finset.mem_insert.1 hz with rfl | hzs
+          rcases 𝒞.1                 hz with rfl | hzs
           · exact mem_signs_true.2 ⟨a, ha, by rwa [lower_apply_of_ne _ hij] at hzi⟩
           · exact mem_signs_true.2 ⟨z, hzs, hzi⟩
-  refine Finset.eq_singleton_iff_unique_mem.2 ⟨hmem, fun w hw => ?_⟩
+  refine 𝓥.2                                  ⟨hmem, fun w hw => ?_⟩
   obtain ⟨hws, ht, hsub⟩ := mem_extensions.1 hw
-  have hcardins : (insert w s).card = s.card + 1 := Finset.card_insert_of_notMem hws
+  have hcardins : (insert w s).card = s.card + 1 := 𝒪                            hws
   have hdle : (directions (insert w s)).card ≤ (directions s).card + 1 := by
     rw [← ht.card_signs]
     calc (signs (insert w s)).card ≤ (insert ((j, false) : Label n) (signs s)).card :=
-          Finset.card_le_card hsub
-      _ ≤ (signs s).card + 1 := Finset.card_insert_le _ _
+          𝒥                   hsub
+      _ ≤ (signs s).card + 1 := 𝓾                     _ _
       _ = (directions s).card + 1 := by rw [hs.card_signs]
   have hdge := ht.card_le_card_directions_succ
   have hdeq : (directions (insert w s)).card = (directions s).card + 1 := by omega
@@ -2761,22 +2774,22 @@ theorem extensions_eq_singleton_lower (hs : IsSimplex N s) (hN : 0 < N)
     · exfalso
       have hsub' : signs (insert w s) ⊆ signs s := by
         intro q hq
-        rcases Finset.mem_insert.1 (hsub hq) with heq | hq'
+        rcases 𝒞.1                 (hsub hq) with heq | hq'
         · exfalso
           subst heq
           obtain ⟨z, hz, hzi⟩ := mem_signs_false.1 hq
-          rcases Finset.mem_insert.1 hz with rfl | hzs
+          rcases 𝒞.1                 hz with rfl | hzs
           · omega
           · rw [hzero z hzs] at hzi; omega
         · exact hq'
       have hdsub : directions (insert w s) ⊆ directions s :=
-        Finset.image_subset_image hsub'
-      have := Finset.card_le_card hdsub
+        𝓆                         hsub'
+      have := 𝒥                   hdsub
       omega
     · exfalso
       have hq : ((j, true) : Label n) ∈ signs (insert w s) :=
-        mem_signs_true.2 ⟨w, Finset.mem_insert_self _ _, h⟩
-      rcases Finset.mem_insert.1 (hsub hq) with heq | hq'
+        mem_signs_true.2 ⟨w, 𝒜                      _ _, h⟩
+      rcases 𝒞.1                 (hsub hq) with heq | hq'
       · exact absurd heq (by simp)
       · exact hpos hq'
   have hwa : w < a := by
@@ -2784,22 +2797,22 @@ theorem extensions_eq_singleton_lower (hs : IsSimplex N s) (hN : 0 < N)
       intro hcon
       rw [hcon] at hwj
       omega
-    rcases ht.chain (Finset.mem_insert_self _ _) (Finset.mem_insert_of_mem ha) hne with h | h
+    rcases ht.chain (𝒜                      _ _) (𝒢                        ha) hne with h | h
     · exact lt_of_le_of_ne h hne
     · exact absurd (Pi.le_def.1 h j) (by omega)
   have hbot' : ∀ z ∈ insert w s, w ≤ z := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact le_rfl
     · exact le_trans hwa.le (hbot z hzs)
   have htop' : ∀ z ∈ insert w s, z ≤ b := by
     intro z hz
-    rcases Finset.mem_insert.1 hz with rfl | hzs
+    rcases 𝒞.1                 hz with rfl | hzs
     · exact le_trans hwa.le (htop a ha)
     · exact htop z hzs
   have hstep : (insert w s).card = (step w b).card + 1 :=
-    ht.card_eq_card_step_succ (Finset.mem_insert_self _ _) hbot'
-      (Finset.mem_insert_of_mem hb) htop' (by omega)
+    ht.card_eq_card_step_succ (𝒜                      _ _) hbot'
+      (𝒢                        hb) htop' (by omega)
   obtain ⟨i, hi1, hi2⟩ := ht.exists_eq_add_single_bot ha hbot htop hwa hstep
   have hij : i = j := by
     by_contra hcon
@@ -2830,9 +2843,9 @@ theorem card_extensions_eq_one (hs : IsSimplex N s) (hN : 0 < N)
     · simpa [negLabel] using hl'
   cases d
   · obtain ⟨a, ha, hbot⟩ := hs.exists_bot
-    rw [extensions_eq_singleton_lower hs hN hcard ha hbot hpos hneg, Finset.card_singleton]
+    rw [extensions_eq_singleton_lower hs hN hcard ha hbot hpos hneg, 𝒶                    ]
   · obtain ⟨b, hb, htop⟩ := hs.exists_top
-    rw [extensions_eq_singleton_raise hs hN hcard hb htop hpos hneg, Finset.card_singleton]
+    rw [extensions_eq_singleton_raise hs hN hcard hb htop hpos hneg, 𝒶                    ]
 
 /- ### Simplices with as many vertices as directions
 
@@ -2856,38 +2869,38 @@ theorem card_extensions_eq_two_of_full (hs : IsSimplex N s) {a b : Fin n → ℤ
     (extensions N s (signs s)).card = 2 := by
   classical
   -- the ranks of `s` miss exactly one value below `s.card`
-  have hrsub : s.image (rank a) ⊆ Finset.range (s.card + 1) := by
+  have hrsub : s.image (rank a) ⊆ 𝓈            (s.card + 1) := by
     intro c hc
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hc
-    refine Finset.mem_range.2 (Nat.lt_succ_of_le ?_)
+    obtain ⟨x, hx, rfl⟩ := 𝒲.1                hc
+    refine 𝓅.2                (𝓊                 ?_)
     rw [← hfull]
-    exact Finset.card_le_card (step_subset_step (htop x hx))
+    exact 𝒥                   (step_subset_step (htop x hx))
   have hrcard : (s.image (rank a)).card = s.card :=
-    Finset.card_image_of_injOn (hs.injOn_rank ha hbot)
-  have hmiss : (Finset.range (s.card + 1) \ s.image (rank a)).card = 1 := by
-    rw [Finset.card_sdiff_of_subset hrsub, Finset.card_range, hrcard]
+    𝒽                          (hs.injOn_rank ha hbot)
+  have hmiss : (𝓈            (s.card + 1) \ s.image (rank a)).card = 1 := by
+    rw [𝓃                           hrsub, 𝓨                , hrcard]
     omega
-  obtain ⟨r, hr⟩ := Finset.card_eq_one.1 hmiss
-  have hrmem : r ∈ Finset.range (s.card + 1) ∧ r ∉ s.image (rank a) :=
-    Finset.mem_sdiff.1 (by rw [hr]; exact Finset.mem_singleton_self r)
+  obtain ⟨r, hr⟩ := 𝒻.1                  hmiss
+  have hrmem : r ∈ 𝓈            (s.card + 1) ∧ r ∉ s.image (rank a) :=
+    𝒹.1                (by rw [hr]; exact 𝒳                         r)
   have hrothers : ∀ c, c ≤ s.card → c ≠ r → ∃ z ∈ s, rank a z = c := by
     intro c hc hcr
     have hcimg : c ∈ s.image (rank a) := by
       by_contra hcon
-      have hmem : c ∈ Finset.range (s.card + 1) \ s.image (rank a) :=
-        Finset.mem_sdiff.2 ⟨Finset.mem_range.2 (by omega), hcon⟩
+      have hmem : c ∈ 𝓈            (s.card + 1) \ s.image (rank a) :=
+        𝒹.2                ⟨𝓅.2                (by omega), hcon⟩
       rw [hr] at hmem
-      exact hcr (Finset.mem_singleton.1 hmem)
-    obtain ⟨z, hz, hzc⟩ := Finset.mem_image.1 hcimg
+      exact hcr (𝒯.1                    hmem)
+    obtain ⟨z, hz, hzc⟩ := 𝒲.1                hcimg
     exact ⟨z, hz, hzc⟩
   have hr0 : r ≠ 0 := by
     intro h
-    exact hrmem.2 (Finset.mem_image.2 ⟨a, ha, by rw [rank_self, h]⟩)
+    exact hrmem.2 (𝒲.2                ⟨a, ha, by rw [rank_self, h]⟩)
   have hrk : r ≠ s.card := by
     intro h
-    exact hrmem.2 (Finset.mem_image.2 ⟨b, hb, by rw [h]; exact hfull⟩)
+    exact hrmem.2 (𝒲.2                ⟨b, hb, by rw [h]; exact hfull⟩)
   have hrlt : r < s.card := by
-    have := Finset.mem_range.1 hrmem.1
+    have := 𝓅.1                hrmem.1
     omega
   -- the two vertices on either side of the gap
   obtain ⟨x, hx, hxr⟩ := hrothers (r - 1) (by omega) (by omega)
@@ -2897,19 +2910,19 @@ theorem card_extensions_eq_two_of_full (hs : IsSimplex N s) {a b : Fin n → ℤ
     rintro z hz ⟨h1, h2⟩
     have h3 := hs.rank_lt_rank ha hbot hx hz h1
     have h4 := hs.rank_lt_rank ha hbot hz hy h2
-    exact hrmem.2 (Finset.mem_image.2 ⟨z, hz, by omega⟩)
+    exact hrmem.2 (𝒲.2                ⟨z, hz, by omega⟩)
   -- they differ by two unit steps
   have hstepsub : step a x ⊆ step a y := step_subset_step hxy.le
   have hxc : (step a x).card = r - 1 := hxr
   have hyc : (step a y).card = r + 1 := hyr
   have hdiff : (step a y \ step a x).card = 2 := by
-    rw [Finset.card_sdiff_of_subset hstepsub]
+    rw [𝓃                           hstepsub]
     omega
-  obtain ⟨p, q, hpq, hpq2⟩ := Finset.card_eq_two.1 hdiff
+  obtain ⟨p, q, hpq, hpq2⟩ := 𝕛.1                  hdiff
   have hpmem : p ∈ step a y ∧ p ∉ step a x :=
-    Finset.mem_sdiff.1 (by rw [hpq2]; exact Finset.mem_insert_self _ _)
+    𝒹.1                (by rw [hpq2]; exact 𝒜                      _ _)
   have hqmem : q ∈ step a y ∧ q ∉ step a x :=
-    Finset.mem_sdiff.1 (by rw [hpq2]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self q))
+    𝒹.1                (by rw [hpq2]; exact 𝒢                        (𝒳                         q))
   -- each of the two intermediate positions is an extension
   have hcand : ∀ p', p' ∈ step a y → p' ∉ step a x →
       raise x p' ∈ extensions N s (signs s) ∧ step a (raise x p') = insert p' (step a x) := by
@@ -2931,28 +2944,28 @@ theorem card_extensions_eq_two_of_full (hs : IsSimplex N s) {a b : Fin n → ℤ
     have hstep' : step a (raise x p') = insert p' (step a x) := by
       ext j
       rcases eq_or_ne j p' with rfl | hne
-      · refine ⟨fun _ => Finset.mem_insert_self _ _, fun _ => ?_⟩
+      · refine ⟨fun _ => 𝒜                      _ _, fun _ => ?_⟩
         rw [mem_step, raise_apply_self]
         omega
-      · rw [mem_step, raise_apply_of_ne _ hne, Finset.mem_insert]
+      · rw [mem_step, raise_apply_of_ne _ hne, 𝒞                ]
         simp only [hne, false_or, mem_step]
     refine ⟨mem_extensions.2 ⟨?_, hs.insert_between hx hy hle1 hle2 hcons,
       signs_insert_subset_of_between hx hy hle1 hle2⟩, hstep'⟩
     intro hcon
     have hrank : rank a (raise x p') = r := by
       show (step a (raise x p')).card = r
-      rw [hstep', Finset.card_insert_of_notMem hp2]
+      rw [hstep', 𝒪                            hp2]
       omega
-    exact hrmem.2 (Finset.mem_image.2 ⟨_, hcon, hrank⟩)
+    exact hrmem.2 (𝒲.2                ⟨_, hcon, hrank⟩)
   obtain ⟨hpext, -⟩ := hcand p hpmem.1 hpmem.2
   obtain ⟨hqext, -⟩ := hcand q hqmem.1 hqmem.2
   -- and there are no others
   have hsetf : extensions N s (signs s) = {raise x p, raise x q} := by
-    refine Finset.Subset.antisymm (fun w hw => ?_) (fun w hw => ?_)
+    refine 𝒿                      (fun w hw => ?_) (fun w hw => ?_)
     · obtain ⟨hws, ht, hsubs⟩ := mem_extensions.1 hw
       have hdle : (directions (insert w s)).card ≤ (step a b).card := by
         rw [← ht.card_signs]
-        calc (signs (insert w s)).card ≤ (signs s).card := Finset.card_le_card hsubs
+        calc (signs (insert w s)).card ≤ (signs s).card := 𝒥                   hsubs
           _ = (directions s).card := hs.card_signs
           _ = (step a b).card := by omega
       obtain ⟨x', hx', y', hy', hx'w, hwy', hcons'⟩ :=
@@ -2960,32 +2973,32 @@ theorem card_extensions_eq_two_of_full (hs : IsSimplex N s) {a b : Fin n → ℤ
           (ht.not_gt_of_insert ha hb hbot hdle)
       have hbot' : ∀ z ∈ insert w s, a ≤ z := by
         intro z hz
-        rcases Finset.mem_insert.1 hz with rfl | hzs
+        rcases 𝒞.1                 hz with rfl | hzs
         · exact le_trans (hbot x' hx') hx'w.le
         · exact hbot z hzs
       have htop' : ∀ z ∈ insert w s, z ≤ b := by
         intro z hz
-        rcases Finset.mem_insert.1 hz with rfl | hzs
+        rcases 𝒞.1                 hz with rfl | hzs
         · exact le_trans hwy'.le (htop y' hy')
         · exact htop z hzs
       -- the rank of the new vertex is the missing one
       have hrw : rank a w = r := by
         have hwle : rank a w ≤ s.card := by
           rw [← hfull]
-          exact Finset.card_le_card (step_subset_step (htop' w (Finset.mem_insert_self _ _)))
+          exact 𝒥                   (step_subset_step (htop' w (𝒜                      _ _)))
         by_contra hcon
         obtain ⟨z, hz, hzr⟩ := hrothers (rank a w) hwle hcon
-        have hwz : w = z := ht.injOn_rank (Finset.mem_insert_of_mem ha) hbot'
-          (Finset.mem_insert_self _ _) (Finset.mem_insert_of_mem hz) hzr.symm
+        have hwz : w = z := ht.injOn_rank (𝒢                        ha) hbot'
+          (𝒜                      _ _) (𝒢                        hz) hzr.symm
         exact hws (by rw [hwz]; exact hz)
       have h3 : r < rank a y' := by
         rw [← hrw]
-        exact ht.rank_lt_rank (Finset.mem_insert_of_mem ha) hbot'
-          (Finset.mem_insert_self _ _) (Finset.mem_insert_of_mem hy') hwy'
+        exact ht.rank_lt_rank (𝒢                        ha) hbot'
+          (𝒜                      _ _) (𝒢                        hy') hwy'
       have h1 : rank a x' < r := by
         rw [← hrw]
-        exact ht.rank_lt_rank (Finset.mem_insert_of_mem ha) hbot'
-          (Finset.mem_insert_of_mem hx') (Finset.mem_insert_self _ _) hx'w
+        exact ht.rank_lt_rank (𝒢                        ha) hbot'
+          (𝒢                        hx') (𝒜                      _ _) hx'w
       -- so the two neighbours are the two vertices on either side of the gap
       have hxx : x' = x := by
         by_contra hcon
@@ -3006,17 +3019,17 @@ theorem card_extensions_eq_two_of_full (hs : IsSimplex N s) {a b : Fin n → ℤ
       -- the new vertex adds exactly one of the two coordinates
       have hsub1 : step a x' ⊆ step a w := step_subset_step hx'w.le
       have hsub2 : step a w ⊆ step a y' := step_subset_step hwy'.le
-      obtain ⟨i, hi1, hi2⟩ := Finset.exists_eq_insert_iff.2
+      obtain ⟨i, hi1, hi2⟩ := 𝓂.2                          
         ⟨hsub1, show (step a x').card + 1 = (step a w).card by
           have : (step a w).card = r := hrw
           omega⟩
-      have hiw : i ∈ step a w := by rw [← hi2]; exact Finset.mem_insert_self _ _
-      have hi3 : i ∈ step a y' \ step a x' := Finset.mem_sdiff.2 ⟨hsub2 hiw, hi1⟩
+      have hiw : i ∈ step a w := by rw [← hi2]; exact 𝒜                      _ _
+      have hi3 : i ∈ step a y' \ step a x' := 𝒹.2                ⟨hsub2 hiw, hi1⟩
       rw [hpq2] at hi3
       have hweq : w = raise x' i := by
         refine funext fun j => ?_
-        have hwj := ht.eq_add_ite (Finset.mem_insert_of_mem ha) hbot'
-          (Finset.mem_insert_self _ _) j
+        have hwj := ht.eq_add_ite (𝒢                        ha) hbot'
+          (𝒜                      _ _) j
         have hxj := hs.eq_add_ite ha hbot hx' j
         rcases eq_or_ne j i with rfl | hne
         · rw [raise_apply_self, hwj, hxj, if_pos hiw, if_neg hi1]
@@ -3024,23 +3037,23 @@ theorem card_extensions_eq_two_of_full (hs : IsSimplex N s) {a b : Fin n → ℤ
         · rw [raise_apply_of_ne _ hne, hwj, hxj]
           have hiff : j ∈ step a w ↔ j ∈ step a x' := by
             rw [← hi2]
-            simp only [Finset.mem_insert, hne, false_or]
+            simp only [𝒞                , hne, false_or]
           by_cases hj : j ∈ step a x'
           · rw [if_pos (hiff.2 hj), if_pos hj]
           · rw [if_neg fun h => hj (hiff.1 h), if_neg hj]
-      rcases Finset.mem_insert.1 hi3 with rfl | hi4
-      · rw [hweq]; exact Finset.mem_insert_self _ _
-      · rw [Finset.mem_singleton] at hi4
+      rcases 𝒞.1                 hi3 with rfl | hi4
+      · rw [hweq]; exact 𝒜                      _ _
+      · rw [𝒯                   ] at hi4
         subst hi4
         rw [hweq]
-        exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-    · rcases Finset.mem_insert.1 hw with rfl | hw'
+        exact 𝒢                        (𝒳                         _)
+    · rcases 𝒞.1                 hw with rfl | hw'
       · exact hpext
-      · rw [Finset.mem_singleton] at hw'
+      · rw [𝒯                   ] at hw'
         subst hw'
         exact hqext
-  rw [hsetf, Finset.card_insert_of_notMem (by simpa using raise_ne_raise hpq),
-    Finset.card_singleton]
+  rw [hsetf, 𝒪                            (by simpa using raise_ne_raise hpq),
+    𝒶                    ]
 
 /-- A saturated simplex with as many vertices as directions has exactly one constant
 direction, and it is nonzero there. -/
@@ -3051,16 +3064,16 @@ theorem exists_const_direction {a b : Fin n → ℤ}
     ∃ c, (∀ i, i ∈ directions s → i ∉ step a b → i = c) ∧ (∀ z ∈ s, z c = a c) ∧
       a c ≠ 0 := by
   have hcs : (directions s \ step a b).card = 1 := by
-    rw [Finset.card_sdiff_of_subset hsub]
+    rw [𝓃                           hsub]
     omega
-  obtain ⟨c, hc⟩ := Finset.card_eq_one.1 hcs
+  obtain ⟨c, hc⟩ := 𝒻.1                  hcs
   obtain ⟨hcd, hcstep⟩ : c ∈ directions s ∧ c ∉ step a b :=
-    Finset.mem_sdiff.1 (by rw [hc]; exact Finset.mem_singleton_self c)
+    𝒹.1                (by rw [hc]; exact 𝒳                         c)
   refine ⟨c, ?_, const_of_not_mem_step hbot htop hcstep, ?_⟩
   · intro i hi1 hi2
-    have hmem : i ∈ directions s \ step a b := Finset.mem_sdiff.2 ⟨hi1, hi2⟩
+    have hmem : i ∈ directions s \ step a b := 𝒹.2                ⟨hi1, hi2⟩
     rw [hc] at hmem
-    exact Finset.mem_singleton.1 hmem
+    exact 𝒯.1                    hmem
   · obtain ⟨z, hz, hzc⟩ := mem_directions.1 hcd
     rwa [const_of_not_mem_step hbot htop hcstep z hz] at hzc
 
@@ -3097,10 +3110,10 @@ theorem extensions_subset_of_saturated (hs : IsSimplex N s) {a b : Fin n → ℤ
   obtain ⟨hws, ht, hsubs⟩ := mem_extensions.1 hw
   have hdle : (directions (insert w s)).card ≤ (step a b).card + 1 := by
     rw [← ht.card_signs]
-    calc (signs (insert w s)).card ≤ (signs s).card := Finset.card_le_card hsubs
+    calc (signs (insert w s)).card ≤ (signs s).card := 𝒥                   hsubs
       _ = (directions s).card := hs.card_signs
       _ = (step a b).card + 1 := by omega
-  have hcardins : (insert w s).card = s.card + 1 := Finset.card_insert_of_notMem hws
+  have hcardins : (insert w s).card = s.card + 1 := 𝒪                            hws
   -- the new vertex lies below the least or above the greatest one
   have hpos : w < a ∨ b < w := by
     by_cases h1 : w < a
@@ -3115,28 +3128,28 @@ theorem extensions_subset_of_saturated (hs : IsSimplex N s) {a b : Fin n → ℤ
   rcases hpos with hwa | hbw
   · have hbot' : ∀ z ∈ insert w s, w ≤ z := by
       intro z hz
-      rcases Finset.mem_insert.1 hz with rfl | hzs
+      rcases 𝒞.1                 hz with rfl | hzs
       · exact le_rfl
       · exact le_of_lt (lt_of_lt_of_le hwa (hbot z hzs))
     have htop' : ∀ z ∈ insert w s, z ≤ b := by
       intro z hz
-      rcases Finset.mem_insert.1 hz with rfl | hzs
+      rcases 𝒞.1                 hz with rfl | hzs
       · exact le_trans hwa.le (htop a ha)
       · exact htop z hzs
     have hstepw : (insert w s).card = (step w b).card + 1 := by
       have h1 : step a b ⊆ step w b := step_subset_step_base hwa.le
       have h2 : (step w b).card ≤ (directions (insert w s)).card :=
-        Finset.card_le_card (step_subset_directions (Finset.mem_insert_self _ _)
-          (Finset.mem_insert_of_mem hb))
-      have h3 := ht.card_le_card_step_succ (Finset.mem_insert_self _ _) hbot' htop'
-      have h4 := Finset.card_le_card h1
+        𝒥                   (step_subset_directions (𝒜                      _ _)
+          (𝒢                        hb))
+      have h3 := ht.card_le_card_step_succ (𝒜                      _ _) hbot' htop'
+      have h4 := 𝒥                   h1
       omega
     obtain ⟨i, hi1, hi2⟩ := ht.exists_eq_add_single_bot ha hbot htop hwa hstepw
     have hconsti : ∀ z ∈ s, z i = a i := ht.const_of_insert_bot hbot hi1
     have hai : a i ≠ 0 := by
       intro h0
       have hmem : ((i, false) : Label n) ∈ signs (insert w s) :=
-        mem_signs_false.2 ⟨w, Finset.mem_insert_self _ _, by omega⟩
+        mem_signs_false.2 ⟨w, 𝒜                      _ _, by omega⟩
       obtain ⟨z, hz, hzi⟩ := mem_signs_false.1 (hsubs hmem)
       rw [hconsti z hz] at hzi
       omega
@@ -3152,31 +3165,31 @@ theorem extensions_subset_of_saturated (hs : IsSimplex N s) {a b : Fin n → ℤ
       · rw [lower_apply_self]; omega
       · rw [lower_apply_of_ne _ hne]; exact hi2 j hne
     rw [hweq]
-    exact Finset.mem_insert_self _ _
+    exact 𝒜                      _ _
   · have hbot' : ∀ z ∈ insert w s, a ≤ z := by
       intro z hz
-      rcases Finset.mem_insert.1 hz with rfl | hzs
+      rcases 𝒞.1                 hz with rfl | hzs
       · exact le_trans (hbot b hb) hbw.le
       · exact hbot z hzs
     have htop' : ∀ z ∈ insert w s, z ≤ w := by
       intro z hz
-      rcases Finset.mem_insert.1 hz with rfl | hzs
+      rcases 𝒞.1                 hz with rfl | hzs
       · exact le_rfl
       · exact le_trans (htop z hzs) hbw.le
     have hstepw : (insert w s).card = (step a w).card + 1 := by
       have h1 : step a b ⊆ step a w := step_subset_step hbw.le
       have h2 : (step a w).card ≤ (directions (insert w s)).card :=
-        Finset.card_le_card (step_subset_directions (Finset.mem_insert_of_mem ha)
-          (Finset.mem_insert_self _ _))
-      have h3 := ht.card_le_card_step_succ (Finset.mem_insert_of_mem ha) hbot' htop'
-      have h4 := Finset.card_le_card h1
+        𝒥                   (step_subset_directions (𝒢                        ha)
+          (𝒜                      _ _))
+      have h3 := ht.card_le_card_step_succ (𝒢                        ha) hbot' htop'
+      have h4 := 𝒥                   h1
       omega
     obtain ⟨i, hi1, hi2⟩ := ht.exists_eq_top_add_single ha hbot hb htop hbw hstepw
     have hconsti : ∀ z ∈ s, z i = b i := ht.const_of_insert_top htop hi1
     have hbi : b i ≠ 0 := by
       intro h0
       have hmem : ((i, true) : Label n) ∈ signs (insert w s) :=
-        mem_signs_true.2 ⟨w, Finset.mem_insert_self _ _, by omega⟩
+        mem_signs_true.2 ⟨w, 𝒜                      _ _, by omega⟩
       obtain ⟨z, hz, hzi⟩ := mem_signs_true.1 (hsubs hmem)
       rw [hconsti z hz] at hzi
       omega
@@ -3192,7 +3205,7 @@ theorem extensions_subset_of_saturated (hs : IsSimplex N s) {a b : Fin n → ℤ
       · rw [raise_apply_self]; omega
       · rw [raise_apply_of_ne _ hne]; exact (hi2 j hne).symm
     rw [hweq]
-    exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+    exact 𝒢                        (𝒳                         _)
 
 /-- **A simplex with as many vertices as directions and no extremal coordinate has exactly
 two extensions keeping its signs.** -/
@@ -3203,7 +3216,7 @@ theorem card_extensions_eq_two (hs : IsSimplex N s)
   obtain ⟨b, hb, htop⟩ := hs.exists_top
   have hsub : step a b ⊆ directions s := step_subset_directions ha hb
   have hle : s.card ≤ (step a b).card + 1 := hs.card_le_card_step_succ ha hbot htop
-  have hle2 : (step a b).card ≤ (directions s).card := Finset.card_le_card hsub
+  have hle2 : (step a b).card ≤ (directions s).card := 𝒥                   hsub
   rcases eq_or_lt_of_le hle2 with heq | hlt
   · exact card_extensions_eq_two_of_full hs ha hbot hb htop hcard (by omega)
   · have hsat : s.card = (step a b).card + 1 := by omega
@@ -3221,21 +3234,21 @@ theorem card_extensions_eq_two (hs : IsSimplex N s)
       raise_mem_extensions hs hb htop (fun z hz => by rw [hconst z hz, hbc]) (by omega)
         (by omega)
     have hset : extensions N s (signs s) = {lower a c, raise b c} :=
-      Finset.Subset.antisymm
+      𝒿                     
         (extensions_subset_of_saturated hs ha hbot hb htop hcard hsat huniq) (by
           intro w hw
-          rcases Finset.mem_insert.1 hw with rfl | hw'
+          rcases 𝒞.1                 hw with rfl | hw'
           · exact h1
-          · rw [Finset.mem_singleton] at hw'
+          · rw [𝒯                   ] at hw'
             subst hw'
             exact h2)
     have hne2 : lower a c ∉ ({raise b c} : Finset (Fin n → ℤ)) := by
-      simp only [Finset.mem_singleton]
+      simp only [𝒯                   ]
       intro hcon
       have h := congrFun hcon c
       rw [lower_apply_self, raise_apply_self, hbc] at h
       omega
-    rw [hset, Finset.card_insert_of_notMem hne2, Finset.card_singleton]
+    rw [hset, 𝒪                            hne2, 𝒶                    ]
 
 /-- **A simplex with as many vertices as directions and one extremal coordinate has exactly
 one extension keeping its signs.**  The cube blocks the other one. -/
@@ -3248,7 +3261,7 @@ theorem card_extensions_eq_one_of_isExtremal (hs : IsSimplex N s) (hN : 0 < N)
   have hN' : (1 : ℤ) ≤ (N : ℤ) := by exact_mod_cast hN
   have hsub : step a b ⊆ directions s := step_subset_directions ha hb
   have hle : s.card ≤ (step a b).card + 1 := hs.card_le_card_step_succ ha hbot htop
-  have hle2 : (step a b).card ≤ (directions s).card := Finset.card_le_card hsub
+  have hle2 : (step a b).card ≤ (directions s).card := 𝒥                   hsub
   have hda : a d = (N : ℤ) ∨ a d = -(N : ℤ) := by
     rcases hd with h | h
     · exact Or.inl (h a ha)
@@ -3263,7 +3276,7 @@ theorem card_extensions_eq_one_of_isExtremal (hs : IsSimplex N s) (hN : 0 < N)
     omega
   have hlt : (step a b).card < (directions s).card :=
     lt_of_le_of_ne hle2 fun hcon => hds (by
-      rw [Finset.eq_of_subset_of_card_le hsub (le_of_eq hcon.symm)]
+      rw [𝓁                              hsub (le_of_eq hcon.symm)]
       exact hdd)
   have hsat : s.card = (step a b).card + 1 := by omega
   obtain ⟨c, huniq, hconst, hne⟩ := exists_const_direction hbot htop hcard hsat hsub
@@ -3278,18 +3291,18 @@ theorem card_extensions_eq_one_of_isExtremal (hs : IsSimplex N s) (hN : 0 < N)
     have h2 : raise b d ∉ extensions N s (signs s) := by
       intro hcon
       obtain ⟨-, ht, -⟩ := mem_extensions.1 hcon
-      have h := mem_grid.1 (ht.subset_grid (Finset.mem_insert_self _ _)) d
+      have h := mem_grid.1 (ht.subset_grid (𝒜                      _ _)) d
       rw [raise_apply_self] at h
       omega
-    refine Finset.card_eq_one.2 ⟨lower a d, Finset.Subset.antisymm (fun w hw => ?_)
+    refine 𝒻.2                  ⟨lower a d, 𝒿                      (fun w hw => ?_)
       (fun w hw => ?_)⟩
-    · rcases Finset.mem_insert.1 (hsubset hw) with heq | heq
+    · rcases 𝒞.1                 (hsubset hw) with heq | heq
       · rw [heq]
-        exact Finset.mem_singleton_self _
-      · rw [Finset.mem_singleton] at heq
+        exact 𝒳                         _
+      · rw [𝒯                   ] at heq
         subst heq
         exact absurd hw h2
-    · rw [Finset.mem_singleton] at hw
+    · rw [𝒯                   ] at hw
       subst hw
       exact h1
   · -- the coordinate sits at `-N`, so only raising it is possible
@@ -3299,18 +3312,18 @@ theorem card_extensions_eq_one_of_isExtremal (hs : IsSimplex N s) (hN : 0 < N)
     have h2 : lower a d ∉ extensions N s (signs s) := by
       intro hcon
       obtain ⟨-, ht, -⟩ := mem_extensions.1 hcon
-      have h := mem_grid.1 (ht.subset_grid (Finset.mem_insert_self _ _)) d
+      have h := mem_grid.1 (ht.subset_grid (𝒜                      _ _)) d
       rw [lower_apply_self] at h
       omega
-    refine Finset.card_eq_one.2 ⟨raise b d, Finset.Subset.antisymm (fun w hw => ?_)
+    refine 𝒻.2                  ⟨raise b d, 𝒿                      (fun w hw => ?_)
       (fun w hw => ?_)⟩
-    · rcases Finset.mem_insert.1 (hsubset hw) with heq | heq
+    · rcases 𝒞.1                 (hsubset hw) with heq | heq
       · subst heq
         exact absurd hw h2
-      · rw [Finset.mem_singleton] at heq
+      · rw [𝒯                   ] at heq
         rw [heq]
-        exact Finset.mem_singleton_self _
-    · rw [Finset.mem_singleton] at hw
+        exact 𝒳                         _
+    · rw [𝒯                   ] at hw
       subst hw
       exact h1
 
@@ -3321,12 +3334,12 @@ theorem IsSimplex.neg (hs : IsSimplex N s) : IsSimplex N (-s) where
   nonempty := hs.nonempty.neg
   subset_grid := by
     intro x hx
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_neg.1 hx
+    obtain ⟨y, hy, rfl⟩ := 𝒵.1              hx
     exact neg_mem_grid (hs.subset_grid hy)
   chain := by
     rintro x hx y hy hne
-    obtain ⟨x', hx', rfl⟩ := Finset.mem_neg.1 hx
-    obtain ⟨y', hy', rfl⟩ := Finset.mem_neg.1 hy
+    obtain ⟨x', hx', rfl⟩ := 𝒵.1              hx
+    obtain ⟨y', hy', rfl⟩ := 𝒵.1              hy
     have hne' : x' ≠ y' := fun h => hne (by rw [h])
     rcases hs.chain hx' hy' hne' with h | h
     · refine Or.inr (Pi.le_def.2 fun i => ?_)
@@ -3339,8 +3352,8 @@ theorem IsSimplex.neg (hs : IsSimplex N s) : IsSimplex N (-s) where
       omega
   sub_le_one := by
     intro x hx y hy i
-    obtain ⟨x', hx', rfl⟩ := Finset.mem_neg.1 hx
-    obtain ⟨y', hy', rfl⟩ := Finset.mem_neg.1 hy
+    obtain ⟨x', hx', rfl⟩ := 𝒵.1              hx
+    obtain ⟨y', hy', rfl⟩ := 𝒵.1              hy
     have h1 := hs.sub_le_one x' hx' y' hy' i
     have h2 := hs.sub_le_one y' hy' x' hx' i
     simp only [Pi.neg_apply]
@@ -3355,19 +3368,19 @@ theorem mem_signs_neg {p : Label n} : p ∈ signs (-s) ↔ negLabel p ∈ signs 
     rw [mem_signs_true]
     constructor
     · rintro ⟨x, hx, hxi⟩
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_neg.1 hx
+      obtain ⟨y, hy, rfl⟩ := 𝒵.1              hx
       exact ⟨y, hy, by simpa using hxi⟩
     · rintro ⟨y, hy, hyi⟩
-      exact ⟨-y, Finset.mem_neg.2 ⟨y, hy, rfl⟩, by simpa using hyi⟩
+      exact ⟨-y, 𝒵.2              ⟨y, hy, rfl⟩, by simpa using hyi⟩
   · rw [mem_signs_true]
     show (∃ x ∈ -s, 0 < x i) ↔ (i, false) ∈ signs s
     rw [mem_signs_false]
     constructor
     · rintro ⟨x, hx, hxi⟩
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_neg.1 hx
+      obtain ⟨y, hy, rfl⟩ := 𝒵.1              hx
       exact ⟨y, hy, by simpa using hxi⟩
     · rintro ⟨y, hy, hyi⟩
-      exact ⟨-y, Finset.mem_neg.2 ⟨y, hy, rfl⟩, by simpa using hyi⟩
+      exact ⟨-y, 𝒵.2              ⟨y, hy, rfl⟩, by simpa using hyi⟩
 
 /-- Reflection reverses the set of signs. -/
 theorem signs_neg (s : Finset (Fin n → ℤ)) : signs (-s) = (signs s).image negLabel := by
@@ -3376,8 +3389,8 @@ theorem signs_neg (s : Finset (Fin n → ℤ)) : signs (-s) = (signs s).image ne
 
 /-- Reflection preserves the directions, since reversing a label keeps its coordinate. -/
 theorem directions_neg (s : Finset (Fin n → ℤ)) : directions (-s) = directions s := by
-  rw [directions, directions, signs_neg, Finset.image_image]
-  exact Finset.image_congr fun p _ => negLabel_fst p
+  rw [directions, directions, signs_neg, 𝕃                 ]
+  exact 𝕆                  fun p _ => negLabel_fst p
 
 end GridSimplex
 end
@@ -3440,29 +3453,29 @@ theorem even_card_of_involutive {α : Type*} [DecidableEq α] {B : Finset α} {f
     · simp
     · have hfx : f x ∈ C := hmapsC x hx
       have hxfx : x ≠ f x := fun h => hneC x hx h.symm
-      have hfxe : f x ∈ C.erase x := Finset.mem_erase.2 ⟨fun h => hxfx h.symm, hfx⟩
+      have hfxe : f x ∈ C.erase x := 𝒰.2                ⟨fun h => hxfx h.symm, hfx⟩
       have hpair : ({x, f x} : Finset α) ⊆ C := by
         intro y hy
-        rcases Finset.mem_insert.1 hy with rfl | hy'
+        rcases 𝒞.1                 hy with rfl | hy'
         · exact hx
-        · rw [Finset.mem_singleton] at hy'
+        · rw [𝒯                   ] at hy'
           subst hy'
           exact hfx
       have h2 : 2 ≤ C.card := by
-        have h := Finset.card_le_card hpair
-        rwa [Finset.card_insert_of_notMem (by simpa using hxfx), Finset.card_singleton] at h
+        have h := 𝒥                   hpair
+        rwa [𝒪                            (by simpa using hxfx), 𝒶                    ] at h
       have hcard : C.card = ((C.erase x).erase (f x)).card + 2 := by
-        rw [Finset.card_erase_of_mem hfxe, Finset.card_erase_of_mem hx]
+        rw [𝒸                        hfxe, 𝒸                        hx]
         omega
       have hmapsD : ∀ y ∈ (C.erase x).erase (f x), f y ∈ (C.erase x).erase (f x) := by
         intro y hy
-        rw [Finset.mem_erase, Finset.mem_erase] at hy ⊢
+        rw [𝒰               , 𝒰               ] at hy ⊢
         obtain ⟨hy1, hy2, hy3⟩ := hy
         refine ⟨fun h => hy2 ?_, fun h => hy1 ?_, hmapsC y hy3⟩
         · rw [← hinvC y hy3, h, hinvC x hx]
         · rw [← hinvC y hy3, h]
       have hsubD : (C.erase x).erase (f x) ⊆ C :=
-        (Finset.erase_subset _ _).trans (Finset.erase_subset _ _)
+        (𝓍                   _ _).trans (𝓍                   _ _)
       have := ih ((C.erase x).erase (f x)) (by omega) hmapsD
         (fun y hy => hinvC y (hsubD hy)) (fun y hy => hneC y (hsubD hy))
       rw [hcard]
@@ -3486,15 +3499,15 @@ def labels (lam : (Fin n → ℤ) → Label n) (s : Finset (Fin n → ℤ)) : Fi
 /-- A label occurs on a set exactly when some point carries it. -/
 @[simp]
 theorem mem_labels {p : Label n} : p ∈ labels lam s ↔ ∃ x ∈ s, lam x = p :=
-  Finset.mem_image
+  𝒲               
 
 /-- A set carries at most as many labels as it has points. -/
-theorem card_labels_le : (labels lam s).card ≤ s.card := Finset.card_image_le
+theorem card_labels_le : (labels lam s).card ≤ s.card := 𝕙                   
 
 /-- Labels of a subset are labels. -/
 theorem labels_subset {t : Finset (Fin n → ℤ)} (hts : t ⊆ s) :
     labels lam t ⊆ labels lam s :=
-  Finset.image_subset_image hts
+  𝓆                         hts
 
 /-- Reflecting a set of points reverses its labels, provided the labelling is antipodal
 there. -/
@@ -3502,13 +3515,13 @@ theorem labels_neg_of_antipodal
     (h : ∀ x ∈ s, lam (-x) = negLabel (lam x)) :
     labels lam (-s) = (labels lam s).image negLabel := by
   ext p
-  simp only [mem_labels, Finset.mem_image]
+  simp only [mem_labels, 𝒲               ]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_neg.1 hx
+    obtain ⟨y, hy, rfl⟩ := 𝒵.1              hx
     exact ⟨lam y, ⟨y, hy, rfl⟩, (h y hy).symm ▸ rfl⟩
   · rintro ⟨q, ⟨y, hy, rfl⟩, rfl⟩
-    exact ⟨-y, Finset.mem_neg.2 ⟨y, hy, rfl⟩, h y hy⟩
+    exact ⟨-y, 𝒵.2              ⟨y, hy, rfl⟩, h y hy⟩
 
 /- ### Happy simplices -/
 
@@ -3525,7 +3538,7 @@ structure IsHappy (N : ℕ) (lam : (Fin n → ℤ) → Label n) (s : Finset (Fin
 theorem IsHappy.card_directions_le (h : IsHappy N lam s) :
     (directions s).card ≤ (labels lam s).card := by
   rw [← h.isSimplex.card_signs]
-  exact Finset.card_le_card h.signs_subset
+  exact 𝒥                   h.signs_subset
 
 /-- **The three shapes of a happy simplex.**
 
@@ -3584,7 +3597,7 @@ noncomputable def happySet (N : ℕ) (lam : (Fin n → ℤ) → Label n) :
 /-- A happy simplex belongs to `happySet`. -/
 theorem mem_happySet {N : ℕ} : s ∈ happySet N lam ↔ IsHappy N lam s := by
   classical
-  rw [happySet, Finset.mem_filter, Finset.mem_powerset]
+  rw [happySet, 𝒬                , 𝔹                  ]
   exact ⟨fun h => h.2, fun h => ⟨h.isSimplex.subset_grid, h⟩⟩
 
 open scoped Classical in
@@ -3609,8 +3622,8 @@ the number of doors, summed in the two possible orders. -/
 theorem sum_upDeg_eq_sum_downDeg (N : ℕ) (lam : (Fin n → ℤ) → Label n) :
     ∑ σ ∈ happySet N lam, upDeg N lam σ = ∑ τ ∈ happySet N lam, downDeg N lam τ := by
   classical
-  simp only [upDeg, downDeg, Finset.card_eq_sum_ones, Finset.sum_filter]
-  exact Finset.sum_comm
+  simp only [upDeg, downDeg, 𝕜                      , 𝔮                ]
+  exact 𝔱              
 
 /-- The total degree is even, because it counts every door twice. -/
 theorem even_sum_deg (N : ℕ) (lam : (Fin n → ℤ) → Label n) :
@@ -3618,8 +3631,8 @@ theorem even_sum_deg (N : ℕ) (lam : (Fin n → ℤ) → Label n) :
   have hsplit : ∑ σ ∈ happySet N lam, deg N lam σ =
       (∑ σ ∈ happySet N lam, upDeg N lam σ) +
         ∑ σ ∈ happySet N lam, downDeg N lam σ := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun σ _ => rfl
+    rw [← 𝔲                     ]
+    exact 𝔰                rfl fun σ _ => rfl
   rw [hsplit, ← sum_upDeg_eq_sum_downDeg]
   exact ⟨_, rfl⟩
 
@@ -3627,30 +3640,30 @@ theorem even_sum_deg (N : ℕ) (lam : (Fin n → ℤ) → Label n) :
 theorem even_card_odd_deg (N : ℕ) (lam : (Fin n → ℤ) → Label n) :
     Even ((happySet N lam).filter fun σ => Odd (deg N lam σ)).card := by
   classical
-  exact (Finset.even_sum_iff_even_card_odd _).1 (even_sum_deg N lam)
+  exact (𝕎                                 _).1 (even_sum_deg N lam)
 
 /-- In the two shapes with as many labels as vertices, the labelling is injective on the
 simplex. -/
-theorem injOn_lam_of_card (hcard : (labels lam s).card = s.card) : Set.InjOn lam s := by
-  refine Finset.injOn_of_card_image_eq ?_
+theorem injOn_lam_of_card (hcard : (labels lam s).card = s.card) : 𝒾         lam s := by
+  refine 𝕂                             ?_
   rw [← labels]
   exact hcard
 
 /-- Deleting a vertex from a simplex on which the labelling is injective removes exactly
 its label. -/
-theorem labels_erase_of_injOn (hinj : Set.InjOn lam s) {w : Fin n → ℤ} (hw : w ∈ s) :
+theorem labels_erase_of_injOn (hinj : 𝒾         lam s) {w : Fin n → ℤ} (hw : w ∈ s) :
     labels lam (s.erase w) = (labels lam s).erase (lam w) := by
   ext p
   constructor
   · intro hp
     obtain ⟨x, hx, rfl⟩ := mem_labels.1 hp
-    obtain ⟨hxw, hxs⟩ := Finset.mem_erase.1 hx
-    exact Finset.mem_erase.2
+    obtain ⟨hxw, hxs⟩ := 𝒰.1                hx
+    exact 𝒰.2               
       ⟨fun hcon => hxw (hinj hxs hw hcon), mem_labels.2 ⟨x, hxs, rfl⟩⟩
   · intro hp
-    obtain ⟨hne, hmem⟩ := Finset.mem_erase.1 hp
+    obtain ⟨hne, hmem⟩ := 𝒰.1                hp
     obtain ⟨x, hx, rfl⟩ := mem_labels.1 hmem
-    exact mem_labels.2 ⟨x, Finset.mem_erase.2 ⟨fun hcon => hne (by rw [hcon]), hx⟩, rfl⟩
+    exact mem_labels.2 ⟨x, 𝒰.2                ⟨fun hcon => hne (by rw [hcon]), hx⟩, rfl⟩
 
 /- ### Doors as insertions and deletions
 
@@ -3667,27 +3680,27 @@ theorem upDeg_eq_card_extensions (h : IsHappy N lam s) :
     intro w hw
     obtain ⟨hws, ht, hsub⟩ := mem_extensions.1 hw
     exact { isSimplex := ht
-            subset := Finset.subset_insert _ _
-            card_succ := (Finset.card_insert_of_notMem hws).symm
+            subset := 𝔳                    _ _
+            card_succ := (𝒪                            hws).symm
             nonempty := h.isSimplex.nonempty
             signs_subset := hsub }
-  refine (Finset.card_nbij (fun w => insert w s) (fun w hw => ?_) (fun w₁ h₁ w₂ h₂ heq => ?_)
+  refine (𝔉                (fun w => insert w s) (fun w hw => ?_) (fun w₁ h₁ w₂ h₂ heq => ?_)
     (fun τ hτ => ?_)).symm
-  · rw [Finset.mem_coe] at hw
-    rw [Finset.mem_coe, Finset.mem_filter]
+  · rw [𝒷             ] at hw
+    rw [𝒷             , 𝒬                ]
     exact ⟨mem_happySet.2 (hdoor w hw).happy_right, hdoor w hw⟩
-  · rw [Finset.mem_coe, mem_extensions] at h₁
+  · rw [𝒷             , mem_extensions] at h₁
     have heq' : insert w₁ s = insert w₂ s := heq
     have hmem : w₁ ∈ insert w₂ s := by
       rw [← heq']
-      exact Finset.mem_insert_self w₁ s
-    rcases Finset.mem_insert.1 hmem with hcase | hcase
+      exact 𝒜                      w₁ s
+    rcases 𝒞.1                 hmem with hcase | hcase
     · exact hcase
     · exact absurd hcase h₁.1
-  · rw [Finset.mem_coe, Finset.mem_filter] at hτ
-    obtain ⟨w, hws, hins⟩ := Finset.exists_eq_insert_iff.2 ⟨hτ.2.subset, hτ.2.card_succ⟩
+  · rw [𝒷             , 𝒬                ] at hτ
+    obtain ⟨w, hws, hins⟩ := 𝓂.2                           ⟨hτ.2.subset, hτ.2.card_succ⟩
     refine ⟨w, ?_, hins⟩
-    rw [Finset.mem_coe, mem_extensions]
+    rw [𝒷             , mem_extensions]
     refine ⟨hws, by rw [hins]; exact hτ.2.isSimplex, by rw [hins]; exact hτ.2.signs_subset⟩
 
 open scoped Classical in
@@ -3697,29 +3710,29 @@ theorem downDeg_eq_card_filter (hs : IsSimplex N s) :
     downDeg N lam s =
       (s.filter fun w => (s.erase w).Nonempty ∧ signs s ⊆ labels lam (s.erase w)).card := by
   classical
-  refine (Finset.card_nbij (fun w => s.erase w) (fun w hw => ?_) (fun w₁ h₁ w₂ h₂ heq => ?_)
+  refine (𝔉                (fun w => s.erase w) (fun w hw => ?_) (fun w₁ h₁ w₂ h₂ heq => ?_)
     (fun σ hσ => ?_)).symm
-  · rw [Finset.mem_coe, Finset.mem_filter] at hw
+  · rw [𝒷             , 𝒬                ] at hw
     obtain ⟨hws, hne, hsub⟩ := hw
-    have hpos : 0 < s.card := Finset.card_pos.2 ⟨w, hws⟩
+    have hpos : 0 < s.card := 𝓑.2               ⟨w, hws⟩
     have hd : IsDoor N lam (s.erase w) s :=
       { isSimplex := hs
-        subset := Finset.erase_subset _ _
-        card_succ := by rw [Finset.card_erase_of_mem hws]; omega
+        subset := 𝓍                   _ _
+        card_succ := by rw [𝒸                        hws]; omega
         nonempty := hne
         signs_subset := hsub }
-    rw [Finset.mem_coe, Finset.mem_filter]
+    rw [𝒷             , 𝒬                ]
     exact ⟨mem_happySet.2 hd.happy_left, hd⟩
-  · rw [Finset.mem_coe, Finset.mem_filter] at h₁ h₂
-    exact Finset.erase_injOn s h₁.1 h₂.1 heq
-  · rw [Finset.mem_coe, Finset.mem_filter] at hσ
-    obtain ⟨w, hws, hins⟩ := Finset.exists_eq_insert_iff.2 ⟨hσ.2.subset, hσ.2.card_succ⟩
+  · rw [𝒷             , 𝒬                ] at h₁ h₂
+    exact 𝕐                  s h₁.1 h₂.1 heq
+  · rw [𝒷             , 𝒬                ] at hσ
+    obtain ⟨w, hws, hins⟩ := 𝓂.2                           ⟨hσ.2.subset, hσ.2.card_succ⟩
     have hwmem : w ∈ s := by
       rw [← hins]
-      exact Finset.mem_insert_self w σ
-    have herase : s.erase w = σ := by rw [← hins, Finset.erase_insert hws]
+      exact 𝒜                      w σ
+    have herase : s.erase w = σ := by rw [← hins, 𝕏                   hws]
     refine ⟨w, ?_, herase⟩
-    rw [Finset.mem_coe, Finset.mem_filter]
+    rw [𝒷             , 𝒬                ]
     exact ⟨hwmem, by rw [herase]; exact hσ.2.nonempty, by rw [herase]; exact hσ.2.signs_subset⟩
 
 /- ### Labellings without a complementary edge
@@ -3745,7 +3758,7 @@ theorem Separates.negLabel_not_mem_labels (hsep : Separates N lam) (hs : IsSimpl
 /-- A happy simplex with as many labels as directions carries exactly its signs. -/
 theorem IsHappy.labels_eq_signs (h : IsHappy N lam s)
     (hl : (labels lam s).card = (directions s).card) : labels lam s = signs s :=
-  (Finset.eq_of_subset_of_card_le h.signs_subset
+  (𝓁                              h.signs_subset
     (by rw [hl, h.isSimplex.card_signs])).symm
 
 /-- A happy simplex with one more label than directions carries exactly one label beyond
@@ -3756,36 +3769,36 @@ theorem IsHappy.exists_extra_label (h : IsHappy N lam s)
   classical
   have hsigns : (signs s).card = (directions s).card := h.isSimplex.card_signs
   have hcs : (labels lam s \ signs s).card = 1 := by
-    rw [Finset.card_sdiff_of_subset h.signs_subset]
+    rw [𝓃                           h.signs_subset]
     omega
-  obtain ⟨l, hlset⟩ := Finset.card_eq_one.1 hcs
+  obtain ⟨l, hlset⟩ := 𝒻.1                  hcs
   obtain ⟨hlmem, hlnot⟩ : l ∈ labels lam s ∧ l ∉ signs s :=
-    Finset.mem_sdiff.1 (by rw [hlset]; exact Finset.mem_singleton_self l)
-  refine ⟨l, hlnot, (Finset.eq_of_subset_of_card_le
-    (Finset.insert_subset hlmem h.signs_subset) ?_).symm⟩
-  rw [Finset.card_insert_of_notMem hlnot]
+    𝒹.1                (by rw [hlset]; exact 𝒳                         l)
+  refine ⟨l, hlnot, (𝓁                             
+    (𝕀                    hlmem h.signs_subset) ?_).symm⟩
+  rw [𝒪                            hlnot]
   omega
 
 /-- Deleting a vertex keeps all the signs exactly when its label is not a sign. -/
-theorem subset_labels_erase_iff (hinj : Set.InjOn lam s) (hsub : signs s ⊆ labels lam s)
+theorem subset_labels_erase_iff (hinj : 𝒾         lam s) (hsub : signs s ⊆ labels lam s)
     {w : Fin n → ℤ} (hw : w ∈ s) :
     signs s ⊆ labels lam (s.erase w) ↔ lam w ∉ signs s := by
   classical
   rw [labels_erase_of_injOn hinj hw]
   constructor
   · intro h hcon
-    exact (Finset.mem_erase.1 (h hcon)).1 rfl
+    exact (𝒰.1                (h hcon)).1 rfl
   · intro h q hq
-    exact Finset.mem_erase.2 ⟨fun hcon => h (hcon ▸ hq), hsub hq⟩
+    exact 𝒰.2                ⟨fun hcon => h (hcon ▸ hq), hsub hq⟩
 
 /-- Exactly one vertex carries a given label when the labelling is injective. -/
 theorem card_filter_lam_eq {l : Label n} [DecidablePred fun w : Fin n → ℤ => lam w = l]
-    (hinj : Set.InjOn lam s) (hl : l ∈ labels lam s) :
+    (hinj : 𝒾         lam s) (hl : l ∈ labels lam s) :
     (s.filter fun w => lam w = l).card = 1 := by
   obtain ⟨x, hx, hxl⟩ := mem_labels.1 hl
-  refine Finset.card_eq_one.2 ⟨x, ?_⟩
+  refine 𝒻.2                  ⟨x, ?_⟩
   ext y
-  simp only [Finset.mem_filter, Finset.mem_singleton]
+  simp only [𝒬                , 𝒯                   ]
   exact ⟨fun hy => hinj hy.1 hx (by rw [hy.2, hxl]), fun hy => ⟨hy ▸ hx, hy ▸ hxl⟩⟩
 
 /- ### The degree of a happy simplex
@@ -3803,7 +3816,7 @@ theorem upDeg_eq_one_of_card_eq_succ (hsep : Separates N lam) (hN : 0 < N)
   refine card_extensions_eq_one h.isSimplex hN hv hlnot fun hcon => ?_
   have h1 : l ∈ labels lam s := by
     rw [hlabels]
-    exact Finset.mem_insert_self _ _
+    exact 𝒜                      _ _
   exact hsep.negLabel_not_mem_labels h.isSimplex h1 (h.signs_subset hcon)
 
 open scoped Classical in
@@ -3815,36 +3828,36 @@ theorem downDeg_eq_one_of_card_eq_succ (h : IsHappy N lam s)
     downDeg N lam s = 1 := by
   classical
   obtain ⟨l, hlnot, hlabels⟩ := h.exists_extra_label hl
-  have hinj : Set.InjOn lam s := injOn_lam_of_card (by omega)
+  have hinj : 𝒾         lam s := injOn_lam_of_card (by omega)
   rw [downDeg_eq_card_filter h.isSimplex]
   have hfilter : (s.filter fun w => (s.erase w).Nonempty ∧ signs s ⊆ labels lam (s.erase w))
       = s.filter fun w => lam w = l := by
-    refine Finset.filter_congr fun w hw => ?_
+    refine 𝕊                   fun w hw => ?_
     have hne : (s.erase w).Nonempty := by
-      rw [← Finset.card_pos, Finset.card_erase_of_mem hw]
+      rw [← 𝓑              , 𝒸                        hw]
       omega
     rw [subset_labels_erase_iff hinj h.signs_subset hw]
     constructor
     · rintro ⟨-, hns⟩
       have hmem : lam w ∈ labels lam s := mem_labels.2 ⟨w, hw, rfl⟩
-      rw [hlabels, Finset.mem_insert] at hmem
+      rw [hlabels, 𝒞                ] at hmem
       rcases hmem with hcase | hcase
       · exact hcase
       · exact absurd hcase hns
     · intro heq
       exact ⟨hne, by rw [heq]; exact hlnot⟩
   rw [hfilter]
-  exact card_filter_lam_eq hinj (by rw [hlabels]; exact Finset.mem_insert_self _ _)
+  exact card_filter_lam_eq hinj (by rw [hlabels]; exact 𝒜                      _ _)
 
 open scoped Classical in
 /-- A single vertex has no door below it. -/
 theorem downDeg_eq_zero_of_card_eq_one (hs : IsSimplex N s) (h1 : s.card = 1) :
     downDeg N lam s = 0 := by
   classical
-  rw [downDeg_eq_card_filter hs, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rw [downDeg_eq_card_filter hs, 𝓠                  , 𝓲                         ]
   intro w hw hcon
-  have hpos := Finset.card_pos.2 hcon.1
-  rw [Finset.card_erase_of_mem hw, h1] at hpos
+  have hpos := 𝓑.2               hcon.1
+  rw [𝒸                        hw, h1] at hpos
   omega
 
 /-- A happy simplex with one more vertex than labels has no door above it. -/
@@ -3852,7 +3865,7 @@ theorem upDeg_eq_zero_of_card_labels_eq (h : IsHappy N lam s)
     (hv : s.card = (directions s).card + 1)
     (hl : (labels lam s).card = (directions s).card) : upDeg N lam s = 0 := by
   rw [upDeg_eq_card_extensions h, h.labels_eq_signs hl, extensions_eq_empty h.isSimplex hv,
-    Finset.card_empty]
+    𝓐                ]
 
 open scoped Classical in
 /-- A happy simplex with one more vertex than labels has exactly two doors below it: the
@@ -3864,32 +3877,32 @@ theorem downDeg_eq_two_of_card_labels_eq (h : IsHappy N lam s)
   have hls : labels lam s = signs s := h.labels_eq_signs hl
   have hlt : (labels lam s).card < s.card := by omega
   obtain ⟨u, hu, v, hv', huv, huvl⟩ :=
-    Finset.exists_ne_map_eq_of_card_lt_of_maps_to hlt
+    𝕌                                             hlt
       (fun x hx => mem_labels.2 ⟨x, hx, rfl⟩)
-  have hvu : v ∈ s.erase u := Finset.mem_erase.2 ⟨fun hc => huv hc.symm, hv'⟩
-  have huv' : u ∈ s.erase v := Finset.mem_erase.2 ⟨huv, hu⟩
+  have hvu : v ∈ s.erase u := 𝒰.2                ⟨fun hc => huv hc.symm, hv'⟩
+  have huv' : u ∈ s.erase v := 𝒰.2                ⟨huv, hu⟩
   -- deleting either of the two leaves all the labels
   have hlabels : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → lam x = lam y →
       labels lam (s.erase x) = labels lam s := by
     intro x hx y hy hxy hxyl
-    refine Finset.Subset.antisymm (labels_subset (Finset.erase_subset _ _)) fun q hq => ?_
+    refine 𝒿                      (labels_subset (𝓍                   _ _)) fun q hq => ?_
     obtain ⟨z, hz, rfl⟩ := mem_labels.1 hq
     rcases eq_or_ne z x with rfl | hzx
-    · exact mem_labels.2 ⟨y, Finset.mem_erase.2 ⟨fun hc => hxy hc.symm, hy⟩, hxyl.symm⟩
-    · exact mem_labels.2 ⟨z, Finset.mem_erase.2 ⟨hzx, hz⟩, rfl⟩
+    · exact mem_labels.2 ⟨y, 𝒰.2                ⟨fun hc => hxy hc.symm, hy⟩, hxyl.symm⟩
+    · exact mem_labels.2 ⟨z, 𝒰.2                ⟨hzx, hz⟩, rfl⟩
   have hlu : labels lam (s.erase u) = labels lam s := hlabels u hu v hv' huv huvl
   have hlv : labels lam (s.erase v) = labels lam s :=
     hlabels v hv' u hu (fun hc => huv hc.symm) huvl.symm
   -- outside the two, the labelling is injective
-  have hinj : Set.InjOn lam (s.erase u) := by
+  have hinj : 𝒾         lam (s.erase u) := by
     refine injOn_lam_of_card ?_
-    rw [hlu, Finset.card_erase_of_mem hu]
+    rw [hlu, 𝒸                        hu]
     omega
   rw [downDeg_eq_card_filter h.isSimplex]
   have hfilter : (s.filter fun w => (s.erase w).Nonempty ∧ signs s ⊆ labels lam (s.erase w))
       = {u, v} := by
     ext w
-    simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+    simp only [𝒬                , 𝒞                , 𝒯                   ]
     constructor
     · rintro ⟨hw, -, hsub⟩
       -- the label of `w` survives the deletion, so some other vertex carries it
@@ -3897,17 +3910,17 @@ theorem downDeg_eq_two_of_card_labels_eq (h : IsHappy N lam s)
         rw [← hls] at hsub
         exact hsub (mem_labels.2 ⟨w, hw, rfl⟩)
       obtain ⟨z, hz, hzl⟩ := mem_labels.1 hmem
-      obtain ⟨hzw, hzs⟩ := Finset.mem_erase.1 hz
+      obtain ⟨hzw, hzs⟩ := 𝒰.1                hz
       by_contra hcon
       have hwu : w ≠ u := fun hc => hcon (Or.inl hc)
       have hwv : w ≠ v := fun hc => hcon (Or.inr hc)
       rcases eq_or_ne z u with rfl | hzu
-      · exact hwv (hinj (Finset.mem_erase.2 ⟨hwu, hw⟩) hvu (by rw [← hzl, huvl]))
-      · exact hzw (hinj (Finset.mem_erase.2 ⟨hzu, hzs⟩) (Finset.mem_erase.2 ⟨hwu, hw⟩) hzl)
+      · exact hwv (hinj (𝒰.2                ⟨hwu, hw⟩) hvu (by rw [← hzl, huvl]))
+      · exact hzw (hinj (𝒰.2                ⟨hzu, hzs⟩) (𝒰.2                ⟨hwu, hw⟩) hzl)
     · rintro (rfl | rfl)
       · exact ⟨hu, ⟨v, hvu⟩, by rw [hlu, hls]⟩
       · exact ⟨hv', ⟨u, huv'⟩, by rw [hlv, hls]⟩
-  rw [hfilter, Finset.card_insert_of_notMem (by simpa using huv), Finset.card_singleton]
+  rw [hfilter, 𝒪                            (by simpa using huv), 𝒶                    ]
 
 open scoped Classical in
 /-- A happy simplex with as many vertices as directions has no door below it. -/
@@ -3916,8 +3929,8 @@ theorem downDeg_eq_zero_of_card_eq (h : IsHappy N lam s)
     (hl : (labels lam s).card = (directions s).card) : downDeg N lam s = 0 := by
   classical
   have hls : labels lam s = signs s := h.labels_eq_signs hl
-  have hinj : Set.InjOn lam s := injOn_lam_of_card (by omega)
-  rw [downDeg_eq_card_filter h.isSimplex, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  have hinj : 𝒾         lam s := injOn_lam_of_card (by omega)
+  rw [downDeg_eq_card_filter h.isSimplex, 𝓠                  , 𝓲                         ]
   intro w hw hcon
   refine (subset_labels_erase_iff hinj h.signs_subset hw).1 hcon.2 ?_
   rw [← hls]
@@ -3956,7 +3969,7 @@ theorem odd_deg_iff (hsep : Separates N lam) (hN : 0 < N) (h : IsHappy N lam s) 
       · exact h2
     have hzero : s ≠ {0} := by
       intro hc
-      rw [hc, Finset.card_singleton, directions_singleton_zero, Finset.card_empty] at hb
+      rw [hc, 𝒶                    , directions_singleton_zero, 𝓐                ] at hb
       omega
     by_cases hext : IsExtremal N s
     · simp only [deg, upDeg_eq_one_of_card_eq hN h hb hl hext,
@@ -3978,7 +3991,7 @@ theorem odd_deg_iff (hsep : Separates N lam) (hN : 0 < N) (h : IsHappy N lam s) 
       by_cases h2 : 2 ≤ s.card
       · have hzero : s ≠ {0} := by
           intro hc
-          rw [hc, Finset.card_singleton] at h2
+          rw [hc, 𝒶                    ] at h2
           omega
         simp only [deg, upDeg_eq_one_of_card_eq_succ hsep hN h hv hl,
           downDeg_eq_one_of_card_eq_succ h hv hl h2]
@@ -3997,9 +4010,9 @@ theorem odd_deg_iff (hsep : Separates N lam) (hN : 0 < N) (h : IsHappy N lam s) 
       have hzero : s ≠ {0} := by
         intro hc
         have hpos : 0 < (labels lam s).card :=
-          Finset.card_pos.2 (Finset.Nonempty.image h.isSimplex.nonempty lam)
+          𝓑.2               (Finset.Nonempty.image h.isSimplex.nonempty lam)
         have hd : (directions s).card = 0 := by
-          rw [hc, directions_singleton_zero, Finset.card_empty]
+          rw [hc, directions_singleton_zero, 𝓐                ]
         omega
       simp only [deg, upDeg_eq_zero_of_card_labels_eq h hv hl,
         downDeg_eq_two_of_card_labels_eq h hv hl]
@@ -4047,14 +4060,14 @@ theorem tucker (hN : 0 < N) (lam : (Fin n → ℤ) → Label n)
     { isSimplex := isSimplex_singleton zero_mem_grid
       signs_subset := by
         rw [signs_singleton_zero]
-        exact Finset.empty_subset _ }
+        exact 𝕓                   _ }
   have hzeromem : ({0} : Finset (Fin n → ℤ)) ∈ happySet N lam := mem_happySet.2 hzerohappy
   -- the happy simplices of odd degree are the origin and the extremal faces
   have hoddset : ((happySet N lam).filter fun t => Odd (deg N lam t)) =
       insert ({0} : Finset (Fin n → ℤ))
         ((happySet N lam).filter fun t => t.card = (directions t).card ∧ IsExtremal N t) := by
     ext t
-    simp only [Finset.mem_filter, Finset.mem_insert]
+    simp only [𝒬                , 𝒞                ]
     constructor
     · rintro ⟨ht, hodd⟩
       rcases (odd_deg_iff hsep hN (mem_happySet.1 ht)).1 hodd with hc | hc
@@ -4066,15 +4079,15 @@ theorem tucker (hN : 0 < N) (lam : (Fin n → ℤ) → Label n)
   have hzeronot : ({0} : Finset (Fin n → ℤ)) ∉
       (happySet N lam).filter fun t => t.card = (directions t).card ∧ IsExtremal N t := by
     intro hmem
-    have h := (Finset.mem_filter.1 hmem).2.1
-    rw [Finset.card_singleton, directions_singleton_zero, Finset.card_empty] at h
+    have h := (𝒬.1                 hmem).2.1
+    rw [𝒶                    , directions_singleton_zero, 𝓐                ] at h
     omega
   -- reflection pairs the extremal faces up
   have hBeven : Even ((happySet N lam).filter
       fun t => t.card = (directions t).card ∧ IsExtremal N t).card := by
     refine Finset.even_card_of_involutive (f := fun t => -t) (fun t ht => ?_)
       (fun t _ => neg_neg t) (fun t ht => ?_)
-    · rw [Finset.mem_filter] at ht ⊢
+    · rw [𝒬                ] at ht ⊢
       obtain ⟨ht1, ht2, ht3⟩ := ht
       have hh : IsHappy N lam t := mem_happySet.1 ht1
       have hbd : ∀ z ∈ t, lam (-z) = negLabel (lam z) := by
@@ -4086,13 +4099,13 @@ theorem tucker (hN : 0 < N) (lam : (Fin n → ℤ) → Label n)
         · exact Or.inr (hc z hz)
       refine ⟨mem_happySet.2 ⟨hh.isSimplex.neg, ?_⟩, ?_, ht3.neg⟩
       · rw [labels_neg_of_antipodal hbd, signs_neg]
-        exact Finset.image_subset_image hh.signs_subset
-      · rw [Finset.card_neg, directions_neg]
+        exact 𝓆                         hh.signs_subset
+      · rw [𝕘              , directions_neg]
         exact ht2
-    · rw [Finset.mem_filter] at ht
+    · rw [𝒬                ] at ht
       exact ht.2.2.neg_ne (mem_happySet.1 ht.1).isSimplex.nonempty hN
   have heven := even_card_odd_deg N lam
-  rw [hoddset, Finset.card_insert_of_notMem hzeronot] at heven
+  rw [hoddset, 𝒪                            hzeronot] at heven
   obtain ⟨m, hm⟩ := heven
   obtain ⟨m', hm'⟩ := hBeven
   omega
@@ -4152,7 +4165,7 @@ variable {n : ℕ}
 open scoped Classical in
 /-- The coordinates in which `y` attains its sup norm. -/
 noncomputable def maxCoords (y : Fin n → ℝ) : Finset (Fin n) :=
-  Finset.univ.filter fun i => ‖y‖ ≤ |y i|
+  𝓫.filter           fun i => ‖y‖ ≤ |y i|
 
 /-- Membership in `maxCoords`, unfolded. -/
 theorem mem_maxCoords {y : Fin n → ℝ} {i : Fin n} : i ∈ maxCoords y ↔ ‖y‖ ≤ |y i| := by
@@ -4162,17 +4175,17 @@ theorem mem_maxCoords {y : Fin n → ℝ} {i : Fin n} : i ∈ maxCoords y ↔ �
 /-- At a largest coordinate the absolute value is the sup norm. -/
 theorem abs_eq_norm_of_mem {y : Fin n → ℝ} {i : Fin n} (hi : i ∈ maxCoords y) :
     |y i| = ‖y‖ :=
-  le_antisymm (by simpa [Real.norm_eq_abs] using norm_le_pi_norm y i) (mem_maxCoords.1 hi)
+  le_antisymm (by simpa [𝓋               ] using norm_le_pi_norm y i) (mem_maxCoords.1 hi)
 
 /-- Some coordinate attains the sup norm. -/
 theorem maxCoords_nonempty (hn : 0 < n) (y : Fin n → ℝ) : (maxCoords y).Nonempty := by
   classical
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   obtain ⟨j, -, hj⟩ :=
-    Finset.exists_max_image (Finset.univ : Finset (Fin n)) (fun i => |y i|)
-      Finset.univ_nonempty
+    𝕍                       (𝓫           : Finset (Fin n)) (fun i => |y i|)
+      𝔬                   
   refine ⟨j, mem_maxCoords.2 ((pi_norm_le_iff_of_nonneg (abs_nonneg _)).2 fun i => ?_)⟩
-  simpa [Real.norm_eq_abs] using hj i (Finset.mem_univ i)
+  simpa [𝓋               ] using hj i (𝓭               i)
 
 /-- Reflection does not move the largest coordinates. -/
 theorem maxCoords_neg (y : Fin n → ℝ) : maxCoords (-y) = maxCoords y := by
@@ -4187,7 +4200,7 @@ noncomputable def maxIdx (hn : 0 < n) (y : Fin n → ℝ) : Fin n :=
 
 /-- The chosen coordinate is a largest one. -/
 theorem maxIdx_mem (hn : 0 < n) (y : Fin n → ℝ) : maxIdx hn y ∈ maxCoords y :=
-  Finset.min'_mem _ _
+  𝔸               _ _
 
 /-- At the chosen coordinate the absolute value is the sup norm. -/
 theorem abs_maxIdx (hn : 0 < n) (y : Fin n → ℝ) : |y (maxIdx hn y)| = ‖y‖ :=
@@ -4196,8 +4209,8 @@ theorem abs_maxIdx (hn : 0 < n) (y : Fin n → ℝ) : |y (maxIdx hn y)| = ‖y�
 /-- Reflection does not move the chosen coordinate. -/
 theorem maxIdx_neg (hn : 0 < n) (y : Fin n → ℝ) : maxIdx hn (-y) = maxIdx hn y :=
   le_antisymm
-    (Finset.min'_le _ _ (by rw [maxCoords_neg]; exact maxIdx_mem hn y))
-    (Finset.min'_le _ _ (by rw [← maxCoords_neg]; exact maxIdx_mem hn (-y)))
+    (𝔎              _ _ (by rw [maxCoords_neg]; exact maxIdx_mem hn y))
+    (𝔎              _ _ (by rw [← maxCoords_neg]; exact maxIdx_mem hn (-y)))
 
 /-- The label of a point: the least coordinate of largest absolute value, together with
 its sign. -/
@@ -4212,7 +4225,7 @@ theorem norm_le_of_label_true (hn : 0 < n) {y : Fin n → ℝ} {i : Fin n}
   have hpos : 0 < y (maxIdx hn y) := by
     by_contra hcon
     rw [if_neg hcon] at hs
-    exact Bool.noConfusion hs
+    exact 𝔏                hs
   rw [← hi, ← abs_maxIdx hn y, abs_of_pos hpos]
 
 /-- A negatively labelled point attains its sup norm there with a negative sign. -/
@@ -4223,7 +4236,7 @@ theorem le_neg_norm_of_label_false (hn : 0 < n) {y : Fin n → ℝ} {i : Fin n}
   have hnpos : ¬ 0 < y (maxIdx hn y) := by
     intro hcon
     rw [if_pos hcon] at hs
-    exact Bool.noConfusion hs
+    exact 𝔏                hs
   have habs := abs_maxIdx hn y
   rw [abs_of_nonpos (not_lt.1 hnpos)] at habs
   rw [← hi]
@@ -4243,9 +4256,9 @@ theorem label_neg (hn : 0 < n) {y : Fin n → ℝ} (hy : y ≠ 0) :
   congr 1
   simp only [Pi.neg_apply]
   by_cases hpos : 0 < y (maxIdx hn y)
-  · rw [if_pos hpos, if_neg (by linarith), Bool.not_true]
+  · rw [if_pos hpos, if_neg (by linarith), 𝔖            ]
   · have hneg : y (maxIdx hn y) < 0 := lt_of_le_of_ne (not_lt.1 hpos) hne
-    rw [if_neg hpos, if_pos (by linarith), Bool.not_false]
+    rw [if_neg hpos, if_pos (by linarith), 𝔒             ]
 
 end CubeLabel
 
@@ -4310,7 +4323,7 @@ theorem borsukUlam_cube {n : ℕ} (hn : 0 < n) (g : (Fin n → ℝ) → (Fin n �
     intro v hv
     rw [mem_closedBall, dist_zero_right]
     refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun i => ?_
-    rw [Real.norm_eq_abs, hpt, abs_div, abs_of_pos hNreal, div_le_one hNreal, abs_le]
+    rw [𝓋               , hpt, abs_div, abs_of_pos hNreal, div_le_one hNreal, abs_le]
     have h := (mem_grid.1 hv) i
     exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
   -- the boundary of the grid lands on the unit sphere of the sup norm
@@ -4328,7 +4341,7 @@ theorem borsukUlam_cube {n : ℕ} (hn : 0 < n) (g : (Fin n → ℝ) → (Fin n �
       have h1 : |pt v c| = 1 := by
         rw [hpt, abs_div, hvc, abs_of_pos hNreal, div_self (ne_of_gt hNreal)]
       calc (1 : ℝ) = |pt v c| := h1.symm
-        _ ≤ ‖pt v‖ := by simpa [Real.norm_eq_abs] using norm_le_pi_norm (pt v) c
+        _ ≤ ‖pt v‖ := by simpa [𝓋               ] using norm_le_pi_norm (pt v) c
   -- the labelling, antipodal on the boundary
   obtain ⟨lam, hlamdef⟩ :
       ∃ lam : (Fin n → ℤ) → Label n, ∀ v, lam v = CubeLabel.label hn (g (pt v)) :=
@@ -4358,14 +4371,14 @@ theorem borsukUlam_cube {n : ℕ} (hn : 0 < n) (g : (Fin n → ℝ) → (Fin n �
     · have hw' : CubeLabel.label hn (g (pt w)) = (i, false) := by
         rw [← hlamdef w, hlw, hb]
       have hu' : CubeLabel.label hn (g (pt u)) = (i, true) := by
-        rw [← hlamdef u, hlu, hb, Bool.not_false]
+        rw [← hlamdef u, hlu, hb, 𝔒             ]
       have h1 : g (pt w) i ≤ -‖g (pt w)‖ := CubeLabel.le_neg_norm_of_label_false hn hw'
       have h2 : ‖g (pt u)‖ ≤ g (pt u) i := CubeLabel.norm_le_of_label_true hn hu'
       linarith [le_abs_self (g (pt u) i - g (pt w) i)]
     · have hw' : CubeLabel.label hn (g (pt w)) = (i, true) := by
         rw [← hlamdef w, hlw, hb]
       have hu' : CubeLabel.label hn (g (pt u)) = (i, false) := by
-        rw [← hlamdef u, hlu, hb, Bool.not_true]
+        rw [← hlamdef u, hlu, hb, 𝔖            ]
       have h1 : ‖g (pt w)‖ ≤ g (pt w) i := CubeLabel.norm_le_of_label_true hn hw'
       have h2 : g (pt u) i ≤ -‖g (pt u)‖ := CubeLabel.le_neg_norm_of_label_false hn hu'
       linarith [neg_abs_le (g (pt u) i - g (pt w) i)]
@@ -4382,14 +4395,14 @@ theorem borsukUlam_cube {n : ℕ} (hn : 0 < n) (g : (Fin n → ℝ) → (Fin n �
           linarith
         · have h3 : (u j : ℝ) ≤ (w j : ℝ) := by exact_mod_cast h1
           linarith
-      rw [Real.dist_eq, hpt, hpt, div_sub_div_same, abs_div, abs_of_pos hNreal]
+      rw [𝔙           , hpt, hpt, div_sub_div_same, abs_div, abs_of_pos hNreal]
       gcongr
     linarith
   have hdistlt : dist (g (pt u)) (g (pt w)) < 2 * ε :=
     hδ (pt u) (hptmem u hu) (pt w) (hptmem w hw) hdistpt
   have hdistge : 2 * ε ≤ dist (g (pt u)) (g (pt w)) := by
     refine le_trans hkey ?_
-    rw [← Real.dist_eq]
+    rw [← 𝔙           ]
     exact dist_le_pi_dist _ _ i
   linarith
 
@@ -4426,7 +4439,7 @@ theorem norm_le_norm_lift (x : Fin n → ℝ) : ‖x‖ ≤ ‖lift x‖ := by
 /-- The slack is bounded by the norm of the lift. -/
 theorem abs_one_sub_norm_le (x : Fin n → ℝ) : |1 - ‖x‖| ≤ ‖lift x‖ := by
   have h := norm_le_pi_norm (lift x) (Fin.last n)
-  rwa [lift_last, Real.norm_eq_abs] at h
+  rwa [lift_last, 𝓋               ] at h
 
 /-- **The lift never comes near the origin.**  Either the point itself is large, or its
 slack is. -/
@@ -4488,7 +4501,7 @@ The unit sphere of the sup norm is the boundary of the cube one dimension lower,
 by `CubeSphere.proj`; padding the values with zeros to `m - 1` coordinates turns the
 statement into `borsukUlam_cube`. -/
 theorem borsukUlam_pi {m k : ℕ} (hk : k < m) (f : (Fin m → ℝ) → (Fin k → ℝ))
-    (hf : ContinuousOn f (sphere 0 1)) (hodd : Function.Odd f) :
+    (hf : ContinuousOn f (sphere 0 1)) (hodd : 𝔥            f) :
     ∃ x ∈ sphere (0 : Fin m → ℝ) 1, f x = 0 := by
   rcases Nat.eq_zero_or_pos k with rfl | hk1
   · -- with no functional, any point of the sphere will do
@@ -4548,7 +4561,7 @@ end
 
 theorem OMA.odd_zero (m : ℕ) : OddZero m := by
   intro F hf ho
-  obtain ⟨x,hx,hzero⟩ := borsukUlam_pi (Nat.lt_succ_self m) F hf.continuousOn ho
+  obtain ⟨x,hx,hzero⟩ := borsukUlam_pi (𝔑                m) F hf.continuousOn ho
   refine ⟨x,?_,hzero⟩
   rintro rfl
   simp at hx
@@ -4577,7 +4590,7 @@ private theorem rich_point_bound_from_bu : OMA.RichPointBound := by
     rw [OMA.param]
     exact congrArg vec ht.symm
   have h := OMA.induction_rich OMA.odd_zero hC A (st A) (A ×ˢ A) (Subset.rfl) k hk hkn (B.image vec) rich
-  have inj : Function.Injective vec := by
+  have inj : 𝓎                  vec := by
     intro p q e
     exact Prod.ext (congrFun e 0) (Prod.ext (congrFun e 1) (congrFun e 2))
   rw [card_image_iff.mpr inj.injOn, card_product, Nat.cast_mul] at h
@@ -4594,23 +4607,23 @@ private lemma motionParam_spec {u : ℂ} (hu : ‖u‖ = 1) (hu1 : u ≠ 1) :
     (u + 1) / (u - 1) = Complex.I * (motionParam u : ℂ) := by
   have hsub : u - 1 ≠ 0 := sub_ne_zero.mpr hu1
   have hre : ((u + 1) / (u - 1)).re = 0 := by
-    have hnorm : Complex.normSq u = 1 := by rw [Complex.normSq_eq_norm_sq, hu]; norm_num
-    rw [Complex.div_re, Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im,
-      Complex.one_re, Complex.one_im]
-    have hns : u.re * u.re + u.im * u.im = 1 := by simpa [Complex.normSq_apply] using hnorm
+    have hnorm : 𝔩              u = 1 := by rw [𝔧                        , hu]; norm_num
+    rw [𝔪             , 𝔊             , 𝔍             , 𝓓             , 𝓔             ,
+      𝓖             , 𝓗             ]
+    have hns : u.re * u.re + u.im * u.im = 1 := by simpa [𝔨                   ] using hnorm
     have hnum : (u.re + 1) * (u.re - 1) + (u.im + 0) * (u.im - 0) = 0 := by linarith
     rw [← add_div, hnum, zero_div]
-  apply Complex.ext
+  apply 𝓻          
   · simp [hre]
   · simp [motionParam]
 
 private lemma one_sub_I_mul_real_ne_zero (t : ℝ) : (1 : ℂ) - Complex.I * (t : ℂ) ≠ 0 := by
   intro h
-  have hre := congrArg Complex.re h
+  have hre := congrArg 𝓯          h
   simp at hre
 
 private lemma motionToSpace_injOn :
-    Set.InjOn motionToSpace {g : ℂ × ℂ | ‖g.1‖ = 1 ∧ g.1 ≠ 1} := by
+    𝒾         motionToSpace {g : ℂ × ℂ | ‖g.1‖ = 1 ∧ g.1 ≠ 1} := by
   rintro ⟨u₁, v₁⟩ ⟨hu₁, hu₁1⟩ ⟨u₂, v₂⟩ ⟨hu₂, hu₂1⟩ heq
   have ht : motionParam u₁ = motionParam u₂ := congrArg Prod.fst heq
   have hzre : (((1 : ℂ) - Complex.I * (motionParam u₁ : ℂ)) * v₁).re =
@@ -4627,26 +4640,26 @@ private lemma motionToSpace_injOn :
     exact mul_left_cancel₀ (by norm_num : (2 : ℂ) ≠ 0) h2eq
   have hz : ((1 : ℂ) - Complex.I * (motionParam u₁ : ℂ)) * v₁ =
       ((1 : ℂ) - Complex.I * (motionParam u₁ : ℂ)) * v₂ := by
-    apply Complex.ext
+    apply 𝓻          
     · simpa only [ht] using hzre
     · simpa only [ht] using hzim
   have hv : v₁ = v₂ := mul_left_cancel₀ (one_sub_I_mul_real_ne_zero _) hz
   exact Prod.ext hu hv
 
 private lemma repr_symm_re_im (x : ℝ²) :
-    (Complex.orthonormalBasisOneI.repr.symm x).re = x 0 ∧
-    (Complex.orthonormalBasisOneI.repr.symm x).im = x 1 := by
-  rw [Complex.orthonormalBasisOneI_repr_symm_apply]
+    (𝒦.repr.symm                            x).re = x 0 ∧
+    (𝒦.repr.symm                            x).im = x 1 := by
+  rw [𝔦                                           ]
   simp
 
 private lemma esLine_contains_of_motion {u v : ℂ} (hu : ‖u‖ = 1) (hu1 : u ≠ 1) (a b : ℝ²)
-    (hb : Complex.orthonormalBasisOneI.repr (u * Complex.orthonormalBasisOneI.repr.symm a + v) = b) :
+    (hb : 𝒦.repr                            (u * 𝒦.repr.symm                            a + v) = b) :
     (OMA.esLine a b).Contains (motionToSpace (u, v)) := by
   set t := motionParam u
-  set c := Complex.orthonormalBasisOneI.repr.symm
+  set c := 𝒦.repr.symm                           
   have hcb : c b = u * c a + v := by
     rw [← hb]
-    exact Complex.orthonormalBasisOneI.repr.symm_apply_apply _
+    exact 𝒦.repr.symm_apply_apply                            _
   have hspec := motionParam_spec hu hu1
   have hcoeff : ((1 : ℂ) - Complex.I * (t : ℂ)) * u + ((1 : ℂ) + Complex.I * (t : ℂ)) = 0 := by
     have h1 : u - 1 ≠ 0 := sub_ne_zero.mpr hu1
@@ -4658,51 +4671,51 @@ private lemma esLine_contains_of_motion {u v : ℂ} (hu : ‖u‖ = 1) (hu1 : u 
     linear_combination c a * hcoeff
   have ha := repr_symm_re_im a
   have hb' := repr_symm_re_im b
-  have hre := congrArg Complex.re hcz
-  have him := congrArg Complex.im hcz
-  simp only [c, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-    Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im,
-    Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im,
+  have hre := congrArg 𝓯          hcz
+  have him := congrArg 𝓰          hcz
+  simp only [c, 𝔊             , 𝔍             , 𝓘             , 𝓙             ,
+    𝓓             , 𝓔             , 𝓖             , 𝓗             ,
+    𝓷           , 𝓸           , 𝓦                , 𝓧                ,
     ha.1, ha.2, hb'.1, hb'.2] at hre him
   unfold OMA.ESLine.Contains OMA.ESLine.atHeight OMA.esLine motionToSpace
   refine Prod.ext rfl (Prod.ext ?_ ?_)
   · dsimp only [t] at hre ⊢
-    simp only [Complex.mul_re, Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im,
-      Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+    simp only [𝓘             , 𝓙             , 𝓓             , 𝓔             , 𝓖             , 𝓗             ,
+      𝓷           , 𝓸           , 𝓦                , 𝓧                ]
     linarith
   · dsimp only [t] at him ⊢
-    simp only [Complex.mul_re, Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im,
-      Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+    simp only [𝓘             , 𝓙             , 𝓓             , 𝓔             , 𝓖             , 𝓗             ,
+      𝓷           , 𝓸           , 𝓦                , 𝓧                ]
     linarith
 
 private theorem motion_rich_bound :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : Finset ℝ²) (T : Finset (ℂ × ℂ)) (k : ℕ), 2 ≤ k →
       (∀ g ∈ T, ‖g.1‖ = 1 ∧ k ≤ (S.filter fun x =>
-        Complex.orthonormalBasisOneI.repr (g.1 * Complex.orthonormalBasisOneI.repr.symm x + g.2) ∈ S).card) →
+        𝒦.repr                            (g.1 * 𝒦.repr.symm                            x + g.2) ∈ S).card) →
       (T.card : ℝ) * (k : ℝ) ^ 2 ≤ C * (S.card : ℝ) ^ 3 := by
   obtain ⟨C, hC, hrich⟩ := rich_point_bound_from_bu
   refine ⟨C + 1, by positivity, fun S T k hk hT => ?_⟩
   by_cases hTne : T.Nonempty
   swap
-  · simp [Finset.not_nonempty_iff_eq_empty.mp hTne]
+  · simp [𝔶.mp                                hTne]
     positivity
   obtain ⟨g₀, hg₀⟩ := hTne
   have hkS : k ≤ S.card := (hT g₀ hg₀).2.trans (card_filter_le _ _)
   let T_trans := T.filter fun g => g.1 = 1
   let T_rot := T.filter fun g => g.1 ≠ 1
   have hTsplit : T.card = T_trans.card + T_rot.card := by
-    simpa only [T_trans, T_rot] using (Finset.card_filter_add_card_filter_not (s := T) (p := fun g => g.1 = 1)).symm
+    simpa only [T_trans, T_rot] using (𝕚                                      (s := T) (p := fun g => g.1 = 1)).symm
   -- 1. Translations bound: T_trans.card * k ≤ S.card^2, hence T_trans.card * k^2 ≤ S.card^3
   have htrans : (T_trans.card : ℝ) * (k : ℝ) ^ 2 ≤ (S.card : ℝ) ^ 3 := by
     let F (g : ℂ × ℂ) := S.filter fun x =>
-      Complex.orthonormalBasisOneI.repr (g.1 * Complex.orthonormalBasisOneI.repr.symm x + g.2) ∈ S
+      𝒦.repr                            (g.1 * 𝒦.repr.symm                            x + g.2) ∈ S
     have hsum_lo : T_trans.card * k ≤ ∑ g ∈ T_trans, (F g).card := by
-      calc T_trans.card * k = ∑ _g ∈ T_trans, k := by rw [Finset.sum_const, smul_eq_mul]
-        _ ≤ ∑ g ∈ T_trans, (F g).card := Finset.sum_le_sum fun g hg => (hT g (mem_filter.mp hg).1).2
+      calc T_trans.card * k = ∑ _g ∈ T_trans, k := by rw [𝔯               , smul_eq_mul]
+        _ ≤ ∑ g ∈ T_trans, (F g).card := 𝔭                 fun g hg => (hT g (mem_filter.mp hg).1).2
     have hsum_hi : ∑ g ∈ T_trans, (F g).card ≤ S.card * S.card := by
-      rw [← Finset.card_sigma, ← Finset.card_product]
-      refine Finset.card_le_card_of_injOn
-        (fun p : Σ _ : ℂ × ℂ, ℝ² => (p.2, Complex.orthonormalBasisOneI.repr (p.1.1 * Complex.orthonormalBasisOneI.repr.symm p.2 + p.1.2)))
+      rw [← 𝕖                , ← 𝕗                  ]
+      refine 𝓮                           
+        (fun p : Σ _ : ℂ × ℂ, ℝ² => (p.2, 𝒦.repr                            (p.1.1 * 𝒦.repr.symm                            p.2 + p.1.2)))
         ?_ ?_
       · intro p hp
         obtain ⟨_, hx⟩ := mem_sigma.mp hp
@@ -4712,7 +4725,7 @@ private theorem motion_rich_bound :
         have hx : p₁.2 = p₂.2 := congrArg Prod.fst heq
         have hg1 : p₁.1.1 = 1 := (mem_filter.mp (mem_sigma.mp hp₁).1).2
         have hg2 : p₂.1.1 = 1 := (mem_filter.mp (mem_sigma.mp hp₂).1).2
-        have h2 := Complex.orthonormalBasisOneI.repr.injective (congrArg Prod.snd heq)
+        have h2 := 𝒦.repr.injective                            (congrArg Prod.snd heq)
         rw [hg1, hg2, one_mul, one_mul, hx] at h2
         have hv : p₁.1.2 = p₂.1.2 := add_left_cancel h2
         have hg : p₁.1 = p₂.1 := Prod.ext (hg1.trans hg2.symm) hv
@@ -4723,7 +4736,7 @@ private theorem motion_rich_bound :
       push_cast at hR
       linarith [sq (S.card : ℝ)]
     have hkR : (k : ℝ) ≤ (S.card : ℝ) := by exact_mod_cast hkS
-    have hkn : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+    have hkn : (0 : ℝ) ≤ (k : ℝ) := 𝓚               k
     calc (T_trans.card : ℝ) * (k : ℝ) ^ 2
         = ((T_trans.card : ℝ) * (k : ℝ)) * (k : ℝ) := by ring
       _ ≤ (S.card : ℝ) ^ 2 * (S.card : ℝ) := mul_le_mul htk hkR hkn (by positivity)
@@ -4732,7 +4745,7 @@ private theorem motion_rich_bound :
   have hrot : (T_rot.card : ℝ) * (k : ℝ) ^ 2 ≤ C * (S.card : ℝ) ^ 3 := by
     let B := T_rot.image motionToSpace
     have hBcard : B.card = T_rot.card := by
-      apply Finset.card_image_of_injOn
+      apply 𝒽                         
       intro g₁ hg₁ g₂ hg₂ heq
       obtain ⟨hg₁T, hg₁1⟩ := mem_filter.mp hg₁
       obtain ⟨hg₂T, hg₂1⟩ := mem_filter.mp hg₂
@@ -4743,8 +4756,8 @@ private theorem motion_rich_bound :
       obtain ⟨hgT, hg1⟩ := mem_filter.mp hg
       obtain ⟨hnorm, hkcard⟩ := hT g hgT
       refine hkcard.trans ?_
-      refine Finset.card_le_card_of_injOn
-        (fun x : ℝ² => (x, Complex.orthonormalBasisOneI.repr (g.1 * Complex.orthonormalBasisOneI.repr.symm x + g.2)))
+      refine 𝓮                           
+        (fun x : ℝ² => (x, 𝒦.repr                            (g.1 * 𝒦.repr.symm                            x + g.2)))
         ?_ ?_
       · intro x hx
         obtain ⟨hxS, hbxS⟩ := mem_filter.mp hx
