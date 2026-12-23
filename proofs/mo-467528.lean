@@ -1,66 +1,50 @@
 import OMAStatements.S_mo_467528
+import Mathlib
 
-namespace OMA.ProjStabProof
+namespace OMA.P_mo_467528
 
-open OMA.S_mo_467528
-
-private theorem stab_mono {G K : Type} [Field K] {m : ℕ}
-    (χ : Fin (m + 1) → G → K) {z w : Fin (m + 1) → K}
-    (h : ∀ i, w i ≠ 0 → z i ≠ 0) : projStab χ z ⊆ projStab χ w := by
-  intro g hg
-  rcases hg with ⟨c, hc, hz⟩
+lemma stab_sub {G K : Type} [Field K] {m : ℕ} (χ : Fin (m + 1) → G → K)
+    (z₁ z₂ : Fin (m + 1) → K) (hs : ∀ i : Fin (m + 1), z₁ i ≠ 0 ↔ z₂ i ≠ 0) :
+    OMA.S_mo_467528.projStab χ z₁ ⊆ OMA.S_mo_467528.projStab χ z₂ := by
+  rintro g ⟨c, hc, h⟩
   refine ⟨c, hc, fun i => ?_⟩
-  by_cases hi : w i = 0
-  · simp [hi]
-  · rw [mul_right_cancel₀ (h i hi) (hz i)]
+  by_cases hz : z₂ i = 0
+  · simp [hz]
+  · have h1 : z₁ i ≠ 0 := (hs i).2 hz
+    rw [mul_right_cancel₀ h1 (h i)]
 
-private theorem stab_eq {G K : Type} [Field K] {m : ℕ}
-    (χ : Fin (m + 1) → G → K) (z w : Fin (m + 1) → K)
-    (h : ∀ i, z i ≠ 0 ↔ w i ≠ 0) : projStab χ z = projStab χ w :=
-  Set.Subset.antisymm
-    (stab_mono χ fun i => (h i).mpr)
-    (stab_mono χ fun i => (h i).mp)
+lemma stab_eq {G K : Type} [Field K] {m : ℕ} (χ : Fin (m + 1) → G → K)
+    (z₁ z₂ : Fin (m + 1) → K) (hs : ∀ i : Fin (m + 1), z₁ i ≠ 0 ↔ z₂ i ≠ 0) :
+    OMA.S_mo_467528.projStab χ z₁ = OMA.S_mo_467528.projStab χ z₂ :=
+  Set.Subset.antisymm (stab_sub χ z₁ z₂ hs) (stab_sub χ z₂ z₁ fun i => (hs i).symm)
 
-end OMA.ProjStabProof
+end OMA.P_mo_467528
 
+/-- The isotropy set depends only on the support, so every member of S is the isotropy set of the indicator vector of a nonempty subset of Fin (m+1); there are 2^(m+1) - 1 such subsets. -/
 theorem OMA.solution : type_of% @OMA.S_mo_467528.main := by
   classical
   intro G K _ m χ
-  refine ⟨OMA.ProjStabProof.stab_eq χ, ?_⟩
+  refine ⟨OMA.P_mo_467528.stab_eq χ, ?_⟩
   intro S hS
-  let U : Finset (Fin (m + 1)) := Finset.univ
-  let T := U.powerset.erase ∅
-  let w (A : Finset (Fin (m + 1))) (i : Fin (m + 1)) : K :=
-    if i ∈ A then 1 else 0
-  let f (A : Finset (Fin (m + 1))) := OMA.S_mo_467528.projStab χ (w A)
-  have hsub : S ⊆ T.image f := by
+  have hsub : S ⊆ (Finset.univ.erase (∅ : Finset (Fin (m + 1)))).image
+      (fun s => OMA.S_mo_467528.projStab χ (fun i => if i ∈ s then (1 : K) else 0)) := by
     intro H hH
     obtain ⟨z, hz, rfl⟩ := hS H hH
-    let A := U.filter fun i => z i ≠ 0
-    have hA (i : Fin (m + 1)) : i ∈ A ↔ z i ≠ 0 := by
-      simp [A, U]
-    have hne : A ≠ ∅ := by
+    rw [Finset.mem_image]
+    refine ⟨Finset.univ.filter (fun i => z i ≠ 0), ?_, ?_⟩
+    · rw [Finset.mem_erase]
+      refine ⟨?_, Finset.mem_univ _⟩
       intro he
       apply hz
       funext i
-      by_contra hi
-      simpa [he] using (hA i).mpr hi
-    have hT : A ∈ T := by
-      exact Finset.mem_erase.mpr
-        ⟨hne, Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩
-    refine Finset.mem_image.mpr ⟨A, hT, ?_⟩
-    apply OMA.ProjStabProof.stab_eq χ
-    intro i
-    by_cases hi : i ∈ A
-    · simp [w, hi, (hA i).mp hi]
-    · have hzi : z i = 0 := by
-        by_contra hn
-        exact hi ((hA i).mpr hn)
-      simp [w, hi, hzi]
-  have hTcard : T.card = 2 ^ (m + 1) - 1 := by
-    have hempty : ∅ ∈ U.powerset := Finset.mem_powerset.mpr (Finset.empty_subset U)
-    simp [T, U, Finset.card_erase_of_mem hempty, Finset.card_powerset]
-  have hle : S.card ≤ 2 ^ (m + 1) - 1 := by
-    rw [← hTcard]
-    exact (Finset.card_le_card hsub).trans Finset.card_image_le
-  exact ⟨hle, hle.trans_lt (Nat.sub_lt (Nat.pow_pos (by decide)) (by decide))⟩
+      have h1 : i ∉ Finset.univ.filter (fun i => z i ≠ 0) := by
+        rw [he]; exact Finset.notMem_empty i
+      simpa using h1
+    · apply OMA.P_mo_467528.stab_eq
+      intro i
+      simp
+  have hc := (Finset.card_le_card hsub).trans Finset.card_image_le
+  rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_finset,
+    Fintype.card_fin] at hc
+  have h2 : 0 < 2 ^ (m + 1) := by positivity
+  exact ⟨hc, by omega⟩
