@@ -21,6 +21,8 @@ const REVIEW: Review = {
   flagged: { ...(C.flagged ?? {}), ...M.flagged },
   known: { ...(C.known ?? {}), ...(M.known ?? {}) },
 };
+/** How many problems carry each review verdict (/live/queue). */
+export const statementReviews = () => ({ confirmed: Object.keys(REVIEW.confirmed).length, known: Object.keys(REVIEW.known ?? {}).length, flagged: Object.keys(REVIEW.flagged).length });
 for (const id of Object.keys(M.confirmed)) { delete REVIEW.flagged[id]; delete REVIEW.known?.[id]; }
 export const reviewOf = (id: string | undefined | null) =>
   !id ? null

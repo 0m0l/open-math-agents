@@ -276,6 +276,13 @@ export default {
     } catch {
       console.error({ event: "mail_run_error" }); // (never the error's text: it could quote an address)
     }
+    // The bots' status and queue history (lib/opsstatus.ts, docs/ops-status.md): one run in five does anything.
+    try {
+      const { runOpsSample } = await import("../lib/opsstatus");
+      await runOpsSample(at);
+    } catch (e) {
+      console.error({ event: "ops_sample_error", error: String(e).slice(0, 300) });
+    }
   },
 };
 
