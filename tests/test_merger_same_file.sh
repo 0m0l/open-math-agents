@@ -6,26 +6,34 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 turn="$root/tools/merger_turn.py"
 D=$(mktemp -d); live=""
-trap 'kill $live 2>/dev/null || :; rm -rf "$D"' EXIT
+stop_reviews() { kill $live 2>/dev/null || :; wait 2>/dev/null || :; live=""; }
+trap 'stop_reviews; rm -rf "$D"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 O="$D/merger-order.x"; R="$D/review-rows"; W="$D/writer-turns"
 head=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-reset() { kill $live 2>/dev/null || :; wait 2>/dev/null || :; live=""; rm -rf "$D"/*; mkdir -p "$O" "$R" "$D/spool" "$D/done"; }
+reset() { stop_reviews; rm -rf "$D"/*; mkdir -p "$O" "$R" "$D/spool" "$D/done"; }
 row() { printf '%s\t%s\t1\tlink\twhen\tsuccess\tcheck-proof #%s\n' "$1" "$head" "$1" > "$R/$1.1"; touch "$D/done/$1.1"; }
 review() {  # $1 ticket, $2 pull request, $3 file ("": not known yet): a review running in a slot
   local lease; printf -v lease '%s/%012d.lock' "$O" "$1"
   row "$2"; echo "$2.1" > "$lease.row"; [[ -z $3 ]] || echo "$3" > "$lease.path"
-  flock -x "$lease" sleep 60 & live+=" $!"
+  # The tracked PID must be the sleeper itself so cleanup releases the lease.
+  flock -F -x "$lease" sleep 60 & live+=" $!"
   for _ in {1..100}; do flock -n "$lease" true || return 0; sleep 0.02; done
   fail "no lease"
 }
-ended() { pkill -P "$1" 2>/dev/null || :; kill "$1" 2>/dev/null || :; wait "$1" 2>/dev/null || :; rm -f "$R/10.1"; }  # (10 settled)
+ended() { [[ $live == " $1" ]] || fail "expected one live review"; stop_reviews; rm -f "$R/10.1"; }  # (10 settled)
 same() {  # $1 ticket, $2 pull request, $3 file
   local lease; printf -v lease '%s/%012d.lock' "$O" "$1"
   [[ -e "$R/$2.1" ]] || row "$2"
   python3 -I "$turn" same "$lease" "$3" "$W/$2.1" "$R/$2.1" "$2"
 }
-sweep() { rm -f "$D"/spool/c.*; python3 -I "$turn" recover "$D" "${1:-$(date +%s)}" "${ACTIVE:-none}"; { cat "$D"/spool/c.* 2>/dev/null || :; } | cut -f1 | sort -n | tr '\n' ' '; }
+sweep() {
+  rm -f "$D"/spool/c.*
+  # A failed recover must not look like a successful empty sweep in [[ $(sweep) == "" ]].
+  python3 -I "$turn" recover "$D" "${1:-$(date +%s)}" "${ACTIVE:-none}" ||
+    { echo "recover failed" >&2; echo failed; return 1; }
+  { cat "$D"/spool/c.* 2>/dev/null || :; } | cut -f1 | sort -n | tr '\n' ' '
+}
 F=proofs/mo-1.lean
 
 # An older review of the file runs: the younger one steps back, waits, and goes as soon as that review ends.
@@ -34,7 +42,9 @@ same 2 20 $F || fail "did not step back"
 [[ $(cat "$W/20.1") == $'20\t'$F && -s "$R/20.1" && -s "$R/.samefile/20.1" ]] || fail "row, turn or mark missing"
 [[ $(sweep) == "" && -e "$D/done/20.1" ]] || fail "queued again while the file is taken"
 ended "$first"
+cp "$R/20.1" "$D/expected"
 [[ $(sweep) == "20 " && ! -e "$D/done/20.1" ]] || fail "not queued again once the file is free"
+cmp "$D/expected" "$D"/spool/c.* || fail "released row changed"
 [[ $(sweep $(( $(date +%s) + 60 ))) == "" ]] || fail "queued twice"
 ! same 3 20 $F || fail "stepped back from nobody"
 [[ -s "$W/20.1" && -s "$R/20.1" ]] || fail "its turn must stay while it is under review"
@@ -61,12 +71,14 @@ reset; review 1 10 $F; first=${live##* }; same 2 20 $F; same 3 30 $F; ended "$fi
 ! python3 -I "$turn" writer "$W" 30 $F || fail "30 may publish before 20"
 [[ $(sweep $((now + 130))) == "20 " ]] || fail "not retried after 120 s"
 touch "$D/done/20.1"; [[ $(sweep $((now + 905))) == "30 " && ! -e "$W/20.1" ]] || fail "30 still waits past the limit"
-[[ $(sweep $((now + 1000))) != *"20 "* ]] || fail "back-off skipped"
+released=$(sweep $((now + 1000)))
+[[ $released != *"20 "* ]] || fail "back-off skipped"
 [[ $(sweep $((now + 4000))) == *"20 "* ]] || fail "never tried again"
 reset; review 1 10 $F; first=${live##* }; same 2 20 $F; ended "$first"; now=$(date +%s); sweep >/dev/null; touch "$D/done/20.1"
 mkdir -p "$R/.restwait"; touch -d "@$((now + 60))" "$R/.restwait/20.1"
-[[ $(sweep $((now + 200))) == "" && -s "$W/20.1" ]] || fail "REST wait skipped"
-[[ $(sweep $((now + 661))) == "20 " ]] || fail "REST wait too long"
+[[ $(sweep $((now + 659))) == "" && -s "$W/20.1" ]] || fail "REST wait skipped"
+[[ $(MERGER_REST_WAIT=601 sweep $((now + 660))) == "" ]] || fail "configured REST wait skipped"
+[[ $(sweep $((now + 660))) == "20 " ]] || fail "REST wait too long"
 # a turn that the review itself saved since stays, as before
 reset; review 1 10 $F; first=${live##* }; same 2 20 $F; ended "$first"; sweep >/dev/null; sleep 0.02; printf '20\t%s\n' $F > "$W/20.1"
 touch "$D/done/20.1"; sweep $(( $(date +%s) + 901 )) >/dev/null; [[ -s "$W/20.1" && ! -e "$R/.samefile/20.1" ]] || fail "the review's own turn was removed"
@@ -94,7 +106,8 @@ reset; review 1 10 $F; first=${live##* }
 same 2 30 $F; same 3 20 $F; ended "$first"
 [[ $(sweep) == "20 " ]] || fail "30 must wait for 20"
 review 4 20 $F; first=${live##* }; ! same 4 20 $F
-[[ $(ACTIVE=20.1 sweep) != *30* && -s "$W/20.1" ]] || fail "30 queued while 20 runs"
+released=$(ACTIVE=20.1 sweep)
+[[ $released != *30* && -s "$W/20.1" ]] || fail "30 queued while 20 runs"
 # a third one that arrives now steps back behind them
 same 5 40 $F || fail "40 did not step back"
 ended "$first"; rm "$R/20.1" "$W/20.1"   # settled (tools/merger_order.sh finish_ordered_review)
@@ -103,7 +116,8 @@ ended "$first"; rm "$R/20.1" "$W/20.1"   # settled (tools/merger_order.sh finish
 # A saved turn of an older pull request holds too; a younger one's does not. A turn that was there before stays.
 reset; mkdir "$W"; row 10; printf '10\t%s\n' $F > "$W/10.1"
 same 2 20 $F || fail "older saved turn"
-[[ $(sweep) != *20* ]] || fail "queued again before the older turn"
+released=$(sweep)
+[[ $released != *20* ]] || fail "queued again before the older turn"
 rm "$W/10.1" "$R/10.1"; [[ $(sweep) == "20 " ]] || fail "older turn gone"
 reset; mkdir "$W"; row 30; printf '30\t%s\n' $F > "$W/30.1"; ! same 2 20 $F || fail "younger saved turn"
 reset; mkdir "$W"; review 1 10 $F; first=${live##* }; printf '20\t%s\n' $F > "$W/20.1"
@@ -111,8 +125,10 @@ same 2 20 $F; ended "$first"; sweep >/dev/null; ! same 3 20 $F; touch "$D/done/2
 
 # Bounded: past the limit the row goes back and its review does not step back, although the file is still taken.
 reset; review 1 10 $F; same 2 20 $F
-[[ $(sweep $(( $(date +%s) + 899 ))) != *20* ]] || fail "too early"
-[[ $(sweep $(( $(date +%s) + 901 ))) == *"20 "* ]] || fail "held past the limit"
+read -r since _ < "$R/.samefile/20.1"
+[[ $(ACTIVE=10.1 sweep $((since + 899))) == "" ]] || fail "too early"
+[[ $(ACTIVE=10.1 MERGER_SAME_FILE_MAX=901 sweep $((since + 900))) == "" ]] || fail "configured limit ignored"
+[[ $(ACTIVE=10.1 sweep $((since + 900))) == "20 " ]] || fail "held past the limit"
 old=$(( $(date +%s) - 901 )); sed -i "s/^[0-9]*/$old/" "$R/.samefile/20.1"
 ! same 3 20 $F || fail "stepped back past the limit"
 # ... and may step back again at a later try, once that review has ended undecided
