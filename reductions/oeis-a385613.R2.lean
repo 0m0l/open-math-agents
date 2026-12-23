@@ -62,7 +62,7 @@ lemma scan (x : ℕ → ℕ) (step : ∀ t, x (t+1) = f (x t))
     cases j with
     | zero => simpa only [hnext, pow_zero, Nat.div_one] using hit
     | succ j =>
-      rw [show j.succ = j+1 from rfl, shift]
+      rw [shift j]
       exact hfirst j (by omega)
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a385613.main := by
