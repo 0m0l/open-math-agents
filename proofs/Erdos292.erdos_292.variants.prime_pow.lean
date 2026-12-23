@@ -4,6 +4,7 @@ import FormalConjectures.ErdosProblems.«292»
 # The prime-power obstruction for Egyptian fractions
 
 Shortens the existing Left to Solve proof at f7e5d98. Related work in PR #179134.
+Incumbent source: https://github.com/lefttosolve2/open-math-agents/blob/27e49af5d5533844ff8ac2ad2115b78a694ce4c8/proofs/Erdos292.erdos_292.variants.prime_pow.lean
 Gregory Fairweather | AI-assisted formalization
 -/
 open Finset in
@@ -19,9 +20,6 @@ theorem OMA.solution : type_of% @Erdos292.erdos_292.variants.prime_pow := by
   have c := (hp.pow_dvd_iff_le_factorization
     (lcm_ne_zero_iff.2 fun _ _ => Rat.den_ne_zero _)).1 b
   rw [factorization_lcm (fun _ _ => Rat.den_ne_zero _), Finset.le_sup_iff hk] at c
-  obtain ⟨d, hd, v⟩ := c
-  obtain ⟨u, w⟩ := mem_erase.1 hd
-  obtain ⟨t, l⟩ := mem_Icc.1 (h w)
-  rw [Rat.inv_natCast_den_of_pos t] at v
-  have := Nat.le_of_dvd t ((hp.pow_dvd_iff_le_factorization (by omega)).2 v)
-  omega
+  obtain ⟨d,hd,v⟩ := c
+  have := h (mem_erase.1 hd).2
+  grind [mem_erase, mem_Icc, Rat.inv_natCast_den_of_pos, hp.pow_dvd_iff_le_factorization, → Nat.le_of_dvd]
