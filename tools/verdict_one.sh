@@ -489,6 +489,29 @@ fi
 # ref is read only when the head cannot prove the answer (two parents, more commits, a parent older than the graph,
 # the file already on main or changed there since, more than one path), or when the switch is off; the API is the
 # fallback after that, as before. The graph of main's commits (no trees) is shared by the slots.
+# Did this pull request itself land $FPATH? For when Git cannot say; two REST reads. The merge commit GitHub names for it
+# must carry its number and change exactly that file. 0: yes (LANDED set); 1: no, another pull request did; 3: a batch
+# job landed it; 2: unknown (no answer, or its head is on main and GitHub has not marked it merged yet).
+own_landing_rest() {
+  local got="" merged="" sha="" parents="" files="" subject=""
+  got=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/pulls/$PR" --jq '[.merged, (.merge_commit_sha // "-")] | @tsv' 2>/dev/null) || return 2
+  IFS=$'\t' read -r merged sha <<< "$got"
+  if [[ $merged == false ]]; then
+    got=$(timeout -k 1 30 bash -c 'gh "$@"' _ api "repos/$REPO/compare/$HEAD_SHA...main?per_page=1&page=2" --jq .merge_base_commit.sha 2>/dev/null) &&
+      [[ $got =~ ^[0-9a-f]{40}$ && $got != "$HEAD_SHA" ]] && return 1
+    return 2
+  fi
+  [[ $merged == true && $sha =~ ^[0-9a-f]{40}$ ]] || return 2
+  got=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/commits/$sha" \
+    --jq '[([.parents[].sha] | join(" ")), ([.files[].filename] | join("|")), (.commit.message | split("\n")[0])] | @tsv' 2>/dev/null) || return 2
+  IFS=$'\t' read -r parents files subject <<< "$got"
+  [[ $subject =~ \ \(#([0-9]+)\)$ ]] || return 2
+  [[ ${BASH_REMATCH[1]} == "$PR" ]] || return 1   # (another pull request with the same head)
+  [[ ${parents#* } == "$HEAD_SHA" && $parents == *" "* ]] || return 2
+  [[ ${subject,,} != '[batch]'* ]] || return 3
+  [[ $files == "$FPATH" ]] || return 2
+  LANDED=$sha
+}
 main_graph() {  # $1: a commit of main. Afterwards the shared commits-only graph of main ($HEAD_GRAPH) holds it.
   local config
   HEAD_GRAPH="${GITHUB_WORKSPACE:-$PWD}/head-graph.git"
@@ -1934,6 +1957,7 @@ case "$VERDICT" in
     # The same where the lint did not run on live main (22 Dec: 15 such reviews in 16 minutes waited for a group): the
     # tree of the live main this review read, or of the group this runner landed last, both on this disk
     # (tools/landed_tip.sh says when that one counts). Asked again after the file-order wait.
+    LANDED_ASKED=""
     early_on_landed() {
       [[ ${MODE:-} == new && -z ${WRITER_ADMISSION:-} && ${MERGER_EARLY_ON_MAIN:-1} == 1 ]] || return 1
       ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
@@ -1942,6 +1966,11 @@ case "$VERDICT" in
             $(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$lint_main" -- "$FPATH" 2>/dev/null) == "$FPATH" ]]; then :
       elif [[ -r base/tools/landed_tip.sh ]] && source base/tools/landed_tip.sh &&
            landed_tip_has "$FPATH" "${review_live_main:-}" "${T0:-}"; then lint_main=$LANDED_TIP
+      # (listed in a tree here that may not be live main's, the lint's own recent main for one: one read of that file at
+      # live main, once per review)
+      elif [[ -z ${LANDED_ASKED:-} ]] && declare -F landed_tip_ask >/dev/null &&
+           landed_tip_ask "$FPATH" "${review_live_main:-}" "${LINT_GIT[@]:-git}" -C base "${lint_main:-none}"; then
+        lint_main=$LANDED_TIP; tick landedasked
       else return 1; fi
       EARLY_ON_MAIN=1; tick "$1"
       [[ -z ${OMA_ORDER_TICKET:-} ]] ||
@@ -2259,9 +2288,11 @@ case "$VERDICT" in
       # checkout) also pulls the trees and blobs of every merged head 1000 levels down: it never finished in 120 s
       # (1 Dec: >300 s and >700 MB even without blobs), so no pull request was ever recognised, and each try loaded GitHub.
       if [ "$MERGED" = 0 ] && [ "$GMRC" = 2 ]; then
-        LANDED=""
+        LANDED="" LOOKED=0   # (LOOKED=1: main's history was read and holds no landing of this pull request)
         if LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1) &&
-           [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN"; then
+           [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN" &&
+           LLOG=$(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null) && [[ -n $LLOG ]]; then
+          LOOKED=1
           while IFS=$'\t' read -r LC LP LS; do
             [[ $LS == *" (#$PR)" ]] || continue
             read -r LP1 LP2 LP3 <<< "$LP"
@@ -2273,9 +2304,20 @@ case "$VERDICT" in
                timeout 60 git -C base fetch -q --no-tags --depth 2 origin "$LC" 2>/dev/null &&
                [[ "$(git -C base diff --name-only "$LP1" "$LC" 2>/dev/null || true)" == "$FPATH" ]]; then
               LANDED=$LC
-            fi
+            else LOOKED=0; fi   # (a landing titled with this number, not confirmed)
             break
-          done < <(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null || true)
+          done <<< "$LLOG"
+        fi
+        # Git refused (429) or in doubt: GitHub's REST answers instead. No answer: the row is kept and tried later. A
+        # pull request whose own landing went unconfirmed is never told that someone else was first.
+        if [[ -z $LANDED && $LOOKED == 0 ]]; then
+          OWN_RC=0; own_landing_rest || OWN_RC=$?
+          case $OWN_RC in
+            0) tick ownrest ;;
+            1) ;;
+            3) echo "landed by the batch job meanwhile (credited there, nothing to do here)"; exit 0 ;;
+            *) echo "cannot tell yet whether #$PR itself landed: trying again later"; exit 1 ;;
+          esac
         fi
         if [[ -n $LANDED ]]; then
           MERGED=1; MERGE_SHA="$LANDED"; touch merged-earlier.flag

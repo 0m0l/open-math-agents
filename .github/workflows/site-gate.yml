@@ -180,6 +180,8 @@ jobs:
       CHECK_MEM: "6G"
       LANES: ${{ vars.SITE_GATE_LANES || '2' }}
       BATCH_MAP_KEEP: /mnt/oma/open-map
+      BATCH_UNREAD_KEEP: /mnt/oma/open-unread   # (as batch-pr.yml's: restored, never saved from here)
+      BATCH_UNREAD_JOB: ${{ github.run_id }}-${{ github.run_attempt }}-gate-${{ matrix.worker }}
       SITE_ORDER_RETRY_SECONDS: "21600"
       OMA_CREDIT_BATCH: "1"
       SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}   # (as batch-pr.yml's: the accept shadow, records only)
@@ -308,6 +310,13 @@ jobs:
           path: /mnt/oma/open-map
           key: oma-open-map-v3-gate-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.worker }}
           restore-keys: oma-open-map-v3-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: /mnt/oma/open-unread
+          key: oma-open-unread-v1-gate-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.worker }}
+          restore-keys: oma-open-unread-v1-
       - name: Claims
         timeout-minutes: 335
         env:

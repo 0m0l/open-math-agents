@@ -35,34 +35,20 @@ theorem OMA.row270309 (n : ℕ) : rowSum n = 2 * ∑ x ∈ Icc 1 n, t n x ^ 2 :=
   have hA : ∑ x ∈ (Icc 1 (2 * n)).filter (fun k => k ≤ n), T n x =
       ∑ x ∈ Icc 1 n, t n x ^ 2 := by
     apply sum_nbij' (fun k => k) (fun k => k)
-    · intro k hk
-      simp only [mem_filter, mem_Icc] at hk ⊢
-      omega
-    · intro k hk
-      simp only [mem_filter, mem_Icc] at hk ⊢
-      omega
-    · intro k _
-      rfl
-    · intro k _
-      rfl
+    · grind
+    · grind
+    · simp
+    · simp
     · intro k hk
       have h := (mem_filter.mp hk).2
       simp only [T, if_pos h]
   have hB : ∑ x ∈ (Icc 1 (2 * n)).filter (fun k => ¬ k ≤ n), T n x =
       ∑ x ∈ Icc 1 n, t n x ^ 2 := by
     apply sum_nbij' (fun k => 2 * n + 1 - k) (fun k => 2 * n + 1 - k)
-    · intro k hk
-      simp only [mem_filter, mem_Icc] at hk ⊢
-      omega
-    · intro k hk
-      simp only [mem_filter, mem_Icc] at hk ⊢
-      omega
-    · intro k hk
-      simp only [mem_filter, mem_Icc] at hk
-      omega
-    · intro k hk
-      simp only [mem_Icc] at hk
-      omega
+    · grind
+    · grind
+    · grind
+    · grind
     · intro k hk
       have h := (mem_filter.mp hk).2
       simp only [T, if_neg h]
@@ -74,23 +60,18 @@ theorem OMA.odd270309 (n : ℕ) (hn : n % 2 = 1) :
     ∑ x ∈ Icc 1 n, t n x ^ 2 = ∑ x ∈ Icc 1 n, x ^ 2 := by
   apply sum_nbij' (fun k => t n k) (fun k => t n k)
   · intro k hk
-    simp only [mem_Icc] at hk ⊢
     simp only [t]
-    split_ifs <;> omega
+    grind
   · intro k hk
-    simp only [mem_Icc] at hk ⊢
     simp only [t]
-    split_ifs <;> omega
+    grind
   · intro k hk
-    simp only [mem_Icc] at hk
     simp only [t]
-    split_ifs <;> omega
+    grind
   · intro k hk
-    simp only [mem_Icc] at hk
     simp only [t]
-    split_ifs <;> omega
-  · intro k _
-    rfl
+    grind
+  · simp
 
 /-- For `n = 2 m`, the even and the odd `k` each give `1^2, ..., m^2`. -/
 theorem OMA.even270309 (m : ℕ) :
@@ -100,39 +81,24 @@ theorem OMA.even270309 (m : ℕ) :
   have hA : ∑ x ∈ (Icc 1 (2 * m)).filter (fun k => k % 2 = 0), t (2 * m) x ^ 2 =
       ∑ x ∈ Icc 1 m, x ^ 2 := by
     apply sum_nbij' (fun k => k / 2) (fun x => 2 * x)
-    · intro k hk
-      simp only [mem_filter, mem_Icc] at hk ⊢
-      omega
-    · intro x hx
-      simp only [mem_filter, mem_Icc] at hx ⊢
-      omega
-    · intro k hk
-      simp only [mem_filter, mem_Icc] at hk
-      omega
-    · intro x hx
-      omega
+    · grind
+    · grind
+    · grind
+    · simp
     · intro k hk
       have h2 := (mem_filter.mp hk).2
       simp only [t, if_pos h1, if_pos h2]
   have hB : ∑ x ∈ (Icc 1 (2 * m)).filter (fun k => ¬ k % 2 = 0), t (2 * m) x ^ 2 =
       ∑ x ∈ Icc 1 m, x ^ 2 := by
     apply sum_nbij' (fun k => m - (k - 1) / 2) (fun x => 2 * (m - x) + 1)
-    · intro k hk
-      simp only [mem_filter, mem_Icc] at hk ⊢
-      omega
-    · intro x hx
-      simp only [mem_filter, mem_Icc] at hx ⊢
-      omega
-    · intro k hk
-      simp only [mem_filter, mem_Icc] at hk
-      omega
-    · intro x hx
-      simp only [mem_Icc] at hx
-      omega
+    · grind
+    · grind
+    · grind
+    · grind
     · intro k hk
       have h2 := (mem_filter.mp hk).2
       simp only [t, if_pos h1, if_neg h2]
-      rw [Nat.mul_div_cancel_left m (by norm_num : 0 < 2)]
+      simp
   rw [hA, hB]
   ring
 
@@ -141,7 +107,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270309.main := by
   · intro m _
     rw [OMA.row270309, OMA.even270309]
     have hs := OMA.sq270309 m
-    unfold A002492
     symm
     apply Nat.div_eq_of_eq_mul_left (by norm_num : 0 < 3)
     have e : 2 * m * (m + 1) * (2 * m + 1) = 2 * (m * (m + 1) * (2 * m + 1)) := by ring
@@ -157,7 +122,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270309.main := by
     rw [e1, e2, Nat.mul_div_cancel_left _ (by norm_num : 0 < 2)]
     symm
     apply Nat.div_eq_of_eq_mul_left (by norm_num : 0 < 3)
-    have e : (2 * j + 1) * (2 * j + 1 + 1) * (2 * (2 * j + 1) + 1) =
-        2 * ((j + 1) * (2 * j + 1) * (4 * j + 3)) := by ring
-    rw [e] at hs
     linarith

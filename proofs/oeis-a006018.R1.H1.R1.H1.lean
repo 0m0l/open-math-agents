@@ -10,24 +10,24 @@ The largest offending value in the prefix is 23, at row 6, column 19. -/
 
 namespace SevenRows
 
-private def boundary (i : ℕ) : ℕ :=
+def boundary (i : ℕ) : ℕ :=
   if i = 0 then 2 else if i = 2 then 0 else i
 
 /-- The center-two tripod completion array has the specified boundary
 row and column. Every interior entry is the mex of the entries
 strictly to its left and strictly above it. -/
-private def isCompletionArray (C : ℕ → ℕ → ℕ) : Prop :=
+def isCompletionArray (C : ℕ → ℕ → ℕ) : Prop :=
   (∀ i, C 0 i = boundary i ∧ C i 0 = boundary i) ∧
     ∀ i j : ℕ, 0 < i → 0 < j →
       IsLeast {v : ℕ | (∀ a < i, C a j ≠ v) ∧ (∀ b < j, C i b ≠ v)} (C i j)
 
 open Finset
 
-private def usedAt (C : ℕ → ℕ → ℕ) (i j v : ℕ) : Prop := ∃ b < j, C i b = v
+def usedAt (C : ℕ → ℕ → ℕ) (i j v : ℕ) : Prop := ∃ b < j, C i b = v
 
-private def aboveAt (C : ℕ → ℕ → ℕ) (i j v : ℕ) : Prop := ∃ a < i, C a j = v
+def aboveAt (C : ℕ → ℕ → ℕ) (i j v : ℕ) : Prop := ∃ a < i, C a j = v
 
-private theorem mex_rule {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem mex_rule {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     {i j : ℕ} (hi : 0 < i) (hj : 0 < j) :
     IsLeast {v | ¬ usedAt C i j v ∧ ¬ aboveAt C i j v} (C i j) := by
   convert hC.2 i j hi hj using 1
@@ -39,7 +39,7 @@ private theorem mex_rule {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
   · rintro ⟨hu, hl⟩
     exact ⟨fun ⟨b, hb, he⟩ => hl b hb he, fun ⟨a, ha, he⟩ => hu a ha he⟩
 
-private theorem row_injective {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C) (i : ℕ) :
+theorem row_injective {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C) (i : ℕ) :
     Function.Injective (C i) := by
   intro a b hab
   by_cases hi : i = 0
@@ -53,7 +53,7 @@ private theorem row_injective {C : ℕ → ℕ → ℕ} (hC : isCompletionArray 
   · exact (mex_rule hC hn (by omega : 0 < b)).1.1 ⟨a, hlt, hab⟩
   · exact (mex_rule hC hn (by omega : 0 < a)).1.1 ⟨b, hlt, hab.symm⟩
 
-private theorem mex_bound {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem mex_bound {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     {i j : ℕ} (hi : 0 < i) (hj : 0 < j) : C i j ≤ i + j := by
   classical
   let blocked := ((range j).image (C i)) ∪ ((range i).image (fun a => C a j))
@@ -80,7 +80,7 @@ private theorem mex_bound {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
   omega
 
 /-- A missing value can be bypassed only while it occurs in an earlier row. -/
-private theorem used_below_band {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem used_below_band {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     {i j v : ℕ} (hi : 0 < i) (hv : v + i + 1 < j) : usedAt C i j v := by
   classical
   by_contra hmissing
@@ -130,7 +130,7 @@ private theorem used_below_band {C : ℕ → ℕ → ℕ} (hC : isCompletionArra
   simp only [card_singleton] at c''
   omega
 
-private theorem used_not_above_band {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem used_not_above_band {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     {i j v : ℕ} (hi : 0 < i) (hj : 3 ≤ j) (hv : j + i < v) : ¬ usedAt C i j v := by
   rintro ⟨b, hb, rfl⟩
   by_cases h : b = 0
@@ -141,7 +141,7 @@ private theorem used_not_above_band {C : ℕ → ℕ → ℕ} (hC : isCompletion
   · have hb' := mex_bound hC hi (Nat.pos_of_ne_zero h)
     omega
 
-private theorem used_succ_column (C : ℕ → ℕ → ℕ) (i j v : ℕ) :
+theorem used_succ_column (C : ℕ → ℕ → ℕ) (i j v : ℕ) :
     usedAt C i (j + 1) v ↔ usedAt C i j v ∨ C i j = v := by
   constructor
   · rintro ⟨b, hb, he⟩
@@ -153,7 +153,7 @@ private theorem used_succ_column (C : ℕ → ℕ → ℕ) (i j v : ℕ) :
     · exact ⟨b, by omega, he⟩
     · exact ⟨j, by omega, he⟩
 
-private theorem mex_shift {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem mex_shift {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     {i j p : ℕ} (hi : 0 < i) (hRange : i + 1 ≤ j)
     (hUsed : ∀ v, usedAt C i j v ↔ usedAt C i (j + p) (v + p))
     (hInput : ∀ a < i, C a (j + p) = C a j + p) : C i (j + p) = C i j + p := by
@@ -190,7 +190,7 @@ private theorem mex_shift {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
   omega
 
 /-- Equal translated prefix states and recurring input certify an entire tail. -/
-private theorem tail_from_state {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem tail_from_state {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     {i j p : ℕ} (hi : 0 < i) (hRange : i + 1 ≤ j)
     (hUsed : ∀ v, usedAt C i j v ↔ usedAt C i (j + p) (v + p))
     (hInput : ∀ t ≥ j, ∀ a < i, C a (t + p) = C a t + p) :
@@ -210,7 +210,7 @@ private theorem tail_from_state {C : ℕ → ℕ → ℕ} (hC : isCompletionArra
     (hInput _ (by omega : j ≤ j+(t-j)))
   simpa only [Nat.add_sub_of_le ht] using hs
 
-private theorem used_state_of_band {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem used_state_of_band {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     {i j p : ℕ} (hi : 0 < i) (hj : i + 1 ≤ j) (hj3 : 3 ≤ j)
     (hband : ∀ r : Fin (2 * i + 2),
       usedAt C i j (j - (i + 1) + r.val) ↔
@@ -228,8 +228,8 @@ private theorem used_state_of_band {C : ℕ → ℕ → ℕ} (hC : isCompletionA
   have hr₁ : j + p - (i + 1) + r.val = v + p := by dsimp [r]; omega
   simpa only [hr₀, hr₁] using hband r
 
-/- Bytes are indexed from the low end. An absent inverse entry is 36. -/
-private def rowWord : ℕ → ℕ
+/- Bytes are indexed from the low end. An absent value has position 36. -/
+def rowWord : ℕ → ℕ
   | 0 => 0x232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403000102
   | 1 => 0x2421221f201d1e1b1c191a17181516131411120f100d0e0b0c090a070805060304020001
   | 2 => 0x25201f22211c1b1e1d18171a1914131615100f12110c0b0e0d08070a0904030605010200
@@ -239,26 +239,16 @@ private def rowWord : ℕ → ℕ
   | 6 => 0x211f231e22201a19181d1c1b13121110171615140b09080a0f0c0e0d0300010207040506
   | _ => 0
 
-private def inverseWord : ℕ → ℕ
-  | 0 => 0x2424242424242424242424242424232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403000102
-  | 1 => 0x24242424242424242424242424232421221f201d1e1b1c191a17181516131411120f100d0e0b0c090a070805060304020001
-  | 2 => 0x242424242424242424242424232424201f22211c1b1e1d18171a1914131615100f12110c0b0e0d08070a0904030605010200
-  | 3 => 0x2424242424242424242424242424222320211e1f1c1d1a1b181916171415121310110e0f0c0d0a0b08090607020100050403
-  | 4 => 0x2424242424242424242424242221202424231d1b1f1a1e1c161514191817110f130e12100a09080d0c0b0502070001060304
-  | 5 => 0x242424242424242424242423242224241e1d1c21201f19171b161a181211101514130d0a0f08090e0b0c0401000702030605
-  | 6 => 0x2424242424242424242424242424211f231e22201a19181d1c1b13121110171615140b09080a0f0c0e0d0300010207040506
-  | _ => 0
+def byte (word i : ℕ) : ℕ := (word >>> (8 * i)) &&& 255
 
-private def byte (word i : ℕ) : ℕ := (word >>> (8 * i)) &&& 255
-
-private def cell (i j : ℕ) : ℕ :=
+def cell (i j : ℕ) : ℕ :=
   if i = 0 then boundary j else if j = 0 then boundary i else byte (rowWord i) j
 
-private def position (i v : ℕ) : ℕ := byte (inverseWord i) v
+def position (i v : ℕ) : ℕ := (List.range 36).findIdx (cell i · == v)
 
 /-- Only the bounded band of not-yet-used values needs a witness. The
 inverse row table gives a short witness for each earlier occurrence. -/
-private def cellChecked (i j : ℕ) : Prop :=
+def cellChecked (i j : ℕ) : Prop :=
   position i (cell i j) = j ∧ cell i j < 50 ∧
   (i > 0 → j > 0 →
     cell i j ≤ i + j ∧
@@ -269,18 +259,18 @@ private def cellChecked (i j : ℕ) : Prop :=
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
-private theorem cell_checks (i : Fin 7) (j : Fin 36) : cellChecked i.val j.val := by
+theorem cell_checks (i : Fin 7) (j : Fin 36) : cellChecked i.val j.val := by
   revert j
   fin_cases i <;> unfold cellChecked <;> decide +kernel
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
-private theorem inverse_checks (i : Fin 7) (v : Fin 50) :
+theorem inverse_checks (i : Fin 7) (v : Fin 50) :
     position i.val v.val < 36 → cell i.val (position i.val v.val) = v.val := by
   revert v
   fin_cases i <;> decide +kernel
 
-private theorem exact_prefix {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem exact_prefix {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     (i j : ℕ) (hi : i < 7) (hj : j < 36) : C i j = cell i j := by
   obtain ⟨s, hs⟩ : ∃ s : ℕ, s = i+j := ⟨i+j, rfl⟩
   induction s using Nat.strong_induction_on generalizing i j with
@@ -332,7 +322,7 @@ private theorem exact_prefix {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C
       exact hx.1.1 ⟨position i (C i j), hrow, (horiz _ hrow).trans hseen⟩
     · exact hx.1.2 ⟨a.val, ha, (vert _ ha).trans he⟩
 
-private theorem used_iff_position {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem used_iff_position {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     {i j v : ℕ} (hi : i < 7) (hj : j ≤ 36) (hv : v < 50) :
     usedAt C i j v ↔ position i v < j := by
   constructor
@@ -348,13 +338,13 @@ private theorem used_iff_position {C : ℕ → ℕ → ℕ} (hC : isCompletionAr
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
-private theorem matching_band (i : Fin 7) (r : Fin 14) :
+theorem matching_band (i : Fin 7) (r : Fin 14) :
     position i.val (24 - (i.val+1) + r.val) < 24 ↔
     position i.val (36 - (i.val+1) + r.val) < 36 := by
   revert r
   fin_cases i <;> decide +kernel
 
-private theorem common_tail {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem common_tail {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     (i : ℕ) (hi : i < 7) : ∀ t ≥ 24, C i (t + 12) = C i t + 12 := by
   induction i using Nat.strong_induction_on with
   | h i ih =>
@@ -378,13 +368,13 @@ private theorem common_tail {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
 
 
 set_option maxRecDepth 12000 in
-private theorem window (i : Fin 7) (j : Fin 36) :
+theorem window (i : Fin 7) (j : Fin 36) :
     (24 ≤ cell i.val j.val → cell i.val j.val < j.val + 4) ∧
     (24 ≤ j.val → cell i.val j.val < j.val + 4) := by
   revert j
   fin_cases i <;> decide +kernel
 
-private theorem bound {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
+theorem bound {C : ℕ → ℕ → ℕ} (hC : isCompletionArray C)
     (i : ℕ) (hi : i < 7) (j : ℕ) :
     (24 ≤ C i j → C i j < j + 4) ∧ (24 ≤ j → C i j < j + 4) := by
   induction j using Nat.strong_induction_on with

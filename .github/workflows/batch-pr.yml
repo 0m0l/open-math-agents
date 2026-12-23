@@ -68,6 +68,12 @@ jobs:
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
     if: ${{ github.repository == 'lefttosolve2/open-math-agents' && ((inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL)) }}
     runs-on: ubuntu-latest
+    # The lane on a new checking server (SITE_AX_LANE, docs/checking-boxes.md): one job at a time, whatever the variable
+    # becomes meanwhile (a second lane named waits for the first one's run to end). Any other job: a group of its own,
+    # which holds nothing back
+    concurrency:
+      group: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && 'site-ax' || format('batch-pr-job-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.shard) }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:   # the loop: 6 jobs, each its share of the open batches; a site lane's run: that lane ("site-<n>": claims
@@ -86,6 +92,10 @@ jobs:
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map
+      # since when each open batch that could not be read is unread (tools/batch_lib.sh _map_unread_since), kept across jobs
+      # in a save of its own, and this job's name in it
+      BATCH_UNREAD_KEEP: /mnt/oma/open-unread
+      BATCH_UNREAD_JOB: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
       # the re-check mismatches the site has not taken yet (tools/site_batch.sh recheck_outbox_*; r3 review P1-d): this
       # job's outbox, uploaded when the job ends (the artifact oma-recheck-outbox-<shard>, below) and pulled by every
       # later run of any shard or lane (SITE_RECHECK_ARTIFACTS): a hosted runner's checkout does not outlive its job
@@ -551,12 +561,17 @@ jobs:
           echo "older saves of main's clone dropped: $dropped"
       - name: Main's work tree, for the checks and the batch commit
         if: ${{ steps.stagger.outputs.past != '1' }}
-        timeout-minutes: 30
+        timeout-minutes: 45
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          LANES_REST: ${{ vars.LANES_REST || '1' }}
         run: |
           git -C "$WS" sparse-checkout set tools data reductions statements .github
-          # (the checkout fetches the files' blobs from GitHub: an HTTP 429 there is waited out too)
+          ROOT=$PWD; source tools/batch_lib.sh; source tools/lane_rest.sh
+          # (~93,000 files in one Git read; refused (HTTP 429), GitHub's archive of the commit: tools/lane_rest.sh lane_tree)
           for pause in 60 120 240 0; do
-            if git -C "$WS" checkout -q main; then exit 0; fi
+            if lane_tree main; then exit 0; fi
             (( pause == 0 )) || { echo "main's files not fetched; next try in about ${pause}s"; sleep "$(( pause + RANDOM % 30 ))"; }
           done
           echo "::error title=batch-pr::main's work tree could not be checked out"; exit 1
@@ -574,6 +589,16 @@ jobs:
           path: /mnt/oma/open-map
           key: oma-open-map-v3-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           restore-keys: oma-open-map-v3-
+      # (its few lines are saved whenever a batch was left unread: the map's own save needs more heads than before)
+      - uses: actions/cache/restore@v4
+        id: open_unread_restore
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && steps.stagger.outputs.past != '1' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: /mnt/oma/open-unread
+          key: oma-open-unread-v1-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          restore-keys: oma-open-unread-v1-
       - name: Heads of the restored open-batch map
         # what this job started from, so that its save is kept only when it covers more (Prune the open-batch map); a
         # failure here: that save needs 90% of the heads
@@ -597,6 +622,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ inputs.pr || '' }}
+          LANES_REST: ${{ vars.LANES_REST || '1' }}   # (0: a batch is read with Git alone, tools/lane_rest.sh)
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           CREDIT_ONLY: ${{ inputs.credit_only && '1' || '0' }}
           SITE_RELEASE: ${{ inputs.site_release || '' }}
@@ -610,6 +636,15 @@ jobs:
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           SITE_REMOTE_ACCEPT: ${{ vars.SITE_REMOTE_ACCEPT || 'check' }}
           SITE_REMOTE_FAULT: ${{ vars.SITE_REMOTE_FAULT || 'defer' }}
+          # one site lane on a new checking server, every verdict of it checked on this runner too (tools/site_lane.sh
+          # ax_lane; docs/checking-boxes.md): the repository variable SITE_AX_LANE names the lane ("site-5"; empty, the
+          # default: none). Only that lane's run is given the server's address and key, all three secrets: a variable's value
+          # is printed in this public run's log
+          SITE_AX_LANE: ${{ vars.SITE_AX_LANE || '' }}
+          LEANFAST_AX_URL: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_URL || '' }}
+          LEANFAST_AX_KEY_ID: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_KEY_ID || '' }}
+          LEANFAST_AX_SECRET: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_SECRET || '' }}
+          SITE_AX_BATCH_MAX: ${{ vars.SITE_AX_BATCH_MAX || '' }}   # (that lane's files a claim: empty, 60)
           # a land-mode claim's waves (tools/site_batch_remote.sh): every SITE_WAVE_SECONDS, and when the server has nothing
           # in flight once SITE_WAVE_MIN_SECONDS passed since the last (variables; defaults 150 and 0: as before). Fewer,
           # bigger [site] pushes leave the shared push gap's slots to the batch groups (9 Dec: the lanes took 19-21 of 24)
@@ -717,6 +752,16 @@ jobs:
             BATCH_LOOP_MINUTES=$(( 200 - (${LOOP_START_DELAY:-0} + 59) / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
+      - name: Free the new checking server
+        # (SITE_AX_LANE: a run that was cancelled or killed: its stop, if it met one, goes to main, then its hold is taken
+        # away. Nothing to do after a lane that ended by itself)
+        if: ${{ always() && steps.work.outcome != 'skipped' && inputs.lane && inputs.lane == vars.SITE_AX_LANE }}
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash .github/site-ax-stop.sh free "$BC.ax-hold" "$BC.ax-stop"
       # the re-check mismatches this job could not get to the site (tools/site_batch.sh recheck_outbox_send removes the
       # file once the site took them all: then nothing is uploaded); deleted by the run that sends them (r3 review P1-d).
       # Julian 19 Dec P1: no longer best-effort. Up to 3 tries (30 s, then 90 s apart; overwrite: a try that failed half
@@ -859,6 +904,32 @@ jobs:
             sleep $(( t < 6 ? 20 * t : 120 ))
           done
           echo "could not start the lane's next run in $t tries; the loop's next run starts it" >&2
+      # How long batches were left unread (tools/batch_lib.sh _map_unread_since): saved when this job left some unread, or
+      # read all of those a former job had not (an empty list then). None of this can fail or hold up the job
+      - name: How long batches were left unread
+        id: open_unread
+        if: ${{ always() && steps.work.outcome != 'skipped' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          MATCHED: ${{ steps.open_unread_restore.outputs.cache-matched-key }}
+        run: |
+          f=$BATCH_UNREAD_KEEP/.unread; n=""
+          if [[ -s $f ]]; then
+            [[ $(head -n 1 "$f") != "oma-unread 2 $BATCH_UNREAD_JOB" ]] || n=$(( $(wc -l < "$f") - 1 ))
+          elif [[ -n $MATCHED && $MATCHED != *-n0 ]]; then
+            mkdir -p "$BATCH_UNREAD_KEEP"; echo "oma-unread 2 $BATCH_UNREAD_JOB" > "$f"; n=0
+          fi
+          [[ -n $n ]] || { echo "batches left unread: nothing new to save"; exit 0; }
+          echo "batches left unread: $n, saved for the next job"
+          echo "key=oma-open-unread-v1-$BATCH_UNREAD_JOB-n$n" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: ${{ always() && steps.open_unread.outputs.key }}
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: /mnt/oma/open-unread
+          key: ${{ steps.open_unread.outputs.key }}
       # The open-batch map for the next jobs, saved by the jobs on main that read it the longest: the loop's shard 0 and
       # each site lane's run, last in the job (after the restarts), also when the job was cancelled (a cancelled run used
       # to drop the map it had read; best effort: GitHub gives a cancelled job a few minutes). Saved only when this job
@@ -943,6 +1014,9 @@ jobs:
             ids="$ids $got"; (( $(wc -w <<< "$got") == 100 )) || break
           done
           ids=$(tr ' ' '\n' <<< "$ids" | grep -E '^[0-9]+$' | tail -n +4) || true
+          # (and all but the newest 3 lists of how long batches were left unread, a few bytes each)
+          ids="$ids $(timeout 30 gh api -X GET "repos/${{ github.repository }}/actions/caches" -f key=oma-open-unread-v1- -f ref=refs/heads/main \
+            -f sort=created_at -f direction=desc -f per_page=100 --jq '.actions_caches[3:][].id' | tr '\n' ' ')" || true
           dropped=0
           for id in $ids; do
             [[ $id =~ ^[0-9]+$ ]] && (( $(date +%s) < end )) || break
@@ -1012,6 +1086,41 @@ jobs:
           else
             echo "could not confirm the setup retry: not dispatched again" >&2
           fi
+  # The lane on a new checking server (the variable SITE_AX_LANE, docs/checking-boxes.md) must run: one of the first
+  # SITE_LANE_COUNT lanes, with a run going or queued. Another name, no such run, or runs that GitHub does not list: red,
+  # for that server would stay unused without a word. A job of its own that no other job needs: red here stops no shard,
+  # no lane and no restart of the loop (setup_retry needs the job batch only). Variable unset: skipped, no runner.
+  ax_lane:
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && vars.SITE_AX_LANE && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+    steps:
+      - name: The lane on the new checking server runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AX_LANE: ${{ vars.SITE_AX_LANE }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+          SPLIT: ${{ vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL && '1' || '' }}
+        run: |
+          bad() { echo "::error title=SITE_AX_LANE::$1: no lane uses the new checking server"; exit 1; }
+          [[ -z $SPLIT ]] || bad "the site lane split is on, and a split lane keeps its usual server"
+          # (the first SITE_LANE_COUNT lanes, as Start the site lanes counts them)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          if [[ ! $AX_LANE =~ ^site-([0-9])$ ]] || (( ${BASH_REMATCH[1]} >= nl )); then
+            bad "no site lane '${AX_LANE//[^A-Za-z0-9_-]/?}' runs (the lanes now: site-0 to site-$(( nl - 1 )), SITE_LANE_COUNT)"
+          fi
+          # 16 tries, 30 s apart: shard 0 may be starting the lane just now, and GitHub may refuse a reading or two
+          for t in {1..16}; do
+            if runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 100 --json displayTitle,status --jq \
+              '.[] | select(.status != "completed") | .displayTitle'); then
+              if grep -qxF "batch-pr site lane $AX_LANE" <<< "$runs"; then echo "$AX_LANE: a run is queued or running"; exit 0; fi
+              why="$AX_LANE has no run queued or running"
+            else why="the runs of batch-pr could not be listed, so whether $AX_LANE runs is not known"; fi
+            echo "try $t: $why"; (( t == 16 )) || sleep 30
+          done
+          bad "$why"
   # The site gate (the input lane=gate: a run of its own, group batch-pr-gate, named "batch-pr site lane gate"): N
   # persistent site check workers, stock Lean, landing only through the publisher (.github/workflows/site-gate.yml says
   # how it is switched on). Called from here: the site takes the queue's OIDC token from batch-pr.yml on main only.
@@ -1091,7 +1200,9 @@ jobs:
           WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
+          AX: ${{ inputs.lane == vars.SITE_AX_LANE && '1' || '' }}
         run: |
+          [[ -z $AX ]] || echo "SITE_AX_LANE names this lane: the new checking server is not used, the lane keeps its usual one: the split has no Lean, and a new server's verdicts must be checked on the runner"
           if [[ $WAVES != 1 || -z $URL || -z $KEYS ]]; then
             echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_SITE_URL or LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
             exit 9

@@ -1,458 +1,316 @@
 import OMAStatements.S_mo_270941
+import Mathlib.Tactic.Group
 
-/-!
-# Proof for MO 270941: Galois action on the based root datum of a reductive group
--/
-
-namespace OMA.P_mo_270941
-
-open OMA.S_mo_270941
-
-section Proof
+namespace OMA.S_mo_270941.Proof
 
 variable {G Γ A V : Type} [Group G] [Group Γ] [CommGroup A] [AddCommGroup V]
 variable (D : ReductiveGaloisData G Γ A V)
 
-private lemma conjPair_one : IsConjPair D 1 1 := by
-  constructor <;> intro x <;> simp
+private def frame (γ : Γ) (g : G) : MulAut G := MulAut.conj g * D.actG γ
 
-private lemma conjPair_comp {γ₁ γ₂ : Γ} {g₁ g₂ : G}
-    (h₁ : IsConjPair D γ₁ g₁) (h₂ : IsConjPair D γ₂ g₂) :
-    IsConjPair D (γ₂ * γ₁) (g₂ * D.actG γ₂ g₁) := by
-  have heq : ∀ x : G,
-      g₂ * D.actG γ₂ g₁ * D.actG (γ₂ * γ₁) x * (g₂ * D.actG γ₂ g₁)⁻¹ =
-      g₂ * D.actG γ₂ (g₁ * D.actG γ₁ x * g₁⁻¹) * g₂⁻¹ := fun x => by
-    simp only [map_mul, MulAut.mul_apply, mul_inv_rev, map_inv, mul_assoc]
+private theorem frame_apply (γ : Γ) (g x : G) :
+    frame D γ g x = g * D.actG γ x * g⁻¹ := rfl
+
+private theorem frame_mul (γ δ : Γ) (g h x : G) :
+    frame D (γ * δ) (g * D.actG γ h) x = frame D γ g (frame D δ h x) := by
+  simp only [frame_apply, map_mul, MulAut.coe_mul, Function.comp_apply, map_inv, mul_inv_rev]
+  group
+
+private theorem good_mul {γ δ : Γ} {g h : G}
+    (hg : IsConjPair D γ g) (hh : IsConjPair D δ h) :
+    IsConjPair D (γ * δ) (g * D.actG γ h) := by
   constructor
   · intro x
-    rw [heq x, ← h₂.1, ← h₁.1]
+    change x ∈ D.B ↔ frame D (γ * δ) (g * D.actG γ h) x ∈ D.B
+    rw [frame_mul]
+    exact (hh.1 x).trans (hg.1 _)
   · intro x
-    rw [heq x, ← h₂.2, ← h₁.2]
+    change x ∈ D.T ↔ frame D (γ * δ) (g * D.actG γ h) x ∈ D.T
+    rw [frame_mul]
+    exact (hh.2 x).trans (hg.2 _)
 
-private lemma conjPair_inv {γ : Γ} {g : G} (h : IsConjPair D γ g) :
-    IsConjPair D γ⁻¹ ((D.actG γ)⁻¹ g⁻¹) := by
-  have heq : ∀ x : G,
-      g * D.actG γ ((D.actG γ)⁻¹ g⁻¹ * D.actG γ⁻¹ x * ((D.actG γ)⁻¹ g⁻¹)⁻¹) * g⁻¹ = x :=
-    fun x => by
-      have hinv : D.actG γ⁻¹ = (D.actG γ)⁻¹ := map_inv D.actG γ
-      rw [hinv]
-      simp only [map_mul, map_inv, MulAut.apply_inv_self, inv_inv,
-        mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
-  constructor
-  · intro x
-    have hb := h.1 ((D.actG γ)⁻¹ g⁻¹ * D.actG γ⁻¹ x * ((D.actG γ)⁻¹ g⁻¹)⁻¹)
-    rw [heq x] at hb
-    exact hb.symm
-  · intro x
-    have ht := h.2 ((D.actG γ)⁻¹ g⁻¹ * D.actG γ⁻¹ x * ((D.actG γ)⁻¹ g⁻¹)⁻¹)
-    rw [heq x] at ht
-    exact ht.symm
+private noncomputable def restrictT {γ : Γ} {g : G} (hg : IsConjPair D γ g) :
+    MulAut D.T :=
+  MulEquiv.ofBijective
+    ({ toFun := fun t => ⟨frame D γ g t, (hg.2 t).mp t.2⟩
+       map_one' := Subtype.ext (map_one (frame D γ g))
+       map_mul' := fun x y => Subtype.ext (map_mul (frame D γ g) x.val y.val) } : D.T →* D.T)
+    ⟨fun _ _ h => Subtype.ext ((frame D γ g).injective (congrArg Subtype.val h)),
+      fun t => by
+        obtain ⟨x, hx⟩ := (frame D γ g).surjective t.val
+        exact ⟨⟨x, (hg.2 x).mpr (by
+          change frame D γ g x ∈ D.T
+          rw [hx]
+          exact t.2)⟩, Subtype.ext hx⟩⟩
 
-private lemma conjPair_indep {γ : Γ} {g₁ g₂ : G}
-    (h₁ : IsConjPair D γ g₁) (h₂ : IsConjPair D γ g₂) (t : D.T) :
-    g₁ * D.actG γ t.1 * g₁⁻¹ = g₂ * D.actG γ t.1 * g₂⁻¹ := by
-  let h : G := g₂ * g₁⁻¹
-  have hNB : ∀ b : G, b ∈ D.B ↔ h * b * h⁻¹ ∈ D.B := fun b => by
-    let x := (D.actG γ)⁻¹ (g₁⁻¹ * b * g₁)
-    have hx1 : g₁ * D.actG γ x * g₁⁻¹ = b := by
-      simp only [x, MulAut.apply_inv_self, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
-    have hx2 : g₂ * D.actG γ x * g₂⁻¹ = h * b * h⁻¹ := by
-      simp only [x, h, MulAut.apply_inv_self, mul_inv_rev, inv_inv, mul_assoc]
-    have h1x := h₁.1 x
-    have h2x := h₂.1 x
-    rw [hx1] at h1x
-    rw [hx2] at h2x
-    exact h1x.symm.trans h2x
-  have hNT : ∀ u : G, u ∈ D.T ↔ h * u * h⁻¹ ∈ D.T := fun u => by
-    let x := (D.actG γ)⁻¹ (g₁⁻¹ * u * g₁)
-    have hx1 : g₁ * D.actG γ x * g₁⁻¹ = u := by
-      simp only [x, MulAut.apply_inv_self, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
-    have hx2 : g₂ * D.actG γ x * g₂⁻¹ = h * u * h⁻¹ := by
-      simp only [x, h, MulAut.apply_inv_self, mul_inv_rev, inv_inv, mul_assoc]
-    have h1x := h₁.2 x
-    have h2x := h₂.2 x
-    rw [hx1] at h1x
-    rw [hx2] at h2x
-    exact h1x.symm.trans h2x
-  have hhT : h ∈ D.T := D.N_B_inter_N_T_eq_T h hNB hNT
-  let s : D.T := ⟨g₁ * D.actG γ t.1 * g₁⁻¹, (h₁.2 t.1).mp t.2⟩
-  have hcomm : h * s.1 = s.1 * h := congrArg Subtype.val (D.T_comm ⟨h, hhT⟩ s)
-  calc g₁ * D.actG γ t.1 * g₁⁻¹
-      = s.1 := rfl
-    _ = s.1 * h * h⁻¹ := (mul_inv_cancel_right s.1 h).symm
-    _ = h * s.1 * h⁻¹ := by rw [← hcomm]
-    _ = g₂ * D.actG γ t.1 * g₂⁻¹ := by
-        simp only [h, s, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
+private theorem restrict_val {γ : Γ} {g : G} (hg : IsConjPair D γ g) (t : D.T) :
+    (restrictT D hg t).val = frame D γ g t := rfl
 
-private noncomputable def chosenG (γ : Γ) : G :=
-  Classical.choose (D.borel_torus_conj γ)
-
-private lemma chosenG_spec (γ : Γ) : IsConjPair D γ (chosenG D γ) :=
-  Classical.choose_spec (D.borel_torus_conj γ)
-
-private def torusMapOf {γ : Γ} {g : G} (hg : IsConjPair D γ g) : D.T →* D.T where
-  toFun t := ⟨g * D.actG γ t.1 * g⁻¹, (hg.2 t.1).mp t.2⟩
-  map_one' := by apply Subtype.ext; simp
-  map_mul' x y := by
-    apply Subtype.ext
-    change g * D.actG γ (x.1 * y.1) * g⁻¹ =
-           (g * D.actG γ x.1 * g⁻¹) * (g * D.actG γ y.1 * g⁻¹)
-    simp only [map_mul, mul_assoc, inv_mul_cancel_left]
-
-private noncomputable def torusAut (γ : Γ) : MulAut D.T where
-  toFun := torusMapOf D (chosenG_spec D γ)
-  invFun := torusMapOf D (conjPair_inv D (chosenG_spec D γ))
-  left_inv t := by
-    apply Subtype.ext
-    change (D.actG γ)⁻¹ (chosenG D γ)⁻¹ * D.actG γ⁻¹ (chosenG D γ * D.actG γ t.1 * (chosenG D γ)⁻¹) *
-           ((D.actG γ)⁻¹ (chosenG D γ)⁻¹)⁻¹ = t.1
-    have hinv : D.actG γ⁻¹ = (D.actG γ)⁻¹ := map_inv D.actG γ
-    rw [hinv]
-    simp only [map_mul, map_inv, MulAut.inv_apply_self, inv_inv,
-      mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one]
-  right_inv t := by
-    apply Subtype.ext
-    change chosenG D γ * D.actG γ ((D.actG γ)⁻¹ (chosenG D γ)⁻¹ * D.actG γ⁻¹ t.1 *
-           ((D.actG γ)⁻¹ (chosenG D γ)⁻¹)⁻¹) * (chosenG D γ)⁻¹ = t.1
-    have hinv : D.actG γ⁻¹ = (D.actG γ)⁻¹ := map_inv D.actG γ
-    rw [hinv]
-    simp only [map_mul, map_inv, MulAut.apply_inv_self, inv_inv,
-      mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
-  map_mul' := (torusMapOf D (chosenG_spec D γ)).map_mul
-
-private lemma torusAut_eq {γ : Γ} {g : G} (hg : IsConjPair D γ g) (t : D.T) :
-    (torusAut D γ t).1 = g * D.actG γ t.1 * g⁻¹ :=
-  conjPair_indep D (chosenG_spec D γ) hg t
-
-private lemma torusAut_one : torusAut D 1 = 1 := by
-  ext t
-  rw [torusAut_eq D (conjPair_one D) t]
-  simp
-
-private lemma torusAut_mul (γ₂ γ₁ : Γ) :
-    torusAut D (γ₂ * γ₁) = torusAut D γ₂ * torusAut D γ₁ := by
-  ext t
-  have h1 := chosenG_spec D γ₁
-  have h2 := chosenG_spec D γ₂
-  have h12 := conjPair_comp D h1 h2
-  rw [torusAut_eq D h12 t]
-  change chosenG D γ₂ * D.actG γ₂ (chosenG D γ₁) * D.actG (γ₂ * γ₁) t.1 *
-         (chosenG D γ₂ * D.actG γ₂ (chosenG D γ₁))⁻¹ =
-         (torusAut D γ₂ (torusAut D γ₁ t)).1
-  rw [torusAut_eq D h2, torusAut_eq D h1]
-  simp only [map_mul, MulAut.mul_apply, mul_inv_rev, map_inv, mul_assoc]
-
-private noncomputable def torusHom : Γ →* MulAut D.T where
-  toFun := torusAut D
-  map_one' := torusAut_one D
-  map_mul' := torusAut_mul D
-
-private noncomputable def muAut (γ : Γ) : MulAut (CharGroup D) where
-  toFun χ := (D.actA γ)⁻¹.toMonoidHom.comp (χ.comp (torusHom D γ).toMonoidHom)
-  invFun χ := (D.actA γ).toMonoidHom.comp (χ.comp (torusHom D γ)⁻¹.toMonoidHom)
-  left_inv χ := by
-    ext t
-    change D.actA γ ((D.actA γ)⁻¹ (χ (torusHom D γ ((torusHom D γ)⁻¹ t)))) = χ t
-    simp
-  right_inv χ := by
-    ext t
-    change (D.actA γ)⁻¹ (D.actA γ (χ ((torusHom D γ)⁻¹ (torusHom D γ t)))) = χ t
-    simp
-  map_mul' χ₁ χ₂ := by
-    ext t
-    change (D.actA γ)⁻¹ (χ₁ (torusHom D γ t) * χ₂ (torusHom D γ t)) =
-           (D.actA γ)⁻¹ (χ₁ (torusHom D γ t)) * (D.actA γ)⁻¹ (χ₂ (torusHom D γ t))
-    exact map_mul (D.actA γ)⁻¹ _ _
-
-private lemma muAut_apply {γ : Γ} {g : G} (hg : IsConjPair D γ g)
-    (χ : CharGroup D) (t : D.T) :
-    muAut D γ χ t = (D.actA γ)⁻¹ (χ ⟨g * D.actG γ t.1 * g⁻¹, (hg.2 t.1).mp t.2⟩) := by
-  change (D.actA γ)⁻¹ (χ (torusHom D γ t)) = _
-  congr 2
-  apply Subtype.ext
-  exact torusAut_eq D hg t
-
-private lemma muAut_one : muAut D 1 = 1 := by
-  ext χ t
-  change (D.actA 1)⁻¹ (χ (torusHom D 1 t)) = χ t
-  simp
-
-private lemma muAut_anti (γ₁ γ₂ : Γ) :
-    muAut D (γ₂ * γ₁) = muAut D γ₁ * muAut D γ₂ := by
-  ext χ t
-  change (D.actA (γ₂ * γ₁))⁻¹ (χ (torusHom D (γ₂ * γ₁) t)) =
-         (D.actA γ₁)⁻¹ ((D.actA γ₂)⁻¹ (χ (torusHom D γ₂ (torusHom D γ₁ t))))
-  simp only [map_mul, mul_inv_rev, MulAut.mul_apply]
-
-private lemma muAut_inv (γ : Γ) : muAut D γ⁻¹ = (muAut D γ)⁻¹ := by
-  apply eq_inv_of_mul_eq_one_left
-  rw [← muAut_anti D γ⁻¹ γ, mul_inv_cancel, muAut_one]
-
-private noncomputable def nuHom : Γ →* MulAut (CharGroup D) where
-  toFun γ := muAut D γ⁻¹
-  map_one' := by rw [inv_one, muAut_one]
-  map_mul' γ₁ γ₂ := by rw [mul_inv_rev, muAut_anti]
-
-private lemma nuHom_apply {γ : Γ} {g' : G} (hg' : IsConjPair D γ⁻¹ g')
-    (χ : CharGroup D) (t : D.T) :
-    nuHom D γ χ t = D.actA γ (χ ⟨g' * D.actG γ⁻¹ t.1 * g'⁻¹, (hg'.2 t.1).mp t.2⟩) := by
-  change muAut D γ⁻¹ χ t = _
-  rw [muAut_apply D hg' χ t, map_inv, inv_inv]
-
-private lemma cochar_ext {lam₁ lam₂ : CocharGroup D}
-    (h : ∀ a : A, lam₁.toHom a = lam₂.toHom a) : lam₁ = lam₂ := by
-  cases lam₁; cases lam₂; congr 1; ext a; exact congrArg Subtype.val (h a)
-
-private noncomputable def muvAut (γ : Γ) : MulAut (CocharGroup D) where
-  toFun lam := ⟨(torusHom D γ).toMonoidHom.comp (lam.toHom.comp (D.actA γ)⁻¹.toMonoidHom)⟩
-  invFun lam := ⟨(torusHom D γ)⁻¹.toMonoidHom.comp (lam.toHom.comp (D.actA γ).toMonoidHom)⟩
-  left_inv lam := by
-    apply cochar_ext D; intro a
-    change (torusHom D γ)⁻¹ (torusHom D γ (lam.toHom ((D.actA γ)⁻¹ (D.actA γ a)))) = lam.toHom a
-    simp
-  right_inv lam := by
-    apply cochar_ext D; intro a
-    change torusHom D γ ((torusHom D γ)⁻¹ (lam.toHom (D.actA γ ((D.actA γ)⁻¹ a)))) = lam.toHom a
-    simp
-  map_mul' lam₁ lam₂ := by
-    apply cochar_ext D; intro a
-    change torusHom D γ (lam₁.toHom ((D.actA γ)⁻¹ a) * lam₂.toHom ((D.actA γ)⁻¹ a)) =
-           torusHom D γ (lam₁.toHom ((D.actA γ)⁻¹ a)) *
-           torusHom D γ (lam₂.toHom ((D.actA γ)⁻¹ a))
-    exact map_mul (torusHom D γ) _ _
-
-private noncomputable def muvHom : Γ →* MulAut (CocharGroup D) where
-  toFun := muvAut D
-  map_one' := by
-    ext lam
-    apply cochar_ext D; intro a
-    change torusHom D 1 (lam.toHom ((D.actA 1)⁻¹ a)) = lam.toHom a
-    simp
-  map_mul' γ₁ γ₂ := by
-    ext lam
-    apply cochar_ext D; intro a
-    change torusHom D (γ₁ * γ₂) (lam.toHom ((D.actA (γ₁ * γ₂))⁻¹ a)) =
-           torusHom D γ₁ (torusHom D γ₂ (lam.toHom ((D.actA γ₂)⁻¹ ((D.actA γ₁)⁻¹ a))))
-    simp only [map_mul, mul_inv_rev, MulAut.mul_apply]
-
-private lemma muvHom_apply {γ : Γ} {g : G} (hg : IsConjPair D γ g)
-    (lam : CocharGroup D) (a : A) :
-    ((muvHom D γ lam).toHom a).1 = g * D.actG γ (lam.toHom ((D.actA γ)⁻¹ a)).1 * g⁻¹ := by
-  change (torusHom D γ (lam.toHom ((D.actA γ)⁻¹ a))).1 = _
-  exact torusAut_eq D hg _
-
-private lemma hasPairing_mu_iff (γ : Γ) (χ : CharGroup D) (lam : CocharGroup D) (n : ℤ) :
-    HasPairing D (muAut D γ χ) lam n ↔ HasPairing D χ (muvHom D γ lam) n := by
-  constructor
-  · intro h a
-    have ha := h ((D.actA γ)⁻¹ a)
-    change (D.actA γ)⁻¹ (χ (torusHom D γ (lam.toHom ((D.actA γ)⁻¹ a)))) = ((D.actA γ)⁻¹ a) ^ n at ha
-    have hpow : ((D.actA γ)⁻¹ a) ^ n = (D.actA γ)⁻¹ (a ^ n) := (map_zpow (D.actA γ)⁻¹ a n).symm
-    rw [hpow] at ha
-    exact (D.actA γ)⁻¹.injective ha
-  · intro h a
-    have ha := h (D.actA γ a)
-    change χ (torusHom D γ (lam.toHom ((D.actA γ)⁻¹ (D.actA γ a)))) = (D.actA γ a) ^ n at ha
-    simp only [MulAut.inv_apply_self] at ha
-    change (D.actA γ)⁻¹ (χ (torusHom D γ (lam.toHom a))) = a ^ n
-    rw [ha, ← map_zpow (D.actA γ) a n, MulAut.inv_apply_self]
-
-private lemma hasPairing_nu_iff (γ : Γ) (χ : CharGroup D) (lam : CocharGroup D) (n : ℤ) :
-    HasPairing D (nuHom D γ χ) (muvHom D γ lam) n ↔ HasPairing D χ lam n := by
-  change HasPairing D (muAut D γ⁻¹ χ) (muvHom D γ lam) n ↔ _
-  rw [hasPairing_mu_iff D γ⁻¹ χ (muvHom D γ lam) n]
-  have hcancel : muvHom D γ⁻¹ (muvHom D γ lam) = lam := by
-    rw [← MulAut.mul_apply, ← map_mul, inv_mul_cancel, map_one, MulAut.one_apply]
-  rw [hcancel]
-
-private lemma ad_inv_cancel (g : G) (v : V) : D.ad g (D.ad g⁻¹ v) = v := by
-  rw [← D.ad_mul, mul_inv_cancel, D.ad_one]
-
-private lemma inv_ad_cancel (g : G) (v : V) : D.ad g⁻¹ (D.ad g v) = v := by
-  rw [← D.ad_mul, inv_mul_cancel, D.ad_one]
-
-private lemma actV_inv_cancel (γ : Γ) (v : V) : D.actV γ (D.actV γ⁻¹ v) = v := by
-  rw [← D.actV_mul, mul_inv_cancel, D.actV_one]
-
-private lemma inv_actV_cancel (γ : Γ) (v : V) : D.actV γ⁻¹ (D.actV γ v) = v := by
-  rw [← D.actV_mul, inv_mul_cancel, D.actV_one]
-
-private lemma weightVec_mu (γ : Γ) {α : CharGroup D} {v : V} (hv : IsWeightVec D α v) :
-    IsWeightVec D (muAut D γ α) (D.actV γ⁻¹ (D.ad (chosenG D γ)⁻¹ v)) := by
-  let g := chosenG D γ
-  have hg := chosenG_spec D γ
+private theorem restrict_eq {γ : Γ} {g h : G}
+    (hg : IsConjPair D γ g) (hh : IsConjPair D γ h) :
+    restrictT D hg = restrictT D hh := by
+  have hc (x : G) : h * g⁻¹ * frame D γ g x * (h * g⁻¹)⁻¹ = frame D γ h x := by
+    simp only [frame_apply]
+    group
+  have hmem : h * g⁻¹ ∈ D.T := by
+    apply D.N_B_inter_N_T_eq_T
+    · intro b
+      obtain ⟨x, rfl⟩ := (frame D γ g).surjective b
+      rw [hc]
+      exact (hg.1 x).symm.trans (hh.1 x)
+    · intro t
+      obtain ⟨x, rfl⟩ := (frame D γ g).surjective t
+      rw [hc]
+      exact (hg.2 x).symm.trans (hh.2 x)
+  apply MulEquiv.ext
   intro t
-  have h1 : D.actV γ⁻¹ (D.ad (D.actG γ t.1) (D.ad g⁻¹ v)) =
-      D.ad t.1 (D.actV γ⁻¹ (D.ad g⁻¹ v)) := by
-    rw [D.actV_ad γ⁻¹ (D.actG γ t.1) (D.ad g⁻¹ v)]
-    have hinv : D.actG γ⁻¹ (D.actG γ t.1) = t.1 := by
-      rw [← MulAut.mul_apply, ← map_mul, inv_mul_cancel, map_one, MulAut.one_apply]
-    rw [hinv]
-  rw [← h1]
-  have h2 : D.ad (D.actG γ t.1) (D.ad g⁻¹ v) =
-      D.ad g⁻¹ (D.ad (g * D.actG γ t.1 * g⁻¹) v) := by
-    rw [← D.ad_mul, ← D.ad_mul, ← mul_assoc, inv_mul_cancel_left]
-  rw [h2]
-  have ht : (torusHom D γ t).1 = g * D.actG γ t.1 * g⁻¹ := torusAut_eq D hg t
-  rw [← ht, hv (torusHom D γ t), D.ad_smul, D.actV_smul]
-  have hactA : D.actA γ⁻¹ = (D.actA γ)⁻¹ := map_inv D.actA γ
-  rw [hactA]
+  apply Subtype.ext
+  rw [restrict_val, restrict_val, ← hc]
+  have he := congrArg Subtype.val (D.T_comm ⟨h * g⁻¹, hmem⟩ (restrictT D hg t))
+  change (h * g⁻¹) * frame D γ g t = frame D γ g t * (h * g⁻¹) at he
+  rw [he, mul_inv_cancel_right]
+
+private noncomputable def chosen (γ : Γ) : G := (D.borel_torus_conj γ).choose
+
+private theorem chosen_good (γ : Γ) : IsConjPair D γ (chosen D γ) :=
+  (D.borel_torus_conj γ).choose_spec
+
+private noncomputable def tor : Γ →* MulAut D.T where
+  toFun γ := restrictT D (chosen_good D γ)
+  map_one' := by
+    have hg : IsConjPair D 1 1 := by
+      constructor <;> intro x <;> simp [map_one]
+    rw [restrict_eq D (chosen_good D 1) hg]
+    exact MulEquiv.ext fun t => Subtype.ext (by simp [restrict_val, frame_apply])
+  map_mul' γ δ := by
+    rw [restrict_eq D (chosen_good D (γ * δ)) (good_mul D (chosen_good D γ) (chosen_good D δ))]
+    exact MulEquiv.ext fun t => Subtype.ext (by
+      change (restrictT D (good_mul D (chosen_good D γ) (chosen_good D δ)) t).val =
+        (restrictT D (chosen_good D γ) (restrictT D (chosen_good D δ) t)).val
+      simp only [restrict_val, frame_mul])
+
+private theorem tor_apply {γ : Γ} {g : G} (hg : IsConjPair D γ g) (t : D.T) :
+    tor D γ t = ⟨frame D γ g t, (hg.2 t).mp t.2⟩ := by
+  change restrictT D (chosen_good D γ) t = _
+  rw [restrict_eq D (chosen_good D γ) hg]
   rfl
 
-private lemma psi_ne_zero (γ : Γ) {v : V} (hv : v ≠ 0) :
-    D.actV γ⁻¹ (D.ad (chosenG D γ)⁻¹ v) ≠ 0 := by
-  intro h0
+section Transport
+
+variable {X Y : Type} [Group X] [Group Y]
+
+private def move (e : MulAut X) (f : MulAut Y) (u : X →* Y) : X →* Y :=
+  f.toMonoidHom.comp (u.comp (e⁻¹).toMonoidHom)
+
+private theorem move_apply (e : MulAut X) (f : MulAut Y) (u : X →* Y) (x : X) :
+    move e f u x = f (u (e⁻¹ x)) := rfl
+
+private theorem move_one (u : X →* Y) : move 1 1 u = u :=
+  MonoidHom.ext fun _ => rfl
+
+private theorem move_mul (e e' : MulAut X) (f f' : MulAut Y) (u : X →* Y) :
+    move (e * e') (f * f') u = move e f (move e' f' u) := by
+  ext x
+  simp only [move_apply, mul_inv_rev, MulAut.coe_mul, Function.comp_apply]
+
+private def moveEquiv (e : MulAut X) (f : MulAut Y) : (X →* Y) ≃ (X →* Y) where
+  toFun := move e f
+  invFun := move e⁻¹ f⁻¹
+  left_inv u := by rw [← move_mul, inv_mul_cancel, inv_mul_cancel, move_one]
+  right_inv u := by rw [← move_mul, mul_inv_cancel, mul_inv_cancel, move_one]
+
+end Transport
+
+private def charAut (e : MulAut D.T) (f : MulAut A) : MulAut (CharGroup D) where
+  toEquiv := moveEquiv e f
+  map_mul' u v := MonoidHom.ext fun t => map_mul f (u (e⁻¹ t)) (v (e⁻¹ t))
+
+private theorem cochar_ext {u v : CocharGroup D} (h : ∀ a, u.toHom a = v.toHom a) :
+    u = v := by
+  cases u with
+  | mk u =>
+    cases v with
+    | mk v => exact congrArg CocharGroup.mk (MonoidHom.ext h)
+
+private def cocharAut (e : MulAut A) (f : MulAut D.T) : MulAut (CocharGroup D) where
+  toFun u := ⟨move e f u.toHom⟩
+  invFun u := ⟨move e⁻¹ f⁻¹ u.toHom⟩
+  left_inv u := by
+    change CocharGroup.mk (move e⁻¹ f⁻¹ (move e f u.toHom)) = u
+    rw [← move_mul, inv_mul_cancel, inv_mul_cancel, move_one]
+  right_inv u := by
+    change CocharGroup.mk (move e f (move e⁻¹ f⁻¹ u.toHom)) = u
+    rw [← move_mul, mul_inv_cancel, mul_inv_cancel, move_one]
+  map_mul' u v := cochar_ext D fun a => map_mul f (u.toHom (e⁻¹ a)) (v.toHom (e⁻¹ a))
+
+private noncomputable def nu : Γ →* MulAut (CharGroup D) where
+  toFun γ := charAut D (tor D γ) (D.actA γ)
+  map_one' := by
+    change charAut D (tor D 1) (D.actA 1) = 1
+    rw [map_one, map_one]
+    exact MulEquiv.ext move_one
+  map_mul' γ δ := by
+    rw [map_mul, map_mul]
+    exact MulEquiv.ext fun u => move_mul _ _ _ _ u
+
+private noncomputable def dual : Γ →* MulAut (CocharGroup D) where
+  toFun γ := cocharAut D (D.actA γ) (tor D γ)
+  map_one' := by
+    change cocharAut D (D.actA 1) (tor D 1) = 1
+    rw [map_one, map_one]
+    exact MulEquiv.ext fun u => congrArg CocharGroup.mk (move_one u.toHom)
+  map_mul' γ δ := by
+    rw [map_mul, map_mul]
+    exact MulEquiv.ext fun u => congrArg CocharGroup.mk (move_mul _ _ _ _ u.toHom)
+
+private theorem nu_apply (γ : Γ) (u : CharGroup D) (t : D.T) :
+    nu D γ u t = D.actA γ (u (tor D γ⁻¹ t)) := by
+  change D.actA γ (u ((tor D γ)⁻¹ t)) = _
+  rw [map_inv]
+
+private theorem dual_apply (γ : Γ) (u : CocharGroup D) (a : A) :
+    (dual D γ u).toHom a = tor D γ (u.toHom ((D.actA γ)⁻¹ a)) := rfl
+
+private theorem mu_apply (γ : Γ) (u : CharGroup D) (t : D.T) :
+    nu D γ⁻¹ u t = (D.actA γ)⁻¹ (u (tor D γ t)) := by
+  rw [nu_apply, inv_inv, map_inv]
+
+private theorem undo {M : Type} [Mul M] (f : Γ →* MulAut M) (γ : Γ) (x : M) :
+    f γ⁻¹ (f γ x) = x := by
+  rw [map_inv]
+  exact (f γ).symm_apply_apply x
+
+private theorem invariant {M : Type} [Mul M] (f : Γ →* MulAut M) (P : M → Prop)
+    (forward : ∀ γ x, P x → P (f γ x)) (γ : Γ) (x : M) : P (f γ x) ↔ P x := by
+  refine ⟨fun h => ?_, forward γ x⟩
+  simpa only [undo] using forward γ⁻¹ (f γ x) h
+
+private theorem pair_invariant (γ : Γ) (χ : CharGroup D) (u : CocharGroup D) (n : ℤ) :
+    HasPairing D (nu D γ χ) (dual D γ u) n ↔ HasPairing D χ u n := by
+  have he (a : A) :
+      nu D γ χ ((dual D γ u).toHom (D.actA γ a)) = D.actA γ (χ (u.toHom a)) := by
+    rw [dual_apply, nu_apply]
+    have ha : (D.actA γ)⁻¹ (D.actA γ a) = a := (D.actA γ).symm_apply_apply a
+    rw [ha, undo]
+  constructor
+  · intro h a
+    apply (D.actA γ).injective
+    rw [map_zpow, ← he]
+    exact h _
+  · intro h a
+    obtain ⟨b, rfl⟩ := (D.actA γ).surjective a
+    rw [he, h b, map_zpow]
+
+private theorem weight_move (γ : Γ) (g : G) (hg : IsConjPair D γ g)
+    (χ : CharGroup D) (v : V) (hv : IsWeightVec D χ v) :
+    IsWeightVec D (nu D γ χ) (D.ad g (D.actV γ v)) := by
+  intro t
+  obtain ⟨x, rfl⟩ := (tor D γ).surjective t
+  have he : (tor D γ x).val * g = g * D.actG γ x.val := by
+    rw [tor_apply D hg]
+    change (g * D.actG γ x.val * g⁻¹) * g = _
+    group
+  calc
+    D.ad (tor D γ x).val (D.ad g (D.actV γ v)) =
+        D.ad g (D.actV γ (D.ad x.val v)) := by
+          rw [← D.ad_mul, D.actV_ad, ← D.ad_mul, he]
+    _ = D.smulV (D.actA γ (χ x)) (D.ad g (D.actV γ v)) := by
+      rw [hv x, D.actV_smul, D.ad_smul]
+    _ = _ := by rw [nu_apply, undo]
+
+private theorem nonzero_move (γ : Γ) (g : G) {v : V} (hv : v ≠ 0) :
+    D.ad g (D.actV γ v) ≠ 0 := by
+  intro h
   apply hv
-  have := congrArg (fun w => D.ad (chosenG D γ) (D.actV γ w)) h0
-  simp only [actV_inv_cancel, ad_inv_cancel, map_zero] at this
-  exact this
+  apply (D.actV γ).injective
+  apply (D.ad g).injective
+  simpa only [map_zero] using h
 
-private lemma psi_VB (γ : Γ) {v : V} (hv : D.VB v) :
-    D.VB (D.actV γ⁻¹ (D.ad (chosenG D γ)⁻¹ v)) := by
-  have hpres := D.VB_preserved γ (chosenG D γ) (chosenG_spec D γ).1
-    (D.actV γ⁻¹ (D.ad (chosenG D γ)⁻¹ v))
-  rw [actV_inv_cancel, ad_inv_cancel] at hpres
-  exact hpres.mpr hv
+private theorem root_forward (γ : Γ) (χ : CharGroup D) (h : IsRoot D χ) :
+    IsRoot D (nu D γ χ) := by
+  obtain ⟨hne, v, hv, hw⟩ := h
+  refine ⟨fun e => hne ((nu D γ).injective (e.trans (map_one (nu D γ)).symm)), ?_⟩
+  obtain ⟨g, hg⟩ := D.borel_torus_conj γ
+  exact ⟨_, nonzero_move D γ g hv, weight_move D γ g hg χ v hw⟩
 
-private lemma isRoot_mu_imp (γ : Γ) {α : CharGroup D} (h : IsRoot D α) :
-    IsRoot D (muAut D γ α) := by
-  rcases h with ⟨hne, v, hv0, hvw⟩
-  refine ⟨fun h1 => hne ((muAut D γ).injective (h1.trans (map_one (muAut D γ)).symm)),
-    D.actV γ⁻¹ (D.ad (chosenG D γ)⁻¹ v), psi_ne_zero D γ hv0, weightVec_mu D γ hvw⟩
+private theorem pos_forward (γ : Γ) (χ : CharGroup D) (h : IsPosRoot D χ) :
+    IsPosRoot D (nu D γ χ) := by
+  obtain ⟨hr, v, hv, hb, hw⟩ := h
+  obtain ⟨g, hg⟩ := D.borel_torus_conj γ
+  exact ⟨root_forward D γ χ hr, _, nonzero_move D γ g hv,
+    (D.VB_preserved γ g hg.1 v).mp hb, weight_move D γ g hg χ v hw⟩
 
-private lemma isRoot_mu_iff (γ : Γ) (α : CharGroup D) :
-    IsRoot D (muAut D γ α) ↔ IsRoot D α := by
-  constructor
-  · intro h
-    have h' := isRoot_mu_imp D γ⁻¹ h
-    rw [muAut_inv, MulAut.inv_apply_self] at h'
-    exact h'
-  · exact isRoot_mu_imp D γ
+private theorem simple_forward (γ : Γ) (χ : CharGroup D) (h : IsSimpleRoot D χ) :
+    IsSimpleRoot D (nu D γ χ) := by
+  refine ⟨pos_forward D γ χ h.1, ?_⟩
+  intro β δ hb hd he
+  obtain ⟨b, rfl⟩ := (nu D γ).surjective β
+  obtain ⟨d, rfl⟩ := (nu D γ).surjective δ
+  exact h.2 b d ((invariant (nu D) _ (pos_forward D) γ b).mp hb)
+    ((invariant (nu D) _ (pos_forward D) γ d).mp hd)
+    ((nu D γ).injective (he.trans (map_mul (nu D γ) b d).symm))
 
-private lemma isPosRoot_mu_imp (γ : Γ) {α : CharGroup D} (h : IsPosRoot D α) :
-    IsPosRoot D (muAut D γ α) := by
-  rcases h with ⟨hroot, v, hv0, hvB, hvw⟩
-  exact ⟨isRoot_mu_imp D γ hroot,
-    D.actV γ⁻¹ (D.ad (chosenG D γ)⁻¹ v),
-    psi_ne_zero D γ hv0, psi_VB D γ hvB, weightVec_mu D γ hvw⟩
+private theorem coroot_forward (γ : Γ) (α : CharGroup D) (u : CocharGroup D)
+    (h : IsCorootOf D α u) : IsCorootOf D (nu D γ α) (dual D γ u) := by
+  refine ⟨root_forward D γ α h.1, (pair_invariant D γ α u 2).mpr h.2.1, ?_⟩
+  intro β hb n hn
+  obtain ⟨b, rfl⟩ := (nu D γ).surjective β
+  have hr := h.2.2 b ((invariant (nu D) _ (root_forward D) γ b).mp hb) n
+    ((pair_invariant D γ b u n).mp hn)
+  simpa only [map_mul, map_zpow] using root_forward D γ _ hr
 
-private lemma isPosRoot_mu_iff (γ : Γ) (α : CharGroup D) :
-    IsPosRoot D (muAut D γ α) ↔ IsPosRoot D α := by
-  constructor
-  · intro h
-    have h' := isPosRoot_mu_imp D γ⁻¹ h
-    rw [muAut_inv, MulAut.inv_apply_self] at h'
-    exact h'
-  · exact isPosRoot_mu_imp D γ
+private theorem coroot_invariant (γ : Γ) (α : CharGroup D) (u : CocharGroup D) :
+    IsCorootOf D α u ↔ IsCorootOf D (nu D γ α) (dual D γ u) := by
+  refine ⟨coroot_forward D γ α u, fun h => ?_⟩
+  simpa only [undo] using coroot_forward D γ⁻¹ _ _ h
 
-private lemma isSimpleRoot_mu_imp (γ : Γ) {α : CharGroup D} (h : IsSimpleRoot D α) :
-    IsSimpleRoot D (muAut D γ α) := by
-  refine ⟨isPosRoot_mu_imp D γ h.1, ?_⟩
-  intro β δ hβ hδ heq
-  have hβ' : IsPosRoot D ((muAut D γ)⁻¹ β) := by
-    rw [← muAut_inv]; exact isPosRoot_mu_imp D γ⁻¹ hβ
-  have hδ' : IsPosRoot D ((muAut D γ)⁻¹ δ) := by
-    rw [← muAut_inv]; exact isPosRoot_mu_imp D γ⁻¹ hδ
-  have heq' : α = (muAut D γ)⁻¹ β * (muAut D γ)⁻¹ δ := by
-    have h1 := congrArg (fun χ => (muAut D γ)⁻¹ χ) heq
-    rw [MulAut.inv_apply_self, map_mul] at h1
-    exact h1
-  exact h.2 _ _ hβ' hδ' heq'
+private theorem simple_coroot_forward (γ : Γ) (u : CocharGroup D)
+    (h : IsSimpleCoroot D u) : IsSimpleCoroot D (dual D γ u) := by
+  obtain ⟨α, hs, hc⟩ := h
+  exact ⟨nu D γ α, simple_forward D γ α hs, coroot_forward D γ α u hc⟩
 
-private lemma isSimpleRoot_mu_iff (γ : Γ) (α : CharGroup D) :
-    IsSimpleRoot D (muAut D γ α) ↔ IsSimpleRoot D α := by
-  constructor
-  · intro h
-    have h' := isSimpleRoot_mu_imp D γ⁻¹ h
-    rw [muAut_inv, MulAut.inv_apply_self] at h'
-    exact h'
-  · exact isSimpleRoot_mu_imp D γ
+end OMA.S_mo_270941.Proof
 
-private lemma isCorootOf_nu_imp (γ : Γ) {α : CharGroup D} {αv : CocharGroup D}
-    (h : IsCorootOf D α αv) :
-    IsCorootOf D (nuHom D γ α) (muvHom D γ αv) := by
-  rcases h with ⟨hroot, hpair2, hrefl⟩
-  refine ⟨(isRoot_mu_iff D γ⁻¹ α).mpr hroot, (hasPairing_nu_iff D γ α αv 2).mpr hpair2, ?_⟩
-  intro β hβ n hβpair
-  let β₀ : CharGroup D := nuHom D γ⁻¹ β
-  have hβ₀_eq : nuHom D γ β₀ = β := by
-    change nuHom D γ (nuHom D γ⁻¹ β) = β
-    rw [← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply]
-  have hβ₀_root : IsRoot D β₀ := (isRoot_mu_iff D (γ⁻¹)⁻¹ β).mpr hβ
-  have hβ₀_pair : HasPairing D β₀ αv n := by
-    rw [← hasPairing_nu_iff D γ β₀ αv n, hβ₀_eq]
-    exact hβpair
-  have hr : IsRoot D (β₀ * α ^ (-n)) := hrefl β₀ hβ₀_root n hβ₀_pair
-  have hr' : IsRoot D (nuHom D γ (β₀ * α ^ (-n))) := (isRoot_mu_iff D γ⁻¹ _).mpr hr
-  rw [map_mul, map_zpow, hβ₀_eq] at hr'
-  exact hr'
-
-private lemma isCorootOf_nu_iff (γ : Γ) (α : CharGroup D) (αv : CocharGroup D) :
-    IsCorootOf D α αv ↔ IsCorootOf D (nuHom D γ α) (muvHom D γ αv) := by
-  constructor
-  · exact isCorootOf_nu_imp D γ
-  · intro h
-    have h' := isCorootOf_nu_imp D γ⁻¹ h
-    have h1 : nuHom D γ⁻¹ (nuHom D γ α) = α := by
-      rw [← MulAut.mul_apply, ← map_mul, inv_mul_cancel, map_one, MulAut.one_apply]
-    have h2 : muvHom D γ⁻¹ (muvHom D γ αv) = αv := by
-      rw [← MulAut.mul_apply, ← map_mul, inv_mul_cancel, map_one, MulAut.one_apply]
-    rw [h1, h2] at h'
-    exact h'
-
-private lemma isCorootOf_mu_iff (γ : Γ) (α : CharGroup D) (αv : CocharGroup D) :
-    IsCorootOf D α αv ↔ IsCorootOf D (muAut D γ α) ((muvHom D γ)⁻¹ αv) := by
-  have h := isCorootOf_nu_iff D γ⁻¹ α αv
-  have h1 : nuHom D γ⁻¹ = muAut D γ := by change muAut D (γ⁻¹)⁻¹ = muAut D γ; rw [inv_inv]
-  have h2 : muvHom D γ⁻¹ = (muvHom D γ)⁻¹ := map_inv (muvHom D) γ
-  rw [h1, h2] at h
-  exact h
-
-private lemma isSimpleCoroot_muv_iff (γ : Γ) (αv : CocharGroup D) :
-    IsSimpleCoroot D (muvHom D γ αv) ↔ IsSimpleCoroot D αv := by
-  constructor
-  · rintro ⟨α, hαs, hαc⟩
-    refine ⟨nuHom D γ⁻¹ α, (isSimpleRoot_mu_iff D (γ⁻¹)⁻¹ α).mpr hαs, ?_⟩
-    have h := (isCorootOf_nu_iff D γ⁻¹ α (muvHom D γ αv)).mp hαc
-    have hcancel : muvHom D γ⁻¹ (muvHom D γ αv) = αv := by
-      rw [← MulAut.mul_apply, ← map_mul, inv_mul_cancel, map_one, MulAut.one_apply]
-    rw [hcancel] at h
-    exact h
-  · rintro ⟨α, hαs, hαc⟩
-    exact ⟨nuHom D γ α, (isSimpleRoot_mu_iff D γ⁻¹ α).mpr hαs,
-      (isCorootOf_nu_iff D γ α αv).mp hαc⟩
-
-end Proof
-
-end OMA.P_mo_270941
+open OMA.S_mo_270941 OMA.S_mo_270941.Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_270941.main := by
   intro G Γ A V _ _ _ _ D
-  refine ⟨OMA.P_mo_270941.muAut D, OMA.P_mo_270941.nuHom D, OMA.P_mo_270941.muvHom D,
-    ?_, ?_, ?_⟩
+  refine ⟨fun γ => nu D γ⁻¹, nu D, dual D, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_⟩
     · intro γ g hg χ t
-      exact OMA.P_mo_270941.muAut_apply D hg χ t
-    · intro γ g' hg' χ t
-      exact OMA.P_mo_270941.nuHom_apply D hg' χ t
-    · intro γ g hg lam a
-      exact OMA.P_mo_270941.muvHom_apply D hg lam a
-    · intro μ' hμ'
+      simp only [mu_apply, tor_apply D hg, frame_apply]
+    · intro γ g hg χ t
+      simp only [nu_apply, tor_apply D hg, frame_apply]
+    · intro γ g hg u a
+      simp only [dual_apply, tor_apply D hg, frame_apply]
+    · intro μ' h
       funext γ
-      ext χ t
-      have hg := OMA.P_mo_270941.chosenG_spec D γ
-      rw [hμ' γ _ hg χ t, OMA.P_mo_270941.muAut_apply D hg χ t]
-  · refine ⟨⟨OMA.P_mo_270941.muAut_one D, OMA.P_mo_270941.muAut_anti D⟩,
-      fun γ => ⟨rfl, OMA.P_mo_270941.muAut_inv D γ⟩,
-      OMA.P_mo_270941.hasPairing_mu_iff D,
-      OMA.P_mo_270941.hasPairing_nu_iff D⟩
+      apply MulEquiv.ext
+      intro χ
+      apply MonoidHom.ext
+      intro t
+      obtain ⟨g, hg⟩ := D.borel_torus_conj γ
+      rw [h γ g hg χ t, mu_apply, tor_apply D hg]
+      rfl
+  · refine ⟨⟨by simp only [inv_one, map_one], ?_⟩, ?_, ?_, pair_invariant D⟩
+    · intro γ₁ γ₂
+      simp only [mul_inv_rev, map_mul]
+    · intro γ
+      exact ⟨by simp only [inv_inv], by simp only [map_inv, inv_inv]⟩
+    · intro γ χ u n
+      have h := pair_invariant D γ (nu D γ⁻¹ χ) u n
+      have he : nu D γ (nu D γ⁻¹ χ) = χ := by
+        simpa only [inv_inv] using undo (nu D) γ⁻¹ χ
+      rw [he] at h
+      exact h.symm
   · intro γ
-    refine ⟨OMA.P_mo_270941.isRoot_mu_iff D γ,
-      OMA.P_mo_270941.isRoot_mu_iff D γ⁻¹,
-      OMA.P_mo_270941.isPosRoot_mu_iff D γ,
-      OMA.P_mo_270941.isPosRoot_mu_iff D γ⁻¹,
-      OMA.P_mo_270941.isSimpleRoot_mu_iff D γ,
-      OMA.P_mo_270941.isSimpleRoot_mu_iff D γ⁻¹,
-      OMA.P_mo_270941.isCorootOf_nu_iff D γ,
-      OMA.P_mo_270941.isCorootOf_mu_iff D γ,
-      OMA.P_mo_270941.isSimpleCoroot_muv_iff D γ⟩
+    refine ⟨invariant (nu D) _ (root_forward D) γ⁻¹,
+      invariant (nu D) _ (root_forward D) γ,
+      invariant (nu D) _ (pos_forward D) γ⁻¹,
+      invariant (nu D) _ (pos_forward D) γ,
+      invariant (nu D) _ (simple_forward D) γ⁻¹,
+      invariant (nu D) _ (simple_forward D) γ,
+      coroot_invariant D γ, ?_,
+      invariant (dual D) _ (simple_coroot_forward D) γ⟩
+    intro α u
+    simpa only [map_inv] using coroot_invariant D γ⁻¹ α u
