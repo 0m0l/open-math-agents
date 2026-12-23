@@ -1,68 +1,49 @@
 import OMAStatements.S_mo_312310
 import Mathlib
 
-/-!
-Take for `psi_0` a smooth bump function (equal to `1` at `0`, zero outside a ball).
-If `psi` is a smooth solution, then `g (x + i t) = psi t x` is real differentiable and
-the equation is exactly the Cauchy-Riemann equation, so `g` is entire.  It vanishes on
-a real half-line (where `psi_0` vanishes), hence identically by the identity theorem,
-contradicting `g 0 = psi_0 0 = 1`.
--/
+-- ID: mo-312310
+-- UTC: 2026-12-22T16:24:37Z
+-- SHA: 6fc4d10de764647f8c0f92fe45c8adeba6e00322
+-- Model: GPT-6
 
-open Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_312310.main := by
-  obtain ⟨b⟩ : Nonempty (ContDiffBump (0 : ℝ)) := ⟨⟨1, 2, zero_lt_one, one_lt_two⟩⟩
-  refine ⟨fun x : ℝ => ((b x : ℝ) : ℂ), ?_, ?_, ?_⟩
-  · exact Complex.ofRealCLM.contDiff.comp b.contDiff
-  · exact b.hasCompactSupport.comp_left (g := fun r : ℝ => (r : ℂ)) Complex.ofReal_zero
-  · intro ψ hψ h0 hcr
-    have hFd : Differentiable ℝ (Function.uncurry ψ) := hψ.differentiable (by simp)
-    have hdiff : Differentiable ℂ (fun w : ℂ => ψ w.im w.re) := by
-      intro z
-      have hFz := (hFd (z.im, z.re)).hasFDerivAt
-      have hg : HasFDerivAt (fun w : ℂ => ψ w.im w.re)
-          ((fderiv ℝ (Function.uncurry ψ) (z.im, z.re)).comp
-            (Complex.imCLM.prod Complex.reCLM)) z :=
-        HasFDerivAt.comp (g := Function.uncurry ψ) z hFz
-          (Complex.imCLM.prod Complex.reCLM).hasFDerivAt
-      have hx : HasDerivAt (ψ z.im)
-          (fderiv ℝ (Function.uncurry ψ) (z.im, z.re) (0, 1)) z.re :=
-        hFz.comp_hasDerivAt z.re ((hasDerivAt_const z.re z.im).prodMk (hasDerivAt_id z.re))
-      have ht : HasDerivAt (fun s => ψ s z.re)
-          (fderiv ℝ (Function.uncurry ψ) (z.im, z.re) (1, 0)) z.im :=
-        HasFDerivAt.comp_hasDerivAt (l := Function.uncurry ψ) z.im hFz
-          ((hasDerivAt_id z.im).prodMk (hasDerivAt_const z.im z.re))
-      have hCR := hcr z.im z.re
-      rw [ht.deriv, hx.deriv] at hCR
-      refine differentiableAt_complex_iff_differentiableAt_real.2 ⟨hg.differentiableAt, ?_⟩
-      rw [hg.fderiv]
-      have hLI : (Complex.imCLM.prod Complex.reCLM) Complex.I = ((1 : ℝ), (0 : ℝ)) := by simp
-      have hL1 : (Complex.imCLM.prod Complex.reCLM) (1 : ℂ) = ((0 : ℝ), (1 : ℝ)) := by simp
-      show fderiv ℝ (Function.uncurry ψ) (z.im, z.re)
-          ((Complex.imCLM.prod Complex.reCLM) Complex.I) =
-        Complex.I • fderiv ℝ (Function.uncurry ψ) (z.im, z.re)
-          ((Complex.imCLM.prod Complex.reCLM) 1)
-      rw [hLI, hL1, hCR, smul_eq_mul]
-    have hana : AnalyticOnNhd ℂ (fun w : ℂ => ψ w.im w.re) Set.univ :=
-      fun z _ => hdiff.analyticAt z
-    have hev : ∀ᶠ x : ℝ in 𝓝[>] b.rOut, (fun w : ℂ => ψ w.im w.re) (x : ℂ) = 0 := by
-      filter_upwards [self_mem_nhdsWithin] with x hx
-      show ψ (x : ℂ).im (x : ℂ).re = 0
-      rw [Complex.ofReal_im, Complex.ofReal_re, h0 x]
-      show ((b x : ℝ) : ℂ) = 0
-      rw [b.zero_of_le_dist (by
-        rw [Real.dist_eq, sub_zero]
-        exact (le_of_lt hx).trans (le_abs_self x)), Complex.ofReal_zero]
-    have htend : Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[>] b.rOut) (𝓝[≠] ((b.rOut : ℝ) : ℂ)) := by
-      refine tendsto_nhdsWithin_iff.2
-        ⟨Complex.continuous_ofReal.continuousAt.mono_left nhdsWithin_le_nhds, ?_⟩
-      filter_upwards [self_mem_nhdsWithin] with x hx
-      exact fun h => hx.ne' (Complex.ofReal_injective h)
-    have hzero := hana.eqOn_zero_of_preconnected_of_frequently_eq_zero isPreconnected_univ
-      (Set.mem_univ _) (htend.frequently hev.frequently)
-    have h00 : ψ (0 : ℂ).im (0 : ℂ).re = 0 := hzero (Set.mem_univ 0)
-    rw [Complex.zero_im, Complex.zero_re, h0 0] at h00
-    have hb1 : b 0 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)
-    have h01 : ((b 0 : ℝ) : ℂ) = 0 := h00
-    rw [hb1] at h01
-    exact one_ne_zero (Complex.ofReal_eq_zero.1 h01)
+  let b : ContDiffBump (0 : ℝ) := ⟨1, 2, by norm_num, by norm_num⟩
+  refine ⟨Complex.ofReal ∘ b, Complex.ofRealCLM.contDiff.comp b.contDiff,
+    b.hasCompactSupport.comp_left Complex.ofReal_zero, ?_⟩
+  intro ψ hψ hinit he
+  let g := Function.uncurry ψ
+  let L := Complex.imCLM.prod Complex.reCLM
+  let f : ℂ → ℂ := g ∘ L
+  have hd : Differentiable ℝ g := hψ.differentiable (by simp)
+  have hc : Differentiable ℂ f := by
+    intro z
+    have hg := (hd (L z)).hasFDerivAt
+    have hf := hg.comp z L.hasFDerivAt
+    refine differentiableAt_complex_iff_differentiableAt_real.mpr ⟨hf.differentiableAt, ?_⟩
+    have ht : deriv (fun s => ψ s z.re) z.im = fderiv ℝ g (L z) (1, 0) :=
+      (HasFDerivAt.comp_hasDerivAt (l := g) (f := fun s : ℝ => (s, z.re)) z.im hg ((hasDerivAt_id' z.im).prodMk
+        (hasDerivAt_const z.im z.re))).deriv
+    have hx : deriv (ψ z.im) z.re = fderiv ℝ g (L z) (0, 1) :=
+      (HasFDerivAt.comp_hasDerivAt (l := g) (f := fun s : ℝ => (z.im, s)) z.re hg ((hasDerivAt_const z.re z.im).prodMk
+        (hasDerivAt_id' z.re))).deriv
+    have e := he z.im z.re
+    rw [ht, hx] at e
+    unfold f
+    rw [hf.fderiv]
+    simpa [L, Complex.real_smul] using e
+  have ha : AnalyticOnNhd ℝ (f ∘ Complex.ofReal) Set.univ := by
+    intro x _
+    exact ((hc.analyticAt (x : ℂ)).restrictScalars (𝕜 := ℝ)).comp
+      (Complex.ofRealCLM.analyticAt x)
+  have hi (x : ℝ) : f (x : ℂ) = (b x : ℂ) := by
+    simpa [f, g, L] using hinit x
+  have hz : (f ∘ Complex.ofReal) =ᶠ[nhds (3 : ℝ)] (fun _ => (0 : ℂ)) := by
+    filter_upwards [lt_mem_nhds (show (2 : ℝ) < 3 by norm_num)] with x hx
+    have h : b.rOut ≤ dist x 0 := by
+      rw [Real.dist_eq, sub_zero, abs_of_pos (by linarith : 0 < x)]
+      exact hx.le
+    simp [hi, b.zero_of_le_dist h]
+  have eq := ha.eq_of_eventuallyEq analyticOnNhd_const hz
+  have h := congrFun eq 0
+  have hb : b 0 = 1 := b.one_of_mem_closedBall (by simp [b])
+  simp only [Function.comp_apply, hi, hb, Complex.ofReal_one, one_ne_zero] at h
