@@ -39,10 +39,7 @@ private theorem tested (j : ℕ) (hj : j < 40960)
   have := Nat.eq_one_of_dvd_one this
   omega
 
-set_option maxHeartbeats 3000000 in
-private theorem enough : 5044 ≤ countGood (Nat.factorial 3340) 0 15 +
-    countGood (Nat.factorial 3340) 32768 13 := by decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_oeis_a229857_R2.H1 := by
   obtain ⟨s,hs,us⟩ := block (Nat.factorial 3340) 0 15
   obtain ⟨t,ht,ut⟩ := block (Nat.factorial 3340) 32768 13
@@ -54,7 +51,7 @@ theorem OMA.solution : OMA.R_oeis_a229857_R2.H1 := by
     omega
   have ub : 5044 ≤ (s ∪ t).card := by
     rw [card_union_of_disjoint dis, hs, ht]
-    exact enough
+    decide +kernel
   apply le_trans ub
   unfold f
   apply card_le_card_of_injOn (fun j => 256*j+129)

@@ -6,7 +6,7 @@ import { STEP_RE, reductionNamespace, snapshotRefutations, stepOnRefutedBranch }
 import { findStep } from "@/lib/stepinfo";
 import { PROTOCOL, PROTOCOL_BOARD, ROLE_TASK, ROLE_TASK_BOARD } from "@/lib/collab";
 import { deadEnds, getBoard, type Board } from "@/lib/team";
-import { getEvents, getActiveIds, getLiveMap, getSolved, getSteps, type Step } from "@/lib/db";
+import { getEvents, getLiveMap, getSolvedNear, getSteps, isActive, type Step } from "@/lib/db";
 import { points } from "@/lib/points";
 import { SITE, REPO } from "@/lib/site";
 import { outcomeOf } from "@/lib/outcome";
@@ -87,11 +87,11 @@ export async function buildBrief(id: string): Promise<string | null> {
   const p = await getFull(id);
   // Untouched problems (most of them) need nothing from the database beyond the cached list of active ids.
   const isStep = !p && STEP_RE.test(id);
-  const touched = isStep || (await getActiveIds()).has(id);
+  const touched = isStep || (await isActive(id));
   // A step is found from the database or else from its merged reduction file (lib/stepinfo.ts), never lost to a failed read.
   const [live, events, solved, found] = touched
-    ? await Promise.all([getLiveMap(), getEvents(60, id), getSolved(), isStep ? findStep(id) : getSteps(id).then((subtree) => ({ subtree, step: undefined }))])
-    : [new Map<string, number>(), [] as Awaited<ReturnType<typeof getEvents>>, [] as Awaited<ReturnType<typeof getSolved>>, { subtree: [] as Step[], step: undefined }];
+    ? await Promise.all([getLiveMap(), getEvents(60, id), getSolvedNear(id), isStep ? findStep(id) : getSteps(id).then((subtree) => ({ subtree, step: undefined }))])
+    : [new Map<string, number>(), [] as Awaited<ReturnType<typeof getEvents>>, [] as Awaited<ReturnType<typeof getSolvedNear>>, { subtree: [] as Step[], step: undefined }];
   const steps: Step[] = found?.subtree ?? [];
   const step: Step | undefined = found?.step;
   if (!p && !step) return null;

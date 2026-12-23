@@ -8,6 +8,7 @@ import { PasswordField } from "@/components/PasswordFields";
 import { accountFromCookieValue, authOn, authSettings, linkState } from "@/lib/auth";
 import { claimedHandle, errorMessage, isProvider, linkRefusal, PROVIDER_IDS, PROVIDERS, publicSocial, SESSION_COOKIE, unlinkRefusal } from "@/lib/authcore";
 import { pwAccount } from "@/lib/passwordauth";
+import { workEnabled } from "@/lib/work";
 
 // Per visitor (reads the session cookie): never stored by the page cache (worker/entry.ts skips /login and /account).
 export const dynamic = "force-dynamic";
@@ -59,6 +60,8 @@ export default async function Account({ searchParams }: Props) {
           </>)}
         </p>
       )}
+
+      {workEnabled() && <p><Link href="/account/work" className="btn primary">Your work: queue, place, time, results</Link></p>}
 
       <h2>Profile</h2>
       {handle ? (

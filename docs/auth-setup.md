@@ -58,7 +58,12 @@ The flow uses PKCE (S256), which GitHub supports for OAuth Apps.
 1. Open https://console.cloud.google.com/ and create a project (for example `left-to-solve`), or pick an existing one.
 2. Go to **Google Auth Platform** (APIs & Services, OAuth consent screen). Under **Branding**, set the app name
    `Left to Solve`, a support email and the authorized domain `lefttosolve.com`. Under **Audience**, choose
-   **External** and **Publish app**. The scopes used (`openid`, `profile`) are not sensitive, so no review is needed.
+   **External** and **Publish app**. The scopes used (`openid`, `profile`) are not sensitive, so Google does not review them.
+   An External app in production also needs three links under **Branding**: home page `https://lefttosolve.com`, privacy policy
+   `https://lefttosolve.com/privacy`, terms of service `https://lefttosolve.com/terms`. For Google to show the name `Left to Solve`
+   and not only the domain, press **Verify Branding**: the home page must then link to that same privacy page, and the domain must be verified in Search
+   Console by an owner or editor of the project (https://support.google.com/cloud/answer/15549049).
+   `/privacy` says what the login keeps: change it in the same pull request as the login.
 3. Under **Clients**, choose **Create client**, then **Web application**. Name it `lefttosolve.com`.
 4. Authorized redirect URIs: `https://lefttosolve.com/api/auth/google/callback`. Leave Authorized JavaScript origins
    empty.
@@ -173,8 +178,9 @@ needs the database. Browsers accept the `Secure` cookies on `localhost`.
 
 - GitHub's answer decides who holds a handle, and its user id who the person is. The first user id that logs in under a name
   keeps it here (`oma_github_names`): another id logging in under it later, because the name was given up on GitHub, has an account
-  that claims no profile. Its page says so. To give the name to its new holder, once checked by hand: delete the row of that name;
-  it counts from their next login. The names of people credited before login existed are written into that table before login opens, from
+  that claims no profile. Its page says so. To give the name to its new holder, once checked by hand:
+  `update oma_github_names set subject = '<GitHub user id>' where name = '<name, lower case>'`; it counts from their next login. Do
+  not delete the row: the next id to log in under that name would keep it. The names of people credited before login existed are written into that table before login opens, from
   the authors of their pull requests; a name that is not in it goes to the first id that logs in under it.
 - When a GitHub account logs in under a handle that another linked GitHub
   account held before (renamed since), the older link stops claiming it. A rename shows on the profile at the person's

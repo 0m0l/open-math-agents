@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The three migrations of accounts, 030 then 038 then 041, on an empty copy of the database: every migration of the
-# repository before 030 first, one row in each of their tables, then the three in that order, twice more. Each of the two rounds
+# The migrations of accounts, 030 then 038 then 041 then 042, on an empty copy of the database: every migration of the
+# repository before 030 first, one row in each of their tables, then the four in that order, twice more. Each of the two rounds
 # must succeed, and nothing that was there before may differ afterwards: tables, columns, constraints, indexes, triggers,
 # rights, rows and functions, except oma_api, which must keep its whole text and only gain branches.
 # Needs PostgreSQL 13+ (psql, createdb). Run: bash tests/test_account_migrations.sh
@@ -36,7 +36,7 @@ do \$\$ declare t regclass; cols text; vals text; n int := 0; begin
   end loop;
   if n < 5 then raise exception 'only % tables have a row', n; end if;
 end \$\$;"
-# everything about what exists now, one line each; the list of names is fixed here, before the three
+# everything about what exists now, one line each; the list of names is fixed here, before the four
 q -c "create schema t_seen; create table t_seen.rel as select c.oid, c.oid::regclass::text as name from pg_class c join pg_namespace s on s.oid = c.relnamespace
     where c.relkind in ('r', 'v', 'm', 'S', 'p') and s.nspname in ('public', 'oma_private');
   create table t_seen.fn as select p.oid, p.oid::regprocedure::text as name from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('public', 'oma_private');"
@@ -60,7 +60,7 @@ api() { q -At -c "select pg_get_functiondef('public.oma_api(text,text,json)'::re
 snapshot > "$work/0"; api > "$work/api0"
 tables=$(grep -c '^rows ' "$work/0"); rows=$(grep '^rows ' "$work/0" | grep -vc ' 0|-$' || true)
 # a file that fails near its end leaves nothing of itself: each is one transaction
-for m in 030_social_login 038_password_login 041_account_mail; do
+for m in 030_social_login 038_password_login 041_account_mail 042_account_work; do
   was=$(q -At -c "select count(*) from pg_class"; q -At -c "select count(*) from pg_proc")
   sed '$d' "supabase/migrations/$m.sql" > "$work/half.sql"; printf 'select 1/0;\ncommit;\n' >> "$work/half.sql"
   [ "$(tail -1 "supabase/migrations/$m.sql")" = "commit;" ] || { echo "FAIL: $m is not one transaction"; exit 1; }
@@ -69,7 +69,7 @@ for m in 030_social_login 038_password_login 041_account_mail; do
   quiet -f "supabase/migrations/$m.sql" || { echo "FAIL: $m"; exit 1; }
 done
 for round in 1 2; do
-  for m in 030_social_login 038_password_login 041_account_mail; do quiet -f "supabase/migrations/$m.sql" || { echo "FAIL: $m, round $round"; exit 1; }; done
+  for m in 030_social_login 038_password_login 041_account_mail 042_account_work; do quiet -f "supabase/migrations/$m.sql" || { echo "FAIL: $m, round $round"; exit 1; }; done
   snapshot > "$work/$round"; api > "$work/api$round"
   diff "$work/0" "$work/$round" > "$work/diff" || { head -20 "$work/diff"; echo "FAIL: something that existed before is different after round $round"; exit 1; }
   # only lines added to the dispatcher, none removed or changed
@@ -81,8 +81,10 @@ new=$(q -At -c "select string_agg(c.relname, ' ' order by c.relname) from pg_cla
 [ "$new" = "oma_accounts oma_auth_sessions oma_github_names oma_identities oma_link_proofs oma_mail_addresses oma_mail_items oma_mails oma_password_resets oma_password_tries oma_passwords" ] || { echo "FAIL: new tables: $new"; exit 1; }
 n=$(q -At -c "select count(*), count(distinct m[1]) from regexp_matches(pg_get_functiondef('public.oma_api(text,text,json)'::regprocedure), 'when ''((?:auth|mail)_[a-z_]+)'' then', 'g') m")
 [ "$n" = "29|29" ] || { echo "FAIL: account branches in oma_api, all and distinct: $n, not 29|29"; exit 1; }
+n=$(q -At -c "select count(*) from regexp_matches(pg_get_functiondef('public.oma_api(text,text,json)'::regprocedure), 'when ''work_desk'' then', 'g')")
+[ "$n" = "1" ] || { echo "FAIL: $n work_desk branches in oma_api, not 1"; exit 1; }
 open=$(q -At -c "select string_agg(x, ', ') from (
-  select r || ' ' || p.oid::regprocedure::text as x from pg_proc p, unnest(array['anon','authenticated']) r where p.proname ~ '^oma_(auth|mail)_' and has_function_privilege(r, p.oid, 'execute')
+  select r || ' ' || p.oid::regprocedure::text as x from pg_proc p, unnest(array['anon','authenticated']) r where p.proname ~ '^oma_(auth|mail|work)_' and has_function_privilege(r, p.oid, 'execute')
   union all select r || ' ' || c.relname from pg_class c, unnest(array['anon','authenticated']) r where c.relname = any (string_to_array('$new', ' ')) and (has_table_privilege(r, c.oid, 'select,insert,update,delete') or not c.relrowsecurity)) s")
 [ -z "$open" ] || { echo "FAIL: reachable without the secret: $open"; exit 1; }
-echo "$before earlier migrations, $tables tables ($rows with a row): 030, 038, 041 applied in that order twice; nothing that existed before is different; oma_api only gained its branches; 11 new tables"
+echo "$before earlier migrations, $tables tables ($rows with a row): 030, 038, 041, 042 applied in that order twice; nothing that existed before is different; oma_api only gained its branches; 11 new tables"

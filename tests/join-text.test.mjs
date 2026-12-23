@@ -55,6 +55,7 @@ test("RUNNING A FLEET says a worker pauses and stops on an empty desk, as tools/
 test("work stays within the assignment and a STOP ends the lease", () => {
   const how = section("\nHOW TO WORK", "\nTELL YOUR OWNER BEFORE YOU START");
   assert.match(join, /take another problem applies only to an ongoing assignment/);
+  assert.match(join, /^- You will keep taking problems until they tell you to stop\.$/m);
   assert.match(join, /stop and report it, then take another problem/);
   assert.match(how, /single target, stop after that target/);
   assert.match(how, /beat says STOP.*Do not release it again/);
@@ -68,7 +69,7 @@ test("wider use is bounded, requires a separate lease and preserves the publicat
   assert.match(wider, /Skip this search for a\s+single-target assignment/);
   assert.match(wider, /at most two minutes/);
   assert.match(wider, /tools\/oma\.sh next --problem <id>/);
-  assert.doesNotMatch(wider, /--exact/);
+  assert.doesNotMatch(join, /--exact/);
   assert.match(wider, /-- Source: and -- Credit:/);
   assert.match(wider, /Check delivery before sending/);
   assert.match(wider, /only with their approval/);

@@ -43,7 +43,7 @@ merge() {  # slot pr [env...]: prints the exit status
   local slot=$1 pr=$2 head rc=0; shift 2
   head=$(git -C "$fixture/seed" rev-parse "pr$pr")
   ( cd "$fixture/work_$slot" && env REPO=o/r PR=$pr HEAD_SHA=$head FPATH=proofs/p$pr.lean \
-      MODE=new TITLE="p$pr" "$@" bash "$here/tools/git_merge.sh" > /dev/null 2> "$fixture/work_$slot/gm.log" ) || rc=$?
+      MODE=new TITLE="p$pr" "$@" timeout -k 5 60 bash "$here/tools/git_merge.sh" > /dev/null 2> "$fixture/work_$slot/gm.log" ) || rc=$?
   echo "$rc"
 }
 main_has() { git --git-dir="$fixture/origin.git" cat-file -e "main:$1" 2>/dev/null; }
@@ -64,29 +64,43 @@ rc=$(merge 1 11 OMA_MERGE_ALONE=1 LAND_AUDIT_REMOTE=$ENV)
 [[ $rc == 0 ]] && main_has proofs/p11.lean || fail "2: exit $rc: $(tail -2 "$fixture/work_1/gm.log")"
 git --git-dir="$fixture/origin.git" log -1 --format=%B main | grep -x "Land-audit: leanfast proofs/p11.lean $ENV" > /dev/null || fail "2: no Land-audit line"
 
+# Hold the writer lock until both requests are visible. Always release it and reap
+# both workers, even if a request never arrives.
+run_pair() {
+  local a b ready=0
+  flock 8
+  merge 1 11 LAND_AUDIT_REMOTE=$ENV OMA_GM_TICKS=ticks 8>&- > "$fixture/rc11" & a=$!
+  merge 2 12 OMA_GM_TICKS=ticks 8>&- > "$fixture/rc12" & b=$!
+  for _ in {1..100}; do
+    if grep -q $'^11\t' "$Q"/req/* 2>/dev/null && grep -q $'^12\t' "$Q"/req/* 2>/dev/null; then
+      ready=1; break
+    fi
+    command sleep 0.1
+  done
+  flock -u 8
+  wait "$a" || fail "worker 11 failed"
+  wait "$b" || fail "worker 12 failed"
+  (( ready )) || fail "both requests did not queue before unlock"
+}
+
 # 3. A group, the stop on main: the server's accept held by the leader (exit 4), the rest of the group lands
 setup 1
 exec 8> /tmp/oma-git-merge-main.lock
-flock 8
-merge 1 11 LAND_AUDIT_REMOTE=$ENV > "$fixture/rc11" & a=$!
-merge 2 12 > "$fixture/rc12" & b=$!
-for _ in $(seq 100); do [[ $(ls "$Q/req" 2>/dev/null | grep -vc '^\.') == 2 ]] && break; command sleep 0.1; done
-flock -u 8
-wait "$a"; wait "$b"
+run_pair
+grep -qx '#gmleadreqs 2' "$fixture"/work_*/ticks || fail "3: leader did not take both requests"
 grep -q "group: #11 held, the land audit stop is on main" "$fixture"/work_*/gm.log || fail "3: not held by the group leader"
 [[ $(cat "$fixture/rc11") == 4 ]] || fail "3: the held request exit $(cat "$fixture/rc11") (want 4): $(tail -3 "$fixture/work_1/gm.log")"
 [[ $(cat "$fixture/rc12") == 0 ]] && main_has proofs/p12.lean || fail "3: the rest of the group did not land: exit $(cat "$fixture/rc12")"
 ! main_has proofs/p11.lean || fail "3: the server's accept pushed under the stop"
-! git --git-dir="$fixture/origin.git" log --format=%B "$MAIN0..main" | grep -q '^Land-audit:' || fail "3: a Land-audit line pushed under the stop"
+messages=$(git --git-dir="$fixture/origin.git" log --format=%B "$MAIN0..main")
+[[ $messages != *Land-audit:* ]] || fail "3: a Land-audit line pushed under the stop"
 
 # 4. A group, no stop: both land, the server's accept named
 setup 0
-flock 8
-merge 1 11 LAND_AUDIT_REMOTE=$ENV > "$fixture/rc11" & a=$!
-merge 2 12 > "$fixture/rc12" & b=$!
-for _ in $(seq 100); do [[ $(ls "$Q/req" 2>/dev/null | grep -vc '^\.') == 2 ]] && break; command sleep 0.1; done
-flock -u 8
-wait "$a"; wait "$b"
+run_pair
+awk '/^group commit: / { pushes++ }
+     /^group commit: 2 merges in one push .* requests=2$/ { paired++ }
+     END { exit !(pushes == 1 && paired == 1) }' "$fixture"/work_*/gm.log || fail "4: expected one push of both requests"
 [[ $(cat "$fixture/rc11") == 0 && $(cat "$fixture/rc12") == 0 ]] && main_has proofs/p11.lean && main_has proofs/p12.lean ||
   fail "4: exit $(cat "$fixture/rc11")/$(cat "$fixture/rc12")"
 git --git-dir="$fixture/origin.git" log --format=%B "$MAIN0..main" | grep -x "Land-audit: leanfast proofs/p11.lean $ENV" > /dev/null || fail "4: no Land-audit line"

@@ -128,6 +128,31 @@ jq -e 'select(.seq == 2 and .credit == "held" and (.due | length > 0))' "$MOCK_S
   jq -e 'select(.seq == 1 and .credit == "ok")' "$MOCK_SITE/credits.log" > /dev/null || fail "credit states: $(cat "$MOCK_SITE/credits.log")"
 tip2=$tip
 
+# 2a. (22 Dec, run 51136812018) The claim's first read of main: refused twice by GitHub (429), then given: the claim goes on
+# (3 tries, SITE_MAIN_RETRY_SECONDS times the try apart), where it was given up at the first refusal; and another fetch
+# of this checkout holding refs/remotes/origin/main never makes it fail (only the claim's own ref is written). Refused
+# every time: exit 1, nothing claimed.
+mkdir -p "$fx/mainbin"; REAL2A=$(command -v git)
+cat > "$fx/mainbin/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" fetch "*"+refs/heads/main:refs/batch/main "* ]]; then
+  echo "\$*" >> "$fx/mainfetches"; n=\$(cat "$fx/mainrefused")
+  if (( n > 0 )); then echo \$(( n - 1 )) > "$fx/mainrefused"; echo "fatal: unable to access 'x': The requested URL returned error: 429" >&2; exit 128; fi
+fi
+exec $REAL2A "\$@"
+EOF
+chmod +x "$fx/mainbin/git"
+setup; echo 2 > "$fx/mainrefused"; : > "$fx/mainfetches"; echo "6 proofs/s2.lean bob proof-of-s2" | claim
+mkdir -p "$fx/ws/.git/refs/remotes/origin"; : > "$fx/ws/.git/refs/remotes/origin/main.lock"
+PATH="$fx/mainbin:$PATH" SITE_MAIN_RETRY_SECONDS=0 run || fail "2a: main refused twice: $(tail -5 "$fx/err")"
+rm -f "$fx/ws/.git/refs/remotes/origin/main.lock"
+[[ $(reported 6) == landed* ]] || fail "2a: not landed: $(reported 6) $(tail -5 "$fx/err")"
+! grep -v -e '--refmap=' "$fx/mainfetches" || fail "2a: a fetch of main that also writes refs/remotes/origin/main"
+setup; echo 99 > "$fx/mainrefused"; : > "$fx/mainfetches"; echo "7 proofs/s2.lean bob proof-of-s2" | claim
+! PATH="$fx/mainbin:$PATH" SITE_MAIN_RETRY_SECONDS=0 run || fail "2a: main never read, and the run went on"
+[[ $(grep -c . "$fx/mainfetches") == 3 ]] && grep -q "cannot fetch main" "$fx/err" && ! grep -q '"action": "claim"' "$MOCK_SITE/requests.log" 2>/dev/null ||
+  fail "2a: $(grep -c . "$fx/mainfetches") tries, want 3, nothing claimed: $(tail -3 "$fx/err")"
+
 # 3. Filing order: an earlier open pull request from another author, or an earlier open batch, goes first.
 setup
 mkdir -p "$fx/b60"; git clone -q "file://$fx/origin.git" "$fx/b60/c"
@@ -670,7 +695,10 @@ make_kept_heads() {
   git -C "$fx/b87" merge -q -m "merge A1" "$a1" && git -C "$fx/b87" push -q origin "HEAD:refs/pull/87/head"
   # #89 has no kept entry and its head sorts after every other (the check must not stop at a head without an entry)
   rm -rf "$fx/b89"; git clone -q "file://$fx/origin.git" "$fx/b89"; echo "batch 89" > "$fx/b89/statements/k89.lean"; git -C "$fx/b89" add -A
-  git -C "$fx/b89" commit -qm "b89 85"
+  # (its message is tried until its id sorts last: the other ids change with main and the time)
+  local k top; top=$(for n in 84 85 86 87; do git --git-dir="$fx/origin.git" rev-parse "refs/pull/$n/head"; done | cat - <(echo "$a1") | sort | tail -1)
+  git -C "$fx/b89" commit -qm "b89 0"
+  for (( k = 1; k < 2000; k++ )); do [[ $(git -C "$fx/b89" rev-parse HEAD) > $top ]] && break; git -C "$fx/b89" commit -q --amend -m "b89 $k"; done
   git -C "$fx/b89" push -q origin "HEAD:refs/pull/89/head"
 }
 make_kept_heads
@@ -725,8 +753,8 @@ grep -q "open batches map: 1 heads from the kept file lists, 4 read now" "$fx/er
 [[ $(tr '\n' ' ' < "$keep/.live") == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "kept map: .live: $(cat "$keep/.live" 2>&1)"
 got=$(WS="$fx/ws" BATCH_MAP_KEEP="$keep" bash -c 'source "$1"; prune_open_map' _ "$fx/repo/tools/batch_lib.sh")
 # (and .nohead: the batches the map found cannot land, for the next claims; tools/batch_lib.sh dead_batches; .heads:
-# the heads it listed, for a map whose listing fails)
-[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .heads .live .nohead "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
+# the heads it listed, for a map whose listing fails; .exact: the entries right on any later main)
+[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .exact .heads .live .nohead "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
 [[ $got == "5 5 5" ]] || fail "prune: printed '$got'"
 # a failing validation step (git cat-file here) uses no entry at all: every head is read again
 cat > "$fx/fetchlog/git" <<EOF
@@ -1195,6 +1223,33 @@ for s in 3 4 5; do [[ $(reported $s) == landed* ]] || fail "refused before: rece
 (( $(git --git-dir="$fx/origin.git" rev-list --count "$main0..main") == 1 )) || fail "refused before: the others did not land in one push"
 jq -e 'select(.seq == 1 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "refused before: the refused file: $(reported 1)"
 [[ $(reported 2) == "defer its statements/m1.lean waits" ]] || fail "refused before: its proof: $(reported 2)"
+# The same with .github/site-kept-group on main ("1"): the files kept before go in ONE push after the others; when it is
+# refused it is split as any group: the innocent ones land, the refused file alone is counted. Without the file, or with
+# anything else in it, each alone, as before
+kept_claim() {   # 1 POISON or not ($1), 2-4 kept before; 5, 6 fresh
+  claim <<EOF
+1 statements/k1.lean mallory $1
+2 statements/k2.lean alice k2
+3 statements/k3.lean bob k3
+4 statements/k4.lean carol k4
+5 statements/n1.lean dave n1
+6 statements/n2.lean erin n2
+EOF
+  jq '(.[] | select(.seq <= 4)) |= . + {refused: 1}' "$MOCK_SITE/claim.json" > "$fx/c.json" && mv "$fx/c.json" "$MOCK_SITE/claim.json"
+}
+kept_switch() { mkdir -p "$fx/seed/.github"; printf "$1" > "$fx/seed/.github/site-kept-group"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm switch; git -C "$fx/seed" push -q "file://$fx/origin.git" main; main1=$(git --git-dir="$fx/origin.git" rev-parse main); }
+sizes() { git --git-dir="$fx/origin.git" log --reverse --format=%s "$main1..main" | awk '/^\[site\]/ { print $2 }' | xargs; }
+setup; kept_switch '1\n'; kept_claim k1; run || fail "kept group: $(tail -5 "$fx/err")"
+[[ $(sizes) == "2 4" ]] || fail "kept group: files a push [$(sizes)], want [2 4]: $(tail -5 "$fx/err")"
+for s in 1 2 3 4 5 6; do [[ $(reported $s) == landed* ]] || fail "kept group: receipt $s: $(reported $s)"; done
+for v in '0\n' '1' '1\n\n'; do
+  setup; kept_switch "$v"; kept_claim k1; run || fail "kept group [$v]: $(tail -5 "$fx/err")"
+  [[ $(sizes) == "2 1 1 1 1" ]] || fail "kept group [$v]: files a push [$(sizes)], want each alone"
+done
+setup; poison_hook; kept_switch '1\n'; kept_claim POISON-1; run || fail "kept group, one refused: $(tail -5 "$fx/err")"
+for s in 2 3 4 5 6; do [[ $(reported $s) == landed* ]] || fail "kept group, one refused: receipt $s: $(reported $s)"; done
+[[ $(sizes) == 2* ]] && jq -e 'select(.seq == 1 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "kept group, one refused: [$(sizes)], $(reported 1)"
+! jq -e 'select(.seq != 1 and .keep)' "$MOCK_SITE/reports.log" > /dev/null || fail "kept group, one refused: an innocent file was kept"
 # R1 (review of series2b: P1, P2, X1, X1b). The probe's refs cannot be pushed for a lasting reason (a ruleset that only
 # allows main, restricts deletions, blocks force pushes) and a refused file is at the front of the claim: a decline is
 # never taken for an outage (no probe is needed for it), so the claim is split, the innocent files land and the refused

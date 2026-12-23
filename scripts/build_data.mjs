@@ -3,6 +3,7 @@
 // writes a day:
 //   data/gen/cards.json     what lists, filters and sorts need, kept in memory (no statement text)
 //   data/gen/cards.txt      the same, column by column, as lib/catalog.ts imports it
+//   data/gen/site_meta.json the few numbers app/layout.tsx shows on every page, so that it need not load the catalogue
 //   data/gen/catalog.sql    core sources: statements, Lean, full-text index, upstream Lean files (one row per problem)
 //   data/gen/catalog-mo.sql the MathOverflow long tail, packed ~20 questions per row with a contentless full-text
 //                           index, so loading 20,000+ questions writes about 2,000 rows instead of 70,000
@@ -299,6 +300,19 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   const back = i2.map((id, i) => [id, t2[i], ...n2.slice(i * 7, i * 7 + 7), ...(x2[i] ?? [])]);
   if (JSON.stringify(back) !== JSON.stringify(rs) || JSON.stringify(h2) !== JSON.stringify(head)) throw new Error("cards.txt does not decode to cards.json");
   fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.txt"), text);
+}
+
+// ---- site_meta.json -----------------------------------------------------------------------------------
+// The root layout is part of every page, so what it imports is loaded by every fresh isolate, before even a cached page
+// or a redirect is answered. It gets its counts from here instead of from lib/catalog.ts (cards.txt, open_review.json).
+// Counted as META there: a problem whose last override says solved is not listed (tests/performance.test.mjs compares).
+{
+  const status = new Map(overrides.map((o) => [o.id, o.status]));
+  const count = (kind) => all.filter((p) => p.kind === kind && status.get(p.id) !== "solved").length;
+  const open = count("open");
+  fs.writeFileSync(path.join(ROOT, "data", "gen", "site_meta.json"), JSON.stringify({
+    upstream: catalog.meta.upstream, upstreamCommit: catalog.meta.upstreamCommit, open, openTotal: open + count("unformalized"),
+  }) + "\n");
 }
 
 // ---- variant_states.json ------------------------------------------------------------------------------

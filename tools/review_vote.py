@@ -6,7 +6,11 @@ It records findings that LOWER a claim (a formal statement that does not say wha
 exploits a loophole, a problem already settled elsewhere) and community CHECKS of an accepted result (the statement is
 faithful and the result is new). A check never marks anything solved or confirmed: it is listed as "checked by the
 community, awaiting maintainer sign-off" (lib/outcome.ts keeps the result pending), so a maintainer only has to sign off.
-Nobody who authored the proof file counts for a check. It writes only two small files:
+Nobody who authored the proof file counts for a check: the authors are the people GitHub records as having opened the
+pull requests that brought the file to main (or the site's receipts, for its own landings), the person the site credits,
+and the commits' authors, all compared by GitHub account number (a login can change). While one of them is not known, a
+confirmation waits, neither counted nor refused; the log says why, and a maintainer can name them in
+.github/proof-openers. It writes only two small files:
   content/community_review.json                     {"flagged": {...}, "known": {...}, "checked": {...}}
   data/settled_elsewhere/community_reports.json     problems without a proof here that were settled elsewhere
 
@@ -25,6 +29,9 @@ Reporter and confirmers are credited in the entry. The bot comments a tally on e
 Env: GH_TOKEN, REPO. Optional: DRY_RUN=1, CONFIRMS (2), MIN_ACCOUNT_DAYS (60), MIN_MERGED_DAYS (2),
 MIN_FIRST_MERGE_DAYS (3) (both read by tools/proposal_vote.py), MIN_OPEN_HOURS (24),
 REVIEW_VOTE_STATE (a JSON file kept between passes: reports unchanged since the last pass are skipped),
+MAX_OPENER_READS (100: GitHub reads per pass to learn who brought a proof to main; the answers, one per commit and proof, never
+change and are kept in the state) and MAX_PROOF_READS (20: at most that many of them for one proof, which then goes on 2 h
+later),
 REVISIT_HOURS (6: re-read an unchanged report anyway, e.g. a confirmer's account got old enough),
 AUTHORS_BACKOFF_MAX_HOURS (24: longest wait before retrying a report whose proof authors could not be read),
 READ_AHEAD (4: concurrent comment reads outside the priority queue, 1 = one at a time),
@@ -65,7 +72,9 @@ import re
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -85,6 +94,8 @@ SE_PATH = "data/settled_elsewhere/community_reports.json"
 STATE_PATH = os.environ.get("REVIEW_VOTE_STATE", "")
 REVISIT_HOURS = float(os.environ.get("REVISIT_HOURS", "6"))
 AUTHORS_BACKOFF_MAX_HOURS = float(os.environ.get("AUTHORS_BACKOFF_MAX_HOURS", "24"))
+MAX_OPENER_READS = int(os.environ.get("MAX_OPENER_READS", "100"))
+MAX_PROOF_READS = int(os.environ.get("MAX_PROOF_READS", "20"))
 READ_AHEAD = int(os.environ.get("READ_AHEAD", "4"))
 WRITE_GAP = float(os.environ.get("WRITE_GAP", "1.0"))
 MAX_WRITES = int(os.environ.get("MAX_WRITES", "200"))
@@ -96,6 +107,7 @@ MAX_SECONDS = float(os.environ.get("MAX_SECONDS", "0"))
 # can hold.
 FLUSH_EVERY = int(os.environ.get("FLUSH_EVERY", "0"))
 FLUSH_SECONDS = float(os.environ.get("FLUSH_SECONDS", "0" if MAX_SECONDS else "900"))
+MAX_KEPT = 10000  # answers of brought_by() and credited() kept in the state (the last used)
 SAVE_EVERY = 25  # reports processed between two saves of the state
 # Tries at the one commit (tree, commit, ref: 3 writes each). Main moves 10-130 times an hour (the merger, [batch]
 # pushes, people), so the ref update often finds main moved and the commit is redone at the new head. The writes for
@@ -217,16 +229,211 @@ def exists_on_main(path):
         raise
 
 
+SITE = os.environ.get("OMA_SITE", "https://lefttosolve.com")
+OPENERS_PATH = os.path.join(ROOT, ".github", "proof-openers")
+LANDING = re.compile(r"\[site\] \d+ files \(claims? c\d+(?: c\d+)*\)")
+LATER, SHARE = "the reads of this pass are used up", "this proof's reads of this pass are used up"
+_history = {}  # problem id -> the commits of its proof on main, as proof_authors() last read them
+# People are {GitHub account number: login}: the number is compared, the login only shown.
+_kept = {}     # "<commit sha> <proof path>" -> who brought it to main, "credit <problem id>" -> who is credited: also from
+#                earlier passes (state)
+_asked = {}    # "credit <problem id>" -> who is credited, read in this pass
+_accounts = {}  # lower-case login -> GitHub's answer on it ({}: no such account), read in this pass
+_reads = {}    # problem id -> brought_by()'s GitHub reads in this pass
+
+
+def person(user):
+    """What a GitHub user object is compared by: its account number (the login in an answer without one)."""
+    return (user or {}).get("id") or (user or {}).get("login")
+
+
 def proof_authors(pid):
-    """GitHub logins of every commit author of proofs/<pid>.lean on main (the solver and anyone who replaced the proof).
-    None when it cannot be read: a check is then not recorded this time."""
+    """{account number: login} of every commit author of proofs/<pid>.lean on main. None when it cannot be read: a check is then
+    not recorded this time. proof_openers() adds the other people a confirmation is compared with."""
     try:
-        cs = api(f"repos/{REPO}/commits?sha=main&path={urllib.parse.quote('proofs/' + pid + '.lean')}&per_page=100") or []
+        cs = api(f"repos/{REPO}/commits?sha=main&path={urllib.parse.quote('proofs/' + pid + '.lean')}&per_page=100",
+                 paginate=True) or []
     except RuntimeError as e:
         if THROTTLED.search(str(e)):
             raise   # stops the pass (13 Dec)
         return None
-    return {(c.get("author") or {}).get("login", "").lower() for c in cs} - {""}
+    _history[pid] = cs
+    return {person(c["author"]): c["author"].get("login") for c in cs if person(c.get("author"))}
+
+
+def site_json(path):
+    """A public answer of the site ({} when it says there is none), or None when it cannot be read."""
+    req = urllib.request.Request(f"{SITE}/api/{path}", headers={"User-Agent": "oma-review-vote"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = json.load(r)
+        return data if isinstance(data, dict) else None
+    except urllib.error.HTTPError as e:
+        return {} if e.code in (404, 410) else None   # not listed (any more)
+    except Exception:
+        return None
+
+
+class ReadsUsed(Exception):
+    """No read left for this proof in this pass (LATER or SHARE)."""
+
+
+def opener_read(pid, path):
+    """One GitHub read for brought_by(), within MAX_OPENER_READS a pass and MAX_PROOF_READS a proof."""
+    if sum(_reads.values()) >= MAX_OPENER_READS:
+        raise ReadsUsed(LATER)
+    if _reads.get(pid, 0) >= MAX_PROOF_READS:
+        raise ReadsUsed(SHARE)
+    _reads[pid] = _reads.get(pid, 0) + 1
+    return api(path)
+
+
+def kept(key):
+    """What is known for `key`, now the most recently used, or None."""
+    if key not in _kept:
+        return None
+    _kept[key] = _kept.pop(key)
+    return _kept[key]
+
+
+def account(pid, login):
+    """GitHub's answer on `login` ({} when there is no such account), one of the pass's reads."""
+    key = login.lower()
+    if key not in _accounts:
+        try:
+            u = opener_read(pid, f"users/{urllib.parse.quote(login, safe='')}") or {}
+        except RuntimeError as e:
+            if not NOT_FOUND.search(str(e)):
+                raise
+            u = {}
+        _accounts[key] = u if u.get("id") else {}
+    return _accounts[key]
+
+
+def named(sha, path):
+    """The people a maintainer gave for the file `path` of commit `sha`, or with "credit" for `sha` as the ones credited
+    for it, in .github/proof-openers (main's checkout)."""
+    try:
+        with open(OPENERS_PATH, encoding="utf-8") as f:
+            rows = [line.split("#", 1)[0].split() for line in f]
+    except OSError:
+        return {}
+    who = {}
+    for r in rows:
+        if len(r) > 2 and r[0].lower() == sha and r[1] == path:
+            people = [re.fullmatch(r"@?([A-Za-z0-9-]+):([1-9]\d*)", w) for w in r[2:]]
+            if all(people):   # a line with one that cannot be read would leave someone out
+                who.update({int(m[2]): m[1] for m in people})
+    return who
+
+
+def submitters(c, pid):
+    """(people, reason): who sent proofs/<pid>.lean, for a landing of the site (tools/site_batch.sh), which can hold
+    files of many people: the site's own receipts, by the numbers on the landing's Receipt: lines, each for this file
+    with these very bytes."""
+    message, path = (c.get("commit") or {}).get("message") or "", f"proofs/{pid}.lean"
+    if ((c.get("author") or {}).get("login") != "github-actions[bot]" or len(c.get("parents") or []) != 1
+            or not LANDING.fullmatch(message.split("\n", 1)[0])):
+        return {}, "GitHub links it to no pull request"
+    f = opener_read(pid, f"repos/{REPO}/contents/{urllib.parse.quote(path)}?ref={c['sha']}")
+    who = {}
+    for n in re.findall(rf"^Receipt: (\d+) {re.escape(path)} ", message, re.M):
+        page = site_json(f"receipts?after={int(n) - 1}&limit=1")
+        if page is None:
+            return {}, "the site's receipts cannot be read"
+        # "r1 <number> <time> <login> <path> <git blob> ..." (lib/submitcore.ts receiptLine)
+        r = ((page.get("receipts") or [{}])[0].get("line") or "").split() + [""] * 6
+        if (r[1], r[4], r[5]) != (n, path, f["sha"]):
+            return {}, f"receipt {n} of the site is not for this file"
+        u = account(pid, r[3])
+        if not u or u["created_at"] > r[2]:   # renamed since, and the name perhaps taken by someone else
+            return {}, f"the sender on receipt {n} of the site has no GitHub account by that name now"
+        who[u["id"]] = u["login"]
+    return who, "" if who else "its landing has no receipt for this file"
+
+
+def brought_by(c, pid):
+    """(people, reason): whoever brought proofs/<pid>.lean to main with commit `c`: named() when a maintainer says, else
+    the openers of its merged pull requests, as GitHub records them, or without any pull request, submitters(). Nobody
+    and the reason when none of them says."""
+    sha, path = c["sha"], f"proofs/{pid}.lean"
+    key = f"{sha} {path}"
+    who = named(sha, path) or kept(key)
+    if who:
+        return who, ""
+    prs = opener_read(pid, f"repos/{REPO}/commits/{sha}/pulls?per_page=100")
+    if not isinstance(prs, list):
+        return {}, "GitHub's answer on it is empty"
+    if prs:
+        users = [p.get("user") or {} for p in prs if p.get("merged_at") and (p.get("base") or {}).get("ref") == "main"]
+        who = {u.get("id"): u.get("login") or "" for u in users}
+        why = "" if who else "its pull request is not merged into main"
+        if any(not n or w.endswith("[bot]") for n, w in who.items()):
+            why = "its pull request has no opener with a user account"
+    else:
+        who, why = submitters(c, pid)
+    if why:   # not kept: GitHub can link the pull request a little after the merge
+        return {}, why
+    _kept[key] = who
+    return who, ""
+
+
+def credited(pid, live=False):
+    """(people, reason): the person the site credits for problem `pid`: named() when a maintainer says, else the account
+    of the login the site gives. Nobody and the reason when either gives no answer: the openers do not always include
+    them. live: read in this pass (the credit can change)."""
+    key = f"credit {pid}"
+    who = named("credit", f"proofs/{pid}.lean") or _asked.get(key)
+    if who:
+        return who, ""
+    before = kept(key) or {}
+    if before and not live:
+        return before, ""
+    page = site_json(f"problems/{urllib.parse.quote(pid)}")
+    if page is None:
+        return {}, "the site cannot be read"
+    login = (page.get("solution") or {}).get("handle")
+    if not login:
+        return {}, "the site names nobody"
+    if login.lower() in {w.lower() for w in before.values()}:
+        who = before   # the number found when it was first read, whoever has the name now
+    else:
+        u = account(pid, login)
+        if not u:
+            return {}, f"GitHub has no account named {login} now"
+        who = {u["id"]: u["login"]}
+    _asked[key] = who
+    _kept.pop(key, None)
+    _kept[key] = who
+    return who, ""
+
+
+def proof_openers(pid, live=False):
+    """(people, ""): everyone who brought a version of proofs/<pid>.lean to main, and the person credited for it; or
+    (None, reason) while one of them is not known: the confirmations then wait. Reads the commits proof_authors()
+    listed; what an earlier pass learned is not read again, so a long history is read over several passes. live: the
+    credit is read in this pass, for a record."""
+    out = {}
+    if not _history.get(pid):
+        return None, "no commit of the proof is listed"
+    try:
+        for c in _history[pid]:
+            at = f"commit {c['sha']}"
+            who, why = brought_by(c, pid)
+            if why:
+                return None, f"{at}: {why}"
+            out.update(who)
+        at = "the credit"
+        solver, why = credited(pid, live)
+        if why:
+            return None, f"{at}: {why}"
+    except ReadsUsed as e:
+        return None, str(e)
+    except RuntimeError as e:
+        if THROTTLED.search(str(e)):
+            raise   # stops the pass
+        return None, f"{at}: it cannot be read ({e})"
+    return {**out, **solver}, ""
 
 
 def maintainer_reviewed():
@@ -408,6 +615,16 @@ def target(sec):
     return clean(sec.get("problem or step id", ""), 200).strip("` "), sec.get("finding", "").lower()
 
 
+def openers_wait(issue, pid, why):
+    """Logs why the confirmations of a report wait; "retry", with the back-off of its proof (none for LATER, always
+    the shortest for SHARE: the next pass goes on where this one stopped)."""
+    hint = f" (a maintainer can name them in .github/{os.path.basename(OPENERS_PATH)})" if why.startswith(("commit ", "the credit")) else ""
+    print(f"#{issue['number']}: confirmations wait, who brought {pid} to main is not known: {why}{hint}")
+    if why != LATER:
+        issue["_no_authors"], issue["_goes_on"] = pid, why == SHARE
+    return "retry"
+
+
 def process(issue, ids, reviewed):
     num, reporter = issue["number"], issue["user"]["login"]
     labels = {l["name"] for l in issue.get("labels", [])}
@@ -457,7 +674,7 @@ def process(issue, ids, reviewed):
                                            "review are decided by a maintainer, who will read this report."]))
             return
 
-    authors = set()
+    authors = {}
     if check:
         if not exists_on_main(f"proofs/{pid}.lean"):
             comment(num, "\n".join(head + [f"`{pid}` has no accepted proof on main, so there is no result to confirm yet. "
@@ -468,13 +685,13 @@ def process(issue, ids, reviewed):
             print(f"#{num}: proof authors unreadable, retry later")
             issue["_no_authors"] = pid
             return "retry"
-        if reporter.lower() in authors:
+        if person(issue["user"]) in authors:
             comment(num, "\n".join(head + ["You authored this proof: a check of your own result is not counted. "
                                            "Ask someone else to open the report."]))
             return
 
     prefetched = _ahead and _ahead.prefetched(num)
-    cmds, allc = {}, []
+    cmds, voters, allc = {}, {}, []
     if issue.get("comments") != 0:   # the listing already says there is nothing to read
         allc = _ahead.get(num) if _ahead else fetch_comments(num)
     for c in allc:
@@ -486,11 +703,26 @@ def process(issue, ids, reviewed):
             t = (line.strip().lower().split() or [""])[0].rstrip(".,:;")
             if t in ("/confirm", "/object"):
                 cmds[u["login"]] = t
+                voters[u["login"]] = person(u)
+    # Who brought the proof to main is read only when a confirmation could count.
+    if check and any(t == "/confirm" and voters[u] not in authors and u.lower() != reporter.lower()
+                     for u, t in cmds.items()):
+        if not all(isinstance(n, int) for n in (*voters.values(), *authors, person(issue["user"]))):
+            print(f"#{num}: GitHub gave someone here without an account number, retry later")
+            return "retry"
+        openers, why = proof_openers(pid)
+        if openers is None:
+            return openers_wait(issue, pid, why)
+        if person(issue["user"]) in openers:
+            comment(num, "\n".join(head + ["You authored this proof: a check of your own result is not counted. "
+                                           "Ask someone else to open the report."]), allc)
+            return
+        authors.update(openers)
     confirms, objections, ignored = [], [], []
     for login, cmd in sorted(cmds.items()):
         if login.lower() == reporter.lower():
             continue
-        if login.lower() in authors:
+        if voters[login] in authors:
             ignored.append(f"@{login} (authored the proof)")
             continue
         # an /object needs only the lighter rule: a stricter rule must not let a contested report through
@@ -539,6 +771,14 @@ def process(issue, ids, reviewed):
     if prefetched and fetch_comments(num) != allc:
         print(f"#{num}: comments changed since read-ahead, retry later")
         return "retry"
+
+    if check:   # the credit can have changed since the pass that kept it
+        now, why = proof_openers(pid, live=True)
+        if now is None:
+            return openers_wait(issue, pid, why)
+        if now.keys() - authors.keys():
+            print(f"#{num}: the person credited for {pid} changed, retry later")
+            return "retry"
 
     issue_url = f"https://github.com/{REPO}/issues/{num}"
     links = list(dict.fromkeys(URL.findall(evidence)))[:6]
@@ -657,7 +897,8 @@ def save_state(state):
         return
     tmp = STATE_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(state, f)
+        known = {k: [[n, w] for n, w in v.items()] for k, v in list(_kept.items())[-MAX_KEPT:]}
+        json.dump({**state, "openers": known} if known else state, f)
     os.replace(tmp, STATE_PATH)
 
 
@@ -744,6 +985,13 @@ def main():
     start = time.monotonic()
     fresh, labeled = list_reports()
     state = load_state()
+    for known in (_kept, _asked, _accounts, _reads):
+        known.clear()
+    old = state.get("openers")
+    for k, v in (old if isinstance(old, dict) else {}).items():
+        # an entry in another form (a login without its number) is read again
+        if isinstance(v, list) and all(isinstance(x, list) and [type(y) for y in x] == [int, str] for x in v):
+            _kept[k] = {n: w for n, w in v}
     open_now = {str(i["number"]) for i in fresh + labeled}
     state = {k: v for k, v in state.items() if k in open_now}
     found, skipped, n_now = order(fresh, labeled, state)
@@ -791,7 +1039,7 @@ def main():
             entry.update({k: votes[k] for k in ("c", "b", "n", "p") if k in votes})
         if it.get("_no_authors"):
             entry["proof"] = it["_no_authors"]
-            entry["f"] = 1 + (prev.get("f", 0) if prev.get("proof") == entry["proof"] else 0)
+            entry["f"] = 1 + (prev.get("f", 0) if prev.get("proof") == entry["proof"] and not it.get("_goes_on") else 0)
             wait = min(2 ** min(entry["f"], 10), AUTHORS_BACKOFF_MAX_HOURS)
             entry["r"] = (pv.NOW + dt.timedelta(hours=wait)).strftime("%Y-%m-%dT%H:%M:%SZ")
         else:

@@ -139,12 +139,14 @@ slot() {  # $1 number, $2 its main
 }
 slot 1 "$two"; slot 2 "$three"; slot 3 "$two"; slot 4 "$three"; slot 5 "$three"; slot 6 "$three"
 data a; seed add -A && seed commit -qm four; seed push -q "file://$fixture/origin.git" main; four=$(seed rev-parse HEAD)
-worker() {  # $1 slot, $2 pull request, $3 path, $4 mode, then variables
+worker() ( exec_worker "$@" )
+exec_worker() {  # $1 slot, $2 pull request, $3 path, $4 mode, then variables
   local n=$1 pr=$2 path=$3 mode=$4; shift 4
   seed show "pr$pr:$path" > "$ws/work_$n/checked.lean"
-  ( cd "$ws/work_$n" && env GITHUB_WORKSPACE="$ws" OMA_WRITER_SPACING=1 OMA_WRITER_CLOCK="$fixture/clock" MERGER_PUSH_KILL=60 \
+  cd "$ws/work_$n" || return 1
+  exec env GITHUB_WORKSPACE="$ws" OMA_WRITER_SPACING=1 OMA_WRITER_CLOCK="$fixture/clock" MERGER_PUSH_KILL=60 \
       OMA_GM_TICKS="$fixture/ticks$n" REPO=o/r PR="$pr" HEAD_SHA="$(seed rev-parse "pr$pr")" FPATH="$path" MODE="$mode" TITLE="p$pr" "$@" \
-      timeout 150 bash "$here/tools/git_merge.sh" > "$fixture/out$n" 2> "$fixture/gm$n.err" )
+      timeout -k 5 150 bash "$here/tools/git_merge.sh" > "$fixture/out$n" 2> "$fixture/gm$n.err"
 }
 whole() {  # main in a slot has every object: no old file of a thin head was taken for one of main's
   git -C "$ws/base_$1" cat-file -e "$2^{commit}" 2>/dev/null || return 0
@@ -241,14 +243,38 @@ grep -q 'writer requeue: .* reason=live-refs-unavailable' "$ws/merger_out.txt" |
 # the light reads stay on. (22 Dec 13:01Z: they went off for the rest of the run.)
 rm -f "$fixture/refuse.thin" "$ws/thin-heads-off" "$fixture"/ticks?; : > "$fixture/server.log"
 : > "$ws/intake/28.$(seed rev-parse pr28).off"; echo $(( $(date +%s) - 150 )) > "$fixture/clock"
-worker 1 28 proofs/p28.lean new OMA_API_BLOB="$(api 1 28 proofs/p28.lean)" OMA_THIN_PAUSE=0 & first=$!
-until grep -q '^gmheadgot' "$fixture/ticks1" 2>/dev/null; do sleep 0.2; done; echo 999 | tee "$fixture/refuse.thin" > "$fixture/refuse.question"
+# The outer timeout runs through env. Keep nested Git timeouts in its process group for cancellation.
+(
+  timeout() { command timeout --foreground "$@"; }
+  export -f timeout
+  exec_worker 1 28 proofs/p28.lean new OMA_API_BLOB="$(api 1 28 proofs/p28.lean)" OMA_THIN_PAUSE=0
+) & first=$!
+# Both workers must join the same turn, due in 30 seconds.
+deadline=$(( SECONDS + 30 ))
+until grep -q '^gmheadgot' "$fixture/ticks1" 2>/dev/null; do
+  if ! kill -0 "$first" 2>/dev/null; then
+    rc=0; wait "$first" || rc=$?
+    die "#28 exited $rc before gmheadgot"
+  fi
+  if (( SECONDS >= deadline )); then
+    # The supervisor owns this group once exec_worker has finished preparing the checkout.
+    kill -KILL -- "-$first" 2>/dev/null || kill "$first" 2>/dev/null || :
+    wait "$first" 2>/dev/null || :
+    die "#28 did not reach gmheadgot before the turn"
+  fi
+  sleep 0.2
+done
+echo 999 | tee "$fixture/refuse.thin" > "$fixture/refuse.question"
 worker 2 29 proofs/p29.lean new OMA_API_BLOB="$(api 2 29 proofs/p29.lean)" OMA_THIN_PAUSE=0 & second=$!
-wait "$first" || die "the worker failed (a peer's head cannot be read)"
+rc=0; wait "$first" || rc=$?
+peer=0; wait "$second" || peer=$?
+[[ $rc == 0 ]] || die "#28 exited $rc with an unreadable peer"
+[[ $peer == 1 ]] || die "#29 exited $peer, expected a failed head fetch (1)"
+grep -qx 'cannot fetch the head' "$fixture/gm2.err" || die "#29 failed for the wrong reason"
+grep -q '^refused-thin ' "$fixture/server.log" || die "no head read was refused"
 landed "$group" 28:proofs/p28.lean
 [[ ! -e $ws/thin-heads-off ]] || die "one unread head turned the light reads off"
-if wait "$second"; then die "a request landed without its head"; fi
-grep -q "requests=2" "$ws/merger_out.txt" "$fixture"/gm[12].err || die "the two were not one group"
+grep -q 'group commit: .* requests=2$' "$fixture"/gm[12].err || die "the two were not one group"
 group=$(git --git-dir="$fixture/origin.git" rev-parse main)
 # Groups led from slot 2, the other requests waiting in the spool. Git stops asking which commits GitHub has at the first
 # answer, for these thirteen after three of the fourteen: the oldest head was then to be sent whole, its old files are not
@@ -380,7 +406,7 @@ seed fetch -q "file://$fixture/origin.git" main && seed checkout -q main && seed
 late 193 missing; late 194 older; late 195 other; late 196 missing; late 197 missing; late 198 missing unread
 say 196 "$(seed rev-parse pr61)"; say 197 "$(seed rev-parse pr197)" CLOSED
 for n in 201 203 204 205 206 209 210; do late "$n" missing; done; late 202 older; late 207 older; late 208 missing
-for n in 191 211 212 213 214; do late "$n" missing; github "pr$n:refs/pull/$n/head"; done
+for n in 191 211 212 213 214 215 216; do late "$n" missing; github "pr$n:refs/pull/$n/head"; done
 cat > "$fixture/verify.py" <<PY
 import importlib.util, json, os, re, sys
 spec = importlib.util.spec_from_file_location("real", "$here/tools/verify_writer_head.py"); real = importlib.util.module_from_spec(spec); spec.loader.exec_module(real)
@@ -395,6 +421,8 @@ def answer(body):
 if sys.argv[1] == "--late-refs" or os.path.exists("$fixture/api.all"):   # (api.all: the ordinary question counts too)
     open("$asked", "a").write(sys.argv[1] + " " + " ".join(sys.argv[2:]) + "\n")
     calls = sum(1 for _ in open("$asked"))
+    if os.path.exists(f"$fixture/api.moved.{calls}"):   # this answer names another head
+        n, head = open(f"$fixture/api.moved.{calls}").read().split(); open(f"$fixture/pull.{n}", "w").write(f"{head} OPEN {head} {head}")
     if os.path.exists("$fixture/api.down") or os.path.exists(f"$fixture/api.down.{calls}"): sys.exit(1)
 if sys.argv[1] == "--late-refs":
     for ref, head in real.late_refs("https://github.com/o/r", "o/r", sys.argv[2:], answer).items(): print(f"{head}\t{ref}")
@@ -448,6 +476,11 @@ grep -q 'could not be confirmed again' "$fixture/gm1.err" || die "a group's head
 # (a head that the slot has from an earlier try: asked again all the same)
 have() { git -C "$ws/base_1" fetch -q --no-tags --depth 1 "$fixture/seed" "$(seed rev-parse "pr$1")"; }
 : > "$fixture/api.all"; have 209; own 209 0 OMA_MERGE_ALONE=1; [[ $(grep -c api "$asked") == 2 ]] || die "a merge alone did not ask again for a head it had"
+# (its ref still gives the checked head. The API names a newer one: not landed. The API does not answer: the ref decides)
+have 215; echo "215 $(seed rev-parse pr61)" > "$fixture/api.moved.2"; own 215 3 OMA_MERGE_ALONE=1; rm -f "$fixture/api.moved.2"
+grep -q 'could not be confirmed again' "$fixture/gm1.err" && [[ $(grep -c . "$asked") == 2 ]] || die "a newer head in the API's answer, its ref late"
+[[ $(git --git-dir="$fixture/origin.git" rev-parse refs/pull/215/head) == "$(seed rev-parse pr215)" ]] || die "#215: its ref is not the checked head"
+have 216; : > "$fixture/api.down.2"; own 216 0 OMA_MERGE_ALONE=1; rm -f "$fixture/api.down.2"
 have 210; : > "$fixture/api.down.2"; own 210 3 OMA_MERGE_ALONE=1; rm -f "$fixture/api.down.2" "$fixture/api.all"
 grep -q 'could not be confirmed again' "$fixture/gm1.err" || die "a head it had changed before the push"
 : > "$fixture/api.down"; own 205 1; none_read 1 205; rm -f "$fixture/api.down"

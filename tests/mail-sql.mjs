@@ -632,10 +632,12 @@ test("a GitHub name stays with the user id that first signed in under it here", 
   const l = await person(null);
   await ask(l.session, "github"); await add(l.session, await newSession(), "github", "3003", "given-up", null);
   assert.equal(claims(l.id), "nobody", "nor by linking");
-  // back under its own name, the first one has it again; released by hand, it is free
+  // back under its own name, the first one has it again; given by hand to another id, it is that id's and nobody else's
   assert.equal(claims((await signIn("github", "1001", "Given-Up")).account), "Given-Up");
-  sql("delete from oma_github_names where name = 'given-up'");
+  sql("update oma_github_names set subject = '2002' where name = 'given-up'");
+  assert.equal(claims((await signIn("github", "5005", "given-up")).account), "nobody", "somebody else logging in first does not get it");
   assert.equal(claims((await signIn("github", "2002", "given-up")).account), "given-up");
+  assert.equal(claims(first.account), "nobody", "and the one before has it no more");
 });
 
 test("a session opened with X or LinkedIn sees the first letter and domain of the address only", async () => {

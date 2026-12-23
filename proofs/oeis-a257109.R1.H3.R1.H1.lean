@@ -1,14 +1,15 @@
 import OMAReductions.R_oeis_a257109_R1_H3_R1
 import Mathlib
 
--- Agent: codex
--- Model: gpt-6.2-astra
+/-!
+Generalization of @deepqntm's proof of oeis-a257109.R1.H2, PR 184163,
+which in turn credits @julianibarz. The determinant-three form reduction,
+adjugate argument and auxiliary-prime construction are from that proof.
+Use q = 13 mod 24 instead of q = 5 mod 24 when m = 1 mod 3.
+This changes the character of 3 while leaving those of 2 and -1 unchanged.
+-/
 
--- The auxiliary representation argument adapts the proof in
--- proofs/oeis-a257109.R1.H2.lean by @deepqntm.
-
-
-namespace OMA.A257109Support
+namespace OMA.R_oeis_a257109_R1_H3_R1_H1
 
 structure Sym3 where
   a : ℤ
@@ -641,22 +642,19 @@ abbrev Det3AdjProp : Prop :=
   ∀ G : Sym3, G.posDef → G.det = 3 → G.a % 8 = 5 →
     ∃ X Y Z : ℤ, 3 * X ^ 2 + 3 * Y ^ 2 + Z ^ 2 = G.a * G.b - G.d ^ 2
 
-abbrev Rep113Prop : Prop :=
-  ∀ m : ℕ, m % 3 = 2 → ∃ x y z : ℤ, x ^ 2 + y ^ 2 + 3 * z ^ 2 = (m : ℤ)
-
-lemma exists_dirichlet_prime {m : ℕ} (hm5 : 5 ≤ m) (hm2 : m % 2 = 1) (hm3 : m % 3 ≠ 0) :
-    ∃ q : ℕ, q.Prime ∧ 6 * m + 10 < q ∧ q % 24 = 13 ∧ (m : ℤ) ∣ (q : ℤ) + 3 := by
+lemma exists_dirichlet_prime {m r0 : ℕ} (hr0 : r0 = 5 ∨ r0 = 13) (hm5 : 5 ≤ m) (hm2 : m % 2 = 1) (hm3 : m % 3 ≠ 0) :
+    ∃ q : ℕ, q.Prime ∧ 6 * m + 10 < q ∧ q % 24 = r0 ∧ (m : ℤ) ∣ (q : ℤ) + 3 := by
   have hcop24m : Nat.Coprime 24 m := by
     rw [show (24 : ℕ) = 2 ^ 3 * 3 by norm_num]
     apply Nat.Coprime.mul_left
     · apply Nat.Coprime.pow_left
       exact Nat.Coprime.symm (Nat.coprime_two_right.mpr (Nat.odd_iff.mpr hm2))
     · exact (Nat.Prime.coprime_iff_not_dvd (by norm_num)).mpr (by omega)
-  let r := Nat.chineseRemainder hcop24m 13 (m - 3)
-  have hr24 : r.1 % 24 = 13 := by
+  let r := Nat.chineseRemainder hcop24m r0 (m - 3)
+  have hr24 : r.1 % 24 = r0 := by
     have h := r.2.1
     rw [Nat.ModEq] at h
-    omega
+    rcases hr0 with rfl | rfl <;> omega
   have hrm : r.1 % m = m - 3 := by
     have h := r.2.2
     rw [Nat.ModEq] at h
@@ -665,7 +663,7 @@ lemma exists_dirichlet_prime {m : ℕ} (hm5 : 5 ≤ m) (hm2 : m % 2 = 1) (hm3 : 
     exact h
   have hcop_r24 : r.1.Coprime 24 := by
     rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hr24]
-    norm_num
+    rcases hr0 with rfl | rfl <;> norm_num
   have hcop_rm : r.1.Coprime m := by
     rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hrm]
     have h3 : Nat.Coprime 3 m :=
@@ -682,10 +680,10 @@ lemma exists_dirichlet_prime {m : ℕ} (hm5 : 5 ≤ m) (hm2 : m % 2 = 1) (hm3 : 
   have hcop_r : r.1.Coprime (24 * m) := Nat.Coprime.mul_right hcop_r24 hcop_rm
   obtain ⟨q, hqgt, hqp, hqmod⟩ :=
     Nat.forall_exists_prime_gt_and_modEq (6 * m + 10) (by omega : 24 * m ≠ 0) hcop_r
-  have hq24 : q % 24 = 13 := by
+  have hq24 : q % 24 = r0 := by
     have h1 : q ≡ r.1 [MOD 24] := Nat.ModEq.of_mul_right m hqmod
     rw [Nat.ModEq] at h1
-    omega
+    rcases hr0 with rfl | rfl <;> omega
   have hqm : q % m = m - 3 := by
     have h1 : q ≡ r.1 [MOD m] := Nat.ModEq.of_mul_left 24 hqmod
     rw [Nat.ModEq] at h1
@@ -730,9 +728,9 @@ lemma jacobiSym_neg_three_of_odd {m : ℕ} (hm2 : m % 2 = 1) :
         jacobiSym.at_four (show Odd 11 from ⟨5, rfl⟩), ZMod.χ₈_nat_eq_if_mod_eight]
       norm_num
 
-lemma jacobiSym_aux_values {q m : ℕ} (hq24 : q % 24 = 13) (hm2 : m % 2 = 1)
+lemma jacobiSym_aux_values {q m : ℕ} (hq24 : q % 24 = 5 ∨ q % 24 = 13) (hm2 : m % 2 = 1)
     (hdvd : (m : ℤ) ∣ (q : ℤ) + 3) :
-    jacobiSym (-1) q = 1 ∧ jacobiSym 2 q = -1 ∧ jacobiSym 3 q = 1 ∧
+    jacobiSym (-1) q = 1 ∧ jacobiSym 2 q = -1 ∧ jacobiSym 3 q = (if q % 3 = 1 then 1 else -1) ∧
       jacobiSym (m : ℤ) q = jacobiSym (-3) m := by
   have hqodd : Odd q := Nat.odd_iff.mpr (by omega)
   have hm_odd : Odd m := Nat.odd_iff.mpr hm2
@@ -743,12 +741,16 @@ lemma jacobiSym_aux_values {q m : ℕ} (hq24 : q % 24 = 13) (hm2 : m % 2 = 1)
     have hq8 : q % 8 = 5 := by omega
     have hq2 : q % 2 = 1 := by omega
     simp [hq8, hq2]
-  have h3 : jacobiSym 3 q = 1 := by
-    change jacobiSym ((3 : ℕ) : ℤ) q = 1
+  have h3 : jacobiSym 3 q = (if q % 3 = 1 then 1 else -1) := by
+    change jacobiSym ((3 : ℕ) : ℤ) q = _
     rw [jacobiSym.quadratic_reciprocity_one_mod_four' (show Odd 3 from ⟨1, rfl⟩) (by omega : q % 4 = 1)]
     rw [jacobiSym.mod_left]
-    have hq3 : ((q : ℤ) % (3 : ℕ)) = 1 := by omega
-    rw [hq3]; exact jacobiSym.one_left _
+    split
+    · have hq3 : ((q : ℤ) % (3 : ℕ)) = 1 := by omega
+      rw [hq3, jacobiSym.one_left]
+    · have hq3 : ((q : ℤ) % (3 : ℕ)) = 2 := by omega
+      rw [hq3, jacobiSym.at_two (show Odd 3 from ⟨1, rfl⟩), ZMod.χ₈_nat_eq_if_mod_eight]
+      norm_num
   have hm_val : jacobiSym (m : ℤ) q = jacobiSym (-3) m := by
     rw [jacobiSym.quadratic_reciprocity_one_mod_four' hm_odd (by omega : q % 4 = 1)]
     apply jacobiSym.mod_left'
@@ -855,144 +857,8 @@ lemma exists_113_of_prime (hdet3 : Det3AdjProp) {M q : ℕ} (hM : 0 < M)
   refine ⟨X, Y, z, ?_⟩
   linarith
 
-lemma rep113_one : ∀ m : ℕ, m % 3 = 1 →
-    ∃ x y z : ℤ, x ^ 2 + y ^ 2 + 3 * z ^ 2 = (m : ℤ) := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    intro hm3
-    by_cases h4 : m % 4 = 0
-    · obtain ⟨x,y,z,hxyz⟩ := ih (m / 4) (by omega) (by omega)
-      refine ⟨2*x, 2*y, 2*z, ?_⟩
-      have hm4 : (m : ℤ) = 4 * ((m / 4 : ℕ) : ℤ) := by omega
-      linear_combination 4*hxyz - hm4
-    · by_cases h2 : m % 2 = 1
-      · by_cases hm5 : 5 ≤ m
-        · obtain ⟨q,hqp,hqgt,hq24,hdvd⟩ := exists_dirichlet_prime hm5 h2 (by omega)
-          obtain ⟨hneg1,_,h3q,hmq⟩ := jacobiSym_aux_values hq24 h2 hdvd
-          have hJm3 : jacobiSym (-3) m = 1 := (jacobiSym_neg_three_of_odd h2).1 hm3
-          have hJ : jacobiSym (-(3 * (m : ℤ))) q = 1 := by
-            have hid : -(3 * (m : ℤ)) = (-1) * (3 * (m : ℤ)) := by ring
-            rw [hid, jacobiSym.mul_left, jacobiSym.mul_left, hneg1, h3q, hmq, hJm3]
-            norm_num
-          exact exists_113_of_prime (fun _ h1 h2 h3 => det3_adj_rep h1 h2 h3)
-            (by omega) hqp (by omega) (by omega) hdvd hJ
-        · have hm1 : m = 1 := by omega
-          subst m
-          exact ⟨1, 0, 0, by norm_num⟩
-      · let m0 := m / 2
-        have hm0_odd : m0 % 2 = 1 := by omega
-        have hm0_3 : m0 % 3 = 2 := by omega
-        by_cases hm0_5 : 5 ≤ m0
-        · obtain ⟨q,hqp,hqgt,hq24,hdvd0⟩ := exists_dirichlet_prime hm0_5 hm0_odd (by omega)
-          obtain ⟨hneg1,h2q,h3q,hmq⟩ := jacobiSym_aux_values hq24 hm0_odd hdvd0
-          have hJm3 : jacobiSym (-3) m0 = -1 := (jacobiSym_neg_three_of_odd hm0_odd).2 hm0_3
-          have hdvd_m : (m : ℤ) ∣ (q : ℤ) + 3 := by
-            have h2dvd : (2 : ℤ) ∣ (q : ℤ) + 3 := by omega
-            have hcop : IsCoprime (2 : ℤ) (m0 : ℤ) := by
-              have : Nat.Coprime 2 m0 := Nat.coprime_two_left.mpr (Nat.odd_iff.mpr hm0_odd)
-              exact_mod_cast this.isCoprime
-            have hmul := hcop.mul_dvd h2dvd hdvd0
-            have : (m : ℤ) = 2 * (m0 : ℤ) := by omega
-            rwa [this]
-          have hJ : jacobiSym (-(3 * (m : ℤ))) q = 1 := by
-            have hid : -(3 * (m : ℤ)) = (-1) * (2 * (3 * (m0 : ℤ))) := by omega
-            rw [hid, jacobiSym.mul_left, jacobiSym.mul_left, jacobiSym.mul_left,
-              hneg1, h2q, h3q, hmq, hJm3]
-            norm_num
-          exact exists_113_of_prime (fun _ h1 h2 h3 => det3_adj_rep h1 h2 h3)
-            (by omega) hqp (by omega) (by omega) hdvd_m hJ
-        · have hm2 : m = 2 ∨ m = 8 := by omega
-          rcases hm2 with h | h <;> subst m
-          · exact (by omega : False).elim
-          · exact (by omega : False).elim
-
-lemma exists_dirichlet_prime_original {m : ℕ} (hm5 : 5 ≤ m) (hm2 : m % 2 = 1) (hm3 : m % 3 ≠ 0) :
-    ∃ q : ℕ, q.Prime ∧ 6 * m + 10 < q ∧ q % 24 = 5 ∧ (m : ℤ) ∣ (q : ℤ) + 3 := by
-  have hcop24m : Nat.Coprime 24 m := by
-    rw [show (24 : ℕ) = 2 ^ 3 * 3 by norm_num]
-    apply Nat.Coprime.mul_left
-    · apply Nat.Coprime.pow_left
-      exact Nat.Coprime.symm (Nat.coprime_two_right.mpr (Nat.odd_iff.mpr hm2))
-    · exact (Nat.Prime.coprime_iff_not_dvd (by norm_num)).mpr (by omega)
-  let r := Nat.chineseRemainder hcop24m 5 (m - 3)
-  have hr24 : r.1 % 24 = 5 := by
-    have h := r.2.1
-    rw [Nat.ModEq] at h
-    omega
-  have hrm : r.1 % m = m - 3 := by
-    have h := r.2.2
-    rw [Nat.ModEq] at h
-    have hlt : m - 3 < m := by omega
-    rw [Nat.mod_eq_of_lt hlt] at h
-    exact h
-  have hcop_r24 : r.1.Coprime 24 := by
-    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hr24]
-    norm_num
-  have hcop_rm : r.1.Coprime m := by
-    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hrm]
-    have h3 : Nat.Coprime 3 m :=
-      (Nat.Prime.coprime_iff_not_dvd (by norm_num)).mpr (by omega)
-    have hsub : Nat.gcd (m - 3) m = Nat.gcd 3 m := by
-      have heq : m = 3 + (m - 3) := by omega
-      calc Nat.gcd (m - 3) m = Nat.gcd (m - 3) (3 + (m - 3)) := by nth_rw 2 [heq]
-        _ = Nat.gcd (m - 3) 3 := Nat.gcd_add_self_right (m - 3) 3
-        _ = Nat.gcd 3 (m - 3) := Nat.gcd_comm _ _
-        _ = Nat.gcd 3 ((m - 3) + 3) := (Nat.gcd_add_self_right 3 (m - 3)).symm
-        _ = Nat.gcd 3 m := by rw [add_comm, ← heq]
-    rw [hsub]
-    exact h3
-  have hcop_r : r.1.Coprime (24 * m) := Nat.Coprime.mul_right hcop_r24 hcop_rm
-  obtain ⟨q, hqgt, hqp, hqmod⟩ :=
-    Nat.forall_exists_prime_gt_and_modEq (6 * m + 10) (by omega : 24 * m ≠ 0) hcop_r
-  have hq24 : q % 24 = 5 := by
-    have h1 : q ≡ r.1 [MOD 24] := Nat.ModEq.of_mul_right m hqmod
-    rw [Nat.ModEq] at h1
-    omega
-  have hqm : q % m = m - 3 := by
-    have h1 : q ≡ r.1 [MOD m] := Nat.ModEq.of_mul_left 24 hqmod
-    rw [Nat.ModEq] at h1
-    omega
-  have hdvd : (m : ℤ) ∣ (q : ℤ) + 3 := by
-    have hdiv : (q + 3) % m = 0 := by
-      rw [Nat.add_mod, hqm]
-      have h1 : m - 3 + 3 % m = m := by
-        rw [Nat.mod_eq_of_lt (by omega : 3 < m)]
-        omega
-      rw [h1, Nat.mod_self]
-    exact Int.dvd_of_emod_eq_zero (by exact_mod_cast hdiv)
-  exact ⟨q, hqp, hqgt, hq24, hdvd⟩
-
-lemma jacobiSym_aux_values_original {q m : ℕ} (hq24 : q % 24 = 5) (hm2 : m % 2 = 1)
-    (hdvd : (m : ℤ) ∣ (q : ℤ) + 3) :
-    jacobiSym (-1) q = 1 ∧ jacobiSym 2 q = -1 ∧ jacobiSym 3 q = -1 ∧
-      jacobiSym (m : ℤ) q = jacobiSym (-3) m := by
-  have hqodd : Odd q := Nat.odd_iff.mpr (by omega)
-  have hm_odd : Odd m := Nat.odd_iff.mpr hm2
-  have hneg1 : jacobiSym (-1) q = 1 := by
-    rw [jacobiSym.at_neg_one hqodd, ZMod.χ₄_nat_one_mod_four (by omega)]
-  have h2 : jacobiSym 2 q = -1 := by
-    rw [jacobiSym.at_two hqodd, ZMod.χ₈_nat_eq_if_mod_eight]
-    have hq8 : q % 8 = 5 := by omega
-    have hq2 : q % 2 = 1 := by omega
-    simp [hq8, hq2]
-  have h3 : jacobiSym 3 q = -1 := by
-    change jacobiSym ((3 : ℕ) : ℤ) q = -1
-    rw [jacobiSym.quadratic_reciprocity_one_mod_four' (show Odd 3 from ⟨1, rfl⟩) (by omega : q % 4 = 1)]
-    rw [jacobiSym.mod_left]
-    have hq3 : ((q : ℤ) % (3 : ℕ)) = 2 := by omega
-    rw [hq3, jacobiSym.at_two (show Odd 3 from ⟨1, rfl⟩), ZMod.χ₈_nat_eq_if_mod_eight]
-    norm_num
-  have hm_val : jacobiSym (m : ℤ) q = jacobiSym (-3) m := by
-    rw [jacobiSym.quadratic_reciprocity_one_mod_four' hm_odd (by omega : q % 4 = 1)]
-    apply jacobiSym.mod_left'
-    obtain ⟨k, hk⟩ := hdvd
-    have : (q : ℤ) = (m : ℤ) * k + (-3) := by linarith
-    rw [this, Int.mul_add_emod_self_left]
-  exact ⟨hneg1, h2, h3, hm_val⟩
-
-lemma exists_113_of_mod_three_eq_two_original (hdet3 : Det3AdjProp) (n : ℕ) :
-    ∀ m : ℕ, m ≤ n → m % 3 = 2 → ∃ x y z : ℤ, x ^ 2 + y ^ 2 + 3 * z ^ 2 = (m : ℤ) := by
+lemma exists_113 (hdet3 : Det3AdjProp) (n : ℕ) :
+    ∀ m : ℕ, m ≤ n → m % 3 ≠ 0 → ∃ x y z : ℤ, x ^ 2 + y ^ 2 + 3 * z ^ 2 = (m : ℤ) := by
   induction n with
   | zero =>
     intro m hm h3; omega
@@ -1005,24 +871,38 @@ lemma exists_113_of_mod_three_eq_two_original (hdet3 : Det3AdjProp) (n : ℕ) :
       linarith
     · by_cases h2 : m % 2 = 1
       · by_cases hm5 : 5 ≤ m
-        · obtain ⟨q, hqp, hqgt, hq24, hdvd⟩ := exists_dirichlet_prime_original hm5 h2 (by omega)
-          obtain ⟨hneg1, _, h3q, hmq⟩ := jacobiSym_aux_values_original hq24 h2 hdvd
-          have hJm3 : jacobiSym (-3) m = -1 := (jacobiSym_neg_three_of_odd h2).2 h3
+        · let r0 := if m % 3 = 1 then 13 else 5
+          have hr0 : r0 = 5 ∨ r0 = 13 := by unfold r0; split <;> simp
+          obtain ⟨q, hqp, hqgt, hq24, hdvd⟩ :=
+            exists_dirichlet_prime hr0 hm5 h2 (by omega)
+          have hq' : q % 24 = 5 ∨ q % 24 = 13 := hq24.symm ▸ hr0
+          obtain ⟨hneg1, _, h3q, hmq⟩ := jacobiSym_aux_values hq' h2 hdvd
+          have hJm3 := jacobiSym_neg_three_of_odd h2
           have hJ : jacobiSym (-(3 * (m : ℤ))) q = 1 := by
             have hid : -(3 * (m : ℤ)) = (-1) * (3 * (m : ℤ)) := by ring
-            rw [hid, jacobiSym.mul_left, jacobiSym.mul_left, hneg1, h3q, hmq, hJm3]
-            norm_num
+            rw [hid, jacobiSym.mul_left, jacobiSym.mul_left, hneg1, h3q, hmq]
+            rcases hJm3 with ⟨j1,j2⟩
+            unfold r0 at hq24
+            split at hq24
+            · rw [if_pos (by omega), j1 (by omega)]
+              norm_num
+            · rw [if_neg (by omega), j2 (by omega)]
+              norm_num
           exact exists_113_of_prime hdet3 (by omega) hqp (by omega) (by omega) hdvd hJ
-        · have hm2 : m = 2 := by omega
-          subst hm2
-          exact ⟨1, 1, 0, by norm_num⟩
+        · have hm1 : m = 1 := by omega
+          subst hm1
+          exact ⟨1, 0, 0, by norm_num⟩
       · let m0 := m / 2
         have hm0_odd : m0 % 2 = 1 := by omega
-        have hm0_3 : m0 % 3 = 1 := by omega
+        have hm0_3 : m0 % 3 ≠ 0 := by omega
         by_cases hm0_5 : 5 ≤ m0
-        · obtain ⟨q, hqp, hqgt, hq24, hdvd0⟩ := exists_dirichlet_prime_original hm0_5 hm0_odd (by omega)
-          obtain ⟨hneg1, h2q, h3q, hmq⟩ := jacobiSym_aux_values_original hq24 hm0_odd hdvd0
-          have hJm3 : jacobiSym (-3) m0 = 1 := (jacobiSym_neg_three_of_odd hm0_odd).1 hm0_3
+        · let r0 := if m % 3 = 1 then 13 else 5
+          have hr0 : r0 = 5 ∨ r0 = 13 := by unfold r0; split <;> simp
+          obtain ⟨q, hqp, hqgt, hq24, hdvd0⟩ :=
+            exists_dirichlet_prime hr0 hm0_5 hm0_odd (by omega)
+          have hq' : q % 24 = 5 ∨ q % 24 = 13 := hq24.symm ▸ hr0
+          obtain ⟨hneg1, h2q, h3q, hmq⟩ := jacobiSym_aux_values hq' hm0_odd hdvd0
+          have hJm3 := jacobiSym_neg_three_of_odd hm0_odd
           have hdvd_m : (m : ℤ) ∣ (q : ℤ) + 3 := by
             have h2dvd : (2 : ℤ) ∣ (q : ℤ) + 3 := by omega
             have hcop : IsCoprime (2 : ℤ) (m0 : ℤ) := by
@@ -1034,24 +914,23 @@ lemma exists_113_of_mod_three_eq_two_original (hdet3 : Det3AdjProp) (n : ℕ) :
           have hJ : jacobiSym (-(3 * (m : ℤ))) q = 1 := by
             have hid : -(3 * (m : ℤ)) = (-1) * (2 * (3 * (m0 : ℤ))) := by omega
             rw [hid, jacobiSym.mul_left, jacobiSym.mul_left, jacobiSym.mul_left,
-              hneg1, h2q, h3q, hmq, hJm3]
-            norm_num
+              hneg1, h2q, h3q, hmq]
+            rcases hJm3 with ⟨j1,j2⟩
+            unfold r0 at hq24
+            split at hq24
+            · rw [if_pos (by omega), j2 (by omega)]
+              norm_num
+            · rw [if_neg (by omega), j1 (by omega)]
+              norm_num
           exact exists_113_of_prime hdet3 (by omega) hqp (by omega) (by omega) hdvd_m hJ
         · have hm0_1 : m0 = 1 := by omega
           have hm2 : m = 2 := by omega
           subst hm2
           exact ⟨1, 1, 0, by norm_num⟩
 
-lemma rep113_two : Rep113Prop := by
-  intro m hm3
-  exact exists_113_of_mod_three_eq_two_original (fun _ h1 h2 h3 => det3_adj_rep h1 h2 h3) m m le_rfl hm3
-
-end OMA.A257109Support
-
+end OMA.R_oeis_a257109_R1_H3_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a257109_R1_H3_R1.H1 := by
   intro m hm
-  have h : m % 3 = 1 ∨ m % 3 = 2 := by omega
-  rcases h with h | h
-  · exact OMA.A257109Support.rep113_one m h
-  · exact OMA.A257109Support.rep113_two m h
+  exact OMA.R_oeis_a257109_R1_H3_R1_H1.exists_113
+    (fun _ h1 h2 h3 => OMA.R_oeis_a257109_R1_H3_R1_H1.det3_adj_rep h1 h2 h3) m m le_rfl (by omega)

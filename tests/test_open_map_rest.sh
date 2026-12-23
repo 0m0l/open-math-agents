@@ -13,7 +13,7 @@ export REPO=o/r GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null BATCH_MAP_RETR
 export BATCH_MAP_SHARE=0   # (the finished map is not published here: tests/test_open_heads.sh 19)
 export GIT_AUTHOR_NAME="Zoé T" GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t TZ=Asia/Kolkata
 unset GH_TOKEN BATCH_HEADS_SHARE GIT_NO_LAZY_FETCH BATCH_MAP_THROTTLE_SECONDS SITE_HEADS_READ_SECONDS
-unset BATCH_MAP_REST BATCH_MAP_REST_CALLS BATCH_MAP_REST_HOUR BATCH_MAP_REST_FLOOR
+unset BATCH_MAP_REST BATCH_MAP_REST_CALLS BATCH_MAP_REST_HOUR BATCH_MAP_REST_FLOOR BATCH_MAP_REST_AT_ONCE BATCH_MAP_REST_SECONDS
 REALGIT=$(command -v git)
 # git: with $T/refuse, every fetch of pull heads is refused (429); with $T/lsfail, the heads cannot be listed
 mkdir -p "$T/bin" "$T/pages"; cat > "$T/bin/git" <<SH
@@ -26,10 +26,10 @@ esac
 exec $REALGIT "\$@"
 SH
 # gh api -i: every path logged ($T/calls); $T/spoil: python run on the answer ("a", for the path "p"); $T/status: "<code>
-# <a pattern of paths>"; $T/left: the allowance left of 1000
+# <a pattern of paths>"; $T/left: the allowance left of 1000; $T/slow: seconds each call takes, its start and end in $T/span
 cat > "$T/bin/gh" <<SH
 #!/usr/bin/env python3
-import datetime, email.utils, json, os, re, subprocess, sys
+import datetime, email.utils, json, os, re, subprocess, sys, time
 T, G = "$T", "$T/origin.git"
 SH
 cat >> "$T/bin/gh" <<'SH'
@@ -43,6 +43,8 @@ def commit(oid):
     z = lambda s: datetime.datetime.fromtimestamp(int(s), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {"sha": oid, "parents": [{"sha": x} for x in ps.split()], "commit": {"tree": {"sha": t}, "message": git("cat-file", "commit", oid).split("\n\n", 1)[1].rstrip("\n"),
             "author": {"name": an, "email": ae, "date": z(at)}, "committer": {"name": cn, "email": ce, "date": z(ct)}, "verification": {"verified": False, "payload": None, "signature": None}}}
+if os.path.exists(T + "/slow"):
+    t0 = time.time(); time.sleep(float(text("slow"))); open(T + "/span", "a").write(f"{t0} {time.time()}\n")
 code, a = 200, {}
 if m := re.fullmatch(r"git/ref/pull/(\d+)/head", p):
     try: a = {"ref": f"refs/pull/{m[1]}/head", "object": {"type": "commit", "sha": git("rev-parse", "--verify", f"refs/pull/{m[1]}/head").strip()}}
@@ -109,7 +111,7 @@ same() { cmp -s "$T/git" "$T/$1" && [[ ! -s $T/$1.missing && ! -s $T/$1.moved &&
 # from the same store: every list kept, nothing asked
 touch "$T/refuse"
 map r2 "$T/k2"; same r2
-[[ $(ncalls) == 9 && $(sed -n 1p "$T/calls") == *"...$(head_of 11)"* && $(sed -n 9p "$T/calls") == *"...$(head_of 19)"* ]] || fail "2: calls $(calls)"
+[[ $(ncalls) == 9 && $(sed -n 1p "$T/calls") == *"...$(head_of 11)"* && $(sort -u "$T/calls" | wc -l) == 9 ]] || fail "2: calls $(calls)"
 for n in $(seq 11 19); do cmp -s "$T/kgit/$(head_of "$n")" "$T/k2/$(head_of "$n")" || fail "2: the list kept for #$n is not Git's"; done
 GIT_NO_LAZY_FETCH=1 $REALGIT -C "$T/ws" cat-file -e "$(head_of 11)" 2>/dev/null && fail "2: a commit without its trees left in the checkout"
 map r2b "$T/k2"; same r2b; [[ $(ncalls) == 0 ]] || fail "2b: read again: $(calls)"
@@ -127,6 +129,30 @@ map r3 "$T/k3"; [[ $(ncalls) == 4 && $(nums "$T/r3.missing") == "15 16 17 18 19 
 map r3b "$T/k3"; [[ $(ncalls) == 2 && $(nums "$T/r3b.missing") == "17 18 19 " ]] || fail "3b: $(ncalls) calls, missing $(nums "$T/r3b.missing")"
 map r3c "$T/k3"; [[ $(ncalls) == 0 && $(nums "$T/r3c.missing") == "17 18 19 " ]] || fail "3c: over the hour's limit: $(calls)"
 unset BATCH_MAP_REST_CALLS BATCH_MAP_REST_HOUR
+
+# 3e. Several calls at once, four at most, the first alone: the same map and the same kept lists; no call past the map's or
+# the hour's limit; BATCH_MAP_REST_AT_ONCE=1: one after the other. Calls that take 1 s each, all read within 6 s; one after
+# the other, not all
+echo 1 > "$T/slow"
+most() { awk '{ print $1, 1; print $2, -1 }' "$T/span" | sort -n -k1,1 -k2,2n | awk '{ n += $2; if (n > m) m = n } END { print m + 0 }'; }
+second() { awk 'NR == 1 { e = $2 } NR > 1 && $1 < e { bad = 1 } END { exit bad }' <(sort -n "$T/span"); }
+export BATCH_MAP_REST_SECONDS=6
+rm -f "$T/span"; map r3e "$T/k3e"; same r3e; [[ $(ncalls) == 9 && $(most) -gt 1 && $(most) -le 4 ]] && second || fail "3e: $(ncalls) calls, $(most) at once: $(cat "$T/span")"
+for n in $(seq 11 19); do cmp -s "$T/kgit/$(head_of "$n")" "$T/k3e/$(head_of "$n")" || fail "3e: the list kept for #$n is not Git's"; done
+rm -f "$T/span"; BATCH_MAP_REST_AT_ONCE=1 map r3f "$T/k3f"; [[ $(most) == 1 && $(ncalls) -lt 9 && -s $T/r3f.missing ]] || fail "3f: one at once: $(most), $(ncalls) calls"
+grep -q 'no other REST call this map: out of time' "$T/r3f.log" || fail "3f: not said: $(cat "$T/r3f.log")"
+unset BATCH_MAP_REST_SECONDS
+BATCH_MAP_REST_CALLS=6 map r3g "$T/k3g"; [[ $(ncalls) == 6 && $(nums "$T/r3g.missing") == "17 18 19 " ]] || fail "3g: $(ncalls) calls, missing $(nums "$T/r3g.missing")"
+grep -q "no other REST call this map: the map's calls are spent" "$T/r3g.log" || fail "3g: not said: $(cat "$T/r3g.log")"
+BATCH_MAP_REST_HOUR=6 map r3h "$T/k3h"; [[ $(ncalls) == 6 && $(nums "$T/r3h.missing") == "17 18 19 " ]] || fail "3h: $(ncalls) calls, missing $(nums "$T/r3h.missing")"
+# (refused from the third head on: those under way with it are the last, none in the pause)
+echo "429 ($(head_of 13)|$(head_of 14)|$(head_of 15)|$(head_of 16)|$(head_of 17)|$(head_of 18)|$(head_of 19))" > "$T/status"
+map r3i "$T/k3i"; [[ $(ncalls) -ge 3 && $(ncalls) -le 5 && $(nums "$T/r3i.missing") == "13 14 15 16 17 18 19 " && $(nums "$T/r3i.moved") == "13 14 15 16 17 18 19 " ]] || fail "3i: $(ncalls) calls, missing $(nums "$T/r3i.missing")"
+map r3j "$T/k3i"; [[ $(ncalls) == 0 ]] || fail "3j: asked again in the pause: $(calls)"
+# (an answer in doubt among those at once: that batch alone unread)
+rm "$T/status"; echo "if p.endswith(\"$(head_of 14)?per_page=100\"): a[\"files\"].pop()" > "$T/spoil"
+map r3k "$T/k3k"; [[ $(ncalls) == 9 && $(nums "$T/r3k.missing") == "14 " && $(nums "$T/r3k.moved") == "14 " ]] || fail "3k: $(ncalls) calls, missing $(nums "$T/r3k.missing")"
+rm -f "$T/spoil" "$T/slow"
 
 # 4. REST refuses too (403, 429): one call, none again in the pause; under half of the allowance left: that call only;
 # three failures in a row: no fourth

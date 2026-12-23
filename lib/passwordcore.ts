@@ -149,7 +149,7 @@ export const LIMITS = {
   pair: { max: 10, secs: QUARTER }, address: { max: 40, secs: QUARTER }, identifier: { max: 60, secs: QUARTER }, device: { max: 10, secs: QUARTER },
   signup: { max: 10, secs: HOUR }, change: { max: 10, secs: QUARTER }, forgotAddress: { max: 10, secs: HOUR }, forgotAddressDay: { max: 20, secs: 24 * HOUR },
   forgotPair: { max: 2, secs: HOUR }, forgotPairDay: { max: 3, secs: 24 * HOUR }, forgotIdentifier: { max: 3, secs: HOUR }, forgotIdentifierDay: { max: 5, secs: 24 * HOUR },
-  reset: { max: 20, secs: HOUR }, provider: { max: 30, secs: QUARTER }, providerNet: { max: 90, secs: QUARTER },
+  reset: { max: 20, secs: HOUR }, githubName: { max: 5, secs: HOUR }, provider: { max: 30, secs: QUARTER }, providerNet: { max: 90, secs: QUARTER },
 } as const;
 
 const keyed = (secret: string, kind: string, value: string) => `${kind}:${createHmac("sha256", secret).update(`tries.${kind}.${value}`).digest("hex")}`;
@@ -182,6 +182,8 @@ export function signinLimits(secret: string, identifier: string, address: string
 export const signupLimits = (secret: string, address: string): Limit[] => [{ k: keyed(secret, "signup", address), ...LIMITS.signup }];
 export const changeLimits = (secret: string, account: string): Limit[] => [{ k: keyed(secret, "change", account), ...LIMITS.change }];
 export const resetLimits = (secret: string, address: string): Limit[] => [{ k: keyed(secret, "reset", address), ...LIMITS.reset }];
+/** How often GitHub is asked for the current name of one of its accounts (lib/work.ts confirmName), by the account's number. */
+export const githubNameLimits = (secret: string, githubId: string): Limit[] => [{ k: keyed(secret, "ghname", githubId), ...LIMITS.githubName }];
 /** The limits of asking for a reset link: the same for an identifier nobody has, so a refusal can be shown. They are not above
  * what the database allows one account (041 oma_mail_new), so a request that is let through is not dropped there in silence.
  * One place alone cannot use up an identifier's; a browser that signed in to it before (`device`) has counts of its own. */

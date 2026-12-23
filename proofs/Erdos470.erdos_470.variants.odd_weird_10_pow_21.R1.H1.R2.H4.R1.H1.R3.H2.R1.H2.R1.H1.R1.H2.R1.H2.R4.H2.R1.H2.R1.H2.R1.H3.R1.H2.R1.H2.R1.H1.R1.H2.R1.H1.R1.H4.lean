@@ -1301,27 +1301,7 @@ private def check3 (b1 b2 b3 : ℕ) : Bool :=
   decide (10 ^ 21 ≤ PF b1 b2 b3 * 37 ^ 1 * 41 ^ 1 * 43 ^ 1 * (49 * 51 * 53)) ||
     (baseB b1 b2 b3 && (List.range' 1 5).all (check4 b1 b2 b3))
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_1_1 : check6 1 1 1 1 1 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_1_2 : check6 1 1 1 1 1 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_1_3 : check6 1 1 1 1 1 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_1_4 : check6 1 1 1 1 1 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_1_5 : check6 1 1 1 1 1 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 6000 in
 private theorem row_1_1_1_1 : check5 1 1 1 1 1 = true := by
   rw [check5, Bool.or_eq_true]
@@ -1333,33 +1313,9 @@ private theorem row_1_1_1_1 : check5 1 1 1 1 1 = true := by
     have := (List.mem_range'_1.mp hz).2
     omega
   interval_cases z
-  · exact row_1_1_1_1_1
-  · exact row_1_1_1_1_2
-  · exact row_1_1_1_1_3
-  · exact row_1_1_1_1_4
-  · exact row_1_1_1_1_5
+  all_goals decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_2_1 : check6 1 1 1 1 2 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_2_2 : check6 1 1 1 1 2 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_2_3 : check6 1 1 1 1 2 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_2_4 : check6 1 1 1 1 2 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_2_5 : check6 1 1 1 1 2 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 6000 in
 private theorem row_1_1_1_2 : check5 1 1 1 1 2 = true := by
   rw [check5, Bool.or_eq_true]
@@ -1371,25 +1327,9 @@ private theorem row_1_1_1_2 : check5 1 1 1 1 2 = true := by
     have := (List.mem_range'_1.mp hz).2
     omega
   interval_cases z
-  · exact row_1_1_1_2_1
-  · exact row_1_1_1_2_2
-  · exact row_1_1_1_2_3
-  · exact row_1_1_1_2_4
-  · exact row_1_1_1_2_5
+  all_goals decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_3 : check5 1 1 1 1 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_4 : check5 1 1 1 1 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_1_5 : check5 1 1 1 1 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 6000 in
 private theorem row_1_1_1 : check4 1 1 1 1 = true := by
   rw [check4, Bool.or_eq_true]
@@ -1403,31 +1343,9 @@ private theorem row_1_1_1 : check4 1 1 1 1 = true := by
   interval_cases z
   · exact row_1_1_1_1
   · exact row_1_1_1_2
-  · exact row_1_1_1_3
-  · exact row_1_1_1_4
-  · exact row_1_1_1_5
+  all_goals decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_1_1 : check6 1 1 1 2 1 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_1_2 : check6 1 1 1 2 1 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_1_3 : check6 1 1 1 2 1 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_1_4 : check6 1 1 1 2 1 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_1_5 : check6 1 1 1 2 1 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 6000 in
 private theorem row_1_1_2_1 : check5 1 1 1 2 1 = true := by
   rw [check5, Bool.or_eq_true]
@@ -1439,33 +1357,9 @@ private theorem row_1_1_2_1 : check5 1 1 1 2 1 = true := by
     have := (List.mem_range'_1.mp hz).2
     omega
   interval_cases z
-  · exact row_1_1_2_1_1
-  · exact row_1_1_2_1_2
-  · exact row_1_1_2_1_3
-  · exact row_1_1_2_1_4
-  · exact row_1_1_2_1_5
+  all_goals decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_2_1 : check6 1 1 1 2 2 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_2_2 : check6 1 1 1 2 2 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_2_3 : check6 1 1 1 2 2 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_2_4 : check6 1 1 1 2 2 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_2_5 : check6 1 1 1 2 2 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 6000 in
 private theorem row_1_1_2_2 : check5 1 1 1 2 2 = true := by
   rw [check5, Bool.or_eq_true]
@@ -1477,25 +1371,9 @@ private theorem row_1_1_2_2 : check5 1 1 1 2 2 = true := by
     have := (List.mem_range'_1.mp hz).2
     omega
   interval_cases z
-  · exact row_1_1_2_2_1
-  · exact row_1_1_2_2_2
-  · exact row_1_1_2_2_3
-  · exact row_1_1_2_2_4
-  · exact row_1_1_2_2_5
+  all_goals decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_3 : check5 1 1 1 2 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_4 : check5 1 1 1 2 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_2_5 : check5 1 1 1 2 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 6000 in
 private theorem row_1_1_2 : check4 1 1 1 2 = true := by
   rw [check4, Bool.or_eq_true]
@@ -1509,23 +1387,9 @@ private theorem row_1_1_2 : check4 1 1 1 2 = true := by
   interval_cases z
   · exact row_1_1_2_1
   · exact row_1_1_2_2
-  · exact row_1_1_2_3
-  · exact row_1_1_2_4
-  · exact row_1_1_2_5
+  all_goals decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_3 : check4 1 1 1 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_4 : check4 1 1 1 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_1_5 : check4 1 1 1 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 6000 in
 private theorem row_1_1 : check3 1 1 1 = true := by
   rw [check3, Bool.or_eq_true]
@@ -1541,147 +1405,10 @@ private theorem row_1_1 : check3 1 1 1 = true := by
   interval_cases z
   · exact row_1_1_1
   · exact row_1_1_2
-  · exact row_1_1_3
-  · exact row_1_1_4
-  · exact row_1_1_5
+  all_goals decide +kernel
 
-set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 6000 in
-private theorem row_1_2 : check3 1 1 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_3 : check3 1 1 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_4 : check3 1 1 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_5 : check3 1 1 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_2_1 : check3 1 2 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_2_2 : check3 1 2 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_2_3 : check3 1 2 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_2_4 : check3 1 2 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_2_5 : check3 1 2 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_3_1 : check3 1 3 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_3_2 : check3 1 3 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_3_3 : check3 1 3 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_3_4 : check3 1 3 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_3_5 : check3 1 3 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_4_1 : check3 1 4 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_4_2 : check3 1 4 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_4_3 : check3 1 4 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_4_4 : check3 1 4 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_4_5 : check3 1 4 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_5_1 : check3 1 5 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_5_2 : check3 1 5 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_5_3 : check3 1 5 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_5_4 : check3 1 5 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_5_5 : check3 1 5 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_6_1 : check3 1 6 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_6_2 : check3 1 6 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_6_3 : check3 1 6 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_6_4 : check3 1 6 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_6_5 : check3 1 6 5 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_7_1 : check3 1 7 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_7_2 : check3 1 7 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_7_3 : check3 1 7 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_7_4 : check3 1 7 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_7_5 : check3 1 7 5 = true := by decide +kernel
-
-set_option maxHeartbeats 1800000 in
+set_option maxHeartbeats 0 in
 private lemma checkedRange {b1 b2 b3 b4 b5 b6 : ℕ}
     (h1 : 1 ≤ b1) (h2 : 1 ≤ b2) (h3 : 1 ≤ b3) (h4 : 1 ≤ b4) (h5 : 1 ≤ b5) (h6 : 1 ≤ b6) (exact1 : 1 = b1)
     (small : PF b1 b2 b3 * 37 ^ b4 * 41 ^ b5 * 43 ^ b6 * (49 * 51 * 53) < 10 ^ 21) :
@@ -1712,40 +1439,7 @@ private lemma checkedRange {b1 b2 b3 b4 b5 b6 : ℕ}
     rw [← exact1]
     interval_cases b2 <;> interval_cases b3
     · exact row_1_1
-    · exact row_1_2
-    · exact row_1_3
-    · exact row_1_4
-    · exact row_1_5
-    · exact row_2_1
-    · exact row_2_2
-    · exact row_2_3
-    · exact row_2_4
-    · exact row_2_5
-    · exact row_3_1
-    · exact row_3_2
-    · exact row_3_3
-    · exact row_3_4
-    · exact row_3_5
-    · exact row_4_1
-    · exact row_4_2
-    · exact row_4_3
-    · exact row_4_4
-    · exact row_4_5
-    · exact row_5_1
-    · exact row_5_2
-    · exact row_5_3
-    · exact row_5_4
-    · exact row_5_5
-    · exact row_6_1
-    · exact row_6_2
-    · exact row_6_3
-    · exact row_6_4
-    · exact row_6_5
-    · exact row_7_1
-    · exact row_7_2
-    · exact row_7_3
-    · exact row_7_4
-    · exact row_7_5
+    all_goals decide +kernel
   have p3 : PF b1 b2 b3 * 37 ^ 1 * 41 ^ 1 * 43 ^ 1 * (49 * 51 * 53) < 10 ^ 21 := by
     exact lt_of_le_of_lt (by unfold PF; gcongr <;> omega) small
   simp only [check3, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
