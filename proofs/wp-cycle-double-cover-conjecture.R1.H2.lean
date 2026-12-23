@@ -9,44 +9,42 @@ abbrev Vec := Fin 3 → Bit
 
 def dot (x y : Vec) : Bit := ∑ i, x i * y i
 
-lemma bit_zero_or_one (x : Bit) : x = 0 ∨ x = 1 := by
+lemma zN (x : Bit) : x = 0 ∨ x = 1 := by
   fin_cases x
   · exact Or.inl rfl
   · exact Or.inr rfl
 
-lemma bit_add_self (x : Bit) : x + x = 0 := by
+lemma za (x : Bit) : x + x = 0 := by
   fin_cases x <;> decide
 
-lemma vec_add_self (x : Vec) : x + x = 0 := by
+lemma zb (x : Vec) : x + x = 0 := by
   ext i
-  exact bit_add_self (x i)
+  exact za (x i)
 
-lemma dot_add_left (x y z : Vec) : dot (x + y) z = dot x z + dot y z := by
+lemma zH (x y z : Vec) : dot (x + y) z = dot x z + dot y z := by
   simp [dot, add_mul, Finset.sum_add_distrib]
 
-lemma dot_add_right (x y z : Vec) : dot x (y + z) = dot x y + dot x z := by
+lemma zp (x y z : Vec) : dot x (y + z) = dot x y + dot x z := by
   simp [dot, mul_add, Finset.sum_add_distrib]
 
-lemma dot_zero_left (x : Vec) : dot 0 x = 0 := by simp [dot]
-lemma dot_zero_right (x : Vec) : dot x 0 = 0 := by simp [dot]
-
-lemma eq_of_add_eq_zero {x y : Vec} (h : x + y = 0) : x = y := by
+lemma zj (x : Vec) : dot 0 x = 0 := by simp [dot]
+lemma zh {x y : Vec} (h : x + y = 0) : x = y := by
   calc
-    x = (x + y) + y := by rw [add_assoc, vec_add_self, add_zero]
+    x = (x + y) + y := by rw [add_assoc, zb, add_zero]
     _ = y := by rw [h, zero_add]
 
 lemma vec_eq_add {x y z : Vec} (h : x + y + z = 0) : z = x + y :=
-  (eq_of_add_eq_zero h).symm
+  (zh h).symm
 
-lemma bit_eq_of_add_eq_zero {x y : Bit} (h : x + y = 0) : x = y := by
+lemma ze {x y : Bit} (h : x + y = 0) : x = y := by
   calc
-    x = (x + y) + y := by rw [add_assoc, bit_add_self, add_zero]
+    x = (x + y) + y := by rw [add_assoc, za, add_zero]
     _ = y := by rw [h, zero_add]
 
 set_option synthInstance.maxSize 512 in
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 5000000 in
-lemma dual_two_orthogonal : ∀ (a b x y : Vec), a ≠ 0 → b ≠ 0 → a ≠ b → x ≠ 0 → y ≠ 0 →
+lemma zB : ∀ (a b x y : Vec), a ≠ 0 → b ≠ 0 → a ≠ b → x ≠ 0 → y ≠ 0 →
     dot x a = 0 → dot x b = 0 → dot y a = 0 → dot y b = 0 → x = y := by
   have aux : ∀ a b x y : Vec, (a ≠ 0 ∧ b ≠ 0 ∧ a ≠ b ∧ x ≠ 0 ∧ y ≠ 0 ∧
       dot x a = 0 ∧ dot x b = 0 ∧ dot y a = 0 ∧ dot y b = 0) → x = y := by
@@ -55,7 +53,7 @@ lemma dual_two_orthogonal : ∀ (a b x y : Vec), a ≠ 0 → b ≠ 0 → a ≠ b
   exact aux a b x y ⟨ha, hb, hab, hx, hy, hxa, hxb, hya, hyb⟩
 
 -- For a cubic vertex, the common off-diagonal scalar equals the parity of the nonzero dual values.
-lemma local_parity (a b c x y z : Vec) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
+lemma z0 (a b c x y z : Vec) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
     (hp : a + b + c = 0) (hh : x + y + z = 0)
     (hxa : dot x a = 0) (hyb : dot y b = 0) (hzc : dot z c = 0) :
     dot x b + dot y a + dot z a =
@@ -65,31 +63,31 @@ lemma local_parity (a b c x y z : Vec) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠
   have hz' := vec_eq_add hh
   have hab : a ≠ b := by
     intro h
-    exact hc (by rw [hc', h, vec_add_self])
-  have hza : dot z a = dot y a := by rw [hz', dot_add_left, hxa, zero_add]
-  have hzb : dot z b = dot x b := by rw [hz', dot_add_left, hyb, add_zero]
+    exact hc (by rw [hc', h, zb])
+  have hza : dot z a = dot y a := by rw [hz', zH, hxa, zero_add]
+  have hzb : dot z b = dot x b := by rw [hz', zH, hyb, add_zero]
   have hxy : dot y a = dot x b := by
-    apply bit_eq_of_add_eq_zero
-    rw [hc', dot_add_right, hza, hzb] at hzc
+    apply ze
+    rw [hc', zp, hza, hzb] at hzc
     exact hzc
   have ht : dot x b + dot y a + dot z a = dot x b := by
-    rw [hza, hxy, bit_add_self, zero_add]
+    rw [hza, hxy, za, zero_add]
   rw [ht]
   by_cases h0 : dot x b = 0
   · have hy0 : dot y a = 0 := hxy.trans h0
     by_cases hx : x = 0
     · have hz : z = y := by rw [hz', hx, zero_add]
-      simp [hx, hz, bit_add_self, dot_zero_left]
+      simp [hx, hz, za, zj]
     by_cases hy : y = 0
     · have hz : z = x := by rw [hz', hy, add_zero]
-      simp [h0, hy, hz, hx, bit_add_self]
-    have heq := dual_two_orthogonal a b x y ha hb hab hx hy hxa h0 hy0 hyb
-    have hz : z = 0 := by rw [hz', heq, vec_add_self]
-    simp [h0, hx, hy, hz, bit_add_self]
-  · have hx : x ≠ 0 := by intro h; exact h0 (h ▸ dot_zero_left b)
-    have hy : y ≠ 0 := by intro h; exact h0 (hxy.symm.trans (h ▸ dot_zero_left a))
-    have hz : z ≠ 0 := by intro h; exact h0 (hzb.symm.trans (h ▸ dot_zero_left b))
-    suffices dot x b = 1 by simpa [hx, hy, hz, bit_add_self] using this
+      simp [h0, hy, hz, hx, za]
+    have heq := zB a b x y ha hb hab hx hy hxa h0 hy0 hyb
+    have hz : z = 0 := by rw [hz', heq, zb]
+    simp [h0, hx, hy, hz, za]
+  · have hx : x ≠ 0 := by intro h; exact h0 (h ▸ zj b)
+    have hy : y ≠ 0 := by intro h; exact h0 (hxy.symm.trans (h ▸ zj a))
+    have hz : z ≠ 0 := by intro h; exact h0 (hzb.symm.trans (h ▸ zj b))
+    suffices dot x b = 1 by simpa [hx, hy, hz, za] using this
     have bit_one (t : Bit) (h : t ≠ 0) : t = 1 := by
       fin_cases t <;> first | rfl | exact (h rfl).elim
     exact bit_one _ h0
@@ -101,10 +99,10 @@ variable {V E : Type} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
 def incident (u v : E → V) (w : V) : Finset E :=
   Finset.univ.filter (fun e => u e = w ∨ v e = w)
 
-lemma mem_incident (u v : E → V) (w : V) (e : E) :
+lemma zd (u v : E → V) (w : V) (e : E) :
     e ∈ incident u v w ↔ u e = w ∨ v e = w := by simp [incident]
 
-lemma sum_incident (u v : E → V) (h : ∀ e, u e ≠ v e) {A : Type} [AddCommMonoid A]
+lemma zn (u v : E → V) (h : ∀ e, u e ≠ v e) {A : Type} [AddCommMonoid A]
     (f : V → E → A) :
     (∑ w, ∑ e ∈ incident u v w, f w e) = ∑ e, (f (u e) e + f (v e) e) := by
   classical
@@ -120,7 +118,7 @@ lemma sum_incident (u v : E → V) (h : ∀ e, u e ≠ v e) {A : Type} [AddCommM
     · simp [hu]
   simp_rw [he, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, if_true]
 
-lemma incident_three (u v : E → V) (w : V) (h : (incident u v w).card = 3) :
+lemma zz (u v : E → V) (w : V) (h : (incident u v w).card = 3) :
     ∃ a b c, a ≠ b ∧ a ≠ c ∧ b ≠ c ∧ incident u v w = {a,b,c} := by
   exact Finset.card_eq_three.mp h
 
@@ -164,17 +162,17 @@ lemma psi_sum (ψ : Module.Dual Bit (E → Vec)) (x : E → Vec) :
   rw [map_sum]
   exact Finset.sum_congr rfl (fun e _ => psi_single ψ e (x e))
 
-lemma add_apply_sum_incident (u v : E → V) (h : ∀ e, u e ≠ v e) (w : V) (x : Vec) :
+lemma zs (u v : E → V) (h : ∀ e, u e ≠ v e) (w : V) (x : Vec) :
     (fun e => (Pi.single w x : V → Vec) (u e) + (Pi.single w x : V → Vec) (v e)) =
       fun e => if e ∈ incident u v w then x else 0 := by
   funext e
-  simp only [mem_incident]
+  simp only [zd]
   by_cases hu : u e = w
   · have hv : v e ≠ w := by intro h'; exact h e (hu.trans h'.symm)
     simp [Pi.single_apply, hu, hv]
   · simp [Pi.single_apply, hu]
 
-lemma orthogonal_to_boundary (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
+lemma zr (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
     (ψ : Module.Dual Bit (E → Vec)) (hψ : ψ ∈ (boundaryMap u v p).range.dualAnnihilator) :
     (∀ e, dot (asDual ψ e) (p e) = 0) ∧
     (∀ w, ∑ e ∈ incident u v w, asDual ψ e = 0) := by
@@ -193,7 +191,7 @@ lemma orthogonal_to_boundary (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E �
     have hB : boundaryMap u v p (Pi.single w (Pi.single i 1), 0) =
         fun e => if e ∈ incident u v w then Pi.single i 1 else 0 := by
       simpa [boundaryMap] using
-        add_apply_sum_incident u v hne w (Pi.single i 1)
+        zs u v hne w (Pi.single i 1)
     have hvan := vanish (Pi.single w (Pi.single i 1), 0)
     rw [hB, psi_sum] at hvan
     have hdot (e : E) : dot (asDual ψ e) (if e ∈ incident u v w then Pi.single i 1 else 0) =
@@ -202,9 +200,9 @@ lemma orthogonal_to_boundary (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E �
     simpa only [hdot, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
       Finset.sum_apply, Pi.zero_apply] using hvan
 
-lemma same_partner_value {a b x : Vec} (hz : dot x (a + b) = 0) : dot x a = dot x b := by
-  rw [dot_add_right] at hz
-  exact bit_eq_of_add_eq_zero hz
+lemma zf {a b x : Vec} (hz : dot x (a + b) = 0) : dot x a = dot x b := by
+  rw [zp] at hz
+  exact ze hz
 
 lemma row_sum (u v : E → V) (p h : E → Vec) (partner : V → E → E) (w : V)
     (hc : (incident u v w).card = 3) (hp0 : ∀ e, p e ≠ 0)
@@ -214,7 +212,7 @@ lemma row_sum (u v : E → V) (p h : E → Vec) (partner : V → E → E) (w : V
     (∑ e ∈ incident u v w, dot (h e) (p (partner w e))) =
       ∑ e ∈ incident u v w, (if h e = 0 then 0 else 1 : Bit) := by
   classical
-  obtain ⟨a, b, c, hab, hac, hbc, hcard⟩ := incident_three u v w hc
+  obtain ⟨a, b, c, hab, hac, hbc, hcard⟩ := zz u v w hc
   rw [hcard] at hp hh hpartner ⊢
   simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, hab, hac, hbc,
     or_self, not_false_eq_true, Finset.sum_singleton] at hp hh ⊢
@@ -226,8 +224,8 @@ lemma row_sum (u v : E → V) (p h : E → Vec) (partner : V → E → E) (w : V
   have ha : dot (h a) (p (partner w a)) = dot (h a) (p b) := by
     have hc' := vec_eq_add hp
     have hbc' : p b + p c = p a := by
-      rw [hc', add_left_comm, vec_add_self, add_zero]
-    have hs := same_partner_value (a := p b) (b := p c) (x := h a) (by rw [hbc', hz])
+      rw [hc', add_left_comm, zb, add_zero]
+    have hs := zf (a := p b) (b := p c) (x := h a) (by rw [hbc', hz])
     simp only [Finset.mem_insert, Finset.mem_singleton] at hpA
     rcases hpA with ⟨he | he | he, hne⟩
     · contradiction
@@ -235,8 +233,8 @@ lemma row_sum (u v : E → V) (p h : E → Vec) (partner : V → E → E) (w : V
     · rw [he, hs]
   have hb : dot (h b) (p (partner w b)) = dot (h b) (p a) := by
     have hc' := vec_eq_add hp
-    have hac' : p a + p c = p b := by rw [hc', ← add_assoc, vec_add_self, zero_add]
-    have hs := same_partner_value (a := p a) (b := p c) (x := h b) (by rw [hac', hz])
+    have hac' : p a + p c = p b := by rw [hc', ← add_assoc, zb, zero_add]
+    have hs := zf (a := p a) (b := p c) (x := h b) (by rw [hac', hz])
     simp only [Finset.mem_insert, Finset.mem_singleton] at hpB
     rcases hpB with ⟨he | he | he, hne⟩
     · rw [he]
@@ -244,18 +242,18 @@ lemma row_sum (u v : E → V) (p h : E → Vec) (partner : V → E → E) (w : V
     · rw [he, hs]
   have hc'' : dot (h c) (p (partner w c)) = dot (h c) (p a) := by
     have hc' := vec_eq_add hp
-    have hs := same_partner_value (a := p a) (b := p b) (x := h c) (by rw [← hc', hz])
+    have hs := zf (a := p a) (b := p b) (x := h c) (by rw [← hc', hz])
     simp only [Finset.mem_insert, Finset.mem_singleton] at hpC
     rcases hpC with ⟨he | he | he, hne⟩
     · rw [he]
     · rw [he, hs]
     · contradiction
   rw [ha, hb, hc'']
-  exact local_parity (p a) (p b) (p c) (h a) (h b) (h c)
+  exact z0 (p a) (p b) (p c) (h a) (h b) (h c)
     (hp0 a) (hp0 b) (hp0 c) hp hh (hz a) (hz b) (hz c)
 
 -- Use the annihilator of the range to solve all endpoint compatibility equations at once.
-lemma solve_potentials (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
+lemma zI (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
     (hcard : ∀ w, (incident u v w).card = 3)
     (hp0 : ∀ e, p e ≠ 0) (hp : ∀ w, ∑ e ∈ incident u v w, p e = 0)
     (partner : V → E → E)
@@ -267,14 +265,14 @@ lemma solve_potentials (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec
   have hm : d ∈ (boundaryMap u v p).range := by
     apply (Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff _ _).mp
     intro ψ hψ
-    obtain ⟨hdot, hsum⟩ := orthogonal_to_boundary u v hne p ψ hψ
+    obtain ⟨hdot, hsum⟩ := zr u v hne p ψ hψ
     rw [psi_sum]
-    simp only [d, dot_add_right]
-    rw [← sum_incident u v hne (fun w e => dot (asDual ψ e) (p (partner w e)))]
+    simp only [d, zp]
+    rw [← zn u v hne (fun w e => dot (asDual ψ e) (p (partner w e)))]
     simp_rw [fun w => row_sum u v p (asDual ψ) partner w (hcard w) hp0 (hp w) (hsum w) hdot
       (hpartner w)]
-    rw [sum_incident u v hne (fun _ e => if asDual ψ e = 0 then 0 else 1)]
-    simp [bit_add_self]
+    rw [zn u v hne (fun _ e => if asDual ψ e = 0 then 0 else 1)]
+    simp [za]
   obtain ⟨⟨t, l⟩, ht⟩ := hm
   exact ⟨t, l, fun e => congrFun ht e⟩
 
@@ -282,24 +280,24 @@ noncomputable def LabelsCover (u v : E → V) (P : E → Finset Vec) : Prop :=
   (∀ e, (P e).card = 2) ∧
   ∀ w c, ∑ e ∈ incident u v w, (if c ∈ P e then 1 else 0 : Bit) = 0
 
-lemma labels_unswap {x y d : Vec} (h : x + d = y) :
+lemma zW {x y d : Vec} (h : x + d = y) :
     ({x, x + d} : Finset Vec) = {y, y + d} := by
   classical
-  have hd : y + d = x := by rw [← h, add_assoc, vec_add_self, add_zero]
+  have hd : y + d = x := by rw [← h, add_assoc, zb, add_zero]
   rw [h, hd]
   exact Finset.pair_comm _ _
 
-lemma label_pair_at_vertex (t a b c : Vec) (h : a + b + c = 0) (q : Vec)
+lemma zw (t a b c : Vec) (h : a + b + c = 0) (q : Vec)
     (hq : q = b ∨ q = c) : ({t + q, t + q + a} : Finset Vec) = {t + b, t + c} := by
   classical
   have hb : b + a = c := by rw [add_comm, vec_eq_add h]
   rcases hq with hq | hq
   · rw [hq, add_assoc, hb]
-  · have hc : c + a = b := by rw [← hb, add_assoc, vec_add_self, add_zero]
+  · have hc : c + a = b := by rw [← hb, add_assoc, zb, add_zero]
     rw [hq, add_assoc, hc]
     exact Finset.pair_comm _ _
 
-lemma labelCoverCubic (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
+lemma zM (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
     (hcard : ∀ w, (incident u v w).card = 3)
     (hp0 : ∀ e, p e ≠ 0) (hp : ∀ w, ∑ e ∈ incident u v w, p e = 0) :
     ∃ P : E → Finset Vec, LabelsCover u v P := by
@@ -315,7 +313,7 @@ lemma labelCoverCubic (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
   have hother (w e) (he : e ∈ incident u v w) :
       other w e ∈ incident u v w ∧ other w e ≠ e := by
     simpa [other, he] using (hchoice w e he).choose_spec
-  obtain ⟨t, l, ht⟩ := solve_potentials u v hne p hcard hp0 hp other hother
+  obtain ⟨t, l, ht⟩ := zI u v hne p hcard hp0 hp other hother
   let key (w : V) (e : E) := t w + p (other w e)
   let labels (w : V) (e : E) : Finset Vec := {key w e, key w e + p e}
   have hkeys (e) : key (u e) e + key (v e) e = l e • p e := by
@@ -325,20 +323,20 @@ lemma labelCoverCubic (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
         _ = (t (u e) + t (v e) + l e • p e) + (p (other (u e) e) + p (other (v e) e)) := by
           dsimp [key]
           ac_rfl
-        _ = 0 := by rw [hx, vec_add_self]
-    exact eq_of_add_eq_zero hx'
+        _ = 0 := by rw [hx, zb]
+    exact zh hx'
   have hlabels (e) : labels (u e) e = labels (v e) e := by
     have he : key (u e) e + l e • p e = key (v e) e := by
-      apply eq_of_add_eq_zero
-      rw [add_right_comm, hkeys, vec_add_self]
-    rcases bit_zero_or_one (l e) with h | h
+      apply zh
+      rw [add_right_comm, hkeys, zb]
+    rcases zN (l e) with h | h
     · simp only [h, zero_smul, add_zero] at he
       dsimp [labels]
       rw [he]
     · simp only [h, one_smul] at he
-      exact labels_unswap he
+      exact zW he
   have hat (w e) (he : e ∈ incident u v w) : labels (u e) e = labels w e := by
-    rcases (mem_incident u v w e).mp he with hu | hv
+    rcases (zd u v w e).mp he with hu | hv
     · rw [hu]
     · rw [← hv, hlabels]
   refine ⟨fun e => labels (u e) e, ?_, ?_⟩
@@ -356,7 +354,7 @@ lemma labelCoverCubic (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
         intro e he
         simpa only [hat w e he]
       _ = 0 := ?_
-    obtain ⟨a, b, c, hab, hac, hbc, hcard'⟩ := incident_three u v w (hcard w)
+    obtain ⟨a, b, c, hab, hac, hbc, hcard'⟩ := zz u v w (hcard w)
     have hsum := hp w
     rw [hcard'] at hsum ⊢
     simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, hab, hac, hbc,
@@ -365,7 +363,7 @@ lemma labelCoverCubic (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
     have expr (e f g : E) (hzero : p e + p f + p g = 0)
         (he : e ∈ incident u v w) (heq : incident u v w = {e,f,g}) :
         labels w e = {t w + p f, t w + p g} := by
-      apply label_pair_at_vertex (t w) (p e) (p f) (p g) hzero
+      apply zw (t w) (p e) (p f) (p g) hzero
       obtain ⟨hm, hne'⟩ := hother w e he
       rw [heq] at hm
       have hfg : other w e = f ∨ other w e = g := by simpa [hne'] using hm
@@ -379,24 +377,24 @@ lemma labelCoverCubic (u v : E → V) (hne : ∀ e, u e ≠ v e) (p : E → Vec)
     have hpa : p a ≠ p b := by
       intro he
       apply hp0 c
-      simpa [he, vec_add_self] using hsum
+      simpa [he, zb] using hsum
     have hpb : p a ≠ p c := by
       intro he
       apply hp0 b
-      rw [add_right_comm, he, vec_add_self, zero_add] at hsum
+      rw [add_right_comm, he, zb, zero_add] at hsum
       exact hsum
     have hpc : p b ≠ p c := by
       intro he
       apply hp0 a
-      simpa [he, add_assoc, vec_add_self] using hsum
+      simpa [he, add_assoc, zb] using hsum
     by_cases hA : label = t w + p a
     · have hB : label ≠ t w + p b := fun h => hpa (add_left_cancel (hA.symm.trans h))
       have hC : label ≠ t w + p c := fun h => hpb (add_left_cancel (hA.symm.trans h))
-      simp [hA, hB, hC, hpa, hpb, hpc, Ne.symm hpa, Ne.symm hpb, Ne.symm hpc, bit_add_self]
+      simp [hA, hB, hC, hpa, hpb, hpc, Ne.symm hpa, Ne.symm hpb, Ne.symm hpc, za]
     by_cases hB : label = t w + p b
     · have hC : label ≠ t w + p c := fun h => hpc (add_left_cancel (hB.symm.trans h))
-      simp [hA, hB, hC, hpa, hpb, hpc, Ne.symm hpa, Ne.symm hpb, Ne.symm hpc, bit_add_self]
-    by_cases hC : label = t w + p c <;> simp [hA, hB, hC, hpa, hpb, hpc, Ne.symm hpa, Ne.symm hpb, Ne.symm hpc, bit_add_self]
+      simp [hA, hB, hC, hpa, hpb, hpc, Ne.symm hpa, Ne.symm hpb, Ne.symm hpc, za]
+    by_cases hC : label = t w + p c <;> simp [hA, hB, hC, hpa, hpb, hpc, Ne.symm hpa, Ne.symm hpb, Ne.symm hpc, za]
 
 end Incidence
 
@@ -416,26 +414,26 @@ variable {ι : Type} [DecidableEq ι]
 
 def subspaceSum (s : Finset ι) (U : ι → Submodule K M) : Submodule K M := ⨆ i ∈ s, U i
 
-lemma le_subspaceSum {s : Finset ι} {U : ι → Submodule K M} {i : ι} (hi : i ∈ s) :
+lemma zc {s : Finset ι} {U : ι → Submodule K M} {i : ι} (hi : i ∈ s) :
     U i ≤ subspaceSum s U := le_iSup_of_le i (le_iSup_of_le hi le_rfl)
 
-lemma subspaceSum_union (s t : Finset ι) (U : ι → Submodule K M) :
+lemma zF (s t : Finset ι) (U : ι → Submodule K M) :
     subspaceSum (s ∪ t) U = subspaceSum s U ⊔ subspaceSum t U := by
   apply le_antisymm
   · refine iSup₂_le fun i hi => ?_
     rcases Finset.mem_union.mp hi with hs | ht
-    · exact (le_subspaceSum hs).trans le_sup_left
-    · exact (le_subspaceSum ht).trans le_sup_right
+    · exact (zc hs).trans le_sup_left
+    · exact (zc ht).trans le_sup_right
   · apply sup_le
-    · exact iSup₂_le fun i hi => le_subspaceSum (Finset.mem_union_left _ hi)
-    · exact iSup₂_le fun i hi => le_subspaceSum (Finset.mem_union_right _ hi)
+    · exact iSup₂_le fun i hi => zc (Finset.mem_union_left _ hi)
+    · exact iSup₂_le fun i hi => zc (Finset.mem_union_right _ hi)
 
-lemma subspaceSum_map {N : Type u} [AddCommGroup N] [Module K N] (f : M →ₗ[K] N)
+lemma zk {N : Type u} [AddCommGroup N] [Module K N] (f : M →ₗ[K] N)
     (s : Finset ι) (U : ι → Submodule K M) :
     subspaceSum s (fun i => (U i).map f) = (subspaceSum s U).map f := by
   simp [subspaceSum, Submodule.map_iSup]
 
-lemma quotSpanRank [FiniteDimensional K M] (A B : Submodule K M) :
+lemma zu [FiniteDimensional K M] (A B : Submodule K M) :
     finrank K (B.map A.mkQ) + finrank K A = finrank K ↥(A ⊔ B) := by
   have hA := A.finrank_quotient_add_finrank
   have hB := (B.map A.mkQ).finrank_quotient_add_finrank
@@ -443,7 +441,7 @@ lemma quotSpanRank [FiniteDimensional K M] (A B : Submodule K M) :
   rw [((Submodule.quotientQuotientEquivQuotientSup A B).finrank_eq)] at hB
   omega
 
-lemma selection_glue (A : Submodule K M) (s t : Finset ι) (U : ι → Submodule K M)
+lemma zy (A : Submodule K M) (s t : Finset ι) (U : ι → Submodule K M)
     (hdisj : Disjoint s t)
     (x : ι → M) (hx : ∀ i ∈ s, x i ∈ U i ∧ x i ∈ A) (hx' : LinearIndepOn K x ↑s)
     (y : ι → M ⧸ A) (hy : ∀ i ∈ t, y i ∈ (U i).map A.mkQ)
@@ -478,7 +476,7 @@ lemma selection_glue (A : Submodule K M) (s t : Finset ι) (U : ι → Submodule
 
 -- A tight proper set splits the independent selection problem into a subspace and its quotient.
 set_option maxHeartbeats 3000000 in
-lemma linear_selection (s : Finset ι) :
+lemma zJ (s : Finset ι) :
     ∀ (M : Type u) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
       ∀ U : ι → Submodule K M,
         (∀ t ⊆ s, t.card ≤ finrank K (subspaceSum t U)) →
@@ -504,9 +502,9 @@ lemma linear_selection (s : Finset ι) :
         have hdr : Disjoint t r := Finset.disjoint_left.mpr fun i hi hir =>
           (Finset.mem_sdiff.mp (hr hir)).2 hi
         have hl := h (t ∪ r) (Finset.union_subset hsub (hr.trans Finset.sdiff_subset))
-        rw [Finset.card_union_of_disjoint hdr, subspaceSum_union] at hl
-        rw [subspaceSum_map]
-        have happ := quotSpanRank A (subspaceSum r U)
+        rw [Finset.card_union_of_disjoint hdr, zF] at hl
+        rw [zk]
+        have happ := zu A (subspaceSum r U)
         change t.card = finrank K A at htr
         change _ ≤ finrank K ↥(A ⊔ subspaceSum r U) at hl
         omega
@@ -514,8 +512,8 @@ lemma linear_selection (s : Finset ι) :
       have hdisj : Disjoint t (s \ t) := Finset.disjoint_left.mpr fun _ hi hj =>
         (Finset.mem_sdiff.mp hj).2 hi
       have hun : t ∪ (s \ t) = s := Finset.union_sdiff_of_subset hsub
-      simpa only [hun] using selection_glue A t (s \ t) U hdisj x
-        (fun i hi => ⟨hx i hi, le_subspaceSum (U := U) hi (hx i hi)⟩) hx' y hy hy'
+      simpa only [hun] using zy A t (s \ t) U hdisj x
+        (fun i hi => ⟨hx i hi, zc (U := U) hi (hx i hi)⟩) hx' y hy hy'
     · obtain ⟨a, ha⟩ := hn
       have hdim := h {a} (Finset.singleton_subset_iff.mpr ha)
       have heq : subspaceSum {a} U = U a := by simp [subspaceSum]
@@ -536,8 +534,8 @@ lemma linear_selection (s : Finset ι) :
             lt_of_le_of_ne (h r (hr.trans (Finset.erase_subset _ _)))
               (fun he => htight ⟨r, hr0, hproper, he⟩)
           have hle := Submodule.finrank_mono (R := K) (le_sup_right : subspaceSum r U ≤ A ⊔ subspaceSum r U)
-          have happ := quotSpanRank A (subspaceSum r U)
-          rw [subspaceSum_map]
+          have happ := zu A (subspaceSum r U)
+          rw [zk]
           omega
         · have he : r = ∅ := Finset.not_nonempty_iff_eq_empty.mp hr0
           simp [he]
@@ -548,7 +546,7 @@ lemma linear_selection (s : Finset ι) :
       have hxi : LinearIndepOn K (fun _ : ι => x) (↑({a} : Finset ι) : Set ι) := by
         simpa [LinearIndepOn] using hx0
       have hun : ({a} : Finset ι) ∪ s.erase a = s := by simpa using Finset.insert_erase ha
-      simpa only [hun] using selection_glue A {a} (s.erase a) U hdisj (fun _ => x)
+      simpa only [hun] using zy A {a} (s.erase a) U hdisj (fun _ => x)
         (fun i hi => by simpa [Finset.mem_singleton.mp hi] using And.intro hxU hA) hxi y hy hy'
   · have he : s = ∅ := Finset.not_nonempty_iff_eq_empty.mp hn
     exact ⟨0, by simp [he], by simp [he]⟩
@@ -590,7 +588,7 @@ lemma cut_zero (u v : E → V) (f : V → Bit) :
     (cutMap u v).range.mkQ (cutMap u v f) = 0 :=
   Submodule.Quotient.mk_eq_zero _ |>.mpr ⟨f, rfl⟩
 
-lemma cut_edges_sum (u v : E → V) (f : V → Bool) :
+lemma zE (u v : E → V) (f : V → Bool) :
     cutMap u v (fun a => if f a then 1 else 0) =
       ∑ e ∈ cutEdges u v f, (Pi.single e 1 : E → Bit) := by
   classical
@@ -598,36 +596,36 @@ lemma cut_edges_sum (u v : E → V) (f : V → Bool) :
   rw [Finset.sum_apply]
   change (if f (u e) then 1 else 0 : Bit) + (if f (v e) then 1 else 0) = _
   cases hu : f (u e) <;> cases hv : f (v e) <;>
-    simp [Pi.single_apply, Finset.sum_ite_eq', cutEdges, hu, hv, bit_add_self]
+    simp [Pi.single_apply, Finset.sum_ite_eq', cutEdges, hu, hv, za]
 
-lemma cut_edges_project_sum (u v : E → V) (f : V → Bool) :
+lemma zi (u v : E → V) (f : V → Bool) :
     ∑ e ∈ cutEdges u v f, projectEdge u v e = 0 := by
-  simpa only [projectEdge, ← map_sum, ← cut_edges_sum] using
+  simpa only [projectEdge, ← map_sum, ← zE] using
     cut_zero u v (fun a => if f a then 1 else 0)
 
-lemma incident_project_sum (u v : E → V) (hne : ∀ e, u e ≠ v e) (w : V) :
+lemma zx (u v : E → V) (hne : ∀ e, u e ≠ v e) (w : V) :
     ∑ e ∈ incident u v w, projectEdge u v e = 0 := by
   classical
   have heq : incident u v w = cutEdges u v (fun a => decide (a = w)) := by
     ext e
-    simp only [mem_incident, cutEdges, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq]
+    simp only [zd, cutEdges, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq]
     by_cases hu : u e = w
     · have hv : v e ≠ w := fun h => hne e (hu.trans h.symm)
       simp [hu, hv]
     · by_cases hv : v e = w <;> simp [hu, hv]
   rw [heq]
-  exact cut_edges_project_sum u v _
+  exact zi u v _
 
-lemma small_cut_eq (u v : E → V) (f : V → Bool) (a b : E)
+lemma zY (u v : E → V) (f : V → Bool) (a b : E)
     (hab : a ≠ b) (h : cutEdges u v f = {a,b}) : projectEdge u v a = projectEdge u v b := by
-  have hh := cut_edges_project_sum u v f
+  have hh := zi u v f
   rw [h, Finset.sum_insert (by simp [hab]), Finset.sum_singleton] at hh
   have hx : projectEdge u v b + (projectEdge u v b) = 0 := by
     unfold projectEdge
     rw [← map_add]
     have hz : (Pi.single b 1 : E → Bit) + Pi.single b 1 = 0 := by
       funext e
-      exact bit_add_self _
+      exact za _
     rw [hz, map_zero]
   calc
     _ = (projectEdge u v a + projectEdge u v b) + projectEdge u v b := by
@@ -637,14 +635,14 @@ lemma small_cut_eq (u v : E → V) (f : V → Bool) (a b : E)
 noncomputable def residual (u v : E → V) (s : Finset E) : SimpleGraph V :=
   SimpleGraph.fromRel (fun a b => ∃ e ∉ s, u e = a ∧ v e = b)
 
-lemma residual_comp_eq (u v : E → V) (s : Finset E) (e : E) (he : e ∉ s) :
+lemma zq (u v : E → V) (s : Finset E) (e : E) (he : e ∉ s) :
     (residual u v s).connectedComponentMk (u e) = (residual u v s).connectedComponentMk (v e) := by
   by_cases hh : u e = v e
   · rw [hh]
   apply SimpleGraph.ConnectedComponent.sound
   exact SimpleGraph.Adj.reachable ⟨hh, Or.inl ⟨e, he, rfl, rfl⟩⟩
 
-lemma sum_comp_cuts {C : Type} [Fintype C] (u v : E → V) (q : V → C) (s : Finset E)
+lemma zU {C : Type} [Fintype C] (u v : E → V) (q : V → C) (s : Finset E)
     (hs : ∀ e ∉ s, q (u e) = q (v e)) :
     (∑ c : C, (cutEdges u v (fun a => @decide (q a = c) (Classical.propDecidable _))).card) ≤
       2 * s.card := by
@@ -668,7 +666,7 @@ lemma sum_comp_cuts {C : Type} [Fintype C] (u v : E → V) (q : V → C) (s : Fi
     _ = _ := by rw [← Finset.sum_filter]; simp [mul_comm]
 
 open scoped Classical in
-lemma span_of_active_cuts (u v : E → V) (s : Finset E) :
+lemma zA (u v : E → V) (s : Finset E) :
     let C := (residual u v s).ConnectedComponent
     let q := (residual u v s).connectedComponentMk
     letI : Fintype C := Fintype.ofFinite _
@@ -684,7 +682,7 @@ lemma span_of_active_cuts (u v : E → V) (s : Finset E) :
   let q := G.connectedComponentMk
   letI : Fintype G.ConnectedComponent := Fintype.ofFinite _
   have he (e : E) (he : e ∉ s) : f (u e) = f (v e) := by
-    apply bit_eq_of_add_eq_zero
+    apply ze
     exact Pi.mem_spanSubset_iff.mp hz.2 e he
   have ha (a b : V) : G.Adj a b → f a = f b := by
     intro h
@@ -713,14 +711,14 @@ lemma span_of_active_cuts (u v : E → V) (s : Finset E) :
   · apply Submodule.subset_span
     exact ⟨c, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hh⟩, rfl⟩
   · have hcut := Finset.not_nonempty_iff_eq_empty.mp hh
-    have hz' := cut_edges_sum u v (fun a => @decide (q a = c) (Classical.propDecidable _))
+    have hz' := zE u v (fun a => @decide (q a = c) (Classical.propDecidable _))
     rw [hcut, Finset.sum_empty] at hz'
     simp only [decide_eq_true_eq] at hz'
     rw [hz']
     exact Submodule.zero_mem _
 
 -- Discard repeated edge coordinates before counting residual components with nonempty cuts.
-lemma project_rank (u v : E → V) (hcut : NoSingleCut u v) (s : Finset E)
+lemma zZ (u v : E → V) (hcut : NoSingleCut u v) (s : Finset E)
     (hinj : Set.InjOn (projectEdge u v) (↑s : Set E)) :
     s.card ≤ 3 * finrank Bit (span Bit (projectEdge u v '' (↑s : Set E))) := by
   classical
@@ -732,7 +730,7 @@ lemma project_rank (u v : E → V) (hcut : NoSingleCut u v) (s : Finset E)
   have hsub (c : G.ConnectedComponent) : cut c ⊆ s := by
     intro e he
     by_contra hs
-    have hc := residual_comp_eq u v s e hs
+    have hc := zq u v s e hs
     simp only [cut, cutEdges, Finset.mem_filter, Finset.mem_univ, true_and] at he
     exact he (by simp [q, G, hc])
   have hthree (c : G.ConnectedComponent) (hc : c ∈ active) : 3 ≤ (cut c).card := by
@@ -743,7 +741,7 @@ lemma project_rank (u v : E → V) (hcut : NoSingleCut u v) (s : Finset E)
     obtain ⟨a,b,hab,heq⟩ := Finset.card_eq_two.mp hc2
     have ha : a ∈ cut c := by simp [heq]
     have hb : b ∈ cut c := by simp [heq]
-    exact hab (hinj (hsub c ha) (hsub c hb) (small_cut_eq u v _ a b hab heq))
+    exact hab (hinj (hsub c ha) (hsub c hb) (zY u v _ a b hab heq))
   have hcBound : 3 * active.card ≤ 2 * s.card := calc
     _ = ∑ c ∈ active, 3 := by simp [mul_comm]
     _ ≤ ∑ c ∈ active, (cut c).card := Finset.sum_le_sum hthree
@@ -752,7 +750,7 @@ lemma project_rank (u v : E → V) (hcut : NoSingleCut u v) (s : Finset E)
       intro c _ hc
       by_contra! hz
       exact hc (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.card_pos.mp (by omega)⟩)
-    _ ≤ _ := sum_comp_cuts u v q s (residual_comp_eq u v s)
+    _ ≤ _ := zU u v q s (zq u v s)
   let A := (cutMap u v).range
   let B := Pi.spanSubset Bit (↑s : Set E)
   have hB : finrank Bit B = s.card := by simpa [B] using (Pi.dim_spanSubset (R := Bit) (s := (↑s : Set E)))
@@ -764,12 +762,12 @@ lemma project_rank (u v : E → V) (hcut : NoSingleCut u v) (s : Finset E)
     congr 1
     simp [Pi.basisFun_apply]
   have hrank : finrank Bit ↥(A ⊓ B) ≤ active.card := by
-    refine (Submodule.finrank_mono (span_of_active_cuts u v s)).trans ?_
+    refine (Submodule.finrank_mono (zA u v s)).trans ?_
     let f : G.ConnectedComponent → (E → Bit) := fun c => cutMap u v (fun a => if q a = c then 1 else 0)
     change finrank Bit (span Bit (f '' (↑active : Set G.ConnectedComponent))) ≤ active.card
     rw [← Finset.coe_image]
     exact (finrank_span_finset_le_card (R := Bit) (active.image f)).trans Finset.card_image_le
-  have hq := quotSpanRank A B
+  have hq := zu A B
   have hs := Submodule.finrank_sup_add_finrank_inf_eq A B
   rw [hMap] at hq
   have hq' : finrank Bit (span Bit (projectEdge u v '' (↑s : Set E))) + finrank Bit A = finrank Bit ↥(A ⊔ B) := hq
@@ -811,7 +809,7 @@ lemma triple_span {I : Type} [DecidableEq I] (s : Finset I) (q : I → M) :
     apply le_antisymm
     · rw [span_le]
       rintro _ ⟨x, hx, rfl⟩
-      exact le_subspaceSum hx (mem_span_singleton_self (q x))
+      exact zc hx (mem_span_singleton_self (q x))
     · apply iSup₂_le
       intro i hi
       exact (span_singleton_le_iff_mem _ _).mpr (subset_span ⟨i, hi, rfl⟩)
@@ -821,16 +819,16 @@ lemma triple_span {I : Type} [DecidableEq I] (s : Finset I) (q : I → M) :
     apply Submodule.pi_mono
     intro j _
     rw [hspan]
-    exact le_subspaceSum (U := fun x => Bit ∙ q x) hi
+    exact zc (U := fun x => Bit ∙ q x) hi
   · rw [triple, ← Submodule.iSup_map_single]
     apply iSup_le
     intro j
-    rw [hspan, ← subspaceSum_map]
+    rw [hspan, ← zk]
     apply iSup₂_le
     intro i hi
     have hpi : (Bit ∙ q i).map (LinearMap.single Bit (fun _ : Fin 3 => M) j) ≤ triple (Bit ∙ q i) :=
       map_le_iff_le_comap.mpr (le_comap_single_pi (fun _ : Fin 3 => Bit ∙ q i))
-    exact hpi.trans (le_subspaceSum (U := fun x => triple (Bit ∙ q x)) hi)
+    exact hpi.trans (zc (U := fun x => triple (Bit ∙ q x)) hi)
 
 end PowerSpace
 
@@ -873,14 +871,14 @@ lemma nonzeroFlow (u v : E → V) (hne : ∀ e, u e ≠ v e) (hcut : NoSingleCut
         exact y.prop
       · intro hx
         exact ⟨p ⟨x, hx⟩, Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_univ _, rfl⟩, hp _⟩
-    have hl := project_rank u v hcut r hind
+    have hl := zZ u v hcut r hind
     change r.card ≤ 3 * finrank Bit (span Bit (q '' (↑r : Set E))) at hl
     rw [hcard, himage] at hl
     have he := triple_span t (fun x : Q => x)
     rw [he, triple_rank]
     rw [show (fun x : Q => x) '' (↑t : Set Q) = (↑t : Set Q) from Set.image_id _]
     exact hl
-  obtain ⟨z, hz, hzind⟩ := linear_selection s (Fin 3 → Q) (fun x => triple (Bit ∙ x)) hr
+  obtain ⟨z, hz, hzind⟩ := zJ s (Fin 3 → Q) (fun x => triple (Bit ∙ x)) hr
   obtain ⟨f, hf⟩ := Module.exists_dual_forall_apply_eq_one hzind
   let p (e : E) (j : Fin 3) := f (Pi.single j (q e))
   refine ⟨p, ?_, ?_⟩
@@ -904,7 +902,7 @@ lemma nonzeroFlow (u v : E → V) (hne : ∀ e, u e ≠ v e) (hcut : NoSingleCut
     change ∑ e ∈ incident u v w, f (LinearMap.single Bit (fun _ : Fin 3 => Q) j (q e)) = 0
     rw [← map_sum, ← map_sum]
     change f (LinearMap.single Bit (fun _ : Fin 3 => Q) j (∑ e ∈ incident u v w, projectEdge u v e)) = 0
-    rw [incident_project_sum u v hne w, map_zero, map_zero]
+    rw [zx u v hne w, map_zero, map_zero]
 
 end Existence
 end OMA.X_wp_cycle_double_cover_conjecture
@@ -920,30 +918,30 @@ abbrev Port (E : Type) := E × Bool
 
 def portVertex (u v : E → V) (a : Port E) : V := if a.2 then v a.1 else u a.1
 
-lemma incident_eq_vertexCut (u v : E → V) (hne : ∀ e, u e ≠ v e) (w : V) :
+lemma zt (u v : E → V) (hne : ∀ e, u e ≠ v e) (w : V) :
     incident u v w = cutEdges u v (fun a => decide (a = w)) := by
   ext e
-  simp only [mem_incident, cutEdges, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq]
+  simp only [zd, cutEdges, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq]
   by_cases hu : u e = w
   · have hv : v e ≠ w := fun h => hne e (hu.trans h.symm)
     simp [hu, hv]
   · by_cases hv : v e = w <;> simp [hu, hv]
 
-lemma portFiber_card (u v : E → V) (hne : ∀ e, u e ≠ v e) (hn : NoSingleCut u v)
+lemma zP (u v : E → V) (hne : ∀ e, u e ≠ v e) (hn : NoSingleCut u v)
     (d : Port E) : 2 ≤ Fintype.card {a // portVertex u v a = portVertex u v d} := by
   classical
   let w := portVertex u v d
   have hd : d.1 ∈ incident u v w := by
-    rw [mem_incident]
+    rw [zd]
     cases h : d.2 <;> simp [w, portVertex, h]
   have hpos : 0 < (incident u v w).card := Finset.card_pos.mpr ⟨_, hd⟩
   have hn1 : (incident u v w).card ≠ 1 := by
-    rw [incident_eq_vertexCut u v hne]
+    rw [zt u v hne]
     exact hn _
   have hn2 : 2 ≤ (incident u v w).card := by omega
   let f : (incident u v w) → {a : Port E // portVertex u v a = w} := fun e =>
     ⟨(e.val, decide (v e.val = w)), by
-      have he := (mem_incident u v w e.val).mp e.prop
+      have he := (zd u v w e.val).mp e.prop
       by_cases h : v e.val = w
       · simp [portVertex, h]
       · simp [portVertex, h, he.resolve_right h]⟩
@@ -960,7 +958,7 @@ noncomputable def ringPerm (u v : E → V) : Equiv.Perm (Port E) :=
   let e := Equiv.sigmaFiberEquiv (portVertex u v)
   e.symm.trans ((Equiv.sigmaCongrRight (fiberRotate u v)).trans e)
 
-lemma ring_preserves (u v : E → V) (d : Port E) :
+lemma zO (u v : E → V) (d : Port E) :
     portVertex u v (ringPerm u v d) = portVertex u v d :=
   (fiberRotate u v (portVertex u v d) ⟨d, rfl⟩).prop
 
@@ -973,11 +971,11 @@ lemma ring_noFix (u v : E → V) (hne : ∀ e, u e ≠ v e) (hn : NoSingleCut u 
     change (e.symm (finRotate _ (e ⟨d, rfl⟩))).val = d at h
     have hh : e.symm (finRotate _ (e ⟨d, rfl⟩)) = ⟨d, rfl⟩ := Subtype.ext h
     simpa only [Equiv.apply_symm_apply] using congrArg e hh
-  have hs := support_finRotate_of_le (portFiber_card u v hne hn d)
+  have hs := support_finRotate_of_le (zP u v hne hn d)
   have hm : e ⟨d, rfl⟩ ∈ (finRotate _).support := by rw [hs]; exact Finset.mem_univ _
   exact (Equiv.Perm.mem_support.mp hm) h'
 
-lemma constant_finRotate {n : ℕ} {X : Type} (f : Fin n → X)
+lemma zD {n : ℕ} {X : Type} (f : Fin n → X)
     (hf : ∀ i, f (finRotate n i) = f i) (i j : Fin n) : f i = f j := by
   haveI := i.neZero
   have hi (k : ℕ) (a : Fin n) : f ((finRotate n)^[k] a) = f a := by
@@ -988,7 +986,7 @@ lemma constant_finRotate {n : ℕ} {X : Type} (f : Fin n → X)
   rw [← finCycle_eq_finRotate_iterate, finCycle_apply, add_sub_cancel] at h
   exact h.symm
 
-lemma ring_constant (u v : E → V) {X : Type} (f : Port E → X)
+lemma zV (u v : E → V) {X : Type} (f : Port E → X)
     (hf : ∀ d, f (ringPerm u v d) = f d) (a b : Port E)
     (hab : portVertex u v a = portVertex u v b) : f a = f b := by
   let k := Fintype.equivFin {d : Port E // portVertex u v d = portVertex u v b}
@@ -1003,7 +1001,7 @@ lemma ring_constant (u v : E → V) {X : Type} (f : Port E → X)
     change f ((fiberRotate u v (portVertex u v b) ⟨d, hd⟩).val) = f (k.symm (k ⟨d, hd⟩)).val
     rw [he, k.symm_apply_apply]
     exact hf d
-  simpa [g] using constant_finRotate g hrot (k ⟨a, hab⟩) (k ⟨b, rfl⟩)
+  simpa [g] using zD g hrot (k ⟨a, hab⟩) (k ⟨b, rfl⟩)
 
 def expandU (σ : Equiv.Perm (Port E)) : E ⊕ Port E → Port E
   | Sum.inl e => (e, false)
@@ -1013,7 +1011,7 @@ def expandV (σ : Equiv.Perm (Port E)) : E ⊕ Port E → Port E
   | Sum.inl e => (e, true)
   | Sum.inr d => σ d
 
-lemma expand_degree (σ : Equiv.Perm (Port E)) (hσ : ∀ d, σ d ≠ d) (d : Port E) :
+lemma zX (σ : Equiv.Perm (Port E)) (hσ : ∀ d, σ d ≠ d) (d : Port E) :
     (incident (expandU σ) (expandV σ) d).card = 3 := by
   classical
   have heq : incident (expandU σ) (expandV σ) d =
@@ -1021,8 +1019,8 @@ lemma expand_degree (σ : Equiv.Perm (Port E)) (hσ : ∀ d, σ d ≠ d) (d : Po
     ext e
     rcases d with ⟨a,b⟩
     cases e with
-    | inl e => cases b <;> simp [mem_incident, expandU, expandV]
-    | inr e => simp [mem_incident, expandU, expandV, σ.eq_symm_apply]
+    | inl e => cases b <;> simp [zd, expandU, expandV]
+    | inr e => simp [zd, expandU, expandV, σ.eq_symm_apply]
   have hn : d ≠ σ.symm d := fun h => hσ d (σ.apply_eq_iff_eq_symm_apply.mpr h)
   rw [heq]
   simp [hn]
@@ -1033,14 +1031,14 @@ lemma expand_ends (σ : Equiv.Perm (Port E)) (hσ : ∀ d, σ d ≠ d) (e : E �
   | inl e => simp [expandU, expandV]
   | inr d => exact (hσ d).symm
 
-lemma ring_cut_parity (σ : Equiv.Perm (Port E)) (f : Port E → Bool) :
+lemma zL (σ : Equiv.Perm (Port E)) (f : Port E → Bool) :
     (((Finset.univ.filter (fun d => f d ≠ f (σ d))).card : ℕ) : Bit) = 0 := by
   classical
   let g : Port E → Bit := fun d => if f d then 1 else 0
   have hg (d : Port E) : (if f d ≠ f (σ d) then 1 else 0 : Bit) = g d + g (σ d) := by
-    cases h : f d <;> cases h' : f (σ d) <;> simp [g, h, h', bit_add_self]
+    cases h : f d <;> cases h' : f (σ d) <;> simp [g, h, h', za]
   simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, hg,
-    Finset.sum_add_distrib, Equiv.sum_comp σ g, bit_add_self]
+    Finset.sum_add_distrib, Equiv.sum_comp σ g, za]
 
 lemma expand_cut (u v : E → V) (hn : NoSingleCut u v) :
     NoSingleCut (expandU (ringPerm u v)) (expandV (ringPerm u v)) := by
@@ -1052,7 +1050,7 @@ lemma expand_cut (u v : E → V) (hn : NoSingleCut u v) :
   have heq : (cutEdges (expandU σ) (expandV σ) f).card = external.card + internal.card := by
     simp only [cutEdges, external, internal, Finset.card_filter, Fintype.sum_sum_type]
     rfl
-  have hi := ring_cut_parity σ f
+  have hi := zL σ f
   have h0 : internal.card = 0 := by
     change (internal.card : Bit) = 0 at hi
     rw [ZMod.natCast_eq_zero_iff] at hi
@@ -1068,7 +1066,7 @@ lemma expand_cut (u v : E → V) (hn : NoSingleCut u v) :
     have hx : ∃ a : Port E, portVertex u v a = portVertex u v d := ⟨d, rfl⟩
     change (if h : ∃ a, portVertex u v a = portVertex u v d then f h.choose else false) = _
     rw [dif_pos hx]
-    exact ring_constant u v f hr hx.choose d hx.choose_spec
+    exact zV u v f hr hx.choose d hx.choose_spec
   have hext : external = cutEdges u v g := by
     ext e
     have hleft := hg (e, false)
@@ -1080,7 +1078,7 @@ lemma expand_cut (u v : E → V) (hn : NoSingleCut u v) :
   change (cutEdges (expandU σ) (expandV σ) f).card = 1 at hc
   omega
 
-lemma collapse_cover (u v : E → V) (hne : ∀ e, u e ≠ v e) (σ : Equiv.Perm (Port E))
+lemma zS (u v : E → V) (hne : ∀ e, u e ≠ v e) (σ : Equiv.Perm (Port E))
     (hσ : ∀ d, σ d ≠ d) (hpres : ∀ d, portVertex u v (σ d) = portVertex u v d)
     (P : E ⊕ Port E → Finset Vec) (hP : LabelsCover (expandU σ) (expandV σ) P) :
     LabelsCover u v (P ∘ Sum.inl) := by
@@ -1092,7 +1090,7 @@ lemma collapse_cover (u v : E → V) (hne : ∀ e, u e ≠ v e) (σ : Equiv.Perm
   have hs (d : Port E) : (∑ e ∈ incident (expandU σ) (expandV σ) d,
       (if portVertex u v d = w then g e else 0)) = 0 := by
     split_ifs <;> simp [hh]
-  have ht := sum_incident (expandU σ) (expandV σ) (expand_ends σ hσ)
+  have ht := zn (expandU σ) (expandV σ) (expand_ends σ hσ)
     (fun d e => if portVertex u v d = w then g e else 0)
   simp_rw [hs] at ht
   simp only [Finset.sum_const_zero, Fintype.sum_sum_type, expandU, expandV, portVertex,
@@ -1100,7 +1098,7 @@ lemma collapse_cover (u v : E → V) (hne : ∀ e, u e ≠ v e) (σ : Equiv.Perm
   have h0 : (∑ d : Port E,
       ((if portVertex u v d = w then g (.inr d) else 0) +
         (if portVertex u v (σ d) = w then g (.inr d) else 0))) = 0 := by
-    simp [hpres, bit_add_self]
+    simp [hpres, za]
   have hExt : (∑ e : E, ((if u e = w then g (.inl e) else 0) +
       (if v e = w then g (.inl e) else 0))) = 0 := by
     change 0 = (∑ e : E, ((if u e = w then g (.inl e) else 0) +
@@ -1122,9 +1120,9 @@ lemma labelCover (u v : E → V) (hne : ∀ e, u e ≠ v e) (hcut : NoSingleCut 
   let σ := ringPerm u v
   have hσ := ring_noFix u v hne hcut
   obtain ⟨p, hp0, hp⟩ := nonzeroFlow (expandU σ) (expandV σ) (expand_ends σ hσ) (expand_cut u v hcut)
-  obtain ⟨P, hP⟩ := labelCoverCubic (expandU σ) (expandV σ) (expand_ends σ hσ) p
-    (expand_degree σ hσ) hp0 hp
-  exact ⟨P ∘ Sum.inl, collapse_cover u v hne σ hσ (ring_preserves u v) P hP⟩
+  obtain ⟨P, hP⟩ := zM (expandU σ) (expandV σ) (expand_ends σ hσ) p
+    (zX σ hσ) hp0 hp
+  exact ⟨P ∘ Sum.inl, zS u v hne σ hσ (zO u v) P hP⟩
 
 end Expand
 end OMA.X_wp_cycle_double_cover_conjecture
@@ -1146,12 +1144,12 @@ lemma edgeEnds_eq (G : SimpleGraph V) (e : G.edgeSet) :
   (show ∃ p : V × V, s(p.1,p.2) = e.val from
     e.val.inductionOn (fun a b => ⟨(a,b), rfl⟩)).choose_spec
 
-lemma edgeEnds_adj (G : SimpleGraph V) (e : G.edgeSet) :
+lemma zv (G : SimpleGraph V) (e : G.edgeSet) :
     G.Adj (edgeEnds G e).1 (edgeEnds G e).2 := by
   rw [← SimpleGraph.mem_edgeSet, edgeEnds_eq]
   exact e.prop
 
-lemma same_color_for_noncrossing (G : SimpleGraph V) [Fintype G.edgeSet]
+lemma zl (G : SimpleGraph V) [Fintype G.edgeSet]
     (f : V → Bool) (a b : V) (hab : G.Adj a b)
     (hn : (⟨s(a,b), hab⟩ : G.edgeSet) ∉ cutEdges (fun e => (edgeEnds G e).1)
       (fun e => (edgeEnds G e).2) f) : f a = f b := by
@@ -1164,7 +1162,7 @@ lemma same_color_for_noncrossing (G : SimpleGraph V) [Fintype G.edgeSet]
   · simpa [h₁,h₂] using heq
   · simpa [h₁,h₂] using heq.symm
 
-lemma noSingleCut_simple (G : SimpleGraph V) [Fintype G.edgeSet]
+lemma zC (G : SimpleGraph V) [Fintype G.edgeSet]
     (hG : ∀ e ∈ G.edgeSet, ¬G.IsBridge e) :
     NoSingleCut (fun e => (edgeEnds G e).1) (fun e => (edgeEnds G e).2) := by
   classical
@@ -1184,14 +1182,14 @@ lemma noSingleCut_simple (G : SimpleGraph V) [Fintype G.edgeSet]
     | nil => rfl
     | cons h _ ih =>
       obtain ⟨h₁,h₂⟩ := SimpleGraph.deleteEdges_adj.mp h
-      have hf := same_color_for_noncrossing G f _ _ h₁ (by
+      have hf := zl G f _ _ h₁ (by
         rw [he, Finset.mem_singleton]
         intro hh
         exact h₂ (Set.mem_singleton_iff.mpr ((congrArg Subtype.val hh).trans heq.symm)))
       exact hf.trans ih
   exact hab (hp p)
 
-lemma noBridge_of_noSingleCut (G : SimpleGraph V) [Fintype G.edgeSet]
+lemma zo (G : SimpleGraph V) [Fintype G.edgeSet]
     (hG : NoSingleCut (fun e => (edgeEnds G e).1) (fun e => (edgeEnds G e).2)) :
     ∀ e ∈ G.edgeSet, ¬G.IsBridge e := by
   classical
@@ -1217,7 +1215,7 @@ lemma noBridge_of_noSingleCut (G : SimpleGraph V) [Fintype G.edgeSet]
       have hneq : d.val ≠ e := fun h => hne (Subtype.ext h)
       have had : H.Adj (edgeEnds G d).1 (edgeEnds G d).2 := by
         apply SimpleGraph.deleteEdges_adj.mpr
-        exact ⟨edgeEnds_adj G d, by simpa [edgeEnds_eq] using hneq⟩
+        exact ⟨zv G d, by simpa [edgeEnds_eq] using hneq⟩
       have hiff : H.Reachable a (edgeEnds G d).1 ↔ H.Reachable a (edgeEnds G d).2 :=
         ⟨fun h => h.trans had.reachable, fun h => h.trans had.symm.reachable⟩
       exact hd (by simp [f, hiff])
@@ -1229,21 +1227,21 @@ lemma noBridge_of_noSingleCut (G : SimpleGraph V) [Fintype G.edgeSet]
 noncomputable def edgeBoundary (F : Finset (Sym2 V)) (w : V) : Bit :=
   ∑ e ∈ F, (if w ∈ e then 1 else 0 : Bit)
 
-lemma edgeFinset_map_subtype (G : SimpleGraph V) [Fintype G.edgeSet] :
+lemma zg (G : SimpleGraph V) [Fintype G.edgeSet] :
     (Finset.univ : Finset G.edgeSet).map (Function.Embedding.subtype _) = G.edgeFinset := by
   ext e
   simp
 
-lemma boundary_incident (G : SimpleGraph V) [Fintype G.edgeSet] (w : V) :
+lemma zG (G : SimpleGraph V) [Fintype G.edgeSet] (w : V) :
     edgeBoundary G.edgeFinset w =
       ∑ _ ∈ incident (fun e => (edgeEnds G e).1) (fun e => (edgeEnds G e).2) w, (1 : Bit) := by
   classical
-  rw [edgeBoundary, ← edgeFinset_map_subtype, Finset.sum_map, incident, Finset.sum_filter]
+  rw [edgeBoundary, ← zg, Finset.sum_map, incident, Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro e _
   simp [← edgeEnds_eq G e, Sym2.mem_iff, eq_comm]
 
-lemma even_noSingleCut (G : SimpleGraph V) [Fintype G.edgeSet]
+lemma zK (G : SimpleGraph V) [Fintype G.edgeSet]
     (hG : ∀ w, edgeBoundary G.edgeFinset w = 0) :
     NoSingleCut (fun e => (edgeEnds G e).1) (fun e => (edgeEnds G e).2) := by
   classical
@@ -1253,13 +1251,13 @@ lemma even_noSingleCut (G : SimpleGraph V) [Fintype G.edgeSet]
   let g (w : V) : Bit := if f w then 1 else 0
   have hzero (w : V) : (∑ e ∈ incident u v w, g w) = 0 := by
     have hz := hG w
-    rw [boundary_incident] at hz
+    rw [zG] at hz
     change (∑ e ∈ incident u v w, (1 : Bit)) = 0 at hz
     by_cases hw : f w = true <;> simp [g, hw, hz]
-  have hsum := sum_incident u v (fun e => (edgeEnds_adj G e).ne) (fun w _ => g w)
+  have hsum := zn u v (fun e => (zv G e).ne) (fun w _ => g w)
   simp only [hzero, Finset.sum_const_zero] at hsum
   have heq (e : G.edgeSet) : g (u e) + g (v e) = (if f (u e) ≠ f (v e) then 1 else 0 : Bit) := by
-    cases h₁ : f (u e) <;> cases h₂ : f (v e) <;> simp [g, h₁,h₂,bit_add_self]
+    cases h₁ : f (u e) <;> cases h₂ : f (v e) <;> simp [g, h₁,h₂,za]
   simp_rw [heq, ← Finset.sum_filter] at hsum
   have h' : (cutEdges u v f).card = 1 := h
   have hcard : ((cutEdges u v f).card : Bit) = ∑ _ ∈ cutEdges u v f, (1 : Bit) := by simp
@@ -1268,12 +1266,12 @@ lemma even_noSingleCut (G : SimpleGraph V) [Fintype G.edgeSet]
     exact hcard.trans hsum.symm
   exact one_ne_zero hz
 
-lemma walk_boundary (G : SimpleGraph V) {a b : V} (p : G.Walk a b) (w : V) :
+lemma zT (G : SimpleGraph V) {a b : V} (p : G.Walk a b) (w : V) :
     (p.edges.map (fun e => if w ∈ e then 1 else 0 : Sym2 V → Bit)).sum =
       (if w = a then 1 else 0 : Bit) + (if w = b then 1 else 0) := by
   classical
   induction p with
-  | nil => simp [bit_add_self]
+  | nil => simp [za]
   | @cons a c _ hac p ih =>
     simp only [Walk.edges_cons, List.map_cons, List.sum_cons, ih, Sym2.mem_iff]
     have ha : (if w = a ∨ w = c then 1 else 0 : Bit) =
@@ -1282,9 +1280,9 @@ lemma walk_boundary (G : SimpleGraph V) {a b : V} (p : G.Walk a b) (w : V) :
       · have h' : w ≠ c := fun he => hac.ne (h.symm.trans he)
         simp [h, h', hac.ne]
       · simp [h]
-    rw [ha, add_assoc, ← add_assoc (if w = c then 1 else 0 : Bit), bit_add_self, zero_add]
+    rw [ha, add_assoc, ← add_assoc (if w = c then 1 else 0 : Bit), za, zero_add]
 
-lemma sum_toFinset_nodup {A M : Type} [DecidableEq A] [AddCommMonoid M]
+lemma zm {A M : Type} [DecidableEq A] [AddCommMonoid M]
     (l : List A) (h : l.Nodup) (f : A → M) :
     (∑ a ∈ l.toFinset, f a) = (l.map f).sum := by
   induction l with
@@ -1293,15 +1291,15 @@ lemma sum_toFinset_nodup {A M : Type} [DecidableEq A] [AddCommMonoid M]
     rw [List.toFinset_cons, Finset.sum_insert (by simpa using (List.nodup_cons.mp h).1),
       List.map_cons, List.sum_cons, ih (List.nodup_cons.mp h).2]
 
-lemma cycle_boundary (G : SimpleGraph V) {a : V} {p : G.Walk a a} (h : p.IsCycle) (w : V) :
+lemma zR (G : SimpleGraph V) {a : V} {p : G.Walk a a} (h : p.IsCycle) (w : V) :
     edgeBoundary p.edges.toFinset w = 0 := by
   classical
-  rw [edgeBoundary, sum_toFinset_nodup _ h.isTrail.edges_nodup, walk_boundary]
-  exact bit_add_self _
+  rw [edgeBoundary, zm _ h.isTrail.edges_nodup, zT]
+  exact za _
 
 -- Remove one cycle at a time from the even edge set.
 set_option maxHeartbeats 3000000 in
-lemma cycles_of_even (G : SimpleGraph V) [Fintype G.edgeSet] (F : Finset (Sym2 V))
+lemma zQ (G : SimpleGraph V) [Fintype G.edgeSet] (F : Finset (Sym2 V))
     (hF : F ⊆ G.edgeFinset) (hParity : ∀ w, edgeBoundary F w = 0) :
     ∃ L : List (Σ v : V, G.Walk v v), (∀ c ∈ L, c.2.IsCycle) ∧ ∀ e : Sym2 V,
       (L.filter fun c => decide (e ∈ c.2.edges)).length = if e ∈ F then 1 else 0 := by
@@ -1320,7 +1318,7 @@ lemma cycles_of_even (G : SimpleGraph V) [Fintype G.edgeSet] (F : Finset (Sym2 V
         Finset.mem_coe, SimpleGraph.mem_edgeFinset, Sym2.mem_diagSet]
       exact ⟨fun h => h.1, fun h => ⟨h, G.not_isDiag_of_mem_edgeSet (SimpleGraph.mem_edgeFinset.mp (hF h))⟩⟩
     have hEven (w) : edgeBoundary H.edgeFinset w = 0 := by rw [hEdge]; exact hParity w
-    have hBridge := noBridge_of_noSingleCut H (even_noSingleCut H hEven)
+    have hBridge := zo H (zK H hEven)
     obtain ⟨e, he⟩ := h0
     have hHe : e ∈ H.edgeSet := by rw [← SimpleGraph.mem_edgeFinset, hEdge]; exact he
     have hcy := hBridge e hHe
@@ -1348,7 +1346,7 @@ lemma cycles_of_even (G : SimpleGraph V) [Fintype G.edgeSet] (F : Finset (Sym2 V
       have h := hParity w
       rw [← hu, edgeBoundary, Finset.sum_union hd] at h
       change edgeBoundary (F \ D) w + edgeBoundary D w = 0 at h
-      rwa [show edgeBoundary D w = 0 from cycle_boundary G hq w, add_zero] at h
+      rwa [show edgeBoundary D w = 0 from zR G hq w, add_zero] at h
     obtain ⟨L, hL, hCount⟩ := ih (F \ D) hsmall (Finset.sdiff_subset.trans hF) hParity'
     refine ⟨⟨v,q⟩ :: L, ?_, ?_⟩
     · intro c hc
@@ -1370,11 +1368,11 @@ lemma cdc (G : SimpleGraph V) (hG : ∀ e ∈ G.edgeSet, ¬ G.IsBridge e) :
   classical
   let u (e : G.edgeSet) := (edgeEnds G e).1
   let v (e : G.edgeSet) := (edgeEnds G e).2
-  obtain ⟨P,hP⟩ := labelCover u v (fun e => (edgeEnds_adj G e).ne) (noSingleCut_simple G hG)
+  obtain ⟨P,hP⟩ := labelCover u v (fun e => (zv G e).ne) (zC G hG)
   let F (c : Vec) : Finset (Sym2 V) :=
     ((Finset.univ : Finset G.edgeSet).filter fun e => c ∈ P e).map (Function.Embedding.subtype _)
   have hFG (c) : F c ⊆ G.edgeFinset := by
-    rw [← edgeFinset_map_subtype G]
+    rw [← zg G]
     exact Finset.map_subset_map.mpr (Finset.filter_subset _ _)
   have hEven (c w) : edgeBoundary (F c) w = 0 := by
     rw [edgeBoundary, Finset.sum_map, Finset.sum_filter]
@@ -1388,7 +1386,7 @@ lemma cdc (G : SimpleGraph V) (hG : ∀ e ∈ G.edgeSet, ¬ G.IsBridge e) :
       exact or_congr eq_comm eq_comm
     simp only [Function.Embedding.subtype_apply, hmem]
     split_ifs <;> rfl
-  choose L hL hcount using fun c => cycles_of_even G (F c) (hFG c) (hEven c)
+  choose L hL hcount using fun c => zQ G (F c) (hFG c) (hEven c)
   refine ⟨Finset.univ.toList.flatMap L, ?_, ?_⟩
   · intro c hc
     obtain ⟨x, _, hx⟩ := List.mem_flatMap.mp hc
@@ -1405,7 +1403,7 @@ lemma cdc (G : SimpleGraph V) (hG : ∀ e ∈ G.edgeSet, ¬ G.IsBridge e) :
         exact Finset.mem_map.mpr ⟨e', Finset.mem_filter.mpr ⟨Finset.mem_univ _,hc⟩, rfl⟩
     rw [List.filter_flatMap, List.length_flatMap]
     simp_rw [hcount, hmem]
-    rw [← sum_toFinset_nodup _ (Finset.nodup_toList _), Finset.toList_toFinset, ← Finset.sum_filter]
+    rw [← zm _ (Finset.nodup_toList _), Finset.toList_toFinset, ← Finset.sum_filter]
     simpa using hP.1 e'
 
 end Simple

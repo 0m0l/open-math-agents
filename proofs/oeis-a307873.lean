@@ -12,6 +12,12 @@ in every interval [10^(2j), 10^(2j+1)) for large j by the prime number theorem i
 progressions, adapted from the kitPNT section shared by several proofs on main
 (for example proofs/Erdos980.erdos_980.variants.erdos_two.lean).
 -/
+-- Note on changes from the merged version: the prime number theorem in arithmetic progressions
+-- named above is no longer used; intervals now gets the primes directly from the convergence in
+-- newman_real plus the Chebyshev bound on psi - theta. Removed: RI_sub (unused), tail_bound_exp
+-- and head_bound_exp (replaced by the added bound_exp), taub (with section tauberian) and
+-- tendsto_psiAP. Rewritten (proof only, statements unchanged): newman_core, intervals.
+-- Added: bound_exp.
 section kitPNT
 
 
@@ -140,14 +146,6 @@ theorem RI_add {f g : ℂ → ℂ} {x0 x1 y0 y1 : ℝ} (hf : RIable f x0 x1 y0 y
   unfold RI
   rw [intervalIntegral.integral_add hf.1 hg.1, intervalIntegral.integral_add hf.2.1 hg.2.1,
     intervalIntegral.integral_add hf.2.2.1 hg.2.2.1, intervalIntegral.integral_add hf.2.2.2 hg.2.2.2]
-  ring
-
-theorem RI_sub {f g : ℂ → ℂ} {x0 x1 y0 y1 : ℝ} (hf : RIable f x0 x1 y0 y1)
-    (hg : RIable g x0 x1 y0 y1) :
-    RI (fun z => f z - g z) x0 x1 y0 y1 = RI f x0 x1 y0 y1 - RI g x0 x1 y0 y1 := by
-  unfold RI
-  rw [intervalIntegral.integral_sub hf.1 hg.1, intervalIntegral.integral_sub hf.2.1 hg.2.1,
-    intervalIntegral.integral_sub hf.2.2.1 hg.2.2.1, intervalIntegral.integral_sub hf.2.2.2 hg.2.2.2]
   ring
 
 theorem RI_const_mul (k : ℂ) (f : ℂ → ℂ) (x0 x1 y0 y1 : ℝ) :
@@ -300,23 +298,11 @@ theorem rpow_neg_mul_exp {X σ : ℝ} (hX : 0 < X) :
   simp only [mul_neg, Real.exp_eq_one_iff]
   ring
 
-theorem tail_bound_exp (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
-    {z : ℂ} (hz : 0 < z.re) {X : ℝ} (hX : 1 ≤ X) :
-    ‖Gint a z - GX a X z‖ * Real.exp (z.re * Real.log X) ≤ B / z.re := by
-  have h := mul_le_mul_of_nonneg_right (tail_bound hmeas hbd hz hX)
-    (Real.exp_pos (z.re * Real.log X)).le
-  calc _ ≤ _ := h
-    _ = B / z.re * (X ^ (-z.re) * Real.exp (z.re * Real.log X)) := by ring
-    _ = B / z.re := by rw [rpow_neg_mul_exp (by linarith), mul_one]
-
-theorem head_bound_exp (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
-    {z : ℂ} (hz : z.re < 0) {X : ℝ} (hX : 1 ≤ X) :
-    ‖GX a X z‖ * Real.exp (z.re * Real.log X) ≤ B / (-z.re) := by
-  have h := mul_le_mul_of_nonneg_right (head_bound hbd hz hX)
-    (Real.exp_pos (z.re * Real.log X)).le
-  calc _ ≤ _ := h
-    _ = B / (-z.re) * (X ^ (-z.re) * Real.exp (z.re * Real.log X)) := by ring
-    _ = B / (-z.re) := by rw [rpow_neg_mul_exp (by linarith), mul_one]
+theorem bound_exp {p k σ X : ℝ} (h : p ≤ B * (X ^ (-σ) / k)) (hX : 0 < X) :
+    p * Real.exp (σ * Real.log X) ≤ B / k := by
+  have := mul_le_mul_of_nonneg_right h (Real.exp_pos (σ * Real.log X)).le
+  rwa [show B * (X ^ (-σ) / k) * Real.exp (σ * Real.log X) =
+    B / k * (X ^ (-σ) * Real.exp (σ * Real.log X)) by ring, rpow_neg_mul_exp hX, mul_one] at this
 
 theorem GX_differentiable (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
     {X : ℝ} (hX : 1 ≤ X) : Differentiable ℂ (GX a X) := by
@@ -521,16 +507,13 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
   have hX1 : 1 ≤ X := hX.le
   set f : ℂ → ℂ := fun z => G z * KN L R z / z with hfdef
   set g : ℂ → ℂ := fun z => GX a X z * KN L R z / z with hgdef
-  have hP1 : RI f (-δ) R (-R) R = 2 * Real.pi * I * G 0 := by
-    have := RI_pole (H := fun z => G z * KN L R z) hδ hR hδR hU hDU
-      (hG.mul (KN_differentiable L R).differentiableOn)
-    rw [KN_zero, mul_one] at this
-    exact this
-  have hP2 : RI g (-R) R (-R) R = 2 * Real.pi * I * GX a X 0 := by
-    have := RI_pole (H := fun z => GX a X z * KN L R z) hR hR le_rfl isOpen_univ (subset_univ _)
-      ((GX_differentiable hmeas hbd hX1).mul (KN_differentiable L R)).differentiableOn
-    rw [KN_zero, mul_one] at this
-    exact this
+  have hP1 : RI f (-δ) R (-R) R = 2 * Real.pi * I * G 0 :=
+    (RI_pole (H := fun z => G z * KN L R z) hδ hR hδR hU hDU
+      (hG.mul (KN_differentiable L R).differentiableOn)).trans (by rw [KN_zero, mul_one])
+  have hP2 : RI g (-R) R (-R) R = 2 * Real.pi * I * GX a X 0 :=
+    (RI_pole (H := fun z => GX a X z * KN L R z) hR hR le_rfl isOpen_univ (subset_univ _)
+      ((GX_differentiable hmeas hbd hX1).mul (KN_differentiable L R)).differentiableOn).trans
+        (by rw [KN_zero, mul_one])
   have hfc : ContinuousOn f ([[-δ, R]] ×ℂ [[-R, R]] \ {0}) := by
     apply ContinuousOn.div ((hG.continuousOn.mono (sdiff_subset.trans hDU)).mul
       (KN_differentiable L R).continuous.continuousOn) continuousOn_id
@@ -546,22 +529,17 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
   have hRmD : R ∈ [[-δ, R]] := right_mem_uIcc
   have hRδ : -R ≤ -δ := by linarith
   
-  have fb1 : IntervalIntegrable (fun x : ℝ => f (x + ((-R : ℝ) : ℂ) * I)) volume (-δ) 0 :=
-    ii_h hfc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hmRm hmR0)
-  have fb2 : IntervalIntegrable (fun x : ℝ => f (x + ((-R : ℝ) : ℂ) * I)) volume 0 R :=
-    ii_h hfc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hmRm hmR0)
-  have ft1 : IntervalIntegrable (fun x : ℝ => f (x + (R : ℂ) * I)) volume (-δ) 0 :=
-    ii_h hfc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hRm hR0)
-  have ft2 : IntervalIntegrable (fun x : ℝ => f (x + (R : ℂ) * I)) volume 0 R :=
-    ii_h hfc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hRm hR0)
-  have gb1 : IntervalIntegrable (fun x : ℝ => g (x + ((-R : ℝ) : ℂ) * I)) volume (-R) 0 :=
-    ii_h hgc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hmRm hmR0)
-  have gb2 : IntervalIntegrable (fun x : ℝ => g (x + ((-R : ℝ) : ℂ) * I)) volume 0 R :=
-    ii_h hgc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hmRm hmR0)
-  have gt1 : IntervalIntegrable (fun x : ℝ => g (x + (R : ℂ) * I)) volume (-R) 0 :=
-    ii_h hgc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hRm hR0)
-  have gt2 : IntervalIntegrable (fun x : ℝ => g (x + (R : ℂ) * I)) volume 0 R :=
-    ii_h hgc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hRm hR0)
+  have fb : ∀ c ∈ [[-R, R]], c ≠ 0 →
+      IntervalIntegrable (fun x : ℝ => f (x + (c : ℂ) * I)) volume (-δ) 0 ∧
+      IntervalIntegrable (fun x : ℝ => f (x + (c : ℂ) * I)) volume 0 R ∧
+      IntervalIntegrable (fun x : ℝ => g (x + (c : ℂ) * I)) volume (-R) 0 ∧
+      IntervalIntegrable (fun x : ℝ => g (x + (c : ℂ) * I)) volume 0 R := fun c hc hc0 =>
+    ⟨ii_h hfc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hc hc0),
+      ii_h hfc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hc hc0),
+      ii_h hgc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hc hc0),
+      ii_h hgc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hc hc0)⟩
+  obtain ⟨fb1, fb2, gb1, gb2⟩ := fb _ hmRm hmR0
+  obtain ⟨ft1, ft2, gt1, gt2⟩ := fb _ hRm hR0
   have fr : IntervalIntegrable (fun y : ℝ => f ((R : ℂ) + y * I)) volume (-R) R :=
     ii_v hfc (fun y hy => memv hRmD hy hR0)
   have gr : IntervalIntegrable (fun y : ℝ => g ((R : ℂ) + y * I)) volume (-R) R :=
@@ -593,7 +571,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
       simp only [hfdef, hgdef, hGeq z h1]; ring
     rw [e]
     have := pt_gen (L := L) (R := R) (P := Gint a z - GX a X z) (z := z)
-      (tail_bound_exp hmeas hbd h1 hX1) (q_top hR h3 (by rw [abs_of_pos h1]; exact h2))
+      (bound_exp (tail_bound hmeas hbd h1 hX1) (by linarith)) (q_top hR h3 (by rw [abs_of_pos h1]; exact h2))
       (by rw [← h3]; exact abs_im_le_norm z) hR (by positivity)
     calc _ ≤ _ := this
       _ = 3 * B / R ^ 2 := by rw [abs_of_pos h1]; have := h1.ne'; field_simp
@@ -604,7 +582,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
       simp only [hfdef, hgdef, hGeq z h1']; ring
     rw [e]
     have := pt_gen (L := L) (R := R) (P := Gint a z - GX a X z) (z := z)
-      (tail_bound_exp hmeas hbd h1' hX1) (q_box hR (by rw [h1, abs_of_pos hR]) h3)
+      (bound_exp (tail_bound hmeas hbd h1' hX1) (by linarith)) (q_box hR (by rw [h1, abs_of_pos hR]) h3)
       (by have := abs_re_le_norm z; rw [h1, abs_of_pos hR] at this; exact this) hR (by norm_num)
     calc _ ≤ _ := this
       _ = 5 * B / R ^ 2 := by rw [h1]; field_simp
@@ -614,7 +592,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
     have hzn : R ≤ ‖z‖ := by rw [← h3]; exact abs_im_le_norm z
     rcases lt_or_eq_of_le h2 with h2 | h2
     · have := pt_gen (L := L) (R := R) (P := GX a X z) (z := z)
-        (head_bound_exp hbd h2 hX1) (q_top hR h3 hzR) hzn hR (by positivity)
+        (bound_exp (head_bound hbd h2 hX1) (by linarith)) (q_top hR h3 hzR) hzn hR (by positivity)
       calc _ ≤ _ := this
         _ = 3 * B / R ^ 2 := by
           rw [abs_of_neg h2]; have : z.re ≠ 0 := by linarith
@@ -628,7 +606,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
     intro z h1 h3
     have h1' : z.re < 0 := by linarith
     have := pt_gen (L := L) (R := R) (P := GX a X z) (z := z)
-      (head_bound_exp hbd h1' hX1) (q_box hR (by rw [h1, abs_neg, abs_of_pos hR]) h3)
+      (bound_exp (head_bound hbd h1' hX1) (by linarith)) (q_box hR (by rw [h1, abs_neg, abs_of_pos hR]) h3)
       (by have := abs_re_le_norm z; rw [h1, abs_neg, abs_of_pos hR] at this; exact this) hR
       (by norm_num)
     calc _ ≤ _ := this
@@ -666,33 +644,25 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
       _ = 5 * M * Real.exp (-(δ * L)) / δ := by ring
   
   have habsR : |(-R)| = R := by rw [abs_neg, abs_of_pos hR]
-  have n1 : ‖∫ x in (0 : ℝ)..R, (f (x + ((-R : ℝ) : ℂ) * I) - g (x + ((-R : ℝ) : ℂ) * I))‖ ≤
-      3 * B / R ^ 2 * (R - 0) :=
-    nb hR.le (fun x hx => pA _ (by simpa using hx.1) (by simpa using hx.2) (by simpa using habsR))
-  have n2 : ‖∫ x in (0 : ℝ)..R, (f (x + (R : ℂ) * I) - g (x + (R : ℂ) * I))‖ ≤
-      3 * B / R ^ 2 * (R - 0) :=
-    nb hR.le (fun x hx => pA _ (by simpa using hx.1) (by simpa using hx.2)
-      (by simp [abs_of_pos hR]))
+  have n1 : ∀ c : ℝ, |c| = R →
+      ‖∫ x in (0 : ℝ)..R, (f (x + (c : ℂ) * I) - g (x + (c : ℂ) * I))‖ ≤ 3 * B / R ^ 2 * (R - 0) ∧
+      ‖∫ x in (-δ)..0, f (x + (c : ℂ) * I)‖ ≤ 3 * M / (R ^ 2 * L) * (0 - -δ) ∧
+      ‖∫ x in (-R)..0, g (x + (c : ℂ) * I)‖ ≤ 3 * B / R ^ 2 * (0 - -R) := fun c hc =>
+    ⟨nb hR.le (fun x hx => pA _ (by simpa using hx.1) (by simpa using hx.2) (by simpa using hc)),
+      nb (by linarith) (fun x hx => pF _ (by simpa using hx.1.le) (by simpa using hx.2)
+        (by simpa using hc)),
+      nb (by linarith) (fun x hx => pH _ (by simpa using hx.1.le) (by simpa using hx.2)
+        (by simpa using hc))⟩
   have n3 : ‖∫ y in (-R)..R, (f ((R : ℂ) + y * I) - g ((R : ℂ) + y * I))‖ ≤
       5 * B / R ^ 2 * (R - -R) :=
     nb (by linarith) (fun y hy => pAv _ (by simp) (by simpa using abs_le.mpr ⟨hy.1.le, hy.2⟩))
-  have n4 : ‖∫ x in (-δ)..0, f (x + ((-R : ℝ) : ℂ) * I)‖ ≤ 3 * M / (R ^ 2 * L) * (0 - -δ) :=
-    nb (by linarith) (fun x hx => pF _ (by simpa using hx.1.le) (by simpa using hx.2)
-      (by simpa using habsR))
-  have n5 : ‖∫ x in (-δ)..0, f (x + (R : ℂ) * I)‖ ≤ 3 * M / (R ^ 2 * L) * (0 - -δ) :=
-    nb (by linarith) (fun x hx => pF _ (by simpa using hx.1.le) (by simpa using hx.2)
-      (by simp [abs_of_pos hR]))
   have n6 : ‖∫ y in (-R)..R, f (((-δ : ℝ) : ℂ) + y * I)‖ ≤
       5 * M * Real.exp (-(δ * L)) / δ * (R - -R) :=
     nb (by linarith) (fun y hy => pFv _ (by simp) (by simpa using abs_le.mpr ⟨hy.1.le, hy.2⟩))
-  have n7 : ‖∫ x in (-R)..0, g (x + ((-R : ℝ) : ℂ) * I)‖ ≤ 3 * B / R ^ 2 * (0 - -R) :=
-    nb (by linarith) (fun x hx => pH _ (by simpa using hx.1.le) (by simpa using hx.2)
-      (by simpa using habsR))
-  have n8 : ‖∫ x in (-R)..0, g (x + (R : ℂ) * I)‖ ≤ 3 * B / R ^ 2 * (0 - -R) :=
-    nb (by linarith) (fun x hx => pH _ (by simpa using hx.1.le) (by simpa using hx.2)
-      (by simp [abs_of_pos hR]))
   have n9 : ‖∫ y in (-R)..R, g (((-R : ℝ) : ℂ) + y * I)‖ ≤ 5 * B / R ^ 2 * (R - -R) :=
     nb (by linarith) (fun y hy => pHv _ (by simp) (by simpa using abs_le.mpr ⟨hy.1.le, hy.2⟩))
+  obtain ⟨n2, n5, n8⟩ := n1 R (abs_of_pos hR)
+  obtain ⟨n1, n4, n7⟩ := n1 (-R) habsR
   have hnorm : ‖2 * Real.pi * I * (G 0 - GX a X 0)‖ = 2 * Real.pi * ‖G 0 - GX a X 0‖ := by
     rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos Real.pi_pos]
@@ -766,156 +736,6 @@ theorem newman_real (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
   simp_rw [this, intervalIntegral.integral_ofReal, ofReal_re]
 
 end newmanthm
-
-section tauberian
-
-theorem taub {S : ℝ → ℝ} {c l : ℝ} (hc : 0 < c) (hmono : Monotone S)
-    (hI : Tendsto (fun X => ∫ x in (1 : ℝ)..X, (S x / x - c) / x) atTop (𝓝 l)) :
-    Tendsto (fun x => S x / x) atTop (𝓝 c) := by
-  set F : ℝ → ℝ := fun x => (S x / x - c) / x with hF
-  set I : ℝ → ℝ := fun X => ∫ x in (1 : ℝ)..X, F x with hIdef
-  have hii : ∀ p q : ℝ, 0 < p → 0 < q → IntervalIntegrable F volume p q := by
-    intro p q hp hq
-    have h0 : ∀ x ∈ [[p, q]], x ≠ 0 := by
-      intro x hx
-      rcases le_total p q with h | h
-      · rw [uIcc_of_le h] at hx; linarith [hx.1]
-      · rw [uIcc_of_ge h] at hx; linarith [hx.1]
-    have h1 : IntervalIntegrable (fun x => S x * (x⁻¹ * x⁻¹)) volume p q :=
-      (hmono.intervalIntegrable).mul_continuousOn
-        ((continuousOn_inv₀.mono (fun x hx => h0 x hx)).mul
-          (continuousOn_inv₀.mono (fun x hx => h0 x hx)))
-    have h2 : IntervalIntegrable (fun x : ℝ => c * x⁻¹) volume p q :=
-      (ContinuousOn.intervalIntegrable
-        (continuousOn_const.mul (continuousOn_inv₀.mono (fun x hx => h0 x hx))))
-    refine (h1.sub h2).congr ?_
-    intro x _
-    simp only [hF]
-    ring
-  have hdiff : ∀ p q : ℝ, 1 ≤ p → 1 ≤ q → I q - I p = ∫ x in p..q, F x := by
-    intro p q hp hq
-    exact intervalIntegral.integral_interval_sub_left (hii 1 q one_pos (by linarith))
-      (hii 1 p one_pos (by linarith))
-  have hC : ∀ μ : ℝ, 0 < μ → Tendsto (fun x => I (μ * x) - I x) atTop (𝓝 0) := by
-    intro μ hμ
-    have := (hI.comp (tendsto_id.const_mul_atTop hμ)).sub hI
-    simpa using this
-  
-  have up : ∀ ε > 0, ∀ᶠ x in atTop, S x / x ≤ c + ε := by
-    intro ε hε
-    by_contra h
-    rw [not_eventually] at h
-    set μ := 1 + ε / (2 * c) with hμ
-    have hμ1 : 1 < μ := by have : 0 < ε / (2 * c) := by positivity
-                           linarith
-    have hμ0 : 0 < μ := by linarith
-    set d := (c + ε) / μ - c with hd
-    have hdpos : 0 < d := by
-      rw [hd, sub_pos, lt_div_iff₀ hμ0, hμ]
-      field_simp
-      nlinarith
-    set κ := d * (μ - 1) / μ with hκ
-    have hκpos : 0 < κ := by positivity
-    obtain ⟨x, hxS, hxC, hx1⟩ :=
-      (h.and_eventually (((hC μ hμ0).eventually (eventually_lt_nhds hκpos)).and
-        (eventually_ge_atTop 1))).exists
-    have hx0 : 0 < x := by linarith
-    have hxS' : (c + ε) * x < S x := by
-      rw [not_le, lt_div_iff₀ hx0] at hxS; exact hxS
-    have hxle : x ≤ μ * x := by nlinarith
-    have hge : κ ≤ ∫ t in x..μ * x, F t := by
-      have hm := intervalIntegral.integral_mono_on hxle
-        (intervalIntegrable_const (c := d / (μ * x))) (hii x (μ * x) hx0 (by positivity)) ?_
-      · rw [intervalIntegral.integral_const, smul_eq_mul] at hm
-        refine le_trans (le_of_eq ?_) hm
-        rw [hκ]; field_simp
-      · intro t ht
-        have ht0 : 0 < t := by linarith [ht.1]
-        have hSt : (c + ε) * x < S t := lt_of_lt_of_le hxS' (hmono ht.1)
-        have h2 : d ≤ S t / t - c := by
-          rw [hd, sub_le_sub_iff_right, div_le_div_iff₀ hμ0 ht0]
-          have : (c + ε) * t ≤ (c + ε) * (μ * x) := by
-            apply mul_le_mul_of_nonneg_left ht.2; linarith
-          nlinarith
-        have h3 : d / (μ * x) ≤ d / t := div_le_div_of_nonneg_left hdpos.le ht0 ht.2
-        have h4 : d / t ≤ (S t / t - c) / t := div_le_div_of_nonneg_right h2 ht0.le
-        simp only [hF]
-        linarith
-    have := hdiff x (μ * x) hx1 (by nlinarith)
-    simp only [hIdef] at hxC this
-    linarith
-  
-  have lo : ∀ ε > 0, ε < c → ∀ᶠ x in atTop, c - ε ≤ S x / x := by
-    intro ε hε hεc
-    by_contra h
-    rw [not_eventually] at h
-    set μ := 1 + ε / (2 * c) with hμ
-    have hμ1 : 1 < μ := by have : 0 < ε / (2 * c) := by positivity
-                           linarith
-    have hμ0 : 0 < μ := by linarith
-    set d := c - (c - ε) * μ with hd
-    have hdpos : 0 < d := by
-      rw [hd, hμ]
-      have : (c - ε) * (1 + ε / (2 * c)) = c - ε / 2 - ε ^ 2 / (2 * c) := by field_simp; ring
-      rw [this]
-      have : 0 < ε ^ 2 / (2 * c) := by positivity
-      linarith
-    set κ := d * (1 - μ⁻¹) with hκ
-    have hκpos : 0 < κ := by
-      have : μ⁻¹ < 1 := inv_lt_one_of_one_lt₀ hμ1
-      have : 0 < 1 - μ⁻¹ := by linarith
-      positivity
-    have hC' : Tendsto (fun y => I (μ⁻¹ * y) - I y) atTop (𝓝 0) := hC μ⁻¹ (inv_pos.mpr hμ0)
-    obtain ⟨y, hyS, hyC, hy1⟩ :=
-      (h.and_eventually ((hC'.eventually (eventually_lt_nhds hκpos)).and
-        (eventually_ge_atTop μ))).exists
-    have hy0 : 0 < y := by linarith
-    set x := μ⁻¹ * y with hxdef
-    have hx0 : 0 < x := by positivity
-    have hx1 : 1 ≤ x := by
-      rw [hxdef, ← div_eq_inv_mul, le_div_iff₀ hμ0]; linarith
-    have hyx : y = μ * x := by rw [hxdef]; field_simp
-    have hyS' : S y < (c - ε) * y := by
-      rw [not_le, div_lt_iff₀ hy0] at hyS; exact hyS
-    have hxle : x ≤ y := by rw [hyx]; nlinarith
-    have hle : ∫ t in x..y, F t ≤ -κ := by
-      have hm := intervalIntegral.integral_mono_on hxle (hii x y hx0 hy0)
-        (intervalIntegrable_const (c := -d / y)) ?_
-      · rw [intervalIntegral.integral_const, smul_eq_mul] at hm
-        refine le_trans hm (le_of_eq ?_)
-        rw [hκ, hyx]; field_simp
-      · intro t ht
-        have ht0 : 0 < t := by linarith [ht.1]
-        have hSt : S t < (c - ε) * y := lt_of_le_of_lt (hmono ht.2) hyS'
-        have hyt : y ≤ μ * t := by rw [hyx]; nlinarith [ht.1]
-        have h2 : S t / t - c ≤ -d := by
-          rw [hd, div_sub' ht0.ne', div_le_iff₀ ht0]
-          have : (c - ε) * y ≤ (c - ε) * (μ * t) :=
-            mul_le_mul_of_nonneg_left hyt (by linarith)
-          nlinarith
-        have h3 : (S t / t - c) / t ≤ -d / t := div_le_div_of_nonneg_right h2 ht0.le
-        have h4 : -d / t ≤ -d / y := by
-          rw [neg_div, neg_div, neg_le_neg_iff]
-          exact div_le_div_of_nonneg_left hdpos.le ht0 ht.2
-        simp only [hF]
-        linarith
-    have := hdiff x y hx1 (by linarith)
-    simp only [hIdef] at hyC this
-    linarith
-  rw [tendsto_order]
-  constructor
-  · intro a' ha'
-    set ε := min ((c - a') / 2) (c / 2) with hε
-    have hε0 : 0 < ε := lt_min (by linarith) (by linarith)
-    have hεc : ε < c := lt_of_le_of_lt (min_le_right _ _) (by linarith)
-    have hεa : ε < c - a' := lt_of_le_of_lt (min_le_left _ _) (by linarith)
-    filter_upwards [lo ε hε0 hεc] with x hx
-    linarith
-  · intro a' ha'
-    filter_upwards [up ((a' - c) / 2) (by linarith)] with x hx
-    linarith
-
-end tauberian
 
 section application
 
@@ -1075,15 +895,6 @@ theorem Gq_eq (b : ZMod q) (hb : IsUnit b) {z : ℂ} (hz : 0 < z.re) :
   field_simp
   ring
 
-theorem tendsto_psiAP (b : ZMod q) (hb : IsUnit b) :
-    Tendsto (fun x => psiAP b x / x) atTop (𝓝 (q.totient : ℝ)⁻¹) := by
-  have hc : 0 < (q.totient : ℝ)⁻¹ := by
-    have : 0 < q.totient := Nat.totient_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne q))
-    positivity
-  exact taub hc (psiAP_mono b)
-    (newman_real (A_measurable b) (fun x hx => A_bound b hx) Uq_open (fun z hz => mem_Uq hz)
-      (Gq_differentiableOn b) (fun z hz => Gq_eq b hb hz))
-
 end application
 end OMAproof
 end kitPNT
@@ -1125,34 +936,70 @@ lemma gap_cost {x y : ℕ} (hxy : x ≤ y)
 lemma intervals : ∀ᶠ b : ℕ in atTop, ∃ p : ℕ, b^2 < p ∧ p ≤ 9*b^2 ∧
     p.Prime ∧ (p:ZMod 11) = 6 := by
   obtain ⟨C,hC⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
-  have H := tendsto_psiAP (6:ZMod 11) (by decide)
-  have hφ : (11:ℕ).totient = 10 := by decide
-  rw [hφ] at H
-  obtain ⟨r,hr⟩ := eventually_atTop.mp (H.eventually_lt_const (by norm_num : ((10:ℕ):ℝ)⁻¹ < 1/5))
-  obtain ⟨s,hs⟩ := eventually_atTop.mp (H.eventually_const_lt (by norm_num : (1:ℝ)/12 < ((10:ℕ):ℝ)⁻¹))
-  obtain ⟨N,hN⟩ := exists_nat_gt (max (max r s) (6*|C|))
-  filter_upwards [eventually_ge_atTop (N+1)] with b hb
-  have hBr : (N:ℝ) < b := by exact_mod_cast (show N < b by omega)
-  have hB : (1:ℝ) ≤ b := by exact_mod_cast (show 1 ≤ b by omega)
-  have hx : r ≤ (b:ℝ)^2 := by
-    have := (le_max_left r s).trans (le_max_left (max r s) (6*|C|))
-    nlinarith
-  have hy : s ≤ 9*(b:ℝ)^2 := by
-    have := (le_max_right r s).trans (le_max_left (max r s) (6*|C|))
-    nlinarith
-  have hx' := (div_lt_iff₀ (by positivity)).mp (hr _ hx)
-  have hy' := (lt_div_iff₀ (by positivity)).mp (hs _ hy)
+  set S := psiAP (6 : ZMod 11)
+  set c : ℝ := ((11:ℕ).totient : ℝ)⁻¹ with hc
+  have hm : Monotone S := psiAP_mono _
+  have hc0 : 0 < c := by rw [hc, show (11:ℕ).totient = 10 by decide]; norm_num
+  have hii : ∀ p q : ℝ, 0 < p → 0 < q →
+      IntervalIntegrable (fun x => (S x / x - c) / x) MeasureTheory.volume p q := by
+    intro p q hp hq
+    have h0 : ∀ x ∈ Set.uIcc p q, x ≠ 0 := fun x hx => (lt_of_lt_of_le (lt_min hp hq) hx.1).ne'
+    refine (((hm).intervalIntegrable.mul_continuousOn
+      (continuousOn_inv₀.mono h0)).sub (intervalIntegrable_const (c := c))).mul_continuousOn
+      (continuousOn_inv₀.mono h0) |>.congr fun x _ => by simp only [div_eq_mul_inv]
+  have hT : Tendsto (fun x => ∫ t in x..2*x, (S t / t - c) / t) atTop (𝓝 0) := by
+    have hI := newman_real (A_measurable _) (fun x hx => A_bound (6 : ZMod 11) hx) Uq_open
+      (fun z hz => mem_Uq hz) (Gq_differentiableOn _) (fun z hz => Gq_eq _ (by decide) hz)
+    have := (hI.comp (tendsto_id.const_mul_atTop two_pos)).sub hI
+    rw [sub_self] at this
+    refine this.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with x hx
+    exact intervalIntegral.integral_interval_sub_left (hii 1 _ one_pos (by positivity))
+      (hii 1 x one_pos hx)
+  have hb : Tendsto (fun b : ℕ => (b:ℝ)^2) atTop atTop :=
+    (tendsto_pow_atTop two_ne_zero).comp tendsto_natCast_atTop_atTop
+  obtain ⟨N,hN⟩ := exists_nat_gt (6*|C|/c)
+  filter_upwards [hb.eventually (hT.eventually (gt_mem_nhds (by positivity : 0 < c/4))),
+    hb.eventually ((hT.comp (tendsto_id.const_mul_atTop (by norm_num : (0:ℝ) < 9/2))).eventually
+      (lt_mem_nhds (by linarith : -(c/9) < 0))), eventually_gt_atTop N] with b h1 h2 hbN
   by_contra! hn
   have hg := gap_cost (x := b^2) (y := 9*b^2) (by omega) hn
-  have hh := hC (9*(b:ℝ)^2)
   push_cast at hg
-  have he : Real.sqrt (9*(b:ℝ)^2) = 3*b := by
-    rw [show 9*(b:ℝ)^2 = (3*(b:ℝ))^2 by ring, Real.sqrt_sq (by positivity)]
-  rw [he] at hh
-  have hc := le_max_right (max r s) (6*|C|)
-  have hc' := le_abs_self C
-  nlinarith [mul_lt_mul_of_pos_right (show 6*C < (b:ℝ) by linarith) (show 0 < (b:ℝ) by linarith)]
-
+  have hbN' : 6*|C|/c < b := hN.trans (by exact_mod_cast hbN)
+  rw [div_lt_iff₀ hc0] at hbN'
+  have hb0 : (0:ℝ) < b := by exact_mod_cast Nat.zero_lt_of_lt hbN
+  set x := (b:ℝ)^2 with hxd
+  have hx : 0 < x := by positivity
+  have hh : _ ≤ C*(3*b) := (hC (9*x)).trans_eq (by
+    rw [hxd, show 9*(b:ℝ)^2 = (3*b)^2 by ring, Real.sqrt_sq (by positivity)])
+  have he : S (9*x) ≤ S x + c/2*x := by
+    nlinarith [le_abs_self C, Chebyshev.theta_le_psi (9*x)]
+  rcases le_or_gt (3*c*x) (S x) with hs | hs
+  · have := intervalIntegral.integral_mono_on (by linarith : x ≤ 2*x)
+      (intervalIntegrable_const (c := c/(4*x))) (hii _ _ hx (by linarith)) fun t ht => by
+        have ht0 : 0 < t := hx.trans_le ht.1
+        have h4 : c/(4*x)*t ≤ c/2 := by
+          rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]; nlinarith [ht.2]
+        rw [le_div_iff₀ ht0, le_sub_iff_add_le, le_div_iff₀ ht0]
+        nlinarith [hm ht.1, ht.2]
+    rw [intervalIntegral.integral_const, smul_eq_mul,
+      show (2*x - x) * (c/(4*x)) = c/4 by field_simp; ring] at this
+    linarith
+  · have := intervalIntegral.integral_mono_on (by linarith : 9/2*x ≤ 2*(9/2*x))
+      (hii _ _ (by positivity) (by positivity)) (intervalIntegrable_const (c := -(2*c/81)/x))
+      fun t ht => by
+        have ht0 : 0 < t := by linarith [ht.1]
+        have h4 : S t / t ≤ 7*c/9 := by
+          rw [div_le_iff₀ ht0]; nlinarith [hm (show t ≤ 9*x by linarith [ht.2]), ht.1]
+        have h5 : -(2*c/9) ≤ -(2*c/81)/x*t := by
+          rw [neg_div, neg_mul, neg_le_neg_iff, div_mul_eq_mul_div, div_le_iff₀ hx]
+          nlinarith [ht.2]
+        rw [div_le_iff₀ ht0]
+        linarith
+    rw [intervalIntegral.integral_const, smul_eq_mul,
+      show (2*(9/2*x) - 9/2*x) * (-(2*c/81)/x) = -(c/9) by field_simp; ring] at this
+    simp only [Function.comp, id] at h2
+    linarith
 lemma composite {p j : ℕ} (hp : 11 < p) (hres : (p:ZMod 11) = 6)
     (hd : (Nat.digits 10 p).length = 2*j+1) (k : ℕ) : ¬(cat p k).Prime := by
   have hr : 9 * repunit k + 1 = 10^k := by

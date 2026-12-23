@@ -2,9 +2,9 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R1_H1_R2_H2
 
 -- Step Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R1.H1.R2.H2.R1.H4.R1.H1
 -- Shorter proof of the identical statement: port of the merged proof of Erdos142.erdos_142.variants.lower.R3.H2.R1.H2.R3.H1.R3.H4.R31.H1 on main.
--- Submitted by @McCune1 (LeanSolver). Original author credit stays with that proof.
 
 import Mathlib
+open ZMod
 
 
 namespace OMA.S43G
@@ -14,71 +14,71 @@ open Finset
 /-- The phase of the statement is the standard additive character of `ZMod q`. -/
 lemma phase {q : ℕ} [Fact q.Prime] (t : ZMod q) :
     Complex.exp (2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (q : ℂ)) =
-      (ZMod.stdAddChar t : ℂ) := by
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+      (stdAddChar t : ℂ) := by
+  rw [stdAddChar_apply, toCircle_apply]
 
 /-- Orthogonality of the characters `x ↦ χ (x * b)`. -/
 lemma orth {q : ℕ} [Fact q.Prime] (b : ZMod q) :
-    ∑ x : ZMod q, (ZMod.stdAddChar (x * b) : ℂ) = if b = 0 then (q : ℂ) else 0 := by
-  have h := AddChar.sum_mulShift b (ZMod.isPrimitive_stdAddChar q)
+    ∑ x : ZMod q, (stdAddChar (x * b) : ℂ) = if b = 0 then (q : ℂ) else 0 := by
+  have h := AddChar.sum_mulShift b (isPrimitive_stdAddChar q)
   simpa [ZMod.card] using h
 
 /-- The squared modulus of a character sum, expanded as a double sum. -/
 lemma nsq {q : ℕ} [Fact q.Prime] {ι : Type} [Fintype ι] (t : ι → ZMod q) :
-    ((‖∑ i, (ZMod.stdAddChar (t i) : ℂ)‖ : ℝ) : ℂ) ^ 2 =
-      ∑ i, ∑ j, (ZMod.stdAddChar (t i - t j) : ℂ) := by
-  rw [← Complex.mul_conj', map_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
+    ((‖∑ i, (stdAddChar (t i) : ℂ)‖ : ℝ) : ℂ) ^ 2 =
+      ∑ i, ∑ j, (stdAddChar (t i - t j) : ℂ) := by
+  rw [← Complex.mul_conj', map_sum, sum_mul]
+  refine sum_congr rfl fun i _ => ?_
+  rw [mul_sum]
+  refine sum_congr rfl fun j _ => ?_
   rw [← AddChar.map_neg_eq_conj, ← AddChar.map_add_eq_mul, sub_eq_add_neg]
 
 lemma sum4_swap {α β : Type} [Fintype α] [Fintype β] (F : α → α → β → β → ℂ) :
     ∑ r, ∑ s, ∑ i, ∑ j, F r s i j = ∑ i, ∑ j, ∑ r, ∑ s, F r s i j := by
   calc ∑ r, ∑ s, ∑ i, ∑ j, F r s i j = ∑ r, ∑ i, ∑ s, ∑ j, F r s i j :=
-        Finset.sum_congr rfl fun r _ => Finset.sum_comm
-    _ = ∑ i, ∑ r, ∑ s, ∑ j, F r s i j := Finset.sum_comm
+        sum_congr rfl fun r _ => sum_comm
+    _ = ∑ i, ∑ r, ∑ s, ∑ j, F r s i j := sum_comm
     _ = ∑ i, ∑ r, ∑ j, ∑ s, F r s i j :=
-        Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun r _ => Finset.sum_comm
-    _ = ∑ i, ∑ j, ∑ r, ∑ s, F r s i j := Finset.sum_congr rfl fun i _ => Finset.sum_comm
+        sum_congr rfl fun i _ => sum_congr rfl fun r _ => sum_comm
+    _ = ∑ i, ∑ j, ∑ r, ∑ s, F r s i j := sum_congr rfl fun i _ => sum_comm
 
 /-- Second moment on `(ZMod q)^2` for a finite family of points `(a i, b i)`: the second
 moment of the Fourier transform of the family is `q ^ 2` times the number of coincidences. -/
 theorem graph_sq {q : ℕ} [Fact q.Prime] {ι : Type} [Fintype ι] (a b : ι → ZMod q) :
     ((∑ r : ZMod q, ∑ s : ZMod q,
-        ‖∑ i, (ZMod.stdAddChar (r * a i + s * b i) : ℂ)‖ ^ 2 : ℝ) : ℂ) =
+        ‖∑ i, (stdAddChar (r * a i + s * b i) : ℂ)‖ ^ 2 : ℝ) : ℂ) =
       (q : ℂ) ^ 2 * ∑ i, ∑ j, (if a i = a j ∧ b i = b j then (1 : ℂ) else 0) := by
   classical
   have key : ∀ i j : ι, ∑ r : ZMod q, ∑ s : ZMod q,
-      (ZMod.stdAddChar ((r * a i + s * b i) - (r * a j + s * b j)) : ℂ) =
+      (stdAddChar ((r * a i + s * b i) - (r * a j + s * b j)) : ℂ) =
       (q : ℂ) ^ 2 * (if a i = a j ∧ b i = b j then (1 : ℂ) else 0) := by
     intro i j
     have h1 : ∀ r s : ZMod q,
-        (ZMod.stdAddChar ((r * a i + s * b i) - (r * a j + s * b j)) : ℂ) =
-        (ZMod.stdAddChar (r * (a i - a j)) : ℂ) * (ZMod.stdAddChar (s * (b i - b j)) : ℂ) := by
+        (stdAddChar ((r * a i + s * b i) - (r * a j + s * b j)) : ℂ) =
+        (stdAddChar (r * (a i - a j)) : ℂ) * (stdAddChar (s * (b i - b j)) : ℂ) := by
       intro r s
       rw [← AddChar.map_add_eq_mul]
       congr 1
       ring
     simp_rw [h1]
-    rw [← Finset.sum_mul_sum, orth, orth]
+    rw [← sum_mul_sum, orth, orth]
     by_cases ha : a i = a j <;> by_cases hb : b i = b j <;> simp [ha, hb, sub_eq_zero, sq]
   push_cast
   simp_rw [nsq]
   rw [sum4_swap]
-  simp_rw [key, ← Finset.mul_sum]
+  simp_rw [key, ← mul_sum]
 
 /-- The square of the graph transform is the transform of the family of sums of pairs. -/
 lemma fourth {q : ℕ} [Fact q.Prime] (ξ : ZMod q → ZMod q) (r s : ZMod q) :
-    ‖∑ h : ZMod q, (ZMod.stdAddChar (r * h + s * ξ h) : ℂ)‖ ^ 4 =
+    ‖∑ h : ZMod q, (stdAddChar (r * h + s * ξ h) : ℂ)‖ ^ 4 =
       ‖∑ x : ZMod q × ZMod q,
-        (ZMod.stdAddChar (r * (x.1 + x.2) + s * (ξ x.1 + ξ x.2)) : ℂ)‖ ^ 2 := by
+        (stdAddChar (r * (x.1 + x.2) + s * (ξ x.1 + ξ x.2)) : ℂ)‖ ^ 2 := by
   have hprod : (∑ x : ZMod q × ZMod q,
-        (ZMod.stdAddChar (r * (x.1 + x.2) + s * (ξ x.1 + ξ x.2)) : ℂ)) =
-      (∑ h : ZMod q, (ZMod.stdAddChar (r * h + s * ξ h) : ℂ)) *
-        (∑ h : ZMod q, (ZMod.stdAddChar (r * h + s * ξ h) : ℂ)) := by
-    rw [Fintype.sum_prod_type, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun h1 _ => Finset.sum_congr rfl fun h2 _ => ?_
+        (stdAddChar (r * (x.1 + x.2) + s * (ξ x.1 + ξ x.2)) : ℂ)) =
+      (∑ h : ZMod q, (stdAddChar (r * h + s * ξ h) : ℂ)) *
+        (∑ h : ZMod q, (stdAddChar (r * h + s * ξ h) : ℂ)) := by
+    rw [Fintype.sum_prod_type, sum_mul_sum]
+    refine sum_congr rfl fun h1 _ => sum_congr rfl fun h2 _ => ?_
     rw [← AddChar.map_add_eq_mul]
     congr 1
     ring
@@ -87,11 +87,11 @@ lemma fourth {q : ℕ} [Fact q.Prime] (ξ : ZMod q → ZMod q) (r s : ZMod q) :
 
 /-- Squared modulus of the Fourier transform of the graph of `ξ`. -/
 noncomputable def G {q : ℕ} [Fact q.Prime] (ξ : ZMod q → ZMod q) (r s : ZMod q) : ℝ :=
-  ‖∑ h : ZMod q, (ZMod.stdAddChar (r * h + s * ξ h) : ℂ)‖ ^ 2
+  ‖∑ h : ZMod q, (stdAddChar (r * h + s * ξ h) : ℂ)‖ ^ 2
 
 /-- Number of additive quadruples of the graph of `ξ`. -/
 def Q {q : ℕ} [Fact q.Prime] (ξ : ZMod q → ZMod q) : ℕ :=
-  ((Finset.univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
+  ((univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
     (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
       ξ r.1 + ξ r.2.1 = ξ r.2.2.1 + ξ r.2.2.2)).card
 
@@ -108,12 +108,12 @@ lemma sum_G {q : ℕ} [Fact q.Prime] (ξ : ZMod q → ZMod q) :
   have hrow : ∀ i : ZMod q,
       (∑ j : ZMod q, if i = j ∧ ξ i = ξ j then (1 : ℂ) else 0) = 1 := by
     intro i
-    rw [Finset.sum_eq_single i]
+    rw [sum_eq_single i]
     · simp
     · intro j _ hj
       simp [Ne.symm hj]
     · intro h
-      exact absurd (Finset.mem_univ i) h
+      exact absurd (mem_univ i) h
   simp_rw [hrow]
   simp [ZMod.card]
   ring
@@ -123,7 +123,7 @@ lemma sum_G_sq {q : ℕ} [Fact q.Prime] (ξ : ZMod q → ZMod q) :
     ∑ r : ZMod q, ∑ s : ZMod q, G ξ r s ^ 2 = (q : ℝ) ^ 2 * (Q ξ : ℝ) := by
   have h4 : ∀ r s : ZMod q, G ξ r s ^ 2 =
       ‖∑ x : ZMod q × ZMod q,
-        (ZMod.stdAddChar (r * (x.1 + x.2) + s * (ξ x.1 + ξ x.2)) : ℂ)‖ ^ 2 := by
+        (stdAddChar (r * (x.1 + x.2) + s * (ξ x.1 + ξ x.2)) : ℂ)‖ ^ 2 := by
     intro r s
     rw [← fourth ξ r s]
     unfold G
@@ -132,12 +132,12 @@ lemma sum_G_sq {q : ℕ} [Fact q.Prime] (ξ : ZMod q → ZMod q) :
   unfold Q
   apply Complex.ofReal_injective
   rw [graph_sq (fun x : ZMod q × ZMod q => x.1 + x.2) (fun x => ξ x.1 + ξ x.2)]
-  rw [Finset.card_filter]
+  rw [card_filter]
   push_cast
   simp only [Fintype.sum_prod_type]
   congr 1
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-    Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => ?_
+  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ =>
+    sum_congr rfl fun c _ => sum_congr rfl fun d _ => ?_
   split_ifs <;> simp
 
 /-- The row `s = 0` of the graph transform. -/

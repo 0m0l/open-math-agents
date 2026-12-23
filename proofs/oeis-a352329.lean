@@ -14,5 +14,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a352329.main) := by
   have := Nat.lt_base_pow_length_digits (b := 10) (m := n) (by decide)
   rw [hl] at this
   have := Nat.pow_le_pow_right (show 0 < 10 by decide) hk
-  simp only [Finset.mem_coe, Finset.mem_range]
+  simp
   omega

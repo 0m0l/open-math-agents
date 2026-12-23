@@ -1,12 +1,11 @@
 import OMAStatements.S_mo_247975
-
 open OMA.S_mo_247975
 open Set
 
 theorem OMA.solution : type_of% @OMA.S_mo_247975.main := by
   rintro ⟨Φ, f, g, hf, hg, _, h⟩
-  have h0 : (0 : ℝ) ∈ Icc 0 1 := by constructor <;> norm_num
-  have h1 : (1 : ℝ) ∈ Icc 0 1 := by constructor <;> norm_num
+  have h0 : (0 : ℝ) ∈ Icc 0 1 := by norm_num
+  have h1 : (1 : ℝ) ∈ Icc 0 1 := by norm_num
   have hfne : f 1 ≠ f 0 := by
     intro he
     have ha := h 1 h1 1 h1
@@ -23,11 +22,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_247975.main := by
       uIcc (k 0) (k 1) ⊆ k '' Icc 0 1 := by
     have hm : uIcc (0 : ℝ) 1 = Icc 0 1 := uIcc_of_le (by norm_num)
     rw [← hm]
-    exact intermediate_value_uIcc (hm.symm ▸ hk)
+    exact intermediate_value_uIcc (by simpa [hm] using hk)
   let d := min |f 1 - f 0| (|g 1 - g 0| / 4)
   have hd : 0 < d := by
-    apply lt_min (abs_pos.mpr (sub_ne_zero.mpr hfne))
-    exact div_pos (abs_pos.mpr (sub_ne_zero.mpr hgne)) (by norm_num)
+    dsimp [d]
+    positivity
   have hdf : d ≤ |f 1 - f 0| := min_le_left _ _
   have hdg : d ≤ |g 1 - g 0| / 4 := min_le_right _ _
   let t := if f 0 ≤ f 1 then d else -d

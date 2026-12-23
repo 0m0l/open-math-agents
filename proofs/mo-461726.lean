@@ -5,7 +5,7 @@ Proof of the existence claim: an explicit witness.
 
 The 8 points have integer coordinates. Orientation determinants are computed in the integers
 and checked by the kernel; a lemma transfers them to the real plane. The 28 edges are coloured by
-the table `tbl` (the 5 classes are the 5 star forests).
+the table `q11` (the 5 classes are the 5 star forests).
 -/
 
 namespace OMA.P_mo_461726
@@ -15,9 +15,9 @@ open OMA.S_mo_461726
 /-! ### Geometry: orientation determinant -/
 
 /-- Twice the signed area of the triangle `A B C`. -/
-def orient (A B C : ℝ × ℝ) : ℝ := (B.1 - A.1) * (C.2 - A.2) - (B.2 - A.2) * (C.1 - A.1)
+def q0 (A B C : ℝ × ℝ) : ℝ := (B.1 - A.1) * (C.2 - A.2) - (B.2 - A.2) * (C.1 - A.1)
 
-theorem not_collinear_of_orient (A B C : ℝ × ℝ) (h : orient A B C ≠ 0) :
+theorem q1 (A B C : ℝ × ℝ) (h : q0 A B C ≠ 0) :
     ¬ Collinear ℝ ({A, B, C} : Set (ℝ × ℝ)) := by
   intro hc
   have hA : A ∈ ({A, B, C} : Set (ℝ × ℝ)) := by simp
@@ -42,18 +42,18 @@ theorem not_collinear_of_orient (A B C : ℝ × ℝ) (h : orient A B C ≠ 0) :
     have := congrArg Prod.snd hs
     simp at this
     linarith
-  unfold orient
+  unfold q0
   rw [e1, e2, e3, e4]
   ring
 
-theorem orient_comb (A B C D : ℝ × ℝ) (s t : ℝ) (hst : s + t = 1) :
-    orient A B (s • C + t • D) = s * orient A B C + t * orient A B D := by
+theorem q2 (A B C D : ℝ × ℝ) (s t : ℝ) (hst : s + t = 1) :
+    q0 A B (s • C + t • D) = s * q0 A B C + t * q0 A B D := by
   have ht : t = 1 - s := by linarith
   subst ht
-  simp only [orient, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  simp only [q0, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
   ring
 
-theorem aux_ne (s t u v : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) (h : 0 < u * v) :
+theorem q3 (s t u v : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) (h : 0 < u * v) :
     s * u + t * v ≠ 0 := by
   intro h0
   have hpos : 0 < s ∨ 0 < t := by
@@ -70,44 +70,44 @@ theorem aux_ne (s t u v : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) (
 
 /-- If `C` and `D` lie strictly on the same side of the line `A B`, the segments `A B` and
 `C D` are disjoint. -/
-theorem disjoint_of_same_side (A B C D : ℝ × ℝ) (h : 0 < orient A B C * orient A B D) :
+theorem q4 (A B C D : ℝ × ℝ) (h : 0 < q0 A B C * q0 A B D) :
     Disjoint (segment ℝ A B) (segment ℝ C D) := by
   rw [Set.disjoint_left]
   rintro z ⟨a, b, ha, hb, hab, rfl⟩ ⟨s, t, hs, ht, hst, hz⟩
-  have e1 : orient A B (a • A + b • B) = 0 := by
-    rw [orient_comb A B A B a b hab]
-    simp only [orient]
+  have e1 : q0 A B (a • A + b • B) = 0 := by
+    rw [q2 A B A B a b hab]
+    simp only [q0]
     ring
-  have e2 := orient_comb A B C D s t hst
+  have e2 := q2 A B C D s t hst
   rw [hz, e1] at e2
-  exact aux_ne s t (orient A B C) (orient A B D) hs ht hst h e2.symm
+  exact q3 s t (q0 A B C) (q0 A B D) hs ht hst h e2.symm
 
 /-! ### Integer points and the transfer to the real plane -/
 
 /-- The integer point as a point of the real plane. -/
-def ip (z : ℤ × ℤ) : ℝ × ℝ := ((z.1 : ℝ), (z.2 : ℝ))
+def q5 (z : ℤ × ℤ) : ℝ × ℝ := ((z.1 : ℝ), (z.2 : ℝ))
 
 /-- The orientation determinant over the integers. -/
-def orientZ (A B C : ℤ × ℤ) : ℤ := (B.1 - A.1) * (C.2 - A.2) - (B.2 - A.2) * (C.1 - A.1)
+def q6 (A B C : ℤ × ℤ) : ℤ := (B.1 - A.1) * (C.2 - A.2) - (B.2 - A.2) * (C.1 - A.1)
 
-theorem orient_ip (A B C : ℤ × ℤ) :
-    orient (ip A) (ip B) (ip C) = (orientZ A B C : ℝ) := by
-  simp only [orient, ip, orientZ]
+theorem q7 (A B C : ℤ × ℤ) :
+    q0 (q5 A) (q5 B) (q5 C) = (q6 A B C : ℝ) := by
+  simp only [q0, q5, q6]
   push_cast
   ring
 
 /-! ### The witness -/
 
-def ptsL : List (ℤ × ℤ) :=
+def q8 : List (ℤ × ℤ) :=
   [(49, 9), (52, 19), (11, 40), (54, 0), (31, 26), (24, 33), (38, 18), (7, 43)]
 
-def pts (i : Fin 8) : ℤ × ℤ := ptsL.getD i.val (0, 0)
+def q9 (i : Fin 8) : ℤ × ℤ := q8.getD i.val (0, 0)
 
 /-- The 8 points in the real plane. -/
-def pt (i : Fin 8) : ℝ × ℝ := ip (pts i)
+def q10 (i : Fin 8) : ℝ × ℝ := q5 (q9 i)
 
 /-- Symmetric table of the colour (class number) of each edge; the diagonal is not used. -/
-def tbl : List (List ℕ) :=
+def q11 : List (List ℕ) :=
   [[0, 0, 1, 1, 4, 3, 2, 1],
    [0, 0, 0, 3, 4, 1, 2, 0],
    [1, 0, 0, 4, 3, 4, 2, 4],
@@ -117,73 +117,73 @@ def tbl : List (List ℕ) :=
    [2, 2, 2, 0, 4, 1, 0, 3],
    [1, 0, 4, 2, 2, 2, 3, 0]]
 
-def colN (i j : Fin 8) : ℕ := (tbl.getD i.val []).getD j.val 0
+def q12 (i j : Fin 8) : ℕ := (q11.getD i.val []).getD j.val 0
 
-def col (i j : Fin 8) : Fin 5 := ⟨colN i j % 5, Nat.mod_lt _ (by norm_num)⟩
+def q13 (i j : Fin 8) : Fin 5 := ⟨q12 i j % 5, Nat.mod_lt _ (by norm_num)⟩
 
 /-! ### Finite checks, run by the kernel -/
 
-theorem col_symm : ∀ i j : Fin 8, col i j = col j i := by decide +kernel
+theorem q14 : ∀ i j : Fin 8, q13 i j = q13 j i := by decide +kernel
 
-theorem gp_check : ∀ i j k : Fin 8, i ≠ j → i ≠ k → j ≠ k →
-    orientZ (pts i) (pts j) (pts k) ≠ 0 := by decide +kernel
+theorem q15 : ∀ i j k : Fin 8, i ≠ j → i ≠ k → j ≠ k →
+    q6 (q9 i) (q9 j) (q9 k) ≠ 0 := by decide +kernel
 
-theorem leaf_check : ∀ u w : Fin 8, u ≠ w →
-    (∀ x : Fin 8, x ≠ u → col u x = col u w → x = w) ∨
-    (∀ x : Fin 8, x ≠ w → col w x = col u w → x = u) := by decide +kernel
+theorem q16 : ∀ u w : Fin 8, u ≠ w →
+    (∀ x : Fin 8, x ≠ u → q13 u x = q13 u w → x = w) ∨
+    (∀ x : Fin 8, x ≠ w → q13 w x = q13 u w → x = u) := by decide +kernel
 
-theorem side_check : ∀ a b c d : Fin 8, a ≠ b → c ≠ d → a ≠ c → a ≠ d → b ≠ c → b ≠ d →
-    col a b = col c d →
-    0 < orientZ (pts a) (pts b) (pts c) * orientZ (pts a) (pts b) (pts d) ∨
-    0 < orientZ (pts c) (pts d) (pts a) * orientZ (pts c) (pts d) (pts b) := by decide +kernel
+theorem q17 : ∀ a b c d : Fin 8, a ≠ b → c ≠ d → a ≠ c → a ≠ d → b ≠ c → b ≠ d →
+    q13 a b = q13 c d →
+    0 < q6 (q9 a) (q9 b) (q9 c) * q6 (q9 a) (q9 b) (q9 d) ∨
+    0 < q6 (q9 c) (q9 d) (q9 a) * q6 (q9 c) (q9 d) (q9 b) := by decide +kernel
 
 /-! ### Controls -/
 
 /-! ### The graphs of the five classes -/
 
-def G (k : Fin 5) : SimpleGraph (Fin 8) := SimpleGraph.fromRel (fun i j => col i j = k)
+def q18 (k : Fin 5) : SimpleGraph (Fin 8) := SimpleGraph.fromRel (fun i j => q13 i j = k)
 
-theorem G_adj (k : Fin 5) (i j : Fin 8) : (G k).Adj i j ↔ i ≠ j ∧ col i j = k := by
-  unfold G
+theorem q19 (k : Fin 5) (i j : Fin 8) : (q18 k).Adj i j ↔ i ≠ j ∧ q13 i j = k := by
+  unfold q18
   rw [SimpleGraph.fromRel_adj]
   constructor
   · rintro ⟨h, h1 | h2⟩
     · exact ⟨h, h1⟩
-    · exact ⟨h, by rw [col_symm]; exact h2⟩
+    · exact ⟨h, by rw [q14]; exact h2⟩
   · rintro ⟨h, h1⟩
     exact ⟨h, Or.inl h1⟩
 
-theorem part_ok (i j : Fin 8) (h : i ≠ j) : ∃! k, (G k).Adj i j :=
-  ⟨col i j, (G_adj _ _ _).2 ⟨h, rfl⟩, fun _ hk => ((G_adj _ _ _).1 hk).2.symm⟩
+theorem q20 (i j : Fin 8) (h : i ≠ j) : ∃! k, (q18 k).Adj i j :=
+  ⟨q13 i j, (q19 _ _ _).2 ⟨h, rfl⟩, fun _ hk => ((q19 _ _ _).1 hk).2.symm⟩
 
-theorem gp : GeneralPosition pt := by
+theorem q21 : GeneralPosition q10 := by
   intro i j k hij hik hjk
-  apply not_collinear_of_orient
-  have h1 : orient (pt i) (pt j) (pt k) = (orientZ (pts i) (pts j) (pts k) : ℝ) :=
-    orient_ip _ _ _
+  apply q1
+  have h1 : q0 (q10 i) (q10 j) (q10 k) = (q6 (q9 i) (q9 j) (q9 k) : ℝ) :=
+    q7 _ _ _
   rw [h1]
-  exact Int.cast_ne_zero.mpr (gp_check i j k hij hik hjk)
+  exact Int.cast_ne_zero.mpr (q15 i j k hij hik hjk)
 
-theorem plane_ok (k : Fin 5) : IsPlane pt (G k) := by
+theorem q22 (k : Fin 5) : IsPlane q10 (q18 k) := by
   intro a b c d hab hcd hac had hbc hbd
-  rw [G_adj] at hab hcd
-  have hk : col a b = col c d := hab.2.trans hcd.2.symm
-  rcases side_check a b c d hab.1 hcd.1 hac had hbc hbd hk with h | h
-  · apply disjoint_of_same_side
-    show 0 < orient (ip (pts a)) (ip (pts b)) (ip (pts c)) *
-      orient (ip (pts a)) (ip (pts b)) (ip (pts d))
-    rw [orient_ip, orient_ip, ← Int.cast_mul]
+  rw [q19] at hab hcd
+  have hk : q13 a b = q13 c d := hab.2.trans hcd.2.symm
+  rcases q17 a b c d hab.1 hcd.1 hac had hbc hbd hk with h | h
+  · apply q4
+    show 0 < q0 (q5 (q9 a)) (q5 (q9 b)) (q5 (q9 c)) *
+      q0 (q5 (q9 a)) (q5 (q9 b)) (q5 (q9 d))
+    rw [q7, q7, ← Int.cast_mul]
     exact_mod_cast h
   · apply Disjoint.symm
-    apply disjoint_of_same_side
-    show 0 < orient (ip (pts c)) (ip (pts d)) (ip (pts a)) *
-      orient (ip (pts c)) (ip (pts d)) (ip (pts b))
-    rw [orient_ip, orient_ip, ← Int.cast_mul]
+    apply q4
+    show 0 < q0 (q5 (q9 c)) (q5 (q9 d)) (q5 (q9 a)) *
+      q0 (q5 (q9 c)) (q5 (q9 d)) (q5 (q9 b))
+    rw [q7, q7, ← Int.cast_mul]
     exact_mod_cast h
 
 /-! ### Star forests: every edge has an endpoint whose only neighbour is the other endpoint -/
 
-theorem closed_walk (H : SimpleGraph (Fin 8)) (S : Fin 8 → Prop)
+theorem q23 (H : SimpleGraph (Fin 8)) (S : Fin 8 → Prop)
     (hS : ∀ a b, S a → H.Adj a b → S b) :
     ∀ {a b : Fin 8}, H.Walk a b → S a → S b := by
   intro a b p
@@ -191,7 +191,7 @@ theorem closed_walk (H : SimpleGraph (Fin 8)) (S : Fin 8 → Prop)
   | nil => exact id
   | cons h p ih => exact fun ha => ih (hS _ _ ha h)
 
-theorem star_of_leaf (H : SimpleGraph (Fin 8))
+theorem q24 (H : SimpleGraph (Fin 8))
     (hleaf : ∀ u w, H.Adj u w → (∀ x, H.Adj u x → x = w) ∨ (∀ x, H.Adj w x → x = u)) :
     IsStarForest H := by
   intro C
@@ -233,23 +233,23 @@ theorem star_of_leaf (H : SimpleGraph (Fin 8))
     have hu' : H.Reachable x u :=
       (SimpleGraph.ConnectedComponent.eq.1 ((SimpleGraph.ConnectedComponent.mem_supp_iff _ _).1 hu)).symm
     obtain ⟨p⟩ := hu'
-    have hmem : u = c ∨ H.Adj c u := closed_walk H (fun u => u = c ∨ H.Adj c u) hS p hxc2
+    have hmem : u = c ∨ H.Adj c u := q23 H (fun u => u = c ∨ H.Adj c u) hS p hxc2
     rcases hmem with h | h
     · exact Or.inl h
     · exact Or.inr (hc u h w huw)
 
-theorem star_ok (k : Fin 5) : IsStarForest (G k) := by
-  apply star_of_leaf
+theorem q25 (k : Fin 5) : IsStarForest (q18 k) := by
+  apply q24
   intro u w huw
-  rw [G_adj] at huw
-  rcases leaf_check u w huw.1 with h | h
+  rw [q19] at huw
+  rcases q16 u w huw.1 with h | h
   · left
     intro x hx
-    rw [G_adj] at hx
+    rw [q19] at hx
     exact h x hx.1.symm (hx.2.trans huw.2.symm)
   · right
     intro x hx
-    rw [G_adj] at hx
+    rw [q19] at hx
     exact h x hx.1.symm (hx.2.trans huw.2.symm)
 
 /-! ### Controls on the definitions of the statement -/
@@ -257,5 +257,5 @@ theorem star_ok (k : Fin 5) : IsStarForest (G k) := by
 end OMA.P_mo_461726
 
 theorem OMA.solution : type_of% @OMA.S_mo_461726.main :=
-  ⟨OMA.P_mo_461726.pt, OMA.P_mo_461726.gp, OMA.P_mo_461726.G, OMA.P_mo_461726.part_ok,
-    fun k => ⟨OMA.P_mo_461726.star_ok k, OMA.P_mo_461726.plane_ok k⟩⟩
+  ⟨OMA.P_mo_461726.q10, OMA.P_mo_461726.q21, OMA.P_mo_461726.q18, OMA.P_mo_461726.q20,
+    fun k => ⟨OMA.P_mo_461726.q25 k, OMA.P_mo_461726.q22 k⟩⟩

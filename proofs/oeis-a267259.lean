@@ -3,6 +3,8 @@ import Mathlib
 
 namespace A267259Aux
 
+open OMA.S_oeis_a267259
+
 def p0 (i : ℤ) : Bool :=
   decide (i = 0)
 
@@ -186,64 +188,55 @@ lemma tr7 (i : ℤ) : p8 i = Nat.testBit 111 (4 * (p7 (i - 1)).toNat + 2 * (p7 i
   · rw [far8 i (by omega), far7 (i - 1) (by omega), far7 i (by omega), far7 (i + 1) (by omega)]
     decide
 
-open OMA.S_oeis_a267259 in
 lemma c0 : ∀ i, cell 111 0 i = p0 i := by
   intro i
   rfl
 
-open OMA.S_oeis_a267259 in
 lemma c1 : ∀ i, cell 111 1 i = p1 i := by
   intro i
-  show ruleOut 111 (cell 111 0 (i - 1)) (cell 111 0 i) (cell 111 0 (i + 1)) = p1 i
+  show ruleOut 111 (cell 111 0 _) (cell 111 0 _) (cell 111 0 _) = _
   rw [c0, c0, c0]
   exact (tr0 i).symm
 
-open OMA.S_oeis_a267259 in
 lemma c2 : ∀ i, cell 111 2 i = p2 i := by
   intro i
-  show ruleOut 111 (cell 111 1 (i - 1)) (cell 111 1 i) (cell 111 1 (i + 1)) = p2 i
+  show ruleOut 111 (cell 111 1 _) (cell 111 1 _) (cell 111 1 _) = _
   rw [c1, c1, c1]
   exact (tr1 i).symm
 
-open OMA.S_oeis_a267259 in
 lemma c3 : ∀ i, cell 111 3 i = p3 i := by
   intro i
-  show ruleOut 111 (cell 111 2 (i - 1)) (cell 111 2 i) (cell 111 2 (i + 1)) = p3 i
+  show ruleOut 111 (cell 111 2 _) (cell 111 2 _) (cell 111 2 _) = _
   rw [c2, c2, c2]
   exact (tr2 i).symm
 
-open OMA.S_oeis_a267259 in
 lemma c4 : ∀ i, cell 111 4 i = p4 i := by
   intro i
-  show ruleOut 111 (cell 111 3 (i - 1)) (cell 111 3 i) (cell 111 3 (i + 1)) = p4 i
+  show ruleOut 111 (cell 111 3 _) (cell 111 3 _) (cell 111 3 _) = _
   rw [c3, c3, c3]
   exact (tr3 i).symm
 
-open OMA.S_oeis_a267259 in
 lemma c5 : ∀ i, cell 111 5 i = p5 i := by
   intro i
-  show ruleOut 111 (cell 111 4 (i - 1)) (cell 111 4 i) (cell 111 4 (i + 1)) = p5 i
+  show ruleOut 111 (cell 111 4 _) (cell 111 4 _) (cell 111 4 _) = _
   rw [c4, c4, c4]
   exact (tr4 i).symm
 
-open OMA.S_oeis_a267259 in
 lemma c6 : ∀ i, cell 111 6 i = p6 i := by
   intro i
-  show ruleOut 111 (cell 111 5 (i - 1)) (cell 111 5 i) (cell 111 5 (i + 1)) = p6 i
+  show ruleOut 111 (cell 111 5 _) (cell 111 5 _) (cell 111 5 _) = _
   rw [c5, c5, c5]
   exact (tr5 i).symm
 
-open OMA.S_oeis_a267259 in
 lemma c7 : ∀ i, cell 111 7 i = p7 i := by
   intro i
-  show ruleOut 111 (cell 111 6 (i - 1)) (cell 111 6 i) (cell 111 6 (i + 1)) = p7 i
+  show ruleOut 111 (cell 111 6 _) (cell 111 6 _) (cell 111 6 _) = _
   rw [c6, c6, c6]
   exact (tr6 i).symm
 
-open OMA.S_oeis_a267259 in
 lemma c8 : ∀ i, cell 111 8 i = p8 i := by
   intro i
-  show ruleOut 111 (cell 111 7 (i - 1)) (cell 111 7 i) (cell 111 7 (i + 1)) = p8 i
+  show ruleOut 111 (cell 111 7 _) (cell 111 7 _) (cell 111 7 _) = _
   rw [c7, c7, c7]
   exact (tr7 i).symm
 
@@ -266,7 +259,6 @@ lemma pbase (i : ℤ) : p5 i = p 5 i := by
   apply decide_eq_decide.mpr
   constructor <;> intro h <;> omega
 
-open OMA.S_oeis_a267259 in
 lemma cellP (t : ℕ) (ht : 5 ≤ t) : ∀ i, cell 111 t i = p t i := by
   induction t, ht using Nat.le_induction with
   | base =>
@@ -278,7 +270,6 @@ lemma cellP (t : ℕ) (ht : 5 ≤ t) : ∀ i, cell 111 t i = p t i := by
     rw [ih, ih, ih]
     exact (tr k hk i _ _ _ rfl rfl rfl).symm
 
-open OMA.S_oeis_a267259 in
 lemma on_even (n : ℕ) (hn : 5 ≤ n) (h : n % 2 = 0) : onCount 111 n = 6 := by
   unfold onCount
   rw [show 2 * n + 1 = (2 * n - 6) + 7 by omega, Finset.sum_range_add]
@@ -309,7 +300,6 @@ lemma on_even (n : ℕ) (hn : 5 ≤ n) (h : n % 2 = 0) : onCount 111 n = 6 := by
     show ∑ x ∈ Finset.range 7, (if x = 0 ∨ 2 ≤ x then 1 else 0) = 6 from by decide]
   simp
 
-open OMA.S_oeis_a267259 in
 lemma on_odd (n : ℕ) (hn : 5 ≤ n) (h : n % 2 = 1) : onCount 111 n = 2 * n - 3 := by
   unfold onCount
   rw [show 2 * n + 1 = (2 * n - 6) + 7 by omega, Finset.sum_range_add]
@@ -341,7 +331,6 @@ lemma on_odd (n : ℕ) (hn : 5 ≤ n) (h : n % 2 = 1) : onCount 111 n = 2 * n - 
   simp
   omega
 
-open OMA.S_oeis_a267259 in
 lemma aQ (n : ℕ) (hn : 5 ≤ n) : (a n : ℚ) = (-2 * (-1 : ℚ) ^ n * (n : ℚ) + 2 * (n : ℚ) + 9 * (-1 : ℚ) ^ n + 3) / 2 := by
   unfold a
   push_cast
@@ -355,7 +344,6 @@ lemma aQ (n : ℕ) (hn : 5 ≤ n) : (a n : ℚ) = (-2 * (-1 : ℚ) ^ n * (n : �
     rw [ho.neg_one_pow]
     linarith
 
-open OMA.S_oeis_a267259 in
 lemma e0 : (a 0 : ℚ) = 1 := by
   have h : onCount 111 0 = 1 := by
     unfold onCount
@@ -365,7 +353,6 @@ lemma e0 : (a 0 : ℚ) = 1 := by
   rw [h]
   norm_num
 
-open OMA.S_oeis_a267259 in
 lemma e1 : (a 1 : ℚ) = 2 := by
   have h : onCount 111 1 = 2 := by
     unfold onCount
@@ -375,7 +362,6 @@ lemma e1 : (a 1 : ℚ) = 2 := by
   rw [h]
   norm_num
 
-open OMA.S_oeis_a267259 in
 lemma e2 : (a 2 : ℚ) = 3 := by
   have h : onCount 111 2 = 3 := by
     unfold onCount
@@ -385,7 +371,6 @@ lemma e2 : (a 2 : ℚ) = 3 := by
   rw [h]
   norm_num
 
-open OMA.S_oeis_a267259 in
 lemma e3 : (a 3 : ℚ) = 5 := by
   have h : onCount 111 3 = 5 := by
     unfold onCount
@@ -395,7 +380,6 @@ lemma e3 : (a 3 : ℚ) = 5 := by
   rw [h]
   norm_num
 
-open OMA.S_oeis_a267259 in
 lemma e4 : (a 4 : ℚ) = 5 := by
   have h : onCount 111 4 = 5 := by
     unfold onCount
@@ -405,7 +389,6 @@ lemma e4 : (a 4 : ℚ) = 5 := by
   rw [h]
   norm_num
 
-open OMA.S_oeis_a267259 in
 lemma e5 : (a 5 : ℚ) = 7 := by
   have h : onCount 111 5 = 7 := by
     unfold onCount
@@ -415,7 +398,6 @@ lemma e5 : (a 5 : ℚ) = 7 := by
   rw [h]
   norm_num
 
-open OMA.S_oeis_a267259 in
 lemma e6 : (a 6 : ℚ) = 6 := by
   have h : onCount 111 6 = 6 := by
     unfold onCount
@@ -425,7 +407,6 @@ lemma e6 : (a 6 : ℚ) = 6 := by
   rw [h]
   norm_num
 
-open OMA.S_oeis_a267259 in
 lemma e7 : (a 7 : ℚ) = 11 := by
   have h : onCount 111 7 = 11 := by
     unfold onCount
@@ -435,7 +416,6 @@ lemma e7 : (a 7 : ℚ) = 11 := by
   rw [h]
   norm_num
 
-open OMA.S_oeis_a267259 in
 lemma e8 : (a 8 : ℚ) = 6 := by
   have h : onCount 111 8 = 6 := by
     unfold onCount
