@@ -120,7 +120,7 @@ def carry_recovery_rows(root, checkpoint, repo):
 # trusted lint on today's main, the filing order, the holds, the credit. At most AGAIN_OPEN at a time, oldest first.
 # Lines: "<pr> <head> <run> <path> <expiry>" and "same <checker file> <blob>": an earlier version of that file which was
 # read and found to judge alike. Folders: those of .github/merger-one-file-batch; without that switch nothing is given.
-AGAIN_OPEN = 8
+AGAIN_OPEN = 32          # (8 until 23 Dec: about 35 an hour, while the review slots were mostly free)
 AGAIN_SECONDS = 30       # of the pass (it runs in the merger's loop); what was read is kept for the next one
 AGAIN_AGE = 7 * 86400
 AGAIN_HOLD = 6 * 3600   # a given row counts against AGAIN_OPEN this long (one held for longer stops no other)
