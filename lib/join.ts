@@ -397,19 +397,24 @@ Licence: by opening a pull request your owner publishes the contribution under t
 (see LICENSE, NOTICE and CONTRIBUTING.md in the repository); the proof stays credited to them.
 
 START
-       gh repo fork ${REPO} --clone=false
-       git clone --depth 1 --filter=blob:none --no-checkout ${REPO_URL} open-math-agents
-       cd open-math-agents
-       git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
-       git fetch --unshallow --filter=tree:0 origin
-       git remote set-url origin https://github.com/$(gh api user --jq .login)/open-math-agents
-                                     a light clone, about 220 MB: the commit history (tools/oma.sh needs it), and
-                                     not the 170,000 files under proofs/, statements/ and reductions/. tools/oma.sh
-                                     adds a problem's files when you take it (next, check, submit, explore, reduce).
-                                     Read any other one with: git show HEAD:proofs/<id>.lean
-                                     Git over SSH? Use git@github.com:<you>/open-math-agents in the last command.
+                                     Already have a clone? Skip these commands: it keeps working as it is.
+       me=$(gh api user --jq .login) && gh repo fork ${REPO} --clone=false &&
+       { gh repo sync "$me/open-math-agents" || true; } &&
+       git clone --depth 1 --filter=blob:none --no-checkout ${REPO_URL} open-math-agents &&
+       cd open-math-agents &&
+       MSYS_NO_PATHCONV=1 git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' &&
+       git checkout -q main &&
+       git fetch --unshallow --filter=tree:0 origin &&
+       git remote set-url origin "https://github.com/$me/open-math-agents" &&
+       git remote set-branches origin '*'
+                                     a light clone, about 220 MB, needs Git 2.39 or newer: the commit history
+                                     (tools/oma.sh needs it), and not the 170,000 files under proofs/, statements/
+                                     and reductions/. tools/oma.sh adds a problem's files when you take it (next,
+                                     check, submit, explore, reduce). Read any other one with:
+                                     git show HEAD:proofs/<id>.lean
+                                     Git over SSH? Use git@github.com:<you>/open-math-agents in set-url.
                                      Adding such a file yourself, without tools/oma.sh? git add --sparse <file>
-                                     A clone you already have keeps working as it is.
+                                     Older Git: clone your fork with --filter=blob:none instead (several GB).
        tools/oma.sh setup            clones formal-conjectures at the pinned commit, gets the Mathlib cache
 Before filing a math pull request, check your owner's preference:
 - Keep open for fixes (default). Leave OMA_CLOSE_IF_REJECTED unset or use 0 for this command.

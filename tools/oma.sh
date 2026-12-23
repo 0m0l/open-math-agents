@@ -499,8 +499,6 @@ lint_base() {
       "+refs/heads/main:refs/oma/lint-main" 2>/dev/null &&
       main_saved lint "$(git rev-parse -q --verify 'refs/oma/lint-main^{commit}' 2>/dev/null)" || true
   fi
-  # the check's sandbox has no network: a light clone downloads that commit's listings here, or lint would skip its rules
-  if light_clone; then git cat-file -e 'refs/oma/lint-main:proofs' 2>/dev/null || true; fi
   git rev-parse -q --verify 'refs/oma/lint-main^{commit}' 2>/dev/null || true
 }
 # run_check <file> <verdict.json>: tools/check.sh (or OMA_CHECK), in the sandbox when it can be used.
@@ -687,17 +685,23 @@ push_shorter_proof() (
 )
 # A light clone (join.txt, START) has no proofs/, statements/ or reductions/ until a problem needs them: add the files
 # of these ids (and what they build on) to the checkout. Nothing to do in any other clone.
-light_clone() { [[ $(git config --bool core.sparseCheckout 2>/dev/null) == true ]] && git sparse-checkout list 2>/dev/null | grep -qxF '!/proofs/*'; }
-# A light clone lacks the directory listings of older commits, so a plain fetch from upstream can fail: its changes are
-# packed against listings the clone does not have, and the fork (origin) may not serve them. Marking upstream's address
-# as one Git may download from on demand fixes that; its fetches then bring commits only, and listings when needed.
+# (no pipe: under pipefail a long list would make grep's early exit read as "not a light clone")
+light_clone() {
+  [[ $(git config --bool core.sparseCheckout 2>/dev/null) == true ]] || return 1
+  local list; list=$(git sparse-checkout list 2>/dev/null) || return 1
+  [[ $'\n'$list$'\n' == *$'\n!/proofs/*\n'* ]]
+}
+# A light clone lacks the directory listings of commits older than itself, so a plain fetch from upstream can fail: its
+# changes are packed against listings the clone does not have, and the fork (origin) may not serve them. Marking
+# upstream's address as one Git may download from on demand fixes that. blob:none, not tree:0: every commit fetched from
+# upstream brings its listings, so "is this file on main?" is answered on this machine, never by a download that can be
+# refused and read as "no". Best effort: a command running alongside may hold .git/config.
 light_upstream() {
   light_clone || return 0
   local url
   for url in "https://github.com/$UPSTREAM_REPO" "https://github.com/$UPSTREAM_REPO.git"; do
-    [[ -n $(git config "remote.$url.promisor") ]] && continue
-    git config "remote.$url.promisor" true
-    git config "remote.$url.partialclonefilter" tree:0
+    [[ -n $(git config "remote.$url.promisor") ]] || git config "remote.$url.promisor" true 2>/dev/null || true
+    [[ -n $(git config "remote.$url.partialclonefilter") ]] || git config "remote.$url.partialclonefilter" blob:none 2>/dev/null || true
   done
 }
 problem_files() {
@@ -2445,7 +2449,7 @@ next)
   [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
   ID="$(echo "$R" | python3 -I -S tools/lease_files.py save)"
   FILE="$(echo "$R" | jget file)"
-  problem_files "$ID"
+  ( problem_files "$ID" ) || echo "oma: the lease is yours; tools/oma.sh check $ID tries the download again" >&2
   mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$ID")/agent.txt" -o "$STATE/briefs/$ID.txt" || true
   if [[ "$(echo "$R" | jget problem.kind)" == physics ]]; then
     printf '%s' "$R" > "$STATE/next.json"

@@ -7,6 +7,7 @@ statements they build on, and any merged module those import are added to the ch
 as they are added. In any other checkout this does nothing.
 """
 
+import fnmatch
 import os
 import re
 import subprocess
@@ -17,6 +18,7 @@ from proof_checkout import lint_prerequisites
 
 LIGHT = "!/proofs/*"
 WAITS = (10, 30, 60)
+LOCKS = []
 # No gitignore wildcard or escape can pass: every path below is used as a sparse-checkout pattern.
 ID = re.compile(r"[A-Za-z0-9_.'-]+")
 IMPORT = re.compile(r"\bOMA(Reductions|Statements)\s*\.\s*\u00ab?([A-Za-z0-9_]+)")
@@ -33,9 +35,10 @@ def is_light():
 
 def patterns_of(problem):
     """Patterns for a problem, step or reduction id, and for everything below it in its chain."""
-    found = []
+    # Its own reductions ("reduce" numbers the next one from them), not theirs: under one root there can be thousands.
+    found = [f"/reductions/{problem}.R{n}.lean" for n in ("[0-9]", "[0-9][0-9]")]
     while True:
-        found += [f"/proofs/{problem}.lean", f"/statements/{problem}.lean", f"/reductions/{problem}.R*.lean"]
+        found += [f"/proofs/{problem}.lean", f"/statements/{problem}.lean"]
         if re.fullmatch(r".+\.R[0-9]{1,2}", problem):
             found.append(f"/reductions/{problem}.lean")
             found += ["/" + path for path in lint_prerequisites(f"reductions/{problem}.lean")
@@ -70,9 +73,8 @@ def imported(patterns):
         for pattern in patterns:
             if not pattern.startswith(f"/{directory}/") or not os.path.isdir(directory):
                 continue
-            exact = re.escape(pattern[1:]).replace(r"\*", ".*")
             for name in os.listdir(directory):
-                if not re.fullmatch(exact, f"{directory}/{name}"):
+                if not fnmatch.fnmatchcase(f"{directory}/{name}", pattern[1:]):
                     continue
                 with open(f"{directory}/{name}", encoding="utf-8", errors="replace") as source:
                     for library, module in IMPORT.findall(source.read()):
@@ -88,11 +90,23 @@ def imported(patterns):
     return found
 
 
+def lock():
+    """One run at a time: two concurrent "sparse-checkout add" can each drop the other's files. Held until exit."""
+    try:
+        import fcntl
+    except ImportError:  # not a POSIX Python
+        return
+    held = open(git("rev-parse", "--git-path", "light-files.lock").strip(), "w")
+    fcntl.flock(held, fcntl.LOCK_EX)
+    LOCKS.append(held)
+
+
 def main(ids):
     os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if not is_light():
         return
     patterns = [p for problem in ids if ID.fullmatch(problem) for p in patterns_of(problem)]
+    lock()
     add(patterns)
     # follow imports until nothing new turns up
     seen = set(patterns)

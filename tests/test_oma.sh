@@ -768,6 +768,16 @@ check "light clone: the history is there, the three large folders are not" \
 python3 -B tools/light_files.py light.R1.H2
 check "light clone: a step brings its reduction, statement and imports" \
   '[ -f reductions/light.R1.lean ] && [ -f statements/light.lean ] && [ -f reductions/other-base.R1.lean ] && [ ! -e proofs/unrelated.lean ]'
+# many problems taken: a long pattern list must still read as a light clone (grep -q in a pipe did not)
+python3 -B tools/light_files.py $(seq -f 'many-%g' 1 600)
+python3 -B tools/light_files.py later
+check "light clone: only a problem's own reductions, not every one below its root" \
+  '! git sparse-checkout list | grep -qF "/reductions/light.R*"'
+echo '-- late' > "$T/late.lean"
+git -C "$T/repo" checkout -q main && cp "$T/late.lean" "$T/repo/proofs/late.lean" && git -C "$T/repo" add proofs/late.lean && git -C "$T/repo" commit -qm late && git -C "$T/repo" push -q origin HEAD:main
+git pull -q --ff-only origin main
+tools/oma.sh explore late >/dev/null 2>&1
+check "light clone: files still arrive when the pattern list is long" '[ -f proofs/late.lean ]'
 OUT="$(tools/oma.sh next --problem $PID 2>&1)"; RC=$?
 check "light clone: next writes the skeleton" '[ $RC -eq 0 ] && [ -f "proofs/$PID.lean" ]'
 echo '-- light' >> "proofs/$PID.lean"
