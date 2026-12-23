@@ -3,11 +3,64 @@ import Mathlib
 -- Credit: @pankajarm
 
 namespace X269w2A
-open OMA.S_mo_263173
+
+def IsSteinbergSymbol (F : Type) [Field F] (A : Type) [AddCommGroup A] (s : F → F → A) : Prop :=
+  (∀ a b c : F, a ≠ 0 → b ≠ 0 → c ≠ 0 → s (a * b) c = s a c + s b c) ∧
+  (∀ a b c : F, a ≠ 0 → b ≠ 0 → c ≠ 0 → s a (b * c) = s a b + s a c) ∧
+  (∀ a : F, a ≠ 0 → a ≠ 1 → s a (1 - a) = 0)
+
+def IsZ2Char (G : Type) [Group G] (χ : G → Bool) : Prop :=
+  ∀ g h : G, χ (g * h) = xor (χ g) (χ h)
+
+def grpCup2 {G : Type} (χ₁ χ₂ : G → Bool) (g h : G) : Bool :=
+  χ₁ g && χ₂ h
+
+def IsGrp2Cocycle2 (G : Type) [Group G] (ω : G → G → Bool) : Prop :=
+  ∀ x y z : G, xor (xor (ω y z) (ω (x * y) z)) (xor (ω x (y * z)) (ω x y)) = false
+
+def grpDelta2 (G : Type) [Group G] (η : G → Bool) (x y : G) : Bool :=
+  xor (xor (η y) (η (x * y))) (η x)
+
+def IsGrp2Coboundary2 (G : Type) [Group G] (ω : G → G → Bool) : Prop :=
+  ∃ η : G → Bool, ∀ x y : G, ω x y = grpDelta2 G η x y
+
+def Grp2Cohomologous2 (G : Type) [Group G] (ω ω' : G → G → Bool) : Prop :=
+  IsGrp2Coboundary2 G (fun x y => xor (ω x y) (ω' x y))
+
+def realSignChar (a : ℤ) (σ : Multiplicative (ZMod 2)) : Bool :=
+  decide (Multiplicative.toAdd σ = 1) && decide (a < 0)
+
+inductive Place where
+  | inf
+  | fin (p : ℕ)
+
+def pFreePart (p : ℕ) (a : ℤ) : ℤ :=
+  a / ((p : ℤ) ^ (a.natAbs.factorization p))
+
+noncomputable def hilbertSymZ (v : Place) (a b : ℤ) : ℤ :=
+  match v with
+  | Place.inf => if a < 0 ∧ b < 0 then -1 else 1
+  | Place.fin p =>
+    if hp : Nat.Prime p then
+      if p = 2 then
+        let m := a.natAbs.factorization 2
+        let n := b.natAbs.factorization 2
+        let u := pFreePart 2 a
+        let w := pFreePart 2 b
+        (if ZMod.χ₄ (u : ZMod 4) = -1 ∧ ZMod.χ₄ (w : ZMod 4) = -1 then -1 else 1) *
+          (ZMod.χ₈ (w : ZMod 8)) ^ m * (ZMod.χ₈ (u : ZMod 8)) ^ n
+      else
+        letI : Fact (Nat.Prime p) := ⟨hp⟩
+        let m := a.natAbs.factorization p
+        let n := b.natAbs.factorization p
+        let u := pFreePart p a
+        let w := pFreePart p b
+        ((-1 : ℤ) ^ (m * n * (p / 2))) * (legendreSym p u) ^ n * (legendreSym p w) ^ m
+    else 1
 
 
 theorem stein_part1 (F : Type) [Field F] (A : Type) [AddCommGroup A] (s : F → F → A)
-    (hs : OMA.S_mo_263173.IsSteinbergSymbol F A s) :
+    (hs : IsSteinbergSymbol F A s) :
     (∀ a : F, a ≠ 0 → s a (-a) = 0) ∧
     (∀ a b : F, a ≠ 0 → b ≠ 0 → s a b + s b a = 0) ∧
     (∀ a : F, a ≠ 0 → s a a = s a (-1)) ∧
@@ -1021,28 +1074,104 @@ theorem moore_exact (s_inf : Bool) (S : Finset ℕ) (hS : ∀ p ∈ S, Nat.Prime
   · simp [hp2]
 
 
+
+theorem bridge_real (a b : ℤ) : OMA.S_mo_263173.hilb .real a b = hilbertSymZ Place.inf a b := rfl
+
+theorem bridge_prime (p : ℕ) (a b : ℤ) :
+    OMA.S_mo_263173.hilb (.prime p) a b = hilbertSymZ (Place.fin p) a b := rfl
+
+/-- the place of the helper development matching a place of the statement -/
+def toPlace : OMA.S_mo_263173.QPlace → Place
+  | .real => Place.inf
+  | .prime p => Place.fin p
+
+theorem bridge (v : OMA.S_mo_263173.QPlace) (a b : ℤ) :
+    OMA.S_mo_263173.hilb v a b = hilbertSymZ (toPlace v) a b := by
+  cases v <;> rfl
+
+theorem xor4 (a b c d : Bool) : (a ^^ b ^^ c ^^ d) = xor (xor a b) (xor c d) := by
+  cases a <;> cases b <;> cases c <;> cases d <;> rfl
+
+theorem xor3 (a b c : Bool) : (a ^^ b ^^ c) = xor (xor b c) a := by
+  cases a <;> cases b <;> cases c <;> rfl
+
+theorem cob_iff {G : Type} [Group G] (ω : G → G → Bool) :
+    OMA.S_mo_263173.IsCoboundary2 ω ↔ IsGrp2Coboundary2 G ω := by
+  unfold OMA.S_mo_263173.IsCoboundary2 IsGrp2Coboundary2 grpDelta2
+  refine exists_congr fun η => forall₂_congr fun x y => ?_
+  rw [xor3]
+
+theorem kummer_eq (a : ℤ) : OMA.S_mo_263173.kummerSign a = realSignChar a := by
+  funext σ
+  unfold OMA.S_mo_263173.kummerSign realSignChar
+  have : decide (σ ≠ 1) = decide (Multiplicative.toAdd σ = 1) := by revert σ; decide
+  rw [this, Bool.and_comm]
+
+theorem moore_bridge (ε : ℤ) (S : Finset ℕ) (hε : ε = 1 ∨ ε = -1) (hS : ∀ p ∈ S, p.Prime)
+    (hpar : ε * (-1) ^ S.card = 1) :
+    ∃ L : List (ℤ × ℤ), (∀ q ∈ L, q.1 ≠ 0 ∧ q.2 ≠ 0) ∧
+      (L.map fun q => OMA.S_mo_263173.hilb .real q.1 q.2).prod = ε ∧
+      ∀ p : ℕ, p.Prime →
+        (L.map fun q => OMA.S_mo_263173.hilb (.prime p) q.1 q.2).prod =
+          if p ∈ S then -1 else 1 := by
+  have key : ∀ s : Bool, ε = (if s = true then -1 else 1) → ∃ L : List (ℤ × ℤ),
+      (∀ q ∈ L, q.1 ≠ 0 ∧ q.2 ≠ 0) ∧
+      (L.map fun q => OMA.S_mo_263173.hilb .real q.1 q.2).prod = ε ∧
+      ∀ p : ℕ, p.Prime →
+        (L.map fun q => OMA.S_mo_263173.hilb (.prime p) q.1 q.2).prod =
+          if p ∈ S then -1 else 1 := by
+    intro s hs
+    subst hs
+    obtain ⟨L, h1, h2, h3⟩ := moore_exact s S hS hpar
+    exact ⟨L, h1, h2, h3⟩
+  rcases hε with rfl | rfl
+  · exact key false rfl
+  · exact key true rfl
+
 end X269w2A
 
-open OMA.S_mo_263173 X269w2A in
+open X269w2A in
 theorem OMA.solution : type_of% @OMA.S_mo_263173.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro F _ A _ s hs
-    exact stein_part1 F A s hs
-  · intro G _ χ₁ χ₁' χ₂ χ₂' h1 h1' h2 h2'
-    exact cup_part2 G χ₁ χ₁' χ₂ χ₂' h1 h1' h2 h2'
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro F A _ _ s hs
+    obtain ⟨h1, h2, h3, h4⟩ := stein_part1 F A s hs
+    refine ⟨h1, fun a b ha hb => ?_, h3, h4⟩
+    have := h2 a b ha hb
+    rw [add_comm] at this
+    exact eq_neg_of_add_eq_zero_left this
+  · intro G _ χ χ' ψ ψ' h1 h1' h2 h2'
+    have hc : ∀ φ : G → Bool, OMA.S_mo_263173.IsHomToTwo φ → IsZ2Char G φ := fun φ h => h
+    obtain ⟨c1, c2, c3, c4⟩ := cup_part2 G χ χ' ψ ψ' (hc _ h1) (hc _ h1') (hc _ h2) (hc _ h2')
+    refine ⟨fun g h k => ?_, funext fun g => funext fun h => c2 g h,
+      funext fun g => funext fun h => c3 g h, (cob_iff _).mpr c4⟩
+    have := c1 g h k
+    unfold grpCup2 at this
+    unfold OMA.S_mo_263173.cup
+    rw [xor4]; exact this
   · intro a b ha hb
+    rw [cob_iff, kummer_eq, kummer_eq, bridge_real]
     exact real_part2 a b ha hb
   · intro v a b ha hb
-    exact ⟨PM_sym v ha hb, sym_comm v ha hb⟩
-  · intro v a₁ a₂ b h1 h2 hb
-    exact sym_mul_left v h1 h2 hb
-  · intro v x y z hx hy hz hxyz
-    exact stein_all v hx hy hz hxyz
-  · intro a b P ha hb h2P hPa hPb
-    exact recip_of_gens P (gen_table P h2P) a b ha hb hPa hPb
-  · intro ε hε
-    rcases hε with rfl | rfl
-    · exact ⟨false, ∅, by simp, by simp⟩
-    · exact ⟨true, ∅, by simp, by simp⟩
-  · intro s_inf S hS hpar
-    exact moore_exact s_inf S hS hpar
+    simp only [bridge]
+    exact ⟨PM_sym _ ha hb, (sym_comm _ ha hb).symm⟩
+  · intro v a a' b ha ha' hb
+    simp only [bridge]
+    exact sym_mul_left _ ha ha' hb
+  · intro v x y hx hy hxy
+    simp only [bridge]
+    exact stein_all _ hx hy hxy rfl
+  · intro a b P ha hb hP
+    simp only [bridge_real, bridge_prime]
+    have hsub : ∀ c : ℤ, c ∣ a ∨ c ∣ b → ∀ q ∈ c.natAbs.primeFactors, q ∈ P := by
+      intro c hc q hq
+      have hq' := Nat.prime_of_mem_primeFactors hq
+      have hqc := Nat.dvd_of_mem_primeFactors hq
+      refine hP q hq' ?_
+      rcases hc with hc | hc
+      · exact Dvd.dvd.mul_right (Dvd.dvd.mul_left (hqc.trans (Int.natAbs_dvd_natAbs.mpr hc)) _) _
+      · exact Dvd.dvd.mul_left (hqc.trans (Int.natAbs_dvd_natAbs.mpr hc)) _
+    exact recip_of_gens P (gen_table P (hP 2 Nat.prime_two (by
+      rw [mul_assoc]; exact Dvd.intro _ rfl))) a b ha hb
+      (hsub a (Or.inl dvd_rfl)) (hsub b (Or.inr dvd_rfl))
+  · intro ε S hε hS hpar
+    exact moore_bridge ε S hε hS hpar
