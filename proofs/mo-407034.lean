@@ -1,130 +1,52 @@
 import OMAStatements.S_mo_407034
 import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Tactic
+
+/-! Shortening of @CydeWeys' counterexample (#108899).
+Use the actual power function on (1,∞) and bound the translates together
+on a single interval. The coefficient sequence is still supported on ℕ+. -/
 
 namespace OMA.Proof_mo_407034
 
 open OMA.S_mo_407034 MeasureTheory Filter
 
-private noncomputable def cSeq (k : ℕ) : ℝ :=
-  if k = 0 then 0 else ((k : ℝ) ^ (2 / 3 : ℝ))⁻¹
+private noncomputable def aSeq (n : ℤ) : ℝ := ((n.toNat : ℝ) ^ (2 / 3 : ℝ))⁻¹
 
-private noncomputable def aSeq (n : ℤ) : ℝ :=
-  if 0 ≤ n then cSeq n.toNat else 0
-
-private noncomputable def fFun (x : ℝ) : ℝ :=
-  if 1 ≤ x then cSeq ⌊x⌋₊ else 0
-
-private lemma cSeq_nonneg (k : ℕ) : 0 ≤ cSeq k := by
-  dsimp [cSeq]
-  split_ifs <;> positivity
-
-private lemma cSeq_antitone {j k : ℕ} (hj : 1 ≤ j) (hjk : j ≤ k) : cSeq k ≤ cSeq j := by
-  dsimp [cSeq]
-  rw [if_neg (by omega), if_neg (by omega)]
-  exact inv_anti₀ (Real.rpow_pos_of_pos (by positivity) _)
-    (Real.rpow_le_rpow (by positivity) (Nat.cast_le.mpr hjk) (by norm_num))
-
-private lemma cSeq_cube_pow (M : ℕ) (hM : 1 ≤ M) :
-    cSeq (M ^ 3) = ((M : ℝ) ^ 2)⁻¹ := by
-  dsimp [cSeq]
-  rw [if_neg (by positivity)]
-  congr 1
-  push_cast
-  rw [← Real.rpow_natCast (M : ℝ) 3, ← Real.rpow_mul (by positivity)]
-  norm_num [Real.rpow_ofNat]
-
-private lemma summable_cSeq_sq : Summable (fun k : ℕ => (cSeq k) ^ 2) := by
-  have hbound : Summable (fun k : ℕ => ((k : ℝ) ^ (4 / 3 : ℝ))⁻¹) :=
-    Real.summable_nat_rpow_inv.mpr (by norm_num)
-  refine hbound.of_nonneg_of_le (fun k => sq_nonneg _) (fun k => ?_)
-  dsimp [cSeq]
-  split_ifs with hk
-  · subst hk; norm_num
-  · rw [inv_pow, ← Real.rpow_natCast ((k : ℝ) ^ (2 / 3 : ℝ)) 2,
-      ← Real.rpow_mul (Nat.cast_nonneg k)]
-    norm_num
+private noncomputable def fFun : ℝ → ℝ :=
+  (Set.Ioi 1).indicator (fun x : ℝ => (x ^ (2 / 3 : ℝ))⁻¹)
 
 private lemma summable_aSeq_sq : Summable (fun n : ℤ => (aSeq n) ^ 2) := by
   rw [summable_int_iff_summable_nat_and_neg]
-  refine ⟨?_, ?_⟩
-  · simpa [aSeq] using summable_cSeq_sq
-  · have h0 : ∀ n : ℕ, (aSeq (-(n : ℤ))) ^ 2 = if n = 0 then (cSeq 0) ^ 2 else 0 := by
-      intro n
-      rcases n with _ | n
-      · simp [aSeq]
-      · have hn : ¬ (0 : ℤ) ≤ -((n : ℤ) + 1) := by omega
-        dsimp [aSeq]
-        rw [if_neg hn, zero_pow (by decide : 2 ≠ 0)]
-    have hs : Summable (fun n : ℕ => if n = 0 then (cSeq 0) ^ 2 else 0) :=
-      summable_of_ne_finset_zero (s := {0}) (fun n hn => if_neg (Finset.mem_singleton.not.mp hn))
-    simpa [h0] using hs
+  constructor
+  · have hs : Summable (fun k : ℕ => ((k : ℝ) ^ (4 / 3 : ℝ))⁻¹) :=
+      Real.summable_nat_rpow_inv.mpr (by norm_num)
+    refine hs.congr fun k => ?_
+    simp only [aSeq, Int.toNat_natCast, inv_pow]
+    rw [← Real.rpow_mul_natCast (Nat.cast_nonneg k)]
+    norm_num
+  · simp [aSeq, Int.toNat_of_nonpos, Real.zero_rpow (by norm_num : (2/3:ℝ) ≠ 0)]
 
 private lemma memLp_fFun : MemLp fFun 2 (volume : Measure ℝ) := by
-  have hfl_meas : Measurable (fun x : ℝ => ⌊x⌋₊) :=
-    Monotone.measurable (fun _ _ h => Nat.floor_mono h)
-  have hc_meas : Measurable cSeq := measurable_from_top
-  have hmeas : Measurable fFun :=
-    Measurable.ite measurableSet_Ici (hc_meas.comp hfl_meas) measurable_const
-  refine ⟨hmeas.aestronglyMeasurable, ?_⟩
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num)]
-  refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
-  let g : ℕ → ℝ → ENNReal := fun k x =>
-    (Set.Ico ((k + 1 : ℕ) : ℝ) ((k + 2 : ℕ) : ℝ)).indicator
-      (fun _ => ENNReal.ofReal ((cSeq (k + 1)) ^ 2)) x
-  have hle : ∀ x : ℝ, ‖fFun x‖ₑ ^ (2 : ℝ) ≤ ∑' k : ℕ, g k x := by
-    intro x
-    by_cases hx : 1 ≤ x
-    · have hfl : 1 ≤ ⌊x⌋₊ := Nat.le_floor (by simpa using hx)
-      let k := ⌊x⌋₊ - 1
-      have hk1 : k + 1 = ⌊x⌋₊ := Nat.sub_add_cancel hfl
-      have hx_mem : x ∈ Set.Ico ((k + 1 : ℕ) : ℝ) ((k + 2 : ℕ) : ℝ) := by
-        refine ⟨?_, ?_⟩
-        · rw [hk1]; exact Nat.floor_le (by linarith)
-        · rw [show k + 2 = ⌊x⌋₊ + 1 by omega]; push_cast; exact Nat.lt_floor_add_one x
-      have hg_val : g k x = ‖fFun x‖ₑ ^ (2 : ℝ) := by
-        dsimp [g]
-        rw [Set.indicator_of_mem hx_mem]
-        simp only [fFun, if_pos hx, hk1]
-        rw [Real.enorm_eq_ofReal_abs, abs_of_nonneg (cSeq_nonneg _), ENNReal.rpow_two,
-          ← ENNReal.ofReal_pow (cSeq_nonneg _) 2]
-      rw [← hg_val]
-      exact ENNReal.le_tsum k
-    · simp [fFun, hx]
-  have hmeas_g : ∀ k : ℕ, Measurable (g k) := fun k =>
-    measurable_const.indicator measurableSet_Ico
-  have hint_le : ∫⁻ x, ‖fFun x‖ₑ ^ (2 : ℝ) ∂volume ≤
-      ∑' k : ℕ, ENNReal.ofReal ((cSeq (k + 1)) ^ 2) := by
-    calc ∫⁻ x, ‖fFun x‖ₑ ^ (2 : ℝ) ∂volume
-        ≤ ∫⁻ x, ∑' k : ℕ, g k x ∂volume := lintegral_mono hle
-      _ = ∑' k : ℕ, ∫⁻ x, g k x ∂volume := lintegral_tsum fun k => (hmeas_g k).aemeasurable
-      _ = ∑' k : ℕ, ENNReal.ofReal ((cSeq (k + 1)) ^ 2) := by
-          refine tsum_congr fun k => ?_
-          dsimp [g]
-          rw [lintegral_indicator measurableSet_Ico, lintegral_const,
-            Measure.restrict_apply MeasurableSet.univ, Set.univ_inter, Real.volume_Ico]
-          have hsub : ((k + 2 : ℕ) : ℝ) - ((k + 1 : ℕ) : ℝ) = 1 := by push_cast; ring
-          rw [hsub, ENNReal.ofReal_one, mul_one]
-  have hsum_succ : Summable (fun k : ℕ => (cSeq (k + 1)) ^ 2) :=
-    summable_cSeq_sq.comp_injective Nat.succ_injective
-  have hfin : ∑' k : ℕ, ENNReal.ofReal ((cSeq (k + 1)) ^ 2) < ⊤ := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => sq_nonneg _) hsum_succ]
-    exact ENNReal.ofReal_lt_top
-  exact lt_of_le_of_lt hint_le hfin
+  have hm : Measurable fFun :=
+    Measurable.indicator (by fun_prop) measurableSet_Ioi
+  rw [memLp_two_iff_integrable_sq hm.aestronglyMeasurable]
+  have h : IntegrableOn (fun x : ℝ => x ^ (-(4/3) : ℝ)) (Set.Ioi 1) :=
+    integrableOn_Ioi_rpow_of_lt (by norm_num) (by norm_num)
+  refine ((integrable_indicator_iff measurableSet_Ioi).mpr h).congr (Eventually.of_forall fun x => ?_)
+  by_cases hx : 1 < x
+  · have hx0 : 0 ≤ x := by linarith
+    simp only [fFun, Set.indicator_of_mem (Set.mem_Ioi.mpr hx), Real.rpow_neg hx0, inv_pow]
+    rw [← Real.rpow_mul_natCast hx0]
+    norm_num
+  · simp [fFun, Set.indicator, hx]
 
-private lemma coeFn_sum_Lp (s : Finset ℤ)
-    (F : ℤ → Lp ℝ 2 (volume : Measure ℝ)) :
-    (↑(∑ n ∈ s, F n) : ℝ → ℝ) =ᵐ[volume] fun x => ∑ n ∈ s, (F n : ℝ → ℝ) x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    filter_upwards [Lp.coeFn_zero ℝ 2 (volume : Measure ℝ)] with x hx
-    exact hx
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    have hadd := Lp.coeFn_add (F a) (∑ n ∈ s, F n)
-    filter_upwards [hadd, ih] with x hx1 hx2
-    rw [hx1, Pi.add_apply, hx2, Finset.sum_insert ha]
+private lemma cube_bound {x m : ℝ} (hx : 0 < x) (hm : 0 ≤ m) (h : x ≤ m ^ 3) :
+    (m ^ 2)⁻¹ ≤ (x ^ (2/3:ℝ))⁻¹ := by
+  apply inv_anti₀ (by positivity)
+  refine (Real.rpow_le_rpow hx.le h (by norm_num : (0:ℝ) ≤ 2/3)).trans_eq ?_
+  rw [← Real.rpow_natCast m 3, ← Real.rpow_mul hm]
+  norm_num [Real.rpow_ofNat]
 
 private lemma disproof_proof : ¬ (type_of% @OMA.S_mo_407034.main) := by
   intro hmain
@@ -152,7 +74,7 @@ private lemma disproof_proof : ¬ (type_of% @OMA.S_mo_407034.main) := by
   have hnorm_le := hN₀ N hN_ge
   let SN : Lp ℝ 2 (volume : Measure ℝ) :=
     ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), aSeq n • translateLp n f
-  let F_N : ℝ → ℝ := fun x => ∑ n ∈ Finset.Icc 1 N, cSeq n * fFun (x - (n : ℝ))
+  let F_N : ℝ → ℝ := fun x => ∑ n ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), aSeq n * fFun (x - (n : ℝ))
   have hf_ae : (f : ℝ → ℝ) =ᵐ[volume] fFun := memLp_fFun.coeFn_toLp
   have htrans_ae : ∀ n : ℤ,
       (translateLp n f : ℝ → ℝ) =ᵐ[volume] fun x : ℝ => fFun (x - (n : ℝ)) := by
@@ -164,7 +86,7 @@ private lemma disproof_proof : ¬ (type_of% @OMA.S_mo_407034.main) := by
       (measurePreserving_sub_right volume (n : ℝ)).quasiMeasurePreserving.ae_eq_comp hf_ae
     exact h1.trans h2
   have hSN_ae : (SN : ℝ → ℝ) =ᵐ[volume] F_N := by
-    have hsum_ae := coeFn_sum_Lp (Finset.Icc (-(N : ℤ)) (N : ℤ))
+    have hsum_ae := Lp.coeFn_fun_finsetSum (Finset.Icc (-(N : ℤ)) (N : ℤ))
       (fun n => aSeq n • translateLp n f)
     have hterm_ae : ∀ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
         (↑(aSeq n • translateLp n f) : ℝ → ℝ) =ᵐ[volume]
@@ -177,94 +99,46 @@ private lemma disproof_proof : ¬ (type_of% @OMA.S_mo_407034.main) := by
       (ae_ball_iff (Finset.finite_toSet _).countable).mpr hterm_ae
     filter_upwards [hsum_ae, hfin_ae] with x hxs hxt
     rw [hxs, Finset.sum_congr rfl hxt]
-    have hsplit : ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), aSeq n * fFun (x - (n : ℝ)) =
-        ∑ n ∈ Finset.Icc (1 : ℤ) (N : ℤ), aSeq n * fFun (x - (n : ℝ)) := by
-      symm
-      refine Finset.sum_subset (Finset.Icc_subset_Icc (by omega) le_rfl) fun n hn hnot => ?_
-      rw [Finset.mem_Icc] at hn hnot
-      have hle0 : n ≤ 0 := by omega
-      rcases lt_or_eq_of_le hle0 with hlt | rfl
-      · have hnot0 : ¬ (0 : ℤ) ≤ n := by omega
-        simp [aSeq, hnot0]
-      · simp [aSeq, cSeq]
-    rw [hsplit]
-    dsimp [F_N]
-    symm
-    refine Finset.sum_bij (fun (n : ℕ) _ => (n : ℤ)) ?_ ?_ ?_ ?_
-    · intro n hn; simp only [Finset.mem_Icc] at hn ⊢; omega
-    · intro n₁ _ n₂ _ h; exact_mod_cast h
-    · intro z hz
-      simp only [Finset.mem_Icc] at hz
-      refine ⟨z.toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-    · intro n hn
-      simp only [Finset.mem_Icc] at hn
-      have hn0 : (0 : ℤ) ≤ (n : ℤ) := Int.natCast_nonneg n
-      simp [aSeq, hn0]
-  let A : Set ℝ := ⋃ m ∈ Finset.Icc (N + 1) (2 * N), Set.Ico ((m : ℝ)) ((m : ℝ) + 1)
-  have hA_meas : MeasurableSet A :=
-    Finset.measurableSet_biUnion _ fun _ _ => measurableSet_Ico
-  have hdisj : (Finset.Icc (N + 1) (2 * N) : Set ℕ).PairwiseDisjoint
-      (fun m : ℕ => Set.Ico ((m : ℝ)) ((m : ℝ) + 1)) := by
-    intro m₁ _ m₂ _ hne
-    dsimp only [Function.onFun]
-    rw [Set.disjoint_left]
-    intro x hx1 hx2
-    have h1 : ⌊x⌋₊ = m₁ :=
-      Nat.floor_eq_iff (by have : (0 : ℝ) ≤ m₁ := Nat.cast_nonneg _; linarith [hx1.1]) |>.mpr hx1
-    have h2 : ⌊x⌋₊ = m₂ :=
-      Nat.floor_eq_iff (by have : (0 : ℝ) ≤ m₂ := Nat.cast_nonneg _; linarith [hx2.1]) |>.mpr hx2
-    exact hne (h1.symm.trans h2)
+  -- For x in (2N,3N], every shift by 1,...,N lies between N and 3N.
+  let A := Set.Ioc (2 * (N:ℝ)) (3 * (N:ℝ))
+  have hA_meas : MeasurableSet A := measurableSet_Ioc
   have hvolA : volume A = (N : ENNReal) := by
-    dsimp [A]
-    rw [measure_biUnion_finset hdisj (fun _ _ => measurableSet_Ico)]
-    have h1 : ∀ m ∈ Finset.Icc (N + 1) (2 * N), volume (Set.Ico (m : ℝ) ((m : ℝ) + 1)) = 1 := by
-      intro m _
-      rw [Real.volume_Ico]
-      simp
-    rw [Finset.sum_congr rfl h1, Finset.sum_const, Nat.card_Icc, nsmul_eq_mul, mul_one]
-    have hcard : 2 * N + 1 - (N + 1) = N := by omega
-    rw [hcard]
-  have hF_lb : ∀ x ∈ A, (1 : ℝ) / (4 * (M : ℝ)) ≤ F_N x := by
-    intro x hx
-    simp only [A, Set.mem_iUnion, Finset.mem_Icc] at hx
-    rcases hx with ⟨m, hm, hxm⟩
-    have hterm_lb : ∀ n ∈ Finset.Icc 1 N,
-        ((M : ℝ) ^ 2)⁻¹ * (((2 * M : ℕ) : ℝ) ^ 2)⁻¹ ≤ cSeq n * fFun (x - (n : ℝ)) := by
-      intro n hn
-      rw [Finset.mem_Icc] at hn
-      have hx_sub : (x - (n : ℝ)) ∈ Set.Ico ((m - n : ℕ) : ℝ) (((m - n : ℕ) : ℝ) + 1) := by
-        have hm_sub : ((m - n : ℕ) : ℝ) = (m : ℝ) - (n : ℝ) := by
-          rw [Nat.cast_sub (by omega)]
-        rw [hm_sub]
-        exact ⟨by linarith [hxm.1], by linarith [hxm.2]⟩
-      have hfl : ⌊x - (n : ℝ)⌋₊ = m - n :=
-        (Nat.floor_eq_iff (by have : ((m - n : ℕ) : ℝ) ≥ 0 := Nat.cast_nonneg _; linarith [hx_sub.1])).mpr hx_sub
-      have h1sub : (1 : ℝ) ≤ x - (n : ℝ) := by
-        have hmn1 : 1 ≤ m - n := by omega
-        have : (1 : ℝ) ≤ ((m - n : ℕ) : ℝ) := Nat.one_le_cast.mpr hmn1
-        linarith [hx_sub.1]
-      have hf_val : fFun (x - (n : ℝ)) = cSeq (m - n) := by
-        simp [fFun, h1sub, hfl]
-      rw [hf_val]
-      have hcn : cSeq (M ^ 3) ≤ cSeq n := cSeq_antitone hn.1 hn.2
-      have hmn_le : m - n ≤ (2 * M) ^ 3 := by
-        have : m - n ≤ 2 * M ^ 3 := by omega
-        have : 2 * M ^ 3 ≤ (2 * M) ^ 3 := by ring_nf; nlinarith
-        omega
-      have hcmn : cSeq ((2 * M) ^ 3) ≤ cSeq (m - n) := cSeq_antitone (by omega) hmn_le
-      rw [cSeq_cube_pow M hM1] at hcn
-      rw [cSeq_cube_pow (2 * M) (by omega)] at hcmn
-      exact mul_le_mul hcn hcmn (by positivity) (cSeq_nonneg _)
-    have hsum_ge : ∑ _n ∈ Finset.Icc 1 N, ((M : ℝ) ^ 2)⁻¹ * (((2 * M : ℕ) : ℝ) ^ 2)⁻¹ ≤ F_N x :=
-      Finset.sum_le_sum hterm_lb
-    rw [Finset.sum_const, Nat.card_Icc, show N + 1 - 1 = N by omega, nsmul_eq_mul] at hsum_ge
-    have heq_lb : (N : ℝ) * (((M : ℝ) ^ 2)⁻¹ * (((2 * M : ℕ) : ℝ) ^ 2)⁻¹) = 1 / (4 * (M : ℝ)) := by
-      dsimp [N]
-      push_cast
-      have hM_ne : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      field_simp
-      ring
-    linarith
+    rw [Real.volume_Ioc, show 3 * (N:ℝ) - 2 * N = N by ring, ENNReal.ofReal_natCast]
+  have nonneg (n : ℤ) (x : ℝ) : 0 ≤ aSeq n * fFun x := by
+    apply mul_nonneg (by unfold aSeq; positivity)
+    apply Set.indicator_nonneg
+    intro y hy
+    have : 0 < y := zero_lt_one.trans (Set.mem_Ioi.mp hy)
+    positivity
+  have hF_lb (x : ℝ) (hx : x ∈ A) : 1 / (4 * (M:ℝ)) ≤ F_N x := by
+    have hn : (1:ℝ) ≤ N := by unfold N; exact_mod_cast one_le_pow₀ hM1
+    calc
+      _ = ∑ _n ∈ Finset.Icc 1 (N:ℤ), ((M:ℝ)^2)⁻¹ * ((2 * (M:ℝ))^2)⁻¹ := by
+        rw [Finset.sum_const, Int.card_Icc, show (N:ℤ) + 1 - 1 = N by omega, Int.toNat_natCast, nsmul_eq_mul]
+        unfold N
+        push_cast
+        have : (0:ℝ) < M := by positivity
+        field_simp
+        ring
+      _ ≤ ∑ n ∈ Finset.Icc 1 (N:ℤ), aSeq n * fFun (x - n) := by
+        apply Finset.sum_le_sum
+        intro n h
+        obtain ⟨hl,hu⟩ := Finset.mem_Icc.mp h
+        have hn1 : (1:ℝ) ≤ n := by exact_mod_cast hl
+        have hn2 : (n:ℝ) ≤ N := by exact_mod_cast hu
+        have hx1 : 1 < x - n := by linarith [hx.1]
+        have hx2 : x - n ≤ (2 * (M:ℝ)) ^ 3 := by
+          rw [mul_pow, ← Nat.cast_pow]
+          change x - n ≤ 2 ^ 3 * (N:ℝ)
+          linarith [hx.2]
+        rw [fFun, Set.indicator_of_mem (Set.mem_Ioi.mpr hx1), aSeq, show (n.toNat : ℝ) = n by exact_mod_cast Int.toNat_of_nonneg (show 0 ≤ n by omega)]
+        apply mul_le_mul _ (cube_bound (by linarith) (by positivity) hx2) (by positivity)
+          (by have : 0 < (n:ℝ) := by linarith
+              positivity)
+        apply cube_bound (by linarith) (by positivity)
+        simpa [N] using hn2
+      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
+        (Finset.Icc_subset_Icc (by omega) le_rfl) (fun n _ _ => nonneg n _)
   have hind_le : ∀ x : ℝ,
       ‖A.indicator (fun _ => (1 : ℝ) / (4 * (M : ℝ))) x‖ ≤ F_N x := by
     intro x
@@ -272,8 +146,7 @@ private lemma disproof_proof : ¬ (type_of% @OMA.S_mo_407034.main) := by
     · rw [Set.indicator_of_mem hx, Real.norm_of_nonneg (by positivity)]
       exact hF_lb x hx
     · rw [Set.indicator_of_notMem hx, norm_zero]
-      exact Finset.sum_nonneg fun n _ => mul_nonneg (cSeq_nonneg _) (by
-        dsimp [fFun]; split_ifs <;> [exact cSeq_nonneg _; exact le_rfl])
+      exact Finset.sum_nonneg fun n _ => nonneg n _
   have hel_le : eLpNorm (A.indicator (fun _ => (1 : ℝ) / (4 * (M : ℝ)))) 2 volume ≤
       eLpNorm F_N 2 volume :=
     eLpNorm_mono_real hind_le

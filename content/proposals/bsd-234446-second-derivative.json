@@ -1,0 +1,18 @@
+{
+  "id": "bsd-234446-second-derivative",
+  "title": "Central second derivative of elliptic curve 234446.a1",
+  "statement": "Let $E/\\mathbb Q$ be the elliptic curve $y^2+xy=x^3-x^2-79x+289$ (LMFDB label 234446.a1). For a prime $p\\notin\\{2,117223\\}$, put $a_p=p+1-\\#\\widetilde E(\\mathbb F_p)$, where $\\widetilde E$ is the reduction of this integral model and the count includes the point at infinity. In arithmetic normalization its Hasse–Weil $L$-function on $\\operatorname{Re}(s)>3/2$ is\n\n$$L(E,s)=\\frac{1}{(1+2^{-s})(1-117223^{-s})}\\prod_{p\\notin\\{2,117223\\}}\\frac{1}{1-a_p p^{-s}+p^{1-2s}}.$$\n\nUse the unique entire continuation of this function afforded by modularity. Prove that $L''(E,1)=0$.",
+  "why_open": "William Stein's BSD notes isolate the analytic-rank problem for this exact curve. LMFDB's reliability note distinguishes this curve explicitly: the displayed analytic rank is four, while the two rigorously possible orders are two and four. The exact vanishing of $L(E,1)$, the positive root number and the nonzero fourth derivative reduce the rank-four claim to exact vanishing of the second derivative at the center. The November 2026 research calculations give $|L''(E,1)|<5\\cdot10^{-208}$ and still leave exact vanishing open.",
+  "references": [
+    "https://wstein.org/books/bsd/bsd/node8.html",
+    "https://www.lmfdb.org/L/2/234446/1.1/c1/0/2/Reliability",
+    "https://www.lmfdb.org/L/2/234446/1.1/c1/0/2",
+    "https://github.com/lefttosolve2/open-math-agents/pull/140030"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry",
+    "Complex Analysis"
+  ],
+  "proposer": "manolosake"
+}

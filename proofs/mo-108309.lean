@@ -1,6 +1,8 @@
 import OMAStatements.S_mo_108309
 import Mathlib
 
+/- Refines the merged proof at https://github.com/lefttosolve2/open-math-agents/blob/28e61f3c69c82be9bfd0525cd2b75a097adb9f60/proofs/mo-108309.lean using the monotonicity of secant slopes. -/
+
 open OMA.S_mo_108309
 
 namespace OMA.P_mo_108309
@@ -8,35 +10,16 @@ namespace OMA.P_mo_108309
 lemma increment_le {f : ℝ → ℝ} (hf : ConcaveOn ℝ (Set.Ici 0) f)
     {t a b : ℝ} (ht : 0 ≤ t) (ha : 0 < a) (hb : 0 < b) :
     f (t + b + a) - f (t + b) ≤ f (t + a) - f t := by
-  let p := a / (a + b)
-  let q := b / (a + b)
-  have hpos : 0 < a + b := by positivity
-  have hp : 0 ≤ p := div_nonneg ha.le hpos.le
-  have hq : 0 ≤ q := div_nonneg hb.le hpos.le
-  have hsum : p + q = 1 := by
-    dsimp [p, q]
-    rw [← add_div, div_self hpos.ne']
-  have hleft : p * t + q * (t + b + a) = t + b := by
-    dsimp [p, q]
-    field_simp
-    ring
-  have hright : q * t + p * (t + b + a) = t + a := by
-    dsimp [p, q]
-    field_simp
-    ring
-  have ht' : t ∈ Set.Ici (0 : ℝ) := ht
-  have hend : t + b + a ∈ Set.Ici (0 : ℝ) := by
-    change 0 ≤ t + b + a
-    positivity
-  have h₁ := hf.2 ht' hend hp hq hsum
-  have h₂ := hf.2 ht' hend hq hp (by linarith)
-  simp only [smul_eq_mul, hleft, hright] at h₁ h₂
-  have heq : (p * f t + q * f (t + b + a)) + (q * f t + p * f (t + b + a)) =
-      f t + f (t + b + a) := by
-    calc
-      _ = (p + q) * (f t + f (t + b + a)) := by ring
-      _ = _ := by rw [hsum, one_mul]
-  linarith [add_le_add h₁ h₂]
+  have htop : 0 ≤ t + b + a := by positivity
+  have hright : slope f (t + b + a) (t + b) ≤ slope f (t + b + a) t :=
+    hf.antitoneOn_slope_lt htop ⟨ht, by linarith⟩
+      ⟨add_nonneg ht hb.le, by linarith⟩ (by linarith)
+  have hleft : slope f t (t + b + a) ≤ slope f t (t + a) :=
+    hf.antitoneOn_slope_gt ht ⟨add_nonneg ht ha.le, by linarith⟩
+      ⟨htop, by linarith⟩ (by linarith)
+  rw [slope_comm f (t + b + a) (t + b), slope_comm f (t + b + a) t] at hright
+  simpa only [slope_def_field, add_sub_cancel_left, div_le_div_iff_of_pos_right ha] using
+    hright.trans hleft
 
 lemma weighted {f : ℝ → ℝ} (h₀ : ∀ t, 0 ≤ t → 0 ≤ f t)
     (hm : MonotoneOn f (Set.Ici 0)) (hc : ConcaveOn ℝ (Set.Ici 0) f)
@@ -62,11 +45,10 @@ lemma weighted {f : ℝ → ℝ} (h₀ : ∀ t, 0 ≤ t → 0 ≤ f t)
       apply sub_nonneg.mpr
       have hfirst : 0 ≤ x + (p.1 : ℝ) := by positivity
       have hsecond : 0 ≤ x + (p.2 : ℝ) := by positivity
-      have hi : 0 ≤ inc (x + p.2) := by
-        apply sub_nonneg.mpr
-        exact hm hsecond (by change 0 ≤ x + (p.2 : ℝ) + a; positivity) (by linarith)
+      have hi : 0 ≤ inc (x + p.2) := sub_nonneg.mpr
+        (hm hsecond (add_nonneg hsecond ha.le) (le_add_of_nonneg_right ha.le))
       have hfb : f (x + p.1) ≤ f (x + p.1 + b) :=
-        hm hfirst (by change 0 ≤ x + (p.1 : ℝ) + b; positivity) (by linarith)
+        hm hfirst (add_nonneg hfirst hb.le) (le_add_of_nonneg_right hb.le)
       calc
         _ ≤ f (x + p.1) * inc (x + p.2) :=
           mul_le_mul_of_nonneg_left (increment_le hc hsecond ha hb) (h₀ _ hfirst)

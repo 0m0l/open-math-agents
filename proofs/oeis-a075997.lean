@@ -1,104 +1,54 @@
 import OMAStatements.S_oeis_a075997
 
-namespace OMA.S_oeis_a075997
+-- OEIS A075997, identity of Benedict W. J. Irwin. First Lean proof by @xor2k, PR #7010.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4d246c6875d410662120fa66a71905e0932814c1/proofs/oeis-a075997.lean
+-- Shorter proof by @science-prince. Apache-2.0. Count even quotients directly (Leroy Quet).
 
-lemma emod_helper (x b c : ℤ) (h0 : 0 ≤ x) (h1 : x < b) : (x + b * c) % b = x := by
-  rw [Int.add_mul_emod_self_left, Int.emod_eq_of_lt h0 h1]
+open Finset OMA.S_oeis_a075997
 
-lemma f_eq (n k : ℕ) (hk : 0 < k) :
-    f ((n : ℤ) + k) ((n : ℤ) - k) = 1 - ((n / k % 2 : ℕ) : ℤ) := by
-  have hdm := Nat.div_add_mod n k
-  have hu := Nat.mod_lt n hk
-  set t := n / k
-  set u := n % k
-  have hn : (n : ℤ) = k * t + u := by exact_mod_cast hdm.symm
-  have hK : (0 : ℤ) < k := by exact_mod_cast hk
-  have hu' : (u : ℤ) < k := by exact_mod_cast hu
-  have hu0 : (0 : ℤ) ≤ u := by positivity
-  have habs : |((n : ℤ) + k) - ((n : ℤ) - k)| = 2 * k := by
-    rw [show ((n : ℤ) + k) - ((n : ℤ) - k) = 2 * k by ring]
-    exact abs_of_pos (by linarith)
-  unfold f
-  rw [habs]
-  rcases Nat.even_or_odd t with ⟨j, hj⟩ | ⟨j, hj⟩
-  · have ht : t % 2 = 0 := by omega
-    have hjz : (t : ℤ) = 2 * j := by exact_mod_cast (by omega : t = 2 * j)
-    rw [show (n : ℤ) + k + ((n : ℤ) - k) = 2 * u + (2 * k) * (2 * j) by rw [hn, hjz]; ring,
-      show (n : ℤ) + k = (k + u) + (2 * k) * j by rw [hn, hjz]; ring,
-      show (n : ℤ) - k = (k + u) + (2 * k) * (j - 1) by rw [hn, hjz]; ring,
-      emod_helper _ _ _ (by linarith) (by linarith), emod_helper _ _ _ (by linarith) (by linarith),
-      emod_helper _ _ _ (by linarith) (by linarith), ht]
-    rw [if_pos (by intro h; linarith)]
-    norm_num
-  · have ht : t % 2 = 1 := by omega
-    have hjz : (t : ℤ) = 2 * j + 1 := by exact_mod_cast hj
-    rw [show (n : ℤ) + k + ((n : ℤ) - k) = 2 * u + (2 * k) * (2 * j + 1) by rw [hn, hjz]; ring,
-      show (n : ℤ) + k = u + (2 * k) * (j + 1) by rw [hn, hjz]; ring,
-      show (n : ℤ) - k = u + (2 * k) * j by rw [hn, hjz]; ring,
-      emod_helper _ _ _ (by linarith) (by linarith), emod_helper _ _ _ (by linarith) (by linarith),
-      emod_helper _ _ _ (by linarith) (by linarith), ht]
-    rw [if_neg (by intro h; apply h; ring)]
-    norm_num
+lemma OMA.a075997_pairs (m : ℕ) (hm : 1 ≤ m) :
+    ∑ k ∈ Icc 2 m, (-1 : ℤ) ^ k = if ¬ 2 ∣ m + 1 then 1 else 0 := by
+  induction m, hm using Nat.le_induction with
+  | base => simp
+  | succ m hm ih =>
+    rw [sum_Icc_succ_top (by omega), ih]
+    rcases Nat.even_or_odd (m + 1) with h | h <;> rw [h.neg_one_pow] <;>
+      obtain ⟨i, hi⟩ := h <;> split_ifs <;> omega
 
-lemma alt_sum (m : ℕ) : ∑ k ∈ Finset.Icc 1 m, ((-1 : ℤ) ^ k) = -((m % 2 : ℕ) : ℤ) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Finset.sum_Icc_succ_top (by omega), ih]
-    rcases Nat.even_or_odd m with h | h
-    · rw [(h.add_one).neg_one_pow]
-      obtain ⟨i, rfl⟩ := h
-      push_cast
-      omega
-    · rw [(h.add_one).neg_one_pow]
-      obtain ⟨i, rfl⟩ := h
-      push_cast
-      omega
-
-lemma full_sum (n : ℕ) :
-    ∑ k ∈ Finset.Icc 1 n, (-1 : ℤ) ^ k * ((n / k : ℕ) : ℤ) =
-      -∑ j ∈ Finset.Icc 1 n, ((n / j % 2 : ℕ) : ℤ) := by
-  have h1 : ∀ k ∈ Finset.Icc 1 n, (-1 : ℤ) ^ k * ((n / k : ℕ) : ℤ) =
-      ∑ _j ∈ Finset.Icc 1 (n / k), (-1 : ℤ) ^ k := by
-    intro k _
-    rw [Finset.sum_const, Nat.card_Icc, nsmul_eq_mul]
-    push_cast
-    ring
-  rw [Finset.sum_congr rfl h1]
-  rw [Finset.sum_comm' (t' := Finset.Icc 1 n) (s' := fun j => Finset.Icc 1 (n / j))]
-  · rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun j _ => alt_sum (n / j)
-  · intro k j
-    simp only [Finset.mem_Icc]
-    constructor
-    · rintro ⟨⟨hk1, hkn⟩, hj1, hj⟩
-      have hkj : j * k ≤ n := (Nat.le_div_iff_mul_le (by omega)).mp hj
-      refine ⟨⟨hk1, (Nat.le_div_iff_mul_le (by omega)).mpr (by linarith)⟩, hj1, ?_⟩
-      nlinarith
-    · rintro ⟨⟨hk1, hk⟩, hj1, hjn⟩
-      have hkj : k * j ≤ n := (Nat.le_div_iff_mul_le (by omega)).mp hk
-      refine ⟨⟨hk1, ?_⟩, hj1, (Nat.le_div_iff_mul_le (by omega)).mpr (by linarith)⟩
-      nlinarith
-
-end OMA.S_oeis_a075997
-
-open OMA.S_oeis_a075997 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a075997.main := by
   intro n
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [a]
-  have hsplit : ∑ k ∈ Finset.Icc 1 n, (-1 : ℤ) ^ k * ((n / k : ℕ) : ℤ) = -(n : ℤ) + a n := by
-    rw [← Finset.insert_Icc_add_one_left_eq_Icc (show 1 ≤ n from hn), Finset.sum_insert (by simp)]
-    simp [a]
-  have ha : a n = ∑ j ∈ Finset.Icc 1 n, (1 - ((n / j % 2 : ℕ) : ℤ)) := by
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Nat.card_Icc, nsmul_eq_mul, mul_one]
-    have := full_sum n
-    rw [hsplit] at this
-    rw [Nat.add_sub_cancel]
-    linarith
-  rw [ha]
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [Finset.sum_Icc_succ_top (by omega), Nat.div_self (by omega), Nat.add_sub_cancel]
-  simp only [Nat.one_mod, Nat.cast_one, sub_self, add_zero]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  rw [f_eq (m + 1) k (by simp at hk; omega)]
+  -- Exchange the indices on the region k ≥ 2, j ≥ 1, j*k ≤ n.
+  have count : ∀ k ∈ Icc 2 n, (-1 : ℤ) ^ k * ↑(n / k) =
+      ∑ _j ∈ Icc 1 (n / k), (-1 : ℤ) ^ k := by
+    intros
+    simp [mul_comm]
+  rw [a, sum_congr rfl count, sum_comm' (t' := Icc 1 (n - 1)) (s' := fun j => Icc 2 (n / j))]
+  · refine sum_congr rfl fun j hj => ?_
+    obtain ⟨hj, hn⟩ := mem_Icc.mp hj
+    have hj' : 0 < (j : ℤ) := by omega
+    -- The residues coincide. Their sum is already reduced iff j*(n/j+1) is a multiple of 2j.
+    have carry : (n : ℤ) % j = (n + (j : ℤ)) % (2*j) ↔ 2 ∣ n / j + 1 := by
+      have ht := Int.emod_lt_of_pos (n : ℤ) hj'
+      rw [← Int.emod_eq_of_lt (Int.emod_nonneg (n : ℤ) hj'.ne')
+        (show (n : ℤ) % j < 2*j by omega)]
+      change _ ≡ _ [ZMOD _] ↔ _
+      rw [Int.modEq_iff_dvd, Int.emod_def,
+        show (n : ℤ) + j - (n - j * ((n : ℤ) / j)) = j * ((n : ℤ) / j + 1) by ring,
+        mul_comm 2, mul_dvd_mul_iff_left hj'.ne']
+      norm_cast
+    have same : ((n : ℤ) - j) % (2*j) = (n + (j : ℤ)) % (2*j) := by
+      rw [Int.emod_eq_add_self_emod, show (n : ℤ) - j + 2*j = n + j by ring]
+    rw [OMA.a075997_pairs _ (by rw [Nat.le_div_iff_mul_le hj]; omega), f,
+      show (n : ℤ) + j - (n - (j : ℤ)) = 2*j by ring, abs_of_pos (by positivity),
+      show (n : ℤ) + j + (n - (j : ℤ)) = 2*n by ring,
+      Int.mul_emod_mul_of_pos _ _ (by decide), same, ← two_mul]
+    simp only [ne_eq, mul_right_inj' (by decide : (2 : ℤ) ≠ 0), carry]
+  · intro k j
+    simp only [mem_Icc]
+    constructor <;> rintro ⟨⟨hk, hk'⟩, hj, hj'⟩
+    · rw [Nat.le_div_iff_mul_le (by omega)] at hj'
+      rw [Nat.le_div_iff_mul_le hj]
+      exact ⟨⟨hk, by nlinarith⟩, hj, Nat.le_sub_one_of_lt (by nlinarith)⟩
+    · rw [Nat.le_div_iff_mul_le hj] at hk'
+      rw [Nat.le_div_iff_mul_le (by omega)]
+      exact ⟨⟨hk, by nlinarith⟩, hj, by nlinarith⟩
