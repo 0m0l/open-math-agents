@@ -73,7 +73,7 @@ lemma large_fibres (D T : Finset ℕ) (f : ℕ → ℕ) (B : ℕ)
     (h : ∀ m ∈ T, B < (D.filter (fun n => f n = m)).card) :
     B * T.card ≤ D.card := by
   calc
-    _ = ∑ _m ∈ T, B := by rw [sum_const, nsmul_eq_mul, Nat.mul_comm]
+    _ = ∑ _m ∈ T, B := by rw [sum_const, nsmul_eq_mul, Nat.cast_id, Nat.mul_comm]
     _ ≤ ∑ m ∈ T, ∑ _n ∈ D.filter (fun n => f n = m), (1 : ℕ) := by
       apply sum_le_sum
       intro m hm
@@ -169,7 +169,7 @@ lemma count_estimate (x B : ℕ) :
     calc
       _ ≤ ∑ i ∈ range 4, (E.image (s^[i])).card := Finset.card_biUnion_le
       _ ≤ ∑ _i ∈ range 4, E.card := sum_le_sum (fun _ _ => card_image_le)
-      _ = _ := by rw [sum_const, card_range, nsmul_eq_mul]
+      _ = _ := by rw [sum_const, card_range, nsmul_eq_mul, Nat.cast_id]
   have ht : B * T.card ≤ 16 * x + 1 := by
     let D := range (16 * x + 1)
     have h : B * T.card ≤ D.card := by
