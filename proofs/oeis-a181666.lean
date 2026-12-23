@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a181666
 
+-- Original Lean proof: @agchua (#23223); shorter argument: @MMexicann (#29835).
+
 -- Forward: m = 2^f * c with 3c + 1 = 4^k, take x = 3m = 2^(f+2k) - 2^f. Backward: 3 divides 2^r - 1 forces r even,
 -- and (4^(k+1) - 1)/3 is odd, so it is the odd part of 2^j times it.
 open OMA.S_oeis_a181666 Nat in
