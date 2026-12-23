@@ -248,4 +248,20 @@ batch; [[ $rc != 0 && ! -s $T/log && ! -e $T/closed && ! -e $T/comment.json && $
 # removed, and Git answers: on again at its next refusal, though the last main read over REST had the file
 git -C "$T/seed" rm -q .github/lanes-rest-off; commit on; publish main; git -C "$WS" config remote.origin.url "file://$T/o"; rm -f -- "$WS/.git/oma-lane/git-refused"; now=$(O rev-parse main); take; got || fail "10: Git again: $(cat "$T/err")"
 say statements/on.lean on; commit more; publish main; now=$(O rev-parse main); refuse; take; got && [[ -s $T/log ]] || fail "10: still off once the file is gone: $(cat "$T/err")"
+# 11. The file on main counts wherever this clone has main: no refs/batch/main yet (a job's first read, a run for one batch),
+# an older one than origin/main, the job's own checkout with an older clone from the cache. No main at all: off.
+quiet() { [[ $rc != 0 && -z $LANE_START && ! -s $T/log ]] || fail "$1: the API was asked: $(cat "$T/log")"; }
+offmain() { setup; say .github/lanes-rest-off off; commit off; publish main; now=$(O rev-parse main); }
+offmain; git -C "$WS" fetch -q origin main:refs/remotes/origin/main; git -C "$WS" update-ref -d refs/batch/main; refuse; take; quiet "11: only origin/main"
+offmain; git -C "$WS" fetch -q origin main:refs/remotes/origin/main; refuse; take; quiet "11: an older refs/batch/main"
+offmain; git -C "$WS" update-ref -d refs/batch/main; refuse
+take; [[ $rc != 0 && -z $LANE_START ]] || fail "11: taken over REST with the file on main now, no refs/batch/main"
+: > "$T/log"; take; quiet "11: no refs/batch/main, after a read over REST"
+setup; git -C "$WS" update-ref -d refs/batch/main; refuse; take; got && [[ -s $T/log ]] || fail "11: off though the file is nowhere: $(cat "$T/err")"
+setup; git -C "$WS" update-ref -d refs/batch/main; git -C "$WS" update-ref -d refs/remotes/origin/main; refuse; take; quiet "11: no main here"
+setup; mkdir -p "$WS/.git/refs/remotes/origin"; printf '%040d\n' 7 > "$WS/.git/refs/remotes/origin/main"; refuse; take; quiet "11: a main whose commit is not here"
+offmain; git -C "$WS" fetch -q origin main:refs/batch/main; git -C "$WS" update-ref refs/heads/first "$base"; git -C "$WS" update-ref refs/remotes/origin/main "$base"
+if BATCH_MAIN_REF=refs/heads/first lane_rest_on; then fail "11: only refs/batch/main has the file, another main ref is asked for"; fi
+setup; echo off > "$T/root/.github/lanes-rest-off"; refuse; take; quiet "11: the job's own checkout"
+first; : > "$T/log"; step; rm -f -- "$T/root/.github/lanes-rest-off"; [[ $rc != 0 && ! -s $T/log ]] || fail "11: the first work tree over REST, an older clone, the file in the job's checkout"
 (( ! bad )) && echo "test_lane_rest: ok"; exit "$bad"
