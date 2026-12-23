@@ -17,18 +17,18 @@ Inside `main`, we prove the entire 251-rough branch (every `n = 2 * u` whose odd
 prime factors are all at least 251):
 
 1. For every `K ≥ 5`, `10^(K-1) ≤ n < 10^K - 4` and `n % 20 = 18`,
-   `81 * (dp n + dp (n / 2)) ≤ 88 * 9^K`.
-   (If the leading digit is at most 7, `dp n ≤ 56 * 9^(K-2)` and `dp (n/2) ≤ 27 * 9^(K-2)`.
-    If the leading digit is 8, `dp n ≤ 64 * 9^(K-2)` and `dp (n/2) ≤ 16 * 9^(K-2)`.
+   `81 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod) ≤ 88 * 9^K`.
+   (If the leading digit is at most 7, `(Nat.digits 10 n).prod ≤ 56 * 9^(K-2)` and `(Nat.digits 10 (n/2)).prod ≤ 27 * 9^(K-2)`.
+    If the leading digit is 8, `(Nat.digits 10 n).prod ≤ 64 * 9^(K-2)` and `(Nat.digits 10 (n/2)).prod ≤ 16 * 9^(K-2)`.
     If the leading digit is 9, `n < 10^K - 4` forces some digit `d_j < 9` with `1 ≤ j ≤ K-2`;
     taking the least such `j`, even `d_j` forces digit `j-1` of `n/2` to be 4 giving
     `64 + 16 = 80`, while odd `d_j ≤ 7` forces digit `j` of `n/2` to be at most 8 giving
     `56 + 32 = 88`.)
 2. If every odd prime factor of `n` is at least 251, then `u = n/2 < 5 * 10^14 < 251^7`
    has at most 6 prime factors with multiplicity, so `n.divisors.card ≤ 128`, and every
-   divisor `q ≥ 3` of `n` is either a single prime `p ≥ 251` (`dp (n/p) ≤ 3 * 9^(K-3)`),
-   twice a prime `2p ≥ 502` (`dp (n/(2p)) ≤ 9^(K-3)`), or at least `251^2 = 63001`
-   (`dp (n/q) ≤ 9^(K-5)`). Hence
+   divisor `q ≥ 3` of `n` is either a single prime `p ≥ 251` (`(Nat.digits 10 (n/p)).prod ≤ 3 * 9^(K-3)`),
+   twice a prime `2p ≥ 502` (`(Nat.digits 10 (n/(2p))).prod ≤ 9^(K-3)`), or at least `251^2 = 63001`
+   (`(Nat.digits 10 (n/q)).prod ≤ 9^(K-5)`). Hence
    `59049 * tail ≤ (6*3*81 + 6*1*81 + 128) * 9^K = 2072 * 9^K`.
 3. Combining gives `59049 * headSum ≤ 66224 * 9^K`, which beats the target budget
    `92380 / 81000` (`66224 * 81000 = 5364144000 ≤ 5454946620 = 92380 * 59049`).
@@ -68,25 +68,21 @@ def H2 : Prop :=
     rate n = 20 → ¬ 3 ∣ n → (∃ p : ℕ, p.Prime ∧ 7 ≤ p ∧ p < 251 ∧ p ∣ n) →
     81000 * headSum n (10 ^ 7) + 81 * 20 * 9 ^ K ≤ 94000 * 9 ^ K
 
-/-- Product of base-10 digits of `x`. -/
-abbrev dp (x : ℕ) : ℕ := (Nat.digits 10 x).prod
-
 lemma dp_pos_step (x : ℕ) (hx : 0 < x) :
-    dp x = (x % 10) * dp (x / 10) := by
-  unfold dp
+    (Nat.digits 10 x).prod = (x % 10) * (Nat.digits 10 (x / 10)).prod := by
   rw [Nat.digits_def' (by omega : 2 ≤ 10) hx, List.prod_cons]
 
 lemma pow10_pos (m : ℕ) : 0 < 10 ^ m := pow_pos (by omega : 0 < 10) m
 
-lemma dp_le_pow9 : ∀ (m x : ℕ), x < 10 ^ m → dp x ≤ 9 ^ m
+lemma dp_le_pow9 : ∀ (m x : ℕ), x < 10 ^ m → (Nat.digits 10 x).prod ≤ 9 ^ m
   | 0, x, hx => by
       have hx0 : x = 0 := by omega
       subst hx0
-      simp [dp]
+      simp
   | m + 1, x, hx => by
       by_cases hx0 : x = 0
       · subst hx0
-        simp [dp]
+        simp
         exact Nat.one_le_pow _ _ (by omega)
       · rw [dp_pos_step x (Nat.pos_of_ne_zero hx0), pow_succ']
         have hd : x % 10 ≤ 9 := by omega
@@ -95,20 +91,20 @@ lemma dp_le_pow9 : ∀ (m x : ℕ), x < 10 ^ m → dp x ≤ 9 ^ m
           omega
         exact Nat.mul_le_mul hd (dp_le_pow9 m (x / 10) hq)
 
-lemma dp_le_mul_pow9 : ∀ (m d x : ℕ), 1 ≤ d → d ≤ 9 → x < (d + 1) * 10 ^ m → dp x ≤ d * 9 ^ m
+lemma dp_le_mul_pow9 : ∀ (m d x : ℕ), 1 ≤ d → d ≤ 9 → x < (d + 1) * 10 ^ m → (Nat.digits 10 x).prod ≤ d * 9 ^ m
   | 0, d, x, hd, hd9, hx => by
       simp only [pow_zero, mul_one] at hx ⊢
       by_cases hx0 : x = 0
-      · subst hx0; simp [dp]; exact hd
+      · subst hx0; simp; exact hd
       · rw [dp_pos_step x (Nat.pos_of_ne_zero hx0)]
         have hq : x / 10 = 0 := by omega
         rw [hq]
-        simp [dp]
+        simp
         omega
   | m + 1, d, x, hd, hd9, hx => by
       by_cases hx0 : x = 0
       · subst hx0
-        simp [dp]
+        simp
         have h9 : 1 ≤ 9 ^ (m + 1) := Nat.one_le_pow _ _ (by omega)
         nlinarith
       · rw [dp_pos_step x (Nat.pos_of_ne_zero hx0)]
@@ -118,20 +114,20 @@ lemma dp_le_mul_pow9 : ∀ (m d x : ℕ), 1 ≤ d → d ≤ 9 → x < (d + 1) * 
           have : x < (d + 1) * 10 ^ m * 10 := by linarith
           omega
         have ih := dp_le_mul_pow9 m d (x / 10) hd hd9 hq
-        calc (x % 10) * dp (x / 10)
+        calc (x % 10) * (Nat.digits 10 (x / 10)).prod
             ≤ 9 * (d * 9 ^ m) := Nat.mul_le_mul hm ih
           _ = d * 9 ^ (m + 1) := by rw [pow_succ']; ring
 
 lemma dp_le_digit_pow9 :
     ∀ (m x i a : ℕ), 10 ^ m ≤ x → x < 10 ^ (m + 1) → i ≤ m → (x / 10 ^ i) % 10 ≤ a →
-      dp x ≤ a * 9 ^ m
+      (Nat.digits 10 x).prod ≤ a * 9 ^ m
   | 0, x, i, a, hlo, hhi, hi, ha => by
       have hi0 : i = 0 := by omega
       subst hi0
       simp only [pow_zero, Nat.div_one, mul_one] at hlo hhi ha ⊢
       rw [dp_pos_step x (by omega)]
       have hq : x / 10 = 0 := by omega
-      rw [hq]; simp [dp]; exact ha
+      rw [hq]; simp; exact ha
   | m + 1, x, i, a, hlo, hhi, hi, ha => by
       have hxpos : 0 < x := lt_of_lt_of_le (pow10_pos (m + 1)) hlo
       rw [dp_pos_step x hxpos]
@@ -149,7 +145,7 @@ lemma dp_le_digit_pow9 :
             rwa [Nat.div_div_eq_div_mul, ← pow_succ']
           have ih := dp_le_digit_pow9 m (x / 10) i' a hqlo hqhi (by omega) ha'
           have hm : x % 10 ≤ 9 := by omega
-          calc (x % 10) * dp (x / 10)
+          calc (x % 10) * (Nat.digits 10 (x / 10)).prod
               ≤ 9 * (a * 9 ^ m) := Nat.mul_le_mul hm ih
             _ = a * 9 ^ (m + 1) := by rw [pow_succ']; ring
 
@@ -157,7 +153,7 @@ lemma dp_le_two_digits_pow9 :
     ∀ (m x i j a b : ℕ), 10 ^ (m + 1) ≤ x → x < 10 ^ (m + 2) →
       i ≤ m + 1 → j ≤ m + 1 → i ≠ j →
       (x / 10 ^ i) % 10 ≤ a → (x / 10 ^ j) % 10 ≤ b →
-      dp x ≤ a * b * 9 ^ m
+      (Nat.digits 10 x).prod ≤ a * b * 9 ^ m
   | 0, x, i, j, a, b, hlo, hhi, hi, hj, hij, ha, hb => by
       have hxpos : 0 < x := lt_of_lt_of_le (pow10_pos 1) hlo
       rw [dp_pos_step x hxpos]
@@ -166,7 +162,7 @@ lemma dp_le_two_digits_pow9 :
       rw [dp_pos_step (x / 10) (by omega)]
       have hqq : x / 10 / 10 = 0 := by omega
       rw [hqq]
-      have hdp0 : dp 0 = 1 := by simp [dp]
+      have hdp0 : (Nat.digits 10 0).prod = 1 := by simp
       rw [hdp0, mul_one, pow_zero, mul_one]
       have hcases : (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) := by omega
       rcases hcases with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -192,7 +188,7 @@ lemma dp_le_two_digits_pow9 :
               have hb' : ((x / 10) / 10 ^ j') % 10 ≤ b := by
                 rwa [Nat.div_div_eq_div_mul, ← pow_succ']
               have ih := dp_le_digit_pow9 (m + 1) (x / 10) j' b hqlo hqhi (by omega) hb'
-              calc (x % 10) * dp (x / 10)
+              calc (x % 10) * (Nat.digits 10 (x / 10)).prod
                   ≤ a * (b * 9 ^ (m + 1)) := Nat.mul_le_mul ha ih
                 _ = a * b * 9 ^ (m + 1) := by ring
       | succ i' =>
@@ -202,7 +198,7 @@ lemma dp_le_two_digits_pow9 :
               have ha' : ((x / 10) / 10 ^ i') % 10 ≤ a := by
                 rwa [Nat.div_div_eq_div_mul, ← pow_succ']
               have ih := dp_le_digit_pow9 (m + 1) (x / 10) i' a hqlo hqhi (by omega) ha'
-              calc (x % 10) * dp (x / 10)
+              calc (x % 10) * (Nat.digits 10 (x / 10)).prod
                   ≤ b * (a * 9 ^ (m + 1)) := Nat.mul_le_mul hb ih
                 _ = a * b * 9 ^ (m + 1) := by ring
           | succ j' =>
@@ -213,7 +209,7 @@ lemma dp_le_two_digits_pow9 :
               have ih := dp_le_two_digits_pow9 m (x / 10) i' j' a b hqlo hqhi
                 (by omega) (by omega) (by omega) ha' hb'
               have hm : x % 10 ≤ 9 := by omega
-              calc (x % 10) * dp (x / 10)
+              calc (x % 10) * (Nat.digits 10 (x / 10)).prod
                   ≤ 9 * (a * b * 9 ^ m) := Nat.mul_le_mul hm ih
                 _ = a * b * 9 ^ (m + 1) := by rw [pow_succ']; ring
 
@@ -292,10 +288,10 @@ lemma exists_digit_lt_nine (r n : ℕ) (hr : 1 ≤ r)
   have hlt10 : (n / 10 ^ t) % 10 < 10 := Nat.mod_lt _ (by omega)
   omega
 
-/-- Sharp top-two-divisor bound: `dp n + dp (n / 2) ≤ (88 / 81) * 9^K`. -/
+/-- Sharp top-two-divisor bound: `(Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod ≤ (88 / 81) * 9^K`. -/
 lemma dp_add_half_le (K n : ℕ) (hK : 5 ≤ K)
     (hlo : 10 ^ (K - 1) ≤ n) (hhi : n < 10 ^ K - 4) (hmod : n % 20 = 18) :
-    81 * (dp n + dp (n / 2)) ≤ 88 * 9 ^ K := by
+    81 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod) ≤ 88 * 9 ^ K := by
   have hpow : 9 ^ K = 81 * 9 ^ (K - 2) := by
     conv_lhs => rw [show K = (K - 2) + 2 by omega, pow_add]
     ring
@@ -311,22 +307,22 @@ lemma dp_add_half_le (K n : ℕ) (hK : 5 ≤ K)
   have hlo2 : 10 ^ ((K - 2) + 1) ≤ n := by rwa [← hKeq1]
   have hhi2 : n < 10 ^ ((K - 2) + 2) := by rwa [← hKeq2]
   rw [hpow]
-  suffices h : dp n + dp (n / 2) ≤ 88 * 9 ^ (K - 2) by
-    have : 81 * (dp n + dp (n / 2)) ≤ 81 * (88 * 9 ^ (K - 2)) := Nat.mul_le_mul_left 81 h
+  suffices h : (Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod ≤ 88 * 9 ^ (K - 2) by
+    have : 81 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod) ≤ 81 * (88 * 9 ^ (K - 2)) := Nat.mul_le_mul_left 81 h
     linarith
   by_cases hlt8 : n < 8 * 10 ^ (K - 1)
   · have hlead : (n / 10 ^ (K - 1)) % 10 ≤ 7 := by
       have hdiv : n / 10 ^ (K - 1) < 8 := Nat.div_lt_of_lt_mul (by linarith)
       rw [Nat.mod_eq_of_lt (by omega : n / 10 ^ (K - 1) < 10)]
       omega
-    have h1 : dp n ≤ 56 * 9 ^ (K - 2) := by
+    have h1 : (Nat.digits 10 n).prod ≤ 56 * 9 ^ (K - 2) := by
       have := dp_le_two_digits_pow9 (K - 2) n (K - 1) 0 7 8 hlo2 hhi2
         (by omega) (by omega) (by omega) hlead (by simp; omega)
       linarith
-    have h2 : dp (n / 2) ≤ 3 * 9 ^ (K - 1) :=
+    have h2 : (Nat.digits 10 (n / 2)).prod ≤ 3 * 9 ^ (K - 1) :=
       dp_le_mul_pow9 (K - 1) 3 (n / 2) (by omega) (by omega) (by omega)
-    have h2' : dp (n / 2) ≤ 27 * 9 ^ (K - 2) := by
-      calc dp (n / 2) ≤ 3 * 9 ^ ((K - 2) + 1) := by rwa [← hKeq1]
+    have h2' : (Nat.digits 10 (n / 2)).prod ≤ 27 * 9 ^ (K - 2) := by
+      calc (Nat.digits 10 (n / 2)).prod ≤ 3 * 9 ^ ((K - 2) + 1) := by rwa [← hKeq1]
         _ = 27 * 9 ^ (K - 2) := by rw [pow_succ']; ring
     omega
   · by_cases hlt9 : n < 9 * 10 ^ (K - 1)
@@ -334,7 +330,7 @@ lemma dp_add_half_le (K n : ℕ) (hK : 5 ≤ K)
         have hdiv : n / 10 ^ (K - 1) < 9 := Nat.div_lt_of_lt_mul (by linarith)
         rw [Nat.mod_eq_of_lt (by omega : n / 10 ^ (K - 1) < 10)]
         omega
-      have h1 : dp n ≤ 64 * 9 ^ (K - 2) := by
+      have h1 : (Nat.digits 10 n).prod ≤ 64 * 9 ^ (K - 2) := by
         have := dp_le_two_digits_pow9 (K - 2) n (K - 1) 0 8 8 hlo2 hhi2
           (by omega) (by omega) (by omega) hlead (by simp; omega)
         linarith
@@ -352,7 +348,7 @@ lemma dp_add_half_le (K n : ℕ) (hK : 5 ≤ K)
         have hge : 40 ≤ (n / 2) / 10 ^ (K - 2) :=
           (Nat.le_div_iff_mul_le hpos).mpr (by omega)
         omega
-      have h2 : dp (n / 2) ≤ 16 * 9 ^ (K - 2) := by
+      have h2 : (Nat.digits 10 (n / 2)).prod ≤ 16 * 9 ^ (K - 2) := by
         have := dp_le_two_digits_pow9 (K - 2) (n / 2) (K - 1) (K - 2) 4 4 hhlo hhhi
           (by omega) (by omega) (by omega) hhl hh2
         linarith
@@ -401,7 +397,7 @@ lemma dp_add_half_le (K n : ℕ) (hK : 5 ≤ K)
           simp only [pow_one] at hd_def
           omega
         have hd8 : d ≤ 8 := by omega
-        have h1 : dp n ≤ 64 * 9 ^ (K - 2) := by
+        have h1 : (Nat.digits 10 n).prod ≤ 64 * 9 ^ (K - 2) := by
           have := dp_le_two_digits_pow9 (K - 2) n j 0 8 8 hlo2 hhi2
             (by omega) (by omega) (by omega) hd8 (by simp; omega)
           linarith
@@ -429,13 +425,13 @@ lemma dp_add_half_le (K n : ℕ) (hK : 5 ≤ K)
             rw [this, Nat.add_mul_div_right _ _ hposjm1, Nat.div_eq_of_lt hlt_rem, zero_add]
           rw [hdiv_val]
           omega
-        have h2 : dp (n / 2) ≤ 16 * 9 ^ (K - 2) := by
+        have h2 : (Nat.digits 10 (n / 2)).prod ≤ 16 * 9 ^ (K - 2) := by
           have := dp_le_two_digits_pow9 (K - 2) (n / 2) (K - 1) (j - 1) 4 4 hhlo hhhi
             (by omega) (by omega) (by omega) hhl hhdig
           linarith
         omega
       · have hd7 : d ≤ 7 := by omega
-        have h1 : dp n ≤ 56 * 9 ^ (K - 2) := by
+        have h1 : (Nat.digits 10 n).prod ≤ 56 * 9 ^ (K - 2) := by
           have := dp_le_two_digits_pow9 (K - 2) n j 0 7 8 hlo2 hhi2
             (by omega) (by omega) (by omega) hd7 (by simp; omega)
           linarith
@@ -461,7 +457,7 @@ lemma dp_add_half_le (K n : ℕ) (hK : 5 ≤ K)
             rw [Nat.add_mul_div_right _ _ hposj, Nat.div_eq_of_lt hlt_rem, zero_add]
           rw [hdiv_val]
           omega
-        have h2 : dp (n / 2) ≤ 32 * 9 ^ (K - 2) := by
+        have h2 : (Nat.digits 10 (n / 2)).prod ≤ 32 * 9 ^ (K - 2) := by
           have := dp_le_two_digits_pow9 (K - 2) (n / 2) (K - 1) j 4 8 hhlo hhhi
             (by omega) (by omega) (by omega) hhl hhdig
           linarith
@@ -575,7 +571,7 @@ lemma primeFactorsList_length_le_six (u : ℕ) (hu_pos : 0 < u) (hu_hi : u < 5 *
 lemma rough_tail_le (K n : ℕ) (hK5 : 5 ≤ K) (hK15 : K ≤ 15)
     (hlo : 10 ^ (K - 1) ≤ n) (hhi : n < 10 ^ K) (hmod : n % 20 = 18)
     (hrough : ∀ p : ℕ, p.Prime → p ≠ 2 → p < 251 → ¬ p ∣ n) :
-    59049 * (∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q)) ≤
+    59049 * (∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod) ≤
       2072 * 9 ^ K := by
   set u := n / 2 with hu_def
   have hne : n = 2 * u := by omega
@@ -646,36 +642,36 @@ lemma rough_tail_le (K n : ℕ) (hK5 : 5 ≤ K) (hK15 : K ≤ 15)
           Nat.mem_primeFactors.mpr ⟨hqp, hqu, Nat.ne_of_gt hu_pos⟩
         exact Finset.mem_union_left _ (Finset.mem_union_left _ hq_mem)
   have hsum_le :
-      ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q) ≤
-        (∑ q ∈ S1, dp (n / q)) + (∑ q ∈ S2, dp (n / q)) + (∑ q ∈ S3, dp (n / q)) := by
-    calc ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q)
-        ≤ ∑ q ∈ S1 ∪ S2 ∪ S3, dp (n / q) :=
+      ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod ≤
+        (∑ q ∈ S1, (Nat.digits 10 (n / q)).prod) + (∑ q ∈ S2, (Nat.digits 10 (n / q)).prod) + (∑ q ∈ S3, (Nat.digits 10 (n / q)).prod) := by
+    calc ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod
+        ≤ ∑ q ∈ S1 ∪ S2 ∪ S3, (Nat.digits 10 (n / q)).prod :=
           Finset.sum_le_sum_of_subset_of_nonneg hcov (fun _ _ _ => Nat.zero_le _)
-      _ ≤ (∑ q ∈ S1 ∪ S2, dp (n / q)) + ∑ q ∈ S3, dp (n / q) :=
-          sum_union_le_nat (S1 ∪ S2) S3 (fun q => dp (n / q))
-      _ ≤ (∑ q ∈ S1, dp (n / q)) + (∑ q ∈ S2, dp (n / q)) + ∑ q ∈ S3, dp (n / q) :=
-          Nat.add_le_add_right (sum_union_le_nat S1 S2 (fun q => dp (n / q))) _
+      _ ≤ (∑ q ∈ S1 ∪ S2, (Nat.digits 10 (n / q)).prod) + ∑ q ∈ S3, (Nat.digits 10 (n / q)).prod :=
+          sum_union_le_nat (S1 ∪ S2) S3 (fun q => (Nat.digits 10 (n / q)).prod)
+      _ ≤ (∑ q ∈ S1, (Nat.digits 10 (n / q)).prod) + (∑ q ∈ S2, (Nat.digits 10 (n / q)).prod) + ∑ q ∈ S3, (Nat.digits 10 (n / q)).prod :=
+          Nat.add_le_add_right (sum_union_le_nat S1 S2 (fun q => (Nat.digits 10 (n / q)).prod)) _
   have hp10_3 : 10 ^ K = 1000 * 10 ^ (K - 3) := by
     conv_lhs => rw [show K = (K - 3) + 3 by omega, pow_add]
     ring
   have hp10_5 : 10 ^ K = 100000 * 10 ^ (K - 5) := by
     conv_lhs => rw [show K = (K - 5) + 5 by omega, pow_add]
     ring
-  have hS1 : ∑ q ∈ S1, dp (n / q) ≤ 18 * 9 ^ (K - 3) := by
-    have heach : ∀ q ∈ S1, dp (n / q) ≤ 3 * 9 ^ (K - 3) := by
+  have hS1 : ∑ q ∈ S1, (Nat.digits 10 (n / q)).prod ≤ 18 * 9 ^ (K - 3) := by
+    have heach : ∀ q ∈ S1, (Nat.digits 10 (n / q)).prod ≤ 3 * 9 ^ (K - 3) := by
       intro q hq
       have hq251 : 251 ≤ q :=
         hu_rough q (Nat.prime_of_mem_primeFactors hq) (Nat.dvd_of_mem_primeFactors hq)
       apply dp_le_mul_pow9 (K - 3) 3 (n / q) (by omega) (by omega)
       apply Nat.div_lt_of_lt_mul
       nlinarith [pow10_pos (K - 3)]
-    calc ∑ q ∈ S1, dp (n / q)
+    calc ∑ q ∈ S1, (Nat.digits 10 (n / q)).prod
         ≤ ∑ _q ∈ S1, (3 * 9 ^ (K - 3)) := Finset.sum_le_sum heach
       _ = S1.card * (3 * 9 ^ (K - 3)) := by simp
       _ ≤ 6 * (3 * 9 ^ (K - 3)) := Nat.mul_le_mul_right _ hpf_card
       _ = 18 * 9 ^ (K - 3) := by ring
-  have hS2 : ∑ q ∈ S2, dp (n / q) ≤ 6 * 9 ^ (K - 3) := by
-    have heach : ∀ q ∈ S2, dp (n / q) ≤ 1 * 9 ^ (K - 3) := by
+  have hS2 : ∑ q ∈ S2, (Nat.digits 10 (n / q)).prod ≤ 6 * 9 ^ (K - 3) := by
+    have heach : ∀ q ∈ S2, (Nat.digits 10 (n / q)).prod ≤ 1 * 9 ^ (K - 3) := by
       intro q hq
       rcases Finset.mem_image.mp hq with ⟨p, hp, rfl⟩
       have hp251 : 251 ≤ p :=
@@ -684,20 +680,20 @@ lemma rough_tail_le (K n : ℕ) (hK5 : 5 ≤ K) (hK15 : K ≤ 15)
       apply Nat.div_lt_of_lt_mul
       nlinarith [pow10_pos (K - 3)]
     have hS2c : S2.card ≤ 6 := le_trans Finset.card_image_le hpf_card
-    calc ∑ q ∈ S2, dp (n / q)
+    calc ∑ q ∈ S2, (Nat.digits 10 (n / q)).prod
         ≤ ∑ _q ∈ S2, (1 * 9 ^ (K - 3)) := Finset.sum_le_sum heach
       _ = S2.card * (1 * 9 ^ (K - 3)) := by simp
       _ ≤ 6 * (1 * 9 ^ (K - 3)) := Nat.mul_le_mul_right _ hS2c
       _ = 6 * 9 ^ (K - 3) := by ring
-  have hS3 : ∑ q ∈ S3, dp (n / q) ≤ 128 * 9 ^ (K - 5) := by
-    have heach : ∀ q ∈ S3, dp (n / q) ≤ 1 * 9 ^ (K - 5) := by
+  have hS3 : ∑ q ∈ S3, (Nat.digits 10 (n / q)).prod ≤ 128 * 9 ^ (K - 5) := by
+    have heach : ∀ q ∈ S3, (Nat.digits 10 (n / q)).prod ≤ 1 * 9 ^ (K - 5) := by
       intro q hq
       have hq63 : 63001 ≤ q := (Finset.mem_filter.mp hq).2
       apply dp_le_mul_pow9 (K - 5) 1 (n / q) (by omega) (by omega)
       apply Nat.div_lt_of_lt_mul
       nlinarith [pow10_pos (K - 5)]
     have hS3c : S3.card ≤ 128 := le_trans (Finset.card_filter_le _ _) hdiv_card
-    calc ∑ q ∈ S3, dp (n / q)
+    calc ∑ q ∈ S3, (Nat.digits 10 (n / q)).prod
         ≤ ∑ _q ∈ S3, (1 * 9 ^ (K - 5)) := Finset.sum_le_sum heach
       _ = S3.card * (1 * 9 ^ (K - 5)) := by simp
       _ ≤ 128 * (1 * 9 ^ (K - 5)) := Nat.mul_le_mul_right _ hS3c
@@ -708,22 +704,22 @@ lemma rough_tail_le (K n : ℕ) (hK5 : 5 ≤ K) (hK15 : K ≤ 15)
   have h9_5 : 9 ^ K = 59049 * 9 ^ (K - 5) := by
     conv_lhs => rw [show K = (K - 5) + 5 by omega, pow_add]
     ring
-  have hS12 : 59049 * ((∑ q ∈ S1, dp (n / q)) + (∑ q ∈ S2, dp (n / q))) ≤ 1944 * 9 ^ K := by
-    calc 59049 * ((∑ q ∈ S1, dp (n / q)) + (∑ q ∈ S2, dp (n / q)))
+  have hS12 : 59049 * ((∑ q ∈ S1, (Nat.digits 10 (n / q)).prod) + (∑ q ∈ S2, (Nat.digits 10 (n / q)).prod)) ≤ 1944 * 9 ^ K := by
+    calc 59049 * ((∑ q ∈ S1, (Nat.digits 10 (n / q)).prod) + (∑ q ∈ S2, (Nat.digits 10 (n / q)).prod))
         ≤ 59049 * (24 * 9 ^ (K - 3)) := by
           apply Nat.mul_le_mul_left; omega
       _ = 1944 * (729 * 9 ^ (K - 3)) := by ring
       _ = 1944 * 9 ^ K := by rw [← h9_3]
-  have hS3' : 59049 * (∑ q ∈ S3, dp (n / q)) ≤ 128 * 9 ^ K := by
-    calc 59049 * (∑ q ∈ S3, dp (n / q))
+  have hS3' : 59049 * (∑ q ∈ S3, (Nat.digits 10 (n / q)).prod) ≤ 128 * 9 ^ K := by
+    calc 59049 * (∑ q ∈ S3, (Nat.digits 10 (n / q)).prod)
         ≤ 59049 * (128 * 9 ^ (K - 5)) := Nat.mul_le_mul_left _ hS3
       _ = 128 * (59049 * 9 ^ (K - 5)) := by ring
       _ = 128 * 9 ^ K := by rw [← h9_5]
-  calc 59049 * (∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q))
-      ≤ 59049 * ((∑ q ∈ S1, dp (n / q)) + (∑ q ∈ S2, dp (n / q)) + ∑ q ∈ S3, dp (n / q)) :=
+  calc 59049 * (∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod)
+      ≤ 59049 * ((∑ q ∈ S1, (Nat.digits 10 (n / q)).prod) + (∑ q ∈ S2, (Nat.digits 10 (n / q)).prod) + ∑ q ∈ S3, (Nat.digits 10 (n / q)).prod) :=
         Nat.mul_le_mul_left _ hsum_le
-    _ = 59049 * ((∑ q ∈ S1, dp (n / q)) + (∑ q ∈ S2, dp (n / q))) +
-          59049 * (∑ q ∈ S3, dp (n / q)) := by ring
+    _ = 59049 * ((∑ q ∈ S1, (Nat.digits 10 (n / q)).prod) + (∑ q ∈ S2, (Nat.digits 10 (n / q)).prod)) +
+          59049 * (∑ q ∈ S3, (Nat.digits 10 (n / q)).prod) := by ring
     _ ≤ 1944 * 9 ^ K + 128 * 9 ^ K := Nat.add_le_add hS12 hS3'
     _ = 2072 * 9 ^ K := by ring
 
@@ -755,9 +751,9 @@ theorem main : H1 → H2 → OMA.R_oeis_a093811_R2_H2_R1_H2_R1_H1_R1.H1 := by
         have : 10 ^ 4 ≤ 10 ^ (K - 1) := Nat.pow_le_pow_right (by omega) (by omega)
         omega
       have hsplit :
-          (∑ q ∈ n.divisors with q < 10 ^ 7, dp (n / q)) =
-            dp n + dp (n / 2) +
-            ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q) := by
+          (∑ q ∈ n.divisors with q < 10 ^ 7, (Nat.digits 10 (n / q)).prod) =
+            (Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod +
+            ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod := by
         have hpart :
             n.divisors.filter (fun q => q < 10 ^ 7) =
               insert 1 (insert 2 (n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7))) := by
@@ -782,40 +778,40 @@ theorem main : H1 → H2 → OMA.R_oeis_a093811_R2_H2_R1_H2_R1_H1_R1.H1 := by
         rw [hpart, Finset.sum_insert h1not, Finset.sum_insert h2not, Nat.div_one, add_assoc]
       have h12 := dp_add_half_le K n hK5 hlo hhi hmod
       have htail := rough_tail_le K n hK5 hK15 hlo (by omega) hmod hrough
-      change 81000 * (∑ q ∈ n.divisors with q < 10 ^ 7, dp (n / q)) + 81 * 20 * 9 ^ K ≤
+      change 81000 * (∑ q ∈ n.divisors with q < 10 ^ 7, (Nat.digits 10 (n / q)).prod) + 81 * 20 * 9 ^ K ≤
         94000 * 9 ^ K
       rw [hsplit]
       have hcomb :
-          59049 * (dp n + dp (n / 2) +
-            ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q)) ≤
+          59049 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod +
+            ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod) ≤
             66224 * 9 ^ K := by
-        have h12' : 59049 * (dp n + dp (n / 2)) ≤ 64152 * 9 ^ K := by
-          calc 59049 * (dp n + dp (n / 2))
-              = 729 * (81 * (dp n + dp (n / 2))) := by ring
+        have h12' : 59049 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod) ≤ 64152 * 9 ^ K := by
+          calc 59049 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod)
+              = 729 * (81 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod)) := by ring
             _ ≤ 729 * (88 * 9 ^ K) := Nat.mul_le_mul_left 729 h12
             _ = 64152 * 9 ^ K := by ring
-        calc 59049 * (dp n + dp (n / 2) +
-              ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q))
-            = 59049 * (dp n + dp (n / 2)) +
-              59049 * (∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q)) := by
+        calc 59049 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod +
+              ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod)
+            = 59049 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod) +
+              59049 * (∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod) := by
                 ring
           _ ≤ 64152 * 9 ^ K + 2072 * 9 ^ K := Nat.add_le_add h12' htail
           _ = 66224 * 9 ^ K := by ring
-      have hfinal : 59049 * (81000 * (dp n + dp (n / 2) +
-          ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q))) ≤
+      have hfinal : 59049 * (81000 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod +
+          ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod)) ≤
           59049 * (92380 * 9 ^ K) := by
-        calc 59049 * (81000 * (dp n + dp (n / 2) +
-              ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q)))
-            = 81000 * (59049 * (dp n + dp (n / 2) +
-              ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q))) := by ring
+        calc 59049 * (81000 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod +
+              ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod))
+            = 81000 * (59049 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod +
+              ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod)) := by ring
           _ ≤ 81000 * (66224 * 9 ^ K) := Nat.mul_le_mul_left 81000 hcomb
           _ ≤ 59049 * (92380 * 9 ^ K) := by
               calc 81000 * (66224 * 9 ^ K)
                   = (81000 * 66224) * 9 ^ K := by ring
                 _ ≤ (59049 * 92380) * 9 ^ K := Nat.mul_le_mul_right _ (by norm_num)
                 _ = 59049 * (92380 * 9 ^ K) := by ring
-      have hbound : 81000 * (dp n + dp (n / 2) +
-          ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), dp (n / q)) ≤
+      have hbound : 81000 * ((Nat.digits 10 n).prod + (Nat.digits 10 (n / 2)).prod +
+          ∑ q ∈ n.divisors.filter (fun q => 3 ≤ q ∧ q < 10 ^ 7), (Nat.digits 10 (n / q)).prod) ≤
           92380 * 9 ^ K :=
         Nat.le_of_mul_le_mul_left hfinal (by norm_num)
       linarith
