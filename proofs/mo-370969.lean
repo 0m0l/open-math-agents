@@ -78,8 +78,16 @@ theorem main_proof (p : ℕ) [hp : Fact p.Prime] (K : Type*) [Field K] [CharP K 
   rw [← hbij.existsUnique_iff (p := fun y => (algebraMap K L).mapMatrix M *ᵥ y = c)]
   rw [lin, ← RingHom.map_det, map_ne_zero]
 
+theorem testMatrix_eq (p : ℕ) {K : Type*} [Field K] {n : ℕ} (a : Matrix (Fin n) (Fin n) K) :
+    testMatrix p a = Matrix.of fun i j : Fin n => a i j ^ p ^ (n - 1 - (i : ℕ)) := by
+  ext i j
+  simp only [testMatrix, Matrix.of_apply, Fin.val_rev]
+  congr 2
+  omega
+
 end OMA.S_mo_370969.Pf
 
 theorem OMA.solution : type_of% @OMA.S_mo_370969.main := by
   intro p _ K _ _ L _ _ _ n a b
+  rw [OMA.S_mo_370969.Pf.testMatrix_eq]
   exact OMA.S_mo_370969.Pf.main_proof p K L n a b
