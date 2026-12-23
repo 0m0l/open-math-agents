@@ -22,6 +22,7 @@ const STUBS = {
 registerHooks({
   resolve(s, c, next) {
     if (s in STUBS) return { url: `stub:${s}`, shortCircuit: true, format: "module" };
+    if (s.startsWith("@/content/")) return { url: new URL(`../${s.slice(2)}`, import.meta.url).href, shortCircuit: true, format: "json", importAttributes: { type: "json" } };
     return next(s.startsWith("@/lib/") ? lib(s.slice(6)) : s, c);
   },
   load(u, c, next) { return u.startsWith("stub:") ? { format: "module", source: STUBS[u.slice(5)], shortCircuit: true } : next(u, c); },
@@ -100,6 +101,15 @@ test("quiet when nothing waits; a silent merger is stopped; an unread part is un
   assert.equal(site(null), "down", "two days without a landing while files wait");
   assert.equal(get(sample({ site: { ...sample().site, lastLandedAt: null, waiting: 3 } }), "site").level, "ok");
   assert.equal(get(sample({ ledger: { ...sample().ledger, creditCheck: { at: T("16:40:00"), red: true } } }), "credit").level, "slow");
+});
+
+test("statement reviews: each problem once, under the verdict its own page shows", async () => {
+  const { reviewOf, statementReviews } = await import("../lib/outcome.ts");
+  const read = (f) => JSON.parse(readFileSync(new URL(`../content/${f}`, import.meta.url), "utf8"));
+  const M = read("open_review.json"), C = read("community_review.json");
+  const ids = new Set([M, C].flatMap((r) => ["confirmed", "known", "flagged"].flatMap((k) => Object.keys(r[k] ?? {}))).filter((id) => reviewOf(id)));
+  const n = statementReviews();
+  assert.equal(n.confirmed + n.known + n.misstated, ids.size);
 });
 
 test("alerts: once when it stops, once when it lands again, nothing on an unknown or slow reading", () => {

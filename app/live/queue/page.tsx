@@ -106,8 +106,8 @@ export default async function Queue() {
           </Lane>
 
           <Lane title="Statement reviews">
-            <SplitBar title="What reviewers found, for proved problems whose statement was checked" parts={[
-              { label: "confirmed as new", n: reviews.confirmed, tone: "done" }, { label: "already known", n: reviews.known, tone: "work" }, { label: "statement flagged as wrong or trivial", n: reviews.flagged, tone: "late" }]} />
+            <SplitBar title="What reviewers have recorded so far" parts={[
+              { label: "confirmed as new", n: reviews.confirmed, tone: "done" }, { label: "already known", n: reviews.known, tone: "work" }, { label: "statement flagged or held for review", n: reviews.misstated, tone: "late" }]} />
             <p><Link href="/review">What still needs a reviewer →</Link></p>
           </Lane>
 
