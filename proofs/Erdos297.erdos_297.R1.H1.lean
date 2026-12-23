@@ -136,42 +136,15 @@ theorem big (l : ℝ) (hl : 0 < l) : massIntegral l ≤ 1 / l := by
 end E297P2
 
 open E297P2 in
-theorem E297P2.exists_unique_mass (x : ℚ) (hx : 0 < x) : ∃! l : ℝ, massIntegral l = x := by
-  have hxR : (0:ℝ) < x := by exact_mod_cast hx
-  set ls := Real.exp (-((x:ℝ)+1) * (1+Real.exp 1)) with hls
-  set lb := 2/(x:ℝ) with hlb
-  have ls0 : 0 < ls := Real.exp_pos _
-  have ls1 : ls < 1 := Real.exp_lt_one_iff.mpr (by nlinarith [Real.exp_pos (1:ℝ)])
-  have hFs : (x:ℝ)+1 ≤ massIntegral ls := by
-    have h := small ls ls0 ls1
-    have e : -Real.log ls = ((x:ℝ)+1)*(1+Real.exp 1) := by rw [hls, Real.log_exp]; ring
-    rwa [e, mul_div_assoc, div_self (show (1+Real.exp 1) ≠ 0 by positivity), mul_one] at h
-  have lb0 : 0 < lb := by positivity
-  have hFb : massIntegral lb ≤ (x:ℝ)/2 := by simpa [hlb] using big lb lb0
-  have hlt : ls < lb := by
-    by_contra h
-    have h2 := strict_anti.antitoneOn lb0 ls0 (not_lt.mp h)
-    linarith
-  obtain ⟨l, hl, hFl⟩ := intermediate_value_Icc' hlt.le
-    (cont.mono (fun y hy => lt_of_lt_of_le ls0 hy.1))
-    (show (x:ℝ) ∈ Set.Icc (massIntegral lb) (massIntegral ls) from ⟨by linarith, by linarith⟩)
-  refine ⟨l, hFl, fun l' hl' => ?_⟩
-  dsimp only at hl'
-  have hl0 : 0 < l := lt_of_lt_of_le ls0 hl.1
-  have h0 : 0 < l' := by
-    by_contra h
-    rw [nonpos l' (not_lt.mp h)] at hl'
-    linarith
-  exact strict_anti.injOn h0 hl0 (hl'.trans hFl.symm)
-
-
-
-open E297P2 in
 theorem OMA.solution : OMA.R_Erdos297_erdos_297_R1.H1 := by
-  unfold OMA.R_Erdos297_erdos_297_R1.H1
-  obtain ⟨l, hl, hu⟩ := exists_unique_mass 1 one_pos
-  have h0 : 0 < l := by
-    by_contra h
-    rw [nonpos l (not_lt.mp h)] at hl
-    norm_num at hl
-  exact ⟨l, h0, by simpa using hl, fun t ht => hu t (by simpa using ht)⟩
+  have ls0 : 0 < rexp (-(1+rexp 1)) := exp_pos _
+  have ls1 : rexp (-(1+rexp 1)) < 1 := exp_lt_one_iff.mpr (by linarith [exp_pos 1])
+  have hFs := small _ ls0 ls1
+  rw [log_exp, neg_neg, div_self (by positivity)] at hFs
+  obtain ⟨l, hl, hFl⟩ := intermediate_value_Icc' ls1.le (cont.mono fun y hy => ls0.trans_le hy.1)
+    ⟨by simpa using big 1 one_pos, hFs⟩
+  have hl0 := ls0.trans_le hl.1
+  refine ⟨l, hl0, hFl, fun t ht => strict_anti.injOn ?_ hl0 (ht.trans hFl.symm)⟩
+  by_contra h
+  rw [nonpos t (not_lt.mp h)] at ht
+  norm_num at ht

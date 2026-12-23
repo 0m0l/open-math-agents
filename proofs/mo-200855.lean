@@ -1,6 +1,7 @@
 import OMAStatements.S_mo_200855
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import Mathlib.Tactic
+open Finset Matrix
 
 open OMA.S_mo_200855
 
@@ -23,14 +24,14 @@ lemma e (G : Fin 11 → Fin 11 → Bool) (o : ∀ i, G i i = false)
   have hM : M.det ≠ 0 := by
     apply det_ne_zero_of_sum_row_lt_diag
     intro i
-    have q (j : Fin 11) (hj : j ∈ Finset.univ.erase i) : ‖M i j‖ ≤ 1 / 22 := by
-      have s : i ≠ j := (Finset.ne_of_mem_erase hj).symm
+    have q (j : Fin 11) (hj : j ∈ univ.erase i) : ‖M i j‖ ≤ 1 / 22 := by
+      have s : i ≠ j := (ne_of_mem_erase hj).symm
       cases hG : G i j <;> norm_num [M, Matrix.one_apply, realAdj, s, hG, Real.norm_eq_abs]
     calc
-      _ ≤ ∑ j ∈ Finset.univ.erase i, (1 / 22 : ℝ) := Finset.sum_le_sum q
+      _ ≤ ∑ j ∈ univ.erase i, (1 / 22 : ℝ) := sum_le_sum q
       _ < _ := by
-        rw [m, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
-          Finset.card_univ, Fintype.card_fin]
+        rw [m, sum_const, card_erase_of_mem (mem_univ i),
+          card_univ, Fintype.card_fin]
         norm_num
   let y : Fin 11 → ℝ := fun i => (v i : ℝ) / d
   have hd' : (d : ℝ) ≠ 0 := by exact_mod_cast hd
@@ -40,12 +41,12 @@ lemma e (G : Fin 11 → Fin 11 → Bool) (o : ∀ i, G i i = false)
     push_cast at hi
     have p : (∑ j, (if G i j then (1 : ℝ) else 0) * y j) =
         (∑ j, (if G i j then (v j : ℝ) else 0)) / d := by
-      rw [Finset.sum_div]
-      apply Finset.sum_congr rfl
+      rw [sum_div]
+      apply sum_congr rfl
       intro j _
       cases G i j <;> simp [y]
     change ((1 - (1 / 22 : ℝ) • realAdj G).mulVec y) i = 1
-    rw [Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec]
+    rw [sub_mulVec, one_mulVec, smul_mulVec]
     change y i - (1 / 22 : ℝ) * (∑ j, (if G i j then (1 : ℝ) else 0) * y j) = 1
     rw [p]
     change (v i : ℝ) / d - (1 / 22) * (_ / d) = 1
@@ -53,8 +54,8 @@ lemma e (G : Fin 11 → Fin 11 → Bool) (o : ∀ i, G i i = false)
     apply (div_eq_iff hd').2
     linarith
   change M⁻¹.mulVec (fun _ => 1) = y
-  rw [← r, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M (isUnit_iff_ne_zero.mpr hM),
-    Matrix.one_mulVec]
+  rw [← r, mulVec_mulVec, nonsing_inv_mul M (isUnit_iff_ne_zero.mpr hM),
+    one_mulVec]
 
 def f : Fin 11 → ℤ :=
   ![8111782584818, 8064992709191, 8109912272088, 7802754847008, 7773283971651, 8435027057380, 8127199016255, 7786667799526, 7755794942951, 7066661118000, 7033745132667]
@@ -80,12 +81,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_200855.main) := by
     (by decide) (by decide +kernel)
   have u : score graph (1 / 22) 1 ≤ score graph (1 / 22) 0 := by
     rw [hY]
-    norm_num [f, Matrix.cons_val_two, Matrix.vecHead, Matrix.vecTail]
+    norm_num [f, cons_val_two, vecHead, vecTail]
   have w : score graph (1 / 22) 2 ≤ score graph (1 / 22) 0 := by
     rw [hY]
-    norm_num [f, Matrix.cons_val_two, Matrix.vecHead, Matrix.vecTail]
+    norm_num [f, cons_val_two, vecHead, vecTail]
   have l := h 11 (by decide) graph 0 1 2 (1 / 22) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by norm_num) (by norm_num) u w
   rw [hX, hY, hZ] at l
-  norm_num [f, g, k, Matrix.cons_val_two, Matrix.vecHead, Matrix.vecTail] at l
+  norm_num [f, g, k, cons_val_two, vecHead, vecTail] at l

@@ -175,7 +175,7 @@ lemma D_le_walk_length {u v : ℤ × ℤ × Fin 12} (w : G.Walk u v) : D v ≤ D
     omega
 
 lemma q9b (x y : ℤ) (i j : Fin 12) (sx sy : ℤ)
-    (he : (i, j, -sx, -sy) ∈ E) (hne : i ≠ j ∨ sx ≠ 0 ∨ sy ≠ 0) :
+    (he : (i, j, -sx, -sy) ∈ E := by decide) (hne : i ≠ j ∨ sx ≠ 0 ∨ sy ≠ 0 := by decide) :
     G.Adj (x + sx, y + sy, i) (x, y, j) := by
   refine ⟨?_, Or.inl ⟨(i, j, -sx, -sy), he, rfl, rfl, by dsimp; omega, by dsimp; omega⟩⟩
   intro h
@@ -184,7 +184,7 @@ lemma q9b (x y : ℤ) (i j : Fin 12) (sx sy : ℤ)
   omega
 
 lemma q9a (x y : ℤ) (j i : Fin 12) (dx dy : ℤ)
-    (he : (j, i, dx, dy) ∈ E) (hne : j ≠ i ∨ dx ≠ 0 ∨ dy ≠ 0) :
+    (he : (j, i, dx, dy) ∈ E := by decide) (hne : j ≠ i ∨ dx ≠ 0 ∨ dy ≠ 0 := by decide) :
     G.Adj (x + dx, y + dy, i) (x, y, j) := by
   refine ⟨?_, Or.inr ⟨(j, i, dx, dy), he, rfl, rfl, rfl, rfl⟩⟩
   intro h
@@ -201,374 +201,374 @@ lemma exists_parent (v : ℤ × ℤ × Fin 12) (hv : v ≠ v0) :
     rcases q9d (x, y, ⟨0, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (0), y + (0), 2) ≤ D (x, y, ⟨0, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 2), q9a x y 0 2 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 0), q9a x y 0 0 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 2), q9a x y 0 2 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 0), q9a x y 0 0 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (-1), y + (-1), 1) ≤ D (x, y, ⟨0, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (-1), 1), q9b x y 1 0 (-1) (-1) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 0), q9a x y 0 0 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (-1), 1), q9b x y 1 0 (-1) (-1), h1⟩
+      · refine ⟨(x + (1), y + (0), 0), q9a x y 0 0 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
       by_cases h1 : D (x + (-1), y + (0), 2) ≤ D (x, y, ⟨0, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 2), q9b x y 2 0 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 2), q9a x y 0 2 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 2), q9b x y 2 0 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 2), q9a x y 0 2 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
-      refine ⟨(x + (-1), y + (-1), 1), q9b x y 1 0 (-1) (-1) (by decide) (by decide), ?_⟩
+      refine ⟨(x + (-1), y + (-1), 1), q9b x y 1 0 (-1) (-1), ?_⟩
       rw [D_le_iff, hk]; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 0) ≤ D (x, y, ⟨0, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 0), q9b x y 0 0 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 2), q9b x y 2 0 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 0), q9b x y 0 0 (-1) (0), h1⟩
+      · refine ⟨(x + (-1), y + (0), 2), q9b x y 2 0 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (-1), 1) ≤ D (x, y, ⟨0, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (-1), 1), q9b x y 1 0 (-1) (-1) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 0), q9b x y 0 0 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (-1), 1), q9b x y 1 0 (-1) (-1), h1⟩
+      · refine ⟨(x + (-1), y + (0), 0), q9b x y 0 0 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨1, _⟩ =>
     rcases q9d (x, y, ⟨1, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (1), y + (0), 1) ≤ D (x, y, ⟨1, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 1), q9a x y 1 1 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (1), 0), q9a x y 1 0 (1) (1) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 1), q9a x y 1 1 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (1), 0), q9a x y 1 0 (1) (1), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (1), y + (0), 1) ≤ D (x, y, ⟨1, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 1), q9a x y 1 1 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 3), q9a x y 1 3 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 1), q9a x y 1 1 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 3), q9a x y 1 3 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
-      refine ⟨(x + (1), y + (1), 0), q9a x y 1 0 (1) (1) (by decide) (by decide), ?_⟩
+      refine ⟨(x + (1), y + (1), 0), q9a x y 1 0 (1) (1), ?_⟩
       rw [D_le_iff, hk]; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
       by_cases h1 : D (x + (0), y + (0), 3) ≤ D (x, y, ⟨1, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 3), q9a x y 1 3 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 3), q9a x y 1 3 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 3), q9a x y 1 3 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 3), q9a x y 1 3 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 1) ≤ D (x, y, ⟨1, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 1), q9b x y 1 1 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (1), 0), q9a x y 1 0 (1) (1) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 1), q9b x y 1 1 (-1) (0), h1⟩
+      · refine ⟨(x + (1), y + (1), 0), q9a x y 1 0 (1) (1), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 1) ≤ D (x, y, ⟨1, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 1), q9b x y 1 1 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 3), q9a x y 1 3 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 1), q9b x y 1 1 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 3), q9a x y 1 3 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨2, _⟩ =>
     rcases q9d (x, y, ⟨2, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (0), y + (0), 4) ≤ D (x, y, ⟨2, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 4), q9a x y 2 4 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 2), q9a x y 2 2 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 4), q9a x y 2 4 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 2), q9a x y 2 2 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (1), y + (0), 0) ≤ D (x, y, ⟨2, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 0), q9a x y 2 0 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 2), q9a x y 2 2 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 0), q9a x y 2 0 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 2), q9a x y 2 2 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
-      refine ⟨(x + (0), y + (0), 4), q9a x y 2 4 (0) (0) (by decide) (by decide), ?_⟩
+      refine ⟨(x + (0), y + (0), 4), q9a x y 2 4 (0) (0), ?_⟩
       rw [D_le_iff, hk]; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
       by_cases h1 : D (x + (0), y + (0), 0) ≤ D (x, y, ⟨2, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 0), q9b x y 0 2 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 0), q9a x y 2 0 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 0), q9b x y 0 2 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 0), q9a x y 2 0 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 2) ≤ D (x, y, ⟨2, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 2), q9b x y 2 2 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 4), q9a x y 2 4 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 2), q9b x y 2 2 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 4), q9a x y 2 4 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 2) ≤ D (x, y, ⟨2, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 2), q9b x y 2 2 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 0), q9b x y 0 2 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 2), q9b x y 2 2 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 0), q9b x y 0 2 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨3, _⟩ =>
     rcases q9d (x, y, ⟨3, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (0), y + (0), 1) ≤ D (x, y, ⟨3, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 1), q9b x y 1 3 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 3), q9a x y 3 3 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 1), q9b x y 1 3 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 3), q9a x y 3 3 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (0), y + (0), 5) ≤ D (x, y, ⟨3, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 5), q9a x y 3 5 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 3), q9a x y 3 3 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 5), q9a x y 3 5 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 3), q9a x y 3 3 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
       by_cases h1 : D (x + (-1), y + (0), 1) ≤ D (x, y, ⟨3, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 1), q9b x y 1 3 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 1), q9b x y 1 3 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 1), q9b x y 1 3 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 1), q9b x y 1 3 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
-      refine ⟨(x + (0), y + (0), 5), q9a x y 3 5 (0) (0) (by decide) (by decide), ?_⟩
+      refine ⟨(x + (0), y + (0), 5), q9a x y 3 5 (0) (0), ?_⟩
       rw [D_le_iff, hk]; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 1) ≤ D (x, y, ⟨3, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 1), q9b x y 1 3 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 3), q9b x y 3 3 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 1), q9b x y 1 3 (-1) (0), h1⟩
+      · refine ⟨(x + (-1), y + (0), 3), q9b x y 3 3 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 3) ≤ D (x, y, ⟨3, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 3), q9b x y 3 3 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 5), q9a x y 3 5 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 3), q9b x y 3 3 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 5), q9a x y 3 5 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨4, _⟩ =>
     rcases q9d (x, y, ⟨4, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (1), y + (0), 4) ≤ D (x, y, ⟨4, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 4), q9a x y 4 4 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 6), q9a x y 4 6 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 4), q9a x y 4 4 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 6), q9a x y 4 6 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (0), y + (0), 2) ≤ D (x, y, ⟨4, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 2), q9b x y 2 4 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 4), q9a x y 4 4 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 2), q9b x y 2 4 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 4), q9a x y 4 4 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
       by_cases h1 : D (x + (0), y + (0), 6) ≤ D (x, y, ⟨4, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 6), q9a x y 4 6 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 6), q9a x y 4 6 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 6), q9a x y 4 6 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 6), q9a x y 4 6 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
-      refine ⟨(x + (0), y + (0), 2), q9b x y 2 4 (0) (0) (by decide) (by decide), ?_⟩
+      refine ⟨(x + (0), y + (0), 2), q9b x y 2 4 (0) (0), ?_⟩
       rw [D_le_iff, hk]; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 4) ≤ D (x, y, ⟨4, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 4), q9b x y 4 4 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 6), q9a x y 4 6 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 4), q9b x y 4 4 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 6), q9a x y 4 6 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 4) ≤ D (x, y, ⟨4, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 4), q9b x y 4 4 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 2), q9b x y 2 4 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 4), q9b x y 4 4 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 2), q9b x y 2 4 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨5, _⟩ =>
     rcases q9d (x, y, ⟨5, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (0), y + (0), 3) ≤ D (x, y, ⟨5, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 3), q9b x y 3 5 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 5), q9a x y 5 5 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 3), q9b x y 3 5 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 5), q9a x y 5 5 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (0), y + (0), 7) ≤ D (x, y, ⟨5, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 7), q9a x y 5 7 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 5), q9a x y 5 5 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 7), q9a x y 5 7 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 5), q9a x y 5 5 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
-      refine ⟨(x + (0), y + (0), 3), q9b x y 3 5 (0) (0) (by decide) (by decide), ?_⟩
+      refine ⟨(x + (0), y + (0), 3), q9b x y 3 5 (0) (0), ?_⟩
       rw [D_le_iff, hk]; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
       by_cases h1 : D (x + (-1), y + (0), 7) ≤ D (x, y, ⟨5, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 5 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 7), q9a x y 5 7 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 5 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 7), q9a x y 5 7 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 5) ≤ D (x, y, ⟨5, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 5), q9b x y 5 5 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 3), q9b x y 3 5 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 5), q9b x y 5 5 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 3), q9b x y 3 5 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 5) ≤ D (x, y, ⟨5, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 5), q9b x y 5 5 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 7), q9b x y 7 5 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 5), q9b x y 5 5 (-1) (0), h1⟩
+      · refine ⟨(x + (-1), y + (0), 7), q9b x y 7 5 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨6, _⟩ =>
     rcases q9d (x, y, ⟨6, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (0), y + (0), 8) ≤ D (x, y, ⟨6, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 8), q9a x y 6 8 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 6), q9a x y 6 6 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 8), q9a x y 6 8 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 6), q9a x y 6 6 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (0), y + (0), 4) ≤ D (x, y, ⟨6, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 4), q9b x y 4 6 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 6), q9a x y 6 6 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 4), q9b x y 4 6 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 6), q9a x y 6 6 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
       by_cases h1 : D (x + (-1), y + (0), 8) ≤ D (x, y, ⟨6, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 6 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 8), q9a x y 6 8 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 6 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 8), q9a x y 6 8 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
       by_cases h1 : D (x + (-1), y + (0), 4) ≤ D (x, y, ⟨6, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 4), q9b x y 4 6 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 4), q9b x y 4 6 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 4), q9b x y 4 6 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 4), q9b x y 4 6 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 6) ≤ D (x, y, ⟨6, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 6), q9b x y 6 6 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 8), q9b x y 8 6 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 6), q9b x y 6 6 (-1) (0), h1⟩
+      · refine ⟨(x + (-1), y + (0), 8), q9b x y 8 6 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 4) ≤ D (x, y, ⟨6, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 4), q9b x y 4 6 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 6), q9b x y 6 6 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 4), q9b x y 4 6 (-1) (0), h1⟩
+      · refine ⟨(x + (-1), y + (0), 6), q9b x y 6 6 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨7, _⟩ =>
     rcases q9d (x, y, ⟨7, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (1), y + (0), 5) ≤ D (x, y, ⟨7, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 5), q9a x y 7 5 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 7), q9a x y 7 7 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 5), q9a x y 7 5 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 7), q9a x y 7 7 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (1), y + (0), 7) ≤ D (x, y, ⟨7, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 7), q9a x y 7 7 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 9), q9a x y 7 9 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 7), q9a x y 7 7 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 9), q9a x y 7 9 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
       by_cases h1 : D (x + (0), y + (0), 5) ≤ D (x, y, ⟨7, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 5), q9b x y 5 7 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 5), q9a x y 7 5 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 5), q9b x y 5 7 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 5), q9a x y 7 5 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
       by_cases h1 : D (x + (0), y + (0), 9) ≤ D (x, y, ⟨7, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 9), q9a x y 7 9 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 9), q9a x y 7 9 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 9), q9a x y 7 9 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 9), q9a x y 7 9 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 7) ≤ D (x, y, ⟨7, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 7 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 5), q9b x y 5 7 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 7 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 5), q9b x y 5 7 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 7) ≤ D (x, y, ⟨7, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 7 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 9), q9a x y 7 9 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 7 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 9), q9a x y 7 9 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨8, _⟩ =>
     have hxy : ¬ (x = 0 ∧ y = 0) := by intro ⟨hx, hy⟩; apply hv; subst hx hy; rfl
     rcases q9d (x, y, ⟨8, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (1), y + (0), 8) ≤ D (x, y, ⟨8, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 8), q9a x y 8 8 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 10), q9a x y 8 10 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 8), q9a x y 8 8 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 10), q9a x y 8 10 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (1), y + (0), 6) ≤ D (x, y, ⟨8, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 6), q9a x y 8 6 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 8), q9a x y 8 8 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 6), q9a x y 8 6 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 8), q9a x y 8 8 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
       by_cases h1 : D (x + (0), y + (0), 10) ≤ D (x, y, ⟨8, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 10), q9a x y 8 10 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 10), q9a x y 8 10 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 10), q9a x y 8 10 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 10), q9a x y 8 10 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
       by_cases h1 : D (x + (0), y + (0), 6) ≤ D (x, y, ⟨8, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 6), q9b x y 6 8 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 6), q9a x y 8 6 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 6), q9b x y 6 8 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 6), q9a x y 8 6 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 8) ≤ D (x, y, ⟨8, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 8 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 10), q9a x y 8 10 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 8 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 10), q9a x y 8 10 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 8) ≤ D (x, y, ⟨8, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 8 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 6), q9b x y 6 8 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 8 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 6), q9b x y 6 8 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨9, _⟩ =>
     rcases q9d (x, y, ⟨9, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (0), y + (0), 7) ≤ D (x, y, ⟨9, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 7), q9b x y 7 9 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 9), q9a x y 9 9 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 7), q9b x y 7 9 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 9), q9a x y 9 9 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (0), y + (0), 11) ≤ D (x, y, ⟨9, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 11), q9a x y 9 11 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 9), q9a x y 9 9 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 11), q9a x y 9 11 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 9), q9a x y 9 9 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
       by_cases h1 : D (x + (-1), y + (0), 7) ≤ D (x, y, ⟨9, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 9 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 7), q9b x y 7 9 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 9 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 7), q9b x y 7 9 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
       by_cases h1 : D (x + (-1), y + (0), 11) ≤ D (x, y, ⟨9, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 11), q9b x y 11 9 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 11), q9a x y 9 11 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 11), q9b x y 11 9 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 11), q9a x y 9 11 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 7) ≤ D (x, y, ⟨9, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 9 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 9), q9b x y 9 9 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 7), q9b x y 7 9 (-1) (0), h1⟩
+      · refine ⟨(x + (-1), y + (0), 9), q9b x y 9 9 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 9) ≤ D (x, y, ⟨9, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 9), q9b x y 9 9 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 11), q9b x y 11 9 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 9), q9b x y 9 9 (-1) (0), h1⟩
+      · refine ⟨(x + (-1), y + (0), 11), q9b x y 11 9 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨10, _⟩ =>
     rcases q9d (x, y, ⟨10, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (0), y + (0), 11) ≤ D (x, y, ⟨10, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 11), q9a x y 10 11 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 10), q9a x y 10 10 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 11), q9a x y 10 11 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 10), q9a x y 10 10 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (0), y + (0), 8) ≤ D (x, y, ⟨10, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 8), q9b x y 8 10 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 10), q9a x y 10 10 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 8), q9b x y 8 10 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 10), q9a x y 10 10 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
       by_cases h1 : D (x + (-1), y + (0), 11) ≤ D (x, y, ⟨10, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 11), q9b x y 11 10 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 11), q9a x y 10 11 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 11), q9b x y 11 10 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 11), q9a x y 10 11 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
       by_cases h1 : D (x + (-1), y + (0), 8) ≤ D (x, y, ⟨10, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 10 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 8), q9b x y 8 10 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 10 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 8), q9b x y 8 10 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 10) ≤ D (x, y, ⟨10, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 10), q9b x y 10 10 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 11), q9b x y 11 10 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 10), q9b x y 10 10 (-1) (0), h1⟩
+      · refine ⟨(x + (-1), y + (0), 11), q9b x y 11 10 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 8) ≤ D (x, y, ⟨10, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 10 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (-1), y + (0), 10), q9b x y 10 10 (-1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 8), q9b x y 8 10 (-1) (0), h1⟩
+      · refine ⟨(x + (-1), y + (0), 10), q9b x y 10 10 (-1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
   | ⟨11, _⟩ =>
     rcases q9d (x, y, ⟨11, by decide⟩) with hk | hk | hk | hk | hk | hk
     · -- facet 0
       by_cases h1 : D (x + (1), y + (0), 9) ≤ D (x, y, ⟨11, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 9), q9a x y 11 9 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 11), q9a x y 11 11 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 9), q9a x y 11 9 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 11), q9a x y 11 11 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 1
       by_cases h1 : D (x + (1), y + (0), 10) ≤ D (x, y, ⟨11, by decide⟩) - 1
-      · exact ⟨(x + (1), y + (0), 10), q9a x y 11 10 (1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 11), q9a x y 11 11 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (1), y + (0), 10), q9a x y 11 10 (1) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 11), q9a x y 11 11 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 2
       by_cases h1 : D (x + (0), y + (0), 9) ≤ D (x, y, ⟨11, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 9), q9b x y 9 11 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 9), q9a x y 11 9 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 9), q9b x y 9 11 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 9), q9a x y 11 9 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 3
       by_cases h1 : D (x + (0), y + (0), 10) ≤ D (x, y, ⟨11, by decide⟩) - 1
-      · exact ⟨(x + (0), y + (0), 10), q9b x y 10 11 (0) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (1), y + (0), 10), q9a x y 11 10 (1) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (0), y + (0), 10), q9b x y 10 11 (0) (0), h1⟩
+      · refine ⟨(x + (1), y + (0), 10), q9a x y 11 10 (1) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 4
       by_cases h1 : D (x + (-1), y + (0), 11) ≤ D (x, y, ⟨11, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 11), q9b x y 11 11 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 9), q9b x y 9 11 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 11), q9b x y 11 11 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 9), q9b x y 9 11 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
     · -- facet 5
       by_cases h1 : D (x + (-1), y + (0), 11) ≤ D (x, y, ⟨11, by decide⟩) - 1
-      · exact ⟨(x + (-1), y + (0), 11), q9b x y 11 11 (-1) (0) (by decide) (by decide), h1⟩
-      · refine ⟨(x + (0), y + (0), 10), q9b x y 10 11 (0) (0) (by decide) (by decide), ?_⟩
+      · exact ⟨(x + (-1), y + (0), 11), q9b x y 11 11 (-1) (0), h1⟩
+      · refine ⟨(x + (0), y + (0), 10), q9b x y 10 11 (0) (0), ?_⟩
         rw [D_le_iff, hk] at h1 ⊢; simp only [c0, c1, c2, c3, c4, c5] at *; omega
 
 lemma exists_walk_D : ∀ n : ℕ, ∀ v : ℤ × ℤ × Fin 12, D v = n → ∃ w : G.Walk v0 v, w.length = n := by
