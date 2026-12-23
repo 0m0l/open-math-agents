@@ -51,7 +51,11 @@ lemma unitBound {u v y z : StrongDual 𝕜 E}
     ‖y‖ * ‖u - v‖ ≤ 2 * ‖y - z‖ := by
   have eq : (‖y‖ : 𝕜) • (u-v) =
       (y-z) + (((‖z‖ - ‖y‖ : ℝ) : 𝕜) • v) := by
-    rw [smul_sub, hy, RCLike.ofReal_sub, sub_smul, hz]
+    have hs : (((‖z‖ - ‖y‖ : ℝ) : 𝕜) • v) =
+        (‖z‖ : 𝕜) • v - (‖y‖ : 𝕜) • v := by
+      rw [RCLike.ofReal_sub]
+      exact sub_smul (‖z‖ : 𝕜) (‖y‖ : 𝕜) v
+    rw [smul_sub, hy, hs, hz]
     abel
   have h := norm_add_le (y-z) (((‖z‖ - ‖y‖ : ℝ) : 𝕜) • v)
   rw [← eq, norm_smul, RCLike.norm_coe_norm, norm_smul,
