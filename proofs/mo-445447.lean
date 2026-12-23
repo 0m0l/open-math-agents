@@ -1,14 +1,14 @@
 import OMAStatements.S_mo_445447
 import Mathlib
 
-namespace OMA.W3009.M445447
+namespace OMA.L445447
 
 open AlgebraicGeometry CategoryTheory Set TopologicalSpace OMA.S_mo_445447
 open scoped AlgebraicGeometry
 
 universe u
 
-lemma modules_iso {X : Scheme.{u}} (M N : X.Modules) (e : inDegreeZero M ≅ inDegreeZero N) :
+lemma modules_iso {X : Scheme.{u}} (M N : X.Modules) (e : toDb M ≅ toDb N) :
     Nonempty (M ≅ N) := by
   let _ : HasDerivedCategory X.Modules := HasDerivedCategory.standard _
   have e' : (DerivedCategory.singleFunctor X.Modules 0).obj M ≅
@@ -22,7 +22,7 @@ lemma sub_iff {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N) (U : X.Opens) :
     (((Scheme.Modules.toPresheaf X).mapIso e).app (Opposite.op U))).toEquiv.subsingleton_congr
 
 lemma sub_iff_empty {C X : Scheme.{u}} (g : C ⟶ X) (U : X.Opens) :
-    Subsingleton Γ(pushedStructure g, U) ↔ g ⁻¹ᵁ U = ⊥ := by
+    Subsingleton Γ(directImageOfCurve g, U) ↔ g ⁻¹ᵁ U = ⊥ := by
   show Subsingleton Γ(C, g ⁻¹ᵁ U) ↔ _
   constructor
   · intro h
@@ -35,7 +35,7 @@ lemma sub_iff_empty {C X : Scheme.{u}} (g : C ⟶ X) (U : X.Opens) :
     infer_instance
 
 lemma range_sub {C D X : Scheme.{u}} (g : C ⟶ X) (h : D ⟶ X)
-    (e : pushedStructure g ≅ pushedStructure h) (hh : IsClosed (range h)) :
+    (e : directImageOfCurve g ≅ directImageOfCurve h) (hh : IsClosed (range h)) :
     range g ⊆ range h := by
   rintro _ ⟨c, rfl⟩
   by_contra hc
@@ -63,9 +63,9 @@ lemma inj_off {X Y : Scheme.{u}} (f : Y ⟶ X) (x : X) (hx : IsClosed ({x} : Set
   exact congrArg Subtype.val e
 
 lemma range_sub_closure {X Y C : Scheme.{u}} (f : Y ⟶ X) (x : X) (hx : IsClosed ({x} : Set X))
-    (i : C ⟶ Y) (hi : IsClosedImmersion i) (E₁ : Set Y) (hm : MeetsOnly f x i E₁)
+    (i : C ⟶ Y) (hi : IsClosedImmersion i) (E₁ : Set Y) (hm : MeetsOnlyAt f x i E₁)
     (hdim : ∀ Z ∈ irreducibleComponents C, topologicalKrullDim Z = 1) :
-    range i ⊆ closure (range i \ fiberSet f x) := by
+    range i ⊆ closure (range i \ excLocus f x) := by
   rintro _ ⟨c, rfl⟩
   have hZ : irreducibleComponent c ∈ irreducibleComponents C :=
     irreducibleComponent_mem_irreducibleComponents c
@@ -73,7 +73,7 @@ lemma range_sub_closure {X Y C : Scheme.{u}} (f : Y ⟶ X) (x : X) (hx : IsClose
   have hirr : IsIrreducible (irreducibleComponent c) := hZ.1
   by_cases hout : ∃ z ∈ irreducibleComponent c, f (i z) ≠ x
   · obtain ⟨z, hzZ, hz⟩ := hout
-    let O : Set C := (i ⁻¹' fiberSet f x)ᶜ
+    let O : Set C := (i ⁻¹' excLocus f x)ᶜ
     have hO : IsOpen O := ((hx.preimage f.continuous).preimage i.continuous).isOpen_compl
     have hdense := subset_closure_inter_of_isPreirreducible_of_isOpen hirr.2 hO ⟨z, hzZ, hz⟩
     have h1 : i c ∈ closure (i '' (irreducibleComponent c ∩ O)) :=
@@ -83,14 +83,14 @@ lemma range_sub_closure {X Y C : Scheme.{u}} (f : Y ⟶ X) (x : X) (hx : IsClose
     exact ⟨⟨w, rfl⟩, hwO⟩
   · push Not at hout
     exfalso
-    let ψ : irreducibleComponent c → fiberSet f x := fun z => ⟨i z.1, hout z.1 z.2⟩
+    let ψ : irreducibleComponent c → excLocus f x := fun z => ⟨i z.1, hout z.1 z.2⟩
     have hψ : Continuous ψ := (i.continuous.comp continuous_subtype_val).subtype_mk _
     have : IrreducibleSpace (irreducibleComponent c) := Subtype.irreducibleSpace hirr
     have hW : IsIrreducible (range ψ) := by
       rw [← image_univ]
       exact (IrreducibleSpace.isIrreducible_univ _).image ψ hψ.continuousOn
     obtain ⟨Z', hZ', hWZ'⟩ := exists_mem_irreducibleComponents_subset_of_isIrreducible _ hW
-    have hcomp : FiberComponent f x (Subtype.val '' Z') := ⟨Z', hZ', rfl⟩
+    have hcomp : IsExcComponent f x (Subtype.val '' Z') := ⟨Z', hZ', rfl⟩
     have hmem : ∀ z ∈ irreducibleComponent c, i z ∈ Subtype.val '' Z' :=
       fun z hz => ⟨ψ ⟨z, hz⟩, hWZ' ⟨⟨z, hz⟩, rfl⟩, rfl⟩
     by_cases hE : Subtype.val '' Z' = E₁
@@ -115,7 +115,7 @@ lemma range_sub_closure {X Y C : Scheme.{u}} (f : Y ⟶ X) (x : X) (hx : IsClose
 lemma off_sub {X Y C D : Scheme.{u}} (f : Y ⟶ X) (x : X) (hx : IsClosed ({x} : Set X))
     (away : IsIso (f ∣_ (⟨{x}ᶜ, hx.isOpen_compl⟩ : X.Opens))) (i : C ⟶ Y) (j : D ⟶ Y)
     (hr : range (i ≫ f) = range (j ≫ f)) :
-    range i \ fiberSet f x ⊆ range j \ fiberSet f x := by
+    range i \ excLocus f x ⊆ range j \ excLocus f x := by
   rintro _ ⟨⟨c, rfl⟩, hc⟩
   have h1 : (i ≫ f) c ∈ range (j ≫ f) := hr ▸ ⟨c, rfl⟩
   obtain ⟨d, hd⟩ := h1
@@ -125,34 +125,32 @@ lemma off_sub {X Y C D : Scheme.{u}} (f : Y ⟶ X) (x : X) (hx : IsClosed ({x} :
   have := inj_off f x hx away hd' hc' hd
   exact ⟨⟨d, this⟩, by rw [← this]; exact hd'⟩
 
-end OMA.W3009.M445447
+end OMA.L445447
 
-open AlgebraicGeometry CategoryTheory Set TopologicalSpace OMA.S_mo_445447 OMA.W3009.M445447
+open AlgebraicGeometry CategoryTheory Set TopologicalSpace OMA.S_mo_445447 OMA.L445447
 
-theorem OMA.W3009.aux.{u} : ¬ (type_of% @OMA.S_mo_445447.main.{u}) := by
-  rintro ⟨ex⟩
-  obtain ⟨e⟩ := ex.iso
+theorem OMA.solution : type_of% @OMA.S_mo_445447.main := by
+  intro S
+  refine ⟨fun e => ?_⟩
   obtain ⟨e'⟩ := modules_iso _ _ e
-  have := ex.closedC
-  have := ex.closedD
-  have := ex.proper
-  have hgC : IsClosed (range (ex.i ≫ ex.f)) := (ex.i ≫ ex.f).isClosedMap.isClosed_range
-  have hgD : IsClosed (range (ex.j ≫ ex.f)) := (ex.j ≫ ex.f).isClosedMap.isClosed_range
-  have hr : range (ex.i ≫ ex.f) = range (ex.j ≫ ex.f) :=
+  have := S.iC_closed
+  have := S.iD_closed
+  have := S.f_proper
+  have hgC : IsClosed (range (S.iC ≫ S.f)) := (S.iC ≫ S.f).isClosedMap.isClosed_range
+  have hgD : IsClosed (range (S.iD ≫ S.f)) := (S.iD ≫ S.f).isClosedMap.isClosed_range
+  have hr : range (S.iC ≫ S.f) = range (S.iD ≫ S.f) :=
     (range_sub _ _ e' hgD).antisymm (range_sub _ _ e'.symm hgC)
-  have hdiff : range ex.i \ fiberSet ex.f ex.x = range ex.j \ fiberSet ex.f ex.x :=
-    (off_sub ex.f ex.x ex.closedPoint ex.away ex.i ex.j hr).antisymm
-      (off_sub ex.f ex.x ex.closedPoint ex.away ex.j ex.i hr.symm)
-  have hCc : range ex.i = closure (range ex.i \ fiberSet ex.f ex.x) :=
-    (range_sub_closure ex.f ex.x ex.closedPoint ex.i ex.closedC ex.E₁ ex.meetsC ex.dimC).antisymm
-      (closure_minimal sdiff_subset ex.i.isClosedEmbedding.isClosed_range)
-  have hDc : range ex.j = closure (range ex.j \ fiberSet ex.f ex.x) :=
-    (range_sub_closure ex.f ex.x ex.closedPoint ex.j ex.closedD ex.E₂ ex.meetsD ex.dimD).antisymm
-      (closure_minimal sdiff_subset ex.j.isClosedEmbedding.isClosed_range)
-  have hrange : range ex.i = range ex.j := by rw [hCc, hDc, hdiff]
-  obtain ⟨p, hp⟩ := ex.meetsC.1
-  have hpi : p ∈ range ex.i ∩ ex.E₁ := by rw [hp]; rfl
-  have hdisj := ex.meetsD.2 ex.E₁ ex.component₁ ex.distinct
+  have hdiff : range S.iC \ excLocus S.f S.x = range S.iD \ excLocus S.f S.x :=
+    (off_sub S.f S.x S.x_closed S.f_iso_off S.iC S.iD hr).antisymm
+      (off_sub S.f S.x S.x_closed S.f_iso_off S.iD S.iC hr.symm)
+  have hCc : range S.iC = closure (range S.iC \ excLocus S.f S.x) :=
+    (range_sub_closure S.f S.x S.x_closed S.iC S.iC_closed S.E₁ S.C_meets S.C_curve).antisymm
+      (closure_minimal sdiff_subset S.iC.isClosedEmbedding.isClosed_range)
+  have hDc : range S.iD = closure (range S.iD \ excLocus S.f S.x) :=
+    (range_sub_closure S.f S.x S.x_closed S.iD S.iD_closed S.E₂ S.D_meets S.D_curve).antisymm
+      (closure_minimal sdiff_subset S.iD.isClosedEmbedding.isClosed_range)
+  have hrange : range S.iC = range S.iD := by rw [hCc, hDc, hdiff]
+  obtain ⟨p, hp⟩ := S.C_meets.1
+  have hpi : p ∈ range S.iC ∩ S.E₁ := by rw [hp]; rfl
+  have hdisj := S.D_meets.2 S.E₁ S.E₁_comp S.E_ne
   exact Set.disjoint_left.mp hdisj (hrange ▸ hpi.1) hpi.2
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_445447.main) := OMA.W3009.aux
