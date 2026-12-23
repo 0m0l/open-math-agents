@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a234337_R1
 
+-- Previous proof credited @sashaMSU (#246240); shortened by @cgaray using Claude Code.
+
 namespace A234337Finite
 
 /-- Each row gives `k` for the 37 values `n = 4, ..., 40` at its base. -/
@@ -20,11 +22,8 @@ private def primeValues : List ℕ :=
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 4000000 in
 private theorem primeValues_prime {p : ℕ} (hp : p ∈ primeValues) : p.Prime := by
-  simp only [primeValues, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  revert p
+  norm_num [primeValues]
 
 private def valid (b : ℕ) (i : Fin 37) : Prop :=
   let n := i.val + 4
@@ -39,11 +38,7 @@ set_option maxRecDepth 4096 in
 set_option maxHeartbeats 6000000 in
 private theorem verified (b : ℕ) (hb : b = 2 ∨ b = 3 ∨ b = 4) :
     ∀ i : Fin 37, valid b i := by
-  rcases hb with rfl | rfl | rfl
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
+  rcases hb with rfl | rfl | rfl <;> decide +kernel
 end A234337Finite
 
 theorem OMA.solution : OMA.R_oeis_a234337_R1.H1 := by
