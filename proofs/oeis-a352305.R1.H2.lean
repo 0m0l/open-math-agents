@@ -335,60 +335,11 @@ theorem upper (n : ℕ) (hn : 188 < n ∧ Even n ∧ n < 100000000) : 6 ≤ (bel
   rw [he]
   exact (scan_ok hw hi 1069 (by decide)).2.2.2.2.2 bit
 
--- An upper bound in the reverse direction: the five positions below
--- 2137 which even survive trial division of both primes.
-private def product : ℕ → ℕ :=
-  Nat.rec 1 (fun i a => if mark (i+1) then a*(i+1) else a)
-
-private theorem no_factor {q : ℕ} (hq : q.Prime) (k : ℕ) (hk : k < q) : ¬q ∣ product k := by
-  induction k with
-  | zero => exact hq.not_dvd_one
-  | succ k ih =>
-    change ¬q ∣ (if mark (k+1) then product k * (k+1) else product k)
-    split
-    · rw [hq.dvd_mul]
-      exact not_or.mpr ⟨ih (by omega),fun h => by have := Nat.le_of_dvd (by omega : 0 < k+1) h; omega⟩
-    · exact ih (by omega)
-
-private def wheel := eval% product 8000
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-theorem necessary : (below 62715104 2137).card ≤ 5 := by
-  have hw : wheel = product 8000 := by decide +kernel
-  have ht : ((range 2137).filter (fun p => (p = 2 ∨ mark p = true) ∧
-      (62715104-p).Coprime wheel)).card ≤ 5 := by decide +kernel
-  refine le_trans (card_le_card ?_) ht
-  intro p h
-  obtain ⟨hr,hp,hq,-⟩ := mem_filter.mp h
-  have pr := mem_range.mp hr
-  refine mem_filter.mpr ⟨hr,?_,?_⟩
-  · rcases hp.eq_two_or_odd with (e|e)
-    · exact Or.inl e
-    right
-    have he : p = 2*(p/2)+1 := by omega
-    have hm := marked (show p/2 < 5000 by omega)
-    rw [← he] at hm
-    exact hm.mpr hp
-  · rw [hw]
-    exact hq.coprime_iff_not_dvd.mpr (no_factor hq _ (by omega))
-
-theorem sharp (M : ℕ) : (∀ n : ℕ, 188 < n ∧ Even n ∧ n < 100000000 →
-    6 ≤ (below n (M+1)).card) ↔ 2137 ≤ M := by
-  constructor
-  · intro h
-    have h' := h 62715104 ⟨by decide,⟨31357552,by decide⟩,by decide⟩
-    by_contra! hM
-    exact absurd (h'.trans ((card_le_card (mono (by omega : M+1 ≤ 2137))).trans necessary)) (by decide)
-  · intro h n hn
-    exact (upper n hn).trans (card_le_card (mono (by omega)))
-
 end SixPairs
 
 theorem OMA.solution : OMA.R_oeis_a352305_R1.H2 := by
   intro n hn
-  have h := (SixPairs.sharp 2137).mpr le_rfl n hn
-  refine h.trans (Finset.card_le_card ?_)
+  refine (SixPairs.upper n hn).trans (Finset.card_le_card ?_)
   intro p hp
   obtain ⟨-,a,b,c⟩ := Finset.mem_filter.mp hp
   exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),a,b,c⟩
