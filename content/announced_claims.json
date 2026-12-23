@@ -10,6 +10,16 @@
           "note": "Claimed by an anonymous pair of authors; statements only, proofs not yet public."
         }
       ]
+    },
+    "mo-273412": {
+      "claims": [
+        {
+          "label": "Announced — unverified: proofs not public",
+          "date": "2026-12-02",
+          "source_url": "https://github.com/lefttosolve2/open-math-agents/issues/183125",
+          "note": "Claimed by GearoidDC; Lean formalisation of Karatsuba's strong short-interval conjecture, proofs not public."
+        }
+      ]
     }
   }
 }

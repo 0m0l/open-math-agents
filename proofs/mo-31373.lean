@@ -1,57 +1,51 @@
 import OMAStatements.S_mo_31373
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_31373.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro X Y _ _ f
     constructor
-    · rintro ⟨hc, hs, h⟩
-      refine ⟨hc, hs, fun s hsf => ?_⟩
-      have h1 : closure (Set.range s) = Set.univ := by
-        apply h _ isClosed_closure
+    · rintro ⟨hc, hs, hq⟩
+      refine ⟨hc, hs, fun s hsr => ?_⟩
+      have h := hq (closure (Set.range s)) isClosed_closure (by
         apply Set.eq_univ_of_forall
         intro y
-        exact ⟨s y, subset_closure ⟨y, rfl⟩, hsf y⟩
-      exact dense_iff_closure_eq.2 h1
-    · rintro ⟨hc, hs, h⟩
-      refine ⟨hc, hs, fun C hC hCu => ?_⟩
-      have hex : ∀ y : Y, ∃ x, x ∈ C ∧ f x = y := by
-        intro y
-        have : y ∈ f '' C := by rw [hCu]; exact Set.mem_univ y
+        exact ⟨s y, subset_closure ⟨y, rfl⟩, hsr y⟩)
+      exact dense_iff_closure_eq.2 h
+    · rintro ⟨hc, hs, hd⟩
+      refine ⟨hc, hs, fun C hC hCf => ?_⟩
+      have hy : ∀ y, ∃ x, x ∈ C ∧ f x = y := fun y => by
+        have : y ∈ f '' C := hCf ▸ Set.mem_univ y
         exact this
-      choose s hsC hsf using hex
-      have hd : DenseRange s := h s hsf
-      have hsub : Set.range s ⊆ C := by
-        rintro _ ⟨y, rfl⟩
-        exact hsC y
-      have h2 : closure (Set.range s) ⊆ C := hC.closure_subset_iff.2 hsub
-      rw [dense_iff_closure_eq.1 hd] at h2
-      exact Set.eq_univ_of_univ_subset h2
-  · intro X Y _ _ _ f s hq hs hsf
-    obtain ⟨hc, _, h⟩ := hq
-    have hcl : IsClosed {x : X | s (f x) = x} := isClosed_eq (hs.comp hc) continuous_id
-    have himg : f '' {x : X | s (f x) = x} = Set.univ := by
+      choose s hsC hsf using hy
+      have hdense := hd s hsf
+      have hsub : closure (Set.range s) ⊆ C :=
+        closure_minimal (by rintro _ ⟨y, rfl⟩; exact hsC y) hC
+      rw [hdense.closure_eq] at hsub
+      exact Set.eq_univ_of_univ_subset hsub
+  · intro X Y _ _ _ f s hf hs hr
+    obtain ⟨hc, hsurj, hq⟩ := hf
+    have hclosed : IsClosed {x | s (f x) = x} := isClosed_eq (hs.comp hc) continuous_id
+    have himg : f '' {x | s (f x) = x} = Set.univ := by
       apply Set.eq_univ_of_forall
       intro y
-      refine ⟨s y, ?_, hsf y⟩
-      show s (f (s y)) = s y
-      rw [hsf y]
-    have hu := h _ hcl himg
+      exact ⟨s y, by simp only [Set.mem_setOf_eq, hr y], hr y⟩
+    have hall := hq _ hclosed himg
     intro x
-    have : x ∈ {x : X | s (f x) = x} := by rw [hu]; exact Set.mem_univ x
-    exact this
-  · refine ⟨Bool, Bool, ⊥, ⊤, id, ⟨?_, Function.surjective_id, ?_⟩, ?_⟩
-    · exact continuous_top
-    · intro C _ hC
-      rw [Set.image_id] at hC
-      exact hC
-    · intro hcm
+    have hx : x ∈ {x | s (f x) = x} := hall ▸ Set.mem_univ x
+    exact hx
+  · refine ⟨Bool, Bool, ⊥, ⊤, id, ⟨continuous_bot, Function.surjective_id, ?_⟩, ?_⟩
+    · intro C _ h
+      simpa using h
+    · intro h
       have h1 : @IsClosed Bool ⊥ {true} := ⟨trivial⟩
-      have h2 := hcm {true} h1
+      have h2 := h {true} h1
       rw [Set.image_id] at h2
-      have h3 : @IsOpen Bool ⊤ ({true}ᶜ : Set Bool) := h2.1
-      rcases (TopologicalSpace.isOpen_top_iff _).1 h3 with h4 | h4
+      have h3 := h2.isOpen_compl
+      rw [TopologicalSpace.isOpen_top_iff] at h3
+      rcases h3 with h3 | h3
       · have : false ∈ ({true}ᶜ : Set Bool) := by simp
-        rw [h4] at this
+        rw [h3] at this
         exact this
-      · have : true ∈ ({true}ᶜ : Set Bool) := by rw [h4]; exact Set.mem_univ _
-        exact this rfl
+      · have : true ∈ ({true}ᶜ : Set Bool) := by rw [h3]; trivial
+        simp at this

@@ -1,219 +1,214 @@
 import OMAStatements.S_mo_271214
 import Mathlib
 
--- Problem: mo-271214
--- Upstream: https://mathoverflow.net/questions/271214
--- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+namespace OMA.MO271214
 
+open OMA.S_mo_271214
 
-namespace OMA.Aux271214
+open OMA.S_mo_271214
 
-open Metric Set OMA.S_mo_271214
+open Metric Set
 
-theorem refine_cover {X : Type*} [MetricSpace X] (K : ℕ)
+theorem iter_cover {X : Type*} [MetricSpace X] (K : ℕ)
     (hd : ∀ (x : X) (r : ℝ), 0 < r →
       ∃ T : Finset X, T.card ≤ K ∧ Covers (r / 2) (ball x r) T) :
-    ∀ (j : ℕ) (x : X) (r : ℝ), 0 < r →
-      ∃ T : Finset X, T.card ≤ K ^ j ∧ Covers (r / 2 ^ j) (ball x r) T := by
+    ∀ (m : ℕ) (x : X) (r : ℝ), 0 < r →
+      ∃ T : Finset X, T.card ≤ K ^ m ∧ Covers (r / 2 ^ m) (ball x r) T := by
   classical
-  intro j
-  induction j with
+  intro m
+  induction m with
   | zero =>
     intro x r hr
-    exact ⟨{x}, by simp, fun y hy => ⟨x, Finset.mem_singleton_self x, by simpa using hy⟩⟩
-  | succ j ih =>
+    refine ⟨{x}, by simp, ?_⟩
+    unfold Covers
+    intro y hy
+    exact ⟨x, Finset.mem_singleton_self x, by simpa using hy⟩
+  | succ m ih =>
     intro x r hr
     obtain ⟨T, hT, hcov⟩ := ih x r hr
-    have hr' : 0 < r / 2 ^ j := by positivity
-    choose S hS hScov using fun t => hd t (r / 2 ^ j) hr'
-    refine ⟨T.biUnion S, ?_, ?_⟩
-    · calc (T.biUnion S).card ≤ ∑ t ∈ T, (S t).card := Finset.card_biUnion_le
-        _ ≤ ∑ _t ∈ T, K := Finset.sum_le_sum (fun t _ => hS t)
-        _ = T.card * K := by simp
-        _ ≤ K ^ j * K := Nat.mul_le_mul_right _ hT
-        _ = K ^ (j + 1) := (pow_succ _ _).symm
-    · intro y hy
+    have hr' : 0 < r / 2 ^ m := by positivity
+    choose f hf using fun t : X => hd t (r / 2 ^ m) hr'
+    refine ⟨T.biUnion f, ?_, ?_⟩
+    · calc (T.biUnion f).card ≤ T.card * K :=
+            Finset.card_biUnion_le_card_mul T f K (fun t _ => (hf t).1)
+        _ ≤ K ^ m * K := Nat.mul_le_mul_right K hT
+        _ = K ^ (m + 1) := (pow_succ K m).symm
+    · unfold Covers
+      intro y hy
       obtain ⟨t, ht, hyt⟩ := hcov y hy
-      obtain ⟨s, hs, hys⟩ := hScov t y hyt
-      refine ⟨s, Finset.mem_biUnion.2 ⟨t, ht, hs⟩, ?_⟩
-      have : r / 2 ^ (j + 1) = r / 2 ^ j / 2 := by rw [pow_succ, div_div]
-      rw [this]; exact hys
+      obtain ⟨s, hs, hys⟩ := (hf t).2 y hyt
+      refine ⟨s, Finset.mem_biUnion.mpr ⟨t, ht, hs⟩, ?_⟩
+      have e : r / 2 ^ (m + 1) = r / 2 ^ m / 2 := by
+        rw [pow_succ, div_div]
+      rw [e]
+      exact hys
 
-theorem fine_cover {X : Type*} [MetricSpace X] (K : ℕ) (hK : 1 ≤ K)
-    (hd : ∀ (x : X) (r : ℝ), 0 < r →
-      ∃ T : Finset X, T.card ≤ K ∧ Covers (r / 2) (ball x r) T)
-    (x : X) (r ε : ℝ) (hε : 0 < ε) (hεr : ε ≤ r) :
-    ∃ T : Finset X, Covers ε (ball x r) T ∧
-      (T.card : ℝ) ≤ K * (r / ε) ^ (Real.logb 2 (K : ℝ)) := by
-  classical
-  have hr : 0 < r := lt_of_lt_of_le hε hεr
-  have hK1 : (1 : ℝ) ≤ K := by exact_mod_cast hK
-  have hd0 : 0 ≤ Real.logb 2 (K : ℝ) := Real.logb_nonneg (by norm_num) hK1
-  have hex : ∃ n : ℕ, r / ε ≤ 2 ^ n := by
-    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (r / ε) (one_lt_two (α := ℝ))
-    exact ⟨n, hn.le⟩
-  obtain ⟨j, hj, hmin⟩ : ∃ j : ℕ, r / ε ≤ 2 ^ j ∧ ∀ i < j, ¬ r / ε ≤ 2 ^ i :=
-    ⟨Nat.find hex, Nat.find_spec hex, fun i hi => Nat.find_min hex hi⟩
-  obtain ⟨T, hT, hcov⟩ := refine_cover K hd j x r hr
-  have hrε : r / 2 ^ j ≤ ε := by
-    rw [div_le_iff₀ (by positivity)]
-    rw [div_le_iff₀ hε] at hj
+theorem geom_sum_le (K : ℕ) (hK : 2 ≤ K) :
+    ∀ M : ℕ, ∑ j ∈ Finset.range (M + 1), K ^ j ≤ 2 * K ^ M := by
+  intro M
+  induction M with
+  | zero => simp
+  | succ M ih =>
+    rw [Finset.sum_range_succ]
+    have h1 : 2 * K ^ M ≤ K ^ (M + 1) := by
+      rw [pow_succ, mul_comm]
+      exact Nat.mul_le_mul_left _ hK
     linarith
-  refine ⟨T, fun y hy => ?_, ?_⟩
-  · obtain ⟨t, ht, hyt⟩ := hcov y hy
-    exact ⟨t, ht, ball_subset_ball hrε hyt⟩
-  · have hT' : (T.card : ℝ) ≤ (K : ℝ) ^ j := by exact_mod_cast hT
-    have h1 : (1 : ℝ) ≤ r / ε := by rw [le_div_iff₀ hε]; linarith
-    refine hT'.trans ?_
-    rcases j with _ | i
-    · have : (1 : ℝ) ≤ (r / ε) ^ (Real.logb 2 (K : ℝ)) := Real.one_le_rpow h1 hd0
-      simp only [pow_zero]
-      nlinarith
-    · have hi : (2 : ℝ) ^ i ≤ r / ε := (not_le.1 (hmin i (Nat.lt_succ_self i))).le
-      have hKd : (2 : ℝ) ^ (Real.logb 2 (K : ℝ)) = K :=
-        Real.rpow_logb (by norm_num) (by norm_num) (by linarith)
-      have e : (K : ℝ) ^ i = ((2 : ℝ) ^ i) ^ (Real.logb 2 (K : ℝ)) := by
-        conv_lhs => rw [← hKd]
-        rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), mul_comm,
-          Real.rpow_mul (by norm_num), Real.rpow_natCast]
-      rw [pow_succ, mul_comm, e]
-      exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) hi hd0) (by linarith)
+
+theorem rpow_half (K : ℕ) (hK : 0 < K) (n : ℕ) :
+    ((1 / 2 : ℝ) ^ n) ^ (-Real.logb 2 (K : ℝ)) = (K : ℝ) ^ n := by
+  have hK' : (0 : ℝ) < K := by exact_mod_cast hK
+  have h2 : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have hpos : (0 : ℝ) < (1 / 2 : ℝ) ^ n := by positivity
+  rw [Real.rpow_def_of_pos hpos, Real.log_pow, one_div, Real.log_inv, Real.logb]
+  have e : (n : ℝ) * -Real.log 2 * -(Real.log K / Real.log 2) = n * Real.log K := by
+    field_simp
+  rw [e, Real.exp_nat_mul, Real.exp_log hK']
 
 theorem not_countable {X : Type*} [MetricSpace X] [CompactSpace X] (K : ℕ) (hK : 2 ≤ K)
     (hd : ∀ (x : X) (r : ℝ), 0 < r →
       ∃ T : Finset X, T.card ≤ K ∧ Covers (r / 2) (ball x r) T)
-    (c δ : ℝ) (hc : 0 < c) (hδ : 0 < δ)
-    (hg : ∀ ε : ℝ, 0 < ε → ε < δ → ∀ T : Finset X, Covers ε univ T →
-        c * ε ^ (-Real.logb 2 (K : ℝ)) ≤ (T.card : ℝ)) : ¬ Countable X := by
+    (hg : ∃ c δ : ℝ, 0 < c ∧ 0 < δ ∧ ∀ ε : ℝ, 0 < ε → ε < δ →
+      ∀ T : Finset X, Covers ε univ T →
+        c * ε ^ (-Real.logb 2 (K : ℝ)) ≤ (T.card : ℝ))
+    (hne : Nonempty X) : ¬ Countable X := by
   classical
   intro hcount
-  obtain ⟨f, hf⟩ := exists_injective_nat X
-  have hK2 : (2 : ℝ) ≤ K := by exact_mod_cast hK
-  have hKpos : (0 : ℝ) < K := by linarith
-  set d := Real.logb 2 (K : ℝ) with hd_def
-  have hd0 : 0 < d := Real.logb_pos (by norm_num) (by linarith)
-  let a : ℕ → ℝ := fun n => c / (2 * K) / 2 / 2 ^ n
-  have ha : ∀ n, 0 < a n := fun n => by positivity
-  let ρ : ℕ → ℝ := fun n => (a n) ^ (d⁻¹)
-  have hρpos : ∀ n, 0 < ρ n := fun n => Real.rpow_pos_of_pos (ha n) _
-  have hρ : ∀ n, ρ n ^ d = a n := fun n => Real.rpow_inv_rpow (ha n).le hd0.ne'
-  obtain ⟨t, -, ht⟩ := isCompact_univ.elim_nhds_subcover (fun x => ball x (ρ (f x)))
-    (fun x _ => ball_mem_nhds x (hρpos _))
-  have key : ∀ t : Finset X, ∃ ε0 > 0, ∀ x ∈ t, ε0 ≤ ρ (f x) := by
-    intro t
-    induction t using Finset.induction_on with
-    | empty => exact ⟨1, one_pos, by simp⟩
-    | insert b s hb ih =>
-      obtain ⟨e, he, h⟩ := ih
-      refine ⟨min e (ρ (f b)), lt_min he (hρpos _), fun x hx => ?_⟩
-      rcases Finset.mem_insert.1 hx with rfl | hx
-      · exact min_le_right _ _
-      · exact (min_le_left _ _).trans (h x hx)
-  obtain ⟨ε0, hε0, hε0le⟩ := key t
-  set ε := min ε0 (δ / 2) with hε_def
-  have hε : 0 < ε := lt_min hε0 (by linarith)
-  have hεδ : ε < δ := lt_of_le_of_lt (min_le_right _ _) (by linarith)
-  have hex : ∀ x, ∃ T : Finset X, x ∈ t →
-      (Covers ε (ball x (ρ (f x))) T ∧ (T.card : ℝ) ≤ K * (ρ (f x) / ε) ^ d) := by
-    intro x
-    by_cases hx : x ∈ t
-    · obtain ⟨T, h⟩ := fine_cover K (by omega) hd x (ρ (f x)) ε hε
-        ((min_le_left _ _).trans (hε0le x hx))
-      exact ⟨T, fun _ => h⟩
-    · exact ⟨∅, fun h => absurd h hx⟩
-  choose S hS using hex
-  have hcov : Covers ε univ (t.biUnion S) := by
-    intro y _
-    have hy := ht (mem_univ y)
-    simp only [mem_iUnion] at hy
-    obtain ⟨x, hx, hyx⟩ := hy
-    obtain ⟨s, hs, hys⟩ := (hS x hx).1 y hyx
-    exact ⟨s, Finset.mem_biUnion.2 ⟨x, hx, hs⟩, hys⟩
-  have hsum : ∑ x ∈ t, a (f x) ≤ c / (2 * K) := by
-    rw [← Finset.sum_image (f := a) (s := t) (g := f) (fun x _ y _ h => hf h)]
-    exact sum_le_hasSum _ (fun n _ => (ha n).le) (hasSum_geometric_two' _)
-  have hεd : 0 < ε ^ (-d) := Real.rpow_pos_of_pos hε _
-  have hcard : ((t.biUnion S).card : ℝ) ≤ c / 2 * ε ^ (-d) := by
-    calc ((t.biUnion S).card : ℝ) ≤ ((∑ x ∈ t, (S x).card : ℕ) : ℝ) := by
-          exact_mod_cast Finset.card_biUnion_le
-      _ = ∑ x ∈ t, ((S x).card : ℝ) := by push_cast; rfl
-      _ ≤ ∑ x ∈ t, (K * a (f x) * ε ^ (-d)) := Finset.sum_le_sum (fun x hx => by
-          have h := (hS x hx).2
-          rw [Real.div_rpow (hρpos _).le hε.le, hρ, div_eq_mul_inv, ← Real.rpow_neg hε.le,
-            ← mul_assoc] at h
-          exact h)
-      _ = K * ε ^ (-d) * ∑ x ∈ t, a (f x) := by
-          rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
-          intros; ring
-      _ ≤ K * ε ^ (-d) * (c / (2 * K)) := by
-          apply mul_le_mul_of_nonneg_left hsum (by positivity)
-      _ = c / 2 * ε ^ (-d) := by field_simp
-  have := hg ε hε hεδ _ hcov
-  nlinarith
+  obtain ⟨c, δ, hc, hδ, hgrow⟩ := hg
+  obtain ⟨e, he⟩ := exists_surjective_nat X
+  obtain ⟨n0, hn0⟩ := exists_pow_lt_of_lt_one (lt_min hδ (half_pos hc))
+    (by norm_num : (1 / 2 : ℝ) < 1)
+  have hn0δ : (1 / 2 : ℝ) ^ n0 < δ := lt_of_lt_of_le hn0 (min_le_left _ _)
+  have hn0c : (1 / 2 : ℝ) ^ n0 < c / 2 := lt_of_lt_of_le hn0 (min_le_right _ _)
+  obtain ⟨I, hI⟩ := isCompact_univ.elim_finite_subcover
+    (fun i : ℕ => ball (e i) ((1 / 2 : ℝ) ^ (i + n0))) (fun i => isOpen_ball) (by
+      intro x _
+      obtain ⟨i, rfl⟩ := he x
+      exact mem_iUnion.mpr ⟨i, mem_ball_self (by positivity)⟩)
+  obtain ⟨M, hIM⟩ : ∃ M : ℕ, ∀ i ∈ I, i ≤ M :=
+    ⟨I.sup id, fun i hi => Finset.le_sup (f := id) hi⟩
+  have key := iter_cover K hd
+  choose f hf using fun i : ℕ => key (M - i) (e i) ((1 / 2 : ℝ) ^ (i + n0)) (by positivity)
+  have hcov : Covers ((1 / 2 : ℝ) ^ (n0 + M)) univ (I.biUnion f) := by
+    unfold Covers
+    intro x _
+    obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp (hI (mem_univ x))
+    obtain ⟨t, ht, hxt⟩ := (hf i).2 x hxi
+    refine ⟨t, Finset.mem_biUnion.mpr ⟨i, hi, ht⟩, ?_⟩
+    have e1 : (1 / 2 : ℝ) ^ (i + n0) / 2 ^ (M - i) = (1 / 2 : ℝ) ^ (n0 + M) := by
+      have hiM := hIM i hi
+      have h3 : n0 + M = (i + n0) + (M - i) := by omega
+      have h4 : (1 / 2 : ℝ) ^ (M - i) = 1 / 2 ^ (M - i) := by rw [one_div_pow]
+      rw [h3, pow_add (1 / 2 : ℝ) (i + n0) (M - i), h4, mul_one_div]
+    rw [← e1]
+    exact hxt
+  have hcard : (I.biUnion f).card ≤ 2 * K ^ M := by
+    calc (I.biUnion f).card ≤ ∑ i ∈ I, (f i).card := Finset.card_biUnion_le
+      _ ≤ ∑ i ∈ I, K ^ (M - i) := Finset.sum_le_sum (fun i _ => (hf i).1)
+      _ ≤ ∑ i ∈ Finset.range (M + 1), K ^ (M - i) := by
+          apply Finset.sum_le_sum_of_subset
+          intro i hi
+          exact Finset.mem_range.mpr (Nat.lt_succ_of_le (hIM i hi))
+      _ = ∑ j ∈ Finset.range (M + 1), K ^ j := Finset.sum_flip (fun j => K ^ j)
+      _ ≤ 2 * K ^ M := geom_sum_le K hK M
+  have hε : (1 / 2 : ℝ) ^ (n0 + M) < δ :=
+    lt_of_le_of_lt (pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.le_add_right n0 M)) hn0δ
+  have h1 := hgrow ((1 / 2 : ℝ) ^ (n0 + M)) (by positivity) hε (I.biUnion f) hcov
+  rw [rpow_half K (by omega) (n0 + M)] at h1
+  have h2 : ((I.biUnion f).card : ℝ) ≤ 2 * (K : ℝ) ^ M := by exact_mod_cast hcard
+  have hK0 : (0 : ℝ) < K := by exact_mod_cast (by omega : 0 < K)
+  have hKM : (0 : ℝ) < (K : ℝ) ^ M := pow_pos hK0 M
+  have h3 : c * (K : ℝ) ^ n0 ≤ 2 := by
+    have h30 : c * (K : ℝ) ^ n0 * (K : ℝ) ^ M ≤ 2 * (K : ℝ) ^ M := by
+      calc c * (K : ℝ) ^ n0 * (K : ℝ) ^ M = c * (K : ℝ) ^ (n0 + M) := by rw [pow_add]; ring
+        _ ≤ ((I.biUnion f).card : ℝ) := h1
+        _ ≤ 2 * (K : ℝ) ^ M := h2
+    exact le_of_mul_le_mul_right h30 hKM
+  have h4 : (2 : ℝ) ^ n0 ≤ (K : ℝ) ^ n0 :=
+    pow_le_pow_left₀ (by norm_num) (by exact_mod_cast hK) n0
+  have h5 : c * (2 : ℝ) ^ n0 ≤ 2 := le_trans (mul_le_mul_of_nonneg_left h4 hc.le) h3
+  have h6 : (1 / 2 : ℝ) ^ n0 * (2 : ℝ) ^ n0 = 1 := by
+    rw [← mul_pow]
+    norm_num
+  have h7 : (1 / 2 : ℝ) ^ n0 * (2 : ℝ) ^ n0 < c / 2 * (2 : ℝ) ^ n0 :=
+    mul_lt_mul_of_pos_right hn0c (by positivity)
+  linarith
 
-end OMA.Aux271214
-
-open Metric Set Cardinal OMA.S_mo_271214 OMA.Aux271214 in
-theorem OMA.solution : type_of% @OMA.S_mo_271214.main := by
-  intro X _ _ K hK hd hgrow
-  obtain ⟨c, δ, hc, hδ, hg⟩ := hgrow
+theorem main' : ∀ {X : Type*} [MetricSpace X] [CompactSpace X] (K : ℕ), 0 < K →
+    (∀ (x : X) (r : ℝ), 0 < r →
+      ∃ T : Finset X, T.card ≤ K ∧ Covers (r / 2) (ball x r) T) →
+    (∃ c δ : ℝ, 0 < c ∧ 0 < δ ∧ ∀ ε : ℝ, 0 < ε → ε < δ →
+      ∀ T : Finset X, Covers ε univ T →
+        c * ε ^ (-Real.logb 2 (K : ℝ)) ≤ (T.card : ℝ)) →
+    Cardinal.mk X = if K = 1 then 1 else Cardinal.continuum := by
+  intro X _ _ K hK hd hg
   have hne : Nonempty X := by
-    by_contra hne
-    rw [not_nonempty_iff] at hne
-    have h := hg (δ / 2) (by linarith) (by linarith) ∅ (fun x _ => (hne.false x).elim)
-    have hp : 0 < (δ / 2) ^ (-Real.logb 2 (K : ℝ)) := Real.rpow_pos_of_pos (by linarith) _
-    simp only [Finset.card_empty, Nat.cast_zero] at h
-    nlinarith
-  split_ifs with h1
-  · subst h1
-    refine Cardinal.eq_one_iff_unique.2 ⟨⟨fun x y => ?_⟩, hne⟩
-    by_contra hxy
-    have hdist : 0 < dist x y := dist_pos.2 hxy
-    have hr : 0 < dist x y + 1 := by linarith
-    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one
-      (show 0 < dist x y / (2 * (dist x y + 1)) by positivity) (by norm_num : (1 / 2 : ℝ) < 1)
-    obtain ⟨T, hT, hcov⟩ := refine_cover 1 hd n x (dist x y + 1) hr
-    rw [one_pow] at hT
-    obtain ⟨t, ht, hxt⟩ := hcov x (mem_ball_self hr)
-    obtain ⟨t', ht', hyt⟩ := hcov y (by rw [mem_ball, dist_comm]; linarith)
-    have htt : t = t' := Finset.card_le_one.1 hT t ht t' ht'
-    subst htt
-    rw [mem_ball] at hxt hyt
-    have h1 : dist x y < 2 * ((dist x y + 1) / 2 ^ n) := by
-      have := dist_triangle_right x y t
-      linarith
-    have h2 : 2 * ((dist x y + 1) / 2 ^ n) = 2 * (dist x y + 1) * (1 / 2) ^ n := by
-      rw [one_div_pow]; ring
-    have h3 : 2 * (dist x y + 1) * (1 / 2) ^ n
-        < 2 * (dist x y + 1) * (dist x y / (2 * (dist x y + 1))) :=
-      mul_lt_mul_of_pos_left hn (by positivity)
-    have h4 : 2 * (dist x y + 1) * (dist x y / (2 * (dist x y + 1))) = dist x y := by
-      field_simp
+    by_contra hemp
+    rw [not_nonempty_iff] at hemp
+    obtain ⟨c, δ, hc, hδ, hgrow⟩ := hg
+    have hcv : Covers (δ / 2) (univ : Set X) ∅ := by
+      unfold Covers
+      intro x _
+      exact isEmptyElim x
+    have h1 := hgrow (δ / 2) (by positivity) (by linarith) ∅ hcv
+    have h2 : 0 < c * (δ / 2) ^ (-Real.logb 2 (K : ℝ)) :=
+      mul_pos hc (Real.rpow_pos_of_pos (by positivity) _)
+    have h3 : ((∅ : Finset X).card : ℝ) = 0 := by simp
+    rw [h3] at h1
     linarith
-  · have hK2 : 2 ≤ K := by omega
-    have hnc : ¬ Countable X := not_countable K hK2 hd c δ hc hδ hg
-    apply le_antisymm
-    · let g : X → (ℕ → ℝ) := fun x n => dist x (TopologicalSpace.denseSeq X n)
-      have hginj : Function.Injective g := by
-        intro x y hxy
-        by_contra hne'
-        have hdist : 0 < dist x y := dist_pos.2 hne'
-        obtain ⟨n, hn⟩ := (TopologicalSpace.denseRange_denseSeq X).exists_dist_lt x
-          (half_pos hdist)
-        have h1 : dist x (TopologicalSpace.denseSeq X n) = dist y (TopologicalSpace.denseSeq X n) :=
-          congrFun hxy n
-        have := dist_triangle_right x y (TopologicalSpace.denseSeq X n)
-        linarith
-      have h := Cardinal.lift_mk_le'.2 ⟨⟨g, hginj⟩⟩
-      have e : Cardinal.mk (ℕ → ℝ) = Cardinal.continuum := by
-        simp [Cardinal.mk_real, Cardinal.continuum_power_aleph0]
-      rw [e] at h
-      simpa using h
-    · obtain ⟨g, -, -, hginj⟩ := isClosed_univ.exists_nat_bool_injection_of_not_countable
-        (α := X) (by rwa [countable_univ_iff])
-      have h := Cardinal.lift_mk_le'.2 ⟨⟨g, hginj⟩⟩
-      have e : Cardinal.mk (ℕ → Bool) = Cardinal.continuum := by
-        simp
-      rw [e] at h
-      simpa using h
+  by_cases hK1 : K = 1
+  · subst hK1
+    rw [if_pos rfl, Cardinal.eq_one_iff_unique]
+    refine ⟨⟨?_⟩, hne⟩
+    intro x y
+    by_contra hxy
+    obtain ⟨r, hr, hyr⟩ : ∃ r : ℝ, 0 < r ∧ dist y x < r :=
+      ⟨dist y x + 1, by positivity, by linarith⟩
+    have step : ∀ n : ℕ, ∃ t : X, x ∈ ball t (r / 2 ^ n) ∧ y ∈ ball t (r / 2 ^ n) := by
+      intro n
+      induction n with
+      | zero =>
+        refine ⟨x, ?_, ?_⟩
+        · rw [pow_zero, div_one]
+          exact mem_ball_self hr
+        · rw [pow_zero, div_one]
+          exact mem_ball.mpr hyr
+      | succ n ih =>
+        obtain ⟨t, hxt, hyt⟩ := ih
+        obtain ⟨T, hT, hcov⟩ := hd t (r / 2 ^ n) (by positivity)
+        obtain ⟨a, ha, hxa⟩ := hcov x hxt
+        obtain ⟨b, hb, hyb⟩ := hcov y hyt
+        have hab : a = b := Finset.card_le_one.mp hT a ha b hb
+        subst hab
+        refine ⟨a, ?_, ?_⟩
+        · rw [pow_succ, ← div_div]
+          exact hxa
+        · rw [pow_succ, ← div_div]
+          exact hyb
+    have hdpos : 0 < dist x y := dist_pos.mpr hxy
+    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one
+      (div_pos hdpos (by positivity : (0 : ℝ) < 2 * r)) (by norm_num : (1 / 2 : ℝ) < 1)
+    obtain ⟨t, hxt, hyt⟩ := step n
+    rw [mem_ball] at hxt hyt
+    have h1 : dist x y ≤ dist x t + dist y t := dist_triangle_right x y t
+    have h2 : r / 2 ^ n = r * (1 / 2 : ℝ) ^ n := by
+      rw [one_div, inv_pow, div_eq_mul_inv]
+    rw [h2] at hxt hyt
+    have h3 : (1 / 2 : ℝ) ^ n * (2 * r) < dist x y := (lt_div_iff₀ (by positivity)).mp hn
+    linarith
+  · rw [if_neg hK1]
+    have hK2 : 2 ≤ K := by omega
+    have hnc := not_countable K hK2 hd hg hne
+    let _ : MeasurableSpace X := borel X
+    have : BorelSpace X := ⟨rfl⟩
+    have e := PolishSpace.measurableEquivNatBoolOfNotCountable hnc
+    have h1 := Cardinal.mk_congr_lift e.toEquiv
+    rw [Cardinal.lift_uzero] at h1
+    have h2 : Cardinal.mk (ℕ → Bool) = Cardinal.continuum := by
+      rw [← Cardinal.power_def, Cardinal.mk_bool, Cardinal.mk_nat, Cardinal.two_power_aleph0]
+    rw [h1, h2, Cardinal.lift_continuum]
+
+end OMA.MO271214
+
+theorem OMA.solution : type_of% @OMA.S_mo_271214.main := by
+  exact OMA.MO271214.main'

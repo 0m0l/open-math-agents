@@ -1,542 +1,344 @@
 import OMAStatements.S_mo_256078
 
-/-!
-A single inversion preserves a fiber over the Klein group. It reverses the
-square of a Nielsen twist. Lifting both to the abelian subgroup of outer
-automorphisms forces the twist-square class to have order at most two.
-
-After quotienting by the elements of order dividing two in that subgroup,
-the two Nielsen generators are involutions and their product has order
-dividing three. Their six normal forms have different images in the Klein
-group. Therefore the quotient identifies every member of each fiber, and
-the entire acting subgroup must have exponent dividing two.
-
-Source: https://mathoverflow.net/questions/256078/looking-for-a-finite-group-satisfying-certain-properties
-Credit: @Ho2ru
--/
-
-namespace MO256078
-
+namespace OMA.R256078
 open OMA.S_mo_256078
+abbrev Aut := MulAut F₂
+abbrev X : F₂ := FreeGroup.of (0 : Fin 2)
+abbrev Y : F₂ := FreeGroup.of (1 : Fin 2)
 
-def genX : F₂ := FreeGroup.of (0 : Fin 2)
-def genY : F₂ := FreeGroup.of (1 : Fin 2)
+lemma homExt {G : Type*} [Group G] {f g : F₂ →* G} (hx : f X = g X) (hy : f Y = g Y) : f = g :=
+  FreeGroup.ext_hom _ _ (by intro i; fin_cases i <;> assumption)
 
+lemma autExt {a b : Aut} (hx : a X = b X) (hy : a Y = b Y) : a = b := by
+  apply MulEquiv.toMonoidHom_injective
+  exact homExt hx hy
+
+def hom (x y : F₂) : F₂ →* F₂ := FreeGroup.lift ![x,y]
+@[simp] lemma homX (x y : F₂) : hom x y X = x := by simp [hom]
+@[simp] lemma homY (x y : F₂) : hom x y Y = y := by simp [hom]
+
+def auto (x y x' y' : F₂)
+    (h₀ : hom x' y' x = X) (h₁ : hom x' y' y = Y)
+    (h₂ : hom x y x' = X) (h₃ : hom x y y' = Y) : Aut where
+  toFun := hom x y
+  invFun := hom x' y'
+  left_inv w := DFunLike.congr_fun (homExt (f := (hom x' y').comp (hom x y)) (g := MonoidHom.id _) (by simpa using h₀) (by simpa using h₁)) w
+  right_inv w := DFunLike.congr_fun (homExt (f := (hom x y).comp (hom x' y')) (g := MonoidHom.id _) (by simpa using h₂) (by simpa using h₃)) w
+  map_mul' := _root_.map_mul (hom x y)
+
+def I : Aut := auto X⁻¹ Y X⁻¹ Y (by simp) (by simp) (by simp) (by simp)
+def J : Aut := auto Y⁻¹ X Y X⁻¹ (by simp) (by simp) (by simp) (by simp)
+def T : Aut := auto X (X*Y) X (X⁻¹*Y) (by simp) (by simp) (by simp) (by simp)
+
+@[simp] lemma IX : I X = X⁻¹ := by change hom X⁻¹ Y X = X⁻¹; simp
+@[simp] lemma IY : I Y = Y := by change hom X⁻¹ Y Y = Y; simp
+@[simp] lemma JX : J X = Y⁻¹ := by change hom Y⁻¹ X X = Y⁻¹; simp
+@[simp] lemma JY : J Y = X := by change hom Y⁻¹ X Y = X; simp
+@[simp] lemma TX : T X = X := by change hom X (X*Y) X = X; simp
+@[simp] lemma TY : T Y = X*Y := by change hom X (X*Y) Y = X*Y; simp
+@[simp] lemma applyMul (a b : Aut) (w : F₂) : (a*b) w = a (b w) := rfl
+@[simp] lemma applyOne (w : F₂) : (1 : Aut) w = w := rfl
+lemma I2 : I*I = 1 := by apply autExt <;> simp
+lemma J4 : (J*J)*(J*J) = 1 := by apply autExt <;> simp
+lemma JT3 : (J*T)*(J*T)*(J*T) = 1 := by apply autExt <;> simp [mul_assoc]
+lemma ITI : I*(T*T)*I = (T*T)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  apply autExt <;> simp [mul_assoc]
+
+lemma six {Q : Type} [Group Q] (j t : Q) (hJ : j*j=1) (hT : t*t=1) (hR : (j*t)*(j*t)*(j*t)=1) :
+    ∀ q ∈ Subgroup.closure ({j,t} : Set Q), q = 1 ∨ q = j ∨ q = t ∨ q = j*t ∨ q = t*j ∨ q = j*t*j := by
+  have hji : j⁻¹ = j := (eq_inv_of_mul_eq_one_left hJ).symm
+  have hti : t⁻¹ = t := (eq_inv_of_mul_eq_one_left hT).symm
+  have hB : t*j*t = j*t*j := by
+    have hh := congrArg (fun x : Q => x*t) (eq_inv_of_mul_eq_one_left hR)
+    simpa [mul_inv_rev,hji,hti,mul_assoc,hT] using hh.symm
+  let p (q : Q) := q = 1 ∨ q = j ∨ q = t ∨ q = j*t ∨ q = t*j ∨ q = j*t*j
+  have hstep (a b : Q) (ha : a ∈ ({j,t} : Set Q)) (hb : p b) : p (a*b) := by
+    rcases (show a=j ∨ a=t by simpa using ha) with rfl|rfl
+    · rcases hb with rfl|rfl|rfl|rfl|rfl|rfl
+      · exact Or.inr (Or.inl (mul_one _))
+      · exact Or.inl hJ
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · simp [p,←mul_assoc,hJ]
+      · simp [p,←mul_assoc]
+      · simp [p,←mul_assoc,hJ]
+    · rcases hb with rfl|rfl|rfl|rfl|rfl|rfl
+      · simp [p]
+      · simp [p]
+      · exact Or.inl hT
+      · simp [p,←mul_assoc,hB]
+      · simp [p,←mul_assoc,hT]
+      · have he : a*(j*a*j) = j*a := by rw [← hB,← mul_assoc,←mul_assoc,hT,one_mul]
+        simp [p,he]
+  intro q hq
+  refine Subgroup.closure_induction_left (p := fun q _ => p q) (Or.inl rfl) (fun a ha b _ => hstep a b ha) ?_ hq
+  intro a ha b _ hb
+  have he : a⁻¹ = a := by rcases (show a=j ∨ a=t by simpa using ha) with rfl|rfl <;> assumption
+  rw [he]
+  exact hstep a b ha hb
+
+lemma noSquare (n : ℕ) (hn1 : n ≠ 1) (hn2 : n ≠ 2)
+    (h : ∀ x : Multiplicative (ZMod n × ZMod n), x^2 = 1) : False := by
+  have hh := congrArg (fun x => (Multiplicative.toAdd x).1) (h (Multiplicative.ofAdd (1,0)))
+  simp only [pow_two] at hh
+  change (1 : ZMod n) + 1 = 0 at hh
+  rw [one_add_one_eq_two] at hh
+  have hd : n ∣ 2 := (ZMod.natCast_eq_zero_iff 2 n).mp (by simpa using hh)
+  rcases (Nat.dvd_prime Nat.prime_two).mp hd with hh|hh <;> contradiction
+
+lemma square_two (x : Klein) : x*x=1 := by
+  change Multiplicative.toAdd x + Multiplicative.toAdd x = (0 : ZMod 2 × ZMod 2)
+  rcases x with ⟨x,y⟩
+  fin_cases x <;> fin_cases y <;> rfl
+lemma invert_two (x : Klein) : x⁻¹=x := (eq_inv_of_mul_eq_one_left (square_two x)).symm
+
+lemma fixesI (b : F₂ →* Klein) : b.comp I.toMonoidHom = b := by
+  apply homExt <;> simp [invert_two]
+lemma fixesJJ (b : F₂ →* Klein) : b.comp (J*J).toMonoidHom = b := by
+  apply homExt <;> simp [invert_two]
+lemma fixesTT (b : F₂ →* Klein) : b.comp (T*T).toMonoidHom = b := by
+  apply homExt <;> simp [← mul_assoc,square_two]
+
+def baseHom : F₂ →* Klein := FreeGroup.lift ![Multiplicative.ofAdd (1,0), Multiplicative.ofAdd (0,1)]
+@[simp] lemma baseX : baseHom X = Multiplicative.ofAdd (1,0) := by simp [baseHom]
+@[simp] lemma baseY : baseHom Y = Multiplicative.ofAdd (0,1) := by simp [baseHom]
+def base : SurjHom Klein := ⟨baseHom, by
+  rintro ⟨a,b⟩
+  fin_cases a <;> fin_cases b
+  · exact ⟨1,rfl⟩
+  · exact ⟨Y,baseY⟩
+  · exact ⟨X,baseX⟩
+  · exact ⟨X*Y,by rw [map_mul,baseX,baseY]; rfl⟩⟩
+
+section
 variable {G : Type} [Group G]
+def cls (u : SurjHom G) : GenClasses G := Quotient.mk _ u
 
-theorem pairExt {a b : SurjHom G}
-    (hx : a.val genX = b.val genX) (hy : a.val genY = b.val genY) : a = b :=
-  Subtype.ext (FreeGroup.ext_hom a.val b.val (Fin.forall_fin_two.mpr ⟨hx, hy⟩))
+def pre (a : Aut) (u : SurjHom G) : SurjHom G :=
+  ⟨u.val.comp a.toMonoidHom, u.property.comp a.surjective⟩
 
-private def wordMap (x y : F₂) : F₂ →* F₂ := FreeGroup.lift ![x, y]
+lemma orbit (H : Subgroup Aut) (hj : J ∈ H) (ht : T ∈ H)
+    {u v : SurjHom G} (h : Relation.EqvGen generatorStep u v) :
+    ∃ a ∈ H, cls (pre a u) = cls v := by
+  induction h with
+  | rel u v h =>
+    change conjugate u v ∨ (v.val X = (u.val Y)⁻¹ ∧ v.val Y = u.val X) ∨
+      (v.val X = u.val X ∧ v.val Y = u.val X * u.val Y) at h
+    rcases h with h | ⟨hx,hy⟩ | ⟨hx,hy⟩
+    · exact ⟨1,H.one_mem,Quotient.sound h⟩
+    · refine ⟨J,hj,congrArg cls (Subtype.ext (homExt ?_ ?_))⟩
+      · simpa [pre] using hx.symm
+      · simpa [pre] using hy.symm
+    · refine ⟨T,ht,congrArg cls (Subtype.ext (homExt ?_ ?_))⟩
+      · simpa [pre] using hx.symm
+      · simpa [pre] using hy.symm
+  | refl u => exact ⟨1,H.one_mem,rfl⟩
+  | symm u v _ ih =>
+    obtain ⟨a,ha,he⟩ := ih
+    obtain ⟨g,hg⟩ : conjugate (pre a u) v := Quotient.exact he
+    refine ⟨a⁻¹,H.inv_mem ha,(Quotient.sound ?_).symm⟩
+    refine ⟨g,fun w => ?_⟩
+    have hh := hg (a.symm w)
+    change v.val (a.symm w) = g * u.val (a (a.symm w)) * g⁻¹ at hh
+    change v.val (a.symm w) = g * u.val w * g⁻¹
+    simpa only [MulEquiv.apply_symm_apply] using hh
+  | trans u v w _ _ ih₁ ih₂ =>
+    obtain ⟨a,ha,hea⟩ := ih₁
+    obtain ⟨b,hb,heb⟩ := ih₂
+    obtain ⟨g,hg⟩ : conjugate (pre a u) v := Quotient.exact hea
+    refine ⟨a*b,H.mul_mem ha hb, (Quotient.sound ?_).trans heb⟩
+    exact ⟨g,fun z => hg (b z)⟩
 
-@[simp] private theorem wordMap_x (x y : F₂) : wordMap x y genX = x := by
-  simp [wordMap, genX]
+lemma lift_exists (f : G →* Klein) (hf : Function.Surjective f)
+    (P : Subgroup (Outer G)) (ht : regularOnFibers f hf P)
+    (u : SurjHom G) (a : Aut) (h : (f.comp u.val).comp a.toMonoidHom = f.comp u.val) :
+    ∃ A : MulAut G, (QuotientGroup.mk A : Outer G) ∈ P ∧ ∀ w, A (u.val w) = u.val (a w) := by
+  have hq : induced f hf (cls u) = induced f hf (cls (pre a u)) := Subtype.ext h.symm
+  obtain ⟨p,⟨A,hA,he⟩,_⟩ := ht.2 _ _ hq
+  obtain ⟨g,hg⟩ : conjugate (postcompose A.toMonoidHom A.surjective u) (pre a u) := Quotient.exact he
+  have hg1 : (QuotientGroup.mk (MulAut.conj g) : Outer G) = 1 :=
+    (QuotientGroup.eq_one_iff _).2 ⟨g,rfl⟩
+  refine ⟨MulAut.conj g * A, ?_, fun w => (hg w).symm⟩
+  rw [QuotientGroup.mk_mul,hg1,one_mul,hA]
+  exact p.property
 
-@[simp] private theorem wordMap_y (x y : F₂) : wordMap x y genY = y := by
-  simp [wordMap, genY]
+def Good (P : Subgroup (Outer G)) (hc : ∀ p q : P, p*q = q*p) : Subgroup Aut := by
+  refine
+    { carrier := {a | ∀ u : SurjHom G, ∃ A : MulAut G,
+        (QuotientGroup.mk A : Outer G) ∈ P ∧ (QuotientGroup.mk A : Outer G)^2 = 1 ∧
+          ∀ w, A (u.val w) = u.val (a w)}
+      one_mem' := ?hone
+      mul_mem' := ?hmul
+      inv_mem' := ?hinv }
+  case hone =>
+    intro u
+    exact ⟨1,by simp, by simp,fun _ => rfl⟩
+  case hmul =>
+    rintro a b ha hb u
+    obtain ⟨A,hA,hsA,heA⟩ := ha u
+    obtain ⟨B,hB,hsB,heB⟩ := hb u
+    refine ⟨A*B,?_,?_,?_⟩
+    · rw [QuotientGroup.mk_mul]; exact P.mul_mem hA hB
+    · rw [QuotientGroup.mk_mul]
+      have he := congrArg Subtype.val (hc ⟨_,hA⟩ ⟨_,hB⟩)
+      change (QuotientGroup.mk A : Outer G) * QuotientGroup.mk B = QuotientGroup.mk B * QuotientGroup.mk A at he
+      rw [(show Commute (QuotientGroup.mk A : Outer G) (QuotientGroup.mk B) from he).mul_pow,hsA,hsB,mul_one]
+    · intro w
+      change A (B (u.val w)) = u.val (a (b w))
+      rw [heB,heA]
+  case hinv =>
+    rintro a ha u
+    obtain ⟨A,hA,hsA,heA⟩ := ha u
+    refine ⟨A⁻¹, ?_, ?_, ?_⟩
+    · rw [QuotientGroup.mk_inv]; exact P.inv_mem hA
+    · rw [QuotientGroup.mk_inv, inv_pow, hsA, inv_one]
+    · intro w
+      apply A.injective
+      change A (A.symm (u.val w)) = A (u.val (a.symm w))
+      rw [MulEquiv.apply_symm_apply,heA,MulEquiv.apply_symm_apply]
 
-private theorem wordMap_surjective (x y u v : F₂)
-    (hx : wordMap x y u = genX) (hy : wordMap x y v = genY) :
-    Function.Surjective (wordMap x y) := by
-  have inverse : (wordMap x y).comp (wordMap u v) = MonoidHom.id F₂ := by
-    apply FreeGroup.ext_hom
-    intro i
-    fin_cases i
-    · change wordMap x y (wordMap u v genX) = genX
-      simpa only [wordMap_x] using hx
-    · change wordMap x y (wordMap u v genY) = genY
-      simpa only [wordMap_y] using hy
-  intro g
-  exact ⟨wordMap u v g, DFunLike.congr_fun inverse g⟩
+instance goodNormal (P : Subgroup (Outer G)) (hc : ∀ p q : P, p*q = q*p) : (Good P hc).Normal where
+  conj_mem a ha b := by
+    intro u
+    obtain ⟨A,hA,hs,he⟩ := ha (pre b u)
+    refine ⟨A,hA,hs,?_⟩
+    intro w
+    change A (u.val w) = u.val (b (a (b.symm w)))
+    have hh := he (b.symm w)
+    change A (u.val (b (b.symm w))) = u.val (b (a (b.symm w))) at hh
+    simpa only [MulEquiv.apply_symm_apply] using hh
 
-/-- The Nielsen move sending the generating pair `(x, y)` to `(y⁻¹, x)`. -/
-def moveS (a : SurjHom G) : SurjHom G :=
-  ⟨a.val.comp (wordMap genY⁻¹ genX),
-    a.property.comp (wordMap_surjective genY⁻¹ genX genY genX⁻¹ (by simp) (by simp))⟩
+lemma goodInvol (P : Subgroup (Outer G)) (hc : ∀ p q : P, p*q = q*p)
+    (f : G →* Klein) (hf : Function.Surjective f) (ht : regularOnFibers f hf P)
+    (a : Aut) (ha : a*a = 1) (he : ∀ b : F₂ →* Klein, b.comp a.toMonoidHom = b) :
+    a ∈ Good P hc := by
+  intro u
+  obtain ⟨A,hA,h⟩ := lift_exists f hf P ht u a (he (f.comp u.val))
+  have eA : A*A = 1 := by
+    apply MulEquiv.ext
+    intro x
+    obtain ⟨w,rfl⟩ := u.property x
+    change A (A (u.val w)) = u.val w
+    rw [h,h,← applyMul,ha,applyOne]
+  refine ⟨A,hA,?_,h⟩
+  rw [pow_two,← QuotientGroup.mk_mul,eA]
+  rfl
 
-/-- The Nielsen move sending `(x, y)` to `(x, x*y)`. -/
-def moveT (a : SurjHom G) : SurjHom G :=
-  ⟨a.val.comp (wordMap genX (genX * genY)),
-    a.property.comp
-      (wordMap_surjective genX (genX * genY) genX (genX⁻¹ * genY)
-        (by simp) (by simp))⟩
+lemma goodTwist (P : Subgroup (Outer G)) (hc : ∀ p q : P, p*q = q*p)
+    (f : G →* Klein) (hf : Function.Surjective f) (ht : regularOnFibers f hf P)
+    (hI : I ∈ Good P hc) : T*T ∈ Good P hc := by
+  intro u
+  obtain ⟨A,hA,h⟩ := lift_exists f hf P ht u (T*T) (fixesTT (f.comp u.val))
+  obtain ⟨B,hB,hsB,hb⟩ := hI u
+  have ee : B*A*B*A = 1 := by
+    apply MulEquiv.ext
+    intro x
+    obtain ⟨w,rfl⟩ := u.property x
+    change B (A (B (A (u.val w)))) = u.val w
+    rw [h,hb,h,hb]
+    have hh : I*(T*T)*I*(T*T)=1 := by rw [ITI,inv_mul_cancel]
+    exact congrArg (fun c : Aut => u.val (c w)) hh
+  let m := QuotientGroup.mk' (inner G)
+  have hBA := congrArg Subtype.val (hc ⟨_,hB⟩ ⟨_,hA⟩)
+  change m B * m A = m A * m B at hBA
+  refine ⟨A,hA,?_,h⟩
+  change (m A)^2 = 1
+  calc
+    (m A)^2 = (m B)^2*(m A)^2 := by rw [show (m B)^2 = 1 from hsB,one_mul]
+    _ = m B * (m B * m A) * m A := by simp [pow_two,mul_assoc]
+    _ = m B * (m A * m B) * m A := by rw [hBA]
+    _ = m (B*A*B*A) := by simp [mul_assoc]
+    _ = 1 := by rw [ee,map_one]
 
-/-- Invert the first generator of a generating pair. -/
-def moveI (a : SurjHom G) : SurjHom G :=
-  ⟨a.val.comp (wordMap genX⁻¹ genY),
-    a.property.comp (wordMap_surjective genX⁻¹ genY genX⁻¹ genY (by simp) (by simp))⟩
+lemma classLift (u : SurjHom G) (a : Aut) (A : MulAut G)
+    (h : ∀ w, A (u.val w) = u.val (a w)) : autOnClasses A (cls u) = cls (pre a u) :=
+  congrArg cls (Subtype.ext (MonoidHom.ext h))
+end
 
-@[simp] theorem moveS_x (a : SurjHom G) : (moveS a).val genX = (a.val genY)⁻¹ := by
-  simp [moveS]
+lemma levelTwo (N : Subgroup Aut) [N.Normal] (hJ : J*J ∈ N) (hT : T*T ∈ N)
+    (hf : ∀ a ∈ N, baseHom.comp a.toMonoidHom = baseHom)
+    (a : Aut) (ha : baseHom.comp a.toMonoidHom = baseHom)
+    (horb : QuotientGroup.mk' N a ∈ Subgroup.closure ({QuotientGroup.mk' N J, QuotientGroup.mk' N T} : Set (Aut ⧸ N))) : a ∈ N := by
+  let m := QuotientGroup.mk' N
+  have hin (z : Aut) (hz : z ∈ N) : m z = 1 := (QuotientGroup.eq_one_iff z).2 hz
+  have hj : m J*m J=1 := by rw [← map_mul]; exact hin _ hJ
+  have ht : m T*m T=1 := by rw [← map_mul]; exact hin _ hT
+  have hr : (m J*m T)*(m J*m T)*(m J*m T)=1 := by simp only [← map_mul,JT3,map_one]
+  have hc (r : Aut) (he : m a = m r) (w : F₂) : baseHom (r w) = baseHom w := by
+    have hmem : a*r⁻¹ ∈ N := by
+      apply (QuotientGroup.eq_one_iff _).1
+      change m (a*r⁻¹) = 1
+      rw [map_mul,map_inv,he,mul_inv_cancel]
+    have e := DFunLike.congr_fun (hf _ hmem) (r w)
+    change baseHom (a (r.symm (r w))) = baseHom (r w) at e
+    rw [MulEquiv.symm_apply_apply] at e
+    exact e.symm.trans (DFunLike.congr_fun ha w)
+  rcases six (m J) (m T) hj ht hr (m a) horb with he|he|he|he|he|he
+  · exact (QuotientGroup.eq_one_iff _).1 he
+  · exfalso
+    have e := hc J he X
+    simp only [JX,map_inv,invert_two,baseX,baseY] at e
+    exact (by decide : Multiplicative.ofAdd ((0,1) : ZMod 2 × ZMod 2) ≠ Multiplicative.ofAdd (1,0)) e
+  · exfalso
+    have e := hc T he Y
+    simp only [TY,map_mul,baseX,baseY] at e
+    exact (by decide : Multiplicative.ofAdd ((1,0) : ZMod 2 × ZMod 2) * Multiplicative.ofAdd (0,1) ≠ Multiplicative.ofAdd (0,1)) e
+  · exfalso
+    have e := hc (J*T) (by simpa only [map_mul] using he) X
+    simp only [applyMul,TX,JX,map_inv,invert_two,baseX,baseY] at e
+    exact (by decide : Multiplicative.ofAdd ((0,1) : ZMod 2 × ZMod 2) ≠ Multiplicative.ofAdd (1,0)) e
+  · exfalso
+    have e := hc (T*J) (by simpa only [map_mul] using he) X
+    simp only [applyMul,JX,TY,map_inv,map_mul,invert_two,baseX,baseY] at e
+    exact (by decide : Multiplicative.ofAdd ((1,0) : ZMod 2 × ZMod 2) * Multiplicative.ofAdd (0,1) ≠ Multiplicative.ofAdd (1,0)) e
+  · exfalso
+    have e := hc (J*T*J) (by simpa only [map_mul] using he) X
+    simp only [applyMul,JX,TY,JY,map_inv,map_mul,invert_two,baseX,baseY] at e
+    exact (by decide : Multiplicative.ofAdd ((0,1) : ZMod 2 × ZMod 2) * Multiplicative.ofAdd (1,0) ≠ Multiplicative.ofAdd (1,0)) e
+end OMA.R256078
 
-@[simp] theorem moveS_y (a : SurjHom G) : (moveS a).val genY = a.val genX := by
-  simp [moveS]
+open OMA.S_mo_256078 OMA.R256078
 
-@[simp] theorem moveT_x (a : SurjHom G) : (moveT a).val genX = a.val genX := by
-  simp [moveT]
-
-@[simp] theorem moveT_y (a : SurjHom G) : (moveT a).val genY = a.val genX * a.val genY := by
-  simp [moveT]
-
-@[simp] theorem moveI_x (a : SurjHom G) : (moveI a).val genX = (a.val genX)⁻¹ := by
-  simp [moveI]
-
-@[simp] theorem moveI_y (a : SurjHom G) : (moveI a).val genY = a.val genY := by
-  simp [moveI]
-
-theorem generatorCases {a b : SurjHom G} (h : generatorStep a b) :
-    conjugate a b ∨ b = moveS a ∨ b = moveT a := by
-  change conjugate a b ∨ (b.val genX = (a.val genY)⁻¹ ∧ b.val genY = a.val genX) ∨
-    (b.val genX = a.val genX ∧ b.val genY = a.val genX * a.val genY) at h
-  rcases h with hc | ⟨hx, hy⟩ | ⟨hx, hy⟩
-  · exact Or.inl hc
-  · exact Or.inr (Or.inl (pairExt (by simpa only [moveS_x] using hx)
-      (by simpa only [moveS_y] using hy)))
-  · exact Or.inr (Or.inr (pairExt (by simpa only [moveT_x] using hx)
-      (by simpa only [moveT_y] using hy)))
-
-theorem moveCycle (a : SurjHom G) :
-    moveS (moveT (moveS (moveT (moveS (moveT a))))) = a := by
-  apply pairExt <;> simp
-
-end MO256078
-
-namespace MO256078
-
-/-- Two involutions whose composition has cube equal to the identity have orbits
-contained in the six displayed states. -/
-theorem orbitSix {X : Type*} (s t : X → X)
-    (hs : Function.Involutive s) (ht : Function.Involutive t)
-    (hc : ∀ x, s (t (s (t (s (t x))))) = x) {a b : X}
-    (h : Relation.EqvGen (fun u v => v = s u ∨ v = t u) a b) :
-    b = a ∨ b = s a ∨ b = t a ∨ b = s (t a) ∨
-      b = t (s a) ∨ b = s (t (s a)) := by
-  have s_sq (x : X) : s (s x) = x := hs x
-  have t_sq (x : X) : t (t x) = x := ht x
-  have braid (x : X) : t (s (t x)) = s (t (s x)) := by
-    symm
-    simpa only [t_sq, s_sq] using hc (t (s (t x)))
-  let inOrbit (x : X) : Prop :=
-    x = a ∨ x = s a ∨ x = t a ∨ x = s (t a) ∨
-      x = t (s a) ∨ x = s (t (s a))
-  have stepS {x : X} (hx : inOrbit x) : inOrbit (s x) := by
-    dsimp only [inOrbit] at hx ⊢
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [s_sq]
-  have stepT {x : X} (hx : inOrbit x) : inOrbit (t x) := by
-    dsimp only [inOrbit] at hx ⊢
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [s_sq, t_sq, braid]
-  have preserve {u v : X}
-      (huv : Relation.EqvGen (fun x y => y = s x ∨ y = t x) u v) :
-      inOrbit u ↔ inOrbit v := by
-    induction huv with
-    | rel x y hxy =>
-        rcases hxy with rfl | rfl
-        · exact ⟨stepS, fun hy => by simpa only [s_sq] using stepS hy⟩
-        · exact ⟨stepT, fun hy => by simpa only [t_sq] using stepT hy⟩
-    | refl => rfl
-    | symm _ _ _ ih => exact ih.symm
-    | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
-  exact (preserve h).mp (Or.inl rfl)
-
-end MO256078
-
-namespace MO256078
-
-open OMA.S_mo_256078
-
-private def kleinX : Klein := Multiplicative.ofAdd ((1 : ZMod 2), 0)
-private def kleinY : Klein := Multiplicative.ofAdd ((0 : ZMod 2), 1)
-
-private theorem kleinCases : ∀ g : Klein,
-    g = 1 ∨ g = kleinX ∨ g = kleinY ∨ g = kleinX * kleinY := by
-  decide
-
-theorem kleinSquare (x : Klein) : x ^ 2 = 1 :=
-  (by decide : ∀ g : Klein, g ^ 2 = 1) x
-
-theorem kleinInv (x : Klein) : x⁻¹ = x :=
-  inv_eq_of_mul_eq_one_right (by simpa only [pow_two] using kleinSquare x)
-
-theorem nonemptySurjK : Nonempty (SurjHom Klein) := by
-  let assignments (i : Fin 2) := if i = 0 then kleinX else kleinY
-  let f : F₂ →* Klein := FreeGroup.lift assignments
-  have hx : f genX = kleinX := by simp [f, assignments, genX]
-  have hy : f genY = kleinY := by simp [f, assignments, genY]
-  refine ⟨⟨f, ?_⟩⟩
-  intro g
-  rcases kleinCases g with hg | hg | hg | hg
-  · exact ⟨1, (map_one f).trans hg.symm⟩
-  · exact ⟨genX, hx.trans hg.symm⟩
-  · exact ⟨genY, hy.trans hg.symm⟩
-  · exact ⟨genX * genY, by rw [map_mul, hx, hy, ← hg]⟩
-
-private theorem kleinRangePair (q : SurjHom Klein) (a : Klein)
-    (hx : q.val genX = 1 ∨ q.val genX = a)
-    (hy : q.val genY = 1 ∨ q.val genY = a) : False := by
-  have images (w : F₂) : q.val w = 1 ∨ q.val w = a := by
-    refine FreeGroup.induction_on (C := fun z => q.val z = 1 ∨ q.val z = a)
-      w (Or.inl (map_one q.val)) ?_ ?_ ?_
-    · intro i
-      fin_cases i
-      · exact hx
-      · exact hy
-    · intro i hi
-      rcases hi with hi | hi
-      · exact Or.inl (by rw [map_inv, hi, inv_one])
-      · exact Or.inr (by rw [map_inv, hi, kleinInv])
-    · intro u v hu hv
-      have ha : a * a = 1 := by simpa only [pow_two] using kleinSquare a
-      rcases hu with hu | hu <;> rcases hv with hv | hv <;> simp [map_mul, hu, hv, ha]
-  have missing : ∀ a : Klein, ∃ b : Klein, b ≠ 1 ∧ b ≠ a := by decide
-  obtain ⟨b, hb, hba⟩ := missing a
-  obtain ⟨w, hw⟩ := q.property b
-  rcases images w with h | h
-  · exact hb (hw.symm.trans h)
-  · exact hba (hw.symm.trans h)
-
-theorem kleinBasis (q : SurjHom Klein) :
-    q.val genX ≠ 1 ∧ q.val genY ≠ 1 ∧ q.val genX ≠ q.val genY := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro hx
-    exact kleinRangePair q (q.val genY) (Or.inl hx) (Or.inr rfl)
-  · intro hy
-    exact kleinRangePair q (q.val genX) (Or.inr rfl) (Or.inl hy)
-  · intro hxy
-    exact kleinRangePair q (q.val genY) (Or.inr hxy) (Or.inr rfl)
-
-theorem nLeTwo {n : ℕ} (_hn : 0 < n)
-    (h : ∀ g : Multiplicative (ZMod n × ZMod n), g ^ 2 = 1) : n ≤ 2 := by
-  let x : Multiplicative (ZMod n × ZMod n) := Multiplicative.ofAdd ((1 : ZMod n), 0)
-  have hx := h x
-  rw [pow_two] at hx
-  have heq := congrArg (fun g : Multiplicative (ZMod n × ZMod n) => g.toAdd.1) hx
-  change (1 : ZMod n) + 1 = 0 at heq
-  have hcast : ((2 : ℕ) : ZMod n) = 0 := by
-    calc
-      _ = (1 : ZMod n) + 1 := by norm_num
-      _ = 0 := heq
-  exact Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 n).mp hcast)
-
-theorem kleinDistinct (q : SurjHom Klein) :
-    moveS q ≠ q ∧ moveT q ≠ q ∧ moveS (moveT q) ≠ q ∧
-    moveT (moveS q) ≠ q ∧ moveS (moveT (moveS q)) ≠ q := by
-  obtain ⟨hx, hy, hxy⟩ := kleinBasis q
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro h
-    have he := congrArg (fun p : SurjHom Klein => p.val genX) h
-    rw [moveS_x, kleinInv] at he
-    exact hxy he.symm
-  · intro h
-    have he := congrArg (fun p : SurjHom Klein => p.val genY) h
-    rw [moveT_y] at he
-    exact hx (mul_right_cancel (he.trans (one_mul _).symm))
-  · intro h
-    have he := congrArg (fun p : SurjHom Klein => p.val genX) h
-    rw [moveS_x, kleinInv, moveT_y] at he
-    exact hy (mul_left_cancel (he.trans (mul_one _).symm))
-  · intro h
-    have he := congrArg (fun p : SurjHom Klein => p.val genX) h
-    rw [moveT_x, moveS_x, kleinInv] at he
-    exact hxy he.symm
-  · intro h
-    have he := congrArg (fun p : SurjHom Klein => p.val genX) h
-    rw [moveS_x, kleinInv, moveT_y, moveS_x, moveS_y, kleinInv] at he
-    exact hy (mul_right_cancel (he.trans (one_mul _).symm))
-
-end MO256078
-
-namespace MO256078
-
-open OMA.S_mo_256078
-
-private abbrev out {G : Type} [Group G] : MulAut G →* Outer G :=
-  QuotientGroup.mk' (inner G)
-
-private def postAut {G : Type} [Group G] (φ : MulAut G) (a : SurjHom G) : SurjHom G :=
-  postcompose φ.toMonoidHom φ.surjective a
-
-private theorem postEval {G H : Type} [Group G] [Group H]
-    (f : G →* H) (hf : Function.Surjective f) (a : SurjHom G) (w : F₂) :
-    (postcompose f hf a).val w = f (a.val w) := rfl
-
-private theorem postAutEval {G : Type} [Group G]
-    (φ : MulAut G) (a : SurjHom G) (w : F₂) :
-    (postAut φ a).val w = φ (a.val w) := rfl
-
-private theorem postOne {G : Type} [Group G] (a : SurjHom G) : postAut 1 a = a := by
-  apply Subtype.ext
-  exact MonoidHom.ext fun _ => rfl
-
-private theorem postMul {G : Type} [Group G] (φ ψ : MulAut G) (a : SurjHom G) :
-    postAut (φ * ψ) a = postAut φ (postAut ψ a) := by
-  apply Subtype.ext
-  exact MonoidHom.ext fun _ => rfl
-
-private theorem innerOut {G : Type} [Group G] (g : G) : out (MulAut.conj g) = 1 :=
-  (QuotientGroup.eq_one_iff (N := inner G) (MulAut.conj g)).mpr ⟨g, rfl⟩
-
-private theorem postConj {G : Type} [Group G] {a b : SurjHom G} (g : G)
-    (h : ∀ w : F₂, b.val w = g * a.val w * g⁻¹) : postAut (MulAut.conj g) a = b := by
-  apply Subtype.ext
-  exact MonoidHom.ext fun w => (h w).symm
-
-private theorem postMoveS {G H : Type} [Group G] [Group H] (f : G →* H)
-    (hf : Function.Surjective f) (a : SurjHom G) :
-    postcompose f hf (moveS a) = moveS (postcompose f hf a) := by
-  apply pairExt <;> simp only [postEval, moveS_x, moveS_y, map_inv]
-
-private theorem postMoveT {G H : Type} [Group G] [Group H] (f : G →* H)
-    (hf : Function.Surjective f) (a : SurjHom G) :
-    postcompose f hf (moveT a) = moveT (postcompose f hf a) := by
-  apply pairExt <;> simp only [postEval, moveT_x, moveT_y, map_mul]
-
-private theorem autExt {G : Type} [Group G] (a : SurjHom G) {φ ψ : MulAut G}
-    (hx : φ (a.val genX) = ψ (a.val genX)) (hy : φ (a.val genY) = ψ (a.val genY)) : φ = ψ := by
-  have h : postAut φ a = postAut ψ a := pairExt hx hy
-  ext g
-  obtain ⟨w, rfl⟩ := a.property g
-  exact congrArg (fun b : SurjHom G => b.val w) h
-
-private theorem outerComm {G : Type} [Group G] {n : ℕ} {P : Subgroup (Outer G)}
-    (e : P ≃* Multiplicative (ZMod n × ZMod n)) :
-    ∀ u v : Outer G, u ∈ P → v ∈ P → Commute u v := by
-  intro u v hu hv
-  have h : (⟨u, hu⟩ : P) * (⟨v, hv⟩ : P) = ⟨v, hv⟩ * ⟨u, hu⟩ := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_256078.main) := by
+  rintro ⟨G,gG,_,n,_,hn1,hn2,_,_,f,hf,hq,_,⟨P,⟨e⟩,ht⟩,htrans⟩
+  letI : Group G := gG
+  have hc (p q : P) : p*q = q*p := by
     apply e.injective
-    simp only [map_mul]
+    rw [map_mul,map_mul]
     exact mul_comm _ _
-  exact congrArg Subtype.val h
-
-private theorem liftFiber {G : Type} [Group G] {P : Subgroup (Outer G)}
-    {f : G →* Klein} {hf : Function.Surjective f}
-    (reg : regularOnFibers f hf P) {a b : SurjHom G}
-    (same : postcompose f hf a = postcompose f hf b) :
-    ∃ φ : MulAut G, out φ ∈ P ∧ postAut φ a = b := by
-  let qa : GenClasses G := Quotient.mk _ a
-  let qb : GenClasses G := Quotient.mk _ b
-  have h : induced f hf qa = induced f hf qb := same
-  obtain ⟨p, ⟨φ, hφ, heq⟩, _⟩ := reg.2 qa qb h
-  have conj : conjugate (postAut φ a) b := Quotient.exact heq
-  obtain ⟨g, hg⟩ := conj
-  refine ⟨MulAut.conj g * φ, ?_, ?_⟩
-  · rw [map_mul, innerOut, one_mul, show out φ = p.val from hφ]
-    exact p.property
-  · rw [postMul]
-    exact postConj g hg
-
-/-- Two epimorphisms are related if an outer automorphism of exponent at
-most two in P carries one to the other. Inner conjugation is included. -/
-private def small {G : Type} [Group G] (P : Subgroup (Outer G)) (a b : SurjHom G) : Prop :=
-  ∃ φ : MulAut G, out φ ∈ P ∧ (out φ)^2 = 1 ∧ postAut φ a = b
-
-private theorem smallOfConj {G : Type} [Group G] {P : Subgroup (Outer G)}
-    {a b : SurjHom G} (h : conjugate a b) : small P a b := by
-  obtain ⟨g, hg⟩ := h
-  refine ⟨MulAut.conj g, ?_, ?_, postConj g hg⟩
-  · rw [innerOut]
-    exact P.one_mem
-  · rw [innerOut, one_pow]
-
-private def smallSetoid {G : Type} [Group G] (P : Subgroup (Outer G))
-    (comm : ∀ u v : Outer G, u ∈ P → v ∈ P → Commute u v) : Setoid (SurjHom G) where
-  r := small P
-  iseqv := by
-    constructor
-    · intro a
-      exact ⟨1, by simpa only [map_one] using P.one_mem, by simp, postOne a⟩
-    · intro a b hab
-      obtain ⟨φ, hφ, hs, rfl⟩ := hab
-      refine ⟨φ⁻¹, ?_, ?_, ?_⟩
-      · rw [map_inv]
-        exact P.inv_mem hφ
-      · rw [map_inv, inv_pow, hs, inv_one]
-      · rw [← postMul, inv_mul_cancel, postOne]
-    · intro a b c hab hbc
-      obtain ⟨φ, hφ, hsφ, heqφ⟩ := hab
-      obtain ⟨ψ, hψ, hsψ, heqψ⟩ := hbc
-      refine ⟨ψ * φ, ?_, ?_, ?_⟩
-      · rw [map_mul]
-        exact P.mul_mem hψ hφ
-      · rw [map_mul, (comm _ _ hψ hφ).mul_pow, hsψ, hsφ, one_mul]
-      · rw [postMul, heqφ, heqψ]
-
-private theorem sameOnSmall {G : Type} [Group G] {P : Subgroup (Outer G)}
-    {f : G →* Klein} {hf : Function.Surjective f}
-    (reg : regularOnFibers f hf P) {a b : SurjHom G} (h : small P a b) :
-    postcompose f hf a = postcompose f hf b := by
-  obtain ⟨φ, hφ, _, rfl⟩ := h
-  exact (reg.1 φ hφ (Quotient.mk _ a)).symm
-
-private theorem smallMoveS {G : Type} [Group G] {P : Subgroup (Outer G)}
-    {a b : SurjHom G} (h : small P a b) : small P (moveS a) (moveS b) := by
-  obtain ⟨φ, hφ, hs, rfl⟩ := h
-  exact ⟨φ, hφ, hs, postMoveS φ.toMonoidHom φ.surjective a⟩
-
-private theorem smallMoveT {G : Type} [Group G] {P : Subgroup (Outer G)}
-    {a b : SurjHom G} (h : small P a b) : small P (moveT a) (moveT b) := by
-  obtain ⟨φ, hφ, hs, rfl⟩ := h
-  exact ⟨φ, hφ, hs, postMoveT φ.toMonoidHom φ.surjective a⟩
-
-private theorem smallSquareS {G : Type} [Group G] {P : Subgroup (Outer G)}
-    {f : G →* Klein} {hf : Function.Surjective f}
-    (reg : regularOnFibers f hf P) (a : SurjHom G) : small P a (moveS (moveS a)) := by
-  have same : postcompose f hf a = postcompose f hf (moveS (moveS a)) := by
-    apply pairExt <;> simp only [postEval, moveS_x, moveS_y, map_inv, kleinInv]
-  obtain ⟨φ, hφ, heq⟩ := liftFiber reg same
-  have hx : φ (a.val genX) = (a.val genX)⁻¹ := by
-    simpa only [postAutEval, moveS_x, moveS_y] using congrArg (fun p : SurjHom G => p.val genX) heq
-  have hy : φ (a.val genY) = (a.val genY)⁻¹ := by
-    simpa only [postAutEval, moveS_x, moveS_y] using congrArg (fun p : SurjHom G => p.val genY) heq
-  have square : φ^2 = 1 := by
-    apply autExt a
-    · change φ (φ (a.val genX)) = a.val genX
-      rw [hx, map_inv, hx, inv_inv]
-    · change φ (φ (a.val genY)) = a.val genY
-      rw [hy, map_inv, hy, inv_inv]
-  exact ⟨φ, hφ, by simpa only [map_pow, map_one] using congrArg out square, heq⟩
-
-private theorem smallSquareT {G : Type} [Group G] {P : Subgroup (Outer G)}
-    {f : G →* Klein} {hf : Function.Surjective f}
-    (comm : ∀ u v : Outer G, u ∈ P → v ∈ P → Commute u v)
-    (reg : regularOnFibers f hf P) (a : SurjHom G) : small P a (moveT (moveT a)) := by
-  have sameI : postcompose f hf a = postcompose f hf (moveI a) := by
-    apply pairExt <;> simp only [postEval, moveI_x, moveI_y, map_inv, kleinInv]
-  have sameT : postcompose f hf a = postcompose f hf (moveT (moveT a)) := by
-    apply pairExt
-    · simp only [postEval, moveT_x]
-    · simp only [postEval, moveT_x, moveT_y, map_mul]
-      rw [← mul_assoc, ← pow_two, kleinSquare, one_mul]
-  obtain ⟨ρ, hρ, heqρ⟩ := liftFiber reg sameI
-  obtain ⟨τ, hτ, heqτ⟩ := liftFiber reg sameT
-  have hxρ : ρ (a.val genX) = (a.val genX)⁻¹ := by
-    simpa only [postAutEval, moveI_x] using congrArg (fun p : SurjHom G => p.val genX) heqρ
-  have hyρ : ρ (a.val genY) = a.val genY := by
-    simpa only [postAutEval, moveI_y] using congrArg (fun p : SurjHom G => p.val genY) heqρ
-  have hxτ : τ (a.val genX) = a.val genX := by
-    simpa only [postAutEval, moveT_x] using congrArg (fun p : SurjHom G => p.val genX) heqτ
-  have hyτ : τ (a.val genY) = (a.val genX)^2 * a.val genY := by
-    simpa only [postAutEval, moveT_x, moveT_y, pow_two, mul_assoc] using
-      congrArg (fun p : SurjHom G => p.val genY) heqτ
-  have squareρ : ρ^2 = 1 := by
-    apply autExt a
-    · change ρ (ρ (a.val genX)) = a.val genX
-      rw [hxρ, map_inv, hxρ, inv_inv]
-    · change ρ (ρ (a.val genY)) = a.val genY
-      rw [hyρ, hyρ]
-  let θ := τ * ρ
-  have hθx : θ (a.val genX) = (a.val genX)⁻¹ := by
-    change τ (ρ (a.val genX)) = (a.val genX)⁻¹
-    rw [hxρ, map_inv, hxτ]
-  have hθy : θ (a.val genY) = (a.val genX)^2 * a.val genY := by
-    change τ (ρ (a.val genY)) = _
-    rw [hyρ, hyτ]
-  have squareθ : θ^2 = 1 := by
-    apply autExt a
-    · change θ (θ (a.val genX)) = a.val genX
-      rw [hθx, map_inv, hθx, inv_inv]
-    · change θ (θ (a.val genY)) = a.val genY
-      rw [hθy, map_mul, map_pow, hθx, hθy]
-      group
-  have qρ : (out ρ)^2 = 1 := by simpa only [map_pow, map_one] using congrArg out squareρ
-  have qθ : (out τ * out ρ)^2 = 1 := by
-    simpa only [θ, map_pow, map_mul, map_one] using congrArg out squareθ
-  rw [(comm _ _ hτ hρ).mul_pow, qρ, mul_one] at qθ
-  exact ⟨τ, hτ, qθ, heqτ⟩
-
-end MO256078
-
-namespace MO256078
-
-open OMA.S_mo_256078
-
-private theorem sameFiberSmall {G : Type} [Group G] {P : Subgroup (Outer G)}
-    {f : G →* Klein} {hf : Function.Surjective f}
-    (comm : ∀ u v : Outer G, u ∈ P → v ∈ P → Commute u v)
-    (reg : regularOnFibers f hf P) (connected : ∀ a b : SurjHom G, Relation.EqvGen generatorStep a b)
-    (a b : SurjHom G) (same : postcompose f hf a = postcompose f hf b) :
-    small P a b := by
-  let K := smallSetoid P comm
-  let cls : SurjHom G → Quotient K := Quotient.mk K
-  let s : Quotient K → Quotient K := Quotient.map moveS (fun _ _ h => smallMoveS h)
-  let t : Quotient K → Quotient K := Quotient.map moveT (fun _ _ h => smallMoveT h)
-  have hs : Function.Involutive s := by
-    intro u
-    refine Quotient.inductionOn u ?_
-    intro w
-    change cls (moveS (moveS w)) = cls w
-    exact (Quotient.sound (smallSquareS reg w)).symm
-  have ht : Function.Involutive t := by
-    intro u
-    refine Quotient.inductionOn u ?_
-    intro w
-    change cls (moveT (moveT w)) = cls w
-    exact (Quotient.sound (smallSquareT comm reg w)).symm
-  have hc (u : Quotient K) : s (t (s (t (s (t u))))) = u := by
-    refine Quotient.inductionOn u ?_
-    intro w
-    exact congrArg cls (moveCycle w)
-  let q : Quotient K → SurjHom Klein :=
-    Quotient.lift (postcompose f hf) (fun _ _ h => sameOnSmall reg h)
-  have qs (u : Quotient K) : q (s u) = moveS (q u) := by
-    refine Quotient.inductionOn u ?_
-    exact postMoveS f hf
-  have qt (u : Quotient K) : q (t u) = moveT (q u) := by
-    refine Quotient.inductionOn u ?_
-    exact postMoveT f hf
-  have reachable (u v : SurjHom G) (h : Relation.EqvGen generatorStep u v) :
-      Relation.EqvGen (fun p r : Quotient K => r = s p ∨ r = t p) (cls u) (cls v) := by
-    induction h with
-    | rel x y h =>
-      rcases generatorCases h with hc | hs | ht
-      · have eq : cls x = cls y := Quotient.sound (smallOfConj hc)
-        rw [← eq]
-        exact .refl _
-      · subst y
-        exact .rel _ _ (Or.inl rfl)
-      · subst y
-        exact .rel _ _ (Or.inr rfl)
-    | refl x => exact .refl _
-    | symm _ _ _ ih => exact .symm _ _ ih
-    | trans _ _ _ _ _ ih1 ih2 => exact .trans _ _ _ ih1 ih2
-  have hq : q (cls b) = q (cls a) := same.symm
-  obtain ⟨ds, dt, dst, dts, dsts⟩ := kleinDistinct (q (cls a))
-  rcases orbitSix s t hs ht hc (reachable a b (connected a b)) with e | e | e | e | e | e
-  · exact Quotient.exact e.symm
-  · exact (ds (by simpa only [qs] using (congrArg q e).symm.trans hq)).elim
-  · exact (dt (by simpa only [qt] using (congrArg q e).symm.trans hq)).elim
-  · exact (dst (by simpa only [qs, qt] using (congrArg q e).symm.trans hq)).elim
-  · exact (dts (by simpa only [qs, qt] using (congrArg q e).symm.trans hq)).elim
-  · exact (dsts (by simpa only [qs, qt] using (congrArg q e).symm.trans hq)).elim
-
-theorem disprove : ¬ (type_of% @OMA.S_mo_256078.main) := by
-  rintro ⟨G, groupG, finiteG, n, hn, hn1, hn2, _, _, f, hf, surj, _, ⟨P, ⟨e⟩, reg⟩, connected⟩
-  letI : Group G := groupG
-  letI : Fintype G := finiteG
-  obtain ⟨q⟩ := nonemptySurjK
-  obtain ⟨c, _⟩ := surj q
-  have existsA : Nonempty (SurjHom G) := Quotient.inductionOn c fun a => ⟨a⟩
-  obtain ⟨a⟩ := existsA
-  have expP : ∀ u : P, u^2 = 1 := by
-    intro u
-    obtain ⟨φ, hφ⟩ := (QuotientGroup.mk'_surjective (inner G)) (u : Outer G)
-    have hp : out φ ∈ P := by rw [hφ]; exact u.property
-    have same : postcompose f hf a = postcompose f hf (postAut φ a) :=
-      (reg.1 φ hp (Quotient.mk _ a)).symm
-    obtain ⟨ψ, _, hpow, hpost⟩ := sameFiberSmall (outerComm e) reg connected a (postAut φ a) same
-    have eq : ψ = φ := autExt a (congrArg (fun b : SurjHom G => b.val genX) hpost)
-      (congrArg (fun b : SurjHom G => b.val genY) hpost)
-    apply Subtype.ext
-    change (u : Outer G)^2 = 1
-    rw [← hφ, ← eq]
-    exact hpow
-  have expTarget : ∀ u : Multiplicative (ZMod n × ZMod n), u^2 = 1 := by
-    intro u
-    obtain ⟨p, rfl⟩ := e.surjective u
-    simpa only [map_pow, map_one] using congrArg e (expP p)
-  have hn' := nLeTwo hn expTarget
-  omega
-
-end MO256078
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_256078.main) := MO256078.disprove
+  let N := Good P hc
+  letI : N.Normal := goodNormal P hc
+  have hI : I ∈ N := goodInvol P hc f hf ht I I2 fixesI
+  have hJ : J*J ∈ N := goodInvol P hc f hf ht (J*J) J4 fixesJJ
+  have hT : T*T ∈ N := goodTwist P hc f hf ht hI
+  obtain ⟨x,hx⟩ := hq base
+  obtain ⟨u,rfl⟩ : ∃ u : SurjHom G, cls u = x := Quotient.exists_rep x
+  have hu : f.comp u.val = baseHom := congrArg Subtype.val hx
+  have hN (a : Aut) (ha : a ∈ N) : baseHom.comp a.toMonoidHom = baseHom := by
+    obtain ⟨B,hB,_,h⟩ := ha u
+    have he := ht.1 B hB (cls u)
+    rw [classLift u a B h] at he
+    have hh : (f.comp u.val).comp a.toMonoidHom = f.comp u.val := congrArg Subtype.val he
+    rwa [hu] at hh
+  apply noSquare n hn1 hn2
+  intro z
+  let p := e.symm z
+  obtain ⟨A,hA⟩ := QuotientGroup.mk_surjective p.val
+  let v := postcompose A.toMonoidHom A.surjective u
+  have hv : induced f hf (cls v) = induced f hf (cls u) := ht.1 A (hA ▸ p.property) (cls u)
+  let m := QuotientGroup.mk' N
+  let S := Subgroup.closure ({m J,m T} : Set (Aut ⧸ N))
+  obtain ⟨a,ha,he⟩ := orbit (S.comap m) (Subgroup.subset_closure (by simp))
+    (Subgroup.subset_closure (by simp)) (htrans u v)
+  have hah : (f.comp u.val).comp a.toMonoidHom = f.comp u.val :=
+    congrArg Subtype.val ((congrArg (induced f hf) he).trans hv)
+  rw [hu] at hah
+  have haN := levelTwo N hJ hT hN a hah ha
+  obtain ⟨B,hB,hsB,hB'⟩ := haN u
+  have hpb : autOnClasses B (cls u) = cls v := (classLift u a B hB').trans he
+  have heq : (⟨_,hB⟩ : P) = p := (ht.2 _ _ hv.symm).unique ⟨B,rfl,hpb⟩ ⟨A,hA,rfl⟩
+  have hsq : (⟨_,hB⟩ : P)^2 = 1 := Subtype.ext hsB
+  rw [heq] at hsq
+  have hsz := congrArg e hsq
+  change e (p^2) = e 1 at hsz
+  rwa [map_pow,map_one,show e p = z from e.apply_symm_apply z] at hsz

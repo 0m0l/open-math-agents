@@ -141,11 +141,60 @@ def alternate_refs(origin, repository, numbers):
     return heads
 
 
+def api_refs(origin, repository, refs, run=None):
+    """16 Dec: the same "<sha>\t<ref>" lines as a Git ref read, from one GraphQL query (the API budget was 97% unused
+    while GitHub refused or timed out the merger's Git reads). Only an open, non-draft pull request into main whose
+    head branch still points at headRefOid is listed; any other answer omits the ref, as an absent Git ref would.
+    A malformed or partial reply lists nothing (exit 1)."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise ValueError("invalid repository")
+    url = f"https://github.com/{repository}"
+    if origin not in (url, url + ".git"):
+        raise ValueError("origin does not match the public repository")
+    if not 1 <= len(refs) <= 64 or any(not re.fullmatch(r"refs/heads/main|refs/pull/[1-9][0-9]{0,8}/head", r) for r in refs):
+        raise ValueError("invalid requested ref")
+    numbers = sorted({int(r.split("/")[2]) for r in refs if r.startswith("refs/pull/")})
+    fields = [f"p{n}:pullRequest(number:{n})" + "{number state isDraft baseRefName headRefOid "
+              "headRefName headRef{name target{__typename oid}}}" for n in numbers]
+    owner, name = repository.split("/")
+    query = ("query($owner:String!,$name:String!){repository(owner:$owner,name:$name){nameWithOwner "
+             'main:ref(qualifiedName:"refs/heads/main"){name target{__typename oid}} ' + " ".join(fields) + "}}")
+    body = json.dumps(dict(query=query, variables=dict(owner=owner, name=name)))
+    if run is None:
+        run = lambda data: subprocess.run(["bash", "-c", "gh api graphql --hostname github.com --input -"],
+                                          input=data, capture_output=True, text=True, timeout=8, check=True).stdout
+    answer = json.loads(run(body))
+    if answer.get("errors") or answer["data"]["repository"]["nameWithOwner"] != repository:
+        raise ValueError("incomplete repository response")
+    data = answer["data"]["repository"]
+    live = {}
+    main = data["main"]
+    if not (main and main["name"] == "main" and main["target"]["__typename"] == "Commit"
+            and re.fullmatch(r"[0-9a-f]{40}", main["target"]["oid"])):
+        raise ValueError("main unreadable")
+    if "refs/heads/main" in refs:
+        live["refs/heads/main"] = main["target"]["oid"]
+    for n in numbers:
+        pr = data[f"p{n}"]
+        if not pr:
+            continue
+        head, source = pr["headRefOid"], pr["headRef"]
+        if (type(pr["number"]) is int and pr["number"] == n and pr["state"] == "OPEN" and pr["isDraft"] is False
+                and pr["baseRefName"] == "main" and isinstance(head, str) and re.fullmatch(r"[0-9a-f]{40}", head)
+                and source and pr["headRefName"] and source["name"] == pr["headRefName"]
+                and source["target"]["__typename"] == "Commit" and source["target"]["oid"] == head):
+            live[f"refs/pull/{n}/head"] = head
+    return live
+
+
 if __name__ == "__main__":
     try:
         origin = subprocess.check_output(["git", "-C", "base", "remote", "get-url", "origin"], text=True).strip()
         if sys.argv[1:2] == ["--alternate"]:
             for ref, head in alternate_refs(origin, os.environ["REPO"], sys.argv[2:]).items():
+                print(f"{head}\t{ref}")
+        elif sys.argv[1:2] == ["--api-refs"]:
+            for ref, head in api_refs(origin, os.environ["REPO"], sys.argv[2:]).items():
                 print(f"{head}\t{ref}")
         elif sys.argv[1:2] in (["--group"], ["--paced-group"]):
             refs = sys.argv[2:]

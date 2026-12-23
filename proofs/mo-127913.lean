@@ -3,14 +3,14 @@ import OMAStatements.S_mo_127913
 open OMA.S_mo_127913
 open Equiv Finset
 
-private theorem exponent_spec {n : ℕ} (D : Perm (Fin n)) (x : Fin n) :
+private theorem q0 {n : ℕ} (D : Perm (Fin n)) (x : Fin n) :
     (D ^ (exponent D x).val) (representative D x) = x := by
   have h : exponent D x ∈ exponents D x := by
     unfold exponent
     exact min'_mem _ _
   exact (mem_filter.mp h).2
 
-private theorem extend_rep {n : ℕ} (D : Perm (Fin n))
+private theorem q1 {n : ℕ} (D : Perm (Fin n))
     (g : Representatives D → Fin n) (r : Representatives D) :
     extend D g r.val = g r := by
   have hr : representative D r.val = r.val := r.property
@@ -27,7 +27,7 @@ private theorem extend_rep {n : ℕ} (D : Perm (Fin n))
   rw [hrep, hzero, pow_zero]
   rfl
 
-private theorem commute_pow_apply {n : ℕ} (D : Perm (Fin n)) (f : Fin n → Fin n)
+private theorem q2 {n : ℕ} (D : Perm (Fin n)) (f : Fin n → Fin n)
     (h : Function.Commute f D) (k : ℕ) (x : Fin n) :
     f ((D ^ k) x) = (D ^ k) (f x) := by
   induction k with
@@ -37,37 +37,37 @@ private theorem commute_pow_apply {n : ℕ} (D : Perm (Fin n)) (f : Fin n → Fi
     change f (D ((D ^ k) x)) = D ((D ^ k) (f x))
     rw [h, ih]
 
-private theorem extend_restrict {n : ℕ} (D : Perm (Fin n)) (f : Fin n → Fin n)
+private theorem q3 {n : ℕ} (D : Perm (Fin n)) (f : Fin n → Fin n)
     (h : Function.Commute f D) :
     extend D (fun r => f r.val) = f := by
   funext x
-  have hx := exponent_spec D x
-  have hc := commute_pow_apply D f h (exponent D x).val (representative D x)
+  have hx := q0 D x
+  have hc := q2 D f h (exponent D x).val (representative D x)
   change (D ^ (exponent D x).val) (f (representative D x)) = f x
   rw [← hc, hx]
 
-private theorem square_commute {n : ℕ} {D C : Perm (Fin n)}
+private theorem q4 {n : ℕ} {D C : Perm (Fin n)}
     (h : C * C = D) : Function.Commute C D := by
   have hc : C * D = D * C := by rw [← h, mul_assoc]
   intro x
   exact congrArg (fun p : Perm (Fin n) => p x) hc
 
-private theorem square_extend {n : ℕ} (D : Perm (Fin n)) (g : Representatives D → Fin n)
+private theorem q5 {n : ℕ} (D : Perm (Fin n)) (g : Representatives D → Fin n)
     (h : Function.Commute (extend D g) D)
     (hs : ∀ r : Representatives D, extend D g (extend D g r.val) = D r.val) :
     ∀ x, extend D g (extend D g x) = D x := by
   intro x
   let r := chosenRep D x
   let k := (exponent D x).val
-  have hx : (D ^ k) r.val = x := exponent_spec D x
+  have hx : (D ^ k) r.val = x := q0 D x
   have hcomm : Function.Commute (fun y => D y) D := fun _ => rfl
   calc
     extend D g (extend D g x) =
         extend D g (extend D g ((D ^ k) r.val)) := by rw [hx]
     _ = (D ^ k) (extend D g (extend D g r.val)) := by
-      rw [commute_pow_apply D _ h, commute_pow_apply D _ h]
+      rw [q2 D _ h, q2 D _ h]
     _ = (D ^ k) (D r.val) := by rw [hs r]
-    _ = D x := by rw [← commute_pow_apply D _ hcomm, hx]
+    _ = D x := by rw [← q2 D _ hcomm, hx]
 
 theorem OMA.solution : type_of% @OMA.S_mo_127913.main := by
   classical
@@ -81,7 +81,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_127913.main := by
       calc
         _ = A * (X * A * X) := by simp [mul_assoc]
         _ = D := by rw [hX.1]
-    exact extend_restrict D (↑(A * X : Perm (Fin n))) (square_commute hD)
+    exact q3 D (↑(A * X : Perm (Fin n))) (q4 hD)
   refine card_bij (fun X _ => F X) ?_ ?_ ?_
   · intro X hX
     have hsol : Solutions A B X := (mem_filter.mp hX).2
@@ -101,7 +101,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_127913.main := by
       change A.symm (A (X x)) = X x
       simp
     rw [hAX]
-    exact ⟨square_commute hD,
+    exact ⟨q4 hD,
       fun r => congrArg (fun p : Perm (Fin n) => p r.val) hD, hsol.2⟩
   · intro X hX Y hY he
     have hx := hF X (mem_filter.mp hX).2
@@ -114,7 +114,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_127913.main := by
   · intro g hg
     have ha : Accepted A B g := (mem_filter.mp hg).2
     let C := extend D g
-    have hs : ∀ x, C (C x) = D x := square_extend D g ha.1 ha.2.1
+    have hs : ∀ x, C (C x) = D x := q5 D g ha.1 ha.2.1
     have hb : Function.Bijective C := by
       constructor
       · intro x y h
@@ -134,4 +134,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_127913.main := by
     funext r
     change (A * X) r.val = g r
     rw [hAX]
-    exact extend_rep D g r
+    exact q1 D g r

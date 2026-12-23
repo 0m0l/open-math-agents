@@ -1,108 +1,94 @@
 import OMAStatements.S_mo_197867
+import Mathlib
 
-namespace OMA.S_mo_197867
+namespace OMA.W247.A
 
-private theorem one_le_sq (z : ℤ) (hz : z ≠ 0) : 1 ≤ (z : ℝ)^2 := by
-  have h : z ≤ -1 ∨ 1 ≤ z := by omega
-  rcases h with h | h
-  · have hr : (z : ℝ) ≤ -1 := by exact_mod_cast h
-    nlinarith [mul_nonneg (show 0 ≤ -(z : ℝ) - 1 by linarith)
-      (show 0 ≤ -(z : ℝ) + 1 by linarith)]
-  · have hr : (1 : ℝ) ≤ z := by exact_mod_cast h
-    nlinarith [mul_nonneg (show 0 ≤ (z : ℝ) - 1 by linarith)
-      (show 0 ≤ (z : ℝ) + 1 by linarith)]
+open OMA.S_mo_197867
 
-private theorem lattice_sep (a b : ℤ) (h : (a,b) ≠ (0,0)) :
-    4 ≤ ((2*a + b : ℤ) : ℝ)^2 + 3 * (b : ℝ)^2 := by
-  by_cases hb : b = 0
-  · subst b
-    have ha : a ≠ 0 := by intro ha; apply h; simp [ha]
-    push_cast
-    nlinarith [one_le_sq a ha]
-  · by_cases ha : 2*a+b = 0
-    · have hab : a ≠ 0 := by omega
-      have he : (2 : ℝ) * a + b = 0 := by exact_mod_cast ha
-      push_cast
-      have hbReal : (b : ℝ) = -2 * a := by linarith
-      rw [hbReal]
-      nlinarith [one_le_sq a hab]
-    · exact le_trans (by norm_num) (add_le_add (one_le_sq _ ha)
-        (mul_le_mul_of_nonneg_left (one_le_sq b hb) (by norm_num)))
+lemma sq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
 
-private theorem same_side (p q : Site) (h : p.2 < 0 ↔ q.2 < 0) :
-    sqDist (center p) (center q) =
-      ((2*(p.1-q.1) + (p.2-q.2) : ℤ) : ℝ)^2 + 3 * ((p.2-q.2 : ℤ) : ℝ)^2 := by
-  have hs : (Real.sqrt 3)^2 = 3 := Real.sq_sqrt (by norm_num)
-  have base :
-      sqDist (triangular p) (triangular q) =
-        ((2*(p.1-q.1) + (p.2-q.2) : ℤ) : ℝ)^2 + 3 * ((p.2-q.2 : ℤ) : ℝ)^2 := by
-    simp only [sqDist, triangular, Int.cast_sub, Int.cast_add, Int.cast_mul, Int.cast_ofNat]
-    linear_combination (((p.2 : ℝ) - (q.2 : ℝ))^2) * hs
-  by_cases hp : p.2 < 0
-  · have hq := h.mp hp
-    rw [← base]
-    simp [center, hp, hq, sqDist]
-  · have hq : ¬ q.2 < 0 := fun ht => hp (h.mpr ht)
-    simpa [center, hp, hq] using base
+lemma lat (a b : ℤ) (h : a ≠ 0 ∨ b ≠ 0) : (4:ℝ) ≤ (2*(a:ℝ)+b)^2 + 3*(b:ℝ)^2 := by
+  have h1 : 0 < a^2+a*b+b^2 := by
+    rcases h with h|h
+    · have := pow_pos (abs_pos.mpr h) 2
+      rw [sq_abs] at this
+      nlinarith [sq_nonneg (a+b), sq_nonneg b]
+    · have := pow_pos (abs_pos.mpr h) 2
+      rw [sq_abs] at this
+      nlinarith [sq_nonneg (a+b), sq_nonneg a]
+  have h2 : (1:ℤ) ≤ a^2+a*b+b^2 := h1
+  have h3 : (1:ℝ) ≤ (a:ℝ)^2+a*b+b^2 := by exact_mod_cast h2
+  nlinarith
 
-private theorem cross (p q : Site) (hp : p.2 < 0) (hq : 0 ≤ q.2) :
+lemma trid (p q : Site) : sqDist (triangular p) (triangular q) =
+    (2*((p.1:ℝ)-q.1)+((p.2:ℝ)-q.2))^2 + 3*((p.2:ℝ)-q.2)^2 := by
+  simp only [sqDist, triangular]
+  linear_combination (((p.2:ℝ)-q.2))^2 * sq3
+
+lemma neg_case (p q : Site) (hp : p.2 < 0) (hq : 0 ≤ q.2) :
     4 < sqDist (center p) (center q) := by
-  have hs : 0 < Real.sqrt 3 := Real.sqrt_pos.2 (by norm_num)
-  have hr : (p.2 : ℝ) < (q.2 : ℝ) := by exact_mod_cast (lt_of_lt_of_le hp hq)
-  have hv : Real.sqrt 3 * (q.2 : ℝ) - Real.sqrt 3 * (p.2 : ℝ) > 0 := by
-    linarith [mul_lt_mul_of_pos_left hr hs]
-  have hv' : 4 < (Real.sqrt 3 * (p.2 : ℝ) - 2 - Real.sqrt 3 * (q.2 : ℝ))^2 := by
-    nlinarith [mul_pos hv (show 0 < Real.sqrt 3 * (q.2 : ℝ) -
-      Real.sqrt 3 * (p.2 : ℝ) + 4 by linarith)]
-  simp only [sqDist, center, if_pos hp, if_neg (not_lt.mpr hq), triangular]
-  exact lt_of_lt_of_le hv' (le_add_of_nonneg_left (sq_nonneg _))
+  have hp' : (p.2:ℝ) ≤ -1 := by exact_mod_cast (show p.2 ≤ -1 by omega)
+  have hq' : (0:ℝ) ≤ q.2 := by exact_mod_cast hq
+  have hs := Real.sqrt_nonneg 3
+  have h3 := sq3
+  have hs1 : 1 ≤ Real.sqrt 3 := by nlinarith
+  simp only [center, if_pos hp, if_neg (not_lt.mpr hq), sqDist, triangular]
+  have : Real.sqrt 3 * p.2 - 2 - Real.sqrt 3 * q.2 ≤ -3 := by nlinarith
+  nlinarith [sq_nonneg (2 * (p.1:ℝ) + p.2 + 1/2 - (2 * q.1 + q.2))]
 
-private theorem separated (p q : Site) (hne : p ≠ q) :
-    4 ≤ sqDist (center p) (center q) := by
+lemma key (p q : Site) (h : p ≠ q) : 4 ≤ sqDist (center p) (center q) := by
+  have hne : p.1 - q.1 ≠ 0 ∨ p.2 - q.2 ≠ 0 := by
+    by_contra hc
+    push Not at hc
+    exact h (Prod.ext (by omega) (by omega))
+  have L := lat (p.1 - q.1) (p.2 - q.2) hne
+  push_cast at L
   by_cases hp : p.2 < 0 <;> by_cases hq : q.2 < 0
-  · rw [same_side p q (iff_of_true hp hq)]
-    apply lattice_sep
-    intro h
-    apply hne
-    exact Prod.ext (sub_eq_zero.mp (congrArg Prod.fst h))
-      (sub_eq_zero.mp (congrArg Prod.snd h))
-  · exact (cross p q hp (not_lt.mp hq)).le
-  · have sym : sqDist (center p) (center q) = sqDist (center q) (center p) := by
-      unfold sqDist
-      ring
-    rw [sym]
-    exact (cross q p hq (not_lt.mp hp)).le
-  · rw [same_side p q (iff_of_false hp hq)]
-    apply lattice_sep
-    intro h
-    apply hne
-    exact Prod.ext (sub_eq_zero.mp (congrArg Prod.fst h))
-      (sub_eq_zero.mp (congrArg Prod.snd h))
+  · have : sqDist (center p) (center q) = sqDist (triangular p) (triangular q) := by
+      simp only [center, if_pos hp, if_pos hq, sqDist]; ring
+    rw [this, trid]; exact L
+  · exact (neg_case p q hp (not_lt.mp hq)).le
+  · have := neg_case q p hq (not_lt.mp hp)
+    have e : sqDist (center p) (center q) = sqDist (center q) (center p) := by
+      simp only [sqDist]; ring
+    linarith
+  · have : sqDist (center p) (center q) = sqDist (triangular p) (triangular q) := by
+      simp only [center, if_neg hp, if_neg hq]
+    rw [this, trid]; exact L
 
-theorem complete : type_of% @OMA.S_mo_197867.main := by
-  refine ⟨?_, ?_, cross, ?_⟩
-  · intro p q h
-    by_contra hne
-    have hs := separated p q hne
-    rw [h] at hs
-    norm_num [sqDist] at hs
+theorem aux : Function.Injective center ∧
+    (∀ p q : Site, p ≠ q → Disjoint (diskInterior p) (diskInterior q)) ∧
+    (∀ p q : Site, p.2 < 0 → 0 ≤ q.2 → 4 < sqDist (center p) (center q)) ∧
+    (∀ p : Site, 1 ≤ p.2 ∨ p.2 ≤ -2 → ∀ d ∈ directions,
+      sqDist (center p) (center (p.1 + d.1, p.2 + d.2)) = 4) := by
+  refine ⟨?_, ?_, neg_case, ?_⟩
+  · intro p q hpq
+    by_contra h
+    have := key p q h
+    rw [hpq] at this
+    simp [sqDist] at this
+    linarith
   · intro p q h
     rw [Set.disjoint_left]
-    intro x hx hy
-    have hsep := separated p q h
-    change sqDist x (center p) < 1 at hx
-    change sqDist x (center q) < 1 at hy
-    unfold sqDist at *
-    nlinarith [sq_nonneg (2*x.1 - (center p).1 - (center q).1),
-      sq_nonneg (2*x.2 - (center p).2 - (center q).2)]
+    intro x h1 h2
+    simp only [diskInterior, Set.mem_ofPred_eq, sqDist] at h1 h2
+    have := key p q h
+    simp only [sqDist] at this
+    nlinarith [sq_nonneg (x.1 - (center p).1 + (x.1 - (center q).1)),
+      sq_nonneg (x.2 - (center p).2 + (x.2 - (center q).2))]
   · intro p hp d hd
     simp only [directions, List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      rw [same_side] <;> first
-      | (simp only [Prod.snd]; omega)
-      | (push_cast; ring)
+    rcases hp with hp | hp
+    · have h0 : ¬ p.2 < 0 := by omega
+      rcases hd with rfl|rfl|rfl|rfl|rfl|rfl <;>
+      · rw [center, center, if_neg h0, if_neg (by simp; omega), trid]
+        push_cast; ring_nf
+    · have h0 : p.2 < 0 := by omega
+      rcases hd with rfl|rfl|rfl|rfl|rfl|rfl <;>
+      · rw [center, center, if_pos h0, if_pos (by simp; omega)]
+        simp only [sqDist, triangular]
+        push_cast
+        first | linear_combination sq3 | linear_combination (0:ℝ) * sq3
+end OMA.W247.A
 
-end OMA.S_mo_197867
-
-theorem OMA.solution : type_of% @OMA.S_mo_197867.main :=
-  OMA.S_mo_197867.complete
+theorem OMA.solution : type_of% @OMA.S_mo_197867.main := OMA.W247.A.aux

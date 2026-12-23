@@ -23,7 +23,7 @@ private lemma powMod_go_modEq (m : ℕ) (base exp acc : ℕ) :
     split_ifs with he0 hodd
     · subst he0
       simp [Nat.ModEq]
-    · have hlt : e / 2 < e := Nat.div_lt_self (Nat.pos_of_ne_zero he0) (by decide)
+    · have hlt : e / 2 < e := by omega
       have h1 := ih (e / 2) hlt ((base * base) % m) ((acc * base) % m)
       have h2 : (acc * base) % m * ((base * base) % m) ^ (e / 2) ≡
           (acc * base) * (base * base) ^ (e / 2) [MOD m] :=
@@ -33,7 +33,7 @@ private lemma powMod_go_modEq (m : ℕ) (base exp acc : ℕ) :
         conv_rhs => rw [hdecomp, pow_succ, pow_mul, sq]
         ring
       exact h1.trans (h3 ▸ h2)
-    · have hlt : e / 2 < e := Nat.div_lt_self (Nat.pos_of_ne_zero he0) (by decide)
+    · have hlt : e / 2 < e := by omega
       have h1 := ih (e / 2) hlt ((base * base) % m) acc
       have h2 : acc * ((base * base) % m) ^ (e / 2) ≡ acc * (base * base) ^ (e / 2) [MOD m] :=
         Nat.ModEq.mul_left acc ((Nat.mod_modEq _ _).pow _)
@@ -49,33 +49,23 @@ private lemma powMod_go_lt (m : ℕ) (hm : 0 < m) (base exp acc : ℕ) (hacc : a
     unfold powMod.go
     split_ifs with he0 hodd
     · exact hacc
-    · exact ih (e / 2) (Nat.div_lt_self (Nat.pos_of_ne_zero he0) (by decide))
+    · exact ih (e / 2) (by omega)
         ((base * base) % m) ((acc * base) % m) (Nat.mod_lt _ hm)
-    · exact ih (e / 2) (Nat.div_lt_self (Nat.pos_of_ne_zero he0) (by decide))
+    · exact ih (e / 2) (by omega)
         ((base * base) % m) acc hacc
 
 private lemma powMod_eq (a e m : ℕ) (hm : 1 < m) :
     powMod a e m = a ^ e % m := by
-  have hm0 : m ≠ 0 := by omega
-  have hmpos : 0 < m := by omega
   unfold powMod
-  rw [if_neg hm0]
-  have hlt : powMod.go m (a % m) e 1 < m := powMod_go_lt m hmpos (a % m) e 1 hm
-  have hmeq : powMod.go m (a % m) e 1 ≡ a ^ e [MOD m] := by
-    have h1 := powMod_go_modEq m (a % m) e 1
-    rw [one_mul] at h1
-    exact h1.trans ((Nat.mod_modEq a m).pow e)
-  rw [← Nat.mod_eq_of_lt hlt]
-  exact hmeq
+  rw [if_neg (show m ≠ 0 by omega), ← Nat.mod_eq_of_lt (powMod_go_lt m (by omega) (a % m) e 1 hm)]
+  have h1 := powMod_go_modEq m (a % m) e 1
+  rw [one_mul] at h1
+  exact h1.trans ((Nat.mod_modEq a m).pow e)
 
 private lemma dvd_two_pow_add_one_of_powMod {d p : ℕ} (hp : 1 < p)
     (h : powMod 2 d p = p - 1) : p ∣ 2 ^ d + 1 := by
-  have hmod : 2 ^ d % p = p - 1 := by rwa [← powMod_eq 2 d p hp]
-  have h1 : (2 ^ d + 1) % p = 0 := by
-    rw [Nat.add_mod, hmod]
-    have : p - 1 + 1 % p = p := by rw [Nat.mod_eq_of_lt hp]; omega
-    rw [this, Nat.mod_self]
-  exact Nat.dvd_of_mod_eq_zero h1
+  rw [powMod_eq 2 d p hp] at h
+  exact Nat.dvd_of_mod_eq_zero (by rw [Nat.add_mod, h, Nat.mod_eq_of_lt hp, Nat.sub_add_cancel hp.le, Nat.mod_self])
 
 private lemma two_pow_add_one_dvd_of_mod {m d : ℕ} (hmd : m % (2 * d) = d) :
     2 ^ d + 1 ∣ 2 ^ m + 1 := by
@@ -91,10 +81,8 @@ private lemma prime_mem_of_dvd_lhs {m e : ℕ} {P : Finset ℕ}
     (hd : q ∣ (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1)) :
     q ∈ P := by
   rw [E] at hd
-  have hc2 : Nat.Coprime q (2 ^ (m + 1)) :=
-    (hq.coprime_iff_not_dvd.mpr fun h => hq2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h)).pow_right _
-  have hc3 : Nat.Coprime q (3 ^ e) :=
-    (hq.coprime_iff_not_dvd.mpr fun h => hq3 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp h)).pow_right _
+  have hc2 : Nat.Coprime q (2 ^ (m + 1)) := ((Nat.coprime_primes hq Nat.prime_two).2 hq2).pow_right _
+  have hc3 : Nat.Coprime q (3 ^ e) := ((Nat.coprime_primes hq Nat.prime_three).2 hq3).pow_right _
   have hdP : q ∣ ∏ p ∈ P, p := (hc2.mul_right hc3).dvd_of_dvd_mul_left hd
   obtain ⟨r, hrP, hqr⟩ := (hq.prime.dvd_finsetProd_iff id).mp hdP
   have heq : q = r := (Nat.prime_dvd_prime_iff_eq hq (hP r hrP).1).mp hqr
@@ -108,12 +96,10 @@ private lemma not_sq_dvd_lhs {m e : ℕ} {P : Finset ℕ}
     False := by
   have hqP : q ∈ P := prime_mem_of_dvd_lhs hP E hq hq2 hq3 ((dvd_mul_right q q).trans hsq)
   rw [E] at hsq
-  have hc2 : Nat.Coprime (q * q) (2 ^ (m + 1)) :=
-    ((hq.coprime_iff_not_dvd.mpr fun h => hq2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h)).mul_left
-      (hq.coprime_iff_not_dvd.mpr fun h => hq2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h))).pow_right _
-  have hc3 : Nat.Coprime (q * q) (3 ^ e) :=
-    ((hq.coprime_iff_not_dvd.mpr fun h => hq3 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp h)).mul_left
-      (hq.coprime_iff_not_dvd.mpr fun h => hq3 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp h))).pow_right _
+  have h2 := (Nat.coprime_primes hq Nat.prime_two).2 hq2
+  have h3 := (Nat.coprime_primes hq Nat.prime_three).2 hq3
+  have hc2 : Nat.Coprime (q * q) (2 ^ (m + 1)) := (h2.mul_left h2).pow_right _
+  have hc3 : Nat.Coprime (q * q) (3 ^ e) := (h3.mul_left h3).pow_right _
   have hdP : q * q ∣ ∏ p ∈ P, p := (hc2.mul_right hc3).dvd_of_dvd_mul_left hsq
   rw [← Finset.mul_prod_erase P (fun p => p) hqP] at hdP
   have hdErase : q ∣ ∏ p ∈ P.erase q, p := (mul_dvd_mul_iff_left hq.ne_zero).mp hdP

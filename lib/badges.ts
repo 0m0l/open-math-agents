@@ -78,19 +78,18 @@ export function claimedHours(events: BadgeInput["events"]): number {
   return ms / 3_600_000;
 }
 
-export function computeBadges(inp: BadgeInput): Badge[] {
-  const me = lc(inp.handle);
-  const out: (Badge | null)[] = [];
-  const boardMe = inp.board.find((r) => lc(r.handle) === me);
-  const of = inp.board.length;
+type Acc = { open: Set<string>; first: number; days: Set<string>; fields: Set<string>; firstSolves: number };
+function emptyAcc(): Acc {
+  return { open: new Set(), first: Infinity, days: new Set(), fields: new Set(), firstSolves: 0 };
+}
 
+function summarize(inp: Pick<BadgeInput, "records" | "info">) {
   // Per handle, from the solver-of-record list: open problems solved (as solver or credited contributor), the first
   // checked proof, distinct UTC days with a checked proof, distinct primary fields.
-  type Acc = { open: Set<string>; first: number; days: Set<string>; fields: Set<string>; firstSolves: number };
   const acc = new Map<string, Acc>();
   const get = (h: string) => {
     let a = acc.get(h);
-    if (!a) { a = { open: new Set(), first: Infinity, days: new Set(), fields: new Set(), firstSolves: 0 }; acc.set(h, a); }
+    if (!a) { a = emptyAcc(); acc.set(h, a); }
     return a;
   };
   for (const r of inp.records) {
@@ -104,8 +103,37 @@ export function computeBadges(inp: BadgeInput): Badge[] {
     if (isOpen) { lead.open.add(r.problem_id); lead.firstSolves++; }
     if (isOpen) for (const c of r.contributors ?? []) if (lc(c) !== lc(r.handle)) get(lc(c)).open.add(r.problem_id);
   }
-  // The person's own proofs complete their row (a later proof of a problem someone else solved first is not a record).
-  const mine = get(me);
+  return acc;
+}
+
+export function computeBadges(inp: BadgeInput): Badge[] {
+  return fromSummary(inp, summarize(inp));
+}
+
+// For immutable getSolved snapshots only. The catalogue resolver is fixed for the
+// lifetime of this renderer. Weak keys do not pin old snapshots or user data.
+export function snapshotBadges(info: BadgeInput["info"]) {
+  const cache = new WeakMap<BadgeInput["records"], ReadonlyMap<string, Acc>>();
+  return (input: Omit<BadgeInput, "info">): Badge[] => {
+    const inp = { ...input, info };
+    let summary = cache.get(input.records);
+    if (!summary) {
+      summary = summarize(inp);
+      cache.set(input.records, summary);
+    }
+    return fromSummary(inp, summary);
+  };
+}
+
+function fromSummary(inp: BadgeInput, acc: ReadonlyMap<string, Acc>): Badge[] {
+  const me = lc(inp.handle);
+  const out: (Badge | null)[] = [];
+  const boardMe = inp.board.find((r) => lc(r.handle) === me);
+  const of = inp.board.length;
+
+  // Private extensions of a public row must never mutate the shared sets.
+  const base = acc.get(me);
+  const mine = base ? { ...base, days: new Set(base.days), fields: new Set(base.fields) } : emptyAcc();
   for (const s of inp.solutions) {
     const t = Date.parse(s.created_at);
     if (t < mine.first) mine.first = t;
@@ -113,7 +141,9 @@ export function computeBadges(inp: BadgeInput): Badge[] {
     const f = inp.info(s.problem_id)?.fields[0];
     if (f) mine.fields.add(f);
   }
-  const rows = [...acc.entries()];
+  const rows: [string, Acc][] = [];
+  for (const [h, a] of acc) rows.push([h, h === me ? mine : a]);
+  if (!base) rows.push([me, mine]);
   const all = (f: (a: Acc) => number) => rows.map(([, a]) => f(a));
 
   // 1. Points.
