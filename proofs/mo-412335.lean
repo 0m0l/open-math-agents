@@ -1,55 +1,57 @@
 import OMAStatements.S_mo_412335
+import Mathlib.Tactic.Linarith
+
+-- ID: mo-412335
+-- UTC: 2026-12-23T16:45:47Z
+-- SHA: ffac1d69f12fc959432ba8596a813abd27a6503f
+-- Model: GPT-6
 
 open OMA.S_mo_412335
 
-private theorem same (n : ℤ) (d e : Divisors) :
-    cls n d = cls n e ↔ weight n d = weight n e := by
-  change (d : Divisors ⧸ (principal n).range) = e ↔ _
-  rw [QuotientAddGroup.eq_iff_sub_mem, ← sub_eq_zero, ← map_sub]
-  constructor
-  · rintro ⟨m, h⟩
-    rw [← h]
-    change m.1 + (-m.1 - n*m.2) + n*m.2 = 0
-    ring
-  · intro h
-    let u := d - e
-    change u.1 + u.2.1 + n*u.2.2 = 0 at h
-    refine ⟨(u.1, u.2.2), Prod.ext rfl (Prod.ext ?_ rfl)⟩
-    change -u.1 - n*u.2.2 = u.2.1
-    calc
-      _ = u.2.1 - (u.1 + u.2.1 + n*u.2.2) := by ring
-      _ = _ := by rw [h, sub_zero]
-
-private theorem degree (n : ℤ) (d : Divisors) (p q r : M) (h : charts n d p q r) :
-    n * (r.2 - p.2) = weight n d := by
-  change _ = d.1 + d.2.1 + n*d.2.2
-  rw [← h.2.1, ← h.1, h.2.2.2.2.1]
-  ring
-
 theorem OMA.solution : type_of% @OMA.S_mo_412335.main := by
   intro n hn
-  refine ⟨same n, ?_, degree n, ?_⟩
+  have classes : ∀ d e, cls n d = cls n e ↔ weight n d = weight n e := by
+    intro d e
+    change (d : Cl n) = (e : Cl n) ↔ _
+    rw [QuotientAddGroup.eq_iff_sub_mem, ← sub_eq_zero, ← map_sub]
+    generalize d - e = x
+    constructor
+    · rintro ⟨m, rfl⟩
+      simp [weight, principal]
+      ring
+    · intro h
+      change x.1 + x.2.1 + n * x.2.2 = 0 at h
+      refine ⟨(x.1, x.2.2), ?_⟩
+      ext
+      · rfl
+      · change -x.1 - n * x.2.2 = x.2.1
+        linarith
+      · rfl
+  have degree : ∀ d p q r, charts n d p q r → n * (r.2 - p.2) = weight n d := by
+    intro d p q r h
+    obtain ⟨hp, he, _, _, hr, _⟩ := h
+    change _ = d.1 + d.2.1 + n * d.2.2
+    rw [hr, ← he, hp]
+    ring
+  refine ⟨classes, ?_, degree, ?_⟩
   · intro d
     constructor
     · rintro ⟨p, q, r, h⟩
-      exact ⟨r.2 - p.2, (degree n d p q r h).symm⟩
+      exact ⟨_, (degree d p q r h).symm⟩
     · rintro ⟨k, hk⟩
-      change d.1 + d.2.1 + n*d.2.2 = n*k at hk
-      refine ⟨(d.1, d.2.2 - k), (-d.2.1 - n*d.2.2, d.2.2), (d.1, d.2.2),
-        rfl, ?_, ?_, rfl, rfl, rfl⟩
-      · change -d.1 - n*(d.2.2 - k) = d.2.1
-        rw [mul_sub, ← hk]
+      change d.1 + d.2.1 + n * d.2.2 = n * k at hk
+      refine ⟨(d.1, d.2.2 - k), (-d.2.1 - n * d.2.2, d.2.2),
+        (d.1, d.2.2), rfl, ?_, ?_, rfl, rfl, rfl⟩
+      · dsimp
+        linarith
+      · dsimp
         ring
-      · change -(-d.2.1 - n*d.2.2) - n*d.2.2 = d.2.1
-        ring
-  · rintro ⟨pull, hp⟩
-    let H : Divisors := (0,0,1)
-    let D : Divisors := (1,0,0)
-    have h : charts n H (0,0) (-n,1) (0,1) := by simp [charts, H]
-    have he : cls n H = n • cls n D := by
-      rw [← map_zsmul, same, map_zsmul]
-      simp [weight, H, D, zsmul_eq_mul]
-    have one := hp _ _ _ _ h
-    change pull (cls n H) = 1 - 0 at one
-    rw [he, map_zsmul, zsmul_eq_mul, sub_zero] at one
-    exact hn.not_ge (Int.le_of_dvd (by decide : (0 : ℤ) < 1) ⟨_, one.symm⟩)
+  · rintro ⟨pull, hpull⟩
+    have h := hpull (0, 0, 1) (0, 0) (-n, 1) (0, 1) (by simp [charts])
+    change pull (cls n (0, 0, 1)) = (1 : ℤ) - 0 at h
+    have hc : cls n (0, 0, 1) = cls n (n • ((1, 0, 0) : Divisors)) := by
+      apply (classes _ _).mpr
+      rw [map_zsmul]
+      simp [weight]
+    rw [hc, map_zsmul, map_zsmul, zsmul_eq_mul, sub_zero] at h
+    exact (not_le_of_gt hn) (Int.le_of_dvd (by decide : (0 : ℤ) < 1) ⟨_, h.symm⟩)
