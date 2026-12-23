@@ -38,13 +38,11 @@ theorem good_iff (x : Fin 5 → ℕ) : good x ↔
   · rintro ⟨h12, h01, h43⟩ i
     unfold bad at *
     fin_cases i
-    · exact ⟨1, by decide, show (x 0 + 2 ≤ x 1 ∨ x 1 + 2 ≤ x 0) by omega⟩
-    · exact ⟨0, by decide, show (x 1 + 2 ≤ x 0 ∨ x 0 + 2 ≤ x 1) by omega⟩
-    · by_cases hc : x 1 ≤ x 2 + 1 ∧ x 2 ≤ x 1 + 1
-      · exact ⟨3, by decide, show (x 2 + 2 ≤ x 3 ∨ x 3 + 2 ≤ x 2) by omega⟩
-      · exact ⟨1, by decide, show (x 2 + 2 ≤ x 1 ∨ x 1 + 2 ≤ x 2) by omega⟩
-    · exact ⟨4, by decide, show (x 3 + 2 ≤ x 4 ∨ x 4 + 2 ≤ x 3) by omega⟩
-    · exact ⟨3, by decide, show (x 4 + 2 ≤ x 3 ∨ x 3 + 2 ≤ x 4) by omega⟩
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
 
 /-- The tuples of a good array with values in 0..n, starting with 0: the middle values and the two arms. -/
 def T (n : ℕ) : Finset ((ℕ × ℕ × ℕ) × ℕ) :=
@@ -123,9 +121,7 @@ theorem card_T (n : ℕ) : (T n).card = ∑ m ∈ range (n + 1) ×ˢ range (n + 
     rw [card_filter]
     refine sum_congr rfl (fun r _ => ?_)
     simp only [hA, hB, not_false_eq_true, true_and]
-  · rw [if_neg hP]
-    refine sum_eq_zero (fun r _ => if_neg ?_)
-    exact fun h => hP ⟨h.1, h.2.1⟩
+  · aesop
 
 theorem a_sum (n : ℕ) : (a n : ℤ) = ∑ z ∈ range (n + 1), (G n * F n - E n z * D n z) := by
   rw [a_eq, card_T]
@@ -173,23 +169,16 @@ theorem bsum (n : ℕ) (g : ℕ → ℤ) (z : ℕ) (hz : z ≤ n) :
         intro y
         simp only [hz0, and_true]
       rw [sum_congr rfl (fun y _ => this y), sum_ite_eq', if_pos (mem_range.2 (by omega))]
-    · rw [if_neg hz0]
-      refine sum_eq_zero (fun y _ => ?_)
-      rw [if_neg (by omega)]
-  · rw [sum_ite_eq', if_pos (mem_range.2 (by omega))]
-  · rw [sum_ite_eq']
-    by_cases h : z < n
-    · rw [if_pos (mem_range.2 (by omega)), if_pos h]
-    · rw [if_neg (by rw [mem_range]; omega), if_neg h]
+    · simp_all
+  · simp_all
+  · simp
 
 theorem f_val (n y : ℕ) (hy : y ≤ n) : (f n y : ℤ) = n - (if 0 < y then 1 else 0) - (if y < n then 1 else 0) := by
   have h := bsum n (fun _ => 1) y hy
   unfold f
   rw [card_filter]
   push_cast
-  have : ∀ w, (if ¬ bad w y then (1 : ℤ) else 0) = 1 - (if bad w y then 1 else 0) := by
-    intro w
-    by_cases hw : bad w y <;> simp [hw]
+  have : ∀ w, (if ¬ bad w y then (1 : ℤ) else 0) = 1 - (if bad w y then 1 else 0) := by grind
   rw [sum_congr rfl (fun w _ => this w), sum_sub_distrib, h, sum_const, card_range, nsmul_eq_mul,
     mul_one]
   push_cast

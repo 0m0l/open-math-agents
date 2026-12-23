@@ -32,9 +32,9 @@ lemma loc {n : ℕ} (a : Fin n → ℂ) (hn : 0 < n) (ha : ∀ j, 1 < ‖a j‖)
       intro j
       apply lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _)
       have := key (a j) z
-      have h1 : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
+      have h1 : 0 < 1 - ‖z‖ ^ 2 := by simp_all
       have h2 : 1 - ‖a j‖ ^ 2 < 0 := by nlinarith [ha j]
-      nlinarith [mul_neg_of_pos_of_neg h1 h2]
+      nlinarith
     exact absurd h this.ne
   · exact hz
   · exfalso
@@ -43,9 +43,9 @@ lemma loc {n : ℕ} (a : Fin n → ℂ) (hn : 0 < n) (ha : ∀ j, 1 < ‖a j‖)
       intro j
       apply lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _)
       have := key (a j) z
-      have h1 : 1 - ‖z‖ ^ 2 < 0 := by nlinarith [norm_nonneg z]
+      have h1 : 1 - ‖z‖ ^ 2 < 0 := by simp_all
       have h2 : 1 - ‖a j‖ ^ 2 < 0 := by nlinarith [ha j]
-      nlinarith [mul_pos_of_neg_of_neg h1 h2]
+      nlinarith
     exact absurd h this.ne'
 
 lemma eval_deriv_prod {n : ℕ} (f : Fin n → ℂ[X]) (z : ℂ) (hf : ∀ j, (f j).eval z ≠ 0) :
@@ -74,8 +74,7 @@ lemma term (a z : ℂ) (hz : ‖z‖ = 1) (ha : 1 < ‖a‖) :
     rw [← map_sub, Complex.mul_conj']
   have hz0 : z ≠ 0 := by
     intro h; rw [h] at hz; simp at hz
-  have hza : z - a ≠ 0 := by
-    intro h; rw [sub_eq_zero] at h; rw [← h, hz] at ha; exact lt_irrefl _ ha
+  have hza : z - a ≠ 0 := by grind
   have h1 : 1 - conj a * z ≠ 0 := by
     intro h
     have h' : conj a * z = 1 := (sub_eq_zero.mp h).symm
@@ -83,11 +82,7 @@ lemma term (a z : ℂ) (hz : ‖z‖ = 1) (ha : 1 < ‖a‖) :
     rw [norm_mul, RCLike.norm_conj, hz, mul_one, norm_one] at this
     linarith
   have hcz : conj z = z⁻¹ := eq_inv_of_mul_eq_one_right hzz
-  have hcz2 : z⁻¹ - conj a ≠ 0 := by
-    intro h
-    apply h1
-    have : conj a = z⁻¹ := (sub_eq_zero.mp h).symm
-    rw [this]; field_simp; ring
+  have hcz2 : z⁻¹ - conj a ≠ 0 := by grind
   push_cast
   rw [hs, ← haa, hcz]
   field_simp
@@ -99,8 +94,8 @@ open scoped ComplexConjugate in
 open Polynomial OMA.S_mo_258040 OMA.P258040 in
 theorem OMA.solution : type_of% @OMA.S_mo_258040.main := by
   intro n a hn ha c hc
-  have hc1 : ‖c‖ = 1 := by rcases hc with rfl | rfl <;> simp
-  have hc0 : c ≠ 0 := by intro h; rw [h] at hc1; simp at hc1
+  have hc1 : ‖c‖ = 1 := by aesop
+  have hc0 : c ≠ 0 := by grind
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   set N : ℂ[X] := ∏ j, (C 1 - C (conj (a j)) * X) with hN
   set D : ℂ[X] := ∏ j, (X - C (a j)) with hD
@@ -116,12 +111,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_258040.main := by
     have := (evP z).mp hz
     apply loc a hn ha z
     rw [← norm_prod, ← norm_prod, ← evN, ← evD, this, norm_mul, hc1, one_mul]
-  have hne1 : ∀ z, ‖z‖ = 1 → ∀ j, z - a j ≠ 0 := by
-    intro z hz j h
-    have := ha j
-    rw [sub_eq_zero] at h
-    rw [← h, hz] at this
-    exact lt_irrefl _ this
+  have hne1 : ∀ z, ‖z‖ = 1 → ∀ j, z - a j ≠ 0 := by grind
   have hne2 : ∀ z, ‖z‖ = 1 → ∀ j, 1 - conj (a j) * z ≠ 0 := by
     intro z hz j h
     have h' : conj (a j) * z = 1 := (sub_eq_zero.mp h).symm
@@ -133,18 +123,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_258040.main := by
   have hiff : ∀ z, B a z = c ↔ P.eval z = 0 := by
     intro z
     constructor
-    · intro h
-      by_cases hD' : ∃ j, z - a j = 0
-      · exfalso
-        obtain ⟨j, hj⟩ := hD'
-        have h0 : B a z = 0 :=
-          Finset.prod_eq_zero (Finset.mem_univ j) (by rw [hj, div_zero])
-        exact hc0 (h ▸ h0)
-      · push Not at hD'
-        have hD0 : D.eval z ≠ 0 := by
-          rw [evD]; exact Finset.prod_ne_zero_iff.mpr (fun j _ => hD' j)
-        rw [hBdiv, div_eq_iff hD0] at h
-        exact (evP z).mpr h
+    · grind
     · intro h
       have hz := hP_loc z h
       have hD0 : D.eval z ≠ 0 := by
@@ -165,7 +144,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_258040.main := by
     have := coeff_prod_of_natDegree_le (s := Finset.univ)
       (fun j : Fin n => C 1 - C (conj (a j)) * X) 1 (fun j _ => by compute_degree)
     rw [hN]
-    simpa [coeff_X, coeff_C, coeff_one] using this
+    aesop
   have cD : D.coeff n = 1 := by
     have := coeff_prod_of_natDegree_le (s := Finset.univ)
       (fun j : Fin n => X - C (a j)) 1 (fun j _ => by compute_degree)

@@ -1,71 +1,62 @@
 import OMAReductions.R_oeis_a379441_R1
-import Mathlib
 
-/-!
-For a previous term `h ≥ 2` and any finite list `L`, the number `m = h · rad(h) · q`, with `q` a
-prime larger than `h + sum L`, is admissible: `h ∣ m` so `gcd(m, h) = h ≠ 1`, and
-`v_p(m) = v_p(h) + 1` for every `p ∣ h`; it is not in `L` since `m ≥ q > sum L`. Hence the set
-defining `next` is nonempty and `next L` lies in it. Admissible values share a factor with `h`,
-hence at least 2, so by induction every head of `terms k` is at least 2.
--/
+-- Step oeis-a379441.R1.H1: hypothesis H1 of reduction oeis-a379441.R1
+-- Credit: @mkahugu
+-- H1 := ∀ k : ℕ, 0 < next (terms k) ∧ next (terms k) ∉ terms k
+-- Method: for a previous term h ≥ 2, m = h * rad(h) * q with q a prime above h and the list sum is
+-- admissible (each exponent of a prime of h rises by one, gcd(m, h) = h) and unused, so the set is
+-- nonempty and Nat.sInf_mem gives next ∉ L and Adm h next; gcd ≠ 1 forces next ≥ 2, which keeps
+-- the head ≥ 2 by induction from terms 0 = [2, 1].
 
-namespace Q25A379441
 open OMA.S_oeis_a379441
 
-theorem fact_rad (h p : ℕ) (hp : p ∈ h.primeFactors) :
-    (∏ q ∈ h.primeFactors, q).factorization p = 1 := by
-  rw [Nat.factorization_prod (fun q hq => (Nat.prime_of_mem_primeFactors hq).ne_zero),
-    Finset.sum_apply']
-  rw [Finset.sum_eq_single p]
-  · exact (Nat.prime_of_mem_primeFactors hp).factorization_self
-  · intro q hq hqp
-    rw [(Nat.prime_of_mem_primeFactors hq).factorization, Finsupp.single_apply, if_neg hqp]
-  · intro h'; exact absurd hp h'
-
-theorem exists_adm (h : ℕ) (h2 : 2 ≤ h) (L : List ℕ) : ∃ m, m ∉ L ∧ Adm h m := by
-  obtain ⟨q, hqge, hq⟩ := Nat.exists_infinite_primes (h + L.sum + 1)
-  set P := ∏ p ∈ h.primeFactors, p with hP
-  have hP0 : P ≠ 0 := Finset.prod_ne_zero_iff.2 fun p hp => (Nat.prime_of_mem_primeFactors hp).ne_zero
+theorem OMA.a379441_nonempty_adm (L : List ℕ) (h : ℕ) (hh : 2 ≤ h) :
+    ∃ m, m ∉ L ∧ Adm h m := by
+  obtain ⟨q, hqge, hq⟩ := Nat.exists_infinite_primes (L.sum + h + 1)
+  set r := ∏ p ∈ h.primeFactors, p with hr
+  have hr0 : r ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p hp => (Nat.prime_of_mem_primeFactors hp).ne_zero
+  have hh0 : h ≠ 0 := by omega
   have hq0 : q ≠ 0 := hq.ne_zero
-  refine ⟨h * P * q, ?_, ?_, ?_, ?_⟩
+  refine ⟨h * r * q, ?_, ?_, ?_, ?_⟩
   · intro hm
     have h1 := List.le_sum_of_mem hm
-    have h2 : q ≤ h * P * q := Nat.le_mul_of_pos_left q (Nat.mul_pos (by omega) (Nat.pos_of_ne_zero hP0))
+    have h2 : q ≤ h * r * q := Nat.le_mul_of_pos_left q (Nat.pos_of_ne_zero (mul_ne_zero hh0 hr0))
     omega
-  · exact Nat.mul_pos (Nat.mul_pos (by omega) (Nat.pos_of_ne_zero hP0)) hq.pos
-  · rw [Nat.gcd_eq_right (Dvd.intro _ (mul_assoc h P q).symm)]; omega
+  · positivity
+  · rw [show h * r * q = h * (r * q) by ring, Nat.gcd_mul_right_left]
+    omega
   · intro p hp
+    have hpp := Nat.prime_of_mem_primeFactors hp
+    have hqp : ¬ q ∣ h := fun hd => by have := Nat.le_of_dvd (by omega) hd; omega
     have hpq : p ≠ q := by
-      have := Nat.le_of_mem_primeFactors hp
-      omega
-    rw [Nat.factorization_mul (Nat.mul_ne_zero (by omega) hP0) hq0,
-      Nat.factorization_mul (by omega) hP0]
-    have hr : P.factorization p = 1 := fact_rad h p hp
-    simp only [Finsupp.add_apply, hr, hq.factorization, Finsupp.single_apply,
-      if_neg (Ne.symm hpq)]
-    push_cast
-    simp
+      rintro rfl
+      exact hqp (Nat.dvd_of_mem_primeFactors hp)
+    have hrp : r.factorization p = 1 := by
+      rw [hr, Nat.factorization_prod fun p hp => (Nat.prime_of_mem_primeFactors hp).ne_zero,
+        Finset.sum_apply']
+      rw [Finset.sum_eq_single p]
+      · exact hpp.factorization_self
+      · intro b hb hbp
+        rw [(Nat.prime_of_mem_primeFactors hb).factorization, Finsupp.single_apply, if_neg hbp]
+      · intro hn; exact absurd hp hn
+    rw [Nat.factorization_mul (mul_ne_zero hh0 hr0) hq0, Nat.factorization_mul hh0 hr0]
+    simp only [Finsupp.add_apply, hrp, hq.factorization, Finsupp.single_apply, if_neg (Ne.symm hpq)]
+    omega
 
-theorem mem_next (L : List ℕ) (h2 : 2 ≤ L.headD 0) :
-    next L ∈ {m : ℕ | m ∉ L ∧ Adm (L.headD 0) m} :=
-  Nat.sInf_mem (exists_adm _ h2 L)
-
-theorem head_ge : ∀ k, 2 ≤ (terms k).headD 0
-  | 0 => by decide
-  | k + 1 => by
-    have := mem_next (terms k) (head_ge k)
-    obtain ⟨-, hpos, hg, -⟩ := this
-    show 2 ≤ next (terms k)
+theorem OMA.solution : OMA.R_oeis_a379441_R1.H1 := by
+  have key : ∀ L : List ℕ, 2 ≤ L.headD 0 → 2 ≤ next L ∧ next L ∉ L := by
+    intro L hL
+    obtain ⟨m, hm⟩ := OMA.a379441_nonempty_adm L _ hL
+    have hmem : next L ∈ {m : ℕ | m ∉ L ∧ Adm (L.headD 0) m} := Nat.sInf_mem ⟨m, hm⟩
+    obtain ⟨hn, hpos, hg, -⟩ := hmem
+    refine ⟨?_, hn⟩
     by_contra hlt
-    have : next (terms k) = 1 := by omega
-    rw [this, Nat.gcd_one_left] at hg
-    exact hg rfl
-
-theorem h1 : ∀ k : ℕ, 0 < next (terms k) ∧ next (terms k) ∉ terms k := by
+    interval_cases h : next L
+    simp at hg
+  have hd : ∀ k, 2 ≤ (terms k).headD 0 := by
+    intro k
+    induction k with
+    | zero => show 2 ≤ 2; omega
+    | succ k ih => exact (key _ ih).1
   intro k
-  obtain ⟨hn, hpos, -⟩ := mem_next (terms k) (head_ge k)
-  exact ⟨hpos, hn⟩
-
-end Q25A379441
-
-theorem OMA.solution : OMA.R_oeis_a379441_R1.H1 := Q25A379441.h1
+  exact ⟨by have := (key _ (hd k)).1; omega, (key _ (hd k)).2⟩

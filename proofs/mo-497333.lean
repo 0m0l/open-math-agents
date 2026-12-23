@@ -1,109 +1,94 @@
 import OMAStatements.S_mo_497333
-import Mathlib
 
 open scoped DirectSum
 
-namespace OMA.W2688
+namespace OMA.Mo497333Proof
 
-open OMA.S_mo_497333 in
-theorem idem_mul (n k : ℤ) :
-    coordIdem n * coordIdem k = if k = n then coordIdem n else 0 := by
-  funext j
-  simp only [Pi.mul_apply, coordIdem]
-  split_ifs <;> simp_all [coordIdem]
+open OMA.S_mo_497333
 
-open OMA.S_mo_497333 in
-theorem smul_hom (M : Type) [AddCommGroup M] [Module ProdInt M] (n k : ℤ) (m : M)
-    (hm : m ∈ weightSummand M k) :
-    coordIdem n • m = if k = n then m else 0 := by
-  have hm' : coordIdem k • m = m := hm
-  conv_lhs => rw [← hm', smul_smul, idem_mul]
-  split_ifs with h
-  · subst h; exact hm'
-  · exact zero_smul _ _
+variable {M : Type} [AddCommGroup M] [Module ProdInt M]
 
-open OMA.S_mo_497333 in
-theorem sumMap_of (M : Type) [AddCommGroup M] [Module ProdInt M] (k : ℤ)
-    (y : weightSummand M k) :
-    sumMap M (DirectSum.of (fun n => weightSummand M n) k y) = (y : M) := by
-  unfold sumMap
-  rw [← DirectSum.lof_eq_of ProdInt, DirectSum.toModule_lof]
+private theorem sum_of (i : ℤ) (a : weightSummand M i) :
+    sumMap M (DirectSum.of (fun i => ↥(weightSummand M i)) i a) = (a : M) := by
+  rw [← DirectSum.lof_eq_of ProdInt, sumMap, DirectSum.toModule_lof]
   rfl
 
-open OMA.S_mo_497333 in
-theorem projsum (M : Type) [AddCommGroup M] [Module ProdInt M]
-    (x : ⨁ n : ℤ, weightSummand M n) (n : ℤ) :
+private theorem project_sum (x : ⨁ i : ℤ, weightSummand M i) (n : ℤ) :
     projMap M (sumMap M x) n = x n := by
-  induction x using DirectSum.induction_on with
-  | zero => simp only [map_zero]; rfl
-  | of k y =>
-    rw [sumMap_of]
-    apply Subtype.ext
-    change coordIdem n • (y : M) = _
-    rw [smul_hom M n k y y.2]
-    split_ifs with h
-    · subst h; rw [DirectSum.of_eq_same]
-    · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm h)]; rfl
-  | add x y hx hy =>
-    rw [map_add, map_add, Pi.add_apply, hx, hy, DirectSum.add_apply]
+  refine DirectSum.induction_on x ?_ ?_ ?_
+  · simp
+  · intro i a
+    rw [sum_of]
+    by_cases h : n = i
+    · subst n
+      rw [DirectSum.of_eq_same]
+      apply Subtype.ext
+      exact a.property
+    · rw [DirectSum.of_eq_of_ne _ _ _ h]
+      apply Subtype.ext
+      change coordIdem n • (a : M) = 0
+      have ha : coordIdem i • (a : M) = a := a.property
+      have hmul : coordIdem n * coordIdem i = 0 := by
+        funext k
+        by_cases hk : k = n
+        · subst k
+          simp [coordIdem, h]
+        · simp [coordIdem, hk]
+      rw [← ha, smul_smul, hmul, zero_smul]
+  · intro x y hx hy
+    rw [map_add, map_add, Pi.add_apply, DirectSum.add_apply, hx, hy]
 
-open OMA.S_mo_497333 in
-theorem inj (M : Type) [AddCommGroup M] [Module ProdInt M] :
-    Function.Injective (sumMap M) := by
-  intro x y hxy
-  apply DFinsupp.ext
-  intro n
-  rw [← projsum M x n, ← projsum M y n, hxy]
-
-open OMA.S_mo_497333 in
-theorem range_fin (M : Type) [AddCommGroup M] [Module ProdInt M]
-    (x : ⨁ n : ℤ, weightSummand M n) :
+private theorem finite_sum (x : ⨁ i : ℤ, weightSummand M i) :
     ∃ s : Finset ℤ, sumMap M x = ∑ n ∈ s, coordIdem n • sumMap M x := by
   classical
   refine ⟨x.support, ?_⟩
-  have e : ∀ n, coordIdem n • sumMap M x = (x n : M) := by
-    intro n
-    have := congrArg Subtype.val (projsum M x n)
-    exact this
-  simp_rw [e]
-  conv_lhs => rw [← DirectSum.sum_support_of x]
-  rw [map_sum]
-  simp_rw [sumMap_of]
+  calc
+    sumMap M x =
+        sumMap M (∑ n ∈ x.support, DirectSum.of (fun i => ↥(weightSummand M i)) n (x n)) :=
+      congrArg (sumMap M) (DirectSum.sum_support_of x).symm
+    _ = ∑ n ∈ x.support, coordIdem n • sumMap M x := by
+      rw [map_sum]
+      apply Finset.sum_congr rfl
+      intro n _
+      rw [sum_of]
+      exact congrArg Subtype.val (project_sum x n).symm
 
-open OMA.S_mo_497333 in
-theorem bij_iff (M : Type) [AddCommGroup M] [Module ProdInt M] :
-    Function.Bijective (sumMap M) ↔
-        ∀ m : M, ∃ s : Finset ℤ, m = ∑ n ∈ s, coordIdem n • m := by
-  constructor
-  · rintro ⟨_, hs⟩ m
-    obtain ⟨x, rfl⟩ := hs m
-    exact range_fin M x
-  · intro h
-    refine ⟨inj M, fun m => ?_⟩
-    obtain ⟨s, hs⟩ := h m
-    have hmem : ∀ n, coordIdem n • m ∈ weightSummand M n := by
-      intro n
-      change coordIdem n • (coordIdem n • m) = coordIdem n • m
-      rw [smul_smul, idem_mul, if_pos rfl]
-    refine ⟨∑ n ∈ s, DirectSum.of (fun n => weightSummand M n) n ⟨coordIdem n • m, hmem n⟩, ?_⟩
-    rw [map_sum]
-    simp_rw [sumMap_of]
-    exact hs.symm
+end OMA.Mo497333Proof
 
-end OMA.W2688
+open OMA.S_mo_497333 OMA.Mo497333Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_497333.main := by
-  refine ⟨fun M _ _ => ⟨OMA.W2688.inj M, OMA.W2688.projsum M, OMA.W2688.bij_iff M⟩, ?_⟩
-  intro hs
-  obtain ⟨x, hx⟩ := hs (1 : OMA.S_mo_497333.ProdInt)
-  obtain ⟨s, hsx⟩ := OMA.W2688.range_fin OMA.S_mo_497333.ProdInt x
-  rw [hx] at hsx
-  obtain ⟨k, hk⟩ := Infinite.exists_notMem_finset s
-  have := congrFun hsx k
-  rw [Finset.sum_apply] at this
-  have h0 : ∀ n ∈ s, (OMA.S_mo_497333.coordIdem n • (1 : OMA.S_mo_497333.ProdInt)) k = 0 := by
-    intro n hn
-    have hne : k ≠ n := fun h => hk (h ▸ hn)
-    simp [OMA.S_mo_497333.coordIdem, hne]
-  rw [Finset.sum_eq_zero h0] at this
-  simp at this
+  classical
+  constructor
+  · intro M _ _
+    have hinj : Function.Injective (sumMap M) := by
+      intro x y h
+      apply DirectSum.ext
+      intro n
+      rw [← project_sum x n, ← project_sum y n, h]
+    refine ⟨hinj, project_sum, ?_⟩
+    constructor
+    · rintro ⟨_, hsurj⟩ m
+      obtain ⟨x, rfl⟩ := hsurj m
+      exact finite_sum x
+    · intro h
+      refine ⟨hinj, ?_⟩
+      intro m
+      obtain ⟨s, hs⟩ := h m
+      refine ⟨∑ n ∈ s, DirectSum.of (fun i => ↥(weightSummand M i)) n (projMap M m n), ?_⟩
+      simp only [map_sum, sum_of]
+      exact hs.symm
+  · intro h
+    obtain ⟨x, hx⟩ := h (1 : ProdInt)
+    obtain ⟨s, hs⟩ := finite_sum x
+    rw [hx] at hs
+    obtain ⟨k, hk⟩ := Infinite.exists_notMem_finset s
+    have he := congrFun hs k
+    simp only [Pi.one_apply, smul_eq_mul, mul_one, Finset.sum_apply] at he
+    have hz : (∑ n ∈ s, coordIdem n k) = 0 := by
+      apply Finset.sum_eq_zero
+      intro n hn
+      have hkn : k ≠ n := fun hkn => hk (hkn.symm ▸ hn)
+      simp [coordIdem, hkn]
+    rw [hz] at he
+    exact one_ne_zero he
