@@ -1,578 +1,378 @@
 import OMAReductions.R_mo_307165_R1
 import Mathlib
 
-open Set
-open scoped BigOperators
-
-namespace Poly307165H1
-
-open OMA.S_mo_307165
-
+/-
+MathOverflow 307165, hypersimplices. Reduction by @bigdegenenergy.
+Proof by Astra 6.3 Medium. A coordinate exchange at an exposed pair
+preserves the sum vector, so both exchanged points still maximize the
+supporting functional. Extremality forces one exchange to suffice.
+-/
 noncomputable section
+open OMA.S_mo_307165
+open Finset
+namespace Hypersimplex
+abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
+variable {n k d : ℕ}
 
-variable {E D : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [NormedAddCommGroup D] [InnerProductSpace ℝ D]
+def total (n : ℕ) : E n →ₗ[ℝ] ℝ where
+  toFun x := ∑ i, x i
+  map_add' x y := by simp [sum_add_distrib]
+  map_smul' a x := by simp [mul_sum]
 
-private def Preserves (S : Set E) (g : E ≃ₗᵢ[ℝ] E) : Prop :=
-  g '' S = S
+def binary (x : E n) := ∀ i, x i = 0 ∨ x i = 1
+def layer (n k : ℕ) := {x : E n | binary x ∧ total n x = k}
+def vec (s : Finset (Fin n)) : E n := WithLp.toLp 2 (fun i => if i ∈ s then 1 else 0)
+def supp (x : E n) := univ.filter fun i => x i = 1
 
-private theorem preserves_trans {S : Set E} {g k : E ≃ₗᵢ[ℝ] E}
-    (hg : Preserves S g) (hk : Preserves S k) : Preserves S (g.trans k) := by
-  change (fun x => k (g x)) '' S = S
-  calc
-    _ = k '' (g '' S) := (image_image k g S).symm
-    _ = S := by rw [show g '' S = S from hg, show k '' S = S from hk]
-
-private theorem preserves_symm {S : Set E} {g : E ≃ₗᵢ[ℝ] E}
-    (hg : Preserves S g) : Preserves S g.symm := by
-  change g.symm '' S = S
-  calc
-    g.symm '' S = g.symm '' (g '' S) := congrArg (g.symm '' ·) hg.symm
-    _ = S := by rw [image_image]; simp
-
-private structure MaxPair (S : Set E) (x y : E) : Prop where
-  ne : x ≠ y
-  left_mem : x ∈ S
-  right_mem : y ∈ S
-  max : ∃ (l : E →ₗ[ℝ] ℝ) (c : ℝ),
-    (∀ z ∈ S, l z ≤ c) ∧ l x = c ∧ l y = c ∧
-    (∀ z ∈ S, l z = c → z = x ∨ z = y)
-
-private theorem MaxPair.pull {S : Set E} {T : Set D} {x y : E}
-    (e : E →ₗ[ℝ] D) (he : Function.Injective e) (hm : MapsTo e S T)
-    (hx : x ∈ S) (hy : y ∈ S) (h : MaxPair T (e x) (e y)) :
-    MaxPair S x y := by
-  refine ⟨fun hxy => h.ne (congrArg e hxy), hx, hy, ?_⟩
-  obtain ⟨l, c, hb, h₁, h₂, huniq⟩ := h.max
-  exact ⟨l.comp e, c, fun z hz => hb _ (hm hz), h₁, h₂,
-    fun z hz hzc => (huniq _ (hm hz) hzc).imp (fun h => he h) (fun h => he h)⟩
-
-private theorem vertices_eq_of_norm {d : ℕ} (V : Finset (EuclideanSpace ℝ (Fin d)))
-    (r : ℝ) (hr : ∀ x ∈ V, ‖x‖ = r) : vertices V = (V : Set _) := by
-  refine Subset.antisymm extremePoints_convexHull_subset ?_
-  intro x hx
-  have hball : polytope V ⊆ Metric.closedBall 0 r :=
-    convexHull_min (fun z hz => by simp [hr z hz]) (convex_closedBall _ _)
-  have hxball : x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) r := by
-    simp [hr x hx]
-  by_cases h : r = 0
-  · change x ∈ (polytope V).extremePoints ℝ
-    rw [mem_extremePoints_iff_left]
-    refine ⟨subset_convexHull ℝ _ hx, fun u hu _ _ _ => ?_⟩
-    have hu' := hball hu
-    rw [h, Metric.closedBall_zero, Set.mem_singleton_iff] at hu'
-    have hx' := hxball
-    rw [h, Metric.closedBall_zero, Set.mem_singleton_iff] at hx'
-    exact hu'.trans hx'.symm
-  have hxint : x ∉ interior (Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) r) := by
-    rw [interior_closedBall _ h]
-    simp [hr x hx]
-  have hex : x ∈ (Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) r).extremePoints ℝ :=
-    (strictConvex_closedBall ℝ (0 : EuclideanSpace ℝ (Fin d)) r).sdiff_interior_subset_extremePoints
-      ⟨hxball, hxint⟩
-  change x ∈ (polytope V).extremePoints ℝ
-  rw [mem_extremePoints_iff_left] at hex ⊢
-  exact ⟨subset_convexHull ℝ _ hx, fun u hu v hv hs =>
-    hex.2 u (hball hu) v (hball hv) hs⟩
-
-private theorem edge_max {d : ℕ} {V : Finset (EuclideanSpace ℝ (Fin d))}
-    {x y : EuclideanSpace ℝ (Fin d)} (hv : vertices V = (V : Set _))
-    (h : IsEdge V x y) : MaxPair (V : Set _) x y := by
-  obtain ⟨hne, hx, hy, l, c, hb, he⟩ := h
-  have left : x ∈ {z ∈ polytope V | l z = c} := by
-    rw [he]
-    exact left_mem_segment ℝ x y
-  have right : y ∈ {z ∈ polytope V | l z = c} := by
-    rw [he]
-    exact right_mem_segment ℝ x y
-  refine ⟨hne, hv ▸ hx, hv ▸ hy, l, c, ?_, left.2, right.2, ?_⟩
-  · exact fun z hz => hb z (subset_convexHull ℝ _ hz)
-  · intro z hz hzc
-    have hs : z ∈ segment ℝ x y :=
-      he ▸ (show z ∈ {w ∈ polytope V | l w = c} from
-        ⟨subset_convexHull ℝ _ hz, hzc⟩)
-    have hz' : z ∈ vertices V := hv.symm ▸ hz
-    exact (mem_extremePoints_iff_forall_segment.mp hz').2 x left.1 y right.1 hs |>.imp Eq.symm Eq.symm
-
-private theorem affine_top_of_direction {S : Set E} (hne : S.Nonempty)
-    (h : (affineSpan ℝ S).direction = ⊤) : affineSpan ℝ S = ⊤ := by
-  obtain ⟨p, hp⟩ := hne
-  refine top_unique fun x _ => ?_
-  have hp' := (subset_affineSpan ℝ S) hp
-  have hx : x -ᵥ p ∈ (affineSpan ℝ S).direction := by rw [h]; trivial
-  simpa using AffineSubspace.vadd_mem_of_mem_direction hx hp'
-
-private theorem difference_mem {S : Set E} {x y : E} (hx : x ∈ S) (hy : y ∈ S) :
-    x - y ∈ (affineSpan ℝ S).direction :=
-  AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ S hx) (subset_affineSpan ℝ S hy)
-
-private def realize {d : ℕ} {A : Type*} [Fintype A]
-    (e : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d)) (f : A → E)
-    (hf : Function.Injective f) : Finset (EuclideanSpace ℝ (Fin d)) :=
-  Finset.univ.map (⟨e ∘ f, e.injective.comp hf⟩ : A ↪ _)
-
-private theorem realize_spec {d : ℕ} {A : Type*} [Fintype A]
-    (e : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d)) (f : A → E) (hf : Function.Injective f)
-    (hr : ∃ r : ℝ, ∀ a, ‖f a‖ = r)
-    (hs : affineSpan ℝ (range f) = ⊤)
-    (ht : ∀ x ∈ range f, ∀ y ∈ range f, ∃ g, Preserves (range f) g ∧ g x = y)
-    (he : ∀ x y u v, MaxPair (range f) x y → MaxPair (range f) u v →
-      ∃ g, Preserves (range f) g ∧ g x = u ∧ g y = v) :
-    let V := realize e f hf
-    vertices V = range (e ∘ f) ∧
-      IsFullDim V ∧ IsVertexTransitive V ∧ IsEdgeTransitive V ∧
-      (vertices V).ncard = Fintype.card A := by
-  classical
-  let V := realize e f hf
-  have hV : (V : Set _) = range (e ∘ f) := by simp [V, realize, Function.comp_def]
-  have hV' : (V : Set _) = e '' range f := hV.trans (range_comp e f)
-  obtain ⟨r, hr⟩ := hr
-  have hv : vertices V = (V : Set _) := by
-    apply vertices_eq_of_norm V r
-    intro x hx
-    change x ∈ (V : Set _) at hx
-    rw [hV] at hx
-    obtain ⟨a, rfl⟩ := hx
-    simpa using hr a
-  have pull_mem (x) (hx : x ∈ vertices V) : e.symm x ∈ range f := by
-    rw [hv, hV'] at hx
-    obtain ⟨z, hz, rfl⟩ := hx
-    simpa using hz
-  have lift_g (g : E ≃ₗᵢ[ℝ] E) (hg : Preserves (range f) g) :
-      ((e.symm.trans g).trans e).toIsometryEquiv '' polytope V = polytope V := by
-    let k := (e.symm.trans g).trans e
-    change k '' convexHull ℝ (V : Set _) = convexHull ℝ (V : Set _)
-    rw [show k '' convexHull ℝ (V : Set _) = convexHull ℝ (k '' (V : Set _))
-      from k.toLinearEquiv.toLinearMap.image_convexHull _]
-    congr 1
-    rw [hV', image_image]
-    have eq : (k ∘ e) = e ∘ g := by funext x; simp [k]
-    change (k ∘ e) '' range f = e '' range f
-    rw [eq]
-    have him : (e ∘ g) '' range f = e '' (g '' range f) := (image_image e g _).symm
-    rw [him, show g '' range f = range f from hg]
-  refine ⟨hv.trans hV, ?_, ?_, ?_, ?_⟩
-  · unfold IsFullDim
-    rw [hV']
-    rw [← show AffineSubspace.map e.toLinearEquiv.toLinearMap.toAffineMap
-        (affineSpan ℝ (range f)) = affineSpan ℝ (e '' range f)
-        from AffineSubspace.map_span _ _]
-    rw [hs]
-    ext x
-    exact ⟨fun _ => trivial, fun _ => ⟨e.symm x, trivial, e.apply_symm_apply x⟩⟩
-  · intro x hx y hy
-    obtain ⟨g, hg, hxy⟩ := ht _ (pull_mem x hx) _ (pull_mem y hy)
-    refine ⟨_, lift_g g hg, ?_⟩
-    change e (g (e.symm x)) = y
-    simp [hxy]
-  · intro x y u v hxy huv
-    have pull (a b) (h : IsEdge V a b) : MaxPair (range f) (e.symm a) (e.symm b) := by
-      apply MaxPair.pull (T := (V : Set _)) e.toLinearEquiv.toLinearMap e.injective
-        (fun z hz => by rw [hV']; exact mem_image_of_mem e hz)
-        (pull_mem a h.2.1) (pull_mem b h.2.2.1)
-      simpa using edge_max hv h
-    obtain ⟨g, hg, hxu, hyv⟩ := he _ _ _ _ (pull x y hxy) (pull u v huv)
-    refine ⟨_, lift_g g hg, ?_⟩
-    change ({e (g (e.symm x)), e (g (e.symm y))} : Set _) = {u, v}
-    simp [hxu, hyv]
-  · rw [hv, hV, ncard_range_of_injective (e.injective.comp hf), Nat.card_eq_fintype_card]
-
-
-section Hypersimplex
-
-private abbrev EE (n : ℕ) := EuclideanSpace ℝ (Fin n)
-
-private def sumCoord (n : ℕ) : EE n →ₗ[ℝ] ℝ :=
-  ∑ i, PiLp.projₗ 2 (fun _ : Fin n => ℝ) i
-
-@[simp] private theorem sumCoord_apply {n : ℕ} (x : EE n) :
-    sumCoord n x = ∑ i, x i := by simp [sumCoord]
-
-private abbrev HS (n : ℕ) := (sumCoord n).ker
-
-private abbrev HSIndex (n k : ℕ) :=
-  ↥((Finset.univ : Finset (Fin n)).powersetCard k)
-
-private theorem idx_card {n k : ℕ} (s : HSIndex n k) : s.val.card = k :=
-  (Finset.mem_powersetCard.mp s.property).2
-
-private def hsIndex {n k : ℕ} (s : Finset (Fin n)) (h : s.card = k) : HSIndex n k :=
-  ⟨s, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, h⟩⟩
-
-private def hsPoint {n k : ℕ} (s : HSIndex n k) : HS n := by
-  refine ⟨WithLp.toLp 2 (fun i => (if i ∈ s.val then 1 else 0) - (k : ℝ) / n), ?_⟩
-  rw [LinearMap.mem_ker, sumCoord_apply]
-  change (∑ i : Fin n, ((if i ∈ s.val then (1 : ℝ) else 0) - (k : ℝ) / n)) = 0
-  rw [Finset.sum_sub_distrib, Finset.sum_ite_mem]
-  simp [idx_card]
-  by_cases hn : n = 0
-  · subst n
-    have h := (Finset.card_le_univ s.val).trans (by simp : Fintype.card (Fin 0) ≤ 0)
-    rw [idx_card] at h
-    have hk : k = 0 := by omega
-    simp [hk]
-  · field_simp <;> ring
-
-@[simp] private theorem hsPoint_apply {n k : ℕ} (s : HSIndex n k) (i : Fin n) :
-    (hsPoint s).val i = (if i ∈ s.val then 1 else 0) - (k : ℝ) / n := rfl
-
-private theorem hsPoint_injective {n k : ℕ} : Function.Injective (hsPoint : HSIndex n k → HS n) := by
-  intro s t h
-  apply Subtype.ext
+@[simp] lemma vec_apply (s : Finset (Fin n)) (i : Fin n) :
+    vec s i = if i ∈ s then 1 else 0 := rfl
+@[simp] lemma supp_mem (x : E n) (i : Fin n) : i ∈ supp x ↔ x i = 1 := by simp [supp]
+@[simp] lemma supp_vec (s : Finset (Fin n)) : supp (vec s) = s := by ext;simp
+lemma vec_supp {x : E n} (hx : binary x) : vec (supp x) = x := by
   ext i
-  have he := congrArg (fun z : HS n => z.val i) h
-  simp only [hsPoint_apply] at he
-  by_cases p : i ∈ s.val <;> by_cases q : i ∈ t.val <;> simp_all <;> linarith
+  rcases hx i with h|h <;> simp [h]
 
-private def hsPermAmbient {n : ℕ} (e : Equiv.Perm (Fin n)) : EE n ≃ₗᵢ[ℝ] EE n :=
-  LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e
+lemma vec_total (s : Finset (Fin n)) : total n (vec s) = (s.card : ℝ) := by
+  change ∑ i, vec s i = _
+  simp
+lemma vec_mem (s : Finset (Fin n)) : vec s ∈ layer n s.card := by
+  exact ⟨by intro i;rw [vec_apply];split <;> simp,vec_total s⟩
+lemma supp_card {x : E n} (hx : x ∈ layer n k) : (supp x).card = k := by
+  have e := vec_total (supp x)
+  rw [vec_supp hx.1,hx.2] at e
+  exact_mod_cast e.symm
 
-@[simp] private theorem hsPermAmbient_apply {n : ℕ} (e : Equiv.Perm (Fin n)) (x : EE n) (i : Fin n) :
-    hsPermAmbient e x i = x (e.symm i) := rfl
-
-private theorem hsSum_perm {n : ℕ} (e : Equiv.Perm (Fin n)) (x : EE n) :
-    sumCoord n (hsPermAmbient e x) = sumCoord n x := by
-  simp only [sumCoord_apply, hsPermAmbient_apply]
-  exact Fintype.sum_equiv e.symm _ _ fun _ => rfl
-
-private def hsPerm {n : ℕ} (e : Equiv.Perm (Fin n)) : HS n ≃ₗᵢ[ℝ] HS n where
-  toLinearEquiv :=
-    { toFun := fun x => ⟨hsPermAmbient e x.val, by
-        rw [LinearMap.mem_ker, hsSum_perm]
-        exact x.property⟩
-      invFun := fun x => ⟨hsPermAmbient e.symm x.val, by
-        rw [LinearMap.mem_ker, hsSum_perm]
-        exact x.property⟩
-      left_inv := fun x => Subtype.ext (PiLp.ext (fun i => by simp))
-      right_inv := fun x => Subtype.ext (PiLp.ext (fun i => by simp))
-      map_add' := fun x y => Subtype.ext (map_add (hsPermAmbient e) _ _)
-      map_smul' := fun c x => Subtype.ext (map_smul (hsPermAmbient e) _ _) }
-  norm_map' := fun x => (hsPermAmbient e).norm_map x.val
-
-@[simp] private theorem hsPerm_apply {n : ℕ} (e : Equiv.Perm (Fin n)) (x : HS n) (i : Fin n) :
-    (hsPerm e x).val i = x.val (e.symm i) := rfl
-
-private def hsIndexPerm {n k : ℕ} (e : Equiv.Perm (Fin n)) (s : HSIndex n k) : HSIndex n k :=
-  hsIndex (s.val.map e.toEmbedding) (by rw [Finset.card_map, idx_card])
-
-private theorem hsPerm_point {n k : ℕ} (e : Equiv.Perm (Fin n)) (s : HSIndex n k) :
-    hsPerm e (hsPoint s) = hsPoint (hsIndexPerm e s) := by
-  apply Subtype.ext
-  apply PiLp.ext
-  intro i
-  simp [hsIndexPerm, hsIndex, Finset.mem_map, e.symm_apply_eq]
-
-private theorem hsPreserves {n k : ℕ} (e : Equiv.Perm (Fin n)) :
-    Preserves (range (hsPoint : HSIndex n k → HS n)) (hsPerm e) := by
-  apply Subset.antisymm
-  · rintro _ ⟨_, ⟨s, rfl⟩, rfl⟩
-    exact ⟨hsIndexPerm e s, (hsPerm_point e s).symm⟩
-  · rintro _ ⟨s, rfl⟩
-    refine ⟨hsPoint (hsIndexPerm e.symm s), mem_range_self _, ?_⟩
-    rw [hsPerm_point]
-    congr 1
-    apply Subtype.ext
-    exact by simp [hsIndexPerm, hsIndex, Finset.map_map]
-
-private def membershipPair {n : ℕ} (s t : Finset (Fin n)) (i : Fin n) : Bool × Bool :=
-  (decide (i ∈ s), decide (i ∈ t))
-
-private theorem perm_of_fibers {A B : Type*} [Fintype A] [DecidableEq B]
-    (f g : A → B) (h : ∀ b, Fintype.card {a // f a = b} = Fintype.card {a // g a = b}) :
-    ∃ e : Equiv.Perm A, ∀ a, f a = g (e a) := by
-  classical
-  let q (b : B) := Fintype.equivOfCardEq (h b)
-  let e := (Equiv.sigmaFiberEquiv f).symm.trans
-    ((Equiv.sigmaCongrRight q).trans (Equiv.sigmaFiberEquiv g))
-  refine ⟨e, fun a => ?_⟩
-  exact (q (f a) ⟨a, rfl⟩).property.symm
-
-private theorem matching_perm {n : ℕ} (s t u v : Finset (Fin n))
-    (hsu : s.card = u.card) (htv : t.card = v.card)
-    (hiv : (s ∩ t).card = (u ∩ v).card) :
-    ∃ e : Equiv.Perm (Fin n), (∀ i, i ∈ s ↔ e i ∈ u) ∧ (∀ i, i ∈ t ↔ e i ∈ v) := by
-  have hfib : ∀ b, Fintype.card {i // membershipPair s t i = b} =
-      Fintype.card {i // membershipPair u v i = b} := by
-    intro b
-    rw [Fintype.card_subtype, Fintype.card_subtype]
-    obtain ⟨a, b⟩ := b
-    have f₁ : (s \ t).card = (u \ v).card := by
-      have hs := Finset.card_inter_add_card_sdiff s t
-      have hu := Finset.card_inter_add_card_sdiff u v
-      omega
-    have f₂ : (t \ s).card = (v \ u).card := by
-      have hs := Finset.card_inter_add_card_sdiff t s
-      have hu := Finset.card_inter_add_card_sdiff v u
-      rw [Finset.inter_comm t s] at hs
-      rw [Finset.inter_comm v u] at hu
-      omega
-    have f₃ : (s ∪ t).card = (u ∪ v).card := by
-      have hs := Finset.card_union_add_card_inter s t
-      have hu := Finset.card_union_add_card_inter u v
-      omega
-    cases a <;> cases b
-    · have hcomp (a b : Finset (Fin n)) :
-          Finset.univ.filter (fun i => membershipPair a b i = (false, false)) = (a ∪ b)ᶜ := by
-        ext i
-        simp [membershipPair, not_or]
-      rw [hcomp, hcomp, Finset.card_compl, Finset.card_compl, f₃]
-    · convert f₂ using 1 <;> congr 1 <;> ext i <;> simp [membershipPair, and_comm]
-    · convert f₁ using 1 <;> congr 1 <;> ext i <;> simp [membershipPair, and_comm]
-    · convert hiv using 1 <;> congr 1 <;> ext i <;> simp [membershipPair]
-  obtain ⟨e, he⟩ := perm_of_fibers (membershipPair s t) (membershipPair u v) hfib
-  use e
+def sets (n k : ℕ) := powersetCard k (univ : Finset (Fin n))
+lemma all_vec : layer n k = vec '' ((sets n k) : Set (Finset (Fin n))) := by
+  ext x
   constructor
-  · intro i
-    exact decide_eq_decide.mp (congrArg Prod.fst (he i))
-  · intro i
-    exact decide_eq_decide.mp (congrArg Prod.snd (he i))
+  · intro hx
+    exact ⟨supp x,by simp [sets,supp_card hx],vec_supp hx.1⟩
+  · rintro ⟨s,hs,rfl⟩
+    have h : s.card = k := (mem_powersetCard.mp hs).2
+    rw [← h]
+    exact vec_mem _
+lemma layer_count (n k : ℕ) : (layer n k).ncard = n.choose k := by
+  rw [all_vec,Set.ncard_image_of_injective,Set.ncard_coe_finset]
+  · simp [sets]
+  · exact Function.LeftInverse.injective supp_vec
 
-private theorem hs_pair_move {n k : ℕ} (s t u v : HSIndex n k)
-    (h : (s.val ∩ t.val).card = (u.val ∩ v.val).card) :
-    ∃ g, Preserves (range (hsPoint : HSIndex n k → HS n)) g ∧
-      g (hsPoint s) = hsPoint u ∧ g (hsPoint t) = hsPoint v := by
-  obtain ⟨e, h₁, h₂⟩ := matching_perm s.val t.val u.val v.val
-    ((idx_card s).trans (idx_card u).symm) ((idx_card t).trans (idx_card v).symm) h
-  have go (a b : HSIndex n k) (he : ∀ i, i ∈ a.val ↔ e i ∈ b.val) :
-      hsPerm e (hsPoint a) = hsPoint b := by
-    apply Subtype.ext
-    apply PiLp.ext
-    intro i
-    simp [he (e.symm i)]
-  exact ⟨hsPerm e, hsPreserves e, go s u h₁, go t v h₂⟩
+def perm (p : Equiv.Perm (Fin n)) : E n ≃ₗᵢ[ℝ] E n :=
+  LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ p
+@[simp] lemma perm_apply (p : Equiv.Perm (Fin n)) (x : E n) (i : Fin n) :
+    perm p x i = x (p.symm i) := rfl
+lemma perm_total (p : Equiv.Perm (Fin n)) (x : E n) :
+    total n (perm p x) = total n x := Equiv.sum_comp p.symm x
+lemma perm_mem (p : Equiv.Perm (Fin n)) {x : E n} (hx : x ∈ layer n k) :
+    perm p x ∈ layer n k := ⟨fun i => hx.1 (p.symm i),(perm_total p x).trans hx.2⟩
 
-private theorem hs_vertex_move {n k : ℕ} (s t : HSIndex n k) :
-    ∃ g, Preserves (range (hsPoint : HSIndex n k → HS n)) g ∧ g (hsPoint s) = hsPoint t := by
-  obtain ⟨g, hg, h, _⟩ := hs_pair_move s s t t (by simp [idx_card])
-  exact ⟨g, hg, h⟩
-
-private theorem hs_edge_inter {n k : ℕ} (s t : HSIndex n k)
-    (h : MaxPair (range (hsPoint : HSIndex n k → HS n)) (hsPoint s) (hsPoint t)) :
-    (s.val ∩ t.val).card = k - 1 := by
-  classical
-  have hdiff (a b : HSIndex n k) (hn : a ≠ b) : (a.val \ b.val).Nonempty := by
-    apply Finset.sdiff_nonempty.mpr
-    intro hsub
-    exact hn (Subtype.ext (Finset.eq_of_subset_of_card_le hsub (by simp [idx_card])))
-  have hst : s ≠ t := fun e => h.ne (congrArg hsPoint e)
-  obtain ⟨i, hi⟩ := hdiff s t hst
-  obtain ⟨j, hj⟩ := hdiff t s hst.symm
-  obtain ⟨his, hit⟩ := Finset.mem_sdiff.mp hi
-  obtain ⟨hjt, hjs⟩ := Finset.mem_sdiff.mp hj
-  have hij : i ≠ j := fun he => hjs (he ▸ his)
-  let s' := hsIndex (k := k) (insert j (s.val.erase i))
-    (by rw [Finset.card_insert_of_notMem (by simp [hjs]), Finset.card_erase_of_mem his, idx_card]
-        have hh := Finset.card_pos.mpr ⟨i, his⟩
-        rw [idx_card] at hh
-        omega)
-  let t' := hsIndex (k := k) (insert i (t.val.erase j))
-    (by rw [Finset.card_insert_of_notMem (by simp [hit]), Finset.card_erase_of_mem hjt, idx_card]
-        have hh := Finset.card_pos.mpr ⟨j, hjt⟩
-        rw [idx_card] at hh
-        omega)
-  have eq : hsPoint s' + hsPoint t' = hsPoint s + hsPoint t := by
-    apply Subtype.ext
-    apply PiLp.ext
-    intro z
-    change (hsPoint s').val z + (hsPoint t').val z = (hsPoint s).val z + (hsPoint t).val z
-    by_cases hi' : z = i
-    · subst z
-      simp [s', t', hsIndex, his, hit, hij]
-      ring
-    by_cases hj' : z = j
-    · subst z
-      simp [s', t', hsIndex, hjs, hjt, hi']
-      ring
-    · simp [s', t', hsIndex, hi', hj']
-  obtain ⟨l, c, hle, hs, ht, hu⟩ := h.max
-  have hs' := hle _ (mem_range_self s')
-  have ht' := hle _ (mem_range_self t')
-  have hsum := congrArg l eq
-  simp only [map_add, hs, ht] at hsum
-  have hst' := hu _ (mem_range_self s') (by linarith)
-  have hh : s' = t := by
-    rcases hst' with hleft | hright
-    · have hval := congrArg (fun a : HSIndex n k => j ∈ a.val) (hsPoint_injective hleft)
-      simp [s', hsIndex, hjs] at hval
-    · exact hsPoint_injective hright
-  have eqInter : s.val ∩ t.val = s.val.erase i := by
-    rw [← hh]
-    ext x
-    simp only [s', hsIndex, Finset.mem_inter, Finset.mem_insert, Finset.mem_erase]
-    aesop
-  rw [eqInter, Finset.card_erase_of_mem his, idx_card]
-
-private def hsAxis {n : ℕ} (i j : Fin n) : HS n :=
-  ⟨EuclideanSpace.single i 1 - EuclideanSpace.single j 1, by
-    simp [PiLp.single_apply, EuclideanSpace.single_apply, Finset.sum_sub_distrib]⟩
-
-private theorem hsAxis_apply {n : ℕ} (i j a : Fin n) :
-    (hsAxis i j).val a = (if a = i then 1 else 0) - (if a = j then 1 else 0) := by
-  simp [hsAxis, EuclideanSpace.single_apply]
-
-private theorem hs_span {n k : ℕ} (hn : 0 < n) (hk : 0 < k) (hkn : k < n) :
-    affineSpan ℝ (range (hsPoint : HSIndex n k → HS n)) = ⊤ := by
-  classical
-  obtain ⟨s, _, hs⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset (Fin n)))
-    (show k ≤ Finset.univ.card by simpa using hkn.le)
-  let W := (affineSpan ℝ (range (hsPoint : HSIndex n k → HS n))).direction
-  apply affine_top_of_direction ⟨hsPoint (hsIndex s hs), mem_range_self _⟩
-  have haxis (i j : Fin n) : hsAxis i j ∈ W := by
-    by_cases hij : i = j
-    · subst j
-      have hzero : hsAxis i i = 0 := Subtype.ext (sub_self _)
-      rw [hzero]
-      exact W.zero_mem
-    let p : Finset (Fin n) := {i, j}
-    have hp : p.card = 2 := by simp [p, hij]
-    obtain ⟨s₀, hsub, hcard⟩ := Finset.exists_subset_card_eq (s := pᶜ)
-      (show k - 1 ≤ pᶜ.card by rw [Finset.card_compl, hp, Fintype.card_fin]; omega)
-    have hi : i ∉ s₀ := fun h => by simpa [p] using hsub h
-    have hj : j ∉ s₀ := fun h => by simpa [p] using hsub h
-    let a := hsIndex (k := k) (insert i s₀) (by rw [Finset.card_insert_of_notMem hi, hcard]; omega)
-    let b := hsIndex (k := k) (insert j s₀) (by rw [Finset.card_insert_of_notMem hj, hcard]; omega)
-    have hd : hsPoint a - hsPoint b ∈ W := difference_mem (mem_range_self a) (mem_range_self b)
-    convert hd using 1
-    apply Subtype.ext
-    apply PiLp.ext
-    intro z
-    change (hsAxis i j).val z = (hsPoint a).val z - (hsPoint b).val z
-    rw [hsAxis_apply, hsPoint_apply, hsPoint_apply]
-    by_cases h₁ : z = i
-    · subst z
-      simp [a, b, hsIndex, hi, hj, hij] <;> ring
-    by_cases h₂ : z = j
-    · subst z
-      simp [a, b, hsIndex, hi, hj, h₁] <;> ring
-    · simp [a, b, hsIndex, h₁, h₂]
-  let j : Fin n := ⟨0, hn⟩
-  refine top_unique (fun x _ => ?_)
-  have hx : ∑ i, x.val i = 0 := by
-    have hz : sumCoord n x.val = 0 := x.property
-    simpa only [sumCoord_apply] using hz
-  have eq : (∑ i, x.val i • hsAxis i j) = x := by
-    apply Subtype.ext
-    apply PiLp.ext
-    intro a
-    let l := (PiLp.projₗ 2 (𝕜 := ℝ) (fun _ : Fin n => ℝ) a).comp (sumCoord n).ker.subtype
-    change l (∑ i, x.val i • hsAxis i j) = x.val a
-    simp only [map_sum, map_smul, smul_eq_mul]
-    change (∑ i, x.val i * (hsAxis i j).val a) = x.val a
-    simp only [hsAxis_apply, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hx, zero_mul, sub_zero]
-    simp [eq_comm, mul_ite]
-  rw [← eq]
-  exact Submodule.sum_mem W (fun i _ => W.smul_mem _ (haxis i j))
-
-private theorem hs_finrank (d : ℕ) : Module.finrank ℝ (HS (d + 1)) = d := by
-  have hsurj : Function.Surjective (sumCoord (d + 1)) := by
-    intro r
-    refine ⟨EuclideanSpace.single (0 : Fin (d + 1)) r, ?_⟩
-    simp [EuclideanSpace.single_apply]
-  have hr := (sumCoord (d + 1)).finrank_range_add_finrank_ker
-  rw [LinearMap.range_eq_top.mpr hsurj, finrank_top] at hr
-  have hdim : Module.finrank ℝ (EE (d + 1)) = d + 1 := by simp
-  rw [Module.finrank_self, hdim] at hr
-  exact Nat.add_left_cancel (hr.trans (Nat.add_comm d 1))
-
-private def hsIso (d : ℕ) : HS (d + 1) ≃ₗᵢ[ℝ] EE d :=
-  ((stdOrthonormalBasis ℝ (HS (d + 1))).reindex
-    (finCongr (hs_finrank d))).repr
-
-private theorem h1_proof : OMA.R_mo_307165_R1.H1 := by
-  intro d k hk hkd
-  have hk_lt : k < d + 1 := by omega
-  obtain ⟨s₀, _, hs₀⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset (Fin (d + 1))))
-    (show k ≤ Finset.univ.card by simpa using hk_lt.le)
-  let a₀ := hsIndex (k := k) s₀ hs₀
-  have hr : ∃ r : ℝ, ∀ s : HSIndex (d + 1) k, ‖hsPoint s‖ = r := by
-    refine ⟨‖hsPoint a₀‖, fun s => ?_⟩
-    obtain ⟨g, _, hg⟩ := hs_vertex_move s a₀
-    rw [← hg, g.norm_map]
-  let V := realize (hsIso d) (hsPoint (k := k)) hsPoint_injective
-  have hspec := realize_spec (hsIso d) (hsPoint (k := k)) hsPoint_injective hr
-    (hs_span (by omega) (by omega) hk_lt)
-    (by rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩; exact hs_vertex_move a b)
-    (by rintro x y u v hxy huv
-        obtain ⟨a, rfl⟩ := hxy.left_mem
-        obtain ⟨b, rfl⟩ := hxy.right_mem
-        obtain ⟨c, rfl⟩ := huv.left_mem
-        obtain ⟨e, rfl⟩ := huv.right_mem
-        exact hs_pair_move a b c e ((hs_edge_inter a b hxy).trans (hs_edge_inter c e huv).symm))
-  have hv_range : vertices V = range (fun s : HSIndex (d + 1) k => hsIso d (hsPoint s)) :=
-    hspec.1
-  have hfull : IsFullDim V := hspec.2.1
-  have hvt : IsVertexTransitive V := hspec.2.2.1
-  have het : IsEdgeTransitive V := hspec.2.2.2.1
-  have hcard : (vertices V).ncard = (d + 1).choose k := by
-    simpa [V, HSIndex, Finset.card_powersetCard] using hspec.2.2.2.2
-  let c₀ : EE (d + 1) := WithLp.toLp 2 (fun _ : Fin (d + 1) => (k : ℝ) / ((d + 1 : ℕ) : ℝ))
-  let L : EE d →ₗ[ℝ] EE (d + 1) :=
-    (HS (d + 1)).subtype.comp (hsIso d).symm.toLinearEquiv.toLinearMap
-  let a : EE d →ᵃ[ℝ] EE (d + 1) :=
-    { toFun := fun x => L x + c₀
-      linear := L
-      map_vadd' := fun p v => by
-        simp only [vadd_eq_add, map_add, add_assoc] }
-  have ha_iso : Isometry a := by
-    rw [isometry_iff_dist_eq]
+lemma chart (d k : ℕ) : ∃ a : E d →ᵃ[ℝ] E (d+1), Isometry a ∧
+    ∀ y, (∃ x, a x = y) ↔ total (d+1) y = (k : ℝ) := by
+  let f := total (d+1)
+  let w := vec ({0} : Finset (Fin (d+1)))
+  have hw : f w = 1 := by simp [f,w,vec_total]
+  have hs : Function.Surjective f := fun x => ⟨x • w,by simp [hw]⟩
+  have hd : Module.finrank ℝ (LinearMap.ker f) = d := by
+    have h := f.finrank_range_add_finrank_ker
+    rw [LinearMap.range_eq_top.mpr hs] at h
+    simp at h
+    omega
+  let e := ((stdOrthonormalBasis ℝ (LinearMap.ker f)).reindex (finCongr hd)).repr.symm
+  let L := (LinearMap.ker f).subtype.comp e.toLinearEquiv.toLinearMap
+  let b := (k : ℝ) • w
+  have hb : f b = (k : ℝ) := by simp [b,hw]
+  let a : E d →ᵃ[ℝ] E (d+1) := AffineMap.mk' (fun x => L x + b) L 0 (by intro x;simp)
+  refine ⟨a,?_,?_⟩
+  · apply Isometry.of_dist_eq
     intro x y
-    change dist (L x + c₀) (L y + c₀) = dist x y
-    rw [dist_eq_norm, dist_eq_norm,
-      show (L x + c₀) - (L y + c₀) = L (x - y) by rw [map_sub]; abel]
-    exact (hsIso d).symm.norm_map (x - y)
-  have ha_pt (s : HSIndex (d + 1) k) (i : Fin (d + 1)) :
-      a (hsIso d (hsPoint s)) i = if i ∈ s.val then 1 else 0 := by
-    change (((hsIso d).symm (hsIso d (hsPoint s))).val + c₀) i = _
-    rw [(hsIso d).symm_apply_apply, PiLp.add_apply, hsPoint_apply]
-    change ((if i ∈ s.val then (1 : ℝ) else 0) - (k : ℝ) / ((d + 1 : ℕ) : ℝ)) +
-      (k : ℝ) / ((d + 1 : ℕ) : ℝ) = _
-    exact sub_add_cancel _ _
-  have ha_img : a '' vertices V =
-      {x : EE (d + 1) | (∀ i, x i = 0 ∨ x i = 1) ∧ ∑ i, (x i : ℝ) = (k : ℝ)} := by
-    ext x
+    change dist (L x + b) (L y + b) = _
+    rw [dist_add_right]
+    exact e.isometry.dist_eq _ _
+  · intro y
     constructor
-    · rintro ⟨y, hy, rfl⟩
-      rw [hv_range] at hy
-      obtain ⟨s, rfl⟩ := hy
-      refine ⟨fun i => ?_, ?_⟩
-      · rw [ha_pt s i]
-        split_ifs <;> simp
-      · simp_rw [ha_pt s]
-        rw [Finset.sum_ite_mem]
-        simp [idx_card s]
-    · rintro ⟨h01, hsum⟩
-      letI : DecidablePred (fun i : Fin (d + 1) => x i = 1) := Classical.decPred _
-      let t : Finset (Fin (d + 1)) := Finset.univ.filter (fun i => x i = 1)
-      have hmem_t (i : Fin (d + 1)) : i ∈ t ↔ x i = 1 := by
-        simp [t]
-      have hx_ite (i : Fin (d + 1)) : x i = if i ∈ t then (1 : ℝ) else 0 := by
-        rcases h01 i with h0 | h1
-        · have hnot : i ∉ t := by rw [hmem_t]; linarith
-          simp [h0, hnot]
-        · have hmem : i ∈ t := (hmem_t i).mpr h1
-          simp [h1, hmem]
-      have ht_real : (t.card : ℝ) = (k : ℝ) := by
-        have h : (∑ i : Fin (d + 1), if i ∈ t then (1 : ℝ) else 0) = (k : ℝ) := by
-          rw [← hsum]
-          exact Finset.sum_congr rfl (fun i _ => (hx_ite i).symm)
-        rw [Finset.sum_ite_mem] at h
-        simpa using h
-      have ht_card : t.card = k := Nat.cast_inj.mp ht_real
-      let s : HSIndex (d + 1) k := hsIndex t ht_card
-      refine ⟨hsIso d (hsPoint s), ?_, ?_⟩
-      · rw [hv_range]
-        exact mem_range_self s
-      · apply PiLp.ext
-        intro i
-        rw [ha_pt s i, hx_ite i]
-        rfl
-  exact ⟨V, a, ha_iso, ha_img, hfull, hvt, het, hcard⟩
+    · rintro ⟨x,rfl⟩
+      change f (L x + b) = _
+      have h : f (L x) = 0 := (e x).property
+      rw [map_add,h,hb,zero_add]
+    · intro hy
+      have h : y - b ∈ LinearMap.ker f := by
+        rw [LinearMap.mem_ker,map_sub,hb]
+        exact sub_eq_zero.mpr hy
+      obtain ⟨x,hx⟩ := e.surjective ⟨y - b,h⟩
+      exact ⟨x,show L x + b = y by rw [show L x = y - b from congrArg Subtype.val hx,sub_add_cancel]⟩
+
+
+lemma insert_vec (s : Finset (Fin n)) {i} (hi : i ∉ s) :
+    vec (insert i s) = vec ({i} : Finset (Fin n)) + vec s := by
+  ext j
+  by_cases e : j = i
+  · subst j;simp [hi]
+  · simp [e]
+
+lemma spans {D : Submodule ℝ (E n)} (hk : 1 ≤ k) (hn : k < n)
+    (hd : ∀ x ∈ layer n k, ∀ y ∈ layer n k, x - y ∈ D)
+    (w : E n) (hw : total n w = 0) : w ∈ D := by
+  have ex (i j : Fin n) : vec {i} - vec {j} ∈ D := by
+    by_cases h : i = j
+    · subst i;simp
+    have hc : k - 1 ≤ (univ \ ({i,j} : Finset (Fin n))).card := by
+      rw [card_sdiff_of_subset (subset_univ _),card_univ,Fintype.card_fin,card_pair h]
+      omega
+    obtain ⟨s,hs,hs'⟩ := exists_subset_card_eq hc
+    have hi : i ∉ s := fun hi => (mem_sdiff.mp (hs hi)).2 (by simp)
+    have hj : j ∉ s := fun hj => (mem_sdiff.mp (hs hj)).2 (by simp)
+    have hu := vec_mem (insert i s)
+    have hv := vec_mem (insert j s)
+    rw [card_insert_of_notMem hi,hs',Nat.sub_add_cancel hk,insert_vec _ hi] at hu
+    rw [card_insert_of_notMem hj,hs',Nat.sub_add_cancel hk,insert_vec _ hj] at hv
+    simpa using hd _ hu _ hv
+  let j : Fin n := ⟨0,by omega⟩
+  have he : ∑ i, w i • vec {i} = w := by
+    ext r
+    change EuclideanSpace.projₗ r (∑ i, w i • vec {i}) = w r
+    rw [map_sum]
+    simp only [map_smul,smul_eq_mul]
+    change ∑ i, w i * vec {i} r = w r
+    simp
+  have eq : ∑ i, w i • (vec {i} - vec {j}) = w := by
+    change ∑ i, w i = 0 at hw
+    simp_rw [smul_sub]
+    rw [sum_sub_distrib,he,← Finset.sum_smul,hw,zero_smul,sub_zero]
+  exact eq ▸ D.sum_mem (fun i _ => D.smul_mem _ (ex i j))
+
+variable {a : E d →ᵃ[ℝ] E n} {V : Finset (E d)}
+
+lemma full (hk : 1 ≤ k) (hn : k < n) (ha : Isometry a)
+    (ht : ∀ x, total n (a x) = (k : ℝ)) (hv : a '' (V : Set (E d)) = layer n k) :
+    IsFullDim V := by
+  let A := affineSpan ℝ (V : Set (E d))
+  have ex : (V : Set (E d)).Nonempty := by
+    obtain ⟨s,_,hs⟩ := exists_subset_card_eq (show k ≤ (univ : Finset (Fin n)).card by
+      rw [card_univ,Fintype.card_fin];omega)
+    have h := vec_mem s
+    rw [hs,← hv] at h
+    exact ⟨_,h.choose_spec.1⟩
+  obtain ⟨x,hx⟩ := ex
+  have hx' : x ∈ A := subset_affineSpan ℝ _ hx
+  let D := A.direction.map a.linear
+  have hm (x y : E d) : a.linear (x - y) = a x - a y := by
+    exact (a.linearMap_vsub x y)
+  have hD : ∀ u ∈ layer n k, ∀ v ∈ layer n k, u - v ∈ D := by
+    rw [← hv]
+    rintro _ ⟨u,hu,rfl⟩ _ ⟨v,hv',rfl⟩
+    exact ⟨u-v,AffineSubspace.vsub_mem_direction
+      (subset_affineSpan ℝ _ hu) (subset_affineSpan ℝ _ hv'),hm u v⟩
+  apply top_unique
+  intro y _
+  obtain ⟨w,hw,he⟩ := spans hk hn hD (a y - a x) (by rw [map_sub,ht,ht,sub_self])
+  have eq := (a.linear_injective_iff.mpr ha.injective) (he.trans (hm y x).symm)
+  rw [eq] at hw
+  simpa using AffineSubspace.vadd_mem_of_mem_direction hw hx'
+
+lemma vertices_all (hk : 1 ≤ k) (ha : Isometry a)
+    (hv : a '' (V : Set (E d)) = layer n k) : vertices V = (V : Set (E d)) := by
+  have hs : layer n k ⊆ Metric.sphere 0 (Real.sqrt k) := by
+    intro x hx
+    rw [Metric.mem_sphere,dist_zero_right,← Real.sqrt_sq (norm_nonneg x),EuclideanSpace.real_norm_sq_eq]
+    congr 1
+    refine Eq.trans ?_ hx.2
+    apply Finset.sum_congr rfl
+    intro i _
+    rcases hx.1 i with h|h <;> simp [h]
+  have hb : a '' polytope V ⊆ Metric.closedBall 0 (Real.sqrt k) := by
+    unfold polytope
+    rw [AffineMap.image_convexHull,hv]
+    exact convexHull_min (hs.trans Metric.sphere_subset_closedBall) (convex_closedBall _ _)
+  refine Set.Subset.antisymm extremePoints_convexHull_subset ?_
+  intro x hx
+  have hx' := hs (hv ▸ Set.mem_image_of_mem a hx)
+  have hpos : 0 < (k : ℝ) := by exact_mod_cast hk
+  have he := StrictConvexSpace.sphere_subset_extremePoints_closedBall 0
+    (Real.sqrt_pos.mpr hpos).ne' hx'
+  refine mem_extremePoints_iff_forall_segment.mpr ⟨subset_convexHull _ _ hx,?_⟩
+  intro u hu v hv' hseg
+  have hm : a x ∈ segment ℝ (a u) (a v) := by
+    rw [← image_segment]
+    exact Set.mem_image_of_mem a hseg
+  exact (mem_extremePoints_iff_forall_segment.mp he).2 _ (hb (Set.mem_image_of_mem a hu))
+    _ (hb (Set.mem_image_of_mem a hv')) hm |>.imp (fun h => ha.injective h) (fun h => ha.injective h)
+
+lemma realization (ha : Isometry a) (ht : ∀ y, (∃ x, a x = y) ↔ total n y = (k : ℝ))
+    (hv : a '' (V : Set (E d)) = layer n k) (p : Equiv.Perm (Fin n)) :
+    ∃ g : E d ≃ᵢ E d, g '' polytope V = polytope V ∧ ∀ x, a (g x) = perm p (a x) := by
+  have h (p : Equiv.Perm (Fin n)) (x : E d) : ∃ y, a y = perm p (a x) :=
+    (ht _).mpr ((perm_total _ _).trans ((ht _).mp ⟨x,rfl⟩))
+  choose f hf using h
+  have hi : Isometry (f p) := by
+    apply Isometry.of_dist_eq
+    intro u v
+    rw [← ha.dist_eq (f p u) (f p v),hf,hf,(perm p).isometry.dist_eq,ha.dist_eq]
+  have hinv (x : E d) : f p (f p.symm x) = x := by
+    apply ha.injective
+    rw [hf,hf]
+    ext i;simp
+  let g : E d ≃ᵢ E d := ⟨Equiv.ofBijective (f p) ⟨hi.injective,fun x => ⟨_,hinv x⟩⟩,hi⟩
+  have hm (p : Equiv.Perm (Fin n)) {x : E d} (hx : x ∈ (V : Set (E d))) : f p x ∈ (V : Set (E d)) := by
+    have h' : a (f p x) ∈ layer n k := by
+      rw [hf]
+      exact perm_mem _ (hv ▸ Set.mem_image_of_mem a hx)
+    rw [← hv] at h'
+    obtain ⟨u,hu,he⟩ := h'
+    exact ha.injective he ▸ hu
+  have hgv : g '' (V : Set (E d)) = V := by
+    exact Set.Subset.antisymm (Set.image_subset_iff.mpr (fun _ hx => hm p hx))
+      (fun x hx => ⟨_,hm p.symm hx,hinv x⟩)
+  refine ⟨g,?_,hf p⟩
+  change g.toRealAffineIsometryEquiv.toAffineEquiv.toAffineMap '' convexHull ℝ (V : Set (E d)) =
+    convexHull ℝ (V : Set (E d))
+  rw [AffineMap.image_convexHull]
+  exact congrArg (convexHull ℝ) hgv
+
+lemma perm_eq {x y : E n} (hx : x ∈ layer n k) (hy : y ∈ layer n k)
+    (p : Equiv.Perm (Fin n)) (h : ∀ r, r ∈ supp x ↔ p r ∈ supp y) : perm p x = y := by
+  ext r
+  rw [perm_apply]
+  have hr := h (p.symm r)
+  rw [p.apply_symm_apply,supp_mem,supp_mem] at hr
+  rcases hx.1 (p.symm r) with h1|h1
+  · rcases hy.1 r with h2|h2
+    · exact h1.trans h2.symm
+    · exact (zero_ne_one (h1.symm.trans (hr.mpr h2))).elim
+  · exact h1.trans (hr.mp h1).symm
+
+lemma match_support {x y : E n} (hx : x ∈ layer n k) (hy : y ∈ layer n k) :
+    Nonempty ({r // r ∈ supp x} ≃ {r // r ∈ supp y}) :=
+  ⟨Fintype.equivOfCardEq (by simp only [Fintype.card_coe,supp_card hx,supp_card hy])⟩
+
+lemma align {x y : E n} (hx : x ∈ layer n k) (hy : y ∈ layer n k)
+    {i j u v : Fin n} (hi : i ∈ supp x) (hj : j ∉ supp x)
+    (hu : u ∈ supp y) (hv : v ∉ supp y) :
+    ∃ p : Equiv.Perm (Fin n), perm p x = y ∧ p i = u ∧ p j = v := by
+  classical
+  obtain ⟨e⟩ := match_support hx hy
+  let g := e.trans (Equiv.swap (e ⟨i,hi⟩) ⟨u,hu⟩)
+  let h := e.toCompl.trans (Equiv.swap (e.toCompl ⟨j,hj⟩) ⟨v,hv⟩)
+  let p := Equiv.subtypeCongr g h
+  have hp (r : Fin n) (hr : r ∈ supp x) : p r = g ⟨r,hr⟩ := by
+    simp [p,Equiv.subtypeCongr,Equiv.sumCompl_symm_apply_of_pos hr]
+  have hq (r : Fin n) (hr : r ∉ supp x) : p r = h ⟨r,hr⟩ := by
+    simp [p,Equiv.subtypeCongr,Equiv.sumCompl_symm_apply_of_neg hr]
+  refine ⟨p,perm_eq hx hy p ?_,?_,?_⟩
+  · intro r
+    by_cases hr : r ∈ supp x
+    · rw [hp _ hr];exact iff_of_true hr (g ⟨r,hr⟩).property
+    · rw [hq _ hr];exact iff_of_false hr (h ⟨r,hr⟩).property
+  · rw [hp i hi];simp [g]
+  · rw [hq j hj];simp [h]
+
+lemma find_coord {x y : E n} (hx : x ∈ layer n k) (hy : y ∈ layer n k) (hne : x ≠ y) :
+    ∃ i, i ∈ supp x ∧ i ∉ supp y := by
+  by_contra! h
+  have he : supp x = supp y := eq_of_subset_of_card_le (fun i hi => h i hi)
+    (by rw [supp_card hx,supp_card hy])
+  exact hne ((vec_supp hx.1).symm.trans ((congrArg vec he).trans (vec_supp hy.1)))
+
+lemma exchange (ha : Isometry a) (hv : a '' (V : Set (E d)) = layer n k)
+    (hext : vertices V = (V : Set (E d))) {x y : E d} (e : IsEdge V x y) :
+    ∃ i j, i ∈ supp (a x) ∧ j ∉ supp (a x) ∧ perm (Equiv.swap i j) (a x) = a y := by
+  obtain ⟨hne,hx,hy,ℓ,c,hb,hs⟩ := e
+  rw [hext] at hx hy
+  have hu : a x ∈ layer n k := hv ▸ Set.mem_image_of_mem a hx
+  have hw : a y ∈ layer n k := hv ▸ Set.mem_image_of_mem a hy
+  obtain ⟨i,hi,hi'⟩ := find_coord hu hw (ha.injective.ne hne)
+  obtain ⟨j,hj,hj'⟩ := find_coord hw hu (ha.injective.ne (Ne.symm hne))
+  refine ⟨i,j,hi,hj',?_⟩
+  let p := Equiv.swap i j
+  have h₁ := perm_mem p hu
+  have h₂ := perm_mem p hw
+  rw [← hv] at h₁ h₂
+  obtain ⟨u,hu',eu⟩ := h₁
+  obtain ⟨v,hv',ev⟩ := h₂
+  have he : a u + a v = a x + a y := by
+    rw [eu,ev,← map_add]
+    have hij : (a x + a y) i = (a x + a y) j := by
+      have hxi := (supp_mem _ _).mp hi
+      have hyj := (supp_mem _ _).mp hj
+      have hxj := (hu.1 j).resolve_right (mt (supp_mem _ _).mpr hj')
+      have hyi := (hw.1 i).resolve_right (mt (supp_mem _ _).mpr hi')
+      simp [hxi,hxj,hyi,hyj]
+    ext r
+    simp only [perm_apply,p,Equiv.symm_swap]
+    exact Equiv.apply_swap_eq_self hij _
+  have hd : u - x = y - v := by
+    apply a.linear_injective_iff.mpr ha.injective
+    change a.linear (u -ᵥ x) = a.linear (y -ᵥ v)
+    rw [a.linearMap_vsub,a.linearMap_vsub,vsub_eq_sub,vsub_eq_sub]
+    exact sub_eq_sub_iff_add_eq_add.mpr (he.trans (add_comm _ _))
+  have eq := congrArg ℓ hd
+  rw [map_sub,map_sub] at eq
+  have hxx : x ∈ {t ∈ polytope V | ℓ t = c} := by rw [hs];exact left_mem_segment _ _ _
+  have hyy : y ∈ {t ∈ polytope V | ℓ t = c} := by rw [hs];exact right_mem_segment _ _ _
+  have hU : u ∈ polytope V := subset_convexHull _ _ hu'
+  have hV : v ∈ polytope V := subset_convexHull _ _ hv'
+  have eU : ℓ u = c := by linarith [hb u hU,hb v hV,hxx.2,hyy.2]
+  have hseg : u ∈ segment ℝ x y := by rw [← hs];exact ⟨hU,eU⟩
+  rw [← hext] at hu'
+  rcases (mem_extremePoints_iff_forall_segment.mp hu').2 _ hxx.1 _ hyy.1 hseg with ex|ey
+  · subst u
+    have h := congrArg (fun w : E n => w i) eu
+    change a x i = a x (p.symm i) at h
+    simp [p] at h
+    exact (hj' ((supp_mem _ _).mpr (h.symm.trans ((supp_mem _ _).mp hi)))).elim
+  · exact eu.symm.trans (congrArg a ey.symm)
+
+lemma transport (p : Equiv.Perm (Fin n)) (i j : Fin n) (x : E n) :
+    perm p (perm (Equiv.swap i j) x) = perm (Equiv.swap (p i) (p j)) (perm p x) := by
+  ext r
+  obtain ⟨r,rfl⟩ := p.surjective r
+  simp only [perm_apply,Equiv.symm_swap,Equiv.swap_apply_def,p.symm_apply_apply,p.apply_eq_iff_eq]
+  split_ifs <;> simp
+
+lemma transitive (ha : Isometry a)
+    (ht : ∀ y, (∃ x, a x = y) ↔ total n y = (k : ℝ))
+    (hv : a '' (V : Set (E d)) = layer n k) (hext : vertices V = (V : Set (E d))) :
+    IsVertexTransitive V ∧ IsEdgeTransitive V := by
+  have ht' (x) (hx : x ∈ vertices V) : a x ∈ layer n k := by
+    rw [hext] at hx
+    exact hv ▸ Set.mem_image_of_mem a hx
+  constructor
+  · intro x hx y hy
+    have hu := ht' x hx
+    have hw := ht' y hy
+    obtain ⟨e⟩ := match_support hu hw
+    have he := perm_eq hu hw e.extendSubtype
+      (fun r => ⟨e.extendSubtype_mem r,not_imp_not.mp (e.extendSubtype_not_mem r)⟩)
+    obtain ⟨g,hg,happ⟩ := realization ha ht hv e.extendSubtype
+    exact ⟨g,hg,ha.injective ((happ x).trans he)⟩
+  · intro x y z w e f
+    obtain ⟨i,j,hi,hj,he⟩ := exchange ha hv hext e
+    obtain ⟨u,v,hu,hv',hf⟩ := exchange ha hv hext f
+    obtain ⟨p,hp,pi,pj⟩ := align (ht' x e.2.1) (ht' z f.2.1) hi hj hu hv'
+    obtain ⟨g,hg,happ⟩ := realization ha ht hv p
+    have h1 : g x = z := ha.injective ((happ x).trans hp)
+    have h2 : g y = w := by
+      apply ha.injective
+      rw [happ,← he,transport,pi,pj,hp,hf]
+    exact ⟨g,hg,by rw [h1,h2]⟩
 
 end Hypersimplex
+open Hypersimplex
 
+theorem OMA.solution : OMA.R_mo_307165_R1.H1 := by
+  classical
+  intro d k hk hd
+  obtain ⟨a,ha,ht⟩ := chart d k
+  have hfin : (layer (d+1) k).Finite := by
+    rw [all_vec]
+    exact Set.Finite.image _ (Finset.finite_toSet _)
+  let V := (hfin.preimage ha.injective.injOn).toFinset
+  have hV : (V : Set (E d)) = a ⁻¹' layer (d+1) k := Set.Finite.coe_toFinset _
+  have hv : a '' (V : Set (E d)) = layer (d+1) k := by
+    rw [hV]
+    exact Set.image_preimage_eq_of_subset (fun y hy => (ht y).mpr hy.2)
+  have he := vertices_all hk ha hv
+  obtain ⟨hvt,het⟩ := transitive ha ht hv he
+  refine ⟨V,a,ha,by rw [he];exact hv,full hk (by omega) ha
+    (fun x => (ht _).mp ⟨x,rfl⟩) hv,hvt,het,?_⟩
+  rw [he,← Set.ncard_image_of_injective _ ha.injective,hv,layer_count]
 end
-
-end Poly307165H1
-
-theorem OMA.solution : OMA.R_mo_307165_R1.H1 :=
-  Poly307165H1.h1_proof

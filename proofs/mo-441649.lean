@@ -1,47 +1,48 @@
 import OMAStatements.S_mo_441649
 import Mathlib
+open Real
 open scoped BigOperators
 open OMA.S_mo_441649
 
 private theorem bc_inj {l x y : ℝ} (hx : 0 < x) (hy : 0 < y)
     (h : boxCox l x = boxCox l y) : x = y := by
   by_cases hl : l = 0
-  · exact Real.strictMonoOn_log.injOn hx hy (by simpa [boxCox, hl] using h)
+  · exact strictMonoOn_log.injOn hx hy (by simpa [boxCox, hl] using h)
   · simp only [boxCox, if_neg hl] at h
     have h' : x ^ l = y ^ l := by
       have hh := (div_left_inj' hl).mp h
       linarith
-    rw [Real.rpow_def_of_pos hx, Real.rpow_def_of_pos hy] at h'
-    exact Real.strictMonoOn_log.injOn hx hy ((mul_left_inj' hl).mp (Real.exp_injective h'))
+    rw [rpow_def_of_pos hx, rpow_def_of_pos hy] at h'
+    exact strictMonoOn_log.injOn hx hy ((mul_left_inj' hl).mp (exp_injective h'))
 
 private theorem bc_deriv (l x : ℝ) (hx : 0 < x) :
     HasDerivAt (boxCox l) (x ^ (l-1)) x := by
   by_cases hl : l = 0
-  · have he : boxCox l = Real.log := funext (fun z => by simp [boxCox, hl])
-    simpa [he, hl, Real.rpow_neg_one] using (show HasDerivAt (boxCox l) x⁻¹ x by rw [he]; exact Real.hasDerivAt_log hx.ne')
+  · have he : boxCox l = log := funext (fun z => by simp [boxCox, hl])
+    simpa [he, hl, rpow_neg_one] using (show HasDerivAt (boxCox l) x⁻¹ x by rw [he]; exact hasDerivAt_log hx.ne')
   · have he : boxCox l = fun z => (z^l - 1) / l := funext (fun z => by simp [boxCox, hl])
     rw [he]
-    have h := ((Real.hasDerivAt_rpow_const (x := x) (p := l) (Or.inl hx.ne')).sub_const 1).div_const l
+    have h := ((hasDerivAt_rpow_const (x := x) (p := l) (Or.inl hx.ne')).sub_const 1).div_const l
     have hd : l * x ^ (l - 1) / l = x ^ (l - 1) := by field_simp [hl]
     rwa [hd] at h
 
 private theorem lk_log {n : ℕ} {y : Fin n → ℝ} (hy : ∀ i, 0 < y i)
     {l m v : ℝ} (hv : 0 < v) : 0 < likelihood y l m v ∧
-    Real.log (likelihood y l m v) = logLik y l m v - (n : ℝ)/2 * Real.log (2 * Real.pi) := by
-  have hp : 0 < 2 * Real.pi * v := by positivity
-  have hf (i : Fin n) : 0 < (Real.exp (-((boxCox l (y i)-m)^2) / (2*v)) /
-       Real.sqrt (2 * Real.pi * v)) * (y i) ^ (l - 1) :=
-    mul_pos (div_pos (Real.exp_pos _) (Real.sqrt_pos.2 hp)) (Real.rpow_pos_of_pos (hy i) _)
+    log (likelihood y l m v) = logLik y l m v - (n : ℝ)/2 * log (2 * π) := by
+  have hp : 0 < 2 * π * v := by positivity
+  have hf (i : Fin n) : 0 < (exp (-((boxCox l (y i)-m)^2) / (2*v)) /
+       √ (2 * π * v)) * (y i) ^ (l - 1) :=
+    mul_pos (div_pos (exp_pos _) (sqrt_pos.2 hp)) (rpow_pos_of_pos (hy i) _)
   unfold likelihood
   refine ⟨Finset.prod_pos (fun i _ => hf i), ?_⟩
-  rw [Real.log_prod (fun i _ => (hf i).ne')]
-  have he (i : Fin n) : Real.log ((Real.exp (-((boxCox l (y i) - m)^2) / (2*v)) /
-      Real.sqrt (2 * Real.pi * v)) * (y i) ^ (l - 1)) =
-      (l-1) * Real.log (y i) - (Real.log (2 * Real.pi) + Real.log v)/2 -
+  rw [log_prod (fun i _ => (hf i).ne')]
+  have he (i : Fin n) : log ((exp (-((boxCox l (y i) - m)^2) / (2*v)) /
+      √ (2 * π * v)) * (y i) ^ (l - 1)) =
+      (l-1) * log (y i) - (log (2 * π) + log v)/2 -
       (boxCox l (y i)-m)^2 / (2*v) := by
-    rw [Real.log_mul (by positivity) (Real.rpow_pos_of_pos (hy i) _).ne',
-      Real.log_div (by positivity) (Real.sqrt_pos.2 hp).ne', Real.log_exp,
-      Real.log_sqrt hp.le, Real.log_mul (by positivity) hv.ne', Real.log_rpow (hy i)]
+    rw [log_mul (by positivity) (rpow_pos_of_pos (hy i) _).ne',
+      log_div (by positivity) (sqrt_pos.2 hp).ne', log_exp,
+      log_sqrt hp.le, log_mul (by positivity) hv.ne', log_rpow (hy i)]
     ring
   simp_rw [he, Finset.sum_sub_distrib, ← Finset.sum_div, ← Finset.mul_sum]
   simp [logLik]
@@ -79,8 +80,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_441649.main := by
           intro k _
           ring
         _ = _ := by simp [Finset.sum_add_distrib, ← Finset.mul_sum, hz, hr]
-    have hratio := Real.log_le_sub_one_of_pos (div_pos (hs l) hv)
-    rw [Real.log_div (hs l).ne' hv.ne'] at hratio
+    have hratio := log_le_sub_one_of_pos (div_pos (hs l) hv)
+    rw [log_div (hs l).ne' hv.ne'] at hratio
     have hvar := mul_le_mul_of_nonneg_left hratio (show 0 ≤ (n : ℝ)/2 by positivity)
     have hmean : 0 ≤ (n : ℝ)*(m l-u)^2 / (2*v) := by positivity
     rw [hprof, logLik, hdecomp, add_div]
@@ -91,7 +92,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_441649.main := by
   have hlk (l u v : ℝ) (hv : 0 < v) := lk_log hy (l := l) (m := u) hv
   have hcomp (a b u w v q : ℝ) (hv : 0 < v) (hq : 0 < q) :
       likelihood y a u v ≤ likelihood y b w q ↔ logLik y a u v ≤ logLik y b w q := by
-    rw [← Real.strictMonoOn_log.le_iff_le (hlk a u v hv).1 (hlk b w q hq).1,
+    rw [← strictMonoOn_log.le_iff_le (hlk a u v hv).1 (hlk b w q hq).1,
       (hlk a u v hv).2, (hlk b w q hq).2, sub_le_sub_iff_right]
   refine ⟨bc_deriv, hlk, fun l => ⟨hs l, hprof l, hmax l⟩, fun l => ⟨?_, ?_⟩⟩
   · intro h t u v hv
