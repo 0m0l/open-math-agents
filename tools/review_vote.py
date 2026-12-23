@@ -62,7 +62,12 @@ unread behind busy ones for as long as the busy ones kept coming back.
 A read that fails is stamped with its time, so the report goes to the back of its queue instead of the front of every
 pass (one already counted with enough confirmations keeps its place in that first group). Two consecutive errors
 on the same revision put it behind other candidates. Unreadable proof authors back off for that proof only (2 h, doubling
-to AUTHORS_BACKOFF_MAX_HOURS). A prefetched tally that would record or close a report is checked again on its turn.
+to AUTHORS_BACKOFF_MAX_HOURS). A report is rechecked before each commit attempt or recovery of an interrupted close.
+
+Reports that can be decided now are read live, LIVE_READS at a time (default 2; 1 reads each on its turn): the comments
+of the next one or more are read while one is decided, so they are at most LIVE_READS - 1 reports old when counted.
+Decisions and writes stay one at a time. A finding is recorded only if its issue and comments, read again just before
+the commit (still_stands), are the ones it was decided on. The last line of a pass gives the numbers to compare settings.
 """
 import base64
 import datetime as dt
@@ -75,6 +80,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -97,6 +103,7 @@ AUTHORS_BACKOFF_MAX_HOURS = float(os.environ.get("AUTHORS_BACKOFF_MAX_HOURS", "2
 MAX_OPENER_READS = int(os.environ.get("MAX_OPENER_READS", "100"))
 MAX_PROOF_READS = int(os.environ.get("MAX_PROOF_READS", "20"))
 READ_AHEAD = int(os.environ.get("READ_AHEAD", "4"))
+LIVE_READS = int(os.environ.get("LIVE_READS", "2"))   # comment lists of decidable reports read at the same time
 WRITE_GAP = float(os.environ.get("WRITE_GAP", "1.0"))
 MAX_WRITES = int(os.environ.get("MAX_WRITES", "200"))
 MAX_SECONDS = float(os.environ.get("MAX_SECONDS", "0"))
@@ -121,12 +128,19 @@ class WriteBudget(Exception):
 
 
 _writes = {"n": 0, "last": 0.0, "reserve": 0}
+_throttled = threading.Event()  # shared by comment reads and final checks in this pass
 PENDING = []   # findings that met every condition, waiting for the next commit (flush)
 _ahead = None  # the pass's ReadAhead of comment lists (main)
+_live = None   # the same for the reports that can be decided now (LIVE_READS)
 
 
 def fetch_comments(num):
     return api(f"repos/{REPO}/issues/{num}/comments?per_page=100", paginate=True) or []
+
+
+def comments_of(num):
+    reads = _live if _live and num in _live.at else _ahead
+    return reads.get(num) if reads else fetch_comments(num)
 
 
 def write(path, method, body, reserved=False):
@@ -138,6 +152,8 @@ def write(path, method, body, reserved=False):
     wait = _writes["last"] + WRITE_GAP - time.monotonic()
     if wait > 0:
         time.sleep(wait)
+    if _throttled.is_set():  # a speculative read may have failed during the write gap
+        raise RuntimeError("HTTP 429 on an earlier read")
     _writes["n"] += 1
     try:
         return api(path, method, body)
@@ -150,7 +166,7 @@ KIND_STEP = "reduction step"
 KIND_LOOPHOLE = "only exploits a loophole"
 KIND_CONFIRM = "genuinely new"
 CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁦-⁩]")
-THROTTLED = re.compile(r"gitmon refuses|fail-fast:network|(HTTP|status)\s*429|429 Too Many Requests|haproxy|secondary rate limit|API rate limit", re.I)
+THROTTLED = pv.THROTTLED
 NOT_FOUND = re.compile(r"(HTTP|status)\s*404|404 Not Found|Not Found \(HTTP 404\)", re.I)
 URL = re.compile(r"https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:/[^\s<>\"'()\[\]`]*)?")
 
@@ -193,7 +209,10 @@ def get_file(path, local=False):
         if NOT_FOUND.search(str(e)):
             return {}, None
         raise
-    return json.loads(base64.b64decode(r["content"]).decode("utf-8")), r["sha"]
+    b = r
+    if r.get("encoding") == "none":   # over 1 MB (community_review.json, 22 Dec) the contents API leaves the text out
+        b = api(f"repos/{REPO}/git/blobs/{r['sha']}")
+    return json.loads(base64.b64decode(b["content"]).decode("utf-8")), r["sha"]
 
 
 def records(path, pid, keys):
@@ -450,7 +469,7 @@ def comment(num, body, cs=None, reserved=False):
         print(f"--- #{num} ---\n{body}\n")
         return
     if cs is None:
-        cs = _ahead.get(num) if _ahead else fetch_comments(num)
+        cs = comments_of(num)
     mine = [c for c in cs if MARK in (c.get("body") or "") and c["user"]["login"] == "github-actions[bot]"]
     if mine:
         if mine[-1]["body"] != body:
@@ -545,6 +564,11 @@ def commit_findings(found):
         if attempt and _writes["n"] + 3 + 2 * len(found) > MAX_WRITES:
             print(f"write budget: no further attempt to commit {len(found)} findings (decided again next pass)")
             return []
+        # A hold or vote can change during the backoff after a failed ref update.
+        with ThreadPoolExecutor(max(1, LIVE_READS)) as pool:
+            found = [f for f, ok in zip(found, pool.map(still_stands, found)) if ok]
+        if not found or _throttled.is_set():
+            return []
         try:
             head = api(f"repos/{REPO}/git/ref/heads/main")["object"]["sha"]
             tree = api(f"repos/{REPO}/git/commits/{head}")["tree"]["sha"]
@@ -574,29 +598,56 @@ def commit_findings(found):
             return standing
         except Exception as e:  # main moved (not a fast-forward) or GitHub failed: read again, apply again
             print(f"commit of {len(found)} findings, attempt {attempt + 1} of {COMMIT_ATTEMPTS}: {e}")
+            if THROTTLED.search(str(e)):
+                _throttled.set()
+                return []
             if attempt + 1 < COMMIT_ATTEMPTS:
                 time.sleep(5 * (attempt + 1))
     return []
+
+
+def still_stands(f):
+    """The report just before the commit is as it was decided: open, not held, same text, same comments. Findings wait
+    for the end of the pass (up to MAX_SECONDS), and an objection posted meanwhile must block."""
+    if _throttled.is_set():
+        return False
+    try:
+        i = api(f"repos/{REPO}/issues/{f['num']}")
+        if (_throttled.is_set() or i["state"] != "open" or HOLD in {l["name"] for l in i["labels"]}
+                or i.get("body") != f["body"]):
+            return False
+        seen = lambda x: [(c.get("id"), c.get("body")) for c in x]
+        return seen(fetch_comments(f["num"])) == seen(f["allc"])
+    except Exception as e:
+        if THROTTLED.search(str(e)):
+            _throttled.set()
+        print(f"#{f['num']}: not read again before the commit: {e}")
+        return False
 
 
 def flush():
     """Writes the waiting findings in one commit, then tells and closes each report whose finding stands on main under
     its own issue. Returns (landed, finalized) issue numbers: landed are on main; finalized were also told and closed.
     A report not finalized is decided again by the next pass (which closes it if its finding is on main)."""
-    found, PENDING[:] = list(PENDING), []
-    if not found:
+    found = PENDING.copy()
+    PENDING.clear()
+    if not found or _throttled.is_set():
+        _writes["reserve"] = 0
         return [], []
     landed, finalized = [], []
     try:
         standing = commit_findings(found)
         _writes["reserve"] = 2 * len(standing)  # the commit's writes are spent; the comments and closes are still owed
+        landed = [f["num"] for f in standing]
         for f in standing:
-            landed.append(f["num"])
             try:
                 finish(f["num"], f["done_text"], f["allc"])
                 finalized.append(f["num"])
             except Exception as e:  # on main: the next pass finds it under this issue and closes it
                 print(f"#{f['num']}: recorded, but telling or closing failed: {e}")
+                if THROTTLED.search(str(e)):
+                    _throttled.set()
+                    break
             _writes["reserve"] = max(0, _writes["reserve"] - 2)
         left = [f["num"] for f in found if f not in standing]
         print(f"{len(standing)} of {len(found)} findings on main after one commit" +
@@ -674,26 +725,17 @@ def process(issue, ids, reviewed):
                                            "review are decided by a maintainer, who will read this report."]))
             return
 
-    authors = {}
     if check:
         if not exists_on_main(f"proofs/{pid}.lean"):
             comment(num, "\n".join(head + [f"`{pid}` has no accepted proof on main, so there is no result to confirm yet. "
                                            "A statement that is wrong can be reported with the first option of the form."]))
             return
-        authors = proof_authors(pid)
-        if authors is None:
-            print(f"#{num}: proof authors unreadable, retry later")
-            issue["_no_authors"] = pid
-            return "retry"
-        if person(issue["user"]) in authors:
-            comment(num, "\n".join(head + ["You authored this proof: a check of your own result is not counted. "
-                                           "Ask someone else to open the report."]))
-            return
 
-    prefetched = _ahead and _ahead.prefetched(num)
     cmds, voters, allc = {}, {}, []
     if issue.get("comments") != 0:   # the listing already says there is nothing to read
-        allc = _ahead.get(num) if _ahead else fetch_comments(num)
+        allc = comments_of(num)
+        if _throttled.is_set():
+            return "retry"
     for c in allc:
         u = c.get("user") or {}
         if u.get("type") != "User":
@@ -704,41 +746,73 @@ def process(issue, ids, reviewed):
             if t in ("/confirm", "/object"):
                 cmds[u["login"]] = t
                 voters[u["login"]] = person(u)
-    # Who brought the proof to main is read only when a confirmation could count.
-    if check and any(t == "/confirm" and voters[u] not in authors and u.lower() != reporter.lower()
-                     for u, t in cmds.items()):
-        if not all(isinstance(n, int) for n in (*voters.values(), *authors, person(issue["user"]))):
-            print(f"#{num}: GitHub gave someone here without an account number, retry later")
+
+    def count(authors):
+        confirms, objections, ignored = [], [], []
+        for login, cmd in sorted(cmds.items()):
+            if login.lower() == reporter.lower():
+                continue
+            if voters[login] in authors:
+                ignored.append(f"@{login} (authored the proof)")
+                continue
+            # an /object needs only the lighter rule: a stricter rule must not let a contested report through
+            ok, why = pv.qualifies(login, strict=cmd == "/confirm")
+            if pv.unsure(why):   # never drop a potential objection or keep querying a throttled API
+                raise RuntimeError(f"@{login} ({why})")
+            if not ok:
+                ignored.append(f"@{login} ({why})")
+            elif cmd == "/confirm":
+                confirms.append(login)
+            else:
+                objections.append(login)
+        return confirms, objections, ignored
+
+    # Reuse exclusions only for the same proof, reporter, voter accounts and commands.
+    # A previous tally can save a history read, never authorize a record.
+    votes = None
+    if not check:
+        votes = count({})
+    else:
+        identity = [pid, person(issue["user"]), {u: [voters[u], t] for u, t in cmds.items()}]
+        previous = issue.get("_previous")
+        if (isinstance(previous, dict) and previous.get("identity") == identity
+                and isinstance(previous.get("excluded"), list) and isinstance(previous.get("until"), (int, float))
+                and previous["until"] > pv.NOW.timestamp()):
+            votes = count(previous["excluded"])
+    if check and (votes is None or len(votes[0]) >= CONFIRMS):
+        authors = proof_authors(pid)
+        if authors is None:
+            print(f"#{num}: proof authors unreadable, retry later")
+            issue["_no_authors"] = pid
             return "retry"
-        openers, why = proof_openers(pid)
-        if openers is None:
-            return openers_wait(issue, pid, why)
-        if person(issue["user"]) in openers:
+        if person(issue["user"]) in authors:
             comment(num, "\n".join(head + ["You authored this proof: a check of your own result is not counted. "
                                            "Ask someone else to open the report."]), allc)
             return
-        authors.update(openers)
-    confirms, objections, ignored = [], [], []
-    for login, cmd in sorted(cmds.items()):
-        if login.lower() == reporter.lower():
-            continue
-        if voters[login] in authors:
-            ignored.append(f"@{login} (authored the proof)")
-            continue
-        # an /object needs only the lighter rule: a stricter rule must not let a contested report through
-        ok, why = pv.qualifies(login, strict=cmd == "/confirm")
-        if not ok:
-            if cmd == "/object" and why.startswith("lookup failed"):
-                print(f"#{num}: cannot verify objection by @{login}, retry later")
+        # Who brought the proof to main is read only when a confirmation could count.
+        if any(t == "/confirm" and voters[u] not in authors and u.lower() != reporter.lower()
+               for u, t in cmds.items()):
+            if not all(isinstance(n, int) for n in (*voters.values(), *authors, person(issue["user"]))):
+                print(f"#{num}: GitHub gave someone here without an account number, retry later")
                 return "retry"
-            ignored.append(f"@{login} ({why})")
-        elif cmd == "/confirm":
-            confirms.append(login)
-        else:
-            objections.append(login)
+            openers, why = proof_openers(pid)
+            if openers is None:
+                return openers_wait(issue, pid, why)
+            if person(issue["user"]) in openers:
+                comment(num, "\n".join(head + ["You authored this proof: a check of your own result is not counted. "
+                                               "Ask someone else to open the report."]), allc)
+                return
+            authors.update(openers)
+        votes = count(authors)
+        # An intervening tally must not postpone checking for corrections to .github/proof-openers.
+        previous = {"identity": identity, "excluded": [n for n in voters.values() if n in authors],
+                    "until": pv.NOW.timestamp() + REVISIT_HOURS * 3600}
+    confirms, objections, ignored = votes
     # for the next pass's order (main): confirmations counted now, whether something blocks until a new comment, and
     # the number of comments listed when they were counted
     issue["_votes"] = {"c": len(confirms), "b": int(bool(objections)), "n": issue.get("comments", 0)}
+    if check and len(confirms) < CONFIRMS:
+        issue["_votes"]["checked"] = previous
     hours = (pv.NOW - pv.ts(issue["created_at"])).total_seconds() / 3600
     blockers = []
     if len(confirms) < CONFIRMS:
@@ -763,14 +837,7 @@ def process(issue, ids, reviewed):
             # the first tally raises the comment count: without this the next pass took it for a new vote
             issue["_votes"]["p"] = 1
         print(f"#{num}: waiting ({'; '.join(blockers)})")
-        # a failed account lookup is published as "not counted" but must not make the report look settled
-        return "retry" if any("lookup failed" in x for x in ignored) else None
-
-    # A voter may have objected, edited or withdrawn a vote while earlier reports were processed.
-    # The comment count alone cannot detect an edit. Leave a changed report open for a fresh tally.
-    if prefetched and fetch_comments(num) != allc:
-        print(f"#{num}: comments changed since read-ahead, retry later")
-        return "retry"
+        return
 
     if check:   # the credit can have changed since the pass that kept it
         now, why = proof_openers(pid, live=True)
@@ -836,6 +903,9 @@ def process(issue, ids, reviewed):
     if done_text:
         if _writes["n"] + _writes["reserve"] + 2 > MAX_WRITES:
             raise WriteBudget()
+        # Recovery bypasses commit_findings, so it needs the same check here.
+        if not still_stands({"num": num, "body": issue.get("body"), "allc": allc}):
+            return "retry"
         finish(num, told, allc)
         print(f"#{num}: {pid} was already recorded under this report: told and closed")
         return True
@@ -844,7 +914,7 @@ def process(issue, ids, reviewed):
     if _writes["n"] + _writes["reserve"] + 2 + (0 if PENDING else 3 * COMMIT_ATTEMPTS) > MAX_WRITES:
         raise WriteBudget()
     PENDING.append({"num": num, "pid": pid, "path": path, "state": state, "entry": entry, "what": what,
-                    "done_text": told, "allc": allc})
+                    "done_text": told, "allc": allc, "body": issue.get("body")})
     _writes["reserve"] = 3 * COMMIT_ATTEMPTS + 2 * len(PENDING)
     print(f"#{num}: {pid} {what} (waits for the next commit)")
     return "pending"
@@ -865,11 +935,16 @@ def list_reports():
         items = None
         for attempt in range(3):
             try:
-                items = api(f"search/issues?q={q}&per_page=100&page={page}&sort=created&order=asc")["items"]
+                items = pv.search(f"q={q}&per_page=100&page={page}&sort=created&order=asc", read=api)["items"]
                 break
-            except Exception as e:  # secondary rate limit: wait, then retry; never drop the rest silently
+            except pv.SearchBudget:
+                break
+            except Exception as e:
+                if THROTTLED.search(str(e)):
+                    raise
                 print(f"search page {page}: {e}")
-                time.sleep(20 * (attempt + 1))
+                if attempt < 2:
+                    time.sleep(20 * (attempt + 1))
         if items is None:
             break
         fresh += [i for i in items if i["number"] not in seen]
@@ -983,7 +1058,15 @@ def order(fresh, labeled, state):
 
 def main():
     start = time.monotonic()
-    fresh, labeled = list_reports()
+    pv.SEARCH_UNTIL = start + MAX_SECONDS if MAX_SECONDS else None
+    try:
+        fresh, labeled = list_reports()
+    except RuntimeError as e:
+        if not THROTTLED.search(str(e)):
+            raise
+        # A partial listing cannot tell us which waiting reports are still open.
+        print(f"GitHub throttled the listing: {e}")
+        return
     state = load_state()
     for known in (_kept, _asked, _accounts, _reads):
         known.clear()
@@ -1000,6 +1083,12 @@ def main():
     if not found:
         save_state(state)
         return
+    # A late 429 can cancel the same waiting findings every pass. Give them a pass of their
+    # own, without speculative reads of the rest. Re-decide from scratch, never replay votes.
+    recovery = [i for i in found[:n_now] if state.get(str(i["number"]), {}).get("pending")]
+    if recovery:
+        found, n_now = recovery, len(recovery)
+        print(f"retrying {n_now} waiting reports after throttling")
     ids, _ = proposal_check.known_catalogue()
     reviewed = maintainer_reviewed()
     wrote = done = 0
@@ -1007,21 +1096,23 @@ def main():
     first_wait = None  # when the oldest waiting finding was decided
 
     # A speculative read may be discarded (e.g. unavailable proof authors). Do not lose a 429 with it.
-    throttled = threading.Event()
+    _throttled.clear()
 
     def read(num):
-        if throttled.is_set():
+        if _throttled.is_set():
             raise RuntimeError("HTTP 429 on an earlier comment read")
         try:
             return fetch_comments(num)
         except RuntimeError as e:
             if THROTTLED.search(str(e)):
-                throttled.set()
+                _throttled.set()
             raise
 
-    # Likely decisions get one live read on their turn. Overlap the remaining backlog.
-    global _ahead
+    # Likely decisions get one live read each, a small batch at a time. Overlap the remaining backlog.
+    global _ahead, _live
+    _live = ReadAhead(read, [i["number"] for i in found[:n_now] if i.get("comments") != 0], LIVE_READS)
     _ahead = ReadAhead(read, [i["number"] for i in found[n_now:] if i.get("comments") != 0], READ_AHEAD)
+    now_done, now_s, begun = 0, 0.0, time.monotonic()   # reports of the first group taken, and the time they took
 
     def remember(it):
         # updated_at as listed: if this pass wrote the tally, the next pass reads the report once more and
@@ -1050,13 +1141,21 @@ def main():
 
     def commit_waiting():
         nonlocal wrote, first_wait
+        if PENDING and _live:  # mid-pass: avoid stacking final checks on top of speculative reads
+            _live.drain()
+            _ahead.drain()
         landed, finalized = flush()
-        for num in waiting:
+        # On repeated throttling shrink the recovery group. Even the rest keep their
+        # place in the normal queue, with no updated_at to suppress the next read.
+        retry = len(waiting) // 2 if recovery else len(waiting)
+        for index, num in enumerate(waiting):
             if num in finalized:
                 remember(waiting[num])
             else:
                 # decided but not on main: no "u", so it is read again, and with its votes, so it is read first
                 state[str(num)] = {"t": "", **waiting[num].get("_votes", {})}
+                if _throttled.is_set() and index < retry:
+                    state[str(num)]["pending"] = True
         wrote += len(landed)
         waiting.clear()
         first_wait = None
@@ -1064,24 +1163,33 @@ def main():
 
     try:
         for k, it in enumerate(found):
-            if throttled.is_set():
-                print("GitHub throttled a comment read: the rest waits for the next pass")
-                break
             if PENDING and FLUSH_SECONDS and time.monotonic() - first_wait >= FLUSH_SECONDS:
                 commit_waiting()
-            # stop in time to commit, tell and close what waits (about 4 s a finding, 60 s for the commit and its
+            if _throttled.is_set():
+                print("GitHub throttled a read: the rest waits for the next pass")
+                break
+            # stop in time to read again, commit, tell and close what waits (about 6 s a finding, 60 s for the commit and its
             # retries: 5 + 10 + 15 s of backoff between the attempts)
-            reserve = (60 + 4 * len(PENDING)) if PENDING else 0
+            reserve = (60 + 6 * len(PENDING)) if PENDING else 0
+            pv.SEARCH_UNTIL = start + MAX_SECONDS - reserve if MAX_SECONDS else None
             if MAX_SECONDS and time.monotonic() - start > MAX_SECONDS - reserve:
                 print(f"time budget of {MAX_SECONDS:.0f} s reached after {k} reports: the rest waits for the next pass")
                 break
+            if k < n_now:
+                now_done = k + 1
+            elif not now_s:
+                now_s = time.monotonic() - begun
+            if recovery:
+                state[str(it["number"])].pop("pending", None)
             try:
+                it["_previous"] = state.get(str(it["number"]), {}).get("checked")
                 r = process(it, ids, reviewed)
             except WriteBudget:
                 raise
             except Exception as e:
                 print(f"#{it['number']}: error {e}")
                 if THROTTLED.search(str(e)):
+                    _throttled.set()
                     print("GitHub is throttling this repository: the rest waits for the next pass")
                     break
                 r = "retry"
@@ -1102,12 +1210,17 @@ def main():
     except WriteBudget:
         print(f"write budget of {MAX_WRITES} reached: the rest waits for the next pass")
     finally:
-        _ahead.close()
-        _ahead = None
+        _live.close(wait=True)
+        _ahead.close(wait=True)
+        _live = _ahead = None
+        now_s = now_s or time.monotonic() - begun
     commit_waiting()
     save_state(state)
     print(f"{done} reports read, {wrote} recorded, {_writes['n']} writes, {time.monotonic() - start:.0f} s")
-    if wrote and not DRY:
+    if n_now:
+        print(f"decidable: {now_done} of {n_now} taken in {now_s:.0f} s, LIVE_READS={LIVE_READS}"
+              + (", throttled" if _throttled.is_set() else ""))
+    if wrote and not DRY and not _throttled.is_set():
         try:
             api(f"repos/{REPO}/actions/workflows/deploy-cloudflare.yml/dispatches", "POST", {"ref": "main"})
         except RuntimeError as e:

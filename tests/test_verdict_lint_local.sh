@@ -41,6 +41,7 @@ eval "$(sed -n '/^local_copy_seconds() {/,/^}/p;/^local_lint_main() (/,/^)/p' to
 grep -q 'rc=2' "$T/lb" && grep -q 'elif (( lrc == 2 )); then tick lintmiss_lockbusy' tools/verdict_one.sh &&
   ok "busy base.lock: lintmiss_lockbusy" || bad "lock busy: $(cat "$T/lb")"
 # lint_live_retry
+eval "$(sed -n '/^live_main_api() {/,/^}/p;/^local_lint_try() {/,/^}/p' tools/verdict_one.sh)"
 out=$(cd "$W"; lint_main_live=1; lint_base_ready=1; lint_live_retry; echo "rc=$?")
 [[ $out == *rc=1 ]] && ok "lint failure on live main: rejected, no second try" || bad "retry on live: $out"
 mkdir -p "$W/base"; git -C "$W/base" init -q 2>/dev/null; git -C "$W/base" remote add origin "$T/nowhere" 2>/dev/null
@@ -60,6 +61,43 @@ echo mine > "$W/base/statements/A.lean"; rm -rf "$W/base/content"
   trusted_lint() { echo "LINTED $(cat base/statements/A.lean) $(cat base/reductions/R.lean) $(cat base/content/proposals/A.json)"; return 0; }
   lint_live_retry; echo "rc=$? live=$lint_main_live" ) > "$T/o" 2>&1
 grep -q 'LINTED mine r prop' "$T/o" && grep -q 'rc=0 live=1' "$T/o" && ok "lint again on live main, proposals checked out, the checked file kept" || bad "live relint: $(cat "$T/o")"
+# the live main the API names, on the dispatcher's disk meanwhile: copied from there, GitHub's Git is not asked
+echo s2 > "$WS/base/reductions/R.lean"; git -C "$WS/base" commit -qam main2; SHA2=$(git -C "$WS/base" rev-parse HEAD)
+git -C "$W/base" fetch -q --depth 1 "file://$WS/base" "$SHA" 2>/dev/null; git -C "$W/base" update-ref HEAD "$SHA"
+mkdir -p "$WS/base/.github" "$W/base/tools"; echo on > "$WS/base/.github/merger-api-refs"
+echo 'import os; print(os.environ["LIVE"] + "\trefs/heads/main")' > "$W/base/tools/verify_writer_head.py"
+livelocal() {  # $1 the main the API names; prints what was linted and whether origin was asked
+  ( cd "$W"; export GITHUB_WORKSPACE=$WS LIVE=$1; FPATH=statements/A.lean PR=12 TICKS=""; lint_main_live=0; lint_base_ready=1; : > "$T/asked"
+    timeout() { [[ " $* " != *" origin main "* ]] || { echo x >> "$T/asked"; return 128; }; command timeout "$@"; }
+    trusted_lint() { echo "LINTED $(cat base/statements/A.lean) $(cat base/reductions/R.lean)"; return 0; }
+    lint_live_retry; echo "rc=$? live=$lint_main_live main=$lint_main review=$review_live_main$TICKS" ) 2>&1
+}
+out=$(livelocal "$SHA2")
+[[ $out == *"LINTED mine s2"* && $out == *"rc=0 live=1 main=$SHA2 review=$SHA2 lintlive lintlivelocal"* && ! -s $T/asked ]] &&
+  ok "live main on the runner's disk: linted there, no fetch" || bad "live local: $out"
+out=$(livelocal 0123456789012345678901234567890123456789)
+[[ $out == *"GitHub read failed or timed out"* && $out != *LINTED* && $(grep -c x "$T/asked") == 4 ]] &&
+  ok "the API names a main that is not here: GitHub is asked as before, never the older local main" || bad "live not local: $out"
+rm -rf "$WS/base/.github" "$W/base/tools"
+# A busy dispatcher and four origin refusals must not trigger four API reads and lock waits.
+refusals() (
+  cd "$W"; FPATH=statements/none.lean PR=12 lint_main_live=0 lint_base_ready=1
+  LINT_LIVE_FETCH_TIMEOUT=$1 MERGER_LOCAL_LOCK_WAIT=10
+  : > "$T/retry"
+  live_main_api() { echo api >> "$T/retry"; echo 0123456789012345678901234567890123456789; }
+  local_lint_main() { echo lock >> "$T/retry"; return 2; }
+  timeout() { echo fetch >> "$T/retry"; return 128; }
+  lint_live_retry
+)
+refusals 120 > "$T/o" 2>&1; rc=$?
+[[ $rc == 1 && $(cat "$T/retry") == $'api\nlock\nfetch\nfetch\nfetch\nfetch' ]] &&
+  ok "only one local attempt across live fetch retries" || bad "repeated local attempt: $(cat "$T/retry")"
+refusals 8 > "$T/o" 2>&1; rc=$?
+[[ $rc == 1 && $(cat "$T/retry") == fetch ]] &&
+  ok "skip the API when the fetch timeout is short" || bad "short timeout: $(cat "$T/retry")"
+refusals 15 > "$T/o" 2>&1; rc=$?
+[[ $rc == 1 && $(cat "$T/retry") == $'api\nfetch\nfetch\nfetch\nfetch' ]] &&
+  ok "skip the lock wait when the copy cannot fit" || bad "short copy timeout: $(cat "$T/retry")"
 # a good fetch whose checkout fails locally (leftover index.lock): exit 1 without the GitHub string
 touch "$W/base/.git/index.lock"
 ( cd "$W"; FPATH=statements/A.lean PR=12; lint_main_live=0; lint_base_ready=1; trusted_lint() { echo LINTED; }
@@ -146,7 +184,7 @@ held() {  # $1 seconds the refresh keeps the lock, $2 the wait allowed ('' for t
 [[ $(held 1 '') == 0 ]] && ok "base.lock freed after 1 s: the copy waits and works" || bad "lock wait: $(held 1 '')"
 [[ $(held 2 1) == 2 && $(held 1 0) == 2 ]] && ok "base.lock held past the wait: exit 2, as before" || bad "lock kept"
 # The refresh that holds the lock moves main and writes its new stamp just after: the review then takes that main
-eval "$(sed -n '/^local_lint_try() {/,/^}/p;/^recent_main_copy() {/,/^}/p' tools/verdict_one.sh)"
+eval "$(sed -n '/^recent_main_copy() {/,/^}/p' tools/verdict_one.sh)"
 grep -q 'llrc=0; local_lint_try "$candidate"' tools/verdict_one.sh && grep -q 'lrc=0; recent_main_copy || lrc=' tools/verdict_one.sh && ok "callers" || bad "callers"
 moving() {  # $1 seconds the refresh keeps the lock; prints the code and whether the review has the new main
   local n last V=$T/mv m; rm -rf "$V"; mkdir -p "$V/slot"; git init -q -b main "$V/base"; m="git -C $V/base -c user.name=n -c user.email=e"

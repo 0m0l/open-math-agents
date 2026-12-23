@@ -138,6 +138,7 @@ review() {  # VAR=value…: what the review decides before the wait, and on whic
     lint_main=$recent lint_main_live=0 review_live_main="" NOTE=now
     for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
     [[ $NOTE == now ]] || mv "$Q/landed" "$D/later"
+    live_main_api() { return 1; }  # isolate the local decision from the API fallback tested in test_merger_early_on_main.sh
     source "$D/early.sh"
     [[ $NOTE == now ]] || mv "$D/later" "$Q/landed"
     (( EARLY_ON_MAIN )) || source "$D/post.sh"   # (the wait is skipped for one decided early)

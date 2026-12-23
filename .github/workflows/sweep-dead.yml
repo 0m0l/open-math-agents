@@ -5,8 +5,8 @@
 # as the tool's own notes advise. The report (also an undo list: reopen <pr> if its head is unchanged) is kept as an
 # artifact for 30 days.
 # Reads through git (--source git): the open pull requests from one ls-remote, their files and texts from fetches into
-# the checkout, live main from ls-remote; the API serves one GraphQL metadata read per 50 pull requests the rules would
-# close and the closes themselves. The pull requests found closed are kept in a cache (sweep-closed.tsv) so the next
+# the checkout, live main from ls-remote. GraphQL checks state in groups of 100 before fetching and metadata in groups
+# of 50 before closing. The pull requests found closed are kept in a cache (sweep-closed.tsv) so the next
 # run neither fetches nor reads them again. The cursor (sweep-cursor.tsv, in the same cache) remembers the last pull
 # request decided and the end of that pass so new arrivals cannot indefinitely delay wraparound.
 name: sweep-dead
@@ -30,11 +30,54 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Checkout of main with history (no file contents beyond what is read)
+      - name: Start of the job's clock
         run: |
-          git clone -q --filter=blob:none --no-checkout --single-branch --branch main "https://github.com/${{ github.repository }}" base
-          git -C base sparse-checkout set tools
-          git -C base checkout -q main
+          echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"   # the sweep's budget is what the steps before it leave
+          echo "TODAY=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+      # The clone batch-pr.yml saves daily (same path, key and check: tools/ws_cache_fetch.sh). Restored only, never saved
+      # here. The full clone took 40 of the job's 90 minutes (21 Dec); it stays the fallback.
+      - uses: actions/checkout@v4
+        id: boot
+        continue-on-error: true
+        with: { ref: main, path: boot, sparse-checkout: tools, persist-credentials: false }
+      - uses: actions/cache/restore@v4
+        id: ws_cache
+        continue-on-error: true
+        timeout-minutes: 10
+        with:
+          path: /mnt/oma/ws/.git
+          key: oma-ws-v1-${{ env.TODAY }}
+          restore-keys: oma-ws-v1-
+      - name: Main's clone from the cache
+        id: ws_reuse
+        if: ${{ steps.boot.outcome == 'success' && steps.ws_cache.outputs.cache-matched-key != '' }}
+        continue-on-error: true
+        timeout-minutes: 17
+        env:
+          WS: /mnt/oma/ws
+          RESTORED: ${{ steps.ws_cache.outputs.cache-matched-key }}
+          URL: https://github.com/${{ github.repository }}
+        run: bash boot/tools/ws_cache_fetch.sh
+      - name: Checkout of main with history (no file contents beyond what is read)
+        timeout-minutes: 60
+        env:
+          REUSED: ${{ steps.ws_reuse.outputs.ok }}
+          URL: https://github.com/${{ github.repository }}
+        run: |
+          # 22 Dec: one refused clone (429) ended the day's only run after 7 s
+          again() { local t; for t in 1 2 3 4; do "$@" && return 0; (( t < 4 )) && sleep $((t * 60)); done; return 1; }
+          clone() { rm -rf base; git clone -q --filter=blob:none --no-checkout --no-tags --single-branch --branch main "$URL" base; }
+          if [[ $REUSED == 1 ]]; then
+            # A failed refresh can leave valid history up to two days old. Run the sweeper from today's main.
+            ln -s /mnt/oma/ws base
+            echo "SWEEPER=boot/tools/sweep_dead.py" >> "$GITHUB_ENV"
+          else
+            again clone
+            git -C base sparse-checkout set tools
+            again git -C base checkout -q main
+            echo "SWEEPER=base/tools/sweep_dead.py" >> "$GITHUB_ENV"
+          fi
           git -C base commit-graph write --reachable --changed-paths
       - name: Restore the pull requests known closed and cursor
         uses: actions/cache/restore@v4
@@ -46,20 +89,22 @@ jobs:
           key: sweep-closed-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: sweep-closed-
       - name: Sweep
-        # Leave time after the 55-minute soft budget for close verification, cache and report.
+        # The soft budget is what is left of 77 minutes: a close's checks can take 10 more, and the job has 90.
+        # A fixed 55 minutes did not: 21 Dec, the clone took 40, the job was cancelled and its cursor and cache lost.
         shell: bash  # propagate Python failures through tee
-        timeout-minutes: 70
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           WRITE_GAP: "2"
-          RUN_SECONDS: "3300"
           LIMIT: ${{ inputs.limit || '150' }}
           APPLY: ${{ github.event_name == 'schedule' && 'true' || inputs.apply }}
         run: |
+          left=$(( JOB_START + 4620 - $(date +%s) ))
+          if (( left <= 0 )); then echo "Sweep budget exhausted during setup" >&2; exit 1; fi
+          export RUN_SECONDS=$left
           args=(--base base --limit "$LIMIT" --no-comment --source git --closed-cache sweep-closed.tsv --cursor sweep-cursor.tsv)
           [[ "$APPLY" == true ]] && args+=(--apply)
-          python3 -I base/tools/sweep_dead.py "${args[@]}" | tee sweep-report.txt
+          python3 -I "$SWEEPER" "${args[@]}" | tee sweep-report.txt
       - name: Save the pull requests known closed and cursor (also after a failed or cancelled sweep)
         if: always() && (github.event_name == 'schedule' || inputs.apply) && hashFiles('sweep-closed.tsv', 'sweep-cursor.tsv') != ''
         uses: actions/cache/save@v4
