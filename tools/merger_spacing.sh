@@ -204,14 +204,17 @@ api_merge_paced() {
   date +%s > "$clock"
   if (( rc == 0 )); then printf '%s\n' "$out"; return 0; fi
   if [[ $out =~ HTTP\ (400|403|404|405|409|422) || $out == *"not accessible by integration"* ]]; then printf '%s\n' "$out"; return "$rc"; fi
+  local negatives=0
   for try in 1 2 3 4 5 6; do
     (( pause == 0 )) || sleep "$(( try * pause ))"
     state=$(timeout -k 2 20 bash -c 'gh "$@"' _ api "repos/$REPO/pulls/$PR" --jq '[.merged, .head.sha, .merge_commit_sha] | @tsv' 2>/dev/null) || continue
     if [[ $state =~ ^true$'\t'"$HEAD_SHA"$'\t'([0-9a-f]{40})$ ]]; then
       printf '{"sha":"%s","merged":true}\n' "${BASH_REMATCH[1]}"; return 0
     fi
-    # (one "not merged" can lag behind the merge: the second one counts)
-    if [[ $state == false$'\t'* ]] && (( try > 1 )); then printf '%s\n' "$out"; return "$rc"; fi
+    # A negative can lag behind a landing. Count only complete answers for this head.
+    if [[ $state =~ ^false$'\t'"$HEAD_SHA"$'\t'([0-9a-f]{40})?$ ]] && (( ++negatives == 2 )); then
+      printf '%s\n' "$out"; return "$rc"
+    fi
   done
   return 75
 }
