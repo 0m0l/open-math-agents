@@ -26,18 +26,6 @@ open OMA.S_oeis_a056921
 
 namespace OMA.R_oeis_a056921_R1_H2_R1_H2_R1
 
-/-- Non-squarefree odd composites with all prime factors at least 2003. -/
-def H1 : Prop := ∀ n : ℕ, Odd n → 1 < n → ¬ n.Prime → ¬ Squarefree n →
-    (∀ p : ℕ, p.Prime → p ∣ n → 2003 ≤ p) → ¬ n ∣ a (n - 1)
-
-/-- Squarefree odd composites congruent to 1 mod 4 with all prime factors at least 2003. -/
-def H2 : Prop := ∀ n : ℕ, Odd n → 1 < n → ¬ n.Prime → Squarefree n → n % 4 = 1 →
-    (∀ p : ℕ, p.Prime → p ∣ n → 2003 ≤ p) → ¬ n ∣ a (n - 1)
-
-/-- Squarefree odd composites congruent to 3 mod 4 with all prime factors at least 2003. -/
-def H3 : Prop := ∀ n : ℕ, Odd n → 1 < n → ¬ n.Prime → Squarefree n → n % 4 = 3 →
-    (∀ p : ℕ, p.Prime → p ∣ n → 2003 ≤ p) → ¬ n ∣ a (n - 1)
-
 private def aAcc2 (m : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ
   | 0, _, x, y => (x, y)
   | fuel + 1, j, x, y =>
@@ -209,6 +197,18 @@ private lemma tbl_1001_1999 {m : ℕ} (hlo : 1001 ≤ m) (hhi : m ≤ 1999) (hm 
       · by_cases h4 : m < 1801
         · exact checkOddRange_spec 100 1601 m tbl_1601_1799 (by omega) (by omega) h4 (by omega) hm2 hp
         · exact checkOddRange_spec 100 1801 m tbl_1801_1999 (by omega) (by omega) (by omega) (by omega) hm2 hp
+
+/-- Non-squarefree odd composites with all prime factors at least 2003. -/
+def H1 : Prop := ∀ n : ℕ, Odd n → 1 < n → ¬ n.Prime → ¬ Squarefree n →
+    (∀ p : ℕ, p.Prime → p ∣ n → 2003 ≤ p) → ¬ n ∣ a (n - 1)
+
+/-- Squarefree odd composites congruent to 1 mod 4 with all prime factors at least 2003. -/
+def H2 : Prop := ∀ n : ℕ, Odd n → 1 < n → ¬ n.Prime → Squarefree n → n % 4 = 1 →
+    (∀ p : ℕ, p.Prime → p ∣ n → 2003 ≤ p) → ¬ n ∣ a (n - 1)
+
+/-- Squarefree odd composites congruent to 3 mod 4 with all prime factors at least 2003. -/
+def H3 : Prop := ∀ n : ℕ, Odd n → 1 < n → ¬ n.Prime → Squarefree n → n % 4 = 3 →
+    (∀ p : ℕ, p.Prime → p ∣ n → 2003 ≤ p) → ¬ n ∣ a (n - 1)
 
 theorem main : H1 → H2 → H3 → OMA.R_oeis_a056921_R1_H2_R1.H2 := by
   intro h1 h2 h3 n ho hn1 hp h5 hnoSmall hdvd
