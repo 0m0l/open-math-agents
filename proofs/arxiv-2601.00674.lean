@@ -1,60 +1,54 @@
 import OMAStatements.S_arxiv_2601_00674
-import Mathlib
 
-open OMA.S_arxiv_2601_00674
+-- Problem: Construction of simple quotients of Bernstein-Zelevinsky derivatives and highest derivative multisegments III: properties of minimal sequences
+-- Upstream: formal-conjectures statements/arxiv-2601.00674.lean:0 (declaration OMA.S_arxiv_2601_00674.main)
+-- Credit: @AbelCz (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
+open OMA.S_arxiv_2601_00674 in
+lemma OMA.fab_step {a b c d : ℤ} {X Y rest : Multisegment} (l : LinkedBefore a b c d)
+    (h1 : X = seg a b + seg c d + rest) (h2 : Y = seg a d + seg c b + rest) : Step X Y := by
+  subst h1 h2
+  exact Step.merge a b c d rest l
+
+open OMA.S_arxiv_2601_00674 Relation in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2601_00674.main := by
-  intro a b c d e f hL hae hec hbf hfd
-  obtain ⟨h1, h2, h3⟩ := hL
-  have st : ∀ (a b c d : ℤ) (rest n m : Multisegment), LinkedBefore a b c d →
-      n = seg a b + seg c d + rest → m = merged a b c d + rest → Step n m := by
-    intro a b c d rest n m hl hn hm; subst hn hm; exact Step.merge a b c d rest hl
-  have rfl' : ∀ X Y : Multisegment, X = Y → Relation.ReflTransGen Step X Y := by
-    intro X Y h; rw [h]
-  refine ⟨fun hL2 => ⟨?_, ?_⟩, fun hL2 => ⟨?_, ?_⟩⟩
-  · obtain ⟨g1, g2, g3⟩ := hL2
-    unfold Below
-    rcases lt_or_eq_of_le hfd with hfd' | hfd'
-    · have s1 : Step (merged a b e f + seg c d) (seg a d + seg c f + seg e b) :=
-        st a f c d (seg e b) _ _ ⟨h1, by omega, hfd'⟩ (by simp only [merged] <;> abel)
-          (by simp only [merged] <;> abel)
-      rcases lt_or_eq_of_le hec with hec' | hec'
-      · have s2 : Step (seg a d + seg c f + seg e b) (merged a b c d + seg e f) :=
-          st e b c f (seg a d) _ _ ⟨hec', h2, g3⟩ (by abel) (by simp only [merged] <;> abel)
-        exact (Relation.ReflTransGen.single s1).tail s2
-      · subst hec'
-        refine (Relation.ReflTransGen.single s1).trans (rfl' _ _ ?_)
-        simp only [merged]; abel
+  intro a b c d e f hl hae hec hbf hfd
+  obtain ⟨l1, l2, l3⟩ := hl
+  refine ⟨fun h => ⟨?_, ?_⟩, fun h => ⟨?_, ?_⟩⟩
+  · obtain ⟨m1, m2, m3⟩ := h
+    unfold Below merged
+    rcases hfd.lt_or_eq with hfd' | hfd' <;> rcases hec.lt_or_eq with hec' | hec'
+    · exact (ReflTransGen.single (OMA.fab_step (a := a) (b := f) (c := c) (d := d) (rest := seg e b)
+        ⟨l1, by omega, hfd'⟩ (by abel) rfl)).tail
+        (OMA.fab_step (a := e) (b := b) (c := c) (d := f) (rest := seg a d) ⟨hec', l2, m3⟩
+          (by abel) (by abel))
+    · subst hec'
+      exact ReflTransGen.single (OMA.fab_step (a := a) (b := f) (c := e) (d := d) (rest := seg e b)
+        ⟨l1, by omega, hfd'⟩ (by abel) (by abel))
     · subst hfd'
-      rcases lt_or_eq_of_le hec with hec' | hec'
-      · exact Relation.ReflTransGen.single
-          (st e b c f (seg a f) _ _ ⟨hec', h2, g3⟩ (by simp only [merged] <;> abel)
-            (by simp only [merged] <;> abel))
-      · subst hec'
-        apply rfl'; simp only [merged] <;> abel
-  · unfold Below
-    exact Relation.ReflTransGen.single
-      (st a b e f (seg c d) _ _ hL2 (by abel) (by simp only [merged]))
-  · obtain ⟨g1, g2, g3⟩ := hL2
-    unfold Below
-    rcases lt_or_eq_of_le hae with hae' | hae'
-    · have s1 : Step (merged e f c d + seg a b) (seg a d + seg e b + seg c f) :=
-        st a b e d (seg c f) _ _ ⟨hae', by omega, h3⟩ (by simp only [merged] <;> abel)
-          (by simp only [merged] <;> abel)
-      rcases lt_or_eq_of_le hbf with hbf' | hbf'
-      · have s2 : Step (seg a d + seg e b + seg c f) (merged a b c d + seg e f) :=
-          st e b c f (seg a d) _ _ ⟨g1, h2, hbf'⟩ (by abel) (by simp only [merged] <;> abel)
-        exact (Relation.ReflTransGen.single s1).tail s2
-      · subst hbf'
-        refine (Relation.ReflTransGen.single s1).trans (rfl' _ _ ?_)
-        simp only [merged]; abel
+      exact ReflTransGen.single (OMA.fab_step (a := e) (b := b) (c := c) (d := f) (rest := seg a f)
+        ⟨hec', l2, m3⟩ (by abel) (by abel))
+    · subst hfd' hec'
+      exact ReflTransGen.refl
+  · unfold Below merged
+    exact ReflTransGen.single (OMA.fab_step (a := a) (b := b) (c := e) (d := f) (rest := seg c d)
+      h (by abel) (by abel))
+  · obtain ⟨n1, n2, n3⟩ := h
+    unfold Below merged
+    rcases hae.lt_or_eq with hae' | hae' <;> rcases hbf.lt_or_eq with hbf' | hbf'
+    · exact (ReflTransGen.single (OMA.fab_step (a := a) (b := b) (c := e) (d := d) (rest := seg c f)
+        ⟨hae', by omega, by omega⟩ (by abel) rfl)).tail
+        (OMA.fab_step (a := e) (b := b) (c := c) (d := f) (rest := seg a d) ⟨n1, l2, hbf'⟩
+          (by abel) (by abel))
+    · subst hbf'
+      exact ReflTransGen.single (OMA.fab_step (a := a) (b := b) (c := e) (d := d) (rest := seg c b)
+        ⟨hae', by omega, by omega⟩ (by abel) (by abel))
     · subst hae'
-      rcases lt_or_eq_of_le hbf with hbf' | hbf'
-      · exact Relation.ReflTransGen.single
-          (st a b c f (seg a d) _ _ ⟨h1, h2, hbf'⟩ (by simp only [merged] <;> abel)
-            (by simp only [merged] <;> abel))
-      · subst hbf'
-        apply rfl'; simp only [merged] <;> abel
-  · unfold Below
-    exact Relation.ReflTransGen.single
-      (st e f c d (seg a b) _ _ hL2 (by abel) (by simp only [merged]))
+      exact ReflTransGen.single (OMA.fab_step (a := a) (b := b) (c := c) (d := f) (rest := seg a d)
+        ⟨l1, l2, hbf'⟩ (by abel) (by abel))
+    · subst hae' hbf'
+      exact ReflTransGen.refl
+  · unfold Below merged
+    exact ReflTransGen.single (OMA.fab_step (a := e) (b := f) (c := c) (d := d) (rest := seg a b)
+      h (by abel) (by abel))

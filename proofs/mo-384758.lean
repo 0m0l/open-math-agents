@@ -1,34 +1,33 @@
 import OMAStatements.S_mo_384758
 import Mathlib
-open MvPolynomial OMA.S_mo_384758
 
-private lemma line (a : Fin 2 → ℂ) (S : Set (Fin 2 → ℂ)) (hs : ∀ t : ℂ, t ≠ 0 → (fun i => a i * t) ∈ S) : (fun _ => 0) ∈ zcl S := by
-  intro f hf
-  have hc : Continuous (fun t : ℂ => eval (fun i => a i * t) f) := by
-    clear hf
-    induction f using MvPolynomial.induction_on with
-    | C c => simpa using (continuous_const : Continuous (fun _ : ℂ => c))
-    | add p q hp hq => convert hp.add hq using 1 <;> ext t <;> simp
-    | mul_X p i hp => convert hp.mul (continuous_const.mul continuous_id : Continuous (fun t : ℂ => a i * t)) using 1 <;> ext t <;> simp
-  have hd : Dense ({0}ᶜ : Set ℂ) := dense_compl_singleton 0
-  have he : ({0}ᶜ : Set ℂ) ⊆ {t : ℂ | eval (fun i => a i * t) f = 0} := fun t ht => hf _ (hs t ht)
-  have hz := (closure_minimal he (isClosed_eq hc continuous_const)) (hd 0)
-  change eval (fun i => a i * 0) f = 0 at hz
-  simpa using hz
-
+open OMA.S_mo_384758 in
 theorem OMA.solution : type_of% @OMA.S_mo_384758.main := by
   intro h
-  have hl : (fun _ => 0) ∈ zcl (Z₁ \ Y) ∩ zcl (Z₂ \ Y) := by
-    constructor
-    · apply line ![0,1]
-      intro t ht
-      simpa [Z₁,Y] using ht
-    · apply line (fun _ => 1)
-      intro t ht
-      simpa [Z₂,Y] using ht
-  rw [h] at hl
-  have hh := hl (1 : MvPolynomial (Fin 2) ℂ) (by
+  have key : ∀ (S : Set (Fin 2 → ℂ)) (γ : ℂ → (Fin 2 → ℂ)), Continuous γ → (∀ t : ℂ, t ≠ 0 → γ t ∈ S) →
+      γ 0 ∈ zcl S := by
+    intro S γ hγ hS f hf
+    have hc : Continuous (fun t => MvPolynomial.eval (γ t) f) :=
+      (MvPolynomial.continuous_eval f).comp hγ
+    have hcl : IsClosed {t : ℂ | MvPolynomial.eval (γ t) f = 0} := isClosed_eq hc continuous_const
+    have hsub : ({0}ᶜ : Set ℂ) ⊆ {t : ℂ | MvPolynomial.eval (γ t) f = 0} := fun t ht => hf _ (hS t ht)
+    have := closure_minimal hsub hcl
+    rw [dense_compl_singleton 0 |>.closure_eq] at this
+    exact this (Set.mem_univ 0)
+  have h1 : (![0, 0] : Fin 2 → ℂ) ∈ zcl (Z₁ \ Y) := by
+    have := key (Z₁ \ Y) (fun t => ![0, t]) (by fun_prop) (by
+      intro t ht; simp [Z₁, Y, ht])
+    simpa using this
+  have h2 : (![0, 0] : Fin 2 → ℂ) ∈ zcl (Z₂ \ Y) := by
+    have := key (Z₂ \ Y) (fun t => ![t, t]) (by fun_prop) (by
+      intro t ht; simp [Z₂, Y, ht])
+    simpa using this
+  have h3 : (![0, 0] : Fin 2 → ℂ) ∈ zcl ((Z₁ ∩ Z₂) \ Y) := by
+    rw [← h]; exact ⟨h1, h2⟩
+  have := h3 1 (by
     intro s hs
-    obtain ⟨⟨h1,h2⟩,hn⟩ := hs
-    exact False.elim (hn ((show s 0 = s 1 from h2).symm.trans h1)))
-  simpa using hh
+    simp [Set.mem_diff, Z₁, Z₂, Y] at hs
+    obtain ⟨⟨a, b⟩, hy⟩ := hs
+    exfalso
+    exact hy (by rw [← b, a]))
+  simp at this
