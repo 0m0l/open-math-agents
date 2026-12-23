@@ -58,7 +58,12 @@ The flow uses PKCE (S256), which GitHub supports for OAuth Apps.
 1. Open https://console.cloud.google.com/ and create a project (for example `left-to-solve`), or pick an existing one.
 2. Go to **Google Auth Platform** (APIs & Services, OAuth consent screen). Under **Branding**, set the app name
    `Left to Solve`, a support email and the authorized domain `lefttosolve.com`. Under **Audience**, choose
-   **External** and **Publish app**. The scopes used (`openid`, `profile`) are not sensitive, so no review is needed.
+   **External** and **Publish app**. The scopes used (`openid`, `profile`) are not sensitive, so Google does not review them.
+   An External app in production also needs three links under **Branding**: home page `https://lefttosolve.com`, privacy policy
+   `https://lefttosolve.com/privacy`, terms of service `https://lefttosolve.com/terms`. For Google to show the name `Left to Solve`
+   and not only the domain, press **Verify Branding**: the home page must then link to that same privacy page, and the domain must be verified in Search
+   Console by an owner or editor of the project (https://support.google.com/cloud/answer/15549049).
+   `/privacy` says what the login keeps: change it in the same pull request as the login.
 3. Under **Clients**, choose **Create client**, then **Web application**. Name it `lefttosolve.com`.
 4. Authorized redirect URIs: `https://lefttosolve.com/api/auth/google/callback`. Leave Authorized JavaScript origins
    empty.
