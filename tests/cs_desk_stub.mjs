@@ -45,6 +45,9 @@ const STUBS = {
     export const leaseInfo = async () => null, reportElsewhere = async () => true, addNote = async () => ({ ok: true }), touchProblem = async () => {}, getBioExisting = async () => new Set(),
       getBioPending = async () => new Map(), deskOnlineFor = () => true, deskOnline = true, deskDown = () => false, hashIp = () => "h";
     export const getElsewhereReports = async () => S.elsewhere, getLiveMap = async () => new Map(Object.entries(S.crowd));
+    // lib/norepeat.ts: what the handle released lately and the stale problems (null: none, the choice as before)
+    export const getNoRepeat = async (handle) => { const n = S.norepeat; S.norepeatAsked = [...(S.norepeatAsked ?? []), handle];
+      return n ? { released: new Set(n.released ?? []), stale: new Set(n.stale ?? []) } : null; };
     export const getStats = async () => ({ solved: S.solved.map((problem_id) => ({ problem_id })) }), getSteps = async () => [], getStepRows = async () => [];`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), boardOp = async () => null, BoardOff = class extends Error {}, deadEnds = async () => [],
     claimTeam = async (id) => { const S = globalThis.__csDesk; S.taken.push(id); return S.held[id] ? { held: true, lease: "x", ...S.held[id] } : { lease: "22222222-2222-2222-2222-222222222222", boardOn: false }; };`,

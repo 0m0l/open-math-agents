@@ -13,6 +13,7 @@ import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditba
 import { biologyProblem } from "@/lib/biology";
 import { LIST_KEY as ELSEWHERE_KEY, addReport, saveReport, type Cleared, type ElsewhereReport, type Report, type ReportKV } from "@/lib/elsewherestore";
 import { globalCopyAt, renewGlobal } from "@/lib/edgecache";
+import { idSet, NOREPEAT_DAYS, NOREPEAT_OFF_KEY, noRepeatOn, RELEASED_MAX, STALE, type NoRepeat } from "@/lib/norepeat";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
  * OMA_DB_SECRET server-side (see supabase/migrations/002_api_gate.sql). The Supabase key only
@@ -246,7 +247,7 @@ function edgeCache(): Cache | null {
 
 // Reads shared by every page (no per-problem or per-person argument): also kept in Workers KV, one copy for the whole
 // network, so Supabase answers them about once per time-to-live worldwide instead of once per data centre.
-const GLOBAL_FNS = new Set(["stats", "live", "active_ids", "steps", "steps_compact", "solved", "solved_compact", "leaderboard", "leaderboard2", "calendar", "graveyard"]);
+const GLOBAL_FNS = new Set(["stats", "live", "active_ids", "steps", "steps_compact", "solved", "solved_compact", "leaderboard", "leaderboard2", "calendar", "graveyard", "stale_ids"]);
 // The site-wide event lists (/live, /feed, the desk's pending submissions) are shared too; one problem's history and
 // the feed's older pages (before=) stay per data centre, and so does a kind nobody writes (no KV key per typo).
 const EVENT_KINDS = new Set(["claim", "release", "submit", "accepted", "rejected", "fault", "note", "reduced", "formalized", "shorter"]);
@@ -518,6 +519,38 @@ export async function getLiveMap(scope: DeskScope = "main"): Promise<Map<string,
     console.error(e);
     return new Map();
   }
+}
+
+/** A read of the lists below that failed or was refused (045 not applied): not asked again from this isolate before then. */
+const NOREPEAT_PAUSE_MS = 300_000;
+const noRepeatPaused = new Map<string, number>();
+async function noRepeatRead(fn: "released_by" | "stale_ids", args: Record<string, unknown>, ttl: number, scope: DeskScope): Promise<Set<string> | null> {
+  const k = `${scope}:${fn}`;
+  if ((noRepeatPaused.get(k) ?? 0) > Date.now()) return null;
+  try {
+    return idSet(await api<unknown>(fn, args, ttl, undefined, scope));
+  } catch (e) {
+    noRepeatPaused.set(k, Date.now() + NOREPEAT_PAUSE_MS);
+    console.error(e);
+    return null;
+  }
+}
+/**
+ * What the desk draws after the rest for this handle (lib/norepeat.ts): the problems it released in the last
+ * NOREPEAT_DAYS days (one read on index oma_leases_handle_all, kept 60 s per handle in each data centre) and those many
+ * handles handed back without progress (one read for the whole network, kept 30 minutes). Null, the desk's choice as
+ * before, when it is switched off (DESK_NOREPEAT = "0", or the DESK_KV key NOREPEAT_OFF_KEY) or neither list can be read.
+ */
+export async function getNoRepeat(handle: string, scope: DeskScope = "main"): Promise<NoRepeat | null> {
+  if (!deskOnlineFor(scope) || !noRepeatOn((cfEnv as unknown as { DESK_NOREPEAT?: unknown }).DESK_NOREPEAT)) return null;
+  const off = await kv()?.get(NOREPEAT_OFF_KEY, { type: "text", cacheTtl: 60 }).catch(() => null);
+  if (off !== null && off !== undefined) return null;
+  const [released, stale] = await Promise.all([
+    noRepeatRead("released_by", { handle, days: NOREPEAT_DAYS, limit: RELEASED_MAX }, 60, scope),
+    noRepeatRead("stale_ids", { days: NOREPEAT_DAYS, returns: STALE.returns, handles: STALE.handles }, 1800, scope),
+  ]);
+  if (!released && !stale) return null;
+  return { released: released ?? new Set(), stale: stale ?? new Set() };
 }
 
 /** Biology problems with a pull request reported open lately (lib/deskd1.ts pending_map): handed out last, and named in
