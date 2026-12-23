@@ -12,6 +12,7 @@ import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+open PowerSeries
 
 -- Credit: @menelikbaye-digitalmethod
 namespace A295811
@@ -37,10 +38,10 @@ private theorem lift_power {R : Type*} [CommRing R] {u v : R}
   exact ⟨w, by rw [hw]; ring⟩
 
 private theorem first_difference (A V T : PowerSeries ℤ) (r m : ℕ)
-    (hA : PowerSeries.constantCoeff A = 1) (hV : PowerSeries.constantCoeff V = 1)
+    (hA : constantCoeff A = 1) (hV : constantCoeff V = 1)
     (h : A - V = PowerSeries.X^r*T) :
     ∃ Q : PowerSeries ℤ, A^m - V^m = PowerSeries.X^r*Q ∧
-      PowerSeries.constantCoeff Q = (m : ℤ)*PowerSeries.constantCoeff T := by
+      constantCoeff Q = (m : ℤ)*constantCoeff T := by
   induction m with
   | zero => exact ⟨0, by simp, by simp⟩
   | succ m ih =>
@@ -51,16 +52,16 @@ private theorem first_difference (A V T : PowerSeries ℤ) (r m : ℕ)
     · simp [hc,hA,hV,add_mul]
 
 private theorem split_at_degree (A C : PowerSeries ℤ) (r : ℕ) (hr : 0 < r)
-    (h : ∀ j, j < r → Even (PowerSeries.coeff j A - PowerSeries.coeff j C)) :
+    (h : ∀ j, j < r → Even (coeff j A - coeff j C)) :
     ∃ V W T : PowerSeries ℤ, V = C + 2*W ∧
-      PowerSeries.constantCoeff V = PowerSeries.constantCoeff A ∧
-      A - V = PowerSeries.X^r*T ∧ PowerSeries.coeff r V = PowerSeries.coeff r C := by
-  let W : PowerSeries ℤ := PowerSeries.mk fun j =>
-    if j < r then (PowerSeries.coeff j A - PowerSeries.coeff j C)/2 else 0
+      constantCoeff V = constantCoeff A ∧
+      A - V = PowerSeries.X^r*T ∧ coeff r V = coeff r C := by
+  let W : PowerSeries ℤ := mk fun j =>
+    if j < r then (coeff j A - coeff j C)/2 else 0
   let V := C + PowerSeries.C (2:ℤ)*W
-  have low (j : ℕ) (hj : j < r) : PowerSeries.coeff j V = PowerSeries.coeff j A := by
+  have low (j : ℕ) (hj : j < r) : coeff j V = coeff j A := by
     obtain ⟨v,hv⟩ := h j hj
-    simp only [V, map_add, PowerSeries.coeff_C_mul, W, PowerSeries.coeff_mk, if_pos hj]
+    simp only [V, map_add, coeff_C_mul, W, coeff_mk, if_pos hj]
     omega
   have dvdX : (PowerSeries.X : PowerSeries ℤ)^r ∣ A - V := by
     apply PowerSeries.X_pow_dvd_iff.mpr
@@ -69,43 +70,43 @@ private theorem split_at_degree (A C : PowerSeries ℤ) (r : ℕ) (hr : 0 < r)
   obtain ⟨T,hT⟩ := dvdX
   refine ⟨V,W,T, ?_, ?_, hT, ?_⟩
   · simp [V]
-  · simpa only [PowerSeries.coeff_zero_eq_constantCoeff_apply] using low 0 hr
-  · simp only [V, map_add, PowerSeries.coeff_C_mul,W,PowerSeries.coeff_mk,
+  · simpa only [coeff_zero_eq_constantCoeff_apply] using low 0 hr
+  · simp only [V, map_add, coeff_C_mul,W,coeff_mk,
       lt_irrefl, if_false, mul_zero, add_zero]
 
 private theorem coefficient_lift {V C : PowerSeries ℤ}
     (h : ∃ W, V = C + 2*W) (e d j : ℕ) :
-    (2:ℤ)^(e+1) ∣ PowerSeries.coeff j (V^(2^e*d)) -
-      PowerSeries.coeff j (C^(2^e*d)) := by
+    (2:ℤ)^(e+1) ∣ coeff j (V^(2^e*d)) -
+      coeff j (C^(2^e*d)) := by
   obtain ⟨Q,hQ⟩ := lift_power h e d
-  refine ⟨PowerSeries.coeff j Q, ?_⟩
+  refine ⟨coeff j Q, ?_⟩
   rw [← map_sub, hQ, ← map_ofNat (PowerSeries.C (R := ℤ)) 2,
-    ← map_pow, PowerSeries.coeff_C_mul]
+    ← map_pow, coeff_C_mul]
 
 private theorem residual_step (A C : PowerSeries ℤ) {j e d : ℕ} (t : ℤ)
-    (hA : PowerSeries.constantCoeff A = 1)
-    (low : ∀ k, k < j+1 → Even (PowerSeries.coeff k A - PowerSeries.coeff k C))
+    (hA : constantCoeff A = 1)
+    (low : ∀ k, k < j+1 → Even (coeff k A - coeff k C))
     (hd : Odd d)
-    (eqn : PowerSeries.coeff (j+1) (A^(2^e*d)) = t * PowerSeries.coeff j (A^(2^e*d)))
-    (res : (2:ℤ)^(e+1) ∣ PowerSeries.coeff (j+1) (C^(2^e*d)) -
-      t * PowerSeries.coeff j (C^(2^e*d))) :
-    Even (PowerSeries.coeff (j+1) A - PowerSeries.coeff (j+1) C) := by
+    (eqn : coeff (j+1) (A^(2^e*d)) = t * coeff j (A^(2^e*d)))
+    (res : (2:ℤ)^(e+1) ∣ coeff (j+1) (C^(2^e*d)) -
+      t * coeff j (C^(2^e*d))) :
+    Even (coeff (j+1) A - coeff (j+1) C) := by
   obtain ⟨V,W,T,hW,hV,hT,hr⟩ := split_at_degree A C (j+1) (Nat.succ_pos _) low
   obtain ⟨Q,hQ,h0⟩ := first_difference A V T (j+1) (2^e*d) hA (hV.trans hA) hT
-  have top := congrArg (PowerSeries.coeff (j+1) (R := ℤ)) hQ
-  have prev := congrArg (PowerSeries.coeff j (R := ℤ)) hQ
-  have one := congrArg (PowerSeries.coeff (j+1) (R := ℤ)) hT
-  simp only [map_sub, PowerSeries.coeff_X_pow_mul', le_refl, if_true, Nat.sub_self,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply, h0, hr] at top one
-  simp only [map_sub, PowerSeries.coeff_X_pow_mul', Nat.not_succ_le_self, if_false] at prev
+  have top := congrArg (coeff (j+1) (R := ℤ)) hQ
+  have prev := congrArg (coeff j (R := ℤ)) hQ
+  have one := congrArg (coeff (j+1) (R := ℤ)) hT
+  simp only [map_sub, coeff_X_pow_mul', le_refl, if_true, Nat.sub_self,
+    coeff_zero_eq_constantCoeff_apply, h0, hr] at top one
+  simp only [map_sub, coeff_X_pow_mul', Nat.not_succ_le_self, if_false] at prev
   obtain ⟨a,ha⟩ := coefficient_lift (C := C) ⟨W,hW⟩ e d (j+1)
   obtain ⟨b,hb⟩ := coefficient_lift (C := C) ⟨W,hW⟩ e d j
   obtain ⟨z,hz⟩ := res
-  have hprod : ((2:ℤ)^e * d) * PowerSeries.constantCoeff T =
+  have hprod : ((2:ℤ)^e * d) * constantCoeff T =
       (2:ℤ)^(e+1) * (t*b-a-z) := by
     push_cast at top
     linear_combination -top + eqn + t*prev + t*hb - ha - hz
-  have hall : (2:ℤ)^e * ((d:ℤ) * PowerSeries.constantCoeff T) =
+  have hall : (2:ℤ)^e * ((d:ℤ) * constantCoeff T) =
       (2:ℤ)^e * (2*(t*b-a-z)) := by
     rw [pow_succ] at hprod
     linear_combination hprod
@@ -113,37 +114,37 @@ private theorem residual_step (A C : PowerSeries ℤ) {j e d : ℕ} (t : ℤ)
   rw [one]
   obtain ⟨s,hs⟩ := hd
   have hodd : (d:ℤ) = 2*(s:ℤ)+1 := by exact_mod_cast hs
-  have heven : PowerSeries.constantCoeff T =
-      2*(t*b-a-z - s*PowerSeries.constantCoeff T) := by
-    linear_combination he - PowerSeries.constantCoeff T * hodd
-  exact ⟨t*b-a-z - s*PowerSeries.constantCoeff T, by linear_combination heven⟩
+  have heven : constantCoeff T =
+      2*(t*b-a-z - s*constantCoeff T) := by
+    linear_combination he - constantCoeff T * hodd
+  exact ⟨t*b-a-z - s*constantCoeff T, by linear_combination heven⟩
 
 
 
 private theorem adjacent_powers (C : PowerSeries ℤ)
     (heq : C = 1 + PowerSeries.X*C^2) (m j : ℕ) :
-    PowerSeries.coeff (j+1) (C^(m+1)) = PowerSeries.coeff (j+1) (C^m) +
-      PowerSeries.coeff j (C^(m+2)) := by
+    coeff (j+1) (C^(m+1)) = coeff (j+1) (C^m) +
+      coeff j (C^(m+2)) := by
   have h : C^(m+1) = C^m + PowerSeries.X*C^(m+2) := by
     simp only [pow_succ]
     linear_combination C^m * heq
-  rw [h, map_add, PowerSeries.coeff_succ_X_mul]
+  rw [h, map_add, coeff_succ_X_mul]
 
-private theorem ballot (C : PowerSeries ℤ) (h0 : PowerSeries.constantCoeff C = 1)
+private theorem ballot (C : PowerSeries ℤ) (h0 : constantCoeff C = 1)
     (heq : C = 1 + PowerSeries.X*C^2) (m j : ℕ) :
-    PowerSeries.coeff (j+1) (C^m) =
+    coeff (j+1) (C^m) =
       (((m + 2*j + 1).choose (j+1) : ℕ) : ℤ) - ((m+2*j+1).choose j : ℤ) := by
   induction j generalizing m with
   | zero =>
     induction m with
-    | zero => simp [PowerSeries.coeff_one]
+    | zero => simp [coeff_one]
     | succ m ih =>
-      rw [adjacent_powers C heq m 0, ih, PowerSeries.coeff_zero_eq_constantCoeff_apply]
+      rw [adjacent_powers C heq m 0, ih, coeff_zero_eq_constantCoeff_apply]
       simp [h0]
   | succ j ih =>
     induction m with
     | zero =>
-      simp only [pow_zero, PowerSeries.coeff_one, Nat.succ_ne_zero, if_false, zero_add]
+      simp only [pow_zero, coeff_one, Nat.succ_ne_zero, if_false, zero_add]
       rw [Nat.choose_symm_half (j+1)]
       ring
     | succ m im =>
@@ -155,12 +156,12 @@ private theorem ballot (C : PowerSeries ℤ) (h0 : PowerSeries.constantCoeff C =
       dsimp [b]
       ring
 
-private theorem scaled_ballot (C : PowerSeries ℤ) (h0 : PowerSeries.constantCoeff C = 1)
+private theorem scaled_ballot (C : PowerSeries ℤ) (h0 : constantCoeff C = 1)
     (heq : C = 1 + PowerSeries.X*C^2) (m j : ℕ) :
-    ((m:ℤ)+1+j)*PowerSeries.coeff j (C^(m+1)) =
+    ((m:ℤ)+1+j)*coeff j (C^(m+1)) =
       ((m:ℤ)+1)*((m+2*j).choose j : ℤ) := by
   cases j with
-  | zero => simp [PowerSeries.coeff_zero_eq_constantCoeff_apply,h0]
+  | zero => simp [coeff_zero_eq_constantCoeff_apply,h0]
   | succ k =>
     rw [ballot C h0 heq]
     let N := m + 2*(k+1)
@@ -174,10 +175,10 @@ private theorem scaled_ballot (C : PowerSeries ℤ) (h0 : PowerSeries.constantCo
     push_cast
     linear_combination hi
 
-private theorem consecutive (C : PowerSeries ℤ) (h0 : PowerSeries.constantCoeff C = 1)
+private theorem consecutive (C : PowerSeries ℤ) (h0 : constantCoeff C = 1)
     (heq : C = 1 + PowerSeries.X*C^2) (m j : ℕ) :
-    ((j:ℤ)+1)*(m+j+2)*PowerSeries.coeff (j+1) (C^(m+1)) =
-      ((m:ℤ)+2*j+1)*(m+2*j+2)*PowerSeries.coeff j (C^(m+1)) := by
+    ((j:ℤ)+1)*(m+j+2)*coeff (j+1) (C^(m+1)) =
+      ((m:ℤ)+2*j+1)*(m+2*j+2)*coeff j (C^(m+1)) := by
   let y := m+2*j
   have hn := Nat.add_one_mul_choose_eq (y+1) j
   have hk := Nat.choose_mul_succ_eq y j
@@ -248,12 +249,12 @@ private theorem even_residual (n u c p : ℤ) (e : ℕ)
 
 -- The square-coefficient lemma comes from the merged A294359 proof (PR #34143).
 private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
-    PowerSeries.coeff n (f ^ 2) = if Even n then PowerSeries.coeff (n / 2) f else 0 := by
-  have h : PowerSeries.expand 2 (by decide) f = f ^ 2 := by
+    coeff n (f ^ 2) = if Even n then coeff (n / 2) f else 0 := by
+  have h : expand 2 (by decide) f = f ^ 2 := by
     simpa only [ZMod.frobenius_zmod, MvPowerSeries.map_id, RingHom.id_apply,
-      PowerSeries.expand] using
+      expand] using
       (MvPowerSeries.map_frobenius_expand (σ := Unit) (R := ZMod 2) 2 (by decide) (f := f))
-  rw [← h, PowerSeries.coeff_expand]
+  rw [← h, coeff_expand]
   simp only [even_iff_two_dvd]
 
 private theorem choose_even_multiple {r N : ℕ} (hr : 0 < r) (hN : 0 < N)
@@ -268,9 +269,9 @@ private theorem choose_even_multiple {r N : ℕ} (hr : 0 < r) (hN : 0 < N)
     (m+1).choose (k+1) * (k+1) = (m+1)*m.choose k := (Nat.add_one_mul_choose_eq m k).symm
     _ = _ := by rw [hv]; simp only [Nat.succ_eq_add_one]; ring
 
-private theorem odd_residual (C : PowerSeries ℤ) (h0 : PowerSeries.constantCoeff C = 1)
+private theorem odd_residual (C : PowerSeries ℤ) (h0 : constantCoeff C = 1)
     (heq : C = 1 + PowerSeries.X*C^2) (r : ℕ) (hr : 0 < r) (hev : Even r) :
-    (2:ℤ) ∣ PowerSeries.coeff r (C^((r+1)^2)) := by
+    (2:ℤ) ∣ coeff r (C^((r+1)^2)) := by
   let m := r*(r+2)
   have hm : (r+1)^2 = m+1 := by dsimp [m]; ring
   rw [hm]
@@ -292,18 +293,18 @@ private theorem odd_residual (C : PowerSeries ℤ) (h0 : PowerSeries.constantCoe
   ring
 
 private theorem parity_pattern (F : PowerSeries (ZMod 2))
-    (h₀ : PowerSeries.constantCoeff F = 1) (hF : F = 1 + PowerSeries.X*F^2)
-    (k : ℕ) : PowerSeries.coeff k F = 1 ↔ ∃ j : ℕ, k+1 = 2^j := by
+    (h₀ : constantCoeff F = 1) (hF : F = 1 + PowerSeries.X*F^2)
+    (k : ℕ) : coeff k F = 1 ↔ ∃ j : ℕ, k+1 = 2^j := by
   induction k using Nat.strongRecOn with
   | ind k ih =>
     cases k with
     | zero =>
-      rw [PowerSeries.coeff_zero_eq_constantCoeff_apply,h₀]
+      rw [coeff_zero_eq_constantCoeff_apply,h₀]
       exact ⟨fun _ => ⟨0,rfl⟩,fun _ => rfl⟩
     | succ k =>
-      have hs := congrArg (PowerSeries.coeff (k+1) (R := ZMod 2)) hF
-      simp only [map_add, PowerSeries.coeff_one, Nat.succ_ne_zero, if_false, zero_add,
-        PowerSeries.coeff_succ_X_mul, coeff_sq_zmod2] at hs
+      have hs := congrArg (coeff (k+1) (R := ZMod 2)) hF
+      simp only [map_add, coeff_one, Nat.succ_ne_zero, if_false, zero_add,
+        coeff_succ_X_mul, coeff_sq_zmod2] at hs
       rw [hs]
       by_cases h : Even k
       · rw [if_pos h, ih (k/2) (by omega)]
@@ -328,19 +329,19 @@ private theorem parity_pattern (F : PowerSeries (ZMod 2))
             exact ⟨2^a-1,by omega⟩
 
 private theorem power_dvd_index (C : PowerSeries ℤ) (m j : ℕ) :
-    (m:ℤ) ∣ (j:ℤ)*PowerSeries.coeff j (C^m) := by
+    (m:ℤ) ∣ (j:ℤ)*coeff j (C^m) := by
   cases j with
   | zero => simp
   | succ j =>
-    refine ⟨PowerSeries.coeff j (C^(m-1)*PowerSeries.derivative ℤ C), ?_⟩
-    rw [Nat.cast_succ, mul_comm, ← PowerSeries.coeff_derivative, PowerSeries.derivative_pow,
-      mul_assoc, ← map_natCast (PowerSeries.C (R := ℤ)) m, PowerSeries.coeff_C_mul]
+    refine ⟨coeff j (C^(m-1)*derivative ℤ C), ?_⟩
+    rw [Nat.cast_succ, mul_comm, ← coeff_derivative, derivative_pow,
+      mul_assoc, ← map_natCast (PowerSeries.C (R := ℤ)) m, coeff_C_mul]
 
-private theorem residual_for (C : PowerSeries ℤ) (h0 : PowerSeries.constantCoeff C = 1)
+private theorem residual_for (C : PowerSeries ℤ) (h0 : constantCoeff C = 1)
     (heq : C = 1 + PowerSeries.X*C^2) (j e u : ℕ)
     (hn : j+2 = 2^e*u) (hu : Odd u) :
-    (2:ℤ)^(2*e+1) ∣ PowerSeries.coeff (j+1) (C^((j+2)^2)) -
-      (2*((j:ℤ)+2))*PowerSeries.coeff j (C^((j+2)^2)) := by
+    (2:ℤ)^(2*e+1) ∣ coeff (j+1) (C^((j+2)^2)) -
+      (2*((j:ℤ)+2))*coeff j (C^((j+2)^2)) := by
   cases e with
   | zero =>
     simp only [pow_zero,one_mul] at hn
@@ -349,7 +350,7 @@ private theorem residual_for (C : PowerSeries ℤ) (h0 : PowerSeries.constantCoe
     have ha := odd_residual C h0 heq (j+1) (by omega) hev
     norm_num
     apply dvd_sub ha
-    exact ⟨((j:ℤ)+2)*PowerSeries.coeff j (C^((j+2)^2)), by ring⟩
+    exact ⟨((j:ℤ)+2)*coeff j (C^((j+2)^2)), by ring⟩
   | succ e =>
     let n : ℤ := j+2
     let m := (j+1)*(j+3)
@@ -364,24 +365,24 @@ private theorem residual_for (C : PowerSeries ℤ) (h0 : PowerSeries.constantCoe
       linear_combination hc
     · simpa [n] using hder
 
-theorem normalized (A : PowerSeries ℤ) (hA : PowerSeries.constantCoeff A = 1)
+theorem normalized (A : PowerSeries ℤ) (hA : constantCoeff A = 1)
     (rec : ∀ n : ℕ, 2 ≤ n →
-      PowerSeries.coeff (n-1) (A^(n^2)) =
-        (2*(n:ℤ))*PowerSeries.coeff (n-2) (A^(n^2))) (k : ℕ) :
-    Odd (PowerSeries.coeff k A) ↔ ∃ j : ℕ, k+1 = 2^j := by
-  let C := PowerSeries.map (Nat.castRingHom ℤ) PowerSeries.catalanSeries
-  have h0 : PowerSeries.constantCoeff C = 1 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-    simp [C,PowerSeries.coeff_map]
+      coeff (n-1) (A^(n^2)) =
+        (2*(n:ℤ))*coeff (n-2) (A^(n^2))) (k : ℕ) :
+    Odd (coeff k A) ↔ ∃ j : ℕ, k+1 = 2^j := by
+  let C := map (Nat.castRingHom ℤ) catalanSeries
+  have h0 : constantCoeff C = 1 := by
+    rw [← coeff_zero_eq_constantCoeff_apply]
+    simp [C,coeff_map]
   have heq : C = 1 + PowerSeries.X*C^2 := by
-    have h := congrArg (PowerSeries.map (Nat.castRingHom ℤ))
-      PowerSeries.catalanSeries_sq_mul_X_add_one
+    have h := congrArg (map (Nat.castRingHom ℤ))
+      catalanSeries_sq_mul_X_add_one
     simpa [C,add_comm,mul_comm] using h.symm
-  have equalParity (r : ℕ) : Even (PowerSeries.coeff r A - PowerSeries.coeff r C) := by
+  have equalParity (r : ℕ) : Even (coeff r A - coeff r C) := by
     induction r using Nat.strongRecOn with
     | ind r ih =>
       cases r with
-      | zero => simp [PowerSeries.coeff_zero_eq_constantCoeff_apply,hA,h0]
+      | zero => simp [coeff_zero_eq_constantCoeff_apply,hA,h0]
       | succ j =>
         obtain ⟨e,u,hu,hn⟩ := Nat.exists_eq_two_pow_mul_odd (n := j+2) (by omega)
         have hexp : (j+2)^2 = 2^(2*e)*(u^2) := by
@@ -392,12 +393,12 @@ theorem normalized (A : PowerSeries ℤ) (hA : PowerSeries.constantCoeff A = 1)
         apply residual_step A C (e := 2*e) (d := u^2) (2*((j:ℤ)+2)) hA ih hu.pow
         · simpa using eqn
         · exact res
-  let F := PowerSeries.map (Int.castRingHom (ZMod 2)) C
-  have hf0 : PowerSeries.constantCoeff F = 1 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-    simp only [F,PowerSeries.coeff_map,PowerSeries.coeff_zero_eq_constantCoeff_apply,h0,map_one]
+  let F := map (Int.castRingHom (ZMod 2)) C
+  have hf0 : constantCoeff F = 1 := by
+    rw [← coeff_zero_eq_constantCoeff_apply]
+    simp only [F,coeff_map,coeff_zero_eq_constantCoeff_apply,h0,map_one]
   have hf : F = 1 + PowerSeries.X*F^2 := by
-    simpa [F] using congrArg (PowerSeries.map (Int.castRingHom (ZMod 2))) heq
+    simpa [F] using congrArg (map (Int.castRingHom (ZMod 2))) heq
   have hk := (equalParity k).intCast_zmod_two
   rw [Int.cast_sub, sub_eq_zero] at hk
   rw [← ZMod.intCast_eq_one_iff_odd,hk]

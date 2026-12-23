@@ -1,130 +1,60 @@
 import OMAStatements.S_mo_72683
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import Mathlib.Data.Finset.Max
 
-open OMA.S_mo_72683
-
-private theorem filter_le_eq_insert_lt {n : ℕ} {t : Fin n → ℝ} (ht : StrictMono t) (k : Fin n) :
-    Finset.univ.filter (fun i : Fin n => t i ≤ t k) =
-      insert k (Finset.univ.filter (fun i : Fin n => t i < t k)) := by
-  ext i
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
-  constructor
-  · intro hle
-    rcases lt_or_eq_of_le hle with hlt | heq
-    · right; exact hlt
-    · left; exact ht.injective heq
-  · rintro (rfl | hlt)
-    · exact le_rfl
-    · exact hlt.le
-
-private theorem telescope_initial {n : ℕ} (X₀ : ℝ) (t Δ : Fin n → ℝ) (ht : StrictMono t)
-    (f : ℝ → ℝ) :
-    ∀ m : ℕ, m ≤ n →
-      f (X₀ + ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.1 < m), Δ i) - f X₀ =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.1 < m),
-          (f (jumpPathLeft X₀ t Δ (t i) + Δ i) - f (jumpPathLeft X₀ t Δ (t i))) := by
-  intro m
-  induction m with
-  | zero =>
-    intro _
-    simp
-  | succ m ih =>
-    intro hm
-    let k : Fin n := ⟨m, hm⟩
-    have hset : Finset.univ.filter (fun i : Fin n => i.1 < m + 1) =
-        insert k (Finset.univ.filter (fun i : Fin n => i.1 < m)) := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-        Fin.ext_iff, k]
-      omega
-    have hk_not : k ∉ Finset.univ.filter (fun i : Fin n => i.1 < m) := by
-      simp [k]
-    have hlt_eq : Finset.univ.filter (fun i : Fin n => t i < t k) =
-        Finset.univ.filter (fun i : Fin n => i.1 < m) := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · intro h
-        have : i < k := ht.lt_iff_lt.mp h
-        exact this
-      · intro h
-        exact ht (show i < k from h)
-    have hleft : jumpPathLeft X₀ t Δ (t k) =
-        X₀ + ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.1 < m), Δ i := by
-      unfold jumpPathLeft
-      rw [hlt_eq]
-    rw [hset, Finset.sum_insert hk_not, Finset.sum_insert hk_not]
-    have hih := ih (Nat.le_of_succ_le hm)
-    have hadd : X₀ + (Δ k + ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.1 < m), Δ i) =
-        jumpPathLeft X₀ t Δ (t k) + Δ k := by
-      rw [hleft]; ring
-    rw [hadd]
-    rw [← hleft] at hih
-    linarith
-
-private theorem filter_le_T_eq_initial {n : ℕ} {t : Fin n → ℝ} (ht : StrictMono t) (T : ℝ) :
-    ∃ m : ℕ, m ≤ n ∧
-      Finset.univ.filter (fun i : Fin n => t i ≤ T) =
-        Finset.univ.filter (fun i : Fin n => i.1 < m) := by
-  let S := Finset.univ.filter (fun i : Fin n => t i ≤ T)
-  by_cases hne : S.Nonempty
-  · let k := S.max' hne
-    have hkS : k ∈ S := Finset.max'_mem S hne
-    have htk : t k ≤ T := (Finset.mem_filter.mp hkS).2
-    refine ⟨k.1 + 1, k.2, ?_⟩
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · intro hi
-      have hle : i ≤ k := Finset.le_max' S i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩)
-      exact Nat.lt_succ_of_le hle
-    · intro hi
-      have hle : i ≤ k := Nat.le_of_lt_succ hi
-      exact le_trans (ht.monotone hle) htk
-  · refine ⟨0, Nat.zero_le n, ?_⟩
-    change S = _
-    rw [Finset.not_nonempty_iff_eq_empty.mp hne]
-    ext i
-    simp
+open Finset OMA.S_mo_72683
 
 theorem OMA.solution : type_of% @OMA.S_mo_72683.main := by
-  intro n X₀ t Δ ht
-  have hstep : ∀ k : Fin n, jumpPath X₀ t Δ (t k) = jumpPathLeft X₀ t Δ (t k) + Δ k := by
-    intro k
+  intro n x t Δ ht
+  have telesc (f : ℝ → ℝ) (s : Finset (Fin n))
+      (hs : ∀ i ∈ s, ∀ j, j < i → j ∈ s) :
+      f (x + ∑ i ∈ s, Δ i) - f x =
+        ∑ i ∈ s, (f (jumpPathLeft x t Δ (t i) + Δ i) - f (jumpPathLeft x t Δ (t i))) := by
+    induction s using Finset.induction_on_max with
+    | empty => simp
+    | insert k s hmax ih =>
+      have hk : k ∉ s := fun h => lt_irrefl k (hmax k h)
+      have prev (j : Fin n) (hj : j < k) : j ∈ s :=
+        (mem_insert.mp (hs k (mem_insert_self _ _) j hj)).resolve_left hj.ne
+      have he : univ.filter (fun j => t j < t k) = s := by
+        ext j
+        simp only [mem_filter, mem_univ, true_and, ht.lt_iff_lt]
+        exact ⟨prev j, hmax j⟩
+      have hl : jumpPathLeft x t Δ (t k) = x + ∑ j ∈ s, Δ j := by
+        unfold jumpPathLeft
+        rw [he]
+      specialize ih (fun i hi j hj => prev j (hj.trans (hmax i hi)))
+      rw [sum_insert hk, sum_insert hk, ← ih, hl, add_comm (Δ k), ← add_assoc]
+      ring
+  have horizon (f : ℝ → ℝ) (T : ℝ) :=
+    telesc f (univ.filter (fun i => t i ≤ T)) (by
+      intro i hi j hj
+      exact mem_filter.mpr ⟨mem_univ _, (ht hj).le.trans (mem_filter.mp hi).2⟩)
+  refine ⟨?_, ?_, ?_⟩
+  · intro k
+    have he : univ.filter (fun i => t i ≤ t k) =
+        insert k (univ.filter (fun i => t i < t k)) := by
+      ext i
+      simp [ht.le_iff_le, ht.lt_iff_lt, le_iff_eq_or_lt]
     unfold jumpPath jumpPathLeft
-    rw [filter_le_eq_insert_lt ht k]
-    have hk : k ∉ Finset.univ.filter (fun i : Fin n => t i < t k) := by simp
-    rw [Finset.sum_insert hk]
+    rw [he, sum_insert (by simp)]
     ring
-  have htel : ∀ (f : ℝ → ℝ) (T : ℝ),
-      f (jumpPath X₀ t Δ T) - f X₀ =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin n => t i ≤ T),
-          (f (jumpPathLeft X₀ t Δ (t i) + Δ i) - f (jumpPathLeft X₀ t Δ (t i))) := by
-    intro f T
-    rcases filter_le_T_eq_initial ht T with ⟨m, hm, hset⟩
-    unfold jumpPath
-    rw [hset]
-    exact telescope_initial X₀ t Δ ht f m hm
-  refine ⟨hstep, ?_, ?_⟩
-  · intro f f' T
-    rw [htel f T]
-    unfold jumpMeasureInt
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
+  · intro f g T
+    unfold jumpPath jumpMeasureInt
+    rw [horizon f T, ← sum_add_distrib]
+    apply sum_congr rfl
+    intro i _
     ring
   · intro T
-    have hexp : Real.exp (jumpPath X₀ t Δ T) - Real.exp X₀ =
-        jumpMeasureInt t Δ T
-          (fun s x => Real.exp (jumpPathLeft X₀ t Δ s) * (Real.exp x - 1)) := by
-      rw [htel Real.exp T]
-      unfold jumpMeasureInt
-      refine Finset.sum_congr rfl (fun i _ => ?_)
+    unfold jumpPath jumpMeasureInt
+    constructor
+    · rw [horizon Real.exp T]
+      apply sum_congr rfl
+      intro i _
       rw [Real.exp_add]
       ring
-    refine ⟨hexp, ?_⟩
-    rw [hexp]
-    unfold jumpMeasureInt
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    ring
+    · rw [horizon Real.exp T, ← sum_add_distrib]
+      apply sum_congr rfl
+      intro i _
+      rw [Real.exp_add]
+      ring

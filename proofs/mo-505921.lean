@@ -6,106 +6,106 @@ namespace Gemini3Mo505921
 open MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
-private lemma strictMono_tanh : StrictMono Real.tanh := by
+private lemma strictMono_tanh : StrictMono tanh := by
   intro x y hxy
   by_contra h
   push_neg at h
-  have hx : Real.tanh x ∈ Set.Ioo (-1 : ℝ) 1 :=
-    ⟨Real.neg_one_lt_tanh x, Real.tanh_lt_one x⟩
-  have hy : Real.tanh y ∈ Set.Ioo (-1 : ℝ) 1 :=
-    ⟨Real.neg_one_lt_tanh y, Real.tanh_lt_one y⟩
-  have hle := (Real.artanh_le_artanh_iff hy hx).mpr h
-  rw [Real.artanh_tanh, Real.artanh_tanh] at hle
+  have hx : tanh x ∈ Set.Ioo (-1 : ℝ) 1 :=
+    ⟨neg_one_lt_tanh x, tanh_lt_one x⟩
+  have hy : tanh y ∈ Set.Ioo (-1 : ℝ) 1 :=
+    ⟨neg_one_lt_tanh y, tanh_lt_one y⟩
+  have hle := (artanh_le_artanh_iff hy hx).mpr h
+  rw [artanh_tanh, artanh_tanh] at hle
   linarith
 
-private lemma tanh_le_tanh_iff {x y : ℝ} : Real.tanh x ≤ Real.tanh y ↔ x ≤ y :=
+private lemma tanh_le_tanh_iff {x y : ℝ} : tanh x ≤ tanh y ↔ x ≤ y :=
   strictMono_tanh.le_iff_le
 
-private lemma tanh_lt_tanh_iff {x y : ℝ} : Real.tanh x < Real.tanh y ↔ x < y :=
+private lemma tanh_lt_tanh_iff {x y : ℝ} : tanh x < tanh y ↔ x < y :=
   strictMono_tanh.lt_iff_lt
 
-private lemma measurable_tanh : Measurable Real.tanh := by
-  have heq : Real.tanh = fun x => (Real.exp x - Real.exp (-x)) / (Real.exp x + Real.exp (-x)) :=
-    funext Real.tanh_eq
+private lemma measurable_tanh : Measurable tanh := by
+  have heq : tanh = fun x => (exp x - exp (-x)) / (exp x + exp (-x)) :=
+    funext tanh_eq
   rw [heq]
   fun_prop
 
-private lemma abs_tanh_eq_tanh_abs (x : ℝ) : |Real.tanh x| = Real.tanh |x| := by
+private lemma abs_tanh_eq_tanh_abs (x : ℝ) : |tanh x| = tanh |x| := by
   rcases le_total 0 x with hx | hx
   · rw [abs_of_nonneg hx, abs_of_nonneg]
-    rw [← Real.tanh_zero, tanh_le_tanh_iff]
+    rw [← tanh_zero, tanh_le_tanh_iff]
     exact hx
   · rw [abs_of_nonpos hx, abs_of_nonpos]
-    · rw [Real.tanh_neg]
-    · rw [← Real.tanh_zero, tanh_le_tanh_iff]
+    · rw [tanh_neg]
+    · rw [← tanh_zero, tanh_le_tanh_iff]
       exact hx
 
 private lemma tanh_le_tanh_sq_succ {M : ℝ} (hM : 0 ≤ M) :
-    Real.tanh M ≤ (Real.tanh (M + 1)) ^ 2 := by
-  have hexp1 : (2 : ℝ) < Real.exp 1 := by
-    have h := Real.add_one_lt_exp (one_ne_zero : (1 : ℝ) ≠ 0)
+    tanh M ≤ (tanh (M + 1)) ^ 2 := by
+  have hexp1 : (2 : ℝ) < exp 1 := by
+    have h := add_one_lt_exp (one_ne_zero : (1 : ℝ) ≠ 0)
     linarith
-  have hexp2 : (4 : ℝ) < Real.exp 2 := by
+  have hexp2 : (4 : ℝ) < exp 2 := by
     have h2 : (2 : ℝ) = 1 + 1 := by norm_num
-    rw [h2, Real.exp_add]
+    rw [h2, exp_add]
     nlinarith
-  have h1 : Real.exp (-2 * M) ≤ 1 - Real.tanh M := by
-    rw [Real.tanh_eq]
-    have hp1 : 0 < Real.exp M := Real.exp_pos M
-    have hp2 : 0 < Real.exp (-M) := Real.exp_pos (-M)
-    have hsum_pos : 0 < Real.exp M + Real.exp (-M) := add_pos hp1 hp2
-    have hle : Real.exp (-M) ≤ Real.exp M := Real.exp_le_exp.mpr (by linarith)
-    have hsum_le : Real.exp M + Real.exp (-M) ≤ 2 * Real.exp M := by linarith
-    have hid : 1 - (Real.exp M - Real.exp (-M)) / (Real.exp M + Real.exp (-M)) =
-        2 * Real.exp (-M) / (Real.exp M + Real.exp (-M)) := by
+  have h1 : exp (-2 * M) ≤ 1 - tanh M := by
+    rw [tanh_eq]
+    have hp1 : 0 < exp M := exp_pos M
+    have hp2 : 0 < exp (-M) := exp_pos (-M)
+    have hsum_pos : 0 < exp M + exp (-M) := add_pos hp1 hp2
+    have hle : exp (-M) ≤ exp M := exp_le_exp.mpr (by linarith)
+    have hsum_le : exp M + exp (-M) ≤ 2 * exp M := by linarith
+    have hid : 1 - (exp M - exp (-M)) / (exp M + exp (-M)) =
+        2 * exp (-M) / (exp M + exp (-M)) := by
       field_simp
       ring
     rw [hid]
-    have hdiv : 2 * Real.exp (-M) / (2 * Real.exp M) ≤
-        2 * Real.exp (-M) / (Real.exp M + Real.exp (-M)) :=
+    have hdiv : 2 * exp (-M) / (2 * exp M) ≤
+        2 * exp (-M) / (exp M + exp (-M)) :=
       div_le_div_of_nonneg_left (by positivity) hsum_pos hsum_le
     refine le_trans ?_ hdiv
-    have heq : 2 * Real.exp (-M) / (2 * Real.exp M) = Real.exp (-2 * M) := by
-      rw [mul_div_mul_left _ _ two_ne_zero, ← Real.exp_sub]
+    have heq : 2 * exp (-M) / (2 * exp M) = exp (-2 * M) := by
+      rw [mul_div_mul_left _ _ two_ne_zero, ← exp_sub]
       congr 1
       ring
     exact heq.symm.le
-  have h2 : 1 - (Real.tanh (M + 1)) ^ 2 < Real.exp (-2 * M) := by
-    rw [Real.tanh_eq]
-    have ha : 0 < Real.exp (M + 1) := Real.exp_pos (M + 1)
-    have hb : 0 < Real.exp (-(M + 1)) := Real.exp_pos (-(M + 1))
-    have hab : Real.exp (M + 1) * Real.exp (-(M + 1)) = 1 := by
-      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-    have hid : 1 - ((Real.exp (M + 1) - Real.exp (-(M + 1))) /
-          (Real.exp (M + 1) + Real.exp (-(M + 1)))) ^ 2 =
-        4 / (Real.exp (M + 1) + Real.exp (-(M + 1))) ^ 2 := by
-      have hne : Real.exp (M + 1) + Real.exp (-(M + 1)) ≠ 0 := (add_pos ha hb).ne'
+  have h2 : 1 - (tanh (M + 1)) ^ 2 < exp (-2 * M) := by
+    rw [tanh_eq]
+    have ha : 0 < exp (M + 1) := exp_pos (M + 1)
+    have hb : 0 < exp (-(M + 1)) := exp_pos (-(M + 1))
+    have hab : exp (M + 1) * exp (-(M + 1)) = 1 := by
+      rw [← exp_add, add_neg_cancel, exp_zero]
+    have hid : 1 - ((exp (M + 1) - exp (-(M + 1))) /
+          (exp (M + 1) + exp (-(M + 1)))) ^ 2 =
+        4 / (exp (M + 1) + exp (-(M + 1))) ^ 2 := by
+      have hne : exp (M + 1) + exp (-(M + 1)) ≠ 0 := (add_pos ha hb).ne'
       field_simp
       nlinarith [hab]
     rw [hid]
-    have hsq : (Real.exp (M + 1)) ^ 2 ≤ (Real.exp (M + 1) + Real.exp (-(M + 1))) ^ 2 := by
+    have hsq : (exp (M + 1)) ^ 2 ≤ (exp (M + 1) + exp (-(M + 1))) ^ 2 := by
       nlinarith
-    have hdiv : 4 / (Real.exp (M + 1) + Real.exp (-(M + 1))) ^ 2 ≤
-        4 / (Real.exp (M + 1)) ^ 2 :=
+    have hdiv : 4 / (exp (M + 1) + exp (-(M + 1))) ^ 2 ≤
+        4 / (exp (M + 1)) ^ 2 :=
       div_le_div_of_nonneg_left (by norm_num) (sq_pos_of_pos ha) hsq
     refine lt_of_le_of_lt hdiv ?_
-    have hmul : (Real.exp (M + 1)) ^ 2 = Real.exp 2 * Real.exp (2 * M) := by
-      rw [← Real.exp_nat_mul]
+    have hmul : (exp (M + 1)) ^ 2 = exp 2 * exp (2 * M) := by
+      rw [← exp_nat_mul]
       push_cast
-      rw [← Real.exp_add]
+      rw [← exp_add]
       congr 1
       ring
-    rw [hmul, div_lt_iff₀ (mul_pos (Real.exp_pos 2) (Real.exp_pos (2 * M)))]
-    have hprod : Real.exp (-2 * M) * Real.exp (2 * M) = 1 := by
-      rw [← Real.exp_add, neg_mul, neg_add_cancel, Real.exp_zero]
+    rw [hmul, div_lt_iff₀ (mul_pos (exp_pos 2) (exp_pos (2 * M)))]
+    have hprod : exp (-2 * M) * exp (2 * M) = 1 := by
+      rw [← exp_add, neg_mul, neg_add_cancel, exp_zero]
     calc
-      (4 : ℝ) < Real.exp 2 := hexp2
-      _ = Real.exp 2 * (Real.exp (-2 * M) * Real.exp (2 * M)) := by rw [hprod, mul_one]
-      _ = Real.exp (-2 * M) * (Real.exp 2 * Real.exp (2 * M)) := by ring
+      (4 : ℝ) < exp 2 := hexp2
+      _ = exp 2 * (exp (-2 * M) * exp (2 * M)) := by rw [hprod, mul_one]
+      _ = exp (-2 * M) * (exp 2 * exp (2 * M)) := by ring
   linarith
 
 private lemma gaussian_Ioi_lower (v : ℝ≥0) (hv : v ≠ 0) {a : ℝ} (ha : (v : ℝ) ≤ a) :
-    ENNReal.ofReal ((√(2 * π * v))⁻¹ * Real.exp (-(a + 1 - v) ^ 2 / (2 * v))) ≤
+    ENNReal.ofReal ((√(2 * π * v))⁻¹ * exp (-(a + 1 - v) ^ 2 / (2 * v))) ≤
       gaussianReal (v : ℝ) v (Set.Ioi a) := by
   rw [gaussianReal_apply_eq_integral _ hv]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -118,11 +118,11 @@ private lemma gaussian_Ioi_lower (v : ℝ≥0) (hv : v ≠ 0) {a : ℝ} (ha : (v
   refine le_trans ?_ hint_mono
   have hvpos : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
   have hconst_le : ∀ x ∈ Set.Ioc a (a + 1),
-      (√(2 * π * v))⁻¹ * Real.exp (-(a + 1 - v) ^ 2 / (2 * v)) ≤
+      (√(2 * π * v))⁻¹ * exp (-(a + 1 - v) ^ 2 / (2 * v)) ≤
         gaussianPDFReal (v : ℝ) v x := by
     intro x hx
     rw [gaussianPDFReal]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by positivity)
+    refine mul_le_mul_of_nonneg_left (exp_le_exp.mpr ?_) (by positivity)
     refine div_le_div_of_nonneg_right ?_ (by positivity)
     rw [neg_le_neg_iff]
     have hx1 : 0 ≤ x - v := by linarith [hx.1]
@@ -130,23 +130,23 @@ private lemma gaussian_Ioi_lower (v : ℝ≥0) (hv : v ≠ 0) {a : ℝ} (ha : (v
     nlinarith
   have hint_const :
       ∫ _ in Set.Ioc a (a + 1),
-          (√(2 * π * v))⁻¹ * Real.exp (-(a + 1 - v) ^ 2 / (2 * v)) ≤
+          (√(2 * π * v))⁻¹ * exp (-(a + 1 - v) ^ 2 / (2 * v)) ≤
         ∫ x in Set.Ioc a (a + 1), gaussianPDFReal (v : ℝ) v x := by
     refine setIntegral_mono_on (integrableOn_const (hs := measure_Ioc_lt_top.ne))
       (integrable_gaussianPDFReal _ _).integrableOn measurableSet_Ioc hconst_le
   refine le_trans ?_ hint_const
-  rw [setIntegral_const, smul_eq_mul, Measure.real_def, Real.volume_Ioc,
+  rw [setIntegral_const, smul_eq_mul, Measure.real_def, volume_Ioc,
     ENNReal.toReal_ofReal (by linarith)]
   ring_nf
   exact le_rfl
 
 private lemma gaussian_Ici_lower (v : ℝ≥0) (hv : v ≠ 0) {a : ℝ} (ha : (v : ℝ) ≤ a) :
-    ENNReal.ofReal ((√(2 * π * v))⁻¹ * Real.exp (-(a + 1 - v) ^ 2 / (2 * v))) ≤
+    ENNReal.ofReal ((√(2 * π * v))⁻¹ * exp (-(a + 1 - v) ^ 2 / (2 * v))) ≤
       gaussianReal (v : ℝ) v (Set.Ici a) :=
   le_trans (gaussian_Ioi_lower v hv ha) (measure_mono Set.Ioi_subset_Ici_self)
 
 private lemma gaussian_Iic_neg_lower (v : ℝ≥0) (hv : v ≠ 0) {a : ℝ} (ha : 0 ≤ a) :
-    ENNReal.ofReal ((√(2 * π * v))⁻¹ * Real.exp (-(a + 1 + v) ^ 2 / (2 * v))) ≤
+    ENNReal.ofReal ((√(2 * π * v))⁻¹ * exp (-(a + 1 + v) ^ 2 / (2 * v))) ≤
       gaussianReal (v : ℝ) v (Set.Iic (-a)) := by
   rw [gaussianReal_apply_eq_integral _ hv]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -159,11 +159,11 @@ private lemma gaussian_Iic_neg_lower (v : ℝ≥0) (hv : v ≠ 0) {a : ℝ} (ha 
   refine le_trans ?_ hint_mono
   have hvpos : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
   have hconst_le : ∀ x ∈ Set.Icc (-(a + 1)) (-a),
-      (√(2 * π * v))⁻¹ * Real.exp (-(a + 1 + v) ^ 2 / (2 * v)) ≤
+      (√(2 * π * v))⁻¹ * exp (-(a + 1 + v) ^ 2 / (2 * v)) ≤
         gaussianPDFReal (v : ℝ) v x := by
     intro x hx
     rw [gaussianPDFReal]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by positivity)
+    refine mul_le_mul_of_nonneg_left (exp_le_exp.mpr ?_) (by positivity)
     refine div_le_div_of_nonneg_right ?_ (by positivity)
     rw [neg_le_neg_iff]
     have hx1 : -(a + 1 + v) ≤ x - v := by linarith [hx.1]
@@ -171,28 +171,28 @@ private lemma gaussian_Iic_neg_lower (v : ℝ≥0) (hv : v ≠ 0) {a : ℝ} (ha 
     nlinarith
   have hint_const :
       ∫ _ in Set.Icc (-(a + 1)) (-a),
-          (√(2 * π * v))⁻¹ * Real.exp (-(a + 1 + v) ^ 2 / (2 * v)) ≤
+          (√(2 * π * v))⁻¹ * exp (-(a + 1 + v) ^ 2 / (2 * v)) ≤
         ∫ x in Set.Icc (-(a + 1)) (-a), gaussianPDFReal (v : ℝ) v x := by
     refine setIntegral_mono_on (integrableOn_const (hs := measure_Icc_lt_top.ne))
       (integrable_gaussianPDFReal _ _).integrableOn measurableSet_Icc hconst_le
   refine le_trans ?_ hint_const
-  rw [setIntegral_const, smul_eq_mul, Measure.real_def, Real.volume_Icc,
+  rw [setIntegral_const, smul_eq_mul, Measure.real_def, volume_Icc,
     ENNReal.toReal_ofReal (by linarith)]
   ring_nf
   exact le_rfl
 
 private lemma gaussian_Iic_neg_upper (v : ℝ≥0) (hv : v ≠ 0) {M : ℝ} (hM : 0 ≤ M) :
     gaussianReal (v : ℝ) v (Set.Iic (-M)) ≤
-      ENNReal.ofReal ((√(2 * π * v))⁻¹ * Real.exp (-(M + v) ^ 2 / (2 * v))) := by
+      ENNReal.ofReal ((√(2 * π * v))⁻¹ * exp (-(M + v) ^ 2 / (2 * v))) := by
   rw [gaussianReal_apply_eq_integral _ hv]
   refine ENNReal.ofReal_le_ofReal ?_
   have hvpos : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
-  let C : ℝ := (√(2 * π * v))⁻¹ * Real.exp (-(M + v) ^ 2 / (2 * v) + M)
-  have hpt : ∀ x ∈ Set.Iic (-M), gaussianPDFReal (v : ℝ) v x ≤ C * Real.exp x := by
+  let C : ℝ := (√(2 * π * v))⁻¹ * exp (-(M + v) ^ 2 / (2 * v) + M)
+  have hpt : ∀ x ∈ Set.Iic (-M), gaussianPDFReal (v : ℝ) v x ≤ C * exp x := by
     intro x hx
     dsimp [C]
-    rw [gaussianPDFReal, mul_assoc (√(2 * π * v))⁻¹ _ _, ← Real.exp_add]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by positivity)
+    rw [gaussianPDFReal, mul_assoc (√(2 * π * v))⁻¹ _ _, ← exp_add]
+    refine mul_le_mul_of_nonneg_left (exp_le_exp.mpr ?_) (by positivity)
     have hx' : x ≤ -M := Set.mem_Iic.mp hx
     have hsq : 0 ≤ (x - M) * (x + M) :=
       mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
@@ -206,28 +206,28 @@ private lemma gaussian_Iic_neg_upper (v : ℝ≥0) (hv : v ≠ 0) {M : ℝ} (hM 
     exact div_nonneg hsq (by positivity)
   have hint :
       ∫ x in Set.Iic (-M), gaussianPDFReal (v : ℝ) v x ≤
-        ∫ x in Set.Iic (-M), C * Real.exp x := by
+        ∫ x in Set.Iic (-M), C * exp x := by
     refine setIntegral_mono_on (integrable_gaussianPDFReal _ _).integrableOn
       ((integrableOn_exp_Iic (-M)).const_mul C) measurableSet_Iic hpt
   refine le_trans hint ?_
   rw [integral_const_mul, integral_exp_Iic (-M)]
   dsimp [C]
-  rw [mul_assoc, ← Real.exp_add]
+  rw [mul_assoc, ← exp_add]
   ring_nf
   exact le_rfl
 
 private lemma gaussian_Ioi_upper (v : ℝ≥0) (hv : v ≠ 0) {M : ℝ} (hM : 2 * (v : ℝ) ≤ M) :
     gaussianReal (v : ℝ) v (Set.Ioi M) ≤
-      ENNReal.ofReal ((√(2 * π * v))⁻¹ * Real.exp (-(M - v) ^ 2 / (2 * v))) := by
+      ENNReal.ofReal ((√(2 * π * v))⁻¹ * exp (-(M - v) ^ 2 / (2 * v))) := by
   rw [gaussianReal_apply_eq_integral _ hv]
   refine ENNReal.ofReal_le_ofReal ?_
   have hvpos : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
-  let C : ℝ := (√(2 * π * v))⁻¹ * Real.exp (-(M - v) ^ 2 / (2 * v) + M)
-  have hpt : ∀ x ∈ Set.Ioi M, gaussianPDFReal (v : ℝ) v x ≤ C * Real.exp (-x) := by
+  let C : ℝ := (√(2 * π * v))⁻¹ * exp (-(M - v) ^ 2 / (2 * v) + M)
+  have hpt : ∀ x ∈ Set.Ioi M, gaussianPDFReal (v : ℝ) v x ≤ C * exp (-x) := by
     intro x hx
     dsimp [C]
-    rw [gaussianPDFReal, mul_assoc (√(2 * π * v))⁻¹ _ _, ← Real.exp_add]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by positivity)
+    rw [gaussianPDFReal, mul_assoc (√(2 * π * v))⁻¹ _ _, ← exp_add]
+    refine mul_le_mul_of_nonneg_left (exp_le_exp.mpr ?_) (by positivity)
     have hx' : M < x := Set.mem_Ioi.mp hx
     have hsq : 0 ≤ (x - M) * (x + M - 4 * v) := mul_nonneg (by linarith) (by linarith)
     rw [← sub_nonneg]
@@ -240,13 +240,13 @@ private lemma gaussian_Ioi_upper (v : ℝ≥0) (hv : v ≠ 0) {M : ℝ} (hM : 2 
     exact div_nonneg hsq (by positivity)
   have hint :
       ∫ x in Set.Ioi M, gaussianPDFReal (v : ℝ) v x ≤
-        ∫ x in Set.Ioi M, C * Real.exp (-x) := by
+        ∫ x in Set.Ioi M, C * exp (-x) := by
     refine setIntegral_mono_on (integrable_gaussianPDFReal _ _).integrableOn
       ((integrableOn_exp_neg_Ioi M).const_mul C) measurableSet_Ioi hpt
   refine le_trans hint ?_
   rw [integral_const_mul, integral_exp_neg_Ioi M]
   dsimp [C]
-  rw [mul_assoc, ← Real.exp_add]
+  rw [mul_assoc, ← exp_add]
   ring_nf
   exact le_rfl
 
@@ -318,8 +318,8 @@ private lemma gaussian_Iic_zero_eq_half_sub (v : ℝ≥0) (hv : v ≠ 0) :
 private lemma step1_lower_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
     (hdom : ∀ t ∈ Set.Ioo (-1 : ℝ) 1,
       ((gaussianReal (g : ℝ) g).prod (gaussianReal (g : ℝ) g))
-          {p : ℝ × ℝ | Real.tanh p.1 * Real.tanh p.2 ≤ t} ≤
-        gaussianReal (gX : ℝ) gX {x : ℝ | Real.tanh x ≤ t}) :
+          {p : ℝ × ℝ | tanh p.1 * tanh p.2 ≤ t} ≤
+        gaussianReal (gX : ℝ) gX {x : ℝ | tanh x ≤ t}) :
     (g : ℝ) / 2 ≤ (gX : ℝ) := by
   by_contra hlt
   push Not at hlt
@@ -352,43 +352,43 @@ private lemma step1_lower_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
   have hMe : e + R ≤ M := le_trans (le_max_right _ _) (le_max_right _ _)
   have hset_sub :
       Set.Ici (M + 1) ×ˢ Set.Iic (-(M + 1)) ⊆
-        {p : ℝ × ℝ | Real.tanh p.1 * Real.tanh p.2 ≤ -Real.tanh M} := by
+        {p : ℝ × ℝ | tanh p.1 * tanh p.2 ≤ -tanh M} := by
     intro p hp
     rcases hp with ⟨hp1, hp2⟩
     simp only [Set.mem_Ici, Set.mem_Iic] at hp1 hp2
     simp only [Set.mem_setOf_eq]
-    have ht1 : Real.tanh (M + 1) ≤ Real.tanh p.1 := tanh_le_tanh_iff.mpr hp1
-    have ht1_pos : 0 < Real.tanh (M + 1) := by
-      rw [← Real.tanh_zero, tanh_lt_tanh_iff]
+    have ht1 : tanh (M + 1) ≤ tanh p.1 := tanh_le_tanh_iff.mpr hp1
+    have ht1_pos : 0 < tanh (M + 1) := by
+      rw [← tanh_zero, tanh_lt_tanh_iff]
       linarith
-    have ht2 : Real.tanh p.2 ≤ Real.tanh (-(M + 1)) := tanh_le_tanh_iff.mpr hp2
-    have ht2_neg : Real.tanh (-(M + 1)) < 0 := by
-      rw [← Real.tanh_zero, tanh_lt_tanh_iff]
+    have ht2 : tanh p.2 ≤ tanh (-(M + 1)) := tanh_le_tanh_iff.mpr hp2
+    have ht2_neg : tanh (-(M + 1)) < 0 := by
+      rw [← tanh_zero, tanh_lt_tanh_iff]
       linarith
-    have hprod1 : Real.tanh p.1 * Real.tanh p.2 ≤
-        Real.tanh (M + 1) * Real.tanh (-(M + 1)) := by
-      have h1 : 0 ≤ -Real.tanh (-(M + 1)) := by linarith
-      have h2 : -Real.tanh (-(M + 1)) ≤ -Real.tanh p.2 := by linarith
+    have hprod1 : tanh p.1 * tanh p.2 ≤
+        tanh (M + 1) * tanh (-(M + 1)) := by
+      have h1 : 0 ≤ -tanh (-(M + 1)) := by linarith
+      have h2 : -tanh (-(M + 1)) ≤ -tanh p.2 := by linarith
       have hm := mul_le_mul ht1 h2 h1 (le_trans ht1_pos.le ht1)
       linarith
-    have hprod2 : Real.tanh (M + 1) * Real.tanh (-(M + 1)) = -(Real.tanh (M + 1)) ^ 2 := by
-      rw [Real.tanh_neg]
+    have hprod2 : tanh (M + 1) * tanh (-(M + 1)) = -(tanh (M + 1)) ^ 2 := by
+      rw [tanh_neg]
       ring
     have hsq := tanh_le_tanh_sq_succ hM0
     linarith
-  have ht_mem : -Real.tanh M ∈ Set.Ioo (-1 : ℝ) 1 := by
-    have h1 := Real.neg_one_lt_tanh M
-    have h2 := Real.tanh_lt_one M
+  have ht_mem : -tanh M ∈ Set.Ioo (-1 : ℝ) 1 := by
+    have h1 := neg_one_lt_tanh M
+    have h2 := tanh_lt_one M
     constructor <;> linarith
   have hmeas_le :
       gaussianReal (g : ℝ) g (Set.Ici (M + 1)) * gaussianReal (g : ℝ) g (Set.Iic (-(M + 1))) ≤
         gaussianReal (gX : ℝ) gX (Set.Iic (-M)) := by
     rw [← Measure.prod_prod]
     refine le_trans (measure_mono hset_sub) ?_
-    refine le_trans (hdom (-Real.tanh M) ht_mem) ?_
-    have heq : {x : ℝ | Real.tanh x ≤ -Real.tanh M} = Set.Iic (-M) := by
+    refine le_trans (hdom (-tanh M) ht_mem) ?_
+    have heq : {x : ℝ | tanh x ≤ -tanh M} = Set.Iic (-M) := by
       ext x
-      simp only [Set.mem_setOf_eq, Set.mem_Iic, ← Real.tanh_neg, tanh_le_tanh_iff]
+      simp only [Set.mem_setOf_eq, Set.mem_Iic, ← tanh_neg, tanh_le_tanh_iff]
     rw [heq]
   have hL1 := gaussian_Ici_lower g hg_ne (a := M + 1) (by linarith)
   have hL2 := gaussian_Iic_neg_lower g hg_ne (a := M + 1) (by linarith)
@@ -398,22 +398,22 @@ private lemma step1_lower_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
   rw [hM2b] at hL2
   have hR1 := gaussian_Iic_neg_upper gX hgX_ne hM0
   have hcomb :
-      ENNReal.ofReal (cg * Real.exp (-(M + 2 - g) ^ 2 / (2 * g))) *
-          ENNReal.ofReal (cg * Real.exp (-(M + 2 + g) ^ 2 / (2 * g))) ≤
-        ENNReal.ofReal (cX * Real.exp (-(M + gX) ^ 2 / (2 * gX))) :=
+      ENNReal.ofReal (cg * exp (-(M + 2 - g) ^ 2 / (2 * g))) *
+          ENNReal.ofReal (cg * exp (-(M + 2 + g) ^ 2 / (2 * g))) ≤
+        ENNReal.ofReal (cX * exp (-(M + gX) ^ 2 / (2 * gX))) :=
     le_trans (mul_le_mul' hL1 hL2) (le_trans hmeas_le hR1)
   rw [← ENNReal.ofReal_mul (by positivity)] at hcomb
   have hreal := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hcomb
   have hL_eq :
-      cg * Real.exp (-(M + 2 - g) ^ 2 / (2 * g)) *
-          (cg * Real.exp (-(M + 2 + g) ^ 2 / (2 * g))) =
-        cg ^ 2 * Real.exp (-(M + 2) ^ 2 / g - g) := by
-    rw [show cg * Real.exp (-(M + 2 - g) ^ 2 / (2 * g)) *
-          (cg * Real.exp (-(M + 2 + g) ^ 2 / (2 * g))) =
-        cg ^ 2 * (Real.exp (-(M + 2 - g) ^ 2 / (2 * g)) *
-          Real.exp (-(M + 2 + g) ^ 2 / (2 * g))) by ring]
+      cg * exp (-(M + 2 - g) ^ 2 / (2 * g)) *
+          (cg * exp (-(M + 2 + g) ^ 2 / (2 * g))) =
+        cg ^ 2 * exp (-(M + 2) ^ 2 / g - g) := by
+    rw [show cg * exp (-(M + 2 - g) ^ 2 / (2 * g)) *
+          (cg * exp (-(M + 2 + g) ^ 2 / (2 * g))) =
+        cg ^ 2 * (exp (-(M + 2 - g) ^ 2 / (2 * g)) *
+          exp (-(M + 2 + g) ^ 2 / (2 * g))) by ring]
     congr 1
-    rw [← Real.exp_add]
+    rw [← exp_add]
     congr 1
     have hgnz : (g : ℝ) ≠ 0 := hgpos.ne'
     field_simp
@@ -434,29 +434,29 @@ private lemma step1_lower_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
     have h2 : M * (-d * M + b) ≤ M * (-1) := mul_le_mul_of_nonneg_left h1 hM0
     linarith
   have hmult :
-      cg ^ 2 ≤ cX * Real.exp (-(M + gX) ^ 2 / (2 * gX) + ((M + 2) ^ 2 / g + g)) := by
-    have hpos : 0 < Real.exp ((M + 2) ^ 2 / g + g) := Real.exp_pos _
+      cg ^ 2 ≤ cX * exp (-(M + gX) ^ 2 / (2 * gX) + ((M + 2) ^ 2 / g + g)) := by
+    have hpos : 0 < exp ((M + 2) ^ 2 / g + g) := exp_pos _
     have hm := mul_le_mul_of_nonneg_right hreal hpos.le
     have hLHS :
-        cg ^ 2 * Real.exp (-(M + 2) ^ 2 / g - g) * Real.exp ((M + 2) ^ 2 / g + g) =
+        cg ^ 2 * exp (-(M + 2) ^ 2 / g - g) * exp ((M + 2) ^ 2 / g + g) =
           cg ^ 2 := by
-      rw [mul_assoc, ← Real.exp_add]
+      rw [mul_assoc, ← exp_add]
       have : -(M + 2) ^ 2 / (g : ℝ) - g + ((M + 2) ^ 2 / g + g) = 0 := by ring
-      rw [this, Real.exp_zero, mul_one]
+      rw [this, exp_zero, mul_one]
     have hRHS :
-        cX * Real.exp (-(M + gX) ^ 2 / (2 * gX)) * Real.exp ((M + 2) ^ 2 / g + g) =
-          cX * Real.exp (-(M + gX) ^ 2 / (2 * gX) + ((M + 2) ^ 2 / g + g)) := by
-      rw [mul_assoc, ← Real.exp_add]
+        cX * exp (-(M + gX) ^ 2 / (2 * gX)) * exp ((M + 2) ^ 2 / g + g) =
+          cX * exp (-(M + gX) ^ 2 / (2 * gX) + ((M + 2) ^ 2 / g + g)) := by
+      rw [mul_assoc, ← exp_add]
     rw [hLHS, hRHS] at hm
     exact hm
   have hle_R :
-      cX * Real.exp (-(M + gX) ^ 2 / (2 * gX) + ((M + 2) ^ 2 / g + g)) ≤
-        cX * Real.exp (-R) :=
-    mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp_bound) hcX_pos.le
-  have hlt_cg : cX * Real.exp (-R) < cg ^ 2 := by
-    have hexpR : R + 1 ≤ Real.exp R := Real.add_one_le_exp R
-    have hltR : cX / cg ^ 2 < Real.exp R := by dsimp [R] at *; linarith
-    rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_iff₀ (Real.exp_pos R)]
+      cX * exp (-(M + gX) ^ 2 / (2 * gX) + ((M + 2) ^ 2 / g + g)) ≤
+        cX * exp (-R) :=
+    mul_le_mul_of_nonneg_left (exp_le_exp.mpr hexp_bound) hcX_pos.le
+  have hlt_cg : cX * exp (-R) < cg ^ 2 := by
+    have hexpR : R + 1 ≤ exp R := add_one_le_exp R
+    have hltR : cX / cg ^ 2 < exp R := by dsimp [R] at *; linarith
+    rw [exp_neg, ← div_eq_mul_inv, div_lt_iff₀ (exp_pos R)]
     have := (div_lt_iff₀ (sq_pos_of_pos hcg_pos)).mp hltR
     linarith
   linarith
@@ -464,8 +464,8 @@ private lemma step1_lower_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
 private lemma step2_upper_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
     (hdom : ∀ t ∈ Set.Ioo (-1 : ℝ) 1,
       ((gaussianReal (g : ℝ) g).prod (gaussianReal (g : ℝ) g))
-          {p : ℝ × ℝ | Real.tanh p.1 * Real.tanh p.2 ≤ t} ≤
-        gaussianReal (gX : ℝ) gX {x : ℝ | Real.tanh x ≤ t}) :
+          {p : ℝ × ℝ | tanh p.1 * tanh p.2 ≤ t} ≤
+        gaussianReal (gX : ℝ) gX {x : ℝ | tanh x ≤ t}) :
     (gX : ℝ) ≤ (g : ℝ) / 2 := by
   by_contra hlt
   push Not at hlt
@@ -502,42 +502,42 @@ private lemma step2_upper_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
     have h2 : max ((b + 1) / d) (e + R) ≤ max 1 (max ((b + 1) / d) (e + R)) := le_max_right _ _
     have h3 : max 1 (max ((b + 1) / d) (e + R)) ≤ M := le_max_right _ _
     exact le_trans h1 (le_trans h2 h3)
-  have ht_mem : Real.tanh M ∈ Set.Ioo (-1 : ℝ) 1 :=
-    ⟨Real.neg_one_lt_tanh M, Real.tanh_lt_one M⟩
-  have hdomM := hdom (Real.tanh M) ht_mem
-  have hmeas_X : MeasurableSet {x : ℝ | Real.tanh x ≤ Real.tanh M} :=
+  have ht_mem : tanh M ∈ Set.Ioo (-1 : ℝ) 1 :=
+    ⟨neg_one_lt_tanh M, tanh_lt_one M⟩
+  have hdomM := hdom (tanh M) ht_mem
+  have hmeas_X : MeasurableSet {x : ℝ | tanh x ≤ tanh M} :=
     measurableSet_le measurable_tanh measurable_const
-  have hmeas_P : MeasurableSet {p : ℝ × ℝ | Real.tanh p.1 * Real.tanh p.2 ≤ Real.tanh M} :=
+  have hmeas_P : MeasurableSet {p : ℝ × ℝ | tanh p.1 * tanh p.2 ≤ tanh M} :=
     measurableSet_le
       ((measurable_tanh.comp measurable_fst).mul (measurable_tanh.comp measurable_snd))
       measurable_const
   have hcompl :
-      gaussianReal (gX : ℝ) gX ({x : ℝ | Real.tanh x ≤ Real.tanh M}ᶜ) ≤
+      gaussianReal (gX : ℝ) gX ({x : ℝ | tanh x ≤ tanh M}ᶜ) ≤
         ((gaussianReal (g : ℝ) g).prod (gaussianReal (g : ℝ) g))
-          ({p : ℝ × ℝ | Real.tanh p.1 * Real.tanh p.2 ≤ Real.tanh M}ᶜ) := by
+          ({p : ℝ × ℝ | tanh p.1 * tanh p.2 ≤ tanh M}ᶜ) := by
     rw [measure_compl hmeas_X (measure_ne_top _ _), measure_compl hmeas_P (measure_ne_top _ _)]
     simp only [measure_univ]
     exact tsub_le_tsub_left hdomM 1
   have hcompl_X :
-      {x : ℝ | Real.tanh x ≤ Real.tanh M}ᶜ = Set.Ioi M := by
+      {x : ℝ | tanh x ≤ tanh M}ᶜ = Set.Ioi M := by
     ext x
     simp only [Set.mem_compl_iff, Set.mem_setOf_eq, not_le, Set.mem_Ioi, tanh_lt_tanh_iff]
   have hcompl_P :
-      {p : ℝ × ℝ | Real.tanh p.1 * Real.tanh p.2 ≤ Real.tanh M}ᶜ ⊆
+      {p : ℝ × ℝ | tanh p.1 * tanh p.2 ≤ tanh M}ᶜ ⊆
         (Set.Ioi M ∪ Set.Iio (-M)) ×ˢ (Set.Ioi M ∪ Set.Iio (-M)) := by
     intro p hp
     simp only [Set.mem_compl_iff, Set.mem_setOf_eq, not_le] at hp
-    have htM_pos : 0 < Real.tanh M := by rw [← Real.tanh_zero, tanh_lt_tanh_iff]; exact hMpos
-    have habs_prod : Real.tanh M < |Real.tanh p.1| * |Real.tanh p.2| := by
+    have htM_pos : 0 < tanh M := by rw [← tanh_zero, tanh_lt_tanh_iff]; exact hMpos
+    have habs_prod : tanh M < |tanh p.1| * |tanh p.2| := by
       rw [← abs_mul]
       exact lt_of_lt_of_le hp (le_abs_self _)
-    have h1 : Real.tanh M < |Real.tanh p.1| := by
-      have hle : |Real.tanh p.1| * |Real.tanh p.2| ≤ |Real.tanh p.1| :=
-        mul_le_of_le_one_right (abs_nonneg _) (Real.abs_tanh_lt_one p.2).le
+    have h1 : tanh M < |tanh p.1| := by
+      have hle : |tanh p.1| * |tanh p.2| ≤ |tanh p.1| :=
+        mul_le_of_le_one_right (abs_nonneg _) (abs_tanh_lt_one p.2).le
       exact lt_of_lt_of_le habs_prod hle
-    have h2 : Real.tanh M < |Real.tanh p.2| := by
-      have hle : |Real.tanh p.1| * |Real.tanh p.2| ≤ |Real.tanh p.2| :=
-        mul_le_of_le_one_left (abs_nonneg _) (Real.abs_tanh_lt_one p.1).le
+    have h2 : tanh M < |tanh p.2| := by
+      have hle : |tanh p.1| * |tanh p.2| ≤ |tanh p.2| :=
+        mul_le_of_le_one_left (abs_nonneg _) (abs_tanh_lt_one p.1).le
       exact lt_of_lt_of_le habs_prod hle
     rw [abs_tanh_eq_tanh_abs, tanh_lt_tanh_iff, lt_abs] at h1 h2
     simp only [Set.mem_prod, Set.mem_union, Set.mem_Ioi, Set.mem_Iio]
@@ -561,16 +561,16 @@ private lemma step2_upper_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
   have hR1 := gaussian_Ioi_upper g hg_ne hM2g
   have hR2 := gaussian_Iic_neg_upper g hg_ne hMpos.le
   have hR2' :
-      ENNReal.ofReal (cg * Real.exp (-(M + g) ^ 2 / (2 * g))) ≤
-        ENNReal.ofReal (cg * Real.exp (-(M - g) ^ 2 / (2 * g))) := by
-    refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hcg_pos.le)
+      ENNReal.ofReal (cg * exp (-(M + g) ^ 2 / (2 * g))) ≤
+        ENNReal.ofReal (cg * exp (-(M - g) ^ 2 / (2 * g))) := by
+    refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (exp_le_exp.mpr ?_) hcg_pos.le)
     refine div_le_div_of_nonneg_right ?_ (by positivity)
     rw [neg_le_neg_iff]
     nlinarith [hMpos.le, hgpos.le]
   have hcomb :
-      ENNReal.ofReal (cX * Real.exp (-(M + 1 - gX) ^ 2 / (2 * gX))) ≤
-        (ENNReal.ofReal (cg * Real.exp (-(M - g) ^ 2 / (2 * g))) +
-          ENNReal.ofReal (cg * Real.exp (-(M - g) ^ 2 / (2 * g)))) ^ 2 := by
+      ENNReal.ofReal (cX * exp (-(M + 1 - gX) ^ 2 / (2 * gX))) ≤
+        (ENNReal.ofReal (cg * exp (-(M - g) ^ 2 / (2 * g))) +
+          ENNReal.ofReal (cg * exp (-(M - g) ^ 2 / (2 * g)))) ^ 2 := by
     refine le_trans hL (le_trans hprod_le ?_)
     gcongr
     exact le_trans hR2 hR2'
@@ -578,17 +578,17 @@ private lemma step2_upper_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
     ← two_mul, ← ENNReal.ofReal_pow (by positivity)] at hcomb
   have hreal := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hcomb
   have hR_eq :
-      (2 * (cg * Real.exp (-(M - g) ^ 2 / (2 * g)))) ^ 2 =
-        4 * cg ^ 2 * Real.exp (-(M - g) ^ 2 / g) := by
-    have hexp2 : Real.exp (-(M - g) ^ 2 / (2 * g)) ^ 2 =
-        Real.exp (-(M - g) ^ 2 / g) := by
-      rw [sq, ← Real.exp_add]
+      (2 * (cg * exp (-(M - g) ^ 2 / (2 * g)))) ^ 2 =
+        4 * cg ^ 2 * exp (-(M - g) ^ 2 / g) := by
+    have hexp2 : exp (-(M - g) ^ 2 / (2 * g)) ^ 2 =
+        exp (-(M - g) ^ 2 / g) := by
+      rw [sq, ← exp_add]
       congr 1
       ring
     calc
-      (2 * (cg * Real.exp (-(M - g) ^ 2 / (2 * g)))) ^ 2 =
-          4 * cg ^ 2 * (Real.exp (-(M - g) ^ 2 / (2 * g))) ^ 2 := by ring
-      _ = 4 * cg ^ 2 * Real.exp (-(M - g) ^ 2 / g) := by rw [hexp2]
+      (2 * (cg * exp (-(M - g) ^ 2 / (2 * g)))) ^ 2 =
+          4 * cg ^ 2 * (exp (-(M - g) ^ 2 / (2 * g))) ^ 2 := by ring
+      _ = 4 * cg ^ 2 * exp (-(M - g) ^ 2 / g) := by rw [hexp2]
   rw [hR_eq] at hreal
   have hexp_bound :
       -(M - g) ^ 2 / g + (M + 1 - gX) ^ 2 / (2 * gX) ≤ -R := by
@@ -605,29 +605,29 @@ private lemma step2_upper_bound (g gX : ℝ≥0) (hg : 0 < g) (hgX : 0 < gX)
     have h2 : M * (-d * M + b) ≤ M * (-1) := mul_le_mul_of_nonneg_left h1 hMpos.le
     linarith
   have hmult :
-      cX ≤ 4 * cg ^ 2 * Real.exp (-(M - g) ^ 2 / g + (M + 1 - gX) ^ 2 / (2 * gX)) := by
-    have hpos : 0 < Real.exp ((M + 1 - gX) ^ 2 / (2 * gX)) := Real.exp_pos _
+      cX ≤ 4 * cg ^ 2 * exp (-(M - g) ^ 2 / g + (M + 1 - gX) ^ 2 / (2 * gX)) := by
+    have hpos : 0 < exp ((M + 1 - gX) ^ 2 / (2 * gX)) := exp_pos _
     have hm := mul_le_mul_of_nonneg_right hreal hpos.le
     have hLHS :
-        cX * Real.exp (-(M + 1 - gX) ^ 2 / (2 * gX)) * Real.exp ((M + 1 - gX) ^ 2 / (2 * gX)) =
+        cX * exp (-(M + 1 - gX) ^ 2 / (2 * gX)) * exp ((M + 1 - gX) ^ 2 / (2 * gX)) =
           cX := by
-      rw [mul_assoc, ← Real.exp_add]
+      rw [mul_assoc, ← exp_add]
       have : -(M + 1 - (gX : ℝ)) ^ 2 / (2 * gX) + (M + 1 - gX) ^ 2 / (2 * gX) = 0 := by ring
-      rw [this, Real.exp_zero, mul_one]
+      rw [this, exp_zero, mul_one]
     have hRHS :
-        4 * cg ^ 2 * Real.exp (-(M - g) ^ 2 / g) * Real.exp ((M + 1 - gX) ^ 2 / (2 * gX)) =
-          4 * cg ^ 2 * Real.exp (-(M - g) ^ 2 / g + (M + 1 - gX) ^ 2 / (2 * gX)) := by
-      rw [mul_assoc, ← Real.exp_add]
+        4 * cg ^ 2 * exp (-(M - g) ^ 2 / g) * exp ((M + 1 - gX) ^ 2 / (2 * gX)) =
+          4 * cg ^ 2 * exp (-(M - g) ^ 2 / g + (M + 1 - gX) ^ 2 / (2 * gX)) := by
+      rw [mul_assoc, ← exp_add]
     rw [hLHS, hRHS] at hm
     exact hm
   have hle_R :
-      4 * cg ^ 2 * Real.exp (-(M - g) ^ 2 / g + (M + 1 - gX) ^ 2 / (2 * gX)) ≤
-        4 * cg ^ 2 * Real.exp (-R) :=
-    mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp_bound) (by positivity)
-  have hlt_cX : 4 * cg ^ 2 * Real.exp (-R) < cX := by
-    have hexpR : R + 1 ≤ Real.exp R := Real.add_one_le_exp R
-    have hltR : 4 * cg ^ 2 / cX < Real.exp R := by dsimp [R] at *; linarith
-    rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_iff₀ (Real.exp_pos R)]
+      4 * cg ^ 2 * exp (-(M - g) ^ 2 / g + (M + 1 - gX) ^ 2 / (2 * gX)) ≤
+        4 * cg ^ 2 * exp (-R) :=
+    mul_le_mul_of_nonneg_left (exp_le_exp.mpr hexp_bound) (by positivity)
+  have hlt_cX : 4 * cg ^ 2 * exp (-R) < cX := by
+    have hexpR : R + 1 ≤ exp R := add_one_le_exp R
+    have hltR : 4 * cg ^ 2 / cX < exp R := by dsimp [R] at *; linarith
+    rw [exp_neg, ← div_eq_mul_inv, div_lt_iff₀ (exp_pos R)]
     have := (div_lt_iff₀ hcX_pos).mp hltR
     linarith
   linarith
@@ -637,8 +637,8 @@ theorem disproof :
       ∃ gX : ℝ≥0, 0 < gX ∧
         ∀ t ∈ Set.Ioo (-1 : ℝ) 1,
           ((gaussianReal gY gY).prod (gaussianReal gZ gZ))
-              {p : ℝ × ℝ | Real.tanh p.1 * Real.tanh p.2 ≤ t} ≤
-            gaussianReal gX gX {x : ℝ | Real.tanh x ≤ t}) := by
+              {p : ℝ × ℝ | tanh p.1 * tanh p.2 ≤ t} ≤
+            gaussianReal gX gX {x : ℝ | tanh x ≤ t}) := by
   intro hmain
   let g : ℝ≥0 := ⟨1 / 10000, by norm_num⟩
   have hg : 0 < g := by change (0 : ℝ) < 1 / 10000; norm_num
@@ -657,20 +657,20 @@ theorem disproof :
     intro p hp1 hp2
     linarith [Set.mem_Iio.mp hp1.1, Set.mem_Ioi.mp hp2.1]
   have hmeas_A2 : MeasurableSet A2 := measurableSet_Ioi.prod measurableSet_Iio
-  have hsub0 : A1 ∪ A2 ⊆ {p : ℝ × ℝ | Real.tanh p.1 * Real.tanh p.2 ≤ 0} := by
+  have hsub0 : A1 ∪ A2 ⊆ {p : ℝ × ℝ | tanh p.1 * tanh p.2 ≤ 0} := by
     intro p hp
-    change Real.tanh p.1 * Real.tanh p.2 ≤ 0
+    change tanh p.1 * tanh p.2 ≤ 0
     rcases hp with ⟨hp1, hp2⟩ | ⟨hp1, hp2⟩
-    · have ht1 : Real.tanh p.1 < 0 := by rw [← Real.tanh_zero, tanh_lt_tanh_iff]; exact hp1
-      have ht2 : 0 < Real.tanh p.2 := by rw [← Real.tanh_zero, tanh_lt_tanh_iff]; exact hp2
+    · have ht1 : tanh p.1 < 0 := by rw [← tanh_zero, tanh_lt_tanh_iff]; exact hp1
+      have ht2 : 0 < tanh p.2 := by rw [← tanh_zero, tanh_lt_tanh_iff]; exact hp2
       exact (mul_neg_of_neg_of_pos ht1 ht2).le
-    · have ht1 : 0 < Real.tanh p.1 := by rw [← Real.tanh_zero, tanh_lt_tanh_iff]; exact hp1
-      have ht2 : Real.tanh p.2 < 0 := by rw [← Real.tanh_zero, tanh_lt_tanh_iff]; exact hp2
+    · have ht1 : 0 < tanh p.1 := by rw [← tanh_zero, tanh_lt_tanh_iff]; exact hp1
+      have ht2 : tanh p.2 < 0 := by rw [← tanh_zero, tanh_lt_tanh_iff]; exact hp2
       exact (mul_neg_of_pos_of_neg ht1 ht2).le
-  have hRHS0 : {x : ℝ | Real.tanh x ≤ 0} = Set.Iic 0 := by
+  have hRHS0 : {x : ℝ | tanh x ≤ 0} = Set.Iic 0 := by
     ext x
-    change Real.tanh x ≤ 0 ↔ x ≤ 0
-    nth_rw 1 [← Real.tanh_zero]
+    change tanh x ≤ 0 ↔ x ≤ 0
+    nth_rw 1 [← tanh_zero]
     exact tanh_le_tanh_iff
   rw [hRHS0] at hdom0
   have hLHS_enn :
@@ -706,13 +706,13 @@ theorem disproof :
   have hp_eq := gaussian_Iic_zero_eq_half_sub g hg_ne
   have hq_eq := gaussian_Iic_zero_eq_half_sub gX hgX_ne
   have hpi_gt2 : (2 : ℝ) < √(2 * π) := by
-    have hpi3 : (3 : ℝ) < π := Real.pi_gt_three
-    nth_rw 1 [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]
-    exact Real.sqrt_lt_sqrt (by norm_num) (by linarith)
+    have hpi3 : (3 : ℝ) < π := pi_gt_three
+    nth_rw 1 [← sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]
+    exact sqrt_lt_sqrt (by norm_num) (by linarith)
   have hpi_lt3 : √(2 * π) < 3 := by
-    have hpi4 : π < 4 := Real.pi_lt_four
-    rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 3)]
-    exact Real.sqrt_lt_sqrt (by positivity) (by linarith)
+    have hpi4 : π < 4 := pi_lt_four
+    rw [← sqrt_sq (by norm_num : (0 : ℝ) ≤ 3)]
+    exact sqrt_lt_sqrt (by positivity) (by linarith)
   have hp_diff_nonneg : 0 ≤ 1 / 2 - p := by
     change 0 ≤ 1 / 2 - (gaussianReal (g : ℝ) g (Set.Iic 0)).toReal
     rw [hp_eq]
@@ -727,8 +727,8 @@ theorem disproof :
     have hpt : ∀ x ∈ Set.Ioc (-(g : ℝ)) 0, gaussianPDFReal 0 g x ≤ (√(2 * π * g))⁻¹ := by
       intro x _
       rw [gaussianPDFReal]
-      have hexp : Real.exp (-(x - 0) ^ 2 / (2 * g)) ≤ 1 :=
-        Real.exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (by positivity))
+      have hexp : exp (-(x - 0) ^ 2 / (2 * g)) ≤ 1 :=
+        exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (by positivity))
       simpa using mul_le_of_le_one_right (by positivity) hexp
     have hint :
         ∫ x in Set.Ioc (-(g : ℝ)) 0, gaussianPDFReal 0 g x ≤
@@ -736,18 +736,18 @@ theorem disproof :
       setIntegral_mono_on (integrable_gaussianPDFReal _ _).integrableOn
         (integrableOn_const (hs := measure_Ioc_lt_top.ne)) measurableSet_Ioc hpt
     refine le_trans hint ?_
-    rw [setIntegral_const, smul_eq_mul, Measure.real_def, Real.volume_Ioc,
+    rw [setIntegral_const, smul_eq_mul, Measure.real_def, volume_Ioc,
       ENNReal.toReal_ofReal (by linarith [g.coe_nonneg])]
     have hsqrt_g : √(g : ℝ) = 1 / 100 := by
       rw [hg_coe]
       norm_num
     have hprod_sqrt : √(2 * π * g) = √(2 * π) * √(g : ℝ) :=
-      Real.sqrt_mul (by positivity) (g : ℝ)
+      sqrt_mul (by positivity) (g : ℝ)
     have hval : (0 - -(g : ℝ)) * (√(2 * π * g))⁻¹ = √(g : ℝ) / √(2 * π) := by
       rw [hprod_sqrt, sub_neg_eq_add, zero_add]
-      have hsq : (g : ℝ) = √(g : ℝ) * √(g : ℝ) := (Real.mul_self_sqrt g.coe_nonneg).symm
-      have hne : √(g : ℝ) ≠ 0 := (Real.sqrt_pos.mpr hg).ne'
-      have hpi_ne : √(2 * π) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
+      have hsq : (g : ℝ) = √(g : ℝ) * √(g : ℝ) := (mul_self_sqrt g.coe_nonneg).symm
+      have hne : √(g : ℝ) ≠ 0 := (sqrt_pos.mpr hg).ne'
+      have hpi_ne : √(2 * π) ≠ 0 := (sqrt_pos.mpr (by positivity)).ne'
       nth_rw 1 [hsq]
       field_simp
     rw [hval, hsqrt_g]
@@ -779,32 +779,32 @@ theorem disproof :
           field_simp
         rw [hgX_coe] at h1 h2 ⊢
         linarith
-      have hexp1 : 1 / 2 ≤ Real.exp (-1 / 2 : ℝ) := by
-        have := Real.add_one_le_exp (-1 / 2 : ℝ)
+      have hexp1 : 1 / 2 ≤ exp (-1 / 2 : ℝ) := by
+        have := add_one_le_exp (-1 / 2 : ℝ)
         linarith
-      exact le_trans hexp1 (Real.exp_le_exp.mpr hexp_arg)
+      exact le_trans hexp1 (exp_le_exp.mpr hexp_arg)
     have hint :
         ∫ _ in Set.Ioc (-(gX : ℝ)) 0, (√(2 * π * gX))⁻¹ * (1 / 2) ≤
           ∫ x in Set.Ioc (-(gX : ℝ)) 0, gaussianPDFReal 0 gX x :=
       setIntegral_mono_on (integrableOn_const (hs := measure_Ioc_lt_top.ne))
         (integrable_gaussianPDFReal _ _).integrableOn measurableSet_Ioc hpt
     refine le_trans ?_ hint
-    rw [setIntegral_const, smul_eq_mul, Measure.real_def, Real.volume_Ioc,
+    rw [setIntegral_const, smul_eq_mul, Measure.real_def, volume_Ioc,
       ENNReal.toReal_ofReal (by linarith [gX.coe_nonneg])]
     have hprod_sqrt : √(2 * π * gX) = √(2 * π) * √(gX : ℝ) :=
-      Real.sqrt_mul (by positivity) (gX : ℝ)
+      sqrt_mul (by positivity) (gX : ℝ)
     have hval : (0 - -(gX : ℝ)) * ((√(2 * π * gX))⁻¹ * (1 / 2)) =
         √(gX : ℝ) / √(2 * π) * (1 / 2) := by
       rw [hprod_sqrt, sub_neg_eq_add, zero_add]
-      have hsq : (gX : ℝ) = √(gX : ℝ) * √(gX : ℝ) := (Real.mul_self_sqrt gX.coe_nonneg).symm
-      have hne : √(gX : ℝ) ≠ 0 := (Real.sqrt_pos.mpr hgX).ne'
-      have hpi_ne : √(2 * π) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
+      have hsq : (gX : ℝ) = √(gX : ℝ) * √(gX : ℝ) := (mul_self_sqrt gX.coe_nonneg).symm
+      have hne : √(gX : ℝ) ≠ 0 := (sqrt_pos.mpr hgX).ne'
+      have hpi_ne : √(2 * π) ≠ 0 := (sqrt_pos.mpr (by positivity)).ne'
       nth_rw 1 [hsq]
       field_simp
     rw [hval]
     have hsqrt_lb : (1 / 150 : ℝ) ≤ √(gX : ℝ) := by
-      rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 1 / 150)]
-      apply Real.sqrt_le_sqrt
+      rw [← sqrt_sq (by norm_num : (0 : ℝ) ≤ 1 / 150)]
+      apply sqrt_le_sqrt
       rw [hgX_coe]
       norm_num
     have hdiv : (1 / 150 : ℝ) / 3 ≤ √(gX : ℝ) / √(2 * π) :=

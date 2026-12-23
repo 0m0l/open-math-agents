@@ -149,171 +149,6 @@ theorem card_le_of_marked_family {A : Type*} [Finite A] {n k : ℕ}
 
 end Erdos1160.PresentationCount
 
-namespace Erdos1160.Cancellation
-
-abbrev C₂ := Multiplicative (Fin 2)
-
-lemma c2_square (x : C₂) : x*x=1 := by
-  have h : ∀ t : C₂, t * t = 1 := by decide
-  exact h x
-
-lemma endo_dichotomy (f : C₂ →* C₂) : (∀ x, f x = x) ∨ (∀ x, f x = 1) := by
-  let t : C₂ := Multiplicative.ofAdd 1
-  have exhaust : ∀ x : C₂, x = 1 ∨ x = t := by decide
-  rcases exhaust (f t) with ht | ht
-  · right
-    intro x
-    rcases exhaust x with rfl | rfl
-    · exact map_one _
-    · exact ht
-  · left
-    intro x
-    rcases exhaust x with rfl | rfl
-    · exact map_one _
-    · exact ht
-
-lemma mul_middle {K : Type*} [Group K] {x y u v : K} (h : Commute y u) :
-    (x*y)*(u*v) = (x*u)*(y*v) := by
-  calc
-    _ = x * ((y*u)*v) := by simp [mul_assoc]
-    _ = x * ((u*y)*v) := by rw [h.eq]
-    _ = _ := by simp [mul_assoc]
-
-def pairMul {A K : Type*} [Group A] [Group K] (f g : A →* K)
-    (hc : ∀ x y, Commute (g x) (f y)) : A →* K where
-  toFun x := f x * g x
-  map_one' := by simp
-  map_mul' x y := by simpa only [map_mul] using (mul_middle (x := f x) (v := g y) (hc x y)).symm
-
-lemma common_section {K : Type*} [Group K] (p q : K →* C₂) (s t : C₂ →* K)
-    (hs : ∀ x, p (s x) = x) (ht : ∀ x, q (t x) = x)
-    (sc : ∀ x k, Commute (s x) k) (tc : ∀ x k, Commute (t x) k) :
-    ∃ u : C₂ →* K, (∀ x, p (u x) = x) ∧ (∀ x, q (u x) = x) ∧ (∀ x k, Commute (u x) k) := by
-  rcases endo_dichotomy (q.comp s) with h | h
-  · exact ⟨s,hs,h,sc⟩
-  rcases endo_dichotomy (p.comp t) with j | j
-  · exact ⟨t,j,ht,tc⟩
-  refine ⟨pairMul s t (fun x y => tc x (s y)), ?_, ?_, ?_⟩
-  · intro x
-    change p (s x * t x) = x
-    have htx : p (t x) = 1 := j x
-    simp [hs, htx]
-  · intro x
-    change q (s x * t x) = x
-    have hsx : q (s x) = 1 := h x
-    simp [ht, hsx]
-  · intro x k
-    exact (sc x k).mul_left (tc x k)
-
-def project {K : Type*} [Group K] (p : K →* C₂) (s : C₂ →* K)
-    (sc : ∀ x k, Commute (s x) k) : K →* K :=
-  pairMul (MonoidHom.id K) (s.comp p) (fun x y => sc (p x) y)
-
-lemma project_mem {K : Type*} [Group K] (p : K →* C₂) (s : C₂ →* K)
-    (hs : ∀ x, p (s x) = x) (sc : ∀ x k, Commute (s x) k) (x : K) :
-    project p s sc x ∈ p.ker := by
-  change p (x * s (p x)) = 1
-  rw [map_mul, hs, c2_square]
-
-lemma project_roundtrip {K : Type*} [Group K] (p q : K →* C₂) (s : C₂ →* K)
-    (hp : ∀ x, p (s x) = x) (sc : ∀ x k, Commute (s x) k) (x : K) (hx : p x = 1) :
-    project p s sc (project q s sc x) = x := by
-  change (x * s (q x)) * s (p (x * s (q x))) = x
-  rw [map_mul, hx, one_mul, hp, mul_assoc, ← map_mul, c2_square, map_one, mul_one]
-
-def kernelEquiv {K : Type*} [Group K] (p q : K →* C₂) (s : C₂ →* K)
-    (hp : ∀ x, p (s x) = x) (hq : ∀ x, q (s x) = x) (sc : ∀ x k, Commute (s x) k) :
-    p.ker ≃* q.ker where
-  toFun x := ⟨project q s sc x, project_mem q s hq sc x⟩
-  invFun y := ⟨project p s sc y, project_mem p s hp sc y⟩
-  left_inv x := Subtype.ext (project_roundtrip p q s hp sc x x.property)
-  right_inv y := Subtype.ext (project_roundtrip q p s hq sc y y.property)
-  map_mul' x y := Subtype.ext (map_mul (project q s sc) x.val y.val)
-
-def factorKernel {K H : Type*} [Group K] [Group H] (e : K ≃* H × C₂) :
-    H ≃* ((MonoidHom.snd H C₂).comp e.toMonoidHom).ker where
-  toFun h := ⟨e.symm (h,1), by change (e (e.symm (h,1))).2 = 1; simp⟩
-  invFun x := (e x.val).1
-  left_inv h := by simp
-  right_inv x := by
-    apply Subtype.ext
-    apply e.injective
-    rw [e.apply_symm_apply]
-    exact Prod.ext rfl x.property.symm
-  map_mul' h k := by
-    apply Subtype.ext
-    exact map_mul e.symm (h,1) (k,1)
-
-def sectionOfEquiv {K H : Type*} [Group K] [Group H] (e : K ≃* H × C₂) : C₂ →* K :=
-  e.symm.toMonoidHom.comp (MonoidHom.inr H C₂)
-
-lemma sectionOfEquiv_right {K H : Type*} [Group K] [Group H] (e : K ≃* H × C₂) (z : C₂) :
-    ((MonoidHom.snd H C₂).comp e.toMonoidHom) (sectionOfEquiv e z) = z := by
-  change (e (e.symm (1,z))).2 = z
-  simp
-
-lemma sectionOfEquiv_central {K H : Type*} [Group K] [Group H] (e : K ≃* H × C₂) (z : C₂) (k : K) :
-    Commute (sectionOfEquiv e z) k := by
-  apply e.injective
-  change e (e.symm (1,z) * k) = e (k * e.symm (1,z))
-  simp only [map_mul, e.apply_symm_apply]
-  apply Prod.ext
-  · simp
-  · simp [mul_comm]
-
-theorem c2_cancel {G H : Type*} [Group G] [Group H] (e : G × C₂ ≃* H × C₂) :
-    Nonempty (G ≃* H) := by
-  let i := MulEquiv.refl (G × C₂)
-  let p := (MonoidHom.snd G C₂).comp i.toMonoidHom
-  let q := (MonoidHom.snd H C₂).comp e.toMonoidHom
-  obtain ⟨s,hp,hq,hc⟩ := common_section p q (sectionOfEquiv i) (sectionOfEquiv e)
-    (sectionOfEquiv_right i) (sectionOfEquiv_right e)
-    (sectionOfEquiv_central i) (sectionOfEquiv_central e)
-  exact ⟨((factorKernel i).trans (kernelEquiv p q s hp hq hc)).trans (factorKernel e).symm⟩
-
-end Erdos1160.Cancellation
-
-namespace Erdos1160.Cancellation
-
-open CategoryTheory
-open Erdos1160.Tables
-
-abbrev GroupClass := Quotient (isIsomorphicSetoid FiniteGrp.{0})
-
-def withC2 (G : FiniteGrp.{0}) : FiniteGrp.{0} := FiniteGrp.of (G × C₂)
-
-def doubleClass : GroupClass → GroupClass :=
-  Quotient.map withC2 (by
-    rintro G H ⟨i⟩
-    let e : G ≃* H := ((inducedFunctor FiniteGrp.toGrp).mapIso i).groupIsoToMulEquiv
-    let f : withC2 G ≃* withC2 H := e.prodCongr (MulEquiv.refl C₂)
-    exact ⟨InducedCategory.isoMk (F := FiniteGrp.toGrp) f.toGrpIso⟩)
-
-lemma doubleClass_injective : Function.Injective doubleClass := by
-  intro x y
-  induction x, y using Quotient.inductionOn₂ with
-  | _ G H =>
-    intro h
-    obtain ⟨i⟩ := Quotient.exact (show Quotient.mk _ (withC2 G) = Quotient.mk _ (withC2 H) from h)
-    let f : G × C₂ ≃* H × C₂ := ((inducedFunctor FiniteGrp.toGrp).mapIso i).groupIsoToMulEquiv
-    obtain ⟨e⟩ := c2_cancel f
-    exact Quotient.sound ⟨InducedCategory.isoMk (F := FiniteGrp.toGrp) e.toGrpIso⟩
-
-lemma doubleClass_maps (n : ℕ) : Set.MapsTo doubleClass (orderClasses n) (orderClasses (n * 2)) := by
-  rintro _ ⟨G,hG,rfl⟩
-  refine ⟨withC2 G, ?_, rfl⟩
-  change Nat.card (G × C₂) = n * 2
-  rw [Nat.card_prod, show Nat.card G = n from hG]
-  exact congrArg (n * ·) (Nat.card_fin 2)
-
-theorem g_le_g_double (n : ℕ) : g n ≤ g (n * 2) :=
-  Set.ncard_le_ncard_of_injOn doubleClass (doubleClass_maps n)
-    (Set.injOn_of_injective doubleClass_injective) (orderClasses_finite _)
-
-theorem g_two_pow_mono (m : ℕ) : g (2 ^ m) ≤ g (2 ^ (m + 1)) := by
-  simpa only [pow_succ] using g_le_g_double (2 ^ m)
-
-end Erdos1160.Cancellation
 
 namespace Erdos1160Growth
 
@@ -623,36 +458,21 @@ theorem abelian_contribution_le (m : ℕ) :
 
 end Erdos1160.Abelian
 
-namespace Erdos1160.Abelian
-
-/-- Doubling the total abelian contribution still stays below the preceding dyadic count. -/
-theorem twice_abelian_le_previous (m : ℕ) (hm : 100 ≤ m) :
-    2 * (∑ n ∈ Finset.Ico 1 (2 ^ m), (classesAt n).ncard) ≤ g (2 ^ (m - 1)) := by
+theorem OMA.solution : OMA.R_Erdos1160_erdos_1160_variants_sum_R1_H1_R1.H1 := by
+  refine Filter.eventually_atTop.mpr ⟨100, fun m hm => ?_⟩
   let d := (m - 1) / 3
-  have hd : 33 ≤ d := by dsimp [d]; omega
-  have hmono : 3*d ≤ m - 1 := by dsimp [d]; omega
-  have hu : m ≤ 3*d + 3 := by dsimp [d]; omega
+  have hd : 33 ≤ d := by omega
+  have hu : m ≤ 3*d + 3 := by omega
   have hh := Nat.mul_le_mul hu hu
   have hh' := Nat.mul_le_mul_right (d*d) hd
   have hh'' := Nat.mul_le_mul_right d hd
   have hs : (m*m+m+1) + 9*d^2 ≤ d^3 := by nlinarith
-  have hl := Erdos1160Growth.TensorFamily.cubic_parameter_lower d
-  have hp : 2^(m*m+m+1) * 2^(9*d^2) ≤ g (2^(3*d)) * 2^(9*d^2) := by
+  have hp : 2^(m*m+m+1) * 2^(9*d^2) ≤ Erdos1160.g (2^(3*d)) * 2^(9*d^2) := by
     rw [← pow_add]
-    exact (Nat.pow_le_pow_right (by decide) hs).trans hl
-  have hcancel : 2^(m*m+m+1) ≤ g (2^(3*d)) :=
-    Nat.le_of_mul_le_mul_right hp (by positivity)
+    exact (Nat.pow_le_pow_right (by decide) hs).trans (Erdos1160Growth.TensorFamily.cubic_parameter_lower d)
   calc
-    _ ≤ 2 * 2 ^ (m*m+m) := Nat.mul_le_mul_left _ (abelian_contribution_le m)
+    _ ≤ 2 * 2 ^ (m*m+m) := Nat.mul_le_mul_left _ (Erdos1160.Abelian.abelian_contribution_le m)
     _ = 2 ^ (m*m+m+1) := by rw [pow_succ, Nat.mul_comm]
-    _ ≤ g (2 ^ (m-1)) := hcancel.trans
-      (monotone_nat_of_le_succ Erdos1160.Cancellation.g_two_pow_mono hmono)
-
-end Erdos1160.Abelian
-
-theorem OMA.solution : OMA.R_Erdos1160_erdos_1160_variants_sum_R1_H1_R1.H1 := by
-  apply Filter.eventually_atTop.mpr
-  refine ⟨100, fun m hm => ?_⟩
-  have hs : m - 1 ∈ Finset.range m := Finset.mem_range.mpr (by omega)
-  exact (Erdos1160.Abelian.twice_abelian_le_previous m hm).trans
-    (Finset.single_le_sum (f := fun k => Erdos1160.g (2 ^ k)) (fun _ _ => Nat.zero_le _) hs)
+    _ ≤ Erdos1160.g (2^(3*d)) := Nat.le_of_mul_le_mul_right hp (by positivity)
+    _ ≤ _ := Finset.single_le_sum (f := fun k => Erdos1160.g (2 ^ k)) (fun _ _ => Nat.zero_le _)
+      (Finset.mem_range.mpr (by omega))

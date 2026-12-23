@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOL = ROOT / 'tools/land_audit.py'
@@ -1704,7 +1705,8 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
     wfy6 = yaml.safe_load((ROOT / '.github/workflows/land-audit.yml').read_text())
     jobs6 = wfy6['jobs']
     pj = jobs6.get('pending', {})
-    prun = '\n'.join(x.get('run', '') for x in pj.get('steps', []))
+    # (its first step reads main's files: run on its own in round 12 (4))
+    prun = '\n'.join(x.get('run', '') for x in pj.get('steps', []) if 'read_tree.sh' not in x.get('run', ''))
     grp = lambda j_: (j_.get('concurrency') or {}).get('group')
     check6b(pj and 'needs' not in pj and 'land_audit_stop.sh' in prun and 'mode .github/land-audit' in prun
             and not any('download-artifact' in str(x.get('uses')) for x in pj.get('steps', []))
@@ -1731,7 +1733,7 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
         rt6 = fx / f'r6b-rt{k_}'
         rt6.mkdir()
         before = origin_main()
-        r = sh('bash', '-c', '\n'.join(x.get('run', '') for x in pj.get('steps', []) if x.get('run')) or 'exit 9', cwd=ws5,
+        r = sh('bash', '-c', prun or 'exit 9', cwd=ws5,
                env=dict(os.environ, RUNNER_TEMP=str(rt6), GITHUB_WORKSPACE=str(ws5), REPO='o/r', RUN_URL='R6A',
                         OMA_APP_ID='', OMA_APP_KEY=''), ok=False)
         if r.returncode:
@@ -2096,6 +2098,338 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
     leftover = sh('git', '-C', str(ws), 'status', '--porcelain', '--untracked-files=all').stdout.strip()
     check10(not leftover, f'(r11) audit: the prerequisites put back: {leftover}')
     print(f'round 10: {len(R10)} failed')
+
+    # ==== round 12: GitHub refuses Git reads (HTTP 429) =============================================================
+    # A stand-in git refuses the first REFUSE commands that name REFUSE_ARG, with GitHub's words or a dropped
+    # connection's. Every read of the audit is asked again; what is still refused stays a fault, never a verdict.
+    R12 = []
+
+    def check12(cond, msg):
+        check(cond, msg)
+        if not cond:
+            R12.append(msg)
+
+    rg = fx / 'r12bin'
+    rg.mkdir()
+    (rg / 'git').write_text(f'''#!/usr/bin/env bash
+if [[ " $* " == *" $REFUSE_ARG "* || " $* " == *" ${{REFUSE_ALSO:-$REFUSE_ARG}} "* ]]; then
+  echo "$*" >> "$REFUSE_LOG"
+  [[ -z ${{REFUSE_AFTER:-}} ]] || {real_git} "$@"   # (done, but its answer lost)
+  if (( $(wc -l < "$REFUSE_LOG") <= REFUSE )); then echo "${{REFUSAL:-error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429}}" >&2; exit 128; fi
+fi
+exec {real_git} "$@"
+''')
+    (rg / 'sleep').write_text('#!/usr/bin/env bash\necho "$1" >> "$REFUSE_LOG.waits"\n')
+    for n_ in ('git', 'sleep'):
+        os.chmod(rg / n_, 0o755)
+    k12 = [0]
+
+    def refusing(arg, times, base=None, **more):
+        k12[0] += 1
+        log_ = fx / f'r12log{k12[0]}'
+        log_.write_text('')
+        return dict(base or os.environ, PATH=f"{rg}:{os.environ['PATH']}", REFUSE_ARG=arg, REFUSE=str(times),
+                    REFUSE_LOG=str(log_), **more), log_
+    tries12 = lambda log_: len(read(log_).splitlines())
+
+    # (1) fetch-main: a refused fetch, the first one or a deepening, is asked again; refused to the end: exit 1
+    for arg, times, want_rc in (('--depth', 2, 0), ('--deepen', 3, 0), ('--deepen', 99, 1)):
+        m12 = fx / f'r12m{k12[0]}.git'
+        sh('git', 'init', '-q', '--bare', str(m12))
+        e12, l12 = refusing(arg, times)
+        r = run5('fetch-main', '--repo', str(m12), '--url', f'file://{sm}', '--problem', str(fx / 'r12fp'), '--depth', '1',
+                 '--want', sm_root, env=e12, timeout=60)
+        reached = sh('git', '-C', str(m12), 'merge-base', '--is-ancestor', sm_root, 'main', ok=False).returncode == 0
+        check12(r.returncode == want_rc and reached == (want_rc == 0) and tries12(l12) >= min(times + 1, 12),
+                f'(1) fetch-main, {arg} refused {times} times: {r.returncode} {reached} {tries12(l12)} {r.stderr[-300:]}')
+
+    # (2) audit: each kind of read refused twice gives the stock check's own word; refused to the end: a fault, whatever
+    # the file is; a failure that is no refusal is not asked again
+    cur12 = main_now()
+    ca12 = land({'statements/y1.lean': 'y1\n', 'proofs/y1.lean': 'ACCEPT\n'},
+                '[site] 1 files (claim y1)\n\nReceipt: 1 proofs/y1.lean a\nLand-audit: leanfast proofs/y1.lean\n')
+    cr12 = land({'statements/y2.lean': 'y2\n', 'proofs/y2.lean': 'REJECT\n'},
+                '[site] 1 files (claim y2)\n\nReceipt: 1 proofs/y2.lean a\nLand-audit: leanfast proofs/y2.lean\n')
+    sh('git', '-C', str(mirror), 'fetch', '-q', 'origin', '+main:main')
+    st12, p12 = fx / 'r12st', fx / 'r12p'
+    st12.mkdir()
+    (st12 / 'cursor').write_text(cur12 + '\n')
+    run_tool('plan', '--repo', str(mirror), '--state', str(st12), '--out', str(p12), '--main', main_now(), '--per-job', '1', '--now', '9000')
+    plan12 = {x['commit']: x for x in la.jsonl(p12 / 'plan.jsonl')}
+    check12(set(plan12) == {ca12, cr12}, f'(2) plan: {plan12}')
+
+    def audit12(commit, arg, times, planned=None, **more):
+        dir_, plan_ = planned or (p12, plan12)
+        e_, l_ = refusing(arg, times, env, **more)
+        out_ = fx / f'r12res{k12[0]}.jsonl'
+        r_ = run_tool('audit', '--ws', str(ws), '--plan', str(dir_ / 'plan.jsonl'), '--shard', str(plan_[commit]['shard']),
+                      '--results', str(out_), '--work', str(fx / 'work'), '--pin', str(fx / 'pin'), '--bwrap', str(bwrap), env=e_)
+        return r_.returncode, (la.jsonl(out_) or [{}])[0].get('cls'), tries12(l_)
+    for arg in ('fetch', 'checkout', 'show', 'cat-file', 'restore'):
+        got12 = audit12(ca12, arg, 2), audit12(cr12, arg, 2)
+        check12(got12[0][:2] == (0, 'accepted') and got12[1][:2] == (3, 'rejected') and got12[0][2] >= 3,
+                f'(2) audit: {arg} refused twice: the stock check\'s own word: {got12}')
+        got12 = audit12(ca12, arg, 99), audit12(cr12, arg, 99)
+        check12(all(g[:2] == (0, 'fault') and g[2] == 6 for g in got12), f'(2) audit: {arg} refused to the end: a fault: {got12}')
+    got12 = audit12(ca12, 'fetch', 1, REFUSAL='fatal: remote error: upload-pack: not our ref')
+    check12(got12 == (0, 'fault', 1), f'(2) audit: another failure is not asked again: {got12}')
+    # (a rejection whose prerequisite changed since the server's check: its two reads at the server's main, and the one
+    # that puts the landing's prerequisites back, refused: asked again; refused to the end: a fault)
+    ey12 = land({'statements/y3.lean': 'y3\n'}, 'statements y3 (round 12)', env=base_env)
+    cur12b = land({'statements/y3.lean': 'y3 changed\n'}, 'statements y3 changed (round 12)', env=base_env)
+    cp12 = land({'proofs/y3.lean': 'NEEDORIG\n'}, '[site] 1 files (claim y3)\n\nReceipt: 1 proofs/y3.lean a\n'
+                f'Land-audit: leanfast proofs/y3.lean {ey12}\n')
+    sh('git', '-C', str(mirror), 'fetch', '-q', 'origin', '+main:main')
+    st12b, p12b = fx / 'r12stb', fx / 'r12pb'
+    st12b.mkdir()
+    (st12b / 'cursor').write_text(cur12b + '\n')
+    run_tool('plan', '--repo', str(mirror), '--state', str(st12b), '--out', str(p12b), '--main', main_now(), '--per-job', '1', '--now', '9000')
+    plan12b = {x['commit']: x for x in la.jsonl(p12b / 'plan.jsonl')}
+    check12(plan12b.get(cp12, {}).get('env') == ey12, f'(2) plan: the server\'s main named: {plan12b}')
+    for arg in (ey12, f'--source={ey12}', '--source=HEAD'):
+        got12 = [audit12(cp12, arg, t_, planned=(p12b, plan12b)) for t_ in (0, 2, 99)]
+        check12([g[:2] for g in got12] == [(0, 'prereq-changed')] * 2 + [(0, 'fault')] and got12[1][2] >= 3 and got12[2][2] == 4,
+                f'(2) audit: {arg[:20]} (the changed prerequisites) refused 0, 2, 99 times: {got12}')
+    # (the landing's prerequisites could not be put back: the next file's checkout does it)
+    got12 = audit12(ca12, 'none', 0)
+    check12(got12[:2] == (0, 'accepted'), f'(2) audit: the next file: {got12}')
+    leftover = sh('git', '-C', str(ws), 'status', '--porcelain', '--untracked-files=all').stdout.strip()
+    check12(not leftover, f'(2) audit: files left in the checkout: {leftover}')
+
+    # (2b) after days without a run: a landing over 72 h old is never forgotten while a census is not read yet (said, the
+    # run red), nor an old accept while main is not read to its end; with every census read, both are, as before
+    h90, h91 = head_commit('h90'), head_commit('h91')
+    cur90 = main_now()
+    c90 = land({'statements/y8.lean': 'y8\n'}, 'statements/y8.lean (#90)', second=h90)
+    c91 = land({'statements/y9.lean': 'y9\n'}, 'statements/y9.lean (#91)', second=h91)
+    sh('git', '-C', str(mirror), 'fetch', '-q', 'origin', '+main:main')
+    late12 = int(_t.time()) + 73 * 3600
+    cen12 = fx / 'r12census.jsonl'
+    cen12.write_text(''.join(json.dumps(dict(pr=n_, head=h_, verdict='accepted', checker='remote', t=late12 - 73 * 3600)) + '\n'
+                             for n_, h_ in ((90, h90), (91, h91))))
+
+    def plan12b_(st_, name, left, *more):
+        out_ = fx / name
+        if left is not None:
+            (st_ / 'census-left').write_text(left + '\n')
+        r_ = run_tool('plan', '--repo', str(mirror), '--state', str(st_), '--out', str(out_), '--main', main_now(), '--now', str(late12), *more)
+        return out_, r_, {x['commit'] for x in la.jsonl(out_ / 'queue.jsonl')}, {x['pr'] for x in la.jsonl(out_ / 'prs.jsonl')}
+    for left in ('7', 'unknown'):
+        st90 = fx / f'r12st90{left}'
+        st90.mkdir()
+        (st90 / 'cursor').write_text(cur90 + '\n')
+        o90, r, q90, kept90 = plan12b_(st90, f'r12p90{left}', left)
+        check12(r.returncode == 0 and not q90 and kept90 == {90, 91} and f'{left} census files are not read yet: 2 pull' in read(o90 / 'census-problem.txt')
+                and '::error' in r.stderr and not (o90 / 'census-left').exists(),
+                f'(2b) plan, {left} censuses unread: old landings kept, said: {q90} {kept90} {read(o90 / "census-problem.txt")!r} {r.stderr[-300:]}')
+        (o90 / 'census-problem.txt').unlink()   # (this run's word: the state branch does not keep it)
+        o91, r, q90, kept90 = plan12b_(o90, f'r12p91{left}', '0', '--state-present', '--census', str(cen12))
+        check12(r.returncode == 0 and q90 == {c90, c91} and not kept90 and not (o91 / 'census-problem.txt').exists(),
+                f'(2b) plan, the census read then: both queued: {q90} {kept90} {r.stderr[-300:]}')
+    st90 = fx / 'r12st90c'
+    st90.mkdir()
+    (st90 / 'cursor').write_text(cur90 + '\n')
+    o90, r, q90, kept90 = plan12b_(st90, 'r12p90c', '0', '--scan-max', '1', '--census', str(cen12))
+    o91, r, q91, kept91 = plan12b_(o90, 'r12p91c', None, '--state-present')
+    check12(q90 == {c90} and q91 == {c90, c91} and not kept91 and not la.jsonl(o91 / 'remote.jsonl'),
+            f'(2b) plan, main read in two runs: the old accept waits for its landing: {q90} {q91} {kept91}')
+    check12(' --out "$T/census" --max 150\n' in read(ROOT / '.github/workflows/land-audit.yml'), '(2b) the workflow reads 150 censuses a run')
+    (stc1 / 'census-seen.json').write_text('{}\n')
+    for more, left in ((['--max', '1'], '4'), (['--budget', '-1'], '5'), ([], '0'), (['--gh', 'false'], 'unknown')):
+        run_tool('census-fetch', '--repo-name', 'o/r', '--state', str(stc1), '--out', str(fx / 'r12cen'), '--now', '100000',
+                 '--tries', '1', *(more if '--gh' in more else ['--gh', str(ghd / 'gh'), *more]))
+        check12(read(stc1 / 'census-left').strip() == left, f'(2b) census-fetch {more[:1]}: {read(stc1 / "census-left")!r} left')
+
+    # (3) save-state: a read or a push that fails is tried again on the branch's tip as it is then, without force
+    tip12 = lambda: sh('git', '--git-dir', str(origin), 'rev-parse', 'refs/heads/land-audit-state').stdout.strip()
+    dropped = 'send-pack: unexpected disconnect while reading sideband packet\nfatal: the remote end hung up unexpectedly'
+    for arg, times, saved in (('push', 1, True), ('fetch', 4, True), ('push', 99, False), ('fetch', 99, False)):
+        before = tip12()
+        # (the branch not read is never "no branch": the ls-remote that tells them apart is refused too)
+        e12, l12 = refusing(arg, times, REFUSAL=dropped, **({'REFUSE_ALSO': 'ls-remote'} if arg == 'fetch' else {}))
+        r = run5('save-state', '--repo', str(rec), '--dir', str(p12), '--message', f'round 12 ({arg} {times})', env=e12)
+        after = tip12()
+        ok12 = (r.returncode == 0 and sh('git', '--git-dir', str(origin), 'rev-parse', f'{after}^').stdout.strip() == before
+                if saved else r.returncode == 1 and after == before)
+        check12(ok12 and tries12(l12) >= min(times + 1, 12) and '--force' not in read(l12) and ' +' not in (read(l12) if arg == 'push' else ''),
+                f'(3) save-state, {arg} failed {times} times: {r.returncode} {before[:8]} {after[:8]} {read(l12)[-300:]} {r.stderr[-300:]}')
+
+    # (a push done whose answer was lost: saved again on top of itself, the same files; the birth tag's reads hanging or
+    # refused after the push: saved, once)
+    e12, l12 = refusing('push', 1, REFUSAL=dropped, REFUSE_AFTER='1')
+    r = run5('save-state', '--repo', str(rec), '--dir', str(p12), '--message', 'round 12 (answer lost)', env=e12)
+    trees12 = sh('git', '--git-dir', str(origin), 'log', '-2', '--format=%T %s', 'refs/heads/land-audit-state').stdout.split('\n')
+    check12(r.returncode == 0 and trees12[0] == trees12[1] and 'answer lost' in trees12[0], f'(3) save-state, a push whose answer was lost: {r.returncode} {trees12}')
+    real_run, before = la.subprocess.run, tip12()
+
+    def tag_hangs(cmd, *a, **k):
+        if 'ls-remote' in cmd and la.BORN_TAG in cmd:
+            raise subprocess.TimeoutExpired(cmd, 120)
+        return real_run(cmd, *a, **k)
+    la.subprocess.run = tag_hangs
+    try:
+        rc12 = la.save_state(types.SimpleNamespace(repo=str(rec), dir=str(p12), branch='land-audit-state', message='round 12 (tag)', tries=3, budget=600))
+    finally:
+        la.subprocess.run = real_run
+    check12(rc12 == 0 and sh('git', '--git-dir', str(origin), 'rev-parse', f'{tip12()}^').stdout.strip() == before,
+            f'(3) save-state, the birth tag not read: saved, once: {rc12}')
+
+    # (a fetch that hangs once its shallow.lock is taken: stopped so that Git removes the lock, and asked again; both
+    # save-state and fetch-main)
+    hb = fx / 'r12hang'
+    hb.mkdir()
+    (hb / 'upload').write_text(f'''#!/usr/bin/env bash
+{real_git} upload-pack "$@" | python3 -Iuc '
+import os, time
+seen = b""
+while b"packfile" not in seen:
+    part = os.read(0, 1)
+    if not part: raise SystemExit
+    seen += part
+    os.write(1, part)
+open(os.environ["HANG_AT"], "a").write("x")
+time.sleep(40)'
+''')
+    (hb / 'git').write_text(f'''#!/usr/bin/env bash
+if [[ " $* " == *" fetch "* && ! -s $HANG_AT ]]; then
+  a=(); for x in "$@"; do a+=("$x"); [[ $x != fetch ]] || a+=("--upload-pack=$HANG_UPLOAD"); done
+  exec {real_git} "${{a[@]}}"
+fi
+exec {real_git} "$@"
+''')
+    for n_ in ('git', 'upload'):
+        os.chmod(hb / n_, 0o755)
+    hang_env = lambda name: dict(PATH=f"{hb}:{os.environ['PATH']}", HANG_AT=str(hb / name), HANG_UPLOAD=str(hb / 'upload'),
+                                 GIT_PROTOCOL='version=2')
+    old_env, old_s, before = dict(os.environ), la.STATE_FETCH_S, tip12()
+    os.environ.update(hang_env('at-save'))
+    la.STATE_FETCH_S = 8
+    try:
+        rc12 = la.save_state(types.SimpleNamespace(repo=str(rec), dir=str(p12), branch='land-audit-state', message='round 12 (hang)', tries=3, budget=600))
+    finally:
+        os.environ.clear()
+        os.environ.update(old_env)
+        la.STATE_FETCH_S = old_s
+    check12(read(hb / 'at-save') == 'x' and rc12 == 0 and sh('git', '--git-dir', str(origin), 'rev-parse', f'{tip12()}^').stdout.strip() == before
+            and not (rec / '.git/shallow.lock').exists(), f'(3) save-state, a fetch that hung with its lock: {rc12} {read(hb / "at-save")!r}')
+    m12 = fx / 'r12hang.git'
+    sh('git', 'init', '-q', '--bare', str(m12))
+    r = run5('fetch-main', '--repo', str(m12), '--url', f'file://{sm}', '--problem', str(fx / 'r12fp'), '--depth', '1', '--timeout', '8',
+             '--tries', '3', '--want', sm_root, env=dict(os.environ, **hang_env('at-main')), timeout=120)
+    check12(read(hb / 'at-main') == 'x' and r.returncode == 0 and 'timed out' in r.stderr and not (m12 / 'shallow.lock').exists()
+            and sh('git', '-C', str(m12), 'merge-base', '--is-ancestor', sm_root, 'main', ok=False).returncode == 0,
+            f'(1) fetch-main, a fetch that hung with its lock: {r.returncode} {read(hb / "at-main")!r} {r.stderr[-400:]}')
+
+    # (3b) the two steps that try a pending stop, as written: the state branch's read refused, then given: nothing pending
+    # there; refused to the end: red (early) or said, the run red (record), never taken for "no state branch"
+    wf12 = yaml.safe_load((ROOT / '.github/workflows/land-audit.yml').read_text())
+    (ws5 / '.github/land-audit').write_text('on\n')
+    for job, times, want_rc, want_failed in (('pending', 4, 0, ''), ('record', 4, 0, ''), ('pending', 99, 1, ''), ('record', 99, 0, '1')):
+        run12 = next(x['run'] for x in wf12['jobs'][job]['steps'] if 'refs/land-audit/pend' in str(x.get('run')))
+        e12, l12 = refusing('fetch', times, REFUSE_ALSO='ls-remote', REPO='o/r', RUN_URL='R12', OMA_APP_ID='', OMA_APP_KEY='')
+        e12['RUNNER_TEMP'] = str(fx / f'r12rt{k12[0]}')
+        (fx / f'r12rt{k12[0]}').mkdir()
+        r = sh('bash', '-c', run12, cwd=ws5, env=e12, ok=False)
+        check12(r.returncode == want_rc and read(fx / f'r12rt{k12[0]}/pend/failed').strip() == want_failed
+                and tries12(l12) == (5 if times == 4 else 12),
+                f'(3b) {job}, the state branch refused {times} times: {r.returncode} {tries12(l12)} {r.stdout[-300:]} {r.stderr[-300:]}')
+
+    # (a stop pending there, in a repository that reads files on demand, as the jobs' are: the fetch brings it, no other
+    # read; and when Git cannot give the file although the branch has it: red or said, never "nothing pending")
+    stp12 = fx / 'r12stp'
+    stp12.mkdir()
+    (stp12 / 'cursor').write_text(c1 + '\n')
+    (stp12 / 'stop-pending.json').write_text(json.dumps(dict(mm, commit=c1, path='proofs/r12.lean', t=int(_t.time()))) + '\n')
+    run5('save-state', '--repo', str(rec), '--dir', str(stp12), '--message', 'a stop pending (round 12)')
+    for job, arg, times, want_rc, want_failed, want_read in (('pending', 'show', 0, 0, '', True), ('record', 'show', 0, 0, '', True),
+                                                             ('pending', 'show', 2, 0, '', True), ('record', 'show', 2, 0, '', True),
+                                                             ('pending', 'show', 99, 1, '', False), ('record', 'show', 99, 0, '1', False),
+                                                             ('pending', 'ls-tree', 99, 1, '', False), ('record', 'ls-tree', 99, 0, '1', False)):
+        run12 = next(x['run'] for x in wf12['jobs'][job]['steps'] if 'refs/land-audit/pend' in str(x.get('run')))
+        part12 = fx / f'r12part{k12[0]}'   # (a partial clone; the stop itself replaced: only its call is noted)
+        sh('git', 'clone', '-q', '--filter=blob:none', '--depth', '1', f'file://{origin}', str(part12))
+        (part12 / '.github').mkdir(exist_ok=True)
+        (part12 / '.github/land-audit').write_text('on\n')
+        shutil.copy(TOOL, part12 / 'tools/land_audit.py')
+        (part12 / 'tools/land_audit_stop.sh').write_text('cp "$1" "$RUNNER_TEMP/called"; mkdir -p "$2"\n')
+        rt12 = fx / f'r12part{k12[0]}-rt'
+        rt12.mkdir()
+        e12, l12 = refusing(arg, times, REPO='o/r', RUN_URL='R12', OMA_APP_ID='', OMA_APP_KEY='', RUNNER_TEMP=str(rt12),
+                            GIT_NO_LAZY_FETCH='1')
+        r = sh('bash', '-c', run12, cwd=part12, env=e12, ok=False)
+        check12(r.returncode == want_rc and read(rt12 / 'pend/failed').strip() == want_failed
+                and read(rt12 / 'called') == (read(stp12 / 'stop-pending.json') if want_read else ''),
+                f'(3b) {job}, a stop pending, {arg} refused {times} times: {r.returncode} {read(rt12 / "called")!r} {r.stdout[-300:]} {r.stderr[-300:]}')
+
+    # (4) the workflow's own steps that read main's files, run as written, the first two Git reads refused: the files are
+    # those of the checkout they replace; only pending and record keep the job's token for later, in the repository's
+    # configuration; the jobs that run or plan files keep none
+    check12('uses: actions/checkout' not in (ROOT / '.github/workflows/land-audit.yml').read_text(), '(4) workflow: a single-try checkout is left')
+    (rg / 'curl').write_text(f'''#!/usr/bin/env bash
+grep -qx 'header = "Authorization: Bearer job-token-12"' || exit 9
+o=; for a in "$@"; do [[ $p == -o ]] && o=$a; p=$a; done
+case ${{@: -1}} in
+  https://api.invalid/repos/o/r/commits/main) {real_git} --git-dir "$SRV12" rev-parse main ;;
+  https://api.invalid/repos/o/r/contents/.github/read_tree.sh\\?ref=*) cp "{ROOT}/.github/read_tree.sh" "$o" ;;
+  *) exit 22 ;;
+esac
+''')
+    os.chmod(rg / 'curl', 0o755)
+    srv12 = fx / 'srv12/o/r'
+    srv12.parent.mkdir(parents=True)
+    land({'tools/land_audit.py': 'x\n', 'tools/land_audit_stop.sh': 'x\n', 'tools/sub/t.py': 't\n', 'reductions/a/r.lean': 'r\n',
+          'README.md': 'root\n', 'content/c.json': 'c\n', '.github/w.yml': 'w\n'}, 'files (round 12)', env=base_env)
+    sh('git', 'clone', '-q', '--bare', f'file://{origin}', str(srv12))
+    for k_, v_ in (('uploadpack.allowFilter', 'true'), ('uploadpack.allowAnySHA1InWant', 'true')):
+        sh('git', '-C', str(srv12), 'config', k_, v_)
+    here12 = sh('git', '-C', str(srv12), 'ls-tree', '-r', '--name-only', 'main').stdout.split()
+    want12 = dict(pending=['.github/land-audit', 'tools/land_audit.py', 'tools/land_audit_stop.sh'],
+                  plan=['.github/land-audit', 'tools/land_audit.py'],
+                  record=['tools/land_audit.py', 'tools/land_audit_stop.sh'],
+                  audit=[p_ for p_ in here12 if '/' not in p_ or p_.split('/')[0] in ('tools', 'data', 'statements', 'reductions')])
+    for job, want_files in want12.items():
+        steps12 = wf12['jobs'][job]['steps']
+        read12 = [x for x in steps12 if 'read_tree.sh' in str(x.get('run'))]
+        check12(len(read12) == 1 and steps12[0] is read12[0] and set(read12[0]['env']) == {'GH_TOKEN', 'PATTERNS', 'READ_MAX'}
+                and wf12['jobs'][job]['timeout-minutes'] >= 75, f'(4) workflow, {job}: main read first, once, with room for it')
+        d12, t12 = fx / f'r12-{job}', fx / f'r12-{job}-tmp'
+        d12.mkdir()
+        t12.mkdir()
+        e12, l12 = refusing('fetch', 2, dict(base_env), GH_TOKEN='job-token-12', PATTERNS=read12[0]['env']['PATTERNS'],
+                            GITHUB_REPOSITORY='o/r', GITHUB_SHA='0' * 40, GITHUB_SERVER_URL=f'file://{fx}/srv12',
+                            GITHUB_API_URL='https://api.invalid', RUNNER_TEMP=str(t12), SRV12=str(srv12))
+        r = sh('bash', '-c', read12[0]['run'], cwd=d12, env=e12, ok=False)
+        files12 = sorted(str(p_.relative_to(d12)) for p_ in d12.rglob('*') if p_.is_file() and '.git' not in p_.relative_to(d12).parts)
+        check12(r.returncode == 0 and files12 == sorted(want_files) and tries12(l12) == 4,
+                f'(4) workflow, {job}: main\'s files after two refusals: {r.returncode} {files12} {tries12(l12)} {r.stdout[-500:]} {r.stderr[-300:]}')
+        conf12 = sh('git', '-C', str(d12), 'config', '--local', '--get-regexp', r'^http\.', ok=False).stdout
+        keeps = job in ('pending', 'record')
+        import base64 as _b64
+        secret12 = _b64.b64encode(b'x-access-token:job-token-12').decode()
+        check12((conf12.strip() == f'http.file://{fx}/srv12/.extraheader AUTHORIZATION: basic {secret12}') if keeps else not conf12,
+                f'(4) workflow, {job}: the token kept {"for its pushes" if keeps else "nowhere"}: {conf12!r}')
+        check12('job-token-12' not in read(d12 / '.git/config') and (keeps or secret12 not in read(d12 / '.git/config'))
+                and f'::add-mask::{secret12}' in r.stdout and secret12 not in read(l12), f'(4) workflow, {job}: the token masked, never an argument')
+        # (the contents read are those of the selected files, no others)
+        have12 = sh('git', '-C', str(d12), 'cat-file', '--batch-all-objects', '--batch-check=%(objecttype) %(objectname)').stdout.split('\n')
+        blobs12 = {x.split()[1] for x in have12 if x.startswith('blob ')}
+        sel12 = {x.split()[2] for x in sh('git', '-C', str(srv12), 'ls-tree', '-r', 'main').stdout.split('\n') if x and x.split('\t')[1] in want_files}
+        check12(blobs12 == sel12, f'(4) workflow, {job}: {len(blobs12)} contents read for {len(sel12)} selected')
+        # (a file not selected still comes on demand, as from a partial checkout: the audit reads each landing so)
+        r = sh('git', '-C', str(d12), 'cat-file', 'blob', 'HEAD:content/c.json', ok=False)
+        check12(r.returncode == 0 and r.stdout == 'c\n', f'(4) workflow, {job}: a later read of another file: {r.stderr[-300:]}')
+    # (the plan's own reads of the state, as written)
+    prun12 = next(x['run'] for x in wf12['jobs']['plan']['steps'] if 'again()' in str(x.get('run')))
+    check12('again timeout -k 10 60 git ls-remote' in prun12 and 'again timeout -k 10 120 git -C "$T/main.git" fetch' in prun12,
+            '(4) workflow, plan: the state\'s reads are asked again')
+    fn12 = prun12[prun12.index('again() {'):]
+    fn12 = fn12[:fn12.index('\n}\n') + 3]
+    e12, l12 = refusing('ls-remote', 3)
+    r = sh('bash', '-c', f'set -uo pipefail\n{fn12}refs=$(again timeout 60 git ls-remote file://{origin} refs/heads/land-audit-state) || exit 1; echo "$refs"',
+           env=e12, ok=False)
+    check12(r.returncode == 0 and r.stdout.strip() == f'{tip12()}\trefs/heads/land-audit-state' and tries12(l12) == 4,
+            f'(4) workflow, plan: refused three times, then read: {r.returncode} {r.stdout!r} {r.stderr[-300:]}')
+    print(f'round 12: {len(R12)} failed')
 finally:
     shutil.rmtree(fx, ignore_errors=True)
 

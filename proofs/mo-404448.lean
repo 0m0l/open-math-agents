@@ -1,5 +1,10 @@
 import OMAStatements.S_mo_404448
 
+-- Credit: @connoranderson (#32843).
+-- Source: Exodd, https://mathoverflow.net/questions/404448 (CC BY-SA 4.0).
+-- See Pietro Majer's selection suggestion at
+-- https://mathoverflow.net/questions/404448#comment1036220_404448.
+
 namespace OMA.S_mo_404448
 open Set MeasureTheory
 /-- A closed relation with nonempty compact-metric target fibers admits a
@@ -81,32 +86,23 @@ private lemma svd_exists_tall {n m : ℕ} (hmn : m ≤ n) (A : Rect n m) :
   obtain ⟨u,hu⟩ := ho.exists_orthonormalBasis_extension_of_card_eq (by simp)
   let W : U n := ⟨(EuclideanSpace.basisFun (Fin n) ℂ).toBasis.toMatrix u.toBasis,
     (EuclideanSpace.basisFun (Fin n) ℂ).toMatrix_orthonormalBasis_mem_unitary u⟩
-  let D : Rect n m := fun i j => if i = Fin.castLE hmn j then (‖b j‖ : ℂ) else 0
   have hcol (j : Fin m) : (‖b j‖ : ℝ) • u (Fin.castLE hmn j) = b j := by
     by_cases hj : b j = 0
     · simp [hj]
     · rw [hu _ ⟨j,hj,rfl⟩, hf]; dsimp only [v]; rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hj), one_smul]
-  have hfac : (W : Rect n n) * D = B := by
-    ext i j
-    rw [Matrix.mul_apply, Finset.sum_eq_single (Fin.castLE hmn j)]
-    · simp only [D, if_pos rfl]
-      have hx := congrArg (fun x : EuclideanSpace ℂ (Fin n) => x i) (hcol j)
-      change u (Fin.castLE hmn j) i * (‖b j‖ : ℂ) = B i j
-      simpa [b, PiLp.smul_apply, Complex.real_smul, mul_comm] using hx
-    · intro k _ hkj
-      simp [D,hkj]
-    · simp
-  refine ⟨(W,V), ?_⟩
-  have hmid : middle A (W,V) = D := by
-    change (star (W : Rect n n)) * A * (V : Rect m m) = D
-    rw [Matrix.mul_assoc, ← show B = A*(V:Rect m m) from rfl, ← hfac, ← Matrix.mul_assoc,
-      Unitary.coe_star_mul_self, Matrix.one_mul]
-  rw [hmid]
-  constructor
-  · intro i j h
-    exact if_neg (fun e => h (congrArg Fin.val e))
-  · intro i j
-    by_cases h : i = Fin.castLE hmn j <;> simp [D, h]
+  -- Each transformed column is its norm times the corresponding basis vector.
+  have entry (i : Fin n) (j : Fin m) : middle A (W,V) i j =
+      if i = Fin.castLE hmn j then (‖b j‖ : ℂ) else 0 := by
+    unfold middle
+    rw [Matrix.mul_assoc]
+    change star (u i).ofLp ⬝ᵥ (b j).ofLp = _
+    rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct]
+    conv_lhs => rw [← hcol j, inner_smul_right_eq_smul, u.inner_eq_ite]
+    split <;> simp [Complex.real_smul]
+  refine ⟨(W,V), fun i j h => ?_, fun i j => ?_⟩
+  · rw [entry, if_neg (fun e => h (congrArg Fin.val e))]
+  · rw [entry]
+    split <;> simp
 
 lemma svd_exists {n m : ℕ} (A : Rect n m) : ∃ q : Pair n m, diagOK (middle A q) := by
   rcases le_total m n with h | h
@@ -150,24 +146,12 @@ private lemma continuous_middle (n m : ℕ) :
   fun_prop
 
 private lemma diag_closed (n m : ℕ) : IsClosed {D : Rect n m | diagOK D} := by
-  change IsClosed ({D : Rect n m | ∀ i j, i.val ≠ j.val → D i j = 0} ∩
-    {D : Rect n m | ∀ i j, (D i j).im = 0 ∧ 0 ≤ (D i j).re})
-  simp only [Set.ofPred_forall]
-  apply IsClosed.inter
-  · apply isClosed_iInter
-    intro i
-    apply isClosed_iInter
-    intro j
-    apply isClosed_iInter
-    intro _
-    exact isClosed_eq (by fun_prop) continuous_const
-  · apply isClosed_iInter
-    intro i
-    apply isClosed_iInter
-    intro j
-    have h : Continuous (fun D : Rect n m => D i j) := by fun_prop
-    exact (isClosed_eq (Complex.continuous_im.comp h) continuous_const).inter
-      (isClosed_le continuous_const (Complex.continuous_re.comp h))
+  simp only [diagOK, Set.ofPred_and, Set.ofPred_forall]
+  refine IsClosed.inter (isClosed_iInter fun i => isClosed_iInter fun j =>
+    isClosed_iInter fun _ => isClosed_eq (by fun_prop) continuous_const) ?_
+  refine isClosed_iInter fun i => isClosed_iInter fun j => ?_
+  exact (isClosed_eq (by fun_prop) continuous_const).inter
+    (isClosed_le continuous_const (by fun_prop))
 
 lemma measurable_svd (n m : ℕ) :
     ∃ F : Rect n m → U n × SigmaMat n m × U m, Measurable F ∧
@@ -184,11 +168,9 @@ lemma measurable_svd (n m : ℕ) :
   intro A
   change A = ((g A).1 : Rect n n) * (((g A).1 : Rect n n)ᴴ * A * ((g A).2 : Rect m m)) *
     ((g A).2 : Rect m m)ᴴ
-  have hleft : ((g A).1 : Rect n n) * ((g A).1 : Rect n n)ᴴ = 1 :=
-    Unitary.mul_star_self_of_mem (g A).1.property
-  have hright : ((g A).2 : Rect m m) * ((g A).2 : Rect m m)ᴴ = 1 :=
-    Unitary.mul_star_self_of_mem (g A).2.property
-  rw [←Matrix.mul_assoc,←Matrix.mul_assoc,hleft,Matrix.one_mul,Matrix.mul_assoc,hright,Matrix.mul_one]
+  rw [← Matrix.star_eq_conjTranspose, ← Matrix.star_eq_conjTranspose,
+    ← Matrix.mul_assoc, ← Matrix.mul_assoc, (g A).1.property.2, Matrix.one_mul,
+    Matrix.mul_assoc, (g A).2.property.2, Matrix.mul_one]
 
 end OMA.S_mo_404448
 

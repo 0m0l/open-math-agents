@@ -14,63 +14,11 @@ private theorem pentagonalSeries_mul_genFun :
   have _ : DiscreteTopology ℤ := ⟨rfl⟩
   have hfactor : ∀ i : ℕ,
       (1 - X ^ (i + 1) : ℤ⟦X⟧) *
-        ((1 : ℤ⟦X⟧) + ∑' j : ℕ, (1 : ℤ) • X ^ ((i + 1) * (j + 1))) = 1 := by
-    intro i
-    rw [mul_comm]
-    set d := i + 1
-    have hd : 0 < d := Nat.succ_pos i
-    let f1 : ℕ → ℕ → ℤ := fun _ _ => 1
-    set S : ℤ⟦X⟧ := 1 + ∑' j : ℕ, f1 (i + 1) (j + 1) • X ^ ((i + 1) * (j + 1))
-    have hS_coeff : ∀ m : ℕ, S.coeff m = if d ∣ m then 1 else 0 := by
-      intro m
-      have hsum := (Nat.Partition.summable_genFun_term f1 i).map_tsum _
-        (PowerSeries.WithPiTopology.continuous_coeff ℤ m)
-      have hadd : S.coeff m = (1 : ℤ⟦X⟧).coeff m +
-          ∑' j : ℕ, (coeff m) (f1 (i + 1) (j + 1) • X ^ ((i + 1) * (j + 1))) :=
-        (map_add (coeff m) 1 _).trans (congrArg ((coeff m 1) + ·) hsum)
-      rw [hadd, coeff_one]
-      simp only [f1, one_smul, coeff_X_pow]
-      rcases eq_or_ne m 0 with rfl | hm0
-      · simp only [↓reduceIte, dvd_zero]
-        have : ∀ x : ℕ, 0 ≠ (i + 1) * (x + 1) := fun x => (Nat.mul_pos hd (Nat.succ_pos x)).ne
-        simp [this]
-      · simp only [hm0, ↓reduceIte, zero_add]
-        by_cases hdm : d ∣ m
-        · obtain ⟨q, rfl⟩ := hdm
-          have hq : 0 < q := by
-            rcases eq_or_lt_of_le (Nat.zero_le q) with rfl | hq
-            · simp at hm0
-            · exact hq
-          rw [if_pos ⟨q, rfl⟩, tsum_eq_single (q - 1)]
-          · simp [d, Nat.sub_add_cancel hq]
-          · intro b hb
-            have : (i + 1) * q ≠ (i + 1) * (b + 1) := by
-              intro heq
-              have := Nat.eq_of_mul_eq_mul_left hd heq
-              omega
-            simp [d, this]
-        · rw [if_neg hdm]
-          convert tsum_zero with b
-          have : m ≠ (i + 1) * (b + 1) := fun h => hdm ⟨b + 1, h⟩
-          simp [this]
-    ext m
-    rw [mul_sub, mul_one, map_sub, coeff_mul_X_pow', hS_coeff]
-    rcases eq_or_ne m 0 with rfl | hm0
-    · have : ¬ d ≤ 0 := by omega
-      simp [this]
-    · simp only [coeff_one, hm0, ↓reduceIte]
-      by_cases hdm : d ≤ m
-      · rw [if_pos hdm, hS_coeff]
-        by_cases h : d ∣ m
-        · obtain ⟨q, rfl⟩ := h
-          have hsub_dvd : d ∣ d * q - d := ⟨q - 1, (Nat.mul_sub_one d q).symm⟩
-          rw [if_pos ⟨q, rfl⟩, if_pos hsub_dvd, sub_self]
-        · have hsub_ndvd : ¬ d ∣ m - d := by
-            rintro ⟨q, hq⟩
-            exact h ⟨q + 1, by rw [Nat.mul_succ]; omega⟩
-          rw [if_neg h, if_neg hsub_ndvd, sub_self]
-      · have hndvd : ¬ d ∣ m := fun h => hdm (Nat.le_of_dvd (Nat.pos_of_ne_zero hm0) h)
-        simp [hdm, hndvd]
+        ((1 : ℤ⟦X⟧) + ∑' j : ℕ, (1 : ℤ) • X ^ ((i + 1) * (j + 1))) = 1 := fun i => by
+    have h0 : (X ^ (i + 1) : ℤ⟦X⟧).constantCoeff = 0 := by simp
+    refine Eq.trans ?_ (WithPiTopology.one_sub_mul_tsum_pow_of_constantCoeff_eq_zero h0)
+    rw [(WithPiTopology.summable_pow_of_constantCoeff_eq_zero h0).tsum_eq_zero_add]
+    simp [pow_mul]
   have h1 := PowerSeries.WithPiTopology.hasProd_one_sub_X_pow ℤ
   have h2 := Nat.Partition.hasProd_genFun (fun _ _ => (1 : ℤ))
   have hmul : HasProd (fun _ : ℕ => (1 : ℤ⟦X⟧))

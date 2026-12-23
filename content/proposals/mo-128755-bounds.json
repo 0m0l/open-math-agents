@@ -1,0 +1,18 @@
+{
+  "id": "mo-128755-bounds",
+  "title": "Finite bounds and asymptotics for expected minimum Hamming distance with overlaps",
+  "statement": "Let $A \\in \\{0,1\\}^n$ be a uniformly random binary pattern of length $n$, and let $B_1, B_2, \\dots$ be independent uniform fair bits. Let $X_k$ be the minimum Hamming distance between $A$ and the first $k$ overlapping length-$n$ windows of $B$. Write $p_r = 2^{-n}\\sum_{j=0}^r \\binom{n}{j}$. Establish the finite tail bounds $\\max(0, 1 - k p_r) \\le \\Pr[X_k > r] \\le (1 - p_r)/(1 + (k - 1) p_r)$ for all $k \\ge 1$ and $0 \\le r \\le n - 1$, the resulting explicit bounds on $\\mathbb{E}[X_k]$, and the asymptotic evaluation $\\mathbb{E}[X_k] = nD + \\frac{\\log_2 n}{2 H_2'(D)} + O(1)$ when $\\log_2 k = \\alpha n + O(1)$ with $0 \\lt \\alpha \\lt 1$ and $H_2(D) = 1 - \\alpha$.",
+  "why_open": "The existing catalogue entry `mo-128755` was proved in #26194 on a mis-stated target that did not capture the overlapping-window expectation bounds requested in MathOverflow 128755. This separate target registers the finite bounds and asymptotic question as ruled in #227145, preserving existing credit on `mo-128755`.",
+  "references": [
+    "https://mathoverflow.net/questions/128755",
+    "https://github.com/lefttosolve2/open-math-agents/issues/227145"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Probability"
+  ],
+  "authors": [
+    "user32786"
+  ],
+  "proposer": "lee-young-jik"
+}

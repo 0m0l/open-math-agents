@@ -1,5 +1,11 @@
 import OMAStatements.S_arxiv_2203_16901
 import Mathlib
+open Finset renaming sum_congr → z0,sum_const → z1,card_pair → z2,card_le_card → z3,sum_filter → z4,card_union_of_disjoint → z5,card_insert_of_notMem → z6,mem_erase → z7,mem_coe → z8,card_erase_of_mem → z9,univ → za,disjoint_left → zb,eq_of_subset_of_card_le → zc,sum_le_sum → zd,sum_add_distrib → ze,card → zg,card_eq_sum_ones → zh,card_pos → zi,sum_insert → zj,card_eq_zero → zk,sum_pair → zl,sum_comm → zm,sum_empty → zn,inter_comm → zo,card_eq_one → zp,card_image_of_injective → zq,mul_sum → zr,sum_filter_add_sum_filter_not → zs,sum_le_sum_of_subset → zt,disjoint_sdiff_inter → zu,eq_singleton_iff_unique_mem → zv,eq_empty_iff_forall_notMem → zw,sdiff_union_inter → zx,inter_subset_left → zy,card_le_card_of_injOn → zz,singleton_subset_iff → x1,single_le_sum → x2,card_union_le → x3,sum_union → x4,mem_image → x5,inter_subset_right → x6,insert_erase → x7,insert_subset_iff → x8,card_powersetCard → x9,mem_powersetCard → xa,mem_union_right → xb,inter_union_distrib_left → xc,mem_union_left → xd,powersetCard → xe,card_eq_two → xf,card_image_of_injOn → xg,card_sdiff → xh,inter_eq_left → xi,mem_filter → xk,card_empty → xl,disjoint_of_subset_right → xm,disjoint_of_subset_left → xp,card_fin → xq,sum_sub_distrib → xs,card_singleton → xt,card_biUnion → xw,union_empty → xx,sum_ite_eq' → xy,subset_univ → xz,one_le_card → q0,insert_comm → q1,mem_sdiff → q2,mem_inter → q3,induction → q4,card_univ → q5,card_bij → q8
+open Fintype renaming card_bool → xj,card_fun → xn,card_fin → xo
+open Function renaming update → q7,onFun → q9
+open Nat renaming le_one_iff_eq_zero_or_eq_one → zf,zero_le → xu,add_mod → xv,le_add_left → q6
+open Set renaming InjOn → xr
+
 
 /-!
 Proof of the improved lower bound on the domination number of hypercubes `Q_n` for `6 ∣ n`.
@@ -17,7 +23,7 @@ open Finset
 abbrev Q (n : ℕ) := Fin n → Bool
 
 def flip {n : ℕ} (v : Q n) (i : Fin n) : Q n :=
-  Function.update v i (!v i)
+  q7 v i (!v i)
 
 lemma flip_apply_self {n : ℕ} (v : Q n) (i : Fin n) : flip v i i = !v i := by
   simp [flip]
@@ -58,7 +64,7 @@ lemma flip_inj_vec {n : ℕ} {u v : Q n} {i : Fin n} (h : flip u i = flip v i) :
     _ = v := flip_flip v i
 
 def diffSet {n : ℕ} (u v : Q n) : Finset (Fin n) :=
-  Finset.univ.filter (fun i => u i ≠ v i)
+  za.filter (fun i => u i ≠ v i)
 
 def hamDist {n : ℕ} (u v : Q n) : ℕ :=
   (diffSet u v).card
@@ -89,8 +95,8 @@ lemma hamDist_triangle {n : ℕ} (u v w : Q n) :
     by_contra h
     push Not at h
     exact hi (h.1.trans h.2)
-  calc hamDist u w ≤ (diffSet u v ∪ diffSet v w).card := Finset.card_le_card hsub
-    _ ≤ hamDist u v + hamDist v w := Finset.card_union_le _ _
+  calc hamDist u w ≤ (diffSet u v ∪ diffSet v w).card := z3 hsub
+    _ ≤ hamDist u v + hamDist v w := x3 _ _
 
 lemma diffSet_flip_right {n : ℕ} (u v : Q n) (i : Fin n) :
     diffSet u (flip v i) =
@@ -125,8 +131,8 @@ lemma hamDist_flip_right {n : ℕ} (u v : Q n) (i : Fin n) :
       if i ∈ diffSet u v then hamDist u v - 1 else hamDist u v + 1 := by
   rw [hamDist, diffSet_flip_right]
   split_ifs with h
-  · exact Finset.card_erase_of_mem h
-  · exact Finset.card_insert_of_notMem h
+  · exact z9 h
+  · exact z6 h
 
 lemma hamDist_flip_left {n : ℕ} (u v : Q n) (i : Fin n) :
     hamDist (flip u i) v =
@@ -137,7 +143,7 @@ lemma hamDist_eq_one_iff {n : ℕ} {u v : Q n} :
     hamDist u v = 1 ↔ ∃ i : Fin n, u = flip v i := by
   constructor
   · intro h
-    rw [hamDist, Finset.card_eq_one] at h
+    rw [hamDist, zp] at h
     rcases h with ⟨i, hi⟩
     refine ⟨i, ?_⟩
     ext j
@@ -157,7 +163,7 @@ lemma hamDist_eq_two_iff {n : ℕ} {u v : Q n} :
     hamDist u v = 2 ↔ ∃ i j : Fin n, i ≠ j ∧ u = flip (flip v i) j := by
   constructor
   · intro h
-    rw [hamDist, Finset.card_eq_two] at h
+    rw [hamDist, xf] at h
     rcases h with ⟨i, j, hij, hset⟩
     refine ⟨i, j, hij, ?_⟩
     ext k
@@ -183,13 +189,13 @@ lemma hamDist_eq_two_iff {n : ℕ} {u v : Q n} :
     rw [if_neg hj, hamDist_flip_self]
 
 def closedBall {n : ℕ} (v : Q n) : Finset (Q n) :=
-  insert v (Finset.univ.image (flip v))
+  insert v (za.image (flip v))
 
 def sphere1 {n : ℕ} (v : Q n) : Finset (Q n) :=
-  Finset.univ.image (flip v)
+  za.image (flip v)
 
 def sphere2 {n : ℕ} (v : Q n) : Finset (Q n) :=
-  Finset.univ.filter (fun u => hamDist u v = 2)
+  za.filter (fun u => hamDist u v = 2)
 
 def annulus {n : ℕ} (v : Q n) : Finset (Q n) :=
   sphere1 v ∪ sphere2 v
@@ -208,7 +214,7 @@ lemma mem_closedBall {n : ℕ} {u v : Q n} : u ∈ closedBall v ↔ hamDist u v 
     · simp [hamDist_self]
     · simp [hamDist_flip_self]
   · intro h
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp h with h0 | h1
+    rcases zf.mp h with h0 | h1
     · left; exact hamDist_eq_zero_iff.mp h0
     · right
       rcases hamDist_eq_one_iff.mp h1 with ⟨i, rfl⟩
@@ -225,17 +231,17 @@ lemma mem_annulus {n : ℕ} {u v : Q n} :
   simp [annulus, mem_sphere1, mem_sphere2]
 
 lemma card_sphere1 {n : ℕ} (v : Q n) : (sphere1 v).card = n := by
-  rw [sphere1, Finset.card_image_of_injective _ (fun _ _ h => flip_inj_idx v h), Finset.card_fin]
+  rw [sphere1, zq _ (fun _ _ h => flip_inj_idx v h), xq]
 
 lemma card_closedBall {n : ℕ} (v : Q n) : (closedBall v).card = n + 1 := by
-  rw [closedBall, Finset.card_insert_of_notMem]
+  rw [closedBall, z6]
   · rw [← sphere1, card_sphere1]
   · intro h
     rw [← sphere1, mem_sphere1, hamDist_self] at h
     omega
 
 lemma sphere1_disjoint_sphere2 {n : ℕ} (v : Q n) : Disjoint (sphere1 v) (sphere2 v) := by
-  rw [Finset.disjoint_left]
+  rw [zb]
   intro u hu1 hu2
   rw [mem_sphere1] at hu1
   rw [mem_sphere2] at hu2
@@ -253,23 +259,23 @@ lemma diffSet_flip_flip_flip {n : ℕ} (x : Q n) {i j k : Fin n}
     diffSet (flip (flip (flip x i) j) k) x = {i, j, k} := by
   rw [diffSet_flip_left, diffSet_flip_flip_self x hij]
   have hk : k ∉ ({i, j} : Finset (Fin n)) := by simp [hki, hkj]
-  rw [if_neg hk, Finset.insert_comm k i {j}]
+  rw [if_neg hk, q1 k i {j}]
   ext m; simp [or_comm]
 
 lemma card_sphere2_mul_two {n : ℕ} (v : Q n) : 2 * (sphere2 v).card = n * (n - 1) := by
-  let P : Finset (Fin n × Fin n) := Finset.univ.filter (fun p => p.1 ≠ p.2)
+  let P : Finset (Fin n × Fin n) := za.filter (fun p => p.1 ≠ p.2)
   have hP : P.card = n * (n - 1) := by
-    have h1 : P = Finset.univ.biUnion (fun i : Fin n => (Finset.univ.erase i).image (fun j => (i, j))) := by
+    have h1 : P = za.biUnion (fun i : Fin n => (za.erase i).image (fun j => (i, j))) := by
       ext ⟨i, j⟩
       simp [P, ne_comm]
-    rw [h1, Finset.card_biUnion]
-    · have h2 : ∀ i : Fin n, ((Finset.univ.erase i).image (fun j => (i, j))).card = n - 1 := by
+    rw [h1, xw]
+    · have h2 : ∀ i : Fin n, ((za.erase i).image (fun j => (i, j))).card = n - 1 := by
         intro i
-        rw [Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2),
-          Finset.card_erase_of_mem (mem_univ i), Finset.card_fin]
+        rw [zq _ (fun _ _ h => (Prod.mk.inj h).2),
+          z9 (mem_univ i), xq]
       simp [h2]
     · intro i _ j _ hij
-      rw [Function.onFun, Finset.disjoint_left]
+      rw [q9, zb]
       intro ⟨a, b⟩ ha hb
       simp only [mem_image] at ha hb
       rcases ha with ⟨_, _, h1⟩
@@ -299,11 +305,11 @@ lemma card_sphere2_mul_two {n : ℕ} (v : Q n) : 2 * (sphere2 v).card = n * (n -
       · rintro (⟨ha, hb⟩ | ⟨ha, hb⟩)
         · subst ha hb; exact ⟨hij, rfl⟩
         · subst ha hb; exact ⟨hij.symm, flip_comm v _ _⟩
-    rw [hset, Finset.card_pair]
+    rw [hset, z2]
     intro h
     exact hij (Prod.mk.inj h).1
   have hsum : P.card = ∑ u ∈ sphere2 v, (P.filter (fun p => flip (flip v p.1) p.2 = u)).card := by
-    rw [← Finset.card_biUnion]
+    rw [← xw]
     · congr 1
       ext p
       simp only [mem_biUnion, mem_filter, P, mem_univ, true_and, mem_sphere2]
@@ -314,16 +320,16 @@ lemma card_sphere2_mul_two {n : ℕ} (v : Q n) : 2 * (sphere2 v).card = n * (n -
       · rintro ⟨u, _, hp, _⟩
         exact hp
     · intro u _ w _ huw
-      rw [Function.onFun, Finset.disjoint_left]
+      rw [q9, zb]
       intro p hpu hpw
       simp only [mem_filter] at hpu hpw
       exact huw (hpu.2.symm.trans hpw.2)
   rw [hP] at hsum
-  rw [Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul] at hsum
+  rw [z0 rfl hfib, z1, smul_eq_mul] at hsum
   omega
 
 lemma card_annulus {n : ℕ} (v : Q n) : (annulus v).card = n + (sphere2 v).card := by
-  rw [annulus, Finset.card_union_of_disjoint (sphere1_disjoint_sphere2 v), card_sphere1]
+  rw [annulus, z5 (sphere1_disjoint_sphere2 v), card_sphere1]
 
 lemma card_annulus_mod3 {n : ℕ} (hn : 3 ∣ n) (v : Q n) : (annulus v).card % 3 = 0 := by
   rcases hn with ⟨k, rfl⟩
@@ -350,14 +356,14 @@ lemma isDominating_iff {n : ℕ} (S : Finset (Q n)) :
     OMA.S_arxiv_2203_16901.IsDominating n S ↔ ∀ v : Q n, 1 ≤ (closedBall v ∩ S).card := by
   constructor
   · intro hS v
-    rw [Finset.one_le_card]
+    rw [q0]
     rcases hS v with hv | ⟨i, hi⟩
     · exact ⟨v, mem_inter.mpr ⟨mem_closedBall.mpr (by simp [hamDist_self]), hv⟩⟩
     · exact ⟨flip v i, mem_inter.mpr ⟨mem_closedBall.mpr (by simp [hamDist_flip_self]), hi⟩⟩
   · intro hS v
-    obtain ⟨u, hu⟩ := Finset.one_le_card.mp (hS v)
+    obtain ⟨u, hu⟩ := q0.mp (hS v)
     rw [mem_inter, mem_closedBall] at hu
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hu.1 with h0 | h1
+    rcases zf.mp hu.1 with h0 | h1
     · left; rw [← hamDist_eq_zero_iff.mp h0]; exact hu.2
     · right
       rcases hamDist_eq_one_iff.mp h1 with ⟨i, rfl⟩
@@ -369,9 +375,9 @@ lemma hamDist_flip_flip_three {n : ℕ} (x : Q n) {i j k : Fin n}
   have hd : diffSet (flip x k) (flip (flip x i) j) = {i, j, k} := by
     rw [diffSet_flip_left, diffSet_symm, diffSet_flip_flip_self x hij]
     have hk : k ∉ ({i, j} : Finset (Fin n)) := by simp [hki, hkj]
-    rw [if_neg hk, Finset.insert_comm k i {j}]
+    rw [if_neg hk, q1 k i {j}]
     ext m; simp [or_comm]
-  rw [hamDist, hd, Finset.card_insert_of_notMem, Finset.card_pair]
+  rw [hamDist, hd, z6, z2]
   · exact hkj.symm
   · simp [hij, hki.symm]
 
@@ -386,9 +392,9 @@ lemma card_inter_closedBall {n : ℕ} (s x : Q n) :
         simp only [mem_inter, mem_closedBall, mem_insert, mem_singleton]
         constructor
         · rintro ⟨hus, hux⟩
-          rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hus with h0 | h1u
+          rcases zf.mp hus with h0 | h1u
           · left; exact hamDist_eq_zero_iff.mp h0
-          · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hux with hx0 | hx1
+          · rcases zf.mp hux with hx0 | hx1
             · right; exact hamDist_eq_zero_iff.mp hx0
             · rcases hamDist_eq_one_iff.mp h1u with ⟨i, rfl⟩
               rcases hamDist_eq_one_iff.mp h1 with ⟨j, rfl⟩
@@ -400,7 +406,7 @@ lemma card_inter_closedBall {n : ℕ} (s x : Q n) :
         · rintro (rfl | rfl)
           · exact ⟨by simp [hamDist_self], le_of_eq h1⟩
           · exact ⟨by rw [hamDist_symm]; exact le_of_eq h1, by simp [hamDist_self]⟩
-      rw [hset, Finset.card_pair hsx]
+      rw [hset, z2 hsx]
     · rcases hamDist_eq_two_iff.mp h2 with ⟨i, j, hij, rfl⟩
       have hset : closedBall (flip (flip x i) j) ∩ closedBall x = {flip x i, flip x j} := by
         ext u
@@ -427,10 +433,10 @@ lemma card_inter_closedBall {n : ℕ} (s x : Q n) :
           · constructor
             · rw [flip_comm, hamDist_symm, hamDist_flip_self]
             · simp [hamDist_flip_self]
-      rw [hset, Finset.card_pair]
+      rw [hset, z2]
       intro h
       exact hij (flip_inj_idx x h)
-  · rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+  · rw [zk, zw]
     intro u hu
     rw [mem_inter, mem_closedBall, mem_closedBall] at hu
     have htri := hamDist_triangle s u x
@@ -446,24 +452,24 @@ lemma card_inter_annulus {n : ℕ} (s x : Q n) :
       else 0 := by
   have hsplit : closedBall s ∩ annulus x =
       (closedBall s ∩ sphere1 x) ∪ (closedBall s ∩ sphere2 x) := by
-    rw [annulus, Finset.inter_union_distrib_left]
+    rw [annulus, xc]
   have hdisj : Disjoint (closedBall s ∩ sphere1 x) (closedBall s ∩ sphere2 x) :=
     (sphere1_disjoint_sphere2 x).mono inf_le_right inf_le_right
-  rw [hsplit, Finset.card_union_of_disjoint hdisj]
+  rw [hsplit, z5 hdisj]
   split_ifs with h01 h23
   · rcases h01 with rfl | h1
     · have h1e : closedBall s ∩ sphere1 s = sphere1 s := by
         ext u; simp [mem_inter, mem_closedBall, mem_sphere1]; omega
       have h2e : closedBall s ∩ sphere2 s = ∅ := by
         ext u; simp [mem_inter, mem_closedBall, mem_sphere2]; omega
-      rw [h1e, h2e, card_sphere1, Finset.card_empty, add_zero]
+      rw [h1e, h2e, card_sphere1, xl, add_zero]
     · rcases hamDist_eq_one_iff.mp h1 with ⟨i, rfl⟩
       have h1e : closedBall (flip x i) ∩ sphere1 x = {flip x i} := by
         ext u
         simp only [mem_inter, mem_closedBall, mem_sphere1, mem_singleton]
         constructor
         · rintro ⟨hus, hux⟩
-          rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hus with h0 | h1u
+          rcases zf.mp hus with h0 | h1u
           · exact hamDist_eq_zero_iff.mp h0
           · rcases hamDist_eq_one_iff.mp h1u with ⟨j, rfl⟩
             by_cases hij : j = i
@@ -473,13 +479,13 @@ lemma card_inter_annulus {n : ℕ} (s x : Q n) :
               omega
         · rintro rfl
           exact ⟨by simp [hamDist_self], hamDist_flip_self x i⟩
-      have h2e : closedBall (flip x i) ∩ sphere2 x = (Finset.univ.erase i).image (fun j => flip (flip x i) j) := by
+      have h2e : closedBall (flip x i) ∩ sphere2 x = (za.erase i).image (fun j => flip (flip x i) j) := by
         ext u
         simp only [mem_inter, mem_closedBall, mem_sphere2, mem_image, mem_erase, mem_univ, and_true]
         constructor
         · rintro ⟨hus, hux⟩
           have h1u : hamDist u (flip x i) = 1 := by
-            rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hus with h0 | h1u
+            rcases zf.mp hus with h0 | h1u
             · have := hamDist_eq_zero_iff.mp h0; subst this; rw [hamDist_flip_self] at hux; omega
             · exact h1u
           rcases hamDist_eq_one_iff.mp h1u with ⟨j, rfl⟩
@@ -489,8 +495,8 @@ lemma card_inter_annulus {n : ℕ} (s x : Q n) :
           omega
         · rintro ⟨j, hji, rfl⟩
           exact ⟨by rw [hamDist_flip_self], hamDist_eq_two_iff.mpr ⟨i, j, Ne.symm hji, rfl⟩⟩
-      rw [h1e, h2e, Finset.card_singleton, Finset.card_image_of_injective _ (fun _ _ h => flip_inj_idx _ h),
-        Finset.card_erase_of_mem (mem_univ i), Finset.card_fin]
+      rw [h1e, h2e, xt, zq _ (fun _ _ h => flip_inj_idx _ h),
+        z9 (mem_univ i), xq]
       have hn : 0 < n := i.pos
       omega
   · rcases h23 with h2 | h3
@@ -516,7 +522,7 @@ lemma card_inter_annulus {n : ℕ} (s x : Q n) :
         simp only [mem_inter, mem_closedBall, mem_sphere2, mem_singleton]
         constructor
         · rintro ⟨hus, hux⟩
-          rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hus with h0 | h1u
+          rcases zf.mp hus with h0 | h1u
           · exact hamDist_eq_zero_iff.mp h0
           · rcases hamDist_eq_one_iff.mp h1u with ⟨k, rfl⟩
             by_cases hki : k = i
@@ -525,13 +531,13 @@ lemma card_inter_annulus {n : ℕ} (s x : Q n) :
               · subst hkj; rw [flip_flip, hamDist_flip_self] at hux; omega
               · have hc : hamDist (flip (flip (flip x i) j) k) x = 3 := by
                   rw [hamDist, diffSet_flip_flip_flip x hij hki hkj,
-                    Finset.card_insert_of_notMem, Finset.card_pair]
+                    z6, z2]
                   · exact Ne.symm hkj
                   · simp [hij, Ne.symm hki]
                 omega
         · rintro rfl
           exact ⟨by simp [hamDist_self], h2⟩
-      rw [h1e, h2e, Finset.card_pair (fun h => hij (flip_inj_idx x h)), Finset.card_singleton]
+      rw [h1e, h2e, z2 (fun h => hij (flip_inj_idx x h)), xt]
     · have h1e : closedBall s ∩ sphere1 x = ∅ := by
         ext u; simp only [mem_inter, mem_closedBall, mem_sphere1, notMem_empty, iff_false, not_and]
         intro hus hux
@@ -560,8 +566,8 @@ lemma card_inter_annulus {n : ℕ} (s x : Q n) :
           have h4 := hamDist_flip_left s x i
           rw [if_pos hi', h3] at h4
           exact h4
-      rw [h1e, h2e, Finset.card_empty, zero_add,
-        Finset.card_image_of_injective _ (fun _ _ h => flip_inj_idx s h)]
+      rw [h1e, h2e, xl, zero_add,
+        zq _ (fun _ _ h => flip_inj_idx s h)]
       exact h3
   · push Not at h01 h23
     have hne0 : hamDist s x ≠ 0 := fun h => h01.1 (hamDist_eq_zero_iff.mp h)
@@ -574,7 +580,7 @@ lemma card_inter_annulus {n : ℕ} (s x : Q n) :
       ext u; simp only [mem_inter, mem_closedBall, mem_sphere2, notMem_empty, iff_false, not_and]
       intro hus hux
       have := hamDist_triangle s u x; rw [hamDist_symm s u] at this; omega
-    rw [h1e, h2e, Finset.card_empty]
+    rw [h1e, h2e, xl]
 
 def exc {n : ℕ} (S : Finset (Q n)) (v : Q n) : ℕ :=
   (closedBall v ∩ S).card - 1
@@ -594,12 +600,12 @@ lemma sum_exc {n : ℕ} (S : Finset (Q n)) (hS : OMA.S_arxiv_2203_16901.IsDomina
     calc ∑ v : Q n, (closedBall v ∩ S).card
         = ∑ v : Q n, ∑ s ∈ S, (if s ∈ closedBall v then 1 else 0) := by
           congr 1; ext v
-          rw [← Finset.sum_filter, Finset.card_eq_sum_ones]
-          congr 1; ext s; simp [Finset.inter_comm]
-      _ = ∑ s ∈ S, ∑ v : Q n, (if s ∈ closedBall v then 1 else 0) := Finset.sum_comm
+          rw [← z4, zh]
+          congr 1; ext s; simp [zo]
+      _ = ∑ s ∈ S, ∑ v : Q n, (if s ∈ closedBall v then 1 else 0) := zm
       _ = ∑ s ∈ S, (closedBall s).card := by
           congr 1; ext s
-          rw [← Finset.sum_filter, Finset.card_eq_sum_ones]
+          rw [← z4, zh]
           congr 1; ext v; simp [mem_closedBall_symm]
       _ = ∑ _s ∈ S, (n + 1) := by congr 1; ext s; exact card_closedBall s
       _ = (n + 1) * S.card := by simp [mul_comm]
@@ -607,7 +613,7 @@ lemma sum_exc {n : ℕ} (S : Finset (Q n)) (hS : OMA.S_arxiv_2203_16901.IsDomina
     calc (∑ v : Q n, exc S v) + 2 ^ n
         = (∑ v : Q n, exc S v) + ∑ _v : Q n, (1 : ℕ) := by
           congr 1; simp
-      _ = ∑ v : Q n, (exc S v + 1) := (Finset.sum_add_distrib).symm
+      _ = ∑ v : Q n, (exc S v + 1) := (ze).symm
       _ = ∑ v : Q n, (closedBall v ∩ S).card := by
           congr 1; ext v; exact (card_inter_S_eq S hS v).symm
       _ = (n + 1) * S.card := hcov
@@ -619,21 +625,21 @@ lemma excN_mod2 {n : ℕ} (hn : 2 ∣ n) (S : Finset (Q n))
   have hsum : excN S x + (n + 1) = ∑ s ∈ S, (closedBall s ∩ closedBall x).card := by
     calc excN S x + (n + 1)
         = (∑ v ∈ closedBall x, exc S v) + ∑ _v ∈ closedBall x, (1 : ℕ) := by
-          rw [excN, Finset.sum_const, smul_eq_mul, mul_one, card_closedBall]
-      _ = ∑ v ∈ closedBall x, (exc S v + 1) := (Finset.sum_add_distrib).symm
+          rw [excN, z1, smul_eq_mul, mul_one, card_closedBall]
+      _ = ∑ v ∈ closedBall x, (exc S v + 1) := (ze).symm
       _ = ∑ v ∈ closedBall x, (closedBall v ∩ S).card := by
           congr 1; ext v; exact (card_inter_S_eq S hS v).symm
       _ = ∑ v ∈ closedBall x, ∑ s ∈ S, (if s ∈ closedBall v then 1 else 0) := by
           congr 1; ext v
-          rw [← Finset.sum_filter, Finset.card_eq_sum_ones]
-          congr 1; ext s; simp [Finset.inter_comm]
+          rw [← z4, zh]
+          congr 1; ext s; simp [zo]
       _ = ∑ s ∈ S, ∑ v ∈ closedBall x, (if v ∈ closedBall s then 1 else 0) := by
-          rw [Finset.sum_comm]
+          rw [zm]
           congr 1; ext s; congr 1; ext v; simp [mem_closedBall_symm]
       _ = ∑ s ∈ S, (closedBall s ∩ closedBall x).card := by
           congr 1; ext s
-          rw [← Finset.sum_filter, Finset.card_eq_sum_ones]
-          congr 1; ext v; simp [Finset.inter_comm]
+          rw [← z4, zh]
+          congr 1; ext v; simp [zo]
   have hmod : (∑ s ∈ S, (closedBall s ∩ closedBall x).card) % 2 = if x ∈ S then 1 else 0 := by
     have hp : ∀ s : Q n, (closedBall s ∩ closedBall x).card % 2 = (if s = x then 1 else 0) % 2 := by
       intro s
@@ -643,14 +649,14 @@ lemma excN_mod2 {n : ℕ} (hn : 2 ∣ n) (S : Finset (Q n))
     have hcon : (∑ s ∈ S, (closedBall s ∩ closedBall x).card) % 2 =
         (∑ s ∈ S, if s = x then 1 else 0) % 2 := by
       clear hsum hS
-      induction S using Finset.induction with
+      induction S using q4 with
       | empty => simp
       | @insert a S ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, Nat.add_mod, hp a, ih, ← Nat.add_mod]
+        rw [zj ha, zj ha, xv, hp a, ih, ← xv]
     rw [hcon]
     by_cases hx : x ∈ S
-    · simp [Finset.sum_ite_eq', hx]
-    · simp [Finset.sum_ite_eq', hx]
+    · simp [xy, hx]
+    · simp [xy, hx]
   rcases hn with ⟨k, rfl⟩
   by_cases hx : x ∈ S <;> simp only [hx, ↓reduceIte] at hmod ⊢ <;> omega
 
@@ -661,21 +667,21 @@ lemma annulus_exc_mod3 {n : ℕ} (hn : 3 ∣ n) (S : Finset (Q n))
       ∑ s ∈ S, (closedBall s ∩ annulus x).card := by
     calc (∑ v ∈ annulus x, exc S v) + (annulus x).card
         = (∑ v ∈ annulus x, exc S v) + ∑ _v ∈ annulus x, (1 : ℕ) := by
-          rw [Finset.sum_const, smul_eq_mul, mul_one]
-      _ = ∑ v ∈ annulus x, (exc S v + 1) := (Finset.sum_add_distrib).symm
+          rw [z1, smul_eq_mul, mul_one]
+      _ = ∑ v ∈ annulus x, (exc S v + 1) := (ze).symm
       _ = ∑ v ∈ annulus x, (closedBall v ∩ S).card := by
           congr 1; ext v; exact (card_inter_S_eq S hS v).symm
       _ = ∑ v ∈ annulus x, ∑ s ∈ S, (if s ∈ closedBall v then 1 else 0) := by
           congr 1; ext v
-          rw [← Finset.sum_filter, Finset.card_eq_sum_ones]
-          congr 1; ext s; simp [Finset.inter_comm]
+          rw [← z4, zh]
+          congr 1; ext s; simp [zo]
       _ = ∑ s ∈ S, ∑ v ∈ annulus x, (if v ∈ closedBall s then 1 else 0) := by
-          rw [Finset.sum_comm]
+          rw [zm]
           congr 1; ext s; congr 1; ext v; simp [mem_closedBall_symm]
       _ = ∑ s ∈ S, (closedBall s ∩ annulus x).card := by
           congr 1; ext s
-          rw [← Finset.sum_filter, Finset.card_eq_sum_ones]
-          congr 1; ext v; simp [Finset.inter_comm]
+          rw [← z4, zh]
+          congr 1; ext v; simp [zo]
   have hmod : (∑ s ∈ S, (closedBall s ∩ annulus x).card) % 3 = 0 := by
     have hp : ∀ s : Q n, (closedBall s ∩ annulus x).card % 3 = 0 := by
       intro s
@@ -683,22 +689,22 @@ lemma annulus_exc_mod3 {n : ℕ} (hn : 3 ∣ n) (S : Finset (Q n))
       rcases hn with ⟨k, rfl⟩
       split_ifs <;> omega
     clear hsum hS
-    induction S using Finset.induction with
+    induction S using q4 with
     | empty => simp
     | @insert a S ha ih =>
-      rw [Finset.sum_insert ha, Nat.add_mod, hp a, ih]
+      rw [zj ha, xv, hp a, ih]
   have ha := card_annulus_mod3 hn x
   omega
 
 -- Base case n = 6: domNum 6 >= 12
 
 def wt {n : ℕ} (v : Q n) : ℕ :=
-  (Finset.univ.filter (fun i => v i = true)).card
+  (za.filter (fun i => v i = true)).card
 
 lemma wt_flip_mod2 {n : ℕ} (v : Q n) (i : Fin n) : (wt (flip v i)) % 2 ≠ (wt v) % 2 := by
-  have hds : Finset.univ.filter (fun j => flip v i j = true) =
-      if v i = true then (Finset.univ.filter (fun j => v j = true)).erase i
-      else insert i (Finset.univ.filter (fun j => v j = true)) := by
+  have hds : za.filter (fun j => flip v i j = true) =
+      if v i = true then (za.filter (fun j => v j = true)).erase i
+      else insert i (za.filter (fun j => v j = true)) := by
     ext j
     by_cases hj : j = i
     · subst hj
@@ -708,22 +714,22 @@ lemma wt_flip_mod2 {n : ℕ} (v : Q n) (i : Fin n) : (wt (flip v i)) % 2 ≠ (wt
     · by_cases hv : v i = true <;> simp [hv, flip_apply_ne v hj, hj]
   rw [wt, hds]
   split_ifs with hv
-  · have hmem : i ∈ Finset.univ.filter (fun j => v j = true) := by simp [hv]
-    have hc := Finset.card_erase_of_mem hmem
-    have hpos : 0 < (Finset.univ.filter (fun j => v j = true)).card := Finset.card_pos.mpr ⟨i, hmem⟩
+  · have hmem : i ∈ za.filter (fun j => v j = true) := by simp [hv]
+    have hc := z9 hmem
+    have hpos : 0 < (za.filter (fun j => v j = true)).card := zi.mpr ⟨i, hmem⟩
     rw [hc, wt]; omega
-  · have hnot : i ∉ Finset.univ.filter (fun j => v j = true) := by simp [hv]
-    rw [Finset.card_insert_of_notMem hnot, wt]; omega
+  · have hnot : i ∉ za.filter (fun j => v j = true) := by simp [hv]
+    rw [z6 hnot, wt]; omega
 
-def evenSet (n : ℕ) : Finset (Q n) := Finset.univ.filter (fun v => wt v % 2 = 0)
-def oddSet (n : ℕ) : Finset (Q n) := Finset.univ.filter (fun v => wt v % 2 = 1)
+def evenSet (n : ℕ) : Finset (Q n) := za.filter (fun v => wt v % 2 = 0)
+def oddSet (n : ℕ) : Finset (Q n) := za.filter (fun v => wt v % 2 = 1)
 
 lemma mem_evenSet {n : ℕ} {v : Q n} : v ∈ evenSet n ↔ wt v % 2 = 0 := by simp [evenSet]
 lemma mem_oddSet {n : ℕ} {v : Q n} : v ∈ oddSet n ↔ wt v % 2 = 1 := by simp [oddSet]
 
 lemma card_even_odd_six : (evenSet 6).card = 32 ∧ (oddSet 6).card = 32 := by
   have hEO : (evenSet 6).card = (oddSet 6).card := by
-    refine Finset.card_bij (fun v _ => flip v 0) ?_ ?_ ?_
+    refine q8 (fun v _ => flip v 0) ?_ ?_ ?_
     · intro v hv
       rw [mem_evenSet] at hv; rw [mem_oddSet]
       have := wt_flip_mod2 v 0; omega
@@ -733,14 +739,14 @@ lemma card_even_odd_six : (evenSet 6).card = 32 ∧ (oddSet 6).card = 32 := by
       refine ⟨flip w 0, ?_, flip_flip w 0⟩
       rw [mem_evenSet]
       have := wt_flip_mod2 w 0; omega
-  have hun : evenSet 6 ∪ oddSet 6 = Finset.univ := by
+  have hun : evenSet 6 ∪ oddSet 6 = za := by
     ext v; simp [mem_evenSet, mem_oddSet]; omega
   have hdisj : Disjoint (evenSet 6) (oddSet 6) := by
-    rw [Finset.disjoint_left]; intro v h1 h2
+    rw [zb]; intro v h1 h2
     rw [mem_evenSet] at h1; rw [mem_oddSet] at h2; omega
   have htot : (evenSet 6).card + (oddSet 6).card = 64 := by
-    rw [← Finset.card_union_of_disjoint hdisj, hun]
-    rw [Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
+    rw [← z5 hdisj, hun]
+    rw [q5, xn, xj, xo]
     norm_num
   omega
 
@@ -758,13 +764,13 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
         rcases hS (flip v 0) with h0 | ⟨i, hi⟩
         · left; exact mem_image.mpr ⟨flip v 0, h0, flip_flip v 0⟩
         · right
-          refine ⟨i, mem_image.mpr ⟨Function.update (flip v 0) i (!(flip v 0 i)), hi, ?_⟩⟩
+          refine ⟨i, mem_image.mpr ⟨q7 (flip v 0) i (!(flip v 0 i)), hi, ?_⟩⟩
           change flip (flip (flip v 0) i) 0 = flip v i
           rw [flip_comm, flip_flip]
       have hcard' : S'.card = S.card :=
-        Finset.card_image_of_injective S (fun _ _ h => flip_inj_vec h)
+        zq S (fun _ _ h => flip_inj_vec h)
       have hE' : (evenSet 6 ∩ S').card = (oddSet 6 ∩ S).card := by
-        refine Finset.card_bij (fun v _ => flip v 0) ?_ ?_ ?_
+        refine q8 (fun v _ => flip v 0) ?_ ?_ ?_
         · intro v hv
           rw [mem_inter, mem_evenSet] at hv
           rcases mem_image.mp hv.2 with ⟨u, hu, rfl⟩
@@ -780,12 +786,12 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
           have := wt_flip_mod2 w 0
           exact ⟨by omega, mem_image.mpr ⟨w, hw.2, rfl⟩⟩
       have hpart : (evenSet 6 ∩ S).card + (oddSet 6 ∩ S).card = S.card := by
-        rw [← Finset.card_union_of_disjoint]
+        rw [← z5]
         · congr 1; ext v; simp only [mem_union, mem_inter, mem_evenSet, mem_oddSet]
           constructor
           · rintro (⟨_, hv⟩ | ⟨_, hv⟩) <;> exact hv
           · intro hv; by_cases h : wt v % 2 = 0 <;> [left; right] <;> exact ⟨by omega, hv⟩
-        · rw [Finset.disjoint_left]; intro v h1 h2
+        · rw [zb]; intro v h1 h2
           rw [mem_inter, mem_evenSet] at h1; rw [mem_inter, mem_oddSet] at h2; omega
       exact hmain S' hS' (by omega) (by rw [hE']; omega)
   intro T hT hT11 hM0
@@ -793,20 +799,20 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
   let M0 := (evenSet 6 ∩ T).card
   let M1 := (oddSet 6 ∩ T).card
   have hM_sum : M0 + M1 = T.card := by
-    rw [← Finset.card_union_of_disjoint]
+    rw [← z5]
     · congr 1; ext v; simp only [mem_union, mem_inter, mem_evenSet, mem_oddSet]
       constructor
       · rintro (⟨_, hv⟩ | ⟨_, hv⟩) <;> exact hv
       · intro hv; by_cases h : wt v % 2 = 0 <;> [left; right] <;> exact ⟨by omega, hv⟩
-    · rw [Finset.disjoint_left]; intro v h1 h2
+    · rw [zb]; intro v h1 h2
       rw [mem_inter, mem_evenSet] at h1; rw [mem_inter, mem_oddSet] at h2; omega
   have hEvenOut : (evenSet 6 \ T).card = 32 - M0 := by
-    rw [Finset.card_sdiff, hEven, show T ∩ evenSet 6 = evenSet 6 ∩ T from Finset.inter_comm _ _]
+    rw [xh, hEven, show T ∩ evenSet 6 = evenSet 6 ∩ T from zo _ _]
   have hLB : 32 - M0 ≤ ∑ x ∈ evenSet 6 \ T, excN T x := by
-    rw [← hEvenOut, Finset.card_eq_sum_ones]
-    refine Finset.sum_le_sum ?_
+    rw [← hEvenOut, zh]
+    refine zd ?_
     intro x hx
-    rw [Finset.mem_sdiff] at hx
+    rw [q2] at hx
     have hm := excN_mod2 (by decide : 2 ∣ 6) T hT x
     rw [if_neg hx.2] at hm
     omega
@@ -818,28 +824,28 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
   have h_even_ball : ∀ x ∈ evenSet 6 \ T,
       excN T x = exc T x + ∑ u ∈ oddSet 6, if u ∈ sphere1 x then exc T u else 0 := by
     intro x hx
-    rw [Finset.mem_sdiff, mem_evenSet] at hx
+    rw [q2, mem_evenSet] at hx
     have hcb : closedBall x = insert x (sphere1 x) := rfl
-    rw [excN, hcb, Finset.sum_insert]
+    rw [excN, hcb, zj]
     · refine congrArg (exc T x + ·) ?_
       have hsub : sphere1 x ⊆ oddSet 6 := by
         intro u hu
         rw [mem_oddSet]
         have h1 := h_nbr_parity x u hu
         omega
-      rw [← Finset.sum_filter]
+      rw [← z4]
       refine Finset.sum_bij (fun u _ => u) ?_ ?_ ?_ ?_
-      · intro u hu; exact Finset.mem_filter.mpr ⟨hsub hu, hu⟩
+      · intro u hu; exact xk.mpr ⟨hsub hu, hu⟩
       · intro _ _ _ _ h; exact h
       · intro u hu; rw [mem_filter] at hu; exact ⟨u, hu.2, rfl⟩
       · intro _ _; rfl
     · intro h; rw [mem_sphere1, hamDist_self] at h; omega
   have h_swap : ∑ x ∈ evenSet 6 \ T, ∑ u ∈ oddSet 6, (if u ∈ sphere1 x then exc T u else 0) =
       ∑ u ∈ oddSet 6, exc T u * (sphere1 u ∩ (evenSet 6 \ T)).card := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_comm]
-    refine congrArg (exc T u * ·) (congrArg Finset.card ?_)
+    rw [zm]
+    refine z0 rfl fun u _ => ?_
+    rw [← z4, z1, smul_eq_mul, mul_comm]
+    refine congrArg (exc T u * ·) (congrArg zg ?_)
     ext x
     simp only [mem_inter, mem_filter]
     rw [mem_sphere1_symm]
@@ -851,7 +857,7 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
       intro x hx; rw [mem_evenSet]; have h1 := h_nbr_parity u x hx; omega
     have hsp : sphere1 u ∩ (evenSet 6 \ T) = sphere1 u \ T := by
       ext x; simp only [mem_inter, mem_sdiff]; exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, hsub h.1, h.2⟩⟩
-    rw [hsp, Finset.card_sdiff, card_sphere1]
+    rw [hsp, xh, card_sphere1]
     have hcb : closedBall u ∩ T = insert u (sphere1 u ∩ T) := by
       ext x; simp only [closedBall, mem_inter, mem_insert]; constructor
       · rintro ⟨rfl | hx, ht⟩; left; rfl; right; exact ⟨hx, ht⟩
@@ -859,9 +865,9 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
     have hnot : u ∉ sphere1 u ∩ T := fun h => by
       have h1 := (mem_inter.mp h).1; rw [mem_sphere1, hamDist_self] at h1; omega
     have hcard_c : (closedBall u ∩ T).card = 1 + (sphere1 u ∩ T).card := by
-      rw [hcb, Finset.card_insert_of_notMem hnot]; omega
+      rw [hcb, z6 hnot]; omega
     have := card_inter_S_eq T hT u
-    rw [Finset.inter_comm T (sphere1 u)]
+    rw [zo T (sphere1 u)]
     omega
   have h_odd_out : ∀ u ∈ oddSet 6 \ T, (sphere1 u ∩ (evenSet 6 \ T)).card = 5 - exc T u := by
     intro u hu
@@ -870,19 +876,19 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
       intro x hx; rw [mem_evenSet]; have h1 := h_nbr_parity u x hx; omega
     have hsp : sphere1 u ∩ (evenSet 6 \ T) = sphere1 u \ T := by
       ext x; simp only [mem_inter, mem_sdiff]; exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, hsub h.1, h.2⟩⟩
-    rw [hsp, Finset.card_sdiff, card_sphere1]
+    rw [hsp, xh, card_sphere1]
     have hcb : closedBall u ∩ T = sphere1 u ∩ T := by
       ext x; simp only [closedBall, mem_inter, mem_insert]; constructor
       · rintro ⟨rfl | hx, ht⟩; exact False.elim (hu.2 ht); exact ⟨hx, ht⟩
       · rintro ⟨hx, ht⟩; exact ⟨Or.inr hx, ht⟩
     have := card_inter_S_eq T hT u
     rw [hcb] at this
-    rw [Finset.inter_comm T (sphere1 u)]
+    rw [zo T (sphere1 u)]
     omega
   let e := ∑ x ∈ evenSet 6 ∩ T, exc T x
   have he_eq : e = ∑ u ∈ oddSet 6 ∩ T, exc T u := by
     have hL : e = ∑ x ∈ evenSet 6 ∩ T, (sphere1 x ∩ (oddSet 6 ∩ T)).card := by
-      refine Finset.sum_congr rfl ?_
+      refine z0 rfl ?_
       intro x hx
       rw [mem_inter, mem_evenSet] at hx
       have hsub : sphere1 x ⊆ oddSet 6 := by
@@ -896,11 +902,11 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
       have hnot : x ∉ sphere1 x ∩ T := fun h => by
         have h1 := (mem_inter.mp h).1; rw [mem_sphere1, hamDist_self] at h1; omega
       have hcard_c : (closedBall x ∩ T).card = 1 + (sphere1 x ∩ T).card := by
-        rw [hcb, Finset.card_insert_of_notMem hnot]; omega
+        rw [hcb, z6 hnot]; omega
       have := card_inter_S_eq T hT x
       rw [hsp]; omega
     have hR : ∑ u ∈ oddSet 6 ∩ T, exc T u = ∑ u ∈ oddSet 6 ∩ T, (sphere1 u ∩ (evenSet 6 ∩ T)).card := by
-      refine Finset.sum_congr rfl ?_
+      refine z0 rfl ?_
       intro u hu
       rw [mem_inter, mem_oddSet] at hu
       have hsub : sphere1 u ⊆ evenSet 6 := by
@@ -914,32 +920,32 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
       have hnot : u ∉ sphere1 u ∩ T := fun h => by
         have h1 := (mem_inter.mp h).1; rw [mem_sphere1, hamDist_self] at h1; omega
       have hcard_c : (closedBall u ∩ T).card = 1 + (sphere1 u ∩ T).card := by
-        rw [hcb, Finset.card_insert_of_notMem hnot]; omega
+        rw [hcb, z6 hnot]; omega
       have := card_inter_S_eq T hT u
       rw [hsp]; omega
     rw [hL, hR]
     calc ∑ x ∈ evenSet 6 ∩ T, (sphere1 x ∩ (oddSet 6 ∩ T)).card
         = ∑ x ∈ evenSet 6 ∩ T, ∑ u ∈ oddSet 6 ∩ T, (if u ∈ sphere1 x then 1 else 0) := by
-          refine Finset.sum_congr rfl fun x _ => ?_
-          rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-          refine congrArg Finset.card ?_; ext u; simp [mem_inter, mem_filter, and_comm]
+          refine z0 rfl fun x _ => ?_
+          rw [← z4, z1, smul_eq_mul, mul_one]
+          refine congrArg zg ?_; ext u; simp [mem_inter, mem_filter, and_comm]
       _ = ∑ u ∈ oddSet 6 ∩ T, ∑ x ∈ evenSet 6 ∩ T, (if x ∈ sphere1 u then 1 else 0) := by
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun x _ => by
+          rw [zm]
+          refine z0 rfl fun u _ => z0 rfl fun x _ => by
             by_cases h1 : u ∈ sphere1 x <;> by_cases h2 : x ∈ sphere1 u <;> simp [h1, h2]
             · exact absurd (mem_sphere1_symm.mp h1) h2
             · exact absurd (mem_sphere1_symm.mpr h2) h1
       _ = ∑ u ∈ oddSet 6 ∩ T, (sphere1 u ∩ (evenSet 6 ∩ T)).card := by
-          refine Finset.sum_congr rfl fun u _ => ?_
-          rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-          refine congrArg Finset.card ?_; ext x; simp [mem_inter, mem_filter, and_comm]
+          refine z0 rfl fun u _ => ?_
+          rw [← z4, z1, smul_eq_mul, mul_one]
+          refine congrArg zg ?_; ext x; simp [mem_inter, mem_filter, and_comm]
   let E0 := ∑ x ∈ evenSet 6, exc T x
   let E1 := ∑ u ∈ oddSet 6, exc T u
   have hE0_val : E0 + 32 = M0 + 6 * M1 := by
     have hcov : ∑ x ∈ evenSet 6, (closedBall x ∩ T).card = M0 + 6 * M1 := by
       have h1 : ∑ x ∈ evenSet 6, (closedBall x ∩ T).card =
           ∑ x ∈ evenSet 6, ((if x ∈ T then 1 else 0) + ∑ u ∈ oddSet 6 ∩ T, (if u ∈ sphere1 x then 1 else 0)) := by
-        refine Finset.sum_congr rfl ?_
+        refine z0 rfl ?_
         intro x hx
         rw [mem_evenSet] at hx
         have hsub : sphere1 x ⊆ oddSet 6 := by
@@ -956,41 +962,41 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
             · rintro ⟨hu, _, ht⟩; exact ⟨Or.inr hu, ht⟩
         have hdisj : Disjoint (if x ∈ T then {x} else ∅) (sphere1 x ∩ (oddSet 6 ∩ T)) := by
           split_ifs <;> simp [mem_sphere1, hamDist_self]
-        rw [hcb, Finset.card_union_of_disjoint hdisj]
+        rw [hcb, z5 hdisj]
         refine congrArg₂ (· + ·) ?_ ?_
         · split_ifs <;> simp
-        · rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-          refine congrArg Finset.card ?_; ext u; simp [mem_inter, mem_filter, and_comm]
-      rw [h1, Finset.sum_add_distrib]
+        · rw [← z4, z1, smul_eq_mul, mul_one]
+          refine congrArg zg ?_; ext u; simp [mem_inter, mem_filter, and_comm]
+      rw [h1, ze]
       refine congrArg₂ (· + ·) ?_ ?_
-      · rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-        refine congrArg Finset.card ?_; ext x; simp [Finset.mem_filter, Finset.mem_inter]
-      · rw [Finset.sum_comm]
+      · rw [← z4, z1, smul_eq_mul, mul_one]
+        refine congrArg zg ?_; ext x; simp [xk, q3]
+      · rw [zm]
         calc ∑ u ∈ oddSet 6 ∩ T, ∑ x ∈ evenSet 6, (if u ∈ sphere1 x then 1 else 0)
             = ∑ u ∈ oddSet 6 ∩ T, (sphere1 u ∩ evenSet 6).card := by
-              refine Finset.sum_congr rfl fun u _ => ?_
-              rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-              refine congrArg Finset.card ?_; ext x
+              refine z0 rfl fun u _ => ?_
+              rw [← z4, z1, smul_eq_mul, mul_one]
+              refine congrArg zg ?_; ext x
               simp only [mem_filter, mem_inter]; rw [mem_sphere1_symm]; exact and_comm
           _ = ∑ _u ∈ oddSet 6 ∩ T, 6 := by
-              refine Finset.sum_congr rfl ?_
+              refine z0 rfl ?_
               intro u hu
               rw [mem_inter, mem_oddSet] at hu
               have hsub : sphere1 u ⊆ evenSet 6 := by
                 intro x hx; rw [mem_evenSet]; have h1 := h_nbr_parity u x hx; omega
-              rw [Finset.inter_eq_left.mpr hsub, card_sphere1]
-          _ = 6 * M1 := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+              rw [xi.mpr hsub, card_sphere1]
+          _ = 6 * M1 := by rw [z1, smul_eq_mul, mul_comm]
     calc E0 + 32 = (∑ x ∈ evenSet 6, exc T x) + ∑ _x ∈ evenSet 6, (1 : ℕ) := by
-          rw [Finset.sum_const, smul_eq_mul, mul_one, hEven]
-      _ = ∑ x ∈ evenSet 6, (exc T x + 1) := (Finset.sum_add_distrib).symm
+          rw [z1, smul_eq_mul, mul_one, hEven]
+      _ = ∑ x ∈ evenSet 6, (exc T x + 1) := (ze).symm
       _ = ∑ x ∈ evenSet 6, (closedBall x ∩ T).card := by
-          refine Finset.sum_congr rfl fun x _ => (card_inter_S_eq T hT x).symm
+          refine z0 rfl fun x _ => (card_inter_S_eq T hT x).symm
       _ = M0 + 6 * M1 := hcov
   have hE1_val : E1 + 32 = 6 * M0 + M1 := by
     have hcov : ∑ u ∈ oddSet 6, (closedBall u ∩ T).card = 6 * M0 + M1 := by
       have h1 : ∑ u ∈ oddSet 6, (closedBall u ∩ T).card =
           ∑ u ∈ oddSet 6, ((if u ∈ T then 1 else 0) + ∑ x ∈ evenSet 6 ∩ T, (if x ∈ sphere1 u then 1 else 0)) := by
-        refine Finset.sum_congr rfl ?_
+        refine z0 rfl ?_
         intro u hu
         rw [mem_oddSet] at hu
         have hsub : sphere1 u ⊆ evenSet 6 := by
@@ -1007,85 +1013,85 @@ lemma card_dom_six_ge_twelve (S : Finset (Q 6))
             · rintro ⟨hx, _, ht⟩; exact ⟨Or.inr hx, ht⟩
         have hdisj : Disjoint (if u ∈ T then {u} else ∅) (sphere1 u ∩ (evenSet 6 ∩ T)) := by
           split_ifs <;> simp [mem_sphere1, hamDist_self]
-        rw [hcb, Finset.card_union_of_disjoint hdisj]
+        rw [hcb, z5 hdisj]
         refine congrArg₂ (· + ·) ?_ ?_
         · split_ifs <;> simp
-        · rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-          refine congrArg Finset.card ?_; ext x; simp [mem_inter, mem_filter, and_comm]
-      rw [h1, Finset.sum_add_distrib, add_comm]
+        · rw [← z4, z1, smul_eq_mul, mul_one]
+          refine congrArg zg ?_; ext x; simp [mem_inter, mem_filter, and_comm]
+      rw [h1, ze, add_comm]
       refine congrArg₂ (· + ·) ?_ ?_
-      · rw [Finset.sum_comm]
+      · rw [zm]
         calc ∑ x ∈ evenSet 6 ∩ T, ∑ u ∈ oddSet 6, (if x ∈ sphere1 u then 1 else 0)
             = ∑ x ∈ evenSet 6 ∩ T, (sphere1 x ∩ oddSet 6).card := by
-              refine Finset.sum_congr rfl fun x _ => ?_
-              rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-              refine congrArg Finset.card ?_; ext u
+              refine z0 rfl fun x _ => ?_
+              rw [← z4, z1, smul_eq_mul, mul_one]
+              refine congrArg zg ?_; ext u
               simp only [mem_filter, mem_inter]; rw [mem_sphere1_symm]; exact and_comm
           _ = ∑ _x ∈ evenSet 6 ∩ T, 6 := by
-              refine Finset.sum_congr rfl ?_
+              refine z0 rfl ?_
               intro x hx
               rw [mem_inter, mem_evenSet] at hx
               have hsub : sphere1 x ⊆ oddSet 6 := by
                 intro u hu; rw [mem_oddSet]; have h1 := h_nbr_parity x u hu; omega
-              rw [Finset.inter_eq_left.mpr hsub, card_sphere1]
-          _ = 6 * M0 := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-      · rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-        refine congrArg Finset.card ?_; ext u; simp [Finset.mem_filter, Finset.mem_inter]
+              rw [xi.mpr hsub, card_sphere1]
+          _ = 6 * M0 := by rw [z1, smul_eq_mul, mul_comm]
+      · rw [← z4, z1, smul_eq_mul, mul_one]
+        refine congrArg zg ?_; ext u; simp [xk, q3]
     calc E1 + 32 = (∑ u ∈ oddSet 6, exc T u) + ∑ _u ∈ oddSet 6, (1 : ℕ) := by
-          rw [Finset.sum_const, smul_eq_mul, mul_one, hOdd]
-      _ = ∑ u ∈ oddSet 6, (exc T u + 1) := (Finset.sum_add_distrib).symm
+          rw [z1, smul_eq_mul, mul_one, hOdd]
+      _ = ∑ u ∈ oddSet 6, (exc T u + 1) := (ze).symm
       _ = ∑ u ∈ oddSet 6, (closedBall u ∩ T).card := by
-          refine Finset.sum_congr rfl fun u _ => (card_inter_S_eq T hT u).symm
+          refine z0 rfl fun u _ => (card_inter_S_eq T hT u).symm
       _ = 6 * M0 + M1 := hcov
   have hE0_split : (∑ x ∈ evenSet 6 \ T, exc T x) + e = E0 := by
-    rw [← Finset.sum_union (Finset.disjoint_sdiff_inter (evenSet 6) T)]
-    exact Finset.sum_congr (Finset.sdiff_union_inter (evenSet 6) T) fun _ _ => rfl
+    rw [← x4 (zu (evenSet 6) T)]
+    exact z0 (zx (evenSet 6) T) fun _ _ => rfl
   have hE1_split : (∑ u ∈ oddSet 6 \ T, exc T u) + (∑ u ∈ oddSet 6 ∩ T, exc T u) = E1 := by
-    rw [← Finset.sum_union (Finset.disjoint_sdiff_inter (oddSet 6) T)]
-    exact Finset.sum_congr (Finset.sdiff_union_inter (oddSet 6) T) fun _ _ => rfl
+    rw [← x4 (zu (oddSet 6) T)]
+    exact z0 (zx (oddSet 6) T) fun _ _ => rfl
   have hUB_odd : ∑ u ∈ oddSet 6, exc T u * (sphere1 u ∩ (evenSet 6 \ T)).card ≤ 5 * e + 4 * (E1 - e) := by
-    have hsp : oddSet 6 = (oddSet 6 \ T) ∪ (oddSet 6 ∩ T) := (Finset.sdiff_union_inter (oddSet 6) T).symm
-    rw [hsp, Finset.sum_union (Finset.disjoint_sdiff_inter (oddSet 6) T)]
+    have hsp : oddSet 6 = (oddSet 6 \ T) ∪ (oddSet 6 ∩ T) := (zx (oddSet 6) T).symm
+    rw [hsp, x4 (zu (oddSet 6) T)]
     have h1 : ∑ u ∈ oddSet 6 \ T, exc T u * (sphere1 u ∩ (evenSet 6 \ T)).card ≤ 4 * (E1 - e) := by
       have hle : ∑ u ∈ oddSet 6 \ T, exc T u * (sphere1 u ∩ (evenSet 6 \ T)).card ≤
           ∑ u ∈ oddSet 6 \ T, 4 * exc T u := by
-        refine Finset.sum_le_sum ?_
+        refine zd ?_
         intro u hu
         rw [h_odd_out u hu]
         rcases eq_or_ne (exc T u) 0 with h0 | hpos
         · simp [h0]
         · have : 5 - exc T u ≤ 4 := by omega
           nlinarith
-      rw [← Finset.mul_sum] at hle
+      rw [← zr] at hle
       have hdiff : ∑ u ∈ oddSet 6 \ T, exc T u = E1 - e := by rw [← he_eq] at hE1_split; omega
       rw [hdiff] at hle
       exact hle
     have h2 : ∑ u ∈ oddSet 6 ∩ T, exc T u * (sphere1 u ∩ (evenSet 6 \ T)).card ≤ 5 * e := by
       have hle : ∑ u ∈ oddSet 6 ∩ T, exc T u * (sphere1 u ∩ (evenSet 6 \ T)).card ≤
           ∑ u ∈ oddSet 6 ∩ T, 5 * exc T u := by
-        refine Finset.sum_le_sum ?_
+        refine zd ?_
         intro u hu
         rw [h_odd_in u hu]
         rcases eq_or_ne (exc T u) 0 with h0 | hpos
         · simp [h0]
         · have : 6 - exc T u ≤ 5 := by omega
           nlinarith
-      rw [← Finset.mul_sum, ← he_eq] at hle
+      rw [← zr, ← he_eq] at hle
       exact hle
     omega
   have hsum_even : ∑ x ∈ evenSet 6 \ T, excN T x =
       (∑ x ∈ evenSet 6 \ T, exc T x) + ∑ u ∈ oddSet 6, exc T u * (sphere1 u ∩ (evenSet 6 \ T)).card := by
     calc ∑ x ∈ evenSet 6 \ T, excN T x
         = ∑ x ∈ evenSet 6 \ T, (exc T x + ∑ u ∈ oddSet 6, if u ∈ sphere1 x then exc T u else 0) :=
-          Finset.sum_congr rfl h_even_ball
+          z0 rfl h_even_ball
       _ = (∑ x ∈ evenSet 6 \ T, exc T x) +
           ∑ x ∈ evenSet 6 \ T, ∑ u ∈ oddSet 6, (if u ∈ sphere1 x then exc T u else 0) :=
-          Finset.sum_add_distrib
+          ze
       _ = (∑ x ∈ evenSet 6 \ T, exc T x) +
           ∑ u ∈ oddSet 6, exc T u * (sphere1 u ∩ (evenSet 6 \ T)).card := by
           rw [h_swap]
-  have he_le_E0 : e ≤ E0 := by rw [← hE0_split]; exact Nat.le_add_left e _
-  have he_le_E1 : e ≤ E1 := by rw [he_eq, ← hE1_split]; exact Nat.le_add_left _ _
+  have he_le_E0 : e ≤ E0 := by rw [← hE0_split]; exact q6 e _
+  have he_le_E1 : e ≤ E1 := by rw [he_eq, ← hE1_split]; exact q6 _ _
   have h1 : 32 - M0 ≤ E0 + 4 * E1 := by
     calc 32 - M0 ≤ ∑ x ∈ evenSet 6 \ T, excN T x := hLB
       _ = (∑ x ∈ evenSet 6 \ T, exc T x) + ∑ u ∈ oddSet 6, exc T u * (sphere1 u ∩ (evenSet 6 \ T)).card := hsum_even
@@ -1108,16 +1114,16 @@ def excTotal {n : ℕ} (S : Finset (Q n)) : ℤ :=
   ∑ v : Q n, (exc S v : ℤ)
 
 def V1 {n : ℕ} (S : Finset (Q n)) : Finset (Q n) :=
-  Finset.univ.filter (fun u => exc S u = 1)
+  za.filter (fun u => exc S u = 1)
 
 def V2 {n : ℕ} (S : Finset (Q n)) : Finset (Q n) :=
-  Finset.univ.filter (fun w => 2 ≤ exc S w)
+  za.filter (fun w => 2 ≤ exc S w)
 
 def A1 {n : ℕ} (S : Finset (Q n)) : Finset (Q n) :=
-  (Finset.univ \ S).filter (fun x => excN S x = 1)
+  (za \ S).filter (fun x => excN S x = 1)
 
 def Vzeta {n : ℕ} (S : Finset (Q n)) : Finset (Q n) :=
-  (Finset.univ \ S).filter (fun x => 3 ≤ excN S x)
+  (za \ S).filter (fun x => 3 ≤ excN S x)
 
 def Vzeta2 {n : ℕ} (S : Finset (Q n)) : Finset (Q n) :=
   (Vzeta S).filter (fun x => ∃ w ∈ closedBall x, w ∈ V2 S)
@@ -1149,7 +1155,7 @@ def def3 {n : ℕ} (S : Finset (Q n)) (u : Q n) : ℤ :=
 
 lemma univ_sdiff_S_eq_A1_union_Vzeta {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) :
-    Finset.univ \ S = A1 S ∪ Vzeta S := by
+    za \ S = A1 S ∪ Vzeta S := by
   ext x
   simp only [mem_sdiff, mem_univ, true_and, mem_union, mem_A1, mem_Vzeta]
   constructor
@@ -1163,7 +1169,7 @@ lemma univ_sdiff_S_eq_A1_union_Vzeta {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n)
   · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
 
 lemma disjoint_A1_Vzeta {n : ℕ} (S : Finset (Q n)) : Disjoint (A1 S) (Vzeta S) := by
-  rw [Finset.disjoint_left]
+  rw [zb]
   intro x h1 h2
   rw [mem_A1] at h1; rw [mem_Vzeta] at h2; omega
 
@@ -1172,38 +1178,38 @@ lemma card_closedBall_inter_V1_of_A1 {n : ℕ} (S : Finset (Q n)) {x : Q n} (hx 
   rw [mem_A1, excN] at hx
   have hle : ∀ v ∈ closedBall x, exc S v ≤ 1 := by
     intro v hv
-    have := Finset.single_le_sum (fun a _ => Nat.zero_le (exc S a)) hv
+    have := x2 (fun a _ => xu (exc S a)) hv
     rw [← hx.2]
     exact this
   have heq : ∑ v ∈ closedBall x, exc S v = ∑ v ∈ closedBall x, (if v ∈ V1 S then 1 else 0) := by
-    refine Finset.sum_congr rfl ?_
+    refine z0 rfl ?_
     intro v hv
     have := hle v hv
     by_cases hv1 : v ∈ V1 S
     · simp [hv1, mem_V1.mp hv1]
     · have hne : exc S v ≠ 1 := fun h => hv1 (mem_V1.mpr h)
       simp only [hv1, ↓reduceIte]; omega
-  rw [← hx.2, heq, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-  refine congrArg Finset.card ?_
+  rw [← hx.2, heq, ← z4, z1, smul_eq_mul, mul_one]
+  refine congrArg zg ?_
   ext v; simp [mem_filter, mem_inter]
 
 lemma excTotal_eq {n : ℕ} (S : Finset (Q n)) :
     excTotal S = (V1 S).card + ∑ w ∈ V2 S, (exc S w : ℤ) := by
   rw [excTotal]
-  have hsub : V1 S ∪ V2 S ⊆ Finset.univ := Finset.subset_univ _
+  have hsub : V1 S ∪ V2 S ⊆ za := xz _
   have hdisj : Disjoint (V1 S) (V2 S) := by
-    rw [Finset.disjoint_left]; intro v h1 h2
+    rw [zb]; intro v h1 h2
     rw [mem_V1] at h1; rw [mem_V2] at h2; omega
-  have hzero : ∀ v ∈ Finset.univ \ (V1 S ∪ V2 S), (exc S v : ℤ) = 0 := by
+  have hzero : ∀ v ∈ za \ (V1 S ∪ V2 S), (exc S v : ℤ) = 0 := by
     intro v hv
     simp only [mem_sdiff, mem_univ, mem_union, mem_V1, mem_V2, true_and, not_or] at hv
     omega
   have hV1 : ∑ u ∈ V1 S, (exc S u : ℤ) = (V1 S).card := by
     have : ∑ u ∈ V1 S, (exc S u : ℤ) = ∑ _u ∈ V1 S, (1 : ℤ) :=
-      Finset.sum_congr rfl fun u hu => by rw [mem_V1.mp hu]; rfl
-    rw [this, Finset.sum_const, nsmul_eq_mul, mul_one]
+      z0 rfl fun u hu => by rw [mem_V1.mp hu]; rfl
+    rw [this, z1, nsmul_eq_mul, mul_one]
   rw [← Finset.sum_sdiff hsub, Finset.sum_eq_zero hzero, zero_add,
-    Finset.sum_union hdisj, hV1]
+    x4 hdisj, hV1]
 
 lemma r2_add_r0 {n : ℕ} (S : Finset (Q n)) (u : Q n) :
     (closedBall u ∩ Vzeta S).card = r2 S u + r0 S u := by
@@ -1216,13 +1222,13 @@ lemma r2_add_r0 {n : ℕ} (S : Finset (Q n)) (u : Q n) :
       · right; exact ⟨hx, fun w hw hw2 => hex ⟨w, hw, hw2⟩⟩
     · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
   have hdisj : Disjoint (Vzeta2 S) (Vzeta0 S) := by
-    rw [Finset.disjoint_left]; intro x h1 h2
+    rw [zb]; intro x h1 h2
     rw [mem_Vzeta2] at h1; rw [mem_Vzeta0] at h2
     rcases h1.2 with ⟨w, hw, hw2⟩
     exact h2.2 w hw hw2
-  rw [r2, r0, hsp, Finset.inter_union_distrib_left, Finset.card_union_of_disjoint]
-  exact Finset.disjoint_of_subset_right Finset.inter_subset_right
-    (Finset.disjoint_of_subset_left Finset.inter_subset_right hdisj)
+  rw [r2, r0, hsp, xc, z5]
+  exact xm x6
+    (xp x6 hdisj)
 
 lemma surfeit_lower_bound {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) :
@@ -1231,14 +1237,14 @@ lemma surfeit_lower_bound {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
         ∑ u ∈ V1 S, def3 S u := by
   have hE := excTotal_eq S
   have hS_diff : (2 ^ n : ℤ) - S.card = (A1 S).card + (Vzeta S).card := by
-    have hsub : S ⊆ Finset.univ := Finset.subset_univ _
-    have hc1 : (Finset.univ \ S).card = 2 ^ n - S.card := by
-      rw [Finset.card_sdiff, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
-      simp [Finset.inter_eq_left.mpr hsub]
-    have hc2 : (Finset.univ \ S).card = (A1 S).card + (Vzeta S).card := by
-      rw [univ_sdiff_S_eq_A1_union_Vzeta hn2 S hS, Finset.card_union_of_disjoint (disjoint_A1_Vzeta S)]
+    have hsub : S ⊆ za := xz _
+    have hc1 : (za \ S).card = 2 ^ n - S.card := by
+      rw [xh, q5, xn, xj, xo]
+      simp [xi.mpr hsub]
+    have hc2 : (za \ S).card = (A1 S).card + (Vzeta S).card := by
+      rw [univ_sdiff_S_eq_A1_union_Vzeta hn2 S hS, z5 (disjoint_A1_Vzeta S)]
     have hle : S.card ≤ 2 ^ n := by
-      simpa [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] using Finset.card_le_univ S
+      simpa [xn, xj, xo] using Finset.card_le_univ S
     have hc_eq : 2 ^ n - S.card = (A1 S).card + (Vzeta S).card := by omega
     have hz : ((2 ^ n - S.card : ℕ) : ℤ) = ((A1 S).card : ℤ) + ((Vzeta S).card : ℤ) := by exact_mod_cast hc_eq
     rw [Int.ofNat_sub hle] at hz
@@ -1247,37 +1253,37 @@ lemma surfeit_lower_bound {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
   have hA1_eq : ((A1 S).card : ℤ) = ∑ u ∈ V1 S, ((closedBall u ∩ A1 S).card : ℤ) := by
     have hnat : (A1 S).card = ∑ u ∈ V1 S, (closedBall u ∩ A1 S).card := by
       calc (A1 S).card = ∑ x ∈ A1 S, (closedBall x ∩ V1 S).card := by
-            rw [Finset.card_eq_sum_ones]
-            exact Finset.sum_congr rfl fun x hx => (card_closedBall_inter_V1_of_A1 S hx).symm
+            rw [zh]
+            exact z0 rfl fun x hx => (card_closedBall_inter_V1_of_A1 S hx).symm
         _ = ∑ x ∈ A1 S, ∑ u ∈ V1 S, (if u ∈ closedBall x then 1 else 0) := by
-            refine Finset.sum_congr rfl fun x _ => ?_
-            rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-            refine congrArg Finset.card ?_; ext u; simp [mem_inter, mem_filter, and_comm]
+            refine z0 rfl fun x _ => ?_
+            rw [← z4, z1, smul_eq_mul, mul_one]
+            refine congrArg zg ?_; ext u; simp [mem_inter, mem_filter, and_comm]
         _ = ∑ u ∈ V1 S, ∑ x ∈ A1 S, (if x ∈ closedBall u then 1 else 0) := by
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun x _ => ?_
+            rw [zm]
+            refine z0 rfl fun u _ => z0 rfl fun x _ => ?_
             by_cases h1 : u ∈ closedBall x <;> by_cases h2 : x ∈ closedBall u <;> simp [h1, h2]
             · exact absurd (mem_closedBall_symm.mp h1) h2
             · exact absurd (mem_closedBall_symm.mpr h2) h1
         _ = ∑ u ∈ V1 S, (closedBall u ∩ A1 S).card := by
-            refine Finset.sum_congr rfl fun u _ => ?_
-            rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-            refine congrArg Finset.card ?_; ext x; simp [mem_inter, mem_filter, and_comm]
+            refine z0 rfl fun u _ => ?_
+            rw [← z4, z1, smul_eq_mul, mul_one]
+            refine congrArg zg ?_; ext x; simp [mem_inter, mem_filter, and_comm]
     exact_mod_cast hnat
   have hV1_ball : ∀ u ∈ V1 S,
       ((closedBall u ∩ A1 S).card : ℤ) = (n - 1 : ℤ) - (closedBall u ∩ Vzeta S).card := by
     intro u hu
     rw [mem_V1] at hu
     have hpart : (closedBall u ∩ A1 S).card + (closedBall u ∩ Vzeta S).card = (closedBall u \ S).card := by
-      rw [← Finset.card_union_of_disjoint]
-      · refine congrArg Finset.card ?_
-        rw [← Finset.inter_union_distrib_left, ← univ_sdiff_S_eq_A1_union_Vzeta hn2 S hS]
+      rw [← z5]
+      · refine congrArg zg ?_
+        rw [← xc, ← univ_sdiff_S_eq_A1_union_Vzeta hn2 S hS]
         ext x; simp [mem_inter, mem_sdiff]
-      · exact Finset.disjoint_of_subset_right Finset.inter_subset_right
-          (Finset.disjoint_of_subset_left Finset.inter_subset_right (disjoint_A1_Vzeta S))
+      · exact xm x6
+          (xp x6 (disjoint_A1_Vzeta S))
     have hcb : (closedBall u \ S).card + (closedBall u ∩ S).card = n + 1 := by
-      rw [← Finset.card_union_of_disjoint (Finset.disjoint_sdiff_inter (closedBall u) S),
-        Finset.sdiff_union_inter, card_closedBall]
+      rw [← z5 (zu (closedBall u) S),
+        zx, card_closedBall]
     have hS_u : (closedBall u ∩ S).card = 2 := by
       have := card_inter_S_eq S hS u
       omega
@@ -1285,10 +1291,10 @@ lemma surfeit_lower_bound {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
   have hVzeta_split : ((Vzeta S).card : ℤ) = (Vzeta2 S).card + (Vzeta0 S).card := by
     have hsub : Vzeta2 S ⊆ Vzeta S := Finset.filter_subset _ _
     have hdisj : Disjoint (Vzeta2 S) (Vzeta0 S) := by
-      rw [Vzeta0, Finset.disjoint_left]
+      rw [Vzeta0, zb]
       intro x h1 h2; exact (mem_sdiff.mp h2).2 h1
     have hnat : (Vzeta S).card = (Vzeta2 S).card + (Vzeta0 S).card := by
-      rw [← Finset.card_union_of_disjoint hdisj]
+      rw [← z5 hdisj]
       congr 1
       rw [Vzeta0]
       exact (Finset.union_sdiff_of_subset hsub).symm
@@ -1296,9 +1302,9 @@ lemma surfeit_lower_bound {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
   have hVzeta0_bound : 3 * ((Vzeta0 S).card : ℤ) ≤ ∑ u ∈ V1 S, (r0 S u : ℤ) := by
     have hnat : 3 * (Vzeta0 S).card ≤ ∑ u ∈ V1 S, r0 S u := by
       calc 3 * (Vzeta0 S).card = ∑ _y ∈ Vzeta0 S, 3 := by
-            rw [Finset.sum_const, smul_eq_mul, mul_comm]
+            rw [z1, smul_eq_mul, mul_comm]
         _ ≤ ∑ y ∈ Vzeta0 S, (closedBall y ∩ V1 S).card := by
-            refine Finset.sum_le_sum ?_
+            refine zd ?_
             intro y hy
             rw [mem_Vzeta0, mem_Vzeta] at hy
             have hle1 : ∀ v ∈ closedBall y, exc S v ≤ 1 := by
@@ -1309,38 +1315,38 @@ lemma surfeit_lower_bound {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
             have heq : excN S y = (closedBall y ∩ V1 S).card := by
               calc excN S y = ∑ v ∈ closedBall y, exc S v := rfl
                 _ = ∑ v ∈ closedBall y, (if v ∈ V1 S then 1 else 0) := by
-                    refine Finset.sum_congr rfl fun v hv => ?_
+                    refine z0 rfl fun v hv => ?_
                     have := hle1 v hv
                     by_cases hv1 : v ∈ V1 S
                     · simp [hv1, mem_V1.mp hv1]
                     · have hne : exc S v ≠ 1 := fun h => hv1 (mem_V1.mpr h)
                       simp [hv1]; omega
                 _ = (closedBall y ∩ V1 S).card := by
-                    rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-                    refine congrArg Finset.card ?_; ext v; simp [mem_inter, mem_filter, and_comm]
+                    rw [← z4, z1, smul_eq_mul, mul_one]
+                    refine congrArg zg ?_; ext v; simp [mem_inter, mem_filter, and_comm]
             rw [← heq]
             exact hy.1.2
         _ = ∑ y ∈ Vzeta0 S, ∑ u ∈ V1 S, (if u ∈ closedBall y then 1 else 0) := by
-            refine Finset.sum_congr rfl fun y _ => ?_
-            rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-            refine congrArg Finset.card ?_; ext u; simp [mem_inter, mem_filter, and_comm]
+            refine z0 rfl fun y _ => ?_
+            rw [← z4, z1, smul_eq_mul, mul_one]
+            refine congrArg zg ?_; ext u; simp [mem_inter, mem_filter, and_comm]
         _ = ∑ u ∈ V1 S, ∑ y ∈ Vzeta0 S, (if y ∈ closedBall u then 1 else 0) := by
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun y _ => ?_
+            rw [zm]
+            refine z0 rfl fun u _ => z0 rfl fun y _ => ?_
             by_cases h1 : u ∈ closedBall y <;> by_cases h2 : y ∈ closedBall u <;> simp [h1, h2]
             · exact absurd (mem_closedBall_symm.mp h1) h2
             · exact absurd (mem_closedBall_symm.mpr h2) h1
         _ = ∑ u ∈ V1 S, r0 S u := by
-            refine Finset.sum_congr rfl fun u _ => ?_
-            rw [r0, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-            refine congrArg Finset.card ?_; ext y; simp [mem_inter, mem_filter, and_comm]
+            refine z0 rfl fun u _ => ?_
+            rw [r0, ← z4, z1, smul_eq_mul, mul_one]
+            refine congrArg zg ?_; ext y; simp [mem_inter, mem_filter, and_comm]
     exact_mod_cast hnat
   have hsum_A1 : ((V1 S).card : ℤ) * (n - 3 : ℤ) - ((A1 S).card : ℤ) =
       ∑ u ∈ V1 S, ((r2 S u : ℤ) + (r0 S u : ℤ) - 2) := by
     have hleft : ((V1 S).card : ℤ) * (n - 3 : ℤ) = ∑ _u ∈ V1 S, (n - 3 : ℤ) := by
-      rw [Finset.sum_const, nsmul_eq_mul]
-    rw [hleft, hA1_eq, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun u hu => ?_
+      rw [z1, nsmul_eq_mul]
+    rw [hleft, hA1_eq, ← xs]
+    refine z0 rfl fun u hu => ?_
     rw [hV1_ball u hu, r2_add_r0]
     push_cast; ring
   have h_eq_base : (n - 3 : ℤ) * excTotal S - ((2 ^ n : ℤ) - S.card) =
@@ -1356,10 +1362,10 @@ lemma surfeit_lower_bound {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
   have hsum_def : ∑ u ∈ V1 S, (3 * ((r2 S u : ℤ) + (r0 S u : ℤ) - 2) - (r0 S u : ℤ)) ≥
       - ∑ u ∈ V1 S, def3 S u := by
     rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_le_sum hdef_le
+    exact zd hdef_le
   have hsum_expand : ∑ u ∈ V1 S, (3 * ((r2 S u : ℤ) + (r0 S u : ℤ) - 2) - (r0 S u : ℤ)) =
       3 * (∑ u ∈ V1 S, ((r2 S u : ℤ) + (r0 S u : ℤ) - 2)) - ∑ u ∈ V1 S, (r0 S u : ℤ) := by
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
+    rw [xs, ← zr]
   linarith
 
 -- Lemma 1 helpers
@@ -1388,10 +1394,10 @@ lemma inter_sphere1_closedBall_sphere2 {n : ℕ} (u : Q n) {i j : Fin n} (hij : 
       rw [flip_comm, hamDist_symm, hamDist_flip_self]
 
 lemma injOn_inter_sphere1_closedBall {n : ℕ} (u : Q n) :
-    Set.InjOn (fun v : Q n => sphere1 u ∩ closedBall v) (sphere2 u : Set (Q n)) := by
+    xr (fun v : Q n => sphere1 u ∩ closedBall v) (sphere2 u : Set (Q n)) := by
   intro v1 hv1 v2 hv2 heq
   dsimp only at heq
-  rw [Finset.mem_coe, mem_sphere2] at hv1 hv2
+  rw [z8, mem_sphere2] at hv1 hv2
   rcases hamDist_eq_two_iff.mp hv1 with ⟨i, j, hij, rfl⟩
   rcases hamDist_eq_two_iff.mp hv2 with ⟨a, b, hab, rfl⟩
   rw [inter_sphere1_closedBall_sphere2 u hij, inter_sphere1_closedBall_sphere2 u hab] at heq
@@ -1421,7 +1427,7 @@ lemma closedBall_inter_closedBall_sphere1 {n : ℕ} (u x : Q n) (hx : x ∈ sphe
   simp only [mem_inter, mem_closedBall, mem_insert, mem_singleton]
   constructor
   · rintro ⟨hv1, hv2⟩
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hv2 with h0 | h1
+    rcases zf.mp hv2 with h0 | h1
     · left; exact hamDist_eq_zero_iff.mp h0
     · right
       rcases hamDist_eq_one_iff.mp h1 with ⟨j, rfl⟩
@@ -1444,15 +1450,15 @@ def l1Deg2 {n : ℕ} (S : Finset (Q n)) (u x : Q n) : ℕ :=
   (sphere1 x ∩ (sphere2 u ∩ V1 S)).card
 
 private lemma l1K_subset {n : ℕ} (S : Finset (Q n)) (u : Q n) : l1K S u ⊆ sphere1 u :=
-  Finset.union_subset Finset.inter_subset_left Finset.inter_subset_left
+  Finset.union_subset zy zy
 
 private lemma l1_hx_zero {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) (u x : Q n)
     (hx : x ∈ sphere1 u) (hnot : x ∉ l1K S u) : x ∈ A1 S := by
-  have hxS : x ∉ S := fun h => hnot (Finset.mem_union_left _ (mem_inter.mpr ⟨hx, h⟩))
-  have hxZ : x ∉ Vzeta S := fun h => hnot (Finset.mem_union_right _ (mem_inter.mpr ⟨hx, h⟩))
+  have hxS : x ∉ S := fun h => hnot (xd _ (mem_inter.mpr ⟨hx, h⟩))
+  have hxZ : x ∉ Vzeta S := fun h => hnot (xb _ (mem_inter.mpr ⟨hx, h⟩))
   have hun := univ_sdiff_S_eq_A1_union_Vzeta hn2 S hS
-  have hmem : x ∈ Finset.univ \ S := mem_sdiff.mpr ⟨mem_univ x, hxS⟩
+  have hmem : x ∈ za \ S := mem_sdiff.mpr ⟨mem_univ x, hxS⟩
   rw [hun, mem_union] at hmem
   exact hmem.resolve_right hxZ
 
@@ -1468,8 +1474,8 @@ private lemma l1_hx_exc0 {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     intro a ha; simp only [mem_insert, mem_singleton] at ha
     rcases ha with rfl | rfl <;> assumption
   have hsum : ∑ a ∈ ({u, x} : Finset (Q n)), exc S a ≤ ∑ a ∈ closedBall x, exc S a :=
-    Finset.sum_le_sum_of_subset hsub
-  rw [Finset.sum_pair hne] at hsum
+    zt hsub
+  rw [zl hne] at hsum
   change _ ≤ excN S x at hsum
   omega
 
@@ -1490,8 +1496,8 @@ private lemma l1_hv_mem_K {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     intro a ha; simp only [mem_insert, mem_singleton] at ha
     rcases ha with rfl | rfl <;> assumption
   have hsum : ∑ a ∈ ({u, v} : Finset (Q n)), exc S a ≤ ∑ a ∈ closedBall x, exc S a :=
-    Finset.sum_le_sum_of_subset (f := fun a => exc S a) hsub
-  rw [Finset.sum_pair hne.symm] at hsum
+    zt (f := fun a => exc S a) hsub
+  rw [zl hne.symm] at hsum
   change _ ≤ excN S x at hsum
   omega
 
@@ -1507,12 +1513,12 @@ private lemma l1_ha_sum {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     have := l1_hx_exc0 hn2 S hS hu hx.1 hnot
     omega
   have h1 : (sphere1 u ∩ V1 S).card = ∑ x ∈ l1K S u, (if x ∈ V1 S then 1 else 0) := by
-    rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-    refine congrArg Finset.card ?_
+    rw [← z4, z1, smul_eq_mul, mul_one]
+    refine congrArg zg ?_
     ext x; simp only [mem_inter, mem_filter]
     exact ⟨fun h => ⟨hsub (mem_inter.mpr h), h.2⟩, fun h => ⟨hK_sub h.1, h.2⟩⟩
   rw [h1]
-  refine Finset.sum_congr rfl fun x hx => ?_
+  refine z0 rfl fun x hx => ?_
   have hx_le : exc S x ≤ 1 := hle1 x (by have := mem_sphere1.mp (hK_sub hx); omega)
   by_cases hv1 : x ∈ V1 S
   · simp [hv1, mem_V1.mp hv1]
@@ -1527,19 +1533,19 @@ private lemma l1_hab_mod3 {n : ℕ} (hn3 : 3 ∣ n) (S : Finset (Q n))
       ∑ v ∈ s, exc S v = (s ∩ V1 S).card := by
     intro s hs
     have h1 : ∑ v ∈ s, exc S v = ∑ v ∈ s, (if v ∈ V1 S then 1 else 0) := by
-      refine Finset.sum_congr rfl fun v hv => ?_
+      refine z0 rfl fun v hv => ?_
       have hle := hle1 v (hs v hv)
       by_cases hv1 : v ∈ V1 S
       · simp [hv1, mem_V1.mp hv1]
       · have hne : exc S v ≠ 1 := fun h => hv1 (mem_V1.mpr h)
         simp only [hv1, ↓reduceIte]; omega
-    rw [h1, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-    refine congrArg Finset.card ?_; ext v; simp [mem_filter, mem_inter]
+    rw [h1, ← z4, z1, smul_eq_mul, mul_one]
+    refine congrArg zg ?_; ext v; simp [mem_filter, mem_inter]
   have hdisj : Disjoint (sphere1 u) (sphere2 u) := by
-    rw [Finset.disjoint_left]; intro v h1 h2
+    rw [zb]; intro v h1 h2
     rw [mem_sphere1] at h1; rw [mem_sphere2] at h2; omega
   have hsum_ann : ∑ v ∈ annulus u, exc S v = (sphere1 u ∩ V1 S).card + (sphere2 u ∩ V1 S).card := by
-    rw [annulus, Finset.sum_union hdisj]
+    rw [annulus, x4 hdisj]
     refine congrArg₂ (· + ·) ?_ ?_
     · exact hsum_sp (sphere1 u) (fun v hv => by rw [mem_sphere1] at hv; omega)
     · exact hsum_sp (sphere2 u) (fun v hv => by rw [mem_sphere2] at hv; omega)
@@ -1549,17 +1555,17 @@ private lemma l1_hab_mod3 {n : ℕ} (hn3 : 3 ∣ n) (S : Finset (Q n))
 private lemma l1_hb_le {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) {u : Q n} (hu : u ∈ V1 S) :
     (sphere2 u ∩ V1 S).card ≤ (l1K S u).card.choose 2 := by
-  rw [← Finset.card_powersetCard 2 (l1K S u)]
-  refine Finset.card_le_card_of_injOn (fun v => sphere1 u ∩ closedBall v) ?_ ?_
+  rw [← x9 2 (l1K S u)]
+  refine zz (fun v => sphere1 u ∩ closedBall v) ?_ ?_
   · intro v hv
-    rw [Finset.mem_coe, mem_inter, mem_V1] at hv
-    rw [Finset.mem_coe, Finset.mem_powersetCard]
+    rw [z8, mem_inter, mem_V1] at hv
+    rw [z8, xa]
     refine ⟨l1_hv_mem_K hn2 S hS hu hv.1 hv.2, ?_⟩
     rcases hamDist_eq_two_iff.mp (mem_sphere2.mp hv.1) with ⟨i, j, hij, rfl⟩
     dsimp only
-    rw [inter_sphere1_closedBall_sphere2 u hij, Finset.card_pair (fun h => hij (flip_inj_idx u h))]
+    rw [inter_sphere1_closedBall_sphere2 u hij, z2 (fun h => hij (flip_inj_idx u h))]
   · exact (injOn_inter_sphere1_closedBall u).mono (fun v hv => by
-      rw [Finset.mem_coe, mem_inter] at hv; exact hv.1)
+      rw [z8, mem_inter] at hv; exact hv.1)
 
 private lemma l1_hdeg_sum {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) {u : Q n} (hu : u ∈ V1 S) :
@@ -1567,12 +1573,12 @@ private lemma l1_hdeg_sum {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
   have hK_sub := l1K_subset S u
   calc ∑ x ∈ l1K S u, l1Deg2 S u x
       = ∑ x ∈ l1K S u, ∑ v ∈ sphere2 u ∩ V1 S, (if v ∈ sphere1 x then 1 else 0) := by
-        refine Finset.sum_congr rfl fun x _ => ?_
-        rw [l1Deg2, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-        refine congrArg Finset.card ?_; ext v; simp [mem_inter, mem_filter, and_comm]
+        refine z0 rfl fun x _ => ?_
+        rw [l1Deg2, ← z4, z1, smul_eq_mul, mul_one]
+        refine congrArg zg ?_; ext v; simp [mem_inter, mem_filter, and_comm]
     _ = ∑ v ∈ sphere2 u ∩ V1 S, ∑ x ∈ l1K S u, (if x ∈ sphere1 u ∩ closedBall v then 1 else 0) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun v hv => Finset.sum_congr rfl fun x hx => ?_
+        rw [zm]
+        refine z0 rfl fun v hv => z0 rfl fun x hx => ?_
         have hxu : x ∈ sphere1 u := hK_sub hx
         have hvu : v ∈ sphere2 u := (mem_inter.mp hv).1
         have hne : v ≠ x := by
@@ -1589,41 +1595,41 @@ private lemma l1_hdeg_sum {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
             omega)
           simp [hvx, hxb]
     _ = ∑ v ∈ sphere2 u ∩ V1 S, (l1K S u ∩ (sphere1 u ∩ closedBall v)).card := by
-        refine Finset.sum_congr rfl fun v _ => ?_
-        rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-        refine congrArg Finset.card ?_; ext x; simp [mem_inter, mem_filter, and_comm]
+        refine z0 rfl fun v _ => ?_
+        rw [← z4, z1, smul_eq_mul, mul_one]
+        refine congrArg zg ?_; ext x; simp [mem_inter, mem_filter, and_comm]
     _ = ∑ _v ∈ sphere2 u ∩ V1 S, 2 := by
-        refine Finset.sum_congr rfl fun v hv => ?_
+        refine z0 rfl fun v hv => ?_
         rw [mem_inter, mem_V1] at hv
         have hsub := l1_hv_mem_K hn2 S hS hu hv.1 hv.2
         rw [Finset.inter_eq_right.mpr hsub]
         rcases hamDist_eq_two_iff.mp (mem_sphere2.mp hv.1) with ⟨i, j, hij, rfl⟩
-        rw [inter_sphere1_closedBall_sphere2 u hij, Finset.card_pair (fun h => hij (flip_inj_idx u h))]
-    _ = 2 * (sphere2 u ∩ V1 S).card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+        rw [inter_sphere1_closedBall_sphere2 u hij, z2 (fun h => hij (flip_inj_idx u h))]
+    _ = 2 * (sphere2 u ∩ V1 S).card := by rw [z1, smul_eq_mul, mul_comm]
 
 private lemma l1_hdeg_le {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) {u : Q n} (hu : u ∈ V1 S)
     {x : Q n} (hx : x ∈ l1K S u) :
     l1Deg2 S u x ≤ (l1K S u).card - 1 := by
   have hK_sub := l1K_subset S u
-  rw [l1Deg2, ← Finset.card_erase_of_mem hx, ← Nat.choose_one_right ((l1K S u).erase x).card,
-    ← Finset.card_powersetCard]
-  refine Finset.card_le_card_of_injOn (fun v => (sphere1 u ∩ closedBall v).erase x) ?_ ?_
+  rw [l1Deg2, ← z9 hx, ← Nat.choose_one_right ((l1K S u).erase x).card,
+    ← x9]
+  refine zz (fun v => (sphere1 u ∩ closedBall v).erase x) ?_ ?_
   · intro v hv
-    rw [Finset.mem_coe, mem_inter, mem_inter, mem_V1] at hv
-    rw [Finset.mem_coe, Finset.mem_powersetCard]
+    rw [z8, mem_inter, mem_inter, mem_V1] at hv
+    rw [z8, xa]
     have hx_in : x ∈ sphere1 u ∩ closedBall v :=
       mem_inter.mpr ⟨hK_sub hx, mem_closedBall.mpr (by
         have := mem_sphere1.mp hv.1; rw [hamDist_symm]; omega)⟩
     have hcard2 : (sphere1 u ∩ closedBall v).card = 2 := by
       rcases hamDist_eq_two_iff.mp (mem_sphere2.mp hv.2.1) with ⟨i, j, hij, rfl⟩
-      rw [inter_sphere1_closedBall_sphere2 u hij, Finset.card_pair (fun h => hij (flip_inj_idx u h))]
+      rw [inter_sphere1_closedBall_sphere2 u hij, z2 (fun h => hij (flip_inj_idx u h))]
     refine ⟨Finset.erase_subset_erase x (l1_hv_mem_K hn2 S hS hu hv.2.1 hv.2.2), ?_⟩
     dsimp only
-    rw [Finset.card_erase_of_mem hx_in, hcard2]
+    rw [z9 hx_in, hcard2]
   · intro v1 hv1 v2 hv2 heq
     dsimp only at heq
-    rw [Finset.mem_coe, mem_inter, mem_inter] at hv1 hv2
+    rw [z8, mem_inter, mem_inter] at hv1 hv2
     have h1 : x ∈ sphere1 u ∩ closedBall v1 :=
       mem_inter.mpr ⟨hK_sub hx, mem_closedBall.mpr (by
         have := mem_sphere1.mp hv1.1; rw [hamDist_symm]; omega)⟩
@@ -1631,8 +1637,8 @@ private lemma l1_hdeg_le {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
       mem_inter.mpr ⟨hK_sub hx, mem_closedBall.mpr (by
         have := mem_sphere1.mp hv2.1; rw [hamDist_symm]; omega)⟩
     have heq' : sphere1 u ∩ closedBall v1 = sphere1 u ∩ closedBall v2 := by
-      rw [← Finset.insert_erase h1, ← Finset.insert_erase h2, heq]
-    exact injOn_inter_sphere1_closedBall u (Finset.mem_coe.mpr hv1.2.1) (Finset.mem_coe.mpr hv2.2.1) heq'
+      rw [← x7 h1, ← x7 h2, heq]
+    exact injOn_inter_sphere1_closedBall u (z8.mpr hv1.2.1) (z8.mpr hv2.2.1) heq'
 
 private lemma l1_hexcN_K {n : ℕ} (S : Finset (Q n)) {u : Q n} (hu : u ∈ V1 S)
     (hle1 : ∀ v : Q n, hamDist v u ≤ 2 → exc S v ≤ 1)
@@ -1665,25 +1671,25 @@ private lemma l1_hexcN_K {n : ℕ} (S : Finset (Q n)) {u : Q n} (hu : u ∈ V1 S
       · exact mem_closedBall.mpr (by rw [hamDist_self]; omega)
       · exact mem_closedBall.mpr (by rw [mem_sphere1] at hv1; omega)
   have hdisj : Disjoint ({u, x} : Finset (Q n)) (sphere1 x ∩ sphere2 u) := by
-    rw [Finset.disjoint_left]; intro v h1 h2
+    rw [zb]; intro v h1 h2
     rw [mem_inter, mem_sphere2] at h2
     simp only [mem_insert, mem_singleton] at h1
     rcases h1 with rfl | rfl
     · rw [hamDist_self] at h2; omega
     · rw [mem_sphere1] at hxu; omega
-  rw [excN, hcb, Finset.sum_union hdisj, Finset.sum_pair hne, hu1]
+  rw [excN, hcb, x4 hdisj, zl hne, hu1]
   have hdeg_eq : ∑ v ∈ sphere1 x ∩ sphere2 u, exc S v = l1Deg2 S u x := by
     have h1 : ∑ v ∈ sphere1 x ∩ sphere2 u, exc S v =
         ∑ v ∈ sphere1 x ∩ sphere2 u, (if v ∈ sphere2 u ∩ V1 S then 1 else 0) := by
-      refine Finset.sum_congr rfl fun v hv => ?_
+      refine z0 rfl fun v hv => ?_
       have hv2 : v ∈ sphere2 u := (mem_inter.mp hv).2
       have hle := hle1 v (by rw [mem_sphere2] at hv2; omega)
       by_cases hv1 : v ∈ V1 S
       · simp [hv2, hv1, mem_V1.mp hv1]
       · have hne' : exc S v ≠ 1 := fun h => hv1 (mem_V1.mpr h)
         simp [hv2, hv1]; omega
-    rw [h1, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one, l1Deg2]
-    refine congrArg Finset.card ?_
+    rw [h1, ← z4, z1, smul_eq_mul, mul_one, l1Deg2]
+    refine congrArg zg ?_
     ext v; simp only [mem_filter, mem_inter]
     exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, h.2.1⟩, h.2⟩⟩
   rw [hdeg_eq]
@@ -1711,17 +1717,17 @@ private lemma l1_hu_excN {n : ℕ} (S : Finset (Q n)) {u : Q n} (hu : u ∈ V1 S
     excN S u = 1 + (sphere1 u ∩ V1 S).card := by
   have hcb : closedBall u = insert u (sphere1 u) := rfl
   have hnot : u ∉ sphere1 u := fun h => by rw [mem_sphere1, hamDist_self] at h; omega
-  rw [excN, hcb, Finset.sum_insert hnot, mem_V1.mp hu]
+  rw [excN, hcb, zj hnot, mem_V1.mp hu]
   congr 1
   have h1 : ∑ x ∈ sphere1 u, exc S x = ∑ x ∈ sphere1 u, (if x ∈ V1 S then 1 else 0) := by
-    refine Finset.sum_congr rfl fun x hx => ?_
+    refine z0 rfl fun x hx => ?_
     have hle := hle1 x (by rw [mem_sphere1] at hx; omega)
     by_cases hv1 : x ∈ V1 S
     · simp [hv1, mem_V1.mp hv1]
     · have hne' : exc S x ≠ 1 := fun h => hv1 (mem_V1.mpr h)
       simp only [hv1, ↓reduceIte]; omega
-  rw [h1, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-  refine congrArg Finset.card ?_; ext x; simp [mem_filter, mem_inter]
+  rw [h1, ← z4, z1, smul_eq_mul, mul_one]
+  refine congrArg zg ?_; ext x; simp [mem_filter, mem_inter]
 
 private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) {u : Q n} (hu : u ∈ V1 S)
@@ -1755,7 +1761,7 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
     have hnot : u ∉ sphere1 u ∩ S := fun h => by
       have h1 := (mem_inter.mp h).1; rw [mem_sphere1, hamDist_self] at h1; omega
     have hc := card_inter_S_eq S hS u
-    rw [hcb_S, Finset.card_insert_of_notMem hnot, mem_V1.mp hu] at hc
+    rw [hcb_S, z6 hnot, mem_V1.mp hu] at hc
     omega
   have hspZ : (sphere1 u ∩ Vzeta S).card = (closedBall u ∩ Vzeta S).card := by
     congr 1; ext x
@@ -1767,12 +1773,12 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
       · exact ⟨hx, hZ⟩
   have hK_le : K.card ≤ 1 + (closedBall u ∩ Vzeta S).card := by
     rw [← hspS, ← hspZ]
-    exact Finset.card_union_le _ _
+    exact x3 _ _
   have ha_le : a ≤ K.card := by
     have hsub : sphere1 u ∩ V1 S ⊆ K := by
       intro x hx; rw [mem_inter, mem_V1] at hx
       by_contra hnot; have := l1_hx_exc0 hn2 S hS hu hx.1 hnot; omega
-    exact Finset.card_le_card hsub
+    exact z3 hsub
   by_cases hZ2 : (closedBall u ∩ Vzeta S).card ≤ 1
   · have hK2 : K.card ≤ 2 := by omega
     have ha1 : a = 1 := by omega
@@ -1785,8 +1791,8 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
     omega
   · have hZ_eq2 : (closedBall u ∩ Vzeta S).card = 2 := by omega
     have hspZ2 : (sphere1 u ∩ Vzeta S).card = 2 := by omega
-    rcases Finset.card_eq_one.mp hspS with ⟨s, hs⟩
-    rcases Finset.card_eq_two.mp hspZ2 with ⟨y1, y2, hy12, hy⟩
+    rcases zp.mp hspS with ⟨s, hs⟩
+    rcases xf.mp hspZ2 with ⟨y1, y2, hy12, hy⟩
     have hs_mem : s ∈ S := (mem_inter.mp (hs ▸ mem_singleton_self s)).2
     have hy1_mem : y1 ∈ Vzeta S := (mem_inter.mp (hy ▸ mem_insert_self y1 {y2})).2
     have hy2_mem : y2 ∈ Vzeta S := (mem_inter.mp (hy ▸ mem_insert_of_mem (mem_singleton_self y2))).2
@@ -1796,7 +1802,7 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
       dsimp only [K, l1K]; rw [hs, hy]
       ext x; simp only [mem_union, mem_insert, mem_singleton]
     have hK3 : K.card = 3 := by
-      rw [hK_eq, Finset.card_insert_of_notMem (by simp only [mem_insert, mem_singleton, not_or]; exact ⟨hsy1, hsy2⟩), Finset.card_pair hy12]
+      rw [hK_eq, z6 (by simp only [mem_insert, mem_singleton, not_or]; exact ⟨hsy1, hsy2⟩), z2 hy12]
     have hb3 : b ≤ 3 := by simpa [hK3] using hb_le
     have hsK : s ∈ K := by rw [hK_eq]; exact mem_insert_self s {y1, y2}
     have hy1K : y1 ∈ K := by rw [hK_eq]; exact mem_insert_of_mem (mem_insert_self y1 {y2})
@@ -1808,8 +1814,8 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
       simp only [mem_insert, mem_singleton, not_or]; exact ⟨hsy1, hsy2⟩
     have hsum_K : (exc S s + deg2 s) + (exc S y1 + deg2 y1) + (exc S y2 + deg2 y2) = a + 2 * b := by
       have hs1 : ∑ x ∈ K, (exc S x + deg2 x) = a + 2 * b := by
-        rw [Finset.sum_add_distrib, ha_sum, hdeg_sum]
-      rw [hK_eq, Finset.sum_insert hs_not, Finset.sum_pair hy12] at hs1
+        rw [ze, ha_sum, hdeg_sum]
+      rw [hK_eq, zj hs_not, zl hy12] at hs1
       linarith only [hs1]
     have ha_cases : a = 1 ∨ a = 3 := by omega
     rcases ha_cases with ha1 | ha3
@@ -1820,11 +1826,11 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
       have hdeg_s_pos : deg2 s = 1 := by
         by_contra h0
         have hs0 : deg2 s = 0 := by omega
-        have hsub_y : (sphere2 u ∩ V1 S).card ≤ (Finset.powersetCard 2 ({y1, y2} : Finset (Q n))).card := by
-          refine Finset.card_le_card_of_injOn (fun v => sphere1 u ∩ closedBall v) ?_ ?_
+        have hsub_y : (sphere2 u ∩ V1 S).card ≤ (xe 2 ({y1, y2} : Finset (Q n))).card := by
+          refine zz (fun v => sphere1 u ∩ closedBall v) ?_ ?_
           · intro v hv
-            rw [Finset.mem_coe, mem_inter, mem_V1] at hv
-            rw [Finset.mem_coe, Finset.mem_powersetCard]
+            rw [z8, mem_inter, mem_V1] at hv
+            rw [z8, xa]
             refine ⟨?_, ?_⟩
             · intro x hx
               have hxK := l1_hv_mem_K hn2 S hS hu hv.1 hv.2 hx
@@ -1842,22 +1848,22 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
                   rw [mem_sphere1, hamDist_symm]
                   have hne0 : hamDist s v ≠ 0 := fun h0' => hne_vs (hamDist_eq_zero_iff.mp h0').symm
                   omega
-                have := Finset.card_pos.mpr ⟨v, hv_in⟩
+                have := zi.mpr ⟨v, hv_in⟩
                 change 0 < deg2 s at this
                 omega
               · simp
               · simp
             · rcases hamDist_eq_two_iff.mp (mem_sphere2.mp hv.1) with ⟨i, j, hij, rfl⟩
               dsimp only
-              rw [inter_sphere1_closedBall_sphere2 u hij, Finset.card_pair (fun h => hij (flip_inj_idx u h))]
+              rw [inter_sphere1_closedBall_sphere2 u hij, z2 (fun h => hij (flip_inj_idx u h))]
           · exact (injOn_inter_sphere1_closedBall u).mono (fun v hv => (mem_inter.mp hv).1)
-        have hpow1 : (Finset.powersetCard 2 ({y1, y2} : Finset (Q n))).card = 1 := by
-          rw [Finset.card_powersetCard, Finset.card_pair hy12]; norm_num
+        have hpow1 : (xe 2 ({y1, y2} : Finset (Q n))).card = 1 := by
+          rw [x9, z2 hy12]; norm_num
         change b ≤ _ at hsub_y
         omega
       have hdeg_sum_val : deg2 s + deg2 y1 + deg2 y2 = 4 := by
         have hs' := hdeg_sum
-        rw [hK_eq, Finset.sum_insert hs_not, Finset.sum_pair hy12, hb2] at hs'
+        rw [hK_eq, zj hs_not, zl hy12, hb2] at hs'
         linarith only [hs']
       have h_one_y : (deg2 y1 = 1 ∧ exc S y1 = 1) ∨ (deg2 y2 = 1 ∧ exc S y2 = 1) := by omega
       have h_contr : ∀ y ∈ sphere1 u ∩ Vzeta S, exc S y = 1 → False := by
@@ -1870,9 +1876,9 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
         have hyS_card : (closedBall y ∩ S).card = 2 := by
           have := card_inter_S_eq S hS y; omega
         have hpos_erase : 0 < ((closedBall y ∩ S).erase u).card := by
-          rw [Finset.card_erase_of_mem hu_in_yS, hyS_card]; omega
-        rcases Finset.card_pos.mp hpos_erase with ⟨t, ht⟩
-        rw [Finset.mem_erase, mem_inter] at ht
+          rw [z9 hu_in_yS, hyS_card]; omega
+        rcases zi.mp hpos_erase with ⟨t, ht⟩
+        rw [z7, mem_inter] at ht
         have htu : t ≠ u := ht.1
         have hty : t ∈ closedBall y := ht.2.1
         have htS : t ∈ S := ht.2.2
@@ -1909,8 +1915,8 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
           · exact mem_inter.mpr ⟨hw_u, huS⟩
           · exact mem_inter.mpr ⟨hw_t, htS⟩
         have hwS2 : 2 ≤ (closedBall w ∩ S).card := by
-          have := Finset.card_le_card hsub_wS
-          rw [Finset.card_pair htu.symm] at this
+          have := z3 hsub_wS
+          rw [z2 htu.symm] at this
           exact this
         have hw_exc : exc S w = 1 := by
           have hc := card_inter_S_eq S hS w
@@ -1921,8 +1927,8 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
           rcases hz with rfl | rfl
           · exact mem_inter.mpr ⟨hy_sp, mem_V1.mpr hy1⟩
           · exact mem_inter.mpr ⟨hw_sp1, mem_V1.mpr hw_exc⟩
-        have ha2 := Finset.card_le_card hpair
-        rw [Finset.card_pair hwy.symm] at ha2
+        have ha2 := z3 hpair
+        rw [z2 hwy.symm] at ha2
         change 2 ≤ a at ha2
         omega
       rcases h_one_y with ⟨_, hy1e⟩ | ⟨_, hy2e⟩
@@ -1936,11 +1942,11 @@ private lemma lemma1_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset 
       have he_y2 : exc S y2 ≤ 1 := hle1 y2 (by have := mem_sphere1.mp (hK_sub hy2K); omega)
       have he_s : exc S s ≤ 1 := hle1 s (by have := mem_sphere1.mp (hK_sub hsK); omega)
       have he_sum : exc S s + exc S y1 + exc S y2 = 3 := by
-        rw [ha_sum, hK_eq, Finset.sum_insert hs_not, Finset.sum_pair hy12, ← add_assoc] at ha3
+        rw [ha_sum, hK_eq, zj hs_not, zl hy12, ← add_assoc] at ha3
         exact ha3
       have hdeg_sum_val : deg2 s + deg2 y1 + deg2 y2 = 6 := by
         have hs' := hdeg_sum
-        rw [hK_eq, Finset.sum_insert hs_not, Finset.sum_pair hy12, ← add_assoc, hb3] at hs'
+        rw [hK_eq, zj hs_not, zl hy12, ← add_assoc, hb3] at hs'
         exact hs'
       have hy1_1 : exc S y1 = 1 := by linarith only [he_s, he_y1, he_y2, he_sum]
       have dy1_2 : deg2 y1 = 2 := by linarith only [hdeg_s_le, hdeg_y1_le, hdeg_y2_le, hdeg_sum_val]
@@ -1977,7 +1983,7 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
     have hc := card_inter_S_eq S hS u
     rw [hcb_S, mem_V1.mp hu] at hc
     omega
-  rcases Finset.card_eq_two.mp hspS with ⟨s1, s2, hs12, hs_eq⟩
+  rcases xf.mp hspS with ⟨s1, s2, hs12, hs_eq⟩
   have hs1_sp : s1 ∈ sphere1 u := (mem_inter.mp (hs_eq ▸ mem_insert_self s1 {s2})).1
   have hs2_sp : s2 ∈ sphere1 u := (mem_inter.mp (hs_eq ▸ mem_insert_of_mem (mem_singleton_self s2))).1
   have hs1_S : s1 ∈ S := (mem_inter.mp (hs_eq ▸ mem_insert_self s1 {s2})).2
@@ -1997,19 +2003,19 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
       rcases hz with rfl | rfl
       · rw [mem_inter]; exact ⟨hv12_s1, hs1_S⟩
       · rw [mem_inter]; exact ⟨hv12_s2, hs2_S⟩
-    have hc2 := Finset.card_le_card hsub
-    rw [Finset.card_pair hs12] at hc2
+    have hc2 := z3 hsub
+    rw [z2 hs12] at hc2
     have hle := hle1 v12 (by rw [mem_sphere2] at hv12_sp2; omega)
     have hc := card_inter_S_eq S hS v12
     omega
   have hv12_V1 : v12 ∈ sphere2 u ∩ V1 S := mem_inter.mpr ⟨hv12_sp2, mem_V1.mpr hv12_exc⟩
-  have hb_pos : 1 ≤ b := Finset.card_pos.mpr ⟨v12, hv12_V1⟩
+  have hb_pos : 1 ≤ b := zi.mpr ⟨v12, hv12_V1⟩
   have hdeg_s1_pos : 1 ≤ deg2 (flip u i1) := by
-    refine Finset.card_pos.mpr ⟨v12, mem_inter.mpr ⟨?_, hv12_V1⟩⟩
+    refine zi.mpr ⟨v12, mem_inter.mpr ⟨?_, hv12_V1⟩⟩
     rw [mem_sphere1]
     exact hamDist_flip_self (flip u i1) i2
   have hdeg_s2_pos : 1 ≤ deg2 (flip u i2) := by
-    refine Finset.card_pos.mpr ⟨v12, mem_inter.mpr ⟨?_, hv12_V1⟩⟩
+    refine zi.mpr ⟨v12, mem_inter.mpr ⟨?_, hv12_V1⟩⟩
     rw [mem_sphere1]
     dsimp only [v12]; rw [flip_comm]; exact hamDist_flip_self (flip u i2) i1
   by_cases huZ : u ∈ Vzeta S
@@ -2025,18 +2031,18 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
         · rw [mem_inter] at hx; exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [mem_sphere1] at hx; omega), hx.2⟩
       have hnot : u ∉ sphere1 u ∩ Vzeta S := fun h => by
         have h1 := (mem_inter.mp h).1; rw [mem_sphere1, hamDist_self] at h1; omega
-      have hc := Finset.card_le_card hsub
-      rw [Finset.card_insert_of_notMem hnot] at hc
+      have hc := z3 hsub
+      rw [z6 hnot] at hc
       omega
     have hK_le : K.card ≤ 3 := by
       dsimp only [K, l1K]
-      have := Finset.card_union_le (sphere1 u ∩ S) (sphere1 u ∩ Vzeta S)
+      have := x3 (sphere1 u ∩ S) (sphere1 u ∩ Vzeta S)
       omega
     have ha_le : a ≤ K.card := by
       have hsub : sphere1 u ∩ V1 S ⊆ K := by
         intro x hx; rw [mem_inter, mem_V1] at hx
         by_contra hnot; have := l1_hx_exc0 hn2 S hS hu hx.1 hnot; omega
-      exact Finset.card_le_card hsub
+      exact z3 hsub
     have ha2 : a = 2 := by omega
     have hb_le3 : b ≤ 3 := le_trans hb_le (by
       have hKc : K.card = 0 ∨ K.card = 1 ∨ K.card = 2 ∨ K.card = 3 := by omega
@@ -2048,22 +2054,22 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
     have hb1 : b = 1 := by omega
     by_cases hZ0 : (sphere1 u ∩ Vzeta S).card = 0
     · have hK_eq : K = {flip u i1, flip u i2} := by
-        dsimp only [K, l1K]; rw [hs_eq, Finset.card_eq_zero.mp hZ0, Finset.union_empty]
-      have hK2 : K.card = 2 := by rw [hK_eq, Finset.card_pair hs12]
+        dsimp only [K, l1K]; rw [hs_eq, zk.mp hZ0, xx]
+      have hK2 : K.card = 2 := by rw [hK_eq, z2 hs12]
       have hs1_K : flip u i1 ∈ K := by rw [hK_eq]; exact mem_insert_self _ _
       have hs2_K : flip u i2 ∈ K := by rw [hK_eq]; exact mem_insert_of_mem (mem_singleton_self _)
       have hdeg1 := hdeg_le (flip u i1) hs1_K
       have hdeg2 := hdeg_le (flip u i2) hs2_K
       have he_s1 : exc S (flip u i1) = 1 := by
         have := ha_sum
-        rw [hK_eq, Finset.sum_pair hs12] at this
+        rw [hK_eq, zl hs12] at this
         have hle_a := hle1 (flip u i1) (by rw [mem_sphere1] at hs1_sp; omega)
         have hle_b := hle1 (flip u i2) (by rw [mem_sphere1] at hs2_sp; omega)
         omega
       have hc_s1 := (hK_cond (flip u i1) hs1_K).1 hs1_S
       omega
     · have hspZ1 : (sphere1 u ∩ Vzeta S).card = 1 := by omega
-      rcases Finset.card_eq_one.mp hspZ1 with ⟨y, hy⟩
+      rcases zp.mp hspZ1 with ⟨y, hy⟩
       have hy_mem : y ∈ Vzeta S := (mem_inter.mp (hy ▸ mem_singleton_self y)).2
       have hys1 : y ≠ flip u i1 := fun h => by subst h; exact (mem_Vzeta.mp hy_mem).1 hs1_S
       have hys2 : y ≠ flip u i2 := fun h => by subst h; exact (mem_Vzeta.mp hy_mem).1 hs2_S
@@ -2074,7 +2080,7 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
         simp only [mem_insert, mem_singleton, not_or]; exact ⟨hys1, hys2⟩
       have hsum_deg : deg2 y + deg2 (flip u i1) + deg2 (flip u i2) = 2 := by
         have := hdeg_sum
-        rw [hK_eq, Finset.sum_insert hy_not, Finset.sum_pair hs12] at this
+        rw [hK_eq, zj hy_not, zl hs12] at this
         omega
       have hyK : y ∈ K := by rw [hK_eq]; exact mem_insert_self _ _
       have hc_y := (hK_cond y hyK).2 hy_mem
@@ -2082,7 +2088,7 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
       omega
   · have hu_A1 : u ∈ A1 S := by
       have hun := univ_sdiff_S_eq_A1_union_Vzeta hn2 S hS
-      have hmem : u ∈ Finset.univ \ S := mem_sdiff.mpr ⟨mem_univ u, huS⟩
+      have hmem : u ∈ za \ S := mem_sdiff.mpr ⟨mem_univ u, huS⟩
       rw [hun, mem_union] at hmem
       exact hmem.resolve_right huZ
     have ha0 : a = 0 := by
@@ -2091,21 +2097,21 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
     have hK_exc0 : ∀ x ∈ K, exc S x = 0 := by
       intro x hx
       have h0 : ∑ y ∈ K, exc S y = 0 := ha_sum.symm.trans ha0
-      exact Nat.eq_zero_of_le_zero ((Finset.single_le_sum (fun y _ => Nat.zero_le (exc S y)) hx).trans h0.le)
+      exact Nat.eq_zero_of_le_zero ((x2 (fun y _ => xu (exc S y)) hx).trans h0.le)
     have hspZ : (sphere1 u ∩ Vzeta S).card ≤ 2 := by
       have hsub : sphere1 u ∩ Vzeta S ⊆ closedBall u ∩ Vzeta S := by
         intro x hx; rw [mem_inter] at hx
         rw [mem_inter]; exact ⟨mem_closedBall.mpr (by have := mem_sphere1.mp hx.1; omega), hx.2⟩
-      exact (Finset.card_le_card hsub).trans hle2
+      exact (z3 hsub).trans hle2
     have hspZ_cases : (sphere1 u ∩ Vzeta S).card = 0 ∨ (sphere1 u ∩ Vzeta S).card = 1 ∨
         (sphere1 u ∩ Vzeta S).card = 2 := by omega
     rcases hspZ_cases with hZ0 | hZ1 | hZ2
     · have hK_eq : K = {flip u i1, flip u i2} := by
-        dsimp only [K, l1K]; rw [hs_eq, Finset.card_eq_zero.mp hZ0, Finset.union_empty]
-      have hK2 : K.card = 2 := by rw [hK_eq, Finset.card_pair hs12]
+        dsimp only [K, l1K]; rw [hs_eq, zk.mp hZ0, xx]
+      have hK2 : K.card = 2 := by rw [hK_eq, z2 hs12]
       have hb1 : b ≤ 1 := by simpa [hK2] using hb_le
       omega
-    · rcases Finset.card_eq_one.mp hZ1 with ⟨y, hy⟩
+    · rcases zp.mp hZ1 with ⟨y, hy⟩
       have hy_mem : y ∈ Vzeta S := (mem_inter.mp (hy ▸ mem_singleton_self y)).2
       have hys1 : y ≠ flip u i1 := fun h => by subst h; exact (mem_Vzeta.mp hy_mem).1 hs1_S
       have hys2 : y ≠ flip u i2 := fun h => by subst h; exact (mem_Vzeta.mp hy_mem).1 hs2_S
@@ -2115,7 +2121,7 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
       have hy_not : y ∉ ({flip u i1, flip u i2} : Finset (Q n)) := by
         simp only [mem_insert, mem_singleton, not_or]; exact ⟨hys1, hys2⟩
       have hK3 : K.card = 3 := by
-        rw [hK_eq, Finset.card_insert_of_notMem hy_not, Finset.card_pair hs12]
+        rw [hK_eq, z6 hy_not, z2 hs12]
       have hb3 : b ≤ 3 := by simpa [hK3] using hb_le
       have hb_eq3 : b = 3 := by omega
       have hy_K : y ∈ K := by rw [hK_eq]; exact mem_insert_self _ _
@@ -2132,10 +2138,10 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
       have hd3 := hdeg_le y hy_K
       have hsum_deg : deg2 y + deg2 (flip u i1) + deg2 (flip u i2) = 6 := by
         have := hdeg_sum
-        rw [hK_eq, Finset.sum_insert hy_not, Finset.sum_pair hs12] at this
+        rw [hK_eq, zj hy_not, zl hs12] at this
         omega
       omega
-    · rcases Finset.card_eq_two.mp hZ2 with ⟨y1, y2, hy12, hy⟩
+    · rcases xf.mp hZ2 with ⟨y1, y2, hy12, hy⟩
       have hy1_mem : y1 ∈ Vzeta S := (mem_inter.mp (hy ▸ mem_insert_self y1 {y2})).2
       have hy2_mem : y2 ∈ Vzeta S := (mem_inter.mp (hy ▸ mem_insert_of_mem (mem_singleton_self y2))).2
       have hy1s1 : y1 ≠ flip u i1 := fun h => by subst h; exact (mem_Vzeta.mp hy1_mem).1 hs1_S
@@ -2150,8 +2156,8 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
       have hy2_not : y2 ∉ ({flip u i1, flip u i2} : Finset (Q n)) := by
         simp only [mem_insert, mem_singleton, not_or]; exact ⟨hy2s1, hy2s2⟩
       have hK4 : K.card = 4 := by
-        rw [hK_eq, Finset.card_insert_of_notMem hy1_not,
-          Finset.card_insert_of_notMem hy2_not, Finset.card_pair hs12]
+        rw [hK_eq, z6 hy1_not,
+          z6 hy2_not, z2 hs12]
       have hb6 : b ≤ 6 := by
         have h42 : (4 : ℕ).choose 2 = 6 := by decide
         rw [hK4, h42] at hb_le
@@ -2174,17 +2180,17 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
       have hd4 := hdeg_le (flip u i2) hs2_K
       have hsum_deg : deg2 y1 + deg2 y2 + deg2 (flip u i1) + deg2 (flip u i2) = 2 * b := by
         have := hdeg_sum
-        rw [hK_eq, Finset.sum_insert hy1_not, Finset.sum_insert hy2_not, Finset.sum_pair hs12] at this
+        rw [hK_eq, zj hy1_not, zj hy2_not, zl hs12] at this
         omega
       have hb_eq3 : b = 3 := by omega
       have hd3_1 : deg2 (flip u i1) = 1 := by omega
       have hd4_1 : deg2 (flip u i2) = 1 := by omega
       have h_erase_le : ((sphere2 u ∩ V1 S).erase v12).card ≤
-          (Finset.powersetCard 2 ({y1, y2} : Finset (Q n))).card := by
-        refine Finset.card_le_card_of_injOn (fun v => sphere1 u ∩ closedBall v) ?_ ?_
+          (xe 2 ({y1, y2} : Finset (Q n))).card := by
+        refine zz (fun v => sphere1 u ∩ closedBall v) ?_ ?_
         · intro v hv
-          rw [Finset.mem_coe, Finset.mem_erase, mem_inter, mem_V1] at hv
-          rw [Finset.mem_coe, Finset.mem_powersetCard]
+          rw [z8, z7, mem_inter, mem_V1] at hv
+          rw [z8, xa]
           refine ⟨?_, ?_⟩
           · intro x hx
             have hxK := l1_hv_mem_K hn2 S hS hu hv.2.1 hv.2.2 hx
@@ -2195,7 +2201,7 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
             · simp
             · exfalso
               have h_uniq1 : sphere1 (flip u i1) ∩ (sphere2 u ∩ V1 S) = {v12} := by
-                refine Finset.eq_singleton_iff_unique_mem.mpr ⟨mem_inter.mpr ⟨?_, hv12_V1⟩, ?_⟩
+                refine zv.mpr ⟨mem_inter.mpr ⟨?_, hv12_V1⟩, ?_⟩
                 · rw [mem_sphere1]; exact hamDist_flip_self (flip u i1) i2
                 · intro z hz
                   by_contra hne
@@ -2204,8 +2210,8 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
                     rcases hq with rfl | rfl
                     · exact mem_inter.mpr ⟨mem_sphere1.mpr (hamDist_flip_self _ _), hv12_V1⟩
                     · exact hz
-                  have hle2' := Finset.card_le_card hpair
-                  rw [Finset.card_pair (Ne.symm hne)] at hle2'
+                  have hle2' := z3 hpair
+                  rw [z2 (Ne.symm hne)] at hle2'
                   change 2 ≤ deg2 (flip u i1) at hle2'
                   omega
               have hv_in1 : v ∈ sphere1 (flip u i1) ∩ (sphere2 u ∩ V1 S) := by
@@ -2221,7 +2227,7 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
               exact hv.1 hv_in1
             · exfalso
               have h_uniq2 : sphere1 (flip u i2) ∩ (sphere2 u ∩ V1 S) = {v12} := by
-                refine Finset.eq_singleton_iff_unique_mem.mpr ⟨mem_inter.mpr ⟨?_, hv12_V1⟩, ?_⟩
+                refine zv.mpr ⟨mem_inter.mpr ⟨?_, hv12_V1⟩, ?_⟩
                 · rw [mem_sphere1]; dsimp only [v12]; rw [flip_comm]; exact hamDist_flip_self (flip u i2) i1
                 · intro z hz
                   by_contra hne
@@ -2230,8 +2236,8 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
                     rcases hq with rfl | rfl
                     · exact mem_inter.mpr ⟨mem_sphere1.mpr (by dsimp only [v12]; rw [flip_comm]; exact hamDist_flip_self _ _), hv12_V1⟩
                     · exact hz
-                  have hle2' := Finset.card_le_card hpair
-                  rw [Finset.card_pair (Ne.symm hne)] at hle2'
+                  have hle2' := z3 hpair
+                  rw [z2 (Ne.symm hne)] at hle2'
                   change 2 ≤ deg2 (flip u i2) at hle2'
                   omega
               have hv_in2 : v ∈ sphere1 (flip u i2) ∩ (sphere2 u ∩ V1 S) := by
@@ -2247,12 +2253,12 @@ private lemma lemma1_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
               exact hv.1 hv_in2
           · rcases hamDist_eq_two_iff.mp (mem_sphere2.mp hv.2.1) with ⟨i, j, hij, rfl⟩
             dsimp only
-            rw [inter_sphere1_closedBall_sphere2 u hij, Finset.card_pair (fun h => hij (flip_inj_idx u h))]
+            rw [inter_sphere1_closedBall_sphere2 u hij, z2 (fun h => hij (flip_inj_idx u h))]
         · exact (injOn_inter_sphere1_closedBall u).mono (fun v hv => by
-            rw [Finset.mem_coe, Finset.mem_erase, mem_inter] at hv; exact hv.2.1)
-      have hpow1 : (Finset.powersetCard 2 ({y1, y2} : Finset (Q n))).card = 1 := by
-        rw [Finset.card_powersetCard, Finset.card_pair hy12]; norm_num
-      rw [Finset.card_erase_of_mem hv12_V1, hpow1] at h_erase_le
+            rw [z8, z7, mem_inter] at hv; exact hv.2.1)
+      have hpow1 : (xe 2 ({y1, y2} : Finset (Q n))).card = 1 := by
+        rw [x9, z2 hy12]; norm_num
+      rw [z9 hv12_V1, hpow1] at h_erase_le
       change b - 1 ≤ 1 at h_erase_le
       omega
 
@@ -2289,7 +2295,7 @@ lemma closedBall_inter_S_card_sub {n : ℕ} (S : Finset (Q n))
       · rintro (rfl | ⟨hx, ht⟩); exact ⟨Or.inl rfl, hw⟩; exact ⟨Or.inr hx, ht⟩
     have hnot : w ∉ sphere1 w ∩ S := fun h => by
       have h1 := (mem_inter.mp h).1; rw [mem_sphere1, hamDist_self] at h1; omega
-    rw [hcb, Finset.card_insert_of_notMem hnot] at hc
+    rw [hcb, z6 hnot] at hc
     omega
   · rw [if_neg hw]
     have hcb : closedBall w ∩ S = sphere1 w ∩ S := by
@@ -2304,8 +2310,8 @@ lemma sphere1_sdiff_S_card {n : ℕ} (S : Finset (Q n))
     (sphere1 w \ S).card = n - (if w ∈ S then exc S w else exc S w + 1) := by
   have hc := closedBall_inter_S_card_sub S hS w
   have hpart : (sphere1 w \ S).card + (sphere1 w ∩ S).card = n := by
-    rw [← Finset.card_union_of_disjoint (Finset.disjoint_sdiff_inter (sphere1 w) S),
-      Finset.sdiff_union_inter, card_sphere1]
+    rw [← z5 (zu (sphere1 w) S),
+      zx, card_sphere1]
   omega
 
 noncomputable def ownerZ {n : ℕ} (S : Finset (Q n)) (y : Q n) : Q n :=
@@ -2346,7 +2352,7 @@ lemma bound_Yw {n : ℕ} (S : Finset (Q n)) (hS : OMA.S_arxiv_2203_16901.IsDomin
     (Yw S w).card ≤ n - exc S w := by
   have hs := closedBall_inter_S_card_sub S hS w
   have hs_le : (sphere1 w ∩ S).card ≤ n := by
-    simpa [card_sphere1] using Finset.card_le_card (Finset.inter_subset_left (s₁ := sphere1 w) (s₂ := S))
+    simpa [card_sphere1] using z3 (zy (s₁ := sphere1 w) (s₂ := S))
   have hsd := sphere1_sdiff_S_card S hS w
   by_cases hwS : w ∈ S
   · have hsub : Yw S w ⊆ sphere1 w \ S := by
@@ -2359,7 +2365,7 @@ lemma bound_Yw {n : ℕ} (S : Finset (Q n)) (hS : OMA.S_arxiv_2203_16901.IsDomin
       rw [hy.2] at hsp
       exact mem_sdiff.mpr ⟨hsp, hy_notS⟩
     rw [if_pos hwS] at hsd
-    exact (Finset.card_le_card hsub).trans hsd.le
+    exact (z3 hsub).trans hsd.le
   · have hsub : Yw S w ⊆ insert w (sphere1 w \ S) := by
       intro y hy
       rw [Yw, mem_filter] at hy
@@ -2373,7 +2379,7 @@ lemma bound_Yw {n : ℕ} (S : Finset (Q n)) (hS : OMA.S_arxiv_2203_16901.IsDomin
         rw [hy.2] at hsp
         exact mem_sdiff.mpr ⟨hsp, hy_notS⟩
     rw [if_neg hwS] at hs hsd
-    have hc1 := (Finset.card_le_card hsub).trans (Finset.card_insert_le _ _)
+    have hc1 := (z3 hsub).trans (Finset.card_insert_le _ _)
     omega
 
 def V1Pos {n : ℕ} (S : Finset (Q n)) : Finset (Q n) :=
@@ -2395,7 +2401,7 @@ lemma exists_V2_of_pos_def3 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finse
 
 lemma Vzeta2_nonempty_of_r2_eq_one {n : ℕ} {S : Finset (Q n)} {u : Q n} (hr : r2 S u = 1) :
     (closedBall u ∩ Vzeta2 S).Nonempty :=
-  Finset.card_pos.mp (by rw [← r2, hr]; omega)
+  zi.mp (by rw [← r2, hr]; omega)
 
 noncomputable def ownerU {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) (u : Q n) : Q n :=
@@ -2429,8 +2435,8 @@ lemma sum_Uw_def3_eq {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n)
   have hcongr : ∑ w ∈ V2 S, ∑ u ∈ Uw hn2 hn3 S hS w, def3 S u =
       ∑ u ∈ V1Pos S, def3 S u := by
     simpa [Uw] using hfib
-  rw [hcongr, V1Pos, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun u _ => ?_
+  rw [hcongr, V1Pos, z4]
+  refine z0 rfl fun u _ => ?_
   by_cases hpos : 0 < def3 S u
   · simp [hpos]
   · have hge : 0 ≤ def3 S u := by rw [def3]; omega
@@ -2468,8 +2474,8 @@ lemma mem_Vzeta2_of_sphere1_V2_not_S {n : ℕ} (_hn2 : 2 ∣ n) (S : Finset (Q n
     intro a ha; simp only [mem_insert, mem_singleton] at ha
     rcases ha with rfl | rfl <;> assumption
   have hsum : exc S u + exc S w ≤ excN S u := by
-    have hs := Finset.sum_le_sum_of_subset (f := fun a => exc S a) hsub
-    rw [Finset.sum_pair hne] at hs
+    have hs := zt (f := fun a => exc S a) hsub
+    rw [zl hne] at hs
     exact hs
   have h1 := mem_V1.mp huV1
   have h2 := mem_V2.mp hwV2
@@ -2479,7 +2485,7 @@ lemma not_S_V2_Vzeta2 {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) {w : Q n}
     (hwV2 : w ∈ V2 S) (hwS : w ∉ S) : w ∈ Vzeta2 S := by
   have hw_ball : w ∈ closedBall w := mem_closedBall.mpr (by rw [hamDist_self]; omega)
-  have hle : exc S w ≤ excN S w := Finset.single_le_sum (fun _ _ => Nat.zero_le _) hw_ball
+  have hle : exc S w ≤ excN S w := x2 (fun _ _ => xu _) hw_ball
   have hmod := excN_mod2 hn2 S hS w
   rw [if_neg hwS] at hmod
   have h2 := mem_V2.mp hwV2
@@ -2501,8 +2507,8 @@ lemma R1_out_empty_of_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finse
     rcases ha with rfl | rfl
     · exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [hamDist_self]; omega), huZ⟩
     · exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [mem_sphere1, hamDist_symm] at hsp; omega), hwZ⟩
-  have hr2 := Finset.card_le_card hsub
-  rw [Finset.card_pair hne] at hr2
+  have hr2 := z3 hsub
+  rw [z2 hne] at hr2
   have hpos := (mem_filter.mp hu.1).2
   have hle1 := r2_le_one_of_pos_def3 hpos
   change 2 ≤ r2 S u at hr2
@@ -2515,7 +2521,7 @@ lemma card_inter_sphere1_closedBall_eq_two {n : ℕ} (u v : Q n) (hv : v ∈ sph
     (sphere1 u ∩ closedBall v).card = 2 := by
   rw [mem_sphere2] at hv
   rcases hamDist_eq_two_iff.mp hv with ⟨i, j, hij, rfl⟩
-  rw [inter_sphere1_closedBall_sphere2 u hij, Finset.card_pair (fun h => hij (flip_inj_idx u h))]
+  rw [inter_sphere1_closedBall_sphere2 u hij, z2 (fun h => hij (flip_inj_idx u h))]
 
 lemma sphere1_two_dist_two {n : ℕ} {w u v : Q n} (hu : u ∈ sphere1 w) (hv : v ∈ sphere1 w)
     (hne : u ≠ v) : v ∈ sphere2 u := by
@@ -2533,7 +2539,7 @@ lemma mem_Vzeta2_of_not_S_V2_V1 {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     (hxS : x ∉ S) (hxw : w ∈ closedBall x) (hw : w ∈ V2 S)
     (hxu : u ∈ closedBall x) (hu : u ∈ V1 S) : x ∈ Vzeta2 S := by
   have hun := univ_sdiff_S_eq_A1_union_Vzeta hn2 S hS
-  have hmem : x ∈ Finset.univ \ S := mem_sdiff.mpr ⟨mem_univ x, hxS⟩
+  have hmem : x ∈ za \ S := mem_sdiff.mpr ⟨mem_univ x, hxS⟩
   rw [hun, mem_union] at hmem
   rcases hmem with hA | hZ
   · exfalso
@@ -2544,8 +2550,8 @@ lemma mem_Vzeta2_of_not_S_V2_V1 {n : ℕ} (hn2 : 2 ∣ n) (S : Finset (Q n))
     have hsub : {u, w} ⊆ closedBall x := by
       intro a ha; simp only [mem_insert, mem_singleton] at ha
       rcases ha with rfl | rfl <;> assumption
-    have hsum := Finset.sum_le_sum_of_subset (f := fun a => exc S a) hsub
-    rw [Finset.sum_pair hne] at hsum
+    have hsum := zt (f := fun a => exc S a) hsub
+    rw [zl hne] at hsum
     change _ ≤ excN S x at hsum
     omega
   · exact mem_Vzeta2.mpr ⟨hZ, w, hxw, hw⟩
@@ -2609,7 +2615,7 @@ lemma Uw_not_hc1_in_S_props {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finse
       have hwx : w ∈ closedBall x := mem_closedBall_symm.mp hx.2
       exact mem_inter.mpr ⟨hxu, mem_Vzeta2_of_not_S_V2_V1 hn2 S hS (hnone x (mem_inter.mpr hx))
         hwx hwV2 hux huV1⟩
-    have hr2_ge := Finset.card_le_card hsub
+    have hr2_ge := z3 hsub
     rw [hpair_card] at hr2_ge
     change 2 ≤ r2 S u at hr2_ge
     have hr2_le := r2_le_one_of_pos_def3 hpos
@@ -2639,8 +2645,8 @@ lemma Uw_not_hc1_in_S_props {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finse
       · exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [mem_sphere1, hamDist_symm] at hsu; omega), huS⟩
       · exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [mem_sphere1, hamDist_symm] at hsw; omega), hwS_mem⟩
     have h3 : ({s, u, w} : Finset (Q n)).card = 3 := by
-      rw [Finset.card_insert_of_notMem (by simp [hsu_ne, hsw_ne]), Finset.card_pair hwu_ne.symm]
-    have hle := Finset.card_le_card hsub3
+      rw [z6 (by simp [hsu_ne, hsw_ne]), z2 hwu_ne.symm]
+    have hle := z3 hsub3
     rw [h3] at hle
     have hcs := card_inter_S_eq S hS s
     have : 2 ≤ exc S s := by omega
@@ -2651,7 +2657,7 @@ lemma Uw_not_hc1_in_S_props {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finse
       rw [if_pos huS, mem_V1.mp huV1] at this; exact this
     have h_not_sub : ¬(sphere1 u ∩ closedBall w ⊆ sphere1 u ∩ S) := by
       intro hsub
-      have := Finset.card_le_card hsub
+      have := z3 hsub
       rw [hpair_card, hsp1_card] at this
       omega
     rw [Finset.not_subset] at h_not_sub
@@ -2661,7 +2667,7 @@ lemma Uw_not_hc1_in_S_props {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finse
     have hyu : y ∈ closedBall u := mem_closedBall.mpr (by rw [mem_sphere1] at hy_in; omega)
     have hyZ : y ∈ Vzeta2 S := mem_Vzeta2_of_not_S_V2_V1 hn2 S hS hyS
       (mem_closedBall_symm.mp hy_in.2) hwV2 (mem_closedBall_symm.mp hyu) huV1
-    exact Finset.card_pos.mpr ⟨y, mem_inter.mpr ⟨hyu, hyZ⟩⟩
+    exact zi.mpr ⟨y, mem_inter.mpr ⟨hyu, hyZ⟩⟩
   have hcb_s : closedBall s ∩ S = {s, u} := by
     have hs_not_V2 : s ∉ V2 S := fun hs2 =>
       hc1 ⟨s, mem_closedBall.mpr (by rw [mem_sphere1] at hsu; omega), hs2⟩
@@ -2674,7 +2680,7 @@ lemma Uw_not_hc1_in_S_props {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finse
       have hcs := card_inter_S_eq S hS s
       have : exc S s ≤ 1 := by by_contra hgt; exact hs_not_V2 (mem_V2.mpr (by omega))
       omega
-    exact (Finset.eq_of_subset_of_card_le hsub2 (by rw [Finset.card_pair hsu_ne]; exact hcard_s)).symm
+    exact (zc hsub2 (by rw [z2 hsu_ne]; exact hcard_s)).symm
   exact ⟨hwS, hr2_ge1, s, mem_inter.mpr ⟨hsw, hsS⟩, hsu, hcb_s⟩
 
 lemma TypeA_props {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
@@ -2701,7 +2707,7 @@ lemma TypeA_props {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     have hsu : s ∈ closedBall u := mem_closedBall.mpr (by rw [mem_sphere1] at hs; omega)
     have hsZ := mem_Vzeta2_of_not_S_V2_V1 hn2 S hS hsS
       (mem_closedBall_symm.mp hs.2) hwV2 (mem_closedBall_symm.mp hsu) huV1
-    have hpos : 0 < r2 S u := Finset.card_pos.mpr ⟨s, mem_inter.mpr ⟨hsu, hsZ⟩⟩
+    have hpos : 0 < r2 S u := zi.mpr ⟨s, mem_inter.mpr ⟨hsu, hsZ⟩⟩
     omega
   have hcard_uw : (sphere1 u ∩ closedBall w).card = 2 :=
     card_inter_sphere1_closedBall_eq_two u w (mem_sphere2_symm.mp hsp2)
@@ -2709,7 +2715,7 @@ lemma TypeA_props {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     have := closedBall_inter_S_card_sub S hS u
     rw [if_neg huS, mem_V1.mp huV1] at this; exact this
   have heq : sphere1 u ∩ S = sphere1 u ∩ closedBall w :=
-    (Finset.eq_of_subset_of_card_le hsub (by rw [hcard_uw, hcard_uS])).symm
+    (zc hsub (by rw [hcard_uw, hcard_uS])).symm
   have hsub_w : sphere1 u ∩ closedBall w ⊆ sphere1 w ∩ S := by
     intro s hs
     have hs' := hs
@@ -2740,7 +2746,7 @@ lemma U2_exists_nbr_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n
       have hxu : x ∈ closedBall u := mem_closedBall.mpr (by rw [mem_sphere1] at hx; omega)
       exact mem_inter.mpr ⟨hxu, mem_Vzeta2_of_not_S_V2_V1 hn2 S hS (hnone x (mem_inter.mpr hx))
         (mem_closedBall_symm.mp hx.2) hwV2 (mem_closedBall_symm.mp hxu) huV1⟩
-    have hle := Finset.card_le_card hsub
+    have hle := z3 hsub
     rw [hcard_uw] at hle
     change 2 ≤ r2 S u at hle
     omega
@@ -2765,7 +2771,7 @@ lemma R1_out_sum_le {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
       have huV1 : u ∈ V1 S := (mem_filter.mp (hu.1).1).1
       have hwV2 : w ∈ V2 S := (hu.1).2 ▸ ownerU_mem_V2 hn2 hn3 S hS (hu.1).1
       have huZ := mem_Vzeta2_of_sphere1_V2_not_S hn2 S hS huV1 hwV2 hsp hu.2.2
-      have h1 : 1 ≤ r2 S u := Finset.card_pos.mpr
+      have h1 : 1 ≤ r2 S u := zi.mpr
         ⟨u, mem_inter.mpr ⟨mem_closedBall.mpr (by rw [hamDist_self]; omega), huZ⟩⟩
       have h2 := r2_le_one_of_pos_def3 (mem_filter.mp (hu.1).1).2
       omega
@@ -2782,7 +2788,7 @@ lemma R1_out_sum_le {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
       have h_phi : ∀ v ∈ R1out.erase u, ∃ x : Q n,
           sphere1 u ∩ closedBall v = {w, x} ∧ x ≠ w ∧ x ∈ l1K S u := by
         intro v hv
-        rw [Finset.mem_erase] at hv
+        rw [z7] at hv
         have hv_spw : v ∈ sphere1 w := R1_of_ownerU hn2 hn3 S hS (mem_filter.mp hv.2).1 (mem_filter.mp hv.2).2.1
         have hvu_sp2 : v ∈ sphere2 u := sphere1_two_dist_two hu_spw hv_spw hv.1.symm
         have hv_exc1 : exc S v = 1 := by
@@ -2792,19 +2798,19 @@ lemma R1_out_sum_le {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
         have hw_in : w ∈ sphere1 u ∩ closedBall v :=
           mem_inter.mpr ⟨mem_sphere1_symm.mp hu_spw, mem_closedBall.mpr (by rw [mem_sphere1, hamDist_symm] at hv_spw; omega)⟩
         have herase1 : ((sphere1 u ∩ closedBall v).erase w).card = 1 := by
-          rw [Finset.card_erase_of_mem hw_in, hcard2]
-        rcases Finset.card_eq_one.mp herase1 with ⟨x, hx⟩
+          rw [z9 hw_in, hcard2]
+        rcases zp.mp herase1 with ⟨x, hx⟩
         have hx_mem : x ∈ (sphere1 u ∩ closedBall v).erase w := by rw [hx]; exact mem_singleton_self x
-        rw [Finset.mem_erase] at hx_mem
+        rw [z7] at hx_mem
         have hsubK := l1_hv_mem_K hn2 S hS huV1 hvu_sp2 hv_exc1 hx_mem.2
         have heq : sphere1 u ∩ closedBall v = {w, x} := by
-          rw [← Finset.insert_erase hw_in, hx]
+          rw [← x7 hw_in, hx]
         exact ⟨x, heq, hx_mem.1, hsubK⟩
       let phi : Q n → Q n := fun v =>
         if h : v ∈ R1out.erase u then Classical.choose (h_phi v h) else u
-      have hinj : Set.InjOn phi (R1out.erase u : Set (Q n)) := by
+      have hinj : xr phi (R1out.erase u : Set (Q n)) := by
         intro v1 hv1 v2 hv2 heq
-        rw [Finset.mem_coe] at hv1 hv2
+        rw [z8] at hv1 hv2
         have h1 := Classical.choose_spec (h_phi v1 hv1)
         have h2 := Classical.choose_spec (h_phi v2 hv2)
         have hp1 : phi v1 = Classical.choose (h_phi v1 hv1) := dif_pos hv1
@@ -2813,20 +2819,20 @@ lemma R1_out_sum_le {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
         have hinter : sphere1 u ∩ closedBall v1 = sphere1 u ∩ closedBall v2 := by
           rw [h1.1, h2.1, heq]
         have hv1_sp2 : v1 ∈ (sphere2 u : Set (Q n)) := by
-          rw [Finset.mem_coe]; exact sphere1_two_dist_two hu_spw
-            (R1_of_ownerU hn2 hn3 S hS (mem_filter.mp (Finset.mem_erase.mp hv1).2).1
-              (mem_filter.mp (Finset.mem_erase.mp hv1).2).2.1) (Finset.mem_erase.mp hv1).1.symm
+          rw [z8]; exact sphere1_two_dist_two hu_spw
+            (R1_of_ownerU hn2 hn3 S hS (mem_filter.mp (z7.mp hv1).2).1
+              (mem_filter.mp (z7.mp hv1).2).2.1) (z7.mp hv1).1.symm
         have hv2_sp2 : v2 ∈ (sphere2 u : Set (Q n)) := by
-          rw [Finset.mem_coe]; exact sphere1_two_dist_two hu_spw
-            (R1_of_ownerU hn2 hn3 S hS (mem_filter.mp (Finset.mem_erase.mp hv2).2).1
-              (mem_filter.mp (Finset.mem_erase.mp hv2).2).2.1) (Finset.mem_erase.mp hv2).1.symm
+          rw [z8]; exact sphere1_two_dist_two hu_spw
+            (R1_of_ownerU hn2 hn3 S hS (mem_filter.mp (z7.mp hv2).2).1
+              (mem_filter.mp (z7.mp hv2).2).2.1) (z7.mp hv2).1.symm
         exact injOn_inter_sphere1_closedBall u hv1_sp2 hv2_sp2 hinter
       set Img := (R1out.erase u).image phi
       have hImg_card : Img.card = R1out.card - 1 := by
-        rw [Finset.card_image_of_injOn hinj, Finset.card_erase_of_mem hu]
+        rw [xg hinj, z9 hu]
       have hImg_sub : Img ⊆ (sphere1 u ∩ S).erase w ∪ (sphere1 u ∩ Vzeta0 S) := by
         intro x hx
-        rw [Finset.mem_image] at hx
+        rw [x5] at hx
         rcases hx with ⟨v, hv, hx_eq⟩
         have hp : x = Classical.choose (h_phi v hv) := by rw [← hx_eq]; exact dif_pos hv
         have hspec := Classical.choose_spec (h_phi v hv)
@@ -2835,7 +2841,7 @@ lemma R1_out_sum_le {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
         dsimp only [l1K] at hK
         rw [mem_union] at hK
         rcases hK with hxS | hxZ
-        · exact Finset.mem_union_left _ (Finset.mem_erase.mpr ⟨hspec.2.1, hxS⟩)
+        · exact xd _ (z7.mpr ⟨hspec.2.1, hxS⟩)
         · rw [mem_inter] at hxZ
           have hx_notZ2 : x ∉ Vzeta2 S := by
             intro hx2
@@ -2851,49 +2857,49 @@ lemma R1_out_sum_le {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
               mem_inter.mpr ⟨mem_closedBall.mpr (by rw [mem_sphere1] at hxZ; omega), hx2⟩
             have hne_xu : x ≠ u := fun heq => by
               subst heq; rw [mem_sphere1, hamDist_self] at hxZ; omega
-            have h2le := Finset.card_le_card (Finset.insert_subset_iff.mpr ⟨hxu, Finset.singleton_subset_iff.mpr hu_memZ2⟩)
-            rw [Finset.card_pair hne_xu] at h2le
+            have h2le := z3 (x8.mpr ⟨hxu, x1.mpr hu_memZ2⟩)
+            rw [z2 hne_xu] at h2le
             change 2 ≤ r2 S u at h2le
             omega
-          exact Finset.mem_union_right _ (mem_inter.mpr ⟨hxZ.1, mem_sdiff.mpr ⟨hxZ.2, hx_notZ2⟩⟩)
+          exact xb _ (mem_inter.mpr ⟨hxZ.1, mem_sdiff.mpr ⟨hxZ.2, hx_notZ2⟩⟩)
       have hcard_sw : ((sphere1 u ∩ S).erase w).card = 1 := by
         have hsp1_S := closedBall_inter_S_card_sub S hS u
         rw [if_neg (mem_filter.mp hu).2.2, mem_V1.mp huV1] at hsp1_S
         have hw_sp1 : w ∈ sphere1 u ∩ S := mem_inter.mpr ⟨mem_sphere1_symm.mp hu_spw, hwS⟩
-        rw [Finset.card_erase_of_mem hw_sp1, hsp1_S]
+        rw [z9 hw_sp1, hsp1_S]
       have hcard_Z0 : (sphere1 u ∩ Vzeta0 S).card ≤ r0 S u := by
-        refine Finset.card_le_card fun x hx => ?_
+        refine z3 fun x hx => ?_
         rw [mem_inter] at hx
         exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [mem_sphere1] at hx; omega), hx.2⟩
-      have hle_sum := (Finset.card_le_card hImg_sub).trans (Finset.card_union_le _ _)
+      have hle_sum := (z3 hImg_sub).trans (x3 _ _)
       rw [hImg_card, hcard_sw] at hle_sum
       exact ⟨by omega, hr0_le1⟩
     by_cases h0 : R1out.card = 0
-    · rw [Finset.card_eq_zero.mp h0, Finset.sum_empty]; norm_num
-    · have hmem : ∃ u, u ∈ R1out := Finset.card_pos.mp (by omega)
+    · rw [zk.mp h0, zn]; norm_num
+    · have hmem : ∃ u, u ∈ R1out := zi.mp (by omega)
       rcases hmem with ⟨u0, hu0⟩
       have hc := h_card_le3 u0 hu0
       have hle3 : R1out.card ≤ 3 := by omega
       rcases (by omega : R1out.card = 1 ∨ R1out.card = 2 ∨ R1out.card = 3) with hc1 | hc2 | hc3
       · have hle : ∑ u ∈ R1out, def3 S u ≤ ∑ _u ∈ R1out, (3 : ℤ) :=
-          Finset.sum_le_sum fun u hu => by have := hr2_eq1 u hu; rw [def3, this]; omega
-        rw [Finset.sum_const, nsmul_eq_mul, hc1] at hle; exact hle.trans (by decide)
+          zd fun u hu => by have := hr2_eq1 u hu; rw [def3, this]; omega
+        rw [z1, nsmul_eq_mul, hc1] at hle; exact hle.trans (by decide)
       · have hle : ∑ u ∈ R1out, def3 S u ≤ ∑ _u ∈ R1out, (3 : ℤ) :=
-          Finset.sum_le_sum fun u hu => by have := hr2_eq1 u hu; rw [def3, this]; omega
-        rw [Finset.sum_const, nsmul_eq_mul, hc2] at hle; norm_num at hle ⊢; exact hle
+          zd fun u hu => by have := hr2_eq1 u hu; rw [def3, this]; omega
+        rw [z1, nsmul_eq_mul, hc2] at hle; norm_num at hle ⊢; exact hle
       · have hle : ∑ u ∈ R1out, def3 S u ≤ ∑ _u ∈ R1out, (1 : ℤ) :=
-          Finset.sum_le_sum fun u hu => by
+          zd fun u hu => by
             have hr := hr2_eq1 u hu
             have h0' := (h_card_le3 u hu).1
             rw [hc3] at h0'
             rw [def3, hr]; omega
-        rw [Finset.sum_const, nsmul_eq_mul, hc3] at hle; omega
+        rw [z1, nsmul_eq_mul, hc3] at hle; omega
   · have h_empty : R1out = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
+      rw [zw]
       intro u hu
       rw [mem_filter] at hu
       exact R1_out_empty_of_not_S hn2 hn3 S hS hu.1 hu.2.1 hwS hu.2.2
-    rw [h_empty, Finset.sum_empty]; norm_num
+    rw [h_empty, zn]; norm_num
 
 lemma N2_subset_Vzeta0 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) {w s : Q n}
@@ -2914,8 +2920,8 @@ lemma N2_subset_Vzeta0 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q 
       have hsub2 : {v, s} ⊆ closedBall v := by
         intro a ha; simp only [mem_insert, mem_singleton] at ha
         rcases ha with rfl | rfl <;> assumption
-      have hs' := Finset.sum_le_sum_of_subset (f := fun a => exc S a) hsub2
-      rw [Finset.sum_pair hne] at hs'
+      have hs' := zt (f := fun a => exc S a) hsub2
+      rw [zl hne] at hs'
       change _ ≤ excN S v at hs'
       omega
     have hm := excN_mod2 hn2 S hS v
@@ -2923,7 +2929,7 @@ lemma N2_subset_Vzeta0 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q 
     have hvZ : v ∈ Vzeta S := mem_Vzeta.mpr ⟨hvS, by omega⟩
     have hvZ0 : v ∈ Vzeta0 S := mem_Vzeta0.mpr ⟨hvZ, fun w' hw' hw2 => hnc ⟨w', hw', hw2⟩⟩
     exact mem_inter.mpr ⟨hv_ball, hvZ0⟩
-  exact Finset.card_le_card hsub
+  exact z3 hsub
 
 lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) {w s : Q n}
@@ -2944,7 +2950,7 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
     have h_psi : ∀ v' ∈ N2s.erase v, ∃ x : Q n,
         sphere1 v ∩ closedBall v' = {s, x} ∧ x ≠ s ∧ x ∈ l1K S v := by
       intro v' hv'
-      rw [Finset.mem_erase] at hv'
+      rw [z7] at hv'
       rcases hN2 v' hv'.2 with ⟨hv'_U, _, _, hv'_sp⟩
       have hv'_sp2 : v' ∈ sphere2 v := sphere1_two_dist_two hv_sp hv'_sp hv'.1.symm
       have hv'_exc1 : exc S v' = 1 := by
@@ -2954,19 +2960,19 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
         mem_inter.mpr ⟨mem_sphere1_symm.mp hv_sp,
           mem_closedBall.mpr (by rw [mem_sphere1, hamDist_symm] at hv'_sp; omega)⟩
       have herase1 : ((sphere1 v ∩ closedBall v').erase s).card = 1 := by
-        rw [Finset.card_erase_of_mem hs_in, hcard2]
-      rcases Finset.card_eq_one.mp herase1 with ⟨x, hx⟩
+        rw [z9 hs_in, hcard2]
+      rcases zp.mp herase1 with ⟨x, hx⟩
       have hx_mem : x ∈ (sphere1 v ∩ closedBall v').erase s := by rw [hx]; exact mem_singleton_self x
-      rw [Finset.mem_erase] at hx_mem
+      rw [z7] at hx_mem
       have hsubK := l1_hv_mem_K hn2 S hS hv_V1 hv'_sp2 hv'_exc1 hx_mem.2
       have heq : sphere1 v ∩ closedBall v' = {s, x} := by
-        rw [← Finset.insert_erase hs_in, hx]
+        rw [← x7 hs_in, hx]
       exact ⟨x, heq, hx_mem.1, hsubK⟩
     let psi : Q n → Q n := fun v' =>
       if h : v' ∈ N2s.erase v then Classical.choose (h_psi v' h) else v
-    have hinj : Set.InjOn psi (N2s.erase v : Set (Q n)) := by
+    have hinj : xr psi (N2s.erase v : Set (Q n)) := by
       intro v1 hv1 v2 hv2 heq
-      rw [Finset.mem_coe] at hv1 hv2
+      rw [z8] at hv1 hv2
       have h1 := Classical.choose_spec (h_psi v1 hv1)
       have h2 := Classical.choose_spec (h_psi v2 hv2)
       have hp1 : psi v1 = Classical.choose (h_psi v1 hv1) := dif_pos hv1
@@ -2975,23 +2981,23 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
       have hinter : sphere1 v ∩ closedBall v1 = sphere1 v ∩ closedBall v2 := by
         rw [h1.1, h2.1, heq]
       have hv1_sp2 : v1 ∈ (sphere2 v : Set (Q n)) := by
-        rw [Finset.mem_coe]
-        exact sphere1_two_dist_two hv_sp (hN2 v1 (Finset.mem_erase.mp hv1).2).2.2.2
-          (Finset.mem_erase.mp hv1).1.symm
+        rw [z8]
+        exact sphere1_two_dist_two hv_sp (hN2 v1 (z7.mp hv1).2).2.2.2
+          (z7.mp hv1).1.symm
       have hv2_sp2 : v2 ∈ (sphere2 v : Set (Q n)) := by
-        rw [Finset.mem_coe]
-        exact sphere1_two_dist_two hv_sp (hN2 v2 (Finset.mem_erase.mp hv2).2).2.2.2
-          (Finset.mem_erase.mp hv2).1.symm
+        rw [z8]
+        exact sphere1_two_dist_two hv_sp (hN2 v2 (z7.mp hv2).2).2.2.2
+          (z7.mp hv2).1.symm
       exact injOn_inter_sphere1_closedBall v hv1_sp2 hv2_sp2 hinter
     set Img := (N2s.erase v).image psi
     have hImg_card : Img.card = N2s.card - 1 := by
-      rw [Finset.card_image_of_injOn hinj, Finset.card_erase_of_mem hv]
+      rw [xg hinj, z9 hv]
     have hImg_subK : Img ⊆ l1K S v := by
-      intro x hx; rw [Finset.mem_image] at hx; rcases hx with ⟨v', hv', rfl⟩
+      intro x hx; rw [x5] at hx; rcases hx with ⟨v', hv', rfl⟩
       have hp : psi v' = Classical.choose (h_psi v' hv') := dif_pos hv'
       rw [hp]; exact (Classical.choose_spec (h_psi v' hv')).2.2
     have hs_not_Img : s ∉ Img := by
-      intro hx; rw [Finset.mem_image] at hx; rcases hx with ⟨v', hv', hEq⟩
+      intro hx; rw [x5] at hx; rcases hx with ⟨v', hv', hEq⟩
       have hp : psi v' = Classical.choose (h_psi v' hv') := dif_pos hv'
       rw [hp] at hEq
       exact (Classical.choose_spec (h_psi v' hv')).2.1 hEq
@@ -3003,7 +3009,7 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
     · intro hr2
       have h_no_Z2 : ∀ x ∈ Img, x ∉ Vzeta2 S := by
         intro x hx hxZ2
-        rw [Finset.mem_image] at hx; rcases hx with ⟨v', hv', hx_eq⟩
+        rw [x5] at hx; rcases hx with ⟨v', hv', hx_eq⟩
         have hp : psi v' = Classical.choose (h_psi v' hv') := dif_pos hv'
         rw [← hx_eq, hp] at hxZ2
         set x0 := Classical.choose (h_psi v' hv')
@@ -3022,10 +3028,10 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
         have hy_w : y ∈ closedBall w := by
           rw [← how_v, how_eq]; exact ownerZ_mem_closedBall (mem_inter.mp hy).2
         have hcb1 : (closedBall v ∩ Vzeta2 S) = {y} :=
-          (Finset.eq_singleton_iff_unique_mem.mpr ⟨hy, fun z hz => by
+          (zv.mpr ⟨hy, fun z hz => by
             by_contra hne
-            have h2 := Finset.card_le_card (Finset.insert_subset_iff.mpr ⟨hz, Finset.singleton_subset_iff.mpr hy⟩)
-            rw [Finset.card_pair hne] at h2
+            have h2 := z3 (x8.mpr ⟨hz, x1.mpr hy⟩)
+            rw [z2 hne] at h2
             change 2 ≤ r2 S v at h2; omega⟩)
         have hx0_eq_y : x0 = y := by
           have := hx0_v; rw [hcb1, mem_singleton] at this; exact this
@@ -3040,7 +3046,7 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
           exact mem_sphere1.mpr (by omega)
         have hsy_ne : s ≠ y := fun heq => by
           subst heq; exact (mem_Vzeta.mp (mem_Vzeta2.mp (mem_inter.mp hy).2).1).1 (mem_inter.mp hs).2
-        rcases hN2 v' (Finset.mem_erase.mp hv').2 with ⟨hv'_U, hv'_nc, _, hv'_sp⟩
+        rcases hN2 v' (z7.mp hv').2 with ⟨hv'_U, hv'_nc, _, hv'_sp⟩
         have hv'_sp2 : v' ∈ sphere2 w := Uw_not_hc1_sphere2 hn2 hn3 S hS hv'_U hv'_nc
         have hsub_v : {s, y} ⊆ sphere1 w ∩ closedBall v := by
           intro a ha; simp only [mem_insert, mem_singleton] at ha
@@ -3053,32 +3059,32 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
           · exact mem_inter.mpr ⟨(mem_inter.mp hs).1, mem_closedBall.mpr (by rw [mem_sphere1, hamDist_symm] at hv'_sp; omega)⟩
           · exact mem_inter.mpr ⟨hy_spw, hy_v'⟩
         have heq_v : sphere1 w ∩ closedBall v = {s, y} :=
-          (Finset.eq_of_subset_of_card_le hsub_v
-            (by rw [Finset.card_pair hsy_ne, card_inter_sphere1_closedBall_eq_two w v hv_sp2])).symm
+          (zc hsub_v
+            (by rw [z2 hsy_ne, card_inter_sphere1_closedBall_eq_two w v hv_sp2])).symm
         have heq_v' : sphere1 w ∩ closedBall v' = {s, y} :=
-          (Finset.eq_of_subset_of_card_le hsub_v'
-            (by rw [Finset.card_pair hsy_ne, card_inter_sphere1_closedBall_eq_two w v' hv'_sp2])).symm
+          (zc hsub_v'
+            (by rw [z2 hsy_ne, card_inter_sphere1_closedBall_eq_two w v' hv'_sp2])).symm
         have hvv' := injOn_inter_sphere1_closedBall w
-          (Finset.mem_coe.mpr hv_sp2)
-          (Finset.mem_coe.mpr hv'_sp2)
+          (z8.mpr hv_sp2)
+          (z8.mpr hv'_sp2)
           (heq_v.trans heq_v'.symm)
-        exact (Finset.mem_erase.mp hv').1 hvv'.symm
+        exact (z7.mp hv').1 hvv'.symm
       have hImg_sub : Img ⊆ (sphere1 v ∩ S).erase s ∪ (sphere1 v ∩ Vzeta0 S) := by
         intro x hx
         have hK := hImg_subK hx
         dsimp only [l1K] at hK
         rw [mem_union] at hK
         rcases hK with hxS | hxZ
-        · exact Finset.mem_union_left _ (Finset.mem_erase.mpr ⟨fun h => hs_not_Img (h ▸ hx), hxS⟩)
-        · exact Finset.mem_union_right _ (mem_inter.mpr
+        · exact xd _ (z7.mpr ⟨fun h => hs_not_Img (h ▸ hx), hxS⟩)
+        · exact xb _ (mem_inter.mpr
             ⟨(mem_inter.mp hxZ).1, mem_sdiff.mpr ⟨(mem_inter.mp hxZ).2, h_no_Z2 x hx⟩⟩)
       have hcard_es : ((sphere1 v ∩ S).erase s).card = 1 := by
-        rw [Finset.card_erase_of_mem hs_sp1, hsp1_S_card]
+        rw [z9 hs_sp1, hsp1_S_card]
       have hcard_Z0 : (sphere1 v ∩ Vzeta0 S).card ≤ r0 S v := by
-        refine Finset.card_le_card fun x hx => ?_
+        refine z3 fun x hx => ?_
         rw [mem_inter] at hx
         exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [mem_sphere1] at hx; omega), hx.2⟩
-      have hle := (Finset.card_le_card hImg_sub).trans (Finset.card_union_le _ _)
+      have hle := (z3 hImg_sub).trans (x3 _ _)
       rw [hImg_card, hcard_es] at hle
       omega
     · intro hr2_ne
@@ -3093,11 +3099,11 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
           rcases hK with h1 | h2
           · rw [mem_inter] at h1; exact mem_closedBall.mpr (by rw [mem_sphere1] at h1; omega)
           · rw [mem_inter] at h2; exact mem_closedBall.mpr (by rw [mem_sphere1] at h2; omega)
-        have hpos : 0 < r2 S v := Finset.card_pos.mpr ⟨x, mem_inter.mpr ⟨hx_cb, hxZ2⟩⟩
+        have hpos : 0 < r2 S v := zi.mpr ⟨x, mem_inter.mpr ⟨hx_cb, hxZ2⟩⟩
         omega
       have h_no_S : ∀ x ∈ Img, x ∉ S := by
         intro x hx hxS
-        rw [Finset.mem_image] at hx; rcases hx with ⟨v', hv', hx_eq⟩
+        rw [x5] at hx; rcases hx with ⟨v', hv', hx_eq⟩
         have hp : x = Classical.choose (h_psi v' hv') := by rw [← hx_eq]; exact dif_pos hv'
         have hspec := Classical.choose_spec (h_psi v' hv')
         rw [← hp] at hspec
@@ -3106,7 +3112,7 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
         have hx0_S : x ∈ sphere1 v ∩ S := mem_inter.mpr ⟨(mem_inter.mp hx0_in).1, hxS⟩
         rw [hTA.2.2.1] at hx0_S
         have hx0_w := hTA.2.2.2 hx0_S
-        rcases hN2 v' (Finset.mem_erase.mp hv').2 with ⟨hv'_U, hv'_nc, _, hv'_sp⟩
+        rcases hN2 v' (z7.mp hv').2 with ⟨hv'_U, hv'_nc, _, hv'_sp⟩
         have hv'_sp2 : v' ∈ sphere2 w := Uw_not_hc1_sphere2 hn2 hn3 S hS hv'_U hv'_nc
         have hne_sx0 : s ≠ x := hspec.2.1.symm
         have hsub_v : {s, x} ⊆ sphere1 w ∩ closedBall v := by
@@ -3120,16 +3126,16 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
           · exact mem_inter.mpr ⟨(mem_inter.mp hs).1, mem_closedBall.mpr (by rw [mem_sphere1, hamDist_symm] at hv'_sp; omega)⟩
           · exact mem_inter.mpr ⟨(mem_inter.mp hx0_w).1, (mem_inter.mp hx0_in).2⟩
         have heq_v : sphere1 w ∩ closedBall v = {s, x} :=
-          (Finset.eq_of_subset_of_card_le hsub_v
-            (by rw [Finset.card_pair hne_sx0, card_inter_sphere1_closedBall_eq_two w v hv_sp2])).symm
+          (zc hsub_v
+            (by rw [z2 hne_sx0, card_inter_sphere1_closedBall_eq_two w v hv_sp2])).symm
         have heq_v' : sphere1 w ∩ closedBall v' = {s, x} :=
-          (Finset.eq_of_subset_of_card_le hsub_v'
-            (by rw [Finset.card_pair hne_sx0, card_inter_sphere1_closedBall_eq_two w v' hv'_sp2])).symm
+          (zc hsub_v'
+            (by rw [z2 hne_sx0, card_inter_sphere1_closedBall_eq_two w v' hv'_sp2])).symm
         have hvv' := injOn_inter_sphere1_closedBall w
-          (Finset.mem_coe.mpr hv_sp2)
-          (Finset.mem_coe.mpr hv'_sp2)
+          (z8.mpr hv_sp2)
+          (z8.mpr hv'_sp2)
           (heq_v.trans heq_v'.symm)
-        exact (Finset.mem_erase.mp hv').1 hvv'.symm
+        exact (z7.mp hv').1 hvv'.symm
       have hImg_sub : Img ⊆ closedBall v ∩ Vzeta0 S := by
         intro x hx
         have hK := hImg_subK hx
@@ -3140,13 +3146,13 @@ lemma N2_elem_r0_bounds {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q
         · rw [mem_inter] at hxZ
           exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [mem_sphere1] at hxZ; omega),
             mem_sdiff.mpr ⟨hxZ.2, h_no_Z2 x hx⟩⟩
-      have hle := Finset.card_le_card hImg_sub
+      have hle := z3 hImg_sub
       rw [hImg_card] at hle
       exact ⟨hr2_0, hle⟩
   refine ⟨fun v hv hr => (h_core v hv).1 hr, fun v hv hr => (h_core v hv).2 hr, ?_⟩
   by_contra hgt
   have hge4 : 4 ≤ N2s.card := by omega
-  rcases Finset.card_pos.mp (by omega : 0 < N2s.card) with ⟨v, hv⟩
+  rcases zi.mp (by omega : 0 < N2s.card) with ⟨v, hv⟩
   have hpos : 0 < def3 S v := by
     have hvU := (hN2 v hv).1
     rw [Uw, mem_filter] at hvU
@@ -3177,10 +3183,10 @@ lemma U1_r0_ge_N2 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
   set y := Classical.choose (Vzeta2_nonempty_of_r2_eq_one hr2)
   have hy := Classical.choose_spec (Vzeta2_nonempty_of_r2_eq_one hr2)
   have hcb_u_Z2 : closedBall u ∩ Vzeta2 S = {y} :=
-    (Finset.eq_singleton_iff_unique_mem.mpr ⟨hy, fun z hz => by
+    (zv.mpr ⟨hy, fun z hz => by
       by_contra hne
-      have h2 := Finset.card_le_card (Finset.insert_subset_iff.mpr ⟨hz, Finset.singleton_subset_iff.mpr hy⟩)
-      rw [Finset.card_pair hne] at h2
+      have h2 := z3 (x8.mpr ⟨hz, x1.mpr hy⟩)
+      rw [z2 hne] at h2
       change 2 ≤ r2 S u at h2; omega⟩)
   have hy_w : y ∈ closedBall w := by rw [← how_u, how_eq]; exact ownerZ_mem_closedBall (mem_inter.mp hy).2
   have hy_not_w : y ≠ w := fun heq => hnc ⟨w, heq ▸ (mem_inter.mp hy).1, hwV2⟩
@@ -3199,8 +3205,8 @@ lemma U1_r0_ge_N2 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     · exact mem_inter.mpr ⟨mem_sphere1_symm.mp (mem_inter.mp hs_w).1, mem_closedBall_symm.mp hy_w⟩
     · exact mem_inter.mpr ⟨mem_sphere1_symm.mp hs_u, mem_closedBall_symm.mp (mem_inter.mp hy).1⟩
   have heq_sy : sphere1 s ∩ closedBall y = {w, u} :=
-    (Finset.eq_of_subset_of_card_le hsub_sy
-      (by rw [Finset.card_pair hwu_ne, card_inter_sphere1_closedBall_eq_two s y hsy_sp2])).symm
+    (zc hsub_sy
+      (by rw [z2 hwu_ne, card_inter_sphere1_closedBall_eq_two s y hsy_sp2])).symm
   have h_psi : ∀ v ∈ N2s, ∃ x : Q n, sphere1 u ∩ closedBall v = {s, x} ∧ x ≠ s ∧ x ∈ l1K S u := by
     intro v hv
     rcases hN2 v hv with ⟨hv_U, _, hvS, hv_sp⟩
@@ -3211,16 +3217,16 @@ lemma U1_r0_ge_N2 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     have hs_in : s ∈ sphere1 u ∩ closedBall v :=
       mem_inter.mpr ⟨hs_u, mem_closedBall.mpr (by rw [mem_sphere1, hamDist_symm] at hv_sp; omega)⟩
     have herase1 : ((sphere1 u ∩ closedBall v).erase s).card = 1 := by
-      rw [Finset.card_erase_of_mem hs_in, card_inter_sphere1_closedBall_eq_two u v hvu_sp2]
-    rcases Finset.card_eq_one.mp herase1 with ⟨x, hx⟩
+      rw [z9 hs_in, card_inter_sphere1_closedBall_eq_two u v hvu_sp2]
+    rcases zp.mp herase1 with ⟨x, hx⟩
     have hx_mem : x ∈ (sphere1 u ∩ closedBall v).erase s := by rw [hx]; exact mem_singleton_self x
-    rw [Finset.mem_erase] at hx_mem
-    have heq : sphere1 u ∩ closedBall v = {s, x} := by rw [← Finset.insert_erase hs_in, hx]
+    rw [z7] at hx_mem
+    have heq : sphere1 u ∩ closedBall v = {s, x} := by rw [← x7 hs_in, hx]
     exact ⟨x, heq, hx_mem.1, l1_hv_mem_K hn2 S hS huV1 hvu_sp2 hv_exc1 hx_mem.2⟩
   let psi : Q n → Q n := fun v => if h : v ∈ N2s then Classical.choose (h_psi v h) else u
-  have hinj : Set.InjOn psi (N2s : Set (Q n)) := by
+  have hinj : xr psi (N2s : Set (Q n)) := by
     intro v1 hv1 v2 hv2 heq
-    rw [Finset.mem_coe] at hv1 hv2
+    rw [z8] at hv1 hv2
     have h1 := Classical.choose_spec (h_psi v1 hv1)
     have h2 := Classical.choose_spec (h_psi v2 hv2)
     have hp1 : psi v1 = Classical.choose (h_psi v1 hv1) := dif_pos hv1
@@ -3228,18 +3234,18 @@ lemma U1_r0_ge_N2 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     rw [hp1, hp2] at heq
     have hinter : sphere1 u ∩ closedBall v1 = sphere1 u ∩ closedBall v2 := by rw [h1.1, h2.1, heq]
     have hv1_sp2 : v1 ∈ (sphere2 u : Set (Q n)) := by
-      rw [Finset.mem_coe]
+      rw [z8]
       exact sphere1_two_dist_two (mem_sphere1_symm.mp hs_u) (hN2 v1 hv1).2.2.2
         (fun h => (hN2 v1 hv1).2.2.1 (h ▸ huS))
     have hv2_sp2 : v2 ∈ (sphere2 u : Set (Q n)) := by
-      rw [Finset.mem_coe]
+      rw [z8]
       exact sphere1_two_dist_two (mem_sphere1_symm.mp hs_u) (hN2 v2 hv2).2.2.2
         (fun h => (hN2 v2 hv2).2.2.1 (h ▸ huS))
     exact injOn_inter_sphere1_closedBall u hv1_sp2 hv2_sp2 hinter
   set Img := N2s.image psi
   have hImg_sub : Img ⊆ closedBall u ∩ Vzeta0 S := by
     intro x hx
-    rw [Finset.mem_image] at hx; rcases hx with ⟨v, hv, rfl⟩
+    rw [x5] at hx; rcases hx with ⟨v, hv, rfl⟩
     have hp : psi v = Classical.choose (h_psi v hv) := dif_pos hv
     rw [hp]
     set x0 := Classical.choose (h_psi v hv)
@@ -3253,9 +3259,9 @@ lemma U1_r0_ge_N2 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
         rw [hspec.1]; exact mem_insert_of_mem (mem_singleton_self x0)
       have hx0_sp1 : x0 ∈ sphere1 u ∩ S := mem_inter.mpr ⟨(mem_inter.mp hx0_in).1, hx0S⟩
       have hs_sp1 : s ∈ sphere1 u ∩ S := mem_inter.mpr ⟨hs_u, (mem_inter.mp hs_w).2⟩
-      have h2le := Finset.card_le_card (Finset.insert_subset_iff.mpr
-        ⟨hx0_sp1, Finset.singleton_subset_iff.mpr hs_sp1⟩)
-      rw [Finset.card_pair hspec.2.1] at h2le
+      have h2le := z3 (x8.mpr
+        ⟨hx0_sp1, x1.mpr hs_sp1⟩)
+      rw [z2 hspec.2.1] at h2le
       omega
     have hK := hspec.2.2
     dsimp only [l1K] at hK
@@ -3284,8 +3290,8 @@ lemma U1_r0_ge_N2 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
           rw [mem_sphere2, hamDist_self] at hv_sp2; omega
         · exact hvS huS
       exact mem_inter.mpr ⟨hx0_cb, mem_sdiff.mpr ⟨hxZ.2, hx0_not_Z2⟩⟩
-  calc N2s.card = Img.card := (Finset.card_image_of_injOn hinj).symm
-    _ ≤ r0 S u := Finset.card_le_card hImg_sub
+  calc N2s.card = Img.card := (xg hinj).symm
+    _ ≤ r0 S u := z3 hImg_sub
 
 private lemma Uw_sum_split {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) (w : Q n) :
@@ -3296,12 +3302,12 @@ private lemma Uw_sum_split {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset
       ∑ u ∈ (Uw hn2 hn3 S hS w).filter (fun u => ¬(∃ w' ∈ closedBall u, w' ∈ V2 S) ∧ r2 S u = 1 ∧ u ∉ S), def3 S u +
       ∑ u ∈ (Uw hn2 hn3 S hS w).filter (fun u => ¬(∃ w' ∈ closedBall u, w' ∈ V2 S) ∧ r2 S u ≠ 1), def3 S u := by
   set U := Uw hn2 hn3 S hS w
-  have h1 := (Finset.sum_filter_add_sum_filter_not U (fun u => ∃ w' ∈ closedBall u, w' ∈ V2 S) (def3 S)).symm
-  have h2 := (Finset.sum_filter_add_sum_filter_not
+  have h1 := (zs U (fun u => ∃ w' ∈ closedBall u, w' ∈ V2 S) (def3 S)).symm
+  have h2 := (zs
     (U.filter (fun u => ∃ w' ∈ closedBall u, w' ∈ V2 S)) (fun u => u ∈ S) (def3 S)).symm
-  have h3 := (Finset.sum_filter_add_sum_filter_not
+  have h3 := (zs
     (U.filter (fun u => ¬∃ w' ∈ closedBall u, w' ∈ V2 S)) (fun u => r2 S u = 1) (def3 S)).symm
-  have h4 := (Finset.sum_filter_add_sum_filter_not
+  have h4 := (zs
     ((U.filter (fun u => ¬∃ w' ∈ closedBall u, w' ∈ V2 S)).filter (fun u => r2 S u = 1))
     (fun u => u ∈ S) (def3 S)).symm
   simp only [Finset.filter_filter, and_assoc, ne_eq] at h2 h3 h4 ⊢
@@ -3315,24 +3321,24 @@ private lemma sum_U2_le_sum_sphere1 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S
         ∑ v ∈ ((Uw hn2 hn3 S hS w).filter (fun u => ¬(∃ w' ∈ closedBall u, w' ∈ V2 S) ∧ r2 S u = 1 ∧ u ∉ S)).filter (fun v => v ∈ sphere1 s),
           2 * def3 S v := by
   set U2 := (Uw hn2 hn3 S hS w).filter (fun u => ¬(∃ w' ∈ closedBall u, w' ∈ V2 S) ∧ r2 S u = 1 ∧ u ∉ S)
-  have h1 : 2 * ∑ u ∈ U2, def3 S u = ∑ u ∈ U2, 2 * def3 S u := Finset.mul_sum _ _ _
+  have h1 : 2 * ∑ u ∈ U2, def3 S u = ∑ u ∈ U2, 2 * def3 S u := zr _ _ _
   have h2 : ∑ u ∈ U2, 2 * def3 S u ≤
       ∑ u ∈ U2, ∑ s ∈ sphere1 w ∩ S, (if u ∈ sphere1 s then 2 * def3 S u else 0) := by
-    refine Finset.sum_le_sum fun u hu => ?_
+    refine zd fun u hu => ?_
     rw [mem_filter] at hu
     rcases U2_exists_nbr_S hn2 hn3 S hS hu.1 hu.2.1 hu.2.2.1 hu.2.2.2 with ⟨s, hs_w, hus⟩
     have hnn : ∀ s ∈ sphere1 w ∩ S, 0 ≤ (if u ∈ sphere1 s then 2 * def3 S u else 0) := fun _ _ => by
       split_ifs
       · have := def3_nonneg S u; omega
       · rfl
-    have hsle := Finset.single_le_sum hnn hs_w
+    have hsle := x2 hnn hs_w
     simp only [hus, ↓reduceIte] at hsle
     exact hsle
   rw [h1]
   refine h2.trans_eq ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [← Finset.sum_filter]
+  rw [zm]
+  refine z0 rfl fun s _ => ?_
+  rw [← z4]
 
 private lemma sum_TypeA_eq_sum_sphere1 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) (w : Q n) :
@@ -3344,8 +3350,8 @@ private lemma sum_TypeA_eq_sum_sphere1 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n)
   set TA := (Uw hn2 hn3 S hS w).filter (fun u => ¬(∃ w' ∈ closedBall u, w' ∈ V2 S) ∧ r2 S u ≠ 1)
   have h1 : 2 * ∑ u ∈ TA, def3 S u =
       ∑ u ∈ TA, ∑ s ∈ sphere1 w ∩ S, (if u ∈ sphere1 s then def3 S u else 0) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun u hu => ?_
+    rw [zr]
+    refine z0 rfl fun u hu => ?_
     rw [mem_filter] at hu
     have hTA := TypeA_props hn2 hn3 S hS hu.1 hu.2.1 hu.2.2
     have hsp2 := Uw_not_hc1_sphere2 hn2 hn3 S hS hu.1 hu.2.1
@@ -3365,11 +3371,11 @@ private lemma sum_TypeA_eq_sum_sphere1 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n)
         have hsw := hsub_sp1 (mem_inter.mpr hs)
         rw [mem_inter] at hsw
         exact ⟨hsw, mem_sphere1_symm.mp hs.1⟩
-    rw [← Finset.sum_filter, hfilt, Finset.sum_const, nsmul_eq_mul, hcard2]
+    rw [← z4, hfilt, z1, nsmul_eq_mul, hcard2]
     ring
-  rw [h1, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [← Finset.sum_filter]
+  rw [h1, zm]
+  refine z0 rfl fun s _ => ?_
+  rw [← z4]
 
 private lemma sum_R1in_eq_sum_sphere1 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) (w : Q n) :
@@ -3382,8 +3388,8 @@ private lemma sum_R1in_eq_sum_sphere1 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) 
   have hsub : R1in ⊆ sphere1 w ∩ S := fun u hu => by
     rw [mem_filter] at hu
     exact mem_inter.mpr ⟨R1_of_ownerU hn2 hn3 S hS hu.1 hu.2.1, hu.2.2⟩
-  rw [Finset.mul_sum, ← Finset.sum_filter]
-  refine Finset.sum_congr ?_ fun _ _ => rfl
+  rw [zr, ← z4]
+  refine z0 ?_ fun _ _ => rfl
   ext s; simp only [mem_filter, mem_inter]
   exact ⟨fun h => ⟨⟨(mem_inter.mp (hsub h)).1, (mem_inter.mp (hsub h)).2⟩, h⟩, fun h => h.2⟩
 
@@ -3395,24 +3401,24 @@ private lemma sum_U1_le_sum_sphere1 {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S
         ∑ u ∈ ((Uw hn2 hn3 S hS w).filter (fun u => ¬(∃ w' ∈ closedBall u, w' ∈ V2 S) ∧ r2 S u = 1 ∧ u ∈ S)).filter (fun u => s ∈ sphere1 u),
           2 * def3 S u := by
   set U1 := (Uw hn2 hn3 S hS w).filter (fun u => ¬(∃ w' ∈ closedBall u, w' ∈ V2 S) ∧ r2 S u = 1 ∧ u ∈ S)
-  have h1 : 2 * ∑ u ∈ U1, def3 S u = ∑ u ∈ U1, 2 * def3 S u := Finset.mul_sum _ _ _
+  have h1 : 2 * ∑ u ∈ U1, def3 S u = ∑ u ∈ U1, 2 * def3 S u := zr _ _ _
   have h2 : ∑ u ∈ U1, 2 * def3 S u ≤
       ∑ u ∈ U1, ∑ s ∈ sphere1 w ∩ S, (if s ∈ sphere1 u then 2 * def3 S u else 0) := by
-    refine Finset.sum_le_sum fun u hu => ?_
+    refine zd fun u hu => ?_
     rw [mem_filter] at hu
     rcases (Uw_not_hc1_in_S_props hn2 hn3 S hS hu.1 hu.2.1 hu.2.2.2).2.2 with ⟨s, hs_w, hsu, _⟩
     have hnn : ∀ s ∈ sphere1 w ∩ S, 0 ≤ (if s ∈ sphere1 u then 2 * def3 S u else 0) := fun _ _ => by
       split_ifs
       · have := def3_nonneg S u; omega
       · rfl
-    have hsle := Finset.single_le_sum hnn hs_w
+    have hsle := x2 hnn hs_w
     simp only [hsu, ↓reduceIte] at hsle
     exact hsle
   rw [h1]
   refine h2.trans_eq ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [← Finset.sum_filter]
+  rw [zm]
+  refine z0 rfl fun s _ => ?_
+  rw [← z4]
 
 private lemma N2s_sum_bound_core {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : Finset (Q n))
     (hS : OMA.S_arxiv_2203_16901.IsDominating n S) {w s : Q n} (hs : s ∈ sphere1 w ∩ S) :
@@ -3429,12 +3435,12 @@ private lemma N2s_sum_bound_core {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : 
   intro U2 TA U2s TAs m
   set N2s := (U2 ∪ TA).filter (fun v => v ∈ sphere1 s)
   have hdisj : Disjoint U2s TAs := by
-    rw [Finset.disjoint_left]; intro v h1 h2
+    rw [zb]; intro v h1 h2
     rw [mem_filter, mem_filter] at h1 h2
     exact h2.1.2.2 h1.1.2.2.1
   have hN2_eq : N2s = U2s ∪ TAs := by
     ext v; simp only [N2s, U2s, TAs, mem_filter, mem_union]; tauto
-  have hm_eq : N2s.card = m := by rw [hN2_eq, Finset.card_union_of_disjoint hdisj]
+  have hm_eq : N2s.card = m := by rw [hN2_eq, z5 hdisj]
   have hN2 : ∀ v ∈ N2s, v ∈ Uw hn2 hn3 S hS w ∧ ¬(∃ w' ∈ closedBall v, w' ∈ V2 S) ∧ v ∉ S ∧ v ∈ sphere1 s := by
     intro v hv
     rw [hN2_eq, mem_union] at hv
@@ -3449,7 +3455,7 @@ private lemma N2s_sum_bound_core {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : 
   refine ⟨hm3, ?_⟩
   have hU2_pt : ∀ v ∈ U2s, 2 * def3 S v ≤ if m ≤ 2 then 6 else 2 := by
     intro v hv
-    have hvN : v ∈ N2s := by rw [hN2_eq]; exact Finset.mem_union_left _ hv
+    have hvN : v ∈ N2s := by rw [hN2_eq]; exact xd _ hv
     rw [mem_filter, mem_filter] at hv
     have hr2 := hv.1.2.2.1
     have hr0 := hbounds.1 v hvN hr2
@@ -3458,9 +3464,9 @@ private lemma N2s_sum_bound_core {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : 
     split_ifs <;> omega
   have hTA_pt : ∀ v ∈ TAs, def3 S v ≤ if m = 1 then 6 else if m = 2 then 4 else 2 := by
     intro v hv
-    have hvN : v ∈ N2s := by rw [hN2_eq]; exact Finset.mem_union_right _ hv
+    have hvN : v ∈ N2s := by rw [hN2_eq]; exact xb _ hv
     have hm1_ge : 1 ≤ m := by
-      have : 0 < TAs.card := Finset.card_pos.mpr ⟨v, hv⟩
+      have : 0 < TAs.card := zi.mpr ⟨v, hv⟩
       dsimp only [m]; omega
     rw [mem_filter, mem_filter] at hv
     have hTA := hbounds.2.1 v hvN hv.1.2.2
@@ -3469,16 +3475,16 @@ private lemma N2s_sum_bound_core {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (S : 
     split_ifs <;> omega
   have hU2_sum : ∑ v ∈ U2s, 2 * def3 S v ≤ (U2s.card : ℤ) * (if m ≤ 2 then 6 else 2) := by
     calc ∑ v ∈ U2s, 2 * def3 S v ≤ ∑ _v ∈ U2s, (if m ≤ 2 then (6 : ℤ) else 2) :=
-          Finset.sum_le_sum hU2_pt
-      _ = (U2s.card : ℤ) * (if m ≤ 2 then 6 else 2) := by rw [Finset.sum_const, nsmul_eq_mul]
+          zd hU2_pt
+      _ = (U2s.card : ℤ) * (if m ≤ 2 then 6 else 2) := by rw [z1, nsmul_eq_mul]
   have hTA_sum : ∑ v ∈ TAs, def3 S v ≤ (TAs.card : ℤ) * (if m = 1 then 6 else if m = 2 then 4 else 2) := by
     calc ∑ v ∈ TAs, def3 S v ≤ ∑ _v ∈ TAs, (if m = 1 then (6 : ℤ) else if m = 2 then 4 else 2) :=
-          Finset.sum_le_sum hTA_pt
-      _ = (TAs.card : ℤ) * (if m = 1 then 6 else if m = 2 then 4 else 2) := by rw [Finset.sum_const, nsmul_eq_mul]
+          zd hTA_pt
+      _ = (TAs.card : ℤ) * (if m = 1 then 6 else if m = 2 then 4 else 2) := by rw [z1, nsmul_eq_mul]
   rcases (by omega : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with hm0 | hm1 | hm2 | hm3'
   · have hU0 : U2s.card = 0 := by omega
     have hT0 : TAs.card = 0 := by omega
-    rw [Finset.card_eq_zero.mp hU0, Finset.card_eq_zero.mp hT0, Finset.sum_empty, Finset.sum_empty]
+    rw [zk.mp hU0, zk.mp hT0, zn, zn]
     simp [hm0]
   · simp [hm1] at hU2_sum hTA_sum ⊢; linarith
   · simp [hm2] at hU2_sum hTA_sum ⊢; linarith
@@ -3505,9 +3511,9 @@ private lemma local_charge_w_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn1
     change ∑ u ∈ R1out, def3 S u ≤ 6 at h
     omega
   have hU1_empty : U1 = ∅ := by
-    rw [Finset.eq_empty_iff_forall_notMem]; intro u hu; rw [mem_filter] at hu
+    rw [zw]; intro u hu; rw [mem_filter] at hu
     exact (Uw_not_hc1_in_S_props hn2 hn3 S hS hu.1 hu.2.1 hu.2.2.2).1 hwS
-  have hU1 : 2 * ∑ u ∈ U1, def3 S u = 0 := by rw [hU1_empty, Finset.sum_empty]; norm_num
+  have hU1 : 2 * ∑ u ∈ U1, def3 S u = 0 := by rw [hU1_empty, zn]; norm_num
   have hR1in := sum_R1in_eq_sum_sphere1 hn2 hn3 S hS w
   have hU2 := sum_U2_le_sum_sphere1 hn2 hn3 S hS w
   have hTA := sum_TypeA_eq_sum_sphere1 hn2 hn3 S hS w
@@ -3524,10 +3530,10 @@ private lemma local_charge_w_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn1
     set TAs := TA.filter (fun v => v ∈ sphere1 s)
     set N2s := (U2 ∪ TA).filter (fun v => v ∈ sphere1 s)
     have hdisj : Disjoint U2s TAs := by
-      rw [Finset.disjoint_left]; intro v h1 h2
+      rw [zb]; intro v h1 h2
       rw [mem_filter, mem_filter] at h1 h2; exact h2.1.2.2 h1.1.2.2.1
     have hN2_eq : N2s = U2s ∪ TAs := by ext v; simp only [N2s, U2s, TAs, mem_filter, mem_union]; tauto
-    have hm_eq : N2s.card = U2s.card + TAs.card := by rw [hN2_eq, Finset.card_union_of_disjoint hdisj]
+    have hm_eq : N2s.card = U2s.card + TAs.card := by rw [hN2_eq, z5 hdisj]
     have hs1 : 1 ≤ exc S s := by
       have hsw_ne : w ≠ s := fun heq => by
         subst heq; have h1 := (mem_inter.mp hs).1; rw [mem_sphere1, hamDist_self] at h1; omega
@@ -3536,8 +3542,8 @@ private lemma local_charge_w_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn1
         rcases ha with rfl | rfl
         · exact mem_inter.mpr ⟨mem_closedBall.mpr (by have := (mem_inter.mp hs).1; rw [mem_sphere1, hamDist_symm] at this; omega), hwS⟩
         · exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [hamDist_self]; omega), (mem_inter.mp hs).2⟩
-      have h2 := Finset.card_le_card hsub2
-      rw [Finset.card_pair hsw_ne] at h2
+      have h2 := z3 hsub2
+      rw [z2 hsw_ne] at h2
       have hcs := card_inter_S_eq S hS s
       omega
     have hN2 : ∀ v ∈ N2s, v ∈ Uw hn2 hn3 S hS w ∧ ¬(∃ w' ∈ closedBall v, w' ∈ V2 S) ∧ v ∉ S ∧ v ∈ sphere1 s := by
@@ -3565,8 +3571,8 @@ private lemma local_charge_w_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn1
     · rw [if_pos hm0] at hN2_bnd
       have ha0 : a = 0 := by omega
       have hb0 : b = 0 := by omega
-      have hU0 : ∑ v ∈ U2s, 2 * def3 S v = 0 := by rw [Finset.card_eq_zero.mp ha0, Finset.sum_empty]
-      have hT0 : ∑ v ∈ TAs, def3 S v = 0 := by rw [Finset.card_eq_zero.mp hb0, Finset.sum_empty]
+      have hU0 : ∑ v ∈ U2s, 2 * def3 S v = 0 := by rw [zk.mp ha0, zn]
+      have hT0 : ∑ v ∈ TAs, def3 S v = 0 := by rw [zk.mp hb0, zn]
       rw [hm0] at hdef_s
       change ∑ v ∈ U2s, 2 * def3 S v + ∑ v ∈ TAs, def3 S v + (if s ∈ R1in then 2 * def3 S s else 0) ≤ 16
       omega
@@ -3586,15 +3592,15 @@ private lemma local_charge_w_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn1
       ((∑ v ∈ U2.filter (fun v => v ∈ sphere1 s), 2 * def3 S v) +
        (∑ v ∈ TA.filter (fun v => v ∈ sphere1 s), def3 S v) +
        (if s ∈ R1in then 2 * def3 S s else 0)) ≤ 16 * ((sphere1 w ∩ S).card : ℤ) := by
-    calc _ ≤ ∑ _s ∈ sphere1 w ∩ S, (16 : ℤ) := Finset.sum_le_sum hs_bound
-      _ = 16 * ((sphere1 w ∩ S).card : ℤ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+    calc _ ≤ ∑ _s ∈ sphere1 w ∩ S, (16 : ℤ) := zd hs_bound
+      _ = 16 * ((sphere1 w ∩ S).card : ℤ) := by rw [z1, nsmul_eq_mul, mul_comm]
   have hSp_card : (sphere1 w ∩ S).card = exc S w := by
     have := closedBall_inter_S_card_sub S hS w; rw [if_pos hwS] at this; exact this
   have hYw := bound_Yw S hS hw
   have hYw_le : 6 * ((Yw S w).card : ℤ) ≤ 6 * ((n : ℤ) - (exc S w : ℤ)) := by
     have hcs := closedBall_inter_S_card_sub S hS w
     have hsp_le : (sphere1 w ∩ S).card ≤ n := by
-      simpa [card_sphere1] using Finset.card_le_card (Finset.inter_subset_left (s₁ := sphere1 w) (s₂ := S))
+      simpa [card_sphere1] using z3 (zy (s₁ := sphere1 w) (s₂ := S))
     rw [if_pos hwS] at hcs
     omega
   have hw2 : 2 ≤ exc S w := mem_V2.mp hw
@@ -3606,7 +3612,7 @@ private lemma local_charge_w_in_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn1
       (∑ s ∈ sphere1 w ∩ S, ∑ v ∈ U2.filter (fun v => v ∈ sphere1 s), 2 * def3 S v) +
       (∑ s ∈ sphere1 w ∩ S, ∑ v ∈ TA.filter (fun v => v ∈ sphere1 s), def3 S v) +
       (∑ s ∈ sphere1 w ∩ S, if s ∈ R1in then 2 * def3 S s else 0) := by
-    simp only [Finset.sum_add_distrib]
+    simp only [ze]
   have h_tot : 2 * ∑ u ∈ U, def3 S u ≤ 16 * (exc S w : ℤ) + 12 := by
     rw [h_distrib, hSp_card] at hsum_sp
     rw [hsplit]
@@ -3635,9 +3641,9 @@ private lemma local_charge_w_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn
   set U2 := U.filter (fun u => ¬(∃ w' ∈ closedBall u, w' ∈ V2 S) ∧ r2 S u = 1 ∧ u ∉ S)
   set TA := U.filter (fun u => ¬(∃ w' ∈ closedBall u, w' ∈ V2 S) ∧ r2 S u ≠ 1)
   have hR1out_empty : R1out = ∅ := by
-    rw [Finset.eq_empty_iff_forall_notMem]; intro u hu; rw [mem_filter] at hu
+    rw [zw]; intro u hu; rw [mem_filter] at hu
     exact R1_out_empty_of_not_S hn2 hn3 S hS hu.1 hu.2.1 hwS hu.2.2
-  have hR1out : 2 * ∑ u ∈ R1out, def3 S u = 0 := by rw [hR1out_empty, Finset.sum_empty]; norm_num
+  have hR1out : 2 * ∑ u ∈ R1out, def3 S u = 0 := by rw [hR1out_empty, zn]; norm_num
   have hR1in := sum_R1in_eq_sum_sphere1 hn2 hn3 S hS w
   have hU1 := sum_U1_le_sum_sphere1 hn2 hn3 S hS w
   have hU2 := sum_U2_le_sum_sphere1 hn2 hn3 S hS w
@@ -3658,10 +3664,10 @@ private lemma local_charge_w_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn
     set U1s := U1.filter (fun u => s ∈ sphere1 u)
     set N2s := (U2 ∪ TA).filter (fun v => v ∈ sphere1 s)
     have hdisj : Disjoint U2s TAs := by
-      rw [Finset.disjoint_left]; intro v h1 h2
+      rw [zb]; intro v h1 h2
       rw [mem_filter, mem_filter] at h1 h2; exact h2.1.2.2 h1.1.2.2.1
     have hN2_eq : N2s = U2s ∪ TAs := by ext v; simp only [N2s, U2s, TAs, mem_filter, mem_union]; tauto
-    have hm_eq : N2s.card = U2s.card + TAs.card := by rw [hN2_eq, Finset.card_union_of_disjoint hdisj]
+    have hm_eq : N2s.card = U2s.card + TAs.card := by rw [hN2_eq, z5 hdisj]
     have hN2 : ∀ v ∈ N2s, v ∈ Uw hn2 hn3 S hS w ∧ ¬(∃ w' ∈ closedBall v, w' ∈ V2 S) ∧ v ∉ S ∧ v ∈ sphere1 s := by
       intro v hv; rw [hN2_eq, mem_union] at hv
       rcases hv with h1 | h2
@@ -3678,7 +3684,7 @@ private lemma local_charge_w_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn
         have hs1 : 1 ≤ exc S s := by rw [mem_V1.mp (mem_filter.mp hs_U.1).1]
         have hwZ2 := not_S_V2_Vzeta2 hn2 S hS hw hwS
         have hw_s : w ∈ closedBall s := mem_closedBall.mpr (by have := (mem_inter.mp hs).1; rw [mem_sphere1, hamDist_symm] at this; omega)
-        have hr2_ge1 : 1 ≤ r2 S s := Finset.card_pos.mpr ⟨w, mem_inter.mpr ⟨hw_s, hwZ2⟩⟩
+        have hr2_ge1 : 1 ≤ r2 S s := zi.mpr ⟨w, mem_inter.mpr ⟨hw_s, hwZ2⟩⟩
         have hr0_s : U2s.card + TAs.card ≤ r0 S s := by
           rw [← hm_eq]; exact N2_subset_Vzeta0 hn2 hn3 S hS hs1 N2s hN2
         rw [def3]; omega
@@ -3705,16 +3711,16 @@ private lemma local_charge_w_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn
         · exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [hamDist_self]; omega), (mem_inter.mp hs).2⟩
         · exact mem_inter.mpr ⟨mem_closedBall.mpr (by have := hu2.2; rw [mem_sphere1, hamDist_symm] at this; omega), hu2.1.2.2.2⟩
       have h1 : closedBall s ∩ S = {s, u1} :=
-        (Finset.eq_of_subset_of_card_le hsub1 (by rw [Finset.card_pair hne1.symm]; exact hcard_s)).symm
+        (zc hsub1 (by rw [z2 hne1.symm]; exact hcard_s)).symm
       have h2 : closedBall s ∩ S = {s, u2} :=
-        (Finset.eq_of_subset_of_card_le hsub2 (by rw [Finset.card_pair hne2.symm]; exact hcard_s)).symm
+        (zc hsub2 (by rw [z2 hne2.symm]; exact hcard_s)).symm
       have hu2_in : u2 ∈ ({s, u1} : Finset (Q n)) := by rw [← h1, h2]; exact mem_insert_of_mem (mem_singleton_self u2)
       simp only [mem_insert, mem_singleton] at hu2_in
       exact (hu2_in.resolve_left hne2).symm
     have hU1s_bnd : ∑ u ∈ U1s, 2 * def3 S u ≤ 2 * max 0 (3 - 2 * ((U2s.card + TAs.card : ℕ) : ℤ)) := by
       rcases (by omega : U1s.card = 0 ∨ U1s.card = 1) with h0 | h1
-      · rw [Finset.card_eq_zero.mp h0, Finset.sum_empty]; omega
-      · rcases Finset.card_eq_one.mp h1 with ⟨u, hu_eq⟩
+      · rw [zk.mp h0, zn]; omega
+      · rcases zp.mp h1 with ⟨u, hu_eq⟩
         have hu_mem : u ∈ U1s := by rw [hu_eq]; exact mem_singleton_self u
         rw [hu_eq, Finset.sum_singleton]
         rw [mem_filter, mem_filter] at hu_mem
@@ -3731,7 +3737,7 @@ private lemma local_charge_w_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn
           · exact mem_inter.mpr ⟨mem_closedBall.mpr (by rw [hamDist_self]; omega), (mem_inter.mp hs).2⟩
           · exact mem_inter.mpr ⟨mem_closedBall.mpr (by have := hu_mem.2; rw [mem_sphere1, hamDist_symm] at this; omega), hu_mem.1.2.2.2⟩
         have hcb_s : closedBall s ∩ S = {s, u} :=
-          (Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair hne_su]; exact hcard_s)).symm
+          (zc hsub (by rw [z2 hne_su]; exact hcard_s)).symm
         have hr0_u := U1_r0_ge_N2 hn2 hn3 S hS hu_mem.1.1 hu_mem.1.2.1 hu_mem.1.2.2.1 hu_mem.1.2.2.2
           hs hu_mem.2 hcb_s N2s hN2
         rw [hm_eq] at hr0_u
@@ -3749,8 +3755,8 @@ private lemma local_charge_w_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn
     · rw [if_pos hm0] at hN2_bnd
       have ha0 : a = 0 := by omega
       have hb0 : b = 0 := by omega
-      have hU0 : ∑ v ∈ U2s, 2 * def3 S v = 0 := by rw [Finset.card_eq_zero.mp ha0, Finset.sum_empty]
-      have hT0 : ∑ v ∈ TAs, def3 S v = 0 := by rw [Finset.card_eq_zero.mp hb0, Finset.sum_empty]
+      have hU0 : ∑ v ∈ U2s, 2 * def3 S v = 0 := by rw [zk.mp ha0, zn]
+      have hT0 : ∑ v ∈ TAs, def3 S v = 0 := by rw [zk.mp hb0, zn]
       rw [hm0] at hR1in_bnd hU1s_bnd
       change ∑ v ∈ U2s, 2 * def3 S v + ∑ v ∈ TAs, def3 S v + (if s ∈ R1in then 2 * def3 S s else 0) + ∑ u ∈ U1s, 2 * def3 S u ≤ 12
       omega
@@ -3771,15 +3777,15 @@ private lemma local_charge_w_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn
        (∑ v ∈ TA.filter (fun v => v ∈ sphere1 s), def3 S v) +
        (if s ∈ R1in then 2 * def3 S s else 0) +
        (∑ u ∈ U1.filter (fun u => s ∈ sphere1 u), 2 * def3 S u)) ≤ 12 * ((sphere1 w ∩ S).card : ℤ) := by
-    calc _ ≤ ∑ _s ∈ sphere1 w ∩ S, (12 : ℤ) := Finset.sum_le_sum hs_bound
-      _ = 12 * ((sphere1 w ∩ S).card : ℤ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+    calc _ ≤ ∑ _s ∈ sphere1 w ∩ S, (12 : ℤ) := zd hs_bound
+      _ = 12 * ((sphere1 w ∩ S).card : ℤ) := by rw [z1, nsmul_eq_mul, mul_comm]
   have hSp_card : (sphere1 w ∩ S).card = exc S w + 1 := by
     have := closedBall_inter_S_card_sub S hS w; rw [if_neg hwS] at this; exact this
   have hYw := bound_Yw S hS hw
   have hYw_le : 6 * ((Yw S w).card : ℤ) ≤ 6 * ((n : ℤ) - (exc S w : ℤ)) := by
     have hcs := closedBall_inter_S_card_sub S hS w
     have hsp_le : (sphere1 w ∩ S).card ≤ n := by
-      simpa [card_sphere1] using Finset.card_le_card (Finset.inter_subset_left (s₁ := sphere1 w) (s₂ := S))
+      simpa [card_sphere1] using z3 (zy (s₁ := sphere1 w) (s₂ := S))
     rw [if_neg hwS] at hcs
     omega
   have hw2 : 2 ≤ exc S w := mem_V2.mp hw
@@ -3793,7 +3799,7 @@ private lemma local_charge_w_not_S {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn
       (∑ s ∈ sphere1 w ∩ S, ∑ v ∈ TA.filter (fun v => v ∈ sphere1 s), def3 S v) +
       (∑ s ∈ sphere1 w ∩ S, if s ∈ R1in then 2 * def3 S s else 0) +
       (∑ s ∈ sphere1 w ∩ S, ∑ u ∈ U1.filter (fun u => s ∈ sphere1 u), 2 * def3 S u) := by
-    simp only [Finset.sum_add_distrib]
+    simp only [ze]
   have h_tot : 2 * ∑ u ∈ U, def3 S u ≤ 12 * ((exc S w : ℤ) + 1) := by
     rw [h_distrib, hSp_card] at hsum_sp
     push_cast at hsum_sp
@@ -3826,12 +3832,12 @@ lemma surfeit_nonneg {n : ℕ} (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn12 : 12 ≤ n)
   have hUw := sum_Uw_def3_eq hn2 hn3 S hS
   have hsum : ∑ w ∈ V2 S, (2 * ∑ u ∈ Uw hn2 hn3 S hS w, def3 S u + 6 * ((Yw S w).card : ℤ)) ≤
       ∑ w ∈ V2 S, 6 * ((n : ℤ) - 3) * (exc S w : ℤ) :=
-    Finset.sum_le_sum fun w hw => local_charge_le hn2 hn3 hn12 S hS hw
+    zd fun w hw => local_charge_le hn2 hn3 hn12 S hS hw
   have hYwZ : ∑ w ∈ V2 S, ((Yw S w).card : ℤ) = ((Vzeta2 S).card : ℤ) := by exact_mod_cast hYw
   have hg : ∑ w ∈ V2 S, 6 * ((n : ℤ) - 3) * (exc S w : ℤ) =
       2 * (3 * ((n : ℤ) - 3) * ∑ w ∈ V2 S, (exc S w : ℤ)) := by
-    rw [← Finset.mul_sum]; ring
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hUw, hYwZ, hg] at hsum
+    rw [← zr]; ring
+  rw [ze, ← zr, ← zr, hUw, hYwZ, hg] at hsum
   omega
 
 lemma card_dom_ge {n : ℕ} (hn0 : 0 < n) (hn6 : 6 ∣ n) (S : Finset (Q n))
@@ -3852,18 +3858,18 @@ lemma card_dom_ge {n : ℕ} (hn0 : 0 < n) (hn6 : 6 ∣ n) (S : Finset (Q n))
         calc ∑ v : Q n, (closedBall v ∩ S).card
             = ∑ v : Q n, ∑ s ∈ S, (if s ∈ closedBall v then 1 else 0) := by
               congr 1; ext v
-              rw [← Finset.sum_filter, Finset.card_eq_sum_ones]
-              congr 1; ext s; simp [Finset.inter_comm]
-          _ = ∑ s ∈ S, ∑ v : Q n, (if s ∈ closedBall v then 1 else 0) := Finset.sum_comm
+              rw [← z4, zh]
+              congr 1; ext s; simp [zo]
+          _ = ∑ s ∈ S, ∑ v : Q n, (if s ∈ closedBall v then 1 else 0) := zm
           _ = ∑ s ∈ S, (closedBall s).card := by
               congr 1; ext s
-              rw [← Finset.sum_filter, Finset.card_eq_sum_ones]
+              rw [← z4, zh]
               congr 1; ext v; simp [mem_closedBall_symm]
           _ = ∑ _s ∈ S, (n + 1) := by congr 1; ext s; exact card_closedBall s
           _ = (n + 1) * S.card := by simp [mul_comm]
       calc 2 ^ n = ∑ _v : Q n, (1 : ℕ) := by simp
         _ ≤ ∑ v : Q n, (closedBall v ∩ S).card :=
-            Finset.sum_le_sum fun v _ => (isDominating_iff S).mp hS v
+            zd fun v _ => (isDominating_iff S).mp hS v
         _ = (n + 1) * S.card := hcov
     have hexcZ : excTotal S = ((n : ℤ) + 1) * (S.card : ℤ) - (2 ^ n : ℤ) := by
       have hZ1 : (∑ v : Q n, (exc S v : ℤ)) = (((n + 1) * S.card - 2 ^ n : ℕ) : ℤ) := by
@@ -3891,7 +3897,7 @@ lemma main_proof : ∀ n : ℕ, 0 < n → 6 ∣ n →
   intro n hn0 hn6
   let A := {k : ℕ | ∃ S : Finset (Q n), S.card = k ∧ OMA.S_arxiv_2203_16901.IsDominating n S}
   have hne : A.Nonempty := by
-    refine ⟨(Finset.univ : Finset (Q n)).card, Finset.univ, rfl, fun v => Or.inl (Finset.mem_univ v)⟩
+    refine ⟨(za : Finset (Q n)).card, za, rfl, fun v => Or.inl (Finset.mem_univ v)⟩
   rcases Nat.sInf_mem hne with ⟨S, hScard, hSdom⟩
   change ((n : ℝ) - 2) * 2 ^ n / ((n : ℝ) ^ 2 - 2 * n - 2) ≤ ((sInf A : ℕ) : ℝ)
   rw [← hScard]

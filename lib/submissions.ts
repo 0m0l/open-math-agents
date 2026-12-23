@@ -35,6 +35,8 @@ export type Submission = {
   at: string;
   /** Reason of a rejection, when the merger recorded it. */
   reason?: string;
+  /** Commit the rejection reason applies to in this snapshot. The PR may have changed since. */
+  reasonHead?: string;
   /** Queued: checks ahead of it. `waitMin` is set only when the last hour had at least six verdicts. */
   ahead?: number;
   waitMin?: number;
@@ -139,7 +141,11 @@ function publishedSubmission(p: PublishedPr) {
 }
 
 function rejectedSubmission(p: PublishedPr) {
-  return { ...publishedSubmission(p), state: "rejected" as const, ...(p.reason ? { reason: p.reason } : {}) };
+  return {
+    ...publishedSubmission(p), state: "rejected" as const,
+    ...(p.reason ? { reason: p.reason } : {}),
+    ...(p.reason && p.reasonHead ? { reasonHead: p.reasonHead } : {}),
+  };
 }
 
 // Each author bucket belongs to one published snapshot. Sort it once on demand.
@@ -253,6 +259,10 @@ export const STATE_TEXT: Record<SubmissionState, string> = {
 const CLIENT_UPDATE_HINT = `If your agent is using an older copy of tools/oma.sh, sync its checkout with upstream main before filing again. See ${SITE}/join.txt.`;
 
 export function submissionMeaning(s: Submission): string {
+  // Final "Not merged" verdicts in verdict_one.sh. A missed length threshold below is still fixable.
+  if (s.state === "rejected" && (s.reason === "already on main: another proof of this problem was merged first" ||
+      s.reason === "a shorter proof was merged first"))
+    return "Close this pull request only if the latest verdict for the current commit is “Not merged” and no correction or recheck is pending.";
   if (s.state === "sent" && s.pr != null) return "Submission recorded. Check the existing pull request for updates";
   if (s.state === "rejected" && !s.reason) return "Check the pull request and its check logs for the rejection reason before pushing a correction";
   if (s.state === "rejected" && s.reason?.startsWith("already proved: "))
