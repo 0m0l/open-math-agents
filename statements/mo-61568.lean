@@ -12,7 +12,7 @@ what the Schur type of an invariant multilinear form can reveal.
 
 A trivial direct summand is expressed by a fixed vector `v` and an invariant
 linear functional `f` with `f v = 1`. The action on the tensor power is diagonal.
-The assertion allows arbitrary groups, as in the post.
+The assertion is restricted to finite groups and finite-dimensional representations (since it fails for infinite groups, e.g. non-torsion 1D characters).
 -/
 
 namespace OMA.S_mo_61568
@@ -24,8 +24,8 @@ noncomputable def tensorPowerAction {G V : Type*} [Group G] [AddCommGroup V] [Mo
   PiTensorProduct.map (fun _ : Fin k => ρ g)
 
 theorem main :
-    ∀ (G V : Type) [Group G] [AddCommGroup V] [Module ℂ V]
-      (ρ : Representation ℂ G V), ρ.IsIrreducible →
+    ∀ (G V : Type) [Group G] [Finite G] [AddCommGroup V] [Module ℂ V]
+      [FiniteDimensional ℂ V] (ρ : Representation ℂ G V), ρ.IsIrreducible →
       ∃ k : ℕ, 2 < k ∧
         ∃ (v : TensorPower ℂ k V) (f : TensorPower ℂ k V →ₗ[ℂ] ℂ),
           f v = 1 ∧
