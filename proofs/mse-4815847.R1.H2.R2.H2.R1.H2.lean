@@ -24,20 +24,16 @@ def B (r k : ℕ) : ℚ := r.choose k
 
 def M (r : ℕ) : ℚ := B r (r / 2)
 
-set_option maxHeartbeats 300000 in
 theorem B_nonneg (r k : ℕ) : 0  ≤  B r k := by unfold B; positivity
 
-set_option maxHeartbeats 300000 in
 theorem M_pos (r : ℕ) : 0  <  M r := by
   unfold M B
   exact_mod_cast Nat.choose_pos (Nat.div_le_self r 2)
 
-set_option maxHeartbeats 300000 in
 theorem B_le_M (r k : ℕ) : B r k  ≤  M r := by
   unfold M B
   exact_mod_cast Nat.choose_le_middle k r
 
-set_option maxHeartbeats 300000 in
 theorem mid_even_odd (q : ℕ) :
     M (2*q+1) * (q+1) = M (2*q) * (2*q+1) := by
   have h := congrArg (fun x : ℕ =>  (x : ℚ)) (Nat.choose_mul_succ_eq (2*q) q)
@@ -47,7 +43,6 @@ theorem mid_even_odd (q : ℕ) :
   push_cast
   push_cast at * <;> nlinarith only [h]
 
-set_option maxHeartbeats 300000 in
 theorem mid_odd_even (q : ℕ) : M (2*q+2) = 2*M (2*q+1) := by
   unfold M B
   rw [show (2*q+2)/2=q+1 by omega, show (2*q+1)/2=q by omega]
@@ -58,7 +53,6 @@ theorem mid_odd_even (q : ℕ) : M (2*q+2) = 2*M (2*q+1) := by
   push_cast
   ring
 
-set_option maxHeartbeats 300000 in
 theorem central_step (r : ℕ) :
     M (r+1)  ≤  2*M r ∧ 2*(r+1)*M r  ≤  (r+2)*M (r+1) := by
   obtain ⟨q,hq⟩ : ∃ q, r=2*q ∨ r=2*q+1 := by
@@ -78,7 +72,6 @@ theorem central_step (r : ℕ) :
     · exact le_rfl
     · have hM := (M_pos (2*q+1)).le; push_cast at * <;> nlinarith
 
-set_option maxHeartbeats 300000 in
 theorem central_power_lower (r j : ℕ) : M (r+j)  ≤  2^j*M r := by
   induction j with
   | zero =>  simp
@@ -89,7 +82,6 @@ theorem central_power_lower (r j : ℕ) : M (r+j)  ≤  2^j*M r := by
       _  ≤  2*(2^j*M r) := mul_le_mul_of_nonneg_left ih (by norm_num)
       _ = 2^(j+1)*M r := by rw [pow_succ]; ring
 
-set_option maxHeartbeats 300000 in
 theorem central_power_upper (r j : ℕ) :
     2^j*(r+1)*M r  ≤  (r+j+1)*M (r+j) := by
   induction j with
@@ -102,7 +94,6 @@ theorem central_power_upper (r j : ℕ) :
     simp only [← Nat.add_assoc] at h hi ⊢
     push_cast at * <;> nlinarith only [h,hi]
 
-set_option maxHeartbeats 300000 in
 theorem off_center_even (q s : ℕ) (hs : s  ≤  q) :
     B (2*q) (q+s) * ((q:ℚ)+s+s^2)  ≤  M (2*q) * (q+s) := by
   induction s with
@@ -137,7 +128,6 @@ theorem off_center_even (q s : ℕ) (hs : s  ≤  q) :
     have hh := (mul_le_mul_iff_of_pos_right hd).mp hfin
     convert hh using 1 <;> first | rfl | (push_cast <;> ring)
 
-set_option maxHeartbeats 300000 in
 theorem off_center_odd (q s : ℕ) (hs : s  ≤  q) :
     B (2*q+1) (q+1+s) * ((q:ℚ)+1+s+s*(s+1))  ≤ 
       M (2*q+1) * (q+1+s) := by
@@ -180,17 +170,11 @@ theorem off_center_odd (q s : ℕ) (hs : s  ≤  q) :
 -- Extended binomial prefix: out-of-row terms automatically vanish.
 def P (r t : ℕ) : ℚ := ∑ k ∈ range t, B r k
 
-set_option maxHeartbeats 300000 in
 theorem P_zero (r : ℕ) : P r 0 = 0 := by simp [P]
-set_option maxHeartbeats 300000 in
-theorem P_succ (r t : ℕ) : P r (t+1) = P r t + B r t := by
-  exact Finset.sum_range_succ _ _
+theorem P_succ (r t : ℕ) : P r (t+1) = P r t + B r t := Finset.sum_range_succ _ _
 
-set_option maxHeartbeats 300000 in
-theorem P_add (r t s : ℕ) : P r (t+s) = P r t + ∑ i ∈ range s, B r (t+i) := by
-  exact Finset.sum_range_add _ _ _
+theorem P_add (r t s : ℕ) : P r (t+s) = P r t + ∑ i ∈ range s, B r (t+i) := Finset.sum_range_add _ _ _
 
-set_option maxHeartbeats 300000 in
 theorem P_pascal (r t : ℕ) : P (r+1) (t+1) = P r (t+1) + P r t := by
   induction t with
   | zero =>  simp [P,B]
@@ -201,14 +185,12 @@ theorem P_pascal (r t : ℕ) : P (r+1) (t+1) = P r (t+1) + P r t := by
     rw [h]
     ring
 
-set_option maxHeartbeats 300000 in
 theorem P_odd_half (q : ℕ) : P (2*q+1) (q+1) = 2^(2*q) := by
   unfold P B
   have h := congrArg (fun x : ℕ =>  (x:ℚ)) (Nat.sum_range_choose_halfway q)
   push_cast at h
   convert h using 1 <;> norm_num [pow_mul]
 
-set_option maxHeartbeats 300000 in
 theorem P_even_half (q : ℕ) : 2*P (2*q) (q+1) = 2^(2*q)+M (2*q) := by
   have h := P_pascal (2*q) q
   rw [P_odd_half] at h
@@ -217,7 +199,6 @@ theorem P_even_half (q : ℕ) : 2*P (2*q) (q+1) = 2^(2*q)+M (2*q) := by
   rw [e] at hp
   linarith only [h,hp]
 
-set_option maxHeartbeats 300000 in
 theorem P_even_window (q s : ℕ) :
     P (2*q) (q+s+1) - 2^(2*q)/2 =
       M (2*q)/2 + ∑ i ∈ range s, B (2*q) (q+1+i) := by
@@ -226,7 +207,6 @@ theorem P_even_window (q s : ℕ) :
   have hh := P_even_half q
   linarith
 
-set_option maxHeartbeats 300000 in
 theorem P_odd_window (q s : ℕ) :
     P (2*q+1) (q+s+1) - 2^(2*q+1)/2 =
       ∑ i ∈ range s, B (2*q+1) (q+1+i) := by
@@ -235,7 +215,6 @@ theorem P_odd_window (q s : ℕ) :
   rw [pow_succ]
   linarith
 
-set_option maxHeartbeats 300000 in
 theorem P_window_bound (r t : ℕ) (ht : r/2  ≤  t) :
     P r (t+1)-2^r/2  ≤  ((t:ℚ)+1/2-(r:ℚ)/2)*M r := by
   obtain ⟨q,hq⟩ : ∃ q, r=2*q ∨ r=2*q+1 := by refine ⟨r/2,?_⟩; omega
@@ -264,7 +243,6 @@ def geoTerm (A : ℚ) (j : ℕ) : ℚ :=
 def geoPotential (A : ℚ) (j : ℕ) : ℚ :=
   ((10*(j:ℚ)-2)+(10*(j:ℚ)^2-2*j+20)*A)*(1/2)^j
 
-set_option maxHeartbeats 300000 in
 theorem geo_diff (A : ℚ) (j : ℕ) :
     geoPotential A j-geoPotential A (j+1)=geoTerm A j := by
   unfold geoPotential geoTerm
@@ -272,7 +250,6 @@ theorem geo_diff (A : ℚ) (j : ℕ) :
   rw [pow_succ]
   ring
 
-set_option maxHeartbeats 300000 in
 theorem geo_sum (A : ℚ) (hA : 0  ≤  A) (l : ℕ) :
     (∑ i ∈ range l, geoTerm A (i+2))  ≤  9/2+14*A := by
   have eq : (∑ i ∈ range l, geoTerm A (i+2)) =
@@ -294,7 +271,6 @@ theorem geo_sum (A : ℚ) (hA : 0  ≤  A) (l : ℕ) :
   rw [eq,hbase]
   linarith only [hp]
 
-set_option maxHeartbeats 300000 in
 theorem polynomial_exponential (m : ℕ) (hm : 7  ≤  m) :
     (2*m+1)*(m+1)  ≤  2^m := by
   obtain ⟨l,rfl⟩ := Nat.exists_eq_add_of_le hm
@@ -305,7 +281,6 @@ theorem polynomial_exponential (m : ℕ) (hm : 7  ≤  m) :
     rw [show 7+(l+1)=7+l+1 by omega,pow_succ]
     push_cast at * <;> nlinarith only [hi,sq_nonneg (l:ℤ)]
 
-set_option maxHeartbeats 300000 in
 theorem small_rows_bound (m : ℕ) (hm : 7  ≤  m) :
     (m+1:ℚ)*2^m  ≤  M (2*m) := by
   have h1 := polynomial_exponential m hm
@@ -326,7 +301,6 @@ theorem small_rows_bound (m : ℕ) (hm : 7  ≤  m) :
   exact (mul_le_mul_iff_of_pos_left hd).mp hscaled
 
 
-set_option maxHeartbeats 300000 in
 theorem off_center_even_lower (q s : ℕ) (hs : s  ≤  q) :
     (q+1:ℚ)*(M (2*q)-B (2*q) (q+s))  ≤  s^2*M (2*q) := by
   induction s with
@@ -351,7 +325,6 @@ theorem off_center_even_lower (q s : ℕ) (hs : s  ≤  q) :
     have hh := (mul_le_mul_iff_of_pos_right hd).mp hf
     convert hh using 1 <;> first | rfl | (push_cast <;> ring)
 
-set_option maxHeartbeats 300000 in
 theorem off_center_odd_lower (q s : ℕ) (hs : s  ≤  q) :
     (q+1:ℚ)*(M (2*q+1)-B (2*q+1) (q+1+s))  ≤  s*(s+1)*M (2*q+1) := by
   induction s with
@@ -381,7 +354,6 @@ theorem off_center_odd_lower (q s : ℕ) (hs : s  ≤  q) :
     have hh := (mul_le_mul_iff_of_pos_right hd).mp hf
     convert hh using 1 <;> first | rfl | (push_cast <;> ring)
 
-set_option maxHeartbeats 300000 in
 theorem even_window_lower (q s : ℕ) (hs : s  ≤  q) (D : ℚ) (hD : 0  <  D)
     (hq : D  ≤  q+1) :
     ((s:ℚ)+1/2-(∑ i ∈ range s, ((i:ℚ)+1)^2)/D)*M (2*q)  ≤ 
@@ -404,7 +376,6 @@ theorem even_window_lower (q s : ℕ) (hs : s  ≤  q) (D : ℚ) (hD : 0  <  D)
   simp only [← sum_mul,sum_sub_distrib,← sum_div,sum_const,card_range,nsmul_eq_mul] at hsum
   linarith
 
-set_option maxHeartbeats 300000 in
 theorem odd_window_lower (q s : ℕ) (hs : s  ≤  q+1) (D : ℚ) (hD : 0  <  D)
     (hq : D  ≤  q+1) :
     ((s:ℚ)-(∑ i ∈ range s, (i:ℚ)*(i+1))/D)*M (2*q+1)  ≤ 
@@ -425,7 +396,6 @@ theorem odd_window_lower (q s : ℕ) (hs : s  ≤  q+1) (D : ℚ) (hD : 0  <  D)
   push_cast at * <;> nlinarith only [hsum]
 
 
-set_option maxHeartbeats 300000 in
 theorem even_coeff_loss (q s : ℕ) (hs : s  ≤  q) (D : ℚ)
     (hD : (q:ℚ)+s+s^2  ≤  D) :
     B (2*q) (q+s)*D  ≤  (D-s^2)*M (2*q) := by
@@ -433,7 +403,6 @@ theorem even_coeff_loss (q s : ℕ) (hs : s  ≤  q) (D : ℚ)
   have hp := mul_nonneg (sub_nonneg.mpr hD) (sub_nonneg.mpr (B_le_M (2*q) (q+s)))
   push_cast at * <;> linear_combination h + hp
 
-set_option maxHeartbeats 300000 in
 theorem odd_coeff_loss (q s : ℕ) (hs : s  ≤  q) (D : ℚ)
     (hD : (q:ℚ)+1+s+s*(s+1)  ≤  D) :
     B (2*q+1) (q+1+s)*D  ≤  (D-s*(s+1))*M (2*q+1) := by
@@ -441,7 +410,6 @@ theorem odd_coeff_loss (q s : ℕ) (hs : s  ≤  q) (D : ℚ)
   have hp := mul_nonneg (sub_nonneg.mpr hD) (sub_nonneg.mpr (B_le_M (2*q+1) (q+1+s)))
   push_cast at * <;> linear_combination h + hp
 
-set_option maxHeartbeats 300000 in
 theorem even_window_loss (q s : ℕ) (hs : s  ≤  q) (D : ℚ)
     (hD : (q:ℚ)+s+s^2  ≤  D) :
     (P (2*q) (q+s+1)-2^(2*q)/2-((s:ℚ)+1/2)*M (2*q))*D  ≤ 
@@ -463,7 +431,6 @@ theorem even_window_loss (q s : ℕ) (hs : s  ≤  q) (D : ℚ)
   simp only [← sum_mul,sum_sub_distrib,sum_const,card_range,nsmul_eq_mul] at hsum
   push_cast at * <;> nlinarith only [hsum]
 
-set_option maxHeartbeats 300000 in
 theorem odd_window_loss (q s : ℕ) (hs : s  ≤  q+1) (D : ℚ)
     (hD : (q:ℚ)+s+((s:ℚ)-1)*s  ≤  D) :
     (P (2*q+1) (q+s+1)-2^(2*q+1)/2-(s:ℚ)*M (2*q+1))*D  ≤ 
@@ -481,7 +448,6 @@ theorem odd_window_loss (q s : ℕ) (hs : s  ≤  q+1) (D : ℚ)
   simp only [← sum_mul,sum_sub_distrib,sum_const,card_range,nsmul_eq_mul] at hsum
   push_cast at * <;> nlinarith only [hsum]
 
-set_option maxHeartbeats 300000 in
 theorem rational_gap (m : ℚ) (hm : 150  ≤  m) :
     15/(m+1)+6/(m+2)  <  30/(4*(m+19))+112/(8*(m+47))+285/(16*(m+88)) := by
   have h1 : 0  <  m+1 := by linarith
@@ -503,17 +469,14 @@ theorem rational_gap (m : ℚ) (hm : 150  ≤  m) :
   exact div_pos hp (by positivity)
 
 
-set_option maxHeartbeats 300000 in
 theorem P_mono (r : ℕ) {t u : ℕ} (htu : t  ≤  u) : P r t  ≤  P r u := by
   unfold P
   exact sum_le_sum_of_subset_of_nonneg (range_mono htu) (fun _ _ _ =>  B_nonneg _ _)
 
-set_option maxHeartbeats 300000 in
 theorem P_full (r : ℕ) : P r (r+1)=2^r := by
   unfold P B
   exact_mod_cast Nat.sum_range_choose r
 
-set_option maxHeartbeats 300000 in
 theorem P_ge (r t : ℕ) (ht : r  <  t) : P r t=2^r := by
   have he : t=r+1+(t-(r+1)) := by omega
   rw [he,P_add,P_full]
@@ -525,13 +488,11 @@ theorem P_ge (r t : ℕ) (ht : r  <  t) : P r t=2^r := by
     rfl
   rw [hz,add_zero]
 
-set_option maxHeartbeats 300000 in
 theorem P_le_pow (r t : ℕ) : P r t  ≤  2^r := by
   rcases le_or_gt t (r+1) with h|h
   · simpa [P_full] using P_mono r h
   · exact (P_ge r t (by omega)).le
 
-set_option maxHeartbeats 300000 in
 theorem P_window_nonneg (r t : ℕ) (ht : r/2+1  ≤  t) : 0  ≤  P r t-2^r/2 := by
   obtain ⟨q,hq⟩ : ∃ q, r=2*q ∨ r=2*q+1 := by refine ⟨r/2,?_⟩; omega
   rcases hq with rfl|rfl
@@ -551,7 +512,6 @@ def rowPrefix (r t : ℕ) : ℚ := ∑ k ∈ (Ioo 0 r).filter (fun k =>  k < t),
 
 def rowGap (r t : ℕ) : ℚ := rowPrefix r t-rowTotal r/2
 
-set_option maxHeartbeats 300000 in
 theorem row_total (r : ℕ) (hr : 1  ≤  r) : rowTotal r+2=2^r := by
   have h := P_full r
   rw [P_succ] at h
@@ -563,7 +523,6 @@ theorem row_total (r : ℕ) (hr : 1  ≤  r) : rowTotal r+2=2^r := by
   unfold rowTotal B
   linarith only [h]
 
-set_option maxHeartbeats 300000 in
 theorem row_prefix (r t : ℕ) (ht0 : 1  ≤  t) (htr : t  ≤  r) :
     rowPrefix r t=P r t-1 := by
   have he : (Ioo 0 r).filter (fun k =>  k < t)=Ico 1 t := by
@@ -572,7 +531,6 @@ theorem row_prefix (r t : ℕ) (ht0 : 1  ≤  t) (htr : t  ≤  r) :
   rw [he,range_eq_Ico,Finset.sum_eq_sum_Ico_succ_bot (by omega : 0 < t)]
   simp [B]
 
-set_option maxHeartbeats 300000 in
 theorem row_gap_eq (r t : ℕ) (ht0 : 1  ≤  t) (htr : t  ≤  r) :
     rowGap r t=P r t-2^r/2 := by
   have h := row_total r (by omega)
@@ -580,7 +538,6 @@ theorem row_gap_eq (r t : ℕ) (ht0 : 1  ≤  t) (htr : t  ≤  r) :
   rw [row_prefix r t ht0 htr]
   linarith
 
-set_option maxHeartbeats 300000 in
 theorem row_gap_full (r t : ℕ) (hrt : r  <  t) : rowGap r t=rowTotal r/2 := by
   have he : (Ioo 0 r).filter (fun k =>  k < t)=Ioo 0 r := by
     ext k; simp only [mem_filter,mem_Ioo]; omega
@@ -588,7 +545,6 @@ theorem row_gap_full (r t : ℕ) (hrt : r  <  t) : rowGap r t=rowTotal r/2 := by
   unfold rowTotal
   ring
 
-set_option maxHeartbeats 300000 in
 theorem row_gap_upper (r t : ℕ) (ht : 1  ≤  t) : rowGap r t  ≤  P r t-2^r/2 := by
   by_cases hr : r=0
   · subst r
@@ -599,7 +555,6 @@ theorem row_gap_upper (r t : ℕ) (ht : 1  ≤  t) : rowGap r t  ≤  P r t-2^r/
     have ht := row_total r (by omega)
     linarith
 
-set_option maxHeartbeats 300000 in
 theorem row_gap_nonneg (r t : ℕ) (ht : r/2+1  ≤  t) : 0  ≤  rowGap r t := by
   rcases le_or_gt t r with h|h
   · rw [row_gap_eq r t (by omega) h]
@@ -607,11 +562,9 @@ theorem row_gap_nonneg (r t : ℕ) (ht : r/2+1  ≤  t) : 0  ≤  rowGap r t := 
   · rw [row_gap_full r t h]
     exact div_nonneg (sum_nonneg (fun _ _ =>  B_nonneg _ _)) (by norm_num)
 
-set_option maxHeartbeats 300000 in
 theorem central_lower_to (m r h : ℕ) (he : r+h=2*m) :
     M (2*m)  ≤  2^h*M r := by simpa [he] using central_power_lower r h
 
-set_option maxHeartbeats 300000 in
 theorem central_upper_to (m r h : ℕ) (hmr : m  ≤  r) (he : r+h=2*m) :
     M r  ≤  (1/2)^h*(1+(h:ℚ)/(m+1))*M (2*m) := by
   have hx := central_power_upper r h
@@ -640,7 +593,6 @@ theorem central_upper_to (m r h : ℕ) (hmr : m  ≤  r) (he : r+h=2*m) :
 
 def highRow (m r : ℕ) : ℚ := rowGap r (5*m-2*r)
 
-set_option maxHeartbeats 300000 in
 theorem upper_weight (m i : ℕ) (hi : i < m) :
     ((5*(i:ℚ)+4)/2)*M (2*m-1-i) ≤
       geoTerm (1/(m+1)) (i+2)*M (2*m) := by
@@ -657,7 +609,6 @@ theorem upper_weight (m i : ℕ) (hi : i < m) :
          simp only [pow_succ,div_eq_mul_inv]
          ring
 
-set_option maxHeartbeats 300000 in
 theorem high_row_base (m i : ℕ) (hm : 150  ≤  m) (hi : i < m) :
     highRow m (2*m-1-i)  ≤  geoTerm (1/(m+1)) (i+2)*M (2*m) := by
   let r := 2*m-1-i
@@ -677,7 +628,6 @@ theorem high_row_base (m i : ℕ) (hm : 150  ≤  m) (hi : i < m) :
   rw [he]
   exact hg.trans (hf.trans (upper_weight m i hi))
 
-set_option maxHeartbeats 300000 in
 theorem loss_to_bound (X C A w G D S p : ℚ) (hD : 0 < D) (hp : 0 < p) (hS : 0 ≤ S)
     (hs : (X-w*A)*D  ≤  -S*A) (hb : w*A ≤ G*C) (hc : C ≤ p*A) :
     X ≤ (G-S/(p*D))*C := by
@@ -689,7 +639,6 @@ theorem loss_to_bound (X C A w G D S p : ℚ) (hD : 0 < D) (hp : 0 < p) (hS : 0 
   calc X*(p*D) ≤ G*C*(p*D)-S*C := h
        _=(G-S/(p*D))*C*(p*D) := by field_simp <;> ring
 
-set_option maxHeartbeats 300000 in
 theorem high_row_save3 (m : ℕ) (hm : 150 ≤ m) :
     highRow m (2*m-2)  ≤ 
       (geoTerm (1/(m+1)) 3-30/(4*(m+19)))*M (2*m) := by
@@ -708,7 +657,6 @@ theorem high_row_save3 (m : ℕ) (hm : 150 ≤ m) :
     (by simpa only [neg_mul] using hs) (by simpa [Nat.sub_sub,he] using hb) hc
   simpa only [highRow,he,ht,hgap] using hresult
 
-set_option maxHeartbeats 300000 in
 theorem high_row_save4 (m : ℕ) (hm : 150 ≤ m) :
     highRow m (2*m-3)  ≤ 
       (geoTerm (1/(m+1)) 4-112/(8*(m+47)))*M (2*m) := by
@@ -727,7 +675,6 @@ theorem high_row_save4 (m : ℕ) (hm : 150 ≤ m) :
     (by simpa only [neg_mul] using hs) (by simpa [Nat.sub_sub,he] using hb) hc
   simpa only [highRow,he,ht,hgap] using hresult
 
-set_option maxHeartbeats 300000 in
 theorem high_row_save5 (m : ℕ) (hm : 150 ≤ m) :
     highRow m (2*m-4)  ≤ 
       (geoTerm (1/(m+1)) 5-285/(16*(m+88)))*M (2*m) := by
@@ -747,13 +694,11 @@ theorem high_row_save5 (m : ℕ) (hm : 150 ≤ m) :
   simpa only [highRow,he,ht,hgap] using hresult
 
 
-set_option maxHeartbeats 300000 in
 theorem sum_two_pow (m : ℕ) : (∑ r ∈ range m, (2:ℚ)^r)=2^m-1 := by
   induction m with
   | zero =>  simp
   | succ m ih =>  rw [sum_range_succ,ih,pow_succ]; ring
 
-set_option maxHeartbeats 300000 in
 theorem high_early (m : ℕ) (hm : 150 ≤ m) :
     (∑ r ∈ range m, highRow m r)  ≤  M (2*m)/(m+1) := by
   have hsum : (∑ r ∈ range m, highRow m r)  ≤  ∑ r ∈ range m, (2:ℚ)^r/2 := by
@@ -773,7 +718,6 @@ theorem high_early (m : ℕ) (hm : 150 ≤ m) :
     push_cast at * <;> nlinarith only [hsmall]
   linarith only [hsum,h2,hpow]
 
-set_option maxHeartbeats 300000 in
 theorem high_positive_rows (m : ℕ) (hm : 150 ≤ m) :
     (∑ i ∈ range m, highRow m (2*m-1-i))  ≤ 
       (9/2+14/(m+1)-30/(4*(m+19))-112/(8*(m+47))-285/(16*(m+88)))*M (2*m) := by
@@ -806,7 +750,6 @@ theorem high_positive_rows (m : ℕ) (hm : 150 ≤ m) :
   simp only [div_eq_mul_inv] at hsum hg ⊢
   linear_combination hsum + hg
 
-set_option maxHeartbeats 300000 in
 theorem high_penultimate (m : ℕ) (hm : 150 ≤ m) : highRow m (2*m)=-M (2*m)/2 := by
   have ht : 5*m-2*(2*m)=m := by omega
   have hgap := row_gap_eq (2*m) (5*m-2*(2*m)) (by omega) (by omega)
@@ -819,7 +762,6 @@ theorem high_penultimate (m : ℕ) (hm : 150 ≤ m) : highRow m (2*m)=-M (2*m)/2
   rw [ht,hgap]
   linarith only [hhalf]
 
-set_option maxHeartbeats 300000 in
 theorem last_adjacent (m : ℕ) (hm : 1 ≤ m) :
     (B (2*m+1) (m-1)+B (2*m+1) m)*(m+2)=(4*m+2)*M (2*m) := by
   have h := congrArg (fun x : ℕ =>  (x:ℚ)) (Nat.choose_succ_right_eq (2*m+1) (m-1))
@@ -836,7 +778,6 @@ theorem last_adjacent (m : ℕ) (hm : 1 ≤ m) :
   rw [heM] at h ⊢
   push_cast at * <;> nlinarith only [h,hg]
 
-set_option maxHeartbeats 300000 in
 theorem high_last (m : ℕ) (hm : 150 ≤ m) :
     highRow m (2*m+1)+B (2*m+1) (m-2)=-(4-6/(m+2))*M (2*m) := by
   have ht : 5*m-2*(2*m+1)=m-2 := by omega
@@ -862,7 +803,6 @@ theorem high_last (m : ℕ) (hm : 150 ≤ m) :
   calc -(B (2*m+1) (m-1)+B (2*m+1) m)*(m+2) = -(4*m+2)*M (2*m) := by push_cast at * <;> nlinarith only [hpair]
        _ = (-(4-6/(m+2))*M (2*m))*(m+2) := by field_simp <;> ring
 
-set_option maxHeartbeats 300000 in
 theorem sum_rows_split (f : ℕ→ℚ) (m : ℕ) :
     (∑ r ∈ range (2*m+2), f r) =
       (∑ r ∈ range m, f r)+(∑ i ∈ range m, f (2*m-1-i))+f (2*m)+f (2*m+1) := by
@@ -876,7 +816,6 @@ theorem sum_rows_split (f : ℕ→ℚ) (m : ℕ) :
     omega
   rw [he] <;> simp only [two_mul]
 
-set_option maxHeartbeats 300000 in
 theorem upper_endpoint (m : ℕ) (hm : 150 ≤ m) :
     (∑ r ∈ range (2*m+2), highRow m r)+B (2*m+1) (m-2) < 0 := by
   have hearly := high_early m hm
@@ -892,7 +831,6 @@ theorem upper_endpoint (m : ℕ) (hm : 150 ≤ m) :
 
 def lowRow (m r : ℕ) : ℚ := rowGap r ((13*m-5*r)/3+1)
 
-set_option maxHeartbeats 300000 in
 theorem transport_low (X C A K p : ℚ) (hK : 0 ≤ K) (hp : 0 < p)
     (hw : K*A ≤ X) (hc : C ≤ p*A) : (K/p)*C ≤ X := by
   have h := mul_le_mul_of_nonneg_left hc (div_nonneg hK hp.le)
@@ -901,7 +839,6 @@ theorem transport_low (X C A K p : ℚ) (hK : 0 ≤ K) (hp : 0 < p)
   exact h.trans hw
 
 
-set_option maxHeartbeats 300000 in
 theorem low_even_gen (m q s k : ℕ) (hm : 150 ≤ m) (b c : ℚ)
     (he : 2*m-k=2*q) (ht : (13*m-5*(2*q))/3+1=q+s+1) (hs : s+1  ≤  q)
     (h140 : (140:ℚ)  ≤  q+1) (hb0 : 0  ≤  b)
@@ -923,7 +860,6 @@ theorem low_even_gen (m q s k : ℕ) (hm : 150 ≤ m) (b c : ℚ)
        _  ≤  P (2*q) (q+s+1)-2^(2*q)/2 := hf
        _=lowRow m (2*m-k) := htarget.symm
 
-set_option maxHeartbeats 300000 in
 theorem low_odd_gen (m q s k : ℕ) (hm : 150 ≤ m) (b c : ℚ)
     (he : 2*m-k=2*q+1) (ht : (13*m-5*(2*q+1))/3+1=q+s+1) (hs : s  ≤  q)
     (h140 : (140:ℚ)  ≤  q+1) (hb0 : 0  ≤  b)
@@ -945,48 +881,39 @@ theorem low_odd_gen (m q s k : ℕ) (hm : 150 ≤ m) (b c : ℚ)
        _  ≤  P (2*q+1) (q+s+1)-2^(2*q+1)/2 := hf
        _=lowRow m (2*m-k) := htarget.symm
 
-set_option maxHeartbeats 300000 in
 theorem low_near0 (m : ℕ) (hm : 150 ≤ m) :
     ((1/2):ℚ)*M (2*m) ≤ lowRow m (2*m-0) :=
   low_even_gen m m 0 0 hm (1/2) (1/2) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ m+1 by omega))
     (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
-set_option maxHeartbeats 300000 in
 theorem low_near1 (m : ℕ) (hm : 150 ≤ m) :
     ((139/140):ℚ)*M (2*m) ≤ lowRow m (2*m-1) :=
   low_odd_gen m (m-1) 2 1 hm (139/70) (139/140) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-1)+1 by omega))
     (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
-set_option maxHeartbeats 300000 in
 theorem low_near2 (m : ℕ) (hm : 150 ≤ m) :
     ((15/14):ℚ)*M (2*m) ≤ lowRow m (2*m-2) :=
   low_even_gen m (m-1) 4 2 hm (30/7) (15/14) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-1)+1 by omega))
     (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
-set_option maxHeartbeats 300000 in
 theorem low_near3 (m : ℕ) (hm : 150 ≤ m) :
     ((31/40):ℚ)*M (2*m) ≤ lowRow m (2*m-3) :=
   low_odd_gen m (m-2) 7 3 hm (31/5) (31/40) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-2)+1 by omega))
     (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
-set_option maxHeartbeats 300000 in
 theorem low_near4 (m : ℕ) (hm : 150 ≤ m) :
     ((493/1120):ℚ)*M (2*m) ≤ lowRow m (2*m-4) :=
   low_even_gen m (m-2) 8 4 hm (493/70) (493/1120) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-2)+1 by omega))
     (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
-set_option maxHeartbeats 300000 in
 theorem low_near5 (m : ℕ) (hm : 150 ≤ m) :
     ((55/224):ℚ)*M (2*m) ≤ lowRow m (2*m-5) :=
   low_odd_gen m (m-3) 11 5 hm (55/7) (55/224) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-3)+1 by omega))
     (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
-set_option maxHeartbeats 300000 in
 theorem low_near6 (m : ℕ) (hm : 150 ≤ m) :
     ((153/1280):ℚ)*M (2*m) ≤ lowRow m (2*m-6) :=
   low_even_gen m (m-3) 13 6 hm (153/20) (153/1280) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-3)+1 by omega))
     (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
 
-set_option maxHeartbeats 300000 in
 theorem low_nonneg (m r : ℕ) (hr : r ≤ 2*m) : 0 ≤ lowRow m r := by
   apply row_gap_nonneg
   omega
 
-set_option maxHeartbeats 300000 in
 theorem low_last (m : ℕ) (hm : 150 ≤ m) : -4*M (2*m) ≤ lowRow m (2*m+1) := by
   have ht : (13*m-5*(2*m+1))/3+1=m-1 := by omega
   have hu : 5*m-2*(2*m+1)=m-2 := by omega
@@ -1004,7 +931,6 @@ theorem low_last (m : ℕ) (hm : 150 ≤ m) : -4*M (2*m) ≤ lowRow m (2*m+1) :=
   have h : 0 ≤ (6/(m+2):ℚ)*M (2*m) := mul_nonneg (by positivity) (M_pos _).le
   push_cast at * <;> nlinarith only [h]
 
-set_option maxHeartbeats 300000 in
 theorem sum_last_seven (f : ℕ→ℚ) (m : ℕ) (hm : 7 ≤ m) :
     (∑ r ∈ range (2*m+2), f r) =
       (∑ r ∈ range (2*m-6), f r)+(∑ i ∈ range 7, f (2*m-i))+f (2*m+1) := by
@@ -1018,7 +944,6 @@ theorem sum_last_seven (f : ℕ→ℚ) (m : ℕ) (hm : 7 ≤ m) :
     omega
   rw [he]
 
-set_option maxHeartbeats 300000 in
 theorem lower_endpoint (m : ℕ) (hm : 150 ≤ m) :
     0 < (∑ r ∈ range (2*m+2), lowRow m r) := by
   have hearly : 0 ≤ ∑ r ∈ range (2*m-6), lowRow m r := by
@@ -1044,13 +969,11 @@ theorem lower_endpoint (m : ℕ) (hm : 150 ≤ m) :
 def triangle (N : ℕ) : Finset (ℕ×ℕ) :=
   ((range (N+1)) ×ˢ (range (N+1))).filter (fun p =>  1 ≤ p.2 ∧ p.2+1 ≤ p.1)
 
-set_option maxHeartbeats 300000 in
 theorem mem_triangle (N : ℕ) (p : ℕ×ℕ) :
     p∈triangle N ↔ p.1 ≤ N ∧ 0 < p.2 ∧ p.2 < p.1 := by
   simp only [triangle,mem_filter,mem_product,mem_range]
   omega
 
-set_option maxHeartbeats 300000 in
 theorem triangle_rows (N : ℕ) (f : ℕ×ℕ→ℚ) :
     (∑ p ∈ triangle N, f p)=∑ r ∈ range (N+1), ∑ k ∈ Ioo 0 r, f (r,k) := by
   unfold triangle
@@ -1066,14 +989,12 @@ def gap (N : ℕ) (F : ℕ×ℕ→Prop) [DecidablePred F] : ℚ :=
   (∑ p ∈ triangle N, if F p then B p.1 p.2 else 0)-
     (∑ p ∈ triangle N, B p.1 p.2)/2
 
-set_option maxHeartbeats 300000 in
 theorem gap_rows (N : ℕ) (T : ℕ→ℕ) :
     gap N (fun p =>  p.2 < T p.1)=∑ r ∈ range (N+1), rowGap r (T r) := by
   unfold gap
   rw [triangle_rows,triangle_rows]
   simp only [rowGap,rowPrefix,rowTotal,sum_filter,sum_sub_distrib,sum_div]
 
-set_option maxHeartbeats 300000 in
 theorem gap_congr (N : ℕ) (F G : ℕ×ℕ→Prop) [DecidablePred F] [DecidablePred G]
     (h : ∀ p∈triangle N, F p↔G p) : gap N F=gap N G := by
   unfold gap
@@ -1082,7 +1003,6 @@ theorem gap_congr (N : ℕ) (F G : ℕ×ℕ→Prop) [DecidablePred F] [Decidable
   intro p hp
   simp only [h p hp]
 
-set_option maxHeartbeats 300000 in
 theorem gap_mono (N : ℕ) (F G : ℕ×ℕ→Prop) [DecidablePred F] [DecidablePred G]
     (h : ∀ p∈triangle N, F p→G p) : gap N F ≤ gap N G := by
   unfold gap
@@ -1095,7 +1015,6 @@ theorem gap_mono (N : ℕ) (F G : ℕ×ℕ→Prop) [DecidablePred F] [DecidableP
     · simpa [hF,hG] using B_nonneg p.1 p.2
     · simp [hF,hG]
 
-set_option maxHeartbeats 300000 in
 theorem gap_single (N : ℕ) (F : ℕ×ℕ→Prop) [DecidablePred F] (q : ℕ×ℕ)
     (hq : q∈triangle N) (hF : ¬F q) :
     gap N (fun p =>  F p ∨ p=q)=gap N F+B q.1 q.2 := by
@@ -1113,7 +1032,6 @@ theorem gap_single (N : ℕ) (F : ℕ×ℕ→Prop) [DecidablePred F] (q : ℕ×�
   simp only [sum_ite_eq',hq,ite_true]
   ring
 
-set_option maxHeartbeats 300000 in
 theorem gap_low (m : ℕ) (hm : 150 ≤ m) :
     0 < gap (2*m+1) (fun p =>  5*p.1+3*p.2 ≤ 13*m) := by
   have he : gap (2*m+1) (fun p =>  5*p.1+3*p.2 ≤ 13*m)=
@@ -1125,7 +1043,6 @@ theorem gap_low (m : ℕ) (hm : 150 ≤ m) :
   rw [he,gap_rows (2*m+1) (fun r => (13*m-5*r)/3+1)]
   exact lower_endpoint m hm
 
-set_option maxHeartbeats 300000 in
 theorem gap_high (m : ℕ) (hm : 150 ≤ m) :
     gap (2*m+1) (fun p =>  2*p.1+p.2 < 5*m ∨ p=(2*m+1,m-2)) < 0 := by
   have hq : (2*m+1,m-2)∈triangle (2*m+1) := by rw [mem_triangle]; simp only [Prod.fst,Prod.snd]; omega
@@ -1140,7 +1057,6 @@ theorem gap_high (m : ℕ) (hm : 150 ≤ m) :
   rw [he,gap_rows (2*m+1) (fun r => 5*m-2*r)]
   exact upper_endpoint m hm
 
-set_option maxHeartbeats 300000 in
 theorem low_to_pivot (m : ℕ) (a b : ℤ) (hb : 0 < b) (hs : 5*b < 3*a) (ha : a < 2*b)
     (p : ℕ×ℕ) (hp : p∈triangle (2*m+1)) (hc : 5*p.1+3*p.2 ≤ 13*m) :
     a*(p.1:ℤ)+b*p.2 ≤ a*(2*(m:ℤ))+b*m := by
@@ -1158,7 +1074,6 @@ theorem low_to_pivot (m : ℕ) (a b : ℤ) (hb : 0 < b) (hs : 5*b < 3*a) (ha : a
     have h2 := mul_le_mul_of_nonneg_left hci hb.le
     push_cast at * <;> nlinarith only [h1,h2]
 
-set_option maxHeartbeats 300000 in
 theorem strict_to_high (m : ℕ) (hm : 150 ≤ m) (a b : ℤ) (hb : 0 < b)
     (hs : 5*b < 3*a) (ha : a < 2*b) (p : ℕ×ℕ) (hp : p∈triangle (2*m+1))
     (hc : a*(p.1:ℤ)+b*p.2 < a*(2*(m:ℤ))+b*m) :
@@ -1181,7 +1096,6 @@ theorem strict_to_high (m : ℕ) (hm : 150 ≤ m) (a b : ℤ) (hb : 0 < b)
     left
     exact_mod_cast h3
 
-set_option maxHeartbeats 300000 in
 theorem balanced_gap (N : ℕ) (f : ℕ×ℕ→ℤ) (d : ℤ)
     (h : (∑ p ∈ (triangle N).filter (fun p =>  d < f p), p.1.choose p.2)=
       ∑ p ∈ (triangle N).filter (fun p =>  f p ≤ d), p.1.choose p.2) :
@@ -1203,7 +1117,6 @@ theorem balanced_gap (N : ℕ) (f : ℕ×ℕ→ℤ) (d : ℤ)
   unfold gap
   linarith only [he,hp]
 
-set_option maxHeartbeats 300000 in
 theorem no_bisect (m : ℕ) (hm : 150 ≤ m) (a b d : ℤ) (hb : 0 < b)
     (hs : 5*b < 3*a) (ha : a < 2*b) :
     (∑ p ∈ (triangle (2*m+1)).filter (fun p =>  d < a*(p.1:ℤ)+b*p.2), p.1.choose p.2) ≠

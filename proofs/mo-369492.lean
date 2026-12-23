@@ -1,14 +1,11 @@
 import OMAStatements.S_mo_369492
-import Mathlib
-
-open OMA.S_mo_369492 in
+open OMA.S_mo_369492
 theorem kill_369492 (a b c d : ℝ) :
     killing !![a,b;b,-a] !![c,d;d,-c] = 8 * (a * c + b * d) := by
   simp [killing, adMatrix, slBasis, Matrix.trace, Fin.sum_univ_three, Matrix.mul_apply,
     Fin.sum_univ_two]
   ring
 
-open OMA.S_mo_369492 in
 theorem killH_369492 : killing H H = 8 := by
   have : H = !![1,0;0,-1] := rfl
   rw [this]
@@ -21,7 +18,6 @@ theorem d2_369492 (g : ℝ → ℂ) : deriv (fun x => g (2 * x)) = fun x => (2 :
   rw [this, Complex.real_smul]
   push_cast; rfl
 
-open OMA.S_mo_369492 in
 theorem OMA.solution : type_of% @OMA.S_mo_369492.main := by
   refine ⟨?_, killH_369492, ?_, ?_, ?_⟩
   · intro a b c d

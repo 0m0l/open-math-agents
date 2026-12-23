@@ -22,17 +22,15 @@ theorem OMA.zero_diag_type (M : Matrix (Fin 3) (Fin 3) ℂ)
     (M 0 1 = 0 ∧ M 1 2 = 0 ∧ M 2 0 = 0) ∨ (M 0 2 = 0 ∧ M 1 0 = 0 ∧ M 2 1 = 0) := by
   have h1 : M * star M = 1 := Matrix.mem_unitaryGroup_iff.mp hM
   have h2 : star M * M = 1 := Matrix.mem_unitaryGroup_iff'.mp hM
-  have d0 := hd 0
-  have d1 := hd 1
-  have d2 := hd 2
-  have r00 := congrFun (congrFun h1 0) 0
-  have r11 := congrFun (congrFun h1 1) 1
-  have r22 := congrFun (congrFun h1 2) 2
-  have r01 := congrFun (congrFun h1 0) 1
-  have r02 := congrFun (congrFun h1 0) 2
-  have r12 := congrFun (congrFun h1 1) 2
+  have row (i j : Fin 3) := congrFun (congrFun h1 i) j
+  have r00 := row 0 0
+  have r11 := row 1 1
+  have r22 := row 2 2
+  have r01 := row 0 1
+  have r02 := row 0 2
+  have r12 := row 1 2
   have c12 := congrFun (congrFun h2 1) 2
-  simp [Matrix.mul_apply, Fin.sum_univ_three, d0, d1, d2] at r00 r11 r22 r01 r02 r12 c12
+  simp [Matrix.mul_apply, Fin.sum_univ_three, hd] at r00 r11 r22 r01 r02 r12 c12
   by_cases h : M 0 1 = 0
   · left
     have h02 : M 0 2 ≠ 0 := by
@@ -57,15 +55,6 @@ theorem OMA.no_three (A B C : Matrix (Fin 3) (Fin 3) ℂ)
     (hC : C ∈ Matrix.unitaryGroup (Fin 3) ℂ)
     (dA : ∀ k, A k k = 0) (dB : ∀ k, B k k = 0) (dC : ∀ k, C k k = 0) :
     (∀ k, (A * B) k k = 0) ∨ (∀ k, (B * C) k k = 0) ∨ (∀ k, (A * B * C) k k = 0) := by
-  have a00 := dA 0
-  have a11 := dA 1
-  have a22 := dA 2
-  have b00 := dB 0
-  have b11 := dB 1
-  have b22 := dB 2
-  have c00 := dC 0
-  have c11 := dC 1
-  have c22 := dC 2
   rcases OMA.zero_diag_type A hA dA with ⟨a1, a2, a3⟩ | ⟨a1, a2, a3⟩ <;>
   rcases OMA.zero_diag_type B hB dB with ⟨b1, b2, b3⟩ | ⟨b1, b2, b3⟩ <;>
   rcases OMA.zero_diag_type C hC dC with ⟨c1, c2, c3⟩ | ⟨c1, c2, c3⟩
@@ -77,28 +66,19 @@ theorem OMA.no_three (A B C : Matrix (Fin 3) (Fin 3) ℂ)
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_45330.main) := by
   intro h
   obtain ⟨U, hU⟩ := h 4 3 OMA.P4 ⟨OMA.vecs, OMA.vecs_rep⟩
-  have h01 := (hU 0 1 (by decide)).mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
-  have h12 := (hU 1 2 (by decide)).mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
-  have h23 := (hU 2 3 (by decide)).mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
-  have h02 := (hU 0 2 (by decide)).not.mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
-  have h13 := (hU 1 3 (by decide)).not.mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
-  have h03 := (hU 0 3 (by decide)).not.mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
-  have hA : star (U 0).1 * (U 1).1 ∈ Matrix.unitaryGroup (Fin 3) ℂ := ((U 0)⁻¹ * U 1).2
-  have hB : star (U 1).1 * (U 2).1 ∈ Matrix.unitaryGroup (Fin 3) ℂ := ((U 1)⁻¹ * U 2).2
-  have hC : star (U 2).1 * (U 3).1 ∈ Matrix.unitaryGroup (Fin 3) ℂ := ((U 2)⁻¹ * U 3).2
-  have u1 : (U 1).1 * star (U 1).1 = 1 := Matrix.mem_unitaryGroup_iff.mp (U 1).2
-  have u2 : (U 2).1 * star (U 2).1 = 1 := Matrix.mem_unitaryGroup_iff.mp (U 2).2
-  have e1 : star (U 0).1 * (U 1).1 * (star (U 1).1 * (U 2).1) = star (U 0).1 * (U 2).1 := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (U 1).1, u1, Matrix.one_mul]
-  have e2 : star (U 1).1 * (U 2).1 * (star (U 2).1 * (U 3).1) = star (U 1).1 * (U 3).1 := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (U 2).1, u2, Matrix.one_mul]
-  have e3 : star (U 0).1 * (U 1).1 * (star (U 1).1 * (U 2).1) * (star (U 2).1 * (U 3).1)
-      = star (U 0).1 * (U 3).1 := by
-    rw [e1, Matrix.mul_assoc, ← Matrix.mul_assoc (U 2).1, u2, Matrix.one_mul]
-  rcases OMA.no_three _ _ _ hA hB hC h01 h12 h23 with k1 | k2 | k3
-  · rw [e1] at k1
-    exact h02 k1
-  · rw [e2] at k2
-    exact h13 k2
-  · rw [e3] at k3
-    exact h03 k3
+  let D (i j : Fin 4) : Matrix.unitaryGroup (Fin 3) ℂ := (U i)⁻¹ * U j
+  have mulD (i j k : Fin 4) : (D i j).1 * (D j k).1 = (D i k).1 := by
+    have eq : D i j * D j k = D i k := by simp [D, mul_assoc]
+    exact congrArg Subtype.val eq
+  have diagonal (i j : Fin 4) (hij : i ≠ j) :
+      (∀ k, (D i j).1 k k = 0) ↔ OMA.P4.Adj i j := hU i j hij
+  have h01 := (diagonal 0 1 (by decide)).mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
+  have h12 := (diagonal 1 2 (by decide)).mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
+  have h23 := (diagonal 2 3 (by decide)).mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
+  have h02 := (diagonal 0 2 (by decide)).not.mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
+  have h13 := (diagonal 1 3 (by decide)).not.mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
+  have h03 := (diagonal 0 3 (by decide)).not.mpr (by simp [OMA.P4, SimpleGraph.fromRel_adj])
+  rcases OMA.no_three _ _ _ (D 0 1).2 (D 1 2).2 (D 2 3).2 h01 h12 h23 with h | h | h
+  · exact h02 (by simpa only [mulD] using h)
+  · exact h13 (by simpa only [mulD] using h)
+  · exact h03 (by simpa only [mulD] using h)

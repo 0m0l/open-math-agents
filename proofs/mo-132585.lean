@@ -1,4 +1,7 @@
--- Credit: @dynamicwebpaige
+-- Credit: @science-prince (shorter disproof, revised spatial and temporal estimates)
+-- Original disproof by @dynamicwebpaige, Left to Solve #272569 (Apache-2.0).
+-- Source https://github.com/lefttosolve2/open-math-agents/blob/73da64feddc9262694bf850954aca02783bb1772/proofs/mo-132585.lean
+-- Statement by @samuelmichelich, based on JCM's MathOverflow question 132585.
 import OMAStatements.S_mo_132585
 import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -1199,251 +1202,62 @@ lemma hasDerivAt_const_add_comp {g : ℝ → ℝ} {g' x₀ y : ℝ}
     HasDerivAt (fun z => g (x₀ + z)) g' y :=
   (hg.comp y ((hasDerivAt_id y).const_add x₀)).congr_deriv (mul_one g')
 
-lemma hasDerivAt_const_sub_comp {g : ℝ → ℝ} {g' x₀ y : ℝ}
-    (hg : HasDerivAt g g' (x₀ - y)) :
-    HasDerivAt (fun z => g (x₀ - z)) (-g') y :=
-  (hg.comp y ((hasDerivAt_id y).const_sub x₀)).congr_deriv (by ring)
+/-- Bound the error at a stationary point by applying the mean value bound twice
+on the single interval [-|y|, |y|]. Both signs of y are covered. -/
+lemma stationary_slice {g v a : ℝ → ℝ} {y α ε : ℝ}
+    (hg : ∀ x, HasDerivAt g (v x) x) (hv : ∀ x, HasDerivAt v (a x) x)
+    (hz : v 0 = 0) (hε : 0 ≤ ε) (ha : ∀ x, |x| ≤ |y| → |a x - α| ≤ ε) :
+    |g y - g 0 - α / 2 * y ^ 2| ≤ ε * y ^ 2 := by
+  let D := Icc (-|y|) |y|
+  have hD : Convex ℝ D := convex_Icc _ _
+  have zero : (0 : ℝ) ∈ D := abs_le.mp (by simp)
+  have first (x : ℝ) (hx : x ∈ D) : ‖v x - α * x‖ ≤ ε * |y| := by
+    have h := hD.norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f := fun w => v w - α * w) (f' := fun w => a w - α) (C := ε)
+      (fun w _ => ((hv w).sub (((hasDerivAt_id w).const_mul α).congr_deriv
+        (mul_one α))).hasDerivWithinAt)
+      (fun w hw => by rw [Real.norm_eq_abs]; exact ha w (abs_le.mpr hw)) zero hx
+    simp only [hz, mul_zero, sub_zero, Real.norm_eq_abs] at h ⊢
+    exact h.trans (mul_le_mul_of_nonneg_left (abs_le.mpr hx) hε)
+  have h := hD.norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := fun w => g w - α / 2 * w ^ 2) (f' := fun w => v w - α * w)
+    (fun w _ => ((hg w).sub (((hasDerivAt_pow 2 w).const_mul (α / 2)).congr_deriv
+      (by ring))).hasDerivWithinAt) first zero (show y ∈ D from abs_le.mp le_rfl)
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, sub_zero, mul_assoc, ← sq, sq_abs] at h
+  simpa only [zero_pow (by decide : 2 ≠ 0), mul_zero, sub_zero, sub_right_comm] using h
 
-lemma parabolic_sym_diff {x₀ α ε r h : ℝ} {g g' g'' : ℝ → ℝ}
-    (hh0 : 0 < h) (hhr : h ≤ r)
-    (hg : ∀ z, HasDerivAt g (g' z) z)
-    (hg' : ∀ z, HasDerivAt g' (g'' z) z)
-    (hclose : ∀ y : ℝ, |y| ≤ r → |g'' (x₀ + y) - α| < ε) :
-    |g (x₀ + h) - g (x₀ - h) - 2 * h * g' x₀| ≤ 2 * ε * h ^ 2 := by
-  set F : ℝ → ℝ := fun y => g (x₀ + y) - g (x₀ - y) - 2 * y * g' x₀
-  set F' : ℝ → ℝ := fun y => g' (x₀ + y) + g' (x₀ - y) - 2 * g' x₀
-  have hF_deriv : ∀ y, HasDerivAt F (F' y) y := by
-    intro y
-    dsimp [F, F']
-    have h1 : HasDerivAt (fun z => g (x₀ + z)) (g' (x₀ + y)) y :=
-      hasDerivAt_const_add_comp (hg (x₀ + y))
-    have h2 : HasDerivAt (fun z => g (x₀ - z)) (-g' (x₀ - y)) y :=
-      hasDerivAt_const_sub_comp (hg (x₀ - y))
-    have h3 : HasDerivAt (fun z => 2 * z * g' x₀) (2 * g' x₀) y :=
-      (((hasDerivAt_id y).const_mul 2).mul_const (g' x₀)).congr_deriv (by ring)
-    exact ((h1.sub h2).sub h3).congr_deriv (by ring)
-  have hcontF : ContinuousOn F (Icc 0 h) := fun y _ => (hF_deriv y).continuousAt.continuousWithinAt
-  obtain ⟨c, hc, hslopeF⟩ := exists_hasDerivAt_eq_slope F F' hh0 hcontF (fun y _ => hF_deriv y)
-  have hF0 : F 0 = 0 := by simp [F]
-  rw [hF0, sub_zero, sub_zero] at hslopeF
-  have hc_pos : 0 < c := hc.1
-  have hc_le_r : c ≤ r := le_trans hc.2.le hhr
-  have h1_mvt : |g' (x₀ + c) - g' x₀ - α * c| ≤ ε * c := by
-    have hcont1 : ContinuousOn (fun y => g' (x₀ + y)) (Icc 0 c) :=
-      fun y _ => (hasDerivAt_const_add_comp (hg' (x₀ + y))).continuousAt.continuousWithinAt
-    obtain ⟨d, hd, hsd⟩ := exists_hasDerivAt_eq_slope (fun y => g' (x₀ + y))
-      (fun y => g'' (x₀ + y)) hc_pos hcont1 (fun y _ => hasDerivAt_const_add_comp (hg' (x₀ + y)))
-    rw [add_zero, sub_zero] at hsd
-    have hd_close := hclose d (by rw [abs_of_pos hd.1]; linarith [hd.2])
-    have heq : g' (x₀ + c) - g' x₀ = c * g'' (x₀ + d) := by
-      have := (div_eq_iff hc_pos.ne').mp hsd.symm; linarith
-    rw [heq, show c * g'' (x₀ + d) - α * c = c * (g'' (x₀ + d) - α) by ring,
-        abs_mul, abs_of_pos hc_pos, mul_comm ε c]
-    exact mul_le_mul_of_nonneg_left hd_close.le hc_pos.le
-  have h2_mvt : |g' (x₀ - c) - g' x₀ + α * c| ≤ ε * c := by
-    have hcont2 : ContinuousOn (fun y => g' (x₀ + y)) (Icc (-c) 0) :=
-      fun y _ => (hasDerivAt_const_add_comp (hg' (x₀ + y))).continuousAt.continuousWithinAt
-    obtain ⟨d, hd, hsd⟩ := exists_hasDerivAt_eq_slope (fun y => g' (x₀ + y))
-      (fun y => g'' (x₀ + y)) (by linarith) hcont2 (fun y _ => hasDerivAt_const_add_comp (hg' (x₀ + y)))
-    rw [add_zero, sub_neg_eq_add, zero_add] at hsd
-    have hd_close := hclose d (by rw [abs_of_neg hd.2]; linarith [hd.1])
-    have heq : g' x₀ - g' (x₀ - c) = c * g'' (x₀ + d) := by
-      rw [show x₀ + -c = x₀ - c by ring] at hsd
-      have := (div_eq_iff hc_pos.ne').mp hsd.symm; linarith
-    have hrew : g' (x₀ - c) - g' x₀ + α * c = -c * (g'' (x₀ + d) - α) := by linarith
-    rw [hrew, abs_mul, abs_neg, abs_of_pos hc_pos, mul_comm ε c]
-    exact mul_le_mul_of_nonneg_left hd_close.le hc_pos.le
-  have hF'c : |F' c| ≤ 2 * ε * c := by
-    have hrew : F' c = (g' (x₀ + c) - g' x₀ - α * c) + (g' (x₀ - c) - g' x₀ + α * c) := by
-      dsimp [F']; ring
-    rw [hrew]
-    linarith [abs_add_le (g' (x₀ + c) - g' x₀ - α * c) (g' (x₀ - c) - g' x₀ + α * c)]
-  have hFh : F h = h * F' c := by
-    have := (div_eq_iff hh0.ne').mp hslopeF.symm; linarith
-  have hε_nn : 0 ≤ ε := by
-    have := hclose 0 (by rw [abs_zero]; linarith)
-    linarith [abs_nonneg (g'' (x₀ + 0) - α)]
-  rw [show g (x₀ + h) - g (x₀ - h) - 2 * h * g' x₀ = F h from rfl, hFh, abs_mul, abs_of_pos hh0]
-  calc h * |F' c| ≤ h * (2 * ε * c) := mul_le_mul_of_nonneg_left hF'c hh0.le
-    _ ≤ h * (2 * ε * h) := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hc.2.le (by linarith)) hh0.le
-    _ = 2 * ε * h ^ 2 := by ring
-
-lemma parabolic_taylor_y_bound {x₀ α ε r y : ℝ} {g g' g'' : ℝ → ℝ}
-    (hy : |y| ≤ r)
-    (hg : ∀ z, HasDerivAt g (g' z) z)
-    (hg' : ∀ z, HasDerivAt g' (g'' z) z)
-    (hclose : ∀ z : ℝ, |z| ≤ r → |g'' (x₀ + z) - α| < ε) :
-    |g (x₀ + y) - g x₀ - y * g' x₀ - α / 2 * y ^ 2| ≤ ε * y ^ 2 := by
-  by_cases hy0 : y = 0
-  · subst hy0; simp
-  · set G : ℝ → ℝ := fun z => g (x₀ + z) - g x₀ - z * g' x₀ - α / 2 * z ^ 2
-    set G' : ℝ → ℝ := fun z => g' (x₀ + z) - g' x₀ - α * z
-    have hG_deriv : ∀ z, HasDerivAt G (G' z) z := by
-      intro z
-      dsimp [G, G']
-      have h1 : HasDerivAt (fun w => g (x₀ + w)) (g' (x₀ + z)) z :=
-        hasDerivAt_const_add_comp (hg (x₀ + z))
-      have h2 : HasDerivAt (fun w => w * g' x₀) (g' x₀) z :=
-        ((hasDerivAt_id z).mul_const (g' x₀)).congr_deriv (one_mul _)
-      have h3 : HasDerivAt (fun w => α / 2 * w ^ 2) (α * z) z :=
-        ((hasDerivAt_pow 2 z).const_mul (α / 2)).congr_deriv (by ring)
-      exact ((h1.sub_const _).sub h2).sub h3
-    have hG'_bound : ∀ z : ℝ, |z| ≤ |y| → |G' z| ≤ ε * |z| := by
-      intro z hz
-      by_cases hz0 : z = 0
-      · subst hz0; simp [G']
-      · have hz_le_r : |z| ≤ r := le_trans hz hy
-        rcases lt_or_gt_of_ne hz0 with hzneg | hzpos
-        · have hcont : ContinuousOn (fun w => g' (x₀ + w)) (Icc z 0) :=
-            fun w _ => (hasDerivAt_const_add_comp (hg' (x₀ + w))).continuousAt.continuousWithinAt
-          obtain ⟨d, hd, hsd⟩ := exists_hasDerivAt_eq_slope (fun w => g' (x₀ + w))
-            (fun w => g'' (x₀ + w)) hzneg hcont (fun w _ => hasDerivAt_const_add_comp (hg' (x₀ + w)))
-          rw [add_zero, zero_sub] at hsd
-          have hd_close := hclose d (by rw [abs_of_neg hd.2]; linarith [hd.1, abs_of_neg hzneg])
-          have heq : g' (x₀ + z) - g' x₀ = z * g'' (x₀ + d) := by
-            have hne : -z ≠ 0 := by linarith
-            have := (div_eq_iff hne).mp hsd.symm; linarith
-          dsimp [G']
-          rw [heq, show z * g'' (x₀ + d) - α * z = z * (g'' (x₀ + d) - α) by ring, abs_mul, mul_comm ε |z|]
-          exact mul_le_mul_of_nonneg_left hd_close.le (abs_nonneg z)
-        · have hcont : ContinuousOn (fun w => g' (x₀ + w)) (Icc 0 z) :=
-            fun w _ => (hasDerivAt_const_add_comp (hg' (x₀ + w))).continuousAt.continuousWithinAt
-          obtain ⟨d, hd, hsd⟩ := exists_hasDerivAt_eq_slope (fun w => g' (x₀ + w))
-            (fun w => g'' (x₀ + w)) hzpos hcont (fun w _ => hasDerivAt_const_add_comp (hg' (x₀ + w)))
-          rw [add_zero, sub_zero] at hsd
-          have hd_close := hclose d (by rw [abs_of_pos hd.1]; linarith [hd.2, abs_of_pos hzpos])
-          have heq : g' (x₀ + z) - g' x₀ = z * g'' (x₀ + d) := by
-            have := (div_eq_iff hzpos.ne').mp hsd.symm; linarith
-          dsimp [G']
-          rw [heq, show z * g'' (x₀ + d) - α * z = z * (g'' (x₀ + d) - α) by ring, abs_mul, mul_comm ε |z|]
-          exact mul_le_mul_of_nonneg_left hd_close.le (abs_nonneg z)
-    have hG0 : G 0 = 0 := by simp [G]
-    have hε_nn : 0 ≤ ε := by
-      have := hclose 0 (by rw [abs_zero]; exact le_trans (abs_nonneg y) hy)
-      linarith [abs_nonneg (g'' (x₀ + 0) - α)]
-    rcases lt_or_gt_of_ne hy0 with hyneg | hypos
-    · have hcont : ContinuousOn G (Icc y 0) := fun z _ => (hG_deriv z).continuousAt.continuousWithinAt
-      obtain ⟨c, hc, hsc⟩ := exists_hasDerivAt_eq_slope G G' hyneg hcont (fun z _ => hG_deriv z)
-      rw [hG0, zero_sub, zero_sub] at hsc
-      have hGy : G y = y * G' c := by
-        have hne : -y ≠ 0 := by linarith
-        have := (div_eq_iff hne).mp hsc.symm; linarith
-      have hc_le : |c| ≤ |y| := by rw [abs_of_neg hc.2, abs_of_neg hyneg]; linarith [hc.1]
-      have hGc := hG'_bound c hc_le
-      change |G y| ≤ ε * y ^ 2
-      rw [hGy, abs_mul]
-      have hsq : |y| * |y| = y ^ 2 := by rw [← sq, sq_abs]
-      calc |y| * |G' c| ≤ |y| * (ε * |c|) := mul_le_mul_of_nonneg_left hGc (abs_nonneg y)
-        _ ≤ |y| * (ε * |y|) := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hc_le hε_nn) (abs_nonneg y)
-        _ = ε * (|y| * |y|) := by ring
-        _ = ε * y ^ 2 := by rw [hsq]
-    · have hcont : ContinuousOn G (Icc 0 y) := fun z _ => (hG_deriv z).continuousAt.continuousWithinAt
-      obtain ⟨c, hc, hsc⟩ := exists_hasDerivAt_eq_slope G G' hypos hcont (fun z _ => hG_deriv z)
-      rw [hG0, sub_zero, sub_zero] at hsc
-      have hGy : G y = y * G' c := by
-        have := (div_eq_iff hypos.ne').mp hsc.symm; linarith
-      have hc_le : |c| ≤ |y| := by rw [abs_of_pos hc.1, abs_of_pos hypos]; linarith [hc.2]
-      have hGc := hG'_bound c hc_le
-      change |G y| ≤ ε * y ^ 2
-      rw [hGy, abs_mul]
-      have hsq : |y| * |y| = y ^ 2 := by rw [← sq, sq_abs]
-      calc |y| * |G' c| ≤ |y| * (ε * |c|) := mul_le_mul_of_nonneg_left hGc (abs_nonneg y)
-        _ ≤ |y| * (ε * |y|) := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hc_le hε_nn) (abs_nonneg y)
-        _ = ε * (|y| * |y|) := by ring
-        _ = ε * y ^ 2 := by rw [hsq]
-
-lemma parabolic_ux_tau_bound {T x₀ t₀ r α β ε τ : ℝ} {u uₜ uₓ uₓₓ : ℝ → ℝ → ℝ}
-    (hτ_pos : 0 < τ) (hτ_le_r : τ ≤ r) (hr_lt_t₀ : r < t₀) (ht₀T : t₀ < T)
-    (hsqrt_le_r : Real.sqrt τ ≤ r) (hux_val : uₓ x₀ t₀ = 0)
-    (huxx_close : ∀ y σ : ℝ, |y| ≤ r → 0 ≤ σ → σ ≤ r → |uₓₓ (x₀ + y) (t₀ - σ) - α| < ε)
-    (hut_close : ∀ y σ : ℝ, |y| ≤ r → 0 ≤ σ → σ ≤ r → |uₜ (x₀ + y) (t₀ - σ) - β| < ε)
-    (hsol : ∀ x : ℝ, ∀ t ∈ Ioc 0 T,
-      HasDerivWithinAt (u x) (uₜ x t) (Icc 0 T) t ∧
-      HasDerivAt (fun y => u y t) (uₓ x t) x ∧
-      HasDerivAt (fun y => uₓ y t) (uₓₓ x t) x ∧
-      uₜ x t - uₓₓ x t = fCounter (u x t)) :
-    |uₓ x₀ (t₀ - τ)| ≤ 3 * ε * Real.sqrt τ := by
-  have ht₀_Ioc : t₀ ∈ Ioc 0 T := ⟨by linarith, ht₀T.le⟩
-  have hts_Ioc : t₀ - τ ∈ Ioc 0 T := ⟨by linarith, by linarith⟩
-  have hr_pos : 0 < r := lt_of_lt_of_le hτ_pos hτ_le_r
-  set h := Real.sqrt τ
-  have hh_pos : 0 < h := Real.sqrt_pos.mpr hτ_pos
-  have hh_sq : h ^ 2 = τ := Real.sq_sqrt hτ_pos.le
-  have h1 : |u (x₀ + h) (t₀ - τ) - u (x₀ - h) (t₀ - τ) - 2 * h * uₓ x₀ (t₀ - τ)| ≤ 2 * ε * h ^ 2 :=
-    parabolic_sym_diff hh_pos hsqrt_le_r (fun z => (hsol z (t₀ - τ) hts_Ioc).2.1)
-      (fun z => (hsol z (t₀ - τ) hts_Ioc).2.2.1) (fun y hy => huxx_close y τ hy hτ_pos.le hτ_le_r)
-  have h2 : |u (x₀ + h) t₀ - u (x₀ - h) t₀| ≤ 2 * ε * h ^ 2 := by
-    have := parabolic_sym_diff hh_pos hsqrt_le_r (fun z => (hsol z t₀ ht₀_Ioc).2.1)
-      (fun z => (hsol z t₀ ht₀_Ioc).2.2.1)
-      (fun y hy => by simpa [sub_zero] using huxx_close y 0 hy le_rfl hr_pos.le)
-    rwa [hux_val, mul_zero, sub_zero] at this
-  have ht_mvt : ∀ y : ℝ, |y| ≤ r → |u (x₀ + y) t₀ - u (x₀ + y) (t₀ - τ) - β * τ| ≤ ε * τ := by
-    intro y hy
-    have hcont_t : ContinuousOn (u (x₀ + y)) (Icc (t₀ - τ) t₀) :=
-      fun s hs => ((hsol (x₀ + y) s ⟨by linarith [hs.1], by linarith [hs.2]⟩).1.hasDerivAt
-        (Icc_mem_nhds (by linarith [hs.1]) (by linarith [hs.2]))).continuousAt.continuousWithinAt
-    obtain ⟨s, hs, hss⟩ := exists_hasDerivAt_eq_slope (u (x₀ + y)) (uₜ (x₀ + y))
-      (by linarith) hcont_t (fun s hs =>
-        (hsol (x₀ + y) s ⟨by linarith [hs.1], by linarith [hs.2]⟩).1.hasDerivAt
-          (Icc_mem_nhds (by linarith [hs.1]) (by linarith [hs.2])))
-    rw [show t₀ - (t₀ - τ) = τ by ring] at hss
-    have hs_eq : t₀ - (t₀ - s) = s := by ring
-    have hs_close := hut_close y (t₀ - s) hy (by linarith [hs.2]) (by linarith [hs.1])
-    rw [hs_eq] at hs_close
-    have heq : u (x₀ + y) t₀ - u (x₀ + y) (t₀ - τ) = τ * uₜ (x₀ + y) s := by
-      have := (div_eq_iff hτ_pos.ne').mp hss.symm; linarith
-    rw [heq, show τ * uₜ (x₀ + y) s - β * τ = τ * (uₜ (x₀ + y) s - β) by ring,
-        abs_mul, abs_of_pos hτ_pos, mul_comm ε τ]
-    exact mul_le_mul_of_nonneg_left hs_close.le hτ_pos.le
-  have h3p := ht_mvt h (by rw [abs_of_pos hh_pos]; exact hsqrt_le_r)
-  have h3m := ht_mvt (-h) (by rw [abs_neg, abs_of_pos hh_pos]; exact hsqrt_le_r)
-  rw [show x₀ + -h = x₀ - h by ring] at h3m
-  have hcomb : 2 * h * |uₓ x₀ (t₀ - τ)| ≤ 6 * ε * τ := by
-    have hrew : 2 * h * uₓ x₀ (t₀ - τ) =
-        -(u (x₀ + h) (t₀ - τ) - u (x₀ - h) (t₀ - τ) - 2 * h * uₓ x₀ (t₀ - τ)) +
-        (u (x₀ + h) t₀ - u (x₀ - h) t₀) -
-        (u (x₀ + h) t₀ - u (x₀ + h) (t₀ - τ) - β * τ) +
-        (u (x₀ - h) t₀ - u (x₀ - h) (t₀ - τ) - β * τ) := by ring
-    have hle : |2 * h * uₓ x₀ (t₀ - τ)| ≤ 6 * ε * τ := by
-      calc |2 * h * uₓ x₀ (t₀ - τ)|
-          ≤ |u (x₀ + h) (t₀ - τ) - u (x₀ - h) (t₀ - τ) - 2 * h * uₓ x₀ (t₀ - τ)| +
-            |u (x₀ + h) t₀ - u (x₀ - h) t₀| +
-            |u (x₀ + h) t₀ - u (x₀ + h) (t₀ - τ) - β * τ| +
-            |u (x₀ - h) t₀ - u (x₀ - h) (t₀ - τ) - β * τ| := by
-              conv_lhs => rw [hrew]
-              have ha1 := abs_add_le
-                (-(u (x₀ + h) (t₀ - τ) - u (x₀ - h) (t₀ - τ) - 2 * h * uₓ x₀ (t₀ - τ)) +
-                  (u (x₀ + h) t₀ - u (x₀ - h) t₀) -
-                  (u (x₀ + h) t₀ - u (x₀ + h) (t₀ - τ) - β * τ))
-                (u (x₀ - h) t₀ - u (x₀ - h) (t₀ - τ) - β * τ)
-              have ha2 := abs_sub
-                (-(u (x₀ + h) (t₀ - τ) - u (x₀ - h) (t₀ - τ) - 2 * h * uₓ x₀ (t₀ - τ)) +
-                  (u (x₀ + h) t₀ - u (x₀ - h) t₀))
-                (u (x₀ + h) t₀ - u (x₀ + h) (t₀ - τ) - β * τ)
-              have ha3 := abs_add_le
-                (-(u (x₀ + h) (t₀ - τ) - u (x₀ - h) (t₀ - τ) - 2 * h * uₓ x₀ (t₀ - τ)))
-                (u (x₀ + h) t₀ - u (x₀ - h) t₀)
-              rw [abs_neg] at ha3
-              linarith
-        _ ≤ 2 * ε * h ^ 2 + 2 * ε * h ^ 2 + ε * τ + ε * τ := by linarith
-        _ = 6 * ε * τ := by rw [hh_sq]; ring
-    rw [abs_mul, abs_of_pos (by linarith)] at hle
-    exact hle
-  have hcomb' : (2 * h) * |uₓ x₀ (t₀ - τ)| ≤ (2 * h) * (3 * ε * h) := by
-    have : (2 * h) * (3 * ε * h) = 6 * ε * h ^ 2 := by ring
-    rw [this, hh_sq]
-    exact hcomb
-  exact le_of_mul_le_mul_left hcomb' (by linarith)
+/-- For a slice with increasing slope, a middle value is bounded by an endpoint.
+This also orders the values beyond an endpoint which exceeds the central value. -/
+lemma slice_three {g v : ℝ → ℝ} {d a b c : ℝ}
+    (hg : ∀ x, HasDerivAt g (v x) x) (hm : MonotoneOn v (Icc (-d) d))
+    (ha : -d ≤ a) (hab : a ≤ b) (hbc : b ≤ c) (hc : c ≤ d) :
+    g b ≤ g a ∨ g b ≤ g c := by
+  rcases hab.eq_or_lt with rfl | h
+  · exact Or.inl le_rfl
+  rcases hbc.eq_or_lt with rfl | k
+  · exact Or.inr le_rfl
+  have cont : Continuous g := continuous_iff_continuousAt.mpr fun x => (hg x).continuousAt
+  obtain ⟨x, hx, h₁⟩ := exists_hasDerivAt_eq_slope g v h cont.continuousOn (fun x _ => hg x)
+  obtain ⟨z, hz, h₂⟩ := exists_hasDerivAt_eq_slope g v k cont.continuousOn (fun x _ => hg x)
+  by_cases hle : g b ≤ g a
+  · exact Or.inl hle
+  have pos : 0 < v x := h₁.symm ▸ div_pos (sub_pos.mpr (lt_of_not_ge hle)) (sub_pos.mpr h)
+  have hxz := hm (show x ∈ Icc (-d) d from ⟨ha.trans hx.1.le, hx.2.le.trans (hbc.trans hc)⟩)
+    ⟨(ha.trans hab).trans hz.1.le, hz.2.le.trans hc⟩ (hx.2.le.trans hz.1.le)
+  right
+  have hpos := pos.trans_le hxz
+  rw [h₂, lt_div_iff₀ (sub_pos.mpr k), zero_mul, sub_pos] at hpos
+  exact hpos.le
 
 lemma parabolic_taylor_at_tau {T x₀ t₀ δ R r c₁ α β ε L τ : ℝ} {k : ℕ} {u uₜ uₓ uₓₓ : ℝ → ℝ → ℝ}
     (hδ : 0 < δ) (hr_le_δ : r ≤ δ) (hr_le_R : r ≤ R) (hRt₀ : R < t₀) (ht₀T : t₀ < T)
     (hc₁ : 0 < c₁) (hα_ge : c₁ ≤ α) (hβα : β - α ≥ 1) (hL_gt2 : 2 < L)
-    (hL_sq : α / 2 * L ^ 2 ≥ β + 1) (hε_pos : 0 < ε) (hε_c1 : ε ≤ c₁ / 10)
-    (hε_α : ε ≤ α / 20) (hε_L : ε ≤ 1 / (2 * (4 * L ^ 2 + 6 * L + 10)))
+    (hL_sq : α / 4 * L ^ 2 ≥ β + 1) (hε_pos : 0 < ε) (hε_small : ε ≤ 1 / 10)
+    (hε_α : ε ≤ α / 20)
     (hτ_pos : 0 < τ) (hτ_le_r : τ ≤ r) (h2L_le_r : 2 * L * Real.sqrt τ ≤ r)
     (hu_val : u x₀ t₀ = qSeq k) (hux_val : uₓ x₀ t₀ = 0)
     (huxx_box : ∀ x ∈ Icc (x₀ - δ) (x₀ + δ), ∀ t ∈ Icc (t₀ - R) t₀, c₁ ≤ uₓₓ x t)
-    (huxx_close : ∀ y σ : ℝ, |y| ≤ r → 0 ≤ σ → σ ≤ r → |uₓₓ (x₀ + y) (t₀ - σ) - α| < ε)
+    (huxx_close : ∀ y : ℝ, |y| ≤ r → |uₓₓ (x₀ + y) t₀ - α| ≤ ε)
     (hut_close : ∀ y σ : ℝ, |y| ≤ r → 0 ≤ σ → σ ≤ r → |uₜ (x₀ + y) (t₀ - σ) - β| < ε)
     (hsol : ∀ x : ℝ, ∀ t ∈ Ioc 0 T,
       HasDerivWithinAt (u x) (uₜ x t) (Icc 0 T) t ∧
@@ -1456,252 +1270,91 @@ lemma parabolic_taylor_at_tau {T x₀ t₀ δ R r c₁ α β ε L τ : ℝ} {k :
     (∀ y ∈ Icc (-Real.sqrt (2 * τ)) 0, u (x₀ + y) (t₀ - τ) ≤ u (x₀ - Real.sqrt (2 * τ)) (t₀ - τ)) ∧
     (∀ y ∈ Icc (-δ) (-Real.sqrt (2 * τ)), u (x₀ - Real.sqrt (2 * τ)) (t₀ - τ) ≤ u (x₀ + y) (t₀ - τ)) ∧
     (∀ y ∈ Icc (L * Real.sqrt τ) (2 * L * Real.sqrt τ), τ / 2 ≤ u (x₀ + y) (t₀ - τ) - qSeq k) := by
-  have hr_pos : 0 < r := lt_of_lt_of_le hτ_pos hτ_le_r
-  have hτ_le_R : τ ≤ R := le_trans hτ_le_r hr_le_R
-  have hα_pos : 0 < α := lt_of_lt_of_le hc₁ hα_ge
-  have hsqrt_le_r : Real.sqrt τ ≤ r := by
-    nlinarith only [hL_gt2, h2L_le_r, Real.sqrt_nonneg τ]
-  have hsqrt2_le_2 : Real.sqrt (2 * τ) ≤ 2 * Real.sqrt τ := by
-    rw [Real.sqrt_mul (by norm_num)]
-    have h2 : Real.sqrt 2 ≤ 2 := by
-      nlinarith only [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_nonneg 2]
-    exact mul_le_mul_of_nonneg_right h2 (Real.sqrt_nonneg τ)
-  have hsqrt2_le_r : Real.sqrt (2 * τ) ≤ r := by
-    nlinarith only [hsqrt2_le_2, h2L_le_r, hL_gt2, Real.sqrt_nonneg τ]
-  have hts_Ioc : t₀ - τ ∈ Ioc 0 T := ⟨by linarith, by linarith⟩
-  have hux_tau : |uₓ x₀ (t₀ - τ)| ≤ 3 * ε * Real.sqrt τ :=
-    parabolic_ux_tau_bound hτ_pos hτ_le_r (lt_of_le_of_lt hr_le_R hRt₀) ht₀T
-      hsqrt_le_r hux_val huxx_close hut_close hsol
-  have htaylor_y : ∀ y : ℝ, |y| ≤ r →
-      |u (x₀ + y) (t₀ - τ) - u x₀ (t₀ - τ) - y * uₓ x₀ (t₀ - τ) - α / 2 * y ^ 2| ≤ ε * y ^ 2 :=
-    fun y hy => parabolic_taylor_y_bound hy (fun z => (hsol z (t₀ - τ) hts_Ioc).2.1)
-      (fun z => (hsol z (t₀ - τ) hts_Ioc).2.2.1) (fun z hz => huxx_close z τ hz hτ_pos.le hτ_le_r)
-  have htaylor_t : |u x₀ (t₀ - τ) - qSeq k + β * τ| ≤ ε * τ := by
-    have hcont_t : ContinuousOn (u x₀) (Icc (t₀ - τ) t₀) :=
-      fun s hs => ((hsol x₀ s ⟨by linarith [hs.1], by linarith [hs.2]⟩).1.hasDerivAt
-        (Icc_mem_nhds (by linarith [hs.1]) (by linarith [hs.2]))).continuousAt.continuousWithinAt
-    obtain ⟨s, hs, hss⟩ := exists_hasDerivAt_eq_slope (u x₀) (uₜ x₀)
-      (by linarith) hcont_t (fun s hs =>
-        (hsol x₀ s ⟨by linarith [hs.1], by linarith [hs.2]⟩).1.hasDerivAt
-          (Icc_mem_nhds (by linarith [hs.1]) (by linarith [hs.2])))
-    rw [show t₀ - (t₀ - τ) = τ by ring, hu_val] at hss
-    have hs_close := hut_close 0 (t₀ - s) (by simp [hr_pos.le]) (by linarith [hs.2]) (by linarith [hs.1])
-    rw [add_zero, show t₀ - (t₀ - s) = s by ring] at hs_close
-    have heq : u x₀ (t₀ - τ) - qSeq k = -(τ * uₜ x₀ s) := by
-      have := (div_eq_iff hτ_pos.ne').mp hss.symm; linarith
-    rw [heq, show -(τ * uₜ x₀ s) + β * τ = -(τ * (uₜ x₀ s - β)) by ring, abs_neg, abs_mul, abs_of_pos hτ_pos, mul_comm ε τ]
-    exact mul_le_mul_of_nonneg_left hs_close.le hτ_pos.le
-  have hfull_taylor : ∀ y : ℝ, |y| ≤ r →
-      |u (x₀ + y) (t₀ - τ) - qSeq k - (α / 2 * y ^ 2 - β * τ)| ≤
-        ε * y ^ 2 + 3 * ε * |y| * Real.sqrt τ + ε * τ := by
+  have hr : 0 < r := hτ_pos.trans_le hτ_le_r
+  have hτR := hτ_le_r.trans hr_le_R
+  have ht : t₀ ∈ Ioc 0 T := ⟨by linarith, ht₀T.le⟩
+  have hs : t₀ - τ ∈ Ioc 0 T := ⟨by linarith, by linarith⟩
+  let U := fun y => u (x₀ + y) (t₀ - τ)
+  let V := fun y => uₓ (x₀ + y) (t₀ - τ)
+  have dU (y) : HasDerivAt U (V y) y :=
+    hasDerivAt_const_add_comp (hsol (x₀ + y) _ hs).2.1
+  have dV (y) : HasDerivAt V (uₓₓ (x₀ + y) (t₀ - τ)) y :=
+    hasDerivAt_const_add_comp (hsol (x₀ + y) _ hs).2.2.1
+  have mono : MonotoneOn V (Icc (-δ) δ) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
+      (fun y _ => (dV y).continuousAt.continuousWithinAt)
+      (fun y _ => (dV y).hasDerivWithinAt) ?_
     intro y hy
-    have h1 := htaylor_y y hy
-    have h2 : |y * uₓ x₀ (t₀ - τ)| ≤ 3 * ε * |y| * Real.sqrt τ := by
-      rw [abs_mul]
-      calc |y| * |uₓ x₀ (t₀ - τ)| ≤ |y| * (3 * ε * Real.sqrt τ) := mul_le_mul_of_nonneg_left hux_tau (abs_nonneg y)
-        _ = 3 * ε * |y| * Real.sqrt τ := by ring
-    have hrew : u (x₀ + y) (t₀ - τ) - qSeq k - (α / 2 * y ^ 2 - β * τ) =
-        (u (x₀ + y) (t₀ - τ) - u x₀ (t₀ - τ) - y * uₓ x₀ (t₀ - τ) - α / 2 * y ^ 2) +
-        (y * uₓ x₀ (t₀ - τ)) + (u x₀ (t₀ - τ) - qSeq k + β * τ) := by ring
-    rw [hrew]
-    have htri1 := abs_add_le
-      ((u (x₀ + y) (t₀ - τ) - u x₀ (t₀ - τ) - y * uₓ x₀ (t₀ - τ) - α / 2 * y ^ 2) + y * uₓ x₀ (t₀ - τ))
-      (u x₀ (t₀ - τ) - qSeq k + β * τ)
-    have htri2 := abs_add_le
-      (u (x₀ + y) (t₀ - τ) - u x₀ (t₀ - τ) - y * uₓ x₀ (t₀ - τ) - α / 2 * y ^ 2)
-      (y * uₓ x₀ (t₀ - τ))
-    linarith
-  have hux_mono : MonotoneOn (fun y => uₓ (x₀ + y) (t₀ - τ)) (Icc (-δ) δ) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Icc (-δ) δ)
-    · exact fun y _ => (hasDerivAt_const_add_comp (hsol (x₀ + y) (t₀ - τ) hts_Ioc).2.2.1).continuousAt.continuousWithinAt
-    · exact fun y _ => (hasDerivAt_const_add_comp (hsol (x₀ + y) (t₀ - τ) hts_Ioc).2.2.1).differentiableAt.differentiableWithinAt
-    · intro y hy
-      have hy_Icc : y ∈ Icc (-δ) δ := interior_subset hy
-      have hder : HasDerivAt (fun w => uₓ (x₀ + w) (t₀ - τ)) (uₓₓ (x₀ + y) (t₀ - τ)) y :=
-        hasDerivAt_const_add_comp (hsol (x₀ + y) (t₀ - τ) hts_Ioc).2.2.1
-      rw [hder.deriv]
-      have := huxx_box (x₀ + y) ⟨by linarith [hy_Icc.1], by linarith [hy_Icc.2]⟩ (t₀ - τ) ⟨by linarith, by linarith⟩
-      linarith
-  have hsqrt2_sq : (Real.sqrt (2 * τ)) ^ 2 = 2 * τ := Real.sq_sqrt (by linarith)
-  have hsqrt2_pos : 0 < Real.sqrt (2 * τ) := Real.sqrt_pos.mpr (by linarith)
-  have hsqrt2_le_δ : Real.sqrt (2 * τ) ≤ δ := le_trans hsqrt2_le_r hr_le_δ
-  have hsqrt2_ge_1 : Real.sqrt τ ≤ Real.sqrt (2 * τ) := Real.sqrt_le_sqrt (by linarith)
-  have hux_pos_rt2 : 0 < uₓ (x₀ + Real.sqrt (2 * τ)) (t₀ - τ) := by
-    have hcont : ContinuousOn (fun y => uₓ (x₀ + y) (t₀ - τ)) (Icc 0 (Real.sqrt (2 * τ))) :=
-      fun y _ => (hasDerivAt_const_add_comp (hsol (x₀ + y) (t₀ - τ) hts_Ioc).2.2.1).continuousAt.continuousWithinAt
-    obtain ⟨c, hc, hsc⟩ := exists_hasDerivAt_eq_slope (fun y => uₓ (x₀ + y) (t₀ - τ))
-      (fun y => uₓₓ (x₀ + y) (t₀ - τ)) hsqrt2_pos hcont
-      (fun y _ => hasDerivAt_const_add_comp (hsol (x₀ + y) (t₀ - τ) hts_Ioc).2.2.1)
-    rw [add_zero, sub_zero] at hsc
-    have hc_ge : c₁ ≤ uₓₓ (x₀ + c) (t₀ - τ) :=
-      huxx_box (x₀ + c) ⟨by linarith [hc.1], by linarith [hc.2]⟩ (t₀ - τ) ⟨by linarith, by linarith⟩
-    have heq : uₓ (x₀ + Real.sqrt (2 * τ)) (t₀ - τ) - uₓ x₀ (t₀ - τ) =
-        Real.sqrt (2 * τ) * uₓₓ (x₀ + c) (t₀ - τ) := by
-      have := (div_eq_iff hsqrt2_pos.ne').mp hsc.symm; linarith
-    have hlow : -(3 * ε * Real.sqrt τ) ≤ uₓ x₀ (t₀ - τ) := (abs_le.mp hux_tau).1
-    nlinarith only [hsqrt2_pos, hsqrt2_ge_1, hc_ge, heq, hlow, hc₁, hε_c1, Real.sqrt_pos.mpr hτ_pos]
-  have hux_neg_rt2 : uₓ (x₀ - Real.sqrt (2 * τ)) (t₀ - τ) < 0 := by
-    have hcont : ContinuousOn (fun y => uₓ (x₀ + y) (t₀ - τ)) (Icc (-Real.sqrt (2 * τ)) 0) :=
-      fun y _ => (hasDerivAt_const_add_comp (hsol (x₀ + y) (t₀ - τ) hts_Ioc).2.2.1).continuousAt.continuousWithinAt
-    obtain ⟨c, hc, hsc⟩ := exists_hasDerivAt_eq_slope (fun y => uₓ (x₀ + y) (t₀ - τ))
-      (fun y => uₓₓ (x₀ + y) (t₀ - τ)) (by linarith) hcont
-      (fun y _ => hasDerivAt_const_add_comp (hsol (x₀ + y) (t₀ - τ) hts_Ioc).2.2.1)
-    rw [add_zero, sub_neg_eq_add, zero_add, show x₀ + -Real.sqrt (2 * τ) = x₀ - Real.sqrt (2 * τ) by ring] at hsc
-    have hc_ge : c₁ ≤ uₓₓ (x₀ + c) (t₀ - τ) :=
-      huxx_box (x₀ + c) ⟨by linarith [hc.1], by linarith [hc.2]⟩ (t₀ - τ) ⟨by linarith, by linarith⟩
-    have heq : uₓ x₀ (t₀ - τ) - uₓ (x₀ - Real.sqrt (2 * τ)) (t₀ - τ) =
-        Real.sqrt (2 * τ) * uₓₓ (x₀ + c) (t₀ - τ) := by
-      have := (div_eq_iff hsqrt2_pos.ne').mp hsc.symm; linarith
-    have hup : uₓ x₀ (t₀ - τ) ≤ 3 * ε * Real.sqrt τ := (abs_le.mp hux_tau).2
-    nlinarith only [hsqrt2_pos, hsqrt2_ge_1, hc_ge, heq, hup, hc₁, hε_c1, Real.sqrt_pos.mpr hτ_pos]
-  have hαε : 8 * ε * τ ≤ α * τ := by nlinarith only [hε_α, hτ_pos, hα_pos]
-  have hu0_le_Mp : u x₀ (t₀ - τ) ≤ u (x₀ + Real.sqrt (2 * τ)) (t₀ - τ) := by
-    have h1 := htaylor_y (Real.sqrt (2 * τ)) (by rw [abs_of_pos hsqrt2_pos]; exact hsqrt2_le_r)
-    have h2 := (abs_le.mp h1).1
-    rw [hsqrt2_sq] at h2
-    have h3 : -(3 * ε * Real.sqrt τ) ≤ uₓ x₀ (t₀ - τ) := (abs_le.mp hux_tau).1
-    have h4 : -(6 * ε * τ) ≤ Real.sqrt (2 * τ) * uₓ x₀ (t₀ - τ) := by
-      have hneg : -(3 * ε * Real.sqrt τ) ≤ 0 := by
-        have : 0 ≤ 3 * ε * Real.sqrt τ := by positivity
-        linarith
-      calc -(6 * ε * τ) = -(6 * ε * (Real.sqrt τ) ^ 2) := by rw [Real.sq_sqrt hτ_pos.le]
-        _ = (2 * Real.sqrt τ) * (-(3 * ε * Real.sqrt τ)) := by ring
-        _ ≤ Real.sqrt (2 * τ) * (-(3 * ε * Real.sqrt τ)) :=
-            mul_le_mul_of_nonpos_right hsqrt2_le_2 hneg
-        _ ≤ Real.sqrt (2 * τ) * uₓ x₀ (t₀ - τ) :=
-            mul_le_mul_of_nonneg_left h3 hsqrt2_pos.le
-    linarith
-  have hu0_le_Mm : u x₀ (t₀ - τ) ≤ u (x₀ - Real.sqrt (2 * τ)) (t₀ - τ) := by
-    have h1 := htaylor_y (-Real.sqrt (2 * τ)) (by rw [abs_neg, abs_of_pos hsqrt2_pos]; exact hsqrt2_le_r)
-    have h2 := (abs_le.mp h1).1
-    rw [show x₀ + -Real.sqrt (2 * τ) = x₀ - Real.sqrt (2 * τ) by ring, neg_sq, hsqrt2_sq] at h2
-    have h3 : uₓ x₀ (t₀ - τ) ≤ 3 * ε * Real.sqrt τ := (abs_le.mp hux_tau).2
-    have h4 : -(6 * ε * τ) ≤ -Real.sqrt (2 * τ) * uₓ x₀ (t₀ - τ) := by
-      have hneg : -(3 * ε * Real.sqrt τ) ≤ 0 := by
-        have : 0 ≤ 3 * ε * Real.sqrt τ := by positivity
-        linarith
-      have h3' : -(3 * ε * Real.sqrt τ) ≤ -uₓ x₀ (t₀ - τ) := by linarith
-      calc -(6 * ε * τ) = -(6 * ε * (Real.sqrt τ) ^ 2) := by rw [Real.sq_sqrt hτ_pos.le]
-        _ = (2 * Real.sqrt τ) * (-(3 * ε * Real.sqrt τ)) := by ring
-        _ ≤ Real.sqrt (2 * τ) * (-(3 * ε * Real.sqrt τ)) :=
-            mul_le_mul_of_nonpos_right hsqrt2_le_2 hneg
-        _ ≤ Real.sqrt (2 * τ) * (-uₓ x₀ (t₀ - τ)) :=
-            mul_le_mul_of_nonneg_left h3' hsqrt2_pos.le
-        _ = -Real.sqrt (2 * τ) * uₓ x₀ (t₀ - τ) := by ring
-    linarith
-  have hu_le_of_ux_nonneg : ∀ a b : ℝ, a ≤ b → (∀ z ∈ Icc a b, 0 ≤ uₓ (x₀ + z) (t₀ - τ)) →
-      u (x₀ + a) (t₀ - τ) ≤ u (x₀ + b) (t₀ - τ) := by
-    intro a b hab hnonneg
-    rcases eq_or_lt_of_le hab with rfl | hlt
-    · exact le_rfl
-    · have hcont : ContinuousOn (fun z => u (x₀ + z) (t₀ - τ)) (Icc a b) :=
-        fun z _ => (hasDerivAt_const_add_comp (hsol (x₀ + z) (t₀ - τ) hts_Ioc).2.1).continuousAt.continuousWithinAt
-      obtain ⟨c, hc, hsc⟩ := exists_hasDerivAt_eq_slope (fun z => u (x₀ + z) (t₀ - τ))
-        (fun z => uₓ (x₀ + z) (t₀ - τ)) hlt hcont
-        (fun z _ => hasDerivAt_const_add_comp (hsol (x₀ + z) (t₀ - τ) hts_Ioc).2.1)
-      have hc_nn := hnonneg c ⟨hc.1.le, hc.2.le⟩
-      have hge : 0 ≤ (u (x₀ + b) (t₀ - τ) - u (x₀ + a) (t₀ - τ)) / (b - a) := by linarith
-      rcases div_nonneg_iff.mp hge with ⟨h1, _⟩ | ⟨_, h2⟩ <;> linarith
-  have hu_le_of_ux_nonpos : ∀ a b : ℝ, a ≤ b → (∀ z ∈ Icc a b, uₓ (x₀ + z) (t₀ - τ) ≤ 0) →
-      u (x₀ + b) (t₀ - τ) ≤ u (x₀ + a) (t₀ - τ) := by
-    intro a b hab hnonpos
-    rcases eq_or_lt_of_le hab with rfl | hlt
-    · exact le_rfl
-    · have hcont : ContinuousOn (fun z => u (x₀ + z) (t₀ - τ)) (Icc a b) :=
-        fun z _ => (hasDerivAt_const_add_comp (hsol (x₀ + z) (t₀ - τ) hts_Ioc).2.1).continuousAt.continuousWithinAt
-      obtain ⟨c, hc, hsc⟩ := exists_hasDerivAt_eq_slope (fun z => u (x₀ + z) (t₀ - τ))
-        (fun z => uₓ (x₀ + z) (t₀ - τ)) hlt hcont
-        (fun z _ => hasDerivAt_const_add_comp (hsol (x₀ + z) (t₀ - τ) hts_Ioc).2.1)
-      have hc_np := hnonpos c ⟨hc.1.le, hc.2.le⟩
-      have hle : (u (x₀ + b) (t₀ - τ) - u (x₀ + a) (t₀ - τ)) / (b - a) ≤ 0 := by linarith
-      have := mul_nonpos_of_nonpos_of_nonneg hle (show 0 ≤ b - a by linarith)
-      rw [div_mul_cancel₀ _ (by linarith)] at this
-      linarith
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have hft := hfull_taylor (Real.sqrt (2 * τ)) (by rw [abs_of_pos hsqrt2_pos]; exact hsqrt2_le_r)
-    have hup := (abs_le.mp hft).2
-    rw [abs_of_pos hsqrt2_pos, hsqrt2_sq] at hup
-    have hε_small : 9 * ε < 1 := by
-      have hL_den : 2 * (4 * L ^ 2 + 6 * L + 10) > 10 := by nlinarith only [hL_gt2]
-      have : ε ≤ 1 / 10 := le_trans hε_L (one_div_le_one_div_of_le (by norm_num) hL_den.le)
-      linarith
-    have hmul : 3 * ε * Real.sqrt (2 * τ) * Real.sqrt τ ≤ 6 * ε * τ := by
-      calc 3 * ε * Real.sqrt (2 * τ) * Real.sqrt τ
-          = (3 * ε * Real.sqrt τ) * Real.sqrt (2 * τ) := by ring
-        _ ≤ (3 * ε * Real.sqrt τ) * (2 * Real.sqrt τ) :=
-            mul_le_mul_of_nonneg_left hsqrt2_le_2 (by positivity)
-        _ = 6 * ε * (Real.sqrt τ) ^ 2 := by ring
-        _ = 6 * ε * τ := by rw [Real.sq_sqrt hτ_pos.le]
-    nlinarith only [hup, hmul, hε_small, hβα, hτ_pos]
+    have hy' : y ∈ Icc (-δ) δ := interior_subset hy
+    exact hc₁.le.trans (huxx_box _ ⟨by linarith [hy'.1], by linarith [hy'.2]⟩
+      _ ⟨by linarith, by linarith⟩)
+  -- Take the spatial increment at t₀, where the first derivative vanishes.
+  -- The time increment at the displaced point then has no mixed error.
+  have estimate (y : ℝ) (hy : |y| ≤ r) :
+      |U y - qSeq k - (α / 2 * y ^ 2 - β * τ)| ≤ ε * y ^ 2 + ε * τ := by
+    have space := stationary_slice (y := y) (α := α) (g := fun z => u (x₀ + z) t₀)
+      (v := fun z => uₓ (x₀ + z) t₀) (a := fun z => uₓₓ (x₀ + z) t₀)
+      (fun z => hasDerivAt_const_add_comp (hsol (x₀ + z) _ ht).2.1)
+      (fun z => hasDerivAt_const_add_comp (hsol (x₀ + z) _ ht).2.2.1)
+      (by simpa using hux_val) hε_pos.le (fun z hz => huxx_close z (hz.trans hy))
+    rw [add_zero, hu_val] at space
+    have dt (s : ℝ) (h : s ∈ Icc (t₀ - τ) t₀) : HasDerivAt (u (x₀ + y)) (uₜ (x₀ + y) s) s :=
+      (hsol _ s ⟨hs.1.trans_le h.1, h.2.trans ht.2⟩).1.hasDerivAt
+        (Icc_mem_nhds (hs.1.trans_le h.1) (h.2.trans_lt ht₀T))
+    obtain ⟨s, hs', he⟩ := exists_hasDerivAt_eq_slope (u (x₀ + y)) (uₜ (x₀ + y))
+      (show t₀ - τ < t₀ by linarith) (fun s h => (dt s h).continuousAt.continuousWithinAt)
+      (fun s h => dt s ⟨h.1.le, h.2.le⟩)
+    rw [sub_sub_cancel] at he
+    have ht' := hut_close y (t₀ - s) hy (by linarith [hs'.2]) (by linarith [hs'.1])
+    rw [sub_sub_cancel] at ht'
+    have eq := (div_eq_iff hτ_pos.ne').mp he.symm
+    obtain ⟨lo, hi⟩ := abs_le.mp space
+    obtain ⟨l, h⟩ := abs_lt.mp ht'
+    unfold U
+    exact abs_le.mpr (by constructor <;> linarith only [lo, hi, eq,
+      mul_lt_mul_of_pos_right l hτ_pos, mul_lt_mul_of_pos_right h hτ_pos])
+  let b := Real.sqrt (2 * τ)
+  have bp : 0 < b := Real.sqrt_pos.mpr (by positivity)
+  have bs : b ^ 2 = 2 * τ := Real.sq_sqrt (by positivity)
+  have br : b ≤ r := by
+    have : b ≤ 2 * Real.sqrt τ := by
+      nlinarith only [bs, Real.sq_sqrt hτ_pos.le, Real.sqrt_nonneg τ, bp]
+    nlinarith only [this, h2L_le_r, hL_gt2, Real.sqrt_nonneg τ]
+  have bd := br.trans hr_le_δ
+  have zero := (abs_le.mp (estimate 0 (by simpa using hr.le))).2
+  have edge (y : ℝ) (h : |y| = b) : U 0 < U y ∧ U y < qSeq k := by
+    have sq : y ^ 2 = 2 * τ := by rw [← sq_abs, h, bs]
+    have e := estimate y (h.le.trans br)
+    rw [sq] at e
+    obtain ⟨lo, hi⟩ := abs_le.mp e
+    constructor <;> linarith only [lo, hi, zero, hτ_pos,
+      mul_le_mul_of_nonneg_right hε_α hτ_pos.le, mul_le_mul_of_nonneg_right hε_small hτ_pos.le,
+      mul_le_mul_of_nonneg_right hβα hτ_pos.le, mul_pos hε_pos hτ_pos]
+  obtain ⟨right, below⟩ := edge b (abs_of_pos bp)
+  have left := (edge (-b) (by rw [abs_neg, abs_of_pos bp])).1
+  refine ⟨below, ?_, ?_, ?_, ?_, ?_⟩
   · intro y hy
-    by_cases hsign : 0 ≤ uₓ (x₀ + y) (t₀ - τ)
-    · exact hu_le_of_ux_nonneg y (Real.sqrt (2 * τ)) hy.2 fun z hz =>
-        le_trans hsign (hux_mono ⟨by linarith [hy.1], le_trans hy.2 hsqrt2_le_δ⟩
-          ⟨by linarith [hz.1, hy.1], le_trans hz.2 hsqrt2_le_δ⟩ hz.1)
-    · push Not at hsign
-      have h1 : u (x₀ + y) (t₀ - τ) ≤ u (x₀ + 0) (t₀ - τ) :=
-        hu_le_of_ux_nonpos 0 y hy.1 fun z hz =>
-          le_trans (hux_mono ⟨by linarith [hz.1], le_trans (le_trans hz.2 hy.2) hsqrt2_le_δ⟩
-            ⟨by linarith [hy.1], le_trans hy.2 hsqrt2_le_δ⟩ hz.2) hsign.le
-      rw [add_zero] at h1
-      exact le_trans h1 hu0_le_Mp
+    exact (slice_three dU mono (neg_nonpos.mpr hδ.le) hy.1 hy.2 bd).elim
+      (fun h => h.trans right.le) id
   · intro y hy
-    exact hu_le_of_ux_nonneg (Real.sqrt (2 * τ)) y hy.1 fun z hz =>
-      le_trans hux_pos_rt2.le (hux_mono ⟨by linarith, hsqrt2_le_δ⟩
-        ⟨by linarith [hz.1], le_trans hz.2 hy.2⟩ hz.1)
+    exact (slice_three dU mono (neg_nonpos.mpr hδ.le) bp.le hy.1 hy.2).resolve_left right.not_ge
   · intro y hy
-    by_cases hsign : uₓ (x₀ + y) (t₀ - τ) ≤ 0
-    · have := hu_le_of_ux_nonpos (-Real.sqrt (2 * τ)) y hy.1 fun z hz =>
-        le_trans (hux_mono ⟨by linarith [hz.1], by linarith [hz.2, hy.2]⟩
-          ⟨by linarith [hy.1], by linarith [hy.2]⟩ hz.2) hsign
-      rwa [show x₀ + -Real.sqrt (2 * τ) = x₀ - Real.sqrt (2 * τ) by ring] at this
-    · push Not at hsign
-      have h1 : u (x₀ + y) (t₀ - τ) ≤ u (x₀ + 0) (t₀ - τ) :=
-        hu_le_of_ux_nonneg y 0 hy.2 fun z hz =>
-          le_trans hsign.le (hux_mono ⟨by linarith [hy.1], by linarith [hy.2]⟩
-            ⟨by linarith [hz.1, hy.1], by linarith [hz.2]⟩ hz.1)
-      rw [add_zero] at h1
-      exact le_trans h1 hu0_le_Mm
+    rw [sub_eq_add_neg]
+    exact (slice_three dU mono (neg_le_neg bd) hy.1 hy.2 hδ.le).elim id (fun h => h.trans left.le)
   · intro y hy
-    have := hu_le_of_ux_nonpos y (-Real.sqrt (2 * τ)) hy.2 fun z hz =>
-      le_trans (hux_mono ⟨le_trans hy.1 hz.1, by linarith [hz.2]⟩
-        ⟨by linarith, by linarith⟩ hz.2) hux_neg_rt2.le
-    rwa [show x₀ + -Real.sqrt (2 * τ) = x₀ - Real.sqrt (2 * τ) by ring] at this
+    rw [sub_eq_add_neg]
+    exact (slice_three dU mono hy.1 hy.2 (neg_nonpos.mpr bp.le) hδ.le).resolve_right left.not_ge
   · intro y hy
-    have hy_pos : 0 < y := lt_of_lt_of_le (by positivity) hy.1
-    have hy_le_r : |y| ≤ r := by rw [abs_of_pos hy_pos]; exact le_trans hy.2 h2L_le_r
-    have hft := hfull_taylor y hy_le_r
-    have hlow := (abs_le.mp hft).1
-    rw [abs_of_pos hy_pos] at hlow
-    have hy_sq_lo : L ^ 2 * τ ≤ y ^ 2 := by
-      have hLrt_nn : 0 ≤ L * Real.sqrt τ := by positivity
-      calc L ^ 2 * τ = (L * Real.sqrt τ) ^ 2 := by rw [mul_pow, Real.sq_sqrt hτ_pos.le]
-        _ ≤ y ^ 2 := by nlinarith only [hy.1, hLrt_nn]
-    have hy_sq_hi : y ^ 2 ≤ 4 * L ^ 2 * τ := by
-      calc y ^ 2 ≤ (2 * L * Real.sqrt τ) ^ 2 := by nlinarith only [hy.2, hy_pos]
-        _ = 4 * L ^ 2 * τ := by rw [mul_pow, mul_pow, Real.sq_sqrt hτ_pos.le]; ring
-    have hy_rt_hi : y * Real.sqrt τ ≤ 2 * L * τ := by
-      calc y * Real.sqrt τ ≤ (2 * L * Real.sqrt τ) * Real.sqrt τ :=
-            mul_le_mul_of_nonneg_right hy.2 (Real.sqrt_nonneg τ)
-        _ = 2 * L * (Real.sqrt τ) ^ 2 := by ring
-        _ = 2 * L * τ := by rw [Real.sq_sqrt hτ_pos.le]
-    have hε_bound : ε * (4 * L ^ 2 + 6 * L + 1) ≤ 1 / 2 := by
-      have hpos_den : (0 : ℝ) < 4 * L ^ 2 + 6 * L + 10 := by positivity
-      have h1 : ε * (4 * L ^ 2 + 6 * L + 10) ≤ 1 / 2 := by
-        have := mul_le_mul_of_nonneg_right hε_L hpos_den.le
-        have hsimp : 1 / (2 * (4 * L ^ 2 + 6 * L + 10)) * (4 * L ^ 2 + 6 * L + 10) = 1 / 2 := by
-          field_simp [hpos_den.ne']
-        linarith
-      nlinarith only [h1, hε_pos]
-    have herr : ε * y ^ 2 + 3 * ε * y * Real.sqrt τ + ε * τ ≤ (1 / 2 : ℝ) * τ := by
-      nlinarith only [hε_pos, hy_sq_hi, hy_rt_hi, hε_bound, hτ_pos]
-    have hmain : τ ≤ α / 2 * y ^ 2 - β * τ := by
-      have : (β + 1) * τ ≤ α / 2 * y ^ 2 := by
-        calc (β + 1) * τ ≤ (α / 2 * L ^ 2) * τ := mul_le_mul_of_nonneg_right hL_sq hτ_pos.le
-          _ = α / 2 * (L ^ 2 * τ) := by ring
-          _ ≤ α / 2 * y ^ 2 := mul_le_mul_of_nonneg_left hy_sq_lo (by positivity)
-      linarith
-    linarith
+    have yp : 0 < y := lt_of_lt_of_le (by positivity) hy.1
+    have lo := (abs_le.mp (estimate y ((abs_of_pos yp).le.trans (hy.2.trans h2L_le_r)))).1
+    have sq : L ^ 2 * τ ≤ y ^ 2 := by
+      have h := pow_le_pow_left₀ (by positivity) hy.1 2
+      rwa [mul_pow, Real.sq_sqrt hτ_pos.le] at h
+    have pos := hc₁.trans_le hα_ge
+    change τ / 2 ≤ U y - qSeq k
+    linarith only [lo, hτ_pos, mul_le_mul_of_nonneg_right hε_small hτ_pos.le,
+      mul_le_mul_of_nonneg_right hε_α (sq_nonneg y), mul_le_mul_of_nonneg_right hL_sq hτ_pos.le,
+      mul_le_mul_of_nonneg_left sq pos.le, mul_nonneg pos.le (sq_nonneg y)]
 
 lemma parabolic_taylor_bounds {T x₀ t₀ δ R c₁ : ℝ} {k : ℕ} {u uₜ uₓ uₓₓ : ℝ → ℝ → ℝ}
     (hδ : 0 < δ) (hR : 0 < R) (hRt₀ : R < t₀) (ht₀T : t₀ < T) (hc₁ : 0 < c₁)
@@ -1733,22 +1386,15 @@ lemma parabolic_taylor_bounds {T x₀ t₀ δ R c₁ : ℝ} {k : ℕ} {u uₜ u�
     rw [hu_val] at hpde
     linarith [fCounter_ge_one (qSeq k)]
   have hβ_pos : 0 < β := by linarith
-  set L : ℝ := Real.sqrt (2 * (β + 1) / α) + 3
-  have hL_gt2 : 2 < L := by linarith [Real.sqrt_nonneg (2 * (β + 1) / α)]
-  have hL_sq : α / 2 * L ^ 2 ≥ β + 1 := by
-    have h1 : Real.sqrt (2 * (β + 1) / α) ≤ L := by dsimp [L]; linarith
-    have h2 : 2 * (β + 1) / α ≤ L ^ 2 := by
-      have hnn : 0 ≤ 2 * (β + 1) / α := by positivity
-      calc 2 * (β + 1) / α = (Real.sqrt (2 * (β + 1) / α)) ^ 2 := (Real.sq_sqrt hnn).symm
-        _ ≤ L ^ 2 := by nlinarith [Real.sqrt_nonneg (2 * (β + 1) / α)]
-    have h3 := mul_le_mul_of_nonneg_left h2 (show 0 ≤ α / 2 by positivity)
-    have h4 : α / 2 * (2 * (β + 1) / α) = β + 1 := by field_simp [hα_pos.ne']
-    linarith
-  set ε : ℝ := min (min (c₁ / 10) (α / 20)) (1 / (2 * (4 * L ^ 2 + 6 * L + 10)))
-  have hε_pos : 0 < ε := lt_min (lt_min (by positivity) (by positivity)) (by positivity)
-  have hε_c1 : ε ≤ c₁ / 10 := le_trans (min_le_left _ _) (min_le_left _ _)
-  have hε_α : ε ≤ α / 20 := le_trans (min_le_left _ _) (min_le_right _ _)
-  have hε_L : ε ≤ 1 / (2 * (4 * L ^ 2 + 6 * L + 10)) := min_le_right _ _
+  let L := Real.sqrt (4 * (β + 1) / α) + 3
+  have hL_gt2 : 2 < L := by unfold L; linarith [Real.sqrt_nonneg (4 * (β + 1) / α)]
+  have hL_sq : α / 4 * L ^ 2 ≥ β + 1 := by
+    have le : Real.sqrt (4 * (β + 1) / α) ≤ L := by unfold L; linarith
+    have h := pow_le_pow_left₀ (Real.sqrt_nonneg _) le 2
+    rw [Real.sq_sqrt (by positivity), div_le_iff₀ hα_pos] at h
+    linarith only [h]
+  let ε := min (α / 20) (1 / 10)
+  have hε_pos : 0 < ε := lt_min (by positivity) (by norm_num)
   obtain ⟨r₁, hr₁, hr₁_spec⟩ :=
     Metric.continuousOn_iff.mp huₓₓ_cont (x₀, t₀) ⟨Set.mem_univ _, ht₀_Ioc⟩ ε hε_pos
   obtain ⟨r₂, hr₂, hr₂_spec⟩ :=
@@ -1757,17 +1403,13 @@ lemma parabolic_taylor_bounds {T x₀ t₀ δ R c₁ : ℝ} {k : ℕ} {u uₜ u�
   have hr_pos : 0 < r := lt_min (by positivity) (lt_min hδ hR)
   have hr_le_δ : r ≤ δ := le_trans (min_le_right _ _) (min_le_left _ _)
   have hr_le_R : r ≤ R := le_trans (min_le_right _ _) (min_le_right _ _)
-  have huxx_close : ∀ y τ : ℝ, |y| ≤ r → 0 ≤ τ → τ ≤ r → |uₓₓ (x₀ + y) (t₀ - τ) - α| < ε := by
-    intro y τ hy hτ0 hτr
-    have ht_Ioc : t₀ - τ ∈ Ioc 0 T := ⟨by linarith, by linarith⟩
-    have hd : dist (x₀ + y, t₀ - τ) (x₀, t₀) < r₁ := by
-      rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-      have hr_lt : r < r₁ := by linarith [min_le_left (min r₁ r₂ / 2) (min δ R), min_le_left r₁ r₂]
-      refine max_lt ?_ ?_
-      · simpa using lt_of_le_of_lt hy hr_lt
-      · rw [show t₀ - τ - t₀ = -τ by ring, abs_neg, abs_of_nonneg hτ0]
-        exact lt_of_le_of_lt hτr hr_lt
-    simpa [Real.dist_eq, α] using hr₁_spec (x₀ + y, t₀ - τ) ⟨Set.mem_univ _, ht_Ioc⟩ hd
+  have huxx_close : ∀ y : ℝ, |y| ≤ r → |uₓₓ (x₀ + y) t₀ - α| ≤ ε := by
+    intro y hy
+    have hr_lt : r < r₁ := by linarith [min_le_left (min r₁ r₂ / 2) (min δ R), min_le_left r₁ r₂]
+    have hd : dist (x₀ + y, t₀) (x₀, t₀) < r₁ := by
+      rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq, add_sub_cancel_left]
+      exact hy.trans_lt hr_lt
+    simpa [Real.dist_eq, α] using (hr₁_spec (x₀ + y, t₀) ⟨Set.mem_univ _, ht₀_Ioc⟩ hd).le
   have hut_close : ∀ y τ : ℝ, |y| ≤ r → 0 ≤ τ → τ ≤ r → |uₜ (x₀ + y) (t₀ - τ) - β| < ε := by
     intro y τ hy hτ0 hτr
     have ht_Ioc : t₀ - τ ∈ Ioc 0 T := ⟨by linarith, by linarith⟩
@@ -1783,35 +1425,20 @@ lemma parabolic_taylor_bounds {T x₀ t₀ δ R c₁ : ℝ} {k : ℕ} {u uₜ u�
   have hR₀_pos : 0 < R₀ := lt_min (lt_min hr_pos (by positivity)) (by positivity)
   have hR₀_le_r : R₀ ≤ r := le_trans (min_le_left _ _) (min_le_left _ _)
   have hR₀_le_R : R₀ ≤ R := le_trans hR₀_le_r hr_le_R
-  refine ⟨R₀, L, hR₀_pos, hR₀_le_R, hL_gt2, ?_, ?_⟩
-  · intro τ hτ
+  have band (τ : ℝ) (hτ : τ ∈ Ioc 0 R₀) : 2 * L * Real.sqrt τ ≤ r := by
     have hτ_sq : τ ≤ r ^ 2 / (4 * L ^ 2) :=
-      le_trans hτ.2 (le_trans (min_le_left _ _) (min_le_right _ _))
-    have h2L : 2 * L * Real.sqrt τ ≤ r := by
-      have hmul : 4 * L ^ 2 * τ ≤ r ^ 2 := by
-        have := (le_div_iff₀ (by positivity : (0 : ℝ) < 4 * L ^ 2)).mp hτ_sq
-        linarith
-      have hsq : (2 * L * Real.sqrt τ) ^ 2 ≤ r ^ 2 := by
-        rw [mul_pow, mul_pow, Real.sq_sqrt hτ.1.le]; nlinarith
-      nlinarith [Real.sqrt_nonneg τ]
-    refine ⟨le_trans h2L hr_le_δ, ?_⟩
-    have h2e : τ ≤ 2 * Real.exp (-2) := le_trans hτ.2 (min_le_right _ _)
-    linarith
+      hτ.2.trans ((min_le_left _ _).trans (min_le_right _ _))
+    rw [le_div_iff₀ (by positivity)] at hτ_sq
+    have hsq : (2 * L * Real.sqrt τ) ^ 2 ≤ r ^ 2 := by
+      rw [mul_pow, mul_pow, Real.sq_sqrt hτ.1.le]; linarith only [hτ_sq]
+    nlinarith only [hsq, hr_pos]
+  refine ⟨R₀, L, hR₀_pos, hR₀_le_R, hL_gt2, fun τ hτ => ⟨(band τ hτ).trans hr_le_δ, ?_⟩, ?_⟩
+  · have h2e : τ ≤ 2 * Real.exp (-2) := hτ.2.trans (min_le_right _ _)
+    linarith only [h2e]
   · intro τ hτ
-    have hτ_pos : 0 < τ := hτ.1
-    have hτ_le_r : τ ≤ r := le_trans hτ.2 hR₀_le_r
-    have h2L_le_r : 2 * L * Real.sqrt τ ≤ r := by
-      have hτ_sq : τ ≤ r ^ 2 / (4 * L ^ 2) :=
-        le_trans hτ.2 (le_trans (min_le_left _ _) (min_le_right _ _))
-      have hmul : 4 * L ^ 2 * τ ≤ r ^ 2 := by
-        have := (le_div_iff₀ (by positivity : (0 : ℝ) < 4 * L ^ 2)).mp hτ_sq
-        linarith
-      have hsq : (2 * L * Real.sqrt τ) ^ 2 ≤ r ^ 2 := by
-        rw [mul_pow, mul_pow, Real.sq_sqrt hτ.1.le]; nlinarith
-      nlinarith [Real.sqrt_nonneg τ]
     exact parabolic_taylor_at_tau hδ hr_le_δ hr_le_R hRt₀ ht₀T hc₁ hα_ge hβα hL_gt2
-      hL_sq hε_pos hε_c1 hε_α hε_L hτ_pos hτ_le_r h2L_le_r hu_val hux_val
-      huxx_box huxx_close hut_close hsol
+      hL_sq hε_pos (min_le_right _ _) (min_le_left _ _) hτ.1 (hτ.2.trans hR₀_le_r)
+      (band τ hτ) hu_val hux_val huxx_box huxx_close hut_close hsol
 
 /-! ### Part 5: Heat kernel, Fubini, IBP upper bound, and singular integral divergence -/
 

@@ -14,12 +14,10 @@ private theorem phi_bounds : (1618 / 1000 : ℝ) < phi ∧ phi < 1619 / 1000 := 
   constructor
   · by_contra! hc
     unfold phi at hc
-    nlinarith [mul_nonneg (show 0 ≤ (2236 / 1000 : ℝ) - Real.sqrt 5 by linarith)
-      (show 0 ≤ (2236 / 1000 : ℝ) + Real.sqrt 5 by linarith)]
+    nlinarith
   · by_contra! hc
     unfold phi at hc
-    nlinarith [mul_nonneg (show 0 ≤ Real.sqrt 5 - (2238 / 1000 : ℝ) by linarith)
-      (show 0 ≤ (2238 / 1000 : ℝ) + Real.sqrt 5 by linarith)]
+    nlinarith
 
 -- The hit condition is a half-open interval for the fractional part of n * phi.
 private theorem hit_at (n k : ℤ) (t : ℝ) (ht : (n : ℝ) * phi = k + t)
@@ -29,12 +27,10 @@ private theorem hit_at (n k : ℤ) (t : ℝ) (ht : (n : ℝ) * phi = k + t)
   have hk : ⌊(n : ℝ) * phi⌋ = k := Int.floor_eq_iff.mpr ⟨by linarith, by linarith⟩
   have hcoef : 0 < 2 - phi := by linarith
   have hlow : 0 ≤ (2 - phi) * t := mul_nonneg hcoef.le h0
-  have hupp : (2 - phi) * t < 2 - phi := by
-    simpa using mul_lt_mul_of_pos_left h1 hcoef
+  have hupp : (2 - phi) * t < 2 - phi := by simp_all
   have hid : (2 - phi) * ((phi - 1) / 2) = phi - 3 / 2 := by
     nlinarith [phi_sq]
-  have hbase : ((k : ℝ) + n) * phi = 2 * k + n + (2 - phi) * t := by
-    linear_combination (2 - phi) * ht + (n : ℝ) * phi_sq
+  have hbase : ((k : ℝ) + n) * phi = 2 * k + n + (2 - phi) * t := by grind
   unfold hit difference
   dsimp
   rw [hk]
@@ -110,9 +106,9 @@ private theorem returns (n k : ℤ) (t : ℝ) (ht : (n : ℝ) * phi = k + t)
   · exact next 2 3 (by norm_num; linarith) (by norm_num; linarith)
   · by_cases h : 5 ≤ t + 3 * phi
     · rw [next 3 5 (by norm_num; linarith) (by norm_num; linarith)]
-      exact ⟨fun _ => h, fun _ => by norm_num; linarith⟩
+      grind
     · rw [next 3 4 (by norm_num; linarith) (by norm_num; linarith)]
-      exact ⟨fun hh => by norm_num at hh; linarith, fun hh => (h hh).elim⟩
+      grind
   · rw [next 4 6 (by norm_num; linarith) (by norm_num; linarith)]
     norm_num
     linarith
@@ -202,4 +198,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a387350.main := by
   rw [hset]
   have h2 : (2 : ℤ) ∉ ({3, 5} : Set ℤ) := by simp
   have h3 : (3 : ℤ) ∉ ({5} : Set ℤ) := by simp
-  rw [Set.ncard_insert_of_notMem h2, Set.ncard_insert_of_notMem h3, Set.ncard_singleton]
+  simp

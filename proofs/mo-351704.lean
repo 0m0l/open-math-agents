@@ -1,100 +1,90 @@
 import OMAStatements.S_mo_351704
 import Mathlib
 
-namespace OMA.P351704
-
-theorem fmap (G : Type) [Group G] (α : MulAut G) :
-    (frattini G).map (α : G →* G) = frattini G :=
-  Subgroup.characteristic_iff_map_eq.mp inferInstance α
-
-noncomputable def rho (G : Type) [Group G] : MulAut G →* MulAut (G ⧸ frattini G) where
-  toFun α := QuotientGroup.congr (frattini G) (frattini G) α (fmap G α)
-  map_one' := by
-    ext x
-    refine QuotientGroup.induction_on x fun y => ?_
-    rfl
-  map_mul' a b := by
-    ext x
-    refine QuotientGroup.induction_on x fun y => ?_
-    rfl
-
-theorem rho_mk (G : Type) [Group G] (α : MulAut G) (x : G) :
-    rho G α (QuotientGroup.mk x) = QuotientGroup.mk (α x) := rfl
-
-theorem gen_eq_one {G : Type} [Group G] [Finite G] (a : MulAut G) (f : G → G)
-    (hf : ∀ g, (QuotientGroup.mk (f g) : G ⧸ frattini G) = QuotientGroup.mk g)
-    (ha : ∀ g, a (f g) = f g) : a = 1 := by
-  have hcl : Subgroup.closure (Set.range f) = ⊤ := by
-    apply frattini_nongenerating
-    rw [eq_top_iff]
-    intro g _
-    have h1 : (f g)⁻¹ * g ∈ frattini G := QuotientGroup.eq.mp (hf g)
-    have : g = f g * ((f g)⁻¹ * g) := by group
-    rw [this]
-    exact Subgroup.mul_mem_sup (Subgroup.subset_closure ⟨g, rfl⟩) h1
-  have : (a : G →* G) = MonoidHom.id G :=
-    MonoidHom.eq_of_eqOn_dense hcl (by rintro _ ⟨g, rfl⟩; exact ha g)
-  ext x
-  exact DFunLike.congr_fun this x
-
-theorem ker_pgroup (p : ℕ) [Fact p.Prime] (G : Type) [Group G] [Finite G] (hG : IsPGroup p G) :
-    IsPGroup p (rho G).ker := by
-  classical
-  let X := {f : G → G // ∀ g, (QuotientGroup.mk (f g) : G ⧸ frattini G) = QuotientGroup.mk g}
-  have hmem : ∀ a : (rho G).ker, ∀ x : G,
-      (QuotientGroup.mk (a.1 x) : G ⧸ frattini G) = QuotientGroup.mk x := by
-    intro a x
-    have h := a.2
-    rw [MonoidHom.mem_ker] at h
-    have := congrArg (fun e : MulAut (G ⧸ frattini G) => e (QuotientGroup.mk x)) h
-    simpa [rho_mk] using this
-  letI : MulAction (rho G).ker X :=
-    { smul := fun a f => ⟨fun g => a.1 (f.1 g), fun g => (hmem a (f.1 g)).trans (f.2 g)⟩
-      one_smul := fun f => rfl
-      mul_smul := fun a b f => rfl }
-  have e : X ≃ (G → frattini G) :=
-    { toFun := fun f g => ⟨(f.1 g)⁻¹ * g, QuotientGroup.eq.mp (f.2 g)⟩
-      invFun := fun φ => ⟨fun g => g * (φ g : G)⁻¹, fun g => by
-        apply QuotientGroup.eq.mpr
-        simp⟩
-      left_inv := fun f => Subtype.ext (funext fun g => by simp)
-      right_inv := fun φ => funext fun g => Subtype.ext (by simp) }
-  obtain ⟨k, hk⟩ := (hG.to_subgroup (frattini G)).exists_card_eq
-  have hX : Nat.card X = p ^ (k * Nat.card G) := by
-    rw [Nat.card_congr e, Nat.card_fun, hk, pow_mul]
-  have hdvd : Nat.card (rho G).ker ∣ Nat.card X := by
-    haveI : Fintype (rho G).ker := Fintype.ofFinite _
-    haveI : Fintype X := Fintype.ofFinite _
-    haveI : Fintype (Quotient (MulAction.orbitRel (rho G).ker X)) := Fintype.ofFinite _
-    haveI : ∀ b : X, Fintype (MulAction.stabilizer (rho G).ker b) := fun b => Fintype.ofFinite _
-    have hst : ∀ b : X, Fintype.card (MulAction.stabilizer (rho G).ker b) = 1 := by
-      intro b
-      rw [Fintype.card_eq_one_iff]
-      refine ⟨1, fun y => ?_⟩
-      have hy := y.2
-      rw [MulAction.mem_stabilizer_iff] at hy
-      have h1 : y.1.1 = 1 :=
-        gen_eq_one y.1.1 b.1 b.2 (fun g => congrFun (congrArg Subtype.val hy) g)
-      exact Subtype.ext (Subtype.ext h1)
-    have hc := MulAction.card_eq_sum_card_group_div_card_stabilizer (rho G).ker X
-    simp only [hst, Nat.div_one, Finset.sum_const, Finset.card_univ, smul_eq_mul] at hc
-    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, hc]
-    exact Dvd.intro_left _ rfl
-  exact IsPGroup.of_card_dvd_pow (hX ▸ hdvd)
-
-end OMA.P351704
-
 theorem OMA.solution : type_of% @OMA.S_mo_351704.main := by
   intro p hp G _ _ hG
   haveI := Fact.mk hp
-  refine ⟨OMA.P351704.rho G, fun α x => OMA.P351704.rho_mk G α x,
-    OMA.P351704.ker_pgroup p G hG, ?_⟩
+  set Φ := frattini G with hΦdef
+  have hmap : ∀ α : MulAut G, Φ.map α.toMonoidHom = Φ := fun α =>
+    (Subgroup.characteristic_iff_map_eq.mp inferInstance) α
+  let ρ : MulAut G →* MulAut (G ⧸ Φ) :=
+    { toFun := fun α => QuotientGroup.congr Φ Φ α (hmap α)
+      map_one' := by
+        ext q; induction q using QuotientGroup.induction_on; erw [QuotientGroup.congr_mk]; try rfl
+      map_mul' := by
+        intro a b
+        ext q; induction q using QuotientGroup.induction_on; erw [QuotientGroup.congr_mk]; try rfl }
+  have hρ : ∀ (α : MulAut G) (x : G), ρ α (QuotientGroup.mk x) = QuotientGroup.mk (α x) := by
+    intro α x; show QuotientGroup.congr Φ Φ α (hmap α) _ = _; erw [QuotientGroup.congr_mk]; try rfl
+  haveI : Finite (MulAut G) :=
+    Finite.of_injective (fun e : MulAut G => (e : G → G)) (fun a b h => MulEquiv.ext (congrFun h))
+  -- elements of the kernel act trivially mod Φ
+  have hker : ∀ σ ∈ ρ.ker, ∀ x : G, x⁻¹ * σ x ∈ Φ := by
+    intro σ hσ x
+    have h1 := hρ σ x
+    rw [MonoidHom.mem_ker.mp hσ] at h1
+    exact QuotientGroup.eq.mp h1
+  have hK : IsPGroup p ρ.ker := by
+    rw [IsPGroup.iff_card]
+    refine ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd Nat.card_pos.ne' ?_⟩
+    intro q hq hqd
+    by_contra hqp
+    haveI := Fact.mk hq
+    obtain ⟨τ, hτ⟩ := exists_prime_orderOf_dvd_card' q hqd
+    set τ' : MulAut G := τ.1
+    have hτ' : orderOf τ' = q := by rw [← hτ]; exact Subgroup.orderOf_coe τ
+    let P := Subgroup.zpowers τ'
+    have hPK : P ≤ ρ.ker := (Subgroup.zpowers_le).mpr τ.2
+    have hP : IsPGroup q P := IsPGroup.of_card (n := 1) (by rw [Nat.card_zpowers, hτ', pow_one])
+    let C : Subgroup G :=
+      { carrier := {x | τ' x = x}
+        mul_mem' := by intro a b ha hb; simp only [Set.mem_setOf_eq] at *; rw [map_mul, ha, hb]
+        one_mem' := by simp
+        inv_mem' := by intro a ha; simp only [Set.mem_setOf_eq] at *; rw [map_inv, ha] }
+    have hCtop : C ⊔ Φ = ⊤ := by
+      rw [eq_top_iff]
+      intro g _
+      let S := {x : G // g⁻¹ * x ∈ Φ}
+      letI : MulAction P S :=
+        { smul := fun σ x => ⟨(σ : MulAut G) x.1, by
+            have := hker σ (hPK σ.2) x.1
+            have := Φ.mul_mem x.2 this
+            simpa [mul_assoc] using this⟩
+          one_smul := fun x => Subtype.ext rfl
+          mul_smul := fun a b x => Subtype.ext rfl }
+      have hcard : Nat.card S = Nat.card Φ :=
+        Nat.card_congr
+          { toFun := fun x => ⟨g⁻¹ * x.1, x.2⟩
+            invFun := fun y => ⟨g * y.1, by simpa using y.2⟩
+            left_inv := fun x => by ext; simp
+            right_inv := fun y => by ext; simp }
+      obtain ⟨k, hk⟩ := IsPGroup.iff_card.mp (hG.to_subgroup Φ)
+      have hnd : ¬ q ∣ Nat.card S := by
+        rw [hcard, hk]
+        intro h
+        exact hqp ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h))
+      obtain ⟨x, hx⟩ := hP.nonempty_fixed_point_of_prime_not_dvd_card S hnd
+      have hfix : τ' x.1 = x.1 := congrArg Subtype.val (hx ⟨τ', Subgroup.mem_zpowers τ'⟩)
+      have hxC : x.1 ∈ C := hfix
+      have hy : x.1⁻¹ * g ∈ Φ := by simpa using Φ.inv_mem x.2
+      have := Subgroup.mul_mem_sup hxC hy
+      simpa using this
+    have hC : C = ⊤ := frattini_nongenerating hCtop
+    have h1 : τ' = 1 := by
+      ext x
+      have : x ∈ C := hC ▸ Subgroup.mem_top x
+      exact this
+    rw [h1, orderOf_one] at hτ'
+    exact hq.one_lt.ne hτ'
+  refine ⟨ρ, hρ, hK, ?_⟩
   constructor
+  · intro h; exact solvable_of_surjective ρ.rangeRestrict_surjective
   · intro h
-    exact Group.isSolvable_of_surjective (OMA.P351704.rho G).rangeRestrict_surjective
-  · intro h
-    haveI : Group.IsNilpotent (OMA.P351704.rho G).ker :=
-      (OMA.P351704.ker_pgroup p G hG).isNilpotent
-    exact Group.isSolvable_of_ker_le_range (OMA.P351704.rho G).ker.subtype
-      (OMA.P351704.rho G).rangeRestrict
-      (by rw [MonoidHom.ker_rangeRestrict, Subgroup.range_subtype])
+    haveI : Group.IsNilpotent ρ.ker := hK.isNilpotent
+    exact solvable_of_ker_le_range ρ.ker.subtype ρ.rangeRestrict
+      (by
+        intro x hx
+        have hx' : x ∈ ρ.ker := by
+          rw [MonoidHom.mem_ker] at hx ⊢
+          exact congrArg Subtype.val hx
+        exact ⟨⟨x, hx'⟩, rfl⟩)

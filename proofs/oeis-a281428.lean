@@ -54,15 +54,13 @@ private theorem series (h₂ : IsUnit (2 : R)) (h₃ : IsUnit (3 : R)) :
   have hrel : (1 - u ^ 2) * c ^ 2 = 1 := by rw [hc', hw]
   have hdu : derivative R u = c ^ 2 := by
     have hd := congrArg (derivative R) hu'
-    simp only [map_add, derivative_pow, Derivation.leibniz, smul_eq_mul,
-      map_neg, show derivative R (3 : R⟦X⟧) = 0 from (derivative R).map_natCast 3, derivative_X, map_zero] at hd
+    simp [derivative_pow, Derivation.leibniz, show derivative R (3 : R⟦X⟧) = 0 from (derivative R).map_natCast 3, derivative_X] at hd
     have he : (3 : R⟦X⟧) * (derivative R u - c ^ 2) = 0 := by
       linear_combination -c ^ 2 * hd - 3 * derivative R u * hrel
     exact sub_eq_zero.mp ((h3.mul_left_cancel (c := (0 : R⟦X⟧))) (by simpa using he))
   have hdc : derivative R c = u * c ^ 5 := by
     have hd := congrArg (derivative R) hrel
-    simp only [Derivation.leibniz, smul_eq_mul, map_sub, Derivation.map_one_eq_zero,
-      derivative_pow, hdu] at hd
+    simp [Derivation.leibniz, Derivation.map_one_eq_zero, derivative_pow, hdu] at hd
     have he : (2 : R⟦X⟧) * (derivative R c - u * c ^ 5) = 0 := by
       linear_combination c * hd - 2 * derivative R c * hrel
     exact sub_eq_zero.mp ((h2.mul_left_cancel (c := (0 : R⟦X⟧))) (by simpa using he))
@@ -83,13 +81,11 @@ private theorem second (c s : R⟦X⟧)
   | succ k =>
     have hfirst : derivative R (c ^ (k + 1)) = C ((k : R) + 1) * (s * c ^ (k + 4)) := by
       rw [derivative_pow, hc, Nat.add_sub_cancel]
-      simp only [Nat.cast_add, Nat.cast_one, map_add, map_natCast, map_one, pow_add]
+      simp [map_natCast, pow_add]
       ring
     rw [hfirst]
-    simp only [Derivation.leibniz, smul_eq_mul, derivative_C, mul_zero, add_zero,
-      derivative_pow, hc, hs, show k + 4 - 1 = k + 3 by omega]
-    simp only [Int.cast_mul, Int.cast_add, Int.cast_natCast, Int.cast_ofNat, zsmul_eq_mul,
-      Nat.cast_add, Nat.cast_one, Nat.cast_ofNat, map_add, map_natCast, map_one, pow_add]
+    simp [Derivation.leibniz, derivative_C, derivative_pow, hc, hs, show k + 4 - 1 = k + 3 by omega]
+    simp [zsmul_eq_mul, map_natCast, pow_add]
     -- Pair the two factors of s before replacing their square.
     linear_combination ((k : R⟦X⟧) + 1) * ((k : R⟦X⟧) + 4) *
       c ^ k * c ^ 7 * hr
@@ -108,8 +104,7 @@ private theorem recurrence (c s : R⟦X⟧) (hc0 : constantCoeff c = 1)
     change constantCoeff ((D ^ (2 * n)) (derivative R (derivative R (c ^ k)))) = _
     rw [second c s hc hs hr]
     simp only [map_sub, map_zsmul, ih]
-    simp only [A, Int.cast_sub, Int.cast_mul, Int.cast_add,
-      Int.cast_ofNat, Int.cast_natCast, zsmul_eq_mul]
+    simp [A, Int.cast_sub, zsmul_eq_mul]
 
 end OMA.P_oeis_a281428
 
