@@ -69,11 +69,12 @@ export default async function Queue() {
             <ol className="q-flow">
               <Step tone="wait" n={checks?.queued ?? null} name="Waiting for a check" />
               <Step tone="work" n={checks?.running ?? null} name="Being checked" />
-              <Step tone={merger?.level === "down" ? "stop" : "wait"} n={s.merger?.waiting ?? null} name="Waiting to merge" />
+              <Step tone={merger?.level === "down" ? "stop" : "wait"} n={s.merger?.waiting ?? null} name="Passed, waiting to merge"
+                note={s.merger?.failed ? `${num(s.merger.failed)} failed check${s.merger.failed === 1 ? "" : "s"} also wait${s.merger.failed === 1 ? "s" : ""} for a verdict` : undefined} />
               <Step tone="done" n={merged.n} name="Merged" note={merged.note} />
             </ol>
             {s.merger?.ages && (
-              <SplitBar title="How long checked pull requests have waited" parts={AGE_LABELS.map((label, i) => ({ label, n: s.merger!.ages![i], tone: (["done", "wait", "late", "stop"] as const)[i] }))} />
+              <SplitBar title="How long they have waited to merge" parts={AGE_LABELS.map((label, i) => ({ label, n: s.merger!.ages![i], tone: (["done", "wait", "late", "stop"] as const)[i] }))} />
             )}
           </Lane>
 
@@ -91,7 +92,7 @@ export default async function Queue() {
             <div className="q-charts">
               <HourChart title="Pull requests merged per hour" hours={hours} pick={(h) => h.pr} tone="pr" shade={(h) => h.prStopped} />
               <HourChart title="Website files landed per hour" hours={hours} pick={(h) => h.site} tone="site" />
-              <HourChart title="Checked pull requests waiting" hours={hours} pick={(h) => h.waitPr} tone="pr" line />
+              <HourChart title="Pull requests waiting to merge" hours={hours} pick={(h) => h.waitPr} tone="pr" line />
               <HourChart title="Website files waiting" hours={hours} pick={(h) => h.waitSite} tone="site" line />
             </div>
             <p className="q-note">Red bands are hours when merging had stopped. Times are UTC, and the latest hour is still filling.</p>

@@ -20,7 +20,7 @@ take up to two minutes to appear. The displayed time is the sample time.
 
 **Alerts** go out for the two routes onto main only: once when one stops, once when it lands work again. "Stopped" means work is
 waiting and nothing has landed for 30 minutes (pull requests) or 60 (website files), or the merger has not reported for 30.
-The queue thresholds are five checked PRs and 50 website files. A recovery message requires a successful landing
+The queue thresholds are five passed PRs and 50 website files. A recovery message requires a successful landing
 after the alert. Pausing intake or reducing the backlog alone cannot trigger recovery. A refused message is retried
 at the next qualifying sample.
 

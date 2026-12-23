@@ -42,7 +42,7 @@ merger: deferring checkout copy (5710 MiB free, 6239 MiB needed with reserve)
 dedicated writer credits: 0/0 acknowledged`;
 const QUEUE = ["16:45:00", "16:20:00", "14:00:00", "02:35:33"].map((h) => `1\tsha\t1\turl\t2026-12-23T${h}Z\tsuccess\tcheck-proof #1\t`).join("\n");
 const sample = (o = {}) => ({ at: T("16:52:00"), checks: { at: T("16:41:00"), running: 9, queued: 47, open: 1 }, proposals: 3,
-  merger: { savedAt: T("16:50:43"), waiting: 268, busy: 0, slots: 43, lastMergeAt: T("15:38:47"), lowDisk: true, ages: null },
+  merger: { savedAt: T("16:50:43"), waiting: 268, busy: 0, slots: 43, lastMergeAt: T("15:38:47"), lowDisk: true, failed: null, ages: null },
   site: { live: true, waiting: 32315, landed: 19961, rejected: 69639, lastLandedAt: T("16:41:50"), creditOwed: 765 },
   ledger: { mainObservedAt: T("16:45:00"), creditCheck: { at: T("15:56:00"), red: false }, sender: { at: T("15:56:00"), red: false } }, ...o });
 const get = (s, k) => core.assess(s).flatMap((g) => g.items).find((c) => c.key === k);
@@ -58,7 +58,8 @@ test("the merger's log: times get their date from the save, also across midnight
   assert.equal(core.clockBefore("    file", T("16:00:00")), null);
   assert.deepEqual(core.mergerLine(STATUS), { waiting: 268, busy: 0, slots: 43, lowDisk: true });
   assert.equal(core.mergerLine("nothing"), null);
-  assert.deepEqual(core.waitAges(QUEUE, T("16:52:00")), [1, 1, 1, 1]);
+  const failed = QUEUE.split("\n")[0].replace("success", "failure");
+  assert.deepEqual(core.waiting(`${QUEUE}\n${failed}\n`, T("16:52:00")), { passed: 4, failed: 1, ages: [1, 1, 1, 1] });
 });
 
 test("a merge is new once: by its line in the log, and by its time once that line is gone", () => {
@@ -77,7 +78,7 @@ test("the stall of 23 Dec: slow at 20 minutes, stopped at 30, with what the merg
   assert.equal(get(at({}, T("15:59:00")), "merger").level, "slow");
   const c = get(at({}, T("16:09:00")), "merger");
   assert.equal(c.level, "down");
-  assert.match(c.text, /No merge since 15:38 UTC \(30 minutes\)\. 268 checked pull requests are waiting, 0 of 43 slots busy\. It says it is short of disk/);
+  assert.match(c.text, /No merge since 15:38 UTC \(30 minutes\)\. 268 pull requests that passed are waiting to merge, 0 of 43 slots busy\. It says it is short of disk/);
   assert.equal(core.headline(core.assess(sample())).text, "Pull request merger stopped");
 });
 
@@ -145,7 +146,7 @@ test("the collector: one sample per five minutes, merges counted once, one alert
   globalThis.__others = { others: [{ kind: "proposal" }, { kind: "batch" }] };
   globalThis.__counts = { queued: 32315, landed: 3, rejected: 7, credit_owed: 1 };
   globalThis.__ledger = { main: { observed_at: iso(T("16:45:00")) }, credit_check: null, sender: null };
-  const run = async (t, log = `14:59:00 merger: started\n${VLOG}`) => { files = { saved: String(t / 1000), "status.txt": STATUS, "vlog.txt": log, "queue.tsv": QUEUE }; Date.now = () => t; return runOpsSample(t); };
+  const run = async (t, log = `14:59:00 merger: started\n${VLOG}`) => { files = { saved: String(t / 1000), "status.txt": STATUS, "vlog.txt": log, "queue.tsv": Array(67).fill(QUEUE).join("\n") }; Date.now = () => t; return runOpsSample(t); };
   const n = (b, k) => db.prepare("SELECT n FROM ops_counts WHERE bucket = ? AND k = ?").get(b, k)?.n;
   const err = console.error; console.error = () => {};
   try {

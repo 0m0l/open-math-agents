@@ -25,7 +25,7 @@ export const LIMITS = {
 /** What one run of the collector saw. Every part is null when its source could not be read: never a guess. */
 export type Sample = {
   at: number;
-  merger: { savedAt: number; waiting: number; busy: number; slots: number; lastMergeAt: number | null; lowDisk: boolean; ages: number[] | null } | null;
+  merger: { savedAt: number; waiting: number; busy: number; slots: number; lastMergeAt: number | null; lowDisk: boolean; failed: number | null; ages: number[] | null } | null;
   checks: { at: number; running: number; queued: number | null; open: number | null } | null;
   site: { live: boolean; waiting: number; landed: number; rejected: number; lastLandedAt: number | null; creditOwed: number } | null;
   ledger: { mainObservedAt: number | null; creditCheck: { at: number; red: boolean } | null; sender: { at: number; red: boolean } | null } | null;
@@ -74,16 +74,19 @@ export function mergerLine(status: string): { waiting: number; busy: number; slo
 }
 
 export const AGE_LABELS = ["Under 15 min", "15 to 60 min", "1 to 6 hours", "Over 6 hours"] as const;
-/** How long the merger's waiting results have waited (queue.tsv, 5th column: when the check finished). */
-export function waitAges(queueTsv: string, now: number): number[] {
-  const out = [0, 0, 0, 0];
+/** The merger's finished checks (queue.tsv: 5th column when the check finished, 6th its result): how long those that passed
+ *  have waited, and how many failed ones still wait for their verdict. */
+export function waiting(queueTsv: string, now: number): { passed: number; failed: number; ages: number[] } {
+  const ages = [0, 0, 0, 0];
+  let failed = 0;
   for (const line of queueTsv.split("\n")) {
-    const t = Date.parse(line.split("\t")[4] ?? "");
+    const col = line.split("\t"), t = Date.parse(col[4] ?? "");
     if (Number.isNaN(t)) continue;
+    if (col[5]?.trim() !== "success") { failed++; continue; }
     const min = (now - t) / MIN;
-    out[min < 15 ? 0 : min < 60 ? 1 : min < 360 ? 2 : 3]++;
+    ages[min < 15 ? 0 : min < 60 ? 1 : min < 360 ? 2 : 3]++;
   }
-  return out;
+  return { passed: ages.reduce((a, b) => a + b, 0), failed, ages };
 }
 
 const hhmm = (t: number) => new Date(t).toISOString().slice(11, 16);
@@ -106,7 +109,7 @@ function mergerStatus(s: Sample): Component {
   if (!m) return { ...c, level: "unknown", text: "Its saved state could not be read." };
   const silent = (s.at - m.savedAt) / MIN;
   if (silent >= LIMITS.mergerSilent.down) return { ...c, level: "down", text: `It last reported ${spell(s.at - m.savedAt)} ago.` };
-  const queue = `${n(m.waiting)} checked pull request${m.waiting === 1 ? " is" : "s are"} waiting`;
+  const queue = `${n(m.waiting)} pull request${m.waiting === 1 ? " that passed is" : "s that passed are"} waiting to merge`;
   const disk = m.lowDisk ? " It says it is short of disk space." : "";
   // (no merge in the whole saved log: nothing says since when, so the log is not proof of a stall)
   const gap = m.lastMergeAt === null ? null : (s.at - m.lastMergeAt) / MIN;
