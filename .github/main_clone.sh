@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# Main's clone for the other jobs, as a workflow artifact (oma-ws-clone): main-clone.yml makes one every two hours,
+# batch-pr.yml starts from the newest. An artifact, not a cache: one clone is 5.6 GB and the repository's caches may hold
+# 10 GB, 3.6 GB of them taken, so a newer save could only replace the last one, never stand beside it (23 Dec).
+#   take   $WS from the newest usable artifact. Usable: not expired, and made by a finished, successful run of
+#          main-clone.yml on this repository's main (asked of GitHub: any workflow, a fork's too, can give an artifact that
+#          name). Outputs ok=1, restored=oma-ws-v1-<its day> (what tools/ws_cache_fetch.sh calls a save). Anything wrong:
+#          no output, $WS untouched, exit 0: the job goes on as if there were none
+#   pause  the wait for this run's time (two hours after the last)
+#   goal   main's tip as GitHub's REST API gives it, asked before the fetch (output tip)
+#   steps  main brought nearer when a whole fetch is refused: a few hours of main at a time, each kept
+#   check  the clone, before it is given to anyone: main holds TIP, whole, no credential, few packs
+#   tar    $WS/.git into $OUT
+#   drop   this workflow's artifacts beyond this run's and the last usable one, once this run's is listed
+set -uo pipefail
+WS=${WS:-/mnt/oma/ws}; NAME=oma-ws-clone; REF=refs/remotes/origin/main; P=$WS/.git/objects/pack
+out() { [[ -n ${GITHUB_OUTPUT:-} ]] && echo "$1" >> "$GITHUB_OUTPUT"; return 0; }
+say() { echo "main's clone: $*"; }
+# (the clone read with no network: never a lazy fetch, and bounded)
+g() { GIT_NO_LAZY_FETCH=1 timeout -k 10 "${GT:-60}" git -C "$WS" -c gc.auto=0 -c maintenance.auto=false "$@"; }
+npacks() { find "$P" -maxdepth 1 -name '*.pack' 2> /dev/null | wc -l; }
+# "<id> <bytes> <made, epoch s> <its run>" of the artifacts of that name still there, newest first
+list() {
+  timeout -k 10 60 gh api "repos/$REPO/actions/artifacts?name=$NAME&per_page=30" --jq \
+    '.artifacts[] | select(.name == "'$NAME'" and .expired == false) | "\(.id) \(.size_in_bytes) \(.created_at | sub("\\.[0-9]+"; "") | fromdateiso8601) \(.workflow_run.id)"' |
+    grep -E '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$' | sort -k3,3nr
+}
+# <run> [done]: is it a run of main-clone.yml on this repository's main (done: finished, and successful)
+ours() {
+  local got; [[ $1 =~ ^[0-9]+$ ]] || return 1
+  got=$(timeout -k 10 60 gh api "repos/$REPO/actions/runs/$1" --jq \
+    '"\(.path | sub("@(refs/heads/)?main$"; "")) \(.head_branch) \(.event) \(.repository.full_name) \(.head_repository.full_name) \(.conclusion)"') || return 1
+  [[ $got =~ ^\.github/workflows/main-clone\.yml\ main\ (schedule|workflow_dispatch|push)\ ([^ ]+)\ ([^ ]+)\ ([a-z_]+)$ ]] || return 1
+  [[ ${BASH_REMATCH[2]} == "$REPO" && ${BASH_REMATCH[3]} == "$REPO" && ( ${2:-} != done || ${BASH_REMATCH[4]} == success ) ]]
+}
+# is $WS the clone a job makes itself, whole: ws_cache_fetch.sh's own tests, and nothing of a credential or a hook in it
+intact() {
+  local c; WHY="not that clone (origin, filter, shallow, HEAD or index)"
+  [[ $(g remote get-url origin 2> /dev/null) == "https://github.com/$REPO" && $(g config remote.origin.promisor) == true && $(g config remote.origin.partialclonefilter) == blob:none &&
+     $(g rev-parse --is-shallow-repository 2> /dev/null) == false && $(g symbolic-ref -q HEAD) == refs/heads/main && ! -e $WS/.git/index ]] || return 1
+  WHY="a credential, a redirection or a hook in it"
+  c=$(g config --local --name-only --list) || return 1
+  ! grep -qiE 'extraheader|credential|insteadof|include|hookspath|sshcommand|proxy|fsmonitor' <<< "$c" && ! grep -qiE 'authorization|x-access-token|://[^/]*@' "$WS/.git/config" || return 1
+  [[ -z $(find "$WS/.git/hooks" -type f ! -name '*.sample' 2> /dev/null) ]] || return 1
+  WHY="main, its tree or its history cannot be read"
+  g rev-parse -q --verify "$REF^{commit}" > /dev/null 2>&1 && GT=90 g ls-tree -r -t --full-tree "$REF" > /dev/null 2>&1 && GT=150 g rev-list --first-parent --count "$REF" > /dev/null 2>&1
+}
+
+# (one file out of a zip of over 4 GB, its checksum checked at the end)
+export UNZIP='import shutil, sys, zipfile
+shutil.copyfileobj(zipfile.ZipFile(sys.argv[1]).open("ws.tar.zst"), sys.stdout.buffer, 1 << 22)'
+take() {
+  local got id size at run z=$RUNNER_TEMP/$NAME.zip tried=0 free t0 to=$WS
+  got=$(list) || { say "no artifact, or the list could not be read"; return 0; }
+  while read -r id size at run; do
+    (( ++tried <= 6 )) || break
+    ours "$run" done || { say "artifact $id not used: run $run is not a finished main-clone.yml on main"; continue; }
+    # (room for the archive and for the clone out of it, about 1.4 times as big)
+    free=$(df -PB1 "$RUNNER_TEMP" "$(dirname "$to")" | awk 'NR > 1 && (m == "" || $4 < m) { m = $4 } END { printf "%.0f", m }')
+    (( free > size * 27 / 10 )) || { say "artifact $id not used: $free bytes free for one of $size"; return 0; }
+    # (beside $WS, moved there only once it is whole: a step cut off here leaves nothing for the cache's restore to mix with.
+    # A download or an archive cut short: Python, zstd and tar each refuse it)
+    t0=$(date +%s); WS=$to.art; WHY="it could not be downloaded"; rm -rf "${to:?}.art"; mkdir -p "$to.art"
+    if timeout -k 10 420 gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" && WHY="it could not be unpacked" &&
+       timeout -k 10 240 bash -o pipefail -c 'python3 -I -c "$UNZIP" "$1" | zstd -dq | tar --no-same-owner -xf - -C "$2"' _ "$z" "$to.art" &&
+       intact && rm -rf "${to:?}" && mv -T "$to.art" "$to"; then
+      rm -f "$z"; out "restored=oma-ws-v1-$(date -u -d "@$at" +%Y%m%d)"; out ok=1
+      say "from artifact $id, $size bytes, made $(date -u -d "@$at" +%FT%TZ) by run $run, in $(( $(date +%s) - t0 ))s"; return 0
+    fi
+    rm -rf "$z" "${to:?}.art"; echo "::warning title=main's clone::artifact $id not used: $WHY"
+    return 0   # (not the one before it: the time is better spent on the cache)
+  done <<< "$got"
+  say "no usable artifact"
+}
+
+# wait until START (epoch, given by the run before), or until someone asks for a clone now: another run of this workflow
+# waits behind this one. Then due=1, but for a scheduled run when the last clone is under 45 minutes old
+pause() {
+  local now others got id at run
+  now=$(date +%s)
+  if [[ ${START:-} =~ ^[0-9]{10}$ ]] && (( START - now <= 10800 )); then
+    while now=$(date +%s); (( now < START )); do
+      others=$(timeout 60 gh api "repos/$REPO/actions/workflows/main-clone.yml/runs?per_page=10" --jq "[.workflow_runs[] | select(.id != $RUN_ID and (.status == \"pending\" or .status == \"queued\"))] | length") || others=0
+      if [[ $others =~ ^[1-9] ]]; then say "another run waits behind this one: no more waiting"; break; fi
+      sleep "$(( START - now < 180 ? START - now : 180 ))"
+    done
+  elif [[ $EVENT == schedule ]] && got=$(list); then
+    while read -r id _ at run; do
+      (( now - at < 2700 )) || break
+      if ours "$run" done; then say "artifact $id is $(( (now - at) / 60 )) min old: none due"; return 0; fi
+    done <<< "$got"
+  fi
+  out due=1
+}
+
+goal() {
+  local t k
+  for k in 1 2 3; do
+    t=$(timeout 60 gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha) && [[ $t =~ ^[0-9a-f]{40}$ ]] && { out "tip=$t"; say "main is at $t"; return 0; }
+    sleep $(( k * 20 ))
+  done
+  echo "::error title=main-clone::main's tip could not be read"; return 1
+}
+
+steps() {
+  local at cur sha step=21600 misses=0 end=$(( SECONDS + 1500 )) tips
+  at=$(g log -1 --format=%ct "$REF") || return 0
+  # (GitHub's list of the last day's pushes to main: every "after" is a commit main was at)
+  tips=$(timeout 180 gh api --paginate "repos/$REPO/activity?ref=refs/heads/main&time_period=day&per_page=100" --jq \
+    '.[] | "\(.timestamp | sub("\\.[0-9]+"; "") | fromdateiso8601) \(.after)"' | grep -E '^[0-9]{10} [0-9a-f]{40}$' | sort -n) || return 0
+  while (( SECONDS < end && misses < 6 )); do
+    cur=""; sha=""; read -r cur sha < <(awk -v a="$at" -v s="$step" '$1 > a && (!n || $1 <= a + s) { n = 1; r = $0 } END { print r }' <<< "$tips")
+    [[ -n $sha ]] || break
+    if timeout -k 20 600 git -C "$WS" -c gc.auto=0 -c maintenance.auto=false -c protocol.version=2 fetch -q --no-tags --no-write-fetch-head \
+         --negotiation-tip="$REF" origin "$sha:$REF"; then
+      at=$cur; misses=0; say "a step to $sha, main of $(date -u -d "@$cur" +%FT%TZ)"
+    else
+      misses=$(( misses + 1 )); step=$(( step > 3600 ? step / 2 : 3600 )); say "a step refused ($misses): the next one is $(( step / 60 )) min of main"; sleep $(( 45 + RANDOM % 30 ))
+    fi
+  done
+}
+
+# the packs of the refreshes in one (each adds a pack; ws_cache_fetch.sh refuses a clone of more than 30): the biggest stays
+fold() {
+  local small n f
+  small=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | sed 1d | cut -d' ' -f2)
+  n=$(GT=900 g pack-objects -q --stdin-packs --window-memory=256m "$P/pack" <<< "$small") && [[ $n =~ ^[0-9a-f]{40}$ && -s $P/pack-$n.idx ]] || return 1
+  : > "$P/pack-$n.promisor"   # (what a blob-less clone's pack lacks is GitHub's to give)
+  while read -r f; do
+    f=${f%.pack}; [[ $f =~ ^pack-[0-9a-f]{40}$ && $f != "pack-$n" ]] || continue
+    rm -f -- "${P:?}/$f".{idx,rev,promisor,pack}
+  done <<< "$small"
+  rm -f -- "${P:?}/multi-pack-index"; say "$(wc -l <<< "$small") packs folded into one"
+}
+
+check() {
+  local n r; WHY=""
+  [[ ${TIP:-} =~ ^[0-9a-f]{40}$ ]] || { echo "::error title=main-clone::no tip to check against"; return 1; }
+  n=$(npacks); (( n <= ${FOLD_OVER:-12} )) || fold || say "the packs could not be folded"
+  intact || { echo "::error title=main-clone::not given out: $WHY"; return 1; }
+  for r in refs/heads/main "$REF"; do
+    GT=120 g merge-base --is-ancestor "$TIP" "$r" 2> /dev/null || { echo "::error title=main-clone::not given out: $r does not hold $TIP, where main was before the fetch"; return 1; }
+  done
+  n=$(npacks); (( n <= 20 )) || { echo "::error title=main-clone::not given out: $n packs"; return 1; }
+  say "whole, main at $(g rev-parse refs/heads/main), $n packs, $(du -sb "$WS/.git" | cut -f1) bytes"; out ok=1
+}
+
+tar_() {
+  local t0; t0=$(date +%s)
+  timeout -k 10 900 bash -o pipefail -c 'tar -C "$1" -cf - .git | zstd -T0 -q -c > "$2"' _ "$WS" "$OUT" && zstd -tq "$OUT" || { echo "::error title=main-clone::the archive could not be made"; return 1; }
+  say "$(stat -c %s "$OUT") bytes in $(( $(date +%s) - t0 ))s"
+}
+
+drop() {
+  local got="" k id run n=0 kept=0
+  for k in 1 2 3; do got=$(list) && grep -q " $RUN_ID\$" <<< "$got" && break; got=""; sleep 10; done
+  [[ -n $got ]] || { echo "::warning title=main-clone::this run's artifact is not listed: nothing dropped"; return 0; }
+  while read -r id _ _ run; do
+    [[ $run != "$RUN_ID" ]] || continue
+    if (( ! kept )) && ours "$run" done; then kept=1; continue; fi
+    (( kept )) && ours "$run" || continue   # (never before the last usable one is known, and never another workflow's)
+    timeout 30 gh api -X DELETE "repos/$REPO/actions/artifacts/$id" > /dev/null 2>&1 && n=$(( n + 1 ))
+  done <<< "$got"
+  say "this run's artifact is listed; older ones dropped: $n"
+}
+
+case ${1:-} in take|pause|goal|steps|check|drop) "$1" ;; tar) tar_ ;; *) echo "usage: main_clone.sh take|pause|goal|steps|check|tar|drop" >&2; exit 2 ;; esac

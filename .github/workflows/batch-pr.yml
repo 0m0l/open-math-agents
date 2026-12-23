@@ -409,9 +409,22 @@ jobs:
       - name: The day of main's cached clone
         id: ws_day
         run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      # First, the clone main-clone.yml gives out every two hours (the artifact oma-ws-clone, .github/main_clone.sh): the
+      # day's save is too old within hours (23 Dec: main moves on by about 500 commits an hour, 1 GB a day, and the 200 s
+      # below bring two or three hours of it). It goes on through the same checks and fetch. None, not a good one, or the
+      # repository variable MAIN_CLONE_ARTIFACT=0: the day's save, as before; a job that started from it saves none
+      - name: Main's clone from main-clone's artifact
+        id: ws_art
+        if: ${{ steps.stagger.outputs.past != '1' && vars.MAIN_CLONE_ARTIFACT != '0' }}
+        continue-on-error: true
+        timeout-minutes: 17
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash .github/main_clone.sh take
       - uses: actions/cache/restore@v4
         id: ws_cache
-        if: ${{ steps.stagger.outputs.past != '1' }}
+        if: ${{ steps.stagger.outputs.past != '1' && steps.ws_art.outputs.ok != '1' }}
         continue-on-error: true
         timeout-minutes: 10
         with:
@@ -428,11 +441,11 @@ jobs:
         # instead timed out twice under the same 429s, exit 124. One ws-cache= line per job: fetch-ok, fetch-retried-ok,
         # stale-kept, damaged or unusable)
         id: ws_reuse
-        if: ${{ steps.ws_cache.outputs.cache-matched-key != '' }}
+        if: ${{ steps.ws_art.outputs.ok == '1' || steps.ws_cache.outputs.cache-matched-key != '' }}
         continue-on-error: true
         timeout-minutes: 17
         env:
-          RESTORED: ${{ steps.ws_cache.outputs.cache-matched-key }}
+          RESTORED: ${{ steps.ws_art.outputs.restored || steps.ws_cache.outputs.cache-matched-key }}
           # (one try of 180 s: 23 Dec, three lanes' tries were all refused or cut off, 343-535 s each)
           WS_FETCH_BUDGET: "200"
           TODAY: ${{ steps.ws_day.outputs.day }}
@@ -480,7 +493,7 @@ jobs:
       # restored clone kept stale, Main's clone from the cache: its main is not today's)
       - name: Room for main's cached clone
         id: ws_room
-        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && steps.ws_reuse.outputs.stale != '1' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        if: ${{ steps.ws_art.outputs.ok != '1' && steps.ws_cache.outputs.cache-hit != 'true' && steps.ws_reuse.outputs.stale != '1' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 12
         env:
