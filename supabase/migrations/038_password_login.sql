@@ -81,7 +81,9 @@ create trigger oma_auth_sessions_way before insert on oma_auth_sessions
 
 -- A GitHub name can be given up and taken by somebody else, and what is credited here is kept by name. The first GitHub
 -- user id that signs in under a name keeps it here: another id signs in as usual, but its login carries no name, so it claims
--- no profile and is shown no data kept by name. To give a name to its new holder, once checked by hand: delete its row.
+-- no profile and is shown no data kept by name. To give a name to an id, once checked by hand (it counts from that id's next
+-- login): update oma_github_names set subject = '<GitHub user id>' where name = '<name, lower case>';
+-- Do not delete the row: the next id to log in under the name, whoever it is, would keep it.
 create table if not exists oma_github_names (
   name text primary key check (name = lower(name)),
   subject text not null,
