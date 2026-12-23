@@ -49,6 +49,19 @@ export function kindOf(p: QueuePr): QueueKind | null {
   return /\.R\d+\.H\d+$/.test(m[2]) ? "step" : "proof";
 }
 
+/** Related PRs already match the exact task ID. A proof may be waiting for its missing statement. */
+export function taskSubmissions(rows: readonly QueuePr[], needsStatement: boolean) {
+  let first: QueuePr | undefined, latest: QueuePr | undefined;
+  for (const row of rows) {
+    const kind = kindOf(row);
+    if (row.st === "rejected" || (needsStatement ? kind !== "statement"
+      : kind !== "proof" && kind !== "disproof" && kind !== "step")) continue;
+    if (!first || row.pr < first.pr) first = row;
+    if (!latest || row.pr > latest.pr) latest = row;
+  }
+  return first && latest ? (first.pr === latest.pr ? [first] : [first, latest]) : [];
+}
+
 export function formatDuration(minutes: number): string {
   if (minutes < 90) return `${minutes} min`;
   const hours = Math.round(minutes / 60);

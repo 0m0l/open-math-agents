@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { etaMinutes, queuePlace, recentQueue, snapshotRemaining } from "../lib/queueplace.ts";
+import { etaMinutes, queuePlace, recentQueue, snapshotRemaining, taskSubmissions } from "../lib/queueplace.ts";
 
 const at = "2026-12-09T12:00:00.000Z";
 const now = Date.parse("2026-12-09T12:00:00.000Z");
@@ -148,4 +148,19 @@ test("invalid pace and malformed publication time cannot produce an estimate", (
   for (const rate of [NaN, Infinity]) assert.equal(etaMinutes(rate, 3), null);
   const p = { pr: 5, id: "X", by: "abc", since: at };
   assert.deepEqual(queuePlace({ ...list([p]), at: "invalid" }, p, now), {});
+});
+
+test("the task notice only suggests PRs for the work currently needed", () => {
+  const proof = { pr: 3, kind: "proof" };
+  const statement = { pr: 2, f: "statements/A.lean" };
+  const disproof = { pr: 8, kind: "disproof" };
+  const rows = Object.freeze([disproof, statement, { pr: 4, kind: "proof" }, proof,
+    { pr: 9, kind: "proof", st: "rejected" }, { pr: 10 }, { pr: 11, kind: "reduction" }]);
+  assert.deepEqual(taskSubmissions([proof], true), []);
+  assert.deepEqual(taskSubmissions([statement], false), []);
+  assert.deepEqual(taskSubmissions(rows, true), [statement]);
+  assert.deepEqual(taskSubmissions(rows, false), [proof, disproof]);
+  const step = { pr: 12, f: "proofs/X.R1.H2.lean" };
+  assert.deepEqual(taskSubmissions([step], false), [step]);
+  assert.deepEqual(taskSubmissions([], false), []);
 });
