@@ -1,12 +1,15 @@
 import FormalConjectures.ErdosProblems.«633»
 
 /-!
-Based on the accepted upstream proof and @ashikul's shared barycentric-membership
+Based on the accepted upstream proof (original solution by @ArcaneSgtPepper) and @ashikul's shared barycentric-membership
 lemma in https://github.com/lefttosolve2/open-math-agents/pull/174646.
 This version additionally combines the containment inequalities and clears the
 positive common denominator before polynomial arithmetic.
+For upright tiles, clip the grid indices to the last row. The same coordinate
+formula then covers both the ordinary cells and the outer boundary.
 -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/2dbb70a9b968e4c145daed15a1a8611cc9003d53/proofs/Erdos633.IsCuttable.sq.lean (via LTS Wiki)
 open Affine
 open scoped Congruent EuclideanGeometry
 
@@ -127,30 +130,17 @@ theorem OMA.solution : type_of% @Erdos633.IsCuttable.sq := by
         rw [Simplex.setInterior_map]
         exact ⟨b T s t, (mems T _).1.2 ⟨s, t, hs, ht, hst, rfl⟩, by rw [hfb, ← hx', ← hy']⟩
       by_cases h1 : (X - i) + (Y - j) ≤ 1
-      · by_cases h2 : i + j < n
-        · exact mk i j (by omega) (by omega) (X - i) (Y - j) (by linarith) (by linarith) h1
-            (by simp only [r, α, X, if_pos h2]; field_simp; ring)
-            (by simp only [r, β, Y, if_pos h2]; field_simp; ring)
-        · have : (n : ℝ) ≤ i + j := by exact_mod_cast not_lt.1 h2
-          have hXi : X = i := by linarith
-          have hYj : Y = j := by linarith
-          have hij : i + j = n := by
-            have : i + j ≤ n := by exact_mod_cast (show ((i + j : ℕ) : ℝ) ≤ n by push_cast; linarith)
-            omega
-          rcases Nat.eq_zero_or_pos i with hi0 | hipos
-          · have h6 : 0 + (n - 1) < n := by omega
-            have h7 : ((n - 1 : ℕ) : ℝ) + 1 = n := by exact_mod_cast (show n - 1 + 1 = n by omega)
-            have hjn : (j : ℝ) = n := by exact_mod_cast (show j = n by omega)
-            exact mk 0 (n - 1) (by omega) (by omega) 0 1 le_rfl zero_le_one (by norm_num)
-              (by simp only [r, α, if_pos h6]; simp; have : (n : ℝ) * x = 0 := by dsimp [X] at hXi; rw [hi0] at hXi; simpa using hXi
-                  nlinarith)
-              (by simp only [r, β, if_pos h6]; field_simp; have : (n : ℝ) * y = n := by dsimp [Y] at hYj; linarith
-                  linarith)
-          · have h6 : (i - 1) + j < n := by omega
-            have h7 : ((i - 1 : ℕ) : ℝ) + 1 = i := by exact_mod_cast (show i - 1 + 1 = i by omega)
-            exact mk (i - 1) j (by omega) (by omega) 1 0 zero_le_one le_rfl (by norm_num)
-              (by simp only [r, α, if_pos h6]; field_simp; nlinarith [show (n : ℝ) * x = i by exact hXi])
-              (by simp only [r, β, if_pos h6]; field_simp; nlinarith [show (n : ℝ) * y = j by exact hYj])
+      · -- Clamp the cell to the last upright row, even at a vertex of the outer edge.
+        obtain ⟨a, c, h2, ha, hc, h⟩ : ∃ a c : ℕ, a + c < n ∧ a ≤ i ∧ c ≤ j ∧
+            (a + c = i + j ∨ a + c + 1 = n) :=
+          ⟨min i (n - 1), min j (n - 1 - i), by omega⟩
+        have ha' : (a : ℝ) ≤ i := by exact_mod_cast ha
+        have hc' : (c : ℝ) ≤ j := by exact_mod_cast hc
+        have h' : (a : ℝ) + c = i + (j : ℝ) ∨ (a : ℝ) + c + 1 = n := by exact_mod_cast h
+        exact mk a c (by omega) (by omega) (X - a) (Y - c) (by linarith) (by linarith)
+          (by rcases h' with h' | h' <;> linarith)
+          (by simp only [r, α, X, if_pos h2]; field_simp; ring)
+          (by simp only [r, β, Y, if_pos h2]; field_simp; ring)
       · have h2 : i + j + 2 ≤ n := by
           have : i + j + 1 < n := by exact_mod_cast (show ((i + j + 1 : ℕ) : ℝ) < n by push_cast; linarith)
           omega

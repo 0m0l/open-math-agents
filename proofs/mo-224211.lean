@@ -7,7 +7,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_224211.main := by
   constructor
   · intro d hd hne
     have hlt : d < 1 := lt_of_le_of_ne hd.2 hne
-    have hprod := mul_pos (sub_pos.mpr hlt) (show 0 < 3 - d by linarith)
     unfold model
     nlinarith
   · intro r
@@ -18,10 +17,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_224211.main := by
     have general : generalUpdate values r (1/2) ∅ (values 0) (values 1) = ∅ := by
       norm_num [generalUpdate, old, next]
     refine ⟨1, 7/8, rfl, ?_, ?_, ?_, ?_, ?_⟩
-    · simp [allowed]
+    · tauto
     · cases r <;> norm_num [generalAllowed, forbidden, old, next]
-    · rw [basic, general]
-      simp
+    · simp_all
     · rw [basic]
       norm_num [allowed, dominates, next, test]
     · cases r <;> norm_num [general, generalAllowed, forbidden, next, test]

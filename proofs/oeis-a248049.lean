@@ -4,75 +4,76 @@ import Mathlib
 namespace A248049Proof
 
 open Filter Topology
+open OMA.S_oeis_a248049
 
 private lemma frame_pos (n : ℕ) :
-    0 < (OMA.S_oeis_a248049.frame n).1 ∧
-    0 < (OMA.S_oeis_a248049.frame n).2.1 ∧
-    0 < (OMA.S_oeis_a248049.frame n).2.2.1 ∧
-    0 < (OMA.S_oeis_a248049.frame n).2.2.2 := by
+    0 < (frame n).1 ∧
+    0 < (frame n).2.1 ∧
+    0 < (frame n).2.2.1 ∧
+    0 < (frame n).2.2.2 := by
   induction n with
   | zero =>
-    simp [OMA.S_oeis_a248049.frame]
+    simp [frame]
   | succ n ih =>
     rcases ih with ⟨hw, hx, hy, hz⟩
-    dsimp [OMA.S_oeis_a248049.frame]
+    dsimp [frame]
     refine ⟨hx, hy, hz, ?_⟩
     positivity
 
-private lemma term_pos (n : ℕ) : 0 < OMA.S_oeis_a248049.term n := by
-  rw [OMA.S_oeis_a248049.term]
+private lemma term_pos (n : ℕ) : 0 < term n := by
+  rw [term]
   exact_mod_cast (frame_pos n).1
 
 private lemma term_rec (n : ℕ) :
-    OMA.S_oeis_a248049.term (n + 4) =
-      (OMA.S_oeis_a248049.term (n + 1) + OMA.S_oeis_a248049.term (n + 2)) *
-      (OMA.S_oeis_a248049.term (n + 2) + OMA.S_oeis_a248049.term (n + 3)) /
-      OMA.S_oeis_a248049.term n := by
-  have h1 : OMA.S_oeis_a248049.term (n + 1) = ((OMA.S_oeis_a248049.frame n).2.1 : ℝ) := by
-    simp [OMA.S_oeis_a248049.term, OMA.S_oeis_a248049.frame]
-  have h2 : OMA.S_oeis_a248049.term (n + 2) = ((OMA.S_oeis_a248049.frame n).2.2.1 : ℝ) := by
-    simp [OMA.S_oeis_a248049.term, OMA.S_oeis_a248049.frame]
-  have h3 : OMA.S_oeis_a248049.term (n + 3) = ((OMA.S_oeis_a248049.frame n).2.2.2 : ℝ) := by
-    simp [OMA.S_oeis_a248049.term, OMA.S_oeis_a248049.frame]
-  have h4 : OMA.S_oeis_a248049.term (n + 4) =
-      ((((OMA.S_oeis_a248049.frame n).2.1 + (OMA.S_oeis_a248049.frame n).2.2.1) *
-        ((OMA.S_oeis_a248049.frame n).2.2.1 + (OMA.S_oeis_a248049.frame n).2.2.2) /
-        (OMA.S_oeis_a248049.frame n).1 : ℚ) : ℝ) := by
-    simp [OMA.S_oeis_a248049.term, OMA.S_oeis_a248049.frame]
-  rw [h4, h1, h2, h3, OMA.S_oeis_a248049.term]
+    term (n + 4) =
+      (term (n + 1) + term (n + 2)) *
+      (term (n + 2) + term (n + 3)) /
+      term n := by
+  have h1 : term (n + 1) = ((frame n).2.1 : ℝ) := by
+    simp [term, frame]
+  have h2 : term (n + 2) = ((frame n).2.2.1 : ℝ) := by
+    simp [term, frame]
+  have h3 : term (n + 3) = ((frame n).2.2.2 : ℝ) := by
+    simp [term, frame]
+  have h4 : term (n + 4) =
+      ((((frame n).2.1 + (frame n).2.2.1) *
+        ((frame n).2.2.1 + (frame n).2.2.2) /
+        (frame n).1 : ℚ) : ℝ) := by
+    simp [term, frame]
+  rw [h4, h1, h2, h3, term]
   push_cast
   rfl
 
-private noncomputable def L (n : ℕ) : ℝ := Real.log (OMA.S_oeis_a248049.term n)
+private noncomputable def L (n : ℕ) : ℝ := Real.log (term n)
 
 private noncomputable def d (n : ℕ) : ℝ := L (n + 1) - L n
 
 private noncomputable def eps (n : ℕ) : ℝ :=
-  Real.log (1 + OMA.S_oeis_a248049.term (n + 1) / OMA.S_oeis_a248049.term (n + 2)) +
-  Real.log (1 + OMA.S_oeis_a248049.term (n + 2) / OMA.S_oeis_a248049.term (n + 3))
+  Real.log (1 + term (n + 1) / term (n + 2)) +
+  Real.log (1 + term (n + 2) / term (n + 3))
 
 private lemma eps_pos (n : ℕ) : 0 < eps n := by
-  have h1 : 0 < OMA.S_oeis_a248049.term (n + 1) / OMA.S_oeis_a248049.term (n + 2) :=
+  have h1 : 0 < term (n + 1) / term (n + 2) :=
     div_pos (term_pos _) (term_pos _)
-  have h2 : 0 < OMA.S_oeis_a248049.term (n + 2) / OMA.S_oeis_a248049.term (n + 3) :=
+  have h2 : 0 < term (n + 2) / term (n + 3) :=
     div_pos (term_pos _) (term_pos _)
   exact add_pos (Real.log_pos (by linarith)) (Real.log_pos (by linarith))
 
 private lemma L_rec (n : ℕ) : L (n + 4) - L (n + 3) - L (n + 2) + L n = eps n := by
-  have h0 : 0 < OMA.S_oeis_a248049.term n := term_pos n
-  have h2 : 0 < OMA.S_oeis_a248049.term (n + 2) := term_pos (n + 2)
-  have h3 : 0 < OMA.S_oeis_a248049.term (n + 3) := term_pos (n + 3)
-  have ha : OMA.S_oeis_a248049.term (n + 4) =
-      (OMA.S_oeis_a248049.term (n + 2) * OMA.S_oeis_a248049.term (n + 3) /
-        OMA.S_oeis_a248049.term n) *
-      (1 + OMA.S_oeis_a248049.term (n + 1) / OMA.S_oeis_a248049.term (n + 2)) *
-      (1 + OMA.S_oeis_a248049.term (n + 2) / OMA.S_oeis_a248049.term (n + 3)) := by
+  have h0 : 0 < term n := term_pos n
+  have h2 : 0 < term (n + 2) := term_pos (n + 2)
+  have h3 : 0 < term (n + 3) := term_pos (n + 3)
+  have ha : term (n + 4) =
+      (term (n + 2) * term (n + 3) /
+        term n) *
+      (1 + term (n + 1) / term (n + 2)) *
+      (1 + term (n + 2) / term (n + 3)) := by
     rw [term_rec n]
     field_simp
     ring
-  have hf1 : 0 < 1 + OMA.S_oeis_a248049.term (n + 1) / OMA.S_oeis_a248049.term (n + 2) := by
+  have hf1 : 0 < 1 + term (n + 1) / term (n + 2) := by
     have := term_pos (n + 1); positivity
-  have hf2 : 0 < 1 + OMA.S_oeis_a248049.term (n + 2) / OMA.S_oeis_a248049.term (n + 3) := by
+  have hf2 : 0 < 1 + term (n + 2) / term (n + 3) := by
     positivity
   have hL4 : L (n + 4) = L (n + 2) + L (n + 3) - L n + eps n := by
     rw [L, ha, Real.log_mul (by positivity) hf2.ne',
@@ -89,74 +90,74 @@ private lemma d_rec (n : ℕ) : d (n + 1) + d n + eps n = d (n + 3) := by
   linarith
 
 private lemma eps_le_exp (n : ℕ) : eps n ≤ Real.exp (-d (n + 1)) + Real.exp (-d (n + 2)) := by
-  have h1 : Real.log (1 + OMA.S_oeis_a248049.term (n + 1) / OMA.S_oeis_a248049.term (n + 2)) ≤
-      OMA.S_oeis_a248049.term (n + 1) / OMA.S_oeis_a248049.term (n + 2) := by
+  have h1 : Real.log (1 + term (n + 1) / term (n + 2)) ≤
+      term (n + 1) / term (n + 2) := by
     have := Real.log_le_sub_one_of_pos
-      (show 0 < 1 + OMA.S_oeis_a248049.term (n + 1) / OMA.S_oeis_a248049.term (n + 2) by
+      (show 0 < 1 + term (n + 1) / term (n + 2) by
         have := term_pos (n + 1); have := term_pos (n + 2); positivity)
     linarith
-  have h2 : Real.log (1 + OMA.S_oeis_a248049.term (n + 2) / OMA.S_oeis_a248049.term (n + 3)) ≤
-      OMA.S_oeis_a248049.term (n + 2) / OMA.S_oeis_a248049.term (n + 3) := by
+  have h2 : Real.log (1 + term (n + 2) / term (n + 3)) ≤
+      term (n + 2) / term (n + 3) := by
     have := Real.log_le_sub_one_of_pos
-      (show 0 < 1 + OMA.S_oeis_a248049.term (n + 2) / OMA.S_oeis_a248049.term (n + 3) by
+      (show 0 < 1 + term (n + 2) / term (n + 3) by
         have := term_pos (n + 2); have := term_pos (n + 3); positivity)
     linarith
-  have he (k : ℕ) : Real.exp (-d k) = OMA.S_oeis_a248049.term k / OMA.S_oeis_a248049.term (k + 1) := by
+  have he (k : ℕ) : Real.exp (-d k) = term k / term (k + 1) := by
     rw [d, neg_sub, Real.exp_sub, L, L, Real.exp_log (term_pos k), Real.exp_log (term_pos (k + 1))]
   rw [he (n + 1), he (n + 2)]
   exact add_le_add h1 h2
 
 private lemma frame_12 :
-    OMA.S_oeis_a248049.frame 12 =
+    frame 12 =
       (219429008298500, 31064340573760168675, 206377779224083011749949745,
         245390990689739612867279321757020455) := by
-  have f0 : OMA.S_oeis_a248049.frame 0 = (2, 1, 1, 1) := rfl
-  have f1 : OMA.S_oeis_a248049.frame 1 = (1, 1, 1, 2) := by
-    rw [OMA.S_oeis_a248049.frame, f0]; norm_num
-  have f2 : OMA.S_oeis_a248049.frame 2 = (1, 1, 2, 6) := by
-    rw [OMA.S_oeis_a248049.frame, f1]; norm_num
-  have f3 : OMA.S_oeis_a248049.frame 3 = (1, 2, 6, 24) := by
-    rw [OMA.S_oeis_a248049.frame, f2]; norm_num
-  have f4 : OMA.S_oeis_a248049.frame 4 = (2, 6, 24, 240) := by
-    rw [OMA.S_oeis_a248049.frame, f3]; norm_num
-  have f5 : OMA.S_oeis_a248049.frame 5 = (6, 24, 240, 3960) := by
-    rw [OMA.S_oeis_a248049.frame, f4]; norm_num
-  have f6 : OMA.S_oeis_a248049.frame 6 = (24, 240, 3960, 184800) := by
-    rw [OMA.S_oeis_a248049.frame, f5]; norm_num
-  have f7 : OMA.S_oeis_a248049.frame 7 = (240, 3960, 184800, 33033000) := by
-    rw [OMA.S_oeis_a248049.frame, f6]; norm_num
-  have f8 : OMA.S_oeis_a248049.frame 8 = (3960, 184800, 33033000, 26125799700) := by
-    rw [OMA.S_oeis_a248049.frame, f7]; norm_num
-  have f9 : OMA.S_oeis_a248049.frame 9 = (184800, 33033000, 26125799700, 219429008298500) := by
-    rw [OMA.S_oeis_a248049.frame, f8]; norm_num
-  have f10 : OMA.S_oeis_a248049.frame 10 =
+  have f0 : frame 0 = (2, 1, 1, 1) := rfl
+  have f1 : frame 1 = (1, 1, 1, 2) := by
+    rw [frame, f0]; norm_num
+  have f2 : frame 2 = (1, 1, 2, 6) := by
+    rw [frame, f1]; norm_num
+  have f3 : frame 3 = (1, 2, 6, 24) := by
+    rw [frame, f2]; norm_num
+  have f4 : frame 4 = (2, 6, 24, 240) := by
+    rw [frame, f3]; norm_num
+  have f5 : frame 5 = (6, 24, 240, 3960) := by
+    rw [frame, f4]; norm_num
+  have f6 : frame 6 = (24, 240, 3960, 184800) := by
+    rw [frame, f5]; norm_num
+  have f7 : frame 7 = (240, 3960, 184800, 33033000) := by
+    rw [frame, f6]; norm_num
+  have f8 : frame 8 = (3960, 184800, 33033000, 26125799700) := by
+    rw [frame, f7]; norm_num
+  have f9 : frame 9 = (184800, 33033000, 26125799700, 219429008298500) := by
+    rw [frame, f8]; norm_num
+  have f10 : frame 10 =
       (33033000, 26125799700, 219429008298500, 31064340573760168675) := by
-    rw [OMA.S_oeis_a248049.frame, f9]; norm_num
-  have f11 : OMA.S_oeis_a248049.frame 11 =
+    rw [frame, f9]; norm_num
+  have f11 : frame 11 =
       (26125799700, 219429008298500, 31064340573760168675, 206377779224083011749949745) := by
-    rw [OMA.S_oeis_a248049.frame, f10]; norm_num
-  rw [OMA.S_oeis_a248049.frame, f11]; norm_num
+    rw [frame, f10]; norm_num
+  rw [frame, f11]; norm_num
 
-private lemma term_12 : OMA.S_oeis_a248049.term 12 = 219429008298500 := by
-  rw [OMA.S_oeis_a248049.term, frame_12]; norm_num
+private lemma term_12 : term 12 = 219429008298500 := by
+  rw [term, frame_12]; norm_num
 
-private lemma term_13 : OMA.S_oeis_a248049.term 13 = 31064340573760168675 := by
-  rw [OMA.S_oeis_a248049.term, OMA.S_oeis_a248049.frame, frame_12]; norm_num
+private lemma term_13 : term 13 = 31064340573760168675 := by
+  rw [term, frame, frame_12]; norm_num
 
-private lemma term_14 : OMA.S_oeis_a248049.term 14 = 206377779224083011749949745 := by
-  rw [OMA.S_oeis_a248049.term, OMA.S_oeis_a248049.frame, OMA.S_oeis_a248049.frame, frame_12]
+private lemma term_14 : term 14 = 206377779224083011749949745 := by
+  rw [term, frame, frame, frame_12]
   norm_num
 
-private lemma term_15 : OMA.S_oeis_a248049.term 15 = 245390990689739612867279321757020455 := by
-  rw [OMA.S_oeis_a248049.term, OMA.S_oeis_a248049.frame, OMA.S_oeis_a248049.frame,
-    OMA.S_oeis_a248049.frame, frame_12]
+private lemma term_15 : term 15 = 245390990689739612867279321757020455 := by
+  rw [term, frame, frame,
+    frame, frame_12]
   norm_num
 
 private lemma d_12_ge : 11 ≤ d 12 := by
-  have hratio : (2 : ℝ) ^ (17 : ℕ) ≤ OMA.S_oeis_a248049.term 13 / OMA.S_oeis_a248049.term 12 := by
+  have hratio : (2 : ℝ) ^ (17 : ℕ) ≤ term 13 / term 12 := by
     rw [term_12, term_13]; norm_num
   have hlog : ((17 : ℕ) : ℝ) * Real.log 2 ≤ d 12 := by
-    have hd : d 12 = Real.log (OMA.S_oeis_a248049.term 13 / OMA.S_oeis_a248049.term 12) := by
+    have hd : d 12 = Real.log (term 13 / term 12) := by
       rw [d, L, L, Real.log_div (term_pos 13).ne' (term_pos 12).ne']
     rw [hd, ← Real.log_pow]
     exact Real.log_le_log (by positivity) hratio
@@ -164,10 +165,10 @@ private lemma d_12_ge : 11 ≤ d 12 := by
   linarith [Real.log_two_gt_d9]
 
 private lemma d_13_ge : 15 ≤ d 13 := by
-  have hratio : (2 : ℝ) ^ (22 : ℕ) ≤ OMA.S_oeis_a248049.term 14 / OMA.S_oeis_a248049.term 13 := by
+  have hratio : (2 : ℝ) ^ (22 : ℕ) ≤ term 14 / term 13 := by
     rw [term_13, term_14]; norm_num
   have hlog : ((22 : ℕ) : ℝ) * Real.log 2 ≤ d 13 := by
-    have hd : d 13 = Real.log (OMA.S_oeis_a248049.term 14 / OMA.S_oeis_a248049.term 13) := by
+    have hd : d 13 = Real.log (term 14 / term 13) := by
       rw [d, L, L, Real.log_div (term_pos 14).ne' (term_pos 13).ne']
     rw [hd, ← Real.log_pow]
     exact Real.log_le_log (by positivity) hratio
@@ -175,10 +176,10 @@ private lemma d_13_ge : 15 ≤ d 13 := by
   linarith [Real.log_two_gt_d9]
 
 private lemma d_14_ge : 20 ≤ d 14 := by
-  have hratio : (2 : ℝ) ^ (30 : ℕ) ≤ OMA.S_oeis_a248049.term 15 / OMA.S_oeis_a248049.term 14 := by
+  have hratio : (2 : ℝ) ^ (30 : ℕ) ≤ term 15 / term 14 := by
     rw [term_14, term_15]; norm_num
   have hlog : ((30 : ℕ) : ℝ) * Real.log 2 ≤ d 14 := by
-    have hd : d 14 = Real.log (OMA.S_oeis_a248049.term 15 / OMA.S_oeis_a248049.term 14) := by
+    have hd : d 14 = Real.log (term 15 / term 14) := by
       rw [d, L, L, Real.log_div (term_pos 15).ne' (term_pos 14).ne']
     rw [hd, ← Real.log_pow]
     exact Real.log_le_log (by positivity) hratio
@@ -225,20 +226,20 @@ private lemma pow_five_fourths_ge (j : ℕ) : 1 + (j : ℝ) / 4 ≤ (5 / 4 : ℝ
       _ = (5 / 4 : ℝ) ^ (j + 1) := by ring
 
 private lemma eps_12_bound : eps 12 ≤ 3 / 10 ^ 7 := by
-  have h1 : Real.log (1 + OMA.S_oeis_a248049.term 13 / OMA.S_oeis_a248049.term 14) ≤
-      OMA.S_oeis_a248049.term 13 / OMA.S_oeis_a248049.term 14 := by
+  have h1 : Real.log (1 + term 13 / term 14) ≤
+      term 13 / term 14 := by
     have := Real.log_le_sub_one_of_pos
-      (show 0 < 1 + OMA.S_oeis_a248049.term 13 / OMA.S_oeis_a248049.term 14 by
+      (show 0 < 1 + term 13 / term 14 by
         have := term_pos 13; have := term_pos 14; positivity)
     linarith
-  have h2 : Real.log (1 + OMA.S_oeis_a248049.term 14 / OMA.S_oeis_a248049.term 15) ≤
-      OMA.S_oeis_a248049.term 14 / OMA.S_oeis_a248049.term 15 := by
+  have h2 : Real.log (1 + term 14 / term 15) ≤
+      term 14 / term 15 := by
     have := Real.log_le_sub_one_of_pos
-      (show 0 < 1 + OMA.S_oeis_a248049.term 14 / OMA.S_oeis_a248049.term 15 by
+      (show 0 < 1 + term 14 / term 15 by
         have := term_pos 14; have := term_pos 15; positivity)
     linarith
-  have hnum : OMA.S_oeis_a248049.term 13 / OMA.S_oeis_a248049.term 14 +
-      OMA.S_oeis_a248049.term 14 / OMA.S_oeis_a248049.term 15 ≤ 3 / 10 ^ 7 := by
+  have hnum : term 13 / term 14 +
+      term 14 / term 15 ≤ 3 / 10 ^ 7 := by
     rw [term_13, term_14, term_15]
     norm_num
   exact (add_le_add h1 h2).trans hnum
@@ -339,7 +340,7 @@ private lemma L12_bounds : 33.022049 < L 12 ∧ L 12 < 33.022051 := by
   have h := log_approx_helper (L 12) (43 * Real.log 2 + 2 * Real.log 5)
     ((473317256700 : ℝ) / 219902325555200) (by norm_num) (by norm_num) (by
       have hrat : 1 - (473317256700 : ℝ) / 219902325555200 =
-          OMA.S_oeis_a248049.term 12 / (2 ^ 43 * 5 ^ 2) := by
+          term 12 / (2 ^ 43 * 5 ^ 2) := by
         rw [term_12]; norm_num
       rw [hrat, Real.log_div (term_pos 12).ne' (by positivity),
         Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
@@ -356,7 +357,7 @@ private lemma L13_bounds : 44.882591 < L 13 ∧ L 13 < 44.882593 := by
   have h := log_approx_helper (L 13) (60 * Real.log 2 + 3 * Real.log 3)
     ((64540050624699677 : ℝ) / 31128880624384868352) (by norm_num) (by norm_num) (by
       have hrat : 1 - (64540050624699677 : ℝ) / 31128880624384868352 =
-          OMA.S_oeis_a248049.term 13 / (2 ^ 60 * 3 ^ 3) := by
+          term 13 / (2 ^ 60 * 3 ^ 3) := by
         rw [term_13]; norm_num
       rw [hrat, Real.log_div (term_pos 13).ne' (by positivity),
         Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
@@ -374,7 +375,7 @@ private lemma L14_bounds : 60.591749 < L 14 ∧ L 14 < 60.591752 := by
   have h := log_approx_helper (L 14) (89 * Real.log 2 - Real.log 3)
     ((-163318029558897800287123 : ℝ) / 618970019642690137449562112) (by norm_num) (by norm_num) (by
       have hrat : 1 - (-163318029558897800287123 : ℝ) / 618970019642690137449562112 =
-          (OMA.S_oeis_a248049.term 14 * 3) / (2 ^ 89) := by
+          (term 14 * 3) / (2 ^ 89) := by
         rw [term_14]; norm_num
       rw [hrat, Real.log_div (by have := term_pos 14; positivity) (by positivity),
         Real.log_mul (term_pos 14).ne' (by positivity), Real.log_pow]
@@ -394,7 +395,7 @@ private lemma L15_bounds : 81.488160 < L 15 ∧ L 15 < 81.488162 := by
     (by norm_num) (by norm_num) (by
       have hrat : 1 - (20583230301609817102493613962170595 : ℝ) /
           6646139978924579364519035301401722880 =
-          (OMA.S_oeis_a248049.term 15 * 3 ^ 3) / (2 ^ 120 * 5) := by
+          (term 15 * 3 ^ 3) / (2 ^ 120 * 5) := by
         rw [term_15]; norm_num
       rw [hrat, Real.log_div (by have := term_pos 15; positivity) (by positivity),
         Real.log_mul (term_pos 15).ne' (by positivity),
