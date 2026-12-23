@@ -27,9 +27,10 @@ lemma a_rec (n : ℕ) : a (n+2) = a (n+1) + a n + catalan (n+1) := by
   simp
   ring
 
-theorem main_proof : ∀ n : ℕ, 3 ≤ n →
-    (n : ℤ)*a n + (-5*(n : ℤ)+6)*a (n-1) + 3*((n : ℤ)-2)*a (n-2)
-      + 2*(2*(n : ℤ)-3)*a (n-3) = 0 := by
+end OMA.S_oeis_a090826
+
+open OMA.S_oeis_a090826 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a090826.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n-3, by omega⟩
   rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega, show m + 3 - 3 = m by omega]
@@ -40,6 +41,3 @@ theorem main_proof : ∀ n : ℕ, 3 ≤ n →
   push_cast
   linear_combination ((m:ℤ)+3) * r2 - (4*(m:ℤ)+6) * r1 + c
 
-end OMA.S_oeis_a090826
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a090826.main := OMA.S_oeis_a090826.main_proof

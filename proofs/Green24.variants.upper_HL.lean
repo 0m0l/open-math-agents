@@ -33,11 +33,11 @@ theorem OMA.solution : type_of% @Green24.variants.upper_HL := by
       have x_side := sides hx
       have y_side := sides hy
       have z_side := sides hz
-      dsimp only [enc]
+      dsimp [enc]
       split <;> grind) (by
       rintro ⟨x, y⟩ hx ⟨u, v⟩ hu he
-      dsimp only [enc] at he; split_ifs at he <;> simp only [Prod.mk.injEq] at * <;> omega)).trans (card_union_le _ _)
-    simp only [card_product, L, U, card_map, Fin.card_Iio, Fin.card_Ici, i] at bound
+      dsimp [enc] at he; split_ifs at he <;> simp at * <;> omega)).trans (card_union_le _ _)
+    simp [L, U, i] at bound
     have : n = n / 2 + (n - n / 2) ∧ n - n / 2 ≤ n / 2 + 1 ∧ 1 ≤ n / 2 ∧ n / 2 ≤ n - n / 2 := by omega
     show #P * 4 ≤ _
     nlinarith

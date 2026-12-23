@@ -1,0 +1,21 @@
+{
+  "id": "sharp-counting-progression-free-subsets",
+  "title": "Sharp counting of progression-free subsets at every interval length",
+  "statement": "Fix an integer $k\\ge 3$. For each positive integer $n$, write $[n]=\\{1,\\ldots,n\\}$. Call a subset of $[n]$ progression-free if it contains no $a,a+d,\\ldots,a+(k-1)d$ with $d$ a positive integer. Let $r_k(n)$ be the largest cardinality of such a subset and let $I_k(n)$ be the number of such subsets, including the empty set. Does $\\displaystyle\\lim_{n\\to\\infty}\\frac{\\log_2 I_k(n)}{r_k(n)}=1$ hold along all positive integers $n$ for every fixed $k\\ge3$?",
+  "why_open": "Cameron and Erdős posed this enumeration problem in 1990. Morris, Ortega and Rué proved a constant-factor bound for the logarithm at all lengths for each fixed k ≥ 3 and the sharp leading constant on an infinite subsequence for k ≥ 5. They ask about all lengths in Question 7.1. The 27 November 2026 manuscript of Pollard and OpenAI Codex obtains the sharp constant on a set of logarithmic density one for every fixed k ≥ 3 and explicitly leaves the all-length question open.",
+  "references": [
+    "https://arxiv.org/abs/2607.17746",
+    "https://projectdiderot.com/papers/4d2b4f71-0035-4612-a67e-d0ed7ff74d7d",
+    "https://doi.org/10.1093/imrn/rnw077"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Peter J. Cameron",
+    "Paul Erdős"
+  ],
+  "year": 1990,
+  "proposer": "igor9silva"
+}
