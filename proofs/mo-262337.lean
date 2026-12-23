@@ -1,125 +1,72 @@
 import OMAStatements.S_mo_262337
 
-open CategoryTheory CategoryTheory.Limits Opposite MonoidalCategory
-open scoped CategoryTheory.MonObj
-
-namespace OMAProof262337
-
 open OMA.S_mo_262337
+open CategoryTheory CategoryTheory.Limits Opposite MonoidalCategory
+open scoped CategoryTheory.MonObj Topology
 
-/-- Tagged copies of the two-element set carry different topologies. -/
-private structure BitPoint (discrete : Bool) where
-  value : Bool
+namespace OMA.P_mo_262337
 
-private instance (discrete : Bool) : TopologicalSpace (BitPoint discrete) :=
-  if discrete then ⊥ else ⊤
+def mkGroup (A : Type) [CommGroup A] (t : GroupTopology A) : CommGrp Spaces := by
+  letI : TopologicalSpace A := t.toTopologicalSpace
+  letI : IsTopologicalGroup A := t.toIsTopologicalGroup
+  let X := TopCat.of A
+  letI : GrpObj X :=
+    { one := TopCat.ofHom ⟨fun _ => (1 : A), continuous_const⟩
+      mul := TopCat.ofHom ⟨fun p : A × A => p.1 * p.2, continuous_mul⟩
+      inv := TopCat.ofHom ⟨fun a : A => a⁻¹, continuous_inv⟩
+      one_mul := by apply TopCat.ext; intro x; exact one_mul x.2
+      mul_one := by apply TopCat.ext; intro x; exact mul_one x.1
+      mul_assoc := by apply TopCat.ext; intro x; exact mul_assoc x.1.1 x.1.2 x.2
+      left_inv := by apply TopCat.ext; intro x; exact inv_mul_cancel x
+      right_inv := by apply TopCat.ext; intro x; exact mul_inv_cancel x }
+  letI : IsCommMonObj X := ⟨by apply TopCat.ext; intro x; exact mul_comm x.2 x.1⟩
+  exact ⟨X⟩
 
-private abbrev two (discrete : Bool) : Spaces := TopCat.of (BitPoint discrete)
+abbrev A := Multiplicative ℤ
 
-private abbrev binaryOperation (discrete : Bool) : two discrete ⊗ two discrete ⟶ two discrete := by
-  cases discrete
-  · exact TopCat.ofHom ⟨fun p => ⟨Bool.xor p.1.value p.2.value⟩, continuous_top⟩
-  · letI : DiscreteTopology (BitPoint true) := ⟨rfl⟩
-    exact TopCat.ofHom ⟨fun p => ⟨Bool.xor p.1.value p.2.value⟩, continuous_of_discreteTopology⟩
+def D : CommGrp Spaces := mkGroup A ⊥
+def I : CommGrp Spaces := mkGroup A ⊤
 
-private abbrev binaryGroup (discrete : Bool) : CommGrp Spaces := by
-  letI : GrpObj (two discrete) := {
-    one := TopCat.ofHom ⟨fun _ => ⟨false⟩, continuous_const⟩
-    mul := binaryOperation discrete
-    inv := 𝟙 _
-    one_mul := by
-      apply TopCat.ext
-      rintro ⟨_, ⟨b⟩⟩
-      cases discrete <;> cases b <;> rfl
-    mul_one := by
-      apply TopCat.ext
-      rintro ⟨⟨a⟩, _⟩
-      cases discrete <;> cases a <;> rfl
-    mul_assoc := by
-      apply TopCat.ext
-      rintro ⟨⟨⟨a⟩, ⟨b⟩⟩, ⟨c⟩⟩
-      cases discrete <;> cases a <;> cases b <;> cases c <;> rfl
-    left_inv := by
-      apply TopCat.ext
-      rintro ⟨a⟩
-      cases discrete <;> cases a <;> rfl
-    right_inv := by
-      apply TopCat.ext
-      rintro ⟨a⟩
-      cases discrete <;> cases a <;> rfl }
-  letI : IsCommMonObj (two discrete) := ⟨by
-    apply TopCat.ext
-    rintro ⟨⟨a⟩, ⟨b⟩⟩
-    cases discrete <;> cases a <;> cases b <;> rfl⟩
-  exact ⟨two discrete⟩
+def f₀ : D.X ⟶ I.X :=
+  @TopCat.ofHom A A ⊥ ⊤ (@ContinuousMap.mk A A ⊥ ⊤ id continuous_bot)
 
-private abbrev sourceGroup := binaryGroup true
-private abbrev targetGroup := binaryGroup false
+instance : IsMonHom f₀ where
+  one_hom := by apply TopCat.ext; intro x; rfl
+  mul_hom := by apply TopCat.ext; intro x; rfl
 
-private abbrev underlying : two true ⟶ two false :=
-  TopCat.ofHom ⟨fun x => ⟨x.value⟩, continuous_top⟩
+def f : D ⟶ I := InducedCategory.homMk (Grp.homMk f₀)
 
-private def transition : sourceGroup ⟶ targetGroup :=
-  InducedCategory.homMk (Grp.homMk'' (A := sourceGroup.toGrp) (B := targetGroup.toGrp) underlying (by
-    apply TopCat.ext
-    intro x
-    rfl) (by
-    apply TopCat.ext
-    intro x
-    rfl))
+instance : Mono f := (CommGrp.forget Spaces).mono_of_mono_map
+  (ConcreteCategory.mono_of_injective f₀ (fun _ _ h => h))
 
-private theorem not_iso_underlying : ¬ IsIso underlying := by
-  intro h
-  have ho : IsOpen (underlying '' ({⟨true⟩} : Set (BitPoint true))) :=
-    ((TopCat.isIso_iff_isHomeomorph underlying).mp h).isOpenMap _ (by trivial)
-  have heq : underlying '' ({⟨true⟩} : Set (BitPoint true)) = ({⟨true⟩} : Set (BitPoint false)) := by
-    simp [Set.image_singleton, show underlying ⟨true⟩ = ⟨true⟩ from rfl]
-  rw [heq] at ho
-  rcases (TopologicalSpace.isOpen_top_iff ({⟨true⟩} : Set (BitPoint false))).mp ho with hempty | huniv
-  · have : (⟨true⟩ : BitPoint false) ∈ (∅ : Set (BitPoint false)) :=
-      hempty ▸ (by simp : (⟨true⟩ : BitPoint false) ∈ ({⟨true⟩} : Set (BitPoint false)))
-    simp at this
-  · have : (⟨false⟩ : BitPoint false) ∈ ({⟨true⟩} : Set (BitPoint false)) :=
-      huniv ▸ (by simp : (⟨false⟩ : BitPoint false) ∈ (Set.univ : Set (BitPoint false)))
-    simp at this
+instance : Epi f := (CommGrp.forget Spaces).epi_of_epi_map
+  (ConcreteCategory.epi_of_surjective f₀ (fun x => ⟨x, rfl⟩))
 
-private theorem mono_underlying : Mono underlying :=
-  ConcreteCategory.mono_of_injective underlying (by
-    rintro ⟨x⟩ ⟨y⟩ h
-    change (⟨x⟩ : BitPoint false) = ⟨y⟩ at h
-    cases h
-    rfl)
+lemma noSection (g : I.X ⟶ D.X) (h : g ≫ f₀ = 𝟙 I.X) : False := by
+  have hg : (g : A → A) = id := by
+    funext x
+    exact congrArg (fun k : I.X ⟶ I.X => k x) h
+  have hc := g.hom.continuous
+  change Continuous[⊤, ⊥] (g : A → A) at hc
+  rw [hg] at hc
+  have ho := hc.isOpen_preimage ({1} : Set A) (show IsOpen[⊥] ({1} : Set A) from trivial)
+  change IsOpen[⊤] ({1} : Set A) at ho
+  exact (TopologicalSpace.isOpen_top_iff _).mp ho |>.elim (Set.singleton_ne_empty _) (Set.singleton_ne_univ _)
 
-private theorem mono_transition : Mono transition :=
-  (CommGrp.forget Spaces).mono_of_mono_map mono_underlying
+end OMA.P_mo_262337
 
-private theorem epi_transition : Epi transition :=
-  (CommGrp.forget Spaces).epi_of_epi_map
-    (ConcreteCategory.epi_of_surjective underlying (fun ⟨x⟩ => ⟨⟨x⟩, rfl⟩))
-
-end OMAProof262337
-
-open OMA.S_mo_262337 OMAProof262337
+open OMA.P_mo_262337
 
 theorem OMA.solution : type_of% @OMA.S_mo_262337.main := by
-  intro J hJ both
-  let limits := both.1
-  let colimits := both.2
-  let sourceMono := mono_transition
-  let sourceEpi := epi_transition
-  have hm : Mono ((compare J).map transition) :=
-    preserves_mono_of_preservesLimit (compare J) transition
-  have he : Epi ((compare J).map transition) :=
-    preserves_epi_of_preservesColimit (compare J) transition
-  have hi : IsIso ((compare J).map transition) := isIso_of_mono_of_epi _
-  let f := (compare J).map transition
-  let sectionAtTarget : (((compare J).obj targetGroup).obj.obj (op (two false))) := ⟨𝟙 (two false)⟩
-  let g : two false ⟶ two true := (((inv f).hom.app (op (two false))) sectionAtTarget).down
-  have hgu : g ≫ underlying = 𝟙 (two false) := by
-    exact congrArg (fun k : (compare J).obj targetGroup ⟶ (compare J).obj targetGroup =>
-      ((k.hom.app (op (two false))) sectionAtTarget).down) (IsIso.inv_hom_id f)
-  have hmono := mono_underlying
-  have hug : underlying ≫ g = 𝟙 (two true) := by
-    apply (cancel_mono underlying).mp
-    simp [Category.assoc, hgu]
-  exact not_iso_underlying ⟨g, hug, hgu⟩
+  intro J inst h
+  letI := h.1
+  letI := h.2
+  letI : Mono ((compare J).map f) := preserves_mono_of_preservesLimit _ _
+  letI : Epi ((compare J).map f) := preserves_epi_of_preservesColimit _ _
+  letI : IsIso ((compare J).map f) := isIso_of_mono_of_epi _
+  let F := sheafToPresheaf J AddCommGrpCat.{1} ⋙ (evaluation _ _).obj (op I.X)
+  have hi : IsIso (F.map ((compare J).map f)) := inferInstance
+  obtain ⟨g, hg⟩ := (ConcreteCategory.bijective_of_isIso (F.map ((compare J).map f))).2
+    (ULift.up (𝟙 I.X))
+  apply noSection g.down
+  exact congrArg ULift.down hg

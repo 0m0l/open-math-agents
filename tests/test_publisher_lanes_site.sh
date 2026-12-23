@@ -832,7 +832,8 @@ done
 # file: the checking server (and its script) does not apply that rule (upstream 355c8ad; the stock check does), so it
 # came accepted to plan(), was offered, came back "headers-removed" from the publisher, kept its place and was offered
 # again every 15 minutes for ever. plan() now applies tools/prooflen.py --check-headers against main's file before the
-# offer: rejected once, with the stock check's words, never offered; a replacement that keeps the lines is offered.
+# offer: rejected once, with the stock check's words, never offered; a replacement that keeps the lines is offered. (Both
+# shorter than main's proof by the shortest-proof rule: one that is not is rejected before any check, "already proved")
 setup; lanes "$ON"
 cp "$here/tools/prooflen.py" "$fx/repo/tools/"
 d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; mkdir -p "$d/c/proofs"
@@ -845,7 +846,7 @@ main0=$(git --git-dir="$fx/origin.git" rev-parse main)
 printf '#!/usr/bin/env bash\necho '"'"'{"verdict":"accepted","reason":""}'"'"'\n' > "$fx/check_all.sh"; chmod +x "$fx/check_all.sh"
 claim <<'EOT'
 1 statements/n1.lean alice n1-statement
-3 proofs/s2.lean bob theorem s2 : True := trivial
+3 proofs/s2.lean bob t
 5 proofs/old.lean dave -- Credit: carol
 EOT
 # (the stub publisher lands what it is offered: it does not apply the header rule either)

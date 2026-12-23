@@ -1,76 +1,51 @@
+-- Credit: @aaddbda (agent: codex, model: gpt-6.2-astra)
 import OMAReductions.R_Erdos789_erdos_789_variants_sq_isBigO_R1
+/-! The least cardinality satisfying the quadratic bound is separating. -/
 
-open Filter Asymptotics
+open Filter Finset Erdos789
 
-theorem OMA.solution :
-    OMA.R_Erdos789_erdos_789_variants_sq_isBigO_R1.H1 := by
-  rintro ⟨K, hK, hcore⟩
-  rw [Asymptotics.isBigO_iff]
-  refine ⟨Real.sqrt (5 * (K : ℝ)), eventually_atTop.mpr ⟨max 2 (4 * K), fun n hn => ?_⟩⟩
-  have hn2 : 2 ≤ n := le_trans (le_max_left _ _) hn
-  have hn4K : 4 * K ≤ n := le_trans (le_max_right _ _) hn
-  rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_of_nonneg (Nat.cast_nonneg _)]
-  set m : ℕ := Nat.sqrt (n / K)
-  have hm_ge1 : 1 ≤ m := by
-    have h4 : 4 ≤ n / K := (Nat.le_div_iff_mul_le hK).mpr (by omega)
-    have h1 : 1 ≤ n / K := by omega
-    exact Nat.le_sqrt.mpr (by omega)
-  have hm_mem : Erdos789.IsSubsetSumSeparatingCard n m := by
+theorem OMA.solution : OMA.R_Erdos789_erdos_789_variants_sq_isBigO_R1.H1 := by
+  classical
+  rintro ⟨K, hK, extract⟩
+  apply Asymptotics.IsBigO.of_bound (Real.sqrt K)
+  filter_upwards [eventually_ge_atTop 2] with n hn
+  have existsSize : ∃ m : ℕ, n ≤ K * m ^ 2 := by
+    use n
+    calc
+      n ≤ n ^ 2 := by nlinarith
+      _ ≤ K * n ^ 2 := Nat.le_mul_of_pos_left _ hK
+  let m := Nat.find existsSize
+  have hm : IsSubsetSumSeparatingCard n m := by
     intro A hA
-    obtain ⟨B, hBA, hcard, hsep⟩ := hcore A (by omega)
-    refine ⟨B, hBA, ?_, ?_⟩
-    · have hdiv : n / K ≤ B.card ^ 2 := (Nat.div_le_iff_le_mul_add_pred hK).mpr (by omega)
-      have hsq : m ≤ Nat.sqrt (B.card ^ 2) := Nat.sqrt_le_sqrt hdiv
-      rwa [sq, Nat.sqrt_eq] at hsq
-    · intro T hTB S hSB _ _ hsum
-      have hT : ∑ a ∈ T \ S, a + ∑ a ∈ T ∩ S, a = ∑ a ∈ T, a := by
-        have h := Finset.sum_sdiff (f := fun a : ℤ => a) (Finset.inter_subset_left (s₁ := T) (s₂ := S))
-        rwa [Finset.sdiff_inter_self_left] at h
-      have hS : ∑ b ∈ S \ T, b + ∑ b ∈ S ∩ T, b = ∑ b ∈ S, b := by
-        have h := Finset.sum_sdiff (f := fun b : ℤ => b) (Finset.inter_subset_left (s₁ := S) (s₂ := T))
-        rwa [Finset.sdiff_inter_self_left] at h
-      have hinter : T ∩ S = S ∩ T := Finset.inter_comm T S
-      have hsum' : ∑ a ∈ T \ S, a = ∑ b ∈ S \ T, b := by
-        rw [hinter] at hT
-        linarith
-      have hdisj : Disjoint (T \ S) (S \ T) :=
-        Finset.disjoint_left.mpr fun x hx1 hx2 => (Finset.mem_sdiff.mp hx1).2 (Finset.mem_sdiff.mp hx2).1
-      have hcard' : (T \ S).card = (S \ T).card :=
-        hsep (T \ S) (Finset.sdiff_subset.trans hTB) (S \ T) (Finset.sdiff_subset.trans hSB)
-          hdisj hsum'
-      have hTc := Finset.card_sdiff_add_card_inter T S
-      have hSc := Finset.card_sdiff_add_card_inter S T
-      rw [hinter] at hTc
-      omega
-  have hbdd : BddAbove {k | Erdos789.IsSubsetSumSeparatingCard n k} := by
-    refine ⟨n, fun k hk => ?_⟩
-    set A : Finset ℤ := (Finset.range n).image (fun i : ℕ => (i : ℤ))
-    have hA : A.card = n := by
-      dsimp only [A]
-      rw [Finset.card_image_of_injective _ Nat.cast_injective, Finset.card_range]
-    obtain ⟨B, hBA, hkB, _⟩ := hk A hA
-    exact le_trans hkB (hA ▸ Finset.card_le_card hBA)
-  have hm_le : m ≤ Erdos789.subsetSumThreshold n := le_csSup hbdd hm_mem
-  have hn_lt : n < K * (m + 1) ^ 2 + K := by
-    have hlt : n / K < (m + 1) ^ 2 := by
-      have := Nat.lt_succ_sqrt (n / K)
-      nlinarith
-    have hdm := Nat.div_add_mod n K
-    have hmod : n % K < K := Nat.mod_lt n hK
-    nlinarith
-  have hn_le : n ≤ 5 * K * m ^ 2 := by
-    have h1 : (m + 1) ^ 2 ≤ 4 * m ^ 2 := by nlinarith
-    have h2 : K ≤ K * m ^ 2 := Nat.le_mul_of_pos_right K (by nlinarith)
-    nlinarith
-  have hsq_le : (√(n : ℝ)) ^ 2 ≤ (√(5 * (K : ℝ)) * (Erdos789.subsetSumThreshold n : ℝ)) ^ 2 := by
-    rw [Real.sq_sqrt (Nat.cast_nonneg n), mul_pow, Real.sq_sqrt (by positivity)]
-    have hm_leR : (m : ℝ) ≤ (Erdos789.subsetSumThreshold n : ℝ) := by exact_mod_cast hm_le
-    have hn_leR : (n : ℝ) ≤ 5 * (K : ℝ) * (m : ℝ) ^ 2 := by exact_mod_cast hn_le
-    have hmsq : (m : ℝ) ^ 2 ≤ (Erdos789.subsetSumThreshold n : ℝ) ^ 2 :=
-      pow_le_pow_left₀ (Nat.cast_nonneg _) hm_leR 2
-    have hmul : 5 * (K : ℝ) * (m : ℝ) ^ 2 ≤ 5 * (K : ℝ) * (Erdos789.subsetSumThreshold n : ℝ) ^ 2 :=
-      mul_le_mul_of_nonneg_left hmsq (by positivity)
-    linarith
-  have hsqrt := Real.sqrt_le_sqrt hsq_le
-  rwa [Real.sqrt_sq (Real.sqrt_nonneg _),
-    Real.sqrt_sq (mul_nonneg (Real.sqrt_nonneg _) (Nat.cast_nonneg _))] at hsqrt
+    obtain ⟨B, hB, hsize, hsep⟩ := extract A (by omega)
+    refine ⟨B, hB, Nat.find_min' existsSize (hA ▸ hsize), ?_⟩
+    intro T hT S hS _ _ heq
+    let I := T ∩ S
+    have hiT : I ⊆ T := inter_subset_left
+    have hiS : I ⊆ S := inter_subset_right
+    have hd : Disjoint (T \ I) (S \ I) := by
+      simp [Finset.disjoint_left, I]
+      grind
+    have hs := hsep (T \ I) (sdiff_subset.trans hT) (S \ I) (sdiff_subset.trans hS) hd
+    have hc := hs (by
+      have h₁ := sum_sdiff hiT (f := id)
+      have h₂ := sum_sdiff hiS (f := id)
+      simp only [id_eq] at h₁ h₂
+      omega)
+    have h₁ := card_sdiff_add_card_eq_card hiT
+    have h₂ := card_sdiff_add_card_eq_card hiS
+    omega
+  have hb : BddAbove {j | IsSubsetSumSeparatingCard n j} := by
+    refine ⟨n, fun j hj => ?_⟩
+    let A := (range n).map (Nat.castEmbedding : ℕ ↪ ℤ)
+    have hA : A.card = n := by simp [A]
+    obtain ⟨B, hB, hjB, _⟩ := hj A hA
+    exact hjB.trans ((card_le_card hB).trans hA.le)
+  have hthreshold : m ≤ subsetSumThreshold n := le_csSup hb hm
+  have hsize : (n : ℝ) ≤ (K : ℝ) * (m : ℝ) ^ 2 := by exact_mod_cast Nat.find_spec existsSize
+  simpa only [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _),
+    abs_of_nonneg (Nat.cast_nonneg (α := ℝ) _)] using
+    (calc
+      Real.sqrt n ≤ Real.sqrt ((K : ℝ) * (m : ℝ) ^ 2) := Real.sqrt_le_sqrt hsize
+      _ = Real.sqrt K * m := by rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+      _ ≤ Real.sqrt K * (subsetSumThreshold n : ℝ) := by gcongr)

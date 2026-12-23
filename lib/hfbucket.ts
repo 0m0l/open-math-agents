@@ -22,13 +22,20 @@ export function blobKey(sha256: string): string {
   return `blobs/${sha256.slice(0, 2)}/${sha256}.lean`;
 }
 
+/**
+ * A put's time limits (the door's: lib/submitstore.ts putBodies). deadline: Date.now() past which no try starts again,
+ * and which no try started again runs past; tryTimeoutMs: at most this long for any one try (the bucket's own timeout
+ * when longer). Both optional: without them, a put is as before (BucketConfig.timeoutMs a try, BUCKET_RETRY's waits).
+ */
+export type PutOpts = { deadline?: number; tryTimeoutMs?: number };
 /** What the submissions store needs of a bucket: put a body under its hash, get it back (checked against the hash). */
 export interface BodyBucket {
   /**
    * "created", or "exists" (412: the key holds it already). Throws on anything else (the body was not stored). HfBucket
-   * tries a throttled or unanswered PUT again (withBucketRetry, BUCKET_RETRY), never starting a try after o.deadline.
+   * tries a throttled, conflicting or unanswered PUT again (withBucketRetry, BUCKET_RETRY), never starting a try again
+   * after o.deadline, nor one that would run past it (its timeout cut to the time left); each try at most o.tryTimeoutMs.
    */
-  put(sha256: string, content: string, o?: { deadline?: number }): Promise<"created" | "exists">;
+  put(sha256: string, content: string, o?: PutOpts): Promise<"created" | "exists">;
   /** The body, its SHA-256 checked; null when the bucket has no such key. Throws on anything else. */
   get(sha256: string): Promise<string | null>;
   /**
@@ -140,7 +147,7 @@ export class HfBucket implements BodyBucket {
     this.c = { timeoutMs: 10_000, fetch: (...a) => fetch(...a), now: () => new Date(), ...rest } as typeof this.c;
     this.retry = retry ?? {};
   }
-  private async request(method: "PUT" | "GET", sha256: string, body?: Uint8Array, payloadHash = EMPTY_SHA, extra: Record<string, string> = {}) {
+  private async request(method: "PUT" | "GET", sha256: string, body?: Uint8Array, payloadHash = EMPTY_SHA, extra: Record<string, string> = {}, timeoutMs = this.c.timeoutMs) {
     const url = new URL(`${this.c.endpoint.replace(/\/+$/, "")}/${this.c.bucket}/${blobKey(sha256)}`);
     const amzDate = amzDateOf(this.c.now());
     const headers: Record<string, string> = { host: url.host, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate, ...extra };
@@ -151,11 +158,18 @@ export class HfBucket implements BodyBucket {
     const { host: _host, ...sent } = headers;   // (fetch sets Host itself)
     return this.c.fetch(url.toString(), {
       method, headers: { ...sent, authorization, ...(body ? { "content-type": "application/octet-stream" } : {}) },
-      ...(body ? { body: body as BodyInit } : {}), redirect: "manual", signal: AbortSignal.timeout(this.c.timeoutMs),
+      ...(body ? { body: body as BodyInit } : {}), redirect: "manual", signal: AbortSignal.timeout(timeoutMs),
     });
   }
-  async put(sha256: string, content: string, o: { deadline?: number } = {}): Promise<"created" | "exists"> {
-    const once = async () => (await this.putOnce(sha256, content, false)).put;
+  async put(sha256: string, content: string, o: PutOpts = {}): Promise<"created" | "exists"> {
+    const now = (this.retry !== false && this.retry.now) || Date.now;
+    // each try: at most tryTimeoutMs (and the bucket's timeout); a try again, at most the time left before the deadline
+    // (withBucketRetry starts one only with BUCKET_RETRY.minTryMs left): no PUT tried again outlasts the caller's window
+    const base = Math.min(this.c.timeoutMs, o.tryTimeoutMs ?? Infinity);
+    const once = async (attempt = 1) => {
+      const ms = attempt > 1 && o.deadline !== undefined ? Math.min(base, Math.max(1, o.deadline - now())) : base;
+      return (await this.putOnce(sha256, content, false, ms)).put;
+    };
     if (this.retry === false) return once();
     return withBucketRetry(once, { ...this.retry, ...(o.deadline !== undefined ? { deadline: o.deadline } : {}) });
   }
@@ -174,13 +188,13 @@ export class HfBucket implements BodyBucket {
       return { put: again.put, attested: false };
     }
   }
-  private async putOnce(sha256: string, content: string, checksum: boolean): Promise<{ put: "created" | "exists"; attested: boolean }> {
+  private async putOnce(sha256: string, content: string, checksum: boolean, timeoutMs = this.c.timeoutMs): Promise<{ put: "created" | "exists"; attested: boolean }> {
     const bytes = enc.encode(content);
     // the key is the body's hash: a body that is not what its key says is never written
     if ((await sha256Hex(bytes)) !== sha256) throw new BucketError("put", null, "content does not match its sha256");
     const sum = checksum ? b64OfHex(sha256) : null;
     let res: Response;
-    try { res = await this.request("PUT", sha256, bytes, sha256, { "if-none-match": "*", ...(sum ? { "x-amz-checksum-sha256": sum } : {}) }); }
+    try { res = await this.request("PUT", sha256, bytes, sha256, { "if-none-match": "*", ...(sum ? { "x-amz-checksum-sha256": sum } : {}) }, timeoutMs); }
     catch (e) { throw new BucketError("put", null, e instanceof Error && e.name === "TimeoutError" ? "timeout" : "network"); }
     if (res.status === 200 || res.status === 201 || res.status === 204 || res.status === 412) {
       try { await res.body?.cancel(); } catch { /* nothing to read */ }
@@ -271,23 +285,26 @@ export function parseListPage(xml: string): ListPage {
  * all (network error, timeout) is tried again, at most BUCKET_RETRY.tries times in all, after an exponential backoff with
  * full jitter (a random wait from 0 to min(capMs, baseMs * 2^(n-1))), and never sooner than the gateway's Retry-After;
  * a Retry-After longer than retryAfterMaxMs is not waited for (the error stands: the caller answers 503 at once). The
- * waits of one operation add up to at most waitMaxMs, and no try starts after the caller's deadline. Any other error
- * (400, 403, 412 is a success, a body that does not match its hash) is never retried. A PUT tried again is safe: it
+ * waits of one operation add up to at most waitMaxMs, and a try again starts only before the caller's deadline with at
+ * least minTryMs left (HfBucket.put cuts its timeout to the time left). A 409 is tried again too: on S3 it is a
+ * conflicting operation on the same key in progress (ConditionalRequestConflict, OperationAborted: "try again"), never
+ * "the object is there" (that is 412), so it is not taken as stored: the other upload may still fail. Any other error
+ * (400, 403, 404; 412 is a success; a body that does not match its hash) is never retried. A PUT tried again is safe: it
  * carries If-None-Match: *, so a first try that did reach the bucket makes the next one a 412 ("exists").
  */
-export const BUCKET_RETRY = { tries: 3, baseMs: 250, capMs: 2_000, retryAfterMaxMs: 5_000, waitMaxMs: 6_000 } as const;
+export const BUCKET_RETRY = { tries: 3, baseMs: 250, capMs: 2_000, retryAfterMaxMs: 5_000, waitMaxMs: 6_000, minTryMs: 1_000 } as const;
 export type RetryOpts = {
-  tries?: number; baseMs?: number; capMs?: number; retryAfterMaxMs?: number; waitMaxMs?: number;
-  /** Date.now() past which no new try starts (the caller's time budget). */
+  tries?: number; baseMs?: number; capMs?: number; retryAfterMaxMs?: number; waitMaxMs?: number; minTryMs?: number;
+  /** Date.now() past which no try starts again (the caller's time budget); one starts only with minTryMs left. */
   deadline?: number;
   now?: () => number; sleep?: (ms: number) => Promise<void>; random?: () => number;
   /** Called before each wait (counts only). */
   onRetry?: (attempt: number, waitMs: number) => void;
 };
-/** Whether a bucket error is the gateway's throttling or no answer at all: worth trying again (see BUCKET_RETRY). */
+/** Whether a bucket error is the gateway's throttling, a conflict or no answer at all: worth trying again (BUCKET_RETRY). */
 export function retryableBucketError(e: unknown): boolean {
   if (!(e instanceof BucketError)) return false;
-  if (e.status === 429 || e.status === 503) return true;
+  if (e.status === 409 || e.status === 429 || e.status === 503) return true;
   if (e.info?.code === "SlowDown") return true;
   return e.status === null && e.transport !== null;
 }
@@ -302,20 +319,24 @@ export function backoffMs(attempt: number, random: () => number = Math.random, b
   return Math.floor(Math.min(1, Math.max(0, random())) * ceil);
 }
 const sleepFor = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-/** `f`, tried again as BUCKET_RETRY says while its error is retryableBucketError; the last error otherwise. */
-export async function withBucketRetry<T>(f: () => Promise<T>, o: RetryOpts = {}): Promise<T> {
+/**
+ * `f`, tried again as BUCKET_RETRY says while its error is retryableBucketError; the last error otherwise. f is given
+ * the try's number (1 for the first).
+ */
+export async function withBucketRetry<T>(f: (attempt: number) => Promise<T>, o: RetryOpts = {}): Promise<T> {
   const tries = Math.max(1, Math.floor(o.tries ?? BUCKET_RETRY.tries)), baseMs = o.baseMs ?? BUCKET_RETRY.baseMs, capMs = o.capMs ?? BUCKET_RETRY.capMs;
   const raMax = o.retryAfterMaxMs ?? BUCKET_RETRY.retryAfterMaxMs, waitMax = o.waitMaxMs ?? BUCKET_RETRY.waitMaxMs;
+  const minTry = Math.max(0, o.minTryMs ?? BUCKET_RETRY.minTryMs);
   const now = o.now ?? Date.now, sleep = o.sleep ?? sleepFor, random = o.random ?? Math.random;
   let waited = 0;
   for (let attempt = 1; ; attempt++) {
-    try { return await f(); }
+    try { return await f(attempt); }
     catch (e) {
       if (attempt >= tries || !retryableBucketError(e)) throw e;
       const ra = retryAfterMsOf(e);
       if (ra !== null && ra > raMax) throw e;   // (asked to wait longer than a request can: not sooner than asked)
       const wait = Math.max(ra ?? 0, backoffMs(attempt, random, baseMs, capMs));
-      if (waited + wait > waitMax || (o.deadline !== undefined && now() + wait > o.deadline)) throw e;
+      if (waited + wait > waitMax || (o.deadline !== undefined && now() + wait + minTry > o.deadline)) throw e;
       waited += wait;
       o.onRetry?.(attempt, wait);
       await sleep(wait);

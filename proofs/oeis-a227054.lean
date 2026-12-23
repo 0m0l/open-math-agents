@@ -156,31 +156,12 @@ lemma nn (n : ℕ) (hn : 1 ≤ n) (hsq : ¬ IsSquare (n : ℤ)) : ¬ IsZero n :=
 lemma nl (n : ℕ) (h1 : 1 ≤ n) (h729 : n ≤ 729) (hL : n ∉ L) : ¬ IsZero n := by
   by_cases hsq : IsSquare (n : ℤ)
   · obtain ⟨r, hr⟩ := hsq
-    obtain ⟨a, ha⟩ : ∃ a : ℕ, n = a * a := by
-      rcases le_total 0 r with h0 | h0
-      · lift r to ℕ using h0
-        exact ⟨r, by exact_mod_cast hr⟩
-      · obtain ⟨t, ht⟩ : ∃ t : ℕ, (t : ℤ) = -r :=
-          ⟨(-r).toNat, Int.toNat_of_nonneg (by linarith)⟩
-        refine ⟨t, ?_⟩
-        have e : (n : ℤ) = t * t := by rw [ht, hr]; ring
-        exact_mod_cast e
-    subst ha
-    have ha1 : 1 ≤ a := by
-      rcases Nat.eq_zero_or_pos a with h0 | h0
-      · subst h0
-        omega
-      · exact h0
-    have ha27 : a ≤ 27 := by nlinarith
-    interval_cases a
-    all_goals try simp [L] at hL
-    · exact nz _ 1 1 le_rfl (by decide)
-    · exact nz _ 1 8 le_rfl (by decide)
-    · exact nz _ 2 24 (by norm_num) (by decide)
-    · exact nz _ 3 48 (by norm_num) (by decide)
-    · exact nz _ 4 80 (by norm_num) (by decide)
-    · exact nz _ 5 120 (by norm_num) (by decide)
-    · exact nz _ 6 168 (by norm_num) (by decide)
+    have ha : n = r.natAbs * r.natAbs := by simpa [Int.natAbs_mul] using congrArg Int.natAbs hr
+    subst n
+    have key : ∀ a ≤ 27, 1 ≤ a → a*a ∉ L →
+        ∃ k ≤ 6, 1 ≤ k ∧ ∃ j ≤ 168, a*a*T k = T j := by decide +kernel
+    obtain ⟨k,_,hk,j,_,e⟩ := key r.natAbs (by nlinarith) (by by_contra! h; simp [show r.natAbs = 0 by omega] at h1) hL
+    exact nz _ k j hk e
   · exact nn n h1 hsq
 
 end OMA.A227054Proof

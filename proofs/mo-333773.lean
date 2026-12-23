@@ -1,255 +1,140 @@
 import OMAStatements.S_mo_333773
-import Mathlib
 
-namespace Mo333773Proof
+open OMA.S_mo_333773
+open Matrix Polynomial
 
-private local instance : Fact (Nat.Prime 11) := ⟨by norm_num⟩
+namespace OMA.P_mo_333773
 
-private lemma exists_eigenvalue : ∃ lam : ℤ_[11], lam ^ 2 - 3 * lam + 1 = 0 := by
-  let F : Polynomial ℤ := Polynomial.X ^ 2 - 3 * Polynomial.X + 1
-  have hF : F.aeval (-2 : ℤ_[11]) = ((11 : ℤ) : ℤ_[11]) := by
-    simp [F, map_ofNat]
+lemma root_exists [Fact (Nat.Prime 5)] : ∃ z : ℤ_[5], z^2 - 5*z + 1 = 0 := by
+  let F : Polynomial ℤ := X^2 - C 5 * X + 1
+  have hf : F.aeval (2 : ℤ_[5]) = -5 := by norm_num [F, map_ofNat]
+  have hd : F.derivative.aeval (2 : ℤ_[5]) = -1 := by norm_num [F, map_ofNat, derivative_sub, derivative_add, derivative_mul, derivative_pow]
+  have h : ‖F.aeval (2 : ℤ_[5])‖ < ‖F.derivative.aeval (2 : ℤ_[5])‖^2 := by
+    rw [hf, hd, norm_neg, norm_neg, norm_one, one_pow]
+    rw [show (5 : ℤ_[5]) = ((5 : ℕ) : ℤ_[5]) by norm_num, PadicInt.norm_p]
     norm_num
-  have hdF : F.derivative.aeval (-2 : ℤ_[11]) = ((-7 : ℤ) : ℤ_[11]) := by
-    simp [F, Polynomial.derivative_add, Polynomial.derivative_sub, Polynomial.derivative_mul,
-      Polynomial.derivative_pow, Polynomial.derivative_X, Polynomial.derivative_one, map_ofNat]
-    norm_num
-  have h11 : ‖((11 : ℤ) : ℤ_[11])‖ < 1 :=
-    (PadicInt.norm_int_lt_one_iff_dvd 11).mpr dvd_rfl
-  have h7 : ‖((-7 : ℤ) : ℤ_[11])‖ = 1 := by
-    refine le_antisymm (PadicInt.norm_le_one _) (not_lt.mp fun h => ?_)
-    have hd := (PadicInt.norm_int_lt_one_iff_dvd (-7)).mp h
-    norm_num at hd
-  have hnorm : ‖F.aeval (-2 : ℤ_[11])‖ < ‖F.derivative.aeval (-2 : ℤ_[11])‖ ^ 2 := by
-    rw [hF, hdF, h7]
-    simpa using h11
-  obtain ⟨z, hz, _⟩ := hensels_lemma hnorm
-  refine ⟨z, ?_⟩
-  simpa [F, map_ofNat] using hz
+  obtain ⟨z, hz, _⟩ := hensels_lemma h
+  exact ⟨z, by simpa [F, map_ofNat] using hz⟩
 
-private def gInt : Matrix.SpecialLinearGroup (Fin 2) ℤ :=
-  ⟨!![(2 : ℤ), 1; 1, 1], by norm_num [Matrix.det_fin_two]⟩
+def A : Matrix (Fin 2) (Fin 2) ℤ := !![1,1;3,4]
 
-private noncomputable def gAway :
-    Matrix.SpecialLinearGroup (Fin 2) (Localization.Away (11 : ℤ)) :=
-  Matrix.SpecialLinearGroup.map (algebraMap ℤ (Localization.Away (11 : ℤ))) gInt
-
-private noncomputable def gPadic : Matrix.SpecialLinearGroup (Fin 2) ℚ_[11] :=
-  Matrix.SpecialLinearGroup.map (OMA.S_mo_333773.awayToPadic 11) gAway
-
-private lemma gPadic_val : gPadic.1 = !![(2 : ℚ_[11]), 1; 1, 1] := by
-  change (gInt.1.map (algebraMap ℤ (Localization.Away (11 : ℤ)))).map
-    (OMA.S_mo_333773.awayToPadic 11) = !![(2 : ℚ_[11]), 1; 1, 1]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [gInt, map_ofNat]
-
-private lemma gInt_pow_bounds (k : ℕ) :
-    1 ≤ (gInt ^ k).1 0 0 ∧ 0 ≤ (gInt ^ k).1 1 0 := by
+lemma pow_nonneg (k : ℕ) : 1 ≤ (A^k) 0 0 ∧ 0 ≤ (A^k) 1 0 := by
   induction k with
-  | zero =>
-    simp
+  | zero => simp [Matrix.one_apply]
   | succ k ih =>
-    have hmul : (gInt ^ (k + 1)).1 = gInt.1 * (gInt ^ k).1 := by
-      rw [pow_succ']
-      rfl
-    have h00 : (gInt ^ (k + 1)).1 0 0 = 2 * (gInt ^ k).1 0 0 + (gInt ^ k).1 1 0 := by
-      rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]
-      simp [gInt]
-    have h10 : (gInt ^ (k + 1)).1 1 0 = (gInt ^ k).1 0 0 + (gInt ^ k).1 1 0 := by
-      rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]
-      simp [gInt]
-    omega
+    rw [pow_succ', Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
+    simp [A] at ih ⊢
+    constructor <;> linarith [ih.1, ih.2]
 
-private lemma gInt_pow_strictMono : StrictMono (fun k : ℕ => (gInt ^ k).1 0 0) := by
-  refine strictMono_nat_of_lt_succ fun k => ?_
-  have hmul : (gInt ^ (k + 1)).1 = gInt.1 * (gInt ^ k).1 := by
-    rw [pow_succ']
-    rfl
-  have h00 : (gInt ^ (k + 1)).1 0 0 = 2 * (gInt ^ k).1 0 0 + (gInt ^ k).1 1 0 := by
-    rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]
-    simp [gInt]
-  have hb := gInt_pow_bounds k
-  omega
+lemma pow_strict : StrictMono (fun k : ℕ => (A^k) 1 0) := by
+  apply strictMono_nat_of_lt_succ
+  intro k
+  have h := pow_nonneg k
+  rw [pow_succ', Matrix.mul_apply, Fin.sum_univ_two]
+  simp [A] at h ⊢
+  linarith [h.1, h.2]
 
-private noncomputable def awayToRat : Localization.Away (11 : ℤ) →+* ℚ :=
-  IsLocalization.Away.lift (11 : ℤ) (g := Int.castRingHom ℚ)
-    (isUnit_iff_ne_zero.mpr (by norm_num))
+end OMA.P_mo_333773
 
-private lemma awayToRat_gAway_pow (k : ℕ) :
-    awayToRat ((gAway ^ k).1 0 0) = ((gInt ^ k).1 0 0 : ℚ) := by
-  have h1 : Matrix.SpecialLinearGroup.map awayToRat gAway =
-      Matrix.SpecialLinearGroup.map (Int.castRingHom ℚ) gInt := by
-    ext i j
-    change awayToRat (algebraMap ℤ (Localization.Away (11 : ℤ)) (gInt.1 i j)) =
-      (Int.castRingHom ℚ) (gInt.1 i j)
-    simp [awayToRat]
-  have h2 : Matrix.SpecialLinearGroup.map awayToRat (gAway ^ k) =
-      Matrix.SpecialLinearGroup.map (Int.castRingHom ℚ) (gInt ^ k) := by
-    rw [map_pow, h1, ← map_pow]
-  exact congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) ℚ => M.1 0 0) h2
+open OMA.P_mo_333773
 
-private lemma gAway_pow_injective : Function.Injective (fun k : ℕ => gAway ^ k) := by
-  intro k₁ k₂ hk
-  dsimp only at hk
-  have h1 : awayToRat ((gAway ^ k₁).1 0 0) = awayToRat ((gAway ^ k₂).1 0 0) :=
-    congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) (Localization.Away (11 : ℤ)) =>
-      awayToRat (M.1 0 0)) hk
-  rw [awayToRat_gAway_pow, awayToRat_gAway_pow] at h1
-  exact gInt_pow_strictMono.injective (Int.cast_injective h1)
-
-private lemma submodule_map_gPadic_pow {L : Submodule ℤ_[11] (Fin 2 → ℚ_[11])}
-    (hL : L.map ((Matrix.toLin' gPadic.1).restrictScalars ℤ_[11]) = L) (k : ℕ) :
-    L.map ((Matrix.toLin' (gPadic ^ k).1).restrictScalars ℤ_[11]) = L := by
-  induction k with
-  | zero =>
-    have h1 : (Matrix.toLin' (gPadic ^ 0).1).restrictScalars ℤ_[11] = LinearMap.id := by
-      ext x i
-      simp
-    rw [h1, Submodule.map_id]
-  | succ k ih =>
-    have hcomp :
-        (Matrix.toLin' (gPadic ^ (k + 1)).1).restrictScalars ℤ_[11] =
-          ((Matrix.toLin' (gPadic ^ k).1).restrictScalars ℤ_[11]).comp
-            ((Matrix.toLin' gPadic.1).restrictScalars ℤ_[11]) := by
-      ext x i
-      have hpow : (gPadic ^ (k + 1)).1 = (gPadic ^ k).1 * gPadic.1 := by
-        rw [pow_succ]
-        rfl
-      simp [hpow, Matrix.toLin'_apply]
-    rw [hcomp, Submodule.map_comp, hL, ih]
-
-private lemma exists_counterexample :
-    ∃ v : Module.Basis (Fin 2) ℚ_[11] (Fin 2 → ℚ_[11]),
-      ¬ (OMA.S_mo_333773.apartmentStabilizer 11 2 v).Finite := by
-  obtain ⟨lam₁, hlam₁⟩ := exists_eigenvalue
-  let lam₂ : ℤ_[11] := 3 - lam₁
-  have hmul₁₂ : lam₁ * lam₂ = 1 := by
-    dsimp [lam₂]
-    linear_combination -hlam₁
-  have hmul₂₁ : lam₂ * lam₁ = 1 := by
-    rw [mul_comm]
-    exact hmul₁₂
-  have hlam₂ : lam₂ ^ 2 - 3 * lam₂ + 1 = 0 := by
-    dsimp [lam₂]
-    linear_combination hlam₁
-  have h3coe : ((3 : ℤ_[11]) : ℚ_[11]) = 3 := by
-    change (algebraMap ℤ_[11] ℚ_[11]) 3 = 3
-    exact map_ofNat (algebraMap ℤ_[11] ℚ_[11]) 3
-  have hlam₁_coe : (lam₁ : ℚ_[11]) ^ 2 - 3 * (lam₁ : ℚ_[11]) + 1 = 0 := by
-    simpa [h3coe] using congrArg (algebraMap ℤ_[11] ℚ_[11]) hlam₁
-  have hlam₂_coe : (lam₂ : ℚ_[11]) ^ 2 - 3 * (lam₂ : ℚ_[11]) + 1 = 0 := by
-    simpa [h3coe] using congrArg (algebraMap ℤ_[11] ℚ_[11]) hlam₂
-  have hneq : (lam₂ : ℚ_[11]) - (lam₁ : ℚ_[11]) ≠ 0 := by
-    intro hsub
-    have hcoe : (lam₂ : ℚ_[11]) = (lam₁ : ℚ_[11]) := sub_eq_zero.mp hsub
-    have heq : lam₂ = lam₁ := Subtype.ext hcoe
-    have h2 : 2 * lam₁ = 3 := by
-      dsimp [lam₂] at heq
-      linear_combination -heq
-    have h5 : (5 : ℤ_[11]) = 0 := by
-      linear_combination (2 * lam₁ - 3) * h2 - 4 * hlam₁
-    exact (by norm_num : (5 : ℤ_[11]) ≠ 0) h5
-  let M : Matrix (Fin 2) (Fin 2) ℚ_[11] :=
-    !![1, 1; (lam₁ : ℚ_[11]) - 2, (lam₂ : ℚ_[11]) - 2]
-  have hdet : IsUnit M.det := by
-    rw [isUnit_iff_ne_zero]
-    have hMd : M.det = (lam₂ : ℚ_[11]) - (lam₁ : ℚ_[11]) := by
-      simp [M, Matrix.det_fin_two]
-    rw [hMd]
-    exact hneq
-  let e : (Fin 2 → ℚ_[11]) ≃ₗ[ℚ_[11]] (Fin 2 → ℚ_[11]) :=
-    Matrix.toLinearEquiv (Pi.basisFun ℚ_[11] (Fin 2)) M hdet
-  let v : Module.Basis (Fin 2) ℚ_[11] (Fin 2 → ℚ_[11]) :=
-    (Pi.basisFun ℚ_[11] (Fin 2)).map e
-  have hv0 : v 0 = ![1, (lam₁ : ℚ_[11]) - 2] := by
-    ext i
-    rw [Module.Basis.map_apply, Matrix.toLinearEquiv_apply, Matrix.toLin_self]
-    fin_cases i <;> simp [M, Fin.sum_univ_two]
-  have hv1 : v 1 = ![1, (lam₂ : ℚ_[11]) - 2] := by
-    ext i
-    rw [Module.Basis.map_apply, Matrix.toLinearEquiv_apply, Matrix.toLin_self]
-    fin_cases i <;> simp [M, Fin.sum_univ_two]
-  have heig0 : Matrix.toLin' gPadic.1 (v 0) = (lam₁ : ℚ_[11]) • v 0 := by
-    ext i
-    fin_cases i
-    · simp [Matrix.toLin'_apply, gPadic_val, hv0, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    · simp [Matrix.toLin'_apply, gPadic_val, hv0, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-      linear_combination -hlam₁_coe
-  have heig1 : Matrix.toLin' gPadic.1 (v 1) = (lam₂ : ℚ_[11]) • v 1 := by
-    ext i
-    fin_cases i
-    · simp [Matrix.toLin'_apply, gPadic_val, hv1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    · simp [Matrix.toLin'_apply, gPadic_val, hv1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-      linear_combination -hlam₂_coe
-  have hfix1 : ∀ a : Fin 2 → ℤ,
-      (OMA.S_mo_333773.apartmentLattice v a).map
-        ((Matrix.toLin' gPadic.1).restrictScalars ℤ_[11]) =
-      OMA.S_mo_333773.apartmentLattice v a := by
-    intro a
-    let f : (Fin 2 → ℚ_[11]) →ₗ[ℤ_[11]] (Fin 2 → ℚ_[11]) :=
-      (Matrix.toLin' gPadic.1).restrictScalars ℤ_[11]
-    let w : Fin 2 → (Fin 2 → ℚ_[11]) := fun i => ((11 : ℚ_[11]) ^ (a i)) • v i
-    have hfw0 : f (w 0) = lam₁ • w 0 := by
-      change Matrix.toLin' gPadic.1 (((11 : ℚ_[11]) ^ (a 0)) • v 0) = lam₁ • w 0
-      rw [LinearMap.map_smul, heig0]
-      ext j
-      simp [w, Algebra.smul_def]
-      ring
-    have hfw1 : f (w 1) = lam₂ • w 1 := by
-      change Matrix.toLin' gPadic.1 (((11 : ℚ_[11]) ^ (a 1)) • v 1) = lam₂ • w 1
-      rw [LinearMap.map_smul, heig1]
-      ext j
-      simp [w, Algebra.smul_def]
-      ring
-    change (Submodule.span ℤ_[11] (Set.range w)).map f = Submodule.span ℤ_[11] (Set.range w)
-    rw [Submodule.map_span]
-    refine le_antisymm ?_ ?_
-    · rw [Submodule.span_le]
-      rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-      match i with
-      | 0 =>
-        rw [hfw0]
-        exact Submodule.smul_mem _ lam₁ (Submodule.subset_span ⟨0, rfl⟩)
-      | 1 =>
-        rw [hfw1]
-        exact Submodule.smul_mem _ lam₂ (Submodule.subset_span ⟨1, rfl⟩)
-    · rw [Submodule.span_le]
-      rintro _ ⟨i, rfl⟩
-      match i with
-      | 0 =>
-        have h0 : lam₂ • f (w 0) = w 0 := by
-          rw [hfw0, smul_smul, hmul₂₁, one_smul]
-        rw [← h0]
-        exact Submodule.smul_mem _ lam₂
-          (Submodule.subset_span ⟨w 0, ⟨0, rfl⟩, rfl⟩)
-      | 1 =>
-        have h1 : lam₁ • f (w 1) = w 1 := by
-          rw [hfw1, smul_smul, hmul₁₂, one_smul]
-        rw [← h1]
-        exact Submodule.smul_mem _ lam₁
-          (Submodule.subset_span ⟨w 1, ⟨1, rfl⟩, rfl⟩)
-  refine ⟨v, ?_⟩
-  have hmem : ∀ k : ℕ, gAway ^ k ∈ OMA.S_mo_333773.apartmentStabilizer 11 2 v := by
-    intro k a
-    refine ⟨1, ?_⟩
-    have hmap : Matrix.SpecialLinearGroup.map (OMA.S_mo_333773.awayToPadic 11) (gAway ^ k) =
-        gPadic ^ k := by
-      rw [map_pow]
-      rfl
-    rw [hmap, submodule_map_gPadic_pow (hfix1 a) k]
-    have hid :
-        (((1 : ℚ_[11]ˣ) : ℚ_[11]) •
-          (LinearMap.id : (Fin 2 → ℚ_[11]) →ₗ[ℚ_[11]] (Fin 2 → ℚ_[11]))).restrictScalars ℤ_[11] =
-        LinearMap.id := by
-      ext x i
-      simp
-    rw [hid, Submodule.map_id]
-  exact Set.infinite_of_injective_forall_mem gAway_pow_injective hmem
-
-end Mo333773Proof
-
+set_option maxHeartbeats 3000000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_333773.main) := by
+  classical
   intro h
-  have : Fact (Nat.Prime 11) := ⟨by norm_num⟩
-  obtain ⟨v, hv⟩ := Mo333773Proof.exists_counterexample
-  exact hv (h 11 2 (by omega) v)
+  letI : Fact (Nat.Prime 5) := ⟨by decide⟩
+  obtain ⟨z, hz⟩ := root_exists
+  let w : ℤ_[5] := 5-z
+  have hzw : z*w = 1 := by dsimp [w]; linear_combination -hz
+  let x : ℚ_[5] := z
+  let y : ℚ_[5] := w
+  have hc : ((5 : ℤ_[5]) : ℚ_[5]) = 5 := by
+    change (((5 : ℕ) : ℤ_[5]) : ℚ_[5]) = 5
+    rw [PadicInt.coe_natCast]
+    norm_num
+  have hy : y = 5-x := by simp [x,y,w,hc]
+  have hx : x^2-5*x+1 = 0 := by
+    have hh := congrArg (fun t : ℤ_[5] => (t : ℚ_[5])) hz
+    simpa [x,hc] using hh
+  have hxy : x*y = 1 := by
+    have hh := congrArg (fun t : ℤ_[5] => (t : ℚ_[5])) hzw
+    simpa [x,y] using hh
+  have hne : y-x ≠ 0 := by
+    intro hh
+    have he : y = x := sub_eq_zero.mp hh
+    have ht : 2*x = 5 := by linear_combination hy - he
+    have : (21 : ℚ_[5]) = 0 := by linear_combination -4*hx + (2*x-5)*ht
+    norm_num at this
+  let B : Matrix (Fin 2) (Fin 2) ℚ_[5] := !![1,1;x-1,y-1]
+  have hb : IsUnit B.det := by
+    apply isUnit_iff_ne_zero.mpr
+    simpa [B, Matrix.det_fin_two] using hne
+  let v := (Pi.basisFun ℚ_[5] (Fin 2)).map (Matrix.toLinearEquiv (Pi.basisFun ℚ_[5] (Fin 2)) B hb)
+  have hv (i j : Fin 2) : v i j = B j i := by
+    simp [v, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin', Matrix.toLin'_apply, Pi.basisFun_apply, Matrix.mulVec_single_one]
+  let G : Matrix.SpecialLinearGroup (Fin 2) ℤ := ⟨A, by norm_num [A, Matrix.det_fin_two]⟩
+  let g := Matrix.SpecialLinearGroup.map (Int.castRingHom (Localization.Away (5 : ℤ))) G
+  let M := Matrix.SpecialLinearGroup.map (awayToPadic 5) g
+  have hcast (a : ℤ) : awayToPadic 5 (a : Localization.Away (5 : ℤ)) = (a : ℚ_[5]) := by
+    simp
+  have hm : M.1 = A.map (Int.castRingHom ℚ_[5]) := by
+    ext i j
+    change awayToPadic 5 ((A i j : ℤ) : Localization.Away (5 : ℤ)) = (A i j : ℚ_[5])
+    exact hcast _
+  let d : Fin 2 → ℤ_[5] := ![z,w]
+  let e : Fin 2 → ℤ_[5] := ![w,z]
+  have hde (i : Fin 2) : d i * e i = 1 := by fin_cases i <;> simp [d,e,hzw,mul_comm]
+  have heig (i : Fin 2) : Matrix.toLin' M.1 (v i) = d i • v i := by
+    ext j
+    rw [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    simp only [Pi.smul_apply, Algebra.smul_def, PadicInt.algebraMap_apply, hv, hm]
+    have hyroot : y^2-5*y+1=0 := by linear_combination hx + (y-x)*hy
+    fin_cases i <;> fin_cases j <;>
+      simp [A,B,d, show (z : ℚ_[5]) = x from rfl, show (w : ℚ_[5]) = y from rfl] <;>
+      first | (ring; done) | (linear_combination -hx; done) | linear_combination -hyroot
+  have hp (k : ℕ) (i : Fin 2) : Matrix.toLin' (M.1^k) (v i) = (d i)^k • v i := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', Matrix.toLin'_mul, LinearMap.comp_apply, ih, ← LinearMap.restrictScalars_apply ℤ_[5], map_smul, LinearMap.restrictScalars_apply, heig, smul_smul, pow_succ, mul_comm]
+  have hall (k : ℕ) : g^k ∈ apartmentStabilizer 5 2 v := by
+    intro a
+    refine ⟨1, ?_⟩
+    simp only [Units.val_one, one_smul]
+    have hid : (LinearMap.id : (Fin 2 → ℚ_[5]) →ₗ[ℚ_[5]] (Fin 2 → ℚ_[5])).restrictScalars ℤ_[5] = LinearMap.id := by ext; rfl
+    rw [hid, Submodule.map_id]
+    rw [map_pow, Matrix.SpecialLinearGroup.coe_pow]
+    change (apartmentLattice v a).map ((Matrix.toLin' (M.1^k)).restrictScalars ℤ_[5]) = _
+    let L := apartmentLattice v a
+    let f := (Matrix.toLin' (M.1^k)).restrictScalars ℤ_[5]
+    let u : Fin 2 → (Fin 2 → ℚ_[5]) := fun i => ((5 : ℕ) : ℚ_[5])^(a i) • v i
+    have hl : L = Submodule.span ℤ_[5] (Set.range u) := rfl
+    have hu (i : Fin 2) : u i ∈ L := by rw [hl]; exact Submodule.subset_span ⟨i,rfl⟩
+    have hh (i : Fin 2) : f (u i) = (d i)^k • u i := by
+      change Matrix.toLin' (M.1^k) _ = _
+      dsimp only [u]
+      rw [map_smul, hp, smul_comm]
+    change L.map f = L
+    apply le_antisymm
+    · rw [hl, Submodule.map_span]
+      apply Submodule.span_le.mpr
+      rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+      rw [hh]
+      exact L.smul_mem _ (hu i)
+    · rw [hl]
+      apply Submodule.span_le.mpr
+      rintro _ ⟨i,rfl⟩
+      refine ⟨(e i)^k • u i, L.smul_mem _ (hu i), ?_⟩
+      rw [map_smul, hh, smul_smul, ← mul_pow, mul_comm (e i) (d i), hde, one_pow, one_smul]
+  have hinj : Function.Injective (fun k : ℕ => g^k) := by
+    intro k l he
+    have h' := congrArg (fun t => (Matrix.SpecialLinearGroup.map (awayToPadic 5) t).1) he
+    simp only [map_pow, Matrix.SpecialLinearGroup.coe_pow] at h'
+    change M.1^k = M.1^l at h'
+    rw [hm] at h'
+    change ((Int.castRingHom ℚ_[5]).mapMatrix A)^k = ((Int.castRingHom ℚ_[5]).mapMatrix A)^l at h'
+    rw [← map_pow, ← map_pow] at h' 
+    apply pow_strict.injective
+    exact Int.cast_injective (α := ℚ_[5]) (congrArg (fun T : Matrix (Fin 2) (Fin 2) ℚ_[5] => T 1 0) h')
+  have hf := h 5 2 (by decide) v
+  exact (Set.infinite_range_of_injective hinj) (hf.subset (Set.range_subset_iff.mpr hall))

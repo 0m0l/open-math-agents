@@ -1,109 +1,101 @@
 import OMAStatements.S_arxiv_2510_05640
-import Mathlib
 
-namespace OMA.P2510
-open OMA.S_arxiv_2510_05640
+namespace OMA.S_arxiv_2510_05640
 
-lemma adj {n : ℕ} (c : ℕ → Bool) (x y : Point n) (h : x.1.val + 1 = y.1.val)
-    (r : if c x.1.val then x.2 ≠ y.2 else x.2 = y.2) : Covers c x y := by
-  refine ⟨Or.inr ⟨h, r⟩, ?_⟩
-  rintro ⟨z, h1, h2⟩
-  have a : x.1.val + 1 ≤ z.1.val := by rcases h1 with h1 | h1 <;> omega
-  have b : z.1.val + 1 ≤ y.1.val := by rcases h2 with h2 | h2 <;> omega
-  omega
+lemma lt_level {n : ℕ} {crown : ℕ → Bool} {x y : Point n} (h : sectionLT crown x y) :
+    x.1.val + 1 ≤ y.1.val := by
+  rcases h with h | ⟨h, _⟩ <;> omega
 
-lemma two {n : ℕ} (c : ℕ → Bool) (x y : Point n) (h : x.1.val + 2 = y.1.val)
-    (r : ∀ k : Fin 3, (if c x.1.val then x.2 ≠ k else x.2 = k) →
-      ¬ (if c (x.1.val+1) then k ≠ y.2 else k = y.2)) : Covers c x y := by
-  refine ⟨Or.inl (by omega), ?_⟩
-  rintro ⟨z, h1, h2⟩
-  have a : x.1.val + 1 ≤ z.1.val := by rcases h1 with h1 | h1 <;> omega
-  have b : z.1.val + 1 ≤ y.1.val := by rcases h2 with h2 | h2 <;> omega
-  rcases h1 with h1 | ⟨_, h1⟩
-  · omega
-  rcases h2 with h2 | ⟨_, h2⟩
-  · omega
-  have e : z.1.val = x.1.val + 1 := by omega
-  rw [e] at h2
-  exact r z.2 h1 h2
+lemma covers_of_succ {n : ℕ} {crown : ℕ → Bool} {x y : Point n} (h : sectionLT crown x y)
+    (hl : x.1.val + 1 = y.1.val) : Covers crown x y :=
+  ⟨h, fun ⟨_, h1, h2⟩ => by have := lt_level h1; have := lt_level h2; omega⟩
 
-lemma others (a : Fin 3) : ∃ b d : Fin 3, b ≠ d ∧ a ≠ b ∧ a ≠ d := by
-  revert a; decide
+lemma not_unique_two {α : Type} {P : α → Prop} (y1 y2 : α) (h : y1 ≠ y2) (h1 : P y1) (h2 : P y2) :
+    ¬ ∃! y, P y := by
+  rintro ⟨y, _, hy⟩
+  exact h ((hy y1 h1).trans (hy y2 h2).symm)
 
-lemma up {n : ℕ} (c : ℕ → Bool) (hl : c (n-1) = true) (x w : Point n) (hw : Covers c x w) :
-    ∃ y z : Point n, y ≠ z ∧ Covers c x y ∧ Covers c x z := by
-  have hx : x.1.val < n := by
-    have := w.1.isLt
-    rcases hw.1 with h | h <;> omega
-  by_cases hc : c x.1.val = true
-  · obtain ⟨b, d, bd, ab, ad⟩ := others x.2
-    refine ⟨(⟨x.1.val+1, by omega⟩, b), (⟨x.1.val+1, by omega⟩, d),
-      fun h => bd (congrArg Prod.snd h), adj c _ _ rfl ?_, adj c _ _ rfl ?_⟩
-    · simpa [hc] using ab
-    · simpa [hc] using ad
-  · have hn : x.1.val ≠ n - 1 := fun h => hc (h ▸ hl)
-    have h2 : x.1.val + 2 < n + 1 := by omega
-    have h1 : x.1.val + 1 < n + 1 := by omega
-    have : ∃ k : Fin 3, ¬ (if c (x.1.val+1) then x.2 ≠ k else x.2 = k) := by
-      split
-      · exact ⟨x.2, by simp⟩
-      · obtain ⟨b, _, _, ab, _⟩ := others x.2
-        exact ⟨b, ab⟩
-    obtain ⟨k, hk⟩ := this
-    refine ⟨(⟨x.1.val+1, h1⟩, x.2), (⟨x.1.val+2, h2⟩, k), ?_, adj c _ _ rfl ?_, two c _ _ rfl ?_⟩
-    · intro h
-      have := congrArg (fun p : Point n => p.1.val) h
-      simp at this
-    · simp [hc]
-    · intro j hj
-      simp [hc] at hj
-      subst hj
-      exact hk
+lemma two_ne (a : Fin 3) : ∃ b c : Fin 3, b ≠ a ∧ c ≠ a ∧ b ≠ c := by
+  fin_cases a <;> decide
 
-lemma down {n : ℕ} (c : ℕ → Bool) (h0 : c 0 = true) (x w : Point n) (hw : Covers c w x) :
-    ∃ y z : Point n, y ≠ z ∧ Covers c y x ∧ Covers c z x := by
-  have hx : 0 < x.1.val := by
-    rcases hw.1 with h | h <;> omega
-  have := x.1.isLt
-  have h1 : x.1.val - 1 < n + 1 := by omega
-  by_cases hc : c (x.1.val - 1) = true
-  · obtain ⟨b, d, bd, ab, ad⟩ := others x.2
-    refine ⟨(⟨x.1.val-1, h1⟩, b), (⟨x.1.val-1, h1⟩, d),
-      fun h => bd (congrArg Prod.snd h), adj c _ _ (by simp; omega) ?_, adj c _ _ (by simp; omega) ?_⟩
-    · simpa [hc] using ab.symm
-    · simpa [hc] using ad.symm
-  · have hn : x.1.val - 1 ≠ 0 := fun h => hc (h ▸ h0)
-    have h2 : x.1.val - 2 < n + 1 := by omega
-    have e : x.1.val - 2 + 1 = x.1.val - 1 := by omega
-    have : ∃ k : Fin 3, ¬ (if c (x.1.val-2) then k ≠ x.2 else k = x.2) := by
-      split
-      · exact ⟨x.2, by simp⟩
-      · obtain ⟨b, _, _, ab, _⟩ := others x.2
-        exact ⟨b, ab.symm⟩
-    obtain ⟨k, hk⟩ := this
-    refine ⟨(⟨x.1.val-1, h1⟩, x.2), (⟨x.1.val-2, h2⟩, k), ?_,
-      adj c _ _ (by simp; omega) ?_, two c _ _ (by simp; omega) ?_⟩
-    · intro h
-      have := congrArg (fun p : Point n => p.1.val) h
-      simp at this
-      omega
-    · simp [hc]
-    · intro j hj hj'
-      simp only [e] at hj'
-      simp [hc] at hj'
-      subst hj'
-      exact hk hj
+lemma one_ne (a : Fin 3) : ∃ b : Fin 3, a ≠ b := by
+  fin_cases a <;> decide
 
-theorem main' : type_of% @OMA.S_arxiv_2510_05640.main := by
-  intro n c _ h0 hl
-  constructor
-  · rintro x ⟨w, hw, u⟩
-    obtain ⟨y, z, ne, hy, hz⟩ := up c hl x w hw
-    exact ne ((u y hy).trans (u z hz).symm)
-  · rintro x ⟨w, hw, u⟩
-    obtain ⟨y, z, ne, hy, hz⟩ := down c h0 x w hw
-    exact ne ((u y hy).trans (u z hz).symm)
+lemma upper {n : ℕ} (crown : ℕ → Bool) (hn : crown (n - 1) = true) (x : Point n) :
+    ¬ ∃! y, Covers crown x y := by
+  obtain ⟨⟨i, hi⟩, a⟩ := x
+  by_cases hin : i = n
+  · rintro ⟨y, ⟨h, _⟩, _⟩
+    have := lt_level h
+    simp at this
+    omega
+  by_cases hc : crown i = true
+  · obtain ⟨b, c, hb, hc', hbc⟩ := two_ne a
+    refine not_unique_two ((⟨i+1, by omega⟩ : Fin (n+1)), b) ((⟨i+1, by omega⟩ : Fin (n+1)), c)
+      (by simp [hbc]) (covers_of_succ (Or.inr ⟨rfl, by simp [hc]; exact fun e => hb e.symm⟩) rfl)
+      (covers_of_succ (Or.inr ⟨rfl, by simp [hc]; exact fun e => hc' e.symm⟩) rfl)
+  · have hc2 : crown i = false := by simpa using hc
+    have hin2 : i + 1 ≠ n := by
+      intro e; subst e; simp at hn; rw [hn] at hc2; exact absurd hc2 (by simp)
+    obtain ⟨c, hcc⟩ : ∃ c : Fin 3, ¬ (if crown (i+1) then a ≠ c else a = c) := by
+      cases h : crown (i+1)
+      · obtain ⟨b, hb⟩ := one_ne a; exact ⟨b, by simp [hb]⟩
+      · exact ⟨a, by simp⟩
+    refine not_unique_two ((⟨i+1, by omega⟩ : Fin (n+1)), a) ((⟨i+2, by omega⟩ : Fin (n+1)), c)
+      (by simp) (covers_of_succ (Or.inr ⟨rfl, by simp [hc2]⟩) rfl)
+      ⟨Or.inl (by simp), ?_⟩
+    rintro ⟨⟨⟨zl, hzl⟩, zb⟩, h1, h2⟩
+    have l1 := lt_level h1
+    have l2 := lt_level h2
+    simp at l1 l2
+    have hz : zl = i + 1 := by omega
+    subst hz
+    rcases h1 with h1 | ⟨_, h1⟩
+    · simp at h1
+    rcases h2 with h2 | ⟨_, h2⟩
+    · simp at h2
+    simp [hc2] at h1
+    subst h1
+    all_goals exact hcc h2
 
-end OMA.P2510
+lemma lower {n : ℕ} (crown : ℕ → Bool) (h0 : crown 0 = true) (x : Point n) :
+    ¬ ∃! y, Covers crown y x := by
+  obtain ⟨⟨i, hi⟩, a⟩ := x
+  rcases i with _ | k
+  · rintro ⟨y, ⟨h, _⟩, _⟩
+    have := lt_level h
+    simp at this
+  by_cases hc : crown k = true
+  · obtain ⟨b, c, hb, hc', hbc⟩ := two_ne a
+    refine not_unique_two ((⟨k, by omega⟩ : Fin (n+1)), b) ((⟨k, by omega⟩ : Fin (n+1)), c)
+      (by simp [hbc]) (covers_of_succ (Or.inr ⟨rfl, by simp [hc]; exact hb⟩) rfl)
+      (covers_of_succ (Or.inr ⟨rfl, by simp [hc]; exact hc'⟩) rfl)
+  · have hc2 : crown k = false := by simpa using hc
+    rcases k with _ | j
+    · rw [h0] at hc2; exact absurd hc2 (by simp)
+    obtain ⟨c, hcc⟩ : ∃ c : Fin 3, ¬ (if crown j then c ≠ a else c = a) := by
+      cases h : crown j
+      · obtain ⟨b, hb⟩ := one_ne a; exact ⟨b, by simp [Ne.symm hb]⟩
+      · exact ⟨a, by simp⟩
+    refine not_unique_two ((⟨j+1, by omega⟩ : Fin (n+1)), a) ((⟨j, by omega⟩ : Fin (n+1)), c)
+      (by simp) (covers_of_succ (Or.inr ⟨rfl, by simp [hc2]⟩) rfl)
+      ⟨Or.inl (by simp), ?_⟩
+    rintro ⟨⟨⟨zl, hzl⟩, zb⟩, h1, h2⟩
+    have l1 := lt_level h1
+    have l2 := lt_level h2
+    simp at l1 l2
+    have hz : zl = j + 1 := by omega
+    subst hz
+    rcases h2 with h2 | ⟨_, h2⟩
+    · simp at h2
+    rcases h1 with h1 | ⟨_, h1⟩
+    · simp at h1
+    simp [hc2] at h2
+    subst h2
+    all_goals exact hcc h1
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2510_05640.main := OMA.P2510.main'
+end OMA.S_arxiv_2510_05640
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2510_05640.main := by
+  intro n crown _ h0 hn
+  exact ⟨OMA.S_arxiv_2510_05640.upper crown hn, OMA.S_arxiv_2510_05640.lower crown h0⟩
