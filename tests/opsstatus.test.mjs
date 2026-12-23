@@ -151,7 +151,7 @@ test("the collector: one sample per five minutes, merges counted once, one alert
     return f === undefined ? new Response("", { status: 404 }) : new Response(f);
   };
   globalThis.__prs = { at: iso(T("16:45:00")), queue: { running: 9, queued: 47 }, open: [1, 2], prs: [] };
-  globalThis.__others = { at: iso(T("16:45:00")), others: [{ kind: "proposal" }, { kind: "batch" }] };
+  globalThis.__others = { at: iso(T("16:45:00")), others: [{ title: "Problem proposal: a graph" }, { title: "[infra] Propose a faster queue" }, { title: "[batch] three" }] };
   globalThis.__counts = { queued: 32315, landed: 3, rejected: 7, credit_owed: 1 };
   globalThis.__ledger = { main: { observed_at: iso(T("16:45:00")) }, credit_check: null, sender: null };
   const run = async (t, log = `14:59:00 merger: started\n${VLOG}`) => { files = { saved: String(t / 1000), "status.txt": STATUS, "vlog.txt": log, "queue.tsv": Array(67).fill(QUEUE).join("\n") }; Date.now = () => t; return runOpsSample(t); };

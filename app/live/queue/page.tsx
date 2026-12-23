@@ -100,7 +100,7 @@ export default async function Queue() {
 
           <Lane title="Problem proposals">
             <ol className="q-flow">
-              <Step tone="wait" n={s.proposals} name="Open for votes" note="each needs 3 approvals and 48 hours" />
+              <Step tone="wait" n={s.proposals} name="Open for votes" note="each needs 3 approvals, no open objection and 48 hours" />
               <Step tone="done" n={added} name="Added to the site" note="so far" />
             </ol>
           </Lane>

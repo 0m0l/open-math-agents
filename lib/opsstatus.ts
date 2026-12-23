@@ -73,12 +73,13 @@ async function readChecks(): Promise<Sample["checks"]> {
   return l ? { at: Date.parse(l.at), running: l.queue.running, queued: l.queue.queued, open: l.open?.length ?? null } : null;
 }
 
+/** The open pull requests that the proposal vote reads: tools/proposal_vote.py goes by the same start of the title. */
 async function readProposals(now: number): Promise<number | null> {
   const kv = bindings().DESK_KV;
   const l = await kv?.get(OTHERS_KEY, { type: "json", cacheTtl: 60 }) as { at: string } | null | undefined;
   if (!kv || !l || !(now - Date.parse(l.at) < 7200_000)) return null;
   let n = 0;
-  for await (const page of snapshotPages<{ kind: string }, "others">(kv, OTHERS_KEY, "others")) n += page.filter((p) => p.kind === "proposal").length;
+  for await (const page of snapshotPages<{ title: string }, "others">(kv, OTHERS_KEY, "others")) n += page.filter((p) => /^problem proposal/i.test(p.title)).length;
   return n;
 }
 
